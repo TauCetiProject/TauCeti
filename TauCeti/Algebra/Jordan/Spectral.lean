@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Algebra.Jordan.PowerAssoc
 public import TauCeti.Algebra.Polynomial.Smeval.Spectral
 import Mathlib.Algebra.Module.Torsion.Field
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Algebra.Group.Action.Basic
 import TauCeti.Algebra.Polynomial.Roots
 
 /-!
@@ -27,14 +29,21 @@ their span is an image of the product ring. When scalar multiplication cancels n
 coefficients, for instance over a division ring, the members are linearly independent
 (`TauCeti.Jordan.IsCompleteSystem.linearIndependent`), so the span is a copy of the product ring.
 
+For bilinear multiplication, multiplying a linear combination by a member of the system on
+either side extracts its corresponding term (`IsCompleteSystem.mul_sum_smul` and
+`IsCompleteSystem.sum_smul_mul`). Over a commutative ring, each member is thus an eigenvector
+of left multiplication by the combination (`IsCompleteSystem.hasEigenvector_mulLeft_sum_smul`).
+
 A linear combination of a complete system admits a polynomial calculus. Recursive powers
 act on the coefficients separately, so Lagrange interpolation recovers the idempotents
 when the coefficients are distinct. This gives uniqueness without any Jordan identity.
 
 In a finite-dimensional formally real Jordan algebra over a real closed field, the minimal
 polynomial splits and is squarefree. Evaluating the Lagrange basis at the element constructs
-its complete system (`spectralResolution`). The interpolation and uniqueness results
-(`TauCeti.Jordan.IsCompleteSystem.npowRec_sum_smul`,
+its complete system (`spectralResolution`). In particular, if `0` and `1` are the only
+idempotents, every element is a scalar multiple of `1`
+(`TauCeti.Jordan.span_singleton_one_eq_top_of_forall_isIdempotentElem`). The interpolation
+and uniqueness results (`TauCeti.Jordan.IsCompleteSystem.npowRec_sum_smul`,
 `TauCeti.Jordan.IsCompleteSystem.smeval_sum_smul`,
 `TauCeti.Jordan.IsCompleteSystem.smeval_lagrangeBasis_sum_smul`, `spectralResolution_unique`)
 use `npowRec` in `Polynomial.smeval`, so they require no global power instance. The
@@ -114,6 +123,14 @@ theorem mul_sum_smul (hp : IsCompleteSystem p) (a : ι → R) (j : ι) :
   classical
   simp [Finset.mul_sum, mul_smul_comm, hp.mul_eq]
 
+omit [SMulCommClass R J J] in
+/-- Multiplying a combination of a complete system on the right by one of its members
+extracts the corresponding term. -/
+theorem sum_smul_mul [IsScalarTower R J J] (hp : IsCompleteSystem p) (a : ι → R) (j : ι) :
+    (∑ i, a i • p i) * p j = a j • p j := by
+  classical
+  simp [Finset.sum_mul, smul_mul_assoc, hp.mul_eq]
+
 /-- Combinations of the members of a complete system multiply coordinatewise: the map
 `a ↦ ∑ i, a i • p i` is multiplicative, so their span is an image of the product ring `ι → R`. -/
 theorem sum_smul_mul_sum_smul [IsScalarTower R J J] (hp : IsCompleteSystem p) (a b : ι → R) :
@@ -121,6 +138,15 @@ theorem sum_smul_mul_sum_smul [IsScalarTower R J J] (hp : IsCompleteSystem p) (a
   simp [Finset.sum_mul, smul_mul_assoc, hp.mul_sum_smul, mul_smul]
 
 end Multiplication
+
+/-- Each member of a complete system is an eigenvector of left multiplication by a linear
+combination of the system, with its coefficient as eigenvalue. -/
+theorem hasEigenvector_mulLeft_sum_smul {R J : Type*} [CommRing R] [NonAssocRing J]
+    [Module R J] [SMulCommClass R J J] [IsScalarTower R J J] {p : ι → J}
+    (hp : IsCompleteSystem p) (a : ι → R) (i : ι) :
+    Module.End.HasEigenvector (LinearMap.mulLeft R (∑ j, a j • p j)) (a i) (p i) := by
+  rw [Module.End.hasEigenvector_iff, Module.End.mem_eigenspace_iff, LinearMap.mulLeft_apply]
+  exact ⟨hp.sum_smul_mul a i, hp.nonzero i⟩
 
 /-- Over a ring without zero divisors acting torsion-freely, for instance a division ring, the
 members of a complete system are linearly independent. -/
@@ -404,5 +430,18 @@ theorem spectralResolution (K : Type*) [Field K] [IsRealClosed K] {A : Type*}
   have h := NatPowAssoc.smevalRingHom_eq_sum_lagrangeBasis x hs hq X
   rw [← Finset.sum_coe_sort, ← Equiv.sum_comp e] at h
   simpa only [NatPowAssoc.smevalRingHom_X, eval_X, Function.comp_apply] using h
+
+/-- In a finite-dimensional formally real Jordan algebra over a real closed field whose only
+idempotents are `0` and `1`, every element is a scalar multiple of `1`. -/
+theorem span_singleton_one_eq_top_of_forall_isIdempotentElem (K : Type*) [Field K]
+    [IsRealClosed K] {A : Type*} [NonAssocCommRing A] [Module K A] [SMulCommClass K A A]
+    [IsCommJordan A] [Module.Finite K A] [IsFormallyReal A]
+    (h : ∀ p : A, IsIdempotentElem p → p = 0 ∨ p = 1) : K ∙ (1 : A) = ⊤ := by
+  have := IsScalarTower.of_commMagma K A
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  obtain ⟨n, p, a, hp, -, rfl⟩ := spectralResolution K x
+  refine Submodule.sum_mem _ fun i _ ↦ ?_
+  rw [(h _ (hp.isIdempotentElem i)).resolve_left (hp.nonzero i)]
+  exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self 1)
 
 end TauCeti.Jordan

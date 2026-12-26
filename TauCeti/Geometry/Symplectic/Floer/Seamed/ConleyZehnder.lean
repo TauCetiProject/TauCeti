@@ -142,41 +142,13 @@ section Curves
 variable [IsManifold I ∞ M] {σ : SmoothTwoForm I M} {W : Type} [NormedAddCommGroup W]
   [NormedSpace ℝ W] {ω₀ : SymplecticForm W} {ψ : M ≃ₜ M} {γ γ₀ : SeamedPath ψ} {u : ℝ × ℝ → M}
 
-omit [NormedSpace ℝ W] in
-/-- A family along a curve of the unit interval takes the same point of the tangent bundle along
-equal curves. -/
-private theorem continuous_tangentBundle_congr {c c' : unitInterval → M} (h : c = c')
-    {Φ : ∀ t, TangentSpace I (c 0) ≃L[ℝ] TangentSpace I (c t)}
-    (hΦ : Continuous fun q : unitInterval × TangentSpace I (c 0) ↦
-      (⟨c q.1, Φ q.1 q.2⟩ : TangentBundle I M)) :
-    Continuous fun q : unitInterval × TangentSpace I (c' 0) ↦
-      (⟨c' q.1, Φ q.1 q.2⟩ : TangentBundle I M) := by
-  subst h
-  exact hΦ
-
-/-- A family along a curve of the unit interval preserving `σ` preserves it along equal curves. -/
-private theorem eval₂_congr {c c' : unitInterval → M} (h : c = c')
-    {Φ : ∀ t, TangentSpace I (c 0) ≃L[ℝ] TangentSpace I (c t)}
-    (hΦσ : ∀ (t : unitInterval) a b, σ.eval₂ (c t) (Φ t a) (Φ t b) = σ.eval₂ (c 0) a b)
-    (t : unitInterval) (a b : TangentSpace I (c' 0)) :
-    σ.eval₂ (c' t) (Φ t a) (Φ t b) = σ.eval₂ (c' 0) a b := by
-  subst h
-  exact hΦσ t a b
-
-/-- A symplectic frame along a curve is a symplectic frame along every equal curve. -/
-private theorem isSymplecticFrame_congr {c c' : unitInterval → M} (h : c = c')
-    {φ₀ : ∀ t, W ≃L[ℝ] TangentSpace I (c t)} (hφ₀ : IsSymplecticFrame σ ω₀ c φ₀) :
-    IsSymplecticFrame σ ω₀ c' φ₀ := by
-  subst h
-  exact hφ₀
-
 /-- A symplectic frame along `γ₀` is a symplectic frame along the final curve `u (1, ·)` of a
 reference cylinder to `γ₀`. -/
 theorem isSymplecticFrame_apply_one (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
     {φ₀ : ∀ t : unitInterval, W ≃L[ℝ] TangentSpace I (γ₀.val t)}
     (hφ₀ : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀.val t) φ₀) :
     IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ u (1, t)) φ₀ :=
-  isSymplecticFrame_congr (funext hu.apply_one).symm hφ₀
+  hφ₀.congr hu.apply_one
 
 omit [IsManifold I ∞ M] in
 /-- A frame along `γ₀` carried along its seam by `D` is carried along the seam of the final curve
@@ -196,8 +168,7 @@ theorem continuous_tangentBundle_apply_zero (hu : IsSmoothReferenceCylinder I ψ
       (⟨γ.val q.1, Φ q.1 q.2⟩ : TangentBundle I M)) :
     Continuous fun q : unitInterval × TangentSpace I (u (0, 0)) ↦
       (⟨u (0, q.1), Φ q.1 q.2⟩ : TangentBundle I M) :=
-  continuous_tangentBundle_congr (c := fun t : unitInterval ↦ γ.val t)
-    (c' := fun t : unitInterval ↦ u (0, t)) (funext hu.apply_zero).symm hΦ
+  continuous_family_reparam hΦ continuous_id hu.apply_zero
 
 /-- A family of linear maps along `γ` preserving `σ` preserves it along the initial curve
 `u (0, ·)` of a reference cylinder from `γ`. -/
@@ -206,8 +177,7 @@ theorem eval₂_apply_zero (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
     (hΦσ : ∀ (t : unitInterval) a b, σ.eval₂ (γ.val t) (Φ t a) (Φ t b) = σ.eval₂ (γ.val 0) a b)
     (t : unitInterval) (a b : TangentSpace I (u (0, 0))) :
     σ.eval₂ (u (0, t)) (Φ t a) (Φ t b) = σ.eval₂ (u (0, 0)) a b :=
-  eval₂_congr (c := fun t : unitInterval ↦ γ.val t) (c' := fun t : unitInterval ↦ u (0, t))
-    (funext hu.apply_zero).symm hΦσ t a b
+  eval₂_family_reparam hΦσ rfl hu.apply_zero t a b
 
 end Curves
 

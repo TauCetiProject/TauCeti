@@ -15,6 +15,7 @@ public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 public import TauCeti.Analysis.Matrix.Spectrum
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 public import TauCeti.Probability.Process.EmpiricalMeasure
+import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.MeasureTheory.Measure.Dirac
 
@@ -61,6 +62,7 @@ spectral measures of a sample covariance matrix `X * Xᴴ / n` and of its compan
 
 ## Main results
 
+* `Matrix.integrable_spectralMeasure` — every function is integrable against a spectral measure;
 * `Matrix.spectralMeasure_eq_of_charpoly_eq` — Hermitian matrices with the same characteristic
   polynomial have the same spectral measure;
 * `Matrix.spectralMeasure_units_conj`, `Matrix.eigenvalueMeasure_units_conj` — both measures are
@@ -79,6 +81,8 @@ spectral measures of a sample covariance matrix `X * Xᴴ / n` and of its compan
   weighting by the matrix dimensions;
 * `Matrix.PosSemidef.ae_mem_Ici_spectralMeasure` — the spectral measure of a positive-semidefinite
   matrix is concentrated on the nonnegative reals;
+* `Matrix.IsHermitian.ae_norm_le_l2_opNorm_spectralMeasure` — the spectral measure is concentrated
+  on the ball whose radius is the Euclidean operator norm of the matrix;
 * `Matrix.eigenvalueMeasure_toMeasure_of_isNilpotent` — a nilpotent matrix has eigenvalue measure
   `δ₀`;
 * `Matrix.integral_pow_spectralMeasure`, `Matrix.ofReal_integral_pow_spectralMeasure` — the `k`-th
@@ -137,6 +141,14 @@ theorem IsHermitian.spectralMeasure_pos_iff {A : Matrix n n 𝕜} (hA : A.IsHerm
     0 < (A.spectralMeasure hA : Measure ℝ) s ↔ ∃ k, hA.eigenvalues₀ k ∈ s := by
   rw [spectralMeasure_eq_empiricalMeasureOfFintype_eigenvalues₀,
     empiricalMeasureOfFintype_pos_iff]
+
+open scoped Matrix.Norms.L2Operator in
+/-- The spectral measure of a Hermitian matrix is concentrated on the ball whose radius is the
+Euclidean operator norm. -/
+theorem IsHermitian.ae_norm_le_l2_opNorm_spectralMeasure {A : Matrix n n 𝕜}
+    (hA : A.IsHermitian) : ∀ᵐ x ∂(A.spectralMeasure hA : Measure ℝ), ‖x‖ ≤ ‖A‖ := by
+  rw [ae_iff, ← nonpos_iff_eq_zero, ← not_lt, hA.spectralMeasure_pos_iff]
+  exact fun ⟨k, hk⟩ ↦ hk (hA.norm_eigenvalues₀_le_l2_opNorm k)
 
 /-- Applying a real star-algebra homomorphism entrywise preserves the spectral measure of a
 Hermitian matrix. In particular, real symmetric matrices have the same spectral measure when
@@ -256,6 +268,14 @@ theorem integral_spectralMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace
   rw [spectralMeasure_def, ← ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
     toFiniteMeasure_empiricalMeasureOfFintype,
     integral_empiricalFiniteMeasure_of_measurableSingletonClass]
+
+/-- Every function is integrable against the spectral measure, a finite average of Dirac
+masses. -/
+theorem integrable_spectralMeasure {E : Type*} [NormedAddCommGroup E] (A : Matrix n n 𝕜)
+    (hA : A.IsHermitian) (f : ℝ → E) : Integrable f (A.spectralMeasure hA : Measure ℝ) := by
+  rw [spectralMeasure_def, ← ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+    toFiniteMeasure_empiricalMeasureOfFintype]
+  exact integrable_empiricalFiniteMeasure f
 
 /-- Integrating against the spectral measure is averaging over the decreasingly sorted
 eigenvalues. -/

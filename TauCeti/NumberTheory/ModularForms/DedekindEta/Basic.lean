@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Basic.Complex.Basic
 
 /-!
 # Product identities for the Dedekind eta function
@@ -31,6 +32,9 @@ and at `c τ` for real `c > 0`, where the branches of `√(c τ)` and `√τ` di
 ## Main results
 
 * `TauCeti.ModularForm.eta_eq_exp_mul_tprod`: `η(τ) = e^{2π i τ / 24} ∏_{n ≥ 1} (1 - qⁿ)`.
+* `TauCeti.ModularForm.eta_div_natCast_ne_zero`: `η(τ / m) ≠ 0` on the upper half-plane, for
+  every positive natural number `m`.
+* `TauCeti.ModularForm.conj_eta`: `conj (η(τ)) = η(-conj τ)` for every `τ : ℂ`.
 * `TauCeti.ModularForm.norm_eta_q_lt_one`: the factors `qⁿ` of the product have modulus less
   than one.
 * `TauCeti.ModularForm.discriminant_eq_qParam_mul_tprod_pow`: `Δ(τ) = q (∏_{n ≥ 1} (1 - qⁿ))²⁴`,
@@ -54,7 +58,7 @@ and at `c τ` for real `c > 0`, where the branches of `√(c τ)` and `√τ` di
 public section
 
 open Complex Filter Topology
-open scoped Real ModularForm Manifold
+open scoped ComplexConjugate Real ModularForm Manifold
 
 namespace TauCeti.ModularForm
 
@@ -64,6 +68,27 @@ theorem eta_eq_exp_mul_tprod (τ : ℂ) :
     η τ = cexp (2 * π * I * τ / 24) * ∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1)) := by
   simp only [_root_.ModularForm.eta, _root_.ModularForm.eta_q_eq_pow, Function.Periodic.qParam,
     ofReal_ofNat]
+
+/-- At the junk value `τ = 0`, where every factor `1 - qⁿ` of the product is zero, `η` vanishes. -/
+@[simp]
+theorem eta_zero : η 0 = 0 := by
+  rw [eta_eq_exp_mul_tprod, tprod_of_exists_eq_zero ⟨0, by simp⟩, mul_zero]
+
+/-- `η(τ / m)` does not vanish on the upper half-plane, for every positive natural number `m`. -/
+theorem eta_div_natCast_ne_zero {m : ℕ} (hm : 0 < m) {τ : ℂ} (hτ : 0 < τ.im) : η (τ / m) ≠ 0 :=
+  _root_.ModularForm.eta_ne_zero (Complex.im_div_natCast_pos hm hτ)
+
+/-- Conjugation of the eta function: `conj (η(τ)) = η(-conj τ)` for every `τ : ℂ`, since the factors
+of the product have this symmetry. -/
+theorem conj_eta (τ : ℂ) : conj (η τ) = η (-conj τ) := by
+  have hexp (c : ℝ) : conj (cexp (2 * π * I * τ / c)) = cexp (2 * π * I * -conj τ / c) := by
+    simp [← exp_conj, map_ofNat]
+  have h₁ := hexp 1
+  have h₂ := hexp 24
+  simp only [ofReal_one, div_one, ofReal_ofNat] at h₁ h₂
+  rw [eta_eq_exp_mul_tprod, eta_eq_exp_mul_tprod, map_mul, h₂,
+    Function.LeftInverse.map_tprod _ continuous_conj continuous_conj conj_conj]
+  simp only [map_sub, map_one, map_pow, h₁]
 
 /-- On the upper half-plane, the powers `eta_q n τ = q^(n+1)` of `q = e^{2π i τ}` have modulus
 less than one. -/

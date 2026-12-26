@@ -7,8 +7,11 @@ module
 
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Basic
-public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedNeighbourhood.Noetherian
+public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedAtPrime.Basic
+public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Stalk
+public import TauCeti.RingTheory.CohenMacaulay.Basic
 
+import TauCeti.RingTheory.CohenMacaulay.Flat
 import TauCeti.RingTheory.KrullDimension.Fiber
 import TauCeti.RingTheory.RegularLocalRing.Flat
 
@@ -26,12 +29,14 @@ Ch. I, 10.1.5–10.1.6).
 This file shows that `O_{Spf A, p} → Â_𝔭` is a local homomorphism under which the maximal ideal of
 the stalk generates the maximal ideal of `Â_𝔭`, and that for noetherian `A` it is faithfully flat.
 Its closed fibre is then the residue field of `Â_𝔭`, so the stalk and `Â_𝔭` have the same Krull
-dimension, and one is regular exactly when the other is. Completion of the noetherian local ring
-`A_𝔭` along `I A_𝔭 ⊆ 𝔭 A_𝔭` likewise preserves the dimension and regularity
+dimension, and one is regular, respectively Cohen–Macaulay, exactly when the other is. Completion
+of the noetherian local ring `A_𝔭` along `I A_𝔭 ⊆ 𝔭 A_𝔭` likewise preserves the dimension,
+regularity and the Cohen–Macaulay property
 (`TauCeti.FormalScheme.Spf.ringKrullDim_completedAtPrime`,
-`TauCeti.FormalScheme.Spf.isRegularLocalRing_completedAtPrime_iff`), so `A_𝔭`, the stalk and `Â_𝔭`
-share these invariants. This is how the local dimension and regularity at a point of a formal
-spectrum are computed from its ring.
+`TauCeti.FormalScheme.Spf.isRegularLocalRing_completedAtPrime_iff`,
+`TauCeti.FormalScheme.Spf.isCohenMacaulay_completedAtPrime_iff`), so `A_𝔭`, the stalk and `Â_𝔭`
+share these invariants. This is how the local dimension, regularity and the Cohen–Macaulay
+condition at a point of a formal spectrum are computed from its ring.
 
 ## Main definitions
 
@@ -39,23 +44,25 @@ spectrum are computed from its ring.
 
 ## Main results
 
-* `TauCeti.FormalScheme.Spf.stalkToCompletedAtPrime_germ`: on the germ of a section over `D(f)`,
+* `TauCeti.FormalScheme.Spf.stalkToCompletedAtPrime_germAway`: on the germ of a section over `D(f)`,
   the map `O_{Spf A, p} → Â_𝔭` is the map `A_{f} → Â_𝔭`.
 * `TauCeti.FormalScheme.Spf.map_maximalIdeal_stalkToCompletedAtPrime`: the maximal ideal of the
   stalk generates the maximal ideal of `Â_𝔭`.
 * `TauCeti.FormalScheme.Spf.faithfullyFlat_stalkToCompletedAtPrime`: for noetherian `A`, the map
   `O_{Spf A, p} → Â_𝔭` is faithfully flat.
 * `TauCeti.FormalScheme.Spf.ringKrullDim_completedAtPrime_eq_stalk`,
-  `TauCeti.FormalScheme.Spf.isRegularLocalRing_completedAtPrime_iff_stalk`: for noetherian `A`,
-  the rings `Â_𝔭` and `O_{Spf A, p}` have the same Krull dimension, and one is regular if and only
-  if the other is.
+  `TauCeti.FormalScheme.Spf.isRegularLocalRing_completedAtPrime_iff_stalk`,
+  `TauCeti.FormalScheme.Spf.isCohenMacaulay_completedAtPrime_iff_stalk`: for noetherian `A`, the
+  rings `Â_𝔭` and `O_{Spf A, p}` have the same Krull dimension, and one is regular, respectively
+  Cohen–Macaulay, if and only if the other is.
 
 ## References
 
 * A. Grothendieck and J. Dieudonné, *Éléments de géométrie algébrique I*, Ch. 0, 7.6.15–7.6.18,
   and Ch. I, 10.1.5–10.1.6.
-* H. Matsumura, *Commutative Ring Theory*, Theorems 15.1 and 23.7, for the invariance of the
-  dimension and of regularity along a flat local homomorphism whose closed fibre is a field.
+* H. Matsumura, *Commutative Ring Theory*, Theorems 15.1 and 23.7 and the Corollary of
+  Theorem 23.3, for the invariance of the dimension, of regularity and of the Cohen–Macaulay
+  property along a flat local homomorphism whose closed fibre is a field.
 -/
 
 public section
@@ -81,7 +88,7 @@ private noncomputable abbrev colimitIso :
 /-- The canonical map `O_{Spf A, p} → Â_𝔭` from the stalk of `Spf A` at `p` to the completed
 localisation of `A` at the corresponding open prime `𝔭`. On the germ of a section over a basic open
 neighbourhood `D(f)` of `p` it is the map `A_{f} → Â_𝔭`, see
-`TauCeti.FormalScheme.Spf.stalkToCompletedAtPrime_germ`. -/
+`TauCeti.FormalScheme.Spf.stalkToCompletedAtPrime_germAway`. -/
 noncomputable def stalkToCompletedAtPrime : (Spf A).presheaf.stalk p →+* CompletedAtPrime p :=
   (colimitToCompletedAtPrime p).comp (colimitIso p).inv.hom
 
@@ -89,19 +96,13 @@ noncomputable def stalkToCompletedAtPrime : (Spf A).presheaf.stalk p →+* Compl
 neighbourhood `D(f)` given by `x ∈ A_{f}` to the image of `x` under `A_{f} → Â_𝔭`. Since every
 element of the stalk is such a germ, this determines the map. -/
 @[simp]
-theorem stalkToCompletedAtPrime_germ (f : BasicNeighbourhood p) (x : CompletedAway A f.elem) :
-    stalkToCompletedAtPrime p ((Spf A).presheaf.germ (basicOpen f.elem) p
-        (mem_basicOpen.mpr f.notMem)
-        ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1
-          f.elem).inv x)) =
-      toCompletedAtPrime p f x := by
+theorem stalkToCompletedAtPrime_germAway (f : BasicNeighbourhood p)
+    (x : CompletedAway A f.elem) :
+    stalkToCompletedAtPrime p (germAway p f x) = toCompletedAtPrime p f x := by
   -- the inverse of the comparison of the colimit with the stalk sends the germ back to `x`
-  have h : (colimitIso p).inv.hom ((Spf A).presheaf.germ (basicOpen f.elem) p
-      (mem_basicOpen.mpr f.notMem) ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1
-        (IsAdicRing.ideal_spec A).1 f.elem).inv x)) =
+  have h : (colimitIso p).inv.hom (germAway p f x) =
       colimit.ι (completedNeighbourhoodDiagram p) f x :=
-    ConcreteCategory.congr_hom ((Iso.comp_inv_eq _).mpr (completedNeighbourhoodColimitIso_germ p
-      (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f).symm) x
+    (congrArg _ (germAway_eq p f x)).trans ((colimitIso p).hom_inv_id_apply _)
   rw [stalkToCompletedAtPrime, RingHom.comp_apply]
   exact (congrArg (colimitToCompletedAtPrime p) h).trans (colimitToCompletedAtPrime_ι p f x)
 
@@ -121,18 +122,16 @@ theorem map_maximalIdeal_stalkToCompletedAtPrime :
   rw [maximalIdeal_completedAtPrime, Ideal.map_le_iff_le_comap]
   intro a ha
   let f : BasicNeighbourhood p := ⟨1, (p : PrimeSpectrum A).asIdeal.primeCompl.one_mem⟩
-  let x := (Spf A).presheaf.germ (basicOpen f.elem) p (mem_basicOpen.mpr f.notMem)
-    ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f.elem).inv
-      (algebraMap A (CompletedAway A f.elem) a))
+  let x := germAway p f (algebraMap A (CompletedAway A f.elem) a)
   have hx : x ∈ maximalIdeal ((Spf A).presheaf.stalk p) := by
     have h := stalkResidueFieldEquiv_residue_germ f a
-    rw [Ideal.Quotient.eq_zero_iff_mem.mpr ha, map_zero,
+    rw [← germAway_apply, Ideal.Quotient.eq_zero_iff_mem.mpr ha, map_zero,
       map_eq_zero_iff _ (stalkResidueFieldEquiv p).injective] at h
     -- the residue map `(Spf A).residue p` of a locally ringed space is by definition the residue
     -- map of the local ring `O_{Spf A, p}`
     exact (residue_eq_zero_iff x).mp h
   have := Ideal.mem_map_of_mem (stalkToCompletedAtPrime p) hx
-  rwa [stalkToCompletedAtPrime_germ, AlgHom.commutes] at this
+  rwa [stalkToCompletedAtPrime_germAway, AlgHom.commutes] at this
 
 /-- For a noetherian adic ring `A`, the map `O_{Spf A, p} → Â_𝔭` is faithfully flat. -/
 theorem faithfullyFlat_stalkToCompletedAtPrime [IsNoetherianRing A] :
@@ -143,22 +142,17 @@ theorem faithfullyFlat_stalkToCompletedAtPrime [IsNoetherianRing A] :
       (ConcreteCategory.bijective_of_isIso (colimitIso p).inv))
     (faithfullyFlat_colimitToCompletedAtPrime p)
 
-/-! ### Dimension and regularity of the stalk -/
+/-! ### Dimension, regularity and the Cohen–Macaulay property of the stalk -/
 
 /-- The map `O_{Spf A, p} → Â_𝔭` as an algebra structure, used to apply results about flat local
 algebras to it. -/
-private noncomputable abbrev stalkAlgebra :
+private noncomputable abbrev completedAtPrimeAlgebra :
     Algebra ((Spf A).presheaf.stalk p) (CompletedAtPrime p) :=
   (stalkToCompletedAtPrime p).toAlgebra
 
-attribute [local instance] stalkAlgebra
+attribute [local instance] completedAtPrimeAlgebra
 
-/-- The stalks of the formal spectrum of a noetherian adic ring are noetherian. -/
-private theorem isNoetherianRing_stalk [IsNoetherianRing A] :
-    IsNoetherianRing ((Spf A).presheaf.stalk p) :=
-  isNoetherianRing_of_ringEquiv _ (colimitIso p).commRingCatIsoToRingEquiv
-
-private theorem flat_stalkAlgebra [IsNoetherianRing A] :
+private theorem flat_completedAtPrimeAlgebra [IsNoetherianRing A] :
     Module.Flat ((Spf A).presheaf.stalk p) (CompletedAtPrime p) :=
   (faithfullyFlat_stalkToCompletedAtPrime p).flat
 
@@ -168,7 +162,7 @@ theorem ringKrullDim_completedAtPrime_eq_stalk [IsNoetherianRing A] :
     ringKrullDim (CompletedAtPrime p) = ringKrullDim ((Spf A).presheaf.stalk p) :=
   haveI := (Spf A).isLocalRing p
   haveI := isNoetherianRing_stalk p
-  haveI := flat_stalkAlgebra p
+  haveI := flat_completedAtPrimeAlgebra p
   ringKrullDim_eq_of_hasGoingDown_of_map_maximalIdeal_eq
     (map_maximalIdeal_stalkToCompletedAtPrime p)
 
@@ -177,8 +171,19 @@ only if the stalk `O_{Spf A, p}` is. -/
 theorem isRegularLocalRing_completedAtPrime_iff_stalk [IsNoetherianRing A] :
     IsRegularLocalRing (CompletedAtPrime p) ↔ IsRegularLocalRing ((Spf A).presheaf.stalk p) :=
   haveI := (Spf A).isLocalRing p
-  haveI := flat_stalkAlgebra p
+  haveI := flat_completedAtPrimeAlgebra p
   isRegularLocalRing_iff_of_flat_of_map_maximalIdeal_eq
+    (map_maximalIdeal_stalkToCompletedAtPrime p)
+
+/-- For a noetherian adic ring `A`, the completed localisation `Â_𝔭` is a Cohen–Macaulay local ring
+if and only if the stalk `O_{Spf A, p}` is. -/
+theorem isCohenMacaulay_completedAtPrime_iff_stalk [IsNoetherianRing A] :
+    Module.IsCohenMacaulay (CompletedAtPrime p) (CompletedAtPrime p) ↔
+      Module.IsCohenMacaulay ((Spf A).presheaf.stalk p) ((Spf A).presheaf.stalk p) :=
+  haveI := (Spf A).isLocalRing p
+  haveI := isNoetherianRing_stalk p
+  haveI := flat_completedAtPrimeAlgebra p
+  Module.isCohenMacaulay_self_iff_of_flat_of_map_maximalIdeal_eq
     (map_maximalIdeal_stalkToCompletedAtPrime p)
 
 end TauCeti.FormalScheme.Spf

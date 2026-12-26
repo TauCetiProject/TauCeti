@@ -171,8 +171,8 @@ scalar. Now the module labelled `ω_ℂ = 1` is the restriction of `S⁺` and th
 `ω_ℂ = -1` is the restriction of `S⁻`. -/
 theorem exists_linearEquiv_eigenspaceComplexVolume_of_cons
     (ho' : ((b.prod (OrthonormalBasis.singleton (Fin 1) ℝ)).reindex
-      (((Equiv.sumComm _ _).trans finSumFinEquiv).trans
-        (finCongr (add_comm 1 (2 * ℓ + 1))))).toBasis.orientation = o') {μ : ℂ}
+      ((Equiv.sumComm _ _).trans
+        (TauCeti.finOneSumEquivFinSucc (2 * ℓ + 1)))).toBasis.orientation = o') {μ : ℂ}
     (hμ : Complex.I * P.lineCoordinate ⟨_, hline⟩ = μ) :
     ∃ T : ExteriorAlgebra ℂ P.W ≃ₗ[ℂ] (Algebra.lsmul ℂ ℂ S (complexVolume Q₁ o')).eigenspace μ,
       (∀ x s, T (spinAction _ P x s) = eigenspaceComplexVolumeAction hQ₁ o' μ x (T s)) ∧

@@ -42,7 +42,9 @@ coimage and its image and uses that the two agree.
   out of `K₀`.
 * `TauCeti.AbelianK0.map` and `TauCeti.AbelianK0.mapEquiv`: functoriality for an additive functor
   preserving finite limits and finite colimits, and invariance under an additive equivalence.
-* `TauCeti.AbelianK0.fromSplit`: the canonical comparison out of split `K₀`.
+* `TauCeti.AbelianK0.fromSplit`: the canonical comparison out of split `K₀`, and
+  `TauCeti.AbelianK0.fromSplitEquiv` the equivalence it becomes when every short exact sequence
+  splits.
 
 ## Main results
 
@@ -167,6 +169,11 @@ theorem surjective_of_forall_of_mem_range {G : Type*} [AddGroup G] {f : G →+ A
     (h : ∀ X : C, of X ∈ f.range) : Function.Surjective f :=
   ExactK0.surjective_of_forall_of_mem_range h
 
+/-- An additive map out of abelian `K₀` is additive on short exact sequences. -/
+theorem map_of_shortExact {G : Type*} [AddZero G] (f : AbelianK0 C →+ G) {S : ShortComplex C}
+    (hS : S.ShortExact) : f (of S.X₂) = f (of S.X₁) + f (of S.X₃) := by
+  rw [of_shortExact hS, map_add]
+
 variable {G : Type*} [AddCommGroup G]
 
 section KernelCokernel
@@ -258,7 +265,7 @@ noncomputable def lift : AdditiveInvariant C G ≃ (AbelianK0 C →+ G) where
   toFun a := ExactK0.lift a.toExact
   invFun f :=
     { obj := fun X => f (of X)
-      map_shortExact := fun _ hS => by rw [of_shortExact hS, map_add] }
+      map_shortExact := fun _ hS => map_of_shortExact f hS }
   left_inv a := by ext X; exact ExactK0.lift_of a.toExact X
   right_inv f := hom_ext fun X => ExactK0.lift_of _ X
 
@@ -360,6 +367,37 @@ theorem fromSplit_surjective : Function.Surjective (fromSplit C) :=
   ExactK0.fromSplit_surjective
 
 variable {C}
+
+/-- The canonical comparison from split `K₀` to abelian `K₀` is an equivalence when every short
+exact sequence splits. -/
+noncomputable def fromSplitEquiv
+    (h : ∀ {S : ShortComplex C}, S.ShortExact → Nonempty S.Splitting) :
+    SplitK0 C ≃+ AbelianK0 C :=
+  (ExactK0.fromSplitEquiv fun hS ↦ h ((ExactStructure.abelian_conflation _).mp hS)).trans
+    (toExactK0 C).symm
+
+/-- The split-to-abelian equivalence acts by the canonical comparison homomorphism. -/
+@[simp]
+lemma fromSplitEquiv_apply (h : ∀ {S : ShortComplex C}, S.ShortExact → Nonempty S.Splitting)
+    (x : SplitK0 C) : fromSplitEquiv h x = fromSplit C x := by
+  -- `toExactK0` is the identity and `fromSplit` is `ExactK0.fromSplit` of the canonical
+  -- exact structure, both by definition in this file.
+  rw [fromSplitEquiv, AddEquiv.trans_apply]
+  exact ExactK0.fromSplitEquiv_apply (fun hS ↦ h ((ExactStructure.abelian_conflation _).mp hS)) x
+
+/-- The inverse split-to-abelian equivalence sends an object class to its split class. -/
+@[simp]
+lemma fromSplitEquiv_symm_of (h : ∀ {S : ShortComplex C}, S.ShortExact → Nonempty S.Splitting)
+    (X : C) : (fromSplitEquiv h).symm (of X) = SplitK0.of X := by
+  apply (fromSplitEquiv h).injective
+  simp
+
+/-- The canonical comparison from split `K₀` to abelian `K₀` is bijective when every short exact
+sequence splits. -/
+theorem fromSplit_bijective (h : ∀ {S : ShortComplex C}, S.ShortExact → Nonempty S.Splitting) :
+    Function.Bijective (fromSplit C) := by
+  convert (fromSplitEquiv h).bijective
+  exact funext (fromSplitEquiv_apply h) |>.symm
 
 /-- **Naturality of the comparison out of split `K₀`** in an exact functor. -/
 theorem map_comp_fromSplit {D : Type u'} [Category.{v'} D] [Abelian D] [EssentiallySmall.{w'} D]

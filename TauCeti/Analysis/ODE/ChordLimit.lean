@@ -11,6 +11,7 @@ import Mathlib.Topology.DiscreteSubset
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.UniformSpace.CompactConvergence
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.ODE.PeriodicOrbitLimit.Accumulation
 import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.ContinuousMap.Ascoli.Lipschitz
 import TauCeti.Topology.OmegaLimit
@@ -36,9 +37,9 @@ uniformly on `[0, 1]` to a chord
 (`TauCeti.exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral`). This is the form
 needed along the necks of a sequence of Floer strips.
 
-These are the chord counterparts of the results of `TauCeti.Analysis.ODE.PeriodicOrbitLimit` for
-periodic loops, and share their main step
-(`TauCeti.exists_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral`). By the
+These are the chord counterparts of the results of
+`TauCeti.Analysis.ODE.PeriodicOrbitLimit.Accumulation` for periodic loops, and share their main
+step (`TauCeti.exists_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral`). By the
 Cauchy–Schwarz inequality the paths with squared defect integral at most `1` share the modulus of
 continuity `B h + √h`, where `B` bounds `X` on `[0, 1] × K`
 (`TauCeti.dist_le_mul_add_sqrt_of_integral_norm_sq_sliceDefect_le_one`), so the Arzelà–Ascoli
@@ -61,7 +62,8 @@ inside the compact set of uniformly Lipschitz paths in `K`
 chords, since paths of small defect pass near each of them, and they form a connected set, so
 isolation leaves a single one. These are the chord counterparts of
 `TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_atTop` and
-`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_atBot`.
+`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_atBot` in
+`TauCeti.Analysis.ODE.PeriodicOrbitLimit.Convergence`.
 
 The statements are the asymptotic step for Floer strips with Lagrangian boundary conditions: for a
 solution of `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` with `u(s, 0) ∈ L₀` and `u(s, 1) ∈ L₁`, the defect
@@ -172,8 +174,6 @@ form a connected set, so if the chords are isolated from each other in the unifo
 is only one, and the paths converge to it. -/
 
 section Convergence
-
-open LinearIsometryEquiv (negFst)
 
 variable {C : ℝ≥0} {b : ℝ}
 
@@ -370,17 +370,12 @@ theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atBot
   -- Apply the statement at the positive end to the reflected map `(s, t) ↦ u(-s, t)`; the
   -- reflection is an isometry of `ℝ × ℝ`, so it preserves the bound on the derivative.
   have hneg (s : ℝ) (hs : -a < s) : -s < a := by linarith
-  have hC' : ∀ z ∈ Ioi (-a) ×ˢ Icc 0 1, ‖fderiv ℝ (fun w : ℝ × ℝ ↦ u (-w.1, w.2)) z‖ ≤ C := by
-    intro z hz
-    rw [fderiv_comp_neg_fst]
-    exact (ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ (negFst ℝ ℝ ℝ)).trans_le
-      (hC _ ⟨hneg _ hz.1, hz.2⟩)
   obtain ⟨x, hx₀, hx₁, hxK, hx, hux⟩ :=
     exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atTop
       (u := fun w ↦ u (-w.1, w.2)) (a := -a) (by simpa using contDiffOn_comp_neg_fst hu) hX hK
       (fun s hs ↦ huK (-s) (hneg s hs)) hL₀ hL₁ (fun s hs ↦ hu₀ (-s) (hneg s hs))
       (fun s hs ↦ hu₁ (-s) (hneg s hs)) (by rwa [setLIntegral_norm_sq_sliceDefect_comp_neg_fst])
-      hC' hiso
+      (fun z hz ↦ norm_fderiv_comp_neg_fst.trans_le (hC _ ⟨hneg _ hz.1, hz.2⟩)) hiso
   refine ⟨x, hx₀, hx₁, hxK, hx, Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_⟩
   simpa only [neg_neg] using
     tendsto_neg_atBot_atTop.eventually (Metric.tendstoUniformlyOn_iff.1 hux ε hε)

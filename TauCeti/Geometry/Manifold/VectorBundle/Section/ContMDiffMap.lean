@@ -22,6 +22,7 @@ them; the zero section of the bundle is `(0 : Cₛ^n⟮I; F, V⟯).toContMDiffMa
 * `ContMDiffSection.toContMDiffMap_injective`: a section is determined by its graph.
 * `ContMDiffSection.toContMDiffMap_zero_apply`: the graph of the zero section is the zero section
   of the bundle.
+* `ContMDiffMap.totalSpaceProj`: the bundle projection `TotalSpace F V → M`, as a `C^n` map.
 -/
 
 public section
@@ -64,3 +65,23 @@ theorem toContMDiffMap_zero_apply [∀ x, AddCommGroup (V x)] [∀ x, Module �
   (rfl)
 
 end ContMDiffSection
+
+namespace ContMDiffMap
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {n : WithTop ℕ∞}
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x : M, TopologicalSpace (V x)]
+  [FiberBundle F V]
+
+/-- The projection `TotalSpace F V → M` of a fibre bundle, as a `C^n` map. -/
+def totalSpaceProj : C^n⟮I.prod 𝓘(𝕜, F), TotalSpace F V; I, M⟯ :=
+  ⟨TotalSpace.proj, Bundle.contMDiff_proj V⟩
+
+@[simp]
+theorem totalSpaceProj_apply (v : TotalSpace F V) :
+    (totalSpaceProj : C^n⟮I.prod 𝓘(𝕜, F), TotalSpace F V; I, M⟯) v = v.proj :=
+  (rfl)
+
+end ContMDiffMap

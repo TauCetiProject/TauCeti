@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.ULift
+public import Mathlib.Algebra.Group.Action.TransferInstance
 public import Mathlib.Algebra.Ring.Int.Units
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Topology.Covering.Quotient
@@ -91,6 +92,8 @@ Neither normality nor a separation axiom is needed.
   preimage of a subset of the base is a quotient covering map onto that subset.
 * `AddSubgroup.isAddQuotientCoveringMap_quotientMk`: the orbit projection for translation by a
   discrete additive subgroup is a quotient covering map.
+* `IsQuotientCoveringMap.subgroup`: the quotient by a subgroup of the acting group is a quotient
+  covering map for that subgroup.
 * `IsAddQuotientCoveringMap.apply_eq_apply_iff_sub_mem`: a quotient covering map for the
   translations of `L` identifies two points exactly when they differ by an element of `L`.
 * `IsAddQuotientCoveringMap.apply_add_sub_eq_of_apply_eq`: a lift of such a quotient covering map
@@ -147,6 +150,30 @@ theorem _root_.IsCoveringMap.isOpenQuotientMap {p : E → X} (hp : IsCoveringMap
   .of_isOpenMap_isQuotientMap hp.isOpenMap (hp.isQuotientMap hsurj)
 
 namespace IsQuotientCoveringMap
+
+/-- Precomposing a quotient covering by a homeomorphism gives a quotient covering for the
+action transported along that homeomorphism. -/
+theorem _root_.IsQuotientCoveringMap.comp_homeomorph {E' : Type*} [TopologicalSpace E']
+    (hq : IsQuotientCoveringMap q G) (e : E' ≃ₜ E) :
+    letI := e.toEquiv.mulAction G
+    IsQuotientCoveringMap (q ∘ e) G := by
+  let := e.toEquiv.mulAction G
+  have he (g : G) (x : E') : e (g • x) = g • e x := by
+    simp [Equiv.smul_def]
+  refine
+    { toIsQuotientMap := hq.toIsQuotientMap.comp e.isQuotientMap
+      continuous_const_smul := fun g ↦ ?_
+      apply_eq_iff_mem_orbit := fun {x y} ↦ ?_
+      disjoint := fun x ↦ ?_ }
+  · simpa only [Function.comp_def, Equiv.smul_def, Homeomorph.coe_toEquiv,
+      Homeomorph.coe_symm_toEquiv] using
+      e.symm.continuous.comp ((hq.continuous_const_smul g).comp e.continuous)
+  · simp only [Function.comp_apply, hq.apply_eq_iff_mem_orbit, MulAction.mem_orbit_iff]
+    exact exists_congr fun g ↦ by rw [← he g y, e.injective.eq_iff]
+  · obtain ⟨U, hU, hdisj⟩ := hq.disjoint (e x)
+    refine ⟨e ⁻¹' U, e.continuous.continuousAt.preimage_mem_nhds hU, fun g hg ↦ ?_⟩
+    obtain ⟨y, ⟨z, hz, rfl⟩, hy⟩ := hg
+    exact hdisj g ⟨e (g • z), ⟨e z, hz, (he g z).symm⟩, hy⟩
 
 omit [TopologicalSpace E] [TopologicalSpace Y] in
 /-- **When the `G`-translates of `U` are pairwise disjoint, two translates whose images in `Y` meet
@@ -241,7 +268,8 @@ private theorem _root_.IsQuotientCoveringMap.isOpen_iff_isOpen_preimage_inter_im
 
 /-- The evenly covered neighbourhood of `q e` cut out by a set `U` around `e` whose `G`-translates
 are pairwise disjoint. Its sheets are the images in `Y` of the translates `g • U`. -/
-private theorem isEvenlyCovered_of_smul_disjoint (hq : IsQuotientCoveringMap q G)
+private theorem _root_.IsQuotientCoveringMap.isEvenlyCovered_of_smul_disjoint
+    (hq : IsQuotientCoveringMap q G)
     (hqH : IsQuotientCoveringMap qH H) (hr : r ∘ qH = q) {U : Set E} (hUo : IsOpen U)
     (hdisj : ∀ g : G, (g • U ∩ U).Nonempty → g = 1) {e : E} (heU : e ∈ U) :
     IsEvenlyCovered r (q e) (r ⁻¹' {q e}) := by
@@ -302,7 +330,7 @@ theorem _root_.IsQuotientCoveringMap.isCoveringMap_of_comp (hq : IsQuotientCover
   intro x
   obtain ⟨e, rfl⟩ := hq.surjective x
   obtain ⟨U, hU, hdisj⟩ := hq.disjoint e
-  refine isEvenlyCovered_of_smul_disjoint hq hqH hr isOpen_interior (fun g hg => hdisj g ?_)
+  refine hq.isEvenlyCovered_of_smul_disjoint hqH hr isOpen_interior (fun g hg => hdisj g ?_)
     (mem_interior_iff_mem_nhds.mpr hU)
   rw [← Set.image_smul] at hg
   exact Set.Nonempty.mono
@@ -365,6 +393,25 @@ theorem _root_.IsQuotientCoveringMap.of_smul_eq {G' : Type*} [Group G'] [MulActi
     refine ⟨U, hU, fun g' hg' ↦ ?_⟩
     simp only [he'] at hg'
     simpa using hdisj (e.symm g') hg'
+
+/-- **The quotient by a subgroup of the acting group is a quotient covering map.** If `q : E → X`
+is a quotient covering map for a group `G`, then for a subgroup `H` of `G`, a quotient map
+`qH : E → Y` whose fibres are the `H`-orbits is a quotient covering map for `H`. This provides the
+second hypothesis of `IsQuotientCoveringMap.isCoveringMap_of_comp`. -/
+@[to_additive
+/-- **The quotient by a subgroup of the acting additive group is a quotient covering map.** If
+`q : E → X` is a quotient covering map for an additive group `G`, then for a subgroup `H` of `G`, a
+quotient map `qH : E → Y` whose fibres are the `H`-orbits is a quotient covering map for `H`. -/]
+theorem _root_.IsQuotientCoveringMap.subgroup {Y : Type*} [TopologicalSpace Y] {H : Subgroup G}
+    {qH : E → Y} (hq : IsQuotientCoveringMap q G) (hqH : IsQuotientMap qH)
+    (horbit : ∀ {e₁ e₂}, qH e₁ = qH e₂ ↔ e₁ ∈ MulAction.orbit H e₂) :
+    IsQuotientCoveringMap qH H where
+  toIsQuotientMap := hqH
+  continuous_const_smul h := hq.continuous_const_smul h
+  apply_eq_iff_mem_orbit := horbit
+  disjoint e :=
+    let ⟨U, hU, hdisj⟩ := hq.disjoint e
+    ⟨U, hU, fun h hh ↦ Subtype.ext (hdisj h hh)⟩
 
 /-- **A quotient covering map stays one when the acting group is lifted to another universe.** The
 copy `ULift G` of `G` acts on `E` through `ULift.down`. This places the acting group in the

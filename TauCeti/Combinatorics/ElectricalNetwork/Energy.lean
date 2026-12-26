@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Combinatorics.WeightedGraph.Cut
+import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
@@ -44,13 +45,19 @@ monotonicity in the conductances follows.
 * `TauCeti.ElectricalNetwork.dirichletEnergy_indicator`: the energy of the indicator of a set of
   vertices is the weight `TauCeti.WeightedGraph.cutWeight` of its cut.
 * `TauCeti.ElectricalNetwork.posSemidef_laplacian`: the Laplacian is positive semidefinite.
+* `TauCeti.ElectricalNetwork.posDef_groundedLaplacian_iff`: the grounded Laplacian is positive
+  definite exactly when the network is connected.
 * `TauCeti.ElectricalNetwork.dirichletEnergy_eq_zero_iff`: a potential has zero energy exactly
-  when it is constant along every edge.
+  when it is constant along every edge, and
+  `TauCeti.ElectricalNetwork.apply_eq_of_dirichletEnergy_eq_zero`: it is then constant on every
+  connected component.
 * `TauCeti.ElectricalNetwork.dirichletEnergy_le_of_cond_le`: the energy of a potential does not
   decrease when the conductances increase.
 * `TauCeti.ElectricalNetwork.reachable_of_forall_dirichletEnergy_eq_zero`: if the potentials of
   zero energy for `N` have zero energy for `N'`, then reachability in `N'` implies reachability in
   `N`.
+* `TauCeti.ElectricalNetwork.preconnected_iff_forall_dirichletEnergy_eq_zero`: a network is
+  preconnected exactly when its potentials of zero energy are constant.
 * `TauCeti.ElectricalNetwork.dirichletEnergy_eq_add_dirichletEnergy_sub` and
   `TauCeti.ElectricalNetwork.dirichletEnergy_le_of_harmonicAt`: the energy of a potential splits
   over a harmonic potential with the same boundary values, which therefore has least energy.
@@ -110,6 +117,12 @@ theorem dirichletEnergy_smul (c : ℝ) (f : V → ℝ) :
   simp only [dirichletEnergy_def, Pi.smul_apply, smul_eq_mul, mul_sum, ← mul_div_assoc]
   exact congrArg (· / 2) (sum_congr rfl fun x _ => sum_congr rfl fun y _ => by ring)
 
+/-- The energy sees only differences of a potential: adding a constant does not change it. -/
+@[simp]
+theorem dirichletEnergy_add_const (f : V → ℝ) (c : ℝ) :
+    N.dirichletEnergy (fun x => f x + c) = N.dirichletEnergy f := by
+  simp [dirichletEnergy_def]
+
 /-- The energy of a fixed potential does not decrease when the conductances increase. -/
 theorem dirichletEnergy_le_of_cond_le {N N' : ElectricalNetwork V}
     (h : ∀ x y, N.cond x y ≤ N'.cond x y) (f : V → ℝ) :
@@ -134,15 +147,21 @@ theorem dirichletEnergy_eq_zero_iff :
   · exact .inl hc.symm
   · exact .inr (h x y (N.graph_adj.2 ⟨hxy, hc⟩))
 
-/-- On a preconnected network, a potential has zero energy exactly when it is constant. -/
-theorem dirichletEnergy_eq_zero_iff_of_preconnected (hN : N.graph.Preconnected) :
-    N.dirichletEnergy f = 0 ↔ ∀ x y, f x = f y := by
-  rw [dirichletEnergy_eq_zero_iff]
-  refine ⟨fun h x y => ?_, fun h x y _ => h x y⟩
-  obtain ⟨p⟩ := hN x y
+variable {N} in
+/-- A potential of zero energy takes the same value at any two vertices joined by a walk in the
+graph of the network. -/
+theorem apply_eq_of_dirichletEnergy_eq_zero (hf : N.dirichletEnergy f = 0) {x y : V}
+    (hxy : N.graph.Reachable x y) : f x = f y := by
+  obtain ⟨p⟩ := hxy
   induction p with
   | nil => rfl
-  | cons hxy _ ih => exact (h _ _ hxy).trans ih
+  | cons hadj _ ih => exact (N.dirichletEnergy_eq_zero_iff.1 hf _ _ hadj).trans ih
+
+/-- On a preconnected network, a potential has zero energy exactly when it is constant. -/
+theorem dirichletEnergy_eq_zero_iff_of_preconnected (hN : N.graph.Preconnected) :
+    N.dirichletEnergy f = 0 ↔ ∀ x y, f x = f y :=
+  ⟨fun h x y => apply_eq_of_dirichletEnergy_eq_zero h (hN x y),
+    fun h => N.dirichletEnergy_eq_zero_iff.2 fun x y _ => h x y⟩
 
 /-- If every potential of zero energy in `N` has zero energy in `N'`, then two vertices joined by
 a walk in the graph of `N'` are joined by a walk in the graph of `N`. -/
@@ -162,6 +181,17 @@ theorem reachable_of_forall_dirichletEnergy_eq_zero {N' : ElectricalNetwork V}
     by_contra hr
     simp [g, hr] at hguw
   exact SimpleGraph.Reachable.of_forall_adj_reachable (fun u w huw => hadj u w huw) hxy
+
+/-- A network is preconnected exactly when its potentials of zero energy are constant. -/
+theorem preconnected_iff_forall_dirichletEnergy_eq_zero :
+    N.graph.Preconnected ↔ ∀ f, N.dirichletEnergy f = 0 → ∀ x y, f x = f y := by
+  classical
+  refine ⟨fun hN f => (N.dirichletEnergy_eq_zero_iff_of_preconnected hN).1, fun h x y => ?_⟩
+  -- Every potential of zero energy has zero energy on the complete graph with unit conductances.
+  refine N.reachable_of_forall_dirichletEnergy_eq_zero (N' := (⊤ : SimpleGraph V).unitNetwork)
+    (fun f hf => (dirichletEnergy_eq_zero_iff _).2 fun x y _ => h f hf x y) ?_
+  rw [SimpleGraph.graph_unitNetwork]
+  exact SimpleGraph.preconnected_top x y
 
 /-! ### The energy as the quadratic form of the Laplacian -/
 
@@ -196,6 +226,23 @@ theorem posSemidef_laplacian : N.laplacian.PosSemidef := by
     ⟨Matrix.isHermitian_iff_isSymm.mpr N.isSymm_laplacian, fun f => ?_⟩
   rw [star_trivial, ← N.dirichletEnergy_eq_dotProduct]
   exact N.dirichletEnergy_nonneg f
+
+/-- The grounded Laplacian at any vertex is positive semidefinite, as a principal submatrix of the
+positive semidefinite Laplacian. -/
+theorem posSemidef_groundedLaplacian (z : V) : (N.groundedLaplacian z).PosSemidef :=
+  N.groundedLaplacian_def z ▸ N.posSemidef_laplacian.submatrix _
+
+/-- The grounded Laplacian at a vertex is positive definite exactly when the network is
+connected. -/
+theorem posDef_groundedLaplacian_iff (z : V) :
+    (N.groundedLaplacian z).PosDef ↔ N.graph.Connected := by
+  rw [(N.posSemidef_groundedLaplacian z).posDef_iff_isUnit, isUnit_iff_isUnit_det,
+    isUnit_det_groundedLaplacian_iff]
+
+/-- On a preconnected network the grounded Laplacian at any vertex is positive definite. -/
+theorem posDef_groundedLaplacian (hN : N.graph.Preconnected) (z : V) :
+    (N.groundedLaplacian z).PosDef :=
+  (N.posDef_groundedLaplacian_iff z).2 { preconnected := hN, nonempty := ⟨z⟩ }
 
 /-- The energy of a sum of two potentials: the cross term is twice their Laplacian pairing. -/
 theorem dirichletEnergy_add (f g : V → ℝ) :

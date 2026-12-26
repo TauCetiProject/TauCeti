@@ -31,6 +31,13 @@ for set and probability integrals.
 * `MeasureTheory.integral_comp_comm_of_addMonoidHomClass` is the same statement for a bundled
   continuous additive homomorphism of any class.
 
+## Sign conditions
+
+* `MeasureTheory.integral_eq_zero_iff_of_nonpos_ae`: an integrable real function that is
+  nonpositive almost everywhere has zero integral iff it vanishes almost everywhere.
+* `MeasureTheory.ae_eq_zero_of_integral_eq_zero_of_ae_nonneg_or_nonpos`: an integrable real
+  function of constant sign almost everywhere with zero integral vanishes almost everywhere.
+
 ## Completeness
 
 * `MeasureTheory.completeSpace_of_integral_ne_zero`: a nonzero Bochner integral forces the target
@@ -60,13 +67,17 @@ for set and probability integrals.
 * `TauCeti.MeasureTheory.eNorm_integral_le_eLpNorm_sub_of_integral_eq_zero`: a function `g` of
   integral zero lies at `L¹` distance at least `‖∫ f‖` from every function `f`, with no
   integrability assumption.
+* `TauCeti.integral_add_of_integral_eq_zero`: adding an integrable function with integral zero does
+  not change a Bochner integral, whether or not the other summand is integrable.
 
-## Finite averages and weighted double sums
+## Finite averages, weighted double sums and product expansions
 
 * `MeasureTheory.integrable_expect` and `MeasureTheory.integral_expect`: a finite average of
   integrable functions is integrable, and its integral is the average of the integrals.
 * `MeasureTheory.integral_sum_smul_sum` and `MeasureTheory.integral_sum_mul_sum`: commute Bochner
   integration with a weighted finite sum of finite sums of integrable functions.
+* `MeasureTheory.integral_sub_mul_sub`: the integral of `(u₁ - u₂) (v₁ - v₂)` expands into the
+  integrals of the four products when these are integrable.
 
 ## Counting measures of multisets
 
@@ -110,6 +121,10 @@ for set and probability integrals.
   function with that of its pointwise minimum or maximum with another integrable function.
 * `integral_mono_of_integral_nonneg` gives `∫ g ≤ ∫ h` for `g ≤ h` almost everywhere,
   with `h` integrable and `∫ h ≥ 0`, without assuming `g` integrable.
+* `MeasureTheory.Integrable.lintegral_enorm_pow_eq_ofReal_integral` reads the lower integral of
+  `‖g‖ₑ ^ n` as `ENNReal.ofReal` of the Bochner integral of `‖g‖ ^ n`.
+* `MeasureTheory.Integrable.integral_le_integral_max_sub_add` gives `∫ f ≤ ∫ (f - h)⁺ + ∫ h` for
+  `h` integrable with `∫ h ≥ 0`, without assuming `f` integrable.
 * `ofReal_setIntegral_norm_sq_eq` reads the set integral of `‖f‖²` in `ℝ≥0∞` as the lower
   integral of `‖f‖ₑ ^ 2`.
 * `ofReal_integral_norm_mul_eq_lintegral_eNorm_mul` reads the integral of `‖f‖ g` in `ℝ≥0∞`, for
@@ -162,6 +177,9 @@ for set and probability integrals.
 * `exists_mem_sub_div_lt_of_sub_lt_integral`: if `f ≤ M` on a probability space has integral
   within `δ` of `M`, then every set `B` of positive mass contains a point where `f` exceeds
   `M - δ / μ B`.
+* `mul_one_sub_le_integral_of_measureReal_le` is Markov's inequality in lower-tail form: a
+  nonnegative integrable function that is at most `t ≥ 0` with probability at most `q` has
+  integral at least `t * (1 - q)`.
 * `TauCeti.aestronglyMeasurable_of_integrableOn_sub_pow_smul`: recovers
   `AEStronglyMeasurable f (μ.restrict (Set.Ioi y))` from integrability of
   `t ↦ (t - y) ^ m • f t` on `(y, ∞)`.
@@ -210,6 +228,11 @@ Adapted from the AINTLIB `LeanModularForms` project,
 `HeckeRIngs/GL2/AdjointTheory/SummandAdjoint.lean`, `setIntegral_biUnion_finset_ae`, where it is
 stated for the same purpose. The name here follows the Mathlib lemma it weakens rather than that
 source's.
+
+## Equality in the triangle inequality
+
+* `MeasureTheory.abs_integral_eq_integral_abs_iff`: for an integrable real function,
+  `|∫ f| = ∫ |f|` exactly when `f` has constant sign almost everywhere.
 -/
 
 public section
@@ -283,6 +306,39 @@ theorem norm_integral_kernel_smul_le {α 𝕜 E : Type*} [MeasurableSpace α]
   exact norm_smul_le_of_norm_le_mul hv _
 
 end TauCeti
+
+/-- The integral of `e • f`, for an integrable scalar function `e` and an almost-everywhere bounded
+vector function `f`, has norm at most `(∫ ‖e‖) * C`. -/
+theorem MeasureTheory.norm_integral_smul_le {α 𝕜 E : Type*}
+    [SeminormedAddGroup 𝕜] [NormedAddCommGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
+    [NormedSpace ℝ E] [MeasurableSpace α] {μ : Measure α} {e : α → 𝕜} {f : α → E} {C : ℝ}
+    (he : Integrable e μ) (hf : ∀ᵐ x ∂μ, ‖f x‖ ≤ C) :
+    ‖∫ x, e x • f x ∂μ‖ ≤ (∫ x, ‖e x‖ ∂μ) * C := by
+  have he_norm : Integrable (fun x => ‖e x‖) μ := by
+    simpa only [toReal_eNorm] using
+      integrable_toReal_of_lintegral_ne_top he.aestronglyMeasurable.eNorm he.2.ne
+  rw [← integral_mul_const]
+  exact norm_integral_le_of_norm_le (he_norm.mul_const _)
+    (hf.mono fun x hx => (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left hx (norm_nonneg _)))
+
+/-- If `f` is almost everywhere equal to a constant `c` times a normalized kernel `e / d` whose
+squared `L²` integral equals `‖d‖`, then `∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ = ENNReal.ofReal (‖c‖ ^ 2 / ‖d‖)`. -/
+theorem MeasureTheory.lintegral_eNorm_sq_of_ae_eq_div_mul {α 𝕜 : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedDivisionRing 𝕜] {f e : α → 𝕜} {d c : 𝕜} (hd : d ≠ 0)
+    (hfe : f =ᵐ[μ] fun x => e x / d * c) (hint : Integrable (fun x => ‖e x‖ ^ 2) μ)
+    (hn : ∫ x, ‖e x‖ ^ 2 ∂μ = ‖d‖) :
+    ∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ = ENNReal.ofReal (‖c‖ ^ 2 / ‖d‖) := by
+  have hpoint : (fun x => ‖f x‖ ^ 2) =ᵐ[μ] fun x => ‖e x‖ ^ 2 * (‖c‖ ^ 2 / ‖d‖ ^ 2) :=
+    hfe.mono fun x hx => by simp only [hx, norm_mul, norm_div]; ring
+  have hi : Integrable (fun x => ‖f x‖ ^ 2) μ := (hint.mul_const _).congr hpoint.symm
+  calc ∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ
+      = ENNReal.ofReal (∫ x, ‖f x‖ ^ 2 ∂μ) := by
+          rw [ofReal_integral_eq_lintegral_ofReal hi (.of_forall fun _ => sq_nonneg _)]
+          simp only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+    _ = ENNReal.ofReal (‖c‖ ^ 2 / ‖d‖) := by
+          rw [integral_congr_ae hpoint, integral_mul_const, hn]
+          congr 1
+          field_simp [norm_ne_zero_iff.mpr hd]
 
 namespace MeasureTheory
 
@@ -546,6 +602,21 @@ theorem _root_.MeasureTheory.integral_sum_mul_sum {α ι 𝕜 : Type*} {κ : ι 
     ∫ y, (∑ i ∈ s, w i * ∑ k ∈ t i, g i k y) ∂μ =
       ∑ i ∈ s, w i * ∑ k ∈ t i, ∫ y, g i k y ∂μ :=
   _root_.MeasureTheory.integral_sum_smul_sum s t w g hg
+
+/-- The integral of the product of two differences expands into the integrals of the four
+products, provided each of these products is integrable. -/
+theorem _root_.MeasureTheory.integral_sub_mul_sub {α R : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedRing R] [NormedSpace ℝ R] {u₁ u₂ v₁ v₂ : α → R}
+    (h₁₁ : Integrable (fun x ↦ u₁ x * v₁ x) μ) (h₁₂ : Integrable (fun x ↦ u₁ x * v₂ x) μ)
+    (h₂₁ : Integrable (fun x ↦ u₂ x * v₁ x) μ) (h₂₂ : Integrable (fun x ↦ u₂ x * v₂ x) μ) :
+    ∫ x, (u₁ x - u₂ x) * (v₁ x - v₂ x) ∂μ =
+      ∫ x, u₁ x * v₁ x ∂μ - ∫ x, u₁ x * v₂ x ∂μ - ∫ x, u₂ x * v₁ x ∂μ +
+        ∫ x, u₂ x * v₂ x ∂μ := by
+  simp_rw [sub_mul, mul_sub]
+  rw [integral_sub (f := fun x ↦ u₁ x * v₁ x - u₁ x * v₂ x)
+    (g := fun x ↦ u₂ x * v₁ x - u₂ x * v₂ x) (h₁₁.sub h₁₂) (h₂₁.sub h₂₂), integral_sub h₁₁ h₁₂,
+    integral_sub h₂₁ h₂₂]
+  abel
 
 /-- The negative exponential of an almost-everywhere nonnegative, almost-everywhere measurable
 function is integrable on a finite measure space. -/
@@ -815,6 +886,22 @@ theorem exists_mem_sub_div_lt_of_sub_lt_integral {Ω : Type*} [MeasurableSpace �
   have hdiv : δ / μ.real L ≤ δ / μ.real B := div_le_div_of_nonneg_left hδ0 hpB hLB
   linarith
 
+/-- **Markov's inequality from a lower-tail bound.** On a probability space, if a nonnegative
+integrable `M` is at most `t ≥ 0` with probability at most `q`, then `t * (1 - q) ≤ ∫ M`. No
+measurability of `M` is needed. -/
+theorem mul_one_sub_le_integral_of_measureReal_le {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {M : Ω → ℝ} {t q : ℝ} (hM0 : 0 ≤ᵐ[μ] M)
+    (hint : Integrable M μ) (ht : 0 ≤ t) (hq : μ.real {x | M x ≤ t} ≤ q) :
+    t * (1 - q) ≤ ∫ x, M x ∂μ := by
+  -- Every point lies in `{M ≤ t}` or in `{t ≤ M}`, so the latter has probability at least `1 - q`.
+  have hge : 1 - q ≤ μ.real {x | t ≤ M x} := by
+    have h := measureReal_union_le (μ := μ) {x | M x ≤ t} {x | t ≤ M x}
+    rw [show {x | M x ≤ t} ∪ {x | t ≤ M x} = Set.univ from
+      Set.eq_univ_of_forall fun x ↦ le_total (M x) t, probReal_univ] at h
+    linarith
+  calc t * (1 - q) ≤ t * μ.real {x | t ≤ M x} := mul_le_mul_of_nonneg_left hge ht
+    _ ≤ ∫ x, M x ∂μ := mul_meas_ge_le_integral_of_nonneg hM0 hint t
+
 /-- The positive part of the integral of a real-valued function is at most the integral of its
 pointwise positive part. No integrability or pointwise sign assumption on `f` is needed. -/
 theorem ofReal_integral_le_lintegral_ofReal {Ω : Type*} [MeasurableSpace Ω]
@@ -937,6 +1024,17 @@ theorem integral_mono_of_integral_nonneg {α : Type*} [MeasurableSpace α]
   · exact integral_mono_ae hg hh hgh
   · rwa [integral_undef hg]
 
+/-- `∫ f ≤ ∫ (f - h)⁺ + ∫ h` when `h` is integrable and `∫ h ≥ 0`, also when `f` is not integrable,
+since then `∫ f = 0`. -/
+theorem _root_.MeasureTheory.Integrable.integral_le_integral_max_sub_add {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} {f h : α → ℝ} (hh : Integrable h μ) (h0 : 0 ≤ ∫ x, h x ∂μ) :
+    ∫ x, f x ∂μ ≤ ∫ x, max (f x - h x) 0 ∂μ + ∫ x, h x ∂μ := by
+  by_cases hf : Integrable f μ
+  · exact (integral_mono hf ((hf.sub hh).pos_part.add hh) fun x ↦
+      sub_le_iff_le_add.1 (le_max_left _ _)).trans_eq (integral_add (hf.sub hh).pos_part hh)
+  · rw [integral_undef hf]
+    exact add_nonneg (integral_nonneg fun _ ↦ le_max_right _ _) h0
+
 /-- A probability density `ρ`, almost everywhere nonnegative with `∫ ρ = 1`, has total extended
 mass one: `∫⁻ ofReal (ρ t) dμ = 1`. -/
 theorem lintegral_ofReal_eq_one {α : Type*} [MeasurableSpace α] {μ : Measure α}
@@ -970,14 +1068,23 @@ theorem ofReal_integral_add_ofReal_integral_le {Ω : Type*} [MeasurableSpace Ω]
     · rw [integral_undef hG]
       simp
 
+/-- For an integrable `n`-th power of the norm of `g`, the lower Lebesgue integral of `‖g‖ₑ ^ n`
+equals `ENNReal.ofReal` of the Bochner integral of `‖g‖ ^ n`. -/
+theorem _root_.MeasureTheory.Integrable.lintegral_enorm_pow_eq_ofReal_integral {Ω E : Type*}
+    [MeasurableSpace Ω] [SeminormedAddGroup E] {ν : Measure Ω} {n : ℕ} {g : Ω → E}
+    (hg : Integrable (fun x ↦ ‖g x‖ ^ n) ν) :
+    ∫⁻ x, ‖g x‖ₑ ^ n ∂ν = ENNReal.ofReal (∫ x, ‖g x‖ ^ n ∂ν) := by
+  rw [ofReal_integral_eq_lintegral_ofReal hg (.of_forall fun _ ↦ by positivity)]
+  exact lintegral_congr fun _ ↦ by rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
 /-- The set integral of `‖f‖²`, read in `ℝ≥0∞`, is the lower integral of `‖f‖ₑ ^ 2`. -/
 theorem ofReal_setIntegral_norm_sq_eq {X V : Type*} [MeasurableSpace X] {μ : Measure X}
     [SeminormedAddGroup V] {f : X → V} {S : Set X}
     (hf : IntegrableOn (fun x => ‖f x‖ ^ 2) S μ) :
     ENNReal.ofReal (∫ x in S, ‖f x‖ ^ 2 ∂μ) = ∫⁻ x in S, ‖f x‖ₑ ^ (2 : ℝ) ∂μ := by
-  rw [ofReal_integral_eq_lintegral_ofReal hf (ae_of_all _ fun _ => sq_nonneg _)]
-  refine lintegral_congr fun x => ?_
-  rw [ENNReal.rpow_two, ← ofReal_norm, ENNReal.ofReal_pow (norm_nonneg _)]
+  simpa only [ENNReal.rpow_two] using
+    (_root_.MeasureTheory.Integrable.lintegral_enorm_pow_eq_ofReal_integral
+      (ν := μ.restrict S) (n := 2) hf).symm
 
 /-- The integral of `‖f‖ g` for an almost everywhere nonnegative weight `g`, read in `ℝ≥0∞`, is the
 lower integral of `‖f‖ₑ * ofReal g`. -/
@@ -1258,6 +1365,15 @@ theorem aestronglyMeasurable_of_integrableOn_sub_pow_smul {E : Type*} [Seminorme
     (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : y < t)
         exact pow_ne_zero _ (sub_pos.mpr ht).ne')).mp hf.aestronglyMeasurable
 
+/-- Adding an integrable function with integral zero does not change an integral, whether or not
+the other summand is integrable. -/
+theorem integral_add_of_integral_eq_zero {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {g h : α → E} (hh : Integrable h μ)
+    (h0 : ∫ x, h x ∂μ = 0) : ∫ x, (g x + h x) ∂μ = ∫ x, g x ∂μ := by
+  by_cases hg : Integrable g μ
+  · rw [integral_add hg hh, h0, add_zero]
+  · rw [integral_undef hg, integral_undef (mt (integrable_add_iff_integrable_left' hh).mp hg)]
+
 end TauCeti
 
 /-- On a finite measure space, the centered function `X - ∫ X` is in `Lᵖ` when `X` is. -/
@@ -1265,3 +1381,43 @@ theorem MeasureTheory.MemLp.sub_integral {Ω E : Type*} [MeasurableSpace Ω] {μ
     [IsFiniteMeasure μ] [NormedAddCommGroup E] [NormedSpace ℝ E] {p : ℝ≥0∞} {X : Ω → E}
     (hX : MemLp X p μ) : MemLp (fun ω ↦ X ω - ∫ ω', X ω' ∂μ) p μ :=
   hX.sub (memLp_const _)
+
+/-- For an integrable real function, `|∫ f| = ∫ |f|` exactly when `f` has constant sign almost
+everywhere. -/
+theorem MeasureTheory.abs_integral_eq_integral_abs_iff {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} (hf : Integrable f μ) :
+    |∫ a, f a ∂μ| = ∫ a, |f a| ∂μ ↔ 0 ≤ᵐ[μ] f ∨ f ≤ᵐ[μ] 0 := by
+  -- If `∫ g = ∫ |g|`, then `|g| - g ≥ 0` has integral zero.
+  have key {g : α → ℝ} (hg : Integrable g μ) (h : ∫ a, g a ∂μ = ∫ a, |g a| ∂μ) : 0 ≤ᵐ[μ] g := by
+    have hz := (integral_eq_iff_of_ae_le hg hg.abs (.of_forall fun a ↦ le_abs_self (g a))).1 h
+    exact hz.mono fun a ha ↦ (abs_nonneg (g a)).trans_eq ha.symm
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · rcases abs_choice (∫ a, f a ∂μ) with h' | h'
+    · exact .inl (key hf (h'.symm.trans h))
+    · refine .inr ((key hf.neg ?_).mono fun a ha ↦ by simpa using ha)
+      simpa [integral_neg] using h'.symm.trans h
+  · rintro (h | h)
+    · rw [abs_of_nonneg (integral_nonneg_of_ae h)]
+      exact integral_congr_ae (h.mono fun a ha ↦ (abs_of_nonneg ha).symm)
+    · rw [abs_of_nonpos (integral_nonpos_of_ae h), ← integral_neg]
+      exact integral_congr_ae (h.mono fun a ha ↦ (abs_of_nonpos ha).symm)
+
+/-- An integrable real function that is nonpositive almost everywhere has zero integral iff it
+vanishes almost everywhere. This is the counterpart of
+`MeasureTheory.integral_eq_zero_iff_of_nonneg_ae`. -/
+theorem MeasureTheory.integral_eq_zero_iff_of_nonpos_ae {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} (hf : f ≤ᵐ[μ] 0) (hfi : Integrable f μ) :
+    ∫ a, f a ∂μ = 0 ↔ f =ᵐ[μ] 0 := by
+  have h := integral_eq_zero_iff_of_nonneg_ae (hf.mono fun _ hx ↦ neg_nonneg.2 hx) hfi.neg
+  rw [integral_neg, neg_eq_zero] at h
+  rw [h]
+  constructor <;> intro h' <;> filter_upwards [h'] with a ha <;> simpa using ha
+
+/-- An integrable real function with zero integral and constant sign almost everywhere vanishes
+almost everywhere. -/
+theorem MeasureTheory.ae_eq_zero_of_integral_eq_zero_of_ae_nonneg_or_nonpos {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} {f : α → ℝ} (hf : Integrable f μ)
+    (h0 : ∫ a, f a ∂μ = 0) (hs : (∀ᵐ a ∂μ, 0 ≤ f a) ∨ ∀ᵐ a ∂μ, f a ≤ 0) : f =ᵐ[μ] 0 := by
+  rcases hs with hs | hs
+  · exact (integral_eq_zero_iff_of_nonneg_ae hs hf).1 h0
+  · exact (integral_eq_zero_iff_of_nonpos_ae hs hf).1 h0

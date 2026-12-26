@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.HausdorffYoung.AddCircle
+import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Circle.Haar
@@ -40,7 +41,10 @@ on `[a, b]` exactly when its coefficients vanish outside the frequencies `0` and
 (`TauCeti.exists_eqOn_const_add_mul_fourier_iff`). If the coefficients are absolutely summable,
 such a function is the sum of its Fourier series at every point of `[a, b]`
 (`TauCeti.hasSum_fourier_smul_fourierCoeffOn`), and a `(b - a)`-periodic one at every real point
-(`Function.Periodic.hasSum_fourier_smul_fourierCoeffOn`).
+(`Function.Periodic.hasSum_fourier_smul_fourierCoeffOn`). For a function `φ` whose values and
+first derivatives at `T` are `e(ν) = exp(2πiν)` times those at `0`, pairing `φ''` with `e(-νx/T)`
+over `[0, T]` gives `-(2πν/T)²` times the pairing of `φ`
+(`TauCeti.integral_cexp_mul_eq_neg_sq_mul_integral_of_hasDerivAt`).
 
 For a function on `AddCircle T`, the Fourier coefficients are those of its lift on any period
 interval (`TauCeti.fourierCoeff_eq_fourierCoeffOn`). On such an interval, each derivative of a
@@ -265,6 +269,66 @@ theorem _root_.Function.Periodic.hasSum_fourier_smul_fourierCoeffOn [CompleteSpa
   convert h using 4
   rw [AddCircle.coe_add, AddCircle.coe_zsmul, AddCircle.coe_period, smul_zero, add_zero]
 
+section Multiplier
+
+open Complex
+open scoped Real
+
+/-- **Integration by parts against a twisted exponential over a period.** Let `φ : ℝ → ℂ` have
+derivative `φ'` and second derivative `φ''` on `[[0, T]]`, with `φ''` interval integrable, and let
+`φ` and `φ'` take values at `T` that are `e(ν) = exp(2πiν)` times their values at `0`. Then pairing
+`φ''` with `e(-νx/T)` over `[0, T]` gives `-(2πν/T)²` times the pairing of `φ`: the boundary terms
+of the two integrations by parts cancel. -/
+theorem integral_cexp_mul_eq_neg_sq_mul_integral_of_hasDerivAt {φ φ' φ'' : ℝ → ℂ} {T ν : ℝ}
+    (hφ : ∀ x ∈ uIcc 0 T, HasDerivAt φ (φ' x) x) (hφ' : ∀ x ∈ uIcc 0 T, HasDerivAt φ' (φ'' x) x)
+    (hφ'' : IntervalIntegrable φ'' volume 0 T) (hper : φ T = cexp (2 * π * I * ν) * φ 0)
+    (hper' : φ' T = cexp (2 * π * I * ν) * φ' 0) :
+    ∫ x in (0 : ℝ)..T, cexp (-(2 * π * I * ν * x / T)) * φ'' x =
+      -(2 * π * ν / T) ^ 2 * ∫ x in (0 : ℝ)..T, cexp (-(2 * π * I * ν * x / T)) * φ x := by
+  rcases eq_or_ne T 0 with rfl | hT
+  · simp
+  set E : ℝ → ℂ := fun x ↦ cexp (-(2 * π * I * ν * x / T)) with hE
+  set c : ℂ := 2 * π * I * ν / T with hc
+  have hdE (x : ℝ) : HasDerivAt E (-c * E x) x := by
+    have h := ((ofRealCLM.hasDerivAt (x := x)).const_mul (-c)).cexp
+    convert h using 1
+    · ext t
+      simp only [E, c, ofRealCLM_apply]
+      ring_nf
+    · simp only [E, c, ofRealCLM_apply, ofReal_one, mul_one]
+      rw [mul_comm]
+      ring_nf
+  have hET : E T * cexp (2 * π * I * ν) = 1 := by
+    rw [hE, ← Complex.exp_add, ← Complex.exp_zero]
+    congr 1
+    field_simp
+    ring
+  -- `ψ = E φ' + c E φ` has derivative `E φ'' - c² E φ`, and takes the same value at `0` and `T`
+  set ψ : ℝ → ℂ := fun x ↦ E x * φ' x + c * (E x * φ x)
+  have hψ (x : ℝ) (hx : x ∈ uIcc 0 T) : HasDerivAt ψ (E x * φ'' x - c ^ 2 * (E x * φ x)) x :=
+    (((hdE x).mul (hφ' x hx)).add (((hdE x).mul (hφ x hx)).const_mul c)).congr_deriv (by ring)
+  have hψT : ψ T = ψ 0 := by
+    have hE0 : E 0 = 1 := by simp [hE]
+    simp only [ψ, hper, hper', hE0]
+    linear_combination (φ' 0 + c * φ 0) * hET
+  have hcE : Continuous E := by fun_prop
+  have hcφ : ContinuousOn φ (uIcc 0 T) := fun x hx ↦ (hφ x hx).continuousAt.continuousWithinAt
+  have hint₁ : IntervalIntegrable (fun x ↦ E x * φ'' x) volume 0 T :=
+    hφ''.continuousOn_mul hcE.continuousOn
+  have hint₂ : IntervalIntegrable (fun x ↦ E x * φ x) volume 0 T :=
+    (hcE.continuousOn.mul hcφ).intervalIntegrable
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hψ
+    (hint₁.sub (hint₂.const_mul _))
+  rw [hψT, sub_self, intervalIntegral.integral_sub hint₁ (hint₂.const_mul _),
+    intervalIntegral.integral_const_mul, sub_eq_zero] at hftc
+  have hc2 : c ^ 2 = -(2 * π * ν / T) ^ 2 := by
+    rw [hc]
+    linear_combination (2 * π * ν / T) ^ 2 * I_sq
+  rw [← hc2]
+  exact hftc
+
+end Multiplier
+
 section Circle
 
 open Complex
@@ -394,6 +458,40 @@ open AddCircle Complex Metric
 open scoped Real
 
 local instance fourierCoeffOnTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
+
+/-- The Fourier coefficients of `θ ↦ g (cos θ)` on a full period are cosine integrals
+over the half period `[0, π]`. -/
+theorem _root_.IntervalIntegrable.fourierCoeffOn_comp_cos {g : ℝ → E}
+    (hg : IntervalIntegrable (fun θ ↦ g (Real.cos θ)) volume 0 π) (n : ℤ) :
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ g (Real.cos θ)) n =
+      π⁻¹ • ∫ θ in (0 : ℝ)..π, Real.cos (n * θ) • g (Real.cos θ) := by
+  let G (θ : ℝ) := AddCircle.fourier (-n) (θ : AddCircle (2 * π)) • g (Real.cos θ)
+  have hG : IntervalIntegrable G volume 0 π := hg.fourier_smul _ _
+  have hπ : 2 * π - π = π := by ring
+  have hreflect : IntervalIntegrable G volume π (2 * π) := by
+    have h := (hg.comp_sub_left (2 * π)).symm
+    simp only [Real.cos_two_pi_sub, sub_zero, hπ] at h
+    exact h.fourier_smul _ _
+  have hsub : ∫ θ in π..2 * π, G θ = ∫ θ in (0 : ℝ)..π, G (2 * π - θ) := by
+    rw [intervalIntegral.integral_comp_sub_left, sub_zero, hπ]
+  have hpair (θ : ℝ) : G θ + G (2 * π - θ) =
+      (2 : ℝ) • (Real.cos (n * θ) • g (Real.cos θ)) := by
+    simp only [G, Real.cos_two_pi_sub, AddCircle.coe_sub, coe_period, zero_sub]
+    have hneg : AddCircle.fourier (-n) (-(θ : AddCircle (2 * π))) =
+        AddCircle.fourier n (θ : AddCircle (2 * π)) := by
+      simp only [AddCircle.fourier_apply, neg_smul, smul_neg, neg_neg]
+    rw [hneg, ← add_smul, add_comm, fourier_add_fourier_neg_two_pi, smul_smul, ← Complex.coe_smul]
+    simp
+  have hi : IntervalIntegrable (fun θ ↦ G (2 * π - θ)) volume 0 π := by
+    simpa only [sub_self, hπ] using
+      (hreflect.comp_sub_left (2 * π)).symm
+  rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero,
+    ← intervalIntegral.integral_add_adjacent_intervals hG hreflect, hsub,
+    ← intervalIntegral.integral_add hG hi]
+  simp only [hpair, intervalIntegral.integral_smul]
+  rw [smul_smul]
+  congr 1
+  field_simp
 
 /-- The Fourier coefficients of `φ` restricted to the unit circle, as a function on
 `AddCircle (2 * π)`, are those of `θ ↦ φ(e^{iθ})` on `[0, 2π]`. -/

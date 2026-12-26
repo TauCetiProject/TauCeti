@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Support
 public import TauCeti.Geometry.Symplectic.Manifold.ExceptionalImage
+public import TauCeti.Topology.VectorBundle.Thom.IntersectionPairing
 
 /-!
 # Disjoint embedded pseudoholomorphic curves have intersection number zero
@@ -51,10 +52,33 @@ Consequently, for the intersection form of `X`:
   (`TauCeti.HomologicalOrientation.pointConfigurationCount_eq_zero_of_lt`), and if moreover the
   number of points is `d(A) / 2`, every candidate of negative square is exceptional and `A` is
   good, the components of a point configuration form a good cycle
-  (`TauCeti.HomologicalOrientation.isGoodCycle_of_mem_pointConfigurations_of_isGoodClass`).
+  (`TauCeti.HomologicalOrientation.isGoodCycle_of_mem_pointConfigurations_of_isGoodClass`). For
+  points off the exceptional candidates, and `κ · c = -1` on these, the bound `2 |pts c| ≤ d(c)` is
+  only needed for the candidates of nonnegative square
+  (`TauCeti.HomologicalOrientation.isGoodCycle_of_mem_pointConfigurations_of_forall_notMem`).
 
 The bounds on virtual dimensions and the exceptional images are the regularity and genericity
-inputs of the count; they remain hypotheses here.
+inputs of the count; they remain hypotheses here. When `X` is oriented by `J` and `κ` is its
+canonical class, the bounds imply that the candidates of negative square are exceptional
+(`TauCeti.EmbeddedPseudoholomorphicCurve.range_mem_exceptionalImages_of_apply_self_neg`).
+
+**The converse, from positive local evaluations.** Read through a tube `Φ : V → X` around an
+embedded curve `C` with an integral Thom class `u`, the intersection number of `C` with an
+embedded curve `D` meeting it in finitely many points is, up to sign, the sum of the local
+evaluations of `u` along `D` at the points of `D⁻¹(C)`
+(`TauCeti.abs_intersectionPairing_map_intFundamentalClass_eq_abs_sum_localEval`). So if these
+local evaluations are all positive and `[C] · [D] = 0`, then `D` misses `C`
+(`TauCeti.EmbeddedPseudoholomorphicCurve.disjoint_range_of_intersectionForm_homologyClass_eq_zero`).
+The local evaluations of `u` are the local intersection numbers of `D` with `C` only up to one
+global sign fixed by `u`; they are the local intersection numbers themselves for the Thom class
+compatible with the orientations, either `u` or `-u`
+(`TauCeti.exists_isThomClass_tubeShriek_intFundamentalClass_eq`). This is how distinct embedded
+tori on a square-zero homology ray are shown to be disjoint. The positivity of the local
+evaluations is a hypothesis here. For the normal tube of `C` and the Thom class of the complex
+orientation of its normal bundle it is proved in
+`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Positivity`, which removes the hypothesis
+(`TauCeti.EmbeddedPseudoholomorphicCurve.`
+`disjoint_range_of_intersectionForm_homologyClass_eq_zero_of_range_ne`).
 
 ## References
 
@@ -62,6 +86,11 @@ inputs of the count; they remain hypotheses here.
   44 (1996), 818–893, §1.
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Section 3.3.
+* G. E. Bredon, *Topology and Geometry*, Graduate Texts in Mathematics 139, Springer (1993),
+  Chapter VI, §11 (intersection numbers as sums of local intersection numbers).
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  AMS Colloquium Publications 52, 2012, Section 2.6 (positivity of intersections: positive local
+  intersection numbers and intersection number zero force disjointness).
 -/
 
 public section
@@ -168,8 +197,86 @@ theorem isGoodCycle_of_mem_pointConfigurations_of_isGoodClass
     (fun _ _ _ _ hcd ↦ (o.intersectionForm_embeddedCurveClass_eq_zero_of_disjoint hn h hcd).ge)
     hind hexc hA hl hdim
 
+/-- **Configurations in a good class through points off the exceptional images are good cycles.** On
+a closed oriented four-manifold with a class `κ`, let `x` be a finite family of points missing the
+exceptional candidates, on which `κ · [c] = -1`. Suppose that every candidate `c` of nonnegative
+square contains at most `d(c) / 2` of the points, where `d(c) = c · c - κ · c`, and that every
+candidate of negative square is exceptional. If `A` is good and the number of points is `d(A) / 2`,
+the components of a configuration of pairwise disjoint candidates in class `A` through the points
+form a good cycle. -/
+theorem isGoodCycle_of_mem_pointConfigurations_of_forall_notMem {x : P → X}
+    (hx : ∀ c ∈ s, c ∈ exceptionalImages J (o.intersectionForm hn h) → ∀ p, x p ∉ c)
+    (hpts : ∀ c p, p ∈ pts c → x p ∈ c)
+    (hκ : ∀ c ∈ s, c ∈ exceptionalImages J (o.intersectionForm hn h) →
+      o.intersectionForm hn h κ (embeddedCurveClass J c) = -1)
+    (hind : ∀ c ∈ s,
+      0 ≤ o.intersectionForm hn h (embeddedCurveClass J c) (embeddedCurveClass J c) →
+        2 * ((pts c).card : ℤ) ≤
+          o.intersectionForm hn h (embeddedCurveClass J c) (embeddedCurveClass J c) -
+            o.intersectionForm hn h κ (embeddedCurveClass J c))
+    (hexc : ∀ c ∈ s,
+      o.intersectionForm hn h (embeddedCurveClass J c) (embeddedCurveClass J c) < 0 →
+        c ∈ exceptionalImages J (o.intersectionForm hn h))
+    (hA : IsGoodClass J (o.intersectionForm hn h) A)
+    (hl : l ∈ pointConfigurations Disjoint (embeddedCurveClass J) pts s A)
+    (hdim : o.intersectionForm hn h A A - o.intersectionForm hn h κ A = 2 * Fintype.card P) :
+    IsGoodCycle (o.intersectionForm hn h) κ A (fun c : l.support ↦ embeddedCurveClass J c)
+      (fun c ↦ l c) 0 (fun c ↦ pts c) :=
+  TauCeti.isGoodCycle_of_mem_pointConfigurations_of_forall_notMem (r := Disjoint)
+    (fun _ _ _ _ hcd ↦ (o.intersectionForm_embeddedCurveClass_eq_zero_of_disjoint hn h hcd).ge)
+    hx hpts hκ hind hexc hA hl hdim
+
 end Points
 
 end HomologicalOrientation
+
+/-! ### Intersection number zero forces disjointness -/
+
+namespace EmbeddedPseudoholomorphicCurve
+
+open Bundle Topology
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {I : ModelWithCorners ℝ E E} {X : Type} [TopologicalSpace X] [T2Space X] [CompactSpace X]
+  [ChartedSpace E X] [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X} {n : ℕ}
+  (C D : EmbeddedPseudoholomorphicCurve J)
+
+/-- **Embedded curves with intersection number zero and positive local evaluations are
+disjoint.** Let `X` be a closed oriented four-manifold and `C`, `D` embedded pseudoholomorphic
+curves meeting in finitely many points. Let `Φ : V → X` be a tube around `C` on a real vector
+bundle `V` of rank two over its surface, with an integral Thom class `u`, and suppose the local
+evaluations of `u` along `D` are positive at every point of `D⁻¹(C)`. If `[C] · [D] = 0`, then
+`D` misses `C`. These local evaluations are the local intersection numbers of `D` with `C` up to
+one global sign fixed by `u`, and equal them when `u` is the Thom class compatible with the
+orientations (`TauCeti.exists_isThomClass_tubeShriek_intFundamentalClass_eq`). -/
+theorem disjoint_range_of_intersectionForm_homologyClass_eq_zero
+    (o : HomologicalOrientation X E n) (hE : Module.finrank ℝ E = n) (h : 2 + 2 = n)
+    {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] {V : C.carrier → Type}
+    [TopologicalSpace (TotalSpace F V)] [∀ b, AddCommMonoid (V b)] [∀ b, Module ℝ (V b)]
+    [∀ b, TopologicalSpace (V b)] [FiberBundle F V] [VectorBundle ℝ F V]
+    {Φ : C(TotalSpace F V, X)} (hΦ : IsOpenEmbedding Φ)
+    (hΦf : ∀ b, Φ (zeroSection F V b) = C.toContinuousMap b) (hF : Module.finrank ℝ F = 2)
+    {u : (thomPair F V).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) 2}
+    (hu : IsThomClass F V (hF ▸ u))
+    (hZ : (D.toContinuousMap ⁻¹' range C.toContinuousMap).Finite)
+    (hpos : ∀ z ∈ D.toContinuousMap ⁻¹' range C.toContinuousMap,
+      0 < ((complexHomologicalOrientation D.carrier).localEval (ModuleCat.of ℤ (ULift.{0} ℤ))
+        ((tubeCohomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) F V hΦ
+          hΦf (isCompact_range C.toContinuousMap.continuous).isClosed 2).inv u)
+        D.toContinuousMap z).down)
+    (hCD : o.intersectionForm hE h C.homologyClass D.homologyClass = 0) :
+    Disjoint (range D.toContinuousMap) (range C.toContinuousMap) :=
+  -- `C.uliftIntHomologyIso_homologyClass` fills `hx` by unfolding: `C_*` is by definition the map
+  -- of the singular homology functor on `C`
+  -- (`ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map`, proved by `rfl`), and
+  -- the monoidal unit `𝟙_ (ModuleCat ℤ)` is by definition `ModuleCat.of ℤ ℤ`.
+  disjoint_range_of_intersectionForm_mapFundamentalClass_eq_zero o hE hΦ hΦf
+    (isCompact_range C.toContinuousMap.continuous).isClosed D.toContinuousMap
+    (complexHomologicalOrientation C.carrier) Complex.finrank_real_complex
+    (complexHomologicalOrientation D.carrier) Complex.finrank_real_complex hF h
+    C.uliftIntHomologyIso_homologyClass hZ hu hpos (D.homologyClass_def ▸ hCD)
+
+end EmbeddedPseudoholomorphicCurve
 
 end TauCeti

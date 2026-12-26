@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+public import Mathlib.MeasureTheory.Group.Action
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import TauCeti.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.InformationTheory.KullbackLeibler.KLFun
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Probability.Independence.Basic
@@ -44,6 +46,9 @@ of two labels `a`, `b` is the pair label `x ↦ (a x, b x)`.
 * `TauCeti.countablePartitionEntropy_comp_of_measurePreserving`,
   `TauCeti.conditionalPartitionEntropy_comp_of_measurePreserving`: pulling labels back along a
   measure-preserving map does not change their entropy or conditional entropy.
+* `TauCeti.conditionalPartitionEntropy_smul_smul`: under a measure-preserving group action, the
+  conditional entropy of one translate of a label given another depends only on the quotient of the
+  two group elements.
 * `TauCeti.countablePartitionEntropy_pair_of_indepFun`: independent labels have additive entropy;
   `TauCeti.countablePartitionEntropy_prod` is the case of a label on each factor of a product of
   probability measures, `H_{μ × ν}((a, b)) = H_μ(a) + H_ν(b)`.
@@ -52,7 +57,8 @@ of two labels `a`, `b` is the pair label `x ↦ (a x, b x)`.
 * `TauCeti.countablePartitionEntropy_comp_of_injective`: relabeling by an injection, for instance
   embedding a countable alphabet into `ℕ`, does not change the entropy;
   `TauCeti.conditionalPartitionEntropy_comp_right_of_injective` is the same for the conditioning
-  label.
+  label, and `TauCeti.conditionalPartitionEntropy_comp_left_of_injective` for the conditioned label
+  relabeled by an injection that may depend on the conditioning label.
 * `TauCeti.countablePartitionEntropy_congr_ae`, `TauCeti.conditionalPartitionEntropy_congr_ae`:
   almost-everywhere equal labels have equal entropy and conditional entropy.
 * `TauCeti.conditionalPartitionEntropy_comp_right_self_eq_tsum`: the conditional entropy
@@ -159,6 +165,33 @@ theorem conditionalPartitionEntropy_comp_right_of_injective (a : X → ι) (b : 
     by_contra hpr
     have : (e ∘ b) ⁻¹' {p.2} = ∅ :=
       Set.eq_empty_of_forall_notMem fun x hx ↦ hpr ⟨(p.1, b x), Prod.ext rfl hx⟩
+    simp [this] at hp
+
+/-- Relabeling the conditioned label by an injection that may depend on the value of the
+conditioning label does not change the conditional entropy: `H(f b a | b) = H(a | b)` when each
+`f j` is injective. For instance `H(b * a | b) = H(a | b)` in a left-cancellative monoid. -/
+theorem conditionalPartitionEntropy_comp_left_of_injective (a : X → ι) (b : X → κ)
+    {f : κ → ι → ι'} (hf : ∀ j, Function.Injective (f j)) :
+    conditionalPartitionEntropy μ (fun x ↦ f (b x) (a x)) b =
+      conditionalPartitionEntropy μ a b := by
+  have hg : Function.Injective fun p : ι × κ ↦ (f p.2 p.1, p.2) := fun ⟨i, j⟩ ⟨i', j'⟩ h ↦ by
+    obtain ⟨h₁, rfl⟩ := Prod.ext_iff.1 h
+    exact Prod.ext (hf j h₁) rfl
+  -- Over the label `j` of `b`, the atom of `f (b ·) (a ·)` at `f j i` is the atom of `a` at `i`.
+  have hcell (i : ι) (j : κ) :
+      (fun x ↦ f (b x) (a x)) ⁻¹' {f j i} ∩ b ⁻¹' {j} = a ⁻¹' {i} ∩ b ⁻¹' {j} := by
+    ext x
+    simp only [Set.mem_inter_iff, Set.mem_preimage, Set.mem_singleton_iff]
+    refine ⟨fun ⟨h₁, h₂⟩ ↦ ⟨hf j (h₂ ▸ h₁), h₂⟩, fun ⟨h₁, h₂⟩ ↦ ⟨by rw [h₁, h₂], h₂⟩⟩
+  rw [conditionalPartitionEntropy_def, conditionalPartitionEntropy_def,
+    ← hg.tsum_eq fun p hp ↦ ?_]
+  · exact tsum_congr fun p ↦ by simp only [hcell]
+  · -- The cells off the range of the relabeling are empty.
+    by_contra hpr
+    have : (fun x ↦ f (b x) (a x)) ⁻¹' {p.1} ∩ b ⁻¹' {p.2} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun x ⟨h₁, h₂⟩ ↦ hpr ⟨(a x, b x), by
+        simp only [Set.mem_preimage, Set.mem_singleton_iff] at h₁ h₂
+        exact Prod.ext h₁ h₂⟩
     simp [this] at hp
 
 /-- Almost-everywhere equal labels have equal entropy. No measurability is needed: the atoms
@@ -308,14 +341,8 @@ theorem countablePartitionEntropy_eq_zero_iff [IsProbabilityMeasure μ] {a : X �
     have hp1 : μ.real (a ⁻¹' {i}) ≤ 1 := measureReal_le_one
     have hpos : 0 < μ.real (a ⁻¹' {i}) :=
       ENNReal.toReal_pos hi (measure_ne_top _ _)
-    have hlog : log (μ.real (a ⁻¹' {i})) = 0 := by
-      have := hterm.antisymm (negMulLog_nonneg hp0 hp1)
-      rw [negMulLog, neg_mul, neg_eq_zero, mul_eq_zero] at this
-      exact this.resolve_left hpos.ne'
-    rcases log_eq_zero.mp hlog with h0 | h1 | hm
-    · exact absurd h0 hpos.ne'
-    · rwa [measureReal_def, ENNReal.toReal_eq_one_iff] at h1
-    · linarith
+    have h01 := (negMulLog_eq_zero_iff hp0).mp (hterm.antisymm (negMulLog_nonneg hp0 hp1))
+    simpa only [measureReal_def, ENNReal.toReal_eq_one_iff] using h01.resolve_left hpos.ne'
   · rintro ⟨i, hi⟩
     have h : a =ᵐ[μ] fun _ ↦ i :=
       (ae_iff_measure_eq (ha (measurableSet_singleton i)).nullMeasurableSet).mpr
@@ -485,6 +512,22 @@ theorem conditionalPartitionEntropy_comp_of_measurePreserving {Y : Type*} [Measu
     hT.measureReal_preimage
       ((ha (measurableSet_singleton _)).inter (hb (measurableSet_singleton _))).nullMeasurableSet,
     hT.measureReal_preimage (hb (measurableSet_singleton _)).nullMeasurableSet]
+
+/-- Under a measure-preserving group action, the conditional entropy of the translate of a label by
+`g` given the translate of another by `h` depends only on `g / h`. -/
+@[to_additive /-- Under a measure-preserving additive group action, the conditional entropy of the
+translate of a label by `g` given the translate of another by `h` depends only on `g - h`. -/]
+theorem conditionalPartitionEntropy_smul_smul {G : Type*} [Group G] [MulAction G X]
+    [MeasurableConstSMul G X] [SMulInvariantMeasure G X μ] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [MeasurableSpace κ] [MeasurableSingletonClass κ] {a : X → ι}
+    {b : X → κ} (ha : Measurable a) (hb : Measurable b) (g h : G) :
+    conditionalPartitionEntropy μ (a ∘ (g • ·)) (b ∘ (h • ·)) =
+      conditionalPartitionEntropy μ (a ∘ ((g / h) • ·)) b := by
+  rw [← conditionalPartitionEntropy_comp_of_measurePreserving (measurePreserving_smul h μ)
+    (ha.comp (measurable_const_smul (g / h))) hb]
+  congr 1
+  funext x
+  simp [smul_smul]
 
 open Filter Topology in
 /-- **Truncation.** Under a probability measure (or the zero measure), a label `a : X → ℕ` of

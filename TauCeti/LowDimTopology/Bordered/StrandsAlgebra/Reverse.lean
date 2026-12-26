@@ -300,6 +300,19 @@ theorem reverse_idOn (s : Finset α) : (idOn s).reverse = idOn (s.map toDual.toE
   simp only [toDual_symm_eq, ofDual_inj]
   exact ⟨fun ⟨h, hj⟩ ↦ ⟨h.symm, h ▸ hj⟩, fun ⟨h, hi⟩ ↦ ⟨h.symm, h ▸ hi⟩⟩
 
+/-- Rotating a single strand from `i` to `j` by half a turn gives the strand from `j` to `i` of the
+reversed order. -/
+@[simp]
+theorem reverse_single {i j : α} (h : i ≤ j) :
+    (single i j h).reverse = single (toDual j) (toDual i) (toDual_le_toDual.2 h) := by
+  refine ext fun k ↦ Option.ext fun l ↦ ?_
+  rw [← Option.mem_def, ← Option.mem_def, mem_reverse, mem_single, mem_single]
+  constructor
+  · rintro ⟨h₁, h₂⟩
+    exact ⟨by rw [← h₂, toDual_ofDual], by rw [← h₁, toDual_ofDual]⟩
+  · rintro ⟨rfl, rfl⟩
+    exact ⟨ofDual_toDual _, ofDual_toDual _⟩
+
 section Finite
 
 variable [Fintype α]
@@ -919,6 +932,22 @@ theorem grading_reverse (φ : StrandDiagram α) :
       reverse_maslov]
     simp [pointMultiplicity_toDual, hsum, hST]
   · simp
+
+/-- The boundary of the product of the gradings of the diagrams of a sequence on `{1, …, n}`,
+each rotated by half a turn and relabelled by `Fin.rev`, is the reversal of minus the sum of the
+boundaries of their classes. -/
+theorem boundary_prod_grading_reverse_map {n : ℕ} (ρ : List (StrandDiagram (Fin n)))
+    (i : Fin n) :
+    (ρ.map fun φ : StrandDiagram (Fin n) ↦
+        (φ.reverse.map Fin.revOrderIso).grading).prod.boundary i =
+      -(ρ.map boundary).sum i.rev := by
+  induction ρ with
+  | nil => simp
+  | cons φ ρ ih =>
+    simp only [List.map_cons, List.prod_cons, StrandGradingGroup.mul_boundary, Pi.add_apply, ih,
+      List.sum_cons, grading_boundary, boundary_map, Fin.revOrderIso_symm_apply, boundary_reverse,
+      OrderDual.ofDual_toDual]
+    ring
 
 end StrandDiagram
 

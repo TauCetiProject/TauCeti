@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Subring.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.MulChar.Lemmas
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # The zero extension of a unit character
@@ -18,17 +21,23 @@ integer powers, and pulling homomorphisms back along a surjection onto their dom
 extending by zero is injective.
 
 Restricting a character to a submonoid, `MulChar.domRestrict`, is such a zero extension; it
-commutes with inversion, and restricting to the top subring changes no values.
+commutes with inversion, restricting to the top subring changes no values, and at the
+determinant of an invertible matrix over a subring the restriction is the character at the
+determinant over the ring.
 
 ## Main results
 
 * `MulChar.ofUnitHom_inv`: `ofUnitHom χ⁻¹ = (ofUnitHom χ)⁻¹`.
 * `MulChar.ofUnitHom_inv_eq_star`: for `RCLike` values, `ofUnitHom χ⁻¹ = star (ofUnitHom χ)`.
 * `MulChar.ofUnitHom_zpow`: `ofUnitHom (χ ^ n) = ofUnitHom χ ^ n`.
+* `MulChar.star_apply_eq_pow_orderOf_sub_one`: for a nontrivial complex character `χ` of order
+  `d`, `conj (χ y) = χ y ^ (d - 1)`.
 * `MulChar.ofUnitHom_comp_injective`: for a surjection `f : Rˣ →* G`, the map
   `χ ↦ ofUnitHom (χ.comp f)` is injective.
 * `MulChar.domRestrict_inv`: `(χ.domRestrict T)⁻¹ = χ⁻¹.domRestrict T`.
 * `MulChar.domRestrict_top_apply`: `χ.domRestrict ⊤ x = χ x`.
+* `MulChar.domRestrict_apply_det`: the restriction of `χ` to a subring `O`, at the determinant
+  of an invertible matrix over `O`, is `χ` at the determinant of the matrix over the ring.
 -/
 
 public section
@@ -62,6 +71,15 @@ theorem ofUnitHom_inv_eq_star {R K : Type*} [CommRing R] [Finite Rˣ] [RCLike K]
   simpa using RCLike.inv_eq_conj
     (((Units.coeHom K).comp χ).isOfFinOrder (isOfFinOrder_of_finite a)).norm_eq_one
 
+/-- For a nontrivial complex multiplicative character `χ` of order `d` on a commutative ring with
+finitely many units, `conj (χ y) = χ y ^ (d - 1)`. -/
+theorem star_apply_eq_pow_orderOf_sub_one {R : Type*} [CommRing R] [Finite Rˣ]
+    {χ : MulChar R ℂ} (hχ : χ ≠ 1) (y : R) : star (χ y) = χ y ^ (orderOf χ - 1) := by
+  have hd : orderOf χ ≠ 1 := mt orderOf_eq_one_iff.mp hχ
+  have hinv : χ⁻¹ = χ ^ (orderOf χ - 1) := inv_eq_of_mul_eq_one_right <| by
+    rw [← pow_succ', Nat.sub_add_cancel χ.orderOf_pos, pow_orderOf_eq_one]
+  rw [star_apply', hinv, pow_apply' χ (by have := χ.orderOf_pos; omega)]
+
 /-- Restricting a character to a submonoid commutes with inversion. -/
 @[simp]
 theorem domRestrict_inv {R R' S : Type*} [CommMonoid R] [CommMonoidWithZero R'] [SetLike S R]
@@ -76,5 +94,14 @@ theorem domRestrict_top_apply {A R' : Type*} [CommRing A] [CommMonoidWithZero R'
   split_ifs with h
   · rfl
   · exact (χ.map_nonunit fun h' ↦ h ((isUnit_map_iff Subring.topEquiv x).mp h')).symm
+
+/-- The restriction of a character to a subring, at the determinant of an invertible matrix over
+the subring, is the character at the determinant of the matrix seen over the ambient ring. -/
+theorem domRestrict_apply_det {A C n : Type*} [CommRing A] [CommMonoidWithZero C] [Fintype n]
+    [DecidableEq n] {O : Subring A} (φ : MulChar A C) (k : Matrix.GeneralLinearGroup n O) :
+    φ.domRestrict O k.val.det = φ ↑(Matrix.GeneralLinearGroup.map O.subtype k).det := by
+  rw [Matrix.GeneralLinearGroup.val_det_map, domRestrict_apply,
+    ite_eq_left (Matrix.GeneralLinearGroup.val_det_apply k ▸ k.det.isUnit),
+    Matrix.GeneralLinearGroup.val_det_apply, Subring.coe_subtype]
 
 end MulChar

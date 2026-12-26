@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
+import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
@@ -44,6 +45,8 @@ unitary group. Rescaling by a scalar of modulus one keeps a matrix unitary, so n
   `ℝ` or `ℂ` has modulus one, `star α * α = 1`.
 * `Matrix.star_dotProduct_eq_zero_of_mem_unitaryGroup`: eigenvectors of a unitary matrix over
   `ℝ` or `ℂ` for distinct eigenvalues are orthogonal for the Hermitian dot product.
+* `Matrix.sum_norm_sq_mulVec_of_mem_unitaryGroup`: Parseval's identity, a unitary matrix over `ℝ`
+  or `ℂ` preserves the squared Euclidean norm `∑ i, ‖v i‖ ^ 2`.
 * `Matrix.UnitaryGroup.transpose_mul_map_star`: the inverse of the transpose of a unitary matrix
   `U` is its entrywise conjugate, `Uᵀ conj(U) = 1`.
 
@@ -186,6 +189,15 @@ theorem star_dotProduct_eq_zero_of_mem_unitaryGroup {𝕜 : Type*} [RCLike 𝕜]
     _ = (star α * α) * β := by ring
     _ = β := by rw [hαα, one_mul]
 
+/-- **Parseval's identity for a unitary matrix.** A unitary matrix over `ℝ` or `ℂ` preserves the
+squared Euclidean norm `∑ i, ‖v i‖ ^ 2` of every vector `v`. -/
+theorem sum_norm_sq_mulVec_of_mem_unitaryGroup {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
+    (hA : A ∈ unitaryGroup n 𝕜) (v : n → 𝕜) :
+    ∑ i, ‖(A *ᵥ v) i‖ ^ 2 = ∑ i, ‖v i‖ ^ 2 := by
+  apply RCLike.ofReal_injective (K := 𝕜)
+  rw [ofReal_sum_norm_sq_eq_dotProduct_star_self, ofReal_sum_norm_sq_eq_dotProduct_star_self,
+    star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup hA]
+
 /-- `U(n) = Circle · SU(n)`: every complex unitary matrix becomes special unitary after
 multiplication by a suitable scalar of modulus one. The scalar is a `card n`-th root of the inverse
 of the determinant, which has modulus one; the root is taken through `Circle.exp`. -/
@@ -280,6 +292,16 @@ theorem detCircle_sum (p : unitaryGroup n ℂ × unitaryGroup m ℂ) :
   refine Circle.ext ?_
   rw [Circle.coe_mul, coe_detCircle, coe_detCircle, coe_detCircle, coe_sum]
   exact det_fromBlocks_zero₂₁ _ _ _
+
+/-- The block-diagonal embedding of a family of unitary matrices depends continuously on the
+blocks. -/
+theorem continuous_blockDiagonal {α : Type*} [CommRing α] [StarRing α] [TopologicalSpace α]
+    {o : Type*} [Fintype o] [DecidableEq o] :
+    Continuous (blockDiagonal : (o → unitaryGroup n α) →* unitaryGroup (n × o) α) := by
+  refine continuous_induced_rng.2 ?_
+  simpa only [Function.comp_def, coe_blockDiagonal_apply] using
+    Continuous.matrix_blockDiagonal <| continuous_pi fun k ↦
+      continuous_subtypeVal.comp (continuous_apply k)
 
 end Sum
 

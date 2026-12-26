@@ -24,6 +24,19 @@ base: the full fixed field in an algebraic closure can contain purely inseparabl
 The correspondence therefore applies in particular to Mathlib's algebraic-closure model of
 the absolute Galois group, without assuming that `K` is perfect or that `L/K` is finite.
 
+The subfield of an intermediate field `L` fixed by a subgroup `N` has fixing subgroup
+`N ⊔ L.fixingSubgroup` as soon as that subgroup is closed
+(`IntermediateField.fixingSubgroup_fixedField_inf`). For a separable `L` and `N ⊔ L.fixingSubgroup`
+open, that subfield is therefore the finite subextension of `L/K` the correspondence attaches to
+this open subgroup.
+
+Every open subgroup of `Gal(L/K)` contains the fixing subgroup of a finite subextension, which can
+be taken normal if `L/K` is
+(`Field.absoluteGaloisGroup.exists_finiteDimensional_normal_fixingSubgroup_le`). So open subgroups
+have finite quotient (`Field.absoluteGaloisGroup.finite_quotient_of_isOpen`), and the open subgroups
+of any subgroup of `Gal(L/K)` have finite index there
+(`Field.absoluteGaloisGroup.finiteIndex_of_isOpen`).
+
 This refines `TauCeti.intermediateFieldEquivClosedSubgroup`, using its fixed-field identities
 and restriction to the separable closure, as in the fundamental theorem of infinite Galois theory.
 -/
@@ -58,6 +71,25 @@ theorem finiteDimensional_fixedField_inf_separableClosure_of_isOpen
   rw [fixingSubgroup_inf_separableClosure,
     TauCeti.fixingSubgroup_fixedField (Subgroup.isClosed_of_isOpen H hH)]
   exact hH
+
+/-- **The separable part of the fixed field of `N ⊔ Gal(Ω/L)`** is the separable part of the
+subfield of `L` fixed by `N`, for any intermediate field `L` and subgroup `N` of `Gal(Ω/K)`. -/
+theorem fixedField_sup_fixingSubgroup_inf_separableClosure (N : Subgroup Gal(Ω/K))
+    (L : IntermediateField K Ω) :
+    fixedField (N ⊔ L.fixingSubgroup) ⊓ separableClosure K Ω =
+      fixedField N ⊓ L ⊓ separableClosure K Ω := by
+  rw [Subgroup.fixedField_sup, inf_assoc, inf_assoc, ← fixingSubgroup_inf_separableClosure L,
+    fixedField_fixingSubgroup_inf_separableClosure inf_le_right]
+
+/-- **The fixing subgroup of the subfield of `L` fixed by `N`** is `N ⊔ Gal(Ω/L)`, for an
+intermediate field `L` of a normal extension and a subgroup `N` of `Gal(Ω/K)` such that
+`N ⊔ Gal(Ω/L)` is closed. When `N` is normal this is the product `N · Gal(Ω/L)`. -/
+theorem fixingSubgroup_fixedField_inf {N : Subgroup Gal(Ω/K)} {L : IntermediateField K Ω}
+    (hN : IsClosed ((N ⊔ L.fixingSubgroup : Subgroup Gal(Ω/K)) : Set Gal(Ω/K))) :
+    (fixedField N ⊓ L).fixingSubgroup = N ⊔ L.fixingSubgroup := by
+  rw [← fixingSubgroup_inf_separableClosure (fixedField N ⊓ L),
+    ← fixedField_sup_fixingSubgroup_inf_separableClosure, fixingSubgroup_inf_separableClosure,
+    TauCeti.fixingSubgroup_fixedField hN]
 
 variable (L : IntermediateField K Ω) [Algebra.IsSeparable K L]
 
@@ -107,3 +139,38 @@ theorem finiteSubextensionEquivOpenSubgroup_symm_apply
   (rfl)
 
 end IntermediateField
+
+namespace Field.absoluteGaloisGroup
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [Normal K L]
+
+/-- Every open subgroup of the Galois group of a normal extension contains the fixing subgroup of
+a finite-dimensional normal intermediate extension. -/
+theorem exists_finiteDimensional_normal_fixingSubgroup_le
+    (U : Subgroup Gal(L/K)) (hU : IsOpen (U : Set Gal(L/K))) :
+    ∃ E : IntermediateField K L,
+      FiniteDimensional K E ∧ Normal K E ∧ E.fixingSubgroup ≤ U := by
+  have hU_nhds := hU.mem_nhds U.one_mem
+  rw [_root_.krullTopology_mem_nhds_one_iff_of_normal K L] at hU_nhds
+  exact hU_nhds
+
+omit [Normal K L] in
+/-- Every open subgroup of the automorphism group of an extension has finite quotient. -/
+theorem finite_quotient_of_isOpen
+    (U : Subgroup Gal(L/K)) (hU : IsOpen (U : Set Gal(L/K))) :
+    Finite (Gal(L/K) ⧸ U) := by
+  obtain ⟨E, hEfinite, hEU⟩ :=
+    (_root_.krullTopology_mem_nhds_one_iff K L (U : Set Gal(L/K))).mp (hU.mem_nhds U.one_mem)
+  have : U.FiniteIndex := Subgroup.finiteIndex_of_le hEU
+  exact Subgroup.finite_quotient_of_finiteIndex (H := U)
+
+omit [Normal K L] in
+/-- In every subgroup `J` of the automorphism group of an extension, closed or not, the open
+subgroups have finite index. -/
+theorem finiteIndex_of_isOpen {J : Subgroup Gal(L/K)} (U : Subgroup J)
+    (hU : IsOpen (U : Set J)) : U.FiniteIndex := by
+  obtain ⟨V, hV, hVU⟩ := (mem_nhds_subtype _ _ _).1 (hU.mem_nhds U.one_mem)
+  obtain ⟨E, hE, hEV⟩ := (_root_.krullTopology_mem_nhds_one_iff K L V).1 hV
+  exact Subgroup.finiteIndex_of_le (H := E.fixingSubgroup.subgroupOf J) fun σ hσ ↦ hVU (hEV hσ)
+
+end Field.absoluteGaloisGroup

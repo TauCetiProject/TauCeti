@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.MovingEnds
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.MovingEnds
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.AssociativityPath
@@ -29,7 +29,7 @@ that the images stay in a compact subset of one symplectic chart.
 
 The compactness theorem over a compact parameter window in a closed manifold,
 `IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset` in
-the namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`),
+the namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`),
 applies once its hypotheses are checked for the family.
 
 * **The data in the charts of `M`.** Along a `C³` family of configurations `p ↦ (c p, a p)` with
@@ -52,8 +52,8 @@ applies once its hypotheses are checked for the family.
   in the charts by `TauCeti.Floer.contDiffOn_almostComplexInChartAt_almostComplexStructureAt`), and
   they are tame everywhere (`TauCeti.SmoothTwoForm.Compatible.tames_puncturedSphereAlmostComplex`).
 
-As in `TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`, sizes in `M` are measured through an
-injective differentiable map `e : M → F` into a normed space, such as the Whitney embedding of a
+As in `TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`, sizes in `M` are measured through
+an injective differentiable map `e : M → F` into a normed space, such as the Whitney embedding of a
 closed manifold, with the structures uniformly tame with respect to `e` and the pushforwards
 through `e` of the Hamiltonian vector fields bounded.
 
@@ -101,7 +101,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {Hout : ℝ → M → ℝ} {e : M → F}
 
 namespace IsNondegenerate

@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.CechNerve
+public import Mathlib.CategoryTheory.Limits.Lattice
 public import Mathlib.Topology.Category.TopCat.Limits.Basic
 public import Mathlib.Topology.Category.TopCat.Opens
 public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Sets.OpenCover
 import Mathlib.Topology.ContinuousMap.Sigma
+import TauCeti.Topology.Maps.OpenQuotient
+import TauCeti.Topology.Sets.Opens
 
 /-!
 # The Čech nerve of a family of open subsets
@@ -74,12 +77,11 @@ theorem openCoverMap_surjective_iff :
     @Function.Surjective (Σ i, U i) X
         (DFunLike.coe (F := no_index _) (ConcreteCategory.hom (openCoverMap U))) ↔
       IsOpenCover U := by
-  refine ⟨fun h ↦ .of_sets (fun i ↦ (U i).isOpen) (Set.eq_univ_of_forall fun x ↦ ?_),
-    fun hU x ↦ ?_⟩
-  · obtain ⟨⟨i, y⟩, rfl⟩ := h x
-    exact Set.mem_iUnion.2 ⟨i, y.property⟩
-  · obtain ⟨i, hi⟩ := hU.exists_mem x
-    exact ⟨⟨i, x, hi⟩, rfl⟩
+  -- By definition, `openCoverMap U` is the map of `isOpenQuotientMap_sigma_val_of_isOpen`.
+  refine ⟨fun h ↦ .of_sets (fun i ↦ (U i).isOpen) (Set.eq_univ_of_forall fun x ↦ ?_), fun hU ↦
+    (isOpenQuotientMap_sigma_val_of_isOpen (fun i ↦ (U i).isOpen) hU.exists_mem).surjective⟩
+  obtain ⟨⟨i, y⟩, rfl⟩ := h x
+  exact Set.mem_iUnion.2 ⟨i, y.property⟩
 
 /-- The disjoint-union map is an open quotient map exactly when the family is an open cover. -/
 @[simp]
@@ -88,9 +90,9 @@ theorem isOpenQuotientMap_openCoverMap_iff :
     @IsOpenQuotientMap (Σ i, U i) X _ _
         (DFunLike.coe (F := no_index _) (ConcreteCategory.hom (openCoverMap U))) ↔
       IsOpenCover U :=
+  -- By definition, `openCoverMap U` is the map of `isOpenQuotientMap_sigma_val_of_isOpen`.
   ⟨fun h ↦ (openCoverMap_surjective_iff U).1 h.surjective, fun hU ↦
-    ⟨(openCoverMap_surjective_iff U).2 hU, (openCoverMap U).hom.continuous,
-      isOpenMap_openCoverMap U⟩⟩
+    isOpenQuotientMap_sigma_val_of_isOpen (fun i ↦ (U i).isOpen) hU.exists_mem⟩
 
 /-- A map of covered spaces gives a map of the corresponding arrows. -/
 def openCoverArrowMap {Y : TopCat.{u}} {κ : Type u} (V : κ → Opens Y)
@@ -148,10 +150,24 @@ theorem mem_openCoverTupleIntersection (a : J → ι) (x : X) :
     x ∈ openCoverTupleIntersection U a ↔ ∀ j, x ∈ U (a j) := by
   simp [openCoverTupleIntersection]
 
+/-- For a finite tuple, the intersection of the selected members is their categorical product in
+the lattice of open sets, the open indexing a factor of the Čech complex of the family. -/
+theorem coe_piObj_eq_openCoverTupleIntersection [Finite J] (a : J → ι) :
+    ((∏ᶜ fun j ↦ U (a j) : Opens X) : Set X) = openCoverTupleIntersection U a :=
+  Opens.coe_piObj _
+
 /-- A tuple intersection is contained in the intersection of any tuple of its indices. -/
 theorem openCoverTupleIntersection_subset_comp {K : Type} (a : J → ι) (g : K → J) :
     openCoverTupleIntersection U a ⊆ openCoverTupleIntersection U (a ∘ g) :=
   Set.iInter_mono' fun k ↦ ⟨g k, subset_rfl⟩
+
+/-- A map carrying each member `U i` into `V (r i)` carries the intersection of the members of
+`U` selected by a tuple `a` into the intersection of the members of `V` selected by `r ∘ a`. -/
+theorem mapsTo_openCoverTupleIntersection {Y : TopCat.{u}} {κ : Type u} (V : κ → Opens Y)
+    (f : X ⟶ Y) (r : ι → κ) (hf : ∀ i, Set.MapsTo f (U i) (V (r i))) (a : J → ι) :
+    Set.MapsTo f (openCoverTupleIntersection U a) (openCoverTupleIntersection V (r ∘ a)) :=
+  fun x hx ↦ (mem_openCoverTupleIntersection V _ _).2 fun j ↦
+    hf (a j) ((mem_openCoverTupleIntersection U a x).1 hx j)
 
 /-- Inclusion of a tuple intersection into the wide pullback of the open-cover map. -/
 def openCoverTupleInclusion (a : J → ι) :

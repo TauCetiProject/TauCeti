@@ -90,6 +90,8 @@ reversible chain and Cheeger's inequality.
   such `g`, `E(g)² ≤ Var_π g · Var_π f`.
 * `ProbabilityTheory.Kernel.dirichletForm_const_kernel`: the Dirichlet form of the kernel all of
   whose rows are `π` is the variance under `π`.
+* `ProbabilityTheory.Kernel.spectralGap_const`: the kernel all of whose rows are `π` has spectral
+  gap `1` unless `π` is a point mass.
 * `ProbabilityTheory.Kernel.dirichletForm_bool`: the Dirichlet form of a kernel on `Bool`.
 * `ProbabilityTheory.Kernel.spectralGap_lazyKernel`: the lazy chain has spectral gap `γ / 2`.
 * `ProbabilityTheory.Kernel.spectralGap_le_of_dirichletForm_le`: the comparison theorem.
@@ -131,6 +133,14 @@ def dirichletForm (κ : Kernel S S) (π : Measure S) (f : S → ℝ) : ℝ :=
 /-- The defining formula of the Dirichlet form. -/
 theorem dirichletForm_def (κ : Kernel S S) (π : Measure S) (f : S → ℝ) :
     κ.dirichletForm π f = (∑ x, ∑ y, (f x - f y) ^ 2 * π.real {x} * (κ x).real {y}) / 2 := (rfl)
+
+/-- The conductance-weighted sum of squared increments is twice the Dirichlet form. -/
+theorem sum_sum_mul_sub_sq_eq_two_mul_dirichletForm
+    (κ : Kernel S S) (π : Measure S) (f : S → ℝ) :
+    ∑ x, ∑ y, π.real {x} * (κ x).real {y} * (f x - f y) ^ 2 =
+      2 * κ.dirichletForm π f := by
+  rw [dirichletForm_def, mul_div_cancel₀ _ two_ne_zero]
+  exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
 
 variable (κ : Kernel S S) (π : Measure S) (f : S → ℝ)
 
@@ -710,6 +720,14 @@ theorem exists_dirichletForm_div_variance_eq_spectralGap [MeasurableSingletonCla
     rw [hf, div_one]
     exact (hmin huK).trans hle
   · exact spectralGap_le_dirichletForm_div_variance (by simp [hf])
+
+/-- If the probability measure `π` is not a point mass, the kernel all of whose rows are `π`, the
+chain of independent draws from `π`, has spectral gap `1`. -/
+theorem spectralGap_const [MeasurableSingletonClass S] (π : Measure S) [IsProbabilityMeasure π]
+    (hπ : ∀ x, π.real {x} < 1) : (Kernel.const S π).spectralGap π = 1 := by
+  obtain ⟨f, hf, hγ⟩ := exists_dirichletForm_div_variance_eq_spectralGap (κ := Kernel.const S π)
+    (TauCeti.exists_variance_ne_zero_of_forall_measureReal_singleton_lt_one π hπ)
+  rw [← hγ, dirichletForm_const_kernel, div_self hf]
 
 /-- For a Markov kernel with invariant finite measure `π`, the spectral gap is at most `2`. -/
 theorem Invariant.spectralGap_le_two [MeasurableSingletonClass S] [IsMarkovKernel κ]

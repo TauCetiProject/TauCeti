@@ -9,8 +9,10 @@ public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Analysis.Analytic.IteratedDeriv
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Analytic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
@@ -41,6 +43,8 @@ the spherical Bessel functions. The operator `z⁻¹ d/dz` is written
 
 * `Complex.hasDerivAt_besselJ`: `J_ν′(z) = (ν / z) J_ν(z) − J_{ν+1}(z)` on the slit plane, and
   `Complex.hasDerivAt_besselJ'`: `J_ν′(z) = J_{ν−1}(z) − (ν / z) J_ν(z)` (DLMF 10.6.2).
+* `Complex.hasDerivAt_besselJ_const_mul`, `Complex.hasDerivAt_besselJ_const_mul'`: the same two
+  formulas for `w ↦ J_ν(aw)`, where `aw` lies on the slit plane.
 * `Complex.besselJ_sub_one_add_besselJ_add_one`, `Complex.besselJ_sub_one_sub_besselJ_add_one`:
   `J_{ν−1}(z) + J_{ν+1}(z) = (2ν/z) J_ν(z)` and `J_{ν−1}(z) − J_{ν+1}(z) = 2 J_ν′(z)`
   (DLMF 10.6.1).
@@ -48,6 +52,10 @@ the spherical Bessel functions. The operator `z⁻¹ d/dz` is written
   (`σ = 1`) and the modified Bessel equation (`σ = −1`).
 * `Complex.besselJ_ode`: Bessel's equation `z² J_ν''(z) + z J_ν′(z) + (z² − ν²) J_ν(z) = 0` on the
   slit plane (DLMF 10.2.1).
+* `Complex.bessel_ode_div_sq`, `Complex.bessel_ode_lhs_add_const_mul`: Bessel's equation divided
+  by `z²`, and linearity of the operator `w ↦ w′′ + w′/z + (σ − ν²/z²) w`.
+* `Complex.continuous_bessel_ode_lhs`: for a jointly analytic family `F μ`, the operator
+  `w ↦ w′′ + w′/z + c w` applied to `F μ` is continuous in the parameter `μ`.
 * `Complex.iteratedDeriv_besselJ`: `J_ν⁽ᵏ⁾(z) = 2⁻ᵏ ∑ₙ₌₀ᵏ (−1)ⁿ (k choose n) J_{ν−k+2n}(z)`
   (DLMF 10.6.7).
 * `Complex.hasDerivAt_cpow_mul_besselJ`, `Complex.hasDerivAt_cpow_neg_mul_besselJ`: the
@@ -114,6 +122,25 @@ theorem hasDerivAt_besselJ' (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
   have h := two_mul_self_mul_besselJ ν z
   field_simp
   linear_combination h
+
+/-- The derivative of `w ↦ J_ν(aw)` at `z`, for `az` on the slit plane. -/
+theorem hasDerivAt_besselJ_const_mul (ν : ℂ) {a z : ℂ} (h : a * z ∈ slitPlane) :
+    HasDerivAt (fun w => besselJ ν (a * w))
+      (ν / z * besselJ ν (a * z) - a * besselJ (ν + 1) (a * z)) z := by
+  have h0 := slitPlane_ne_zero h
+  refine ((hasDerivAt_besselJ ν h).comp z ((hasDerivAt_id' z).const_mul a)).congr_deriv ?_
+  have ha := left_ne_zero_of_mul h0
+  have hz := right_ne_zero_of_mul h0
+  field_simp
+
+/-- The derivative of `w ↦ J_ν(aw)` on the slit plane for `aw`, expressed using `J_{ν−1}`. -/
+theorem hasDerivAt_besselJ_const_mul' (ν : ℂ) {a z : ℂ} (h : a * z ∈ slitPlane) :
+    HasDerivAt (fun w => besselJ ν (a * w))
+      (a * besselJ (ν - 1) (a * z) - ν / z * besselJ ν (a * z)) z := by
+  have ha := left_ne_zero_of_mul (slitPlane_ne_zero h)
+  have hz := right_ne_zero_of_mul (slitPlane_ne_zero h)
+  refine ((hasDerivAt_besselJ' ν h).comp z ((hasDerivAt_id' z).const_mul a)).congr_deriv ?_
+  field_simp
 
 /-- The derivative of the Bessel function of the first kind on the slit plane, as a value of
 `deriv`: `J_ν′(z) = (ν / z) J_ν(z) − J_{ν+1}(z)`. -/
@@ -191,6 +218,52 @@ theorem besselJ_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     (Filter.eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw =>
       by simpa only [one_mul] using hasDerivAt_besselJ ν hw)
     hJ₁
+
+/-- Bessel's equation `z² w''(z) + z w′(z) + (z² − ν²) w(z) = 0` at `z ≠ 0`, divided by `z²`:
+`w''(z) + w′(z)/z + (1 − ν²/z²) w(z) = 0`. -/
+theorem bessel_ode_div_sq {ν z : ℂ} {w : ℂ → ℂ} (hz : z ≠ 0)
+    (h : z ^ 2 * deriv^[2] w z + z * deriv w z + (z ^ 2 - ν ^ 2) * w z = 0) :
+    deriv^[2] w z + deriv w z / z + (1 - ν ^ 2 / z ^ 2) * w z = 0 := by
+  field_simp
+  linear_combination h
+
+/-- The inhomogeneous Bessel operator `w ↦ w′′ + w′/z + (σ − ν²/z²) w` is linear on functions
+analytic at `z`: its value at `f + c g` is its value at `f` plus `c` times its value at `g`. For
+`σ = 1` and `σ = −1` it is the operator of Bessel's equation and of the modified Bessel
+equation. -/
+theorem bessel_ode_lhs_add_const_mul {σ ν z c : ℂ} {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f z)
+    (hg : AnalyticAt ℂ g z) :
+    deriv^[2] (fun w => f w + c * g w) z + deriv (fun w => f w + c * g w) z / z +
+        (σ - ν ^ 2 / z ^ 2) * (f z + c * g z) =
+      (deriv^[2] f z + deriv f z / z + (σ - ν ^ 2 / z ^ 2) * f z) +
+        c * (deriv^[2] g z + deriv g z / z + (σ - ν ^ 2 / z ^ 2) * g z) := by
+  have hd : deriv (fun w => f w + c * g w) =ᶠ[𝓝 z] fun w => deriv f w + c * deriv g w := by
+    filter_upwards [hf.eventually_analyticAt, hg.eventually_analyticAt] with w hfw hgw
+    exact (hfw.differentiableAt.hasDerivAt.add
+      (hgw.differentiableAt.hasDerivAt.const_mul c)).deriv
+  have hd₂ : deriv (fun w => deriv f w + c * deriv g w) z =
+      deriv (deriv f) z + c * deriv (deriv g) z :=
+    (hf.deriv.differentiableAt.hasDerivAt.add
+      (hg.deriv.differentiableAt.hasDerivAt.const_mul c)).deriv
+  simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]
+  rw [hd.deriv_eq, hd.self_of_nhds, hd₂]
+  ring
+
+/-- The inhomogeneous Bessel operator `w ↦ w′′ + w′/z + c w` is continuous in a parameter: if
+`(μ, w) ↦ F μ w` is jointly analytic at `(μ, z)` for every `μ`, and the coefficient `c μ` is
+continuous in `μ`, then `μ ↦ (F μ)′′(z) + (F μ)′(z)/z + c(μ) F μ z` is continuous. -/
+theorem continuous_bessel_ode_lhs {F : ℂ → ℂ → ℂ} {c : ℂ → ℂ} {z : ℂ}
+    (hF : ∀ μ, AnalyticAt ℂ (fun q : ℂ × ℂ => F q.1 q.2) (μ, z)) (hc : Continuous c) :
+    Continuous fun μ => deriv^[2] (F μ) z + deriv (F μ) z / z + c μ * F μ z := by
+  have hcont (g : ℂ × ℂ → ℂ) (hg : ∀ μ, AnalyticAt ℂ g (μ, z)) : Continuous fun μ => g (μ, z) :=
+    continuous_iff_continuousAt.mpr fun μ => (hg μ).curry_left.continuousAt
+  -- The first and second partial derivatives in the second variable are jointly analytic.
+  have h₁ (μ : ℂ) : AnalyticAt ℂ (fun q : ℂ × ℂ => deriv (F q.1) q.2) (μ, z) :=
+    (hF μ).deriv_snd
+  have h₂ (μ : ℂ) : AnalyticAt ℂ (fun q : ℂ × ℂ => deriv (deriv (F q.1)) q.2) (μ, z) :=
+    (h₁ μ).deriv_snd
+  simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]
+  exact ((hcont _ h₂).add ((hcont _ h₁).div_const z)).add (hc.mul (hcont _ hF))
 
 /-- The iterated derivatives of the Bessel function of the first kind on the slit plane
 (DLMF 10.6.7): `J_ν⁽ᵏ⁾(z) = 2⁻ᵏ ∑ₙ₌₀ᵏ (−1)ⁿ (k choose n) J_{ν−k+2n}(z)`. -/

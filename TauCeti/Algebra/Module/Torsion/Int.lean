@@ -25,8 +25,9 @@ are recorded as instances, so that such groups meet the finiteness hypotheses of
 take both the `n`-torsion and the reduction mod `n` of a `ℤ`-module. The reduction `M ⧸ 2M` is
 moreover a vector space over `ZMod 2`, whose dimension is the rank of `M` when `M` is finite free;
 quadratic forms reduced modulo two live on it. Torsion-freeness is tested one prime at a time: an
-abelian group without `p`-torsion for every prime `p` is torsion-free, and by Nakayama's lemma over
-`ℤ` a finitely generated abelian group on which every prime acts surjectively is zero.
+additive monoid on which multiplication by every prime is injective is torsion-free, and by
+Nakayama's lemma over `ℤ` a finitely generated abelian group on which every prime acts surjectively
+is zero.
 
 ## Main results
 
@@ -39,6 +40,8 @@ abelian group without `p`-torsion for every prime `p` is torsion-free, and by Na
 * `TauCeti.finrank_zmod_quotSMulTop_two`: its dimension is the rank of a finite free `M`.
 * `TauCeti.mem_torsion_int_iff`: the torsion submodule of an abelian group over `ℤ` consists of
   the elements of finite additive order.
+* `TauCeti.exists_apply_eq_ite_and_isOfFinAddOrder_sub_sum_smul`: a finitely generated abelian
+  group has dual families of elements and functionals spanning it modulo torsion.
 * `AddEquiv.isTorsion'_iff`: for a submonoid `S` of `ℤ`, being `S`-torsion is invariant under
   additive equivalences.
 * `AddMonoidHom.map_mem_torsion'`: an additive homomorphism maps `S`-torsion elements to
@@ -49,8 +52,10 @@ abelian group without `p`-torsion for every prime `p` is torsion-free, and by Na
   structures on the same abelian group.
 * `TauCeti.span_range_mk_ofMul_eq_top_iff`: a family generates a commutative group modulo torsion
   exactly when its classes span the torsion-free quotient of the associated `ℤ`-module.
-* `TauCeti.hasUniqueDiv_of_forall_prime`: an abelian group on which every prime acts injectively
+* `TauCeti.hasUniqueDiv_of_forall_prime`: an additive monoid on which every prime acts injectively
   is torsion-free.
+* `IsAddTorsion.subsingleton_of_forall_prime_injective`: a torsion additive monoid on which
+  every prime acts injectively is zero.
 * `TauCeti.subsingleton_of_forall_prime_surjective`: a finitely generated abelian group on which
   every prime acts surjectively is zero.
 * `Submodule.torsionPoints`: the torsion points modulo a subgroup `L`, the vectors with a positive
@@ -126,6 +131,24 @@ theorem mem_torsion_int_iff {A : Type*} [AddCommGroup A] {x : A} :
     x ∈ Submodule.torsion ℤ A ↔ IsOfFinAddOrder x := by
   rw [← Submodule.mem_toAddSubgroup, Submodule.torsion_int, AddCommGroup.mem_torsion]
 
+/-- **Dual families modulo torsion.** A finitely generated abelian group `M` has finitely many
+elements `e i` and functionals `f i : M →ₗ[ℤ] ℤ` with `f i (e j) = δᵢⱼ` such that every `x ∈ M`
+differs from `∑ i, f i x • e i` by an element of finite additive order. -/
+theorem exists_apply_eq_ite_and_isOfFinAddOrder_sub_sum_smul (M : Type*) [AddCommGroup M]
+    [Module ℤ M] [Module.Finite ℤ M] :
+    ∃ (n : ℕ) (e : Fin n → M) (f : Fin n → M →ₗ[ℤ] ℤ),
+      (∀ i j, f i (e j) = if i = j then 1 else 0) ∧
+        ∀ x, IsOfFinAddOrder (x - ∑ i, f i x • e i) := by
+  -- `M` has only one `ℤ`-module structure, the one `mem_torsion_int_iff` uses.
+  obtain rfl : ‹Module ℤ M› = AddCommGroup.toIntModule M := Subsingleton.elim _ _
+  let b := Module.finBasis ℤ (M ⧸ Submodule.torsion ℤ M)
+  choose e he using fun k ↦ Submodule.mkQ_surjective (Submodule.torsion ℤ M) (b k)
+  refine ⟨_, e, fun i ↦ b.coord i ∘ₗ (Submodule.torsion ℤ M).mkQ, fun i j ↦ ?_, fun x ↦ ?_⟩
+  · simp [he, Finsupp.single_apply]
+  · refine mem_torsion_int_iff.mp ((Submodule.Quotient.mk_eq_zero _).mp ?_)
+    simp only [← Submodule.mkQ_apply, map_sub, map_sum, map_zsmul, LinearMap.comp_apply, he,
+      Module.Basis.coord_apply, Module.Basis.sum_repr, sub_self]
+
 /-- An element of a commutative group `G` lies in the torsion submodule of the `ℤ`-module
 `Additive G` exactly when it lies in the torsion subgroup of `G`. -/
 theorem ofMul_mem_torsion_int_iff {G : Type*} [CommGroup G] {x : G} :
@@ -161,26 +184,33 @@ theorem span_range_mk_ofMul_eq_top_iff {G ι : Type*} [CommGroup G] (ε : ι →
         rw [map_sup, hclosure, htors, map_top]
     _ ↔ _ := e.injective.eq_iff
 
-/-- Multiplication by a nonzero natural number on an abelian group is a composite of
+/-- Multiplication by a nonzero natural number on an additive monoid is a composite of
 multiplications by primes, so it has every property of maps that holds for multiplication by
 primes and for the identity and is stable under composition. -/
-private theorem nsmul_of_forall_prime {M : Type*} [AddCommGroup M] {P : (M → M) → Prop}
+private theorem nsmul_of_forall_prime {M : Type*} [AddMonoid M] {P : (M → M) → Prop}
     (hid : P id) (hcomp : ∀ f g, P f → P g → P (f ∘ g))
     (hprime : ∀ p : ℕ, p.Prime → P fun x ↦ p • x) {n : ℕ} (hn : n ≠ 0) : P fun x ↦ n • x := by
   induction n using induction_on_primes with
   | zero => exact absurd rfl hn
-  | one => exact (funext fun x ↦ (one_smul ℕ x).symm : (id : M → M) = fun x ↦ 1 • x) ▸ hid
+  | one => exact (funext fun x ↦ (one_nsmul x).symm : (id : M → M) = fun x ↦ 1 • x) ▸ hid
   | prime_mul p a hp ha =>
     rw [show (fun x : M ↦ (p * a) • x) = (fun x ↦ p • x) ∘ fun x ↦ a • x from
-      funext fun x ↦ mul_smul p a x]
+      funext fun x ↦ mul_nsmul' x p a]
     exact hcomp _ _ (hprime p hp) (ha (right_ne_zero_of_mul hn))
 
-/-- **Torsion-freeness is tested on primes.** An abelian group on which multiplication by every
+/-- **Torsion-freeness is tested on primes.** An additive monoid on which multiplication by every
 prime is injective is torsion-free: every nonzero natural number is a product of primes. -/
-theorem hasUniqueDiv_of_forall_prime {M : Type*} [AddCommGroup M]
+theorem hasUniqueDiv_of_forall_prime {M : Type*} [AddMonoid M]
     (h : ∀ p : ℕ, p.Prime → Function.Injective fun x : M ↦ p • x) : HasUniqueDiv M where
   nsmul_right_injective _ hn :=
     nsmul_of_forall_prime Function.injective_id (fun _ _ ↦ .comp) h hn
+
+/-- A torsion additive monoid on which multiplication by every prime is injective is zero. -/
+theorem _root_.IsAddTorsion.subsingleton_of_forall_prime_injective {M : Type*} [AddMonoid M]
+    (hM : IsAddTorsion M) (h : ∀ p : ℕ, p.Prime → Function.Injective fun x : M ↦ p • x) :
+    Subsingleton M := by
+  have := hasUniqueDiv_of_forall_prime h
+  exact subsingleton_of_forall_eq 0 fun x ↦ (isOfFinAddOrder_iff_eq_zero x).1 (hM x)
 
 /-- **Vanishing is tested on primes, for finitely generated abelian groups.** A finitely generated
 abelian group on which multiplication by every prime is surjective is zero, by Nakayama's lemma
@@ -212,8 +242,7 @@ namespace AddMonoidHom
 theorem map_mem_torsion' {M N : Type*} [AddCommGroup M] [AddCommGroup N]
     (f : M →+ N) {S : Submonoid ℤ} {x : M} (hx : x ∈ Submodule.torsion' ℤ M S) :
     f x ∈ Submodule.torsion' ℤ N S :=
-  let ⟨s, hs⟩ := hx
-  ⟨s, by rw [Submonoid.smul_def, ← map_zsmul]; exact (congrArg f hs).trans (map_zero f)⟩
+  f.toIntLinearMap.le_comap_torsion' S hx
 
 /-- If an `S`-torsion `ℤ`-module admits an injective additive homomorphism from `ℤ`, then
 `0 ∈ S`. -/

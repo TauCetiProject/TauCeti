@@ -28,7 +28,10 @@ every point of the class generate the same class (`Relation.eqvGen_iff_of_forall
 
 A function that strictly decreases along every edge of `r` between distinct points strictly
 decreases along every chain of edges between distinct points
-(`Relation.ReflTransGen.lt_of_forall_ne`).
+(`Relation.ReflTransGen.lt_of_forall_ne`), and a chain of edges leaving its starting point begins
+with an edge to a different point (`Relation.ReflTransGen.exists_ne_head`). A chain of edges is a
+sequence `x : ℕ → α` with an edge from each `x i` to `x (i + 1)` up to its length
+(`Relation.ReflTransGen.exists_seq`).
 
 Adjoining one edge from `a` to `b` to `r` creates new chains of edges only through that edge
 (`Relation.transGen_or_eq_and_eq_iff`), and a chain of edges taken from the union of a chain of
@@ -51,7 +54,8 @@ The `n`-fold relational power `Relation.relPow r n` relates the points joined by
 `n` edges. `Relation.relPow_succ_iff` and `Relation.relPow_succ_iff'` split off the first and the
 last edge, and `Relation.relPow_add` splits a chain at any point. Finally, the equivalence
 relations are exactly the reflexive euclidean relations
-(`Relation.equivalence_iff_refl_and_euclidean`).
+(`Relation.equivalence_iff_refl_and_euclidean`), and an element accessible for `r` is not related
+to itself (`Acc.not_rel_self`).
 
 ## Main results
 
@@ -65,6 +69,10 @@ relations are exactly the reflexive euclidean relations
   equivalence classes are totally comparable by directed reachability.
 * `Relation.ReflTransGen.lt_of_forall_ne`: a function strictly decreasing along the edges of `r`
   between distinct points strictly decreases along chains of edges between distinct points.
+* `Relation.ReflTransGen.exists_ne_head`: a chain of edges from `a` to some `b ≠ a` begins with an
+  edge from `a` to some `c ≠ a`.
+* `Relation.ReflTransGen.exists_seq`: a chain of edges is a sequence indexed by `ℕ` with an edge
+  between consecutive points up to its length.
 * `Relation.transGen_or_eq_and_eq_iff`: the chains of edges after adjoining one edge to `r`.
 * `Relation.TransGen.exists_mem_of_isChain`: a chain of edges along a chain of relations lies in a
   single member.
@@ -166,6 +174,19 @@ theorem ReflTransGen.lt_of_forall_ne {α β : Type*} [Preorder β] {r : α → �
     · exact Or.inr (hr _ _ hbc hbc')
     · exact Or.inr ((hr _ _ hbc hbc').trans ih)
 
+/-- **The first step off the starting point.** A chain of edges from `a` to a different point `b`
+begins with an edge from `a` to a point `c ≠ a`, followed by a chain of edges from `c` to `b`: the
+loops at `a` at its start can be dropped. -/
+theorem ReflTransGen.exists_ne_head {α : Type*} {r : α → α → Prop} {a b : α}
+    (hab : ReflTransGen r a b) (hne : a ≠ b) : ∃ c, c ≠ a ∧ r a c ∧ ReflTransGen r c b := by
+  induction hab using ReflTransGen.head_induction_on with
+  | refl => exact absurd rfl hne
+  | @head a c hac hcb ih =>
+    by_cases hca : c = a
+    · subst hca
+      exact ih hne
+    · exact ⟨c, hca, hac, hcb⟩
+
 /-- **Chains through one new edge.** After adjoining an edge from `a` to `b` to a relation `r`, two
 points are joined by a chain of edges exactly when an `r`-chain joins them, or `r`-chains run from
 the first point to `a` and from `b` to the second, so that a chain through the new edge joins
@@ -214,8 +235,11 @@ variable {α : Type*} {r : α → α → Prop} {a b : α}
 private def IsChainOfLength (r : α → α → Prop) (a b : α) (n : ℕ) (x : ℕ → α) : Prop :=
   x 0 = a ∧ x n = b ∧ ∀ i < n, r (x i) (x (i + 1))
 
-private theorem exists_isChainOfLength_of_reflTransGen (h : ReflTransGen r a b) :
-    ∃ n x, IsChainOfLength r a b n x := by
+/-- **Chains as sequences.** A chain of edges of `r` from `a` to `b` is given by a sequence
+`x : ℕ → α` and a length `n` with `x 0 = a`, `x n = b` and an edge from `x i` to `x (i + 1)` for
+every `i < n`. -/
+theorem ReflTransGen.exists_seq (h : ReflTransGen r a b) :
+    ∃ (n : ℕ) (x : ℕ → α), x 0 = a ∧ x n = b ∧ ∀ i < n, r (x i) (x (i + 1)) := by
   induction h with
   | refl => exact ⟨0, fun _ ↦ a, rfl, rfl, fun i hi ↦ absurd hi (Nat.not_lt_zero i)⟩
   | @tail c d _ hcd ih =>
@@ -277,7 +301,7 @@ theorem reflTransGen_iff_exists_injective_chain {κ : Type*} (R : κ → α → 
   classical
   constructor
   · intro h
-    have hex := exists_isChainOfLength_of_reflTransGen h
+    have hex : ∃ n x, IsChainOfLength (fun x y ↦ ∃ k, R k x ∧ R k y) a b n x := h.exists_seq
     obtain ⟨x, hx⟩ := Nat.find_spec hex
     have hmin (m : ℕ) (hm : m < Nat.find hex) : ¬∃ y, IsChainOfLength _ a b m y :=
       Nat.find_min hex hm
@@ -365,6 +389,11 @@ theorem equivalence_iff_refl_and_euclidean :
 end Pow
 
 end Relation
+
+/-- An element accessible for `r` is not related to itself. -/
+theorem Acc.not_rel_self {α : Type*} {r : α → α → Prop} {a : α} (h : Acc r a) : ¬ r a a := by
+  induction h with
+  | intro a _ ih => exact fun hr ↦ ih a hr hr
 
 /-- **Words of partial maps are chains of single steps.** Folding a word of partial maps
 `g i : α → Option α` from `a` reaches `b` for some word exactly when `b` is joined to `a` by a

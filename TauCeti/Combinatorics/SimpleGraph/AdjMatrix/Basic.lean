@@ -77,6 +77,10 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`), every row of `A` sums
   to `d` (`SimpleGraph.IsRegularOfDegree.sum_adjMatrix_apply`), and the all-ones vector is an
   eigenvector for `d` (`SimpleGraph.IsRegularOfDegree.adjMatrix_mulVec_one`).
+* `SimpleGraph.exists_isRegularOfDegree_iff_commute_adjMatrix`: conversely, over a semiring of
+  characteristic zero, `G` is regular if and only if `A` commutes with `J`.
+* `SimpleGraph.IsRegularOfDegree.aeval_adjMatrix_mulVec_one`: on a `d`-regular graph, every row
+  of `p(A)` sums to `p(d)`.
 * `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
   inner dimension.
 * `Matrix.isIdempotentElem_inv_card_smul_of_one`: `J / n` is idempotent.
@@ -86,6 +90,8 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   adjacency matrix of the induced graph.
 * `SimpleGraph.det_submatrix_adjMatrix_fin_two`, `SimpleGraph.det_submatrix_adjMatrix_fin_three`:
   the minors of the adjacency matrix along a family of two or three vertices.
+* `SimpleGraph.det_submatrix_adjMatrix`: a principal minor of the adjacency matrix is the signed
+  number of the permutations that move exactly the given vertices, each to a neighbour.
 * `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_one`,
   `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_two`,
   `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_three`: the principal minors of the adjacency
@@ -325,6 +331,14 @@ theorem trace_adjMatrix_pow_three [Fintype V] [DecidableEq V] [Semiring R] :
   by_cases hxy : G.Adj x y <;> by_cases hyz : G.Adj y z <;> by_cases hzx : G.Adj z x <;>
     simp [hxy, hyz, hzx]
 
+/-- For a regular graph of degree `d`, the entries of `A u` sum to `d` times the sum of the
+entries of `u`. -/
+theorem IsRegularOfDegree.sum_adjMatrix_mulVec [Fintype V] [NonAssocSemiring R] {d : ℕ}
+    (hd : G.IsRegularOfDegree d) (u : V → R) :
+    ∑ x, (G.adjMatrix R *ᵥ u) x = d * ∑ x, u x := by
+  rw [← one_dotProduct, G.one_dotProduct_mulVec_adjMatrix, Finset.mul_sum]
+  simp only [hd.degree_eq]
+
 /-- For a graph that is regular of degree `d`, the product of the adjacency matrix with the
 all-ones matrix `J` is `d • J`. -/
 theorem IsRegularOfDegree.adjMatrix_mul_of_one [Fintype V] [NonAssocSemiring R] {d : ℕ}
@@ -341,6 +355,21 @@ theorem IsRegularOfDegree.of_one_mul_adjMatrix [Fintype V] [NonAssocSemiring R] 
   ext v w
   simp [mul_adjMatrix_apply, hd w]
 
+variable (R G) in
+/-- Over a semiring of characteristic zero, a graph is regular if and only if its adjacency
+matrix commutes with the all-ones matrix, since `(A J)_{v w} = deg v` and `(J A)_{v w} = deg w`.
+-/
+theorem exists_isRegularOfDegree_iff_commute_adjMatrix [Fintype V] [NonAssocSemiring R]
+    [CharZero R] :
+    (∃ k, G.IsRegularOfDegree k) ↔ Commute (G.adjMatrix R) (of fun _ _ ↦ (1 : R)) := by
+  refine ⟨fun ⟨k, hk⟩ ↦ hk.adjMatrix_mul_of_one.trans hk.of_one_mul_adjMatrix.symm,
+    fun h ↦ ?_⟩
+  have hdeg (v w : V) : G.degree v = G.degree w := by
+    simpa [adjMatrix_mul_apply, mul_adjMatrix_apply] using congrFun (congrFun h v) w
+  rcases isEmpty_or_nonempty V with _ | ⟨⟨v⟩⟩
+  · exact ⟨0, fun v ↦ isEmptyElim v⟩
+  · exact ⟨G.degree v, fun w ↦ hdeg w v⟩
+
 /-- For a graph that is regular of degree `d`, every row of the adjacency matrix sums to `d`. -/
 theorem IsRegularOfDegree.sum_adjMatrix_apply [Fintype V] [NonAssocSemiring R] {d : ℕ}
     (hd : G.IsRegularOfDegree d) (v : V) : ∑ w, G.adjMatrix R v w = d := by
@@ -353,6 +382,20 @@ theorem IsRegularOfDegree.adjMatrix_mulVec_one [Fintype V] [NonAssocSemiring R] 
     (hd : G.IsRegularOfDegree d) : G.adjMatrix R *ᵥ 1 = (d : R) • 1 := by
   ext v
   simpa using adjMatrix_mulVec_const_apply_of_regular (a := (1 : R)) hd (v := v)
+
+open Polynomial in
+/-- On a regular graph of degree `d`, every row of `p(A)` sums to `p(d)`. -/
+theorem IsRegularOfDegree.aeval_adjMatrix_mulVec_one [Fintype V] [DecidableEq V]
+    [CommSemiring R] {d : ℕ} (hd : G.IsRegularOfDegree d) (p : R[X]) :
+    aeval (G.adjMatrix R) p *ᵥ 1 = p.eval (d : R) • 1 := by
+  refine p.induction_on ?_ ?_ ?_
+  · intro a
+    simp [Algebra.algebraMap_eq_smul_one, smul_mulVec]
+  · intro p q hp hq
+    simp [add_mulVec, hp, hq, add_smul]
+  · intro n a ih
+    rw [pow_succ', mul_left_comm, map_mul, ← mulVec_mulVec, ih]
+    simp [mulVec_smul, hd.adjMatrix_mulVec_one, smul_smul, mul_comm (d : R)]
 
 /-- For a graph that is regular of degree `d`, `(A - d I) J = 0`, where `J` is the all-ones
 matrix. -/
@@ -471,6 +514,31 @@ theorem det_submatrix_adjMatrix_of_card_eq_three {s : Finset V} (hs : #s = 3) :
   simp [pairwise_fin_succ_iff, Fin.forall_fin_succ, G.adj_comm (f 1) (f 0),
     G.adj_comm (f 2) (f 0), G.adj_comm (f 2) (f 1)]
   tauto
+
+open Equiv.Perm in
+/-- A principal minor of the adjacency matrix is the signed number of the permutations that move
+exactly the given vertices, each to a neighbour. -/
+theorem det_submatrix_adjMatrix [Fintype V] (s : Finset V) :
+    ((G.adjMatrix R).submatrix ((↑) : s → V) (↑)).det =
+      ∑ σ : Equiv.Perm V with (∀ x, σ x ≠ x → G.Adj x (σ x)) ∧ σ.supportFinset = s,
+        ((sign σ : ℤ) : R) := by
+  simp only [det_apply', submatrix_apply, adjMatrix_apply, Fintype.prod_boole, mul_ite, mul_one,
+    mul_zero, ← sum_filter]
+  -- Extend a permutation of `s` to the vertices outside `s` by the identity.
+  refine sum_bij (fun τ _ ↦ ofSubtype τ) (fun τ hτ ↦ ?_)
+    (fun _ _ _ _ h ↦ ofSubtype_injective h) (fun σ hσ ↦ ?_) fun τ _ ↦ by rw [sign_ofSubtype]
+  · have hτ (x : s) : G.Adj (τ x) x := (mem_filter.mp hτ).2 x
+    have hne (x : V) (hx : x ∈ s) : G.Adj x (ofSubtype τ x) := by
+      rw [ofSubtype_apply_of_mem τ hx]
+      exact (hτ ⟨x, hx⟩).symm
+    have hmem (x : V) (hx : x ∈ (ofSubtype τ).supportFinset) : x ∈ s :=
+      ((mem_supportFinset_ofSubtype x τ).mp hx).1
+    exact mem_filter.mpr ⟨mem_univ _, fun x hx ↦ hne x (hmem x (mem_supportFinset_iff.mpr hx)),
+      Subset.antisymm hmem fun x hx ↦ mem_supportFinset_iff.mpr (hne x hx).ne'⟩
+  · obtain ⟨-, hσG, rfl⟩ := mem_filter.mp hσ
+    refine ⟨σ.subtypePermOfSupportFinset, mem_filter.mpr ⟨mem_univ _, fun x ↦ ?_⟩,
+      ofSubtype_subtypePerm _ fun _ ↦ mem_supportFinset_iff.mpr⟩
+    exact (hσG x (mem_supportFinset_iff.mp x.property)).symm
 
 end Principal
 

@@ -1,0 +1,158 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Flow.SpanningFamily
+public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Generic
+import TauCeti.Geometry.Manifold.Flow.Complete
+import TauCeti.Geometry.Manifold.Measure.SubmersiveFamily
+
+/-!
+# Morse–Smale pairs from ordered flows near the identity
+
+Let `f₀` and `f₁` be Morse functions on a compact boundaryless manifold `M`, with adapted
+pseudo-gradients `X₀` and `X₁`. The pair `(X₀, X₁)` need not be a Morse–Smale pair: an unstable
+manifold of `X₀` can meet a stable manifold of `X₁` non-transversally. This file shows that it
+becomes one after pulling `X₁` back by a diffeomorphism arbitrarily close to the identity, through
+an explicit family of diffeomorphisms.
+
+Take finitely many smooth vector fields `V 0, …, V (k - 1)` on `M` whose ordered flows
+`ψ_t = TauCeti.orderedFlowOf V t`, `t ∈ ℝᵏ`, move every point in all directions for the times in a
+ball `‖t‖ < ε`; on a compact manifold they exist
+(`TauCeti.exists_eventually_forall_surjective_mfderiv_orderedFlowOf`). Then the times `t` with
+`‖t‖ < ε` for which `(X₀, ψ_t^* X₁)` is not a Morse–Smale pair form a Lebesgue-null set
+(`TauCeti.IsAdaptedPseudoGradient.measure_setOf_not_isMorseSmalePair_mpullback_inter_ball_eq_zero`).
+Since `ψ_0` is the identity, there are times `t` arbitrarily close to `0` for which
+`(X₀, ψ_t^* X₁)` is a Morse–Smale pair
+(`IsAdaptedPseudoGradient.exists_frequently_isMorseSmalePair_mpullback_orderedFlowDiffeomorph`).
+The pulled-back field `ψ_t^* X₁` is a pseudo-gradient adapted to the Morse function `f₁ ∘ ψ_t`
+(`TauCeti.IsAdaptedPseudoGradient.mpullback`), whose Morse complex is that of `f₁` transported by
+`ψ_t`; Morse–Smale pairs are the transversality hypothesis of the pair maps between Morse complexes
+and of the transverse continuations.
+
+The pair `(X₀, ψ_t^* X₁)` is Morse–Smale exactly when `ψ_t` is a Morse–Smale map for `(X₀, X₁)`
+(`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_diffeomorph_iff`), and almost every map of a
+family that is submersive in the parameter everywhere is Morse–Smale
+(`TauCeti.IsAdaptedPseudoGradient.isNullSet_setOf_not_isMorseSmaleMap`). The ordered flows only move
+every point in all directions for small times, and the passage from families that are submersive
+everywhere to such families is `ContMDiff.measure_setOf_not_inter_ball_eq_zero` and
+`ContMDiff.frequently_nhds_zero_of_forall_isNullSet`.
+
+## Main results
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient`:
+
+* `measure_setOf_not_isMorseSmalePair_mpullback_inter_ball_eq_zero`: for ordered flows moving
+  every point in all directions for `‖t‖ < ε`, almost every such time gives a Morse–Smale pair.
+* `frequently_isMorseSmalePair_mpullback_orderedFlowDiffeomorph`: for such flows, times arbitrarily
+  close to zero give Morse–Smale pairs.
+* `exists_frequently_isMorseSmalePair_mpullback_orderedFlowDiffeomorph`: on a compact manifold,
+  there are ordered flows giving Morse–Smale pairs for times arbitrarily close to zero.
+
+## References
+
+* J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics 218,
+  Springer, 2013, Theorem 6.35 (the parametric transversality theorem).
+-/
+
+public section
+
+open Function Set Filter MeasureTheory Metric
+open scoped ContDiff Manifold Topology
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {f₀ f₁ : M → ℝ} {X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {k : ℕ} {V : Fin k → (x : M) → TangentSpace 𝓘(ℝ, E) x}
+
+namespace IsAdaptedPseudoGradient
+
+/-- The pair `(X₀, ψ_t^* X₁)` is Morse–Smale exactly when the ordered flow `ψ_t` is a Morse–Smale
+map for `(X₀, X₁)`. -/
+private theorem isMorseSmalePair_mpullback_orderedFlowDiffeomorph_iff
+    {hX₀ : IsAdaptedPseudoGradient f₀ X₀} (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
+    (hV : ∀ i, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞
+      fun x ↦ (⟨x, V i x⟩ : TangentBundle 𝓘(ℝ, E) M))
+    (hc : ∀ i, IsCompleteVectorField (V i)) (t : Fin k → ℝ) :
+    IsMorseSmalePair hX₀ (hX₁.mpullback (orderedFlowDiffeomorph le_top hV hc t)) ↔
+      IsMorseSmaleMap hX₀ hX₁ fun x ↦ orderedFlowOf V t x := by
+  rw [← isMorseSmaleMap_diffeomorph_iff hX₁]
+  exact Iff.of_eq (congrArg _ (funext (orderedFlowDiffeomorph_apply le_top hV hc t)))
+
+/-- **Almost every ordered flow near the identity gives a Morse–Smale pair.** Let `f₀` and `f₁`
+be Morse functions on a compact boundaryless manifold `M`, with adapted pseudo-gradients `X₀` and
+`X₁`, and let `V` be finitely many complete smooth vector fields whose ordered flows
+`t ↦ orderedFlowOf V t x` have onto derivatives for all times in the ball `‖t‖ < ε` and all points
+`x`. Then the times `t` in that ball for which `(X₀, ψ_t^* X₁)` is not a Morse–Smale pair, `ψ_t`
+the ordered flow, form a Lebesgue-null set. -/
+theorem measure_setOf_not_isMorseSmalePair_mpullback_inter_ball_eq_zero
+    (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    (hV : ∀ i, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞
+      fun x ↦ (⟨x, V i x⟩ : TangentBundle 𝓘(ℝ, E) M))
+    (hc : ∀ i, IsCompleteVectorField (V i)) {ε : ℝ}
+    (hε : ∀ t ∈ ball (0 : Fin k → ℝ) ε, ∀ x,
+      Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) (fun t ↦ orderedFlowOf V t x) t)) :
+    volume ({t | ¬ IsMorseSmalePair hX₀ (hX₁.mpullback (orderedFlowDiffeomorph le_top hV hc t))} ∩
+      ball 0 ε) = 0 := by
+  simp only [isMorseSmalePair_mpullback_orderedFlowDiffeomorph_iff hX₁ hV hc]
+  exact ContMDiff.measure_setOf_not_inter_ball_eq_zero (U := univ)
+    (Φ := fun p : M × (Fin k → ℝ) ↦ orderedFlowOf V p.2 p.1)
+    ((contMDiff_orderedFlowOf_uncurry le_top hV hc).comp (contMDiff_snd.prodMk contMDiff_fst))
+    (fun t ht x _ ↦ hε t ht x) fun _ hΨ hs ↦
+      isNullSet_setOf_not_isMorseSmaleMap hX₀ hX₁ hf₀ hf₁ (n := ⊤) hΨ le_top fun x ↦ hs x trivial
+
+/-- **Morse–Smale pairs from ordered flows arbitrarily close to the identity, for given fields.**
+Let `f₀` and `f₁` be Morse functions on a compact boundaryless manifold `M`, with adapted
+pseudo-gradients `X₀` and `X₁`, and let `V` be finitely many complete smooth vector fields whose
+ordered flows `t ↦ orderedFlowOf V t x` have onto derivatives for all times near `0` and all points
+`x`. Then `(X₀, ψ_t^* X₁)`, `ψ_t` the ordered flow, is a Morse–Smale pair for times `t` arbitrarily
+close to `0`. -/
+theorem frequently_isMorseSmalePair_mpullback_orderedFlowDiffeomorph
+    (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    (hV : ∀ i, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞
+      fun x ↦ (⟨x, V i x⟩ : TangentBundle 𝓘(ℝ, E) M))
+    (hc : ∀ i, IsCompleteVectorField (V i))
+    (hsurj : ∀ᶠ t in 𝓝 (0 : Fin k → ℝ), ∀ x,
+      Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) (fun t ↦ orderedFlowOf V t x) t)) :
+    ∃ᶠ t in 𝓝 0,
+      IsMorseSmalePair hX₀ (hX₁.mpullback (orderedFlowDiffeomorph le_top hV hc t)) := by
+  simp only [isMorseSmalePair_mpullback_orderedFlowDiffeomorph_iff hX₁ hV hc]
+  exact ContMDiff.frequently_nhds_zero_of_forall_isNullSet (U := univ)
+    (Φ := fun p : M × (Fin k → ℝ) ↦ orderedFlowOf V p.2 p.1)
+    ((contMDiff_orderedFlowOf_uncurry le_top hV hc).comp (contMDiff_snd.prodMk contMDiff_fst))
+    (hsurj.mono fun _ ht x _ ↦ ht x) fun _ hΨ hs ↦
+      isNullSet_setOf_not_isMorseSmaleMap hX₀ hX₁ hf₀ hf₁ (n := ⊤) hΨ le_top fun x ↦ hs x trivial
+
+/-- **Morse–Smale pairs from ordered flows arbitrarily close to the identity.** Let `f₀` and `f₁`
+be Morse functions on a compact boundaryless manifold `M`, with adapted pseudo-gradients `X₀` and
+`X₁`. There are finitely many complete smooth vector fields `V` on `M` such that, for times `t`
+arbitrarily close to `0`, the pair `(X₀, ψ_t^* X₁)` is a Morse–Smale pair, where `ψ_t` is the
+ordered flow of `V` for the times `t` and `ψ_0` is the identity
+(`TauCeti.orderedFlowDiffeomorph_zero`). -/
+theorem exists_frequently_isMorseSmalePair_mpullback_orderedFlowDiffeomorph
+    (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) :
+    ∃ (k : ℕ) (V : Fin k → (x : M) → TangentSpace 𝓘(ℝ, E) x)
+      (hV : ∀ i, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞
+        fun x ↦ (⟨x, V i x⟩ : TangentBundle 𝓘(ℝ, E) M))
+      (hc : ∀ i, IsCompleteVectorField (V i)),
+      ∃ᶠ t in 𝓝 0,
+        IsMorseSmalePair hX₀ (hX₁.mpullback (orderedFlowDiffeomorph le_top hV hc t)) := by
+  obtain ⟨k, V, hV, hev⟩ :=
+    exists_eventually_forall_surjective_mfderiv_orderedFlowOf (I := 𝓘(ℝ, E)) (M := M)
+  have hc (i : Fin k) : IsCompleteVectorField (V i) :=
+    isCompleteVectorField_of_compactSpace ((hV i).of_le (by simp))
+  exact ⟨k, V, hV, hc,
+    hX₀.frequently_isMorseSmalePair_mpullback_orderedFlowDiffeomorph hX₁ hf₀ hf₁ hV hc hev⟩
+
+end IsAdaptedPseudoGradient
+
+end TauCeti

@@ -10,7 +10,7 @@ public import TauCeti.Topology.Algebra.Module.Determinant
 
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Dynamics.PeriodicPts.Basic
-import TauCeti.Dynamics.PeriodicPts.FDeriv
+import TauCeti.Dynamics.PeriodicPts.FixedPointIndex.Orbit
 import TauCeti.Logic.Function.Iterate
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
@@ -41,7 +41,10 @@ on `τ` (`ContinuousMap.fixedPointIndex_eq_of_homotopy`), and it is the signed c
 nondegenerate fixed points (`ContinuousMap.fixedPointIndex_eq_sum_sign_det`). All points of an
 orbit contribute the same sign, since at `φ^[i] q` the derivative of `φ^[n]` is `A B` and at `q` it
 is `B A`, with `det (1 - A B) = det (1 - B A)`
-(`TauCeti.det_one_sub_fderiv_iterate_iterate_apply`). So
+(`TauCeti.det_one_sub_fderiv_iterate_iterate_apply`). Near a fixed point and two orbits of least
+period `n`, the index of `φ^[N]`, for a multiple `N` of `n`, is therefore
+`sign det (1 - Pᴺ) + n (sign det (1 - Q) + sign det (1 - Q'))`
+(`ContinuousMap.fixedPointIndex_iterate_eq_sign_det_add_mul_add`). So
 
 `sign det (1 - P₀ ^ n) = sign det (1 - P₁ ^ n) + n (sign det (1 - Q) + sign det (1 - Q'))`
 
@@ -177,12 +180,10 @@ theorem iterate_apply_ne' (hH : H.IsResonantBifurcation U n p₀ p₁ q q') (i :
     hH.apply_right i
 
 /-- The orbits of `q` and `q'` are disjoint. -/
-theorem iterate_apply_ne_iterate_apply (hH : H.IsResonantBifurcation U n p₀ p₁ q q') {i j : ℕ}
-    (hj : j ≤ n) : φ₁^[i] q ≠ φ₁^[j] q' := fun h ↦ by
-  -- Otherwise `q' = φ₁^[n - j] (φ₁^[j] q') = φ₁^[n - j + i] q`.
-  refine hH.iterate_ne (n - j + i) ?_
-  have hq' : φ₁^[n] q' = q' := hH.minimalPeriod_eq' ▸ iterate_minimalPeriod
-  rw [iterate_add_apply, h, ← iterate_add_apply, Nat.sub_add_cancel hj, hq']
+theorem iterate_apply_ne_iterate_apply (hH : H.IsResonantBifurcation U n p₀ p₁ q q') (i j : ℕ) :
+    φ₁^[i] q ≠ φ₁^[j] q' :=
+  iterate_apply_ne_iterate_apply_of_mem_periodicPts (minimalPeriod_pos_iff_mem_periodicPts.1
+    (by rw [hH.minimalPeriod_eq']; exact Nat.zero_lt_of_lt hH.two_le)) hH.iterate_ne i j
 
 /-- The only point of `U` fixed by `φ₀` is `p₀`. -/
 theorem setOf_apply_left (hH : H.IsResonantBifurcation U n p₀ p₁ q q') :
@@ -216,82 +217,6 @@ namespace IsResonantBifurcation
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {φ₀ φ₁ : C(E, E)} {H : φ₀.Homotopy φ₁} {U : Opens E} {n : ℕ} {p₀ p₁ q q' : E}
 
-/-- The signs of the fixed points of `φ₁^[N]` in `U`, summed, for a multiple `N` of `n`: the fixed
-point `p₁` and the `n` points of each orbit. -/
-private theorem sum_sign_det_insert_union [DecidableEq E]
-    (hH : H.IsResonantBifurcation U n p₀ p₁ q q') {N : ℕ} (hN : n ∣ N) {P₁ Q Q' : E →L[ℝ] E}
-    (hP₁ : HasFDerivAt φ₁ P₁ p₁) (hQ : HasFDerivAt φ₁^[N] Q q) (hQ' : HasFDerivAt φ₁^[N] Q' q')
-    (hd : ∀ i, DifferentiableAt ℝ φ₁ (φ₁^[i] q)) (hd' : ∀ i, DifferentiableAt ℝ φ₁ (φ₁^[i] q')) :
-    ∑ z ∈ insert p₁ ((Finset.range n).image (φ₁^[·] q) ∪ (Finset.range n).image (φ₁^[·] q')),
-        (SignType.sign (1 - fderiv ℝ φ₁^[N] z).det : ℤ) =
-      SignType.sign (1 - P₁ ^ N).det +
-        n * (SignType.sign (1 - Q).det + SignType.sign (1 - Q').det) := by
-  rw [Finset.sum_insert (by
-      simp only [Finset.mem_union, Finset.mem_image, not_or, not_exists, not_and]
-      exact ⟨fun i _ ↦ hH.iterate_apply_ne i, fun i _ ↦ hH.iterate_apply_ne' i⟩),
-    Finset.sum_union (Finset.disjoint_left.2 fun z hz hz' ↦ by
-      simp only [Finset.mem_image, Finset.mem_range] at hz hz'
-      obtain ⟨i, -, rfl⟩ := hz
-      obtain ⟨j, hj, h⟩ := hz'
-      exact hH.iterate_apply_ne_iterate_apply hj.le h.symm),
-    TauCeti.sum_sign_det_one_sub_fderiv_iterate_orbit hH.minimalPeriod_eq hN hQ hd,
-    TauCeti.sum_sign_det_one_sub_fderiv_iterate_orbit hH.minimalPeriod_eq' hN hQ' hd',
-    (hP₁.iterate hH.apply_right N).fderiv]
-  ring
-
-/-- The fixed-point index of `φ₁^[N]` on `U`, for a multiple `N` of `n` whose fixed points in `U`
-are `p₁` and the points of the two orbits, is the signed count of these fixed points. -/
-private theorem fixedPointIndex_iterate_right (hH : H.IsResonantBifurcation U n p₀ p₁ q q')
-    {N : ℕ} (hN : n ∣ N)
-    (hset : {z | z ∈ U ∧ φ₁^[N] z = z} =
-      insert p₁ ((φ₁^[·] q) '' Iio n ∪ (φ₁^[·] q') '' Iio n))
-    {P₁ Q Q' : E →L[ℝ] E} (hP₁ : HasFDerivAt φ₁ P₁ p₁) (hQ : HasFDerivAt φ₁^[N] Q q)
-    (hQ' : HasFDerivAt φ₁^[N] Q' q') (hd : ∀ i, DifferentiableAt ℝ φ₁ (φ₁^[i] q))
-    (hd' : ∀ i, DifferentiableAt ℝ φ₁ (φ₁^[i] q')) (hP₁' : (1 - P₁ ^ N).det ≠ 0)
-    (hQd : (1 - Q).det ≠ 0) (hQd' : (1 - Q').det ≠ 0) :
-    ((⟨φ₁^[N], φ₁.continuous.iterate N⟩ : C(E, E)).comp U.subtypeVal).fixedPointIndex =
-      SignType.sign (1 - P₁ ^ N).det +
-        n * (SignType.sign (1 - Q).det + SignType.sign (1 - Q').det) := by
-  classical
-  have hq : φ₁^[N] q = q := (isPeriodicPt_iff_minimalPeriod_dvd.2 (hH.minimalPeriod_eq ▸ hN)).eq
-  have hq' : φ₁^[N] q' = q' :=
-    (isPeriodicPt_iff_minimalPeriod_dvd.2 (hH.minimalPeriod_eq' ▸ hN)).eq
-  -- The fixed points are `p₁` and the points of the two orbits.
-  set T : Finset E := insert p₁ ((Finset.range n).image (φ₁^[·] q) ∪
-    (Finset.range n).image (φ₁^[·] q')) with hT
-  have hT' : (T : Set E) = {z | z ∈ U ∧ φ₁^[N] z = z} := by
-    rw [hset]
-    simp [hT, Set.image, Finset.coe_image]
-  set f₁ := (⟨φ₁^[N], φ₁.continuous.iterate N⟩ : C(E, E)).comp U.subtypeVal
-  have hmemT (z : U) (hz : f₁ z = z) : (z : E) ∈ T := by
-    rw [← Finset.mem_coe, hT']
-    exact ⟨z.property, by simpa [f₁, Subtype.ext_iff] using hz⟩
-  have hfin : {z | f₁ z = z}.Finite :=
-    (T.finite_toSet.preimage Subtype.val_injective.injOn).subset hmemT
-  -- The derivatives of `φ₁^[N]` at the fixed points, and their nondegeneracy.
-  have hdiff (z : E) (hz : z ∈ T) : HasFDerivAt φ₁^[N] (fderiv ℝ φ₁^[N] z) z ∧
-      (1 - fderiv ℝ φ₁^[N] z).det ≠ 0 := by
-    simp only [hT, Finset.mem_insert, Finset.mem_union, Finset.mem_image,
-      Finset.mem_range] at hz
-    rcases hz with rfl | ⟨i, -, rfl⟩ | ⟨i, -, rfl⟩
-    · rw [(hP₁.iterate hH.apply_right N).fderiv]
-      exact ⟨hP₁.iterate hH.apply_right N, hP₁'⟩
-    · rw [TauCeti.det_one_sub_fderiv_iterate_iterate_apply hq hd, hQ.fderiv]
-      exact ⟨(TauCeti.differentiableAt_iterate_iterate_apply hd N i).hasFDerivAt, hQd⟩
-    · rw [TauCeti.det_one_sub_fderiv_iterate_iterate_apply hq' hd', hQ'.fderiv]
-      exact ⟨(TauCeti.differentiableAt_iterate_iterate_apply hd' N i).hasFDerivAt, hQd'⟩
-  rw [ContinuousMap.fixedPointIndex_eq_sum_sign_det f₁ hfin (φ := φ₁^[N]) (fun _ ↦ rfl)
-    (fun z hz ↦ (hdiff z (hmemT z hz)).1) (fun z hz ↦ (hdiff z (hmemT z hz)).2),
-    ← sum_sign_det_insert_union hH hN hP₁ hQ hQ' hd hd', ← hT]
-  -- Sum over the fixed points, read in `E`.
-  have hmap : hfin.toFinset.map (Embedding.subtype (· ∈ U)) = T := by
-    refine Finset.coe_injective ?_
-    rw [hT', Finset.coe_map]
-    ext z
-    simp [f₁, and_comm]
-  rw [← hmap, Finset.sum_map]
-  simp only [Embedding.coe_subtype]
-
 /-- The index identity for the iterates `φ_τ^[N]`, for a multiple `N` of `n` whose fixed points in
 `U` form a compact set along the homotopy and are, at `τ = 0` and `τ = 1`, those of
 `φ_τ^[n]`. -/
@@ -320,7 +245,9 @@ private theorem sign_det_one_sub_pow_eq_add_mul_of_dvd
     ContinuousMap.localFixedPointIndex_eq_sign_det (φ := φ₀^[N])
       (by simpa using iterate_fixed hH.apply_left N) (.of_forall fun _ ↦ by simp)
       (hP₀.iterate hH.apply_left N) hP₀',
-    fixedPointIndex_iterate_right hH hN h₁ hP₁ hQ hQ' hd hd' hP₁' hQd hQd'] at hG
+    φ₁.fixedPointIndex_iterate_eq_sign_det_add_mul_add hH.two_le hN hH.apply_right
+      hH.minimalPeriod_eq hH.minimalPeriod_eq' hH.iterate_ne h₁ hP₁ hd hd' hQ hQ' hP₁' hQd
+      hQd'] at hG
 
 /-- **The index identity at a resonant bifurcation.** The signs of the fixed points of the `n`-th
 iterates satisfy
@@ -477,33 +404,27 @@ theorem sign_det_one_add_eq_of_three_le (hH : H.IsResonantBifurcation U n p₀ p
     {P₀ P₁ : E →L[ℝ] E} (hP₀ : HasFDerivAt φ₀ P₀ p₀) (hP₁ : HasFDerivAt φ₁ P₁ p₁)
     (hP₀' : (1 - P₀ ∘L P₀).det ≠ 0) (hP₁' : (1 - P₁ ∘L P₁).det ≠ 0) :
     SignType.sign (1 + P₁).det = SignType.sign (1 + P₀).det := by
-  -- The only points of `U` fixed by `φ₀^[2]` and `φ₁^[2]` are `p₀` and `p₁`.
-  have hset₀ : {z | z ∈ U ∧ φ₀^[2] z = z} = {p₀} := by
-    refine Set.Subset.antisymm (fun z ⟨hz, h2⟩ ↦ ?_)
-      (Set.singleton_subset_iff.2 ⟨hH.mem_left, iterate_fixed hH.apply_left 2⟩)
-    rw [← hH.setOf_left]
-    exact ⟨hz, h₀ z hz (IsPeriodicPt.mul_const h2 n).eq⟩
+  -- The only points of `U` fixed by `φ₀^[2]` and `φ₁^[2]` are `p₀` and `p₁`, since a point of
+  -- either orbit has least period `n ≥ 3`.
+  have hset₀ : {z | z ∈ U ∧ φ₀^[2] z = z} = {p₀} :=
+    setOf_iterate_eq_singleton two_pos hn hH.apply_left hH.mem_left
+      (fun z hz hzn ↦ .inl ((Set.ext_iff.1 hH.setOf_left z).1 ⟨hz, hzn⟩))
+      fun z hz h2 ↦ h₀ z hz (IsPeriodicPt.mul_const h2 n).eq
   have hset₁ : {z | z ∈ U ∧ φ₁^[2] z = z} = {p₁} := by
-    refine Set.Subset.antisymm (fun z ⟨hz, h2⟩ ↦ ?_)
-      (Set.singleton_subset_iff.2 ⟨hH.mem_right, iterate_fixed hH.apply_right 2⟩)
-    have hzn : z ∈ {z | z ∈ U ∧ φ₁^[n] z = z} := ⟨hz, h₁ z hz (IsPeriodicPt.mul_const h2 n).eq⟩
-    rw [hH.setOf_right] at hzn
-    -- A point of either orbit has least period `n ≥ 3`, so it is not fixed by `φ₁^[2]`.
-    have hper {x : E} (hx : minimalPeriod φ₁ x = n) (i : ℕ)
-        (h : IsPeriodicPt φ₁ 2 (φ₁^[i] x)) : False := by
-      have hdvd := h.minimalPeriod_dvd
-      rw [minimalPeriod_apply_iterate (minimalPeriod_pos_iff_mem_periodicPts.1 (by omega)), hx]
-        at hdvd
-      exact absurd (Nat.le_of_dvd two_pos hdvd) (by omega)
-    rcases hzn with h | ⟨i, -, rfl⟩ | ⟨i, -, rfl⟩
-    · exact h
-    · exact (hper hH.minimalPeriod_eq i h2).elim
-    · exact (hper hH.minimalPeriod_eq' i h2).elim
+    refine setOf_iterate_eq_singleton two_pos hn hH.apply_right hH.mem_right (fun z hz hzn ↦ ?_)
+      fun z hz h2 ↦ h₁ z hz (IsPeriodicPt.mul_const h2 n).eq
+    have hq : q ∈ periodicPts φ₁ :=
+      minimalPeriod_pos_iff_mem_periodicPts.1 (by rw [hH.minimalPeriod_eq]; omega)
+    have hq' : q' ∈ periodicPts φ₁ :=
+      minimalPeriod_pos_iff_mem_periodicPts.1 (by rw [hH.minimalPeriod_eq']; omega)
+    rcases (Set.ext_iff.1 hH.setOf_right z).1 ⟨hz, hzn⟩ with h | ⟨i, -, rfl⟩ | ⟨i, -, rfl⟩
+    · exact .inl h
+    · exact .inr ((minimalPeriod_apply_iterate hq i).trans hH.minimalPeriod_eq)
+    · exact .inr ((minimalPeriod_apply_iterate hq' i).trans hH.minimalPeriod_eq')
   -- The index of `φ_τ^[2]` gives `sign det (1 - P₁ P₁) = sign det (1 - P₀ P₀)`.
-  have h₂ := (H.iterate 2).sign_det_one_sub_eq_of_isCompact hK
-    (fun p hp ↦ (IsPeriodicPt.mul_const (by rwa [iterate_apply] at hp :
-      (fun z ↦ H (p.1, z))^[2] p.2 = p.2) n).eq) hset₀ hset₁
-    (hP₀.comp_self_of_apply_eq hH.apply_left) (hP₁.comp_self_of_apply_eq hH.apply_right) hP₀' hP₁'
+  have h₂ := H.sign_det_one_sub_comp_self_eq_of_isCompact hK
+    (fun p hp ↦ (hp.mul_const n).eq)
+    hH.apply_left hH.apply_right hset₀ hset₁ hP₀ hP₁ hP₀' hP₁'
   -- The fixed point keeps the sign of `det (1 - P)`, by the index of `φ_τ`.
   have h₁' := hH.sign_det_one_sub_eq hP₀ hP₁
     (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀')

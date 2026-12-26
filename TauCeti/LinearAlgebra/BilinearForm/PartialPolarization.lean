@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.SymplecticNormal
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.QuotientDual
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Partial polarizations: coordinates adapted to an isotropic subspace
@@ -491,8 +492,8 @@ theorem isPartialPolarization_polarizationForm :
   disjoint_middle := disjoint_bot_right
   sup_middle := by rw [sup_bot_eq, orthogonal_range_inl_polarizationForm]
   isCompl_opposite := by
-    rw [orthogonal_range_inl_polarizationForm]
-    exact LinearMap.isCompl_range_inl_inr
+    rw [orthogonal_range_inl_polarizationForm, LinearMap.range_inl, LinearMap.range_inr]
+    exact Submodule.isCompl_fst_snd _ _ _
   middle_le_orthogonal_opposite := bot_le
 
 end TauCeti

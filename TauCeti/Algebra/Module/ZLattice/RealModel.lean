@@ -126,7 +126,7 @@ noncomputable def core (M : IntegralLattice V) (hM : M.IsPosDef) :
     InnerProductSpace.Core ℝ (M.RealModelSpace hM) where
   inner x y := M.form.baseChange ℝ x y
   conj_inner_symm x y :=
-    (LinearMap.BilinForm.IsSymm.baseChange ℝ (LinearMap.BilinForm.isSymm_iff.mp M.isSymm)).eq y x
+    (LinearMap.BilinForm.isSymm_baseChange ℝ M.isSymm).eq y x
   re_inner_nonneg x := by
     rw [RCLike.re_to_real]
     exact (posDef_baseChange hM).nonneg x

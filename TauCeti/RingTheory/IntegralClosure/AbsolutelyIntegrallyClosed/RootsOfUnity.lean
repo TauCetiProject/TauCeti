@@ -51,7 +51,7 @@ theorem exists_monoidHom_rat_isRoot_cyclotomic {A : Type*}
     (Polynomial.isRoot_of_unity_of_root_cyclotomic (Nat.mem_divisors_self n hn) hζ) hn
   obtain ⟨r, hr⟩ := TauCeti.exists_monoidHom_rat_apply_ofAdd_one u
   have hroot : (Polynomial.cyclotomic n A).IsRoot ((r ^ n) (ofAdd (n : ℚ)⁻¹) : A) := by
-    simpa [MonoidHom.pow_apply, r.apply_inv_natCast_pow hn, hr, u] using hζ
+    simpa [pow_apply, r.apply_inv_natCast_pow hn, hr, u] using hζ
   exact ⟨r ^ n, apply_ofAdd_one_eq_one_of_isRoot_cyclotomic hroot, hroot⟩
 
 end TauCeti.IsAbsolutelyIntegrallyClosed

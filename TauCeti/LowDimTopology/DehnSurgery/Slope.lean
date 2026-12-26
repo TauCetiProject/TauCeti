@@ -210,19 +210,6 @@ For the standard lattice `ℤ × ℤ`, primitivity is coprimality of the coordin
 fraction `p / q` supplies the `ℚ ∪ {∞}` parametrisation. Every framing produces its own copy of this
 bijection through its coordinate isomorphism. -/
 
-/-- Over `ℤ × ℤ`, a class is primitive exactly when its two coordinates are coprime. -/
-theorem isPrimitive_prod_iff {v : ℤ × ℤ} : IsPrimitive v ↔ IsCoprime v.1 v.2 := by
-  rw [isPrimitive_def]
-  constructor
-  · rintro ⟨f, hf⟩
-    have hv : v = v.1 • ((1 : ℤ), (0 : ℤ)) + v.2 • ((0 : ℤ), (1 : ℤ)) := by
-      simp
-    rw [hv, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul] at hf
-    exact ⟨f (1, 0), f (0, 1), by rw [mul_comm (f (1, 0)), mul_comm (f (0, 1))]; exact hf⟩
-  · rintro ⟨a, b, hab⟩
-    refine ⟨a • LinearMap.fst ℤ ℤ ℤ + b • LinearMap.snd ℤ ℤ ℤ, ?_⟩
-    simpa [smul_eq_mul] using hab
-
 /-- The first standard basis vector of `ℤ × ℤ` is primitive. -/
 theorem isPrimitive_prod_one_zero : IsPrimitive ((1, 0) : ℤ × ℤ) :=
   isPrimitive_prod_iff.mpr isCoprime_one_left
@@ -486,25 +473,17 @@ theorem coord_symm_apply (v : ℤ × ℤ) : T.coord.symm v = v.1 • T.basis 0 +
   rw [← Int.cast_smul_eq_zsmul ℤ v.1 (T.basis 0), ← Int.cast_smul_eq_zsmul ℤ v.2 (T.basis 1)]
   simp [coord, Basis.equivFun_symm_apply, Fin.sum_univ_two]
 
-/-- The first basis vector `μ` of a framing is primitive. -/
-theorem isPrimitive_basis_zero : IsPrimitive (T.basis 0) :=
-  T.coord.isPrimitive_iff.mp (by rw [T.coord_basis_zero]; exact isPrimitive_prod_one_zero)
-
-/-- The second basis vector `λ` of a framing is primitive. -/
-theorem isPrimitive_basis_one : IsPrimitive (T.basis 1) :=
-  T.coord.isPrimitive_iff.mp (by rw [T.coord_basis_one]; exact isPrimitive_prod_zero_one)
-
 /-- The meridian slope `μ = basis 0` of the framing. -/
-noncomputable def meridian : Slope T.H := Slope.mk (T.basis 0) T.isPrimitive_basis_zero
+noncomputable def meridian : Slope T.H := Slope.mk (T.basis 0) (T.basis.isPrimitive 0)
 
 /-- The meridian slope is the slope of the first basis vector `μ` of the framing. -/
-theorem meridian_def : T.meridian = Slope.mk (T.basis 0) T.isPrimitive_basis_zero := (rfl)
+theorem meridian_def : T.meridian = Slope.mk (T.basis 0) (T.basis.isPrimitive 0) := (rfl)
 
 /-- The longitude slope `λ = basis 1` of the framing. -/
-noncomputable def longitude : Slope T.H := Slope.mk (T.basis 1) T.isPrimitive_basis_one
+noncomputable def longitude : Slope T.H := Slope.mk (T.basis 1) (T.basis.isPrimitive 1)
 
 /-- The longitude slope is the slope of the second basis vector `λ` of the framing. -/
-theorem longitude_def : T.longitude = Slope.mk (T.basis 1) T.isPrimitive_basis_one := (rfl)
+theorem longitude_def : T.longitude = Slope.mk (T.basis 1) (T.basis.isPrimitive 1) := (rfl)
 
 /-- The framing-dependent value `p / q ∈ ℚ ∪ {∞}` of a slope: the ratio of its `(μ, λ)`-coordinates.
 Different framings give different values, which is why this is an operation of the framing rather
@@ -615,7 +594,7 @@ lowers every finite slope value by `n` and keeps `∞`: the class `p · μ + q �
 `(p - n q) · μ + q · (λ + n · μ)`.
 
 This is not a `simp` lemma: framings such as the preferred framing of a knot are reducible
-`shiftLongitude`s, and rewriting their values this way would preempt the lemmas stated for them. -/
+`shiftLongitude`s, and this rewrite would preempt the specialised meridian and longitude rules. -/
 theorem value_shiftLongitude (n : ℤ) (s : Slope T.H) :
     (T.shiftLongitude n).value s = (T.value s).map (· - (n : ℚ)) := by
   induction s using Slope.induction_on with
@@ -627,6 +606,19 @@ theorem value_shiftLongitude (n : ℤ) (s : Slope T.H) :
       congr 1
       push_cast
       field_simp
+
+/-- The original meridian retains slope value `∞` after shifting the longitude. -/
+@[simp]
+theorem value_shiftLongitude_meridian (n : ℤ) :
+    (T.shiftLongitude n).value T.meridian = ∞ := by
+  simp only [value_shiftLongitude, value_meridian, OnePoint.map_infty]
+
+/-- The original longitude has slope value `-n` after shifting the longitude by `n`. -/
+@[simp]
+theorem value_shiftLongitude_longitude (n : ℤ) :
+    (T.shiftLongitude n).value T.longitude = ((-n : ℤ) : ℚ) := by
+  rw [value_shiftLongitude, value_longitude]
+  simp
 
 /-- Shifting the longitude by `0` leaves the framing unchanged. -/
 @[simp]

@@ -51,6 +51,9 @@ and `𝔤₀ = 𝔨 ⊕ 𝔞 ⊕ 𝔫` are in `TauCeti.Algebra.Lie.CartanInvolut
   `𝔫⁻` are independent; `Submodule.disjoint_restrictedRootSpace_zero_positiveRestrictedRootSpace`
   and `Submodule.disjoint_positiveRestrictedRootSpace`: `𝔤_0 ∩ 𝔫 = 0`, and `𝔞 ∩ 𝔫 = 0` for abelian
   `𝔞`.
+* `Submodule.nonnegEigenspaces_ad_sup_positiveRestrictedRootSpace_neg_eq_top`: if the
+  restricted root spaces span `𝔤₀`, then `𝔤₀` is the sum of `𝔫⁻` and the eigenspaces of `ad H₀`
+  with nonnegative eigenvalue.
 * `LieEquiv.map_positiveRestrictedRootSpace`: `θ 𝔫 = 𝔫⁻` for `𝔞 ⊆ 𝔭`.
 * `Submodule.lieRing_isNilpotent_positiveRestrictedRootSubalgebra`: `𝔫` is a nilpotent Lie
   algebra if `L` is torsion-free and Noetherian over a linearly ordered commutative ring;
@@ -97,6 +100,13 @@ theorem positiveRestrictedRootSpace_eq_iSup :
     rintro rfl
     exact lt_irrefl _ h
   exact le_iSup₂_of_le μ (mem_restrictedRoots.mpr ⟨hμ, hbot⟩) (le_iSup_of_le h le_rfl)
+
+/-- `𝔫` is the sum of the restricted root spaces over the set of the restricted roots positive at
+`H₀`. -/
+theorem positiveRestrictedRootSpace_eq_biSup_sep :
+    𝔞.positiveRestrictedRootSpace H₀ =
+      ⨆ μ ∈ {μ ∈ 𝔞.restrictedRoots | 0 < μ H₀}, 𝔞.restrictedRootSpace μ := by
+  simp only [positiveRestrictedRootSpace, Set.mem_ofPred_eq, iSup_and]
 
 /-- `𝔫` contains the restricted root space of every functional positive at `H₀`. -/
 theorem restrictedRootSpace_le_positiveRestrictedRootSpace (h : 0 < μ H₀) :
@@ -219,6 +229,19 @@ theorem disjoint_restrictedRootSpace_zero_sup_positiveRestrictedRootSpace [IsDom
     (positiveRestrictedRootSpace_neg_le_iff.mpr fun μ hμ ↦ le_biSup _ hμ)
 
 end OrderedRing
+
+/-- If the restricted root spaces of `𝔞` span `𝔤₀`, then `𝔤₀` is the sum of the eigenspaces of
+`ad X`, `X ∈ 𝔞`, with nonnegative eigenvalue and the restricted root spaces of the roots negative at
+`X`. -/
+theorem nonnegEigenspaces_ad_sup_positiveRestrictedRootSpace_neg_eq_top {R L : Type*}
+    [CommRing R] [LinearOrder R] [IsOrderedRing R] [LieRing L] [LieAlgebra R L] {𝔞 : Submodule R L}
+    (hspan : ⨆ μ : Dual R 𝔞, 𝔞.restrictedRootSpace μ = ⊤) (X : 𝔞) :
+    (ad R L (X : L)).nonnegEigenspaces ⊔ 𝔞.positiveRestrictedRootSpace (-X) = ⊤ := by
+  refine eq_top_iff.mpr (hspan.symm.le.trans (iSup_le fun μ ↦ ?_))
+  rcases le_or_gt 0 (μ X) with hμ | hμ
+  · exact le_sup_of_le_left ((restrictedRootSpace_le_eigenspace_ad X μ).trans
+      (End.eigenspace_le_nonnegEigenspaces _ hμ))
+  · exact le_sup_of_le_right (positiveRestrictedRootSpace_neg_le_iff.mp le_rfl μ hμ)
 
 /-! ### Nilpotence of `𝔫` -/
 
@@ -344,9 +367,8 @@ variable {R L : Type*} [CommRing R] [Preorder R] [LieRing L] [LieAlgebra R L] {�
 theorem map_positiveRestrictedRootSpace (h𝔞 : 𝔞 ≤ θ.cartanP) (H₀ : 𝔞) :
     (𝔞.positiveRestrictedRootSpace H₀).map (θ : L →ₗ[R] L) =
       𝔞.positiveRestrictedRootSpace (-H₀) := by
-  simp only [positiveRestrictedRootSpace_eq_iSup, Submodule.map_iSup, map_restrictedRootSpace h𝔞]
-  refine le_antisymm (iSup₂_le fun μ h ↦ le_iSup₂_of_le (-μ) (by simpa using h) le_rfl)
-    (iSup₂_le fun μ h ↦ le_iSup₂_of_le (-μ) (by simpa using h) (by rw [neg_neg]))
+  simp only [positiveRestrictedRootSpace_eq_iSup, map_iSup₂_restrictedRootSpace h𝔞,
+    LinearMap.neg_apply, map_neg]
 
 end LieEquiv
 

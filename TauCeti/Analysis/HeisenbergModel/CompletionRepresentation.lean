@@ -18,8 +18,8 @@ Let `M(β, e)` be the reproducing model of a vacuum `e` for a Heisenberg datum `
 invariant measure `μ` (`TauCeti.ReproducingModel`), and `ℋ` its completion for the inner product
 `⟨v, w⟩ = ∫ conj (v x) * w x dμ(x)` (`TauCeti.ReproducingModel.HilbertCompletion`), with the
 embedding `j : M(β, e) → ℋ`, bounded for the `L¹` norm of the model
-(`TauCeti.ReproducingModel.toHilbertCompletionCLM`). Operators of the model that preserve
-`⟨·, ·⟩` extend to linear isometries of `ℋ` (`TauCeti.ReproducingModel.completionIsometry`).
+(`TauCeti.ReproducingModel.toHilbertCompletion`). Operators of the model that preserve
+`⟨·, ·⟩` extend to linear isometries of `ℋ` (`ContinuousLinearMap.hilbertCompletionIsometry`).
 
 * The Heisenberg operators `ϱ(y)` extend to a representation `ϱ_ℋ` of `β` on `ℋ`: the operators
   `ϱ_ℋ(y)` are isometries with `ϱ_ℋ(x) ϱ_ℋ(y) = β(x, y) ϱ_ℋ(x + y)`, jointly continuous in
@@ -32,6 +32,8 @@ embedding `j : M(β, e) → ℋ`, bounded for the `L¹` norm of the model
 * The integrated action of `w ∈ M(β, e)` on `ℋ` is the operator of rank at most one
   `f ↦ ⟨j e, f⟩ • j w`. Hence *Schur's lemma* holds on `ℋ`: a bounded operator `T` of `ℋ` that
   commutes with every `ϱ_ℋ(y)` is the scalar `⟨j e, T (j e)⟩`.
+* By Schur's lemma, `ω_ℋ(g)` is the only bounded operator `A` of `ℋ` with
+  `A ϱ_ℋ(y) = ϱ_ℋ(g • y) A` for every `y` and `⟨j e, A (j e)⟩ = (conj (Δ g))⁻¹`.
 
 ## Main definitions
 
@@ -48,6 +50,8 @@ embedding `j : M(β, e) → ℋ`, bounded for the `L¹` norm of the model
 * `TauCeti.ReproducingModel.hilbertWeilRep_hilbertHeisenbergRep`:
   `ω_ℋ(g) ϱ_ℋ(y) = ϱ_ℋ(g • y) ω_ℋ(g)`.
 * `TauCeti.ReproducingModel.inner_vacuum_hilbertWeilRep`: `⟨j e, ω_ℋ(g) (j e)⟩ = (conj (Δ g))⁻¹`.
+* `TauCeti.ReproducingModel.eq_hilbertWeilRep`: a bounded operator `A` of `ℋ` with
+  `A ϱ_ℋ(y) = ϱ_ℋ(g • y) A` and `⟨j e, A (j e)⟩ = (conj (Δ g))⁻¹` is `ω_ℋ(g)`.
 * `TauCeti.ReproducingModel.continuous_hilbertWeilStrongUnitary`: for first countable `G`, `ω_ℋ`
   is strongly continuous.
 * `TauCeti.ReproducingModel.integrated_hilbertHeisenbergRep`: `∫ w y • ϱ_ℋ(y) f dμ(y) =
@@ -76,6 +80,8 @@ variable {W : Type*} [AddCommGroup W] [TopologicalSpace W] [MeasurableSpace W]
 namespace ReproducingModel
 
 open HeisenbergDatum.Representation
+open ContinuousLinearMap (denseRange_toHilbertCompletion ext_toHilbertCompletion
+  inner_toHilbertCompletion)
 
 /-! ### The Heisenberg operators -/
 
@@ -84,7 +90,8 @@ variable [μ.IsAddLeftInvariant]
 /-- The extension to the completion of the Heisenberg operator `ϱ(y)`. -/
 private def heisenbergIsometry (y : W) :
     HilbertCompletion β μ e →ₗᵢ[ℂ] HilbertCompletion β μ e :=
-  completionIsometry (heisenbergRep y : ReproducingModel β μ e →L[ℂ] ReproducingModel β μ e)
+  innerSL.hilbertCompletionIsometry (conj_innerSL · ·) re_innerSL_self_pos
+    (heisenbergRep y : ReproducingModel β μ e →L[ℂ] ReproducingModel β μ e)
     fun v w ↦ innerSL_heisenbergRep v w y
 
 private theorem heisenbergIsometry_toHilbertCompletion (y : W) (v : ReproducingModel β μ e) :
@@ -102,7 +109,7 @@ private theorem continuous_heisenbergIsometry :
     (fun y ↦ LinearIsometry.norm_toContinuousLinearMap_le _) ?_ f
   rintro _ ⟨v, rfl⟩
   simp only [LinearIsometry.coe_toContinuousLinearMap, heisenbergIsometry_toHilbertCompletion]
-  exact continuous_toHilbertCompletion.comp
+  exact toHilbertCompletion.continuous.comp
     (heisenbergRep.continuous_apply_apply continuous_id continuous_const)
 
 variable (β μ e) in
@@ -135,11 +142,10 @@ theorem integrated_hilbertHeisenbergRep (w : ReproducingModel β μ e) (f : Hilb
       ⟪toHilbertCompletion (vacuum : ReproducingModel β μ e), f⟫_ℂ • toHilbertCompletion w := by
   refine denseRange_toHilbertCompletion.induction_on f
     (isClosed_eq (by fun_prop) (by fun_prop)) fun v ↦ ?_
-  have h := map_integrated_of_intertwines heisenbergRep (toHilbertCompletionCLM β μ e) w v
-    (ϱ' := hilbertHeisenbergRep β μ e) fun y u ↦ by
-      rw [toHilbertCompletionCLM_apply, toHilbertCompletionCLM_apply]
-      exact (hilbertHeisenbergRep_toHilbertCompletion y u).symm
-  simp only [toHilbertCompletionCLM_apply, integrated_eq_smul, map_smul] at h
+  have h := map_integrated_of_intertwines heisenbergRep toHilbertCompletion w v
+    (ϱ' := hilbertHeisenbergRep β μ e) fun y u ↦
+      (hilbertHeisenbergRep_toHilbertCompletion y u).symm
+  simp only [integrated_eq_smul, map_smul] at h
   rw [← h, inner_toHilbertCompletion, innerSL_vacuum]
 
 /-- **Schur's lemma on the completion**: a bounded operator `T` of the Hilbert space completion
@@ -166,35 +172,23 @@ section WeilRep
 variable {G : Type*} [Group G] [TopologicalSpace G] [DistribMulAction G W] [ContinuousSMul G W]
   (Δ : β.Multiplier μ G) (hc : ∀ g h, Δ.cocycle e g h = 1)
 
-/-- The extensions of the Weil operators, as a homomorphism to the bounded operators of the
-completion. -/
-private def hilbertWeilRepCLM : G →* HilbertCompletion β μ e →L[ℂ] HilbertCompletion β μ e where
-  toFun g := (completionIsometry (weilRep e Δ hc g :
-      ReproducingModel β μ e →L[ℂ] ReproducingModel β μ e)
-    fun v w ↦ innerSL_weilRep Δ g v w hc).toContinuousLinearMap
-  map_one' := ext_toHilbertCompletion fun v ↦ by simp
-  map_mul' g h := ext_toHilbertCompletion fun v ↦ by simp
-
-private theorem hilbertWeilRepCLM_toHilbertCompletion (g : G) (v : ReproducingModel β μ e) :
-    hilbertWeilRepCLM Δ hc g (toHilbertCompletion v) =
-      toHilbertCompletion (weilRep e Δ hc g v) := by
-  simp [hilbertWeilRepCLM]
-
 /-- The *Weil representation* `ω_ℋ` of a multiplier `Δ` with cocycle `1` on the Hilbert space
-completion of the model: the homomorphism to the unitary operators of the completion with
+completion of the model: the extension `ContinuousLinearMap.hilbertCompletionHom` of the Weil
+representation `ω` of the model, as a homomorphism to the unitary operators of the completion, with
 `ω_ℋ(g) (j v) = j (ω(g) v)` (`TauCeti.ReproducingModel.hilbertWeilRep_toHilbertCompletion`). -/
 def hilbertWeilRep :
     G →* unitary (HilbertCompletion β μ e →L[ℂ] HilbertCompletion β μ e) :=
-  (hilbertWeilRepCLM Δ hc).codRestrict _ <|
-    ((ContRepresentation.ofMonoidHom (hilbertWeilRepCLM Δ hc)).isUnitary_iff_norm_map.2
-      fun _ x ↦ LinearIsometry.norm_map _ x).mem_unitary
+  let ω := innerSL.hilbertCompletionHom (conj_innerSL · ·) re_innerSL_self_pos (weilRep e Δ hc)
+    fun g v w ↦ innerSL_weilRep Δ g v w hc
+  ω.codRestrict _ <| ((ContRepresentation.ofMonoidHom ω).isUnitary_iff_norm_map.2
+    fun _ ↦ ContinuousLinearMap.norm_hilbertCompletionHom_apply _ _ _).mem_unitary
 
 /-- `ω_ℋ(g)` extends the Weil operator `ω(g)` of the model: `ω_ℋ(g) (j v) = j (ω(g) v)`. -/
 @[simp]
 theorem hilbertWeilRep_toHilbertCompletion (g : G) (v : ReproducingModel β μ e) :
     (hilbertWeilRep Δ hc g : HilbertCompletion β μ e →L[ℂ] HilbertCompletion β μ e)
         (toHilbertCompletion v) = toHilbertCompletion (weilRep e Δ hc g v) :=
-  hilbertWeilRepCLM_toHilbertCompletion Δ hc g v
+  ContinuousLinearMap.hilbertCompletionHom_toHilbertCompletion _ _ g v
 
 /-- **The Weil operators move the Heisenberg operators**: `ω_ℋ(g) ϱ_ℋ(y) = ϱ_ℋ(g • y) ω_ℋ(g)`. -/
 theorem hilbertWeilRep_hilbertHeisenbergRep (g : G) (y : W) (f : HilbertCompletion β μ e) :
@@ -213,6 +207,32 @@ theorem inner_vacuum_hilbertWeilRep (g : G) :
           (toHilbertCompletion vacuum)⟫_ℂ = (conj (Δ g))⁻¹ := by
   rw [hilbertWeilRep_toHilbertCompletion, inner_toHilbertCompletion, innerSL_vacuum]
   exact eq_inv_of_mul_eq_one_right (conj_mul_weilRep_vacuum_apply_zero Δ g hc)
+
+/-- **Uniqueness of the Weil operators**: a bounded operator `A` of the completion with
+`A ϱ_ℋ(y) = ϱ_ℋ(g • y) A` for every `y` and vacuum coefficient
+`⟨j e, A (j e)⟩ = (conj (Δ g))⁻¹` is `ω_ℋ(g)`. -/
+theorem eq_hilbertWeilRep {g : G} {A : HilbertCompletion β μ e →L[ℂ] HilbertCompletion β μ e}
+    (hA : ∀ y f, A (hilbertHeisenbergRep β μ e y f) = hilbertHeisenbergRep β μ e (g • y) (A f))
+    (hAe : ⟪toHilbertCompletion (vacuum : ReproducingModel β μ e),
+      A (toHilbertCompletion vacuum)⟫_ℂ = (conj (Δ g))⁻¹) :
+    A = hilbertWeilRep Δ hc g := by
+  let ω (k : G) : HilbertCompletion β μ e →L[ℂ] HilbertCompletion β μ e := hilbertWeilRep Δ hc k
+  -- `ω(g⁻¹) A` commutes with every `ϱ_ℋ(y)`, so it is a scalar `c` by Schur's lemma.
+  have hcomm (y : W) : Commute (ω g⁻¹ * A) (hilbertHeisenbergRep β μ e y) := by
+    ext f
+    simp only [ω, mul_apply_eq_comp, hA, hilbertWeilRep_hilbertHeisenbergRep, inv_smul_smul]
+  obtain ⟨c, hc'⟩ : ∃ c : ℂ, ω g⁻¹ * A = c • 1 :=
+    ⟨_, eq_smul_one_of_commute_hilbertHeisenbergRep _ hcomm⟩
+  have hA' : A = c • ω g := by
+    have hmul : ω g * ω g⁻¹ = 1 := by
+      simp only [ω, ← MulMemClass.coe_mul, ← map_mul, mul_inv_cancel, map_one,
+        OneMemClass.coe_one]
+    rw [← mul_smul_one, ← hc', ← mul_assoc, hmul, one_mul]
+  -- The vacuum coefficient of `A` is `c` times that of `ω(g)`, which is not `0`; so `c = 1`.
+  have hΔ : (conj (Δ g))⁻¹ ≠ 0 :=
+    inv_ne_zero (left_ne_zero_of_mul_eq_one (conj_mul_weilRep_vacuum_apply_zero Δ g hc))
+  simp only [hA', _root_.smul_apply, inner_smul_right, ω, inner_vacuum_hilbertWeilRep] at hAe
+  rw [hA', (mul_eq_right₀ hΔ).1 hAe, one_smul]
 
 /-- The Weil representation `ω_ℋ` as a homomorphism to the unitary group of the completion with
 the strong operator topology. -/
@@ -234,7 +254,7 @@ theorem continuous_hilbertWeilStrongUnitary [FirstCountableTopology G] :
   refine (StrongUnitary.continuous_iff_forall_continuous_of_dense
     denseRange_toHilbertCompletion).2 fun v ↦ ?_
   simp only [hilbertWeilStrongUnitary_apply, hilbertWeilRep_toHilbertCompletion]
-  exact continuous_toHilbertCompletion.comp
+  exact toHilbertCompletion.continuous.comp
     ((continuous_weilRep Δ hc).comp (continuous_id.prodMk continuous_const))
 
 end WeilRep

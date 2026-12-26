@@ -8,6 +8,9 @@ module
 public import Mathlib.Data.Set.Lattice.Indexed
 public import Mathlib.Logic.Equiv.PartialEquiv
 
+import Mathlib.Data.Set.Lattice.Disjoint
+import TauCeti.Logic.Equiv.Set
+
 /-!
 # Image transport, intertwining and plaques for partial equivalences
 
@@ -41,6 +44,7 @@ the second coordinate is constant.
   `f x`.
 * `PartialEquiv.symm_map_of_intertwines`: if `e` intertwines a self-map `f` of its source with a
   map `A`, then `A` preserves the target and `e.symm` intertwines `A` with `f`.
+* `PartialEquiv.eqOn_symm_invFunOn`: on the target, `e.symm` is `Function.invFunOn e e.source`.
 * `PartialEquiv.subset_trans_symm_source`, `PartialEquiv.trans_symm_apply_eq_self` and
   `PartialEquiv.apply_trans_symm_apply`: if `e₁` and `e₂` agree on a subset `S` of both sources,
   the comparison `θ = e₂⁻¹ ∘ e₁` is defined on `S`, fixes its points, and satisfies `e₂ ∘ θ = e₁`
@@ -50,6 +54,8 @@ the second coordinate is constant.
   `PartialEquiv.pairwise_disjoint_plaque`, `PartialEquiv.iUnion_plaque` (plaques partition the
   source), `PartialEquiv.plaque_eq_of_target_eq_prod` (slices of a product target) and
   `PartialEquiv.image_plaque`.
+* `PartialEquiv.exists_equiv_of_eq_compl_iUnion`: an equivalence assembled from a complement
+  equivalence and partial equivalences on pairwise disjoint pieces.
 -/
 
 public section
@@ -57,6 +63,45 @@ public section
 namespace PartialEquiv
 
 variable {α β γ : Type*}
+
+open Function Set in
+/-- A partial equivalence between the complements of two disjoint unions extends to an
+equivalence if partial equivalences carry the corresponding pieces onto one another. -/
+theorem exists_equiv_of_eq_compl_iUnion {ι : Type*}
+    {K : ι → Set α} {L : ι → Set β} (e : PartialEquiv α β) (p : ι → PartialEquiv α β)
+    (hdisK : Pairwise (Disjoint on K)) (hdisL : Pairwise (Disjoint on L))
+    (hsource : e.source = (⋃ i, K i)ᶜ) (htarget : e.target = (⋃ i, L i)ᶜ)
+    (hsub : ∀ i, K i ⊆ (p i).source) (himage : ∀ i, p i '' K i = L i) :
+    ∃ f : α ≃ β, EqOn f e e.source ∧ ∀ i, EqOn f (p i) (K i) := by
+  classical
+  let q (i : ι) : K i ≃ L i :=
+    (((p i).injOn.mono (hsub i)).bijOn_image.equiv (p i)).trans (equivOfEq (himage i))
+  let qUnion : (⋃ i, K i) ≃ (⋃ i, L i) :=
+    (unionEqSigmaOfDisjoint hdisK).trans
+      ((Equiv.sigmaCongrRight q).trans (unionEqSigmaOfDisjoint hdisL).symm)
+  let qCompl : ↥((⋃ i, K i)ᶜ) ≃ ↥((⋃ i, L i)ᶜ) :=
+    (equivOfEq hsource.symm).trans (e.toEquiv.trans (equivOfEq htarget))
+  have hq (i : ι) (x : K i) : (q i x : β) = p i x := by
+    simp only [q, Equiv.trans_apply, equivOfEq_apply, BijOn.equiv_apply]
+  have hqCompl (x : ↥((⋃ i, K i)ᶜ)) : (qCompl x : β) = e x := by
+    simp only [qCompl, Equiv.trans_apply, equivOfEq_apply, toEquiv_eq_codRestrict_restrict,
+      Set.val_codRestrict_apply, Set.domRestrict_apply]
+  obtain ⟨f, hf⟩ := (Equiv.Set.compl qUnion).surjective qCompl
+  refine ⟨f.val, ?_, fun i ↦ ?_⟩
+  · intro x hx
+    have hx' : x ∈ (⋃ i, K i)ᶜ := hsource ▸ hx
+    have h := congrArg Subtype.val (Equiv.congr_fun hf ⟨x, hx'⟩)
+    simpa only [Equiv.Set.compl, Equiv.coe_fn_mk, Equiv.subtypeEquiv_apply] using
+      h.trans (hqCompl ⟨x, hx'⟩)
+  · intro x hx
+    have hx' : x ∈ ⋃ j, K j := mem_iUnion.2 ⟨i, hx⟩
+    have hlookup : unionEqSigmaOfDisjoint hdisK ⟨x, hx'⟩ = ⟨i, ⟨x, hx⟩⟩ := by
+      apply (unionEqSigmaOfDisjoint hdisK).eq_symm_apply.mp
+      apply Subtype.ext
+      rw [coe_unionEqSigmaOfDisjoint_symm_apply]
+    refine (f.property ⟨x, hx'⟩).trans ?_
+    simpa only [qUnion, Equiv.trans_apply, hlookup, Equiv.sigmaCongrRight_apply,
+      coe_unionEqSigmaOfDisjoint_symm_apply] using hq i ⟨x, hx⟩
 
 /-- Pushing a set forward along a composition `e.trans e'` of partial equivalences pushes its
 `e`-source trace through `e` and then its `e'`-source trace through `e'`. -/
@@ -143,6 +188,13 @@ theorem symm_map_of_intertwines (e : PartialEquiv α β) {f : α → α} {A : β
   rw [e.right_inv hz] at hfe
   rw [← hfe]
   exact ⟨e.map_source hfs, e.left_inv hfs⟩
+
+/-- On its target, the inverse of a partial equivalence is the inverse `Function.invFunOn` of the
+map on its source. -/
+theorem eqOn_symm_invFunOn [Nonempty α] (e : PartialEquiv α β) :
+    Set.EqOn e.symm (Function.invFunOn e e.source) e.target := fun _ hy ↦
+  e.injOn (e.map_target hy) (Function.invFunOn_mem ⟨_, e.map_target hy, e.right_inv hy⟩)
+    ((e.right_inv hy).trans (Function.invFunOn_eq ⟨_, e.map_target hy, e.right_inv hy⟩).symm)
 
 /-! ### Comparing two partial equivalences which agree at a point -/
 

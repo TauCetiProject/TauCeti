@@ -59,13 +59,14 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
   `s`, then `Im ⟪x, y⟫_ℂ = 0` for all `x, y ∈ Submodule.span ℝ s`.
 * `TauCeti.real_inner_smul_left_eq_real_inner_smul_right`: multiplication by a real complex number
   is symmetric for a real inner product.
+* `TauCeti.eq_zero_of_forall_real_inner_I_smul`: if `⟪a, i t⟫ = ⟪i a, t⟫` for all `a`, then `t = 0`.
 * `TauCeti.extendRCLike_innerₗ_smul_left`, `TauCeti.conj_extendRCLike_innerₗ`: for an `i`-invariant
   real inner product, `⟪v, w⟫ - i ⟪v, i w⟫` is a Hermitian form.
 * `TauCeti.extendRCLike_innerₗ_apply_eq_of_isSymmetric`: a complex-linear map symmetric for the
   real inner product is symmetric for `⟪v, w⟫ - i ⟪v, i w⟫`.
 * `TauCeti.extendRCLike_innerₗ_eq_inner`: when the real inner product is the real part of a complex
   one, `⟪v, w⟫ - i ⟪v, i w⟫` is that complex inner product.
-* `TauCeti.inner_apply_eq_neg_inner_apply_of_isometry`: an endomorphism that a real isometry onto
+* `TauCeti.inner_apply_eq_neg_inner_apply_of_isometry`: an endomorphism that a real isometry into
   a complex inner product space carries to multiplication by `i` is skew-adjoint.
 * `TauCeti.inner_map_map_eq_zero_of_isometry`: for such an isometry `κ`, a vector real-orthogonal
   to `p` and to `J p` is carried to a vector Hermitian orthogonal to `κ p`.
@@ -75,6 +76,8 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
 * `TauCeti.abs_im_inner_le_norm` and `TauCeti.abs_im_inner_eq_norm_iff`: imaginary-part
   Cauchy–Schwarz inequality `|Im ⟪u, v⟫_ℂ| ≤ ‖u‖ * ‖v‖` and its imaginary-proportionality equality
   criterion.
+* `TauCeti.im_inner_sq_add_re_inner_sq_le_norm_mul_norm_sq`: squared imaginary and real parts
+  of `⟪u, v⟫_ℂ` bounded by the squared product of the norms.
 -/
 
 public section
@@ -223,6 +226,17 @@ theorem real_inner_I_smul_left (hE : ∀ v w : E, ⟪Complex.I • v, Complex.I 
   have h := hE (Complex.I • v) w
   rwa [smul_smul, Complex.I_mul_I, neg_smul, one_smul, inner_neg_left, eq_comm] at h
 
+/-- A vector `t` with `⟪a, i t⟫ = ⟪i a, t⟫` for all `a` vanishes: for `a = i t` this says
+`‖i t‖² = -‖t‖²`. The real inner product need not be preserved by multiplication by `i`. -/
+theorem eq_zero_of_forall_real_inner_I_smul {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [Module ℂ E] {t : E}
+    (h : ∀ a : E, ⟪a, Complex.I • t⟫_ℝ = ⟪Complex.I • a, t⟫_ℝ) : t = 0 := by
+  have ht := h (Complex.I • t)
+  rw [smul_smul, Complex.I_mul_I, neg_smul, one_smul, inner_neg_left] at ht
+  have h0 : ⟪t, t⟫_ℝ = 0 :=
+    le_antisymm (by linarith [real_inner_self_nonneg (x := Complex.I • t)]) real_inner_self_nonneg
+  exact inner_self_eq_zero.1 h0
+
 /-- If multiplication by `i` preserves a real inner product, then the complex-linear extension
 `⟪v, w⟫ - i ⟪v, i w⟫` of `⟪v, ·⟫` is conjugate-linear in `v`. -/
 theorem extendRCLike_innerₗ_smul_left
@@ -302,11 +316,11 @@ theorem extendRCLike_innerₗ_eq_inner {E : Type*} [SeminormedAddCommGroup E]
     inner_smul_right]
   apply Complex.ext <;> simp
 
-/-- An endomorphism `J` of a real inner product space that a real isometry `κ` onto a complex inner
+/-- An endomorphism `J` of a real inner product space that a real isometry `κ` into a complex inner
 product space carries to multiplication by `i`, `κ (J s) = i • κ s`, is skew-adjoint:
 `⟪J u, w⟫ = -⟪u, J w⟫`. -/
 theorem inner_apply_eq_neg_inner_apply_of_isometry {V W : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] [NormedAddCommGroup W] [InnerProductSpace ℂ W] (κ : V ≃ₗᵢ[ℝ] W)
+    [InnerProductSpace ℝ V] [NormedAddCommGroup W] [InnerProductSpace ℂ W] (κ : V →ₗᵢ[ℝ] W)
     {J : V →L[ℝ] V} (hκJ : ∀ s, κ (J s) = Complex.I • κ s) (u w : V) :
     ⟪J u, w⟫_ℝ = -⟪u, J w⟫_ℝ := by
   let : InnerProductSpace ℝ W := InnerProductSpace.rclikeToReal ℂ W
@@ -314,11 +328,11 @@ theorem inner_apply_eq_neg_inner_apply_of_isometry {V W : Type*} [NormedAddCommG
     real_inner_eq_re_inner ℂ, inner_smul_left, inner_smul_right]
   simp
 
-/-- For a real isometry `κ` onto a complex inner product space carrying an endomorphism `J` to
+/-- For a real isometry `κ` into a complex inner product space carrying an endomorphism `J` to
 multiplication by `i`, `κ (J s) = i • κ s`, a vector `q` real-orthogonal to `p` and to `J p` is
 carried to a vector Hermitian orthogonal to `κ p`: `⟪κ p, κ q⟫_ℂ = 0`. -/
 theorem inner_map_map_eq_zero_of_isometry {V W : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] [NormedAddCommGroup W] [InnerProductSpace ℂ W] (κ : V ≃ₗᵢ[ℝ] W)
+    [InnerProductSpace ℝ V] [NormedAddCommGroup W] [InnerProductSpace ℂ W] (κ : V →ₗᵢ[ℝ] W)
     {J : V →L[ℝ] V} (hκJ : ∀ s, κ (J s) = Complex.I • κ s) {p q : V} (h₁ : ⟪q, p⟫_ℝ = 0)
     (h₂ : ⟪q, J p⟫_ℝ = 0) : ⟪κ p, κ q⟫_ℂ = 0 := by
   let : InnerProductSpace ℝ W := InnerProductSpace.rclikeToReal ℂ W
@@ -330,10 +344,10 @@ theorem inner_map_map_eq_zero_of_isometry {V W : Type*} [NormedAddCommGroup V]
   · simpa using hr
   · simpa using hi
 
-/-- An endomorphism `J` that a real isometry `κ` onto a complex normed space carries to
+/-- An endomorphism `J` that a real isometry `κ` into a complex normed space carries to
 multiplication by `i`, `κ (J s) = i • κ s`, squares to `-1`. -/
 theorem apply_apply_eq_neg_of_isometry {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [NormedAddCommGroup W] [NormedSpace ℂ W] (κ : V ≃ₗᵢ[ℝ] W) {J : V →L[ℝ] V}
+    [NormedAddCommGroup W] [NormedSpace ℂ W] (κ : V →ₗᵢ[ℝ] W) {J : V →L[ℝ] V}
     (hκJ : ∀ s, κ (J s) = Complex.I • κ s) (s : V) : J (J s) = -s :=
   κ.injective <| by rw [hκJ, hκJ, smul_smul, Complex.I_mul_I, neg_one_smul, map_neg]
 
@@ -390,6 +404,17 @@ theorem abs_im_inner_eq_norm_iff {E : Type*} [NormedAddCommGroup E] [InnerProduc
         _ = ‖(Complex.I * (μ : ℂ)) • v‖ * ‖v‖ := by
             simp [norm_smul, abs_mul]
             ring
+
+/-- The squared imaginary and real parts of a complex inner product are bounded by the squared
+product of the norms: `im² + re² ≤ (‖u‖ * ‖v‖)²`. -/
+theorem im_inner_sq_add_re_inner_sq_le_norm_mul_norm_sq {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℂ E] (u v : E) :
+    (⟪u, v⟫_ℂ).im ^ 2 + (⟪u, v⟫_ℂ).re ^ 2 ≤ (‖u‖ * ‖v‖) ^ 2 := by
+  have hnorm : ‖⟪u, v⟫_ℂ‖ ^ 2 = (⟪u, v⟫_ℂ).im ^ 2 + (⟪u, v⟫_ℂ).re ^ 2 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    ring
+  rw [← hnorm]
+  exact pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_norm u v) 2
 
 end ImInner
 

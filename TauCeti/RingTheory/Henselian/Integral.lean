@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.RingTheory.Henselian.Idempotent
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.IntegralClosure.Algebra.Ideal
 import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
 import TauCeti.RingTheory.AdjoinRoot.Idempotent
@@ -42,6 +43,9 @@ pairs by their finite algebras, and by their integral algebras.
 * `TauCeti.exists_isIdempotentElem_eq_of_isIntegral`: over a Henselian local ring, an idempotent
   image of an integral element of a possibly noncommutative algebra, under an algebra map killing
   the maximal ideal, is the image of an idempotent.
+* `Function.Surjective.surjOn_isIdempotentElem_of_henselianRing`: over a Henselian local ring,
+  idempotents lift along a surjective map of algebras out of an integral algebra, when the
+  maximal ideal acts by zero on the target.
 * `Ideal.henselianRing_map_of_isIntegral`: if `(R, I)` is Henselian and `S` is an integral
   `R`-algebra, then `(S, IS)` is Henselian.
 * `TauCeti.isLocalRing_of_isDomain_of_isIntegral_of_henselianRing`: a domain integral over a
@@ -53,6 +57,8 @@ pairs by their finite algebras, and by their integral algebras.
   model of the integral closure of a henselian local ring in a domain is a henselian local ring.
 * `TauCeti.HenselianLocalRing.of_isIntegral`: an integral (in particular finite) local algebra over
   a henselian local ring is henselian.
+* `TauCeti.HenselianLocalRing.of_isIntegrallyClosedIn`: a ring mapping locally into a henselian
+  local ring, and integrally closed in it, is a henselian local ring.
 * `TauCeti.henselianRing_iff_forall_bijOn_isIdempotentElem` and
   `TauCeti.henselianRing_iff_forall_bijOn_isIdempotentElem_of_isIntegral`: `(R, I)` is Henselian
   if and only if reduction modulo `IS` is a bijection on idempotents for every finite, or every
@@ -262,6 +268,30 @@ instance integralClosure.henselianLocalRing (R S : Type*) [CommRing R] [IsLocalR
     HenselianLocalRing (integralClosure R S) :=
   IsIntegralClosure.henselianLocalRing R S _
 
+/-- **Henselianity descends to integrally closed subrings.** Let `R → S` be a local homomorphism
+into a henselian local ring `S` that makes `R` integrally closed in `S`. Then `R` is a henselian
+local ring: a simple root of a monic polynomial over `R` lifts to a root in `S`, which is integral
+over `R`, hence comes from `R`. -/
+theorem HenselianLocalRing.of_isIntegrallyClosedIn (R S : Type*) [CommRing R] [CommRing S]
+    [HenselianLocalRing S] [Algebra R S] [IsLocalHom (algebraMap R S)] [IsIntegrallyClosedIn R S] :
+    HenselianLocalRing R := by
+  have := (algebraMap R S).domain_isLocalRing
+  refine ⟨fun f hf a₀ h₁ h₂ ↦ ?_⟩
+  obtain ⟨b, hb, hba⟩ := HenselianLocalRing.is_henselian (f.map (algebraMap R S)) (hf.map _)
+    (algebraMap R S a₀) (by
+      rw [eval_map_apply]
+      exact (IsLocalRing.mem_maximalIdeal _).mpr fun hu ↦
+        (IsLocalRing.mem_maximalIdeal _).mp h₁ (isUnit_of_map_unit _ _ hu))
+    (by rw [derivative_map, eval_map_apply]; exact h₂.map _)
+  obtain ⟨a, rfl⟩ := IsIntegrallyClosedIn.algebraMap_eq_of_integral
+    ⟨f, hf, by rwa [IsRoot, eval_map] at hb⟩
+  refine ⟨a, (IsIntegralClosure.algebraMap_injective R R S).eq_iff.mp ?_, ?_⟩
+  · rw [← eval_map_apply, map_zero]
+    exact hb
+  · rw [← map_sub] at hba
+    exact (IsLocalRing.mem_maximalIdeal _).mpr fun hu ↦
+      (IsLocalRing.mem_maximalIdeal _).mp hba (hu.map _)
+
 /-- **Henselian pairs and idempotents of finite algebras.** A pair `(R, I)` is Henselian if and
 only if, for every finite `R`-algebra `S` in the universe of `R`, the quotient map `S → S ⧸ IS`
 restricts to a bijection between the idempotents of `S` and those of `S ⧸ IS`. -/
@@ -392,6 +422,19 @@ theorem exists_isIdempotentElem_eq_of_isIntegral (hB : ∀ r ∈ maximalIdeal R,
     simpa [hH₀1, hU] using this
   rw [← aeval_algHom_apply, map_mul, hGb, hb.aeval_mul_self,
     Ideal.algebraMap_eq_one_of_mk_eq_one hB hU1, one_mul]
+
+/-- **Idempotents lift along a surjection out of an integral algebra over a Henselian local
+ring** that kills the maximal ideal. Let `R` be a Henselian local ring, `A` an integral
+`R`-algebra and `π : A → B` a surjective map of `R`-algebras, not necessarily commutative, such
+that the maximal ideal of `R` acts by zero on `B`. Then every idempotent of `B` is the image of an
+idempotent of `A`. -/
+theorem _root_.Function.Surjective.surjOn_isIdempotentElem_of_henselianRing
+    [Algebra.IsIntegral R A] (hB : ∀ r ∈ maximalIdeal R, algebraMap R B r = 0) {π : A →ₐ[R] B}
+    (hπ : Function.Surjective π) :
+    Set.SurjOn π {e | IsIdempotentElem e} {e | IsIdempotentElem e} := by
+  intro b (hb : IsIdempotentElem b)
+  obtain ⟨x, rfl⟩ := hπ b
+  exact exists_isIdempotentElem_eq_of_isIntegral hB π (Algebra.IsIntegral.isIntegral x) hb
 
 end Noncommutative
 

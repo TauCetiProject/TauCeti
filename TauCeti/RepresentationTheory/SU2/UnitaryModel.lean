@@ -80,6 +80,18 @@ noncomputable def magneticWeight (i : ℕ) : ℝ := i - d / 2
 
 theorem magneticWeight_def (i : ℕ) : magneticWeight d i = i - d / 2 := (rfl)
 
+/-- The magnetic quantum number of the reversed index: `d - j` has the opposite one of `j`. -/
+theorem magneticWeight_reflect {d j : ℕ} (hj : j ≤ d) :
+    magneticWeight d (d - j) = -magneticWeight d j := by
+  rw [magneticWeight_def, magneticWeight_def, Nat.cast_sub hj]
+  ring
+
+/-- The magnetic quantum number of the reversed index `Fin.rev j = d - j` is the opposite of that
+of `j`. -/
+theorem magneticWeight_rev (j : Fin (d + 1)) :
+    magneticWeight d (j.rev : ℕ) = -magneticWeight d j := by
+  rw [Fin.val_rev, Nat.add_sub_add_right, magneticWeight_reflect (Nat.lt_succ_iff.1 j.isLt)]
+
 /-- Twice the magnetic quantum number of `i` is the weight `2i - d` of the maximal torus on the
 `i`-th weight vector. -/
 theorem two_mul_magneticWeight (i : Fin (d + 1)) : 2 * magneticWeight d i = weight d i := by
@@ -318,7 +330,7 @@ theorem isIrrepSkeleton_irrepModel : IsIrrepSkeleton irrepModel where
     have := f.toContinuousLinearEquiv.toLinearEquiv.finrank_eq
     rw [finrank_euclideanSpace_fin, finrank_euclideanSpace_fin] at this
     simpa using this⟩
-  exists_congr_eq n π hπ hu hirr := by
+  exists_unitarilyEquivalent n π hπ hu hirr := by
     -- `π` is algebraically equivalent to some `Symᵈ(ℂ²)`, hence to its unitary model, and an
     -- equivalence of unitary irreducibles can be taken unitary by Schur's lemma
     obtain ⟨d, ⟨f⟩⟩ := exists_nonempty_equiv_symPower π hπ hirr
@@ -326,9 +338,8 @@ theorem isIrrepSkeleton_irrepModel : IsIrrepSkeleton irrepModel where
       ⟨(symPowerModel d).congrEquiv (monomialScale d)⟩
     obtain ⟨χ⟩ := (ContRepresentation.nonempty_equiv_iff (π := π) (ρ := unitaryModel d)).2
       ⟨(f.symm.trans (symPowerModelEquiv d)).trans ψ⟩
-    obtain ⟨e, he⟩ := ContRepresentation.exists_linearIsometryEquiv_congr_eq hu
-      (isUnitary_unitaryModel d) hirr χ
-    exact ⟨d, e, he⟩
+    exact ⟨d, ContRepresentation.unitarilyEquivalent_of_equiv hu
+      (isUnitary_unitaryModel d) hirr χ⟩
 
 end SU2
 

@@ -9,8 +9,8 @@ public import TauCeti.Analysis.ODE.SecondOrder.Comparison
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 
 /-!
 # The elementary boundary layer
@@ -35,11 +35,6 @@ namespace TauCeti
 
 variable {ε : ℝ} {u : ℝ → ℝ}
 
-/-- The derivative of the decaying exponential layer. -/
-private theorem hasDerivAt_exp_neg_div (ε y : ℝ) :
-    HasDerivAt (fun y ↦ Real.exp (-y / ε)) (-(Real.exp (-y / ε) / ε)) y :=
-  ((hasDerivAt_neg y).div_const ε).exp.congr_deriv (by ring)
-
 /-- The derivative of the composite, using continuity only on the closed interval. -/
 private theorem hasDerivAt_elementaryComposite {f : ℝ → ℝ}
     (hf : ContinuousOn f (Icc 0 1)) (ε c A : ℝ)
@@ -54,7 +49,7 @@ private theorem hasDerivAt_elementaryComposite {f : ℝ → ℝ}
       (ContinuousOn.stronglyMeasurableAtFilter isOpen_Ioo
         (hf.mono Ioo_subset_Icc_self) y hy) hfc
   exact ((h₁.const_sub A).fun_add
-    ((hasDerivAt_exp_neg_div ε y).const_mul c)).congr_deriv (by ring)
+    ((Real.hasDerivAt_exp_neg_div ε y).const_mul c)).congr_deriv (by ring)
 
 /-- The residual of the elementary composite; its exponential part is in the kernel. -/
 private theorem bvpOperator_elementaryComposite {f : ℝ → ℝ}
@@ -67,7 +62,7 @@ private theorem bvpOperator_elementaryComposite {f : ℝ → ℝ}
   have hd₂ : HasDerivAt (fun z ↦ f z + c * (-(Real.exp (-z / ε) / ε)))
       (deriv f y + c * (Real.exp (-y / ε) / ε / ε)) y :=
     (((hf'.contDiffAt (isOpen_Ioo.mem_nhds hy)).differentiableAt (by norm_num)).hasDerivAt.fun_add
-      ((((hasDerivAt_exp_neg_div ε y).div_const ε).fun_neg).const_mul c)).congr_deriv (by ring)
+      ((((Real.hasDerivAt_exp_neg_div ε y).div_const ε).fun_neg).const_mul c)).congr_deriv (by ring)
   rw [bvpOperator_eq_of_hasDerivAt
     (Filter.Eventually.mono (isOpen_Ioo.mem_nhds hy) fun z hz ↦ hd z hz) hd₂]
   field_simp

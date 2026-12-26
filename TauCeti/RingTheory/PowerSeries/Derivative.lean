@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Rat
+public import Mathlib.RingTheory.Derivation.MapCoeffs
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.RingTheory.PowerSeries.Inverse
+import Mathlib.Tactic.FieldSimp
 
 /-!
 # Derivative identities for power series
@@ -47,8 +50,14 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
 * `PowerSeries.iterate_derivative_subst`,
   `PowerSeries.constantCoeff_iterate_of_derivative_subst`: iteration and coefficient extraction
   for an operator intertwined with the derivative by substitution.
-* `PowerSeries.derivative_map`: the derivative commutes with change of coefficients.
+* `PowerSeries.coeff_eq_smul_constantCoeff_of_derivative_eq`: over a `ℚ`-algebra, the coefficients
+  of a family of power series on which an operator acts as the derivative.
+* `PowerSeries.derivative_map`: the derivative commutes with change of coefficients;
+  `PowerSeries.derivative_restrictScalars_mapAlgHom` is the form for the derivative as a
+  `k`-derivation and a `k`-algebra homomorphism.
 * `PowerSeries.derivative_rescale`: the chain rule `(f(a X))' = a f'(a X)` for rescaling.
+* `PowerSeries.derivative_mk_inv_factorial_smul`: the derivative of an exponential generating
+  series `∑ₙ (cₙ / n!) Xⁿ` shifts the sequence `c`.
 * `PowerSeries.rescale_X_mul_derivative`, `PowerSeries.evalNegHom_X_mul_derivative`: rescaling
   and negating the variable commute with the Euler operator `X * d⁄dX`.
 * `PowerSeries.X_mul_derivative_mul`: the product rule for the Euler operator `X * d⁄dX`.
@@ -69,6 +78,9 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
 * `PowerSeries.derivative_algebraMap_polynomial`, `PowerSeries.derivative_polynomial_smul`: the
   derivative of the image of a polynomial, and the Leibniz rule for the action of `R[X]` on
   `A⟦X⟧`.
+* `PowerSeries.derivative_aeval_polynomial`: the chain rule
+  `(P(X, g))' = Q(X, g) + P_Y(X, g) g'` for a polynomial `P` with coefficients in `R[X]`, where `Q`
+  differentiates the coefficients of `P`.
 * `PowerSeries.polynomial_map_algebraMap_smul`: the actions of `R[X]` and `S[X]` on `A⟦X⟧` agree
   along a scalar tower `R → S → A`.
 * `PowerSeries.polynomial_C_smul`, `PowerSeries.polynomial_X_smul`,
@@ -128,6 +140,13 @@ variable {R S : Type*} [CommSemiring R] [CommSemiring S]
 theorem derivative_map (φ : R⟦X⟧) (f : R →+* S) : d⁄dX (map f φ) = map f (d⁄dX φ) := by
   ext n
   simp [coeff_derivative]
+
+/-- The derivative, as a `k`-derivation of power series over a `k`-algebra, commutes with change of
+coefficients along a `k`-algebra homomorphism. -/
+theorem derivative_restrictScalars_mapAlgHom {k : Type*} [CommSemiring k] [Algebra k R]
+    [Algebra k S] (φ : R →ₐ[k] S) (f : R⟦X⟧) :
+    d⁄dX.restrictScalars k (mapAlgHom φ f) = mapAlgHom φ (d⁄dX.restrictScalars k f) := by
+  simp only [Derivation.restrictScalars_apply, mapAlgHom_apply, derivative_map]
 
 /-- **The chain rule for rescaling**: the derivative of `f(a X)` is `a f'(a X)`. -/
 theorem derivative_rescale (φ : R⟦X⟧) (a : R) : d⁄dX (rescale a φ) = C a * rescale a (d⁄dX φ) := by
@@ -283,6 +302,19 @@ theorem X_mul_derivative_mk_eq_mul_C_mul_X_iff {γ : ℕ → R} {u : R} :
     · simp
     · rw [hc, ← h, coeff_X_mul_derivative, coeff_mk, nsmul_eq_mul]
 
+open scoped Nat in
+/-- The derivative of an exponential generating series `∑ₙ (cₙ / n!) Xⁿ` shifts its sequence:
+it is `∑ₙ (cₙ₊₁ / n!) Xⁿ`. -/
+@[simp]
+theorem derivative_mk_inv_factorial_smul [Module ℚ R] (c : ℕ → R) :
+    d⁄dX (mk fun n ↦ (n ! : ℚ)⁻¹ • c n) = mk fun n ↦ (n ! : ℚ)⁻¹ • c (n + 1) := by
+  ext n
+  rw [coeff_derivative, coeff_mk, coeff_mk, mul_comm, ← Nat.cast_succ, ← nsmul_eq_mul,
+    ← Nat.cast_smul_eq_nsmul ℚ, smul_smul, Nat.factorial_succ]
+  congr 1
+  push_cast
+  field_simp
+
 end CommSemiring
 
 section CommRing
@@ -325,6 +357,17 @@ theorem constantCoeff_iterate_of_derivative_subst {a : R⟦X⟧} {D : R⟦X⟧ �
     rw [constantCoeff_eq, constantCoeff_subst_of_constantCoeff_zero ha,
       Algebra.algebraMap_self, RingHom.id_apply]
   rw [← hconst, ← iterate_derivative_subst hD, constantCoeff_iterate_derivative]
+
+/-- **Taylor's formula for a family of power series** `G c` over a `ℚ`-algebra on which an operator
+`T` acts as the derivative, `(G c)' = G (T c)`: the `n`-th coefficient of `G c` is the constant
+coefficient of `G (Tⁿ c)` divided by `n !`. -/
+theorem coeff_eq_smul_constantCoeff_of_derivative_eq [Algebra ℚ R] {C : Type*} {T : C → C}
+    {G : C → R⟦X⟧} (hG : ∀ c, d⁄dX (G c) = G (T c)) (c : C) (n : ℕ) :
+    coeff n (G c) = (n.factorial : ℚ)⁻¹ • constantCoeff (G (T^[n] c)) := by
+  have h : Function.Semiconj G T derivative := fun c ↦ (hG c).symm
+  rw [(h.iterate_right n).eq, constantCoeff_iterate_derivative, ← nsmul_eq_mul,
+    ← Nat.cast_smul_eq_nsmul ℚ, smul_smul, inv_mul_cancel₀ (mod_cast n.factorial_ne_zero),
+    one_smul]
 
 /-- If `a' = w(a)`, substitution by `a` intertwines the weighted derivative `w d/dX` with the
 ordinary derivative. -/
@@ -656,6 +699,19 @@ theorem X_mul_derivative_multiset_prod_rescale {Q G : R⟦X⟧}
       (s.map fun x => rescale x (Q.map (algebraMap R A))).prod * hx
 
 end AlgebraCommRing
+
+/-- **The chain rule for a polynomial in a power series**: for `P(X, Y)` with coefficients in
+`R[X]` and a series `g`, `(P(X, g))' = Q(X, g) + P_Y(X, g) g'`, where `Q` differentiates every
+coefficient of `P` (Mathlib's `Derivation.mapCoeffs` for `Polynomial.derivative'`, read as a
+polynomial through `PolynomialModule.equivPolynomial`). -/
+theorem derivative_aeval_polynomial {R : Type*} [CommRing R] (g : R⟦X⟧)
+    (P : Polynomial (Polynomial R)) :
+    d⁄dX (Polynomial.aeval g P) =
+      Polynomial.aeval g (PolynomialModule.equivPolynomial (Polynomial.derivative'.mapCoeffs P)) +
+        Polynomial.aeval g (Polynomial.derivative P) * d⁄dX g := by
+  rw [PolynomialModule.aeval_equivPolynomial, ← smul_eq_mul]
+  exact Polynomial.derivative'.apply_aeval_eq' (derivative (R := R)) (Algebra.linearMap _ _)
+    (fun p ↦ (derivative_algebraMap_polynomial (A := R) p).symm) g P
 
 /-- In prime characteristic, a series with zero derivative has no coefficients outside the
 multiples of the characteristic. -/

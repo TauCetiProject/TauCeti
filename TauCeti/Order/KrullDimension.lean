@@ -7,17 +7,19 @@ module
 
 public import Mathlib.Order.KrullDimension
 public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Order.Chain
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Finset.Sort
 
 /-!
-# Krull dimension of products, intervals, unions of upper sets, strictly monotone maps and chains
+# Krull dimension of products, intervals, unions of upper sets, monotone maps and chains
 
-Five facts about Krull dimension that hold in every preorder, and one about linear orders. The
+Seven facts about Krull dimension that hold in every preorder, and one about linear orders. The
 height of a pair is at most the sum of the heights of its components, so the Krull dimension of a
 product is at most the sum of the Krull dimensions of the factors. In the other direction, for
 `a ≤ b ≤ c` a strict chain in `[a, b]` and one in `[b, c]` concatenate to a strict chain in
-`[a, c]`, so the Krull dimension of `[a, c]` is at least the sum of those of `[a, b]` and
-`[b, c]`. In a modular lattice the two combine into additivity of Krull dimension on intervals
+`[a, c]`, so the Krull dimension of `[a, c]` is at least the sum of those of `[a, b]` and `[b, c]`.
+In a modular lattice the two combine into additivity of Krull dimension on intervals
 (`Order.krullDim_Icc_eq_krullDim_Icc_add_krullDim_Icc`).
 
 Similarly, a strict chain ending at the first element of a strict chain `p` followed by `p` is a
@@ -34,11 +36,20 @@ Then, if a strictly monotone map `f : α → β` takes no maximal value, then
 extended above its last element. In topology this gives `dim Z + 1 ≤ dim Y` for a closed subset
 `Z` of a space `Y` that contains no irreducible component of `Y`.
 
-Finally, a linear order has Krull dimension `n` exactly when it has `n + 1` elements: an infinite
+A monotone map `f : α → β` controls the Krull dimension of `α` by that of `β` and the steps at
+which `f` stalls: along a strict chain of `α`, each step either raises the height of the image in
+`β` or is a step at which `f` does not increase strictly. So if every strict chain of `α` has at
+most `n` such steps, then `krullDim α ≤ krullDim β + n`. This bounds the height of a valuation
+subring by the height of its restriction to a subfield and the transcendence degree.
+
+Next, a linear order has Krull dimension `n` exactly when it has `n + 1` elements: an infinite
 linear order contains strict chains of every length, and a finite one is a single strict chain.
 Such an order then has exactly one element of each coheight `i ≤ n`.
 This computes the height of a valuation ring, whose prime ideals form a chain, as the number of
 its nonzero prime ideals.
+
+Finally, a preorder has Krull dimension at least `n` exactly when it has a strict chain with `n + 1`
+elements. For a finite poset this says when the number of chains with `n + 1` elements is nonzero.
 
 ## Main results
 
@@ -53,10 +64,19 @@ its nonzero prime ideals.
   larger of their Krull dimensions.
 * `Order.krullDim_add_one_le_of_strictMono`: `dim α + 1 ≤ dim β` for a strictly monotone
   `f : α → β` taking no maximal value.
+* `Order.length_le_height_apply_last_add_card`: along a monotone map `f`, the length of a strict
+  chain `p` is at most the height of `f p.last` plus the number of steps at which `f` stalls.
+* `Order.krullDim_le_krullDim_add_of_monotone`: `dim α ≤ dim β + n` for a monotone `f : α → β`
+  stalling at most `n` times along every strict chain.
 * `Order.krullDim_eq_natCast_iff_natCard_eq`: a linear order has Krull dimension `n` exactly when
   it has `n + 1` elements.
 * `Order.existsUnique_coheight_eq_of_krullDim_eq`: a linear order of Krull dimension `d` has
   exactly one element of each coheight `i ≤ d`.
+* `Order.le_krullDim_iff_exists_isChain`: a preorder has Krull dimension at least `n` exactly
+  when it has a strict chain with `n + 1` elements.
+* `TauCeti.chainCount_succ_ne_zero_iff`: a finite poset `P` has a chain with `k + 1` elements
+  exactly when `k ≤ Order.krullDim P`.
+* `Order.height_lt_card`: in a finite preorder, each height is less than the number of elements.
 
 ## Implementation notes
 
@@ -71,6 +91,11 @@ the height and the coheight of `b` in `[a, c]`, whose sum is at most the Krull d
 
 * R. P. Stanley, *Enumerative Combinatorics, Vol. 1*, 2nd ed., Cambridge University Press (2012),
   Chapter 3, for chains and products of partially ordered sets.
+* The statement of `TauCeti.chainCount_succ_ne_zero_iff` is adapted from
+  `chainCount_hat_ne_zero_iff` in
+  `EnumerativeCombinatorics/IncidenceAlgebra/ZetaPolynomial.lean` of
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics) by
+  Colin Defant (Apache-2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`.
 -/
 
 public section
@@ -184,6 +209,59 @@ theorem krullDim_add_one_le_of_strictMono (f : α → β) (hf : StrictMono f)
     _ ≤ height b := height_add_one_le hb
     _ ≤ ⨆ b, height b := le_iSup height b
 
+/-- **Heights along a monotone map.** Let `f : α → β` be monotone and `p` a strict chain in `α`.
+The length of `p` is at most the height of `f p.last` plus the number of steps of `p` at which `f`
+does not increase strictly. -/
+theorem length_le_height_apply_last_add_card (f : α → β) (hf : Monotone f) (p : LTSeries α) :
+    (p.length : ℕ∞) ≤ height (f p.last) +
+      Nat.card {i : Fin p.length // ¬f (p i.castSucc) < f (p i.succ)} := by
+  classical
+  induction p using RelSeries.inductionOn' with
+  | singleton x => simp
+  | snoc p x hx ih =>
+    -- The steps of `p.snoc x hx` are those of `p` followed by the step from `p.last` to `x`.
+    have hcard : Nat.card {i : Fin (p.snoc x hx).length //
+        ¬f (p.snoc x hx i.castSucc) < f (p.snoc x hx i.succ)} =
+        Nat.card {i : Fin p.length // ¬f (p i.castSucc) < f (p i.succ)} +
+          if f p.last < f x then 0 else 1 := by
+      simp only [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
+      refine (Fin.sum_univ_castSucc (n := p.length) _).trans ?_
+      -- The successor in `Fin (p.snoc x hx).length` of an index of `p`; the length
+      -- `(p.snoc x hx).length` is `p.length + 1` by definition, as in `RelSeries.last_snoc'`.
+      have h₁ (i : Fin p.length) :
+          p.snoc x hx (Fin.succ (n := (p.snoc x hx).length) i.castSucc) = p i.succ :=
+        (congrArg (p.snoc x hx) (Fin.succ_castSucc i)).trans (RelSeries.snoc_castSucc p x hx _)
+      have h₂ : p.snoc x hx (Fin.succ (n := (p.snoc x hx).length) (Fin.last p.length)) = x :=
+        (congrArg (p.snoc x hx) (Fin.succ_last p.length)).trans (RelSeries.last_snoc' p x hx)
+      simp only [RelSeries.snoc_castSucc, h₁, h₂, RelSeries.last]
+      split_ifs <;> simp_all
+    rw [hcard, RelSeries.snoc_length, RelSeries.last_snoc]
+    split_ifs with h
+    · -- `f` increases strictly at the last step, which raises the height.
+      calc ((p.length + 1 : ℕ) : ℕ∞) ≤ height (f p.last) + 1 + _ := by
+            push_cast; rw [add_right_comm]; gcongr
+        _ ≤ height (f x) + _ := by
+            rw [Nat.add_zero]; gcongr; exact height_add_one_le h
+    · -- `f` does not increase strictly at the last step, which is counted.
+      calc ((p.length + 1 : ℕ) : ℕ∞) ≤ height (f p.last) + _ + 1 := by push_cast; gcongr
+        _ ≤ height (f x) + _ := by
+            rw [add_assoc]; push_cast; gcongr; exact hf hx.le
+
+/-- **Krull dimension along a monotone map.** If `f : α → β` is monotone and along every strict
+chain of `α` there are at most `n` steps at which `f` does not increase strictly, then
+`dim α ≤ dim β + n`. -/
+theorem krullDim_le_krullDim_add_of_monotone (f : α → β) (hf : Monotone f) {n : ℕ∞}
+    (hn : ∀ p : LTSeries α, (Nat.card {i : Fin p.length // ¬f (p i.castSucc) < f (p i.succ)} : ℕ∞) ≤
+      n) :
+    krullDim α ≤ krullDim β + n := by
+  refine iSup_le fun p ↦ ?_
+  calc (p.length : WithBot ℕ∞) ≤ ((height (f p.last) + n : ℕ∞) : WithBot ℕ∞) := by
+        exact_mod_cast (length_le_height_apply_last_add_card f hf p).trans (by gcongr; exact hn p)
+    _ ≤ krullDim β + n := by
+        rw [WithBot.coe_add]
+        gcongr
+        exact height_le_krullDim _
+
 /-- **A finite nonempty linear order has Krull dimension one less than its number of elements.**
 A linear order has Krull dimension `n` exactly when it has `n + 1` elements. -/
 theorem krullDim_eq_natCast_iff_natCard_eq {α : Type*} [LinearOrder α] {n : ℕ} :
@@ -240,4 +318,36 @@ theorem existsUnique_coheight_eq_of_krullDim_eq {α : Type*} [LinearOrder α] {d
   have hai : coheight a = i := by rw [hcoe, ha]
   exact ⟨a, hai, fun b hb ↦ hinj (hb.trans hai.symm)⟩
 
+/-- A preorder has Krull dimension at least `n` exactly when it has a strict chain with `n + 1`
+elements. -/
+theorem le_krullDim_iff_exists_isChain {n : ℕ} :
+    n ≤ krullDim α ↔ ∃ C : Finset α, IsChain (· < ·) (C : Set α) ∧ C.card = n + 1 := by
+  classical
+  constructor
+  · intro h
+    obtain ⟨l, rfl⟩ := le_krullDim_iff.1 h
+    refine ⟨Finset.univ.map ⟨l, l.strictMono.injective⟩, ?_, by simp⟩
+    rw [Finset.coe_map, Finset.coe_univ]
+    exact (isChain_of_trichotomous _).image_of_map_rel _ _ _ fun _ _ h => l.strictMono h
+  · rintro ⟨C, hC, hcard⟩
+    -- The order induced from `α` on the chain is linear.
+    let := hC.linearOrder
+    have hn : krullDim (C : Set α) = n := krullDim_eq_natCast_iff_natCard_eq.2 (by simp [hcard])
+    exact hn ▸ krullDim_le_of_strictMono _ (Subtype.val_strictMono _)
+
+/-- In a finite preorder, every height is less than the number of elements. -/
+theorem height_lt_card [Fintype α] (x : α) : height x < Fintype.card α :=
+  (height_le fun p _ ↦ ENat.natCast_le_natCast.mpr (Nat.le_sub_one_of_lt p.length_lt_card)).trans_lt
+    (ENat.natCast_lt_natCast.mpr (Nat.sub_one_lt_of_lt (Fintype.card_pos_iff.mpr ⟨x⟩)))
+
 end Order
+
+/-- A finite poset has a chain with `k + 1` elements exactly when `Order.krullDim P`, the length of
+its longest chain, is at least `k`. -/
+theorem TauCeti.chainCount_succ_ne_zero_iff (P : Type*) [PartialOrder P] [Finite P] {k : ℕ} :
+    chainCount P (k + 1) ≠ 0 ↔ (k : WithBot ℕ∞) ≤ Order.krullDim P := by
+  have := Fintype.ofFinite P
+  have h (C : Finset P) : IsChain (· ≤ ·) (C : Set P) ↔ IsChain (· < ·) (C : Set P) :=
+    ⟨IsChain.lt_of_le, fun hC => hC.mono_rel fun _ _ => le_of_lt⟩
+  simp_rw [chainCount_def, Nat.card_ne_zero, Order.le_krullDim_iff_exists_isChain, h,
+    nonempty_subtype, and_iff_left Subtype.finite]

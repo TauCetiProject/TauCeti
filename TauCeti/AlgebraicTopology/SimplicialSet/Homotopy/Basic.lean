@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.SSetPair
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.OfEdge
 
 /-!
 # Homotopies of simplicial sets and of pairs of simplicial sets
@@ -21,6 +22,8 @@ simplicial homotopies `SSet.Homotopy`, and defines homotopies of morphisms of pa
   `X ⊗ Δ[0] ⟶ X ⊗ Δ[1]` are the ends `ι₀` and `ι₁` of the cylinder, after the projection to `X`;
   `SSet.fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one` and `_zero` state the same after
   the inverse isomorphism `X ≅ X ⊗ Δ[0]`.
+* `SSet.whiskerLeft_stdSimplex_δ_comp_δ`: the first cosimplicial identity on the cylinders
+  `X ⊗ Δ[n]`.
 * `SSet.whiskerLeft_horn_one_ι`: the inclusion
   `X ⊗ Λ[1, k] ⟶ X ⊗ Δ[1]` factors through the constant interval coordinate at `k`.
 * `SSet.lift_const_zero_eq_comp_ι₀`, `SSet.lift_const_one_eq_comp_ι₁`: a map into the cylinder
@@ -45,7 +48,8 @@ simplicial homotopies `SSet.Homotopy`, and defines homotopies of morphisms of pa
 * `SSet.ihomEdgeEquiv`: the vertices of the simplicial set `Fun(X, Z) = (ihom X).obj Z` are the
   maps `X ⟶ Z` (`SSet.ihomObj₀Equiv`, from
   `TauCeti/AlgebraicTopology/SimplicialSet/InternalHom/Basic.lean`), and its edges between two such
-  vertices are the homotopies between them.
+  vertices are the homotopies between them. A degenerate edge is a constant homotopy
+  (`SSet.ihomEdgeEquiv_id_h`).
 
 ## The combinatorial homotopy
 
@@ -106,6 +110,13 @@ after the isomorphism `X ≅ X ⊗ Δ[0]`. -/
 lemma fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero (X : SSet.{w}) :
     (fstStdSimplexZeroIso X).inv ≫ X ◁ stdSimplex.δ (0 : Fin 2) = ι₁ := by
   rw [whiskerLeft_stdSimplex_δ_zero, ← fstStdSimplexZeroIso_hom, Iso.inv_hom_id_assoc]
+
+/-- The first cosimplicial identity on the cylinders `X ⊗ Δ[n]`. -/
+@[reassoc]
+lemma whiskerLeft_stdSimplex_δ_comp_δ (X : SSet.{w}) {n : ℕ} {i j : Fin (n + 2)} (h : i ≤ j) :
+    X ◁ stdSimplex.δ i ≫ X ◁ stdSimplex.δ j.succ =
+      X ◁ stdSimplex.δ j ≫ X ◁ stdSimplex.δ i.castSucc := by
+  rw [← whiskerLeft_comp, ← whiskerLeft_comp, stdSimplex.δ_comp_δ h]
 
 /-- The product with the inclusion of the horn `Λ[1, k]` factors through the constant
 interval coordinate at `k`. -/
@@ -589,6 +600,14 @@ end SSet.Homotopy
 
 namespace SSet
 
+/-- An edge determines a homotopy between the corresponding maps out of a point. -/
+@[simps! h]
+noncomputable def Homotopy.ofEdge {X : SSet.{w}} {f g : Δ[0] ⟶ X}
+    (e : Edge (yonedaEquiv f) (yonedaEquiv g)) : Homotopy f g :=
+  .mk' (snd _ _ ≫ yonedaEquiv.symm e.edge)
+    (by rw [e.ι₀_snd_yonedaEquiv_symm_edge]; exact yonedaEquiv.injective (yonedaEquiv_const _))
+    (by rw [e.ι₁_snd_yonedaEquiv_symm_edge]; exact yonedaEquiv.injective (yonedaEquiv_const _))
+
 section MappingSpace
 
 open MonoidalClosed
@@ -637,6 +656,28 @@ lemma ihomEdgeEquiv_apply_h
 lemma ihomEdgeEquiv_symm_apply_edge (H : Homotopy f g) :
     ((ihomEdgeEquiv f g).symm H).edge = yonedaEquiv (curry H.h) :=
   (rfl)
+
+/-- The degenerate edge of `Fun(X, Z)` at the vertex given by `f` is the constant homotopy
+at `f`. -/
+lemma σ_zero_ihomObj₀Equiv_symm :
+    ((ihom X).obj Z).σ 0 ((ihomObj₀Equiv X Z).symm f) =
+      yonedaEquiv (curry (fst X Δ[1] ≫ f)) := by
+  rw [σ_zero_eq_yonedaEquiv_const, const_ihomObj₀Equiv_symm]
+
+/-- The homotopy given by a degenerate edge is constant on the interval. This has high `simp`
+priority so that it is used before the general formula `ihomEdgeEquiv_apply_h`. -/
+@[simp high]
+lemma ihomEdgeEquiv_id_h :
+    (ihomEdgeEquiv f f (Edge.id _)).h = fst X Δ[1] ≫ f := by
+  rw [ihomEdgeEquiv_apply_h, Edge.id_edge, σ_zero_ihomObj₀Equiv_symm,
+    Equiv.symm_apply_apply, uncurry_curry]
+
+variable {f g} in
+/-- The image under `Fun(X, Z) ⟶ Fun(X, Z')` of the edge given by a homotopy is the edge given by
+the image of the homotopy. -/
+lemma ihom_map_app_ihomEdgeEquiv_symm_edge {Z' : SSet.{w}} (p : Z ⟶ Z') (H : Homotopy f g) :
+    ((ihom X).map p).app _ ((ihomEdgeEquiv f g).symm H).edge = yonedaEquiv (curry (H.h ≫ p)) := by
+  rw [ihomEdgeEquiv_symm_apply_edge, ← yonedaEquiv_comp, ← curry_natural_right]
 
 end MappingSpace
 

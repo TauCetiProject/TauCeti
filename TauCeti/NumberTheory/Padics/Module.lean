@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.RingHoms
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.LinearAlgebra.Dimension.Finrank
@@ -22,6 +23,8 @@ public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.NumberTheory.Padics.Basic
 import Mathlib.Algebra.Group.Equiv.TypeTags
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
+import Mathlib.LinearAlgebra.FreeModule.PID
 
 /-!
 # Topological `ℤ_[p]`-modules and their additive groups
@@ -53,8 +56,8 @@ additive isomorphism between two such modules preserves `Module.finrank`, and `�
 * `AddMonoidHom.toPadicIntLinearMap`, `AddEquiv.toPadicIntLinearEquiv`: the resulting continuous
   `ℤ_[p]`-linear map and continuous `ℤ_[p]`-linear equivalence.
 * `AddEquiv.finrank_padicInt_eq`: a continuous additive isomorphism preserves the `ℤ_[p]`-rank.
-* `TauCeti.eq_of_continuousMulEquiv_pi_padicInt`: topologically isomorphic groups `ℤ_[p] ^ r` and
-  `ℤ_[p] ^ r'` have `r = r'`.
+* `ContinuousMulEquiv.lift_cardinalMk_eq_of_continuousMulEquiv_padicIntPi`: topologically
+  isomorphic finite products of the additive group of p-adic integers have equal coordinate ranks.
 * `Submodule.torsion_padicInt`: the torsion submodule of a `ℤ_[p]`-module is its torsion subgroup.
   This is purely algebraic, the `ℤ_[p]` counterpart of `Submodule.torsion_int`.
 * `PadicInt.smul_eq_appr_nsmul`: on an element killed by `p ^ n`, a `p`-adic integer acts as its
@@ -106,15 +109,6 @@ invariant. -/
 theorem AddEquiv.finrank_padicInt_eq (e : E ≃+ F) (he : Continuous e) :
     Module.finrank ℤ_[p] E = Module.finrank ℤ_[p] F :=
   LinearEquiv.finrank_eq (e.toLinearEquiv (TauCeti.map_padicInt_smul e he))
-
-/-- The rank of `ℤ_[p] ^ r` is a topological invariant: if the additive groups `ℤ_[p] ^ r` and
-`ℤ_[p] ^ r'`, written multiplicatively, are topologically isomorphic, then `r = r'`. -/
-theorem TauCeti.eq_of_continuousMulEquiv_pi_padicInt {r r' : ℕ}
-    (e : Multiplicative (Fin r → ℤ_[p]) ≃ₜ* Multiplicative (Fin r' → ℤ_[p])) : r = r' := by
-  have hf : Continuous (AddEquiv.toMultiplicative.symm e.toMulEquiv) :=
-    continuous_toAdd.comp (e.continuous.comp continuous_ofAdd)
-  simpa [Module.finrank_fin_fun] using
-    (AddEquiv.toMultiplicative.symm e.toMulEquiv).finrank_padicInt_eq (p := p) hf
 
 end
 
@@ -224,6 +218,94 @@ theorem AddEquiv.coe_toPadicIntLinearEquiv_symm (e : E ≃+ F) (h₁ : Continuou
 
 end
 
+section ProductRank
+
+open Multiplicative Module
+
+universe u v
+
+variable {p : ℕ} [Fact p.Prime] {ι : Type u} {κ : Type v}
+
+namespace ContinuousMonoidHom
+
+variable (f : Multiplicative (ι → ℤ_[p]) →ₜ* Multiplicative (κ → ℤ_[p]))
+
+private noncomputable def productLinearMap : (ι → ℤ_[p]) →ₗ[ℤ_[p]] (κ → ℤ_[p]) :=
+  let g := ContinuousAddMonoidHom.toMultiplicative.symm f
+  (g.toAddMonoidHom.toPadicIntLinearMap p g.continuous).toLinearMap
+
+private theorem coe_productLinearMap :
+    ⇑(productLinearMap f) = Multiplicative.toAdd ∘ f ∘ Multiplicative.ofAdd := by
+  funext x
+  simp only [productLinearMap, ContinuousLinearMap.coe_coe,
+    AddMonoidHom.coe_toPadicIntLinearMap, ContinuousAddMonoidHom.coe_toAddMonoidHom,
+    Function.comp_apply]
+  exact ContinuousAddMonoidHom.toMultiplicative_symm_apply_apply f x
+
+private theorem productLinearMap_injective_iff :
+    Function.Injective (productLinearMap f) ↔ Function.Injective f := by
+  rw [coe_productLinearMap, Equiv.comp_injective, Equiv.injective_comp]
+
+private theorem productLinearMap_surjective (hf : Function.Surjective f) :
+    Function.Surjective (productLinearMap f) := by
+  rwa [coe_productLinearMap, Equiv.comp_surjective, Equiv.surjective_comp]
+
+/-- A continuous injective group homomorphism into a finite power of the additive group of p-adic
+integers can only increase the coordinate rank. In particular its source also has finite rank. -/
+theorem lift_cardinalMk_le_of_injective_padicIntPi [Finite κ] (hf : Function.Injective f) :
+    Cardinal.lift.{v} (Cardinal.mk ι) ≤ Cardinal.lift.{u} (Cardinal.mk κ) := by
+  classical
+  have hl := (productLinearMap_injective_iff f).mpr hf
+  have : Finite ι := ((Pi.linearIndependent_single_one ι ℤ_[p]).map' _
+    (LinearMap.ker_eq_bot.mpr hl)).finite_of_isNoetherian
+  let := Fintype.ofFinite ι
+  let := Fintype.ofFinite κ
+  simpa [rank_fun', Cardinal.mk_fintype] using LinearMap.lift_rank_le_of_injective _ hl
+
+/-- A continuous surjective group homomorphism from a finite power of the additive group of p-adic
+integers can only decrease the coordinate rank. In particular its target also has finite rank. -/
+theorem lift_cardinalMk_le_of_surjective_padicIntPi [Finite ι] (hf : Function.Surjective f) :
+    Cardinal.lift.{u} (Cardinal.mk κ) ≤ Cardinal.lift.{v} (Cardinal.mk ι) := by
+  classical
+  have hl := productLinearMap_surjective f hf
+  have : Module.Finite ℤ_[p] (κ → ℤ_[p]) := Module.Finite.of_surjective _ hl
+  have : Finite κ := (Pi.linearIndependent_single_one κ ℤ_[p]).finite_of_isNoetherian
+  let := Fintype.ofFinite ι
+  let := Fintype.ofFinite κ
+  simpa [rank_fun', Cardinal.mk_fintype] using LinearMap.lift_rank_le_of_surjective _ hl
+
+/-- A continuous surjective group homomorphism between finite powers of the additive group of p-adic
+integers of equal rank is injective. -/
+theorem injective_of_surjective_padicIntPi [Finite ι] (hf : Function.Surjective f)
+    (h : Cardinal.lift.{v} (Cardinal.mk ι) = Cardinal.lift.{u} (Cardinal.mk κ)) :
+    Function.Injective f := by
+  obtain ⟨σ⟩ := Cardinal.lift_mk_eq'.mp h
+  have : Finite κ := Finite.of_equiv ι σ
+  let e := LinearEquiv.funCongrLeft ℤ_[p] ℤ_[p] σ.symm
+  exact (productLinearMap_injective_iff f).mp
+    (OrzechProperty.injective_of_surjective_of_injective e.toLinearMap _ e.injective
+      (productLinearMap_surjective f hf))
+
+end ContinuousMonoidHom
+
+namespace ContinuousMulEquiv
+
+/-- Coordinate rank is an invariant of the topological group in finite rank, even for index
+types in different universes. -/
+theorem lift_cardinalMk_eq_of_continuousMulEquiv_padicIntPi [Finite ι]
+    (e : Multiplicative (ι → ℤ_[p]) ≃ₜ* Multiplicative (κ → ℤ_[p])) :
+    Cardinal.lift.{v} (Cardinal.mk ι) = Cardinal.lift.{u} (Cardinal.mk κ) := by
+  have hle := e.toContinuousMonoidHom.lift_cardinalMk_le_of_surjective_padicIntPi e.surjective
+  have : Finite κ := Cardinal.mk_lt_aleph0_iff.mp
+    (Cardinal.lift_lt_aleph0.mp (hle.trans_lt (by simp)))
+  exact le_antisymm
+    (e.symm.toContinuousMonoidHom.lift_cardinalMk_le_of_surjective_padicIntPi e.symm.surjective)
+    hle
+
+end ContinuousMulEquiv
+
+end ProductRank
+
 section Torsion
 
 variable (p : ℕ) [hp : Fact p.Prime] {M : Type*} [AddCommGroup M] [Module ℤ_[p] M]
@@ -272,6 +354,22 @@ theorem PadicInt.map_smul_of_pow_smul_eq_zero {N F : Type*} [AddCommGroup N] [Mo
   have hfx : (p : ℤ_[p]) ^ n • f x = 0 := by
     simpa only [← Nat.cast_pow, Nat.cast_smul_eq_nsmul, map_nsmul, map_zero] using congrArg f hx
   rw [a.smul_eq_appr_nsmul hx, map_nsmul, a.smul_eq_appr_nsmul hfx]
+
+variable {p} in
+/-- Every additive map between `ℤ_[p]`-modules with `p`-adically separated target commutes
+with scalar multiplication. No continuity assumption is needed. -/
+theorem PadicInt.map_smul_of_isHausdorff {N F : Type*} [AddCommGroup N] [Module ℤ_[p] N]
+    [IsHausdorff (IsLocalRing.maximalIdeal ℤ_[p]) N] [FunLike F M N] [AddMonoidHomClass F M N]
+    (f : F) (c : ℤ_[p]) (x : M) : f (c • x) = c • f x := by
+  apply (IsHausdorff.eq_iff_smodEq (I := IsLocalRing.maximalIdeal ℤ_[p])).mpr
+  intro k
+  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton.mp (PadicInt.appr_spec k c)
+  rw [SModEq.sub_mem, PadicInt.maximalIdeal_eq_span_p, Ideal.span_singleton_pow,
+    show c = (c.appr k : ℤ_[p]) + (p : ℤ_[p]) ^ k * b from sub_eq_iff_eq_add'.mp hb]
+  simp only [add_smul, mul_smul, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul, map_add,
+    map_nsmul, add_sub_add_left_eq_sub]
+  rw [← smul_sub, ← Nat.cast_smul_eq_nsmul ℤ_[p]]
+  exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) Submodule.mem_top
 
 namespace TauCeti
 

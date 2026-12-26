@@ -8,14 +8,19 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Hessenberg.Defs
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
+import TauCeti.Data.Fin.Adjacent
 
 /-!
-# Unreduced Hessenberg matrices
+# Unreduced and unit Hessenberg matrices
 
 An upper Hessenberg matrix is *unreduced* when every subdiagonal entry `M (j + 1) j` is nonzero.
 These are the matrices on which the shifted QR algorithm runs: a Hessenberg matrix with a zero
 subdiagonal entry splits into two diagonal blocks, which are treated separately. This file
-collects the algebra of upper Hessenberg matrices that the QR step uses.
+collects the algebra of upper Hessenberg matrices that the QR step uses. It also introduces the
+*unit* upper Hessenberg matrices, whose subdiagonal entries are all `1`. For such a matrix `A`, the
+linear differential system `y' + A y = 0` can be solved for all coordinates but the last, which
+leads to the scalar differential operators of opers (`Derivation.scalarOperator`).
 
 * Upper Hessenberg matrices are closed under sums and differences, under addition of an upper
   triangular matrix, and under multiplication on either side by an upper triangular matrix. Below
@@ -27,6 +32,9 @@ collects the algebra of upper Hessenberg matrices that the QR step uses.
   upper triangular matrix with the nonzero subdiagonal of `M` on its diagonal. Hence `M` has rank
   at least `n - 1`, and so has `M - μ • 1` for every `μ`: every eigenvalue of an unreduced
   Hessenberg matrix has geometric multiplicity one.
+* Unit upper Hessenberg matrices are closed under addition of an upper triangular matrix and under
+  deleting the first row and the first column. The companion matrices with a given first row
+  (`Matrix.rowCompanion`) are unit upper Hessenberg.
 * A matrix is tridiagonal when it and its transpose are upper Hessenberg. A Hermitian or
   symmetric upper Hessenberg matrix is tridiagonal.
 
@@ -38,10 +46,14 @@ for `Fin n`.
 ## Main definitions
 
 * `Matrix.IsUnreducedHessenberg M`: `M` is upper Hessenberg with nonzero subdiagonal.
+* `Matrix.IsUnitUpperHessenberg M`: `M` is upper Hessenberg with ones on the subdiagonal.
 * `Matrix.IsTridiagonal M`: `M` and its transpose are upper Hessenberg.
 
 ## Main results
 
+* `Matrix.IsUpperHessenberg.pow_apply_eq_zero`, `Matrix.IsUpperHessenberg.pow_apply_zero`: the
+  entries of `H ^ k` below the `k`-th subdiagonal vanish, and the entry `(k, 0)` is the product of
+  the first `k` subdiagonal entries of `H`.
 * `Matrix.IsUpperTriangular.mul_isUpperHessenberg`,
   `Matrix.IsUpperHessenberg.mul_isUpperTriangular`: products of an upper triangular and an upper
   Hessenberg matrix are upper Hessenberg.
@@ -57,11 +69,20 @@ for `Fin n`.
 * `Matrix.IsUnreducedHessenberg.le_rank_add_one`: an unreduced Hessenberg matrix of order `n` has
   rank at least `n - 1`.
 * `Matrix.IsUnreducedHessenberg.le_rank_sub_smul`: so has `M - μ • 1` for every `μ`.
+* `Matrix.IsUnitUpperHessenberg.add_isUpperTriangular`,
+  `Matrix.IsUnitUpperHessenberg.submatrix_succ`, `Matrix.IsUnitUpperHessenberg.map`: unit upper
+  Hessenberg form is kept by addition of an upper triangular matrix, by deleting the first row and
+  the first column, and by entrywise maps which fix `0` and `1`.
+* `Matrix.IsUnitUpperHessenberg.apply_succ_zero`: the first column of such a matrix.
+* `Matrix.isUnitUpperHessenberg_rowCompanion`: companion matrices are unit upper Hessenberg.
 * `Matrix.isTridiagonal_fin_iff`: the tridiagonal matrices indexed by `Fin n` are those with
   `M i j = 0` whenever `j + 1 < i` or `i + 1 < j`.
 * `Matrix.IsHermitian.isTridiagonal_of_isUpperHessenberg`,
   `Matrix.IsSymm.isTridiagonal_of_isUpperHessenberg`: a Hermitian or symmetric upper Hessenberg
   matrix is tridiagonal.
+* `Matrix.IsUpperHessenberg.isUpperTriangular_of_mul_eq_mul`: an intertwiner `K * W = W * H` of
+  upper Hessenberg matrices whose first column vanishes below the diagonal is upper triangular,
+  if the subdiagonal entries of `H` other than the last one are nonzero.
 
 ## References
 
@@ -107,6 +128,11 @@ theorem IsUpperHessenberg.sub_smul_one [DecidableEq m] {S : Type*} [AddGroupWith
     (M - μ • (1 : Matrix m m R)).IsUpperHessenberg :=
   isUpperHessenberg_iff.2 fun i j h ↦ by
     simp [isUpperHessenberg_iff.1 hM h, one_apply_ne ((Order.le_succ j).trans_lt h).ne']
+
+/-- An entrywise map which fixes `0` preserves upper Hessenberg matrices. -/
+theorem IsUpperHessenberg.map {S : Type*} [Zero R] [Zero S] {M : Matrix m m R}
+    (hM : M.IsUpperHessenberg) {f : R → S} (h₀ : f 0 = 0) : (M.map f).IsUpperHessenberg :=
+  isUpperHessenberg_iff.2 fun i j h ↦ by rw [map_apply, isUpperHessenberg_iff.1 hM h, h₀]
 
 /-- The sum of an upper Hessenberg and an upper triangular matrix is upper Hessenberg. -/
 theorem IsUpperHessenberg.add_isUpperTriangular [AddZeroClass R] {M U : Matrix m m R}
@@ -190,6 +216,49 @@ theorem IsUpperHessenberg.mul_apply_succ {M T : Matrix m m R} (hM : M.IsUpperHes
 
 end Order
 
+section Powers
+
+variable {n : ℕ}
+
+/-- The entries of the `k`-th power of an upper Hessenberg matrix below the `k`-th subdiagonal
+vanish. -/
+theorem IsUpperHessenberg.pow_apply_eq_zero [Semiring R] {H : Matrix (Fin n) (Fin n) R}
+    (hH : H.IsUpperHessenberg) {k : ℕ} {i j : Fin n} (h : (j : ℕ) + k < i) :
+    (H ^ k) i j = 0 := by
+  induction k generalizing i with
+  | zero => rw [pow_zero, one_apply_ne (Fin.ne_of_gt h)]
+  | succ k ih =>
+    rw [pow_succ', Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun a _ ↦ ?_
+    rcases lt_or_ge ((j : ℕ) + k) a with ha | ha
+    · rw [ih ha, mul_zero]
+    · rw [isUpperHessenberg_fin_iff.1 hH i a (by omega), zero_mul]
+
+/-- For an upper Hessenberg matrix `H`, the entry `(j, 0)` of `H ^ j` is the product
+`h₁₀ h₂₁ ⋯ h_(j, j-1)` of the first `j` subdiagonal entries. -/
+theorem IsUpperHessenberg.pow_apply_zero [CommSemiring R]
+    {H : Matrix (Fin (n + 1)) (Fin (n + 1)) R} (hH : H.IsUpperHessenberg) (j : Fin (n + 1)) :
+    (H ^ (j : ℕ)) j 0 = ∏ i : Fin (n + 1) with i.val < j.val, H (i + 1) i := by
+  induction j using Fin.induction with
+  | zero => simp
+  | succ k ih =>
+    have hfilter : Finset.univ.filter (fun i : Fin (n + 1) ↦ i.val < k.succ.val) =
+        insert k.castSucc (Finset.univ.filter fun i : Fin (n + 1) ↦ i.val < k.castSucc.val) := by
+      ext i
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff,
+        Fin.val_succ, Fin.val_castSucc]
+      omega
+    rw [hfilter, Finset.prod_insert (by simp), ← ih]
+    simp only [Fin.coeSucc_eq_succ, Fin.val_succ, Fin.val_castSucc]
+    rw [pow_succ', Matrix.mul_apply]
+    refine Finset.sum_eq_single_of_mem _ (Finset.mem_univ _) fun a _ ha ↦ ?_
+    -- only the index `a = k` contributes: `H` vanishes for `a < k`, and `H ^ k` for `a > k`
+    rcases lt_or_gt_of_ne (fun h ↦ ha (Fin.ext h) : a.val ≠ k.castSucc.val) with h | h
+    · rw [isUpperHessenberg_fin_iff.1 hH _ a (by simpa using h), zero_mul]
+    · rw [hH.pow_apply_eq_zero (by simpa using h), mul_zero]
+
+end Powers
+
 /-! ### Unreduced Hessenberg matrices -/
 
 section Unreduced
@@ -223,11 +292,8 @@ end IsUnreducedHessenberg
 `M` is upper Hessenberg and `M (j + 1) j ≠ 0` for every `j : Fin n`. -/
 theorem isUnreducedHessenberg_fin_succ_iff [Zero R] {n : ℕ}
     {M : Matrix (Fin (n + 1)) (Fin (n + 1)) R} :
-    M.IsUnreducedHessenberg ↔ M.IsUpperHessenberg ∧ ∀ j : Fin n, M j.succ j.castSucc ≠ 0 := by
-  refine and_congr_right fun _ ↦ ⟨fun h j ↦ ?_, fun h j hj ↦ ?_⟩
-  · simpa using h (not_isMax_of_lt j.castSucc_lt_last)
-  · obtain ⟨j, rfl⟩ := Fin.eq_castSucc_of_ne_last (x := j) (by rintro rfl; exact hj isMax_top)
-    simpa using h j
+    M.IsUnreducedHessenberg ↔ M.IsUpperHessenberg ∧ ∀ j : Fin n, M j.succ j.castSucc ≠ 0 :=
+  and_congr_right fun _ ↦ Fin.forall_not_isMax_iff (p := fun j i ↦ M i j ≠ 0)
 
 /-- The subdiagonal entries of an unreduced Hessenberg matrix of order `n + 1`, in the indexing
 of `Fin`: `M (j + 1) j ≠ 0` for `j : Fin n`. -/
@@ -304,6 +370,94 @@ theorem isUnreducedHessenberg_fin_iff [Zero R] {n : ℕ} {M : Matrix (Fin n) (Fi
     obtain rfl : i = j.succ := Fin.ext (by simpa using hij)
     exact h j
 
+/-! ### Unit Hessenberg matrices -/
+
+section UnitUpper
+
+/-- `M` is a unit upper Hessenberg matrix: it is upper Hessenberg and every subdiagonal entry
+`M (j + 1) j`, for `j` not the last index, is `1`. -/
+def IsUnitUpperHessenberg [Preorder m] [SuccOrder m] [Zero R] [One R] (M : Matrix m m R) : Prop :=
+  M.IsUpperHessenberg ∧ ∀ ⦃j⦄, ¬IsMax j → M (Order.succ j) j = 1
+
+theorem isUnitUpperHessenberg_iff [Preorder m] [SuccOrder m] [Zero R] [One R]
+    {M : Matrix m m R} : M.IsUnitUpperHessenberg ↔
+      M.IsUpperHessenberg ∧ ∀ ⦃j⦄, ¬IsMax j → M (Order.succ j) j = 1 :=
+  Iff.rfl
+
+theorem IsUnitUpperHessenberg.isUpperHessenberg [Preorder m] [SuccOrder m] [Zero R] [One R]
+    {M : Matrix m m R} (hM : M.IsUnitUpperHessenberg) : M.IsUpperHessenberg :=
+  hM.1
+
+theorem IsUnitUpperHessenberg.apply_succ [Preorder m] [SuccOrder m] [Zero R] [One R]
+    {M : Matrix m m R} (hM : M.IsUnitUpperHessenberg) {j : m} (hj : ¬IsMax j) :
+    M (Order.succ j) j = 1 :=
+  hM.2 hj
+
+/-- An entrywise map which fixes `0` and `1` preserves unit upper Hessenberg matrices. -/
+theorem IsUnitUpperHessenberg.map {S : Type*} [Preorder m] [SuccOrder m] [Zero R] [One R] [Zero S]
+    [One S] {M : Matrix m m R} (hM : M.IsUnitUpperHessenberg) {f : R → S} (h₀ : f 0 = 0)
+    (h₁ : f 1 = 1) : (M.map f).IsUnitUpperHessenberg :=
+  ⟨hM.isUpperHessenberg.map h₀, fun j hj ↦ by rw [map_apply, hM.apply_succ hj, h₁]⟩
+
+/-- The sum of a unit upper Hessenberg and an upper triangular matrix is unit upper
+Hessenberg. -/
+theorem IsUnitUpperHessenberg.add_isUpperTriangular [Preorder m] [SuccOrder m] [AddZeroClass R]
+    [One R] {M U : Matrix m m R} (hM : M.IsUnitUpperHessenberg) (hU : U.IsUpperTriangular) :
+    (M + U).IsUnitUpperHessenberg :=
+  ⟨hM.isUpperHessenberg.add_isUpperTriangular hU, fun j hj ↦ by
+    rw [Matrix.add_apply, show U (Order.succ j) j = 0 from hU (Order.lt_succ_of_not_isMax hj),
+      add_zero, hM.apply_succ hj]⟩
+
+/-- The unit upper Hessenberg matrices of order `n + 1`, with the subdiagonal indexed by `Fin n`:
+`M` is upper Hessenberg and `M (j + 1) j = 1` for every `j : Fin n`. -/
+theorem isUnitUpperHessenberg_fin_succ_iff [Zero R] [One R] {n : ℕ}
+    {M : Matrix (Fin (n + 1)) (Fin (n + 1)) R} :
+    M.IsUnitUpperHessenberg ↔ M.IsUpperHessenberg ∧ ∀ j : Fin n, M j.succ j.castSucc = 1 :=
+  and_congr_right fun _ ↦ Fin.forall_not_isMax_iff (p := fun j i ↦ M i j = 1)
+
+namespace IsUnitUpperHessenberg
+
+variable [Zero R] [One R] {n : ℕ}
+
+theorem apply_succ_castSucc {M : Matrix (Fin (n + 1)) (Fin (n + 1)) R}
+    (hM : M.IsUnitUpperHessenberg) (j : Fin n) : M j.succ j.castSucc = 1 :=
+  (isUnitUpperHessenberg_fin_succ_iff.1 hM).2 j
+
+/-- Below its first entry, the first column of a unit upper Hessenberg matrix is `(1, 0, …, 0)`. -/
+theorem apply_succ_zero {M : Matrix (Fin (n + 1)) (Fin (n + 1)) R}
+    (hM : M.IsUnitUpperHessenberg) (i : Fin n) :
+    M i.succ 0 = if (i : ℕ) = 0 then 1 else 0 := by
+  split_ifs with hi
+  · rw [show (0 : Fin (n + 1)) = i.castSucc from Fin.ext hi.symm, hM.apply_succ_castSucc]
+  · exact isUpperHessenberg_fin_iff.1 hM.isUpperHessenberg _ _
+      (by simp only [Fin.val_zero, Fin.val_succ]; omega)
+
+/-- Deleting the first row and the first column of a unit upper Hessenberg matrix leaves a unit
+upper Hessenberg matrix. -/
+theorem submatrix_succ {M : Matrix (Fin (n + 1)) (Fin (n + 1)) R}
+    (hM : M.IsUnitUpperHessenberg) : (M.submatrix Fin.succ Fin.succ).IsUnitUpperHessenberg := by
+  cases n with
+  | zero => exact ⟨isUpperHessenberg_fin_iff.2 fun i ↦ i.elim0, fun j ↦ j.elim0⟩
+  | succ n =>
+    exact isUnitUpperHessenberg_fin_succ_iff.2
+      ⟨isUpperHessenberg_fin_iff.2 fun i j h ↦
+        isUpperHessenberg_fin_iff.1 hM.isUpperHessenberg _ _ (by simpa using h),
+        fun j ↦ by simpa using hM.apply_succ_castSucc j.succ⟩
+
+end IsUnitUpperHessenberg
+
+/-- Companion matrices with a given first row are unit upper Hessenberg. -/
+theorem isUnitUpperHessenberg_rowCompanion [Zero R] [One R] {n : ℕ} (q : Fin n → R) :
+    (rowCompanion q).IsUnitUpperHessenberg := by
+  cases n with
+  | zero => exact ⟨isUpperHessenberg_fin_iff.2 fun i ↦ i.elim0, fun j ↦ j.elim0⟩
+  | succ n =>
+    refine isUnitUpperHessenberg_fin_succ_iff.2
+      ⟨isUpperHessenberg_fin_iff.2 fun i j h ↦ ?_, fun j ↦ by simp⟩
+    rw [Matrix.rowCompanion_apply, ite_eq_right (by omega), ite_eq_right (by omega)]
+
+end UnitUpper
+
 /-! ### The rank of an unreduced Hessenberg matrix -/
 
 section Rank
@@ -325,7 +479,7 @@ theorem IsUnreducedHessenberg.le_rank_add_one {n : ℕ} {M : Matrix (Fin n) (Fin
   cases n with
   | zero => simp
   | succ n =>
-    have h := rank_submatrix_le M Fin.succ Fin.castSucc
+    have h := rank_submatrix_le_of_finite_width M Fin.succ Fin.castSucc
     rw [rank_of_det_ne_zero hM.det_submatrix_succ_castSucc_ne_zero, Fintype.card_fin] at h
     omega
 
@@ -398,5 +552,46 @@ theorem isTridiagonal_fin_iff [Zero R] {n : ℕ} {M : Matrix (Fin n) (Fin n) R} 
   rw [isTridiagonal_iff, isUpperHessenberg_fin_iff, isUpperHessenberg_fin_iff]
   simp only [transpose_apply]
   exact and_congr_right fun _ ↦ forall_comm
+
+/-- **Hessenberg intertwiners are upper triangular.** Let `K` and `H` be upper Hessenberg of order
+`n + 1` over a semiring without zero divisors, which need not be associative or have a unit, and
+let `K * W = W * H`. If the first column of `W` vanishes below the diagonal and the subdiagonal
+entries `H i j`, `i = j + 1`, with `i < n` are nonzero, then `W` is upper triangular. The last
+subdiagonal entry `H n (n - 1)` may vanish. -/
+theorem IsUpperHessenberg.isUpperTriangular_of_mul_eq_mul [NonUnitalNonAssocSemiring R]
+    [NoZeroDivisors R] {n : ℕ} {K W H : Matrix (Fin (n + 1)) (Fin (n + 1)) R}
+    (hK : K.IsUpperHessenberg) (hH : H.IsUpperHessenberg) (hKW : K * W = W * H)
+    (hW : ∀ i, i ≠ 0 → W i 0 = 0)
+    (hsub : ∀ i j : Fin (n + 1), i.val = j.val + 1 → i.val < n → H i j ≠ 0) :
+    W.IsUpperTriangular := by
+  rw [isUpperHessenberg_fin_iff] at hK hH
+  -- Induction on the column index: the columns `c` with `c ≤ j` vanish below the diagonal.
+  suffices h : ∀ j : ℕ, ∀ c : Fin (n + 1), c.val ≤ j → ∀ i, c < i → W i c = 0 from
+    fun i c hci ↦ h c.val c le_rfl i hci
+  intro j
+  induction j with
+  | zero =>
+    intro c hc i hci
+    obtain rfl : c = 0 := Fin.ext (Nat.le_zero.1 hc)
+    exact hW i hci.ne'
+  | succ j ih =>
+    intro c hc i hci
+    rcases Nat.lt_or_ge j c.val with hjc | hjc
+    · -- the new column `c = d + 1`, read off from column `d` of `K * W = W * H`
+      have hcn : c.val < n := by have := i.isLt; simp only [Fin.lt_def] at hci; omega
+      obtain ⟨d, hd⟩ : ∃ d : Fin (n + 1), d.val = j := ⟨⟨j, by omega⟩, rfl⟩
+      have hl : (K * W) i d = 0 := by
+        refine (Matrix.mul_apply ..).trans (Finset.sum_eq_zero fun a _ ↦ ?_)
+        rcases lt_or_ge d a with had | had
+        · rw [ih d hd.le a had, mul_zero]
+        · rw [hK i a (by simp only [Fin.lt_def, Fin.le_def] at hci had ⊢; omega), zero_mul]
+      have hr : (W * H) i d = W i c * H c d := by
+        refine (Matrix.mul_apply ..).trans (Finset.sum_eq_single c (fun a _ hac ↦ ?_) (by simp))
+        rcases lt_or_gt_of_ne hac with hac | hac
+        · rw [ih a (by simp only [Fin.lt_def] at hac; omega) i (hac.trans hci), zero_mul]
+        · rw [hH a d (by simp only [Fin.lt_def] at hac; omega), mul_zero]
+      rw [hKW, hr] at hl
+      exact (mul_eq_zero.1 hl).resolve_right (hsub c d (by omega) hcn)
+    · exact ih c hjc i hci
 
 end Matrix

@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
 public import TauCeti.Geometry.Manifold.Morse.Bott.SpectralSequence
-public import TauCeti.Geometry.Manifold.Morse.Bott.TwistedInequalities
+public import TauCeti.Geometry.Manifold.Morse.Bott.TwistedBettiNumber
+import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Finrank
 import TauCeti.Geometry.Manifold.Morse.Bott.Family.TwistedHomology

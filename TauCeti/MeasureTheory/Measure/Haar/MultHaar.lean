@@ -24,11 +24,13 @@ import TauCeti.MeasureTheory.Group.Arithmetic
 `(0, ∞)` with density `t⁻¹`. It is the image of Lebesgue measure under `Real.exp`
 (`TauCeti.map_volume_exp`, and `TauCeti.lintegral_multHaar_eq_lintegral_exp` for lower
 integrals and `TauCeti.eLpNorm_comp_log_multHaar` for `Lᵖ` seminorms) and under `u ↦ e ^ (-u)`
-(`TauCeti.map_volume_exp_neg`); in particular `Real.exp` is quasi-measure-preserving from Lebesgue
-measure to Lebesgue measure on `(0, ∞)` (`TauCeti.quasiMeasurePreserving_exp`). It is invariant
+(`TauCeti.map_volume_exp_neg`, `TauCeti.measurePreserving_exp_neg`); in particular `Real.exp` is
+quasi-measure-preserving from Lebesgue measure to Lebesgue measure on `(0, ∞)`
+(`TauCeti.quasiMeasurePreserving_exp`). It is invariant
 under every dilation `t ↦ c t` with `c > 0` (`TauCeti.map_multHaar_mul_left`,
 `TauCeti.eLpNorm_comp_mul_left_multHaar`), is invariant under
-inversion (`TauCeti.map_multHaar_inv`), and gives the interval `[1, e]` mass one. The power map
+inversion (`TauCeti.map_multHaar_inv`), gives the interval `[1, e]` mass one and has infinite
+total mass (`TauCeti.multHaar_univ`). The power map
 `t ↦ t ^ γ`, `γ ≠ 0`, sends it to `|γ|⁻¹ dt / t` (`TauCeti.map_multHaar_rpow`), so it multiplies
 `L^q(dt / t)` seminorms by `|γ| ^ (-1 / q)` (`TauCeti.eLpNorm_comp_rpow_multHaar`) and lower
 integrals by `|γ|⁻¹` (`TauCeti.lintegral_comp_rpow_multHaar`).
@@ -101,7 +103,10 @@ union at most `(|μ| log b) ^ (1 / q)` times the `ℓ^q` norm of the sequence
 (`TauCeti.eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count`).
 The intervals with `j ∈ ℤ` give the same comparison for two-sided sequences
 (`TauCeti.ofReal_mul_tsum_int_le_lintegral_multHaar`). This is how dyadic sums are bounded by
-integrals against `dt / t`. The intervals `[e ^ n, e ^ (n + 1))` have mass one, so `t ↦ ⌊log t⌋`
+integrals against `dt / t`. Conversely, a bound `K` of the sums `∑ j, f (b ^ j s)`, uniform in
+`s ∈ [1, b)`, bounds the integral of `f` by `K log b`
+(`TauCeti.lintegral_multHaar_le_of_forall_tsum_zpow_mul_le`).
+The intervals `[e ^ n, e ^ (n + 1))` have mass one, so `t ↦ ⌊log t⌋`
 sends `dt / t` to the counting measure on `ℤ` (`TauCeti.measurePreserving_floor_log`), and a
 function of `⌊log t⌋` is strongly measurable (`TauCeti.stronglyMeasurable_comp_floor_log`). In the
 other direction, these intervals partition `(0, ∞)`, so a function dominated on the `n`-th of them
@@ -125,7 +130,19 @@ noncomputable def multHaar : Measure ℝ :=
 theorem multHaar_def :
     multHaar = (volume.restrict (Ioi (0 : ℝ))).withDensity fun t ↦ ENNReal.ofReal t⁻¹ := (rfl)
 
+/-- `dt / t` as a density with respect to Lebesgue measure on `ℝ`, using the indicator of
+`(0, ∞)` and `(ENNReal.ofReal t)⁻¹`. -/
+theorem multHaar_eq_withDensity_indicator :
+    multHaar =
+      volume.withDensity ((Ioi (0 : ℝ)).indicator fun t ↦ (ENNReal.ofReal t)⁻¹) := by
+  rw [multHaar_def, ← withDensity_indicator measurableSet_Ioi]
+  exact congrArg volume.withDensity (Set.indicator_congr fun _ ht ↦ ENNReal.ofReal_inv_of_pos ht)
+
 instance : SigmaFinite multHaar := by
+  rw [multHaar_def]
+  infer_instance
+
+instance : NullSingletonClass multHaar := by
   rw [multHaar_def]
   infer_instance
 
@@ -152,6 +169,11 @@ invariant under `u ↦ -u`. -/
 theorem map_volume_exp_neg : volume.map (fun u : ℝ ↦ Real.exp (-u)) = multHaar := by
   rw [← map_volume_exp, ← Function.comp_def Real.exp Neg.neg,
     ← map_map Real.measurable_exp measurable_neg, map_neg_eq_self]
+
+/-- The map `u ↦ e ^ (-u)` is measure-preserving from Lebesgue measure to `dt / t`. -/
+theorem measurePreserving_exp_neg :
+    MeasurePreserving (fun u : ℝ ↦ Real.exp (-u)) volume multHaar :=
+  ⟨Real.measurable_exp.comp measurable_neg, map_volume_exp_neg⟩
 
 /-- The substitution `t = e ^ u`: a lower integral against `dt / t` is the Lebesgue lower integral
 of the integrand composed with the exponential. -/
@@ -231,6 +253,21 @@ theorem multHaar_Ico_exp_add (s δ : ℝ) :
   · rw [Ico_eq_empty_of_le (Real.exp_le_exp.2 (by linarith)), measure_empty,
       ENNReal.ofReal_of_nonpos hδ.le]
 
+/-- `dt / t` gives an open interval `(a, b)` with `0 < a` and `0 < b` mass
+`ENNReal.ofReal (Real.log b - Real.log a)` (zero when `b ≤ a`). -/
+theorem multHaar_Ioo {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    multHaar (Ioo a b) = ENNReal.ofReal (Real.log b - Real.log a) := by
+  rw [measure_congr Ioo_ae_eq_Ico]
+  simpa [Real.exp_log ha, Real.exp_log hb] using
+    multHaar_Ico_exp_add (Real.log a) (Real.log b - Real.log a)
+
+/-- `dt / t` gives every open interval `(0, r)` with `0 < r` infinite mass. -/
+theorem multHaar_Ioo_zero {r : ℝ} (hr : 0 < r) : multHaar (Ioo 0 r) = ⊤ := by
+  have hpre : Real.exp ⁻¹' Ioo 0 r = Iio (Real.log r) := by
+    ext u
+    simp [Real.exp_pos, Real.lt_log_iff_exp_lt hr]
+  rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Ioo, hpre, Real.volume_Iio]
+
 /-- `dt / t` gives the interval `[1, e]` mass one. -/
 @[simp]
 theorem multHaar_Icc_one_exp_one : multHaar (Icc 1 (Real.exp 1)) = 1 := by
@@ -243,6 +280,15 @@ theorem multHaar_Iic_zero : multHaar (Iic 0) = 0 := by
   rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Iic]
   convert measure_empty (μ := (volume : Measure ℝ))
   exact eq_empty_of_forall_notMem fun u hu ↦ (Real.exp_pos u).not_ge hu
+
+/-- `dt / t` has infinite total mass. -/
+@[simp]
+theorem multHaar_univ : multHaar univ = ⊤ := by
+  rw [← map_volume_exp, map_apply Real.measurable_exp MeasurableSet.univ, preimage_univ,
+    Real.volume_univ]
+
+/-- `dt / t` is a nonzero measure, since it has infinite total mass. -/
+instance : NeZero multHaar := ⟨fun h ↦ by simpa [h] using multHaar_univ⟩
 
 /-- `dt / t`-almost every point is positive. -/
 theorem ae_pos_multHaar : ∀ᵐ t ∂multHaar, 0 < t :=
@@ -285,10 +331,6 @@ theorem exists_setLIntegral_Ioc_multHaar_ne_zero {ψ : ℝ → ℝ≥0∞} (hψ 
     fun n ↦ (lintegral_eq_zero_iff' hψ.restrict).1 (hcon n)
   rwa [iUnion_Ioc_eq_Ioi_self_iff.2 fun x _ ↦ exists_nat_ge x,
     multHaar_restrict_Ioi_of_nonpos le_rfl] at h
-
-instance : NullSingletonClass multHaar := by
-  rw [multHaar_def]
-  infer_instance
 
 /-- `dt / t` and Lebesgue measure on `(0, ∞)` have the same almost-everywhere filter. -/
 theorem ae_multHaar_eq_ae_volume_Ioi :
@@ -722,6 +764,45 @@ theorem stronglyMeasurable_comp_floor_log {β : Type*} [TopologicalSpace β] (v 
     StronglyMeasurable fun t : ℝ ↦ v ⌊Real.log t⌋ :=
   StronglyMeasurable.of_discrete.comp_measurable Real.measurable_log.floor
 
+/-- For `1 < b`, the intervals `b ^ j [1, b)`, `j ∈ ℤ`, cover `(0, ∞)` and `dt / t` is invariant
+under `t ↦ b ^ j t`. So if `∑ j, f (b ^ j s) ≤ K` for every `s ∈ [1, b)`, then
+`∫ f dt / t ≤ K log b`. No measurability of `f` is needed. -/
+theorem lintegral_multHaar_le_of_forall_tsum_zpow_mul_le {b : ℝ} (hb : 1 < b) {f : ℝ → ℝ≥0∞}
+    {K : ℝ≥0∞} (hf : ∀ s ∈ Ico 1 b, ∑' j : ℤ, f (b ^ j * s) ≤ K) :
+    ∫⁻ t, f t ∂multHaar ≤ K * ENNReal.ofReal (Real.log b) := by
+  have hb0 : 0 < b := one_pos.trans hb
+  have hcov : ∀ᵐ t ∂multHaar, t ∈ ⋃ j : ℤ, Ico (b ^ j) (b ^ (j + 1)) :=
+    ae_pos_multHaar.mono fun t ht ↦ mem_iUnion.2 (exists_mem_Ico_zpow ht hb)
+  have hscale (j : ℤ) : ∫⁻ t in Ico (b ^ j) (b ^ (j + 1)), f t ∂multHaar =
+      ∫⁻ s in Ico 1 b, f (b ^ j * s) ∂multHaar := by
+    have hj : 0 < b ^ j := zpow_pos hb0 j
+    have hpre : (b ^ j * ·) ⁻¹' Ico (b ^ j) (b ^ (j + 1)) = Ico 1 b := by
+      ext s
+      rw [mem_preimage, mem_Ico, mem_Ico, zpow_add_one₀ hb0.ne', le_mul_iff_one_le_right hj,
+        mul_lt_mul_iff_right₀ hj]
+    rw [← hpre]
+    exact (MeasurePreserving.setLIntegral_comp_preimage_emb
+      ⟨measurable_const_mul _, map_multHaar_mul_left hj⟩
+      (measurableEmbedding_mulLeft₀ hj.ne') f _).symm
+  -- The lower integral is superadditive, whether or not the functions are measurable.
+  have hsum (S : Finset ℤ) : ∑ j ∈ S, ∫⁻ s in Ico 1 b, f (b ^ j * s) ∂multHaar ≤
+      ∫⁻ s in Ico 1 b, ∑ j ∈ S, f (b ^ j * s) ∂multHaar := by
+    induction S using Finset.induction_on with
+    | empty => simp
+    | insert j S hj ih =>
+      simp only [Finset.sum_insert hj]
+      exact (add_le_add le_rfl ih).trans (le_lintegral_add _ _)
+  calc ∫⁻ t, f t ∂multHaar
+      = ∫⁻ t in ⋃ j : ℤ, Ico (b ^ j) (b ^ (j + 1)), f t ∂multHaar := by
+        rw [Measure.restrict_eq_self_of_ae_mem hcov]
+    _ ≤ ∑' j : ℤ, ∫⁻ t in Ico (b ^ j) (b ^ (j + 1)), f t ∂multHaar := lintegral_iUnion_le _ _
+    _ = ∑' j : ℤ, ∫⁻ s in Ico 1 b, f (b ^ j * s) ∂multHaar := tsum_congr hscale
+    _ ≤ ∫⁻ _ in Ico 1 b, K ∂multHaar :=
+        CompleteLattice.summable.tsum_le_of_sum_le fun S ↦ (hsum S).trans <|
+          setLIntegral_mono' measurableSet_Ico fun s hs ↦ (sum_le_tsum S).trans (hf s hs)
+    _ = K * ENNReal.ofReal (Real.log b) := by
+        rw [setLIntegral_const, multHaar_Ico one_pos hb.le, Real.log_one, sub_zero]
+
 end GeometricIntervals
 
 /-! ### Integrals against `dt / t` -/
@@ -762,6 +843,16 @@ theorem setLIntegral_Ioi_eq_lintegral_multHaar (f : ℝ → ℝ≥0∞) :
     ∫⁻ t in Ioi 0, f t = ∫⁻ t, ENNReal.ofReal t * f t ∂multHaar := by
   rw [setLIntegral_eq_setLIntegral_multHaar measurableSet_Ioi subset_rfl,
     multHaar_restrict_Ioi_of_nonpos le_rfl]
+
+/-- The `L^r(dx)` integral `∫₀^∞ h^r` as the `L^r(dx / x)` integral of `x^(1/r) h(x)`. -/
+theorem setLIntegral_Ioi_rpow_eq_lintegral_multHaar {r : ℝ} (hr : 0 < r) (h : ℝ → ℝ≥0∞) :
+    ∫⁻ x in Ioi 0, h x ^ r = ∫⁻ x, (ENNReal.ofReal (x ^ r⁻¹) * h x) ^ r ∂multHaar := by
+  rw [setLIntegral_Ioi_eq_lintegral_multHaar]
+  refine lintegral_congr_ae (ae_pos_multHaar.mono fun x (hx : 0 < x) ↦ ?_)
+  dsimp only
+  rw [ENNReal.mul_rpow_of_nonneg _ _ hr.le,
+    ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg hx.le _) hr.le,
+    Real.rpow_inv_rpow hx.le hr.ne']
 
 /-- `∫_a^b dt / t = log b - log a` for `0 < a ≤ b`, as a Lebesgue lower integral. -/
 theorem setLIntegral_Icc_ofReal_inv {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
@@ -826,13 +917,7 @@ theorem eLpNorm_volume_Ioi_eq_eLpNorm_multHaar {p : ℝ≥0∞} (f : ℝ → ℝ
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hf']
   simp only [eNorm_eq_self]
   congr 1
-  rw [lintegral_multHaar_eq_setLIntegral]
-  refine setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
-  have hcancel : ENNReal.ofReal t⁻¹ * ENNReal.ofReal (t ^ p.toReal⁻¹) ^ p.toReal = 1 := by
-    rw [ENNReal.ofReal_rpow_of_pos (by positivity), Real.rpow_inv_rpow ht.le hp_pos.ne',
-      ← ENNReal.ofReal_mul (by positivity)]
-    simp [ht.ne']
-  rw [ENNReal.mul_rpow_of_nonneg _ _ hp_pos.le, ← mul_assoc, hcancel, one_mul]
+  exact setLIntegral_Ioi_rpow_eq_lintegral_multHaar hp_pos f
 
 /-- The `p`-th power of the `Lᵖ(dt / t)` seminorm of `u`, for `0 < p < ∞`, is the lower integral
 of `t⁻¹ ‖u t‖ₑ ^ p` over `(0, ∞)`. -/

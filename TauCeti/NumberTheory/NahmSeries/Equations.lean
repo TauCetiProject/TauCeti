@@ -50,11 +50,17 @@ solution of the unsigned equations of a positive definite integral matrix is non
 
 * `TauCeti.nahmEq_reindex_iff`, `TauCeti.signedNahmEq_reindex_iff`,
   `TauCeti.nahmDiscriminant_reindex`: covariance under permutations of the coordinates.
-* `TauCeti.nahmEq_iff_log_one_sub_eq`: the unsigned equations in logarithmic form.
+* `TauCeti.nahmDiscriminant_fromBlocks_zero₂₁`: the discriminant of a block triangular matrix is the
+  product of the discriminants of the diagonal blocks.
+* `TauCeti.nahmEq_iff_log_one_sub_eq`: the unsigned equations in logarithmic form, and
+  `TauCeti.nahmEq_exp_neg_iff`: the same for `x = exp (-s)`.
+* `TauCeti.NahmEq.one_sub_pow_eq`: if `M = d A` is integral, a solution satisfies
+  `(1 - x i) ^ d = ∏ j, x j ^ M i j`, with integer powers.
 * `TauCeti.NahmEq.one_sub_positiveRootLift_pow_eq`: if `M = d A` is integral with `d ≠ 0`, the
   positive root lift `y` of a solution solves the coherent equations
   `1 - y i ^ d = ∏ j, y j ^ M i j`, with integer powers.
 * `TauCeti.SignedNahmEq.map`, `TauCeti.nahmDiscriminant_map`: naturality in ring homomorphisms.
+* `TauCeti.NondegenerateNahmSolution.map_injective`: injective ring maps distinguish solutions.
 * `TauCeti.SignedNahmEq.isUnit_one_sub`: each `1 - z i` of a signed solution is a unit.
 * `TauCeti.nahmEq_map_intCast_iff`: for an integral matrix the unsigned equations are the signed
   equations with all signs `1`, on the open unit cube.
@@ -143,6 +149,16 @@ theorem nahmEq_iff_log_one_sub_eq {A : Matrix ι ι ℝ} {x : ι → ℝ} :
     Real.log_prod fun j _ ↦ (hpow j).ne']
   simp only [Real.log_rpow (hx _).1, mulVec, dotProduct]
 
+/-- **The unsigned Nahm equations in the exponential coordinate.** The point `x = exp (-s)` solves
+the unsigned Nahm equations of `A` exactly when `s` lies in the open positive orthant and
+`A s + log (1 - exp (-s)) = 0`. -/
+theorem nahmEq_exp_neg_iff {A : Matrix ι ι ℝ} {s : ι → ℝ} :
+    NahmEq A (fun i ↦ Real.exp (-s i)) ↔
+      (∀ i, 0 < s i) ∧ ∀ i, (A *ᵥ s) i + Real.log (1 - Real.exp (-s i)) = 0 := by
+  have hs : (fun i ↦ -s i) = -s := (Pi.neg_def s).symm
+  simp only [nahmEq_iff_log_one_sub_eq, Real.exp_pos, Real.exp_lt_one_iff, Left.neg_neg_iff,
+    true_and, Real.log_exp, hs, mulVec_neg, Pi.neg_apply, eq_neg_iff_add_eq_zero, add_comm]
+
 /-- **The positive root lift of a solution solves the coherent equations.** If `x` solves the
 unsigned Nahm equations of `A` and `M = d A` is integral for some `d ≠ 0`, then
 `y = positiveRootLift d x` solves `1 - y i ^ d = ∏ j, y j ^ M i j`, with integer powers. -/
@@ -154,6 +170,17 @@ theorem NahmEq.one_sub_positiveRootLift_pow_eq {A : Matrix ι ι ℝ} {x : ι �
   have hij : (M i j : ℝ) = d * A i j := by simpa using congrFun (congrFun hM i) j
   rw [← Real.rpow_intCast, hij, Real.rpow_natCast_mul (positiveRootLift_nonneg (h.pos j).le),
     positiveRootLift_pow hd (h.pos j).le]
+
+/-- **Powers of the unsigned equations.** If `x` solves the unsigned Nahm equations of `A` and
+`M = d A` is integral, then `(1 - x i) ^ d = ∏ j, x j ^ M i j`, with integer powers. -/
+theorem NahmEq.one_sub_pow_eq {A : Matrix ι ι ℝ} {x : ι → ℝ} (h : NahmEq A x) {d : ℕ}
+    {M : Matrix ι ι ℤ} (hM : M.map ((↑) : ℤ → ℝ) = (d : ℝ) • A) (i : ι) :
+    (1 - x i) ^ d = ∏ j, x j ^ M i j := by
+  rw [h.one_sub_eq i, ← Finset.prod_pow]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  have hij : (M i j : ℝ) = A i j * d := by
+    simpa [mul_comm] using congrFun (congrFun hM i) j
+  rw [← Real.rpow_intCast, hij, Real.rpow_mul_natCast (h.pos j).le]
 
 /-! ### The signed equations -/
 
@@ -300,6 +327,35 @@ theorem nahmDiscriminant_of_isEmpty [IsEmpty ι] (A : Matrix ι ι ℤ) (z : ι 
     nahmDiscriminant A z = 1 := by
   simp [nahmDiscriminant_def]
 
+/-- For a block upper triangular matrix the Nahm discriminant is the product of the Nahm
+discriminants of the two diagonal blocks. In particular it is multiplicative for block diagonal
+sums. -/
+@[simp]
+theorem nahmDiscriminant_fromBlocks_zero₂₁ (A : Matrix ι ι ℤ) (B : Matrix ι κ ℤ)
+    (D : Matrix κ κ ℤ) (z : ι ⊕ κ → Rˣ) :
+    nahmDiscriminant (fromBlocks A B 0 D) z =
+      nahmDiscriminant A (z ∘ Sum.inl) * nahmDiscriminant D (z ∘ Sum.inr) := by
+  have hdiag (f : ι ⊕ κ → R) :
+      diagonal f = fromBlocks (diagonal (f ∘ Sum.inl)) 0 0 (diagonal (f ∘ Sum.inr)) := by
+    rw [fromBlocks_diagonal, Sum.elim_comp_inl_inr]
+  simp only [nahmDiscriminant_def, hdiag, fromBlocks_map, fromBlocks_multiply, fromBlocks_add,
+    Matrix.map_zero _ Int.cast_zero, Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add,
+    det_fromBlocks_zero₂₁, Fintype.prod_sum_type, fromBlocks_apply₁₁, fromBlocks_apply₂₂,
+    Units.val_mul, Function.comp_def]
+  ring
+
+/-- For `A = 0` the Nahm discriminant is the product of the coordinates. -/
+@[simp]
+theorem nahmDiscriminant_zero_left (z : ι → Rˣ) :
+    nahmDiscriminant (0 : Matrix ι ι ℤ) z = ∏ j, (z j : R) := by
+  simp [nahmDiscriminant_def]
+
+/-- For `A = 1` the Nahm discriminant is the inverse of the product of the coordinates. -/
+@[simp]
+theorem nahmDiscriminant_one_left (z : ι → Rˣ) :
+    nahmDiscriminant (1 : Matrix ι ι ℤ) z = (((∏ j, z j)⁻¹ : Rˣ) : R) := by
+  simp [nahmDiscriminant_def, diagonal_add]
+
 /-- In rank one the Nahm discriminant is `z ^ (-a) * ((1 - z) * a + z)`, where `a` is the single
 entry of `A`. -/
 theorem nahmDiscriminant_of_unique [Unique ι] (A : Matrix ι ι ℤ) (z : ι → Rˣ) :
@@ -409,6 +465,16 @@ def map (f : R →+* S) (s : NondegenerateNahmSolution A ε R) : NondegenerateNa
 theorem coord_map (f : R →+* S) (s : NondegenerateNahmSolution A ε R) (i : ι) :
     (s.map f).coord i = Units.map (f : R →* S) (s.coord i) :=
   (rfl)
+
+/-- An injective ring homomorphism sends distinct nondegenerate solutions to distinct solutions. -/
+theorem map_injective {f : R →+* S} (hf : Function.Injective f) :
+    Function.Injective (map f : NondegenerateNahmSolution A ε R →
+      NondegenerateNahmSolution A ε S) := by
+  intro t u he
+  apply NondegenerateNahmSolution.ext
+  funext i
+  apply Units.map_injective (f := (f : R →* S)) hf
+  simpa only [coord_map] using congrArg (fun v ↦ v.coord i) he
 
 @[simp]
 theorem map_id (s : NondegenerateNahmSolution A ε R) : s.map (RingHom.id R) = s := by

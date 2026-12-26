@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.RingHom.Unramified
 public import Mathlib.RingTheory.Kaehler.TensorProduct
 public import Mathlib.RingTheory.Unramified.Locus
 import Mathlib.RingTheory.LocalRing.Module
+import Mathlib.RingTheory.Smooth.Fiber
 
 /-!
 # Detecting formal unramifiedness on fibres
@@ -24,7 +26,8 @@ The proof uses finite generation of Kähler differentials, their base-change equ
 
 `Algebra.IsUnramifiedIn.formallyUnramified_fiber` gives the converse comparison at one prime:
 unramifiedness at every prime over `p` implies formal unramifiedness of the fibre over `p`,
-without a finiteness assumption.
+without a finiteness assumption. For an algebra of finite type the fibre is then étale over the
+residue field (`Algebra.IsUnramifiedIn.etale_fiber`).
 
 ## References
 
@@ -57,6 +60,15 @@ theorem IsUnramifiedIn.formallyUnramified_fiber {p : Ideal R} [p.IsPrime]
   apply IsUnramifiedAt.residueField p Q q.asIdeal
   dsimp only [Q]
   rw [Ideal.under_def, TensorProduct.algebraMap_eq_includeRight]
+
+/-- If an algebra of finite type is unramified at every prime over `p`, its fibre over `p` is
+étale. -/
+theorem IsUnramifiedIn.etale_fiber [FiniteType R S] {p : Ideal R} [p.IsPrime]
+    (h : IsUnramifiedIn S p) : Etale p.ResidueField (p.Fiber S) := by
+  have := h.formallyUnramified_fiber
+  have := (FinitePresentation.of_finiteType (R := p.ResidueField) (A := p.Fiber S)).1
+    inferInstance
+  exact Etale.of_formallyUnramified_of_flat
 
 /-- An algebra with finitely generated Kähler differentials (for instance, one essentially of
 finite type) is formally unramified if its fibre over every prime is formally unramified. No

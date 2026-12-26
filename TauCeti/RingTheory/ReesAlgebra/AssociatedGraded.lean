@@ -106,12 +106,6 @@ namespace reesAlgebra
 
 variable (I : Ideal R)
 
-/-- The monomial `x tⁿ` of the Rees algebra, as a linear function of `x ∈ Iⁿ`. -/
-private noncomputable def monomialLinear (n : ℕ) : ↥(I ^ n) →ₗ[R] reesAlgebra I where
-  toFun x := ⟨monomial n (x : R), monomial_mem.mpr x.property⟩
-  map_add' x y := by ext1; simp
-  map_smul' r x := by ext1; simp [smul_monomial]
-
 /-- The coefficient of a Rees polynomial of degree `n`, as an element of `Iⁿ`. -/
 private noncomputable def gradeCoeff (n : ℕ) : grade I n →ₗ[R] ↥(I ^ n) where
   toFun f :=
@@ -255,8 +249,10 @@ variable {I}
 
 /-- The class of `x ∈ Iⁿ` in degree `n` is the class of the Rees monomial `x tⁿ`. -/
 theorem mk_apply (n : ℕ) (x : ↥(I ^ n)) :
-    mk I n x = Ideal.Quotient.mk _ ⟨monomial n (x : R), reesAlgebra.monomial_mem.mpr x.property⟩ :=
-  (rfl)
+    mk I n x =
+      Ideal.Quotient.mk _ ⟨monomial n (x : R), reesAlgebra.monomial_mem.mpr x.property⟩ := by
+  rw [mk, LinearMap.comp_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk]
+  exact congrArg (Ideal.Quotient.mk _) (Subtype.ext (reesAlgebra.coe_monomialLinear n x))
 
 variable (I) in
 /-- **The Rees quotient is the associated graded ring.** The symbol map induces an isomorphism of
@@ -442,6 +438,26 @@ theorem range_of (n : ℕ) :
       (I.map (algebraMap R (reesAlgebra I))) n := by
   have h : of I n ∘ₗ Submodule.mkQ _ = mk I n := LinearMap.ext (of_mk n)
   rw [← range_mk, ← h, LinearMap.range_comp_of_range_eq_top _ (Submodule.range_mkQ _)]
+
+/-- The ring comparison identifies each quotient grade with the corresponding summand. -/
+@[simp]
+theorem equivAssociatedGraded_mem_grade_iff {n : ℕ} {q : I.ReesQuotient} :
+    equivAssociatedGraded I q ∈ AssociatedGraded.grade I n ↔
+      q ∈ TauCeti.GradedAlgebra.quotientPiece (reesAlgebra.grade I)
+        (I.map (algebraMap R (reesAlgebra I))) n := by
+  rw [AssociatedGraded.mem_grade_iff, ← range_of, LinearMap.mem_range]
+  exact exists_congr fun x ↦ by rw [← equivAssociatedGraded_of, EmbeddingLike.apply_eq_iff_eq]
+
+/-- The projection on the quotient grading includes the corresponding coefficient. -/
+@[simp]
+theorem coe_decompose_quotientPiece (n : ℕ) (q : I.ReesQuotient) :
+    (DirectSum.decompose (TauCeti.GradedAlgebra.quotientPiece (reesAlgebra.grade I)
+      (I.map (algebraMap R (reesAlgebra I)))) q n : I.ReesQuotient) =
+      of I n (coeff I n q) := by
+  apply (equivAssociatedGraded I).injective
+  rw [equivAssociatedGraded_of, coeff_apply, ← AssociatedGraded.coe_decompose_grade]
+  exact TauCeti.DirectSum.map_decompose_restrict _ _ _
+    (fun _ _ h ↦ equivAssociatedGraded_mem_grade_iff.mpr h) n q
 
 section mvPolynomial
 

@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
@@ -9,12 +9,13 @@ public import Mathlib.Data.Fintype.Sort
 public import Mathlib.GroupTheory.Perm.Fin
 public import Mathlib.Order.Fin.Basic
 public import Mathlib.Order.Hom.PowersetCard
+public import TauCeti.Data.Finset.Sort
 public import TauCeti.Data.Set.PowersetCard
 
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.FinCases
 import TauCeti.Algebra.BigOperators.Finset.Pairs
-import TauCeti.Data.Finset.Sort
+import TauCeti.Data.Fin.Sum
 import TauCeti.GroupTheory.Perm.Inversion
 import TauCeti.Order.Hom.Basic
 
@@ -42,9 +43,12 @@ enumeration is `a ↦ k + a`, an index lies in it exactly when it is at least `k
 `σ : Fin N ≃ ι`, it is the only `p`-subset of `ι` whose elements `t` all satisfy `k ≤ σ⁻¹ t`.
 
 The shuffle of two disjoint fixed-cardinality subsets lists the increasing enumeration of the first
-followed by that of the second. Mapping along an order embedding (or order isomorphism) commutes
-with increasing enumerations and preserves shuffle permutations, while an order isomorphism also
-preserves shuffle signs. The shuffle of a singleton `{i}` with `s.erase i` lists `i` first and then
+followed by that of the second. It sends the position of an element in either subset to its
+position in their union, given by `Finset.orderEmbOfFinSubset`
+(`Set.powersetCard.permOfDisjoint_castAdd` and `Set.powersetCard.permOfDisjoint_natAdd`).
+Mapping along an order embedding (or order isomorphism) commutes with increasing enumerations
+and preserves shuffle permutations, while an order isomorphism also preserves shuffle signs.
+The shuffle of a singleton `{i}` with `s.erase i` lists `i` first and then
 `s.erase i`, and in the presentation `Fin (n + 1)` it is the inverse cycle moving the position of
 `i` in `s` to the front. For an `r`-subset `T` of `Fin m`, the shuffle sorting `T` followed by its
 complement `Tᶜ` has sign `(-1) ^ (∑ i ∈ T, i - r * (r - 1) / 2)`, so the product of the shuffle
@@ -72,6 +76,13 @@ theorem prod_comp_ofFinEmbEquiv_symm {n : ℕ} (s : powersetCard I n)
       rw [ofFinEmbEquiv_symm_apply]
       exact congrArg f (Finset.coe_orderIsoOfFin_apply s.val s.property a).symm)).trans
     (Finset.prod_coe_sort s.val f)
+
+/-- The image of the increasing enumeration of a fixed-cardinality subset is that subset. -/
+@[simp]
+theorem image_ofFinEmbEquiv_symm_univ [DecidableEq I] {n : ℕ} (s : powersetCard I n) :
+    Finset.univ.image (ofFinEmbEquiv.symm s) = (s : Finset I) := by
+  rw [ofFinEmbEquiv_symm_apply]
+  convert image_orderEmbOfFin_univ s.val (mem_iff.1 s.prop)
 
 /-- The increasing pairs `a < b` of a linear order enumerate its two-element sets, by
 `(a, b) ↦ {a, b}`. -/
@@ -178,6 +189,28 @@ theorem orderEmbOfFin_permOfDisjoint {m n : ℕ} (u : powersetCard I m) (t : pow
   · rw [Sum.elim_inr]
     exact (congrArg Subtype.val (Equiv.Finset.disjUnionEquiv_inr _ _)).trans rfl
 
+/-- On the first `m` positions, the shuffle of disjoint subsets `u` and `t` sends the position of
+an element of `u` to its position in the union. -/
+@[simp]
+theorem permOfDisjoint_castAdd {m n : ℕ} (u : powersetCard I m) (t : powersetCard I n)
+    (hdisj : Disjoint u.val t.val) (i : Fin m) :
+    Set.powersetCard.permOfDisjoint hdisj (Fin.castAdd n i) =
+      Finset.orderEmbOfFinSubset (fun _ hx ↦ Set.powersetCard.mem_disjUnion.mpr (.inl hx))
+        (card_eq u) (card_eq (Set.powersetCard.disjUnion hdisj)) i :=
+  ((Finset.orderEmbOfFinSubset_eq_iff _ _ _ _ _).mpr <| by
+    rw [orderEmbOfFin_permOfDisjoint, finSumFinEquiv_symm_apply_castAdd, Sum.elim_inl]).symm
+
+/-- On the last `n` positions, the shuffle of disjoint subsets `u` and `t` sends the position of
+an element of `t` to its position in the union. -/
+@[simp]
+theorem permOfDisjoint_natAdd {m n : ℕ} (u : powersetCard I m) (t : powersetCard I n)
+    (hdisj : Disjoint u.val t.val) (j : Fin n) :
+    Set.powersetCard.permOfDisjoint hdisj (Fin.natAdd m j) =
+      Finset.orderEmbOfFinSubset (fun _ hx ↦ Set.powersetCard.mem_disjUnion.mpr (.inr hx))
+        (card_eq t) (card_eq (Set.powersetCard.disjUnion hdisj)) j :=
+  ((Finset.orderEmbOfFinSubset_eq_iff _ _ _ _ _).mpr <| by
+    rw [orderEmbOfFin_permOfDisjoint, finSumFinEquiv_symm_apply_natAdd, Sum.elim_inr]).symm
+
 /-- The shuffle of the singleton `{i}` and `s.erase i` places `i` first, followed by the
 increasing enumeration of `s.erase i`. -/
 theorem orderEmbOfFin_permOfDisjoint_singleton_erase (i : I) (s : Finset I) {n : ℕ}
@@ -192,20 +225,16 @@ theorem orderEmbOfFin_permOfDisjoint_singleton_erase (i : I) (s : Finset I) {n :
   | zero =>
       have hzero : finSumFinEquiv.symm ((finCongr (Nat.add_comm 1 n)).symm 0) =
           Sum.inl (0 : Fin 1) := by
-        apply finSumFinEquiv.injective
-        apply Fin.ext
-        rfl
+        simpa only [TauCeti.finOneSumEquivFinSucc_eq, Equiv.symm_trans_apply] using
+          TauCeti.finOneSumEquivFinSucc_symm_zero (n := n)
       rw [hzero, Fin.cons_zero, Sum.elim_inl]
       -- The unique increasing enumeration of a singleton is constant at its element.
       exact Finset.orderEmbOfFin_singleton i 0
   | succ q =>
       have hsucc : finSumFinEquiv.symm ((finCongr (Nat.add_comm 1 n)).symm q.succ) =
           Sum.inr q := by
-        apply finSumFinEquiv.injective
-        rw [finSumFinEquiv.apply_symm_apply]
-        apply Fin.ext
-        simp
-        omega
+        simpa only [TauCeti.finOneSumEquivFinSucc_eq, Equiv.symm_trans_apply] using
+          TauCeti.finOneSumEquivFinSucc_symm_succ q
       rw [hsucc, Fin.cons_succ, Sum.elim_inr]
 
 /-- The shuffle of the singleton `{i}` and `s.erase i`, in the presentation `Fin (n + 1)`, is the

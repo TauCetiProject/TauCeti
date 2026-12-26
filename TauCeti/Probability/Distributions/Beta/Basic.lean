@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
@@ -35,7 +36,12 @@ that the beta law is carried by `[0, 1]`, so every exponential moment exists.
 * `TauCeti.Probability.betaMeasure_eq_withDensity_restrict_Ioo` — the law is its density against
   Lebesgue
   measure on the open unit interval;
+* `TauCeti.Probability.ae_mem_Ioo_map_projIcc_betaMeasure` — pushing a beta law onto `[0, 1]` via
+  `Set.projIcc` gives a measure concentrated on `(0, 1)`;
 * `TauCeti.Probability.support_betaMeasure` — the exact topological support at positive shapes;
+* `TauCeti.Probability.isOpenPosMeasure_map_projIcc_betaMeasure` — pushing a beta law with
+  positive shapes onto `[0, 1]` via `Set.projIcc` gives a measure positive on every nonempty open
+  set;
 * `TauCeti.Probability.integrable_pow_betaMeasure` and
   `TauCeti.Probability.integrable_pow_abs_betaMeasure` — integrability of natural powers;
 * `TauCeti.Probability.withDensity_rpow_mul_one_sub_rpow_betaMeasure` — without normalizing,
@@ -46,6 +52,11 @@ that the beta law is carried by `[0, 1]`, so every exponential moment exists.
   criterion for mixed real powers;
 * `TauCeti.Probability.integral_rpow_mul_one_sub_rpow_betaMeasure` — the mixed real-power moments
   as a quotient of beta values;
+* `TauCeti.Probability.betaMeasure_zero_left` and `TauCeti.Probability.betaMeasure_zero_right` —
+  at a zero shape the totalized beta law is the zero measure;
+* `TauCeti.Probability.integrable_rpow_betaMeasure_iff` and
+  `TauCeti.Probability.integral_rpow_betaMeasure` — the real moments `E[X ^ s]`, finite exactly
+  when `0 < α + s`, as a quotient of Gamma values;
 * `TauCeti.Probability.integral_pow_betaMeasure` — the natural raw moments as a quotient of Gamma
   values;
 * `TauCeti.Probability.integral_id_betaMeasure` — the mean is `α / (α + β)`;
@@ -101,6 +112,12 @@ theorem betaMeasure_eq_withDensity_ofReal (α β : ℝ) :
     betaMeasure α β = volume.withDensity fun x ↦ ENNReal.ofReal (betaPDFReal α β x) :=
   (rfl)
 
+/-- The totalized beta law is σ-finite for all shape parameters: it has a finite density with
+respect to Lebesgue measure, even when its total mass is infinite. -/
+instance sigmaFinite_betaMeasure (α β : ℝ) : SigmaFinite (betaMeasure α β) := by
+  rw [betaMeasure_eq_withDensity_ofReal]
+  infer_instance
+
 /-- At first shape zero the beta density vanishes identically: `Real.Gamma 0 = 0`, so the
 normalizing factor `1 / ProbabilityTheory.beta 0 β` is zero. -/
 @[simp]
@@ -116,6 +133,23 @@ theorem betaPDF_zero_left (β x : ℝ) : betaPDF 0 β x = 0 := by
 @[simp]
 theorem betaMeasure_zero_left (β : ℝ) : betaMeasure 0 β = 0 := by
   have h : betaPDF 0 β = 0 := funext (betaPDF_zero_left β)
+  rw [betaMeasure, h, withDensity_zero]
+
+/-- At second shape zero the real beta density vanishes identically, because the
+normalizing factor `1 / ProbabilityTheory.beta α 0` is zero. -/
+@[simp]
+theorem betaPDFReal_zero_right (α x : ℝ) : betaPDFReal α 0 x = 0 := by
+  simp [betaPDFReal, ProbabilityTheory.beta]
+
+/-- At second shape zero the extended beta density vanishes identically. -/
+@[simp]
+theorem betaPDF_zero_right (α x : ℝ) : betaPDF α 0 x = 0 := by
+  simp [betaPDF]
+
+/-- At second shape zero the totalized beta measure is the zero measure, not a point mass. -/
+@[simp]
+theorem betaMeasure_zero_right (α : ℝ) : betaMeasure α 0 = 0 := by
+  have h : betaPDF α 0 = 0 := funext (betaPDF_zero_right α)
   rw [betaMeasure, h, withDensity_zero]
 
 /-- Raising the first shape by one multiplies the beta density by `x * (α + β) / α`. -/
@@ -195,6 +229,16 @@ theorem ae_mem_Icc_betaMeasure (α β : ℝ) :
   filter_upwards [ae_mem_Ioo_betaMeasure α β] with x hx
   exact ⟨hx.1.le, hx.2.le⟩
 
+/-- Pushing a beta measure onto the closed unit interval via `Set.projIcc` yields a measure
+concentrated on the open unit interval, for all parameter values. -/
+theorem ae_mem_Ioo_map_projIcc_betaMeasure (α β : ℝ) :
+    ∀ᵐ p ∂((betaMeasure α β).map (Set.projIcc (0 : ℝ) 1 zero_le_one)),
+      p.val ∈ Set.Ioo (0 : ℝ) 1 := by
+  rw [ae_map_iff continuous_projIcc.measurable.aemeasurable
+    (continuous_subtypeVal.measurable measurableSet_Ioo)]
+  filter_upwards [ae_mem_Ioo_betaMeasure α β] with x hx
+  simpa [Set.projIcc_of_mem zero_le_one ⟨hx.1.le, hx.2.le⟩] using hx
+
 /-- At positive shape parameters, the topological support of a beta law is the closed unit
 interval. -/
 @[simp]
@@ -217,6 +261,18 @@ theorem support_betaMeasure {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) :
     Measure.support_withDensity_eq_closure (f := betaPDF α β)
       (measurable_betaPDFReal α β).ennreal_ofReal isOpen_Ioo hsupp,
     closure_Ioo zero_ne_one]
+
+/-- Pushing a beta law with positive shape parameters onto `[0, 1]` via `Set.projIcc` gives a
+measure positive on every nonempty open subset of `unitInterval`. -/
+theorem isOpenPosMeasure_map_projIcc_betaMeasure {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) :
+    ((betaMeasure α β).map (Set.projIcc (0 : ℝ) 1 zero_le_one)).IsOpenPosMeasure where
+  open_pos U hU hne := by
+    obtain ⟨p, hpU⟩ := hne
+    have hp_supp : p ∈ ((betaMeasure α β).map (Set.projIcc (0 : ℝ) 1 zero_le_one)).support := by
+      rw [← (Set.projIcc_of_mem zero_le_one p.property).trans (p.coe_eta _)]
+      exact Measure.mem_support_map_of_continuousAt continuous_projIcc.measurable.aemeasurable
+        continuous_projIcc.continuousAt (by rw [support_betaMeasure hα hβ]; exact p.property)
+    exact ((Measure.mem_support_iff_forall p).1 hp_supp U (hU.mem_nhds hpU)).ne'
 
 private lemma betaPDFReal_mul_rpow_mul_one_sub_rpow {α β q s x : ℝ}
     (hx : x ∈ Ioo (0 : ℝ) 1) :
@@ -299,31 +355,41 @@ theorem integral_rpow_mul_one_sub_rpow_betaMeasure {α β q s : ℝ}
         TauCeti.integral_rpow_mul_one_sub_rpow hq hs]
     _ = beta (α + q) (β + s) / beta α β := by ring
 
+/-- A real power `x ^ s` of a beta variable is integrable exactly when `0 < α + s`. -/
+@[simp]
+theorem integrable_rpow_betaMeasure_iff {α β s : ℝ} (hα : 0 < α) (hβ : 0 < β) :
+    Integrable (fun x : ℝ ↦ x ^ s) (betaMeasure α β) ↔ 0 < α + s := by
+  simpa [hβ] using integrable_rpow_mul_one_sub_rpow_betaMeasure_iff (q := s) (s := 0) hα hβ
+
+/-- The real moment of order `s` of a beta distribution with positive shape parameters, for
+`0 < α + s`, as a quotient of Gamma values. -/
+@[simp]
+theorem integral_rpow_betaMeasure {α β s : ℝ} (hα : 0 < α) (hβ : 0 < β) (hs : 0 < α + s) :
+    ∫ x, x ^ s ∂betaMeasure α β =
+      Real.Gamma (α + s) * Real.Gamma (α + β) /
+        (Real.Gamma α * Real.Gamma (α + β + s)) := by
+  calc
+    ∫ x, x ^ s ∂betaMeasure α β = ∫ x, x ^ s * (1 - x) ^ (0 : ℝ) ∂betaMeasure α β := by
+      simp only [Real.rpow_zero, mul_one]
+    _ = beta (α + s) β / beta α β := by
+      simpa using integral_rpow_mul_one_sub_rpow_betaMeasure (q := s) (s := 0) hα hβ hs
+        (by simpa using hβ)
+    _ = Real.Gamma (α + s) * Real.Gamma (α + β) /
+          (Real.Gamma α * Real.Gamma (α + β + s)) := by
+      have hsβ : α + β + s = α + s + β := by ring
+      rw [beta, beta, hsβ]
+      field_simp [(Real.Gamma_pos_of_pos hα).ne', (Real.Gamma_pos_of_pos hβ).ne',
+        (Real.Gamma_pos_of_pos hs).ne', (Real.Gamma_pos_of_pos (add_pos hα hβ)).ne',
+        (Real.Gamma_pos_of_pos (add_pos hs hβ)).ne']
+
 /-- The `n`th raw moment of a beta distribution with positive shape parameters. -/
 @[simp]
 theorem integral_pow_betaMeasure {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) (n : ℕ) :
     ∫ x, x ^ n ∂betaMeasure α β =
       Real.Gamma (α + n) * Real.Gamma (α + β) /
         (Real.Gamma α * Real.Gamma (α + β + n)) := by
-  have hαn : 0 < α + (n : ℝ) := add_pos_of_pos_of_nonneg hα (Nat.cast_nonneg n)
-  calc
-    ∫ x, x ^ n ∂betaMeasure α β =
-        ∫ x, x ^ (n : ℝ) * (1 - x) ^ (0 : ℝ) ∂betaMeasure α β := by
-      congr with x
-      rw [Real.rpow_natCast, Real.rpow_zero, mul_one]
-    _ = beta (α + n) β / beta α β := by
-      have hβ0 : 0 < β + (0 : ℝ) := by simpa using hβ
-      simpa using integral_rpow_mul_one_sub_rpow_betaMeasure (q := (n : ℝ)) (s := 0)
-        hα hβ hαn hβ0
-    _ = Real.Gamma (α + n) * Real.Gamma (α + β) /
-          (Real.Gamma α * Real.Gamma (α + β + n)) := by
-      rw [beta, beta]
-      field_simp [ne_of_gt (Real.Gamma_pos_of_pos hα),
-        ne_of_gt (Real.Gamma_pos_of_pos hβ),
-        ne_of_gt (Real.Gamma_pos_of_pos hαn),
-        ne_of_gt (Real.Gamma_pos_of_pos (add_pos hα hβ)),
-        ne_of_gt (Real.Gamma_pos_of_pos (add_pos hαn hβ))]
-      ring_nf
+  simp_rw [← Real.rpow_natCast]
+  exact integral_rpow_betaMeasure hα hβ (add_pos_of_pos_of_nonneg hα (Nat.cast_nonneg n))
 
 /-- Natural Beta moments as finite products of shape ratios. -/
 theorem integral_pow_betaMeasure_eq_prod {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) (n : ℕ) :

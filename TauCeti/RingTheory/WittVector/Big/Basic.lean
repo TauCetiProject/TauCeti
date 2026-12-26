@@ -47,6 +47,8 @@ Witt ring.
 
 * `TauCeti.BigWittVector.ghostMap_injective`: the ghost map is injective when no prime in `S` is a
   zero-divisor of `R`.
+* `HasUniqueDiv (BigWittVector S R)`, an instance: big Witt vectors over a torsion-free ring are
+  torsion-free.
 * `TauCeti.BigWittVector.ghostMap_bijective_of_isUnit`: the ghost map is bijective when every
   element of `S` is a unit of `R`.
 * `TauCeti.BigWittVector.ghostMap_map` and `TauCeti.BigWittVector.ghostMap_restrict`: ghost
@@ -473,6 +475,13 @@ theorem ghostMap_injective (hS : ∀ p ∈ S, p.Prime → IsSMulRegular R (p : R
     Injective (ghostMap : BigWittVector S R →+* (S → R)) :=
   ghostFun_injective hS
 
+/-- Big Witt vectors over a ring in which positive integers are non-zero-divisors form such a ring
+again. -/
+instance [HasUniqueDiv R] : HasUniqueDiv (BigWittVector S R) :=
+  Injective.hasUniqueDiv (ghostMap : BigWittVector S R →+* (S → R)).toAddMonoidHom <|
+    ghostMap_injective fun _ _ hp _ _ hab ↦
+      nsmul_right_injective hp.ne_zero (by simpa using hab)
+
 /-- If every element of `S` is a unit of `R`, the ghost map is bijective: every sequence indexed
 by `S` is the sequence of ghost components of exactly one big Witt vector. -/
 theorem ghostMap_bijective_of_isUnit (hS : ∀ n ∈ S, IsUnit (n : R)) :
@@ -512,6 +521,11 @@ theorem map_comp (g : R' →+* R'') (f : R →+* R') :
     map (S := S) (g.comp f) = (map g).comp (map f) := by
   ext
   simp
+
+/-- Applying two coefficient maps in succession applies their composite. -/
+theorem map_map (g : R' →+* R'') (f : R →+* R') (x : BigWittVector S R) :
+    map g (map f x) = map (g.comp f) x := by
+  rw [map_comp, RingHom.comp_apply]
 
 theorem map_injective (f : R →+* R') (hf : Injective f) :
     Injective (map f : BigWittVector S R → BigWittVector S R') :=
@@ -600,6 +614,17 @@ theorem restrict_mk'_coeff (h : T ≤ S) (x : BigWittVector T R) : restrict h (m
   · simp [hn, h hn]
   · rw [coeff_eq_zero_of_notMem _ n hn, coeff_eq_zero_of_notMem _ n hn]
 
+theorem restrict_surjective (h : T ≤ S) :
+    Surjective (restrict h : BigWittVector S R → BigWittVector T R) :=
+  fun x ↦ ⟨mk' x.coeff, restrict_mk'_coeff h x⟩
+
+/-- A big Witt vector restricts to zero exactly when its coordinates in the smaller truncation set
+vanish. -/
+theorem restrict_eq_zero_iff (h : T ≤ S) {x : BigWittVector S R} :
+    restrict h x = 0 ↔ ∀ n ∈ T, x.coeff n = 0 := by
+  rw [BigWittVector.ext_iff]
+  simp only [coeff_restrict, coeff_zero, Set.indicator_apply_eq_zero, SetLike.mem_coe]
+
 @[simp]
 theorem restrict_self : restrict (le_refl S) = RingHom.id (BigWittVector S R) := by
   ext x n
@@ -613,6 +638,12 @@ theorem restrict_comp_restrict (hUT : U ≤ T) (hTS : T ≤ S) :
   by_cases hn : n ∈ U
   · simp [hn, hUT hn]
   · simp [coeff_eq_zero_of_notMem _ n hn]
+
+/-- Restricting in two steps is restricting once. -/
+@[simp]
+theorem restrict_restrict (hUT : U ≤ T) (hTS : T ≤ S) (x : BigWittVector S R) :
+    restrict hUT (restrict hTS x) = restrict (hUT.trans hTS) x :=
+  DFunLike.congr_fun (restrict_comp_restrict hUT hTS) x
 
 /-- Restriction is natural in the coefficient ring. -/
 theorem map_comp_restrict (h : T ≤ S) (f : R →+* R') :

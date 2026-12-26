@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.Siegel.Base
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.IsotropicFlag.Basic
 
 /-!
 # Kostant's representatives for the Siegel parabolic
@@ -39,6 +40,10 @@ numeric order, and there are `2^m` of them. The Weyl group has `2^m m!` elements
 ## Main results
 
 * `TauCeti.Symplectic.siegelWeight_siegelWeylPerm`: `siegelWeylPerm` is the action on weights.
+* `TauCeti.Symplectic.siegelWeylPerm_diagonalNormalizerQuotientMulEquivWeylGroup_flagOrder`: read
+  in the self-dual order `TauCeti.GLSymplecticFin.IsotropicFlag.flagOrder` of the coordinates,
+  `siegelWeylPerm` permutes the indices as the normalizer of the diagonal torus permutes the
+  coordinate lines.
 * `TauCeti.Symplectic.siegelWeylPerm_injective` and
   `TauCeti.Symplectic.mem_range_siegelWeylPerm_iff`: the Weyl group is the group of permutations
   commuting with `k ↦ 2m - 1 - k`.
@@ -129,6 +134,16 @@ theorem siegelWeight_addNat (a : Fin m) :
 theorem siegelWeight_injective : Function.Injective (siegelWeight.{u} m) :=
   signedCharacter_injective.comp (siegelCoordEquiv m).symm.injective
 
+/-- The weight of a coordinate line in the self-dual order: the line labelled `(a, t)` has weight
+`eₐ` for `t = false` and `-eₐ` for `t = true`. -/
+theorem siegelWeight_flagOrder_signedCoordinateEquiv (a : Fin m) (t : Bool) :
+    siegelWeight.{u} m (GLSymplecticFin.IsotropicFlag.flagOrder m
+        (GLSymplecticFin.signedCoordinateEquiv m (a, t))) =
+      Finsupp.single (ULift.up a) (if t then -1 else 1) := by
+  cases t
+  · simp [GLSymplecticFin.IsotropicFlag.flagOrder_castAdd, siegelWeight_castAdd]
+  · simp [GLSymplecticFin.IsotropicFlag.flagOrder_addNat, siegelWeight_addNat]
+
 /-! ### The Weyl group as permutations -/
 
 /-- **The Weyl group as permutations of `0, …, 2m - 1`**: `w` sends the index of a weight `μ` of
@@ -152,6 +167,35 @@ theorem siegelWeight_siegelWeylPerm (w : (diagonalRootDatum.{u} m).weylGroup) (k
   obtain ⟨v, rfl⟩ := (diagonalWreathProductMulEquivWeylGroup.{u} m).surjective w
   rw [siegelWeylPerm_siegelCoordEquiv, MulEquiv.symm_apply_apply, siegelWeight_siegelCoordEquiv,
     siegelWeight_siegelCoordEquiv, diagonalWreathProductMulEquivWeylGroup_smul_signedCharacter]
+
+/-- **The permutation of a Weyl element is the permutation of the coordinate lines** by its
+normalizer class, read in the self-dual order. -/
+theorem siegelWeylPerm_diagonalNormalizerQuotientMulEquivWeylGroup_flagOrder {k : Type*}
+    [CommRing k] [IsCancelMulZero k] (c : kˣ) (hc : c ≠ c⁻¹)
+    (q : Subgroup.normalizerQuotient (GLSymplecticFin.diagonalTorus k m)) (i : Fin (m + m)) :
+    siegelWeylPerm.{u} m (diagonalNormalizerQuotientMulEquivWeylGroup.{u} m c hc q)
+        (GLSymplecticFin.IsotropicFlag.flagOrder m i) =
+      GLSymplecticFin.IsotropicFlag.flagOrder m
+        (GLSymplecticFin.diagonalNormalizerQuotientPerm c hc q i) := by
+  set W := GLSymplecticFin.diagonalNormalizerQuotientMulEquivWreathProduct c hc q
+  obtain ⟨⟨a, t⟩, rfl⟩ := (GLSymplecticFin.signedCoordinateEquiv m).surjective i
+  -- The class moves the line `(a, t)` to the line `(W.right a, W.left (W.right a) t)`.
+  have hW (t : Bool) : GLSymplecticFin.diagonalNormalizerQuotientPerm c hc q
+      (GLSymplecticFin.signedCoordinateEquiv m (a, t)) =
+        GLSymplecticFin.signedCoordinateEquiv m (W.right a, W.left (W.right a) t) :=
+    (GLSymplecticFin.signedCoordinateEquiv_diagonalNormalizerQuotientMulEquivWreathProduct_apply
+      c hc q (a, t)).symm
+  have hW₀ := hW false
+  rw [GLSymplecticFin.signedCoordinateEquiv_false] at hW₀
+  apply siegelWeight_injective.{u}
+  rw [siegelWeight_siegelWeylPerm, siegelWeight_flagOrder_signedCoordinateEquiv, hW,
+    siegelWeight_flagOrder_signedCoordinateEquiv,
+    diagonalNormalizerQuotientMulEquivWeylGroup_smul_single c hc q hW₀]
+  -- A permutation `σ` of `Bool` satisfies `σ t = xor (σ false) t`.
+  congr 1
+  generalize W.left (W.right a) = σ
+  revert σ t
+  decide
 
 /-- The Weyl group acts faithfully on `0, …, 2m - 1`. -/
 theorem siegelWeylPerm_injective : Function.Injective (siegelWeylPerm.{u} m) :=
@@ -371,6 +415,15 @@ theorem isMinimalCosetRep_inv_siegelLeviSet_one (w : (diagonalRootDatum.{u} 1).w
     (weylCoxeterSystem _ (siegelRootBase.{u} 1)).IsMinimalCosetRep (siegelLeviSet 1) w⁻¹ :=
   isMinimalCosetRep_inv_siegelLeviSet_iff.mpr (Subsingleton.strictMono _)
 
+/-- **Genus one**: the nontrivial Weyl element swaps `0` and `1`. -/
+theorem siegelWeylPerm_one_eq_swap {w : (diagonalRootDatum.{u} 1).weylGroup} (hw : w ≠ 1) :
+    siegelWeylPerm.{u} 1 w = Equiv.swap 0 1 := by
+  have h1 : siegelWeylPerm.{u} 1 w ≠ 1 := fun h ↦
+    hw (siegelWeylPerm_injective.{u} (h.trans (map_one _).symm))
+  generalize siegelWeylPerm.{u} 1 w = σ at h1 ⊢
+  revert σ
+  decide
+
 private theorem injective_siegelWeylPerm_two_pair :
     Function.Injective fun w : (diagonalRootDatum.{u} 2).weylGroup ↦
       (siegelWeylPerm.{u} 2 w⁻¹ 2, siegelWeylPerm.{u} 2 w⁻¹ 3) := by
@@ -406,6 +459,17 @@ theorem ncard_range_siegelWeylPerm_two_pair :
   rw [Set.ncard_range_of_injective injective_siegelWeylPerm_two_pair,
     card_weylGroup_diagonalRootDatum]
   rfl
+
+/-- **Genus two**: `w` sends `k` into the upper half `2, 3` exactly when `k` is `w⁻¹ 2` or
+`w⁻¹ 3`. -/
+@[simp]
+theorem two_le_siegelWeylPerm_two_iff (w : (diagonalRootDatum.{u} 2).weylGroup)
+    (k : Fin (2 + 2)) : 2 ≤ (siegelWeylPerm.{u} 2 w k : ℕ) ↔
+      k = siegelWeylPerm.{u} 2 w⁻¹ 2 ∨ k = siegelWeylPerm.{u} 2 w⁻¹ 3 := by
+  rw [map_inv, Equiv.Perm.eq_inv_iff_eq, Equiv.Perm.eq_inv_iff_eq]
+  generalize siegelWeylPerm.{u} 2 w k = j
+  revert j
+  decide
 
 private theorem isMinimalCosetRep_inv_siegelLeviSet_two_iff
     {w : (diagonalRootDatum.{u} 2).weylGroup} :

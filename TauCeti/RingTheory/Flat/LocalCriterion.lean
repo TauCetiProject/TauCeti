@@ -27,6 +27,7 @@ import Mathlib.Tactic.Algebraize
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Flat.Extensions
 import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.Ideal.ArtinRees
@@ -69,7 +70,11 @@ hypothesis in the identity-map case of the Stacks Project, Algebra §10.99,
 Lemma 10.99.1 (Tag 00ME). Lemma 10.128.4 (Tag 046Y) treats the non-Noetherian case with
 finite presentation hypotheses. Unlike
 `IsLocalRing.split_injective_iff_lTensor_residueField_injective`, this criterion does not require
-the target to be finite free or assert that the injection splits.
+the target to be finite free or assert that the injection splits. Over an arbitrary commutative
+ring, the same conclusions hold if the map is injective on the fibres at all maximal ideals
+(`LinearMap.injective_of_forall_lTensor_residueField_injective` and
+`LinearMap.flat_quotient_range_of_forall_lTensor_residueField_injective`), since both can be
+checked after localizing at the maximal ideals.
 
 Two special cases of the local criterion for flatness are derived.
 
@@ -83,7 +88,7 @@ Two special cases of the local criterion for flatness are derived.
 * **Flatness over the fibres** (Stacks, Tag 00MP). Let `R → S → T` be ring maps with `S` and `T`
   Noetherian, `M` a finite `T`-module flat over `R`, and `J` an ideal of `R` with `J T` in the
   Jacobson radical of `T`. Flatness over `R` already gives `Tor₁ˢ(S ⧸ J S, M) = 0`
-  (`Module.Flat.map_subtype_rTensor_injective`, in `TauCeti.RingTheory.Ideal.TensorProduct`), so
+  (`Ideal.map_subtype_rTensor_injective_of_flat`, in `TauCeti.RingTheory.Ideal.TensorProduct`), so
   `M` is flat over `S` as soon as `M ⧸ J M` is flat over `S ⧸ J S`
   (`Module.Flat.of_flat_quotient_map`). For local rings and `J` the maximal ideal of `R`, the
   fibre condition holds automatically when `J S` is the maximal ideal of `S`; in ring
@@ -145,9 +150,15 @@ For the infinitesimal form, step 3 is replaced by flatness of `M ⧸ Iⁿ M` ove
   injective, and has flat cokernel.
 * `LinearMap.mem_smul_top_of_lTensor_residueField_injective_of_apply_mem_smul_top`: such a map
   reflects membership in the ideal multiple of the module for every ideal.
+* `LinearMap.injective_of_forall_lTensor_residueField_injective` and
+  `LinearMap.flat_quotient_range_of_forall_lTensor_residueField_injective`: over any commutative
+  ring, a map from a finite module to a flat module that is injective on the fibres at all maximal
+  ideals is injective and has flat cokernel.
 
 * `Module.Flat.quotient_of_lTensor_injective`: test quotient flatness on modules killed by the
   ideal.
+* `Module.Flat.quotient_span_singleton_pow_smul_top`: for an `M`-regular element `x`, flatness of
+  `M ⧸ x M` over `R ⧸ (x)` gives flatness of `M ⧸ xⁿ M` over `R ⧸ (xⁿ)`.
 * `Module.Flat.of_lTensor_injective`: the local criterion with a tensor test for quotient flatness.
 * `Module.Flat.of_subtype_rTensor_injective`: the local criterion for flatness.
 * `Module.Flat.of_forall_flat_quotient_pow_of_isHausdorff`: the infinitesimal form of the local
@@ -300,6 +311,41 @@ theorem LinearMap.flat_quotient_range_of_lTensor_residueField_injective (f : N �
   rwa [Submodule.map_smul'', Submodule.map_top] at hm
 
 end FibreInjection
+
+section FibreInjectionMaximal
+
+variable {R N P : Type*} [CommRing R] [AddCommGroup N] [Module R N] [Module.Finite R N]
+  [AddCommGroup P] [Module R P] [Module.Flat R P]
+
+/-- A map from a finite module to a flat module is injective if it is injective after tensoring
+with the residue field of every maximal ideal. -/
+theorem LinearMap.injective_of_forall_lTensor_residueField_injective (f : N →ₗ[R] P)
+    (hf : ∀ (I : Ideal R) [I.IsMaximal], Function.Injective (f.lTensor I.ResidueField)) :
+    Function.Injective f := by
+  intro x y hxy
+  refine Module.eq_of_localization_maximal (fun I _ ↦ Localization.AtPrime I ⊗[R] N)
+    (fun I _ ↦ TensorProduct.mk R (Localization.AtPrime I) N 1) x y fun I _ ↦ ?_
+  apply (f.baseChange (Localization.AtPrime I)).injective_of_lTensor_residueField_injective
+    ((f.injective_lTensor_baseChange_iff _ I.ResidueField).2 (hf I))
+  simp [hxy]
+
+/-- **Fibrewise criterion for a flat cokernel.** The cokernel of a map from a finite module to a
+flat module is flat if the map is injective after tensoring with the residue field of every
+maximal ideal. -/
+theorem LinearMap.flat_quotient_range_of_forall_lTensor_residueField_injective (f : N →ₗ[R] P)
+    (hf : ∀ (I : Ideal R) [I.IsMaximal], Function.Injective (f.lTensor I.ResidueField)) :
+    Module.Flat R (P ⧸ LinearMap.range f) := by
+  refine Module.flat_of_isLocalized_maximal R _
+    (fun I _ ↦ Localization.AtPrime I ⊗[R] (P ⧸ LinearMap.range f))
+    (fun I _ ↦ TensorProduct.mk R (Localization.AtPrime I) _ 1) fun I _ ↦ ?_
+  let A := Localization.AtPrime I
+  have := (f.baseChange A).flat_quotient_range_of_lTensor_residueField_injective
+    ((f.injective_lTensor_baseChange_iff A I.ResidueField).2 (hf I))
+  have : Module.Flat A (A ⊗[R] (P ⧸ LinearMap.range f)) :=
+    .of_linearEquiv (f.cokernelBaseChangeEquiv (S := A))
+  exact Module.Flat.trans R A _
+
+end FibreInjectionMaximal
 
 universe uTensorCriterion
 
@@ -466,6 +512,17 @@ theorem Flat.quotient_of_lTensor_injective (I : Ideal R)
   apply hQ
   rw [← quotientScalarEquiv_lTensor, ← quotientScalarEquiv_lTensor, hxy]
 
+/-- If `x` is `M`-regular and `M ⧸ x M` is flat over `R ⧸ (x)`, then `M ⧸ xⁿ M` is flat over
+`R ⧸ (xⁿ)` for every `n`. No finiteness or Noetherian hypothesis is required, and `M` itself need
+not be flat over `R`. -/
+theorem Flat.quotient_span_singleton_pow_smul_top {x : R} (reg : IsSMulRegular M x)
+    [Flat (R ⧸ Ideal.span {x}) (M ⧸ Ideal.span {x} • (⊤ : Submodule R M))] (n : ℕ) :
+    Flat (R ⧸ Ideal.span {x ^ n}) (M ⧸ Ideal.span {x ^ n} • (⊤ : Submodule R M)) :=
+  Flat.quotient_of_lTensor_injective _ fun N _ _ hN N' ↦
+    LinearMap.lTensor_injective_of_pow_smul_mem_range reg N'.injective_subtype (m := n) fun y ↦ by
+      rw [hN _ (Ideal.mem_span_singleton_self _)]
+      exact Submodule.zero_mem _
+
 /-- A finite module over a Noetherian algebra is flat if tensoring preserves inclusions of
 modules annihilated by `I` and the inclusion of `I`, provided `I S` lies in the Jacobson radical.
 This is the local flatness criterion with quotient flatness expressed as a tensor test. -/
@@ -493,7 +550,7 @@ theorem Flat.of_flat_quotient_map {S T : Type*} [CommRing S] [IsNoetherianRing S
     (hJ : (J.map (algebraMap R S)).map (algebraMap S T) ≤ Ring.jacobson T)
     [Flat (S ⧸ J.map (algebraMap R S)) (M ⧸ J.map (algebraMap R S) • (⊤ : Submodule S M))] :
     Flat S M :=
-  of_subtype_rTensor_injective hJ (map_subtype_rTensor_injective J)
+  of_subtype_rTensor_injective hJ J.map_subtype_rTensor_injective_of_flat
 
 open _root_.IsLocalRing in
 /-- For a local homomorphism `A → B` of local rings with `B` Noetherian, a finite `B`-module `N`

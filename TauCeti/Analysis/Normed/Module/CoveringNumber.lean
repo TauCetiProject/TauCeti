@@ -27,7 +27,8 @@ subset of a ball is at most `(1 + 2 r / ε) ^ n`. The volumetric lower bounds on
 ball need a norm: for the zero seminorm every ball is covered by a single point.
 
 In particular the unit sphere of `E` has an `η`-net of at most `(1 + 2 / η) ^ n` points, for every
-`η > 0`. Nets of this size on the Euclidean sphere `Sⁿ⁻¹` drive the passage from concentration of
+`η > 0`. Adding the negatives of its points gives a net closed under negation. Nets of this size
+on the Euclidean sphere `Sⁿ⁻¹` drive the passage from concentration of
 measure at single points to uniform estimates on whole subspaces, as in the proof of Dvoretzky's
 theorem on almost Euclidean sections of finite-dimensional normed spaces.
 
@@ -69,6 +70,8 @@ of finite rank whose logarithmic height is a seminorm of its logarithms.
   `TauCeti.div_pow_finrank_le_externalCoveringNumber_closedBall`: volumetric lower bounds
   `r ^ n ≤ N.card * ε ^ n` and `(r / ε) ^ n ≤ externalCoveringNumber ε (closedBall x r)` on covers
   of a closed ball.
+* `Finset.exists_mem_ball_forall_lt_dist`: in a nontrivial real normed space, of any dimension,
+  `m` closed balls of radius `ρ ≥ 0` do not cover any open ball of radius `r > m ρ`.
 * `Seminorm.card_le_of_rank_le`: a finite subset of an abelian group of rank at most `r`, whose
   image under `f` lies in the `p`-ball of radius `C` and is `δ`-separated for `p`, has at most
   `(1 + 2 C / δ) ^ r` elements.
@@ -260,7 +263,7 @@ theorem packingNumber_le_of_subset_closedBall (hA : A ⊆ closedBall x r) :
         linarith [dist_triangle a x b]
       · have : Subsingleton E := Module.finrank_zero_iff.1 (not_not.1 hd)
         rw [Subsingleton.elim a b, dist_self]
-    refine (packingNumber_le_of_forall_finset_card_le ENNReal.one_ne_top fun s hsA hs ↦ ?_).trans
+    refine (packingNumber_le_of_forall_finset_card_le fun s hsA hs ↦ ?_).trans
       (one_le_pow₀ le_self_add)
     refine Nat.cast_le_one.2 (Finset.card_le_one.2 fun a ha b hb ↦ ?_)
     by_contra hab
@@ -273,8 +276,7 @@ theorem packingNumber_le_of_subset_closedBall (hA : A ⊆ closedBall x r) :
     have h : (1 + 2 * r / ε : ℝ) = ((1 + 2 * r / ε : ℝ≥0) : ℝ) := by simp
     rw [ENNReal.ofReal_pow (by positivity), h, ENNReal.ofReal_coe_nnreal]
     simp [ENNReal.coe_div hε]
-  refine packingNumber_le_of_forall_finset_card_le (hB ▸ ENNReal.ofReal_ne_top)
-    fun s hsA hs ↦ ?_
+  refine packingNumber_le_of_forall_finset_card_le fun s hsA hs ↦ ?_
   rw [← hB, ← ENNReal.ofReal_natCast]
   exact ENNReal.ofReal_le_ofReal
     (card_le_of_isSeparated_of_subset_closedBall hε hs (hsA.trans hA))
@@ -326,6 +328,24 @@ theorem exists_finset_isCover_sphere {η : ℝ≥0} (hη : η ≠ 0) :
       (N.card : ℝ) ≤ (1 + 2 / η) ^ finrank ℝ E := by
   simpa using exists_finset_isCover_of_subset_closedBall (r := 1) hη
     (sphere_subset_closedBall (x := (0 : E)))
+
+/-- The unit sphere of a finite-dimensional real seminormed space `E` has a finite `η`-net, for
+`η > 0`, consisting of points of the sphere and closed under negation. Over a symmetric net,
+the maximum of a linear functional is the maximum of its absolute value. -/
+theorem exists_finset_isCover_sphere_neg_mem {η : ℝ≥0} (hη : η ≠ 0) :
+    ∃ N : Finset E, (N : Set E) ⊆ sphere 0 1 ∧ IsCover η (sphere (0 : E) 1) N ∧
+      ∀ w ∈ N, -w ∈ N := by
+  classical
+  obtain ⟨M, hMs, hM, -⟩ := exists_finset_isCover_sphere (E := E) hη
+  refine ⟨M ∪ M.image Neg.neg, fun w hw ↦ ?_, hM.mono (by simp), fun w hw ↦ ?_⟩ <;>
+    rcases Finset.mem_union.1 hw with hw | hw
+  · exact hMs hw
+  · obtain ⟨w', hw', rfl⟩ := Finset.mem_image.1 hw
+    simpa using hMs hw'
+  · exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ hw)
+  · obtain ⟨w', hw', rfl⟩ := Finset.mem_image.1 hw
+    rw [neg_neg]
+    exact Finset.mem_union_left _ hw'
 
 end Seminormed
 
@@ -388,6 +408,32 @@ theorem div_pow_finrank_le_externalCoveringNumber_closedBall (x : E) (r ε : ℝ
 end Normed
 
 end TauCeti
+
+/-- In a nontrivial real normed space, `m` closed balls of radius `ρ ≥ 0` do not cover an open ball
+of radius `r > m ρ`: the open ball contains a point at distance more than `ρ` from each of the `m`
+centres. The space may have infinite dimension. -/
+theorem Finset.exists_mem_ball_forall_lt_dist {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [Nontrivial E] (N : Finset E) (x : E) {ρ r : ℝ} (hρ : 0 ≤ ρ) (hr : N.card * ρ < r) :
+    ∃ y ∈ ball x r, ∀ z ∈ N, ρ < dist y z := by
+  obtain ⟨v, hv⟩ := exists_norm_eq E zero_le_one
+  by_contra! h
+  -- On the line `t ↦ x + t v`, each closed ball cuts out a set of length at most `2 ρ`.
+  have hdist (s t : ℝ) : dist (x + s • v) (x + t • v) = dist s t := by
+    rw [dist_add_left, dist_eq_norm, ← sub_smul, norm_smul, hv, mul_one, dist_eq_norm]
+  have hvol (z : E) : volume {t : ℝ | dist (x + t • v) z ≤ ρ} ≤ ENNReal.ofReal (2 * ρ) := by
+    refine (Real.volume_le_diam _).trans (ediam_le fun s hs t ht ↦ ?_)
+    rw [edist_dist, ← hdist]
+    exact ENNReal.ofReal_le_ofReal ((dist_triangle_right _ _ z).trans
+      ((add_le_add hs ht).trans_eq (two_mul ρ).symm))
+  have hsub : ball (0 : ℝ) r ⊆ ⋃ z ∈ N, {t : ℝ | dist (x + t • v) z ≤ ρ} := by
+    intro t ht
+    obtain ⟨z, hz, hzt⟩ := h (x + t • v) (by simpa [norm_smul, hv] using ht)
+    exact mem_iUnion₂.2 ⟨z, hz, hzt⟩
+  have hle := (measure_mono hsub).trans ((measure_biUnion_finset_le N _).trans
+    (Finset.sum_le_card_nsmul N _ _ fun z _ ↦ hvol z))
+  rw [Real.volume_ball, nsmul_eq_mul, ← ENNReal.ofReal_natCast,
+    ← ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_le_ofReal_iff (by positivity)] at hle
+  linarith
 
 open scoped Finset Pointwise in
 /-- **Pigeonhole principle for differences in a finite-dimensional subspace.** A finite set `A` in

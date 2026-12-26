@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.Contract
+public import TauCeti.Combinatorics.SimpleGraph.Maps
 public import TauCeti.Data.List.OneDegenerateOrder
 import Mathlib.GroupTheory.Perm.List
 import TauCeti.Combinatorics.SimpleGraph.SpanningForest
@@ -19,7 +20,10 @@ forest has a vertex of degree at most one, so a nonempty finite regular forest h
 most one), deduces that the letters of a list on which a graph induces a forest can be put in a
 one-degenerate order by peeling off leaves, and gives a height criterion and a counting criterion
 for acyclicity: a graph with `n` vertices, `m` edges and `c` components has `n ≤ m + c`,
-and a finite one is a forest exactly when equality holds.
+and a finite one is a forest exactly when equality holds. Two facts about forests give the
+independence axioms of the cycle matroid of a graph: a forest with more edges than a graph with
+finitely many edges has an edge joining two components of that graph, and a graph is acyclic when
+its finite subgraphs are.
 
 ## Main results
 
@@ -29,6 +33,13 @@ and a finite one is a forest exactly when equality holds.
   `m` edges and `c` connected components has `n ≤ m + c`.
 * `SimpleGraph.isAcyclic_iff_ncard_edgeSet_add_card_connectedComponent`: a finite graph is acyclic
   exactly when `m + c = n`.
+* `SimpleGraph.IsAcyclic.exists_adj_not_reachable_of_ncard_lt`: if a graph with finitely many
+  edges has fewer edges than a forest, some edge of the forest joins two vertices the graph does
+  not join.
+* `SimpleGraph.isAcyclic_fromEdgeSet_iff_forall_finite`: the graph with edge set `I` is acyclic
+  exactly when the graph with edge set `J` is, for every finite `J ⊆ I`.
+* `SimpleGraph.isAcyclic_iff_induce_and_induce_compl`: a graph with no edge between `s` and its
+  complement is acyclic exactly when the graphs induced on `s` and on the complement are.
 * `SimpleGraph.IsAcyclic.exists_degree_le_one`: a nonempty finite forest has a vertex of degree
   at most one.
 * `SimpleGraph.IsAcyclic.exists_degree_eq_one_of_ne_bot`: a locally finite forest with finitely
@@ -65,6 +76,11 @@ and a finite one is a forest exactly when equality holds.
 * `SimpleGraph.IsTree.card_filter_dist_lt_add_card_filter_dist_gt`: no neighbour of a vertex of a
   tree is at its distance from a root.
 * `SimpleGraph.IsTree.sum_degrees_eq`: the degrees of a finite tree sum to `2 (n - 1)`.
+* `SimpleGraph.IsTree.induce_compl_singleton_of_degree_eq_one`: deleting a leaf of a tree leaves a
+  tree.
+* `SimpleGraph.IsTree.spanningCoe_sup_edge`: adding a leaf `ℓ` to a tree on `{ℓ}ᶜ` gives a tree.
+* `SimpleGraph.isTreeLeafEquiv`: the trees in which `ℓ` is a leaf with neighbour `u` correspond
+  to the trees on `{ℓ}ᶜ`, by deleting `ℓ`.
 
 The distance lemmas for trees are adapted from the file
 `ASGT/SpanningTreesAndResistance/TreeDistance.lean` of the project lean-ASGT
@@ -487,5 +503,141 @@ theorem isAcyclic_iff_ncard_edgeSet_add_card_connectedComponent {V : Type*} {G :
     Set.eq_of_subset_of_ncard_le (edgeSet_mono hF.le) (by omega) G.edgeSet.toFinite
   rw [← edgeSet_inj.1 hE]
   exact hF.isAcyclic
+
+/-- The finite case of `SimpleGraph.IsAcyclic.exists_adj_not_reachable_of_ncard_lt`. -/
+private theorem IsAcyclic.exists_adj_not_reachable_of_ncard_lt_of_finite {V : Type*} [Finite V]
+    {G H : SimpleGraph V} (hH : H.IsAcyclic) (h : G.edgeSet.ncard < H.edgeSet.ncard) :
+    ∃ u v, H.Adj u v ∧ ¬ G.Reachable u v := by
+  by_contra! hcon
+  -- Each component of `H` lies in a component of `G`, so `G` has at most as many components.
+  have hc : Nat.card G.ConnectedComponent ≤ Nat.card H.ConnectedComponent := by
+    refine Nat.card_le_card_of_surjective
+      (ConnectedComponent.lift (fun v ↦ G.connectedComponentMk v) fun v w p _ ↦
+        ConnectedComponent.sound (p.reachable.of_forall_adj_reachable fun a b ↦ hcon a b)) ?_
+    exact ConnectedComponent.ind fun v ↦ ⟨H.connectedComponentMk v, rfl⟩
+  have h₁ := G.card_le_ncard_edgeSet_add_card_connectedComponent
+  have h₂ := hH.ncard_edgeSet_add_card_connectedComponent
+  omega
+
+/-- **Augmentation of forests.** If a graph `G` with finitely many edges has fewer edges than a
+forest `H` on the same vertices, then some edge of `H` joins two vertices not joined in `G`.
+The finiteness of the edge set of `G` cannot be dropped: on an infinite vertex type, the complete
+graph has the junk edge count `0`. -/
+theorem IsAcyclic.exists_adj_not_reachable_of_ncard_lt {V : Type*} {G H : SimpleGraph V}
+    (hH : H.IsAcyclic) (hG : G.edgeSet.Finite) (h : G.edgeSet.ncard < H.edgeSet.ncard) :
+    ∃ u v, H.Adj u v ∧ ¬ G.Reachable u v := by
+  -- Restrict both graphs to the finite set `S` of ends of their edges.
+  have hH' : H.edgeSet.Finite := Set.finite_of_ncard_pos (by omega)
+  set S : Set V := ⋃ e ∈ G.edgeSet ∪ H.edgeSet, {v | v ∈ e}
+  have hS : S.Finite := (hG.union hH').biUnion fun e _ ↦
+    e.ind fun a b ↦ (Set.toFinite {a, b}).subset fun v hv ↦ by simpa using hv
+  have hmem : ∀ {K : SimpleGraph V}, K.edgeSet ⊆ G.edgeSet ∪ H.edgeSet →
+      ∀ e ∈ K.edgeSet, ∀ v ∈ e, v ∈ S := fun hK e he v hv ↦
+    Set.mem_biUnion (hK he) hv
+  have hcard : ∀ {K : SimpleGraph V}, K.edgeSet ⊆ G.edgeSet ∪ H.edgeSet →
+      (K.induce S).edgeSet.ncard = K.edgeSet.ncard := fun hK ↦ by
+    rw [edgeSet_induce]
+    refine Set.ncard_preimage_of_injective_subset_range
+      (Sym2.map.injective Subtype.val_injective) fun e he ↦ ?_
+    induction e using Sym2.ind with
+    | _ a b =>
+      exact ⟨s(⟨a, hmem hK _ he a (Sym2.mem_mk_left a b)⟩,
+        ⟨b, hmem hK _ he b (Sym2.mem_mk_right a b)⟩), rfl⟩
+  have := hS.to_subtype
+  obtain ⟨u, v, huv, hnr⟩ := (hH.induce S).exists_adj_not_reachable_of_ncard_lt_of_finite
+    (by rwa [hcard Set.subset_union_left, hcard Set.subset_union_right])
+  refine ⟨u, v, huv, fun ⟨p⟩ ↦ hnr ⟨p.induce S fun x hx ↦ ?_⟩⟩
+  -- Every vertex of a walk of `G` ending in `S` is its end or lies on one of its edges.
+  obtain rfl | ⟨e, he, hxe⟩ := Walk.mem_support_iff_exists_mem_edges.mp hx
+  · exact v.property
+  · exact hmem Set.subset_union_left e (p.edges_subset_edgeSet he) x hxe
+
+/-- **Cycles are finite.** The graph with edge set `I` is acyclic exactly when the graph with
+edge set `J` is acyclic for every finite `J ⊆ I`. -/
+theorem isAcyclic_fromEdgeSet_iff_forall_finite {V : Type*} {I : Set (Sym2 V)} :
+    (fromEdgeSet I).IsAcyclic ↔ ∀ J ⊆ I, J.Finite → (fromEdgeSet J).IsAcyclic := by
+  refine ⟨fun h J hJ _ ↦ h.anti (fromEdgeSet_mono hJ), fun h ↦ ?_⟩
+  by_contra hI
+  obtain ⟨v, c, hc⟩ := not_isAcyclic_iff_exists_isCycle.mp hI
+  -- The edges of a cycle form a finite subset of `I` that is not acyclic.
+  have hsub : ∀ e ∈ c.edges, e ∈ (fromEdgeSet I).edgeSet := fun e he ↦ c.edges_subset_edgeSet he
+  refine h {e | e ∈ c.edges} (fun e he ↦ (edgeSet_fromEdgeSet I ▸ hsub e he).1)
+    c.edges.finite_toSet (c.transfer (fromEdgeSet {e | e ∈ c.edges}) fun e he ↦ ?_)
+    (hc.transfer _)
+  rw [edgeSet_fromEdgeSet]
+  exact ⟨he, (edgeSet_fromEdgeSet I ▸ hsub e he).2⟩
+
+/-- A graph with no edge between `s` and its complement is acyclic exactly when the graphs induced
+on `s` and on the complement are. -/
+theorem isAcyclic_iff_induce_and_induce_compl {V : Type*} {G : SimpleGraph V} {s : Set V}
+    (h : ∀ v ∈ s, ∀ w ∉ s, ¬G.Adj v w) :
+    G.IsAcyclic ↔ (G.induce s).IsAcyclic ∧ (G.induce sᶜ).IsAcyclic := by
+  classical
+  -- A cycle that starts in a set `t` which no edge leaves is a cycle of the graph induced on `t`.
+  have key {t : Set V} (ht : ∀ v ∈ t, ∀ w ∉ t, ¬G.Adj v w) (hG : (G.induce t).IsAcyclic)
+      {v : V} (hv : v ∈ t) (c : G.Walk v v) : ¬c.IsCycle := by
+    have hc : ∀ x ∈ c.support, x ∈ t := fun x hx ↦
+      (c.takeUntil x hx).reachable.imp_of_adj (p := (· ∈ t))
+        (fun a b hab ha ↦ by_contra fun hb ↦ ht a ha b hb hab) hv
+    exact fun hcyc ↦ hG _ (Walk.isCycle_induce (hc := hc).mpr hcyc)
+  refine ⟨fun hG ↦ ⟨hG.induce s, hG.induce sᶜ⟩, fun hG v c ↦ ?_⟩
+  by_cases hv : v ∈ s
+  · exact key h hG.1 hv c
+  · exact key (fun x hx y hy hxy ↦ h y (Set.notMem_compl_iff.mp hy) x hx hxy.symm) hG.2 hv c
+
+/-! ### Deleting and adding a leaf -/
+
+section Leaf
+
+variable {V : Type*} {ℓ u : V}
+
+/-- Deleting a vertex of degree one from a tree leaves a tree. -/
+theorem IsTree.induce_compl_singleton_of_degree_eq_one {G : SimpleGraph V} {v : V}
+    [Fintype (G.neighborSet v)] (hG : G.IsTree) (hv : G.degree v = 1) :
+    (G.induce ({v}ᶜ : Set V)).IsTree :=
+  ⟨hG.connected.induce_compl_singleton_of_degree_eq_one hv, hG.isAcyclic.induce _⟩
+
+/-- Adding a leaf `ℓ` at `u` to a tree on `{ℓ}ᶜ` gives a tree. -/
+theorem IsTree.spanningCoe_sup_edge (hu : u ≠ ℓ)
+    {T : SimpleGraph ({ℓ}ᶜ : Set V)} (hT : T.IsTree) : (T.spanningCoe ⊔ edge ℓ u).IsTree := by
+  have hℓ : ℓ ∉ ({ℓ}ᶜ : Set V) := Set.notMem_compl_iff.2 (Set.mem_singleton ℓ)
+  refine ⟨(connected_iff_exists_forall_reachable _).2 ⟨u, fun w => ?_⟩, ?_⟩
+  · by_cases hw : w = ℓ
+    · subst hw
+      exact Adj.reachable (by simp [edge_adj, hu])
+    · exact ((hT.connected ⟨u, hu⟩ ⟨w, hw⟩).map (Embedding.spanningCoe T).toHom).mono le_sup_left
+  · -- A cycle of `T.spanningCoe` avoids `ℓ`, so it lifts to a cycle of `T`; and `ℓ` is isolated
+    -- in `T.spanningCoe`, so adding the edge `ℓu` creates no cycle.
+    have hT' : (T.spanningCoe.induce ({ℓ}ᶜ : Set V)).IsAcyclic := by
+      rw [induce_spanningCoe]
+      exact hT.isAcyclic
+    refine IsAcyclic.sup_edge_of_not_reachable ?_
+      fun _ c hc => hT' (c.induce _ fun x hx => ?_) (Walk.isCycle_induce.2 hc)
+    · rintro ⟨_ | ⟨h, -⟩⟩
+      · exact hu rfl
+      · exact hℓ (Subgraph.mem_of_adj_spanningCoe T h)
+    · obtain ⟨e, he, hxe⟩ := (c.mem_support_iff_exists_mem_edges_of_not_nil hc.not_nil).1 hx
+      obtain ⟨y, rfl⟩ := Sym2.mem_iff_exists.1 hxe
+      exact Subgraph.mem_of_adj_spanningCoe T (c.adj_of_mem_edges he)
+
+/-- The trees on `V` in which `ℓ` is a leaf with neighbour `u` correspond to the trees on
+`{ℓ}ᶜ`: the correspondence deletes `ℓ`, and its inverse adds `ℓ` back as a leaf at `u`. -/
+@[expose, simps apply_coe symm_apply_coe]
+def isTreeLeafEquiv (hu : u ≠ ℓ) :
+    {T : SimpleGraph V // T.IsTree ∧ T.neighborSet ℓ = {u}} ≃
+      {T : SimpleGraph ({ℓ}ᶜ : Set V) // T.IsTree} where
+  toFun T := ⟨T.val.induce _, by
+    have : Fintype (T.val.neighborSet ℓ) := by
+      rw [T.property.2]
+      infer_instance
+    refine T.property.1.induce_compl_singleton_of_degree_eq_one ?_
+    rw [← ncard_neighborSet, T.property.2, Set.ncard_singleton]⟩
+  invFun T := ⟨T.val.spanningCoe ⊔ edge ℓ u, T.property.spanningCoe_sup_edge hu,
+    neighborSet_spanningCoe_sup_edge T.val (Set.notMem_compl_iff.2 (Set.mem_singleton ℓ)) hu⟩
+  left_inv T := Subtype.ext (spanningCoe_induce_sup_edge T.property.2)
+  right_inv T := Subtype.ext
+    (induce_spanningCoe_sup_edge T.val (Set.notMem_compl_iff.2 (Set.mem_singleton ℓ)))
+
+end Leaf
 
 end SimpleGraph

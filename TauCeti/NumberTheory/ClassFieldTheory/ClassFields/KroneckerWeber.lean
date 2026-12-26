@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Reciprocity
+public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
 public import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.NormLimitation
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
 public import TauCeti.NumberTheory.NumberField.Global.Cyclotomic.RayClass
@@ -21,7 +21,7 @@ import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RaySubgroup
 import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Ramification
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Image
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # The norm group of `ℚ(ζ_n)/ℚ` and the Kronecker–Weber theorem
@@ -34,7 +34,8 @@ prime `p ∤ n` to the automorphism `ζ_n ↦ ζ_n ^ p`. Consequently the idele-
 `N_{F/ℚ}(C_F)` is the ray subgroup of `(n)·∞` (`range_ideleClassNormMap_eq_raySubgroup_ratModulus`),
 the modulus `(n)·∞` is admissible for `F/ℚ` (`isAdmissibleModulus_ratModulus`), and the
 ray-class Artin map of `F/ℚ` at `(n)·∞` is `ratModulusEquivGal n F`
-(`rayClassArtinMap_ratModulus`).
+(`rayClassArtinMap_ratModulus`). For `n ≠ 0` the norm group identifies the ray class field of
+`(n)·∞` inside the separable closure with `ℚ⟮ζ⟯` for any primitive `n`-th root `ζ`.
 
 The comparison is made through the conductor: the global Artin map of `F/ℚ` factors through the
 ray class group of some admissible modulus `(N)·∞` with `n ∣ N`, and on the ray classes of primes
@@ -59,8 +60,10 @@ kernel of `ψ` contains the inertia groups at every place outside `S`, the level
 with all prime factors in `S`
 (`exists_ker_localModularCyclotomicCharacter_le_ker_of_inertiaGroup_le`).
 
-For a prime `l` and `ψ : G_ℚ → (ℤ/l)ˣ` unramified outside `l`, the level is a power of `l`. The
-values of `ψ` have order dividing `l - 1`, prime to `l`, so the level can be lowered to `l`
+For a prime `l` and `ψ` unramified outside `l`, the level is a power of `l`
+(`exists_ker_localModularCyclotomicCharacter_pow_le_ker_of_inertiaGroup_le`). For
+`ψ : G_ℚ → (ℤ/l)ˣ` the values of `ψ` have order dividing `l - 1`, prime to `l`, so the level can
+be lowered to `l`
 (`TauCeti.ker_localModularCyclotomicCharacter_le_ker_of_coprime_exponent`), and `ψ` factors
 through the cyclotomic character `χ_l : G_ℚ → (ℤ/l)ˣ`. As `(ℤ/l)ˣ` is cyclic, `ψ` is a power
 of `χ_l` (`exists_eq_localModularCyclotomicCharacter_pow`). This is the statement of class field
@@ -77,6 +80,9 @@ Galois-stable subgroup of `A[l]`.
   `ℚ(ζ_n)/ℚ`.
 * `TauCeti.ClassFieldTheory.rayClassArtinMap_ratModulus`: the ray-class Artin map of `ℚ(ζ_n)/ℚ`
   at `(n)·∞` is `ratModulusEquivGal`.
+* `IsPrimitiveRoot.rayClassField_ratModulus_eq_adjoin` and
+  `TauCeti.ClassFieldTheory.isCyclotomicExtension_rayClassField_ratModulus` identify the ray
+  class field of `(n)·∞` with the full cyclotomic field for `n ≠ 0`.
 * `TauCeti.ClassFieldTheory.nonempty_algHom_iff_abelianConductor_dvd_ratModulus`: a finite abelian
   extension `E/ℚ` embeds in `ℚ(ζ_n)` exactly when its conductor divides `(n)·∞`.
 * `TauCeti.ClassFieldTheory.nonempty_algHom_iff_absNorm_abelianConductor_finitePart_dvd` and
@@ -175,6 +181,25 @@ theorem rayClassArtinMap_ratModulus [IsAbelianGalois ℚ F]
   rw [rayClassArtinMap_eq_ratModulusEquivGal_classMap n F _ (Modulus.dvd_refl _),
     classMap_refl_apply]
 
+open _root_.IntermediateField in
+/-- For a primitive `N`-th root `ζ` with `N ≠ 0`, the ray class field of `(N)·∞` is `ℚ⟮ζ⟯`. -/
+theorem _root_.IsPrimitiveRoot.rayClassField_ratModulus_eq_adjoin {N : ℕ} [NeZero N]
+    {ζ : SeparableClosure ℚ} (hζ : IsPrimitiveRoot ζ N) :
+    rayClassField (ratModulus N (NeZero.ne N)) = ℚ⟮ζ⟯ := by
+  have := hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
+  have : NumberField ℚ⟮ζ⟯ := IsCyclotomicExtension.numberField {N} ℚ _
+  have := IsCyclotomicExtension.isAbelianGalois {N} ℚ ℚ⟮ζ⟯
+  symm
+  rw [← fieldRange_val ℚ⟮ζ⟯, fieldRange_eq_rayClassField_iff]
+  exact range_ideleClassNormMap_eq_raySubgroup_ratModulus N _
+
+/-- For `N ≠ 0`, the ray class field of `(N)·∞` is cyclotomic of level `N`. -/
+instance isCyclotomicExtension_rayClassField_ratModulus (N : ℕ) [NeZero N] :
+    IsCyclotomicExtension {N} ℚ (rayClassField (ratModulus N (NeZero.ne N))) := by
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (SeparableClosure ℚ) N
+  exact (IntermediateField.isCyclotomicExtension_singleton_iff_eq_adjoin N ℚ _ _ hζ).mpr
+    hζ.rayClassField_ratModulus_eq_adjoin
+
 end Cyclotomic
 
 /-! ### The cyclotomic fields containing an abelian extension -/
@@ -267,7 +292,7 @@ theorem exists_ker_localModularCyclotomicCharacter_le_ker_of_inertiaGroup_le {A 
   have hclosed := Subgroup.isClosed_of_isOpen _ hψ
   let E := fixedField ψ.ker
   have hfix : E.fixingSubgroup = ψ.ker := InfiniteGalois.fixingSubgroup_fixedField ⟨ψ.ker, hclosed⟩
-  have : IsAbelianGalois ℚ E := isAbelianGalois_fixedField_ker ψ hclosed
+  have : IsAbelianGalois ℚ E := isAbelianGalois_fixedField_ker ψ
   have : FiniteDimensional ℚ E :=
     (InfiniteGalois.isOpen_iff_finite E).mp (by rw [hfix]; exact hψ)
   have : NumberField E := { }
@@ -291,6 +316,28 @@ theorem exists_ker_localModularCyclotomicCharacter_le_ker {A : Type*} [CommGroup
     Set.univ fun v hv ↦ absurd (Set.mem_univ v) hv
   exact ⟨n, hn, h⟩
 
+/-- **Characters of `G_ℚ` unramified outside `l` factor through the cyclotomic character mod a
+power of `l`.** For `l ≠ 0`, a homomorphism `ψ` from the absolute Galois group of `ℚ` to a
+commutative group, with open kernel, whose kernel contains the inertia groups at every finite place
+of `ℚ` of norm other than `l`, is trivial on the kernel of the cyclotomic character mod `l ^ a` for
+some `a`. This is of interest for prime `l`: otherwise `ψ` is unramified everywhere and `a = 0`
+works. -/
+theorem exists_ker_localModularCyclotomicCharacter_pow_le_ker_of_inertiaGroup_le {A : Type*}
+    [CommGroup A] {l : ℕ} [NeZero l] (ψ : Field.absoluteGaloisGroup ℚ →* A)
+    (hψ : IsOpen (ψ.ker : Set (Field.absoluteGaloisGroup ℚ)))
+    (hram : ∀ v : HeightOneSpectrum (𝓞 ℚ), Ideal.absNorm v.asIdeal ≠ l →
+      ∀ Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ)), Q.IsMaximal →
+        Q.under (𝓞 ℚ) = v.asIdeal → GaloisRep.inertiaGroup ℚ Q ≤ ψ.ker) :
+    ∃ a : ℕ, (localModularCyclotomicCharacter ℚ (l ^ a)).ker ≤ ψ.ker := by
+  obtain ⟨n, _, hnS, hn⟩ := exists_ker_localModularCyclotomicCharacter_le_ker_of_inertiaGroup_le
+    ψ hψ {v | Ideal.absNorm v.asIdeal = l} hram
+  obtain ⟨a, rfl⟩ : ∃ a, n = l ^ a := ⟨_, Nat.eq_prime_pow_of_unique_prime_dvd (NeZero.ne n)
+    fun {p} hp hpn ↦ by
+      obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) hp
+      rw [← hv]
+      exact hnS v (hv ▸ hpn)⟩
+  exact ⟨a, hn⟩
+
 /-- **Characters mod `l` of `G_ℚ` unramified outside `l` are powers of the cyclotomic
 character.** For a prime `l`, a continuous homomorphism `ψ : G_ℚ → (ℤ/l)ˣ` whose kernel contains
 the inertia groups at every finite place of `ℚ` other than `l` is a power of the cyclotomic
@@ -302,19 +349,14 @@ theorem exists_eq_localModularCyclotomicCharacter_pow {l : ℕ} [Fact l.Prime]
         Q.under (𝓞 ℚ) = v.asIdeal → GaloisRep.inertiaGroup ℚ Q ≤ ψ.ker) :
     ∃ k : ℕ, ψ = localModularCyclotomicCharacter ℚ l ^ k := by
   have hl : l.Prime := Fact.out
-  -- By Kronecker–Weber, `ψ` is trivial on the kernel of `χ_n` for a power `n = l ^ a` of `l`.
-  obtain ⟨n, _, hnS, hn⟩ := exists_ker_localModularCyclotomicCharacter_le_ker_of_inertiaGroup_le
-    ψ (hψ.isOpen_preimage {1} (isOpen_discrete _)) {v | Ideal.absNorm v.asIdeal = l} hram
-  obtain ⟨a, hnl⟩ : ∃ a, n = l ^ a := ⟨_, Nat.eq_prime_pow_of_unique_prime_dvd (NeZero.ne n)
-    fun {p} hp hpn ↦ by
-      obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
-      rw [← hv]
-      exact hnS v (hv ▸ hpn)⟩
+  -- By Kronecker–Weber, `ψ` is trivial on the kernel of `χ_{l ^ a}` for some `a`.
+  obtain ⟨a, hn⟩ := exists_ker_localModularCyclotomicCharacter_pow_le_ker_of_inertiaGroup_le ψ
+    (hψ.isOpen_preimage {1} (isOpen_discrete _)) hram
   -- Hence on the kernel of `χ_{l ^ (a + 1)}`, and, its values having order prime to `l`, on the
   -- kernel of `χ_l`.
   have hker : (localModularCyclotomicCharacter ℚ (l ^ (a + 1))).ker ≤ ψ.ker :=
     fun σ hσ ↦ hn <| by
-      have hdvd : n ∣ l ^ (a + 1) := hnl ▸ pow_dvd_pow l a.le_succ
+      have hdvd : l ^ a ∣ l ^ (a + 1) := pow_dvd_pow l a.le_succ
       rw [MonoidHom.mem_ker, ← unitsMap_localModularCyclotomicCharacter ℚ hdvd, hσ, map_one]
   have hexp : (Monoid.exponent (ZMod l)ˣ).Coprime l :=
     Nat.Coprime.coprime_dvd_left (ZMod.card_units l ▸ Group.exponent_dvd_card)

@@ -22,7 +22,11 @@ a subset `U` trace a compact exhaustion of the subspace `U` (`CompactExhaustion.
 a `U` is open (`TauCeti.isOpen_of_subset_interior_succ`). Each stage of a compact exhaustion is a
 compact space (`CompactExhaustion.compactSpace_apply`), and a point outside the stage `K (N + 1)`
 lies in a shell `K (n + 2) \ interior (K (n + 1))` with `N ≤ n`
-(`CompactExhaustion.exists_le_mem_diff_interior_of_notMem`).
+(`CompactExhaustion.exists_le_mem_diff_interior_of_notMem`). Points `xₙ ∉ K n` escape to infinity:
+they form a locally finite family (`CompactExhaustion.locallyFinite_singleton`).
+
+In a weakly locally compact space every compact set has a σ-compact open neighborhood
+(`IsCompact.exists_isOpen_isSigmaCompact_superset`).
 
 In an R₁ space, a locally compact σ-compact open set is the union of an increasing sequence of
 open sets with compact closures inside it (`IsOpen.exists_iUnion_isOpen_isCompact_closure`).
@@ -103,6 +107,19 @@ theorem isOpen_of_subset_interior_succ {X : Type*} [TopologicalSpace X] {U : Set
 
 end TauCeti
 
+/-- **A compact set has a σ-compact open neighborhood** in a weakly locally compact space: the
+union of compact sets `K = K₀ ⊆ interior K₁ ⊆ K₁ ⊆ interior K₂ ⊆ ⋯`. -/
+theorem IsCompact.exists_isOpen_isSigmaCompact_superset {X : Type*} [TopologicalSpace X]
+    [WeaklyLocallyCompactSpace X] {K : Set X} (hK : IsCompact K) :
+    ∃ U, IsOpen U ∧ IsSigmaCompact U ∧ K ⊆ U := by
+  choose L hL hsub using fun s : {s : Set X // IsCompact s} ↦ exists_compact_superset s.property
+  let K' : ℕ → {s : Set X // IsCompact s} := fun n ↦ Nat.rec ⟨K, hK⟩ (fun _ s ↦ ⟨L s, hL s⟩) n
+  exact ⟨⋃ n, (K' n).val,
+    TauCeti.isOpen_of_subset_interior_succ (subset_iUnion (fun n ↦ (K' n).val))
+      (fun n ↦ hsub (K' n)) subset_rfl,
+    isSigmaCompact_iUnion_of_isCompact _ fun n ↦ (K' n).property,
+    subset_iUnion (fun n ↦ (K' n).val) 0⟩
+
 namespace CompactExhaustion
 
 variable {X : Type*} [TopologicalSpace X] (U : Set X) (K : ℕ → Set X)
@@ -142,6 +159,15 @@ theorem exists_le_mem_diff_interior_of_notMem (K : CompactExhaustion X) {x : X} 
   refine ⟨n, by omega, by rw [← hn]; exact K.mem_find x, fun h ↦ ?_⟩
   have := K.mem_iff_find_le.1 (interior_subset h)
   omega
+
+/-- Points `x n` outside the stages `K n` of a compact exhaustion form a locally finite family: only
+the points `x n` with `n < m` can lie in `K m`. -/
+theorem locallyFinite_singleton (K : CompactExhaustion X) {x : ℕ → X} (hx : ∀ n, x n ∉ K n) :
+    LocallyFinite fun n ↦ ({x n} : Set X) := fun y ↦ by
+  obtain ⟨m, hm⟩ := K.exists_mem_nhds y
+  refine ⟨K m, hm, (finite_lt_nat m).subset ?_⟩
+  rintro n ⟨_, rfl, hn⟩
+  exact not_le.1 fun hmn ↦ hx n (K.subset hmn hn)
 
 end CompactExhaustion
 

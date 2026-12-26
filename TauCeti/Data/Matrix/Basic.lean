@@ -6,14 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Basic
+public import Mathlib.Algebra.Module.Equiv.Basic
 
 /-!
-# Change of coefficients of scalar matrices, matrices over a product, and matrix subrings
+# Entrywise matrix maps, row-first coordinates and matrix subrings
 
 This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv`, `Matrix.piEquiv` and
 `Subring.matrix` API of `Mathlib.Data.Matrix.Basic`.
 
+Row-first currying identifies functions on pairs with matrices, keeping the row index first
+instead of the column-major order of `Matrix.vecLinearEquiv`.
+
 ## Main results
+
+* `TauCeti.curryMatrixLinearEquiv`: the linear equivalence `(ι × κ → V) ≃ₗ[S] Matrix ι κ V`.
 
 * `Subring.mem_matrix`: membership in the matrix subring `S.matrix` is entrywise membership.
 * `RingHom.mapMatrix_smul_one`: `f.mapMatrix` sends the scalar matrix `a • 1` to `f a • 1`.
@@ -21,6 +27,8 @@ This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv`, `Matrix.piEqu
   `A.map φ - φ c • 1`.
 * `Matrix.ext_of_map_injective_family`: two matrices are equal when their entrywise images under
   a jointly injective family of maps agree at every index.
+* `Matrix.transpose_of_curry_comp_swap`: the matrix of a function `y ∘ swap` on `k × m` is the
+  transpose of the matrix of `y`.
 * `Matrix.map_fst_prodEquiv_symm`, `Matrix.map_snd_prodEquiv_symm`: the components of the matrix
   over `α × β` built from a pair of matrices are the two matrices of the pair.
 * `Matrix.map_fst_mul_map_prod`, `Matrix.map_snd_mul_map_prod`: the components of
@@ -31,9 +39,17 @@ This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv`, `Matrix.piEqu
   components.
 * `Matrix.map_evalRingHom_piEquiv_symm`: the image in a factor of the matrix over `Π j, A j`
   assembled by `Matrix.piEquiv` is the member of the family.
+* `Matrix.map_comm` lifts a commuting square of functions to entrywise maps.
+* `Matrix.map_mul_mul_eq_mul_mul_of_map_mul_eq` composes solutions of the matrix equations
+  `σ(X) A = B X` and `σ(Y) B = C Y` to obtain `σ(Y X) A = C (Y X)`.
 -/
 
 public section
+
+/-- A distributive scalar action on the entries acts pointwise on matrices. -/
+instance (priority := 100) Matrix.distribSMul {S m n α : Type*}
+    [AddZeroClass α] [DistribSMul S α] : DistribSMul S (Matrix m n α) :=
+  inferInstanceAs (DistribSMul S (m → n → α))
 
 namespace RingHom
 
@@ -73,6 +89,12 @@ theorem ext_of_map_injective_family {m n ι α : Type*} {β : ι → Type*} (ψ 
     (h : ∀ i, M.map (ψ i) = N.map (ψ i)) : M = N :=
   Matrix.ext fun r c ↦ hψ <| funext fun i ↦ by
     simpa only [map_apply] using congr_fun₂ (h i) r c
+
+/-- The matrix of a function `y ∘ swap` on `k × m` is the transpose of the matrix of `y`. -/
+theorem transpose_of_curry_comp_swap {m k α : Type*} (y : m × k → α) :
+    (of (Function.curry (y ∘ Prod.swap)))ᵀ = of (Function.curry y) := by
+  ext
+  simp
 
 /-! ### Matrices over a product -/
 
@@ -140,4 +162,63 @@ theorem map_evalRingHom_piEquiv_symm {J : Type*} {A : J → Type*} [∀ j, NonAs
 
 end Pi
 
+/-- Entrywise maps preserve a commuting square of functions. -/
+theorem map_comm {ι κ R S : Type*} (H : Matrix κ ι R)
+    {φ : R → S} {σ : R → R} {τ : S → S} (hc : ∀ x, φ (σ x) = τ (φ x)) :
+    (H.map σ).map φ = (H.map φ).map τ :=
+  Matrix.ext fun i j ↦ hc (H i j)
+
+/-- Twisted intertwiners for a common coefficient map compose by matrix multiplication. -/
+theorem map_mul_mul_eq_mul_mul_of_map_mul_eq {R G ι κ μ : Type*} [Semiring R]
+    [FunLike G R R] [RingHomClass G R R]
+    [Fintype ι] [Fintype κ] [Fintype μ] (σ : G)
+    {A : Matrix ι ι R} {B : Matrix κ κ R} {C : Matrix μ μ R}
+    {X : Matrix κ ι R} {Y : Matrix μ κ R}
+    (h₁ : X.map σ * A = B * X) (h₂ : Y.map σ * B = C * Y) :
+    (Y * X).map σ * A = C * (Y * X) := by
+  rw [Matrix.map_mul, Matrix.mul_assoc, h₁, ← Matrix.mul_assoc, h₂, Matrix.mul_assoc]
+
 end Matrix
+
+namespace TauCeti
+
+/-- Flattening equivalence identifying families of rectangular matrices with functions on
+`ι × m × n`. -/
+def matrixTupleCoords (ι m n R : Type*) :
+    (ι → Matrix m n R) ≃ (ι × m × n → R) where
+  toFun X p := X p.1 p.2.1 p.2.2
+  invFun v k a b := v (k, a, b)
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp] theorem matrixTupleCoords_apply {ι m n R : Type*} (X : ι → Matrix m n R)
+    (p : ι × m × n) : matrixTupleCoords ι m n R X p = X p.1 p.2.1 p.2.2 := (rfl)
+
+@[simp] theorem matrixTupleCoords_symm_apply {ι m n R : Type*} (v : ι × m × n → R)
+    (k : ι) (a : m) (b : n) : (matrixTupleCoords ι m n R).symm v k a b = v (k, a, b) := (rfl)
+
+end TauCeti
+
+namespace TauCeti
+
+variable (S : Type*) [Semiring S] {V : Type*} [AddCommMonoid V] [Module S V]
+  (ι κ : Type*)
+
+/-- Linear equivalence between arrays indexed by pairs and matrices, with row index first.
+The column-major convention is used by `Matrix.vecLinearEquiv`. -/
+def curryMatrixLinearEquiv : (ι × κ → V) ≃ₗ[S] Matrix ι κ V :=
+  (LinearEquiv.curry S _ _ _).trans (Matrix.ofLinearEquiv S)
+
+/-- The forward map curries the array. -/
+@[simp] theorem curryMatrixLinearEquiv_apply (x : ι × κ → V) :
+    curryMatrixLinearEquiv S ι κ x = Matrix.of (Function.curry x) := by
+  ext i j
+  simp [curryMatrixLinearEquiv]
+
+/-- The inverse map uncurries the entries. -/
+@[simp] theorem curryMatrixLinearEquiv_symm_apply (X : Matrix ι κ V) :
+    (curryMatrixLinearEquiv S ι κ).symm X = Function.uncurry X := by
+  funext ⟨i, j⟩
+  simp [curryMatrixLinearEquiv, Function.uncurry]
+
+end TauCeti

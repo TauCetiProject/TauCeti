@@ -7,8 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.MeasureTheory.Function.Monotone
+public import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
 public import TauCeti.Probability.Cdf
+import TauCeti.Topology.Order.Monotone.GeneralizedInverse
 
 /-!
 # The quantile function of a real law
@@ -125,6 +127,7 @@ makes the monotone rearrangement of two real laws a transport plan between them.
 * `MeasureTheory.Measure.continuousWithinAt_Iio_quantile` and
   `MeasureTheory.Measure.continuousWithinAt_Ioi_upperQuantile` — left continuity of the lower
   and right continuity of the upper quantile;
+* `MeasureTheory.Measure.measurable_quantile` — the quantile function is measurable;
 * `MeasureTheory.Measure.measurable_uncurry_quantile_probabilityMeasure` — joint measurability of
   the quantile in a probability law and an arbitrary level, with
   `MeasureTheory.Measure.measurable_quantile_cdf_family` its parameterized-family form;
@@ -269,30 +272,28 @@ theorem quantile_map_abs (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ] [μ.
       exact measureReal_mono (Iic_subset_Iio.2 (by linarith))
     constructor <;> intro h <;> linarith
 
+/-- The Galois characterization of the quantile at a positive level that some point reaches. This
+covers the endpoint level `1` for a law reaching full cumulative mass, such as a law carried by a
+finite set. -/
+theorem quantile_le_iff_of_nonempty (μ : Measure ℝ) (h0 : 0 < t)
+    (hne : {x : ℝ | t ≤ cdf μ x}.Nonempty) : μ.quantile t ≤ x ↔ t ≤ cdf μ x := by
+  rw [quantile_def]
+  exact (monotone_cdf μ).csInf_setOf_le_le_iff
+    (isRightContinuous_iff_continuousWithinAt_Ici.2 (cdf μ).right_continuous) hne
+    (bddBelow_setOf_le_cdf μ h0)
+
 /-- The cumulative distribution function at the quantile reaches the level whenever some point
 reaches it, the endpoint level `1` included. -/
 theorem le_cdf_quantile_of_nonempty (μ : Measure ℝ) (hne : {x : ℝ | t ≤ cdf μ x}.Nonempty) :
     t ≤ cdf μ (μ.quantile t) := by
-  have key : ∀ r : Ioi (μ.quantile t), t ≤ cdf μ r := by
-    rintro ⟨r, hr⟩
-    rw [mem_Ioi, quantile_def] at hr
-    obtain ⟨y, hy, hyr⟩ := exists_lt_of_csInf_lt hne hr
-    exact hy.trans (monotone_cdf μ hyr.le)
-  have h := le_ciInf key
-  rwa [StieltjesFunction.iInf_Ioi_eq] at h
+  rcases le_or_gt t 0 with h0 | h0
+  · exact h0.trans (cdf_nonneg μ _)
+  · exact (quantile_le_iff_of_nonempty μ h0 hne).1 le_rfl
 
 /-- The cumulative distribution function at the quantile reaches every level strictly below
 `1`. -/
 theorem le_cdf_quantile (μ : Measure ℝ) (h1 : t < 1) : t ≤ cdf μ (μ.quantile t) :=
   le_cdf_quantile_of_nonempty μ (nonempty_setOf_le_cdf μ h1)
-
-/-- The Galois characterization of the quantile at a positive level that some point reaches. This
-covers the endpoint level `1` for a law reaching full cumulative mass, such as a law carried by a
-finite set. -/
-theorem quantile_le_iff_of_nonempty (μ : Measure ℝ) (h0 : 0 < t)
-    (hne : {x : ℝ | t ≤ cdf μ x}.Nonempty) : μ.quantile t ≤ x ↔ t ≤ cdf μ x :=
-  ⟨fun h ↦ (le_cdf_quantile_of_nonempty μ hne).trans (monotone_cdf μ h),
-    fun h ↦ by rw [quantile_def]; exact csInf_le (bddBelow_setOf_le_cdf μ h0) h⟩
 
 /-- **The Galois characterization of the quantile.** For a level strictly between `0` and `1`,
 the quantile lies below a point exactly when the cumulative distribution function at that point
@@ -341,6 +342,12 @@ yet reached that level. -/
 theorem lt_quantile_iff (μ : Measure ℝ) (h0 : 0 < t) (h1 : t < 1) :
     x < μ.quantile t ↔ cdf μ x < t :=
   lt_quantile_iff_of_nonempty μ h0 (nonempty_setOf_le_cdf μ h1)
+
+/-- For a probability measure, a point lies strictly below the quantile at the level `1 - t` exactly
+when the mass to its right is larger than `t`. -/
+theorem lt_quantile_one_sub_iff (μ : Measure ℝ) [IsProbabilityMeasure μ] (h0 : 0 < t)
+    (h1 : t < 1) : x < μ.quantile (1 - t) ↔ t < μ.real (Ioi x) := by
+  rw [measureReal_Ioi_eq_one_sub_cdf, lt_quantile_iff μ (by linarith) (by linarith), lt_sub_comm]
 
 /-- If the cdf is everywhere positive, quantiles tend to minus infinity as the level decreases
 to zero. -/
@@ -1123,9 +1130,8 @@ theorem measurable_upperQuantile_cdf_family {α : Type*} [MeasurableSpace α]
 uniform law on the open unit interval forward to that law. -/
 theorem map_quantile_volume_Ioo (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     (volume.restrict (Ioo (0 : ℝ) 1)).map μ.quantile = μ := by
-  have huniform : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
   have _ : IsProbabilityMeasure ((volume.restrict (Ioo (0 : ℝ) 1)).map μ.quantile) :=
-    (Measure.isProbabilityMeasure_map_iff (measurable_quantile μ).aemeasurable).mpr huniform
+    (Measure.isProbabilityMeasure_map_iff (measurable_quantile μ).aemeasurable).mpr inferInstance
   refine Measure.ext_of_Iic _ _ fun x ↦ ?_
   rw [Measure.map_apply (measurable_quantile μ) measurableSet_Iic,
     Measure.restrict_apply (measurable_quantile μ measurableSet_Iic), ← ofReal_cdf μ x]
@@ -1151,7 +1157,6 @@ theorem map_pi_quantile_volume_Ioo (P : Measure ℝ) [IsProbabilityMeasure P] (�
     [Fintype κ] :
     (Measure.pi fun _ : κ ↦ volume.restrict (Ioo (0 : ℝ) 1)).map
       (fun u i ↦ P.quantile (u i)) = Measure.pi fun _ : κ ↦ P := by
-  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
   rw [Measure.pi_map_pi fun _ ↦ (measurable_quantile P).aemeasurable]
   simp only [map_quantile_volume_Ioo P]
 

@@ -141,8 +141,17 @@ def leftDualOpIso : X.op.leftDual.Iso X.rightDual.op where
     intro x
     -- Both actions precompose with left multiplication by `a.unop`.
     let := X.op.leftDual.leftModule
-    exact (opDualCodomainEquiv_symm_apply X.right X.carrier (a • φ) x).trans
-      (opDualCodomainEquiv_symm_apply X.right X.carrier φ (a.unop • x)).symm
+    -- The precomposition rule for homModule uses the right action on X.op
+    -- and its commutation with the left action.
+    let := X.op.rightModule
+    let := X.op.commute
+    refine Eq.trans ?_ (X.rightDual_op_smul_apply a.unop _ x).symm
+    -- The isomorphism stores the additive equivalence. Expose the same map as a
+    -- semilinear equivalence so that opDualCodomainEquiv_symm_apply matches.
+    change (opDualCodomainEquiv X.right X.carrier).symm (a • φ) x =
+      (opDualCodomainEquiv X.right X.carrier).symm φ (a.unop • x)
+    rw [opDualCodomainEquiv_symm_apply, opDualCodomainEquiv_symm_apply,
+      OppositeDual.homModule_smul_apply, X.op_smul, MulOpposite.unop_op]
   map_right b := (opDualCodomainEquiv X.right X.carrier).symm.map_smulₛₗ (MulOpposite.op b)
 
 @[simp]
@@ -168,7 +177,7 @@ the corresponding right dual iterate, without any finiteness hypothesis. -/
 def leftDualIterateOpIso (X : Arrow.{u}) :
     (k : ℕ) → (leftDual^[k] X.op).Iso (rightDual^[k] X).op
   | 0 => Iso.refl X.op
-  | k + 1 => (X.leftDualOpIso.leftDualIterate k).trans (leftDualIterateOpIso X.rightDual k)
+  | k + 1 => (leftDualIterateOpIso X k).leftDual.trans (rightDual^[k] X).leftDualOpIso
 
 @[simp]
 theorem leftDualIterateOpIso_zero : X.leftDualIterateOpIso 0 = Iso.refl X.op := (rfl)
@@ -176,7 +185,7 @@ theorem leftDualIterateOpIso_zero : X.leftDualIterateOpIso 0 = Iso.refl X.op := 
 @[simp]
 theorem leftDualIterateOpIso_succ (k : ℕ) :
     X.leftDualIterateOpIso (k + 1) =
-      (X.leftDualOpIso.leftDualIterate k).trans (X.rightDual.leftDualIterateOpIso k) := (rfl)
+      (X.leftDualIterateOpIso k).leftDual.trans (rightDual^[k] X).leftDualOpIso := (rfl)
 
 /-- Finite dualization is invariant under passing to the opposite arrow. -/
 @[simp]

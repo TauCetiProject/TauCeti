@@ -89,6 +89,7 @@ isomorphic to its double right dual. -/
 theorem nonempty_iso_rightDual_rightDual (X : C) [Simple X] : Nonempty (X ≅ (Xᘁ)ᘁ) := by
   -- The coevaluation is nonzero, by the zigzag identity, so it has a retraction `r`.
   have := isSplitMono_of_nonzero_from_simple
+    (IsFiniteSemisimpleCategory.isSemisimpleObject (X ⊗ Xᘁ))
     (coevaluation_ne_zero (Y := Xᘁ) (Simple.not_isZero X))
   -- Frobenius reciprocity turns `r : X ⊗ Xᘁ ⟶ 𝟙_ C` into `g : X ⟶ Xᘁᘁ`, nonzero since `r` is.
   let r := retraction (η_ X Xᘁ)
@@ -115,7 +116,8 @@ omit [MonoidalPreadditive C] in
 `X ⊗ Y`, then `X` maps nontrivially to `U ⊗ Yᘁ`. -/
 theorem exists_nonzero_to_tensor_rightDual_of_nonzero_from_simple {U X Y : C} [Simple U]
     {f : U ⟶ X ⊗ Y} (hf : f ≠ 0) : ∃ g : X ⟶ U ⊗ Yᘁ, g ≠ 0 := by
-  obtain ⟨g, hg⟩ := exists_nonzero_from_simple_iff_exists_nonzero_to_simple.1 ⟨f, hf⟩
+  obtain ⟨g, hg⟩ := (exists_nonzero_from_simple_iff_exists_nonzero_to_simple
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _)).1 ⟨f, hf⟩
   have : (tensorRight Y).PreservesZeroMorphisms :=
     Functor.preservesZeroMorphisms_of_isLeftAdjoint _
   have h0 : ∀ {A B : C}, (0 : A ⟶ B) ▷ Y = 0 := fun {A B} ↦ (tensorRight Y).map_zero A B
@@ -123,11 +125,13 @@ theorem exists_nonzero_to_tensor_rightDual_of_nonzero_from_simple {U X Y : C} [S
   rw [← (tensorRightHomEquiv X Y Yᘁ U).symm_apply_apply g, h]
   simp [tensorRightHomEquiv, h0]
 
+omit [MonoidalPreadditive C] in
 /-- Right duality preserves simple constituents: a nonzero morphism from a simple object `U` to
 `Y` gives a nonzero morphism `Uᘁ ⟶ Yᘁ`. -/
 theorem exists_nonzero_rightDual_of_nonzero_from_simple {U Y : C} [Simple U] {f : U ⟶ Y}
     (hf : f ≠ 0) : ∃ g : Uᘁ ⟶ Yᘁ, g ≠ 0 := by
-  have := isSplitMono_of_nonzero_from_simple hf
+  have := isSplitMono_of_nonzero_from_simple
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) hf
   refine ⟨(retraction f)ᘁ, fun h ↦ CategoryTheory.id_ne_zero Uᘁ ?_⟩
   rw [← rightAdjointMate_id, ← IsSplitMono.id f, comp_rightAdjointMate, h, zero_comp]
 
@@ -155,6 +159,7 @@ namespace SplitK0
 
 variable [EssentiallySmall.{w} C]
 
+omit [MonoidalPreadditive C] in
 /-- The class of the representative of the dual simple class is the class of the right dual of the
 representative. -/
 @[simp]
@@ -247,12 +252,14 @@ theorem exists_fusionCoeff_pos_right (S U : SimpleClasses C) : ∃ T, 0 < fusion
   refine ⟨T, ?_⟩
   obtain ⟨f, hf⟩ := (simpleMultiplicities_apply_classOf_ne_zero_iff _ T.repr).1
     (by simpa [SimpleClasses.classOf_repr] using hT)
-  obtain ⟨r, hr⟩ := exists_nonzero_from_simple_iff_exists_nonzero_to_simple.1 ⟨f, hf⟩
+  obtain ⟨r, hr⟩ := (exists_nonzero_from_simple_iff_exists_nonzero_to_simple
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _)).1 ⟨f, hf⟩
   obtain ⟨g, hg⟩ : ∃ g : U.repr ⟶ S.repr ⊗ T.repr, g ≠ 0 :=
     ⟨tensorLeftHomEquiv U.repr S.repr S.reprᘁ T.repr r, fun h ↦ hr <| by
       rw [← (tensorLeftHomEquiv U.repr S.repr S.reprᘁ T.repr).symm_apply_apply r, h]
       simp [tensorLeftHomEquiv]⟩
-  obtain ⟨q, hq⟩ := exists_nonzero_from_simple_iff_exists_nonzero_to_simple.1 ⟨g, hg⟩
+  obtain ⟨q, hq⟩ := (exists_nonzero_from_simple_iff_exists_nonzero_to_simple
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _)).1 ⟨g, hg⟩
   rw [fusionCoeff_def]
   exact Module.finrank_pos_iff.2 ⟨⟨q, 0, hq⟩⟩
 

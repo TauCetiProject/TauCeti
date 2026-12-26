@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Functor.Category
 public import TauCeti.CategoryTheory.Category.QuiverTotal
 public import TauCeti.Combinatorics.Quiver.Prefunctor
+public import TauCeti.Geometry.Manifold.DeRham.Subcomplex
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 
 /-!
@@ -15,10 +16,13 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 
 For a quiver with smooth source and target on its total arrow manifold, invariant forms are the
 forms on objects satisfying `s*ω = t*ω`. They are closed under exterior differentiation and wedge
-products. The object and arrow manifolds may have different models; neither properness nor
-étaleness is needed for these operations.
+products; the real ones form a subcomplex of the de Rham complex of the objects
+(`TauCeti.Quiver.invariantSubcomplex`). The object and arrow manifolds may have
+different models; neither properness nor étaleness is needed for these operations.
 
-A prefunctor smooth on objects and total arrows pulls invariant forms back to invariant forms.
+A prefunctor smooth on objects and total arrows pulls invariant forms back to invariant forms;
+for rough forms, differentiability on objects and total arrows suffices
+(`Prefunctor.mpullback_left_mpullback_obj_eq_mpullback_right`).
 These pullbacks commute with differentiation, reverse composition, and agree for object maps joined
 by a smooth family of connecting arrows. In particular this applies to functors joined by a smooth
 natural transformation, not just a natural isomorphism. On groupoids it gives the
@@ -91,6 +95,20 @@ theorem invariantForms.mextDerivₗ_comp_mextDerivₗ :
   ext φ : 1
   exact Subtype.ext (LinearMap.congr_fun (TauCeti.mextDerivₗ_comp_mextDerivₗ I k) φ.val)
 
+variable (I J hs ht) in
+/-- The invariant real forms of a smooth presentation, as a subcomplex of the de Rham complex of the
+manifold of objects. For a proper étale groupoid presenting an orbifold, its cohomology
+`TauCeti.DeRhamSubcomplex.cohomology` is the de Rham cohomology of the orbifold. -/
+def invariantSubcomplex : DeRhamSubcomplex I C where
+  forms := invariantForms I J hs ht ℝ
+  mextDerivₗ_mem := mextDerivₗ_mem_invariantForms
+
+/-- The forms of the invariant subcomplex are the invariant forms. -/
+@[simp]
+theorem invariantSubcomplex_forms :
+    (invariantSubcomplex I J hs ht).forms k = invariantForms I J hs ht ℝ k :=
+  (rfl)
+
 /-- Wedge products, with any continuous bilinear coefficient pairing, preserve invariance. -/
 theorem wedgeWith_mem_invariantForms {V₁ V₂ V₃ : Type*} [NormedAddCommGroup V₁]
     [NormedSpace ℝ V₁] [NormedAddCommGroup V₂] [NormedSpace ℝ V₂]
@@ -111,6 +129,49 @@ theorem wedge_mem_invariantForms {l : ℕ} {φ : SmoothForm I C ℝ k}
   exact wedgeWith_mem_invariantForms _ hφ hη
 
 end TauCeti.Quiver
+
+namespace Prefunctor
+
+section Differentiable
+
+variable {E H A K E' H' A' K' C D : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  [NormedAddCommGroup A] [NormedSpace ℝ A] [TopologicalSpace K]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  [NormedAddCommGroup A'] [NormedSpace ℝ A'] [TopologicalSpace K']
+  [Quiver C] [Quiver D] [TopologicalSpace C] [TopologicalSpace D]
+  [TopologicalSpace (Quiver.Total C)] [TopologicalSpace (Quiver.Total D)]
+  [ChartedSpace H C] [ChartedSpace K (Quiver.Total C)]
+  [ChartedSpace H' D] [ChartedSpace K' (Quiver.Total D)]
+  {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ A K}
+  {I' : ModelWithCorners ℝ E' H'} {J' : ModelWithCorners ℝ A' K'}
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {k : ℕ}
+
+open TauCeti
+
+/-- **Pulling back invariant rough forms.** Let `Φ : C ⥤q D` be a prefunctor whose maps on objects
+and on total arrows are differentiable, between quivers with differentiable source and target
+maps. If a form `φ` on the objects of `D` is invariant, `s^*φ = t^*φ`, then so is its pullback
+`Φ^*φ` to the objects of `C`. -/
+theorem mpullback_left_mpullback_obj_eq_mpullback_right (Φ : C ⥤q D)
+    (hs : MDifferentiable J I (Quiver.Total.left : Quiver.Total C → C))
+    (ht : MDifferentiable J I (Quiver.Total.right : Quiver.Total C → C))
+    (hs' : MDifferentiable J' I' (Quiver.Total.left : Quiver.Total D → D))
+    (ht' : MDifferentiable J' I' (Quiver.Total.right : Quiver.Total D → D))
+    (hΦ : MDifferentiable I I' Φ.obj) (hΦ₁ : MDifferentiable J J' Φ.mapTotal)
+    {φ : RoughForm I' D V k}
+    (hφ : mpullback J' I' Quiver.Total.left φ = mpullback J' I' Quiver.Total.right φ) :
+    mpullback J I Quiver.Total.left (mpullback I I' Φ.obj φ) =
+      mpullback J I Quiver.Total.right (mpullback I I' Φ.obj φ) := by
+  -- `Φ.obj` carries the source and target of an arrow to those of its image.
+  have hl : Φ.obj ∘ Quiver.Total.left = Quiver.Total.left ∘ Φ.mapTotal := rfl
+  have hr : Φ.obj ∘ Quiver.Total.right = Quiver.Total.right ∘ Φ.mapTotal := rfl
+  rw [← mpullback_comp hs hΦ, ← mpullback_comp ht hΦ, hl, hr, mpullback_comp hΦ₁ hs',
+    mpullback_comp hΦ₁ ht', hφ]
+
+end Differentiable
+
+end Prefunctor
 
 namespace Prefunctor
 
@@ -141,15 +202,13 @@ theorem mpullback_mem_invariantForms (Φ : C ⥤q D) (hΦ : ContMDiff I I' ∞ �
     (hφ : φ ∈ TauCeti.Quiver.invariantForms I' J' hs' ht' V k) :
     SmoothForm.mpullback Φ.obj hΦ φ ∈ TauCeti.Quiver.invariantForms I J hs ht V k := by
   rw [TauCeti.Quiver.mem_invariantForms_iff] at hφ ⊢
-  -- The two composites are equal because a prefunctor preserves the endpoints of each arrow.
-  calc
-    _ = SmoothForm.mpullback _ hΦ₁ (SmoothForm.mpullback _ hs' φ) := by
-      rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
-      rfl
-    _ = SmoothForm.mpullback _ hΦ₁ (SmoothForm.mpullback _ ht' φ) := by rw [hφ]
-    _ = _ := by
-      rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
-      rfl
+  replace hφ := congrArg Subtype.val hφ
+  apply Subtype.ext
+  simp only [SmoothForm.coe_mpullback] at hφ ⊢
+  exact Φ.mpullback_left_mpullback_obj_eq_mpullback_right
+    (hs.mdifferentiable (by simp)) (ht.mdifferentiable (by simp))
+    (hs'.mdifferentiable (by simp)) (ht'.mdifferentiable (by simp))
+    (hΦ.mdifferentiable (by simp)) (hΦ₁.mdifferentiable (by simp)) hφ
 
 /-- Pullback on invariant forms induced by a prefunctor smooth on objects and total arrows. -/
 def invariantFormsPullback (Φ : C ⥤q D) (hΦ : ContMDiff I I' ∞ Φ.obj)

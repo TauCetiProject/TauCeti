@@ -34,10 +34,16 @@ that is exact on its search space terminates after at most `g` steps.
 ## Main definitions
 
 * `Matrix.krylov A r k`: the Krylov space `K_k(A, r)`.
+* `Matrix.krylovMatrix A x`: the matrix with columns `x, A x, …, A ^ (n - 1) x`.
+* `Matrix.aevalMulVecLin R A r`: the linear map `p ↦ p(A) r` on the polynomials over `R`.
 
 ## Main results
 
+* `Matrix.span_range_col_krylovMatrix`: the columns of the Krylov matrix span the Krylov space.
+* `Matrix.mul_krylovMatrix`: if `P A = B P`, then `P K(A, x) = K(B, P x)`.
+
 * `Matrix.mem_krylov_iff`: `K_k(A, r)` consists of the vectors `p(A) r` with `deg p < k`.
+* `Matrix.map_mulVecLin_krylov`: if `T A = B T`, then `T` maps `K_k(A, r)` onto `K_k(B, T r)`.
 * `Matrix.krylov_eq_of_krylov_succ_eq`: once two consecutive Krylov spaces agree, all later
   ones agree with them.
 * `Matrix.finrank_krylov`: `dim K_k(A, r) = min k g`, where `g = dim K_n(A, r)` is the grade.
@@ -62,6 +68,31 @@ namespace Matrix
 
 variable {ι R K : Type*} [Fintype ι] [DecidableEq ι]
 
+section AevalMulVec
+
+variable {S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+
+/-- A constant factor of a polynomial comes out of `p ↦ p(A) r` as a scalar. -/
+theorem aeval_C_mul_mulVec (A : Matrix ι ι S) (r : ι → S) (c : R) (p : R[X]) :
+    aeval A (C c * p) *ᵥ r = c • (aeval A p *ᵥ r) := by
+  rw [← smul_eq_C_mul, map_smul, smul_mulVec]
+
+variable (R) in
+/-- The linear map `p ↦ p(A) r` from the polynomials over `R` to the vectors, for a square matrix
+`A` and a vector `r` over an `R`-algebra. It maps `X ^ i` to the Krylov vector `A ^ i r`. -/
+noncomputable def aevalMulVecLin (A : Matrix ι ι S) (r : ι → S) : R[X] →ₗ[R] ι → S where
+  toFun p := aeval A p *ᵥ r
+  map_add' p q := by rw [map_add, add_mulVec]
+  map_smul' c p := by rw [map_smul, smul_mulVec, RingHom.id_apply]
+
+/-- The defining formula of `Matrix.aevalMulVecLin`. -/
+@[simp]
+theorem aevalMulVecLin_apply (A : Matrix ι ι S) (r : ι → S) (p : R[X]) :
+    aevalMulVecLin R A r p = aeval A p *ᵥ r :=
+  (rfl)
+
+end AevalMulVec
+
 section CommRing
 
 variable [CommRing R] (A : Matrix ι ι R) (r : ι → R)
@@ -75,7 +106,55 @@ def krylov (k : ℕ) : Submodule R (ι → R) :=
 theorem krylov_def (k : ℕ) :
     krylov A r k = span R (Set.range fun i : Fin k ↦ (A ^ (i : ℕ)) *ᵥ r) := (rfl)
 
-variable {A r}
+end CommRing
+
+section KrylovMatrix
+
+variable {n : ℕ}
+
+/-- The Krylov matrix `[x, A x, …, A ^ (n - 1) x]` of a square matrix `A` of order `n` and a
+vector `x`. -/
+def krylovMatrix [Semiring R] (A : Matrix (Fin n) (Fin n) R) (x : Fin n → R) :
+    Matrix (Fin n) (Fin n) R :=
+  Matrix.of fun i (j : Fin n) ↦ (A ^ (j : ℕ) *ᵥ x) i
+
+/-- The defining formula of `Matrix.krylovMatrix`. -/
+theorem krylovMatrix_def [Semiring R] (A : Matrix (Fin n) (Fin n) R) (x : Fin n → R) :
+    krylovMatrix A x = Matrix.of fun i (j : Fin n) ↦ (A ^ (j : ℕ) *ᵥ x) i :=
+  (rfl)
+
+/-- The entry `(i, j)` of the Krylov matrix is the `i`-th coordinate of `A ^ j x`. -/
+@[simp]
+theorem krylovMatrix_apply [Semiring R] (A : Matrix (Fin n) (Fin n) R) (x : Fin n → R)
+    (i j : Fin n) : krylovMatrix A x i j = (A ^ (j : ℕ) *ᵥ x) i :=
+  (rfl)
+
+/-- The `j`-th column of the Krylov matrix is `A ^ j x`. -/
+@[simp]
+theorem col_krylovMatrix [Semiring R] (A : Matrix (Fin n) (Fin n) R) (x : Fin n → R) (j : Fin n) :
+    (krylovMatrix A x).col j = A ^ (j : ℕ) *ᵥ x :=
+  funext fun i ↦ krylovMatrix_apply A x i j
+
+/-- The columns of the Krylov matrix of order `n` span the Krylov space `K_n(A, x)`. -/
+theorem span_range_col_krylovMatrix [CommRing R] (A : Matrix (Fin n) (Fin n) R) (x : Fin n → R) :
+    Submodule.span R (Set.range (krylovMatrix A x).col) = krylov A x n := by
+  rw [krylov_def, funext (col_krylovMatrix A x)]
+
+/-- If `P` intertwines `A` and `B`, that is `P A = B P`, then it maps the Krylov matrix of `A` at
+`x` to that of `B` at `P x`. -/
+theorem mul_krylovMatrix [Semiring R] {A B P : Matrix (Fin n) (Fin n) R} (h : P * A = B * P)
+    (x : Fin n → R) : P * krylovMatrix A x = krylovMatrix B (P *ᵥ x) := by
+  ext i j
+  have hpow : P * A ^ (j : ℕ) = B ^ (j : ℕ) * P := SemiconjBy.pow_right h j
+  rw [← col_apply (P * krylovMatrix A x) j i, col_mul_eq_mulVec_col, col_krylovMatrix]
+  rw [krylovMatrix_apply,
+    mulVec_mulVec, hpow, mulVec_mulVec]
+
+end KrylovMatrix
+
+section CommRing
+
+variable [CommRing R] {A : Matrix ι ι R} {r : ι → R}
 
 /-- `A ^ i r` lies in `K_k(A, r)` for `i < k`. -/
 theorem pow_mulVec_mem_krylov {i k : ℕ} (hi : i < k) : (A ^ i) *ᵥ r ∈ krylov A r k :=
@@ -154,6 +233,19 @@ theorem mulVec_mem_krylov_succ {k : ℕ} {v : ι → R} (hv : v ∈ krylov A r k
       simpa [mulVec_mulVec, ← pow_succ'] using
         pow_mulVec_mem_krylov (A := A) (r := r) (Nat.succ_lt_succ hi)
   exact h hv
+
+/-- If `T` intertwines `A` and `B`, `T A = B T`, then it maps `K_k(A, r)` onto `K_k(B, T r)`. -/
+theorem map_mulVecLin_krylov {κ : Type*} [Fintype κ] [DecidableEq κ] {B : Matrix κ κ R}
+    {T : Matrix κ ι R} (h : T * A = B * T) (r : ι → R) (k : ℕ) :
+    (krylov A r k).map T.mulVecLin = krylov B (T *ᵥ r) k := by
+  have hpow (i : ℕ) : T * A ^ i = B ^ i * T := by
+    induction i with
+    | zero => simp
+    | succ i ih => rw [pow_succ, ← Matrix.mul_assoc, ih, Matrix.mul_assoc, h, pow_succ,
+        Matrix.mul_assoc]
+  rw [krylov_def, krylov_def, map_span, ← Set.range_comp]
+  refine congrArg (fun f ↦ span R (Set.range f)) (funext fun i ↦ ?_)
+  simp only [Function.comp_apply, mulVecLin_apply, mulVec_mulVec, hpow]
 
 /-- Two consecutive Krylov spaces agree exactly when the next power `A ^ m r` already lies in
 `K_m(A, r)`. -/
@@ -276,6 +368,15 @@ theorem krylov_eq_of_finrank_le {k : ℕ} (hk : finrank K (krylov A r (Fintype.c
 theorem krylov_succ_eq_of_finrank_le {k : ℕ}
     (hk : finrank K (krylov A r (Fintype.card ι)) ≤ k) : krylov A r (k + 1) = krylov A r k :=
   (krylov_eq_of_finrank_le (hk.trans k.le_succ)).trans (krylov_eq_of_finrank_le hk).symm
+
+/-- Two consecutive Krylov spaces agree exactly when `k` is at least the grade `g` of `r`. -/
+theorem krylov_succ_eq_iff_finrank_le {k : ℕ} :
+    krylov A r (k + 1) = krylov A r k ↔ finrank K (krylov A r (Fintype.card ι)) ≤ k := by
+  refine ⟨fun h ↦ ?_, krylov_succ_eq_of_finrank_le⟩
+  have h1 := finrank_krylov A r (k + 1)
+  have h2 := finrank_krylov A r k
+  rw [h] at h1
+  omega
 
 /-- From the grade `g` of `r` on, the Krylov space `K_k(A, r)` is invariant under `A`. -/
 theorem mulVec_mem_krylov_of_finrank_le {k : ℕ}

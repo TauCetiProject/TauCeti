@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Character.Twist
+import TauCeti.LinearAlgebra.Exact
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.LinearCharacter.Extension
 
@@ -63,18 +64,26 @@ those components.
 * `Representation.charEigenspace_eq_invariants_charTwist`: `V^χ` is the space of invariants of the
   twist of `ρ` by `χ⁻¹`; `Representation.charEigenspace_one`: the trivial character gives the
   invariants.
+* `Representation.mem_charEigenspace_dual_iff`: a linear form `ψ` is a `χ`-eigenvector of the
+  contragredient iff `ψ(ρ(g) v) = χ(g)⁻¹ ψ(v)`.
 * `Representation.eq_zero_of_mem_charEigenspace_of_apply_eq_self`,
   `Representation.charEigenspace_eq_bot`: if `g` fixes a vector of `V^χ`, or acts trivially, and
   `χ(g) - 1` acts injectively on `V`, then that vector, or `V^χ`, is `0`.
 * `Representation.apply_mem_charEigenspace_of_forall_commute`: the eigensubmodule of the
   restriction along `ι : Δ →* G` is stable under the elements commuting with the image of `ι`.
 * `Representation.exists_mem_charEigenspace_of_apply_mem_span`: over a field, a nonzero vector
-  spanning a `G`-stable line lies in `V^χ` for some linear character `χ`.
+  spanning a `G`-stable line lies in `V^χ` for some linear character `χ`;
+  `Representation.finrank_charEigenspace_of_span_singleton_eq_top`: on a line with character `ψ`,
+  the `χ`-eigenspace has dimension `1` if `χ = ψ` and `0` otherwise.
+* `Representation.IntertwiningMap.finrank_charEigenspace_eq_add`: over a field in which `#G` is
+  invertible, `dim V^χ` is additive in short exact sequences with finite-dimensional middle term.
 * `Representation.charSum_apply_mem`, `Representation.charSum_apply_of_mem`,
   `Representation.charSum_comp_charSum`: `S_χ` lands in `V^χ`, is `#G` on `V^χ`, and squares to
   `#G • S_χ`.
 * `Representation.charSum_apply_eq_zero_of_mem_invariants`: over a domain, a nontrivial character
   sum kills invariant vectors.
+* `Representation.charSum_apply_mem_of_forall_sub_mem`: over a domain, a nontrivial character sum
+  of `v` lies in every submodule containing all the differences `ρ(g) v - v`.
 * `Representation.charSum_self_apply`, `Representation.charSum_sub_self_inv_apply`: the translation
   law and the Euler-factor identity.
 * `Representation.IntertwiningMap.map_charSum`: intertwining maps commute with character sums.
@@ -238,13 +247,23 @@ theorem charEigenspace_eq_invariants_charTwist :
     ρ.charEigenspace χ = (charTwist χ⁻¹ ρ).invariants := by
   ext v
   simp only [mem_charEigenspace_iff_inv_smul, mem_invariants, charTwist_apply_apply,
-    MonoidHom.inv_apply]
+    inv_apply]
 
 /-- The eigensubmodule of the trivial character is the space of invariants. -/
 @[simp]
 theorem charEigenspace_one : ρ.charEigenspace 1 = ρ.invariants := by
   ext v
   simp [mem_invariants]
+
+/-- **Eigenvectors of the contragredient.** A linear form `ψ` lies in the `χ`-eigensubmodule of
+the dual representation exactly when `ψ(ρ(g) v) = χ(g)⁻¹ ψ(v)` for every `g` and `v`. -/
+theorem mem_charEigenspace_dual_iff {ψ : Dual k V} :
+    ψ ∈ ρ.dual.charEigenspace χ ↔ ∀ g v, ψ (ρ g v) = (((χ g)⁻¹ : kˣ) : k) * ψ v := by
+  rw [mem_charEigenspace_iff]
+  refine ⟨fun h g v => ?_, fun h g => LinearMap.ext fun v => ?_⟩
+  · have := LinearMap.congr_fun (h g⁻¹) v
+    simpa [dual_apply, Dual.transpose_apply] using this
+  · simp [dual_apply, Dual.transpose_apply, h]
 
 end Group
 
@@ -295,17 +314,30 @@ theorem charSum_apply_of_mem_invariants {v : V} (hv : v ∈ ρ.invariants) :
   rw [mem_invariants] at hv
   simp [charSum_apply, hv, Finset.sum_smul]
 
+/-- **A nontrivial character sum lands in any submodule containing the differences
+`ρ(g) v - v`** when the coefficients form a domain: since `∑ g, χ(g)⁻¹ = 0`, the character sum is
+`S_χ(v) = ∑ g, χ(g)⁻¹ (ρ(g) v - v)`. For `W = ⊥` this is
+`Representation.charSum_apply_eq_zero_of_mem_invariants`. -/
+theorem charSum_apply_mem_of_forall_sub_mem [IsDomain k] (hχ : χ ≠ 1) {W : Submodule k V}
+    {v : V} (hv : ∀ g, ρ g v - v ∈ W) : ρ.charSum χ v ∈ W := by
+  have hχ' : (Units.coeHom k).comp χ⁻¹ ≠ 1 := fun h ↦ hχ <| MonoidHom.ext fun g ↦ by
+    simpa using DFunLike.congr_fun h g
+  have hsum := sum_hom_units_eq_zero _ hχ'
+  simp only [MonoidHom.coe_comp, Function.comp_apply, Units.coeHom_apply,
+    inv_apply] at hsum
+  have h : ρ.charSum χ v = ∑ g, (((χ g)⁻¹ : kˣ) : k) • (ρ g v - v) := by
+    simp only [charSum_apply, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hsum,
+      zero_smul, sub_zero]
+  rw [h]
+  exact W.sum_mem fun g _ ↦ W.smul_mem _ (hv g)
+
 /-- **A nontrivial character sum kills invariant vectors** when the coefficients form a domain,
 since then `∑ g, χ(g)⁻¹ = 0`. Over a ring with zero divisors this fails: for the group of order two
 acting trivially on `ZMod 8` and the character with value `3`, `S_χ(1) = 1 + 3 = 4`. -/
 theorem charSum_apply_eq_zero_of_mem_invariants [IsDomain k] (hχ : χ ≠ 1) {v : V}
     (hv : v ∈ ρ.invariants) : ρ.charSum χ v = 0 := by
-  have hχ' : (Units.coeHom k).comp χ⁻¹ ≠ 1 := fun h ↦ hχ <| MonoidHom.ext fun g ↦ by
-    simpa using DFunLike.congr_fun h g
-  have := sum_hom_units_eq_zero _ hχ'
-  simp only [MonoidHom.coe_comp, Function.comp_apply, Units.coeHom_apply,
-    MonoidHom.inv_apply] at this
-  rw [charSum_apply_of_mem_invariants ρ χ hv, this, zero_smul]
+  rw [mem_invariants] at hv
+  simpa using ρ.charSum_apply_mem_of_forall_sub_mem χ hχ (W := ⊥) fun g ↦ by simp [hv g]
 
 /-- **The character sum squares to the group order times itself**: `S_χ ∘ S_χ = #G • S_χ`. -/
 theorem charSum_comp_charSum : ρ.charSum χ ∘ₗ ρ.charSum χ = Nat.card G • ρ.charSum χ :=
@@ -316,7 +348,7 @@ theorem charSum_comp_charSum : ρ.charSum χ ∘ₗ ρ.charSum χ = Nat.card G �
 theorem charSum_self_apply (g : G) (v : V) :
     ρ.charSum χ (ρ g v) = (χ g : k) • ρ.charSum χ v := by
   have h := norm_self_apply (charTwist χ⁻¹ ρ) g v
-  rw [charTwist_apply_apply, map_smul, MonoidHom.inv_apply] at h
+  rw [charTwist_apply_apply, map_smul, inv_apply] at h
   rw [charSum, ← h, ← Units.smul_def, ← Units.smul_def, smul_inv_smul]
 
 /-- The translation law as an identity of operators: `S_χ ∘ ρ(g) = χ(g) S_χ`. -/
@@ -386,6 +418,20 @@ theorem exact_charEigenspaceMap (hG : IsUnit (Nat.card G : k)) {f : Intertwining
     rw [← hv]
     exact Subtype.ext <| (h _).2 ⟨v, rfl⟩
 
+/-- **Multiplicities are additive in short exact sequences.** Over a field in which `#G` is
+invertible, the dimensions of the `χ`-eigenspaces in a short exact sequence `0 → V → W → U → 0`
+with `W` finite-dimensional satisfy `dim W^χ = dim V^χ + dim U^χ`. -/
+theorem finrank_charEigenspace_eq_add {K V W U : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [AddCommGroup W] [Module K W] [FiniteDimensional K W] [AddCommGroup U] [Module K U]
+    {ρ : Representation K G V} {σ : Representation K G W} {τ : Representation K G U}
+    (χ : G →* Kˣ) (hG : IsUnit (Nat.card G : K)) {f : IntertwiningMap ρ σ}
+    {f' : IntertwiningMap σ τ} (hf : Function.Injective f) (hf' : Function.Surjective f')
+    (h : Function.Exact f f') :
+    finrank K (σ.charEigenspace χ) =
+      finrank K (ρ.charEigenspace χ) + finrank K (τ.charEigenspace χ) :=
+  (exact_charEigenspaceMap χ hG h).finrank_eq_add (charEigenspaceMap_injective χ hf)
+    (charEigenspaceMap_surjective χ hG hf')
+
 end IntertwiningMap
 
 end Exact
@@ -405,6 +451,27 @@ theorem exists_mem_charEigenspace_of_apply_mem_span {v : V} (hv : v ≠ 0)
   refine ⟨(ρ.eigenCharacter (smul_left_injective K hv)).comp f, (mem_charEigenspace_iff _ _).mpr ?_⟩
   intro g
   simpa [f] using (ρ.eigenCharacter_apply_smul (smul_left_injective K hv) (f g)).symm
+
+/-- **The multiplicity of a character in a line.** If a representation over a field is spanned by a
+nonzero vector `v` on which the group acts through the character `ψ`, then its `χ`-eigenspace is a
+line for `χ = ψ` and zero for `χ ≠ ψ`. -/
+theorem finrank_charEigenspace_of_span_singleton_eq_top {v : V} (hv : v ≠ 0)
+    (hspan : Submodule.span K {v} = ⊤) {ψ : G →* Kˣ} (hψ : v ∈ ρ.charEigenspace ψ)
+    (χ : G →* Kˣ) [Decidable (χ = ψ)] :
+    finrank K (ρ.charEigenspace χ) = if χ = ψ then 1 else 0 := by
+  split_ifs with h
+  · have htop : ρ.charEigenspace χ = ⊤ := by
+      rwa [eq_top_iff, ← hspan, Submodule.span_singleton_le_iff_mem, h]
+    rw [htop, ← hspan, finrank_span_singleton hv]
+  · have hbot : ρ.charEigenspace χ = ⊥ := by
+      refine (Submodule.eq_bot_iff _).2 fun w hw ↦ ?_
+      obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (hspan ▸ Submodule.mem_top (x := w))
+      by_contra hcv
+      refine h (MonoidHom.ext fun g ↦ Units.ext (smul_left_injective K hcv ?_))
+      have h1 := (mem_charEigenspace_iff ρ χ).1 hw g
+      rw [map_smul, (mem_charEigenspace_iff ρ ψ).1 hψ g, smul_comm] at h1
+      exact h1.symm
+    rw [hbot, finrank_bot]
 
 end StableLine
 

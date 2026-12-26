@@ -32,8 +32,9 @@ group `H¹(X, fM)`, the first cohomology of the kernel `fM` of `M ⟶ M/fM`, is 
 global section lifts if the reduction is surjective on global sections of every `gᵢ^* M`
 (`AlgebraicGeometry.Scheme.Modules.surjective_app_top_cokernel_π_of_cohomologyPullback`).
 
-This has the shape of the deformation step in the proof of the theorem of the cube, which is not
-formalized here. There `X = U ×_k V ×_k Spec A` for proper geometrically integral schemes `U`
+This has the shape of the deformation step in the proof of the theorem of the cube. The proof
+in `TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem` takes another route, without deformations.
+In the deformation proof `X = U ×_k V ×_k Spec A` for proper geometrically integral schemes `U`
 and `V` over a field `k` with rational points `u₀`, `v₀`, and an Artinian local `k`-algebra `A`
 with residue field `k`; `f ∈ A` is nonzero and killed by the maximal ideal, and the line bundle
 `L` is trivial modulo `f`. The obstruction lies in `H¹(X, fL)`. Because `X` is flat over `A` and

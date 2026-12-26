@@ -41,6 +41,8 @@ point `φ w = 1`, commutativity is not needed.
   `TauCeti.SchemePointTopology.isFirstOrderConstAt_inv_iff`: group operations preserve
   constancy to first order for analytic families, and inversion preserves and reflects it
   unconditionally.
+* `TauCeti.SchemePointTopology.IsAnalyticImmersionAt.const_mul`: left translation preserves
+  analytic immersions.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.isFirstOrderConstAt_of_zpow_of_apply_eq_one`:
   cancellation of powers for first-order constancy at the identity of any group scheme.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.isFirstOrderConstAt_of_zpow`,
@@ -202,6 +204,15 @@ theorem IsFirstOrderConstAt.zpow (hφ : IsAnalyticFamilyAt φ w)
   have h := (isFirstOrderConstAt_iff_isJet.1 hφc).zpow hφ n
   rw [← mapAlgHom_zpow] at h
   exact isFirstOrderConstAt_iff_isJet.2 h
+
+/-- **Left translation preserves analytic immersions.** If `φ` is an analytic immersion at `w`, so
+is `z ↦ a * φ z` for every point `a` of the group scheme. -/
+theorem IsAnalyticImmersionAt.const_mul (a : Points (R := 𝕜) A.hom)
+    (hφ : IsAnalyticImmersionAt φ w) : IsAnalyticImmersionAt (fun z ↦ a * φ z) w := by
+  have ha := (isAnalyticFamilyAt_const a w).mul hφ.isAnalyticFamilyAt
+  refine isAnalyticImmersionAt_iff.2 ⟨ha, fun u hu ↦ hφ.eq_zero ?_⟩
+  -- multiply back by `a⁻¹`
+  simpa using (isFirstOrderConstAt_const a⁻¹ w u).mul (isAnalyticFamilyAt_const _ w) ha hu
 
 /-- **Power cancellation at the identity of any group scheme.** If `φ` is analytic at `w` with
 `φ w = 1`, `(n : 𝕜) ≠ 0`, and `z ↦ φ z ^ n` is constant to first order at `w` in the direction `v`,

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.LinearAlgebra.Projectivization.Action
-public import TauCeti.Analysis.InnerProductSpace.QuaternionicStructure
+public import TauCeti.Analysis.InnerProductSpace.Isometry
 
 /-!
 # Transition probability between rays

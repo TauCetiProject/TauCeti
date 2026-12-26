@@ -47,12 +47,17 @@ trivialize its twisting sheaves.
   relative `Proj` of `A`.
 * `CategoryTheory.CommMon.restrictRelativeProjTwistingSheafIso A n U`: its restriction to the chart
   over an affine open `U` of `X` is the twisting sheaf `𝒪(n)` on `Proj (⨁ n, Γ(Aₙ, U))`.
+* `CategoryTheory.CommMon.relativeProjTwistingLineBundle A h n`: `𝒪(n)` as a line bundle, when the
+  degree-one standard opens cover every chart.
 
 ## Main results
 
 * `CategoryTheory.CommMon.pullback_relativeProjCover_f_mk_relativeProjTwistingSheaf`: the
   pullback of the class of `𝒪(n)` to the chart over an affine open `U` is the class of the
   twisting sheaf `𝒪(n)` of `Proj (⨁ n, Γ(Aₙ, U))`.
+* `CategoryTheory.CommMon.pullbackRelativeProjTwistingSheafIso_hom_app_pullbackSections`: the
+  isomorphism from the pullback of `𝒪(n)` to that twisting sheaf sends the pullback of a section to
+  its component on the chart.
 * `CategoryTheory.CommMon.bijective_twistingSheafMap_app_restrictGradedSections`: the map of
   twisting sheaves along a transition map of the charts of the relative `Proj` is bijective on
   sections over the locus where `f` is invertible.
@@ -137,15 +142,24 @@ theorem relativeProjTwistingSheafGlueData_transition_app
         Γ(Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n,
           colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W)) =
       Proj.twistingSheaf.comap _ (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i)
-        (A.colimit_ι_preimage_subset_comap_preimage i W) x := by
-  -- The section is presented on the chart rather than on its pushforward; `erw` identifies
-  -- these section types and the exposed chart object of the gluing datum.
-  erw [ModulesGlueData.transition_app_apply]
-  simp only [relativeProjTwistingSheafGlueData_map]
-  erw [Proj.twistingSheafMap_app]
-  exact Proj.twistingSheaf.res_comap (A.restrictGradedSectionsGradedHom
-    ((toOpensFunctor X).map i)) (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i)
-    (fun _ h ↦ h) _ x
+        (A.colimit_ι_preimage_subset_comap_preimage i W) x :=
+  have hi := A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i
+  -- The gluing datum presents the twisting sheaves of the charts as `obj` (`hM`, `hN`), and the
+  -- morphisms induced by restriction of sections as `functor.map i` (`hg`) and `map i` (`ht`).
+  -- A section of the pushforward of a module along `colimit.ι _ V` over `W` is by definition a
+  -- section of the module over `colimit.ι _ V ⁻¹ᵁ W` (`hx`). The preimage of `W` under the
+  -- composite `functor.map i ≫ colimit.ι _ V` is by definition the iterated preimage, where
+  -- `functor.map i` unfolds to `Proj.map _ hi` (`h`).
+  -- Unfolding these one at a time is much cheaper than unfolding them inside the sections.
+  eq_of_heq (ModulesGlueData.transition_app_heq (A.relativeProjTwistingSheafGlueData n) i W
+    (M := Proj.twistingSheaf (A.gradedSectionsGrading V.toOpens) n)
+    (N := Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n)
+    (g := Proj.map _ hi) (t := Proj.twistingSheafMap _ hi n)
+    (z := Proj.twistingSheaf.comap _ hi Set.Subset.rfl x)
+    (hM := rfl) (hN := rfl) (hg := A.relativeProjGluingData_functor_map i) (ht := .rfl)
+    (hx := .rfl) (hz := ConcreteCategory.congr_hom (Proj.twistingSheafMap_app _ hi _) x)
+    (h := congrArg (· ⁻¹ᵁ W) (colimit.w A.relativeProjGluingData.functor i).symm)
+    (hy := Proj.twistingSheaf.res_comap _ hi _ _ x))
 
 /-- The **twisting sheaf `𝒪(n)` on the relative `Proj`** of a graded algebra `A` on `X` with
 quasi-coherent homogeneous components, glued from the twisting sheaves `𝒪(n)` of the charts
@@ -211,6 +225,63 @@ theorem restrictRelativeProjTwistingSheafIso_hom (n : ℤ)
       (A.relativeProjTwistingSheafGlueData n).restrictGluedHom U :=
   ModulesGlueData.restrictGluedIso_hom _ _ U
 
+/-- Pulling back the twisting sheaf of relative `Proj` to a chart over an affine open of the
+base gives the twisting sheaf of that chart. -/
+noncomputable def pullbackRelativeProjTwistingSheafIso (n : ℤ) (U : X.AffineZariskiSite) :
+    (Scheme.Modules.pullback (A.relativeProjCover.f U)).obj (A.relativeProjTwistingSheaf n) ≅
+      Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n :=
+  (Scheme.Modules.restrictFunctorIsoPullback (A.relativeProjCover.f U)).symm.app _ ≪≫
+    A.restrictRelativeProjTwistingSheafIso n U
+
+/-- The pullback comparison is adjoint to the projection onto the chart over an affine open
+of the base. -/
+theorem pullbackRelativeProjTwistingSheafIso_hom (n : ℤ) (U : X.AffineZariskiSite) :
+    (A.pullbackRelativeProjTwistingSheafIso n U).hom =
+      ((Scheme.Modules.pullbackPushforwardAdjunction (A.relativeProjCover.f U)).homEquiv
+        _ _).symm ((A.relativeProjTwistingSheafGlueData n).π U) := by
+  rw [pullbackRelativeProjTwistingSheafIso, restrictRelativeProjTwistingSheafIso]
+  -- The formula holds for the glued module along `colimit.ι _ U`. By definition,
+  -- `relativeProjTwistingSheaf n` is the glued module (`hM`), `colimit.ι _ U` is the chart
+  -- `relativeProjCover.f U` (`hf`), and the module of the gluing datum over `U` is the twisting
+  -- sheaf of the chart (`hN`). Comparing the data of the transposes one at a time avoids unfolding
+  -- the adjunctions.
+  exact eq_of_heq ((heq_of_eq
+    (ModulesGlueData.restrictFunctorIsoPullback_symm_app_trans_restrictGluedIso_hom _
+      (A.bijective_relativeProjTwistingSheafGlueData_map_app n) U)).trans
+    (Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_symm_heq (hX := rfl) (hY := rfl)
+      (hf := .rfl) (hM := heq_of_eq (A.relativeProjTwistingSheaf_def n).symm) (hN := .rfl)
+      (hx := .rfl)))
+
+/-- On the pullback of a section `s` of `𝒪(n)` to a chart of the relative `Proj`, the pullback
+comparison is the component of `s` on that chart. -/
+@[simp]
+theorem pullbackRelativeProjTwistingSheafIso_hom_app_pullbackSections (n : ℤ)
+    (U : X.AffineZariskiSite) (W : A.relativeProj.Opens)
+    (s : Γ(A.relativeProjTwistingSheaf n, W)) :
+    (A.pullbackRelativeProjTwistingSheafIso n U).hom.app (A.relativeProjCover.f U ⁻¹ᵁ W)
+        ((A.relativeProjCover.f U).pullbackSections (A.relativeProjTwistingSheaf n) W s) =
+      ((A.relativeProjTwistingSheafGlueData n).π U).app W s := by
+  rw [pullbackRelativeProjTwistingSheafIso_hom, ← Scheme.Hom.pullbackSectionsLE_self]
+  -- the restriction along `homOfLE le_rfl` that remains is the identity
+  exact (Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_symm_app_pullbackSectionsLE
+    _ _ W _ le_rfl s).trans (Functor.map_id_apply ..)
+
+/-- The projection of `𝒪(n)` to a chart of the relative `Proj` is adjoint to an
+isomorphism from its pullback to the twisting sheaf of that chart. -/
+theorem isIso_homEquiv_symm_π (n : ℤ) (U : X.AffineZariskiSite) :
+    IsIso (((Scheme.Modules.pullbackPushforwardAdjunction (A.relativeProjCover.f U)).homEquiv
+      (A.relativeProjTwistingSheaf n)
+      (Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n)).symm
+        ((A.relativeProjTwistingSheafGlueData n).π U)) :=
+  -- `relativeProjTwistingSheaf n` is the glued module (`hM`), and the twisting sheaf of the chart
+  -- is by definition the module of the gluing datum over `U` (`hN`).
+  (congrArg (fun q ↦ IsIso q) (eq_of_heq ((heq_of_eq
+    (A.pullbackRelativeProjTwistingSheafIso_hom n U)).trans
+      (Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_symm_heq (hX := rfl) (hY := rfl)
+        (hf := .rfl) (hM := heq_of_eq (A.relativeProjTwistingSheaf_def n).symm) (hN := .rfl)
+        (hx := .rfl))))).mp
+    (Iso.isIso_hom _)
+
 open TauCeti.AlgebraicGeometry in
 /-- **The twisting sheaf `𝒪(n)` of a relative `Proj` restricts to `𝒪(n)` on each chart**: the
 pullback of the class of `𝒪(n)` along the chart `Proj (⨁ n, Γ(Aₙ, U)) ⟶ Proj_X(A)` over an affine
@@ -225,9 +296,7 @@ theorem pullback_relativeProjCover_f_mk_relativeProjTwistingSheaf (U : X.AffineZ
   rw [LineBundleClass.pullback_mk]
   -- the chart index type `A.relativeProjCover.I₀` is `X.AffineZariskiSite` only up to unfolding,
   -- so `mk_eq_mk_iff` is applied as a term rather than rewritten
-  exact LineBundleClass.mk_eq_mk_iff.mpr
-    ⟨(Scheme.Modules.restrictFunctorIsoPullback _).symm.app _ ≪≫
-      A.restrictRelativeProjTwistingSheafIso n U⟩
+  exact LineBundleClass.mk_eq_mk_iff.mpr ⟨A.pullbackRelativeProjTwistingSheafIso n U⟩
 
 /-- **The twisting sheaves of a relative `Proj` are quasi-coherent**: their restrictions to the
 charts are the twisting sheaves of the charts, which are quasi-coherent. -/
@@ -260,6 +329,14 @@ theorem isInvertible_relativeProjTwistingSheaf_of_iSup_eq_top
       (Proj.isInvertible_twistingSheaf_of_iSup_eq_top
         (fun f : A.gradedSectionsGrading U.toOpens 1 ↦ (f : ⨁ n, Γ(A.X n, U.toOpens)))
         (fun f ↦ f.property) (h U.toOpens U.property) n)
+
+/-- The twisting sheaf `𝒪(n)` of a relative `Proj` as a line bundle, when the standard opens of the
+elements of degree one cover every chart. -/
+noncomputable abbrev relativeProjTwistingLineBundle
+    (h : ∀ U : X.Opens, IsAffineOpen U →
+      ⨆ f : A.gradedSectionsGrading U 1, Proj.basicOpen (A.gradedSectionsGrading U) f = ⊤)
+    (n : ℤ) : TauCeti.AlgebraicGeometry.InvertibleSheaf A.relativeProj :=
+  ⟨A.relativeProjTwistingSheaf n, A.isInvertible_relativeProjTwistingSheaf_of_iSup_eq_top h n⟩
 
 /-- **The twisting sheaves of a relative `Proj` are invertible** when `A` is generated in degree
 one: over every affine open `U` of `X`, the ring `⨁ n, Γ(Aₙ, U)` is generated by its degree-one

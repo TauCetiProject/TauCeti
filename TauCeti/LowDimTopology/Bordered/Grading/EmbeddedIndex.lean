@@ -141,7 +141,7 @@ theorem domainGrading_eq_mk_mul_prod (χ : Region → ℤ) (x y : H.Generator) {
         (ρ.map StrandDiagram.grading).prod := by
   refine StrandGradingGroup.ext ?_ ?_
   · simp only [domainGrading_maslov, mul_maslov, mk_maslov, mk_boundary, map_zero,
-      AddMonoidHom.zero_apply, embeddedIndex_def]
+      zero_apply, embeddedIndex_def]
     ring
   · simp only [domainGrading_boundary, mul_boundary, mk_boundary, zero_add, boundary_list_prod,
       List.map_map, Function.comp_def, StrandDiagram.grading_boundary, hρ]

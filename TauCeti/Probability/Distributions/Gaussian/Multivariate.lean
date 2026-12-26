@@ -11,11 +11,16 @@ public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Moments.Covariance.Basic
 public import TauCeti.Probability.Moments.CrossCovariance
+public import TauCeti.Probability.Moments.CenteredCovariance
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.InnerProductSpace.LinearMap
 
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Kernel.MeasurableLIntegral
 import TauCeti.MeasureTheory.Group.Convolution.Integrable
+import TauCeti.MeasureTheory.Function.RankOne
+import Mathlib.Analysis.InnerProductSpace.Adjoint
 
 /-!
 # The covariance matrix of a multivariate Gaussian
@@ -41,16 +46,22 @@ Kolmogorov extension.
 * `TauCeti.Probability.integral_norm_sub_sq_multivariateGaussian` and
   `TauCeti.Probability.lintegral_ofReal_norm_sub_sq_multivariateGaussian`: `E‖X - m‖² = tr S` for
   a positive-semidefinite covariance parameter `S`, as a Bochner and as a lower Lebesgue integral.
+* `TauCeti.Probability.integral_rankOne_sub_multivariateGaussian`: the integral of
+  `(x - m) ⊗ (x - m)` against `N(m, S)` is the operator of `S`.
 * `TauCeti.Probability.integral_norm_sq_conv_multivariateGaussian_smul_one`: along the heat flow
   `μ ∗ N(0, t • 1)` the second moment is `∫ ‖x‖² dμ + t d`.
 * `TauCeti.Probability.integrable_sub_mul_apply_of_memLp`: under a Gaussian law, a shifted
   coordinate `x i - θ i`, for any `θ`, times a coordinate of an `L²` vector field is integrable.
 * `TauCeti.Probability.ae_eval_ne_multivariateGaussian`: a coordinate of a multivariate Gaussian
-  vector with nonzero variance almost surely avoids any given value.
+  vector with nonzero variance almost surely avoids any given value, and
+  `TauCeti.Probability.ae_inner_ne_multivariateGaussian` does the same for a linear functional.
 * `TauCeti.Probability.eq_multivariateGaussian_covMatrix` writes every Gaussian measure on a
   Euclidean space as the multivariate Gaussian with its mean and covariance matrix.
 * `TauCeti.Probability.integral_of_hasLaw_multivariateGaussian` gives the Bochner mean of a
   random variable with a multivariate Gaussian law.
+* `TauCeti.Probability.measurePreserving_toLp_pi_gaussianReal` and
+  `TauCeti.Probability.measurePreserving_ofLp_stdGaussian`: the coordinate maps between `ι → ℝ` and
+  `EuclideanSpace ℝ ι` preserve the standard Gaussian laws.
 * `TauCeti.Probability.multivariateGaussian_zero_eq_map_stdGaussian_sqrt` writes the centred law as
   an image
   of the standard Gaussian.
@@ -87,7 +98,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
-open scoped MatrixOrder Matrix.Norms.L2Operator RealInnerProductSpace
+open scoped Matrix MatrixOrder Matrix.Norms.L2Operator RealInnerProductSpace
 
 namespace TauCeti.Probability
 
@@ -185,6 +196,27 @@ theorem integral_norm_sub_sq_multivariateGaussian [Fintype ι] [DecidableEq ι] 
     IsGaussian.memLp_two_id m, integral_id_multivariateGaussian,
     covMatrix_multivariateGaussian m hS, sub_self, norm_zero, zero_pow two_ne_zero, zero_add]
 
+/-- The covariance operator of a multivariate Gaussian: the integral of the rank-one operator
+`(x - m) ⊗ (x - m)`, that is `w ↦ ⟪x - m, w⟫ • (x - m)`, against `N(m, S)` with `S` positive
+semidefinite is the operator of `S` on Euclidean space. -/
+theorem integral_rankOne_sub_multivariateGaussian [Fintype ι] [DecidableEq ι]
+    (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosSemidef) :
+    ∫ x, InnerProductSpace.rankOne ℝ (x - m) (x - m) ∂multivariateGaussian m S =
+      Matrix.toEuclideanCLM (𝕜 := ℝ) S := by
+  have hL2 : MemLp id 2 (multivariateGaussian m S) := IsGaussian.memLp_id _ 2 (by simp)
+  have h := integral_rankOne_sub_integral _ hL2
+  simp only [id, integral_id_multivariateGaussian] at h
+  rw [h]
+  ext1 w
+  refine ext_inner_right ℝ fun v ↦ ?_
+  rw [inner_centeredCovariance_id_eq_covarianceBilin,
+    covarianceBilin_multivariateGaussian hS, ← ContinuousLinearMap.coe_coe,
+    Matrix.coe_toEuclideanCLM_eq_toEuclideanLin]
+  simp only [EuclideanSpace.inner_eq_star_dotProduct, Matrix.toLpLin_apply, star_trivial]
+  -- The covariance parameter is symmetric.
+  rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, dotProduct_comm,
+    ← Matrix.conjTranspose_eq_transpose_of_trivial, hS.1.eq]
+
 /-- Along the heat flow the second moment grows linearly: for a probability measure `μ` with a
 finite second moment and `t ≥ 0`, the second moment of `μ ∗ N(0, t • 1)`, the law of `X + √t Z`
 for `X ∼ μ` and an independent standard Gaussian `Z`, is `∫ ‖x‖² dμ + t d`. -/
@@ -240,15 +272,25 @@ theorem integral_eval_multivariateGaussian [Fintype ι] [DecidableEq ι] (m : Eu
   simpa using (EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_comm
     (IsGaussian.integrable_id (μ := multivariateGaussian m S))
 
+/-- A linear functional `⟪t, x⟫` of a multivariate Gaussian vector with nonzero variance
+`t ⬝ᵥ S *ᵥ t` almost surely avoids any given value. -/
+theorem ae_inner_ne_multivariateGaussian [Fintype ι] [DecidableEq ι]
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (m : EuclideanSpace ℝ ι) {t : EuclideanSpace ℝ ι}
+    (ht : t ⬝ᵥ S *ᵥ t ≠ 0) (c : ℝ) : ∀ᵐ x ∂multivariateGaussian m S, ⟪t, x⟫ ≠ c := by
+  have h0 : 0 ≤ t ⬝ᵥ S *ᵥ t := by simpa only [star_trivial] using hS.dotProduct_mulVec_nonneg t
+  have := nullSingletonClass_gaussianReal (μ := ⟪t, m⟫) (v := (t ⬝ᵥ S *ᵥ t).toNNReal)
+    (by simpa using h0.lt_of_ne' ht)
+  exact (measurePreserving_inner_multivariateGaussian hS t).quasiMeasurePreserving.ae
+    (Measure.ae_ne _ c)
+
 /-- A coordinate of a multivariate Gaussian vector with nonzero variance almost surely avoids
 any given value. -/
 theorem ae_eval_ne_multivariateGaussian [Fintype ι] [DecidableEq ι]
     {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (m : EuclideanSpace ℝ ι) {i : ι} (hi : S i i ≠ 0)
     (c : ℝ) : ∀ᵐ x ∂multivariateGaussian m S, x i ≠ c := by
-  have := nullSingletonClass_gaussianReal (μ := m i) (v := (S i i).toNNReal)
-    (by simpa using hS.diag_nonneg.lt_of_ne' hi)
-  exact (measurePreserving_eval_multivariateGaussian hS).quasiMeasurePreserving.ae
-    (Measure.ae_ne _ c)
+  simpa [EuclideanSpace.inner_single_left] using
+    ae_inner_ne_multivariateGaussian hS m (t := EuclideanSpace.single i 1)
+    (by simpa using hi) c
 
 /-- Each coordinate of a finite Gaussian family has the prescribed mean, without any
 hypothesis on the covariance parameter. -/
@@ -268,6 +310,20 @@ theorem integral_of_hasLaw_multivariateGaussian [Fintype ι] [DecidableEq ι]
     {S : Matrix ι ι ℝ} (hX : HasLaw X (multivariateGaussian m S) P) :
     ∫ ω, X ω ∂P = m := by
   rw [hX.integral_eq, integral_id_multivariateGaussian]
+
+/-- The coordinate identification `WithLp.toLp 2` carries the product of standard real Gaussians
+to the standard Gaussian law on `EuclideanSpace ℝ ι`. -/
+theorem measurePreserving_toLp_pi_gaussianReal [Fintype ι] :
+    MeasurePreserving (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι)
+      (Measure.pi fun _ : ι ↦ gaussianReal 0 1) (stdGaussian (EuclideanSpace ℝ ι)) :=
+  ⟨by fun_prop, map_pi_eq_stdGaussian⟩
+
+/-- The coordinate map `WithLp.ofLp` carries the standard Gaussian law on `EuclideanSpace ℝ ι` to
+the product of standard real Gaussians. -/
+theorem measurePreserving_ofLp_stdGaussian [Fintype ι] :
+    MeasurePreserving (WithLp.ofLp : EuclideanSpace ℝ ι → ι → ℝ)
+      (stdGaussian (EuclideanSpace ℝ ι)) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) :=
+  measurePreserving_toLp_pi_gaussianReal.symm (MeasurableEquiv.toLp 2 (ι → ℝ))
 
 /-- A multivariate Gaussian is the affine image of independent standard real Gaussians
 under the square root of its covariance parameter. This includes singular and invalid parameters. -/
@@ -534,9 +590,8 @@ theorem _root_.ProbabilityTheory.HasGaussianLaw.hasLaw_multivariateGaussian
     {X : Ω → EuclideanSpace ℝ ι} {m : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ}
     (hX : HasGaussianLaw X P) (hm : ∫ ω, X ω ∂P = m) (hS : HasCrossCov P X X S) :
     HasLaw X (multivariateGaussian m S) P := by
-  have := hX.isProbabilityMeasure
   have := hX.isGaussian_map
-  have hcov : covMatrix (P.map X) = S := (hS.eq_covMatrix_map hX.memLp_two).symm
+  have hcov : covMatrix (P.map X) = S := (hS.eq_covMatrix_map hX.aemeasurable).symm
   have hmean : ∫ x, x ∂P.map X = m := by
     rw [integral_map hX.aemeasurable (by fun_prop), hm]
   refine ⟨hX.aemeasurable, ?_⟩

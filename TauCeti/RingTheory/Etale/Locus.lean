@@ -10,9 +10,11 @@ public import Mathlib.RingTheory.Etale.Locus
 public import Mathlib.RingTheory.Smooth.Fiber
 public import Mathlib.RingTheory.Smooth.Flat
 public import TauCeti.RingTheory.Unramified.LocalRing
+import Mathlib.RingTheory.Localization.Integral
+import Mathlib.FieldTheory.Perfect
 import Mathlib.RingTheory.Etale.Field
 import Mathlib.RingTheory.Flat.TorsionFree
-import Mathlib.RingTheory.Localization.LocalizationLocalization
+import TauCeti.RingTheory.Flat.Localization
 import TauCeti.RingTheory.Smooth.Fiber.Basic
 
 /-!
@@ -53,6 +55,8 @@ at `q`; with formal unramifiedness it is étale over `R` at `q`.
   domain `R` and a separable extension of fraction fields.
 * `Algebra.exists_etale_away_of_formallyEtale`: if moreover `S` is finitely presented over `R`,
   then `S[1/δ]` is étale over `R` for some nonzero `δ : S`.
+* `Algebra.exists_etale_away_of_isAlgebraic`: in characteristic zero, this holds for a domain `S`
+  algebraic and faithful over `R`, since the extension of fraction fields is separable.
 
 ## References
 
@@ -62,8 +66,9 @@ at `q`; with formal unramifiedness it is étale over `R` at `q`.
   from flatness and a smooth fibre.
 * [The Stacks Project, Lemma 58.21.4 (0BMB)](https://stacks.math.columbia.edu/tag/0BMB), purity of
   the branch locus, whose proof starts from the case of dimension one.
-* `Algebra.isEtaleAt_bot_of_formallyEtale`, `Algebra.isEtaleAt_bot_of_isSeparable` and
-  `Algebra.exists_etale_away_of_formallyEtale` are adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0,
+* `Algebra.isEtaleAt_bot_of_formallyEtale`, `Algebra.isEtaleAt_bot_of_isSeparable`,
+  `Algebra.exists_etale_away_of_formallyEtale` and `Algebra.exists_etale_away_of_isAlgebraic` are
+  adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0,
   Copyright 2026 Anthropic, PBC), file `src/Lib/Cohomology/PointClass/LinearIndependence.lean`
   (`exists_etale_away_of_isAlgebraic`), through the closed TauCetiProject/TauCeti#52226 by
   weiwensangsang.
@@ -81,16 +86,7 @@ theorem IsEtaleAt.flat_localization [FinitePresentation R S] (q : Ideal S) [q.Is
     [IsEtaleAt R q] : Module.Flat R (Localization.AtPrime q) := by
   obtain ⟨f, hfq, _⟩ := exists_etale_of_isEtaleAt (R := R) q
   have h : Submonoid.powers f ≤ q.primeCompl := Submonoid.powers_le.mpr hfq
-  let := IsLocalization.localizationAlgebraOfSubmonoidLe (Localization.Away f)
-    (Localization.AtPrime q) _ _ h
-  have := IsLocalization.localization_isScalarTower_of_submonoid_le (Localization.Away f)
-    (Localization.AtPrime q) _ _ h
-  have := IsLocalization.isLocalization_of_submonoid_le (Localization.Away f)
-    (Localization.AtPrime q) _ _ h
-  have : Module.Flat (Localization.Away f) (Localization.AtPrime q) :=
-    IsLocalization.flat _ (q.primeCompl.map (algebraMap S (Localization.Away f)))
-  have : IsScalarTower R (Localization.Away f) (Localization.AtPrime q) := .to₁₃₄ _ S _ _
-  exact .trans R (Localization.Away f) _
+  exact .of_isLocalization_of_le h (Localization.Away f) (Localization.AtPrime q)
 
 attribute [local instance] FormallyEtale.of_formallyUnramified_of_field in
 /-- If `S` is finitely presented over `R`, unramified at a prime `q`, and `S_q` is flat over `R`,
@@ -163,6 +159,22 @@ theorem exists_etale_away_of_formallyEtale (L : Type*) [FinitePresentation R S] 
   have : IsEtaleAt R (⊥ : Ideal S) := isEtaleAt_bot_of_formallyEtale L
   obtain ⟨δ, hδ, het⟩ := exists_etale_of_isEtaleAt (R := R) (⊥ : Ideal S)
   exact ⟨δ, by simpa [Ideal.mem_bot] using hδ, het⟩
+
+attribute [local instance] FractionRing.liftAlgebra in
+/-- In characteristic zero, a domain `S` of finite presentation, algebraic and faithful over `R`,
+becomes étale over `R` after inverting a nonzero `δ : S`: the extension of fraction fields is
+separable. Faithfulness makes `R` a domain. -/
+theorem exists_etale_away_of_isAlgebraic [CharZero R] [IsDomain S] [FaithfulSMul R S]
+    [FinitePresentation R S] (h_alg : Algebra.IsAlgebraic R S) :
+    ∃ δ : S, δ ≠ 0 ∧ Etale R (Localization.Away δ) := by
+  have : IsDomain R := (FaithfulSMul.algebraMap_injective R S).isDomain (algebraMap R S)
+  have : Algebra.IsAlgebraic (FractionRing R) (FractionRing S) :=
+    IsFractionRing.comap_isAlgebraic_iff.mp
+      ((IsFractionRing.isAlgebraic_iff' R S (FractionRing S)).mp h_alg)
+  have : FormallyEtale (FractionRing R) (FractionRing S) := .of_isSeparable _ _
+  have : FormallyEtale R (FractionRing R) := .of_isLocalization (nonZeroDivisors R)
+  have : FormallyEtale R (FractionRing S) := .comp R (FractionRing R) _
+  exact exists_etale_away_of_formallyEtale (FractionRing S)
 
 /-- If `S_f` is formally étale over `R`, then `S` is étale over `R` at every prime not containing
 `f`. -/

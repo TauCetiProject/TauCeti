@@ -12,7 +12,6 @@ public import TauCeti.Analysis.InnerProductSpace.BorelCalculus.DiagonalMeasure
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.DominatedConvergence
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Representation.OfRepresentation
 public import TauCeti.MeasureTheory.MeasurableSpace.Subtype
-import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
 # The Borel functional calculus of a normal operator
@@ -49,10 +48,10 @@ commutes with every spectral projection, equivalently with every value of the Bo
 * `ContinuousLinearMap.spectrumId` and `ContinuousLinearMap.borelCalculus_spectrumId`: the
   coordinate function on the spectrum and its Borel calculus recovering `a`.
 * `ContinuousLinearMap.borelCalculus_indicator`: indicators give the spectral projections.
-* `ContinuousLinearMap.exists_seq_tendsto_borelCalculus_ofSimpleFunc`: `a` is the norm limit of
-  finite sums `∑ c • P(B_c)` of spectral projections with `c` in the spectrum.
 * `ContinuousLinearMap.eq_spectralPVM_iff`: uniqueness of the spectral measure.
 * `ContinuousLinearMap.spectralPVM_proj_eq_zero_iff`: the spectral measure has full support.
+* `ContinuousLinearMap.borelCalculus_apply_of_apply_eq_smul`: on eigenvectors the calculus acts
+  by the value of the symbol at the eigenvalue.
 * `ContinuousLinearMap.mul_spectralPVM_proj_preimage_singleton`,
   `ContinuousLinearMap.spectralPVM_proj_preimage_singleton_apply_eq_self_iff`,
   `ContinuousLinearMap.range_spectralPVM_proj_preimage_singleton`,
@@ -175,35 +174,6 @@ theorem borelCalculus_indicator {B : Set (spectrum ℂ a)} (hB : MeasurableSet B
     a.borelCalculus (BoundedBorelFunction.indicator B hB 1) = a.spectralPVM.proj B hB :=
   a.spectralPVM.integral_indicator hB
 
-/-- **Approximation by finite spectral sums.** A normal operator `a` is the norm limit of the Borel
-calculi of simple functions on its spectrum that take their values in the spectrum, that is of
-finite sums `∑ c • P(B_c)` of spectral projections with `c ∈ spectrum ℂ a`
-(`ProjValMeasure.integral_ofSimpleFunc`). -/
-theorem exists_seq_tendsto_borelCalculus_ofSimpleFunc :
-    ∃ s : ℕ → SimpleFunc (spectrum ℂ a) ℂ, (∀ n z, s n z ∈ spectrum ℂ a) ∧
-      Tendsto (fun n ↦ a.borelCalculus (BoundedBorelFunction.ofSimpleFunc (s n))) atTop (𝓝 a) := by
-  -- On a zero space the spectrum is empty and every operator is `0`.
-  rcases subsingleton_or_nontrivial H with hH | hH
-  · refine ⟨fun _ ↦ SimpleFunc.const _ 0, fun n z ↦ absurd z.property (by simp), ?_⟩
-    simpa only [Subsingleton.elim _ a] using tendsto_const_nhds
-  obtain ⟨y₀, h₀⟩ := spectrum.nonempty a
-  refine ⟨fun n ↦ SimpleFunc.approxOn Subtype.val measurable_subtypeVal _ y₀ h₀ n,
-    fun n z ↦ SimpleFunc.approxOn_mem _ h₀ n z, ?_⟩
-  -- The simple approximants of the coordinate function converge to it uniformly.
-  have hlim : Tendsto (fun n ↦ BoundedBorelFunction.ofSimpleFunc
-      (SimpleFunc.approxOn Subtype.val measurable_subtypeVal _ y₀ h₀ n)) atTop
-      (𝓝 a.spectrumId) := by
-    simp only [spectrumId_eq_ofContinuousMap, BoundedBorelFunction.tendsto_iff_tendstoUniformly,
-      BoundedBorelFunction.coe_ofSimpleFunc, BoundedBorelFunction.coe_ofContinuousMap,
-      ContinuousMap.coe_restrict, ContinuousMap.coe_id]
-    exact SimpleFunc.tendstoUniformly_approxOn measurable_subtypeVal h₀
-      (spectrum.isCompact (𝕜 := ℂ) a).totallyBounded fun z ↦ subset_closure z.property
-  have hcont : Continuous a.borelCalculus := by
-    rw [← integral_spectralPVM]
-    exact a.spectralPVM.continuous_integral
-  have := (hcont.tendsto _).comp hlim
-  rwa [borelCalculus_spectrumId] at this
-
 /-- Diagonal matrix elements of the Borel calculus are integrals against the diagonal measures:
 `⟪ξ, f(a) ξ⟫ = ∫ f dμ_ξ`. -/
 theorem inner_borelCalculus_self (f : BoundedBorelFunction (spectrum ℂ a)) (ξ : H) :
@@ -309,18 +279,9 @@ theorem mul_spectralPVM_proj_preimage_singleton (z : ℂ) :
         (measurableSet_preimage_val_singleton z) =
       z • a.spectralPVM.proj (Subtype.val ⁻¹' {z})
         (measurableSet_preimage_val_singleton z) := by
-  have hS := measurableSet_preimage_val_singleton (p := (· ∈ spectrum ℂ a)) z
-  -- On the preimage of `{z}` the coordinate function is the constant `z`.
-  have hmul : a.spectrumId * BoundedBorelFunction.indicator _ hS 1 =
-      z • BoundedBorelFunction.indicator _ hS 1 := by
-    ext w
-    by_cases hw : (w : ℂ) = z <;> simp [hw]
-  calc a * a.spectralPVM.proj _ hS
-      = a.borelCalculus a.spectrumId *
-        a.borelCalculus (BoundedBorelFunction.indicator _ hS 1) := by
-        rw [borelCalculus_spectrumId, borelCalculus_indicator]
-    _ = z • a.spectralPVM.proj _ hS := by
-        rw [← map_mul, hmul, map_smul, borelCalculus_indicator]
+  simpa only [integral_spectralPVM, borelCalculus_spectrumId] using
+    a.spectralPVM.integral_mul_proj_of_eqOn a.spectrumId (measurableSet_preimage_val_singleton z)
+      (c := z) (fun w hw => (a.spectrumId_apply w).trans hw)
 
 /-- **Point projections fix the eigenvectors.** The spectral projection of a point `z` fixes `ξ`
 exactly when `ξ` lies in the eigenspace of `a` for `z`. -/
@@ -342,6 +303,17 @@ theorem spectralPVM_proj_preimage_singleton_apply_eq_self_iff (z : ℂ) (ξ : H)
   rw [ProjValMeasure.proj_compl _ _ hS] at h0
   have h1 : ξ - a.spectralPVM.proj _ hS ξ = 0 := by simpa using h0
   exact (sub_eq_zero.mp h1).symm
+
+/-- On an eigenvector, a bounded Borel function acts by its value at the eigenvalue.
+The value is specified only on the spectral fiber, so the formula includes the zero vector. -/
+theorem borelCalculus_apply_of_apply_eq_smul {ξ : H} {z c : ℂ} (hξ : a ξ = z • ξ)
+    (f : BoundedBorelFunction (spectrum ℂ a)) (hf : ∀ w : spectrum ℂ a, (w : ℂ) = z → f w = c) :
+    a.borelCalculus f ξ = c • ξ := by
+  have he := (a.spectralPVM_proj_preimage_singleton_apply_eq_self_iff z ξ).mpr hξ
+  have h := a.spectralPVM.integral_mul_proj_of_eqOn f (measurableSet_preimage_val_singleton z)
+    (c := c) (fun w hw => hf w hw)
+  simpa only [integral_spectralPVM, mul_apply_eq_comp, comp_apply, smul_apply, he] using
+    DFunLike.congr_fun h ξ
 
 /-- **Points carry spectral mass exactly at eigenvalues.** The spectral projection of a point `z`
 vanishes exactly when `z` is not an eigenvalue of the normal operator `a`. -/

@@ -104,6 +104,18 @@ theorem measure_inter_preimage_eq (h : CondIdentDistrib m f g μ) (hm : m ≤ m�
   simpa only [Measure.restrict_apply' (hm s hs), inter_comm] using
     (h s hs).measure_mem_eq ht
 
+/-- Equality of conditional laws pulls back along a measure-preserving map, together with the
+conditioning σ-algebra. The map need not be injective. -/
+theorem comp_measurePreserving {Ω' : Type*} {m' mΩ' : MeasurableSpace Ω'} {μ' : Measure Ω'}
+    {f' g' : Ω' → α} (h : CondIdentDistrib m' f' g' μ') (hm' : m' ≤ mΩ') {φ : Ω → Ω'}
+    (hφ : MeasurePreserving φ μ μ') :
+    CondIdentDistrib (m'.comap φ) (f' ∘ φ) (g' ∘ φ) μ := by
+  rintro s ⟨t, ht, rfl⟩
+  have hφt := (hφ.restrict_preimage (hm' t ht)).hasLaw
+  have hft := h t ht
+  have hf' := hasLaw_map hft.aemeasurable_fst
+  exact (hf'.comp hφt).identDistrib ((hft.hasLaw hf').comp hφt)
+
 end CondIdentDistrib
 
 /-- With no conditioning information, equality of conditional laws is ordinary equality in

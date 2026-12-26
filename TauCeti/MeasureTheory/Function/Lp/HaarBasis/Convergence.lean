@@ -61,4 +61,13 @@ theorem _root_.TauCeti.UMD.CubeBound.hasSum_haarProjection
   exact ((haarProjectionFamily 𝕜 E p).partialSum s).opNorm_le_bound (by positivity)
     fun g ↦ hC.norm_haarProjectionFamily_partialSum_le hp g s
 
+/-- A UMD cube bound makes the entire Bochner Haar projection family unconditional,
+including its mean, at every finite exponent `p ≥ 1`. -/
+theorem _root_.TauCeti.UMD.CubeBound.haarProjectionFamily_unconditional
+    (hC : UMD.CubeBound 𝕜 E p C) (hp : p ≠ ∞) :
+    (haarProjectionFamily 𝕜 E p).Unconditional := by
+  rw [ProjectionFamily.unconditional_iff]
+  intro f
+  simpa only [haarProjectionFamily_component] using hC.hasSum_haarProjection hp f
+
 end TauCeti.unitInterval

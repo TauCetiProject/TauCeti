@@ -50,6 +50,7 @@ commutative ring. Such hypotheses enter only when `Rⁱ Γ_J(M)` is compared wit
 * `localCohomology.isColimitTorsionCocone`: `Γ_J(M) = colim_n Hom(R ⧸ Jⁿ, M)` for every module `M`.
 * `localCohomology.ι_isoRightDerivedTorsionFunctor_hom`: the isomorphism `H^i_J ≅ Rⁱ Γ_J` on the
   term `Extⁱ(R ⧸ Jⁿ, -)` of the colimit.
+* `localCohomology.linear_localCohomology`: as a consequence, `H^i_J` is `R`-linear.
 
 ## References
 
@@ -89,6 +90,12 @@ lemma torsionFunctor_map {M N : ModuleCat.{u} R} (f : M ⟶ N) :
 
 instance : (torsionFunctor J).Additive where
   map_add {_ _ _ _} := by
+    ext
+    rfl
+
+/-- The `J`-power torsion functor is `R`-linear. -/
+instance linear_torsionFunctor : (torsionFunctor J).Linear R where
+  map_smul {_ _} _ _ := by
     ext
     rfl
 
@@ -212,6 +219,12 @@ noncomputable def isoRightDerivedTorsionFunctor (i : ℕ) :
   HasColimit.isoOfNatIso (rightDerivedDiagramIsoDiagram J i).symm ≪≫
     colimit.isoColimitCocone
       ⟨_, (torsionCocone J).isColimitRightDerived (isColimitTorsionCocone J) i⟩
+
+/-- Local cohomology is `R`-linear: as a right derived functor of the `R`-linear functor `Γ_J`
+(`localCohomology.isoRightDerivedTorsionFunctor`), multiplication by `r` on `M` induces
+multiplication by `r` on `H^i_J(M)`. -/
+instance linear_localCohomology (i : ℕ) : (localCohomology J i).Linear R :=
+  Functor.linear_of_iso R (isoRightDerivedTorsionFunctor J i).symm
 
 /-- On the term `Extⁱ(R ⧸ Jⁿ, -)` of the colimit defining `H^i_J`, the isomorphism
 `H^i_J ≅ Rⁱ Γ_J` is the map `Extⁱ(R ⧸ Jⁿ, -) ≅ Rⁱ Hom(R ⧸ Jⁿ, -) ⟶ Rⁱ Γ_J` induced by evaluation

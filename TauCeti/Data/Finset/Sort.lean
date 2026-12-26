@@ -1,10 +1,11 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Fintype.Prod
@@ -14,6 +15,7 @@ public import Mathlib.Order.Fin.Tuple
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Data.List.Sort
 public import TauCeti.Data.List.Zip
+public import TauCeti.Order.Shuffle
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Data.List.Chain
 import Mathlib.Order.Interval.Finset.Fin
@@ -59,11 +61,15 @@ predicate closed under passing to smaller elements exactly when more than `i` el
 For a finset of `Fin n`, its value is at least `i`.
 
 Removing the position of `i` from the increasing enumeration of `s` gives the increasing
-enumeration of `s.erase i`.
+enumeration of `s.erase i`. A product (or sum) over all but one index of the increasing
+enumeration of `s` is the product (or sum) over `s` with the corresponding element erased
+(`Finset.prod_erase_orderEmbOfFin`, `Finset.sum_erase_orderEmbOfFin`).
 
 Every nonempty finset can be listed by a monotone sequence strictly increasing through its first
 `card` entries, starting at its minimum and reaching its maximum at index `card - 1`
-(`Finset.exists_strictMonoOn_Iic_surj`).
+(`Finset.exists_strictMonoOn_Iic_surj`). A finset of elements at most `t` is
+enumerated in the same way by a monotone sequence with values in `insert t F` which reaches `t`
+after listing `F` (`Finset.exists_monotone_enum_insert_of_subset_Iic`).
 
 If every element of `I` is at most `s ≤ t`, the sequence `⊥`, the elements of `I` in increasing
 order, `s`, then constantly `t`, is monotone in `ℕ`, `Finset.monotone_bot_orderEmbOfFin_snoc`.
@@ -81,10 +87,27 @@ elements above `a` are those at least `b` (`Finset.filter_lt_eq_filter_le`).
 
 Sorting the interval `[a, b)` of natural numbers lists `a, a + 1, …, b - 1`, `Nat.sort_Ico`.
 
+For finite sets `s ⊆ u` in a linear order, `Finset.orderEmbOfFinSubset` sends the position of an
+element in the increasing enumeration of `s` to its position in the increasing enumeration of
+`u` (`Finset.orderEmbOfFin_orderEmbOfFinSubset`). A position of `u` is selected exactly when its
+entry lies in `s` (`Finset.exists_orderEmbOfFinSubset_eq_iff`), and these maps compose along
+nested subsets. Two disjoint subsets covering `u` occupy complementary positions, so their two
+maps form a shuffle of the positions of `u` (`Finset.isShuffle_orderEmbOfFinSubset`); the two
+subsets then have union `u`. Families indexed by the positions of the two subsets combine into
+one family indexed by the positions of `u` through `TauCeti.IsShuffle.sumElim_bijective` and
+`Function.Bijective.sumElimCases`, as the retained and inserted steps of a refined flag do. For
+subsets in `Set.powersetCard`, the two maps are the restrictions of
+`Set.powersetCard.permOfDisjoint` (`Set.powersetCard.permOfDisjoint_castAdd` and
+`Set.powersetCard.permOfDisjoint_natAdd`).
+
 The support-enlargement and adjacent-swap ordered-product lemmas are adapted from
 `Mei/Algebra/BigOperators/Group/Finset/Ordered.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
 `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0), originally authored by Codex.
+
+`Finset.orderEmbOfFinSubset` and `Finset.isShuffle_orderEmbOfFinSubset` are adapted from the
+enumeration of retained steps in Richard Eager's unpublished Lean formalization of Grassmannians
+(`Grassmannians.Refinement.Enumeration`).
 -/
 
 public section
@@ -136,6 +159,27 @@ theorem exists_strictMonoOn_Iic_surj (d : Finset α) (hd : d.Nonempty) :
       exact hτj j.val (Nat.le_sub_one_of_lt j.isLt)
   · rw [hτj 0 (Nat.zero_le _), orderEmbOfFin_zero rfl hcard]
   · rw [hτj _ le_rfl, orderEmbOfFin_last rfl hcard]
+
+/-- A finset `F` of elements at most `t` is enumerated by a monotone sequence which takes its values
+in `insert t F`, lists every element of `F` before index `N`, and is equal to `t` at index `N`. -/
+theorem exists_monotone_enum_insert_of_subset_Iic (F : Finset α) {t : α}
+    (hF : ↑F ⊆ Set.Iic t) :
+    ∃ (s : ℕ → α) (N : ℕ), Monotone s ∧ (∀ k, s k ∈ insert t (F : Set α)) ∧ s N = t ∧
+      ∀ x ∈ F, ∃ k < N, s k = x := by
+  classical
+  obtain ⟨s, hs, -, hsd, hsurj, -, -⟩ :=
+    (insert t F).exists_strictMonoOn_Iic_surj (insert_nonempty _ _)
+  have hle (k : ℕ) : s k ≤ t := by
+    rcases mem_insert.1 (hsd k) with h | h
+    · exact h.le
+    · exact hF h
+  have hex (x : α) (hx : x ∈ insert t F) : ∃ k ≤ (insert t F).card - 1, s k = x := by
+    simpa using hsurj.superset (mem_coe.2 hx)
+  obtain ⟨n, hn, hnt⟩ := hex t (mem_insert_self _ _)
+  refine ⟨s, (insert t F).card - 1 + 1, hs, fun k ↦ by simpa using hsd k,
+    (hle _).antisymm (hnt.symm.le.trans (hs (hn.trans (Nat.le_succ _)))), fun x hx ↦ ?_⟩
+  obtain ⟨k, hk, hkx⟩ := hex x (mem_insert_of_mem hx)
+  exact ⟨k, Nat.lt_succ_of_le hk, hkx⟩
 
 /-- Collapsing `j` onto its predecessor `i` in `s` is monotone on `s`, identifies only
 `i` and `j`, and strictly decreases the cardinality of the image of `s`. -/
@@ -577,6 +621,18 @@ theorem removeNth_orderEmbOfFin_symm_eq {I : Type*} [LinearOrder I]
       orderEmbOfFin_mem s hsCard _⟩
   · exact e.strictMono.comp (Fin.strictMono_succAbove k)
 
+/-- The product over all but one index of the increasing enumeration of a finset is the product
+over the finset with the corresponding element erased. -/
+@[to_additive /-- The sum over all but one index of the increasing enumeration of a finset is the
+sum over the finset with the corresponding element erased. -/]
+theorem prod_erase_orderEmbOfFin (s : Finset α) {n : ℕ} (h : s.card = n) (p : Fin n)
+    {M : Type*} [CommMonoid M] (f : α → M) :
+    ∏ q ∈ Finset.univ.erase p, f (s.orderEmbOfFin h q) =
+      ∏ x ∈ s.erase (s.orderEmbOfFin h p), f x := by
+  have he := Finset.prod_map (Finset.univ.erase p) (s.orderEmbOfFin h).toEmbedding f
+  rw [Finset.map_erase, Finset.map_orderEmbOfFin_univ, RelEmbedding.coe_toEmbedding] at he
+  exact he.symm
+
 /-- Sorting a finset splits it at any element. -/
 theorem sort_eq_sort_filter_lt_append (T : Finset α) (a : α) :
     T.sort = (T.filter (· < a)).sort ++ (T.filter (a ≤ ·)).sort := by
@@ -614,6 +670,75 @@ theorem filter_lt_eq_filter_le (T : Finset α) {a b : α} (hab : a < b)
   ext c
   simp only [Finset.mem_filter]
   exact ⟨fun ⟨hc, h⟩ ↦ ⟨hc, hnext c hc h⟩, fun ⟨hc, h⟩ ↦ ⟨hc, hab.trans_le h⟩⟩
+
+section OrderEmbOfFinSubset
+
+variable {t u : Finset α} {m k n : ℕ}
+
+/-- The positions of the elements of `s` in the increasing enumeration of a superset `u`:
+the `i`-th element of `s` is the `orderEmbOfFinSubset h hs hu i`-th element of `u`. -/
+def orderEmbOfFinSubset (h : s ⊆ u) (hs : s.card = m) (hu : u.card = n) :
+    Fin m ↪o Fin n :=
+  OrderEmbedding.ofStrictMono
+    (fun i ↦ (u.orderIsoOfFin hu).symm ⟨s.orderEmbOfFin hs i, h (s.orderEmbOfFin_mem hs i)⟩)
+    ((u.orderIsoOfFin hu).symm.strictMono.comp fun _ _ hij ↦
+      Subtype.mk_lt_mk.mpr ((s.orderEmbOfFin hs).strictMono hij))
+
+/-- The entry of `u` at the new position is the original entry of `s`. -/
+@[simp] theorem orderEmbOfFin_orderEmbOfFinSubset (h : s ⊆ u) (hs : s.card = m)
+    (hu : u.card = n) (i : Fin m) :
+    u.orderEmbOfFin hu (orderEmbOfFinSubset h hs hu i) = s.orderEmbOfFin hs i := by
+  rw [orderEmbOfFinSubset, OrderEmbedding.coe_ofStrictMono, ← coe_orderIsoOfFin_apply,
+    OrderIso.apply_symm_apply]
+
+/-- Enumerating `u` at the positions selected by `s` enumerates `s`. -/
+@[simp] theorem orderEmbOfFin_comp_orderEmbOfFinSubset (h : s ⊆ u) (hs : s.card = m)
+    (hu : u.card = n) :
+    ⇑(u.orderEmbOfFin hu) ∘ ⇑(orderEmbOfFinSubset h hs hu) = ⇑(s.orderEmbOfFin hs) :=
+  funext (orderEmbOfFin_orderEmbOfFinSubset h hs hu)
+
+/-- The `i`-th element of `s` is at position `j` of `u` exactly when it is the `j`-th element of
+`u`. -/
+theorem orderEmbOfFinSubset_eq_iff (h : s ⊆ u) (hs : s.card = m) (hu : u.card = n) (i : Fin m)
+    (j : Fin n) :
+    orderEmbOfFinSubset h hs hu i = j ↔ s.orderEmbOfFin hs i = u.orderEmbOfFin hu j := by
+  rw [← (u.orderEmbOfFin hu).eq_iff_eq, orderEmbOfFin_orderEmbOfFinSubset]
+
+/-- Including `s` in itself does not change any positions. -/
+@[simp] theorem orderEmbOfFinSubset_self (hs : s.card = m) (i : Fin m) :
+    orderEmbOfFinSubset Subset.rfl hs hs i = i :=
+  (orderEmbOfFinSubset_eq_iff _ hs hs i i).mpr rfl
+
+/-- Successive inclusions select the same positions as the composite inclusion. -/
+@[simp] theorem orderEmbOfFinSubset_orderEmbOfFinSubset (h : s ⊆ t) (h' : t ⊆ u)
+    (hs : s.card = m) (ht : t.card = k) (hu : u.card = n) (i : Fin m) :
+    orderEmbOfFinSubset h' ht hu (orderEmbOfFinSubset h hs ht i) =
+      orderEmbOfFinSubset (h.trans h') hs hu i := by
+  rw [orderEmbOfFinSubset_eq_iff, orderEmbOfFin_orderEmbOfFinSubset,
+    orderEmbOfFin_orderEmbOfFinSubset]
+
+/-- A position of `u` is selected by the inclusion of `s` exactly when its entry lies in `s`. -/
+@[simp] theorem exists_orderEmbOfFinSubset_eq_iff (h : s ⊆ u) (hs : s.card = m)
+    (hu : u.card = n) (i : Fin n) :
+    (∃ j, orderEmbOfFinSubset h hs hu j = i) ↔ u.orderEmbOfFin hu i ∈ s := by
+  rw [← mem_coe, ← range_orderEmbOfFin s hs, Set.mem_range]
+  simp only [← orderEmbOfFin_orderEmbOfFinSubset h hs hu, (u.orderEmbOfFin hu).eq_iff_eq]
+
+/-- The positions of two disjoint subsets covering `u` form a shuffle of the positions of `u`. -/
+theorem isShuffle_orderEmbOfFinSubset (h : s ⊆ u) (h' : t ⊆ u) (hd : Disjoint s t)
+    (hc : u ⊆ s ∪ t) (hs : s.card = m) (ht : t.card = k) (hu : u.card = n) :
+    TauCeti.IsShuffle (orderEmbOfFinSubset h hs hu) (orderEmbOfFinSubset h' ht hu) where
+  left_strictMono := (orderEmbOfFinSubset h hs hu).strictMono
+  right_strictMono := (orderEmbOfFinSubset h' ht hu).strictMono
+  isCompl := by
+    refine ⟨Set.disjoint_left.mpr fun i hi hj ↦ ?_, codisjoint_iff.mpr <| Set.eq_univ_of_forall
+      fun i ↦ ?_⟩
+    · exact disjoint_left.mp hd ((exists_orderEmbOfFinSubset_eq_iff h hs hu i).mp hi)
+        ((exists_orderEmbOfFinSubset_eq_iff h' ht hu i).mp hj)
+    · simp only [Set.mem_union, Set.mem_range, exists_orderEmbOfFinSubset_eq_iff]
+      exact mem_union.mp (hc (u.orderEmbOfFin_mem hu i))
+
+end OrderEmbOfFinSubset
 
 end LinearOrder
 

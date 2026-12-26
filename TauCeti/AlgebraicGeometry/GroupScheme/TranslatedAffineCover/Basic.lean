@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Separated
 public import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
 public import TauCeti.AlgebraicGeometry.Pullback.Over
 public import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Fiber
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
@@ -21,6 +21,7 @@ import TauCeti.Topology.JacobsonSpace
 A chart `i : C ⟶ G` and a universally closed parameter map `p : C ⟶ T` define an open
 in `G × T`. At a point of `G × T`, this open requires the entire fibre of
 `id_G × p : G × C ⟶ G × T` to map into `U` under multiplication induced by `i`.
+For a group scheme `G` and a flat chart `C` over the base, this multiplication map is flat.
 
 Over an algebraically closed field, the restriction at a rational parameter is the infimum
 of the translates when the group and the rational fibre are locally of finite type.
@@ -45,6 +46,13 @@ open scoped Topology
 universe u
 
 namespace TauCeti.GroupScheme
+
+/-- Multiplication by the points of a flat parameter scheme in a group scheme is flat. -/
+instance flat_whiskerLeft_comp_mul {S : Scheme.{u}} (G : Over S) {C : Over S}
+    [GrpObj G] (i : C ⟶ G) [Flat C.hom] : Flat ((G ◁ i) ≫ μ[G]).left := by
+  rw [← rightTranslationProd_hom_fst_eq_whiskerLeft_mul, Over.comp_left, Over.fst_left]
+  have : IsIso (rightTranslationProd i).hom.left := (Over.forget _).map_isIso _
+  infer_instance
 
 variable {S : Scheme.{u}} (G : Over S) {C T : Over S}
 
@@ -140,7 +148,7 @@ theorem mem_translatedFiberSubsetOpen_iff_forall_rationalPoint
   have heval (c : 𝟙_ (Over (Spec (.of k))) ⟶ C) :
       (i ≫ (TauCeti.leftTranslation a).hom).left (c.left pt) =
         (mulRight (c ≫ i)).hom.left (a.left pt) := by
-    rw [← Over.Hom.point_comp_apply, ← Category.assoc, Over.Hom.point_comp_apply]
+    rw [← Over.pointValue_comp, ← Category.assoc, Over.pointValue_comp]
     exact Over.Hom.leftTranslation_apply_point a (c ≫ i)
   rw [← a.point_lift_const_right_apply q, ← Scheme.Hom.mem_preimage,
     mem_preimage_translatedFiberSubsetOpen_iff_mem_fiberSubsetOpen,
@@ -193,10 +201,7 @@ theorem isAffineOpen_preimage_translatedFiberSubsetOpen
     {U : G.left.Opens} (hU : IsAffineOpen U) (q : 𝟙_ (Over (Spec (.of k))) ⟶ T) :
     IsAffineOpen ((lift (𝟙 G) (toUnit G ≫ q)).left ⁻¹ᵁ translatedFiberSubsetOpen G i p U) := by
   have := p.left.isFinite_pullback_snd_of_field q.left
-  have hq : q.left pt ∈ p.left '' (Set.univ : Set C.left) := by
-    rw [Set.image_univ, Set.range_eq_univ.mpr p.left.surjective]
-    trivial
-  obtain ⟨c, hc, -⟩ := p.exists_point_comp_eq_of_mem_image isClosed_univ.isLocallyClosed q hq
+  obtain ⟨c, hc⟩ := p.exists_point_comp_eq_of_surjective q
   let : Nonempty {c : 𝟙_ (Over (Spec (.of k))) ⟶ C // c ≫ p = q} := ⟨⟨c, hc⟩⟩
   have := Scheme.IsSeparated.of_isSeparated G.hom
   rw [preimage_translatedFiberSubsetOpen_eq_iInf]

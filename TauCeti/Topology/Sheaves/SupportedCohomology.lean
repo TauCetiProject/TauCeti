@@ -46,8 +46,8 @@ On an open `W` disjoint from `S` the inclusion `W ∖ S ⟶ W` is an isomorphism
 *Excision* says that cohomology with supports in `S` only depends on a neighbourhood of `S`: if
 `S ∩ W ⊆ W'`, restriction is an isomorphism `H_Sⁿ(W, F) ≃+ H_Sⁿ(W', F)`. The proof shows that the
 map of relative free sheaves `ℤ_{W', W' ∖ S} ⟶ ℤ_{W, W ∖ S}` is already an isomorphism, by the
-Yoneda criterion `TauCeti.CategoryTheory.isIso_relativeFreeYonedaSheafMap_iff`: a section over `W'`
-supported in `S` glues with zero on `W ∖ S` to a unique section over `W` supported in `S`.
+Yoneda criterion `TauCeti.CategoryTheory.FreeSheafSections.isIso_relativeCokernelMap_iff`: a section
+over `W'` supported in `S` glues with zero on `W ∖ S` to a unique section over `W` supported in `S`.
 
 ## Main declarations
 
@@ -80,7 +80,7 @@ supported in `S` glues with zero on `W ∖ S` to a unique section over `W` suppo
   `W ⊆ S` is cohomology, `H_Sⁿ(W, F) ≃+ Hⁿ(W, F)`, for instance for `S = X`;
 * `CategoryTheory.Sheaf.existsUnique_mem_supportedSections_map_eq`: excision for sections
   supported in `S`;
-* `TopologicalSpace.Closeds.isIso_relativeFreeYonedaSheafMap_complInclusion`: excision for the
+* `TopologicalSpace.Closeds.isIso_relativeCokernelMap_complInclusion`: excision for the
   relative free sheaves `ℤ_{W, W ∖ S}`;
 * `CategoryTheory.Sheaf.supportedHExcisionEquiv`: excision `H_Sⁿ(W, F) ≃+ H_Sⁿ(W', F)` when
   `S ∩ W ⊆ W'`;
@@ -100,7 +100,7 @@ supported in `S` glues with zero on `W ∖ S` to a unique section over `W` suppo
 
 public section
 
-open CategoryTheory Opposite TopologicalSpace
+open CategoryTheory Opposite TopologicalSpace TauCeti TauCeti.CategoryTheory
 
 universe u
 
@@ -108,6 +108,13 @@ universe u
 abbrev TopologicalSpace.Closeds.complInclusion {X : TopCat.{u}} (S : Closeds X) (W : Opens X) :
     W ⊓ S.compl ⟶ W :=
   homOfLE inf_le_left
+
+/-- The preimage of the complement `W ∖ S` of a closed subset `S` in an open `W` is the complement
+of the preimage of `S` in the preimage of `W`. -/
+lemma TopologicalSpace.Closeds.map_inf_compl {X Y : TopCat.{u}} (f : X ⟶ Y) (S : Closeds Y)
+    (W : Opens Y) :
+    (Opens.map f).obj (W ⊓ S.compl) = (Opens.map f).obj W ⊓ (S.preimage f.hom.continuous).compl :=
+  (rfl)
 
 namespace CategoryTheory
 
@@ -160,19 +167,19 @@ abbrev supportedH (S : Closeds X) (W : Opens X) (n : ℕ) : Type u :=
 /-- Degree-zero cohomology with supports in `S` is the group of sections supported in `S`. -/
 def supportedHZeroEquiv (S : Closeds X) (W : Opens X) :
     F.supportedH S W 0 ≃+ F.supportedSections S W :=
-  relativeH'.zeroEquiv F (S.complInclusion W)
+  (freeYonedaSheafSections _).relativeExtZeroEquiv F (S.complInclusion W)
 
 @[simp]
 lemma coe_supportedHZeroEquiv_apply (S : Closeds X) (W : Opens X) (x : F.supportedH S W 0) :
     (F.supportedHZeroEquiv S W x : F.obj.obj (op W)) =
-      relativeH'.zeroEquiv F (S.complInclusion W) x :=
+      (freeYonedaSheafSections _).relativeExtZeroEquiv F (S.complInclusion W) x :=
   (rfl)
 
 /-- The restriction map `H_Sⁿ(W, F) ⟶ H_Sⁿ(W', F)` of cohomology with supports in `S` to a smaller
 open `W' ≤ W`, induced by the inclusion of pairs `(W', W' ∖ S) ⟶ (W, W ∖ S)`. -/
 def supportedHRestrict (S : Closeds X) {W' W : Opens X} (h : W' ≤ W) (n : ℕ) :
     F.supportedH S W n →+ F.supportedH S W' n :=
-  relativeH'.map F (S.complInclusion W) (S.complInclusion W')
+  RelativeExt.map (freeYonedaSheafFunctor _) F (S.complInclusion W) (S.complInclusion W')
     (homOfLE (inf_le_inf_right S.compl h)) (homOfLE h) rfl n
 
 /-- Restriction of cohomology with supports is the map of relative cohomology induced by the
@@ -180,7 +187,7 @@ inclusion of pairs `(W', W' ∖ S) ⟶ (W, W ∖ S)`. -/
 lemma supportedHRestrict_apply (S : Closeds X) {W' W : Opens X} (h : W' ≤ W) {n : ℕ}
     (x : F.supportedH S W n) :
     F.supportedHRestrict S h n x =
-      relativeH'.map F (S.complInclusion W) (S.complInclusion W')
+      RelativeExt.map (freeYonedaSheafFunctor _) F (S.complInclusion W) (S.complInclusion W')
         (homOfLE (inf_le_inf_right S.compl h)) (homOfLE h) rfl n x :=
   (rfl)
 
@@ -188,14 +195,14 @@ lemma supportedHRestrict_apply (S : Closeds X) {W' W : Opens X} (h : W' ≤ W) {
 lemma supportedHRestrict_self (S : Closeds X) (W : Opens X) {n : ℕ} (x : F.supportedH S W n) :
     F.supportedHRestrict S (le_refl W) n x = x :=
   -- `homOfLE` of a reflexivity proof is the identity of the thin category `Opens X`
-  relativeH'.map_id F (S.complInclusion W) x
+  RelativeExt.map_id (freeYonedaSheafFunctor _) F (S.complInclusion W) x
 
 @[simp]
 lemma supportedHRestrict_supportedHRestrict (S : Closeds X) {W'' W' W : Opens X} (h' : W'' ≤ W')
     (h : W' ≤ W) {n : ℕ} (x : F.supportedH S W n) :
     F.supportedHRestrict S h' n (F.supportedHRestrict S h n x) =
       F.supportedHRestrict S (h'.trans h) n x :=
-  relativeH'.map_map F _ _ _ _ _ _ _ _ _ x
+  RelativeExt.map_map (freeYonedaSheafFunctor _) F _ _ _ _ _ _ _ _ _ x
 
 /-- Restriction of cohomology with supports commutes with the Yoneda product by an `Ext` class
 between coefficient sheaves, such as the map induced by a morphism of sheaves or the connecting
@@ -203,9 +210,8 @@ class of a short exact sequence of sheaves. -/
 lemma supportedHRestrict_comp {G : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}}
     (S : Closeds X) {W' W : Opens X} (h : W' ≤ W) {m n k : ℕ} (x : F.supportedH S W m)
     (α : Ext F G n) (hk : m + n = k) :
-    G.supportedHRestrict S h k (x.comp α hk) = (F.supportedHRestrict S h m x).comp α hk := by
-  simp only [supportedHRestrict, relativeH'.map_apply]
-  exact (Ext.comp_assoc _ _ _ (zero_add m) hk (by omega)).symm
+    G.supportedHRestrict S h k (x.comp α hk) = (F.supportedHRestrict S h m x).comp α hk :=
+  RelativeExt.map_comp (freeYonedaSheafFunctor _) F _ _ _ _ _ x α hk
 
 /-- Under `supportedHZeroEquiv`, restriction of degree-zero cohomology with supports is the
 restriction of sections. -/
@@ -213,7 +219,7 @@ lemma coe_supportedHZeroEquiv_supportedHRestrict (S : Closeds X) {W' W : Opens X
     (x : F.supportedH S W 0) :
     (F.supportedHZeroEquiv S W' (F.supportedHRestrict S h 0 x) : F.obj.obj (op W')) =
       F.obj.map (homOfLE h).op (F.supportedHZeroEquiv S W x) :=
-  relativeH'.coe_zeroEquiv_map F _ _ _ _ _ x
+  (freeYonedaSheafSections _).coe_relativeExtZeroEquiv_map F _ _ _ _ _ x
 
 /-- The presheaf `W ↦ H_Sⁿ(W, F)` of cohomology with supports in `S`, with the restriction maps
 `CategoryTheory.Sheaf.supportedHRestrict`. -/
@@ -239,7 +245,7 @@ theorem subsingleton_supportedH_of_le_compl (S : Closeds X) {W : Opens X} (hW : 
     (n : ℕ) : Subsingleton (F.supportedH S W n) :=
   haveI : IsIso (S.complInclusion W) :=
     ⟨homOfLE (le_inf le_rfl hW), Subsingleton.elim _ _, Subsingleton.elim _ _⟩
-  relativeH'.subsingleton_of_isIso F _ n
+  RelativeExt.subsingleton_of_epi (freeYonedaSheafFunctor _) F _ n
 
 /-- Cohomology with supports in `S` on an open `W` contained in `S` is cohomology: the map
 `H_Sⁿ(W, F) ⟶ Hⁿ(W, F)` of the support sequence is bijective, since its third term is the
@@ -249,7 +255,7 @@ noncomputable def supportedHEquivOfSubset (S : Closeds X) {W : Opens X} (hW : (W
   relativeH'.toH'AddEquiv F _
     -- `W ∖ S` is empty, so the empty sieve covers it: a point of `W ⊓ S.compl` lies in `W`,
     -- hence in `S`, and not in `S`.
-    (TauCeti.CategoryTheory.isZero_freeYonedaSheaf_of_bot_mem _
+    (isZero_freeYonedaSheaf_of_bot_mem _
       fun _ hx ↦ (hx.2 (hW hx.1)).elim) n
 
 @[simp]
@@ -296,15 +302,14 @@ end CategoryTheory
 
 namespace TopologicalSpace.Closeds
 
-open TauCeti.CategoryTheory
-
 /-- Excision for the relative free sheaves of closed supports: if `W' ≤ W` and `S ∩ W ⊆ W'` (that
 is, `W ≤ W' ⊔ (X ∖ S)`), the map `ℤ_{W', W' ∖ S} ⟶ ℤ_{W, W ∖ S}` is an isomorphism. -/
-theorem isIso_relativeFreeYonedaSheafMap_complInclusion {X : TopCat.{u}} (S : Closeds X)
+theorem isIso_relativeCokernelMap_complInclusion {X : TopCat.{u}} (S : Closeds X)
     {W' W : Opens X} (h : W' ≤ W) (hW : W ≤ W' ⊔ S.compl) :
-    IsIso (relativeFreeYonedaSheafMap (Opens.grothendieckTopology X) (S.complInclusion W')
-      (S.complInclusion W) (homOfLE (inf_le_inf_right S.compl h)) (homOfLE h) rfl) :=
-  (isIso_relativeFreeYonedaSheafMap_iff _ _ _ _ _ _).2 fun F _ hs ↦
+    IsIso (relativeCokernelMap (freeYonedaSheafFunctor (Opens.grothendieckTopology X))
+      (S.complInclusion W') (S.complInclusion W)
+      (homOfLE (inf_le_inf_right S.compl h)) (homOfLE h) rfl) :=
+  ((freeYonedaSheafSections _).isIso_relativeCokernelMap_iff _ _ _ _ _).2 fun F _ hs ↦
     F.existsUnique_mem_supportedSections_map_eq h hW hs
 
 end TopologicalSpace.Closeds
@@ -319,16 +324,16 @@ variable {X : TopCat.{u}} (F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCa
 `W ≤ W' ⊔ (X ∖ S)`), restriction is an isomorphism `H_Sⁿ(W, F) ≃+ H_Sⁿ(W', F)`. -/
 noncomputable def supportedHExcisionEquiv (S : Closeds X) {W' W : Opens X} (h : W' ≤ W)
     (hW : W ≤ W' ⊔ S.compl) (n : ℕ) : F.supportedH S W n ≃+ F.supportedH S W' n :=
-  haveI := S.isIso_relativeFreeYonedaSheafMap_complInclusion h hW
-  relativeH'.mapAddEquiv F (S.complInclusion W) (S.complInclusion W')
+  haveI := S.isIso_relativeCokernelMap_complInclusion h hW
+  RelativeExt.mapAddEquiv (freeYonedaSheafFunctor _) F (S.complInclusion W) (S.complInclusion W')
     (homOfLE (inf_le_inf_right S.compl h)) (homOfLE h) rfl n
 
 @[simp]
 lemma supportedHExcisionEquiv_apply (S : Closeds X) {W' W : Opens X} (h : W' ≤ W)
     (hW : W ≤ W' ⊔ S.compl) {n : ℕ} (x : F.supportedH S W n) :
     F.supportedHExcisionEquiv S h hW n x = F.supportedHRestrict S h n x :=
-  haveI := S.isIso_relativeFreeYonedaSheafMap_complInclusion h hW
-  relativeH'.mapAddEquiv_apply F _ _ _ _ _ x
+  haveI := S.isIso_relativeCokernelMap_complInclusion h hW
+  RelativeExt.mapAddEquiv_apply (freeYonedaSheafFunctor _) F _ _ _ _ _ x
 
 section supportSequence
 
@@ -338,20 +343,20 @@ variable {Z S : Closeds X}
 by the inclusion of pairs `(W, W ∖ S) ⟶ (W, W ∖ Z)`. -/
 noncomputable def supportedHMap (hZS : Z ≤ S) (W : Opens X) (n : ℕ) :
     F.supportedH Z W n →+ F.supportedH S W n :=
-  relativeH'.map F (Z.complInclusion W) (S.complInclusion W)
+  RelativeExt.map (freeYonedaSheafFunctor _) F (Z.complInclusion W) (S.complInclusion W)
     (homOfLE (inf_le_inf_left W ((Closeds.complOrderIso X).monotone hZS))) (𝟙 W) rfl n
 
 @[simp]
 lemma supportedHMap_self (Z : Closeds X) (W : Opens X) {n : ℕ} (x : F.supportedH Z W n) :
     F.supportedHMap (le_refl Z) W n x = x :=
   -- `homOfLE` of a reflexivity proof is the identity of the thin category `Opens X`
-  relativeH'.map_id F (Z.complInclusion W) x
+  RelativeExt.map_id (freeYonedaSheafFunctor _) F (Z.complInclusion W) x
 
 @[simp]
 lemma supportedHMap_supportedHMap {T : Closeds X} (hZS : Z ≤ S) (hST : S ≤ T) (W : Opens X)
     {n : ℕ} (x : F.supportedH Z W n) :
     F.supportedHMap hST W n (F.supportedHMap hZS W n x) = F.supportedHMap (hZS.trans hST) W n x :=
-  relativeH'.map_map F _ _ _ _ _ _ _ _ _ x
+  RelativeExt.map_map (freeYonedaSheafFunctor _) F _ _ _ _ _ _ _ _ _ x
 
 /-- Enlarging the support commutes with restriction to a smaller open `W' ≤ W`. -/
 @[simp]
@@ -359,7 +364,7 @@ lemma supportedHRestrict_supportedHMap (hZS : Z ≤ S) {W' W : Opens X} (h : W' 
     (x : F.supportedH Z W n) :
     F.supportedHRestrict S h n (F.supportedHMap hZS W n x) =
       F.supportedHMap hZS W' n (F.supportedHRestrict Z h n x) := by
-  simp only [supportedHRestrict, supportedHMap, relativeH'.map_map]
+  simp only [supportedHRestrict, supportedHMap, RelativeExt.map_map]
   -- both sides are induced by morphisms of pairs from `(W', W' ∖ S)` to `(W, W ∖ Z)`, which
   -- agree because `Opens X` is a thin category
   rfl
@@ -370,21 +375,23 @@ lemma coe_supportedHZeroEquiv_supportedHMap (hZS : Z ≤ S) (W : Opens X)
     (x : F.supportedH Z W 0) :
     (F.supportedHZeroEquiv S W (F.supportedHMap hZS W 0 x) : F.obj.obj (op W)) =
       F.supportedHZeroEquiv Z W x := by
-  rw [coe_supportedHZeroEquiv_apply, supportedHMap, relativeH'.coe_zeroEquiv_map]
+  rw [coe_supportedHZeroEquiv_apply, supportedHMap, FreeSheafSections.coe_relativeExtZeroEquiv_map]
   simp
 
 /-- The connecting map `H_Sⁿ(W ∖ Z, F) ⟶ H_Zⁿ⁺¹(W, F)` of the long exact sequence of supports: the
 connecting map of the triple `(W ∖ Z) ∖ S ⟶ W ∖ Z ⟶ W`. -/
 noncomputable def supportedHδ (Z S : Closeds X) (W : Opens X) {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
     F.supportedH S (W ⊓ Z.compl) n₀ →+ F.supportedH Z W n₁ :=
-  relativeH'.tripleδ F (S.complInclusion (W ⊓ Z.compl)) (Z.complInclusion W) h
+  RelativeExt.tripleδ (freeYonedaSheafFunctor _) F (S.complInclusion (W ⊓ Z.compl))
+    (Z.complInclusion W) h
 
 /-- The connecting map of the long exact sequence of supports is the connecting map
 `Hⁿ(W ∖ Z, (W ∖ Z) ∖ S; F) ⟶ Hⁿ⁺¹(W, W ∖ Z; F)` of the triple `(W ∖ Z) ∖ S ⟶ W ∖ Z ⟶ W`. -/
 lemma supportedHδ_apply (Z S : Closeds X) (W : Opens X) {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁)
     (x : F.supportedH S (W ⊓ Z.compl) n₀) :
     F.supportedHδ Z S W h x =
-      relativeH'.tripleδ F (S.complInclusion (W ⊓ Z.compl)) (Z.complInclusion W) h x :=
+      RelativeExt.tripleδ (freeYonedaSheafFunctor _) F (S.complInclusion (W ⊓ Z.compl))
+        (Z.complInclusion W) h x :=
   -- `supportedHδ` is defined as this connecting map
   (rfl)
 
@@ -397,31 +404,33 @@ private noncomputable def supportedHTripleEquiv (hZS : Z ≤ S) (W : Opens X) (n
       W ⊓ Z.compl ⊓ S.compl ⟶ W ⊓ S.compl) :=
     homOfLE_isIso_of_eq _ (by rw [inf_assoc,
       inf_eq_right.2 (show S.compl ≤ Z.compl from (Closeds.complOrderIso X).monotone hZS)])
-  relativeH'.mapAddEquiv F (S.complInclusion W) _
+  RelativeExt.mapAddEquiv (freeYonedaSheafFunctor _) F (S.complInclusion W) _
     (homOfLE (inf_le_inf_right S.compl inf_le_left)) (𝟙 W) rfl n
 
 /-- Enlarging the support is the first map of the long exact sequence of the triple. -/
 private lemma map_triple_eq_supportedHMap (hZS : Z ≤ S) (W : Opens X) (n : ℕ) :
-    (relativeH'.map F (Z.complInclusion W) (S.complInclusion (W ⊓ Z.compl) ≫ Z.complInclusion W)
-        (S.complInclusion (W ⊓ Z.compl)) (𝟙 W) (by simp) n).comp (AddEquiv.refl _).toAddMonoidHom =
+    (RelativeExt.map (freeYonedaSheafFunctor _) F (Z.complInclusion W)
+        (S.complInclusion (W ⊓ Z.compl) ≫ Z.complInclusion W) (S.complInclusion (W ⊓ Z.compl))
+        (𝟙 W) (by simp) n).comp (AddEquiv.refl _).toAddMonoidHom =
       (supportedHTripleEquiv F hZS W n).toAddMonoidHom.comp (F.supportedHMap hZS W n) := by
   ext x
   simp only [AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom, Function.comp_apply,
-    AddEquiv.refl_apply, supportedHTripleEquiv, relativeH'.mapAddEquiv_apply, supportedHMap,
-    relativeH'.map_map]
+    AddEquiv.refl_apply, supportedHTripleEquiv, RelativeExt.mapAddEquiv_apply, supportedHMap,
+    RelativeExt.map_map]
   -- the two morphisms of pairs agree, because `Opens X` is a thin category
   rfl
 
 /-- Restricting to `W ∖ Z` is the second map of the long exact sequence of the triple. -/
 private lemma map_triple_comp_eq_supportedHRestrict (hZS : Z ≤ S) (W : Opens X) (n : ℕ) :
-    (relativeH'.map F (S.complInclusion (W ⊓ Z.compl) ≫ Z.complInclusion W)
-        (S.complInclusion (W ⊓ Z.compl)) (𝟙 _) (Z.complInclusion W) (by simp) n).comp
+    (RelativeExt.map (freeYonedaSheafFunctor _) F
+        (S.complInclusion (W ⊓ Z.compl) ≫ Z.complInclusion W) (S.complInclusion (W ⊓ Z.compl))
+        (𝟙 _) (Z.complInclusion W) (by simp) n).comp
         (supportedHTripleEquiv F hZS W n).toAddMonoidHom =
       (AddEquiv.refl _).toAddMonoidHom.comp (F.supportedHRestrict S inf_le_left n) := by
   ext x
   simp only [AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom, Function.comp_apply,
-    AddEquiv.refl_apply, supportedHTripleEquiv, relativeH'.mapAddEquiv_apply, supportedHRestrict,
-    relativeH'.map_map]
+    AddEquiv.refl_apply, supportedHTripleEquiv, RelativeExt.mapAddEquiv_apply, supportedHRestrict,
+    RelativeExt.map_map]
   -- the two morphisms of pairs agree, because `Opens X` is a thin category
   rfl
 
@@ -434,7 +443,8 @@ theorem exact_supportedHMap_supportedHRestrict (hZS : Z ≤ S) (W : Opens X) (n 
   Function.Exact.of_ladder_addEquiv_of_exact' (AddEquiv.refl _) (supportedHTripleEquiv F hZS W n)
     (AddEquiv.refl _) (map_triple_eq_supportedHMap F hZS W n)
     (map_triple_comp_eq_supportedHRestrict F hZS W n)
-    (relativeH'.exact_map_map F (S.complInclusion (W ⊓ Z.compl)) (Z.complInclusion W) n)
+    (RelativeExt.exact_map_map (freeYonedaSheafFunctor _) F (S.complInclusion (W ⊓ Z.compl))
+      (Z.complInclusion W) n)
 
 /-- The long exact sequence of supports for closed subsets `Z ≤ S` is exact at
 `H_Sⁿ(W ∖ Z, F)`: the kernel of the connecting map consists of the restrictions of classes on `W`
@@ -445,7 +455,8 @@ theorem exact_supportedHRestrict_supportedHδ (hZS : Z ≤ S) (W : Opens X) {n�
       (F.supportedHδ Z S W h) :=
   Function.Exact.of_ladder_addEquiv_of_exact' (supportedHTripleEquiv F hZS W n₀) (AddEquiv.refl _)
     (AddEquiv.refl _) (map_triple_comp_eq_supportedHRestrict F hZS W n₀) rfl
-    (relativeH'.exact_map_tripleδ F (S.complInclusion (W ⊓ Z.compl)) (Z.complInclusion W) h)
+    (RelativeExt.exact_map_tripleδ (freeYonedaSheafFunctor _) F (S.complInclusion (W ⊓ Z.compl))
+      (Z.complInclusion W) h)
 
 /-- The long exact sequence of supports for closed subsets `Z ≤ S` is exact at
 `H_Zⁿ⁺¹(W, F)`: a class with supports in `Z` becomes zero with supports in `S` exactly when it
@@ -455,7 +466,8 @@ theorem exact_supportedHδ_supportedHMap (hZS : Z ≤ S) (W : Opens X) {n₀ n�
     Function.Exact (F.supportedHδ Z S W h) (F.supportedHMap hZS W n₁) :=
   Function.Exact.of_ladder_addEquiv_of_exact' (AddEquiv.refl _) (AddEquiv.refl _)
     (supportedHTripleEquiv F hZS W n₁) rfl (map_triple_eq_supportedHMap F hZS W n₁)
-    (relativeH'.exact_tripleδ_map F (S.complInclusion (W ⊓ Z.compl)) (Z.complInclusion W) h)
+    (RelativeExt.exact_tripleδ_map (freeYonedaSheafFunctor _) F (S.complInclusion (W ⊓ Z.compl))
+      (Z.complInclusion W) h)
 
 end supportSequence
 

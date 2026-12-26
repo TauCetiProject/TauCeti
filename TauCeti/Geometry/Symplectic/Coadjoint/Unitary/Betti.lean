@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.Data.Finset.Inversions
+import TauCeti.Geometry.Manifold.Morse.BettiNumber
 import TauCeti.GroupTheory.Perm.Poincare
 import TauCeti.GroupTheory.Perm.Rearrangement
 
@@ -149,7 +150,7 @@ theorem bettiNumber_quotient_stabilizer_unitaryTorusDualInclusion_comp_two_mul_e
         #{p : Fin n × Fin n | p.1 < p.2 ∧ θ p.2 < θ p.1} = j}.ncard := by
   have h := isRootPlaneDecomposition_unitaryGroupTraceForm
     |>.bettiNumber_quotient_stabilizer_coadjointRepresentation_two_mul_eq_ncard k
-    isMaximalTorus_unitaryTorus isInvariantForm_unitaryGroupTraceForm
+    isTorus_unitaryTorus isInvariantForm_unitaryGroupTraceForm
     separatingLeft_unitaryGroupTraceForm (fun p ↦ finrank_unitaryGroupRootPlane p.property.ne)
     unitaryGroupTorusLieSubspace_eq_map_lieSubalgebraOfSubgroup (unitaryTorusLieSubalgebraPoint s)
     (fun p ↦ (unitaryGroupRoot_regularPoint_pos p).ne') j
@@ -192,7 +193,7 @@ theorem prod_smul_sum_monomial_bettiNumber_unitaryTorusDualInclusion_comp_eq_sum
   let : Fintype (unitaryTorus (Fin n)).normalizerQuotient := Fintype.ofEquiv _ E.symm
   have h := isRootPlaneDecomposition_unitaryGroupTraceForm
     |>.card_stabilizer_smul_sum_monomial_bettiNumber_eq_sum_X_pow k
-    isMaximalTorus_unitaryTorus isInvariantForm_unitaryGroupTraceForm
+    isTorus_unitaryTorus isInvariantForm_unitaryGroupTraceForm
     separatingLeft_unitaryGroupTraceForm (fun p ↦ finrank_unitaryGroupRootPlane p.property.ne)
     unitaryGroupTorusLieSubspace_eq_map_lieSubalgebraOfSubgroup (unitaryTorusLieSubalgebraPoint s)
     (fun p ↦ (unitaryGroupRoot_regularPoint_pos p).ne')

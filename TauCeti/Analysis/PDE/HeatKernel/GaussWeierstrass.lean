@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.HeatKernel.Bounds
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 
 /-!
 # Gauss–Weierstrass integrals of measures of Gaussian growth
@@ -45,6 +46,11 @@ absorbed by the Gaussian at a slightly faster rate `c' > c`. Mathlib's
 
 * `TauCeti.gaussWeierstrass`: the Gauss–Weierstrass integral `∫ K_t(x - y) dν(y)`.
 * `TauCeti.heatKernel_sub_le_mul_exp`: the Gaussian-growth bound on the kernel.
+* `TauCeti.exp_neg_mul_sq_le_mul_heatKernel`: conversely, the Gaussian weight `exp(-c ‖y‖²)` is at
+  most a multiple of `K_t(y)` when `4ct ≥ 1`; `TauCeti.exp_neg_mul_sq_le_mul_heatKernel_real` is
+  its form on the line.
+* `TauCeti.heatKernel_sub_le_mul_exp_real`, `TauCeti.norm_heatKernel_sub_mul_exp_le_real`: on
+  the line, the Gaussian-growth bound, and the resulting bound on `y ↦ K_t(x - y) exp(c y²)`.
 * `TauCeti.integrable_heatKernel_sub`: the integral converges absolutely for `0 < t`, `4ct < 1`.
 * `TauCeti.gaussWeierstrass_nonneg`, `TauCeti.gaussWeierstrass_le`: positivity and the growth
   bound.
@@ -108,6 +114,20 @@ theorem heatKernel_sub_le_mul_exp {t c : ℝ} (ht : 0 < t) (hct : 4 * c * t < 1)
   rw [heatKernel_apply, mul_assoc ((4 * π * t) ^ _) (exp _) (exp _), ← exp_add]
   exact mul_le_mul_of_nonneg_left (exp_le_exp.2 hexp) (by positivity)
 
+/-- **A Gaussian weight below the heat kernel.** For `t > 0` and `4ct ≥ 1`, the weight
+`exp(-c ‖y‖²)` is at most `(4πt)^(n/2) K_t(y)`, since then `c ‖y‖² ≥ ‖y‖² / (4t)`. -/
+theorem exp_neg_mul_sq_le_mul_heatKernel {t c : ℝ} (ht : 0 < t) (hct : 1 ≤ 4 * c * t) (y : E) :
+    exp (-c * ‖y‖ ^ 2) ≤ (4 * π * t) ^ ((Module.finrank ℝ E : ℝ) / 2) * heatKernel t y := by
+  -- The normalising factors cancel, leaving a comparison of exponents.
+  have hcancel : (4 * π * t) ^ ((Module.finrank ℝ E : ℝ) / 2) *
+      (4 * π * t) ^ (-(Module.finrank ℝ E : ℝ) / 2) = 1 := by
+    rw [neg_div, rpow_neg (by positivity), mul_inv_cancel₀ (by positivity)]
+  have hexp : ‖y‖ ^ 2 / (4 * t) ≤ c * ‖y‖ ^ 2 := by
+    rw [div_le_iff₀ (by positivity)]
+    nlinarith [mul_le_mul_of_nonneg_right hct (sq_nonneg ‖y‖)]
+  calc exp (-c * ‖y‖ ^ 2) ≤ exp (-‖y‖ ^ 2 / (4 * t)) := exp_le_exp.2 (by rw [neg_div]; linarith)
+    _ = _ := by rw [heatKernel_apply, ← mul_assoc, hcancel, one_mul]
+
 variable [MeasurableSpace E]
 
 /-- The **Gauss–Weierstrass integral** `u(t, x) = ∫ K_t(x - y) dν(y)` of a measure `ν`, where `K_t`
@@ -136,8 +156,7 @@ theorem integrable_heatKernel_sub (hν : Integrable (fun y ↦ exp (-c * ‖y‖
     (hct : 4 * c * t < 1) (x : E) : Integrable (fun y ↦ heatKernel t (x - y)) ν := by
   refine ((hν.const_mul ((4 * π * t) ^ (-(Module.finrank ℝ E : ℝ) / 2))).mul_const
     (exp (c * ‖x‖ ^ 2 / (1 - 4 * c * t)))).mono' ?_ (ae_of_all _ fun y ↦ ?_)
-  · exact ((contDiff_heatKernel (E := E) t (k := 0)).continuous.comp
-      (continuous_const.sub continuous_id)).aestronglyMeasurable
+  · exact (continuous_heatKernel_sub t x).aestronglyMeasurable
   · rw [Real.norm_eq_abs, abs_of_pos (heatKernel_pos ht _)]
     exact heatKernel_sub_le_mul_exp ht hct x y
 
@@ -159,6 +178,37 @@ end General
 section Line
 
 variable {ν : Measure ℝ} {c : ℝ}
+
+/-- **A Gaussian weight below the heat kernel on the line.** For `t > 0` and `4ct ≥ 1`, the
+weight `exp(-c y²)` is at most `(4πt)^(1/2) K_t(y)`. -/
+theorem exp_neg_mul_sq_le_mul_heatKernel_real {t : ℝ} (ht : 0 < t) (hct : 1 ≤ 4 * c * t)
+    (y : ℝ) : exp (-c * y ^ 2) ≤ (4 * π * t) ^ ((1 : ℝ) / 2) * heatKernel t y := by
+  simpa only [Real.norm_eq_abs, sq_abs, Module.finrank_self, Nat.cast_one] using
+    exp_neg_mul_sq_le_mul_heatKernel ht hct y
+
+/-- The Gaussian-growth bound on the heat kernel, on the line: for `t > 0` and `4ct < 1`,
+`K_t(x - y) ≤ (4πt)^(-1/2) exp(-c y²) exp(c x² / (1 - 4ct))`. -/
+theorem heatKernel_sub_le_mul_exp_real {t : ℝ} (ht : 0 < t) (hct : 4 * c * t < 1) (x y : ℝ) :
+    heatKernel t (x - y) ≤
+      (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (-c * y ^ 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) := by
+  have h := heatKernel_sub_le_mul_exp ht hct x y
+  rwa [Module.finrank_self, Nat.cast_one, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs,
+    sq_abs] at h
+
+/-- For `t > 0` and `4ct < 1`, the function `y ↦ K_t(x - y) exp(c y²)` is bounded by
+`(4πt)^(-1/2) exp(c x² / (1 - 4ct))`. -/
+theorem norm_heatKernel_sub_mul_exp_le_real {t : ℝ} (ht : 0 < t) (hct : 4 * c * t < 1)
+    (x y : ℝ) :
+    ‖heatKernel t (x - y) * exp (c * y ^ 2)‖ ≤
+      (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) := by
+  rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (heatKernel_pos ht _).le (exp_pos _).le)]
+  calc heatKernel t (x - y) * exp (c * y ^ 2)
+      ≤ (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (-c * y ^ 2) *
+          exp (c * x ^ 2 / (1 - 4 * c * t)) * exp (c * y ^ 2) :=
+        mul_le_mul_of_nonneg_right (heatKernel_sub_le_mul_exp_real ht hct x y) (exp_pos _).le
+    _ = (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) := by
+        linear_combination (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) *
+          exp_mul_sq_mul_exp_neg_mul_sq c y
 
 /-- Below an admissible rate `c` at time `t₂` there is room for a faster nonnegative rate
 `c' > c` that is still admissible at time `t₂`. -/

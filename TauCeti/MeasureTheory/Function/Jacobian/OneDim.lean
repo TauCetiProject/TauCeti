@@ -7,21 +7,25 @@ module
 
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Calculus.Darboux
+public import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Monotone
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
-import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
+import TauCeti.Analysis.Calculus.Deriv.InjOn
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Change of variables on an interval with a nonvanishing derivative
 
 Mathlib's one-dimensional change of variables formula
 `MeasureTheory.integral_image_eq_integral_abs_deriv_smul` asks for `f` to be injective on the set
-of integration. On a convex subset `s` of `ℝ`, a derivative that never vanishes already forces
-this: by Darboux's theorem the derivative has a constant sign on `s`, so `f` is strictly monotone
-there. Hence the integral of `g` over `f '' s` is the integral of `|f'| • g ∘ f` over `s`
+of integration. If the derivative never vanishes in the interior of a convex subset `s` of
+`ℝ`, Darboux's theorem and the mean value theorem give injectivity on the interior.
+The endpoints and their images are negligible, so endpoint values can be arbitrary.
+Hence the integral of `g` over `f '' s` is the integral of `|f'| • g ∘ f` over `s`
 (`MeasureTheory.integral_image_eq_integral_abs_deriv_smul_of_ne_zero`). No continuity of the
 derivative is needed.
 
@@ -32,9 +36,10 @@ differentiable almost everywhere and maps the null set where it is not to a null
 Lipschitz surjections satisfy this, with `∫ g = ∫ f' · g ∘ f`
 (`MeasureTheory.lintegral_eq_lintegral_deriv_mul_of_monotone`).
 
-If moreover `f` runs on `[t₁, t₂]` from one of `a`, `b` to the other while staying strictly
-between them, then `f` maps `(t₁, t₂)` onto `(a, b)`, and the integral of `g` from `a` to `b` is
-the integral of `|f'| • g ∘ f` over `(t₁, t₂)`
+For `t₁ ≤ t₂`, suppose `f` is continuous on `[t₁, t₂]` with nonvanishing derivative `f'`
+on `(t₁, t₂)`. If its endpoint values are `a` and `b` in either order and its interior
+values lie in `(a, b)`, then `f` maps `(t₁, t₂)` onto `(a, b)`. The integral of `g` from
+`a` to `b` is the integral of `|f'| • g ∘ f` over `(t₁, t₂)`
 (`intervalIntegral.integral_eq_integral_Ioo_abs_deriv_smul_of_ne_zero`). This is the step
 `dt = dx / |x'|` of the time quadratures of one-dimensional motions.
 
@@ -44,6 +49,11 @@ a radial integral against `ρ dρ` over `(0, √c)` into half an integral over `
 `s = (c - a t) / b` exchanges `(0, c / a)` and `(0, c / b)` at the cost of the factor `b / a`
 (`MeasureTheory.setLIntegral_Ioo_comp_sub_mul_div`). These are the radial steps of computing areas
 in polar coordinates.
+
+The substitution `u = c / t` exchanges `(a, b)` and `(c / b, c / a)` on an interval not
+containing `0`, with `du = -c dt / t²`
+(`intervalIntegral.integral_div_sq_smul_comp_const_div`). It needs no assumption on the
+integrand, so it applies to step functions such as summatory functions at `c / t`.
 
 The substitution `t = cos θ` on `[0, 1]` is also provided for functions into any real normed
 space by `intervalIntegral.integral_zero_one_eq_integral_sin_smul_comp_cos`. It is adapted from
@@ -60,37 +70,35 @@ namespace MeasureTheory
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {s : Set ℝ} {f f' : ℝ → ℝ}
 
-/-- **Change of variables for a nonvanishing derivative.** If `f` has a nonvanishing derivative
-`f'` within a convex set `s ⊆ ℝ` at each point of `s`, then the integral of `g` over `f '' s` is
-the integral of `|f'| • g ∘ f` over `s`. -/
+/-- **Change of variables for a derivative nonvanishing in the interior.** If `f` has
+nonvanishing derivative `f'` in the interior of an interval `s`, then the integral of `g` over
+`f '' s` is the integral of `|f'| • g ∘ f` over `s`. Endpoint values are arbitrary. -/
 theorem integral_image_eq_integral_abs_deriv_smul_of_ne_zero (hs : Convex ℝ s)
-    (hf' : ∀ x ∈ s, HasDerivWithinAt f (f' x) s x) (hf'0 : ∀ x ∈ s, f' x ≠ 0) (g : ℝ → F) :
+    (hf' : ∀ x ∈ interior s, HasDerivWithinAt f (f' x) (interior s) x)
+    (hf'0 : ∀ x ∈ interior s, f' x ≠ 0) (g : ℝ → F) :
     ∫ x in f '' s, g x = ∫ x in s, |f' x| • g (f x) := by
-  have hc : ContinuousOn f s := fun x hx ↦ (hf' x hx).continuousWithinAt
-  have hi (x : ℝ) (hx : x ∈ interior s) : HasDerivWithinAt f (f' x) (interior s) x :=
-    (hf' x (interior_subset hx)).mono interior_subset
-  have hinj : InjOn f s := by
-    rcases hasDerivWithinAt_forall_lt_or_forall_gt_of_forall_ne hs hf' hf'0 with hneg | hpos
-    · exact (strictAntiOn_of_hasDerivWithinAt_neg hs hc hi
-        fun x hx ↦ hneg x (interior_subset hx)).injOn
-    · exact (strictMonoOn_of_hasDerivWithinAt_pos hs hc hi
-        fun x hx ↦ hpos x (interior_subset hx)).injOn
-  exact integral_image_eq_integral_abs_deriv_smul hs.ordConnected.measurableSet hf' hinj g
+  have hinj := hs.interior.injOn_of_hasDerivWithinAt_ne_zero
+    (fun x hx ↦ (hf' x hx).continuousWithinAt)
+    (fun x hx ↦ (hf' x (interior_subset hx)).mono interior_subset)
+    (fun x hx ↦ hf'0 x (interior_subset hx))
+  have him (p : ℝ → ℝ) : p '' s =ᵐ[volume] p '' interior s := by
+    simpa only [sdiff_sdiff_cancel_left interior_subset] using
+      (hs.ordConnected.finite_sdiff_interior.countable.image_sdiff_ae_eq p s volume).symm
+  have he : s =ᵐ[volume] interior s := by simpa using him id
+  rw [setIntegral_congr_set (him f), setIntegral_congr_set he]
+  exact integral_image_eq_integral_abs_deriv_smul isOpen_interior.measurableSet hf' hinj g
 
 /-- **Change of variables along a monotone map with Lusin's property `(N)`.** If `f : ℝ → ℝ` is
 monotone and maps null sets to null sets, then `∫_{range f} g = ∫ f' · g ∘ f` for every
 `g : ℝ → [0, ∞]`, with `f'` the derivative `deriv f`, which exists almost everywhere. -/
 theorem setLIntegral_range_eq_lintegral_deriv_mul_of_monotone (hmono : Monotone f)
-    (hnull : ∀ s, volume s = 0 → volume (f '' s) = 0) (g : ℝ → ℝ≥0∞) :
+    (hn : TauCeti.HasLusinN f univ) (g : ℝ → ℝ≥0∞) :
     ∫⁻ y in range f, g y = ∫⁻ x, ENNReal.ofReal (deriv f x) * g (f x) := by
   set D : Set ℝ := {x | DifferentiableAt ℝ f x}
-  have hD : volume Dᶜ = 0 := ae_iff.1 hmono.ae_differentiableAt
-  -- the part of the range missed by `f '' D` lies in the null set `f '' Dᶜ`
   have hfD : range f =ᵐ[volume] f '' D := by
-    refine ae_eq_set.2 ⟨measure_mono_null ?_ (hnull _ hD), ?_⟩
-    · rintro _ ⟨⟨x, rfl⟩, hy⟩
-      exact ⟨x, fun hx ↦ hy ⟨x, hx, rfl⟩, rfl⟩
-    · rw [sdiff_eq_empty.2 (image_subset_range f D), measure_empty]
+    rw [← image_univ]
+    exact (hn.image_ae_eq_image_of_subset (subset_univ D)
+      (ae_eq_univ.mpr (ae_iff.mp hmono.ae_differentiableAt))).symm
   calc ∫⁻ y in range f, g y = ∫⁻ y in f '' D, g y := setLIntegral_congr hfD
     _ = ∫⁻ x in D, ENNReal.ofReal (deriv f x) * g (f x) :=
         lintegral_image_eq_lintegral_deriv_mul_of_monotoneOn
@@ -107,7 +115,7 @@ theorem lintegral_eq_lintegral_deriv_mul_of_monotone {K : ℝ≥0} (hmono : Mono
     ∫⁻ y, g y = ∫⁻ x, ENNReal.ofReal (deriv f x) * g (f x) := by
   rw [← setLIntegral_univ, ← hsurj.range_eq]
   exact setLIntegral_range_eq_lintegral_deriv_mul_of_monotone hmono
-    (fun _ hs ↦ hlip.lipschitzOnWith.addHaar_image_eq_zero volume volume le_rfl hs) g
+    hlip.lipschitzOnWith.hasLusinN g
 
 /-- **The substitution `s = ρ²` in a radial integral against `ρ dρ`.** For any `J : ℝ → [0, ∞]`,
 `∫_0^√c J(ρ²) ρ dρ = (1 / 2) ∫_0^c J(s) ds`. -/
@@ -172,10 +180,10 @@ open MeasureTheory
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f f' : ℝ → ℝ} {a b t₁ t₂ : ℝ}
 
-/-- **Change of variables along a monotone passage.** Let `f` be continuous on `[t₁, t₂]` with a
-nonvanishing derivative `f'` on `(t₁, t₂)`, run from one of `a`, `b` to the other on `[t₁, t₂]` and
-stay strictly between them on `(t₁, t₂)`. Then the integral of `g` from `a` to `b` is the integral
-of `|f'| • g ∘ f` over `(t₁, t₂)`. -/
+/-- **Change of variables along a monotone passage.** Let `t₁ ≤ t₂` and let `f` be continuous
+on `[t₁, t₂]` with nonvanishing derivative `f'` on `(t₁, t₂)`. If `f` takes the endpoint values
+`a` and `b` in either order and maps `(t₁, t₂)` into `(a, b)`, then the integral of `g` from `a` to
+`b` is the integral of `|f'| • g ∘ f` over `(t₁, t₂)`. -/
 theorem integral_eq_integral_Ioo_abs_deriv_smul_of_ne_zero (ht : t₁ ≤ t₂)
     (hf : ContinuousOn f (Icc t₁ t₂))
     (hf' : ∀ t ∈ Ioo t₁ t₂, HasDerivWithinAt f (f' t) (Ioo t₁ t₂) t)
@@ -193,7 +201,29 @@ theorem integral_eq_integral_Ioo_abs_deriv_smul_of_ne_zero (ht : t₁ ≤ t₂)
     · obtain ⟨h₁, h₂⟩ := hmaps ⟨left_lt_add_div_two.2 ht', add_div_two_lt_right.2 ht'⟩
       exact (h₁.trans h₂).le
   rw [integral_of_le hab, integral_Ioc_eq_integral_Ioo, ← himage,
-    integral_image_eq_integral_abs_deriv_smul_of_ne_zero (convex_Ioo t₁ t₂) hf' hf'0 g]
+    integral_image_eq_integral_abs_deriv_smul_of_ne_zero (convex_Ioo t₁ t₂)
+      (by rwa [isOpen_Ioo.interior_eq]) (by rwa [isOpen_Ioo.interior_eq]) g]
+
+/-- **The substitution `u = c / t`.** On an interval not containing `0`,
+`∫_a^b (c / t²) g(c / t) dt = ∫_{c/b}^{c/a} g(u) du`, for every real `c` and every `g`. Taking
+`a = 1` and `b = c > 0` gives `∫_1^c (c / t²) g(c / t) dt = ∫_1^c g(u) du`. -/
+theorem integral_div_sq_smul_comp_const_div (c : ℝ) (h : (0 : ℝ) ∉ uIcc a b) (g : ℝ → F) :
+    ∫ t in a..b, (c / t ^ 2) • g (c / t) = ∫ u in c / b..c / a, g u := by
+  have hne : ∀ t ∈ Ioo (min a b) (max a b), t ≠ 0 := fun t ht h₀ ↦
+    h (h₀ ▸ Ioo_subset_Icc_self ht)
+  have hcont : ContinuousOn (fun t ↦ c / t) (uIcc a b) :=
+    continuousOn_const.div continuousOn_id fun t ht h₀ ↦ h (h₀ ▸ ht)
+  have hderiv : ∀ t ∈ Ioo (min a b) (max a b), HasDerivAt (fun t ↦ c / t) (-(c / t ^ 2)) t :=
+    fun t ht ↦ by simpa [div_eq_mul_inv] using (hasDerivAt_inv (hne t ht)).const_mul c
+  have key : -∫ t in a..b, (c / t ^ 2) • g (c / t) = ∫ u in c / a..c / b, g u := by
+    rcases le_or_gt 0 c with hc | hc
+    · have h' := integral_deriv_smul_comp_of_deriv_nonpos (g := g) hcont hderiv
+        fun t _ ↦ neg_nonpos.mpr (div_nonneg hc (sq_nonneg t))
+      simpa only [Function.comp_apply, neg_smul, integral_neg] using h'
+    · have h' := integral_deriv_smul_comp_of_deriv_nonneg (g := g) hcont hderiv
+        fun t _ ↦ neg_nonneg.mpr (div_nonpos_of_nonpos_of_nonneg hc.le (sq_nonneg t))
+      simpa only [Function.comp_apply, neg_smul, integral_neg] using h'
+  rw [integral_symm (c / a), ← key, neg_neg]
 
 /-- The substitution `t = cos θ` on `[0, 1]`: `∫₀¹ g(t) dt = ∫₀^{π/2} sin θ g(cos θ) dθ`. -/
 theorem integral_zero_one_eq_integral_sin_smul_comp_cos (g : ℝ → F) :

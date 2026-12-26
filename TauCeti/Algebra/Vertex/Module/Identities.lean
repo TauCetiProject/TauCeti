@@ -30,14 +30,6 @@ namespace TauCeti.FormalVertexAxioms.WeakModule
 
 open scoped VertexOperator
 
--- The two Jacobi boundary specializations have the same binomial support reduction.
-private theorem finsum_choose_zero_mul_smul {X : Type*} [AddCommGroup X]
-    (c : ℕ → ℤ) (f : ℕ → X) :
-    (∑ᶠ i : ℕ, (c i * Ring.choose (0 : ℤ) i) • f i) = c 0 • f 0 := by
-  rw [finsum_eq_single _ 0 (fun i hi ↦ by
-    simp [Ring.choose_zero_pos ℤ (Nat.pos_of_ne_zero hi)])]
-  simp
-
 variable {R V M : Type*} [CommRing R] [AddCommGroup V] [Module R V]
   [AddCommGroup M] [Module R M] {A : TauCeti.FormalVertexAxioms R V}
 
@@ -50,7 +42,7 @@ theorem ncoeff_field_comp_apply_sub_eq_finsum (B : A.WeakModule M)
         ((B.field (((A.field a)[[(i : ℤ)]]) b))[[m + n - i]]) x := by
   have h := B.jacobi a b x m 0 n
   conv_rhs at h =>
-    rw [finsum_choose_zero_mul_smul]
+    rw [TauCeti.Ring.finsum_choose_zero_mul_smul]
   simpa using h.symm
 
 /-- The module mode commutator is a finite sum of state-product modes, for any state cutoff. -/
@@ -75,7 +67,7 @@ theorem ncoeff_field_ncoeff_apply_apply_eq_finsum (B : A.WeakModule M)
         (((B.field a)[[n - i]]) (((B.field b)[[r + i]]) x) -
           (n.negOnePow : ℤ) • ((B.field b)[[n + r - i]]) (((B.field a)[[(i : ℤ)]]) x)) := by
   have h := B.jacobi a b x 0 n r
-  have hz := finsum_choose_zero_mul_smul (fun _ ↦ 1)
+  have hz := TauCeti.Ring.finsum_choose_zero_mul_smul (fun _ ↦ (1 : ℤ))
     (fun i : ℕ ↦ ((B.field (((A.field a)[[n + i]]) b))[[r - i]]) x)
   simp only [one_mul, one_smul] at hz
   simp only [zero_add] at h
@@ -103,6 +95,18 @@ theorem field_translation (B : A.WeakModule M) (a : V) :
 theorem ncoeff_field_translation (B : A.WeakModule M) (a : V) (n : ℤ) :
     (B.field (A.translation a))[[n]] = (-n) • (B.field a)[[n - 1]] := by
   rw [field_translation, VertexOperator.ncoeff_derivative]
+
+/-- The commutator of a module zero mode with the `n`-th mode acts by the state zero product. -/
+@[simp]
+theorem lie_ncoeff_zero_field (B : A.WeakModule M) (a b : V) (n : ℤ) :
+    ⁅(B.field a)[[0]], (B.field b)[[n]]⁆ = (B.field (((A.field a)[[0]]) b))[[n]] := by
+  apply LinearMap.ext
+  intro x
+  simp only [LieRing.of_associative_ring_bracket, LinearMap.sub_apply, mul_apply_eq_comp]
+  rw [B.ncoeff_field_comp_apply_sub_eq_finsum a b x 0 n, finsum_eq_single _ 0]
+  · simp
+  · intro i hi
+    simp [Ring.choose_zero_pos ℤ (Nat.pos_of_ne_zero hi)]
 
 /-- At m=1 the general module commutator has exactly two terms. -/
 theorem lie_ncoeff_one_field (B : A.WeakModule M) (a b : V) (n : ℤ) :

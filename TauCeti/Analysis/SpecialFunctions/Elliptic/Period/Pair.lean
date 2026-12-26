@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Module.Submodule
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Tactic.FinCases
 import Mathlib.Topology.Algebra.Module.Cardinality
+import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
@@ -20,6 +21,8 @@ import TauCeti.LinearAlgebra.Complex.Determinant
 Every full lattice in `ℂ` is the lattice of a period pair
 (`Submodule.exists_periodPair_lattice_eq_of_isZLattice`); as an additive subgroup it consists of
 the integer combinations of the two periods (`AddSubgroup.exists_periodPair_mem_iff_of_isZLattice`).
+In particular every subgroup lying between the lattices of two period pairs is itself the lattice
+of a period pair (`Submodule.exists_periodPair_lattice_eq_of_le_of_le`).
 
 Elementary analytic facts about functions that are only controlled off the lattice `L.lattice` of
 a period pair `L`:
@@ -60,7 +63,8 @@ lattice `Λ` (`PeriodPair.mem_lattice_star_iff`) and has the same covolume
 (`PeriodPair.covolume_lattice_star`). Reindexing the absolutely convergent lattice sums along
 `l ↦ conj l` gives `G_k(conj Λ) = conj G_k(Λ)` (`PeriodPair.G_star`), so
 `g₂(conj Λ) = conj g₂(Λ)` and `g₃(conj Λ) = conj g₃(Λ)`; the same reindexing gives
-`℘_{conj Λ}(conj z) = conj ℘_Λ(z)` (`PeriodPair.weierstrassP_star`). Complex conjugation
+`℘_{conj Λ}(conj z) = conj ℘_Λ(z)` (`PeriodPair.weierstrassP_star`) and
+`℘'_{conj Λ}(conj z) = conj ℘'_Λ(z)` (`PeriodPair.derivWeierstrassP_star`). Complex conjugation
 preserves the lattice as soon as it maps `ω₁` and `ω₂` into it
 (`PeriodPair.conj_mem_lattice_of_conj_mem`), and then `℘` commutes with it:
 `℘(conj z) = conj ℘(z)` (`PeriodPair.weierstrassP_conj`).
@@ -95,6 +99,16 @@ theorem exists_periodPair_lattice_eq_of_isZLattice (Λ : Submodule ℤ ℂ) [Dis
     congr 1
     ext z
     simp [b', Fin.exists_fin_two, eq_comm]
+
+/-- **Overlattices are lattices.** A subgroup `Λ ⊆ ℂ` lying between the lattices of two period
+pairs is the lattice of a period pair: it is discrete as a subgroup of the larger lattice, and of
+full rank as it contains the smaller one. -/
+theorem exists_periodPair_lattice_eq_of_le_of_le {Λ : Submodule ℤ ℂ} {L L' : PeriodPair}
+    (hL : L.lattice ≤ Λ) (hL' : Λ ≤ L'.lattice) : ∃ M : PeriodPair, M.lattice = Λ := by
+  have : DiscreteTopology Λ :=
+    DiscreteTopology.of_subset (inferInstance : DiscreteTopology L'.lattice) hL'
+  have : IsZLattice ℝ Λ := IsZLattice.of_le (L₁ := L.lattice) hL
+  exact Λ.exists_periodPair_lattice_eq_of_isZLattice
 
 end Submodule
 
@@ -406,6 +420,13 @@ theorem coe_latticeStarEquiv_symm (l : (star L).lattice) :
 @[simp] lemma weierstrassP_star (z : ℂ) : ℘[star L] (conj z) = conj (℘[L] z) := by
   rw [weierstrassP, weierstrassP, ← L.latticeStarEquiv.tsum_eq, Complex.conj_tsum]
   simp
+
+/-- The derivative of the Weierstrass function of the conjugate lattice is conjugate to that of
+the lattice: `℘'_{conj Λ}(conj z) = conj ℘'_Λ(z)`. -/
+@[simp] lemma derivWeierstrassP_star (z : ℂ) : ℘'[star L] (conj z) = conj (℘'[L] z) := by
+  rw [derivWeierstrassP, derivWeierstrassP, ← L.latticeStarEquiv.tsum_eq, map_neg,
+    Complex.conj_tsum]
+  simp [map_ofNat]
 
 /-- **`℘` of a conjugation-stable lattice commutes with complex conjugation**:
 `℘(conj z) = conj ℘(z)`. -/

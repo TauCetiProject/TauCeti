@@ -6,15 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.Order
 import TauCeti.Data.ZMod.ValMinAbs
 
 /-!
-# Integers read in `ZMod p`
+# Integer casts and Euclidean division of translated indices in `ZMod p`
 
-Four facts about the cast of integers into `ZMod p`. The least nonnegative residue of an integer
+Facts about the cast of integers into `ZMod p`. The least nonnegative residue of an integer
 modulo `p` reduces to that integer in `ZMod p` (`ZMod.natCast_toNat_emod`). Bézout's identity
 `c q + d p = 1`, read in `ZMod p`, says that `c` is an inverse of `q`
 (`ZMod.intCast_mul_intCast_eq_one`). Weighting each
@@ -23,11 +24,22 @@ integer-valued `f` is `d` times the total of `f` (`ZMod.sum_intCast_sub_mul`). S
 integer of absolute value less than `p` stays nonzero in `ZMod p`
 (`TauCeti.ZMod.eq_of_intCast_eq_of_natAbs_sub_lt` with `w = 0`), finitely many nonzero integers
 all stay nonzero in `ZMod p` for every large enough `p` (`ZMod.exists_forall_intCast_ne_zero`).
+A prime `p` at which a nonzero integer vanishes in `ZMod p` is one of its prime factors
+(`ZMod.mem_primeFactors_natAbs_of_intCast_eq_zero`).
+`ZMod.val_add_intCast_add_mul_ediv` recovers the translated index from the integer
+quotient and the least nonnegative residue.
 -/
 
 public section
 
 namespace ZMod
+
+/-- Euclidean division of a translated cyclic index gives its canonical residue. -/
+theorem val_add_intCast_add_mul_ediv {m : ℕ} [NeZero m] (a : ℤ) (i : ZMod m) :
+    ((i + a).val : ℤ) + m * ((a + i.val) / (m : ℤ)) = a + i.val := by
+  have h := ZMod.val_intCast (n := m) (a + i.val)
+  rw [Int.cast_add, Int.cast_natCast, ZMod.natCast_zmod_val, add_comm (a : ZMod m)] at h
+  rw [h, Int.emod_add_mul_ediv]
 
 variable {p : ℕ}
 
@@ -56,5 +68,11 @@ theorem exists_forall_intCast_ne_zero {ι : Type*} [Finite ι] {c : ι → ℤ} 
   obtain ⟨M₀, hM₀⟩ := Finite.exists_le fun j ↦ (c j).natAbs
   exact ⟨M₀, fun q hq j h ↦ hc j <| TauCeti.ZMod.eq_of_intCast_eq_of_natAbs_sub_lt (w := 0)
     (by simpa using (hM₀ j).trans_lt hq) (by simpa using h)⟩
+
+/-- A prime `p` at which a nonzero integer `n` vanishes in `ZMod p` is a prime factor of `n`. -/
+theorem mem_primeFactors_natAbs_of_intCast_eq_zero (hp : p.Prime) {n : ℤ} (hn : n ≠ 0)
+    (h : (n : ZMod p) = 0) : p ∈ n.natAbs.primeFactors :=
+  Nat.mem_primeFactors.mpr ⟨hp, Int.natCast_dvd.mp ((intCast_zmod_eq_zero_iff_dvd n p).mp h),
+    Int.natAbs_ne_zero.mpr hn⟩
 
 end ZMod

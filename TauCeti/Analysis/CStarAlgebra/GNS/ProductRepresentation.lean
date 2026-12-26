@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Azumaya.Defs
 public import TauCeti.Algebra.Algebra.Bilinear
 public import TauCeti.Algebra.Star.TensorProductLift
 public import TauCeti.Analysis.CStarAlgebra.GNS.RightRepresentation
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 
 /-!
 # The product representation of a tracial functional
@@ -174,8 +175,9 @@ theorem gnsTensorFunctional_star_mul_self (hf : ∀ a b, f (a * b) = f (b * a))
     (t : A ⊗[ℂ] Aᵐᵒᵖ) :
     f.gnsTensorFunctional (star t * t) =
       (‖f.gnsProductNonUnitalStarAlgHom hf t f.gnsVector‖ ^ 2 : ℝ) := by
-  simp [f.gnsTensorFunctional_eq_inner hf, map_star, ContinuousLinearMap.star_eq_adjoint,
-    ContinuousLinearMap.adjoint_inner_right, inner_self_eq_norm_sq_to_K]
+  rw [f.gnsTensorFunctional_eq_inner hf, TauCeti.inner_star_mul_right,
+    inner_self_eq_norm_sq_to_K]
+  simp
 
 /-- On GNS classes, the product representation acts as `AlgHom.mulLeftRight`:
 `(π_f × π_fᵒᵖ)(t)[c] = [t • c]`, where `a ⊗ bᵒᵖ` acts by `c ↦ a c b`. -/

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
-public import TauCeti.Algebra.Order.Monoid.Units
+public import Mathlib.Algebra.Order.Monoid.Unbundled.Units
 public import TauCeti.Data.Finsupp.Prod
 
 /-!
@@ -167,7 +167,6 @@ theorem support_subset_diagonal_or_exists_mapDomain_fst_lt_mapDomain_snd
       ∃ i₀, a.mapDomain Prod.fst i₀ < a.mapDomain Prod.snd i₀ ∧
         ∀ i, i₀ < i → a.mapDomain Prod.fst i = a.mapDomain Prod.snd i := by
   have := addLeftMono_of_addLeftStrictMono M
-  have := AddUnits.subsingleton_of_isBotZeroClass M
   refine (support_subset_diagonal_or_exists_mapDomain_snd_eq_add h).imp_right ?_
   rintro ⟨m, c, hc, hm, hgt⟩
   exact ⟨m, hm ▸ lt_add_of_pos_right _ (pos_iff_ne_zero.mpr hc), hgt⟩

@@ -11,7 +11,7 @@ import Mathlib.Algebra.GroupWithZero.Action.Units
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 import Mathlib.LinearAlgebra.Prod
 import Mathlib.Tactic.Ring
-import TauCeti.Dynamics.BirkhoffSum.Semiconj
+import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
@@ -154,7 +154,7 @@ theorem apply_mem_newtonHodgeVectors {f : V →ₗ[K] V'} (hf : Function.Semicon
     (hv : v ∈ Φ.newtonHodgeVectors (fun i ↦ (F' i).comap f) π s k) (hfv : f v ≠ 0) :
     f v ∈ Φ'.newtonHodgeVectors F' π s k := by
   obtain ⟨-, hN, hH⟩ := hv
-  rw [filtrationJump_comap_eq_comp, hf.birkhoffSum_comp_apply] at hH
+  rw [filtrationJump_comap_eq_comp, hf.birkhoffSum_comp] at hH
   exact ⟨hfv, by rw [← hf.iterate_right s, hN, map_smul], hH⟩
 
 /-- An injective linear map `f` intertwining `Φ` and `Φ'` identifies the vectors satisfying the
@@ -168,7 +168,7 @@ theorem apply_mem_newtonHodgeVectors_iff {f : V →ₗ[K] V'} (hf : Function.Sem
   refine ⟨fun ⟨hfv, hN, hH⟩ ↦ ⟨fun hv ↦ hfv (by rw [hv, map_zero]), hinj ?_, ?_⟩,
     fun hv ↦ apply_mem_newtonHodgeVectors hf hv ((map_ne_zero_iff f hinj).2 hv.1)⟩
   · rw [map_smul, hf.iterate_right s, hN]
-  · rwa [filtrationJump_comap_eq_comp, hf.birkhoffSum_comp_apply]
+  · rwa [filtrationJump_comap_eq_comp, hf.birkhoffSum_comp]
 
 /-- If `Φ ^ s` acts on `x` as a nonzero scalar, the degree sum of `x` over `s * m` steps is `m`
 times its degree sum over `s` steps. -/
@@ -190,8 +190,7 @@ theorem mem_newtonHodgeVectors_mul (hπ : π ≠ 0) (hσπ : σ π = π)
     v ∈ Φ.newtonHodgeVectors F π (s * m) (k * m) := by
   obtain ⟨hv0, hN, hH⟩ := hv
   refine ⟨hv0, ?_, ?_⟩
-  · rw [iterate_mul_apply_eq_pow_smul Φ (by rw [map_zpow₀, hσπ]) hN m, ← zpow_natCast,
-      ← zpow_mul]
+  · exact LinearMap.iterate_mul_apply_eq_zpow_smul hσπ hN m
   · rw [birkhoffSum_filtrationJump_mul (zpow_ne_zero k hπ) hN, hH, mul_comm]
 
 /-- If `Φ` is injective and every nonzero vector has jump `h` for `F`, as for a filtration of a

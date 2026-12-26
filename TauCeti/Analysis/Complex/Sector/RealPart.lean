@@ -25,6 +25,8 @@ whose estimates are in terms of `re z`, is controlled in a sector.
   `|arg z| ≤ θ`.
 * `TauCeti.tendsto_re_cobounded_inf_principal_abs_arg_le`: for `θ < π / 2`, `re z → +∞` as
   `z → ∞` in the sector `|arg z| ≤ θ`.
+* `TauCeti.re_add_sq_pos`: the open sector `|Im z| < Re z`, written `0 < Re z²` and `0 < Re z`,
+  is closed under addition.
 
 The comparison is adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>),
 file `DLMFMathlib/Analysis/Asymptotics/WatsonSector.lean`, where the sector is written
@@ -64,5 +66,16 @@ theorem tendsto_re_cobounded_inf_principal_abs_arg_le {θ : ℝ} (hθ : θ < π 
   refine h.congr' (eventually_inf_principal.mpr (Eventually.of_forall fun z hz => ?_))
   -- on the sector the real part is nonnegative, so it is its own norm
   exact Real.norm_of_nonneg (abs_arg_le_pi_div_two_iff.mp (hz.trans hθ.le))
+
+/-- The open sector `|Im z| < Re z`, written `0 < Re z²` and `0 < Re z`, is closed under
+addition. -/
+theorem re_add_sq_pos {a b : ℂ} (ha : 0 < (a ^ 2).re) (ha' : 0 < a.re) (hb : 0 < (b ^ 2).re)
+    (hb' : 0 < b.re) : 0 < ((a + b) ^ 2).re := by
+  have hre (z : ℂ) : (z ^ 2).re = z.re ^ 2 - z.im ^ 2 := by simp [sq]
+  -- `|Im a| < Re a` and `|Im b| < Re b`
+  have ha₁ := abs_lt.mp (abs_lt_of_sq_lt_sq (sub_pos.mp (hre a ▸ ha)) ha'.le)
+  have hb₁ := abs_lt.mp (abs_lt_of_sq_lt_sq (sub_pos.mp (hre b ▸ hb)) hb'.le)
+  rw [hre, sub_pos]
+  refine sq_lt_sq' ?_ ?_ <;> rw [add_re, add_im] <;> linarith
 
 end TauCeti

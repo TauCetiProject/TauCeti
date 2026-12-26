@@ -10,13 +10,22 @@ public import Mathlib.Algebra.Group.Indicator
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 
 /-!
-# Norm estimates for finite sums of indicators
+# Norm estimates for indicators and their finite sums
 
 A function `f` with values in a finite set `V` is the sum of the indicators of its level sets
 `f ⁻¹' {v}` at the heights `v ∈ V`. Replacing each level set by a subset `G v` produces a function
 that differs from `f` only on the union of the differences `f ⁻¹' {v} \ G v`, and there by at most
 `∑ v ∈ V, ‖v‖` (`TauCeti.norm_sub_sum_indicator_le`). This controls the error of finite-valued
 approximations obtained by shrinking the level sets of `f`.
+
+Over a pairwise disjoint family of sets `Aᵢ` indexed by `s`, a finite sum
+`∑ i ∈ s, (A i).indicator (f i) x` is bounded in norm by any nonnegative bound on the `‖f i x‖`
+(`Set.PairwiseDisjoint.norm_sum_indicator_le`).
+
+When `f` is replaced by `0` outside a set `s` and compared with `g`, the error at `x` is at most
+`|G x| + ‖g x‖` when `‖f‖ ≤ G` on `s` (`TauCeti.norm_indicator_sub_le`). Enlarging `s` to `t`
+increases it by at most `|e|`, and only on `t`, if `‖f‖ ≤ e` on `t \ s`
+(`TauCeti.norm_indicator_sub_le_add_indicator`).
 -/
 
 public section
@@ -45,4 +54,47 @@ theorem norm_sub_sum_indicator_le {Ω E : Type*} [SeminormedAddCommGroup E] {f :
       hω (mem_iUnion₂.2 ⟨v, hv, h, h'⟩), fun h => hG v hv h⟩
     simp only [indicator_apply, hGv, sub_self]
 
+section Sub
+
+variable {α E : Type*} [SeminormedAddCommGroup E] {s t : Set α} {f : α → E} {x : α}
+
+/-- If `‖f x‖ ≤ c` when `x ∈ s`, then the distance from `s.indicator f x` to `y` is at most
+`|c| + ‖y‖`. -/
+theorem norm_indicator_sub_le {c : ℝ} (hf : x ∈ s → ‖f x‖ ≤ c) (y : E) :
+    ‖s.indicator f x - y‖ ≤ |c| + ‖y‖ := by
+  refine (norm_sub_le _ _).trans (add_le_add_left ?_ _)
+  by_cases hx : x ∈ s
+  · simpa [hx] using (hf hx).trans (le_abs_self _)
+  · simp [hx]
+
+/-- Cutting off `f` outside `t` instead of outside `s` increases the distance to `y` at the point
+`x` by at most `|e|`, and only if `x ∈ t`, when `‖f x‖ ≤ e` for `x ∈ t \ s`. The inclusion `s ⊆ t`
+is only needed at `x`. -/
+theorem norm_indicator_sub_le_add_indicator {e : ℝ} {y : E} (hst : x ∈ s → x ∈ t)
+    (hf : x ∈ t → x ∉ s → ‖f x‖ ≤ e) :
+    ‖t.indicator f x - y‖ ≤ ‖s.indicator f x - y‖ + t.indicator (fun _ ↦ |e|) x := by
+  by_cases ht : x ∈ t
+  · by_cases hs : x ∈ s
+    · simp [ht, hs]
+    · simp only [indicator_of_mem ht, indicator_of_notMem hs, zero_sub, norm_neg]
+      linarith [norm_sub_le (f x) y, le_abs_self e, hf ht hs]
+  · simp [ht, mt hst ht]
+
+end Sub
+
 end TauCeti
+
+/-- Over a family of sets `Aᵢ` that are pairwise disjoint on `s`, a finite sum
+`∑ i ∈ s, (A i).indicator (f i) x` is bounded in norm by any nonnegative bound `C` on the values
+`‖f i x‖` with `i ∈ s` and `x ∈ A i`. -/
+theorem Set.PairwiseDisjoint.norm_sum_indicator_le {ι α E : Type*} [SeminormedAddCommGroup E]
+    {s : Finset ι} {A : ι → Set α} (hd : (s : Set ι).PairwiseDisjoint A) {f : ι → α → E}
+    {C : ℝ} (hC : 0 ≤ C) {x : α} (hf : ∀ i ∈ s, x ∈ A i → ‖f i x‖ ≤ C) :
+    ‖∑ i ∈ s, (A i).indicator (f i) x‖ ≤ C := by
+  by_cases hx : ∃ i ∈ s, x ∈ A i
+  · obtain ⟨i, hi, hxi⟩ := hx
+    rw [Finset.sum_indicator_apply_of_mem hd hi hxi f]
+    exact hf i hi hxi
+  · rw [Finset.sum_eq_zero fun i hi ↦ Set.indicator_of_notMem (fun hxi ↦ hx ⟨i, hi, hxi⟩) _,
+      norm_zero]
+    exact hC

@@ -5,140 +5,176 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.FundamentalGroupoid.InducedMaps
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.Topology.Homotopy.HomotopyGroup.HomotopyEquiv
+import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
+import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 
 /-!
 # The fundamental group is a homotopy invariant
 
-A homotopy equivalence induces an isomorphism of fundamental groups. This is read off from the
-corresponding statement for higher homotopy groups in dimension one, through Mathlib's
-`HomotopyGroup.pi1MulEquivFundamentalGroup`, rather than reproved: the free-homotopy trace
-argument is dimension independent, and `π_ 1` is the fundamental group.
+A homotopy equivalence `e : X ≃ₕ Y` induces an isomorphism `π₁(X, x) ≃* π₁(Y, e x)`.
+Its forward map sends each loop class to the class of its image under `e.toFun`.
+The inverse uses `e.invFun` and a change of base point along the trace of the homotopy
+from `e.invFun ∘ e.toFun` to the identity.
 
-This strengthens `FundamentalGroup.homeomorphMulEquiv`, which covers the case of a
-homeomorphism, but the two are independent as API: the homeomorphism version has an explicit
-inverse and needs no finiteness or decidability instances, so it stays the tool of choice when a
-homeomorphism is what is available.
+More generally, a homotopy retract inclusion is injective on fundamental groups
+(`ContinuousMap.Homotopic.fundamentalGroup_map_injective_of_comp_homotopic_id`), and a homotopy
+retract of a simply connected space is simply connected
+(`ContinuousMap.Homotopic.simplyConnectedSpace_of_comp_homotopic_id`); the strict left-inverse case
+is `TauCeti.simplyConnectedSpace_of_leftInverse`.
 
 ## Main declarations
 
-* `ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv`: `π₁(X, x) ≃* π₁(Y, e x)` for a homotopy
-  equivalence `e : X ≃ₕ Y`, with `ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv_apply` and
-  `ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv_symm_apply`.
-* `ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv_refl`,
-  `ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv_trans`: the construction respects
-  identities and composition of homotopy equivalences.
-* `ContinuousMap.HomotopyEquiv.subsingleton_fundamentalGroup`: trivial fundamental groups pull
-  back along a homotopy equivalence.
-* `ContinuousMap.HomotopyEquiv.fundamentalGroup_map_bijective`: the homomorphism
-  `FundamentalGroup.map e.toFun x` induced by the forward map itself is bijective.
-* `ContinuousMap.HomotopyEquiv.nonempty_fundamentalGroupMulEquiv`: over a path connected
-  space, the fundamental groups at *any* pair of base points are isomorphic.
+* `ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv` is the induced isomorphism.
+  Its application lemma `ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv_apply`
+  identifies the forward map with `FundamentalGroup.map`. The inverse formula
+  `ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv_symm_apply` also uses
+  `FundamentalGroup.fundamentalGroupMulEquivOfPath` to return to the original base point.
+* `ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv_refl` and
+  `ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv_trans` give the functoriality laws.
+* `ContinuousMap.HomotopyEquiv.nonempty_fundamentalGroupMulEquiv` allows arbitrary base
+  points when the spaces are path connected.
+* `ContinuousMap.Homotopic.fundamentalGroup_map_injective_of_comp_homotopic_id`: a map with a
+  homotopy left inverse is injective on fundamental groups.
+* `ContinuousMap.Homotopic.simplyConnectedSpace_of_comp_homotopic_id`: a homotopy retract of a
+  simply connected space is simply connected.
+* `TauCeti.simplyConnectedSpace_of_leftInverse`: a retract of a simply connected space is simply
+  connected.
 -/
 
 public section
-noncomputable section
 
 namespace ContinuousMap.HomotopyEquiv
 
-open scoped ContinuousMap
+open HomotopyGroup (pi1MulEquivFundamentalGroup)
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
-/-- **A homotopy equivalence induces an isomorphism of fundamental groups.** -/
-def fundamentalGroupMulEquiv (e : X ≃ₕ Y) (x : X) :
-    _root_.FundamentalGroup X x ≃* _root_.FundamentalGroup Y (e.toFun x) :=
-  _root_.HomotopyGroup.pi1MulEquivFundamentalGroup.symm.trans
-    ((_root_.HomotopyGroup.mulEquivOfHomotopyEquiv (N := Fin 1) e x).trans
-      _root_.HomotopyGroup.pi1MulEquivFundamentalGroup)
+section
 
-/-- Read through `π_ 1`, the isomorphism induced by a homotopy equivalence `e` is the map that
-`e.toFun` induces on homotopy groups. -/
-@[simp]
-theorem fundamentalGroupMulEquiv_apply (e : X ≃ₕ Y) (x : X)
-    (a : _root_.FundamentalGroup X x) :
-    e.fundamentalGroupMulEquiv x a =
-      _root_.HomotopyGroup.pi1MulEquivFundamentalGroup
-        (_root_.HomotopyGroup.map e.toFun rfl
-          (_root_.HomotopyGroup.pi1MulEquivFundamentalGroup.symm a)) := by
-  rw [ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv, MulEquiv.trans_apply,
-    MulEquiv.trans_apply, _root_.HomotopyGroup.mulEquivOfHomotopyEquiv_apply]
+variable (e : X ≃ₕ Y) (x : X)
 
-/-- Read through `π_ 1`, the inverse of the isomorphism induced by a homotopy equivalence `e` is
-the map that `e.invFun` induces on homotopy groups, followed by base-point change along the trace
-of the round trip `e.invFun ∘ e.toFun ≃ id`. -/
+/-- The isomorphism of fundamental groups induced by a homotopy equivalence. -/
+noncomputable def fundamentalGroupMulEquiv :
+    FundamentalGroup X x ≃* FundamentalGroup Y (e.toFun x) :=
+  pi1MulEquivFundamentalGroup.symm.trans
+    ((HomotopyGroup.mulEquivOfHomotopyEquiv (N := Fin 1) e x).trans pi1MulEquivFundamentalGroup)
+
+/-- The induced isomorphism maps loop classes by the forward map of `e`. -/
 @[simp]
-theorem fundamentalGroupMulEquiv_symm_apply (e : X ≃ₕ Y)
-    (x : X) (b : _root_.FundamentalGroup Y (e.toFun x)) :
+theorem fundamentalGroupMulEquiv_apply (a : FundamentalGroup X x) :
+    e.fundamentalGroupMulEquiv x a = FundamentalGroup.map e.toFun x a := by
+  simp [fundamentalGroupMulEquiv]
+
+/-- The inverse maps loops by `e.invFun` and changes the base point along the trace of the
+homotopy from `e.invFun ∘ e.toFun` to the identity. -/
+@[simp]
+theorem fundamentalGroupMulEquiv_symm_apply (b : FundamentalGroup Y (e.toFun x)) :
     (e.fundamentalGroupMulEquiv x).symm b =
-      _root_.HomotopyGroup.pi1MulEquivFundamentalGroup
-        (TauCeti.homotopyGroupTransport
-          ((e.left_inv.some.evalAt x).cast (ContinuousMap.comp_apply e.invFun e.toFun x).symm
-            (ContinuousMap.id_apply x).symm)
-          (_root_.HomotopyGroup.map e.invFun rfl
-            (_root_.HomotopyGroup.pi1MulEquivFundamentalGroup.symm b))) := by
-  rw [ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv, MulEquiv.symm_trans_apply,
-    MulEquiv.symm_trans_apply, MulEquiv.symm_symm,
-    _root_.HomotopyGroup.mulEquivOfHomotopyEquiv_symm_apply]
+      FundamentalGroup.fundamentalGroupMulEquivOfPath
+        ((e.left_inv.some.evalAt x).cast (ContinuousMap.comp_apply e.invFun e.toFun x).symm
+          (ContinuousMap.id_apply x).symm)
+        (FundamentalGroup.map e.invFun (e.toFun x) b) := by
+  obtain ⟨a, rfl⟩ := (e.fundamentalGroupMulEquiv x).surjective b
+  rw [MulEquiv.symm_apply_apply, fundamentalGroupMulEquiv_apply]
+  -- The trace starts at `(e.invFun.comp e.toFun) x` and ends at `ContinuousMap.id X x`.
+  -- The endpoint casts reduce to reflexivity when composition and identity are evaluated.
+  simpa only [FundamentalGroup.map_comp, FundamentalGroup.map_id] using!
+    (e.left_inv.some.fundamentalGroupMulEquivOfPath_evalAt_map x a).symm
 
-/-- The identity homotopy equivalence induces the identity isomorphism of fundamental groups. -/
-@[simp]
-theorem fundamentalGroupMulEquiv_refl (x : X) :
-    (ContinuousMap.HomotopyEquiv.refl X).fundamentalGroupMulEquiv x = MulEquiv.refl _ :=
-  MulEquiv.ext fun a => by
-    rw [ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv, MulEquiv.trans_apply,
-      MulEquiv.trans_apply, _root_.HomotopyGroup.mulEquivOfHomotopyEquiv_refl]
-    exact MulEquiv.apply_symm_apply _ a
+/-- The forward map of a homotopy equivalence is bijective on fundamental groups. -/
+theorem fundamentalGroup_map_bijective :
+    Function.Bijective (FundamentalGroup.map e.toFun x) := by
+  rw [← funext (e.fundamentalGroupMulEquiv_apply x)]
+  exact (e.fundamentalGroupMulEquiv x).bijective
 
-/-- The isomorphism of fundamental groups induced by a composite of homotopy equivalences is the
-composite of the induced isomorphisms. -/
-@[simp]
-theorem fundamentalGroupMulEquiv_trans {Z : Type*}
-    [TopologicalSpace Z] (e : X ≃ₕ Y) (e' : Y ≃ₕ Z) (x : X) :
-    (e.trans e').fundamentalGroupMulEquiv x =
-      (e.fundamentalGroupMulEquiv x).trans (e'.fundamentalGroupMulEquiv (e.toFun x)) :=
-  MulEquiv.ext fun a => by
-    -- The two sides live over the base points `(e.trans e').toFun x` and `e'.toFun (e.toFun x)`,
-    -- which agree only after unfolding `HomotopyEquiv.trans`, so `rw` cannot rewrite the goal;
-    -- chain the application lemmas instead.
-    have h := congrArg _root_.HomotopyGroup.pi1MulEquivFundamentalGroup
-      ((_root_.HomotopyGroup.map_comp_apply (N := Fin 1) e'.toFun rfl e.toFun rfl
-        (_root_.HomotopyGroup.pi1MulEquivFundamentalGroup.symm a)).symm.trans
-        (congrArg (_root_.HomotopyGroup.map e'.toFun rfl)
-          (MulEquiv.symm_apply_apply _root_.HomotopyGroup.pi1MulEquivFundamentalGroup _).symm))
-    exact ((e.trans e').fundamentalGroupMulEquiv_apply x a).trans (h.trans
-      ((congrArg (fun b : _root_.FundamentalGroup Y (e.toFun x) =>
-          _root_.HomotopyGroup.pi1MulEquivFundamentalGroup (_root_.HomotopyGroup.map e'.toFun rfl
-            (_root_.HomotopyGroup.pi1MulEquivFundamentalGroup.symm b)))
-        (e.fundamentalGroupMulEquiv_apply x a).symm).trans
-        (e'.fundamentalGroupMulEquiv_apply (e.toFun x) _).symm))
-
-/-- If the fundamental group of `Y` at `e x` is trivial, then so is the fundamental group of `X`
-at `x`, for a homotopy equivalence `e : X ≃ₕ Y`. -/
-theorem _root_.ContinuousMap.HomotopyEquiv.subsingleton_fundamentalGroup (e : X ≃ₕ Y) (x : X)
-    [Subsingleton (_root_.FundamentalGroup Y (e x))] : Subsingleton (_root_.FundamentalGroup X x) :=
+/-- Triviality of the fundamental group pulls back along a homotopy equivalence. -/
+theorem subsingleton_fundamentalGroup [Subsingleton (FundamentalGroup Y (e.toFun x))] :
+    Subsingleton (FundamentalGroup X x) :=
   (e.fundamentalGroupMulEquiv x).injective.subsingleton
 
-/-- **The forward map of a homotopy equivalence is bijective on fundamental groups.** Unlike
-`ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv`, this is stated for Mathlib's
-`FundamentalGroup.map` of `e.toFun`, so it computes on loop classes by mapping representatives.
-It is the full faithfulness of Mathlib's equivalence of fundamental groupoids
-`FundamentalGroupoidFunctor.equivOfHomotopyEquiv`, read on endomorphisms of `x`. -/
-theorem fundamentalGroup_map_bijective (e : X ≃ₕ Y) (x : X) :
-    Function.Bijective (_root_.FundamentalGroup.map e.toFun x) :=
-  (CategoryTheory.End.homEquiv.symm.bijective.comp
-    ((FundamentalGroupoidFunctor.equivOfHomotopyEquiv e).fullyFaithfulFunctor.map_bijective
-      (FundamentalGroupoid.mk x) (FundamentalGroupoid.mk x))).comp
-    CategoryTheory.End.homEquiv.bijective
+end
 
-/-- Over a path connected space, homotopy equivalence identifies the fundamental groups at *any*
-pair of base points, by composing with base-point change. -/
-theorem nonempty_fundamentalGroupMulEquiv
-    [PathConnectedSpace X] (e : X ≃ₕ Y) (x : X) (y : Y) :
-    Nonempty (_root_.FundamentalGroup X x ≃* _root_.FundamentalGroup Y y) := by
+/-- The identity homotopy equivalence induces the identity on fundamental groups. -/
+@[simp]
+theorem fundamentalGroupMulEquiv_refl (x : X) :
+    (refl X).fundamentalGroupMulEquiv x = MulEquiv.refl _ := by
+  ext a : 1
+  rw [fundamentalGroupMulEquiv_apply]
+  -- The forward map of the identity equivalence is `ContinuousMap.id X` by definition.
+  exact DFunLike.congr_fun (FundamentalGroup.map_id x) a
+
+/-- The isomorphism induced by a composite is the composite of the induced isomorphisms. -/
+@[simp]
+theorem fundamentalGroupMulEquiv_trans {Z : Type*} [TopologicalSpace Z]
+    (e : X ≃ₕ Y) (e' : Y ≃ₕ Z) (x : X) :
+    (e.trans e').fundamentalGroupMulEquiv x =
+      (e.fundamentalGroupMulEquiv x).trans (e'.fundamentalGroupMulEquiv (e.toFun x)) := by
+  ext a : 1
+  -- Spell out the application of the composite. The target base points agree only after
+  -- reducing `(e.trans e').toFun` to `e'.toFun.comp e.toFun`, so `rw` misses the composite.
+  change _ = e'.fundamentalGroupMulEquiv (e.toFun x) (e.fundamentalGroupMulEquiv x a)
+  simp only [fundamentalGroupMulEquiv_apply]
+  exact DFunLike.congr_fun (FundamentalGroup.map_comp e'.toFun e.toFun x) a
+
+/-- For path-connected spaces, a homotopy equivalence identifies the fundamental groups at
+any pair of base points. -/
+theorem nonempty_fundamentalGroupMulEquiv [PathConnectedSpace X] (e : X ≃ₕ Y) (x : X) (y : Y) :
+    Nonempty (FundamentalGroup X x ≃* FundamentalGroup Y y) := by
   have : PathConnectedSpace Y := e.pathConnectedSpace
   exact ⟨(e.fundamentalGroupMulEquiv x).trans
-    (_root_.FundamentalGroup.fundamentalGroupMulEquivOfPathConnected (e.toFun x) y)⟩
+    (FundamentalGroup.fundamentalGroupMulEquivOfPathConnected (e.toFun x) y)⟩
 
 end ContinuousMap.HomotopyEquiv
+
+namespace ContinuousMap.Homotopic
+
+/-- **A homotopy retract inclusion is injective on fundamental groups.** Let `i : C(X, Y)` and
+`r : C(Y, X)` be continuous maps with `r ∘ i` homotopic to the identity of `X`. Then `i` induces an
+injective map on `π₁` at every basepoint. -/
+theorem fundamentalGroup_map_injective_of_comp_homotopic_id {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {i : C(X, Y)} {r : C(Y, X)}
+    (h : (r.comp i).Homotopic (ContinuousMap.id X)) (x : X) :
+    Function.Injective (FundamentalGroup.map i x) := by
+  obtain ⟨H⟩ := h
+  -- Composing with `r` moves `π₁(X, x)` to `π₁(X, r (i x))`, and basepoint change along the trace
+  -- of the homotopy brings it back to `π₁(X, x)`; the composite is the identity.
+  have key : ∀ c : FundamentalGroup X x,
+      FundamentalGroup.fundamentalGroupMulEquivOfPath (H.evalAt x)
+        (FundamentalGroup.map r (i x) (FundamentalGroup.map i x c)) = c := fun c => by
+    simpa only [FundamentalGroup.map_comp, FundamentalGroup.map_id] using!
+      H.fundamentalGroupMulEquivOfPath_evalAt_map x c
+  intro a b hab
+  rw [← key a, ← key b, hab]
+
+/-- **A homotopy retract of a simply connected space is simply connected.** Let `i : C(X, Y)` and
+`r : C(Y, X)` be continuous maps with `r ∘ i` homotopic to the identity of `X`. If `Y` is simply
+connected, then so is `X`. -/
+theorem simplyConnectedSpace_of_comp_homotopic_id {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [SimplyConnectedSpace Y] {i : C(X, Y)} {r : C(Y, X)}
+    (h : (r.comp i).Homotopic (ContinuousMap.id X)) : SimplyConnectedSpace X := by
+  -- The homotopy makes `X` a path connected homotopy retract of `Y`, and the inclusion is
+  -- injective on fundamental groups, while `π₁(Y)` is trivial; hence `π₁(X, x₀)` is trivial.
+  have hpc : PathConnectedSpace X :=
+    h.pathConnectedSpace_of_comp_homotopic_id (f := i) (g := r)
+  obtain ⟨x₀⟩ := hpc.nonempty
+  have hsub : Subsingleton (FundamentalGroup X x₀) :=
+    (h.fundamentalGroup_map_injective_of_comp_homotopic_id x₀).subsingleton
+  exact @TauCeti.simplyConnectedSpace_of_subsingleton_fundamentalGroup X _ hpc x₀ hsub
+
+end ContinuousMap.Homotopic
+
+namespace TauCeti
+
+/-- **A retract of a simply connected space is simply connected.** Let `i : B → A` and
+`r : A → B` be continuous with `r ∘ i = id`. If `A` is simply connected, then so is `B`. This is
+the strict left-inverse case of
+`ContinuousMap.Homotopic.simplyConnectedSpace_of_comp_homotopic_id`. -/
+theorem simplyConnectedSpace_of_leftInverse {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
+    [SimplyConnectedSpace A] {i : C(B, A)} {r : C(A, B)}
+    (h : r.comp i = ContinuousMap.id B) : SimplyConnectedSpace B :=
+  ContinuousMap.Homotopic.simplyConnectedSpace_of_comp_homotopic_id (i := i) (r := r)
+    (h ▸ ContinuousMap.Homotopic.refl _)
+
+end TauCeti

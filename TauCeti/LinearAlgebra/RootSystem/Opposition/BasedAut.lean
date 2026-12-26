@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Neg
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
@@ -59,11 +60,15 @@ criterion that every finite-dimensional module of a semisimple Lie algebra is se
   whose negative is in the Weyl group.
 * `RootPairing.oppositionAut_map`, `RootPairing.oppositionAut_map_eq_mul_mul_inv`,
   `RootPairing.opposition_map`: change of base.
+* `RootPairing.commute_oppositionAut_of_mem_basedAut` and
+  `RootPairing.commute_longestElement_of_mem_basedAut`: `δ` and `w₀` commute with the based
+  automorphisms.
 * `RootPairing.oppositionAut_eq_one_iff`,
   `RootPairing.oppositionAut_eq_one_iff_forall_longestElement_smul_eq_neg` and
   `RootPairing.oppositionAut_eq_one_iff_forall_opposition_eq`: `δ = 1` exactly when `w₀ = -1`,
   and, for a root system, exactly when the opposition involution fixes every simple root.
 * `RootPairing.neg_mem_weylGroup_iff`: `-1` lies in the Weyl group exactly when it is `w₀`.
+* `RootPairing.opposition_highestRoot`: the opposition involution fixes the highest root.
 
 ## References
 
@@ -246,9 +251,23 @@ end Map
 conjugate `g δ g⁻¹` of that of `b`. -/
 theorem oppositionAut_map_eq_mul_mul_inv (g : P.Aut) :
     oppositionAut P (b.map g) = g * oppositionAut P b * g⁻¹ := by
-  rw [oppositionAut_map, Equiv.autCongr_apply, mul_assoc, Equiv.mul_eq_comp, Equiv.mul_eq_comp]
-  -- The inverse in `P.Aut` is `RootPairing.Equiv.symm` by definition of Mathlib's group structure.
-  rfl
+  rw [oppositionAut_map, Equiv.autCongr_eq_mul_mul_inv]
+
+variable {P b} in
+/-- **The opposition automorphism commutes with the based automorphisms.** -/
+theorem commute_oppositionAut_of_mem_basedAut {g : P.Aut} (hg : g ∈ b.basedAut) :
+    Commute (oppositionAut P b) g := by
+  have h := oppositionAut_map_eq_mul_mul_inv P b g
+  rw [Base.map_eq_of_mem_basedAut hg] at h
+  exact eq_mul_inv_iff_mul_eq.mp h
+
+variable {P b} in
+/-- **The longest element commutes with the based automorphisms**: it is the product of the
+central automorphism `-1` with the opposition automorphism. -/
+theorem commute_longestElement_of_mem_basedAut {g : P.Aut} (hg : g ∈ b.basedAut) :
+    Commute (longestElement P b : P.Aut) g := by
+  rw [← neg_mul_oppositionAut]
+  exact (Equiv.commute_neg g).mul_left (commute_oppositionAut_of_mem_basedAut hg)
 
 /-! ### When the opposition automorphism is trivial -/
 
@@ -279,5 +298,15 @@ theorem oppositionAut_eq_one_iff_forall_opposition_eq [P.IsRootSystem] :
   refine ⟨fun h i _ ↦ ?_, fun h ↦ b.eq_one_of_forall_indexEquiv_eq fun i hi ↦ ?_⟩
   · simpa [h] using (oppositionAut_indexEquiv_apply P b i).symm
   · rw [oppositionAut_indexEquiv_apply, h i hi]
+
+/-- **The opposition involution fixes the highest root**: `-w₀` permutes the simple roots, so it
+preserves heights, and the highest root is the only root of maximal height. -/
+@[simp]
+theorem opposition_highestRoot [Nonempty ι] [P.IsIrreducible] :
+    opposition P b b.highestRoot = b.highestRoot := by
+  rw [← oppositionAut_indexEquiv_apply]
+  exact b.indexEquiv_highestRoot _ fun j hj ↦ by
+    rw [oppositionAut_indexEquiv_apply]
+    exact opposition_mem_support P b hj
 
 end RootPairing

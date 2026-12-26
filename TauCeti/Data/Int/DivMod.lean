@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Int.Init
 public import Mathlib.Data.Int.ModEq
+public import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -27,8 +28,14 @@ by the remainder so that they apply to the periodic indexing `m ↦ (m / n, m % 
 * `Int.add_one_ediv_of_emod_add_one_eq`, `Int.add_one_emod_of_emod_add_one_eq`: if
   `m % n + 1 = n` then `(m + 1) / n = m / n + 1` (for `n ≠ 0`) and `(m + 1) % n = 0`.
 * `Int.exists_lt_eq_add_mul`: every integer is `k + n * q` with `k : ℕ`, `k < n`, for `n > 0`.
+* `Int.ediv_emod_of_mul_add_fin_eq`: if `n q + j = m` with `j : Fin n`, then `m / n = q` and
+  `m % n = j`.
+* `Int.divModEquiv_natCast`, `Int.divModEquiv_add_natCast`: quotient and remainder by `d` of `r < d`
+  and of `i + d`, for the equivalence `Int.divModEquiv d`.
 * `Int.ediv_add_sub_ediv_eq_zero_or_one`: the quotient by `N` rises by `0` or `1` when the
   numerator rises by `d ∈ [0, N]`.
+* `Int.abs_ediv_add_one_sub_abs_neg_ediv_add_one`: for `0 < x` not divisible by `0 < n`,
+  `|x / n + 1| - |-x / n + 1| = 1`.
 * `Int.sq_emod_eight`: every integer square has remainder `0`, `1`, or `4` modulo `8`.
 * `Int.sq_mul_emod_four_eq_zero_or_one`: multiplying a residue `0` or `1` modulo `4`
   by a square preserves this property.
@@ -78,6 +85,15 @@ theorem ediv_add_sub_ediv_eq_zero_or_one {t d N : ℤ} (hd : 0 ≤ d) (hdN : d �
   have h₂ : (t + d) / N ≤ (t + N) / N := Int.ediv_le_ediv hN (by omega)
   rw [show t + N = t + 1 * N by ring, Int.add_mul_ediv_right _ _ hN.ne'] at h₂
   omega
+
+/-- For `0 < x` not divisible by `0 < n`, negating `x` lowers the floor quotient `x / n + 1` from
+`x / n + 1 ≥ 1` to `-(x / n) ≤ 0`, so `|x / n + 1| - |-x / n + 1| = 1`. -/
+theorem abs_ediv_add_one_sub_abs_neg_ediv_add_one {x : ℤ} (hn : 0 < n) (hx : 0 < x)
+    (hdvd : ¬ n ∣ x) : |x / n + 1| - |-x / n + 1| = 1 := by
+  simp only [Int.neg_ediv, hdvd, ↓reduceIte, Int.sign_eq_one_of_pos hn]
+  have : 0 ≤ x / n := Int.ediv_nonneg hx.le hn.le
+  rw [abs_of_nonneg (by omega), abs_of_nonpos (by omega)]
+  ring
 
 /-- For `0 < q`, multiplying the natural residue `(p % q).toNat` by `j` and reducing modulo `q` in
 `ℕ` gives the integer residue `j * p % q`. -/
@@ -137,6 +153,24 @@ theorem exists_lt_eq_add_mul {n : ℕ} (hn : 0 < n) (m : ℤ) :
   have hlt := emod_lt_of_pos m (by omega : (0 : ℤ) < n)
   refine ⟨(m % n).toNat, by omega, m / n, ?_⟩
   rw [toNat_of_nonneg h0, emod_add_mul_ediv]
+
+/-- If `n q + j = m` with `j : Fin n`, then `q` and `j` are the quotient and the remainder of `m`
+by `n`. -/
+theorem ediv_emod_of_mul_add_fin_eq {n : ℕ} {q m : ℤ} {j : Fin n} (h : (n : ℤ) * q + j = m) :
+    m / n = q ∧ m % n = j :=
+  (Int.ediv_emod_unique (by exact_mod_cast j.pos)).mpr
+    ⟨by rw [← h]; ring, by omega, by exact_mod_cast j.isLt⟩
+
+/-- The quotient of `r < d` by `d` is `0` and its remainder is `r`. -/
+theorem divModEquiv_natCast {d : ℕ} [NeZero d] (r : Fin d) : divModEquiv d (r : ℕ) = (0, r) := by
+  rw [← Equiv.eq_symm_apply, divModEquiv_symm_apply, zero_mul, zero_add]
+
+/-- Adding `d` to an integer raises its quotient by `d` by one and keeps its remainder. -/
+theorem divModEquiv_add_natCast {d : ℕ} [NeZero d] (i : ℤ) :
+    divModEquiv d (i + d) = ((divModEquiv d i).1 + 1, (divModEquiv d i).2) := by
+  have h := (divModEquiv d).symm_apply_apply i
+  rw [divModEquiv_symm_apply] at h
+  rw [← Equiv.eq_symm_apply, divModEquiv_symm_apply, add_one_mul, add_right_comm, h]
 
 end Int
 

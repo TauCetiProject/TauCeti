@@ -20,11 +20,11 @@ through in the same direction, for the common situation where what one holds is 
 support rather than an explicit `Finsupp.single`.
 
 The coordinate and linear-map lemmas hold over a semiring of scalars. For a finite integer basis of
-an additive group, we also express an additive map in coordinates. An additive map preserving one
-cannot vanish on an integer basis if `1 ≠ 0` in the target. Over a ring in which `2 ≠ 0`, no basis
-vector is the negative of a basis vector. For a basis indexed by a sum `ι ⊕ κ`, the linear
-maps with prescribed values on the vectors indexed by `κ` are parametrized by their values on the
-vectors indexed by `ι`.
+an additive group, we also express an additive map in coordinates. An integer basis, finite or
+not, generates the additive group. So an additive map preserving one cannot vanish on an integer
+basis if `1 ≠ 0` in the target. Over a ring in which `2 ≠ 0`, no basis vector is the negative of a
+basis vector. For a basis indexed by a sum `ι ⊕ κ`, the linear maps with prescribed values on the
+vectors indexed by `κ` are parametrized by their values on the vectors indexed by `ι`.
 
 ## Main results
 
@@ -32,8 +32,12 @@ vectors indexed by `ι`.
   to a basis.
 * `Module.Basis.eq_smul_of_repr_support_subset_singleton`: a vector supported on one coordinate is
   that coordinate times the corresponding basis vector.
+* `Module.Basis.eq_zero_of_linearCombination_inl_eq_inr`: a common linear combination of
+  the two disjoint blocks of a sum-indexed basis has both coefficient families zero.
 * `Module.Basis.mem_span_image_iff_repr_eq_zero`: a vector lies in the span of the basis vectors
   indexed by `s` exactly when its coordinates outside `s` vanish.
+* `Module.Basis.map_span_image_le_iff`: the same criterion for the image of the span of a family
+  under a linear map.
 * `Module.Basis.repr_map_eq_of_map_basis`: a linear map carrying one basis to another preserves
   coordinates.
 * `Module.Basis.repr_apply_eq_sum`: expanding a vector in a finite basis `c` and reading a
@@ -59,6 +63,7 @@ vectors indexed by `ι`.
   scalars is the identity.
 * `Module.Basis.reindex_reindex`: reindexing a basis twice is reindexing it along the composite
   bijection.
+* `Module.Basis.coord_reindex`: the coordinate functionals of a reindexed basis.
 * `Module.Basis.linearIndependent_of_repr_eq_single`: a family whose `k`-th member has the
   Kronecker-delta coordinates at indices `j l` is linearly independent.
 * `Module.Basis.sum_repr_smul_eq_of_forall_notMem`: let `b` be a basis indexed by `s` and `t` a
@@ -83,6 +88,8 @@ vectors indexed by `ι`.
   `Sum.inr j` vanish.
 * `Module.Basis.apply_eq_sum_repr_zsmul`: an additive map evaluated at a vector is the sum of its
   values on a finite integer basis, weighted by the coordinates.
+* `Module.Basis.addSubgroupClosure_range_eq_top`: a `ℤ`-basis of an abelian group generates it
+  as an additive group.
 * `Module.Basis.addMonoidHom_comp_ne_zero`: an additive map preserving one takes a nonzero value
   on some integer basis vector if `1 ≠ 0` in the target.
 * `Module.Basis.ne_neg`: over a ring in which `2 ≠ 0`, no basis vector is the negative of a basis
@@ -135,6 +142,36 @@ theorem mem_span_image_iff_repr_eq_zero (b : Basis ι R M) {s : Set ι} {w : M} 
     w ∈ Submodule.span R (b '' s) ↔ ∀ i ∉ s, b.repr w i = 0 :=
   b.mem_span_image.trans Finsupp.support_subset_iff
 
+/-- If two linear combinations of the disjoint coordinate blocks of a basis indexed by a sum
+agree, both coefficient families are zero. -/
+theorem eq_zero_of_linearCombination_inl_eq_inr {κ : Type*} [Fintype ι] [Fintype κ]
+    (b : Basis (ι ⊕ κ) R M) (x : ι → R) (y : κ → R)
+    (h : Fintype.linearCombination R (b ∘ Sum.inl) x =
+      Fintype.linearCombination R (b ∘ Sum.inr) y) : x = 0 ∧ y = 0 := by
+  let e := Fintype.linearCombination R (b ∘ Sum.inl)
+  let f := Fintype.linearCombination R (b ∘ Sum.inr)
+  have he := linearIndependent_iff_injective_fintypeLinearCombination.mp
+    (b.linearIndependent.comp _ Sum.inl_injective)
+  have hf := linearIndependent_iff_injective_fintypeLinearCombination.mp
+    (b.linearIndependent.comp _ Sum.inr_injective)
+  have hdis : Disjoint (LinearMap.range e) (LinearMap.range f) := by
+    simp only [e, f, Fintype.range_linearCombination, Set.range_comp]
+    refine b.linearIndependent.disjoint_span_image (Set.disjoint_left.mpr ?_)
+    rintro z ⟨i, rfl⟩ ⟨j, h⟩
+    exact Sum.inr_ne_inl h
+  have hx : e x = 0 := Submodule.disjoint_def.mp hdis (e x) ⟨x, rfl⟩ ⟨y, h.symm⟩
+  exact ⟨he (hx.trans (e.map_zero).symm), hf (h.symm.trans (hx.trans (f.map_zero).symm))⟩
+
+/-- A linear map `f` sends the span of the vectors `v j`, `j ∈ t`, into the span of the basis
+vectors `b i`, `i ∈ s`, exactly when for each `j ∈ t` the coordinates of `f (v j)` outside `s`
+vanish. -/
+theorem map_span_image_le_iff {κ N S : Type*} [Semiring S] {σ : S →+* R}
+    [RingHomSurjective σ] [AddCommMonoid N] [Module S N] (b : Basis ι R M)
+    (f : N →ₛₗ[σ] M) {v : κ → N} {s : Set ι} {t : Set κ} :
+    (Submodule.span S (v '' t)).map f ≤ Submodule.span R (b '' s) ↔
+      ∀ j ∈ t, ∀ i ∉ s, b.repr (f (v j)) i = 0 := by
+  simp only [Submodule.map_span_le, Set.forall_mem_image, b.mem_span_image_iff_repr_eq_zero]
+
 /-- A linear map carrying one basis to another preserves the corresponding coordinates. -/
 theorem repr_map_eq_of_map_basis {N F : Type*} [AddCommMonoid N] [Module R N]
     [FunLike F M N] [LinearMapClass F R M N]
@@ -172,6 +209,15 @@ theorem repr_finsetSum_smul_self_apply (b : Basis ι R M) (S : Finset ι) (f : �
   split_ifs with hi
   · rfl
   · exact (hf hi).symm
+
+/-- The coordinate of a finitely supported combination of scaled basis vectors is the
+corresponding coefficient times the scaling factor. -/
+theorem repr_finsuppSum_smul_apply (b : Basis ι R M) (c : ι →₀ R) (f : ι → R) (i : ι) :
+    b.repr (c.sum fun j r ↦ r • (f j • b j)) i = c i * f i := by
+  rw [Finsupp.sum]
+  simp only [smul_smul]
+  exact b.repr_finsetSum_smul_self_apply c.support (fun j ↦ c j * f j) fun hi ↦ by
+    rw [Finsupp.notMem_support_iff.mp hi, zero_mul]
 
 /-- Expanding a finite linear combination `∑ j ∈ s, c j • u j` in a finite basis `b`.
 The multiplication order holds over any (possibly noncommutative) semiring. -/
@@ -230,6 +276,14 @@ theorem coord_singleton [Unique ι] (i : ι) : (Basis.singleton ι R).coord i = 
 theorem reindex_reindex {ι' ι'' : Type*} (b : Basis ι R M) (e : ι ≃ ι') (e' : ι' ≃ ι'') :
     (b.reindex e).reindex e' = b.reindex (e.trans e') :=
   Basis.eq_of_apply_eq fun _ ↦ by simp
+
+/-- The coordinate functional of a reindexed basis at `i` is the one of the basis at the preimage of
+`i`. -/
+@[simp]
+theorem coord_reindex {κ : Type*} (b : Basis ι R M) (e : ι ≃ κ) (i : κ) :
+    (b.reindex e).coord i = b.coord (e.symm i) := by
+  ext m
+  simp
 
 /-- A family `v : κ → M` whose `k`-th member has the Kronecker-delta coordinates
 `Finsupp.single k 1 l` at the indices `j l` is linearly independent. -/
@@ -356,6 +410,12 @@ theorem apply_eq_sum_repr_zsmul {M N F : Type*} [AddCommGroup M] [AddCommGroup N
   conv_lhs => rw [← b.sum_repr y]
   simp only [map_sum, map_zsmul]
 
+/-- A `ℤ`-basis of an abelian group generates it as an additive group. -/
+@[simp]
+theorem addSubgroupClosure_range_eq_top {M : Type*} [AddCommGroup M] (b : Basis ι ℤ M) :
+    AddSubgroup.closure (Set.range b) = ⊤ := by
+  rw [← Submodule.span_int_eq_addSubgroupClosure, b.span_eq, Submodule.top_toAddSubgroup]
+
 /-- An additive map preserving one cannot vanish on an integer basis if `1 ≠ 0` in the target.
 The basis need not be finite. -/
 theorem addMonoidHom_comp_ne_zero {R S F : Type*} [AddCommGroup R] [One R]
@@ -363,10 +423,8 @@ theorem addMonoidHom_comp_ne_zero {R S F : Type*} [AddCommGroup R] [One R]
     [AddMonoidHomClass F R S] [OneHomClass F R S] (b : Basis ι ℤ R) (ψ : F) :
     ⇑ψ ∘ ⇑b ≠ 0 := by
   intro h
-  have hspan : AddSubgroup.closure (Set.range b) = ⊤ := by
-    rw [← Submodule.span_int_eq_addSubgroupClosure, b.span_eq, Submodule.top_toAddSubgroup]
   have hψ : (ψ : R →+ S) = 0 := by
-    apply AddMonoidHom.eq_of_eqOn_dense hspan
+    apply AddMonoidHom.eq_of_eqOn_dense b.addSubgroupClosure_range_eq_top
     rintro _ ⟨i, rfl⟩
     exact congrFun h i
   exact NeZero.ne (1 : S) ((map_one ψ).symm.trans (DFunLike.congr_fun hψ 1))

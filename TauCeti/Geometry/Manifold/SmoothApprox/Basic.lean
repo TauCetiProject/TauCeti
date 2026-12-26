@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.SmoothApprox
 public import Mathlib.Topology.Homotopy.Path
 public import TauCeti.Geometry.Manifold.Homotopy.TimeCollar
 public import Mathlib.Geometry.Manifold.Instances.Icc
+public import TauCeti.AlgebraicTopology.FundamentalGroup.OfCurve
 import TauCeti.Geometry.Manifold.ModelTransport.Interior
 import TauCeti.Topology.Homotopy.Homotopic.Rel
 import TauCeti.Topology.MetricSpace.ContinuousRadius
@@ -88,6 +89,9 @@ theorems in `ContinuousMap` and `Path` only `[BoundarylessManifold J M]`.
   parametrized by `[0, 1]`.
 * `Path.exists_homotopic_contMDiff_extend`: every path in a Hausdorff manifold without boundary
   points is homotopic, relative to its endpoints, to a path whose extension to `ℝ` is `C^n`.
+* `FundamentalGroup.exists_contMDiff_ofCurve_eq`: every element of the fundamental group of
+  such a manifold is the class of a `C^n` loop, so an invariant of homotopy classes which is known
+  on smooth loops, such as the holonomy representation of a flat connection, is known everywhere.
 
 ## References
 
@@ -132,29 +136,21 @@ theorem exists_contMDiff_homotopyRel (e : SmoothEmbedding J 𝓘(ℝ, V) ∞ M V
   let F : N → V := e ∘ f
   have hF : Continuous F := e.contMDiff.continuous.comp f.continuous
   have hrc : ContinuousOn r W := hr.continuousOn
-  -- The pairs `(x, v)` with `v ∈ W` and `(r v, f x)` in the interior of `D` form an open set
-  -- containing the graph of `F`. A continuous positive radius `ε` around that graph stays in it.
-  let Ω : Set (N × V) := (univ ×ˢ W) ∩ (fun p ↦ (r p.2, f p.1)) ⁻¹' interior D
-  have hΩ : IsOpen Ω := ContinuousOn.isOpen_inter_preimage
-    ((hrc.comp continuousOn_snd fun (_ : N × V) hp ↦ (mem_prod.1 hp).2).prodMk
-      (f.continuous.comp continuous_fst).continuousOn)
-    (isOpen_univ.prod hW) isOpen_interior
-  have hFΩ (x : N) : (x, F x) ∈ Ω :=
-    ⟨⟨mem_univ x, heW (mem_range_self (f x))⟩,
-      subset_interior_iff_mem_nhdsSet.2 hD (by simp [F, hre])⟩
+  -- A continuous positive radius `ε` around `F` keeps points in `W` and `D`-close to `f`.
   have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional I
-  obtain ⟨ε, hεpos, hεΩ⟩ := hΩ.exists_continuous_pos_forall_dist_lt hF hFΩ
+  obtain ⟨ε, hεpos, hεD⟩ := hW.exists_continuous_pos_forall_dist_lt_retraction hrc hF
+    (fun x ↦ heW (mem_range_self (f x))) (fun x ↦ hre (f x)) hD
   obtain ⟨G, hGF, hGS, -⟩ := hF.exists_contMDiff_approx_and_eqOn I n ε.continuous hεpos hS hU
     (e.contMDiff.of_le (WithTop.coe_le_coe.2 le_top) |>.comp_contMDiffOn hfU)
-  -- The segment from `F x` to `G x` stays in the slice of `Ω` over `x`.
+  -- The segment from `F x` to `G x` stays within `ε x` of `F x`.
   let φ : unitInterval × N → V := fun p ↦ F p.2 + (p.1 : ℝ) • (G p.2 - F p.2)
   have hφ : Continuous φ := by fun_prop
-  have hφΩ (p : unitInterval × N) : (p.2, φ p) ∈ Ω := by
-    refine hεΩ p.2 _ ?_
+  have hφD (p : unitInterval × N) : φ p ∈ W ∧ (r (φ p), f p.2) ∈ D := by
+    refine hεD p.2 _ ?_
     rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg p.1.property.1,
         ← dist_eq_norm]
     exact (mul_le_of_le_one_left dist_nonneg p.1.property.2).trans_lt (hGF p.2)
-  have hφW (p : unitInterval × N) : φ p ∈ W := (hφΩ p).1.2
+  have hφW (p : unitInterval × N) : φ p ∈ W := (hφD p).1
   have hGW (x : N) : G x ∈ W := by simpa [φ] using hφW (1, x)
   let g : C(N, M) := ⟨r ∘ G, hrc.comp_continuous G.contMDiff.continuous hGW⟩
   refine ⟨g, (hr.of_le (WithTop.coe_le_coe.2 le_top)).comp_contMDiff G.contMDiff hGW,
@@ -163,7 +159,7 @@ theorem exists_contMDiff_homotopyRel (e : SmoothEmbedding J 𝓘(ℝ, V) ∞ M V
       map_zero_left := fun x ↦ by simp [φ, F, hre]
       map_one_left := fun x ↦ by simp [φ, g]
       prop' := fun t x hx ↦ by simp [φ, F, hGS hx, hre] },
-    fun t x ↦ interior_subset (hφΩ (t, x)).2⟩
+    fun t x ↦ (hφD (t, x)).2⟩
 
 /-- **Relative Whitney approximation into an embedded manifold.** Let `M` be a manifold with a
 boundaryless model and a smooth embedding `e` into a finite-dimensional real normed space, and let
@@ -429,3 +425,29 @@ theorem exists_homotopic_contMDiff_extend (n : ℕ∞) (γ : Path x y) :
   exact (hfγ ▸ ⟨Path.Homotopy.reparam γ ρ ρ.continuous hρ₀ hρ₁⟩ : γ.Homotopic γ₀).trans hpath
 
 end Path
+
+namespace TauCeti.FundamentalGroup
+
+variable {F G M : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [TopologicalSpace G] [TopologicalSpace M] [ChartedSpace G M]
+
+variable (J : ModelWithCorners ℝ F G) [IsManifold J ∞ M] [BoundarylessManifold J M] [T2Space M] in
+/-- **Smooth representatives of the fundamental group.** Every element of the fundamental group of
+a Hausdorff finite-dimensional manifold without boundary points is the class of the restriction to
+`[0, 1]` of a `C^n` curve, for every `n ≤ ∞`. -/
+theorem _root_.FundamentalGroup.exists_contMDiff_ofCurve_eq (n : ℕ∞) {x : M}
+    (c : _root_.FundamentalGroup M x) :
+    ∃ (γ : ℝ → M) (hγ : ContMDiff 𝓘(ℝ, ℝ) J n γ) (h₀ : γ 0 = x) (h₁ : γ 1 = x),
+      ofCurve hγ.continuous h₀ h₁ = c := by
+  obtain ⟨p, hp⟩ := Path.Homotopic.Quotient.mk_surjective c.toPath
+  obtain ⟨p', h, hp'⟩ := p.exists_homotopic_contMDiff_extend (J := J) n
+  refine ⟨p'.extend, hp', p'.extend_zero, p'.extend_one, ?_⟩
+  -- The affine reparametrization `τ ↦ p'.extend (0 + τ (1 - 0))` of the loop class is `p'`.
+  have hp'' : ofCurve hp'.continuous p'.extend_zero p'.extend_one = .fromPath (.mk p') := by
+    rw [ofCurve_eq_fromPath]
+    congr 2
+    ext τ
+    simp [Path.ofLine]
+  rw [hp'', ← Path.Homotopic.Quotient.eq.2 h, hp]
+
+end TauCeti.FundamentalGroup

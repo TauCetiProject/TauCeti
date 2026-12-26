@@ -135,8 +135,7 @@ theorem nontrivial_untilt_xi :
     exact ((pair p).isRingOfIntegralElements.isPowerBounded_of_mem
       (-(c.coeff 0)).property).isTopologicallyNilpotent_mul
       (isPseudoUniformizer_varpi p).isTopologicallyNilpotent
-  obtain ⟨n, hn⟩ := hnil.exists_pow_mem_of_mem_nhds (isOpen_ne.mem_nhds zero_ne_one)
-  exact hn (one_pow n)
+  exact not_isTopologicallyNilpotent_one _ hnil
 
 /-- Along `ξ = p - [ϖ]`, `untilt.sharp (varpi p) = p`. -/
 theorem sharp_varpi :

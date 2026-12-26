@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.UniqueFactorizationDomain.FactorSet
+import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
@@ -56,6 +58,8 @@ ring), and a power of that intersection lies in the ideal
 `Ideal.eq_of_forall_count_normalizedFactors_eq` recovers a nonzero ideal from the multiplicities
 of its prime factors: two nonzero ideals with the same multiplicity at every prime factor of
 either are equal.
+A member of `IsDedekindDomain.primesOverFinset p B`, that is, a prime factor of the extension to
+`B` of an ideal `p`, is a maximal ideal (`Ideal.isMaximal_of_mem_primesOverFinset`).
 
 It also collects how an isomorphism `e : R ≃+* R'` moves ideals: `Ideal.map e` preserves
 divisibility (`Ideal.map_dvd_map_iff_of_ringEquiv`, `Ideal.map_pow_dvd_map_iff_of_ringEquiv`,
@@ -191,6 +195,19 @@ theorem count_factors_map_of_ringEquiv (e : R ≃+* R') {p I : Ideal R} :
       Associates.count_reducible (mt Associates.irreducible_mk.mp (mt irreducible_iff_prime.mp hp))]
     rfl
 
+open _root_.IsDedekindDomain UniqueFactorizationMonoid in
+/-- The number of times `Ideal.map e p` occurs among the normalized factors of `Ideal.map e I`,
+for a ring isomorphism `e`, is the number of times `p` occurs among those of `I`. Both sides are
+`0` when `p` is not prime or `I = ⊥`. -/
+@[simp]
+theorem count_normalizedFactors_map_of_ringEquiv [DecidableEq (Ideal R)] [DecidableEq (Ideal R')]
+    (e : R ≃+* R') (p I : Ideal R) :
+    (normalizedFactors (I.map (e : R →+* R'))).count (p.map (e : R →+* R')) =
+      (normalizedFactors I).count p := by
+  rw [← e.idealMapMulEquiv_apply I, ← e.idealMapMulEquiv_apply p,
+    normalizedFactors_map_mulEquiv fun J ↦ by rw [normalize_eq, normalize_eq],
+    Multiset.count_map_eq_count' e.idealMapMulEquiv _ e.idealMapMulEquiv.injective]
+
 end RingEquivDedekind
 
 section Multiplicity
@@ -221,6 +238,15 @@ theorem isMaximal_of_mem_normalizedFactors {P I : Ideal B} (hP : P ∈ normalize
     P.IsMaximal :=
   have hPp := prime_of_normalized_factor P hP
   (isPrime_of_prime hPp).isMaximal (by simpa using hPp.ne_zero)
+
+open _root_.IsDedekindDomain UniqueFactorizationMonoid in
+/-- In a Dedekind domain `B` that is an algebra over a commutative ring `A`, every member of
+`primesOverFinset p B`, that is, every prime factor of the extension to `B` of an ideal `p` of
+`A`, is a maximal ideal. -/
+theorem isMaximal_of_mem_primesOverFinset {A : Type*} [CommRing A] [Algebra A B] {p : Ideal A}
+    {P : Ideal B} (hP : P ∈ primesOverFinset p B) : P.IsMaximal :=
+  have hPp := prime_of_factor P (Multiset.mem_toFinset.mp hP)
+  (isPrime_of_prime hPp).isMaximal hPp.ne_zero
 
 open UniqueFactorizationMonoid in
 /-- In a Dedekind domain, let `I ≠ 0` be an ideal contained in a prime `Q`. An element `y` of order

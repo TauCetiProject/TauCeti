@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Control.Observability
+public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+import TauCeti.Algebra.Algebra.Spectrum
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.LinearAlgebra.Matrix.Dual
@@ -27,17 +30,30 @@ Over an algebraically closed field the converses hold: a nonzero unobservable su
 (`Module.End.exists_eigenvalue`), and controllability follows by the duality
 `Matrix.isObservable_iff_isControllable_transpose`.
 
+Over a commutative ring, surjectivity of the Hautus matrix `[μI − A, B]` at a single scalar
+relates the spectrum of a closed loop to the spectrum of a quotient on which the inputs vanish.
+
 ## Main results
 
 * `Matrix.IsObservable.eq_zero_of_mulVec_eq_smul`: an observable pair has no eigenvector in the
   kernel of the output matrix.
 * `Matrix.IsControllable.eq_zero_of_vecMul_eq_smul`: a controllable pair has no left eigenvector
   annihilating the input matrix.
+* `Matrix.mulVec_fromCols_surjective_of_notMem_spectrum_add_mul` gives surjectivity outside
+  the spectrum of any closed loop `A + B * F`.
+* `Matrix.notMem_spectrum_of_mulVec_fromCols_surjective` excludes `μ` from the spectrum of
+  every such quotient when the Hautus matrix at `μ` is surjective.
 * `Matrix.isObservable_iff_forall_mulVec_eq_smul`,
   `Matrix.isControllable_iff_forall_vecMul_eq_smul`: over an algebraically closed field these
   eigenvector conditions characterize observability and controllability.
 * `Matrix.isControllable_iff_forall_rank_fromCols`: controllability is equivalent to full row
   rank of `[c I − A, B]` for every scalar `c` in an algebraically closed extension.
+* `Matrix.rank_fromRows_smul_one_sub_lt_card_iff` characterizes a drop in column rank at `c`
+  over a nontrivial commutative ring by a nonzero vector `v` with `A v = c • v` and `C v = 0`.
+* `Matrix.rank_fromCols_smul_one_sub_lt_card_iff` gives the dual criterion for finitely many
+  inputs over any field, using a left eigenvector of `A` annihilating the columns of `B`.
+* `Matrix.rank_fromRows_smul_one_sub_eq_rank_fromCols_transpose` identifies the rank of the
+  vertical Hautus matrix over a field with the horizontal rank for the transposed pair.
 * `Matrix.isObservable_iff_forall_rank_fromRows`: observability is equivalent to full column rank
   of the vertical block with entries `c I − A` and `C` for every scalar `c` in an algebraically
   closed extension.
@@ -103,6 +119,70 @@ theorem IsControllable.eq_zero_of_vecMul_eq_smul [Fintype m] {B : Matrix n m R}
 
 end CommSemiring
 
+/-! ### The Hautus matrix at a single scalar -/
+
+section CommRing
+
+variable [CommRing R] [Fintype m] {A : Matrix n n R} {B : Matrix n m R} {μ : R}
+
+/-- If `μ` lies outside the closed-loop spectrum, the Hautus matrix at `μ` is surjective. -/
+theorem mulVec_fromCols_surjective_of_notMem_spectrum_add_mul {F : Matrix m n R}
+    (h : μ ∉ spectrum R (A + B * F)) :
+    Function.Surjective (fromCols (μ • 1 - A) B).mulVec := by
+  rw [spectrum.notMem_iff_isUnit_smul_one_sub, ← mulVec_surjective_iff_isUnit] at h
+  intro y
+  obtain ⟨x, rfl⟩ := h y
+  refine ⟨Sum.elim x (-(F *ᵥ x)), ?_⟩
+  rw [fromCols_mulVec_sumElim]
+  simp only [sub_mulVec, add_mulVec, mulVec_neg, mulVec_mulVec, ← sub_eq_add_neg, sub_sub]
+
+/-- If a surjection `Q` intertwines `A` with `D` and annihilates the inputs, every scalar at
+which the Hautus matrix is surjective lies outside the spectrum of `D`. -/
+theorem notMem_spectrum_of_mulVec_fromCols_surjective
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {D : Matrix ι ι R} {Q : Matrix ι n R}
+    (hQ : Function.Surjective Q.mulVec) (hA : Q * A = D * Q) (hB : Q * B = 0)
+    (h : Function.Surjective (fromCols (μ • 1 - A) B).mulVec) :
+    μ ∉ spectrum R D := by
+  rw [spectrum.notMem_iff_isUnit_smul_one_sub, ← mulVec_surjective_iff_isUnit]
+  intro y
+  obtain ⟨z, rfl⟩ := hQ.comp h y
+  refine ⟨Q *ᵥ (z ∘ Sum.inl), ?_⟩
+  simp [mulVec_add, mulVec_mulVec, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul,
+    Matrix.smul_mul, hA, hB]
+
+end CommRing
+
+omit [Fintype n] in
+/-- Over a field, the vertical Hautus matrix for `(A, C)` and the horizontal Hautus matrix
+for `(Aᵀ, Cᵀ)` have the same rank at each scalar `c`. -/
+theorem rank_fromRows_smul_one_sub_eq_rank_fromCols_transpose
+    {L : Type*} [Field L] [Finite n] [Finite p]
+    (A : Matrix n n L) (C : Matrix p n L) (c : L) :
+    (fromRows (c • 1 - A) C).rank = (fromCols (c • 1 - Aᵀ) Cᵀ).rank := by
+  rw [← rank_transpose]
+  simp only [transpose_fromRows, transpose_sub, transpose_smul, transpose_one]
+
+/-- Over a nontrivial commutative ring, the vertical Hautus matrix at `c` fails to have full
+column rank exactly when some nonzero vector `v` satisfies `A v = c • v` and `C v = 0`. -/
+theorem rank_fromRows_smul_one_sub_lt_card_iff [CommRing K] [Nontrivial K]
+    (A : Matrix n n K) (C : Matrix p n K) (c : K) :
+    (fromRows (c • 1 - A) C).rank < Fintype.card n ↔
+      ∃ v ≠ 0, A *ᵥ v = c • v ∧ C *ᵥ v = 0 := by
+  rw [← not_iff_not, (rank_le_card_width _).not_lt_iff_eq, rank_eq_card_iff_mulVec_injective,
+    ← coe_mulVecLin, injective_iff_map_eq_zero]
+  simp only [mulVecLin_apply, fromRows_mulVec, ← Sum.elim_zero_zero, Sum.elim_eq_iff,
+    smul_one_eq_diagonal, diagonal_const_sub_mulVec_eq_zero_iff, not_exists, not_and', not_ne_iff]
+
+/-- Over a field, for finitely many inputs, the horizontal Hautus matrix at `c` fails to have
+full row rank exactly when `A` has a left eigenvector with eigenvalue `c` annihilating the
+columns of `B`. -/
+theorem rank_fromCols_smul_one_sub_lt_card_iff [Field K] [Finite m]
+    (A : Matrix n n K) (B : Matrix n m K) (c : K) :
+    (fromCols (c • 1 - A) B).rank < Fintype.card n ↔
+      ∃ w ≠ 0, w ᵥ* A = c • w ∧ w ᵥ* B = 0 := by
+  simpa only [rank_fromRows_smul_one_sub_eq_rank_fromCols_transpose, transpose_transpose,
+    mulVec_transpose] using rank_fromRows_smul_one_sub_lt_card_iff Aᵀ Bᵀ c
+
 section IsAlgClosed
 
 variable [Field K] [IsAlgClosed K] {A : Matrix n n K}
@@ -137,24 +217,16 @@ for every scalar `c` (Sontag, Lemma 3.3.7). -/
 theorem isControllable_iff_forall_rank_fromCols_of_isAlgClosed [Fintype m] {B : Matrix n m K} :
     IsControllable A B ↔ ∀ c : K, (fromCols (c • (1 : Matrix n n K) - A) B).rank =
       Fintype.card n := by
-  rw [isControllable_iff_forall_vecMul_eq_smul]
-  simp_rw [rank_eq_card_iff_vecMul_injective, ← coe_vecMulLinear, ← LinearMap.ker_eq_bot,
-    LinearMap.ker_eq_bot']
-  simp only [vecMulLinear_apply, vecMul_fromCols, vecMul_sub, vecMul_smul, vecMul_one]
-  simp only [← Sum.elim_zero_zero, Sum.elim_eq_iff, sub_eq_zero, and_imp]
-  exact ⟨fun h c w hw => h c w hw.symm, fun h c w hw => h c w hw.symm⟩
+  simp only [isControllable_iff_forall_vecMul_eq_smul, ← (rank_le_card_height _).not_lt_iff_eq,
+    rank_fromCols_smul_one_sub_lt_card_iff, not_exists, not_and', not_ne_iff, and_imp]
 
 /-- **Hautus rank test for observability.** Over an algebraically closed field, `(A, C)` is
 observable if and only if the vertical block with entries `c I − A` and `C` has full column
 rank for every scalar `c`. -/
 theorem isObservable_iff_forall_rank_fromRows_of_isAlgClosed {C : Matrix p n K} :
     IsObservable A C ↔ ∀ c : K, (fromRows (c • 1 - A) C).rank = Fintype.card n := by
-  rw [isObservable_iff_forall_mulVec_eq_smul]
-  simp_rw [rank_eq_card_iff_mulVec_injective, ← coe_mulVecLin, ← LinearMap.ker_eq_bot,
-    LinearMap.ker_eq_bot']
-  simp only [mulVecLin_apply, fromRows_mulVec, sub_mulVec, smul_mulVec, one_mulVec,
-    ← Sum.elim_zero_zero, Sum.elim_eq_iff, sub_eq_zero, and_imp]
-  exact ⟨fun h c v hv => h c v hv.symm, fun h c v hv => h c v hv.symm⟩
+  simp only [isObservable_iff_forall_mulVec_eq_smul, ← (rank_le_card_width _).not_lt_iff_eq,
+    rank_fromRows_smul_one_sub_lt_card_iff, not_exists, not_and', not_ne_iff, and_imp]
 
 end IsAlgClosed
 
@@ -182,9 +254,7 @@ theorem isObservable_iff_forall_rank_fromRows [Finite p] {C : Matrix p n K} :
         Fintype.card n := by
   let := Fintype.ofFinite p
   rw [isObservable_iff_isControllable_transpose, isControllable_iff_forall_rank_fromCols (L := L)]
-  refine forall_congr' fun c => ?_
-  conv_rhs => rw [← rank_transpose]
-  simp only [transpose_fromRows, transpose_sub, transpose_smul, transpose_one, transpose_map]
+  simp only [rank_fromRows_smul_one_sub_eq_rank_fromCols_transpose, transpose_map]
 
 end Field
 

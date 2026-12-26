@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Connection.Basic
+public import TauCeti.RingTheory.Connection.Contraction
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+import TauCeti.LinearAlgebra.Dual.BaseChange
 
 /-!
 # Base change of module connections
@@ -14,8 +16,9 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 Let `A → B` be an algebra with derivations `d : A → Ω` and `d' : B → Ω'`. To pull a connection
 back to `B ⊗[A] M`, one needs a map of one-forms `B ⊗[A] Ω → Ω'` taking `1 ⊗ d a` to the
 differential of the image of `a`. This makes the product rule on pure tensors balanced over `A`.
-The resulting connection is uniquely determined by its
-values on the sections `1 ⊗ m`. Horizontal maps pull back, and the canonical identifications
+The resulting connection is uniquely determined by its values on the sections `1 ⊗ m`, and its
+contraction on `1 ⊗ m` against compatible linear forms equals `1 ⊗ c.contract ψ_A m`
+(`contract_baseChange_one_tmul`). Horizontal maps pull back, and the canonical identifications
 for the identity map and for a tower of algebras are horizontal.
 
 For ordinary Kähler differentials in a commutative square with base map `R → S`, use
@@ -180,5 +183,18 @@ theorem isHorizontal_cancelBaseChange_symm :
   | add x y hx hy => simp [tmul_add, hx, hy]
 
 end Tower
+
+/-- Contraction of a base-changed connection on `1 ⊗ₜ m` along compatible linear forms `ψ_A` and
+`ψ_B` equals `1 ⊗ₜ c.contract ψ_A m`. -/
+theorem contract_baseChange_one_tmul [Module R M] [IsScalarTower R A M]
+    (ψ_A : Ω →ₗ[A] A) (ψ_B : Ω' →ₗ[B] B)
+    (hψ : ∀ ω : Ω, ψ_B (φ ((1 : B) ⊗ₜ[A] ω)) = algebraMap A B (ψ_A ω)) (m : M) :
+    (c.baseChange d' φ hφ).contract ψ_B ((1 : B) ⊗ₜ[A] m) =
+      (1 : B) ⊗ₜ[A] c.contract ψ_A m := by
+  have hψ' : ψ_B ∘ₗ φ = Module.Dual.baseChange B ψ_A :=
+    LinearMap.ext_one_tmul fun ω ↦ by
+      simpa only [LinearMap.comp_apply, Module.Dual.baseChange_apply_one_tmul] using hψ ω
+  rw [contract_apply, contract_apply, baseChange_tmul, Derivation.map_one_eq_zero, tmul_zero,
+    add_zero, LinearMap.tensorComponent_lTensor, hψ', LinearMap.tensorComponent_distribBaseChange]
 
 end TauCeti.ModuleConnection

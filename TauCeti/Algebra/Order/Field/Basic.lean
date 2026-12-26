@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
+import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Tactic.Field
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -73,7 +74,8 @@ It also records how to bound a sum `U + Y` from `U ≤ 2 Z + 2 M² Y` and `c / 2
 solve the second estimate for `Y` and substitute it into the first.
 
 It also records that the normalized position `(c - a) / (b - a)` of a point `c ∈ [a, b]` lies in
-`[0, 1]`, also when the interval is degenerate, and that for a finite family of nonnegative
+`[0, 1]`, also when the interval is degenerate, that `x (1 - y) / (1 - x y)` lies in `(0, 1)` for
+`x ∈ (0, 1)` and `y < 1`, and that for a finite family of nonnegative
 elements the sum `1 + ∑ i ∈ s, (x i)⁻¹` is positive and bounds each reciprocal `(x j)⁻¹`.
 Finally, a nonnegative quantity bounded by `A / t ^ k` with `0 < t` forces `0 ≤ A`, and for
 nonnegative elements in a linearly ordered semifield the bounded-metric gauge `t ↦ t / (1 + t)` is
@@ -92,8 +94,11 @@ For `0 < ε` and a natural number `n` there is a radius `0 < r ≤ ε` with `n r
 `r = ε / (n + 1)`; with `n` the dimension, this picks a cube of side `2 r` inside a ball of
 radius `ε`.
 
+An entrywise bound `|A| ≤ C` gives the weighted Young bound `|A * u * v| ≤ C / 2 * (u² + v²)`.
+
 ## Main results
 
+* `TauCeti.abs_mul_mul_le_half_mul_add_sq_of_abs_le`: weighted Young's inequality.
 * `TauCeti.mul_le_iff_bounds`: characterize `a * t ≤ b` by the lower or upper bound on `t`
   determined by the sign of `a`, including the zero-coefficient case.
 * `TauCeti.le_of_forall_mem_Ioc_mul_le`: if `a ≤ m + ε * C` for every `ε ∈ (0, δ₀]`, then
@@ -122,6 +127,8 @@ radius `ε`.
 * `TauCeti.sub_mul_mul_one_add_sq_neg_of_lt`: the strict inequality
   `r - ε * (c * (1 + n ^ 2)) < 0` for `r ≤ M`, `0 < ε`, `1 ≤ c` and `M / ε < n`.
 * `TauCeti.sub_div_sub_mem_Icc`: `(c - a) / (b - a) ∈ [0, 1]` for `c ∈ [a, b]`.
+* `TauCeti.mul_one_sub_div_one_sub_mul_mem_Ioo`: `x (1 - y) / (1 - x y) ∈ (0, 1)` for
+  `x ∈ (0, 1)` and `y < 1`.
 * `TauCeti.one_add_sum_inv_pos`, `TauCeti.inv_le_one_add_sum_inv`: for nonnegative `x i`,
   `0 < 1 + ∑ i ∈ s, (x i)⁻¹` and `(x j)⁻¹ ≤ 1 + ∑ i ∈ s, (x i)⁻¹` for `j ∈ s`.
 * `TauCeti.nonneg_of_le_div_pow`: `0 ≤ A` from `0 ≤ a` and `a ≤ A / t ^ k` with `0 < t`.
@@ -162,14 +169,35 @@ radius `ε`.
   `0 ≤ x`, the last step of an energy estimate.
 * `TauCeti.le_div_of_mul_sq_le`: `N ≤ Q * D / c` from `c G² ≤ D N` and `N² ≤ Q G²` for `0 < c` and
   `0 ≤ Q, D, N`, the arithmetic of a Lipschitz estimate.
+* `TauCeti.mul_mem_Icc_inv_of_mem_Icc_mul_inv`: `k a ∈ [0, c⁻¹]` from `a ∈ [0, (k c)⁻¹]` for
+  `0 ≤ c`.
 * `TauCeti.strictMonoOn_add_inv`: the sum of an element and its inverse increases on `Set.Ici 1`.
 * `TauCeti.exists_pos_le_mul_sq_lt`: a radius `0 < r ≤ ε` with `n r² < ε²`, for `0 < ε` and a
   natural number `n`.
+
+It records that if `P * q` is a positive natural number, then `1 / P ≤ q`
+(`TauCeti.one_div_le_of_pos_of_mul_eq_natCast`), and that `|a| ≤ b` gives `|a / b| ≤ 1`
+(`TauCeti.abs_div_le_one_of_abs_le`).
 -/
 
 public section
 
 namespace TauCeti
+
+/-- A bound on a coefficient gives a quadratic bound on the absolute value of its product
+with two scalars. -/
+theorem abs_mul_mul_le_half_mul_add_sq_of_abs_le {R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] {A C : R} (u v : R) (hA : |A| ≤ C) :
+    |A * u * v| ≤ C / 2 * (u ^ 2 + v ^ 2) := by
+  have hquad : |u * v| ≤ (u ^ 2 + v ^ 2) / 2 := by
+    rw [abs_mul]
+    linarith only [two_mul_le_add_sq |u| |v|, sq_abs u, sq_abs v]
+  calc
+    _ = |A| * |u * v| := by rw [mul_assoc, abs_mul]
+    _ ≤ C * |u * v| := mul_le_mul_of_nonneg_right hA (abs_nonneg _)
+    _ ≤ C * ((u ^ 2 + v ^ 2) / 2) :=
+      mul_le_mul_of_nonneg_left hquad ((abs_nonneg A).trans hA)
+    _ = _ := by ring
 
 /-- For `0 < p ≤ q` and `2 ≤ q²`, the ratio `q / (q² - 1)` is at most `2 / p`. -/
 theorem div_sq_sub_one_le_two_div {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
@@ -399,6 +427,29 @@ theorem sub_div_sub_mem_Icc {α : Type*} [Field α] [LinearOrder α] [IsStrictOr
     {a b c : α} (hc : c ∈ Set.Icc a b) : (c - a) / (b - a) ∈ Set.Icc 0 1 :=
   ⟨div_nonneg (sub_nonneg.2 hc.1) (sub_nonneg.2 (hc.1.trans hc.2)),
     div_le_one_of_le₀ (sub_le_sub_right hc.2 a) (sub_nonneg.2 (hc.1.trans hc.2))⟩
+
+/-- For `x ∈ (0, 1)` and `y < 1`, the quotient `x (1 - y) / (1 - x y)` lies in `(0, 1)`. This is
+the shape of the arguments in the five-term relation of the dilogarithm. -/
+theorem mul_one_sub_div_one_sub_mul_mem_Ioo {α : Type*} [Field α] [LinearOrder α]
+    [IsStrictOrderedRing α] {x y : α} (hx : x ∈ Set.Ioo 0 1) (hy : y < 1) :
+    x * (1 - y) / (1 - x * y) ∈ Set.Ioo 0 1 := by
+  have hxy : x * y < 1 := (mul_lt_of_lt_one_right hx.1 hy).trans hx.2
+  have hden : 0 < 1 - x * y := by linarith
+  refine ⟨div_pos (mul_pos hx.1 (by linarith)) hden, (div_lt_one hden).2 ?_⟩
+  nlinarith [hx.2]
+
+/-- If `0 ≤ c` and `a` lies in `[0, (k * c)⁻¹]`, then `k * a` lies in `[0, c⁻¹]`. The factor `k`
+may have any sign: for `k * c ≤ 0` the first interval contains no nonzero element. -/
+theorem mul_mem_Icc_inv_of_mem_Icc_mul_inv {α : Type*} [Semifield α] [LinearOrder α]
+    [IsStrictOrderedRing α] {a c k : α} (hc : 0 ≤ c) (ha : a ∈ Set.Icc 0 (k * c)⁻¹) :
+    k * a ∈ Set.Icc 0 c⁻¹ := by
+  rcases hc.eq_or_lt with rfl | hc
+  · -- For `c = 0` both intervals are `{0}`, since `0⁻¹ = 0`.
+    obtain rfl : a = 0 := le_antisymm (by simpa using ha.2) ha.1
+    simp
+  have hk : 0 ≤ k := nonneg_of_mul_nonneg_left (inv_nonneg.1 (ha.1.trans ha.2)) hc
+  refine ⟨mul_nonneg hk ha.1, ?_⟩
+  exact mul_le_of_le_inv_mul₀ (inv_nonneg.2 hc.le) hk (by simpa only [mul_inv] using ha.2)
 
 /-- For a finite family of nonnegative elements, `1 + ∑ i ∈ s, (x i)⁻¹` is positive. -/
 theorem one_add_sum_inv_pos {α ι : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
@@ -760,6 +811,24 @@ theorem exists_pos_le_one_add_lt {α : Type*} [Field α] [LinearOrder α] [IsStr
     {s r : α} (hs : s < r) : ∃ δ, 0 < δ ∧ δ ≤ 1 ∧ s + δ < r :=
   ⟨min 1 ((r - s) / 2), lt_min one_pos (by linarith), min_le_left _ _,
     by linarith [min_le_right 1 ((r - s) / 2)]⟩
+
+/-- If `P * q` is a positive natural number in an ordered field, then `q` is at least `1 / P`.
+Positivity of `P` is derived from the hypotheses. -/
+theorem one_div_le_of_pos_of_mul_eq_natCast {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (P t : ℕ) (q : K) (ht : 0 < t)
+    (h : (P : K) * q = t) : (1 : K) / P ≤ q := by
+  have hP : (0 : K) < P := Nat.cast_pos.2 <|
+    Nat.pos_of_ne_zero <| by
+      exact_mod_cast left_ne_zero_of_mul (h ▸ Nat.cast_ne_zero.2 ht.ne' : (P : K) * q ≠ 0)
+  rw [one_div, inv_le_iff_one_le_mul₀' hP, h]
+  exact Nat.one_le_cast.2 ht
+
+/-- If `|a| ≤ b` in an ordered field, then `|a / b| ≤ 1`. For `b = 0` this is `|0| ≤ 1`. -/
+theorem abs_div_le_one_of_abs_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {a b : K} (h : |a| ≤ b) : |a / b| ≤ 1 := by
+  have hb : 0 ≤ b := (abs_nonneg a).trans h
+  rw [abs_div, abs_of_nonneg hb]
+  exact div_le_one_of_le₀ h hb
 
 end TauCeti
 

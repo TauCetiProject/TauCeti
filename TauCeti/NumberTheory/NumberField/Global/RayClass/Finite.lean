@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.RayClass.Residue
+public import TauCeti.NumberTheory.NumberField.Global.RayClass.Residue.Basic
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 
 /-!
@@ -22,8 +22,8 @@ of `primeToSubgroup 𝔪 ⧸ congruenceSubgroup 𝔪`, so everything rests on
 `𝔪` have finite index among the elements that are units at the primes dividing the finite part.
 
 That relative finite-index statement uses the reduction homomorphism `residueHom 𝔪` constructed in
-`TauCeti.NumberTheory.NumberField.Global.RayClass.Residue`: an element that reduces to one and is
-totally positive is congruent to one modulo `𝔪`.
+`TauCeti.NumberTheory.NumberField.Global.RayClass.Residue.Basic`: an element that reduces to one
+and is totally positive is congruent to one modulo `𝔪`.
 
 The unit-group form `unitsCongruenceSubgroup_finiteIndex` — the units of `𝓞 K` congruent to one
 modulo `𝔪` have finite index in `(𝓞 K)ˣ` — is the same statement pulled back along

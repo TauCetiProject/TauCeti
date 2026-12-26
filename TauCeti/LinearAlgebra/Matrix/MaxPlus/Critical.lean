@@ -297,6 +297,15 @@ theorem isCriticalCycle_of_cycleWeight_eq_nsmul {μ : R} {k : ℕ} {c : Fin (k +
   rw [hc, WithBot.coe_nsmul, smul_comm (l + 1) (k + 1)]
   exact nsmul_le_nsmul_right ((A.mem_upperBounds_cycleMeans_iff μ).mp hμ l d) _
 
+/-- A max-plus matrix has a critical node exactly when it has a cycle mean. -/
+theorem exists_isCriticalNode_iff_cycleMeans_nonempty [Finite n] :
+    (∃ i, A.IsCriticalNode i) ↔ A.cycleMeans.Nonempty := by
+  have := Fintype.ofFinite n
+  refine ⟨fun ⟨_, _, h⟩ ↦ h.cycleMeans_nonempty, fun h ↦ ?_⟩
+  obtain ⟨μ, hμ, k, c, -, -, hc⟩ := A.exists_isGreatest_cycleMeans h
+  exact ⟨c 0, isCriticalNode_iff_exists_isCriticalCycle.mpr
+    ⟨k, c, isCriticalCycle_of_cycleWeight_eq_nsmul hμ.2 hc, 0, rfl⟩⟩
+
 /-- Every spectral-projector entry of a matrix with irreducible finite-entry pattern is finite. -/
 @[simp]
 theorem spectralProjector_apply_ne_bot_of_isIrreducible [Fintype n] [DecidableEq n]
@@ -304,15 +313,12 @@ theorem spectralProjector_apply_ne_bot_of_isIrreducible [Fintype n] [DecidableEq
     A.spectralProjector i j ≠ ⊥ := by
   classical
   have : Nonempty n := ⟨i⟩
-  obtain ⟨μ, hμ, k, c, -, -, hc⟩ := A.exists_isGreatest_cycleMeans
-    (cycleMeans_nonempty_of_isIrreducible hA)
-  have hcrit : A.IsCriticalNode (c 0) :=
-    isCriticalNode_iff_exists_isCriticalCycle.mpr
-      ⟨k, c, isCriticalCycle_of_cycleWeight_eq_nsmul hμ.2 hc, 0, rfl⟩
+  obtain ⟨s, hs⟩ :=
+    exists_isCriticalNode_iff_cycleMeans_nonempty.mpr (cycleMeans_nonempty_of_isIrreducible hA)
   exact ne_bot_of_le_ne_bot (WithBot.add_ne_bot.mpr
-    ⟨A.kleenePlus_apply_ne_bot_of_isIrreducible hA i (c 0),
-      A.kleenePlus_apply_ne_bot_of_isIrreducible hA (c 0) j⟩)
-    (kleenePlus_add_kleenePlus_le_spectralProjector hcrit i j)
+    ⟨A.kleenePlus_apply_ne_bot_of_isIrreducible hA i s,
+      A.kleenePlus_apply_ne_bot_of_isIrreducible hA s j⟩)
+    (kleenePlus_add_kleenePlus_le_spectralProjector hs i j)
 
 section Normalized
 

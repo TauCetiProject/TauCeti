@@ -5,80 +5,69 @@ Authors: Claude Opus 5, GPT-6
 -/
 module
 
+import TauCeti.Analysis.InnerProductSpace.Small
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Diagonal
-import Mathlib.Analysis.InnerProductSpace.l2Space
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Isometry
 public import TauCeti.Analysis.OperatorIdeal.Family.SymmetricGauge
 
 /-!
 # Faithfulness of induced symmetric operator-ideal families
 
-The family of operator-ideal gauges induced by a symmetric gauge determines its
-extension to every antitone `ℝ≥0∞`-valued sequence. In particular, equality
-of induced operator-ideal families over any `RCLike` scalar field implies equality
-of the extended gauges on all such sequences.
+Over any `RCLike` field, the induced operator-ideal family determines the symmetric
+gauge and hence its extension to every `ℝ≥0∞`-valued sequence.
 
-When the initial entry is finite, every entry is finite by antitonicity, and
-a diagonal operator on `ℓ²` realizes the sequence of entries as its
-approximation numbers. When the initial entry is `⊤`, each extended gauge is
-`⊤` by its lower bound from the supremum of the sequence.
+By `Finsupp.exists_perm_antitone_comp_of_nonneg`, each finitely supported gauge
+input can be permuted into nonincreasing order. A diagonal operator on `ℓ²` has
+this sorted sequence as its approximation numbers. Transport to isometric copies
+of `ℓ²` in the source and target universes preserves those numbers. Evaluating
+the family on the transported operator thus recovers the gauge on the original
+input by permutation invariance.
 
 ## Main result
 
-* `TauCeti.SymmetricGauge.extend_eq_of_operatorIdealFamily_eq`: equality of induced
-  operator-ideal families over any `RCLike` field determines the extended gauges on
-  antitone sequences.
+* `TauCeti.SymmetricGauge.operatorIdealFamily_injective` gives injectivity for
+  independent field, source and target universes.
+
+## References
+
+* I. C. Gohberg and M. G. Krein, *Introduction to the Theory of Linear Nonselfadjoint
+  Operators in Hilbert Space*, Chapter III, on recovering symmetric norming functions
+  from diagonal operators.
 
 ## Provenance
 
-Adapted from `ForTauCeti/Analysis/OperatorIdeal/Family/SymmetricGauge.lean`
+The diagonal test is adapted from
+`ForTauCeti/Analysis/OperatorIdeal/Family/SymmetricGauge.lean`
 in the Kitware Davis--Kahan formalization (Apache-2.0).
 -/
 
 public section
 
-open scoped ENNReal NNReal lp
+open scoped ENNReal
 
 namespace TauCeti
 namespace SymmetricGauge
 
-/-- Two symmetric gauges that induce the same operator-ideal family over a
-`RCLike` scalar field have equal extensions on every antitone `ℝ≥0∞`-valued sequence. -/
-theorem extend_eq_of_operatorIdealFamily_eq
-    {𝕜 : Type} [RCLike 𝕜]
-    {Φ Ψ : SymmetricGauge}
-    (h : Φ.operatorIdealFamily.{0, 0, 0} 𝕜 = Ψ.operatorIdealFamily.{0, 0, 0} 𝕜)
-    {a : ℕ → ℝ≥0∞} (ha : Antitone a) :
-    Φ.extend a = Ψ.extend a := by
-  classical
-  by_cases htop : a 0 = ⊤
-  · have htop_ext (Θ : SymmetricGauge) : Θ.extend a = ⊤ := by
-      apply top_le_iff.mp
-      calc
-        ⊤ = a 0 := htop.symm
-        _ ≤ ⨆ n, a n := le_iSup (fun n => a n) 0
-        _ ≤ Θ.extend a := Θ.iSup_le_extend a
-    rw [htop_ext Φ, htop_ext Ψ]
-  · have hfinite (n : ℕ) : a n ≠ ⊤ :=
-      ne_top_of_le_ne_top htop (ha (Nat.zero_le n))
-    let c : ℕ → ℝ≥0 := fun n => (a n).toNNReal
-    have hc (n : ℕ) : (c n : ℝ≥0∞) = a n :=
-      ENNReal.coe_toNNReal (hfinite n)
-    have hcanti : Antitone c := by
-      intro i j hij
-      apply ENNReal.coe_le_coe.mp
-      simpa only [hc] using ha hij
-    obtain ⟨d, hd⟩ :=
-      lp.exists_singularValue_diagonalCLM_eq (p := 2) (𝕜 := 𝕜) hcanti
-    let T : ℓ²(ℕ, 𝕜) →L[𝕜] ℓ²(ℕ, 𝕜) := lp.diagonalCLM d
-    have hs : (fun n => (T.singularValue n : ℝ≥0∞)) = a := by
-      funext n
-      dsimp only [T]
-      rw [congrFun hd n]
-      exact hc n
-    have heq := congrArg
-      (fun F : OperatorIdealFamily.{0, 0, 0} 𝕜 => F.gauge T) h
-    simp only [operatorIdealFamily_gauge] at heq
-    simpa only [opGauge_def, hs] using heq
+universe u v w
+
+/-- Over any `RCLike` field, the induced operator-ideal family determines the symmetric gauge.
+The universes of the field, the source spaces and the target spaces are independent. -/
+theorem operatorIdealFamily_injective (𝕜 : Type u) [RCLike 𝕜] :
+    Function.Injective (operatorIdealFamily.{u, v, w} 𝕜) := by
+  intro Φ Ψ h
+  apply SymmetricGauge.ext
+  intro b
+  obtain ⟨σ, hs⟩ := b.exists_perm_antitone_comp_of_nonneg (fun _ ↦ zero_le)
+  obtain ⟨X, _, _, _, ⟨e⟩⟩ := exists_linearIsometryEquiv_lp_of_small.{v} 𝕜 ℕ
+  obtain ⟨Y, _, _, _, ⟨f⟩⟩ := exists_linearIsometryEquiv_lp_of_small.{w} 𝕜 ℕ
+  let D := lp.diagonalCLM (p := 2) (lp.ofAntitone 𝕜 hs)
+  let S : X →L[𝕜] Y :=
+    f.symm.toLinearIsometry.toContinuousLinearMap ∘L D ∘L e.toLinearIsometry.toContinuousLinearMap
+  have hS : (fun n ↦ (S.singularValue n : ℝ≥0∞)) = (fun n ↦ (b n : ℝ≥0∞)) ∘ σ := by
+    funext n
+    simp [S, D]
+  simpa only [operatorIdealFamily_gauge, opGauge_def, hS, extend_comp_perm, extend_coe,
+    ENNReal.coe_inj] using congrArg (fun I : OperatorIdealFamily.{u, v, w} 𝕜 ↦ I.gauge S) h
 
 end SymmetricGauge
 end TauCeti

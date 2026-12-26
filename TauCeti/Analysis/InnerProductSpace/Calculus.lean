@@ -13,6 +13,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
+public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
@@ -44,9 +45,11 @@ proves that both are smooth; this file computes their derivatives. The first is
 `v ↦ s v - s³ ⟪x, v⟫ x`, where `s = 1 / √(1 + ‖x‖²)`: a multiple `s` of the identity on the
 orthogonal complement of `x`, multiplying `x` itself by `s³`. The second is `r` times the first.
 
-## The second derivative of the squared norm
+## The derivatives of the squared norm
 
-On a real inner product space the squared norm `x ↦ ‖x‖²` has constant second derivative
+On a real inner product space the squared norm `x ↦ ‖x‖²` has derivative `v ↦ 2 ⟪x, v⟫`. Its kernel
+is the orthogonal complement of the line through `x`, and it is a split surjection when `x ≠ 0`; the
+level sets of the squared norm are the spheres centred at `0`. The second derivative is constant,
 `2 • innerSL ℝ`, twice the inner product. For a subspace `K` with orthogonal projection `P`, the
 squared norm `x ↦ ‖P x‖²` of the projection has derivative `v ↦ 2 ⟪P x, v⟫` and gradient `2 P x`.
 For a symmetric `A`, the quadratic form `x ↦ ⟪A x, x⟫` has gradient `2 A x`.
@@ -74,6 +77,12 @@ identity from which the second derivative of an isometry between two metrics is 
 * `TauCeti.fderiv_inner_const_left`: the derivative of `y ↦ ⟪v, y⟫` is the constant map
   `innerSL 𝕜 v`.
 * `TauCeti.norm_fderiv_norm_sq`: the derivative of the squared norm at `x` has norm `2 ‖x‖`.
+* `TauCeti.preimage_norm_sq_singleton`: the level set of the squared norm through `x` is the
+  sphere of radius `‖x‖` centred at `0`.
+* `TauCeti.ker_fderiv_norm_sq`: the kernel of the derivative of the squared norm at `x` is the
+  orthogonal complement of the line through `x`.
+* `TauCeti.hasRightInverse_fderiv_norm_sq`: at `x ≠ 0`, the derivative of the squared norm has a
+  continuous linear right inverse.
 * `TauCeti.not_bddAbove_range_norm_fderiv_norm_sq`: on a nontrivial space, the derivative of the
   squared norm is unbounded.
 * `TauCeti.fderiv_fderiv_norm_sq`, `TauCeti.fderiv_fderiv_norm_sq_apply`: the second derivative
@@ -81,16 +90,25 @@ identity from which the second derivative of an isometry between two metrics is 
 * `TauCeti.abs_fderiv_fderiv_norm_sq_apply_le`: hence `|D²(‖·‖²)(y)(u, v)| ≤ 2 ‖u‖ ‖v‖`.
 * `Submodule.hasFDerivAt_norm_sq_starProjection`, `Submodule.hasGradientAt_norm_sq_starProjection`:
   the derivative `v ↦ 2 ⟪P x, v⟫` and the gradient `2 P x` of `x ↦ ‖P x‖²`.
+* `ContinuousLinearMap.hasFDerivAt_norm_sq_div_two`: for a continuous linear map `ι` into a real
+  inner product space, `‖ι ·‖ ^ 2 / 2` has derivative `⟪ι u, ι ·⟫` at `u`.
 * `LinearMap.IsSymmetric.hasGradientAt_inner_apply_self`: the gradient `2 A x` of `x ↦ ⟪A x, x⟫`
   for a symmetric `A`.
+* `LinearMap.IsSymmetric.hasGradientAt_inner_apply_self_div_two`,
+  `LinearMap.IsSymmetric.gradient_inner_apply_self_div_two`: the gradient `A x` of
+  `x ↦ ⟪A x, x⟫ / 2` for a symmetric `A`.
 * `TauCeti.hasFDerivAt_one_sub_norm_sq`: the derivative of `1 - ‖·‖²` at `x` is
   `v ↦ -2 ⟪x, v⟫`.
+* `TauCeti.hasFDerivAt_div_two_mul_norm_sq`: the derivative of `c / 2 * ‖·‖²` at `x` is
+  `c • ⟪x, ·⟫`.
 * `TauCeti.fderiv_fderiv_one_sub_norm_sq_apply`: the second derivative of `1 - ‖·‖²` sends
   `(u, v)` to `-2 ⟪u, v⟫`.
 * `TauCeti.hasFDerivAt_inner_snd_div_fst`: the derivative of the similarity variable
   `(t, x) ↦ ⟪ν, x⟫ / t` is `(τ, y) ↦ (⟪ν, y⟫ - (⟪ν, x⟫ / t) τ) / t`.
 * `TauCeti.contDiff_div_two_mul_norm_sq`, `TauCeti.contDiff_uncurry_div_two_mul_norm_sq`: the
   scaled squared norms `(c / 2) ‖y‖²` are smooth, jointly in `y` and a smooth coefficient `c`.
+* `TauCeti.contDiff_uncurry_mul_norm_sq`: the time-constant Hamiltonian `(t, y) ↦ a ‖y‖²` is
+  jointly smooth.
 * `TauCeti.fderiv_inner_sub_inner_apply`: the derivative of `y ↦ ⟪f y, ζ⟫ - ⟪y, ξ⟫` in the
   direction `v` is `⟪v, (Df(x))† ζ - ξ⟫`.
 * `TauCeti.norm_iteratedFDeriv_succ_inner_sub_inner_le`: the bound on the derivatives of order at
@@ -144,6 +162,29 @@ theorem TauCeti.norm_fderiv_norm_sq (x : E) : ‖fderiv ℝ (fun y : E ↦ ‖y�
   rw [fderiv_norm_sq_apply, ← Nat.cast_smul_eq_nsmul ℝ, norm_smul, innerSL_apply_norm]
   norm_num
 
+/-- The level set of `y ↦ ‖y‖²` through `x` is the sphere of radius `‖x‖` centred at `0`. -/
+theorem TauCeti.preimage_norm_sq_singleton {V : Type*} [SeminormedAddGroup V] (x : V) :
+    (fun y : V ↦ ‖y‖ ^ 2) ⁻¹' {‖x‖ ^ 2} = Metric.sphere 0 ‖x‖ := by
+  ext y
+  rw [Set.mem_preimage, Set.mem_singleton_iff, mem_sphere_zero_iff_norm,
+    pow_left_inj₀ (norm_nonneg y) (norm_nonneg x) two_ne_zero]
+
+/-- The kernel of the derivative of `y ↦ ‖y‖²` at `x` is the orthogonal complement of the line
+through `x`. -/
+theorem TauCeti.ker_fderiv_norm_sq (x : E) :
+    (fderiv ℝ (fun y : E ↦ ‖y‖ ^ 2) x).ker = (ℝ ∙ x)ᗮ := by
+  ext v
+  simp [fderiv_norm_sq_apply, Submodule.mem_orthogonal_singleton_iff_inner_right]
+
+/-- At `x ≠ 0`, the derivative of `y ↦ ‖y‖²` has a continuous linear right inverse. -/
+theorem TauCeti.hasRightInverse_fderiv_norm_sq {x : E} (hx : x ≠ 0) :
+    (fderiv ℝ (fun y : E ↦ ‖y‖ ^ 2) x).HasRightInverse := by
+  refine .of_surjective_of_finiteDimensional fun c ↦ ⟨(c / (2 * ‖x‖ ^ 2)) • x, ?_⟩
+  have : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
+  simp only [fderiv_norm_sq_apply, map_smul, smul_apply, innerSL_apply_apply,
+    real_inner_self_eq_norm_sq, smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat]
+  field_simp
+
 /-- On a nontrivial real inner product space, the derivative `2 ⟪x, ·⟫` of the squared norm is
 unbounded: its norm `2 ‖x‖` takes every nonnegative value. -/
 theorem TauCeti.not_bddAbove_range_norm_fderiv_norm_sq [Nontrivial E] :
@@ -181,6 +222,14 @@ theorem TauCeti.abs_fderiv_fderiv_norm_sq_apply_le (y u v : E) :
 theorem TauCeti.hasFDerivAt_one_sub_norm_sq (x : E) :
     HasFDerivAt (fun y : E ↦ 1 - ‖y‖ ^ 2) (-(2 • innerSL ℝ x)) x :=
   (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_sub 1
+
+/-- The derivative of the scaled squared norm `y ↦ c / 2 * ‖y‖ ^ 2` at `x` is `c • ⟪x, ·⟫`. -/
+theorem TauCeti.hasFDerivAt_div_two_mul_norm_sq (c : ℝ) (x : E) :
+    HasFDerivAt (fun y : E ↦ c / 2 * ‖y‖ ^ 2) (c • innerSL ℝ x) x := by
+  convert (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_mul (c / 2) using 1
+  ext
+  simp only [smul_apply, innerSL_apply_apply, smul_eq_mul]
+  ring
 
 /-- The second derivative of `1 - ‖·‖²` is minus twice the inner product, evaluated:
 `D²(1 - ‖·‖²)(y)(u, v) = -2 ⟪u, v⟫`. -/
@@ -225,6 +274,17 @@ theorem Submodule.hasGradientAt_norm_sq_starProjection [CompleteSpace E] (K : Su
   ext v
   simp
 
+/-- For a continuous linear map `ι` into a real inner product space, `‖ι ·‖ ^ 2 / 2` has derivative
+`⟪ι u, ι ·⟫` at `u`. -/
+theorem ContinuousLinearMap.hasFDerivAt_norm_sq_div_two {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] (ι : X →L[ℝ] E) (u : X) :
+    HasFDerivAt (fun v ↦ ‖ι v‖ ^ 2 / 2) ((innerSL ℝ).bilinearComp ι ι u) u := by
+  convert (ι.hasFDerivAt (x := u)).norm_sq.mul_const (2⁻¹ : ℝ) using 1
+  · ext v
+    simp [div_eq_mul_inv]
+  · ext v
+    simp
+
 /-- For a symmetric `A`, the quadratic form `x ↦ ⟪A x, x⟫` has gradient `2 A x`. -/
 theorem LinearMap.IsSymmetric.hasGradientAt_inner_apply_self [CompleteSpace E] {A : E →L[ℝ] E}
     (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (x : E) :
@@ -235,6 +295,22 @@ theorem LinearMap.IsSymmetric.hasGradientAt_inner_apply_self [CompleteSpace E] {
     simp [ContinuousLinearMap.reApplyInnerSelf_apply]
   · ext v
     simp [two_smul]
+
+/-- For a symmetric `A`, the halved quadratic form `x ↦ ⟪A x, x⟫ / 2` has gradient `A x`. -/
+theorem LinearMap.IsSymmetric.hasGradientAt_inner_apply_self_div_two [CompleteSpace E]
+    {A : E →L[ℝ] E} (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (x : E) :
+    HasGradientAt (fun y : E ↦ ⟪A y, y⟫ / 2) (A x) x := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  convert (hA.hasGradientAt_inner_apply_self x).hasFDerivAt.mul_const (2⁻¹ : ℝ) using 1
+  · simp only [div_eq_mul_inv]
+  · rw [map_smul, inv_smul_smul₀ two_ne_zero]
+
+/-- For a symmetric `A`, the gradient of the halved quadratic form `x ↦ ⟪A x, x⟫ / 2` at `x` is
+`A x`. -/
+theorem LinearMap.IsSymmetric.gradient_inner_apply_self_div_two [CompleteSpace E]
+    {A : E →L[ℝ] E} (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (x : E) :
+    gradient (fun y : E ↦ ⟪A y, y⟫ / 2) x = A x :=
+  (hA.hasGradientAt_inner_apply_self_div_two x).gradient
 
 section UnitBall
 
@@ -301,6 +377,12 @@ theorem contDiff_div_two_mul_norm_sq (c : ℝ) : ContDiff ℝ n fun y : G ↦ c 
 theorem contDiff_uncurry_div_two_mul_norm_sq {c : X → ℝ} (hc : ContDiff ℝ n c) :
     ContDiff ℝ n (Function.uncurry fun x (y : G) ↦ c x / 2 * ‖y‖ ^ 2) :=
   ((hc.comp contDiff_fst).div_const 2).mul ((contDiff_norm_sq 𝕜).comp contDiff_snd)
+
+/-- The time-constant quadratic Hamiltonian `(t, y) ↦ a ‖y‖²` on an inner product space over
+`𝕜 = ℝ` or `ℂ` is jointly smooth of every order. -/
+theorem contDiff_uncurry_mul_norm_sq (a : ℝ) :
+    ContDiff ℝ n (Function.uncurry fun (_ : ℝ) (y : G) ↦ a * ‖y‖ ^ 2) :=
+  contDiff_const.mul ((contDiff_norm_sq 𝕜).comp contDiff_snd)
 
 end TauCeti
 

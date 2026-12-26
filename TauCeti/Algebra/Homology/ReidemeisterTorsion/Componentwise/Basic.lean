@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Artinian.Module
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Ambiguity
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.MatrixBaseChange
+import TauCeti.Algebra.Homology.ReidemeisterTorsion.SquareMinor
 public import TauCeti.RingTheory.Artinian.EquivPi
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
@@ -41,7 +42,15 @@ coordinate base change of `C` along `f`
 (`HomologicalComplex.componentwiseReidemeisterTorsion_eq_reidemeisterTorsion_matrixBaseChange`);
 for a based complex over `F` and `f = RingHom.id F` it is the torsion
 `HomologicalComplex.reidemeisterTorsion` of the based complex itself
-(`HomologicalComplex.componentwiseReidemeisterTorsion_id`). The componentwise torsion is natural
+(`HomologicalComplex.componentwiseReidemeisterTorsion_id`). A complex concentrated in degrees `1`
+and `0`, with bases of the same size there, has componentwise torsion the componentwise inverse of
+the image under `f` of the determinant of its differential
+(`HomologicalComplex.componentwiseReidemeisterTorsion_eq_componentwiseInv_det`). In particular a
+complex with one basis vector in each of the degrees `1` and `0`, and none elsewhere, whose
+differential is multiplication by `a`, has componentwise torsion the componentwise inverse of `f a`
+(`HomologicalComplex.componentwiseReidemeisterTorsion_eq_componentwiseInv_of_rank_one`): its
+component is `(f a)⁻¹` in the residue fields where `f a` does not vanish, and `0` in the others,
+where the complex is not acyclic. The componentwise torsion is natural
 under ring homomorphisms `g : Q →+* Q'` between reduced Artinian rings
 (`HomologicalComplex.map_componentwiseReidemeisterTorsion`): `g` sends the componentwise torsion
 along `f` to the componentwise torsion along `g ∘ f`. The proof compares components through the
@@ -121,6 +130,12 @@ transporting classes along ring homomorphisms (`TauCeti.TorsionClass.map_compone
   and zero detect acyclicity of every component, respectively of no component.
 * `HomologicalComplex.componentwiseReidemeisterTorsion_id`: over a field, the componentwise torsion
   is the torsion.
+* `HomologicalComplex.componentwiseReidemeisterTorsion_eq_componentwiseInv_det`: a complex
+  concentrated in degrees `1` and `0` has componentwise torsion the componentwise inverse of the
+  image of the determinant of its differential.
+* `HomologicalComplex.componentwiseReidemeisterTorsion_eq_componentwiseInv_of_rank_one`: a complex
+  of rank one in degrees `1` and `0` whose differential is multiplication by `a` has componentwise
+  torsion the componentwise inverse of `f a`.
 * `HomologicalComplex.map_componentwiseReidemeisterTorsion`: naturality in the reduced Artinian
   ring.
 * `HomologicalComplex.mk_componentwiseParityTorsion`,
@@ -262,6 +277,33 @@ theorem componentwiseReidemeisterTorsion_id {F : Type*} [Field F]
   (eq_componentwiseReidemeisterTorsion_iff.2 fun m ↦
     map_reidemeisterTorsion (Ideal.Quotient.mk m.asIdeal) fun i ↦ by
       rw [toMatrix_matrixBaseChange_d, RingHom.comp_id]).symm
+
+/-- **The componentwise torsion of a complex concentrated in degrees `1` and `0`.** If `C` has
+bases of the same size in the degrees `1` and `0`, and none elsewhere, then its componentwise
+torsion along `f` is the componentwise inverse of the image under `f` of the determinant of the
+matrix of its differential `C₁ → C₀` in these bases. -/
+theorem componentwiseReidemeisterTorsion_eq_componentwiseInv_det
+    (hn : ∀ i, i ≠ 0 → i ≠ 1 → n i = 0) (h : n 0 = n 1) :
+    C.componentwiseReidemeisterTorsion c f = IsArtinianRing.componentwiseInv
+      (f ((LinearMap.toMatrix (c 1) (c 0) (C.d 1 0).hom).submatrix _root_.id (Fin.cast h)).det) :=
+  (eq_componentwiseReidemeisterTorsion_iff.2 fun m ↦ by
+    rw [IsArtinianRing.mk_componentwiseInv, reidemeisterTorsion_eq_inv_det hn h,
+      toMatrix_matrixBaseChange_d, Matrix.submatrix_map, ← RingHom.mapMatrix_apply,
+      ← RingHom.map_det, RingHom.comp_apply]).symm
+
+/-- **The componentwise torsion of a complex of rank one in degrees `1` and `0`.** If `C` has one
+basis vector in each of the degrees `1` and `0`, and none elsewhere, and its differential `C₁ → C₀`
+is multiplication by `a` in these bases, then its componentwise torsion along `f` is the
+componentwise inverse of `f a`: `(f a)⁻¹` in the residue fields of `Q` where `f a` does not vanish,
+and `0` in the others, where the complex is not acyclic. -/
+theorem componentwiseReidemeisterTorsion_eq_componentwiseInv_of_rank_one
+    (hn : ∀ i, n i = if i = 0 ∨ i = 1 then 1 else 0) {a : A}
+    (ha : ∀ r k, LinearMap.toMatrix (c 1) (c 0) (C.d 1 0).hom r k = a) :
+    C.componentwiseReidemeisterTorsion c f = IsArtinianRing.componentwiseInv (f a) :=
+  (eq_componentwiseReidemeisterTorsion_iff.2 fun m ↦ by
+    rw [IsArtinianRing.mk_componentwiseInv,
+      reidemeisterTorsion_eq_inv_of_rank_one hn fun r k ↦ by
+        rw [toMatrix_matrixBaseChange_d, Matrix.map_apply, ha, RingHom.comp_apply]]).symm
 
 /-- **Naturality of the componentwise torsion.** A ring homomorphism `g : Q →+* Q'` between
 reduced Artinian rings sends the componentwise torsion along `f` to the componentwise torsion

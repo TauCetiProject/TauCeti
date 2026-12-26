@@ -9,6 +9,8 @@ public import TauCeti.LowDimTopology.Heegaard.LensSpace.Diagram
 public import TauCeti.LowDimTopology.Heegaard.StraightDiagram
 public import TauCeti.Topology.ConnectedComponents
 import Mathlib.Analysis.Convex.PathConnected
+import TauCeti.Topology.Algebra.Order.Ring
+import TauCeti.Algebra.Order.Ring.Cast
 import TauCeti.Topology.Homeomorph.SetCongr
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 import TauCeti.Topology.Maps.IsOpenMap
@@ -211,15 +213,10 @@ theorem pairwise_disjoint_lensSpaceTorusRegion [NeZero p] :
   simp only [Pi.add_apply] at hw₀ hw₁ hw₂ hw₃
   have hn₁ : n 1 = 0 := eq_zero_of_intCast_mem_Ioo (by linarith) (by linarith)
   rw [hn₁, Int.cast_zero, add_zero] at hw₂ hw₃
-  -- Now `k.val - j.val - p n₀` is an integer strictly between `-1` and `1`, so it is `0`, and
-  -- `k.val - j.val` is a multiple of `p` strictly between `-p` and `p`.
-  have hd : (k.val : ℤ) - j.val - p * n 0 = 0 :=
-    eq_zero_of_intCast_mem_Ioo (by push_cast; linarith) (by push_cast; linarith)
-  have hj' : (j.val : ℤ) < p := by exact_mod_cast ZMod.val_lt j
-  have hk' : (k.val : ℤ) < p := by exact_mod_cast ZMod.val_lt k
-  have hjk' : (k.val : ℤ) - j.val = 0 :=
-    Int.eq_zero_of_abs_lt_dvd (m := p) ⟨n 0, by linarith⟩ (abs_lt.2 ⟨by omega, by omega⟩)
-  exact ZMod.val_injective p (by omega)
+  -- Now `p v₀ - m v₁` lies between `j.val` and `j.val + 1`, and its translate by `p n₀` between
+  -- `k.val` and `k.val + 1`.
+  exact ZMod.val_injective p <| Nat.eq_of_mem_Ioo_of_add_mul_mem_Ioo (ZMod.val_lt j)
+    (ZMod.val_lt k) (n 0) ⟨hv₂, hv₃⟩ ⟨by linarith, by linarith⟩
 
 /-- A point `[v]` of the torus lies on `α`, the straight circle of direction `(1, 0)`, exactly when
 `v₁` is an integer. -/
@@ -430,12 +427,6 @@ namespace HeegaardRegionSystem
 
 variable {p : ℕ} [NeZero p] {q : (ZMod p)ˣ} {r : ZMod p} {m : ℤ}
 
-/-- An affine function of `ε` with value at `0` in an open interval stays in it near `0`. -/
-private theorem eventually_lt_add_mul_and_lt {a b lo hi : ℝ} (h₀ : lo < a) (h₁ : a < hi) :
-    ∀ᶠ ε in 𝓝 (0 : ℝ), lo < a + b * ε ∧ a + b * ε < hi :=
-  ((continuous_const.add (continuous_const.mul continuous_id)).tendsto (0 : ℝ)).eventually
-    (Ioo_mem_nhds (by simpa using h₀) (by simpa using h₁))
-
 /-- The point reached from `x_j` by moving `s` along the straight circle of direction `u` and then
 `ε` along that of direction `w` is the image of `(j / p + u₀ s + w₀ ε, u₁ s + w₁ ε)`. -/
 private theorem lensSpaceTorusPoint_add_add_eq (j : ZMod p) (u w : Fin 2 → ℤ) (s ε : ℝ) :
@@ -487,9 +478,10 @@ has the lift coordinates `ε ∈ (-1, 1)` and `p s - m ε ∈ (0, 1)`. -/
 private theorem eventually_alpha_pushoff_mem_Ioo {s : ℝ} (hs₀ : 0 < s) (hs : s < (p : ℝ)⁻¹) :
     ∀ᶠ ε in 𝓝 (0 : ℝ), (-1 < ε ∧ ε < 1) ∧ 0 < p * s - m * ε ∧ p * s - m * ε < 1 := by
   obtain ⟨hps₀, hps₁⟩ := natCast_mul_mem_Ioo hs₀ hs
-  filter_upwards [eventually_lt_add_mul_and_lt (b := 1) (neg_lt_zero.2 one_pos) one_pos,
-    eventually_lt_add_mul_and_lt (b := -m) hps₀ hps₁] with ε h₁ h₂
-  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2]
+  filter_upwards [eventually_lt_add_mul (b := (1 : ℝ)) (neg_lt_zero.2 one_pos),
+    eventually_add_mul_lt (b := (1 : ℝ)) one_pos, eventually_lt_add_mul (b := -(m : ℝ)) hps₀,
+    eventually_add_mul_lt (b := -(m : ℝ)) hps₁] with ε h₁ h₂ h₃ h₄
+  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> linarith
 
 /-- The squared length `p² + m²` of the direction `(m, p)` of `β` is positive. -/
 private theorem natCast_sq_add_sq_pos : (0 : ℝ) < p ^ 2 + m ^ 2 := by
@@ -503,9 +495,11 @@ private theorem eventually_beta_pushoff_mem_Ioo {s : ℝ} (hs₀ : 0 < s) (hs : 
     ∀ᶠ ε in 𝓝 (0 : ℝ), (-1 < ((p : ℝ) ^ 2 + m ^ 2) * ε ∧ ((p : ℝ) ^ 2 + m ^ 2) * ε < 1) ∧
       0 < p * s + m * ε ∧ p * s + m * ε < 1 := by
   obtain ⟨hps₀, hps₁⟩ := natCast_mul_mem_Ioo hs₀ hs
-  filter_upwards [eventually_lt_add_mul_and_lt (b := p ^ 2 + m ^ 2) (neg_lt_zero.2 one_pos) one_pos,
-    eventually_lt_add_mul_and_lt (b := m) hps₀ hps₁] with ε h₁ h₂
-  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2]
+  filter_upwards [eventually_lt_add_mul (b := (p : ℝ) ^ 2 + m ^ 2) (neg_lt_zero.2 one_pos),
+    eventually_add_mul_lt (b := (p : ℝ) ^ 2 + m ^ 2) one_pos,
+    eventually_lt_add_mul (b := (m : ℝ)) hps₀, eventually_add_mul_lt (b := (m : ℝ)) hps₁]
+    with ε h₁ h₂ h₃ h₄
+  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> linarith
 
 /-- **The region to the left of an arc of `α`.** The points pushed off the arc of `α` from `x_j` to
 `x_{j+1}` by a small `ε > 0` in its left normal direction `(0, 1)` lie in the region `R_k` of the

@@ -27,13 +27,16 @@ relative chains (`TauCeti/AlgebraicTopology/Singular/AlexanderWhitney/RelativeCu
   `(-1)^(p q) a ⌣ b`.
 * **Relative cup product.**  For subsets `U` and `V` of `X`, a cochain vanishing on `U` cupped with
   a cochain vanishing on `V` vanishes on the chains `C(U) + C(V)` of the singular simplices lying
-  in `U` or in `V`, but not in general on the chains of `U ∪ V`.  When `U` and `V` are open in
-  `U ∪ V`, the small-chain theorem shows that restricting cochains from `C(X, U ∪ V)` to
-  `C(X)/(C(U) + C(V))` is an isomorphism on cohomology.  Its inverse gives
+  in `U` or in `V`, but not in general on the chains of `U ∪ V`.  When `U` and `V` form an
+  excisive couple, that is when restricting cochains from `C(X, U ∪ V)` to `C(X)/(C(U) + C(V))` is
+  an isomorphism on cohomology, its inverse gives
   `TopCat.singularRelativeCup : Hᵖ(X, U) × H^q(X, V) ⟶ Hⁿ(X, U ∪ V)`, natural in maps carrying `U`
-  and `V` into `U'` and `V'`, and mapping to the absolute cup product.  Some such hypothesis is
-  needed: for arbitrary subsets the singular cochains vanishing on `U ∪ V` need not compute the
-  cohomology of the quotient by `C(U) + C(V)`.
+  and `V` into `U'` and `V'`, and mapping to the absolute cup product.  By the small-chain theorem
+  this holds when `U` and `V` are open in `U ∪ V`; it also holds, for projective chain
+  coefficients in the target, for the preimages of two subcomplexes under a Serre fibration
+  (`TauCeti.AlgebraicTopology.Cohomology.Fibration.Excision`).  Some such hypothesis is needed: for
+  arbitrary subsets the singular cochains vanishing on `U ∪ V` need not compute the cohomology of
+  the quotient by `C(U) + C(V)`.
 * **Relative cross product.**  For open `A ⊆ X` and `B ⊆ Y`, the cross product
   `TauCeti.singularRelativeCross : Hᵖ(X, A) × H^q(Y, B) ⟶ Hⁿ(X × Y, A × Y ∪ X × B)` is the relative
   cup product of the pullbacks along the two projections, where `A × Y` and `X × B` are the
@@ -58,15 +61,18 @@ relative chains (`TauCeti/AlgebraicTopology/Singular/AlexanderWhitney/RelativeCu
   `TopPair.singularCup_naturality`, the module laws `TopPair.singularCup_assoc` and
   `TopPair.singularCup_constSingularCocycle_left`, and graded commutativity
   `TopPair.singularCup_gradedComm`.
-* `TopCat.singularRelativeCup`, characterized by
+* `TopCat.singularRelativeCup`, for an excisive couple `U`, `V`, characterized by
   `TopCat.homologyMap_cochainComplexMap_singularRelativeCup`, with
   `TopCat.singularCohomologyπ_singularRelativeCup` and `TopCat.singularRelativeCup_naturality`;
   `TopCat.singularCup_mem_range_singularCohomologyπ`: the cup product of classes coming from
   `Hᵖ(X, U)` and `H^q(X, V)` comes from `Hⁿ(X, U ∪ V)`.
-* `TopCat.singularCup_eq_zero_of_union_eq_univ`: classes restricting to `0` on the two sets `U` and
-  `V` of an open cover of `X` have zero cup product.
+* `TopCat.singularCup_eq_zero_of_union_eq_univ_of_quasiIso`: classes restricting to `0` on the two
+  sets `U` and `V` of an excisive cover of `X` have zero cup product, in particular for an open
+  cover (`TopCat.singularCup_eq_zero_of_union_eq_univ`).
   In the cohomology ring `⨁ n, Hⁿ(X; k)`, classes whose components restrict to `0` on `U` and
-  on `V` have zero product (`TopCat.singularCohomology_mul_eq_zero_of_union_eq_univ`).
+  on `V` have zero product (`TopCat.singularCohomology_mul_eq_zero_of_union_eq_univ`), and so in
+  the even cohomology ring `⨁ i, H²ⁱ(X; k)`
+  (`TopCat.evenSingularCohomology_mul_eq_zero_of_union_eq_univ`).
 * `TauCeti.singularRelativeCross`, with `TauCeti.singularRelativeCross_apply`,
   `TauCeti.singularCohomologyπ_singularRelativeCross` and
   `TauCeti.singularRelativeCross_naturality`.
@@ -74,7 +80,9 @@ relative chains (`TauCeti/AlgebraicTopology/Singular/AlexanderWhitney/RelativeCu
   maps `f₁ : X ⟶ Y₁` and `f₂ : X ⟶ Y₂`, restricted to a subset of the union of the preimages, with
   its naturality in the source (`TopCat.singularCohomologyMap_singularRelativeCupPullback`) and
   the targets (`TopCat.singularRelativeCupPullback_singularCohomologyMap`) and its image in
-  absolute cohomology (`TopCat.singularCohomologyπ_singularRelativeCupPullback`).  The relative
+  absolute cohomology (`TopCat.singularCohomologyπ_singularRelativeCupPullback`); it does not
+  depend on how the `k`-linear structure of `C` is presented
+  (`TopCat.singularRelativeCupPullback_eqToHom`).  The relative
   cross product is its case of the two projections of a product
   (`TauCeti.singularRelativeCross_eq_singularRelativeCupPullback`).  With coefficients in a
   commutative ring, its Kronecker pairing with the image of a homology cross product is the
@@ -355,19 +363,26 @@ namespace TopCat
 
 variable (k : Type*) [CommRing k] [Linear k C] [MonoidalLinear k C] {X Y : TopCat.{w}}
 
-/-- **The relative cup product** `Hᵖ(X, U; R, M) × H^q(X, V; S, N) ⟶ Hⁿ(X, U ∪ V; T, L)` for
-subsets `U` and `V` of `X` which are open in `U ∪ V`, and `p + q = n`: the cup product along the
-relative Alexander–Whitney diagonal `TopCat.relativeAlexanderWhitneyDiagonal U V u` and the pairing
-`μ : M ⊗ N ⟶ L`, which lands in the cohomology of the chains of `X` relative to its singular
-simplices lying in `U` or in `V`, followed by the inverse of the small-chain isomorphism with the
-cohomology of `(X, U ∪ V)` (`TopCat.homologyMap_cochainComplexMap_singularRelativeCup`). -/
+/-- **The relative cup product** `Hᵖ(X, U; R, M) × H^q(X, V; S, N) ⟶ Hⁿ(X, U ∪ V; T, L)` for an
+excisive couple of subsets `U` and `V` of `X`, and `p + q = n`. Here `U` and `V` are excisive for
+the target coefficients when restricting cochains of `(X, U ∪ V)` to the chains of `X` relative to
+its singular simplices lying in `U` or in `V` is a quasi-isomorphism (`hUV`), for instance when `U`
+and `V` are open in `U ∪ V`
+(`TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion`). The product is the cup
+product along the relative Alexander–Whitney diagonal
+`TopCat.relativeAlexanderWhitneyDiagonal U V u` and the pairing `μ : M ⊗ N ⟶ L`, which lands in the
+cohomology of the chains of `X` relative to its singular simplices lying in `U` or in `V`, followed
+by the inverse of the isomorphism with the cohomology of `(X, U ∪ V)`
+(`TopCat.homologyMap_cochainComplexMap_singularRelativeCup`). -/
 def singularRelativeCup (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) (U V : Set X)
-    (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V))) (hV : IsOpen ((↑) ⁻¹' V : Set ↥(U ∪ V)))
-    (p q n : ℕ) (h : p + q = n) :
+    (hUV : QuasiIso (SSetPair.cochainComplexMap (R := T) (k := k) (M := L)
+      (smallSingularSubcomplexPairToUnion U V))) (p q n : ℕ) (h : p + q = n) :
     (TopPair.ofSubset U).singularCohomology R k M p →ₗ[k]
       (TopPair.ofSubset V).singularCohomology S k N q →ₗ[k]
         (TopPair.ofSubset (U ∪ V)).singularCohomology T k L n :=
-  have := isIso_homologyMap_cochainComplexMap_smallSingularSubcomplexPairToUnion T k L U V hU hV n
+  -- `hUV` is used only through instance search for `inv` below, which the unused-variables linter
+  -- does not see; naming it here keeps the explicit binder.
+  have := hUV
   (TauCeti.ChainComplex.cup k (relativeAlexanderWhitneyDiagonal U V u) μ p q n h).compr₂
     (inv (homologyMap (SSetPair.cochainComplexMap (R := T) (k := k) (M := L)
       (smallSingularSubcomplexPairToUnion U V)) n)).hom
@@ -376,15 +391,14 @@ def singularRelativeCup (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) (U V : Set X)
 cup product along the relative Alexander–Whitney diagonal. -/
 @[simp]
 lemma homologyMap_cochainComplexMap_singularRelativeCup (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L)
-    (U V : Set X) (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V)))
-    (hV : IsOpen ((↑) ⁻¹' V : Set ↥(U ∪ V))) (p q n : ℕ) (h : p + q = n)
+    (U V : Set X) (hUV : QuasiIso (SSetPair.cochainComplexMap (R := T) (k := k) (M := L)
+      (smallSingularSubcomplexPairToUnion U V))) (p q n : ℕ) (h : p + q = n)
     (a : (TopPair.ofSubset U).singularCohomology R k M p)
     (b : (TopPair.ofSubset V).singularCohomology S k N q) :
     homologyMap (SSetPair.cochainComplexMap (R := T) (k := k) (M := L)
         (smallSingularSubcomplexPairToUnion U V)) n
-        (singularRelativeCup k u μ U V hU hV p q n h a b) =
+        (singularRelativeCup k u μ U V hUV p q n h a b) =
       TauCeti.ChainComplex.cup k (relativeAlexanderWhitneyDiagonal U V u) μ p q n h a b := by
-  have := isIso_homologyMap_cochainComplexMap_smallSingularSubcomplexPairToUnion T k L U V hU hV n
   simp [singularRelativeCup]
 
 
@@ -393,11 +407,12 @@ product of `a ∈ Hᵖ(X, U)` and `b ∈ H^q(X, V)` is the cup product of the im
 of `b` in `H^q(X)`. -/
 @[simp]
 lemma singularCohomologyπ_singularRelativeCup (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) (U V : Set X)
-    (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V))) (hV : IsOpen ((↑) ⁻¹' V : Set ↥(U ∪ V)))
-    (p q n : ℕ) (h : p + q = n) (a : (TopPair.ofSubset U).singularCohomology R k M p)
+    (hUV : QuasiIso (SSetPair.cochainComplexMap (R := T) (k := k) (M := L)
+      (smallSingularSubcomplexPairToUnion U V))) (p q n : ℕ) (h : p + q = n)
+    (a : (TopPair.ofSubset U).singularCohomology R k M p)
     (b : (TopPair.ofSubset V).singularCohomology S k N q) :
     (TopPair.ofSubset (U ∪ V)).singularCohomologyπ T k L n
-        (singularRelativeCup k u μ U V hU hV p q n h a b) =
+        (singularRelativeCup k u μ U V hUV p q n h a b) =
       X.singularCup k u μ p q n h ((TopPair.ofSubset U).singularCohomologyπ R k M p a)
         ((TopPair.ofSubset V).singularCohomologyπ S k N q b) := by
   -- The map to absolute cohomology factors through the small-chain isomorphism.
@@ -421,11 +436,12 @@ lemma singularCohomologyπ_singularRelativeCup (u : T ⟶ R ⊗ S) (μ : M ⊗ N
     p q n h a b).symm
 
 /-- The cup product of a class of `Hᵖ(X)` coming from `Hᵖ(X, U)` and a class of `H^q(X)` coming
-from `H^q(X, V)`, for subsets `U` and `V` open in `U ∪ V`, comes from `Hⁿ(X, U ∪ V)`: it is the
-image of their relative cup product. -/
+from `H^q(X, V)`, for an excisive couple of subsets `U` and `V`, comes from `Hⁿ(X, U ∪ V)`: it is
+the image of their relative cup product. -/
 lemma singularCup_mem_range_singularCohomologyπ (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) {U V : Set X}
-    (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V))) (hV : IsOpen ((↑) ⁻¹' V : Set ↥(U ∪ V)))
-    {p q n : ℕ} (h : p + q = n) {x : X.singularCohomology R k M p}
+    (hUV : QuasiIso (SSetPair.cochainComplexMap (R := T) (k := k) (M := L)
+      (smallSingularSubcomplexPairToUnion U V))) {p q n : ℕ} (h : p + q = n)
+    {x : X.singularCohomology R k M p}
     {y : X.singularCohomology S k N q}
     (hx : x ∈ Set.range ((TopPair.ofSubset U).singularCohomologyπ R k M p))
     (hy : y ∈ Set.range ((TopPair.ofSubset V).singularCohomologyπ S k N q)) :
@@ -433,13 +449,33 @@ lemma singularCup_mem_range_singularCohomologyπ (u : T ⟶ R ⊗ S) (μ : M ⊗
       Set.range ((TopPair.ofSubset (U ∪ V)).singularCohomologyπ T k L n) := by
   obtain ⟨a, rfl⟩ := hx
   obtain ⟨b, rfl⟩ := hy
-  exact ⟨_, singularCohomologyπ_singularRelativeCup k u μ U V hU hV p q n h a b⟩
+  exact ⟨_, singularCohomologyπ_singularRelativeCup k u μ U V hUV p q n h a b⟩
+
+/-- **Classes vanishing on the two sets of an excisive cover have zero cup product.** If
+`x ∈ Hᵖ(X)` restricts to `0` on `U` and `y ∈ H^q(X)` restricts to `0` on `V`, where `U` and `V` are
+an excisive couple (`hUV`) with `U ∪ V = X`, then `x ⌣ y = 0`: by the long exact sequences of the
+pairs, `x` and `y` come from `Hᵖ(X, U)` and `H^q(X, V)`, so `x ⌣ y` comes from
+`Hⁿ(X, U ∪ V) = Hⁿ(X, X)`, whose image in `Hⁿ(X)` is `0`. -/
+lemma singularCup_eq_zero_of_union_eq_univ_of_quasiIso (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L)
+    {U V : Set X} (hUV : QuasiIso (SSetPair.cochainComplexMap (R := T) (k := k) (M := L)
+      (smallSingularSubcomplexPairToUnion U V))) (hcov : U ∪ V = Set.univ) {p q n : ℕ}
+    (h : p + q = n) {x : X.singularCohomology R k M p} {y : X.singularCohomology S k N q}
+    (hx : TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : U → X), continuous_subtypeVal⟩) p x =
+      0)
+    (hy : TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : V → X), continuous_subtypeVal⟩) q y =
+      0) :
+    X.singularCup k u μ p q n h x y = 0 :=
+  TopPair.eq_zero_of_mem_range_singularCohomologyπ_ofSubset_univ hcov
+    (singularCup_mem_range_singularCohomologyπ k u μ hUV h
+      ((ShortComplex.moduleCat_exact_iff_ker_sub_range _).1
+        ((TopPair.ofSubset U).singularCohomology_exact_space R k M p) hx)
+      ((ShortComplex.moduleCat_exact_iff_ker_sub_range _).1
+        ((TopPair.ofSubset V).singularCohomology_exact_space S k N q) hy))
 
 /-- **Classes vanishing on the two sets of an open cover have zero cup product.** If `x ∈ Hᵖ(X)`
 restricts to `0` on an open set `U` and `y ∈ H^q(X)` restricts to `0` on an open set `V`, with
-`U ∪ V = X`, then `x ⌣ y = 0`: by the long exact sequences of the pairs, `x` and `y` come from
-`Hᵖ(X, U)` and `H^q(X, V)`, so `x ⌣ y` comes from `Hⁿ(X, U ∪ V) = Hⁿ(X, X)`, whose image in
-`Hⁿ(X)` is `0`. -/
+`U ∪ V = X`, then `x ⌣ y = 0`
+(`TopCat.singularCup_eq_zero_of_union_eq_univ_of_quasiIso`). -/
 lemma singularCup_eq_zero_of_union_eq_univ (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) {U V : Set X}
     (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = Set.univ) {p q n : ℕ} (h : p + q = n)
     {x : X.singularCohomology R k M p} {y : X.singularCohomology S k N q}
@@ -448,13 +484,9 @@ lemma singularCup_eq_zero_of_union_eq_univ (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶
     (hy : TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : V → X), continuous_subtypeVal⟩) q y =
       0) :
     X.singularCup k u μ p q n h x y = 0 :=
-  TopPair.eq_zero_of_mem_range_singularCohomologyπ_ofSubset_univ hUV
-    (singularCup_mem_range_singularCohomologyπ k u μ (hU.preimage continuous_subtypeVal)
-      (hV.preimage continuous_subtypeVal) h
-      ((ShortComplex.moduleCat_exact_iff_ker_sub_range _).1
-        ((TopPair.ofSubset U).singularCohomology_exact_space R k M p) hx)
-      ((ShortComplex.moduleCat_exact_iff_ker_sub_range _).1
-        ((TopPair.ofSubset V).singularCohomology_exact_space S k N q) hy))
+  singularCup_eq_zero_of_union_eq_univ_of_quasiIso k u μ
+    (quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion T k L U V
+      (hU.preimage continuous_subtypeVal) (hV.preimage continuous_subtypeVal)) hUV h hx hy
 
 open DirectSum in
 /-- **Classes vanishing on the two sets of an open cover have zero product in the cohomology
@@ -476,21 +508,40 @@ theorem singularCohomology_mul_eq_zero_of_union_eq_univ {k : Type w} [CommRing k
   rw [TopCat.of_mul_of_singularCohomology,
     TopCat.singularCup_eq_zero_of_union_eq_univ _ _ _ hU hV hUV _ (hx p) (hy q), map_zero]
 
+open DirectSum in
+/-- **Classes vanishing on the two sets of an open cover have zero product in the even cohomology
+ring.** If every component of `x ∈ ⨁ i, H²ⁱ(X; k)` restricts to `0` on an open set `U` and every
+component of `y` restricts to `0` on an open set `V`, with `U ∪ V = X`, then `x * y = 0`. -/
+theorem evenSingularCohomology_mul_eq_zero_of_union_eq_univ {k : Type w} [CommRing k]
+    {X : TopCat.{w}} {U V : Set X} (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = Set.univ)
+    {x y : ⨁ i,
+      (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) : Type w)}
+    (hx : ∀ i, TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : U → X), continuous_subtypeVal⟩)
+      (2 * i) (x i) = 0)
+    (hy : ∀ i, TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : V → X), continuous_subtypeVal⟩)
+      (2 * i) (y i) = 0) :
+    x * y = 0 := by
+  classical
+  rw [← DirectSum.sum_support_of x, ← DirectSum.sum_support_of y, Finset.sum_mul_sum]
+  refine Finset.sum_eq_zero fun p _ ↦ Finset.sum_eq_zero fun q _ ↦ ?_
+  rw [TopCat.of_mul_of_evenSingularCohomology,
+    TopCat.singularCup_eq_zero_of_union_eq_univ _ _ _ hU hV hUV _ (hx p) (hy q), map_zero]
+
 /-- **Naturality of the relative cup product** in maps `f : X ⟶ Y` carrying `U` into `U'` and `V`
 into `V'`. -/
 lemma singularRelativeCup_naturality (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) {U V : Set X}
-    {U' V' : Set Y} (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V)))
-    (hV : IsOpen ((↑) ⁻¹' V : Set ↥(U ∪ V))) (hU' : IsOpen ((↑) ⁻¹' U' : Set ↥(U' ∪ V')))
-    (hV' : IsOpen ((↑) ⁻¹' V' : Set ↥(U' ∪ V'))) (f : X ⟶ Y) (hfU : Set.MapsTo f U U')
+    {U' V' : Set Y} (hUV : QuasiIso (SSetPair.cochainComplexMap (R := T) (k := k) (M := L)
+      (smallSingularSubcomplexPairToUnion U V)))
+    (hUV' : QuasiIso (SSetPair.cochainComplexMap (R := T) (k := k) (M := L)
+      (smallSingularSubcomplexPairToUnion U' V'))) (f : X ⟶ Y) (hfU : Set.MapsTo f U U')
     (hfV : Set.MapsTo f V V') (p q n : ℕ) (h : p + q = n)
     (a : (TopPair.ofSubset U').singularCohomology R k M p)
     (b : (TopPair.ofSubset V').singularCohomology S k N q) :
-    singularRelativeCup k u μ U V hU hV p q n h
+    singularRelativeCup k u μ U V hUV p q n h
         (TopPair.singularCohomologyMap (TopPair.ofSubsetMap f hfU) p a)
         (TopPair.singularCohomologyMap (TopPair.ofSubsetMap f hfV) q b) =
       TopPair.singularCohomologyMap (TopPair.ofSubsetMap f (hfU.union_union hfV)) n
-        (singularRelativeCup k u μ U' V' hU' hV' p q n h a b) := by
-  have := isIso_homologyMap_cochainComplexMap_smallSingularSubcomplexPairToUnion T k L U V hU hV n
+        (singularRelativeCup k u μ U' V' hUV' p q n h a b) := by
   apply (ModuleCat.mono_iff_injective (homologyMap (SSetPair.cochainComplexMap (R := T) (k := k)
     (M := L) (smallSingularSubcomplexPairToUnion U V)) n)).1 inferInstance
   -- The small-chain isomorphisms are natural in `f`.
@@ -533,8 +584,9 @@ def singularRelativeCupPullback (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) (f₁ :
       (TopPair.ofSubset A₂).singularCohomology S k N q →ₗ[k]
         (TopPair.ofSubset Z).singularCohomology T k L n :=
   ((singularRelativeCup k u μ (f₁ ⁻¹' A₁) (f₂ ⁻¹' A₂)
-    ((hA₁.preimage f₁.hom.continuous).preimage continuous_subtypeVal)
-    ((hA₂.preimage f₂.hom.continuous).preimage continuous_subtypeVal) p q n h).compl₁₂
+    (quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion T k L _ _
+      ((hA₁.preimage f₁.hom.continuous).preimage continuous_subtypeVal)
+      ((hA₂.preimage f₂.hom.continuous).preimage continuous_subtypeVal)) p q n h).compl₁₂
     (TopPair.singularCohomologyMap (TopPair.ofSubsetMap f₁ (Set.mapsTo_preimage _ _)) p).hom
     (TopPair.singularCohomologyMap (TopPair.ofSubsetMap f₂ (Set.mapsTo_preimage _ _)) q).hom
     ).compr₂
@@ -552,8 +604,9 @@ lemma singularRelativeCupPullback_apply (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L)
       TopPair.singularCohomologyMap
           (TopPair.ofSubsetMap (𝟙 X) (Set.mapsTo_iff_subset_preimage.2 hZ)) n
         (singularRelativeCup k u μ (f₁ ⁻¹' A₁) (f₂ ⁻¹' A₂)
-          ((hA₁.preimage f₁.hom.continuous).preimage continuous_subtypeVal)
-          ((hA₂.preimage f₂.hom.continuous).preimage continuous_subtypeVal) p q n h
+          (quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion T k L _ _
+            ((hA₁.preimage f₁.hom.continuous).preimage continuous_subtypeVal)
+            ((hA₂.preimage f₂.hom.continuous).preimage continuous_subtypeVal)) p q n h
           (TopPair.singularCohomologyMap (TopPair.ofSubsetMap f₁ (Set.mapsTo_preimage _ _)) p a)
           (TopPair.singularCohomologyMap (TopPair.ofSubsetMap f₂ (Set.mapsTo_preimage _ _)) q
             b)) :=
@@ -569,6 +622,31 @@ lemma singularRelativeCupPullback_congr (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L)
       singularRelativeCupPullback k u μ f₁' f₂' hA₁ hA₂ hZ' p q n h := by
   subst h₁ h₂
   rfl
+
+omit [Linear k C] [MonoidalLinear k C] in
+/-- The relative cup product of pulled-back classes does not depend on how the `k`-linear structure
+of `C` is presented: along an equality `L₁ = L₂` of `k`-linear structures, the identifications
+`eqToHom` of the relative cohomology modules carry the relative cup product of pulled-back classes
+for `L₁` to the one for `L₂`. This is the relative form of `TopCat.singularCup_eqToHom`. -/
+lemma singularRelativeCupPullback_eqToHom (L₁ L₂ : Linear k C) (hL : L₁ = L₂)
+    [m₁ : @MonoidalLinear k _ C _ _ L₁ _ _] [m₂ : @MonoidalLinear k _ C _ _ L₂ _ _]
+    (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) (f₁ : X ⟶ Y₁) (f₂ : X ⟶ Y₂) {A₁ : Set Y₁} {A₂ : Set Y₂}
+    (hA₁ : IsOpen A₁) (hA₂ : IsOpen A₂) {Z : Set X} (hZ : Z ⊆ f₁ ⁻¹' A₁ ∪ f₂ ⁻¹' A₂)
+    (p q n : ℕ) (h : p + q = n)
+    (a : @TopPair.singularCohomology _ _ _ _ (TopPair.ofSubset A₁) R k _ L₁ M p)
+    (b : @TopPair.singularCohomology _ _ _ _ (TopPair.ofSubset A₂) S k _ L₁ N q) :
+    eqToHom (congrArg (fun L' : Linear k C ↦
+        @TopPair.singularCohomology _ _ _ _ (TopPair.ofSubset Z) T k _ L' L n) hL)
+        (@singularRelativeCupPullback _ _ _ _ _ _ R S T M N L k _ L₁ m₁ X Y₁ Y₂ u μ f₁ f₂ A₁ A₂
+          hA₁ hA₂ Z hZ p q n h a b) =
+      @singularRelativeCupPullback _ _ _ _ _ _ R S T M N L k _ L₂ m₂ X Y₁ Y₂ u μ f₁ f₂ A₁ A₂
+        hA₁ hA₂ Z hZ p q n h
+        (eqToHom (congrArg (fun L' : Linear k C ↦
+          @TopPair.singularCohomology _ _ _ _ (TopPair.ofSubset A₁) R k _ L' M p) hL) a)
+        (eqToHom (congrArg (fun L' : Linear k C ↦
+          @TopPair.singularCohomology _ _ _ _ (TopPair.ofSubset A₂) S k _ L' N q) hL) b) := by
+  subst hL
+  simp
 
 /-- **Naturality in the source**: pulling back the relative cup product of pulled-back classes
 along a map `φ : (X', Z') ⟶ (X, Z)` gives the relative cup product of the classes pulled back
@@ -594,10 +672,12 @@ lemma singularCohomologyMap_singularRelativeCupPullback (u : T ⟶ R ⊗ S) (μ 
   rw [singularRelativeCupPullback_apply, singularRelativeCupPullback_apply, hf₁, hf₂,
     TopPair.singularCohomologyMap_comp_apply, TopPair.singularCohomologyMap_comp_apply,
     singularRelativeCup_naturality k u μ
-      ((hA₁.preimage (φ ≫ f₁).hom.continuous).preimage continuous_subtypeVal)
-      ((hA₂.preimage (φ ≫ f₂).hom.continuous).preimage continuous_subtypeVal)
-      ((hA₁.preimage f₁.hom.continuous).preimage continuous_subtypeVal)
-      ((hA₂.preimage f₂.hom.continuous).preimage continuous_subtypeVal) φ hφ₁ hφ₂,
+      (quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion T k L _ _
+        ((hA₁.preimage (φ ≫ f₁).hom.continuous).preimage continuous_subtypeVal)
+        ((hA₂.preimage (φ ≫ f₂).hom.continuous).preimage continuous_subtypeVal))
+      (quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion T k L _ _
+        ((hA₁.preimage f₁.hom.continuous).preimage continuous_subtypeVal)
+        ((hA₂.preimage f₂.hom.continuous).preimage continuous_subtypeVal)) φ hφ₁ hφ₂,
     ← TopPair.singularCohomologyMap_comp_apply, ← TopPair.singularCohomologyMap_comp_apply]
   congr 3
   exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _
@@ -630,10 +710,12 @@ lemma singularRelativeCupPullback_singularCohomologyMap (u : T ⟶ R ⊗ S) (μ 
     ← TopPair.singularCohomologyMap_comp_apply, ← TopPair.singularCohomologyMap_comp_apply, hf₁,
     hf₂, TopPair.singularCohomologyMap_comp_apply, TopPair.singularCohomologyMap_comp_apply,
     singularRelativeCup_naturality k u μ
-      ((hA₁'.preimage f₁.hom.continuous).preimage continuous_subtypeVal)
-      ((hA₂'.preimage f₂.hom.continuous).preimage continuous_subtypeVal)
-      ((hA₁.preimage (f₁ ≫ g₁).hom.continuous).preimage continuous_subtypeVal)
-      ((hA₂.preimage (f₂ ≫ g₂).hom.continuous).preimage continuous_subtypeVal) (𝟙 X) hU hV,
+      (quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion T k L _ _
+        ((hA₁'.preimage f₁.hom.continuous).preimage continuous_subtypeVal)
+        ((hA₂'.preimage f₂.hom.continuous).preimage continuous_subtypeVal))
+      (quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion T k L _ _
+        ((hA₁.preimage (f₁ ≫ g₁).hom.continuous).preimage continuous_subtypeVal)
+        ((hA₂.preimage (f₂ ≫ g₂).hom.continuous).preimage continuous_subtypeVal)) (𝟙 X) hU hV,
     ← TopPair.singularCohomologyMap_comp_apply]
   congr 3
   exact TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (Category.comp_id _)
@@ -759,8 +841,9 @@ def singularRelativeCross (X Y : TopCat.{w}) {A : Set X} {B : Set Y} (hA : IsOpe
       (TopPair.ofSubset B).singularCohomology S k N q →ₗ[k]
         (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularCohomology (R ⊗ S) k L n :=
   (TopCat.singularRelativeCup k (𝟙 (R ⊗ S)) μ (fst X Y ⁻¹' A) (snd X Y ⁻¹' B)
-    (TopCat.isOpen_subtypeVal_preimage_preimage_fst_union hA)
-    (TopCat.isOpen_subtypeVal_preimage_preimage_snd_union hB) p q n h).compl₁₂
+    (TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion (R ⊗ S) k L _ _
+      (TopCat.isOpen_subtypeVal_preimage_preimage_fst_union hA)
+      (TopCat.isOpen_subtypeVal_preimage_preimage_snd_union hB)) p q n h).compl₁₂
     (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (fst X Y) (Set.mapsTo_preimage _ _)) p).hom
     (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (snd X Y) (Set.mapsTo_preimage _ _)) q).hom
 
@@ -772,8 +855,9 @@ lemma singularRelativeCross_apply (X Y : TopCat.{w}) {A : Set X} {B : Set Y} (hA
     (b : (TopPair.ofSubset B).singularCohomology S k N q) :
     singularRelativeCross k X Y hA hB μ p q n h a b =
       TopCat.singularRelativeCup k (𝟙 (R ⊗ S)) μ (fst X Y ⁻¹' A) (snd X Y ⁻¹' B)
-        (TopCat.isOpen_subtypeVal_preimage_preimage_fst_union hA)
-        (TopCat.isOpen_subtypeVal_preimage_preimage_snd_union hB) p q n h
+        (TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion (R ⊗ S) k L _ _
+          (TopCat.isOpen_subtypeVal_preimage_preimage_fst_union hA)
+          (TopCat.isOpen_subtypeVal_preimage_preimage_snd_union hB)) p q n h
         (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (fst X Y) (Set.mapsTo_preimage _ _))
           p a)
         (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (snd X Y) (Set.mapsTo_preimage _ _))

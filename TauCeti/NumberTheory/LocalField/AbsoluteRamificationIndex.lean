@@ -37,6 +37,8 @@ The definition is confined to mixed characteristic by requiring an algebra struc
 * `TauCeti.FinitePadicExtension.continuousSMul`: scalar multiplication by `ℚ_[p]` on a finite
   extension is continuous.
 * `TauCeti.FinitePadicExtension.charZero`: a finite extension of `ℚ_[p]` has characteristic zero.
+* `TauCeti.absoluteRamificationIndex_eq_ramificationIndex`: the absolute ramification index is
+  the ramification index of `K/ℚ_[p]`.
 * `TauCeti.absoluteRamificationIndex_pos`: the absolute ramification index is positive.
 * `TauCeti.absoluteRamificationIndex_eq_natCastValuation`: the absolute ramification index is
   the normalized valuation of `p` in `K`.
@@ -50,6 +52,8 @@ The definition is confined to mixed characteristic by requiring an algebra struc
 * `TauCeti.residuePrime_mem_maximalIdeal`: the residue prime lies in the maximal ideal of `𝒪[K]`.
 * `TauCeti.valuation_residuePrime_lt_one`: the residue prime has valuation less than one.
 * `TauCeti.charP_residueField`: the residue field has characteristic `p`.
+* `TauCeti.coprime_ringChar_residueField`: a number prime to `p` is prime to the residue
+  characteristic.
 * `TauCeti.absoluteRamificationIndex_tower`: the absolute index is multiplicative in a tower.
 
 ## References
@@ -133,6 +137,11 @@ variable (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p]
 def absoluteRamificationIndex (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K] (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p] : ℕ :=
   ramificationIndex ℚ_[p] K
+
+/-- The absolute ramification index of `K` is the ramification index of `K/ℚ_[p]`. -/
+theorem absoluteRamificationIndex_eq_ramificationIndex :
+    absoluteRamificationIndex K p = ramificationIndex ℚ_[p] K := by
+  rw [absoluteRamificationIndex]
 
 /-- The absolute ramification index is positive. -/
 theorem absoluteRamificationIndex_pos : 0 < absoluteRamificationIndex K p := by
@@ -239,6 +248,13 @@ theorem charP_residueField : CharP 𝓀[K] p := by
     (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)).mp ?_)
   rw [← absoluteRamificationIndex_eq_natCastValuation]
   exact (absoluteRamificationIndex_pos K p).ne'
+
+variable {p} in
+/-- A number prime to `p` is prime to the residue characteristic of a finite compatible extension
+of `ℚ_[p]`. -/
+theorem coprime_ringChar_residueField {m : ℕ} (hm : m.Coprime p) : m.Coprime (ringChar 𝓀[K]) := by
+  have := charP_residueField K p
+  rwa [ringChar.eq 𝓀[K] p]
 
 /-- In a tower `L/K/ℚ_[p]`, the absolute ramification index of `L` is the product of the
 relative ramification index of `L/K` and the absolute ramification index of `K`. -/

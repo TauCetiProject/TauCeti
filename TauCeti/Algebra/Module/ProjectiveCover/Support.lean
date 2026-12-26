@@ -9,6 +9,11 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.Algebra.Module.ProjectiveCover.CompositionFactor
 public import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
 public import TauCeti.CategoryTheory.Abelian.SerreClass.Orthogonal
+public import TauCeti.CategoryTheory.Injective.Envelope
+import Mathlib.Algebra.Category.ModuleCat.Images
+import Mathlib.Order.Preorder.Finite
+import TauCeti.CategoryTheory.Abelian.Injective.Envelope
+import TauCeti.CategoryTheory.Abelian.SimpleDetection
 
 /-!
 # Support on a set of simple labels
@@ -20,7 +25,7 @@ of finite length this says exactly that the Jordan–Hölder multiplicities outs
 
 public section
 
-open CategoryTheory
+open CategoryTheory CategoryTheory.Limits
 
 namespace TauCeti
 
@@ -41,6 +46,39 @@ theorem supportedOn_iff (s : Set I) (M : ModuleCat.{v} R) :
     D.supportedOn s M ↔ ∀ j, j ∉ s → ∀ f : D.P j ⟶ M, f = 0 := by
   rw [supportedOn, rightOrthogonal_ofObj_iff]
   exact ⟨fun h j hj ↦ h ⟨j, hj⟩, fun h j ↦ h j j.property⟩
+
+/-- A label in the image of `f` lies below a maximal label there. A map from the
+corresponding projective lifts to the source with nonzero composite through `f`. -/
+theorem exists_maximal_ne_zero_to_image [Preorder I] {j : I} {M N : ModuleCat.{v} R}
+    (f : M ⟶ N)
+    (hj : ∃ g : D.P j ⟶ image f, g ≠ 0) :
+    ∃ l, j ≤ l ∧ Maximal (fun k ↦ ∃ g : D.P k ⟶ image f, g ≠ 0) l ∧
+      ∃ t : D.P l ⟶ M, t ≫ f ≠ 0 := by
+  have : Finite I := D.finite
+  obtain ⟨l, hjl, hl⟩ := Finite.exists_le_maximal
+    (p := fun k ↦ ∃ b : D.P k ⟶ image f, b ≠ 0) (a := j) hj
+  obtain ⟨b, hb⟩ := hl.prop
+  obtain ⟨t, ht⟩ := Projective.factors b (factorThruImage f)
+  refine ⟨l, hjl, hl, t, ?_⟩
+  intro e
+  apply hb
+  apply zero_of_comp_mono (image.ι f)
+  rw [← ht, Category.assoc, image.fac, e]
+
+/-- A nonzero map from a covering projective detects a label in any support bound. -/
+theorem mem_of_supportedOn_of_ne_zero {s : Set I} {M : ModuleCat.{v} R} {k : I}
+    (hM : D.supportedOn s M) (f : D.P k ⟶ M) (hf : f ≠ 0) : k ∈ s := by
+  by_contra hk
+  exact hf ((D.supportedOn_iff s M).mp hM k hk f)
+
+/-- A module supported on `s` has no nonzero map to an essential extension of
+a simple object with label outside `s`. -/
+theorem hom_eq_zero_of_supportedOn {s : Set I} {M E : ModuleCat.{v} R} {j : I}
+    {ι : D.L j ⟶ E} (hι : IsEssentialMono ι) (hM : D.supportedOn s M)
+    (hj : j ∉ s) (f : M ⟶ E) : f = 0 := by
+  by_contra hf
+  obtain ⟨g, hg⟩ := hι.exists_ne_zero_of_epi (D.projection j) hf
+  exact hj (D.mem_of_supportedOn_of_ne_zero hM g hg)
 
 /-- Every module is supported on the full set of labels. -/
 @[simp]
@@ -88,6 +126,39 @@ theorem supportedOn_iff_jordanHolderMultiplicity (s : Set I) (M : ModuleCat.{v} 
   intro j
   rw [jordanHolderMultiplicity_ne_zero_iff_exists_surjective_from_submodule]
 
+/-- For an epimorphism to a labelled simple, the kernel is supported on a set excluding
+the quotient label precisely when that label occurs once and every other excluded label
+has multiplicity zero. -/
+theorem supportedOn_ker_iff_jordanHolderMultiplicity (i : I) {M : ModuleCat.{v} R}
+    [IsNoetherian R M] [IsArtinian R M] (p : M ⟶ D.L i) [Epi p] {s : Set I}
+    (hi : i ∉ s) :
+    D.supportedOn s (ModuleCat.of R (LinearMap.ker p.hom)) ↔
+      jordanHolderMultiplicity R M (D.L i) = 1 ∧
+        ∀ j, j ∉ s → j ≠ i → jordanHolderMultiplicity R M (D.L j) = 0 := by
+  let K := LinearMap.ker p.hom
+  have hadd (j : I) : jordanHolderMultiplicity R M (D.L j) =
+      jordanHolderMultiplicity R K (D.L j) + jordanHolderMultiplicity R (D.L i) (D.L j) :=
+    jordanHolderMultiplicity_eq_add_of_exact K.subtype p.hom K.injective_subtype
+      ((ModuleCat.epi_iff_surjective p).1 inferInstance) (LinearMap.exact_subtype_ker_map p.hom)
+  have hoff (j : I) (hj : j ≠ i) :
+      jordanHolderMultiplicity R M (D.L j) = jordanHolderMultiplicity R K (D.L j) := by
+    rw [hadd, jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule _
+      ⟨fun e ↦ hj (D.distinct i j ⟨e.toModuleIso⟩).symm⟩, Nat.add_zero]
+  rw [D.supportedOn_iff_jordanHolderMultiplicity, hadd i,
+    jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ (LinearEquiv.refl R _),
+    Nat.add_eq_right]
+  constructor
+  · intro h
+    refine ⟨not_ne_iff.mp (mt (h i) hi), fun j hs hj ↦ ?_⟩
+    rw [hoff j hj]
+    exact not_ne_iff.mp (mt (h j) hs)
+  · rintro ⟨h, h'⟩ j hj
+    by_contra hs
+    by_cases he : j = i
+    · subst j
+      exact hj h
+    · exact hj ((hoff j he).symm.trans (h' j hs he))
+
 /-- The simple objects selected by the support condition recover the given set of labels. -/
 @[simp]
 theorem supportedOn_simple_iff (s : Set I) (i : I) : D.supportedOn s (D.L i) ↔ i ∈ s := by
@@ -97,6 +168,16 @@ theorem supportedOn_simple_iff (s : Set I) (i : I) : D.supportedOn s (D.L i) ↔
   by_contra hf
   have hji := D.distinct j i ((D.nonempty_iso_simple_iff_exists_ne_zero j _).2 ⟨f, hf⟩)
   exact hj (hji.symm ▸ hi)
+
+/-- If the image of a nonzero morphism is supported on `s`, then `s` contains the label
+of any essential simple socle of its target. -/
+theorem mem_of_supportedOn_range {M X : ModuleCat.{v} R} {i : I} {s : Set I}
+    {ι : D.L i ⟶ M} (hι : IsEssentialMono ι) {f : X ⟶ M} (hf : f ≠ 0)
+    (h : D.supportedOn s (ModuleCat.of R (LinearMap.range f.hom))) : i ∈ s := by
+  obtain ⟨p, -, hp⟩ := hι.exists_comp_eq_of_mono _ (Limits.image_ne_zero_of_ne_zero hf)
+  have := hp.mono
+  exact (D.supportedOn_simple_iff s i).1
+    ((D.supportedOn s).prop_of_mono (p ≫ (ModuleCat.imageIsoRange f).hom) h)
 
 /-- The ordering of the support subcategories recovers inclusion of sets of labels. -/
 @[simp]

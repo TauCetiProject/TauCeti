@@ -54,6 +54,7 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
 * `ZMod.sum_comp_natCast_val`: summing a function of the reduction modulo `m ∣ n`.
 * `ZMod.sum_val_filter_castHom_eq_sum_range`: summing a function of the representatives over a
   fibre of the reduction `ZMod (k * m) → ZMod m`.
+* `ZMod.sum_val_sub_filter_cast_eq_sum_range`: the same for a shift `y - c`, with `n = k * m`.
 * `ZMod.sum_inv_val_eq_harmonic`: the reciprocals of the representatives sum to `H_{n-1}`, the
   residue `0` contributing `0⁻¹ = 0`.
 * `ZMod.sum_inv_val_le_one_add_log`: a logarithmic bound for reciprocal representatives.
@@ -81,6 +82,10 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
 * `ZMod.card_filter_range_natCast_add_one_eq`: the number of `k < n` with `k + 1 ≡ a (mod d)`.
 * `ZMod.card_filter_val_sub_one_lt`, `ZMod.card_filter_not_val_sub_one_lt`: for `r ≤ d`, exactly
   `r` residues `a` modulo `d` have `(a - 1).val < r`, and `d - r` do not.
+* `ZMod.card_filter_piFinset_range_mul`: a condition on the reduction modulo `n` of the points of
+  the box `∏ j, [0, m j * n)` holds at `∏ j, m j` times as many points as residues.
+* `TauCeti.prod_sub_le_mul_card_filter_sum_mul_modEq`: a solvable linear congruence modulo `G` has
+  at least `G⁻¹ ∏ j, (L j + 1 - G)` solutions in the box `∏ j, [0, L j]`.
 -/
 
 public section
@@ -149,6 +154,22 @@ theorem sum_val_filter_castHom_eq_sum_range {M : Type*} [AddCommMonoid M] {k : �
   · rw [← (mem_filter.1 hi).2, Nat.mod_add_div]
   · rw [Nat.add_mul_div_left _ _ hm, Nat.div_eq_of_lt x.val_lt, zero_add]
   · rw [← (mem_filter.1 hi).2, Nat.mod_add_div]
+
+/-- **Summing shifted representatives over a fibre of the reduction.** Let `n = k * m` with
+`n > 0`. As `y` runs through the residues modulo `n` that reduce to `x : ZMod m`, the
+representatives of `y - c` are `r + m * j` for `j < k`, where `r` is the representative of `x - c`
+modulo `m`. So a function of that representative summed over the fibre is its sum over these. -/
+theorem sum_val_sub_filter_cast_eq_sum_range {M : Type*} [AddCommMonoid M] {k : ℕ} [NeZero n]
+    (h : n = k * m) (c : ZMod n) (x : ZMod m) (f : ℕ → M) :
+    ∑ y : ZMod n with (cast y : ZMod m) = x, f (y - c).val =
+      ∑ j ∈ range k, f ((x - cast c).val + m * j) := by
+  subst h
+  have : NeZero k := ⟨left_ne_zero_of_mul (NeZero.ne (k * m))⟩
+  have : NeZero m := ⟨right_ne_zero_of_mul (NeZero.ne (k * m))⟩
+  rw [← sum_val_filter_castHom_eq_sum_range]
+  refine sum_equiv (Equiv.subRight c) (fun y ↦ ?_) fun y _ ↦ by rw [Equiv.subRight_apply]
+  simp only [mem_filter, mem_univ, true_and, Equiv.subRight_apply]
+  rw [map_sub, castHom_apply, castHom_apply, sub_left_inj]
 
 /-- **Summing the reciprocals of the representatives.** The reciprocals of the least nonnegative
 representatives of the residues modulo `n` sum to the harmonic number `H_{n-1}`; the residue `0`
@@ -259,13 +280,12 @@ theorem card_filter_not_isUnit_prime_pow (p k : ℕ) [Fact p.Prime] (hk : k ≠ 
   rw [h, ← pow_succ', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hk)]
 
 /-- **The fibres of the reduction modulo a divisor.** For `m ∣ n`, each fibre of the reduction
-`ZMod n → ZMod m` has `n / m` elements. -/
+`ZMod n → ZMod m` has `n / m` elements. This is the `Finset` form of
+`ZMod.ncard_setOf_castHom_eq`. -/
 theorem card_filter_castHom_eq [NeZero m] [NeZero n] (hmn : m ∣ n) (y : ZMod m) :
     #{x : ZMod n | castHom hmn (ZMod m) x = y} = n / m := by
-  have h := mul_card_filter_natCast_val hmn (· = y)
-  simp only [filter_eq', mem_univ, ↓reduceIte, card_singleton, mul_one] at h
-  simp only [castHom_apply, cast_eq_val]
-  exact Nat.eq_div_of_mul_eq_right (NeZero.ne m) h
+  rw [← Set.ncard_coe_finset, coe_filter_univ]
+  exact ncard_setOf_castHom_eq m (Nat.div_mul_cancel hmn) (NeZero.ne m) y
 
 /-- **Factorisations of a unit.** A unit `u` modulo `n` is a product `a c` in as many ways as there
 are units modulo `n`: the factor `a` is any unit, and it determines `c = a⁻¹ u`. -/
@@ -456,4 +476,95 @@ theorem card_filter_not_val_sub_one_lt {r : ℕ} (hr : r ≤ d) :
 
 end ShiftedRepresentative
 
+section Box
+
+/-- Reduction modulo `n` maps the box `∏ j, [0, m j * n)` onto the residues `ι → ZMod n`, each
+residue having `∏ j, m j` preimages; so a condition on the reduction holds at `∏ j, m j` times
+as many points of the box as residues. -/
+theorem card_filter_piFinset_range_mul {ι : Type*} [Fintype ι] [DecidableEq ι] {n : ℕ} [NeZero n]
+    (m : ι → ℕ) (P : (ι → ZMod n) → Prop) [DecidablePred P] :
+    #{x ∈ Fintype.piFinset fun j ↦ range (m j * n) | P fun j ↦ (x j : ZMod n)} =
+      (∏ j, m j) * #{y : ι → ZMod n | P y} := by
+  classical
+  rw [card_eq_sum_card_fiberwise (f := fun x j ↦ (x j : ZMod n)) (t := {y | P y})
+    fun x hx ↦ by simpa using (mem_filter.1 hx).2, mul_comm, card_eq_sum_ones, sum_mul, one_mul]
+  refine sum_congr rfl fun y hy ↦ ?_
+  have hfib : {x ∈ {x ∈ Fintype.piFinset fun j ↦ range (m j * n) | P fun j ↦ (x j : ZMod n)} |
+      (fun j ↦ (x j : ZMod n)) = y} =
+      Fintype.piFinset fun j ↦ {a ∈ range (m j * n) | ((a : ℕ) : ZMod n) = y j} := by
+    ext x
+    simp only [mem_filter, Fintype.mem_piFinset, funext_iff]
+    constructor
+    · rintro ⟨⟨hx, -⟩, hy⟩ j
+      exact ⟨hx j, hy j⟩
+    · intro h
+      refine ⟨⟨fun j ↦ (h j).1, ?_⟩, fun j ↦ (h j).2⟩
+      convert (mem_filter.1 hy).2 using 1
+      exact funext fun j ↦ (h j).2
+  rw [hfib, Fintype.card_piFinset]
+  refine prod_congr rfl fun j _ ↦ ?_
+  have h : {a ∈ range (m j * n) | ((a : ℕ) : ZMod n) = y j} =
+      {a ∈ range (m j * n) | a ≡ (y j).val [MOD n]} := by
+    refine filter_congr fun a _ ↦ ?_
+    rw [← natCast_eq_natCast_iff, natCast_zmod_val]
+  rw [h, ← Nat.count_eq_card_filter_range, Nat.count_modEq_card _ (NeZero.pos n),
+    Nat.mul_mod_left, Nat.mul_div_cancel _ (NeZero.pos n)]
+  simp
+
+end Box
+
 end ZMod
+
+namespace TauCeti
+
+/-- **Lattice points of a box on a linear congruence.** If `G > 0` and the congruence
+`∑ j, r j * x j ≡ c (mod G)` has an integer solution, then at least `G⁻¹ ∏ j, (L j + 1 - G)` points
+`x` of the box `∏ j, [0, L j]` satisfy it, the differences being truncated at zero. -/
+theorem prod_sub_le_mul_card_filter_sum_mul_modEq {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {G : ℕ} (hG : 0 < G) (r : ι → ℤ) {c : ℤ} (hc : ∃ μ : ι → ℤ, ∑ j, r j * μ j ≡ c [ZMOD G])
+    (L : ι → ℕ) :
+    ∏ j, (L j + 1 - G) ≤
+      G * #{x ∈ Fintype.piFinset fun j ↦ range (L j + 1) | ∑ j, r j * x j ≡ c [ZMOD G]} := by
+  classical
+  have : NeZero G := ⟨hG.ne'⟩
+  obtain ⟨μ, hμ⟩ := hc
+  -- Modulo `G` the solutions form a coset of the kernel of `x ↦ ∑ j, r j * x j` on `(ℤ / G)ⁿ`,
+  -- which has at least `Gⁿ⁻¹` elements, and the box contains `∏ j, ⌊(L j + 1) / G⌋` complete
+  -- residue systems.
+  let φ : (ι → ZMod G) →+ ZMod G :=
+    AddMonoidHom.mk' (fun x ↦ ∑ j, (r j : ZMod G) * x j) fun x y ↦ by
+      simp [mul_add, sum_add_distrib]
+  have hφμ : φ (fun j ↦ (μ j : ZMod G)) = c := by
+    simpa [φ] using ((ZMod.intCast_eq_intCast_iff _ _ _).2 hμ)
+  have hfiber : #{y : ι → ZMod G | φ y = c} = Nat.card φ.ker := by
+    rw [← φ.card_fiber_eq_card_ker hφμ, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  have hker : G ^ Fintype.card ι ≤ G * Nat.card φ.ker := by
+    have h := AddSubgroup.card_ker_mul_card_range φ
+    rw [Nat.card_eq_fintype_card (α := ι → ZMod G), Fintype.card_fun, ZMod.card] at h
+    rw [← h, mul_comm G]
+    refine Nat.mul_le_mul_left _ ?_
+    calc Nat.card φ.range ≤ Nat.card (ZMod G) := Finite.card_subtype_le _
+      _ = G := by rw [Nat.card_eq_fintype_card, ZMod.card]
+  -- The box contains `∏ j, ⌊(L j + 1) / G⌋` complete residue systems.
+  set m : ι → ℕ := fun j ↦ (L j + 1) / G
+  have hsub : {x ∈ Fintype.piFinset fun j ↦ range (m j * G) | φ (fun j ↦ (x j : ZMod G)) = c} ⊆
+      {x ∈ Fintype.piFinset fun j ↦ range (L j + 1) | ∑ j, r j * x j ≡ c [ZMOD G]} := by
+    intro x hx
+    simp only [mem_filter, Fintype.mem_piFinset, mem_range] at hx ⊢
+    refine ⟨fun j ↦ (hx.1 j).trans_le (Nat.div_mul_le_self _ _), ?_⟩
+    rw [← ZMod.intCast_eq_intCast_iff _ _ G, ← hx.2]
+    simp [φ]
+  have hcount := ZMod.card_filter_piFinset_range_mul m fun y ↦ φ y = c
+  calc ∏ j, (L j + 1 - G) ≤ ∏ j, m j * G := prod_le_prod fun j _ ↦ by
+        have := Nat.lt_div_mul_add (a := L j + 1) hG
+        simp only [m]
+        omega
+    _ = (∏ j, m j) * G ^ Fintype.card ι := by rw [prod_mul_distrib, prod_const, card_univ]
+    _ ≤ (∏ j, m j) * (G * #{y : ι → ZMod G | φ y = c}) := by
+        rw [hfiber]
+        exact Nat.mul_le_mul_left _ hker
+    _ = G * #{x ∈ Fintype.piFinset fun j ↦ range (m j * G) |
+          φ (fun j ↦ (x j : ZMod G)) = c} := by rw [hcount]; ring
+    _ ≤ _ := Nat.mul_le_mul_left _ (card_le_card hsub)
+
+end TauCeti

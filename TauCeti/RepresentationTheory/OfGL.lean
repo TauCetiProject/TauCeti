@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # The representation of a homomorphism into `GL_n(A)`
@@ -32,6 +33,8 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
   invertible matrices and back recovers the action.
 * `Representation.coeHom_comp_toLin_eq_ofGL`: viewing `r : Γ →* GL_n(R)` as a representation via
   `Matrix.GeneralLinearGroup.toLin` agrees with `Representation.ofGL r`.
+* `Representation.asAlgebraHom_ofGL`: the monoid algebra acts through `Representation.ofGL ρ` by
+  the matrices of the lift of `ρ` to `A[Γ] → M_n(A)`.
 * `Representation.isIntertwiningMap_ofGL_comp_mulVecLin_iff`: a matrix `T` induces an
   intertwining map between `(ofGL ρ).comp f` and `(ofGL σ).comp k` if and only if
   `T * ρ (f g) = σ (k g) * T` for every `g`.
@@ -42,10 +45,14 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
   `Representation.ofGL ρ₁` yields a conjugating matrix `Q : GL n A`.
 * `TauCeti.adRepresentation ρ`: the adjoint representation `g ↦ (X ↦ ρ(g) X ρ(g)⁻¹)` of a
   homomorphism `ρ : Γ →* GL_n(A)` on `n × n` matrices, which preserves traces
-  (`TauCeti.trace_adRepresentation`).
+  (`TauCeti.trace_adRepresentation`). A matrix is fixed by `g` exactly when it commutes with
+  `ρ(g)` (`TauCeti.adRepresentation_apply_eq_self_iff`), and elements mapped into the centre of
+  `GL_n(A)` act trivially (`TauCeti.adRepresentation_eq_one_of_mem_center`,
+  `TauCeti.adZeroRepresentation_eq_one_of_mem_center`).
 * `TauCeti.adZeroSubrepresentation ρ` and `TauCeti.adZeroRepresentation ρ`: the trace-zero
   matrices, the subspace underlying `LieAlgebra.SpecialLinear.sl n A`, as a subrepresentation of
-  the adjoint representation, and the representation `ad⁰ ρ` of `G` on them.
+  the adjoint representation, and the representation `ad⁰ ρ` of `G` on them, with the inclusion
+  `TauCeti.adZeroSubtype ρ : ad⁰ ρ → ad ρ` as an intertwining map.
 -/
 
 public section
@@ -100,6 +107,16 @@ theorem coeHom_comp_toLin_eq_ofGL {R : Type*} [CommRing R] (r : Γ →* GL n R) 
       Representation R Γ (n → R)) = ofGL r := by
   ext g v i
   simp [Matrix.toLin'_apply']
+
+/-- The action of the monoid algebra `A[Γ]` through `ofGL ρ` is multiplication by the matrix
+obtained by lifting `ρ` to `A[Γ] → M_n(A)`. -/
+theorem asAlgebraHom_ofGL (ρ : Γ →* GL n A) (a : MonoidAlgebra A Γ) :
+    (ofGL ρ).asAlgebraHom a =
+      Matrix.toLin' (MonoidAlgebra.lift A (Matrix n n A) Γ ((Units.coeHom _).comp ρ) a) := by
+  induction a using MonoidAlgebra.induction_on with
+  | of g => simp [ofGL_apply]
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | smul r x hx => simp only [map_smul, hx]
 
 /-- A matrix `T` defines an intertwining map between `(ofGL ρ).comp f` and `(ofGL σ).comp k` if
 and only if `T * ρ (f g) = σ (k g) * T` for every `g`. -/
@@ -191,6 +208,21 @@ theorem trace_adRepresentation (ρ : G →* GL n A) (g : G) (X : Matrix n n A) :
     trace (adRepresentation ρ g X) = trace X := by
   rw [adRepresentation_apply, trace_mul_cycle, Units.inv_mul, one_mul]
 
+/-- A matrix is fixed by `g` in the adjoint representation exactly when it commutes with
+`ρ g`. -/
+theorem adRepresentation_apply_eq_self_iff (ρ : G →* GL n A) (g : G) (X : Matrix n n A) :
+    adRepresentation ρ g X = X ↔ Commute (ρ g : Matrix n n A) X := by
+  rw [adRepresentation_apply, Units.commute_iff_mul_inv_cancel]
+
+/-- An element that `ρ` maps into the centre of `GL(n, A)` acts trivially on the adjoint
+representation `ad ρ`. -/
+theorem adRepresentation_eq_one_of_mem_center (ρ : G →* GL n A) {g : G}
+    (hg : ρ g ∈ Subgroup.center (GL n A)) : adRepresentation ρ g = 1 := by
+  ext X : 1
+  rw [adRepresentation_apply, ← GeneralLinearGroup.innerAut_apply,
+    (GeneralLinearGroup.innerAut_eq_one_iff (ρ g)).2 hg, AlgEquiv.one_apply,
+    one_apply_eq_self]
+
 /-- The trace-zero matrices form a subrepresentation of the adjoint representation, since
 conjugation preserves traces. -/
 def adZeroSubrepresentation (ρ : G →* GL n A) : Subrepresentation (adRepresentation ρ) where
@@ -219,6 +251,36 @@ theorem coe_adZeroRepresentation_apply (ρ : G →* GL n A) (g : G)
 theorem adZeroRepresentation_comp (ρ : G →* GL n A) (f : G' →* G) :
     adZeroRepresentation (ρ.comp f) = (adZeroRepresentation ρ).comp f :=
   (rfl)
+
+/-- The inclusion `ad⁰ ρ → ad ρ` of the trace-zero matrices in all matrices, as an intertwining
+map: the inclusion `Subrepresentation.subtype` of `TauCeti.adZeroSubrepresentation ρ`, whose
+representation is `ad⁰ ρ`. -/
+def adZeroSubtype (ρ : G →* GL n A) :
+    (adZeroRepresentation ρ).IntertwiningMap (adRepresentation ρ) :=
+  (adZeroSubrepresentation ρ).subtype
+
+@[simp]
+theorem adZeroSubtype_apply (ρ : G →* GL n A) (X : LinearMap.ker (traceLinearMap n A A)) :
+    adZeroSubtype ρ X = X :=
+  congrFun (adZeroSubrepresentation ρ).coe_subtype X
+
+theorem adZeroSubtype_injective (ρ : G →* GL n A) : Function.Injective (adZeroSubtype ρ) :=
+  (adZeroSubrepresentation ρ).subtype_injective
+
+/-- A trace-zero matrix is fixed by `g` in `ad⁰ ρ` exactly when it commutes with `ρ g`. -/
+theorem adZeroRepresentation_apply_eq_self_iff (ρ : G →* GL n A) (g : G)
+    (X : LinearMap.ker (traceLinearMap n A A)) :
+    adZeroRepresentation ρ g X = X ↔ Commute (ρ g : Matrix n n A) X := by
+  rw [← Subtype.coe_inj, coe_adZeroRepresentation_apply, adRepresentation_apply_eq_self_iff]
+
+/-- An element that `ρ` maps into the centre of `GL(n, A)` acts trivially on the trace-zero
+adjoint representation `ad⁰ ρ`. -/
+theorem adZeroRepresentation_eq_one_of_mem_center (ρ : G →* GL n A) {g : G}
+    (hg : ρ g ∈ Subgroup.center (GL n A)) : adZeroRepresentation ρ g = 1 := by
+  ext X : 1
+  apply Subtype.ext
+  rw [coe_adZeroRepresentation_apply, adRepresentation_eq_one_of_mem_center ρ hg,
+    one_apply_eq_self, one_apply_eq_self]
 
 end adRepresentation
 

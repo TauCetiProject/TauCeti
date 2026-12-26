@@ -67,13 +67,10 @@ private noncomputable def geometricKernelCoordinateIsoAux
         (CommHopfAlgCat.kernelHopfIdeal f)).symm ≪≫
       eqToIso (congrArg (CommHopfAlgCat.quotient _)
         (CommHopfAlgCat.baseChangeHopfIdeal_kernelHopfIdeal f)) ≪≫
-      DiagonalizableGroup.kernelGroupLikeCoordinateIso
-        ((Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top).mp
-          ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
-            ((multiplicativeTypeCommHopfAlgProperty_iff k H).mp hH)))
-        ((Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top).mp
-          ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
-            ((multiplicativeTypeCommHopfAlgProperty_iff k K).mp hK)))
+      DiagonalizableGroup.kernelGroupLikeCoordinateIso.{u, u}
+        hH.span_groupLike_algebraicClosure_eq_top
+        linearIndep_groupLikeVal
+        hK.span_groupLike_algebraicClosure_eq_top
         (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k) f)
 
 private theorem geometricKernelCoordinateIsoAux_comp
@@ -84,10 +81,8 @@ private theorem geometricKernelCoordinateIsoAux_comp
     CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k)
         (CommHopfAlgCat.mkQuotient K.obj (CommHopfAlgCat.kernelHopfIdeal f)) ≫
         (geometricKernelCoordinateIsoAux hH hK f p hp).hom =
-      (CommHopfAlgCat.evaluationIso
-        ((Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top).mp
-          ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
-            ((multiplicativeTypeCommHopfAlgProperty_iff k K).mp hK)))).inv ≫
+      (CommHopfAlgCat.evaluationIso.{u, u} linearIndep_groupLikeVal
+        hK.span_groupLike_algebraicClosure_eq_top).inv ≫
         CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom (AlgebraicClosure k)
           (QuotientGroup.mk' p.range)) := by
   subst p
@@ -96,7 +91,7 @@ private theorem geometricKernelCoordinateIsoAux_comp
   simp only [Category.assoc, Iso.hom_inv_id_assoc]
   rw [← Category.assoc, CommHopfAlgCat.mkQuotient_comp_eqToHom
     (CommHopfAlgCat.baseChangeHopfIdeal_kernelHopfIdeal f).symm]
-  exact DiagonalizableGroup.mkQuotient_comp_kernelGroupLikeCoordinateIso_hom _ _ _
+  exact DiagonalizableGroup.mkQuotient_comp_kernelGroupLikeCoordinateIso_hom.{u, u} _ _ _ _
 
 /-- The geometric kernel of a homomorphism of multiplicative-type groups has coordinate
 Hopf algebra the group algebra of its geometric character cokernel. -/
@@ -118,10 +113,8 @@ theorem baseChangeMap_mkQuotient_comp_geometricKernelCoordinateIso_hom :
     CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k)
         (CommHopfAlgCat.mkQuotient K.obj (CommHopfAlgCat.kernelHopfIdeal f)) ≫
         (geometricKernelCoordinateIso hH hK f).hom =
-      (CommHopfAlgCat.evaluationIso
-        ((Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top).mp
-          ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
-            ((multiplicativeTypeCommHopfAlgProperty_iff k K).mp hK)))).inv ≫
+      (CommHopfAlgCat.evaluationIso.{u, u} linearIndep_groupLikeVal
+        hK.span_groupLike_algebraicClosure_eq_top).inv ≫
         CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom (AlgebraicClosure k)
           (QuotientGroup.mk' (CommHopfAlgCat.geometricCharacterMap f).range)) :=
   geometricKernelCoordinateIsoAux_comp hH hK f (CommHopfAlgCat.geometricCharacterMap f)

@@ -38,6 +38,8 @@ quasi-compact quasi-separated `f` and flat `g` is
   characterization through the units of the adjunctions, and
   `AlgebraicGeometry.Scheme.Modules.pushforwardBaseChange_app_app_pullbackSectionsLE`, its effect on
   pulled-back sections;
+* `CategoryTheory.CommSq.pullback_map_unitToPushforwardObjUnit_comp_pushforwardBaseChange`:
+  the comparison respects the maps from the structure sheaves.
 * `AlgebraicGeometry.Scheme.Modules.pullback_map_unit_comp_pushforwardBaseChange_app`: on a pullback
   `f^* N`, it turns the pullback of the unit of `f^* ⊣ f_*` into the unit of `f'^* ⊣ f'_*` followed
   by the identification `f'^* g^* N ≅ g'^* f^* N`. This is how it enters descent theory.
@@ -260,6 +262,26 @@ lemma homEquiv_pushforwardBaseChange_comp_pullbackObjUnitIso (w : CommSq g' f' f
       (pullbackObjUnitIso g').hom).symm.trans
       (pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom g'))
 
+/-- The comparison of direct images under base change takes the pullback of the
+structure map to the structure map of the new direct image. -/
+@[reassoc (attr := simp↓), simp↓]
+lemma _root_.CategoryTheory.CommSq.pullback_map_unitToPushforwardObjUnit_comp_pushforwardBaseChange
+    (w : CommSq g' f' f g) :
+    (pullback g).map (Y := (pushforward f).obj (𝟙_ X.Modules))
+        (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom) ≫
+      (pushforwardBaseChange w).app (𝟙_ X.Modules) ≫
+        (pushforward f').map (pullbackObjUnitIso g').hom = (pullbackObjUnitIso g).hom ≫
+          SheafOfModules.unitToPushforwardObjUnit f'.toRingCatSheafHom := by
+  apply ((pullbackPushforwardAdjunction g).homEquiv _ _).injective
+  -- The unit maps live in the underlying sheaf category of the scheme modules.
+  erw [Adjunction.homEquiv_naturality_left, homEquiv_pushforwardBaseChange_comp_pullbackObjUnitIso,
+    Adjunction.homEquiv_naturality_right,
+    pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom]
+  have hu := NatTrans.IsMonoidal.unit (τ := (pushforwardComp g' f).hom ≫
+    (pushforwardCongr w.w).hom ≫ (pushforwardComp f' g).inv)
+  simp only [Functor.LaxMonoidal.comp_ε, pushforward_ε] at hu
+  exact (Category.assoc _ _ _).symm.trans hu
+
 /-- The base change morphism on a pullback `f^* N` of a module on `S`: the pullback along `g` of the
 unit `N ⟶ f_* f^* N`, followed by the base change morphism, is the unit `g^* N ⟶ f'_* f'^* g^* N`
 followed by `f'_*` of the identification `f'^* g^* N ≅ (f' ≫ g)^* N = (g' ≫ f)^* N ≅ g'^* f^* N`. -/
@@ -292,6 +314,23 @@ lemma pullback_map_unit_comp_pushforwardBaseChange_app (w : CommSq g' f' f g) (N
   refine Eq.symm ((ConcreteCategory.comp_apply _ _ _).trans ?_)
   refine (congrArg _ h₁).trans ((ConcreteCategory.comp_apply _ _ _).trans ?_)
   exact (congrArg _ h₂).trans h₃
+
+/-- The adjunct of the pullback of a morphism `f^* N ⟶ M` is the pullback of its
+adjunct followed by the base change morphism for `M`. -/
+@[simp↓]
+lemma _root_.CategoryTheory.CommSq.homEquiv_pullbackCompIsoOfCommSq_hom_app_comp_pullback_map
+    (w : CommSq f' g' g f)
+    {N : S.Modules} {M : X.Modules} (a : (pullback f).obj N ⟶ M) :
+    (pullbackPushforwardAdjunction f').homEquiv _ _
+        ((pullbackCompIsoOfCommSq w).hom.app N ≫ (pullback g').map a) =
+      (pullback g).map ((pullbackPushforwardAdjunction f).homEquiv _ _ a) ≫
+        (pushforwardBaseChange w.flip).app M := by
+  have ha := (pushforwardBaseChange w.flip).naturality a
+  simp only [Functor.comp_map] at ha
+  simp only [Adjunction.homEquiv_unit, Functor.map_comp, Category.assoc]
+  rw [ha, ← Category.assoc ((pullback g).map ((pullbackPushforwardAdjunction f).unit.app N)),
+    pullback_map_unit_comp_pushforwardBaseChange_app]
+  simp only [pullbackCompIsoOfCommSq_hom_app, Functor.map_comp, Category.assoc]
 
 /-- On a commutative square `p₁ ≫ f = p₂ ≫ f` with a common section `s` of `p₁` and `p₂` (such as
 the diagonal of `X ×_S X`), the base change morphism `f^* f_* M ⟶ p₂_* p₁^* M` followed by
@@ -392,6 +431,17 @@ lemma pushforwardBaseChange_horiz_comp (w₁ : CommSq g' f' f g) (w₂ : CommSq 
     pushforward_obj_presheaf_map]
   rw [← Functor.map_comp_assoc]
   exact (this _).symm
+
+/-- The two base-change maps compose to the base change of the pasted square after
+identifying the iterated pullbacks. -/
+lemma _root_.CategoryTheory.CommSq.pullback_map_pushforwardBaseChange_app_comp
+    (w₁ : CommSq g' f' f g)
+    (w₂ : CommSq g'' f'' f' k) (M : X.Modules) :
+    (pullback k).map ((pushforwardBaseChange w₁).app M) ≫
+        (pushforwardBaseChange w₂).app ((pullback g').obj M) ≫
+        (pushforward f'').map ((pullbackComp g'' g').hom.app M) =
+      (pullbackComp k g).hom.app _ ≫ (pushforwardBaseChange (w₂.horiz_comp w₁)).app M := by
+  rw [pushforwardBaseChange_horiz_comp, Iso.hom_inv_id_app_assoc]
 
 end Paste
 

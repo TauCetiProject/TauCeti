@@ -32,13 +32,16 @@ an ordinary manifold chart.
 
 When the model space `F` is itself a real inner product space, no change of coordinates is needed:
 every point of a boundaryless `C^n` manifold modelled on `F` is the centre of a coordinate ball, an
-open embedding `F → N` which is a `C^n` local diffeomorphism
-(`TauCeti.exists_isOpenEmbedding_isLocalDiffeomorph`).
+open embedding `F → N` into any given neighbourhood of the point which is a `C^n` local
+diffeomorphism (`TauCeti.exists_isOpenEmbedding_isLocalDiffeomorph`): a chart inverse after a
+diffeomorphism of `F` onto a small ball.
 
 For an arbitrary model with corners, every interior point of a finite-dimensional real `C^n`
 manifold has an open neighbourhood `C^n`-diffeomorphic to the Euclidean space of the same
-dimension (`TauCeti.exists_opens_diffeomorph_euclideanSpace`). Such Euclidean neighbourhoods let
-invariants computed on `ℝⁿ` be transported to small open subsets of a manifold.
+dimension (`TauCeti.exists_opens_diffeomorph_euclideanSpace`), inside any prescribed
+neighbourhood of the point (`TauCeti.exists_opens_subset_diffeomorph_euclideanSpace`). Such
+Euclidean neighbourhoods let invariants computed on `ℝⁿ` be transported to small open subsets of a
+manifold.
 -/
 
 public noncomputable section
@@ -118,26 +121,31 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   {N : Type*} [TopologicalSpace N] [ChartedSpace F N] [IsManifold 𝓘(ℝ, F) n N]
 
 /-- **Coordinate balls exist.** Every point `x` of a `C^n` manifold without boundary modelled on a
-real inner product space `F` is the centre `e 0` of an open embedding `e : F → N` which is a `C^n`
-local diffeomorphism: a chart inverse precomposed with a diffeomorphism of `F` onto a small
-ball. -/
-theorem exists_isOpenEmbedding_isLocalDiffeomorph (x : N) :
+real inner product space `F` is the centre `e 0` of an open embedding `e : F → N`, with image in a
+given neighbourhood `U` of `x`, which is a `C^n` local diffeomorphism. It is the inverse of the
+chart at `x` precomposed with the diffeomorphism `OpenPartialHomeomorph.univBall` of `F` onto a
+small ball about the image of `x`. -/
+theorem exists_isOpenEmbedding_isLocalDiffeomorph (x : N) {U : Set N} (hU : U ∈ 𝓝 x) :
     ∃ e : F → N, e 0 = x ∧ Topology.IsOpenEmbedding e ∧
-      IsLocalDiffeomorph 𝓘(ℝ, F) 𝓘(ℝ, F) n e := by
+      IsLocalDiffeomorph 𝓘(ℝ, F) 𝓘(ℝ, F) n e ∧ range e ⊆ U ∧
+      ∃ r > 0, e = (chartAt F x).symm ∘ OpenPartialHomeomorph.univBall (chartAt F x x) r := by
   set c := chartAt F x
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp c.open_target (c x)
-    (c.map_source (mem_chart_source F x))
+  have hx : c x ∈ c.target := c.map_source (mem_chart_source F x)
+  have hV : c.target ∩ c.symm ⁻¹' U ∈ 𝓝 (c x) :=
+    Filter.inter_mem (c.open_target.mem_nhds hx)
+      ((c.continuousAt_symm hx).preimage_mem_nhds (by rwa [c.left_inv (mem_chart_source F x)]))
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hV
   -- A diffeomorphism of `F` onto a ball about `c x` inside the chart target.
   let b := OpenPartialHomeomorph.univBall (c x) r
-  have hb (v : F) : b v ∈ c.target := hball <| by
+  have hb (v : F) : b v ∈ c.target ∩ c.symm ⁻¹' U := hball <| by
     rw [← OpenPartialHomeomorph.univBall_target (c x) hr]
     exact b.map_source (by simp [b])
   let φ := b.trans c.symm
   have hφ : φ.source = univ := by
     rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.univBall_source,
       OpenPartialHomeomorph.symm_source, univ_inter]
-    exact eq_univ_of_forall hb
-  refine ⟨φ, ?_, φ.isOpenEmbedding hφ, fun v ↦ ?_⟩
+    exact eq_univ_of_forall fun v ↦ (hb v).1
+  refine ⟨φ, ?_, φ.isOpenEmbedding hφ, fun v ↦ ?_, ?_, r, hr, OpenPartialHomeomorph.coe_trans _ _⟩
   · simp [φ, b, c]
   · let Φ := PartialDiffeomorph.ofOpenPartialHomeomorph (n := n) b
       OpenPartialHomeomorph.contDiff_univBall.contDiffOn
@@ -146,7 +154,9 @@ theorem exists_isOpenEmbedding_isLocalDiffeomorph (x : N) :
     have hbv : IsLocalDiffeomorphAt 𝓘(ℝ, F) 𝓘(ℝ, F) n b v :=
       isLocalDiffeomorphAt_of_eqOn (Φ := Φ) (by simp [Φ, b]) fun y _ ↦ by simp [Φ]
     exact hbv.comp (hg := c.isLocalDiffeomorphAt_symm_of_mem_maximalAtlas
-      (IsManifold.chart_mem_maximalAtlas x) (hb v))
+      (IsManifold.chart_mem_maximalAtlas x) (hb v).1)
+  · rintro _ ⟨v, rfl⟩
+    exact (hb v).2
 
 end CoordinateBall
 
@@ -155,29 +165,44 @@ section EuclideanNeighbourhood
 variable {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {N : Type*} [TopologicalSpace N] [ChartedSpace H N] [IsManifold I n N]
 
-/-- **Euclidean neighbourhoods.** An interior point `x` of a finite-dimensional real `C^n` manifold
-with corners, for `n ≤ ∞`, has an open neighbourhood which is `C^n`-diffeomorphic to the Euclidean
-space of the same dimension. -/
-theorem exists_opens_diffeomorph_euclideanSpace {x : N} (hx : I.IsInteriorPoint x) :
-    ∃ U : TopologicalSpace.Opens N, x ∈ U ∧
+/-- In the Euclidean coordinates `toEuclidean ∘ extChartAt I x` at an interior point `x`, a ball
+about the image of `x` lies in the target of the chart and is mapped into a given neighbourhood `s`
+of `x` by the inverse chart. -/
+private theorem exists_ball_subset_extChartAt_target {x : N} (hx : I.IsInteriorPoint x)
+    {s : Set N} (hs : s ∈ 𝓝 x) :
+    ∃ r > 0, ball (toEuclidean (E := E) (extChartAt I x x)) r ⊆ (toEuclidean (E := E)).symm ⁻¹'
+      ((extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' s) := by
+  have htarget : (extChartAt I x).target ∈ 𝓝 (extChartAt I x x) :=
+    mem_interior_iff_mem_nhds.mp (I.isInteriorPoint_iff.mp hx)
+  refine Metric.mem_nhds_iff.mp
+    ((toEuclidean (E := E)).symm.continuous.continuousAt.preimage_mem_nhds ?_)
+  rw [ContinuousLinearEquiv.symm_apply_apply]
+  refine Filter.inter_mem htarget (((continuousOn_extChartAt_symm x).continuousAt
+    htarget).preimage_mem_nhds ?_)
+  rwa [extChartAt_to_inv]
+
+/-- **Euclidean neighbourhoods inside a neighbourhood.** An interior point `x` of a
+finite-dimensional real `C^n` manifold with corners, for `n ≤ ∞`, has an open neighbourhood inside
+any given neighbourhood of `x` which is `C^n`-diffeomorphic to the Euclidean space of the same
+dimension. -/
+theorem exists_opens_subset_diffeomorph_euclideanSpace {x : N} (hx : I.IsInteriorPoint x)
+    {s : Set N} (hs : s ∈ 𝓝 x) :
+    ∃ U : TopologicalSpace.Opens N, x ∈ U ∧ (U : Set N) ⊆ s ∧
       Nonempty (U ≃ₘ^n⟮I, 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))⟯
         EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) := by
   -- The extended chart at `x`, followed by a linear equivalence with Euclidean space, maps a
-  -- neighbourhood of `x` onto a ball, which `univBall` identifies with the whole space.
-  let L := toEuclidean (E := E)
+  -- neighbourhood of `x` inside `s` onto a ball, which `univBall` identifies with the whole space.
+  -- A ball about `L (c x)` whose preimage under `L` lies in the target of the chart and is mapped
+  -- into `s` by the inverse chart.
+  obtain ⟨r, hr, hball⟩ := exists_ball_subset_extChartAt_target hx hs
+  set L := toEuclidean (E := E)
   set c := extChartAt I x
-  -- A ball about `L (c x)` whose preimage under `L` lies in the target of the chart.
-  have hT : L.symm ⁻¹' c.target ∈ 𝓝 (L (c x)) := by
-    refine L.symm.continuous.continuousAt.preimage_mem_nhds ?_
-    rw [ContinuousLinearEquiv.symm_apply_apply]
-    exact mem_interior_iff_mem_nhds.mp (I.isInteriorPoint_iff.mp hx)
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hT
   let b := OpenPartialHomeomorph.univBall (L (c x)) r
   have hb (v : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) : b v ∈ ball (L (c x)) r := by
     rw [← OpenPartialHomeomorph.univBall_target _ hr]
     exact b.map_source (by simp [b])
   have hbT (v : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) : L.symm (b v) ∈ c.target :=
-    hball (hb v)
+    (hball (hb v)).1
   let U : TopologicalSpace.Opens N :=
     ⟨c.source ∩ c ⁻¹' (L ⁻¹' ball (L (c x)) r),
       (continuousOn_extChartAt x).isOpen_inter_preimage (isOpen_extChartAt_source x)
@@ -186,7 +211,10 @@ theorem exists_opens_diffeomorph_euclideanSpace {x : N} (hx : I.IsInteriorPoint 
     refine ⟨c.map_target (hbT v), ?_⟩
     simp only [mem_preimage, c.right_inv (hbT v), ContinuousLinearEquiv.apply_symm_apply]
     exact hb v
-  refine ⟨U, ⟨mem_extChartAt_source x, mem_ball_self hr⟩, ⟨
+  have hUs : (U : Set N) ⊆ s := fun u hu ↦ by
+    have h := (hball hu.2).2
+    rwa [mem_preimage, ContinuousLinearEquiv.symm_apply_apply, c.left_inv hu.1] at h
+  refine ⟨U, ⟨mem_extChartAt_source x, mem_ball_self hr⟩, hUs, ⟨
     { toFun := fun u ↦ b.symm (L (c u))
       invFun := fun v ↦ ⟨c.symm (L.symm (b v)), hU v⟩
       left_inv := fun u ↦ Subtype.ext ?_
@@ -212,6 +240,17 @@ theorem exists_opens_diffeomorph_euclideanSpace {x : N} (hx : I.IsInteriorPoint 
   · rw [← ContMDiff.subtypeVal_comp_iff]
     exact (contMDiffOn_extChartAt_symm x).comp_contMDiff
       (L.symm.contDiff.comp OpenPartialHomeomorph.contDiff_univBall).contMDiff hbT
+
+/-- **Euclidean neighbourhoods.** An interior point `x` of a finite-dimensional real `C^n` manifold
+with corners, for `n ≤ ∞`, has an open neighbourhood which is `C^n`-diffeomorphic to the Euclidean
+space of the same dimension. -/
+theorem exists_opens_diffeomorph_euclideanSpace {x : N} (hx : I.IsInteriorPoint x) :
+    ∃ U : TopologicalSpace.Opens N, x ∈ U ∧
+      Nonempty (U ≃ₘ^n⟮I, 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))⟯
+        EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) := by
+  obtain ⟨U, hxU, -, hU⟩ := exists_opens_subset_diffeomorph_euclideanSpace (n := n) hx
+    Filter.univ_mem
+  exact ⟨U, hxU, hU⟩
 
 end EuclideanNeighbourhood
 

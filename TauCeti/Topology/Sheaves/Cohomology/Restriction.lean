@@ -58,7 +58,7 @@ def cohomologyPresheafEvaluationIsoSheafRestrictFunctorH (U : Opens X) (n : ℕ)
     Functor.isoWhiskerLeft P
       ((Sheaf.cohomologyPresheafEvaluationIsoFunctorH (J.over U) n
         (isTerminalTop.isTerminalObj U.overEquivalence.inverse)).symm ≪≫
-      (TauCeti.CategoryTheory.cohomologyPresheafEvaluationIsoSheafCongr (J.over U) JU
+      ((J.over U).cohomologyPresheafEvaluationIsoSheafCongr JU
         U.overEquivalence n (⊤ : Opens U)).symm) ≪≫
     (Functor.associator P E CU).symm ≪≫
     Functor.isoWhiskerRight (U.overPullbackSheafEquivOver (A := AddCommGrpCat.{u})) CU ≪≫
@@ -111,14 +111,14 @@ private lemma cohomologyPresheafObjIsoSheafRestrictH_hom_apply (F : X.Sheaf AddC
     (U.cohomologyPresheafObjIsoSheafRestrictH F n).hom x =
       (Sheaf.cohomologyPresheafEvaluationIsoFunctorH (subspaceTopology U) n isTerminalTop).hom.app
         (U.sheafRestrict.obj F)
-        ((cohomologyPresheafEvaluationIsoSheafCongr (overTopology U) (subspaceTopology U)
+        (((overTopology U).cohomologyPresheafEvaluationIsoSheafCongr (subspaceTopology U)
           U.overEquivalence n (⊤ : Opens U)).inv.app ((overRestriction U).obj F)
           ((Sheaf.cohomologyPresheafEvaluationIsoFunctorH (overTopology U) n
             (isTerminalTop.isTerminalObj U.overEquivalence.inverse)).inv.app
             ((overRestriction U).obj F)
             (((ambientTopology (X := X)).cohomologyPresheafEvaluationIsoFunctorOverH U
               n).hom.app F x))) := by
-  let z := (cohomologyPresheafEvaluationIsoSheafCongr (overTopology U) (subspaceTopology U)
+  let z := ((overTopology U).cohomologyPresheafEvaluationIsoSheafCongr (subspaceTopology U)
     U.overEquivalence n (⊤ : Opens U)).inv.app ((overRestriction U).obj F)
     ((Sheaf.cohomologyPresheafEvaluationIsoFunctorH (overTopology U) n
       (isTerminalTop.isTerminalObj U.overEquivalence.inverse)).inv.app ((overRestriction U).obj F)
@@ -181,10 +181,10 @@ lemma cohomologyPresheafObjIsoSheafRestrictH_resolutionClass {n : ℕ} (s : (K.X
       (CochainComplex.map_exactAt_succ E hKG) (⊤ : Opens U) t ht
   let xS := Sheaf.H'.resolutionClass ιG hG hG' hKG (overTop U) t ht
   let q : (E.obj (G.obj F)).H' n (⊤ : Opens U) ≅ (G.obj F).H' n (overTop U) :=
-    (cohomologyPresheafEvaluationIsoSheafCongr (overTopology U) (subspaceTopology U)
+    ((overTopology U).cohomologyPresheafEvaluationIsoSheafCongr (subspaceTopology U)
       U.overEquivalence n (⊤ : Opens U)).app (G.obj F)
   have hInv : q.inv xS = y :=
-    cohomologyPresheafEvaluationIsoSheafCongr_inv_resolutionClass
+    GrothendieckTopology.cohomologyPresheafEvaluationIsoSheafCongr_inv_resolutionClass
       (overTopology U) (subspaceTopology U) U.overEquivalence KG ιG hG hG' hKG (⊤ : Opens U) t ht
   let F0 := U.sheafRestrict.obj F
   let b := (Sheaf.cohomologyPresheafEvaluationIsoFunctorH (subspaceTopology U) n

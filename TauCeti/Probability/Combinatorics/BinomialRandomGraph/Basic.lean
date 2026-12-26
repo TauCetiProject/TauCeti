@@ -44,7 +44,10 @@ disjoint prescribed set are not.
 * `SimpleGraph.iIndepFun_mem_edgeSet_binomialRandom` — the edge indicators are independent;
 * `SimpleGraph.binomialRandom_setOf_subset_and_disjoint_edgeSet` — the finite pattern law
   `p ^ #A * (1 - p) ^ #B`;
-* `SimpleGraph.binomialRandom_map_comap` — restriction along an injection;
+* `SimpleGraph.binomialRandom_Ici` — `G(V, p)` contains a graph with finitely many edges `e(H)`
+  with probability `p ^ e(H)`;
+* `SimpleGraph.binomialRandom_map_comap` — restriction along an injection, and
+  `SimpleGraph.binomialRandom_map_restrictFin` — the initial windows of `G(ℕ, p)`;
 * `SimpleGraph.binomialRandom_setOf_comap_eq` — the probability of a prescribed induced graph;
 * `SimpleGraph.iIndepFun_comap_binomialRandom` and `SimpleGraph.indepFun_comap_binomialRandom` —
   pullbacks reading pairwise disjoint sets of pairs are independent;
@@ -168,6 +171,34 @@ theorem binomialRandom_real_setOf_subset_and_disjoint_edgeSet {A B : Finset (Sym
       (p : ℝ) ^ #A * (1 - p : ℝ) ^ #B := by
   simp [measureReal_def, binomialRandom_setOf_subset_and_disjoint_edgeSet p hA hB hAB]
 
+/-- The binomial random graph contains a graph `H` with finitely many edges with probability
+`p ^ e(H)`, where `e(H)` is the number of edges of `H`. -/
+@[simp]
+theorem binomialRandom_Ici {H : SimpleGraph V} (hH : H.edgeSet.Finite) :
+    G(V, p) (Set.Ici H) = (toNNReal p : ℝ≥0∞) ^ H.edgeSet.ncard := by
+  have hset : Set.Ici H = {G : SimpleGraph V | ((hH.toFinset : Finset (Sym2 V)) : Set (Sym2 V)) ⊆
+      G.edgeSet ∧ Disjoint ((∅ : Finset (Sym2 V)) : Set (Sym2 V)) G.edgeSet} := by
+    ext G
+    simp
+  rw [hset, binomialRandom_setOf_subset_and_disjoint_edgeSet p
+    (by simp) (by simp) (Finset.disjoint_empty_right _),
+    Set.ncard_eq_toFinset_card H.edgeSet hH]
+  simp
+
+/-- The binomial random graph contains a graph `H` with finitely many edges with probability
+`p ^ e(H)`, where `e(H)` is the number of edges of `H`. -/
+@[simp]
+theorem binomialRandom_real_Ici {H : SimpleGraph V} (hH : H.edgeSet.Finite) :
+    G(V, p).real (Set.Ici H) = (p : ℝ) ^ H.edgeSet.ncard := by
+  simp [measureReal_def, binomialRandom_Ici p hH]
+
+/-- For a positive edge probability, the binomial random graph contains a graph with finitely
+many edges with positive probability. -/
+theorem binomialRandom_Ici_ne_zero (hp : p ≠ 0) {H : SimpleGraph V} (hH : H.edgeSet.Finite) :
+    G(V, p) (Set.Ici H) ≠ 0 := by
+  rw [binomialRandom_Ici p hH]
+  exact pow_ne_zero _ (by simpa [← NNReal.coe_eq_zero] using hp)
+
 /-- Two distinct vertices of `G(V, p)` are adjacent with probability `p`. -/
 @[simp]
 theorem binomialRandom_setOf_adj {u v : V} (huv : u ≠ v) :
@@ -244,6 +275,16 @@ theorem binomialRandom_map_comap [Countable W] (f : V ↪ W) :
     ← Measure.map_map measurable_fromEdgeSet_setOf (by fun_prop),
     map_infinitePi_infinitePi_of_inj (Sym2.map.injective f.injective)]
   simp only [Sym2.isDiag_map f.injective]
+
+/-- **Windows.** The window of `G(ℕ, p)` spanned by the first `n` labels is `G(Fin n, p)`. -/
+@[simp]
+theorem binomialRandom_map_restrictFin (n : ℕ) :
+    G(ℕ, p).map (fun G => G.restrictFin n) = G(Fin n, p) := by
+  have h : (fun G : SimpleGraph ℕ => G.restrictFin n) = SimpleGraph.comap Fin.valEmbedding := by
+    funext G
+    ext
+    simp
+  rw [h, binomialRandom_map_comap]
 
 /-- **Prescribed induced graphs.** Along an injection `f : V ↪ W` from a finite type, `G(W, p)`
 induces a prescribed graph `H` on `V` with probability `p ^ e(H) * (1 - p) ^ (C(|V|, 2) - e(H))`,

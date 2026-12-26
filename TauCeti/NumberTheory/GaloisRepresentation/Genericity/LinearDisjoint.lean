@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.GaloisRepresentation.Genericity.Restriction
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 import TauCeti.NumberTheory.Chebotarev.SplitsCompletely
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.GaloisClosure
 
 /-!
@@ -111,9 +112,8 @@ theorem IsDecomposedGeneric.infinite_setOf_isDecomposedGenericPrime_and_ncard_pr
   have hσN : IsArithFrobAt ℤ (AlgEquiv.restrictNormalHom N τ) (Q₀.under (𝓞 N)) := by
     rw [← hτN, ← isArithFrobAt_ringOfIntegers_rat_iff]
     exact ((isArithFrobAt_ringOfIntegers_rat_iff _ Q₀).mpr hσ).restrictNormal
-  refine (((Chebotarev.infinite_frobeniusPrimeSet ℚ Ω (ConjClasses.mk τ)).image
-    Rat.HeightOneSpectrum.absNorm_asIdeal_injective.injOn).sdiff
-      (Set.finite_singleton (ringChar k))).mono ?_
+  refine (Chebotarev.infinite_image_absNorm_frobeniusPrimeSet_sdiff (ConjClasses.mk τ)
+    (Set.finite_singleton (ringChar k))).mono ?_
   rintro _ ⟨⟨v, hv, rfl⟩, hvk⟩
   have hvN : v ∈ Chebotarev.frobeniusPrimeSet ℚ N
       (ConjClasses.mk (AlgEquiv.restrictNormalHom N τ)) :=

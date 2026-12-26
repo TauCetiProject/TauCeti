@@ -139,8 +139,8 @@ theorem hasAeProducts_hom_of_represents
       A.sectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
       μ p₁ p₂ p₃ k₁ k₂ k₃ := by
   refine SectionChartData.hasAeProducts_iff.2 fun α ξ ↦ ?_
-  obtain ⟨φ, hφ⟩ := exists_section_ae_eq_coord (A.hom (𝕜 := ℝ) h) μ p₁ k₁ α
-  obtain ⟨s, hs⟩ := exists_section_ae_eq_coord A μ p₂ k₂ ξ
+  obtain ⟨φ, hφ⟩ := exists_ae_eq_coord α
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord ξ
   obtain ⟨w, hw⟩ := H α ξ φ s hφ hs
   exact ⟨w, fun i ↦ (hw i).trans (chartProduct_hom_ae_eq_coord hφ hs i).symm⟩
 

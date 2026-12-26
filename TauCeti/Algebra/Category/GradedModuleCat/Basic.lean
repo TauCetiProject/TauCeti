@@ -47,6 +47,8 @@ graded algebras are formed in this category with this shift.
 * `TauCeti.GradedModuleCat.algebraModule_smul_eq_baseModule_smul`: the algebra and base
   scalar actions agree when the algebra is the base ring itself.
 * `TauCeti.GradedModuleCat.shift_functor_obj`: the shift autoequivalence sends `M` to `M{1}`.
+* `TauCeti.GradedModuleCat.eq_zero_of_forall_lt_piece_eq_bot_of_iso_shiftObj`: a nonzero
+  bounded-below graded module has no nontrivial self-shift.
 * `TauCeti.GradedModuleCat.mem_shiftObj_piece_iff` and
   `TauCeti.GradedModuleCat.mem_shift_inverse_obj_piece_iff`: `(M{n})ₚ = M_{p-n}` and
   `(M{-1})ₚ = M_{p+1}`.
@@ -130,6 +132,14 @@ theorem exists_least_piece_ne_bot (M : GradedModuleCat.{v} 𝒜) [Nontrivial M]
   obtain ⟨e, he, hmin⟩ := Int.exists_least_of_bdd (P := fun p ↦ M.grading.piece p ≠ ⊥)
     ⟨b, fun p hp ↦ not_lt.mp fun hlt ↦ hp (hb p hlt)⟩ ⟨d, fun h ↦ hne (by simpa [h] using hm)⟩
   exact ⟨e, he, fun p hp ↦ by_contra fun h ↦ (hmin p h).not_gt hp⟩
+
+/-- If the pieces of a graded module vanish below degree `b`, a homogeneous scalar of degree `i`
+kills every homogeneous vector of degree `j` with `i + j < b`. -/
+theorem smul_eq_zero_of_add_lt {M : GradedModuleCat.{v} 𝒜} {b : ℤ}
+    (hb : ∀ p < b, M.grading.piece p = ⊥) {a : A} {i : ℤ} (ha : a ∈ 𝒜 i) {m : M} {j : ℤ}
+    (hm : m ∈ M.grading.piece j) (hij : i + j < b) : a • m = 0 := by
+  have h := SetLike.GradedSMul.smul_mem (B := M.grading.piece) ha hm
+  rwa [vadd_eq_add, hb _ hij, Submodule.mem_bot] at h
 
 /-- A morphism of graded `𝒜`-modules: an `A`-linear map of degree zero. -/
 structure Hom (M N : GradedModuleCat.{v} 𝒜) where
@@ -367,6 +377,24 @@ theorem mem_shiftObj_piece_iff (n p : ℤ) (x : M) :
     x ∈ (M.shiftObj n).grading.piece p ↔ x ∈ M.grading.piece (p - n) := by
   simp [sub_eq_add_neg]
 
+/-- **A nonzero graded module vanishing below some degree is not isomorphic to a nontrivial shift
+of itself.** The lower bound is necessary: multiplication by `t⁻¹` identifies the graded Laurent
+polynomial ring `k[t,t⁻¹]` with its shift by one. -/
+theorem eq_zero_of_forall_lt_piece_eq_bot_of_iso_shiftObj (M : GradedModuleCat.{v} 𝒜)
+    [Nontrivial M] {b : ℤ} (hM : ∀ p < b, M.grading.piece p = ⊥) {n : ℤ}
+    (i : M ≅ M.shiftObj n) : n = 0 := by
+  obtain ⟨e, he, hlow⟩ := exists_least_piece_ne_bot M hM
+  have hsurj {X Y : GradedModuleCat.{v} 𝒜} (f : X ≅ Y) : Function.Surjective f.hom.hom :=
+    (toModuleCat.mapIso f).toLinearEquiv.surjective
+  by_contra hn
+  rcases lt_or_gt_of_ne hn with hn | hn
+  · -- `i` maps `M_{e+n} = 0` onto `(M{n})_{e+n} = M_e`.
+    exact he (by simpa using
+      piece_eq_bot_of_surjective i.hom (hsurj i) (e + n) (hlow _ (by omega)))
+  · -- The inverse maps `(M{n})_e = M_{e-n} = 0` onto `M_e`.
+    exact he (piece_eq_bot_of_surjective i.inv (hsurj i.symm) e
+      (by simpa using hlow (e + -n) (by omega)))
+
 /-- The shift `M ↦ M{n}` of graded modules, the identity on underlying linear maps.
 Its objects compute during type inference, agreeing with `shiftObj` in morphism types. -/
 @[expose, implicit_reducible]
@@ -448,6 +476,9 @@ def shiftFunctorEquivalence (n : ℤ) : GradedModuleCat.{v} 𝒜 ≌ GradedModul
 @[simp]
 theorem shiftFunctorEquivalence_functor (n : ℤ) :
     (shiftFunctorEquivalence 𝒜 n).functor = shiftFunctor n := (rfl)
+
+instance (n : ℤ) : (shiftFunctor (𝒜 := 𝒜) n).IsEquivalence :=
+  (shiftFunctorEquivalence 𝒜 n).isEquivalence_functor
 
 /-- The inverse functor of the internal-shift equivalence is shift by `-n`. -/
 @[simp]

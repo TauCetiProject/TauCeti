@@ -67,7 +67,7 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
 * `TauCeti.ofReal_pow_cpow` -- a principal power of a natural power of a nonnegative real
   multiplies the exponents.
 * `TauCeti.ofReal_cpow_conj` -- a principal power of a nonnegative real commutes with complex
-  conjugation of the exponent.
+  conjugation of the exponent; `TauCeti.ofNat_cpow_conj` is its case of a numeral base.
 * `TauCeti.cpow_sum` -- a principal power of a finite sum splits into a product for a nonzero
   complex base.
 * `TauCeti.ofReal_exp_cpow` -- a principal power of a positive real exponential is an exponential.
@@ -80,6 +80,7 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   exponential of `(c log n) s`.
 * `TauCeti.natCast_cpow_ofReal` -- at a real exponent `x`, the power `n ^ x` of a natural number
   is the real power `(n : ℝ) ^ x`.
+* `TauCeti.exists_cpow_neg_eq_of_ne_zero` -- for `0 < q ≠ 1`, every `u ≠ 0` is some `q ^ (-s)`.
 * `TauCeti.cpow_inv_cpow_of_arg_mem_Ioc` -- raising an inverse principal power recovers its
   base on a suitable sector.
 * `TauCeti.exists_analyticAt_pow_eq` -- near a nonzero point, a prescribed `k`-th root
@@ -110,6 +111,7 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   `(0, ∞)`, on `[0, ∞)`, and everywhere when `0 < s.re`.
 * `TauCeti.ofReal_cpow_mul_inv_mul_inv_cpow` -- for `a > 0` and `w` off the negative real axis,
   `a ^ s * (a⁻¹ * w⁻¹) ^ s = w ^ (-s)`.
+* `Complex.arg_cpow_nat_inv` -- the argument of the principal natural root.
 * `Complex.cpow_neg_mul_div_ofReal_cpow_add` -- cancel a principal power against a shifted
   power scaled by a nonnegative real, including at zero when the shift is nonzero.
 * `Complex.normSq_rpow` -- `normSq z ^ σ = ‖z‖ ^ (2 σ)`.
@@ -128,6 +130,10 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   `(t + x) ^ (-s)` tends to `0` as the real number `t` tends to `∞`.
 * `Complex.tendsto_natCast_cpow_neg_atTop` -- for `0 < re y`, `N ^ (-y)` tends to `0` along the
   natural numbers.
+* `Complex.tendsto_natCast_sub_div_natCast_cpow` -- for fixed `i` and any complex `s`,
+  `((n - i) / n) ^ s` tends to `1` along the natural numbers.
+* `Complex.tendsto_ofReal_cpow_nhds_zero` -- for `0 < re s`, `x ^ s` tends to `0` as the real
+  number `x` tends to `0`.
 * `Complex.continuousAt_neg_two_cpow_half_mul_inv`,
   `Complex.hasDerivAt_neg_two_cpow_half_mul_inv`,
   `Complex.tendsto_neg_two_cpow_half_mul_inv_atTop` -- continuity at `0`, derivative on `(0, ∞)` and
@@ -280,6 +286,12 @@ theorem ofReal_cpow_conj {r : ℝ} (hr : 0 ≤ r) (s : ℂ) :
     (r : ℂ) ^ conj s = conj ((r : ℂ) ^ s) := by
   rw [Complex.cpow_conj _ _ (by simp [arg_ofReal_of_nonneg hr, Real.pi_pos.ne]), conj_ofReal]
 
+/-- A principal complex power of a numeral base commutes with conjugation of the exponent:
+`(n : ℂ) ^ conj s = conj ((n : ℂ) ^ s)`, the case `r = n` of `TauCeti.ofReal_cpow_conj`. -/
+theorem ofNat_cpow_conj (n : ℕ) [n.AtLeastTwo] (s : ℂ) :
+    (ofNat(n) : ℂ) ^ conj s = conj ((ofNat(n) : ℂ) ^ s) := by
+  simpa using ofReal_cpow_conj (r := OfNat.ofNat n) (Nat.ofNat_nonneg _) s
+
 /-- A principal complex power with nonzero base takes a finite sum of exponents to the
 corresponding product. -/
 theorem cpow_sum {ι : Type*} {x : ℂ} (hx : x ≠ 0) (f : ι → ℂ) (s : Finset ι) :
@@ -317,6 +329,15 @@ theorem natCast_cpow_ofReal_mul {n : ℕ} (hn : n ≠ 0) (c : ℝ) (s : ℂ) :
 `(n : ℝ) ^ x`, regarded as a complex number. -/
 theorem natCast_cpow_ofReal (n : ℕ) (x : ℝ) : (n : ℂ) ^ (x : ℂ) = (((n : ℝ) ^ x : ℝ) : ℂ) := by
   rw [ofReal_cpow n.cast_nonneg, ofReal_natCast]
+
+/-- For `0 < q` with `q ≠ 1`, every nonzero complex number `u` is `q ^ (-s)` for some `s` with
+real part `-log ‖u‖ / log q`. -/
+theorem exists_cpow_neg_eq_of_ne_zero {q : ℝ} (hq₀ : 0 < q) (hq₁ : q ≠ 1) {u : ℂ} (hu : u ≠ 0) :
+    ∃ s : ℂ, (q : ℂ) ^ (-s) = u ∧ s.re = -Real.log ‖u‖ / Real.log q := by
+  refine ⟨-log u / (Real.log q : ℂ), ?_, ?_⟩
+  · rw [cpow_def_of_ne_zero (ofReal_ne_zero.2 hq₀.ne'), ← ofReal_log hq₀.le, neg_div, neg_neg,
+      mul_div_cancel₀ _ (ofReal_ne_zero.2 (Real.log_ne_zero_of_pos_of_ne_one hq₀ hq₁)), exp_log hu]
+  · rw [div_ofReal_re, neg_re, log_re]
 
 /-- The principal power `u ^ (r⁻¹ : ℝ)` raised to the real power `r` is again `u`, for a
 positive `r` and a base whose argument lies in the sector `(-(r * π), r * π]`.  The intermediate
@@ -724,6 +745,29 @@ end TauCeti
 
 namespace Complex
 
+/-- For a positive real scale `r`, multiplying `(rz)^s` by `r^{-2s}` gives `(z/r)^s`
+with principal powers, even on the branch cut. -/
+theorem ofReal_mul_cpow_mul_ofReal_cpow_neg_two_mul (z s : ℂ) {r : ℝ} (hr : 0 < r) :
+    (r * z) ^ s * (r : ℂ) ^ (-(2 * s)) = (z / r) ^ s := by
+  rw [ofReal_mul_cpow hr.le, TauCeti.div_ofReal_cpow hr.le, div_eq_mul_inv, ← cpow_neg,
+    mul_right_comm, ← cpow_add _ _ (ofReal_ne_zero.2 hr.ne')]
+  ring_nf
+
+/-- Taking a principal natural root divides the argument by the index, including on the
+negative real axis. For index zero both sides are zero. -/
+@[simp] theorem arg_cpow_nat_inv (z : ℂ) (n : ℕ) :
+    (z ^ ((n : ℂ)⁻¹)).arg = z.arg / n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  have h : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hn
+  have hpos := lt_of_lt_of_le zero_lt_one h
+  have hπ := le_mul_of_one_le_right Real.pi_pos.le h
+  have hphase : z.arg * (n : ℝ)⁻¹ ∈ Set.Ioc (-Real.pi) Real.pi := by
+    rw [← div_eq_mul_inv, Set.mem_Ioc, lt_div_iff₀ hpos, div_le_iff₀ hpos, neg_mul]
+    exact ⟨(neg_le_neg hπ).trans_lt (neg_pi_lt_arg z), (arg_le_pi z).trans hπ⟩
+  simpa only [ofReal_inv, ofReal_natCast, div_eq_mul_inv] using
+    TauCeti.arg_cpow_of_arg_mul_mem_Ioc hphase
+
 /-- Cancellation of a principal power against a shifted power scaled by a nonnegative real:
 `z^{−s} (z/r)^{s+t} = z^t/r^{s+t}`. At zero this holds when `t ≠ 0`. -/
 theorem cpow_neg_mul_div_ofReal_cpow_add (s t z : ℂ) {r : ℝ} (hr : 0 ≤ r)
@@ -748,6 +792,26 @@ theorem normSq_rpow (z : ℂ) (σ : ℝ) : normSq z ^ σ = ‖z‖ ^ (2 * σ) :=
 `x * x ^ (s - 1) = x ^ s`. -/
 theorem mul_cpow_sub_one {x : ℂ} (hx : x ≠ 0) (s : ℂ) : x * x ^ (s - 1) = x ^ s := by
   rw [cpow_sub _ _ hx, cpow_one, mul_div_cancel₀ _ hx]
+
+/-- The weight of the substitution `x = a y^{1/p}`: the Jacobian factor `a p⁻¹ y^{1/p − 1}` times
+the power `x^{α − 1}` is `(a^α / p) y^{α/p − 1}`.
+
+Adapted from B. Braams, `lean-DLMF`, `DLMF/Gamma/Multidimensional/Liouville.lean`. -/
+theorem ofReal_mul_cpow_mul_rpow_inv_sub_one {a p y : ℝ} (ha : a ≠ 0) (hy : 0 < y) (α : ℂ) :
+    ((a * p⁻¹ * y ^ (p⁻¹ - 1) : ℝ) : ℂ) * ((a * y ^ p⁻¹ : ℝ) : ℂ) ^ (α - 1) =
+      (a : ℂ) ^ α / p * (y : ℂ) ^ (α / p - 1) := by
+  have ha₀ : (a : ℂ) ≠ 0 := ofReal_ne_zero.2 ha
+  have hy₀ : (y : ℂ) ≠ 0 := ofReal_ne_zero.2 hy.ne'
+  simp only [ofReal_mul, mul_ofReal_cpow _ (Real.rpow_nonneg hy.le _),
+    ← cpow_mul_ofReal_nonneg hy.le]
+  rw [ofReal_cpow hy.le]
+  push_cast
+  have hY : (y : ℂ) ^ ((p : ℂ)⁻¹ - 1 : ℂ) * (y : ℂ) ^ ((p : ℂ)⁻¹ * (α - 1)) =
+      (y : ℂ) ^ (α / p - 1) := by
+    rw [← cpow_add _ _ hy₀]
+    ring_nf
+  rw [← mul_cpow_sub_one ha₀ α, ← hY]
+  ring
 
 /-- For `t > 0` and every complex `w`, `t (t²)^w = t^{2w+1}`. -/
 theorem ofReal_mul_ofReal_sq_cpow {t : ℝ} (ht : 0 < t) (w : ℂ) :
@@ -819,6 +883,26 @@ theorem tendsto_natCast_cpow_neg_atTop {y : ℂ} (hy : 0 < y.re) :
   refine ((tendsto_rpow_neg_atTop hy).comp tendsto_natCast_atTop_atTop).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with N hN
   rw [norm_natCast_cpow_of_pos hN, neg_re, Function.comp_apply]
+
+/-- For a fixed shift `i` and any complex `s`, `((n - i) / n) ^ s` tends to `1` along the natural
+numbers `n`. -/
+theorem tendsto_natCast_sub_div_natCast_cpow (s : ℂ) (i : ℕ) :
+    Tendsto (fun n : ℕ => (((n - i : ℕ) : ℂ) / n) ^ s) atTop (𝓝 1) := by
+  have hq : Tendsto (fun n : ℕ => ((n - i : ℕ) : ℝ) / n) atTop (𝓝 1) := by
+    have h := (tendsto_const_div_atTop_nhds_zero_nat (i : ℝ)).const_sub (1 : ℝ)
+    rw [sub_zero] at h
+    refine h.congr' ?_
+    filter_upwards [eventually_ge_atTop i, eventually_ne_atTop 0] with n hi hn
+    have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+    rw [Nat.cast_sub hi]
+    field_simp
+  simpa using hq.ofReal.cpow (tendsto_const_nhds (x := s)) (by simp)
+
+/-- For `0 < re s`, `x ^ s` tends to `0` as the real number `x` tends to `0`. -/
+theorem tendsto_ofReal_cpow_nhds_zero {s : ℂ} (hs : 0 < s.re) :
+    Tendsto (fun x : ℝ => (x : ℂ) ^ s) (𝓝 0) (𝓝 0) := by
+  simpa [zero_cpow (ne_zero_of_re_pos hs)] using
+    (continuousAt_ofReal_cpow_const 0 s (Or.inl hs)).tendsto
 
 /-- The function `t ↦ -2 (t + x)^(1/2) (t + y)⁻¹` is continuous at `0`, even when
 `x = 0` (as `re (1/2) > 0`). -/

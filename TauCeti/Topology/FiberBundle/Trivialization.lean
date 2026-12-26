@@ -61,14 +61,21 @@ fibre is a bijection onto the base.
   `Bundle.Trivialization.transFiberHomeomorph_symm_apply`: changing the fibre of a trivialization
   along a homeomorphism `h` keeps its base set, and its inverse applies `h.symm` to the fibre
   coordinate first.
+* `Bundle.Trivialization.piecewiseLe_apply_of_le`: over a linearly ordered base, the
+  trivialization `e.piecewiseLe e' a He He'` glued at `a` agrees with `e` over `Iic a`.
 * `Bundle.Trivialization.op_smul_symm`, `Bundle.Trivialization.op_smul_symm_one`,
   `Bundle.Trivialization.op_snd_smul_symm_one`, and `Bundle.Trivialization.op_inv_mul_smul`: for a
   right-equivariant trivialization, the inverse turns right multiplication into the right action,
   recovers points over `e.baseSet` from the unit section, and transports points in the same fibre.
+* `Bundle.Trivialization.snd_smul_symm_one`: the left-action counterpart of
+  `Bundle.Trivialization.op_snd_smul_symm_one`, recovering points over `e.baseSet` from the unit
+  section of a left-equivariant trivialization.
 * `Bundle.Trivialization.symm_mk_coordChange`: the inverse of `e₂` undoes the coordinate change
   from `e₁` to `e₂`, landing on the point with the original fibre coordinate in `e₁`.
 * `Bundle.Trivialization.equivAt`: a trivialization as an equivalence between the fibre over a
   point of its base set and the model fibre.
+* `Bundle.Trivialization.snd_apply_symm_eventuallyEq`: the local section with fibre coordinates
+  `g` in a trivialization has fibre coordinates `g` near each point of the base set.
 * `Bundle.Trivialization.isOpen_sheet`: for a trivialization with discrete fibre of a map,
   the sheet of a given index over an open subset of the base set is open.
 * `Bundle.Trivialization.map_mem_sheet_iff`, `Bundle.Trivialization.map_symm_eq_of_mem_sheet`:
@@ -212,6 +219,12 @@ theorem transFiberHomeomorph_symm_apply {F' : Type*} [TopologicalSpace F']
       e.toOpenPartialHomeomorph.symm (x.1, h.symm x.2) :=
   (rfl)
 
+/-- The trivialization `e.piecewiseLe e' a He He'` agrees with `e` over the points `proj z ≤ a`. -/
+theorem piecewiseLe_apply_of_le [LinearOrder B] [OrderTopology B] (e e' : Trivialization F proj)
+    {a : B} (He : a ∈ e.baseSet) (He' : a ∈ e'.baseSet) {z : Z} (hz : proj z ≤ a) :
+    e.piecewiseLe e' a He He' z = e z := by
+  simp [piecewiseLe, piecewiseLeOfEq, Trivialization.piecewise, hz]
+
 /-- For a trivialization `e` of `proj`, the preimage of an open subset of `e.baseSet` is open. -/
 theorem isOpen_preimage (e : Trivialization F proj) {s : Set B} (hs : IsOpen s)
     (hsub : s ⊆ e.baseSet) : IsOpen (proj ⁻¹' s) := by
@@ -273,6 +286,29 @@ theorem op_snd_smul_symm_one {G : Type*} [TopologicalSpace G] [MulOneClass G] [S
     {p : Z} (hp : proj p ∈ e.baseSet) :
     op (e p).2 • e.toOpenPartialHomeomorph.symm (proj p, 1) = p :=
   (e.op_smul_symm_one hproj he hp (e p).2).trans (e.symm_apply_mk_proj (e.mem_source.2 hp))
+
+/-- Over the base set of a trivialization `e` whose fibre coordinate intertwines a left scalar
+multiplication on `Z` preserving `proj` with left multiplication on `G`, every point `p` is
+recovered by acting on the unit section `e.toOpenPartialHomeomorph.symm (proj p, 1)` by its fibre
+coordinate `(e p).2`. This is the counterpart for left actions of
+`Bundle.Trivialization.op_snd_smul_symm_one`. -/
+theorem snd_smul_symm_one {G : Type*} [TopologicalSpace G] [MulOneClass G] [SMul G Z]
+    (e : Trivialization G proj)
+    (hproj : ∀ (g : G) (p : Z), proj (g • p) = proj p)
+    (he : ∀ (g : G) (p : Z), proj p ∈ e.baseSet → (e (g • p)).2 = g * (e p).2)
+    {p : Z} (hp : proj p ∈ e.baseSet) :
+    (e p).2 • e.toOpenPartialHomeomorph.symm (proj p, 1) = p := by
+  have hw : proj (e.toOpenPartialHomeomorph.symm (proj p, 1)) = proj p := e.proj_symm_apply' hp
+  have hgw : proj ((e p).2 • e.toOpenPartialHomeomorph.symm (proj p, 1)) = proj p :=
+    (hproj _ _).trans hw
+  have hs : (e p).2 • e.toOpenPartialHomeomorph.symm (proj p, 1) ∈ e.source := by
+    rw [e.mem_source, hgw]
+    exact hp
+  have hw' : proj (e.toOpenPartialHomeomorph.symm (proj p, 1)) ∈ e.baseSet := by
+    rw [hw]
+    exact hp
+  rw [← e.symm_apply_mk_proj hs, hgw, he _ _ hw', e.apply_symm_apply' hp, mul_one,
+    e.symm_apply_mk_proj (e.mem_source.2 hp)]
 
 /-- Over the base set of a right-equivariant trivialization `e`, acting on `p` by
 `(e p).2⁻¹ * (e q).2` sends `p` to `q` whenever `proj p = proj q`. -/
@@ -553,6 +589,12 @@ theorem continuousAt_totalSpaceMk_symm (e : Trivialization F (π F E)) {b : B} (
     (v : F) : ContinuousAt (fun x ↦ TotalSpace.mk' F x (e.symm x v)) b :=
   (e.continuousAt_symm_prodMk_left hb).congr_of_eventuallyEq
     (mem_of_superset (e.open_baseSet.mem_nhds hb) fun _ hx ↦ e.mk_symm hx v)
+
+/-- The local section with fibre coordinates `g` in a trivialization has fibre coordinates `g` near
+each point of the base set. -/
+theorem snd_apply_symm_eventuallyEq (e : Trivialization F (π F E)) {b : B} (hb : b ∈ e.baseSet)
+    (g : B → F) : (fun x ↦ (e ⟨x, e.symm x (g x)⟩).2) =ᶠ[𝓝 b] g :=
+  eventually_of_mem (e.open_baseSet.mem_nhds hb) fun x hx ↦ by simp [e.apply_mk_symm hx]
 
 end CoordChange
 

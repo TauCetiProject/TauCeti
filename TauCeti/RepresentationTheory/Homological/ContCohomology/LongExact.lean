@@ -45,6 +45,10 @@ to the inclusion, puts it back into the continuous cocycles.
 * `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta0_surjective_of_subsingleton` and
   `explicitDelta1_bijective_of_subsingleton`: when `H¹(G, B)` and `H²(G, B)` vanish, `δ⁰` is onto
   and `δ¹` is bijective.
+* `TauCeti.ContCohomology.DiscreteShortExact.explicitCoeff2_proj_injective_iff` and
+  `nsmul_H2_injective_iff_explicitDelta1_surjective`: `H²(G, B) → H²(G, C)` is injective exactly
+  when `δ¹` is onto; when `B → C` is multiplication by `n` on `B`, this says when multiplication
+  by `n` is injective on `H²(G, B)`.
 * `TauCeti.ContCohomology.DiscreteShortExact.explicitCoeff0_surjective_of_subsingleton`: when
   `H¹(G, A)` vanishes, `H⁰(G, B) → H⁰(G, C)` is onto.
 * `TauCeti.ContCohomology.DiscreteShortExact.ker_explicitDelta0_comp`,
@@ -100,20 +104,6 @@ private theorem explicitCoeff2_eq_of_apply [ContinuousMul G] (f : M →+[G] N) (
   refine congrArg (fun z : Z2 G N => (z : H2 G N)) (Subtype.ext (funext fun p => ?_))
   exact (cocyclesMap2_apply G M G N (ContinuousMonoidHom.id G) (f : M →+ N) hf
     (fun g m => f.map_smul g m) c p.1 p.2).trans (h p).symm
-
-/-- A class dies under a coefficient map exactly when its image cochain is a coboundary. -/
-private theorem explicitCoeff1_eq_zero_iff (f : M →+[G] N) (hf : Continuous f) (c : Z1 G M) :
-    explicitCoeff1 G M f hf (c : H1 G M) = 0 ↔
-      ∃ n : N, ∀ g : G, g • n - n = f ((c : G → M) g) := by
-  rw [explicitCoeff1_mk, H1pi_eq_zero_iff]
-  constructor
-  · intro hmem
-    obtain ⟨n, hn⟩ := mem_B1_iff.1 hmem
-    exact ⟨n, fun g => (hn g).trans (cocyclesMap1_apply G M G N (ContinuousMonoidHom.id G)
-      (f : M →+ N) hf (fun g m => f.map_smul g m) c g)⟩
-  · rintro ⟨n, hn⟩
-    exact mem_B1_iff.2 ⟨n, fun g => (hn g).trans (cocyclesMap1_apply G M G N
-      (ContinuousMonoidHom.id G) (f : M →+ N) hf (fun g m => f.map_smul g m) c g).symm⟩
 
 /-- The degree-`2` counterpart of `explicitCoeff1_eq_zero_iff`; the primitive is continuous, `B²`
 being the image of the continuous `1`-cochains. -/
@@ -285,7 +275,7 @@ private theorem ker_coeff1_le_range_delta0 :
   induction x using QuotientAddGroup.induction_on with
   | _ a =>
     intro hx
-    obtain ⟨b, hb⟩ := (explicitCoeff1_eq_zero_iff G S.inclDistribMulActionHom
+    obtain ⟨b, hb⟩ := (explicitCoeff1_eq_zero_iff G A S.inclDistribMulActionHom
       continuous_of_discreteTopology a).1 (AddMonoidHom.mem_ker.1 hx)
     have hab : ∀ g : G, S.incl ((a : G → A) g) = g • b - b := fun g => by
       rw [← inclDistribMulActionHom_apply]
@@ -333,7 +323,7 @@ private theorem ker_coeff1_le_range_coeff1 :
   induction x using QuotientAddGroup.induction_on with
   | _ e =>
     intro hx
-    obtain ⟨c₀, hc₀⟩ := (explicitCoeff1_eq_zero_iff G S.projDistribMulActionHom
+    obtain ⟨c₀, hc₀⟩ := (explicitCoeff1_eq_zero_iff G B S.projDistribMulActionHom
       continuous_of_discreteTopology e).1 (AddMonoidHom.mem_ker.1 hx)
     obtain ⟨b₀, hb₀⟩ := S.proj_surjective c₀
     have hd0 : d0 G B b₀ ∈ B1 G B := mem_B1_iff.2 ⟨b₀, fun g => (d0_apply b₀ g).symm⟩
@@ -561,7 +551,35 @@ theorem explicitLongExact_H2B :
       (explicitCoeff2 G B S.projDistribMulActionHom continuous_of_discreteTopology).ker :=
   le_antisymm S.range_coeff2_le_ker_coeff2 S.ker_coeff2_le_range_coeff2
 
+/-- **The projection is injective on `H²` exactly when `δ¹` is onto.** Both conditions say that
+`H²(G, A) → H²(G, B)` is zero. -/
+theorem explicitCoeff2_proj_injective_iff :
+    Function.Injective
+        (explicitCoeff2 G B S.projDistribMulActionHom continuous_of_discreteTopology) ↔
+      Function.Surjective S.explicitDelta1 := by
+  rw [← AddMonoidHom.ker_eq_bot_iff, ← S.explicitLongExact_H2B, AddMonoidHom.range_eq_bot_iff,
+    ← AddMonoidHom.ker_eq_top_iff, ← S.explicitLongExact_H2A, AddMonoidHom.range_eq_top]
+
 end DegreeTwo
+
+/-! ### Multiplication by an integer on `H²` -/
+
+/-- **Multiplication by `n` on `H²` and the connecting map.** Let `0 → A → B → B → 0` be a short
+exact sequence of discrete `G`-modules whose second map is multiplication by `n`. Then
+multiplication by `n` is injective on `H²(G, B)` exactly when the connecting map
+`H¹(G, B) → H²(G, A)` is surjective. -/
+theorem nsmul_H2_injective_iff_explicitDelta1_surjective
+    {G : Type u} [Group G] [TopologicalSpace G] [ContinuousMul G]
+    {A : Type vA} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
+    [DistribMulAction G A] [ContinuousSMul G A]
+    {B : Type vB} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
+    [DistribMulAction G B] [ContinuousSMul G B]
+    (S : DiscreteShortExact G A B B) {n : ℕ} (hS : ∀ b, S.proj b = n • b) :
+    Function.Injective (fun x : H2 G B ↦ n • x) ↔ Function.Surjective S.explicitDelta1 := by
+  rw [← S.explicitCoeff2_proj_injective_iff]
+  exact iff_of_eq (congrArg Function.Injective (funext fun x ↦
+    (explicitCoeff2_eq_nsmul G B S.projDistribMulActionHom continuous_of_discreteTopology
+      (fun b ↦ (S.projDistribMulActionHom_apply b).trans (hS b)) x).symm))
 
 /-! ### An acyclic middle term
 

@@ -11,19 +11,18 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import TauCeti.Analysis.Holder.CompLinear
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Planar
 import TauCeti.Analysis.Sobolev.Local.Wkp
-import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Sobolev.WeakDeriv.ContinuousRepresentative
 import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 
 /-!
 # Higher-order Morrey embedding for local Sobolev maps on planar domains
 
-Let `Ω ⊆ ℂ` be open, let `F` be a finite-dimensional real normed space, let `2 < p ≤ ∞` and let
-`k ≥ 0`. This file proves that a map `u ∈ W^{k+1,p}_loc(Ω, F)`, in the sense of
-`TauCeti.MemWkpLoc p Ω (k + 1)`, agrees almost everywhere on `Ω` with a map `g` of class `Cᵏ` on
-`Ω`, whose first derivative is a weak derivative of `u` (for `k ≥ 1`) and whose `k`-th derivative
-lies in `W^{1,p}_loc` and is Hölder continuous with exponent `α = 1 - 2 / p` on compact subsets of
-`Ω`, with the local bound
+Let `Ω ⊆ ℂ` be open, let `F` be a real normed space (a Banach space, since weak derivatives force
+completeness), let `2 < p ≤ ∞` and let `k ≥ 0`. This file proves that a map
+`u ∈ W^{k+1,p}_loc(Ω, F)`, in the sense of `TauCeti.MemWkpLoc p Ω (k + 1)`, agrees almost
+everywhere on `Ω` with a map `g` of class `Cᵏ` on `Ω`, whose first derivative is a weak derivative
+of `u` (for `k ≥ 1`) and whose `k`-th derivative lies in `W^{1,p}_loc` and is Hölder continuous
+with exponent `α = 1 - 2 / p` on compact subsets of `Ω`, with the local bound
 
 `‖Dᵏg(x) - Dᵏg(y)‖ ≤ C ‖D(Dᵏg)‖_{Lᵖ(B(x, 2|x - y|))} |x - y|^α`
 whenever `closedBall x (2|x - y|) ⊆ Ω`.
@@ -45,8 +44,7 @@ derivative of `u` lying in the preceding local Sobolev class
 (`TauCeti.MemWkpLoc.hasWeakFDerivOn_fderiv_of_contDiffOn`), so by induction `iteratedFDeriv ℝ k g`
 lies in `W^{1,p}_loc` (`TauCeti.MemWkpLoc.iteratedFDeriv_of_contDiffOn`). The order-one
 estimates then apply to it. These two derivative results hold for every `p` and live in
-`TauCeti.Analysis.Sobolev.Local.Basic`. The finite-dimensionality of the space of `k`-multilinear
-maps needed by the order-one estimates is `ContinuousMultilinearMap.instModuleFinite`.
+`TauCeti.Analysis.Sobolev.Local.Basic`.
 
 ## Main declarations
 
@@ -85,8 +83,6 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞}
 
 /-! ### Morrey's embedding at higher order -/
 
-variable [FiniteDimensional ℝ F]
-
 /-- **Morrey's embedding `W^{k+1,p}_loc ⊆ Cᵏ` for `p > 2`.** A map `u ∈ MemWkpLoc p Ω (k + 1)`
 agrees almost everywhere on `Ω` with a map `g` that is `Cᵏ` on `Ω`. For `k ≥ 1` the classical
 derivative of `g` is a weak derivative of `u`
@@ -97,6 +93,7 @@ theorem MemWkpLoc.exists_contDiffOn_ae_eq (hp : 2 < p) (hu : MemWkpLoc p Ω (k +
     ∃ g : ℂ → F, ContDiffOn ℝ k g Ω ∧ u =ᵐ[volume.restrict Ω] g := by
   induction k generalizing F with
   | zero =>
+    have := hu.completeSpace
     refine ⟨preciseRepresentative volume u, ?_, ?_⟩
     · simpa using hu.continuousOn_preciseRepresentative hp
     · exact hu.memLpLoc.ae_eq_preciseRepresentative (one_le_two.trans hp.le)
@@ -126,6 +123,7 @@ private theorem iteratedFDeriv_memWkpLoc_one_and_eqOn (hu : MemWkpLoc p Ω (k + 
     (hg : ContDiffOn ℝ k g Ω) (hug : u =ᵐ[volume.restrict Ω] g) :
     MemWkpLoc p Ω 1 (iteratedFDeriv ℝ k g) ∧
       EqOn (preciseRepresentative volume (iteratedFDeriv ℝ k g)) (iteratedFDeriv ℝ k g) Ω := by
+  have := hu.completeSpace
   have h1 := hu.iteratedFDeriv_of_contDiffOn (by rw [Opens.interior_coe])
     (by rwa [Opens.interior_coe]) hug
   have hcont : ContinuousOn (iteratedFDeriv ℝ k g) Ω :=
@@ -218,6 +216,7 @@ theorem MemWkpLoc.exists_contDiffOn_holderOnWith_iteratedFDeriv_ball_basis {q : 
         ∃ g : ℂ → F, ContDiffOn ℝ j g (ball c s) ∧ u =ᵐ[volume.restrict (ball c s)] g ∧
           ∀ i ≤ j, (∀ z ∈ ball c s, ‖iteratedFDeriv ℝ i g z‖ ≤ K * ∑ l, ‖v l‖) ∧
             HolderOnWith (K * ∑ l, ‖v l‖₊) (1 - 2 / q) (iteratedFDeriv ℝ i g) (ball c s) := by
+  have : FiniteDimensional ℝ F := b.finiteDimensional_of_finite
   obtain ⟨K, hK⟩ := exists_contDiffOn_holderOnWith_iteratedFDeriv_ball (j := j) hq c s
   -- Coordinates `ℓ l` and the inverse maps `A l : t ↦ t • b l`.
   set ℓ : ι → F →L[ℝ] ℝ := fun l => (b.coord l).toContinuousLinearMap

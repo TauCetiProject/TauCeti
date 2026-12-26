@@ -31,6 +31,12 @@ submersion `(x, g) ↦ t g` defined on pairs of an object `x` and an arrow `g` o
 When the target map of `D` is a local homeomorphism, as for an étale groupoid, the continuous local
 choices exist as soon as `F` is essentially surjective and its object map is a local
 homeomorphism (`CategoryTheory.Functor.isTopologicallyEssSurj_of_isLocalHomeomorph`).
+Conversely, a topologically essentially surjective functor into a groupoid is essentially
+surjective (`CategoryTheory.Functor.IsTopologicallyEssSurj.essSurj`). When every object of `C`
+has a compact neighbourhood, the continuous local choices also reach compact sets from compact
+sets: every compact set `K` of objects of `D` lies in the targets of arrows out of the image of a
+compact set of objects of `C`
+(`CategoryTheory.Functor.IsTopologicallyEssSurj.exists_isCompact_forall_mem_exists_nonempty_hom`).
 
 Topological essential equivalences compose
 (`CategoryTheory.Functor.IsTopologicalEssentialEquivalence.comp`), when the last category is a
@@ -120,6 +126,35 @@ theorem isTopologicallyEssSurj_of_isLocalHomeomorph [IsGroupoid D]
   · have := φ.right_inv hy'φ
     rw [← hφ] at this
     exact this
+
+omit [TopologicalSpace (Quiver.Total C)] in
+/-- A topologically essentially surjective functor into a groupoid is essentially surjective: the
+local choice at `y` itself gives an arrow `F (c y) ⟶ y`, which is an isomorphism. -/
+theorem IsTopologicallyEssSurj.essSurj [IsGroupoid D] {F : C ⥤ D}
+    (hF : F.IsTopologicallyEssSurj) : F.EssSurj where
+  mem_essImage y := by
+    obtain ⟨c, α, -, -, hα⟩ := hF.exists_local_section y
+    obtain ⟨hl, hr⟩ := hα.self_of_nhds
+    exact ⟨c y, ⟨asIso (Quiver.homOfEq (α y).hom hl hr)⟩⟩
+
+omit [TopologicalSpace (Quiver.Total C)] in
+/-- **Compact sets of objects are reached from compact sets of preimages.** Let `F : C ⥤ D` be
+topologically essentially surjective, where every object of `C` has a compact neighbourhood. For
+every compact set `K` of objects of `D` there is a compact set `K'` of objects of `C` such that
+every object of `K` is the target of an arrow out of the image of some object of `K'`. -/
+theorem IsTopologicallyEssSurj.exists_isCompact_forall_mem_exists_nonempty_hom
+    [WeaklyLocallyCompactSpace C] {F : C ⥤ D} (hF : F.IsTopologicallyEssSurj) {K : Set D}
+    (hK : IsCompact K) :
+    ∃ K' : Set C, IsCompact K' ∧ ∀ y ∈ K, ∃ x ∈ K', Nonempty (F.obj x ⟶ y) := by
+  choose c α hc _ hα using hF.exists_local_section
+  choose W hW hWc using fun y ↦ exists_compact_mem_nhds (c y y)
+  -- Near `y`, the local choice at `y` has its object in the compact neighbourhood `W y`.
+  obtain ⟨t, -, hKt⟩ := hK.elim_nhds_subcover
+    (fun y ↦ {y' | c y y' ∈ W y ∧ (α y y').left = F.obj (c y y') ∧ (α y y').right = y'})
+    fun y _ ↦ ((hc y).eventually_mem (hWc y)).and (hα y)
+  refine ⟨⋃ y ∈ t, W y, t.isCompact_biUnion fun y _ ↦ hW y, fun y' hy' ↦ ?_⟩
+  obtain ⟨y, hyt, hWy, hl, hr⟩ := Set.mem_iUnion₂.1 (hKt hy')
+  exact ⟨c y y', Set.mem_iUnion₂.2 ⟨y, hyt, hWy⟩, ⟨Quiver.homOfEq (α y y').hom hl hr⟩⟩
 
 section Comp
 

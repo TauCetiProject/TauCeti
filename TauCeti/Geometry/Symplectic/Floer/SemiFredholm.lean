@@ -208,6 +208,20 @@ theorem IsCylindricalNearEnds.eventually_atBot
   exact ⟨hcyl.almostComplex_eq_of_le_neg w hw.le,
     hcyl.hamiltonianS_eq_zero w fun h ↦ h.1.not_ge hw.le, hcyl.hamiltonianT_eq_of_le_neg w hw.le⟩
 
+/-- Far out on the positive end, Floer data cylindrical near the ends are those `(0, H₊_t)` of a
+Floer trajectory. -/
+theorem IsCylindricalNearEnds.eventually_atTop_hamiltonian_eq
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u) :
+    ∀ᶠ s in atTop, ∀ t, Ks (s, t) = 0 ∧ Kt (s, t) = Hp t :=
+  hcyl.eventually_atTop.mono fun _ hs t ↦ ((hs t).self_of_nhds).2
+
+/-- Far out on the negative end, Floer data cylindrical near the ends are those `(0, H₋_t)` of a
+Floer trajectory. -/
+theorem IsCylindricalNearEnds.eventually_atBot_hamiltonian_eq
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u) :
+    ∀ᶠ s in atBot, ∀ t, Ks (s, t) = 0 ∧ Kt (s, t) = Hm t :=
+  hcyl.eventually_atBot.mono fun _ hs t ↦ ((hs t).self_of_nhds).2
+
 /-- The data `(J₋, H₋)` of the negative end of Floer data cylindrical near the ends are the slices
 of `(J, K_t)` at `s = -R`; so they are `Cⁿ` (with `Cᵐ` Hamiltonian) when `J` is `Cⁿ` and `K_t` is
 `Cᵐ` on the whole cylinder. -/
@@ -237,6 +251,68 @@ theorem IsCylindricalNearEnds.contDiff_endData_pos {n m : WithTop ℕ∞}
   obtain rfl : Hp = fun t ↦ Kt (R, t) :=
     funext fun t ↦ (hcyl.hamiltonianT_eq_of_le (R, t) le_rfl).symm
   exact ⟨contDiff_comp_prodMap_prodMk_right hJ R, contDiff_comp_prodMap_prodMk_right hKt R⟩
+
+/-- The Hamiltonian `H₋` of the negative end of Floer data cylindrical near the ends has period one
+when `K_t` has period one in `t`. -/
+theorem IsCylindricalNearEnds.periodic_hamiltonian_neg
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hKt : ∀ s t, Kt (s, t + 1) = Kt (s, t)) : Periodic Hm 1 := fun t ↦ by
+  have hH (t : ℝ) : Kt (-R, t) = Hm t := hcyl.hamiltonianT_eq_of_le_neg (-R, t) le_rfl
+  rw [← hH, ← hH, hKt]
+
+/-- The Hamiltonian `H₊` of the positive end of Floer data cylindrical near the ends has period one
+when `K_t` has period one in `t`. -/
+theorem IsCylindricalNearEnds.periodic_hamiltonian_pos
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hKt : ∀ s t, Kt (s, t + 1) = Kt (s, t)) : Periodic Hp 1 := fun t ↦ by
+  have hH (t : ℝ) : Kt (R, t) = Hp t := hcyl.hamiltonianT_eq_of_le (R, t) le_rfl
+  rw [← hH, ← hH, hKt]
+
+/-- The almost complex structures `J₋` of the negative end of Floer data cylindrical near the ends
+have period one when `J` has period one in `t`. -/
+theorem IsCylindricalNearEnds.periodic_almostComplex_neg
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hJ : ∀ s t, J (s, t + 1) = J (s, t)) : Periodic Jm 1 := fun t ↦ by
+  have hJ' (t : ℝ) : J (-R, t) = Jm t := hcyl.almostComplex_eq_of_le_neg (-R, t) le_rfl
+  rw [← hJ', ← hJ', hJ]
+
+/-- The almost complex structures `J₊` of the positive end of Floer data cylindrical near the ends
+have period one when `J` has period one in `t`. -/
+theorem IsCylindricalNearEnds.periodic_almostComplex_pos
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hJ : ∀ s t, J (s, t + 1) = J (s, t)) : Periodic Jp 1 := fun t ↦ by
+  have hJ' (t : ℝ) : J (R, t) = Jp t := hcyl.almostComplex_eq_of_le (R, t) le_rfl
+  rw [← hJ', ← hJ', hJ]
+
+variable {ω : SymplecticForm V} {B : Set V}
+
+/-- The almost complex structures `J₋` of the negative end are tamed by `ω` on `B` when `J` is. -/
+theorem IsCylindricalNearEnds.tames_almostComplex_neg
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hJ : ∀ z, ∀ x ∈ B, ω.Tames (J z x)) : ∀ t, ∀ x ∈ B, ω.Tames (Jm t x) :=
+  fun t x hx ↦ hcyl.almostComplex_eq_of_le_neg (-R, t) le_rfl ▸ hJ (-R, t) x hx
+
+/-- The almost complex structures `J₊` of the positive end are tamed by `ω` on `B` when `J` is. -/
+theorem IsCylindricalNearEnds.tames_almostComplex_pos
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hJ : ∀ z, ∀ x ∈ B, ω.Tames (J z x)) : ∀ t, ∀ x ∈ B, ω.Tames (Jp t x) :=
+  fun t x hx ↦ hcyl.almostComplex_eq_of_le (R, t) le_rfl ▸ hJ (R, t) x hx
+
+/-- The almost complex structures `J₋` of the negative end are compatible with `ω` on `B` when `J`
+is. -/
+theorem IsCylindricalNearEnds.compatible_almostComplex_neg
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hJ : ∀ z, ∀ x ∈ B, ω.Compatible (J z x)) :
+    ∀ t, ∀ x ∈ B, ω.Compatible (Jm t x) :=
+  fun t x hx ↦ hcyl.almostComplex_eq_of_le_neg (-R, t) le_rfl ▸ hJ (-R, t) x hx
+
+/-- The almost complex structures `J₊` of the positive end are compatible with `ω` on `B` when `J`
+is. -/
+theorem IsCylindricalNearEnds.compatible_almostComplex_pos
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hJ : ∀ z, ∀ x ∈ B, ω.Compatible (J z x)) :
+    ∀ t, ∀ x ∈ B, ω.Compatible (Jp t x) :=
+  fun t x hx ↦ hcyl.almostComplex_eq_of_le (R, t) le_rfl ▸ hJ (R, t) x hx
 
 end TauCeti.Floer
 

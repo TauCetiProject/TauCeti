@@ -37,6 +37,8 @@ conormal pairings `y ↦ matrixBilinearForm (a y) η (∇ ψ y)`.
   coefficient field with Hölder bilinear forms are Hölder with the same constant.
 * `HolderOnWith.matrixBilinearForm_const_smul`: scaling the coefficient field by `c` scales the
   Hölder constant of its bilinear forms by `‖c‖`.
+* `LipschitzOnWith.matrixBilinearForm_inv_smul_of_le_mul`: dividing a coefficient field whose
+  bilinear forms are `K`-Lipschitz, `K ≤ M λ`, by `λ` gives bilinear forms that are `M`-Lipschitz.
 * `TauCeti.PDE.lipschitzOnWith_matrixBilinearForm_of_norm_fderiv_le`: entries with derivatives
   bounded by `B` on a convex set give a bilinear form that is Lipschitz there, with constant
   `∑ᵢⱼ B`.
@@ -139,6 +141,18 @@ theorem _root_.HolderOnWith.matrixBilinearForm_const_smul {X : Type*} [PseudoMet
     _ = ((K * ‖c‖₊ : ℝ≥0) : ℝ) * dist x y ^ (α : ℝ) := by
         rw [NNReal.coe_mul, coe_nnNorm]
         ring
+
+/-- If the bilinear forms of a coefficient field `a` are `K`-Lipschitz on `s` with `K ≤ M λ` for
+some `λ > 0`, then those of `λ⁻¹ • a` are `M`-Lipschitz on `s`. This is the Lipschitz bound after
+normalizing the lower ellipticity constant to `1`. -/
+theorem _root_.LipschitzOnWith.matrixBilinearForm_inv_smul_of_le_mul {X : Type*}
+    [PseudoMetricSpace X] {a : X → Matrix n n ℝ} {s : Set X} {K : ℝ≥0} {lam M : ℝ}
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) s) (hlam : 0 < lam)
+    (hKM : (K : ℝ) ≤ M * lam) :
+    LipschitzOnWith M.toNNReal (fun x => matrixBilinearForm ((lam⁻¹ • a) x)) s := by
+  refine (holderOnWith_one.1 (hK.holderOnWith.matrixBilinearForm_const_smul lam⁻¹)).weaken ?_
+  rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnNorm, Real.norm_of_nonneg (inv_nonneg.2 hlam.le)]
+  exact ((mul_inv_le_iff₀ hlam).2 hKM).trans (Real.le_coe_toNNReal M)
 
 /-- The entries `x ↦ a(x)ᵢⱼ` of a coefficient field that is `α`-Hölder on `s` with constant `K` as
 a bilinear form are `α`-Hölder on `s` with constant `K`. -/

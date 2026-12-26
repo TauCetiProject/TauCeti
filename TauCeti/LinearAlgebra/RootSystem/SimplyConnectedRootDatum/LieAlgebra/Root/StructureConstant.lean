@@ -44,6 +44,7 @@ to the Chevalley commutator formula for the root subgroups `x_α(u) = Σₙ uⁿ
 * `TauCeti.DynkinType.lie_chevalleySystem_eq_structureConstant_zsmul` and
   `TauCeti.DynkinType.eq_structureConstant_iff`: the defining bracket equation and its uniqueness.
 * `TauCeti.DynkinType.structureConstant_eq_natCast_or_eq_neg_natCast`: `N_{α,β} = ±(r + 1)`.
+* `TauCeti.DynkinType.natAbs_structureConstant`: the same statement as `|N_{α,β}| = r + 1`.
 * `TauCeti.DynkinType.chainBotCoeff_add_one_dvd_structureConstant`: `r + 1` divides `N_{α,β}`.
 * `TauCeti.DynkinType.structureConstant_eq_two_or_neg_two_of_pairingIn_eq_zero`:
   `N_{α,β} = ±2` for orthogonal roots whose sum is a root.
@@ -159,6 +160,16 @@ theorem structureConstant_eq_natCast_or_eq_neg_natCast {α β : Fin t.numRoots}
   exact (t.isChevalleySystem_chevalleySystem ht).intStructureConstant_eq_natCast_or_eq_neg_natCast
     _ _ _ (LieSubalgebra.isNonZero_coe_root _) (LieSubalgebra.isNonZero_coe_root _)
     (LieSubalgebra.isNonZero_coe_root _) (coe_rootEquiv_eq_add_iff.2 hγ)
+
+/-- Chevalley's theorem in absolute-value form: if `γ = α + β` is a root, then
+`|N_{α,β}| = r + 1`, where `r = chainBotCoeff α β`. This is the shape of the hypothesis on an
+integer table taken by the local G₂ results such as `RootPairing.natAbs_of_triple_chain`. -/
+theorem natAbs_structureConstant {α β γ : Fin t.numRoots}
+    (h : (t.simplyConnectedRootDatum ht).root γ =
+      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β) :
+    (t.structureConstant ht α β).natAbs =
+      (t.simplyConnectedRootDatum ht).chainBotCoeff α β + 1 :=
+  Int.natAbs_eq_iff.mpr (structureConstant_eq_natCast_or_eq_neg_natCast ⟨γ, h⟩)
 
 /-- If `α + β` and `2α + β` are roots and the `α`-string starts at `β`, then
 `N_{α,α+β} = ±2`. -/
@@ -307,14 +318,8 @@ theorem lie_chevalleySystem_eq_zero_of_add_eq {α β γ : Fin t.numRoots}
     (h : (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root γ ∉
       Set.range (t.simplyConnectedRootDatum ht).root) :
     ⁅t.chevalleySystem ht α, t.chevalleySystem ht γ⁆ = 0 := by
-  let := t.isReduced_simplyConnectedRootDatum ht
-  apply lie_chevalleySystem_eq_zero h
-  intro hz
-  have hli := (t.simplyConnectedRootDatum ht).linearIndependent_of_add_mem_range_root'
-    ⟨γ, hadd⟩
-  have hcoeff := (LinearIndependent.pair_iff.mp hli) (2 : ℤ) 1
-    (by simpa only [hadd, two_smul, one_smul, add_assoc] using hz)
-  norm_num at hcoeff
+  have := t.isReduced_simplyConnectedRootDatum ht
+  exact lie_chevalleySystem_eq_zero h (RootPairing.root_add_root_ne_zero_of_root_eq_add _ hadd)
 
 end
 

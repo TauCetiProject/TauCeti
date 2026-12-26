@@ -23,12 +23,23 @@ form in which Carathéodory-type reductions of finite linear combinations use it
 Over a division ring of characteristic zero, rescaling the vectors of a linearly independent
 subfamily by nonzero natural numbers keeps it linearly independent.
 
+The spans of two subfamilies of a linearly independent family meet in the span of the common
+subfamily, the analogue of `Finsupp.supported_inter`. For a basis these spans are its coordinate
+subspaces.
+
+In a vanishing combination `∑ᵢ fᵢ • v (cls i)` of a linearly independent family, indexed by an
+arbitrary finite set through a map `cls`, the coefficients over each fibre of `cls` sum to zero.
+
 ## Main results
 
 * `TauCeti.linearIndepOn_image_iff`: linear independence on `f '' s` versus of `v ∘ f` on `s`.
 * `Fintype.linearIndepOn_iff`: linear independence of a subfamily of a finite family, in terms of
   coefficient functions vanishing off the subfamily.
 * `LinearIndepOn.nsmul`: rescaling by nonzero natural numbers keeps linear independence.
+* `LinearIndependent.span_image_inter`: the spans of two subfamilies of a linearly independent
+  family meet in the span of the common subfamily.
+* `LinearIndependent.sum_filter_eq_zero_of_sum_smul_comp_eq_zero`: in a vanishing combination
+  `∑ᵢ fᵢ • v (cls i)`, the coefficients over each fibre of `cls` sum to zero.
 -/
 
 public section
@@ -82,3 +93,32 @@ theorem Fintype.linearIndepOn_iff {R M ι : Type*} [Ring R] [AddCommGroup M] [Mo
     congr 1
     ext j
     simp
+
+open Submodule in
+/-- **Spans of subfamilies meet in the span of the common subfamily**: for a linearly independent
+family `v`, the span of the `v i` with `i ∈ s ∩ t` is the intersection of the spans of the `v i`
+with `i ∈ s` and of those with `i ∈ t`. For a basis these spans are coordinate subspaces, and this
+is the analogue of `Finsupp.supported_inter`. -/
+theorem LinearIndependent.span_image_inter {ι R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] {v : ι → M} (hv : LinearIndependent R v) (s t : Set ι) :
+    span R (v '' (s ∩ t)) = span R (v '' s) ⊓ span R (v '' t) := by
+  refine le_antisymm (le_inf (span_mono (Set.image_mono Set.inter_subset_left))
+    (span_mono (Set.image_mono Set.inter_subset_right))) fun x ⟨hs, ht⟩ ↦ ?_
+  obtain ⟨l, hl, rfl⟩ := (Finsupp.mem_span_image_iff_linearCombination R).mp hs
+  obtain ⟨l', hl', h⟩ := (Finsupp.mem_span_image_iff_linearCombination R).mp ht
+  -- Both supports carry the same coefficients, by linear independence.
+  rw [← hv h] at hl
+  exact (Finsupp.mem_span_image_iff_linearCombination R).mpr
+    ⟨l', (Finsupp.supported_inter s t).ge ⟨hl, hl'⟩, h⟩
+
+/-- **Fibrewise vanishing of coefficients.** If `v` is linearly independent and a combination
+`∑ i ∈ t, f i • v (cls i)`, indexed by an arbitrary finite set through a map `cls`, vanishes, then
+the coefficients over each fibre of `cls` sum to zero: `∑_{cls i = r} f i = 0` for every `r`. -/
+theorem LinearIndependent.sum_filter_eq_zero_of_sum_smul_comp_eq_zero {σ κ R M : Type*}
+    [Semiring R] [AddCommMonoid M] [Module R M] [DecidableEq σ] {v : σ → M}
+    (hv : LinearIndependent R v) {t : Finset κ} {f : κ → R} {cls : κ → σ}
+    (hsum : ∑ i ∈ t, f i • v (cls i) = 0) (r : σ) :
+    ∑ i ∈ t with cls i = r, f i = 0 := by
+  have h : ∑ i ∈ t, Finsupp.single (cls i) (f i) = 0 :=
+    hv (by simpa [map_sum, Finsupp.linearCombination_single] using hsum)
+  simpa [Finsupp.single_apply, Finset.sum_filter, eq_comm] using DFunLike.congr_fun h r

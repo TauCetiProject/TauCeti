@@ -5,17 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Enumerative.Partition.GenFun
+public import TauCeti.RingTheory.PowerSeries.NaturalCoefficients
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 public import TauCeti.RingTheory.PowerSeries.Expand
+public import TauCeti.RingTheory.PowerSeries.InvOneSubPow
 public import TauCeti.RingTheory.PowerSeries.PiTopology
 import TauCeti.RingTheory.PowerSeries.Basic
-import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 import TauCeti.RingTheory.PowerSeries.Trunc
+import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
 # Integral Euler products `∏ (1 - X ^ r) ^ (-e r)`
@@ -34,19 +38,38 @@ division: once `e 1, …, e (r - 1)` are fixed, `e r` is the integer that remove
 `X ^ (r + 1)`.
 
 Taking `X` times the logarithmic derivative (`PowerSeries.xLogDeriv`) turns the product into the
-sum `X f' / f = ∑_{m ≥ 1} (∑_{d ∣ m} d e_d) X ^ m`. For `f = 1 - x X` the left side is
-`-∑_{m ≥ 1} x ^ m X ^ m`, so Möbius inversion gives `m e_m = -∑_{d ∣ m} μ(d) x ^ (m / d)`. Since the
-recursion produces integers, this proves the necklace congruence: `m` divides
+sum `X f' / f = ∑_{m ≥ 1} (∑_{d ∣ m} d e_d) X ^ m`. So if `X f' = f ∑ N m X ^ m`, then
+`∑_{d ∣ m} d e_d = N m`, and Möbius inversion gives `m e_m = ∑_{d ∣ m} μ(d) N (m / d)`. Since the
+recursion produces integers, `m` divides this Möbius sum for every `f` with constant
+coefficient `1`.
+
+The special case `f = 1 - x X` has `N m = -x ^ m` for `m ≥ 1`. It gives
+`m e_m = -∑_{d ∣ m} μ(d) x ^ (m / d)` and the necklace congruence: `m` divides
 `∑_{d ∣ m} μ(d) x ^ (m / d)` for every integer `x`. The resulting factorization of `1 - x X` is
 the cyclotomic identity of Metropolis and Rota.
 
+For a positive weight `m` and natural exponent `d`, the factor
+`expand m ((1 - X)^(-d))` has natural coefficients over every commutative ring. With a
+Hausdorff coefficient topology, it also equals its multichoose series. The coefficient
+calculation in these proofs uses the existing `PowerSeries.coeff_expand` and
+`PowerSeries.mk_multichoose_eq_invOneSubPow` suppliers.
+
 ## Main results
 
+* `PowerSeries.one_add_tsum_eq_expand_invOneSubPow_zpow_natCast`:
+  `expand m ((1 - X)^(-d))` equals its multichoose series in the coefficientwise topology,
+  for a commutative ring with a Hausdorff topology.
+* `PowerSeries.hasNaturalCoefficients_expand_invOneSubPow_zpow_natCast`: the positive-weight
+  factor with natural exponent `d` has natural coefficients over any commutative ring.
 * `PowerSeries.expand_invOneSubPow_zpow_neg_natCast`,
-  `PowerSeries.expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow`: the factor
+  `PowerSeries.expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow`,
+  `PowerSeries.expand_invOneSubPow_zpow_natCast`: the factor
   `expand r _ ↑(invOneSubPow R 1 ^ e)` is `(1 - X ^ r) ^ (-e)`.
 * `PowerSeries.X_pow_dvd_expand_invOneSubPow_zpow_sub`: `(1 - X ^ r) ^ (-k) = 1 + k X ^ r` modulo
   `X ^ (r + 1)`.
+* `PowerSeries.hasProd_expand_invOneSubPow_one` and
+  `PowerSeries.hasProd_expand_invOneSubPow_zpow_natCard_fiber`: the Euler product counting
+  assignments of a given total weight, before and after grouping equal weights.
 * `PowerSeries.multipliable_expand_invOneSubPow_zpow`: the integral Euler product exists
   for every exponent sequence.
 * `PowerSeries.hasProd_expand_invOneSubPow_zpow_iff`: an integral Euler product converges to `f`
@@ -58,8 +81,16 @@ the cyclotomic identity of Metropolis and Rota.
   by `f` modulo `X ^ (s + 1)`; in particular they are unique.
 * `PowerSeries.X_mul_derivative_eq_mul_of_hasProd`:
   `X f' = f ∑_{m ≥ 1} (∑_{d ∣ m} d e_d) X ^ m`.
+* `PowerSeries.natCast_mul_coeff_eq_sum_of_hasProd`: the corresponding divisor-sum recurrence
+  for the coefficients of `f`.
 * `PowerSeries.subst_exp_eq_map_of_hasProd`: the exponential of the weighted divisor sums is
   the image of the integral Euler product in `ℚ⟦X⟧`.
+* `PowerSeries.sum_divisors_mul_eq_of_hasProd`: if `X f' = f ∑ N m X ^ m`, then
+  `∑_{d ∣ m} d e_d = N m`.
+* `PowerSeries.natCast_mul_eq_sum_moebius_mul_of_hasProd`: the Möbius formula
+  `m e_m = ∑_{d ∣ m} μ(d) N (m / d)` for the exponents of such an `f`.
+* `PowerSeries.natCast_dvd_sum_divisors_moebius_mul_of_X_mul_derivative_eq`: the congruence
+  `m ∣ ∑_{d ∣ m} μ(d) N (m / d)` for `f ∈ ℤ⟦X⟧` with constant coefficient `1`.
 * `PowerSeries.natCast_mul_eq_neg_sum_moebius_mul_pow_of_hasProd`: the Möbius formula for the
   exponents of `1 - x X`.
 * `PowerSeries.hasProd_expand_invOneSubPow_zpow_one_sub_C_mul_X`: the cyclotomic identity
@@ -105,6 +136,13 @@ theorem expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow (r : ℕ) (hr : r
   rw [← expand_invOneSubPow_zpow_neg_natCast r hr k, ← map_mul, ← Units.val_mul, ← zpow_add,
     add_neg_cancel, zpow_zero, Units.val_one, map_one]
 
+/-- The integral Euler factor `(1 - X ^ r) ^ (-k)` at a natural number `k` is the `k`-th power of
+the inverse `PowerSeries.invOfUnit (1 - X ^ r) 1` of `1 - X ^ r`. -/
+theorem expand_invOneSubPow_zpow_natCast (r : ℕ) (hr : r ≠ 0) (k : ℕ) :
+    expand r hr (↑(invOneSubPow R 1 ^ (k : ℤ)) : R⟦X⟧) = invOfUnit (1 - X ^ r) 1 ^ k := by
+  refine left_inv_eq_right_inv (expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow r hr k) ?_
+  rw [← mul_pow, mul_invOfUnit _ _ (by simp [hr]), one_pow]
+
 /-- `(1 - X ^ r) ^ (-k)` is `1` modulo `X ^ r`. -/
 theorem X_pow_dvd_expand_invOneSubPow_zpow_sub_one (r : ℕ) (hr : r ≠ 0) (k : ℤ) :
     X ^ r ∣ expand r hr (↑(invOneSubPow R 1 ^ k) : R⟦X⟧) - 1 := by
@@ -124,7 +162,93 @@ theorem X_pow_dvd_expand_invOneSubPow_zpow_sub (r : ℕ) (hr : r ≠ 0) (k : ℤ
     rw [mul_one, coeff_one_invOneSubPow_zpow] at this
     simp [this, coeff_one, hr]
 
+variable [TopologicalSpace R] {ι : Type*} {m : ι → ℕ+}
+
+/-- For positive weights with finite sublevel sets, the product of the geometric series
+`(1 - X ^ m c)⁻¹` counts assignments of multiplicities of total weight `n`. -/
+theorem hasProd_expand_invOneSubPow_one (hm : ∀ n : ℕ, {c | (m c : ℕ) ≤ n}.Finite) :
+    HasProd (fun c ↦ expand (m c) (m c).ne_zero (↑(invOneSubPow R 1) : R⟦X⟧))
+      (mk fun n ↦ (#((hm n).toFinset.weightedFinsuppAntidiag m n) : R)) := by
+  simpa [coeff_prod_expand] using hasProd_expand hm (f := fun _ ↦ (↑(invOneSubPow R 1) : R⟦X⟧))
+    (fun _ ↦ by rw [← coeff_zero_eq_constantCoeff_apply, coeff_invOneSubPow_one])
+
+/-- Grouping the geometric factors by weight gives the Euler product whose exponent at `r`
+is the number of indices of weight `r`. -/
+theorem hasProd_expand_invOneSubPow_zpow_natCard_fiber
+    (hm : ∀ n : ℕ, {c | (m c : ℕ) ≤ n}.Finite) :
+    HasProd (fun r : ℕ+ ↦ expand r r.ne_zero
+      (↑(invOneSubPow R 1 ^ (Nat.card (m ⁻¹' {r}) : ℤ)) : R⟦X⟧))
+      (mk fun n ↦ (#((hm n).toFinset.weightedFinsuppAntidiag m n) : R)) := by
+  have hf (r : ℕ+) : (m ⁻¹' {r}).Finite :=
+    (hm r).subset fun c (hc : m c = r) ↦ le_of_eq (congrArg PNat.val hc)
+  refine ((hasProd_expand_invOneSubPow_one hm).pow_natCard_fiber
+    (F := fun r : ℕ+ ↦ expand r r.ne_zero (↑(invOneSubPow R 1) : R⟦X⟧)) hf).congr_fun fun r ↦ ?_
+  rw [zpow_natCast, Units.val_pow_eq_pow_val, map_pow]
+
 end CommRing
+
+/-- The positive-weight multichoose series equals `expand m ((1 - X)^(-d))`. -/
+theorem one_add_tsum_eq_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R]
+    [TopologicalSpace R]
+    [T2Space R]
+    (d m : ℕ) (hm : m ≠ 0) :
+    1 + ∑' j, (Nat.multichoose d (j + 1) : R) •
+        (PowerSeries.X : PowerSeries R) ^ (m * (j + 1)) =
+      PowerSeries.expand m hm (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) := by
+  have hs : Summable (fun j => (Nat.multichoose d (j + 1) : R) •
+      (PowerSeries.X : PowerSeries R) ^ (m * (j + 1))) :=
+    Nat.Partition.summable_genFun_term'
+      (fun _ l => (Nat.multichoose d l : R)) hm
+  have hu : (↑(invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) =
+      ↑(invOneSubPow R d) := by
+    simp only [zpow_natCast, invOneSubPow_eq_inv_one_sub_pow, pow_one]
+  rw [hu]
+  ext n
+  rw [map_add,
+    hs.map_tsum _ (PowerSeries.WithPiTopology.continuous_coeff R n),
+    PowerSeries.coeff_expand, ← PowerSeries.mk_multichoose_eq_invOneSubPow R d,
+    PowerSeries.coeff_mk]
+  split_ifs with hmn
+  · rcases hmn with ⟨k, rfl⟩
+    cases k with
+    | zero =>
+        simp [hm]
+    | succ k =>
+        rw [tsum_eq_single k]
+        · simp [hm]
+        · intro j hj
+          have hne : m * (k + 1) ≠ m * (j + 1) := by
+            intro h
+            apply hj
+            have hkj := Nat.mul_left_cancel (Nat.pos_of_ne_zero hm) h.symm
+            omega
+          simp [hne]
+  · have hn : n ≠ 0 := by
+      intro h
+      apply hmn
+      exact h ▸ dvd_zero m
+    have hne (j : ℕ) : n ≠ m * (j + 1) := by
+      intro h
+      apply hmn
+      exact ⟨j + 1, h⟩
+    simp [hn, hne]
+
+/-- The expansion `expand m ((1 - X)^(-d))` over a commutative ring has natural coefficients. -/
+theorem hasNaturalCoefficients_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R]
+    (d m : ℕ) (hm : m ≠ 0) :
+    HasNaturalCoefficients (PowerSeries.expand m hm
+      (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R)) := by
+  have hu : (↑(invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) =
+      ↑(invOneSubPow R d) := by
+    simp only [zpow_natCast, invOneSubPow_eq_inv_one_sub_pow, pow_one]
+  rw [hu]
+  apply (PowerSeries.hasNaturalCoefficients_iff_coeff _).2
+  intro n
+  rw [PowerSeries.coeff_expand, ← PowerSeries.mk_multichoose_eq_invOneSubPow R d,
+    PowerSeries.coeff_mk]
+  split_ifs
+  · exact ⟨Nat.multichoose d (n / m), rfl⟩
+  · exact ⟨0, by simp⟩
 
 /-- The unit `(1 - X ^ r)⁻¹ = ∑ X ^ (r * j)` of `ℤ⟦X⟧`. -/
 private noncomputable def invOneSubXPow (r : ℕ+) : ℤ⟦X⟧ˣ :=
@@ -421,6 +545,16 @@ theorem X_mul_derivative_eq_mul_of_hasProd {e : ℕ → ℤ} {f : ℤ⟦X⟧}
     using 1
   ring
 
+/-- **Coefficient recurrence for an integral Euler product.** If `a n` is the coefficient of
+`X ^ n` in `∏_{r ≥ 1} (1 - X ^ r) ^ (-e r)`, then `n a n = ∑_{j=1}^n (∑_{d ∣ j} d e_d) a (n-j)`. -/
+theorem natCast_mul_coeff_eq_sum_of_hasProd {e : ℕ → ℤ} {f : ℤ⟦X⟧}
+    (h : HasProd (fun r : ℕ+ ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r)) f) (n : ℕ) :
+    (n : ℤ) * coeff n f = ∑ i ∈ range n,
+      (∑ d ∈ (i + 1).divisors, (d : ℤ) * e d) * coeff (n - (i + 1)) f := by
+  rw [← coeff_X_mul_derivative, X_mul_derivative_eq_mul_of_hasProd h, mul_comm f, coeff_mul,
+    Nat.sum_antidiagonal_eq_sum_range_succ fun i j ↦ coeff i _ * coeff j f, sum_range_succ']
+  simp
+
 /-- If `N n = ∑_{d ∣ n} d e_d` for positive `n`, then the formal exponential of
 `∑_{n ≥ 1} N n * X ^ n / n` is the integral Euler product with exponents `e` mapped to `ℚ⟦X⟧`. -/
 theorem subst_exp_eq_map_of_hasProd {e N : ℕ → ℤ} {F : ℤ⟦X⟧}
@@ -447,37 +581,54 @@ theorem subst_exp_eq_map_of_hasProd {e N : ℕ → ℤ} {F : ℤ⟦X⟧}
   have hlog := (logOf_eq_mk_iff hQ (fun n ↦ (N n : ℚ))).mpr hdiff
   rw [← hlog, subst_exp_logOf hQ]
 
+/-- **Divisor sums of integral Euler exponents.** If `f = ∏_{r ≥ 1} (1 - X ^ r) ^ (-e r)` and
+`X f' = f ∑ N m X ^ m`, then `∑_{d ∣ m} d e_d = N m` for every `m`. -/
+theorem sum_divisors_mul_eq_of_hasProd {e N : ℕ → ℤ} {f : ℤ⟦X⟧}
+    (h : HasProd (fun r : ℕ+ ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r)) f)
+    (hN : X * d⁄dX f = f * mk N) (m : ℕ) : ∑ d ∈ m.divisors, (d : ℤ) * e d = N m := by
+  have hf : f ≠ 0 := by
+    rintro rfl
+    simpa [X_dvd_iff] using hasProd_expand_invOneSubPow_zpow_iff.mp h 0
+  have hG := mul_left_cancel₀ hf ((X_mul_derivative_eq_mul_of_hasProd h).symm.trans hN)
+  simpa only [coeff_mk] using congrArg (coeff m) hG
+
+/-- **Möbius formula for integral Euler exponents.** If `f = ∏_{r ≥ 1} (1 - X ^ r) ^ (-e r)` and
+`X f' = f ∑ N m X ^ m`, then `m e_m = ∑_{d ∣ m} μ(d) N (m / d)` for every `m`. -/
+theorem natCast_mul_eq_sum_moebius_mul_of_hasProd {e N : ℕ → ℤ} {f : ℤ⟦X⟧}
+    (h : HasProd (fun r : ℕ+ ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r)) f)
+    (hN : X * d⁄dX f = f * mk N) (m : ℕ) :
+    (m : ℤ) * e m = ∑ d ∈ m.divisors, μ d * N (m / d) := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp
+  have := (ArithmeticFunction.sum_eq_iff_sum_mul_moebius_eq.1 fun n _ ↦
+    sum_divisors_mul_eq_of_hasProd h hN n) m hm
+  simp only [Int.cast_id] at this
+  rw [← this, Nat.sum_divisorsAntidiagonal (fun a b ↦ μ a * N b)]
+
+/-- **Congruence for a logarithmic derivative.** If `f ∈ ℤ⟦X⟧` has constant coefficient `1` and
+`X f' = f ∑ N m X ^ m`, then `m` divides `∑_{d ∣ m} μ(d) N (m / d)` for every `m`. -/
+theorem natCast_dvd_sum_divisors_moebius_mul_of_X_mul_derivative_eq {N : ℕ → ℤ} {f : ℤ⟦X⟧}
+    (hf : constantCoeff f = 1) (hN : X * d⁄dX f = f * mk N) (m : ℕ) :
+    (m : ℤ) ∣ ∑ d ∈ m.divisors, μ d * N (m / d) := by
+  obtain ⟨e, he⟩ := exists_hasProd_expand_invOneSubPow_zpow hf
+  exact ⟨e m, (natCast_mul_eq_sum_moebius_mul_of_hasProd he hN m).symm⟩
+
 /-- If `1 - x X = ∏_{r ≥ 1} (1 - X ^ r) ^ (-e r)`, then `∑_{d ∣ m} d e_d = -x ^ m` for every
 positive `m`. -/
 theorem sum_divisors_mul_eq_neg_pow_of_hasProd {e : ℕ → ℤ} {x : ℤ}
     (h : HasProd (fun r : ℕ+ ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r)) (1 - C x * X))
-    {m : ℕ} (hm : m ≠ 0) : ∑ d ∈ m.divisors, (d : ℤ) * e d = -x ^ m := by
-  set M : ℤ⟦X⟧ := mk fun n ↦ x ^ n
-  set G : ℤ⟦X⟧ := mk fun m ↦ ∑ d ∈ m.divisors, (d : ℤ) * e d
-  have hinv : (1 - C x * X) * M = 1 := by
-    rw [mul_comm]
-    exact TauCeti.powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one x
-  have hd := X_mul_derivative_eq_mul_of_hasProd h
-  rw [map_sub, Derivation.map_one_eq_zero, derivative_C_mul_X, zero_sub] at hd
-  have hG : G = -C x * X * M := by linear_combination (-G) * hinv - M * hd
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
-  have := congrArg (coeff (k + 1)) hG
-  rw [coeff_mk] at this
-  rw [this, mul_comm (-C x), mul_assoc, coeff_succ_X_mul, neg_mul, map_neg, coeff_C_mul, coeff_mk,
-    pow_succ']
+    {m : ℕ} (hm : m ≠ 0) : ∑ d ∈ m.divisors, (d : ℤ) * e d = -x ^ m :=
+  (sum_divisors_mul_eq_of_hasProd h (X_mul_derivative_one_sub_C_mul_X x) m).trans (ite_eq_right hm)
 
-/-- **Möbius formula for integral Euler exponents.** If `1 - x X = ∏_{r ≥ 1} (1 - X ^ r) ^ (-e r)`,
-then `m e_m = -∑_{d ∣ m} μ(d) x ^ (m / d)`. -/
+/-- **Möbius formula for the exponents of `1 - x X`.** If
+`1 - x X = ∏_{r ≥ 1} (1 - X ^ r) ^ (-e r)`, then `m e_m = -∑_{d ∣ m} μ(d) x ^ (m / d)`. -/
 theorem natCast_mul_eq_neg_sum_moebius_mul_pow_of_hasProd {e : ℕ → ℤ} {x : ℤ}
     (h : HasProd (fun r : ℕ+ ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r)) (1 - C x * X))
     (m : ℕ) : (m : ℤ) * e m = -∑ d ∈ m.divisors, μ d * x ^ (m / d) := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp
-  have := (ArithmeticFunction.sum_eq_iff_sum_mul_moebius_eq.1 fun n hn ↦
-    sum_divisors_mul_eq_neg_pow_of_hasProd h hn.ne') m hm
-  simp only [Int.cast_id] at this
-  rw [← this, Nat.sum_divisorsAntidiagonal (fun a b ↦ μ a * -x ^ b)]
-  simp [mul_neg, sum_neg_distrib]
+  rw [natCast_mul_eq_sum_moebius_mul_of_hasProd h (X_mul_derivative_one_sub_C_mul_X x),
+    ← sum_neg_distrib]
+  refine sum_congr rfl fun d hd ↦ ?_
+  rw [ite_eq_right (Nat.div_pos (Nat.divisor_le hd) (Nat.pos_of_mem_divisors hd)).ne', mul_neg]
 
 /-- **The cyclotomic identity** of Metropolis and Rota, over `ℤ`:
 `1 - x X = ∏_{r ≥ 1} (1 - X ^ r) ^ (M(x, r))`, where `M(x, r) = (1 / r) ∑_{d ∣ r} μ(d) x ^ (r / d)`

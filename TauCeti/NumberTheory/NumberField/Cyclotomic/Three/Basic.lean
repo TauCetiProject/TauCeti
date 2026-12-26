@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Three
 public import TauCeti.RingTheory.Norm.Quadratic
+import TauCeti.NumberTheory.Cyclotomic.OddLevel
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Quadratic
 import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 
@@ -17,6 +20,9 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 Let `K = ℚ(ζ₃)`, so that `𝓞 K = ℤ[ζ]` for a primitive cube root of unity `ζ`. This file records
 elementary facts about `ℤ[ζ]` complementing Mathlib's `Cyclotomic.Three`:
 
+* `TauCeti.instIsCyclotomicExtensionSix`: the third cyclotomic field is also the sixth;
+* `IsPrimitiveRoot.one_add_two_mul_toInteger_eq` and `IsPrimitiveRoot.one_add_two_mul_toInteger_sq`:
+  `λ = 1 + 2ζ = ζ(1 - ζ)` satisfies `λ² = -3`;
 * `TauCeti.finrank_ringOfIntegers_three`: `𝓞 K` has rank `2` over `ℤ`;
 * `IsPrimitiveRoot.toInteger_sub_one_dvd_three`: `ζ - 1`, the prime above `3`, divides `3`;
 * `IsPrimitiveRoot.minpoly_toInteger_eq_X_sq_add_X_add_one`: the minimal polynomial of `ζ` over
@@ -24,7 +30,12 @@ elementary facts about `ℤ[ζ]` complementing Mathlib's `Cyclotomic.Three`:
 * `IsPrimitiveRoot.trace_toInteger_of_three`, `IsPrimitiveRoot.norm_toInteger_of_three`: `ζ` has
   trace `-1` and norm `1`;
 * `IsPrimitiveRoot.norm_intCast_add_intCast_mul_toInteger_of_three`: the norm of `a + b ζ` is
-  `a² - ab + b²`.
+  `a² - ab + b²`;
+* `TauCeti.exists_gal_apply_eq_sq_of_three`: complex conjugation, the automorphism of `𝓞 K`
+  corresponding to `-1 ∈ (ZMod 3)ˣ`, squares every cube root of unity;
+* `TauCeti.intCast_norm_eq_mul_of_three`, `TauCeti.apply_apply_eq_self_of_three`: a ring
+  endomorphism `σ` of `𝓞 K` squaring the cube roots of unity satisfies `N(x) = x σ(x)` and is an
+  involution.
 
 That `(ζ - 1) ^ 2` divides `3` is the case `p = 3` of
 `IsPrimitiveRoot.associated_sub_one_pow_prime`, and that every unit of `ℤ[ζ]` has norm `1` is the
@@ -37,6 +48,12 @@ open NumberField Polynomial
 
 namespace TauCeti
 
+/-- The third cyclotomic field is also the sixth cyclotomic field. -/
+instance instIsCyclotomicExtensionSix {K : Type*} [Field K] [CharZero K]
+    [IsCyclotomicExtension {3} ℚ K] : IsCyclotomicExtension {6} ℚ K :=
+  (IsCyclotomicExtension.singleton_two_mul_iff_of_odd (by decide : Odd 3)).mpr
+    ⟨two_ne_zero, inferInstance⟩
+
 /-- The ring of integers of the third cyclotomic field has rank `2` over `ℤ`. -/
 theorem finrank_ringOfIntegers_three {K : Type*} [Field K] [CharZero K]
     [IsCyclotomicExtension {3} ℚ K] : Module.finrank ℤ (𝓞 K) = 2 := by
@@ -47,6 +64,18 @@ end TauCeti
 namespace IsPrimitiveRoot
 
 variable {K : Type*} [Field K] {ζ : K} (hζ : IsPrimitiveRoot ζ 3)
+
+/-- The Eisenstein parameter `λ` is the associate `ζ(1 - ζ)` of `1 - ζ`. -/
+theorem one_add_two_mul_toInteger_eq :
+    1 + 2 * hζ.toInteger = hζ.toInteger * (1 - hζ.toInteger) := by
+  have hw := IsCyclotomicExtension.Rat.Three.eta_sq hζ
+  rw [IsCyclotomicExtension.Rat.Three.coe_eta] at hw
+  linear_combination hw
+
+/-- The Eisenstein parameter `λ = 1 + 2ζ` squares to `-3`. -/
+@[simp]
+theorem one_add_two_mul_toInteger_sq : (1 + 2 * hζ.toInteger) ^ 2 = -3 := by
+  linear_combination 4 * hζ.one_add_two_mul_toInteger_eq
 
 /-- `ζ - 1`, the prime above `3`, divides `3` in `𝓞 K`: its square is associated to `3`
 (`IsPrimitiveRoot.associated_sub_one_pow_prime`). -/
@@ -93,3 +122,45 @@ theorem norm_intCast_add_intCast_mul_toInteger_of_three [NumberField K]
   ring
 
 end IsPrimitiveRoot
+
+namespace TauCeti
+
+open IsCyclotomicExtension.Rat
+
+variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {3} ℚ K]
+
+/-- Complex conjugation of `𝓞 K = ℤ[ζ]`, the automorphism corresponding to `-1 ∈ (ZMod 3)ˣ`,
+squares every cube root of unity. -/
+theorem exists_gal_apply_eq_sq_of_three :
+    ∃ σ : Gal(K/ℚ), galEquivZMod 3 K σ = -1 ∧
+      ∀ x : 𝓞 K, x ^ 3 = 1 →
+        MulSemiringAction.toRingEquiv Gal(K/ℚ) (𝓞 K) σ x = x ^ 2 := by
+  refine ⟨(galEquivZMod 3 K).symm (-1), MulEquiv.apply_symm_apply _ _, fun x hx ↦ ?_⟩
+  -- The representative of `-1` in `ZMod 3` is `2`.
+  have h2 : ((-1 : (ZMod 3)ˣ) : ZMod 3).val = 2 := by decide
+  rw [MulSemiringAction.toRingEquiv_apply_apply, galEquivZMod_smul_of_pow_eq 3 K _ hx,
+    MulEquiv.apply_symm_apply, h2]
+
+variable {F : Type*} [FunLike F (𝓞 K) (𝓞 K)] [RingHomClass F (𝓞 K) (𝓞 K)] {σ : F}
+
+/-- If `σ` squares the cube roots of unity of `𝓞 K = ℤ[ζ]`, then the norm of `x` is `x σ(x)`. -/
+theorem intCast_norm_eq_mul_of_three (hσ : ∀ x : 𝓞 K, x ^ 3 = 1 → σ x = x ^ 2) (x : 𝓞 K) :
+    (Algebra.norm ℤ x : 𝓞 K) = x * σ x := by
+  have hζ := IsCyclotomicExtension.zeta_spec 3 ℚ K
+  have hω : hζ.toInteger ^ 2 = -hζ.toInteger - 1 := IsCyclotomicExtension.Rat.Three.eta_sq hζ
+  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
+  rw [hζ.norm_intCast_add_intCast_mul_toInteger_of_three]
+  simp only [map_add, map_mul, map_intCast, hσ _ hζ.toInteger_cube_eq_one]
+  push_cast
+  linear_combination (-(a : 𝓞 K) * b) * hω - (b : 𝓞 K) ^ 2 * hζ.toInteger_cube_eq_one
+
+/-- Any ring-homomorphism-like map `σ` of `𝓞 K = ℤ[ζ]` that squares the cube roots of unity is an
+involution. -/
+theorem apply_apply_eq_self_of_three (hσ : ∀ x : 𝓞 K, x ^ 3 = 1 → σ x = x ^ 2) (x : 𝓞 K) :
+    σ (σ x) = x := by
+  have hζ := IsCyclotomicExtension.zeta_spec 3 ℚ K
+  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
+  simp only [map_add, map_mul, map_intCast, map_pow, hσ _ hζ.toInteger_cube_eq_one]
+  linear_combination (b : 𝓞 K) * hζ.toInteger * hζ.toInteger_cube_eq_one
+
+end TauCeti

@@ -398,6 +398,21 @@ theorem map_decompose_shift {ι κ M N S T : Type*}
         decompose_of_mem_ne 𝓝 hxN fun hc ↦ Ne.symm hij (hσ hc)]
   | add x y hx hy => simp [hx, hy]
 
+/-- For an injective map `σ` of the degrees, an additive map carries each degree-`i` summand of one
+internal decomposition into the degree-`σ i` summand of another exactly when it intertwines the
+homogeneous projections in the degrees `i` and `σ i`. -/
+theorem forall_mem_iff_map_decompose {ι κ M N S T : Type*}
+    [DecidableEq ι] [DecidableEq κ] [AddCommMonoid M] [AddCommMonoid N]
+    [SetLike S M] [AddSubmonoidClass S M] [SetLike T N] [AddSubmonoidClass T N]
+    (ℳ : ι → S) [Decomposition ℳ] (𝓝 : κ → T)
+    [Decomposition 𝓝] (f : M →+ N) (σ : ι → κ) (hσ : Function.Injective σ) :
+    (∀ (i : ι) (x : M), x ∈ ℳ i → f x ∈ 𝓝 (σ i)) ↔
+      ∀ (i : ι) (x : M), f (decompose ℳ x i : M) = (decompose 𝓝 (f x) (σ i) : N) := by
+  refine ⟨map_decompose_shift ℳ 𝓝 f σ hσ, fun h i x hx ↦ ?_⟩
+  have hi := h i x
+  rw [decompose_of_mem_same ℳ hx] at hi
+  exact hi ▸ SetLike.coe_mem _
+
 /-- If an internal decomposition `ℳ` maps into an internal decomposition `𝓝` of the same
 additive commutative monoid along an injective reindexing `σ` of the degrees, then each summand
 `ℳ i` has the same elements as `𝓝 (σ i)`. -/

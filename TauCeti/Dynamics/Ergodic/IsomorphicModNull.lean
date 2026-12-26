@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Set.Restrict
 public import TauCeti.Dynamics.Ergodic.Factor
+public import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 public import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
 public import TauCeti.MeasureTheory.Measure.Subtype
 public import Mathlib.MeasureTheory.Measure.Count
@@ -40,6 +41,8 @@ isomorphic mod 0 in the sense of `IsIsomorphicModNull`.
   relation.
 * `TauCeti.IsomorphismModNull.ofMeasurableEquiv`: a measure-preserving conjugacy `X ≃ᵐ Y` is an
   isomorphism mod 0.
+* `TauCeti.IsIsomorphicModNull.of_ae_eq`: a quasi-measure-preserving map and a map almost everywhere
+  equal to it give isomorphic systems.
 * `TauCeti.IsomorphismModNull.toMeasurableEquiv`: the measurable equivalence `X₀ ≃ᵐ Y₀` of the
   conull invariant sets, which preserves the restricted measures
   (`IsomorphismModNull.measurePreserving_toMeasurableEquiv`) and conjugates the restricted systems
@@ -53,19 +56,26 @@ isomorphic mod 0 in the sense of `IsIsomorphicModNull`.
   under isomorphism mod 0.
 * `TauCeti.IsomorphismModNull.toMod0MeasureIso`: the maps of an isomorphism mod 0 are a
   `TauCeti.Mod0MeasureIso`.
-* `TauCeti.exists_isomorphismModNull_of_ae`, `TauCeti.isIsomorphicModNull_iff_exists_ae`: for
-  quasi-measure-preserving `T` and `S`, isomorphism mod 0 is the existence of a
-  `TauCeti.Mod0MeasureIso` (measure-preserving maps inverse almost everywhere) conjugating the
-  systems almost everywhere. The conull sets are built from
+* `TauCeti.exists_isomorphismModNull_of_ae`, `TauCeti.isIsomorphicModNull_iff_exists_ae`: for a
+  quasi-measure-preserving `T`, isomorphism mod 0 is the existence of a
+  `TauCeti.Mod0MeasureIso` (measure-preserving maps inverse almost everywhere) conjugating `T` to
+  `S` almost everywhere. The conjugacy transfers quasi-measure-preservation to `S`
+  (`MeasureTheory.QuasiMeasurePreserving.of_comp_ae_eq`), and the conull sets are built from
   `MeasureTheory.QuasiMeasurePreserving.exists_measurableSet_mapsTo_of_ae`: an invariant conull
   `X₁` where `g ∘ f = id` and `f ∘ T = S ∘ f`, an invariant conull `Y₀` where `f ∘ g = id` and
   `g` lands in `X₁`, and `X₁ ∩ f ⁻¹' Y₀`
   (`MeasureTheory.QuasiMeasurePreserving.exists_measurableSet_invOn`).
-* `TauCeti.isIsomorphicModNull_restrict_of_ae_mem`: a measure-preserving system is isomorphic mod 0
-  to its restriction to an invariant measurable set of full measure, with the pulled-back measure.
-  The left inverse of the inclusion is the factor map
-  (`TauCeti.isFactorMap_invFun_restrict_of_ae_mem`), and the restriction preserves the pulled-back
-  measure (`TauCeti.measurePreserving_restrict_of_ae_mem`).
+* `TauCeti.IsFactorMap.isFactorMap_invFun_of_measurableEmbedding`: the left inverse of a factor map
+  that is a measurable embedding is a factor map.
+* `TauCeti.isIsomorphicModNull_restrict_of_ae_mem`: a system is isomorphic mod 0 to its
+  restriction to an invariant nonempty measurable set of full measure, with the pulled-back
+  measure. The left inverse of the inclusion is the factor map
+  (`TauCeti.isFactorMap_invFun_restrict_of_ae_mem`), and the restriction of a measure-preserving
+  system preserves the pulled-back measure (`TauCeti.measurePreserving_restrict_of_ae_mem`).
+* `MeasureTheory.MeasurePreserving.subtypePerm`, `TauCeti.isFactorMap_subtypeVal_subtypePerm`,
+  `MeasurableEquiv.ergodic_subtypePerm_iff`: the restriction of a measure-preserving automorphism to
+  an invariant measurable set preserves the pulled-back measure; if the set is conull, its inclusion
+  is a factor map, and the restriction is ergodic exactly when the automorphism is.
 * `TauCeti.not_isIsomorphicModNull_id_not`: on two points of equal mass the identity and the
   swap are not isomorphic mod 0 (the swap is ergodic, the identity is not), although both preserve
   the measure.
@@ -420,14 +430,16 @@ theorem toMod0MeasureIso_invFun (e : IsomorphismModNull T μ S ν) :
 
 end IsomorphismModNull
 
-/-- **Conull realization of an almost-everywhere isomorphism.** For quasi-measure-preserving
-systems `T` and `S`, the maps of a measure-preserving isomorphism `e` modulo null sets with
+/-- **Conull realization of an almost-everywhere isomorphism.** For a quasi-measure-preserving
+system `T`, the maps of a measure-preserving isomorphism `e` modulo null sets with
 `e.toFun ∘ T = S ∘ e.toFun` almost everywhere are the maps of an isomorphism mod 0 of the
 systems. -/
 theorem exists_isomorphismModNull_of_ae (hT : QuasiMeasurePreserving T μ μ)
-    (hS : QuasiMeasurePreserving S ν ν) (e : Mod0MeasureIso X Y μ ν)
-    (he : e.toFun ∘ T =ᵐ[μ] S ∘ e.toFun) :
+    (e : Mod0MeasureIso X Y μ ν) (he : e.toFun ∘ T =ᵐ[μ] S ∘ e.toFun) :
     ∃ e' : IsomorphismModNull T μ S ν, e'.toFun = e.toFun ∧ e'.invFun = e.invFun := by
+  have hS : QuasiMeasurePreserving S ν ν :=
+    hT.of_comp_ae_eq e.measurePreserving.quasiMeasurePreserving
+      e.measurePreserving_invFun.quasiMeasurePreserving e.right_inv_ae he
   obtain ⟨X₁, hX₁m, hX₁0, hX₁T, hX₁⟩ := hT.exists_measurableSet_mapsTo_of_ae
     (p := fun x ↦ e.invFun (e.toFun x) = x ∧ e.toFun (T x) = S (e.toFun x))
     (by filter_upwards [e.left_inv_ae, he] with x h₁ h₂ using ⟨h₁, h₂⟩)
@@ -460,17 +472,16 @@ theorem exists_isomorphismModNull_of_ae (hT : QuasiMeasurePreserving T μ μ)
       measurePreserving_invFun := e.measurePreserving_invFun
       toFun_comp := fun x hx ↦ (hX₁ x (hX₀₁ hx)).2 }, rfl, rfl⟩
 
-/-- For quasi-measure-preserving systems, isomorphism mod 0 is the existence of a
-measure-preserving isomorphism modulo null sets that conjugates the systems almost everywhere. -/
-theorem isIsomorphicModNull_iff_exists_ae (hT : QuasiMeasurePreserving T μ μ)
-    (hS : QuasiMeasurePreserving S ν ν) :
+/-- For a quasi-measure-preserving system `T`, isomorphism mod 0 is the existence of a
+measure-preserving isomorphism modulo null sets that conjugates `T` to `S` almost everywhere. -/
+theorem isIsomorphicModNull_iff_exists_ae (hT : QuasiMeasurePreserving T μ μ) :
     IsIsomorphicModNull T μ S ν ↔
       ∃ e : Mod0MeasureIso X Y μ ν, e.toFun ∘ T =ᵐ[μ] S ∘ e.toFun := by
   refine ⟨fun h ↦ (isIsomorphicModNull_iff_nonempty.mp h).elim fun e ↦
     ⟨e.toMod0MeasureIso, by
       simpa only [IsomorphismModNull.toMod0MeasureIso_toFun] using e.isFactorMap.comp_ae_eq⟩,
     fun ⟨e, he⟩ ↦ ?_⟩
-  obtain ⟨e', -, -⟩ := exists_isomorphismModNull_of_ae hT hS e he
+  obtain ⟨e', -, -⟩ := exists_isomorphismModNull_of_ae hT e he
   exact e'.isIsomorphicModNull
 
 namespace IsIsomorphicModNull
@@ -495,6 +506,13 @@ theorem of_measurableEquiv (e : X ≃ᵐ Y) (he : MeasurePreserving e μ ν) (h 
     IsIsomorphicModNull T μ S ν :=
   (IsomorphismModNull.ofMeasurableEquiv e he h).isIsomorphicModNull
 
+/-- A quasi-measure-preserving map `T` and a map almost everywhere equal to it give systems that are
+isomorphic mod 0. -/
+theorem of_ae_eq {T' : X → X} (hT : QuasiMeasurePreserving T μ μ) (h : T =ᵐ[μ] T') :
+    IsIsomorphicModNull T μ T' μ :=
+  (isIsomorphicModNull_iff_exists_ae hT).2 ⟨.refl μ, by
+    simpa only [Mod0MeasureIso.refl_toFun, id_comp, comp_id] using h⟩
+
 /-- Pre-ergodicity is invariant under isomorphism mod 0. -/
 theorem preErgodic_iff (h : IsIsomorphicModNull T μ S ν) : PreErgodic T μ ↔ PreErgodic S ν :=
   (isIsomorphicModNull_iff_nonempty.mp h).elim fun e ↦
@@ -508,33 +526,33 @@ theorem ergodic_iff (h : IsIsomorphicModNull T μ S ν) (hT : Measurable T) (hS 
 
 end IsIsomorphicModNull
 
+/-- A factor map `i` that is a measurable embedding has its left inverse as a factor map in the
+opposite direction. -/
+theorem IsFactorMap.isFactorMap_invFun_of_measurableEmbedding [Nonempty X] {i : X → Y}
+    (h : IsFactorMap i T S μ ν) (hi : MeasurableEmbedding i) :
+    IsFactorMap hi.invFun S T ν μ := by
+  have hmp : MeasurePreserving hi.invFun ν μ := by
+    simpa using (hi.mod0MeasureIso h.measurePreserving.map_eq).measurePreserving_invFun
+  refine ⟨hmp, ?_⟩
+  filter_upwards [hi.comp_invFun_ae_eq_id_of_measurePreserving h.measurePreserving,
+    hmp.quasiMeasurePreserving.ae h.comp_ae_eq] with y hy hy'
+  rw [comp_apply, id] at hy
+  rw [comp_apply, comp_apply, hy] at hy'
+  rw [comp_apply, comp_apply, ← hy', hi.leftInverse_invFun]
+
 section Restrict
 
 variable {s : Set X}
-
-/-- On a measurable set of full measure, the left inverse of the inclusion is the forward map of a
-mod-0 isomorphism onto the set with the pulled-back measure. -/
-private theorem exists_mod0MeasureIso_toFun_eq_invFun_subtypeVal [Nonempty s]
-    (hs : MeasurableSet s) (hae : ∀ᵐ x ∂μ, x ∈ s) :
-    ∃ e : Mod0MeasureIso X s μ (μ.comap Subtype.val),
-      e.toFun = (MeasurableEmbedding.subtypeVal hs).invFun :=
-  ⟨((MeasurableEmbedding.subtypeVal hs).mod0MeasureIso
-      (Measure.map_comap_subtype_coe_eq_self μ hs (ae_iff.mp hae))).symm,
-    by rw [Mod0MeasureIso.symm_toFun, MeasurableEmbedding.mod0MeasureIso_invFun]⟩
 
 /-- On an invariant measurable set of full measure, the left inverse of the inclusion is a factor
 map from the system onto its restriction, with the pulled-back measure. -/
 theorem isFactorMap_invFun_restrict_of_ae_mem [Nonempty s] (hs : MeasurableSet s)
     (hae : ∀ᵐ x ∂μ, x ∈ s) (hMaps : MapsTo T s s) :
     IsFactorMap (MeasurableEmbedding.subtypeVal hs).invFun T (hMaps.restrict T s s) μ
-      (μ.comap Subtype.val) := by
-  let hf := MeasurableEmbedding.subtypeVal hs
-  obtain ⟨e, he⟩ := exists_mod0MeasureIso_toFun_eq_invFun_subtypeVal hs hae
-  refine ⟨he ▸ e.measurePreserving, ?_⟩
-  have key (y : X) (hy : y ∈ s) : hf.invFun y = ⟨y, hy⟩ := hf.leftInverse_invFun ⟨y, hy⟩
-  filter_upwards [hae] with x hx
-  rw [comp_apply, comp_apply, key x hx, key (T x) (hMaps hx)]
-  exact Subtype.ext (hMaps.val_restrict_apply ⟨x, hx⟩).symm
+      (μ.comap Subtype.val) :=
+  (IsFactorMap.of_semiconj ⟨measurable_subtypeVal,
+      Measure.map_comap_subtype_coe_eq_self μ hs (ae_iff.mp hae)⟩
+    hMaps.val_restrict_apply).isFactorMap_invFun_of_measurableEmbedding (.subtypeVal hs)
 
 /-- Restriction to an invariant measurable set of full measure preserves the pulled-back
 measure. -/
@@ -545,18 +563,63 @@ theorem measurePreserving_restrict_of_ae_mem [NeZero μ] (hT : MeasurePreserving
   (isFactorMap_invFun_restrict_of_ae_mem hs hae hMaps).measurePreserving_target hT
     (hT.measurable.comp measurable_subtypeVal).subtype_mk
 
-/-- A measure-preserving system is isomorphic mod 0 to its restriction to an invariant measurable
-set of full measure, with the pulled-back measure. -/
-theorem isIsomorphicModNull_restrict_of_ae_mem [NeZero μ] (hT : MeasurePreserving T μ μ)
+/-- A system is isomorphic mod 0 to its restriction to an invariant nonempty measurable set of
+full measure, with the pulled-back measure. -/
+theorem isIsomorphicModNull_restrict_of_ae_mem [Nonempty s]
     (hs : MeasurableSet s) (hae : ∀ᵐ x ∂μ, x ∈ s) (hMaps : MapsTo T s s) :
     IsIsomorphicModNull T μ (hMaps.restrict T s s) (μ.comap Subtype.val) := by
+  have : Nonempty X := Nonempty.map Subtype.val ‹Nonempty s›
+  have hcoe : ⇑(MeasurableEquiv.Set.univ s) = Subtype.val := by
+    rw [← MeasurableEquiv.coe_toEquiv]
+    exact Equiv.Set.coe_univ s
+  have hmp : MeasurePreserving (MeasurableEquiv.Set.univ s)
+      ((μ.comap Subtype.val).comap Subtype.val) (μ.comap Subtype.val) := by
+    rw [hcoe]
+    simpa only [Measure.restrict_univ] using
+      measurePreserving_subtypeVal (μa := μ.comap Subtype.val) MeasurableSet.univ
+  have hconj : Semiconj (MeasurableEquiv.Set.univ s)
+      ((mapsTo_univ (hMaps.restrict T s s) univ).restrict (hMaps.restrict T s s) univ univ)
+      (hMaps.restrict T s s) := fun x ↦ by
+    rw [hcoe]
+    exact (mapsTo_univ (hMaps.restrict T s s) univ).val_restrict_apply x
+  exact (IsomorphismModNull.ofMeasurableEquivRestrict MeasurableSet.univ hs (by simp)
+    (ae_iff.mp hae) (mapsTo_univ _ _) hMaps (MeasurableEquiv.Set.univ s) hmp
+    hconj).symm.isIsomorphicModNull
+
+/-- The restriction of a measure-preserving automorphism to an invariant measurable set preserves
+the pulled-back measure. The set need not have full measure. -/
+theorem _root_.MeasureTheory.MeasurePreserving.subtypePerm {e : X ≃ᵐ X}
+    (he : MeasurePreserving e μ μ) (hs : MeasurableSet s) (hes : ∀ x, e x ∈ s ↔ x ∈ s) :
+    MeasurePreserving (e.subtypePerm hes) (μ.comap Subtype.val) (μ.comap Subtype.val) := by
+  refine MeasurePreserving.of_comp_eq_comp (F := e) measurable_subtypeVal (.subtypeVal hs) ?_
+    (funext fun x ↦ e.coe_subtypePerm_apply hes x)
+  rw [(MeasurableEmbedding.subtypeVal hs).map_comap, Subtype.range_coe]
+  simpa only [show e ⁻¹' s = s from Set.ext hes] using he.restrict_preimage hs
+
+/-- The inclusion of an invariant measurable set of full measure is a factor map from the
+restriction of an automorphism onto the automorphism. -/
+theorem isFactorMap_subtypeVal_subtypePerm (e : X ≃ᵐ X) (hs : MeasurableSet s)
+    (hae : ∀ᵐ x ∂μ, x ∈ s) (hes : ∀ x, e x ∈ s ↔ x ∈ s) :
+    IsFactorMap Subtype.val (e.subtypePerm hes) e (μ.comap Subtype.val) μ :=
+  .of_semiconj ⟨measurable_subtypeVal,
+    Measure.map_comap_subtype_coe_eq_self μ hs (ae_iff.mp hae)⟩ (e.coe_subtypePerm_apply hes)
+
+/-- The restriction of an automorphism to an invariant measurable set of full measure is ergodic if
+and only if the automorphism is. -/
+theorem _root_.MeasurableEquiv.ergodic_subtypePerm_iff (e : X ≃ᵐ X) (hs : MeasurableSet s)
+    (hae : ∀ᵐ x ∂μ, x ∈ s) (hes : ∀ x, e x ∈ s ↔ x ∈ s) :
+    Ergodic (e.subtypePerm hes) (μ.comap Subtype.val) ↔ Ergodic e μ := by
+  rcases eq_zero_or_neZero μ with rfl | _
+  · rw [Measure.comap_zero]
+    exact iff_of_true (.zero_measure (e.subtypePerm hes).measurable) (.zero_measure e.measurable)
   have : Nonempty s := Set.Nonempty.to_subtype hae.exists
-  have hpres := measurePreserving_restrict_of_ae_mem hT hs hae hMaps
-  obtain ⟨e, he⟩ := exists_mod0MeasureIso_toFun_eq_invFun_subtypeVal hs hae
-  refine (isIsomorphicModNull_iff_exists_ae hT.quasiMeasurePreserving
-    hpres.quasiMeasurePreserving).2 ⟨e, ?_⟩
-  rw [he]
-  exact (isFactorMap_invFun_restrict_of_ae_mem hs hae hMaps).comp_ae_eq
+  have hMaps : MapsTo e s s := fun x hx ↦ (hes x).2 hx
+  have hE : ⇑(e.subtypePerm hes) = hMaps.restrict e _ _ :=
+    funext fun x ↦ Subtype.ext ((e.coe_subtypePerm_apply hes x).trans
+      (hMaps.val_restrict_apply x).symm)
+  rw [hE]
+  exact ((isIsomorphicModNull_restrict_of_ae_mem hs hae hMaps).ergodic_iff e.measurable
+    (hE ▸ (e.subtypePerm hes).measurable)).symm
 
 end Restrict
 

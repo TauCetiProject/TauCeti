@@ -8,13 +8,24 @@ module
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 
 import TauCeti.LinearAlgebra.AffineSpace.Independent
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Finite-dimensional affine spans and bases
 
 Adding one or two points to an affine subspace preserves properness when its
 codimension exceeds the number of added points. The ambient affine space is over
-an arbitrary division ring; no topology is needed.
+an arbitrary division ring; no topology is needed. An affine subspace whose direction has
+dimension one is the line `AffineSubspace.mk' p (k ∙ v)` through a point `p` in a nonzero
+direction `v` (`AffineSubspace.exists_eq_mk'_span_singleton`), whose points are the points
+`t • v +ᵥ p` (`AffineSubspace.mem_mk'_span_singleton_iff`), each for a single parameter `t`
+(`TauCeti.smul_vadd_left_injective`).
+
+Adding a point outside its affine span to a nonempty set with a finite-dimensional vector span
+raises the dimension of the vector span by exactly one
+(`Set.Nonempty.finrank_vectorSpan_insert_of_notMem_affineSpan`). For a set of vectors whose affine
+span does not contain `0`, this says that the linear span has one more dimension than the affine
+span (`Set.Nonempty.finrank_span_eq_finrank_vectorSpan_add_one`).
 
 `TauCeti.exists_affineBasis_range_eq_insert` extends a translated affine basis of the kernel of a
 linear functional by a transverse point to an affine basis of the ambient space.
@@ -22,6 +33,13 @@ linear functional by a transverse point to an affine basis of the ambient space.
 Adapted from `Mei/Geometry/Affine/Generic.lean` at commit
 `7f1e4c7714fb020473694755ad8748c8f15d0e7f` (Apache 2.0).
 Source: https://github.com/yuma-mizuno-lean/Mei/blob/7f1e4c7714fb020473694755ad8748c8f15d0e7f/Mei/Geometry/Affine/Generic.lean
+
+`Set.Nonempty.finrank_span_eq_finrank_vectorSpan_add_one` is adapted from
+`finrank_vectorSpan_add_one` in `EnumerativeCombinatorics/Poset/Eulerian/FlagHSpan.lean` of
+AxiomMath/EnumerativeCombinatorics (Apache 2.0, by Colin Defant) at commit
+`21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, where the set lies in a hyperplane `φ = 1` of a
+finite-dimensional space.
+Source: https://github.com/AxiomMath/EnumerativeCombinatorics
 -/
 
 public section
@@ -56,11 +74,68 @@ theorem affineSpan_pair_union_ne_top_of_finrank (S : AffineSubspace k P)
   rw [← direction_affineSpan, he', direction_top, finrank_top] at hsecond
   omega
 
+/-- An affine subspace whose direction has dimension one is a line: the affine subspace through
+one of its points whose direction is spanned by a nonzero vector. -/
+theorem exists_eq_mk'_span_singleton {s : AffineSubspace k P}
+    (hs : Module.finrank k s.direction = 1) : ∃ (p : P) (v : V), v ≠ 0 ∧ s = mk' p (k ∙ v) := by
+  have hne : s.direction ≠ ⊥ := by
+    intro h
+    rw [h, finrank_bot] at hs
+    exact zero_ne_one hs
+  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
+  obtain ⟨p, hp⟩ := (nonempty_iff_ne_bot s).2 fun h ↦ hne (h ▸ direction_bot k V P)
+  exact ⟨p, v, hv0, by rw [← eq_span_singleton_of_mem_of_finrank_eq_one hs hv hv0, mk'_eq hp]⟩
+
+/-- The points of the line `mk' p (k ∙ v)` are the points `t • v +ᵥ p`. -/
+theorem mem_mk'_span_singleton_iff {p q : P} {v : V} :
+    q ∈ mk' p (k ∙ v) ↔ ∃ t : k, t • v +ᵥ p = q := by
+  rw [mem_mk', Submodule.mem_span_singleton]
+  exact exists_congr fun t ↦ by rw [eq_comm, ← eq_vadd_iff_vsub_eq, eq_comm]
+
 end AffineSubspace
+
+section Insert
+
+variable {k V P : Type*} [DivisionRing k] [AddCommGroup V] [Module k V] [AffineSpace V P]
+
+/-- Adding a point outside its affine span to a nonempty set with a finite-dimensional vector span
+raises the dimension of the vector span by exactly one. -/
+theorem Set.Nonempty.finrank_vectorSpan_insert_of_notMem_affineSpan {s : Set P} (hs : s.Nonempty)
+    [FiniteDimensional k (vectorSpan k s)] {p : P} (hp : p ∉ _root_.affineSpan k s) :
+    Module.finrank k (vectorSpan k (insert p s)) = Module.finrank k (vectorSpan k s) + 1 := by
+  obtain ⟨q, hq⟩ := hs
+  have hq' : q ∈ _root_.affineSpan k s := _root_.subset_affineSpan k s hq
+  have hv : p -ᵥ q ∉ vectorSpan k s := by
+    rwa [← direction_affineSpan, AffineSubspace.vsub_right_mem_direction_iff_mem hq']
+  rw [← TauCeti.finrank_sup_span_singleton_eq_add_one hv, sup_comm,
+    ← direction_affineSpan k (insert p s), ← affineSpan_insert_affineSpan,
+    AffineSubspace.direction_affineSpan_insert hq', direction_affineSpan]
+
+/-- If the affine span of a nonempty set of vectors does not contain `0`, for example because a
+linear functional takes the value `1` on the set, then the linear span of the set has one more
+dimension than its affine span. The affine span is assumed to be finite-dimensional. -/
+theorem Set.Nonempty.finrank_span_eq_finrank_vectorSpan_add_one {s : Set V} (hs : s.Nonempty)
+    [FiniteDimensional k (vectorSpan k s)] (h₀ : (0 : V) ∉ _root_.affineSpan k s) :
+    Module.finrank k (Submodule.span k s) = Module.finrank k (vectorSpan k s) + 1 := by
+  rw [← hs.finrank_vectorSpan_insert_of_notMem_affineSpan h₀, ← direction_affineSpan k (insert 0 s),
+    affineSpan_insert_zero, Submodule.toAffineSubspace_direction]
+
+end Insert
 
 namespace TauCeti
 
 open Module
+
+section Line
+
+variable {k V P : Type*} [DivisionRing k] [AddCommGroup V] [Module k V] [AffineSpace V P]
+
+/-- Along a nonzero direction `v`, the parametrisation `t ↦ t • v +ᵥ p` of a line is injective. -/
+theorem smul_vadd_left_injective {v : V} (hv : v ≠ 0) (p : P) :
+    Function.Injective fun t : k ↦ t • v +ᵥ p :=
+  (vadd_right_injective p).comp (smul_left_injective k hv)
+
+end Line
 
 variable {k E : Type*} [DivisionRing k] [AddCommGroup E] [Module k E]
 

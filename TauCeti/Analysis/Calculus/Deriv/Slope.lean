@@ -24,6 +24,11 @@ that derivative after removing the base point from the filter. This applies to t
 modules, including seminormed spaces where distinct points can have zero distance, and supplies
 the difference-quotient limit used to identify metric speed with the norm of a derivative.
 
+More generally, along any filter of pairs the slopes between two distinct points converge to the
+derivative along that filter. At a point of strict differentiability this says that the slope of
+`f` between two distinct points tends to `f'` as both points tend to `x`; this is the limit of the
+difference quotients used by the secant method.
+
 Sampling these slopes along `x + t / n` gives the sequential form: if `f` has derivative `f'` at
 `x`, then `n • (f (x + t / n) - f x)` tends to `t • f'`. The scalar field has characteristic
 zero and continuous nonnegative-rational scalar multiplication, so that `t / n` tends to zero;
@@ -45,6 +50,12 @@ that they do not separate linearly: their distance is `o(s - t)` at parameter `s
 
 A negative right derivative at `x` forces nearby values to the right to lie strictly below `f x`.
 
+A curve `c : 𝕜 → X` in a topological vector space whose difference quotients converge at `t` is
+continuous at `t`, since `c s - c t = (s - t) • slope c t s` and `s - t → 0`. In a normed space
+this is `HasDerivAt.continuousAt`; the statement here needs no norm on `X`, and applies for
+instance to curves in spaces of smooth functions or sections with the topology of compact
+convergence of all derivatives.
+
 By the mean value inequality, if the derivative of `f` on a convex set stays within `C` of a
 vector `v`, then so does every slope of `f` between two distinct points of the set. Applied
 uniformly in a parameter, this shows that the difference quotients of a family `f t r` in `t`
@@ -59,16 +70,24 @@ at `x`.
 
 ## Main results
 
+* `HasDerivAtFilter.tendsto_slope_snd_fst`: slopes between two distinct points converge to the
+  derivative along a filter of pairs.
 * `HasDerivAtFilter.tendsto_slope`: slopes converge to the derivative away from the base point.
+* `HasStrictDerivAt.tendsto_slope`: at a point of strict differentiability, slopes between two
+  distinct nearby points converge to the derivative.
 * `HasDerivAt.tendsto_nsmul_sub_add_div`: `n • (f (x + t / n) - f x)` tends to `t • f'`.
 * `HasDerivWithinAt.eventually_nhdsGT_lt_of_pos`,
   `HasDerivWithinAt.eventually_nhdsLT_lt_of_pos`: a positive right (left) derivative at `a`
   makes `f` larger (smaller) than `f a` just to the right (left) of `a`.
+* `HasDerivWithinAt.eventually_nhdsLT_lt_of_neg`: a negative left derivative at `a` makes `f` larger
+  than `f a` just to the left of `a`.
 * `HasDerivWithinAt.sub_le_of_chord_le`: a function above its chord over `[0, 1]` has right
   derivative at `0` at least the slope of the chord.
 * `HasDerivWithinAt.nonpos_of_mul_le_norm_sub`: two curves with the same right derivative at a
   common point do not separate linearly.
 * `HasDerivWithinAt.eventually_lt_of_neg`: `f t < f x` eventually for `t` to the right of `x`.
+* `TauCeti.continuousAt_of_tendsto_slope`: a curve in a topological vector space whose
+  difference quotients converge is continuous, without a norm.
 * `TauCeti.hasDerivWithinAt_zero_iff_tendsto_div`: for `f 0 = 0`, the derivative at `0` within
   `s` is the limit of `f(t) / t` within `s \ {0}`.
 * `TauCeti.lt_and_lt_of_hasDerivAt_of_mul_pos`: if `f` is continuous on an interval and `b f'` is
@@ -89,6 +108,19 @@ public section
 
 open Filter Set Topology
 
+/-- The slopes of a function with a derivative along a filter `L` of pairs converge to that
+derivative along `L` restricted to pairs of distinct points. -/
+theorem HasDerivAtFilter.tendsto_slope_snd_fst {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [SeparatelyContinuousAdd E]
+    [ContinuousSMul 𝕜 E]
+    {γ : 𝕜 → E} {v : E} {L : Filter (𝕜 × 𝕜)} (h : HasDerivAtFilter γ v L) :
+    Tendsto (fun p : 𝕜 × 𝕜 ↦ slope γ p.2 p.1) (L ⊓ 𝓟 {p | p.1 ≠ p.2}) (𝓝 v) := by
+  have hlim := h.hasFDerivAtFilter.isLittleOTVS.tendsto_inv_smul
+  have hlim' := (hlim.mono_left (inf_le_left (a := L) (b := 𝓟 {p | p.1 ≠ p.2}))).add_const v
+  simp only [zero_add] at hlim'
+  refine hlim'.congr' <| eventually_inf_principal.2 <| Eventually.of_forall fun p hp ↦ ?_
+  simp [slope_def_module, smul_sub, inv_smul_smul₀ (sub_ne_zero.2 hp)]
+
 /-- The slopes of a function with a derivative along a filter converge to that derivative away
 from the base point. -/
 theorem HasDerivAtFilter.tendsto_slope {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
@@ -96,13 +128,19 @@ theorem HasDerivAtFilter.tendsto_slope {𝕜 E : Type*} [NontriviallyNormedField
     [ContinuousSMul 𝕜 E]
     {γ : 𝕜 → E} {v : E} {t : 𝕜} {L : Filter 𝕜}
     (h : HasDerivAtFilter γ v (L ×ˢ pure t)) :
-    Tendsto (slope γ t) (L ⊓ 𝓟 {t}ᶜ) (𝓝 v) := by
-  have hlim := (h.hasFDerivAtFilter.isLittleOTVS.comp_tendsto
-    (tendsto_id.prodMk (Filter.tendsto_const_pure (b := t)))).tendsto_inv_smul
-  have hlim' := (hlim.mono_left (inf_le_left (a := L) (b := 𝓟 {t}ᶜ))).add_const v
-  simp only [zero_add] at hlim'
-  refine hlim'.congr' <| eventually_inf_principal.2 <| Eventually.of_forall fun s hs ↦ ?_
-  simp [slope_def_module, smul_sub, inv_smul_smul₀ (sub_ne_zero.2 hs)]
+    Tendsto (slope γ t) (L ⊓ 𝓟 {t}ᶜ) (𝓝 v) :=
+  h.tendsto_slope_snd_fst.comp <| (tendsto_id.prodMk (tendsto_const_pure (b := t))).inf <|
+    tendsto_principal_principal.2 fun _ hs ↦ hs
+
+/-- **Slopes at a point of strict differentiability.** If `f` has strict derivative `f'` at `x`,
+then the slope of `f` between two distinct points tends to `f'` as both points tend to `x`. For
+instance the difference quotients `(f b_k - f a_k) / (b_k - a_k)` of the secant method tend to
+`f'` whenever `a_k ≠ b_k` and both sequences tend to `x`. -/
+theorem HasStrictDerivAt.tendsto_slope {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [SeparatelyContinuousAdd E]
+    [ContinuousSMul 𝕜 E] {f : 𝕜 → E} {f' : E} {x : 𝕜} (h : HasStrictDerivAt f f' x) :
+    Tendsto (fun p : 𝕜 × 𝕜 ↦ slope f p.1 p.2) (𝓝 (x, x) ⊓ 𝓟 {p | p.1 ≠ p.2}) (𝓝 f') := by
+  simpa only [slope_comm f] using HasDerivAtFilter.tendsto_slope_snd_fst h
 
 /-- If `f` has derivative `f'` at `x`, then the rescaled increments `n • (f (x + t / n) - f x)`
 tend to `t • f'` as `n → ∞`. -/
@@ -138,6 +176,12 @@ theorem HasDerivWithinAt.eventually_nhdsLT_lt_of_pos {f : ℝ → ℝ} {f' a : �
     (lt_mem_nhds hf'), self_mem_nhdsWithin] with x hx hxa
   exact (slope_pos_iff_gt hxa).mp hx
 
+/-- If `f : ℝ → ℝ` has negative left derivative at `a`, then `f a < f x` for every `x < a`
+close to `a`. -/
+theorem HasDerivWithinAt.eventually_nhdsLT_lt_of_neg {f : ℝ → ℝ} {f' a : ℝ}
+    (hf : HasDerivWithinAt f f' (Iio a) a) (hf' : f' < 0) : ∀ᶠ x in 𝓝[<] a, f a < f x := by
+  simpa using hf.neg.eventually_nhdsLT_lt_of_pos (neg_pos.2 hf')
+
 /-- If `g : ℝ → ℝ` lies above its chord over `[0, 1]`, that is, `(1 - t) g(0) + t A ≤ g(t)` for
 `t ∈ (0, 1)`, then its right derivative at `0` is at least the slope `A - g(0)` of the chord. -/
 theorem HasDerivWithinAt.sub_le_of_chord_le {g : ℝ → ℝ} {g' A : ℝ}
@@ -162,6 +206,19 @@ theorem HasDerivWithinAt.nonpos_of_mul_le_norm_sub {E : Type*} [NormedAddCommGro
     le_inv_mul_iff₀ (sub_pos.2 hst)] using hs
 
 namespace TauCeti
+
+/-- A curve in a topological vector space whose difference quotients at `t` converge is
+continuous at `t`. -/
+theorem continuousAt_of_tendsto_slope {𝕜 X : Type*} [NormedField 𝕜] [AddCommGroup X]
+    [Module 𝕜 X] [TopologicalSpace X] [IsTopologicalAddGroup X] [ContinuousSMul 𝕜 X]
+    {c : 𝕜 → X} {c' : X} {t : 𝕜}
+    (h : Tendsto (slope c t) (𝓝[≠] t) (𝓝 c')) : ContinuousAt c t := by
+  rw [← continuousWithinAt_compl_self, ContinuousWithinAt]
+  have hsub : Tendsto (fun s : 𝕜 ↦ s - t) (𝓝[≠] t) (𝓝 (t - t)) :=
+    tendsto_nhdsWithin_of_tendsto_nhds ((continuous_id.sub continuous_const).tendsto t)
+  have h' := (tendsto_const_nhds (x := c t)).add (hsub.smul h)
+  simp only [sub_self, zero_smul, add_zero, sub_smul_slope, vsub_eq_sub, add_sub_cancel] at h'
+  exact h'
 
 /-- A function vanishing at `0` has derivative `a` at `0` within `s` if and only if `f(t) / t → a`
 as `t → 0` within `s \ {0}`. -/
@@ -225,6 +282,20 @@ theorem HasDerivWithinAt.eventually_lt_of_neg {f : ℝ → ℝ} {a x : ℝ}
     with t ht hxt
   rw [slope_def_field, div_lt_iff₀ (sub_pos.mpr hxt), zero_mul] at ht
   exact sub_neg.mp ht
+
+/-- A function bounded above by a differentiable comparison function to the right of `t`,
+with equality at `t`, eventually has forward slopes below any strict upper bound on the
+comparison function's right derivative. -/
+theorem HasDerivWithinAt.eventually_slope_lt_of_eventually_le {g W : ℝ → ℝ} {t d c : ℝ}
+    (hd : HasDerivWithinAt g d (Ioi t) t) (ht : W t = g t)
+    (hle : ∀ᶠ s in 𝓝[>] t, W s ≤ g s) (hc : d < c) :
+    ∀ᶠ s in 𝓝[>] t, slope W t s < c := by
+  filter_upwards [hd.limsup_slope_le' (lt_irrefl t) hc, hle, self_mem_nhdsWithin]
+    with s hs hws hts
+  simp only [slope_def_field] at hs ⊢
+  rw [ht]
+  exact (div_le_div_of_nonneg_right (sub_le_sub_right hws _)
+    (sub_nonneg.mpr hts.le)).trans_lt hs
 
 /-- **Mean value estimate for slopes.** If `f` has derivative `f' s` within a convex set `D` at
 every `s ∈ D`, and `f' s` is within `C` of `v` on `D`, then every slope of `f` between two distinct

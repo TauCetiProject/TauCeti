@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Dual
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Minimum
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
@@ -33,6 +35,7 @@ with the smaller minimum.
 * `TauCeti.PosDefForm.pairing_blockSum`, `TauCeti.PosDefForm.eval_blockSum`: the pairing and
   the value of `A ⊕ B` at concatenated vectors are the sums of those of `A` and `B`.
 * `TauCeti.PosDefForm.det_blockSum`: `det (A ⊕ B) = det A · det B`.
+* `TauCeti.PosDefForm.dual_blockSum`: `(A ⊕ B)⁻¹ = A⁻¹ ⊕ B⁻¹`.
 * `TauCeti.PosDefForm.minimum_blockSum`: in positive ranks, `min (A ⊕ B) = min (min A) (min B)`.
 * `TauCeti.PosDefForm.append_mem_minimalVectors_blockSum_iff`: the minimal vectors of `A ⊕ B`
   in positive ranks.
@@ -90,6 +93,15 @@ theorem eval_blockSum (A : PosDefForm n) (B : PosDefForm m) (x : Fin n → ℝ) 
 theorem det_blockSum (A : PosDefForm n) (B : PosDefForm m) :
     (blockSum A B).val.det = A.val.det * B.val.det := by
   rw [coe_blockSum, det_reindex_self, det_fromBlocks_zero₂₁]
+
+/-- The dual of an orthogonal sum is the orthogonal sum of the duals: `(A ⊕ B)⁻¹ = A⁻¹ ⊕ B⁻¹`. -/
+@[simp]
+theorem dual_blockSum (A : PosDefForm n) (B : PosDefForm m) :
+    dual (blockSum A B) = blockSum (dual A) (dual B) := by
+  refine Subtype.ext ?_
+  rw [coe_dual, coe_blockSum, coe_blockSum, inv_reindex,
+    inv_fromBlocks_zero₂₁_of_isUnit_iff _ _ _ (iff_of_true A.prop.isUnit B.prop.isUnit)]
+  simp
 
 /-- The value of `A ⊕ B` at the concatenation of two integer vectors. -/
 theorem eval_blockSum_intCast_append (A : PosDefForm n) (B : PosDefForm m) (u : Fin n → ℤ)

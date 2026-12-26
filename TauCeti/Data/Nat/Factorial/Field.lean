@@ -21,7 +21,8 @@ import Mathlib.Tactic.Positivity
 
 In a division semiring of characteristic zero, commutative or not, the reciprocal `1 / (a! b!)` of
 a product of two factorials can be rewritten with either factorial raised by one, at the cost of
-the matching factor: `1 / (a! b!) = 1 / ((a + 1)! b!) * (a + 1)`, and symmetrically in `b`. These
+the matching factor: `1 / (a! b!) = 1 / ((a + 1)! b!) * (a + 1)`, and symmetrically in `b`. In
+the same way the successor factor of `(n + 1)!` cancels: `(n + 1) (u / (n + 1)!) = u / n!`. These
 are the factorial-ratio steps of coefficient comparisons for hypergeometric polynomial families,
 whose coefficients carry such reciprocals.
 
@@ -43,8 +44,11 @@ ordered semiring. In a division semiring of characteristic zero, for `r ≠ 0` a
 
 * `Nat.one_div_factorial_mul_factorial_succ_left`: `1 / (a! b!) = 1 / ((a + 1)! b!) * (a + 1)`.
 * `Nat.one_div_factorial_mul_factorial_succ_right`: `1 / (a! b!) = 1 / (a! (b + 1)!) * (b + 1)`.
+* `Nat.natCast_add_one_mul_div_factorial_succ`: `(n + 1) (u / (n + 1)!) = u / n!`.
 * `Nat.algebraMap_one_div_factorial_eq_mul`: in a `K`-algebra,
   `algebraMap K A (1 / n!) = algebraMap K A (1 / (n + 1)!) * (n + 1)`.
+* `Nat.eq_mul_algebraMap_one_div_factorial_of_natCast_mul`: in a `K`-algebra, dividing
+  `n x = y · algebraMap K A (1 / (n - 1)!)` by `n ≠ 0` gives `x = y · algebraMap K A (1 / n!)`.
 * `Nat.natCast_factorial_mul_algebraMap_one_div`, `Nat.algebraMap_one_div_mul_natCast_factorial`:
   in a `K`-algebra, `n!` and `algebraMap K A (1 / n!)` are inverse to each other.
 * `Nat.algebraMap_one_div_factorial_mem_Icc`: in a linearly ordered `K`-algebra,
@@ -80,6 +84,13 @@ theorem one_div_factorial_mul_factorial_succ_right (a b : ℕ) :
   rw [Nat.cast_comm a.factorial, Nat.cast_comm a.factorial,
     one_div_factorial_mul_factorial_succ_left]
 
+/-- Cancelling the successor factor of a factorial: `(n + 1) (u / (n + 1)!) = u / n!`. -/
+theorem natCast_add_one_mul_div_factorial_succ (n : ℕ) (u : K) :
+    ((n : K) + 1) * (u / (n + 1).factorial) = u / n.factorial := by
+  rw [Nat.factorial_succ, Nat.cast_mul, div_eq_mul_inv, div_eq_mul_inv, mul_inv_rev, ← mul_assoc u,
+    ← Nat.cast_add_one, ← mul_assoc, (Nat.cast_commute (n + 1) (u * _)).eq,
+    mul_inv_cancel_right₀ (Nat.cast_ne_zero.2 n.succ_ne_zero)]
+
 end DivisionSemiring
 
 /-- Raising the factorial in the reciprocal `1 / n!`, transported to a `K`-algebra `A`:
@@ -92,6 +103,21 @@ theorem algebraMap_one_div_factorial_eq_mul {K A : Type*} [Semifield K] [CharZer
   have h := congrArg (algebraMap K A) (one_div_factorial_mul_factorial_succ_left (K := K) n 0)
   simpa only [Nat.factorial_zero, Nat.cast_one, mul_one, map_mul, map_add, map_natCast, map_one]
     using h
+
+/-- Dividing by `n ≠ 0` in a `K`-algebra turns the factor `1 / (n - 1)!` into `1 / n!`: if
+`n x = y · algebraMap K A (1 / (n - 1)!)` then `x = y · algebraMap K A (1 / n!)`. The algebra `A`
+need not be commutative or have inverses. -/
+theorem eq_mul_algebraMap_one_div_factorial_of_natCast_mul {K A : Type*} [Semifield K]
+    [CharZero K] [Semiring A] [Algebra K A] {n : ℕ} (hn : n ≠ 0) {x y : A}
+    (h : (n : A) * x = y * algebraMap K A (1 / (n - 1).factorial)) :
+    x = y * algebraMap K A (1 / n.factorial) := by
+  have hn' : (n : K) ≠ 0 := Nat.cast_ne_zero.2 hn
+  calc x = algebraMap K A (1 / n) * ((n : A) * x) := by
+        rw [← mul_assoc, ← map_natCast (algebraMap K A), ← map_mul, one_div_mul_cancel hn',
+          map_one, one_mul]
+    _ = y * algebraMap K A (1 / n.factorial) := by
+        rw [h, ← mul_assoc, Algebra.commutes (1 / (n : K)) y, mul_assoc, ← map_mul,
+          one_div_mul_one_div, ← Nat.cast_mul, Nat.mul_factorial_pred hn]
 
 /-- In a `K`-algebra over a semifield of characteristic zero, `n!` is inverse to
 `algebraMap K A (1 / n!)`, which for `K = ℚ` is the coefficient of `Xⁿ` in `PowerSeries.exp`. -/

@@ -39,7 +39,7 @@ codegeneracies through Mathlib's presentation `SimplexCategoryGenRel` of the sim
 the Hochschild simplicial module `TauCeti.hochschildSimplicial` of the chains is. The cochain
 complex is its alternating coface map complex, so its differential is `δ = ∑ᵢ (-1)ⁱ ∂ᵢ`
 (`TauCeti.hochschildBimoduleCochainComplex_d`), and the normalized cochains of
-`TauCeti.RingTheory.HochschildCohomology.Normalized` are the cochains killed by every
+`TauCeti.RingTheory.HochschildCohomology.Normalized.Basic` are the cochains killed by every
 codegeneracy.
 
 The degree of a cochain is its number of arguments. For `M = A`, with the actions by left and right
@@ -72,12 +72,21 @@ coboundaries the inner derivations `a ↦ a m - m a`.
   cofaces and codegeneracies of `Y(A, M)`.
 * `TauCeti.hochschildBimoduleCochainComplex_d`: the differential of `C^•(A, M)` is the Hochschild
   coboundary.
+* `TauCeti.objD_hochschildBimoduleCosimplicial`,
+  `TauCeti.objD_hochschildBimoduleCosimplicial_apply`: the alternating sum of the cofaces of
+  `Y(A, M)` is the Hochschild coboundary.
+* `TauCeti.hochschildBimoduleCochainComplexIsoAlternatingCofaceMapComplex`: `C^•(A, M)` is the
+  alternating coface map complex of `Y(A, M)`. This identification lets downstream files compare
+  the two constructions without unfolding the body of the complex.
 * `TauCeti.hochschildBimoduleCohomology.mk_eq_homologyπ`: the class of a cocycle is the homology
   class of any cycle of the cochain complex representing it.
 * `TauCeti.hochschildBimoduleCohomology.mk_surjective`,
   `TauCeti.hochschildBimoduleCohomology.mk_eq_zero_iff`,
   `TauCeti.hochschildBimoduleCohomology.mk_eq_mk_iff`: the classes are the cocycles modulo the
   coboundaries.
+* `TauCeti.zsmul_mem_hochschildBimoduleCoboundaries`,
+  `TauCeti.neg_mem_hochschildBimoduleCoboundaries`: the coboundaries are closed under integer
+  multiples and negation, even over a semiring of scalars.
 * `TauCeti.mem_hochschildBimoduleCocycles_zero_iff`: the degree-zero cocycles are the central
   elements.
 * `TauCeti.map_hochschildBimoduleCocycles_zero_self`: with coefficients in `A`, the degree-zero
@@ -158,6 +167,27 @@ theorem mem_hochschildBimoduleCoboundaries_succ_iff {n : ℕ}
     ψ ∈ hochschildBimoduleCoboundaries R A M (n + 1) ↔
       ∃ φ, hochschildBimoduleCoboundary R A M n φ = ψ :=
   LinearMap.mem_range
+
+variable {R A M} in
+/-- Integer multiples of Hochschild coboundaries are coboundaries. Over a semiring `R` this is not
+an instance of `zsmul_mem`, since a submodule need not be closed under negation. -/
+theorem zsmul_mem_hochschildBimoduleCoboundaries {n : ℕ} {ψ : (Fin n → A) →ₘₗ[R] M}
+    (hψ : ψ ∈ hochschildBimoduleCoboundaries R A M n) (z : ℤ) :
+    z • ψ ∈ hochschildBimoduleCoboundaries R A M n := by
+  cases n with
+  | zero =>
+    rw [hochschildBimoduleCoboundaries_zero, Submodule.mem_bot] at hψ ⊢
+    rw [hψ, smul_zero]
+  | succ n =>
+    obtain ⟨φ, rfl⟩ := mem_hochschildBimoduleCoboundaries_succ_iff.1 hψ
+    exact mem_hochschildBimoduleCoboundaries_succ_iff.2 ⟨z • φ, map_zsmul _ z φ⟩
+
+variable {R A M} in
+/-- The Hochschild coboundaries are closed under negation, even when `R` is only a semiring. -/
+theorem neg_mem_hochschildBimoduleCoboundaries {n : ℕ} {ψ : (Fin n → A) →ₘₗ[R] M}
+    (hψ : ψ ∈ hochschildBimoduleCoboundaries R A M n) :
+    -ψ ∈ hochschildBimoduleCoboundaries R A M n := by
+  simpa only [neg_smul, one_smul] using zsmul_mem_hochschildBimoduleCoboundaries hψ (-1)
 
 /-- Every Hochschild coboundary is a cocycle. -/
 theorem hochschildBimoduleCoboundaries_le_hochschildBimoduleCocycles [SMulCommClass A Aᵐᵒᵖ M]
@@ -405,6 +435,32 @@ def hochschildBimoduleCochainComplexXIso (n : ℕ) :
       ModuleCat.of R ((Fin n → A) →ₘₗ[R] M) :=
   Iso.refl _
 
+/-- The Hochschild cochain complex is the alternating coface map complex of the Hochschild
+cosimplicial module. The identification is an isomorphism rather than the body of
+`hochschildBimoduleCochainComplex`, so that the two constructions can be compared downstream
+without unfolding the complex. -/
+def hochschildBimoduleCochainComplexIsoAlternatingCofaceMapComplex :
+    hochschildBimoduleCochainComplex R A M ≅
+      (AlgebraicTopology.alternatingCofaceMapComplex _).obj
+        (hochschildBimoduleCosimplicial R A M) :=
+  Iso.refl _
+
+/-- In each degree, the identification of the Hochschild cochain complex with the alternating
+coface map complex is the identification of its term with the module of cochains. -/
+@[simp]
+theorem hochschildBimoduleCochainComplexIsoAlternatingCofaceMapComplex_hom_f (n : ℕ) :
+    (hochschildBimoduleCochainComplexIsoAlternatingCofaceMapComplex R A M).hom.f n =
+      (hochschildBimoduleCochainComplexXIso R A M n).hom :=
+  (rfl)
+
+/-- In each degree, the inverse identification is the inverse of the identification of the term
+of the Hochschild cochain complex with the module of cochains. -/
+@[simp]
+theorem hochschildBimoduleCochainComplexIsoAlternatingCofaceMapComplex_inv_f (n : ℕ) :
+    (hochschildBimoduleCochainComplexIsoAlternatingCofaceMapComplex R A M).inv.f n =
+      (hochschildBimoduleCochainComplexXIso R A M n).inv :=
+  (rfl)
+
 variable {R A M} in
 /-- Two elements of the Hochschild cochain complex are equal exactly when their underlying
 cochains are. -/
@@ -439,6 +495,27 @@ theorem hochschildBimoduleCochainComplex_d (n : ℕ) :
   -- The identifications `hochschildBimoduleCochainComplexXIso` are identities.
   rw [h]
   exact (Category.comp_id _).trans (Category.id_comp _).symm
+
+/-- The alternating sum of the cofaces of the Hochschild cosimplicial module is the Hochschild
+coboundary, as a morphism of modules. -/
+theorem objD_hochschildBimoduleCosimplicial (n : ℕ) :
+    AlgebraicTopology.AlternatingCofaceMapComplex.objD (hochschildBimoduleCosimplicial R A M) n =
+      ModuleCat.ofHom (hochschildBimoduleCoboundary R A M n) := by
+  rw [← AlgebraicTopology.alternatingCofaceMapComplex_obj_d]
+  have h := (hochschildBimoduleCochainComplexIsoAlternatingCofaceMapComplex R A M).hom.comm
+    n (n + 1)
+  rw [hochschildBimoduleCochainComplexIsoAlternatingCofaceMapComplex_hom_f,
+    hochschildBimoduleCochainComplexIsoAlternatingCofaceMapComplex_hom_f] at h
+  exact (cancel_epi (hochschildBimoduleCochainComplexXIso R A M n).hom).1
+    (h.trans (hochschildBimoduleCochainComplex_d R A M n))
+
+variable {R A M} in
+/-- The alternating sum of the cofaces of the Hochschild cosimplicial module is the Hochschild
+coboundary. -/
+theorem objD_hochschildBimoduleCosimplicial_apply {n : ℕ} (ψ : (Fin n → A) →ₘₗ[R] M) :
+    AlgebraicTopology.AlternatingCofaceMapComplex.objD (hochschildBimoduleCosimplicial R A M) n ψ =
+      hochschildBimoduleCoboundary R A M n ψ :=
+  ConcreteCategory.congr_hom (objD_hochschildBimoduleCosimplicial R A M n) ψ
 
 variable {R A M} in
 /-- An element of the Hochschild cochain complex is killed by the differential exactly when its

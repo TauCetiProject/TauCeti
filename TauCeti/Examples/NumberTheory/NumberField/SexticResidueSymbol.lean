@@ -7,8 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Sextic
-import TauCeti.NumberTheory.Cyclotomic.OddLevel
-import TauCeti.NumberTheory.NumberField.Cyclotomic.Three.Basic
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.Three.Basic
 
 /-!
 # The sextic symbol at the Eisenstein prime of norm seven
@@ -26,11 +25,6 @@ namespace TauCeti.SexticResidueSymbolExamples
 
 variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {3} ℚ K]
   {ω : K} (hω : IsPrimitiveRoot ω 3)
-
-/-- The third cyclotomic field is also the sixth cyclotomic field. -/
-local instance instIsCyclotomicExtensionSix : IsCyclotomicExtension {6} ℚ K :=
-  (IsCyclotomicExtension.singleton_two_mul_iff_of_odd (by decide : Odd 3)).mpr
-    ⟨two_ne_zero, inferInstance⟩
 
 /-- Sextic character values and zero extension modulo `1 + 3ω`. -/
 example {ι : 𝓞 K →+* ℂ} (hι : Function.Injective ι) :

@@ -1,0 +1,119 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Pullbacks
+public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
+import TauCeti.AlgebraicGeometry.Scheme.Opens
+
+/-!
+# Partial Frobenius maps of a product over a finite field
+
+Let `k` be a finite field with `q = p ^ a` elements and `P = X ×_k Y` a product of `k`-schemes. The
+*partial Frobenius* of `P` in the second factor is `id × Frob_Y`, where `Frob_Y` is the absolute
+`q`-power Frobenius of `Y`, a morphism over `k`. It is defined for any cartesian square with corner
+`Spec k`, so that exchanging the two factors gives the partial Frobenius `Frob_X × id` in the first
+factor. The two partial Frobenius maps commute and their composite is the `q`-power Frobenius of
+`P`.
+
+## Main definitions
+
+* `AlgebraicGeometry.Scheme.partialFrobenius`: the endomorphism `id × Frob_Y` of `X ×_k Y`.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.isPullback_partialFrobenius`: the partial Frobenius is the base change
+  of the `q`-power Frobenius of `Y` along the projection.
+* `AlgebraicGeometry.Scheme.app_comp_partialFrobenius_appLE`: the partial Frobenius fixes the
+  functions coming from `X`.
+* `AlgebraicGeometry.Scheme.partialFrobenius_paste_vert`: the partial Frobenius maps of `W ×_k Y`
+  and `X ×_k Y` are compatible for a morphism `W ⟶ X`.
+* `AlgebraicGeometry.Scheme.partialFrobenius_comp_partialFrobenius_flip`: the composite of the two
+  partial Frobenius maps is the `q`-power Frobenius of the product.
+
+## References
+
+* V. G. Drinfeld, *Moduli varieties of `F`-sheaves*, Funct. Anal. Appl. 21 (1987), 107–122.
+* V. Lafforgue, *Chtoucas pour les groupes réductifs et paramétrisation de Langlands globale*,
+  J. Amer. Math. Soc. 31 (2018), 719–891, §8.
+-/
+
+public section
+
+open CategoryTheory
+
+universe u
+
+namespace AlgebraicGeometry.Scheme
+
+variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {P X Y : Scheme.{u}}
+  {fst : P ⟶ X} {snd : P ⟶ Y} {f : X ⟶ Spec (.of k)} {g : Y ⟶ Spec (.of k)}
+  (h : IsPullback fst snd f g) {a : ℕ} (ha : Nat.card k = p ^ a)
+
+/-- The partial Frobenius `id × Frob_Y` of the product `P = X ×_k Y` of two schemes over a finite
+field `k` with `q = p ^ a` elements, for `Frob_Y` the absolute `q`-power Frobenius of `Y`. -/
+noncomputable def partialFrobenius : P ⟶ P :=
+  h.lift fst (snd ≫ qPowerFrobenius k g a ha) (by
+    rw [Category.assoc, qPowerFrobenius_over, h.w])
+
+/-- The partial Frobenius in the second factor lies over the first factor. -/
+@[reassoc (attr := simp)]
+theorem partialFrobenius_fst : partialFrobenius h ha ≫ fst = fst :=
+  h.lift_fst _ _ _
+
+/-- The partial Frobenius in the second factor fixes the functions coming from the first factor. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem app_comp_partialFrobenius_appLE (U : X.Opens)
+    (e : fst ⁻¹ᵁ U ≤ partialFrobenius h ha ⁻¹ᵁ fst ⁻¹ᵁ U) :
+    fst.app U ≫ (partialFrobenius h ha).appLE _ _ e = fst.app U := by
+  rw [Hom.app_eq_appLE, Hom.appLE_comp_appLE]
+  exact Hom.congr_appLE _ (partialFrobenius_fst h ha) _ _ _ _
+
+/-- The partial Frobenius in the second factor is the `q`-power Frobenius on that factor. -/
+@[reassoc (attr := simp)]
+theorem partialFrobenius_snd :
+    partialFrobenius h ha ≫ snd = snd ≫ qPowerFrobenius k g a ha :=
+  h.lift_snd _ _ _
+
+/-- The partial Frobenius in the second factor is the base change of the `q`-power Frobenius of
+that factor. -/
+theorem isPullback_partialFrobenius :
+    IsPullback (partialFrobenius h ha) snd snd (qPowerFrobenius k g a ha) := by
+  refine .of_right ?_ (partialFrobenius_snd h ha) h
+  rwa [partialFrobenius_fst, qPowerFrobenius_over]
+
+/-- The partial Frobenius in the second factor is an isomorphism if the `q`-power Frobenius of
+that factor is. -/
+instance isIso_partialFrobenius [IsIso (qPowerFrobenius k g a ha)] :
+    IsIso (partialFrobenius h ha) :=
+  (isPullback_partialFrobenius h ha).isIso_fst_of_isIso
+
+/-- Under the identification of `W ×_k Y` with `W ×_X (X ×_k Y)` for a morphism `w : W ⟶ X`, the
+partial Frobenius of `W ×_k Y` is the base change of the partial Frobenius of `X ×_k Y`. -/
+theorem partialFrobenius_paste_vert {W : Scheme.{u}} (w : W ⟶ X) :
+    partialFrobenius ((IsPullback.of_hasPullback w fst).paste_vert h) ha =
+      Limits.pullback.mapSnd w fst fst (partialFrobenius h ha) (partialFrobenius_fst h ha) := by
+  apply ((IsPullback.of_hasPullback w fst).paste_vert h).hom_ext <;> simp
+
+/-- The composite of the partial Frobenius maps in the two factors is the `q`-power Frobenius of
+the product. -/
+@[reassoc]
+theorem partialFrobenius_comp_partialFrobenius_flip :
+    partialFrobenius h ha ≫ partialFrobenius h.flip ha = qPowerFrobenius k (fst ≫ f) a ha := by
+  apply h.hom_ext
+  · rw [Category.assoc, partialFrobenius_snd, partialFrobenius_fst_assoc,
+      qPowerFrobenius_naturality]
+  · rw [Category.assoc, partialFrobenius_fst, partialFrobenius_snd, qPowerFrobenius_naturality]
+
+/-- The partial Frobenius maps in the two factors commute. -/
+@[reassoc]
+theorem partialFrobenius_comm :
+    partialFrobenius h ha ≫ partialFrobenius h.flip ha =
+      partialFrobenius h.flip ha ≫ partialFrobenius h ha := by
+  apply h.hom_ext <;> simp
+
+end AlgebraicGeometry.Scheme

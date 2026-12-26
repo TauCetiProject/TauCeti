@@ -12,6 +12,8 @@ public import TauCeti.RepresentationTheory.Tensor.External
 public import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RingTheory.PicardGroup.Contraction
+import TauCeti.LinearAlgebra.Projection
+import TauCeti.RepresentationTheory.LinHom.Basic
 
 /-!
 # Invariants of the dual representation
@@ -66,10 +68,15 @@ the tensor product of the duals is the dual of the tensor product, through
   pointwise, then `ρ.dual g` moves every linear form by a multiple of `ℓ`; by
   `Representation.forall_sub_dual_apply_mem_span_singleton_iff`, this characterizes the elements
   fixing `ker ℓ` pointwise.
+* `Representation.finrank_intertwiningMap_dual_linHom`: if the `k`-module `Hom_k(V, W)` is
+  reflexive, for instance finitely generated and projective, the intertwiners `ρ → σ` have the same
+  rank as the intertwiners from the dual of `Hom_k(ρ, σ)` to the trivial representation on `k`.
 * `Representation.dual_comp`: restricting along a group homomorphism commutes with taking duals.
 * `Representation.dual_apply_eq_one_iff`: over a field, `g` acts trivially on the dual exactly
   when it acts trivially on the space, so `Representation.dual_injective_iff`: the dual is
   faithful exactly when the representation is.
+* `Representation.mem_invariants_dual_tprod_iff`: when `dualTensorHom` is injective, a tensor in
+  `Dual V ⊗ W` is invariant exactly when its linear map `V → W` is equivariant.
 * `Representation.dualTprodEquivDualDualTprod`: `Dual W ⊗ V` is the dual of `Dual V ⊗ W` as
   representations.
 * `Representation.tprodDual`: for finite projective modules, the internal tensor product of
@@ -123,6 +130,33 @@ theorem dual_apply_apply {R G V : Type*} [CommSemiring R] [Group G] [AddCommMono
     [Module R V] (ρ : Representation R G V) (g : G) (f : Module.Dual R V) (v : V) :
     ρ.dual g f v = f (ρ g⁻¹ v) :=
   (rfl)
+
+open scoped _root_.TensorProduct in
+/-- **`dualTensorHom` is equivariant**, evaluated at a vector: the linear map `V → W` attached to
+`g x`, for `x : Dual V ⊗ W`, sends `v` to `σ g` applied to the value of the one attached to `x` at
+`ρ g⁻¹ v`. The unapplied form is `Representation.dualTensorHom_comm`. -/
+theorem dualTensorHom_dual_tprod_apply {R G V W : Type*} [CommSemiring R] [Group G]
+    [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W] (ρ : Representation R G V)
+    (σ : Representation R G W) (g : G) (x : Module.Dual R V ⊗[R] W) (v : V) :
+    dualTensorHom R V W (ρ.dual.tprod σ g x) v = σ g (dualTensorHom R V W x (ρ g⁻¹ v)) := by
+  simpa only [tprod_apply, LinearMap.comp_apply, linHom_apply] using
+    LinearMap.congr_fun (LinearMap.congr_fun (dualTensorHom_comm ρ σ g) x) v
+
+open scoped _root_.TensorProduct in
+/-- A tensor in `Dual V ⊗ W` is invariant exactly when the linear map `V → W` attached to it is
+equivariant, provided that `dualTensorHom : Dual V ⊗ W → Hom(V, W)` is injective. This holds for
+finite projective `V` (`dualTensorHom_bijective`), and for arbitrary `V` when `W` is the total
+fraction ring of `R` (`TauCeti.dualTensorHom_injective_of_isFractionRing`). -/
+theorem mem_invariants_dual_tprod_iff {R G V W : Type*} [CommRing R] [Group G]
+    [AddCommMonoid V] [Module R V] [AddCommGroup W] [Module R W] {ρ : Representation R G V}
+    {σ : Representation R G W} (h : Function.Injective (dualTensorHom R V W))
+    {x : Module.Dual R V ⊗[R] W} :
+    x ∈ (ρ.dual.tprod σ).invariants ↔
+      ∀ (g : G) (v : V), dualTensorHom R V W x (ρ g v) = σ g (dualTensorHom R V W x v) := by
+  rw [mem_invariants]
+  refine ⟨fun hx g v ↦ ?_, fun hx g ↦ h (LinearMap.ext fun v ↦ ?_)⟩
+  · rw [← hx g, dualTensorHom_dual_tprod_apply, hx g, inv_self_apply]
+  · rw [dualTensorHom_dual_tprod_apply, ← hx, self_inv_apply]
 
 section Field
 
@@ -239,34 +273,40 @@ variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
   (ρ : Representation k G V) {p : V →ₗ[k] V} (hp : LinearMap.IsProj ρ.invariants p)
   (hact : ∀ g v, p (ρ g v) = p v) (hdual : ∀ ψ ∈ ρ.dual.invariants, ∀ v, ψ (p v) = ψ v)
 
+include hact hdual in
+/-- The invariant functionals are those that precomposition with the projection fixes. Every
+invariant functional is fixed by `hdual`. A fixed functional is invariant by `hact`. -/
+private theorem _root_.Representation.invariants_dual_eq_fixedSubmodule :
+    ρ.dual.invariants = (LinearMap.lcomp k k p).fixedSubmodule := by
+  ext ψ
+  rw [LinearMap.mem_fixedSubmodule_iff]
+  refine ⟨fun hψ ↦ LinearMap.ext (hdual ψ hψ), fun h ↦ mem_invariants_dual_iff.2 fun g v ↦ ?_⟩
+  have hv (w : V) : ψ (p w) = ψ w := LinearMap.congr_fun h w
+  rw [← hv, hact, hv]
+
 /-- Restriction identifies invariant functionals with the dual of the fixed space given a
 projection onto the fixed space that is unchanged by precomposition with the action and leaves
 every invariant functional unchanged under precomposition. The inverse extends a functional
 by precomposing with the projection. -/
 noncomputable def _root_.Representation.dualInvariantsEquivOfProjection :
-    ρ.dual.invariants ≃ₗ[k] Module.Dual k ρ.invariants where
-  toFun ψ := ρ.invariants.dualRestrict ψ.val
-  invFun χ := ⟨χ.comp hp.codRestrict, mem_invariants_dual_iff.2 fun g v ↦
-    congrArg χ (Subtype.ext (hact g v))⟩
-  left_inv ψ := Subtype.ext <| LinearMap.ext fun v ↦ hdual ψ.val ψ.property v
-  right_inv χ := LinearMap.ext fun v ↦ congrArg χ (hp.codRestrict_apply_cod v)
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+    ρ.dual.invariants ≃ₗ[k] Module.Dual k ρ.invariants :=
+  (LinearEquiv.ofEq _ _ (ρ.invariants_dual_eq_fixedSubmodule hact hdual)).trans
+    hp.fixedSubmoduleLcompEquiv
 
 /-- The projection equivalence restricts an invariant functional to the fixed space. -/
 @[simp]
 theorem _root_.Representation.dualInvariantsEquivOfProjection_apply (ψ : ρ.dual.invariants)
     (v : ρ.invariants) :
-    ρ.dualInvariantsEquivOfProjection hp hact hdual ψ v = ψ.val v :=
-  (rfl)
+    ρ.dualInvariantsEquivOfProjection hp hact hdual ψ v = ψ.val v := by
+  simp [Representation.dualInvariantsEquivOfProjection]
 
 /-- The inverse projection equivalence extends a functional by precomposing with the
 projection onto the fixed space. -/
 @[simp]
 theorem _root_.Representation.dualInvariantsEquivOfProjection_symm_apply
     (χ : Module.Dual k ρ.invariants) (v : V) :
-    ((ρ.dualInvariantsEquivOfProjection hp hact hdual).symm χ).val v = χ (hp.codRestrict v) :=
-  (rfl)
+    ((ρ.dualInvariantsEquivOfProjection hp hact hdual).symm χ).val v = χ (hp.codRestrict v) := by
+  simp [Representation.dualInvariantsEquivOfProjection]
 
 end Projection
 
@@ -347,6 +387,18 @@ end Representation
 /-! ### Intertwiners in both directions -/
 
 namespace Representation
+
+/-- If the `k`-module `Hom_k(V, W)` is reflexive (for instance, finitely generated and projective),
+then the intertwining maps from `ρ` to `σ` and those from the dual of `Hom_k(ρ, σ)` to the trivial
+representation on `k` have the same rank: both spaces are the invariants of `Hom_k(ρ, σ)`. -/
+theorem finrank_intertwiningMap_dual_linHom {k G V W : Type*} [CommRing k] [Group G]
+    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
+    [Module.IsReflexive k (V →ₗ[k] W)] (ρ : Representation k G V) (σ : Representation k G W) :
+    Module.finrank k (IntertwiningMap (linHom ρ σ).dual (trivial k G k)) =
+      Module.finrank k (IntertwiningMap ρ σ) := by
+  rw [← (invariantsEquivIntertwiningMap _ _).finrank_eq,
+    ← (invariantsEquivIntertwiningMap ρ σ).finrank_eq, linHom_trivial_eq_dual,
+    ← (dualDualEquiv (linHom ρ σ)).invariantsLinearEquiv.finrank_eq]
 
 variable {k G V W : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V] [AddCommGroup W]
   [Module k W] [FiniteDimensional k V] [FiniteDimensional k W]

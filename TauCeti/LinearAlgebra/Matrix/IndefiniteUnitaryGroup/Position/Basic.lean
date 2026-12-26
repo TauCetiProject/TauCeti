@@ -29,9 +29,9 @@ independent columns `v₁, …, v_{d+1}`, whose products for `J` all vanish exce
 of `J'` into the orthogonal complement of the `v_j`; the ranks satisfy `#n = #m + 2 d + 1`.
 
 A matrix `Y` **lowers the flag** of the `v_j` with sum `σ` (`TauCeti.LowersFlag v Y σ`) if it maps
-the span of `v₁, …, v_j` into the span of `v₁, …, v_{j-1}` for `j ≤ d + 1`, and `σ` is the sum of
-the coefficients of `v_j` in `Y v_{j+1}`. It **induces** `Y'` on the image of `i₀`
-(`TauCeti.InducesModFlag v i₀ Y Y'`) if `Y i₀ = i₀ Y'` modulo the span of `v₁, …, v_d`.
+the right span of `v₁, …, v_j` into the right span of `v₁, …, v_{j-1}` for `j ≤ d + 1`, and `σ` is
+the sum of the right coefficients of `v_j` in `Y v_{j+1}`. It **induces** `Y'` on the image of `i₀`
+(`TauCeti.InducesModFlag v i₀ Y Y'`) if `Y i₀ = i₀ Y'` modulo the right span of `v₁, …, v_d`.
 
 The position is **stationary** for weights `μ` on `n` and `μ'` on `m` and maps `ι : X → n`,
 `ι' : X → m` of a common index set (`TauCeti.IsStationaryPosition`) if `μ v_j = v_{j+1}` for
@@ -109,40 +109,69 @@ open Matrix
 
 namespace TauCeti
 
-variable {K : Type*} [Field K] {n m X : Type*} [Fintype n] [Fintype m] {d : ℕ}
+section Semiring
+
+variable {R : Type*} [Semiring R] {n m : Type*} [Fintype n] [Fintype m] {d : ℕ}
 
 /-- The matrix `Y` **lowers the flag** of the columns `v₁, …, v_{d+1}` of `v` with sum `σ`: there
-is a strictly upper triangular `N` with `Y v_{b+1} = ∑_{a < b} N_{ab} v_{a+1}`, so that `Y` maps
-the span of `v₁, …, v_j` into the span of `v₁, …, v_{j-1}`, and `σ` is the sum of the coefficients
-`N_{a,a+1}` of `v_{a+1}` in `Y v_{a+2}`. -/
-def LowersFlag (v : Matrix n (Fin (d + 1)) K) (Y : Matrix n n K) (σ : K) : Prop :=
-  ∃ N : Matrix (Fin d) (Fin (d + 1)) K, (∀ a b, b.val ≤ a.val → N a b = 0) ∧
+is a strictly upper triangular `N` with `Y v_{b+1} = ∑_{a < b} v_{a+1} N_{ab}`, so that `Y` maps
+the right span of `v₁, …, v_j` into the right span of `v₁, …, v_{j-1}`, and `σ` is the sum of the
+right coefficients `N_{a,a+1}` of `v_{a+1}` in `Y v_{a+2}`. -/
+def LowersFlag (v : Matrix n (Fin (d + 1)) R) (Y : Matrix n n R) (σ : R) : Prop :=
+  ∃ N : Matrix (Fin d) (Fin (d + 1)) R, (∀ a b, b.val ≤ a.val → N a b = 0) ∧
     Y * v = v.submatrix id Fin.castSucc * N ∧ ∑ a : Fin d, N a a.succ = σ
 
 /-- Unfolding `LowersFlag`. -/
-theorem lowersFlag_iff {v : Matrix n (Fin (d + 1)) K} {Y : Matrix n n K} {σ : K} :
-    LowersFlag v Y σ ↔ ∃ N : Matrix (Fin d) (Fin (d + 1)) K, (∀ a b, b.val ≤ a.val → N a b = 0) ∧
+theorem lowersFlag_iff {v : Matrix n (Fin (d + 1)) R} {Y : Matrix n n R} {σ : R} :
+    LowersFlag v Y σ ↔ ∃ N : Matrix (Fin d) (Fin (d + 1)) R, (∀ a b, b.val ≤ a.val → N a b = 0) ∧
       Y * v = v.submatrix id Fin.castSucc * N ∧ ∑ a : Fin d, N a a.succ = σ :=
   Iff.rfl
 
-/-- The matrix `Y` **induces** `Y'` on the image of `i₀`: `Y i₀ = i₀ Y'` modulo the span of the
-first `d` columns `v₁, …, v_d` of `v`. -/
-def InducesModFlag (v : Matrix n (Fin (d + 1)) K) (i₀ : Matrix n m K) (Y : Matrix n n K)
-    (Y' : Matrix m m K) : Prop :=
-  ∃ C : Matrix (Fin d) m K, Y * i₀ = i₀ * Y' + v.submatrix id Fin.castSucc * C
+/-- `Y` lowers the flag of `v` (for some sum `σ`) if and only if each column `(Y * v).col b` lies in
+the right span (the span over `Rᵐᵒᵖ`) of the strictly earlier columns of `v`. -/
+theorem exists_lowersFlag_iff_col_mem_span {v : Matrix n (Fin (d + 1)) R} {Y : Matrix n n R} :
+    (∃ σ, LowersFlag v Y σ) ↔
+      ∀ b : Fin (d + 1), (Y * v).col b ∈
+        Submodule.span Rᵐᵒᵖ
+          ((fun a : Fin d ↦ v.col a.castSucc) '' {a | a.val < b.val}) := by
+  simp only [lowersFlag_iff]
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨_, N, h_tri, h_mul, -⟩ b
+    rw [h_mul, Matrix.col_mul_eq_mulVec_col, Matrix.mulVec_eq_sum]
+    refine Submodule.sum_mem _ fun a _ ↦ ?_
+    by_cases hab : b.val ≤ a.val
+    · simp [h_tri a b hab]
+    · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, not_le.mp hab, rfl⟩)
+  · have hcol (b : Fin (d + 1)) : ∃ c : Fin d → Rᵐᵒᵖ,
+        (∀ a : Fin d, b.val ≤ a.val → c a = 0) ∧
+        (Y * v).col b = ∑ a : Fin d, c a • v.col a.castSucc := by
+      obtain ⟨c, hc, hcb⟩ := (Finsupp.mem_span_image_iff_linearCombination Rᵐᵒᵖ).mp (h b)
+      refine ⟨c, fun a hab ↦ (Finsupp.mem_supported' _ c).mp hc a (not_lt.mpr hab), ?_⟩
+      simp [← hcb, Finsupp.linearCombination_apply, Finsupp.sum_fintype]
+    choose N hN_tri hN_col using hcol
+    refine ⟨_, Matrix.of (fun a b ↦ (N b a).unop), fun a b hab ↦ by simp [hN_tri b a hab], ?_, rfl⟩
+    refine Matrix.ext_col fun b ↦ ?_
+    rw [hN_col, Matrix.col_mul_eq_mulVec_col, Matrix.mulVec_eq_sum]
+    exact Finset.sum_congr rfl fun a _ ↦ by ext; simp
+
+/-- The matrix `Y` **induces** `Y'` on the image of `i₀`: `Y i₀ = i₀ Y'` modulo the right span of
+the first `d` columns `v₁, …, v_d` of `v`. -/
+def InducesModFlag (v : Matrix n (Fin (d + 1)) R) (i₀ : Matrix n m R) (Y : Matrix n n R)
+    (Y' : Matrix m m R) : Prop :=
+  ∃ C : Matrix (Fin d) m R, Y * i₀ = i₀ * Y' + v.submatrix id Fin.castSucc * C
 
 /-- Unfolding `InducesModFlag`. -/
-theorem inducesModFlag_iff {v : Matrix n (Fin (d + 1)) K} {i₀ : Matrix n m K} {Y : Matrix n n K}
-    {Y' : Matrix m m K} :
-    InducesModFlag v i₀ Y Y' ↔ ∃ C : Matrix (Fin d) m K,
+theorem inducesModFlag_iff {v : Matrix n (Fin (d + 1)) R} {i₀ : Matrix n m R} {Y : Matrix n n R}
+    {Y' : Matrix m m R} :
+    InducesModFlag v i₀ Y Y' ↔ ∃ C : Matrix (Fin d) m R,
       Y * i₀ = i₀ * Y' + v.submatrix id Fin.castSucc * C :=
   Iff.rfl
 
 /-- **Flag lowering pulls back along a change of coordinates**: if `x' x = 1` and `Y` lowers the
 flag of the columns of the matrix `x v`, then `x' Y x` lowers the flag of the columns of `v`,
 with the same sum. -/
-theorem LowersFlag.conj_of_mul [DecidableEq n] {x x' : Matrix n n K} (hx : x' * x = 1)
-    {v : Matrix n (Fin (d + 1)) K} {Y : Matrix n n K} {σ : K} (h : LowersFlag (x * v) Y σ) :
+theorem LowersFlag.conj_of_mul [DecidableEq n] {x x' : Matrix n n R} (hx : x' * x = 1)
+    {v : Matrix n (Fin (d + 1)) R} {Y : Matrix n n R} {σ : R} (h : LowersFlag (x * v) Y σ) :
     LowersFlag v (x' * Y * x) σ := by
   obtain ⟨N, hN, hY, hσ⟩ := h
   refine ⟨N, hN, ?_, hσ⟩
@@ -152,13 +181,17 @@ theorem LowersFlag.conj_of_mul [DecidableEq n] {x x' : Matrix n n K} (hx : x' * 
 /-- **Inducing pulls back along a change of coordinates**: if `x' x = 1` and `Y` induces `Y'` on
 the image of `x i₀` modulo the flag of `x v`, then `x' Y x` induces `Y'` on the image of `i₀`
 modulo the flag of `v`. -/
-theorem InducesModFlag.conj_of_mul [DecidableEq n] {x x' : Matrix n n K} (hx : x' * x = 1)
-    {v : Matrix n (Fin (d + 1)) K} {i₀ : Matrix n m K} {Y : Matrix n n K} {Y' : Matrix m m K}
+theorem InducesModFlag.conj_of_mul [DecidableEq n] {x x' : Matrix n n R} (hx : x' * x = 1)
+    {v : Matrix n (Fin (d + 1)) R} {i₀ : Matrix n m R} {Y : Matrix n n R} {Y' : Matrix m m R}
     (h : InducesModFlag (x * v) (x * i₀) Y Y') : InducesModFlag v i₀ (x' * Y * x) Y' := by
   obtain ⟨C, hC⟩ := h
   refine ⟨C, ?_⟩
   rw [Matrix.mul_assoc, Matrix.mul_assoc, hC, ← Matrix.mul_submatrix_id_left]
   simp only [Matrix.mul_add, ← Matrix.mul_assoc, hx, Matrix.one_mul]
+
+end Semiring
+
+variable {K : Type*} [Field K] {n m X : Type*} [Fintype n] [Fintype m] {d : ℕ}
 
 /-- **The sum of a flag-lowering matrix is unique**: if the vectors `v_j` are independent and `Y`
 lowers their flag with the sums `σ` and `σ'`, then `σ = σ'`. -/
@@ -207,8 +240,8 @@ variable {J : Matrix n n K} {J' : Matrix m m K} {v : Matrix n (Fin (d + 1)) K}
 
 /-- The vectors `v_j` are orthogonal to the image of `i₀`. -/
 theorem conjTranspose_mul_mul_eq_zero (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHermitian) :
-    vᴴ * J * i₀ = 0 := by
-  simpa [Matrix.mul_assoc, hJ.eq] using congrArg conjTranspose hP.orthogonal
+    vᴴ * J * i₀ = 0 :=
+  hJ.conjTranspose_mul_mul_eq_zero_of_eq_zero hP.orthogonal
 
 /-- For a Hermitian form `J`, the framing matrix `fromCols i₀ v` pulls `J` back to
 `fromBlocks J' 0 0 (vᴴ * J * v)`. -/
@@ -244,11 +277,7 @@ theorem mul_left (hP : IsUnitaryPosition J J' d v i₀) {J₁ : Matrix n n K} {p
     (hp_inj : Function.Injective p.mulVec) (hp : pᴴ * J₁ * p = J) :
     IsUnitaryPosition J₁ J' d (p * v) (p * i₀) where
   card_eq := hP.card_eq
-  linearIndependent := by
-    have hcol : (p * v).col = p.mulVecLin ∘ v.col :=
-      funext fun j ↦ by simp [Matrix.col_mul_eq_mulVec_col]
-    rw [hcol]
-    exact hP.linearIndependent.map' p.mulVecLin (LinearMap.ker_eq_bot.mpr hp_inj)
+  linearIndependent := linearIndependent_col_mul hP.linearIndependent hp_inj
   gram_eq_zero a b hab := by
     rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq hp]; exact hP.gram_eq_zero a b hab
   gram_last := by rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq hp]; exact hP.gram_last

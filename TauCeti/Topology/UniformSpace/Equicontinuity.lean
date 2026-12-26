@@ -24,6 +24,8 @@ control into equicontinuity of the original sequence.
 
 Equicontinuity within a neighbourhood of `x₀` is equicontinuity at `x₀`
 (`EquicontinuousWithinAt.equicontinuousAt`), as for continuity.
+For an equicontinuous family at a point, a graph meeting a small neighbourhood of a pair
+controls the value at its first coordinate (`EquicontinuousAt.exists_nhds_graphOn_inter`).
 
 `EquicontinuousOn.of_injOn_comp` transfers equicontinuity through a continuous map injective
 on a common compact image, using that such a map is uniformly inducing on the image
@@ -47,7 +49,10 @@ continuous in `t` and `x` (`Equicontinuous.continuousOn_uncurry`).
 
 Finally, uniform equicontinuity on a totally bounded set `s` (even restricted to a filter member
 `S ∈ l`) upgrades pointwise convergence on `s` to uniform convergence on `s`
-(`TauCeti.tendstoUniformlyOn_of_uniformEquicontinuousOn`).
+(`TauCeti.tendstoUniformlyOn_of_uniformEquicontinuousOn`). Conversely, a family that converges
+uniformly on `s` to a map uniformly continuous on `s` is asymptotically uniformly equicontinuous on
+`s`: for every entourage of the target, some entourage of the source works eventually along the
+filter (`TendstoUniformlyOn.exists_eventually_forall_mem_uniformity`).
 -/
 
 public section
@@ -57,6 +62,19 @@ open Filter Function Set Topology
 open scoped Uniformity
 
 variable {ι X α : Type*} [TopologicalSpace X] [UniformSpace α]
+
+/-- A graph meeting a sufficiently small neighbourhood of a pair forces the value at
+the first coordinate into a prescribed neighbourhood of the second, uniformly in the family. -/
+theorem EquicontinuousAt.exists_nhds_graphOn_inter {F : ι → X → α} {x : X} {y : α}
+    (hF : EquicontinuousAt F x) {U : Set α}
+    (hU : U ∈ 𝓝 y) :
+    ∃ W ∈ 𝓝 (x, y), ∀ i, (univ.graphOn (F i) ∩ W).Nonempty → F i x ∈ U := by
+  obtain ⟨V, hV, t, ht, hsub⟩ := exists_mem_nhds_ball_subset_of_mem_nhds hU
+  refine ⟨_, prod_mem_nhds (hF t ht) hV, ?_⟩
+  rintro i ⟨⟨a, b⟩, hg, ha, hb⟩
+  have he : F i a = b := (mem_graphOn.mp hg).2
+  subst b
+  exact hsub _ hb (ha i)
 
 /-- A family equicontinuous at `x₀` within a neighbourhood of `x₀` is equicontinuous at `x₀`. -/
 theorem EquicontinuousWithinAt.equicontinuousAt {F : ι → X → α} {S : Set X} {x₀ : X}
@@ -203,3 +221,16 @@ theorem tendstoUniformlyOn_of_uniformEquicontinuousOn {ι β α : Type*} [Unifor
   exact hVU ⟨_, ⟨_, h1, h2⟩, h3⟩
 
 end TauCeti
+
+/-- **Uniform convergence to a uniformly continuous limit gives asymptotic uniform equicontinuity.**
+If `F i → f` uniformly on `s` along `p` and `f` is uniformly continuous on `s`, then for every
+entourage `U` there is an entourage `V` such that, eventually along `p`, the map `F i` sends
+`V`-close points of `s` to `U`-close points. The maps `F i` need not be continuous. -/
+theorem TendstoUniformlyOn.exists_eventually_forall_mem_uniformity {β : Type*} [UniformSpace β]
+    {p : Filter ι} {F : ι → β → α} {f : β → α} {s : Set β} (h : TendstoUniformlyOn F f p s)
+    (hf : UniformContinuousOn f s) {U : Set (α × α)} (hU : U ∈ 𝓤 α) :
+    ∃ V ∈ 𝓤 β, ∀ᶠ i in p, ∀ x ∈ s, ∀ y ∈ s, (x, y) ∈ V → (F i x, F i y) ∈ U := by
+  obtain ⟨W, hW, hWsymm, hWU⟩ := comp_comp_symm_mem_uniformity_sets hU
+  refine ⟨_, mem_inf_principal.1 (hf hW), ?_⟩
+  filter_upwards [h W hW] with i hi x hx y hy hxy
+  exact hWU ⟨f y, ⟨f x, hWsymm.symm _ _ (hi x hx), hxy ⟨hx, hy⟩⟩, hi y hy⟩

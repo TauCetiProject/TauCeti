@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Covering.DensityTheorem
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.MeasureTheory.PiSystem
 
 /-!
 # Dyadic cubes in `ι → ℝ`
@@ -37,17 +38,30 @@ Mathlib's differentiation theorem along closed balls with moving centres.
 * `TauCeti.dyadicCube_nonempty`, `TauCeti.centre_mem_dyadicCube`: dyadic cubes are nonempty, and
   contain their centres.
 * `TauCeti.dyadicIndex_add_one`, `TauCeti.dyadicCube_subset_dyadicCube`,
-  `TauCeti.dyadicCube_subset_or_disjoint`, `TauCeti.disjoint_dyadicCube`: the nesting of the
-  dyadic levels.
+  `TauCeti.dyadicCube_subset_or_disjoint`, `TauCeti.disjoint_dyadicCube`,
+  `TauCeti.le_of_dyadicCube_subset`: the nesting of the dyadic levels.
+* `TauCeti.dyadicCube_eq_biUnion_dyadicCube_subset`,
+  `TauCeti.setLIntegral_dyadicCube_eq_tsum_dyadicCube_subset`,
+  `TauCeti.lintegral_eq_tsum_dyadicCube`: a cube is the union of the cubes of any finer level
+  contained in it, and the integral over it, or over the whole space, is the sum of the integrals
+  over the cubes of that level.
 * `TauCeti.isPiSystem_dyadicCube`: the dyadic cubes form a π-system. They generate the Borel
   σ-algebra (`TauCeti.generateFrom_shiftedDyadicCube` with the zero shift).
 * `TauCeti.closure_dyadicCube`: the closure of a dyadic cube is a closed sup-norm ball.
+* `TauCeti.interior_dyadicCube`, `TauCeti.apply_ne_zero_of_mem_interior_dyadicCube`: the interior
+  of a dyadic cube is the open box with the same corners, so it misses the coordinate hyperplanes
+  through the origin.
 * `TauCeti.ball_subset_dyadicCube`: a dyadic cube contains the open sup-norm ball of half its side
   length around its centre.
 * `TauCeti.dist_lt_of_mem_dyadicCube`: two points of a cube of level `k` are at sup distance less
   than `2ᵏ`.
+* `Bornology.IsBounded.finite_image_dyadicIndex`,
+  `TauCeti.exists_card_le_ball_subset_biUnion_dyadicCube`: a bounded set meets finitely many cubes
+  of each level, and a sup-norm ball of radius `ρ` with `2 ρ ≤ 2ᵏ` meets at most `2ⁿ` of them.
 * `TauCeti.dyadicCube_subset_ball_two_mul`: a ball centred outside the concentric cube of three
   times the side of `Q` that meets `Q` contains `Q` once its radius is doubled.
+* `TauCeti.dyadicCube_eq_closedBall_of_isEmpty`: over an empty index type every dyadic cube is
+  every closed ball of nonnegative radius.
 * `TauCeti.volume_dyadicCube`, `TauCeti.volume_dyadicCube_add_one`: a cube of level `k` has
   volume `(2ᵏ)ⁿ`, so its parent is `2ⁿ` times larger.
 * `TauCeti.map_volume_floor_div`: more generally, the cells `∏ᵢ [mᵢ r, (mᵢ + 1) r)` of side `r`
@@ -133,6 +147,13 @@ theorem measurableSet_dyadicCube [Countable ι] (k : ℤ) (m : ι → ℤ) :
   rw [dyadicCube_eq_pi]
   exact MeasurableSet.univ_pi fun _ => measurableSet_Ico
 
+/-- The level-`k` dyadic index map `x ↦ (⌊xᵢ / 2ᵏ⌋)ᵢ` is measurable. -/
+@[fun_prop]
+theorem measurable_dyadicIndex (k : ℤ) : Measurable (dyadicIndex (ι := ι) k) :=
+  .of_eval fun i => by
+    simp only [dyadicIndex_apply]
+    exact Int.measurable_floor.comp ((measurable_pi_apply i).div_const _)
+
 /-- The dyadic index of level `k + 1` is obtained from the one of level `k` by halving and rounding
 down: the parent of a dyadic cube. -/
 theorem dyadicIndex_add_one (k : ℤ) (x : ι → ℝ) :
@@ -184,17 +205,62 @@ theorem dyadicCube_subset_or_disjoint (hjk : j ≤ k) (m m' : ι → ℤ) :
   rw [← mem_dyadicCube.1 hxk]
   exact dyadicCube_subset_dyadicCube hjk hxj
 
+/-- A dyadic cube is the union of the dyadic cubes of any finer level contained in it. -/
+theorem dyadicCube_eq_biUnion_dyadicCube_subset (hjk : j ≤ k) (m : ι → ℤ) :
+    dyadicCube k m =
+      ⋃ m' ∈ {m' : ι → ℤ | dyadicCube j m' ⊆ dyadicCube k m}, dyadicCube j m' := by
+  refine Subset.antisymm (fun x hx => mem_biUnion (x := dyadicIndex j x) ?_
+    (mem_dyadicCube_dyadicIndex j x)) (iUnion₂_subset fun _ hm' => hm')
+  have hsub := dyadicCube_subset_dyadicCube hjk (mem_dyadicCube_dyadicIndex j x)
+  rw [mem_dyadicCube.1 hx] at hsub
+  exact hsub
+
+/-- The integral of an `ℝ≥0∞`-valued function over a dyadic cube of level `k` is the sum of its
+integrals over the dyadic cubes of a finer level `j ≤ k` contained in it, for every measure. -/
+theorem setLIntegral_dyadicCube_eq_tsum_dyadicCube_subset [Finite ι] {μ : Measure (ι → ℝ)}
+    (hjk : j ≤ k) (m : ι → ℤ) (f : (ι → ℝ) → ℝ≥0∞) :
+    ∫⁻ x in dyadicCube k m, f x ∂μ =
+      ∑' m' : {m' : ι → ℤ | dyadicCube j m' ⊆ dyadicCube k m},
+        ∫⁻ x in dyadicCube j m', f x ∂μ := by
+  conv_lhs => rw [dyadicCube_eq_biUnion_dyadicCube_subset hjk m]
+  exact lintegral_biUnion (Set.to_countable _) (fun _ _ => measurableSet_dyadicCube _ _)
+    (fun _ _ _ _ hne => disjoint_dyadicCube.2 hne) f
+
+/-- The integral of an `ℝ≥0∞`-valued function is the sum of its integrals over the dyadic cubes of
+any level `k`, for every measure. -/
+theorem lintegral_eq_tsum_dyadicCube [Finite ι] {μ : Measure (ι → ℝ)} (k : ℤ)
+    (f : (ι → ℝ) → ℝ≥0∞) :
+    ∫⁻ x, f x ∂μ = ∑' m : ι → ℤ, ∫⁻ x in dyadicCube k m, f x ∂μ := by
+  have hunion : ⋃ m : ι → ℤ, dyadicCube k m = univ :=
+    iUnion_eq_univ_iff.2 fun x => ⟨_, mem_dyadicCube_dyadicIndex k x⟩
+  rw [← lintegral_iUnion (measurableSet_dyadicCube k)
+    (fun _ _ hne => disjoint_dyadicCube.2 hne) f, hunion, setLIntegral_univ]
+
+/-- In positive dimension, a dyadic cube contained in another one has at most its level. -/
+theorem le_of_dyadicCube_subset [Nonempty ι] (h : dyadicCube j m ⊆ dyadicCube k m') : j ≤ k := by
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  have h2j : (0 : ℝ) < 2 ^ j := zpow_pos two_pos j
+  have hne := dyadicCube_nonempty j m
+  rw [dyadicCube_eq_pi] at hne
+  rw [dyadicCube_eq_pi, dyadicCube_eq_pi] at h
+  obtain ⟨ha, hb⟩ := (Ico_subset_Ico_iff (by nlinarith)).1
+    ((pi_subset_pi_iff.1 h).resolve_right hne.ne_empty i (mem_univ i))
+  rw [← zpow_le_zpow_iff_right₀ (one_lt_two (α := ℝ))]
+  nlinarith
+
 /-- The dyadic cubes of all levels form a π-system: two dyadic cubes that meet are nested, so
 their intersection is one of them. -/
 theorem isPiSystem_dyadicCube : IsPiSystem {s : Set (ι → ℝ) | ∃ k m, dyadicCube k m = s} := by
-  rintro _ ⟨j, m, rfl⟩ _ ⟨k, m', rfl⟩ hne
-  rcases le_total j k with hjk | hkj
-  · rcases dyadicCube_subset_or_disjoint hjk m m' with h | h
-    · exact ⟨j, m, (inter_eq_left.2 h).symm⟩
-    · exact absurd h.inter_eq hne.ne_empty
-  · rcases dyadicCube_subset_or_disjoint hkj m' m with h | h
-    · exact ⟨k, m', (inter_eq_right.2 h).symm⟩
-    · exact absurd (inter_comm _ _ ▸ h.inter_eq) hne.ne_empty
+  -- A dyadic cube is a fibre of the dyadic index map.
+  have hcube (k : ℤ) (m : ι → ℤ) : dyadicCube k m = dyadicIndex k ⁻¹' {m} :=
+    Set.ext fun _ => mem_dyadicCube
+  -- Lower levels are finer, so the levels are indexed by `ℤᵒᵈ`.
+  convert isPiSystem_setOf_preimage_singleton (ι := ℤᵒᵈ) (X := ι → ℝ)
+    (f := fun k => dyadicIndex (OrderDual.ofDual k))
+    fun _ _ hkj _ _ h => dyadicIndex_eq_of_le (OrderDual.ofDual_le_ofDual.2 hkj) h using 1
+  ext s
+  simp only [hcube, Set.mem_ofPred_eq, OrderDual.exists, OrderDual.ofDual_toDual,
+    eq_comm (a := s)]
 
 /-- **Maximal dyadic cubes.** In a family `T` of dyadic cubes, recorded by level and position, whose
 levels are bounded above, the cubes maximal for inclusion form a pairwise disjoint subfamily `T'`,
@@ -224,6 +290,27 @@ theorem exists_subset_pairwiseDisjoint_forall_dyadicCube_subset {T : Set (ℤ ×
       (P := fun j => ∃ p' ∈ T, p'.1 = j ∧ dyadicCube p.1 p.2 ⊆ dyadicCube p'.1 p'.2)
       ⟨N, fun j ⟨p', hp', hpj, _⟩ => hpj ▸ hT p' hp'⟩ ⟨p.1, p, hp, rfl, subset_rfl⟩
     exact ⟨p₀, ⟨hp₀T, fun p' hp' hsub => hmax _ ⟨p', hp', rfl, hp₀.trans hsub⟩⟩, hp₀⟩
+
+/-- The interior of a dyadic cube is the open box with the same corners. -/
+theorem interior_dyadicCube [Finite ι] (k : ℤ) (m : ι → ℤ) :
+    interior (dyadicCube k m) = univ.pi fun i => Ioo ((m i : ℝ) * 2 ^ k) ((m i + 1) * 2 ^ k) := by
+  rw [dyadicCube_eq_pi, interior_pi_set finite_univ]
+  simp only [interior_Ico]
+
+/-- No coordinate of an interior point of a dyadic cube vanishes: the coordinate hyperplanes
+through the origin lie on the boundaries of the dyadic cubes. -/
+theorem apply_ne_zero_of_mem_interior_dyadicCube [Finite ι] (hx : x ∈ interior (dyadicCube k m))
+    (i : ι) : x i ≠ 0 := by
+  rw [interior_dyadicCube] at hx
+  obtain ⟨hl, hr⟩ := hx i (mem_univ i)
+  have h2 : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
+  intro h0
+  rw [h0] at hl hr
+  have hl' : (m i : ℝ) < 0 := by nlinarith
+  have hr' : (0 : ℝ) < m i + 1 := by nlinarith
+  have : m i < 0 := by exact_mod_cast hl'
+  have : 0 < m i + 1 := by exact_mod_cast hr'
+  omega
 
 section Fintype
 
@@ -270,6 +357,12 @@ theorem closure_dyadicCube (k : ℤ) (m : ι → ℤ) :
   rw [closedBall_dyadicCenter, dyadicCube_eq_pi, closure_pi_set]
   exact pi_congr rfl fun i _ => closure_Ico (mul_lt_mul_of_pos_right (lt_add_one _) h2).ne
 
+/-- Over an empty index type, every dyadic cube is the closed ball `closedBall c r` for `0 ≤ r`. -/
+theorem dyadicCube_eq_closedBall_of_isEmpty [IsEmpty ι] {c : ι → ℝ} {r : ℝ} (hr : 0 ≤ r) (k : ℤ)
+    (m : ι → ℤ) : dyadicCube k m = closedBall c r := by
+  ext x
+  simp [mem_closedBall, Subsingleton.elim x c, hr]
+
 /-- Two points of a dyadic cube of level `k` are at sup distance less than its side length `2ᵏ`. -/
 theorem dist_lt_of_mem_dyadicCube (hx : x ∈ dyadicCube k m) (hy : y ∈ dyadicCube k m) :
     dist x y < 2 ^ k := by
@@ -280,6 +373,48 @@ theorem dist_lt_of_mem_dyadicCube (hx : x ∈ dyadicCube k m) (hy : y ∈ dyadic
   have hyi := hy i (mem_univ i)
   rw [Real.dist_eq, abs_sub_lt_iff]
   constructor <;> nlinarith [hxi.1, hxi.2, hyi.1, hyi.2]
+
+omit [Fintype ι] in
+/-- A bounded set meets only finitely many dyadic cubes of each level. -/
+theorem _root_.Bornology.IsBounded.finite_image_dyadicIndex [Finite ι] {s : Set (ι → ℝ)}
+    (hs : Bornology.IsBounded s) (k : ℤ) : (dyadicIndex k '' s).Finite := by
+  have := Fintype.ofFinite ι
+  obtain ⟨R, hR⟩ := hs.subset_closedBall 0
+  refine (Set.Finite.pi (t := fun _ : ι => Icc ⌊-R / 2 ^ k⌋ ⌊R / 2 ^ k⌋)
+    fun _ => finite_Icc _ _).subset ?_
+  rintro _ ⟨x, hx, rfl⟩ i -
+  have hxi : |x i| ≤ R := by
+    simpa using (norm_le_pi_norm x i).trans (mem_closedBall_zero_iff.1 (hR hx))
+  have h2 : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
+  rw [dyadicIndex_apply]
+  exact ⟨Int.floor_le_floor (div_le_div_of_nonneg_right (neg_le_of_abs_le hxi) h2.le),
+    Int.floor_le_floor (div_le_div_of_nonneg_right (le_of_abs_le hxi) h2.le)⟩
+
+/-- A sup-norm ball of radius `ρ` with `2 ρ ≤ 2ᵏ` meets at most `2ⁿ` dyadic cubes of level `k`. -/
+theorem exists_card_le_ball_subset_biUnion_dyadicCube (x : ι → ℝ) {ρ : ℝ} {k : ℤ}
+    (h : 2 * ρ ≤ 2 ^ k) :
+    ∃ Y : Finset (ι → ℤ), Y.card ≤ 2 ^ Fintype.card ι ∧ ball x ρ ⊆ ⋃ y ∈ Y, dyadicCube k y := by
+  classical
+  set a : ι → ℤ := fun i => ⌊(x i - ρ) / 2 ^ k⌋
+  refine ⟨Finset.univ.image fun b : ι → Fin 2 => fun i => a i + b i,
+    Finset.card_image_le.trans (by simp), fun z hz => ?_⟩
+  have h2 : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
+  -- in each coordinate the dyadic index of `z` is `a i` or `a i + 1`, since an open interval of
+  -- length at most `2ᵏ` meets at most two dyadic intervals of length `2ᵏ`
+  have hbd (i : ι) : a i ≤ dyadicIndex k z i ∧ dyadicIndex k z i ≤ a i + 1 := by
+    have hzi := (dist_le_pi_dist z x i).trans_lt (mem_ball.1 hz)
+    rw [Real.dist_eq, abs_sub_lt_iff] at hzi
+    rw [dyadicIndex_apply]
+    refine ⟨Int.floor_le_floor (div_le_div_of_nonneg_right (by linarith) h2.le), ?_⟩
+    rw [← Int.floor_add_one]
+    refine Int.floor_le_floor ?_
+    rw [div_add_one h2.ne', div_le_div_iff_of_pos_right h2]
+    linarith
+  refine mem_iUnion₂.2 ⟨_, Finset.mem_image_of_mem _ (Finset.mem_univ
+    fun i => if dyadicIndex k z i = a i then 0 else 1), mem_dyadicCube.2 (funext fun i => ?_)⟩
+  obtain ⟨h1, h2⟩ := hbd i
+  split_ifs with hi <;> simp only [Fin.val_zero, Fin.val_one, Nat.cast_zero, Nat.cast_one,
+    add_zero] <;> omega
 
 /-- If `x` lies outside the open sup-norm ball of radius `3 · 2ᵏ / 2` about the centre of a
 dyadic cube `Q` of level `k`, the concentric cube of three times its side, and the ball `B(x, ρ)`
@@ -311,6 +446,17 @@ theorem volume_dyadicCube_pos (k : ℤ) (m : ι → ℤ) : 0 < volume (dyadicCub
 theorem volume_dyadicCube_ne_top (k : ℤ) (m : ι → ℤ) : volume (dyadicCube k m) ≠ ∞ := by
   rw [volume_dyadicCube]
   exact ENNReal.ofReal_ne_top
+
+/-- The sum of the real volumes of a pairwise disjoint family of dyadic cubes equals the real
+volume of their union. -/
+theorem tsum_volume_real_dyadicCube {T : Set (ℤ × (ι → ℤ))}
+    (hdisj : T.PairwiseDisjoint (fun p => dyadicCube p.1 p.2)) :
+    (∑' p : T, volume.real (dyadicCube p.val.1 p.val.2)) =
+      volume.real (⋃ p ∈ T, dyadicCube p.1 p.2) := by
+  have h1 := measure_biUnion (μ := volume) (Set.to_countable T) hdisj
+    (fun p _ => measurableSet_dyadicCube p.1 p.2)
+  rw [Measure.real_def, h1, ENNReal.tsum_toReal_eq (fun p => volume_dyadicCube_ne_top _ _)]
+  rfl
 
 /-- Passing to the next dyadic level multiplies the volume of a cube by `2ⁿ`. -/
 theorem volume_dyadicCube_add_one (k : ℤ) (m m' : ι → ℤ) :

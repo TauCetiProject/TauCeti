@@ -39,6 +39,7 @@ and `3` the resultant is `± 4 = ± 2 ^ φ(3)`, while the ideal contains `2`.
 * `TauCeti.natAbs_resultant_cyclotomic_mul_prime_pow`: `|Res(Φ_n, Φ_{n p ^ e})| = p ^ φ(n)` for a
   prime `p` and `e ≠ 0`.
 * `TauCeti.natAbs_resultant_cyclotomic`: `|Res(Φ_m, Φ_n)| = cycloAdjIndex m n ^ φ(gcd(m, n))`.
+* `Polynomial.resultant_cyclotomic_one_left`: `Res(Φ_1, g) = g(1)` over any commutative ring.
 
 ## References
 
@@ -102,3 +103,15 @@ theorem natAbs_resultant_cyclotomic (m n : ℕ) :
     exact natAbs_resultant_cyclotomic_mul_prime_pow m hp ha.ne'
 
 end TauCeti
+
+namespace Polynomial
+
+/-- The resultant of `Φ₁ = X - 1` and `g` is the value `g(1)`. -/
+theorem resultant_cyclotomic_one_left {R : Type*} [CommRing R] (g : R[X]) :
+    resultant (cyclotomic 1 R) g = g.eval 1 := by
+  have h := resultant_X_sub_C_left g g.natDegree 1 le_rfl
+  rw [map_one, ← cyclotomic_one] at h
+  nontriviality R
+  rwa [natDegree_cyclotomic, Nat.totient_one]
+
+end Polynomial

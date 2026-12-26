@@ -14,6 +14,7 @@ import Mathlib.AlgebraicTopology.SimplicialSet.PushoutProduct
 import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Pairing
+import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Op
 
 /-!
 # Left and right anodyne extensions and pushout-products
@@ -48,7 +49,7 @@ public section
 
 universe u
 
-open CategoryTheory MonoidalCategory MonoidalClosed HomotopicalAlgebra Limits
+open CategoryTheory MonoidalCategory MonoidalClosed HomotopicalAlgebra Limits MorphismProperty
 
 open scoped Simplicial
 
@@ -79,14 +80,13 @@ lemma rightAnodyneExtensions_unionProd_ι {m : ℕ} (k : Fin (m + 2)) (hk : 0 < 
     -- The opposite reverses the face indices, which avoid the last face before reversal.
     subst hk'
     let e : (Δ[m + 1] ⊗ Δ[n] : SSet.{u}) ≅ opFunctor.obj (Δ[m + 1] ⊗ Δ[n]) :=
-      ((stdSimplex.opIso _).symm ⊗ᵢ (stdSimplex.opIso _).symm) ≪≫
-        Functor.Monoidal.μIso opFunctor _ _
+      (prodStdSimplex.opIso (m + 1) n).symm
     have hA : (Subcomplex.unionProd.{u} Λ[m + 1, (0 : Fin (m + 1)).castSucc] ∂Δ[n]).op.preimage
         e.hom =
         Subcomplex.unionProd.{u} Λ[m + 1, Fin.last (m + 1)] ∂Δ[n] := by
-      dsimp [e]
-      rw [Subcomplex.preimage_comp, Subcomplex.preimage_op_unionProd,
-        Subcomplex.preimage_unionProd, op_boundary, op_horn, Fin.rev_zero]
+      rw [Iso.symm_hom, prodStdSimplex.opIso_inv, Subcomplex.preimage_comp,
+        Subcomplex.preimage_op_unionProd, Subcomplex.preimage_unionProd, op_boundary, op_horn,
+        Fin.castSucc_zero, Fin.rev_zero]
     refine ((pairingCore (0 : Fin (m + 1)) n).pairing.op.ofIso e hA).rightAnodyneExtensions ?_
     rintro ⟨b, hb⟩ d hd
     obtain ⟨a, rfl⟩ := (Subcomplex.N.orderIsoOfIso e hA).symm.surjective b
@@ -192,6 +192,26 @@ lemma rightAnodyneExtensions_pushoutObjObjι'
   refine (rightAnodyneExtensions.arrow_mk_iso_iff ?_).1
     (rightAnodyneExtensions_pushoutObjObjι sq₁₂.flipTensor hi)
   exact Arrow.isoMk (Iso.refl _) (β_ _ _)
+
+/-- Restricting along a right anodyne extension against a right fibration gives
+a trivial fibration of internal homs. -/
+theorem rightAnodyneExtensions.rlp_monomorphisms_pullbackObjObjπ
+    (hi : rightAnodyneExtensions i) [RightFibration p]
+    (P : internalHom.PullbackObjObj i p) : (monomorphisms SSet.{u}).rlp P.π := by
+  intro K L k (_ : Mono k)
+  let Q := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet) i k
+  rw [← internalHomAdjunction₂.hasLiftingProperty_iff Q P]
+  exact (rightAnodyneExtensions_pushoutObjObjι' Q hi).hasLiftingProperty p
+
+/-- Restricting along a left anodyne extension against a left fibration gives
+a trivial fibration of internal homs. -/
+theorem leftAnodyneExtensions.rlp_monomorphisms_pullbackObjObjπ
+    (hi : leftAnodyneExtensions i) [LeftFibration p]
+    (P : internalHom.PullbackObjObj i p) : (monomorphisms SSet.{u}).rlp P.π := by
+  intro K L k (_ : Mono k)
+  let Q := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet) i k
+  rw [← internalHomAdjunction₂.hasLiftingProperty_iff Q P]
+  exact (leftAnodyneExtensions_pushoutObjObjι' Q hi).hasLiftingProperty p
 
 end
 

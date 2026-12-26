@@ -49,6 +49,11 @@ bounded entrywise.
 * `Matrix.abv_det_le_prod_sum_abv'`: `abv A.det ≤ ∏ j, ∑ i, abv (A i j)`, the column form.
 * `Matrix.abs_det_le_prod_sum_abs` and `Matrix.abs_det_le_prod_sum_abs'`: the same bounds for
   `|·|` over a linearly ordered commutative ring.
+* `Matrix.abv_det_one_add_le_prod_one_add_sum_abv` and
+  `Matrix.abv_det_one_add_le_prod_one_add_sum_abv'`: for a perturbation of the identity,
+  `abv (1 + E).det ≤ ∏ i, (1 + ∑ j, abv (E i j))`, and the column form.
+* `Matrix.abs_det_one_add_le_prod_one_add_sum_abs` and
+  `Matrix.abs_det_one_add_le_prod_one_add_sum_abs'`: the same bounds for `|·|`.
 * `Matrix.abv_det_le_prod_of_le` and `Matrix.abv_det_le_prod_of_le'`: for nonarchimedean `abv`,
   entrywise row bounds `b i` or column bounds `b j` give `abv A.det ≤ ∏ i, b i` and
   `abv A.det ≤ ∏ j, b j`.
@@ -59,6 +64,8 @@ bounded entrywise.
 * `Matrix.abv_det_le_factorial_prod` and `Matrix.abv_det_le_factorial_prod'`: for any absolute
   value, entrywise row bounds `b i` or column bounds `b j` give
   `abv A.det ≤ n! · ∏ i, b i` and `abv A.det ≤ n! · ∏ j, b j`.
+* `Matrix.abv_cramer_apply_le`: entrywise bounds `M` on `A` and `M'` on `b` give
+  `abv (cramer A b i) ≤ n! · M ^ (n - 1) · M'`.
 * `Matrix.abs_mul_apply_le` and `Matrix.abs_adjugate_apply_le`: entrywise bounds on `|·|` for a
   product of two matrices and for the adjugate of a square matrix.
 * `Matrix.abs_mulVec_le`: the entrywise triangle inequality `|A *ᵥ v| ≤ |A| *ᵥ |v|`.
@@ -117,6 +124,42 @@ theorem abs_det_le_prod_sum_abs' (A : Matrix n n S) : |A.det| ≤ ∏ j, ∑ i, 
 `|det A|` is at most the product of the `ℓ¹` norms of the rows of `A`. -/
 theorem abs_det_le_prod_sum_abs (A : Matrix n n S) : |A.det| ≤ ∏ i, ∑ j, |A i j| :=
   abv_det_le_prod_sum_abv A AbsoluteValue.abs
+
+/-- **Hadamard's bound for a perturbation of the identity, row form.** For an absolute value `abv`,
+`abv (1 + E).det ≤ ∏ i, (1 + ∑ j, abv (E i j))`. -/
+theorem abv_det_one_add_le_prod_one_add_sum_abv (E : Matrix n n R) (abv : AbsoluteValue R S) :
+    abv (1 + E).det ≤ ∏ i, (1 + ∑ j, abv (E i j)) := by
+  refine (abv_det_le_prod_sum_abv _ abv).trans <|
+    prod_le_prod₀ (fun i _ ↦ sum_nonneg fun j _ ↦ abv.nonneg _) fun i _ ↦ ?_
+  have hone : ∑ j, abv ((1 : Matrix n n R) i j) ≤ 1 := by
+    rcases subsingleton_or_nontrivial R with hR | hR
+    · have h0 (x : R) : abv x = 0 := by rw [Subsingleton.elim x 0, map_zero]
+      simp [h0]
+    · simp [Matrix.one_apply, apply_ite abv]
+  calc ∑ j, abv ((1 + E) i j) ≤ ∑ j, (abv ((1 : Matrix n n R) i j) + abv (E i j)) :=
+        sum_le_sum fun j _ ↦ abv.add_le _ _
+    _ ≤ 1 + ∑ j, abv (E i j) := by
+      rw [sum_add_distrib]
+      gcongr
+
+/-- **Hadamard's bound for a perturbation of the identity, column form.** For an absolute value
+`abv`, `abv (1 + E).det ≤ ∏ j, (1 + ∑ i, abv (E i j))`. -/
+theorem abv_det_one_add_le_prod_one_add_sum_abv' (E : Matrix n n R) (abv : AbsoluteValue R S) :
+    abv (1 + E).det ≤ ∏ j, (1 + ∑ i, abv (E i j)) := by
+  rw [← det_transpose, transpose_add, transpose_one]
+  simpa only [transpose_apply] using abv_det_one_add_le_prod_one_add_sum_abv Eᵀ abv
+
+/-- **Hadamard's bound for a perturbation of the identity, row form, for `|·|`.** Over a linearly
+ordered commutative ring, `|det (1 + E)| ≤ ∏ i, (1 + ∑ j, |E i j|)`. -/
+theorem abs_det_one_add_le_prod_one_add_sum_abs (E : Matrix n n S) :
+    |(1 + E).det| ≤ ∏ i, (1 + ∑ j, |E i j|) :=
+  abv_det_one_add_le_prod_one_add_sum_abv E AbsoluteValue.abs
+
+/-- **Hadamard's bound for a perturbation of the identity, column form, for `|·|`.** Over a
+linearly ordered commutative ring, `|det (1 + E)| ≤ ∏ j, (1 + ∑ i, |E i j|)`. -/
+theorem abs_det_one_add_le_prod_one_add_sum_abs' (E : Matrix n n S) :
+    |(1 + E).det| ≤ ∏ j, (1 + ∑ i, |E i j|) :=
+  abv_det_one_add_le_prod_one_add_sum_abv' E AbsoluteValue.abs
 
 /-- **Ultrametric Hadamard bound, column form.** For a nonarchimedean absolute value `abv`, if
 column `j` of `A` is bounded entrywise in `abv` by `b j`, then `abv A.det ≤ ∏ j, b j`. -/
@@ -199,6 +242,24 @@ theorem abv_det_le_factorial_prod (A : Matrix n n R) (abv : AbsoluteValue R S) {
     abv A.det ≤ (Fintype.card n).factorial * ∏ i, b i := by
   simpa only [det_transpose, transpose_apply] using
     abv_det_le_factorial_prod' Aᵀ abv fun i j ↦ hA j i
+
+/-- **Cramer's rule with bounded entries.** If every entry of `A` has `abv` at most `M` and every
+entry of `b` has `abv` at most `M'`, then every entry of `cramer A b` has `abv` at most
+`n! · M ^ (n - 1) · M'`, where `n` is the size of the matrix. When `A` is invertible, the solution
+of `A x = b` is `(det A)⁻¹ • cramer A b`. -/
+theorem abv_cramer_apply_le {A : Matrix n n R} {b : n → R} {abv : AbsoluteValue R S} {M M' : S}
+    (hA : ∀ i j, abv (A i j) ≤ M) (hb : ∀ i, abv (b i) ≤ M') (i : n) :
+    abv (cramer A b i) ≤ (Fintype.card n).factorial * (M ^ (Fintype.card n - 1) * M') := by
+  rw [cramer_apply]
+  -- Column `i` of `A.updateCol i b` is `b`; the other columns are those of `A`.
+  refine (abv_det_le_factorial_prod' _ abv (b := fun j ↦ if j = i then M' else M)
+    fun k j ↦ ?_).trans_eq ?_
+  · by_cases h : j = i
+    · simpa [h] using hb k
+    · simpa [h] using hA k j
+  · rw [Fintype.prod_eq_mul_prod_compl i, prod_congr rfl fun j hj ↦
+      ite_eq_right_iff.mpr fun h ↦ absurd h (by simpa using hj)]
+    simp [card_compl, mul_comm M']
 
 /-- The matrix `1 + |F|` is entrywise nonnegative. -/
 theorem one_add_map_abs_nonneg {T ι : Type*} [AddCommGroup T] [LinearOrder T]

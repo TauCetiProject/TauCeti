@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
+import Mathlib.Analysis.LocallyConvex.HahnBanach
 
 /-!
 # Precomposition by a continuous linear map
@@ -20,7 +23,8 @@ functor (with target `G = 𝕜` these are the functoriality laws of the continuo
 records naturality of canonical evaluation `ContinuousLinearMap.applyₗ` and evaluation-compatible
 maps under double precomposition (`precomp G (precomp G u)`). For a left inverse `P` of `i`, it
 identifies the maps vanishing on the range of `i`, the kernel of `precomp G i`, with the maps on
-`ker P`.
+`ker P`. For `P ∘ i = 0` with `ker P` inside the range of `i`, on a finite-dimensional space, the
+maps vanishing on the range of `i` are those factoring through `P`.
 
 ## Main results
 
@@ -40,6 +44,8 @@ identifies the maps vanishing on the range of `i`, the kernel of `precomp G i`, 
   along `ContinuousLinearMap.projKerOfRightInverse`.
 * `ContinuousLinearMap.disjoint_ker_precomp_range_precomp`: for `P ∘ i = id`, the kernel of
   `precomp G i` meets the range of `precomp G P` trivially.
+* `ContinuousLinearMap.range_precomp_eq_ker_precomp`: for `P ∘ i = 0` and `ker P ⊆ range i` on a
+  finite-dimensional normed space, the range of `precomp G P` is the kernel of `precomp G i`.
 * `ContinuousLinearEquiv.toContinuousLinearMap_arrowCongr_refl`: `e.arrowCongr (.refl 𝕜 G)` is
   `precomp G e.symm.toContinuousLinearMap`.
 * `ContinuousLinearEquiv.arrowCongr_refl_apply_of_forall_apply_eq`,
@@ -157,17 +163,18 @@ theorem precomp_precomp_comp_of_forall_apply_eq (u : E →L[𝕜] F)
   ext x ψ
   simp [he₁, he₂]
 
-/-- When `E` and `F` carry topological linear isomorphisms with `(E →L[𝕜] G) →L[𝕜] G` and
-`(F →L[𝕜] G) →L[𝕜] G` (for `G = 𝕜`, their strong biduals) agreeing with canonical evaluation,
-conjugating the double transpose `precomp G (precomp G u)` by these isomorphisms recovers `u`. -/
+/-- Let `e₁ : E → (E →L[𝕜] G) →L[𝕜] G` be a continuous linear map and
+`e₂ : F ≃ (F →L[𝕜] G) →L[𝕜] G` a topological linear isomorphism, both agreeing with canonical
+evaluation (for `G = 𝕜` their targets are the strong biduals). Then composing the double transpose
+`precomp G (precomp G u)` with `e₁` and with the inverse of `e₂` recovers `u`. -/
 theorem symm_comp_precomp_precomp_comp_of_forall_apply_eq (u : E →L[𝕜] F)
-    {e₁ : E ≃L[𝕜] (E →L[𝕜] G) →L[𝕜] G} {e₂ : F ≃L[𝕜] (F →L[𝕜] G) →L[𝕜] G}
+    {e₁ : E →L[𝕜] (E →L[𝕜] G) →L[𝕜] G} {e₂ : F ≃L[𝕜] (F →L[𝕜] G) →L[𝕜] G}
     (he₁ : ∀ x (φ : E →L[𝕜] G), e₁ x φ = φ x)
     (he₂ : ∀ y (ψ : F →L[𝕜] G), e₂ y ψ = ψ y) :
     e₂.symm.toContinuousLinearMap.comp
-      ((precomp G (precomp G u)).comp e₁.toContinuousLinearMap) = u :=
+      ((precomp G (precomp G u)).comp e₁) = u :=
   ((e₂.eq_toContinuousLinearMap_symm_comp u
-    ((precomp G (precomp G u)).comp e₁.toContinuousLinearMap)).2
+    ((precomp G (precomp G u)).comp e₁)).2
     (precomp_precomp_comp_of_forall_apply_eq u he₁ he₂).symm).symm
 
 end EvaluationMaps
@@ -244,6 +251,46 @@ theorem coe_kerPrecompEquivOfLeftInverse_symm_comp_subtypeL {i : E →L[𝕜] F}
   simp
 
 end LeftInverse
+
+section Exact
+
+variable {𝕜 E F M G : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  [AddCommGroup F] [TopologicalSpace F] [Module 𝕜 F]
+  [NormedAddCommGroup M] [NormedSpace 𝕜 M] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- **Precomposition is exact.** Let `i : F → E` and `P : E → M` satisfy `P ∘ i = 0`, with `ker P`
+inside the range of `i` and `E` finite-dimensional. Then the maps `E → G` vanishing on the range of
+`i` are exactly the maps `a ∘ P`: the range of `precomp G P` is the kernel of `precomp G i`. A map
+vanishing on `ker P` factors through `P` onto its finite-dimensional range, and the factor extends
+to `M` by the Hahn–Banach theorem. -/
+theorem range_precomp_eq_ker_precomp {i : F →L[𝕜] E} {P : E →L[𝕜] M} (hPi : P.comp i = 0)
+    (hker : P.ker ≤ i.range) :
+    (precomp G P : (M →L[𝕜] G) →L[𝕜] E →L[𝕜] G).range =
+      (precomp G i : (E →L[𝕜] G) →L[𝕜] F →L[𝕜] G).ker := by
+  ext η
+  refine ⟨?_, fun hη ↦ ?_⟩
+  · rintro ⟨a, rfl⟩
+    exact mem_ker_precomp_iff.2 fun y ↦ by simp [← comp_apply P i, hPi]
+  · -- `η` vanishes on `ker P`, so it is `η ∘ s` on the range of `P`, for a linear right inverse `s`
+    -- of `P`.
+    set p := (P : E →ₗ[𝕜] M).rangeRestrict
+    obtain ⟨s, hs⟩ := p.exists_rightInverse_of_surjective (LinearMap.range_rangeRestrict _)
+    have hηs (x : E) : η (s (p x)) = η x := by
+      have hP : P (s (p x) - x) = 0 := by
+        rw [map_sub, sub_eq_zero]
+        exact congrArg Subtype.val (LinearMap.congr_fun hs (p x))
+      obtain ⟨y, hy⟩ := hker hP
+      rw [← sub_eq_zero, ← map_sub, ← hy]
+      exact mem_ker_precomp_iff.1 hη y
+    -- The range of `P` is finite-dimensional, so `η ∘ s` is continuous and extends to `M`.
+    obtain ⟨g, hg⟩ := (LinearMap.toContinuousLinearMap
+      ((η : E →ₗ[𝕜] G) ∘ₗ s)).exist_extension_of_finiteDimensional_range
+    refine ⟨g, ContinuousLinearMap.ext fun x ↦ ?_⟩
+    rw [coe_coe, precomp_apply, comp_apply]
+    exact (DFunLike.congr_fun hg (p x)).symm.trans (hηs x)
+
+end Exact
 
 end ContinuousLinearMap
 

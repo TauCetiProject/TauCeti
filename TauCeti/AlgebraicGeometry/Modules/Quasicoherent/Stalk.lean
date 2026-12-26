@@ -7,7 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Generators
+public import Mathlib.RingTheory.Finiteness.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 
 /-!
 # Stalks of quasi-coherent modules
@@ -29,6 +32,10 @@ This is the affine computation of the stalks of a quasi-coherent module, and so 
   localization at the prime ideal of `x`;
 * `AlgebraicGeometry.Scheme.Modules.isBaseChange_germₗ`: equivalently, it is the base change along
   `Γ(X, U) ⟶ 𝒪_{X,x}`.
+* `AlgebraicGeometry.Scheme.Modules.finrank_stalk_of_basis`: a basis of `Γ(M, U)` indexed by
+  `Fin m` gives every stalk at a point of `U` the `Module.finrank` `m`.
+* `AlgebraicGeometry.Scheme.Modules.finite_stalk`: every stalk of a quasi-coherent finite-type
+  `𝒪_X`-module is finite over `𝒪_{X,x}`.
 
 ## References
 
@@ -44,6 +51,8 @@ universe u
 noncomputable section
 
 namespace AlgebraicGeometry.Scheme.Modules
+
+section Affine
 
 variable {X : Scheme.{u}} (M : X.Modules) {U : X.Opens} (x : U)
 
@@ -99,5 +108,28 @@ theorem isBaseChange_germₗ [M.IsQuasicoherent] (hU : IsAffineOpen U) :
   have := hU.isLocalization_stalk x
   have := M.isLocalizedModule_germₗ x hU
   IsLocalizedModule.isBaseChange (hU.primeIdealOf x).asIdeal.primeCompl _ _
+
+/-- **A frame gives the rank of the stalks.** If the sections of a quasi-coherent `𝒪_X`-module `M`
+over an affine open `U` have a basis over `Γ(X, U)` indexed by `Fin m`, then at every point `x` of
+`U` the stalk `M_x` has `Module.finrank` `m` over `𝒪_{X,x}`. -/
+theorem finrank_stalk_of_basis [M.IsQuasicoherent] (hU : IsAffineOpen U) {m : ℕ}
+    (b : Module.Basis (Fin m) Γ(X, U) Γ(M, U)) :
+    Module.finrank (X.presheaf.stalk x) (M.presheaf.stalk x) = m := by
+  let := X.presheaf.algebra_section_stalk x; let := M.moduleSectionStalk x
+  let := M.isScalarTower_sectionStalk x
+  rw [Module.finrank_eq_card_basis ((b.baseChange (X.presheaf.stalk x)).map
+    (M.isBaseChange_germₗ x hU).equiv), Fintype.card_fin]
+
+end Affine
+
+/-- Every stalk of a quasi-coherent finite-type `𝒪_X`-module is finite over `𝒪_{X,x}`. -/
+instance finite_stalk {X : Scheme.{u}} (M : X.Modules) [M.IsQuasicoherent] [M.IsFiniteType]
+    (x : X) : Module.Finite (X.presheaf.stalk x) (M.presheaf.stalk x) := by
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (x := x) (U := ⊤) trivial
+  have := M.finite_sections_of_isAffineOpen U hU; let x' : U := ⟨x, hxU⟩
+  let := X.presheaf.algebra_section_stalk x'; let := M.moduleSectionStalk x'
+  let := M.isScalarTower_sectionStalk x'; have := hU.isLocalization_stalk x'
+  have := M.isLocalizedModule_germₗ x' hU
+  exact Module.Finite.of_isLocalizedModule (hU.primeIdealOf x').asIdeal.primeCompl (M.germₗ x')
 
 end AlgebraicGeometry.Scheme.Modules

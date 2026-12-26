@@ -14,6 +14,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.PairsOppositeWeights
 
 /-!
 # Graded hermitian forms, the shift and the string map
@@ -84,8 +85,9 @@ pass to vectors with coefficients in any `E`-algebra, such as the finite adeles.
   form is `ϱ - grade / 2`.
 * `TauCeti.gradedGram_eq_of_even`: for even length the Gram matrix is independent of `N`,
   Hermitian and unimodular.
-* `TauCeti.gradedGram_submatrix_finCongr`: the Gram matrix does not change along an equality of
-  string lengths.
+* `TauCeti.gradedGram_submatrix_finCongr`, `TauCeti.gradedGram_submatrix_sumCongr`: the Gram
+  matrix does not change along an equality of string lengths or an equivalence of definite
+  blocks.
 * `TauCeti.gradedGram_eq_submatrix_splitGram`, `TauCeti.reindex_gradedGram`: for odd length the
   graded Gram matrix is the split form `splitGram ϱ (middleGram N)`, reordered.
 * `TauCeti.unitaryGroupOf_gradedGram_apply_mid_eq_zero`,
@@ -511,23 +513,9 @@ theorem isUnit_gradedGram [CommRing R] {N : R} (hN : IsUnit N) :
 
 /-- The inverse graded Gram matrix has zero entries between grades that are not opposite. -/
 theorem inv_gradedGram_apply_eq_zero_of_add_ne_zero [CommRing R] {N : R} {i k : X ⊕ Fin s}
-    (h : gradedGrade X s i + gradedGrade X s k ≠ 0) : (gradedGram X s N)⁻¹ i k = 0 := by
-  by_cases hJ : IsUnit (gradedGram X s N).det
-  · have hinv := Matrix.mul_nonsing_inv _ hJ
-    cases i with
-    | inl x =>
-      have hne : Sum.inl x ≠ k := by rintro rfl; simp at h
-      simpa [gradedGram_mul_apply_inl, one_apply_ne hne] using congrFun (congrFun hinv (.inl x)) k
-    | inr i =>
-      have hne : Sum.inr i.rev ≠ k := by
-        rintro rfl
-        exact h (by rw [gradedGrade_inr_rev, add_neg_cancel])
-      have hrow j := congrFun (congrFun hinv (.inr i.rev)) j
-      simp only [gradedGram_mul_apply_inr, Fin.rev_rev] at hrow
-      have he := (hrow (.inr i.rev)).trans (one_apply_eq _)
-      have hu := isUnit_of_mul_isUnit_left (he ▸ isUnit_one)
-      exact hu.mul_right_eq_zero.mp ((hrow k).trans (one_apply_ne hne))
-  · simp [nonsing_inv_apply_not_isUnit _ hJ]
+    (h : gradedGrade X s i + gradedGrade X s k ≠ 0) : (gradedGram X s N)⁻¹ i k = 0 :=
+  (PairsOppositeWeights.of_apply_eq_zero fun _ _ ↦
+    gradedGram_apply_eq_zero_of_add_ne_zero N).inv.apply_eq_zero h
 
 /-- Taking the form adjoint for a graded Gram matrix preserves the degree raised. -/
 theorem raisesDegree_formAdjoint_gradedGram [CommRing R] [StarRing R] {N : R} {d : ℤ}
@@ -603,6 +591,15 @@ theorem gradedGram_submatrix_finCongr {R : Type*} [Zero R] [One R] [Neg R] {s' :
         (Equiv.sumCongr (Equiv.refl X) (finCongr h)) = gradedGram X s N := by
   subst h
   simp
+
+/-- Reindexing the definite block along an equivalence does not change the graded Gram matrix. -/
+@[simp]
+theorem gradedGram_submatrix_sumCongr {R : Type*} [Zero R] [One R] [Neg R] {X' : Type*}
+    [DecidableEq X']
+    (e : X ≃ X') (N : R) :
+    (gradedGram X' s N).submatrix (Equiv.sumCongr e (Equiv.refl _))
+        (Equiv.sumCongr e (Equiv.refl _)) = gradedGram X s N := by
+  ext (x | i) (y | j) <;> simp [gradedGram_eq_fromBlocks, Matrix.one_apply, e.apply_eq_iff_eq]
 
 /-- For an even string there is no middle coordinate, so the graded Gram matrix does not
 depend on the middle parameter. -/
@@ -747,6 +744,14 @@ theorem gradedSplitEquiv_gradedBesselFrameIndex {ϱ : ℕ} (i : Fin (ϱ + 1)) :
     simp [gradedBesselFrameIndex_apply, gradedSplitEquiv_inr, besselFrame_last, BesselIndex.z]
   | cast a =>
     simp [gradedBesselFrameIndex_apply, gradedSplitEquiv_inr, a.isLt]
+
+omit [Zero R] [One R] [Neg R] [DecidableEq X] in
+/-- Along `gradedSplitEquiv X ϱ`, a string index `a : Fin (2 * ϱ + 1)` with `a.val ≤ ϱ` maps to
+the split Bessel frame index `besselFrame ⟨a.val, by omega⟩`. -/
+theorem gradedSplitEquiv_inr_eq_besselFrame {ϱ : ℕ} {a : Fin (2 * ϱ + 1)} (ha : a.val ≤ ϱ) :
+    gradedSplitEquiv X ϱ (.inr a) = besselFrame ⟨a.val, by omega⟩ := by
+  simpa [gradedBesselFrameIndex_apply] using
+    gradedSplitEquiv_gradedBesselFrameIndex (X := X) (ϱ := ϱ) ⟨a.val, by omega⟩
 
 end Split
 

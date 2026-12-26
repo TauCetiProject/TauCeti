@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 public import Mathlib.Analysis.InnerProductSpace.Subspace
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
+import TauCeti.Analysis.Normed.Module.FiniteDimension.Separable
 
 /-!
 # Approximation and expansion by orthogonal projections
@@ -17,7 +19,9 @@ vector is a limit along `l` of vectors `w i ∈ U i`; the subspaces need not be 
 sequence of finite-element spaces on refined meshes. By the best-approximation property, the
 orthogonal projections onto `U i` then converge pointwise to the identity, and since they have
 norm at most `1`, they also map convergent families to convergent families. Mathlib's
-`Submodule.starProjection_tendsto_self` is the case of a monotone family with dense union.
+`Submodule.starProjection_tendsto_self` is the case of a monotone family with dense union. For
+every separable set there is an increasing sequence of finite-dimensional subspaces whose
+projections converge pointwise to the identity on its closure.
 
 For mutually orthogonal subspaces `V i` that admit orthogonal projections, every vector in the
 closure of `⨆ i, V i` is the unconditional sum of its projections onto the `V i`. This expansion
@@ -32,13 +36,29 @@ to the Wiener chaoses.
   at `v` and `v i → v`, then the projections of `v i` converge to `v`.
 * `Submodule.tendsto_starProjection_self_of_tendsto_infDist`: if the distance of `v` to `U i`
   tends to `0`, the projections of `v` onto `U i` converge to `v`.
+* `TopologicalSpace.IsSeparable.exists_monotone_finiteDimensional_tendsto_starProjection`:
+  for a separable set `S`, the projections onto the members of some increasing sequence of
+  finite-dimensional subspaces converge to the identity at every point of the closure
+  of `S`.
 * `OrthogonalFamily.hasSum_starProjection`: for an orthogonal family of subspaces `V i`, every
   vector in the closure of their span is the sum of its projections onto the `V i`.
+* `OrthogonalFamily.sum_norm_sq_starProjection_le` and
+  `OrthogonalFamily.summable_norm_sq_starProjection`: Bessel's inequality for the projections of
+  any vector onto an orthogonal family of subspaces.
+* `Orthonormal.hasSum_inner_smul_of_mem_topologicalClosure`: every vector in the closed span of an
+  orthonormal family `v` is the sum of `⟪v i, x⟫ • v i`.
+* `TauCeti.tendsto_starProjection_span_finset_atTop`: the projections onto the spans of finite
+  sets of vectors, directed by inclusion, converge strongly to the identity.
 
 The lemmas `tendsto_starProjection_self_of_exists_tendsto` and
 `tendsto_starProjection_of_tendsto` are adapted from local steps of
 `tendsto_inner_galerkinCovariance` in
 `MSSS/Lattice/SPDE.lean` of https://github.com/bjbraams/lean-MSSS.
+The statement of
+`TopologicalSpace.IsSeparable.exists_monotone_finiteDimensional_tendsto_starProjection` is
+adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne:
+file `BrownianMotion/Ito/TraceQuadVariation.lean` by Rémy Degenne.
 -/
 
 public section
@@ -72,6 +92,16 @@ theorem tendsto_starProjection_self_of_tendsto_infDist {v : E}
     Tendsto (fun i ↦ (U i).starProjection v) l (𝓝 v) := by
   rw [tendsto_iff_dist_tendsto_zero]
   simpa only [dist_comm _ v, dist_starProjection_eq_infDist] using hv
+
+/-- **Finite-dimensional approximation of a separable set.** For a separable subset `S` of an inner
+product space, there is an increasing sequence of finite-dimensional subspaces such that the
+orthogonal projections onto them converge pointwise to the identity on the closure of `S`. -/
+theorem _root_.TopologicalSpace.IsSeparable.exists_monotone_finiteDimensional_tendsto_starProjection
+    {S : Set E} (hS : TopologicalSpace.IsSeparable S) :
+    ∃ (V : ℕ → Submodule 𝕜 E) (_ : ∀ n, FiniteDimensional 𝕜 (V n)), Monotone V ∧
+      ∀ x ∈ closure S, Tendsto (fun n ↦ (V n).starProjection x) atTop (𝓝 x) := by
+  obtain ⟨V, hV, hfin, hlim⟩ := hS.exists_monotone_finiteDimensional_tendsto_infDist 𝕜
+  exact ⟨V, hfin, hV, fun x hx ↦ tendsto_starProjection_self_of_tendsto_infDist (hlim x hx)⟩
 
 /-- If the orthogonal projections onto `U i` converge to `v` at `v` and `v i → v`, then the
 projections of `v i` onto `U i` converge to `v`. -/
@@ -128,4 +158,57 @@ theorem _root_.OrthogonalFamily.hasSum_starProjection {V : ι → Submodule 𝕜
   rw [dist_eq_norm, norm_sub_rev]
   nlinarith [norm_nonneg (x - y), norm_nonneg (x - a), sq_nonneg ‖y - a‖]
 
+/-- **Bessel's inequality for an orthogonal family of subspaces**, for finite sums: the squared
+norms of the projections of `x` onto finitely many members add up to at most `‖x‖²`. -/
+theorem _root_.OrthogonalFamily.sum_norm_sq_starProjection_le {V : ι → Submodule 𝕜 E}
+    [∀ i, (V i).HasOrthogonalProjection]
+    (hV : OrthogonalFamily 𝕜 (fun i ↦ V i) fun i ↦ (V i).subtypeₗᵢ) (x : E) (s : Finset ι) :
+    ∑ i ∈ s, ‖(V i).starProjection x‖ ^ 2 ≤ ‖x‖ ^ 2 := by
+  set y := ∑ i ∈ s, (V i).starProjection x
+  -- `(V i).subtypeₗᵢ` sends `orthogonalProjectionOnto x` to `starProjection x`, of the same norm
+  have hy : ‖y‖ ^ 2 = ∑ i ∈ s, ‖(V i).starProjection x‖ ^ 2 := by
+    simpa only [Submodule.coe_subtypeₗᵢ, Submodule.coe_subtype, ← Submodule.norm_coe,
+      Submodule.coe_orthogonalProjectionOnto_apply] using
+      hV.norm_sum (fun i ↦ (V i).orthogonalProjectionOnto x) s
+  have hyx : ‖y‖ ^ 2 = RCLike.re ⟪y, x⟫_𝕜 := by
+    rw [hy, _root_.sum_inner, map_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ ((V i).re_inner_starProjection_eq_normSq x).symm
+  have hle : ‖y‖ ^ 2 ≤ ‖y‖ * ‖x‖ := hyx ▸ re_inner_le_norm y x
+  rw [← hy]
+  nlinarith [sq_nonneg (‖y‖ - ‖x‖)]
+
+/-- **Bessel's inequality for an orthogonal family of subspaces**: the squared norms of the
+projections of `x` onto the members are summable. -/
+theorem _root_.OrthogonalFamily.summable_norm_sq_starProjection {V : ι → Submodule 𝕜 E}
+    [∀ i, (V i).HasOrthogonalProjection]
+    (hV : OrthogonalFamily 𝕜 (fun i ↦ V i) fun i ↦ (V i).subtypeₗᵢ) (x : E) :
+    Summable fun i ↦ ‖(V i).starProjection x‖ ^ 2 :=
+  summable_of_sum_le (fun _ ↦ sq_nonneg _) (hV.sum_norm_sq_starProjection_le x)
+
+/-- **Orthonormal expansion on the closed span.** Every vector `x` in the closure of the span of an
+orthonormal family `v` is the unconditional sum `∑ i, ⟪v i, x⟫ • v i`. No completeness of `E` is
+needed. -/
+theorem _root_.Orthonormal.hasSum_inner_smul_of_mem_topologicalClosure {v : ι → E}
+    (hv : Orthonormal 𝕜 v) {x : E} (hx : x ∈ (span 𝕜 (Set.range v)).topologicalClosure) :
+    HasSum (fun i ↦ ⟪v i, x⟫_𝕜 • v i) x := by
+  have hV := TauCeti.orthogonalFamily_span_singleton_iff.2 hv.2
+  rw [span_range_eq_iSup] at hx
+  simpa only [starProjection_unit_singleton 𝕜 (hv.1 _)] using hV.hasSum_starProjection hx
+
 end Submodule
+
+namespace TauCeti
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+open Filter Topology in
+/-- The orthogonal projections onto the spans of finite sets of vectors, directed by inclusion,
+converge strongly to the identity. -/
+theorem tendsto_starProjection_span_finset_atTop (x : E) :
+    Tendsto (fun s : Finset E ↦ (Submodule.span 𝕜 (s : Set E)).starProjection x) atTop (𝓝 x) := by
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [eventually_ge_atTop {x}] with s hs
+  exact (Submodule.starProjection_eq_self_iff.2
+    (Submodule.subset_span (Finset.singleton_subset_iff.1 hs))).symm
+
+end TauCeti

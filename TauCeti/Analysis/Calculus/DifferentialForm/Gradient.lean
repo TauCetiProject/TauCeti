@@ -53,7 +53,9 @@ On the dual `E*` of a finite-dimensional space, write a gradient as `dF(c) = b �
 map `k : E* → E`. A smooth such gradient on an open set `W` can be cut off to a gradient on all of
 `E*` which agrees with it near a closed subset of `W` and vanishes outside a closed subset of `W`
 (`TauCeti.exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed`), by cutting off the potential `F`
-(`ContDiffOn.exists_contDiff_eventuallyEq_on_isClosed`).
+(`ContDiffOn.exists_contDiff_eventuallyEq_on_isClosed`). Translating the argument of such a
+gradient `k = ∇F` gives the gradient of the translate of `F`
+(`TauCeti.contDiffOn_and_hasFDerivAt_comp_sub`).
 
 ## References
 
@@ -70,19 +72,19 @@ open scoped ContDiff
 
 namespace TauCeti
 
-/-- **Covector fields with symmetric derivative have closed one-forms.** If `L : E → E →L[𝕜] F`
-is differentiable at `x` with symmetric derivative there, `dL(v)(w) = dL(w)(v)`, then the one-form
-`ofSubsingletonLIE 0 ∘ L` has exterior derivative zero at `x`. -/
+/-- **Covector fields with symmetric derivative have closed one-forms.** If the derivative
+of `L : E → E →L[𝕜] F` at `x` is symmetric, `dL(v)(w) = dL(w)(v)`, then the one-form
+`ofSubsingletonLIE 0 ∘ L` has exterior derivative zero at `x`. Where `L` is not differentiable, both
+derivatives take the value zero. -/
 theorem extDeriv_ofSubsingletonLIE_eq_zero {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    {L : E → E →L[𝕜] F} {x : E} (hL : DifferentiableAt 𝕜 L x)
-    (hsym : ∀ v w, fderiv 𝕜 L x v w = fderiv 𝕜 L x w v) :
+    {L : E → E →L[𝕜] F} {x : E} (hsym : ∀ v w, fderiv 𝕜 L x v w = fderiv 𝕜 L x w v) :
     extDeriv (fun y ↦ ofSubsingletonLIE (0 : Fin 1) (L y)) x = 0 := by
   ext m
   have hm : m = ![m 0, m 1] := by
     ext i
     fin_cases i <;> rfl
-  rw [hm, extDeriv_ofSubsingletonLIE_apply_pair hL]
+  rw [hm, extDeriv_ofSubsingletonLIE_apply_pair]
   simp [hsym]
 
 variable {ι : Type*} [Fintype ι] {h : (ι → ℝ) → ι → ℝ} {c : ι → ℝ}
@@ -153,6 +155,21 @@ theorem exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed {W K : Set (StrongDu
   · simp [fderiv_of_notMem_tsupport ℝ hc]
 
 end Cutoff
+
+/-- **Translating a gradient.** If `k = ∇F` is smooth on `V`, then `c ↦ k (c - d)` is smooth and
+is the gradient of the smooth function `c ↦ F (c - d)` on every set `W` mapped into `V` by
+`c ↦ c - d`. -/
+theorem contDiffOn_and_hasFDerivAt_comp_sub {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {V W : Set (StrongDual ℝ E)} {d : StrongDual ℝ E}
+    (hWV : MapsTo (fun c ↦ c - d) W V) {k : StrongDual ℝ E → E} {F : StrongDual ℝ E → ℝ}
+    (hk : ContDiffOn ℝ ∞ k V) (hF : ContDiffOn ℝ ∞ F V)
+    (hkF : ∀ c ∈ V, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) :
+    ContDiffOn ℝ ∞ (fun c ↦ k (c - d)) W ∧ ContDiffOn ℝ ∞ (fun c ↦ F (c - d)) W ∧
+      ∀ c ∈ W, HasFDerivAt (fun c ↦ F (c - d))
+        (NormedSpace.inclusionInDoubleDual ℝ E (k (c - d))) c :=
+  ⟨hk.comp (contDiff_id.sub contDiff_const).contDiffOn hWV,
+    hF.comp (contDiff_id.sub contDiff_const).contDiffOn hWV,
+    fun _ hc ↦ (hasFDerivAt_comp_sub d).2 (hkF _ (hWV hc))⟩
 
 end TauCeti
 
@@ -228,11 +245,9 @@ theorem exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric_of_subset
     (hD : StarConvex ℝ c₀ D) (hDo : IsOpen D) {C : Set E} (hC : StarConvex ℝ c₀ C) (hCD : C ⊆ D)
     (hr : 1 ≤ r) (hL : ContDiffOn ℝ r L D)
     (hsym : ∀ c ∈ C, ∀ v w, fderiv ℝ L c v w = fderiv ℝ L c w v) :
-    ∃ S : E → F, ContDiffOn ℝ r S D ∧ ∀ c ∈ C, HasFDerivAt S (L c) c := by
-  have hr' : (r : ℕ∞ω) ≠ 0 := (lt_of_lt_of_le zero_lt_one (by exact_mod_cast hr)).ne'
-  exact hD.exists_contDiffOn_forall_hasFDerivAt_of_extDeriv_eq_zero_of_subset hDo hC hCD hr hL
-    fun c hc ↦ TauCeti.extDeriv_ofSubsingletonLIE_eq_zero
-      ((hL.differentiableOn hr' c (hCD hc)).differentiableAt (hDo.mem_nhds (hCD hc))) (hsym c hc)
+    ∃ S : E → F, ContDiffOn ℝ r S D ∧ ∀ c ∈ C, HasFDerivAt S (L c) c :=
+  hD.exists_contDiffOn_forall_hasFDerivAt_of_extDeriv_eq_zero_of_subset hDo hC hCD hr hL
+    fun c hc ↦ TauCeti.extDeriv_ofSubsingletonLIE_eq_zero (hsym c hc)
 
 /-- **Covector fields with symmetric derivative on star-convex sets are gradients.** Let `D` be an
 open set, star-convex with respect to `c₀`, and let `L : E → E →L[ℝ] F` be `Cʳ` on `D`, `r ≥ 1`,
@@ -243,11 +258,9 @@ theorem exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric (hD : StarConve
     (hDo : IsOpen D) (hr : 1 ≤ r) (hL : ContDiffOn ℝ r L D)
     (hsym : ∀ c ∈ D, ∀ v w, fderiv ℝ L c v w = fderiv ℝ L c w v) :
     ∃ S : E → F, ContDiffOn ℝ (r + 1) S D ∧ ∀ c ∈ D, HasFDerivAt S (L c) c := by
-  have hr' : (r : ℕ∞ω) ≠ 0 := (lt_of_lt_of_le zero_lt_one (by exact_mod_cast hr)).ne'
   -- The one-form of `L` is closed, since the derivative of `L` is symmetric.
   exact hD.exists_contDiffOn_forall_hasFDerivAt_of_extDeriv_eq_zero hDo hr hL fun c hcD ↦
-    TauCeti.extDeriv_ofSubsingletonLIE_eq_zero
-      ((hL.differentiableOn hr' c hcD).differentiableAt (hDo.mem_nhds hcD)) (hsym c hcD)
+    TauCeti.extDeriv_ofSubsingletonLIE_eq_zero (hsym c hcD)
 
 end General
 

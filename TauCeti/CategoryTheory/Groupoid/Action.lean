@@ -82,6 +82,7 @@ place.
   space.
 * `TauCeti.GroupoidAction.IsEquivariant`: maps over `C` commuting with two actions, and
   `TauCeti.GroupoidAction.IsEquivariant.isotropyQuotientMap` the maps they induce on orbit spaces.
+* `TauCeti.GroupoidAction.ofEquiv`: the transport of an action along a bijection over `C`.
 * `TauCeti.GroupoidAction.instSigma`: the action of a functor `C ⥤ Type` on its total space.
 
 ## Main results
@@ -124,6 +125,7 @@ lying over its source, `a.left = p x`, so the action is a map on the fibre produ
 map of `C` and `p`. The point `a · x` lies over the target of `a`, the identity arrows act
 trivially, and `(a ≫ b) · x = b · (a · x)`. For a groupoid `C` this is a groupoid action with
 moment map `p`. -/
+@[ext]
 class GroupoidAction (C : Type u) [Category.{v} C] {X : Type w} (p : X → C) where
   /-- The action of the arrow `a` on a point `x` lying over its source. -/
   act (a : Quiver.Total C) (x : X) (h : a.left = p x) : X
@@ -245,6 +247,13 @@ theorem act_eq_act_iff (a : Quiver.Total C) [IsIso a.hom] {x y : X} (hx : a.left
 
 /-! ### The action of the isotropy groups on the fibres -/
 
+/-- Acting by the product `g * h` of two isotropy arrows is acting by `h` and then by `g`. -/
+theorem act_arrow_mul {ξ : C} (g h : Isotropy C ξ) (x : X) (hx : (g * h).arrow.left = p x)
+    (hx' : h.arrow.left = p x) (hx'' : g.arrow.left = p (act h.arrow x hx')) :
+    act (g * h).arrow x hx = act g.arrow (act h.arrow x hx') hx'' :=
+  (act_congr (Isotropy.arrow_mul g h) rfl _ ((Quiver.Total.comp_left _ _ _).trans hx')).trans
+    (act_comp _ _ _ _ _)
+
 /-- The isotropy group `Isotropy C ξ`, the arrows `ξ ⟶ ξ` with product `g * h = h ≫ g`, acts on
 the fibre of `p` over `ξ` by restricting the action. The product law makes this an ordinary left
 action: `(g * h) • x = g • (h • x)`. -/
@@ -253,9 +262,7 @@ instance instMulActionIsotropy (ξ : C) : MulAction (Isotropy C ξ) {x : X // p 
   one_smul x := by
     obtain ⟨x, rfl⟩ := x
     exact Subtype.ext (act_unit x)
-  mul_smul g h x := Subtype.ext <| (act_congr (Isotropy.arrow_mul g h) rfl _
-    ((Quiver.Total.comp_left _ _ _).trans (h.left_eq.trans x.property.symm))).trans
-    (act_comp _ _ _ _ _)
+  mul_smul g h x := Subtype.ext <| act_arrow_mul g h x.val _ _ _
 
 /-- The isotropy group acts on the fibre through the action of its arrows. -/
 @[simp]
@@ -542,6 +549,46 @@ theorem IsEquivariant.isotropyQuotientMap_comp {Z : Type*} {p'' : Z → C} [Grou
 end IsGroupoid
 
 end Equivariant
+
+/-! ### Transport of actions along bijections -/
+
+section OfEquiv
+
+variable {Y : Type w'} {q : Y → C}
+
+/-- **Transport of an action along a bijection.** An action of `C` on `p : X → C` and a bijection
+`e : Y ≃ X` over `C`, that is, `p ∘ e = q`, give the action `a · y = e⁻¹ (a · e y)` of `C` on
+`q : Y → C`. -/
+@[instance_reducible]
+def ofEquiv (e : Y ≃ X) (he : ∀ y, p (e y) = q y) : GroupoidAction C q where
+  act a y h := e.symm (act a (e y) (h.trans (he y).symm))
+  p_act a y h := by
+    rw [← he, e.apply_symm_apply]
+    exact p_act a (e y) _
+  act_unit y := by
+    rw [e.symm_apply_eq]
+    exact (act_congr (by rw [he y]) rfl _ _).trans (act_unit (e y))
+  act_comp a b y ha hab := congrArg e.symm <|
+    (act_comp a b (e y) (ha.trans (he y).symm) hab).trans
+      (act_congr rfl (e.apply_symm_apply _).symm _ _)
+
+/-- An arrow acts in the transported action by `a · y = e⁻¹ (a · e y)`. -/
+@[simp]
+theorem act_ofEquiv (e : Y ≃ X) (he : ∀ y, p (e y) = q y) (a : Quiver.Total C) (y : Y)
+    (h : a.left = q y) :
+    letI := ofEquiv e he
+    act a y h = e.symm (act a (e y) (h.trans (he y).symm)) :=
+  (rfl)
+
+/-- The bijection along which an action is transported is equivariant. -/
+theorem isEquivariant_ofEquiv (e : Y ≃ X) (he : ∀ y, p (e y) = q y) :
+    letI := ofEquiv e he
+    IsEquivariant q p e :=
+  letI := ofEquiv e he
+  { p_comp := he
+    map_act := fun a y h ↦ by rw [act_ofEquiv, e.apply_symm_apply] }
+
+end OfEquiv
 
 /-! ### Actions as functors
 

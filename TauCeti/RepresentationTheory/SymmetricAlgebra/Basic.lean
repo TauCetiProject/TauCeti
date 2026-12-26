@@ -43,6 +43,8 @@ Mathlib's invariant extensions `Algebra.IsInvariant`.
 * `Representation.symmetricAlgebra`: the representation of `G` on `Sym M` induced by `ρ`.
 * `Representation.symmetricAlgebraMulSemiringAction`: the same action, bundled as an action by
   semiring endomorphisms.
+* `Representation.symmetricAlgebraAut`: for a group `G`, the same action as a monoid homomorphism
+  from `G` to the algebra automorphisms of `Sym M`.
 * `Representation.symmetricAlgebraInvariants`: the subalgebra of `Sym M` fixed by every `ρ g`.
 * `Representation.symmetricAlgebraOverInvariants`: the induced action on `Sym M`, as a
   representation by linear maps over the invariant subalgebra.
@@ -64,8 +66,16 @@ Mathlib's invariant extensions `Algebra.IsInvariant`.
   `Representation.finrank_invariants_symmetricAlgebraHomogeneous_one`, and
   `Representation.finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_one`: its degree-one
   part is `M^G` and has rank `finrank R ρ.invariants`.
+* `Representation.ι_pow_mem_symmetricAlgebraInvariants`: a power of an eigenvector is invariant when
+  the same power of its eigenvalues is `1`.
+* `Representation.symmetricAlgebraInvariants_eq_bot_of_subsingleton`: on the zero module the
+  invariants are the scalars.
 * `Representation.map_symmetricAlgebraInvariants_of_leftInverse`: an intertwining map with an
   intertwining right inverse carries the invariant subalgebra onto the invariant subalgebra.
+* `Representation.map_symmetricAlgebraInvariants_of_surjective`: so does a linear equivalence
+  that is equivariant along a surjective homomorphism of the acting monoids.
+* `Representation.map_symmetricAlgebraInvariants_of_equivOp`: the case of a subgroup acting on one
+  module and, through its opposite, on the other, with the opposite of `w` matched to `w⁻¹`.
 * `Representation.mem_invariants_symmetricAlgebraOverInvariants_iff`: the invariants of the
   action over the invariant subalgebra are the invariant subalgebra.
 * `Representation.symmetricAlgebraHomogeneous_apply`: on `Symⁿ M`, `g` acts by the map
@@ -267,6 +277,25 @@ theorem ι_mem_symmetricAlgebraInvariants_iff (m : M) :
   simp only [mem_symmetricAlgebraInvariants, symmetricAlgebra_ι,
     (SymmetricAlgebra.ι_injective R M).eq_iff]
 
+variable {ρ} in
+/-- If each `g` multiplies `v` by a scalar `c g` with `c g ^ n = 1`, the power `v ^ n` is an
+invariant of the symmetric algebra. -/
+theorem ι_pow_mem_symmetricAlgebraInvariants {v : M} {c : G → R} (h : ∀ g, ρ g v = c g • v) {n : ℕ}
+    (hc : ∀ g, c g ^ n = 1) : SymmetricAlgebra.ι R M v ^ n ∈ ρ.symmetricAlgebraInvariants :=
+  (ρ.mem_symmetricAlgebraInvariants _).2 fun g ↦ by
+    rw [symmetricAlgebra_apply, map_pow, SymmetricAlgebra.map_apply_ι, h, map_smul, smul_pow, hc,
+      one_smul]
+
+/-- On the zero module every invariant is a scalar, for every action. -/
+@[simp]
+theorem symmetricAlgebraInvariants_eq_bot_of_subsingleton [Subsingleton M] :
+    ρ.symmetricAlgebraInvariants = ⊥ := by
+  -- An element of the symmetric algebra of the zero module is its constant term.
+  have h : (Algebra.ofId R (SymmetricAlgebra R M)).comp SymmetricAlgebra.algebraMapInv =
+      AlgHom.id R _ := SymmetricAlgebra.algHom_ext (Subsingleton.elim _ _)
+  refine eq_bot_iff.2 fun p _ ↦ Algebra.mem_bot.2 ⟨SymmetricAlgebra.algebraMapInv p, ?_⟩
+  simpa only [AlgHom.comp_apply, Algebra.ofId_apply, AlgHom.id_apply] using DFunLike.congr_fun h p
+
 section Map
 
 variable {ρ} {N : Type*} [AddCommMonoid N] [Module R N] {ρ' : Representation R G N}
@@ -311,6 +340,37 @@ theorem symmetricAlgebraInvariants_comp_of_surjective {H : Type*} [Monoid H]
       obtain ⟨h, rfl⟩ := hf g; simpa [symmetricAlgebra_comp_apply] using
         (mem_symmetricAlgebraInvariants (ρ.comp f) p).1 hp h)
     (ρ.symmetricAlgebraInvariants_le_comp f)
+
+variable {ρ} in
+/-- **Invariants under an isomorphism equivariant along a surjection.** If a linear equivalence
+`e : N ≃ M` carries the action of each `h` on `N` to the action of `f h` on `M`, for a surjective
+homomorphism `f : H →* G`, the induced map `Sym N → Sym M` carries the invariant subalgebra of `N`
+onto that of `M`. -/
+theorem map_symmetricAlgebraInvariants_of_surjective {H N : Type*} [Monoid H] [AddCommMonoid N]
+    [Module R N] {σ : Representation R H N} (f : H →* G) (hf : Function.Surjective f)
+    (e : N ≃ₗ[R] M) (he : ∀ h y, e (σ h y) = ρ (f h) (e y)) :
+    σ.symmetricAlgebraInvariants.map (SymmetricAlgebra.map R (e : N →ₗ[R] M)) =
+      ρ.symmetricAlgebraInvariants := by
+  rw [← ρ.symmetricAlgebraInvariants_comp_of_surjective f hf]
+  refine map_symmetricAlgebraInvariants_of_leftInverse (s := e.symm.toLinearMap) ⟨he⟩
+    ⟨fun h x ↦ e.injective ?_⟩ e.apply_symm_apply
+  simp only [LinearEquiv.coe_toLinearMap, MonoidHom.comp_apply, he, LinearEquiv.apply_symm_apply]
+
+/-- **Invariants under an isomorphism matching an opposite action with inverses.** Let `S` be a
+subgroup of a group, acting on `M` and, through its opposite `S.op`, on `N`. If a linear
+equivalence `e : N ≃ M` carries the action of the opposite of `w` on `N` to the action of `w⁻¹` on
+`M`, the induced map `Sym N → Sym M` carries the invariant subalgebra of `N` onto that of `M`. -/
+theorem map_symmetricAlgebraInvariants_of_equivOp {A N : Type*} [Group A] {S : Subgroup A}
+    [AddCommMonoid N] [Module R N] {σ : Representation R S.op N} {τ : Representation R S M}
+    (e : N ≃ₗ[R] M) (he : ∀ w y, e (σ (S.equivOp w) y) = τ w⁻¹ (e y)) :
+    σ.symmetricAlgebraInvariants.map (SymmetricAlgebra.map R (e : N →ₗ[R] M)) =
+      τ.symmetricAlgebraInvariants := by
+  -- `S.op ≃* S` sending the opposite of `w` to `w⁻¹`
+  let f := ((MulEquiv.inv' S).trans (Subgroup.mopMulEquivOp S)).symm
+  have hf (w : S) : f (S.equivOp w) = w⁻¹ := by simp [f]
+  refine map_symmetricAlgebraInvariants_of_surjective f.toMonoidHom f.surjective e fun g y ↦ ?_
+  obtain ⟨w, rfl⟩ := S.equivOp.surjective g
+  rw [MulEquiv.coe_toMonoidHom, hf, he]
 
 /-- The action of `G` on `Sym M` induced by `ρ`, as a representation by linear maps over the
 invariant subalgebra `Sym(M)^G`: each `ρ g` fixes the invariants, so it is linear over them. Its
@@ -358,6 +418,39 @@ theorem symmetricAlgebra_apply_of_mem_ker {g : G} (hg : g ∈ ρ.ker)
     (p : SymmetricAlgebra R M) : ρ.symmetricAlgebra g p = p := by
   have hg' : g ∈ ρ.symmetricAlgebra.ker := by rwa [ker_symmetricAlgebra]
   exact LinearMap.congr_fun (MonoidHom.mem_ker.mp hg') p
+
+/-- The action of `G` on the symmetric algebra `Sym(M)` by algebra automorphisms extending `ρ`:
+the bundled action `symmetricAlgebraMulSemiringAction`, packaged by Mathlib's
+`MulSemiringAction.toAlgAut`. The element `g` acts by the algebra map induced by `ρ g`. -/
+noncomputable def symmetricAlgebraAut :
+    G →* (SymmetricAlgebra R M ≃ₐ[R] SymmetricAlgebra R M) :=
+  letI := ρ.symmetricAlgebraMulSemiringAction
+  haveI := ρ.smulCommClass_symmetricAlgebraMulSemiringAction
+  MulSemiringAction.toAlgAut G R (SymmetricAlgebra R M)
+
+/-- The automorphism of `Sym(M)` attached to `g` is the algebra map induced by `ρ g`. -/
+@[simp]
+theorem symmetricAlgebraAut_apply (g : G) (p : SymmetricAlgebra R M) :
+    ρ.symmetricAlgebraAut g p = SymmetricAlgebra.map R (ρ g) p :=
+  (rfl)
+
+/-- As a linear map, the automorphism of `Sym(M)` attached to `g` is the action of `g` in the
+induced representation `Representation.symmetricAlgebra`. -/
+@[simp]
+theorem toLinearMap_symmetricAlgebraAut (g : G) :
+    (ρ.symmetricAlgebraAut g).toLinearMap = ρ.symmetricAlgebra g :=
+  LinearMap.ext fun p ↦ by simp
+
+/-- On degree one, the automorphism of `Sym(M)` attached to `g` is `ρ g`. -/
+theorem symmetricAlgebraAut_ι (g : G) (m : M) :
+    ρ.symmetricAlgebraAut g (SymmetricAlgebra.ι R M m) = SymmetricAlgebra.ι R M (ρ g m) := by
+  simp
+
+/-- The inverse of the automorphism of `Sym(M)` attached to `g` is the one attached to `g⁻¹`. -/
+@[simp]
+theorem symm_symmetricAlgebraAut (g : G) :
+    (ρ.symmetricAlgebraAut g).symm = ρ.symmetricAlgebraAut g⁻¹ := by
+  rw [map_inv, AlgEquiv.aut_inv]
 
 /-- For a group, `Sym M` is an invariant extension of the invariant subalgebra under the bundled
 action, so Mathlib's `Algebra.IsInvariant` API applies to it. This is Mathlib's instance for

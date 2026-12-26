@@ -24,6 +24,9 @@ parameter, so any additional regularity of the functions survives the selection.
 it is useful for turning analytic root labellings with persistent collisions into distinct
 ordered root sections.
 
+More simply, functions converging pointwise on a finite set to a function strictly increasing there
+are eventually strictly increasing on it (`StrictMonoOn.eventually_of_tendsto`).
+
 Over a preconnected space, finitely many continuous functions whose values never coincide are
 ordered globally: their order at one point is their order everywhere. They can then be listed as
 a stack strictly increasing at every point.
@@ -32,6 +35,17 @@ a stack strictly increasing at every point.
 public section
 
 open Filter Set Topology
+
+/-- If the functions `f i` converge pointwise on a finite set `s` to a function strictly increasing
+on `s`, then eventually `f i` is strictly increasing on `s`. -/
+theorem StrictMonoOn.eventually_of_tendsto {ι α β : Type*} [Preorder α] [LinearOrder β]
+    [TopologicalSpace β] [OrderClosedTopology β] {l : Filter ι} {f : ι → α → β} {g : α → β}
+    {s : Set α} (hg : StrictMonoOn g s) (hs : s.Finite)
+    (hf : ∀ a ∈ s, Tendsto (fun i ↦ f i a) l (𝓝 (g a))) : ∀ᶠ i in l, StrictMonoOn (f i) s := by
+  filter_upwards [(eventually_all_finite hs).2 fun a ha ↦ (eventually_all_finite hs).2 fun b hb ↦
+    eventually_imp_distrib_left.2 fun hab ↦
+      (hf a ha).eventually_lt (hf b hb) (hg ha hb hab)] with i hi
+  exact fun a ha b hb hab ↦ hi a ha b hb hab
 
 namespace TauCeti
 
@@ -73,14 +87,13 @@ theorem exists_eventually_strictMono_range_eq {B Y ι : Type*} [LinearOrder Y]
       rw [Finset.range_orderEmbOfFin]
       exact Finset.mem_coe.2 (Finset.mem_image_of_mem a (Finset.mem_univ j))
     exact ⟨i, (he i).trans hi⟩
-  have hlt : ∀ᶠ x in l, ∀ i j, i < j → f (e i) x < f (e j) x :=
-    eventually_all.2 fun i ↦ eventually_all.2 fun j ↦ eventually_imp_distrib_left.2 fun hij ↦
-      (hf (e i)).eventually_lt (hf (e j)) (hmono hij)
+  have hlt : ∀ᶠ x in l, StrictMonoOn (fun i ↦ f (e i) x) univ :=
+    (hmono.strictMonoOn univ).eventually_of_tendsto finite_univ fun i _ ↦ hf (e i)
   have hmem : ∀ᶠ x in l, ∀ j, ∃ i, f (e i) x = f j x :=
     eventually_all.2 fun j ↦ (hcover j).elim fun i hi ↦ (heq (e i) j hi).mono fun _ h ↦ ⟨i, h⟩
   refine ⟨S.card, ⟨e, hmono.injective.of_comp⟩, ?_⟩
   filter_upwards [hlt, hmem] with x hx hm
-  exact ⟨fun _ _ hij ↦ hx _ _ hij,
+  exact ⟨strictMonoOn_univ.1 hx,
     Subset.antisymm (range_subset_iff.2 fun i ↦ mem_range_self (e i)) (range_subset_iff.2 hm)⟩
 
 /-- On a preconnected space, a finite set `G` of continuous functions into a linear

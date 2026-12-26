@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.Nagata
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.NonZeroDivisors
+import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.RingTheory.UniversallyJapanese
 
@@ -25,7 +26,8 @@ This file defines the canonical inclusion of a model's chosen generic fibre into
 It records compatibility with the structure morphism and proves that the inclusion is an open
 immersion and an affine morphism, with scheme-theoretically dense image. A morphism of total spaces
 over the base is compatible with the chosen generic fibres exactly when it commutes with these
-inclusions.
+inclusions. In particular a morphism of total spaces lifting a morphism of models along another
+one is a morphism of models (`TauCeti.Model.exists_hom_eq_of_comp_hom_eq`).
 Conversely, a flat finitely presented scheme over the discrete valuation ring together with a
 pullback square exhibiting a prescribed scheme over the fraction field as its generic fibre is a
 model (`TauCeti.Model.ofIsPullback`).
@@ -33,7 +35,8 @@ model (`TauCeti.Model.ofIsPullback`).
 When the model is a family of curves, so is its generic fibre. Conversely, since a model is flat
 over the discrete valuation ring, its special fibre is no larger than its generic fibre: if `C`
 has dimension at most `d` over `K`, the model has relative dimension at most `d` over `R`
-(`TauCeti.Model.relativeDimensionLE_toBase`).
+(`TauCeti.Model.relativeDimensionLE_toBase`), and its total space has dimension at most `d + 1`
+(`TauCeti.Model.topologicalKrullDim_total_le`); the total space of a model of a curve is a surface.
 
 Over an affine open `U` of the total space, with `π` a uniformizer of `R`, the sections `Γ(U)` are
 flat over `R`, so `π` is a nonzerodivisor on them
@@ -222,6 +225,18 @@ instance relativeDimensionLE_toBase {d : ℕ} (M : Model R K C toK)
     AlgebraicGeometry.topologicalKrullDim_range_of_isPreimmersion]
   exact (AlgebraicGeometry.relativeDimensionLE_iff_of_field toK).mp inferInstance
 
+/-- **The dimension of the total space of a model.** If the generic fibre has dimension at most
+`d`, the total space of a model has dimension at most `d + 1`; the total space of a model of a
+curve is a surface. -/
+theorem topologicalKrullDim_total_le (M : Model R K C toK) {d : ℕ}
+    [AlgebraicGeometry.RelativeDimensionLE d toK] : topologicalKrullDim M.total ≤ (d + 1 : ℕ) := by
+  have := M.isNoetherian_total
+  refine (AlgebraicGeometry.topologicalKrullDim_le_add_of_relativeDimensionLE (d := d)
+    M.toBase).trans ?_
+  rw [AlgebraicGeometry.topologicalKrullDim_Spec, IsDiscreteValuationRing.ringKrullDim_eq_one,
+    add_comm]
+  exact_mod_cast le_rfl
+
 /-- Over an open `U` of the total space of a model, the fibre of `Γ(U)` over the closed point of
 `Spec R` is the special fibre `Γ(U) ⧸ π Γ(U)`, for a uniformizer `π` of `R`. -/
 private noncomputable def fiberRingEquivSectionsQuotient (M : Model R K C toK) (U : M.total.Opens)
@@ -323,6 +338,28 @@ lemma genericFiberMapOfHom_genericFiberIso_hom_left {M N : Model R K C toK} (f :
   have := N.isOpenImmersion_genericι
   rw [← cancel_mono N.genericι, Category.assoc, genericFiberIso_hom_left_genericι,
     genericFiberMapOfHom_genericFiberι, ← h, genericFiberIso_hom_left_genericι_assoc]
+
+/-- **A morphism of total spaces over a morphism of models is a morphism of models.** For
+morphisms of models `e : W ⟶ M` and `f : P ⟶ M`, a morphism `h` of total spaces with
+`h ≫ e.hom = f.hom` is a morphism of models `P ⟶ W`: it lies over the base and respects the chosen
+generic fibres. -/
+theorem exists_hom_eq_of_comp_hom_eq {P W M : Model R K C toK} (e : W ⟶ M) (f : P ⟶ M)
+    (h : P.total ⟶ W.total) (hh : h ≫ e.hom = f.hom) : ∃ k : P ⟶ W, k.hom = h := by
+  have hbase : h ≫ W.toBase = P.toBase := by
+    rw [← e.overBase, ← f.overBase]
+    exact (reassoc_of% hh) M.toBase
+  have hw : (P.genericι ≫ h) ≫ W.toBase = toK ≫ Spec.map (CommRingCat.ofHom (algebraMap R K)) := by
+    rw [Category.assoc, hbase, P.isPullback_genericι.w]
+  -- As a morphism over the base, `h` maps the generic fibre of `P` into that of `W` through an
+  -- endomorphism of `C`. It is the identity, since its composite with the monomorphism
+  -- `M.genericι` is `M.genericι`.
+  have := M.isOpenImmersion_genericι
+  have hc : W.isPullback_genericι.lift _ _ hw = 𝟙 C := by
+    rw [← cancel_mono M.genericι, Category.id_comp, ← genericι_hom e, ← Category.assoc,
+      W.isPullback_genericι.lift_fst, Category.assoc, hh, genericι_hom, genericι_hom]
+  have hgen := W.isPullback_genericι.lift_fst _ _ hw
+  rw [hc, Category.id_comp] at hgen
+  exact ⟨⟨h, hbase, genericFiberMapOfHom_genericFiberIso_hom_left _ _ hgen.symm⟩, rfl⟩
 
 /-- If a model is a family of curves, then so is its chosen generic fibre over the fraction
 field. -/

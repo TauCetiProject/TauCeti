@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Walk.Maps
+public import TauCeti.Combinatorics.SimpleGraph.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Chordal.Elimination.Order
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.SetSeparator
 
 /-!
 # Elimination graphs and the filled graph
@@ -48,12 +50,20 @@ graph is the least supergraph of `G` for which the natural order is a perfect el
 * `SimpleGraph.eliminationGraph_le_filledGraph`: every elimination graph is contained in the
   filled graph.
 * `SimpleGraph.filledGraph_adj_iff`: **the fill-path theorem**.
+* `SimpleGraph.filledGraph_mono`: the filled graph is monotone in the graph.
+* `SimpleGraph.not_filledGraph_adj_of_isVertexSetSeparator`: two vertices separated by a set of
+  vertices larger than one of them are not adjacent in the filled graph.
+* `SimpleGraph.val_le_add_of_filledGraph_adj`: the filled graph of a graph whose edges join
+  vertices at most `p` apart has the same property.
 * `SimpleGraph.isPerfectEliminationOrder_filledGraph`: **Parter's rule**, the natural order is
   a perfect elimination ordering of the filled graph;
   `SimpleGraph.filledGraph_adj_of_adj_of_adj` states it in terms of adjacency.
 * `SimpleGraph.filledGraph_le_of_isPerfectEliminationOrder`: the filled graph is the least
   supergraph of `G` for which the natural order is a perfect elimination ordering.
 * `SimpleGraph.isChordal_filledGraph`: the filled graph is chordal.
+* `SimpleGraph.filledGraph_map_of_forall_lt`: if an injective relabelling `σ` increases along every
+  edge of the filled graph, then the filled graph of the relabelled graph is the relabelled filled
+  graph.
 
 ## References
 
@@ -311,6 +321,43 @@ theorem filledGraph_adj_iff (G : SimpleGraph (Fin n)) (i j : Fin n) :
     · exact Or.inr (Or.inl h)
     · exact Or.inr (Or.inr (lt_min (Fin.lt_def.1 h₁) (Fin.lt_def.1 h₂)))
 
+/-- The filled graph is monotone: fill created in a graph is also created in every supergraph. -/
+@[gcongr]
+theorem filledGraph_mono {H : SimpleGraph (Fin n)} (h : G ≤ H) : G.filledGraph ≤ H.filledGraph :=
+  fun i j hij ↦ by
+    obtain ⟨hne, w, hw⟩ := (filledGraph_adj_iff G i j).1 hij
+    exact (filledGraph_adj_iff H i j).2 ⟨hne, w.mapLe h, by simpa using hw⟩
+
+/-- **Separation prevents fill.** If `S` separates `i` from `j` in `G`, avoids `i` and `j`, and
+contains only vertices larger than `i` or `j`, then `i` and `j` are not adjacent in the filled
+graph. -/
+theorem not_filledGraph_adj_of_isVertexSetSeparator {S : Set (Fin n)}
+    (hS : G.IsVertexSetSeparator S {i} {j}) (hi : i ∉ S) (hj : j ∉ S)
+    (hlt : ∀ v ∈ S, i < v ∨ j < v) : ¬G.filledGraph.Adj i j := fun h ↦ by
+  obtain ⟨-, w, hw⟩ := (filledGraph_adj_iff G i j).1 h
+  obtain ⟨v, hv, hvS⟩ := hS.exists_mem_support rfl rfl w
+  rcases hw v hv with rfl | rfl | ⟨hvi, hvj⟩
+  · exact hi hvS
+  · exact hj hvS
+  · rcases hlt v hvS with h | h
+    · exact lt_asymm hvi h
+    · exact lt_asymm hvj h
+
+/-- **The filled graph keeps the bandwidth.** If every edge of `G` joins vertices at most `p`
+apart, so does every edge of its filled graph. -/
+theorem val_le_add_of_filledGraph_adj {p : ℕ} (hG : ∀ k l, G.Adj k l → (k : ℕ) ≤ l + p)
+    (h : G.filledGraph.Adj i j) : (i : ℕ) ≤ j + p := by
+  obtain ⟨hij, w, hw⟩ := (filledGraph_adj_iff G i j).1 h
+  cases w with
+  | nil => exact (hij rfl).elim
+  | @cons _ v _ hv w =>
+    -- the first step goes from `i` to `j` or to a vertex below `j`
+    have := hG i v hv
+    rcases hw v (by simp) with rfl | rfl | ⟨-, hvj⟩
+    · exact (hv.ne rfl).elim
+    · exact this
+    · exact this.trans (by have := Fin.lt_def.1 hvj; lia)
+
 /-- **Parter's rule**: the natural order is a perfect elimination ordering of the filled graph;
 two larger neighbours of a vertex in the filled graph are adjacent. -/
 theorem isPerfectEliminationOrder_filledGraph (G : SimpleGraph (Fin n)) :
@@ -361,6 +408,35 @@ theorem filledGraph_le_of_isPerfectEliminationOrder {G H : SimpleGraph (Fin n)} 
 /-- **The filled graph is chordal**, by Parter's rule and the theorem of Fulkerson and Gross. -/
 theorem isChordal_filledGraph (G : SimpleGraph (Fin n)) : G.filledGraph.IsChordal :=
   (isPerfectEliminationOrder_filledGraph G).isChordal
+
+/-- If an injective relabelling `σ` increases along every edge of the filled graph of `G`, from the
+smaller endpoint to the larger, then the filled graph of the relabelled graph is the relabelled
+filled graph. -/
+theorem filledGraph_map_of_forall_lt {m : ℕ} (G : SimpleGraph (Fin n)) (σ : Fin n ↪ Fin m)
+    (hσ : ∀ i k, i < k → G.filledGraph.Adj i k → σ i < σ k) :
+    (G.map σ).filledGraph = G.filledGraph.map σ := by
+  apply le_antisymm
+  · -- The natural order is a perfect elimination ordering of the relabelled filled graph.
+    refine filledGraph_le_of_isPerfectEliminationOrder (map_monotone σ G.le_filledGraph)
+      (isPerfectEliminationOrder_iff.2 fun v x y hx hy hvx hvy hxy ↦ ?_)
+    rw [map_adj] at hx hy
+    obtain ⟨v, x, hx, rfl, rfl⟩ := hx
+    obtain ⟨v', y, hy, hv, rfl⟩ := hy
+    obtain rfl := σ.injective hv
+    exact map_adj_apply.2 (filledGraph_adj_of_adj_of_adj hx hy
+      ((lt_iff_lt_of_adj hσ hx).1 hvx) ((lt_iff_lt_of_adj hσ hy).1 hvy)
+      (ne_of_apply_ne σ hxy))
+  · -- The natural order is a perfect elimination ordering of the common part of the filled graph
+    -- and of the pullback of the new filled graph: on its edges `σ` keeps the order.
+    rw [map_le_iff_le_comap]
+    refine (filledGraph_le_of_isPerfectEliminationOrder
+      (H := G.filledGraph ⊓ (G.map σ).filledGraph.comap σ)
+      (le_inf G.le_filledGraph (map_le_iff_le_comap.1 (le_filledGraph _)))
+      (isPerfectEliminationOrder_iff.2 fun v x y hx hy hvx hvy hxy ↦ ?_)).trans inf_le_right
+    rw [inf_adj, comap_adj] at hx hy ⊢
+    exact ⟨filledGraph_adj_of_adj_of_adj hx.1 hy.1 hvx hvy hxy,
+      filledGraph_adj_of_adj_of_adj hx.2 hy.2 (hσ v x hvx hx.1) (hσ v y hvy hy.1)
+        (σ.injective.ne hxy)⟩
 
 end Filled
 

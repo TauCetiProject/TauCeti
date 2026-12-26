@@ -10,10 +10,13 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RepresentationTheory.Stabilizer
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.TorsionBy
+public import TauCeti.Topology.Algebra.Group.Basic
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import Mathlib.RepresentationTheory.Rep.Basic
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Quotient
+import TauCeti.Topology.Algebra.Group.OpenQuotient
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -59,6 +62,12 @@ case.
   `Representation.biSup_invariants_eq_top_iff_isSmooth`: for any basis of neighbourhoods of `1`
   made of subgroups, `V^∞` is the supremum of their invariants.
 * `Representation.le_smoothVectors_iff`: `V^∞` is the largest smooth subrepresentation.
+* `Representation.mem_smoothVectors_comp_iff`: for a continuous open homomorphism `φ : H →* G`, a
+  vector is smooth for `G` exactly when it is smooth for `H`.
+* `Representation.mem_smoothVectors_comp_subtype_iff`: for an open subgroup `K`, a vector is smooth
+  for `G` exactly when it is smooth for `K`.
+* `Representation.mem_smoothVectors_comp_iff_of_isQuotientMap`: the same for a homomorphism that is
+  a quotient map.
 * `Representation.smoothVectors_eq_top_iff`: `V^∞ = V` exactly when the representation is smooth.
 * `Representation.isSmooth_of_iSup_range_eq_top`: a representation spanned by the images of
   intertwining maps out of smooth representations is smooth.
@@ -66,7 +75,13 @@ case.
   passes to subrepresentations and quotients, and equivalent representations are smooth together
   (`Representation.Equiv.isSmooth_iff`).
 * `Representation.IsSmooth.finiteIndex_stabilizer`: for a smooth representation of a compact group,
-  every stabilizer has finite index.
+  every stabilizer has finite index, and over a commutative ring every vector is fixed by an open
+  normal subgroup (`Representation.exists_openNormalSubgroup_mem_invariants`).
+* `Representation.IsSmooth.mem_periodicPts`: an element of a compact group acts on a smooth
+  representation with finite orbits.
+* `Representation.IsSmooth.isOpen_ker`,
+  `Representation.IsSmooth.exists_isOpen_forall_le_stabilizer`: a smooth representation on a
+  finitely generated module has open kernel, so it has an open subgroup fixing every vector.
 * `Representation.IsSmooth.comp`, `Representation.isSmooth_ofQuotient_iff`: smoothness passes
   to the restriction along a continuous homomorphism (in particular to subgroups), and descends
   iff it holds on `G ⧸ S` for a trivially acting normal subgroup `S`.
@@ -195,6 +210,33 @@ instance IsSmooth.finiteIndex_stabilizer [SeparatelyContinuousMul G] [CompactSpa
   have := (ρ.stabilizer v).quotient_finite_of_isOpen (IsSmooth.isOpen_stabilizer v)
   Subgroup.finiteIndex_of_finite_quotient
 
+/-- Every element of a compact group acts on a smooth representation with finite orbits: some
+positive power of it lies in the stabilizer of a given vector. -/
+theorem IsSmooth.mem_periodicPts [SeparatelyContinuousMul G] [CompactSpace G] [IsSmooth ρ] (g : G)
+    (v : V) : v ∈ Function.periodicPts (ρ g) := by
+  obtain ⟨n, hn, -, h⟩ := Subgroup.exists_pow_mem_of_index_ne_zero
+    (Subgroup.FiniteIndex.index_ne_zero (H := ρ.stabilizer v)) g
+  refine Function.mk_mem_periodicPts hn ?_
+  rw [Function.IsPeriodicPt, Function.IsFixedPt, ← pow_apply_eq_iterate, ← map_pow]
+  exact mem_stabilizer.mp h
+
+/-- A smooth representation on a finitely generated module has open kernel. -/
+theorem IsSmooth.isOpen_ker [IsSmooth ρ] [Module.Finite A V] : IsOpen (ρ.ker : Set G) := by
+  -- The kernel is the intersection of the stabilizers of finitely many generators.
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := V)
+  have h : ρ.ker = ⨅ v ∈ (s : Set V), ρ.stabilizer v := by
+    rw [← biInf_stabilizer_span (R := A), hs]
+    ext g
+    simp [MonoidHom.mem_ker, LinearMap.ext_iff]
+  simp only [h, Subgroup.coe_iInf]
+  exact s.finite_toSet.isOpen_biInter fun v _ ↦ IsSmooth.isOpen_stabilizer v
+
+/-- A smooth representation on a finitely generated module has an open subgroup fixing every
+vector, namely its kernel. -/
+theorem IsSmooth.exists_isOpen_forall_le_stabilizer [IsSmooth ρ] [Module.Finite A V] :
+    ∃ U : Subgroup G, IsOpen (U : Set G) ∧ ∀ v, U ≤ ρ.stabilizer v :=
+  ⟨ρ.ker, IsSmooth.isOpen_ker, fun v g hg ↦ by simp [MonoidHom.mem_ker.1 hg]⟩
+
 /-- A representation trivial on a normal subgroup `S` is smooth on `G ⧸ S` (in the quotient
 topology) if and only if it is smooth on `G`. -/
 theorem isSmooth_ofQuotient_iff (S : Subgroup G) [S.Normal] [IsTrivial (ρ.comp S.subtype)] :
@@ -295,6 +337,23 @@ theorem orbitLocallyConstant_apply (v : V) (g : G) : ρ.orbitLocallyConstant v g
 
 end Orbit
 
+/-- Let `v` be a vector with open stabilizer in a representation of a subgroup `H` of `G`. For
+`c ∈ G`, there is an identity neighbourhood `W` of `G` such that every `h ∈ H` with `c⁻¹ h c ∈ W`
+fixes `v`. -/
+theorem exists_mem_nhds_one_forall_apply_eq [SeparatelyContinuousMul G] {H : Subgroup G}
+    {σ : Representation A H V} {v : V} (hv : IsOpen (σ.stabilizer v : Set H)) (c : G) :
+    ∃ W ∈ 𝓝 (1 : G), ∀ h : H, c⁻¹ * h * c ∈ W → σ h v = v := by
+  obtain ⟨U, hU, hUv⟩ := isOpen_induced_iff.1 hv
+  have hU1 : (1 : H) ∈ (Subtype.val ⁻¹' U : Set H) := by
+    rw [hUv]
+    exact (σ.stabilizer v).one_mem
+  refine ⟨(fun y ↦ c * y * c⁻¹) ⁻¹' U, (hU.preimage ((continuous_mul_const _).comp
+    (continuous_const_mul _))).mem_nhds (by simpa using hU1), fun h hh ↦ ?_⟩
+  have : h ∈ (Subtype.val ⁻¹' U : Set H) := by
+    simpa [mul_assoc] using hh
+  rw [hUv, SetLike.mem_coe] at this
+  exact mem_stabilizer.1 this
+
 end IsSmooth
 
 /-! ### The subrepresentation of smooth vectors -/
@@ -336,6 +395,34 @@ theorem coe_smoothVectors (ρ : Representation A G V) :
 theorem mem_smoothVectors_iff_exists_openSubgroup {v : V} :
     v ∈ ρ.smoothVectors ↔ ∃ U : OpenSubgroup G, (U : Subgroup G) ≤ ρ.stabilizer v :=
   ⟨fun hv ↦ ⟨⟨ρ.stabilizer v, hv⟩, le_rfl⟩, fun ⟨_, hU⟩ ↦ Subgroup.isOpen_of_openSubgroup _ hU⟩
+
+/-- **Smooth vectors under restriction along an open homomorphism.** For a continuous open
+homomorphism `φ : H →* G`, a vector is smooth for the restriction of `ρ` along `φ` exactly when it
+is smooth for `ρ`. -/
+theorem mem_smoothVectors_comp_iff {H : Type*} [Group H] [TopologicalSpace H]
+    [SeparatelyContinuousMul H] {φ : H →* G} (hφ : Continuous φ) (ho : IsOpenMap φ) {v : V} :
+    v ∈ smoothVectors (ρ.comp φ) ↔ v ∈ ρ.smoothVectors := by
+  rw [mem_smoothVectors_iff, mem_smoothVectors_iff, stabilizer_comp]
+  refine ⟨fun h ↦ ?_, fun h ↦ h.preimage hφ⟩
+  -- The stabilizer in `G` contains the image of the stabilizer in `H`, which is open.
+  refine Subgroup.isOpen_mono (Subgroup.map_comap_le φ (ρ.stabilizer v)) ?_
+  rw [Subgroup.coe_map]
+  exact ho _ h
+
+variable (ρ) in
+/-- **Smooth vectors under restriction to an open subgroup.** For an open subgroup `K` of `G`, a
+vector is smooth for the restriction of `ρ` to `K` exactly when it is smooth for `ρ`: its
+stabilizer in `K` is open in `K` exactly when its stabilizer in `G` is open in `G`. -/
+theorem mem_smoothVectors_comp_subtype_iff {K : Subgroup G} (hK : IsOpen (K : Set G)) {v : V} :
+    v ∈ smoothVectors (ρ.comp K.subtype) ↔ v ∈ ρ.smoothVectors :=
+  mem_smoothVectors_comp_iff continuous_subtypeVal hK.isOpenMap_subtypeVal
+
+/-- For a homomorphism `φ : H →* G` that is a topological quotient map, a vector is smooth for `G`
+exactly when it is smooth for the restriction of the representation along `φ`. -/
+theorem mem_smoothVectors_comp_iff_of_isQuotientMap {H : Type*} [Group H] [TopologicalSpace H]
+    [SeparatelyContinuousMul H] {φ : H →* G} (hφ : Topology.IsQuotientMap φ) {v : V} :
+    v ∈ smoothVectors (ρ.comp φ) ↔ v ∈ ρ.smoothVectors :=
+  mem_smoothVectors_comp_iff hφ.continuous (MonoidHom.isOpenMap_of_isQuotientMap hφ)
 
 /-- Translates of smooth vectors are smooth. -/
 theorem apply_mem_smoothVectors {v : V} (hv : v ∈ ρ.smoothVectors) (g : G) :
@@ -652,6 +739,27 @@ theorem coe_coe_invariantsSmoothVectorsEquiv_symm_apply {U : Subgroup G}
     (hU : IsOpen (U : Set G)) (v : invariants (ρ.comp U.subtype)) :
     ((ρ.invariantsSmoothVectorsEquiv hU).symm v : V) = v.val :=
   (rfl)
+
+/-- If `ρ` is isomorphic to the smooth part of `τ`, then for an open subgroup `U` the map `ρ → τ`
+restricts to a bijection between the `U`-invariants. -/
+theorem Equiv.bijOn_invariants_of_isOpen {W : Type*} [AddCommGroup W] [Module A W]
+    {τ : Representation A G W} (e : ρ.Equiv τ.smoothVectors.toRepresentation) {U : Subgroup G}
+    (hU : IsOpen (U : Set G)) :
+    Set.BijOn (τ.smoothVectors.subtype.comp e.toIntertwiningMap) (invariants (ρ.comp U.subtype))
+      (invariants (τ.comp U.subtype)) :=
+  IntertwiningMap.bijOn_invariants (Φ := τ.smoothVectors.subtype.comp e.toIntertwiningMap)
+    (τ.smoothVectors.subtype_injective.comp (EquivLike.injective e)) fun w hw ↦
+      ⟨e.symm ⟨w, invariants_le_toSubmodule_smoothVectors hU hw⟩, by simp⟩
+
+variable (ρ) in
+/-- Every vector of a smooth representation of a compact group is fixed by an open normal
+subgroup, the normal core of its stabilizer. -/
+theorem exists_openNormalSubgroup_mem_invariants [CompactSpace G] [IsSmooth ρ] (v : V) :
+    ∃ N : OpenNormalSubgroup G, v ∈ invariants (ρ.comp N.toSubgroup.subtype) := by
+  let U : OpenSubgroup G := ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩
+  have : U.toSubgroup.FiniteIndex := IsSmooth.finiteIndex_stabilizer v
+  obtain ⟨N, hN, -⟩ := U.exists_openNormalSubgroup_le
+  exact ⟨N, fun g ↦ mem_stabilizer.1 (hN g.property)⟩
 
 end TopologicalGroup
 

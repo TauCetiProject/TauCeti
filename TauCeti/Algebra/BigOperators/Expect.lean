@@ -20,10 +20,16 @@ the real numbers, or completeness:
 * `Finset.prod_expect` and `TauCeti.prod_expect`: a product of finite expectations equals the
   expectation of the products over choice functions (the normalized forms of Mathlib's
   `Finset.prod_sum` and `Fintype.prod_sum`).
+* `TauCeti.inv_mul_sum_eq_expect`: the normalization `n⁻¹ ∑ i` over `Fin n` is the average `𝔼 i`.
 * `TauCeti.expect_prod_type`: the expectation over `α × β` is the iterated expectation.
+* `TauCeti.expect_eq_expect_expect_funSplitAt`: the expectation over functions `α → β` is the
+  iterated expectation over the restrictions to `{j // j ≠ i}` and the values at `i`.
 * `TauCeti.expect_apply`: pointwise evaluation commutes with `Finset.expect` for arbitrary
   `ℚ≥0`-module-valued functions (generalizing Mathlib's `Finset.expect_apply`, which requires a
   `CommSemiring`).
+
+* `TauCeti.sum_const_div_card`: the constant tuple whose value is the mean of a constant tuple `q`
+  is `q`.
 
 Preorder bounds for `Finset.expect` live in `TauCeti.Algebra.Order.BigOperators.Expect`.
 -/
@@ -44,10 +50,25 @@ theorem Finset.prod_expect {α : Type*} {κ : α → Type*} {N : Type*}
 
 namespace TauCeti
 
+/-- In a semifield of characteristic zero, the normalization `n⁻¹ ∑ i` over `Fin n` is the average
+`𝔼 i`. -/
+theorem inv_mul_sum_eq_expect {K : Type*} [Semifield K] [CharZero K] {n : ℕ} (x : Fin n → K) :
+    (n : K)⁻¹ * ∑ i, x i = 𝔼 i, x i := by
+  rw [Fintype.expect_eq_sum_div_card, Fintype.card_fin, inv_mul_eq_div]
+
 /-- The expectation over a product of finite types is the iterated expectation. -/
 theorem expect_prod_type {α β N : Type*} [Fintype α] [Fintype β] [AddCommMonoid N]
     [Module ℚ≥0 N] (f : α × β → N) : 𝔼 p, f p = 𝔼 a, 𝔼 b, f (a, b) := by
   rw [← Finset.univ_product_univ, Finset.expect_product]
+
+/-- The expectation over functions `α → β` is the iterated expectation over their restrictions
+to the points other than `i` and over their values at `i`. -/
+theorem expect_eq_expect_expect_funSplitAt {α β N : Type*} [Fintype α] [DecidableEq α]
+    [Fintype β] [AddCommMonoid N] [Module ℚ≥0 N] (i : α) (F : (α → β) → N) :
+    𝔼 x, F x = 𝔼 y : {j // j ≠ i} → β, 𝔼 b : β, F ((Equiv.funSplitAt i β).symm (b, y)) := by
+  rw [Fintype.expect_equiv (Equiv.funSplitAt i β) F (fun z ↦ F ((Equiv.funSplitAt i β).symm z))
+    (fun x ↦ congrArg F ((Equiv.funSplitAt i β).symm_apply_apply x).symm), expect_prod_type,
+    Finset.expect_comm]
 
 /-- Pointwise evaluation commutes with `Finset.expect` for any family of functions valued in
 `ℚ≥0`-modules. This generalizes Mathlib's `Finset.expect_apply`, which requires a `CommSemiring`
@@ -58,6 +79,14 @@ theorem expect_apply {ι α : Type*} {π : α → Type*}
     {s : Finset ι} (f : ι → ∀ a, π a) (a : α) :
     (𝔼 i ∈ s, f i) a = 𝔼 i ∈ s, f i a :=
   map_expect (LinearMap.proj (R := ℚ≥0) (φ := π) a) f s
+
+/-- The mean of a constant tuple is its value. As an equality of tuples this holds for the empty
+index type as well. -/
+theorem sum_const_div_card {ι K : Type*} [Fintype ι] [Semifield K] [CharZero K] (q : K) :
+    (fun _ : ι ↦ (∑ _ : ι, q) / Fintype.card ι) = fun _ ↦ q := by
+  ext i
+  have : Nonempty ι := ⟨i⟩
+  rw [← Fintype.expect_eq_sum_div_card, Fintype.expect_const]
 
 /-- A product of finite expectations over finite types equals the expectation of the products over
 choice functions. This is the normalized form of Mathlib's `Fintype.prod_sum`. -/

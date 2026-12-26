@@ -39,6 +39,8 @@ continuous `𝕜`-linear map vanishing on `f (z₀ + t • d)` for `t ∈ I` van
 * `ContDiffOn.iteratedDerivWithin_eq_of_subset`: for a function smooth on a uniquely
   differentiable set `t`, the iterated derivatives within a uniquely differentiable subset `s ⊆ t`
   agree with those within `t` on `s`.
+* `UniqueDiffOn.iteratedDeriv_eq_of_eqOn`: functions that are `C^k` at a point of a uniquely
+  differentiable set and agree on the set have the same `k`-th derivative at that point.
 * `ContDiffOn.hasDerivWithinAt_pow_smul_iteratedDerivWithin_add_smul`: one-step `𝕜`-derivative of
   `t ↦ d ^ k • iteratedDerivWithin k f s (z₀ + t • d)` along a line inside `s`.
 * `ContDiffOn.iteratedDerivWithin_comp_add_smul` and `ContDiffOn.iteratedDeriv_comp_add_smul`:
@@ -49,6 +51,13 @@ continuous `𝕜`-linear map vanishing on `f (z₀ + t • d)` for `t ∈ I` van
   function vanishing near `x` vanish at `x`; `TauCeti.iteratedDerivWithin_eq_zero_of_lt` and
   `TauCeti.derivWithin_eq_zero_of_lt` specialise it to real functions vanishing to the right of
   some `M`.
+* `TauCeti.contDiffOnSubmodule 𝕜 F n s`: the functions `E → F` of class `C^n` on `s`, as a
+  submodule, with `TauCeti.mem_contDiffOnSubmodule`.
+* `TauCeti.iteratedDerivWithinₗ`: on a set `s` with unique derivatives, the `k`-th derivative within
+  `s` at `t ∈ s`, `f ↦ iteratedDerivWithin k f s t`, as a linear functional on
+  `contDiffOnSubmodule 𝕜 F n s` for `k ≤ n`, with `TauCeti.iteratedDerivWithinₗ_apply`; linear
+  algebra then applies to boundary data such as the values of `f'` and `f''` at the end points of
+  an interval.
 
 For the plain fundamental-theorem identity on a compact interval use Mathlib's
 `intervalIntegral.integral_derivWithin_Icc_of_contDiffOn_Icc` together with
@@ -105,6 +114,14 @@ theorem ContDiffOn.iteratedDerivWithin_eq_of_isOpen (hg : ContDiffOn 𝕜 n g s)
     iteratedDerivWithin k g t x = iteratedDerivWithin k g s x := by
   rw [iteratedDerivWithin_eq_iteratedDeriv ht ((hg.contDiffAt (hs.mem_nhds hxs)).of_le hk) hxt,
     iteratedDerivWithin_of_isOpen hs hxs]
+
+/-- Two functions that are `C^k` at a point `x` of a uniquely differentiable set `s` and agree on
+`s` have the same `k`-th derivative at `x`, also if `x` is a boundary point of `s`. -/
+theorem UniqueDiffOn.iteratedDeriv_eq_of_eqOn {f : 𝕜 → E} (hs : UniqueDiffOn 𝕜 s)
+    (hf : ContDiffAt 𝕜 k f x) (hg : ContDiffAt 𝕜 k g x) (h : EqOn f g s) (hx : x ∈ s) :
+    iteratedDeriv k f x = iteratedDeriv k g x := by
+  rw [← iteratedDerivWithin_eq_iteratedDeriv hs hf hx, iteratedDerivWithin_congr h hx,
+    iteratedDerivWithin_eq_iteratedDeriv hs hg hx]
 
 end Interior
 
@@ -239,5 +256,50 @@ right of `M`. -/
 theorem derivWithin_eq_zero_of_lt (hgM : ∀ w, M < w → g w = 0) (s : Set ℝ) (hw : M < w) :
     derivWithin g s w = 0 := by
   simpa using iteratedDerivWithin_eq_zero_of_lt hgM 1 s hw
+
+end TauCeti
+
+/-! ### Iterated derivatives within a set as linear functionals -/
+
+namespace TauCeti
+
+noncomputable section LinearFunctional
+
+variable (𝕜 : Type*) [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] (F : Type*) [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- The functions `E → F` of class `C^n` on the set `s`, as a submodule. -/
+def contDiffOnSubmodule (n : WithTop ℕ∞) (s : Set E) : Submodule 𝕜 (E → F) where
+  carrier := {f | ContDiffOn 𝕜 n f s}
+  add_mem' h₁ h₂ := h₁.add h₂
+  zero_mem' := contDiffOn_const
+  smul_mem' c _ h := h.const_smul c
+
+variable {𝕜 F}
+
+/-- Membership in `contDiffOnSubmodule` is smoothness on the set. -/
+@[simp]
+theorem mem_contDiffOnSubmodule {n : WithTop ℕ∞} {s : Set E} {f : E → F} :
+    f ∈ contDiffOnSubmodule 𝕜 F n s ↔ ContDiffOn 𝕜 n f s :=
+  (Iff.rfl)
+
+/-- The `k`-th derivative within `s` at `t ∈ s`, as a linear functional on the functions of class
+`C^n` on `s`, for `k ≤ n` and `s` with unique derivatives. -/
+def iteratedDerivWithinₗ {n : WithTop ℕ∞} {s : Set 𝕜} (hs : UniqueDiffOn 𝕜 s) {k : ℕ}
+    (hk : k ≤ n) {t : 𝕜} (ht : t ∈ s) : contDiffOnSubmodule 𝕜 F n s →ₗ[𝕜] F where
+  toFun f := iteratedDerivWithin k f s t
+  map_add' f g := iteratedDerivWithin_add ht hs
+    ((mem_contDiffOnSubmodule.1 f.property t ht).of_le hk)
+    ((mem_contDiffOnSubmodule.1 g.property t ht).of_le hk)
+  map_smul' c _ := iteratedDerivWithin_const_smul_field c _
+
+/-- The value of `iteratedDerivWithinₗ` at `f` is `iteratedDerivWithin k f s t`. -/
+@[simp]
+theorem iteratedDerivWithinₗ_apply {n : WithTop ℕ∞} {s : Set 𝕜} (hs : UniqueDiffOn 𝕜 s) {k : ℕ}
+    (hk : k ≤ n) {t : 𝕜} (ht : t ∈ s) (f : contDiffOnSubmodule 𝕜 F n s) :
+    iteratedDerivWithinₗ hs hk ht f = iteratedDerivWithin k (f : 𝕜 → F) s t :=
+  (rfl)
+
+end LinearFunctional
 
 end TauCeti

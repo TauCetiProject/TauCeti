@@ -60,7 +60,14 @@ complex manifolds of the same dimension whose differential is injective and comp
 preserves the complex orientations
 (`TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_orientation`), since complex
 linear equivalences carry complex orientations to complex orientations
-(`TauCeti.AlmostComplexStructure.map_orientation`).
+(`TauCeti.AlmostComplexStructure.map_orientation`). More generally, a map out of a product
+`M × V` into `M₂`, with `V` a vector space with a linear complex structure, whose differential is
+injective, with `dim M + dim V = dim M₂`, preserves the complex orientations when its differential
+is complex linear along `M` and complex linear modulo the image of `M` along `V`
+(`TauCeti.SmoothAlmostComplexStructure.`
+`isOrientationPreservingAt_prod_model_orientation`). For a tube around a pseudoholomorphic curve
+this compares the complex orientation of the ambient manifold with the orientations of the curve
+and of the normal fibre.
 
 Rescaling `σ` by `c > 0` keeps its symplectic orientation, and so does rescaling by `c < 0` in
 dimension `4 m`, while in dimension `4 m + 2` a negative factor reverses it
@@ -91,6 +98,10 @@ constant symplectic form on a vector space is its constant linear symplectic ori
 * `TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_orientation`: maps with
   injective complex-linear differentials between almost complex manifolds of the same dimension
   preserve the complex orientations.
+* `TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_prod_model_orientation`: a map
+  `M × V → M₂` with injective differential, complex linear along `M` and complex linear modulo
+  the image of `M` along `V`, carries the product of the complex orientations of `M` and `V` to
+  the complex orientation of `M₂`.
 * `TauCeti.SmoothTwoForm.Tames.orientation_eq`: the symplectic orientation of a form taming `J`
   is the complex orientation of `J`.
 * `TauCeti.SmoothAlmostComplexStructure.orientation_ofComplexManifold`: on a complex manifold, the
@@ -216,21 +227,102 @@ theorem isOrientationPreservingAt_orientation (hk₂ : finrank ℝ E₂ = k) {f 
     (hinj : Function.Injective (mfderiv I I₂ f x)) :
     Manifold.Orientation.IsOrientationPreservingAt (J.orientation hk) (J₂.orientation hk₂) f x := by
   -- The differential is invertible, since the two tangent spaces have the same dimension.
-  let e := (LinearEquiv.ofInjectiveOfFinrankEq (mfderiv I I₂ f x).toLinearMap hinj
-    (hk.trans hk₂.symm)).toContinuousLinearEquiv
-  have he : (e : TangentSpace I x →L[ℝ] TangentSpace I₂ (f x)) = mfderiv I I₂ f x :=
-    ContinuousLinearMap.ext fun v ↦ by
-      rw [ContinuousLinearEquiv.coe_coe, LinearEquiv.coe_toContinuousLinearEquiv']
-      exact LinearMap.congr_fun
-        (LinearEquiv.coe_ofInjectiveOfFinrankEq _ hinj (hk.trans hk₂.symm)) v
-  rw [Manifold.Orientation.isOrientationPreservingAt_iff_of_coe_eq _ _ f x e he,
-    orientationAt_orientation, orientationAt_orientation]
+  rw [Manifold.Orientation.isOrientationPreservingAt_iff_of_injective _ _ hinj
+      (hk.trans hk₂.symm), orientationAt_orientation, orientationAt_orientation]
   -- The differential intertwines the two almost complex structures.
   refine AlmostComplexStructure.map_orientation
     ((isComplexLinearMap_iff_apply _ _ _).2 fun v ↦ ?_) hk
-  have he' (w : TangentSpace I x) : e w = mfderiv I I₂ f x w := DFunLike.congr_fun he w
   simp only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe]
-  exact (he' _).trans ((hD v).trans (congrArg _ (he' v).symm))
+  exact hD v
+
+/-- **Maps out of a product complex linear along the first factor, and modulo it along the
+second, preserve the complex orientations.** Let `V` be a real vector space with a linear almost
+complex structure `K`, and let `τ : M × V → M₂` have injective differential at `(x, v)` (so `τ` is
+differentiable there), with `dim M + dim V = dim M₂`. Suppose that the derivative `i` of the core
+`y ↦ τ (y, v)` at `x` intertwines `J` and `J₂`, and that the derivative `l` of the fibre
+`z ↦ τ (x, z)` at `v` intertwines `K` and `J₂` modulo the range of `i`: every
+`J₂ (l ν) - l (K ν)` is some `i w`. Then `τ` carries the product of the complex orientation of `M`
+with the constant orientation of `V` given by `K` to the complex orientation of `M₂` at `(x, v)`.
+
+For a tube `τ` around a pseudoholomorphic curve, this says that the complex orientation of the
+ambient manifold along the curve is the complex orientation of the curve followed by that of the
+normal fibre, as soon as the fibre derivative of the tube is complex linear modulo the tangent
+space of the curve. -/
+theorem isOrientationPreservingAt_prod_model_orientation {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] (K : AlmostComplexStructure V) {n : ℕ}
+    (hn : finrank ℝ V = n) (hk₂ : finrank ℝ E₂ = k + n) {τ : M × V → M₂} {x : M} {v : V}
+    (hD : ∀ w, mfderiv I I₂ (fun y ↦ τ (y, v)) x (J x w) =
+      J₂ (τ (x, v)) (mfderiv I I₂ (fun y ↦ τ (y, v)) x w))
+    (hl : ∀ ν, ∃ w, mfderiv I I₂ (fun y ↦ τ (y, v)) x w =
+      J₂ (τ (x, v)) (mfderiv 𝓘(ℝ, V) I₂ (fun z ↦ τ (x, z)) v ν) -
+        mfderiv 𝓘(ℝ, V) I₂ (fun z ↦ τ (x, z)) v (K ν))
+    (hinj : Function.Injective (mfderiv (I.prod 𝓘(ℝ, V)) I₂ τ (x, v))) :
+    Manifold.Orientation.IsOrientationPreservingAt
+      ((J.orientation hk).prod
+        (Manifold.Orientation.model (I := 𝓘(ℝ, V)) (K.orientation hn) (by simp [hn])))
+      (J₂.orientation hk₂) τ (x, v) := by
+  -- The differential is invertible, since the two tangent spaces have the same dimension.
+  have hdim : finrank ℝ (E × V) = finrank ℝ E₂ := by rw [finrank_prod, hk, hn, hk₂]
+  rw [Manifold.Orientation.isOrientationPreservingAt_iff_of_injective _ _ hinj hdim,
+    Manifold.Orientation.orientationAt_prod, orientationAt_orientation,
+    Manifold.Orientation.orientationAt_model, orientationAt_orientation]
+  -- The differential is the sum of the partial derivatives along the two factors.
+  refine AlmostComplexStructure.map_prod_orientation_of_sub_mem_range
+    (LinearEquiv.ofInjectiveOfFinrankEq (mfderiv (I.prod 𝓘(ℝ, V)) I₂ τ (x, v)).toLinearMap hinj
+      hdim : (TangentSpace I x × V) ≃ₗ[ℝ] TangentSpace I₂ (τ (x, v)))
+    (i := (mfderiv I I₂ (fun y ↦ τ (y, v)) x).toLinearMap)
+    (l := (mfderiv 𝓘(ℝ, V) I₂ (fun z ↦ τ (x, z)) v).toLinearMap)
+    (fun (p : E × V) ↦
+      mfderiv_prod_eq_add_apply (v := p) (mdifferentiableAt_of_mfderiv_injective hinj))
+    ((isComplexLinearMap_iff_apply _ _ _).2 fun w ↦ ?_) (fun ν ↦ ?_) hk hn hk₂
+  · simpa only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe] using hD w
+  · obtain ⟨w, hw⟩ := hl ν
+    refine ⟨w, ?_⟩
+    simp only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe]
+    -- The two sides differ only in the path to the instance `Semiring ℝ` of the coercions.
+    convert hw using 2
+
+/-- **Maps out of `M × ℂ` complex linear along `M`, and modulo it along `ℂ`, preserve the complex
+orientations.** The case of the fibre `ℂ` of
+`TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_prod_model_orientation`, with the
+constant orientation `Complex.orientation` of `ℂ`: let `τ : M × ℂ → M₂` have injective
+differential at `(x, v)`, with `dim M + 2 = dim M₂`, let the
+derivative `d` of the core `y ↦ τ (y, v)` at `x` intertwine `J` and `J₂`, and let the derivative
+`l` of the fibre `z ↦ τ (x, z)` at `v` satisfy `J₂ (l 1) - l Complex.I = d w` for some `w`. Then
+`τ` carries the product of the complex orientations of `M` and `ℂ` to the complex orientation of
+`M₂` at `(x, v)`.
+Since the range of `d` is `J₂`-invariant, the condition on the one vector `1` gives the same
+condition on every vector of `ℂ`. -/
+theorem isOrientationPreservingAt_prod_model_complex (hk₂ : finrank ℝ E₂ = k + 2)
+    {τ : M × ℂ → M₂} {x : M} {v : ℂ}
+    (hD : ∀ w, mfderiv I I₂ (fun y ↦ τ (y, v)) x (J x w) =
+      J₂ (τ (x, v)) (mfderiv I I₂ (fun y ↦ τ (y, v)) x w))
+    (hl : ∃ w, mfderiv I I₂ (fun y ↦ τ (y, v)) x w =
+      J₂ (τ (x, v)) (mfderiv 𝓘(ℝ, ℂ) I₂ (fun z ↦ τ (x, z)) v (1 : ℂ)) -
+        mfderiv 𝓘(ℝ, ℂ) I₂ (fun z ↦ τ (x, z)) v Complex.I)
+    (hinj : Function.Injective (mfderiv (I.prod 𝓘(ℝ, ℂ)) I₂ τ (x, v))) :
+    Manifold.Orientation.IsOrientationPreservingAt
+      ((J.orientation hk).prod
+        (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) Complex.orientation (by simp)))
+      (J₂.orientation hk₂) τ (x, v) := by
+  have key := J.isOrientationPreservingAt_prod_model_orientation hk
+    (AlmostComplexStructure.ofComplexModule ℂ) Complex.finrank_real_complex hk₂ hD ?_ hinj
+  · rwa [AlmostComplexStructure.orientation_ofComplexModule_complex] at key
+  -- The range of `i` is invariant under `J₂`, and the fibre condition at `1` gives it everywhere.
+  set P := LinearMap.range (mfderiv I I₂ (fun y ↦ τ (y, v)) x).toLinearMap
+  have hP : ∀ u ∈ P, J₂ (τ (x, v)) u ∈ P := by
+    rintro _ ⟨w, rfl⟩
+    exact ⟨J x w, hD w⟩
+  obtain ⟨w, hw⟩ := hl
+  intro (ν : ℂ)
+  obtain ⟨u, hu⟩ := ((mfderiv 𝓘(ℝ, ℂ) I₂ (fun z ↦ τ (x, z)) v :
+      ℂ →L[ℝ] TangentSpace I₂ (τ (x, v))).toLinearMap.forall_apply_sub_apply_I_mul_mem_iff
+    (A := (J₂.toEndomorphism (τ (x, v))).toLinearMap) (J₂.apply_apply _) hP).2 ⟨w, hw⟩ ν
+  refine ⟨u, ?_⟩
+  -- `hu` reads the fibre derivative as a linear map on `ℂ`, the tangent space of `ℂ` at `v`,
+  -- and writes `ofComplexModule ℂ` as multiplication by `I`.
+  convert hu using 3
+  exact congrArg _ ((AlmostComplexStructure.ofComplexModule_apply ν).trans (smul_eq_mul _ _))
 
 end Transport
 
@@ -400,12 +492,10 @@ theorem isOrientationPreservingAt_orientation (hσ₂ : σ₂.IsNondegenerate)
   have hinj : Function.Injective (mfderiv I I₂ f x) :=
     (injective_iff_map_eq_zero _).2 fun v hv ↦ (hσ.symplecticFormAt x).separatingLeft v
       fun w ↦ (hD v w).symm.trans (by simp [hv])
-  let e := (LinearEquiv.ofInjectiveOfFinrankEq (mfderiv I I₂ f x).toLinearMap hinj
-    (hk.trans hk₂.symm)).toContinuousLinearEquiv
-  rw [Manifold.Orientation.isOrientationPreservingAt_iff]
-  refine ⟨e, rfl, ?_⟩
-  rw [orientationAt_orientation, orientationAt_orientation]
-  exact ((SymplecticForm.isSymplectomorphism_iff (e := e.toLinearEquiv)).2 hD).map_orientation hk
+  rw [Manifold.Orientation.isOrientationPreservingAt_iff_of_injective _ _ hinj
+      (hk.trans hk₂.symm), orientationAt_orientation, orientationAt_orientation]
+  exact ((SymplecticForm.isSymplectomorphism_iff
+    (e := LinearEquiv.ofInjectiveOfFinrankEq _ hinj (hk.trans hk₂.symm))).2 hD).map_orientation hk
 
 end Transport
 

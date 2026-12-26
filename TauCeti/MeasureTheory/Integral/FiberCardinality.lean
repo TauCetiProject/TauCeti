@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Set.Card
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+public import TauCeti.MeasureTheory.Function.LusinN.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.Algebra.Order.Floor.Extended
@@ -15,6 +16,7 @@ import Mathlib.Topology.Separation.CountableSeparatingOn
 import TauCeti.Topology.MetricSpace.PiNat
 import TauCeti.MeasureTheory.Covering.DisjointCover
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Extend
 
 /-!
 # Integrated fiber cardinality and weighted fiber sums
@@ -33,12 +35,18 @@ integrated fiber cardinality is additive over a finite family of sets whose pair
 have null image, provided the individual multiplicities are almost-everywhere measurable.
 This gives additivity of volume under subdivision.
 
+For a map with Lusin's property (N) on a set, almost-everywhere equality of subsets or of
+weights on that set gives almost-everywhere equality of weighted fiber sums in the target
+(`TauCeti.HasLusinN.tsum_fiber_congr_ae_set` and `TauCeti.HasLusinN.tsum_fiber_congr_ae_fun`).
+The weights may take values in any additive commutative monoid equipped with a topology.
+
 For a weight `w : X → ℝ≥0∞` and a set `s`, the weighted fiber sum
 `y ↦ ∑' x : s ∩ f ⁻¹' {y}, w x` vanishes off `f '' s`
 (`MeasureTheory.support_tsum_fiber_subset_image`) and is additive over disjoint unions
-(`MeasureTheory.tsum_fiber_iUnion`). Two-sided comparisons between its integral and the integral
-of a density, known on every null-measurable subset of an open patch around each point of a
-Lindelöf set, glue to the whole set
+(`MeasureTheory.tsum_fiber_iUnion`). Over a set on which `f` restricts to a measurable embedding
+it is measurable (`MeasurableEmbedding.measurable_tsum_fiber_of_domRestrict`). Two-sided
+comparisons between its integral and the integral of a density, known on every null-measurable
+subset of an open patch around each point of a Lindelöf set, glue to the whole set
 (`MeasureTheory.tsum_fiber_comparison_of_forall_mem_exists_isOpen`).
 -/
 
@@ -261,6 +269,16 @@ theorem tsum_fiber_iUnion {ι : Type*} (f : X → Y) (w : X → ℝ≥0∞) (D :
   rw [iUnion_inter]
   exact tsum_iUnion fun _ _ _ _ h ↦ (hD h).mono inter_subset_left inter_subset_left
 
+/-- If `f` restricts to a measurable embedding of the set `D`, then the sums over the fibres of
+`f` in `D` of a measurable function `g : X → [0, ∞]` form a measurable function. -/
+theorem _root_.MeasurableEmbedding.measurable_tsum_fiber_of_domRestrict [MeasurableSpace X]
+    [MeasurableSpace Y] {f : X → Y} {D : Set X} (hf : MeasurableEmbedding (D.domRestrict f))
+    {g : X → ℝ≥0∞} (hg : Measurable g) :
+    Measurable fun y ↦ ∑' x : ↥(D ∩ f ⁻¹' {y}), g x := by
+  -- The fibre sum over `D` is `g` read on `f '' D` and extended by `0`.
+  rw [funext ((injOn_iff_injective.2 hf.injective).tsum_fiber_eq_extend g)]
+  exact hf.measurable_extend (hg.comp measurable_subtypeVal) measurable_zero
+
 /-- **Gluing two-sided comparisons of weighted fiber integrals.** If near every point of a
 null-measurable Lindelöf set `s` the weighted fiber integral of `f` and the integral of `J`
 compare with a factor `k` on every null-measurable subset of `s` inside an open patch, then they
@@ -306,3 +324,37 @@ theorem tsum_fiber_comparison_of_forall_mem_exists_isOpen [TopologicalSpace X]
 end WeightedFiber
 
 end MeasureTheory
+
+namespace TauCeti.HasLusinN
+
+open MeasureTheory
+open scoped symmDiff
+
+variable {X Y M : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+  [AddCommMonoid M] [TopologicalSpace M] {μ : Measure X} {ν : Measure Y}
+  {E : Set X} {f : X → Y}
+
+/-- If `f` has property (N) on `E`, changing a subset of `E` on a `μ`-null set changes its
+weighted fiber sums only on a `ν`-null set. -/
+theorem tsum_fiber_congr_ae_set {s t : Set X} (hf : HasLusinN f E μ ν)
+    (hs : s ⊆ E) (ht : t ⊆ E) (hst : s =ᵐ[μ] t) (w : X → M) :
+    (fun y => ∑' x : ↥(s ∩ f ⁻¹' {y}), w x) =ᵐ[ν] fun y => ∑' x : ↥(t ∩ f ⁻¹' {y}), w x := by
+  have hnull := hasLusinN_def.mp hf (s ∆ t)
+    (symmDiff_subset_union.trans (union_subset hs ht)) (measure_symmDiff_eq_zero_iff.mpr hst)
+  filter_upwards [measure_eq_zero_iff_ae_notMem.mp hnull] with y hy
+  refine tsum_congr_set_coe w (Set.ext fun x => ?_)
+  exact ⟨fun ⟨hxs, hfx⟩ => ⟨by_contra fun hxt => hy ⟨x, Or.inl ⟨hxs, hxt⟩, hfx⟩, hfx⟩,
+    fun ⟨hxt, hfx⟩ => ⟨by_contra fun hxs => hy ⟨x, Or.inr ⟨hxt, hxs⟩, hfx⟩, hfx⟩⟩
+
+/-- If `f` has property (N) on `E`, changing the weight on a `μ.restrict E`-null set changes
+the weighted fiber sums over `E` only on a `ν`-null set. -/
+theorem tsum_fiber_congr_ae_fun (hf : HasLusinN f E μ ν)
+    {w₁ w₂ : X → M} (hw : w₁ =ᵐ[μ.restrict E] w₂) :
+    (fun y => ∑' x : ↥(E ∩ f ⁻¹' {y}), w₁ x) =ᵐ[ν] fun y => ∑' x : ↥(E ∩ f ⁻¹' {y}), w₂ x := by
+  have hN0 : μ ({x | w₁ x ≠ w₂ x} ∩ E) = 0 :=
+    Measure.measure_inter_eq_zero_of_restrict (ae_iff.mp hw)
+  filter_upwards [measure_eq_zero_iff_ae_notMem.mp
+    (hasLusinN_def.mp hf _ inter_subset_right hN0)] with y hy
+  exact tsum_congr fun x => not_not.mp fun hne => hy ⟨x.val, ⟨hne, x.property.1⟩, x.property.2⟩
+
+end TauCeti.HasLusinN

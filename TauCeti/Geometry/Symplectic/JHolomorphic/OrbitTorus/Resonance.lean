@@ -48,13 +48,26 @@ the index of `φ_τ^[2]`, and for `n = 2` from the index of `φ_τ^[n]`, since
 * the tori of the two orbits have the same twist index and opposite untwisted signs, so their local
   series are mutually inverse (`TauCeti.torusWeightSeries_mul_not`).
 
-Close to the bifurcation, where `Q` and `Q'` are close to `P ^ n` for a return map `P` of
-determinant one at which `P ^ n` has the eigenvalue `1`, one also expects
-`det (1 + P ^ n) = 2 + trace (P ^ n) = 4`, so that both tori have twist index `0` (not formalized
-here). Together, the weighted count is unchanged when the torus of `p₀` is replaced by the tori of
-`p₁`, `q` and `q'`, all with the labels that their return maps prescribe
-(`TauCeti.configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcation`). For
-instance an elliptic fixed point, of local series `1 / (1 - t)`, stays elliptic and sheds an
+Together, the weighted count is unchanged when the torus of `p₀` is replaced by the tori of `p₁`,
+`q` and `q'`, all with the labels that their return maps prescribe
+(`TauCeti.configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcation`). The
+counting step only uses these four sign relations
+(`TauCeti.configurationCount_insert_eq_insert_insert_insert_of_sign_det`).
+
+**Near the resonance.** The twisted signs need no information on the `2 n`-th iterates close to
+the bifurcation. There `P₀` and `P₁` are close to a return map `P` of determinant one whose power
+`P ^ n` has the eigenvalue `1`, and `Q` and `Q'` are close to `P ^ n`. Such a `P` has
+`|trace P| ≤ 2`, since a hyperbolic map has no power with eigenvalue `1`
+(`Matrix.abs_trace_le_two_of_det_one_sub_pow_eq_zero`), so `det (1 + P) = 2 + trace P ≥ 0`, and
+`det (1 + P) > 0` unless `P` has the eigenvalue `-1`; then `det (1 + ·) > 0` near `P`
+(`ContinuousLinearMap.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`). Moreover `P ^ n`
+has determinant one and the eigenvalue `1`, so `det (1 + P ^ n) = 2 + trace (P ^ n) = 4`
+(`Matrix.det_one_add_eq_four_of_det_one_sub_eq_zero`), and `det (1 + ·) > 0` near `P ^ n` by the
+case `n = 1` of the previous lemma applied to `P ^ n`; both orbit tori have twist index `0`. When
+the four return maps have `det (1 + ·) > 0`, the count is unchanged with no hypothesis on the
+`2 n`-th iterates
+(`TauCeti.configurationCount_insert_eq_insert_insert_insert_of_det_one_add_pos`).
+For instance an elliptic fixed point, of local series `1 / (1 - t)`, stays elliptic and sheds an
 elliptic orbit of period `n`, of series `1 / (1 - tⁿ)` in the class of the torus of the fixed
 point, and a positive hyperbolic one, of series `1 - tⁿ` in that class: their product is `1`.
 Read backwards, the same statement covers a pair of orbits of period `n` dying into a fixed point.
@@ -69,8 +82,13 @@ operators of the orbit tori is a separate comparison.
 
 ## Main results
 
+* `TauCeti.configurationCount_insert_eq_insert_insert_insert_of_sign_det`: invariance of the count
+  when the return maps have the sign relations of a resonant bifurcation.
 * `TauCeti.configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcation`: invariance
   of the count under the resonant bifurcation of an orbit torus.
+* `TauCeti.configurationCount_insert_eq_insert_insert_insert_of_det_one_add_pos`: invariance of
+  the count under a resonant bifurcation whose return maps have `det (1 + ·) > 0`, with no
+  hypothesis on the `2 n`-th iterates.
 
 ## References
 
@@ -90,6 +108,121 @@ namespace TauCeti
 
 variable {ι G : Type*} [AddCommGroup G] {r : ι → ι → Prop} {cls : ι → G} {w : ι → ℕ → ℤ}
   {s : Set ι} {A : G} {ω : G →+ ℝ}
+
+/-- **A resonant bifurcation of an orbit torus, in terms of the return maps.** Let `P₀`, `P₁`, `Q`
+and `Q'` be `2 × 2` return maps with `det (1 - Q) ≠ 0`, such that the fixed point keeps both signs,
+`sgn det (1 ∓ P₁) = sgn det (1 ∓ P₀)`, while the two orbits have opposite untwisted signs,
+`sgn det (1 - Q') = -sgn det (1 - Q)`, and the same twisted sign,
+`sgn det (1 + Q') = sgn det (1 + Q)`. Let `c`, `c'`, `d` and `d'` be tori outside `s` weighted by
+the labels that `P₀`, `P₁`, `Q` and `Q'` prescribe: `c'` of the class of `c`, and `d` and `d'` of
+`n ≠ 1` times that class, compatible with each other and with `c'`, and with the same
+compatibility with the candidates of `s` as `c`. If the candidates have positive area `ω`, with
+finitely many of area at most `ω A`, then replacing `c` by `c'`, `d` and `d'` does not change the
+count in class `A`: the torus of the fixed point keeps its label, and the local series of the two
+orbit tori are mutually inverse (`TauCeti.torusWeightSeries_mul_not`). -/
+theorem configurationCount_insert_eq_insert_insert_insert_of_sign_det {R : Type*} [CommRing R]
+    [LinearOrder R] {P₀ P₁ Q Q' : Matrix (Fin 2) (Fin 2) R} {n : ℕ}
+    (hn : n ≠ 1) (hQ : (1 - Q).det ≠ 0)
+    (hP₁ : SignType.sign (1 - P₁).det = SignType.sign (1 - P₀).det)
+    (hP₂ : SignType.sign (1 + P₁).det = SignType.sign (1 + P₀).det)
+    (hQ₁ : SignType.sign (1 - Q').det = -SignType.sign (1 - Q).det)
+    (hQ₂ : SignType.sign (1 + Q').det = SignType.sign (1 + Q).det)
+    {c c' d d' : ι} (hc : c ∉ s) (hc' : c' ∉ s) (hd : d ∉ s) (hd' : d' ∉ s)
+    (hr : r c' d ∧ r d c') (hr' : r c' d' ∧ r d' c') (hrd : r d d' ∧ r d' d)
+    (hcls' : cls c' = cls c) (hclsd : cls d = n • cls c) (hclsd' : cls d' = n • cls c)
+    (hcomp' : ∀ e ∈ s, r c' e ∧ r e c' ↔ r c e ∧ r e c)
+    (hcompd : ∀ e ∈ s, r d e ∧ r e d ↔ r c e ∧ r e c)
+    (hcompd' : ∀ e ∈ s, r d' e ∧ r e d' ↔ r c e ∧ r e c)
+    (hwc : w c = torusWeight (decide (orbitTorusTwistSign P₀ 0 = 1))
+      (twistLabel (by simp) (orbitTorusTwistSign P₀)))
+    (hwc' : w c' = torusWeight (decide (orbitTorusTwistSign P₁ 0 = 1))
+      (twistLabel (by simp) (orbitTorusTwistSign P₁)))
+    (hwd : w d = torusWeight (decide (orbitTorusTwistSign Q 0 = 1))
+      (twistLabel (by simp) (orbitTorusTwistSign Q)))
+    (hwd' : w d' = torusWeight (decide (orbitTorusTwistSign Q' 0 = 1))
+      (twistLabel (by simp) (orbitTorusTwistSign Q')))
+    (hpos : ∀ e ∈ insert c (insert c' (insert d (insert d' s))), 0 < ω (cls e))
+    (hfin : {e ∈ insert c (insert c' (insert d (insert d' s))) | ω (cls e) ≤ ω A}.Finite) :
+    configurationCount r cls w (insert c s) A =
+      configurationCount r cls w (insert c' (insert d (insert d' s))) A := by
+  -- The tori of the two orbits have opposite untwisted signs and the same twist index.
+  rw [torusWeight_orbitTorusTwistSign_eq_not hQ hQ₁ hQ₂] at hwd'
+  -- The torus of the fixed point keeps its label.
+  rw [orbitTorusTwistSign_eq_of_sign_det_eq hP₁ hP₂] at hwc'
+  -- The class of `n ≠ 1` copies of `c` has `n` times its positive area, so `d` and `d'` differ from
+  -- `c'`.
+  have hne {e : ι} (he : e ∈ insert c (insert c' (insert d (insert d' s))))
+      (hcls : cls e = n • cls c) : e ≠ c' := by
+    rintro rfl
+    have h₀ := hpos c (Set.mem_insert c _)
+    have h := congrArg ω (hcls'.symm.trans hcls)
+    rw [map_nsmul, nsmul_eq_mul] at h
+    have h₁ : (n : ℝ) = 1 := mul_right_cancel₀ h₀.ne' (by rw [one_mul]; exact h.symm)
+    exact hn (by exact_mod_cast h₁)
+  have hdc' := hne (by simp) hclsd
+  have hd'c' := hne (by simp) hclsd'
+  have hsub : insert c (insert c' s) ⊆ insert c (insert c' (insert d (insert d' s))) := by
+    intro e
+    simp only [Set.mem_insert_iff]
+    tauto
+  rw [show insert c' (insert d (insert d' s)) = insert d (insert d' (insert c' s)) by
+      ext e; simp only [Set.mem_insert_iff]; tauto,
+    configurationCount_insert_insert_of_eq_torusWeight_not (ω := ω) (by simp [hd, hdc'])
+      (by simp [hd', hd'c']) hrd (hclsd'.trans hclsd.symm) ?_ hwd hwd' ?_ ?_]
+  · exact configurationCount_insert_eq_insert_of_eq_torusWeight hc hc' hcls' hcomp' hwc hwc'
+      (fun e he ↦ hpos e (hsub he)) (hfin.subset fun e he ↦ ⟨hsub he.1, he.2⟩)
+  · intro e he
+    rcases he with rfl | he
+    · exact ⟨fun _ ↦ ⟨hr.2, hr.1⟩, fun _ ↦ ⟨hr'.2, hr'.1⟩⟩
+    · rw [hcompd e he, hcompd' e he]
+  · intro e he
+    refine hpos e ?_
+    simp only [Set.mem_insert_iff] at he ⊢
+    tauto
+  · refine hfin.subset fun e he ↦ ⟨?_, he.2⟩
+    have := he.1
+    simp only [Set.mem_insert_iff] at this ⊢
+    tauto
+
+/-- `TauCeti.configurationCount_insert_eq_insert_insert_insert_of_sign_det` for return maps of the
+plane given as continuous linear maps, with weights read through their matrices. -/
+private theorem configurationCount_insert_eq_insert_insert_insert_of_sign_det_clm
+    {P₀ P₁ Q Q' : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ} {n : ℕ} (hn : n ≠ 1) (hQ : (1 - Q).det ≠ 0)
+    (hP₁ : SignType.sign (1 - P₁).det = SignType.sign (1 - P₀).det)
+    (hP₂ : SignType.sign (1 + P₁).det = SignType.sign (1 + P₀).det)
+    (hQ₁ : SignType.sign (1 - Q').det = -SignType.sign (1 - Q).det)
+    (hQ₂ : SignType.sign (1 + Q').det = SignType.sign (1 + Q).det)
+    {c c' d d' : ι} (hc : c ∉ s) (hc' : c' ∉ s) (hd : d ∉ s) (hd' : d' ∉ s)
+    (hr : r c' d ∧ r d c') (hr' : r c' d' ∧ r d' c') (hrd : r d d' ∧ r d' d)
+    (hcls' : cls c' = cls c) (hclsd : cls d = n • cls c) (hclsd' : cls d' = n • cls c)
+    (hcomp' : ∀ e ∈ s, r c' e ∧ r e c' ↔ r c e ∧ r e c)
+    (hcompd : ∀ e ∈ s, r d e ∧ r e d ↔ r c e ∧ r e c)
+    (hcompd' : ∀ e ∈ s, r d' e ∧ r e d' ↔ r c e ∧ r e c)
+    (hwc : w c = torusWeight
+      (decide (orbitTorusTwistSign (LinearMap.toMatrix' (P₀ : (Fin 2 → ℝ) →ₗ[ℝ] _)) 0 = 1))
+      (twistLabel (by simp)
+        (orbitTorusTwistSign (LinearMap.toMatrix' (P₀ : (Fin 2 → ℝ) →ₗ[ℝ] _)))))
+    (hwc' : w c' = torusWeight
+      (decide (orbitTorusTwistSign (LinearMap.toMatrix' (P₁ : (Fin 2 → ℝ) →ₗ[ℝ] _)) 0 = 1))
+      (twistLabel (by simp)
+        (orbitTorusTwistSign (LinearMap.toMatrix' (P₁ : (Fin 2 → ℝ) →ₗ[ℝ] _)))))
+    (hwd : w d = torusWeight
+      (decide (orbitTorusTwistSign (LinearMap.toMatrix' (Q : (Fin 2 → ℝ) →ₗ[ℝ] _)) 0 = 1))
+      (twistLabel (by simp)
+        (orbitTorusTwistSign (LinearMap.toMatrix' (Q : (Fin 2 → ℝ) →ₗ[ℝ] _)))))
+    (hwd' : w d' = torusWeight
+      (decide (orbitTorusTwistSign (LinearMap.toMatrix' (Q' : (Fin 2 → ℝ) →ₗ[ℝ] _)) 0 = 1))
+      (twistLabel (by simp)
+        (orbitTorusTwistSign (LinearMap.toMatrix' (Q' : (Fin 2 → ℝ) →ₗ[ℝ] _)))))
+    (hpos : ∀ e ∈ insert c (insert c' (insert d (insert d' s))), 0 < ω (cls e))
+    (hfin : {e ∈ insert c (insert c' (insert d (insert d' s))) | ω (cls e) ≤ ω A}.Finite) :
+    configurationCount r cls w (insert c s) A =
+      configurationCount r cls w (insert c' (insert d (insert d' s))) A := by
+  -- Read the determinants through the matrices of the maps.
+  simp only [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix',
+    ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'] at hQ hP₁ hP₂ hQ₁ hQ₂
+  exact configurationCount_insert_eq_insert_insert_insert_of_sign_det hn hQ hP₁ hP₂ hQ₁ hQ₂
+    hc hc' hd hd' hr hr' hrd hcls' hclsd hclsd' hcomp' hcompd hcompd' hwc hwc' hwd hwd' hpos hfin
 
 open ContinuousLinearMap in
 /-- **A resonant bifurcation of an orbit torus leaves the count unchanged.** Let `φ_τ` be a
@@ -159,47 +292,81 @@ theorem configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcati
     (det_one_sub_ne_zero_of_comp_self hQd')
   have hQQ := hΦ.sign_det_one_add_eq_sign_det_one_add hK h₀ h₁ hP₀ hP₁ hQ hQ' hdq hdq' hP₀' hP₁'
     hQd hQd'
-  -- Read the determinants through the matrices of the maps.
-  simp only [← LinearMap.det_toMatrix', ContinuousLinearMap.toLinearMap_sub,
-    ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_one, map_sub, map_add,
-    LinearMap.toMatrix'_one] at hQs hPs hP hQQ hQd₁
-  -- The tori of the two orbits have opposite untwisted signs and the same twist index.
-  rw [torusWeight_orbitTorusTwistSign_eq_not hQd₁ hQs hQQ] at hwd'
-  -- The torus of the fixed point keeps its label.
-  rw [orbitTorusTwistSign_eq_of_sign_det_eq hPs hP] at hwc'
-  -- The class of `n` copies of `c` has `n ≥ 2` times its positive area, so `d` and `d'` differ from
-  -- `c'`.
-  have hne {e : ι} (he : e ∈ insert c (insert c' (insert d (insert d' s))))
-      (hcls : cls e = n • cls c) : e ≠ c' := by
-    rintro rfl
-    have h₀ := hpos c (Set.mem_insert c _)
-    have h₂ : (2 : ℝ) ≤ n := by exact_mod_cast hΦ.two_le
-    have h := congrArg ω (hcls'.symm.trans hcls)
-    rw [map_nsmul, nsmul_eq_mul] at h
-    nlinarith
-  have hdc' := hne (by simp) hclsd
-  have hd'c' := hne (by simp) hclsd'
-  have hsub : insert c (insert c' s) ⊆ insert c (insert c' (insert d (insert d' s))) := by
-    intro e
-    simp only [Set.mem_insert_iff]
-    tauto
-  rw [show insert c' (insert d (insert d' s)) = insert d (insert d' (insert c' s)) by
-      ext e; simp only [Set.mem_insert_iff]; tauto,
-    configurationCount_insert_insert_of_eq_torusWeight_not (ω := ω) (by simp [hd, hdc'])
-      (by simp [hd', hd'c']) hrd (hclsd'.trans hclsd.symm) ?_ hwd hwd' ?_ ?_]
-  · exact configurationCount_insert_eq_insert_of_eq_torusWeight hc hc' hcls' hcomp' hwc hwc'
-      (fun e he ↦ hpos e (hsub he)) (hfin.subset fun e he ↦ ⟨hsub he.1, he.2⟩)
-  · intro e he
-    rcases he with rfl | he
-    · exact ⟨fun _ ↦ ⟨hr.2, hr.1⟩, fun _ ↦ ⟨hr'.2, hr'.1⟩⟩
-    · rw [hcompd e he, hcompd' e he]
-  · intro e he
-    refine hpos e ?_
-    simp only [Set.mem_insert_iff] at he ⊢
-    tauto
-  · refine hfin.subset fun e he ↦ ⟨?_, he.2⟩
-    have := he.1
-    simp only [Set.mem_insert_iff] at this ⊢
-    tauto
+  exact configurationCount_insert_eq_insert_insert_insert_of_sign_det_clm
+    (by have := hΦ.two_le; omega) hQd₁ hPs hP hQs hQQ hc hc' hd hd' hr hr' hrd hcls' hclsd hclsd'
+    hcomp' hcompd hcompd' hwc hwc' hwd hwd' hpos hfin
+
+/-! ### Near the resonance
+
+The return maps at a resonant bifurcation of an area-preserving map are close to the return map
+`P` of determinant one at the bifurcation, whose `n`-th power has the eigenvalue `1`. Unless `P`
+has the eigenvalue `-1`, the maps close to `P` and to `Pⁿ` have `det (1 + ·) > 0`, so that the
+twisted signs of the tori involved are all positive and the index of the `2 n`-th iterates is not
+needed. -/
+
+/-- **A resonant bifurcation of an orbit torus near the resonance leaves the count unchanged.** Let
+`φ_τ` be a homotopy of maps of the plane undergoing a resonant bifurcation of order `n` on `U`
+(`ContinuousMap.Homotopy.IsResonantBifurcation`), from the fixed point `p₀` of `φ₀`, with derivative
+`P₀`, to the fixed point `p₁` of `φ₁`, with derivative `P₁`, and the orbits through `q` and `q'` of
+period `n` of `φ₁`, along which `φ₁` is differentiable, with return maps `Q` and `Q'` the
+derivatives of `φ₁^[n]` at `q` and `q'`, nondegenerate as fixed points of the `n`-th iterates.
+Suppose that `det (1 + ·)` is positive at `P₀`, `P₁`, `Q` and `Q'`, as holds when `P₀` and `P₁`
+are close to a map `P` of determinant one with `det (1 - Pⁿ) = 0` and without the eigenvalue `-1`
+(`ContinuousLinearMap.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`), and `Q` and `Q'`
+are close to `Pⁿ`, which has determinant one and the eigenvalue `1`, so that
+`det (1 + Pⁿ) = 4` (`Matrix.det_one_add_eq_four_of_det_one_sub_eq_zero`) and the case `n = 1` of
+that lemma applies to `Pⁿ`. Let `c`, `c'`, `d` and `d'` be tori outside `s` weighted by the labels
+that the return maps `P₀`, `P₁`, `Q` and `Q'` prescribe: `c'` of the class of `c`, and `d` and
+`d'` of `n` times that class, compatible with each other and with `c'`, and with the same
+compatibility with the candidates of `s` as `c`. If
+the candidates have positive area `ω`, with finitely many of area at most `ω A`, then replacing
+`c` by `c'`, `d` and `d'` does not change the count in class `A`. Unlike
+`TauCeti.configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcation`, this needs no
+hypothesis on the fixed points of the `2 n`-th iterates: the twisted signs are all positive, so the
+tori of the two orbits both have twist index `0`. -/
+theorem configurationCount_insert_eq_insert_insert_insert_of_det_one_add_pos
+    {φ₀ φ₁ : C(Fin 2 → ℝ, Fin 2 → ℝ)} {Φ : φ₀.Homotopy φ₁} {U : Opens (Fin 2 → ℝ)} {n : ℕ}
+    {p₀ p₁ q q' : Fin 2 → ℝ} (hΦ : Φ.IsResonantBifurcation U n p₀ p₁ q q')
+    {P₀ P₁ Q Q' : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ} (hP₀ : HasFDerivAt φ₀ P₀ p₀)
+    (hP₁ : HasFDerivAt φ₁ P₁ p₁) (hQ : HasFDerivAt φ₁^[n] Q q) (hQ' : HasFDerivAt φ₁^[n] Q' q')
+    (hdq : ∀ i, DifferentiableAt ℝ φ₁ (φ₁^[i] q)) (hdq' : ∀ i, DifferentiableAt ℝ φ₁ (φ₁^[i] q'))
+    (hP₀' : (1 - P₀ ^ n).det ≠ 0) (hP₁' : (1 - P₁ ^ n).det ≠ 0) (hQd : (1 - Q).det ≠ 0)
+    (hQd' : (1 - Q').det ≠ 0) (hP₀pos : 0 < (1 + P₀).det) (hP₁pos : 0 < (1 + P₁).det)
+    (hQpos : 0 < (1 + Q).det) (hQ'pos : 0 < (1 + Q').det)
+    {c c' d d' : ι} (hc : c ∉ s) (hc' : c' ∉ s) (hd : d ∉ s) (hd' : d' ∉ s)
+    (hr : r c' d ∧ r d c') (hr' : r c' d' ∧ r d' c') (hrd : r d d' ∧ r d' d)
+    (hcls' : cls c' = cls c) (hclsd : cls d = n • cls c) (hclsd' : cls d' = n • cls c)
+    (hcomp' : ∀ e ∈ s, r c' e ∧ r e c' ↔ r c e ∧ r e c)
+    (hcompd : ∀ e ∈ s, r d e ∧ r e d ↔ r c e ∧ r e c)
+    (hcompd' : ∀ e ∈ s, r d' e ∧ r e d' ↔ r c e ∧ r e c)
+    (hwc : w c = torusWeight
+      (decide (orbitTorusTwistSign (LinearMap.toMatrix' (P₀ : (Fin 2 → ℝ) →ₗ[ℝ] _)) 0 = 1))
+      (twistLabel (by simp)
+        (orbitTorusTwistSign (LinearMap.toMatrix' (P₀ : (Fin 2 → ℝ) →ₗ[ℝ] _)))))
+    (hwc' : w c' = torusWeight
+      (decide (orbitTorusTwistSign (LinearMap.toMatrix' (P₁ : (Fin 2 → ℝ) →ₗ[ℝ] _)) 0 = 1))
+      (twistLabel (by simp)
+        (orbitTorusTwistSign (LinearMap.toMatrix' (P₁ : (Fin 2 → ℝ) →ₗ[ℝ] _)))))
+    (hwd : w d = torusWeight
+      (decide (orbitTorusTwistSign (LinearMap.toMatrix' (Q : (Fin 2 → ℝ) →ₗ[ℝ] _)) 0 = 1))
+      (twistLabel (by simp)
+        (orbitTorusTwistSign (LinearMap.toMatrix' (Q : (Fin 2 → ℝ) →ₗ[ℝ] _)))))
+    (hwd' : w d' = torusWeight
+      (decide (orbitTorusTwistSign (LinearMap.toMatrix' (Q' : (Fin 2 → ℝ) →ₗ[ℝ] _)) 0 = 1))
+      (twistLabel (by simp)
+        (orbitTorusTwistSign (LinearMap.toMatrix' (Q' : (Fin 2 → ℝ) →ₗ[ℝ] _)))))
+    (hpos : ∀ e ∈ insert c (insert c' (insert d (insert d' s))), 0 < ω (cls e))
+    (hfin : {e ∈ insert c (insert c' (insert d (insert d' s))) | ω (cls e) ≤ ω A}.Finite) :
+    configurationCount r cls w (insert c s) A =
+      configurationCount r cls w (insert c' (insert d (insert d' s))) A := by
+  -- The signs of `det (1 - ·)`, from the fixed-point index of the `n`-th iterates and of the maps.
+  have hQs := hΦ.sign_det_one_sub_eq_neg hP₀ hP₁ hQ hQ' hdq hdq' hP₀' hP₁' hQd hQd'
+  have hPs := hΦ.sign_det_one_sub_eq hP₀ hP₁
+    (ne_zero_of_dvd_ne_zero hP₀' (P₀.det_one_sub_dvd_det_one_sub_pow n))
+    (ne_zero_of_dvd_ne_zero hP₁' (P₁.det_one_sub_dvd_det_one_sub_pow n))
+  exact configurationCount_insert_eq_insert_insert_insert_of_sign_det_clm
+    (by have := hΦ.two_le; omega) hQd hPs (by rw [sign_pos hP₀pos, sign_pos hP₁pos]) hQs
+    (by rw [sign_pos hQpos, sign_pos hQ'pos]) hc hc' hd hd' hr hr' hrd hcls' hclsd hclsd' hcomp'
+    hcompd hcompd' hwc hwc' hwd hwd' hpos hfin
 
 end TauCeti

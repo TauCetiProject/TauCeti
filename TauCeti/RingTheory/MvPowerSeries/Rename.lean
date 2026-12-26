@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.MvPowerSeries.PiTopology
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.Analysis.Normed.Group.Defs
 public import TauCeti.RingTheory.MvPowerSeries.Substitution
-import TauCeti.Data.Finsupp.Fin
 import TauCeti.Data.Finsupp.Sigma
 
 /-!
@@ -77,8 +76,8 @@ reindexing the three-variable ambient ring as well, along
   coefficient at `t` to the exponent `t` transported along the equivalence.
 * `MvPowerSeries.weightedCoeff_renameEquiv`: renaming along an equivalence reindexes the
   weighted coefficient norms `‖coeff t f‖ * ∏ cᵢ ^ tᵢ` along the induced equivalence of exponents.
-* `MvPowerSeries.ext_killCompl_finValEmbedding`: a series in the variables `ℕ` is determined by
-  its restrictions to the initial segments `Fin d`.
+* `MvPowerSeries.killCompl_coe`: on polynomials, restricting to an embedded set of variables is
+  `MvPolynomial.killCompl`.
 * `MvPowerSeries.killCompl_rename_of_disjoint`: restricting a renamed series to a disjoint
   block of variables gives its constant term.
 * `MvPowerSeries.eq_C_of_rename_eq_rename` and
@@ -86,7 +85,8 @@ reindexing the three-variable ambient ring as well, along
   agree only when both series are the same constant.
 * `MvPowerSeries.coeff_embDomain_add_embDomain_rename_mul_rename`: along embeddings with disjoint
   images, the coefficient of a product of renamings at an exponent split along the two images is
-  the product of the coefficients.
+  the product of the coefficients. `MvPowerSeries.coeff_sumElim_rename_inl_mul_rename_inr` is the
+  case of the two embeddings into a disjoint union.
 * `MvPowerSeries.coeff_prod_rename`: for finitely many series `p i` renamed into the blocks of
   `Σ i, σ i`, the coefficient of the product at `d` is `∏ i, coeff (d.split i) (p i)`.
 * `MvPolynomial.coeff_prod_rename` and `MvPolynomial.exists_int_dual_coeffs_prod_rename`: the
@@ -187,15 +187,14 @@ theorem constantCoeff_killCompl (e : σ ↪ τ) (p : MvPowerSeries τ R) :
     constantCoeff (killCompl e p) = constantCoeff p := by
   simp only [← coeff_zero_eq_constantCoeff_apply, coeff_killCompl, embDomain_zero]
 
-/-- **A power series in the variables `ℕ` is determined by its restrictions to finitely many
-variables**: two series that agree once all but the first `d` variables are set to zero, for
-every `d`, are equal, since every monomial involves only finitely many variables. -/
-theorem ext_killCompl_finValEmbedding {p q : MvPowerSeries ℕ R}
-    (h : ∀ d, killCompl (Fin.valEmbedding (n := d)) p = killCompl Fin.valEmbedding q) :
-    p = q := by
+/-- Restricting a polynomial, as a power series, to an embedded set of variables is
+`MvPolynomial.killCompl`. -/
+@[simp]
+theorem killCompl_coe (e : σ ↪ τ) (p : MvPolynomial τ R) :
+    killCompl e (p : MvPowerSeries τ R) = (p.killCompl e.injective : MvPowerSeries σ R) := by
   ext s
-  obtain ⟨d, t, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq s
-  rw [← coeff_killCompl, ← coeff_killCompl, h]
+  rw [coeff_killCompl, MvPolynomial.coeff_coe, MvPolynomial.coeff_coe, MvPolynomial.coeff_killCompl,
+    embDomain_eq_mapDomain]
 
 section Disjoint
 
@@ -278,6 +277,18 @@ theorem coeff_embDomain_add_embDomain_rename_mul_rename (hdisj : ∀ i j, e₁ i
   · exact fun h ↦ (h (by simp)).elim
 
 end Disjoint
+
+/-- The coefficients of a product of two series in disjoint sets of variables `σ` and `τ`: at the
+exponent `μ` on `σ` and `ν` on `τ`, the coefficient is that of `a` at `μ` times that of `b` at `ν`.
+-/
+theorem coeff_sumElim_rename_inl_mul_rename_inr {τ : Type*} (a : MvPowerSeries σ R)
+    (b : MvPowerSeries τ R) (μ : σ →₀ ℕ) (ν : τ →₀ ℕ) :
+    coeff (μ.sumElim ν)
+        (rename Function.Embedding.inl a * rename Function.Embedding.inr b) =
+      coeff μ a * coeff ν b := by
+  rw [← coeff_embDomain_add_embDomain_rename_mul_rename a b (e₁ := Function.Embedding.inl)
+    (e₂ := Function.Embedding.inr) (by simp)]
+  simp [← Finsupp.sumElim_add]
 
 /-- **The coefficients of a product of series in disjoint blocks of variables** are products of
 coefficients. For finitely many blocks `σ i`, with each series `p i` renamed into the block `i` of

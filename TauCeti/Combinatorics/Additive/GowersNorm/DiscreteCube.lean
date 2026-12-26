@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.BooleanRing
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Data.Set.Piecewise
-public import Mathlib.InformationTheory.Hamming
+public import TauCeti.InformationTheory.Hamming
 import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.InformationTheory.Hamming
 
 /-!
 # The discrete cube
@@ -40,6 +38,9 @@ the cube is the product of the two halves `Fin.cons false ω` and `Fin.cons true
 `Fin.cons b ω` from their values on `ω` (`TauCeti.DiscreteCube.conjPow_cons`,
 `TauCeti.DiscreteCube.shift_cons`, `TauCeti.DiscreteCube.select_cons`), as the weight is by
 `TauCeti.hammingNorm_cons`.
+
+In positive dimension, exactly half the vertices have even weight and hence leave their factor
+unconjugated in the cube product (`TauCeti.natCard_even_hammingNorm`).
 
 ## References
 
@@ -72,11 +73,6 @@ theorem prod_cons {M : Type*} [CommMonoid M] {k : ℕ} (F : (Fin (k + 1) → Boo
 section ConjPow
 
 variable {ι : Type*} [Fintype ι]
-
-/-- The weight of a vertex is the number of its coordinates equal to `true`. -/
-theorem hammingNorm_eq_card_filter (ω : ι → Bool) :
-    hammingNorm ω = #{i | ω i = true} := by
-  simp only [hammingNorm, Bool.zero_eq_false, Bool.ne_false_iff]
 
 /-- The ring endomorphism `C^{|ω|}` of `ℂ`: complex conjugation when the weight `hammingNorm ω`
 of the vertex `ω` is odd, and the identity when it is even. -/
@@ -159,6 +155,18 @@ theorem conjPow_cons {k : ℕ} (b : Bool) (ω : Fin k → Bool) (z : ℂ) :
       if b then conj (conjPow ω z) else conjPow ω z := by
   cases b <;> by_cases h : Even (hammingNorm ω) <;>
     simp [conjPow_apply, hammingNorm_cons, Bool.zero_eq_false, h, Nat.even_add_one]
+
+/-- In positive dimension, the product over the cube of the values of `conjPow ω` at a fixed `z`
+is the real number `‖z‖ ^ 2 ^ k`: the two halves of the cube along the first coordinate
+contribute a complex number and its conjugate. -/
+theorem prod_conjPow_eq_norm_pow {k : ℕ} (hk : k ≠ 0) (z : ℂ) :
+    ∏ ω : Fin k → Bool, conjPow ω z = ((‖z‖ ^ 2 ^ k : ℝ) : ℂ) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  simp only [prod_cons, conjPow_cons, Bool.false_eq_true, ↓reduceIte, ← map_prod, RCLike.mul_conj,
+    norm_prod, norm_conjPow, prod_const, card_univ, Fintype.card_pi, Fintype.card_bool]
+  push_cast
+  rw [← pow_mul, ← pow_succ]
+  simp
 
 end ConjPow
 

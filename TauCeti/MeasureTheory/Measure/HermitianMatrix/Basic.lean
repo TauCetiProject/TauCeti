@@ -25,7 +25,8 @@ coordinate map `TauCeti.hermitianCoordinates` (`(A i i).re` at `(i, i)`, `(A i j
   `selfAdjoint.norm_sq_eq_re_trace_sq`, `selfAdjoint.im_trace_mul`.
 * `TauCeti.hermitianCoordinates`, `TauCeti.hermitianCoordinatesMeasurableEquiv`,
   `TauCeti.finrank_hermitianMatrix`, `TauCeti.hermitianBasis`, `TauCeti.hermitianFinOneEquiv`.
-* `Matrix.UnitaryGroup.hermitianConj` — unitary conjugation `A ↦ U * A * Uᴴ`.
+* `Matrix.UnitaryGroup.hermitianConj` — unitary conjugation `A ↦ U * A * Uᴴ`, the abbreviation
+  `Matrix.UnitaryGroup.selfAdjointConj` at `ℂ` and `Fin p`, whose lemmas apply to it.
 -/
 
 public section
@@ -282,23 +283,5 @@ namespace Matrix.UnitaryGroup
 abbrev hermitianConj {p : ℕ} (U : Matrix.unitaryGroup (Fin p) ℂ) :
     selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ) ≃ₗᵢ[ℝ]
       selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ) := selfAdjointConj U
-
-/-- Ambient matrix coercion of `Matrix.UnitaryGroup.hermitianConj`. -/
-theorem coe_hermitianConj_apply {p : ℕ} (U : Matrix.unitaryGroup (Fin p) ℂ)
-    (A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ)) :
-    (hermitianConj U A : Matrix (Fin p) (Fin p) ℂ) =
-      (U : Matrix (Fin p) (Fin p) ℂ) * A * (U : Matrix (Fin p) (Fin p) ℂ)ᴴ :=
-  coe_selfAdjointConj_apply U A
-
-/-- Ambient matrix coercion of the inverse of `Matrix.UnitaryGroup.hermitianConj`. -/
-theorem coe_hermitianConj_symm_apply {p : ℕ} (U : Matrix.unitaryGroup (Fin p) ℂ)
-    (A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ)) :
-    ((hermitianConj U).symm A : Matrix (Fin p) (Fin p) ℂ) =
-      (U : Matrix (Fin p) (Fin p) ℂ)ᴴ * A * (U : Matrix (Fin p) (Fin p) ℂ) :=
-  coe_selfAdjointConj_symm_apply U A
-
-/-- Conjugating by `U⁻¹` is the inverse linear isometry equivalence. -/
-theorem hermitianConj_inv {p : ℕ} (U : Matrix.unitaryGroup (Fin p) ℂ) :
-    hermitianConj U⁻¹ = (hermitianConj U).symm := selfAdjointConj_inv U
 
 end Matrix.UnitaryGroup

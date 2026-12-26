@@ -190,9 +190,8 @@ theorem exists_iso_shiftObj_coinvariantModule (M : GradedModuleCat.{u} (gradedPi
   obtain ⟨e, he, hlow⟩ := exists_lowest_piece (M := M)
   obtain ⟨m, hm, hm₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot he
   -- A lowest-degree vector is killed by the crossings and the positive symmetric polynomials.
-  have hd (r : Fin (n - 1)) : d (R := K) r • m = 0 := by
-    have h := SetLike.GradedSMul.smul_mem (B := M.grading.piece) (d_mem_gradedPiece (R := K) r) hm
-    rwa [vadd_eq_add, hlow _ (by omega), Submodule.mem_bot] at h
+  have hd (r : Fin (n - 1)) : d (R := K) r • m = 0 :=
+    GradedModuleCat.smul_eq_zero_of_add_lt hlow (d_mem_gradedPiece r) hm (by omega)
   have hs (s : MvPolynomial (Fin n) K) (hs : s.IsSymmetric)
       (hs₀ : constantCoeff s = 0) : polynomialMap K n s • m = 0 := by
     simpa only [AlgHom.id_apply] using
@@ -208,14 +207,11 @@ theorem exists_iso_shiftObj_coinvariantModule (M : GradedModuleCat.{u} (gradedPi
       simp only [φ, coinvariantLift_mk]
       simpa using SetLike.GradedSMul.smul_mem (B := M.grading.piece)
         (polynomialMap_mem_gradedPiece hp) hm
-  -- `ψ` is injective since the coinvariant module is simple, and surjective since `M` is.
-  have : Mono ψ := (GradedModuleCat.mono_iff_injective ψ).2 <| LinearMap.ker_eq_bot.1 <|
-    (IsSimpleOrder.eq_bot_or_eq_top (LinearMap.ker φ)).resolve_right fun h ↦ hm₀ <| by
-      rw [← hφ, ← LinearMap.mem_ker, h]
-      exact Submodule.mem_top
-  have : Epi ψ := epi_of_ne_zero_to_simple fun h ↦ hm₀ <| by
-    simpa [ψ, hφ] using LinearMap.congr_fun (congrArg GradedModuleCat.Hom.hom h) 1
-  have : IsIso ψ := isIso_of_mono_of_epi ψ
+  -- `ψ` is a nonzero map between simple graded modules.
+  have := simple_coinvariantModule (K := K) (n := n)
+  have := GradedModuleCat.simple_shiftObj (coinvariantModule K n) e
+  have : IsIso ψ := GradedModuleCat.isIso_of_apply_ne_zero ψ (x := 1) <| by
+    simpa [ψ, hφ] using hm₀
   exact ⟨e, ⟨(asIso ψ).symm⟩⟩
 
 variable (K n) in

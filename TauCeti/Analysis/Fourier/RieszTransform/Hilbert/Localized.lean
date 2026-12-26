@@ -9,19 +9,21 @@ public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Interval
 public import TauCeti.Analysis.Fourier.Multiplier.Integral
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 
 /-!
-# Frequency localization of differentiable scalar symbols
+# Frequency localization of scalar symbols differentiable off a countable set
 
 A scalar symbol on a bounded interval is the difference of its right endpoint value
 and an integral of its derivative against interval projections. Consequently a Hilbert
 multiplier bound controls the localized symbol by its endpoint norm plus the integral
 of the derivative norm. This is the one-dimensional localization estimate used to remove
-smooth Fourier cutoffs from sharp frequency projections.
+piecewise smooth Fourier cutoffs from sharp frequency projections.
 
 The fibre can be any complex Banach space, and the exponent can include either endpoint.
-Only continuity on the closed interval, differentiability in its interior, and integrability
-of the derivative are needed; no behavior outside the interval is prescribed.
+Only continuity on the closed interval, differentiability outside a countable subset of its
+interior, and integrability of the derivative are needed; no behavior outside the interval
+is prescribed.
 
 ## References
 
@@ -37,7 +39,7 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
-  {a b : ℝ} {φ : ℝ → ℂ}
+  {a b : ℝ} {s : Set ℝ} {φ : ℝ → ℂ}
 
 /-- Integrating the interval projection with variable right endpoint gives the corresponding
 primitive of its scalar weight. The lower endpoint is fixed and the frequency is interior. -/
@@ -56,44 +58,38 @@ theorem setIntegral_smul_intervalProjectionSymbol {d : ℝ → ℂ} {ξ : ℝ}
   rw [heq, setIntegral_indicator measurableSet_Ioi, hinter, integral_smul_const,
     intervalIntegral.integral_of_le hξ.2.le]
 
-/-- A differentiable scalar symbol localized to an interval is its right endpoint value
-times the interval projection, minus the integral of its derivative times shorter projections.
-The formula also holds at the endpoints, where the localized symbol vanishes. -/
+/-- A continuous scalar symbol differentiable outside a countable set, localized to an interval,
+is its right endpoint value times the interval projection, minus the integral of its derivative
+times shorter projections.
+The formula permits countably many nondifferentiability points and also holds at the endpoints,
+where the localized symbol vanishes. -/
 theorem indicator_smul_eq_sub_setIntegral_intervalProjectionSymbol
-    (hφ : ContinuousOn φ (Icc a b))
-    (hd : ∀ t ∈ Ioo a b, DifferentiableAt ℝ φ t)
+    (hs : s.Countable) (hφ : ContinuousOn φ (Icc a b))
+    (hd : ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ φ t)
     (hi : IntervalIntegrable (deriv φ) volume a b) (ξ : ℝ) :
     (Ioo a b).indicator (fun t ↦ φ t • ContinuousLinearMap.id ℂ X) ξ =
       φ b • intervalProjectionSymbol X a b ξ -
         ∫ t in Icc a b, deriv φ t • intervalProjectionSymbol X a t ξ := by
-  by_cases hξ : a < ξ ∧ ξ < b
-  · rw [indicator_of_mem hξ, intervalProjectionSymbol_apply, ite_eq_left hξ,
-      setIntegral_smul_intervalProjectionSymbol hξ]
-    have hsub : Icc ξ b ⊆ Icc a b := Icc_subset_Icc hξ.1.le le_rfl
-    have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hξ.2.le
-      (hφ.mono hsub) (fun t ht ↦ (hd t ⟨hξ.1.trans ht.1, ht.2⟩).hasDerivAt)
-      (hi.mono_set (by
-        rw [uIcc_of_le hξ.2.le, uIcc_of_le (hξ.1.trans hξ.2).le]
-        exact hsub))
-    rw [hFTC, ← sub_smul]
-    congr 1
-    abel
-  · rw [indicator_of_notMem hξ, intervalProjectionSymbol_apply, ite_eq_right hξ, smul_zero,
-      zero_sub, eq_neg_iff_add_eq_zero, zero_add]
-    apply setIntegral_eq_zero_of_forall_eq_zero
-    intro t ht
-    have hout : ¬(a < ξ ∧ ξ < t) := by
-      grind
-    simp [intervalProjectionSymbol_apply, hout]
+  have hstep (c : ℂ) (t : ℝ) :
+      (Ioo a t).indicator (fun _ ↦ c • ContinuousLinearMap.id ℂ X) ξ =
+        c • intervalProjectionSymbol X a t ξ := by
+    by_cases hξ : a < ξ ∧ ξ < t <;> simp [intervalProjectionSymbol_apply, hξ]
+  simpa only [hstep] using
+    indicator_eq_sub_setIntegral_indicator_of_hasDerivAt_off_countable
+      (f := fun t ↦ φ t • ContinuousLinearMap.id ℂ X)
+      (d := fun t ↦ deriv φ t • ContinuousLinearMap.id ℂ X) hs (hφ.smul continuousOn_const)
+      (fun t ht ↦ (hd t ht).hasDerivAt.smul_const (ContinuousLinearMap.id ℂ X))
+      (hi.smul_continuousOn continuousOn_const) ξ
 
 variable {p : ℝ≥0∞} {C : ℝ≥0}
 
 /-- Uniform interval-projection bounds control an interval-localized scalar symbol by its
-right endpoint norm plus the integral of its derivative norm. The estimate includes `p = ∞`. -/
+right endpoint norm plus the integral of its derivative norm, allowing countably many
+nondifferentiability points. The estimate includes `p = ∞`. -/
 theorem FourierMultiplierBound.localized
     (hI : ∀ t, FourierMultiplierBound p (intervalProjectionSymbol X a t) C)
-    (hp : 1 ≤ p) (hφ : ContinuousOn φ (Icc a b))
-    (hd : ∀ t ∈ Ioo a b, DifferentiableAt ℝ φ t)
+    (hp : 1 ≤ p) (hs : s.Countable) (hφ : ContinuousOn φ (Icc a b))
+    (hd : ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ φ t)
     (hi : IntegrableOn (deriv φ) (Icc a b)) :
     FourierMultiplierBound p
       ((Ioo a b).indicator (fun ξ ↦ φ ξ • ContinuousLinearMap.id ℂ X))
@@ -126,32 +122,29 @@ theorem FourierMultiplierBound.localized
   · have hint : IntervalIntegrable (deriv φ) volume a b :=
       (intervalIntegrable_iff_integrableOn_Icc_of_le hab).mpr hi
     exact hsum.congr (Filter.Eventually.of_forall fun ξ ↦
-      (indicator_smul_eq_sub_setIntegral_intervalProjectionSymbol hφ hd hint ξ).symm)
+      (indicator_smul_eq_sub_setIntegral_intervalProjectionSymbol hs hφ hd hint ξ).symm)
   · simpa only [Ioo_eq_empty_of_le (le_of_not_ge hab), indicator_empty, ← Pi.zero_def] using
       (fourierMultiplierBound_zero (p := p) (V := ℝ) (X := X) (Y := X))
 
 /-- A uniform derivative bound gives the interval length times that bound in the localized
-multiplier estimate. Neither the symbol nor its derivative needs control off the interval. -/
+multiplier estimate, allowing a countable exceptional set. The derivative bound need only hold
+almost everywhere on the interval; neither function needs control outside it. -/
 theorem FourierMultiplierBound.localized_of_deriv_le
     (hI : ∀ t, FourierMultiplierBound p (intervalProjectionSymbol X a t) C)
-    (hp : 1 ≤ p) (hab : a ≤ b) (hφ : ContinuousOn φ (Icc a b))
-    (hd : ∀ t ∈ Ioo a b, DifferentiableAt ℝ φ t)
-    {M K : ℝ≥0} (hM : ‖φ b‖ ≤ M) (hK : ∀ t ∈ Icc a b, ‖deriv φ t‖ ≤ K) :
+    (hp : 1 ≤ p) (hab : a ≤ b) (hs : s.Countable) (hφ : ContinuousOn φ (Icc a b))
+    (hd : ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ φ t)
+    {M K : ℝ≥0} (hM : ‖φ b‖ ≤ M) (hK : ∀ᵐ t ∂volume.restrict (Icc a b), ‖deriv φ t‖ ≤ K) :
     FourierMultiplierBound p
       ((Ioo a b).indicator (fun ξ ↦ φ ξ • ContinuousLinearMap.id ℂ X))
       ((M + ⟨b - a, sub_nonneg.mpr hab⟩ * K) * C) := by
   have hi : IntegrableOn (deriv φ) (Icc a b) :=
-    Integrable.of_bound (aestronglyMeasurable_deriv φ _) K
-      (ae_restrict_of_forall_mem measurableSet_Icc hK)
-  apply (FourierMultiplierBound.localized hI hp hφ hd hi).mono
+    Integrable.of_bound (aestronglyMeasurable_deriv φ _) K hK
+  apply (FourierMultiplierBound.localized hI hp hs hφ hd hi).mono
   apply mul_le_mul_of_nonneg_right _ (by positivity)
   apply add_le_add (by exact_mod_cast hM)
-  have hb := norm_setIntegral_le_of_norm_le_const (f := fun t ↦ ‖deriv φ t‖)
-      (measure_Icc_lt_top (μ := volume)) (fun t ht ↦ by simpa using hK t ht)
-  have hn : 0 ≤ ∫ t in Icc a b, ‖deriv φ t‖ := integral_nonneg fun _ ↦ norm_nonneg _
   have hbound : (∫ t in Icc a b, ‖deriv φ t‖) ≤ (b - a) * K := by
-    simpa only [Real.norm_eq_abs, abs_of_nonneg hn, Real.volume_real_Icc,
-      max_eq_left (sub_nonneg.mpr hab), mul_comm] using hb
+    simpa [Real.volume_real_Icc_of_le hab] using
+      integral_mono_ae hi.norm (integrableOn_const (C := (K : ℝ))) hK
   exact_mod_cast hbound
 
 end TauCeti

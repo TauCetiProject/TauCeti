@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.PointModTorsio
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.Regulator.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Cokernel
 import TauCeti.GroupTheory.QuotientGroup.Index
-import TauCeti.LinearAlgebra.BilinearMap.GramCongruence
+import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!

@@ -9,17 +9,19 @@ public import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
+public import TauCeti.AlgebraicGeometry.ValuativeCriterion
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 
 /-!
 # Separated gluing along a common open
 
 Let `i : U ⟶ X` and `j : U ⟶ Y` be open immersions over `S`. The pushout glues `X` and `Y`
 along exactly `U`. If both pieces are separated over `S`, their gluing is separated over `S`
-if and only if `U ⟶ X ×_S Y` is a closed immersion. Local finite type and quasi-compactness
-pass from the two structure maps to the glued structure map, so separated schemes of finite
-type can be glued whenever their overlap is closed in their fibre product. For two affine
-charts `Spec A₁`, `Spec A₂` over `Spec R` meeting in `Spec A₁₂`, the overlap is closed as soon as
-`A₁ ⊗_R A₂ → A₁₂` is surjective (`AlgebraicGeometry.IsSeparated.pushout_desc_specMap`).
+if and only if `U ⟶ X ×_S Y` is a closed immersion. Local finite type, quasi-compactness and
+universal closedness pass from the two structure maps to the glued structure map, so separated
+schemes of finite type can be glued whenever their overlap is closed in their fibre product. For
+two affine charts `Spec A₁`, `Spec A₂` over `Spec R` meeting in `Spec A₁₂`, the overlap is closed
+as soon as `A₁ ⊗_R A₂ → A₁₂` is surjective (`AlgebraicGeometry.IsSeparated.pushout_desc_specMap`).
 
 This criterion is used to glue modifications after arranging a closed overlap. No density,
 Noetherian, or quasi-compactness hypothesis on the base is needed here.
@@ -50,17 +52,10 @@ the glued morphism `pushout.desc f g h` is separated if and only if
 theorem IsSeparated.pushout_desc_iff [IsSeparated f] [IsSeparated g] :
     IsSeparated (pushout.desc f g h) ↔ IsClosedImmersion (pullback.lift i j h) := by
   let p := pushout.desc f g h
-  -- Identify the overlap with the intersection of the charts in the glued scheme.
-  have he : (Scheme.isPullback_pushout_of_isOpenImmersion i j).isoPullback.hom ≫
-      pullback.mapDesc (pushout.inl i j) (pushout.inr i j) p =
-        pullback.lift i j h ≫ (pullback.congrHom (pushout.inl_desc f g h)
-          (pushout.inr_desc f g h)).inv := by
-    ext <;> simp [p]
-  have hclosed : IsClosedImmersion (pullback.lift i j h) ↔
-      IsClosedImmersion (pullback.mapDesc (pushout.inl i j) (pushout.inr i j) p) := by
-    rw [← MorphismProperty.cancel_right_of_respectsIso @IsClosedImmersion
-      _ (pullback.congrHom (pushout.inl_desc f g h) (pushout.inr_desc f g h)).inv,
-      ← he, MorphismProperty.cancel_left_of_respectsIso @IsClosedImmersion]
+  have sq := Scheme.isPullback_pushout_of_isOpenImmersion i j
+  have := sq.isIso_pullbackLift
+  have hclosed := IsClosedImmersion.pullbackLift_iff_mapDesc p
+    (pushout.inl_desc f g h) (pushout.inr_desc f g h) sq.w h
   constructor
   · intro hp
     have : IsSeparated p := hp
@@ -119,6 +114,15 @@ theorem QuasiCompact.pushout_desc [QuasiCompact f] [QuasiCompact g] :
   · exact (pushout.inl_desc f g h).symm ▸ (inferInstance : QuasiCompact f)
   · exact (pushout.inr_desc f g h).symm ▸ (inferInstance : QuasiCompact g)
 
+/-- Universal closedness passes to the morphism glued from two open pieces. -/
+theorem UniversallyClosed.pushout_desc [UniversallyClosed f] [UniversallyClosed g] :
+    UniversallyClosed (pushout.desc f g h) := by
+  have := QuasiCompact.pushout_desc i j f g h
+  refine UniversallyClosed.of_openCover _ (Scheme.pushoutOpenCover i j) ?_
+  rintro (_ | _)
+  · exact (pushout.inl_desc f g h).symm ▸ (inferInstance : UniversallyClosed f)
+  · exact (pushout.inr_desc f g h).symm ▸ (inferInstance : UniversallyClosed g)
+
 /-- **Two affine charts glued along a common open are separated over `R` when the overlap is
 closed in their product.** Let `f₁ : A₁ → A₁₂` and `f₂ : A₂ → A₁₂` be `R`-algebra maps whose
 `Spec`s are open immersions. If `A₁ ⊗_R A₂ → A₁₂` is surjective, so that `Spec A₁₂` is a closed
@@ -136,24 +140,6 @@ theorem IsSeparated.pushout_desc_specMap {R A₁ A₂ A₁₂ : Type u} [CommRin
         Spec.map (CommRingCat.ofHom (algebraMap R A₂))) :
     IsSeparated (pushout.desc _ _ w) := by
   refine (IsSeparated.pushout_desc_iff _ _ _ _ w).mpr ?_
-  -- Through `Spec A₁ ×_R Spec A₂ ≅ Spec (A₁ ⊗_R A₂)`, the overlap map is `Spec` of the
-  -- multiplication `A₁ ⊗_R A₂ → A₁₂`.
-  have e : pullback.lift _ _ w =
-      Spec.map (CommRingCat.ofHom
-        (Algebra.TensorProduct.lift f₁ f₂ fun _ _ ↦ .all _ _).toRingHom) ≫
-        (pullbackSpecIso R _ _).inv := by
-    apply pullback.hom_ext
-    · simp only [AlgHom.toRingHom_eq_coe, Category.assoc, limit.lift_π, PullbackCone.mk_pt,
-        PullbackCone.mk_π_app, pullbackSpecIso_inv_fst, ← Spec.map_comp]
-      congr 1
-      ext
-      simp
-    · simp only [AlgHom.toRingHom_eq_coe, Category.assoc, limit.lift_π, PullbackCone.mk_pt,
-        PullbackCone.mk_π_app, pullbackSpecIso_inv_snd, ← Spec.map_comp]
-      congr 1
-      ext
-      simp
-  rw [e, MorphismProperty.cancel_right_of_respectsIso (P := @IsClosedImmersion)]
-  exact .spec_of_surjective _ hf
+  exact IsClosedImmersion.pullbackLift_specMap f₁ f₂ hf w
 
 end AlgebraicGeometry

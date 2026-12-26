@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Sites.GlobalSections
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.Topology.Sheaves.SupportedCohomology.Module
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+public import TauCeti.Topology.Sheaves.Flasque.Locality
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Flasque
+import TauCeti.Topology.Sheaves.LocallyConstant.Basic
 
 /-!
 # Flasque sheaves of modules are acyclic, also with supports
@@ -47,6 +48,10 @@ and in higher degrees because `Extⁿ⁺¹(R_U, F)` and `Extⁿ⁺²(R_V, F)` va
   `CategoryTheory.ShortComplex.ShortExact.isFlasque_X₃_of_isFlasque`: in a short exact sequence
   `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of sheaves of `R`-modules with `F₁` flasque, sections of `F₃` lift to
   `F₂`, and `F₃` is flasque when `F₂` is;
+* `CategoryTheory.Sheaf.isFlasque_of_injective`: injective sheaves belong to the class
+  `CategoryTheory.Sheaf.isFlasque` used by adapted resolutions;
+* `CategoryTheory.Sheaf.isFlasque_X₃_of_shortExact`: the same closure under cokernels, stated for
+  the class `CategoryTheory.Sheaf.isFlasque` of flasque sheaves, as adapted resolutions use it;
 * `CategoryTheory.ShortComplex.ShortExact.map_Γ_of_isFlasque`: global sections `Γ` keep such a
   short exact sequence short exact;
 * `CategoryTheory.ShortComplex.Exact.surjective_cokernel_π_app_of_isFlasque` and
@@ -70,7 +75,7 @@ and in higher degrees because `Extⁿ⁺¹(R_U, F)` and `Extⁿ⁺²(R_V, F)` va
 public section
 
 open CategoryTheory Limits Opposite TopologicalSpace Abelian
-open TauCeti.CategoryTheory
+open TauCeti TauCeti.CategoryTheory
 
 universe u
 
@@ -110,20 +115,9 @@ sequence of sheaves of `R`-modules with `F₁` flasque, then
 theorem map_Γ_of_isFlasque
     [TopCat.Presheaf.IsFlasque S.X₁.obj] :
     (S.map (Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R))).ShortExact := by
-  obtain ⟨h, hm⟩ := (Functor.preservesFiniteLimits_iff_forall_exact_map_and_mono
-    (Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R))).1 inferInstance S hS
-  refine ShortComplex.ShortExact.mk' h hm ?_
-  -- `Γ` is the functor of sections over `X`, on which `F₂ ⟶ F₃` is surjective
-  let e := Sheaf.ΓNatIsoSheafSections (Opens.grothendieckTopology X) (ModuleCat.{u} R) isTerminalTop
   have : Epi (((sheafSections _ _).obj (Opposite.op ⊤)).map S.g) :=
     (ModuleCat.epi_iff_surjective _).2 (hS.surjective_app_of_isFlasque (Opposite.op ⊤))
-  have hg : (Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).map S.g =
-      e.hom.app _ ≫ ((sheafSections _ _).obj (Opposite.op ⊤)).map S.g ≫ e.inv.app _ := by
-    rw [← Category.assoc, ← e.hom.naturality, Category.assoc, Iso.hom_inv_id_app,
-      Category.comp_id]
-  dsimp
-  rw [hg]
-  infer_instance
+  exact hS.map_Γ_of_epi_sections isTerminalTop
 
 end CategoryTheory.ShortComplex.ShortExact
 
@@ -166,25 +160,48 @@ end CategoryTheory.ShortComplex.Exact
 
 namespace CategoryTheory.Sheaf
 
-variable {X : TopCat.{u}} {R : Type u} [CommRing R]
+variable {X : TopCat.{u}} {R : Type u}
 
-/-- An injective sheaf of `R`-modules is flasque. -/
-instance isFlasque_of_injective_moduleCat
+section Ring
+
+variable [Ring R]
+
+/-- An injective sheaf of modules over any ring is flasque. -/
+-- Prefer structural flasqueness instances before the general injective fallback.
+instance (priority := 100) isFlasque_of_injective_moduleCat
     (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) [Injective F] :
-    TopCat.Presheaf.IsFlasque F.obj where
-  -- Given `s : I(V)` and `V ≤ U`, represent `s` by `R_V ⟶ I`, extend it along the monomorphism
-  -- `R_V ⟶ R_U` using injectivity, and translate the extension back to a section.
-  epi {U V} i := by
-    rw [ModuleCat.epi_iff_surjective]
-    intro s
-    refine ⟨freeModuleYonedaSheafSectionsEquiv _ R U.unop F
-      (Injective.factorThru ((freeModuleYonedaSheafSectionsEquiv _ R V.unop F).symm s)
-        ((freeModuleYonedaSheafFunctor _ R).map i.unop)), ?_⟩
-    have h := freeModuleYonedaSheafSectionsEquiv_naturality_left _ R i.unop F
-      (Injective.factorThru ((freeModuleYonedaSheafSectionsEquiv _ R V.unop F).symm s)
-        ((freeModuleYonedaSheafFunctor _ R).map i.unop))
-    rw [Injective.comp_factorThru, LinearEquiv.apply_symm_apply] at h
-    exact h.symm
+    TopCat.Presheaf.IsFlasque F.obj := by
+  -- The equivalence sends F to F.toLocallyConstantModule. Its construction uses
+  -- PresheafOfModules.ofPresheaf, so (E.functor.obj F).val.presheaf is definitionally
+  -- F.obj ⋙ forget₂ (ModuleCat R) AddCommGrpCat.
+  let E := TopCat.sheafModuleCatEquivLocallyConstant X R
+  have : Injective (E.functor.obj F) := (E.map_injective_iff F).mpr inferInstance
+  exact (TopCat.Presheaf.isFlasque_comp_iff F.obj
+    (forget₂ (ModuleCat R) AddCommGrpCat)).mp
+      (SheafOfModules.isFlasque_of_injective (E.functor.obj F))
+
+/-- Injective sheaves of `R`-modules belong to the class `isFlasque X (ModuleCat R)`.
+This is `isFlasque_of_injective_moduleCat` in the form used by adapted resolutions. -/
+theorem isFlasque_of_injective
+    (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) (_ : Injective F) :
+    isFlasque X _ F :=
+  isFlasque_iff.mpr (isFlasque_of_injective_moduleCat F)
+
+/-- The class `isFlasque X (ModuleCat R)` of flasque sheaves of `R`-modules is closed under
+cokernels of monomorphisms: in a short exact sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` with `F₁` and `F₂`
+flasque, `F₃` is flasque. This is
+`CategoryTheory.ShortComplex.ShortExact.isFlasque_X₃_of_isFlasque` in the form required of an
+adapted class by `CategoryTheory.Functor.rightDerivedObjIsoOfResolution`. -/
+theorem isFlasque_X₃_of_shortExact
+    (S : ShortComplex (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))) (hS : S.ShortExact)
+    (h₁ : isFlasque X _ S.X₁) (h₂ : isFlasque X _ S.X₂) : isFlasque X _ S.X₃ :=
+  have : TopCat.Presheaf.IsFlasque S.X₁.obj := isFlasque_iff.mp h₁
+  have : TopCat.Presheaf.IsFlasque S.X₂.obj := isFlasque_iff.mp h₂
+  isFlasque_iff.mpr hS.isFlasque_X₃_of_isFlasque
+
+end Ring
+
+variable [CommRing R]
 
 /-- A flasque sheaf of `R`-modules has no cohomology in positive degrees over any open subset:
 `Extⁿ⁺¹(R_U, F) = 0`. -/
@@ -223,32 +240,21 @@ instance subsingleton_ext_relativeFreeModuleYonedaSheaf_succ_of_isFlasque
     (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) [TopCat.Presheaf.IsFlasque F.obj]
     {U V : Opens X} (i : U ⟶ V) (n : ℕ) :
     Subsingleton (Ext.{u} (relativeFreeModuleYonedaSheaf _ R i) F (n + 1)) := by
-  -- the long exact sequence of `0 ⟶ R_U ⟶ R_V ⟶ R_{V,U} ⟶ 0` in the first variable
-  have hS := relativeFreeModuleYonedaSequence_shortExact (Opens.grothendieckTopology X) R i
-  -- state everything in terms of the objects of this sequence, so that the rewrites below see
-  -- syntactically matching `Ext` groups
-  refine subsingleton_of_forall_eq (0 : Ext (relativeFreeModuleYonedaSequence _ R i).X₃ F (n + 1))
-    fun x ↦ ?_
-  obtain ⟨y, rfl⟩ := Ext.contravariant_sequence_exact₃ hS F x
-    ((subsingleton_ext_freeModuleYonedaSheaf_succ_of_isFlasque F V n).elim _ _) (add_comm 1 n)
   cases n with
   | zero =>
-    -- the morphism `R_U ⟶ F` underlying `y` extends to `R_V`, because `F` is flasque
+    refine RelativeExt.subsingleton_of_surjective (freeModuleYonedaSheafFunctor _ R) F i (n₀ := 0)
+      (by lia) ((surjective_precomp_mk₀_zero_iff _).2 fun y ↦ ?_)
+      (subsingleton_ext_freeModuleYonedaSheaf_succ_of_isFlasque F V 0)
+    -- the morphism `y : R_U ⟶ F` extends to `R_V`, because `F` is flasque
     obtain ⟨t, ht⟩ := (ModuleCat.epi_iff_surjective (F.obj.map i.op)).1 inferInstance
-      (freeModuleYonedaSheafSectionsEquiv _ R U F (Ext.addEquiv₀ y))
-    obtain ⟨g, hg⟩ : ∃ g : (relativeFreeModuleYonedaSequence _ R i).X₂ ⟶ F,
-        (relativeFreeModuleYonedaSequence _ R i).f ≫ g = Ext.addEquiv₀ y :=
-      ⟨(freeModuleYonedaSheafSectionsEquiv _ R V F).symm t,
-        (freeModuleYonedaSheafSectionsEquiv _ R U F).injective <|
-          (freeModuleYonedaSheafSectionsEquiv_naturality_left _ R i F _).trans <| by
-            rw [LinearEquiv.apply_symm_apply]
-            exact ht⟩
-    rw [← Ext.mk₀_addEquiv₀_apply y, ← hg, ← Ext.mk₀_comp_mk₀,
-      ← Ext.comp_assoc_of_second_deg_zero, hS.extClass_comp, Ext.zero_comp]
+      (freeModuleYonedaSheafSectionsEquiv _ R U F y)
+    refine ⟨(freeModuleYonedaSheafSectionsEquiv _ R V F).symm t,
+      (freeModuleYonedaSheafSectionsEquiv _ R U F).injective ?_⟩
+    rw [freeModuleYonedaSheafSectionsEquiv_naturality_left, LinearEquiv.apply_symm_apply, ht]
   | succ n =>
-    have : Subsingleton (Ext.{u} (relativeFreeModuleYonedaSequence _ R i).X₁ F (n + 1)) :=
-      subsingleton_ext_freeModuleYonedaSheaf_succ_of_isFlasque F U n
-    rw [Subsingleton.elim y 0, Ext.comp_zero]
+    exact RelativeExt.subsingleton_of_subsingleton (freeModuleYonedaSheafFunctor _ R) F i
+      (n₀ := n + 1) (by lia) (subsingleton_ext_freeModuleYonedaSheaf_succ_of_isFlasque F U n)
+      (subsingleton_ext_freeModuleYonedaSheaf_succ_of_isFlasque F V (n + 1))
 
 /-- A flasque sheaf of `R`-modules has no cohomology with supports in positive degrees:
 `H_Sⁿ⁺¹(W, F) = 0` for every closed `S` and open `W`. -/

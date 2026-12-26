@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.RegularValue.Rank
+public import TauCeti.Geometry.Manifold.Submersion.Pullback
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
 
@@ -23,7 +24,12 @@ space of a common level requires regularity and a compatible level-submanifold s
 parametrization satisfying the hypotheses described below:
 
 * if `df_x` vanishes on a coisotropic subspace `W` of `T_x M`, then `X_f(x) ∈ W`
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero`);
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero`).
+  This implication also holds in infinite dimension, where the field vanishes at points with
+  noninvertible flat map;
+* at a point where a submersion has coisotropic kernel, pullbacks of arbitrary functions
+  have vertical Hamiltonian vector fields and Poisson-commute there, also in infinite
+  dimension (`TauCeti.SmoothTwoForm.IsNondegenerate.poissonBracket_comp_eq_zero_of_isCoisotropic`);
 * the symplectic complement of `ker dF_x` is the span of the vectors `X_{F_i}(x)`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.orthogonal_ker_mfderiv`), at every point where `F` is
   differentiable;
@@ -38,9 +44,15 @@ parametrization satisfying the hypotheses described below:
 * functions whose differentials at `x` vanish on `ker dF_x`, such as functions of `F`, then
   Poisson-commute at `x` as well
   (`TauCeti.SmoothTwoForm.IsNondegenerate.poissonBracket_eq_zero_of_ker_le`);
-* linear combinations `v ⬝ᵥ F` of functions that pairwise Poisson-commute at `x` and are
-  differentiable there Poisson-commute at `x`, for any two-form `σ`
-  (`TauCeti.SmoothTwoForm.poissonBracket_dotProduct_eq_zero`);
+* linear combinations `v ⬝ᵥ F`, and more generally functions `φ ∘ F` with `φ` differentiable at
+  `F x`, of functions that pairwise Poisson-commute at `x` and are differentiable there
+  Poisson-commute at `x`, for any two-form `σ`
+  (`TauCeti.SmoothTwoForm.poissonBracket_dotProduct_eq_zero` and
+  `TauCeti.SmoothTwoForm.poissonBracket_comp_eq_zero`);
+* a smooth `F` whose components pairwise Poisson-commute everywhere is a **momentum map**
+  (`TauCeti.SmoothTwoForm.IsMomentumMap`), as is the map `F` of a completely integrable system,
+  and smooth functions `ψ ∘ F` of a momentum map are again momentum maps
+  (`TauCeti.SmoothTwoForm.IsMomentumMap.comp_left`);
 * the rank of `F` at `x` (`TauCeti.mfderivRank`, the dimension of the image of `dF_x`) is the
   dimension of the span of the `X_{F_i}(x)`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.mfderivRank_eq_finrank_span_hamiltonianVectorField`), so
@@ -75,6 +87,8 @@ Liouville–Arnold theorem, are Lagrangian.
   Mathematics 60, Springer, 1989, Section 49.
 * A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
   Springer, 2001, Section 18.
+* Á. Pelayo and S. Vu Ngoc, *Symplectic theory of completely integrable Hamiltonian systems*,
+  Bull. Amer. Math. Soc. (N.S.) 48 (2011), 409–455 (the momentum map of an integrable system).
 -/
 
 public section
@@ -106,26 +120,116 @@ theorem poissonBracket_dotProduct_eq_zero {ι : Type*} [Fintype ι] {F : M → �
   simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
     SmoothForm.bilinFormAt_apply, ← poissonBracket_def, hcomm, smul_zero, Finset.sum_const_zero]
 
+/-- **Functions of Poisson-commuting functions Poisson-commute.** If `F` is differentiable at `x`
+and the `Fᵢ` pairwise Poisson-commute at `x`, then so do `φ ∘ F` and `φ' ∘ F` for any functions
+`φ` and `φ'` on `ℝ^ι` differentiable at `F x`. At `x` they have the Hamiltonian vectors of linear
+combinations of the `Fᵢ`. -/
+theorem poissonBracket_comp_eq_zero {ι : Type*} [Fintype ι] {F : M → ι → ℝ} {x : M}
+    (hF : MDifferentiableAt I 𝓘(ℝ, ι → ℝ) F x)
+    (hcomm : ∀ i j, σ.poissonBracket (F · i) (F · j) x = 0) {φ φ' : (ι → ℝ) → ℝ}
+    (hφ : DifferentiableAt ℝ φ (F x)) (hφ' : DifferentiableAt ℝ φ' (F x)) :
+    σ.poissonBracket (φ ∘ F) (φ' ∘ F) x = 0 := by
+  classical
+  -- At `x`, `φ ∘ F` has the differential of `dφ_{F x} ∘ F`, which is the combination `c ⬝ᵥ F` with
+  -- `cᵢ = dφ_{F x}(eᵢ)`, so it has the same Hamiltonian vector at `x`.
+  have hX {φ : (ι → ℝ) → ℝ} (hφ : DifferentiableAt ℝ φ (F x)) :
+      σ.hamiltonianVectorField (φ ∘ F) x = σ.hamiltonianVectorField
+        (fun y ↦ (fun i ↦ fderiv ℝ φ (F x) fun j ↦ if i = j then 1 else 0) ⬝ᵥ F y) x := by
+    have hL : (fun y ↦ (fun i ↦ fderiv ℝ φ (F x) fun j ↦ if i = j then 1 else 0) ⬝ᵥ F y) =
+        fderiv ℝ φ (F x) ∘ F := funext fun y ↦
+      (((fderiv ℝ φ (F x) : (ι → ℝ) →ₗ[ℝ] ℝ).pi_apply_eq_sum_univ (F y)).trans
+        (dotProduct_comm _ _)).symm
+    rw [hL]
+    exact hamiltonianVectorField_comp_eq_of_mvfderiv_eq hF hφ.mdifferentiableAt
+      (fderiv ℝ φ (F x)).differentiableAt.mdifferentiableAt
+      (by rw [mvfderiv_eq_fderiv, mvfderiv_eq_fderiv, ContinuousLinearMap.fderiv])
+  rw [poissonBracket_def, hX hφ, hX hφ', ← poissonBracket_def]
+  exact poissonBracket_dotProduct_eq_zero (mdifferentiableAt_pi_space.1 hF) hcomm _ _
+
 end LinearCombination
+
+/-! ### Momentum maps -/
+
+section MomentumMap
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M] {σ : SmoothTwoForm I M} {ι : Type*} [Fintype ι] {F : M → ι → ℝ}
+
+/-- `F : M → (ι → ℝ)` is a **momentum map** for the two-form `σ` when it is smooth and its
+components `Fᵢ` pairwise Poisson-commute. This is the momentum map of the theory of integrable
+systems: the map `F` of a completely integrable system, whose components are the integrals of the
+system, is one (`TauCeti.SmoothTwoForm.IsIntegrableSystem.isMomentumMap`). No action is given. For
+a map valued in the dual of a Lie algebra `𝔤`, for a given infinitesimal action of `𝔤`, use
+`TauCeti.SmoothTwoForm.IsMomentMap` instead. -/
+structure IsMomentumMap (σ : SmoothTwoForm I M) (F : M → ι → ℝ) : Prop where
+  /-- A momentum map is smooth. -/
+  contMDiff : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ F
+  /-- The components of a momentum map Poisson-commute pairwise. -/
+  poissonBracket_eq_zero : ∀ i j x, σ.poissonBracket (F · i) (F · j) x = 0
+
+/-- **Smooth functions of a momentum map form a momentum map.** If `ψ` is smooth at every value
+of a momentum map `F`, then `ψ ∘ F` is a momentum map. -/
+theorem IsMomentumMap.comp_left (h : σ.IsMomentumMap F) {κ : Type*} [Fintype κ]
+    {ψ : (ι → ℝ) → κ → ℝ} (hψ : ∀ x, ContDiffAt ℝ ∞ ψ (F x)) : σ.IsMomentumMap (ψ ∘ F) where
+  contMDiff x := (hψ x).comp_contMDiffAt (h.contMDiff x)
+  poissonBracket_eq_zero a b x := by
+    have hψx : DifferentiableAt ℝ ψ (F x) := (hψ x).differentiableAt (by simp)
+    exact poissonBracket_comp_eq_zero ((h.contMDiff x).mdifferentiableAt (by simp))
+      (h.poissonBracket_eq_zero · · x) (differentiableAt_pi.1 hψx a)
+      (differentiableAt_pi.1 hψx b)
+
+end MomentumMap
 
 namespace IsNondegenerate
 
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M] {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
   {ι : Type*} [Fintype ι] {F : M → ι → ℝ} {x : M}
 
 include hσ
 
 /-- If the differential of `f` at `x` vanishes on a coisotropic subspace `W` of `T_x M`, then the
-Hamiltonian vector field of `f` at `x` lies in `W`: `σ(X_f, v) = df(v)` vanishes for `v ∈ W`, so
-`X_f ∈ W^σ ⊆ W`. -/
+Hamiltonian vector field of `f` at `x` lies in `W`. If the flat map is invertible, then
+`σ(X_f, v) = df(v)` vanishes for `v ∈ W`, so `X_f ∈ W^σ ⊆ W`. Otherwise `X_f = 0`. -/
 theorem hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero {f : M → ℝ}
     {W : Submodule ℝ (TangentSpace I x)} (hW : (hσ.symplecticFormAt x).IsCoisotropic W)
-    (hf : ∀ v ∈ W, mvfderiv I f x v = 0) : σ.hamiltonianVectorField f x ∈ W :=
-  hσ.mem_of_forall_eval₂_eq_zero_of_isCoisotropic hW fun w hw ↦ by
-    rw [hσ.eval₂_hamiltonianVectorField]
-    exact hf w hw
+    (hf : ∀ v ∈ W, mvfderiv I f x v = 0) : σ.hamiltonianVectorField f x ∈ W := by
+  by_cases h : (σ.flat x).IsInvertible
+  · exact hσ.mem_of_forall_eval₂_eq_zero_of_isCoisotropic hW fun w hw ↦
+      (eval₂_hamiltonianVectorField_of_isInvertible h f w).trans (hf w hw)
+  rw [hamiltonianVectorField_eq_zero_of_not_isInvertible_flat h]
+  exact W.zero_mem
+
+section Submersion
+
+variable {E' H' B : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+  [TopologicalSpace B] [ChartedSpace H' B] {π : M → B}
+
+/-- Where `π` is a submersion with coisotropic kernel, the Hamiltonian vector of any
+pullback through `π` is vertical. -/
+theorem hamiltonianVectorField_comp_mem_ker_mfderiv_of_isCoisotropic
+    (hπ : Manifold.IsSubmersionAt I J 1 π x)
+    (hW : (hσ.symplecticFormAt x).IsCoisotropic (mfderiv I J π x).ker) (g : B → ℝ) :
+    σ.hamiltonianVectorField (g ∘ π) x ∈ (mfderiv I J π x).ker :=
+  hσ.hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero hW fun _ hv ↦
+    hπ.mvfderiv_comp_eq_zero g (LinearMap.mem_ker.mp hv)
+
+/-- Where `π` is a submersion with coisotropic kernel, any two pullbacks through `π`
+Poisson-commute at the point, even for singular base functions. -/
+theorem poissonBracket_comp_eq_zero_of_isCoisotropic
+    (hπ : Manifold.IsSubmersionAt I J 1 π x)
+    (hW : (hσ.symplecticFormAt x).IsCoisotropic (mfderiv I J π x).ker) (g k : B → ℝ) :
+    σ.poissonBracket (g ∘ π) (k ∘ π) x = 0 := by
+  rw [σ.poissonBracket_eq_mvfderiv]
+  exact hπ.mvfderiv_comp_eq_zero g (LinearMap.mem_ker.mp
+    (hσ.hamiltonianVectorField_comp_mem_ker_mfderiv_of_isCoisotropic hπ hW k))
+
+end Submersion
+
+variable [FiniteDimensional ℝ E]
 
 /-! ### The symplectic complement of the derivative kernel -/
 

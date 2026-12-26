@@ -7,8 +7,12 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Algebra.Basic
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Module.Finite.Dual
+import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
@@ -32,23 +36,46 @@ maps exactly the maximal ideal of `ℤ_[p]` into the open unit ball
 (`PadicInt.norm_coe_ringHom_lt_one_iff`); together with the norm bound, this is the hypothesis under
 which formal and normed Weierstrass degrees over `ℤ_[p]` are compared. A `ℚ_[p]`-linear form bounded
 by `r` on a set is bounded by `r` on its `ℤ_[p]`-span
-(`PadicInt.norm_apply_le_of_mem_span_subring`).
+(`PadicInt.norm_apply_le_of_mem_span_subring`). The image of `ℤ_[p]` is a neighbourhood of zero in
+`ℚ_[p]` (`PadicInt.range_algebraMap_mem_nhds_zero`), and `0` is a limit of the powers of `p`
+(`PadicInt.zero_mem_closure_algebraMap_image_powers`).
 
 For a `ℚ_[p]`-algebra `K`, the composite structure map
 `TauCeti.padicIntAlgebraMap p K : ℤ_[p] →+* K` is injective when `K` is nontrivial, and continuous
 when the structure map `ℚ_[p] → K` is; in a nontrivial `K` the prime `p` is nonzero
-(`TauCeti.natCast_p_ne_zero`). For a seminormed `ℚ_[p]`-algebra `K`, it scales norms
-by `‖(1 : K)‖` (`TauCeti.norm_padicIntAlgebraMap_eq_mul_norm_one`) and is bounded
+(`TauCeti.natCast_p_ne_zero`, and `TauCeti.neZero_natCast_p` as a `NeZero` fact). For a seminormed
+`ℚ_[p]`-algebra `K`, it scales norms by `‖(1 : K)‖`
+(`TauCeti.norm_padicIntAlgebraMap_eq_mul_norm_one`) and is bounded
 (`TauCeti.exists_norm_padicIntAlgebraMap_le`), and when `‖1‖ ≤ 1`
 (including the zero seminorm) it maps `ℤ_[p]` into the closed unit ball of `K`; when `‖1‖ = 1` it
 is an isometry (`TauCeti.isometry_padicIntAlgebraMap`; `PadicInt.norm_algebraMap` for the structure
 map of a compatible `ℤ_[p]`-algebra), the norm of a natural number in `K` is its
-`p`-adic norm (`TauCeti.norm_natCast_eq_norm_padic`), so `p` itself has norm `p⁻¹`
-(`TauCeti.norm_natCast_p`) and satisfies `(1 : ℝ) < p` (`TauCeti.one_lt_natCast_p`), any element
-of `K` is carried into the closed unit ball by some power of `p`
-(`TauCeti.exists_pow_mul_norm_le_one`), and a nonzero integer `n` has norm at least
-`1 / |n|` in `K` (`TauCeti.inv_abs_le_norm_intCast`; for natural numbers in a normed division
-ring, `TauCeti.norm_inv_natCast_le` states `‖1 / n‖ ≤ n`).
+`p`-adic norm (`TauCeti.norm_natCast_eq_norm_padic`; for a product of nonzero natural numbers it
+is `p ^ (-∑ v_p)`, `TauCeti.norm_natCast_prod_eq_rpow_neg_sum`, and multiplying by a natural number
+`n` multiplies norms by `‖n‖_p`, `TauCeti.norm_natCast_mul`), so `p` itself has norm `p⁻¹`
+(`TauCeti.norm_natCast_p`), less than one (`TauCeti.norm_natCast_p_lt_one`), and satisfies
+`(1 : ℝ) < p` (`TauCeti.one_lt_natCast_p`; the powers `p ^ (-m)` tend to zero by
+`TauCeti.tendsto_inv_natCast_p_pow`), any element of `K` is carried into the closed unit
+ball by some power of `p` (`TauCeti.exists_pow_mul_norm_le_one`), and a nonzero integer
+`n` has norm at least `1 / |n|` in `K` (`TauCeti.inv_abs_le_norm_intCast`; so distinct natural
+numbers below `N` are at least `1 / N` apart,
+`TauCeti.inv_natCast_le_norm_natCast_sub_natCast`; for natural numbers in a normed division ring,
+`TauCeti.norm_inv_natCast_le` states `‖1 / n‖ ≤ n`). In a normed division
+ring over `ℚ_[p]`, if `x ^ N p ^ (-m)` is a principal unit then `‖x‖ ^ N = ‖p‖ ^ m`
+(`TauCeti.norm_zpow_natCast_eq_norm_natCast_zpow_of_norm_pow_mul_zpow_sub_one_lt_one`).
+
+In such an algebra a natural number prime to `p` has norm `1`
+(`TauCeti.norm_natCast_eq_one_of_not_dvd`), a nonzero integer `z` has norm `p⁻¹ ^ v_p(z)`
+(`TauCeti.norm_natCast_eq_inv_pow_factorization`,
+`TauCeti.norm_intCast_eq_inv_pow_factorization`), and natural numbers congruent modulo
+`p ^ m` are within `p ^ (-m)` (`Nat.ModEq.norm_natCast_sub_natCast_le`). In a normed
+division algebra the same holds for their integer powers when they are prime to `p`
+(`Nat.ModEq.norm_natCast_zpow_sub_natCast_zpow_le`).
+
+On the closed unit ball of an ultrametric seminormed `ℚ_[p]`-algebra, with no condition on
+`‖(1 : R)‖`, the `p ^ m`-th powers of commuting elements `x` and `y` satisfy
+`‖x ^ p ^ m - y ^ p ^ m‖ ≤ max (‖x - y‖ ^ 2) (p ^ (-m))`
+(`TauCeti.norm_pow_prime_pow_sub_pow_prime_pow_le`).
 
 In any seminormed `ℚ_p`-algebra, `‖p‖` is a lower bound for the norm of a positive natural number
 below `p²` (`TauCeti.norm_natCast_p_le_of_lt_sq`) and for the norm of a product of positive
@@ -82,6 +109,36 @@ theorem one_lt_natCast_p {p : ℕ} [Fact (Nat.Prime p)] : (1 : ℝ) < p :=
 /-- For a prime `p`, `(0 : ℝ) < (p : ℝ)`. -/
 theorem natCast_p_pos {p : ℕ} [Fact (Nat.Prime p)] : (0 : ℝ) < p :=
   zero_lt_one.trans one_lt_natCast_p
+
+/-- For a prime `p`, the real numbers `p ^ (-m)` tend to zero. -/
+theorem tendsto_inv_natCast_p_pow (p : ℕ) [Fact (Nat.Prime p)] :
+    Filter.Tendsto (fun m : ℕ ↦ ((p : ℝ)⁻¹) ^ m) Filter.atTop (nhds 0) :=
+  tendsto_pow_atTop_nhds_zero_of_lt_one (inv_nonneg.mpr natCast_p_pos.le)
+    (inv_lt_one_of_one_lt₀ one_lt_natCast_p)
+
+/-- On the closed unit ball of an ultrametric `ℚ_[p]`-algebra, the `p ^ m`-th powers of commuting
+elements `x` and `y` differ by at most the larger of `‖x - y‖ ^ 2` and `p ^ (-m)`. -/
+theorem norm_pow_prime_pow_sub_pow_prime_pow_le (p : ℕ) [hp : Fact p.Prime] {R : Type*}
+    [SeminormedRing R] [NormedAlgebra ℚ_[p] R] [IsUltrametricDist R] {x y : R} (hxy : Commute x y)
+    (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) (m : ℕ) :
+    ‖x ^ p ^ m - y ^ p ^ m‖ ≤ max (‖x - y‖ ^ 2) (((p : ℝ)⁻¹) ^ m) := by
+  have hsub : ‖x - y‖ ≤ 1 := (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le hx hy)
+  obtain rfl | hm := eq_or_ne m 0
+  · rw [pow_zero, pow_one, pow_one, pow_zero]
+    exact hsub.trans (le_max_right _ _)
+  have hq : 1 < p ^ m := Nat.one_lt_pow hm hp.out.one_lt
+  obtain ⟨n, hn⟩ : ∃ n, p ^ m = n + 1 + 1 := ⟨p ^ m - 2, by omega⟩
+  -- The first-order term is `p ^ m` times an element of the closed unit ball.
+  have hlin : ‖((n + 1 + 1 : ℕ) : R) * y ^ (n + 1) * (x - y)‖ ≤ ((p : ℝ)⁻¹) ^ m := by
+    rw [← hn, mul_assoc, Nat.cast_pow, ← map_natCast (algebraMap ℚ_[p] R), ← map_pow,
+      ← Algebra.smul_def, norm_smul, norm_pow, Padic.norm_p]
+    refine mul_le_of_le_one_right (by positivity) ((norm_mul_le _ _).trans ?_)
+    exact (mul_le_mul ((norm_pow_le' y n.succ_pos).trans (pow_le_one₀ (norm_nonneg _) hy)) hsub
+      (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)
+  rw [hn, ← sub_add_cancel (x ^ (n + 1 + 1) - y ^ (n + 1 + 1))
+    (((n + 1 + 1 : ℕ) : R) * y ^ (n + 1) * (x - y))]
+  exact (IsUltrametricDist.norm_add_le_max _ _).trans
+    (max_le_max (norm_pow_sub_pow_sub_mul_le_sq hxy hx hy (n + 1)) (hn ▸ hlin))
 
 /-- The scalar action of `ℤ_[p]` on `ℚ_[p]` is multiplication by the inclusion, so it multiplies
 norms. This also provides the contractive action `IsBoundedSMul ℤ_[p] ℚ_[p]`. -/
@@ -119,6 +176,17 @@ embedding. -/
 theorem isEmbedding_algebraMap : Topology.IsEmbedding (algebraMap ℤ_[p] ℚ_[p]) := by
   rw [algebraMap_eq_coe_ringHom]
   exact isEmbedding_coe_ringHom
+
+/-- The image of `ℤ_[p]` is a neighbourhood of zero in `ℚ_[p]`. -/
+theorem range_algebraMap_mem_nhds_zero :
+    Set.range (algebraMap ℤ_[p] ℚ_[p]) ∈ nhds (0 : ℚ_[p]) :=
+  isOpenEmbedding_coe.isOpen_range.mem_nhds ⟨0, by simp⟩
+
+/-- `0` is a limit of powers of `p` in `ℚ_[p]`. -/
+theorem zero_mem_closure_algebraMap_image_powers :
+    (0 : ℚ_[p]) ∈ closure (algebraMap ℤ_[p] ℚ_[p] '' Submonoid.powers (p : ℤ_[p])) :=
+  mem_closure_of_tendsto (tendsto_pow_atTop_nhds_zero_of_norm_lt_one Padic.norm_p_lt_one)
+    (Filter.Eventually.of_forall fun n ↦ ⟨(p : ℤ_[p]) ^ n, ⟨n, rfl⟩, by simp⟩)
 
 /-- A `ℚ_[p]`-linear form whose values on a set `s` have absolute value at most `r` has values of
 absolute value at most `r` on the whole `ℤ_[p]`-span of `s`, by the ultrametric inequality. -/
@@ -178,6 +246,10 @@ theorem natCast_p_ne_zero [Nontrivial K] : (p : K) ≠ 0 := by
   rw [← map_natCast (algebraMap ℚ_[p] K)]
   exact (map_ne_zero _).mpr (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
 
+/-- In a nontrivial `ℚ_p`-algebra, the prime `p` is nonzero, as a `NeZero` fact. It is not a global
+instance; files that need it enable it with `attribute [local instance]`. -/
+theorem neZero_natCast_p [Nontrivial K] : NeZero (p : K) := ⟨natCast_p_ne_zero⟩
+
 end Algebra
 
 section NormedAlgebra
@@ -224,9 +296,91 @@ norm. -/
 theorem norm_natCast_eq_norm_padic [NormOneClass K] (m : ℕ) : ‖(m : K)‖ = ‖(m : ℚ_[p])‖ := by
   rw [← map_natCast (algebraMap ℚ_[p] K), norm_algebraMap']
 
+/-- Multiplying by a natural number `n` in a seminormed `ℚ_p`-algebra multiplies norms by the
+`p`-adic norm of `n`. -/
+theorem norm_natCast_mul (n : ℕ) (z : K) : ‖(n : K) * z‖ = ‖(n : ℚ_[p])‖ * ‖z‖ := by
+  rw [← map_natCast (algebraMap ℚ_[p] K), ← Algebra.smul_def, norm_smul]
+
+/-- The norm of a product of nonzero natural numbers in a seminormed `ℚ_p`-algebra with
+`‖1‖ = 1` is `p ^ (-∑ v_p)`. -/
+theorem norm_natCast_prod_eq_rpow_neg_sum [NormOneClass K] {ι : Type*} [Fintype ι] {L : ι → ℕ}
+    (hL : ∀ i, L i ≠ 0) :
+    ‖((∏ i, L i : ℕ) : K)‖ = (p : ℝ) ^ (-∑ i, (padicValNat p (L i) : ℝ)) := by
+  rw [norm_natCast_eq_norm_padic (p := p), Nat.cast_prod, norm_prod, ← Finset.sum_neg_distrib,
+    Real.rpow_sum_of_pos natCast_p_pos]
+  exact Finset.prod_congr rfl fun i _ ↦ Padic.norm_natCast_eq_rpow (hL i)
+
 /-- In a seminormed `ℚ_p`-algebra with `‖1‖ = 1`, the prime `p` has norm `p⁻¹`. -/
 theorem norm_natCast_p [NormOneClass K] : ‖(p : K)‖ = (p : ℝ)⁻¹ := by
   rw [norm_natCast_eq_norm_padic (p := p), Padic.norm_p]
+
+/-- In a seminormed `ℚ_p`-algebra with `‖1‖ = 1`, the prime `p` has norm less than one. -/
+theorem norm_natCast_p_lt_one [NormOneClass K] : ‖(p : K)‖ < 1 := by
+  rw [norm_natCast_p]
+  exact inv_lt_one_of_one_lt₀ one_lt_natCast_p
+
+/-- If `x ^ N p ^ (-m)` is a principal unit of a normed division ring over `ℚ_[p]`, that is,
+`‖x ^ N p ^ (-m) - 1‖ < 1`, then `‖x‖ ^ N = ‖p‖ ^ m`. -/
+theorem norm_zpow_natCast_eq_norm_natCast_zpow_of_norm_pow_mul_zpow_sub_one_lt_one
+    {L : Type*} [NormedDivisionRing L] [NormedAlgebra ℚ_[p] L] {x : L} {N : ℕ} {m : ℤ}
+    (h : ‖x ^ N * (p : L) ^ (-m) - 1‖ < 1) : ‖x‖ ^ (N : ℤ) = ‖(p : L)‖ ^ m := by
+  have : IsUltrametricDist L := IsUltrametricDist.of_normedAlgebra ℚ_[p]
+  have hu : ‖x ^ N * (p : L) ^ (-m)‖ = 1 :=
+    norm_eq_one_of_norm_one_sub_lt_one (by rwa [norm_sub_rev])
+  rw [norm_mul, norm_pow, norm_zpow, zpow_neg,
+    mul_inv_eq_one₀ (zpow_ne_zero _ (norm_ne_zero_iff.mpr natCast_p_ne_zero))] at hu
+  rw [zpow_natCast, hu]
+
+/-- A natural number not divisible by `p` has norm one in a seminormed `ℚ_p`-algebra with
+`‖1‖ = 1`. -/
+theorem norm_natCast_eq_one_of_not_dvd [NormOneClass K] {n : ℕ} (hn : ¬ p ∣ n) :
+    ‖(n : K)‖ = 1 := by
+  rw [norm_natCast_eq_norm_padic (p := p), Padic.norm_natCast_eq_one_iff]
+  exact (Fact.out : p.Prime).coprime_iff_not_dvd.mpr hn
+
+/-- For `q` not divisible by `p`, a quotient `s / q` of natural numbers has norm at most one in a
+normed division ring over `ℚ_[p]`: it is a `p`-adic integer. -/
+theorem norm_natCast_div_natCast_le_one_of_not_dvd {L : Type*} [NormedDivisionRing L]
+    [NormedAlgebra ℚ_[p] L] {q : ℕ} (hq : ¬ p ∣ q) (s : ℕ) : ‖(s / q : L)‖ ≤ 1 := by
+  rw [norm_div, norm_natCast_eq_one_of_not_dvd hq, div_one, norm_natCast_eq_norm_padic (p := p)]
+  simpa using Padic.norm_int_le_one (p := p) s
+
+/-- A nonzero natural number `m` has norm `p⁻¹ ^ v_p(m)` in a seminormed `ℚ_p`-algebra with
+`‖1‖ = 1`. -/
+theorem norm_natCast_eq_inv_pow_factorization [NormOneClass K] {m : ℕ} (hm : m ≠ 0) :
+    ‖(m : K)‖ = (p : ℝ)⁻¹ ^ m.factorization p := by
+  have hp : p.Prime := Fact.out
+  have hlt : ‖(p : ℚ_[p])‖ < 1 := by
+    rw [Padic.norm_p]
+    exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.one_lt)
+  rw [norm_natCast_eq_norm_padic (p := p), norm_natCast_eq_pow_multiplicity hp hlt hm,
+    Nat.multiplicity_eq_factorization hp, Padic.norm_p]
+
+/-- A nonzero integer `z` has norm `p⁻¹ ^ v_p(|z|)` in a seminormed `ℚ_p`-algebra with
+`‖1‖ = 1`. -/
+theorem norm_intCast_eq_inv_pow_factorization [NormOneClass K] {z : ℤ} (hz : z ≠ 0) :
+    ‖(z : K)‖ = (p : ℝ)⁻¹ ^ z.natAbs.factorization p := by
+  rw [← norm_natCast_eq_inv_pow_factorization (K := K) (Int.natAbs_ne_zero.mpr hz)]
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg z <;> simp
+
+/-- Natural numbers congruent modulo `p ^ m` are within `p ^ (-m)` in a seminormed `ℚ_p`-algebra
+with `‖1‖ = 1`. -/
+theorem _root_.Nat.ModEq.norm_natCast_sub_natCast_le [NormOneClass K] {a b m : ℕ}
+    (h : a ≡ b [MOD p ^ m]) : ‖(a : K) - (b : K)‖ ≤ ((p : ℝ)⁻¹) ^ m := by
+  have hdvd : ((p ^ m : ℕ) : ℤ) ∣ (a : ℤ) - b := Nat.modEq_iff_dvd.mp h.symm
+  have hle := (Padic.norm_int_le_pow_iff_dvd (p := p) ((a : ℤ) - b) m).mpr (by exact_mod_cast hdvd)
+  rw [← map_natCast (algebraMap ℚ_[p] K) a, ← map_natCast (algebraMap ℚ_[p] K) b, ← map_sub,
+    norm_algebraMap']
+  simpa using hle
+
+/-- For natural numbers prime to `p` and congruent modulo `p ^ m`, the `k`-th powers are within
+`p ^ (-m)` for every integer `k`. -/
+theorem _root_.Nat.ModEq.norm_natCast_zpow_sub_natCast_zpow_le {L : Type*} [NormedDivisionRing L]
+    [NormedAlgebra ℚ_[p] L] {a b m : ℕ} (h : a ≡ b [MOD p ^ m]) (ha : ¬ p ∣ a) (hb : ¬ p ∣ b)
+    (k : ℤ) : ‖(a : L) ^ k - (b : L) ^ k‖ ≤ ((p : ℝ)⁻¹) ^ m :=
+  have : IsUltrametricDist L := .of_normedAlgebra ℚ_[p]
+  (norm_zpow_sub_zpow_le_norm_sub (norm_natCast_eq_one_of_not_dvd ha)
+    (norm_natCast_eq_one_of_not_dvd hb) k).trans h.norm_natCast_sub_natCast_le
 
 /-- Every positive natural number strictly below `p²` has norm at least `‖(p : K)‖` in a
 seminormed `ℚ_p`-algebra `K`. -/
@@ -283,6 +437,20 @@ theorem inv_abs_le_norm_intCast (p : ℕ) [Fact (Nat.Prime p)] {K : Type*} [Semi
     [NormedAlgebra ℚ_[p] K] [NormOneClass K] (n : ℤ) : (|n| : ℝ)⁻¹ ≤ ‖(n : K)‖ := by
   rw [← norm_natAbs n, norm_natCast_eq_norm_padic (p := p), ← Int.cast_abs, ← Nat.cast_natAbs]
   exact Padic.inv_natCast_le_norm_natCast n.natAbs
+
+/-- In a seminormed `ℚ_p`-algebra with `‖1‖ = 1`, two distinct natural numbers below `N` are at
+least `1 / N` apart. -/
+theorem inv_natCast_le_norm_natCast_sub_natCast (p : ℕ) [Fact (Nat.Prime p)] {K : Type*}
+    [SeminormedRing K] [NormedAlgebra ℚ_[p] K] [NormOneClass K] {N i j : ℕ} (hi : i < N)
+    (hj : j < N) (hij : i ≠ j) : (N : ℝ)⁻¹ ≤ ‖(i : K) - j‖ := by
+  have hij' : (i : ℤ) - j ≠ 0 := sub_ne_zero.2 fun h ↦ hij (by exact_mod_cast h)
+  have h := inv_abs_le_norm_intCast p (K := K) ((i : ℤ) - j)
+  push_cast at h
+  refine le_trans (inv_anti₀ (by exact_mod_cast abs_pos.2 hij') ?_) h
+  have : |(i : ℤ) - j| ≤ N := by
+    rw [abs_le]
+    constructor <;> omega
+  exact_mod_cast this
 
 /-- In a normed division ring that is a normed `ℚ_p`-algebra, `‖1 / n‖ ≤ n`: the inverse form of
 `Padic.inv_natCast_le_norm_natCast`. For `n = 0` the left side is `0`. -/

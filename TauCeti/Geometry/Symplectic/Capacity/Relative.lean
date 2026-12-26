@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Capacity.HoferZehnder
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Geometry.Symplectic.Manifold.Rescale
 
@@ -205,12 +205,12 @@ theorem isRelContractibleHZAdmissible_zero (hV : ∃ U : Set M, IsOpen U ∧ U.N
     have hX : σ.hamiltonianVectorField (0 : M → ℝ) = 0 := hamiltonianVectorField_const σ 0
     exact hγ.apply_eq_of_forall_eq_zero (fun u ↦ by rw [hX]; rfl) 0 t
 
-/-- **Approximating a finite relative capacity.** If `V` contains a nonempty open set and
-`c°_HZ(V, Z)` in `W` is finite, then for every `ε > 0` some `(V, Z)`-admissible Hamiltonian in `W`
-has maximum greater than `c°_HZ(V, Z) - ε`. -/
+/-- **Approximating a finite relative capacity.** If `V` contains a nonempty open set, then for
+every `ε > 0` some `(V, Z)`-admissible Hamiltonian in `W` has maximum greater than
+`c°_HZ(V, Z) - ε`. An infinite capacity is read as the real number `0` here, so the statement says
+nothing about large maxima in that case. -/
 theorem exists_isRelContractibleHZAdmissible_lt_iSup
     (hV : ∃ U : Set M, IsOpen U ∧ U.Nonempty ∧ U ⊆ V)
-    (hc : σ.relContractibleHZCapacity W V Z ≠ (∞ : ℝ≥0∞))
     {ε : ℝ} (hε : 0 < ε) :
     ∃ G, σ.IsRelContractibleHZAdmissible W V Z G ∧
       (σ.relContractibleHZCapacity W V Z).toReal - ε < ⨆ x, G x := by
@@ -221,7 +221,7 @@ theorem exists_isRelContractibleHZAdmissible_lt_iSup
     calc ENNReal.ofReal ((σ.relContractibleHZCapacity W V Z).toReal - ε)
         < ENNReal.ofReal (σ.relContractibleHZCapacity W V Z).toReal :=
           (ENNReal.ofReal_lt_ofReal_iff (by linarith)).2 (by linarith)
-      _ = σ.relContractibleHZCapacity W V Z := ENNReal.ofReal_toReal hc
+      _ ≤ σ.relContractibleHZCapacity W V Z := ENNReal.ofReal_toReal_le
   rw [relContractibleHZCapacity_def] at hlt
   obtain ⟨G, hG⟩ := lt_iSup_iff.1 hlt
   obtain ⟨hGadm, hGlt⟩ := lt_iSup_iff.1 hG

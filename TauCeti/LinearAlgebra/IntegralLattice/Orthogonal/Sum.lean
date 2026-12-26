@@ -53,6 +53,8 @@ The radical is the product of the component radicals, and the signature is compo
   `O(L ⊕ M)`.
 * `TauCeti.IntegralLattice.Isometry.exists_eq_orthogonalSum`: an isometry `L ⊕ M → L' ⊕ M'`
   mapping `L` into `L'` and `M` into `M'` is an orthogonal sum of isometries.
+* `TauCeti.IntegralLattice.Isometry.exists_eq_orthogonalSum_of_map_range_le`: the same, for an
+  isometry mapping the copy of `L` into the copy of `L'` and the copy of `M` into that of `M'`.
 
 ## References
 
@@ -257,6 +259,15 @@ theorem integralForm_orthogonalSum (L : IntegralLattice V) (M : IntegralLattice 
     orthogonalSumFst_apply, orthogonalSumSnd_apply, coe_orthogonalSumCarrierEquiv_fst,
     coe_orthogonalSumCarrierEquiv_snd]
 
+/-- The integral form on two pairs transported to an orthogonal sum is componentwise. -/
+theorem integralForm_orthogonalSumCarrierEquiv_symm (L : IntegralLattice V)
+    (M : IntegralLattice W) (p q : L × M) :
+    (L.orthogonalSum M).integralForm ((orthogonalSumCarrierEquiv L M).symm p)
+        ((orthogonalSumCarrierEquiv L M).symm q) =
+      L.integralForm p.1 q.1 + M.integralForm p.2 q.2 := by
+  simp only [integralForm_orthogonalSum, orthogonalSumFst_apply, orthogonalSumSnd_apply,
+    LinearEquiv.apply_symm_apply]
+
 /-- The carrier-product equivalence preserves the integral forms of an orthogonal sum. -/
 def orthogonalSumCarrierIsometry (L : IntegralLattice V) (M : IntegralLattice W) :
     (L.orthogonalSum M).integralForm.IsometryEquiv (L.integralForm.prod M.integralForm) where
@@ -283,6 +294,12 @@ theorem orthogonalSumCarrierIsometry_symm_apply (L : IntegralLattice V) (M : Int
   simp only [LinearMap.BilinForm.IsometryEquiv.coe_toLinearEquiv,
     orthogonalSumCarrierIsometry_apply, map_add, orthogonalSumCarrierEquiv_inl,
     orthogonalSumCarrierEquiv_inr, Prod.mk_add_mk, add_zero, zero_add]
+
+/-- The rational norm of an orthogonal-sum vector is the sum of its component norms. -/
+@[simp]
+theorem norm_orthogonalSum (L : IntegralLattice V) (M : IntegralLattice W) (p : V × W) :
+    (L.orthogonalSum M).norm p = L.norm p.1 + M.norm p.2 := by
+  simp only [norm_apply, orthogonalSum_form, LinearMap.BilinForm.prod_apply]
 
 /-- The integral norm of an orthogonal-sum vector is the sum of its component norms. -/
 @[simp]
@@ -826,6 +843,26 @@ theorem exists_eq_orthogonalSum
   simp only [map_add, orthogonalSum_carrierEquiv_inl, orthogonalSum_carrierEquiv_inr,
     carrierEquiv_fstIsometry, fstBlock_apply, hψ, orthogonalSumFst_orthogonalSumComm_carrierEquiv,
     ← carrierEquiv_orthogonalSumInl_eq φ h₁, ← carrierEquiv_orthogonalSumInr_eq φ h₂]
+
+/-- **An isometry of orthogonal sums mapping the summands into the summands is an orthogonal sum of
+isometries.** If an isometry `φ : L ⊕ M → L' ⊕ M'` maps the copy of `L` into the copy of `L'` and
+the copy of `M` into the copy of `M'`, then `φ = f ⊕ g` for isometries `f : L → L'` and
+`g : M → M'`. -/
+theorem exists_eq_orthogonalSum_of_map_range_le
+    (hA : (LinearMap.range (orthogonalSumInl L M)).map φ.carrierEquiv.toLinearMap ≤
+      LinearMap.range (orthogonalSumInl L' M'))
+    (hC : (LinearMap.range (orthogonalSumInr L M)).map φ.carrierEquiv.toLinearMap ≤
+      LinearMap.range (orthogonalSumInr L' M')) :
+    ∃ (f : Isometry L L') (g : Isometry M M'), φ = f.orthogonalSum g := by
+  refine φ.exists_eq_orthogonalSum (fun a ↦ ?_) (fun b ↦ ?_)
+  · obtain ⟨a', ha'⟩ : φ.carrierEquiv (orthogonalSumInl L M a) ∈
+        LinearMap.range (orthogonalSumInl L' M') :=
+      hA (Submodule.mem_map_of_mem (LinearMap.mem_range_self _ a))
+    rw [← ha', orthogonalSumSnd_inl]
+  · obtain ⟨b', hb'⟩ : φ.carrierEquiv (orthogonalSumInr L M b) ∈
+        LinearMap.range (orthogonalSumInr L' M') :=
+      hC (Submodule.mem_map_of_mem (LinearMap.mem_range_self _ b))
+    rw [← hb', orthogonalSumFst_inr]
 
 end Restrict
 

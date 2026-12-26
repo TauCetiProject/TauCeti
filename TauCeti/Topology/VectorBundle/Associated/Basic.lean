@@ -47,28 +47,32 @@ variable {𝕜 B G F : Type*} [NontriviallyNormedField 𝕜]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  [DistribMulAction G F] [SMulCommClass G 𝕜 F] [ContinuousSMul G F]
+  [DistribMulAction G F] [ContinuousSMul G F]
 
 -- `AssociatedBundle G P F b` is the core's fibre, a type synonym of `F`.
 -- These instances deliberately reuse the model's addition, zero and scalar multiplication.
 instance instAddCommGroup (b : B) : AddCommGroup (AssociatedBundle G P F b) :=
   inferInstanceAs (AddCommGroup F)
 
-instance instModule (b : B) : Module 𝕜 (AssociatedBundle G P F b) :=
-  inferInstanceAs (Module 𝕜 F)
-
-/-- A scalar tower on the model descends to the associated fibres. For a complex model with its
-real structure, each fibre is a complex vector space whose real structure is the restriction of
-scalars, as complex line bundles require. -/
-instance instIsScalarTower {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedSpace 𝕜' F]
-    [SMul 𝕜 𝕜'] [IsScalarTower 𝕜 𝕜' F] (b : B) :
-    IsScalarTower 𝕜 𝕜' (AssociatedBundle G P F b) :=
-  inferInstanceAs (IsScalarTower 𝕜 𝕜' F)
-
 /-- Addition is continuous for the existing associated-fibre topology. This delegate keeps
 native bundle-metric constructions from having to unfold the fibre presentation. -/
 instance instIsTopologicalAddGroup (b : B) : IsTopologicalAddGroup (AssociatedBundle G P F b) :=
   inferInstanceAs (IsTopologicalAddGroup F)
+
+-- Commutation is needed for independence of the chosen chart. The model instance alone
+-- would give an action on stored coordinates even for a nonlinear change of frame.
+instance instModule [_comm : SMulCommClass G 𝕜 F] (b : B) : Module 𝕜 (AssociatedBundle G P F b) :=
+  inferInstanceAs (Module 𝕜 F)
+
+variable [SMulCommClass G 𝕜 F]
+
+/-- A scalar tower on the model descends when both scalar actions commute with `G`.
+In particular, the real structure of a complex associated fibre is the restriction of its
+complex structure. -/
+instance instIsScalarTower {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedSpace 𝕜' F]
+    [SMulCommClass G 𝕜' F] [SMul 𝕜 𝕜'] [IsScalarTower 𝕜 𝕜' F] (b : B) :
+    IsScalarTower 𝕜 𝕜' (AssociatedBundle G P F b) :=
+  inferInstanceAs (IsScalarTower 𝕜 𝕜' F)
 
 /-- Fixed scalar multiplication is continuous for the associated fibre's native module and
 topology, as required by the native Riemannian-metric installation API. -/
@@ -129,6 +133,14 @@ theorem mk_add {b : B} (p : P b) (v w : F) :
   -- as specified by `instAddCommGroup`.
   rfl
 
+/-- Classes in a fixed principal frame respect scalar multiplication. For vector bundles,
+simplify outwards as for `mk_add` and the linear frame identification. -/
+@[simp]
+theorem mk_smul_scalar {b : B} (p : P b) (r : 𝕜) (v : F) :
+    mk G p (r • v) = r • mk G p v :=
+  -- Both the scalar action from `instModule` and `instSMul` in `smul_mk` reduce to the one on `F`.
+  (smul_mk p r v).symm
+
 variable (𝕜 G) in
 /-- Each principal frame identifies the model with the associated fibre by a continuous
 linear equivalence. This uses the existing associated-bundle class map. -/
@@ -143,11 +155,7 @@ def mkContinuousLinearEquiv {b : B} (p : P b) :
     -- View `x` in the model `F`, of which the fibre is a type synonym.
     exact @smul_inv_smul G F _ _ _ x
   map_add' := mk_add p
-  map_smul' r v := by
-    simp only [mk_def]
-    -- The fibre scalar multiplication is the model's by `instModule`; specify `F`
-    -- so instance search uses the given commuting action on the model.
-    exact @SMulCommClass.smul_comm G 𝕜 F _ _ ‹SMulCommClass G 𝕜 F› _ r v
+  map_smul' := mk_smul_scalar p
   continuous_toFun := by
     have h := continuous_const_smul (T := F) (trivializationAt G P b ⟨b, p⟩).2
     exact h.congr fun v ↦ (mk_def p v).symm
@@ -157,13 +165,6 @@ def mkContinuousLinearEquiv {b : B} (p : P b) :
 @[simp]
 theorem mkContinuousLinearEquiv_apply {b : B} (p : P b) (v : F) :
     mkContinuousLinearEquiv 𝕜 G p v = mk G p v := (rfl)
-
-/-- Classes in a fixed principal frame respect scalar multiplication. -/
-@[simp]
-theorem mk_smul_scalar {b : B} (p : P b) (r : 𝕜) (v : F) :
-    mk G p (r • v) = r • mk G p v :=
-  by simpa only [mkContinuousLinearEquiv_apply] using
-    (mkContinuousLinearEquiv 𝕜 G p).map_smul r v
 
 /-- With scalar model fibre, the class of `r` in a fixed principal frame is `r` times the class
 of `1`. -/
@@ -188,6 +189,11 @@ theorem mk_zero {b : B} (p : P b) : mk G p (0 : F) = 0 := by
   simp only [mk_def, smul_zero]
   -- `instAddCommGroup` uses the model zero as the fibre zero.
   rfl
+
+/-- A class in a fixed principal frame vanishes exactly when its vector coordinate does. -/
+@[simp]
+theorem mk_eq_zero_iff {b : B} (p : P b) (v : F) : mk G p v = 0 ↔ v = 0 :=
+  (mk_bijective p).injective.eq_iff' (mk_zero p)
 
 /-- Classes in a fixed principal frame respect negation. -/
 @[simp]
@@ -237,6 +243,20 @@ theorem mk_eq_symmL [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] {b' b : B}
   rw [← trivializationAt_mk_snd hb,
     ← Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ hb',
     Trivialization.symmL_continuousLinearMapAt _ hb']
+
+/-- **A point of `P ×_G F` read in a frame.** Let `p` be a point of `P` over a point `b` of the base
+set of the preferred trivialization at `b₀`, with coordinate `g` there. The model vector `X` with
+`[p, X] = Y` is `g⁻¹ • Y'`, where `Y'` is the coordinate of `Y` in the associated chart at `b₀`. -/
+theorem mkContinuousLinearEquiv_symm_apply_eq_inv_smul [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
+    {b₀ b : B} (hb : b ∈ (trivializationAt G P b₀).baseSet) (p : P b)
+    (Y : AssociatedBundle G P F b) :
+    (mkContinuousLinearEquiv 𝕜 G p).symm Y =
+      (trivializationAt G P b₀ ⟨b, p⟩).2⁻¹ •
+        (trivializationAt F (AssociatedBundle G P F) b₀ ⟨b, Y⟩).2 := by
+  have hb' : b ∈ (trivializationAt F (AssociatedBundle G P F) b₀).baseSet := by
+    rwa [baseSet_trivializationAt]
+  rw [ContinuousLinearEquiv.symm_apply_eq, mkContinuousLinearEquiv_apply, mk_eq_symmL (𝕜 := 𝕜) hb,
+    smul_inv_smul, Trivialization.symmL_apply _ hb', Trivialization.symm_apply_apply_mk _ hb']
 
 /-- **Points as classes in the preferred section.** Over a point `b` of the base set of the
 preferred chart at `b'`, every point `v` of the associated bundle is the class of its coordinate in

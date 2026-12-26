@@ -9,6 +9,7 @@ public import TauCeti.Probability.Renewal.Restart.Basic
 public import TauCeti.Probability.Renewal.Excess.Memoryless
 public import TauCeti.Probability.Renewal.UnusedTail
 public import Mathlib.Probability.IdentDistribIndep
+import TauCeti.Probability.Independence.Basic
 
 /-!
 # Stationary future laws of exponential renewals
@@ -69,12 +70,6 @@ theorem identDistrib_renewalRestart_of_expMeasure
   have hEU : IndepFun (renewalExcess T t) (renewalUnusedTail T t) P :=
     ((indepFun_renewalUnusedTail_renewalCountNat_renewalExcess hT hindep hid hzero t).comp
       measurable_id measurable_snd).symm
-  have hhead : IndepFun (T 0) (fun ω n ↦ T (n + 1) ω) P := by
-    have h := hindep.indepFun_set {0} (Ici 1) (by simp) hT
-    exact h.comp
-      (by fun_prop : Measurable (fun z : ({0} : Set ℕ) → ℝ≥0 ↦ z ⟨0, by simp⟩))
-      (by fun_prop : Measurable (fun z : Ici (1 : ℕ) → ℝ≥0 ↦
-        fun n ↦ z ⟨n + 1, Nat.le_add_left 1 n⟩))
   let join (p : ℝ≥0 × (ℕ → ℝ≥0)) : ℕ → ℝ≥0
     | 0 => p.1
     | n + 1 => p.2 n
@@ -82,7 +77,7 @@ theorem identDistrib_renewalRestart_of_expMeasure
     apply Measurable.of_eval
     intro n
     cases n <;> fun_prop
-  convert (hE.prodMk hU hEU hhead).comp hjoin using 1 <;>
+  convert (hE.prodMk hU hEU (hindep.indepFun_zero_succ hT)).comp hjoin using 1 <;>
     (funext ω n; cases n <;>
       simp [join, renewalRestart_succ, renewalUnusedTail_apply, Nat.add_right_comm])
 

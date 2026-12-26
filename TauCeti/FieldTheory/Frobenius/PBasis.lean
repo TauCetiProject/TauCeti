@@ -44,6 +44,8 @@ Zorn's lemma.
   `p`-independent and generates `k` over `k ^ p`.
 * `TauCeti.isPIndependent_option_iff`: adjoining `x` to a `p`-independent family `b` preserves
   `p`-independence iff `x` lies outside `k ^ p(range b)`.
+* `TauCeti.isPBasis_unique_iff`: `{x}` is a `p`-basis iff `x` is not a `p`-th power and
+  `k = k ^ p(x)`.
 * `TauCeti.exists_isPIndependent_subset_adjoin_eq`: any `p`-independent subset of `u` extends to
   a `p`-independent subset of `u` generating the same intermediate field over `k ^ p`.
 * `TauCeti.exists_isPBasis_of_isPIndependent`, `TauCeti.exists_isPBasis`: every `p`-independent
@@ -260,6 +262,26 @@ theorem isPIndependent_option_iff {b : ι → k} (hb : IsPIndependent p b) (x : 
     IsPIndependent p (Option.elim' x b) ↔
       x ∉ IntermediateField.adjoin (frobenius k p).fieldRange (Set.range b) :=
   ⟨notMem_adjoin_of_isPIndependent_option, isPIndependent_option_of_notMem_adjoin hb⟩
+
+/-- A one-element family is `p`-independent iff its member is not a `p`-th power. -/
+theorem isPIndependent_unique_iff [Unique ι] (b : ι → k) :
+    IsPIndependent p b ↔ b default ∉ (frobenius k p).fieldRange := by
+  have hb : b ∘ (Equiv.ofUnique (Option Empty) ι) = Option.elim' (b default) Empty.elim := by
+    ext (_ | e)
+    · rw [Function.comp_apply, Option.elim'_none, Subsingleton.elim (Equiv.ofUnique _ ι none)]
+    · exact e.elim
+  rw [← isPIndependent_equiv b (Equiv.ofUnique (Option Empty) ι), hb,
+    isPIndependent_option_iff (isPIndependent_empty _), Set.range_eq_empty,
+    IntermediateField.adjoin_empty, IntermediateField.mem_bot]
+  simp [Algebra.algebraMap_ofSubsemiring_apply]
+
+open scoped IntermediateField in
+/-- A one-element family is a `p`-basis iff its member `x` is not a `p`-th power and
+`k = k ^ p(x)`. -/
+theorem isPBasis_unique_iff [Unique ι] (b : ι → k) :
+    IsPBasis p b ↔ b default ∉ (frobenius k p).fieldRange ∧
+      (frobenius k p).fieldRange⟮b default⟯ = ⊤ := by
+  rw [isPBasis_iff_isPIndependent_and_adjoin_eq_top, isPIndependent_unique_iff, Set.range_unique]
 
 private theorem isPIndependent_insert_subtype_iff {α : Type*} (f : α → k) {s : Set α}
     (hs : IsPIndependent p (fun j : s ↦ f j)) {x : α} (hx : x ∉ s) :

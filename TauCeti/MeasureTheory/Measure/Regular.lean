@@ -60,6 +60,7 @@ measures given only through a domination bound, such as the variation of a sum o
   with respect to a finite measure inherits each regularity property.
 * `MeasureTheory.Measure.OuterRegular.finsetSum`, `MeasureTheory.Measure.WeaklyRegular.finsetSum`:
   a finite sum of outer (weakly) regular measures is outer (weakly) regular.
+* `MeasureTheory.Measure.Regular.add`: the sum of two regular measures is regular.
 * `MeasureTheory.Measure.OuterRegular.le_of_isOpen`: domination by an outer regular measure
   can be checked on open sets.
 * `MeasureTheory.Measure.InnerRegularCompactLTTop.comap'`: compact inner regularity on sets of
@@ -68,6 +69,8 @@ measures given only through a domination bound, such as the variation of a sum o
   finite measure transfers to `Additive α` for Borel spaces.
 * `MeasureTheory.NullMeasurableSet.exists_isSigmaCompact_subset_ae_eq`: a null measurable set
   contains a σ-compact subset of full measure.
+* `MeasureTheory.Measure.MutuallySingular.exists_isCompact_subset_isOpen`: mutually singular
+  measures are separated by a compact set and an open set containing it.
 * `MeasureTheory.Measure.dirac.innerRegular`: a Dirac measure is inner regular.
 * `MeasureTheory.Measure.dirac.regular`: a Dirac measure on a `T1` space is regular.
 * `Measurable.exists_isClosed_measure_compl_iUnion_le`: for a weakly regular finite measure, every
@@ -161,6 +164,13 @@ instance OuterRegular.add [OuterRegular μ] [OuterRegular ν] : OuterRegular (μ
 instance WeaklyRegular.add [WeaklyRegular μ] [WeaklyRegular ν] : WeaklyRegular (μ + ν) where
   innerRegular := WeaklyRegular.innerRegular.add (fun _ _ ↦ IsClosed.union)
     WeaklyRegular.innerRegular
+
+/-- The sum of two regular measures is regular. -/
+instance Regular.add [Regular μ] [Regular ν] : Regular (μ + ν) where
+  lt_top_of_isCompact _ hK := by
+    rw [add_apply]
+    exact ENNReal.add_lt_top.2 ⟨hK.measure_lt_top, hK.measure_lt_top⟩
+  innerRegular := Regular.innerRegular.add (fun _ _ ↦ IsCompact.union) Regular.innerRegular
 
 /-- A finite sum of outer regular measures is outer regular. -/
 instance OuterRegular.finsetSum {ι : Type*} {μ : ι → Measure α} [∀ i, OuterRegular (μ i)]
@@ -292,6 +302,27 @@ theorem regular [BorelSpace α] [R1Space α] [μ.Regular] (h : ν ≪ μ) : ν.R
   inferInstance
 
 end MeasureTheory.Measure.AbsolutelyContinuous
+
+namespace MeasureTheory.Measure.MutuallySingular
+
+variable {α : Type*} [MeasurableSpace α] [TopologicalSpace α] {μ ν : Measure α}
+
+/-- **Separating mutually singular measures.** If `ν ⟂ₘ μ`, with `ν` finite and inner regular for
+compact sets and `μ` outer regular, then for `ε₁ ε₂ ≠ 0` there are a compact `K` carrying all of
+the mass of `ν` up to `ε₁` and an open `U ⊇ K` with `μ U < ε₂`. -/
+theorem exists_isCompact_subset_isOpen [IsFiniteMeasure ν] [ν.InnerRegularCompactLTTop]
+    [μ.OuterRegular] (h : ν ⟂ₘ μ) {ε₁ ε₂ : ℝ≥0∞} (hε₁ : ε₁ ≠ 0) (hε₂ : ε₂ ≠ 0) :
+    ∃ K U : Set α, IsCompact K ∧ IsOpen U ∧ K ⊆ U ∧ ν univ < ν K + ε₁ ∧ μ U < ε₂ := by
+  obtain ⟨s, hs, hνs, hμs⟩ := h
+  obtain ⟨K, hKs, hKc, hνK⟩ := hs.compl.exists_isCompact_lt_add (μ := ν) (measure_ne_top _ _) hε₁
+  obtain ⟨U, hKU, hUo, hμU⟩ := K.exists_isOpen_lt_of_lt (μ := μ) ε₂
+    ((measure_mono_null hKs hμs).trans_lt (pos_iff_ne_zero.2 hε₂))
+  refine ⟨K, U, hKc, hUo, hKU, ?_, hμU⟩
+  calc ν univ ≤ ν s + ν sᶜ := measure_univ_le_add_compl s
+    _ = ν sᶜ := by rw [hνs, zero_add]
+    _ < ν K + ε₁ := hνK
+
+end MeasureTheory.Measure.MutuallySingular
 
 namespace MeasureTheory
 

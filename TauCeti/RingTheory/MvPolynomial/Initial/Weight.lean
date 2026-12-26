@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
@@ -117,6 +118,14 @@ theorem weightInitialForm_zero_weight (p : MvPolynomial σ R) :
     simp [Finsupp.weight_apply, Finsupp.sum]
   exact hp.weightInitialForm _
 
+/-- When every variable has weight one, the initial form of a polynomial is its homogeneous
+component in its total degree. -/
+theorem weightInitialForm_one_weight (p : MvPolynomial σ R) :
+    weightInitialForm (1 : σ → ℕ) p = homogeneousComponent p.totalDegree p := by
+  -- Mathlib defines ordinary homogeneous components as weighted components at weight one.
+  rw [weightInitialForm_def, weightedTotalDegree_one]
+  rfl
+
 /-- Taking an initial form preserves the maximal weight, with both degrees totalized to zero
 for the zero polynomial. -/
 @[simp]
@@ -210,13 +219,19 @@ section Map
 
 variable [CommSemiring S] (φ : R →+* S)
 
-/-- Injective coefficient maps commute with taking initial forms. -/
-theorem weightInitialForm_map_of_injective (hφ : Function.Injective φ) (p : MvPolynomial σ R) :
+/-- A coefficient map that preserves the weighted total degree of `p` commutes with taking the
+initial form of `p`. -/
+theorem weightInitialForm_map {p : MvPolynomial σ R}
+    (h : (map φ p).weightedTotalDegree w = p.weightedTotalDegree w) :
     weightInitialForm w (map φ p) = map φ (weightInitialForm w p) := by
   ext d
-  simp only [coeff_weightInitialForm, weightedTotalDegree_map_of_injective w φ hφ,
-    coeff_map]
+  simp only [coeff_weightInitialForm, h, coeff_map]
   split_ifs <;> simp
+
+/-- Injective coefficient maps commute with taking initial forms. -/
+theorem weightInitialForm_map_of_injective (hφ : Function.Injective φ) (p : MvPolynomial σ R) :
+    weightInitialForm w (map φ p) = map φ (weightInitialForm w p) :=
+  weightInitialForm_map w φ (weightedTotalDegree_map_of_injective w φ hφ p)
 
 end Map
 

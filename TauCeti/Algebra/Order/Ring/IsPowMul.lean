@@ -25,6 +25,11 @@ without taking that invariance as a hypothesis.
 
 Any power-multiplicative function sending `0` to `0` into a monoid with zero and no zero divisors
 vanishes on nilpotent elements (`IsPowMul.eq_zero_of_isNilpotent`).
+
+A power-multiplicative function is at most `1` at every solution of `a ^ n = a` with `1 < n`
+(`IsPowMul.apply_le_one_of_pow_eq_self`), for instance on the image of a finite field. Its value at
+any element is at most the maximum of `1` and its value at a positive power of the element
+(`IsPowMul.apply_le_max_one_apply_pow`).
 -/
 
 public section
@@ -37,6 +42,23 @@ theorem MulHomClass.isPowMul {F R S : Type*} [Monoid R] [Monoid S] [FunLike F R 
   induction n, hn using Nat.le_induction with
   | base => rw [pow_one, pow_one]
   | succ n _ ih => rw [pow_succ, map_mul, ih, pow_succ]
+
+/-- A power-multiplicative function is at most `1` at an element `a` with `a ^ n = a` for some
+`1 < n`. -/
+theorem IsPowMul.apply_le_one_of_pow_eq_self {R Γ : Type*} [Monoid R] [MonoidWithZero Γ]
+    [LinearOrder Γ] [ZeroLEOneClass Γ] [PosMulStrictMono Γ] {f : R → Γ} (hf : IsPowMul f) {a : R}
+    {n : ℕ} (hn : 1 < n) (ha : a ^ n = a) : f a ≤ 1 := by
+  by_contra! h
+  exact (lt_self_pow₀ h hn).ne (by rw [← hf a hn.le, ha])
+
+/-- A power-multiplicative function satisfies `f a ≤ max 1 (f (a ^ n))` for `n ≠ 0`. -/
+theorem IsPowMul.apply_le_max_one_apply_pow {R Γ : Type*} [Monoid R] [MonoidWithZero Γ]
+    [LinearOrder Γ] [ZeroLEOneClass Γ] [PosMulMono Γ] {f : R → Γ} (hf : IsPowMul f) {n : ℕ}
+    (hn : n ≠ 0) (a : R) : f a ≤ max 1 (f (a ^ n)) := by
+  rcases le_total (f a) 1 with h | h
+  · exact le_max_of_le_left h
+  · rw [hf a (Nat.one_le_iff_ne_zero.2 hn)]
+    exact le_max_of_le_right (le_self_pow₀ h hn)
 
 variable {R Γ : Type*} [Monoid R] [HasDistribNeg R] [MonoidWithZero Γ] [LinearOrder Γ]
   [MulPosStrictMono Γ] {f : R → Γ}

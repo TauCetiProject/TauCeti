@@ -22,6 +22,19 @@ and passes to joins of two disjoint elements and to joins of monotone families h
 every pairwise disjoint family on which it holds. Adjoining `⊥` to a family whose meets lie in
 it whenever they are not `⊥` gives an inf-closed family (`TauCeti.infClosed_insert_bot`). These
 are the lattice ingredients of Mayer–Vietoris induction on open sets.
+
+For two families of sets `p` and `q`, the products `A ×ˢ K` with `A ∈ p` and `K ∈ q` form a family
+closed under binary intersections if `p` and `q` are (`InfClosed.image2_prod`). If `p` is closed
+under binary unions, the finite unions of such products project onto sets of `insert ∅ p`
+(`SupClosed.fst_image_mem_insert_empty_of_mem_supClosure_image2_prod`).
+
+## Provenance
+
+The two lemmas on products are adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/Choquet/CompactSystem.lean` by Rémy Degenne, where the second one is stated for a
+family `p` which contains `∅`.
 -/
 
 public section
@@ -42,6 +55,23 @@ theorem infClosed_insert_bot {α : Type*} [SemilatticeInf α] [OrderBot α] {s :
   · simp at hab
   exact Set.mem_insert_of_mem _ (h a ha b hb hab)
 
+/-- If `𝓡` is closed under the joins `V ⊔ W` for which `V ⊓ W` is in `𝓡`, and contains a set `𝓥`
+closed under meets, then it contains the finite nonempty joins of elements of `𝓥`. -/
+lemma finset_sup_mem_of_inf_closed {α : Type*} [DistribLattice α] [OrderBot α] {𝓡 𝓥 : Set α}
+    (h𝓡 : ∀ V ∈ 𝓡, ∀ W ∈ 𝓡, V ⊓ W ∈ 𝓡 → V ⊔ W ∈ 𝓡) (h𝓥 : 𝓥 ⊆ 𝓡)
+    (hinf : ∀ V ∈ 𝓥, ∀ W ∈ 𝓥, V ⊓ W ∈ 𝓥) {ι : Type*} {S : Finset ι} (hS : S.Nonempty) :
+    ∀ V : ι → α, (∀ j ∈ S, V j ∈ 𝓥) → S.sup V ∈ 𝓡 := by
+  induction hS using Finset.Nonempty.cons_induction with
+  | singleton a =>
+    intro V hV
+    simpa using h𝓥 (hV a (by simp))
+  | cons a S ha _ ih =>
+    intro V hV
+    rw [Finset.sup_cons]
+    refine h𝓡 _ (h𝓥 (hV a (by simp))) _ (ih V fun j hj ↦ hV j (by simp [hj])) ?_
+    rw [Finset.sup_inf_distrib_left]
+    exact ih _ fun j hj ↦ hinf _ (hV a (by simp)) _ (hV j (by simp [hj]))
+
 /-- A property holding at bottom and on an inf-closed family, and preserved by binary joins
 when it holds on the intersection, holds on every finite join of members of that family. -/
 theorem finset_sup_of_inf_closed {α : Type*} [DistribLattice α] [OrderBot α]
@@ -49,26 +79,10 @@ theorem finset_sup_of_inf_closed {α : Type*} [DistribLattice α] [OrderBot α]
     (hbase : ∀ U ∈ B, P U)
     (hsup : ∀ U V, P U → P V → P (U ⊓ V) → P (U ⊔ V))
     (s : Finset α) (hs : ∀ V ∈ s, V ∈ B) : P (s.sup id) := by
-  classical
-  have hbase_fin (s : Finset α) (hs : ∀ V ∈ s, V ∈ B) :
-      ∀ U ∈ B, P (U ⊓ s.sup id) := by
-    induction s using Finset.induction_on with
-    | empty => simpa using fun U (_ : U ∈ B) ↦ hbot
-    | @insert V s _ ih =>
-      intro U hU
-      have hV := hs V (Finset.mem_insert_self V s)
-      have hs' : ∀ W ∈ s, W ∈ B := fun W hW ↦ hs W (Finset.mem_insert_of_mem hW)
-      simp only [Finset.sup_insert, id_eq, inf_sup_left]
-      apply hsup _ _ (hbase _ (hB_inf hU hV)) (ih hs' U hU)
-      simpa [inf_assoc, inf_left_comm, inf_comm] using ih hs' (U ⊓ V)
-        (hB_inf hU hV)
-  induction s using Finset.induction_on with
-  | empty => simpa using hbot
-  | @insert V s _ ih =>
-    have hV := hs V (Finset.mem_insert_self V s)
-    have hs' : ∀ W ∈ s, W ∈ B := fun W hW ↦ hs W (Finset.mem_insert_of_mem hW)
-    simpa only [Finset.sup_insert, id_eq] using
-      hsup V (s.sup id) (hbase V hV) (ih hs') (hbase_fin s hs' V hV)
+  obtain rfl | hne := s.eq_empty_or_nonempty
+  · simpa using hbot
+  exact finset_sup_mem_of_inf_closed (𝓥 := B) (fun U hU V hV hUV ↦ hsup U V hU hV hUV)
+    hbase (fun _ hU _ hV ↦ hB_inf hU hV) hne id hs
 
 /-- A property of the elements of a frame that holds at bottom, passes to the join of two disjoint
 elements and passes to the join of a monotone family indexed by the finite subsets of `ι` holds at
@@ -91,7 +105,32 @@ theorem iSup_of_pairwise_disjoint {α ι : Type*} [Order.Frame α] (P : α → P
 
 end TauCeti
 
+namespace SupClosed
+
+/-- If the family `p` is closed under binary unions, the projection of a union of a nonempty finite
+family of products `A ×ˢ K` with `A ∈ p` is empty or belongs to `p`. -/
+theorem fst_image_mem_insert_empty_of_mem_supClosure_image2_prod {α β : Type*} {p : Set (Set α)}
+    {q : Set (Set β)} (hp : SupClosed p) {t : Set (α × β)}
+    (ht : t ∈ supClosure (Set.image2 (· ×ˢ ·) p q)) : Prod.fst '' t ∈ insert ∅ p := by
+  have hp_insert : SupClosed (insert ∅ p) := hp.insert_lowerBounds fun A _ ↦ Set.empty_subset A
+  refine supClosure_min (t := {t | Prod.fst '' t ∈ insert ∅ p}) ?_ (fun t ht t' ht' ↦ ?_) ht
+  · rintro _ ⟨A, hA, K, -, rfl⟩
+    rcases K.eq_empty_or_nonempty with rfl | hK
+    · simp
+    · exact Set.mem_insert_of_mem _ (by simpa [Set.fst_image_prod _ hK])
+  · rw [Set.mem_ofPred_eq, Set.image_union]
+    exact hp_insert ht ht'
+
+end SupClosed
+
 namespace InfClosed
+
+/-- The products `A ×ˢ K` with `A ∈ p` and `K ∈ q` form a family closed under binary intersections
+if `p` and `q` are. -/
+theorem image2_prod {α β : Type*} {p : Set (Set α)} {q : Set (Set β)} (hp : InfClosed p)
+    (hq : InfClosed q) : InfClosed (Set.image2 (· ×ˢ ·) p q) := by
+  rintro _ ⟨A, hA, K, hK, rfl⟩ _ ⟨A', hA', K', hK', rfl⟩
+  exact ⟨A ∩ A', hp hA hA', K ∩ K', hq hK hK', Set.prod_inter_prod.symm⟩
 
 /-- Finite joins of members of an inf-closed family are closed under infimum. -/
 theorem exists_finset_sup_inf {α : Type*} [DistribLattice α] [OrderBot α]

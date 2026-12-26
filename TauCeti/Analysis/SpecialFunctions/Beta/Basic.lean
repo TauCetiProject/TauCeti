@@ -16,6 +16,7 @@ import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
@@ -54,6 +55,11 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
   weakly singular kernel `t ^ (-b) * (1 - t) ^ (-a)` with `a, b < 1`;
 * `TauCeti.intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow` — interval integrability of a product
   of two power singularities `|x - p| ^ α * |x - q| ^ β` with exponents greater than `-1`;
+* `TauCeti.intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_zero_one` and
+  `TauCeti.intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_one_a` — the weight
+  `t ^ (γ - 1) |1 - t| ^ (δ - 1) |a - t| ^ (ε - 1)` with three power singularities is interval
+  integrable on `[0, 1]` for `γ, δ > 0` and `a ∉ [0, 1]`, and between `1` and `a` for `a > 0` and
+  `δ, ε > 0`;
 * `TauCeti.integrableOn_rpow_mul_one_sub_rpow_iff` — the sharp integrability criterion at both
   endpoints of the unit interval;
 * `TauCeti.integral_rpow_mul_one_sub_rpow` — Euler's beta integral,
@@ -62,6 +68,7 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
   `TauCeti.integral_Ioo_sub_rpow_mul_sub_rpow` — the beta integral on an arbitrary interval,
   `∫ v in (c, w), (v - c) ^ (a - 1) * (w - v) ^ (b - 1) = Β(a, b) (w - c) ^ (a + b - 1)`,
   obtained by the affine substitution `v = c + (w - c) u`;
+* `Nat.integral_Ioo_sub_pow_mul_sub_pow` — its value for `(v - c) ^ m * (w - v) ^ n`, `m n : ℕ`;
 * `TauCeti.hasDerivAt_rpow_mul_one_sub_rpow` — the derivative of `t ^ a * (1 - t) ^ b`;
 * `TauCeti.integral_rpow_mul_one_sub_rpow_add_one_right` — raising the second parameter by one
   splits the integral as a difference;
@@ -80,6 +87,9 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
   `TauCeti.integral_rpow_mul_one_add_rpow` — Euler's second beta integral and its sharp
   integrability criterion,
   `∫ x in Ioi 0, x ^ (a - 1) * (1 + x) ^ (-(a + b)) = Β(a, b)`;
+* `TauCeti.integrableOn_rpow_mul_one_add_rpow_mul_exp` — with an exponential damping factor the
+  half-line integrand `t ^ (σ - 1) * (1 + t) ^ r * exp (-(η t))` is integrable for every real `r`,
+  when `0 < σ` and `0 < η`;
 * `TauCeti.integral_rpow_mul_one_add_sq_rpow` — the radial form
   `∫ y in Ioi 0, y ^ (s - 1) * (1 + y ^ 2) ^ (-r / 2) = Β(s / 2, (r - s) / 2) / 2` of the second
   integral, obtained by substituting `u = y ^ 2`;
@@ -254,6 +264,36 @@ theorem intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow {p q α β : ℝ}
   · have h := (intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow_of_lt hqp hβ hα).symm
     simpa only [mul_comm] using h
 
+/-- For `γ, δ > 0` and `a ∉ [0, 1]`, the weight `t ^ (γ - 1) |1 - t| ^ (δ - 1) |a - t| ^ (ε - 1)`
+is integrable on `[0, 1]`. -/
+theorem intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_zero_one {a γ δ ε : ℝ}
+    (ha : a ∉ Icc (0 : ℝ) 1) (hγ : 0 < γ) (hδ : 0 < δ) :
+    IntervalIntegrable (fun t ↦ t ^ (γ - 1) * |1 - t| ^ (δ - 1) * |a - t| ^ (ε - 1))
+      volume 0 1 := by
+  have hcont : ContinuousOn (fun t : ℝ ↦ |a - t| ^ (ε - 1)) (uIcc 0 1) := by
+    rw [uIcc_of_le zero_le_one]
+    exact (continuousOn_const.sub continuousOn_id).abs.rpow_const fun t ht ↦
+      Or.inl (abs_ne_zero.2 (sub_ne_zero.2 fun h ↦ ha (by rw [show a = t from h]; exact ht)))
+  refine ((intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow (p := 0) (q := 1)
+    (by linarith : -1 < γ - 1) (by linarith : -1 < δ - 1)).mul_continuousOn hcont).congr
+    fun t ht ↦ ?_
+  rw [uIoc_of_le zero_le_one] at ht
+  simp only [sub_zero, abs_of_pos ht.1, abs_sub_comm t 1]
+
+/-- For `a > 0` and `δ, ε > 0`, the weight `t ^ (γ - 1) |1 - t| ^ (δ - 1) |a - t| ^ (ε - 1)` is
+integrable between `1` and `a`. -/
+theorem intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_one_a {a γ δ ε : ℝ}
+    (ha : 0 < a) (hδ : 0 < δ) (hε : 0 < ε) :
+    IntervalIntegrable (fun t ↦ t ^ (γ - 1) * |1 - t| ^ (δ - 1) * |a - t| ^ (ε - 1))
+      volume 1 a := by
+  have hcont : ContinuousOn (fun t : ℝ ↦ t ^ (γ - 1)) (uIcc 1 a) :=
+    continuousOn_id.rpow_const fun t ht ↦ Or.inl ((lt_min zero_lt_one ha).trans_le ht.1).ne'
+  refine ((intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow (p := 1) (q := a)
+    (by linarith : -1 < δ - 1) (by linarith : -1 < ε - 1)).mul_continuousOn hcont).congr
+    fun t _ ↦ ?_
+  simp only [abs_sub_comm t 1, abs_sub_comm t a]
+  ring
+
 /-- If the beta integrand is interval integrable on the unit interval, then its exponent at the
 left endpoint is greater than `-1`. -/
 private theorem pos_of_intervalIntegrable_rpow_mul_one_sub_rpow
@@ -355,6 +395,17 @@ theorem integral_Ioo_sub_rpow_mul_sub_rpow (ha : 0 < a) (hb : 0 < b) {c w : ℝ}
   rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hcw.le, ← h,
     show a + b - 1 = a - 1 + (b - 1) + 1 by ring, Real.rpow_add_one hL.ne']
   ring
+
+/-- Euler's beta integral at natural exponents on an arbitrary interval: for `c ≤ w`,
+`∫_c^w (v - c) ^ m (w - v) ^ n dv = m! n! / (m + n + 1)! (w - c) ^ (m + n + 1)`. -/
+theorem _root_.Nat.integral_Ioo_sub_pow_mul_sub_pow (m n : ℕ) {c w : ℝ} (hcw : c ≤ w) :
+    ∫ v in Ioo c w, (v - c) ^ m * (w - v) ^ n =
+      m.factorial * n.factorial / (m + n + 1).factorial * (w - c) ^ (m + n + 1) := by
+  rcases hcw.eq_or_lt with rfl | hcw
+  · simp
+  have hs : (m + 1 + (n + 1) : ℝ) = (m + n + 1 : ℕ) + 1 := by push_cast; ring
+  simpa only [beta, hs, add_sub_cancel_right, Real.Gamma_nat_eq_factorial, Real.rpow_natCast] using
+    integral_Ioo_sub_rpow_mul_sub_rpow m.cast_add_one_pos n.cast_add_one_pos hcw
 
 /-- The derivative of the kernel `t ^ a * (1 - t) ^ b` primitivised by the beta integrand. Each
 endpoint has to be avoided only when the exponent that degenerates there is smaller than `1`:
@@ -653,6 +704,34 @@ theorem integral_rpow_mul_one_add_rpow (ha : 0 < a) (hb : 0 < b) :
   · exact setIntegral_congr_set Ioo_ae_eq_Ioc
   · exact inv_sq_smul_rpow_mul_one_add_rpow a b hu.2
 
+/-- With an exponential damping factor the integrand of Euler's second beta integral is integrable
+on the positive half-line for every exponent `r` of `1 + t`: the function
+`t ^ (σ - 1) * (1 + t) ^ r * exp (-(η t))` is integrable on `(0, ∞)` for `0 < σ` and `0 < η`. -/
+theorem integrableOn_rpow_mul_one_add_rpow_mul_exp {σ η : ℝ} (r : ℝ) (hσ : 0 < σ)
+    (hη : 0 < η) :
+    IntegrableOn (fun t : ℝ => t ^ (σ - 1) * (1 + t) ^ r * Real.exp (-(η * t))) (Ioi 0) := by
+  set N := ⌈r⌉₊
+  have hK := (integrableOn_rpow_mul_exp_neg_mul_rpow (s := σ - 1) (p := 1) (b := η / 2)
+    (by linarith) one_pos (half_pos hη)).const_mul
+      ((N.factorial : ℝ) * Real.exp (η / 2) / (η / 2) ^ N)
+  refine hK.mono' (by fun_prop : Measurable fun t : ℝ =>
+    t ^ (σ - 1) * (1 + t) ^ r * Real.exp (-(η * t))).aestronglyMeasurable
+    ((ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun t (ht : 0 < t) => ?_))
+  have h1t : 1 ≤ 1 + t := by linarith
+  have hr : (1 + t) ^ r ≤ (1 + t) ^ N :=
+    (Real.rpow_le_rpow_of_exponent_le h1t (Nat.le_ceil r)).trans_eq (Real.rpow_natCast _ _)
+  have hexp := one_add_pow_mul_exp_neg_add_mul_le (half_pos hη) (b := η / 2) (t := t)
+    (by linarith) N
+  rw [show -(η / 2 + η / 2) * t = -(η * t) by ring] at hexp
+  rw [Real.norm_of_nonneg (by positivity), Real.rpow_one]
+  calc t ^ (σ - 1) * (1 + t) ^ r * Real.exp (-(η * t))
+      ≤ t ^ (σ - 1) * ((1 + t) ^ N * Real.exp (-(η * t))) := by
+        rw [mul_assoc]
+        gcongr
+    _ ≤ t ^ (σ - 1) * ((N.factorial : ℝ) * Real.exp (η / 2) / (η / 2) ^ N *
+          Real.exp (-(η / 2) * t)) := by gcongr
+    _ = _ := by ring
+
 /-! ### The Cauchy-type kernel `(1 + x ^ 2) ^ (-s)` -/
 
 /-- The square root carries the positive half-line onto itself. -/
@@ -789,9 +868,12 @@ theorem integral_rpow_mul_one_add_sq_rpow {r : ℝ} (hs : 0 < s) (hsr : s < r) :
 
 end SecondIntegral
 
-/-- For `p ≠ 0`, the coefficient `p Β(p - s, s + 1)` is `Γ(s + 1) Γ(p - s) / Γ(p)`. -/
-theorem mul_beta_sub_add_one {p : ℝ} (s : ℝ) (hp : p ≠ 0) :
+/-- The coefficient `p Β(p - s, s + 1)` is `Γ(s + 1) Γ(p - s) / Γ(p)`. For `p = 0` both sides are
+`0`, since `Real.Gamma 0 = 0`. -/
+theorem mul_beta_sub_add_one (p s : ℝ) :
     p * beta (p - s) (s + 1) = Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
   rw [beta, show p - s + (s + 1) = p + 1 by ring, Real.Gamma_add_one hp, mul_div_assoc',
     mul_div_mul_left _ _ hp, mul_comm]
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Analysis.SpecialFunctions.Legendre.Measure
+public import TauCeti.NumericalAnalysis.Quadrature.Interpolatory
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import TauCeti.Analysis.Polynomial.Integral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.DiscreteOrthogonality
@@ -51,7 +52,9 @@ in degree `n + 1` assume `n ≠ 0`.
 * `TauCeti.integral_eq_sum_ccWeight_mul`: the rule is exact on polynomials of degree at most `n`.
 * `TauCeti.ccWeight_eq_sum`: the explicit weights.
 * `TauCeti.ccWeight_pos`, `TauCeti.ccWeight_rev`: the weights are positive and symmetric.
-* `TauCeti.sum_ccWeight_mul_pow_of_odd`: for `n ≠ 0` the rule vanishes on odd monomials.
+* `TauCeti.sum_ccWeight_mul_of_odd`, `TauCeti.sum_ccWeight_mul_pow_of_odd`,
+  `TauCeti.sum_ccWeight_mul_eval_T_of_odd`: for `n ≠ 0` the rule vanishes on odd functions, in
+  particular on odd monomials and on the Chebyshev polynomials of odd degree.
 * `TauCeti.integral_eq_sum_ccWeight_mul_of_even`: for even `n ≠ 0` the rule is exact on
   polynomials of degree at most `n + 1`.
 * `TauCeti.ccWeight_pos_and_exact`: the four properties together, for `n ≥ 1`.
@@ -103,15 +106,16 @@ theorem ccNode_rev {n : ℕ} (hn : n ≠ 0) (j : Fin (n + 1)) : ccNode n j.rev =
   rw [ccNode_def, ccNode_def, Fin.val_rev, hj]
   exact Chebyshev.node_sub hn (by omega)
 
-/-- The Clenshaw–Curtis weights: `w_j = ∫ ℓ_j` against `legendreMeasure`, where `ℓ_j` is the
-Lagrange basis polynomial of the node `x_j` among the `n + 1` Chebyshev points. -/
+/-- The Clenshaw–Curtis weights, the interpolatory weights of the Chebyshev points for
+`legendreMeasure`: `w_j = ∫ ℓ_j` against `legendreMeasure`, where `ℓ_j` is the Lagrange basis
+polynomial of the node `x_j` among the `n + 1` Chebyshev points. -/
 def ccWeight (n : ℕ) (j : Fin (n + 1)) : ℝ :=
-  ∫ t, (Lagrange.basis univ (ccNode n) j).eval t ∂legendreMeasure
+  interpWeight legendreMeasure (ccNode n) j
 
 /-- The defining formula of `TauCeti.ccWeight`. -/
 theorem ccWeight_def (n : ℕ) (j : Fin (n + 1)) :
     ccWeight n j = ∫ t, (Lagrange.basis univ (ccNode n) j).eval t ∂legendreMeasure :=
-  (rfl)
+  interpWeight_def _ _ _
 
 /-- The Clenshaw–Curtis rule with `n + 1` points integrates every polynomial of degree at most `n`
 exactly. -/
@@ -208,14 +212,26 @@ theorem ccWeight_rev (n : ℕ) (j : Fin (n + 1)) : ccWeight n j.rev = ccWeight n
         one_mul]
     · simp only [ite_eq_right hk, mul_zero]
 
-/-- For `n ≠ 0` the Clenshaw–Curtis rule gives `0` on every odd monomial `x^m`, since the nodes
+/-- For `n ≠ 0` the Clenshaw–Curtis rule gives `0` on every odd function `g`, since the nodes
 and weights are symmetric. -/
-theorem sum_ccWeight_mul_pow_of_odd {n m : ℕ} (hn : n ≠ 0) (hm : Odd m) :
-    ∑ j, ccWeight n j * ccNode n j ^ m = 0 := by
-  have h := Fintype.sum_equiv Fin.revPerm (fun j ↦ ccWeight n j * ccNode n j ^ m)
-    (fun j ↦ ccWeight n j.rev * ccNode n j.rev ^ m) fun j ↦ by simp
-  simp only [ccWeight_rev, ccNode_rev hn, hm.neg_pow, mul_neg, sum_neg_distrib] at h
+theorem sum_ccWeight_mul_of_odd {n : ℕ} (hn : n ≠ 0) {g : ℝ → ℝ} (hg : ∀ x, g (-x) = -g x) :
+    ∑ j, ccWeight n j * g (ccNode n j) = 0 := by
+  have h := Fintype.sum_equiv Fin.revPerm (fun j ↦ ccWeight n j * g (ccNode n j))
+    (fun j ↦ ccWeight n j.rev * g (ccNode n j.rev)) fun j ↦ by simp
+  simp only [ccWeight_rev, ccNode_rev hn, hg, mul_neg, sum_neg_distrib] at h
   linarith
+
+/-- For `n ≠ 0` the Clenshaw–Curtis rule gives `0` on every odd monomial `x^m`. -/
+theorem sum_ccWeight_mul_pow_of_odd {n m : ℕ} (hn : n ≠ 0) (hm : Odd m) :
+    ∑ j, ccWeight n j * ccNode n j ^ m = 0 :=
+  sum_ccWeight_mul_of_odd hn fun x ↦ hm.neg_pow x
+
+/-- For `n ≠ 0` the Clenshaw–Curtis rule gives `0` on every Chebyshev polynomial `T_k` of odd
+degree `k`. -/
+theorem sum_ccWeight_mul_eval_T_of_odd {n k : ℕ} (hn : n ≠ 0) (hk : Odd k) :
+    ∑ j, ccWeight n j * (Chebyshev.T ℝ k).eval (ccNode n j) = 0 :=
+  sum_ccWeight_mul_of_odd hn (g := fun x ↦ (Chebyshev.T ℝ k).eval x) fun x ↦ by
+    simp [Chebyshev.T_eval_neg, Int.negOnePow_odd _ (by exact_mod_cast hk.natCast)]
 
 /-- For even `n ≠ 0` the Clenshaw–Curtis rule with `n + 1` points integrates every polynomial of
 degree at most `n + 1` exactly. -/

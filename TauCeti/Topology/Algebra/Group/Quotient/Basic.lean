@@ -15,15 +15,18 @@ public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 public import TauCeti.Topology.Discrete
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 
 /-!
 # Quotients of topological groups by subgroups
 
 Generic facts about quotients of groups equipped with a topology. The image of an open subgroup,
-its restricted quotient map, and the isomorphism for an open normal subgroup restricted to a
-subgroup need only `[SeparatelyContinuousMul G]`. The open normal subgroup correspondence
+its restricted quotient map, and the isomorphisms of `W ⧸ V.subgroupOf W` with the image of `W` in
+`G ⧸ V`, for `V` normal and either open or contained in `W`, need only
+`[SeparatelyContinuousMul G]`. The open normal subgroup correspondence
 holds for an arbitrary topology on `G`.
-Multiplication on a normal quotient needs `[ContinuousMul G]`. The third isomorphism theorem
+Multiplication on a normal quotient is jointly, respectively separately, continuous if it is so on
+`G`. The third isomorphism theorem
 holds for arbitrary quotient topologies, without continuity assumptions on the group operations.
 The inverse-translation results additionally require `[DiscreteTopology (G ⧸ U)]`.
 The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup `N`, is discrete when
@@ -38,6 +41,8 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
 * `Subgroup.quotientOpenSubgroupMap`: the quotient homomorphism restricted to an open subgroup.
 * `Subgroup.quotientSubgroupOfEquivMap`: for an open normal subgroup `V`, the quotient
   `W ⧸ V.subgroupOf W` is isomorphic, as a topological group, to the image of `W` in `G ⧸ V`.
+* `Subgroup.quotientSubgroupOfEquivMapOfLe`: the same isomorphism for a normal subgroup `V ≤ W` that
+  need not be open.
 * `Subgroup.quotientQuotientContinuousMulEquiv`: for normal subgroups `V ≤ W`, the third
   isomorphism theorem `(G ⧸ V) ⧸ W.map (mk' V) ≃ₜ* G ⧸ W`, with its additive version
   `AddSubgroup.quotientQuotientContinuousAddEquiv`.
@@ -58,6 +63,10 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
   normalizer of `K` is continuous on `G ⧸ K`.
 * `QuotientGroup.continuous_map`, `QuotientAddGroup.continuous_map`: the homomorphism of quotients
   induced by a continuous homomorphism is continuous.
+* `QuotientGroup.indiscreteTopology_of_dense`, `QuotientAddGroup.indiscreteTopology_of_dense`: the
+  coset space by a dense subgroup is indiscrete.
+* `QuotientGroup.instSeparatelyContinuousMul`: separately continuous multiplication descends to a
+  normal quotient, with an additive counterpart.
 * `Subgroup.continuous_smul_const`: translation of a fixed coset is continuous.
 * `Subgroup.continuous_inv_smul_const`: inverse translation of a fixed coset is
   continuous when the quotient is discrete.
@@ -77,6 +86,13 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
 * `Subgroup.instFiniteIndexQuotientOpenSubgroup`, `Subgroup.instCompactSpaceQuotientOpenSubgroup`:
   the image in `G ⧸ N` of an open subgroup of finite index, respectively compact, has finite
   index, respectively is compact.
+* `Subgroup.continuous_quotientSubgroupOfMulEquivMap`: for any topology on `G`, the algebraic
+  isomorphism `W ⧸ V.subgroupOf W ≃* W.map (mk' V)` is continuous.
+* `Subgroup.isInducing_quotientSubgroupOfMulEquivMap`: if `V ≤ W`, then this isomorphism is
+  inducing.
+* `Subgroup.coe_quotientSubgroupOfEquivMapOfLe_mk`,
+  `Subgroup.quotientSubgroupOfEquivMapOfLe_symm_subgroupMap`: the values of
+  `Subgroup.quotientSubgroupOfEquivMapOfLe` and of its inverse on the classes of `w : W`.
 * `Subgroup.comapMk'OpenNormalOrderIso`: open normal subgroups of `G ⧸ N` correspond
   to the open normal subgroups of `G` containing `N`.
 * `Subgroup.compactSpace_quotient_map`: the image of a subgroup with compact coset space under a
@@ -85,6 +101,10 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
   `G ⧸ H → G ⧸ K` is continuous.
 * `Subgroup.compactSpace_quotient_of_le`: if `G ⧸ H` is compact and `H ≤ K`, then `G ⧸ K` is
   compact.
+* `Subgroup.compactSpace_quotient_pi`: if every `G i ⧸ N i` is compact, then so is the quotient of
+  `∀ i, G i` by the product subgroup.
+* `Subgroup.compactSpace_quotient_prod`: if `G₁ ⧸ H₁` and `G₂ ⧸ H₂` are compact, then so is
+  `(G₁ × G₂) ⧸ (H₁ × H₂)`.
 -/
 
 public section
@@ -109,6 +129,24 @@ instance instContinuousMul {G : Type*} [Group G] [TopologicalSpace G] [Continuou
   continuous_mul := by
     rw [← (isOpenQuotientMap_mk.prodMap isOpenQuotientMap_mk).continuous_comp_iff]
     exact continuous_mk.comp continuous_mul
+
+/-- A normal quotient inherits separately continuous multiplication. The priority is low so that
+instance search first derives this from jointly continuous multiplication, when there is some, which
+keeps the synthesised instances small for quotients of large products such as adele groups. -/
+@[to_additive /-- An additive quotient inherits separately continuous addition. The priority is
+low so that instance search first derives this from jointly continuous addition, when there is
+some. -/]
+instance (priority := low) instSeparatelyContinuousMul {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] (N : Subgroup G) [N.Normal] :
+    SeparatelyContinuousMul (G ⧸ N) where
+  continuous_const_mul {a} := by
+    obtain ⟨g, rfl⟩ := mk_surjective a
+    rw [← isOpenQuotientMap_mk.continuous_comp_iff]
+    exact continuous_mk.comp (continuous_const_mul g)
+  continuous_mul_const {a} := by
+    obtain ⟨g, rfl⟩ := mk_surjective a
+    rw [← isOpenQuotientMap_mk.continuous_comp_iff]
+    exact continuous_mk.comp (continuous_mul_const g)
 
 open Topology in
 /-- The coset space `G ⧸ K` of a topological group by any subgroup `K`, normal or not, is regular.
@@ -168,6 +206,25 @@ theorem continuous_map {G H : Type*} [Group G] [TopologicalSpace G] [Group H]
   (isQuotientMap_mk N).continuous_iff.2 <| by
     simpa only [Function.comp_def, map_mk] using continuous_mk.comp hf
 
+/-- The coset space of a group with separately continuous multiplication by a dense subgroup,
+normal or not, is indiscrete. -/
+@[to_additive /-- The coset space of an additive group with separately continuous addition by a
+dense subgroup, normal or not, is indiscrete. -/]
+theorem indiscreteTopology_of_dense {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {N : Subgroup G} (hN : Dense (N : Set G)) :
+    IndiscreteTopology (G ⧸ N) := by
+  refine ⟨top_unique fun U hU ↦ (TopologicalSpace.isOpen_top_iff U).2 ?_⟩
+  rcases U.eq_empty_or_nonempty with rfl | ⟨u, hu⟩
+  · exact .inl rfl
+  refine .inr (Set.eq_univ_of_forall fun y ↦ ?_)
+  induction y using QuotientGroup.induction_on with | _ y
+  induction u using QuotientGroup.induction_on with | _ u
+  -- The left translates `y * n` lying over `U` form an open set, which meets the dense `N`.
+  have hV : IsOpen (((↑) ∘ (y * ·) : G → G ⧸ N) ⁻¹' U) :=
+    hU.preimage (continuous_mk.comp SeparatelyContinuousMul.continuous_const_mul)
+  obtain ⟨n, hnV, hnN⟩ := hN.inter_open_nonempty _ hV ⟨y⁻¹ * u, by simpa using hu⟩
+  rwa [Set.mem_preimage, Function.comp_apply, QuotientGroup.mk_mul_of_mem _ hnN] at hnV
+
 end QuotientGroup
 
 namespace Subgroup
@@ -206,6 +263,44 @@ compact and `H ≤ K`, then `G ⧸ K` is compact. -/]
 theorem compactSpace_quotient_of_le {G : Type*} [Group G] [TopologicalSpace G] {H K : Subgroup G}
     (h : H ≤ K) [CompactSpace (G ⧸ H)] : CompactSpace (G ⧸ K) :=
   (quotientMapOfLE_surjective h).compactSpace (continuous_quotientMapOfLE h)
+
+/-- **A product of cocompact subgroups is cocompact.** If every coset space `G i ⧸ N i` is
+compact, then so is the coset space of `∀ i, G i` by the product subgroup `Subgroup.pi Set.univ N`,
+a continuous image of the compact product `∀ i, G i ⧸ N i`. No finiteness of `ι` is needed. -/
+@[to_additive /-- **A product of cocompact additive subgroups is cocompact.** If every coset space
+`G i ⧸ N i` is compact, then so is the coset space of `∀ i, G i` by
+`AddSubgroup.pi Set.univ N`. -/]
+theorem compactSpace_quotient_pi {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
+    [∀ i, TopologicalSpace (G i)] [∀ i, SeparatelyContinuousMul (G i)] (N : ∀ i, Subgroup (G i))
+    [∀ i, CompactSpace (G i ⧸ N i)] : CompactSpace ((∀ i, G i) ⧸ Subgroup.pi Set.univ N) := by
+  -- The projection factors through `∀ i, G i ⧸ N i` by choosing representatives coordinatewise.
+  let f : (∀ i, G i ⧸ N i) → (∀ i, G i) ⧸ Subgroup.pi Set.univ N :=
+    fun q ↦ QuotientGroup.mk fun i ↦ (q i).out
+  have hf : f ∘ Pi.map (fun i ↦ QuotientGroup.mk) = QuotientGroup.mk := by
+    funext g
+    refine QuotientGroup.eq.mpr fun i _ ↦ ?_
+    obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul (N i) (g i)
+    simp [hh]
+  have hp : IsOpenQuotientMap (Pi.map fun i ↦ (QuotientGroup.mk : G i → G i ⧸ N i)) :=
+    .piMap fun _ ↦ QuotientGroup.isOpenQuotientMap_mk
+  refine Function.Surjective.compactSpace (hp.continuous_comp_iff.mp
+    (hf ▸ QuotientGroup.continuous_mk)) fun q ↦ ?_
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+  exact ⟨_, congrFun hf g⟩
+
+/-- The coset space of a product of two groups by a product of cocompact subgroups is compact, as a
+continuous image of the product of the two coset spaces. -/
+@[to_additive compactSpace_quotient_prod /-- The coset space of a product of two additive groups by
+a product of cocompact additive subgroups is compact. -/]
+instance compactSpace_quotient_prod {G₁ G₂ : Type*} [Group G₁] [TopologicalSpace G₁]
+    [SeparatelyContinuousMul G₁] [Group G₂] [TopologicalSpace G₂] [SeparatelyContinuousMul G₂]
+    (H₁ : Subgroup G₁) (H₂ : Subgroup G₂) [CompactSpace (G₁ ⧸ H₁)] [CompactSpace (G₂ ⧸ H₂)] :
+    CompactSpace ((G₁ × G₂) ⧸ H₁.prod H₂) := by
+  refine (QuotientGroup.prodEquiv H₁ H₂).symm.surjective.compactSpace <|
+    (QuotientGroup.isOpenQuotientMap_mk.prodMap QuotientGroup.isOpenQuotientMap_mk)
+      |>.continuous_comp_iff.1 <| QuotientGroup.continuous_mk.congr fun ⟨x, y⟩ ↦ ?_
+  rw [Function.comp_apply, Equiv.eq_symm_apply, QuotientGroup.prodEquiv_apply]
+  simp
 
 /-- Quotients by equal subgroups, normal or not, are homeomorphic: `Subgroup.quotientEquivOfEq` is
 a homeomorphism for the quotient topologies. -/
@@ -316,19 +411,13 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] 
 clopen under separate continuity of multiplication. -/
 theorem isClopen_image_mk (U : OpenSubgroup G) :
     IsClopen ((QuotientGroup.mk : G → G ⧸ N) '' (U : Set G)) := by
-  have hopen : IsOpen ((QuotientGroup.mk : G → G ⧸ N) '' (U : Set G)) :=
-    QuotientGroup.isOpenMap_coe _ U.isOpen'
-  refine ⟨(QuotientGroup.isQuotientMap_mk N).isClosed_preimage.mp ?_, hopen⟩
-  -- the preimage is `U * N`; its complement is a union of the open right cosets `U g`
-  rw [← isOpen_compl_iff, isOpen_iff_forall_mem_open]
-  intro g hg
-  refine ⟨(fun x ↦ x * g⁻¹) ⁻¹' (U : Set G), fun x hx ↦ ?_, ?_, ?_⟩
-  · rintro ⟨y, hy, hyx⟩
-    refine hg ⟨(x * g⁻¹)⁻¹ * y, U.toSubgroup.mul_mem (U.toSubgroup.inv_mem hx) hy, ?_⟩
-    simp only [QuotientGroup.eq] at hyx ⊢
-    simpa [mul_assoc] using hyx
-  · exact U.isOpen'.preimage (continuous_mul_const _)
-  · simp
+  have h : (QuotientGroup.mk : G → G ⧸ N) '' (U : Set G) =
+      (fun x : G ↦ ((x⁻¹ : G) : G ⧸ N)) '' ((1 * ·) '' (U : Set G)) := by
+    rw [Set.image_image]
+    ext q
+    constructor <;> rintro ⟨u, hu, rfl⟩ <;> exact ⟨u⁻¹, inv_mem hu, by simp⟩
+  rw [h]
+  exact QuotientGroup.isClopen_image_mk_inv_mul_openSubgroup 1 U
 
 end OpenSubgroup
 
@@ -460,7 +549,17 @@ end OpenSubgroup
 
 section SubgroupOf
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+variable {G : Type*} [Group G] [TopologicalSpace G]
+
+/-- The isomorphism `W ⧸ V.subgroupOf W ≃* W.map (mk' V)` is continuous for the quotient topology
+on the source and the subspace topology on the target. -/
+theorem continuous_quotientSubgroupOfMulEquivMap (V W : Subgroup G) [V.Normal] :
+    Continuous (quotientSubgroupOfMulEquivMap V W) :=
+  (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr <| continuous_induced_rng.2 <|
+    (QuotientGroup.continuous_mk.comp continuous_subtypeVal).congr fun w ↦
+      (coe_quotientSubgroupOfMulEquivMap_mk V W w).symm
+
+variable [SeparatelyContinuousMul G]
 
 /-- For an open normal subgroup `V` and any subgroup `W` of `G`, the quotient `W ⧸ V.subgroupOf W`
 is isomorphic, as a topological group, to the image `W.map (mk' V)` of `W` in `G ⧸ V`. This is
@@ -483,6 +582,48 @@ theorem coe_quotientSubgroupOfEquivMap_mk (V W : Subgroup G) [V.Normal]
     ((quotientSubgroupOfEquivMap V W hV (w : W ⧸ V.subgroupOf W) : W.map (QuotientGroup.mk' V)) :
       G ⧸ V) = ((w : G) : G ⧸ V) :=
   coe_quotientSubgroupOfMulEquivMap_mk V W w
+
+/-- For a normal subgroup `V ≤ W`, the isomorphism `W ⧸ V.subgroupOf W ≃* W.map (mk' V)` is
+inducing: the quotient topology on `W ⧸ V.subgroupOf W` is the subspace topology from `G ⧸ V`. This
+holds because `W` is saturated for the open quotient map `G → G ⧸ V`. -/
+theorem isInducing_quotientSubgroupOfMulEquivMap {V W : Subgroup G} [V.Normal] (hVW : V ≤ W) :
+    Topology.IsInducing (quotientSubgroupOfMulEquivMap V W) := by
+  refine Topology.IsInducing.subtypeVal.of_comp_iff.1
+    (isEmbedding_of_isOpenQuotientMap_of_isInducing (Subtype.val : W → G)
+      (Subtype.val ∘ quotientSubgroupOfMulEquivMap V W) QuotientGroup.mk QuotientGroup.mk
+      (funext (coe_quotientSubgroupOfMulEquivMap_mk V W)) Topology.IsInducing.subtypeVal
+      (QuotientGroup.isQuotientMap_mk _) QuotientGroup.isOpenQuotientMap_mk
+      (Subtype.val_injective.comp (quotientSubgroupOfMulEquivMap V W).injective) ?_).isInducing
+  rintro g ⟨_, ⟨w, rfl⟩, h⟩
+  exact ⟨⟨g, (W.mul_mem_cancel_left (W.inv_mem w.property)).1 (hVW (QuotientGroup.eq.1 h))⟩, rfl⟩
+
+/-- For a normal subgroup `V` of `G` and a subgroup `W` that contains `V`, the quotient
+`W ⧸ V.subgroupOf W` is isomorphic, as a topological group, to the image `W.map (mk' V)` of `W` in
+`G ⧸ V`. Neither `V` nor `W` needs to be open, closed or compact. The underlying isomorphism is
+`Subgroup.quotientSubgroupOfMulEquivMap`. -/
+noncomputable def quotientSubgroupOfEquivMapOfLe {V W : Subgroup G} [V.Normal] (hVW : V ≤ W) :
+    W ⧸ V.subgroupOf W ≃ₜ* W.map (QuotientGroup.mk' V) :=
+  { quotientSubgroupOfMulEquivMap V W with
+    continuous_toFun := continuous_quotientSubgroupOfMulEquivMap V W
+    continuous_invFun := ((quotientSubgroupOfMulEquivMap V W).toEquiv.toHomeomorphOfIsInducing
+      (isInducing_quotientSubgroupOfMulEquivMap hVW)).symm.continuous }
+
+/-- `quotientSubgroupOfEquivMapOfLe` sends the class of `w : W` to the class of `w` in `G ⧸ V`. -/
+@[simp]
+theorem coe_quotientSubgroupOfEquivMapOfLe_mk {V W : Subgroup G} [V.Normal] (hVW : V ≤ W) (w : W) :
+    (quotientSubgroupOfEquivMapOfLe hVW (w : W ⧸ V.subgroupOf W) : G ⧸ V) = ((w : G) : G ⧸ V) :=
+  coe_quotientSubgroupOfMulEquivMap_mk V W w
+
+/-- The inverse of `quotientSubgroupOfEquivMapOfLe` sends the class of `w : W` in the image of `W`
+in `G ⧸ V` to the class of `w` in `W ⧸ V.subgroupOf W`. -/
+@[simp]
+theorem quotientSubgroupOfEquivMapOfLe_symm_subgroupMap {V W : Subgroup G} [V.Normal] (hVW : V ≤ W)
+    (w : W) :
+    (quotientSubgroupOfEquivMapOfLe hVW).symm ((QuotientGroup.mk' V).subgroupMap W w) =
+      (w : W ⧸ V.subgroupOf W) :=
+  (quotientSubgroupOfEquivMapOfLe hVW).symm_apply_eq.2 <| Subtype.ext <| by
+    rw [MonoidHom.subgroupMap_apply_coe, coe_quotientSubgroupOfEquivMapOfLe_mk,
+      QuotientGroup.mk'_apply]
 
 end SubgroupOf
 

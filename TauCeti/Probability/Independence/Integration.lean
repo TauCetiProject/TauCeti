@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.Order.Partition.Finpartition
 public import Mathlib.Probability.Independence.Integration
+public import Mathlib.Probability.IdentDistrib
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Data.Finset.Card
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
@@ -29,10 +31,16 @@ singleton edges in the moment method for random matrices.
 The product of independent square-integrable variables in a normed ring whose open sets
 are measurable is square integrable (`ProbabilityTheory.IndepFun.memLp_two_mul`).
 Conversely for sums: under a finite measure, if `Y` and `Z` are independent and a.e.
-measurable and `Y + Z` is in `Lᵖ` for some `p ∈ [0, ∞]` (essentially bounded for `p = ∞`), then
-`Y` is in `Lᵖ` (`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add`). For independent real
-variables under any measure, if `exp (b (Y + Z)²)` is integrable then so is `exp (c Y²)` for every
-`c < b` (`ProbabilityTheory.IndepFun.integrable_exp_mul_sq_left_of_add`).
+strongly measurable and `Y + Z` is in `Lᵖ` for some `p ∈ [0, ∞]` (essentially bounded for
+`p = ∞`), then `Y` is in `Lᵖ` (`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add`).
+Thus an independent sum belongs to `Lᵖ` exactly when both summands do
+(`ProbabilityTheory.IndepFun.memLp_add_iff`). More generally, a finite sum of independent, a.e.
+strongly measurable random vectors is in `Lᵖ` if and only if every summand is
+(`ProbabilityTheory.iIndepFun.memLp_sum_iff`); no symmetry, separability or completeness is
+needed, and every exponent is allowed. Independence is essential: a random vector and its negative
+always sum to zero. For independent real variables under any measure, if `exp (b (Y + Z)²)` is
+integrable then so is `exp (c Y²)` for every `c < b`
+(`ProbabilityTheory.IndepFun.integrable_exp_mul_sq_left_of_add`).
 A variable of mean zero is uncorrelated with every function of an independent variable
 (`ProbabilityTheory.IndepFun.integral_mul_comp_eq_zero`).
 For a finite family `W : ι → Ω → 𝕜` with `RCLike 𝕜`, integrable squared norms,
@@ -41,6 +49,18 @@ and integrable, vanishing mixed second moments
 `star W ⬝ᵥ A *ᵥ W` is integrable with expectation `∑ i, A i i * E[‖W i‖ ^ 2]`
 (`TauCeti.integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_integral_eq_zero` and
 `TauCeti.integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_indepFun`).
+In particular, pairwise independent centered coordinates of second absolute moment one are
+self-biorthogonal: integrating one against the conjugate of another gives the Kronecker delta
+(`TauCeti.integral_mul_star_eq_ite_of_pairwise_indepFun`). Sign-symmetric unit scalars, over
+the real or complex field, are such coordinates
+(`TauCeti.integral_mul_star_eq_ite_of_identDistrib_neg`); being bounded, they serve as their
+own tests at every conjugate exponent pair (Hytönen–van Neerven–Veraar–Weis, *Analysis in
+Banach Spaces II*, Proposition 6.3.4 and Remark 6.3.6).
+The integral of a measurable function of two independent variables is the iterated integral
+against their laws (`ProbabilityTheory.IndepFun.lintegral_comp_prodMk_eq_lintegral_lintegral`).
+If the sections of an event of two independent variables have probability at most `b`, restricting
+to this event multiplies the integral of a nonnegative function of the first variable by at most `b`
+(`ProbabilityTheory.IndepFun.setLIntegral_comp_le_mul_lintegral`).
 Independent sections also transfer probability bounds to an independent random parameter
 (`ProbabilityTheory.IndepFun.measureReal_preimage_le`).
 
@@ -204,28 +224,48 @@ theorem memLp_two_star_mul {Ω R : Type*} [MeasurableSpace Ω] [NormedRing R]
 
 /-- If `Y` and `Z` are independent under a finite measure and `Y + Z` is in `Lᵖ`, then `Y` is in
 `Lᵖ`. -/
-theorem memLp_left_of_memLp_add {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
-    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+theorem memLp_left_of_memLp_add {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E]
+    [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure Ω} [IsFiniteMeasure μ] {Y Z : Ω → E} (h : Y ⟂ᵢ[μ] Z)
-    (hY : AEMeasurable Y μ) (hZ : AEMeasurable Z μ) {p : ℝ≥0∞}
+    (hY : AEStronglyMeasurable Y μ) (hZ : AEStronglyMeasurable Z μ) {p : ℝ≥0∞}
     (hYZ : MemLp (Y + Z) p μ) : MemLp Y p μ := by
+  -- Switch to the Borel σ-algebra so the product-law and strong-measurability lemmas
+  -- have a `BorelSpace` instance. `MemLp` on `Ω` does not depend on the σ-algebra on `E`.
+  have hid : Measurable[‹MeasurableSpace E›, borel E] id :=
+    measurable_id.mono le_rfl OpensMeasurableSpace.borel_le
+  let _ : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  have h : IndepFun Y Z μ := h.comp hid hid
   rcases eq_zero_or_neZero μ with rfl | hμ
   · exact memLp_measure_zero
   have hne : (ae (μ.map Z)).NeBot :=
-    ae_neBot.2 ((Measure.map_eq_zero_iff hZ).not.2 (NeZero.ne μ))
+    ae_neBot.2 ((Measure.map_eq_zero_iff hZ.aemeasurable).not.2 (NeZero.ne μ))
   -- By independence, the joint law of `(Z, Y)` is the product of the laws, so `(z, y) ↦ y + z`
   -- is in `Lᵖ` of that product, and for some `z` its section `y ↦ y + z` is in `Lᵖ` of the law
   -- of `Y`.
-  have hprod := (indepFun_iff_map_prod_eq_prod_map_map hZ hY).1 h.symm
+  have hadd := hY.aestronglyMeasurable_id_map.comp_snd.add
+    hZ.aestronglyMeasurable_id_map.comp_fst
+  have hprod := h.symm.map_prod_eq_prod_map_map hZ.aemeasurable hY.aemeasurable
   have hmem : MemLp (fun x : E × E ↦ x.2 + x.1) p ((μ.map Z).prod (μ.map Y)) := by
-    rw [← hprod, memLp_map_measure_iff (by fun_prop) (hZ.prodMk hY)]
-    exact hYZ
+    rw [← hprod] at hadd ⊢
+    exact (memLp_map_measure_iff hadd (hZ.aemeasurable.prodMk hY.aemeasurable)).2 hYZ
   obtain ⟨z, hz⟩ := hmem.ae_memLp_prod_right.exists
   -- Then `Y + z` is in `Lᵖ`, and so is `Y = (Y + z) - z`.
-  have hYz : MemLp (fun ω ↦ Y ω + z) p μ := (memLp_map_measure_iff (by fun_prop) hY).1 hz
-  convert hYz.sub (memLp_const z) using 1
-  ext ω
-  simp
+  have hYz : MemLp (fun ω ↦ Y ω + z) p μ :=
+    (memLp_map_measure_iff (hY.aestronglyMeasurable_id_map.add_const z) hY.aemeasurable).1 hz
+  simpa only [Pi.add_def, add_neg_cancel_right] using
+    hYz.add (memLp_const_eNorm (c := -z) eNorm_ne_top)
+
+/-- An independent sum under a finite measure belongs to `Lᵖ` exactly when both summands do.
+No symmetry or scalar multiplication is needed, for any exponent including infinity. -/
+theorem memLp_add_iff {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure Ω} [IsFiniteMeasure μ]
+    {Y Z : Ω → E} (h : Y ⟂ᵢ[μ] Z)
+    (hY : AEStronglyMeasurable Y μ) (hZ : AEStronglyMeasurable Z μ) (p : ℝ≥0∞) :
+    MemLp (Y + Z) p μ ↔ MemLp Y p μ ∧ MemLp Z p μ := by
+  refine ⟨fun hadd ↦ ⟨h.memLp_left_of_memLp_add hY hZ hadd, ?_⟩,
+    fun hmem ↦ hmem.1.add hmem.2⟩
+  exact h.symm.memLp_left_of_memLp_add hZ hY (by simpa only [add_comm] using hadd)
 
 /-- If `Y` and `Z` are independent real variables and `exp (b (Y + Z)²)` is integrable, then
 `exp (c Y²)` is integrable for every `c < b`: a square-exponential moment of a sum passes to its
@@ -308,6 +348,47 @@ theorem integrable_and_integral_norm_comp_prodMk_le_of_sections {Ω α β E : Ty
     (hmap ▸ hi), ?_⟩
   rw [← integral_map (hX.prodMk hY) hf.norm.aestronglyMeasurable, hmap, integral_prod _ hi.norm]
   exact integral_mono_ae hg' hg (hsection'.mono fun _ hx ↦ hx.2)
+
+/-- The integral of a measurable function of two independent random variables is the iterated
+integral against their laws. -/
+theorem lintegral_comp_prodMk_eq_lintegral_lintegral {Ω α β : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]
+    {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → α} {Y : Ω → β}
+    (hXY : IndepFun X Y P) (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    {G : α × β → ℝ≥0∞} (hG : Measurable G) :
+    ∫⁻ ω, G (X ω, Y ω) ∂P = ∫⁻ x, ∫⁻ y, G (x, y) ∂P.map Y ∂P.map X := by
+  rw [← lintegral_map' hG.aemeasurable (hX.prodMk hY), hXY.map_prod_eq_prod_map_map hX hY,
+    lintegral_prod _ hG.aemeasurable]
+
+/-- Let `X` and `Y` be independent. If almost every section `{y | (x, y) ∈ s}` has probability at
+most `b` under the law of `Y`, then the integral of `f (X)` on the event `(X, Y) ∈ s` is at most `b`
+times its integral on the whole space. -/
+theorem setLIntegral_comp_le_mul_lintegral {Ω α β : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]
+    {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → α} {Y : Ω → β}
+    (hXY : IndepFun X Y P) (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    {s : Set (α × β)} (hs : MeasurableSet s) {f : α → ℝ≥0∞} (hf : Measurable f) {b : ℝ≥0∞}
+    (h : ∀ᵐ x ∂P.map X, P.map Y (Prod.mk x ⁻¹' s) ≤ b) :
+    ∫⁻ ω in (fun ω ↦ (X ω, Y ω)) ⁻¹' s, f (X ω) ∂P ≤ b * ∫⁻ ω, f (X ω) ∂P := by
+  have hsection (x : α) : ∫⁻ y, s.indicator (fun p ↦ f p.1) (x, y) ∂P.map Y =
+      P.map Y (Prod.mk x ⁻¹' s) * f x := by
+    rw [mul_comm, ← lintegral_indicator_const (measurable_prodMk_left hs)]
+    exact lintegral_congr fun y ↦
+      (Set.indicator_comp_right (Prod.mk x) (g := fun p : α × β ↦ f p.1)).symm
+  calc ∫⁻ ω in (fun ω ↦ (X ω, Y ω)) ⁻¹' s, f (X ω) ∂P
+      = ∫⁻ ω, s.indicator (fun p ↦ f p.1) (X ω, Y ω) ∂P := by
+        rw [← lintegral_indicator₀ ((hX.prodMk hY).nullMeasurable hs)]
+        exact lintegral_congr fun ω ↦
+          Set.indicator_comp_right (fun ω ↦ (X ω, Y ω)) (g := fun p : α × β ↦ f p.1)
+    _ = ∫⁻ x, P.map Y (Prod.mk x ⁻¹' s) * f x ∂P.map X := by
+        rw [hXY.lintegral_comp_prodMk_eq_lintegral_lintegral hX hY
+          (G := s.indicator fun p ↦ f p.1) ((hf.comp measurable_fst).indicator hs)]
+        simp only [hsection]
+    _ ≤ ∫⁻ x, b * f x ∂P.map X := by
+        refine lintegral_mono_ae (h.mono fun x hx ↦ ?_)
+        gcongr
+    _ = b * ∫⁻ ω, f (X ω) ∂P := by
+        rw [lintegral_const_mul _ hf, lintegral_map' hf.aemeasurable hX]
 
 /-- Bound an event of two independent random variables by an almost-everywhere bound on its
 sections. The section is measured under the law of the second variable. -/
@@ -474,6 +555,42 @@ theorem integral_fun_prod_comp_fiberwise {Ω κ ι β 𝕜 : Type*} [MeasurableS
     (fun j _ ↦ mY j) (fun i _ ↦ hφ i)
 
 open Finset in
+/-- **Expected products of functions of independent variables, grouped by blocks.** Let `Y` be an
+independent family, and let the factors `φ i (Y (e i))` of a finite product be grouped into the
+blocks of a partition `Q` of the factor indices such that two factors reading the same member of
+`Y` lie in the same block. Then the expectation of the product is the product, over the blocks, of
+the expectations of the products of the factors in each block. -/
+theorem integral_fun_prod_comp_eq_prod_parts {Ω κ ι β 𝕜 : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace β] [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
+    {P : Measure Ω} {Y : κ → Ω → β} (hY : iIndepFun Y P) {e : ι → κ}
+    (mY : ∀ i, AEMeasurable (Y (e i)) P) {φ : ι → β → 𝕜}
+    (hφ : ∀ i, AEStronglyMeasurable (φ i) (P.map (Y (e i))))
+    (Q : Finpartition (univ : Finset ι)) (hQ : ∀ i j, e i = e j → j ∈ Q.part i) :
+    ∫ ω, ∏ i, φ i (Y (e i) ω) ∂P = ∏ B ∈ Q.parts, ∫ ω, ∏ i ∈ B, φ i (Y (e i) ω) ∂P := by
+  classical
+  have hle : (⊥ : Finpartition (univ.image e)).comap e ≤ Q := by
+    refine Finpartition.le_iff_forall_part_subset.2 fun i j hj ↦ ?_
+    rw [Finpartition.part_comap_bot (mem_univ i)] at hj
+    exact hQ i j (mem_filter.mp hj).2.symm
+  let R := Q.pushforward e hle
+  have mYt : ∀ j ∈ univ.image e, AEMeasurable (Y j) P := fun j hj ↦
+    (mem_image.mp hj).elim fun i hi ↦ hi.2 ▸ mY i
+  rw [hY.integral_fun_prod_comp_fiberwise_of_maps_to (s := univ) (t := univ.image e)
+    (fun i _ ↦ mem_image_of_mem _ (mem_univ i)) mYt (fun i _ ↦ hφ i),
+    ← Finpartition.comap_pushforward hle, Finpartition.prod_parts_comap,
+    ← R.prod_prod_parts]
+  refine prod_congr rfl fun B hB ↦ ?_
+  rw [hY.integral_fun_prod_comp_fiberwise_of_maps_to
+    (fun i hi ↦ (mem_filter.mp hi).2) (fun j hj ↦ mYt j (R.le hB hj)) (fun i _ ↦ hφ i)]
+  refine prod_congr rfl fun j hj ↦ ?_
+  have hfib : (univ.filter fun i ↦ e i ∈ B).filter (fun i ↦ e i = j) =
+      univ.filter (fun i ↦ e i = j) := by
+    ext i
+    simp only [mem_filter, mem_univ, true_and, and_iff_right_iff_imp]
+    exact fun hi ↦ hi ▸ hj
+  rw [hfib]
+
+open Finset in
 /-- **Expected products reading each member at least twice.** Let `Y` be an independent family,
 and let the factors `φ i (Y (e i))` of a finite product read each member they read at least
 twice, the members read being almost everywhere measurable and each `φ i` almost everywhere
@@ -509,6 +626,57 @@ theorem norm_integral_fun_prod_comp_le_of_no_singleton_fiber {Ω κ ι β 𝕜 :
         rw [prod_mul_distrib, prod_const, prod_pow_eq_pow_sum, mul_comm]
         congr 2
         omega
+
+/-- A finite sum of members of an independent family belongs to `Lᵖ` exactly when every summand
+does. This includes all exponents below one and infinity, and requires neither symmetry nor
+separability or completeness of the seminormed additive commutative target, whose σ-algebra need
+only contain the Borel sets. This recovers the individual moment hypotheses of deterministic
+contraction estimates when only the total sum is known to have a finite moment
+(Hytönen–van Neerven–Veraar–Weis, *Analysis in Banach Spaces II*, §6.1). The two-summand case is
+`ProbabilityTheory.IndepFun.memLp_add_iff`. -/
+theorem memLp_sum_iff {Ω ι E : Type*} [MeasurableSpace Ω]
+    [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : Measure Ω} {Z : ι → Ω → E} {p : ℝ≥0∞} (s : Finset ι) (hi : iIndepFun Z μ)
+    (hZ : ∀ i ∈ s, AEStronglyMeasurable (Z i) μ) :
+    MemLp (fun ω ↦ ∑ i ∈ s, Z i ω) p μ ↔ ∀ i ∈ s, MemLp (Z i) p μ := by
+  classical
+  refine ⟨fun hsum i hs ↦ ?_, fun h ↦ memLp_finsetSum s h⟩
+  have := hi.isProbabilityMeasure
+  -- Independence passes to the coarser Borel σ-algebra, on which strong measurability gives
+  -- measurability; membership in `Lᵖ` does not depend on the σ-algebra of the target.
+  have hid : Measurable[‹MeasurableSpace E›, borel E] id :=
+    measurable_id.mono le_rfl OpensMeasurableSpace.borel_le
+  let _ : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  have hi : iIndepFun Z μ := hi.comp (fun _ ↦ id) fun _ ↦ hid
+  -- Integer scalar multiplication suffices to localize the summands indexed by `s` to a
+  -- separable additive subgroup.
+  obtain ⟨V, -, hsep, r, hr, -, heq⟩ :=
+    TauCeti.exists_separable_submodule_measurable_retraction (R := ℤ)
+      (f := fun k : s ↦ Z k) fun k ↦ hZ k k.property
+  have : TopologicalSpace.SeparableSpace V := hsep.separableSpace
+  let W : s → Ω → V := fun k ω ↦ r (Z k ω)
+  have hm (k : s) : AEMeasurable (W k) μ := hr.comp_aemeasurable (hZ k k.property).aemeasurable
+  have hW : iIndepFun W μ := (hi.precomp Subtype.val_injective).comp _ fun _ ↦ hr
+  have hsumW : AEStronglyMeasurable (fun ω ↦ ∑ k, W k ω) μ :=
+    Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦ (hm k).aestronglyMeasurable
+  have hnorm : (fun ω ↦ ‖∑ k, W k ω‖ₑ) =ᵐ[μ] fun ω ↦ ‖∑ i ∈ s, Z i ω‖ₑ := by
+    filter_upwards [ae_all_iff.2 heq] with ω hω
+    simp only [← ofReal_norm, ← Submodule.norm_coe, Submodule.coe_sum, W, hω]
+    rw [Finset.sum_coe_sort s fun i ↦ Z i ω]
+  have hmem := hsum.congr_eNorm hsumW hnorm.symm
+  -- This coordinate is independent of the sum of the remaining coordinates.
+  let j : s := ⟨i, hs⟩
+  have hind := (hW.indepFun_finsetSum_of_notMem₀ hm
+    (Finset.notMem_erase j Finset.univ)).symm
+  have hadd : MemLp (W j + ∑ k ∈ Finset.univ.erase j, W k) p μ := by
+    rw [Finset.add_sum_erase Finset.univ W (Finset.mem_univ j), Finset.sum_fn]
+    exact hmem
+  have hWj := hind.memLp_left_of_memLp_add (hm j).aestronglyMeasurable
+    (Finset.aemeasurable_sum _ fun k _ ↦ hm k).aestronglyMeasurable hadd
+  exact hWj.congr_eNorm (hZ i hs) ((heq j).mono fun ω hω ↦ by
+    simpa only [← ofReal_norm, Submodule.norm_coe] using
+      congrArg (fun x ↦ ENNReal.ofReal ‖x‖) hω)
 
 end ProbabilityTheory.iIndepFun
 
@@ -573,6 +741,53 @@ theorem integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_indepFun {Ω ι 
   have hmul := ((hindep hij).comp continuous_star.measurable
     measurable_id).integral_fun_mul_eq_mul_integral (hW_star i).1 (hW_int j).1
   simpa only [Function.comp_def, id_eq, hW_mean j, mul_zero] using hmul
+
+section SelfBiorthogonal
+
+variable {Ω ι 𝕜 : Type*} [MeasurableSpace Ω] [RCLike 𝕜]
+  [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+  {μ : Measure Ω} {a : ι → Ω → 𝕜}
+
+/-- Pairwise independent centered coordinates of second absolute moment one are their
+own biorthogonal tests. No common marginal law or finiteness of the index set is required. -/
+theorem integral_mul_star_eq_ite_of_pairwise_indepFun [DecidableEq ι]
+    (hind : Pairwise fun i j ↦ IndepFun (a i) (a j) μ)
+    (ha : ∀ i, AEMeasurable (a i) μ)
+    (hmean : ∀ i, ∫ ω, a i ω ∂μ = 0)
+    (hsecond : ∀ i, ∫ ω, ‖a i ω‖ ^ 2 ∂μ = 1) (i j : ι) :
+    (∫ ω, a i ω * star (a j ω) ∂μ) = if i = j then 1 else 0 := by
+  by_cases hij : i = j
+  · subst j
+    simp only [ite_true, RCLike.star_def, RCLike.mul_conj]
+    simp_rw [← RCLike.ofReal_pow]
+    rw [integral_ofReal, hsecond, RCLike.ofReal_one]
+  · have h := (hind hij).integral_fun_comp_mul_comp (f := id) (g := star)
+      (ha i) (ha j) aestronglyMeasurable_id (by fun_prop)
+    simpa only [Function.comp_def, id_eq, hmean, zero_mul, ite_eq_right hij] using
+      h
+
+/-- Sign-symmetric unit coordinates are self-biorthogonal. Over the complex field, only
+invariance under negation is needed, rather than invariance under every rotation. The
+unit bound makes the coordinates bounded tests for every conjugate exponent pair. -/
+theorem integral_mul_star_eq_ite_of_identDistrib_neg [DecidableEq ι]
+    [IsProbabilityMeasure μ]
+    (hind : Pairwise fun i j ↦ IndepFun (a i) (a j) μ)
+    (hsym : ∀ i, IdentDistrib (fun ω ↦ -a i ω) (a i) μ μ)
+    (hunit : ∀ i, ∀ᵐ ω ∂μ, ‖a i ω‖ = 1) (i j : ι) :
+    (∫ ω, a i ω * star (a j ω) ∂μ) = if i = j then 1 else 0 := by
+  refine integral_mul_star_eq_ite_of_pairwise_indepFun hind
+    (fun i ↦ (hsym i).aemeasurable_snd) ?_ ?_ i j
+  · intro i
+    have h := (hsym i).integral_eq
+    rw [integral_neg, neg_eq_iff_add_eq_zero, ← two_mul] at h
+    exact (mul_eq_zero.mp h).resolve_left two_ne_zero
+  · intro i
+    calc
+      (∫ ω, ‖a i ω‖ ^ 2 ∂μ) = ∫ _ : Ω, (1 : ℝ) ∂μ :=
+        integral_congr_ae ((hunit i).mono fun ω hω ↦ by simp [hω])
+      _ = 1 := by simp
+
+end SelfBiorthogonal
 
 end TauCeti
 

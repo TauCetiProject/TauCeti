@@ -7,7 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Scaling
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
+public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Operator
+public import TauCeti.Geometry.RicciFlow.Equation
 public import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Geometry.Manifold.Riemannian.Curvature.Operator.Rescale
 
 /-!
 # Einstein metrics as explicit Ricci flows
@@ -28,6 +32,11 @@ round unit `n`-sphere has `Ric = (n - 1) g`, so its Ricci flow lives for time `1
 when `n ≥ 2`. For `φ = 1` the family is constant, and a constant family is a Ricci flow at a time
 with unique derivatives exactly when `g₀` is Ricci-flat; in dimension at most one every metric is
 Ricci-flat.
+
+The smooth Einstein family satisfies the Ricci flow equation on the regular interval. For a
+compact reference metric and nonnegative Einstein coefficient, its full curvature norm is
+uniformly bounded on slices before each regular terminal time. Nonnegative curvature operator
+of the reference metric also persists through the regular interval.
 
 The flow equation is stated pointwise, as for
 `TauCeti.hasDerivWithinAt_chartVolumeDensity_of_ricciFlow`. The general statements concern any
@@ -55,6 +64,8 @@ a punctured left neighbourhood of the extinction time), so the factor `φ` need 
   `hasDerivAt_inner_einsteinFlow` and `hasDerivAt_inner_einsteinFlow_iff` (its flow equation),
   `scalarCurvature_einsteinFlow`, `scalarCurvature_einsteinFlow_of_ricciTensor_eq_smul_inner` and
   `tendsto_scalarCurvature_einsteinFlow_nhdsLT_atTop` (its scalar curvature and extinction).
+* In the same namespace, `isRicciFlowOn_einsteinFlow` gives the smooth flow equation, and
+  `exists_pos_riemannCurvatureNorm_einsteinFlow_le` bounds the curvature norm on earlier slices.
 * `TauCeti.hasDerivWithinAt_const_inner_neg_two_mul_ricciTensor_of_ricciTensor_eq_zero` and
   `TauCeti.hasDerivWithinAt_const_inner_neg_two_mul_ricciTensor_iff_ricciTensor_eq_zero`: a
   constant family is a Ricci flow at a time with unique derivatives exactly when the metric is
@@ -65,6 +76,10 @@ a punctured left neighbourhood of the extinction time), so the factor `φ` need 
   `TauCeti.scalarCurvature_einsteinFlow_sphereRoundMetric` and
   `TauCeti.tendsto_scalarCurvature_einsteinFlow_sphereRoundMetric_nhdsLT_atTop`: the shrinking round
   sphere `(1 - 2 (n - 1) τ) g_round` and its extinction at `1 / (2 (n - 1))`.
+* `TauCeti.isRicciFlowOn_einsteinFlow_sphereRoundMetric`,
+  `TauCeti.hasNonnegativeCurvatureOperatorAt_einsteinFlow_sphereRoundMetric`, and
+  `TauCeti.exists_pos_riemannCurvatureNorm_einsteinFlow_sphereRoundMetric_le` give the sphere's
+  smooth flow equation, nonnegative curvature operator, and earlier-slice curvature bound.
 
 ## References
 
@@ -312,9 +327,9 @@ section EinsteinFlow
 theorem ricciTensor_leviCivitaConnection_einsteinFlow (x : M) :
     (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
         ⟨(g₀.einsteinFlow c t).toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor x) =
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x) =
     (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₀.toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor x) := by
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x) := by
   by_cases ht : 2 * c * t < 1
   · exact ricciTensor_leviCivitaConnection_eq_of_inner_eq_smul (einsteinFlow_inner ht) x
   · rw [einsteinFlow_of_le (not_lt.1 ht)]
@@ -323,10 +338,11 @@ theorem ricciTensor_leviCivitaConnection_einsteinFlow (x : M) :
 at `x` at every time `t` of its positive-scale interval `2 c t < 1`. -/
 theorem ricciTensor_leviCivitaConnection_einsteinFlow_eq_smul_inner (ht : 2 * c * t < 1)
     (hRic : letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₀.toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor x = c • innerₗ (TangentSpace I x)) :
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x =
+        c • innerₗ (TangentSpace I x)) :
     letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
       ⟨(g₀.einsteinFlow c t).toRiemannianMetric⟩
-    (leviCivitaConnection I M).ricciTensor x =
+    (CovariantDerivative.leviCivitaConnection I M).ricciTensor x =
       (c / (1 - 2 * c * t)) • innerₗ (TangentSpace I x) :=
   ricciTensor_leviCivitaConnection_eq_smul_inner_of_inner_eq_smul (einsteinFlow_inner ht) hRic
 
@@ -335,12 +351,13 @@ solution `g τ = (1 - 2 c τ) g₀` satisfies the Ricci flow equation `∂_τ g 
 every time `t` of its positive-scale interval `2 c t < 1`. -/
 theorem hasDerivAt_inner_einsteinFlow (ht : 2 * c * t < 1)
     (hRic : letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₀.toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor x = c • innerₗ (TangentSpace I x))
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x =
+        c • innerₗ (TangentSpace I x))
     (u v : TangentSpace I x) :
     HasDerivAt (fun τ ↦ (g₀.einsteinFlow c τ).inner x u v)
       (-2 * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
           ⟨(g₀.einsteinFlow c t).toRiemannianMetric⟩;
-        (leviCivitaConnection I M).ricciTensor x u v)) t :=
+        (CovariantDerivative.leviCivitaConnection I M).ricciTensor x u v)) t :=
   (TauCeti.hasDerivWithinAt_inner_neg_two_mul_ricciTensor_of_inner_eq_one_sub_two_mul_smul
     (s := {τ | 2 * c * τ < 1}) (fun _ hτ ↦ einsteinFlow_inner hτ) ht
     hRic u v).hasDerivAt ((isOpen_lt (by fun_prop) continuous_const).mem_nhds ht)
@@ -352,9 +369,10 @@ theorem hasDerivAt_inner_einsteinFlow_iff (ht : 2 * c * t < 1) :
     (∀ u v : TangentSpace I x, HasDerivAt (fun τ ↦ (g₀.einsteinFlow c τ).inner x u v)
       (-2 * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
           ⟨(g₀.einsteinFlow c t).toRiemannianMetric⟩;
-        (leviCivitaConnection I M).ricciTensor x u v)) t) ↔
+        (CovariantDerivative.leviCivitaConnection I M).ricciTensor x u v)) t) ↔
     (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₀.toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor x = c • innerₗ (TangentSpace I x)) :=
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x =
+        c • innerₗ (TangentSpace I x)) :=
   ⟨fun hflow ↦
     (TauCeti.hasDerivWithinAt_inner_neg_two_mul_ricciTensor_iff_of_inner_eq_one_sub_two_mul_smul
       (s := {τ | 2 * c * τ < 1}) (fun _ hτ ↦ einsteinFlow_inner hτ) ht
@@ -374,7 +392,8 @@ theorem scalarCurvature_einsteinFlow (ht : 2 * c * t < 1) (x : M) :
 dimension. -/
 theorem scalarCurvature_einsteinFlow_of_ricciTensor_eq_smul_inner (ht : 2 * c * t < 1)
     (hRic : letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₀.toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor x = c • innerₗ (TangentSpace I x)) :
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x =
+        c • innerₗ (TangentSpace I x)) :
     (g₀.einsteinFlow c t).scalarCurvature x = finrank ℝ E * c / (1 - 2 * c * t) :=
   scalarCurvature_eq_of_inner_eq_smul_of_ricciTensor_eq_smul_inner
     (einsteinFlow_inner ht) hRic
@@ -384,12 +403,59 @@ dimension. Then the scalar curvature at `x` of the Einstein solution tends to `+
 from below to the end `T = (2 c)⁻¹` of its positive-scale interval. -/
 theorem tendsto_scalarCurvature_einsteinFlow_nhdsLT_atTop (hc : 0 < c) (hE : 0 < finrank ℝ E)
     (hRic : letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₀.toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor x = c • innerₗ (TangentSpace I x)) :
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x =
+        c • innerₗ (TangentSpace I x)) :
     Tendsto (fun τ ↦ (g₀.einsteinFlow c τ).scalarCurvature x) (𝓝[<] (2 * c)⁻¹) atTop :=
   TauCeti.tendsto_scalarCurvature_nhdsLT_atTop_of_inner_eq_one_sub_two_mul_smul hc hE
     (eventually_nhdsWithin_of_forall fun τ (hτ : τ < (2 * c)⁻¹) ↦
       einsteinFlow_inner ((lt_inv_mul_iff₀ (by positivity)).1 (by rwa [mul_one])))
     hRic
+
+/-- The explicit Einstein metric family is a smooth Ricci flow on its positive-scale domain. -/
+theorem isRicciFlowOn_einsteinFlow {c : ℝ}
+    (hRic : ∀ x : M, letI : RiemannianBundle (TangentSpace I : M → Type _) :=
+      ⟨g₀.toRiemannianMetric⟩
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x =
+        c • innerₗ (TangentSpace I x)) :
+    TauCeti.IsRicciFlowOn (g₀.einsteinFlow c) {t | 2 * c * t < 1} := by
+  constructor
+  · exact (TauCeti.isSmoothMetricFamilyOn_const g₀ _).of_inner_eq_const_smul
+      (by fun_prop) (fun _ ht x ↦ g₀.einsteinFlow_inner ht x)
+  · intro t ht x u v
+    rw [ricciTensor_def]
+    exact (g₀.hasDerivAt_inner_einsteinFlow ht (hRic x) u v).hasDerivWithinAt
+
+/-- The Einstein metric family of a compact smooth reference metric has uniformly bounded
+full curvature on all slices before any regular terminal time, when its scale is decreasing. -/
+theorem exists_pos_riemannCurvatureNorm_einsteinFlow_le [CompactSpace M]
+    (g : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+    {c T : ℝ} (hc : 0 ≤ c) (hT : 2 * c * T < 1) :
+    ∃ C > 0, ∀ t ≤ T, ∀ x : M, (g.einsteinFlow c t).riemannCurvatureNorm x ≤ C := by
+  have hTpos : 0 < 1 - 2 * c * T := sub_pos.2 hT
+  obtain ⟨C, hC, hbound⟩ := g.exists_riemannCurvatureNorm_le_of_isCompact isCompact_univ
+  refine ⟨(1 - 2 * c * T)⁻¹ * C, mul_pos (inv_pos.2 hTpos) hC, ?_⟩
+  intro t ht x
+  have hscale : 1 - 2 * c * T ≤ 1 - 2 * c * t :=
+    sub_le_sub_left (mul_le_mul_of_nonneg_left ht (mul_nonneg (by norm_num) hc)) 1
+  have htpos := hTpos.trans_le hscale
+  rw [einsteinFlow_of_lt (g₀ := g) (sub_pos.1 htpos), g.riemannCurvatureNorm_rescale_const htpos]
+  exact mul_le_mul (inv_anti₀ hTpos hscale) (hbound x (mem_univ x))
+    (g.riemannCurvatureNorm_nonneg x) (inv_nonneg.2 hTpos.le)
+
+/-- Positive homothetic scaling preserves nonnegative curvature operator. -/
+theorem hasNonnegativeCurvatureOperatorAt_einsteinFlow
+    (h : g₀.HasNonnegativeCurvatureOperatorAt x) (ht : 2 * c * t < 1) :
+    (g₀.einsteinFlow c t).HasNonnegativeCurvatureOperatorAt x := by
+  rw [einsteinFlow_of_lt ht]
+  exact (g₀.hasNonnegativeCurvatureOperatorAt_rescale_const_iff (sub_pos.2 ht) x).2 h
+
+/-- A constant-curvature metric with nonnegative curvature has nonnegative curvature operator
+on every regular Einstein slice. -/
+theorem hasNonnegativeCurvatureOperatorAt_einsteinFlow_of_isConstantCurvatureTensor {k : ℝ}
+    (hk : g₀.IsConstantCurvatureTensor k) (hk₀ : 0 ≤ k) (ht : 2 * c * t < 1) (x : M) :
+    (g₀.einsteinFlow c t).HasNonnegativeCurvatureOperatorAt x :=
+  hasNonnegativeCurvatureOperatorAt_einsteinFlow
+    (hasNonnegativeCurvatureOperatorAt_of_isConstantCurvatureTensor hk hk₀ x) ht
 
 end EinsteinFlow
 
@@ -399,8 +465,43 @@ namespace TauCeti
 
 section Sphere
 
+open ContMDiffRiemannianMetric
+
 variable {t : ℝ} {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {n : ℕ}
   [Fact (finrank ℝ F = n + 1)]
+
+local notation "gRound" => ContMDiffRiemannianMetric.ofLE (m := ∞)
+  (sphereRoundMetric (E := F) (n := n)) le_top
+local notation "gShrink" => ContMDiffRiemannianMetric.einsteinFlow gRound ((n : ℝ) - 1)
+
+/-- The round shrinking sphere solves the native Ricci-flow equation throughout its entire
+positive-scale time interval. -/
+theorem isRicciFlowOn_einsteinFlow_sphereRoundMetric :
+    IsRicciFlowOn gShrink {t | 2 * ((n : ℝ) - 1) * t < 1} :=
+  ContMDiffRiemannianMetric.isRicciFlowOn_einsteinFlow
+    (g₀ := gRound) ricciTensor_sphereRoundMetric_ofLE
+
+/-- The round shrinking sphere has nonnegative curvature operator on every regular slice. -/
+theorem hasNonnegativeCurvatureOperatorAt_einsteinFlow_sphereRoundMetric
+    (ht : 2 * ((n : ℝ) - 1) * t < 1) (x : sphere (0 : F) 1) :
+    (gShrink t).HasNonnegativeCurvatureOperatorAt x :=
+  hasNonnegativeCurvatureOperatorAt_einsteinFlow_of_isConstantCurvatureTensor
+    (g₀ := gRound) isConstantCurvatureTensor_sphereRoundMetric_ofLE zero_le_one ht x
+
+/-- At every regular terminal time the round shrinking family has a uniform full
+curvature bound for all earlier slices. -/
+theorem exists_pos_riemannCurvatureNorm_einsteinFlow_sphereRoundMetric_le {T : ℝ}
+    (hT : 2 * ((n : ℝ) - 1) * T < 1) :
+    ∃ C > 0, ∀ t ≤ T, ∀ x : sphere (0 : F) 1, (gShrink t).riemannCurvatureNorm x ≤ C := by
+  have : FiniteDimensional ℝ F := .of_fact_finrank_eq_succ n
+  by_cases hn : 1 ≤ n
+  · have hnonneg : 0 ≤ (n : ℝ) - 1 := sub_nonneg.2 (by exact_mod_cast hn)
+    exact ContMDiffRiemannianMetric.exists_pos_riemannCurvatureNorm_einsteinFlow_le
+      gRound hnonneg hT
+  · have hn₀ : n = 0 := by omega
+    have hd : finrank ℝ (EuclideanSpace ℝ (Fin n)) ≤ 1 := by simp [hn₀]
+    exact ⟨1, one_pos, fun τ _ x ↦
+      ((gShrink τ).riemannCurvatureNorm_eq_zero_of_finrank_le_one x hd).le.trans zero_le_one⟩
 
 /-- **The shrinking round sphere.** The Einstein solution `g τ = (1 - 2 (n - 1) τ) g_round` of the
 round metric on the unit `n`-sphere satisfies the Ricci flow equation `∂_τ g = -2 Ric(g)` at every
@@ -412,7 +513,7 @@ theorem hasDerivAt_inner_einsteinFlow_sphereRoundMetric (ht : 2 * ((n : ℝ) - 1
       (-2 * (letI : RiemannianBundle (fun p : sphere (0 : F) 1 ↦ TangentSpace (𝓡 n) p) :=
           ⟨((sphereRoundMetric (E := F) (n := n)).ofLE (m := ∞) le_top
             |>.einsteinFlow ((n : ℝ) - 1) t).toRiemannianMetric⟩;
-        (leviCivitaConnection (𝓡 n) (sphere (0 : F) 1)).ricciTensor p u v)) t :=
+        (CovariantDerivative.leviCivitaConnection (𝓡 n) (sphere (0 : F) 1)).ricciTensor p u v)) t :=
   ContMDiffRiemannianMetric.hasDerivAt_inner_einsteinFlow ht (ricciTensor_sphereRoundMetric_ofLE p)
     u v
 

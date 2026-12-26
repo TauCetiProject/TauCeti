@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.ConvergenceRadius
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
+import Mathlib.Analysis.SpecificLimits.Normed
 
 /-! # Bounds and partial sums of formal multilinear series
 
@@ -17,6 +18,16 @@ every partial sum of positive length evaluated at `0` equals the constant term `
 An asymptotic geometric bound `‖q n‖ = O(c ^ n * ‖p n‖)` on coefficient norms yields the direct
 convergence-radius comparison `p.radius / c ≤ q.radius`, even when the two series are defined
 over different normed fields.
+
+Bounds of binomial form `‖p n‖ * t ^ n ≤ B * C(n + m, m)` for every smaller nonnegative
+radius `t < r` give convergence radius at least `r`
+(`FormalMultilinearSeries.le_radius_of_forall_mul_choose_bound`). The constants may depend on
+`t`, and the criterion applies to general normed source and target spaces.
+
+For a series `∑ zⁿ • aₙ` in one variable, convergence at a point `z` bounds the radius below by
+`‖z‖` (`TauCeti.le_radius_mkPiRingSeries_of_summable_at`), and over a densely normed field
+convergence on a punctured disc about `0` bounds it below by the radius of the disc
+(`TauCeti.le_radius_mkPiRingSeries_of_summable`).
 -/
 
 public section
@@ -71,6 +82,33 @@ variable {𝕜 𝕜' E E' F F' : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup E'] [NormedSpace 𝕜' E']
   [NormedAddCommGroup F'] [NormedSpace 𝕜' F']
 
+/-- If for every nonnegative `t < r` there are constants `B` and `m` such that
+`‖p n‖ * t ^ n ≤ B * C(n + m, m)` for all `n`, then the formal multilinear series `p` has
+convergence radius at least `r`. The constants may depend on `t`. -/
+theorem le_radius_of_forall_mul_choose_bound
+    (p : FormalMultilinearSeries 𝕜 E F) {r : ℝ≥0∞}
+    (h : ∀ t : ℝ≥0, (t : ℝ≥0∞) < r →
+      ∃ B : ℝ, ∃ m : ℕ, ∀ n, ‖p n‖ * (t : ℝ) ^ n ≤ B * ((n + m).choose m : ℝ)) :
+    r ≤ p.radius := by
+  refine ENNReal.le_of_forall_nnreal_lt fun R hRr ↦ ?_
+  rcases eq_or_ne R 0 with rfl | hR0
+  · simp
+  obtain ⟨t, hRt_coe, htr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hRr
+  have hRt : (R : ℝ) < t := ENNReal.coe_lt_coe.mp hRt_coe
+  have hR : (0 : ℝ) < R := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hR0)
+  have ht : (0 : ℝ) < t := hR.trans hRt
+  obtain ⟨B, m, hbound⟩ := h t htr
+  set q : ℝ := R / t
+  have hq1 : ‖q‖ < 1 := by
+    rw [Real.norm_of_nonneg (by positivity)]
+    exact (div_lt_one ht).mpr hRt
+  apply FormalMultilinearSeries.le_radius_of_summable_norm
+  refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_)
+    ((summable_choose_mul_geometric_of_norm_lt_one m hq1).mul_left B)
+  rw [show (R : ℝ) = t * q from (mul_div_cancel₀ _ ht.ne').symm, mul_pow,
+    ← mul_assoc, ← mul_assoc]
+  exact mul_le_mul_of_nonneg_right (hbound n) (by positivity)
+
 /-- If `‖q n‖ = O(c ^ n * ‖p n‖)` as `n → ∞`, then the convergence radius of `q` is at least
 `p.radius / c`. The series may have different scalar fields and different source and target
 spaces. -/
@@ -103,5 +141,30 @@ theorem le_radius_mkPiRingSeries_of_bound {𝕜 A : Type*} [NontriviallyNormedFi
   rw [ENNReal.ofReal_eq_coe_nnreal hr]
   apply FormalMultilinearSeries.le_radius_of_bound _ M
   simpa only [NNReal.coe_mk, norm_mkPiRingSeries] using h
+
+/-- **Convergence at a point bounds the radius below.** If the one-variable series `∑ zⁿ • aₙ`
+converges at `z`, then `‖z‖₊` is at most its radius of convergence. -/
+theorem le_radius_mkPiRingSeries_of_summable_at {𝕜 A : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup A] [NormedSpace 𝕜 A] {a : ℕ → A} {z : 𝕜}
+    (h : Summable fun n ↦ z ^ n • a n) : (‖z‖₊ : ℝ≥0∞) ≤ (mkPiRingSeries 𝕜 a).radius :=
+  (mkPiRingSeries 𝕜 a).le_radius_of_tendsto (l := 0) (by
+    simpa only [norm_mkPiRingSeries, coe_nnNorm, norm_smul, norm_pow, mul_comm, norm_zero] using
+      h.tendsto_atTop_zero.norm)
+
+/-- **Convergence on a punctured disc bounds the radius.** Over a densely normed field, a
+one-variable series `∑ zⁿ • aₙ` that converges at every nonzero point of a disc about the origin has
+radius of convergence at least the radius of that disc. -/
+theorem le_radius_mkPiRingSeries_of_summable {𝕜 A : Type*} [DenselyNormedField 𝕜]
+    [NormedAddCommGroup A] [NormedSpace 𝕜 A] (a : ℕ → A) {r : ℝ≥0∞}
+    (h : ∀ z : 𝕜, z ≠ 0 → ‖z‖ₑ < r → Summable fun n ↦ z ^ n • a n) :
+    r ≤ (mkPiRingSeries 𝕜 a).radius := by
+  refine ENNReal.le_of_forall_nnreal_lt fun t ht ↦ ?_
+  obtain ⟨u, htu, hur⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp ht
+  obtain ⟨z, htz, hzu⟩ := NormedField.exists_lt_nnNorm_lt 𝕜 (ENNReal.coe_lt_coe.mp htu)
+  have hz0 : z ≠ 0 := by
+    rintro rfl
+    simp at htz
+  exact (ENNReal.coe_le_coe.mpr htz.le).trans
+    (le_radius_mkPiRingSeries_of_summable_at (h z hz0 ((eNorm_lt_coe.mpr hzu).trans hur)))
 
 end TauCeti

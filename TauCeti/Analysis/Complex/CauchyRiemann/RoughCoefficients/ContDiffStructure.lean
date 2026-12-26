@@ -88,7 +88,7 @@ private theorem memWkpLoc_two_of_two_lt (hA : ContDiffOn ℝ 1 A Ω)
   have hJ2 : ∀ᵐ z ∂volume.restrict (Ω : Set ℂ), A z * A z = -1 :=
     (ae_restrict_iff' Ω.isOpen.measurableSet).2 (Filter.Eventually.of_forall hAA)
   exact (isWeakCRSolution_of_cauchyRiemann hA hAA hu hCR).memWkpLoc_succ (k := 1)
-    (.of_contDiffOn hA continuous_zero.continuousOn p) hp hJ2
+    (.of_contDiffOn hA continuous_zero.continuousOn p) hJ2
     (ENNReal.inv_add_inv_lt_one_of_two_lt (by exact_mod_cast hp)) le_rfl
     (hA.memWkpLoc subset_rfl) memWkpLoc_zero_fun memWkpLoc_zero_fun
 
@@ -111,8 +111,8 @@ private theorem isWeakLinearCauchyRiemannOn_of_two_lt (hA : ContDiffOn ℝ 1 A �
   have hDI := hD.clm_comp (ContinuousLinearMap.apply ℝ V I)
   have hsol := (isWeakCRSolution_of_cauchyRiemann (p := p) hA hAA hu hCR
     ).apply_I_of_hasWeakFDerivOn hc hpq ENNReal.coe_ne_top ENNReal.coe_ne_top
-    hasWeakFDerivOn_zero memLpLoc_zero hu.hasWeakFDerivOn_fderiv hdu.memLpLoc
-    hasWeakFDerivOn_zero
+    (hasWeakFDerivOn_zero.hasWeakLineDerivOn I) memLpLoc_zero hu.hasWeakFDerivOn_fderiv
+    hdu.memLpLoc (hasWeakFDerivOn_zero.hasWeakLineDerivOn I)
   have hlin := ((hc.add_zeroth (hc.memLpLoc_deriv_apply I)).isWeakLinearCauchyRiemannOn_iff hpq
     ENNReal.coe_ne_top ENNReal.coe_ne_top).2 ⟨hdu.clm_apply continuousOn_const, by
       convert hsol using 2 with z

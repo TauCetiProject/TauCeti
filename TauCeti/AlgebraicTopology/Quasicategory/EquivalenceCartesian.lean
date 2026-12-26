@@ -7,6 +7,9 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.HornCriterion
 public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Basic
+import TauCeti.AlgebraicTopology.Quasicategory.TerminalVertex
+import TauCeti.AlgebraicTopology.SimplicialSet.Op.Faces
+import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration.Fiber
 
 /-!
 # Equivalences are the edges Cartesian over a point
@@ -223,12 +226,8 @@ theorem isEquivalence_iff_rlp_coslice_map [Quasicategory X] (f : Edge x y) :
       yonedaEquiv.symm (opEquiv f).edge := by
     rw [Category.comp_id, stdSimplex.opIso_inv_comp_opFunctor_map_yonedaEquiv_symm, opEquiv_edge]
   have hδ : (stdSimplex.δ 0 : Δ[0] ⟶ Δ[1]) ≫ (stdSimplex.opIso.{u} ⦋1⦌).inv =
-      (stdSimplex.opIso ⦋0⦌).inv ≫ opFunctor.map (stdSimplex.δ 1) := by
-    exact (stdSimplex.map_comp_opIso_inv (SimplexCategory.δ 0)).trans (by
-      -- `stdSimplex.δ i` is by definition `stdSimplex.map (SimplexCategory.δ i)`
-      -- (`CosimplicialObject.δ`), and Mathlib states no unfolding lemma for it.
-      rw [SimplexCategory.rev_map_δ]
-      rfl)
+      (stdSimplex.opIso ⦋0⦌).inv ≫ opFunctor.map (stdSimplex.δ 1) :=
+    stdSimplex.δ_comp_opIso_inv 0
   have hg' : (stdSimplex.opIso ⦋0⦌).inv ≫ opFunctor.map (stdSimplex.δ 1 ≫ g) ≫ 𝟙 X.op =
       stdSimplex.δ 0 ≫ yonedaEquiv.symm (opEquiv f).edge := by
     rw [← hg, Functor.map_comp, reassoc_of% hδ, Category.assoc]
@@ -283,6 +282,21 @@ lemma not_isCartesian_of_lt {n : ℕ} {a b : Fin (n + 1)} (hab : a < b)
     ⟨((Edge.isEquivalence_iff_isCartesian f p hS).2 h).invStruct.inv⟩)
 
 end stdSimplex
+
+/-- Two vertices with the same image under a trivial fibration are connected by an equivalence. -/
+lemma exists_edge_isEquivalence_of_rlp_monomorphisms {X Y : SSet.{u}} {p : X ⟶ Y}
+    (hp : (MorphismProperty.monomorphisms SSet.{u}).rlp p) {x x' : X _⦋0⦌}
+    (h : p.app _ x = p.app _ x') : ∃ e : Edge x x', e.IsEquivalence := by
+  have hK := (MorphismProperty.monomorphisms SSet.{u}).rlp.of_isPullback
+    (fiber.isPullback p (p.app _ x')) hp
+  have := ((rlp_monomorphisms_iff_kanComplex_and_isWeaklyContractible_of_isTerminal
+    stdSimplex.isTerminalObj₀ _).1 hK).1
+  let z : (fiber p (p.app _ x') : SSet.{u}) _⦋0⦌ := ⟨x, by simp [h, SimplexCategory.const_eq_id]⟩
+  let z' : (fiber p (p.app _ x') : SSet.{u}) _⦋0⦌ := ⟨x', by simp [SimplexCategory.const_eq_id]⟩
+  have hz' : IsTerminalVertex z' := (isTerminalVertex_iff_of_rlp_monomorphisms hK z').1
+    (isTerminalVertex_of_isTerminal stdSimplex.isTerminalObj₀ _)
+  obtain ⟨e⟩ := hz'.nonempty_edge z
+  exact ⟨e.map (fiber p (p.app _ x')).ι, (Edge.isEquivalence_of_kanComplex e).map _⟩
 
 end SSet
 

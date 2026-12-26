@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.Discrete
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
+public import TauCeti.AlgebraicTopology.SimplicialSet.Product
 public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Basic
 
 /-!
@@ -40,7 +41,8 @@ simplicial set on these edges.
 * `SSet.coslice.map i g h`: the map of coslices `C_{p/} ⟶ D_{q/}` induced by `i : L ⟶ K` and
   `g : C ⟶ D` with `i ≫ p ≫ g = q`, restricting along `i` and composing with `g`; it is functorial
   (`SSet.coslice.map_id`, `SSet.coslice.map_comp`), and depends only on the underlying maps
-  (`SSet.coslice.map_eq_map`, `SSet.coslice.map_comp_map_eq`).
+  (`SSet.coslice.map_eq_map`, `SSet.coslice.map_comp_map_eq`). The restriction to a diagram equal
+  to `i ≫ p` has the properties of the restriction to `i ≫ p` (`SSet.coslice.map_mem_iff`).
 * `SSet.coslice.restrictionMap i p σ`: for `p : X ⟶ S` and `σ : K ⟶ X`, the map
   `X_{σ/} ⟶ X_{i ≫ σ/} ×_{S_{i ≫ σ ≫ p/}} S_{σ ≫ p/}`, dual to `SSet.slice.restrictionMap`.
 * `SSet.coslice.pullbackConstHomEquiv x y`: maps to the fibre `{x} ×_C C_{y/}` are the maps
@@ -52,6 +54,7 @@ simplicial set on these edges.
 * `SSet.coslice.opSliceIso p`: the identification of `C_{p/}` with `(Cᵒᵖ_{/pᵒᵖ})ᵒᵖ`.
 * `SSet.coslice.edge c k`: for a cocone `c` under `p` and a vertex `k` of `K`, the edge from `p k`
   to the cone point of `c`.
+* `SSet.coslice.idVertex b`: the vertex of the coslice `B_{b/}` given by the identity of `b`.
 
 ## Main results
 
@@ -88,6 +91,10 @@ simplicial set on these edges.
   relative coslice map for `j` (`SSet.slice.forall_hasLiftingProperty_restrictionMap_iff`).
 * `SSet.coslice.forall_hasLiftingProperty_map_id_iff`: the map `i` lifts against
   `X_{τ/} ⟶ S_{τ ≫ p/}` for every `τ : K ⟶ X` exactly when `K ⋆ i` lifts against `p`.
+* `SSet.coslice.rlp_map_of_rlp_monomorphisms`: postcomposition with a trivial fibration
+  induces a trivial fibration of coslices.
+* `SSet.coslice.isPullback_prod`: the coslice of a product under `(x, y)` is the product of the
+  coslices under `x` and `y`.
 
 ## References
 
@@ -303,6 +310,13 @@ lemma π_app {n : SimplexCategoryᵒᵖ} (σ : (coslice p).obj n) :
     (π p).app n σ = yonedaEquiv (join.inr K _ ≫ (objEquiv σ).val) := by
   rw [objEquiv_apply, ← comp_π, yonedaEquiv_comp, Equiv.apply_symm_apply]
 
+/-- The map `K ⋆ Δ[n] ⟶ C` given by a simplex `σ` of the coslice sends the simplex `Δ[n]` of the
+join to the projection of `σ`. For `n = 0`, a cocone sends the cone point to its vertex. -/
+lemma objEquiv_coe_app_inr {n : SimplexCategoryᵒᵖ} (σ : (coslice p).obj n) :
+    (objEquiv σ).val.app n (yonedaEquiv (join.inr K (stdSimplex.obj n.unop))) =
+      (π p).app n σ := by
+  rw [π_app, yonedaEquiv_comp]
+
 variable {L D : SSet.{u}} {q : L ⟶ D}
 
 /-- The map of coslices `C_{p/} ⟶ D_{q/}` induced by maps `i : L ⟶ K` and `g : C ⟶ D` with
@@ -323,6 +337,20 @@ lemma homEquiv_comp_map_coe (F : X ⟶ coslice p) (i : L ⟶ K) (g : C ⟶ D) (h
     ← join.map_comp_assoc, ← join.map_comp_assoc]
   simp
 
+/-- Postcomposing a family of cocones with `g` postcomposes the corresponding map with `g`. -/
+lemma homEquiv_comp_map_id_coe {q : K ⟶ D}
+    (F : X ⟶ coslice p) (g : C ⟶ D) (h : 𝟙 K ≫ p ≫ g = q) :
+    (homEquiv (F ≫ map (𝟙 K) g h)).val = (homEquiv F).val ≫ g := by
+  rw [homEquiv_comp_map_coe, join.map_id, Category.id_comp]
+
+/-- Postcomposition with a monomorphism induces a monomorphism of coslices. -/
+instance mono_map_id {q' : K ⟶ D} (g : C ⟶ D) [Mono g] (h : 𝟙 K ≫ p ≫ g = q') :
+    Mono (map (𝟙 K) g h) where
+  right_cancellation f f' hf := by
+    apply hom_ext
+    apply (cancel_mono g).1
+    simpa using congrArg (fun F ↦ (homEquiv F).val) hf
+
 /-- The map of coslices induced by `i` and `g` sends a simplex `σ : K ⋆ Δ[n] ⟶ C` to its
 restriction along `i ⋆ Δ[n]`, composed with `g`. -/
 @[simp]
@@ -335,6 +363,15 @@ lemma objEquiv_map_app_coe {n : SimplexCategory} (i : L ⟶ K) (g : C ⟶ D) (h 
 @[simp]
 lemma map_id (h : 𝟙 K ≫ p ≫ 𝟙 C = p) : map (𝟙 K) (𝟙 C) h = 𝟙 (coslice p) :=
   hom_ext (by rw [← Category.id_comp (map _ _ h), homEquiv_comp_map_coe]; simp)
+
+/-- The restriction of cocones along `i` to a diagram `r` equal to `i ≫ p` is a copy of the
+restriction to `i ≫ p`, so the two have the same properties. -/
+lemma map_mem_iff (W : MorphismProperty SSet.{u}) (i : L ⟶ K) {r : L ⟶ C}
+    (h : i ≫ p ≫ 𝟙 C = r) :
+    W (map i (𝟙 C) h) ↔
+      W (map i (𝟙 C) (by rw [Category.comp_id]) : coslice p ⟶ coslice (i ≫ p)) := by
+  obtain rfl : i ≫ p = r := by simpa using h
+  rfl
 
 /-- Maps of coslices compose by composing the restrictions and the postcompositions. -/
 @[reassoc]
@@ -655,6 +692,20 @@ theorem forall_hasLiftingProperty_map_id_iff (i : A ⟶ B) (p : X ⟶ S) :
           rw [join.inl_map_assoc, Category.id_comp]
       _ = τ := by rw [sq'.fac_left, (homEquiv a).property]
 
+open MorphismProperty in
+/-- Postcomposition with a trivial fibration induces a trivial fibration of coslices,
+for arbitrary simplicial sets and any fixed diagram shape. -/
+lemma rlp_map_of_rlp_monomorphisms {X Y : SSet.{u}} (p : K ⟶ X) (f : X ⟶ Y)
+    (hf : (monomorphisms SSet.{u}).rlp f) {q : K ⟶ Y} (h : 𝟙 K ≫ p ≫ f = q) :
+    (monomorphisms SSet.{u}).rlp
+      (map (𝟙 K) f h : coslice p ⟶ coslice q) := by
+  rw [Category.id_comp] at h
+  subst q
+  intro A B i hi
+  have : Mono i := hi
+  exact (forall_hasLiftingProperty_map_id_iff i f).mpr
+    (hf _ (monomorphisms.infer_property _)) p
+
 end coslice
 
 namespace slice
@@ -837,5 +888,80 @@ lemma edge_map_app {D : SSet.{u}} {q : L ⟶ D} (i : L ⟶ K) (g : C ⟶ D) (h :
 end coslice
 
 end edge
+
+section vertex
+
+open Limits MonoidalCategory CartesianMonoidalCategory
+
+variable {B C X Y : SSet.{u}}
+
+namespace coslice
+
+/-- The vertex of the coslice `B_{b/}` given by the identity of `b`. -/
+noncomputable def idVertex (b : B _⦋0⦌) : (coslice (const b : Δ[0] ⟶ B)) _⦋0⦌ :=
+  yonedaEquiv (homEquiv.symm ⟨const b, comp_const ..⟩)
+
+/-- The map classifying the identity vertex corresponds to the constant map at `b`. -/
+lemma const_idVertex (b : B _⦋0⦌) : (const (idVertex b) : Δ[0] ⟶ _) =
+    homEquiv.symm ⟨const b, comp_const ..⟩ :=
+  yonedaEquiv.injective (by rw [yonedaEquiv_const, idVertex])
+
+/-- The cocone given by the identity vertex is the constant map at `b`. -/
+@[simp]
+lemma objEquiv_idVertex_coe (b : B _⦋0⦌) : (objEquiv (idVertex b)).val = const b := by
+  rw [objEquiv_apply, idVertex, Equiv.symm_apply_apply, Equiv.apply_symm_apply]
+
+/-- The identity vertex of a coslice lies over the base vertex. -/
+-- Not `@[simp]`: `SSet.coslice.π_app` rewrites the left-hand side.
+lemma π_app_idVertex (b : B _⦋0⦌) : (π _).app _ (idVertex b) = b := by
+  rw [idVertex, ← yonedaEquiv_comp, comp_π, Equiv.apply_symm_apply, comp_const, yonedaEquiv_const]
+
+/-- Postcomposition of cocones with `g` preserves identity vertices. -/
+lemma map_app_idVertex {b : B _⦋0⦌} {c : C _⦋0⦌} (g : B ⟶ C) (h : g.app _ b = c) :
+    (map (𝟙 _) g (by rw [Category.id_comp, const_comp, h])).app _ (idVertex b) = idVertex c := by
+  subst h
+  refine objEquiv.injective (Subtype.ext ?_)
+  rw [objEquiv_map_app_coe, objEquiv_idVertex_coe, objEquiv_idVertex_coe, const_comp, comp_const]
+
+/-- The coslice of a product under a vertex `(x, y)` is the product of the coslices: it is the base
+change of `Y_{y/} ⟶ Y` along `X_{x/} ⊗ Y ⟶ Y`. -/
+lemma isPullback_prod (x : X _⦋0⦌) (y : Y _⦋0⦌) :
+    IsPullback
+      (map (𝟙 _) (snd X Y) (by rw [Category.id_comp, const_mk_comp_snd]) :
+        coslice (const ((x, y) : (X ⊗ Y : SSet.{u}) _⦋0⦌) : Δ[0] ⟶ X ⊗ Y) ⟶
+          coslice (const y : Δ[0] ⟶ Y))
+      (lift (map (𝟙 _) (fst X Y) (by rw [Category.id_comp, const_mk_comp_fst]) :
+        _ ⟶ coslice (const x : Δ[0] ⟶ X)) (π _ ≫ snd X Y))
+      (π _) (snd _ Y) := by
+  have hl {Z : SSet.{u}} (F : Z ⟶ coslice (const x : Δ[0] ⟶ X))
+      (G : Z ⟶ coslice (const y : Δ[0] ⟶ Y)) :
+      join.inl _ _ ≫ lift (homEquiv F).val (homEquiv G).val = const (x, y) := by
+    rw [comp_lift, (homEquiv F).property, (homEquiv G).property]
+    exact CartesianMonoidalCategory.hom_ext _ _
+      (by rw [lift_fst, const_mk_comp_fst]) (by rw [lift_snd, const_mk_comp_snd])
+  refine ⟨⟨by rw [map_π, lift_snd]⟩, ⟨PullbackCone.IsLimit.mk _ (fun s ↦ homEquiv.symm
+    ⟨lift (homEquiv (s.snd ≫ fst _ _)).val (homEquiv s.fst).val, hl _ _⟩) ?_ ?_ ?_⟩⟩
+  · intro s
+    refine hom_ext ?_
+    rw [homEquiv_comp_map_id_coe, Equiv.apply_symm_apply, lift_snd]
+  · intro s
+    refine CartesianMonoidalCategory.hom_ext _ _ (hom_ext ?_) ?_
+    · rw [Category.assoc, lift_fst, homEquiv_comp_map_id_coe, Equiv.apply_symm_apply, lift_fst]
+    · rw [Category.assoc, lift_snd, comp_π_assoc, Equiv.apply_symm_apply, lift_snd, ← comp_π,
+        s.condition]
+  · intro s m h₁ h₂
+    have h₁' : (homEquiv s.fst).val = (homEquiv m).val ≫ snd X Y := by
+      rw [← h₁, homEquiv_comp_map_id_coe]
+    have h₂' : (homEquiv (s.snd ≫ fst _ _)).val = (homEquiv m).val ≫ fst X Y := by
+      rw [← h₂, Category.assoc, lift_fst, homEquiv_comp_map_id_coe]
+    refine hom_ext ?_
+    rw [Equiv.apply_symm_apply]
+    refine CartesianMonoidalCategory.hom_ext _ _ ?_ ?_
+    · rw [lift_fst, h₂']
+    · rw [lift_snd, h₁']
+
+end coslice
+
+end vertex
 
 end SSet

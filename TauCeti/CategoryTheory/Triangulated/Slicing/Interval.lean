@@ -22,10 +22,19 @@ phases above `a` and at most `a`, is the decomposition needed for the t-structur
 Only this decomposition uses the octahedral axiom, through associativity of the extension
 product.
 
+For two slicings `s` and `t` with bounds on the phases of `s` against those of `t`, a nonzero object
+`E` of `s.P φ` whose largest `t`-phase exceeds `a` gives a nonzero object `A` with `t`-phases above
+`a` and `s`-phases at most `φ` (`TauCeti.Slicing.exists_interval_Ioc_of_lt_phiPlus`). The proof
+takes for `A` the step of the filtration of `E` for `t` made of the factors of phase above `a`; the
+statement does not record this. This is the comparison step in Bridgeland's Lemma 6.4 and in Bayer's
+Lemma 2.9.
+
 ## References
 
 * Tom Bridgeland, *Stability conditions on triangulated categories*, §3, the paragraph
-  before Lemma 3.4 and Lemma 3.4.
+  before Lemma 3.4 and Lemma 3.4, and the proof of Lemma 6.4.
+* Arend Bayer, *A short proof of the deformation property of Bridgeland stability conditions*,
+  Math. Ann. 375 (2019), the proof of Lemma 2.9.
 -/
 
 public section
@@ -110,6 +119,13 @@ theorem interval_Icc_iff (hE : ¬ IsZero E) {a b : ℝ} :
   rw [s.interval_iff_of_ordConnected hE, mem_Icc, mem_Icc]
   exact ⟨fun h' ↦ ⟨h'.1.1, h'.2.2⟩, fun h' ↦ ⟨⟨h'.1, h.trans h'.2⟩, h'.1.trans h, h'.2⟩⟩
 
+/-- A nonzero object lies in `P((a, b])` exactly when `a < φ⁻(E)` and `φ⁺(E) ≤ b`. -/
+theorem interval_Ioc_iff (hE : ¬ IsZero E) {a b : ℝ} :
+    s.interval (Ioc a b) E ↔ a < s.phiMinus E ∧ s.phiPlus E ≤ b := by
+  have h := s.phiMinus_le_phiPlus E
+  rw [s.interval_iff_of_ordConnected hE, mem_Ioc, mem_Ioc]
+  exact ⟨fun h' ↦ ⟨h'.1.1, h'.2.2⟩, fun h' ↦ ⟨⟨h'.1, h.trans h'.2⟩, h'.1.trans_le h, h'.2⟩⟩
+
 
 @[simp]
 theorem interval_singleton (φ : ℝ) : s.interval {φ} = s.P φ := by
@@ -122,19 +138,39 @@ theorem interval_singleton (φ : ℝ) : s.interval {φ} = s.P φ := by
 theorem P_le_interval {φ : ℝ} (h : φ ∈ I) : s.P φ ≤ s.interval I :=
   (s.interval_singleton φ) ▸ s.interval_mono (singleton_subset_iff.mpr h)
 
+/-- For `φ ∈ I`, if every slice `s.P ψ` with `ψ ∈ I` and `ψ ≠ φ` consists of zero objects, the
+objects with phases in `I` form the slice `s.P φ`. -/
+theorem interval_eq_P_of_forall {φ : ℝ} (hφ : φ ∈ I)
+    (h : ∀ ψ ∈ I, ∀ X, s.P ψ X → ¬ IsZero X → ψ = φ) : s.interval I = s.P φ := by
+  refine le_antisymm (fun X hX ↦ ?_) (s.P_le_interval hφ)
+  obtain ⟨F, hF⟩ := s.interval_iff.1 hX
+  rw [← s.interval_singleton]
+  exact s.interval_iff.2 ⟨F, fun i ↦
+    mem_singleton_iff.2 (h _ (hF i) _ (F.mem_factor i) (F.not_isZero_factor i))⟩
+
+/-- The objects with phases in `I` for `f • s` are those with phases in `f ⁻¹' I` for `s`. -/
+@[simp]
+theorem interval_smul (f : CircleDeg1Liftˣ) (I : Set ℝ) :
+    (f • s).interval I = s.interval (f ⁻¹' I) := by
+  ext E
+  obtain ⟨F⟩ := s.nonempty_hnFiltration E
+  have hf : StrictMonoOn f (range F.phase) :=
+    (CircleDeg1Lift.toOrderIso f).strictMono.strictMonoOn _
+  have hQ : ∀ i, (f • s).P (f (F.phase i)) (F.factor i) := fun i ↦ by
+    simpa only [P_smul_apply_apply] using F.mem_factor i
+  rw [(f • s).interval_iff_forall_phase_mem (F.mapPhase f hf hQ),
+    s.interval_iff_forall_phase_mem F]
+  simpa only [HNFiltration.mapPhase_phase, mem_preimage, finCongr_apply] using
+    (finCongr (F.mapPhase_n _ hf hQ)).forall_congr_right (q := fun i ↦ f (F.phase i) ∈ I)
+
 /-- Shifting a slicing by `c` translates its interval subcategories by `c`,
 written in the normal form of `Set.image_add_right`. -/
 @[simp]
 theorem interval_shift (c : ℝ) (I : Set ℝ) :
     (s.shift c).interval I = s.interval ((· + -c) ⁻¹' I) := by
-  ext E
-  obtain ⟨F⟩ := s.nonempty_hnFiltration E
-  have hf : StrictMonoOn (· - c) (Set.range F.phase) := fun _ _ _ _ h ↦ sub_lt_sub_right h c
-  have hQ : ∀ i, (s.shift c).P (F.phase i - c) (F.factor i) := fun i ↦ by simpa using F.mem_factor i
-  rw [(s.shift c).interval_iff_forall_phase_mem (F.mapPhase (· - c) hf hQ),
-    s.interval_iff_forall_phase_mem F]
-  simp only [HNFiltration.mapPhase_phase, mem_preimage, sub_eq_add_neg]
-  exact (finCongr (F.mapPhase_n _ hf hQ)).forall_congr_right (q := fun i ↦ F.phase i + -c ∈ I)
+  rw [← neg_neg c, ← translate_smul, interval_smul, neg_neg]
+  exact congrArg s.interval (Set.ext fun x ↦ by
+    rw [mem_preimage, mem_preimage, CircleDeg1Lift.translate_apply, add_comm])
 
 /-- Nested translation preimages on `s.interval` combine by adding their offsets. -/
 @[simp]
@@ -239,6 +275,18 @@ theorem phiMinus_le_phiMinus_of_distTriang (T : Triangle C) (hT : T ∈ distTria
   push_cast
   linarith
 
+/-- In a distinguished triangle `A ⟶ E ⟶ B ⟶ A⟦1⟧` with the phases of `A` at least `φ - 1` and
+those of `E` at least `φ`, the phases of `B` are at least `φ`; so if they are also at most `φ`,
+then `B` lies in `P(φ)`. Thus a quotient, in the heart `P((φ - 1, φ])`, of an object of `P(φ)`
+lies in `P(φ)` (Bridgeland, proof of Lemma 5.2). -/
+theorem P_obj₃_of_distTriang {φ : ℝ} (T : Triangle C) (hT : T ∈ distTriang C)
+    (h₁ : s.interval (Ici (φ - 1)) T.obj₁) (h₂ : s.interval (Ici φ) T.obj₂)
+    (h₃ : s.interval (Iic φ) T.obj₃) : s.P φ T.obj₃ := by
+  rw [← s.interval_singleton, ← Icc_self, ← Ici_inter_Iic, interval_inter]
+  refine ⟨(s.interval (Ici φ)).ext_of_isTriangulatedClosed₂ _ (rot_of_distTriang _ hT) h₂ ?_, h₃⟩
+  rw [Triangle.rotate_obj₃, interval_shift_iff]
+  exact s.interval_mono (fun x hx ↦ by simpa [sub_le_iff_le_add] using hx) _ h₁
+
 /-- No nonzero morphism goes from a higher phase range to a strictly lower one. -/
 theorem hom_eq_zero_of_interval {A B : C} (h : ∀ x ∈ I, ∀ y ∈ J, y < x)
     (hA : s.interval I A) (hB : s.interval J B) (f : A ⟶ B) : f = 0 := by
@@ -247,6 +295,41 @@ theorem hom_eq_zero_of_interval {A B : C} (h : ∀ x ∈ I, ∀ y ∈ J, y < x)
   intro i Y g hY
   obtain ⟨H, hH⟩ := s.interval_iff.mp hY
   exact s.rightOrthogonal_of_phase_lt H (fun j ↦ h _ (hF i) _ (hH j)) g (F.mem_factor i)
+
+/-- Let `E` be a nonzero object of the slice `s.P φ`, and suppose that its largest phase `φ⁺_t(E)`
+for a second slicing `t` exceeds `a`. If the slices `s.P χ` with `φ < χ ≤ b` have `t`-phases above
+`a - 1`, and the objects with `t`-phases in `(a, φ⁺_t(E)]` have `s`-phases at most `b`, then some
+nonzero object `A` has all its `t`-phases in `(a, φ⁺_t(E)]` and all its `s`-phases at most `φ`. The
+proof takes for `A` the step of the filtration of `E` for `t` made of the factors of phase above
+`a`, but the statement does not record this, nor any map from `A` to `E`. -/
+theorem exists_interval_Ioc_of_lt_phiPlus (t : Slicing C) {φ a b : ℝ} (hE : s.P φ E)
+    (hE₀ : ¬ IsZero E) (ha : a < t.phiPlus E)
+    (hs : ∀ χ ∈ Ioc φ b, s.P χ ≤ t.interval (Ioi (a - 1)))
+    (ht : t.interval (Ioc a (t.phiPlus E)) ≤ s.interval (Iic b)) :
+    ∃ A, ¬ IsZero A ∧ t.interval (Ioc a (t.phiPlus E)) A ∧ s.interval (Iic φ) A := by
+  let F := t.hnFiltration E
+  have := NeZero.of_pos (F.n_pos hE₀)
+  -- the step `A = Eₖ` collects the factors of `t`-phase greater than `a`
+  obtain ⟨k, hk⟩ := F.exists_castSucc_lt_iff_lt_phase a
+  have hk₀ : 0 < (k : ℕ) := Fin.lt_def.1 ((hk 0).2 (by rwa [← t.phiPlus_eq_phase F]))
+  have hA : t.interval (Ioc a (t.phiPlus E)) (F.obj k) :=
+    -- the factor `i` of `F.truncate k` is the factor `Fin.castLE _ i` of `F`, of index `i < k`
+    (t.interval_iff_forall_phase_mem (F.truncate k)).2 fun i ↦
+      ⟨(hk _).1 (Fin.lt_def.2 i.isLt), (t.phase_mem_Icc F _).2⟩
+  have hA₀ : ¬ IsZero (F.obj k) := t.not_isZero_of_n_pos (F.truncate k) (by simpa using hk₀)
+  refine ⟨F.obj k, hA₀, hA, (s.interval_iff_of_ordConnected hA₀).2 ?_⟩
+  suffices h : s.phiPlus (F.obj k) ≤ φ from ⟨(s.phiMinus_le_phiPlus _).trans h, h⟩
+  by_contra! hχ
+  -- a nonzero map `f : B ⟶ A` from `B ∈ s.P χ`, `χ > φ`, vanishes in `E ∈ s.P φ`, but
+  -- postcomposition with `A ⟶ E` is injective on maps out of `B`, whose `t`-phases exceed those
+  -- of the later factors shifted by `-1`
+  obtain ⟨B, f, hB, hf⟩ := (s.isGreatest_phiPlus hA₀).1
+  have hBt := hs _ ⟨hχ, (s.phiMinus_mem_and_phiPlus_mem hA₀ (ht _ hA)).2⟩ B hB
+  refine hf (t.comp_ι_injective_of_leftOrthogonal F k (fun l hl X g hX ↦ ?_) ?_)
+  · refine t.hom_eq_zero_of_interval (fun x hx y hy ↦ ?_) hBt (by rwa [t.interval_singleton]) g
+    rw [mem_singleton_iff] at hy
+    linarith [not_lt.1 (mt (hk l).2 (not_lt.2 hl)), mem_Ioi.1 hx]
+  · simpa using s.hom_eq_zero hχ hB hE (f ≫ F.ι k)
 
 /-- Cutting an interval along an upper set `U` of phases gives the extension product of its
 parts inside and outside `U`, in that order. In particular, taking the whole line gives a

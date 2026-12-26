@@ -7,9 +7,14 @@ module
 
 public import Mathlib.Algebra.Homology.CochainComplexMinus
 public import Mathlib.Algebra.Homology.Double
+public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomotopyCategory.Plus
+public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.Algebra.Homology.EssentiallySmall
 public import TauCeti.Algebra.Homology.Embedding.CochainComplex
+public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
+public import TauCeti.CategoryTheory.ObjectProperty.LimitsOfShape
+public import TauCeti.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.CategoryTheory.ObjectProperty.Small
 import Mathlib.CategoryTheory.Localization.OfQuotient
 
@@ -31,6 +36,11 @@ shifts and, up to isomorphism, under distinguished triangles (the representative
 remembered strictly, so the property itself is not closed under isomorphism). Complexes
 concentrated in one degree, or in two adjacent degrees, are bounded
 (`CochainComplex.bounded_single`, `CochainComplex.bounded_double`).
+
+Boundedness is stable under retracts and binary products and, in an abelian category, under
+extensions. In particular, finite support passes to a retract componentwise.
+A complex with nonzero terms in all degrees at or below some fixed degree is unbounded
+(`CochainComplex.not_bounded_of_forall_le_not_isZero`).
 
 The construction follows the organization of Mathlib's bounded-below category
 `HomotopyCategory.Plus`, replacing its one-sided support condition by two-sided boundedness.
@@ -106,6 +116,16 @@ lemma bounded_iff_exists_finset_isZero_X [HasZeroMorphisms C] (K : CochainComple
       (K.isStrictlyLE_iff b).2 fun i hi ↦ hs i fun h ↦ absurd (hb h) (not_le.2 hi)⟩
 
 variable {C} in
+/-- A complex with nonzero terms in every degree at or below a given degree is unbounded. -/
+lemma not_bounded_of_forall_le_not_isZero [HasZeroMorphisms C] {K : CochainComplex C ℤ}
+    {n : ℤ} (hK : ∀ i ≤ n, ¬ IsZero (K.X i)) : ¬ bounded C K := by
+  intro h
+  obtain ⟨a, _, _, _⟩ := (bounded_iff C K).mp h
+  let i := min (a - 1) n
+  exact hK i (min_le_right _ _)
+    (K.isZero_of_isStrictlyGE a i ((min_le_left _ _).trans_lt (by omega)))
+
+variable {C} in
 /-- A complex concentrated in one degree is bounded. -/
 lemma bounded_single [HasZeroMorphisms C] [HasZeroObject C] (n : ℤ) (A : C) :
     bounded C ((HomologicalComplex.single C (.up ℤ) n).obj A) :=
@@ -122,6 +142,31 @@ lemma bounded_double [HasZeroMorphisms C] [HasZeroObject C] {X₀ X₁ : C} (f :
 
 instance [HasZeroMorphisms C] : (CochainComplex.bounded C).IsClosedUnderIsomorphisms :=
   inferInstanceAs (CochainComplex.plus C ⊓ CochainComplex.minus C).IsClosedUnderIsomorphisms
+
+instance [HasZeroMorphisms C] : (CochainComplex.bounded C).IsStableUnderRetracts where
+  of_retract {E F} r hF := by
+    obtain ⟨s, hs⟩ := (bounded_iff_exists_finset_isZero_X C F).mp hF
+    exact (bounded_iff_exists_finset_isZero_X C E).mpr ⟨s, fun i hi ↦
+      ObjectProperty.prop_of_retract IsZero (r.map (eval C (.up ℤ) i)) (hs i hi)⟩
+
+instance [HasZeroMorphisms C] [HasZeroObject C] : (CochainComplex.bounded C).ContainsZero where
+  exists_zero := ⟨0, Limits.isZero_zero _,
+    (bounded_iff C _).2 ⟨0, 0, inferInstance, inferInstance⟩⟩
+
+/-- Bounded complexes are closed under binary products. -/
+instance [HasZeroMorphisms C] [HasBinaryProducts C] :
+    (CochainComplex.bounded C).IsClosedUnderBinaryProducts :=
+  inferInstanceAs (CochainComplex.plus C ⊓ CochainComplex.minus C).IsClosedUnderBinaryProducts
+
+/-- Bounded complexes in an abelian category are closed under extensions. -/
+instance {A : Type u} [Category.{v} A] [Abelian A] : (bounded A).IsClosedUnderExtensions where
+  prop_X₂_of_shortExact {S} hS h₁ h₃ := by
+    obtain ⟨s₁, hs₁⟩ := (bounded_iff_exists_finset_isZero_X A _).mp h₁
+    obtain ⟨s₃, hs₃⟩ := (bounded_iff_exists_finset_isZero_X A _).mp h₃
+    refine (bounded_iff_exists_finset_isZero_X A _).mpr ⟨s₁ ∪ s₃, fun n hn ↦ ?_⟩
+    rw [Finset.notMem_union] at hn
+    exact ((HomologicalComplex.shortExact_iff_degreewise_shortExact S).mp hS n).exact
+      |>.isZero_of_both_isZero (hs₁ n hn.1) (hs₃ n hn.2)
 
 instance [Preadditive C] : (CochainComplex.bounded C).IsStableUnderShift ℤ :=
   inferInstanceAs ((CochainComplex.plus C ⊓ CochainComplex.minus C).IsStableUnderShift ℤ)
@@ -182,6 +227,9 @@ lemma bounded_mappingCone {K L : CochainComplex C ℤ} (f : K ⟶ L) [HasHomotop
   rw [CochainComplex.mappingCone.isZero_X_iff]
   exact ⟨K.isZero_of_isStrictlyGE a₁ (i + 1) (by lia), L.isZero_of_isStrictlyGE a₂ i (by lia)⟩
 
+instance [HasBinaryBiproducts C] : (CochainComplex.bounded C).IsStableUnderMappingCone where
+  prop_mappingCone f := bounded_mappingCone f
+
 end
 
 namespace Bounded
@@ -233,8 +281,7 @@ instance [HasZeroObject C] : (HomotopyCategory.bounded C).ContainsZero where
     ⟨(HomotopyCategory.quotient C (.up ℤ)).obj 0,
       Functor.map_isZero _ (isZero_zero _), by
         rw [HomotopyCategory.bounded_quotient_obj_iff]
-        rw [CochainComplex.bounded_iff]
-        exact ⟨0, 0, inferInstance, inferInstance⟩⟩
+        exact (CochainComplex.bounded C).prop_of_isZero (isZero_zero _)⟩
 
 instance : (HomotopyCategory.bounded C).IsStableUnderShift ℤ where
   isStableUnderShiftBy n :=

@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 public import TauCeti.Analysis.Normed.Operator.Bilinear
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.SecondDerivative
 
 /-!
@@ -35,6 +36,19 @@ pairing `s ↦ B (u s) (v s)` which is constant has vanishing derivative `B u' v
   differentiable at `y`, with derivative the polarization of `B` evaluated at `y`.
 * `ContinuousLinearMap.hasFDerivAt_apply_self`, and its `fderiv` form
   `ContinuousLinearMap.fderiv_apply_self`.
+* `ContinuousLinearMap.inv_two_smul_apply_self_add_of_symm`,
+  `ContinuousLinearMap.inv_two_smul_apply_self_smul` and
+  `ContinuousLinearMap.exists_norm_inv_two_smul_apply_self_le`: the quadratic map
+  `z ↦ 2⁻¹ • B z z` is polarized by a symmetric `B`, homogeneous of degree two, and bounded by a
+  multiple of `‖z‖²`.
+* `ContinuousLinearMap.hasStrictFDerivAt_inv_two_smul_apply_self_of_symm`: for a symmetric `B` over
+  a field in which `2 ≠ 0`, the quadratic map `z ↦ 2⁻¹ • B z z` is strictly differentiable with
+  derivative `B y` at `y`, with its corollary
+  `ContinuousLinearMap.hasFDerivAt_inv_two_smul_apply_self_of_symm` and `fderiv` form
+  `ContinuousLinearMap.fderiv_inv_two_smul_apply_self_of_symm`.
+* `ContinuousLinearMap.hasFDerivAt_apply_self_div_two_of_symm`: its scalar case, for a symmetric
+  form `B` the quadratic function `z ↦ B z z / 2` has derivative `B y` at `y`, and its `fderiv`
+  form `ContinuousLinearMap.fderiv_apply_self_div_two_of_symm`.
 * `ContinuousLinearMap.fderiv_fderiv_apply_self`: the second derivative of `z ↦ B z z` is
   the constant `B.flip + B`.
 * `ContinuousLinearMap.hasFDerivAt_bilinear_fderiv_apply`: the derivative of
@@ -47,6 +61,10 @@ pairing `s ↦ B (u s) (v s)` which is constant has vanishing derivative `B u' v
   continuous bilinear map `B` along a continuous linear map `L` depends smoothly on `(B, L)`.
 * `ContDiffOn.clm_bilinearComp`: the pullback `B x (L₁ x ·) (L₂ x ·)` of a smooth family of
   bilinear maps along smooth families of linear maps is smooth.
+* `DifferentiableAt.clm_bilinearComp`: a bilinear pullback of differentiable families is
+  differentiable at the point.
+* `DifferentiableAt.fderiv_apply_of_bilinear_pullback`: differentiating the pullback of a varying
+  bilinear form by the derivative of a map produces two Hessian terms.
 * `ContinuousLinearMap.continuous_bilinearComp`: `B.bilinearComp L₁ L₂` is jointly continuous in
   `(B, L₁, L₂)`, and its family form `ContinuousAt.clm_bilinearComp`.
 * `ContinuousLinearMap.iteratedFDeriv_pullbackBilinL_comp`: the iterated derivatives of a family
@@ -58,9 +76,16 @@ pairing `s ↦ B (u s) (v s)` which is constant has vanishing derivative `B u' v
   continuous at `p`, on a vector `x` is differentiable at `(0, p)`, with no differentiability in
   `q`. For instance, the tube `(u, t) ↦ γ t + A t u` around a curve `γ`, built from a merely
   continuous frame `A t` of normal vectors, is differentiable along the curve.
+
+## References
+
+* [LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture)
 -/
 
 public section
+
+open scoped Topology
 
 namespace TauCeti
 
@@ -132,6 +157,78 @@ theorem _root_.ContinuousLinearMap.fderiv_apply_self (B : E →L[𝕜] E →L[�
     fderiv 𝕜 (fun z ↦ B z z) y = B.flip y + B y :=
   (ContinuousLinearMap.hasFDerivAt_apply_self B y).fderiv
 
+/-- For a symmetric continuous bilinear map `B` over a field in which `2 ≠ 0`, the quadratic map
+`z ↦ 2⁻¹ • B z z` is polarized by `B`: `2⁻¹ B (y + z) (y + z) = 2⁻¹ B y y + 2⁻¹ B z z + B y z`. -/
+theorem _root_.ContinuousLinearMap.inv_two_smul_apply_self_add_of_symm [NeZero (2 : 𝕜)]
+    (B : E →L[𝕜] E →L[𝕜] F) (hB : ∀ v w, B v w = B w v) (y z : E) :
+    (2⁻¹ : 𝕜) • B (y + z) (y + z) = (2⁻¹ : 𝕜) • B y y + (2⁻¹ : 𝕜) • B z z + B y z := by
+  have h : (2⁻¹ : 𝕜) • B y z + (2⁻¹ : 𝕜) • B z y = B y z := by
+    rw [hB z y, ← smul_add, ← two_smul 𝕜, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+  conv_rhs => rw [← h]
+  simp only [map_add, add_apply, smul_add]
+  abel
+
+/-- The quadratic map `z ↦ 2⁻¹ • B z z` of a continuous bilinear map is homogeneous of degree two:
+`2⁻¹ B (c y) (c y) = c² 2⁻¹ B y y`. -/
+theorem _root_.ContinuousLinearMap.inv_two_smul_apply_self_smul (B : E →L[𝕜] E →L[𝕜] F) (c : 𝕜)
+    (y : E) : (2⁻¹ : 𝕜) • B (c • y) (c • y) = c ^ 2 • (2⁻¹ : 𝕜) • B y y := by
+  simp only [map_smul, smul_apply]
+  module
+
+/-- The quadratic map `z ↦ 2⁻¹ • B z z` of a continuous bilinear map is bounded by a constant
+multiple of `‖z‖²`. The constant is not given in terms of `‖B‖`, so that the statement also applies
+when the instance search finds no norm on the space of bilinear maps. -/
+theorem _root_.ContinuousLinearMap.exists_norm_inv_two_smul_apply_self_le
+    (B : E →L[𝕜] E →L[𝕜] F) : ∃ C, 0 < C ∧ ∀ y, ‖(2⁻¹ : 𝕜) • B y y‖ ≤ C * ‖y‖ ^ 2 := by
+  obtain ⟨C, hC, h⟩ := B.isBoundedBilinearMap.bound
+  refine ⟨(‖(2⁻¹ : 𝕜)‖ + 1) * C, by positivity, fun y ↦ ?_⟩
+  calc ‖(2⁻¹ : 𝕜) • B y y‖ = ‖(2⁻¹ : 𝕜)‖ * ‖B y y‖ := norm_smul _ _
+    _ ≤ (‖(2⁻¹ : 𝕜)‖ + 1) * (C * ‖y‖ * ‖y‖) :=
+      mul_le_mul (le_add_of_nonneg_right zero_le_one) (h y y) (norm_nonneg _) (by positivity)
+    _ = (‖(2⁻¹ : 𝕜)‖ + 1) * C * ‖y‖ ^ 2 := by ring
+
+/-- For a symmetric continuous bilinear map `B` over a field in which `2 ≠ 0`, the quadratic map
+`z ↦ 2⁻¹ • B z z` is strictly differentiable at `y`, with derivative `B y`. -/
+theorem _root_.ContinuousLinearMap.hasStrictFDerivAt_inv_two_smul_apply_self_of_symm
+    [NeZero (2 : 𝕜)] (B : E →L[𝕜] E →L[𝕜] F) (hB : ∀ v w, B v w = B w v) (y : E) :
+    HasStrictFDerivAt (fun z ↦ (2⁻¹ : 𝕜) • B z z) (B y) y := by
+  refine ((B.hasStrictFDerivAt_apply_self y).const_smul (2⁻¹ : 𝕜)).congr_fderiv ?_
+  ext v
+  rw [smul_apply, add_apply, ContinuousLinearMap.flip_apply, hB v y, ← two_smul 𝕜, smul_smul,
+    inv_mul_cancel₀ two_ne_zero, one_smul]
+
+/-- For a symmetric continuous bilinear map `B` over a field in which `2 ≠ 0`, the quadratic map
+`z ↦ 2⁻¹ • B z z` has derivative `B y` at `y`. -/
+theorem _root_.ContinuousLinearMap.hasFDerivAt_inv_two_smul_apply_self_of_symm [NeZero (2 : 𝕜)]
+    (B : E →L[𝕜] E →L[𝕜] F) (hB : ∀ v w, B v w = B w v) (y : E) :
+    HasFDerivAt (fun z ↦ (2⁻¹ : 𝕜) • B z z) (B y) y :=
+  (B.hasStrictFDerivAt_inv_two_smul_apply_self_of_symm hB y).hasFDerivAt
+
+/-- For a symmetric continuous bilinear map `B` over a field in which `2 ≠ 0`, the differential
+of `z ↦ 2⁻¹ • B z z` at `y` is `B y`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.fderiv_inv_two_smul_apply_self_of_symm [NeZero (2 : 𝕜)]
+    (B : E →L[𝕜] E →L[𝕜] F) (hB : ∀ v w, B v w = B w v) (y : E) :
+    fderiv 𝕜 (fun z ↦ (2⁻¹ : 𝕜) • B z z) y = B y :=
+  (B.hasFDerivAt_inv_two_smul_apply_self_of_symm hB y).fderiv
+
+/-- For a symmetric continuous bilinear form `B` over a field in which `2 ≠ 0`, the quadratic
+function `z ↦ B z z / 2` has derivative `B y` at `y`. This is the scalar case of
+`ContinuousLinearMap.hasFDerivAt_inv_two_smul_apply_self_of_symm`. -/
+theorem _root_.ContinuousLinearMap.hasFDerivAt_apply_self_div_two_of_symm [NeZero (2 : 𝕜)]
+    (B : E →L[𝕜] E →L[𝕜] 𝕜) (hB : ∀ v w, B v w = B w v) (y : E) :
+    HasFDerivAt (fun z ↦ B z z / 2) (B y) y := by
+  simpa [smul_eq_mul, div_eq_mul_inv, mul_comm] using
+    B.hasFDerivAt_inv_two_smul_apply_self_of_symm hB y
+
+/-- For a symmetric continuous bilinear form `B` over a field in which `2 ≠ 0`, the differential
+of `z ↦ B z z / 2` at `y` is `B y`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.fderiv_apply_self_div_two_of_symm [NeZero (2 : 𝕜)]
+    (B : E →L[𝕜] E →L[𝕜] 𝕜) (hB : ∀ v w, B v w = B w v) (y : E) :
+    fderiv 𝕜 (fun z ↦ B z z / 2) y = B y :=
+  (B.hasFDerivAt_apply_self_div_two_of_symm hB y).fderiv
+
 /-- The second derivative of `z ↦ B z z` is the constant `B.flip + B`. -/
 @[simp]
 theorem _root_.ContinuousLinearMap.fderiv_fderiv_apply_self (B : E →L[𝕜] E →L[𝕜] F) (y : E) :
@@ -197,6 +294,51 @@ theorem _root_.ContDiffOn.clm_bilinearComp {P E₁ E₂ F₁ F₂ : Type*} [Norm
   -- Both sides pull `B x` back along `L₁ x` in the first slot and `L₂ x` in the second.
   ext u v
   rfl
+
+/-- Pulling back a varying continuous bilinear map along two varying continuous linear maps
+preserves differentiability at a point. -/
+theorem _root_.DifferentiableAt.clm_bilinearComp {P E₁ E₂ F₁ F₂ : Type*}
+    [NormedAddCommGroup P] [NormedSpace 𝕜 P] [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁]
+    [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂] [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
+    [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] {B : P → F₁ →L[𝕜] F₂ →L[𝕜] G}
+    {L₁ : P → E₁ →L[𝕜] F₁} {L₂ : P → E₂ →L[𝕜] F₂} {x : P}
+    (hB : DifferentiableAt 𝕜 B x) (hL₁ : DifferentiableAt 𝕜 L₁ x)
+    (hL₂ : DifferentiableAt 𝕜 L₂ x) :
+    DifferentiableAt 𝕜 (fun y ↦ (B y).bilinearComp (L₁ y) (L₂ y)) x := by
+  have h₂ := ((ContinuousLinearMap.compL 𝕜 E₂ F₂ G).flip.differentiableAt).comp x hL₂
+  refine (h₂.clm_comp (hB.clm_comp hL₁)).congr_of_eventuallyEq (Filter.Eventually.of_forall ?_)
+  intro y
+  ext u v
+  -- Both sides evaluate `B y` at `L₁ y u` and `L₂ y v`.
+  rfl
+
+/-- The derivative of a bilinear pullback by `fderiv 𝕜 f` includes the derivatives of the
+bilinear form and of each of its two vector arguments. -/
+theorem _root_.DifferentiableAt.fderiv_apply_of_bilinear_pullback
+    {B : E → E →L[𝕜] E →L[𝕜] G} {C : F → F →L[𝕜] F →L[𝕜] G}
+    {f : E → F} {x : E} (hC : DifferentiableAt 𝕜 C (f x))
+    (hf : DifferentiableAt 𝕜 f x) (hD : DifferentiableAt 𝕜 (fderiv 𝕜 f) x)
+    (hpull : ∀ᶠ y in 𝓝 x, ∀ u v, B y u v = C (f y) (fderiv 𝕜 f y u) (fderiv 𝕜 f y v))
+    (a u v : E) :
+    fderiv 𝕜 B x a u v =
+      fderiv 𝕜 C (f x) (fderiv 𝕜 f x a) (fderiv 𝕜 f x u) (fderiv 𝕜 f x v) +
+        C (f x) (fderiv 𝕜 (fderiv 𝕜 f) x a u) (fderiv 𝕜 f x v) +
+        C (f x) (fderiv 𝕜 f x u) (fderiv 𝕜 (fderiv 𝕜 f) x a v) := by
+  have hB : DifferentiableAt 𝕜 B x :=
+    ((hC.comp x hf).clm_bilinearComp hD hD).congr_of_eventuallyEq <|
+      hpull.mono fun y hy ↦ by
+        ext u v
+        exact hy u v
+  have heq : (fun y ↦ B y u v) =ᶠ[𝓝 x]
+      fun y ↦ C (f y) (fderiv 𝕜 f y u) (fderiv 𝕜 f y v) :=
+    hpull.mono fun y hy ↦ hy u v
+  have hv (w : E) : DifferentiableAt 𝕜 (fun y ↦ fderiv 𝕜 f y w) x :=
+    (hD.hasFDerivAt.clm_apply (hasFDerivAt_const w x)).differentiableAt
+  rw [← fderiv_clm_apply_const_apply₂ hB u v a, heq.fderiv_eq]
+  have hprod := fderiv_bilin_apply (hC.comp x hf) (hv u) (hv v) a
+  rw [fderiv_comp x hC hf] at hprod
+  simpa only [Function.comp_apply, ContinuousLinearMap.comp_apply,
+    fderiv_clm_apply_const_apply hD] using hprod
 
 /-- The pullback `(v, w) ↦ B (L₁ v) (L₂ w)` of a continuous bilinear map `B` along two continuous
 linear maps `L₁`, `L₂` is jointly continuous in `(B, L₁, L₂)`. -/

@@ -61,8 +61,9 @@ public section
 
 open AlgebraicGeometry CategoryTheory Multiplicative
 open TauCeti.AlgebraicGeometry (CodimensionOnePoint)
-open TauCeti.AlgebraicGeometry.Scheme (ord_functionFieldMap
-  exists_unit_germToFunctionField_eq_of_ord_eq_zero_of_isIntegrallyClosed)
+open Scheme.Hom (ord_functionFieldMap_of_isIso_stalkMap)
+open TauCeti.AlgebraicGeometry.Scheme
+  (exists_unit_germToFunctionField_eq_of_ord_eq_zero_of_isIntegrallyClosed)
 
 namespace TauCeti.Toric.Fan
 
@@ -179,7 +180,7 @@ theorem exists_eq_algebraMap_mul_functionFieldCharacter [IsIntegrallyClosed R]
       (X := affineChart R Φ.lattice ⊥) (U := ⊤)
       (f := Units.map j.functionFieldMap.hom.toMonoidHom f) (fun y _ ↦ inferInstance) (fun y _ ↦ by
         rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-          ord_functionFieldMap]
+          ord_functionFieldMap_of_isIso_stalkMap]
         have hy := hf (CodimensionOnePoint.mapOfIsOpenImmersion j y)
           ⟨y, (CodimensionOnePoint.coe_mapOfIsOpenImmersion j y).symm⟩
         rwa [CodimensionOnePoint.coe_mapOfIsOpenImmersion] at hy)

@@ -45,7 +45,9 @@ constant along a Morse–Bott submanifold, so on a connected one the hypothesis 
 (the `_of_preconnectedSpace` versions). For a smooth function and a smooth fibre metric, the
 negative normal spaces of a submanifold of constant index therefore form a topological vector
 bundle whose rank is the index
-(`IsNondegenerateCriticalSubmanifold.hasLocalSubbundleFrames_negativeNormalSpace`). The negative
+(`IsNondegenerateCriticalSubmanifold.hasLocalSubbundleFrames_negativeNormalSpace`), and the
+positive normal spaces one whose rank is the index of `-f`
+(`IsNondegenerateCriticalSubmanifold.hasLocalSubbundleFrames_positiveNormalSpace`). The negative
 normal bundle is the bundle whose disc bundle is attached when the critical level of the
 submanifold is crossed.
 
@@ -779,6 +781,29 @@ theorem hasLocalSubbundleFrames_negativeNormalSpace
   exact (h.hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn (k := ∞) (by simp)
     (fun s ↦ hfs.contMDiffAt.of_le (by simp)) hdim g hr).hasLocalSubbundleFrames
 
+/-- **The positive normal bundle of a smooth Morse–Bott submanifold.** For a smooth function `f`
+and a smooth fibre metric `g` on the normal bundle of a nondegenerate critical submanifold along
+which `-f` has constant Morse index `r`, the positive normal spaces relative to `g` have continuous
+local frames of size `r`: they form the positive normal bundle, a topological vector bundle of
+rank `r` (`TauCeti.HasLocalSubbundleFrames.vectorBundle`). This is the smooth case of
+`hasLocalContMDiffSubbundleFrames_positiveNormalSpace`. -/
+theorem hasLocalSubbundleFrames_positiveNormalSpace
+    (h : i.IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hdim : finrank ℝ P = finrank ℝ E - finrank ℝ E')
+    (g : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
+    (hr : ∀ s, manifoldMorseIndex I (-f) (i s) = r) :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    HasLocalSubbundleFrames P (Fin r) (h.positiveNormalSpace hn g.toRiemannianMetric) := by
+  have : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
+  have : IsManifold J (∞ + 1) S := by simpa using (inferInstance : IsManifold J ∞ S)
+  let := i.normalSpaceFiberBundle hn hdim
+  let := i.normalSpaceVectorBundle hn hdim
+  exact (h.hasLocalContMDiffSubbundleFrames_positiveNormalSpace hn (k := ∞) (by simp)
+    (fun s ↦ hfs.contMDiffAt.of_le (by simp)) hdim g hr).hasLocalSubbundleFrames
+
 end TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold
 
 /-! ### The rank of the negative normal bundle -/
@@ -796,7 +821,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 of a nondegenerate critical submanifold relative to a fibre metric `g` have continuous local frames
 indexed by a finite type `κ`, then the Morse index of `f` is the cardinality of `κ` all along the
 submanifold, since every negative normal space has the dimension of the index
-(`finrank_negativeNormalSpace`). -/
+(`IsCriticalSubmanifold.finrank_negativeNormalSpace`). -/
 theorem manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames
     (h : i.IsNondegenerateCriticalSubmanifold f)
         (g : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn)

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Tactic.Linarith
 
 /-!
 # Total derivative and derivative of a function of one variable
@@ -13,9 +14,21 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 For a function `f : 𝕜 → F`, the total derivative `fderiv 𝕜 f x` is
 `toSpanSingleton 𝕜 (deriv f x)`, so it vanishes exactly when `deriv f x` does.
 
+For a map from `ℝ` with a right derivative, the linear-approximation error and the displacement
+from the base point admit bounds on a common right interval. These bounds allow comparison of
+nearby secants using the derivative.
+
+Two functions that agree near `x` within an open set `s` have derivatives that agree near `x`
+within `s`; Mathlib's `Filter.EventuallyEq.deriv` and `Filter.EventuallyEq.nhdsNE_deriv` are the
+cases `s = univ` and `s = {x}ᶜ`.
+
 ## Main results
 
 * `TauCeti.fderiv_eq_zero_iff_deriv_eq_zero`: `fderiv 𝕜 f x = 0` if and only if `deriv f x = 0`.
+* `HasDerivWithinAt.exists_pos_norm_sub_smul_le_and_norm_sub_le`: a right derivative gives
+  simultaneous bounds on the linear-approximation error and the displacement.
+* `Filter.EventuallyEq.deriv_of_isOpen`: functions that agree on `𝓝[s] x` for an open set `s`
+  have derivatives that agree on `𝓝[s] x`.
 -/
 
 public section
@@ -31,3 +44,36 @@ theorem fderiv_eq_zero_iff_deriv_eq_zero {𝕜 F : Type*} [NontriviallyNormedFie
     ContinuousLinearMap.toSpanSingleton_inj]
 
 end TauCeti
+
+open Set Filter Topology
+
+/-- If `f₁` and `f` agree near `x` within an open set `s`, then so do their derivatives: at the
+points of the open set `s`, `𝓝[s] z` is the full neighbourhood filter of `z`. -/
+theorem Filter.EventuallyEq.deriv_of_isOpen {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f₁ f : 𝕜 → F} {x : 𝕜} {s : Set 𝕜} (hs : IsOpen s)
+    (h : f₁ =ᶠ[𝓝[s] x] f) : deriv f₁ =ᶠ[𝓝[s] x] deriv f := by
+  filter_upwards [eventually_eventually_nhdsWithin.2 h, self_mem_nhdsWithin] with z hz hzs
+  exact (hs.nhdsWithin_eq hzs ▸ hz : f₁ =ᶠ[𝓝 z] f).deriv_eq
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- For every positive error tolerance, a right derivative gives a common right interval on
+which the linear-approximation error is bounded by the tolerance times the parameter increment
+and the displacement is bounded by `(‖v‖ + ε) * (s - x)`.
+
+Adapted from Ayush Khaitan's Meeks–Yau corner formalization. -/
+theorem HasDerivWithinAt.exists_pos_norm_sub_smul_le_and_norm_sub_le {γ : ℝ → E} {v : E} {x ε : ℝ}
+    (h : HasDerivWithinAt γ v (Ici x) x) (hε : 0 < ε) :
+    ∃ δ > 0, ∀ s ∈ Icc x (x + δ),
+      ‖γ s - γ x - (s - x) • v‖ ≤ ε * (s - x) ∧
+      ‖γ s - γ x‖ ≤ (‖v‖ + ε) * (s - x) := by
+  obtain ⟨u, hu, hb⟩ := mem_nhdsGE_iff_exists_Icc_subset.mp (h.isLittleO.bound hε)
+  refine ⟨u - x, sub_pos.2 hu, fun s hs ↦ ?_⟩
+  have hsx : 0 ≤ s - x := sub_nonneg.2 hs.1
+  have he : ‖γ s - γ x - (s - x) • v‖ ≤ ε * ‖s - x‖ :=
+    hb ⟨hs.1, by simpa using hs.2⟩
+  rw [Real.norm_eq_abs, abs_of_nonneg hsx] at he
+  refine ⟨he, ?_⟩
+  have hn := norm_le_insert' (γ s - γ x) ((s - x) • v)
+  rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hsx] at hn
+  nlinarith

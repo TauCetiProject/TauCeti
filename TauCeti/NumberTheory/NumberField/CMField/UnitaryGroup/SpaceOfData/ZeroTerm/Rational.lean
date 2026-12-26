@@ -8,16 +8,19 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Levi
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.SiegelParabolic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ThetaFunctional
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Slice
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
 
 /-!
 # Invariance of theta values under rational points of a split space
 
-Let `D` be an isotropic splitting of a framed hermitian space `V` over `V₀` along `p`, with
-`E` containing primitive fourth and seventh roots of unity. Rational points act on the rational
-slices by substitution: a rational Levi element `m(a, γ₀)` sends `f[ξ]` to `ω₀(γ₀)(f[a* ξ])`, and
-a rational unipotent element `n(0, b)` fixes `f[ξ]` for rational `ξ`.
+Let `D` be an isotropic splitting of a framed hermitian space `V` over `V₀` along `p`. A rational
+Heisenberg translation by `y` shifts the theta values of the rational slices by `kᴴ J y`.
+
+When `E` contains primitive fourth and seventh roots of unity, rational points act on the
+rational slices by substitution. A rational Levi element `m(a, γ₀)` sends `f[ξ]` to
+`ω₀(γ₀)(f[a* ξ])`, and a rational unipotent element `n(0, b)` fixes `f[ξ]` for rational `ξ`.
 
 When `V` is split (the core is the standard space on the empty index type), every bounded form
 `θ` on `𝒮(V)` invariant under the rational vectors is the sum `θ(f) = ∑_{ξ ∈ E^p} θ₀(f[ξ])` of its
@@ -27,6 +30,8 @@ unitary group, `θ(ω(γ) f) = θ(f)` for every rational point `γ`.
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.apply_slice_rationalVectors_dataHeisenbergRep`:
+  `θ₀((ϱ(y) f)[ξ]) = θ₀(f[ξ + kᴴ J y])` for rational `ξ` and `y`.
 * `TauCeti.IsotropicSplitting.slice_rationalVectors_dataWeilRep_rationalEmbedding_levi`:
   `(ω(m(a, γ₀)) f)[ξ] = ω₀(γ₀)(f[a* ξ])` for rational `a`, `γ₀` and `ξ`.
 * `TauCeti.IsotropicSplitting.slice_rationalVectors_dataWeilRep_rationalEmbedding_unipotent_zero`:
@@ -42,6 +47,10 @@ https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6
 descended from https://github.com/lsernau/grh-lean). There the slices of `ω(γ) f` along `D` are
 compared with those of `f` along the moved splitting `γ D`; here the terms of the slice sum along
 `D` are compared directly, through the Levi and unipotent formulas.
+
+The rational Heisenberg translation law extends the invariance for matrix slices in
+`New.Space.Splitting.theta_homSlice_rho_ratMap` of `src/Lib/Weil/DualPair/ThetaIntegrals.lean`
+in the same repository to arbitrary splittings and arbitrary shifts.
 -/
 
 public section
@@ -73,6 +82,34 @@ variable (D : IsotropicSplitting V.gram V₀.gram p)
   {ν₀ : Measure (((n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) ⧸ V₀.rationalVectors.range)}
   [IsFiniteMeasure ν₀] [ν₀.IsAddRightInvariant]
   (hθ₀ : IsThetaFunctional V₀.rationalVectors ν₀ θ₀)
+
+variable (θ₀) in
+omit [μ.IsAddRightInvariant] in
+include hθ in
+/-- A rational Heisenberg translation by `y` shifts the theta values of the rational slices by
+`kᴴ J y`. Here `θ` is lattice-invariant, and the measure `μ` and bounded core form `θ₀` are
+arbitrary. -/
+theorem apply_slice_rationalVectors_dataHeisenbergRep (ξ : p → E) (y : n → E)
+    (f : W.spaceOfData s) :
+    θ₀ (D.slice W μ θ θ₀ ((FramedHermitianSpace.standard E p).rationalVectors ξ)
+      (W.dataHeisenbergRep s (V.rationalVectors y) f)) =
+      θ₀ (D.slice W μ θ θ₀ ((FramedHermitianSpace.standard E p).rationalVectors
+        (ξ + D.lCoord *ᵥ y)) f) := by
+  -- Only the l-coordinate contributes to the shift. The remaining translation fixes θ₀ ∘ ev_D.
+  let z := D.k *ᵥ (D.kCoord *ᵥ y) + D.ι *ᵥ (D.ιCoord *ᵥ y)
+  have hz : V.rationalVectors z =
+      D.kVec ((FramedHermitianSpace.standard E p).rationalVectors (D.kCoord *ᵥ y)) +
+        D.coreVec (V₀.rationalVectors (D.ιCoord *ᵥ y)) := by
+    rw [kVec_rationalVectors, coreVec_rationalVectors, ← map_add]
+  have hadd : D.l *ᵥ ξ + y = z + D.l *ᵥ (ξ + D.lCoord *ᵥ y) := by
+    rw [mulVec_add, add_left_comm z, show z + D.l *ᵥ (D.lCoord *ᵥ y) = y from
+      D.k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_add_l_mulVec_lCoord_mulVec y]
+  have hβ := (W.isSelfDualLattice_rationalVectors V).apply_eq_one
+  simp only [slice_apply, lVec_rationalVectors]
+  rw [← HeisenbergDatum.Representation.apply_add_of_apply_eq_one _ (hβ _ _), ← map_add,
+    hadd, map_add V.rationalVectors]
+  rw [HeisenbergDatum.Representation.apply_add_of_apply_eq_one _ (hβ _ _), hz,
+    D.apply_zeroTerm_dataHeisenbergRep_kVec_add_coreVec W μ θ₀ hθ]
 
 include hθ h₄ h₇ hθ₀ in
 /-- **Rational Levi elements act on the slices by substitution**: for `a ∈ GL_p(E)`, a rational

@@ -29,11 +29,13 @@ for `w ≠ c_q` (`Puncture.cylindricalEndLift_endCoord`), and recovers a cylinde
 an integer multiple of `i` (`Puncture.exists_endCoord_cylindricalEndLift`), so the end lift is
 injective on every strip `t₀ ≤ Im z < t₀ + 1` (`Puncture.injOn_cylindricalEndLift`, an instance
 of `TauCeti.Complex.injOn_of_exists_eq_add_intCast_mul_I`). Its real part is the longitudinal
-coordinate `s`, a smooth function away from `c_q` (`Puncture.contDiffAt_re_endCoord`), with
-differential `v ↦ Re (v / (-2π (w - c_q)))` (`Puncture.hasFDerivAt_re_endCoord`). Its
-imaginary part is the angular coordinate `t`, with values in `[-1/2, 1/2)`
-(`Puncture.im_endCoord_mem_Ico`); it jumps by `1` across a ray, so only period-one functions
-of it are smooth (`Puncture.contMDiffAt_comp_im_endCoord`). The angular one-form `dt` of the end
+coordinate `s`, a smooth function away from `c_q` (`Puncture.contDiffAt_re_endCoord`), whose
+signed version `±s` is continuous on the thrice-punctured sphere
+(`Puncture.continuous_endSign_mul_re_endCoord`), with differential
+`v ↦ Re (v / (-2π (w - c_q)))` (`Puncture.hasFDerivAt_re_endCoord`). Its imaginary part is the
+angular coordinate `t`, with values in `[-1/2, 1/2)` (`Puncture.im_endCoord_mem_Ico`); it jumps
+by `1` across a ray, so only period-one functions of it are smooth
+(`Puncture.contMDiffAt_comp_im_endCoord`). The angular one-form `dt` of the end
 is `v ↦ Im (v / (-2π (w - c_q)))` (`Puncture.endAngularForm`), and it pulls back to `dt`
 along the end lift (`Puncture.endAngularForm_cylindricalEndLift`).
 The circle `s = x` of the end `q` has radius `‖b_q‖ exp (-2πx)` about `c_q`
@@ -358,6 +360,20 @@ theorem endRadius_lt_half {q : Puncture} (hq : q ≠ inf) {x : ℝ} (hx : 0 < x)
     q.endRadius x < 1 / 2 :=
   ((q.endRadius_lt_endRadius_iff).2 hx).trans_eq (by simp [endRadius_of_ne_inf hq])
 
+/-- On the part `s ≥ 1` of a finite end, the end lift stays within distance
+`exp (-2π) / 2 ≤ 1 / 4` of the center of the end. -/
+theorem norm_cylindricalEndLift_sub_endCenter_le_quarter {q : Puncture} (hq : q ≠ inf) {z : ℂ}
+    (hz : 1 ≤ z.re) : ‖q.cylindricalEndLift z - q.endCenter‖ ≤ 1 / 4 := by
+  have hexp : 2 ≤ Real.exp (2 * π) := by
+    linarith [Real.add_one_le_exp (2 * π), Real.two_le_pi]
+  have hinv := inv_anti₀ (by norm_num) hexp
+  calc ‖q.cylindricalEndLift z - q.endCenter‖ = q.endRadius z.re :=
+        q.norm_cylindricalEndLift_sub_endCenter z
+    _ ≤ q.endRadius 1 := (q.endRadius_le_endRadius_iff).2 hz
+    _ ≤ 1 / 4 := by
+        rw [endRadius_of_ne_inf hq, mul_one, Real.exp_neg]
+        linarith
+
 /-- On the part `s ≤ 0` of the output end, the circles have radius at least `2`. -/
 theorem two_le_endRadius_inf {x : ℝ} (hx : x ≤ 0) : 2 ≤ inf.endRadius x :=
   (by simp : (2 : ℝ) = inf.endRadius 0).trans_le ((inf.endRadius_le_endRadius_iff).2 hx)
@@ -666,6 +682,14 @@ theorem contDiffAt_re_endCoord (q : Puncture) {w : ℂ} (hw : w ≠ q.endCenter)
   have hu : ContDiffAt ℝ n (fun w : ℂ => (w - q.endCenter) / q.endScale) w :=
     (contDiffAt_id.sub contDiffAt_const).div_const _
   exact ((hu.norm ℝ h₀).log (norm_ne_zero_iff.2 h₀)).neg.div_const _
+
+/-- The signed longitudinal coordinate of an end is continuous on the thrice-punctured sphere. -/
+theorem continuous_endSign_mul_re_endCoord (q : Puncture) :
+    Continuous fun w : ThricePuncturedSphere ↦ q.endSign * (q.endCoord (w : ℂ)).re :=
+  continuous_const.mul <| continuous_iff_continuousAt.2 fun w ↦
+    ContinuousAt.comp (g := fun z : ℂ ↦ (q.endCoord z).re)
+      (q.contDiffAt_re_endCoord (ne_endCenter w.property q) (n := 0)).continuousAt
+      continuous_subtypeVal.continuousAt
 
 section Periodic
 

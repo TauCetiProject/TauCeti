@@ -37,7 +37,7 @@ the state rest on.
 * `TauCeti.StateSpaceModel.IsSecondOrderModel.posSemidef_P₀`,
   `TauCeti.StateSpaceModel.IsSecondOrderModel.posSemidef_Q` and
   `TauCeti.StateSpaceModel.IsSecondOrderModel.posSemidef_R`: the covariances of a second-order
-  model on a finite measure space are positive semidefinite (in particular symmetric).
+  model are positive semidefinite (in particular symmetric).
 * `TauCeti.StateSpaceModel.IsSecondOrderModel.filtError_orthogonal`: the filtering error has mean
   zero, is uncorrelated with the observations up to time `k`, and has covariance `P(k|k)`.
 * `TauCeti.StateSpaceModel.IsSecondOrderModel.predError_orthogonal`: the same for the prediction
@@ -46,6 +46,8 @@ the state rest on.
   `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_predError_self` and
   `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_predError_obs`: the same for the
   prediction error `x k - x̂(k|k-1)` at every time `k`, including `k = 0`.
+* `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_filtError_predError_succ`: the filtering
+  error at time `k` and the next prediction error have cross-covariance `P(k|k) A(k)ᵀ`.
 * `TauCeti.StateSpaceModel.IsSecondOrderModel.memLp_state`,
   `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_state_w`,
   `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_obs_v` and their companions: the state
@@ -129,23 +131,20 @@ variable {M : StateSpaceModel ι κ} {x : ℕ → Ω → EuclideanSpace ℝ ι}
 
 /-! ### The covariances of the model are positive semidefinite -/
 
-/-- The initial covariance `P₀` of a second-order model on a finite measure space is positive
-semidefinite. -/
-theorem posSemidef_P₀ [IsFiniteMeasure P] (h : M.IsSecondOrderModel P x y w v) :
+/-- The initial covariance `P₀` of a second-order model is positive semidefinite. -/
+theorem posSemidef_P₀ (h : M.IsSecondOrderModel P x y w v) :
     M.P₀.PosSemidef :=
-  (hasCrossCov_iff.mpr h.cov_init).posSemidef h.memLp_init
+  (hasCrossCov_iff.mpr h.cov_init).posSemidef
 
-/-- The process-noise covariances `Q k` of a second-order model on a finite measure space are
-positive semidefinite. -/
-theorem posSemidef_Q [IsFiniteMeasure P] (h : M.IsSecondOrderModel P x y w v) (k : ℕ) :
+/-- The process-noise covariances `Q k` of a second-order model are positive semidefinite. -/
+theorem posSemidef_Q (h : M.IsSecondOrderModel P x y w v) (k : ℕ) :
     (M.Q k).PosSemidef :=
-  (hasCrossCov_iff.mpr (h.cov_w k)).posSemidef (h.memLp_w k)
+  (hasCrossCov_iff.mpr (h.cov_w k)).posSemidef
 
-/-- The observation-noise covariances `R k` of a second-order model on a finite measure space are
-positive semidefinite. -/
-theorem posSemidef_R [IsFiniteMeasure P] (h : M.IsSecondOrderModel P x y w v) (k : ℕ) :
+/-- The observation-noise covariances `R k` of a second-order model are positive semidefinite. -/
+theorem posSemidef_R (h : M.IsSecondOrderModel P x y w v) (k : ℕ) :
     (M.R k).PosSemidef :=
-  (hasCrossCov_iff.mpr (h.cov_v k)).posSemidef (h.memLp_v k)
+  (hasCrossCov_iff.mpr (h.cov_v k)).posSemidef
 
 /-! ### The state and the observations against the noises -/
 
@@ -276,7 +275,7 @@ private theorem IsErrorSpec.correct (h : M.IsSecondOrderModel P x y w v) {k : �
       (measurementUpdate (M.C k) (M.R k) Pk) k (k + 1) k (k + 1) := by
   set K := kalmanGain (M.C k) (M.R k) Pk
   set G := 1 - K * M.C k
-  have hPk := hε.cov_self.posSemidef hε.memLp
+  have hPk := hε.cov_self.posSemidef
   have hS : IsUnit (innovationCov (M.C k) (M.R k) Pk) := (hPk.posDef_innovationCov hR _).isUnit
   have hv := h.memLp_v k
   have hε2 := hε.memLp
@@ -378,7 +377,7 @@ private theorem isErrorSpec_predError (h : M.IsSecondOrderModel P x y w v) (k : 
   induction k with
   | zero => simpa using h.isErrorSpec_zero
   | succ k ih =>
-    rw [funext (h.predError_succ_eq k), predCov_succ, riccatiMap_def, ← filtCov_def]
+    rw [funext (h.predError_succ_eq k), predCov_succ_eq_timeUpdate]
     exact ((ih fun j hj ↦ hR j (by omega)).filtError h (hR k (by omega))).predict h
 
 /-- The filtering error at time `k` satisfies the second-order description with covariance
@@ -457,6 +456,19 @@ theorem hasCrossCov_predError_obs (h : M.IsSecondOrderModel P x y w v) {i k : �
   (h.isErrorSpec_predError k hR).cov_obs i hik
 
 /-! ### The errors against the later noises -/
+
+/-- In a second-order model on a probability space whose observation-noise covariances up to
+time `k` are positive definite, the filtering error `x k - x̂(k|k)` and the next prediction error
+`x (k + 1) - x̂(k+1|k)` have cross-covariance `P(k|k) A(k)ᵀ`. -/
+theorem hasCrossCov_filtError_predError_succ (h : M.IsSecondOrderModel P x y w v) (k : ℕ)
+    (hR : ∀ j ≤ k, (M.R j).PosDef) :
+    HasCrossCov P (fun ω ↦ x k ω - M.filtMean (fun j ↦ y j ω) k)
+      (fun ω ↦ x (k + 1) ω - M.predMean (fun j ↦ y j ω) (k + 1))
+      (M.filtCov k * (M.A k)ᵀ) := by
+  have hf := h.isErrorSpec_filtError k hR
+  rw [funext (h.predError_succ_eq k)]
+  simpa using HasCrossCov.add_right hf.memLp (memLp_toEuclideanLin (M.A k) hf.memLp) (h.memLp_w k)
+    (hf.cov_self.map_right (M.A k)) (hf.cov_w k le_rfl)
 
 /-- In a second-order model on a probability space whose observation-noise covariances up to
 time `k` are positive definite, the filtering error `x k - x̂(k|k)` is uncorrelated with the

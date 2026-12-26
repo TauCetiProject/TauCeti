@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -17,10 +17,13 @@ public import Mathlib.Topology.LocallyFinite
 public import Mathlib.Topology.Order.OrderClosed
 public import Mathlib.Topology.Sets.Closeds
 public import Mathlib.Topology.Sets.Opens
+public import Mathlib.Topology.Algebra.InfiniteSum.Order
 import Mathlib.Topology.Compactness.LocallyFinite
+import Mathlib.Topology.Connected.CardComponents
 import Mathlib.Topology.DiscreteSubset
 import Mathlib.Topology.Homeomorph.Lemmas
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Topology.Clopen
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Connected.Basic
 
@@ -36,9 +39,17 @@ space by them.
   exactly when it has at most one connected component.
 * `ConnectedComponents.carrierIn`: the ambient carrier of a connected component of a subtype,
   together with its characterization, connectedness, and partition properties.
+* `IsOpen.isOpen_carrierIn`, `IsOpen.frontier_carrierIn_subset`,
+  `IsOpen.countable_connectedComponents`: in a locally connected space, the components of an open
+  set are open, have frontier in the frontier of the set, and are countably many if the space is
+  separable.
+* `IsOpen.tsum_tsum_frontier_carrierIn_le`: if the components of an open set have pairwise
+  disjoint closures, a sum over the frontier of the set bounds the sums over their frontiers.
 * `TauCeti.finite_connectedComponents_iff_finite_image_connectedComponentIn`: a subspace has
   finitely many components exactly when there are finitely many distinct ambient carriers.
 
+* `TauCeti.finite_connectedComponents_of_isPreconnected_of_iUnion_eq`: the union of finitely
+  many preconnected sets has finitely many connected components.
 * `ConnectedComponents.instMulActionOfContinuousConstSMul`: an action by continuous maps descends
   to connected components.
 * `ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq`: points of a set lie in the same
@@ -53,7 +64,8 @@ space by them.
 * `IsPreconnected.eq_connectedComponent_of_isClopen`: a preconnected clopen set is the connected
   component of each of its points.
 * `Homeomorph.image_connectedComponent`: a homeomorphism maps a connected component onto
-  the connected component of the image point.
+  the connected component of the image point, and `Homeomorph.connectedComponentsCongr`: so it
+  induces a homeomorphism of the spaces of connected components.
 * `TauCeti.frontier_connectedComponentIn_subset_compl_interior` and
   `TauCeti.frontier_connectedComponentIn_subset_compl`: in a locally connected space, a connected
   component of a set has its frontier outside the interior of that set (hence in the complement of
@@ -126,8 +138,8 @@ space by them.
   irreducible components implies finiteness of the connected components.
 * `Continuous.finite_connectedComponents_of_surjective`: a continuous surjection preserves
   finiteness of the connected-component quotient.
-* `TauCeti.isClopen_of_finite_pairwiseDisjoint_closed_cover`: each member of a finite pairwise
-  disjoint closed cover is clopen.
+* `IsClopen.finite_connectedComponents`: a clopen subspace of a space with finitely many
+  connected components has finitely many connected components.
 * `TauCeti.natCard_connectedComponents_eq_of_iUnion_eq_univ`: a space covered by finitely many
   pairwise disjoint closed connected sets has exactly as many connected components as sets.
 * `TauCeti.connectedComponentIn_eq_of_natCard_eq_two`: if a set with exactly two connected
@@ -155,6 +167,10 @@ adapted from `Mei/Topology/Connected/Adjacency.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), at
 `9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0).
 Original copyright (c) 2026 Mei contributors; original author: Codex.
+
+Adapted from [PoincareConjecture](https://github.com/frenzymath/PoincareConjecture)
+(revision `381ba51aca2ed7fbee89c3849cf635e6177b2298`):
+`finite_connectedComponents_of_isPreconnected_of_iUnion_eq`.
 -/
 
 public section
@@ -299,6 +315,19 @@ theorem iUnion_carrierIn : (⋃ c : ConnectedComponents s, c.carrierIn) = s := b
   · intro hx
     exact ⟨ConnectedComponents.mk ⟨x, hx⟩, hx, rfl⟩
 
+/-- In a locally connected space, the connected components of an open set are open. -/
+theorem _root_.IsOpen.isOpen_carrierIn [LocallyConnectedSpace X] (hs : IsOpen s)
+    (c : ConnectedComponents s) : IsOpen c.carrierIn := by
+  obtain ⟨x, rfl⟩ := surjective_coe c
+  rw [carrierIn_mk]
+  exact hs.connectedComponentIn
+
+/-- In a separable locally connected space, an open set has countably many connected
+components. -/
+theorem _root_.IsOpen.countable_connectedComponents [LocallyConnectedSpace X]
+    [TopologicalSpace.SeparableSpace X] (hs : IsOpen s) : Countable (ConnectedComponents s) :=
+  pairwise_disjoint_carrierIn.countable_of_isOpen_disjoint hs.isOpen_carrierIn carrierIn_nonempty
+
 end Carrier
 
 /-- A subspace has finitely many connected components exactly when its points determine
@@ -306,7 +335,7 @@ only finitely many distinct ambient component sets. -/
 theorem _root_.TauCeti.finite_connectedComponents_iff_finite_image_connectedComponentIn
     {s : Set X} : Finite (ConnectedComponents s) ↔ (connectedComponentIn s '' s).Finite := by
   rw [← finite_range_iff (carrierIn_injective (s := s)),
-    ← (surjective_coe (α := s)).range_comp carrierIn, image_eq_range]
+    ← (surjective_coe (X := s)).range_comp carrierIn, image_eq_range]
   simp [Function.comp_def]
 
 /-- A clopen subset is saturated for the connected-components equivalence relation: pulling its
@@ -440,6 +469,28 @@ theorem image_connectedComponent {Y : Type*} [TopologicalSpace Y]
     e '' connectedComponent x = connectedComponent (e x) :=
   e.isQuotientMap.image_connectedComponent (fun y => by simpa using isConnected_singleton) x
 
+/-- A homeomorphism induces a homeomorphism of the spaces of connected components. -/
+noncomputable def connectedComponentsCongr {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) :
+    ConnectedComponents X ≃ₜ ConnectedComponents Y :=
+  e.isQuotientMap.isCoinducing.connectedComponentsHomeomorph fun y ↦ by
+    rw [← e.image_symm, Set.image_singleton]
+    exact isConnected_singleton
+
+/-- The map underlying `Homeomorph.connectedComponentsCongr e` is the one induced by `e`. -/
+@[simp]
+theorem coe_connectedComponentsCongr {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) :
+    ⇑e.connectedComponentsCongr = e.continuous.connectedComponentsMap := (rfl)
+
+/-- `Homeomorph.connectedComponentsCongr e` sends the component of `x` to that of `e x`. -/
+theorem connectedComponentsCongr_mk {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) (x : X) :
+    e.connectedComponentsCongr (ConnectedComponents.mk x) = ConnectedComponents.mk (e x) := (rfl)
+
+/-- The inverse of `Homeomorph.connectedComponentsCongr e` is induced by `e.symm`. -/
+@[simp]
+theorem connectedComponentsCongr_symm {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) :
+    e.connectedComponentsCongr.symm = e.symm.connectedComponentsCongr :=
+  Homeomorph.ext <| ConnectedComponents.surjective_coe.forall.2 fun y ↦ by simp [symm_apply_eq]
+
 end Homeomorph
 
 namespace TauCeti
@@ -497,6 +548,29 @@ theorem frontier_connectedComponentIn_subset_compl_interior [LocallyConnectedSpa
 theorem frontier_connectedComponentIn_subset_compl [LocallyConnectedSpace X] {F : Set X}
     (hF : IsOpen F) (x : X) : frontier (connectedComponentIn F x) ⊆ Fᶜ := by
   simpa only [hF.interior_eq] using frontier_connectedComponentIn_subset_compl_interior (F := F) x
+
+/-- In a locally connected space, the frontier of a connected component of an open set lies in the
+frontier of the set. -/
+theorem _root_.IsOpen.frontier_carrierIn_subset [LocallyConnectedSpace X] {s : Set X}
+    (hs : IsOpen s) (c : ConnectedComponents s) : frontier c.carrierIn ⊆ frontier s := by
+  obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
+  rw [ConnectedComponents.carrierIn_mk, hs.frontier_eq]
+  exact fun t ht => ⟨closure_mono (connectedComponentIn_subset _ _) ht.1,
+    frontier_connectedComponentIn_subset_compl hs x ht⟩
+
+/-- If distinct connected components of an open set `s` have disjoint closures, then the sum of `f`
+over the frontier of `s` is at least the sum, over the components, of the sums over their
+frontiers. -/
+theorem _root_.IsOpen.tsum_tsum_frontier_carrierIn_le [LocallyConnectedSpace X] {s : Set X}
+    {α : Type*} [AddCommMonoid α] [CompleteLattice α] [CanonicallyOrderedAdd α]
+    [TopologicalSpace α] [SupConvergenceClass α] [T3Space α] [ContinuousAdd α]
+    [IsOrderedAddMonoid α] [OrderClosedTopology α] (hs : IsOpen s)
+    (hd : Pairwise fun c d : ConnectedComponents s =>
+      Disjoint (closure c.carrierIn) (closure d.carrierIn)) (f : X → α) :
+    ∑' c : ConnectedComponents s, ∑' t : frontier c.carrierIn, f t ≤ ∑' t : frontier s, f t := by
+  rw [← tsum_iUnion fun c _ d _ hcd =>
+    (hd hcd).mono frontier_subset_closure frontier_subset_closure]
+  exact tsum_mono_subtype f (iUnion_subset hs.frontier_carrierIn_subset)
 
 /-- If every connected component of `S` meets `A`, then the number of distinct nonempty
 connected components of `S` is at most the cardinality of `A`. -/
@@ -708,6 +782,18 @@ protected theorem _root_.IsClosed.connectedComponentIn {F : Set X} {x : X} (hF :
       (closure_minimal (connectedComponentIn_subset F x) hF) hy
   · rw [connectedComponentIn_eq_empty hx, closure_empty] at hy
     exact hy.elim
+
+/-- Removing a connected component from a closed, locally connected subspace leaves a
+closed set in the ambient space. -/
+protected theorem _root_.IsClosed.sdiff_connectedComponentIn {D : Set X} (hD : IsClosed D)
+    [LocallyConnectedSpace D] (p : X) : IsClosed (D \ connectedComponentIn D p) := by
+  by_cases hp : p ∈ D
+  · let pD : D := ⟨p, hp⟩
+    have himage := image_compl_eq_range_sdiff_image Subtype.val_injective (connectedComponent pD)
+    rw [Subtype.range_coe, ← connectedComponentIn_eq_image hp] at himage
+    rw [← himage]
+    exact hD.isClosedMap_subtypeVal _ isOpen_connectedComponent.isClosed_compl
+  · simpa only [connectedComponentIn_eq_empty hp, sdiff_empty] using hD
 
 /-- In a compact Hausdorff space, a clopen set sits between the connected component of a point and
 any open set containing that component. -/
@@ -1189,6 +1275,25 @@ theorem _root_.Continuous.finite_connectedComponents_of_surjective
     Finite (ConnectedComponents Y) :=
   Finite.of_surjective _ (hf.connectedComponentsMap_surjective hsurj)
 
+/-- A clopen subspace of a space with finitely many connected components has finitely many
+connected components. -/
+theorem _root_.IsClopen.finite_connectedComponents [Finite (ConnectedComponents X)] {s : Set X}
+    (hs : IsClopen s) : Finite (ConnectedComponents s) :=
+  hs.isOpen.isOpenMap_subtypeVal.finite_connectedComponents_of_finite_preimage_singleton
+    hs.isClosed.isClosedMap_subtypeVal continuous_subtypeVal
+    fun _ ↦ (Set.finite_singleton _).preimage Subtype.val_injective.injOn
+
+/-- A set that is the union of finitely many preconnected sets has finitely many
+connected components. -/
+theorem finite_connectedComponents_of_isPreconnected_of_iUnion_eq
+    {X I : Type*} [TopologicalSpace X] [Finite I] {S : Set X} (U : I → Set X)
+    (hconnected : ∀ i, IsPreconnected (U i)) (hcover : ⋃ i, U i = S) :
+    Finite (ConnectedComponents S) := by
+  apply finite_connectedComponents_iff_finite_image_connectedComponentIn.mpr
+  have hfin := (finite_range U).image_connectedComponentIn_sUnion (s := S)
+    (by rintro _ ⟨i, rfl⟩; exact hconnected i) (by rw [sUnion_range, hcover])
+  simpa only [sUnion_range, hcover] using hfin
+
 /-- A space with finitely many irreducible components has finitely many connected components. -/
 theorem finite_connectedComponents_of_finite_irreducibleComponents
     (h : (irreducibleComponents X).Finite) : Finite (ConnectedComponents X) := by
@@ -1206,17 +1311,6 @@ theorem finite_connectedComponents_of_finite_irreducibleComponents
     obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
     exact Set.mem_biUnion (irreducibleComponent_mem_irreducibleComponents x)
       ⟨x, mem_irreducibleComponent, rfl⟩
-
-/-- Every member of a finite pairwise disjoint closed cover is clopen. -/
-theorem isClopen_of_finite_pairwiseDisjoint_closed_cover {ι : Type*} [Finite ι] {U : ι → Set X}
-    (hclosed : ∀ i, IsClosed (U i)) (hdisj : Pairwise (Disjoint on U))
-    (hunion : ⋃ i, U i = univ) (i : ι) : IsClopen (U i) := by
-  refine ⟨hclosed i, ?_⟩
-  rw [← isClosed_compl_iff, compl_eq_univ_sdiff, ← hunion, iUnion_sdiff]
-  refine isClosed_iUnion_of_finite fun j ↦ ?_
-  rcases eq_or_ne j i with rfl | hne
-  · simp
-  · simpa only [(hdisj hne).sdiff_eq_left] using hclosed j
 
 /-- A space covered by finitely many pairwise disjoint closed connected sets has exactly as many
 connected components as sets: the sets are its connected components. -/

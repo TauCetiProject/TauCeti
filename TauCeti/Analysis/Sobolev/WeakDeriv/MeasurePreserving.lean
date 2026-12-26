@@ -52,9 +52,6 @@ multiplied by a Lipschitz constant of `Φ` on `closure W`, and these tend to zer
 ## Main declarations
 
 * `TauCeti.HasWeakFDerivOn.comp_measurePreserving`: the weak chain rule.
-* `TauCeti.HasWeakFDerivOn.comp_continuousLinearEquiv`,
-  `ContinuousLinearEquiv.hasWeakFDerivOn_comp_iff`: the case of a measure-preserving
-  continuous linear equivalence, such as a linear isometry between inner product spaces.
 * `TauCeti.HasWeakFDerivOn.comp_continuousLinearEquiv_of_isAddHaarMeasure`,
   `ContinuousLinearEquiv.hasWeakFDerivOn_comp_iff_of_isAddHaarMeasure`: transport of weak
   derivatives along arbitrary continuous linear equivalences between finite-dimensional spaces with
@@ -230,33 +227,6 @@ theorem HasWeakFDerivOn.comp_measurePreserving {U : Opens E} {V : Opens E'} {u :
   rw [hx]
 
 
-/-- **The weak chain rule for linear changes of variables.** If `u` has weak derivative `D` on the
-open set `V`, and the continuous linear equivalence `e` carries `μ` to `ν` and maps `U` into `V`,
-then `u ∘ e` has weak derivative `x ↦ D (e x) ∘L e` on `U`. Linear isometries between
-finite-dimensional real inner product spaces carry volume to volume
-(`LinearIsometryEquiv.measurePreserving`). -/
-theorem HasWeakFDerivOn.comp_continuousLinearEquiv {U : Opens E} {V : Opens E'} {u : E' → F}
-    {D : E' → E' →L[ℝ] F} (h : HasWeakFDerivOn ν V u D) (e : E ≃L[ℝ] E')
-    (he : MeasurePreserving e μ ν) (hUV : MapsTo e U V) :
-    HasWeakFDerivOn μ U (u ∘ e) fun x => (D (e x)).comp (e : E →L[ℝ] E') := by
-  simpa only [e.fderiv] using h.comp_measurePreserving he
-    (e : E →L[ℝ] E').lipschitzWith.locallyLipschitz.locallyLipschitzOn hUV
-
-/-- **Weak derivatives through a linear change of variables.** If the continuous linear
-equivalence `e` carries `μ` to `ν` and `U = e ⁻¹' V`, then `u ∘ e` has weak derivative
-`x ↦ D (e x) ∘L e` on `U` exactly when `u` has weak derivative `D` on `V`. -/
-theorem _root_.ContinuousLinearEquiv.hasWeakFDerivOn_comp_iff {U : Opens E} {V : Opens E'}
-    {u : E' → F} {D : E' → E' →L[ℝ] F} (e : E ≃L[ℝ] E') (he : MeasurePreserving e μ ν)
-    (hUV : (U : Set E) = e ⁻¹' V) :
-    HasWeakFDerivOn μ U (u ∘ e) (fun x => (D (e x)).comp (e : E →L[ℝ] E')) ↔
-      HasWeakFDerivOn ν V u D := by
-  refine ⟨fun h => ?_, fun h => h.comp_continuousLinearEquiv e he (hUV ▸ mapsTo_preimage e V)⟩
-  have he' : MeasurePreserving e.symm ν μ :=
-    MeasurePreserving.symm e.toHomeomorph.toMeasurableEquiv he
-  have hVU : MapsTo e.symm V U := fun y hy => by simpa [hUV] using hy
-  simpa [Function.comp_def, ContinuousLinearMap.comp_assoc] using
-    h.comp_continuousLinearEquiv e.symm he' hVU
-
 /-- **Weak chain rule for arbitrary continuous linear equivalences.** Any continuous linear
 equivalence `e : E ≃L[ℝ] E'` between finite-dimensional real normed spaces with additive Haar
 measures `μ` and `ν` transports weak Fréchet derivatives by `x ↦ D (e x) ∘L e`, with no
@@ -266,8 +236,9 @@ theorem HasWeakFDerivOn.comp_continuousLinearEquiv_of_isAddHaarMeasure {U : Open
     (e : E ≃L[ℝ] E') (hUV : MapsTo e U V) :
     HasWeakFDerivOn μ U (u ∘ e) fun x => (D (e x)).comp (e : E →L[ℝ] E') := by
   have : (μ.map e).IsAddHaarMeasure := e.isAddHaarMeasure_map μ
-  exact (h.of_isAddHaarMeasure (μ.map e)).comp_continuousLinearEquiv
-    e ⟨e.continuous.measurable, rfl⟩ hUV
+  simpa only [e.fderiv] using (h.of_isAddHaarMeasure (μ.map e)).comp_measurePreserving
+    ⟨e.continuous.measurable, rfl⟩
+    (e : E →L[ℝ] E').lipschitzWith.locallyLipschitz.locallyLipschitzOn hUV
 
 /-- **Two-sided weak chain rule for continuous linear equivalences** between finite-dimensional
 spaces with arbitrary additive Haar measures. -/

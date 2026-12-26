@@ -13,7 +13,7 @@ public import TauCeti.Topology.MetricSpace.GromovHausdorff.Correspondence
 
 A correspondence with a singleton has distortion equal to the full extended diameter of the other
 space. Consequently the distance from a nonempty compact metric space to a point is half its
-diameter.
+diameter. In particular, diameter is `2`-Lipschitz for the Gromov–Hausdorff distance.
 -/
 
 public section
@@ -54,6 +54,17 @@ theorem ghDist_eq_diam_div_two_of_subsingleton (X Y : Type*) [MetricSpace X] [Co
     ghDist X Y = (ENNReal.ofReal (ghDist X Y)).toReal := (ENNReal.toReal_ofReal dist_nonneg).symm
     _ = (ediam (univ : Set X)).toReal / 2 := by rw [he, ENNReal.toReal_div]; norm_num
     _ = diam (univ : Set X) / 2 := rfl
+
+/-- The diameters of two nonempty compact metric spaces differ by at most twice their
+Gromov–Hausdorff distance. -/
+theorem abs_diam_sub_diam_le_two_mul_ghDist (X Y : Type*) [MetricSpace X] [CompactSpace X]
+    [Nonempty X] [MetricSpace Y] [CompactSpace Y] [Nonempty Y] :
+    |diam (univ : Set X) - diam (univ : Set Y)| ≤ 2 * ghDist X Y := by
+  have h : |ghDist X Unit - ghDist Y Unit| ≤ ghDist X Y :=
+    abs_dist_sub_le (toGHSpace X) (toGHSpace Y) (toGHSpace Unit)
+  rw [ghDist_eq_diam_div_two_of_subsingleton, ghDist_eq_diam_div_two_of_subsingleton,
+    ← sub_div, abs_div, abs_of_pos (zero_lt_two : (0 : ℝ) < 2)] at h
+  exact (div_le_iff₀' zero_lt_two).mp h
 
 /-- The closed unit interval, considered with its full metric carrier, is at Gromov–Hausdorff
 distance one half from a singleton. -/

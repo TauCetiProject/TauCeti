@@ -146,7 +146,7 @@ left parametrix `b`, `1 ∼ ∑ₖ sharpTerm b a k`. Let `ψ = 1` near the suppo
 theorem memSobolev_cutoffTempered_of_memSobolev_cutoffTempered_quantizeDistribution
     {a : Symbol n ℂ ℂ m} (ha : a.HasNearDiagonalKernel R) {b : Symbol n ℂ ℂ (-m)}
     (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
-      (inclusion (by simp) (const (.id ℂ ℂ))) (b.sharpTerm a))
+      (Symbol.inclusion (by simp) (const (.id ℂ ℂ))) (b.sharpTerm a))
     (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) (hχ : ∀ y ∈ cthickening R (tsupport ψ), χ y = 1)
     (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) {r s : ℝ} {T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)}
     (hT : (T.cutoffTempered χ).MemSobolev r p)
@@ -182,7 +182,7 @@ has the coordinates `χ (c_j ∘ T)`, `f ∈ H^{s,p}(ℝⁿ; W)` has the coordin
 theorem exists_norm_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution
     (ha : a.HasNearDiagonalKernel R) (bV : Module.Basis ι ℂ V) (bW : Module.Basis κ ℂ W)
     (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
-      (inclusion (by simp) (const (.id ℂ V))) (b.sharpTerm a))
+      (Symbol.inclusion (by simp) (const (.id ℂ V))) (b.sharpTerm a))
     (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) (hχ : ∀ y ∈ cthickening R (tsupport ψ), χ y = 1)
     (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (r s : ℝ) :
     ∃ C, ∀ (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) (u : H^{r, p}(CoordinateSpace n, V))
@@ -230,7 +230,7 @@ case of the estimate for systems,
 theorem exists_norm_le_of_toDistr_eq_cutoffTempered_quantizeDistribution {a : Symbol n ℂ ℂ m}
     (ha : a.HasNearDiagonalKernel R) {b : Symbol n ℂ ℂ (-m)}
     (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
-      (inclusion (by simp) (const (.id ℂ ℂ))) (b.sharpTerm a))
+      (Symbol.inclusion (by simp) (const (.id ℂ ℂ))) (b.sharpTerm a))
     (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) (hχ : ∀ y ∈ cthickening R (tsupport ψ), χ y = 1)
     (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (r s : ℝ) :
     ∃ C, ∀ (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) (u : H^{r, p}(CoordinateSpace n, ℂ))
@@ -274,7 +274,7 @@ estimate on the Hölder–Zygmund scale. -/
 theorem exists_norm_besov_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution
     (ha : a.HasNearDiagonalKernel R) (bV : Module.Basis ι ℂ V) (bW : Module.Basis κ ℂ W)
     (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
-      (inclusion (by simp) (const (.id ℂ V))) (b.sharpTerm a))
+      (Symbol.inclusion (by simp) (const (.id ℂ V))) (b.sharpTerm a))
     (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) (hχ : ∀ y ∈ cthickening R (tsupport ψ), χ y = 1)
     (r s : ℝ) :
     ∃ C, ∀ (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) (u : BesovSpace V β r p q)
@@ -322,7 +322,7 @@ coordinates are `φ (c_j ∘ T)`. -/
 theorem exists_norm_ckHolderSpace_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution
     (ha : a.HasNearDiagonalKernel R) (bV : Module.Basis ι ℂ V) (bW : Module.Basis κ ℂ W)
     (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
-      (inclusion (by simp) (const (.id ℂ V))) (b.sharpTerm a))
+      (Symbol.inclusion (by simp) (const (.id ℂ V))) (b.sharpTerm a))
     (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) (hχ : ∀ y ∈ cthickening R (tsupport ψ), χ y = 1)
     {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) {k l : ℕ} (hkl : (k : ℝ) + m = l) (r : ℝ) :
     ∃ C, ∀ (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) (u : BesovSpace V β r ∞ ∞)
@@ -380,7 +380,7 @@ the support of the test function `φ`. If `ψ Op(a) T ∈ B^s_{p,q}` for a distr
 theorem memBesov_cutoffTempered_of_memBesov_cutoffTempered_quantizeDistribution
     (ha : a.HasNearDiagonalKernel R)
     (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
-      (inclusion (by simp) (const (.id ℂ ℂ))) (b.sharpTerm a))
+      (Symbol.inclusion (by simp) (const (.id ℂ ℂ))) (b.sharpTerm a))
     (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) {s : ℝ} {T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)}
     (hPT : ((quantizeDistribution ha T).cutoffTempered ψ).MemBesov β s p q) :
     (T.cutoffTempered φ).MemBesov β (s + m) p q :=
@@ -406,7 +406,7 @@ namespace `TauCeti.Symbol.HasNearDiagonalKernel`. -/
 theorem exists_norm_besov_le_of_toDistr_eq_cutoffTempered_quantizeDistribution
     (ha : a.HasNearDiagonalKernel R)
     (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
-      (inclusion (by simp) (const (.id ℂ ℂ))) (b.sharpTerm a))
+      (Symbol.inclusion (by simp) (const (.id ℂ ℂ))) (b.sharpTerm a))
     (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) (hχ : ∀ y ∈ cthickening R (tsupport ψ), χ y = 1)
     (r s : ℝ) :
     ∃ C, ∀ (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) (u : BesovSpace ℂ β r p q)
@@ -444,7 +444,7 @@ the namespace `TauCeti.Symbol.HasNearDiagonalKernel`. -/
 theorem exists_norm_ckHolderSpace_le_of_toLpTop_eq_cutoffTempered_quantizeDistribution
     (ha : a.HasNearDiagonalKernel R)
     (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
-      (inclusion (by simp) (const (.id ℂ ℂ))) (b.sharpTerm a))
+      (Symbol.inclusion (by simp) (const (.id ℂ ℂ))) (b.sharpTerm a))
     (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) (hχ : ∀ y ∈ cthickening R (tsupport ψ), χ y = 1)
     {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) {k l : ℕ} (hkl : (k : ℝ) + m = l) (r : ℝ) :
     ∃ C, ∀ (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) (u : BesovSpace ℂ β r ∞ ∞)

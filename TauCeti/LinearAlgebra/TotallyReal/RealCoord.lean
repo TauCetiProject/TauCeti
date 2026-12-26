@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.Euclidean.Matrix
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basis
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 public import TauCeti.LinearAlgebra.TotallyReal.Euclidean
+import TauCeti.LinearAlgebra.TotallyReal.Finrank
 
 /-!
 # Real matrices acting on frames of real subspaces of `ℂⁿ`
@@ -21,16 +22,25 @@ the columns of `Matrix.realCoordMul P U`, a frame of the image `P (U ℝⁿ)`
 multiplication by `W` (`Matrix.realCoordMul_realify`).
 
 In the basis `(e, i e)` the symplectic form `Im ⟪·, ·⟫` of `ℂⁿ` has the matrix `-Matrix.J`
-(`OrthonormalBasis.toMatrix_reindex_sumComm_imInnerSymplecticForm`), so a symplectic `P` preserves
-it (`Matrix.isIsometry_realCoordLin`), and with it the pairings of the columns of a frame
+(`OrthonormalBasis.toMatrix_reindex_sumComm_imInnerSymplecticForm`), so a real matrix `P` preserves
+it exactly when `P` is symplectic (`Matrix.isIsometry_realCoordLin_iff`). Every real-linear map of
+`ℂⁿ` acts by its matrix in this basis (`Matrix.realCoordLin_toMatrix`), so the real-linear maps
+preserving `Im ⟪·, ·⟫` are the symplectic matrices acting in real coordinates
+(`Matrix.toMatrix_mem_symplecticGroup_iff_isIsometry`). A symplectic `P`
+also preserves the pairings of the columns of a frame
 (`Matrix.map_im_conjTranspose_mul_self_realCoordMul`). The frame of the image of a Lagrangian
 under a symplectic matrix is then again invertible (`Matrix.det_realCoordMul_ne_zero`), so the
-image is again Lagrangian.
+image is again Lagrangian. The frame of `ℝⁿ` itself is the identity matrix, and `ℝⁿ` is Lagrangian
+(`TauCeti.isLagrangian_realSubspace`).
 
 ## Main declarations
 
 * `Matrix.realCoordLin`: a real matrix acting on `ℂⁿ` in real coordinates.
-* `Matrix.isIsometry_realCoordLin`: a symplectic matrix preserves `Im ⟪·, ·⟫`.
+* `TauCeti.isLagrangian_realSubspace`: `ℝⁿ` is a Lagrangian subspace of `ℂⁿ`.
+* `Matrix.isIsometry_realCoordLin`: a symplectic matrix preserves `Im ⟪·, ·⟫`, and
+  `Matrix.isIsometry_realCoordLin_iff`: only a symplectic matrix does.
+* `Matrix.toMatrix_mem_symplecticGroup_iff_isIsometry`: a real-linear map of `ℂⁿ` preserves
+  `Im ⟪·, ·⟫` exactly when its matrix in real coordinates is symplectic.
 * `Matrix.realCoordMul`: a real matrix acting on the columns of a frame.
 * `Matrix.map_im_conjTranspose_mul_self_realCoordMul`: a symplectic matrix preserves the
   pairings `Im ⟪Uⱼ, Uₖ⟫` of the columns of a frame.
@@ -63,6 +73,23 @@ theorem basisFun_imInnerSymplecticBasis_reindex_sumComm_repr (v : EuclideanSpace
   ext (j | j) <;> simp [complexToRealPi_apply]
 
 end EuclideanSpace
+
+namespace TauCeti
+
+/-- The real subspace `ℝⁿ` is a Lagrangian subspace of `ℂⁿ` for the symplectic form
+`Im ⟪·, ·⟫`. -/
+theorem isLagrangian_realSubspace {n : Type*} [Fintype n] :
+    (imInnerSymplecticForm (EuclideanSpace ℂ n)).IsLagrangian (realSubspace n) := by
+  refine isLagrangian_imInnerSymplecticForm_iff.2 ⟨fun v hv w hw ↦ ?_, ?_⟩
+  · simp only [PiLp.inner_apply, Complex.im_sum]
+    refine Finset.sum_eq_zero fun i _ ↦ ?_
+    simp [Complex.mul_im, (mem_realSubspace.1 hv) i, (mem_realSubspace.1 hw) i]
+  · refine isMaximalTotallyReal_realSubspace.two_mul_finrank_eq fun v w h ↦ ?_
+    have h' : Complex.I • (v : EuclideanSpace ℂ n) = Complex.I • (w : EuclideanSpace ℂ n) := by
+      simpa using h
+    exact Subtype.ext (smul_right_injective _ Complex.I_ne_zero h')
+
+end TauCeti
 
 namespace Matrix
 
@@ -110,6 +137,13 @@ theorem realCoordLin_mul (P Q : Matrix (n ⊕ n) (n ⊕ n) ℝ) :
 theorem realCoordLin_one : realCoordLin (1 : Matrix (n ⊕ n) (n ⊕ n) ℝ) = LinearMap.id :=
   toLin_one _
 
+/-- A real-linear map of `ℂⁿ` has only one matrix in real coordinates: `Matrix.realCoordLin` is
+injective. -/
+@[simp]
+theorem realCoordLin_inj {P Q : Matrix (n ⊕ n) (n ⊕ n) ℝ} :
+    realCoordLin P = realCoordLin Q ↔ P = Q :=
+  (toLin _ _).injective.eq_iff
+
 /-- On the realification of a complex matrix `W`, `Matrix.realCoordLin` is multiplication by
 `W`. -/
 @[simp]
@@ -124,16 +158,44 @@ theorem realCoordLin_injective {P : Matrix (n ⊕ n) (n ⊕ n) ℝ} (hP : IsUnit
     rw [← LinearMap.comp_apply, ← realCoordLin_mul,
       nonsing_inv_mul P ((isUnit_iff_isUnit_det P).1 hP), realCoordLin_one, LinearMap.id_apply]
 
-/-- **A symplectic matrix preserves the symplectic form of `ℂⁿ`.** A symplectic matrix acts on
-`ℂⁿ` as an isometry of `Im ⟪·, ·⟫`. -/
-theorem isIsometry_realCoordLin {P : Matrix (n ⊕ n) (n ⊕ n) ℝ} (hP : P ∈ symplecticGroup n ℝ) :
+/-- **A real matrix preserves `Im ⟪·, ·⟫` exactly when it is symplectic.** In the real basis
+`(e, i e)` the form `Im ⟪·, ·⟫` has the matrix `-Matrix.J`, which a matrix preserves exactly when
+it preserves `Matrix.J`. -/
+theorem isIsometry_realCoordLin_iff {P : Matrix (n ⊕ n) (n ⊕ n) ℝ} :
     BilinForm.IsIsometry (imInnerSymplecticForm (EuclideanSpace ℂ n)).toBilinForm
-      (realCoordLin P) := by
+      (realCoordLin P) ↔ P ∈ symplecticGroup n ℝ := by
   rw [BilinForm.isIsometry_iff_toMatrix
       ((EuclideanSpace.basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n)),
     realCoordLin, LinearMap.toMatrix_toLin,
     OrthonormalBasis.toMatrix_reindex_sumComm_imInnerSymplecticForm, Matrix.mul_neg,
-    Matrix.neg_mul, SymplecticGroup.mem_iff'.1 hP]
+    Matrix.neg_mul, neg_inj, SymplecticGroup.mem_iff']
+
+/-- **A symplectic matrix preserves the symplectic form of `ℂⁿ`.** A symplectic matrix acts on
+`ℂⁿ` as an isometry of `Im ⟪·, ·⟫`. -/
+theorem isIsometry_realCoordLin {P : Matrix (n ⊕ n) (n ⊕ n) ℝ} (hP : P ∈ symplecticGroup n ℝ) :
+    BilinForm.IsIsometry (imInnerSymplecticForm (EuclideanSpace ℂ n)).toBilinForm
+      (realCoordLin P) :=
+  isIsometry_realCoordLin_iff.2 hP
+
+/-- The real-linear map of `ℂⁿ` acting by the matrix of `f` in real coordinates is `f`. -/
+@[simp]
+theorem realCoordLin_toMatrix (f : EuclideanSpace ℂ n →ₗ[ℝ] EuclideanSpace ℂ n) :
+    realCoordLin (LinearMap.toMatrix
+      ((EuclideanSpace.basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n))
+      ((EuclideanSpace.basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n)) f) =
+      f :=
+  toLin_toMatrix _ _ f
+
+/-- **The matrix of a real-linear map preserving `Im ⟪·, ·⟫` is symplectic.** A real-linear map of
+`ℂⁿ` preserves `Im ⟪·, ·⟫` exactly when its matrix in the real basis `(e, i e)` is symplectic. -/
+theorem toMatrix_mem_symplecticGroup_iff_isIsometry
+    {f : EuclideanSpace ℂ n →ₗ[ℝ] EuclideanSpace ℂ n} :
+    LinearMap.toMatrix
+        ((EuclideanSpace.basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n))
+        ((EuclideanSpace.basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n)) f ∈
+          symplecticGroup n ℝ ↔
+      BilinForm.IsIsometry (imInnerSymplecticForm (EuclideanSpace ℂ n)).toBilinForm f := by
+  rw [← isIsometry_realCoordLin_iff, realCoordLin_toMatrix]
 
 end RealCoordLin
 

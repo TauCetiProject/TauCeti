@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coxeter.Bruhat
+public import TauCeti.GroupTheory.Coxeter.Bruhat.Basic
 import Mathlib.Tactic.Group
 
 /-!
@@ -217,6 +217,12 @@ theorem inv_eq_of_forall_length_le (hw₀ : w₀ ∈ cs.parabolic J)
 theorem mul_mul_cancel_left_of_forall_length_le (hw₀ : w₀ ∈ cs.parabolic J)
     (h : ∀ v ∈ cs.parabolic J, ℓ v ≤ ℓ w₀) (u : W) : w₀ * (w₀ * u) = u := by
   rw [← mul_assoc, cs.mul_self_of_forall_length_le hw₀ h, one_mul]
+
+/-- An element of maximal length of a standard parabolic subgroup cancels against itself on the
+right: `u * w₀ * w₀ = u`. -/
+theorem mul_mul_cancel_right_of_forall_length_le (hw₀ : w₀ ∈ cs.parabolic J)
+    (h : ∀ v ∈ cs.parabolic J, ℓ v ≤ ℓ w₀) (u : W) : u * w₀ * w₀ = u := by
+  rw [mul_assoc, cs.mul_self_of_forall_length_le hw₀ h, mul_one]
 
 /-- **Lengths complement in an element of maximal length of a standard parabolic subgroup**, for
 multiplication on the left: `ℓ (w₀ * u) + ℓ u = ℓ w₀` for every `u` in `cs.parabolic J`. -/
@@ -481,12 +487,24 @@ theorem length_add_length_eq_iff_of_isMinimalCosetRep (h : cs.IsLongest w₀)
     calc w₀ * (w₀ * w₀J) * w₀J = w₀ * w₀⁻¹ * (w₀J * w₀J⁻¹) := by rw [h₀, hJ₀]; group
       _ = 1 := by group
 
+/-- Let `w₀` be the longest element and `w₀J` an element of maximal length of `cs.parabolic J`.
+Then `w ↦ w₀J * w * w₀` is an involution of `W`: `w₀J * (w₀J * w * w₀) * w₀ = w`. -/
+theorem mul_mul_mul_mul_cancel (h : cs.IsLongest w₀) (hJ : w₀J ∈ cs.parabolic J)
+    (h₀J : ∀ v ∈ cs.parabolic J, ℓ v ≤ ℓ w₀J) (w : W) : w₀J * (w₀J * w * w₀) * w₀ = w := by
+  rw [mul_assoc w₀J w, cs.mul_mul_cancel_left_of_forall_length_le hJ h₀J, h.mul_mul_cancel_right]
+
+/-- Let `w₀` be the longest element and `w₀J` an element of maximal length of `cs.parabolic J`.
+Then `(w₀J * w * w₀)⁻¹ = w₀ * w⁻¹ * w₀J`. -/
+theorem mul_mul_inv (h : cs.IsLongest w₀) (hJ : w₀J ∈ cs.parabolic J)
+    (h₀J : ∀ v ∈ cs.parabolic J, ℓ v ≤ ℓ w₀J) (w : W) : (w₀J * w * w₀)⁻¹ = w₀ * w⁻¹ * w₀J := by
+  rw [mul_inv_rev, mul_inv_rev, h.inv_eq, cs.inv_eq_of_forall_length_le hJ h₀J, ← mul_assoc]
+
 /-- `w₀J * w * w₀` is a minimal representative of a right coset `W_J w` whenever `w` is. Minimal
 representatives `w` of right cosets are spelled `cs.IsMinimalCosetRep J w⁻¹`. -/
 theorem isMinimalCosetRep_inv_mul_mul (h : cs.IsLongest w₀) (hJ : w₀J ∈ cs.parabolic J)
     (h₀J : ∀ v ∈ cs.parabolic J, ℓ v ≤ ℓ w₀J) {w : W} (hw : cs.IsMinimalCosetRep J w⁻¹) :
     cs.IsMinimalCosetRep J (w₀J * w * w₀)⁻¹ := by
-  rw [mul_inv_rev, mul_inv_rev, h.inv_eq, cs.inv_eq_of_forall_length_le hJ h₀J, ← mul_assoc]
+  rw [h.mul_mul_inv hJ h₀J]
   exact h.isMinimalCosetRep_mul_mul hJ h₀J hw
 
 /-- Let `w₀` be the longest element. For a minimal representative `w` of a right coset `W_J w`
@@ -512,10 +530,7 @@ def kostantInvolution (h : cs.IsLongest w₀) (hJ : w₀J ∈ cs.parabolic J)
     Equiv.Perm {w : W // cs.IsMinimalCosetRep J w⁻¹} :=
   Function.Involutive.toPerm
     (fun w ↦ ⟨w₀J * w.val * w₀, h.isMinimalCosetRep_inv_mul_mul hJ h₀J w.property⟩)
-    fun w ↦ Subtype.ext <| by
-      dsimp only
-      rw [mul_assoc w₀J w.val, cs.mul_mul_cancel_left_of_forall_length_le hJ h₀J,
-        h.mul_mul_cancel_right]
+    fun w ↦ Subtype.ext (h.mul_mul_mul_mul_cancel hJ h₀J w.val)
 
 variable (h : cs.IsLongest w₀) (hJ : w₀J ∈ cs.parabolic J)
   (h₀J : ∀ v ∈ cs.parabolic J, ℓ v ≤ ℓ w₀J)

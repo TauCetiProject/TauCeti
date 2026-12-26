@@ -17,6 +17,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.RepresentationTheory.Compact.Haar
+import TauCeti.Topology.VectorBundle.FiberNorm
 
 /-!
 # Invariant connections by Haar averaging
@@ -48,7 +49,10 @@ the moved connections, `∇^G σ y = ∫ (g • ∇) σ y dμ(g)`
   rank, over a σ-compact Hausdorff base, preserves some smooth connection
   (`TauCeti.LinearBundleAction.exists_contMDiffCovariantDerivative_smul_section`): the Haar average
   of any smooth connection, which exists by a partition of unity
-  (`CovariantDerivative.exists_contMDiffCovariantDerivative`).
+  (`CovariantDerivative.exists_contMDiffCovariantDerivative`). The fibres need not be normed, as
+  for subbundles of a tangent bundle: a trivialization identifies each fibre linearly and
+  homeomorphically with the model fibre, so it carries a norm inducing its topology
+  (`IsNormableSpace`), with which the average is formed.
 
 The difference `g • ∇ - ∇` is a tensor, so the average is a connection with no integrability
 condition on sections. Its smoothness is the main point. In the trivializations of `E` and `TB` at
@@ -466,15 +470,17 @@ end LinearBundleAction
 smooth real vector bundle of finite rank, over a σ-compact Hausdorff manifold modelled on a
 finite-dimensional space, preserves some smooth connection `∇`: for every `g` and every section `σ`
 differentiable at `g⁻¹ • y`, `∇ (g • σ) y = Φ g y ∘ ∇ σ (g⁻¹ • y) ∘ d(g⁻¹ •)_y`. It is the Haar
-average of any smooth connection. -/
+average of any smooth connection. The fibres need not carry norms: they may be any topological
+vector spaces making `E` a vector bundle, such as subspaces of tangent spaces. -/
 theorem LinearBundleAction.exists_contMDiffCovariantDerivative_smul_section
     {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
     {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
     {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B] [T2Space B]
     [SigmaCompactSpace B]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
-    [∀ x, NormedSpace ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
+    {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommGroup (E x)]
+    [∀ x, Module ℝ (E x)] [∀ x, TopologicalSpace (E x)] [∀ x, IsTopologicalAddGroup (E x)]
+    [∀ x, ContinuousSMul ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
     [ContMDiffVectorBundle ∞ F E IB]
     {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
     {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
@@ -488,6 +494,9 @@ theorem LinearBundleAction.exists_contMDiffCovariantDerivative_smul_section
         cov (fun z ↦ Φ g z (σ (g⁻¹ • z))) y =
           (Φ g y : E (g⁻¹ • y) →L[ℝ] E y) ∘L cov σ (g⁻¹ • y) ∘L
             mfderiv IB IB (fun z : B ↦ g⁻¹ • z) y := by
+  -- Norm each fibre compatibly with its topology and its linear structure.
+  let _ (x : B) : NormedAddCommGroup (E x) := fiberNormedAddCommGroup F x
+  let _ (x : B) : NormedSpace ℝ (E x) := fiberNormedSpace F x
   obtain ⟨cov, hcov⟩ := CovariantDerivative.exists_contMDiffCovariantDerivative
     (I := IB) (F := F) (V := E) (n := ⊤) (k := ∞) (by simp)
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞

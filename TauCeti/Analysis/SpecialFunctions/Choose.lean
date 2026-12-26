@@ -9,6 +9,9 @@ public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Topology.Algebra.Module.Basic
+import Mathlib.Analysis.SpecialFunctions.Choose
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -45,7 +48,19 @@ the logarithm of `p.choose k` is at most `k log (e p / k)`. Combined with
 Stirling's lower bound for `k!`, the binomial coefficients of `(Y + a) ^ (k l) / k! ^ l` are at most
 `(e a / k) ^ (k l)` when `k ≤ a`.
 
+Comparing
+`1 - k/n` with `exp (-k/n)` bounds `n.choose k * (1 - k/n) ^ m` by `(n exp (-m/n)) ^ k / k!`,
+uniformly in `k`, as needed for dominated-convergence arguments over inclusion–exclusion sums.
+
 ## Main results
+
+The next two limits extract the leading coefficient of a polynomial with vector
+coefficients in the binomial basis.
+
+* `TauCeti.tendsto_choose_div_choose_of_lt` — a ratio with a smaller lower index
+  in the numerator tends to zero.
+* `TauCeti.tendsto_sum_choose_div_choose_smul` — the normalized sum tends to its
+  leading coefficient.
 
 * `TauCeti.tendsto_choose_atTop` — for a fixed positive lower index, `n.choose k` tends to
   infinity.
@@ -59,6 +74,8 @@ Stirling's lower bound for `k!`, the binomial coefficients of `(Y + a) ^ (k l) /
   coefficients at small index ratios.
 * `TauCeti.sum_range_choose_add_le_exp` — every tail `∑_{j ≥ c} n.choose j` of the binomial sum
   is at most `exp n`.
+* `Nat.abs_choose_mul_one_sub_div_pow_le` — `|n.choose k * (1 - k/n) ^ m|` is at most
+  `(n exp (-m/n)) ^ k / k!`.
 * `TauCeti.log_choose_le_mul_log` — the bound `log (p.choose k) ≤ k log (e p / k)` for `k ≤ p`.
 * `TauCeti.inv_factorial_pow_mul_pow_mul_choose_le` — the bound
   `(k l choose m) a ^ (k l - m) / k! ^ l ≤ (e a / k) ^ (k l)` for `k ≤ a`.
@@ -213,6 +230,29 @@ theorem sum_range_choose_add_le_exp (n c : ℕ) :
           simpa only [div_mul_cancel₀ _ hn', ← Real.exp_natCast_mul, mul_one] using
             (Real.sum_choose_le_exp_pow (d := n) (m := n) le_rfl)
 
+/-- For all natural `n`, `m` and `k`, the binomial term `C(n, k) (1 - k/n)^m` is at most
+`(n e^(-m/n))^k / k!` in absolute value. For `k ≤ n` this follows from `C(n, k) ≤ n^k / k!` and
+`1 - k/n ≤ e^(-k/n)`; for `k > n` the binomial coefficient vanishes. -/
+theorem _root_.Nat.abs_choose_mul_one_sub_div_pow_le (n m k : ℕ) :
+    |(n.choose k : ℝ) * (1 - k / n) ^ m| ≤ (n * Real.exp (-(m / n))) ^ k / k.factorial := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rcases k with _ | k <;> simp
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have hbound : 0 ≤ (n * Real.exp (-(m / n))) ^ k / k.factorial := by positivity
+  rcases le_or_gt k n with hk | hk
+  · have hk' : (k : ℝ) / n ≤ 1 := (div_le_one hn').2 (Nat.cast_le.2 hk)
+    have h0 : 0 ≤ 1 - (k : ℝ) / n := sub_nonneg.2 hk'
+    have hexp : (1 - (k : ℝ) / n) ^ m ≤ Real.exp (-(m / n)) ^ k := by
+      calc (1 - (k : ℝ) / n) ^ m ≤ Real.exp (-(k / n)) ^ m :=
+            pow_le_pow_left₀ h0 (Real.one_sub_le_exp_neg _) m
+        _ = Real.exp (-(m / n)) ^ k := by
+          rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
+          ring_nf
+    rw [abs_of_nonneg (by positivity), mul_pow, mul_div_right_comm]
+    exact mul_le_mul (Nat.choose_le_pow_div k n) hexp (by positivity) (by positivity)
+  · rw [Nat.choose_eq_zero_of_lt hk, Nat.cast_zero, zero_mul, abs_zero]
+    exact hbound
+
 /-- For `k ≤ p`, `log (p.choose k) ≤ k log (e p / k)`: the logarithm of
 `Real.sum_choose_le_exp_pow`, which bounds even the sum of the `p.choose i` with `i ≤ k`. For
 `k = 0` both sides vanish. -/
@@ -281,5 +321,33 @@ theorem inv_factorial_pow_mul_pow_mul_choose_le {k l m : ℕ} {a : ℝ} (hka : (
     _ ≤ ((Real.exp 1 / k) ^ k) ^ l * a ^ (k * l) := by gcongr
     _ = (Real.exp 1 * a / k) ^ (k * l) := by
         rw [← pow_mul, mul_div_right_comm, mul_pow]
+
+open Asymptotics
+
+/-- The ratio of two binomial coefficients tends to zero when the upper index grows and
+the numerator has smaller fixed lower index. -/
+theorem tendsto_choose_div_choose_of_lt {j k : ℕ} (h : j < k) :
+    Tendsto (fun n : ℕ ↦ (n.choose j : ℝ) / n.choose k) atTop (𝓝 0) := by
+  have ht := (isLittleO_pow_pow_atTop_of_lt (𝕜 := ℝ) h).comp_tendsto
+    (tendsto_natCast_atTop_atTop (R := ℝ))
+  exact (((isTheta_choose j).isBigO.trans_isLittleO ht).trans_isBigO
+    (isTheta_choose k).isBigO_symm).tendsto_div_nhds_zero
+
+/-- As `n → ∞`, the sum `∑ j ≤ k, ((n.choose j : ℝ) / n.choose k) • v j` tends to `v k`. -/
+theorem tendsto_sum_choose_div_choose_smul {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E]
+    (v : ℕ → E) (k : ℕ) :
+    Tendsto (fun n : ℕ ↦ ∑ j ∈ Finset.range (k + 1),
+      ((n.choose j : ℝ) / n.choose k) • v j) atTop (𝓝 (v k)) := by
+  have ht : Tendsto (fun n : ℕ ↦ ∑ j ∈ Finset.range k,
+      ((n.choose j : ℝ) / n.choose k) • v j) atTop (𝓝 0) := by
+    have h := tendsto_finsetSum (Finset.range k) fun j hj ↦
+      (tendsto_choose_div_choose_of_lt (Finset.mem_range.mp hj)).smul_const (v j)
+    simpa using h
+  have hh := ht.add (tendsto_const_nhds (x := v k))
+  rw [zero_add] at hh
+  refine hh.congr' ((eventually_ge_atTop k).mono fun n hn ↦ ?_)
+  dsimp only
+  rw [Finset.sum_range_succ, div_self (by exact_mod_cast (Nat.choose_pos hn).ne'), one_smul]
 
 end TauCeti

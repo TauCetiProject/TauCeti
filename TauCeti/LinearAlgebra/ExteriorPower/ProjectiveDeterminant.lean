@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Basic
 public import TauCeti.RingTheory.PicardGroup.RankOne
 public import TauCeti.RingTheory.Spectrum.Prime.Rank.Decomposition
 public import TauCeti.RingTheory.Spectrum.Prime.Rank.Idempotent
+import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
 /-!
 # The determinant of a finite projective module of varying rank
@@ -54,6 +55,7 @@ determinant `K₀(R) → Pic(R)` and for determinant lines of perfect complexes.
 * `LinearMap.projectiveDeterminantMap`: the determinant map on modules of equal local rank.
 * `LinearEquiv.projectiveDeterminantCongr`: the isomorphism of determinants induced by an
   isomorphism.
+* `TauCeti.projectiveDeterminantEquivOfSubsingleton`: the determinant of the zero module is `R`.
 * `TauCeti.projectiveDeterminantProdEquiv`: the isomorphism `det P ⊗ det Q ≃ det (P × Q)`.
 
 ## Main results
@@ -63,6 +65,8 @@ determinant `K₀(R) → Pic(R)` and for determinant lines of perfect complexes.
 * `TauCeti.rankAtStalk_projectiveDeterminant`: the determinant has rank one at every prime, and
   `TauCeti.instInvertibleProjectiveDeterminant` makes it an invertible module.
 * `TauCeti.projectiveDeterminant_constantRank`: in constant rank `r`, `det P = ⋀ʳ P`.
+* `TauCeti.mul_ι_eq_zero_of_mem_projectiveDeterminant`: the product of an element of `det P` with a
+  vector of `P` vanishes in the exterior algebra.
 * `TauCeti.coe_projectiveDeterminantProdEquiv_tmul`: the direct-sum isomorphism is the wedge
   product.
 
@@ -159,6 +163,15 @@ noncomputable def projectiveDeterminantComponent (n : ℕ) :
 theorem coe_projectiveDeterminantComponent (n : ℕ) (x : projectiveDeterminant R P) :
     (projectiveDeterminantComponent n x : ExteriorAlgebra R P) = rankIdempotent R P n • (x : _) :=
   (rfl)
+
+/-- The projections onto the rank loci jointly determine a determinant element. -/
+theorem projectiveDeterminant.ext_component {x y : projectiveDeterminant R P}
+    (h : ∀ n, projectiveDeterminantComponent n x = projectiveDeterminantComponent n y) :
+    x = y := by
+  apply Subtype.ext
+  rw [← sum_rankIdempotent_smul (P := P) (range_rankAtStalk_subset_toFinset R P) x.val,
+    ← sum_rankIdempotent_smul (P := P) (range_rankAtStalk_subset_toFinset R P) y.val]
+  exact Finset.sum_congr rfl fun n _ ↦ congrArg Subtype.val (h n)
 
 /-- Project an exterior power onto the part supported on the corresponding rank locus,
 viewed as a submodule of the determinant line. -/
@@ -430,6 +443,46 @@ theorem _root_.LinearEquiv.projectiveDeterminantCongr_trans {Q' : Type*} [AddCom
 
 end congr
 
+/-! ### The determinant of the zero module -/
+
+section Subsingleton
+
+variable (R P) in
+/-- The determinant of the zero module is the unit line `R`. -/
+noncomputable def projectiveDeterminantEquivOfSubsingleton [Subsingleton P] :
+    projectiveDeterminant R P ≃ₗ[R] R :=
+  (Module.Basis.empty P : Module.Basis (Fin 0) R P).projectiveDeterminantEquiv
+
+/-- Under `TauCeti.projectiveDeterminantEquivOfSubsingleton`, the scalar `r` corresponds to the
+constant `r` of the exterior algebra. -/
+@[simp]
+theorem coe_projectiveDeterminantEquivOfSubsingleton_symm_apply [Subsingleton P] (r : R) :
+    ((projectiveDeterminantEquivOfSubsingleton R P).symm r : ExteriorAlgebra R P) =
+      algebraMap R _ r := by
+  cases subsingleton_or_nontrivial R
+  · have := Module.subsingleton R (ExteriorAlgebra R P)
+    exact Subsingleton.elim _ _
+  -- The top exterior vector of the empty basis is the empty product `1`.
+  rw [projectiveDeterminantEquivOfSubsingleton,
+    Module.Basis.coe_projectiveDeterminantEquiv_symm_apply,
+    Module.Basis.exteriorPowerFinrankEquiv_symm_apply, Submodule.coe_smul,
+    Module.Basis.coe_topVector_eq_ιMulti _ finrank_zero_of_subsingleton,
+    ExteriorAlgebra.ιMulti_zero_apply, Algebra.algebraMap_eq_smul_one]
+
+/-- Isomorphisms of zero modules induce the identity of `R` on the trivialised determinants. -/
+@[simp]
+theorem projectiveDeterminantEquivOfSubsingleton_projectiveDeterminantCongr {Q : Type*}
+    [AddCommGroup Q] [Module R Q] [Subsingleton P] [Subsingleton Q] (f : P ≃ₗ[R] Q)
+    (x : projectiveDeterminant R P) :
+    projectiveDeterminantEquivOfSubsingleton R Q (f.projectiveDeterminantCongr x) =
+      projectiveDeterminantEquivOfSubsingleton R P x := by
+  obtain ⟨r, rfl⟩ := (projectiveDeterminantEquivOfSubsingleton R P).symm.surjective x
+  rw [← LinearEquiv.eq_symm_apply, LinearEquiv.apply_symm_apply]
+  refine Subtype.ext ?_
+  simp
+
+end Subsingleton
+
 /-! ### Direct sums -/
 
 section prod
@@ -486,6 +539,18 @@ theorem rankIdempotent_smul_eq_zero_of_lt {i l : ℕ} (h : i < l) {x : ExteriorA
     Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top⟩ :
       ↥(rankIdempotent R P i • (⊤ : Submodule R (⋀[R]^l P)))) 0
   simpa using congr((($h0 : ⋀[R]^l P) : ExteriorAlgebra R (P)))
+
+/-- An element of the determinant of `P` is killed by the product with every vector of `P`: over
+the locus where `P` has rank `n`, the product lies in `⋀ⁿ⁺¹ P = 0`. -/
+theorem mul_ι_eq_zero_of_mem_projectiveDeterminant {a : ExteriorAlgebra R P}
+    (ha : a ∈ projectiveDeterminant R P) (m : P) : a * ExteriorAlgebra.ι R m = 0 := by
+  rw [← sum_rankIdempotent_smul (P := P) (range_rankAtStalk_subset_toFinset R P) (a * _)]
+  refine Finset.sum_eq_zero fun n _ ↦ ?_
+  have h := SetLike.mul_mem_graded (mem_projectiveDeterminant_iff.1 ha n)
+    (ExteriorAlgebra.ι_mem_exteriorPower_one m)
+  -- `eₙ • (a ∧ m)` lies in `⋀ⁿ⁺¹ P`, whose piece at the rank `n` vanishes.
+  rw [← (isIdempotentElem_rankIdempotent (R := R) (P := P) n).eq, mul_smul, ← smul_mul_assoc]
+  exact rankIdempotent_smul_eq_zero_of_lt n.lt_succ_self h
 
 /-- The wedge product `det P ⊗ det Q → ⋀ (P × Q)`, `a ⊗ b ↦ a ∧ b`. -/
 private noncomputable def wedgeDet :

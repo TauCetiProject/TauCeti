@@ -44,7 +44,8 @@ absolute global Artin map on `C_K` (`range_finiteIdeleArtinMap`), hence has dens
 `𝔸_{K,f}^×` and `Art_K` kills `K_+^×`, `Art_K` already maps a compact subset of `𝔸_{K,f}^×` onto
 `G_K^ab` (`exists_isCompact_surjOn_finiteIdeleArtinMap`) and is in particular surjective
 (`surjective_finiteIdeleArtinMap`). Its restriction to a finite normal extension `L/K` is onto
-`Gal(L/K)^ab` (`surjective_decompositionRestrict_comp_finiteIdeleArtinMap`).
+`Gal(L/K)^ab` (`surjective_decompositionRestrict_comp_finiteIdeleArtinMap`) and continuous for any
+topology on `Gal(L/K)^ab` (`continuous_decompositionRestrict_comp_finiteIdeleArtinMap`).
 
 ## Provenance
 
@@ -249,18 +250,23 @@ theorem surjective_finiteIdeleArtinMap : Function.Surjective (finiteIdeleArtinMa
 
 variable (K) in
 /-- **The Artin symbol of `L/K` on finite ideles is surjective.** For a finite normal extension
-`L/K` of number fields, every element of `Gal(L/K)^ab` is the restriction to `L` of the global
+`L/K` of a number field `K`, every element of `Gal(L/K)^ab` is the restriction to `L` of the global
 Artin symbol of a finite idele. -/
 theorem surjective_decompositionRestrict_comp_finiteIdeleArtinMap (L : Type*) [Field L]
-    [NumberField L] [Algebra K L] [Normal K L] :
-    Function.Surjective ((decompositionRestrict K K L).comp (finiteIdeleArtinMap K)) := by
-  -- In characteristic zero a normal extension is separable.
-  have : IsGalois K L := ⟨⟩
-  intro σ
-  obtain ⟨c, hc⟩ := surjective_globalArtinMap K L IsSepClosed.lift (.ofMul σ)
-  obtain ⟨a, ha⟩ := (range_finiteIdeleArtinMap K).ge ⟨c.toMul, rfl⟩
-  refine ⟨a, ?_⟩
-  rw [MonoidHom.comp_apply, ha, decompositionRestrict_absoluteGlobalArtinMap_apply, ofMul_toMul,
-    hc, toMul_ofMul]
+    [Algebra K L] [FiniteDimensional K L] [Normal K L] :
+    Function.Surjective ((decompositionRestrict K K L).comp (finiteIdeleArtinMap K)) :=
+  (decompositionRestrict_surjective K L).comp (surjective_finiteIdeleArtinMap K)
+
+variable (K) in
+/-- **Continuity of the Artin symbol of `L/K` on finite ideles.** For any finite normal extension
+`L/K` and any topology on `Gal(L/K)^ab`, the composite
+`decompositionRestrict K K L ∘ finiteIdeleArtinMap K` is continuous. -/
+theorem continuous_decompositionRestrict_comp_finiteIdeleArtinMap (L : Type*) [Field L]
+    [Algebra K L] [FiniteDimensional K L] [Normal K L]
+    [TopologicalSpace (Group.Abelianization Gal(L/K))] :
+    Continuous ((decompositionRestrict K K L).comp (finiteIdeleArtinMap K)) :=
+  ((decompositionRestrict K K L).continuous_of_isOpen_ker
+    (isOpen_ker_decompositionRestrict (K := K) (F := K) (L := L))).comp
+    (continuous_finiteIdeleArtinMap K)
 
 end TauCeti.ClassFieldTheory

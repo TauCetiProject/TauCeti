@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Connected.Separation
+public import Mathlib.Topology.Spectral.Basic
 public import Mathlib.Topology.Spectral.ConstructibleTopology
-public import Mathlib.Topology.Spectral.Prespectral
 import Mathlib.Topology.WithTopology
+import TauCeti.Topology.Spectral.PatchCriterion
 
 /-!
 # Maps, generic points and separation for the constructible topology
@@ -38,17 +39,24 @@ makes compact subsets of it closed.
   constructible subsets form a basis of the constructible topology.
 * `TauCeti.isClopen_constructibleTopology_iff_isConstructible`: on a spectral space the clopen
   subsets of the constructible topology are exactly the constructible subsets.
+* `Topology.IsConstructible.exists_finset_iUnion_eq_univ`: a cover of a spectral space by
+  constructible subsets has a finite subcover.
 * `PrespectralSpace.not_specializes_iff_exists_isOpen_isCompact`: `x` does not specialize to `y`
   if and only if some quasi-compact open subset contains `y` but not `x`.
 * `IsCompact.eq_sInter_of_stableUnderGeneralization`: in a prespectral space, a quasi-compact
   subset stable under generalization is the intersection of the quasi-compact opens containing it.
 * `IsCompact.isClopen_preimage_ofTopology_of_isOpen`: a quasi-compact open subset is clopen
   in `WithConstructibleTopology X`.
+* `Ultrafilter.exists_forall_isOpen_isCompact_mem_iff_mem`: for an ultrafilter `F` on a spectral
+  space there is a point which lies in a quasi-compact open subset exactly when that subset
+  belongs to `F`; `Ultrafilter.exists_mem_forall_isOpen_isCompact_mem_iff_mem` is the version for
+  an ultrafilter that contains a subset which is a spectral space.
 * `TauCeti.isClosed_setOfPred_specializes_withConstructibleTopology`: on a prespectral space the
   specialization relation is closed in the square of the constructible topology.
 * `WithConstructibleTopology.instTotallySeparatedSpace`: the constructible topology of a T₀
   prespectral space is totally separated, hence Hausdorff and totally disconnected. On a spectral
-  space it is also compact (`compactSpace_withConstructibleTopology`), so it is profinite.
+  space it is also compact (`compactSpace_withConstructibleTopology`), so it is profinite
+  and hence spectral (`WithConstructibleTopology.instSpectralSpace`).
 
 ## References
 
@@ -113,6 +121,19 @@ theorem IsSpectralMap.continuous_withConstructibleTopology {f : X → Y} (hf : I
     @Continuous.comp _ X Y _ (constructibleTopology X) (constructibleTopology Y) _ _
       hf.continuous_constructibleTopology (WithTopology.continuous_ofTopology _)
 
+/-- A spectral map from a Hausdorff space is continuous even when only the target
+is given its constructible topology. -/
+theorem IsSpectralMap.continuous_toTopology_constructibleTopology [T2Space X]
+    {f : X → Y} (hf : IsSpectralMap f) :
+    Continuous (WithTopology.toTopology (constructibleTopology Y) ∘ f) := by
+  refine @Continuous.comp _ Y _ _ (constructibleTopology Y) _ _ _
+    (WithTopology.continuous_toTopology _) ?_
+  refine continuous_generateFrom_iff.2 fun U hU ↦ ?_
+  obtain ⟨hUo, -⟩ | ⟨hUcl, hUc⟩ := hU
+  · exact hUo.preimage hf.continuous
+  · simpa only [preimage_compl, compl_compl] using
+      (hUc.preimage_of_isOpen hf hUcl.isOpen_compl).isClosed.isOpen_compl
+
 /-- Every generic point of the closure of a subset lies in its closure for the constructible
 topology. -/
 theorem IsGenericPoint.mem_closure_constructibleTopology {s : Set X} {η : X}
@@ -172,6 +193,19 @@ theorem TauCeti.isClopen_constructibleTopology_iff_isConstructible [CompactSpace
     (@IsClosed.isCompact X (constructibleTopology X) s this hs.1) hs.2
   exact IsConstructible.biUnion ht fun i _ ↦ i.property
 
+/-- **Finite subcovers by constructible sets.** A quasi-compact, quasi-separated, quasi-sober and
+prespectral space, for instance a spectral space, which is covered by constructible subsets is
+covered by finitely many of them. -/
+theorem Topology.IsConstructible.exists_finset_iUnion_eq_univ [CompactSpace X]
+    [QuasiSeparatedSpace X] [QuasiSober X] [PrespectralSpace X] {ι : Type*}
+    {T : ι → Set X} (hT : ∀ i, IsConstructible (T i)) (h : ⋃ i, T i = univ) :
+    ∃ t : Finset ι, ⋃ i ∈ t, T i = univ := by
+  have := TauCeti.compactSpace_constructibleTopology X
+  obtain ⟨t, ht⟩ := @IsCompact.elim_finite_subcover X (constructibleTopology X) _ _
+    (@isCompact_univ X (constructibleTopology X) this) T
+    (fun i ↦ (hT i).isClopen_constructibleTopology.2) h.ge
+  exact ⟨t, univ_subset_iff.1 ht⟩
+
 /-! ### Separation of the constructible topology -/
 
 /-- In a prespectral space, `x` does not specialize to `y` if and only if some quasi-compact open
@@ -200,6 +234,36 @@ theorem IsCompact.isClopen_preimage_ofTopology_of_isOpen {s : Set X} (hs : IsCom
     IsClopen (WithTopology.ofTopology ⁻¹' s : Set (WithConstructibleTopology X)) :=
   @IsClopen.preimage _ _ _ (constructibleTopology X) _
     (hs.isClopen_constructibleTopology_of_isOpen ho) _ (WithTopology.continuous_ofTopology _)
+
+/-- **Ultrafilters converge in the constructible topology.** For an ultrafilter `F` on a compact,
+quasi-sober, quasi-separated prespectral space (for instance a spectral space) there is a point `x`
+which lies in a quasi-compact open subset `W` exactly when `W` belongs to `F`. -/
+theorem Ultrafilter.exists_forall_isOpen_isCompact_mem_iff_mem [CompactSpace X] [QuasiSober X]
+    [PrespectralSpace X] [QuasiSeparatedSpace X] (F : Ultrafilter X) :
+    ∃ x, ∀ W : Set X, IsOpen W → IsCompact W → (x ∈ W ↔ W ∈ F) := by
+  obtain ⟨x, -, hx⟩ := isCompact_iff_ultrafilter_le_nhds.mp
+    (isCompact_univ (X := WithConstructibleTopology X)) (F.map (WithTopology.toTopology _))
+    (by simp)
+  refine ⟨x.ofTopology, fun W hWo hWc ↦ ?_⟩
+  have hW := hWc.isClopen_preimage_ofTopology_of_isOpen hWo
+  refine ⟨fun h ↦ hx (hW.isOpen.mem_nhds h), fun h ↦ by_contra fun hxW ↦ ?_⟩
+  exact Ultrafilter.compl_notMem_iff.mpr h (hx (hW.compl.isOpen.mem_nhds hxW))
+
+/-- Let `V` be a subset of a topological space whose subspace topology is compact, quasi-sober,
+quasi-separated and prespectral (for instance spectral). If an ultrafilter `F` contains `V`, there
+is a point `x ∈ V` which lies in a quasi-compact open subset `W ⊆ V` of the ambient space exactly
+when `W` belongs to `F`. -/
+theorem Ultrafilter.exists_mem_forall_isOpen_isCompact_mem_iff_mem {V : Set X} [CompactSpace V]
+    [QuasiSober V] [PrespectralSpace V] [QuasiSeparatedSpace V] (F : Ultrafilter X) (hF : V ∈ F) :
+    ∃ x ∈ V, ∀ W ⊆ V, IsOpen W → IsCompact W → (x ∈ W ↔ W ∈ F) := by
+  have hrange : Set.range (Subtype.val : V → X) ∈ F := by rwa [Subtype.range_coe]
+  obtain ⟨x, hx⟩ := (F.comap Subtype.val_injective
+    hrange).exists_forall_isOpen_isCompact_mem_iff_mem
+  refine ⟨x, x.property, fun W hWV hWo hWc ↦ ?_⟩
+  refine (hx _ (hWo.preimage continuous_subtypeVal)
+    (Topology.IsInducing.subtypeVal.isCompact_preimage_iff
+      (by rwa [Subtype.range_coe]) |>.mpr hWc)).trans ?_
+  rw [Ultrafilter.mem_comap, Subtype.image_preimage_coe, Set.inter_eq_right.mpr hWV]
 
 variable (X) in
 /-- On a prespectral space the specialization relation is closed in the square of the
@@ -242,3 +306,8 @@ instance WithConstructibleTopology.instTotallySeparatedSpace [PrespectralSpace X
   · obtain ⟨V, hVo, hVc, hyV, hxV⟩ :=
       PrespectralSpace.not_specializes_iff_exists_isOpen_isCompact.1 (hUo.not_specializes hx hy)
     exact ⟨_, (hVc.isClopen_preimage_ofTopology_of_isOpen hVo).compl, hxV, fun h ↦ h hyV⟩
+
+/-- The constructible topology of a spectral space is spectral. -/
+instance WithConstructibleTopology.instSpectralSpace [SpectralSpace X] :
+    SpectralSpace (WithConstructibleTopology X) :=
+  TauCeti.spectralSpace_of_zeroDimensionalSpace _

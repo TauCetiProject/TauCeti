@@ -13,6 +13,9 @@ import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.Moments.MGFAnalytic
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.MeasureTheory.Integral.MeanInequalities
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Convexity of moment-generating functions
@@ -20,8 +23,8 @@ import Mathlib.Probability.Moments.MGFAnalytic
 The moment-generating function is strictly convex on its domain of exponential integrability
 unless the random variable vanishes almost everywhere. This includes nonzero constant random
 variables. Restricting to the integrability domain avoids the zero value assigned by the Bochner
-integral outside that domain. These shape properties control solutions of exponential-moment
-equations.
+integral outside that domain. The cumulant-generating function is convex on the same domain, by
+Hölder's inequality. These shape properties control solutions of exponential-moment equations.
 
 We also prove continuity on closed intervals of exponential integrability, so that under a
 probability measure a negative exponential moment makes the cumulant-generating function tend to
@@ -29,6 +32,14 @@ probability measure a negative exponential moment makes the cumulant-generating 
 positive exponential moment, so it applies when zero is a boundary point of the integrability
 domain. Under a nonzero measure, the cumulant-generating function of an almost surely positive
 variable has positive derivative at every interior point of the integrability domain.
+
+Two further results concern derivatives on this domain.
+
+* `TauCeti.monotoneOn_deriv_cgf` gives monotonicity of the derivative of the cumulant
+  generating function, by the second derivative formula for the tilted variance.
+* `Filter.Frequently.integrable_of_le_deriv_mgf` recovers integrability of the variable from
+  a lower bound on the derivative of the moment-generating function along a sequence of
+  positive rates in its integrability domain tending to zero.
 -/
 
 public section
@@ -70,6 +81,93 @@ theorem strictConvexOn_mgf (hX : ¬ X =ᵐ[μ] 0) :
   rw [integral_add (hs.const_mul a) (ht.const_mul b), integral_const_mul,
     integral_const_mul] at hlt
   exact hlt
+
+/-- The cumulant-generating function is convex on the domain of exponential integrability. This is
+Hölder's inequality `M(a s + b t) ≤ M(s)^a M(t)^b` for the moment-generating function `M`. No
+finiteness assumption on the measure is needed. -/
+theorem convexOn_cgf : ConvexOn ℝ (integrableExpSet X μ) (cgf X μ) := by
+  refine ⟨convex_integrableExpSet, fun s hs t ht a b ha hb hab ↦ ?_⟩
+  rcases eq_zero_or_neZero μ with rfl | hμ
+  · simp
+  have hu := convex_integrableExpSet hs ht ha hb hab
+  have hofReal {u : ℝ} (hu : u ∈ integrableExpSet X μ) :
+      ENNReal.ofReal (mgf X μ u) = ∫⁻ ω, ENNReal.ofReal (exp (u * X ω)) ∂μ :=
+    ofReal_integral_eq_lintegral_ofReal hu (.of_forall fun _ ↦ (exp_pos _).le)
+  have hX {u : ℝ} (hu : u ∈ integrableExpSet X μ) : AEMeasurable (fun ω ↦ u * X ω) μ :=
+    hu.aemeasurable.log.congr (.of_forall fun ω ↦ log_exp _)
+  have hholder : ENNReal.ofReal (mgf X μ (a • s + b • t)) ≤
+      ENNReal.ofReal (mgf X μ s ^ a * mgf X μ t ^ b) :=
+    calc ENNReal.ofReal (mgf X μ (a • s + b • t))
+        = ∫⁻ ω, ENNReal.ofReal (exp (a * (s * X ω) + b * (t * X ω))) ∂μ := by
+          rw [hofReal hu]
+          exact lintegral_congr fun ω ↦ by rw [smul_eq_mul, smul_eq_mul, add_mul, mul_assoc,
+            mul_assoc]
+      _ ≤ (∫⁻ ω, ENNReal.ofReal (exp (s * X ω)) ∂μ) ^ a *
+            (∫⁻ ω, ENNReal.ofReal (exp (t * X ω)) ∂μ) ^ b :=
+          lintegral_ofReal_exp_mul_add_mul_le (hX hs) (hX ht) ha hb hab
+      _ = ENNReal.ofReal (mgf X μ s ^ a * mgf X μ t ^ b) := by
+          rw [← hofReal hs, ← hofReal ht, ENNReal.ofReal_rpow_of_nonneg mgf_nonneg ha,
+            ENNReal.ofReal_rpow_of_nonneg mgf_nonneg hb,
+            ← ENNReal.ofReal_mul (Real.rpow_nonneg mgf_nonneg a)]
+  have hps := mgf_pos' hμ.out hs
+  have hpt := mgf_pos' hμ.out ht
+  simp only [cgf, smul_eq_mul]
+  rw [← Real.log_rpow hps, ← Real.log_rpow hpt, ← Real.log_mul (by positivity) (by positivity)]
+  exact Real.log_le_log (mgf_pos' hμ.out hu)
+    ((ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hholder)
+
+/-- The derivative of the cumulant generating function is nondecreasing in the interior
+of the domain of exponential integrability. -/
+theorem monotoneOn_deriv_cgf :
+    MonotoneOn (deriv (cgf X μ)) (interior (integrableExpSet X μ)) := by
+  have hd : DifferentiableOn ℝ (deriv (cgf X μ)) (interior (integrableExpSet X μ)) :=
+    fun _ hx ↦ (analyticAt_cgf hx).deriv.differentiableAt.differentiableWithinAt
+  refine monotoneOn_of_deriv_nonneg convex_integrableExpSet.interior hd.continuousOn
+    (hd.mono interior_subset) fun x hx ↦ ?_
+  rw [← iteratedDeriv_one (f := cgf X μ), ← iteratedDeriv_succ,
+    iteratedDeriv_two_cgf_eq_integral (interior_subset hx)]
+  exact div_nonneg (integral_nonneg fun _ ↦ by positivity) mgf_nonneg
+
+/-- A lower bound on the derivative of the MGF at rates in its integrability domain
+arbitrarily close to zero from the right forces the variable to be integrable, even without
+a negative exponential moment. -/
+theorem _root_.Filter.Frequently.integrable_of_le_deriv_mgf {b : ℝ}
+    (h : ∃ᶠ s in 𝓝[>] (0 : ℝ), s ∈ integrableExpSet X μ ∧ b ≤ deriv (mgf X μ) s) :
+    Integrable X μ := by
+  have hnear {t : ℝ} (ht : 0 < t) : ∀ᶠ s in 𝓝[>] (0 : ℝ), s ∈ Ioo 0 t :=
+    eventually_mem_set.2 (Ioo_mem_nhdsGT ht)
+  obtain ⟨t, ⟨ht, _⟩, ht₀⟩ := (h.and_eventually eventually_mem_nhdsWithin).exists
+  obtain ⟨u, hu, hb⟩ := exists_seq_forall_of_frequently (h.and_eventually (hnear (mem_Ioi.1 ht₀)))
+  -- Each chosen rate lies strictly between two rates with exponential moments.
+  have hi (n : ℕ) : u n ∈ interior (integrableExpSet X μ) := by
+    obtain ⟨s, ⟨hs, _⟩, _, hsu⟩ := (h.and_eventually (hnear (hb n).2.1)).exists
+    exact (integrable_of_mem_integrableExpSet hs).Ioo_subset_interior_integrableExpSet
+      (integrable_of_mem_integrableExpSet ht) ⟨hsu, (hb n).2.2⟩
+  let D (s : ℝ) (x : Ω) := X x * exp (s * X x)
+  have hD (n : ℕ) : Integrable (D (u n)) μ := by
+    simpa only [D, pow_one] using
+      integrable_pow_mul_exp_of_mem_interior_integrableExpSet (hi n) 1
+  -- The integrands of the derivatives decrease to X as the rate decreases to zero.
+  have hlim : Integrable (D (u 0) - X) μ := by
+    refine integrable_of_tendsto_of_integral_le (l := atTop)
+      (F := fun n ↦ D (u 0) - D (u n)) (D := (∫ x, D (u 0) x ∂μ) - b)
+      (.of_forall fun n ↦ (hD 0).sub (hD n)) ?_ ?_ ?_
+    · filter_upwards [hu.eventually (hnear (hb 0).2.1)] with n hn
+      filter_upwards with x
+      simp only [Pi.zero_apply, Pi.sub_apply, sub_nonneg, D]
+      rcases le_total 0 (X x) with hx | hx
+      · exact mul_le_mul_of_nonneg_left (exp_le_exp.2
+          (mul_le_mul_of_nonneg_right hn.2.le hx)) hx
+      · exact mul_le_mul_of_nonpos_left (exp_le_exp.2
+          (mul_le_mul_of_nonpos_right hn.2.le hx)) hx
+    · filter_upwards with x
+      have hc : Continuous (fun s ↦ D (u 0) x - D s x) := by unfold D; fun_prop
+      simpa only [Pi.sub_apply, Function.comp_def, D, zero_mul, exp_zero, mul_one] using
+        (hc.tendsto 0).comp (hu.mono_right nhdsWithin_le_nhds)
+    · refine Frequently.of_forall fun n ↦ ?_
+      rw [integral_sub' (hD 0) (hD n), sub_le_sub_iff_left]
+      simpa only [deriv_mgf (hi n), D] using (hb n).1.2
+  simpa only [sub_sub_cancel] using (hD 0).sub hlim
 
 /-- Exponential integrability at the endpoints gives continuity of the moment-generating
 function on the entire closed interval, including its boundary. -/

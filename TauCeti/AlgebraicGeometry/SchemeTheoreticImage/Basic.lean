@@ -7,8 +7,11 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+public import Mathlib.AlgebraicGeometry.Morphisms.SurjectiveOnStalks
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
 # Scheme-theoretic images
@@ -18,7 +21,8 @@ The map onto the scheme-theoretic image is scheme-theoretically dominant. For a 
 the image is the reduced induced closed subscheme on the closure of the topological image, so a
 reduced source gives a reduced image, and an integral source an integral image. For a reduced
 source or a quasi-compact morphism, the underlying set of the image is the closure of the
-topological image and the map onto the image is dominant. For a quasi-compact morphism, an
+topological image and the map onto the image is dominant. The image lies in every closed
+subscheme through which the morphism factors. For a quasi-compact morphism, an
 irreducible source gives an irreducible image, and when the topological image is closed the
 factorization is surjective on points.
 
@@ -28,6 +32,17 @@ factorization is surjective on points.
   kernel of the corresponding ring homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.ker_imageι_comp`: following the inclusion of the scheme-theoretic
   image of `f` by `g` has the same kernel as `f ≫ g`.
+* `AlgebraicGeometry.Scheme.Hom.exists_isClosedImmersion_comp_eq_imageι`: the scheme-theoretic
+  image of `f` lies in every closed subscheme through which `f` factors.
+* `AlgebraicGeometry.Scheme.Hom.imageIsoOfIsClosedImmersion`: a closed immersion `i` identifies
+  the scheme-theoretic images of `f` and `g` when `f ≫ i` and `g` have the same kernel.
+* `AlgebraicGeometry.Scheme.Hom.imageCompIso`: a closed immersion `i` carries the
+  scheme-theoretic image of `f` isomorphically onto the scheme-theoretic image of `f ≫ i`.
+* `AlgebraicGeometry.Scheme.Hom.isIntegral_of_isSchemeTheoreticallyDominant`: the target of a
+  scheme-theoretically dominant morphism from an integral scheme is integral.
+* `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_toImage`: a morphism surjective on stalks, for
+  instance a preimmersion, from an integral scheme induces isomorphisms of local rings onto its
+  scheme-theoretic image.
 
 ## References
 
@@ -40,7 +55,7 @@ open CategoryTheory Opposite
 
 namespace TauCeti
 
-open AlgebraicGeometry
+open _root_.AlgebraicGeometry
 
 universe u
 
@@ -85,6 +100,87 @@ theorem ker_imageι_comp {Z : Scheme.{u}} (g : Y ⟶ Z) : (f.imageι ≫ g).ker 
   -- `f.ker.map g` is by definition the kernel of `f.ker.subschemeι ≫ g`, which is `f.imageι ≫ g`.
   Scheme.IdealSheafData.map_ker f g
 
+/-- **The scheme-theoretic image is the smallest closed subscheme through which `f` factors**: if
+`f` factors through a closed immersion `i : C ⟶ Y`, then the inclusion of the scheme-theoretic
+image of `f` factors through `i` by a closed immersion. -/
+theorem exists_isClosedImmersion_comp_eq_imageι {C : Scheme.{u}} (i : C ⟶ Y)
+    [IsClosedImmersion i] (k : X ⟶ C) (hk : k ≫ i = f) :
+    ∃ j : f.image ⟶ C, IsClosedImmersion j ∧ j ≫ i = f.imageι := by
+  have hle : i.ker ≤ f.imageι.ker := by
+    rw [Scheme.Hom.imageι, Scheme.IdealSheafData.ker_subschemeι, ← hk]
+    exact Scheme.Hom.le_ker_comp k i
+  have hj := IsClosedImmersion.lift_fac i f.imageι hle
+  have : IsClosedImmersion (IsClosedImmersion.lift i f.imageι hle ≫ i) := by
+    rw [hj]
+    infer_instance
+  exact ⟨_, .of_comp_isClosedImmersion _ i, hj⟩
+
+section ClosedImmersion
+
+variable {Z : Scheme.{u}} (i : Y ⟶ Z) [IsClosedImmersion i]
+
+section
+
+variable {X' : Scheme.{u}} {g : X' ⟶ Z} (h : (f ≫ i).ker = g.ker)
+
+/-- A closed immersion `i` identifies the scheme-theoretic images of `f` and `g` when
+`f ≫ i` and `g` have the same kernel, even if their sources differ. -/
+noncomputable def imageIsoOfIsClosedImmersion : f.image ≅ g.image :=
+  have hker : g.imageι.ker = (f.imageι ≫ i).ker := by
+    rw [ker_imageι_comp, h, Scheme.IdealSheafData.ker_subschemeι]
+  have := IsClosedImmersion.isIso_lift _ _ hker
+  asIso (IsClosedImmersion.lift _ _ hker.le)
+
+/-- The image comparison is induced by the ambient closed immersion. -/
+@[reassoc (attr := simp)]
+theorem imageIsoOfIsClosedImmersion_hom_imageι :
+    (f.imageIsoOfIsClosedImmersion i h).hom ≫ g.imageι = f.imageι ≫ i :=
+  IsClosedImmersion.lift_fac _ _ _
+
+/-- The inverse comparison recovers the inclusion of the image in the larger scheme. -/
+@[reassoc (attr := simp)]
+theorem imageIsoOfIsClosedImmersion_inv_imageι_comp :
+    (f.imageIsoOfIsClosedImmersion i h).inv ≫ f.imageι ≫ i = g.imageι := by
+  rw [Iso.inv_comp_eq, imageIsoOfIsClosedImmersion_hom_imageι]
+
+end
+
+variable (g : X ⟶ Z) (h : f ≫ i = g)
+
+/-- A closed immersion `i` carries the scheme-theoretic image of `f` isomorphically onto the
+scheme-theoretic image of `g = f ≫ i`. The composite is an explicit argument `g`, so that the
+isomorphism can be stated for any morphism known to equal `f ≫ i`. This is the case of
+`imageIsoOfIsClosedImmersion` in which the sources agree, so that the isomorphism is also compatible
+with the factorizations through the images. -/
+noncomputable def imageCompIso : f.image ≅ g.image :=
+  f.imageIsoOfIsClosedImmersion i (congrArg Hom.ker h)
+
+/-- The isomorphism `f.image ≅ g.image` is the restriction of the closed immersion `i`. -/
+@[reassoc (attr := simp)]
+theorem imageCompIso_hom_imageι : (f.imageCompIso i g h).hom ≫ g.imageι = f.imageι ≫ i :=
+  f.imageIsoOfIsClosedImmersion_hom_imageι i _
+
+/-- The inverse of `f.image ≅ g.image` followed by the inclusion of `f.image` and by `i` is the
+inclusion of `g.image`. -/
+@[reassoc (attr := simp)]
+theorem imageCompIso_inv_imageι_comp : (f.imageCompIso i g h).inv ≫ f.imageι ≫ i = g.imageι :=
+  f.imageIsoOfIsClosedImmersion_inv_imageι_comp i _
+
+/-- The isomorphism `f.image ≅ g.image` is compatible with the factorizations through the
+images. -/
+@[reassoc (attr := simp)]
+theorem toImage_imageCompIso_hom : f.toImage ≫ (f.imageCompIso i g h).hom = g.toImage := by
+  rw [← cancel_mono g.imageι, Category.assoc, imageCompIso_hom_imageι, toImage_imageι_assoc,
+    toImage_imageι, h]
+
+/-- The inverse of `f.image ≅ g.image` is compatible with the factorizations through the
+images. -/
+@[reassoc (attr := simp)]
+theorem toImage_imageCompIso_inv : g.toImage ≫ (f.imageCompIso i g h).inv = f.toImage := by
+  rw [Iso.comp_inv_eq, toImage_imageCompIso_hom]
+
+end ClosedImmersion
+
 /-- The factorization through the scheme-theoretic image is scheme-theoretically dominant. -/
 instance isSchemeTheoreticallyDominant_toImage : IsSchemeTheoreticallyDominant f.toImage := by
   -- The scheme-theoretic image of `f.toImage` maps to `Y` by a closed immersion with the same
@@ -109,6 +205,11 @@ instance isIntegral_image [IsIntegral X] : IsIntegral f.image := by
   rw [TopologicalSpace.Closeds.coe_closure, ← Set.image_univ]
   exact ((IrreducibleSpace.isIrreducible_univ X).image f f.continuous.continuousOn).closure
 
+/-- The target of a scheme-theoretically dominant morphism from an integral scheme is integral. -/
+theorem isIntegral_of_isSchemeTheoreticallyDominant [IsIntegral X]
+    [IsSchemeTheoreticallyDominant f] : IsIntegral Y :=
+  .of_isIso f.imageι
+
 /-- The scheme-theoretic image of a morphism from a reduced scheme is supported on the closure of
 the topological image. -/
 theorem range_imageι_of_isReduced [IsReduced X] : Set.range f.imageι = closure (Set.range f) := by
@@ -128,6 +229,16 @@ instance isDominant_toImage_of_isReduced [IsReduced X] : IsDominant f.toImage wh
       ← Set.univ_subset_iff, ← Set.image_subset_iff, Set.image_univ,
       f.range_imageι_of_isReduced, ← Set.range_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base,
       f.toImage_imageι]
+
+/-- A morphism surjective on stalks (for instance a preimmersion) from an integral scheme induces
+isomorphisms of local rings onto its scheme-theoretic image. -/
+instance isIso_stalkMap_toImage [SurjectiveOnStalks f] [IsIntegral X] (x : X) :
+    IsIso (f.toImage.stalkMap x) := by
+  have : SurjectiveOnStalks (f.toImage ≫ f.imageι) := by
+    rw [toImage_imageι]
+    infer_instance
+  have : SurjectiveOnStalks f.toImage := .of_comp _ f.imageι
+  exact f.toImage.isIso_stalkMap_of_isDominant x
 
 variable [QuasiCompact f]
 
