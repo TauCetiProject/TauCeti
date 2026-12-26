@@ -19,6 +19,7 @@ import TauCeti.InformationTheory.PartitionEntropy.Kernel
 import TauCeti.InformationTheory.PartitionEntropy.Mixture
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Kernel.ProbabilityMeasure
+import TauCeti.Probability.Process.PathLaw.Basic
 
 /-!
 # Entropy of invariant probability kernels
@@ -194,18 +195,17 @@ theorem partitionEntropyRate_kernel_comp (hT : Measurable T)
   -- Pass to the itineraries `ℕ → ι` of the label, a countably generated space with the shift.
   let φ : X → ℕ → ι := fun x n ↦ a (T^[n] x)
   have hφ : Measurable φ := .of_eval fun n ↦ ha.comp (hT.iterate n)
-  let σ : (ℕ → ι) → ℕ → ι := fun ω n ↦ ω (n + 1)
-  have hσ : Measurable σ := .of_eval fun n ↦ measurable_pi_apply (n + 1)
+  let σ := Probability.shift ι
+  have hσ : Measurable σ := Probability.measurable_shift
   have he : Measurable fun ω : ℕ → ι ↦ ω 0 := measurable_pi_apply 0
-  have hsemi : σ ∘ φ = φ ∘ T := by
-    funext x n
-    simp [σ, φ, Function.iterate_succ_apply]
+  have hsemi : Function.Semiconj φ T σ := fun x ↦ by
+    funext n
+    simp [σ, φ, Probability.shift_apply, Function.iterate_succ_apply]
   have hfac (μ : Measure X) (hμ : MeasurePreserving T μ μ) :
       MeasurePreserving σ (μ.map φ) (μ.map φ) ∧
         partitionEntropyRate (μ.map φ) σ (fun ω ↦ ω 0) = partitionEntropyRate μ T a := by
-    have h : IsFactorMap φ T σ μ (μ.map φ) :=
-      ⟨⟨hφ, rfl⟩, .of_forall fun x ↦ (congr_fun hsemi x).symm⟩
-    refine ⟨⟨hσ, by rw [Measure.map_map hσ hφ, hsemi, ← Measure.map_map hφ hT, hμ.map_eq]⟩, ?_⟩
+    have h : IsFactorMap φ T σ μ (μ.map φ) := .of_semiconj ⟨hφ, rfl⟩ hsemi
+    refine ⟨h.measurePreserving_target hμ hσ, ?_⟩
     rw [← h.partitionEntropyRate_comp hμ.quasiMeasurePreserving hσ he]
     rfl
   have := Kernel.IsMarkovKernel.map κ hφ
