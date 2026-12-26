@@ -258,6 +258,12 @@ def fIter (i : b.support) : ℕ → B → Option B := Option.iterate (c.f i)
 
 variable {i : b.support} {n : ℕ} {x y : B}
 
+/-- The `n`-fold raising operator is the iterate of the partial map `e i`. -/
+theorem eIter_eq_iterate (n : ℕ) (x : B) : c.eIter i n x = Option.iterate (c.e i) n x := (rfl)
+
+/-- The `n`-fold lowering operator is the iterate of the partial map `f i`. -/
+theorem fIter_eq_iterate (n : ℕ) (x : B) : c.fIter i n x = Option.iterate (c.f i) n x := (rfl)
+
 @[simp]
 theorem eIter_zero (x : B) : c.eIter i 0 x = some x :=
   Option.iterate_zero (c.e i) x
