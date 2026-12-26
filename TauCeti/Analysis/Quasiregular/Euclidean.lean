@@ -22,6 +22,14 @@ derivative `Du` on `Ω` (`TauCeti.HasWeakFDerivOn`) with `‖Du‖ⁿ` locally i
 with the operator norm and Mathlib's `LinearMap.det`. The condition uses `det Du`, not
 `|det Du|`: a quasiregular map preserves orientation almost everywhere.
 
+The constant `K` bounds the outer dilatation of `f` only, the convention of Prywes and of Heikkilä
+and Pankka. Martio, Rickman and Väisälä call `f` `K`-quasiregular when `K` also bounds the inner
+dilatation, that is, when `det Du(x) ≤ K ℓ(Du(x))ⁿ` holds almost everywhere as well, with `ℓ` the
+minimal stretch. The two conventions define the same quasiregular maps, but with different
+constants when `n ≥ 3`: `K`-quasiregular in their sense is `TauCeti.maximalDilatationOn Ω f ≤ K`,
+and a map that is `K`-quasiregular here is `K ^ (n - 1)`-quasiregular in their sense
+(`TauCeti.IsQuasiregularOn.maximalDilatationOn_le_pow`).
+
 ## Main statements
 
 * `TauCeti.IsQuasiregularOn.one_le`, `TauCeti.IsQuasiregularOn.continuousOn` and
@@ -54,8 +62,9 @@ with the operator norm and Mathlib's `LinearMap.det`. The condition uses `det Du
 ## References
 
 * O. Martio, S. Rickman, J. Väisälä, *Definitions for quasiregular mappings*, Ann. Acad. Sci.
-  Fenn. Ser. A I 448 (1969). Their analytic definition asks `f` to be ACLⁿ; here the Sobolev
-  condition (a weak derivative with `‖Du‖ⁿ` locally integrable) takes its place.
+  Fenn. Ser. A I 448 (1969), Definition 2.20. Their analytic definition asks `f` to be ACLⁿ; here
+  the Sobolev condition (a weak derivative with `‖Du‖ⁿ` locally integrable) takes its place. Their
+  `K`-quasiregular maps are those with `max (K_O(f)) (K_I(f)) ≤ K`; here `K` bounds `K_O(f)` alone.
 * S. Rickman, *Quasiregular Mappings*, Ergebnisse der Mathematik und ihrer Grenzgebiete 26,
   Springer, 1993, Chapter I.
 -/
@@ -77,7 +86,8 @@ space `E` of dimension `n` with Lebesgue measure and `Ω ⊆ E` open, `f` is `K`
 when `1 ≤ K`, `f` is continuous on `Ω`, and `f` has a weak derivative `Du` on `Ω` with `‖Du‖ⁿ`
 locally integrable on `Ω` and `‖Du(x)‖ⁿ ≤ K · det Du(x)` for almost every `x ∈ Ω`, with the
 operator norm. The weak derivative condition replaces the ACLⁿ condition of Martio, Rickman and
-Väisälä. -/
+Väisälä. The constant `K` bounds the outer dilatation only: in their convention a `K`-quasiregular
+map has maximal dilatation (`TauCeti.maximalDilatationOn`) at most `K`. -/
 def IsQuasiregularOn (K : ℝ) (Ω : Opens E) (f : E → E) : Prop :=
   1 ≤ K ∧ ContinuousOn f Ω ∧
     ∃ Du : E → E →L[ℝ] E, HasWeakFDerivOn volume Ω f Du ∧
