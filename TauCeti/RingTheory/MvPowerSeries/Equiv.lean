@@ -33,7 +33,8 @@ identification of restricted series in two families of variables with iterated r
 For finitely many variables, Mathlib identifies `R⟦X_σ⟧` with the adic completion of `R[X_σ]`
 along the ideal of the variables (`MvPowerSeries.toAdicCompletionAlgEquiv`). The inverse of this
 isomorphism sends the image of a polynomial in the completion to the polynomial read as a power
-series (`MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`).
+series (`MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`). If `Q F = P` for polynomials `P`, `Q`,
+the truncations of `F` give `P ≡ Q · truncTotal n F` modulo the `n`-th power of that ideal.
 
 ## Main results
 
@@ -41,6 +42,8 @@ series (`MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`).
 * `PowerSeries.constantCoeff_toMvPowerSeries`: its constant coefficient.
 * `PowerSeries.coeff_prod_toMvPowerSeries`: the coefficients of a product of one-variable series
   placed in separate variables.
+* `PowerSeries.coeff_single_mul_toMvPowerSeries`: the coefficient of `G · f(X_i)` at a power of
+  `X_i`.
 * `PowerSeries.toMvPowerSeries_unit`: for the index type `Unit`, the embedding is the identity.
 * `PowerSeries.toMvPowerSeries_bijective`: the embedding is bijective when there is only one
   variable.
@@ -59,6 +62,8 @@ series (`MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`).
   `MvPowerSeries.sumAlgEquiv_symm_C_X`.
 * `MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`: the inverse of Mathlib's completion
   isomorphism on the image of a polynomial.
+* `MvPowerSeries.sub_mul_truncTotal_mem_pow_idealOfVars`: if `Q F = P` for polynomials, then
+  `P − Q · truncTotal n F` lies in the `n`-th power of the ideal of the variables.
 
 ## Provenance
 
@@ -124,6 +129,47 @@ theorem coeff_prod_toMvPowerSeries [Fintype σ] (g : σ → PowerSeries R) (e : 
     simp [l₀]
   · intro h
     exact absurd (by simp [l₀, Finset.mem_finsuppAntidiag, Finsupp.univ_sum_single]) h
+
+omit [DecidableEq σ] in
+/-- The coefficient of `G · f(X_i)` at `n eᵢ`, for a one-variable power series `f` placed in the
+variable `i`: only the coefficients of `G` at the powers of `X_i` contribute. -/
+theorem coeff_single_mul_toMvPowerSeries (f : PowerSeries R) (G : MvPowerSeries σ R) (i : σ)
+    (n : ℕ) :
+    MvPowerSeries.coeff (Finsupp.single i n) (G * f.toMvPowerSeries i) =
+      ∑ p ∈ Finset.antidiagonal n, MvPowerSeries.coeff (Finsupp.single i p.1) G * coeff p.2 f := by
+  classical
+  have hcoeff (b : ℕ) : MvPowerSeries.coeff (Finsupp.single i b) (f.toMvPowerSeries i) =
+      coeff b f := by
+    rw [coeff_toMvPowerSeries, Finsupp.single_eq_same]
+    exact ite_eq_left rfl
+  rw [MvPowerSeries.coeff_mul]
+  symm
+  refine Finset.sum_of_injOn (fun p ↦ (Finsupp.single i p.1, Finsupp.single i p.2))
+    (fun p _ q _ hpq ↦ ?_) (fun p hp ↦ ?_) (fun q hq hq' ↦ ?_) fun p _ ↦ by rw [hcoeff]
+  · simp only [Prod.mk.injEq] at hpq
+    exact Prod.ext (Finsupp.single_injective i hpq.1) (Finsupp.single_injective i hpq.2)
+  · rw [Finset.mem_coe, Finset.mem_antidiagonal] at hp ⊢
+    rw [← Finsupp.single_add, hp]
+  · -- a contributing exponent of `f(X i)` is `b eᵢ`, and then the pair lies in the image
+    refine mul_eq_zero_of_right _ (by_contra fun hne ↦ hq' ?_)
+    obtain ⟨y, hy⟩ : q.2 ∈ Set.range (Finsupp.mapDomain fun _ : Unit ↦ i) :=
+      by_contra fun hr ↦ hne (MvPowerSeries.coeff_rename_eq_zero _ _ hr)
+    rw [Finsupp.unique_single y, Finsupp.mapDomain_single] at hy
+    rw [Finset.mem_antidiagonal, ← hy] at hq
+    have key (j : σ) : q.1 j + Finsupp.single i (y default) j = Finsupp.single i n j :=
+      by rw [← add_apply, hq]
+    have hb : y default ≤ n := by
+      have := key i
+      simp only [Finsupp.single_eq_same] at this
+      omega
+    refine ⟨(n - y default, y default), by simp [hb], Prod.ext (Finsupp.ext fun j ↦ ?_) hy⟩
+    have := key j
+    by_cases hj : j = i
+    · subst hj
+      simp only [Finsupp.single_eq_same] at this ⊢
+      omega
+    · simp only [Finsupp.single_eq_of_ne hj] at this ⊢
+      omega
 
 omit [DecidableEq σ] in
 /-- A one-variable power series viewed in the single variable `i` keeps its constant
@@ -301,6 +347,20 @@ theorem toAdicCompletionAlgEquiv_symm_of (p : MvPolynomial σ R) :
     (toAdicCompletionAlgEquiv σ R).symm (AdicCompletion.of (MvPolynomial.idealOfVars σ R) _ p) =
       (p : MvPowerSeries σ R) := by
   rw [AlgEquiv.symm_apply_eq, toAdicCompletionAlgEquiv_apply, toAdicCompletion_coe]
+
+/-- If `Q * F = P` for polynomials `P`, `Q`, then `P − Q · truncTotal n F` lies in the `n`-th
+power of the ideal of the variables: it has no monomial of total degree below `n`. -/
+theorem sub_mul_truncTotal_mem_pow_idealOfVars {F : MvPowerSeries σ R} {P Q : MvPolynomial σ R}
+    (h : (Q : MvPowerSeries σ R) * F = P) (n : ℕ) :
+    P - Q * truncTotal n F ∈ MvPolynomial.idealOfVars σ R ^ n := by
+  -- `truncTotal n` is `R[X_σ]`-linear modulo the `n`-th power of the ideal of the variables
+  have hc (p : MvPolynomial σ R) :
+      (p : MvPowerSeries σ R) = algebraMap (MvPolynomial σ R) (MvPowerSeries σ R) p := by
+    rw [algebraMap_apply', Algebra.algebraMap_self, map_id, RingHom.id_apply]
+  have h' := congrArg (truncTotalAlgHom σ R n) h
+  rw [hc, hc, map_mul, AlgHom.commutes, AlgHom.commutes, truncTotalAlgHom_apply,
+    Ideal.Quotient.algebraMap_eq] at h'
+  rw [← Ideal.Quotient.eq, map_mul, h']
 
 end AdicCompletion
 
