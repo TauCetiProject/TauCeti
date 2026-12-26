@@ -32,7 +32,6 @@ prove that they are sheaves.
 
 ## Main definitions
 
-* `TauCeti.BoundedPrismCat p`: the category of bounded prisms.
 * `TauCeti.BoundedPrismCat.flatPrecoverage p`: the finite jointly faithfully flat families.
 * `TauCeti.BoundedPrismCat.flatTopology p`: the flat topology on `(BoundedPrismCat p)ᵒᵖ`.
 * `TauCeti.BoundedPrismCat.structurePresheaf p`,
@@ -66,36 +65,7 @@ namespace TauCeti
 
 variable (p : ℕ) [Fact p.Prime]
 
-/-- The property of a prism `(A, I)` of being bounded: `A ⧸ I` has bounded `p`-power torsion. -/
-@[expose] def PrismCat.isBounded : ObjectProperty (PrismCat.{u} p) :=
-  fun X ↦ X.prism.IsBounded
-
-@[simp]
-theorem PrismCat.isBounded_iff (X : PrismCat.{u} p) :
-    PrismCat.isBounded p X ↔ X.prism.IsBounded :=
-  Iff.rfl
-
-/-- The **category of bounded prisms** over the prime `p`, a full subcategory of the category of
-prisms. -/
-abbrev BoundedPrismCat : Type (u + 1) :=
-  (PrismCat.isBounded.{u} p).FullSubcategory
-
 namespace BoundedPrismCat
-
-variable {p}
-
-/-- The bounded prism given by a bounded prism structure on a `δ`-ring. -/
-abbrev of {A : Type u} [CommRing A] [DeltaRing p A] (P : Prism p A) (hP : P.IsBounded) :
-    BoundedPrismCat.{u} p :=
-  ⟨.of P, hP⟩
-
-/-- The map of bounded prisms given by a map of prisms. -/
-abbrev ofHom {A B : Type u} [CommRing A] [DeltaRing p A] [CommRing B] [DeltaRing p B]
-    {P : Prism p A} {Q : Prism p B} {hP : P.IsBounded} {hQ : Q.IsBounded} (f : Prism.Hom P Q) :
-    of P hP ⟶ of Q hQ :=
-  ObjectProperty.homMk f
-
-variable (p)
 
 /-- The **covering families** of the site of bounded prisms: the finite families of maps of bounded
 prisms out of `X` that are jointly faithfully flat, read as morphisms to `X` in the opposite
@@ -258,7 +228,8 @@ theorem reducedStructurePresheaf_obj : (reducedStructurePresheaf p).obj X =
 
 @[simp]
 theorem reducedStructurePresheaf_map (f : X ⟶ Y) :
-    (reducedStructurePresheaf p).map f = CommRingCat.ofHom (Prism.Hom.reduction f.unop.unop.hom) :=
+    (reducedStructurePresheaf p).map f =
+      CommRingCat.ofHom (Prism.Hom.reductionMap f.unop.unop.hom) :=
   (rfl)
 
 @[simp]

@@ -176,22 +176,20 @@ variable {A B : Type u} [CommRing A] [CommRing B] [DeltaRing p A] [DeltaRing p B
 /-- The first projection of a product of prisms is flat. -/
 theorem isFlat_fst : (fst P Q).IsFlat := by
   refine isFlat_of_flat _ ?_
+  -- The projection is the localization of `A × B` at the idempotent `(1, 0)`.
   let _ : Algebra (A × B) A := (RingHom.fst A B).toAlgebra
-  let _ : Algebra (A × B) B := (RingHom.snd A B).toAlgebra
-  -- `A` is a retract of the free module `A × B`.
-  exact Module.Flat.of_retract (M := A × B) (N := A)
-    ⟨⟨fun a ↦ (a, 0), fun _ _ ↦ by simp⟩, fun r a ↦ Prod.ext rfl (mul_zero r.2).symm⟩
-    (Algebra.linearMap (A × B) A) (LinearMap.ext fun _ ↦ rfl)
+  have : IsLocalization.Away ((1, 0) : A × B) A := IsLocalization.away_fst
+  rw [fst_toRingHom, ← RingHom.algebraMap_toAlgebra (RingHom.fst A B)]
+  exact RingHom.Flat.holdsForLocalizationAway A ((1, 0) : A × B)
 
 /-- The second projection of a product of prisms is flat. -/
 theorem isFlat_snd : (snd P Q).IsFlat := by
   refine isFlat_of_flat _ ?_
-  let _ : Algebra (A × B) A := (RingHom.fst A B).toAlgebra
+  -- The projection is the localization of `A × B` at the idempotent `(0, 1)`.
   let _ : Algebra (A × B) B := (RingHom.snd A B).toAlgebra
-  -- `B` is a retract of the free module `A × B`.
-  exact Module.Flat.of_retract (M := A × B) (N := B)
-    ⟨⟨fun b ↦ (0, b), fun _ _ ↦ by simp⟩, fun r b ↦ Prod.ext (mul_zero r.1).symm rfl⟩
-    (Algebra.linearMap (A × B) B) (LinearMap.ext fun _ ↦ rfl)
+  have : IsLocalization.Away ((0, 1) : A × B) B := IsLocalization.away_snd
+  rw [snd_toRingHom, ← RingHom.algebraMap_toAlgebra (RingHom.snd A B)]
+  exact RingHom.Flat.holdsForLocalizationAway B ((0, 1) : A × B)
 
 /-- The first projection of `(A × B, I × J)` is faithfully flat exactly when `B` is zero. -/
 theorem isFaithfullyFlat_fst_iff : (fst P Q).IsFaithfullyFlat ↔ Subsingleton B := by

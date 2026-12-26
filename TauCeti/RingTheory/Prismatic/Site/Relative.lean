@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import TauCeti.CategoryTheory.Sites.InducedTopology
 public import TauCeti.RingTheory.Prismatic.Site.Basic
+import TauCeti.CategoryTheory.Comma.Over.Post
 
 /-!
 # The affine relative prismatic site
@@ -90,7 +91,7 @@ structure RelativePrismCat where
   point : R →+* prism.obj ⧸ prism.obj.prism.ideal
   /-- The homomorphism `R → B ⧸ J` is a homomorphism of `A ⧸ I`-algebras. -/
   point_comp_algebraMap : point.comp (algebraMap (A.obj ⧸ A.obj.prism.ideal) R) =
-    Prism.Hom.reduction structureMap.hom
+    Prism.Hom.reductionMap structureMap.hom
 
 namespace RelativePrismCat
 
@@ -105,7 +106,7 @@ structure Hom (X Y : RelativePrismCat A R) where
   /-- The map of prisms is a map under `(A, I)`. -/
   structureMap_comp : X.structureMap ≫ hom = Y.structureMap := by cat_disch
   /-- The map of prisms is compatible with the maps from `R`. -/
-  reduction_comp_point : (Prism.Hom.reduction hom.hom).comp X.point = Y.point
+  reductionMap_comp_point : (Prism.Hom.reductionMap hom.hom).comp X.point = Y.point
 
 /-- Bounded prisms over `(A, I)` with a map from `R` form a category. -/
 @[simps]
@@ -113,17 +114,17 @@ instance instCategory : Category (RelativePrismCat A R) where
   Hom := Hom
   id X :=
     { hom := 𝟙 X.prism
-      reduction_comp_point := by simp }
+      reductionMap_comp_point := by simp }
   comp f g :=
     { hom := f.hom ≫ g.hom
       structureMap_comp := by
         rw [← Category.assoc, f.structureMap_comp, g.structureMap_comp]
-      reduction_comp_point := by
-        rw [ObjectProperty.FullSubcategory.comp_hom, PrismCat.reduction_comp, RingHom.comp_assoc,
-          f.reduction_comp_point, g.reduction_comp_point] }
+      reductionMap_comp_point := by
+        rw [ObjectProperty.FullSubcategory.comp_hom, PrismCat.reductionMap_comp, RingHom.comp_assoc,
+          f.reductionMap_comp_point, g.reductionMap_comp_point] }
 
 attribute [reassoc (attr := simp)] Hom.structureMap_comp
-attribute [simp] Hom.reduction_comp_point
+attribute [simp] Hom.reductionMap_comp_point
 
 variable {X Y : RelativePrismCat A R}
 
@@ -134,9 +135,9 @@ theorem hom_ext {f g : X ⟶ Y} (h : f.hom = g.hom) : f = g :=
 
 /-- A morphism carries the value of `R → B ⧸ J` at `r` to the value of `R → C ⧸ K` at `r`. -/
 @[simp]
-theorem reduction_point_apply (f : X ⟶ Y) (r : R) :
-    Prism.Hom.reduction f.hom.hom (X.point r) = Y.point r :=
-  congr($(f.reduction_comp_point) r)
+theorem reductionMap_point_apply (f : X ⟶ Y) (r : R) :
+    Prism.Hom.reductionMap f.hom.hom (X.point r) = Y.point r :=
+  congr($(f.reductionMap_comp_point) r)
 
 /-- The ring homomorphism underlying a morphism is compatible with the structure maps `A → B` and
 `A → C`. -/
@@ -148,7 +149,7 @@ theorem toRingHom_comp_structureMap (f : X ⟶ Y) :
 /-- The map `R → B ⧸ J` is compatible with the maps from `A ⧸ I`. -/
 @[simp]
 theorem point_algebraMap (X : RelativePrismCat A R) (a : A.obj ⧸ A.obj.prism.ideal) :
-    X.point (algebraMap _ R a) = Prism.Hom.reduction X.structureMap.hom a :=
+    X.point (algebraMap _ R a) = Prism.Hom.reductionMap X.structureMap.hom a :=
   congr($(X.point_comp_algebraMap) a)
 
 /-- **Rigidity**: the ideal of an object `(B, J)` over `(A, I)` is `I B`. -/
@@ -163,10 +164,10 @@ def pushforward (X : RelativePrismCat A R) {B : BoundedPrismCat.{u} p} (g : X.pr
     RelativePrismCat A R where
   prism := B
   structureMap := X.structureMap ≫ g
-  point := (Prism.Hom.reduction g.hom).comp X.point
+  point := (Prism.Hom.reductionMap g.hom).comp X.point
   point_comp_algebraMap := by
     rw [RingHom.comp_assoc, X.point_comp_algebraMap, ObjectProperty.FullSubcategory.comp_hom,
-      PrismCat.reduction_comp]
+      PrismCat.reductionMap_comp]
 
 /-- The morphism from `X` to its pushforward along `g : X → B` with underlying map `g`. -/
 @[expose, simps]
@@ -174,20 +175,19 @@ def toPushforward (X : RelativePrismCat A R) {B : BoundedPrismCat.{u} p} (g : X.
     X ⟶ X.pushforward g where
   hom := g
   structureMap_comp := rfl
-  reduction_comp_point := rfl
+  reductionMap_comp_point := rfl
 
 /-- **Lifting of morphisms.** Let `f : X ⟶ Y` and `g : X ⟶ Z` be morphisms and `h` a map between the
-prisms of `Y` and `Z` with `f ≫ h = g`. Then `h` underlies a morphism `Y ⟶ Z`: both the structure
-map and the map from `R` factor through `X`. -/
+prisms of `Y` and `Z` with `f ≫ h = g`. Then `h` underlies a morphism `Y ⟶ Z`. -/
 @[expose, simps]
 def homOfComp {Z : RelativePrismCat A R} (f : X ⟶ Y) (g : X ⟶ Z) (h : Y.prism ⟶ Z.prism)
     (w : f.hom ≫ h = g.hom) : Y ⟶ Z where
   hom := h
   structureMap_comp := by
     rw [← f.structureMap_comp, Category.assoc, w, g.structureMap_comp]
-  reduction_comp_point := by
-    rw [← f.reduction_comp_point, ← RingHom.comp_assoc, ← PrismCat.reduction_comp,
-      ← ObjectProperty.FullSubcategory.comp_hom, w, g.reduction_comp_point]
+  reductionMap_comp_point := by
+    rw [← f.reductionMap_comp_point, ← RingHom.comp_assoc, ← PrismCat.reductionMap_comp,
+      ← ObjectProperty.FullSubcategory.comp_hom, w, g.reductionMap_comp_point]
 
 section Functors
 
@@ -242,11 +242,14 @@ instance isEquivalence_post_forget (X : (RelativePrismCat A R)ᵒᵖ) :
         ⟨Over.mk (X.unop.toPushforward Y.hom.unop).op,
           ⟨Over.isoMk (Iso.refl _) (Category.id_comp _)⟩⟩ }
 
+private instance isEquivalence_post_toOver_comp_forget (X : (RelativePrismCat A R)ᵒᵖ) :
+    (Over.post (X := X) (toOver A R ⋙ Over.forget (op A))).IsEquivalence := by
+  rw [toOver_comp_forget]
+  infer_instance
+
+/-- The functor from the site `(R/A)_Δ` to the slice over `(A, I)` is an equivalence on slices. -/
 instance isEquivalence_post_toOver (X : (RelativePrismCat A R)ᵒᵖ) :
     (Over.post (X := X) (toOver A R)).IsEquivalence :=
-  have (Y : (RelativePrismCat A R)ᵒᵖ) :
-      (Over.post (X := Y) (toOver A R ⋙ Over.forget (op A))).IsEquivalence :=
-    isEquivalence_post_forget A R Y
   Functor.isEquivalence_post_of_comp _ (Over.forget (op A)) X
 
 end Functors
@@ -270,7 +273,7 @@ variable {A R}
 covering sieve in the site of bounded prisms. -/
 theorem mem_flatTopology_iff {S : Sieve (op X)} : S ∈ flatTopology A R (op X) ↔
     S.functorPushforward (forget A R).op ∈ BoundedPrismCat.flatTopology p (op X.prism) :=
-  Functor.mem_inducedTopology_iff_of_isEquivalence_post
+  Functor.mem_inducedTopology_iff_of_essSurj_of_full_post
 
 /-- **Finite jointly faithfully flat families are covering**: if the maps of prisms underlying a
 finite family of morphisms out of `X` are jointly faithfully flat, the family generates a covering
@@ -308,9 +311,6 @@ theorem coverPreserving_forget :
 prisms. -/
 theorem flatTopology_eq_inducedTopology_toOver : flatTopology A R =
     (toOver A R).inducedTopology ((BoundedPrismCat.flatTopology p).over (op A)) := by
-  have (Y : (RelativePrismCat A R)ᵒᵖ) :
-      (Over.post (X := Y) (toOver A R ⋙ Over.forget (op A))).IsEquivalence :=
-    isEquivalence_post_forget A R Y
   rw [flatTopology_def, ← toOver_comp_forget, GrothendieckTopology.over_eq_inducedTopology,
     Functor.inducedTopology_comp_of_isEquivalence_post]
 
@@ -356,12 +356,16 @@ def restrict (φ : R →ₐ[A.obj ⧸ A.obj.prism.ideal] S) :
   map f :=
     { hom := f.hom
       structureMap_comp := f.structureMap_comp
-      reduction_comp_point := by rw [← RingHom.comp_assoc, f.reduction_comp_point] }
+      reductionMap_comp_point := by rw [← RingHom.comp_assoc, f.reductionMap_comp_point] }
 
 variable (φ : R →ₐ[A.obj ⧸ A.obj.prism.ideal] S)
 
 /-- Restriction does not change the underlying bounded prisms. -/
 theorem restrict_comp_forget : restrict φ ⋙ forget A R = forget A S :=
+  rfl
+
+/-- The functor `(S/A)_Δ → (R/A)_Δ` does not change the underlying bounded prisms. -/
+theorem op_restrict_comp_op_forget : (restrict φ).op ⋙ (forget A R).op = (forget A S).op :=
   rfl
 
 /-- Restriction does not change the underlying bounded prisms under `(A, I)`. -/
@@ -379,20 +383,21 @@ theorem restrict_comp (ψ : S →ₐ[A.obj ⧸ A.obj.prism.ideal] T) :
     restrict (ψ.comp φ) = restrict ψ ⋙ restrict φ :=
   rfl
 
+private instance isEquivalence_post_op_restrict_comp_op_forget (X : (RelativePrismCat A S)ᵒᵖ) :
+    (Over.post (X := X) ((restrict φ).op ⋙ (forget A R).op)).IsEquivalence := by
+  rw [op_restrict_comp_op_forget]
+  infer_instance
+
+/-- The functor `(S/A)_Δ → (R/A)_Δ` is an equivalence on slices. -/
 instance isEquivalence_post_restrict (X : (RelativePrismCat A S)ᵒᵖ) :
     (Over.post (X := X) (restrict φ).op).IsEquivalence :=
-  have (Y : (RelativePrismCat A S)ᵒᵖ) :
-      (Over.post (X := Y) ((restrict φ).op ⋙ (forget A R).op)).IsEquivalence :=
-    isEquivalence_post_forget A S Y
   Functor.isEquivalence_post_of_comp _ (forget A R).op X
 
 /-- The topology of `(S/A)_Δ` is induced from the one of `(R/A)_Δ` along restriction. -/
 theorem flatTopology_eq_inducedTopology_restrict :
     flatTopology A S = (restrict φ).op.inducedTopology (flatTopology A R) := by
-  have (Y : (RelativePrismCat A S)ᵒᵖ) :
-      (Over.post (X := Y) ((restrict φ).op ⋙ (forget A R).op)).IsEquivalence :=
-    isEquivalence_post_forget A S Y
-  exact Functor.inducedTopology_comp_of_isEquivalence_post (restrict φ).op (forget A R).op _
+  rw [flatTopology_def, flatTopology_def, ← op_restrict_comp_op_forget φ,
+    Functor.inducedTopology_comp_of_isEquivalence_post]
 
 /-- Restriction `(S/A)_Δ → (R/A)_Δ` is continuous. -/
 instance isContinuous_restrict :
@@ -429,7 +434,7 @@ variable {A}
 
 /-- For `R = A ⧸ I`, the map `R → B ⧸ J` of an object is the reduction of its structure map. -/
 theorem point_eq (X : RelativePrismCat A (A.obj ⧸ A.obj.prism.ideal)) :
-    X.point = Prism.Hom.reduction X.structureMap.hom :=
+    X.point = Prism.Hom.reductionMap X.structureMap.hom :=
   RingHom.ext X.point_algebraMap
 
 variable (A)
@@ -440,7 +445,7 @@ def isInitialBase : Limits.IsInitial (base A) :=
     (fun X ↦
       { hom := X.structureMap
         structureMap_comp := Category.id_comp _
-        reduction_comp_point := (RingHom.comp_id _).trans X.point_eq.symm })
+        reductionMap_comp_point := (RingHom.comp_id _).trans X.point_eq.symm })
     fun _ f ↦ hom_ext ((Category.id_comp _).symm.trans f.structureMap_comp)
 
 /-- **For `R = A ⧸ I` the object `(A, id, id)` is final in the site `((A ⧸ I)/A)_Δ`.** -/
@@ -457,9 +462,9 @@ instance isEquivalence_toUnder :
         have hk : X.structureMap ≫ k = Y.structureMap := Under.w g
         exact ⟨{ hom := k
                  structureMap_comp := hk
-                 reduction_comp_point := by
+                 reductionMap_comp_point := by
                   rw [X.point_eq, Y.point_eq, ← hk, ObjectProperty.FullSubcategory.comp_hom,
-                    PrismCat.reduction_comp] }, rfl⟩ }
+                    PrismCat.reductionMap_comp] }, rfl⟩ }
   essSurj :=
     { mem_essImage Y := ⟨(base A).pushforward Y.hom,
         ⟨Under.isoMk (Iso.refl _) ((Category.comp_id _).trans (Category.id_comp _))⟩⟩ }
@@ -493,8 +498,8 @@ variable (A R)
     let := X.unop.unop.point.toAlgebra
     let := Y.unop.unop.point.toAlgebra
     CommAlgCat.ofHom
-      { Prism.Hom.reduction f.unop.unop.hom.hom with
-        commutes' := reduction_point_apply f.unop.unop }
+      { Prism.Hom.reductionMap f.unop.unop.hom.hom with
+        commutes' := reductionMap_point_apply f.unop.unop }
 
 /-- The ring underlying `O` is the structure presheaf of the site of bounded prisms. -/
 theorem structurePresheaf_comp_forget₂ :
@@ -510,13 +515,30 @@ theorem reducedStructurePresheaf_comp_forget₂ :
 
 variable {A R}
 
+/-- The restriction maps of `O` are the ring homomorphisms underlying the maps of prisms. -/
+@[simp]
+theorem structurePresheaf_map_hom_apply {X Y : ((RelativePrismCat A R)ᵒᵖ)ᵒᵖ} (f : X ⟶ Y)
+    (x : (structurePresheaf A R).obj X) :
+    ((structurePresheaf A R).map f).hom x = Prism.Hom.toRingHom f.unop.unop.hom.hom x :=
+  rfl
+
+/-- The restriction maps of `Ō` are the maps `B ⧸ J → C ⧸ K` induced by the maps of prisms. -/
+@[simp]
+theorem reducedStructurePresheaf_map_hom_apply {X Y : ((RelativePrismCat A R)ᵒᵖ)ᵒᵖ} (f : X ⟶ Y)
+    (x : (reducedStructurePresheaf A R).obj X) :
+    ((reducedStructurePresheaf A R).map f).hom x =
+      Prism.Hom.reductionMap f.unop.unop.hom.hom x :=
+  rfl
+
 /-- The structure homomorphism `A → O(B, J) = B` is the structure map of the object. -/
+@[simp]
 theorem algebraMap_structurePresheaf_obj (X : ((RelativePrismCat A R)ᵒᵖ)ᵒᵖ) :
     algebraMap A.obj ((structurePresheaf A R).obj X) =
       Prism.Hom.toRingHom X.unop.unop.structureMap.hom :=
   rfl
 
 /-- The structure homomorphism `R → Ō(B, J) = B ⧸ J` is the map from `R` of the object. -/
+@[simp]
 theorem algebraMap_reducedStructurePresheaf_obj (X : ((RelativePrismCat A R)ᵒᵖ)ᵒᵖ) :
     algebraMap R ((reducedStructurePresheaf A R).obj X) = X.unop.unop.point :=
   rfl
@@ -533,7 +555,7 @@ theorem restrict_comp_structurePresheaf :
 /-- Restriction `(S/A)_Δ → (R/A)_Δ` carries the presheaf of rings `Ō` of `(R/A)_Δ` to the one of
 `(S/A)_Δ`. The `R`-algebra structures are compared by
 `TauCeti.RelativePrismCat.algebraMap_restrict_reducedStructurePresheaf`. -/
-theorem restrict_comp_reducedStructurePresheaf :
+theorem restrict_comp_reducedStructurePresheaf_comp_forget₂ :
     (restrict φ).op.op ⋙ reducedStructurePresheaf A R ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat =
       reducedStructurePresheaf A S ⋙ forget₂ (CommAlgCat.{u} S) CommRingCat :=
   rfl

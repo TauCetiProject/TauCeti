@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.RingTheory.Flat.CompletelyFlat
 public import TauCeti.RingTheory.Prismatic.Hom
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Reduction
 
 /-!
 # Flat maps of prisms
@@ -20,6 +22,9 @@ faithfully flat, `A/(p, I)`-module in degree zero (`TauCeti.DerivedDeRham.IsComp
 A map whose underlying ring homomorphism is flat, resp. faithfully flat, is flat, resp. faithfully
 flat, as a map of prisms. In particular the identity map of a prism is faithfully flat, and so is
 every map of prisms whose ring homomorphism is bijective.
+
+Since `(p, I)` lies in the Jacobson radical of `A`, a flat map of prisms is faithfully flat exactly
+when every maximal ideal of `A` generates a proper ideal of `B`.
 
 ## Main definitions
 
@@ -34,6 +39,7 @@ every map of prisms whose ring homomorphism is bijective.
   flatness of the underlying ring homomorphism suffices.
 * `TauCeti.Prism.Hom.isFaithfullyFlat_of_bijective`, `TauCeti.Prism.Hom.isFaithfullyFlat_id`:
   bijective maps, and identities, are faithfully flat.
+* `TauCeti.Prism.Hom.isFaithfullyFlat_iff_forall_isMaximal`: the criterion by maximal ideals.
 
 ## References
 
@@ -116,5 +122,25 @@ theorem isFaithfullyFlat_id (P : Prism p A) : (Hom.id P).IsFaithfullyFlat :=
 /-- The identity map of a prism is flat. -/
 theorem isFlat_id (P : Prism p A) : (Hom.id P).IsFlat :=
   (isFaithfullyFlat_id P).isFlat
+
+/-- For a map of prisms `f : (A, I) → (B, J)` and an ideal `𝔪` of `A`, one has `𝔪 B = B` as
+`A`-modules exactly when `𝔪` generates the unit ideal of `B`. -/
+theorem smul_top_module_eq_top_iff (f : Hom P Q) (𝔪 : Ideal A) :
+    𝔪 • (⊤ : Submodule A f.module) = ⊤ ↔ 𝔪.map f.toRingHom = ⊤ := by
+  let _ : Algebra A B := f.toRingHom.toAlgebra
+  -- The module structure of `f.module` is the one of the algebra structure given by `f`.
+  change 𝔪 • (⊤ : Submodule A B) = ⊤ ↔ 𝔪.map (algebraMap A B) = ⊤
+  rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_eq_top_iff]
+
+/-- A map of prisms `(A, I) → (B, J)` is faithfully flat exactly when it is flat and every maximal
+ideal of `A` generates a proper ideal of `B`. -/
+theorem isFaithfullyFlat_iff_forall_isMaximal {f : Hom P Q} : f.IsFaithfullyFlat ↔
+    f.IsFlat ∧ ∀ 𝔪 : Ideal A, 𝔪.IsMaximal → 𝔪.map f.toRingHom ≠ ⊤ := by
+  rw [isFaithfullyFlat_iff, isCompletelyFaithfullyFlatModule_iff, ← isFlat_iff]
+  refine and_congr_right fun hflat ↦ ?_
+  rw [Module.faithfullyFlat_quotient_tensorProduct_iff_of_le_jacobson
+      P.isDerivedComplete.le_jacobson,
+    and_iff_right (isCompletelyFlatModule_iff.1 (f.isFlat_iff.1 hflat)).2]
+  simp only [ne_eq, smul_top_module_eq_top_iff]
 
 end TauCeti.Prism.Hom

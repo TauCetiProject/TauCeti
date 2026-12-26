@@ -9,10 +9,20 @@ public import TauCeti.RingTheory.Prismatic.Crystalline
 public import TauCeti.RingTheory.Prismatic.Site.Relative
 
 /-!
-# Checks for the site of bounded prisms
+# Examples for the site of bounded prisms
 
-The checks of the roadmap for the site of bounded prisms and for the affine relative prismatic site
-that do not need the sheaf property of the structure presheaves.
+On the site of bounded prisms:
+
+* the two projections from a product of nonzero bounded prisms generate a covering sieve, although
+  neither of them is faithfully flat;
+* the empty sieve covers the zero prism, every sheaf of rings takes the zero prism to the zero ring,
+  and the empty family covers no other prism.
+
+On the affine relative prismatic site `(R/A)_Δ` of a bounded prism `(A, I)`:
+
+* for `R = A ⧸ I` the object `(A, id, id)` is final;
+* every object `(B, J)` has `J = I B`, and the structure presheaves take the values `B` and `B ⧸ J`;
+* restriction along the identity of `R` is the identity.
 -/
 
 public section
@@ -52,7 +62,8 @@ example [Nontrivial X.obj] [Nontrivial Y.obj] :
     fun h ↦ not_subsingleton _ ((Prism.Hom.isFaithfullyFlat_fst_iff _ _).1 h),
     fun h ↦ not_subsingleton _ ((Prism.Hom.isFaithfullyFlat_snd_iff _ _).1 h)⟩
 
-/-- The product of two copies of the prism `(ℤ_p, (p))` is such an example. -/
+/-- The first projection from the product of two copies of the prism `(ℤ_p, (p))` is not faithfully
+flat. -/
 example : ¬ (Prism.Hom.fst (Prism.padicInt (p := p)) Prism.padicInt).IsFaithfullyFlat :=
   fun h ↦ not_subsingleton ℤ_[p] ((Prism.Hom.isFaithfullyFlat_fst_iff _ _).1 h)
 

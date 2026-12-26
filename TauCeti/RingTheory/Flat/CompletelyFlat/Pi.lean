@@ -18,8 +18,8 @@ flat exactly when every factor is. It is `I`-completely faithfully flat exactly 
 product of the reductions `A/I ⊗ M i` is faithfully flat over `A/I`; no single factor has to be
 completely faithfully flat.
 
-If `I` lies in the Jacobson radical of `A`, the last condition can be tested on the maximal ideals
-of `A` itself: see `Module.faithfullyFlat_pi_quotient_tensorProduct_iff`.
+The last condition can be tested on the maximal ideals of `A` that contain `I`: see
+`Module.faithfullyFlat_pi_quotient_tensorProduct_iff`.
 
 ## Main results
 
@@ -49,8 +49,7 @@ theorem isCompletelyFlatModule_pi_iff :
     ⟨fun h i ↦ ?_, fun h ↦ .of_linearEquiv (TensorProduct.piRight A (A ⧸ I) (A ⧸ I) fun i ↦ M i)⟩
   have : Module.Flat (A ⧸ I) (∀ i, (A ⧸ I) ⊗[A] M i) :=
     .of_linearEquiv (TensorProduct.piRight A (A ⧸ I) (A ⧸ I) fun i ↦ M i).symm
-  exact .of_retract (LinearMap.single (A ⧸ I) (fun i ↦ (A ⧸ I) ⊗[A] M i) i) (LinearMap.proj i)
-    (LinearMap.proj_comp_single_same _ _ i)
+  exact .of_pi (M := fun i ↦ (A ⧸ I) ⊗[A] M i) i
 
 /-- A finite product of modules is completely faithfully flat exactly when every factor is
 completely flat and the product of the reductions is faithfully flat. -/

@@ -34,6 +34,9 @@ images agree after precomposition with a morphism `Y ⟶ P.obj Z` agree after re
 (`CategoryTheory.Over.exists_comp_eq_comp_of_flat_post`). This is the case on every slice if `D`
 has pullbacks and `P` preserves them (`CategoryTheory.Over.representablyFlat_post`), for instance
 for the base change functors `T ↦ X ×_B T`.
+
+If `H` and `G ⋙ H` induce equivalences on all slices, then so does `G`
+(`CategoryTheory.Functor.isEquivalence_post_of_comp`).
 -/
 
 public section
@@ -141,3 +144,17 @@ instance representablyFlat_post [HasPullbacks D] [PreservesLimitsOfShape Walking
   exact flat_of_preservesFiniteLimits _
 
 end CategoryTheory.Over
+
+namespace CategoryTheory.Functor
+
+variable {C D E : Type*} [Category* C] [Category* D] [Category* E] (G : C ⥤ D)
+
+/-- If `H` and `G ⋙ H` are equivalences on slices, then so is `G`. -/
+theorem isEquivalence_post_of_comp (H : D ⥤ E) [∀ Y : D, (Over.post (X := Y) H).IsEquivalence]
+    [∀ X : C, (Over.post (X := X) (G ⋙ H)).IsEquivalence] (X : C) :
+    (Over.post (X := X) G).IsEquivalence := by
+  have : (Over.post (X := X) G ⋙ Over.post (X := G.obj X) H).IsEquivalence :=
+    inferInstanceAs (Over.post (X := X) (G ⋙ H)).IsEquivalence
+  exact isEquivalence_of_comp_right _ (Over.post (X := G.obj X) H)
+
+end CategoryTheory.Functor

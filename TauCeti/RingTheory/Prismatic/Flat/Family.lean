@@ -57,21 +57,6 @@ namespace Hom
 
 open DerivedDeRham
 
-section Map
-
-variable {B : Type u} [CommRing B] [DeltaRing p B] {Q : Prism p B}
-
-/-- For a map of prisms `f : (A, I) → (B, J)` and an ideal `𝔪` of `A`, one has `𝔪 B = B` as
-`A`-modules exactly when `𝔪` generates the unit ideal of `B`. -/
-theorem smul_top_module_eq_top_iff (f : Hom P Q) (𝔪 : Ideal A) :
-    𝔪 • (⊤ : Submodule A f.module) = ⊤ ↔ 𝔪.map f.toRingHom = ⊤ := by
-  let _ : Algebra A B := f.toRingHom.toAlgebra
-  -- The module structure of `f.module` is the one of the algebra structure given by `f`.
-  change 𝔪 • (⊤ : Submodule A B) = ⊤ ↔ 𝔪.map (algebraMap A B) = ⊤
-  rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_eq_top_iff]
-
-end Map
-
 variable {ι : Type*} {B : ι → Type u} [∀ i, CommRing (B i)] [∀ i, DeltaRing p (B i)]
   {Q : ∀ i, Prism p (B i)}
 
@@ -99,7 +84,8 @@ proper ideal of some `B i`. -/
 theorem jointlyFaithfullyFlat_iff_forall_isMaximal [Finite ι] : JointlyFaithfullyFlat f ↔
     (∀ i, (f i).IsFlat) ∧ ∀ 𝔪 : Ideal A, 𝔪.IsMaximal → ∃ i, 𝔪.map (f i).toRingHom ≠ ⊤ := by
   refine and_congr_right fun hflat ↦ ?_
-  rw [Module.faithfullyFlat_pi_quotient_tensorProduct_iff P.isDerivedComplete.le_jacobson,
+  rw [Module.faithfullyFlat_pi_quotient_tensorProduct_iff_of_le_jacobson
+      P.isDerivedComplete.le_jacobson,
     and_iff_right fun i ↦ (isCompletelyFlatModule_iff.1 ((f i).isFlat_iff.1 (hflat i))).2]
   simp only [ne_eq, smul_top_module_eq_top_iff]
 
@@ -138,30 +124,15 @@ theorem jointlyFaithfullyFlat_iff_of_isEmpty [IsEmpty ι] :
   obtain ⟨𝔪, h𝔪⟩ := Ideal.exists_maximal A
   exact h 𝔪 h𝔪
 
-/-- A map of prisms `(A, I) → (B, J)` is faithfully flat exactly when it is flat and every maximal
-ideal of `A` generates a proper ideal of `B`. -/
-theorem isFaithfullyFlat_iff_forall_isMaximal {B : Type u} [CommRing B] [DeltaRing p B]
-    {Q : Prism p B} {f : Hom P Q} : f.IsFaithfullyFlat ↔
-      f.IsFlat ∧ ∀ 𝔪 : Ideal A, 𝔪.IsMaximal → 𝔪.map f.toRingHom ≠ ⊤ := by
-  rw [isFaithfullyFlat_iff, isCompletelyFaithfullyFlatModule_iff, ← isFlat_iff]
-  refine and_congr_right fun hflat ↦ ?_
-  let e := LinearEquiv.funUnique Unit (A ⧸ Ideal.span {(p : A)} ⊔ P.ideal)
-    ((A ⧸ Ideal.span {(p : A)} ⊔ P.ideal) ⊗[A] f.module)
-  have h := Module.faithfullyFlat_pi_quotient_tensorProduct_iff (ι := Unit) (M := fun _ ↦ f.module)
-    P.isDerivedComplete.le_jacobson
-  rw [and_iff_right fun _ ↦ (isCompletelyFlatModule_iff.1 (f.isFlat_iff.1 hflat)).2] at h
-  simp only [ne_eq, smul_top_module_eq_top_iff, exists_const] at h
-  refine ⟨fun hff ↦ h.1 (.of_linearEquiv _ _ e), fun hmax ↦ ?_⟩
-  have : Module.FaithfullyFlat (A ⧸ Ideal.span {(p : A)} ⊔ P.ideal)
-      (Unit → (A ⧸ Ideal.span {(p : A)} ⊔ P.ideal) ⊗[A] f.module) := h.2 hmax
-  exact .of_linearEquiv _ _ e.symm
-
 /-- A family with one member is jointly faithfully flat exactly when that member is faithfully
 flat. -/
 theorem jointlyFaithfullyFlat_iff_of_unique [Unique ι] :
     JointlyFaithfullyFlat f ↔ (f default).IsFaithfullyFlat := by
-  rw [jointlyFaithfullyFlat_iff_forall_isMaximal, isFaithfullyFlat_iff_forall_isMaximal]
-  simp only [Unique.forall_iff, Unique.exists_iff]
+  rw [jointlyFaithfullyFlat_iff, isFaithfullyFlat_iff, isCompletelyFaithfullyFlatModule_iff,
+    Unique.forall_iff, ← isFlat_iff]
+  let e := LinearEquiv.piUnique (A ⧸ Ideal.span {(p : A)} ⊔ P.ideal)
+    fun i ↦ (A ⧸ Ideal.span {(p : A)} ⊔ P.ideal) ⊗[A] (f i).module
+  exact and_congr_right fun _ ↦ ⟨fun _ ↦ .of_linearEquiv _ _ e.symm, fun _ ↦ .of_linearEquiv _ _ e⟩
 
 /-- A finite family of flat maps of prisms with a faithfully flat member is jointly faithfully
 flat. -/

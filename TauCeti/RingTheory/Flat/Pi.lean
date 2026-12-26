@@ -35,6 +35,7 @@ factors may all fail to be faithfully flat.
 ## Main results
 
 * `Module.Flat.pi`: a finite product of flat modules is flat.
+* `Module.Flat.of_pi`: every factor of a flat product is flat.
 * `Module.Flat.prod`: the product `N × P` of two flat modules is flat.
 * `Module.Flat.pi_of_isCoherentRing`: over a coherent ring, an arbitrary product of flat modules is
   flat.
@@ -76,6 +77,13 @@ dropped; over a coherent ring see `Module.Flat.pi_of_isCoherentRing`. -/
 instance Flat.pi [Finite ι] [∀ i, Flat R (M i)] : Flat R (∀ i, M i) := by
   have := Fintype.ofFinite ι
   exact Flat.of_linearEquiv (DirectSum.linearEquivFunOnFintype R ι M).symm
+
+/-- **Every factor of a flat product is flat.** No finiteness of the index is needed. -/
+theorem Flat.of_pi [Flat R (∀ i, M i)] (i : ι) : Flat R (M i) := by
+  classical
+  -- The factor `M i` is a retract of the product.
+  exact .of_retract (LinearMap.single R M i) (LinearMap.proj i)
+    (LinearMap.proj_comp_single_same R M i)
 
 /-- The product of two flat modules is flat. -/
 instance Flat.prod {N P : Type*} [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
