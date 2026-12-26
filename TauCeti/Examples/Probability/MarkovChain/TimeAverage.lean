@@ -70,12 +70,9 @@ variable (π : Measure S) [IsProbabilityMeasure π]
 
 -- The kernel all of whose rows are `π` has spectral gap `1` when some function has nonzero
 -- variance.
-example (h : ∃ f : S → ℝ, Var[f; π] ≠ 0) : (Kernel.const S π).spectralGap π = 1 := by
-  obtain ⟨f, hf⟩ := h
-  refine le_antisymm ?_ (Kernel.le_spectralGap ⟨f, hf⟩ fun g hg => ?_)
-  · simpa [hf] using
-      Kernel.spectralGap_le_dirichletForm_div_variance (κ := Kernel.const S π) hf
-  · rw [Kernel.dirichletForm_const_kernel, div_self hg]
+example (h : ∃ f : S → ℝ, Var[f; π] ≠ 0) : (Kernel.const S π).spectralGap π = 1 :=
+  Kernel.spectralGap_eq_of_dirichletForm_eq_mul_variance h fun f => by
+    rw [Kernel.dirichletForm_const_kernel, one_mul]
 
 -- For independent draws the centred sum has second moment `t Var_π f`, half of the bound
 -- `2 t Var_π f / γ` with `γ = 1`.

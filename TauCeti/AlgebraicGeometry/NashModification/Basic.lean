@@ -41,8 +41,10 @@ closure of `σ_U(U)`, by the general `AlgebraicGeometry.Scheme.Hom.isReduced_ima
 `AlgebraicGeometry.Scheme.Hom.range_imageι_of_isReduced`; moreover the part over `U` is dense in
 it, and it does not change when `U` is replaced by a smaller open that is still dense in `U`
 (`AlgebraicGeometry.Scheme.Modules.ker_nashModificationSection_of_le`, which needs only that the
-smaller open is scheme-theoretically dense). When `F` is of finite type, `π_N` is proper, so for
-dense reduced `U` it is a modification of `X`.
+smaller open is scheme-theoretically dense). For the density of the part over `U` it is enough that
+the morphism `U ⟶ N(X, F, r, U)` is dominant, which also holds when the inclusion of `U` into `X` is
+quasi-compact. When `F` is of finite type, `π_N` is proper, so for dense `U` with
+`U ⟶ N(X, F, r, U)` dominant it is a modification of `X`.
 
 If `s` is a section of `G(r, F) ⟶ X`, then `U.ι ≫ s = σ_U`, so `N(X, F, r, U)` lies in the closed
 subscheme `s(X)` of `G(r, F)`, and `π_N` is a closed immersion. If `U` is scheme-theoretically dense
@@ -72,11 +74,14 @@ isomorphism if `F` itself is finite locally free of rank `r` on all of `X`.
   `U ⟶ G(r, F)` over the inclusion of `U`.
 * `AlgebraicGeometry.Scheme.Modules.isProper_nashModificationToBase`: `π_N` is proper when `F` is
   of finite type.
-* `AlgebraicGeometry.Scheme.Modules.dense_preimage_nashModificationToBase`: for reduced `U`, the
-  part of `N(X, F, r, U)` over `U` is dense.
+* `AlgebraicGeometry.Scheme.Modules.dense_preimage_nashModificationToBase`: the part of
+  `N(X, F, r, U)` over `U` is dense if `U ⟶ N(X, F, r, U)` is dominant, for instance if `U` is
+  reduced or its inclusion into `X` is quasi-compact.
 * `AlgebraicGeometry.Scheme.Modules.witness_nashModificationToBase` and
-  `AlgebraicGeometry.Scheme.Modules.isModification_nashModificationToBase`: for a dense reduced
-  `U`, the projection `π_N` is a modification with witness `U`.
+  `AlgebraicGeometry.Scheme.Modules.isModification_nashModificationToBase`: if `U` is dense in
+  `X` and `U ⟶ N(X, F, r, U)` is dominant, for instance if `U` is also reduced or quasi-compact in
+  `X`, then `U` is a modification witness for `π_N`, and `π_N` is a modification when `F` is of
+  finite type.
 * `AlgebraicGeometry.Scheme.Modules.ker_nashModificationSection_of_le`: independence of the open.
 * `AlgebraicGeometry.Scheme.Modules.isIso_nashModificationToBase_of_eq_top`: if `F` is finite
   locally free of rank `r` on `X`, the Nash modification along `U = X` is `X`.
@@ -275,8 +280,10 @@ theorem isIso_nashModificationToBase_of_eq_top (hU : U = ⊤) :
   exact IsZariskiLocalAtTarget.of_iSup_eq_top (fun _ : Unit ↦ (⊤ : X.Opens)) (by simp)
     fun _ ↦ (MorphismProperty.isomorphisms.iff _).mpr inferInstance
 
-/-- The part of the Nash modification over a reduced open `U` is dense in it. -/
-theorem dense_preimage_nashModificationToBase [IsReduced U] :
+/-- The part of the Nash modification over `U` is dense in it if `U ⟶ N(X, F, r, U)` is dominant,
+for instance if `U` is reduced or its inclusion into `X` is quasi-compact. -/
+theorem dense_preimage_nashModificationToBase
+    [IsDominant (toNashModification F r U hF hr)] :
     Dense (nashModificationToBase F r U hF hr ⁻¹ᵁ U : Set (nashModification F r U hF hr)) := by
   refine (toNashModification F r U hF hr).denseRange.mono ?_
   rintro _ ⟨x, rfl⟩
@@ -284,17 +291,20 @@ theorem dense_preimage_nashModificationToBase [IsReduced U] :
     toNashModification_nashModificationToBase]
   exact x.property
 
-/-- If the open `U` is dense and reduced, it is a modification witness for the projection of the
-Nash modification: `U` and its preimage are dense, and the projection is an isomorphism over
-`U`. -/
-theorem witness_nashModificationToBase [IsReduced U] (hU : Dense (U : Set X)) :
+/-- If the open `U` is dense, and reduced or quasi-compact in `X`, it is a modification witness for
+the projection of the Nash modification: `U` and its preimage are dense, and the projection is an
+isomorphism over `U`. -/
+theorem witness_nashModificationToBase [IsDominant (toNashModification F r U hF hr)]
+    (hU : Dense (U : Set X)) :
     IsModification.Witness (nashModificationToBase F r U hF hr) U :=
   ⟨hU, dense_preimage_nashModificationToBase F r U hF hr, inferInstance⟩
 
 /-- **The Nash modification is a modification.** For a quasi-coherent sheaf of finite type and a
-dense reduced open `U`, the projection of the Nash modification along `U` is a modification. -/
-theorem isModification_nashModificationToBase [F.IsFiniteType] [IsReduced U]
-    (hU : Dense (U : Set X)) : IsModification (nashModificationToBase F r U hF hr) :=
+dense open `U`, reduced or quasi-compact in `X`, the projection of the Nash modification along `U`
+is a modification. -/
+theorem isModification_nashModificationToBase [F.IsFiniteType]
+    [IsDominant (toNashModification F r U hF hr)] (hU : Dense (U : Set X)) :
+    IsModification (nashModificationToBase F r U hF hr) :=
   .of_witness _ (witness_nashModificationToBase F r U hF hr hU)
 
 /-- The Nash modification along the empty open is empty. -/

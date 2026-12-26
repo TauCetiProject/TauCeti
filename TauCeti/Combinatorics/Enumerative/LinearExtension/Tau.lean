@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.Group.End
 public import TauCeti.Combinatorics.Enumerative.LinearExtension.Basic
+import Mathlib.Algebra.Group.Action.End
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.GroupTheory.Perm.Support.Disjoint
 import Mathlib.Order.SuccPred.Nat
+import TauCeti.Algebra.Group.Action.List
 import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
 import TauCeti.Logic.Equiv.Basic
 
@@ -42,6 +44,9 @@ partial order this is the condition that they are incomparable
 * `TauCeti.LinExt.tau_comm`: `τ_i` and `τ_j` commute for `i + 1 < j`.
 * `TauCeti.LinExt.exists_foldl_tau_eq`: any two linear extensions are related by a word in
   the `τ_i`.
+* `OrderIso.linExtCongr_tau`: order isomorphisms commute with `τ_i`.
+* `TauCeti.LinExt.dualEquiv_tau`: reversing the words turns `τ_i` into `τ_(n-2-i)` for the opposite
+  order.
 
 ## References
 
@@ -55,7 +60,9 @@ partial order this is the condition that they are incomparable
   `EnumerativeCombinatorics.tauAct`,
   `EnumerativeCombinatorics.exists_tauSwap_labelFn_eq_aux`,
   `EnumerativeCombinatorics.tauSwap_tauSwap`, `EnumerativeCombinatorics.tauSwap_comm` and
-  `EnumerativeCombinatorics.tauPerm`, stated there for label functions `P → ℕ`.
+  `EnumerativeCombinatorics.tauPerm`, stated there for label functions `P → ℕ`. The effect of
+  reversing the words is `EnumerativeCombinatorics.tauSwap_dualLabel` of
+  `EnumerativeCombinatorics/Poset/Promotion/EvacuationWord.lean` in the same project.
 -/
 
 public section
@@ -194,6 +201,29 @@ theorem commute_tauPerm {i j : ℕ} (hij : i + 1 < j) : Commute (tauPerm P n i) 
   ext1 w
   simp [w.tau_comm hij]
 
+/-- Applying the operators `τ_i` for the letters `i` of a word from left to right is the inverse of
+the product of the permutations `τ_i`, as the product applies its last factor first. -/
+theorem foldl_tau (w : LinExt P n) (l : List ℕ) :
+    l.foldl tau w = ((l.map (tauPerm P n)).prod)⁻¹ w := by
+  simpa [List.foldl_map] using ((l.map (tauPerm P n)).inv_prod_smul w).symm
+
+/-- Reversing the words turns `τ_i` into the operator `τ_(n-2-i)` for the opposite order. -/
+theorem dualEquiv_tau (w : LinExt P n) {i : ℕ} (hi : i + 1 < n) :
+    dualEquiv P n (w.tau i) = (dualEquiv P n w).tau (n - 2 - i) := by
+  have hi' : n - 2 - i + 1 < n := by omega
+  have h₁ : (⟨n - 2 - i, by omega⟩ : Fin n) = Fin.rev ⟨i + 1, hi⟩ := by
+    simp only [Fin.ext_iff, Fin.val_rev]; omega
+  have h₂ : (⟨n - 2 - i + 1, hi'⟩ : Fin n) = Fin.rev ⟨i, by omega⟩ := by
+    simp only [Fin.ext_iff, Fin.val_rev]; omega
+  by_cases hlt : w.val ⟨i, by omega⟩ < w.val ⟨i + 1, hi⟩
+  · rw [w.tau_of_lt hi hlt, tau_of_lt _ hi' (by simpa [h₁, h₂] using hlt)]
+  · have hlt' : ¬ (dualEquiv P n w).val ⟨n - 2 - i, by omega⟩ <
+        (dualEquiv P n w).val ⟨n - 2 - i + 1, hi'⟩ := by simpa [h₁, h₂] using hlt
+    refine Subtype.ext (Equiv.ext fun a => ?_)
+    obtain ⟨a, rfl⟩ := Fin.rev_surjective a
+    simp [w.val_tau_of_not_lt hi hlt, val_tau_of_not_lt _ hi' hlt', h₁, h₂,
+      Fin.rev_injective.swap_apply, swap_comm]
+
 /-- **Any two linear extensions are related by a word in the `τ_i`**, whose letters are applied from
 left to right. -/
 theorem exists_foldl_tau_eq (w v : LinExt P n) : ∃ l : List ℕ, l.foldl tau w = v := by
@@ -218,3 +248,30 @@ theorem exists_foldl_tau_eq (w v : LinExt P n) : ∃ l : List ℕ, l.foldl tau w
 end LinExt
 
 end TauCeti
+
+namespace OrderIso
+
+open TauCeti
+
+variable {P Q : Type*} [Preorder P] [Preorder Q] {n : ℕ}
+
+/-- The operators `τ_i` are natural: an order isomorphism carries those of `P` to those of `Q`. -/
+@[simp]
+theorem linExtCongr_tau (e : P ≃o Q) (w : LinExt P n) (i : ℕ) :
+    e.linExtCongr n (w.tau i) = (e.linExtCongr n w).tau i := by
+  rcases lt_or_ge (i + 1) n with hi | hi
+  · by_cases hlt : w.val ⟨i, by omega⟩ < w.val ⟨i + 1, hi⟩
+    · rw [w.tau_of_lt hi hlt, LinExt.tau_of_lt _ hi (by simpa using hlt)]
+    · refine Subtype.ext (Equiv.ext fun a => ?_)
+      have hlt' : ¬ (e.linExtCongr n w).val ⟨i, by omega⟩ <
+          (e.linExtCongr n w).val ⟨i + 1, hi⟩ := by simpa using hlt
+      simp [w.val_tau_of_not_lt hi hlt, LinExt.val_tau_of_not_lt _ hi hlt']
+  · simp [hi]
+
+/-- An order isomorphism commutes with every word in the operators `τ_i`. -/
+@[simp]
+theorem linExtCongr_foldl_tau (e : P ≃o Q) (w : LinExt P n) (l : List ℕ) :
+    e.linExtCongr n (l.foldl LinExt.tau w) = l.foldl LinExt.tau (e.linExtCongr n w) :=
+  (List.foldl_hom _ fun w i => (e.linExtCongr_tau w i).symm).symm
+
+end OrderIso
