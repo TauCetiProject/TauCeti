@@ -248,8 +248,8 @@ def codiscrete : CommHopfAlgebroid k B (B ⊗[k] B) where
   source := includeLeft
   target := includeRight
   counit := Algebra.TensorProduct.lmul' k
-  comul := Algebra.TensorProduct.lift ((Pushout.inl _ _).comp includeLeft)
-    ((Pushout.inr _ _).comp includeRight) fun _ _ ↦ .all _ _
+  comul := Algebra.TensorProduct.productMap ((Pushout.inl _ _).comp includeLeft)
+    ((Pushout.inr _ _).comp includeRight)
   antipode := (Algebra.TensorProduct.comm k B B).toAlgHom
   counit_comp_source := by ext; simp
   counit_comp_target := by ext; simp
@@ -262,7 +262,7 @@ def codiscrete : CommHopfAlgebroid k B (B ⊗[k] B) where
   lift_id_counit_comp_comul := by
     apply Algebra.TensorProduct.ext <;> ext a <;> simp
   coassoc := by
-    apply Algebra.TensorProduct.ext <;> ext a <;> simp [_root_.mul_assoc]
+    apply Algebra.TensorProduct.ext <;> ext a <;> simp [← Algebra.TensorProduct.one_def]
   lift_id_antipode_comp_comul := by
     apply Algebra.TensorProduct.ext <;> ext a <;> simp
   lift_antipode_id_comp_comul := by
@@ -282,10 +282,9 @@ theorem codiscrete_antipode :
     (codiscrete k B).antipode = (Algebra.TensorProduct.comm k B B).toAlgHom := (rfl)
 
 theorem codiscrete_comul :
-    (codiscrete k B).comul = Algebra.TensorProduct.lift
+    (codiscrete k B).comul = Algebra.TensorProduct.productMap
       ((Pushout.inl (codiscrete k B).target (codiscrete k B).source).comp includeLeft)
-      ((Pushout.inr (codiscrete k B).target (codiscrete k B).source).comp includeRight)
-      fun _ _ ↦ .all _ _ :=
+      ((Pushout.inr (codiscrete k B).target (codiscrete k B).source).comp includeRight) :=
   (rfl)
 
 @[simp]
@@ -293,8 +292,9 @@ theorem codiscrete_comul_tmul (a b : B) :
     (codiscrete k B).comul (a ⊗ₜ b) =
       Pushout.inl (codiscrete k B).target (codiscrete k B).source (a ⊗ₜ 1) *
         Pushout.inr (codiscrete k B).target (codiscrete k B).source (1 ⊗ₜ b) := by
-  rw [codiscrete_comul, Algebra.TensorProduct.lift_tmul, AlgHom.comp_apply, AlgHom.comp_apply,
-    Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply]
+  rw [codiscrete_comul, Algebra.TensorProduct.productMap_apply_tmul, AlgHom.comp_apply,
+    AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply,
+    Algebra.TensorProduct.includeRight_apply]
 
 variable {k B}
 
@@ -310,9 +310,9 @@ theorem codiscrete_hom_ext {R : Type*} [CommRing R] [Algebra k R] {g h : B ⊗[k
 theorem exists_codiscrete_comp_eq {R : Type*} [CommRing R] [Algebra k R] (x y : B →ₐ[k] R) :
     ∃ g : B ⊗[k] B →ₐ[k] R,
       g.comp (codiscrete k B).source = x ∧ g.comp (codiscrete k B).target = y :=
-  ⟨Algebra.TensorProduct.lift x y fun _ _ ↦ .all _ _,
-    by rw [codiscrete_source, Algebra.TensorProduct.lift_comp_includeLeft],
-    by rw [codiscrete_target, Algebra.TensorProduct.lift_comp_includeRight']⟩
+  ⟨Algebra.TensorProduct.productMap x y,
+    by rw [codiscrete_source, Algebra.TensorProduct.productMap_left],
+    by rw [codiscrete_target, Algebra.TensorProduct.productMap_right]⟩
 
 /-- Between two points of `S × S` there is exactly one arrow. -/
 instance {R : (CommAlgCat.{v} k)ᵒᵖᵒᵖ} (x y : (codiscrete k B).toGroupoidObject.Fiber R) :
