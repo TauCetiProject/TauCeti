@@ -248,7 +248,7 @@ theorem _root_.Nat.higherOrderEuler_one (n : ℕ) :
   rw [higherOrderEuler_def, binomialPow_one (constantCoeff_eulerZeroPowerSeries K),
     ← map_eulerZeroPowerSeries ℚ (algebraMap ℚ K), appellPolynomial_map]
   congr 1
-  rw [Polynomial.euler_eq_sum_eval_zero, appellPolynomial_def]
+  rw [Polynomial.euler_eq_sum_eval_zero, appellPolynomial_eq_sum]
   refine sum_congr rfl fun k _ ↦ ?_
   rw [coeff_eulerZeroPowerSeries, Algebra.algebraMap_self_apply, Nat.cast_mul, mul_assoc,
     mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr k.factorial_ne_zero)]
