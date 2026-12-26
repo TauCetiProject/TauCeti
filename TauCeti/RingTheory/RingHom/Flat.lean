@@ -34,7 +34,8 @@ containing any prescribed finite sets (`RingHom.Flat.of_forall_finite_exists_res
 
 A map into a finite product is flat iff each of its components is (`TauCeti.flat_pi_iff`,
 with `RingHom.Flat.of_pi` for any index type); the underlying identification with flatness of
-the product module is `TauCeti.flat_pi_iff_module`.
+the product module is `TauCeti.flat_pi_iff_module`. The projections of a product of two rings are
+flat (`RingHom.Flat.fst`, `RingHom.Flat.snd`).
 
 A flat module over `A` on which `S` acts through a flat ring map `S →+* A` is flat over `S`
 (`Module.Flat.of_flat_of_smul_eq`), again without an `Algebra S A` instance.
@@ -135,6 +136,20 @@ theorem Flat.of_pi {ι : Type*} {A : Type*} {B : ι → Type*} [CommRing A] [∀
   have := (TauCeti.flat_pi_iff_module f).mp h
   rw [← RingHom.algebraMap_toAlgebra (f i), RingHom.flat_algebraMap_iff]
   exact Module.Flat.of_pi i
+
+/-- The first projection of a product of two commutative rings is flat. -/
+theorem Flat.fst (A B : Type*) [CommRing A] [CommRing B] : (RingHom.fst A B).Flat := by
+  -- The projection is the localization of `A × B` at the idempotent `(1, 0)`.
+  let _ : Algebra (A × B) A := (RingHom.fst A B).toAlgebra
+  have : IsLocalization.Away ((1, 0) : A × B) A := IsLocalization.away_fst
+  exact IsLocalization.flat A (Submonoid.powers ((1, 0) : A × B))
+
+/-- The second projection of a product of two commutative rings is flat. -/
+theorem Flat.snd (A B : Type*) [CommRing A] [CommRing B] : (RingHom.snd A B).Flat := by
+  -- The projection is the localization of `A × B` at the idempotent `(0, 1)`.
+  let _ : Algebra (A × B) B := (RingHom.snd A B).toAlgebra
+  have : IsLocalization.Away ((0, 1) : A × B) B := IsLocalization.away_snd
+  exact IsLocalization.flat B (Submonoid.powers ((0, 1) : A × B))
 
 end RingHom
 

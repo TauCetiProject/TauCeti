@@ -51,9 +51,9 @@ site of a formal scheme that is not affine is not treated here.
 * `TauCeti.RelativePrismCat.ofArrows_mem_flatTopology`: finite jointly faithfully flat families
   generate covering sieves.
 * `TauCeti.RelativePrismCat.flatTopology_eq_inducedTopology_toOver`,
-  `TauCeti.RelativePrismCat.flatTopology_eq_inducedTopology_restrict`: the topology is also induced
-  along the functors to the slice and along restriction, so these functors preserve covers, are
-  continuous and are cocontinuous.
+  `TauCeti.RelativePrismCat.flatTopology_eq_inducedTopology_restrict_op`: the topology is also
+  induced along the functors to the slice and along restriction, so these functors preserve covers,
+  are continuous and are cocontinuous.
 * `TauCeti.RelativePrismCat.isInitialBase`: `(A, id, id)` is initial for `R = A ⧸ I`, hence final
   in the site.
 * `TauCeti.RelativePrismCat.isEquivalence_toUnder`: for `R = A ⧸ I` the category is the category of
@@ -208,9 +208,8 @@ def toUnder : RelativePrismCat A R ⥤ Under A where
 /-- The functor from the site `(R/A)_Δ` to the slice over `(A, I)` of the site of bounded prisms,
 which forgets the map from `R`. -/
 @[expose, simps!]
-def toOver : (RelativePrismCat A R)ᵒᵖ ⥤ Over (op A) where
-  obj X := Over.mk X.unop.structureMap.op
-  map f := Over.homMk f.unop.hom.op (congrArg Quiver.Hom.op f.unop.structureMap_comp)
+def toOver : (RelativePrismCat A R)ᵒᵖ ⥤ Over (op A) :=
+  (toUnder A R).op ⋙ (Over.opEquivOpUnder A).inverse
 
 /-- Forgetting first the map from `R` and then the structure map is the forgetful functor. -/
 theorem toUnder_comp_forget : toUnder A R ⋙ Under.forget A = forget A R :=
@@ -229,7 +228,7 @@ instance faithful_toUnder : (toUnder A R).Faithful where
 /-- The forgetful functor from the site `(R/A)_Δ` to the site of bounded prisms is an equivalence on
 slices: a map of bounded prisms out of the prism of an object lifts uniquely to a morphism out of
 this object. -/
-instance isEquivalence_post_forget (X : (RelativePrismCat A R)ᵒᵖ) :
+instance isEquivalence_post_forget_op (X : (RelativePrismCat A R)ᵒᵖ) :
     (Over.post (X := X) (forget A R).op).IsEquivalence where
   full :=
     { map_surjective {Y Z} g :=
@@ -293,17 +292,17 @@ variable (A R)
 
 /-- The forgetful functor from `(R/A)_Δ` to the site of bounded prisms is continuous: sheaves on
 bounded prisms restrict to sheaves on `(R/A)_Δ`. -/
-instance isContinuous_forget :
+instance isContinuous_forget_op :
     (forget A R).op.IsContinuous (flatTopology A R) (BoundedPrismCat.flatTopology p) :=
   inferInstanceAs ((forget A R).op.IsContinuous ((forget A R).op.inducedTopology _) _)
 
 /-- The forgetful functor from `(R/A)_Δ` to the site of bounded prisms is cocontinuous. -/
-instance isCocontinuous_forget :
+instance isCocontinuous_forget_op :
     (forget A R).op.IsCocontinuous (flatTopology A R) (BoundedPrismCat.flatTopology p) :=
   inferInstanceAs ((forget A R).op.IsCocontinuous ((forget A R).op.inducedTopology _) _)
 
 /-- The forgetful functor from `(R/A)_Δ` to the site of bounded prisms preserves covers. -/
-theorem coverPreserving_forget :
+theorem coverPreserving_forget_op :
     CoverPreserving (flatTopology A R) (BoundedPrismCat.flatTopology p) (forget A R).op :=
   .of_isContinuous _ _ _
 
@@ -389,30 +388,30 @@ private instance isEquivalence_post_op_restrict_comp_op_forget (X : (RelativePri
   infer_instance
 
 /-- The functor `(S/A)_Δ → (R/A)_Δ` is an equivalence on slices. -/
-instance isEquivalence_post_restrict (X : (RelativePrismCat A S)ᵒᵖ) :
+instance isEquivalence_post_restrict_op (X : (RelativePrismCat A S)ᵒᵖ) :
     (Over.post (X := X) (restrict φ).op).IsEquivalence :=
   Functor.isEquivalence_post_of_comp _ (forget A R).op X
 
 /-- The topology of `(S/A)_Δ` is induced from the one of `(R/A)_Δ` along restriction. -/
-theorem flatTopology_eq_inducedTopology_restrict :
+theorem flatTopology_eq_inducedTopology_restrict_op :
     flatTopology A S = (restrict φ).op.inducedTopology (flatTopology A R) := by
   rw [flatTopology_def, flatTopology_def, ← op_restrict_comp_op_forget φ,
     Functor.inducedTopology_comp_of_essSurj_of_full_post]
 
 /-- Restriction `(S/A)_Δ → (R/A)_Δ` is continuous. -/
-instance isContinuous_restrict :
+instance isContinuous_restrict_op :
     (restrict φ).op.IsContinuous (flatTopology A S) (flatTopology A R) := by
-  rw [flatTopology_eq_inducedTopology_restrict φ]
+  rw [flatTopology_eq_inducedTopology_restrict_op φ]
   infer_instance
 
 /-- Restriction `(S/A)_Δ → (R/A)_Δ` is cocontinuous, so it induces a morphism of topoi. -/
-instance isCocontinuous_restrict :
+instance isCocontinuous_restrict_op :
     (restrict φ).op.IsCocontinuous (flatTopology A S) (flatTopology A R) := by
-  rw [flatTopology_eq_inducedTopology_restrict φ]
+  rw [flatTopology_eq_inducedTopology_restrict_op φ]
   infer_instance
 
 /-- Restriction `(S/A)_Δ → (R/A)_Δ` preserves covers. -/
-theorem coverPreserving_restrict :
+theorem coverPreserving_restrict_op :
     CoverPreserving (flatTopology A S) (flatTopology A R) (restrict φ).op :=
   .of_isContinuous _ _ _
 

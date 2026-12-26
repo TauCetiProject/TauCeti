@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import TauCeti.RingTheory.Flat.CompletelyFlat
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Pi
-import TauCeti.RingTheory.Flat.Pi
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Reduction
 
 /-!
 # Complete flatness of a finite product of modules
@@ -42,14 +41,9 @@ variable {A : Type u} [CommRing A] {I : Ideal A} {ι : Type} [Finite ι] {M : ι
 theorem isCompletelyFlatModule_pi_iff :
     IsCompletelyFlatModule A I (ModuleCat.of A (∀ i, M i)) ↔
       ∀ i, IsCompletelyFlatModule A I (M i) := by
-  classical
-  have := Fintype.ofFinite ι
   simp only [isCompletelyFlatModule_iff, forall_and, ModuleCat.isZero_Tor_pi_iff]
-  refine and_congr ⟨fun h i n hn ↦ h n hn i, fun h n hn i ↦ h i n hn⟩
-    ⟨fun h i ↦ ?_, fun h ↦ .of_linearEquiv (TensorProduct.piRight A (A ⧸ I) (A ⧸ I) fun i ↦ M i)⟩
-  have : Module.Flat (A ⧸ I) (∀ i, (A ⧸ I) ⊗[A] M i) :=
-    .of_linearEquiv (TensorProduct.piRight A (A ⧸ I) (A ⧸ I) fun i ↦ M i).symm
-  exact .of_pi (M := fun i ↦ (A ⧸ I) ⊗[A] M i) i
+  exact and_congr ⟨fun h i n hn ↦ h n hn i, fun h n hn i ↦ h i n hn⟩
+    Module.flat_quotient_tensorProduct_pi_iff
 
 /-- A finite product of modules is completely faithfully flat exactly when every factor is
 completely flat and the product of the reductions is faithfully flat. -/
@@ -57,10 +51,7 @@ theorem isCompletelyFaithfullyFlatModule_pi_iff :
     IsCompletelyFaithfullyFlatModule A I (ModuleCat.of A (∀ i, M i)) ↔
       (∀ i, IsCompletelyFlatModule A I (M i)) ∧
         Module.FaithfullyFlat (A ⧸ I) (∀ i, (A ⧸ I) ⊗[A] M i) := by
-  classical
-  have := Fintype.ofFinite ι
   rw [isCompletelyFaithfullyFlatModule_iff, isCompletelyFlatModule_pi_iff]
-  let e := TensorProduct.piRight A (A ⧸ I) (A ⧸ I) fun i ↦ M i
-  exact and_congr_right fun _ ↦ ⟨fun h ↦ .of_linearEquiv _ _ e.symm, fun h ↦ .of_linearEquiv _ _ e⟩
+  exact and_congr_right fun _ ↦ Module.faithfullyFlat_quotient_tensorProduct_pi_iff
 
 end TauCeti.DerivedDeRham

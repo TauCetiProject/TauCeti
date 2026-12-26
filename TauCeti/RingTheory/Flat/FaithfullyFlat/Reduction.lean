@@ -24,6 +24,9 @@ all maximal ideals of `A`.
 
 ## Main results
 
+* `Module.flat_quotient_tensorProduct_pi_iff`,
+  `Module.faithfullyFlat_quotient_tensorProduct_pi_iff`: flatness and faithful flatness of
+  `A/I ⊗ ∏ i, M i` in terms of the reductions `A/I ⊗ M i`.
 * `Module.faithfullyFlat_quotient_tensorProduct_iff`,
   `Module.faithfullyFlat_pi_quotient_tensorProduct_iff`: the criterion by the maximal ideals that
   contain `I`, for one module and for a finite product.
@@ -74,6 +77,26 @@ end Single
 
 variable {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)] [∀ i, Module A (M i)]
 
+/-- The reduction `A/I ⊗ ∏ i, M i` of a finite product of `A`-modules is flat over `A/I` exactly
+when every reduction `A/I ⊗ M i` is. -/
+theorem flat_quotient_tensorProduct_pi_iff :
+    Flat (A ⧸ I) ((A ⧸ I) ⊗[A] ∀ i, M i) ↔ ∀ i, Flat (A ⧸ I) ((A ⧸ I) ⊗[A] M i) := by
+  classical
+  have := Fintype.ofFinite ι
+  let e := TensorProduct.piRight A (A ⧸ I) (A ⧸ I) M
+  exact ⟨fun _ ↦ have := Flat.of_linearEquiv e.symm; Flat.of_pi (M := fun i ↦ (A ⧸ I) ⊗[A] M i),
+    fun _ ↦ .of_linearEquiv e⟩
+
+/-- The reduction `A/I ⊗ ∏ i, M i` of a finite product of `A`-modules is faithfully flat over `A/I`
+exactly when the product of the reductions `A/I ⊗ M i` is. -/
+theorem faithfullyFlat_quotient_tensorProduct_pi_iff :
+    FaithfullyFlat (A ⧸ I) ((A ⧸ I) ⊗[A] ∀ i, M i) ↔
+      FaithfullyFlat (A ⧸ I) (∀ i, (A ⧸ I) ⊗[A] M i) := by
+  classical
+  have := Fintype.ofFinite ι
+  let e := TensorProduct.piRight A (A ⧸ I) (A ⧸ I) M
+  exact ⟨fun _ ↦ .of_linearEquiv _ _ e.symm, fun _ ↦ .of_linearEquiv _ _ e⟩
+
 /-- For finitely many `A`-modules `M i` the product of the reductions `A/I ⊗ M i` is faithfully flat
 over `A/I` exactly when every reduction is flat and every maximal ideal `m` of `A` that contains `I`
 has `m M i ≠ M i` for some `i`. -/
@@ -81,21 +104,13 @@ theorem faithfullyFlat_pi_quotient_tensorProduct_iff :
     FaithfullyFlat (A ⧸ I) (∀ i, (A ⧸ I) ⊗[A] M i) ↔
       (∀ i, Flat (A ⧸ I) ((A ⧸ I) ⊗[A] M i)) ∧
         ∀ m : Ideal A, m.IsMaximal → I ≤ m → ∃ i, m • (⊤ : Submodule A (M i)) ≠ ⊤ := by
-  classical
-  have := Fintype.ofFinite ι
-  let e := TensorProduct.piRight A (A ⧸ I) (A ⧸ I) M
-  have he : FaithfullyFlat (A ⧸ I) (∀ i, (A ⧸ I) ⊗[A] M i) ↔
-      FaithfullyFlat (A ⧸ I) ((A ⧸ I) ⊗[A] ∀ i, M i) :=
-    ⟨fun _ ↦ .of_linearEquiv _ _ e, fun _ ↦ .of_linearEquiv _ _ e.symm⟩
-  have hflat : Flat (A ⧸ I) ((A ⧸ I) ⊗[A] ∀ i, M i) ↔ ∀ i, Flat (A ⧸ I) ((A ⧸ I) ⊗[A] M i) :=
-    ⟨fun _ ↦ have := Flat.of_linearEquiv e.symm; Flat.of_pi (M := fun i ↦ (A ⧸ I) ⊗[A] M i),
-      fun _ ↦ .of_linearEquiv e⟩
   have htop (m : Ideal A) : m • (⊤ : Submodule A (∀ i, M i)) = ⊤ ↔
       ∀ i, m • (⊤ : Submodule A (M i)) = ⊤ :=
     ⟨fun h i ↦ m.smul_top_eq_top_of_surjective (LinearMap.proj i) (Function.surjective_eval i) h,
       fun h ↦ Submodule.eq_top_iff'.2 fun _ ↦ m.mem_smul_top_pi_iff.2 fun i ↦
         (h i).symm ▸ Submodule.mem_top⟩
-  rw [he, faithfullyFlat_quotient_tensorProduct_iff, hflat]
+  rw [← faithfullyFlat_quotient_tensorProduct_pi_iff, faithfullyFlat_quotient_tensorProduct_iff,
+    flat_quotient_tensorProduct_pi_iff]
   simp only [ne_eq, htop, not_forall]
 
 /-- Let `I` be an ideal in the Jacobson radical of `A`. For finitely many `A`-modules `M i` the

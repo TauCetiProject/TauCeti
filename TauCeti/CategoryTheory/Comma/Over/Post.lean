@@ -35,7 +35,8 @@ images agree after precomposition with a morphism `Y ⟶ P.obj Z` agree after re
 has pullbacks and `P` preserves them (`CategoryTheory.Over.representablyFlat_post`), for instance
 for the base change functors `T ↦ X ×_B T`.
 
-If `H` and `G ⋙ H` induce equivalences on all slices, then so does `G`
+If `G ⋙ H` induces an equivalence on the slice over `X` and `H` one on the slice over `G.obj X`,
+then `G` induces an equivalence on the slice over `X`
 (`CategoryTheory.Functor.isEquivalence_post_of_comp`).
 -/
 
@@ -149,9 +150,10 @@ namespace CategoryTheory.Functor
 
 variable {C D E : Type*} [Category* C] [Category* D] [Category* E] (G : C ⥤ D)
 
-/-- If `H` and `G ⋙ H` are equivalences on slices, then so is `G`. -/
-theorem isEquivalence_post_of_comp (H : D ⥤ E) [∀ Y : D, (Over.post (X := Y) H).IsEquivalence]
-    [∀ X : C, (Over.post (X := X) (G ⋙ H)).IsEquivalence] (X : C) :
+/-- If `G ⋙ H` is an equivalence on the slice over `X` and `H` is one on the slice over `G.obj X`,
+then `G` is an equivalence on the slice over `X`. -/
+theorem isEquivalence_post_of_comp (H : D ⥤ E) (X : C)
+    [(Over.post (X := G.obj X) H).IsEquivalence] [(Over.post (X := X) (G ⋙ H)).IsEquivalence] :
     (Over.post (X := X) G).IsEquivalence := by
   have : (Over.post (X := X) G ⋙ Over.post (X := G.obj X) H).IsEquivalence := by
     rw [← Over.post_comp]

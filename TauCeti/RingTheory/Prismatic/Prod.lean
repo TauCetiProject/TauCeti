@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Prismatic.Flat
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Prod
 import TauCeti.RingTheory.PicardGroup.Prod
 import TauCeti.RingTheory.Prismatic.Bounded
+import TauCeti.RingTheory.RingHom.Flat
 
 /-!
 # The product of two prisms
@@ -176,22 +177,12 @@ variable {A B : Type u} [CommRing A] [CommRing B] [DeltaRing p A] [DeltaRing p B
   (Q : Prism p B)
 
 /-- The first projection of a product of prisms is flat. -/
-theorem isFlat_fst : (fst P Q).IsFlat := by
-  refine isFlat_of_flat _ ?_
-  -- The projection is the localization of `A × B` at the idempotent `(1, 0)`.
-  let _ : Algebra (A × B) A := (RingHom.fst A B).toAlgebra
-  have : IsLocalization.Away ((1, 0) : A × B) A := IsLocalization.away_fst
-  rw [fst_toRingHom, ← RingHom.algebraMap_toAlgebra (RingHom.fst A B)]
-  exact RingHom.Flat.holdsForLocalizationAway A ((1, 0) : A × B)
+theorem isFlat_fst : (fst P Q).IsFlat :=
+  isFlat_of_flat _ (fst_toRingHom P Q ▸ RingHom.Flat.fst A B)
 
 /-- The second projection of a product of prisms is flat. -/
-theorem isFlat_snd : (snd P Q).IsFlat := by
-  refine isFlat_of_flat _ ?_
-  -- The projection is the localization of `A × B` at the idempotent `(0, 1)`.
-  let _ : Algebra (A × B) B := (RingHom.snd A B).toAlgebra
-  have : IsLocalization.Away ((0, 1) : A × B) B := IsLocalization.away_snd
-  rw [snd_toRingHom, ← RingHom.algebraMap_toAlgebra (RingHom.snd A B)]
-  exact RingHom.Flat.holdsForLocalizationAway B ((0, 1) : A × B)
+theorem isFlat_snd : (snd P Q).IsFlat :=
+  isFlat_of_flat _ (snd_toRingHom P Q ▸ RingHom.Flat.snd A B)
 
 /-- The first projection of `(A × B, I × J)` is faithfully flat exactly when `B` is zero. -/
 theorem isFaithfullyFlat_fst_iff : (fst P Q).IsFaithfullyFlat ↔ Subsingleton B := by
