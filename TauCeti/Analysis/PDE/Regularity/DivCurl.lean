@@ -414,9 +414,11 @@ theorem exists_eLpNorm_fderiv_le_eLpNorm_sum_add_eLpNorm_sub_flip [FiniteDimensi
 
 /-- **The div–curl estimate on the closure of the compactly supported `C¹` one-forms.** For
 `1 < p < ∞` there is a constant `C`, depending only on `E`, `V` and `p`, such that
-`‖U‖_p ≤ C (‖div U‖_p + ‖dU‖_p)` for every `Lᵖ` limit `U` of the derivatives `∇uₙ` of compactly
-supported `C¹` one-forms. This is the case of the derivative of an element of a homogeneous
-Sobolev space of one-forms in which such one-forms are dense. -/
+`‖U‖_p ≤ C (‖∑ₖ U bₖ bₖ‖_p + ‖U - U.flip‖_p)` for every orthonormal basis `bₖ` and every `Lᵖ`
+limit `U` of the derivatives `∇uₙ` of compactly supported `C¹` one-forms `uₙ`. The two terms on
+the right are the divergence and the exterior derivative of the limiting one-form. This is the
+case of the derivative of an element of a homogeneous Sobolev space of one-forms in which such
+one-forms are dense. -/
 theorem exists_eLpNorm_le_eLpNorm_sum_add_eLpNorm_sub_flip_of_tendsto_fderiv
     [FiniteDimensional ℝ V] {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
     ∃ C : ℝ≥0, ∀ (b : OrthonormalBasis ι ℝ E) {U : E → E →L[ℝ] E →L[ℝ] V}

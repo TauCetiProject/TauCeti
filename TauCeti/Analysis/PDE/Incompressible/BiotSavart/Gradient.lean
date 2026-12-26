@@ -83,7 +83,7 @@ private theorem IsSolenoidalOn.ae_sum_inner_weakFDeriv_eq_zero (hdiv : IsSolenoi
   rw [TopologicalSpace.Opens.coe_top, Measure.restrict_univ] at h
   filter_upwards [h] with x hx
   rw [LinearMap.trace_eq_sum_inner _ b] at hx
-  exact hx
+  simpa using hx
 
 /-- **The derivative of a solenoidal field in terms of its vorticity.** Let `u ∈ L²(E; E)` be
 solenoidal with weak derivative `U ∈ L²`. For every orthonormal basis `bₖ` and all vectors `e` and
@@ -117,7 +117,8 @@ theorem IsSolenoidalOn.compLp_weakFDeriv_eq_neg_sum_rieszTransform
       ((Complex.ofRealCLM ∘L innerSL ℝ w) ∘L apply ℝ E y).coeFn_compLp (hU₂.toLp U),
       MemLp.coeFn_toLp (E := E →L[ℝ] E →L[ℝ] ℝ) hU'₂, hU₂.coeFn_toLp] with x h₁ h₂ h₃ h₄
     rw [h₁, h₂, h₃, h₄]
-    exact congrArg Complex.ofReal (real_inner_comm (U x y) w).symm
+    simp only [comp_apply, apply_apply, coe_id', id_eq, Complex.ofRealCLM_apply]
+    rw [innerSL_apply_apply, innerSL_apply_apply, real_inner_comm]
   -- The divergence term vanishes.
   have hzero : ∑ k, ((Complex.ofRealCLM ∘L innerSL ℝ (b k)) ∘L apply ℝ E (b k)).compLp
       (hU₂.toLp U) = 0 := by
@@ -158,7 +159,8 @@ theorem exists_eLpNorm_weakFDeriv_le_eLpNorm_sub_adjoint {p : ℝ≥0∞} (hp : 
       volume = 0 := by
     refine (eLpNorm_congr_ae ?_).trans (eLpNorm_zero (ε := ℝ))
     filter_upwards [hdiv.ae_sum_inner_weakFDeriv_eq_zero hU b] with x hx
-    exact (Finset.sum_congr rfl fun k _ ↦ real_inner_comm (b k) (U x (b k))).trans hx
+    refine (Finset.sum_congr rfl fun k _ ↦ ?_).trans hx
+    rw [comp_apply, innerSL_apply_apply, real_inner_comm]
   rw [hdiv0, zero_add] at h
   have hL (Ω : E → E →L[ℝ] E) : eLpNorm (fun x ↦ (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ) ∘L Ω x) p volume =
       eLpNorm Ω p volume :=
@@ -168,8 +170,9 @@ theorem exists_eLpNorm_weakFDeriv_le_eLpNorm_sub_adjoint {p : ℝ≥0∞} (hp : 
   congr 2
   funext x
   ext v w
-  change ⟪U x v, w⟫ - ⟪U x w, v⟫ = ⟪(U x - adjoint (U x)) v, w⟫
-  rw [sub_apply, inner_sub_left, adjoint_inner_left, real_inner_comm v (U x w)]
+  simp only [sub_apply, flip_apply, comp_apply]
+  rw [innerSL_apply_apply, innerSL_apply_apply, innerSL_apply_apply, inner_sub_left,
+    adjoint_inner_left, real_inner_comm v (U x w)]
 
 /-- **The gradient of a solenoidal field is in `Lᵖ` when its vorticity is.** For `1 < p < ∞`, if
 `u ∈ L²(E; E)` is solenoidal with weak derivative `U ∈ L²` and `U - U† ∈ Lᵖ`, then `U ∈ Lᵖ`. -/
