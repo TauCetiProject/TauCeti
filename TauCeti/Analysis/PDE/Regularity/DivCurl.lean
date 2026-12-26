@@ -36,11 +36,11 @@ every such `Lᵖ` by its divergence and its exterior derivative:
 `‖∇u‖_p ≤ C (‖div u‖_p + ‖du‖_p)`,
 
 with `C` depending only on `E`, `V` and `p`, when `V` is finite-dimensional. This is the basic
-elliptic estimate for the div–curl system `div u = f`, `du = ω`, and for gauge-fixed connections,
-for which `div A = 0` and `dA` is given by the curvature. The estimate is proved for `u ∈ L²`
-with derivative in `L²`, which includes smooth compactly supported one-forms, and it passes to
-`Lᵖ` limits of their derivatives. So it holds on the closure of the compactly supported `C¹`
-one-forms in the norm `‖∇u‖_p`, which contains the homogeneous Sobolev spaces of one-forms in
+elliptic estimate for the div–curl system `div u = f`, `du = ω`, and for connections in Coulomb
+gauge, for which `div A = 0` and `dA = F - A ∧ A`, with `F` the curvature. The estimate is proved
+for `u ∈ L²` with derivative in `L²`, which includes smooth compactly supported one-forms, and it
+passes to `Lᵖ` limits of their derivatives. So it holds on the closure of the compactly supported
+`C¹` one-forms in the norm `‖∇u‖_p`, which contains the homogeneous Sobolev spaces of one-forms in
 which these are dense.
 
 For divergence-free vector fields this is the estimate of the gradient by the vorticity,
