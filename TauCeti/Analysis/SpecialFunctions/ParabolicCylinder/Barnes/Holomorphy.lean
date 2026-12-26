@@ -19,8 +19,8 @@ import TauCeti.MeasureTheory.Integral.Exp.Decay
 /-!
 # Holomorphy of the Barnes integrals of the parabolic cylinder functions
 
-The Barnes integrals DLMF 12.5.8–12.5.9 of `U(a, z)` and `V(a, z)` are, up to elementary factors,
-the integrals over a vertical line `t = c + iy` of the kernels
+The Barnes integrals DLMF 12.5.8–12.5.9 of `U(a, z)` and `V(a, z)` are, up to the factor
+`1/Γ(A)` and elementary factors, the integrals over a vertical line `t = c + iy` of the kernels
 
   `Γ(t) Γ(A - 2t) 2^t z^(2t)` and `Γ(t) Γ(A - 2t) 2^t z^(2t) cos (π t)`,
 

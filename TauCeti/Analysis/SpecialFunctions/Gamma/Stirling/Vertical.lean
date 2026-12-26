@@ -9,10 +9,10 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 import Mathlib.Analysis.Asymptotics.Prod
 import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.Asymptotics.VerticalStrip
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.GrowthScale
@@ -393,36 +393,6 @@ theorem exists_norm_Gamma_vertical_strip_le (a b : ℝ) {δ : ℝ} (hδ : 0 < δ
           gcongr
           exact (le_max_left C₁ C_mid).trans (le_max_left _ 1)
 
-/-- Uniform upper bound for `‖Γ(σ + i t)‖` on any vertical line `Re s = σ` avoiding the poles of
-`Γ`: `‖Γ(σ + i t)‖ ≤ C (1 + |t|) ^ (σ - 1/2) exp (-π |t| / 2)` for all `t : ℝ`. -/
-theorem exists_norm_Gamma_vertical_line_le {σ : ℝ} (hσ : ∀ n : ℕ, σ ≠ -n) :
-    ∃ C > 0, ∀ t : ℝ,
-      ‖Complex.Gamma (σ + t * I)‖ ≤ C * (1 + |t|) ^ (σ - 1 / 2) * Real.exp (-(π / 2) * |t|) := by
-  obtain ⟨C₁, hC₁, htail⟩ := exists_norm_Gamma_vertical_strip_le σ σ zero_lt_one
-  let w : ℝ → ℝ := fun t ↦ (1 + |t|) ^ (σ - 1 / 2) * Real.exp (-(π / 2) * |t|)
-  have hw_pos (t : ℝ) : 0 < w t := mul_pos (Real.rpow_pos_of_pos (by positivity) _) (Real.exp_pos _)
-  have hw_cont : Continuous fun u : ℝ ↦ (w u : ℂ) := by
-    simpa [w, Function.comp_def, Complex.ofReal_exp] using
-      (continuous_stirlingWeight (p := fun _ ↦ σ - 1 / 2) continuous_const
-        (by fun_prop : Continuous fun z : ℂ ↦ -(π / 2) * |z.im|)).comp
-        (by fun_prop : Continuous fun u : ℝ ↦ (σ : ℂ) + u * I)
-  have hcont : ContinuousOn (fun t : ℝ ↦ Complex.Gamma (σ + t * I) / (w t : ℂ)) (Icc (-1) 1) :=
-    fun t _ ↦ ((Complex.continuous_Gamma_add_mul_I (by simpa using hσ)).continuousAt.div
-      hw_cont.continuousAt (ofReal_ne_zero.mpr (hw_pos t).ne')).continuousWithinAt
-  obtain ⟨C₂, hC₂⟩ := isCompact_Icc.exists_bound_of_continuousOn hcont
-  refine ⟨max C₁ C₂, lt_of_lt_of_le hC₁ (le_max_left _ _), fun t ↦ ?_⟩
-  rcases le_or_gt |t| 1 with ht | ht
-  · have hbnd := hC₂ t (abs_le.mp ht)
-    rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (hw_pos t).le,
-      div_le_iff₀ (hw_pos t)] at hbnd
-    simpa only [w, mul_assoc] using hbnd.trans
-      (mul_le_mul_of_nonneg_right (le_max_right C₁ C₂) (hw_pos t).le)
-  · have hbnd := htail (σ + t * I) (by simp) (by simpa using ht.le)
-    simp only [add_re, ofReal_re, mul_I_re, ofReal_im, neg_zero, add_zero, add_im, ofReal_im,
-      mul_I_im, zero_add] at hbnd
-    exact hbnd.trans (mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_right (le_max_left C₁ C₂) (by positivity)) (Real.exp_pos _).le)
-
 /-- On a bounded part of the strip, away from the poles, `Γ` is bounded by a multiple of the
 positive Stirling weight `(1 + |Im s|) ^ (Re s - 1/2) exp (-π |Im s| / 2)`: the admissible
 points form a compact set on which `Γ` and the weight are continuous, and the weight does not
@@ -510,25 +480,22 @@ theorem exists_norm_Gamma_add_I_le_of_isCompact {S : Set ℂ} (hS : IsCompact S)
       ‖Complex.Gamma (w + y * I)‖ ≤
         C * (1 + |y|) ^ (w.re - 1 / 2) * Real.exp (-(π / 2) * |y|) := by
   -- The real parts stay at a positive distance `η` from the nonpositive integers.
-  have hcl : IsClosed (Neg.neg ⁻¹' range ((↑) : ℕ → ℝ)) :=
-    Nat.isClosedEmbedding_coe_real.isClosed_range.preimage continuous_neg
-  obtain ⟨η, hη, hsep⟩ := Metric.exists_pos_forall_lt_edist (hS.image continuous_re) hcl <| by
-    rw [Set.disjoint_left]
-    rintro _ ⟨w, hw, rfl⟩ ⟨n, hn⟩
-    exact hre w hw n (by linarith)
+  obtain ⟨η, hη, -, hsep⟩ := (hS.image (f := fun w : ℂ ↦ (w.re : ℂ))
+    (by fun_prop)).exists_pos_le_norm_natCast_add <| by
+      rintro _ ⟨w, hw, rfl⟩ n hn
+      exact hre w hw n (by linarith [show (n : ℝ) + w.re = 0 by simpa using congrArg re hn])
   obtain ⟨R, hR⟩ := hS.isBounded.exists_norm_le
   have hreR {w : ℂ} (hw : w ∈ S) : |w.re| ≤ R := (abs_re_le_norm w).trans (hR w hw)
   have himR {w : ℂ} (hw : w ∈ S) : |w.im| ≤ |R| :=
     (abs_im_le_norm w).trans ((hR w hw).trans (le_abs_self R))
-  obtain ⟨C₀, hC₀, h⟩ := exists_norm_Gamma_le_rpow (u := -R) (v := R) (NNReal.coe_pos.mpr hη)
+  obtain ⟨C₀, hC₀, h⟩ := exists_norm_Gamma_le_rpow (u := -R) (v := R) hη
   refine ⟨C₀ * (1 + |R|) ^ (|R| + 1 / 2) * Real.exp ((π / 2) * |R|), by positivity,
     fun w hw y ↦ ?_⟩
   set p : ℝ := w.re - 1 / 2 with hp
   have h0 := h w.re (w.im + y) (abs_le.mp (hreR hw)).1 (abs_le.mp (hreR hw)).2 fun n ↦ by
-    have hn := hsep w.re ⟨w, hw, rfl⟩ (-n) ⟨n, (neg_neg _).symm⟩
-    rw [eDist_nnDist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnDist, Real.dist_eq,
-      sub_neg_eq_add] at hn
-    exact hn.le.trans ((le_of_eq (by simp)).trans (abs_re_le_norm _))
+    have hn : η ≤ ‖(n : ℂ) + (w.re : ℂ)‖ := hsep _ ⟨w, hw, rfl⟩ n
+    rw [← ofReal_natCast, ← ofReal_add, norm_real, Real.norm_eq_abs, add_comm] at hn
+    exact hn.trans ((le_of_eq (by simp)).trans (abs_re_le_norm _))
   rw [show (w.re : ℂ) + ↑(w.im + y) * I = w + y * I by apply Complex.ext <;> simp] at h0
   have hpR : |p| ≤ |R| + 1 / 2 := by
     rw [hp]
@@ -557,6 +524,13 @@ theorem exists_norm_Gamma_add_I_le {w : ℂ} (hw : ∀ n : ℕ, w.re ≠ -n) :
       ‖Complex.Gamma (w + y * I)‖ ≤
         C * (1 + |y|) ^ (w.re - 1 / 2) * Real.exp (-(π / 2) * |y|) := by
   simpa using exists_norm_Gamma_add_I_le_of_isCompact isCompact_singleton (by simpa using hw)
+
+/-- Uniform upper bound for `‖Γ(σ + i t)‖` on any vertical line `Re s = σ` avoiding the poles of
+`Γ`: `‖Γ(σ + i t)‖ ≤ C (1 + |t|) ^ (σ - 1/2) exp (-π |t| / 2)` for all `t : ℝ`. -/
+theorem exists_norm_Gamma_vertical_line_le {σ : ℝ} (hσ : ∀ n : ℕ, σ ≠ -n) :
+    ∃ C > 0, ∀ t : ℝ,
+      ‖Complex.Gamma (σ + t * I)‖ ≤ C * (1 + |t|) ^ (σ - 1 / 2) * Real.exp (-(π / 2) * |t|) := by
+  simpa using exists_norm_Gamma_add_I_le (w := (σ : ℂ)) (by simpa using hσ)
 
 /-- Reflected shifted vertical-line Stirling bound: if `Re w` is not a nonpositive integer, then
 `‖Γ(w - i y)‖ ≤ C (1 + |y|) ^ (Re w - 1/2) exp (-π |y| / 2)` for all `y : ℝ`. -/

@@ -50,7 +50,8 @@ regular factor `Γ(t) 2^t z^(2t)`; where the two poles collide the kernel can ha
   place of `C`, uniformly for all `z` and for `(A, c)` in a compact set of admissible pairs.
 * `TauCeti.exists_norm_barnes_kernel_le_exp_of_isCompact`,
   `TauCeti.exists_norm_barnes_kernel_mul_cos_le_exp_of_isCompact`: a common bound `C exp (-κ|y|)`,
-  `κ > 0`, for `(A, z)` in a compact subset of the sector.
+  `κ > 0`, on a line `Re t = c` avoiding the poles of `Γ(t)`, for `(A, z)` in a compact set with
+  `2c ∉ Re A + ℕ`, `z ≠ 0` and `|arg z| < 3π/4`, respectively `|arg z| < π/4`.
 * `Complex.exists_norm_barnes_kernel_le_of_mem_Icc`,
   `Complex.exists_norm_barnes_kernel_mul_cos_le_of_mem_Icc`: the same tail bounds for `|y| ≥ T₀`,
   uniformly for `Re t` in a compact interval `[c₁, c₂]`.
