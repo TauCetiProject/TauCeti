@@ -33,6 +33,9 @@ The isomorphism sends the class of an extension `0 ⟶ G ⟶ F ⟶ E ⟶ 0` to t
   `Ext¹(E, G) ≃ H¹(X, 𝓗om(E, G))`, for any scheme `X`.
 * `AlgebraicGeometry.Scheme.Modules.extOneAddEquivCohomologyIhom_mk₀_comp_extClass`: it is
   compatible with connecting maps, and determined by this.
+* `AlgebraicGeometry.Scheme.Modules.cohomologyMap_ihom_map_extOneAddEquivCohomologyIhom` and
+  `AlgebraicGeometry.Scheme.Modules.cohomologyMap_pre_app_extOneAddEquivCohomologyIhom`: it is
+  natural in `G` and in `E`.
 * `AlgebraicGeometry.Scheme.Modules.extOneLinearEquivCohomologyIhom`: the same equivalence is
   `R`-linear for a scheme over `R`.
 
@@ -131,6 +134,36 @@ private theorem extOneAddEquivCohomologyIhom_extδ (G : X.Modules)
     QuotientAddGroup.quotientAddEquivOfEq_mk]
   exact QuotientAddGroup.kerLift_mk (ihomδ E hS) a
 
+/-- The equivalence `Ext¹(E, -) ≃ H¹(X, 𝓗om(E, -))` on the image of the connecting map of a short
+exact sequence, after a change of coefficients `g : S.X₁ ⟶ G`. This combines naturality in the
+coefficients with the comparison of connecting maps, which follow by taking `S` to be an injective
+embedding and `g` to be the identity. -/
+private theorem extOneAddEquivCohomologyIhom_comp_extClass_comp {S : ShortComplex X.Modules}
+    (hS : S.ShortExact) (a : E ⟶ S.X₃) {G : X.Modules} (g : S.X₁ ⟶ G) :
+    extOneAddEquivCohomologyIhom E G
+        (((Ext.mk₀.{w} a).comp hS.extClass (zero_add 1)).comp (Ext.mk₀ g) (add_zero 1)) =
+      cohomologyMap ((ihom E).map g) 1
+        (cohomologyδ (shortExact_map_ihom E hS) 0 1 rfl
+          (homAddEquivCohomologyZeroIhom E S.X₃ a)) := by
+  have := hS.mono_f
+  have := hS.epi_g
+  have hT := TauCeti.injectiveCokernelSequence_shortExact G
+  -- `S` maps to the injective embedding of `G`, by `g` on `S.X₁`
+  let b : S.X₂ ⟶ Injective.under G := Injective.factorThru (g ≫ Injective.ι G) S.f
+  have hb : S.f ≫ b = g ≫ Injective.ι G := Injective.comp_factorThru _ _
+  let φ : S ⟶ TauCeti.injectiveCokernelSequence G :=
+    ShortComplex.homMk g b (hS.exact.desc (b ≫ cokernel.π _) (by simp [reassoc_of% hb]))
+      (by simp [hb]) (by simp)
+  -- so the pushout along `g` of the class of `S` is the pullback along `φ.τ₃` of the class of that
+  -- embedding
+  have h₁ : hS.extClass.comp (Ext.mk₀.{w} g) (add_zero 1) =
+      (Ext.mk₀ φ.τ₃).comp hT.extClass (zero_add 1) := hS.extClass_naturality hT φ
+  rw [Ext.comp_assoc_of_third_deg_zero, h₁, Ext.mk₀_comp_mk₀_assoc, ← extδ_apply,
+    extOneAddEquivCohomologyIhom_extδ, ihomδ_apply,
+    ← cohomologyMap_ihom_map_homAddEquivCohomologyZeroIhom]
+  exact (cohomologyδ_naturality (shortExact_map_ihom E hS) (shortExact_map_ihom E hT)
+    ((ihom E).mapShortComplex.map φ) 0 1 rfl (homAddEquivCohomologyZeroIhom E S.X₃ a)).symm
+
 /-- **The connecting maps agree.** For a short exact sequence `0 → S.X₁ → S.X₂ → S.X₃ → 0`, the
 equivalence `Ext¹(E, S.X₁) ≃ H¹(X, 𝓗om(E, S.X₁))` carries the connecting map of `Hom(E, -)` to the
 connecting map of the sequence `0 → 𝓗om(E, S.X₁) → 𝓗om(E, S.X₂) → 𝓗om(E, S.X₃) → 0`. -/
@@ -139,26 +172,37 @@ theorem extOneAddEquivCohomologyIhom_mk₀_comp_extClass {S : ShortComplex X.Mod
     (hS : S.ShortExact) (a : E ⟶ S.X₃) :
     extOneAddEquivCohomologyIhom E S.X₁ ((Ext.mk₀.{w} a).comp hS.extClass (zero_add 1)) =
       cohomologyδ (shortExact_map_ihom E hS) 0 1 rfl (homAddEquivCohomologyZeroIhom E S.X₃ a) := by
-  have := hS.mono_f
-  have := hS.epi_g
-  have hT := TauCeti.injectiveCokernelSequence_shortExact S.X₁
-  -- `S` maps to the injective embedding of `S.X₁`, by the identity on `S.X₁`
-  let b : S.X₂ ⟶ Injective.under S.X₁ := Injective.factorThru (Injective.ι S.X₁) S.f
-  have hb : S.f ≫ b = Injective.ι S.X₁ := Injective.comp_factorThru _ _
-  let φ : S ⟶ TauCeti.injectiveCokernelSequence S.X₁ :=
-    ShortComplex.homMk (𝟙 _) b (hS.exact.desc (b ≫ cokernel.π _) (by simp [reassoc_of% hb]))
-      (by simp [hb]) (by simp)
-  -- hence the class of `S` is the pullback along `φ.τ₃` of the class of that embedding
-  have h₁ : hS.extClass = (Ext.mk₀.{w} φ.τ₃).comp hT.extClass (zero_add 1) := by
-    rw [← hS.extClass_naturality hT φ, ShortComplex.homMk_τ₁, Ext.comp_mk₀_id]
-  have h₂ := cohomologyδ_naturality (shortExact_map_ihom E hS) (shortExact_map_ihom E hT)
-    ((ihom E).mapShortComplex.map φ) 0 1 rfl (homAddEquivCohomologyZeroIhom E S.X₃ a)
-  have h₃ : cohomologyMap ((ihom E).mapShortComplex.map φ).τ₁ 1 = AddMonoidHom.id _ := by
-    rw [Functor.mapShortComplex_map_τ₁, ShortComplex.homMk_τ₁, CategoryTheory.Functor.map_id]
-    exact cohomologyMap_id _ _
-  rw [h₁, Ext.mk₀_comp_mk₀_assoc, ← extδ_apply, extOneAddEquivCohomologyIhom_extδ,
-    ihomδ_apply, ← cohomologyMap_ihom_map_homAddEquivCohomologyZeroIhom]
-  exact h₂.symm.trans (DFunLike.congr_fun h₃ _)
+  have h := extOneAddEquivCohomologyIhom_comp_extClass_comp E hS a (𝟙 _)
+  rwa [Ext.comp_mk₀_id, CategoryTheory.Functor.map_id, cohomologyMap_id, AddMonoidHom.id_apply] at h
+
+/-- The equivalence `Ext¹(E, G) ≃ H¹(X, 𝓗om(E, G))` is natural in `G`: the map induced by
+`𝓗om(E, g)` corresponds to composition with `g : G ⟶ G'`. -/
+@[simp]
+theorem cohomologyMap_ihom_map_extOneAddEquivCohomologyIhom {G G' : X.Modules}
+    (x : Ext.{w} E G 1) (g : G ⟶ G') :
+    cohomologyMap ((ihom E).map g) 1 (extOneAddEquivCohomologyIhom E G x) =
+      extOneAddEquivCohomologyIhom E G' (x.comp (Ext.mk₀ g) (add_zero 1)) := by
+  have hS := TauCeti.injectiveCokernelSequence_shortExact G
+  obtain ⟨a, rfl⟩ := extδ_surjective.{w} E hS x
+  rw [extδ_apply, extOneAddEquivCohomologyIhom_comp_extClass_comp E hS a g]
+  exact congrArg _ (extOneAddEquivCohomologyIhom_mk₀_comp_extClass E hS a)
+
+variable {E} in
+/-- The equivalence `Ext¹(E, G) ≃ H¹(X, 𝓗om(E, G))` is natural in `E`: the map induced by
+`𝓗om(e, G)` corresponds to precomposition with `e : E' ⟶ E`. -/
+@[simp]
+theorem cohomologyMap_pre_app_extOneAddEquivCohomologyIhom {E' : X.Modules} [E'.IsLocallyFree]
+    [E'.IsFiniteType] (e : E' ⟶ E) {G : X.Modules} (x : Ext.{w} E G 1) :
+    cohomologyMap ((pre e).app G) 1 (extOneAddEquivCohomologyIhom E G x) =
+      extOneAddEquivCohomologyIhom E' G ((Ext.mk₀ e).comp x (zero_add 1)) := by
+  have hS := TauCeti.injectiveCokernelSequence_shortExact G
+  obtain ⟨a, rfl⟩ := extδ_surjective.{w} E hS x
+  rw [extδ_apply, Ext.mk₀_comp_mk₀_assoc]
+  refine (congrArg _ (extOneAddEquivCohomologyIhom_mk₀_comp_extClass E hS a)).trans
+    (.trans ?_ (extOneAddEquivCohomologyIhom_mk₀_comp_extClass E' hS (e ≫ a)).symm)
+  rw [← cohomologyMap_pre_app_homAddEquivCohomologyZeroIhom]
+  exact cohomologyδ_naturality (shortExact_map_ihom E hS) (shortExact_map_ihom E' hS)
+    (ShortComplex.mapNatTrans _ (pre e)) 0 1 rfl _
 
 /-- The class of an extension `0 → G → F → E → 0` corresponds to the image of `𝟙 E` under the
 connecting map of `0 → 𝓗om(E, G) → 𝓗om(E, F) → 𝓗om(E, E) → 0`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Homology.Ext.Realization
 import TauCeti.CategoryTheory.Abelian.Exact
+import TauCeti.CategoryTheory.Preadditive.OverAut
 
 /-!
 # Extensions and lifts along a square-zero thickening
@@ -340,35 +341,9 @@ private theorem app_comp_eq_of_comp_eq [IsIso (T.map u)] {φ : M ⟶ M} (hφ : �
   have hT : T.map φ = 𝟙 _ := by rw [← cancel_mono (T.map u), ← T.map_comp, hφ, Category.id_comp]
   simpa [hT] using (μ.naturality φ).symm
 
-/-- The endomorphisms `𝟙 + u ≫ a ≫ k` of `autEquiv` compose additively in `a`. -/
-private theorem id_add_comp_id_add {Y : C} {k : Y ⟶ M} (hk : k ≫ u = 0) (a b : Z ⟶ Y) :
-    (𝟙 M + u ≫ a ≫ k) ≫ (𝟙 M + u ≫ b ≫ k) = 𝟙 M + u ≫ (a + b) ≫ k := by
-  simp [reassoc_of% hk, add_assoc]
-
-/-- The homomorphism underlying `autEquiv`. -/
-private noncomputable def autHom {Y : C} {k : Y ⟶ M} (hk : k ≫ u = 0) :
-    Multiplicative (Z ⟶ Y) →* Aut (Over.mk u) where
-  toFun a := .of <| Over.isoMk (f := Over.mk u) (g := Over.mk u)
-    { hom := 𝟙 M + u ≫ a.toAdd ≫ k
-      inv := 𝟙 M + u ≫ (-a.toAdd) ≫ k
-      hom_inv_id := (id_add_comp_id_add hk _ _).trans (by simp)
-      inv_hom_id := (id_add_comp_id_add hk _ _).trans (by simp) } (by simp [hk])
-  map_one' := by ext; simp
-  map_mul' a b := by
-    ext
-    exact ((congrArg (𝟙 M + u ≫ · ≫ k) (add_comm _ _)).trans (id_add_comp_id_add hk _ _).symm)
-
-private theorem autHom_apply {Y : C} {k : Y ⟶ M} (hk : k ≫ u = 0) (a : Multiplicative (Z ⟶ Y)) :
-    (autHom hk a).asIso.hom.left = 𝟙 M + u ≫ a.toAdd ≫ k :=
-  rfl
-
-private theorem autHom_injective {Y : C} {k : Y ⟶ M} (hk : k ≫ u = 0) [Epi u] [Mono k] :
-    Function.Injective (autHom hk) := fun a b hab ↦ by
-  have := congr(($hab).asIso.hom.left)
-  simpa [autHom_apply, cancel_epi, cancel_mono] using this
-
-private theorem autHom_surjective (h : μ.IsExactLift u) [IsIso (T.map u)] :
-    Function.Surjective (autHom (u := u) (k := inv (T.map u) ≫ μ.app M)
+/-- Every automorphism of an exact lift over `Z` is of the form `𝟙 + (M ⟶ Z ⟶ T Z ⟶ M)`. -/
+private theorem unipotentAut_surjective (h : μ.IsExactLift u) [IsIso (T.map u)] :
+    Function.Surjective (Over.unipotentAut (u := u) (k := inv (T.map u) ≫ μ.app M)
       (by simp [h.app_comp])) := fun e ↦ by
   have := h.epi
   let φ : M ⟶ M := e.asIso.hom.left
@@ -387,7 +362,7 @@ private theorem autHom_surjective (h : μ.IsExactLift u) [IsIso (T.map u)] :
   have ha : a ≫ inv (T.map u) ≫ μ.app M = b := h.shortExact_inv_map_comp.exact.lift_f _ _
   refine ⟨.ofAdd a, ?_⟩
   ext
-  rw [autHom_apply, toAdd_ofAdd, ha, hb]
+  rw [Over.unipotentAut_apply_asIso_hom_left, toAdd_ofAdd, ha, hb]
   exact add_sub_cancel _ _
 
 variable [PreservesFiniteColimits T]
@@ -398,15 +373,16 @@ a square-zero `μ` form a group isomorphic to `Hom(Z, T Z)`: a morphism `a : Z �
 noncomputable def autEquiv (h : μ.IsExactLift u) (hμ : μ.IsSquareZero) :
     Multiplicative (Z ⟶ T.obj Z) ≃* Aut (Over.mk u) :=
   have := h.isIso_map hμ
-  .ofBijective _ ⟨have := h.epi; have := h.shortExact_inv_map_comp.mono_f; autHom_injective _,
-    h.autHom_surjective⟩
+  .ofBijective _ ⟨have := h.epi; have := h.shortExact_inv_map_comp.mono_f
+    Over.unipotentAut_injective _, h.unipotentAut_surjective⟩
 
+/-- The endomorphism of `M` underlying `h.autEquiv hμ a` is `𝟙 + (M ⟶ Z ⟶ T Z ⟶ M)`. -/
 @[simp]
 theorem autEquiv_apply_asIso_hom_left (h : μ.IsExactLift u) (hμ : μ.IsSquareZero)
     [IsIso (T.map u)] (a : Multiplicative (Z ⟶ T.obj Z)) :
     (h.autEquiv hμ a).asIso.hom.left =
       𝟙 M + (u ≫ a.toAdd ≫ inv (T.map u) ≫ μ.app M : M ⟶ M) :=
-  (rfl)
+  Over.unipotentAut_apply_asIso_hom_left _ a
 
 end IsExactLift
 
