@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Path
 public import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 import TauCeti.Topology.Path.Basic
+import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # Arcs: ranges of injective paths in Hausdorff spaces
@@ -57,9 +58,7 @@ the whole range of the path. -/
 theorem closure_image_Ioo (γ : Path x y) : closure (γ '' Ioo 0 1) = range γ := by
   refine (closure_minimal (image_subset_range _ _)
     (isCompact_range γ.continuous).isClosed).antisymm ?_
-  have h : closure (Ioo 0 1 : Set unitInterval) = univ := by
-    rw [closure_Ioo zero_ne_one, unitInterval.univ_eq_Icc]
-  rw [← image_univ, ← h]
+  rw [← image_univ, ← unitInterval.dense_Ioo.closure_eq]
   exact image_closure_subset_closure_image γ.continuous
 
 /-- **An arc is a closed one-dimensional disc.** The range of an injective path in a Hausdorff
