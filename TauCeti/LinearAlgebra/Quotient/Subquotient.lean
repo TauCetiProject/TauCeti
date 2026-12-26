@@ -325,9 +325,8 @@ theorem range_lift : LinearMap.range (lift g hp hq) = (p.map g).comap r.subtype 
 /-- The map induced by `g` is injective exactly when every element of `p` killed by `g` lies
 in `q`. -/
 theorem lift_injective_iff : Function.Injective (lift g hp hq) ↔ p ⊓ LinearMap.ker g ≤ q := by
-  rw [← LinearMap.ker_eq_bot, ker_lift, ← le_bot_iff, map_le_iff_le_comap, comap_bot, ker_mkQ,
-    ← map_le_map_iff_of_injective p.injective_subtype, map_comap_subtype, map_comap_subtype,
-    le_inf_iff, and_iff_right inf_le_left]
+  rw [injective_iff_map_eq_zero, (mkQ_surjective _).forall]
+  simp [le_iff_mem_imp_mem]
 
 /-- The map induced by `g` is surjective exactly when every element of `r` is the image of an
 element of `p`. -/
