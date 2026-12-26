@@ -11,7 +11,7 @@ public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Descent
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GroupLaw
-import TauCeti.CategoryTheory.Monoidal.Grp.Translation.BaseChange
+import TauCeti.CategoryTheory.Monoidal.Grp.Translation
 
 /-!
 # Pointed schemes which are elliptic curves on a cover
@@ -21,11 +21,13 @@ cover of `S` is an elliptic curve, then `X` is an elliptic curve with origin `s`
 Weierstrass atlas for the Zariski topology of `S`. No descent datum has to be given, since `X`
 provides the canonical one. The origin of the elliptic curve on the cover need not lie over `s`,
 because a translation moves it there. The same holds for a base change along the members of an open
-cover or of an fppf cover.
+cover or of an fpqc cover.
 
-This is the way to recognise an elliptic curve whose total space is already constructed, such as the
-quotient of an elliptic curve by a finite subgroup, from a rigidification which exists only on a
-flat cover.
+In ModularCurves §3.5, step 5, the universal curve must descend along the finite locally free
+surjection from the rigidified moduli scheme to its quotient. In the polarised descent of §1.5,
+the descended scheme and zero section give `X` and `s`, and the descent isomorphism gives the
+pullback square with the universal curve upstairs. The recognition theorem supplies the pointed
+atlas on this particular `X`, so that it can be used as an `EllipticCurveGeom`.
 
 ## Main results
 
@@ -33,8 +35,8 @@ flat cover.
   cover.
 * `TauCeti.AlgebraicGeometry.nonempty_pointedWeierstrassAtlas_of_isFpqcCover`: the case of a single
   fpqc cover.
-* `TauCeti.AlgebraicGeometry.nonempty_pointedWeierstrassAtlas_of_fppfCover`: the case of a family of
-  morphisms covering `S` for the fppf topology.
+* `TauCeti.AlgebraicGeometry.nonempty_pointedWeierstrassAtlas_of_fpqcCover`: the case of a family of
+  morphisms covering `S` for the fpqc topology.
 
 ## References
 
@@ -51,16 +53,15 @@ namespace TauCeti.AlgebraicGeometry
 
 variable {S X : Scheme.{u}} {π : X ⟶ S} {s : S ⟶ X}
 
-variable {S' : Scheme.{u}} {p : S' ⟶ S}
-
-/-- If an elliptic curve `E` is a base change of a scheme `X` with a section `s`, then the
-projection to `X` can be changed by a translation of `E` so that the origin of `E` lies over
-`s`. -/
+variable {S' : Scheme.{u}} {p : S' ⟶ S} in
+/-- If `E` is the base change of `X` along `p` and `s` is a section after base change along `p`,
+the pullback projection to `X` can be chosen so that the origin of `E` lies over `s`. -/
 theorem EllipticCurveGeom.exists_isPullback_and_zero_comp_eq (E : EllipticCurveGeom S')
-    {g : E.carrier ⟶ X} (H : IsPullback g E.structureMap π p) (hs : s ≫ π = 𝟙 S) :
+    {g : E.carrier ⟶ X} (H : IsPullback g E.structureMap π p) (hs : p ≫ s ≫ π = p) :
     ∃ g' : E.carrier ⟶ X, IsPullback g' E.structureMap π p ∧ E.zero ≫ g' = p ≫ s := by
   let P : 𝟙_ (Over S') ⟶ Over.mk E.structureMap :=
-    Over.homMk (H.lift (p ≫ s) (𝟙 S') (by simp [hs])) (H.lift_snd _ _ _)
+    Over.homMk (H.lift (p ≫ s) (𝟙 S') (by simp [hs]))
+      (H.lift_snd _ _ _)
   let t := leftTranslation P
   have ht : t.hom.left ≫ E.structureMap = E.structureMap := Over.w t.hom
   refine ⟨t.hom.left ≫ g, ?_, ?_⟩
@@ -69,9 +70,9 @@ theorem EllipticCurveGeom.exists_isPullback_and_zero_comp_eq (E : EllipticCurveG
     simpa only [Category.id_comp] using ht'.paste_horiz H
   · have hP := congrArg Over.Hom.left (one_comp_leftTranslation_hom P)
     rw [Over.comp_left, EllipticCurveGeom.hom_one_left] at hP
-    rw [← Category.assoc]
-    refine Eq.trans (congrArg (· ≫ g) ((congrArg (· ≫ t.hom.left)
-      (Category.id_comp E.zero).symm).trans hP)) (H.lift_fst _ _ _)
+    simp only [Over.tensorUnit_left, Over.tensorUnit_hom, Category.id_comp, P,
+      Over.homMk_left] at hP
+    rw [← Category.assoc, hP, H.lift_fst]
 
 /-- A pointed scheme over `S` whose restriction to each member of an open cover of `S` is an
 elliptic curve has a pointed Weierstrass atlas. -/
@@ -79,7 +80,9 @@ theorem nonempty_pointedWeierstrassAtlas_of_openCover (hs : s ≫ π = 𝟙 S) (
     (h : ∀ i, ∃ (E : EllipticCurveGeom (𝒰.X i)) (g : E.carrier ⟶ X),
       IsPullback g E.structureMap π (𝒰.f i)) :
     Nonempty (PointedWeierstrassAtlas π s) := by
-  replace h (i) := let ⟨E, _, H⟩ := h i; Exists.intro E (E.exists_isPullback_and_zero_comp_eq H hs)
+  replace h (i) :=
+    let ⟨E, _, H⟩ := h i
+    Exists.intro E (E.exists_isPullback_and_zero_comp_eq H (by rw [hs, Category.comp_id]))
   choose E g H h₀ using fun x : S ↦ h (𝒰.idx x)
   let A (x : S) := (E x).localModel.some
   choose y hy using fun x : S ↦ 𝒰.covers x
@@ -95,10 +98,10 @@ theorem nonempty_pointedWeierstrassAtlas_of_openCover (hs : s ≫ π = 𝟙 S) (
         isPullback := (c x).isPullback.paste_horiz (H x)
         pulledZero_toTotal := by
           rw [(c x).pulledZero_toTotal_assoc, h₀, Category.assoc] }
-    covers x := ⟨x, z x, by
-      change (𝒰.f (𝒰.idx x)) ((c x).baseMap (z x)) = x
-      rw [hz, hy]⟩ }⟩
+    covers x := ⟨x, z x, (Scheme.Hom.comp_apply (c x).baseMap (𝒰.f (𝒰.idx x)) (z x)).trans
+      (by rw [hz, hy])⟩ }⟩
 
+variable {S' : Scheme.{u}} {p : S' ⟶ S} in
 open DescentDatum in
 /-- **Elliptic curves are recognised on fpqc covers.** If the base change of a scheme `X` over `S`
 with a section `s` along an fpqc cover `p : S' ⟶ S` is an elliptic curve `E`, then `(X, s)` has a
@@ -106,7 +109,7 @@ pointed Weierstrass atlas over `S`. The origin of `E` need not lie over `s`. -/
 theorem nonempty_pointedWeierstrassAtlas_of_isFpqcCover [IsFpqcCover p] (hs : s ≫ π = 𝟙 S)
     (E : EllipticCurveGeom S') {g : E.carrier ⟶ X} (H : IsPullback g E.structureMap π p) :
     Nonempty (PointedWeierstrassAtlas π s) := by
-  obtain ⟨g, H, h₀⟩ := E.exists_isPullback_and_zero_comp_eq H hs
+  obtain ⟨g, H, h₀⟩ := E.exists_isPullback_and_zero_comp_eq H (by rw [hs, Category.comp_id])
   -- `E` carries the canonical descent datum of the base change of `X`
   let e : Over.mk E.structureMap ≅ (Over.pullback p).obj (Over.mk π) :=
     Over.isoMk H.isoPullback H.isoPullback_hom_snd
@@ -130,28 +133,24 @@ theorem nonempty_pointedWeierstrassAtlas_of_isFpqcCover [IsFpqcCover p] (hs : s 
   exact nonempty_pointedWeierstrassAtlas_of_openCover hs (Scheme.coverOfIsIso.{0, u} (𝟙 S))
     fun _ ↦ ⟨E₀, i.hom.left, hi⟩
 
-/-- A pointed scheme over `S` whose base change to each member of an fppf cover of `S` is an
+/-- A pointed scheme over `S` whose base change to each member of an fpqc cover of `S` is an
 elliptic curve has a pointed Weierstrass atlas over `S`. -/
-theorem nonempty_pointedWeierstrassAtlas_of_fppfCover (hs : s ≫ π = 𝟙 S)
-    (𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S)
+theorem nonempty_pointedWeierstrassAtlas_of_fpqcCover (hs : s ≫ π = 𝟙 S)
+    (𝒰 : Scheme.Cover.{u} Scheme.fpqcPrecoverage S)
     (h : ∀ i, ∃ (E : EllipticCurveGeom (𝒰.X i)) (g : E.carrier ⟶ X),
       IsPullback g E.structureMap π (𝒰.f i)) :
     Nonempty (PointedWeierstrassAtlas π s) := by
-  have hflat (i) : Flat (𝒰.f i) := (𝒰.map_prop i).1
-  have hfp (i) : LocallyOfFinitePresentation (𝒰.f i) := (𝒰.map_prop i).2
+  -- Give flatness the morphism property type expected by the cover instances.
+  let P : MorphismProperty Scheme.{u} := @Flat
+  let 𝒱 : Scheme.Cover.{u} (Scheme.propQCPrecoverage P) S := 𝒰
+  have hflat (i) : Flat (𝒰.f i) := 𝒱.forgetQc.map_prop i
   let p : ∐ 𝒰.X ⟶ S := Sigma.desc 𝒰.f
   have hp (i) : Sigma.ι 𝒰.X i ≫ p = 𝒰.f i := Sigma.ι_comp_desc _ _
-  have : Scheme.JointlySurjective Scheme.fppfPrecoverage.{u} := by
-    rw [Scheme.fppfPrecoverage]; infer_instance
-  have : Surjective p := ⟨fun x ↦ by
-    obtain ⟨y, hy⟩ := 𝒰.covers x
-    exact ⟨Sigma.ι 𝒰.X _ y, by rw [← Scheme.Hom.comp_apply, hp, hy]⟩⟩
-  have : LocallyOfFinitePresentation p := by
-    have := HasRingHomProperty.instIsZariskiLocalAtSource (P := @LocallyOfFinitePresentation)
-      (Q := @RingHom.FinitePresentation)
-    rw [IsZariskiLocalAtSource.iff_of_openCover (P := @LocallyOfFinitePresentation)
-      (sigmaOpenCover 𝒰.X)]
-    exact fun i ↦ (hp i).symm ▸ hfp i
+  have : IsFpqcCover p :=
+    ⟨inferInstanceAs (Flat (Sigma.desc 𝒰.f)),
+      inferInstanceAs (Surjective (Sigma.desc 𝒱.forgetQc.f)),
+      QuasiCompactCover.of_hom (𝒱 := 𝒱.toPreZeroHypercover)
+        ⟨fun _ ↦ PUnit.unit, Sigma.ι 𝒰.X, hp⟩⟩
   -- the base change of `X` to the coproduct of the cover is an elliptic curve
   let z : ∐ 𝒰.X ⟶ pullback π p := pullback.lift (p ≫ s) (𝟙 _) (by simp [hs])
   have key (i : 𝒰.I₀) : ∃ (E : EllipticCurveGeom (𝒰.X i)) (g : E.carrier ⟶ pullback π p),
