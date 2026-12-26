@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Jacobson.Ideal
+import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Jacobson.Basic
 import Mathlib.RingTheory.Finiteness.Ideal
 import Mathlib.Tactic.LinearCombination
@@ -76,3 +77,34 @@ theorem Ideal.exists_pow_associated_of_le_radical_span_singleton {R : Type*} [Co
     exact Ideal.mul_mono_left hn
   obtain ⟨z, hz, hza⟩ := Ideal.mem_span_singleton_mul.mp (hpow hc)
   exact TauCeti.associated_of_mul_dvd_sub_of_mem_jacobson (hI hz) (dvd_of_eq hza)
+
+/-- Simultaneous approximation up to associates. For ideals in the Jacobson radicals lying in the
+radicals of the prescribed principal ideals, if the contractions are
+pairwise coprime, one element of the source ring can realize all the prescribed images up
+to units. For the moving step in first Chern class descent the maps are localizations of a
+semilocal ring at distinct maximal ideals. Adapted from the Chinese remainder step of
+`GromovWitten.Algebra.exists_unit_mul_isUnit_atPrime` in
+`GromovWitten/Algebra/SemilocalMoving.lean` (Apache 2.0). -/
+theorem TauCeti.exists_forall_associated_map_of_pairwise_isCoprime
+    {R : Type*} {ι : Type*} [CommRing R] [Finite ι] {S : ι → Type*} [∀ i, CommRing (S i)]
+    (f : ∀ i, R →+* S i) (J : ∀ i, Ideal (S i))
+    (hcop : Pairwise fun i j ↦ IsCoprime ((J i).comap (f i)) ((J j).comap (f j)))
+    (hjac : ∀ i, J i ≤ Ring.jacobson (S i))
+    (a : ι → R) (ha : ∀ i, J i ≤ (Ideal.span {f i (a i)}).radical) :
+    ∃ c : R, ∀ i, Associated (f i (a i)) (f i c) := by
+  let I := fun i ↦ (Ideal.span {f i (a i)} * J i).comap (f i)
+  have hle (i) : (J i).comap (f i) ≤ (I i).radical := by
+    unfold I
+    rw [← Ideal.comap_radical, Ideal.radical_mul]
+    exact Ideal.comap_mono (le_inf (ha i) Ideal.le_radical)
+  have hI : Pairwise fun i j ↦ IsCoprime (I i) (I j) := by
+    intro i j hij
+    rw [Ideal.isCoprime_iff_sup_eq, ← Ideal.radical_eq_top, Ideal.radical_sup,
+      Ideal.radical_eq_top]
+    exact top_unique ((hcop hij).sup_eq.ge.trans (sup_le_sup (hle i) (hle j)))
+  obtain ⟨c, hc⟩ := Ideal.exists_forall_sub_mem_ideal (I := I) hI a
+  refine ⟨c, fun i ↦ ?_⟩
+  have h := Ideal.mem_comap.mp (hc i : c - a i ∈ (Ideal.span {f i (a i)} * J i).comap (f i))
+  rw [map_sub] at h
+  obtain ⟨z, hz, he⟩ := Ideal.mem_span_singleton_mul.mp h
+  exact TauCeti.associated_of_mul_dvd_sub_of_mem_jacobson (hjac i hz) (dvd_of_eq he)
