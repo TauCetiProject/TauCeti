@@ -39,6 +39,8 @@ bounded by its value `Si π` at `π`, which gives the global maximum.
 * `Real.sineIntegral`: the sine integral `Si x = ∫_0^x sinc t dt`.
 * `Real.integral_sin_div_eq_sub`: `∫_a^b sin t / t dt = Si b - Si a`.
 * `Real.tendsto_sineIntegral_mul_atTop`: `Si (T * u) → (π / 2) * sign u` as `T → ∞`.
+* `Real.tendsto_integral_sinc_mul_sub`: `∫_{-R}^R sinc (a (x - t)) dt → π / |a|` as `R → ∞`, for
+  `a ≠ 0`.
 * `Real.abs_sineIntegral_le`: `|Si x| ≤ Si π`.
 * `Real.abs_sineIntegral_sub_le`: `|Si R - Si x| ≤ 2 / x` for `0 < x ≤ R`.
 * `Real.abs_pi_div_two_sub_sineIntegral_le`: `|π / 2 - Si x| ≤ 2 / x` for `x > 0`.
@@ -123,6 +125,29 @@ theorem tendsto_sineIntegral_mul_atTop (u : ℝ) :
   · simp
   · rw [sign_of_pos hu, mul_one]
     exact TauCeti.Contour.tendsto_integral_sinc_atTop.comp (tendsto_id.atTop_mul_const hu)
+
+/-- The integrals over `[-R, R]` of a translated and dilated sinc function converge to `π / |a|` as
+`R → ∞`, where `a ≠ 0` is the dilation factor. -/
+theorem tendsto_integral_sinc_mul_sub {a : ℝ} (ha : a ≠ 0) (x : ℝ) :
+    Tendsto (fun R : ℝ ↦ ∫ t in (-R)..R, sinc (a * (x - t))) atTop (𝓝 (π / |a|)) := by
+  have ha₀ : 0 < |a| := abs_pos.2 ha
+  have habs (t : ℝ) : sinc (a * t) = sinc (|a| * t) := by
+    rcases abs_choice a with h | h <;> simp [h]
+  have hint (R : ℝ) : ∫ t in (-R)..R, sinc (a * (x - t)) =
+      |a|⁻¹ * (sineIntegral (|a| * (x + R)) - sineIntegral (|a| * (x - R))) := by
+    simp only [habs]
+    rw [intervalIntegral.integral_comp_sub_left (fun s ↦ sinc (|a| * s)),
+      intervalIntegral.integral_comp_mul_left sinc ha₀.ne', integral_sinc_eq_sub, sub_neg_eq_add,
+      smul_eq_mul]
+  have htop : Tendsto (fun R : ℝ ↦ |a| * (x + R)) atTop atTop :=
+    (tendsto_atTop_add_const_left _ x tendsto_id).const_mul_atTop ha₀
+  have hbot : Tendsto (fun R : ℝ ↦ |a| * (x - R)) atTop atBot :=
+    (tendsto_atBot_add_const_left _ x tendsto_neg_atTop_atBot).const_mul_atBot ha₀
+  have hSi : Tendsto sineIntegral atTop (𝓝 (π / 2)) := TauCeti.Contour.tendsto_integral_sinc_atTop
+  have h := ((hSi.comp htop).sub (tendsto_sineIntegral_atBot.comp hbot)).const_mul (|a|⁻¹)
+  have hval : |a|⁻¹ * (π / 2 - -(π / 2)) = π / |a| := by ring
+  simp only [hint]
+  rwa [hval] at h
 
 /-! ### The comparison functions on `(0, ∞)` -/
 
