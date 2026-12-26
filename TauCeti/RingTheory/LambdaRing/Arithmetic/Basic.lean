@@ -50,6 +50,8 @@ coaction, and is a weaker notion: its Adams operations need not be multiplicativ
 * `TauCeti.ArithmeticLambdaStructure.hasUniqueDiv_of_injective_adams_prime`: if the Adams operations
   at the primes are injective, then the additive group of the ring is torsion-free.
 * `TauCeti.ArithmeticLambdaStructure.coaction_adams`: `s ∘ ψ_n = F_n ∘ s`.
+* `TauCeti.ArithmeticLambdaHom.coaction_eq_teichmuller`: `Λ`-maps preserve the elements `x` with
+  `s(x) = [x]`.
 * `TauCeti.ArithmeticLambdaStructure.map_adams_of_map_adams_prime`: a map commuting with the Adams
   operations at the primes commutes with all of them.
 * `TauCeti.ArithmeticLambdaHom.map_adams`: `Λ`-maps commute with the Adams operations.
@@ -275,6 +277,11 @@ theorem ext {f g : ArithmeticLambdaHom Λ Λ'} (h : ∀ a, f a = g a) : f = g :=
 theorem map_coaction (f : ArithmeticLambdaHom Λ Λ') (a : A) :
     map (f : A →+* B) (Λ.coaction a) = Λ'.coaction (f a) :=
   f.map_coaction' a
+
+/-- A `Λ`-map sends elements of rank one, that is with `s(x) = [x]`, to elements of rank one. -/
+theorem coaction_eq_teichmuller (f : ArithmeticLambdaHom Λ Λ') {x : A}
+    (h : Λ.coaction x = teichmuller ⊤ x) : Λ'.coaction (f x) = teichmuller ⊤ (f x) := by
+  rw [← f.map_coaction, h, map_teichmuller, RingHom.coe_coe]
 
 /-- `Λ`-maps commute with the Adams operations. -/
 @[simp]

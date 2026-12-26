@@ -25,7 +25,8 @@ it is `R × M`.
 This file records the standard finiteness and dimension invariants: over a local ring `R` the
 extension is local and the inclusion of `R` is a local homomorphism; it is finite, respectively
 Noetherian, when `M` is finite (and `R` is Noetherian); and, being integral over `R`, it has the
-Krull dimension of `R`. Over a free module of finite rank `n` it is free of rank `n + 1`.
+Krull dimension of `R`. Over a free module of finite rank `n` it is free of rank `n + 1`. It is
+torsion-free over `ℤ` when `R` and `M` are.
 
 Taking for `M` the residue field of a local ring `A` gives `A[z] ⧸ (z², 𝔪z)`, a finite local
 `A`-algebra with the dimension of `A` and of depth zero, which is not flat over `A` unless `A` is
@@ -44,6 +45,13 @@ public section
 open IsLocalRing
 
 namespace TrivSqZeroExt
+
+/-- If multiplication by nonzero natural numbers is injective on `R` and on `M`, then it is
+injective on the trivial square-zero extension. -/
+instance {R M : Type*} [AddMonoid R] [AddMonoid M] [HasUniqueDiv R] [HasUniqueDiv M] :
+    HasUniqueDiv (TrivSqZeroExt R M) :=
+  -- As an additive monoid, `TrivSqZeroExt R M` is the product `R × M`.
+  inferInstanceAs (HasUniqueDiv (R × M))
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module Rᵐᵒᵖ M]
   [IsCentralScalar R M]

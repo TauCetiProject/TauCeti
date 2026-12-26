@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Expand
-public import TauCeti.RingTheory.LambdaRing.Arithmetic.FrobeniusLift
+public import TauCeti.RingTheory.LambdaRing.Arithmetic.Basic
 
 /-!
 # Toric polynomial algebras over arithmetic `Λ`-rings
@@ -191,12 +191,19 @@ theorem mvPolynomialLift_comp_mvPolynomialC :
   ext a
   simp
 
+/-- The universal property is natural in the target. -/
+theorem comp_mvPolynomialLift {C : Type*} [CommRing C] {Λ'' : ArithmeticLambdaStructure C}
+    (g : ArithmeticLambdaHom Λ' Λ'') :
+    g.comp (mvPolynomialLift f x hx) =
+      mvPolynomialLift (g.comp f) (fun i ↦ g (x i)) fun i ↦ g.coaction_eq_teichmuller (hx i) := by
+  ext <;> simp
+
 end Lift
 
 /-- A `Λ`-map out of `A[X_i : i ∈ σ]` sends every variable to an element of rank one. -/
 theorem coaction_mvPolynomialHom_X (g : ArithmeticLambdaHom (Λ.mvPolynomial σ) Λ') (i : σ) :
-    Λ'.coaction (g (X i)) = teichmuller ⊤ (g (X i)) := by
-  rw [← g.map_coaction, mvPolynomial_coaction_X, map_teichmuller, RingHom.coe_coe]
+    Λ'.coaction (g (X i)) = teichmuller ⊤ (g (X i)) :=
+  g.coaction_eq_teichmuller (Λ.mvPolynomial_coaction_X i)
 
 variable (Λ Λ' σ) in
 /-- **The universal property of the toric `Λ`-structure**: `Λ`-maps `A[X_i : i ∈ σ] → B` correspond

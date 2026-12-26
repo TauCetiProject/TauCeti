@@ -67,7 +67,8 @@ flat. -/
 theorem faithfullyFlat_map {R S : Type*} (σ : Type*) [CommRing R] [CommRing S] {f : R →+* S}
     (hf : f.FaithfullyFlat) : (map f : MvPolynomial σ R →+* MvPolynomial σ S).FaithfullyFlat := by
   algebraize [f]
-  -- `MvPolynomial σ S` is the base change of the `R`-module `S` to `MvPolynomial σ R`.
+  -- `MvPolynomial σ S` is the base change of the `R`-module `S` to `MvPolynomial σ R`. Mathlib's
+  -- `RingHom.FaithfullyFlat.isStableUnderBaseChange` needs `R`, `S` and `σ` in a common universe.
   have : Module.FaithfullyFlat (MvPolynomial σ R) (MvPolynomial σ S) :=
     .of_linearEquiv _ _ (Algebra.IsPushout.equiv R (MvPolynomial σ R) S
       (MvPolynomial σ S)).symm.toLinearEquiv

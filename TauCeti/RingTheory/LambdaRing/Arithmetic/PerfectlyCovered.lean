@@ -117,6 +117,11 @@ theorem isPerfectlyCovered_iff_prime :
 theorem IsPerfect.isPerfectlyCovered (h : Λ.IsPerfect) : Λ.IsPerfectlyCovered :=
   fun n ↦ .of_bijective (h.bijective n)
 
+/-- The `Λ`-ring `ℤ` is perfectly covered. -/
+@[simp]
+theorem isPerfectlyCovered_int : int.IsPerfectlyCovered :=
+  isPerfect_int.isPerfectlyCovered
+
 /-- **Descent.** If `A → B` is a faithfully flat `Λ`-map and `B` is perfectly covered, for instance
 perfect, then `A` is perfectly covered. -/
 theorem IsPerfectlyCovered.of_faithfullyFlat (h : Λ'.IsPerfectlyCovered)
@@ -169,17 +174,5 @@ theorem isPerfectlyCovered_mvPolynomial_iff (σ : Type*) :
     exact hC ▸ MvPolynomial.faithfullyFlat_C σ A
   · rw [mvPolynomial_adams]
     exact (MvPolynomial.faithfullyFlat_map σ (h n)).comp (MvPolynomial.faithfullyFlat_expand n.pos)
-
-/-! ### The integers -/
-
-/-- The `Λ`-ring `ℤ` is perfect. -/
-@[simp]
-theorem isPerfect_int : int.IsPerfect :=
-  isPerfect_iff.2 fun n ↦ by simpa using Function.bijective_id
-
-/-- The `Λ`-ring `ℤ` is perfectly covered. -/
-@[simp]
-theorem isPerfectlyCovered_int : int.IsPerfectlyCovered :=
-  isPerfect_int.isPerfectlyCovered
 
 end TauCeti.ArithmeticLambdaStructure

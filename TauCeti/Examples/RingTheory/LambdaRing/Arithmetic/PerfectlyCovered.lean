@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.LambdaRing.Arithmetic.PerfectlyCovered
 
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.RingTheory.RingHom.Pure
+import TauCeti.RingTheory.TrivSqZeroExt
 
 /-!
 # Checks for perfectly covered `Λ`-rings
@@ -38,13 +39,6 @@ example : ((int.mvPolynomial ℕ).mvPolynomial Unit).IsPerfectlyCovered := by
 example (R : Type) [CommRing R] [Algebra (MvPolynomial Unit ℤ) R]
     [Module.Flat (MvPolynomial Unit ℤ) R] : HasUniqueDiv R :=
   ((isPerfectlyCovered_mvPolynomial_iff Unit).2 isPerfectlyCovered_int).hasUniqueDiv_of_flat R
-
-/-- The dual numbers over `ℤ` are torsion-free. -/
-local instance : HasUniqueDiv ℤ[ε] where
-  nsmul_right_injective n hn x y h := by
-    refine TrivSqZeroExt.ext (nsmul_right_injective hn ?_) (nsmul_right_injective hn ?_)
-    · simpa using congrArg TrivSqZeroExt.fst h
-    · simpa using congrArg TrivSqZeroExt.snd h
 
 /-- The `Λ`-structure on `ℤ[ε]` with `ψ_n(ε) = n ε`. -/
 noncomputable def dualNumber : ArithmeticLambdaStructure ℤ[ε] :=

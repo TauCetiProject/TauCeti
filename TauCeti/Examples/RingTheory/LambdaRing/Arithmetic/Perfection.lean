@@ -21,11 +21,10 @@ injective, since every `ψ_n` of `ℤ[T]` is.
 open TauCeti ArithmeticLambdaStructure MvPolynomial MonoidHom
 
 -- `ℤ` is perfect, and is its own arithmetic perfection.
-example : int.IsPerfect :=
-  isPerfect_iff.2 fun n ↦ by simpa using Function.bijective_id
+example : int.IsPerfect := isPerfect_int
 
 example : Function.Bijective (PNatColimit.of int.adamsMonoidHom) :=
-  Perfection.of_bijective_iff.2 <| isPerfect_iff.2 fun n ↦ by simpa using Function.bijective_id
+  Perfection.of_bijective_iff.2 isPerfect_int
 
 -- `T` has no preimage under `ψ_2` on `ℤ[T]`: if `f(T²) = T`, then `f(1) = 1` and `f(1) = -1`.
 example : ¬ (int.mvPolynomial Unit).IsPerfect := fun h ↦ by
