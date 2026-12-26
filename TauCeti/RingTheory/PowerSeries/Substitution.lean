@@ -458,7 +458,7 @@ theorem coe_inv_eq_subst_of_coe_eq_subst {a : S⟦X⟧} (ha : HasSubst a) {f : R
 
 /-- Substituting into series over an `R`-algebra `S`, a series over `R` may first have its
 coefficients mapped to `S`. -/
-theorem subst_map_algebraMap {a : S⟦X⟧} (ha : HasSubst a) (f : R⟦X⟧) :
+theorem subst_map_algebraMap {τ : Type*} {a : MvPowerSeries τ S} (ha : HasSubst a) (f : R⟦X⟧) :
     (map (algebraMap R S) f).subst a = f.subst a := by
   rw [map_algebraMap_eq_subst_X, subst_comp_subst_apply HasSubst.X' ha, subst_X ha]
 

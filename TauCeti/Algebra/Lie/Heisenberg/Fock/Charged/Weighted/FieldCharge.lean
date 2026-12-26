@@ -45,18 +45,6 @@ theorem lie_chargeZeroMode_ncoeff_weightedChargedExponentialField (q : L →+ R)
   rw [map_add, mul_add, add_smul, mul_comm (χ lam mu) (q mu), add_sub_cancel_right,
     mul_comm (χ lam mu) (q lam)]
 
-/-- Every mixed carrier state satisfies the same normalized-coefficient charge commutator. -/
-theorem chargeZeroMode_ncoeff_weightedChargedExponentialField_apply (q : L →+ R)
-    (χ : L → L → R) (B : LinearMap.BilinForm R H) (h : H) (w : L → ℤ)
-    (lam : L) (n : ℤ) (x : ChargeCarrier R H L) :
-    chargeZeroMode q (((weightedChargedExponentialField χ B h w lam)[[n]]) x) -
-        ((weightedChargedExponentialField χ B h w lam)[[n]]) (chargeZeroMode q x) =
-      q lam • ((weightedChargedExponentialField χ B h w lam)[[n]]) x := by
-  have hx := LinearMap.congr_fun
-    (lie_chargeZeroMode_ncoeff_weightedChargedExponentialField q χ B h w lam n) x
-  simpa only [LieRing.of_associative_ring_bracket, LinearMap.sub_apply,
-    mul_apply_eq_comp, LinearMap.smul_apply] using hx
-
 /-- For a symmetric pairing `B` and charge weight `q lam = B.flip h`, the normalized coefficients
 satisfy `⁅u(m), Y[[n]]⁆ = B u h • Y[[m + n]]`. -/
 theorem lie_chargedMode_ncoeff_weightedChargedExponentialField

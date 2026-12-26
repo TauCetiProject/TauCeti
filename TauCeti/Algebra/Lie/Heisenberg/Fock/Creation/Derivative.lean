@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Algebra.NatCast
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Creation.Basic
 public import TauCeti.RingTheory.PowerSeries.Exp.Subst
@@ -38,10 +38,6 @@ theorem derivative_creationExponential (h : H) :
 theorem coeff_derivative_creationExponent (h : H) (n : ℕ) :
     coeff n (derivative (creationExponent (R := R) h)) =
       ι R (ℕ →₀ H) (Finsupp.single n h) := by
-  rw [coeff_derivative, coeff_creationExponent, ite_eq_right (Nat.succ_ne_zero n)]
-  simp only [Nat.add_sub_cancel]
-  rw [← Nat.cast_add_one, mul_comm, ← nsmul_eq_mul, one_div]
-  exact TauCeti.nsmul_algebraMap_inv_natCast_smul
-    (m := n + 1) (by positivity : ((n + 1 : ℕ) : ℚ) ≠ 0) _
+  rw [creationExponent, derivative_mk_inv_smul, coeff_mk, Nat.add_sub_cancel]
 
 end TauCeti.HeisenbergFockSpace

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.NatCast
+public import TauCeti.RingTheory.PowerSeries.Derivation.MapCoeffs
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Creation.Derivative
 
@@ -45,10 +46,11 @@ theorem translation_coeff_creationExponent (h : H) (n : ℕ) :
 /-- Coefficientwise translation of the full exponent removes the derivative's constant
 coefficient `ι (single 0 h)`, the creation generator for the mode `h(-1)`. -/
 theorem translation_creationExponent (h : H) :
-    mk (fun n ↦ translation (coeff n (creationExponent (R := R) h))) =
+    (translation (R := R) (H := H)).mapCoeffsPowerSeries (creationExponent h) =
       derivative (creationExponent h) - C (ι R (ℕ →₀ H) (Finsupp.single 0 h)) := by
   ext n
-  simp only [coeff_mk, map_sub, coeff_derivative_creationExponent,
+  simp only [Derivation.coeff_mapCoeffsPowerSeries, map_sub,
+    coeff_derivative_creationExponent,
     translation_coeff_creationExponent, coeff_C]
   split_ifs <;> simp_all
 

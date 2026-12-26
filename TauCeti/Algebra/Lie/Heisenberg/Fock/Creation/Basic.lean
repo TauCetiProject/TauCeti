@@ -32,8 +32,8 @@ variable {R H : Type*} [CommRing R] [Algebra ℚ R] [AddCommGroup H] [Module R H
 
 /-- The exponent of the creation factor, with zero constant term. -/
 noncomputable def creationExponent (h : H) : PowerSeries (HeisenbergFockSpace R H) :=
-  PowerSeries.mk fun j ↦ if j = 0 then 0 else
-    algebraMap ℚ R (1 / (j : ℚ)) • ι R (ℕ →₀ H) (Finsupp.single (j - 1) h)
+  PowerSeries.mk fun j ↦
+    algebraMap ℚ R (j : ℚ)⁻¹ • ι R (ℕ →₀ H) (Finsupp.single (j - 1) h)
 
 /-- The constant coefficient is zero. For `j > 0`, the coefficient at `j` is `1/j` times
 the creation generator `ι (single (j - 1) h)`. -/
@@ -43,6 +43,7 @@ theorem coeff_creationExponent (h : H) (j : ℕ) :
       if j = 0 then 0 else
         algebraMap ℚ R (1 / (j : ℚ)) • ι R (ℕ →₀ H) (Finsupp.single (j - 1) h) := by
   rw [creationExponent, PowerSeries.coeff_mk]
+  split_ifs with hj <;> simp [hj, one_div]
 
 /-- The exponent has zero constant term, so formal substitution is admissible. -/
 @[simp]
@@ -76,24 +77,18 @@ theorem coeff_creationExponential (h : H) (j : ℕ) :
 @[simp]
 theorem constantCoeff_creationExponential (h : H) :
     PowerSeries.constantCoeff (creationExponential (R := R) h) = 1 := by
-  unfold creationExponential
-  simpa only [← PowerSeries.constantCoeff_eq, PowerSeries.constantCoeff_exp, map_one] using
-    PowerSeries.constantCoeff_subst_of_constantCoeff_zero
-      (constantCoeff_creationExponent (R := R) h) (PowerSeries.exp R)
+  rw [creationExponential_def]
+  rw [PowerSeries.constantCoeff_subst_of_constantCoeff_zero'
+    (constantCoeff_creationExponent h), PowerSeries.constantCoeff_exp, map_one]
 
 /-- The coefficient of degree one is the first creation generator. -/
 @[simp]
 theorem coeff_one_creationExponential (h : H) :
     PowerSeries.coeff 1 (creationExponential (R := R) h) =
       ι R (ℕ →₀ H) (Finsupp.single 0 h) := by
-  rw [coeff_creationExponential, finsum_eq_single _ 1]
-  · simp
-  · intro d hd
-    rw [PowerSeries.coeff_one_pow, constantCoeff_creationExponent]
-    have hz : d = 0 ∨ d - 1 ≠ 0 := by omega
-    rcases hz with rfl | hz
-    · simp
-    · simp [zero_pow hz]
+  rw [creationExponential_def,
+    PowerSeries.coeff_one_subst (constantCoeff_creationExponent h)]
+  simp
 
 /-- The second coefficient includes both the square and the next creation generator. -/
 @[simp]
@@ -103,12 +98,8 @@ theorem coeff_two_creationExponential (h : H) :
         (ι R (ℕ →₀ H) (Finsupp.single 0 h)) ^ 2 +
       algebraMap ℚ R (1 / 2) • ι R (ℕ →₀ H) (Finsupp.single 1 h) := by
   rw [creationExponential_def,
-    PowerSeries.coeff_subst_eq_sum_range _ (constantCoeff_creationExponent h)]
-  simp only [PowerSeries.coeff_exp]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-  -- The degree-two antidiagonal computes to the three pairs with sum two.
-  have ha : Finset.antidiagonal 2 = {(0, 2), (1, 1), (2, 0)} := rfl
-  simp [pow_two, PowerSeries.coeff_mul, ha, add_comm]
+    PowerSeries.coeff_two_subst (constantCoeff_creationExponent h)]
+  simp [add_comm]
 
 /-- The exponent respects addition of arbitrary Heisenberg vectors. -/
 @[simp]

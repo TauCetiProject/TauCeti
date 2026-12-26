@@ -77,10 +77,7 @@ computed after mapping its coefficients to that algebra. -/
 theorem subst_exp_algebraMap {S : Type*} [CommRing S] [Algebra A S] [Algebra ℚ S]
     {g : MvPowerSeries σ S} (hg : HasSubst g) :
     (exp A).subst g = (exp S).subst g := by
-  have hm : (exp A).subst g = (PowerSeries.map (algebraMap A S) (exp A)).subst g := by
-    rw [← PowerSeries.coe_substAlgHom hg]
-    exact MvPowerSeries.substAlgHom_apply_eq_subst_map hg.const (exp A)
-  rw [hm, map_exp]
+  rw [← subst_map_algebraMap hg, map_exp]
 
 /-- **The functional equation of the exponential.** For multivariate series `a` and `b` that can
 be substituted (their constant terms are nilpotent), `exp (a + b) = exp a * exp b`. -/
@@ -163,11 +160,8 @@ a substitutable series `g` with coefficients in an algebra `S` over the `ℚ`-al
 theorem pderiv_subst_exp {S : Type*} [CommRing S] [Algebra A S] {g : MvPowerSeries σ S}
     (hg : PowerSeries.HasSubst g) (i : σ) :
     pderiv i ((exp A).subst g) = pderiv i g * (exp A).subst g := by
-  have h : (exp A).subst g = (PowerSeries.map (algebraMap A S) (exp A)).subst g := by
-    rw [← PowerSeries.coe_substAlgHom hg]
-    exact substAlgHom_apply_eq_subst_map hg.const (exp A)
-  rw [h, PowerSeries.pderiv_subst hg, PowerSeries.derivative_map, PowerSeries.derivative_exp,
-    mul_comm]
+  rw [← PowerSeries.subst_map_algebraMap hg, PowerSeries.pderiv_subst hg,
+    PowerSeries.derivative_map, PowerSeries.derivative_exp, mul_comm]
 
 /-- Given rescaled factorizations with substitutable exponents, rescaling a product of their
 powers multiplies the prefactors and exponentiates the multiplicity-weighted sum. The

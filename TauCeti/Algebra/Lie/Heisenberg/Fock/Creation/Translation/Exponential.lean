@@ -30,13 +30,8 @@ theorem translation_creationExponential (h : H) :
     (translation (R := R) (H := H)).mapCoeffsPowerSeries (creationExponential h) =
       derivative (creationExponential h) -
         C (ι R (ℕ →₀ H) (Finsupp.single 0 h)) * creationExponential h := by
-  have ht : (translation (R := R) (H := H)).mapCoeffsPowerSeries (creationExponent h) =
-      derivative (creationExponent h) - C (ι R (ℕ →₀ H) (Finsupp.single 0 h)) := by
-    rw [← translation_creationExponent]
-    ext n
-    simp only [Derivation.coeff_mapCoeffsPowerSeries, coeff_mk]
   rw [creationExponential_def, Derivation.mapCoeffsPowerSeries_subst_exp translation
-    (constantCoeff_creationExponent h), ht]
+    (constantCoeff_creationExponent h), translation_creationExponent]
   rw [← creationExponential_def, derivative_creationExponential]
   ring
 
