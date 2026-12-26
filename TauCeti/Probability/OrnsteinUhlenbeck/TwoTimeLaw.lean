@@ -15,10 +15,6 @@ import TauCeti.Probability.Distributions.Gaussian.Conditional.Basic
 For `t ≥ 0`, starting the Ornstein–Uhlenbeck kernel in equilibrium gives a pair of standard
 Gaussian vectors with cross-covariance `exp (-t) • 1`. The joint law lets one evaluate
 two-time observables as integrals against a single multivariate Gaussian.
-
-We use `EuclideanSpace.map_snd_fst_multivariateGaussian` to condition on the second block.
-The Schur complement gives the noise covariance, and reversibility puts the two blocks in
-chronological order.
 -/
 
 public section
@@ -29,6 +25,9 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+-- We use `EuclideanSpace.map_snd_fst_multivariateGaussian` to condition on the second block.
+-- The Schur complement gives the noise covariance, and reversibility puts the two blocks in
+-- chronological order.
 /-- The stationary joint law at times `0` and `t ≥ 0` is centred Gaussian with identity
 diagonal blocks and off-diagonal blocks `exp (-t) • 1`. The equivalence `sumEquivProd`
 splits the Gaussian vector into its two observations. This includes the singular case
