@@ -343,14 +343,6 @@ theorem IsSuperharmonicOn.integrable_toReal_sphere_comp_add_smul (hn : n ≠ 0)
   exact ht.integrable_toReal_sphere hn hΩ' (inv_smul_sub_mem_ball_zero_one hx₀)
     (by rwa [smul_inv_smul₀ hR.ne', add_sub_cancel])
 
-/-- A superharmonic function on an open set containing `closedBall c R`, `0 < R`, is finite at
-some point of `ball c R`, since it is finite almost everywhere. -/
-private theorem IsSuperharmonicOn.exists_mem_ball_ne_top (hs : IsSuperharmonicOn s Ω)
-    (hΩ : IsOpen Ω) (hR : 0 < R) (hsub : closedBall c R ⊆ Ω) : ∃ x₀ ∈ ball c R, s x₀ ≠ ⊤ :=
-  Measure.exists_mem_of_measure_ne_zero_of_ae
-    (isOpen_ball.measure_ne_zero volume ⟨c, mem_ball_self hR⟩)
-    (ae_restrict_of_ae_restrict_of_subset (ball_subset_closedBall.trans hsub) (hs.ae_ne_top hΩ))
-
 /-- **A superharmonic function is finite almost everywhere on `sphere c R`.** If `s` is
 superharmonic on an open set `Ω` of `ℝⁿ` containing `closedBall c R`, `0 < R`, then
 `s (c + R • θ)` is finite for almost every `θ` in the unit sphere. Unlike
@@ -363,7 +355,8 @@ theorem IsSuperharmonicOn.ae_ne_top_sphere_comp_add_smul_of_isOpen
     have : IsEmpty (sphere (0 : EuclideanSpace ℝ (Fin 0)) 1) :=
       Set.isEmpty_coe_sort.2 (sphere_eq_empty_of_subsingleton one_ne_zero)
     exact .of_forall isEmptyElim
-  obtain ⟨x₀, hx₀, hfin⟩ := hs.exists_mem_ball_ne_top hΩ hR hsub
+  obtain ⟨x₀, hx₀, hfin⟩ := hs.exists_mem_ne_top_of_isOpen hΩ isOpen_ball
+    (nonempty_ball.2 hR) (ball_subset_closedBall.trans hsub)
   exact hs.ae_ne_top_sphere_comp_add_smul hn hsub hx₀ hfin
 
 /-- **A superharmonic function is integrable on `sphere c R`.** If `s` is superharmonic on an
@@ -380,7 +373,8 @@ theorem IsSuperharmonicOn.integrable_toReal_sphere_comp_add_smul_of_isOpen
     have : IsEmpty (sphere (0 : EuclideanSpace ℝ (Fin 0)) 1) :=
       Set.isEmpty_coe_sort.2 (sphere_eq_empty_of_subsingleton one_ne_zero)
     exact .of_isEmpty
-  obtain ⟨x₀, hx₀, hfin⟩ := hs.exists_mem_ball_ne_top hΩ hR hsub
+  obtain ⟨x₀, hx₀, hfin⟩ := hs.exists_mem_ne_top_of_isOpen hΩ isOpen_ball
+    (nonempty_ball.2 hR) (ball_subset_closedBall.trans hsub)
   exact hs.integrable_toReal_sphere_comp_add_smul hn hsub hx₀ hfin
 
 /-- **The Poisson inequality on `ball c R`.** A function `s` superharmonic on a set containing
