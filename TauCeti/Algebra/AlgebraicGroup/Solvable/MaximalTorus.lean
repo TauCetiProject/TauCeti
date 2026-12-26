@@ -15,9 +15,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.SemidirectProduct
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SeparablyClosed
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
-import TauCeti.Algebra.AlgebraicGroup.Solvable.Complement
 import TauCeti.Algebra.AlgebraicGroup.Solvable.DiagonalizableConjugacy
 import TauCeti.Algebra.AlgebraicGroup.Solvable.UnipotentRadical.Basic
+import TauCeti.Algebra.AlgebraicGroup.Solvable.UnipotentRadical.Complement
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Torus.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Torus.Complement
@@ -39,8 +39,9 @@ torus. This file proves the decomposition theorem of Milne, Theorem 16.33(d):
 Smoothness is assumed in the form `IsReduced G`, which is equivalent to it over the algebraically
 closed field `k`. Solvability is solvability of the group of rational points.
 
-A complement of `U` exists (`TauCeti.Algebra.AlgebraicGroup.Solvable.Complement`), and every
-diagonalizable subgroup is conjugate into it by a rational point of `U`
+A complement of `U` exists
+(`TauCeti.Algebra.AlgebraicGroup.Solvable.UnipotentRadical.Complement`), and every diagonalizable
+subgroup is conjugate into it by a rational point of `U`
 (`TauCeti.FiniteTypeCommHopfAlgCat.exists_conjugate_le_of_isIso_of_isSolvable`). A complement is a
 maximal torus, since a torus containing it also embeds into `G ⧸ U`. Conversely, a maximal torus is
 contained in a conjugate of a complement, which is again a complement and a torus, and equals it by
