@@ -252,7 +252,7 @@ theorem mem_essImage_pullback_iff_of_isOpenCover (hf : ∀ U, IsIso (f.app U)) {
   have hloc (i) := isFiniteLocallyFree_and_isIso_of_commSq (H i).toCommSq
     (fun V ↦ by
       rw [morphismRestrict_app]
-      exact @IsIso.comp_isIso _ _ _ _ _ _ _ (hf _) (Functor.map_isIso _ _))
+      exact IsIso.comp_isIso' (hf _) (Functor.map_isIso _ _))
     (isIso_pushforwardBaseChange_app_of_isOpenImmersion (H i) E.obj) (h i)
   exact (mem_essImage_pullback_iff hf).mpr
     ⟨(isFiniteLocallyFree_iff_forall_pullback (Y.openCoverOfIsOpenCover U hU) _).mpr

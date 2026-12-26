@@ -33,8 +33,6 @@ the base, a discrete valuation ring étale over the base.
   not a field has exactly two prime ideals.
 * `PrimeSpectrum.natCard_le_finrank`: a finite algebra over a field has at most its dimension
   many prime ideals.
-* `PrimeSpectrum.subsingleton_of_krullDimLE_zero`: a zero-dimensional ring whose spectrum is
-  connected has at most one prime ideal.
 * `PrimeSpectrum.exists_notMem_isLocalization_atPrime_away`: in a ring with finitely many prime
   ideals, the localization at a prime `p` is the localization away from some `f ∉ p`.
 -/
@@ -86,37 +84,6 @@ theorem natCard_le_finrank (K A : Type*) [Field K] [CommRing A]
     .of_surjective (Algebra.algHom K A (Localization.AtPrime p.asIdeal)).toLinearMap
       (IsArtinianRing.localization_surjective p.asIdeal.primeCompl (Localization.AtPrime p.asIdeal))
   exact Module.finrank_pos
-
-/-- In a ring of Krull dimension zero, every principal open subset of the spectrum is also closed.
-The ring need not be Noetherian, and its spectrum need not be discrete. -/
-theorem isClopen_basicOpen_of_krullDimLE_zero [Ring.KrullDimLE 0 R] (x : R) :
-    IsClopen (basicOpen x : Set (PrimeSpectrum R)) := by
-  refine ⟨isOpen_compl_iff.mp (isOpen_iff_forall_mem_open.mpr fun p hp ↦ ?_), isOpen_basicOpen⟩
-  -- If `x ∈ p`, then `s * x ^ n = 0` for some `s ∉ p`: otherwise a prime ideal avoiding all these
-  -- products would be contained in `p`, hence equal to `p` as it is maximal, but not contain `x`.
-  -- So `D(s)` is a neighbourhood of `p` disjoint from `D(x)`.
-  have hx : x ∈ p.asIdeal := by simpa using hp
-  have h0 : (0 : R) ∈ p.asIdeal.primeCompl ⊔ .powers x := by
-    by_contra h
-    obtain ⟨q, hq, -, hdisj⟩ := Ideal.exists_le_prime_disjoint ⊥ (p.asIdeal.primeCompl ⊔ .powers x)
-      (Set.disjoint_left.mpr fun a ha ha' ↦ h (Ideal.mem_bot.mp ha ▸ ha'))
-    have hle : q ≤ p.asIdeal := fun a ha ↦ not_not.mp fun hap ↦
-      Set.disjoint_left.mp hdisj ha (le_sup_left (a := p.asIdeal.primeCompl) hap)
-    have hqp : q = p.asIdeal := (Ideal.isMaximal_of_isPrime q).eq_of_le p.isPrime.ne_top hle
-    exact Set.disjoint_left.mp hdisj (hqp ▸ hx : x ∈ q)
-      (le_sup_right (a := p.asIdeal.primeCompl) (Submonoid.mem_powers x))
-  obtain ⟨s, hs, _, ⟨n, rfl⟩, hn⟩ := Submonoid.mem_sup.mp h0
-  refine ⟨basicOpen s, fun q hq hqx ↦ ?_, isOpen_basicOpen, hs⟩
-  have h : s * x ^ n ∈ q.asIdeal := hn ▸ q.asIdeal.zero_mem
-  exact (q.isPrime.mem_or_mem h).elim hq fun h ↦ hqx (q.isPrime.mem_of_pow_mem n h)
-
-/-- A ring of Krull dimension zero whose spectrum is connected has at most one prime ideal. This
-applies for instance to an integral algebra over a field, of possibly infinite dimension. -/
-theorem subsingleton_of_krullDimLE_zero [Ring.KrullDimLE 0 R]
-    [PreconnectedSpace (PrimeSpectrum R)] : Subsingleton (PrimeSpectrum R) := by
-  refine ⟨fun p q ↦ PrimeSpectrum.ext (Ideal.ext fun x ↦ not_iff_not.mp ?_)⟩
-  rw [← mem_basicOpen, ← mem_basicOpen, ← SetLike.mem_coe, ← SetLike.mem_coe]
-  rcases _root_.isClopen_iff.mp (isClopen_basicOpen_of_krullDimLE_zero x) with h | h <;> simp [h]
 
 /-- **Localizing at a prime of a ring with finitely many primes inverts a single element.** If
 `R` has finitely many prime ideals, then for every prime `p` there is some `f ∉ p` such that

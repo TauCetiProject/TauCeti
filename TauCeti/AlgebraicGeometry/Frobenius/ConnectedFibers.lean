@@ -92,7 +92,8 @@ theorem isIso_app_of_universallyClosed_of_geometricallyConnected [IsReduced X] [
   have : IsAffine U.val := U.property
   have h := isIso_appTop_of_isAffine p (f ∣_ U)
   rw [morphismRestrict_appTop] at h
-  have h' := @IsIso.of_isIso_comp_right _ _ _ _ _ _ _ (Functor.map_isIso _ _) h
+  have h' := (isIso_comp_right_iff _
+    (X.presheaf.map (eqToHom (image_morphismRestrict_preimage f U.val ⊤)).op)).mp h
   -- Transport along `U.ι ''ᵁ ⊤ = U`, which changes the type of `f.app`.
   have key : ∀ W, W = U.val → IsIso (f.app W) → IsIso (f.app U.val) := by
     rintro _ rfl h
