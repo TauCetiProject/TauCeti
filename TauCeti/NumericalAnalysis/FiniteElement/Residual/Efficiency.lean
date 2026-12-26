@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.NumericalAnalysis.FiniteElement.Residual.Estimator
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
 import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 import TauCeti.NumericalAnalysis.FiniteElement.Residual.Bubble
@@ -106,11 +107,17 @@ private structure Setting (σ Lam : ℝ) (k : ℕ) (M : SimplicialMesh d)
   value : ∀ i, W1p.value uh =ᵐ[volume.restrict (M.cell i).closedInterior]
     polynomialEvalₗ (Fin d) (q i)
 
+/-- The divergence `div (D ∇q)` of the flux on a cell, a polynomial. -/
+private noncomputable abbrev fluxDivergence {M : SimplicialMesh d}
+    (D : Fin M.numCells → Matrix (Fin d) (Fin d) ℝ) (q : Fin M.numCells → MvPolynomial (Fin d) ℝ)
+    (i : Fin M.numCells) : MvPolynomial (Fin d) ℝ :=
+  polyDivergence ((D i).map C *ᵥ polyGradient (q i))
+
 /-- The residual `f + div (D ∇q)` of a cell. -/
 private noncomputable def cellResidual {M : SimplicialMesh d}
     (D : Fin M.numCells → Matrix (Fin d) (Fin d) ℝ) (q : Fin M.numCells → MvPolynomial (Fin d) ℝ)
     (f : EuclideanSpace ℝ (Fin d) → ℝ) (i : Fin M.numCells) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
-  f x + polynomialEvalₗ (Fin d) (polyDivergence (polyFlux (D i) (q i))) x
+  f x + polynomialEvalₗ (Fin d) (fluxDivergence D q i) x
 
 variable {σ Lam : ℝ} {k : ℕ} {M : SimplicialMesh d}
   {D : Fin M.numCells → Matrix (Fin d) (Fin d) ℝ} {q : Fin M.numCells → MvPolynomial (Fin d) ℝ}
@@ -158,19 +165,20 @@ private theorem Setting.abs_residual_le (H : Setting σ Lam k M D q a f u uh) {m
     (hS : ∀ j ∉ S, EqOn v 0 (M.cell j).closedInterior)
     (hB : ∀ j, ∀ x ∈ (M.cell j).closedInterior, |v x| ≤ B) :
     |(∑ j ∈ S, ∫ x in (M.cell j).closedInterior, cellResidual D q f j x * v x) -
-        2⁻¹ * ∑ i, ∑ b, ∫ x in ((M.cell i).faceOpposite b).closedInterior,
+        1 / 2 * ∑ i, ∑ b, ∫ x in ((M.cell i).faceOpposite b).closedInterior,
           polynomialEvalₗ (Fin d) (M.normalFluxJump D q i b) x * v x ∂μHE[d - 1]| ≤
       ∑ j ∈ S, Lam * (C * ((M.cell j).cellDiam⁻¹ * B)) *
         (√(volume.real (M.cell j).closedInterior) *
           √(∫ x in (M.cell j).closedInterior, ‖W1p.gradient (u - uh) x‖ ^ 2)) := by
   obtain ⟨w, hw, -⟩ := M.exists_W1p0_of_mem_lagrangeSpace (p := 2) (by simp) hv hv0
-  have hrep := M.energyFormH1_sub_eq_sum_residual H.coeff H.weak H.value hv hv0 hw
+  have hrep := M.energyFormH1_sub_eq_sum_sub_of_continuousOn H.coeff H.weak H.value
+    (M.continuousOn_of_mem_lagrangeSpace m hv) hw
   have hcell := M.exists_eqOn_and_gradient_ae_eq_of_mem_lagrangeSpace hv hw
   rw [← Finset.sum_subset (Finset.subset_univ S) fun j _ hj ↦ ?_] at hrep
   swap
   · exact setIntegral_mul_eq_zero _ (hS j hj)
   refine (congrArg abs hrep.symm).trans_le ?_
-  rw [M.energyFormH1_eq_sum_setIntegral H.coeff,
+  rw [M.energyFormH1_zero_zero_eq_sum_setIntegral H.coeff,
     ← Finset.sum_subset (Finset.subset_univ S) fun j _ hj ↦ ?_]
   · refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
     obtain ⟨g, hg, hvg, hgw⟩ := hcell j
@@ -178,8 +186,8 @@ private theorem Setting.abs_residual_le (H : Setting σ Lam k M D q a f u uh) {m
       (M.memLp_closedInterior_of_memLp_domainOpens (Lp.memLp (W1p.gradient (u - uh))) j) ?_
     filter_upwards [hgw, ae_restrict_mem (M.cell j).isClosed_closedInterior.measurableSet]
       with x hx hxK
+    rw [real_inner_comm, Matrix.inner_toEuclideanCLM, hx]
     refine (H.bound j _ _).trans ?_
-    rw [hx]
     gcongr
     exact hC _ (H.shape j) g hg B (fun y hy ↦ hvg hy ▸ hB j y hy) x hxK
   · obtain ⟨g, hg, hvg, hgw⟩ := hcell j
@@ -220,12 +228,13 @@ private theorem eqOn_zero_of_cell_bubble {i : Fin M.numCells} {v : EuclideanSpac
 
 omit [NeZero d] in
 /-- The divergence of the flux of a polynomial of degree at most `k` has degree at most `k - 1`. -/
-private theorem polynomialEvalₗ_polyDivergence_polyFlux_mem (B : Matrix (Fin d) (Fin d) ℝ)
+private theorem polynomialEvalₗ_polyDivergence_mem (B : Matrix (Fin d) (Fin d) ℝ)
     {p : MvPolynomial (Fin d) ℝ} (hp : p.totalDegree ≤ k) :
-    polynomialEvalₗ (Fin d) (polyDivergence (polyFlux B p)) ∈ polynomialsDegLE (Fin d) (k - 1) := by
+    polynomialEvalₗ (Fin d) (polyDivergence (B.map C *ᵥ polyGradient p)) ∈
+      polynomialsDegLE (Fin d) (k - 1) := by
   rw [polynomialEvalₗ_mem_polynomialsDegLE_iff, ← mem_restrictTotalDegree]
-  refine map_polyDivergence_polyFieldsTotalDegreeLE _ ⟨_, map_polyFlux_restrictTotalDegree B _
-    ⟨p, (mem_restrictTotalDegree _ _ _).2 (by omega), rfl⟩, rfl⟩
+  exact map_polyDivergence_polyFieldsTotalDegreeLE _
+    ⟨_, mulVec_polyGradient_mem_polyFieldsTotalDegreeLE B (by omega), rfl⟩
 
 /-- Testing the residual of a cell with the bubble function of the cell. -/
 private theorem exists_setting_test_cell (d : ℕ) [NeZero d] (k : ℕ) (σ : ℝ) {Lam : ℝ}
@@ -234,7 +243,7 @@ private theorem exists_setting_test_cell (d : ℕ) [NeZero d] (k : ℕ) (σ : �
       {u uh : W1p volume M.domainOpens 2}, Setting σ Lam k M D q a f u uh →
       ∀ i, ∀ p ∈ polynomialsDegLE (Fin d) (k - 1), ∃ b : ℝ, 0 ≤ b ∧
         (∀ x ∈ (M.cell i).closedInterior,
-          |p x + polynomialEvalₗ (Fin d) (polyDivergence (polyFlux (D i) (q i))) x| ≤ b) ∧
+          |p x + polynomialEvalₗ (Fin d) (fluxDivergence D q i) x| ≤ b) ∧
         b ^ 2 * volume.real (M.cell i).closedInterior ≤
           (b * √(volume.real (M.cell i).closedInterior)) * (C ^ 2 * (κ * (M.cell i).cellDiam⁻¹ *
             √(∫ x in (M.cell i).closedInterior, ‖W1p.gradient (u - uh) x‖ ^ 2) +
@@ -243,9 +252,9 @@ private theorem exists_setting_test_cell (d : ℕ) [NeZero d] (k : ℕ) (σ : �
   obtain ⟨C₂, -, hC₂⟩ := exists_norm_gradient_le d (d + 1 + (k - 1)) σ
   refine ⟨C₁, Lam * C₂, fun {M D q a f u uh} H i p hp ↦ ?_⟩
   set K := M.cell i
-  set r := p + polynomialEvalₗ (Fin d) (polyDivergence (polyFlux (D i) (q i)))
+  set r := p + polynomialEvalₗ (Fin d) (fluxDivergence D q i)
   have hr : r ∈ polynomialsDegLE (Fin d) (k - 1) :=
-    add_mem hp (polynomialEvalₗ_polyDivergence_polyFlux_mem _ (H.degree i))
+    add_mem hp (polynomialEvalₗ_polyDivergence_mem _ (H.degree i))
   obtain ⟨x₀, hx₀, hmax⟩ := exists_forall_abs_le K
     (contDiff_of_mem_polynomialsDegLE (n := 0) hr).continuous
   have hcard : (Finset.univ : Finset (Fin (d + 1))).card = d + 1 := by simp
@@ -329,27 +338,27 @@ private theorem exists_setting_cellResidual_le (d : ℕ) [NeZero d] (k : ℕ) (�
   have hpc : Continuous p := (contDiff_of_mem_polynomialsDegLE (n := 0) hp).continuous
   have hfp : MemLp (fun x ↦ f x - p x) 2 (volume.restrict K.closedInterior) :=
     (M.memLp_closedInterior_of_memLp_domainOpens (Lp.memLp f) i).sub (memLp_two_of_continuous i hpc)
-  have hr2 : Integrable (fun x ↦ (p x + polynomialEvalₗ (Fin d)
-      (polyDivergence (polyFlux (D i) (q i))) x) ^ 2) (volume.restrict K.closedInterior) :=
+  have hr2 : Integrable (fun x ↦ (p x + polynomialEvalₗ (Fin d) (fluxDivergence D q i) x) ^ 2)
+      (volume.restrict K.closedInterior) :=
     (memLp_two_of_continuous i (hpc.add (contDiff_polynomialEvalₗ (n := 0)
-    (polyDivergence (polyFlux (D i) (q i)))).continuous)).integrable_sq
+    (fluxDivergence D q i)).continuous)).integrable_sq
   have hR : MemLp (cellResidual D q f i) 2 (volume.restrict K.closedInterior) :=
     memLp_two_cellResidual D q i
   calc _ ≤ ∫ x in K.closedInterior, (2 * (p x +
-          polynomialEvalₗ (Fin d) (polyDivergence (polyFlux (D i) (q i))) x) ^ 2 +
+          polynomialEvalₗ (Fin d) (fluxDivergence D q i) x) ^ 2 +
             2 * (f x - p x) ^ 2) :=
         integral_mono hR.integrable_sq ((hr2.const_mul 2).add (hfp.integrable_sq.const_mul 2))
           fun x ↦ by
             have := add_sq_le (b := f x - p x)
-              (a := p x + polynomialEvalₗ (Fin d) (polyDivergence (polyFlux (D i) (q i))) x)
-            have hsplit : cellResidual D q f i x = (p x + polynomialEvalₗ (Fin d)
-                (polyDivergence (polyFlux (D i) (q i))) x) + (f x - p x) := by
+              (a := p x + polynomialEvalₗ (Fin d) (fluxDivergence D q i) x)
+            have hsplit : cellResidual D q f i x =
+                (p x + polynomialEvalₗ (Fin d) (fluxDivergence D q i) x) + (f x - p x) := by
               simp only [cellResidual]
               ring
             rw [hsplit]
             linarith
     _ = 2 * (∫ x in K.closedInterior, (p x +
-          polynomialEvalₗ (Fin d) (polyDivergence (polyFlux (D i) (q i))) x) ^ 2) +
+          polynomialEvalₗ (Fin d) (fluxDivergence D q i) x) ^ 2) +
             2 * ∫ x in K.closedInterior, (f x - p x) ^ 2 := by
         rw [integral_add (hr2.const_mul 2) (hfp.integrable_sq.const_mul 2), integral_const_mul,
           integral_const_mul]
@@ -380,7 +389,7 @@ private theorem sum_setIntegral_normalFluxJump_eq (D : Fin M.numCells → Matrix
     (h : M.neighborFacet i b = some (j, c)) {v : EuclideanSpace ℝ (Fin d) → ℝ}
     (hv : ∀ l e, (l, e) ≠ (i, b) → (l, e) ≠ (j, c) →
       EqOn v 0 ((M.cell l).faceOpposite e).closedInterior) :
-    2⁻¹ * ∑ l, ∑ e, ∫ x in ((M.cell l).faceOpposite e).closedInterior,
+    1 / 2 * ∑ l, ∑ e, ∫ x in ((M.cell l).faceOpposite e).closedInterior,
         polynomialEvalₗ (Fin d) (M.normalFluxJump D q l e) x * v x ∂μHE[d - 1] =
       ∫ x in ((M.cell i).faceOpposite b).closedInterior,
         polynomialEvalₗ (Fin d) (M.normalFluxJump D q i b) x * v x ∂μHE[d - 1] := by
@@ -503,10 +512,9 @@ private theorem Setting.adjacent (H : Setting σ Lam k M D q a f u uh) {i j : Fi
       (((M.cell l).one_le_of_cellDiam_le_mul_cellInball (H.shape l)).trans (le_abs_self σ)),
       sqrt_measureReal_le _ b⟩
   · obtain rfl := Finset.mem_singleton.1 hl
-    refine ⟨((M.sharesFacet_of_neighbor_eq_some
-      (M.neighbor_eq_some_of_neighborFacet_eq_some h)).cellDiam_le_mul_cellDiam H.two_le
-        (H.shape i)).trans (mul_le_mul_of_nonneg_right (le_abs_self σ)
-          (M.cell l).cellDiam_nonneg), ?_⟩
+    have hij := M.sharesFacet_iff_exists_neighborFacet_eq_some.2 ⟨b, c, h⟩
+    refine ⟨(hij.cellDiam_le_mul_cellDiam H.two_le (H.shape i)).trans
+      (mul_le_mul_of_nonneg_right (le_abs_self σ) (M.cell l).cellDiam_nonneg), ?_⟩
     rw [← M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some h]
     exact sqrt_measureReal_le _ c
 

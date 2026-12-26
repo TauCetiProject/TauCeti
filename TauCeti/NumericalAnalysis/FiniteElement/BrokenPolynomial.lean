@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
-public import TauCeti.NumericalAnalysis.FiniteElement.Polynomial.Norm
+public import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 import TauCeti.LinearAlgebra.BilinearForm.Prod
 
 /-!

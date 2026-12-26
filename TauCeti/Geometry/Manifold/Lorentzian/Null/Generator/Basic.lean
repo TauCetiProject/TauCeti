@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMa
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
 import Mathlib.Geometry.Manifold.IntegralCurve.ExistUnique
 import TauCeti.Analysis.Calculus.MeanValue
-import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 import TauCeti.Geometry.Manifold.IntegralCurve.Velocity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.IntegralCurve
@@ -113,7 +113,8 @@ theorem exists_continuousOn_alongMap_eq_smul [IsManifold J 2 S] (hL : g.IsNormal
   have hinj (y : S) := hF.isImmersion.mfderiv_injective one_ne_zero y
   -- `∇_L L` is orthogonal to the tangent image, so it is a multiple of `L`.
   have hex (y : S) (hy : y ∈ U) : ∃ c : ℝ, c • L y = cov.alongMap J F L y (X y) := by
-    have := hF.isImmersion.completeSpace y one_ne_zero
+    have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+    have := hF.isImmersion.completeSpace y
     refine Submodule.mem_span_singleton.mp ?_
     rw [← hL.orthogonal_eq_span (hinj y) hF.finrank_add_one hy,
       LinearMap.BilinForm.mem_orthogonal_iff]
@@ -191,7 +192,8 @@ theorem exists_isGeodesicOn_comp [IsManifold J 2 S] (hL : g.IsNormalOn J F L U)
       ∀ t ∈ u, (g (F (τ t))).toBilinForm.IsNull (curveVelocity I (F ∘ τ) t) ∧
         ∃ c : ℝ, 0 < c ∧ curveVelocity I (F ∘ τ) t = c • L (τ t) := by
   have : IsManifold J 1 S := .of_le (n := 2) one_le_two
-  have := hF.isImmersion.completeSpace y one_ne_zero
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have := hF.isImmersion.completeSpace y
   obtain ⟨X, hX⟩ := hL.exists_mfderiv_eq hF
   have hX1 := hF.isImmersion.contMDiffOn_vectorField_of_mfderiv_eq one_ne_zero hU hF2
     one_add_one_eq_two.le hL1 hX

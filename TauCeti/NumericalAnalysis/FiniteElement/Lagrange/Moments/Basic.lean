@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumericalAnalysis.FiniteElement.Polynomial.Norm
+public import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 public import TauCeti.MeasureTheory.Function.L2Space.FiniteDimensionalMoments
 public import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul

@@ -21,7 +21,7 @@ import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Measure.Hausdorff
-import TauCeti.NumericalAnalysis.FiniteElement.Polynomial.Norm
+import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 
 /-!
 # Local inverse estimates and discrete trace inequalities on shape-regular cells

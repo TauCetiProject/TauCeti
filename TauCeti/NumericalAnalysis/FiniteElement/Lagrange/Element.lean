@@ -9,7 +9,7 @@ public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 public import TauCeti.NumericalAnalysis.FiniteElement.CiarletElement
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Nodes
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
-import TauCeti.NumericalAnalysis.FiniteElement.Cell
+import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
 
 /-!
 # The Lagrange finite element

@@ -7,11 +7,14 @@ module
 
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import TauCeti.Analysis.MvPolynomial.RaviartThomas.Trace
+public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 public import TauCeti.RingTheory.MvPolynomial.PolynomialVectorFields
 import Mathlib.Algebra.MvPolynomial.CommRing
+import TauCeti.Analysis.MvPolynomial.Divergence
 
 /-!
 # The residual error indicator
@@ -47,6 +50,7 @@ polynomials.
 public section
 
 open MeasureTheory MvPolynomial
+open scoped Gradient Matrix RealInnerProductSpace
 
 namespace TauCeti
 
@@ -112,7 +116,8 @@ pointing out of the cell `i`, and `0` on a boundary facet. -/
 noncomputable def normalFluxJump (i : Fin M.numCells) (a : Fin (d + 1)) :
     MvPolynomial (Fin d) ℝ :=
   (M.neighbor i a).elim 0 fun j ↦
-    ∑ l, C ((M.cell i).facetNormal a l) * (polyFlux (D i) (q i) l - polyFlux (D j) (q j) l)
+    ∑ l, C ((M.cell i).facetNormal a l) *
+      (((D i).map C *ᵥ polyGradient (q i)) l - ((D j).map C *ᵥ polyGradient (q j)) l)
 
 variable {M} in
 /-- The normal flux does not jump over a boundary facet. -/
@@ -120,15 +125,21 @@ theorem normalFluxJump_eq_zero {i : Fin M.numCells} {a : Fin (d + 1)}
     (h : M.IsBoundaryFacet i a) : M.normalFluxJump D q i a = 0 := by
   rw [normalFluxJump, M.neighbor_eq_none_iff.2 h, Option.elim_none]
 
-variable {M} in
-/-- Over an interior facet the jump is the difference of the normal components of the two fluxes. -/
-theorem polynomialEvalₗ_normalFluxJump {i j : Fin M.numCells} {a : Fin (d + 1)}
-    (h : M.neighbor i a = some j) (x : EuclideanSpace ℝ (Fin d)) :
-    polynomialEvalₗ (Fin d) (M.normalFluxJump D q i a) x =
-      normalComp (polyFlux (D i) (q i)) ((M.cell i).facetNormal a) x -
-        normalComp (polyFlux (D j) (q j)) ((M.cell i).facetNormal a) x := by
-  rw [normalFluxJump, h, Option.elim_some, normalComp_def, normalComp_def, ← Finset.sum_sub_distrib]
-  simp only [polynomialEvalₗ_apply, map_sum, map_mul, eval_C, map_sub, mul_sub]
+/-- The flux jump evaluates to `⟪D i ∇(q i) - D j ∇(q j), n⟫` if the cell `j` lies across the
+facet, with `n` the unit normal pointing out of the cell `i`, and to `0` on a boundary facet. -/
+theorem polynomialEvalₗ_normalFluxJump (i : Fin M.numCells) (a : Fin (d + 1))
+    (x : EuclideanSpace ℝ (Fin d)) :
+    polynomialEvalₗ (Fin d) (M.normalFluxJump D q i a) x = (M.neighbor i a).elim 0 fun j ↦
+      ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (D i) (∇ (polynomialEvalₗ (Fin d) (q i)) x) -
+        Matrix.toEuclideanCLM (𝕜 := ℝ) (D j) (∇ (polynomialEvalₗ (Fin d) (q j)) x),
+        (M.cell i).facetNormal a⟫ := by
+  rw [normalFluxJump]
+  cases M.neighbor i a with
+  | none => simp
+  | some j =>
+    simp only [Option.elim_some, congrFun (toEuclideanCLM_gradient_polynomialEvalₗ _ _) x,
+      polynomialEvalₗ_apply, map_sum, map_mul, eval_C, map_sub, PiLp.inner_apply, PiLp.sub_apply,
+      RCLike.inner_apply, conj_trivial]
 
 variable {M} in
 /-- The jump over an interior facet is the same seen from either of its two cells: both the
@@ -146,9 +157,9 @@ theorem normalFluxJump_eq_of_neighborFacet_eq_some {i j : Fin M.numCells} {a b :
 /-- The flux jumps have at most the degree of the piecewise polynomial. -/
 theorem totalDegree_normalFluxJump_le {k : ℕ} (hq : ∀ i, (q i).totalDegree ≤ k)
     (i : Fin M.numCells) (a : Fin (d + 1)) : (M.normalFluxJump D q i a).totalDegree ≤ k := by
-  have hflux (j l) : (polyFlux (D j) (q j) l).totalDegree ≤ k :=
-    mem_polyFieldsTotalDegreeLE.1 (map_polyFlux_restrictTotalDegree (D j) k
-      ⟨q j, (mem_restrictTotalDegree _ _ _).2 ((hq j).trans k.le_succ), rfl⟩) l
+  have hflux (j l) : (((D j).map C *ᵥ polyGradient (q j)) l).totalDegree ≤ k :=
+    mem_polyFieldsTotalDegreeLE.1
+      (mulVec_polyGradient_mem_polyFieldsTotalDegreeLE (D j) ((hq j).trans k.le_succ)) l
   rw [normalFluxJump]
   cases M.neighbor i a with
   | none => simp
@@ -163,14 +174,15 @@ constant coefficient `D` and the piecewise polynomial `q`:
 the normal flux over the facet `Fₐ`. -/
 noncomputable def residualIndicatorSq (f : EuclideanSpace ℝ (Fin d) → ℝ) (i : Fin M.numCells) : ℝ :=
   (M.cell i).cellSize ^ 2 * (∫ x in (M.cell i).closedInterior,
-      (f x + polynomialEvalₗ (Fin d) (polyDivergence (polyFlux (D i) (q i))) x) ^ 2) +
+      (f x + polynomialEvalₗ (Fin d) (polyDivergence ((D i).map C *ᵥ polyGradient (q i))) x) ^ 2) +
     (M.cell i).cellSize * ∑ a, ∫ x in ((M.cell i).faceOpposite a).closedInterior,
       polynomialEvalₗ (Fin d) (M.normalFluxJump D q i a) x ^ 2 ∂μHE[d - 1]
 
 theorem residualIndicatorSq_def (f : EuclideanSpace ℝ (Fin d) → ℝ) (i : Fin M.numCells) :
     M.residualIndicatorSq D q f i =
       (M.cell i).cellSize ^ 2 * (∫ x in (M.cell i).closedInterior,
-          (f x + polynomialEvalₗ (Fin d) (polyDivergence (polyFlux (D i) (q i))) x) ^ 2) +
+          (f x + polynomialEvalₗ (Fin d)
+            (polyDivergence ((D i).map C *ᵥ polyGradient (q i))) x) ^ 2) +
         (M.cell i).cellSize * ∑ a, ∫ x in ((M.cell i).faceOpposite a).closedInterior,
           polynomialEvalₗ (Fin d) (M.normalFluxJump D q i a) x ^ 2 ∂μHE[d - 1] :=
   (rfl)

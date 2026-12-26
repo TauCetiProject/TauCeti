@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.Algebra.Ring.Card
 import TauCeti.Data.Nat.Cast.IsUnit
 import TauCeti.NumberTheory.LocalField.UnitFiltration.ProP
 
@@ -43,10 +44,9 @@ theorem hasUnitProOrder_unitFiltration_succ (hq : IsUnit (Nat.card 𝓀[K] : A))
     HasUnitProOrder A (unitFiltration K (i + 1)) := by
   have : CompactSpace (unitFiltration K (i + 1)) :=
     isCompact_iff_compactSpace.1 (isCompact_unitFiltration _)
-  let := Fintype.ofFinite 𝓀[K]
   -- The residue characteristic divides `q`, so it is a unit in `A`.
   exact (isProP_unitFiltration_succ (ringChar 𝓀[K]) i).hasUnitProOrder <| hq.natCast_of_dvd <|
-    (ringChar.spec _ _).1 (by rw [Nat.card_eq_fintype_card, Nat.cast_card_eq_zero])
+    ringChar_dvd_natCard _
 
 /-- Suppose that the order `q` of the residue field is a unit in `A`. The unit group
 `U(K,0) = 𝒪[K]ˣ` has invertible pro-order in `A` if and only if `q - 1` is a unit in `A`. -/

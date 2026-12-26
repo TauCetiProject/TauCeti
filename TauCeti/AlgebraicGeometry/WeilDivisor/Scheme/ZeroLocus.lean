@@ -127,7 +127,7 @@ theorem exists_coheight_eq_one_specializes_ord_pos {w : X} {b : X.presheaf.stalk
   obtain ⟨y, hy, hyw⟩ := exists_maximal_mem_zeroLocus_specializes hwZ
   have hy1 : coheight y.val = 1 :=
     (coheight_eq_of_isOpenImmersion (x := y) W.ι).trans
-      (coheight_eq_one_of_maximal_mem_zeroLocus ha hy)
+      (coheight_eq_one_of_maximal_mem_zeroLocus (genericPoint_notMem_zeroLocus ha) hy)
   have hyw' : y.val ⤳ w := hyw.map continuous_subtypeVal
   refine ⟨y.val, hy1, hyw', lt_of_le_of_ne (ord_algebraMap_stalk_nonneg hy1 hyw' _) ?_⟩
   -- The germ of `r` at `y` is not a unit, since `y` lies in the zero locus of `a`.

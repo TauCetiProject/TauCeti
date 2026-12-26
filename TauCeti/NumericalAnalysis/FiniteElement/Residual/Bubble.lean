@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
-public import TauCeti.NumericalAnalysis.FiniteElement.Polynomial.Norm
+public import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic

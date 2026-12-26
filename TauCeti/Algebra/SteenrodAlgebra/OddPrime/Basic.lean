@@ -53,8 +53,6 @@ Bockstein `Sq^1` satisfies `Sq^2 Sq^2 = Sq^3 Sq^1`, whereas here `P^1 P^1 = 0`.
 * `TauCeti.OddPrimeSteenrodAlgebra.reducedPower_mul_reducedPower`,
   `TauCeti.OddPrimeSteenrodAlgebra.reducedPower_succ_mul_bockstein_mul_reducedPower`: the Adem
   relations.
-* `TauCeti.OddPrimeSteenrodAlgebra.sum_antidiagonal_choose_smul_reducedPower_smul_eq`: the Adem
-  relations with arbitrary parameters, on the elements of a module.
 * `TauCeti.OddPrimeSteenrodAlgebra.adjoin_insert_bockstein_range_reducedPower`: `β` and the `P^i`
   generate the algebra.
 
@@ -321,23 +319,6 @@ theorem isAdemFamily_reducedPower_smul_bockstein_smul_sub [Fact p.Prime] (x : M)
   simpa only [AddMonoidHom.flip_apply, smulAddHom_apply, mul_smul, sub_smul] using!
     isAdemFamily_reducedPower_mul_bockstein_mul_reducedPower_sub.map
       ((smulAddHom (OddPrimeSteenrodAlgebra p) M).flip x)
-
-/-- **The Adem relations with arbitrary parameters**, on an element `x` of a module: for `n s : ℕ`
-and `r : ℤ`,
-`∑_{k + l = n} (-1)^l (r - (p - 1) l choose s - k) P^k P^l x =
-  ∑_{k + l = n} (-1)^k (r - (p - 1) l choose s - p l) P^k P^l x`,
-where binomial coefficients with a negative lower argument are zero. -/
-theorem sum_antidiagonal_choose_smul_reducedPower_smul_eq [Fact p.Prime] (n s : ℕ) (r : ℤ) (x : M) :
-    ∑ kl ∈ antidiagonal n, (if kl.1 ≤ s then
-        (-1) ^ kl.2 * Ring.choose (r - (p - 1) * kl.2) (s - kl.1) else 0) •
-          (reducedPower kl.1 : OddPrimeSteenrodAlgebra p) •
-            (reducedPower kl.2 : OddPrimeSteenrodAlgebra p) • x =
-      ∑ kl ∈ antidiagonal n, (if p * kl.2 ≤ s then
-        (-1) ^ kl.1 * Ring.choose (r - (p - 1) * kl.2) (s - p * kl.2) else 0) •
-          (reducedPower kl.1 : OddPrimeSteenrodAlgebra p) •
-            (reducedPower kl.2 : OddPrimeSteenrodAlgebra p) • x :=
-  let _ : Module (ZMod p) M := AddCommGroup.zmodModule (OddPrimeSteenrodAlgebra.nsmul_eq_zero p)
-  (isAdemFamily_reducedPower_smul x).sum_antidiagonal_choose_smul_eq n s r
 
 /-- An additive map between modules over the mod `p` Steenrod algebra which commutes with the
 Bockstein and the reduced powers is linear. -/
