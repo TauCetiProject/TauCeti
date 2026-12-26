@@ -14,8 +14,8 @@ import TauCeti.Topology.Algebra.Valued.NormedValued
 
 A ring in which every nonzero element divides some power of every nonunit has Krull dimension at
 most one: a nonzero prime contains a nonzero element, hence a power of every nonunit, hence every
-nonunit. For a nontrivially normed ultrametric field `C` whose ring of integers `O_C` is `p`-adically
-complete, this condition holds in `O_C` and passes to the tilt `O_C♭`
+nonunit. For a nontrivially normed ultrametric field `C` whose ring of integers `O_C` is
+`p`-adically complete, this condition holds in `O_C` and passes to the tilt `O_C♭`
 (`PreTilt.exists_dvd_pow_of_not_isUnit`), which therefore has Krull dimension at most one.
 
 ## Main results
