@@ -65,7 +65,8 @@ When `A♭` is a domain, there are two fixed-point criteria on `Λ` inside `A_in
 * `TauCeti.Perfectoid.Chart.fixes_roots_iff_map_map_subtype_eq`: for `φ : Λ →+* R` into a domain
   `R`, `τ : PreTilt A p →+* PreTilt A p`, and `g : R →+* R` satisfying the pointwise equivalence
   `hcomm` on Teichmüller representatives, `g` fixes all `(p ^ f - 1)`-th roots of unity in `R` iff
-  `WittVector.map τ` fixes `Λ` pointwise in `A_inf`, assuming `A♭` is a domain and `Nat.card 𝔽_[A, p, f] = p ^ f`.
+  `WittVector.map τ` fixes `Λ` pointwise in `A_inf`, assuming `A♭` is a domain and
+  `Nat.card 𝔽_[A, p, f] = p ^ f`.
 * `TauCeti.Perfectoid.Chart.fixes_roots_iff_map_map_subtype_eq_of_lift`: lift-based specialization
   for `g : K →+* K`, `σ : L →+* L`, and `τ : A →+* A` satisfying `∀ x, σ (ι x) = ι (g x)` and
   `∀ a, σ (j a) = j (τ a)`, assuming `A♭` is a domain and `Nat.card 𝔽_[A, p, f] = p ^ f`.
