@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.PiZero
+import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Basic
 
 /-!
 # Path components of the classifying space of a category
@@ -24,7 +25,9 @@ those of the category (`CategoryTheory.nerve.π₀Equiv`). Consequently:
 * `BC` is path connected exactly when `C` is connected
   (`TauCeti.CategoryTheory.classifyingSpace.pathConnectedSpace_iff`);
 * the identification is natural in functors
-  (`TauCeti.CategoryTheory.classifyingSpace.zerothHomotopyEquiv_mk_classifyingSpaceMap`).
+  (`TauCeti.CategoryTheory.classifyingSpace.zerothHomotopyEquiv_mk_classifyingSpaceMap`);
+* the inclusion of a connected component `j` of `C` maps `Bj` onto the corresponding path component
+  of `BC` (`TauCeti.CategoryTheory.classifyingSpace.range_classifyingSpaceMap_component_ι`).
 
 Directed reachability does not describe the path components: in the span `left ← zero → right`
 there is no arrow between `left` and `right`, in either direction, yet their vertices are joined
@@ -107,6 +110,33 @@ theorem zerothHomotopyEquiv_mk_classifyingSpaceMap {D : Type u} [Category.{v} D]
     ← ZerothHomotopy.sound (γ.map F.classifyingSpaceMap.hom.continuous),
     F.classifyingSpaceMap_vertex, zerothHomotopyEquiv_mk_vertex, zerothHomotopyEquiv_mk_vertex]
   exact (F.mapConnectedComponents_mk X).symm
+
+/-- The classifying space of a connected component `j` of `C` maps onto the path component of `BC`
+which corresponds to `j`. -/
+theorem range_classifyingSpaceMap_component_ι (j : CategoryTheory.ConnectedComponents C) :
+    Set.range j.ι.classifyingSpaceMap = {p | zerothHomotopyEquiv C (.mk p) = j} := by
+  have hj (j' : CategoryTheory.ConnectedComponents C) (q : classifyingSpace j'.Component) :
+      zerothHomotopyEquiv C (.mk (j'.ι.classifyingSpaceMap q)) = j' := by
+    rw [zerothHomotopyEquiv_mk_classifyingSpaceMap]
+    obtain ⟨Y, hY⟩ := Quotient.exists_rep (zerothHomotopyEquiv _ (.mk q))
+    rw [← hY]
+    exact (j'.ι.mapConnectedComponents_mk Y).trans Y.property
+  refine Set.Subset.antisymm (Set.range_subset_iff.2 (hj j)) fun p hp ↦ ?_
+  -- The point `p` is in the simplex of a string of arrows, which lies in one component `j'`.
+  obtain ⟨n, s, w, rfl⟩ := SSet.exists_toTopObjMk p
+  let F := nerve.objEquiv s
+  let j' : CategoryTheory.ConnectedComponents C := .mk (F.obj 0)
+  let F' : ComposableArrows j'.Component n := j'.objectProperty.lift F fun i ↦
+    Quotient.sound (Zigzag.of_hom (F.map (homOfLE (Fin.zero_le i)))).symm
+  have h : j'.ι.classifyingSpaceMap (SSet.toTopObjMk (nerve.objEquiv.symm F') w) =
+      SSet.toTopObjMk s w := by
+    rw [SSet.toTop_map_toTopObjMk]
+    refine congrArg (SSet.toTopObjMk · w) (nerve.objEquiv.injective ?_)
+    rw [nerve.objEquiv_nerveMap_app, Equiv.apply_symm_apply]
+    -- The functor `F'` is `F`, corestricted to the component.
+    rfl
+  obtain rfl : j' = j := by rw [← hj j', h]; exact hp
+  exact ⟨_, h⟩
 
 /-- Directed reachability does not describe the path components of a classifying space: in the
 span `left ← zero → right`, neither of `left` and `right` has an arrow to the other, yet their
