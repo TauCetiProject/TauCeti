@@ -223,6 +223,16 @@ theorem UpperHalfPlane.cuspFunction_qParam_pow_mul_eventuallyEq (hh : 0 < h) (k 
     ((cuspFunction_comp_qParam_eventuallyEq_nhdsNE hh (ψ := fun q ↦ q ^ k)).mul
       EventuallyEq.rfl)
 
+/-- Functions that agree sufficiently high in the upper half-plane have cusp functions
+that agree on a punctured neighbourhood of zero for every positive width. -/
+theorem UpperHalfPlane.cuspFunction_eventuallyEq_of_eventuallyEq_atImInfty (hh : 0 < h)
+    (hfg : f =ᶠ[atImInfty] g) :
+    cuspFunction h f =ᶠ[𝓝[≠] 0] cuspFunction h g := by
+  have ht := tendsto_comap_im_ofComplex.comp (Function.Periodic.invQParam_tendsto hh)
+  filter_upwards [self_mem_nhdsWithin, ht.eventually hfg] with q hq heq
+  rw [cuspFunction_of_ne_zero hq, cuspFunction_of_ne_zero hq]
+  exact heq
+
 /-- Cusp functions which agree off `q = 0` agree near `q = 0`: the value at `0` is the limit
 along the punctured neighbourhoods. -/
 theorem UpperHalfPlane.cuspFunction_eventuallyEq_nhds
