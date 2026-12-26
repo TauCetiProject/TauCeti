@@ -38,6 +38,8 @@ provide the functorial building blocks for Grothendieck-symbol and point-class c
   `TauCeti.CommAlgCat.affineSpaceSnoc_app_apply`:
   membership, open-subfunctor identification, and evaluation lemmas for `unimodular` and
   `affineSpaceSnoc`.
+* `TauCeti.CommAlgCat.isUnit_of_mem_unimodular_one`: the coordinate of a point of `𝔸¹ ∖ 0` is a
+  unit.
 * `TauCeti.CommAlgCat.unimodular_preimage_fst_sup_unimodular_preimage_snd_le_preimage_snoc`:
   if either `v ∈ 𝔸^d` or `x ∈ 𝔸^1` is unimodular, then `(v, x) ∈ 𝔸^(d + 1)` is unimodular.
 * `RingHom.unimodular_whiskerLeft_restrictScalars`: the unimodular locus over `E`, restricted to
@@ -89,6 +91,12 @@ def unimodular (ι : Type v) :
 lemma mem_unimodular_iff {ι : Type v} {A : CommAlgCat.{w} k} {v : ι → A} :
     v ∈ (unimodular.{u, v, w} k ι).obj A ↔ Ideal.span (Set.range v) = ⊤ := by
   rfl
+
+/-- The coordinate of a point of `𝔸¹ ∖ 0` is a unit. -/
+theorem isUnit_of_mem_unimodular_one {A : CommAlgCat.{w} k} {v : Fin 1 → A}
+    (hv : v ∈ (unimodular.{u, 0, w} k (Fin 1)).obj A) : IsUnit (v 0) := by
+  rw [mem_unimodular_iff] at hv
+  simpa [Set.range_unique, Ideal.span_singleton_eq_top] using hv
 
 /-- Functorial action of `unimodular.toFunctor` evaluates coordinatewise via `f.hom`. -/
 @[simp]

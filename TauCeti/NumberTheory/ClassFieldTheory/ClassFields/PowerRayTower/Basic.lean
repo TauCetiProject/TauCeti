@@ -81,7 +81,7 @@ variable {K : Type} [Field K] [NumberField K] (p : ℕ) [NeZero p]
 /-! ### The moduli `pⁿ 𝔣` -/
 
 /-- The modulus `pⁿ 𝔣` of `K`: the product of the modulus `(pⁿ)` with `𝔣`. -/
-def rayTowerModulus (𝔣 : Modulus K) (n : ℕ) : Modulus K :=
+@[expose] def rayTowerModulus (𝔣 : Modulus K) (n : ℕ) : Modulus K :=
   Modulus.spanNat K (p ^ n) * 𝔣
 
 theorem rayTowerModulus_def (𝔣 : Modulus K) (n : ℕ) :
@@ -106,6 +106,10 @@ theorem rayTowerModulus_infinitePart (𝔣 : Modulus K) (n : ℕ) :
   rw [rayTowerModulus_def, Modulus.mul_infinitePart, Modulus.spanNat_infinitePart]
   -- The product of moduli forms this union with `Classical.decEq`, so we pass that instance.
   exact @Finset.empty_union _ (Classical.decEq _) 𝔣.infinitePart
+
+/-- `𝔣` divides `pⁿ 𝔣`. -/
+theorem dvd_rayTowerModulus (𝔣 : Modulus K) (n : ℕ) : 𝔣 ∣ rayTowerModulus p 𝔣 n :=
+  Modulus.dvd_mul_left 𝔣 _
 
 /-- The exponent of a finite place `v` in `pⁿ 𝔣` is `n` times its exponent in `(p)` plus its
 exponent in `𝔣`. -/

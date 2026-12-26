@@ -125,7 +125,7 @@ private lemma supportedFreeHomAddEquiv_comp {N N' : X.Modules} (φ : N ⟶ N')
       ((supportedSubsheafFunctor Z).map φ).app ⊤ (supportedFreeHomAddEquiv N g) := by
   -- The components of `supportedSubsheafι` are the supported kernel inclusions.
   have hinj : Function.Injective (((supportedSubsheafι Z).app N').app ⊤) :=
-    supportedKernelι_app_injective N' _ ⊤
+    Hom.app_injective_of_mono (N'.supportedKernelι _) ⊤
   apply hinj
   have h := congr(($((supportedSubsheafι Z).naturality φ)).app ⊤ (supportedFreeHomAddEquiv N g))
   rw [Hom.comp_app, Hom.comp_app, Functor.id_map, ConcreteCategory.comp_apply,

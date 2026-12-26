@@ -348,6 +348,12 @@ theorem map_coact_apply (f : Hom R C M N) (m : M) :
       coact (R := R) (C := C) (M := N) (f m) :=
   LinearMap.congr_fun (map_coact_eq f) m
 
+/-- A linear map which underlies a comodule morphism commutes with the coactions. -/
+theorem coact_apply_of_toLinearMap_eq (φ : Hom R C M N) {f : M →ₗ[R] N} (hf : φ.toLinearMap = f)
+    (m : M) : coact (R := R) (C := C) (f m) = f.rTensor C (coact m) := by
+  subst hf
+  rw [LinearMap.rTensor_def, φ.map_coact_apply, φ.coe_toLinearMap]
+
 /-- Comodule morphisms preserve the vectors `m` with `∑ m₀ ⊗ g(m₁) = m ⊗ χ`: the image of a
 vector spanning a line stable under a subgroup spans a line on which the subgroup acts through the
 same character. -/

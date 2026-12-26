@@ -647,10 +647,10 @@ theorem _root_.ContinuousOn.reflection_orthogonal_singleton_apply {X : Type*} [T
     fun x hx => pow_ne_zero 2 (norm_ne_zero_iff.2 (hc₀ x hx)))).smul hc)
 
 /-- Reflecting in the hyperplane orthogonal to `a` and then in the hyperplane orthogonal to a
-nonvanishing analytic normal `c t` is analytic jointly in the time and the vector. -/
-private theorem contDiff_reflection_trans_reflection {a : F} {c : ℝ → F} (hc : ContDiff ℝ ω c)
-    (hc₀ : ∀ t, c t ≠ 0) :
-    ContDiff ℝ ω fun p : ℝ × F => ((ℝ ∙ a)ᗮ.reflection.trans (ℝ ∙ c p.1)ᗮ.reflection) p.2 :=
+nonvanishing `C^k` normal `c t` is `C^k` jointly in the time and the vector. -/
+private theorem contDiff_reflection_trans_reflection {k : ℕ∞ω} {a : F} {c : ℝ → F}
+    (hc : ContDiff ℝ k c) (hc₀ : ∀ t, c t ≠ 0) :
+    ContDiff ℝ k fun p : ℝ × F => ((ℝ ∙ a)ᗮ.reflection.trans (ℝ ∙ c p.1)ᗮ.reflection) p.2 :=
   contDiff_reflection_orthogonal_singleton_apply (hc.comp contDiff_fst)
     ((ℝ ∙ a)ᗮ.reflection.toContinuousLinearEquiv.contDiff.comp contDiff_snd) fun p => hc₀ p.1
 

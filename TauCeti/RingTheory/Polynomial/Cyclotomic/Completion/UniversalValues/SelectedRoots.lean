@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.UniversalValues.Injective
-import TauCeti.FieldTheory.Minpoly.Dvd
+import TauCeti.RingTheory.Polynomial.Resultant.Basic
 
 /-!
 # Evaluation uniqueness at selected roots
@@ -16,7 +16,8 @@ Habiro's evaluation uniqueness theorem (`TauCeti.CycloCompletion.universalValues
 determines an element of `R[q]^S` by its universal values, its residues in the residue algebras
 `R[q]/(Φ_m)`. This file evaluates at one selected root `ζ_m` of each `Φ_m` instead.
 
-Let `ζ` be a root of `Φ_n` in a nontrivial algebra `K` over a field `F` containing `R`. If `Φ_n` is
+Let `ζ` be a root of `Φ_n` in a faithful `R`-algebra `K`, and let `F` be an integrally closed
+domain that is a faithful `R`-algebra, for example a field containing `R`. If `Φ_n` is
 irreducible over `F`, it divides every polynomial over `R` vanishing at `ζ`
 (`Polynomial.Monic.dvd_of_aeval_eq_zero`), so evaluation at `ζ` is injective on `R[q]/(Φ_n)`
 (`TauCeti.CycloCompletion.evalRoot_eq_zero_iff`). Hence the values at selected roots
@@ -34,7 +35,8 @@ is not zero.
 ## Main results
 
 * `TauCeti.CycloCompletion.evalRoot_eq_zero_iff`: at a root of `Φ_n`, if `Φ_n` is irreducible over
-  a field containing `R`, a completed element vanishes exactly when its residue modulo `Φ_n` does.
+  an integrally closed domain containing `R`, a completed element vanishes exactly when its residue
+  modulo `Φ_n` does.
 * `TauCeti.CycloCompletion.pi_evalRoot_injective`: **Habiro's Theorem 6.2**, evaluation
   uniqueness at selected roots.
 
@@ -56,11 +58,11 @@ namespace CycloCompletion
 
 variable {R : Type*} [CommRing R] {S T : Set ℕ}
 
-/-- Let `ζ` be a root of `Φ_n` in a nontrivial algebra `K` over a field `F` containing `R`. If `Φ_n`
-is irreducible over `F`, a completed element vanishes at `ζ` exactly when its residue modulo `Φ_n`
-vanishes. -/
-theorem evalRoot_eq_zero_iff {F K : Type*} [Field F] [Algebra R F] [FaithfulSMul R F]
-    [Ring K] [Nontrivial K] [Algebra R K] [Algebra F K] [IsScalarTower R F K] {n : ℕ}
+/-- Let `ζ` be a root of `Φ_n` in a faithful `R`-algebra `K`, and let `F` be an integrally closed
+domain that is a faithful `R`-algebra, for example a field containing `R`. If `Φ_n` is irreducible
+over `F`, a completed element vanishes at `ζ` exactly when its residue modulo `Φ_n` vanishes. -/
+theorem evalRoot_eq_zero_iff {F K : Type*} [CommRing F] [IsDomain F] [IsIntegrallyClosed F]
+    [Algebra R F] [FaithfulSMul R F] [Semiring K] [Algebra R K] [FaithfulSMul R K] {n : ℕ}
     (hn : n ∈ S) {ζ : K} (hζ : aeval ζ (cyclotomic n R) = 0) (hirr : Irreducible (cyclotomic n F))
     {x : CycloCompletion R S} :
     evalRoot hn ζ hζ x = 0 ↔
@@ -73,12 +75,13 @@ theorem evalRoot_eq_zero_iff {F K : Type*} [Field F] [Algebra R F] [FaithfulSMul
 
 /-- **Habiro's Theorem 6.2.** Let `R` be algebraic over `ℤ`, let `S` be connected over `R`, and let
 `T ⊆ S` contain infinitely many orders adjacent to one order `n ∈ S`. Select a root `ζ_m` of `Φ_m`
-for each `m ∈ T` in a nontrivial algebra `K` over a field `F` containing `R`. If every `Φ_m`,
-`m ∈ T`, is irreducible over `F`, the values at the selected roots determine the elements of
+for each `m ∈ T` in a faithful `R`-algebra `K`, and let `F` be an integrally closed domain that is
+a faithful `R`-algebra, for example a field containing `R`. If every `Φ_m`, `m ∈ T`, is
+irreducible over `F`, the values at the selected roots determine the elements of
 `R[q]^S`. -/
-theorem pi_evalRoot_injective [Algebra.IsAlgebraic ℤ R] {F K : Type*} [Field F] [Algebra R F]
-    [FaithfulSMul R F] [Ring K] [Nontrivial K] [Algebra R K] [Algebra F K]
-    [IsScalarTower R F K] (hS : IsCycloAdjConnected R S) (hTS : T ⊆ S) {n : ℕ} (hn : n ∈ S)
+theorem pi_evalRoot_injective [Algebra.IsAlgebraic ℤ R] {F K : Type*} [CommRing F] [IsDomain F]
+    [IsIntegrallyClosed F] [Algebra R F] [FaithfulSMul R F] [Semiring K] [Algebra R K]
+    [FaithfulSMul R K] (hS : IsCycloAdjConnected R S) (hTS : T ⊆ S) {n : ℕ} (hn : n ∈ S)
     (hadj : {m | m ∈ T ∧ CycloAdjacent R n m}.Infinite) (ζ : T → K)
     (hζ : ∀ m : T, aeval (ζ m) (cyclotomic (m : ℕ) R) = 0)
     (hirr : ∀ m : T, Irreducible (cyclotomic (m : ℕ) F)) :

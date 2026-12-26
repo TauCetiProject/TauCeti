@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.FieldTheory.FunctionField.HolomorphyRing.Extension
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant.AffineChart
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -198,52 +199,6 @@ instance : IsDominant (map hF hF' hx hx' h) := by
 
 /-! ### Functions on the finite charts and the function field -/
 
-/-- `map` sends the finite chart of `twoChartModel hF' hx'` into the finite chart of
-`twoChartModel hF hx`. -/
-theorem image_ιFinite_top_le_preimage_map :
-    ιFinite hF' hx' ''ᵁ ⊤ ≤ map hF hF' hx hx' h ⁻¹ᵁ (ιFinite hF hx ''ᵁ ⊤) := by
-  rintro _ ⟨p, -, rfl⟩
-  refine ⟨Spec.map (CommRingCat.ofHom (finiteChartMap h)) p, trivial, ?_⟩
-  have hp := congr($(ιFinite_map hF hF' hx hx' h) p)
-  rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply] at hp
-  exact hp.symm
-
-/-- **On the finite charts, `map` acts on functions as `F → F'`**: pulling a function of `𝒪_x`
-back along `map` and restricting it to the finite chart of `twoChartModel hF' hx'` gives its image
-in `𝒪_{x'}`. -/
-theorem finiteChartSectionsEquiv_map_appLE (s : Γ(twoChartModel hF hx, ιFinite hF hx ''ᵁ ⊤)) :
-    finiteChartSectionsEquiv hF' hx' ((map hF hF' hx hx' h).appLE _ _
-        (image_ιFinite_top_le_preimage_map hF hF' hx hx' h) s) =
-      finiteChartMap h (finiteChartSectionsEquiv hF hx s) := by
-  suffices e : (map hF hF' hx hx' h).appLE _ _ (image_ιFinite_top_le_preimage_map hF hF' hx hx' h) ≫
-        ((ιFinite hF' hx').appIso ⊤).hom ≫ (Scheme.ΓSpecIso _).hom =
-      ((ιFinite hF hx).appIso ⊤).hom ≫ (Scheme.ΓSpecIso _).hom ≫
-        CommRingCat.ofHom (finiteChartMap h) by
-    simpa only [finiteChartSectionsEquiv_apply, CategoryTheory.comp_apply,
-      CommRingCat.hom_ofHom] using congr($e s)
-  -- Equal morphisms have equal maps on sections, whatever the proof that the opens match.
-  have appLE_eq {X Y : Scheme.{u}} {f g : X ⟶ Y} (hfg : f = g) (U V e) :
-      f.appLE U V e = g.appLE U V (hfg ▸ e) := by
-    subst hfg
-    rfl
-  have hle : ⊤ ≤ (Spec.map (CommRingCat.ofHom (finiteChartMap h)) ≫ ιFinite hF hx) ⁻¹ᵁ
-      (ιFinite hF hx ''ᵁ ⊤) := by
-    rw [Scheme.Hom.comp_preimage, Scheme.Hom.preimage_image_eq]
-    exact le_top
-  calc _ = (ιFinite hF' hx' ≫ map hF hF' hx hx' h).appLE (ιFinite hF hx ''ᵁ ⊤) ⊤
-          (ιFinite_map hF hF' hx hx' h ▸ hle) ≫ (Scheme.ΓSpecIso _).hom := by
-        rw [Scheme.Hom.appIso_hom', Scheme.Hom.appLE_comp_appLE_assoc]
-    _ = (Spec.map (CommRingCat.ofHom (finiteChartMap h)) ≫ ιFinite hF hx).appLE
-          (ιFinite hF hx ''ᵁ ⊤) ⊤ hle ≫ (Scheme.ΓSpecIso _).hom := by
-        rw [appLE_eq (ιFinite_map hF hF' hx hx' h)]
-    _ = ((ιFinite hF hx).appIso ⊤).hom ≫
-          (Spec.map (CommRingCat.ofHom (finiteChartMap h))).appTop ≫ (Scheme.ΓSpecIso _).hom := by
-        rw [← Scheme.Hom.appLE_comp_appLE (Spec.map _) (ιFinite hF hx) _ ⊤ ⊤
-            (Scheme.Hom.preimage_image_eq _ _).ge le_top, Category.assoc,
-          show Scheme.Hom.appLE _ ⊤ ⊤ le_top = Scheme.Hom.appTop _ from Scheme.Hom.appLE_eq_app _,
-          Scheme.Hom.appIso_hom']
-    _ = _ := by rw [Scheme.ΓSpecIso_naturality]
-
 /-- **The pullback of rational functions along `map` is `F → F'`**: for `x` transcendental over
 `k`, under the identifications `k(X) ≃ F` and `k(X') ≃ F'` of the function fields of the two
 models, the pullback along `map : X' ⟶ X` is the algebra map `F → F'`. -/
@@ -254,32 +209,26 @@ theorem functionFieldEquiv_functionFieldMap_map (hxt : Transcendental k x) (z : 
       algebraMap F F' z := by
   have hxt' : Transcendental k x' :=
     h ▸ (transcendental_algebraMap_iff (algebraMap F F').injective).mpr hxt
-  -- On a function `a` of `𝒪_x`: `a` is the germ of a section `s` over the finite chart, its
-  -- pullback is the germ of the pulled-back section, and that section restricts on the finite
-  -- chart of the other model to the image of `a` (`finiteChartSectionsEquiv_map_appLE`).
-  have hsec (s : Γ(twoChartModel hF hx, ιFinite hF hx ''ᵁ ⊤)) :
+  -- Compute the pullback on the finite chart using compatibility of the affine charts.
+  have hsec (a : holomorphyRing {P : Place k F | x ∈ P.integers}) :
       functionFieldEquiv hxt' ((map hF hF' hx hx' h).functionFieldMap
-        ((functionFieldEquiv hxt).symm (finiteChartSectionsEquiv hF hx s))) =
-        algebraMap F F' (finiteChartSectionsEquiv hF hx s) := by
-    have hgerm : (functionFieldEquiv hxt).symm (finiteChartSectionsEquiv hF hx s : F) =
-        (twoChartModel hF hx).germToFunctionField _ s := by
-      rw [← functionFieldEquiv_germToFunctionField hxt s, AlgEquiv.symm_apply_apply]
-    have hmap := congr($(Scheme.Hom.germToFunctionField_functionFieldMap (map hF hF' hx hx' h)
-      (ιFinite hF hx ''ᵁ ⊤)) s)
-    rw [CategoryTheory.comp_apply, CategoryTheory.comp_apply] at hmap
-    have hres : (twoChartModel hF' hx').germToFunctionField _
-          ((map hF hF' hx hx' h).app (ιFinite hF hx ''ᵁ ⊤) s) =
-        (twoChartModel hF' hx').germToFunctionField _ ((map hF hF' hx hx' h).appLE _ _
-          (image_ιFinite_top_le_preimage_map hF hF' hx hx' h) s) := by
-      rw [Scheme.Hom.appLE, CategoryTheory.comp_apply, TopCat.Presheaf.germ_res_apply]
-    rw [hgerm, hmap, hres, functionFieldEquiv_germToFunctionField,
-      finiteChartSectionsEquiv_map_appLE, coe_finiteChartMap_apply]
+        ((functionFieldEquiv hxt).symm a)) = algebraMap F F' a := by
+    have hmap := Scheme.Hom.functionFieldMap_germToFunctionField_of_comp_eq
+      (map hF hF' hx hx' h) (ιFinite hF' hx') (ιFinite hF hx)
+      (CommRingCat.ofHom (finiteChartMap h)) (ιFinite_map hF hF' hx hx' h) a
+    apply_fun functionFieldEquiv hxt' at hmap
+    rw [functionFieldEquiv_germToFunctionField, finiteChartSectionsEquiv_apply,
+      Iso.inv_hom_id_apply, Iso.inv_hom_id_apply, CommRingCat.ofHom_apply,
+      coe_finiteChartMap_apply] at hmap
+    rw [← hmap]
+    congr 2
+    apply (functionFieldEquiv hxt).injective
+    rw [AlgEquiv.apply_symm_apply, functionFieldEquiv_germToFunctionField,
+      finiteChartSectionsEquiv_apply, Iso.inv_hom_id_apply, Iso.inv_hom_id_apply]
   -- `F` is the fraction field of `𝒪_x`, and both sides are ring homomorphisms in `z`.
   have := isFractionRing_holomorphyRing_setOf_mem hF hxt
   obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective
     (A := holomorphyRing {P : Place k F | x ∈ P.integers}) z
-  obtain ⟨s, rfl⟩ := (finiteChartSectionsEquiv hF hx).surjective a
-  obtain ⟨t, rfl⟩ := (finiteChartSectionsEquiv hF hx).surjective b
   simp only [map_div₀, Subalgebra.algebraMap_apply, hsec]
 
 /-! ### Functoriality -/
