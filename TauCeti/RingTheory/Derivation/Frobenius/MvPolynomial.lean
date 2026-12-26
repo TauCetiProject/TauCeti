@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.RingTheory.Kaehler.Polynomial
-public import TauCeti.RingTheory.Derivation.Frobenius
+public import TauCeti.RingTheory.Derivation.Frobenius.Basic
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.RingTheory.MvPolynomial.Expand
