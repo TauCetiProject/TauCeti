@@ -359,17 +359,9 @@ theorem isLocallyFiniteMeasure_recordMeasure (h : μ.CenteredFiniteVariance) (we
       (μ := fun _ : ℕ ↦ μ) fun h ↦ hμ (h 0)]
     simp only [restrict_zero, Measure.map_zero, Measure.sum_zero]
     infer_instance
-  have hneg : 0 < μ (Iio 0) := by
-    have : IsFiniteMeasure μ.neg := by
-      rw [neg_def]
-      infer_instance
-    have hpos := h.neg.measure_Ioi_pos
-    rw [neg_def, map_apply measurable_neg measurableSet_Ioi] at hpos
-    convert hpos using 2
-    ext x
-    simp
   rw [h.recordMeasure_eq_renewalMeasure weak]
-  exact isLocallyFiniteMeasure_renewalMeasure _ (map_ladderDepth_one_singleton_zero_lt_one hneg)
+  exact isLocallyFiniteMeasure_renewalMeasure _
+    (map_ladderDepth_one_singleton_zero_lt_one h.measure_Iio_pos)
 
 end CenteredFiniteVariance
 
