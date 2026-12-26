@@ -19,8 +19,9 @@ Let `D : I ⥤ Scheme` be a diagram, `i : I`, and `r : Z ⟶ Dᵢ`. The base cha
 cofiltered with limit `S` (Stacks, Section 32.10 (01ZL)). This file records that affine
 transition maps, quasi-compactness and quasi-separation of the members pass to the base change, so
 that the descent results for such limits apply to it. The same is recorded for the restriction
-`Over.forget i ⋙ D` to the members over `Dᵢ`, whose members are quasi-compact and quasi-separated
-as soon as `Dᵢ` is.
+`Over.forget i ⋙ D` to the members over `Dᵢ`, whose members are quasi-compact (quasi-separated)
+when `Dᵢ` is and the transition maps of `D` are quasi-compact (quasi-separated), for instance
+affine.
 
 Two quasi-compact opens of a scheme `Z` over `Dᵢ` whose inverse images in `Z ×_{Dᵢ} S` agree
 already have equal inverse images in `Z ×_{Dᵢ} Dⱼ` for some `Dⱼ` over `Dᵢ`
