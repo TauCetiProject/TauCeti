@@ -105,15 +105,6 @@ variable {X Y : Type w} [TopologicalSpace X] [T2Space X]
   {f : TopCat.of C ⟶ TopCat.of C'} (hf : IsCellular C C' f)
   {R : Type u} [Ring R] (L : LocalCoefficientSystem.{u, w, max w v} R (TopCat.of C'))
 
-/-- The identification of the two restricted systems acts by transport in each fibre. -/
-lemma skeletonSystem_pullback_obj_eq_pullback_skeletonPairMap_app (n : ℕ)
-    (x : FundamentalGroupoid (skeletonPair C n).fst) :
-    (eqToHom (skeletonSystem_pullback_obj_eq_pullback_skeletonPairMap C C' hf L n).symm).app x =
-      eqToHom (congrArg (fun K : LocalCoefficientSystem.{u, w, max w v} R
-        (skeletonPair C n).fst ↦ K.obj x)
-        (skeletonSystem_pullback_obj_eq_pullback_skeletonPairMap C C' hf L n).symm) :=
-  eqToHom_app _ _
-
 /-- The map `Hⁿ(X'ⁿ, X'ⁿ⁻¹; L) ⟶ Hⁿ(Xⁿ, Xⁿ⁻¹; f*L)` of cellular cochain groups with values in a
 local system induced by a cellular map `f`. -/
 def directCellularCochainGroupMap (n : ℕ) :
@@ -167,7 +158,8 @@ lemma directCellularCoboundary_comp_directCellularCochainGroupMap (n : ℕ) :
   · ext x : 2
     -- Normalize components before comparing the two transports of the same fibre.
     simp only [NatTrans.comp_app]
-    erw [skeletonSystem_pullback_obj_eq_pullback_skeletonPairMap_app C C' hf L n]
+    erw [eqToHom_app (skeletonSystem_pullback_obj_eq_pullback_skeletonPairMap
+      C C' hf L n).symm x]
     simp only [
       eqToHom_app, pullback_map_app,
       skeletonPairSubspaceSystemIso_inv_app, TopPair.subspaceSystemPullbackIso_inv_app]
@@ -252,7 +244,8 @@ lemma directCellularCochainGroupMap_id
   ext x : 2
   -- Both composites identify the same two fibres.
   simp only [NatTrans.comp_app]
-  erw [skeletonSystem_pullback_obj_eq_pullback_skeletonPairMap_app C C (isCellular_id C) L n]
+  erw [eqToHom_app (skeletonSystem_pullback_obj_eq_pullback_skeletonPairMap
+    C C (isCellular_id C) L n).symm x]
   simp only [
     eqToHom_app, pullback_map_app,
     TopPair.fstPullbackIdIso_inv_app, pullbackIdIso_inv_app_app]
@@ -299,8 +292,8 @@ lemma directCellularCochainGroupMap_comp
   ext x : 2
   -- Both composites identify the same two fibres.
   simp only [NatTrans.comp_app]
-  erw [skeletonSystem_pullback_obj_eq_pullback_skeletonPairMap_app C C''
-    (IsCellular.comp C C' hf hg) L n]
+  erw [eqToHom_app (skeletonSystem_pullback_obj_eq_pullback_skeletonPairMap
+    C C'' (IsCellular.comp C C' hf hg) L n).symm x]
   simp only [
     eqToHom_app, pullback_map_app,
     TopPair.fstPullbackCompIso_inv_app, pullbackCompIso_hom_app_app]
