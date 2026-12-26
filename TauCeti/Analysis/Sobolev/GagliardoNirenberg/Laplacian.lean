@@ -48,15 +48,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [CompleteSpace F]
 
-/-- In dimension less than four `(1 + ‖ξ‖²)⁻¹` is square integrable. -/
-private theorem memLp_inv_one_add_norm_sq (hd : finrank ℝ E < 4) :
-    MemLp (fun ξ : E ↦ (1 + ‖ξ‖ ^ 2)⁻¹) 2 volume := by
-  have hd' : (finrank ℝ E : ℝ) < 2 * 2 := by
-    norm_num
-    exact_mod_cast hd
-  simpa only [neg_div, div_self (two_ne_zero' ℝ), Real.rpow_neg_one] using
-    memLp_rpow_neg_one_add_norm_sq (V := E) volume hd'
-
 variable (E) in
 /-- The `L²` norm of `(1 + ‖ξ‖²)⁻¹`. -/
 private def weightNorm : ℝ := (eLpNorm (fun ξ : E ↦ (1 + ‖ξ‖ ^ 2)⁻¹) 2 volume).toReal
@@ -91,7 +82,7 @@ private theorem eLpNorm_laplacianResolventSymbol (hd : finrank ℝ E < 4) {R : �
       (.of_forall fun ξ ↦ Complex.norm_real _),
     Measure.eLpNorm_comp_inv_smul volume (fun ξ : E ↦ (1 + ‖ξ‖ ^ 2)⁻¹) hR.ne' 2, abs_of_pos hR,
     ENNReal.toReal_ofNat, mul_comm, ENNReal.ofReal_mul weightNorm_nonneg, weightNorm,
-    ENNReal.ofReal_toReal (memLp_inv_one_add_norm_sq hd).eLpNorm_ne_top]
+    ENNReal.ofReal_toReal (memLp_inv_one_add_norm_sq volume hd).eLpNorm_ne_top]
 
 /-- **The supremum norm of a function with Laplacian in `L²`, with a parameter.** In dimension
 `d < 4` there is a constant `K` with `‖u‖∞ ≤ K R^(d/2) (‖u‖₂ + ‖Δu‖₂ / (4π²R²))` for every `R > 0`
@@ -124,16 +115,6 @@ theorem exists_eLpNorm_top_le_of_laplacian_eq (hd : finrank ℝ E < 4) :
         (4 * Real.pi ^ 2 * R ^ 2 * ‖u‖ + ‖h‖) :=
         mul_le_mul_of_nonneg_left hn hK
     _ = _ := by field_simp
-
-/-- A quantity bounded by `K R^s a` for every `R > 0`, with `s > 0`, is zero. -/
-private theorem eq_zero_of_forall_le_ofReal_mul_rpow {x : ℝ≥0∞} {K a s : ℝ} (hs : 0 < s)
-    (h : ∀ R : ℝ, 0 < R → x ≤ ENNReal.ofReal (K * R ^ s * a)) : x = 0 := by
-  by_contra hx
-  have hx' : x ≠ ∞ := ((h 1 one_pos).trans_lt ENNReal.ofReal_lt_top).ne
-  obtain ⟨R, hR, hlt⟩ := Real.exists_pos_mul_rpow_lt (K * a) (ENNReal.toReal_pos hx hx') hs.ne'
-  rw [mul_right_comm, ← ENNReal.ofReal_lt_ofReal_iff (ENNReal.toReal_pos hx hx'),
-    ENNReal.ofReal_toReal hx'] at hlt
-  exact hlt.not_ge (h R hR)
 
 /-- **The Gagliardo–Nirenberg inequality for the distributional Laplacian.** In dimension `d < 4`
 there is a constant `C` with `‖u‖∞ ≤ C ‖u‖₂^(1 - d/4) ‖Δu‖₂^(d/4)` for every `u ∈ L²` whose
@@ -169,10 +150,10 @@ theorem exists_eLpNorm_top_le_rpow_mul_rpow_laplacian (hd : finrank ℝ E < 4) :
       have : 0 ≤ K * (4 * Real.pi ^ 2)⁻¹ * a := by positivity
       linarith
     · -- If `Δu = 0`, let `R` tend to zero.
-      refine (eq_zero_of_forall_le_ofReal_mul_rpow (half_pos h₀) (K := K) (a := a)
+      refine (ENNReal.eq_zero_of_forall_le_ofReal_mul_rpow (half_pos h₀).ne' (K := K * a)
         fun R hR ↦ ?_).trans_le zero_le
       have := hKu R hR
-      rwa [← hb, zero_div, add_zero] at this
+      rwa [← hb, zero_div, add_zero, mul_right_comm] at this
   -- Otherwise take `R² = ‖Δu‖₂ / ‖u‖₂`.
   have hq : 0 < b / a := div_pos hb ha
   refine (hKu √(b / a) (Real.sqrt_pos.2 hq)).trans (ENNReal.ofReal_le_ofReal (le_of_eq ?_))

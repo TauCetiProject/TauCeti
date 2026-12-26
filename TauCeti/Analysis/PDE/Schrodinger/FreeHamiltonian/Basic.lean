@@ -214,7 +214,7 @@ theorem domain_freeHamiltonian_eq (hm : m ≠ 0) {m' : ℝ} (hm' : m' ≠ 0) :
 /-- **Changing the mass rescales the free Hamiltonian**: on the domain at mass `m ≠ 0`, the operator
 of mass `m'` is `m / m'` times that of mass `m`. For `m' = 0` both `m / m'` and the operator of mass
 `m'` are zero. -/
-theorem smul_freeHamiltonian_mem_graph (hm : m ≠ 0) (m' : ℝ)
+theorem smul_freeHamiltonian_mem_graph_freeHamiltonian (hm : m ≠ 0) (m' : ℝ)
     (u : (freeHamiltonian (E := E) F m).domain) :
     ((u : Lp F 2 (volume : Measure E)), ((m / m' : ℝ) : ℂ) • freeHamiltonian F m u) ∈
       (freeHamiltonian F m').graph := by
@@ -235,16 +235,16 @@ theorem freeHamiltonian_eq_smul (hm : m ≠ 0) {m' : ℝ} (hm' : m' ≠ 0) :
     freeHamiltonian (E := E) F m' = ((m / m' : ℝ) : ℂ) • freeHamiltonian F m :=
   LinearPMap.ext (domain_freeHamiltonian_eq hm' hm) fun u hu hu' ↦
     (freeHamiltonian F m').mem_graph_snd_inj ((freeHamiltonian F m').mem_graph ⟨u, hu⟩)
-      (smul_freeHamiltonian_mem_graph hm m' ⟨u, hu'⟩) rfl
+      (smul_freeHamiltonian_mem_graph_freeHamiltonian hm m' ⟨u, hu'⟩) rfl
 
 /-- The free Hamiltonian of mass `m'` is bounded relative to that of mass `m ≠ 0`, with constants
 `0` and `|m / m'|`. -/
 theorem isRelativelyBounded_freeHamiltonian (hm : m ≠ 0) (m' : ℝ) :
     (freeHamiltonian (E := E) F m').IsRelativelyBounded (freeHamiltonian F m) 0 |m / m'| := by
   refine ⟨fun u hu ↦ LinearPMap.mem_domain_of_mem_graph
-    (smul_freeHamiltonian_mem_graph hm m' ⟨u, hu⟩), fun u ↦ ?_⟩
+    (smul_freeHamiltonian_mem_graph_freeHamiltonian hm m' ⟨u, hu⟩), fun u ↦ ?_⟩
   rw [(freeHamiltonian F m').mem_graph_snd_inj ((freeHamiltonian F m').mem_graph _)
-    (smul_freeHamiltonian_mem_graph hm m' u) rfl,
+    (smul_freeHamiltonian_mem_graph_freeHamiltonian hm m' u) rfl,
     norm_smul, Complex.norm_real, Real.norm_eq_abs, zero_mul, zero_add]
 
 /-- A Schwartz function and its Laplacian, divided by `-2m`, form a pair on the graph. For `m = 0`
