@@ -22,8 +22,8 @@ prefactor and bounds the scaled exponential by a natural power.
 
 * `Real.mul_exp_le_iff_log_add_le_log`: for `0 < a`,
   `a * exp s ≤ R ↔ 0 < R ∧ log a + s ≤ log R`.
-* `Real.lt_log_div_of_le_mul_of_lt_mul_exp`: a number `t` with `t < c * exp (-(δ * T))` and
-  `μ ≤ C * t` for some `μ > 0` forces `T < log (c * C / μ) / δ`.
+* `Real.lt_log_div_of_le_mul_of_lt_mul_exp`: for `0 < μ`, `0 ≤ C` and `0 < δ`, if `μ ≤ C * t` and
+  `t < c * exp (-(δ * T))`, then `T < log (c * C / μ) / δ`.
 -/
 
 public section
@@ -44,7 +44,7 @@ theorem mul_exp_le_iff_log_add_le_log {a s R : ℝ} (ha : 0 < a) :
   · rintro ⟨hR, h⟩
     exact heq.symm.trans_le ((le_log_iff_exp_le hR).mp h)
 
-/-- If `t` is less than `c * exp (-(δ * T))` but at least `μ / C`, with `μ` and `δ` positive, then
+/-- Let `0 < μ`, `0 ≤ C` and `0 < δ`. If `μ ≤ C * t` and `t < c * exp (-(δ * T))`, then
 `T < log (c * C / μ) / δ`: a lower bound for an exponentially small quantity bounds the exponent. -/
 theorem lt_log_div_of_le_mul_of_lt_mul_exp {μ C t c δ T : ℝ} (hμ : 0 < μ) (hC : 0 ≤ C)
     (hδ : 0 < δ) (h : μ ≤ C * t) (ht : t < c * exp (-(δ * T))) :

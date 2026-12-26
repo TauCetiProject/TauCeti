@@ -13,21 +13,26 @@ import TauCeti.Analysis.SpecialFunctions.Log.ScaledExp
 # Lower bounds for linear forms from their approximation lattices
 
 Let `Λ(x) = ∑ i, xᵢ θᵢ` be a linear form with real coefficients in `n + 1` integer variables, let
-`C ≥ 0`, and let `φᵢ` be integers within `1` of `C θᵢ`. Suppose that every nonzero vector of the
-approximation lattice of `φ` with weights `W` has squared length at least
-`∑ i < n, Wᵢ² Xᵢ² + (∑ i, Xᵢ + μ)²`. Then `C |Λ(x)| ≥ μ` for every nonzero integer vector `x` with
-`|xᵢ| ≤ Xᵢ` for all `i`. The same holds for an inhomogeneous form `β + Λ(x)`, with the distance from
-the lattice to the point `(0, …, 0, -ψ)`, where `ψ` is within `1` of `C β`.
+`C ≥ 0`, and let `φᵢ` be integers within `1` of `C θᵢ`. Suppose that the weights `Wᵢ` and the last
+coefficient `φₙ` are nonzero, and that every nonzero vector of the approximation lattice of `φ` with
+weights `W` has squared length at least `∑ i < n, Wᵢ² Xᵢ² + (∑ i, Xᵢ + μ)²`. Then `C |Λ(x)| ≥ μ` for
+every nonzero integer vector `x` with `|xᵢ| ≤ Xᵢ` for all `i`.
+
+For an inhomogeneous form `β + Λ(x)`, let `ψ` be within `1` of `C β`, and suppose that every vector
+of the lattice, including zero, has squared distance at least
+`∑ i < n, Wᵢ² Xᵢ² + (1 + ∑ i, Xᵢ + μ)²` from the point `(0, …, 0, -ψ)`; the additional `1` accounts
+for the rounding of `C β`. Then `C |β + Λ(x)| ≥ μ` for every integer vector `x` with `|xᵢ| ≤ Xᵢ` for
+all `i`. Here `x = 0` is allowed, and the weights and `φₙ` may vanish.
 
 This is how the very large bounds supplied by the theory of linear forms in logarithms are reduced.
 A solution of the original Diophantine problem gives an `x` with `|Λ(x)| < c exp (-δ maxᵢ |xᵢ|)`,
-and the lower bound turns this into `maxᵢ |xᵢ| < log (c C / μ) / δ`: the new bound is about the
-logarithm of the old one. The hypothesis on the lattice is verified with a reduced basis or by an
-enumeration of short vectors.
+where `δ > 0`. If `μ > 0`, the lower bound turns this into `maxᵢ |xᵢ| < log (c C / μ) / δ`: the new
+bound is about the logarithm of the old one. The hypothesis on the lattice is verified with a
+reduced basis or by an enumeration of short vectors.
 
-All bounds are stated for squared lengths, and `μ` is arbitrary: de Weger's Lemmas 3.7 and 3.10
-are the cases in which all `Wᵢ` are equal and `Xᵢ = μ` for all `i`. The norm `‖x‖` of an integer
-vector is `maxᵢ |xᵢ|`.
+All bounds are stated for squared lengths. De Weger's Lemma 3.7 is the case of the homogeneous bound
+in which all `Wᵢ` are equal and `Xᵢ = μ` for all `i`. His Lemma 3.10 follows from the inhomogeneous
+bound with the same choices when `μ ≥ 1`. The norm `‖x‖` of an integer vector is `maxᵢ |xᵢ|`.
 
 ## Main results
 
@@ -123,8 +128,8 @@ theorem le_mul_abs_add_sum_of_approximationLattice (hC : 0 ≤ C)
     (hB.trans (hΓ _ (approximationMatrix_mulVec_mem_approximationLattice x)))
 
 /-- **The reduced bound for a homogeneous linear form.** In the situation of
-`TauCeti.le_mul_abs_sum_of_approximationLattice` with `μ > 0`, a nonzero integer vector `x` with
-`|xᵢ| ≤ Xᵢ` for all `i` and `|∑ i, xᵢ θᵢ| < c exp (-δ maxᵢ |xᵢ|)` satisfies
+`TauCeti.le_mul_abs_sum_of_approximationLattice` with `μ > 0` and `δ > 0`, a nonzero integer vector
+`x` with `|xᵢ| ≤ Xᵢ` for all `i` and `|∑ i, xᵢ θᵢ| < c exp (-δ maxᵢ |xᵢ|)` satisfies
 `maxᵢ |xᵢ| < log (c C / μ) / δ`. -/
 theorem norm_lt_log_div_of_approximationLattice (hC : 0 ≤ C) (hW : ∀ i, W i ≠ 0)
     (hφ₀ : φ (Fin.last n) ≠ 0) (hφ : ∀ i, |(φ i : ℝ) - C * θ i| ≤ 1) (hμ : 0 < μ)
@@ -137,8 +142,8 @@ theorem norm_lt_log_div_of_approximationLattice (hC : 0 ≤ C) (hW : ∀ i, W i 
     (le_mul_abs_sum_of_approximationLattice hC hW hφ₀ hφ hB hΓ hx₀ hx) hlt
 
 /-- **The reduced bound for an inhomogeneous linear form.** In the situation of
-`TauCeti.le_mul_abs_add_sum_of_approximationLattice` with `μ > 0`, an integer vector `x` with
-`|xᵢ| ≤ Xᵢ` for all `i` and `|β + ∑ i, xᵢ θᵢ| < c exp (-δ maxᵢ |xᵢ|)` satisfies
+`TauCeti.le_mul_abs_add_sum_of_approximationLattice` with `μ > 0` and `δ > 0`, an integer vector `x`
+with `|xᵢ| ≤ Xᵢ` for all `i` and `|β + ∑ i, xᵢ θᵢ| < c exp (-δ maxᵢ |xᵢ|)` satisfies
 `maxᵢ |xᵢ| < log (c C / μ) / δ`. -/
 theorem norm_lt_log_div_of_approximationLattice_sub_single (hC : 0 ≤ C)
     (hφ : ∀ i, |(φ i : ℝ) - C * θ i| ≤ 1) (hψ : |ψ - C * β| ≤ 1) (hμ : 0 < μ)

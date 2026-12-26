@@ -308,7 +308,7 @@ theorem abs_scaledRound_sub_mul_le (E : RealEnclosure t) (C : ℚ) :
   push_cast
   ring
 
-/-- If `C` times the width of the interval is at most `1`, then the integer `E.scaledRound C` is
+/-- If `|C|` times the width of the interval is at most `1`, then the integer `E.scaledRound C` is
 within `1` of `C * t`. -/
 theorem abs_scaledRound_sub_mul_le_one (E : RealEnclosure t) {C : ℚ}
     (hC : |C| * E.interval.length ≤ 1) : |(E.scaledRound C : ℝ) - C * t| ≤ 1 :=

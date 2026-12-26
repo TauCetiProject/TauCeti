@@ -8,14 +8,18 @@ module
 public import TauCeti.NumberTheory.DiophantineApproximation.ApproximationLattice.Reduction
 public import TauCeti.NumberTheory.Enclosure.Archimedean
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.LinearAlgebra.Matrix.Integer
+import TauCeti.Analysis.Matrix.GramFactorization
 
 /-!
 # Checks for approximation lattices of linear forms
 
 * For the weight `1` and `φ = (3, 7)`, the lattice contains `(1, 3)` and not `(0, 1)`.
 * For `φₙ = 0` the matrix of the lattice is singular, so its columns are not a basis.
-* De Weger's Lemmas 3.7 and 3.10 are the cases in which all weights are equal to `γ` and all bounds
-  and the margin are equal to `Y`.
+* The integer matrix `Aᵀ * A` is the Gram matrix of the columns of `A` in Euclidean space.
+* De Weger's Lemma 3.7 is the case of the homogeneous bound in which all weights are equal to `γ`,
+  and all bounds and the margin are equal to `Y`. His Lemma 3.10 follows from the inhomogeneous
+  bound with the same choices when `Y ≥ 1`.
 * For the linear form `x₀ log 2 + x₁ log 3`, scaled by `10 ^ 8`, the shortest nonzero lattice vector
   is `(-1054, 4513)`. It follows that `|x₀ log 2 + x₁ log 3| ≥ 10 ^ (-5)` for all nonzero integer
   vectors with `|xᵢ| ≤ 1000`.
@@ -42,16 +46,21 @@ example : (approximationMatrix (fun _ : Fin 1 ↦ 1) ![3, 7]).det = 7 := by
   simp
 
 example : ![1, 3] ∈ approximationLattice (fun _ : Fin 1 ↦ 1) ![3, 7] := by
-  rw [mem_approximationLattice_iff_dvd (by simp)]
   simp
 
 example : ![0, 1] ∉ approximationLattice (fun _ : Fin 1 ↦ 1) ![3, 7] := by
-  rw [mem_approximationLattice_iff_dvd (by simp)]
   simp
 
 /-- If the last coefficient vanishes, the matrix of the lattice is singular. -/
 example (W : Fin 1 → ℤ) (a : ℤ) : (approximationMatrix W ![a, 0]).det = 0 := by
   simp
+
+/-- The integer matrix `Aᵀ * A` is the Gram matrix of the columns of `A` in Euclidean space. -/
+example {n : ℕ} (W : Fin n → ℤ) (φ : Fin (n + 1) → ℤ) :
+    ((approximationMatrix W φ)ᵀ * approximationMatrix W φ).map (Int.cast : ℤ → ℝ) =
+      gram ℝ fun j ↦ toLp 2 fun i ↦ (approximationMatrix W φ i j : ℝ) := by
+  simpa [Matrix.map_mul_intCast, transpose_map] using
+    conjTranspose_mul_self_eq_gram ((approximationMatrix W φ).map (Int.cast : ℤ → ℝ))
 
 /-! ### De Weger's lemmas -/
 
@@ -107,7 +116,6 @@ theorem scaledRound_logThreeEnclosure : logThreeEnclosure.scaledRound (10 ^ 8) =
 /-- The vector `(-1054, 4513)` lies in the approximation lattice of `(log 2, log 3)` for the scale
 `10 ^ 8`. -/
 example : ![-1054, 4513] ∈ approximationLattice (fun _ : Fin 1 ↦ 1) ![69314718, 109861229] := by
-  rw [mem_approximationLattice_iff_dvd (by simp)]
   simp
 
 /-- Every nonzero vector of the approximation lattice of `(log 2, log 3)` for the scale `10 ^ 8` has
