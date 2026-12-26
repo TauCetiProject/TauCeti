@@ -43,10 +43,8 @@ example (a : ℝ) :
 /-- With its root, the class of the tree with one vertex is that of the tree coded by its contour,
 whatever the edge length. -/
 example (a : ℝ) :
-    scaledTreeClass (leaf ()) a = toRootedGHPSpace (CodedTree (a • (leaf ()).contourFunction))
-      (CodedTree.root _) (CodedTree.mass _) := by
-  rw [scaledTreeClass_leaf]
-  exact toRootedGHPSpace_eq_of_subsingleton _ _ _ _
+    scaledTreeClass (leaf ()) a = codedTreeClass (a • (leaf ()).contourFunction) := by
+  simp
 
 /-- The tree with two vertices. -/
 def edge : PlaneTree Unit := node () [leaf ()]
@@ -64,10 +62,8 @@ example : dist (CodedTree.root ((1 : ℝ) • edge.contourFunction))
 
 /-- The classes of `edge` and of the tree coded by its contour, with their roots, are at distance at
 most `2`. -/
-example : dist (scaledTreeClass edge 1)
-    (toRootedGHPSpace (CodedTree ((1 : ℝ) • edge.contourFunction)) (CodedTree.root _)
-      (CodedTree.mass _)) ≤ 2 :=
-  (dist_scaledTreeClass_toRootedGHPSpace_codedTree_le edge zero_le_one).trans_eq (mul_one 2)
+example : dist (scaledTreeClass edge 1) (codedTreeClass ((1 : ℝ) • edge.contourFunction)) ≤ 2 :=
+  (dist_scaledTreeClass_codedTreeClass_le edge zero_le_one).trans_eq (mul_one 2)
 
 /-- When the edge lengths tend to `0`, plane trees of any sizes and the trees coded by their
 contours become close. -/
@@ -84,10 +80,9 @@ example (t : ℕ → PlaneTree Unit) (a : ℕ → ℝ) (ha : ∀ n, 0 ≤ a n) (
 example (t : ℕ → PlaneTree Unit) (a : ℕ → ℝ) (ha : ∀ n, 0 ≤ a n) (h : Tendsto a atTop (𝓝 0))
     (p : RootedGHPSpace) :
     Tendsto (fun n ↦ scaledTreeClass (t n) (a n)) atTop (𝓝 p) ↔
-      Tendsto (fun n ↦ toRootedGHPSpace (CodedTree (a n • (t n).contourFunction))
-        (CodedTree.root _) (CodedTree.mass _)) atTop (𝓝 p) :=
+      Tendsto (fun n ↦ codedTreeClass (a n • (t n).contourFunction)) atTop (𝓝 p) :=
   tendsto_iff_of_dist <| squeeze_zero (fun _ ↦ dist_nonneg)
-    (fun n ↦ dist_scaledTreeClass_toRootedGHPSpace_codedTree_le (t n) (ha n))
+    (fun n ↦ dist_scaledTreeClass_codedTreeClass_le (t n) (ha n))
     (by simpa using h.const_mul 2)
 
 end TauCeti.Examples.GromovHausdorffProkhorov

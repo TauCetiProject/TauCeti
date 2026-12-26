@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.DiracProba
-public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Space
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.CodedTree
 public import TauCeti.Topology.MetricSpace.RealTree.PlaneTree
 import TauCeti.Combinatorics.TreeWalk.PlaneTree
 import TauCeti.MeasureTheory.Constructions.UnitInterval
@@ -24,8 +23,8 @@ most `2 a`, whatever the number of vertices of `t`, and the same bound holds wit
 
 So for plane trees `t_n` and edge lengths `a_n ≥ 0` that tend to `0`, this distance tends to `0`: in
 the rooted Gromov–Hausdorff–Prokhorov space, the classes of the rescaled trees
-(`TauCeti.scaledTreeClass`) and those of the trees coded by their rescaled contours have the same
-limits.
+(`TauCeti.scaledTreeClass`) and those of the trees coded by their rescaled contours
+(`TauCeti.codedTreeClass`) have the same limits.
 
 If `t` has at least one edge, the mass measure is spread evenly over the edges of `t`, while the
 uniform measure charges each vertex. A proper set `A` of vertices is touched by at least as many
@@ -45,7 +44,7 @@ are points.
   between the two measures is at most `a`.
 * `TauCeti.rootedGHPEDist_scaledTree_codedTree_le`,
   `TauCeti.rootedGHPDist_scaledTree_codedTree_le`,
-  `TauCeti.dist_scaledTreeClass_toRootedGHPSpace_codedTree_le`: the rooted
+  `TauCeti.dist_scaledTreeClass_codedTreeClass_le`: the rooted
   Gromov–Hausdorff–Prokhorov distance is at most `2 a`, for the spaces and for their classes.
 * `TauCeti.ghpEDist_scaledTree_codedTree_le`, `TauCeti.ghpDist_scaledTree_codedTree_le`: the
   Gromov–Hausdorff–Prokhorov distance without roots is at most `2 a`.
@@ -236,11 +235,10 @@ theorem scaledTreeClass_leaf (b : α) (a : ℝ) :
 
 /-- **Plane trees and coded trees in the rooted Gromov–Hausdorff–Prokhorov space**: for `a ≥ 0`, the
 class of `t` with edges of length `a` is at distance at most `2 a` from the class of the tree coded
-by `a` times the contour function of `t`, with its root and its mass measure. -/
-theorem dist_scaledTreeClass_toRootedGHPSpace_codedTree_le (t : PlaneTree α) (ha : 0 ≤ a) :
-    dist (scaledTreeClass t a) (toRootedGHPSpace (CodedTree (a • t.contourFunction))
-      (CodedTree.root _) (CodedTree.mass _)) ≤ 2 * a := by
-  rw [scaledTreeClass_def, dist_toRootedGHPSpace]
+by `a` times the contour function of `t`. -/
+theorem dist_scaledTreeClass_codedTreeClass_le (t : PlaneTree α) (ha : 0 ≤ a) :
+    dist (scaledTreeClass t a) (codedTreeClass (a • t.contourFunction)) ≤ 2 * a := by
+  rw [scaledTreeClass_def, codedTreeClass_def, dist_toRootedGHPSpace]
   exact rootedGHPDist_scaledTree_codedTree_le t ha
 
 end TauCeti
