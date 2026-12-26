@@ -139,9 +139,9 @@ theorem isPfaffianProjectionKernel_goeKernel (m : ℕ) :
   · exact isPfaffianProjectionKernel_skewHermiteKernel (sqrt_pos.2 (by positivity)) m
 
 /-- The GOE kernel of size `2m` has vanishing Pfaffians at more than `2m` points. -/
-theorem kernelPfaffian_goeKernel_eq_zero (hk : 2 * m < k) (x : Fin k → ℝ) :
+theorem kernelPfaffian_goeKernel_eq_zero_of_lt (hk : 2 * m < k) (x : Fin k → ℝ) :
     kernelPfaffian (goeKernel m) x = 0 :=
-  kernelPfaffian_skewHermiteKernel_eq_zero _ (by simpa using hk) x
+  kernelPfaffian_skewHermiteKernel_eq_zero_of_card_lt _ (by simpa using hk) x
 
 /-! ### The density -/
 
@@ -183,7 +183,7 @@ theorem kernelPfaffian_goeKernel_nonneg (m : ℕ) (y : Fin k → ℝ) :
   · exact (isPfaffianProjectionKernel_goeKernel m).kernelPfaffian_nonneg (fun x ↦ by
       rw [kernelPfaffian_goeKernel]
       exact mul_nonneg (Nat.cast_nonneg _) (hermiteBetaPDFReal_nonneg 1 _ x)) hk y
-  · exact (kernelPfaffian_goeKernel_eq_zero hk y).ge
+  · exact (kernelPfaffian_goeKernel_eq_zero_of_lt hk y).ge
 
 /-! ### Correlation functions and gap probabilities -/
 
@@ -196,7 +196,7 @@ theorem isConsistentDensity_hermiteBetaEnsemble_one (m : ℕ) :
   have h := (hcard.symm ▸ isPfaffianProjectionKernel_goeKernel m :
     IsPfaffianProjectionKernel (goeKernel m) volume (Fintype.card (Fin (2 * m)))
     ).isConsistentDensity (measurable_goeKernel m) (kernelPfaffian_goeKernel_nonneg m)
-    fun k hk x ↦ kernelPfaffian_goeKernel_eq_zero (hcard ▸ hk) x
+    fun k hk x ↦ kernelPfaffian_goeKernel_eq_zero_of_lt (hcard ▸ hk) x
   convert h using 1
   have hf : ((2 * m)! : ℝ≥0∞) ≠ 0 := by exact_mod_cast (2 * m).factorial_ne_zero
   rw [hcard, hermiteBetaEnsemble_def, ← volume_pi, ← withDensity_smul _

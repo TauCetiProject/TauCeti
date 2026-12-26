@@ -38,7 +38,7 @@ the product of the determinant of the first columns and the Pfaffian of `[s (x�
 
 * `TauCeti.kernelPfaffian_comp_equiv`: the Pfaffian does not depend on the order of the points.
 * `TauCeti.kernelPfaffian_cons`: the dependence of the Pfaffian on one of the points.
-* `TauCeti.kernelPfaffian_finiteRankPairKernel_eq_zero`,
+* `TauCeti.kernelPfaffian_finiteRankPairKernel_eq_zero_of_card_lt`,
   `TauCeti.exists_kernelPfaffian_finiteRankPairKernel_eq`: the Pfaffians of the finite-rank
   kernels.
 
@@ -248,18 +248,6 @@ private theorem kernelPairMatrix_finiteRankPairKernel (C : Matrix ι ι R)
   generalize (ofLex q).2 = τ
   fin_cases σ <;> fin_cases τ <;> simp
 
-/-- The pairs of indices split into those with second index `0` and those with second index `1`. -/
-private def pairSplitEquiv (κ : Type*) : κ ×ₗ Fin 2 ≃ κ ⊕ₗ κ where
-  toFun q := toLex (if (ofLex q).2 = 0 then .inl (ofLex q).1 else .inr (ofLex q).1)
-  invFun p := toLex (Sum.elim (fun a ↦ (a, 0)) (fun a ↦ (a, 1)) (ofLex p))
-  left_inv q := by
-    induction q using Lex.rec with | _ q
-    obtain ⟨a, σ⟩ := q
-    fin_cases σ <;> simp
-  right_inv p := by
-    induction p using Lex.rec with | _ p
-    rcases p with a | a <;> simp
-
 /-- **The Pfaffian of a finite-rank kernel at as many points as `C` has rows** is, up to a constant
 factor, the product of the determinant of the first columns of `G` at the points and the Pfaffian
 of `[s (xᵢ, xⱼ)]`. -/
@@ -267,7 +255,9 @@ theorem exists_kernelPfaffian_finiteRankPairKernel_eq (hC : Cᵀ = -C) (hC₀ : 
     (hs : ∀ x y, s y x = -s x y) (hs₀ : ∀ x, s x x = 0) (G : E → Matrix ι (Fin 2) R) (e : κ ≃ ι) :
     ∃ c : R, ∀ x : κ → E, kernelPfaffian (finiteRankPairKernel C G s) x =
       c * det (of fun a b ↦ G (x b) (e a) 0) * pfaffian (of fun a b ↦ s (x a) (x b)) := by
-  let E' : κ ×ₗ Fin 2 ≃ κ ⊕ₗ κ := pairSplitEquiv κ
+  -- The pairs split into those with second index `0` and those with second index `1`.
+  let E' : κ ×ₗ Fin 2 ≃ κ ⊕ₗ κ := (ofLex.trans (Equiv.prodComm κ (Fin 2))).trans <|
+    ((finTwoEquiv.prodCongr (Equiv.refl κ)).trans (Equiv.boolProdEquivSum κ)).trans toLex
   obtain ⟨t, ht⟩ := exists_forall_pfaffian_submatrix_equiv R E'
   refine ⟨((t : ℤ) : R) * (C.submatrix e e).pfaffian * (-1) ^ (Fintype.card κ / 2), fun x ↦ ?_⟩
   let S : Matrix κ κ R := of fun a b ↦ s (x a) (x b)
@@ -287,7 +277,7 @@ theorem exists_kernelPfaffian_finiteRankPairKernel_eq (hC : Cᵀ = -C) (hC₀ : 
         fromBlocks (of fun a b ↦ G (x b) (e a) 0) (of fun a b ↦ G (x b) (e a) 1) 0 1 := by
       ext p q
       rcases p with a | a <;> rcases q with b | b <;>
-        simp [N, F, E', pairSplitEquiv, pairRows, Matrix.one_apply]
+        simp [N, F, E', finTwoEquiv, pairRows, Matrix.one_apply]
     rw [← det_submatrix_equiv_self (E'.trans ofLex).symm N, hN, det_fromBlocks_zero₂₁, det_one,
       mul_one]
   have hD : D.pfaffian =
@@ -321,9 +311,9 @@ private theorem finiteRankPairKernel_fromBlocks_zero {ν : Type*} [Fintype ν] (
     fromCols_mul_fromRows]
 
 /-- The Pfaffian of a finite-rank kernel vanishes at more points than `C` has rows. -/
-theorem kernelPfaffian_finiteRankPairKernel_eq_zero (hC : Cᵀ = -C) (hC₀ : ∀ i, C i i = 0)
-    (hs : ∀ x y, s y x = -s x y) (hs₀ : ∀ x, s x x = 0) (G : E → Matrix ι (Fin 2) R)
-    (hcard : Fintype.card ι < Fintype.card κ) (x : κ → E) :
+theorem kernelPfaffian_finiteRankPairKernel_eq_zero_of_card_lt (hC : Cᵀ = -C)
+    (hC₀ : ∀ i, C i i = 0) (hs : ∀ x y, s y x = -s x y) (hs₀ : ∀ x, s x x = 0)
+    (G : E → Matrix ι (Fin 2) R) (hcard : Fintype.card ι < Fintype.card κ) (x : κ → E) :
     kernelPfaffian (finiteRankPairKernel C G s) x = 0 := by
   -- Enlarged by zero rows to the number of points, `G` has a vanishing determinant.
   let ν := Fin (Fintype.card κ - Fintype.card ι)

@@ -62,20 +62,23 @@ theorem lintegral_sum_embedding_comp_orderedEigenvalues_goeMeasure
     Fintype.sum_equiv ((Equiv.refl _).embeddingCongr σ) _ _ fun a ↦ congrArg f <| by
       ext i
       simp
-  have h := congrArg (fun ν : Measure ℝ≥0∞ ↦ ∫⁻ t, t ∂ν)
-    (map_comp_orderedEigenvalues_goeMeasure (n := 2 * m) hF hFσ)
-  simp only [lintegral_map measurable_id' hF,
-    lintegral_map measurable_id' (hF.comp continuous_orderedEigenvalues.measurable)] at h
-  refine h.trans ?_
+  have h : IdentDistrib (F ∘ orderedEigenvalues) F (goeMeasure (2 * m))
+      (hermiteBetaEnsemble 1 (2 * m)) :=
+    ⟨(hF.comp continuous_orderedEigenvalues.measurable).aemeasurable, hF.aemeasurable,
+      map_comp_orderedEigenvalues_goeMeasure hF hFσ⟩
+  refine h.lintegral_eq.trans ?_
   rw [(isConsistentDensity_hermiteBetaEnsemble_one m).lintegral_sum_embedding_comp hf, volume_pi]
 
 /-- The number of GOE eigenvalues in a measurable window has the law of the number of particles of
 the Hermite ensemble at `β = 1` in it. -/
-private theorem map_particleCount_orderedEigenvalues_goeMeasure_eq {n : ℕ} {B : Set ℝ}
+private theorem identDistrib_particleCount_orderedEigenvalues_goeMeasure {n : ℕ} {B : Set ℝ}
     (hB : MeasurableSet B) :
-    (goeMeasure n).map (fun H ↦ particleCount (orderedEigenvalues H) B) =
-      (hermiteBetaEnsemble 1 n).map fun x ↦ particleCount x B :=
-  map_comp_orderedEigenvalues_goeMeasure (measurable_particleCount hB)
+    IdentDistrib (fun H ↦ particleCount (orderedEigenvalues H) B) (fun x ↦ particleCount x B)
+      (goeMeasure n) (hermiteBetaEnsemble 1 n) where
+  aemeasurable_fst :=
+    ((measurable_particleCount hB).comp continuous_orderedEigenvalues.measurable).aemeasurable
+  aemeasurable_snd := (measurable_particleCount hB).aemeasurable
+  map_eq := map_comp_orderedEigenvalues_goeMeasure (measurable_particleCount hB)
     fun σ x ↦ particleCount_comp_equiv σ x B
 
 /-- **The density of the GOE eigenvalues.** For the GOE of size `2m`, the expected number of
@@ -84,13 +87,9 @@ GOE kernel `K`. -/
 theorem lintegral_particleCount_orderedEigenvalues_goeMeasure {B : Set ℝ} (hB : MeasurableSet B) :
     ∫⁻ H, particleCount (orderedEigenvalues H) B ∂goeMeasure (2 * m) =
       ∫⁻ y in B, ENNReal.ofReal (goeKernel m y y 0 1) := by
-  have hF : Measurable fun H : selfAdjoint.submodule ℝ (Matrix (Fin (2 * m)) (Fin (2 * m)) ℝ) ↦
-      particleCount (orderedEigenvalues H) B :=
-    (measurable_particleCount hB).comp continuous_orderedEigenvalues.measurable
   have hc : Measurable fun k : ℕ ↦ (k : ℝ≥0∞) := measurable_of_countable _
-  rw [← lintegral_particleCount_hermiteBetaEnsemble_one m hB, ← lintegral_map hc hF,
-    map_particleCount_orderedEigenvalues_goeMeasure_eq hB,
-    lintegral_map hc (measurable_particleCount hB)]
+  rw [← lintegral_particleCount_hermiteBetaEnsemble_one m hB]
+  exact ((identDistrib_particleCount_orderedEigenvalues_goeMeasure hB).comp hc).lintegral_eq
 
 /-- **Gap probabilities of the GOE.** For the GOE of size `2m`, no eigenvalue lies in the measurable
 window `B` with probability the Fredholm Pfaffian of the GOE kernel on `B`. -/
@@ -98,15 +97,9 @@ theorem measureReal_goeMeasure_particleCount_orderedEigenvalues_eq_zero {B : Set
     (hB : MeasurableSet B) :
     (goeMeasure (2 * m)).real {H | particleCount (orderedEigenvalues H) B = 0} =
       fredholmPfaffian (goeKernel m) (volume.restrict B) := by
-  have hF : Measurable fun H : selfAdjoint.submodule ℝ (Matrix (Fin (2 * m)) (Fin (2 * m)) ℝ) ↦
-      particleCount (orderedEigenvalues H) B :=
-    (measurable_particleCount hB).comp continuous_orderedEigenvalues.measurable
-  have h := congrArg (fun ν : Measure ℕ ↦ ν.real {0})
-    (map_particleCount_orderedEigenvalues_goeMeasure_eq (n := 2 * m) hB)
-  simp only [map_measureReal_apply hF (measurableSet_singleton 0),
-    map_measureReal_apply (measurable_particleCount hB) (measurableSet_singleton 0)] at h
   rw [← measureReal_hermiteBetaEnsemble_one_particleCount_eq_zero m hB]
-  exact h
+  exact congrArg ENNReal.toReal <| (identDistrib_particleCount_orderedEigenvalues_goeMeasure
+    hB).measure_mem_eq (measurableSet_singleton 0)
 
 /-- **The distribution function of the largest GOE eigenvalue.** For the GOE of size `2m`, all
 eigenvalues are at most `t` with probability the Fredholm Pfaffian of the GOE kernel on `(t, ∞)`. -/

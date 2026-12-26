@@ -188,10 +188,11 @@ theorem measurable_skewHermiteKernel (c : ℝ) (m : ℕ) (σ τ : Fin 2) :
 
 /-- The kernel of the `2m` skew-orthogonal Hermite functions has vanishing Pfaffians at more than
 `2m` points. -/
-theorem kernelPfaffian_skewHermiteKernel_eq_zero (c : ℝ) {κ : Type*} [Fintype κ] [LinearOrder κ]
-    (hκ : 2 * m < Fintype.card κ) (x : κ → ℝ) : kernelPfaffian (skewHermiteKernel c m) x = 0 := by
+theorem kernelPfaffian_skewHermiteKernel_eq_zero_of_card_lt (c : ℝ) {κ : Type*} [Fintype κ]
+    [LinearOrder κ] (hκ : 2 * m < Fintype.card κ) (x : κ → ℝ) :
+    kernelPfaffian (skewHermiteKernel c m) x = 0 := by
   rw [skewHermiteKernel_def]
-  exact kernelPfaffian_finiteRankPairKernel_eq_zero (Matrix.J_transpose _ _)
+  exact kernelPfaffian_finiteRankPairKernel_eq_zero_of_card_lt (Matrix.J_transpose _ _)
     (Matrix.J_apply_self _ _) sign_sub_div_two_swap (by simp) _ (by simpa [two_mul] using hκ) x
 
 /-- **The Pfaffian of the skew-orthogonal Hermite kernel at `2m` points** is a multiple of
