@@ -27,8 +27,7 @@ example : (dickson 1 (1 : ℚ) 2).comp (C 2 * X + C 0) + C (-6) = C 4 * dickson 
 example : (dickson 1 (1 : ℚ) 2).comp (C 2 * X + C 0) + C (-6) = C 4 * dickson 1 (1 : ℚ) 2 := by
   simp only [dickson_two, C_1, one_mul, C_0, add_zero, sub_comp, X_pow_comp]
   rw [show (C 2 * X : ℚ[X]) ^ 2 = C 4 * X ^ 2 by rw [mul_pow, ← C_pow]; norm_num,
-    show (C (-6) : ℚ[X]) = -C 6 by simp, show (C 4 : ℚ[X]) = 4 by rfl,
-    show (C 6 : ℚ[X]) = 6 by rfl]
+    show (C (-6) : ℚ[X]) = -C 6 by simp, C_ofNat 4, C_ofNat 6]
   norm_num
   ring
 

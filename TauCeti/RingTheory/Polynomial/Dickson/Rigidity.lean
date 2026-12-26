@@ -75,12 +75,11 @@ private theorem eq_zero_and_eq_pow_of_dickson_one_one_comp_add_C_eq {n : ℕ} (h
   have : Nontrivial R := ⟨⟨n, 0, hnR⟩⟩
   have hdeg : (taylor b (dickson 1 (1 : R) n)).natDegree = n := by
     rw [natDegree_taylor, natDegree_dickson]
-  have hlc : (dickson 1 (1 : R) n).leadingCoeff = 1 := by
-    rw [leadingCoeff, natDegree_dickson, coeff_dickson_self 1 1 (by omega)]
+  have hlc : (dickson 1 (1 : R) n).leadingCoeff = 1 :=
+    (isMonicOfDegree_dickson 1 (1 : R) (show n ≠ 0 by omega)).leadingCoeff_eq
   -- the coefficient of `X ^ n`
   have htc : (taylor b (dickson 1 (1 : R) n)).coeff n = 1 := by
-    have := coeff_natDegree (p := taylor b (dickson 1 (1 : R) n))
-    rwa [leadingCoeff_taylor, hlc, hdeg] at this
+    simpa [natDegree_dickson, hlc] using coeff_taylor_natDegree (r := b) (f := dickson 1 (1 : R) n)
   have htop := coeff_taylor_dickson_mul_pow_add h n
   simp only [htc, coeff_dickson_self 1 (1 : R) (show n ≠ 0 by omega), show n ≠ 0 by omega,
     ↓reduceIte] at htop
