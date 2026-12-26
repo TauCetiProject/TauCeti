@@ -17,8 +17,6 @@ set `U` contained in `Ω` and in `V`. Then their highest weak derivatives agree 
 derivative of `u` lies in `L^q(U)` (`TauCeti.Wkp.memLp_iteratedGradient_of_value_ae_eq`). Both
 follow from restricting `v` to `U`
 (`TauCeti.Wkp.iteratedGradient_restrictL_ae_eq_of_value_ae_eq`).
-
-These facts are kept apart from `Wkp/Restriction.lean`, which has many downstream modules.
 -/
 
 public section

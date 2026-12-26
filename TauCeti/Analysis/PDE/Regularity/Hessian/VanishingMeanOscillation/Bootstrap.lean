@@ -33,8 +33,9 @@ that the regularity of a strong solution of `L u = f` is governed by `f` alone:
 * for `u ∈ W^{2,p}(Ω)` the `W^{2,q}(U)` function has the weak Hessian of `u` (in the
   `TauCeti.PDE` namespace,
   `exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_memVMO_of_memLpLoc`);
-* if moreover `n < q`, then `u` is `C¹` on `Ω`, with derivative Hölder continuous of exponent
-  `1 - n / q` on compact subsets (in the `TauCeti.PDE` namespace,
+* if moreover `n < q`, then the precise representative of `u`, which agrees with `u` almost
+  everywhere on `Ω`, is `C¹` on `Ω`, with derivative Hölder continuous of exponent `1 - n / q` on
+  compact subsets of `Ω` (in the `TauCeti.PDE` namespace,
   `contDiffOn_preciseRepresentative_of_memVMO` and
   `exists_holderOnWith_fderiv_preciseRepresentative_of_memVMO`).
 
