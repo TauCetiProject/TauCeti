@@ -72,6 +72,7 @@ private lemma equivHomShift_symm_fromSingleMk_ι :
 
 /-- The class of the augmentation `Y ⟶ R⁰` of an injective resolution `R` of `Y`, a cocycle of
 degree zero, is the identity of `Y` in `Ext⁰(Y, Y)`. -/
+@[simp]
 lemma extMk_ι_f_zero :
     R.extMk (R.ι.f 0) 1 rfl R.ι_f_zero_comp_complex_d = Ext.mk₀ (𝟙 Y) := by
   have := HasDerivedCategory.standard C

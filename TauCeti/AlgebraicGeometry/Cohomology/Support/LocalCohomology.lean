@@ -484,14 +484,14 @@ theorem localCohomologyIsoSupportedModuleH_hom_app_ιApp
     Iso.inv_hom_id_apply]
   simp only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
   rw [HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
-    HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
-    HomologicalComplex.homologyMap_moduleCatKerHomologyClass_comp,
-    HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
+    HomologicalComplex.homologyMap_moduleCatKerHomologyClass]
+  -- `erw`: the cocycle's complex is `J` under the composite functor, not under its two factors
+  erw [HomologicalComplex.homologyMap_moduleCatKerHomologyClass]
+  rw [HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
     J'.homologyLinearCoyonedaEquiv_moduleCatKerHomologyClass]
   -- the two cocycles `Q_Z(Spec A) ⟶ J'^q` correspond to the same supported section
   congr 1
-  apply (Z.supportedFreeModuleSheafHomEquiv A ⊤ _).injective
-  apply Subtype.ext
+  refine (Z.supportedFreeModuleSheafHomEquiv A ⊤ _).injective (Subtype.ext ?_)
   rw [← Category.assoc, Closeds.coe_supportedFreeModuleSheafHomEquiv_comp]
   simp only [NatTrans.mapHomologicalComplex_app_f, Functor.mapHomologicalComplex_map_f]
   -- `erw`: the supported sections of `J'^q` occur both as elements of the evaluated

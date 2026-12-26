@@ -64,9 +64,7 @@ boundaries (`HomologicalComplex.exists_fin_moduleCat_cycles_generating`).
 Cycles are elements of the kernel of the outgoing differential
 (`HomologicalComplex.moduleCatCyclesToKer`), that kernel has a homology class map
 (`HomologicalComplex.moduleCatKerHomologyClass`), surjective and compatible with chain maps
-(`HomologicalComplex.homologyMap_moduleCatKerHomologyClass`, also for chain maps out of the
-image of a complex under a composite functor,
-`HomologicalComplex.homologyMap_moduleCatKerHomologyClass_comp`), and the image of the incoming
+(`HomologicalComplex.homologyMap_moduleCatKerHomologyClass`), and the image of the incoming
 differential, the kernel and the homology form an exact sequence
 (`HomologicalComplex.exact_inclusion_moduleCatKerHomologyClass`). If the homology and the next term
 are torsion-free, then the cokernel of the incoming differential is torsion-free
@@ -686,18 +684,6 @@ lemma homologyMap_moduleCatKerHomologyClass {L : HomologicalComplex (ModuleCat R
   rw [moduleCatKerHomologyClass, moduleCatKerHomologyClass]
   exact homologyMap_moduleCatHomologyClass hm _ _ φ _ _
     ((φ.f n).hom.restrict (φ.d_apply_eq_zero_of_d_apply_eq_zero n m)) (fun _ ↦ rfl) z
-
-/-- `HomologicalComplex.homologyMap_moduleCatKerHomologyClass` for a chain map out of the image of
-a complex `X` under a composite `F ⋙ G`, written as the image under `G` of its image under `F`. -/
-lemma homologyMap_moduleCatKerHomologyClass_comp {C D : Type*} [Category* C] [Category* D]
-    [Preadditive C] [Preadditive D] (F : C ⥤ D) (G : D ⥤ ModuleCat R) [F.Additive] [G.Additive]
-    {X : HomologicalComplex C c} {L : HomologicalComplex (ModuleCat R) c}
-    (φ : (G.mapHomologicalComplex c).obj ((F.mapHomologicalComplex c).obj X) ⟶ L)
-    (z : LinearMap.ker ((((F ⋙ G).mapHomologicalComplex c).obj X).d n m).hom) :
-    homologyMap φ n ((((F ⋙ G).mapHomologicalComplex c).obj X).moduleCatKerHomologyClass hm z) =
-      L.moduleCatKerHomologyClass hm
-        ⟨φ.f n z.val, φ.d_apply_eq_zero_of_d_apply_eq_zero n m z.val z.property⟩ :=
-  homologyMap_moduleCatKerHomologyClass hm φ z
 
 /-- The boundaries, the cycles and the homology in degree `n` form an exact sequence: the kernel
 of the homology class map on the kernel of `K.d n m` is the image of the incoming differential. -/
