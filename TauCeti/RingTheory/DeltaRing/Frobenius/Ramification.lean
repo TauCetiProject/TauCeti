@@ -10,8 +10,8 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.DeltaRing.Basic
-import TauCeti.RingTheory.Ideal.Quotient.Frobenius
-import TauCeti.RingTheory.WittVector.PerfectQuotient
+import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.RingTheory.DeltaRing.PerfectComplete
 
 /-!
 # Frobenius lifts and ramification
@@ -23,9 +23,9 @@ rules out every endomorphism, including when `p = 2`.
 
 * `RingHom.not_dvd_sub_pow_of_associated_pow` gives the obstruction for any domain
   in which `p` is associated to a proper power of a nonzero nonunit.
-* `TauCeti.DeltaRing.existsUnique_isFrobeniusLift` lifts Frobenius on a perfect reduction
-  by the full faithfulness theorem for strict `p`-rings
-  (`TauCeti.WittVector.existsUnique_comp_mk_eq`).
+* `TauCeti.DeltaRing.existsUnique_isFrobeniusLift_of_maximalIdeal_eq` gives the unique lift
+  when the regular element `p` generates the maximal ideal of a complete local ring
+  with perfect residue field.
 * `TauCeti.DeltaRing.exists_isFrobeniusLift_iff` characterizes the admissible complete
   mixed-characteristic discrete valuation rings with perfect residue field.
 -/
@@ -55,17 +55,6 @@ namespace TauCeti.DeltaRing
 
 variable [hp : Fact p.Prime]
 
-/-- A strict `p`-ring has a unique endomorphism lifting Frobenius modulo `p`. -/
-theorem existsUnique_isFrobeniusLift [PerfectRing (R ⧸ Ideal.span {(p : R)}) p]
-    [IsAdicComplete (Ideal.span {(p : R)}) R] (hR : IsRegular (p : R)) :
-    ∃! φ : R →+* R, IsFrobeniusLift p φ := by
-  let I := Ideal.span {(p : R)}
-  let F := Ideal.frobeniusQuot I I p (Ideal.mem_span_singleton.mpr dvd_rfl)
-    fun x hx ↦ I.pow_mem_of_mem hx p hp.out.pos
-  refine (existsUnique_congr fun φ ↦ ?_).mp (WittVector.existsUnique_comp_mk_eq hR F)
-  rw [isFrobeniusLift_iff_mk_eq, DFunLike.ext_iff]
-  simp only [RingHom.comp_apply, F, I, Ideal.frobeniusQuot_mk]
-
 /-- In a mixed-characteristic DVR, a Frobenius lift modulo `p` forces `p` to be a
 uniformizer. No completeness or perfection is needed in this direction. -/
 theorem IsFrobeniusLift.maximalIdeal_eq [IsDomain R] [IsDiscreteValuationRing R]
@@ -74,8 +63,8 @@ theorem IsFrobeniusLift.maximalIdeal_eq [IsDomain R] [IsDiscreteValuationRing R]
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible R
   obtain ⟨e, he⟩ := IsDiscreteValuationRing.associated_pow_irreducible hp0 hπ
   have hpπ : π ∣ (p : R) := by
-    rw [← Ideal.mem_span_singleton, ← hπ.maximalIdeal_eq, ← residue_eq_zero_iff, map_natCast]
-    exact CharP.cast_eq_zero _ _
+    rw [← Ideal.mem_span_singleton, ← hπ.maximalIdeal_eq]
+    exact (IsLocalRing.charP_residueField_iff hp.out).mp inferInstance
   have hpos : 1 ≤ e := by
     apply (pow_dvd_pow_iff hπ.ne_zero hπ.not_isUnit).mp
     rw [pow_one]
@@ -96,7 +85,8 @@ theorem existsUnique_isFrobeniusLift_of_maximalIdeal_eq [IsLocalRing R]
   have : IsAdicComplete (Ideal.span {(p : R)}) R := h ▸ ‹_›
   have : PerfectRing (R ⧸ Ideal.span {(p : R)}) p := by
     rw [← h]
-    exact ‹PerfectRing (ResidueField R) p›
+    -- ResidueField R is the quotient by the maximal ideal, with the same semiring structure.
+    exact inferInstanceAs (PerfectRing (ResidueField R) p)
   exact existsUnique_isFrobeniusLift hR
 
 /-- A complete mixed-characteristic DVR with perfect residue field admits a Frobenius
