@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.VectorMeasure.BoundedVariation
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 import Mathlib.MeasureTheory.VectorMeasure.AddContent
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Measure.Stieltjes.Variation
 import TauCeti.MeasureTheory.VectorMeasure.DistributionFunction
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 
@@ -104,10 +105,10 @@ private lemma stieltjesMeasureOfMono_variationOnFromTo_Ioc (hf : BoundedVariatio
     (x₀ a b : α) :
     stieltjesMeasureOfMono (variationOnFromTo f.rightLim univ x₀) (Ioc a b) =
       eVariationOn f.rightLim (Icc a b) := by
-  rw [hf.stieltjesMeasureOfMono_variationOnFromTo_eq x₀, StieltjesFunction.toMeasure_Ioc,
-    hf.stieltjesFunctionRightLim_apply,
-    hf.rightLim.locallyBoundedVariationOn.ofReal_variationOnFromTo_sub (mem_univ _) (mem_univ _)
-      (mem_univ _), univ_inter]
+  have hf' := hf.rightLim.locallyBoundedVariationOn
+  rw [hf'.stieltjesMeasureOfMono_variationOnFromTo_Ioc
+      (isRightContinuous_iff_continuousWithinAt_Ici.2 fun _ ↦ hf.continuousWithinAt_rightLim),
+    hf'.ofReal_variationOnFromTo_sub (mem_univ _) (mem_univ _) (mem_univ _), univ_inter]
 
 /-- There is a vector measure giving mass `f.rightLim b - f.rightLim a` to `(a, b]` and no mass to a
 bottom element, dominated by the Stieltjes measure of the cumulative variation of `f.rightLim`. -/

@@ -376,8 +376,8 @@ theorem eulerCharBelow_sheaf (s : Spec (.of k)) :
   let E := (InvertibleSheaf.toFixedRankOne X).obj (InvertibleSheaf.trivial X)
   have hE : E.obj.obj = (InvertibleSheaf.trivial X).obj := by
     rw [InvertibleSheaf.toFixedRankOne_obj_obj, ObjectProperty.ιOfLE_obj_obj]
-  have : FiniteDimensional k (Cohomology E.obj.obj 0) := hE ▸ inferInstance
-  have : FiniteDimensional k (Cohomology E.obj.obj 1) := hE ▸ inferInstance
+  have : FiniteDimensional k (Cohomology E.obj.obj 0) := by rw [hE]; infer_instance
+  have : FiniteDimensional k (Cohomology E.obj.obj 1) := by rw [hE]; infer_instance
   have h := eulerCharBelow_tensor_sheaf k I E s
   rw [hE, Nat.cast_one, one_mul] at h
   rw [← h]

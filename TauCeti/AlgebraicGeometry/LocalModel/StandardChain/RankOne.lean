@@ -13,8 +13,8 @@ import TauCeti.AlgebraicGeometry.Morphisms.LocalLift
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
-import TauCeti.LinearAlgebra.Span.Pi
 import TauCeti.LinearAlgebra.Unimodular
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.RingTheory.MvPolynomial.Quotient.Polystable
 
 /-!
@@ -51,7 +51,9 @@ indexed by `κ : Fin r → Fin h`, on which the entries `U_i(κ i)` are invertib
 flat over `O`, and reduced when `O` is, because `O[c]/(∏ c_i - π)` is free, and reduced when `O`
 is. They are not open subschemes of the incidence scheme, since rescaling the rows changes `c` and
 `y` but not the point. But every morphism from the spectrum of a local ring to the incidence
-scheme lifts to one of them, and that is enough to descend flatness and reducedness.
+scheme lifts to one of them, and that is enough to descend flatness and reducedness. Normalizing
+the rows gives charts that are open subschemes; see
+`TauCeti.AlgebraicGeometry.LocalModel.StandardChain.SemistableChart`.
 
 ## Main definitions
 
@@ -116,6 +118,19 @@ theorem standardChainRow_apply_self {A : Type*} [CommMonoid A] (s : Fin h → Fi
     (y : Fin h → A) (k : Fin h) : standardChainRow s c y (s k) k = y k := by
   simp [standardChainRow_apply]
 
+/-- Multiplying a row by `c i` moves it back one place along the cycle, except that the entries
+rescaled at the step `i` are multiplied by the product of all the coordinates `c`. -/
+theorem mul_standardChainRow_finRotate {A : Type*} [CommMonoid A] (s : Fin h → Fin r)
+    (c : Fin r → A) (y : Fin h → A) (i : Fin r) (k : Fin h) :
+    c i * standardChainRow s c y (finRotate r i) k =
+      (if i = s k then ∏ t, c t else 1) * standardChainRow s c y i k := by
+  simp only [standardChainRow_apply, ← mul_assoc]
+  congr 1
+  split_ifs with hik
+  · rw [← hik, Grid.cIco_self, Finset.prod_empty, mul_one, Grid.cIco_finRotate_self,
+      Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
+  · rw [one_mul, Grid.cIco_eq_insert_cIco_finRotate hik, Finset.prod_insert (by simp)]
+
 variable {O A : Type*} [CommRing O] [CommRing A] [Algebra O A] (π : O) {a : Fin r → Fin h}
   {s : Fin h → Fin r}
 
@@ -127,13 +142,10 @@ theorem algebraMap_standardChainDiag_mul_standardChainRow
     (hc : ∏ i, c i = algebraMap O A π) (y : Fin h → A) (i : Fin r) (k : Fin h) :
     algebraMap O A (standardChainDiag π a i k) * standardChainRow s c y i k =
       c i * standardChainRow s c y (finRotate r i) k := by
-  simp only [standardChainRow_apply, ← mul_assoc]
-  congr 1
-  by_cases hik : i = s k
-  · rw [standardChainDiag_of_mem π ((hs i k).2 hik), ← hik, Grid.cIco_self, Finset.prod_empty,
-      mul_one, Grid.cIco_finRotate_self, Finset.mul_prod_erase _ _ (Finset.mem_univ i), hc]
-  · rw [standardChainDiag_of_notMem π (mt (hs i k).1 hik), map_one, one_mul,
-      Grid.cIco_eq_insert_cIco_finRotate hik, Finset.prod_insert (by simp)]
+  rw [mul_standardChainRow_finRotate, hc]
+  split_ifs with hik
+  · rw [standardChainDiag_of_mem π ((hs i k).2 hik)]
+  · rw [standardChainDiag_of_notMem π (mt (hs i k).1 hik), map_one]
 
 /-- **Coordinates of a chain of rows.** If the rows `U` satisfy the equations of the chain with
 coefficients `c`, and the entries of one of them generate the unit ideal, then `c` multiplies to
@@ -146,19 +158,12 @@ theorem prod_eq_and_eq_standardChainRow (hs : ∀ i k, k ∈ standardChainStep a
   -- away from the step `s k` the transitions do not rescale `e_k`, so each equation moves the
   -- entry one place along the cycle
   have key (i : Fin r) (k : Fin h) : U i k = (∏ t ∈ Grid.cIco i (s k), c t) * U (s k) k := by
-    induction hn : (Grid.cIco i (s k)).card generalizing i with
-    | zero =>
-      by_cases hik : i = s k
-      · simp [← hik]
-      · exact absurd (Finset.card_eq_zero.1 hn) (Finset.ne_empty_of_mem (Grid.left_mem_cIco hik))
-    | succ n ih =>
-      have hik : i ≠ s k := by rintro rfl; simp at hn
-      have hi : i ∉ Grid.cIco (finRotate r i) (s k) := by simp
-      rw [Grid.cIco_eq_insert_cIco_finRotate hik, Finset.card_insert_of_notMem hi] at hn
+    induction i using Fin.finRotate_induction (s k) with
+    | self => simp
+    | step i hik ih =>
       have := hU i k
       rw [standardChainDiag_of_notMem π (mt (hs i k).1 hik), map_one, one_mul] at this
-      rw [this, ih _ (Nat.succ_injective hn), Grid.cIco_eq_insert_cIco_finRotate hik,
-        Finset.prod_insert hi, mul_assoc]
+      rw [this, ih, Grid.cIco_eq_insert_cIco_finRotate hik, Finset.prod_insert (by simp), mul_assoc]
   refine ⟨?_, funext₂ key⟩
   -- once around the cycle from `s k` compares `π` and `∏ c` on the entry at `s k`
   have hy (k : Fin h) : (∏ i, c i) * U (s k) k = algebraMap O A π * U (s k) k := by
@@ -260,30 +265,18 @@ private theorem exists_chart (ha : StrictMono a) {A : Type u} [CommRing A] [IsLo
       (p : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O B))) ⟶ standardChainScheme O π 1 a)
       (f : B →ₐ[K] A), Module.Flat K B ∧ (_root_.IsReduced K → _root_.IsReduced B) ∧
         Spec.map (CommRingCat.ofHom (f : B →+* A)) ≫ p.left = g.left := by
-  obtain ⟨U', hU', hUc', rfl⟩ := exists_standardChainSchemeHomOfColumns_eq π g
+  obtain ⟨U, hU, hUc, rfl⟩ := exists_standardChainSchemeHomOfRows_eq π g
   rcases Nat.eq_zero_or_pos r with rfl | hr
   · -- for the empty chain there is no condition, and `K` itself is a chart
-    exact ⟨K, _, _, _, inferInstance, standardChainSchemeHomOfColumns π nofun nofun nofun,
+    exact ⟨K, _, _, _, inferInstance, standardChainSchemeHomOfRows π nofun nofun nofun,
       Algebra.ofId K A, inferInstance, id,
-      SpecMap_comp_standardChainSchemeHomOfColumns_left π ((Algebra.ofId K A).restrictScalars O)
+      SpecMap_comp_standardChainSchemeHomOfRows_left π ((Algebra.ofId K A).restrictScalars O)
         nofun⟩
   have : NeZero r := ⟨hr.ne'⟩
-  choose s hs using existsUnique_mem_standardChainStep ha
-  have hs' (i k) : k ∈ standardChainStep a i ↔ i = s k :=
-    ⟨(hs k).2 i, fun h ↦ h ▸ (hs k).1⟩
-  -- the columns have one entry; read them as rows `U i` satisfying the equations of the chain
-  let U (i : Fin r) (k : Fin h) : A := U' i k 0
-  have hU (i : Fin r) : Ideal.span (Set.range (U i)) = ⊤ :=
-    Submodule.span_range_eq_top_iff_of_unique.1 (hU' i)
-  have hUc (i : Fin r) : ∃ c : A, ∀ k,
-      algebraMap O A (standardChainDiag π a i k) * U i k = c * U (finRotate r i) k := by
-    obtain ⟨C, hC⟩ := hUc' i
-    refine ⟨C 0 0, fun k ↦ ?_⟩
-    have h := congr_fun (hC k) 0
-    rwa [Pi.smul_apply, smul_eq_mul, Matrix.mulVec_apply_eq_sum, Fin.sum_univ_one] at h
+  obtain ⟨s, hs⟩ := exists_forall_mem_standardChainStep_iff_eq ha
   -- the coordinates of the given point, and an invertible entry in each of its rows
   have ⟨c, hc⟩ := Classical.skolem.1 hUc
-  obtain ⟨hprod, hrow⟩ := prod_eq_and_eq_standardChainRow π hs' hc (hU 0)
+  obtain ⟨hprod, hrow⟩ := prod_eq_and_eq_standardChainRow π hs hc (hU 0)
   choose κ hκ using fun i ↦ Module.isUnimodular_iff_exists_isUnit.1
     (Module.isUnimodular_pi_iff_span_range_eq_top.2 (hU i))
   rw [IsScalarTower.algebraMap_apply O K A] at hprod
@@ -291,18 +284,16 @@ private theorem exists_chart (ha : StrictMono a) {A : Type u} [CommRing A] [IsLo
   obtain ⟨f, hf⟩ := exists_chartRing_algHom K π s hprod hκ
   let e : CoordinateRing K π h r →ₐ[O] ChartRing K π s κ := IsScalarTower.toAlgHom O _ _
   refine ⟨ChartRing K π s κ, _, _, _, inferInstance,
-    standardChainSchemeHomOfColumns π (fun i k _ ↦ e (universalRow K π s i k))
-      (fun i ↦ Submodule.span_range_eq_top_iff_of_unique.2 <|
-        Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨κ i, rfl⟩)
-          (isUnit_algebraMap_universalRow K π s κ i))
-      (fun i ↦ ⟨Matrix.of fun _ _ ↦ e (coordinate K π i), fun k ↦ funext fun _ ↦ ?_⟩), f,
+    standardChainSchemeHomOfRows π (fun i k ↦ e (universalRow K π s i k))
+      (fun i ↦ Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨κ i, rfl⟩)
+        (isUnit_algebraMap_universalRow K π s κ i))
+      (fun i ↦ ⟨e (coordinate K π i), fun k ↦ ?_⟩), f,
     flat_chartRing K π s κ, fun _ ↦ inferInstance,
-    SpecMap_comp_standardChainSchemeHomOfColumns_left π (f.restrictScalars O) fun i k x ↦ ?_⟩
-  · rw [Pi.smul_apply, smul_eq_mul, Matrix.mulVec_apply_eq_sum, Fin.sum_univ_one, Matrix.of_apply,
-      ← e.commutes, ← map_mul, ← map_mul]
+    SpecMap_comp_standardChainSchemeHomOfRows_left π (f.restrictScalars O) fun i k ↦ ?_⟩
+  · rw [← e.commutes, ← map_mul, ← map_mul]
     exact congrArg e
-      (algebraMap_standardChainDiag_mul_standardChainRow π hs' (prod_coordinate K π) _ i k)
-  · rw [AlgHom.coe_restrictScalars', IsScalarTower.coe_toAlgHom', hf, ← hrow, Subsingleton.elim x 0]
+      (algebraMap_standardChainDiag_mul_standardChainRow π hs (prod_coordinate K π) _ i k)
+  · rw [AlgHom.coe_restrictScalars', IsScalarTower.coe_toAlgHom', hf, ← hrow]
 
 /-- The same factorization in terms of morphisms of schemes over `Spec K`. -/
 private theorem exists_factorization (ha : StrictMono a) {A : CommRingCat.{u}} [IsLocalRing A]
@@ -370,9 +361,6 @@ theorem geometricallyReduced_standardChainScheme_one_hom (ha : StrictMono a) :
 theorem isReduced_standardChainScheme_one_left [_root_.IsReduced O] (ha : StrictMono a) :
     IsReduced (standardChainScheme O π 1 a).left := by
   have := isReduced_pullback_standardChainScheme_one_hom O π ha
-  have : IsIso (Spec.map (CommRingCat.ofHom (algebraMap O O))) := by
-    rw [Spec.map_algebraMap_self]
-    infer_instance
   exact isReduced_of_isOpenImmersion (inv (pullback.fst (standardChainScheme O π 1 a).hom
     (Spec.map (CommRingCat.ofHom (algebraMap O O)))))
 

@@ -43,6 +43,9 @@ definitions and not instances.
   maps `W(S) → A_max → B⁺_max` are equivariant.
 * `TauCeti.Perfectoid.AMax.smulCommClass_padicInt`,
   `TauCeti.Perfectoid.BMaxPlus.smulCommClass_padicInt`: the actions are `ℤ_p`-linear.
+* `TauCeti.Perfectoid.BMaxPlus.mapMonoidHom_algebraMap_padic`,
+  `TauCeti.Perfectoid.BMaxPlus.smulCommClass_padic`: the action on `B⁺_max` fixes `ℚ_p` and is
+  `ℚ_p`-linear.
 * `TauCeti.Perfectoid.AMax.frobenius_mapMonoidHom`,
   `TauCeti.Perfectoid.BMaxPlus.frobenius_mapMonoidHom`: the actions commute with Frobenius.
 * `TauCeti.Perfectoid.AMax.theta_mapMonoidHom`, `TauCeti.Perfectoid.BMaxPlus.theta_mapMonoidHom`:
@@ -204,6 +207,15 @@ theorem mapMonoidHom_algebraMap_padicInt [Algebra ℤ_[p] (WittVector p S)] (g :
   rw [IsScalarTower.algebraMap_apply ℤ_[p] (AMax p ε) (BMaxPlus p ε), mapMonoidHom_algebraMap,
     AMax.mapMonoidHom_algebraMap_padicInt]
 
+/-- The action on `B⁺_max` fixes the image of `ℚ_p`. -/
+@[simp]
+theorem mapMonoidHom_algebraMap_padic [Algebra ℤ_[p] (WittVector p S)] (g : G) (c : ℚ_[p]) :
+    mapMonoidHom hG g (algebraMap ℚ_[p] (BMaxPlus p ε) c) = algebraMap ℚ_[p] (BMaxPlus p ε) c :=
+  -- A ring endomorphism fixing `ℤ_p` fixes its localization `ℚ_p`.
+  (({ toRingHom := mapMonoidHom hG g, commutes' := mapMonoidHom_algebraMap_padicInt hG g } :
+      BMaxPlus p ε →ₐ[ℤ_[p]] BMaxPlus p ε).extendScalarsOfIsLocalization ℚ_[p]
+    (Submonoid.powers (p : ℤ_[p]))).commutes c
+
 /-- The action on `B⁺_max` of a monoid `G` acting on `S` with `g • ξ ∈ (p, ξ)` for all `g`, by ring
 endomorphisms extending its action on `A_max`. -/
 @[instance_reducible]
@@ -232,6 +244,14 @@ theorem smulCommClass_padicInt [Algebra ℤ_[p] (WittVector p S)] :
   letI := mulSemiringAction hG
   ⟨fun g c x ↦ by
     simp only [Algebra.smul_def, smul_mul', smul_def, mapMonoidHom_algebraMap_padicInt]⟩
+
+/-- The action on `B⁺_max` is `ℚ_p`-linear. -/
+theorem smulCommClass_padic [Algebra ℤ_[p] (WittVector p S)] :
+    letI := mulSemiringAction hG
+    SMulCommClass G ℚ_[p] (BMaxPlus p ε) :=
+  letI := mulSemiringAction hG
+  ⟨fun g c x ↦ by
+    simp only [Algebra.smul_def, smul_mul', smul_def, mapMonoidHom_algebraMap_padic]⟩
 
 end BMaxPlus
 

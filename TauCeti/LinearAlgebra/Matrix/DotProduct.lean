@@ -110,6 +110,8 @@ inequality on the cross term.
 * `Matrix.dotProduct_eq_zero_of_mem_span`, `Matrix.dotProduct_mulVec_eq_zero_of_mem_span`,
   `Matrix.star_dotProduct_eq_zero_of_mem_span`, `Matrix.star_dotProduct_eq_of_sub_mem_span`:
   orthogonality to a set extends to its span.
+* `Matrix.star_dotProduct_eq_zero_of_mem_sup_span`: orthogonality to a submodule `K` and to a set
+  `s` extends to `K ⊔ span R s`.
 * `RingHom.star_dotProduct_map_mulVec_eq_zero_of_mem_span`: if the pairing of `J` vanishes on
   `s × t`, the pairing of `J.map f` vanishes on the spans of their images under a ring
   homomorphism `f` commuting with `star`.
@@ -453,6 +455,15 @@ theorem Matrix.star_dotProduct_eq_zero_of_mem_span {n R : Type*} [Fintype n] [Co
   | add x y _ _ hx hy => simp [add_dotProduct, hx, hy]
   | smul c x _ hx => simp [star_smul, smul_dotProduct, hx]
 
+/-- If `star v ⬝ᵥ w = 0` for every `v` in a submodule `K` and for every `v` in a set `s`, then
+`star u ⬝ᵥ w = 0` for every `u` in the sum of `K` and the span of `s`. -/
+theorem Matrix.star_dotProduct_eq_zero_of_mem_sup_span {n R : Type*} [Fintype n] [CommSemiring R]
+    [StarRing R] {K : Submodule R (n → R)} {s : Set (n → R)} {w u : n → R}
+    (hK : ∀ v ∈ K, star v ⬝ᵥ w = 0) (hs : ∀ v ∈ s, star v ⬝ᵥ w = 0)
+    (hu : u ∈ K ⊔ Submodule.span R s) : star u ⬝ᵥ w = 0 := by
+  rw [← Submodule.span_eq K, ← Submodule.span_union] at hu
+  exact star_dotProduct_eq_zero_of_mem_span (Set.forall_mem_union.2 ⟨hK, hs⟩) hu
+
 /-- If `w` is orthogonal to every element of `s`, then `star u ⬝ᵥ w` takes the same value at any
 two vectors `u` and `u'` that differ by an element of the span of `s`. -/
 theorem Matrix.star_dotProduct_eq_of_sub_mem_span {n R : Type*} [Fintype n] [CommRing R]
@@ -527,6 +538,14 @@ theorem Matrix.abs_dotProduct_le_mul_dotProduct_self_of_dotProduct_self_le {n R 
         dotProduct_sq_le_dotProduct_self_mul_dotProduct_self v u
     _ ≤ (v ⬝ᵥ v) * (Λ ^ 2 * (v ⬝ᵥ v)) := mul_le_mul_of_nonneg_left huv hv
     _ = (Λ * (v ⬝ᵥ v)) ^ 2 := by ring
+
+/-- Two vectors are equal if their dot product equals both squared lengths. -/
+theorem Matrix.eq_of_dotProduct_eq_self {I R : Type*} [Fintype I] [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {v w : I → R} {a : R} (hv : v ⬝ᵥ v = a) (hw : w ⬝ᵥ w = a)
+    (h : v ⬝ᵥ w = a) : v = w := by
+  apply sub_eq_zero.mp
+  rw [← dotProduct_self_eq_zero, sub_dotProduct, dotProduct_sub, dotProduct_sub,
+    dotProduct_comm w v, hv, hw, h, sub_self]
 
 /-- **Two vectors of squared length two with integral dot product, neither equal nor opposite,
 have dot product `-1`, `0` or `1`.** This is the analogue of `Matrix.PosDef.dotProduct_mulVec_cases`

@@ -65,6 +65,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 * `TauCeti.integrable_prod_restrict_of_continuous`: a continuous function on `α × β` vanishing on
   `(α \ K) × D` for compact `K` and `D` is integrable for `μ × ν|_D`, the integrability needed to
   apply Fubini's theorem to a compactly supported integrand over a compact parameter set.
+* `TauCeti.setIntegral_prod_eq_integral_prod_restrict`: the integral over `K ×ˢ D` of a function
+  vanishing on `(α \ K) × D` is its integral for `μ × ν|_D`.
 * `TauCeti.integrable_prod_restrict_Ioi`: a function on `ℝ × ℝ` continuous on a closed half-plane
   `a ≤ t` and vanishing off a compact set is integrable on the open half-plane `a < t`.
 * `TauCeti.integrable_uncurry_mul_of_norm_le`: a kernel `P x y` bounded on `s ×ˢ t`, with
@@ -113,6 +115,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 * `MeasureTheory.integral_eq_of_probability_mean`: averaging a `μ`-integrable function over a
   probability space of `ν`-a.e. `μ`-preserving transformations leaves its Bochner integral
   unchanged.
+* `TauCeti.norm_integral_mul_le_of_mean`: if `m` is the mean of a family `W θ` over a probability
+  space, a bound `‖∫ h, G h * W θ h ∂μ‖ ≤ M` for almost every `θ` passes to `‖∫ h, G h * m h ∂μ‖`.
 
 ## References
 
@@ -127,6 +131,11 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   `src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean` of `grh-lean`
   (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC)
   from the Haar measure on `UnitAddCircle` to an arbitrary probability measure.
+* `TauCeti.norm_integral_mul_le_of_mean` generalizes the averaging step of
+  `norm_integral_mul_holMinorsPi_mul_le` in
+  `grh/src/New/OneLift/ComparisonOperator/ThetaKernelEstimates.lean` of `grh-lean`
+  (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC)
+  from the circle `UnitAddCircle` to an arbitrary probability space.
 
 -/
 
@@ -621,6 +630,24 @@ theorem integrable_prod_restrict_of_continuous [TopologicalSpace α] [Topologica
     (MeasurableSet.univ.prod hD.measurableSet) fun q hq ↦ ?_
   exact hGK q.1 q.2 hq.1.2 fun h ↦ hq.2 ⟨h, hq.1.2⟩
 
+/-- The integral over `K ×ˢ D` of a function on `α × β` that vanishes on `(α \ K) × D` is its
+integral for `μ × ν|_D`. Only `ν` needs to be s-finite. -/
+theorem setIntegral_prod_eq_integral_prod_restrict [SFinite ν] {G : α × β → E} {K : Set α}
+    {D : Set β} (hD : MeasurableSet D) (hGK : ∀ x y, y ∈ D → x ∉ K → G (x, y) = 0) :
+    ∫ p in K ×ˢ D, G p ∂(μ.prod ν) = ∫ p, G p ∂(μ.prod (ν.restrict D)) := by
+  have hprod : μ.prod (ν.restrict D) = (μ.prod ν).restrict (Set.univ ×ˢ D) := by
+    ext s hs
+    rw [Measure.restrict_apply hs, Measure.prod_apply hs,
+      Measure.prod_apply (hs.inter (MeasurableSet.univ.prod hD))]
+    refine lintegral_congr fun x ↦ ?_
+    rw [Measure.restrict_apply (measurable_prodMk_left hs)]
+    congr 1
+    ext y
+    simp
+  rw [hprod, setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (MeasurableSet.univ.prod hD)
+    (Set.prod_mono_left (Set.subset_univ K)) fun p hp ↦
+      hGK p.1 p.2 hp.1.2 fun h ↦ hp.2 ⟨h, hp.1.2⟩]
+
 omit [NormedSpace ℝ E] in
 /-- A function on `ℝ × ℝ` that is continuous on the closed half-plane `a ≤ t` and vanishes off a
 compact set is integrable on the open half-plane `a < t`. -/
@@ -955,6 +982,35 @@ theorem integral_eq_of_probability_mean [IsProbabilityMeasure ν] {f g : Z → X
 end MeasureTheory
 
 end SkewProduct
+
+section ProbabilityMean
+
+namespace TauCeti
+
+open MeasureTheory
+
+variable {Θ H 𝕜 : Type*} [MeasurableSpace Θ] [MeasurableSpace H]
+  {ρ : Measure Θ} [IsProbabilityMeasure ρ] {μ : Measure H} [SFinite μ]
+  [NormedDivisionRing 𝕜] [NormedAlgebra ℝ 𝕜]
+
+/-- **Fubini probability-mean bound.** Let `ρ` be a probability measure and `μ` an s-finite
+measure. If `∫ θ, W θ h ∂ρ = m h` for `μ`-a.e. `h`, `G h * W θ h` is jointly integrable for
+`ρ.prod μ`, and `‖∫ h, G h * W θ h ∂μ‖ ≤ M` for `ρ`-a.e. `θ`, then `‖∫ h, G h * m h ∂μ‖ ≤ M`. -/
+theorem norm_integral_mul_le_of_mean {G m : H → 𝕜} {W : Θ → H → 𝕜} {M : ℝ}
+    (hW_mean : ∀ᵐ h ∂μ, ∫ θ : Θ, W θ h ∂ρ = m h)
+    (hprod : Integrable (Function.uncurry fun θ h ↦ G h * W θ h) (ρ.prod μ))
+    (hslice : ∀ᵐ θ ∂ρ, ‖∫ h : H, G h * W θ h ∂μ‖ ≤ M) :
+    ‖∫ h : H, G h * m h ∂μ‖ ≤ M := by
+  have hswap : ∫ h : H, G h * m h ∂μ = ∫ θ : Θ, ∫ h : H, G h * W θ h ∂μ ∂ρ := by
+    refine (integral_congr_ae (hW_mean.mono fun h hh ↦ ?_)).trans
+      (integral_integral_swap hprod.swap)
+    simpa only [smul_eq_mul, hh] using (integral_smul (μ := ρ) (G h) (fun θ : Θ ↦ W θ h)).symm
+  rw [hswap]
+  simpa only [probReal_univ, mul_one] using norm_integral_le_of_norm_le_const hslice
+
+end TauCeti
+
+end ProbabilityMean
 
 namespace MeasureTheory
 

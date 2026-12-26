@@ -100,9 +100,8 @@ their `L¹` distance.
   `∫_s (f - c) = ∫_s f - μ(s) • c`.
 * `MeasureTheory.setIntegral_mul_le_mul_setIntegral_abs`: the pairing of an integrable `f` on `Ω`
   with a function `g` bounded by `S` on `V ⊆ Ω` is at most `S ∫_Ω |f|`.
-* `MeasureTheory.setLIntegral_enorm_sq_eq_ofReal_setIntegral`: the Lebesgue integral of `‖f‖ₑ ^ 2`
-  over `A` is `ofReal` of the Bochner integral of `‖f‖ ^ 2`, and
-  `MeasureTheory.setLIntegral_enorm_sq_le_ofReal` the corresponding bound.
+* `MeasureTheory.setLIntegral_enorm_sq_le_ofReal`: a bound on the Bochner integral of `‖f‖ ^ 2`
+  over `A` bounds the Lebesgue integral of `‖f‖ₑ ^ 2`.
 * `MeasureTheory.integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le`: a function nonnegative
   on `Ω ⊆ S` whose Lebesgue integral over `S` is at most `ENNReal.ofReal E` is integrable on `Ω`
   with Bochner integral at most `E`.
@@ -127,6 +126,29 @@ public section
 
 open MeasureTheory Function Set
 open scoped ENNReal
+
+/-- An integrable nonnegative function majorizing one on a set bounds its real measure. -/
+theorem MeasureTheory.Integrable.measureReal_le_integral {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {s : Set α} {f : α → ℝ} (hf : Integrable f μ)
+    (h0 : ∀ᵐ x ∂μ, 0 ≤ f x) (h1 : ∀ x ∈ s, 1 ≤ f x) : μ.real s ≤ ∫ x, f x ∂μ :=
+  ENNReal.toReal_le_of_le_ofReal (integral_nonneg_of_ae h0) (hf.measure_le_integral h0 h1)
+
+/-- An almost-everywhere upper bound by an indicator bounds the integral by the real
+measure of the set. Only the set must have finite measure, and it need not be measurable. -/
+theorem MeasureTheory.integral_le_measureReal {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {s : Set α} {f : α → ℝ} (hs : μ s ≠ ∞)
+    (h : ∀ᵐ x ∂μ, f x ≤ s.indicator (1 : α → ℝ) x) : ∫ x, f x ∂μ ≤ μ.real s := by
+  let g (x : α) := min (f x) (s.indicator (1 : α → ℝ) x)
+  have heq : f =ᵐ[μ] g := h.mono fun _ hx ↦ (min_eq_left hx).symm
+  rw [integral_congr_ae heq]
+  apply (ENNReal.ofReal_le_iff_le_toReal hs).1
+  apply integral_le_measure
+  · intro x hx
+    simpa only [g, indicator_of_mem hx, Pi.one_apply] using
+      (min_le_right (f x) (s.indicator (1 : α → ℝ) x))
+  · intro x hx
+    simpa only [g, indicator_of_notMem hx] using
+      (min_le_right (f x) (s.indicator (1 : α → ℝ) x))
 
 namespace TauCeti
 
@@ -610,23 +632,14 @@ theorem setIntegral_mul_le_mul_setIntegral_abs {α : Type*} [MeasurableSpace α]
         mul_le_mul_of_nonneg_left (setIntegral_mono_set hf.abs
           (ae_of_all _ fun _ => abs_nonneg _) (ae_of_all _ hVΩ)) hS0
 
-/-- The Lebesgue integral of `‖f‖ₑ ^ 2` over `A` is the `ENNReal.ofReal` of the Bochner integral of
-`‖f‖ ^ 2`, when `‖f‖ ^ 2` is integrable on `A`. -/
-theorem setLIntegral_enorm_sq_eq_ofReal_setIntegral {α E : Type*} [MeasurableSpace α]
-    [NormedAddCommGroup E] {ν : Measure α} {A : Set α} {f : α → E}
-    (hf : IntegrableOn (fun x => ‖f x‖ ^ 2) A ν) :
-    ∫⁻ x in A, ‖f x‖ₑ ^ 2 ∂ν = ENNReal.ofReal (∫ x in A, ‖f x‖ ^ 2 ∂ν) := by
-  rw [ofReal_integral_eq_lintegral_ofReal hf (ae_of_all _ fun _ => by positivity)]
-  refine lintegral_congr fun x => ?_
-  rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-
 /-- A bound on the Bochner integral of `‖f‖ ^ 2` over `A` bounds the Lebesgue integral of
 `‖f‖ₑ ^ 2`. -/
 theorem setLIntegral_enorm_sq_le_ofReal {α E : Type*} [MeasurableSpace α]
     [NormedAddCommGroup E] {ν : Measure α} {A : Set α} {f : α → E} {c : ℝ}
     (hf : IntegrableOn (fun x => ‖f x‖ ^ 2) A ν) (h : ∫ x in A, ‖f x‖ ^ 2 ∂ν ≤ c) :
     ∫⁻ x in A, ‖f x‖ₑ ^ 2 ∂ν ≤ ENNReal.ofReal c :=
-  (setLIntegral_enorm_sq_eq_ofReal_setIntegral hf).trans_le (ENNReal.ofReal_le_ofReal h)
+  (MeasureTheory.Integrable.lintegral_enorm_pow_eq_ofReal_integral hf).trans_le
+    (ENNReal.ofReal_le_ofReal h)
 
 /-- Let `f` be almost everywhere strongly measurable and almost everywhere nonnegative on `Ω ⊆ S`.
 If the Lebesgue integral of `ENNReal.ofReal ∘ f` over `S` is at most `ENNReal.ofReal E` with

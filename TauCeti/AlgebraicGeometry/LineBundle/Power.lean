@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Tensor.GlobalSections
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Functor
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.MonoidalFunctor
 public import Mathlib.CategoryTheory.Core
+import TauCeti.AlgebraicGeometry.LineBundle.InvertibleObject
 
 /-!
 # Tensor powers of line bundles
@@ -47,6 +48,12 @@ these are monoidal natural isomorphisms. An identification `e : f^*L ≅ M` of l
 gives `f^*(L^{⊗m}) ≅ M^{⊗m}` on underlying sheaves (`pullbackTensorPowIsoOfIso`). These
 naturality and coherence results here concern the natural-power comparison; the integer-power
 pullback comparison is specified by its two cases.
+
+A family of line bundles `F n`, for `n : ℤ`, with isomorphisms `𝒪_X ≅ F 0` and
+`L ⊗ F n ≅ F (n + 1)` is identified with the integer powers of `L` by
+`InvertibleSheaf.tensorZPowIsoOfSucc`. No comparison of `F (-1)` with the dual of `L` has to be
+supplied: tensoring with `L` is an equivalence, so the isomorphism at `n` is determined by the one
+at `n + 1`.
 
 Ported from `roed-math/TauCeti-w2-fresh`, branch
 `lookahead/StableReduction/relative-ampleness`, commit `efa6fc8f3735`.
@@ -92,6 +99,9 @@ Ported from `roed-math/TauCeti-w2-fresh`, branch
   `L^m ⊗ L^n ≅ L^(m + n)` for integer exponents.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.pullbackTensorZPowIso`: the specified comparison
   `f^*(L^n) ≅ (f^*L)^n` for integer exponents.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorZPowIsoOfSucc`: the isomorphisms `L^n ≅ F n`
+  for a family `F` with `𝒪_X ≅ F 0` and `L ⊗ F n ≅ F (n + 1)`, and
+  `TauCeti.AlgebraicGeometry.InvertibleSheaf.eq_tensorZPowIsoOfSucc`: their uniqueness.
 
 ## References
 
@@ -453,6 +463,17 @@ theorem tensorZPowSuccIso_negSucc (L : InvertibleSheaf X) (n : ℕ) :
         λ_ _ ≪≫ eqToIso (tensorZPow_neg_natCast L n).symm ≪≫
           eqToIso (congrArg L.tensorZPow (by omega)) := (rfl)
 
+/-- On negative powers, once its target is written as a power of the dual, the successor comparison
+is evaluation of `L` against the first dual factor, with no further transport. For a numeral `n` the
+hypothesis `h` holds by `rfl`. -/
+@[reassoc]
+theorem tensorZPowSuccIso_negSucc_hom_comp_eqToHom (L : InvertibleSheaf X) (n : ℕ)
+    (h : L.tensorZPow (Int.negSucc n + 1) = TauCeti.tensorPow L.dual n) :
+    (tensorZPowSuccIso L (Int.negSucc n)).hom ≫ eqToHom h =
+      (α_ L L.dual (TauCeti.tensorPow L.dual n)).inv ≫
+        (tensorDualUnitIso L).hom ▷ TauCeti.tensorPow L.dual n ≫ (λ_ _).hom := by
+  simp [tensorZPowSuccIso_negSucc]
+
 /-- Multiplication by the dual decreases the integer tensor exponent by one. On positive powers
 this cancels one factor of `L` by evaluation after exchanging the two factors. -/
 def tensorZPowPredIso (L : InvertibleSheaf X) :
@@ -545,6 +566,85 @@ theorem pullbackTensorZPowIso_negSucc (f : X ⟶ Y) (L : InvertibleSheaf Y) (n :
     pullbackTensorZPowIso f L (Int.negSucc n) =
       (pullback f).mapTensorPowIso L.dual (n + 1) ≪≫
         TauCeti.tensorPowMapIso (pullbackDualIso f L) (n + 1) := (rfl)
+
+section OfSucc
+
+variable {L : InvertibleSheaf X} {F : ℤ → InvertibleSheaf X}
+  (e : 𝟙_ (InvertibleSheaf X) ≅ F 0) (s : ∀ n, L ⊗ F n ≅ F (n + 1))
+
+/-- The isomorphisms `L^n ≅ F n` for natural `n`, by multiplication by `L`. -/
+private def tensorPowIsoOfSucc : (n : ℕ) → TauCeti.tensorPow L n ≅ F n
+  | 0 => e
+  | n + 1 => whiskerLeftIso L (tensorPowIsoOfSucc n) ≪≫ s n
+
+/-- The isomorphisms `L^(-(n + 1)) ≅ F (-(n + 1))`, by cancelling `L` from the isomorphism at the
+next exponent. The endpoints agree because `Int.negSucc 0 + 1` and `Int.negSucc (n + 1) + 1`
+compute to `0` and `Int.negSucc n`. -/
+private def tensorZPowNegSuccIsoOfSucc :
+    (n : ℕ) → L.tensorZPow (Int.negSucc n) ≅ F (Int.negSucc n)
+  | 0 => (tensorLeft L).preimageIso
+      (tensorZPowSuccIso L (Int.negSucc 0) ≪≫ e ≪≫ (s (Int.negSucc 0)).symm)
+  | n + 1 => (tensorLeft L).preimageIso
+      (tensorZPowSuccIso L (Int.negSucc (n + 1)) ≪≫ tensorZPowNegSuccIsoOfSucc n ≪≫
+        (s (Int.negSucc (n + 1))).symm)
+
+/-- **Recognizing the integer powers of a line bundle.** If `F n`, for `n : ℤ`, are line bundles
+with isomorphisms `e : 𝒪_X ≅ F 0` and `s n : L ⊗ F n ≅ F (n + 1)`, these are the isomorphisms
+`L^n ≅ F n` which are `e` at `n = 0` (`tensorZPowIsoOfSucc_zero`) and turn `L ⊗ L^n ≅ L^(n + 1)`
+into `s n` (`tensorZPowSuccIso_trans_tensorZPowIsoOfSucc`). They are the only ones with these two
+properties (`eq_tensorZPowIsoOfSucc`). -/
+def tensorZPowIsoOfSucc : (n : ℤ) → L.tensorZPow n ≅ F n
+  | (n : ℕ) => tensorPowIsoOfSucc e s n
+  | Int.negSucc n => tensorZPowNegSuccIsoOfSucc e s n
+
+/-- At exponent zero, `tensorZPowIsoOfSucc e s` is the given isomorphism `e : 𝒪_X ≅ F 0`. -/
+@[simp]
+theorem tensorZPowIsoOfSucc_zero : tensorZPowIsoOfSucc e s 0 = e := (rfl)
+
+/-- At exponent one, `tensorZPowIsoOfSucc e s` is `L ⊗ 𝒪_X ≅ L ⊗ F 0 ≅ F 1`. -/
+@[simp]
+theorem tensorZPowIsoOfSucc_one :
+    tensorZPowIsoOfSucc e s 1 = whiskerLeftIso L e ≪≫ s 0 := (rfl)
+
+/-- The isomorphisms `L^n ≅ F n` turn the multiplication `L ⊗ L^n ≅ L^(n + 1)` into the given
+isomorphism `s n : L ⊗ F n ≅ F (n + 1)`, for every integer `n`. -/
+@[reassoc]
+theorem tensorZPowSuccIso_trans_tensorZPowIsoOfSucc (n : ℤ) :
+    tensorZPowSuccIso L n ≪≫ tensorZPowIsoOfSucc e s (n + 1) =
+      whiskerLeftIso L (tensorZPowIsoOfSucc e s n) ≪≫ s n := by
+  -- tensoring a preimage under `L ⊗ -` with `L` gives back the original isomorphism
+  have key {A B C : InvertibleSheaf X} (a : L ⊗ A ≅ C) (b : L ⊗ B ≅ C) :
+      whiskerLeftIso L ((tensorLeft L).preimageIso (a ≪≫ b.symm)) ≪≫ b = a := by
+    ext1
+    simpa using congr($((tensorLeft L).map_preimage (a ≪≫ b.symm).hom) ≫ b.hom)
+  match n with
+  | (n : ℕ) =>
+    -- for natural `n` this is the recursion defining `tensorPowIsoOfSucc`
+    rw [tensorZPowSuccIso_natCast]
+    exact Iso.refl_trans _
+  -- for negative `n` the isomorphism at `n` is the preimage of a composite ending in `(s n).symm`
+  | Int.negSucc 0 => exact (key (_ ≪≫ _) _).symm
+  | Int.negSucc (n + 1) => exact (key (_ ≪≫ _) _).symm
+
+/-- The isomorphisms `tensorZPowIsoOfSucc e s` are the only isomorphisms `L^n ≅ F n` that are `e`
+at `n = 0` and turn `L ⊗ L^n ≅ L^(n + 1)` into `s n` for every integer `n`. -/
+theorem eq_tensorZPowIsoOfSucc (φ : ∀ n, L.tensorZPow n ≅ F n) (h0 : φ 0 = e)
+    (hs : ∀ n, tensorZPowSuccIso L n ≪≫ φ (n + 1) = whiskerLeftIso L (φ n) ≪≫ s n) (n : ℤ) :
+    φ n = tensorZPowIsoOfSucc e s n := by
+  have hstep (n : ℤ) : φ (n + 1) = tensorZPowIsoOfSucc e s (n + 1) ↔
+      φ n = tensorZPowIsoOfSucc e s n := by
+    have hψ := tensorZPowSuccIso_trans_tensorZPowIsoOfSucc e s n
+    refine ⟨fun h ↦ Iso.ext ((tensorLeft L).map_injective ?_), fun h ↦ Iso.ext ?_⟩
+    · rw [← h, hs n] at hψ
+      exact (cancel_mono (s n).hom).mp congr(($hψ).hom)
+    · rw [← h, ← hs n] at hψ
+      exact ((cancel_epi (tensorZPowSuccIso L n).hom).mp congr(($hψ).hom)).symm
+  induction n with
+  | zero => exact h0
+  | succ n ih => exact (hstep n).mpr ih
+  | pred n ih => exact (hstep _).mp (by rw [sub_add_cancel]; exact ih)
+
+end OfSucc
 
 end
 

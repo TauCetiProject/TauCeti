@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Analysis.Convex.Extreme
 import Mathlib.Analysis.Convex.Join
+import Mathlib.Analysis.Convex.Strict.Extreme
 public import TauCeti.Analysis.Convex.Intrinsic
 import TauCeti.Geometry.Convex.Cone.FiniteDuality
 import TauCeti.LinearAlgebra.AffineSpace.Independent
@@ -21,7 +22,9 @@ reflect extreme subsets (`LinearMap.isExtreme_image_iff`, and
 ambient set) and commute with taking extreme points (`LinearMap.image_extremePoints`). If an extreme
 subset meets a closed segment between two points of the ambient set, it contains at least one
 endpoint (`IsExtreme.mem_or_mem_of_mem_segment`), so an extreme point on a segment is one of its
-ends (`TauCeti.eq_or_eq_of_mem_extremePoints_of_mem_segment`). A point of an extreme subset `B` in
+ends (`TauCeti.eq_or_eq_of_mem_extremePoints_of_mem_segment`). A point of a set is not extreme
+exactly when it lies in the open segment between two distinct points of the set
+(`TauCeti.notMem_extremePoints_iff`). A point of an extreme subset `B` in
 the convex hull of `s` lies in the convex hull of `s ∩ B` whenever `convexHull 𝕜 s ⊆ A`
 (`IsExtreme.convexHull_inter_subset`); this is how a triangulation of a convex set restricts to
 each of its faces. These results require no ring or group structure, so they apply in particular
@@ -60,6 +63,9 @@ Over a linearly ordered field, a point `x` outside the convex hull of `T` is an 
 the convex hull of `insert x T` (`TauCeti.mem_extremePoints_convexHull_insert`), and the convex hull
 of a finite set is the convex hull of its extreme points
 (`Set.Finite.convexHull_extremePoints_convexHull`).
+
+A `0`-`1` point of a set of real functions contained in the unit cube is an extreme point of that
+set (`TauCeti.indicator_one_mem_extremePoints`). No finiteness of the index type is needed.
 -/
 
 public section
@@ -129,6 +135,22 @@ theorem IsExtreme.convexHull_inter_subset {A B : Set E} (hAB : IsExtreme 𝕜 A 
       · exact Or.inl ⟨subset_convexHull 𝕜 _ hx, hxB⟩) hconv
   rintro x ⟨hx, hxB⟩
   exact (hHull hx).resolve_left fun h ↦ h.2 hxB
+
+/-- A point of `A` fails to be an extreme point of `A` if and only if it lies in the open segment
+between two distinct points of `A`. -/
+theorem TauCeti.notMem_extremePoints_iff {A : Set E} {x : E} (hx : x ∈ A) :
+    x ∉ A.extremePoints 𝕜 ↔ ∃ a ∈ A, ∃ b ∈ A, a ≠ b ∧ x ∈ openSegment 𝕜 a b := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · simp only [mem_extremePoints_iff_left, hx, true_and, not_forall] at h
+    obtain ⟨a, ha, b, hb, hxab, hax⟩ := h
+    refine ⟨a, ha, b, hb, ?_, hxab⟩
+    rintro rfl
+    obtain ⟨s, t, -, -, hst, rfl⟩ := hxab
+    rw [← add_smul, hst, one_smul] at hax
+    exact hax rfl
+  · rintro ⟨a, ha, b, hb, hab, hxab⟩ h
+    obtain ⟨rfl, h'⟩ := (mem_extremePoints.1 h).2 a ha b hb hxab
+    exact hab h'.symm
 
 section LinearMap
 
@@ -512,3 +534,16 @@ theorem IsExtreme.subset_intrinsicFrontier (hF : IsExtreme 𝕜 P F) (hne : F �
     fun hi => hne (hF.eq_of_mem_intrinsicInterior hx hi)⟩
 
 end IntrinsicInterior
+
+section UnitCube
+
+/-- A `0`-`1` point of a set contained in the unit cube is an extreme point of that set. -/
+theorem TauCeti.indicator_one_mem_extremePoints {ι : Type*} {S : Set (ι → ℝ)} (hS : S ⊆ Icc 0 1)
+    {s : Set ι} (hs : s.indicator 1 ∈ S) : s.indicator 1 ∈ extremePoints ℝ S := by
+  classical
+  refine inter_extremePoints_subset_extremePoints_of_subset hS ⟨hs, ?_⟩
+  rw [← pi_univ_Icc, extremePoints_pi]
+  intro i _
+  by_cases hi : i ∈ s <;> simp [hi]
+
+end UnitCube

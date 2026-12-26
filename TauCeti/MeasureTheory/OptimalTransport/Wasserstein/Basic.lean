@@ -38,9 +38,11 @@ primal Kantorovich problem of `TauCeti.transportCost` for the cost `edist ^ p`.
 The two-variable transport identities below assume joint measurability of the ground extended
 distance, `Measurable fun z : X × X ↦ edist z.1 z.2`. This is not automatic for an abstract
 `WeakPseudoEMetricSpace` sitting on an unrelated measurable space, and it is exactly what is needed
-to move the objective along a pushforward. When the topology is induced by the ground distance,
-Mathlib's `measurable_edist` supplies this on a second countable Borel space. The same hypothesis is
-what makes the objective computable at all, since
+to move the objective along the pushforward of an arbitrary coupling. The graph-plan bound
+`TauCeti.wassersteinEDist_map_le` moves it only along the graph plan, and asks for almost
+everywhere strong measurability for that plan alone. When the topology is induced by the ground
+distance, Mathlib's `measurable_edist` supplies joint measurability on a second countable Borel
+space. That hypothesis is what makes the objective computable at all, since
 `MeasureTheory.eLpNorm` is `∞` for a function that is not almost-everywhere strongly measurable:
 that is why the two endpoint readings at `p = 0` and `p = ∞` and the transport-cost bridge ask for
 it, even though no pushforward is involved. The pure finite-moment results use only
@@ -97,6 +99,9 @@ gluing lemma consumes.
   along a single coupling, and with
   `TauCeti.hasFiniteMoment_iff_forall_hasFiniteMoment_iff_wassersteinEDist_ne_top` recording that
   the finite-moment hypothesis on the anchor cannot be dropped;
+* `TauCeti.isProbabilityMeasure_of_sum_mul_wassersteinEDist_rpow_ne_top` — a law of finite
+  weighted Wasserstein cost against finitely many laws, one of positive weight a probability law,
+  is a probability law;
 * `TauCeti.hasFiniteMoment_of_sum_mul_wassersteinEDist_rpow_ne_top` — a law of finite weighted
   Wasserstein cost against finitely many laws, one of positive weight and finite moment, has finite
   moment;
@@ -213,13 +218,16 @@ theorem wassersteinEDist_le (hπ : IsCoupling π μ ν) (p : ℝ≥0∞) :
 
 /-- **The displacement bound.** The Wasserstein distance from a law to its pushforward along a
 map is at most the `L^p` seminorm of the displacement `x ↦ edist x (T x)`: the graph plan of `T`
-couples the two measures, and its objective is exactly that seminorm. -/
+couples the two measures, and its objective is exactly that seminorm. Here `T` is almost
+everywhere measurable, and the ground distance is almost everywhere strongly measurable for the
+graph plan. -/
 theorem wassersteinEDist_map_le {T : X → X}
-    (hd : Measurable fun z : X × X ↦ edist z.1 z.2) (hT : AEMeasurable T μ) (p : ℝ≥0∞) :
+    (hd : AEStronglyMeasurable (fun z : X × X ↦ edist z.1 z.2) (graphPlan T μ))
+    (hT : AEMeasurable T μ) (p : ℝ≥0∞) :
     wassersteinEDist p μ (μ.map T) ≤ eLpNorm (fun x ↦ edist x (T x)) p μ := by
   refine (wassersteinEDist_le (isCoupling_graphPlan_map hT) p).trans_eq ?_
-  rw [graphPlan_def,
-    eLpNorm_map_measure hd.aestronglyMeasurable (aemeasurable_prodMk_self hT)]
+  rw [graphPlan_def] at hd ⊢
+  rw [eLpNorm_map_measure hd (aemeasurable_prodMk_self hT)]
   exact eLpNorm_congr_ae (.of_forall fun x ↦ by
     simp only [Function.comp_apply])
 
@@ -280,6 +288,18 @@ theorem exists_isCoupling_of_wassersteinEDist_ne_top (h : wassersteinEDist p μ 
 theorem isProbabilityMeasure_right_of_wassersteinEDist_ne_top [IsProbabilityMeasure μ]
     (h : wassersteinEDist p μ ν ≠ ⊤) : IsProbabilityMeasure ν :=
   (exists_isCoupling_of_wassersteinEDist_ne_top h).choose_spec.isProbabilityMeasure_right
+
+/-- A measure of finite weighted Wasserstein cost `∑ j ∈ s, w j * W_p(ν, μ j) ^ q`, for `0 < q`,
+is a probability law, provided some law `μ i` with `i ∈ s` of positive weight is a probability law:
+the corresponding summand bounds `W_p(ν, μ i)`. -/
+theorem isProbabilityMeasure_of_sum_mul_wassersteinEDist_rpow_ne_top {ι : Type*} {s : Finset ι}
+    {w : ι → ℝ≥0∞} {μ : ι → Measure X} {i : ι} (hi : i ∈ s) (hwi : w i ≠ 0)
+    [IsProbabilityMeasure (μ i)] {q : ℝ} (hq : 0 < q)
+    (h : ∑ j ∈ s, w j * wassersteinEDist p ν (μ j) ^ q ≠ ∞) : IsProbabilityMeasure ν := by
+  have hW : wassersteinEDist p ν (μ i) ≠ ∞ := fun htop ↦ ENNReal.sum_ne_top.1 h i hi <| by
+    rw [htop, ENNReal.top_rpow_of_pos hq, ENNReal.mul_top hwi]
+  exact
+    (exists_isCoupling_of_wassersteinEDist_ne_top hW).choose_spec.swap.isProbabilityMeasure_right
 
 /-- At the exponent `0` the objective of a jointly measurable ground distance is identically `0`,
 so the Wasserstein distance of any two coupled measures vanishes. Thus distance-specific results

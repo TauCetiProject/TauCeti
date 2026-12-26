@@ -35,7 +35,11 @@ Over a differential field, the equation `f′ + a f = 0` has a nonzero solution 
 * `Derivation.logDeriv_apply`: the value `u⁻¹ • D u`.
 * `Derivation.val_smul_logDeriv`: `u • logDeriv u = D u`.
 * `Derivation.logDeriv_eq_zero_iff`: `logDeriv u = 0` exactly when `D u = 0`.
+* `Derivation.logDeriv_map`: the logarithmic derivative along a homomorphism of rings that satisfies
+  a chain rule.
 * `Derivation.logDeriv_of_add_eq_one`: `logDeriv b = -(b⁻¹ a) • logDeriv a` when `a + b = 1`.
+* `Derivation.map_logDeriv_comm`: if `D₁ (D₂ u) = D₂ (D₁ u)` for a unit `u`, the same holds for
+  the logarithmic derivatives, `D₁ (u⁻¹ D₂ u) = D₂ (u⁻¹ D₁ u)`.
 * `TauCeti.exists_ne_zero_deriv_add_mul_eq_zero_iff`: the rank-one equation `f′ + a f = 0` has
   a nonzero solution exactly when `a` is a logarithmic derivative.
 -/
@@ -68,6 +72,17 @@ theorem val_smul_logDeriv (u : Aˣ) : (u : A) • D.logDeriv (.ofMul u) = D u :=
 theorem logDeriv_eq_zero_iff (u : Aˣ) : D.logDeriv (.ofMul u) = 0 ↔ D u = 0 := by
   rw [logDeriv_apply, ← Units.smul_def, smul_eq_zero_iff_eq]
 
+/-- **The chain rule for the logarithmic derivative.** Let `σ : A →+* B` be a homomorphism of rings
+and `T` a `σ`-semilinear map with `D' (σ u) = T (D u)`. Then `T` carries the logarithmic derivative
+of `u` to that of `σ u`. For a homomorphism of differential rings `T` is `σ`, and for the
+substitution of a function `g` it is `b ↦ g' σ(b)`. -/
+theorem logDeriv_map {R' B N : Type*} [CommSemiring R'] [CommSemiring B] [Algebra R' B]
+    [AddCommMonoid N] [Module B N] [Module R' N] (D' : Derivation R' B N) {σ : A →+* B}
+    {T : M →ₛₗ[σ] N} {u : Aˣ} (h : D' (σ u) = T (D u)) :
+    D'.logDeriv (.ofMul (Units.map (σ : A →* B) u)) = T (D.logDeriv (.ofMul u)) := by
+  rw [logDeriv_apply, logDeriv_apply, map_smulₛₗ, ← map_inv, Units.coe_map, Units.coe_map,
+    MonoidHom.coe_ofClass, h]
+
 end CommSemiring
 
 section CommRing
@@ -81,6 +96,13 @@ theorem logDeriv_of_add_eq_one {a b : Aˣ} (h : (a : A) + b = 1) :
     D.logDeriv (.ofMul b) = -((↑b⁻¹ : A) * a) • D.logDeriv (.ofMul a) := by
   have hb : (b : A) = 1 - a := eq_sub_of_add_eq' h
   simp [smul_smul, mul_assoc, hb, D.map_sub, D.map_one_eq_zero]
+
+/-- If two derivations of `A` commute on a unit `u`, then the derivative along each of the
+logarithmic derivative of `u` along the other is the same: `D₁ (u⁻¹ D₂ u) = D₂ (u⁻¹ D₁ u)`. -/
+theorem map_logDeriv_comm (D₁ D₂ : Derivation R A A) {u : Aˣ} (h : D₁ (D₂ u) = D₂ (D₁ u)) :
+    D₁ (D₂.logDeriv (.ofMul u)) = D₂ (D₁.logDeriv (.ofMul u)) := by
+  simp only [logDeriv_apply, smul_eq_mul, leibniz, leibniz_of_mul_eq_one _ u.inv_mul, h]
+  ring
 
 end CommRing
 

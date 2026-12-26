@@ -8,10 +8,13 @@ module
 public import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.ZeroEndomorphism
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.Lie.Sl2.Centralizer
 import TauCeti.Algebra.Lie.Sl2.Lefschetz
 import TauCeti.Algebra.Lie.Sl2.RangeKer
 import TauCeti.Algebra.Lie.Sl2.Spectrum
+import TauCeti.Algebra.Lie.Sl2.WeightMultiplicity
+import TauCeti.LinearAlgebra.Eigenspace.Trace
 
 /-!
 # The raising and lowering operators of a zero-inclusive triple between eigenspaces
@@ -42,11 +45,19 @@ nondegeneracy of the form on primitive vectors in
 module of any dimension on which `e` and `f` act locally nilpotently, such as an integrable module
 over a Kac–Moody algebra, where they identify the weight spaces exchanged by a simple reflection.
 
+Every weight multiplicity `dim M_i`, `i : ℤ`, is therefore the sum over `k : ℕ` of the dimensions
+of the spaces of primitive vectors of weight `|i| + 2k`. The same holds on any subspace stable
+under `e` and `f`.
+
 ## Main results
 
+* `TauCeti.IsSl2TripleOrZero.toEnd_f_pow_apply_mem_eigenspace`: `fʲ` maps the eigenspace of `h` at
+  `μ` into the one at `μ - 2j`.
 * `TauCeti.IsSl2TripleOrZero.disjoint_ker_toEnd_e_eigenspace` and
   `TauCeti.IsSl2TripleOrZero.disjoint_ker_toEnd_f_eigenspace`: injectivity of `e` and `f` on the
   eigenspaces of `h`.
+* `TauCeti.IsSl2TripleOrZero.ker_toEnd_h_inf_ker_toEnd_e_le_ker_toEnd_f`: a vector killed by `h`
+  and `e` is killed by `f`.
 * `TauCeti.IsSl2TripleOrZero.f_eq_of_isSl2TripleOrZero` and
   `TauCeti.IsSl2TripleOrZero.e_eq_of_isSl2TripleOrZero`: two elements of a zero-inclusive triple,
   one of them the neutral element, determine the third.
@@ -76,6 +87,13 @@ over a Kac–Moody algebra, where they identify the weight spaces exchanged by a
 * `TauCeti.IsSl2TripleOrZero.ker_toEnd_e_eq_iSup_inf_eigenspace` and
   `TauCeti.IsSl2TripleOrZero.ker_toEnd_f_eq_iSup_inf_eigenspace`: the kernel of `e` is spanned by
   its vectors of weight `n : ℕ`, and the kernel of `f` by its vectors of weight `-n`.
+* `TauCeti.IsSl2TripleOrZero.finrank_eigenspace_toEnd_neg`: `dim M_μ = dim M_(-μ)`.
+* `TauCeti.IsSl2TripleOrZero.finrank_eigenspace_intCast_eq_finsum` and
+  `TauCeti.IsSl2TripleOrZero.finrank_inf_eigenspace_intCast_eq_finsum`: the weight multiplicities
+  of `M`, and of a finite-dimensional subspace stable under `e` and `f`, from the dimensions of the
+  spaces of primitive vectors.
+* `TauCeti.IsSl2TripleOrZero.eq_top_of_ker_toEnd_e_le`: a subspace stable under `f` and containing
+  the kernel of `e` is everything.
 
 ## References
 
@@ -92,6 +110,23 @@ open LieModule LieAlgebra Module
 namespace TauCeti
 
 namespace IsSl2TripleOrZero
+
+/-! ### Powers of the lowering operator -/
+
+section CommRing
+
+variable {K L M : Type*} [CommRing K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M] {h e f : L}
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- **`fʲ` lowers the weight by `2j`.** The power `fʲ` maps the eigenspace of `h` at `μ` into the
+eigenspace at `μ - 2j` (`TauCeti.Sl2.f_pow_apply_mem_eigenspace`). -/
+theorem toEnd_f_pow_apply_mem_eigenspace (t : IsSl2TripleOrZero h e f) {μ : K} {v : M}
+    (hv : v ∈ (toEnd K L M h).eigenspace μ) (j : ℕ) :
+    (toEnd K L M f ^ j) v ∈ (toEnd K L M h).eigenspace (μ - 2 * j) :=
+  Sl2.f_pow_apply_mem_eigenspace (t.map (toEnd K L M)).lie_h_f_nsmul hv j
+
+end CommRing
 
 /-! ### Injectivity -/
 
@@ -134,6 +169,18 @@ theorem disjoint_ker_toEnd_f_eigenspace_intCast (t : IsSl2TripleOrZero h e f) {j
   t.disjoint_ker_toEnd_f_eigenspace fun n hn ↦ by
     rw [← Int.cast_natCast, ← Int.cast_neg, Int.cast_inj] at hn
     omega
+
+/-- **A vector killed by `h` and `e` is killed by `f`**, for a zero-inclusive triple; for the zero
+triple `2f = 0`, so `f` acts by zero. -/
+theorem ker_toEnd_h_inf_ker_toEnd_e_le_ker_toEnd_f (t : IsSl2TripleOrZero h e f) :
+    LinearMap.ker (toEnd K L M h) ⊓ LinearMap.ker (toEnd K L M e) ≤
+      LinearMap.ker (toEnd K L M f) := by
+  rcases eq_or_ne h 0 with rfl | hh
+  · intro m _
+    have h2 : (2 : K) • ⁅f, m⁆ = 0 := by
+      rw [← smul_lie, ← neg_eq_zero, ← neg_lie, ← t.lie_lie_smul_f K, zero_lie, zero_lie]
+    simpa using h2
+  · exact (t.isSl2Triple hh).ker_toEnd_h_inf_ker_toEnd_e_le_ker_toEnd_f
 
 end Domain
 
@@ -343,6 +390,111 @@ theorem eigenspace_eq_ker_toEnd_e_inf_eigenspace_sup_map_toEnd_f (t : IsSl2Tripl
   have hsum := Submodule.finrank_sup_add_finrank_inf_eq P Q
   rw [hdisj.eq_bot, finrank_bot] at hsum
   exact (Submodule.eq_of_le_of_finrank_eq (sup_le inf_le_right hQ) (by omega)).symm
+
+/-! ### Weight multiplicities -/
+
+/-- **The weights of `h` are symmetric.** The eigenspaces of `h` at `μ` and at `-μ` have the same
+dimension, for every scalar `μ`; for the zero triple both vanish unless `μ = 0`. -/
+theorem finrank_eigenspace_toEnd_neg (t : IsSl2TripleOrZero h e f) (μ : K) :
+    finrank K ((toEnd K L M h).eigenspace μ) = finrank K ((toEnd K L M h).eigenspace (-μ)) := by
+  rcases eq_or_ne h 0 with rfl | hh
+  · rcases eq_or_ne μ 0 with rfl | hμ
+    · rw [neg_zero]
+    · rw [map_zero, End.zero_eigenspace_eq_bot hμ, End.zero_eigenspace_eq_bot (neg_ne_zero.mpr hμ)]
+  · exact TauCeti.finrank_eigenspace_toEnd_neg (t.isSl2Triple hh) μ
+
+/-- **The weight multiplicities from the primitive vectors.** The dimension of the eigenspace of `h`
+at an integer `i` is the sum over `k : ℕ` of the dimensions of the spaces of primitive vectors of
+weight `|i| + 2k`: a copy of `V(n)` has the weight `i`, and then once, exactly when `n ≥ |i|` has
+the parity of `i`. -/
+theorem finrank_eigenspace_intCast_eq_finsum (t : IsSl2TripleOrZero h e f) (i : ℤ) :
+    finrank K ((toEnd K L M h).eigenspace (i : K)) =
+      ∑ᶠ k : ℕ, finrank K (LinearMap.ker (toEnd K L M e) ⊓
+        (toEnd K L M h).eigenspace ((i.natAbs + 2 * k : ℕ) : K) : Submodule K M) := by
+  let d (μ : K) : ℕ := finrank K ((toEnd K L M h).eigenspace μ)
+  let p (n : ℕ) : ℕ :=
+    finrank K (LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K) : Submodule K M)
+  have hstep (n : ℕ) : p n + d ((n + 2 : ℕ) : K) = d n := by
+    rw [Nat.cast_add, Nat.cast_ofNat]
+    exact t.finrank_ker_toEnd_e_inf_eigenspace_add_finrank_eigenspace_add_two_natCast
+      (K := K) (M := M) n
+  -- By the symmetry `d_(-i) = d_i`, it suffices to treat `n = |i|`.
+  have hi : d i = d i.natAbs := by
+    rcases Int.natAbs_eq i with hi | hi
+    · rw [← Int.cast_natCast, ← hi]
+    · rw [← Int.cast_natCast, ← neg_eq_iff_eq_neg.mpr hi, Int.cast_neg]
+      exact t.finrank_eigenspace_toEnd_neg _
+  -- `h` has finitely many eigenvalues, so `d_j = 0` for all large natural numbers `j`.
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp <| Nat.cofinite_eq_atTop ▸
+    (toEnd K L M h).eventually_cofinite_eigenspace_eq_bot (Nat.cast_injective (R := K))
+  replace hN (j : ℕ) (hj : N ≤ j) : d j = 0 := by
+    simp only [d]
+    rw [hN j hj, finrank_bot]
+  -- Telescope `p_n + d_(n+2) = d_n` along `n, n + 2, …` until `d` vanishes.
+  have htel (n m : ℕ) :
+      d n = ∑ k ∈ Finset.range m, p (n + 2 * k) + d ((n + 2 * m : ℕ) : K) := by
+    induction m with
+    | zero => simp
+    | succ m ih => rw [ih, Finset.sum_range_succ, add_assoc, ← hstep (n + 2 * m), mul_add_one,
+        ← add_assoc n]
+  refine hi.trans ?_
+  rw [finsum_eq_sum_range_of_forall_eq_zero (K := N), htel _ N, hN _ (by omega), add_zero]
+  intro k hk
+  have := hstep (i.natAbs + 2 * k)
+  rw [hN (i.natAbs + 2 * k) (by omega)] at this
+  exact (Nat.add_eq_zero_iff.mp this).1
+
+omit [FiniteDimensional K M] in
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- **The weight multiplicities of an invariant subspace from its primitive vectors.** This is
+`TauCeti.IsSl2TripleOrZero.finrank_eigenspace_intCast_eq_finsum` for a finite-dimensional subspace
+`N` of `M` stable under `e` and `f`, stated in terms of the eigenspaces of `h` on `M`, which need
+not be finite-dimensional. -/
+theorem finrank_inf_eigenspace_intCast_eq_finsum (t : IsSl2TripleOrZero h e f) {N : Submodule K M}
+    [FiniteDimensional K N] (he : ∀ m ∈ N, ⁅e, m⁆ ∈ N) (hf : ∀ m ∈ N, ⁅f, m⁆ ∈ N) (i : ℤ) :
+    finrank K ↥(N ⊓ (toEnd K L M h).eigenspace (i : K)) =
+      ∑ᶠ k : ℕ, finrank K ↥(N ⊓ (LinearMap.ker (toEnd K L M e) ⊓
+        (toEnd K L M h).eigenspace ((i.natAbs + 2 * k : ℕ) : K))) := by
+  have hh (m : M) (hm : m ∈ N) : toEnd K L M h m ∈ N := by
+    rw [toEnd_apply_apply, ← t.lie_e_f, lie_lie]
+    exact sub_mem (he _ (hf _ hm)) (hf _ (he _ hm))
+  have hid (X : End K N) : toEnd K (End K N) N X = X := by rw [toEnd_module_end, LieHom.id_apply]
+  rw [← Module.End.finrank_eigenspace_restrict hh, ← hid ((toEnd K L M h).restrict hh),
+    (t.restrict hh (by simpa using he) (by simpa using hf)).finrank_eigenspace_intCast_eq_finsum
+      (K := K) (M := N) i]
+  refine finsum_congr fun k ↦ ?_
+  have heig (μ : K) : End.eigenspace ((toEnd K L M h).restrict hh) μ =
+      ((toEnd K L M h).eigenspace μ).comap N.subtype :=
+    Module.End.genEigenspace_restrict _ N 1 μ hh
+  rw [hid, hid, LinearMap.ker_restrict, heig, ← Submodule.comap_inf,
+    ← Submodule.finrank_map_subtype_eq, Submodule.map_comap_subtype]
+
+/-- **The primitive vectors generate the module under `f`.** A subspace that is stable under `f` and
+contains the kernel of `e` is everything. -/
+theorem eq_top_of_ker_toEnd_e_le (t : IsSl2TripleOrZero h e f) {N : Submodule K M}
+    (he : LinearMap.ker (toEnd K L M e) ≤ N) (hf : ∀ m ∈ N, ⁅f, m⁆ ∈ N) : N = ⊤ := by
+  have := HasUniqueDiv.of_isTorsionFree K L
+  have hnil : IsNilpotent (toEnd K L M f) := by
+    rcases eq_or_ne h 0 with rfl | hh
+    · rw [t.f_eq_zero_iff.mpr rfl, map_zero]
+      exact IsNilpotent.zero
+    · exact (t.isSl2Triple hh).isNilpotent_toEnd_f
+  obtain ⟨m, hm⟩ := hnil
+  -- Every vector is `a + f b` with `e a = 0`, so `N + fᵏ M = M` for all `k`.
+  have key (k : ℕ) : N ⊔ LinearMap.range (toEnd K L M f ^ k) = ⊤ := by
+    induction k with
+    | zero => simp [Module.End.one_eq_id]
+    | succ k ih =>
+      have hsup := t.symm.isCompl_range_toEnd_e_ker_toEnd_f (K := K) (M := M) |>.sup_eq_top
+      refine eq_top_iff.mpr (ih ▸ sup_le le_sup_left ?_)
+      rintro _ ⟨x, rfl⟩
+      obtain ⟨_, ⟨b, rfl⟩, a, ha, rfl⟩ := Submodule.mem_sup.mp (hsup ▸ Submodule.mem_top (x := x))
+      rw [map_add, ← mul_apply_eq_comp, ← pow_succ]
+      refine add_mem (Submodule.mem_sup_right ⟨b, rfl⟩) (Submodule.mem_sup_left ?_)
+      exact Module.End.pow_apply_mem_of_forall_mem k (by simpa using hf) a (he ha)
+  simpa [hm] using key m
+
+/-! ### The adjoint grading -/
 
 variable [FiniteDimensional K L]
 

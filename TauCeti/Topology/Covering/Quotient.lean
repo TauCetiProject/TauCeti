@@ -92,6 +92,8 @@ Neither normality nor a separation axiom is needed.
   preimage of a subset of the base is a quotient covering map onto that subset.
 * `AddSubgroup.isAddQuotientCoveringMap_quotientMk`: the orbit projection for translation by a
   discrete additive subgroup is a quotient covering map.
+* `IsQuotientCoveringMap.subgroup`: the quotient by a subgroup of the acting group is a quotient
+  covering map for that subgroup.
 * `IsAddQuotientCoveringMap.apply_eq_apply_iff_sub_mem`: a quotient covering map for the
   translations of `L` identifies two points exactly when they differ by an element of `L`.
 * `IsAddQuotientCoveringMap.apply_add_sub_eq_of_apply_eq`: a lift of such a quotient covering map
@@ -391,6 +393,25 @@ theorem _root_.IsQuotientCoveringMap.of_smul_eq {G' : Type*} [Group G'] [MulActi
     refine ⟨U, hU, fun g' hg' ↦ ?_⟩
     simp only [he'] at hg'
     simpa using hdisj (e.symm g') hg'
+
+/-- **The quotient by a subgroup of the acting group is a quotient covering map.** If `q : E → X`
+is a quotient covering map for a group `G`, then for a subgroup `H` of `G`, a quotient map
+`qH : E → Y` whose fibres are the `H`-orbits is a quotient covering map for `H`. This provides the
+second hypothesis of `IsQuotientCoveringMap.isCoveringMap_of_comp`. -/
+@[to_additive
+/-- **The quotient by a subgroup of the acting additive group is a quotient covering map.** If
+`q : E → X` is a quotient covering map for an additive group `G`, then for a subgroup `H` of `G`, a
+quotient map `qH : E → Y` whose fibres are the `H`-orbits is a quotient covering map for `H`. -/]
+theorem _root_.IsQuotientCoveringMap.subgroup {Y : Type*} [TopologicalSpace Y] {H : Subgroup G}
+    {qH : E → Y} (hq : IsQuotientCoveringMap q G) (hqH : IsQuotientMap qH)
+    (horbit : ∀ {e₁ e₂}, qH e₁ = qH e₂ ↔ e₁ ∈ MulAction.orbit H e₂) :
+    IsQuotientCoveringMap qH H where
+  toIsQuotientMap := hqH
+  continuous_const_smul h := hq.continuous_const_smul h
+  apply_eq_iff_mem_orbit := horbit
+  disjoint e :=
+    let ⟨U, hU, hdisj⟩ := hq.disjoint e
+    ⟨U, hU, fun h hh ↦ Subtype.ext (hdisj h hh)⟩
 
 /-- **A quotient covering map stays one when the acting group is lifted to another universe.** The
 copy `ULift G` of `G` acts on `E` through `ULift.down`. This places the acting group in the

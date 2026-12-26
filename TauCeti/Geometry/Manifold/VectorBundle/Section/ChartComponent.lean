@@ -473,10 +473,11 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fin
 the component of `T` along some vector `b i` of a basis of the model fibre. This is the converse of
 `Bundle.Trivialization.dsupport_chartComponent_inter_target_subset`: over the chart target, the
 union of the supports of the components along a basis is the chart image of the support of `T`. -/
-theorem exists_mem_dsupport_chartComponent {ι : Type*} [Finite ι] (b : Module.Basis ι ℝ F)
+theorem exists_mem_dsupport_chartComponent {ι : Type*} (b : Module.Basis ι ℝ F)
     (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target) {T : BundleTest I F V →L_c[ℝ] ℝ} {x : M}
     (hx : x ∈ c.source) (hT : x ∈ BundleTest.dsupport T) :
     ∃ i, c x ∈ Distribution.dsupport (t.chartComponent c hc hct T (b i)) := by
+  have := Module.Finite.finite_basis b
   by_contra! h
   choose B hB hBo hxB using fun i ↦ (Distribution.notMem_dsupport_iff _).1 (h i)
   -- All components vanish on the open neighbourhood `⋂ i, B i` of `c x`, hence so does `T`.

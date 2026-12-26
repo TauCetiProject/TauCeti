@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.Quotient
+public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.GroupTheory.DoubleCoset.TwistedConj
 
 /-!
@@ -19,6 +21,10 @@ affine Deligne–Lusztig variety `X_w(b)` ([He14], [He21]).
 If `σ` maps `I` into itself, `mk_mem_affineDeligneLusztigPoints_iff` shows that any
 representative can be used. The locus depends only on the double coset `IwI`, as expressed by
 `affineDeligneLusztigPoints_congr`.
+
+If `σ` is an automorphism preserving `I`, then `gI ↦ bσ(g)I` is a permutation of `H ⧸ I`, called
+`twistedTranslation` here. The locus is the set of points whose relative position to their image
+under this permutation is `IwI` (`mem_affineDeligneLusztigPoints_iff_relPosition`).
 
 ## References
 
@@ -72,5 +78,37 @@ on any representative `g` of the left coset. -/
     exact (MonoidHom.twistedConjugate_mul_mem_doubleCoset_iff hi (hσ hi) b w g).mp hmem
   · intro hg
     exact ⟨g, hg, rfl⟩
+
+/-- The permutation `gI ↦ bσ(g)I` of the coset space `H ⧸ I`, for an automorphism `σ` preserving
+`I`. -/
+def twistedTranslation (σ : H ≃* H) {I : Subgroup H} (hI : I.map (σ : H →* H) = I) (b : H) :
+    Equiv.Perm (H ⧸ I) :=
+  (QuotientGroup.congrOfMapEq σ hI).trans (MulAction.toPerm b)
+
+/-- The permutation `TauCeti.ADLV.twistedTranslation` is the bijection of `H ⧸ I` induced by `σ`
+followed by left multiplication by `b`. This is not a simp lemma, because `twistedTranslation_mk`
+computes the values on representatives. -/
+theorem twistedTranslation_apply (σ : H ≃* H) {I : Subgroup H} (hI : I.map (σ : H →* H) = I)
+    (b : H) (q : H ⧸ I) :
+    twistedTranslation σ hI b q = b • QuotientGroup.congrOfMapEq σ hI q :=
+  (rfl)
+
+/-- The permutation `TauCeti.ADLV.twistedTranslation` sends `gI` to `bσ(g)I`. -/
+@[simp]
+theorem twistedTranslation_mk (σ : H ≃* H) {I : Subgroup H} (hI : I.map (σ : H →* H) = I)
+    (b g : H) : twistedTranslation σ hI b (g : H ⧸ I) = (b * σ g : H) := by
+  simp [twistedTranslation_apply]
+
+/-- For an automorphism `σ` preserving `I`, the point locus consists of the cosets `q` whose
+relative position to their image under `gI ↦ bσ(g)I` is the double coset `IwI`. -/
+theorem mem_affineDeligneLusztigPoints_iff_relPosition (σ : H ≃* H) {I : Subgroup H}
+    (hI : I.map (σ : H →* H) = I) (b w : H) {q : H ⧸ I} :
+    q ∈ affineDeligneLusztigPoints (σ : H →* H) I b w ↔
+      DoubleCoset.relPosition q (twistedTranslation σ hI b q) = DoubleCoset.mk I I w := by
+  induction q using QuotientGroup.induction_on with | _ g
+  rw [mk_mem_affineDeligneLusztigPoints_iff _ fun x hx ↦ hI ▸ Subgroup.mem_map_of_mem _ hx,
+    twistedTranslation_mk, DoubleCoset.relPosition_mk_mk, eq_comm, DoubleCoset.eq,
+    DoubleCoset.mem_doubleCoset]
+  simp [mul_assoc]
 
 end TauCeti.ADLV

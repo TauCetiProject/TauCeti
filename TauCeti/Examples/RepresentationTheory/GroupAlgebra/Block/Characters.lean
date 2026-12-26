@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Perm.Sign
 public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters
 public import TauCeti.RepresentationTheory.Symmetric.Standard
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # Regression examples: the ordinary characters of the blocks of `S₃` at `p = 2`
@@ -60,8 +61,8 @@ theorem sum_b₀ (χ : S₃ → K) :
     ∑ g, algebraMap O K ((b₀ O : MonoidAlgebra O S₃).coeff g) * χ g =
       (χ 1 + χ ρ + χ (ρ ^ 2)) / 3 := by
   have h3 : algebraMap O K ⅟3 = 3⁻¹ := by
-    refine eq_inv_of_mul_eq_one_left ?_
-    rw [← map_ofNat (algebraMap O K) 3, ← map_mul, invOf_mul_self, map_one]
+    let := invertibleOfNonzero (three_ne_zero' K)
+    rw [TauCeti.map_invOf_ofNat, invOf_eq_inv]
   have h (g : S₃) : algebraMap O K ((b₀ O : MonoidAlgebra O S₃).coeff g) = 3⁻¹ *
       ((if g = 1 then 1 else 0) + (if g = ρ then 1 else 0) + if g = ρ ^ 2 then 1 else 0) := by
     simp only [coe_b₀, coeff_smul, coeff_add, one_def, of_apply, coeff_single, _root_.smul_apply,

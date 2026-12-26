@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.Geometry.Manifold.GroupLieAlgebra
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Algebra.Lie.Hom
@@ -46,6 +47,7 @@ The construction works over any nontrivially normed field. Its differential only
 * `TauCeti.Lie.skew_of_eq_lie`, `TauCeti.Lie.leibniz_of_eq_lie`,
   `TauCeti.Lie.adjointContinuousLinearMap_apply_of_eq_lie`: the bracket, read as a continuous
   bilinear map `β`, is skew-symmetric, satisfies the Jacobi identity and is preserved by `Ad(g)`.
+* `TauCeti.Lie.mem_center_iff_of_eq_lie`: the centre of the Lie algebra in terms of `β`.
 * `TauCeti.Lie.adjointContinuousLinearMap_eq_id_of_mem_center`: the adjoint action of a central
   element is trivial; `TauCeti.Lie.adjointContinuousLinearMap_eq_id` is the case of a commutative
   Lie group, and `TauCeti.Lie.adjointContinuousLinearMap_apply_of_isMulCommutative` its pointwise
@@ -520,6 +522,16 @@ theorem leibniz_of_eq_lie [CompleteSpace E] {β : E →L[𝕜] E →L[𝕜] E}
     β a (β b c) = β (β a b) c + β b (β a c) := by
   rw [hβ b c, hβ a b, hβ a c, hβ, hβ, hβ]
   exact leibniz_lie a b c
+
+/-- Let `β` be the Lie bracket as a continuous bilinear map on the model space. A vector `y` is
+central in the Lie algebra exactly when `β y z = 0` for every `z`. -/
+theorem mem_center_iff_of_eq_lie [CompleteSpace E] {β : E →L[𝕜] E →L[𝕜] E}
+    (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆) {y : E} :
+    (y : GroupLieAlgebra I G) ∈ LieAlgebra.center 𝕜 (GroupLieAlgebra I G) ↔ ∀ z, β y z = 0 := by
+  refine (LieModule.mem_maxTrivSubmodule 𝕜 (GroupLieAlgebra I G) (GroupLieAlgebra I G) y).trans
+    (forall_congr' fun z ↦ ?_)
+  rw [← hβ z y, skew_of_eq_lie hβ z y]
+  exact neg_eq_zero
 
 /-- `Ad(g)` preserves the bracket of the Lie algebra, read as the bilinear map `β`. -/
 theorem adjointContinuousLinearMap_apply_of_eq_lie [CompleteSpace E] {β : E →L[𝕜] E →L[𝕜] E}

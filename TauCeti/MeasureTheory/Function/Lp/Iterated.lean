@@ -268,16 +268,24 @@ theorem tendsto_measure_le_lintegral_enorm_sq_of_tendsto_eLpNorm [SFinite μ] [S
     hbound
 
 /-- **Fubini's `L¹` estimate for a difference of section integrals.** When almost every
-`μ`-section of `f` and `g` is integrable, the `L¹(ν)` seminorm of
+`μ`-section of `g` is integrable, the `L¹(ν)` seminorm of
 `y ↦ (∫ x, f x y ∂μ) - ∫ x, g x y ∂μ` is at most the `L¹(μ ⊗ ν)` seminorm of
 `(x, y) ↦ f x y - g x y`. -/
 theorem eLpNorm_integral_sub_integral_le_eLpNorm_prod [SFinite μ] [SFinite ν] {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {f g : α → β → E}
-    (hf : ∀ᵐ y ∂ν, Integrable (fun x ↦ f x y) μ)
-    (hg : ∀ᵐ y ∂ν, Integrable (fun x ↦ g x y) μ)
-    (hprod : AEStronglyMeasurable (fun p : α × β ↦ f p.1 p.2 - g p.1 p.2) (μ.prod ν)) :
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (f : α → β → E) {g : α → β → E}
+    (hg : ∀ᵐ y ∂ν, Integrable (fun x ↦ g x y) μ) :
     eLpNorm (fun y ↦ (∫ x, f x y ∂μ) - ∫ x, g x y ∂μ) 1 ν ≤
       eLpNorm (fun p : α × β ↦ f p.1 p.2 - g p.1 p.2) 1 (μ.prod ν) := by
+  by_cases h : Integrable (fun p : α × β ↦ f p.1 p.2 - g p.1 p.2) (μ.prod ν)
+  -- Otherwise the right-hand side is infinite.
+  swap
+  · rw [← memLp_one_iff_integrable, memLp_iff_eLpNorm_of_ne_zero one_ne_zero, not_lt,
+      top_le_iff] at h
+    exact h ▸ le_top
+  have hprod := h.aestronglyMeasurable
+  have hf : ∀ᵐ y ∂ν, Integrable (fun x ↦ f x y) μ :=
+    h.prod_left_ae.mp (hg.mono fun y hgy hy ↦
+      (hy.add hgy).congr (.of_forall fun x ↦ sub_add_cancel ..))
   have hae : (fun y ↦ (∫ x, f x y ∂μ) - ∫ x, g x y ∂μ) =ᵐ[ν]
       fun y ↦ ∫ x, (f x y - g x y) ∂μ :=
     hf.mp (hg.mono fun y hgy hfy ↦ (integral_sub hfy hgy).symm)
@@ -299,18 +307,9 @@ theorem tendsto_eLpNorm_integral_norm_sq_sub [SFinite μ] [SFinite ν] {E ι : T
       (fun y ↦ (∫ x, ‖K k x y‖ ^ 2 ∂μ) - ∫ x, ‖f x y‖ ^ 2 ∂μ) 1 ν) l (𝓝 0) := by
   have hf_sq : Integrable (fun p : α × β ↦ ‖f p.1 p.2‖ ^ 2) (μ.prod ν) :=
     (memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).mp hf
-  have hK_sq : ∀ᶠ k in l, Integrable (fun p : α × β ↦ ‖K k p.1 p.2‖ ^ 2) (μ.prod ν) := by
-    filter_upwards [hK_lim.eventually (eventually_lt_nhds ENNReal.zero_lt_top)] with k hk
-    have hk_mem : MemLp (Function.uncurry (K k)) 2 (μ.prod ν) := by
-      simpa only [sub_add_cancel] using
-        MemLp.add ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 hk) hf
-    exact (memLp_two_iff_integrable_sq_norm hk_mem.aestronglyMeasurable).mp hk_mem
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (tendsto_eLpNorm_norm_sq_sub hf hK_lim) (.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [hK_sq] with k hk
-  exact eLpNorm_integral_sub_integral_le_eLpNorm_prod
-    hk.prod_left_ae hf_sq.prod_left_ae
-    (hk.aestronglyMeasurable.sub hf_sq.aestronglyMeasurable)
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (tendsto_eLpNorm_norm_sq_sub hf hK_lim) (fun _ ↦ zero_le) fun _ ↦
+      eLpNorm_integral_sub_integral_le_eLpNorm_prod _ hf_sq.prod_left_ae
 
 /-- **The `Lᵖ` seminorm of a tensor product.** The `Lᵖ(μ ⊗ ν)` seminorm of `(x, y) ↦ f x • g y`
 is the product of the `Lᵖ(μ)` seminorm of `f` and the `Lᵖ(ν)` seminorm of `g`, for every

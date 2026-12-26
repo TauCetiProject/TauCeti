@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Quiver.Cast
 public import Mathlib.Combinatorics.Quiver.Path.Vertices
 public import Mathlib.Combinatorics.Quiver.Subquiver
+import Mathlib.Data.List.Basic
 
 /-!
 # Prefunctors on paths, on vertices and on total arrows
@@ -34,6 +35,11 @@ of functors.
 * `Prefunctor.length_mapPath`: pushing a path along a prefunctor preserves its length.
 * `Prefunctor.vertices_mapPath`: the vertices of the pushed path are the images of the vertices of
   the original path.
+* `Prefunctor.toList_mapPath`: the same for the list of vertices of `Quiver.Path.toList`.
+* `Prefunctor.mapPath_injective`: a prefunctor injective on vertices, out of a quiver with at most
+  one arrow between two vertices, is injective on paths.
+* `Prefunctor.mem_vertices_mapPath_iff`: a prefunctor injective on vertices puts the image of a
+  vertex on the pushed path exactly when the vertex lies on the original path.
 * `Prefunctor.obj_bijective_of_comp_eq_id`: mutually inverse prefunctors are bijective on vertices.
 * `Prefunctor.comp_comp_comp_eq_id`: composing two one-sided inverse pairs of prefunctors gives a
   one-sided inverse pair.
@@ -132,6 +138,29 @@ theorem vertices_mapPath (φ : Q ⥤q R) {a b : Q} (p : Quiver.Path a b) :
   induction p with
   | nil => rfl
   | cons p e ih => simp [ih]
+
+/-- `Quiver.Path.toList` of a path pushed along a prefunctor is the image of `Quiver.Path.toList`
+of the original path. -/
+@[simp]
+theorem toList_mapPath (φ : Q ⥤q R) {a b : Q} (p : Quiver.Path a b) :
+    (φ.mapPath p).toList = p.toList.map φ.obj := by
+  induction p with
+  | nil => rfl
+  | cons p e ih => simp [Quiver.Path.toList, ih]
+
+/-- **A prefunctor injective on vertices is injective on paths** when its source has at most one
+arrow between any two vertices: a path is then determined by its vertices. -/
+theorem mapPath_injective [∀ a b : Q, Subsingleton (a ⟶ b)] (φ : Q ⥤q R)
+    (hφ : Function.Injective φ.obj) {a b : Q} :
+    Function.Injective (φ.mapPath : Quiver.Path a b → Quiver.Path (φ.obj a) (φ.obj b)) :=
+  fun p q h ↦ Quiver.Path.toList_injective a b <|
+    List.map_injective_iff.2 hφ <| by simpa using congrArg Quiver.Path.toList h
+
+/-- For a prefunctor injective on vertices, the image of a vertex lies on the pushed path exactly
+when the vertex lies on the original path. -/
+theorem mem_vertices_mapPath_iff (φ : Q ⥤q R) (hφ : Function.Injective φ.obj) {a b : Q}
+    (p : Quiver.Path a b) {z : Q} : φ.obj z ∈ (φ.mapPath p).vertices ↔ z ∈ p.vertices := by
+  rw [vertices_mapPath, List.mem_map_of_injective hφ]
 
 /-- **Mutually inverse prefunctors are bijective on vertices.** -/
 theorem obj_bijective_of_comp_eq_id (φ : Q ⥤q R) (ψ : R ⥤q Q)

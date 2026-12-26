@@ -17,9 +17,10 @@ In a seminormed additive commutative group the extended norm satisfies `‖u‖�
 (`TauCeti.eNorm_le_eNorm_add_eNorm_sub'`), the extended-norm form of Mathlib's
 `norm_le_norm_add_norm_sub'`. For families `u v : ι → E` the suprema of the extended norms satisfy
 the same triangle inequalities (`TauCeti.iSup_eNorm_sub_le`,
-`TauCeti.iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub` and its primed form). The extended norm of a
-limit is at most the supremum of the extended norms of the terms
-(`TauCeti.eNorm_le_iSup_eNorm_of_tendsto`).
+`TauCeti.iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub` and its primed form). Hence the suprema of the
+extended norms of `u i` tend to that of `v` when the suprema of the extended norms of `u i - v` tend
+to zero (`TauCeti.tendsto_iSup_eNorm_of_tendsto_iSup_eNorm_sub`). The extended norm of a limit is at
+most the supremum of the extended norms of the terms (`TauCeti.eNorm_le_iSup_eNorm_of_tendsto`).
 
 For a family `g` indexed by an order, the suprema of extended norms over tails control
 convergence at the two ends. If `g j → y` as `j → -∞`, then `⨆ j ≤ a, ‖g j - y‖ₑ → 0` as
@@ -61,6 +62,18 @@ theorem iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub (u v : ι → E) :
     ⨆ n, ‖v n‖ₑ ≤ (⨆ n, ‖u n‖ₑ) + ⨆ n, ‖u n - v n‖ₑ := by
   simpa only [← eNorm_neg (u _ - v _), neg_sub] using
     iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub' v u
+
+/-- If the supremum of the extended norms of `u i - v` tends to zero, then the supremum of the
+extended norms of `u i` tends to that of `v`. -/
+theorem tendsto_iSup_eNorm_of_tendsto_iSup_eNorm_sub {κ : Type*} {l : Filter κ} {u : κ → ι → E}
+    {v : ι → E} (h : Tendsto (fun i ↦ ⨆ n, ‖u i n - v n‖ₑ) l (𝓝 0)) :
+    Tendsto (fun i ↦ ⨆ n, ‖u i n‖ₑ) l (𝓝 (⨆ n, ‖v n‖ₑ)) :=
+  -- The two suprema differ by at most the supremum of the extended norms of the difference.
+  tendsto_of_tendsto_of_tendsto_of_le_of_le
+    (by simpa using ENNReal.Tendsto.sub tendsto_const_nhds h (.inr ENNReal.zero_ne_top))
+    (by simpa using tendsto_const_nhds.add h)
+    (fun i ↦ tsub_le_iff_right.2 (iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub (u i) v))
+    fun i ↦ iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub' (u i) v
 
 /-- The extended norm of a limit is at most the supremum of the extended norms of the terms. -/
 theorem eNorm_le_iSup_eNorm_of_tendsto {l : Filter ι} [l.NeBot] {g : ι → E} {y : E}

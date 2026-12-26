@@ -42,6 +42,7 @@ uses it, and the lattices of root data are the case of free `ℤ`-modules of fin
 * `TauCeti.CartanDatum.simpleTorus`: the toral direction `dᵢ hᵢ ∈ Y`.
 * `TauCeti.CartanDatum.coweight`: the value `⟨λ, hᵢ⟩` of a weight on a simple coroot, and
   `TauCeti.CartanDatum.IsDominant`: `⟨λ, hᵢ⟩ ≥ 0` for every `i`.
+* `TauCeti.CartanDatum.dominantWeights`: the submonoid `X⁺` of dominant weights.
 * `TauCeti.CartanDatum.Hom`: a morphism of Cartan data, a linear map of coweight lattices carrying
   coroots to coroots and compatible with the roots, such as the one induced by a central isogeny.
 
@@ -145,6 +146,14 @@ lemma pairing_add_nsmul_root_coroot_self (x : X) (i : ι) (n : ℕ) :
 lemma pairing_sub_nsmul_root_coroot_self (x : X) (i : ι) (n : ℕ) :
     D.pairing (x - n • D.root i) (D.coroot i) = D.pairing x (D.coroot i) - 2 * n := by
   simp [D.pairing_root_coroot, mul_comm]
+
+/-- If `⟨x, hᵢ⟩ = m` and `⟨y, hᵢ⟩ = n`, then the pairing of `x + y - kαᵢ` with `hᵢ` is
+`m + n - 2k`. -/
+lemma pairing_add_sub_nsmul_root_coroot_self {x y : X} {i : ι} {m n k l : ℕ}
+    (hx : D.pairing x (D.coroot i) = m) (hy : D.pairing y (D.coroot i) = n)
+    (hl : l + 2 * k = m + n) : D.pairing (x + y - k • D.root i) (D.coroot i) = l := by
+  rw [D.pairing_sub_nsmul_root_coroot_self, map_add, LinearMap.add_apply, hx, hy]
+  omega
 
 lemma cartan_nonpos {i j : ι} (hij : i ≠ j) : D.cartan i j ≤ 0 := by
   rw [cartan_apply]
@@ -328,6 +337,12 @@ theorem pairing_linearCombination_root_coroot_eq_mulVec [Fintype ι] (c : ι →
     D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) = D.cartan.mulVec c i := by
   simp [Finsupp.linearCombination_apply, Finsupp.sum_fintype, Matrix.mulVec, dotProduct, mul_comm]
 
+/-- The pairing of the simple root `αⱼ` with an integral combination `Σᵢ cᵢ hᵢ` of simple coroots is
+the `j`-th entry of `Aᵀ c`. -/
+theorem pairing_root_sum_smul_coroot [Fintype ι] (c : ι → ℤ) (j : ι) :
+    D.pairing (D.root j) (∑ i, c i • D.coroot i) = (D.cartan.transpose.mulVec c) j := by
+  simp [Matrix.mulVec, dotProduct, mul_comm]
+
 /-- The simple reflection `sᵢ` of `X` on an integral combination of the simple roots changes the
 coefficient of `αᵢ` by `−Σⱼ cⱼ aᵢⱼ`. -/
 theorem reflection_linearCombination_root (i : ι) (c : ι →₀ ℤ) :
@@ -464,6 +479,13 @@ lemma natCast_toNat_neg_cartan {i j : ι} (hij : i ≠ j) :
     ((-D.cartan i j).toNat : ℤ) = -D.cartan i j :=
   Int.toNat_of_nonneg (neg_nonneg.mpr (D.cartan_nonpos hij))
 
+/-- For `i ≠ j`, `sᵢ (dⱼ hⱼ) = dⱼ hⱼ + n (dᵢ hᵢ)` with the natural number `n = (-aᵢⱼ).toNat`. -/
+lemma coreflection_simpleTorus_of_ne {i j : ι} (hij : i ≠ j) :
+    D.coreflection i (D.simpleTorus j) =
+      D.simpleTorus j + (-D.cartan i j).toNat • D.simpleTorus i := by
+  rw [D.coreflection_simpleTorus, ← natCast_zsmul, D.natCast_toNat_neg_cartan hij, neg_smul,
+    sub_eq_add_neg]
+
 /-- For `i ≠ j`, the Serre length is `-aᵢⱼ + 1`. -/
 lemma serreLength_eq_toNat_add_one {i j : ι} (hij : i ≠ j) :
     D.serreLength i j = (-D.cartan i j).toNat + 1 := by
@@ -535,6 +557,16 @@ theorem IsDominant.nsmul {lam : X} (hlam : D.IsDominant lam) (n : ℕ) :
     D.IsDominant (n • lam) := fun i => by
   rw [coweight_nsmul]
   exact nsmul_nonneg (hlam i) n
+
+/-- The submonoid `X⁺` of dominant weights: the `λ ∈ X` with `⟨λ, hᵢ⟩ ≥ 0` for every simple
+coroot `hᵢ`. -/
+def dominantWeights : AddSubmonoid X where
+  carrier := {lam | D.IsDominant lam}
+  zero_mem' := D.isDominant_zero
+  add_mem' h h' := h.add h'
+
+@[simp]
+theorem mem_dominantWeights {lam : X} : lam ∈ D.dominantWeights ↔ D.IsDominant lam := Iff.rfl
 
 /-- A sum of simple roots along a nonempty word is nonzero, as the simple roots are linearly
 independent. -/

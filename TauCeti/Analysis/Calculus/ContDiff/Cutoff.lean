@@ -34,11 +34,14 @@ within a set vanishes off the closed support of the function
 (`TauCeti.iteratedFDerivWithin_of_notMem_tsupport`). Similarly, if
 `φ` is nonzero and `C^n` at every point of the closed support of a `C^n` function `χ`, then
 `χ / φ` is `C^n` everywhere (`ContDiff.mul_inv_of_forall_notMem_tsupport`).
-A real cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has `c ≥ 0`
+A real cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has `c > 0`
+(`TauCeti.pos_of_cutoff_eventuallyEq_zero_of_eqOn_one`), and in particular `c ≥ 0`
 (`TauCeti.nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one`).
 
 The cutoff perturbation `x ↦ x + χ x • (f x - x)` is `C^n` when `f` is `C^n` near
-`tsupport χ`. Its derivative error is controlled by the value and derivative errors of `f`.
+`tsupport χ`. Its derivative is given by the product rule
+(`DifferentiableAt.hasFDerivAt_cutoff_perturbation`), and its derivative error is controlled by the
+value and derivative errors of `f`.
 
 For a cut-off in one linear coordinate `ℓ` of norm at most `1`, the straightening
 `p ↦ p + (1 - t χ(ℓ p / ε)) (h p - p)` of a map `h` towards the identity has a derivative term of
@@ -167,6 +170,15 @@ theorem nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one {χ : ℝ → ℝ} {c : �
   rw [hχ₀.eq_of_nhds] at h₁
   exact zero_ne_one h₁
 
+/-- A cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has `c > 0`. -/
+theorem pos_of_cutoff_eventuallyEq_zero_of_eqOn_one {χ : ℝ → ℝ} {c : ℝ}
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχc : Set.EqOn χ 1 (Set.Ioi c)) : 0 < c := by
+  refine (nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχc).lt_of_ne fun h ↦ ?_
+  subst h
+  obtain ⟨t, ht, ht₀⟩ := ((hχ₀.filter_mono nhdsWithin_le_nhds).and
+    (self_mem_nhdsWithin (s := Set.Ioi (0 : ℝ)))).exists
+  exact zero_ne_one (ht.symm.trans (hχc ht₀))
+
 section Perturbation
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -195,6 +207,16 @@ theorem fderiv_cutoff_perturbation_eq_id_of_notMem_tsupport
     simp only [hy, zero_smul, add_zero, id_eq]
   rw [heq.fderiv_eq, fderiv_id]
 
+/-- The derivative of the cutoff perturbation `y ↦ y + χ y • (f y - y)`, by the product rule. -/
+theorem _root_.DifferentiableAt.hasFDerivAt_cutoff_perturbation
+    {χ : E → ℝ} {f : E → E} {x : E}
+    (hχ : DifferentiableAt ℝ χ x) (hf : DifferentiableAt ℝ f x) :
+    HasFDerivAt (fun y ↦ y + χ y • (f y - y)) (ContinuousLinearMap.id ℝ E +
+      (χ x • (fderiv ℝ f x - ContinuousLinearMap.id ℝ E) +
+        (fderiv ℝ χ x).smulRight (f x - x))) x :=
+  (hasFDerivAt_id x).fun_add
+    (hχ.hasFDerivAt.fun_smul (hf.hasFDerivAt.fun_sub (hasFDerivAt_id x)))
+
 /-- Product-rule bound for the derivative error of a cutoff perturbation, in terms of the value and
 derivative errors of the local map. -/
 theorem _root_.DifferentiableAt.norm_fderiv_cutoff_perturbation_sub_id_le
@@ -203,14 +225,7 @@ theorem _root_.DifferentiableAt.norm_fderiv_cutoff_perturbation_sub_id_le
     ‖fderiv ℝ (fun y ↦ y + χ y • (f y - y)) x - ContinuousLinearMap.id ℝ E‖ ≤
       ‖χ x‖ * ‖fderiv ℝ f x - ContinuousLinearMap.id ℝ E‖ +
         ‖fderiv ℝ χ x‖ * ‖f x - x‖ := by
-  have hd := (hasFDerivAt_id x).add
-    (hχ.hasFDerivAt.smul (hf.hasFDerivAt.sub (hasFDerivAt_id x)))
-  -- Pointwise addition and subtraction identify the function with the product-rule expression.
-  change HasFDerivAt (fun y ↦ y + χ y • (f y - y))
-    (ContinuousLinearMap.id ℝ E +
-      (χ x • (fderiv ℝ f x - ContinuousLinearMap.id ℝ E) +
-        (fderiv ℝ χ x).smulRight (f x - x))) x at hd
-  rw [hd.fderiv, add_sub_cancel_left]
+  rw [(hχ.hasFDerivAt_cutoff_perturbation hf).fderiv, add_sub_cancel_left]
   exact (norm_add_le _ _).trans_eq (by rw [norm_smul, ContinuousLinearMap.norm_smulRight_apply])
 
 /-- Cutoff derivative error from bounds for the cutoff and the two local errors. -/

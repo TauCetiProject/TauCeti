@@ -41,7 +41,8 @@ operation is introduced.
   derivation for the coefficientwise and `Algebra.toModule` scalar actions.
 * `TauCeti.relativeLaurentSeriesDerivation k R`: `D` as a `k`-derivation of `R⸨X⸩` for a
   `k`-algebra `R`, with the coefficientwise `k`-algebra structure; it commutes with coefficient
-  maps (`TauCeti.relativeLaurentSeriesDerivation_mapAlgHom`).
+  maps (`TauCeti.relativeLaurentSeriesDerivation_mapAlgHom`) and extends the derivative of power
+  series (`TauCeti.relativeLaurentSeriesDerivation_ofPowerSeriesAlg`).
 * `Derivation.laurentSeries_module_eq_algebraModule`: agreement of the coefficientwise and
   `Algebra.toModule` scalar actions of `R` on `R⸨X⸩`.
 * `Derivation.laurentSeriesLieRing` and `Derivation.laurentSeriesLieAlgebra`: the commutator
@@ -51,6 +52,8 @@ operation is introduced.
   the Euler operator `X D`.
 * `LaurentSeries.coeff_neg_one_single_neg_mul_derivative`: `n` times the coefficient of `Xⁿ` in
   `f` is the residue of `X⁻ⁿ D f`.
+* `LaurentSeries.coeff_neg_one_eq_of_eq_add_derivative`: Laurent series which differ by a
+  derivative have the same residue.
 * `LaurentSeries.coeff_iterate_derivative_mul_single`: the coefficients of `Dⁱ (b v X ^ a)`.
 * `LaurentSeries.coeff_derivative_order_sub_one`: the coefficient of `X ^ (r - 1)` in `D f` is
   `r` times the leading coefficient of `f`, where `r = f.order`.
@@ -226,6 +229,11 @@ theorem coeff_derivative_sub_one (f : LaurentSeries V) (n : ℤ) :
 theorem coeff_neg_one_derivative (f : LaurentSeries V) :
     (derivative R f).coeff (-1) = 0 := by
   simp
+
+/-- Laurent series which differ by a derivative have the same residue. -/
+theorem coeff_neg_one_eq_of_eq_add_derivative {f g h : LaurentSeries V}
+    (hfg : f = g + derivative R h) : f.coeff (-1) = g.coeff (-1) := by
+  rw [hfg, coeff_add, coeff_neg_one_derivative, add_zero]
 
 /-- The coefficient of `X ^ (r - 1)` in `f'`, where `r` is the order of `f`, is `r` times the
 leading coefficient of `f`. -/
@@ -511,6 +519,14 @@ theorem relativeLaurentSeriesDerivation_mapAlgHom {S : Type*} [CommRing S] [Alge
       HahnSeries.mapAlgHom φ (relativeLaurentSeriesDerivation k R f) := by
   simpa only [relativeLaurentSeriesDerivation_apply, HahnSeries.mapAlgHom_apply] using
     _root_.LaurentSeries.derivative_map_addMonoidHom (R := R) (S := S) φ f
+
+/-- **The relative derivative extends the derivative of power series**: it commutes with the
+inclusion `R⟦X⟧ → R⸨X⸩`. -/
+theorem relativeLaurentSeriesDerivation_ofPowerSeriesAlg (f : PowerSeries R) :
+    relativeLaurentSeriesDerivation k R (HahnSeries.ofPowerSeriesAlg ℤ k f) =
+      HahnSeries.ofPowerSeriesAlg ℤ k (PowerSeries.derivative f) := by
+  rw [relativeLaurentSeriesDerivation_apply, HahnSeries.coe_ofPowerSeriesAlg]
+  exact (PowerSeries.coe_derivative f).symm
 
 end Relative
 

@@ -27,6 +27,8 @@ The finite-set analogue is `LinearEquiv.piFinsetSum`: a product over a finite se
 
 * `LinearEquiv.piFinsetSum`: the splitting `Πₖ∈s A k ≃ (Πₛ∈l A (inl s)) × (Πₜ∈r A (inr t))` for a
   finite `s ⊆ S ⊕ T` with left indices `l` and right indices `r`.
+* `LinearEquiv.sumUnitArrowEquivProd`: the splitting `(S ⊕ Unit → M) ≃ (S → M) × M` of a function
+  into its restriction to `S` and its value at the extra index.
 
 ## Main results
 
@@ -35,7 +37,8 @@ The finite-set analogue is `LinearEquiv.piFinsetSum`: a product over a finite se
   `Πₖ A k` through the two factors of the product.
 * `LinearEquiv.sumArrowLequivProdArrow_apply_sumElim`,
   `LinearEquiv.sumArrowLequivProdArrow_symm_apply`: `LinearEquiv.sumArrowLequivProdArrow` and its
-  inverse in terms of `Sum.elim`.
+  inverse in terms of `Sum.elim`; `LinearEquiv.sumArrowLequivProdArrow_apply`: it restricts a
+  function to `S` and to `T`.
 -/
 
 public section
@@ -91,6 +94,33 @@ theorem sumArrowLequivProdArrow_apply_sumElim (f : S → M) (g : T → M) :
 theorem sumArrowLequivProdArrow_symm_apply (f : S → M) (g : T → M) :
     (sumArrowLequivProdArrow S T R M).symm (f, g) = Sum.elim f g := by
   ext (s | t) <;> simp
+
+/-- The identification of `S ⊕ T → M` with `(S → M) × (T → M)` restricts a function to `S` and
+to `T`. -/
+theorem sumArrowLequivProdArrow_apply (f : S ⊕ T → M) :
+    sumArrowLequivProdArrow S T R M f = (f ∘ Sum.inl, f ∘ Sum.inr) :=
+  Prod.ext (funext (sumArrowLequivProdArrow_apply_fst f))
+    (funext (sumArrowLequivProdArrow_apply_snd f))
+
+variable (R S M) in
+/-- The splitting of a function on `S ⊕ Unit` into its restriction to `S` and its value at the
+extra index. -/
+def sumUnitArrowEquivProd : (S ⊕ Unit → M) ≃ₗ[R] (S → M) × M :=
+  (sumArrowLequivProdArrow S Unit R M).trans ((refl R _).prodCongr (funUnique Unit R M))
+
+/-- `LinearEquiv.sumUnitArrowEquivProd` sends `f` to its restriction to `S` and its value at the
+extra index. -/
+@[simp]
+theorem sumUnitArrowEquivProd_apply (f : S ⊕ Unit → M) :
+    sumUnitArrowEquivProd R S M f = (fun s ↦ f (.inl s), f (.inr ())) :=
+  (rfl)
+
+/-- The inverse of `LinearEquiv.sumUnitArrowEquivProd` extends a function on `S` by the given
+value at the extra index. -/
+@[simp]
+theorem sumUnitArrowEquivProd_symm_apply (p : (S → M) × M) :
+    (sumUnitArrowEquivProd R S M).symm p = Sum.elim p.1 fun _ ↦ p.2 :=
+  (rfl)
 
 end LinearEquiv
 

@@ -17,7 +17,9 @@ vector vanishing at `e*_c` for `c < l` (`TauCeti.mulVec_apply_of_mem_unipotentBe
 An element of `H_l = TauCeti.floorFixingSubgroup ϱ T l` does not change the coordinates of a vector
 at `e_a` and `e*_a` for `a < l` (`TauCeti.mulVec_apply_inl_of_mem_floorFixingSubgroup`,
 `TauCeti.mulVec_apply_eStar_of_mem_floorFixingSubgroup`), and `H_l` normalises `𝒩_{<l}`
-(`TauCeti.conj_mem_unipotentBelow_of_mem_floorFixingSubgroup`).
+(`TauCeti.conj_mem_unipotentBelow_of_mem_floorFixingSubgroup`). An element of `H_ϱ`, which fixes
+every hyperbolic pair, is determined by its middle block
+(`TauCeti.eq_iff_toBlocks₂₂_toBlocks₁₁_eq_of_mem_floorFixingSubgroup`).
 
 ## Attribution
 
@@ -26,7 +28,9 @@ bc0e48a9c6 (Apache 2.0, descended from https://github.com/lsernau/grh-lean), fil
 `src/New/Spanning/Frames/Depth.lean`
 (`New.Floors.mulVec_apply_inl_of_mem_floorGroup`) and
 `src/Lib/DiscreteSeries/Bruhat/FloorGroups.lean`
-(`New.Floors.FloorGroups.conj_mem_unipotentBelow`).
+(`New.Floors.FloorGroups.conj_mem_unipotentBelow`); that an element of `H_ϱ` is determined by its
+middle block is a step of `New.Filling.link_weylElem_mul_eq_iff` in
+`src/New/Spanning/Unfolding/Link.lean` there.
 -/
 
 public section
@@ -83,6 +87,28 @@ theorem mulVec_apply_eStar_of_mem_floorFixingSubgroup {l : ℕ} {s : unitaryGrou
       (.inr (.inr a)) = v (.inr (.inr a)) := by
   simp only [mulVec, dotProduct, apply_eStar_of_mem_floorFixingSubgroup hs ha]
   exact congrFun (one_mulVec v) _
+
+/-- An element of `H_ϱ` is determined by its middle block: it is `diag(1, σ₀, 1)`. -/
+theorem eq_iff_toBlocks₂₂_toBlocks₁₁_eq_of_mem_floorFixingSubgroup
+    {σ τ : unitaryGroupOf (splitGram ϱ T)}
+    (hσ : σ ∈ floorFixingSubgroup ϱ T ϱ) (hτ : τ ∈ floorFixingSubgroup ϱ T ϱ) :
+    σ = τ ↔ ((σ : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).toBlocks₂₂.toBlocks₁₁ =
+      ((τ : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).toBlocks₂₂.toBlocks₁₁ := by
+  refine ⟨fun h ↦ h ▸ rfl, fun hmid ↦ Subtype.ext <| Units.ext ?_⟩
+  ext i j
+  rcases i with a | i | a
+  · rw [apply_inl_row_of_mem_floorFixingSubgroup hσ a.isLt,
+      apply_inl_row_of_mem_floorFixingSubgroup hτ a.isLt]
+  · rcases j with b | j | b
+    · rw [(mem_floorFixingSubgroup ϱ T).1 hσ _ (.inl b) (by simp),
+        (mem_floorFixingSubgroup ϱ T).1 hτ _ (.inl b) (by simp)]
+    · exact congrFun₂ hmid i j
+    · rw [(mem_floorFixingSubgroup ϱ T).1 hσ _ (.inr (.inr b)) (by simp),
+        (mem_floorFixingSubgroup ϱ T).1 hτ _ (.inr (.inr b)) (by simp)]
+  · rw [apply_eStar_of_mem_floorFixingSubgroup hσ a.isLt,
+      apply_eStar_of_mem_floorFixingSubgroup hτ a.isLt]
 
 /-- **`H_l` normalises `𝒩_{<l}`.** -/
 theorem conj_mem_unipotentBelow_of_mem_floorFixingSubgroup {l : ℕ}

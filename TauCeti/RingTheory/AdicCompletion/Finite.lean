@@ -49,6 +49,9 @@ their restrictions to the module.
 * `IsPrecomplete.of_finite`: a finite module over an adically precomplete ring is precomplete.
 * `Module.Finite.of_finite_quotient_smul_top`: Nakayama's lemma for complete rings, an adically
   separated module over an adically precomplete ring is finite once its reduction is.
+* `Submodule.le_of_le_sup_smul_of_fg`: Nakayama's lemma for a submodule `N'` with
+  `N' ≤ N ⊔ I • N'` of a separated module over a precomplete ring, where `N` rather than `N'` is
+  finitely generated.
 * `Module.Finite.of_finite_quotient_smul_top_of_map_le_jacobson` and
   `Module.Finite.of_finite_quotient_maximalIdeal_smul_top`: finiteness from a residual fibre. A
   finite module over a Noetherian algebra `S` in whose Jacobson radical `I S` lies, for instance a
@@ -137,6 +140,25 @@ theorem Module.Finite.of_finite_quotient_smul_top [IsPrecomplete I R] [IsHausdor
     (Submodule.mkQ_surjective _)
   have : IsPrecomplete I (Fin n → R) := .of_finite I _
   exact .of_surjective g (surjective_of_mkQ_comp_surjective (I := I) (hg ▸ hf))
+
+/-- **Nakayama's lemma for submodules over a precomplete ring.** Let `M` be an `I`-adically
+separated module over an `I`-adically precomplete ring, and let `N` be a finitely generated
+submodule. If `N' ≤ N ⊔ I • N'`, then `N' ≤ N`. The submodule `N'` need not be finitely generated,
+unlike in Mathlib's `Submodule.le_of_le_smul_of_le_jacobson`. -/
+theorem Submodule.le_of_le_sup_smul_of_fg {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    {I : Ideal R} [IsPrecomplete I R] [IsHausdorff I M] {N N' : Submodule R M} (hN : N.FG)
+    (h : N' ≤ N ⊔ I • N') : N' ≤ N := by
+  have : Module.Finite R N := Module.Finite.iff_fg.mpr hN
+  have : IsPrecomplete I N := .of_finite I N
+  have hs : Function.Surjective (inclusion (le_sup_left : N ≤ N ⊔ N')) := by
+    refine surjective_of_mkQ_comp_surjective (I := I) fun y ↦ ?_
+    obtain ⟨y, rfl⟩ := mkQ_surjective _ y
+    have hle : N ⊔ N' ≤ N ⊔ I • N' := sup_le le_sup_left h
+    obtain ⟨n, hn, n', hn', hy⟩ := mem_sup.1 (hle y.property)
+    refine ⟨⟨n, hn⟩, (Submodule.Quotient.eq _).2 <| (mem_smul_top_iff ..).2 ?_⟩
+    rw [AddSubgroupClass.coe_sub, coe_inclusion, ← hy, sub_add_cancel_left]
+    exact neg_mem (smul_mono_right (α := Submodule R M) I le_sup_right hn')
+  simpa [range_inclusion] using LinearMap.range_eq_top.mpr hs
 
 /-- **Finiteness from a residual fibre.** Let `S` be a Noetherian `R`-algebra such that `I S` lies
 in the Jacobson radical of `S`. A finite `S`-module `M` is finite over the `I`-adically precomplete

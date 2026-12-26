@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 public import Mathlib.Data.Matrix.Mul
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+public import TauCeti.AlgebraicGeometry.Modules.SectionEvaluation
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 
 /-!
@@ -23,7 +24,9 @@ function by which its `i`-th component, an endomorphism of `𝒪_X`, multiplies.
 A matrix `A : Matrix J I Γ(X, ⊤)` defines the morphism `𝒪_X^I ⟶ 𝒪_X^J` sending the `i`-th basis
 vector to the `i`-th column of `A` (`FiniteLocallyFreeSheaf.freeMatrixHom`). It acts on
 coordinate vectors of global sections by `Matrix.mulVec`
-(`FiniteLocallyFreeSheaf.unitHomFreeEquiv_comp_freeMatrixHom`), it turns matrix products into
+(`FiniteLocallyFreeSheaf.unitHomFreeEquiv_comp_freeMatrixHom`) and on families of global sections of
+a sheaf of modules by linear combinations
+(`FiniteLocallyFreeSheaf.freeMatrixHom_comp_sectionEvaluation`), it turns matrix products into
 composites (`FiniteLocallyFreeSheaf.freeMatrixHom_mul`), and its pullback along a morphism of
 schemes `f : Y ⟶ X` is, through the identification `f^* 𝒪_X^I ≅ 𝒪_Y^I`, the morphism of the
 matrix obtained by pulling back every entry of `A` along `f`
@@ -222,6 +225,33 @@ lemma freeMatrixHom_mul {K : Type u} [Fintype K] (A : Matrix K J Γ(X, ⊤))
         ((unitHomFreeEquiv_comp_freeMatrixHom A _).trans
           (congrArg (A *ᵥ ·) ((unitHomFreeEquiv X J).apply_symm_apply _))).symm).trans
       (ιFree_freeMatrixHom_assoc B i (freeMatrixHom A).hom).symm
+
+/-- Evaluating a family `s` of global sections of `M` on the global section of `𝒪_X^I` with
+coordinates `v` gives the linear combination `∑ i, v i • s i`. -/
+lemma unitHomFreeEquiv_symm_comp_sectionEvaluation (M : X.Modules) (v : I → Γ(X, ⊤))
+    (s : I → Γ(M, ⊤)) :
+    (unitHomFreeEquiv X I).symm v ≫ M.sectionEvaluation s =
+      M.unitHomEquivTop.symm (∑ i, v i • s i) := by
+  -- The source of `sectionEvaluation` is Mathlib's free sheaf, which is not reducibly
+  -- `(free X I).obj`, so `rw` does not match these composites and the rules enter by `Eq.trans`.
+  have h (i : I) : (globalSectionsSmul (𝟙_ X.Modules) (v i) ≫ (freeBicone X I).ι i) ≫
+      M.sectionEvaluation s = M.unitHomAddEquivTop.symm (v i • s i) :=
+    (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) (M.ιFree_sectionEvaluation s i)).trans <|
+      (M.globalSectionsSmul_comp_unitHomEquivTop_symm (v i) (s i)).trans
+        (M.unitHomAddEquivTop_symm_apply _).symm
+  rw [unitHomFreeEquiv_symm_apply, ← unitHomAddEquivTop_symm_apply, map_sum]
+  exact (Preadditive.sum_comp (C := X.Modules) _ _ _).trans (Finset.sum_congr rfl fun i _ ↦ h i)
+
+/-- **Matrices act on families of sections.** The morphism with matrix `A` followed by the
+evaluation of a family `s` of global sections of `M` is the evaluation of the family of linear
+combinations `∑ j, A j i • s j`. -/
+lemma freeMatrixHom_comp_sectionEvaluation (M : X.Modules) (A : Matrix J I Γ(X, ⊤))
+    (s : J → Γ(M, ⊤)) :
+    (freeMatrixHom A).hom ≫ M.sectionEvaluation s =
+      M.sectionEvaluation fun i ↦ ∑ j, A j i • s j :=
+  free_obj_hom_ext fun i ↦ (ιFree_freeMatrixHom_assoc A i _).trans <|
+    (unitHomFreeEquiv_symm_comp_sectionEvaluation M _ s).trans
+      (M.ιFree_sectionEvaluation (fun i ↦ ∑ j, A j i • s j) i).symm
 
 end Matrix
 

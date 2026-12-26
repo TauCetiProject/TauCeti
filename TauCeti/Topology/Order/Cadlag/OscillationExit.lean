@@ -448,6 +448,16 @@ theorem tendsto_oscillationExit_top {f : X → E} (hf : IsCadlag f) {ε : ℝ} (
     Tendsto (TauCeti.oscillationExit f ε) atTop (𝓝 ⊤) :=
   (WithTop.tendsto_nhds_top_iff _).mpr (hf.eventually_lt_oscillationExit hε)
 
+/-- The iterated `ε`-oscillation exit times (`ε > 0`) of a càdlàg path strictly increase as long as
+they are finite. -/
+theorem strictMonoOn_oscillationExit {f : X → E} (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) :
+    StrictMonoOn (TauCeti.oscillationExit f ε) {n | TauCeti.oscillationExit f ε n ≠ ⊤} := by
+  intro k _ l hl hkl
+  have hk := ne_top_of_le_ne_top hl (TauCeti.oscillationExit_mono f ε hkl.le)
+  have hlt := hf.lt_oscillationExitAfter hε hk
+  rw [← TauCeti.oscillationExit_succ] at hlt
+  exact hlt.trans_le (TauCeti.oscillationExit_mono f ε (Nat.succ_le_of_lt hkl))
+
 /-- For `ε > 0` and every horizon `T`, the iterated `ε`-oscillation exit times of a càdlàg path have
 a first member that is at least `T`: all the earlier ones are less than `T`. -/
 theorem exists_le_oscillationExit_and_forall_lt {f : X → E} (hf : IsCadlag f) {ε : ℝ}

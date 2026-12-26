@@ -112,16 +112,33 @@ theorem mgf_id_map_cast_geometricMeasure (hp : p ≠ 0)
       (unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)) p.property.2 ht]
   exact Real.rpow_one _
 
-/-- The cumulant-generating function of the real cast of a nonzero-parameter geometric law. -/
-theorem cgf_id_map_cast_geometricMeasure (hp : p ≠ 0)
-    (ht : (1 - (p : ℝ)) * exp t < 1) :
-    cgf id ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) t =
-      log ((p : ℝ) / (1 - (1 - (p : ℝ)) * exp t)) := by
-  rw [cgf, mgf_id_map_cast_geometricMeasure hp ht]
-
 /-- At success probability zero, Mathlib's totalized geometric law is Dirac at zero. -/
 theorem geometricMeasure_zero : geometricMeasure (0 : unitInterval) = Measure.dirac 0 := by
   simp [geometricMeasure]
+
+/-- The moment-generating function at the zero parameter is identically one. -/
+@[simp] theorem mgf_id_map_cast_geometricMeasure_zero (t : ℝ) :
+    mgf id ((geometricMeasure (0 : unitInterval)).map (Nat.cast : ℕ → ℝ)) t = 1 := by
+  rw [geometricMeasure_zero, Measure.map_dirac' (by fun_prop)]
+  norm_num
+  rw [mgf_dirac']
+  simp
+
+/-- The cumulant-generating function at the zero parameter is identically zero. -/
+@[simp] theorem cgf_id_map_cast_geometricMeasure_zero (t : ℝ) :
+    cgf id ((geometricMeasure (0 : unitInterval)).map (Nat.cast : ℕ → ℝ)) t = 0 := by
+  rw [cgf, mgf_id_map_cast_geometricMeasure_zero]
+  simp
+
+/-- The cumulant-generating function of the real cast of a geometric law, for
+`(1 - p) * exp t < 1`. For `p ≠ 0` this is the exact moment-generating domain; at `p = 0` both sides
+are zero, and `cgf_id_map_cast_geometricMeasure_zero` covers every `t`. -/
+theorem cgf_id_map_cast_geometricMeasure (ht : (1 - (p : ℝ)) * exp t < 1) :
+    cgf id ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) t =
+      log ((p : ℝ) / (1 - (1 - (p : ℝ)) * exp t)) := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp [cgf_id_map_cast_geometricMeasure_zero]
+  rw [cgf, mgf_id_map_cast_geometricMeasure hp ht]
 
 /-- At success probability one, the geometric law is concentrated at zero. -/
 @[simp]
@@ -175,6 +192,16 @@ theorem geometricMeasure_singleton_eq_ofReal_mul_pow (hp : p ≠ 0) (k : ℕ) :
   have hq : 0 ≤ 1 - (p : ℝ) := sub_nonneg.2 p.property.2
   rw [geometricMeasure_singleton hp, ENNReal.ofReal_mul (pow_nonneg hq k), ENNReal.ofReal_pow hq,
     mul_comm]
+
+/-- At a parameter other than `0` and `1`, no number has full mass under the geometric law. At the
+parameters `0` and `1` the law is the Dirac mass at `0`. -/
+theorem geometricMeasure_singleton_ne_one (hp : p ≠ 0) (hp1 : p ≠ 1) (k : ℕ) :
+    geometricMeasure p {k} ≠ 1 := by
+  rw [geometricMeasure_singleton_eq_ofReal_mul_pow hp]
+  have hlt : ENNReal.ofReal p < 1 := ENNReal.ofReal_lt_one.2 (unitInterval.lt_one_iff_ne_one.2 hp1)
+  have hle : ENNReal.ofReal (1 - (p : ℝ)) ≤ 1 :=
+    ENNReal.ofReal_le_one.2 (sub_le_self 1 p.property.1)
+  exact ((mul_le_of_le_one_right' (pow_le_one hle k)).trans_lt hlt).ne
 
 /-- At a nonzero parameter, each successive singleton mass is the preceding mass
 multiplied by the failure probability. -/
@@ -326,20 +353,6 @@ theorem pgf_geometricMeasure_zero (t : ℝ) : pgf id (geometricMeasure 0) t = 1 
   ext t
   simp only [integrableExpSet, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
   exact integrable_dirac (by simp)
-
-/-- The moment-generating function at the zero parameter is identically one. -/
-@[simp] theorem mgf_id_map_cast_geometricMeasure_zero (t : ℝ) :
-    mgf id ((geometricMeasure (0 : unitInterval)).map (Nat.cast : ℕ → ℝ)) t = 1 := by
-  rw [geometricMeasure_zero, Measure.map_dirac' (by fun_prop)]
-  norm_num
-  rw [mgf_dirac']
-  simp
-
-/-- The cumulant-generating function at the zero parameter is identically zero. -/
-@[simp] theorem cgf_id_map_cast_geometricMeasure_zero (t : ℝ) :
-    cgf id ((geometricMeasure (0 : unitInterval)).map (Nat.cast : ℕ → ℝ)) t = 0 := by
-  rw [cgf, mgf_id_map_cast_geometricMeasure_zero]
-  simp
 
 /-- The zero-parameter geometric law has mean zero after casting to the reals. -/
 @[simp] theorem integral_id_map_cast_geometricMeasure_zero :

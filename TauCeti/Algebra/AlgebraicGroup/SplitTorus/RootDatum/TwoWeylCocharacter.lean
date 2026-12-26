@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Reduced
@@ -46,6 +47,8 @@ For the split torus `D(Multiplicative (σ →₀ ℤ))`, whose cocharacters are 
   lattice pair evenly with `2ρ^∨`.
 * `RootPairing.pairing_ofAdd_root_twoWeylCocharacter_pos_iff`: a root pairs positively with `2ρ^∨`
   exactly when it is positive.
+* `RootPairing.pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut`: `2ρ^∨` is fixed by the
+  automorphisms of `P` preserving the base.
 * `RootPairing.charPoints_comp_cocharPoints_twoWeylCocharacter`: on points, `α ∘ 2ρ^∨` is the
   power endomorphism of `𝔾ₘ` with exponent `2 ht(α)`.
 * `RootPairing.cocharEquiv_twoWeylCocharacter_eq_sum`: for a root datum on the split-torus lattices,
@@ -165,6 +168,15 @@ theorem pairing_ofAdd_root_twoWeylCocharacter_nonneg_iff (i : ι) :
       i ∈ posRoots P b := by
   rw [← pairing_ofAdd_root_twoWeylCocharacter_pos_iff, le_iff_lt_or_eq,
     or_iff_left (P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i).symm]
+
+/-- **The cocharacter `2ρ^∨` is fixed by the automorphisms preserving the base**: these permute the
+positive coroots. -/
+theorem pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut {g : P.Aut} (hg : g ∈ b.basedAut)
+    (m : M) :
+    DiagonalizableGroup.pairing (Multiplicative.ofAdd (g • m)) (P.twoWeylCocharacter b) =
+      DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.twoWeylCocharacter b) := by
+  rw [pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum,
+    pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum, Base.posCorootSum_smul_of_mem_basedAut hg]
 
 /-- **On points, a root composed with `2ρ^∨` is the power map with exponent `2 ht(α)`.** For every
 `R`-algebra `A`, the cocharacter `2ρ^∨` sends a unit `u` to a point of `D(M)` on which the root

@@ -19,7 +19,9 @@ evaluating `f⁻¹ʳ` at `x : X` agrees with `(f x)⁻¹ʳ` (`ContinuousMap.ring
 `IsUnit f`, `f⁻¹ʳ` vanishes globally even at points where `f x` is individually invertible.
 
 Postcomposition `ContinuousLinearMap.compLeftContinuous` with a continuous linear map `L` sends `u`
-to `x ↦ L (u x)` (`ContinuousLinearMap.compLeftContinuous_apply_apply`).
+to `x ↦ L (u x)` (`ContinuousLinearMap.compLeftContinuous_apply_apply`), and postcomposition
+`RingHom.compLeftContinuous` with a continuous ring homomorphism is continuous
+(`RingHom.continuous_compLeftContinuous`).
 
 For a continuous map `f : s → X` on a subset `s` of a topological additive group, the
 *displacement* `ContinuousMap.displacement f` is the continuous map `z ↦ z - f z`, whose zeros are
@@ -32,7 +34,8 @@ topological algebra lies in the fibre product `AlgHom.pullback` of the restricti
 
 For a topological semiring `R`, not necessarily commutative or associative,
 `ContinuousMap.constRingHom X R` is the ring homomorphism `R →+* C(X, R)` taking an element to the
-constant function with that value.
+constant function with that value. Evaluation at a point, `FunLike.evalRingHom`, is a left inverse
+of it (`ContinuousMap.evalRingHom_comp_constRingHom`), and both are continuous.
 Mathlib's `ContinuousMap.C` is the algebra map from a commutative semiring of scalars.
 -/
 
@@ -49,6 +52,13 @@ theorem _root_.ContinuousLinearMap.compLeftContinuous_apply_apply {R X M N : Typ
     [ContinuousConstSMul R M] [AddCommMonoid N] [TopologicalSpace N] [ContinuousAdd N] [Module R N]
     [ContinuousConstSMul R N] (L : M →L[R] N) (u : C(X, M)) (x : X) :
     L.compLeftContinuous R X u x = L (u x) := (rfl)
+
+/-- Postcomposition with a continuous ring homomorphism is continuous. -/
+theorem _root_.RingHom.continuous_compLeftContinuous (X : Type*) {R S : Type*} [TopologicalSpace X]
+    [TopologicalSpace R] [Semiring R] [IsTopologicalSemiring R] [TopologicalSpace S] [Semiring S]
+    [IsTopologicalSemiring S] (f : R →+* S) (hf : Continuous f) :
+    Continuous (f.compLeftContinuous X hf) :=
+  continuous_postcomp ⟨f, hf⟩
 
 /-- Evaluating `f⁻¹ʳ` at a point `x` gives `(f x)⁻¹ʳ` whenever `f : C(X, M₀)` is a unit. -/
 theorem ringInverse_apply {X M₀ : Type*} [TopologicalSpace X] [MonoidWithZero M₀]
@@ -117,6 +127,20 @@ variable {X R}
 @[simp]
 theorem constRingHom_apply (r : R) : constRingHom X R r = const X r :=
   (rfl)
+
+/-- Evaluation at a point is continuous, for the bundled ring homomorphism. -/
+theorem continuous_evalRingHom (x : X) : Continuous (FunLike.evalRingHom C(X, R) x) :=
+  continuous_eval_const x
+
+/-- Evaluation at a point is a left inverse of the inclusion of the constant functions. -/
+@[simp]
+theorem evalRingHom_comp_constRingHom (x : X) :
+    (FunLike.evalRingHom C(X, R) x).comp (constRingHom X R) = RingHom.id R :=
+  RingHom.ext fun _ ↦ rfl
+
+/-- The inclusion of the constant functions is continuous. -/
+theorem continuous_constRingHom : Continuous (constRingHom X R) :=
+  continuous_const'
 
 end ConstRingHom
 

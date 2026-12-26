@@ -33,6 +33,8 @@ resolvent `TemperedDistribution.laplacianResolvent F c` on tempered distribution
 
 ## Main declarations
 
+* `TauCeti.tendsto_laplacianResolventSymbol_cobounded`: the symbol of the resolvent tends to zero at
+  infinity.
 * `MeasureTheory.Lp.laplacianResolventCLM`: the resolvent `(c - Δ)⁻¹` on `L²`.
 * `MeasureTheory.Lp.laplacianMulResolventCLM`: the bounded operator `Δ (c - Δ)⁻¹` on `L²`.
 * `MeasureTheory.Lp.coeFn_fourier_laplacianResolventCLM`,
@@ -52,7 +54,7 @@ public section
 
 noncomputable section
 
-open scoped FourierTransform ENNReal SchwartzMap Laplacian
+open scoped FourierTransform ENNReal SchwartzMap Laplacian Topology
 open MeasureTheory Filter Real
 
 namespace TauCeti
@@ -95,6 +97,13 @@ theorem continuous_laplacianResolventSymbol {c : ℝ} (hc : 0 < c) :
     Continuous (laplacianResolventSymbol (E := E) c) :=
   (continuous_const.sub laplacianSymbol.continuous).inv₀ fun ξ ↦
     (by linarith [laplacianSymbol_nonpos ξ] : (0 : ℝ) < c - laplacianSymbol ξ).ne'
+
+/-- The symbol `(c + 4π² ‖ξ‖²)⁻¹` of the resolvent `(c - Δ)⁻¹` tends to zero at infinity. -/
+theorem tendsto_laplacianResolventSymbol_cobounded (c : ℝ) :
+    Tendsto (laplacianResolventSymbol (E := E) c) (Bornology.cobounded E) (𝓝 0) := by
+  simp only [funext (laplacianResolventSymbol_apply (E := E) c)]
+  exact (tendsto_atTop_add_const_left _ c (((tendsto_pow_atTop two_ne_zero).comp
+    tendsto_norm_cobounded_atTop).const_mul_atTop (by positivity))).inv_tendsto_atTop
 
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 

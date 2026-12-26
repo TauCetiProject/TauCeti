@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Joint
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.ValuationClass
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.Localization.Away.FractionRing
@@ -40,6 +40,8 @@ elements of the full completion, while for `Δ = 1` it does
 
 * `TauCeti.CycloCompletion.taylorAt_valuationOrdersEquiv_symm`: the expansion at an order of `S_a`
   of the element with components `y` is the expansion of `y a`.
+* `TauCeti.CycloCompletion.iota_valuationOrdersEquiv_symm_single`: the joint Taylor map sends the
+  idempotent of a class to the collection which is `1` at the orders of the class and `0` elsewhere.
 * `TauCeti.CycloCompletion.taylorAt_pos_not_injective_of_isUnit`: if `Δ ≠ 1` is a unit of a
   nontrivial ring, the expansion of the full completion at one root is not injective.
 * `TauCeti.CycloCompletion.taylorAt_localizationAway_injective`: over `ℤ[1/Δ]`, the expansion of
@@ -78,6 +80,19 @@ theorem taylorAt_valuationOrdersEquiv_symm (hΔ : IsUnit (Δ : R)) (hn : n ∈ v
       taylorAt hn ζ hζ (y a) := by
   rw [← taylorAt_restrict (hn := hn) (hTS := valuationOrders_subset a),
     restrict_valuationOrdersEquiv_symm]
+
+/-- Let `Δ` be a unit of `R`. The Taylor collection of the idempotent `e_a` of a valuation class is
+the constant `1` at the orders of the class and `0` at the other orders. -/
+@[simp]
+theorem iota_valuationOrdersEquiv_symm_single (hΔ : IsUnit (Δ : R)) (m : ℕ+)
+    [Decidable ((m : ℕ) ∈ valuationOrders Δ a)] :
+    iota R ((valuationOrdersEquiv hΔ).symm (Pi.single a 1)) m =
+      if (m : ℕ) ∈ valuationOrders Δ a then 1 else 0 := by
+  obtain ⟨b, hb, hb'⟩ := existsUnique_mem_valuationOrders (Δ := Δ) m.pos
+  rw [iota_apply, taylorAt_valuationOrdersEquiv_symm hΔ hb]
+  split_ifs with h
+  · rw [hb' a h, Pi.single_eq_same, map_one, map_one]
+  · rw [Pi.single_eq_of_ne (by rintro rfl; exact h hb), map_zero, map_zero]
 
 /-- Let `Δ ≠ 1` be a unit of a nontrivial ring `R`. The Taylor expansion of `R[q]^{n > 0}` at one
 root of a cyclotomic polynomial is not injective: it kills the idempotents of the classes not

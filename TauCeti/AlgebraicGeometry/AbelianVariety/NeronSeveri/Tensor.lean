@@ -12,11 +12,11 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.NeronSeveri
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 
+import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 import TauCeti.Geometry.Convex.Cone.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
 # The rational and real Néron–Severi spaces, the ample cone and the Picard number
@@ -27,10 +27,10 @@ extends its scalars:
 
 * `AbelianVariety.RationalNeronSeveri A` is the `ℚ`-vector space `ℚ ⊗_ℤ NS(A)`, and
   `AbelianVariety.RealNeronSeveri A` is the real vector space `ℝ ⊗_ℤ NS(A)`. The class maps
-  `NeronSeveri.toRational` and `NeronSeveri.toReal` send `x` to `1 ⊗ x`. The kernel of
-  `NeronSeveri.toRational` is the torsion subgroup (`NeronSeveri.toRational_eq_zero_iff`), so two
-  line-bundle classes have the same rational class exactly when some positive power of their
-  quotient lies in `Pic⁰(A)` (`NeronSeveri.toRational_mk_eq_toRational_mk_iff`).
+  `NeronSeveri.toRational` and `NeronSeveri.toReal` send `x` to `1 ⊗ x`. Their kernels consist
+  of the torsion elements, and `NS(A)` is torsion-free (`AbelianVariety.zpow_mem_picZero_iff`), so
+  both class maps are injective (`NeronSeveri.toRational_injective`,
+  `NeronSeveri.toReal_injective`).
 * `NeronSeveri.ampleCone A` is the **ample cone**: the convex cone in `NS(A)_ℝ` spanned by the
   classes of ample line bundles, that is, the set of their positive real linear combinations
   (`NeronSeveri.mem_ampleCone_iff`).
@@ -80,17 +80,6 @@ namespace NeronSeveri
 
 open GroupScheme
 
-/-- For a division ring `R` of characteristic zero, two line-bundle classes have the same image
-in `R ⊗_ℤ NS(A)` exactly when some positive power of their quotient lies in `Pic⁰(A)`. -/
-private theorem one_tmul_mk_eq_one_tmul_mk_iff {A : AbelianVariety K} {R : Type*} [DivisionRing R]
-    [CharZero R] {c d : LineBundleClass A.toScheme} :
-    (1 : R) ⊗ₜ[ℤ] (Additive.ofMul (MumfordQuotient.mk c) : Additive (NeronSeveri A)) =
-        (1 : R) ⊗ₜ[ℤ] Additive.ofMul (MumfordQuotient.mk d) ↔
-      ∃ n : ℕ, 0 < n ∧ (c / d) ^ n ∈ A.picZero := by
-  rw [← sub_eq_zero, ← TensorProduct.tmul_sub, one_tmul_eq_zero_iff_isOfFinAddOrder]
-  simp only [← ofMul_div, ← map_div, isOfFinAddOrder_ofMul_iff, isOfFinOrder_iff_pow_eq_one,
-    ← map_pow, MumfordQuotient.mk_eq_one_iff]
-
 section Rational
 
 variable (A : AbelianVariety K)
@@ -103,21 +92,9 @@ noncomputable def toRational : Additive (NeronSeveri A) →+ RationalNeronSeveri
 theorem toRational_apply (x : Additive (NeronSeveri A)) : toRational A x = (1 : ℚ) ⊗ₜ x :=
   (rfl)
 
-variable {A}
-
-/-- **The kernel of `NS(A) → NS(A)_ℚ` is the torsion subgroup.** -/
-theorem toRational_eq_zero_iff {x : Additive (NeronSeveri A)} :
-    toRational A x = 0 ↔ IsOfFinAddOrder x := by
-  rw [toRational_apply]
-  exact one_tmul_eq_zero_iff_isOfFinAddOrder
-
-/-- Two line-bundle classes on `A` have the same image in `NS(A)_ℚ` exactly when some positive
-power of their quotient lies in `Pic⁰(A)`. -/
-theorem toRational_mk_eq_toRational_mk_iff {c d : LineBundleClass A.toScheme} :
-    toRational A (.ofMul (MumfordQuotient.mk c)) = toRational A (.ofMul (MumfordQuotient.mk d)) ↔
-      ∃ n : ℕ, 0 < n ∧ (c / d) ^ n ∈ A.picZero := by
-  rw [toRational_apply, toRational_apply]
-  exact one_tmul_mk_eq_one_tmul_mk_iff
+/-- **`NS(A) → NS(A)_ℚ` is injective**, since `NS(A)` is torsion-free. -/
+theorem toRational_injective : Function.Injective (toRational A) :=
+  Module.Flat.tensorProduct_mk_injective ℤ _ ℚ
 
 end Rational
 
@@ -133,21 +110,9 @@ noncomputable def toReal : Additive (NeronSeveri A) →+ RealNeronSeveri A :=
 theorem toReal_apply (x : Additive (NeronSeveri A)) : toReal A x = (1 : ℝ) ⊗ₜ x :=
   (rfl)
 
-variable {A} in
-/-- **The kernel of `NS(A) → NS(A)_ℝ` is the torsion subgroup.** -/
-theorem toReal_eq_zero_iff {x : Additive (NeronSeveri A)} :
-    toReal A x = 0 ↔ IsOfFinAddOrder x := by
-  rw [toReal_apply]
-  exact one_tmul_eq_zero_iff_isOfFinAddOrder
-
-variable {A} in
-/-- Two line-bundle classes on `A` have the same image in `NS(A)_ℝ` exactly when some positive
-power of their quotient lies in `Pic⁰(A)`. -/
-theorem toReal_mk_eq_toReal_mk_iff {c d : LineBundleClass A.toScheme} :
-    toReal A (.ofMul (MumfordQuotient.mk c)) = toReal A (.ofMul (MumfordQuotient.mk d)) ↔
-      ∃ n : ℕ, 0 < n ∧ (c / d) ^ n ∈ A.picZero := by
-  rw [toReal_apply, toReal_apply]
-  exact one_tmul_mk_eq_one_tmul_mk_iff
+/-- **`NS(A) → NS(A)_ℝ` is injective**, since `NS(A)` is torsion-free. -/
+theorem toReal_injective : Function.Injective (toReal A) :=
+  Module.Flat.tensorProduct_mk_injective ℤ _ ℝ
 
 /-- The **ample cone** of `A`: the convex cone in `NS(A)_ℝ` spanned by the classes of ample line
 bundles on `A`. Its elements are the positive real linear combinations of ample classes

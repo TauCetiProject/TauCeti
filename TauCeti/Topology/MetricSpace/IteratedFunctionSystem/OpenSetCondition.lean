@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.StoppingWords
 
 import Mathlib.Topology.MetricSpace.Thickening
-import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.CodingMap
 import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
@@ -25,8 +24,7 @@ This file proves the facts about the condition that hold in every metric space.
 * Each map sends every thickening of an attractor into itself
   (`TauCeti.IFS.IsAttractor.mapsTo_thickening`), since the maps are `1`-Lipschitz.
 * A nonempty set `U` that each map sends into itself has an attractor in its closure
-  (`TauCeti.IFS.IsAttractor.subset_closure_of_mapsTo`): along every sequence of indices, the images
-  of a point of `U` stay in `U` and converge to the point of the attractor that the sequence codes.
+  (`TauCeti.IFS.IsAttractor.subset_closure_of_mapsTo`), since the closure is also sent into itself.
 * If the open set condition holds and the system has an attractor, it holds with a bounded open
   set (`TauCeti.IFS.IsAttractor.exists_isBounded_of_openSetCondition`), namely the part of `U`
   within distance `1` of the attractor.
@@ -48,7 +46,7 @@ This file proves the facts about the condition that hold in every metric space.
 
 public section
 
-open Filter Function Metric Set Topology
+open Function Metric Set Topology
 open scoped NNReal
 
 namespace TauCeti.IFS
@@ -108,24 +106,14 @@ theorem mapsTo_thickening (hK : F.IsAttractor K) (i : ι) (δ : ℝ) :
       (thickening_subset_of_subset δ (hK.image_subset i))
 
 /-- **An attractor lies in the closure of every nonempty invariant set.** If every map of a system
-with finitely many maps sends a nonempty set `U` into itself, then every attractor lies in the
-closure of `U`. -/
-theorem subset_closure_of_mapsTo [Finite ι] (hK : F.IsAttractor K) (hU₀ : U.Nonempty)
-    (hU : ∀ i, MapsTo (F i) U U) : K ⊆ closure U := by
-  let : TopologicalSpace ι := ⊥
-  have : DiscreteTopology ι := ⟨rfl⟩
-  obtain ⟨π, hπ⟩ := hK.exists_isCodingMap
-  obtain ⟨u, hu⟩ := hU₀
-  -- The point coded by `ω` is the limit of the images of `u` under the words `ω|n`, all in `U`.
-  rw [← hπ.range_eq hK]
-  rintro _ ⟨ω, rfl⟩
-  exact mem_closure_of_tendsto (hπ.tendsto_wordMap ω u)
-    (Eventually.of_forall fun n ↦ F.mapsTo_wordMap hU _ hu)
+sends a nonempty set `U` into itself, then every attractor lies in the closure of `U`. -/
+theorem subset_closure_of_mapsTo (hK : F.IsAttractor K) (hU₀ : U.Nonempty)
+    (hU : ∀ i, MapsTo (F i) U U) : K ⊆ closure U :=
+  hK.subset_of_isClosed isClosed_closure hU₀.closure fun i ↦ (hU i).closure (F.continuous i)
 
-/-- **The open set condition with a bounded set.** If a system with finitely many maps and an
-attractor `K` satisfies the open set condition, it does so with a bounded open set whose closure
-contains `K`. -/
-theorem exists_isBounded_of_openSetCondition [Finite ι] (hK : F.IsAttractor K)
+/-- **The open set condition with a bounded set.** If a system with an attractor `K`
+satisfies the open set condition, it does so with a bounded open set whose closure contains `K`. -/
+theorem exists_isBounded_of_openSetCondition (hK : F.IsAttractor K)
     (h : F.OpenSetCondition) :
     ∃ U : Set X, IsOpen U ∧ Bornology.IsBounded U ∧ K ⊆ closure U ∧ (∀ i, MapsTo (F i) U U) ∧
       Pairwise (Disjoint on fun i ↦ F i '' U) := by

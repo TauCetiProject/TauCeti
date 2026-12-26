@@ -373,6 +373,12 @@ theorem MvPolynomial.esymm_eq_zero_of_card_lt {σ : Type*} [Fintype σ] {R : Typ
   rw [MvPolynomial.esymm_eq_multiset_esymm]
   exact Multiset.esymm_of_card_lt (by simpa using h)
 
+/-- An elementary product vanishes if one of its parts exceeds the alphabet size. -/
+theorem MvPolynomial.esymmPart_eq_zero_of_card_lt {σ R : Type*} [Fintype σ] [CommSemiring R]
+    {n i : ℕ} {μ : n.Partition} (hi : i ∈ μ.parts) (h : Fintype.card σ < i) :
+    MvPolynomial.esymmPart σ R μ = 0 :=
+  Multiset.prod_eq_zero (Multiset.mem_map.mpr ⟨i, hi, MvPolynomial.esymm_eq_zero_of_card_lt h⟩)
+
 /-- The constant coefficient of an elementary symmetric polynomial is `1` in degree zero and
 `0` in positive degree. -/
 @[simp]

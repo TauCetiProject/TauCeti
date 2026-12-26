@@ -70,6 +70,10 @@ zeroth homology is therefore the number of path components other than that of th
 (`TauCeti.rank_reducedSingularHomologyFunctor_zero`), one less than the number of path components
 when it is finite (`TauCeti.finrank_reducedSingularHomologyFunctor_zero`). With coefficients in
 any nontrivial ring, a nonempty space with vanishing reduced zeroth homology is path-connected.
+Equivalently, a space is path-connected exactly when its augmentation is an isomorphism
+(`TauCeti.pathConnectedSpace_iff_isIso_singularHomology₀ε`), so a map inducing an isomorphism on
+zeroth homology preserves and reflects path-connectedness
+(`TauCeti.pathConnectedSpace_iff_of_isIso_singularHomologyMap_zero`).
 
 In abelian coefficients, the class of a point and the augmentation commute with the maps induced by
 a morphism of coefficients `φ : R ⟶ R'` (`TauCeti.singularHomology₀Section_coefficient_naturality`,
@@ -627,6 +631,29 @@ theorem pathConnectedSpace_of_isZero_reducedSingularHomologyFunctor_zero {K : Ty
       (h.of_iso (reducedSingularHomology₀Iso (ModuleCat.of K K) x).symm).of_mono
         (Sigma.ι (fun _ : {c : ZerothHomotopy X // c ≠ .mk x} ↦ ModuleCat.of K K) ⟨c, hc⟩)
   exact pathConnectedSpace_iff_zerothHomotopy.2 ⟨⟨.mk x⟩, ⟨fun c d ↦ by rw [hc c, hc d]⟩⟩
+
+/-- A space is path-connected exactly when its augmentation `H₀(X; K) ⟶ K` is an isomorphism, for a
+nontrivial ring `K`. -/
+theorem pathConnectedSpace_iff_isIso_singularHomology₀ε (K : Type w) [Ring K] [Nontrivial K]
+    {X : TopCat.{w}} :
+    PathConnectedSpace X ↔ IsIso (X.singularHomology₀ε (ModuleCat.of K K)) := by
+  refine ⟨fun _ ↦ inferInstance, fun _ ↦ ?_⟩
+  have : Nonempty X := nonempty_of_not_isZero_singularHomology (n := 0) fun h₀ ↦
+    not_subsingleton K <| ModuleCat.subsingleton_of_isZero <|
+      h₀.of_iso (asIso (X.singularHomology₀ε (ModuleCat.of K K))).symm
+  refine pathConnectedSpace_of_isZero_reducedSingularHomologyFunctor_zero (K := K) ?_
+  rw [reducedSingularHomologyFunctor_zero_obj]
+  exact isZero_kernel_of_mono _
+
+/-- **A map inducing an isomorphism on zeroth homology preserves and reflects path-connectedness**,
+for coefficients in a nontrivial ring. -/
+theorem pathConnectedSpace_iff_of_isIso_singularHomologyMap_zero (K : Type w) [Ring K]
+    [Nontrivial K] {X Y : TopCat.{w}} (f : X ⟶ Y)
+    [IsIso (((singularHomologyFunctor (ModuleCat.{w} K) 0).obj (ModuleCat.of K K)).map f)] :
+    PathConnectedSpace X ↔ PathConnectedSpace Y := by
+  rw [pathConnectedSpace_iff_isIso_singularHomology₀ε K,
+    pathConnectedSpace_iff_isIso_singularHomology₀ε K,
+    ← singularHomologyMap_singularHomology₀ε _ f, isIso_comp_left_iff]
 
 end TauCeti
 
