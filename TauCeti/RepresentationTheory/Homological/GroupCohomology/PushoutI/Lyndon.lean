@@ -1,0 +1,409 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.GroupTheory.PushoutI
+public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.GroupTheory.PushoutI.Basic
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tree
+import TauCeti.RepresentationTheory.Rep.Permutation.Amalgam
+
+/-!
+# The Lyndon sequence of an amalgamated product
+
+Let injective homomorphisms `φ b : H →* K b` and homomorphisms `j b : K b →* G`, for `b : Bool`,
+present a group `G` as the amalgamated product `K false ∗_H K true`: the `j b` agree on `H`, and the
+homomorphism `Monoid.PushoutI.lift j` from the amalgam to `G` is bijective. For every representation
+`M` of `G` over a commutative ring we construct the long exact sequence
+$$0 → H⁰(G, M) → ⋯ → Hⁿ(G, M) → Hⁿ(K₀, M) × Hⁿ(K₁, M) → Hⁿ(H, M) → Hⁿ⁺¹(G, M) → ⋯$$
+with `K₀ = K false` and `K₁ = K true`. The first map restricts to the two factors
+(`Rep.amalgamRes`), the second is the difference `(x, y) ↦ res x - res y` of the restrictions to `H`
+(`Rep.amalgamDiff`), and the third is the connecting map (`Rep.amalgamδ`). All three are natural in
+`M`.
+
+The coefficients on `H` are the restriction of `M` through `K false`. The restriction of `M` through
+`K true` has the same underlying module, and as the two homomorphisms `H →* G` are equal, the
+identity of `M` is an isomorphism between the two; `Rep.amalgamDiff` uses it to compare classes.
+
+The presentation of `G` by homomorphisms, rather than by two subgroups, allows both factors to be
+the same group, embedded in `G` in two ways. This happens for the principal congruence subgroups of
+`SL₂(ℤ[1/p])`, whose factors are two copies of `Γ(N)`.
+
+The sequence is the cohomology exact sequence `Rep.exact_stabilizerDiff_treeδ` of `G` acting on the
+tree of the amalgam, whose chain sequence is exact by
+`TauCeti.graphChainSequence_amalgamEndpoint_shortExact`; the stabilizers of the two ends of the
+edge `H` are the images of the factors.
+
+## Main definitions
+
+* `Rep.amalgamRes`, `Rep.amalgamDiff`, `Rep.amalgamδ`: the three maps of the sequence.
+
+## Main results
+
+* `Rep.exact_amalgamRes_amalgamDiff`, `Rep.exact_amalgamDiff_amalgamδ`,
+  `Rep.exact_amalgamδ_amalgamRes`: exactness at the factors, at `H` and at `G`.
+* `Rep.amalgamRes_zero_injective`: in degree zero the restriction to the factors is injective, so
+  that `H⁰(G, M)` is the kernel of the difference.
+* `Rep.map_amalgamRes`, `Rep.map_amalgamDiff`, `Rep.map_amalgamδ`: naturality in `M`.
+
+## References
+
+* J.-P. Serre, *Trees*, Springer, 1980, Chapter II, §2.8, Proposition 13 and the example after it.
+* F. Calegari and D. Geraghty, *Modularity lifting beyond the Taylor–Wiles method*, Invent.
+  Math. 211 (2018), proof of Lemma 9.6.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Monoid _root_.MulAction _root_.Rep
+
+namespace TauCeti.groupCohomology
+
+open _root_.groupCohomology
+
+universe u
+
+variable {k G H : Type u} {K : Bool → Type u} [CommRing k] [Group G] [Group H] [∀ b, Group (K b)]
+  {φ : ∀ b, H →* K b} {j : ∀ b, K b →* G} (M : Rep.{u} k G) (n : ℕ)
+
+/-! ### The restrictions and their difference -/
+
+/-- The restriction `Hⁿ(G, M) → Hⁿ(K false, M) × Hⁿ(K true, M)` along two homomorphisms
+`j b : K b →* G`. -/
+def _root_.Rep.amalgamRes (j : ∀ b, K b →* G) :
+    groupCohomology M n →ₗ[k]
+      groupCohomology (res (j false) M) n × groupCohomology (res (j true) M) n :=
+  (map (j false) (𝟙 _) n).hom.prod (map (j true) (𝟙 _) n).hom
+
+@[simp]
+theorem _root_.Rep.amalgamRes_apply (z : groupCohomology M n) :
+    M.amalgamRes n j z =
+      (map (j false) (𝟙 (res (j false) M)) n z, map (j true) (𝟙 (res (j true) M)) n z) :=
+  (rfl)
+
+/-- The difference of restrictions `Hⁿ(K false, M) × Hⁿ(K true, M) → Hⁿ(H, M)`,
+`(x, y) ↦ res x - res y`, for homomorphisms `φ b : H →* K b` that become equal in `G`. The
+coefficients on `H` are `M` restricted through `K false`; the restriction through `K true` is
+identified with them by the identity of `M`. -/
+def _root_.Rep.amalgamDiff (hj : (j false).comp (φ false) = (j true).comp (φ true)) :
+    groupCohomology (res (j false) M) n × groupCohomology (res (j true) M) n →ₗ[k]
+      groupCohomology (res (φ false) (res (j false) M)) n :=
+  (map (φ false) (𝟙 (res (φ false) (res (j false) M))) n).hom ∘ₗ LinearMap.fst _ _ _ -
+    (map (φ true) (Rep.isIntertwiningMap_res_res M hj).toRes n).hom ∘ₗ LinearMap.snd _ _ _
+
+@[simp]
+theorem _root_.Rep.amalgamDiff_apply (hj : (j false).comp (φ false) = (j true).comp (φ true))
+    (z : groupCohomology (res (j false) M) n × groupCohomology (res (j true) M) n) :
+    M.amalgamDiff n hj z = map (φ false) (𝟙 (res (φ false) (res (j false) M))) n z.1 -
+      map (φ true) (Rep.isIntertwiningMap_res_res M hj).toRes n z.2 :=
+  (rfl)
+
+/-! ### Naturality of the restrictions -/
+
+/-- `Rep.amalgamRes` is natural in the representation. -/
+theorem _root_.Rep.map_amalgamRes {M' : Rep.{u} k G} (f : M ⟶ M') (z : groupCohomology M n) :
+    (map (MonoidHom.id _) ((resFunctor (j false)).map f) n (M.amalgamRes n j z).1,
+      map (MonoidHom.id _) ((resFunctor (j true)).map f) n (M.amalgamRes n j z).2) =
+      M'.amalgamRes n j (map (MonoidHom.id G) f n z) :=
+  Prod.ext congr(($((resNatTrans k (j false) n).naturality f)).hom z).symm
+    congr(($((resNatTrans k (j true) n).naturality f)).hom z).symm
+
+/-- `Rep.amalgamDiff` is natural in the representation. -/
+theorem _root_.Rep.map_amalgamDiff (hj : (j false).comp (φ false) = (j true).comp (φ true))
+    {M' : Rep.{u} k G} (f : M ⟶ M')
+    (z : groupCohomology (res (j false) M) n × groupCohomology (res (j true) M) n) :
+    map (MonoidHom.id H) ((resFunctor (φ false)).map ((resFunctor (j false)).map f)) n
+        (M.amalgamDiff n hj z) =
+      M'.amalgamDiff n hj (map (MonoidHom.id _) ((resFunctor (j false)).map f) n z.1,
+        map (MonoidHom.id _) ((resFunctor (j true)).map f) n z.2) := by
+  have h₀ := (resNatTrans k (φ false) n).naturality ((resFunctor (j false)).map f)
+  have h₁ : map (φ true) (Rep.isIntertwiningMap_res_res M hj).toRes n ≫
+        map (MonoidHom.id H) ((resFunctor (φ false)).map ((resFunctor (j false)).map f)) n =
+      map (MonoidHom.id _) ((resFunctor (j true)).map f) n ≫
+        map (φ true) (Rep.isIntertwiningMap_res_res M' hj).toRes n := by
+    rw [← map_comp, ← map_comp]
+    exact map_congr rfl (congrArg (fun ψ ↦ ψ.hom.toLinearMap)
+      (Rep.isIntertwiningMap_res_res_toRes_naturality hj f)) n
+  rw [M.amalgamDiff_apply, M'.amalgamDiff_apply, map_sub]
+  exact congrArg₂ (· - ·) congr(($h₀).hom z.1).symm congr(($h₁).hom z.2)
+
+/-- In degree zero, the restriction to the two factors is injective: the Lyndon sequence starts with
+the inclusion of the invariants of `G` in those of the factors. -/
+theorem _root_.Rep.amalgamRes_zero_injective (j : ∀ b, K b →* G) :
+    Function.Injective (M.amalgamRes 0 j) := fun _ _ h ↦
+  map_zero_injective (φ := 𝟙 (res (j false) M)) _ Function.injective_id (congrArg Prod.fst h)
+
+section Transport
+
+/-! ### The factors as stabilizers in the tree of the amalgam -/
+
+variable {c : H →* G} (hjc : ∀ b, (j b).comp (φ b) = c)
+
+variable (j) in
+/-- The base coset of `K b`, as a vertex of the graph of the amalgam. -/
+private def vertexRep (b : ULift.{u} Bool) : Σ b, G ⧸ (j b).range := ⟨b.down, (1 : G)⟩
+
+variable (c) in
+/-- The base coset of `H`, as an edge of the graph of the amalgam. -/
+private def edgeRep (_ : PUnit.{u + 1}) : G ⧸ c.range := (1 : G)
+
+variable (j) in
+private theorem stabilizer_vertexRep (b : Bool) :
+    stabilizer G (vertexRep j ⟨b⟩) = (j b).range :=
+  (TauCeti.MulAction.stabilizer_sigma_mk _ _).trans (stabilizer_quotient _)
+
+include hjc in
+private theorem stabilizer_edgeRep (i : PUnit.{u + 1}) :
+    stabilizer G (edgeRep c i) = ((j false).comp (φ false)).range :=
+  (stabilizer_quotient _).trans (congrArg _ (hjc false).symm)
+
+private theorem amalgamEndpoint_edgeRep (b : Bool) (i : PUnit.{u + 1}) :
+    amalgamEndpoint hjc b (edgeRep c i) = vertexRep j ⟨b⟩ :=
+  amalgamEndpoint_mk hjc b 1
+
+private theorem vertexRep_bijective : Function.Bijective fun b ↦
+    (Quotient.mk'' (vertexRep j b) : orbitRel.Quotient G (Σ b, G ⧸ (j b).range)) := by
+  constructor
+  · intro b b' hb
+    obtain ⟨g, hg⟩ := Quotient.exact' hb
+    exact ULift.ext (congrArg Sigma.fst hg).symm
+  · intro q
+    induction q using Quotient.inductionOn with | h v => ?_
+    obtain ⟨b, x⟩ := v
+    induction x using QuotientGroup.induction_on with | H g => ?_
+    refine ⟨⟨b⟩, Quotient.sound' ⟨g⁻¹, ?_⟩⟩
+    exact congrArg (Sigma.mk b) (congrArg _ (inv_mul_cancel g))
+
+private theorem edgeRep_bijective : Function.Bijective fun i ↦
+    (Quotient.mk'' (edgeRep c i) : orbitRel.Quotient G (G ⧸ c.range)) :=
+  Function.bijective_of_subsingleton' _
+
+/-- A homomorphism whose image is the stabilizer of `x`, as a homomorphism to the stabilizer. -/
+private def toStab {S X : Type u} [Group S] [MulAction G X] (f : S →* G) {x : X}
+    (hx : stabilizer G x = f.range) : S →* stabilizer G x :=
+  f.codRestrict _ fun s ↦ hx ▸ ⟨s, rfl⟩
+
+private theorem toStab_bijective {S X : Type u} [Group S] [MulAction G X] {f : S →* G} {x : X}
+    (hx : stabilizer G x = f.range) (hf : Function.Injective f) :
+    Function.Bijective (toStab f hx) := by
+  refine ⟨fun s t hst ↦ hf (congrArg Subtype.val hst), fun ⟨g, hg⟩ ↦ ?_⟩
+  obtain ⟨s, rfl⟩ := hx ▸ hg
+  exact ⟨s, rfl⟩
+
+/-- Pullback of cohomology classes from the stabilizer of `x` along a homomorphism `f` whose image
+is this stabilizer. -/
+private def stabRes {S X : Type u} [Group S] [MulAction G X] (f : S →* G) {x : X}
+    (hx : stabilizer G x = f.range) :
+    groupCohomology (res (stabilizer G x).subtype M) n ⟶ groupCohomology (res f M) n :=
+  map (A := res (stabilizer G x).subtype M) (B := res f M) (toStab f hx) (𝟙 (res f M)) n
+
+section
+variable {S T X Y : Type u} [Group S] [Group T] [MulAction G X] [MulAction G Y] {f : S →* G}
+    {g : T →* G} {x : X} {y : Y}
+    (hx : stabilizer G x = f.range) (hy : stabilizer G y = g.range)
+
+private theorem stabRes_bijective (hf : Function.Injective f) :
+    Function.Bijective (stabRes M n f hx) :=
+  map_bijective (A := res (stabilizer G x).subtype M) (B := res f M) (φ := 𝟙 (res f M))
+    (toStab_bijective hx hf) Function.bijective_id n
+
+private theorem map_subtype_comp_stabRes :
+    map (stabilizer G x).subtype (𝟙 (res (stabilizer G x).subtype M)) n ≫ stabRes M n f hx =
+      map f (𝟙 (res f M)) n :=
+  (map_comp (A := M) (B := res (stabilizer G x).subtype M) (C := res f M) (stabilizer G x).subtype
+    (toStab f hx) (𝟙 _) (𝟙 (res f M)) n).symm.trans (map_congr rfl rfl n)
+
+private theorem map_inclusion_comp_stabRes (hxy : stabilizer G x ≤ stabilizer G y) {θ : S →* T}
+    (hθ : g.comp θ = f) (ψ : res θ (res g M) ⟶ res f M)
+    (hψ : ψ.hom.toLinearMap = LinearMap.id) :
+    map (Subgroup.inclusion hxy) (𝟙 (res (stabilizer G x).subtype M)) n ≫ stabRes M n f hx =
+      stabRes M n g hy ≫ map θ ψ n := by
+  refine (map_comp (A := res (stabilizer G y).subtype M) (B := res (stabilizer G x).subtype M)
+    (C := res f M) (Subgroup.inclusion hxy) (toStab f hx) (𝟙 _) (𝟙 (res f M)) n).symm.trans <|
+    Eq.trans (map_congr ?_ ?_ n) (map_comp (A := res (stabilizer G y).subtype M) (B := res g M)
+      (C := res f M) (toStab g hy) θ (𝟙 (res g M)) ψ n)
+  · exact MonoidHom.ext fun s ↦ Subtype.ext (DFunLike.congr_fun hθ s).symm
+  · exact hψ.symm
+end
+
+variable (j) in
+/-- Pullback from the stabilizer of the base coset of `K b` to `K b`. -/
+private def vertexComp (b : Bool) : (∀ b : ULift.{u} Bool,
+      groupCohomology (res (stabilizer G (vertexRep j b)).subtype M) n) →ₗ[k]
+    groupCohomology (res (j b) M) n :=
+  (stabRes M n (x := vertexRep j ⟨b⟩) (j b) (stabilizer_vertexRep j b)).hom ∘ₗ
+    LinearMap.proj (φ := fun b : ULift.{u} Bool ↦
+      groupCohomology (res (stabilizer G (vertexRep j b)).subtype M) n) ⟨b⟩
+
+variable (j) in
+/-- Pullback from the stabilizers of the two base cosets to the two factors. -/
+private def vertexMap : (∀ b : ULift.{u} Bool,
+      groupCohomology (res (stabilizer G (vertexRep j b)).subtype M) n) →ₗ[k]
+    groupCohomology (res (j false) M) n × groupCohomology (res (j true) M) n :=
+  (vertexComp j M n false).prod (vertexComp j M n true)
+
+private theorem vertexMap_bijective (h : ∀ b, Function.Injective (j b)) :
+    Function.Bijective (vertexMap j M n) := by
+  have hb (b : Bool) := stabRes_bijective M n (stabilizer_vertexRep j b) (h b)
+  constructor
+  · intro z z' hz
+    funext ⟨b⟩
+    cases b
+    · exact (hb false).injective (congrArg Prod.fst hz)
+    · exact (hb true).injective (congrArg Prod.snd hz)
+  · rintro ⟨x, y⟩
+    obtain ⟨x, rfl⟩ := (hb false).surjective x
+    obtain ⟨y, rfl⟩ := (hb true).surjective y
+    exact ⟨fun ⟨b⟩ ↦ Bool.rec x y b, rfl⟩
+
+/-- Pullback from the stabilizer of the base edge to `H`. -/
+private def edgeMap : (∀ i, groupCohomology (res (stabilizer G (edgeRep c i)).subtype M) n) →ₗ[k]
+    groupCohomology (res (φ false) (res (j false) M)) n :=
+  (stabRes M n ((j false).comp (φ false)) (stabilizer_edgeRep hjc PUnit.unit)).hom ∘ₗ
+    LinearMap.proj PUnit.unit
+
+private theorem edgeMap_bijective (h : Function.Injective c) :
+    Function.Bijective (edgeMap M n hjc) := by
+  have hb := stabRes_bijective M n (stabilizer_edgeRep hjc PUnit.unit) (hjc false ▸ h)
+  exact ⟨fun z z' hz ↦ funext fun _ ↦ hb.injective hz, fun x ↦
+    (hb.surjective x).elim fun y hy ↦ ⟨fun _ ↦ y, hy⟩⟩
+
+private theorem vertexMap_resStabilizers (z : groupCohomology M n) :
+    vertexMap j M n (M.resStabilizers (vertexRep j) n z) = M.amalgamRes n j z := by
+  have hb (b : Bool) : vertexComp j M n b (M.resStabilizers (vertexRep j) n z) =
+      map (j b) (𝟙 (res (j b) M)) n z :=
+    (congrArg (stabRes M n (j b) (stabilizer_vertexRep j b))
+      (M.resStabilizers_apply (vertexRep j) n z ⟨b⟩)).trans
+        congr(($(map_subtype_comp_stabRes M n (stabilizer_vertexRep j b))).hom z)
+  exact Prod.ext (hb false) (hb true)
+
+/-- The difference of restrictions `Rep.stabilizerDiff` from the stabilizers of the two base cosets
+to the stabilizer of the base edge. -/
+private abbrev baseDiff :=
+  M.stabilizerDiff (s := amalgamEndpoint hjc true) (t := amalgamEndpoint hjc false) n
+    (e := edgeRep c) (v := vertexRep j) (σ := fun _ ↦ ⟨true⟩) (τ := fun _ ↦ ⟨false⟩)
+    (amalgamEndpoint_edgeRep hjc true) (amalgamEndpoint_edgeRep hjc false)
+
+private theorem edgeMap_baseDiff
+    (z : ∀ b : ULift.{u} Bool, groupCohomology (res (stabilizer G (vertexRep j b)).subtype M) n) :
+    edgeMap M n hjc (baseDiff M n hjc z) =
+      M.amalgamDiff n ((hjc false).trans (hjc true).symm) (vertexMap j M n z) := by
+  have hf := map_inclusion_comp_stabRes M n (stabilizer_edgeRep hjc PUnit.unit)
+    (stabilizer_vertexRep j false) ((amalgamEndpoint hjc false).stabilizer_le_of_apply_eq
+      (amalgamEndpoint_edgeRep hjc false _)) (θ := φ false) rfl
+    (𝟙 (res (φ false) (res (j false) M))) rfl
+  have ht := map_inclusion_comp_stabRes M n (stabilizer_edgeRep hjc PUnit.unit)
+    (stabilizer_vertexRep j true) ((amalgamEndpoint hjc true).stabilizer_le_of_apply_eq
+      (amalgamEndpoint_edgeRep hjc true _)) (θ := φ true) ((hjc true).trans (hjc false).symm)
+    (Rep.isIntertwiningMap_res_res M ((hjc false).trans (hjc true).symm)).toRes
+    (Representation.IsIntertwiningMap.toRes_hom_toLinearMap _)
+  let R := stabRes M n ((j false).comp (φ false)) (stabilizer_edgeRep hjc PUnit.unit)
+  refine (congrArg R (M.stabilizerDiff_apply n (amalgamEndpoint_edgeRep hjc true)
+    (amalgamEndpoint_edgeRep hjc false) z PUnit.unit)).trans ((map_sub R.hom _ _).trans ?_)
+  exact congrArg₂ (· - ·) congr(($hf).hom (z ⟨false⟩)) congr(($ht).hom (z ⟨true⟩))
+
+private theorem edgeMap_naturality {M' : Rep.{u} k G} (f : M ⟶ M')
+    (z : ∀ i, groupCohomology (res (stabilizer G (edgeRep c i)).subtype M) n) :
+    map (MonoidHom.id H) ((resFunctor (φ false)).map ((resFunctor (j false)).map f)) n
+        (edgeMap M n hjc z) =
+      edgeMap M' n hjc fun i ↦
+        map (MonoidHom.id _) ((resFunctor (stabilizer G (edgeRep c i)).subtype).map f) n (z i) :=
+  congr(($((resNatTrans k (toStab ((j false).comp (φ false))
+    (stabilizer_edgeRep hjc PUnit.unit)) n).naturality
+      ((resFunctor (stabilizer G (edgeRep c PUnit.unit)).subtype).map f))).hom (z PUnit.unit)).symm
+
+/-- `edgeMap` as an equivalence. -/
+private def edgeEquiv (hc : Function.Injective c) :
+    (∀ i, groupCohomology (res (stabilizer G (edgeRep c i)).subtype M) n) ≃ₗ[k]
+      groupCohomology (res (φ false) (res (j false) M)) n :=
+  LinearEquiv.ofBijective _ (edgeMap_bijective M n hjc hc)
+
+/-- `vertexMap` as an equivalence. -/
+private def vertexEquiv (hj : ∀ b, Function.Injective (j b)) :
+    (∀ b : ULift.{u} Bool, groupCohomology (res (stabilizer G (vertexRep j b)).subtype M) n) ≃ₗ[k]
+      groupCohomology (res (j false) M) n × groupCohomology (res (j true) M) n :=
+  LinearEquiv.ofBijective _ (vertexMap_bijective M n hj)
+
+end Transport
+
+section Sequence
+
+/-! ### The exact sequence -/
+
+variable {c : H →* G} {hjc : ∀ b, (j b).comp (φ b) = c} (hφ : ∀ b, Function.Injective (φ b))
+  (h : Function.Bijective (PushoutI.lift j c hjc))
+
+include hφ h
+
+private theorem injective_base : Function.Injective c :=
+  hjc false ▸ (PushoutI.injective_of_injective_lift hφ h.injective false).comp (hφ false)
+
+/-- The connecting map `Hⁿ(H, M) → Hⁿ⁺¹(G, M)` of the Lyndon sequence of the amalgam
+`G = K false ∗_H K true`. -/
+def _root_.Rep.amalgamδ :
+    groupCohomology (res (φ false) (res (j false) M)) n →ₗ[k] groupCohomology M (n + 1) :=
+  M.treeδ n (graphChainSequence_amalgamEndpoint_shortExact hjc k h) (edgeRep_bijective (c := c)) ∘ₗ
+    (edgeEquiv M n hjc (injective_base hφ h)).symm.toLinearMap
+
+/-- The connecting map `Rep.amalgamδ` is natural in the representation. -/
+theorem _root_.Rep.map_amalgamδ {M' : Rep.{u} k G} (f : M ⟶ M')
+    (z : groupCohomology (res (φ false) (res (j false) M)) n) :
+    map (MonoidHom.id G) f (n + 1) (M.amalgamδ n hφ h z) =
+      M'.amalgamδ n hφ h
+        (map (MonoidHom.id H) ((resFunctor (φ false)).map ((resFunctor (j false)).map f)) n z) := by
+  obtain ⟨z, rfl⟩ := (edgeEquiv M n hjc (injective_base hφ h)).surjective z
+  refine (congrArg _ (congrArg _ (LinearEquiv.symm_apply_apply _ z))).trans ?_
+  refine (M.treeδ_naturality n _ _ f z).trans (congrArg (M'.treeδ n _ _) ?_)
+  exact (LinearEquiv.eq_symm_apply _).2 (edgeMap_naturality M n hjc f z).symm
+
+/-- **The Lyndon sequence is exact at the factors.** A pair of classes on the two factors comes from
+`Hⁿ(G, M)` exactly when its two restrictions to `H` agree. -/
+theorem _root_.Rep.exact_amalgamRes_amalgamDiff :
+    Function.Exact (M.amalgamRes n j)
+      (M.amalgamDiff n ((hjc false).trans (hjc true).symm)) :=
+  Function.Exact.of_ladder_linearEquiv_of_exact (e₁ := LinearEquiv.refl k _)
+    (e₂ := vertexEquiv M n (PushoutI.injective_of_injective_lift hφ h.injective))
+    (e₃ := edgeEquiv M n hjc (injective_base hφ h))
+    (LinearMap.ext fun z ↦ (vertexMap_resStabilizers M n z).symm)
+    (LinearMap.ext fun z ↦ (edgeMap_baseDiff M n hjc z).symm)
+    (M.exact_resStabilizers_stabilizerDiff n
+      (amalgamEndpoint_edgeRep hjc true) (amalgamEndpoint_edgeRep hjc false)
+      (graphChainSequence_amalgamEndpoint_shortExact hjc k h)
+      vertexRep_bijective edgeRep_bijective.surjective)
+
+/-- **The Lyndon sequence is exact at `Hⁿ(H, M)`.** -/
+theorem _root_.Rep.exact_amalgamDiff_amalgamδ :
+    Function.Exact (M.amalgamDiff n ((hjc false).trans (hjc true).symm))
+      (M.amalgamδ n hφ h) :=
+  Function.Exact.of_ladder_linearEquiv_of_exact
+    (e₁ := vertexEquiv M n (PushoutI.injective_of_injective_lift hφ h.injective))
+    (e₂ := edgeEquiv M n hjc (injective_base hφ h)) (e₃ := LinearEquiv.refl k _)
+    (LinearMap.ext fun z ↦ (edgeMap_baseDiff M n hjc z).symm)
+    (LinearMap.ext fun z ↦ congrArg (M.treeδ n _ _) (LinearEquiv.symm_apply_apply _ z))
+    (M.exact_stabilizerDiff_treeδ n (σ := fun _ ↦ ⟨true⟩) (τ := fun _ ↦ ⟨false⟩)
+      (amalgamEndpoint_edgeRep hjc true) (amalgamEndpoint_edgeRep hjc false)
+      (graphChainSequence_amalgamEndpoint_shortExact hjc k h)
+      vertexRep_bijective edgeRep_bijective)
+
+/-- **The Lyndon sequence is exact at `Hⁿ⁺¹(G, M)`.** -/
+theorem _root_.Rep.exact_amalgamδ_amalgamRes :
+    Function.Exact (M.amalgamδ n hφ h) (M.amalgamRes (n + 1) j) :=
+  Function.Exact.of_ladder_linearEquiv_of_exact
+    (e₁ := edgeEquiv M n hjc (injective_base hφ h)) (e₂ := LinearEquiv.refl k _)
+    (e₃ := vertexEquiv M (n + 1) (PushoutI.injective_of_injective_lift hφ h.injective))
+    (LinearMap.ext fun z ↦ congrArg (M.treeδ n _ _) (LinearEquiv.symm_apply_apply _ z))
+    (LinearMap.ext fun z ↦ (vertexMap_resStabilizers M (n + 1) z).symm)
+    (M.exact_treeδ_resStabilizers n
+      (graphChainSequence_amalgamEndpoint_shortExact hjc k h)
+      edgeRep_bijective vertexRep_bijective.surjective)
+
+end Sequence
+
+end TauCeti.groupCohomology

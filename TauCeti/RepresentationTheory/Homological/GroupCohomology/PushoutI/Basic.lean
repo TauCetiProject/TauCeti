@@ -43,7 +43,8 @@ the tree of groups with a central vertex `H` joined to a vertex `G i` for each `
 groups being `H`. For an amalgam `G₁ ∗_H G₂` of two groups, discarding the redundant vertex `H`
 gives the classical sequence
 `0 → A^G → A^{G₁} × A^{G₂} → A^H → H¹(G, A) → H¹(G₁, A) × H¹(G₂, A)`, with middle map
-`(a, b) ↦ a - b`; its connecting map is `u ↦ pushoutIδ (u, 0)`.
+`(a, b) ↦ a - b`; its connecting map is `u ↦ pushoutIδ (u, 0)`. For two factors into which `H`
+injects, `Rep.exact_amalgamRes_amalgamDiff` and its companions give this sequence in all degrees.
 
 When there is at least one factor and `H¹` of every factor vanishes, for instance for finite
 groups whose orders are invertible in `k` (`groupCohomology.subsingleton_of_isUnit_natCard`), the

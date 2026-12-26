@@ -51,6 +51,8 @@ its amalgam with that dihedral group along `g = rⁿ`. For `n = 2`, `r² = ⁅r,
   for a monoid that is identified with it by a bijective `Monoid.PushoutI.lift`.
 * `Monoid.PushoutI.base_range_le_of_range`: the image of `C` in the pushout lies in the image of
   every factor.
+* `Monoid.PushoutI.injective_of_injective_lift`: if the maps `φ i` are injective, an injective
+  homomorphism of the pushout is injective on every factor.
 * `Monoid.PushoutI.commute_of_base_of_mem_centralizer`: an element of a factor centralizing the
   image of `C` commutes with the image of `C` in the pushout.
 * `Monoid.PushoutI.exists_injective_comp_eq_comp`: two injective homomorphisms out of a group `C`
@@ -115,6 +117,15 @@ variable {ι : Type*} {G : ι → Type*} {C : Type*} [∀ i, Group (G i)] [Group
 theorem base_range_le_of_range (i : ι) : (base φ).range ≤ (of (φ := φ) i).range := by
   rintro _ ⟨c, rfl⟩
   exact ⟨φ i c, of_apply_eq_base φ i c⟩
+
+/-- If the maps `φ i : C →* G i` are injective, then any homomorphism of the pushout that is
+injective restricts to injective homomorphisms `f i` of the factors. In particular the factors embed
+in every group that the `f i` present as an amalgam. -/
+theorem injective_of_injective_lift (hφ : ∀ i, Function.Injective (φ i)) {K : Type*} [Group K]
+    {f : ∀ i, G i →* K} {k : C →* K} {hf : ∀ i, (f i).comp (φ i) = k}
+    (h : Function.Injective (lift f k hf)) (i : ι) : Function.Injective (f i) := by
+  have hi : ⇑(f i) = lift f k hf ∘ of i := funext fun x ↦ (lift_of f k hf x).symm
+  exact hi ▸ h.comp (of_injective hφ i)
 
 /-- An element of a factor centralizing the image of the amalgamating group commutes in the
 pushout with every element of the image of the amalgamating group. -/

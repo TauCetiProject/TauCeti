@@ -33,6 +33,8 @@ module `k` stays exact.
 * `TauCeti.graphCoefficientSequence`: the coefficient sequence
   `M ⟶ Homₖ(k[V], M) ⟶ Homₖ(k[E], M)`, made of the constant cochains `TauCeti.constCochain`
   and precomposition with the boundary.
+* `TauCeti.graphCoefficientSequenceMap`: the morphism of coefficient sequences induced by a
+  morphism of representations.
 
 ## Main results
 
@@ -154,6 +156,24 @@ theorem graphCoefficientSequence_f (s t : E →[G] V) (M : Rep.{u} k G) :
 theorem graphCoefficientSequence_g (s t : E →[G] V) (M : Rep.{u} k G) :
     (graphCoefficientSequence k s t M).g = (MonoidalClosed.pre (graphBoundary k s t)).app M :=
   (rfl)
+
+/-- The morphism of coefficient sequences of a `G`-graph that a morphism `f : M ⟶ M'` of
+representations induces: `f` itself, and postcomposition with `f` on the cochains on the vertices
+and on the edges. The body is exposed so that its components are the maps of internal homs
+definitionally, as for `TauCeti.graphCoefficientSequence`. -/
+@[expose, simps] def graphCoefficientSequenceMap (s t : E →[G] V) {M M' : Rep.{u} k G}
+    (f : M ⟶ M') : graphCoefficientSequence k s t M ⟶ graphCoefficientSequence k s t M' where
+  τ₁ := f
+  τ₂ := (Rep.ihom (Rep.ofMulAction k G V)).map f
+  τ₃ := (Rep.ihom (Rep.ofMulAction k G E)).map f
+  comm₁₂ := by
+    refine Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext fun m ↦
+      LinearMap.ext fun x ↦ ?_
+    -- Both sides send `m` to the cochain `x ↦ ε x • f m`.
+    refine (constCochain_hom_apply k V M' (f.hom m) x).trans ?_
+    refine (map_smul f.hom _ m).symm.trans ?_
+    exact congrArg f.hom (constCochain_hom_apply k V M m x).symm
+  comm₂₃ := ((MonoidalClosed.pre (graphBoundary k s t)).naturality f).symm
 
 /-- If the oriented chain sequence of a `G`-graph is short exact, so is its coefficient sequence
 `0 ⟶ M ⟶ Homₖ(k[V], M) ⟶ Homₖ(k[E], M) ⟶ 0`, for every representation `M`. The underlying
