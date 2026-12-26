@@ -84,14 +84,14 @@ theorem exists_bounded_paleyWalshCube_of_not_surjective_inclusionInDoubleDual
   · exact le_norm_treeAverage_succ_sub_of_separated_convexHulls hsep hj (leaf j e)
 
 /-- Cotype on zero-start Paley–Walsh paths alone implies reflexivity. It suffices to
-control the ℓᵠ sum of the Lᵠ norms of the increments by the Lᵠ norm of the terminal
-sum, uniformly in the depth. The argument works at every positive finite exponent. -/
+control the ℓᵠ sum of the Lʳ norms of the increments by the Lʳ norm of the terminal
+sum, uniformly in the depth. The positive finite exponents `q` and `r` may differ. -/
 theorem surjective_inclusionInDoubleDual_of_paleyWalsh_cotype [CompleteSpace E]
-    {q : ℝ} (hq : 0 < q) {C : ℝ≥0}
+    {q r : ℝ} (hq : 0 < q) (hr : 0 < r) {C : ℝ≥0}
     (h : ∀ (n : ℕ) (v : (j : ℕ) → (Fin j → Bool) → E),
       (∑ i : Fin n, eLpNorm (paleyWalshIncrement (finiteWordBits n) v i)
-        (.ofReal q) (uniformOn univ) ^ q) ^ (1 / q) ≤
-          C * eLpNorm (paleyWalshCube 0 v n) (.ofReal q) (uniformOn univ)) :
+        (.ofReal r) (uniformOn univ) ^ q) ^ (1 / q) ≤
+          C * eLpNorm (paleyWalshCube 0 v n) (.ofReal r) (uniformOn univ)) :
     Function.Surjective (inclusionInDoubleDual 𝕜 E) := by
   by_contra hE
   obtain ⟨θ, hθ, hpaths⟩ :=
@@ -101,17 +101,17 @@ theorem surjective_inclusionInDoubleDual_of_paleyWalsh_cotype [CompleteSpace E]
   obtain ⟨x, v, hv, hj⟩ := hpaths n
   let μ : Measure (Fin n → Bool) := uniformOn univ
   have hx : ‖x‖ ≤ 1 := by simpa using hv 0 n.zero_le Fin.elim0
-  have ht : eLpNorm (paleyWalshCube 0 v n) (.ofReal q) μ ≤ 2 := by
+  have ht : eLpNorm (paleyWalshCube 0 v n) (.ofReal r) μ ≤ 2 := by
     have hsub (e) : paleyWalshCube 0 v n e = paleyWalshCube x v n e - x := by
       simp only [paleyWalshCube_apply, zero_add, add_sub_cancel_left]
-    simpa [one_add_one_eq_two] using eLpNorm_le_of_ae_bound (p := .ofReal q) (μ := μ)
+    simpa [one_add_one_eq_two] using eLpNorm_le_of_ae_bound (p := .ofReal r) (μ := μ)
       (f := paleyWalshCube 0 v n) .of_discrete (C := 1 + 1)
       (ae_of_all μ fun e ↦ by
         rw [hsub]
         exact (norm_sub_le _ _).trans (add_le_add (hv n le_rfl e) hx))
   have hl (i : Fin n) : ENNReal.ofReal θ ≤
-      eLpNorm (paleyWalshIncrement (finiteWordBits n) v i) (.ofReal q) μ := by
-    simpa using le_eLpNorm_of_bddBelow' (μ := μ) (p := .ofReal q) (by simpa using hq)
+      eLpNorm (paleyWalshIncrement (finiteWordBits n) v i) (.ofReal r) μ := by
+    simpa using le_eLpNorm_of_bddBelow' (μ := μ) (p := .ofReal r) (by simpa using hr)
       ENNReal.ofReal_ne_top (f := paleyWalshIncrement (finiteWordBits n) v i)
       (.ofReal θ) (s := univ) (ae_of_all μ fun e _ ↦ by
         rw [← ofReal_norm, paleyWalshIncrement_apply]
