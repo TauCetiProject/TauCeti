@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.GenericTuple
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Points
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.GroupTheory.FreeGroup.Basic
@@ -33,6 +34,8 @@ determinant is not.
 
 * `TauCeti.GeneralLinear.exists_mem_adjoin_range_wordTrace_eq`: on each component, an invariant
   function is a polynomial in the traces of words.
+* `TauCeti.GeneralLinear.evalInvariantWord_ι_traceInvariant`: at a representation, the class of
+  the trace at `γ` takes the value `tr (ρ γ)`.
 * `TauCeti.GeneralLinear.adjoin_range_wordTrace`: for trivial `Q`, the traces of words generate the
   algebra of invariant functions on tuples.
 * `TauCeti.GeneralLinear.adjoin_range_ι_traceInvariant`: the classes of the trace generate the
@@ -127,6 +130,22 @@ theorem ι_wordTrace {Γ : Type w} [Group Γ] (q : Γ →* Q) (γ : Fin n → Γ
       ι _ _ (map_one_apply _) q (fun _ ↦ FreeGroup.lift γ w)
         (traceInvariant (k := k) (Q := Q) (d := d)) :=
   ι_substitute _ _ (map_one_apply _) γ _ _
+
+/-- At a representation `ρ`, the class of the trace at `γ` takes the value `tr (ρ γ)`. -/
+theorem evalInvariantWord_ι_traceInvariant {Γ : Type w} [Group Γ] {A : Type a} [CommRing A]
+    [Algebra k A] (q : Γ →* Q) (ρ : Γ →* GL (Fin d) A) (γ : Γ) :
+    evalInvariantWord k q ρ (ι _ _ (map_one_apply _) q (fun _ ↦ γ)
+      (traceInvariant (k := k) (Q := Q) (d := d))) = (ρ γ).val.trace := by
+  rw [evalInvariantWord_ι, traceInvariant_apply]
+  exact congrArg (fun y : GL (Fin d) A ↦ y.val.trace) ((pointsMulEquiv d).apply_symm_apply _)
+
+/-- At a representation `ρ`, the class of the trace of the word `w` at `γ` takes the value
+`tr (ρ (w(γ)))`. -/
+theorem evalInvariantWord_ι_wordTrace {Γ : Type w} [Group Γ] {A : Type a} [CommRing A]
+    [Algebra k A] (q : Γ →* Q) (ρ : Γ →* GL (Fin d) A) (γ : Fin n → Γ) (w : FreeGroup (Fin n)) :
+    evalInvariantWord k q ρ (ι _ _ (map_one_apply _) q γ
+      (wordTrace (k := k) (Q := Q) (d := d) w)) = (ρ (FreeGroup.lift γ w)).val.trace := by
+  rw [ι_wordTrace, evalInvariantWord_ι_traceInvariant]
 
 /-- If a map of the value algebra acts on a point as the conjugation by the point `p`, then it acts
 on its matrix as the conjugation by the matrix of `p`. -/
@@ -236,6 +255,7 @@ theorem exists_mem_adjoin_range_wordTrace_eq
 
 /-- **The first fundamental theorem for tuples in `GL_d`**: over a commutative `ℚ`-algebra, the
 traces of words generate the algebra of invariant functions on tuples. -/
+@[simp]
 theorem adjoin_range_wordTrace [Subsingleton Q] :
     Algebra.adjoin k (Set.range (wordTrace.{u, v, a} (k := k) (Q := Q) (d := d) (n := n))) = ⊤ := by
   refine Algebra.eq_top_iff.mpr fun f ↦ ?_
@@ -249,6 +269,7 @@ variable {Γ : Type w} [Group Γ] {q : Γ →* Q}
 variable (q) in
 /-- **The classes of the trace at the elements of `Γ` generate the invariant word algebra** of `Γ`
 and `GL_d` over a commutative `ℚ`-algebra. -/
+@[simp]
 theorem adjoin_range_ι_traceInvariant :
     Algebra.adjoin k
       (Set.range fun γ : Γ ↦ ι _ _ (map_one_apply _) q (fun _ ↦ γ)
