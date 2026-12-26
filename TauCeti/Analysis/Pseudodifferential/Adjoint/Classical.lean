@@ -40,7 +40,8 @@ The homogeneous symbols `TauCeti.HomogeneousSymbol.adjointTerm k a` and the form
 
 * `TauCeti.ClassicalSymbol.adjointTerm a k`: the term of order `m - k` of the adjoint expansion of
   a classical symbol `a`, again classical, with full symbol `TauCeti.Symbol.adjointTerm`
-  (`TauCeti.ClassicalSymbol.toSymbol_adjointTerm`).
+  (`TauCeti.ClassicalSymbol.toSymbol_adjointTerm`), and its recursion in `k`
+  (`TauCeti.ClassicalSymbol.adjointTerm_zero`, `TauCeti.ClassicalSymbol.adjointTerm_succ`).
 * `TauCeti.ClassicalSymbol.exists_remainder_adjointTerms_of_isAsymptoticSum`: a symbol that is an
   asymptotic sum of the terms `adjointTerm a k` has remainders of order `m - N` after the first `N`
   homogeneous terms `adjointTerms a.term`.
@@ -141,6 +142,18 @@ theorem term_adjointTerm (k j : ℕ) :
     (a.adjointTerm k).term j =
       (HomogeneousSymbol.adjointTerm k (a.term j)).castDegree (by ring) :=
   (rfl)
+
+/-- The leading term of the adjoint expansion is the pointwise adjoint `a†`. -/
+theorem adjointTerm_zero :
+    a.adjointTerm 0 = inclusion 0 (by simp) a.pointwiseAdjoint :=
+  ext <| Symbol.ext <| funext fun p ↦ by simp [adjointRealCLM_apply]
+
+/-- The recursion of the terms of the adjoint expansion:
+`adjointTerm a (k + 1) = (-i / (k + 1)) ∑ⱼ adjointTerm (∂_{xⱼ} ∂_{ξⱼ} a) k`. -/
+theorem adjointTerm_succ (k : ℕ) :
+    a.adjointTerm (k + 1) = inclusion 0 (by push_cast; ring) ((-Complex.I / (k + 1)) •
+      ∑ j, (spatialDeriv j (frequencyDeriv j a)).adjointTerm k) :=
+  ext <| Symbol.ext <| funext fun p ↦ by simp [Symbol.coefficient_adjointTerm_succ]
 
 end AdjointTerm
 

@@ -11,6 +11,8 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.GraphAutomorphism
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Matrix.Dual
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
+public import Mathlib.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # The standard representation restricted to the special linear group
@@ -25,6 +27,10 @@ pinned graph automorphism `θ(g) = Q (gᵀ)⁻¹ Q⁻¹` of `SL_{r+1}`
 homomorphisms into `SL n k` have equivalent standard representations exactly when they are
 conjugate by one element of `SL n k` (`TauCeti.nonempty_equiv_comp_stdSLRep_iff`): an intertwiner
 is an invertible matrix, and dividing it by an `n`-th root of its determinant puts it in `SL n k`.
+Consequently the standard representation of `σ` is the dual of that of `σ'` exactly when `σ` is
+conjugate to the graph twist of `σ'` (`TauCeti.nonempty_equiv_comp_stdSLDualRep_iff`). By Schur's
+lemma, an element of `SL n k` commuting with a homomorphism whose standard representation is
+irreducible is central (`TauCeti.mem_center_of_forall_commute_of_isIrreducible_comp_stdSLRep`).
 
 ## Main definitions
 
@@ -39,6 +45,12 @@ is an invertible matrix, and dividing it by an `n`-th root of its determinant pu
 * `TauCeti.detChar_stdSLRep`: the standard representation of `SL n k` has trivial determinant.
 * `TauCeti.nonempty_equiv_comp_stdSLRep_iff`: over an algebraically closed field, homomorphisms
   into `SL n k` with equivalent standard representations are conjugate.
+* `TauCeti.nonempty_equiv_comp_stdSLDualRep_iff`: over an algebraically closed field, the
+  standard representation of `σ` is the dual of that of `σ'` exactly when `σ` is conjugate to the
+  graph twist of `σ'`.
+* `TauCeti.mem_center_of_forall_commute_of_isIrreducible_comp_stdSLRep`: over an algebraically
+  closed field, an element of `SL n k` commuting with a homomorphism with irreducible standard
+  representation is central.
 -/
 
 public section
@@ -217,6 +229,47 @@ theorem nonempty_equiv_comp_stdSLRep_iff [IsAlgClosed k] {Γ : Type*} [Monoid Γ
       rw [← Matrix.SpecialLinearGroup.coe_mul, ← Matrix.SpecialLinearGroup.coe_mul,
         ← mul_inv_eq_iff_eq_mul.mp h]
     simp [Matrix.SpecialLinearGroup.toLin'_apply, Matrix.mulVec_mulVec, hA']
+
+variable {k} in
+/-- **A standard representation is the dual of another exactly when the homomorphisms are
+conjugate up to the graph automorphism**: over an algebraically closed field, for
+`σ σ' : Γ → SL_{r+1}(k)` the standard representation of `σ` is equivalent to the dual of that of
+`σ'` exactly when one element of `SL_{r+1}(k)` conjugates `θ ∘ σ'` to `σ`, where `θ` is the
+pinned graph automorphism. For `σ = σ'` this characterizes self-dual standard representations. -/
+theorem nonempty_equiv_comp_stdSLDualRep_iff [IsAlgClosed k] {r : ℕ} {Γ : Type*} [Monoid Γ]
+    {σ σ' : Γ →* Matrix.SpecialLinearGroup (Fin (r + 1)) k} :
+    Nonempty (Representation.Equiv ((stdSLRep k (r + 1)).comp σ)
+        ((stdSLDualRep k (r + 1)).comp σ')) ↔
+      ∃ A : Matrix.SpecialLinearGroup (Fin (r + 1)) k,
+        ∀ γ, MulAut.conj A (Matrix.SpecialLinearGroup.typeAGraphAutomorphism r k (σ' γ)) = σ γ := by
+  have e : Representation.Equiv ((stdSLRep k (r + 1)).comp
+      ((Matrix.SpecialLinearGroup.typeAGraphAutomorphism r k).toMonoidHom.comp σ'))
+      ((stdSLDualRep k (r + 1)).comp σ') := by
+    rw [← MonoidHom.comp_assoc]
+    exact (stdSLRepCompTypeAGraphAutomorphismEquiv k r).res σ'
+  refine ⟨fun ⟨φ⟩ => nonempty_equiv_comp_stdSLRep_iff.1 ⟨e.trans φ.symm⟩, fun h => ?_⟩
+  obtain ⟨φ⟩ := (nonempty_equiv_comp_stdSLRep_iff
+    (σ := (Matrix.SpecialLinearGroup.typeAGraphAutomorphism r k).toMonoidHom.comp σ')).2 h
+  exact ⟨φ.symm.trans e⟩
+
+variable {k n} in
+/-- **Schur's lemma in `SL n k`**: over an algebraically closed field, an element of `SL n k`
+commuting with the image of a homomorphism with irreducible standard representation is central. -/
+theorem mem_center_of_forall_commute_of_isIrreducible_comp_stdSLRep [IsAlgClosed k] {Γ : Type*}
+    [Monoid Γ] {σ : Γ →* Matrix.SpecialLinearGroup (Fin n) k}
+    [Representation.IsIrreducible ((stdSLRep k n).comp σ)] {A : Matrix.SpecialLinearGroup (Fin n) k}
+    (hA : ∀ γ, Commute (σ γ) A) : A ∈ Subgroup.center (Matrix.SpecialLinearGroup (Fin n) k) := by
+  obtain ⟨c, hc⟩ := Representation.IsIrreducible.exists_forall_apply_eq_smul
+    (ρ := (stdSLRep k n).comp σ) (Matrix.mulVecLin (A : Matrix (Fin n) (Fin n) k)) fun γ v => by
+      simp only [MonoidHom.comp_apply, stdSLRep_apply_apply, Matrix.mulVecLin_apply,
+        Matrix.mulVec_mulVec]
+      exact congrArg
+        (fun B : Matrix.SpecialLinearGroup (Fin n) k => (B : Matrix (Fin n) (Fin n) k) *ᵥ v)
+        (hA γ).eq.symm
+  have hAc : (A : Matrix (Fin n) (Fin n) k) = c • 1 :=
+    Matrix.toLin'.injective <| LinearMap.ext fun v => by simpa using hc v
+  refine Subgroup.mem_center_iff.2 fun B => Subtype.ext ?_
+  simp [hAc]
 
 end Field
 
