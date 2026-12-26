@@ -295,8 +295,6 @@ private theorem rotatedU_zero_re_pos : 0 < (rotatedU 0).re := by
 `ρ = π/8 + φ₂(a)/2`. -/
 private theorem rotatedU_eq_rotatedW (a : ℝ) : rotatedU a = rotatedW a := by
   have hU : Continuous rotatedU := by
-    have hφ : Continuous gammaHalfPhase :=
-      continuous_iff_continuousAt.2 fun a => (hasDerivAt_gammaHalfPhase a).continuousAt
     have hU : Continuous fun a : ℝ => parabolicCylinderU (I * a) 0 :=
       (differentiable_parabolicCylinderU_left 0).continuous.comp (by fun_prop)
     unfold rotatedU
@@ -305,9 +303,8 @@ private theorem rotatedU_eq_rotatedW (a : ℝ) : rotatedU a = rotatedW a := by
     have hk : Continuous fun a => (√(weberK a) : ℂ) := by
       unfold weberK
       fun_prop
-    exact (continuous_ofReal.comp continuous_parabolicCylinderWZero).mul
-      ((hk.inv₀ fun a => ofReal_ne_zero.2 (Real.sqrt_pos.2 (weberK_pos a)).ne').add
-        (continuous_const.mul hk))
+    have hk' := hk.inv₀ fun a => ofReal_ne_zero.2 (Real.sqrt_pos.2 (weberK_pos a)).ne'
+    exact Continuous.mul (by fun_prop) (hk'.add (by fun_prop))
   -- the squares agree everywhere, and at `a = 0` both real parts are positive
   have h0 : rotatedU 0 = rotatedW 0 := by
     refine (sq_eq_sq_iff_eq_or_eq_neg.1 (rotatedU_sq 0)).resolve_right fun h => ?_
