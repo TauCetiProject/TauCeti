@@ -597,15 +597,15 @@ variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [O
 strongly adapted. -/
 theorem posVariationProcess (hA : StronglyAdapted ℱ A) (hc : ∀ ω, IsRightContinuous (A · ω)) :
     StronglyAdapted ℱ (TauCeti.posVariationProcess A) := fun t ↦
-  ((((hA.variationProcess hc) t).add
-    ((hA t).sub ((hA ⊥).mono (ℱ.mono bot_le)))).measurable.div_const 2).stronglyMeasurable
+  ((hA.variationProcess hc t).add ((hA t).sub (hA.stronglyMeasurable_le bot_le))).div
+    stronglyMeasurable_const
 
 /-- The negative variation process of a strongly adapted process with right-continuous paths is
 strongly adapted. -/
 theorem negVariationProcess (hA : StronglyAdapted ℱ A) (hc : ∀ ω, IsRightContinuous (A · ω)) :
     StronglyAdapted ℱ (TauCeti.negVariationProcess A) := fun t ↦
-  ((((hA.variationProcess hc) t).sub
-    ((hA t).sub ((hA ⊥).mono (ℱ.mono bot_le)))).measurable.div_const 2).stronglyMeasurable
+  ((hA.variationProcess hc t).sub ((hA t).sub (hA.stronglyMeasurable_le bot_le))).div
+    stronglyMeasurable_const
 
 /-- The positive variation process of a strongly adapted process with continuous paths of locally
 bounded variation that take the same value at `s` and `t` whenever `t` covers `s` is predictable.
