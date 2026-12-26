@@ -42,6 +42,7 @@ semidirect product `G(A) ⋊ Θ`.
   nilpotent cone have locally nilpotent left-invariant vector fields.
 * `TauCeti.nilpotentConeExp`: the exponential on the nilpotent cone.
 * `TauCeti.nilpotentConeExp_add_smul`: the additive law on a line of the cone.
+* `TauCeti.nilpotentConeExp_nsmul`: `exp (n • z) = (exp z) ^ n`.
 * `TauCeti.nilpotentConeExp_neg` and `TauCeti.nilpotentConeExp_neg_smul`: `exp (-z) = (exp z)⁻¹`.
 * `TauCeti.nilpotentConeExp_inj`: the exponential is injective.
 * `TauCeti.nilpotentConeExp_endOfPoint`: equivariance for the adjoint action.
@@ -260,6 +261,14 @@ theorem nilpotentConeExp_zero :
     nilpotentConeExp 0 (zero_mem_nilpotentConePoints k H A) = 1 := by
   let := ratAlgebraTensorProduct (k := k) (H := H) (A := A)
   simp only [nilpotentConeExp_eq_expValuePoint, map_zero, Bialgebra.expValuePoint_zero]
+
+/-- **The exponential of a natural multiple** is a power: `exp (n • z) = (exp z) ^ n`. -/
+@[simp]
+theorem nilpotentConeExp_nsmul {z : A ⊗[k] 𝔤} (hz : z ∈ nilpotentConePoints k H A) (n : ℕ) :
+    nilpotentConeExp (n • z) (nsmul_mem_nilpotentConePoints n hz) = nilpotentConeExp z hz ^ n := by
+  let := ratAlgebraTensorProduct (k := k) (H := H) (A := A)
+  simp only [nilpotentConeExp_eq_expValuePoint, map_nsmul]
+  exact Bialgebra.expValuePoint_nsmul _ n _
 
 /-- **The exponential of the opposite vector** is the inverse point: `exp (-z) = (exp z)⁻¹`. -/
 @[simp]

@@ -45,6 +45,9 @@ the logarithm on the unipotent cone of `GL_n`.
 * `TauCeti.expValuePoint_mem_unipotentConePoints_iff`: for a linearly reductive group, only the
   points of the nilpotent cone have their exponential in the unipotent cone.
 * `TauCeti.nilpotentConeExpEquiv`: the exponential as a bijection on points.
+* `TauCeti.nilpotentConeExpEquiv_symm_pow`, `TauCeti.nilpotentConeExpEquiv_symm_inv` and
+  `TauCeti.nilpotentConeExpEquiv_symm_one`: `log (g ^ n) = n • log g`, `log g⁻¹ = -log g` and
+  `log 1 = 0`.
 * `TauCeti.baseChange_dualCotangentMap_nilpotentConeExpEquiv_symm`: the logarithm is natural in the
   group.
 * `AlgHom.rTensor_nilpotentConeExpEquiv_symm`: the logarithm is natural in the coefficient algebra.
@@ -173,6 +176,34 @@ theorem nilpotentConeExpEquiv_symm_nilpotentConeExp
     (nilpotentConeExpEquiv A hH).symm
         ⟨nilpotentConeExp z hz, nilpotentConeExp_mem_unipotentConePoints hz⟩ = ⟨z, hz⟩ :=
   (Equiv.symm_apply_eq _).mpr (Subtype.ext (coe_nilpotentConeExpEquiv_apply hH ⟨z, hz⟩).symm)
+
+variable (A) in
+/-- The logarithm of the identity is the origin: `log 1 = 0`. -/
+@[simp]
+theorem nilpotentConeExpEquiv_symm_one (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) :
+    (nilpotentConeExpEquiv A hH).symm ⟨1, HopfAlgebra.one_mem_unipotentConePoints k H A⟩ =
+      ⟨0, zero_mem_nilpotentConePoints k H A⟩ :=
+  (Equiv.symm_apply_eq _).mpr (Subtype.ext (by simp))
+
+/-- **The logarithm of a power** of a point `g` of the unipotent cone: `log (g ^ n) = n • log g`. -/
+@[simp]
+theorem nilpotentConeExpEquiv_symm_pow (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
+    (g : HopfAlgebra.unipotentConePoints k H A) (n : ℕ) :
+    (nilpotentConeExpEquiv A hH).symm
+        ⟨g.val ^ n, HopfAlgebra.pow_mem_unipotentConePoints g.property n⟩ =
+      ⟨n • ((nilpotentConeExpEquiv A hH).symm g).val,
+        nsmul_mem_nilpotentConePoints n (Subtype.property _)⟩ :=
+  (Equiv.symm_apply_eq _).mpr (Subtype.ext (by simp [nilpotentConeExp_nsmul (Subtype.property _)]))
+
+/-- **The logarithm of the inverse** of a point `g` of the unipotent cone: `log g⁻¹ = -log g`. -/
+@[simp]
+theorem nilpotentConeExpEquiv_symm_inv (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
+    (g : HopfAlgebra.unipotentConePoints k H A) :
+    (nilpotentConeExpEquiv A hH).symm
+        ⟨g.val⁻¹, HopfAlgebra.inv_mem_unipotentConePoints_iff.mpr g.property⟩ =
+      ⟨-((nilpotentConeExpEquiv A hH).symm g).val,
+        neg_mem_nilpotentConePoints_iff.mpr (Subtype.property _)⟩ :=
+  (Equiv.symm_apply_eq _).mpr (Subtype.ext (by simp))
 
 /-- **The logarithm on the unipotent cone is natural in the group.** Let `f : G → G'` be a
 homomorphism of linearly reductive groups, for instance a closed embedding in `GL_n`. For a point

@@ -47,6 +47,7 @@ arbitrary, and the condition is on `d` alone.
 * `TauCeti.Bialgebra.expValuePoint_add_of_lie_eq_zero` and
   `TauCeti.Bialgebra.expValuePoint_add_smul`: the additive law for commuting tangent vectors, and on
   a line.
+* `TauCeti.Bialgebra.expValuePoint_nsmul`: `exp (n • d) = (exp d) ^ n`.
 * `TauCeti.Bialgebra.expValuePoint_neg`: `exp (-d) = (exp d)⁻¹`.
 * `BialgHom.mapDomain_expValuePoint` and `AlgHom.mapValue_expValuePoint`: naturality.
 * `TauCeti.Bialgebra.expValuePoint_adDerivation`: equivariance for the adjoint action.
@@ -125,6 +126,15 @@ theorem expValuePoint_zero (h0) :
   apply (AlgHom.baseChangePointsMulEquiv (k := R) (K := A) (A := H) (R := A)).injective
   rw [baseChangePointsMulEquiv_expValuePoint, map_one]
   simp only [map_zero, expPoint_zero, toConv_counitAlgHom]
+
+/-- **The exponential of a natural multiple** of a tangent vector is a power of the exponential:
+`exp (n • d) = (exp d) ^ n`. -/
+theorem expValuePoint_nsmul (n : ℕ) (hn) :
+    expValuePoint (n • d) hn = expValuePoint d hd ^ n := by
+  apply (AlgHom.baseChangePointsMulEquiv (k := R) (K := A) (A := H) (R := A)).injective
+  rw [baseChangePointsMulEquiv_expValuePoint, map_pow, baseChangePointsMulEquiv_expValuePoint]
+  simp only [map_nsmul]
+  exact toConv_expPoint_nsmul _ hd n _
 
 /-- **The exponential is injective** on the tangent vectors with locally nilpotent vector field. -/
 @[simp]

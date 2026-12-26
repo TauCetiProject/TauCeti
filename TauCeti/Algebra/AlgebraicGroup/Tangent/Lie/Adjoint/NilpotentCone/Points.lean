@@ -41,7 +41,8 @@ scales it by the order `q` of the residue field.
 * `TauCeti.mem_nilpotentConePoints_iff_homogeneous`: it is enough to test the homogeneous invariant
   polynomials of positive degree.
 * `TauCeti.zero_mem_nilpotentConePoints`, `TauCeti.smul_mem_nilpotentConePoints`,
-  `TauCeti.neg_mem_nilpotentConePoints_iff`: the points are a cone, stable under negation.
+  `TauCeti.nsmul_mem_nilpotentConePoints`, `TauCeti.neg_mem_nilpotentConePoints_iff`: the points are
+  a cone, stable under natural multiples and negation.
 * `AlgHom.rTensor_mem_nilpotentConePoints`: functoriality in the algebra `A`.
 * `TauCeti.rTensor_genericNilpotentConePoint`: every point is a specialization of the universal
   point.
@@ -119,6 +120,12 @@ theorem smul_mem_nilpotentConePoints (a : A) {z : A ⊗[k] 𝔤}
   intro n hn p hp hpn
   rw [map_smul, SymmetricAlgebra.lift_smul_of_mem_homogeneousSubmodule k _ _ a hpn,
     hz n hn p hp hpn, smul_zero]
+
+/-- The nilpotent cone is stable under natural multiples. -/
+theorem nsmul_mem_nilpotentConePoints (n : ℕ) {z : A ⊗[k] 𝔤}
+    (hz : z ∈ nilpotentConePoints k H A) : n • z ∈ nilpotentConePoints k H A := by
+  rw [← Nat.cast_smul_eq_nsmul A n z]
+  exact smul_mem_nilpotentConePoints _ hz
 
 /-- The nilpotent cone is stable under negation. -/
 @[simp]
