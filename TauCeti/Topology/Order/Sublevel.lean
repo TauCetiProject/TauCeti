@@ -17,6 +17,7 @@ public import TauCeti.Topology.Category.TopPair
 import TauCeti.Analysis.SpecialFunctions.BarTent
 import Mathlib.Tactic.Linarith
 import TauCeti.Dynamics.Flow.Basic
+import TauCeti.Topology.Frontier
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Coherent
 import Mathlib.Topology.Semicontinuity.Basic
@@ -43,8 +44,9 @@ through a point `y` close to `x`, on which `f` stays at most `f y`, lies in `U`
 dynamical system along which `f` does not increase are such sets, so this is the topological core
 of Lyapunov stability.
 
-Every preconnected set joining a strict local minimum to another given point must reach a
-uniformly higher value along the way (`TauCeti.exists_gt_forall_isPreconnected_exists_le`).
+Under the same assumptions, if the minimum value is not maximal in the codomain, every preconnected
+set joining `x` to another given point must reach a uniformly higher value along the way
+(`TauCeti.exists_gt_forall_isPreconnected_exists_le`).
 
 Conversely, restricting a function to a set `S` which is not closed can destroy compactness of
 sublevels: if `S` accumulates at a point `p ∉ S` with `f p < r`, then `{x ∈ S | f x ≤ r}` is not
@@ -185,16 +187,12 @@ private theorem exists_mem_nhds_forall_isPreconnected_subset_of_strictLocalMin {
   obtain ⟨K, hK, hxK, hKsub⟩ := exists_compact_subset isOpen_interior
     (mem_interior_iff_mem_nhds.2 (inter_mem (inter_mem hs hU) hmin))
   have hKsub' := hKsub.trans interior_subset
-  -- A preconnected set missing the rim lies in the open set `interior K` or in the open set `Kᶜ`.
+  -- The rim is the frontier of `K`, so a preconnected set meeting `K` and missing it lies in `K`.
   have hrim (S : Set X) (hS : IsPreconnected S) (hmeet : (S ∩ interior K).Nonempty)
-      (hSK : ∀ z ∈ S, z ∉ K \ interior K) : S ⊆ U := by
-    have hSK' : S ⊆ interior K ∪ Kᶜ := fun z hz ↦ by
-      by_contra h
-      simp only [mem_union, mem_compl_iff, not_or, not_not] at h
-      exact hSK z hz ⟨h.2, h.1⟩
-    exact (hS.subset_left_of_subset_union isOpen_interior hK.isClosed.isOpen_compl
-      (disjoint_compl_right.mono_left interior_subset) hSK' hmeet).trans
-        (interior_subset.trans fun z hz ↦ (hKsub' hz).1.2)
+      (hSK : ∀ z ∈ S, z ∉ K \ interior K) : S ⊆ U :=
+    (hS.subset_of_disjoint_frontier (hK.isClosed.frontier_eq ▸ disjoint_left.2 hSK)
+      (hmeet.mono (inter_subset_inter_right _ interior_subset))).trans
+        fun z hz ↦ (hKsub' hz).1.2
   refine ⟨interior K, isOpen_interior.mem_nhds hxK, ?_⟩
   obtain hR | hR := (K \ interior K).eq_empty_or_nonempty
   · exact .inl fun S hS hmeet ↦ hrim S hS hmeet fun z _ ↦ hR ▸ notMem_empty z
@@ -205,10 +203,11 @@ private theorem exists_mem_nhds_forall_isPreconnected_subset_of_strictLocalMin {
     hrim S hS hmeet fun z hz hzR ↦ (hSc z hz).not_ge (hmin₀ hzR)⟩
 
 open Filter Topology in
-/-- A strict local minimum `x` of a function continuous near it is enclosed by a ring of
-higher values. Every preconnected set from `x` to a distinct point `y` reaches a value at least
-`μ` for some `μ > g x` depending on `x` and `y`. The value `g x` must not be maximal among all
-values, since otherwise there is no such `μ`; this can only happen when `x` is isolated. -/
+/-- Let `x` be a strict local minimum of a function `g : X → β` on a locally compact Hausdorff
+space, continuous near `x`, such that `g x` is not a maximal element of the codomain `β`. Then `x`
+is enclosed by a ring of higher values: for every point `y ≠ x` there is `μ > g x` such that every
+preconnected set containing `x` and `y` contains a point where `μ ≤ g`. If `g x` is maximal in `β`,
+there is no `μ > g x`; this can only happen when `x` is isolated. -/
 theorem exists_gt_forall_isPreconnected_exists_le {X β : Type*} [TopologicalSpace X]
     [T2Space X] [LocallyCompactSpace X] [LinearOrder β] [TopologicalSpace β]
     [ClosedIicTopology β] {g : X → β} {x y : X} {s : Set X}
