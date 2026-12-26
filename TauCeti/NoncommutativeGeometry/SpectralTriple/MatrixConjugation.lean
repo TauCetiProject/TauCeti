@@ -13,7 +13,10 @@ import Mathlib.Data.Matrix.Basis
 /-!
 # Coordinate conjugation and fixed matrices
 
-On the defining representation of a full matrix algebra, coordinate conjugation with
+`exists_mul_notMem_fixedSubmodule` gives a faithful real spectral triple in every finite
+dimension at least two for which the fixed elements are not closed under multiplication.
+
+The example uses the defining representation of a full matrix algebra. Coordinate conjugation with
 zero Dirac operator gives a real structure of KO-dimension one. Its opposite action is
 transpose. Already in dimension two, the symmetric matrices fail to be a subalgebra,
 so the real-structure signs alone do not ensure multiplicative closure of fixed elements.
@@ -25,12 +28,15 @@ open Matrix MulOpposite
 
 namespace TauCeti.SpectralTriple.RealStructure
 
-/-- A faithful finite real triple with two fixed elements whose product is not fixed.
-The obstruction is visible on the projection onto one coordinate and a swap on a two-plane. -/
+/-- For every finite index type `ι` with at least two elements, `Matrix ι ι ℂ` admits a faithful
+spectral triple on `EuclideanSpace ℂ ι` with a real structure of KO-dimension one and two fixed
+elements whose product is not fixed. -/
 theorem exists_mul_notMem_fixedSubmodule (ι : Type*) [Fintype ι] [DecidableEq ι] [Nontrivial ι] :
     ∃ (S : SpectralTriple (Matrix ι ι ℂ) (EuclideanSpace ℂ ι))
       (R : S.RealStructure 1), Function.Injective S.rep ∧
-        ∃ a ∈ R.fixedSubmodule, ∃ b ∈ R.fixedSubmodule, a * b ∉ R.fixedSubmodule := by
+        ∃ a ∈ R.antiunitary.fixedSubmodule S.rep,
+          ∃ b ∈ R.antiunitary.fixedSubmodule S.rep,
+            a * b ∉ R.antiunitary.fixedSubmodule S.rep := by
   let π := (toEuclideanCLM (n := ι) (𝕜 := ℂ)).toStarAlgHom
   let e := EuclideanSpace.basisFun ι ℂ
   let S := SpectralTriple.ofFiniteDimensional π 0 (IsSelfAdjoint.zero _)
@@ -44,8 +50,9 @@ theorem exists_mul_notMem_fixedSubmodule (ι : Type*) [Fintype ι] [DecidableEq 
     ext x i
     simp [R, S, π, e, LinearIsometryEquiv.oppositeRep_apply_apply, ← map_star,
       mulVec, dotProduct, Matrix.star_eq_conjTranspose]
-  have hfix (M : Matrix ι ι ℂ) : M ∈ R.fixedSubmodule ↔ Mᵀ = M := by
-    rw [mem_fixedSubmodule_iff, htr, hπ.eq_iff]
+  have hfix (M : Matrix ι ι ℂ) : M ∈ R.antiunitary.fixedSubmodule S.rep ↔ Mᵀ = M := by
+    rw [LinearIsometryEquiv.mem_fixedSubmodule_iff, htr, hπ.eq_iff]
+  -- Take a coordinate projection and the swap on a two-dimensional coordinate plane.
   obtain ⟨i, j, hij⟩ := exists_pair_ne ι
   refine ⟨S, R, hπ, single i i 1, (hfix _).mpr ?_, single i j 1 + single j i 1,
     (hfix _).mpr ?_, ?_⟩
