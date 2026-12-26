@@ -540,10 +540,8 @@ theorem uniformity_eq_productNormOfNormSmulLe :
 actions, retaining its additive group, uniformity and topology definitionally. -/
 noncomputable abbrev productNormedAddCommGroupOfNormSmulLe :
     NormedAddCommGroup (CompletedTensor A V W) :=
-  let N := productNormOfNormSmulLe hV hW
-  { N.toNormedAddCommGroup with
-    toMetricSpace := N.toNormedAddCommGroup.toMetricSpace.replaceUniformity
-      (uniformity_eq_productNormOfNormSmulLe hV hW) }
+  (productNormOfNormSmulLe hV hW).toNormedAddCommGroupOfUniformity
+    (uniformity_eq_productNormOfNormSmulLe hV hW)
 
 /-- The norm of `productNormedAddCommGroupOfNormSmulLe` is
 `productSeminormOfUniformContinuous`. -/
@@ -610,10 +608,7 @@ variable (A V W) in
 actions, retaining its additive group, uniformity and topology definitionally. -/
 noncomputable abbrev productNormedAddCommGroup :
     NormedAddCommGroup (CompletedTensor A V W) :=
-  let N := productNorm A V W
-  { N.toNormedAddCommGroup with
-    toMetricSpace := N.toNormedAddCommGroup.toMetricSpace.replaceUniformity
-      (uniformity_eq_productNorm A V W) }
+  (productNorm A V W).toNormedAddCommGroupOfUniformity (uniformity_eq_productNorm A V W)
 
 /-- The norm of `productNormedAddCommGroup` is `CompletedTensor.productSeminorm A V W`. -/
 @[simp]

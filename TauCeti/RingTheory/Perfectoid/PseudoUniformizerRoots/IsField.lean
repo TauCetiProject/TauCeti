@@ -269,9 +269,10 @@ namespace TauCeti.Perfectoid
 
 /-- **Kedlaya's theorem in characteristic `p`**: the topology of a perfectoid Tate ring of
 characteristic `p` whose underlying ring is a field is defined by a nontrivial nonarchimedean
-absolute value. The absolute value is the spectral gauge of any pseudouniformiser with
-compatible `p`-power roots (Kedlaya, *On commutative nonarchimedean Banach fields*, Theorem 4.2,
-characteristic `p` case of the proof). -/
+absolute value (Kedlaya, *On commutative nonarchimedean Banach fields*, Theorem 4.2,
+characteristic `p` case of the proof). For an explicit such absolute value, the spectral gauge
+of a pseudouniformiser with compatible `p`-power roots is multiplicative by
+`PseudoUniformizerRoots.gauge_mul`. -/
 theorem exists_absoluteValue_of_isField_of_charP (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R]
     [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R] [IsTateRing R] [CompleteSpace R]
     [T2Space R] [IsPerfectoidTateRing p R] [CharP R p] (hR : IsField R) :
