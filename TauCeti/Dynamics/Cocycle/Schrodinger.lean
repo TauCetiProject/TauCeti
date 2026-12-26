@@ -24,7 +24,6 @@ Schrödinger cocycle.
 
 * `TauCeti.schrodingerGenerator v E`: the transfer matrix `A_E`, the generator of the Schrödinger
   cocycle `TauCeti.cocycle (schrodingerGenerator v E) T`.
-* `lp.orbitPotential v T x`: the bounded potential `n ↦ v (T^n x)` along the orbit of `x`.
 
 ## Main results
 
@@ -33,6 +32,8 @@ Schrödinger cocycle.
   `(u_{n+1}, u_n) = A_E(n) (u_n, u_{n-1})` for all `n : ℤ`.
 * `TauCeti.cocycle_schrodingerGenerator_mulVec`: the cocycle carries the initial values
   `(u_0, u_{-1})` of a solution of `H u = E u` to `(u_n, u_{n-1})`.
+* `TauCeti.iUnion_spectrum_discreteSchrodingerCLM_orbit_subset`: for bounded real `v`, the spectra
+  on `ℓ²(ℤ, ℂ)` along all orbits lie in `[-2 - ‖v‖, 2 + ‖v‖]`.
 
 ## References
 
@@ -108,59 +109,20 @@ theorem cocycle_schrodingerGenerator_mulVec
 
 end Recurrence
 
-end TauCeti
-
 /-! ### Potentials along an orbit -/
-
-section Orbit
-
-namespace lp
-
-variable {Ω E : Type*} [NormedAddCommGroup E]
-
-/-- The bounded potential `n ↦ v (T^n x)` obtained from a bounded function `v` on `Ω` along the
-two-sided orbit of `x` under the permutation `T`. -/
-def orbitPotential (v : ℓ^∞(Ω, E)) (T : Equiv.Perm Ω) (x : Ω) : ℓ^∞(ℤ, E) :=
-  ⟨fun n ↦ v ((T ^ n) x), memℓp_infty_iff.2 ⟨‖v‖, by
-    rintro _ ⟨n, rfl⟩
-    exact lp.norm_apply_le_norm ENNReal.top_ne_zero v _⟩⟩
-
-/-- The underlying function of the bounded potential along an orbit. -/
-@[simp]
-theorem coeFn_orbitPotential (v : ℓ^∞(Ω, E)) (T : Equiv.Perm Ω) (x : Ω) :
-    ⇑(orbitPotential v T x) = fun n ↦ v ((T ^ n) x) :=
-  (rfl)
-
-/-- The values of the potential along an orbit. -/
-@[simp]
-theorem orbitPotential_apply (v : ℓ^∞(Ω, E)) (T : Equiv.Perm Ω) (x : Ω) (n : ℤ) :
-    orbitPotential v T x n = v ((T ^ n) x) :=
-  (rfl)
-
-/-- The potential along an orbit is bounded by the supremum norm of `v`. -/
-theorem norm_orbitPotential_le (v : ℓ^∞(Ω, E)) (T : Equiv.Perm Ω) (x : Ω) :
-    ‖orbitPotential v T x‖ ≤ ‖v‖ :=
-  lp.norm_le_of_forall_le (norm_nonneg v) fun _ ↦
-    lp.norm_apply_le_norm ENNReal.top_ne_zero v _
-
-end lp
-
-namespace TauCeti
 
 variable {Ω : Type*}
 
 /-- For a bounded real potential `v` on `Ω`, the spectra on `ℓ²(ℤ, ℂ)` of the discrete Schrödinger
 operators along all orbits of `T` lie in the one interval `[-2 - ‖v‖, 2 + ‖v‖]`. -/
-theorem iUnion_spectrum_discreteSchrodingerCLM_orbitPotential_subset {v : ℓ^∞(Ω, ℂ)}
+theorem iUnion_spectrum_discreteSchrodingerCLM_orbit_subset {v : ℓ^∞(Ω, ℂ)}
     (hv : ∀ x, star (v x) = v x) (T : Equiv.Perm Ω) :
-    ⋃ x, spectrum ℂ (discreteSchrodingerCLM 2 (v.orbitPotential T x)) ⊆
+    ⋃ x, spectrum ℂ (discreteSchrodingerCLM 2 (v.compInfty fun n : ℤ ↦ (T ^ n) x)) ⊆
       Complex.ofReal '' Set.Icc (-2 - ‖v‖) (2 + ‖v‖) := by
   refine Set.iUnion_subset fun x ↦
     (spectrum_discreteSchrodingerCLM_subset fun n ↦ ?_).trans (Set.image_mono ?_)
-  · rw [lp.orbitPotential_apply, hv]
-  · have := v.norm_orbitPotential_le T x
+  · rw [lp.compInfty_apply, hv]
+  · have := v.norm_compInfty_le fun n : ℤ ↦ (T ^ n) x
     exact Set.Icc_subset_Icc (by linarith) (by linarith)
 
 end TauCeti
-
-end Orbit

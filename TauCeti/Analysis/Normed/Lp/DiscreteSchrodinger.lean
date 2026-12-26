@@ -20,8 +20,8 @@ The discrete Schrödinger operator with potential `V : ℤ → R` acts on sequen
 `(H u)_n = u_{n+1} + u_{n-1} + V_n u_n`.
 
 For a bounded potential, `H` is a bounded operator on `ℓ^p(ℤ, 𝕜)`, `1 ≤ p ≤ ∞`, of norm at most
-`2 + ‖V‖`. On `ℓ²(ℤ, 𝕜)` it is self-adjoint exactly when the potential is real, and then its
-spectrum over `ℂ` lies in the real interval `[-2 - ‖V‖, 2 + ‖V‖]`.
+`2 + ‖V‖`. On `ℓ²(ℤ, 𝕜)` it is self-adjoint exactly when the potential is real. For a real
+potential, its spectrum on `ℓ²(ℤ, ℂ)` lies in the real interval `[-2 - ‖V‖, 2 + ‖V‖]`.
 
 ## Main definitions
 
@@ -34,8 +34,8 @@ spectrum over `ℂ` lies in the real interval `[-2 - ‖V‖, 2 + ‖V‖]`.
 * `TauCeti.norm_discreteSchrodingerCLM_le`: the bound `‖H‖ ≤ 2 + ‖V‖`.
 * `TauCeti.isSelfAdjoint_discreteSchrodingerCLM_iff`: `H` is self-adjoint on `ℓ²(ℤ, 𝕜)` if and only
   if the potential is real.
-* `TauCeti.spectrum_discreteSchrodingerCLM_subset`: the spectrum for a real potential lies in
-  `[-2 - ‖V‖, 2 + ‖V‖]`.
+* `TauCeti.spectrum_discreteSchrodingerCLM_subset`: for a real potential, the spectrum on
+  `ℓ²(ℤ, ℂ)` lies in `[-2 - ‖V‖, 2 + ‖V‖]`.
 
 ## References
 
