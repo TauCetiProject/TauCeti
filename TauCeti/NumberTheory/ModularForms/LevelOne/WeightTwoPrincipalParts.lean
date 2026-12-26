@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Derivative
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 
+import Mathlib.RingTheory.HahnSeries.Valuation
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.NumberTheory.ModularForms.RamanujanFormula
@@ -164,7 +165,8 @@ private theorem laurentQExpansion_orderTop_leadingCoeff_of_ne_zero
     simp
   · rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hf,
       HahnSeries.leadingCoeff_eq, PowerSeries.order_coe, ho]
-    simpa only [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hf] using
+    simpa only [ENat.toNat_zero, Nat.cast_zero,
+      TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hf] using
       TauCeti.UpperHalfPlane.laurentQExpansion_coeff_zero_of_analyticAt hf
 
 private theorem laurentQExpansion_E₄_orderTop_leadingCoeff :
@@ -189,17 +191,21 @@ private theorem laurentQExpansion_E₆_orderTop_leadingCoeff :
 
 private theorem order_laurentQExpansion_discriminant :
     (TauCeti.UpperHalfPlane.laurentQExpansion 1 _root_.ModularForm.discriminant).order = 1 := by
-  rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt
-    (TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1)),
+  have hΔ : AnalyticAt ℂ (cuspFunction 1 _root_.ModularForm.discriminant) 0 := by
+    simpa only [Nat.cast_one] using
+      (TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1))
+  rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ,
     PowerSeries.order_coe, qExpansion_natCast_discriminant_order]
   norm_num
 
 private theorem leadingCoeff_laurentQExpansion_discriminant :
     (TauCeti.UpperHalfPlane.laurentQExpansion 1
       _root_.ModularForm.discriminant).leadingCoeff = 1 := by
+  have hΔ : AnalyticAt ℂ (cuspFunction 1 _root_.ModularForm.discriminant) 0 := by
+    simpa only [Nat.cast_one] using
+      (TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1))
   rw [HahnSeries.leadingCoeff_eq, order_laurentQExpansion_discriminant,
-    TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt
-      (TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1))]
+    TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ]
   simpa using qExpansion_natCast_discriminant_coeff_self (N := 1)
 
 private theorem orderTop_laurentQExpansion_discriminant_inv :
@@ -220,18 +226,23 @@ private theorem laurentQExpansion_weightTwoSeed :
         TauCeti.UpperHalfPlane.laurentQExpansion 1 _root_.ModularForm.E₆ *
           (TauCeti.UpperHalfPlane.laurentQExpansion 1
             _root_.ModularForm.discriminant)⁻¹ := by
-  have h4 := (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₄
-    one_pos one_mem_strictPeriods_SL).meromorphicAt
-  have h6 := (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₆
-    one_pos one_mem_strictPeriods_SL).meromorphicAt
-  have hΔ := (TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1)).meromorphicAt
+  have h4 : MeromorphicAt (cuspFunction 1 ⇑(_root_.ModularForm.E₄)) 0 :=
+    (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₄
+      one_pos one_mem_strictPeriods_SL).meromorphicAt
+  have h6 : MeromorphicAt (cuspFunction 1 ⇑(_root_.ModularForm.E₆)) 0 :=
+    (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₆
+      one_pos one_mem_strictPeriods_SL).meromorphicAt
+  have hΔ : MeromorphicAt (cuspFunction 1 _root_.ModularForm.discriminant) 0 := by
+    simpa only [Nat.cast_one] using
+      (TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1)).meromorphicAt
+  have h4p := TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pow h4 2
+  have h46 := TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_mul h4p h6
+  have hi := TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_inv hΔ
   rw [weightTwoSeed,
     TauCeti.UpperHalfPlane.laurentQExpansion_mul
-      (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_mul
-        (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pow h4 2) h6)
-      (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_inv hΔ),
-    TauCeti.UpperHalfPlane.laurentQExpansion_mul
-      (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pow h4 2) h6,
+      (f := ⇑(_root_.ModularForm.E₄) ^ 2 * ⇑(_root_.ModularForm.E₆))
+      (g := _root_.ModularForm.discriminant⁻¹) h46 hi,
+    TauCeti.UpperHalfPlane.laurentQExpansion_mul h4p h6,
     TauCeti.UpperHalfPlane.laurentQExpansion_pow h4,
     TauCeti.UpperHalfPlane.laurentQExpansion_inv hΔ]
 
@@ -318,7 +329,7 @@ theorem weightTwoPrincipalMatrix_apply (N : ℕ) (i r : Fin N) :
 theorem weightTwoPrincipalMatrix_isUpperTriangular (N : ℕ) :
     (weightTwoPrincipalMatrix N).IsUpperTriangular := by
   intro i r hri
-  rw [Fin.lt_def] at hri
+  simp only [id_eq, Fin.lt_def] at hri
   exact laurentQExpansion_weightTwoBasis_coeff_eq_zero_of_lt r (by
     push_cast
     omega)
@@ -334,7 +345,7 @@ theorem weightTwoPrincipalMatrix_isUpperTriangular (N : ℕ) :
 
 /-- The explicit inverse-matrix parameters realizing prescribed negative coefficients. -/
 noncomputable def weightTwoPrincipalParameters (N : ℕ) (c : Fin N → ℂ) : Fin N → ℂ :=
-  (weightTwoPrincipalMatrix N)⁻¹ *ᵥ c
+  Matrix.mulVec (weightTwoPrincipalMatrix N)⁻¹ c
 
 @[simp] theorem weightTwoPrincipalMatrix_mulVec_weightTwoPrincipalParameters
     (N : ℕ) (c : Fin N → ℂ) :
@@ -688,10 +699,16 @@ theorem exists_laurentQExpansion_weightTwoSeed_coeff_eq_intCast (n : ℤ) :
   have h6 := laurentQExpansion_mem_intRange_of_qExpansion
     (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₆ one_pos
       one_mem_strictPeriods_SL) ⟨_, qExpansion_E₆_eq.symm⟩
-  have hΔ := laurentQExpansion_discriminant_zpow_mem_range (N := 1) (-1)
-  simp only [zpow_neg_one] at hΔ
-  rw [TauCeti.UpperHalfPlane.laurentQExpansion_inv
-    (TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1)).meromorphicAt] at hΔ
+  have hΔ : TauCeti.UpperHalfPlane.laurentQExpansion 1
+      _root_.ModularForm.discriminant⁻¹ ∈
+      (HahnSeries.mapRingHom (Int.castRingHom ℂ) :
+        LaurentSeries ℤ →+* LaurentSeries ℂ).range := by
+    simpa only [Nat.cast_one, zpow_neg_one] using
+      (laurentQExpansion_discriminant_zpow_mem_range (N := 1) (-1))
+  have hm : MeromorphicAt (cuspFunction 1 _root_.ModularForm.discriminant) 0 := by
+    simpa only [Nat.cast_one] using
+      (TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1)).meromorphicAt
+  rw [TauCeti.UpperHalfPlane.laurentQExpansion_inv hm] at hΔ
   have hseed : TauCeti.UpperHalfPlane.laurentQExpansion 1 weightTwoSeed ∈
       (HahnSeries.mapRingHom (Int.castRingHom ℂ) :
         LaurentSeries ℤ →+* LaurentSeries ℂ).rangeS := by
