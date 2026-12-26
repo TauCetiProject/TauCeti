@@ -129,8 +129,7 @@ theorem eq_top_of_jonesWenzlHom_mem {I : MonoidalIdeal (TLCat R δ)} {n : ℕ}
     rw [MonoidalIdeal.eq_top_iff_id_tensorUnit_mem, tensorUnit_eq]
     rwa [jonesWenzlHom_zero] at hn
   | succ n ih =>
-    have h' : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qInt R δ k) := fun k hk ↦
-      h k (Finset.Icc_subset_Icc_right (Nat.le_succ _) hk)
+    have h' := isUnit_qInt_of_le (Nat.le_succ (n + 1)) h
     refine ih h' ?_
     have hmem := asHom_condExp_mem I (x := toTLAlg R δ (n + 1) (jonesWenzl δ (n + 1)))
       (by rwa [asHom_toTLAlg_jonesWenzl])
