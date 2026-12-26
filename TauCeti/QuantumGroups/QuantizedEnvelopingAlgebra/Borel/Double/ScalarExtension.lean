@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.ToralForm
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Double.Quotient
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ScalarExtension
 
@@ -16,7 +14,8 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ScalarExtension
 The torus-amalgamated double `TauCeti.QuantizedEnvelopingAlgebra.BorelDoubleQuotient` of the Borel
 subalgebras needs a toral bicharacter `β` on `Y` with
 `β(dᵢhᵢ, y) = β(y, dᵢhᵢ) = q^(-⟨αᵢ, y⟩)`. A toral form `B` of scale `N` gives the bicharacter
-`β(y, z) = t^(-B(y, z))` for a root `t` of `q` of order `N`, which the field `K` of the quantized
+`β(y, z) = t^(-B(y, z))` for a root `t` of `q` of order `N`
+(`TauCeti.CartanDatum.ToralForm.bichar_inv_simpleTorus_left`), which the field `K` of the quantized
 enveloping algebra `U_K` need not contain.
 
 Let `L` be a field extension of `K` over which there is such a `β`, for instance `L = k(t)` over
@@ -38,11 +37,6 @@ coefficients in `K` between these classes holds in the double exactly when it ho
   the isomorphism sends the image of `x ∈ U_K` in the double to `1 ⊗ x`.
 * `TauCeti.QuantizedEnvelopingAlgebra.toBorelDoubleQuotient_injective`: the map from `U_K` to the
   double is injective.
-* `TauCeti.CartanDatum.ToralForm.bichar_inv_simpleTorus_left`,
-  `TauCeti.CartanDatum.ToralForm.bichar_inv_simpleTorus_right`: the bicharacter `t^(-B(y, z))` has
-  the required values when `tᴺ = q`.
-* `TauCeti.CartanDatum.exists_bichar_simpleTorus_eq_zpow_neg`: over an algebraically closed field
-  there is a bicharacter with the required values, if there are finitely many simple roots.
 
 ## References
 
@@ -60,42 +54,6 @@ namespace TauCeti
 
 variable {ι X Y K L : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Field L]
   {D : CartanDatum ι X Y}
-
-/-! ### Toral bicharacters with the required values -/
-
-namespace CartanDatum
-
-namespace ToralForm
-
-variable (T : D.ToralForm) {q : K} {t : Kˣ}
-
-/-- For `β(y, z) = t^(-B(y, z))`, `β(dᵢhᵢ, y) = q^(-⟨αᵢ, y⟩)` when `tᴺ = q`. -/
-theorem bichar_inv_simpleTorus_left (ht : (t : K) ^ T.scale = q) (i : ι) (y : Y) :
-    T.bichar t⁻¹ (D.simpleTorus i) y = q ^ (-D.pairing (D.root i) y) := by
-  rw [T.bichar_simpleTorus_left rfl, Units.val_zpow_eq_zpow_val, Units.val_pow_eq_pow_val,
-    Units.val_inv_eq_inv_val, inv_pow, ht, inv_zpow, zpow_neg]
-
-/-- For `β(y, z) = t^(-B(y, z))`, `β(y, dᵢhᵢ) = q^(-⟨αᵢ, y⟩)` when `tᴺ = q`. -/
-theorem bichar_inv_simpleTorus_right (ht : (t : K) ^ T.scale = q) (i : ι) (y : Y) :
-    T.bichar t⁻¹ y (D.simpleTorus i) = q ^ (-D.pairing (D.root i) y) := by
-  rw [T.bichar_comm, T.bichar_inv_simpleTorus_left ht]
-
-end ToralForm
-
-variable (D) in
-/-- Over an algebraically closed field and for `q ≠ 0`, a Cartan datum with finitely many simple
-roots has a bicharacter `β` on `Y` with `β(dᵢhᵢ, y) = β(y, dᵢhᵢ) = q^(-⟨αᵢ, y⟩)`. -/
-theorem exists_bichar_simpleTorus_eq_zpow_neg [Finite ι] [IsAlgClosed K] {q : K} (hq : q ≠ 0) :
-    ∃ β : AddChar Y (AddChar Y K),
-      (∀ i y, β (D.simpleTorus i) y = q ^ (-D.pairing (D.root i) y)) ∧
-        ∀ i y, β y (D.simpleTorus i) = q ^ (-D.pairing (D.root i) y) := by
-  obtain ⟨T⟩ := D.instNonemptyToralForm
-  obtain ⟨t, ht⟩ := IsAlgClosed.exists_pow_nat_eq q T.scale_pos
-  have ht0 : t ≠ 0 := fun h ↦ hq (by rw [← ht, h, zero_pow T.scale_pos.ne'])
-  exact ⟨T.bichar (Units.mk0 t ht0)⁻¹, T.bichar_inv_simpleTorus_left ht,
-    T.bichar_inv_simpleTorus_right ht⟩
-
-end CartanDatum
 
 /-! ### The double over the extension -/
 
@@ -123,19 +81,26 @@ section Algebra
 
 variable [Algebra K L] (hq : algebraMap K L q = q')
 
+/-- The isomorphism is the isomorphism of the double with `U_L`, followed by that of `U_L` with
+`L ⊗[K] U_K`. -/
+theorem borelDoubleQuotientExtensionEquiv_apply (x : BorelDoubleQuotient hq' β hβl hβr) :
+    borelDoubleQuotientExtensionEquiv hq' β hβl hβr hq x =
+      (scalarExtensionEquiv hq).symm (borelDoubleQuotientEquiv hq' β hβl hβr x) :=
+  (rfl)
+
 /-- The isomorphism sends the class of `Eᵢ ⊗ 1` to `1 ⊗ Eᵢ`. -/
 @[simp]
 theorem borelDoubleQuotientExtensionEquiv_mk_includeA_e (i : ι) :
     borelDoubleQuotientExtensionEquiv hq' β hβl hβr hq
       (mkQ (incA ⟨e D q' i, e_mem_positiveBorel D q' i⟩)) = 1 ⊗ₜ e D q i := by
-  simp [borelDoubleQuotientExtensionEquiv]
+  simp [borelDoubleQuotientExtensionEquiv_apply]
 
 /-- The isomorphism sends the class of `1 ⊗ Fᵢ` to `1 ⊗ Fᵢ`. -/
 @[simp]
 theorem borelDoubleQuotientExtensionEquiv_mk_includeB_f (i : ι) :
     borelDoubleQuotientExtensionEquiv hq' β hβl hβr hq
       (mkQ (incB ⟨f D q' i, f_mem_negativeBorel D q' i⟩)) = 1 ⊗ₜ f D q i := by
-  simp [borelDoubleQuotientExtensionEquiv]
+  simp [borelDoubleQuotientExtensionEquiv_apply]
 
 /-- The isomorphism sends the class of `K_y ⊗ 1`, which is also that of `1 ⊗ K_y`
 (`borelDoubleQuotient_mk_includeB_k`), to `1 ⊗ K_y`. -/
@@ -143,7 +108,7 @@ theorem borelDoubleQuotientExtensionEquiv_mk_includeB_f (i : ι) :
 theorem borelDoubleQuotientExtensionEquiv_mk_includeA_k (y : Y) :
     borelDoubleQuotientExtensionEquiv hq' β hβl hβr hq
       (mkQ (incA ⟨k D q' y, k_mem_positiveBorel D q' y⟩)) = 1 ⊗ₜ k D q y := by
-  simp [borelDoubleQuotientExtensionEquiv]
+  simp [borelDoubleQuotientExtensionEquiv_apply]
 
 end Algebra
 
@@ -193,7 +158,17 @@ theorem borelDoubleQuotientExtensionEquiv_toBorelDoubleQuotient [Algebra K L]
     (hq : algebraMap K L q = q') (x : QuantizedEnvelopingAlgebra D q) :
     borelDoubleQuotientExtensionEquiv hq' β hβl hβr hq
       (toBorelDoubleQuotient hq' β hβl hβr (algebraMap K L) hq x) = 1 ⊗ₜ x := by
-  simp [toBorelDoubleQuotient_apply, borelDoubleQuotientExtensionEquiv]
+  simp [toBorelDoubleQuotient_apply, borelDoubleQuotientExtensionEquiv_apply]
+
+/-- The inverse of the isomorphism sends `c ⊗ x` to the multiple by `c` of the image of `x ∈ U_K` in
+the double. -/
+@[simp]
+theorem borelDoubleQuotientExtensionEquiv_symm_tmul [Algebra K L] (hq : algebraMap K L q = q')
+    (c : L) (x : QuantizedEnvelopingAlgebra D q) :
+    (borelDoubleQuotientExtensionEquiv hq' β hβl hβr hq).symm (c ⊗ₜ x) =
+      c • toBorelDoubleQuotient hq' β hβl hβr (algebraMap K L) hq x := by
+  rw [AlgEquiv.symm_apply_eq, map_smul, borelDoubleQuotientExtensionEquiv_toBorelDoubleQuotient,
+    TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 /-- **The relations of the double descend to `K`**: the homomorphism from `U_K` to the double over
 `L` is injective, so a relation with coefficients in `K` between the classes of the generators holds
