@@ -145,15 +145,13 @@ theorem exists_diffeomorph_comp_eq_and_mpullback_eq_of_comp_eq
   have hΨ : Manifold.IsSubmersion IZ IQ₂ ∞ (π₂ ∘ k) := by
     refine ((hπ₂.contMDiff.comp hk).isSubmersionOfComplement_of_surjective_mfderiv (by simp)
       fun z ↦ ?_).isSubmersion
-    rw [mfderiv_comp z ((hπ₂.contMDiff (k z)).mdifferentiableAt (by simp))
-      ((hk z).mdifferentiableAt (by simp)), ContinuousLinearMap.coe_comp]
-    exact (hπ₂.surjective_mfderiv (by simp) (k z)).comp <| surjective_mfderiv_of_comp_eq
-      ((hj z).mdifferentiableAt (by simp)) ((hk z).mdifferentiableAt (by simp))
-      (hi₁.contMDiff.mdifferentiableAt (by simp)) (hi₂.contMDiff.mdifferentiableAt (by simp))
-      ((hπ₁.contMDiff (j z)).mdifferentiableAt (by simp)) hik
-      (hi₁.isImmersion.mfderiv_injective (by simp) (j z))
-      (hi₂.isImmersion.mfderiv_injective (by simp) (k z))
-      (hπ₁.surjective_mfderiv (by simp) (j z)) (hkey z)
+    exact surjective_mfderiv_comp (hπ₂.surjective_mfderiv (by simp) (k z)) <|
+      MDifferentiableAt.surjective_mfderiv_of_comp_eventuallyEq
+        ((hj z).mdifferentiableAt (by simp)) ((hk z).mdifferentiableAt (by simp))
+        hik.eventuallyEq
+        (hi₁.isImmersion.mfderiv_injective (by simp) (j z))
+        (hi₂.isImmersion.mfderiv_injective (by simp) (k z))
+        (hπ₁.surjective_mfderiv (by simp) (j z)) (hkey z)
   obtain ⟨Φ, hΦ⟩ := hπ.exists_diffeomorph_comp_eq hπsurj hΨ hsurj hfib
   refine ⟨Φ, hΦ, mpullback_injective_of_surjective hπ.contMDiff hπsurj
     (hπ.surjective_mfderiv (by simp)) ?_⟩
