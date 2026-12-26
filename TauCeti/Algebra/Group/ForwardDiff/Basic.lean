@@ -52,6 +52,9 @@ an integer.
 
 * `TauCeti.fwdDiff_iter_comp_addMonoidHom`: the iterated difference of a function composed with
   an additive homomorphism is the iterated difference with the image step, composed likewise.
+* `TauCeti.fwdDiff_iter_comp_add_zsmul`: the iterated difference with step `1` of the restriction
+  `k ↦ f (x + k • h)` to a line is the restriction of the iterated difference with step `h`.
+* `TauCeti.fwdDiff_iter_smul_const`: iterated differences of `y ↦ f y • g` for a constant `g`.
 * `TauCeti.neg_one_pow_smul_fwdDiff_iter_succ`: a negative forward difference advances the
   alternating iterate by one step.
 * `TauCeti.neg_one_pow_smul_fwdDiff_iter_eq_alternating_sum`: the alternating iterate as a
@@ -73,6 +76,8 @@ an integer.
   differences at the input point only.
 * `TauCeti.sum_range_smul_fwdDiff`: summation by parts for the forward difference on
   `{0, …, n - 1}`.
+* `TauCeti.shift_eq_sum_fwdDiff_iter_of_fwdDiff_iter_eq_zero`: the Gregory–Newton formula with
+  `d + 1` terms for a function annihilated by `Δ^(d + 1)`.
 * `TauCeti.fwdDiff_iter_mul_eq_zero`: `Δᵐ⁺ⁿ (f g) = 0` when `Δᵐ f = 0` and `Δⁿ g = 0`.
 * `TauCeti.fwdDiffNilpotentSubring`: the subring of functions annihilated by some iterated
   forward difference.
@@ -116,6 +121,23 @@ theorem fwdDiff_iter_comp_addMonoidHom {M' : Type*} [AddCommMonoid M'] (φ : M �
       funext y
       simp only [fwdDiff, map_add]
     rw [Function.iterate_succ_apply, Function.iterate_succ_apply, hΔ, ih]
+
+/-- The iterated difference with step `1` of the restriction `k ↦ f (x + k • h)` of `f` to a line is
+the restriction of the iterated difference of `f` with step `h`. -/
+theorem fwdDiff_iter_comp_add_zsmul {A : Type*} [AddCommGroup A] (f : A → G) (x h : A) (m : ℕ) :
+    Δ_[1]^[m] (fun k : ℤ ↦ f (x + k • h)) = fun k ↦ Δ_[h]^[m] f (x + k • h) := by
+  ext k
+  simp [fwdDiff_iter_eq_sum_shift, add_zsmul, add_assoc]
+
+/-- For a scalar function `f` and a constant `g`, the iterated forward difference of `y ↦ f y • g`
+is `y ↦ Δ^n f y • g`. -/
+@[simp]
+theorem fwdDiff_iter_smul_const {R : Type*} [Ring R] [Module R G] (h : M) (f : M → R) (g : G)
+    (n : ℕ) : Δ_[h]^[n] (fun y ↦ f y • g) = fun y ↦ Δ_[h]^[n] f y • g := by
+  induction n generalizing f with
+  | zero => simp only [Function.iterate_zero, id_eq]
+  | succ n ih =>
+    simp only [Function.iterate_succ_apply, fwdDiff_smul_const, Pi.smul_def', ih]
 
 /-- Differencing once advances the alternating iterated forward difference by one step. -/
 theorem neg_one_pow_smul_fwdDiff_iter_succ (n : ℕ) (F : M → G) (s : M) :
@@ -289,6 +311,16 @@ theorem fwdDiff_iter_eq_zero_of_le {h : M} {f : M → G} {m n : ℕ} (hf : Δ_[h
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
   rw [add_comm, Function.iterate_add_apply, hf]
   exact Function.iterate_fixed (by ext; simp [fwdDiff]) k
+
+/-- **Truncated Gregory–Newton formula**: if `Δ_[h]^[d + 1]` annihilates `f`, then
+`f (y + n • h) = ∑ k ≤ d, (n choose k) • Δ_[h]^[k] f y` for every natural number `n`. -/
+theorem shift_eq_sum_fwdDiff_iter_of_fwdDiff_iter_eq_zero {h : M} {f : M → G} {d : ℕ}
+    (hf : Δ_[h]^[d + 1] f = 0) (n : ℕ) (y : M) :
+    f (y + n • h) = ∑ k ∈ Finset.range (d + 1), n.choose k • Δ_[h]^[k] f y := by
+  rw [shift_eq_sum_fwdDiff_iter h f n y]
+  refine Finset.sum_congr_of_eq_on_inter (fun k _ hk ↦ ?_) (fun k _ hk ↦ ?_) fun _ _ _ ↦ rfl
+  · rw [fwdDiff_iter_eq_zero_of_le hf (by simpa using hk), Pi.zero_apply, smul_zero]
+  · rw [Nat.choose_eq_zero_of_lt (by simpa using hk), zero_smul]
 
 /-- A function on `ℤ` that is annihilated by an iterated forward difference with step `1` and
 vanishes at every natural number vanishes everywhere. -/
@@ -522,13 +554,10 @@ theorem exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero {R : Type*} [Ring R]
         Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, mul_assoc,
         Ring.inverse_mul_cancel_left _ _
           (hd.natCast_factorial_of_le (by simpa using hj : j ≤ d)), nsmul_eq_mul, Nat.cast_comm]
-    have hn := shift_eq_sum_fwdDiff_iter 1 f n 0
+    have hn := TauCeti.shift_eq_sum_fwdDiff_iter_of_fwdDiff_iter_eq_zero h n 0
     rw [zero_add, smul_eq_mul, mul_one] at hn
     rw [eval_finsetSum, hn]
-    refine sum_congr_of_eq_on_inter (fun j _ hj ↦ ?_) (fun j hj hn ↦ ?_)
-      fun j _ hj ↦ (hterm j hj).symm
-    · rw [TauCeti.fwdDiff_iter_eq_zero_of_le h (by simpa using hj), Pi.zero_apply, smul_zero]
-    · rw [hterm j hj, Nat.choose_eq_zero_of_lt (by simpa using hn), zero_smul]
+    exact sum_congr rfl fun j hj ↦ (hterm j hj).symm
 
 /-- **A polynomial vanishing at `0, 1, …, natDegree p` is zero**, over any commutative ring
 without additive torsion, for example any `ℚ`-algebra (`HasUniqueDiv.of_module_rat`). The
