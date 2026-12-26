@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.Quasicategory.InnerFibration
+public import Mathlib.AlgebraicTopology.SimplicialSet.CompStruct
 public import Mathlib.AlgebraicTopology.SimplicialSet.KanComplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 
@@ -285,6 +286,49 @@ lemma ιSources_comp_opIso_inv :
   · simpa only [Category.assoc, coprod.braiding_hom, coprod.inr_desc_assoc, coprod.inl_map_assoc,
       inl_coprodComparison_assoc, ← Functor.map_comp, horn₂₀.inl_ιTargets,
       inr_ιSources_assoc] using h₂
+
+/-- The edge of the cospan `Λ[2, 2]` from `0` to `2`. -/
+noncomputable def edge₀₂ : (Λ[2, 2] : SSet.{u}).Edge
+    ((Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₀₂)) ((Λ[2, 2] : SSet.{u}).δ 0 (yonedaEquiv ι₀₂)) :=
+  Edge.mk (yonedaEquiv ι₀₂) rfl rfl
+
+/-- The edge of the cospan `Λ[2, 2]` from `1` to `2`. -/
+noncomputable def edge₁₂ : (Λ[2, 2] : SSet.{u}).Edge
+    ((Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₁₂)) ((Λ[2, 2] : SSet.{u}).δ 0 (yonedaEquiv ι₀₂)) :=
+  Edge.mk (yonedaEquiv ι₁₂) rfl (by
+    rw [← stdSimplex.yonedaEquiv_δ_comp, ← stdSimplex.yonedaEquiv_δ_comp, isPushout.w])
+
+@[simp]
+lemma edge₀₂_edge : edge₀₂.{u}.edge = yonedaEquiv ι₀₂ := (rfl)
+
+@[simp]
+lemma edge₁₂_edge : edge₁₂.{u}.edge = yonedaEquiv ι₁₂ := (rfl)
+
+/-- The vertices of the cospan `Λ[2, 2]` are its two sources and its target. -/
+lemma vertex_cases (k : (Λ[2, 2] : SSet.{u}) _⦋0⦌) :
+    k = (Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₀₂) ∨
+      k = (Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₁₂) ∨
+        k = (Λ[2, 2] : SSet.{u}).δ 0 (yonedaEquiv ι₀₂) := by
+  obtain ⟨i, hi⟩ := stdSimplex.obj₀Equiv.symm.surjective k.val
+  fin_cases i
+  · refine .inl (Subtype.ext (hi.symm.trans ?_))
+    ext t; fin_cases t; rfl
+  · refine .inr (.inl (Subtype.ext (hi.symm.trans ?_)))
+    ext t; fin_cases t; rfl
+  · refine .inr (.inr (Subtype.ext (hi.symm.trans ?_)))
+    ext t; fin_cases t; rfl
+
+/-- The source of the edge of the cospan from `0` to `2` is the vertex `0`. Not a `simp` lemma: the
+left side occurs in the type of `SSet.horn₂₂.edge₀₂`. -/
+lemma δ_one_yonedaEquiv_ι₀₂ : (Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₀₂) =
+    horn.const 0 2 0 (.op ⦋0⦌) := by
+  rw [← stdSimplex.yonedaEquiv_δ_comp, ← const_horn_const_zero, yonedaEquiv_const]
+
+/-- The source of the edge of the cospan from `1` to `2` is the vertex `1`. Not a `simp` lemma: the
+left side occurs in the type of `SSet.horn₂₂.edge₁₂`. -/
+lemma δ_one_yonedaEquiv_ι₁₂ : (Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₁₂) =
+    horn.const 0 2 1 (.op ⦋0⦌) := by
+  rw [← stdSimplex.yonedaEquiv_δ_comp, ← const_horn_const_one, yonedaEquiv_const]
 
 end horn₂₂
 

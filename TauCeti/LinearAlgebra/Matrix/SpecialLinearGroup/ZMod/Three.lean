@@ -57,6 +57,8 @@ theorem fails in this solvable group of order `24`.
 * `TauCeti.sl2ZModThreeQuaternionSubgroup_normal`,
   `TauCeti.conj_ne_and_ne_neg_of_notMem_sl2ZModThreeQuaternionSubgroup`: normality of the `Q₈`
   subgroup and outer conjugation action moving every order-four element across `±`-pairs.
+* `TauCeti.centralizer_sl2ZModThreeQuaternionSubgroup_le`: the `Q₈` subgroup contains its
+  centralizer.
 * `TauCeti.not_exists_isLocalComplement_center_sl2ZModThreeQuaternionSubgroup`,
   `TauCeti.not_exists_isComplement'_center_sl2_zmod_three`: `{±1}` has neither a local complement
   in the Sylow `2`-subgroup nor a complement in `SL(2, ZMod 3)`.
@@ -437,6 +439,17 @@ theorem conj_ne_and_ne_neg_of_notMem_sl2ZModThreeQuaternionSubgroup {g q : SL(2,
     rcases conj_eq_or_eq_neg_of_mem_quaternionSubgroup hTinvg hq with hh | hh <;> rw [hh] <;>
       (rcases mem_quaternionSubgroup_cases hq hq1 hqneg with
         rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+
+/-- `TauCeti.sl2ZModThreeQuaternionSubgroup` contains its centralizer in `SL(2, ZMod 3)`. -/
+theorem centralizer_sl2ZModThreeQuaternionSubgroup_le :
+    Subgroup.centralizer (sl2ZModThreeQuaternionSubgroup : Set SL(2, ZMod 3)) ≤
+      sl2ZModThreeQuaternionSubgroup := by
+  intro g hg
+  by_contra hgQ
+  refine (conj_ne_and_ne_neg_of_notMem_sl2ZModThreeQuaternionSubgroup hgQ
+    sl2ZModThreeI_mem_sl2ZModThreeQuaternionSubgroup (by decide) (by decide)).1 ?_
+  rw [← Subgroup.mem_centralizer_iff.1 hg _ sl2ZModThreeI_mem_sl2ZModThreeQuaternionSubgroup,
+    mul_inv_cancel_right]
 
 /-- The centre `{±1}` of `SL(2, ZMod 3)` has no local complement in the Sylow `2`-subgroup
 `sl2ZModThreeQuaternionSubgroup`. -/

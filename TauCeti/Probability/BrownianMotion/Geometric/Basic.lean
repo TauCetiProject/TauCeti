@@ -19,8 +19,9 @@ For a Brownian motion `W`, an initial value `s`, a drift `μ` and a volatility `
 
 (`TauCeti.Probability.geometricBrownianMotion s μ σ W`) is the explicit solution of the linear
 stochastic differential equation `dS_t = μ S_t dt + σ S_t dW_t` with constant coefficients. It is
-the stock price of the Black–Scholes market. This file develops it from its explicit formula; the
-statement that it solves the differential equation needs Itô calculus and is not proved here.
+the stock price of the Black–Scholes market. This file develops it from its explicit formula. If `W`
+is progressive with almost surely continuous paths, then it is a strong solution of the equation
+(`TauCeti.Probability.IsFilteredPreBrownianReal.isStrongSolution_geometricBrownianMotion`).
 
 The main tool is the factorisation `S_t = s e^{μ t} Z_t` through the exponential martingale
 `Z_t = exp (σ W_t - σ² t / 2)`, and more generally, for every real `q`,

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.NumberTheory.HeckeRing.GL2.Gamma1.CoprimeCosets
 public import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0.Basic
 import TauCeti.GroupTheory.Coset.RightCosetFamily
 import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.Diagonal.PrimeCosets
@@ -27,6 +28,10 @@ subgroup stable under `Matrix.SpecialLinearGroup.conjJ`.
 These are the coset arguments behind the Hecke operators on modular symbols; the slash on additive
 maps on the degree-zero divisors and the slash on functions on the cusps are both instances.
 
+## Main definitions
+
+* `HeckeRing.GL2.Sigma0.twistScale N p`: the element `σ_p diag(p, 1)` of `Σ₀(N)`, for `p ∤ N`.
+
 ## Main results
 
 * `HeckeRing.GL2.Sigma0.apply_eq_of_rightCoset_eq`: on a vector fixed by `Γ`, the action of `δ`
@@ -38,10 +43,14 @@ maps on the degree-zero divisors and the slash on functions on the cusps are bot
 * `HeckeRing.GL2.Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_upperTri`,
   `HeckeRing.GL2.Sigma0.op_toGL_upperTri_smul_injective`: for a prime `q ∣ N`, the matrices
   `!![1, b; 0, q]` in `Σ₀(N)` name the right cosets of `Γ₀(N) diag(1, q) Γ₀(N)`, without
-  repetition.
+  repetition, and `HeckeRing.GL2.Sigma0.doubleCoset_natDiagGL_Gamma1_eq_iUnion_upperTri`: for
+  `q > 0` whose prime factors divide `N`, they cover `Γ₁(N) diag(1, q) Γ₁(N)`.
 * `HeckeRing.GL2.Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_scale_upperTri`,
   `HeckeRing.GL2.Sigma0.op_toGL_elim_scale_upperTri_smul_injective`: for a prime `p ∤ N`, so do
   `!![p, 0; 0, 1]` and the `!![1, b; 0, p]` for `Γ₀(N) diag(1, p) Γ₀(N)`.
+* `HeckeRing.GL2.Sigma0.doubleCoset_natDiagGL_Gamma1_eq_iUnion_twistScale_upperTri`,
+  `HeckeRing.GL2.Sigma0.op_toGL_elim_twistScale_upperTri_smul_injective`: for a prime `p ∤ N`, so do
+  `twistScale N p` and the `!![1, b; 0, p]` for `Γ₁(N) diag(1, p) Γ₁(N)`.
 * `HeckeRing.GL2.Sigma0.apply_iota_apply_eq`: for `Γ` stable under `conjJ`, the action of `ι`
   preserves the vectors fixed by `Γ`.
 
@@ -138,6 +147,17 @@ theorem doubleCoset_natDiagGL_Gamma0_eq_iUnion_upperTri {q : ℕ} (hq : q.Prime)
   rw [doubleCoset_natDiagGL_Gamma0_eq_iUnion_rightCosets_of_dvd hq hqN]
   simp only [Sigma0.toGL_upperTri]
 
+/-- **The `U_q` representatives cover `Γ₁(N) diag(1, q) Γ₁(N)`**, for `q > 0` whose prime factors
+divide `N`: the double coset is the union of the right cosets `Γ₁(N) !![1, b; 0, q]`, `b < q`. -/
+theorem doubleCoset_natDiagGL_Gamma1_eq_iUnion_upperTri {q : ℕ} (hq : 0 < q)
+    (hqN : q.primeFactors ⊆ N.primeFactors) :
+    doubleCoset (natDiagGL 2 ![1, q]) ((Gamma1 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ))
+        ((Gamma1 N).map (mapGL ℚ)) =
+      ⋃ b, op (Sigma0.toGL N (Sigma0.upperTri N q b)) •
+        ((Gamma1 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
+  rw [doubleCoset_natDiagGL_eq_iUnion_rightCosets hq hqN]
+  simp only [Sigma0.toGL_upperTri]
+
 /-- **The right cosets `Γ !![1, b; 0, q]`, `b < q`, are pairwise distinct**, for any subgroup
 `Γ ≤ SL(2, ℤ)`. -/
 theorem op_toGL_upperTri_smul_injective (q : ℕ) :
@@ -184,6 +204,64 @@ theorem op_toGL_elim_scale_upperTri_smul_injective {p : ℕ} (hp : p.Prime) (hco
       op (Sigma0.toGL N (i.elim (Sigma0.scale N p hp.pos hcop) (Sigma0.upperTri N p))) •
         ((Gamma0 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
   rw [op_toGL_elim_smul_eq_primeRep hp hcop]
+  exact op_primeRep_smul_injective hp.one_lt
+
+/-! ### The right cosets of `Γ₁(N) diag(1, p) Γ₁(N)` -/
+
+variable (N) in
+/-- The element `σ_p diag(p, 1)` of `Σ₀(N)` whose right coset completes those of the
+`!![1, b; 0, p]` in `Γ₁(N) diag(1, p) Γ₁(N)` for a prime `p ∤ N`, where
+`σ_p = CongruenceSubgroup.gamma0Twist N p` has bottom row `(N, p)`. -/
+noncomputable def twistScale (p : ℕ) (hp : 0 < p) (hpN : p.Coprime N) : Sigma0 N :=
+  gamma0ToSigma0 N ⟨gamma0Twist N p hpN, gamma0Twist_mem_Gamma0 hpN⟩ * Sigma0.scale N p hp hpN
+
+/-- The defining equation of `twistScale`. -/
+theorem twistScale_def (p : ℕ) (hp : 0 < p) (hpN : p.Coprime N) :
+    twistScale N p hp hpN =
+      gamma0ToSigma0 N ⟨gamma0Twist N p hpN, gamma0Twist_mem_Gamma0 hpN⟩ *
+        Sigma0.scale N p hp hpN :=
+  (rfl)
+
+/-- The image of `twistScale N p hp hpN` in `GL₂(ℚ)` is the right-coset representative
+`HeckeRing.GL2.primeRep σ_p p none = σ_p diag(p, 1)`. -/
+@[simp]
+theorem toGL_twistScale (p : ℕ) (hp : 0 < p) (hpN : p.Coprime N) :
+    Sigma0.toGL N (twistScale N p hp hpN) = primeRep (gamma0Twist N p hpN) p none := by
+  rw [twistScale, map_mul, Sigma0.toGL_gamma0ToSigma0, Sigma0.toGL_scale, primeRep_none]
+
+/-- Modulo `Γ₁(N)`, the cosets of `twistScale N p` and the `!![1, b; 0, p]` are those of
+`HeckeRing.GL2.primeRep`. -/
+private theorem op_toGL_elim_twistScale_smul_eq_primeRep {p : ℕ} (hp : 0 < p) (hpN : p.Coprime N) :
+    (fun i : Option (Fin p) ↦ op (Sigma0.toGL N (i.elim (twistScale N p hp hpN)
+        (Sigma0.upperTri N p))) • ((Gamma1 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ))) =
+      fun i ↦ op (primeRep (gamma0Twist N p hpN) p i) •
+        ((Gamma1 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
+  funext i
+  cases i with
+  | none => rw [Option.elim_none, toGL_twistScale]
+  | some b => rw [Option.elim_some, Sigma0.toGL_upperTri, primeRep_some]
+
+/-- **The `T_p` representatives cover `Γ₁(N) diag(1, p) Γ₁(N)`**, for a prime `p ∤ N`: the double
+coset is the union of the right cosets of `σ_p diag(p, 1)` (index `none`) and of
+`!![1, b; 0, p]`, `b < p` (index `some b`). -/
+theorem doubleCoset_natDiagGL_Gamma1_eq_iUnion_twistScale_upperTri {p : ℕ} (hp : p.Prime)
+    (hpN : p.Coprime N) :
+    doubleCoset (natDiagGL 2 ![1, p]) ((Gamma1 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ))
+        ((Gamma1 N).map (mapGL ℚ)) =
+      ⋃ i : Option (Fin p), op (Sigma0.toGL N (i.elim (twistScale N p hp.pos hpN)
+        (Sigma0.upperTri N p))) • ((Gamma1 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
+  rw [doubleCoset_natDiagGL_eq_iUnion_rightCosets_of_prime hp (gamma0Twist_apply_one_zero hpN)
+    (gamma0Twist_apply_one_one hpN)]
+  exact congrArg Set.iUnion (op_toGL_elim_twistScale_smul_eq_primeRep hp.pos hpN).symm
+
+/-- **The `p + 1` right cosets of the `T_p` representatives modulo `Γ₁(N)` are pairwise
+distinct**, for a prime `p ∤ N`. -/
+theorem op_toGL_elim_twistScale_upperTri_smul_injective {p : ℕ} (hp : p.Prime)
+    (hpN : p.Coprime N) :
+    Function.Injective fun i : Option (Fin p) ↦ op (Sigma0.toGL N (i.elim
+      (twistScale N p hp.pos hpN) (Sigma0.upperTri N p))) •
+        ((Gamma1 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
+  rw [op_toGL_elim_twistScale_smul_eq_primeRep hp.pos hpN]
   exact op_primeRep_smul_injective hp.one_lt
 
 /-! ### The involution `ι` -/
