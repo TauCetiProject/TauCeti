@@ -32,9 +32,15 @@ The existence is a statement about the bundle `(TM, J)` along the orbit, not onl
 points: the frame has to close up after one period. Along the orbit, take a family `Ψ_t : F → T_x M`
 of isomorphisms carrying `Im ⟪·, ·⟫` to `ω` with `dφ_{0,1}(x) ∘ Ψ_{t+1} = Ψ_t`, which exists since
 the symplectic group is connected (`TauCeti.SymplecticForm.exists_contDiff_frame_comp_add_one`).
-Then `dφ_{0,t}(x) ∘ Ψ_t` is a periodic symplectic frame along the orbit. It need not carry `i` to
-`J`, but it gives a unitary frame on a neighbourhood of the graph of the orbit in `S¹ × M`
+Then `dφ_{0,t}(x) ∘ Ψ_t` is a periodic symplectic frame along the orbit
+(`TauCeti.SmoothTwoForm.IsSymplectic.exists_contMDiff_symplectic_frame_orbit`). It need not carry
+`i` to `J`, but it gives a unitary frame on a neighbourhood of the graph of the orbit in `S¹ × M`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_isOpen_contMDiffOn_unitary_frame_loop`).
+
+A frame `Θ` near the orbit which along it is `C⁴`, periodic, and carries `i` to `J` and
+`Im ⟪·, ·⟫` to `ω` is a unitary frame near the orbit, with the family `Ψ_t = dφ_{0,t}(x)⁻¹ ∘ Θ_t`
+(`TauCeti.SmoothTwoForm.IsSymplectic.exists_isUnitaryOrbitFrame_of_isInvertible`); this is how
+the frame above, and any frame read along the ends of a map, is checked to be one.
 
 The frame is constructed for all points near the orbit, and it is unitary at all of them, so along
 the end of a map `u` converging to the orbit the maps `Θ_t(u(s, t))` form a unitary frame of
@@ -83,7 +89,7 @@ private theorem IsSymplectic.isInvertible_mfderiv_timeDependentFlowOf_and_eval�
 trajectory `γ(t) = φ_{0,t}(x)` of the Hamiltonian flow, and let `Θ_t(γ(t))` be a `C⁴` one-periodic
 family of isomorphisms carrying `i` to `J_t` and `Im ⟪·, ·⟫` to `ω`. Then `Θ` is a unitary frame
 near the orbit, with the family `Ψ_t = dφ_{0,t}(x)⁻¹ ∘ Θ_t(γ(t))`. -/
-private theorem IsSymplectic.exists_isUnitaryOrbitFrame_of_isInvertible [FiniteDimensional ℂ F]
+theorem IsSymplectic.exists_isUnitaryOrbitFrame_of_isInvertible [FiniteDimensional ℂ F]
     (hω : ω.IsSymplectic) (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 6 (uncurry G))
     (hx : ∀ t, ((0, t), x) ∈ timeDependentFlowDomain fun t ↦ ω.hamiltonianVectorField (G t))
     {γ : ℝ → M}
@@ -141,11 +147,11 @@ private theorem IsSymplectic.exists_isUnitaryOrbitFrame_of_isInvertible [FiniteD
 the Hamiltonian flow there is a `Cⁿ` one-periodic frame of `TM` carrying `Im ⟪·, ·⟫` to `ω`: the
 image under the linearized flow of a family `Ψ_t : F → T_x M` of symplectic isomorphisms with
 `dφ_{0,1}(x) ∘ Ψ_{t+1} = Ψ_t`. -/
-private theorem IsSymplectic.exists_contMDiff_symplectic_frame_orbit [FiniteDimensional ℂ F]
+theorem IsSymplectic.exists_contMDiff_symplectic_frame_orbit [FiniteDimensional ℂ F]
     (hω : ω.IsSymplectic) {n : ℕ∞} (hG : Periodic G 1)
     (hGn : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) (n + 2) (uncurry G))
-    (hx : ((0, 0 + 1), x) ∈ timeDependentFlowDomain fun t ↦ ω.hamiltonianVectorField (G t))
-    (hfix : IsFixedPt (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) 0 (0 + 1)) x)
+    (hx : ((0, 1), x) ∈ timeDependentFlowDomain fun t ↦ ω.hamiltonianVectorField (G t))
+    (hfix : IsFixedPt (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) 0 1) x)
     (hF : finrank ℝ F = finrank ℝ E) {γ : ℝ → M}
     (hγ : (fun t ↦ timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) 0 t x) = γ) :
     ∃ Φ : ∀ t, F ≃L[ℝ] TangentSpace I (γ t),
@@ -154,6 +160,8 @@ private theorem IsSymplectic.exists_contMDiff_symplectic_frame_orbit [FiniteDime
       (∀ v, Periodic (fun t ↦ (⟨γ t, Φ t v⟩ : TangentBundle I M)) 1) ∧
       ∀ t v w, ω.eval₂ (γ t) (Φ t v) (Φ t w) = (inner ℂ v w).im := by
   subst hγ
+  -- The lemmas on periodic flows state the return time as `s + T`.
+  rw [← zero_add (1 : ℝ)] at hx hfix
   set X := fun t ↦ ω.hamiltonianVectorField (G t)
   have hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ((n + 1 : ℕ∞) : WithTop ℕ∞)
       (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) :=
@@ -220,8 +228,8 @@ theorem IsSymplectic.exists_isUnitaryOrbitFrame [FiniteDimensional ℂ F]
           (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hJω : ∀ t y, (hω.isNondegenerate.symplecticFormAt y).Compatible (J t y))
     (hF : finrank ℝ F = finrank ℝ E)
-    (hx : ((0, 0 + 1), x) ∈ timeDependentFlowDomain fun t ↦ ω.hamiltonianVectorField (G t))
-    (hfix : IsFixedPt (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) 0 (0 + 1)) x) :
+    (hx : ((0, 1), x) ∈ timeDependentFlowDomain fun t ↦ ω.hamiltonianVectorField (G t))
+    (hfix : IsFixedPt (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) 0 1) x) :
     ∃ W : Set (AddCircle (1 : ℝ) × M), IsOpen W ∧
       (∀ t : ℝ, ((t : AddCircle (1 : ℝ)),
         timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) 0 t x) ∈ W) ∧
@@ -238,8 +246,8 @@ theorem IsSymplectic.exists_isUnitaryOrbitFrame [FiniteDimensional ℂ F]
     (fun t ↦ timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) 0 t x) = γ := ⟨_, rfl⟩
   have hX₁ := (hω.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp)
     (hGn.of_le (by rw [one_add_one_eq_two]; exact le_add_self)))
-  have hall := mem_timeDependentFlowDomain_of_isFixedPt hX₁
-    (fun t ↦ by simp only [hG t]) one_ne_zero hx hfix
+  have hall := mem_timeDependentFlowDomain_of_isFixedPt hX₁ (fun t ↦ by simp only [hG t])
+    one_ne_zero ((zero_add (1 : ℝ)).symm ▸ hx) ((zero_add (1 : ℝ)).symm ▸ hfix)
   have hn₄ : (4 : WithTop ℕ∞) ≤ n := WithTop.coe_le_coe.2 hn
   obtain ⟨Φ, hΦ, hΦp, hΦω⟩ :=
     hω.exists_contMDiff_symplectic_frame_orbit (F := F) hG hGn hx hfix hF hγ
