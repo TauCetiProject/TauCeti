@@ -6,22 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.Perimeter
-public import TauCeti.Analysis.BoundedVariation.VariationMeasure
-public import TauCeti.Analysis.Distribution.Rectifiable.Restriction
-public import TauCeti.Analysis.Distribution.TestFunction.ExtDeriv
-public import TauCeti.Analysis.Distribution.TestFunction.IntegrationCurrent
-public import TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm
+public import TauCeti.Analysis.Distribution.Rectifiable.TopDegree.Comparison
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Perimeter as the boundary mass of the integration current
 
-This file identifies the boundary mass of the integration current restricted to a measurable
-set in an oriented Euclidean space with its De Giorgi perimeter. It uses the volume-form
-contraction isometry from `TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm`
-and the exterior-derivative/divergence identity from
-`TauCeti.Analysis.Distribution.TestFunction.ExtDeriv` to compare the test forms defining
-boundary mass with the test vector fields defining perimeter.
+The boundary mass of the integration current restricted to a measurable set is
+its De Giorgi perimeter. Its indicator is locally integrable on the ambient open
+set, so the scalar-weight comparison identifies the mass with the test-field
+supremum defining the variation of the indicator.
 
 ## Main results
 
@@ -50,51 +45,52 @@ open scoped Distributions ENNReal
 namespace Orientation
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  {k : ℕ} [Fact (finrank ℝ E = k + 1)]
-  (o : Orientation ℝ E (Fin (k + 1)))
+  [MeasurableSpace E] [BorelSpace E] {Ω : Opens E} {A : Set E}
 
-variable [MeasurableSpace E] [BorelSpace E] {Ω : Opens E} {A : Set E}
+section Current
 
-omit [Fact (finrank ℝ E = k + 1)] in
+variable {m : ℕ} (o : Orientation ℝ E (Fin m)) {n : ℕ∞}
+
 /-- The restriction to a measurable set of the standard top-dimensional integration current
 evaluates a test form by integrating its oriented coefficient over that set. -/
-theorem massRestrict_integrationCurrent_apply {n : ℕ∞} (hA : MeasurableSet A)
-    (b : OrthonormalBasis (Fin (k + 1)) ℝ E) (hb : b.toBasis.orientation = o)
-    (ω : 𝓓^{n}(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ)) :
+theorem massRestrict_integrationCurrent_apply (hA : MeasurableSet A)
+    (b : OrthonormalBasis (Fin m) ℝ E) (hb : b.toBasis.orientation = o)
+    (ω : 𝓓^{n}(Ω, E [⋀^Fin m]→L[ℝ] ℝ)) :
     massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ω =
       ∫ x in A, ω x b ∂volume := by
-  have hdim : finrank ℝ E = k + 1 := by simpa using finrank_eq_card_basis b.toBasis
-  have hμ : (μHE[k + 1] : Measure E) = volume := by
-    rw [← hdim]
-    exact InnerProductSpace.euclideanHausdorffMeasure_eq_volume
-  have h₁ : LocallyIntegrableOn (1 : E → ℝ) Ω μHE[k + 1] := by
-    rw [hμ]
-    exact (locallyIntegrable_const (1 : ℝ)).locallyIntegrableOn _
-  have hAi : LocallyIntegrableOn (A.indicator (1 : E → ℝ)) Ω μHE[k + 1] :=
-    LocallyIntegrableOn.indicator_of_closure (s := (Ω : Set E)) (t := A)
-      (h₁.mono_set inter_subset_left) hA.nullMeasurableSet
-  have hframe : (frameCurrent (1 : E → ℝ) (fun _ ↦ b) :
-      𝓓^{n}(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ) = o.integrationCurrent Ω := by
-    ext ζ
-    rw [frameCurrent_apply h₁ measurable_const (fun _ _ ↦ b.orthonormal),
-      o.integrationCurrent_apply_eq_integral_volume b hb, hμ]
-    simp
-  rw [← hframe, massRestrict_frameCurrent h₁ measurable_const (fun _ _ ↦ b.orthonormal) hA,
-    frameCurrent_indicator_one_apply hA hAi measurable_const (fun _ _ ↦ b.orthonormal), hμ]
+  have : Fact (finrank ℝ E = m) := ⟨by simpa using finrank_eq_card_basis b.toBasis⟩
+  have hAi : LocallyIntegrableOn (A.indicator (1 : E → ℝ)) Ω volume :=
+    locallyIntegrableOn_indicator_const hA.nullMeasurableSet (1 : ℝ)
+  rw [← o.weightedIntegrationCurrent_indicator_one hA,
+    o.weightedIntegrationCurrent_apply hAi b hb]
+  simpa only [Pi.one_def, smul_eq_mul] using
+    TauCeti.integral_indicator_one_smul (𝕜 := ℝ) (μ := volume) (f := fun x ↦ ω x b) hA
 
 /-- Restricting the set current to tests on a smaller open set gives the set current on
-that open set. -/
+that open set. Both currents are zero if the degree is not the dimension of the space. -/
 @[simp]
-theorem massRestrict_integrationCurrent_comp_monoCLM {n : ℕ∞} (hA : MeasurableSet A)
+theorem massRestrict_integrationCurrent_comp_monoCLM (hA : MeasurableSet A)
     {Ω' : Opens E} (h : Ω' ≤ Ω) :
     massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ∘L
-      (monoCLM ℝ : 𝓓^{n}(Ω', E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ]
-        𝓓^{n}(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ)) =
+      (monoCLM ℝ : 𝓓^{n}(Ω', E [⋀^Fin m]→L[ℝ] ℝ) →L[ℝ] 𝓓^{n}(Ω, E [⋀^Fin m]→L[ℝ] ℝ)) =
       massRestrict (o.integrationCurrent Ω') (hA.preimage measurable_subtypeVal) := by
-  let b := o.finOrthonormalBasis k.succ_pos (Fact.out : finrank ℝ E = k + 1)
-  have hb : b.toBasis.orientation = o := o.finOrthonormalBasis_orientation _ _
-  ext ω
-  simp [o.massRestrict_integrationCurrent_apply hA b hb, monoCLM_apply, h]
+  by_cases hm : finrank ℝ E = m
+  swap
+  · rw [o.integrationCurrent_eq_zero_of_finrank_ne Ω hm,
+      o.integrationCurrent_eq_zero_of_finrank_ne Ω' hm]
+    simp
+  have : Fact (finrank ℝ E = m) := ⟨hm⟩
+  have hAi : LocallyIntegrableOn (A.indicator (1 : E → ℝ)) Ω volume :=
+    locallyIntegrableOn_indicator_const hA.nullMeasurableSet (1 : ℝ)
+  rw [← o.weightedIntegrationCurrent_indicator_one hA,
+    o.weightedIntegrationCurrent_comp_monoCLM hAi h,
+    o.weightedIntegrationCurrent_indicator_one hA]
+
+end Current
+
+section Boundary
+
+variable {k : ℕ} [Fact (finrank ℝ E = k + 1)] (o : Orientation ℝ E (Fin (k + 1)))
 
 /-- The boundary of the set current evaluated on a contracted test vector field is the integral
 of the divergence over the set. -/
@@ -103,11 +99,12 @@ theorem massRestrict_integrationCurrent_comp_extDerivCLM_apply_curryLeft (hA : M
     (massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ∘L
       extDerivCLM) (postcompCLM o.volumeFormL.curryLeft φ) =
       ∫ x in A, divergenceCLM φ x ∂volume := by
-  let b := o.finOrthonormalBasis k.succ_pos (Fact.out : finrank ℝ E = k + 1)
-  have hb : b.toBasis.orientation = o := o.finOrthonormalBasis_orientation _ _
-  simp [extDerivCLM_postcompCLM_curryLeft_eq_divergence
-    (Fact.out : finrank ℝ E = k + 1).le, o.massRestrict_integrationCurrent_apply hA b hb,
-    o.volumeFormL_apply_orthonormal b hb]
+  have hAi : LocallyIntegrableOn (A.indicator (1 : E → ℝ)) Ω volume :=
+    locallyIntegrableOn_indicator_const hA.nullMeasurableSet (1 : ℝ)
+  rw [← o.weightedIntegrationCurrent_indicator_one hA,
+    o.weightedIntegrationCurrent_comp_extDerivCLM_apply_curryLeft hAi]
+  simpa only [Pi.one_def, smul_eq_mul, mul_comm] using
+    TauCeti.integral_indicator_one_smul (𝕜 := ℝ) (μ := volume) (f := fun x ↦ divergenceCLM φ x) hA
 
 /-- The mass of the boundary of the top-dimensional integration current restricted to `A` is
 the perimeter of `A` relative to the open set `Ω`. Either side may be infinite. -/
@@ -115,25 +112,9 @@ the perimeter of `A` relative to the open set `Ω`. Either side may be infinite.
 theorem mass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter (hA : MeasurableSet A) :
     mass (massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ∘L
       (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) = TauCeti.perimeter volume Ω A := by
-  let T := massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ∘L
-    (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)
-  let e := o.volumeFormContractionLinearIsometryEquiv
-  let C : 𝓓(Ω, E) →L[ℝ] 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) :=
-    postcompCLM e.toContinuousLinearEquiv.toContinuousLinearMap
-  have hC : C = postcompCLM o.volumeFormL.curryLeft := by
-    ext φ x v
-    simp [C, e]
-  -- Fold the named boundary current so the mass-isometry identity applies.
-  change mass T = _
-  rw [← mass_comp_postcompCLM_linearIsometryEquiv T e, ← ContinuousLinearMap.coe_comp]
-  -- Fold the postcomposition map C introduced above.
-  change mass (T ∘L C) = _
-  rw [← localMass_univ, localMass_eq_iSup_ofReal_apply,
-    TauCeti.perimeter_eq_iSup hA.nullMeasurableSet]
-  simp only [subset_univ, iSup_pos]
-  refine iSup_congr fun φ ↦ iSup_congr fun _ ↦ congrArg ENNReal.ofReal ?_
-  rw [ContinuousLinearMap.comp_apply, hC]
-  exact o.massRestrict_integrationCurrent_comp_extDerivCLM_apply_curryLeft hA φ
+  rw [← o.weightedIntegrationCurrent_indicator_one hA, TauCeti.perimeter_def]
+  exact o.mass_weightedIntegrationCurrent_comp_extDerivCLM_eq_totalVariationOn
+    (locallyIntegrableOn_indicator_const hA.nullMeasurableSet (1 : ℝ))
 
 /-- Restricting the tests to an open subset gives the perimeter of the same set in that
 open subset. -/
@@ -144,16 +125,9 @@ theorem localMass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter
     localMass (massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ∘L
       (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) Ω' =
       TauCeti.perimeter volume Ω' A := by
-  let T := massRestrict (o.integrationCurrent (n := ⊤) Ω) (hA.preimage measurable_subtypeVal)
-  let D : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _ := extDerivCLM
-  -- Fold the named current and exterior-derivative map.
-  change localMass (T ∘L D) Ω' = _
-  rw [← mass_comp_monoCLM h, ← ContinuousLinearMap.coe_comp]
-  -- Fold the exterior-derivative map D after restricting the tests.
-  change mass ((T ∘L D) ∘L monoCLM ℝ) = _
-  rw [← ContinuousLinearMap.comp_monoCLM_comp_extDerivCLM,
-    o.massRestrict_integrationCurrent_comp_monoCLM hA h]
-  exact o.mass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter hA
+  rw [← o.weightedIntegrationCurrent_indicator_one hA, TauCeti.perimeter_def]
+  exact o.localMass_weightedIntegrationCurrent_comp_extDerivCLM_eq_totalVariationOn
+    (locallyIntegrableOn_indicator_const hA.nullMeasurableSet (1 : ℝ)) h
 
 /-- The set current has locally finite boundary mass exactly when the set has locally
 finite perimeter in the ambient open set. -/
@@ -164,21 +138,11 @@ theorem hasLocallyFiniteMass_massRestrict_integrationCurrent_comp_extDerivCLM_if
       (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) ↔
       ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧
         TauCeti.perimeter volume U A ≠ ∞ := by
-  let T := massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ∘L
-    (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)
-  constructor
-  · intro hT K hK hKΩ
-    obtain ⟨U, hKU, hUfin⟩ := hT.exists_open_localMass_ne_top hK hKΩ
-    refine ⟨Ω ⊓ U, subset_inter hKΩ hKU, ?_⟩
-    rw [← o.localMass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter hA inf_le_left]
-    exact ne_top_of_le_ne_top hUfin (localMass_mono inf_le_right)
-  · refine fun hfin ↦ (hasLocallyFiniteMass_iff_localMass_ne_top T).2 fun K hK hKΩ ↦ ?_
-    obtain ⟨U, hKU, hUfin⟩ := hfin K hK hKΩ
-    have hle : localMass T (↑(Ω ⊓ U) : Set E) ≤ TauCeti.perimeter volume U A := by
-      exact (o.localMass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter
-        hA inf_le_left).trans_le (TauCeti.perimeter_mono inf_le_right)
-    exact ne_top_of_le_ne_top hUfin
-      ((localMass_mono (f := T) (subset_inter hKΩ hKU)).trans hle)
+  have hAi : LocallyIntegrableOn (A.indicator (1 : E → ℝ)) Ω volume :=
+    locallyIntegrableOn_indicator_const hA.nullMeasurableSet (1 : ℝ)
+  rw [← o.weightedIntegrationCurrent_indicator_one hA]
+  simpa only [TauCeti.perimeter_def] using
+    o.hasLocallyFiniteMass_weightedIntegrationCurrent_comp_extDerivCLM_iff hAi
 
 /-- The boundary current's mass measure is the variation measure of the indicator. Both are
 measures on `Ω` and are zero by convention when `A` fails to have locally finite perimeter
@@ -189,30 +153,9 @@ theorem massMeasure_massRestrict_integrationCurrent_comp_extDerivCLM_eq_variatio
     massMeasure (massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ∘L
       (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) =
       TauCeti.variationMeasure volume Ω (A.indicator 1) := by
-  let T := massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ∘L
-    (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)
-  have hfin : HasLocallyFiniteMass T ↔
-      ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧
-        TauCeti.totalVariationOn volume U (A.indicator 1) ≠ ∞ := by
-    simpa only [TauCeti.perimeter_def] using
-      o.hasLocallyFiniteMass_massRestrict_integrationCurrent_comp_extDerivCLM_iff hA
-  -- Fold the named boundary current before splitting on local finiteness.
-  change massMeasure T = _
-  by_cases hT : HasLocallyFiniteMass T
-  · have hAi : LocallyIntegrableOn (A.indicator (1 : E → ℝ)) Ω volume :=
-      locallyIntegrableOn_indicator_const hA.nullMeasurableSet (1 : ℝ)
-    apply Measure.OuterRegular.ext_isOpen
-    intro U hU
-    let W : Opens E := ⟨Subtype.val '' U, Ω.isOpen.isOpenEmbedding_subtypeVal.isOpenMap U hU⟩
-    have hW : W ≤ Ω := by
-      rintro _ ⟨x, _, rfl⟩
-      exact x.property
-    have hUW : ((↑) : Ω → E) ⁻¹' (W : Set E) = U :=
-      preimage_image_eq _ Subtype.val_injective
-    rw [← hUW, massMeasure_preimage_coe hT W.isOpen,
-      o.localMass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter hA hW,
-      TauCeti.variationMeasure_preimage_coe hAi (hfin.mp hT) hW, TauCeti.perimeter_def]
-  · rw [massMeasure_of_not_hasLocallyFiniteMass hT,
-      TauCeti.variationMeasure_eq_zero_of_not (fun h ↦ hT (hfin.mpr h.2))]
+  rw [← o.weightedIntegrationCurrent_indicator_one hA]
+  exact o.massMeasure_weightedIntegrationCurrent_comp_extDerivCLM_eq_variationMeasure _
+
+end Boundary
 
 end Orientation

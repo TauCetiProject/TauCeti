@@ -1,0 +1,102 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Riccardo Brasca
+-/
+module
+
+public import TauCeti.Analysis.Distribution.Mass.TotalVariation
+public import TauCeti.Analysis.Distribution.Rectifiable.TopDegree.Basic
+
+/-!
+# Boundary mass of scalar-weight currents
+
+For locally integrable weights on the ambient open set, the boundary of the weighted
+top-degree current pairs test vector fields with their divergence against the weight.
+Its mass is the total variation of the weight, and its local mass on an open subdomain
+is the total variation there. The boundary has locally finite mass exactly when the weight has
+finite total variation near every compact subset, and its mass measure is then the variation
+measure of the weight.
+
+The comparison is adapted from Riccardo Brasca's ColdingMinicozziTheory formalization
+in `ForTauCeti/Analysis/Distribution/Rectifiable/TopDegree.lean` at commit `8e1333be`.
+https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/8e1333be
+-/
+
+public noncomputable section
+
+open ContinuousAlternatingMap ContinuousLinearMap Distribution MeasureTheory Module Set
+  TestFunction TopologicalSpace
+open scoped Distributions ENNReal InnerProductSpace
+
+namespace Orientation
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {Ω : Opens E} {n : ℕ∞} {k : ℕ} [Fact (finrank ℝ E = k + 1)]
+  (o : Orientation ℝ E (Fin (k + 1)))
+
+/-- For a weight locally integrable on the ambient open set, the weighted boundary evaluates
+on a contracted test field by its divergence pairing with the weight. -/
+theorem weightedIntegrationCurrent_comp_extDerivCLM_apply_curryLeft
+    {u : E → ℝ} (hu : LocallyIntegrableOn u Ω volume) (φ : 𝓓(Ω, E)) :
+    (o.weightedIntegrationCurrent u ∘L extDerivCLM) (postcompCLM o.volumeFormL.curryLeft φ) =
+      ∫ x, divergenceCLM φ x * u x ∂volume := by
+  let b := o.finOrthonormalBasis k.succ_pos (Fact.out : finrank ℝ E = k + 1)
+  have hb : b.toBasis.orientation = o := o.finOrthonormalBasis_orientation _ _
+  rw [ContinuousLinearMap.comp_apply, o.weightedIntegrationCurrent_apply hu b hb,
+    extDerivCLM_postcompCLM_curryLeft_eq_divergence (Fact.out : finrank ℝ E = k + 1).le]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  simp only [postcompCLM_apply, Function.comp_apply, ContinuousLinearMap.toSpanSingleton_apply,
+    smul_apply, smul_eq_mul]
+  rw [o.volumeFormL_apply_orthonormal b hb, mul_one, mul_comm]
+
+/-- For a weight locally integrable on the ambient open set, the boundary mass of the weighted
+current is the total variation of the weight there. -/
+@[simp]
+theorem mass_weightedIntegrationCurrent_comp_extDerivCLM_eq_totalVariationOn {u : E → ℝ}
+    (hu : LocallyIntegrableOn u Ω volume) :
+    mass (o.weightedIntegrationCurrent u ∘L
+      (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) =
+      TauCeti.totalVariationOn volume Ω u :=
+  o.mass_eq_totalVariationOn_of_apply_curryLeft_eq_integral_divergenceCLM_mul _
+    (o.weightedIntegrationCurrent_comp_extDerivCLM_apply_curryLeft hu)
+
+/-- For a weight locally integrable on the ambient open set, the local boundary mass on an
+open subdomain is the total variation of the weight there. -/
+@[simp]
+theorem localMass_weightedIntegrationCurrent_comp_extDerivCLM_eq_totalVariationOn {u : E → ℝ}
+    (hu : LocallyIntegrableOn u Ω volume) {W : Opens E} (hW : W ≤ Ω) :
+    localMass (o.weightedIntegrationCurrent u ∘L
+      (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) W =
+      TauCeti.totalVariationOn volume W u :=
+  o.localMass_eq_totalVariationOn_of_apply_curryLeft_eq_integral_divergenceCLM_mul _
+    (o.weightedIntegrationCurrent_comp_extDerivCLM_apply_curryLeft hu) hW
+
+/-- For a weight locally integrable on the ambient open set, the boundary of the weighted current
+has locally finite mass exactly when the weight has finite total variation near every compact
+subset of the ambient open set. -/
+theorem hasLocallyFiniteMass_weightedIntegrationCurrent_comp_extDerivCLM_iff {u : E → ℝ}
+    (hu : LocallyIntegrableOn u Ω volume) :
+    HasLocallyFiniteMass (o.weightedIntegrationCurrent u ∘L
+      (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) ↔
+      ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧
+        TauCeti.totalVariationOn volume U u ≠ ∞ :=
+  o.hasLocallyFiniteMass_iff_of_apply_curryLeft_eq_integral_divergenceCLM_mul _
+    (o.weightedIntegrationCurrent_comp_extDerivCLM_apply_curryLeft hu)
+
+/-- The mass measure of the weighted boundary equals the variation measure of its weight.
+Both are measures on `Ω` and give zero when local integrability or locally finite variation
+fails there. -/
+@[simp]
+theorem massMeasure_weightedIntegrationCurrent_comp_extDerivCLM_eq_variationMeasure (u : E → ℝ) :
+    massMeasure (o.weightedIntegrationCurrent u ∘L
+      (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) =
+      TauCeti.variationMeasure volume Ω u := by
+  by_cases hu : LocallyIntegrableOn u Ω volume
+  · exact o.massMeasure_eq_variationMeasure_of_apply_curryLeft_eq_integral_divergenceCLM_mul _
+      (o.weightedIntegrationCurrent_comp_extDerivCLM_apply_curryLeft hu)
+  · rw [o.weightedIntegrationCurrent_eq_zero_of_not_locallyIntegrableOn hu, zero_comp,
+      TauCeti.variationMeasure_eq_zero_of_not (fun h ↦ hu h.1)]
+    exact (massMeasure_eq_zero_iff hasLocallyFiniteMass_zero).2 rfl
+
+end Orientation

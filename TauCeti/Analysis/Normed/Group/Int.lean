@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 
 /-!
-# The sup norm of an integer vector
+# Norms of integer casts
 
 In a seminormed ring `α` with `‖n • a‖ = ‖n‖ * ‖a‖` for `n : ℤ`, the norm of an integer cast is
 `‖(n : α)‖ = |n| * ‖1‖` (`norm_intCast_eq_abs_mul_norm_one`). Coordinatewise, the sup norm of the
@@ -16,11 +16,20 @@ cast of an integer vector `z : ι → ℤ` to a vector over `α` is `‖z‖ * �
 (`TauCeti.pi_norm_intCast_eq_mul_norm_one`), hence `‖z‖` when `‖1‖ = 1`, as over `ℝ` or `ℂ`
 (`TauCeti.pi_norm_intCast`). An integer vector has sup norm at least `1` exactly when it is
 nonzero (`TauCeti.one_le_pi_norm_iff_ne_zero`).
+
+In every seminormed ring with `‖1‖ = 1`, the cast of a sign `ε : ℤˣ` has extended norm `1`
+(`TauCeti.eNorm_intCast_units`).
 -/
 
 public section
 
 namespace TauCeti
+
+/-- The cast of a sign to a seminormed ring with `‖1‖ = 1` has extended norm `1`. -/
+@[simp]
+theorem eNorm_intCast_units {α : Type*} [SeminormedRing α] [NormOneClass α] (ε : ℤˣ) :
+    ‖((ε : ℤ) : α)‖ₑ = 1 := by
+  rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
 
 /-- The sup norm of the cast of an integer vector to a vector over a seminormed ring `α` in which
 integer scalars multiply norms is its own sup norm times `‖1‖`. -/
