@@ -132,7 +132,7 @@ theorem weylRepOfShape_apply_transvectionUnit_eq_self {k : Type u} [Field k] [Al
   obtain ⟨D, A, hA⟩ := exists_forall_tensorPowerRep_transvectionUnit_eq_sum_smul
     (k := k) (d := μ.card) hij.ne
   obtain ⟨A', hA'⟩ :=
-    (weylModuleOfShape k n μ).exists_forall_toRepresentation_transvectionUnit_eq_sum_smul hij.ne hA
+    (weylModuleOfShape k n μ).exists_forall_toRepresentation_eq_sum_smul hA
   exact apply_transvectionUnit_eq_self_of_forall_transvectionUnit_eq_sum_smul hij.ne hA' hv
     (fun _ hm ↦ weightSpace_add_nsmul_single_sub_single_eq_bot_of_forall_sum_le
       (fun _ ha ↦ sum_le_sum_weightOfShape_of_weightSpace_weylRepOfShape_ne_bot ha) hij hm) c

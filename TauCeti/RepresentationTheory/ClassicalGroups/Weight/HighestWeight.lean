@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Weyl
 import TauCeti.Algebra.Lie.GeneralLinear.Uniqueness
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Commutator
 import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Differential
+import TauCeti.RepresentationTheory.Invariants
 
 /-!
 # Highest weight vectors of a rational representation of `GL n`
@@ -64,8 +65,8 @@ height while permutations of a weight are again weights
 * `TauCeti.apply_transvectionUnit_eq_self_of_forall_transvectionUnit_eq_sum_smul`: over an
   infinite field, a weight vector all of whose raised weight spaces vanish is fixed by a root
   subgroup along which the action is polynomial, and
-  `Subrepresentation.exists_forall_toRepresentation_transvectionUnit_eq_sum_smul`: such a
-  polynomial action restricts to every subrepresentation.
+  `Subrepresentation.exists_forall_toRepresentation_eq_sum_smul`: such a polynomial action
+  restricts to every subrepresentation.
 * `TauCeti.weightSpace_add_nsmul_single_sub_single_eq_bot_of_forall_sum_le`: the raised weights
   of a weight dominating every weight do not occur.
 * `TauCeti.apply_eq_weightChar_diag_smul`: over any commutative ring, a weight vector fixed by
@@ -213,16 +214,16 @@ theorem apply_transvectionUnit_eq_self_of_forall_transvectionUnit_eq_sum_smul
     rw [hexpand c, Finset.sum_eq_single_of_mem 0 (Finset.mem_range.mpr hd) hzero, pow_zero,
       one_smul, hA0]
 
-
-/-- **The action along a root subgroup stays polynomial on a subrepresentation.** If the action
-of `xᵢⱼ(c)` is a power sum `∑ m < d, c ^ m • A m` in its parameter, then each coefficient `A m`
+/-- **A polynomial family of operators stays polynomial on a subrepresentation.** If the action
+of `γ c` is a power sum `∑ m < d, c ^ m • A m` in the parameter `c`, then each coefficient `A m`
 preserves every subrepresentation `W'`, since the values at `d` distinct parameters lie in `W'`;
-so the action on `W'` is the power sum of the restricted coefficients. -/
-theorem _root_.Subrepresentation.exists_forall_toRepresentation_transvectionUnit_eq_sum_smul
-    (W' : Subrepresentation ρ) {i j : Fin n} (hij : i ≠ j) {d : ℕ} {A : ℕ → Module.End K W}
-    (hA : ∀ c : K, ρ (transvectionUnit hij c) = ∑ m ∈ Finset.range d, c ^ m • A m) :
+so the action on `W'` is the power sum of the restricted coefficients. The main instance is a root
+subgroup `γ c = xᵢⱼ(c)` of `GL_n`. -/
+theorem _root_.Subrepresentation.exists_forall_toRepresentation_eq_sum_smul {G : Type*}
+    [Monoid G] {σ : Representation K G W} (W' : Subrepresentation σ) {γ : K → G} {d : ℕ}
+    {A : ℕ → Module.End K W} (hA : ∀ c : K, σ (γ c) = ∑ m ∈ Finset.range d, c ^ m • A m) :
     ∃ A' : ℕ → Module.End K W'.toSubmodule, ∀ c : K,
-      W'.toRepresentation (transvectionUnit hij c) = ∑ m ∈ Finset.range d, c ^ m • A' m := by
+      W'.toRepresentation (γ c) = ∑ m ∈ Finset.range d, c ^ m • A' m := by
   have hmem {m : ℕ} (hm : m < d) {v : W} (hv : v ∈ W'.toSubmodule) :
       A m v ∈ W'.toSubmodule :=
     mem_of_forall_sum_range_pow_smul_mem W'.toSubmodule
@@ -230,7 +231,7 @@ theorem _root_.Subrepresentation.exists_forall_toRepresentation_transvectionUnit
       ((Infinite.natEmbedding K).injective.comp Fin.val_injective) (u := fun m ↦ A m v)
       (fun a ↦ by
         simpa only [hA, LinearMap.sum_apply, LinearMap.smul_apply] using
-          W'.apply_mem_toSubmodule (transvectionUnit hij _) hv) hm
+          W'.apply_mem_toSubmodule (γ _) hv) hm
   refine ⟨fun m ↦ if hm : m < d then (A m).restrict fun _ hv ↦ hmem hm hv else 0,
     fun c ↦ LinearMap.ext fun v ↦ Subrepresentation.toRepresentation_apply_coe.mpr ?_⟩
   rw [hA c, LinearMap.sum_apply, LinearMap.sum_apply, Submodule.coe_sum]
@@ -277,25 +278,16 @@ which the transvections `xᵢⱼ(c)` with `i < j` generate
 theorem apply_eq_self_of_mem_upperUnitriangularGroup {w : V}
     (hfix : ∀ (i j : Fin n) (hij : i < j) (c : R), σ (transvectionUnit hij.ne c) w = w)
     {u : GL (Fin n) R} (hu : u ∈ upperUnitriangularGroup (Fin n) R) : σ u w = w := by
-  suffices h : ∀ x ∈ Subgroup.closure (UpperUnitriangularGroup.superdiagonalTransvections
-      (R := R) (n := n) 1), σ (x : GL (Fin n) R) w = w by
-    refine h ⟨u, hu⟩ ?_
+  have hclosure : Subgroup.closure
+      (UpperUnitriangularGroup.superdiagonalTransvections (R := R) (n := n) 1) = ⊤ := by
     rw [← UpperUnitriangularGroup.superdiagonalSubgroup_eq_closure,
       UpperUnitriangularGroup.superdiagonalSubgroup_one]
-    exact Subgroup.mem_top _
+  refine ((Representation.mem_invariants_iff_of_closure_eq_top
+    (σ.comp (upperUnitriangularGroup (Fin n) R).subtype) hclosure w).mpr ?_) ⟨u, hu⟩
   intro x hx
-  induction hx using Subgroup.closure_induction with
-  | mem x hx =>
-    obtain ⟨i, j, hij, -, c, rfl⟩ :=
-      UpperUnitriangularGroup.mem_superdiagonalTransvections_iff.mp hx
-    rw [UpperUnitriangularGroup.coe_transvection]
-    exact hfix i j hij c
-  | one => rw [OneMemClass.coe_one, map_one, one_apply_eq_self]
-  | mul x y _ _ hx hy => rw [Subgroup.coe_mul, map_mul, mul_apply_eq_comp, hy, hx]
-  | inv x _ hx =>
-    conv_lhs => rw [← hx]
-    rw [← mul_apply_eq_comp, ← map_mul, Subgroup.coe_inv, inv_mul_cancel, map_one,
-      one_apply_eq_self]
+  obtain ⟨i, j, hij, -, c, rfl⟩ := UpperUnitriangularGroup.mem_superdiagonalTransvections_iff.mp hx
+  simpa only [MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
+    UpperUnitriangularGroup.coe_transvection] using hfix i j hij c
 
 /-- **A highest weight vector is an eigenvector of the Borel subgroup.** A vector of weight `l`
 that every transvection `xᵢⱼ(c)` with `i < j` fixes is scaled by each invertible upper triangular

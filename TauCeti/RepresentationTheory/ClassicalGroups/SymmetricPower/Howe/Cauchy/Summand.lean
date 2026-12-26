@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.LeadingMinor.Rectangular
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Howe.Cauchy.Basic
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.LeadingMinor.HighestWeight
-import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RepresentationTheory.ClassicalGroups.Weight.HighestWeight
 import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Weight.HighestWeight
 
@@ -49,7 +48,9 @@ of `Δ_μ`, hence a nonzero multiple of `Δ_μ`, and `Δ_μ` lies in the summand
 
 * `TauCeti.cauchySummand k m n d μ`: the image of `𝕊^μ(kᵐ) ⊗ 𝕊^μ(kⁿ)` in the degree-`d` forms.
 * `TauCeti.cauchyProjector k m n d μ`: the projector onto the summand of `μ` along the others.
-* `TauCeti.cauchyLeadingMinorExponent m n μ`: the exponents `μ_a - μ_{a+1}` of the leading minors.
+* `TauCeti.cauchyLeadingMinorExponent m n μ`: the exponents of the leading minors, the differences
+  `μ_a - μ_{a+1}` of the first `min m n` parts of `μ` followed by `0`; when `μ` has at most
+  `min m n` parts, these are the differences of consecutive parts of `μ`.
 * `TauCeti.cauchyHighestMinor k m n d μ`: the highest minor vector `Δ_μ` as a degree-`d` form.
 
 ## Main results
@@ -112,23 +113,6 @@ theorem cauchyDecomposition_lof_mem_cauchySummand
     cauchyDecomposition k m n d (DirectSum.lof k _ _ μ x) ∈ cauchySummand k m n d μ :=
   mem_cauchySummand_iff.mpr ⟨x, rfl⟩
 
-/-- The image of a tensor product of nonzero vectors of `𝕊^μ(kᵐ)` and `𝕊^μ(kⁿ)` is nonzero. -/
-theorem cauchyDecomposition_lof_tmul_ne_zero {μ : {μ : d.Partition // μ.parts.card ≤ min m n}}
-    {v : (weylModuleOfShape k m (YoungDiagram.ofPartition μ.val)).toSubmodule}
-    {w : (weylModuleOfShape k n (YoungDiagram.ofPartition μ.val)).toSubmodule}
-    (hv : v ≠ 0) (hw : w ≠ 0) :
-    cauchyDecomposition k m n d (DirectSum.lof k _ _ μ (v ⊗ₜ w)) ≠ 0 := by
-  intro h
-  have h0 := congrArg (DirectSum.component k _ _ μ)
-    ((LinearEquiv.map_eq_zero_iff (cauchyDecomposition k m n d).toLinearEquiv).mp h)
-  rw [DirectSum.component.lof_self, map_zero] at h0
-  -- Pass to the ambient tensor powers, which are free modules.
-  have h1 := congrArg (TensorProduct.map
-    (weylModuleOfShape k m (YoungDiagram.ofPartition μ.val)).toSubmodule.subtype
-    (weylModuleOfShape k n (YoungDiagram.ofPartition μ.val)).toSubmodule.subtype) h0
-  rw [TensorProduct.map_tmul, map_zero] at h1
-  exact tmul_ne_zero (by simpa using hv) (by simpa using hw) h1
-
 /-- The projector of `μ` keeps the component of shape `μ` of a direct sum element and discards
 the others. -/
 @[simp]
@@ -152,6 +136,7 @@ theorem isIdempotentElem_cauchyProjector (μ : {μ : d.Partition // μ.parts.car
   endomorphism_ext fun x ↦ by simp
 
 /-- The Cauchy projectors of distinct shapes are orthogonal. -/
+@[simp]
 theorem cauchyProjector_mul_cauchyProjector_of_ne
     {μ ν : {μ : d.Partition // μ.parts.card ≤ min m n}} (h : μ ≠ ν) :
     cauchyProjector k m n d μ * cauchyProjector k m n d ν = 0 :=
@@ -221,22 +206,29 @@ theorem rectangularHomogeneousMatrixRep_apply_mem_cauchySummand
 theorem isInternal_cauchySummand :
     DirectSum.IsInternal (cauchySummand k m n d) := by
   classical
-  let Φ := (cauchyDecomposition k m n d).toLinearEquiv
-  exact DirectSum.isInternal_of_lof (fun μ ↦
-    (LinearEquiv.ofInjective (Φ.toLinearMap ∘ₗ DirectSum.lof k _ _ μ)
-      (Φ.injective.comp fun _ _ h ↦ DirectSum.of_injective μ (by
-        simpa only [DirectSum.lof_eq_of] using h))).trans
-        (LinearEquiv.ofEq _ _ (LinearMap.range_comp _ _))) Φ fun _ _ ↦ rfl
+  convert (DirectSum.isInternal_summand (R := k) (M := _)).map_linearEquiv
+    (cauchyDecomposition k m n d).toLinearEquiv using 2 with μ
+  rw [cauchySummand, DirectSum.summand_def]
 
 end Summand
 
 section HighestMinor
 
-/-- The exponents of the leading minors in the highest minor vector of a partition `μ`: the minor
-on the first `a + 1` rows and columns appears with exponent `μ_a - μ_{a+1}`, where `μ_a` is the
-`a`-th largest part of `μ`, and `0` once `a` exceeds the number of parts. -/
+/-- The exponents of the leading minors in the highest minor vector of a partition `μ`. Write
+`μ_a` for the `a`-th largest part of `μ`, counting from `0`, with `μ_a = 0` once `a` reaches the
+number of parts. The minor on the first `a + 1` rows and columns appears with exponent
+`μ_a - μ_{a+1}` when `a + 1 < min m n`, and the last minor, `a + 1 = min m n`, with exponent `μ_a`:
+only the first `min m n` parts are recorded. So when `μ` has at most `min m n` parts, as for the
+Cauchy summands, the exponents are the differences `μ_a - μ_{a+1}` of consecutive parts. -/
 def cauchyLeadingMinorExponent (m n : ℕ) {d : ℕ} (μ : d.Partition) : Fin (min m n) → ℕ :=
   leadingMinorExponent fun a : Fin (min m n) ↦ (YoungDiagram.ofPartition μ).rowLen a
+
+/-- `cauchyLeadingMinorExponent m n μ` is the leading minor exponent of the row lengths of the
+first `min m n` rows of the Young diagram of `μ`. -/
+theorem cauchyLeadingMinorExponent_def (m n : ℕ) {d : ℕ} (μ : d.Partition) :
+    cauchyLeadingMinorExponent m n μ =
+      leadingMinorExponent fun a : Fin (min m n) ↦ (YoungDiagram.ofPartition μ).rowLen a :=
+  (rfl)
 
 /-- The leading minor product with exponents `cauchyLeadingMinorExponent m n μ` has weight the
 parts `μ_a` of `μ`. -/
@@ -356,6 +348,7 @@ theorem cauchyProjector_cauchyHighestMinor (μ : {μ : d.Partition // μ.parts.c
   cauchyProjector_apply_eq_self_iff.mpr (cauchyHighestMinor_mem_cauchySummand μ)
 
 /-- The projectors of the other shapes kill the highest minor vector of `μ`. -/
+@[simp]
 theorem cauchyProjector_cauchyHighestMinor_of_ne
     {μ ν : {μ : d.Partition // μ.parts.card ≤ min m n}} (h : μ ≠ ν) :
     cauchyProjector k m n d ν (cauchyHighestMinor k m n d μ) = 0 :=
