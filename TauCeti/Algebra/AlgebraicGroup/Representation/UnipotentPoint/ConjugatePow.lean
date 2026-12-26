@@ -68,9 +68,8 @@ theorem exists_pos_isUnipotentPoint_pow_of_mul_mul_inv_eq_pow {g s : WithConv (H
     ∃ m : ℕ, 0 < m ∧ q.Coprime m ∧ IsUnipotentPoint (g ^ m) := by
   let L := AlgebraicClosure (FractionRing K)
   let i : K →ₐ[k] L := IsScalarTower.toAlgHom k K L
-  have hi : Function.Injective i := fun x y hxy ↦
-    IsFractionRing.injective K (FractionRing K) ((algebraMap (FractionRing K) L).injective (by
-      simpa [i, ← IsScalarTower.algebraMap_apply K (FractionRing K) L] using hxy))
+  have := FaithfulSMul.trans K (FractionRing K) L
+  have hi : Function.Injective i := FaithfulSMul.algebraMap_injective K L
   obtain ⟨m, hm, hcop, hu⟩ := exists_pos_isUnipotentPoint_pow_of_perfectField
     (g := AlgHom.mapValue i g) (s := AlgHom.mapValue i s) hq
     (by rw [← map_inv, ← map_mul, ← map_mul, h, map_pow])
