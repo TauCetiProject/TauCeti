@@ -24,7 +24,9 @@ compatibility squares of `toDescentData` and `pullFunctor` in terms of `Pseudofu
 and flexible factorizations (`DescentData.toDescentData_obj_hom`,
 `DescentData.hom_toDescentData_obj_iff`, `DescentData.pullFunctor_obj_hom_eq`), and compares the
 restrictions by `pullHom` of two components of a family of morphisms between canonical descent
-data related by the gluing morphisms (`DescentData.pullHom_eq_comp_pullHom`).
+data related by the gluing morphisms (`DescentData.pullHom_eq_comp_pullHom`). The components of a
+morphism between canonical descent data agree on overlaps
+(`DescentData.pullHom_hom_eq_pullHom_hom`).
 It expresses the compatibility of two morphisms out of a canonical descent datum with a gluing
 morphism given over `q` as an equation between their restrictions to `q`
 (`DescentData.map_comp_conj_compIso_eq_iff`), a case of the two-sided
@@ -490,5 +492,17 @@ lemma homMkOfIsPullback_hom (φ : ∀ i, D₁.obj i ⟶ D₂.obj i) {P : ι → 
   -- The body of `homMkOfIsPullback` is not exposed, so this is not a `rfl` lemma for `dsimp`
   -- outside this module.
   by rfl
+
+/-- The components of a morphism `g` between the canonical descent data of two objects `M` and `N`
+agree on overlaps: if `q ≫ f i₁ = r = q' ≫ f i₂`, the pullbacks of `g.hom i₁` along `q` and of
+`g.hom i₂` along `q'`, as morphisms from `r^* M` to `r^* N`, are equal. -/
+lemma pullHom_hom_eq_pullHom_hom {M N : F.obj (.mk (op S))}
+    (g : (F.toDescentData f).obj M ⟶ (F.toDescentData f).obj N) ⦃i₁ i₂ : ι⦄ ⦃Y : C⦄ (r : Y ⟶ S)
+    (q : Y ⟶ X i₁) (q' : Y ⟶ X i₂) (hq : q ≫ f i₁ = r) (hq' : q' ≫ f i₂ = r) :
+    LocallyDiscreteOpToCat.pullHom (M₁ := M) (M₂ := N) (g.hom i₁) q r r hq hq =
+      LocallyDiscreteOpToCat.pullHom (M₁ := M) (M₂ := N) (g.hom i₂) q' r r hq' hq' :=
+  -- The restriction maps of `F.presheafHom M N` are `pullHom` by definition.
+  ((subtypeCompatibleHomEquiv F f).symm g).property i₁ i₂ (Over.mk r) (Over.homMk q hq)
+    (Over.homMk q' hq') (by cat_disch)
 
 end CategoryTheory.Pseudofunctor.DescentData
