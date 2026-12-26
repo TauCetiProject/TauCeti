@@ -39,8 +39,9 @@ and the signless Laplacian are conjugate by the signs of the colouring
   `SimpleGraph.Coloring.forall_adj_negOn_eq_neg_conj_iff`: it exchanges the invariant and the
   anti-invariant fields.
 * `SimpleGraph.IsLinkFamily.isStarNormal_connectionMatrix_negOn_iff`,
-  `SimpleGraph.IsLinkFamily.isHermitian_connectionMatrix_negOn_sq_iff`: it exchanges the fields
-  whose connection matrix is normal and those for which its square is Hermitian.
+  `SimpleGraph.IsLinkFamily.isHermitian_connectionMatrix_negOn_sq_iff`: for a family of links `A`
+  with real or complex entries and a Hermitian field `D`, it exchanges the fields whose connection
+  matrix is normal and those for which its square is Hermitian.
 
 ## References
 
@@ -133,7 +134,7 @@ omit [Fintype n] in
 /-- Negating a field of matrices on one colour class does not change which of its values are
 Hermitian. -/
 @[simp]
-theorem isHermitian_negOn {α : Type*} [AddGroup α] [StarAddMonoid α] (c : G.Coloring Bool)
+theorem isHermitian_negOn_iff {α : Type*} [AddGroup α] [StarAddMonoid α] (c : G.Coloring Bool)
     {D : V → Matrix n n α} {v : V} : (c.negOn D v).IsHermitian ↔ (D v).IsHermitian := by
   rw [negOn_apply]
   split_ifs
@@ -218,7 +219,7 @@ theorem isStarNormal_connectionMatrix_negOn_iff (hA : G.IsLinkFamily A) (c : G.C
       (connectionMatrix D A ^ 2).IsHermitian := by
   classical
   rw [hA.isStarNormal_connectionMatrix_iff_connectionEnergy_eq_zero
-      fun i ↦ c.isHermitian_negOn.2 (hD i),
+      fun i ↦ c.isHermitian_negOn_iff.2 (hD i),
     c.connectionEnergy_negOn, hA.isHermitian_connectionMatrix_sq_iff_oppositeEnergy_eq_zero hD]
 
 /-- **Hermitian squares and normality on a bipartite graph.** For a Hermitian field `D`, the square
@@ -228,7 +229,7 @@ theorem isHermitian_connectionMatrix_negOn_sq_iff (hA : G.IsLinkFamily A) (c : G
     (hD : ∀ i, (D i).IsHermitian) :
     (connectionMatrix (c.negOn D) A ^ 2).IsHermitian ↔
       IsStarNormal (connectionMatrix D A) := by
-  rw [← hA.isStarNormal_connectionMatrix_negOn_iff c fun i ↦ c.isHermitian_negOn.2 (hD i),
+  rw [← hA.isStarNormal_connectionMatrix_negOn_iff c fun i ↦ c.isHermitian_negOn_iff.2 (hD i),
     c.negOn_negOn]
 
 end IsLinkFamily
