@@ -9,17 +9,20 @@ public import TauCeti.Algebra.Homology.Ext.AcyclicResolution
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeSheafSections
 
 /-!
-# Exactness of section complexes with arbitrary coefficient universes
+# Ext classes of sections of acyclic resolutions
 
-For a functor of free abelian sheaves `Φ`, morphisms `Φ V ⟶ F` identify with sections of `F`
-over `V`. If `Extⁿ⁺¹(Φ V, F)` vanishes, the section complex of an acyclic resolution of `F` is
-exact in degree `n + 1`. This applies both to ordinary free sheaves and to free sheaves on
-universe-lifted representables, so coefficients need not live in the morphism universe of the
-site.
+For a resolution `K` of `F` whose terms are acyclic for `Φ V`, a section of `Kⁿ⁺¹` over `V`
+killed by the differential has zero class in `Extⁿ⁺¹(Φ V, F)` exactly when it comes from a
+section of `Kⁿ`. This is
+`TauCeti.CategoryTheory.FreeSheafSections.extMk_succ_eq_zero_iff`. Here `Φ` is a functor of
+free abelian sheaves for which morphisms `Φ V ⟶ F` identify with sections of `F` over `V`.
+The criterion applies both to ordinary free sheaves and to free sheaves on universe-lifted
+representables, so coefficients need not live in the morphism universe of the site.
 
 The criterion is the sectionwise form of `CochainComplex.extMk_succ_eq_zero_iff`, which computes
-Ext from an acyclic resolution. It allows affine vanishing with lifted coefficients to imply
-vanishing of higher direct images.
+Ext from an acyclic resolution. As a consequence, vanishing of `Extⁿ⁺¹(Φ V, F)` implies
+exactness of the section complex in degree `n + 1`. The criterion allows affine vanishing with
+lifted coefficients to imply vanishing of higher direct images.
 
 ## References
 
