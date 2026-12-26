@@ -33,6 +33,9 @@ to be finite. For `p = 2` this says that the discarded second absolute moment
 the level itself (`TauCeti.norm_indicator_setOf_norm_le_le`), and is measurable when the original
 function is (`Measurable.indicator_setOf_norm_le`).
 
+Quantitatively, the part above a norm level has its `Lᵖ` seminorm controlled by any higher
+moment (`MeasureTheory.rpow_mul_eLpNorm_indicator_norm_gt_le`).
+
 Similarly, for `f ∈ Lᵖ` the part `(‖f‖ - L)⁺` of `‖f‖` above a level `L` has `p`-th power
 integral tending to zero as `L → ∞` (`MeasureTheory.MemLp.tendsto_integral_max_norm_sub_rpow`).
 
@@ -106,6 +109,34 @@ theorem _root_.Measurable.indicator_setOf_norm_le
     (hf : Measurable f) (R : ℝ) :
     Measurable ({x | ‖f x‖ ≤ R}.indicator f) :=
   hf.indicator (measurableSet_le (continuous_norm.measurable.comp hf) measurable_const)
+
+/-- The part of `f` above level `t` satisfies
+`t ^ (b - 1) ‖f 𝟙{‖f‖ > t}‖_p ≤ ‖f‖_{pb} ^ b` for `b ≥ 1`. -/
+theorem rpow_mul_eLpNorm_indicator_norm_gt_le {E : Type*} [SeminormedAddGroup E]
+    (f : Ω → E) (p : ℝ≥0∞) (t : ℝ) {b : ℝ} (hb : 1 ≤ b) :
+    ENNReal.ofReal t ^ (b - 1) * eLpNorm ({x | ‖f x‖ ≤ t}ᶜ.indicator f) p P ≤
+      eLpNorm f (p * ENNReal.ofReal b) P ^ b := by
+  by_cases! hf : ¬ AEStronglyMeasurable f P
+  · rw [eLpNorm_of_not_aestronglyMeasurable hf, ENNReal.top_rpow_of_pos (zero_lt_one.trans_le hb)]
+    exact le_top
+  have hg := hf.indicator₀ ((continuous_norm.comp_aestronglyMeasurable hf).nullMeasurableSet_le
+    (aestronglyMeasurable_const (b := t))).compl
+  rw [← eLpNorm_eNorm_rpow _ hf (zero_lt_one.trans_le hb), ← eLpNorm_eNorm _ hg,
+    ← eLpNorm_const_mul_ennreal hg.eNorm.aestronglyMeasurable]
+  refine eLpNorm_mono_eNorm
+    (aemeasurable_const.mul hg.eNorm).aestronglyMeasurable fun x ↦ ?_
+  simp only [eNorm_eq_self]
+  by_cases hx : ‖f x‖ ≤ t
+  · simp [hx]
+  rw [indicator_of_mem (mem_compl (s := {x | ‖f x‖ ≤ t}) hx)]
+  calc
+    _ ≤ ‖f x‖ₑ ^ (b - 1) * ‖f x‖ₑ := by
+      gcongr
+      rw [← ofReal_norm]
+      exact ENNReal.ofReal_le_ofReal (le_of_not_ge hx)
+    _ = _ := by
+      simpa using (ENNReal.rpow_add_of_nonneg (x := ‖f x‖ₑ) _ _
+        (sub_nonneg.mpr hb) zero_le_one).symm
 
 /-- The integrals of the norm cutoffs of an integrable function converge to its integral
 as the cutoff radius tends to infinity. -/
