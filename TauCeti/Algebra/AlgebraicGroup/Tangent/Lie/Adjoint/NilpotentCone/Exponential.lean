@@ -96,7 +96,9 @@ private theorem map_lift_genericTangentMatrix (b : Module.Basis ι k M) (z : A �
     (genericTangentMatrix b).map
         (SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z)) = tangentActionMatrix b z := by
   ext p q
-  exact LinearMap.congr_fun (congrArg ofConv (convPostcomp_lift_tangentPolynomial z)) _
+  simp only [genericTangentMatrix, tangentActionMatrix, Matrix.map_apply]
+  rw [← AlgHom.toLinearMap_apply, ← LinearMap.comp_apply, ← AlgHom.convPostcomp_apply_ofConv,
+    convPostcomp_lift_tangentPolynomial, ofConv_toConv]
 
 /-- A point `g` conjugates the matrix of `z` to the matrix of `Ad(g) z`. -/
 private theorem charpoly_tangentActionMatrix_endOfPoint (b : Module.Basis ι k M) (g : H →ₐ[k] A)

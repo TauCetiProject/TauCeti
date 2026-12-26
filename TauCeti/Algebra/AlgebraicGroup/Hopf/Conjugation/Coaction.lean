@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwoSidedTranslation
-import TauCeti.Algebra.Coalgebra.Convolution.Scalar
 
 /-!
 # The conjugation action of an affine group on itself as a comodule algebra
@@ -132,8 +131,9 @@ theorem toConv_mul'_comp_map_comp_conjugationCoactAlgHom {B : Type w} [CommSemir
   have hinner : toConv (ψ ∘ₗ (toConv (toConv i₂)⁻¹.ofConv.toLinearMap *
       toConv i₁.toLinearMap).ofConv) = toConv (g⁻¹).ofConv.toLinearMap * φ :=
     LinearMap.toConv_comp_convMul_of_forall ψ fun x y ↦ by simp [hψ, i₁, i₂, mul_comm]
-  exact LinearMap.toConv_comp_convMul_of_forall ψ fun x y ↦ (hmul _ _).trans
-    (congrArg (· * g.ofConv y) (LinearMap.congr_fun (congrArg ofConv hinner) x))
+  refine LinearMap.toConv_comp_convMul_of_forall ψ fun x y ↦ ?_
+  rw [← hinner]
+  simp [i₂, hmul]
 
 /-- **The conjugation action of an affine group on itself, as a comodule algebra structure on
 `H` over itself.** Its coaction is `TauCeti.HopfAlgebra.conjugationCoactAlgHom`. It is not an

@@ -26,9 +26,6 @@ map `δ` with this rule satisfy the higher Leibniz rule
 of `n` elements of the kernel of the counit, the lower powers of `δ` vanish, and `δⁿ` takes the
 value `n! ∏ δ(aᵢ)` (`WithConv.pow_length_apply_prod_of_comp_mul'`).
 
-Post-composition with a linear map which is not multiplicative does not respect convolution in
-general; `LinearMap.toConv_comp_convMul_of_forall` is the criterion for one product.
-
 ## References
 
 These constructions use Mathlib's `CoalgHom.convPrecomp` and Tau Ceti's
@@ -57,19 +54,6 @@ theorem convPrecompCoefficients_apply (h : N →ₗc[R] M) (f : WithConv (M →�
     (h.convPrecompCoefficients f).ofConv = f.ofConv.comp h.toLinearMap := (rfl)
 
 end CoalgHom
-
-/-- Let `ψ : S → B` be a linear map between algebras which carries each product `α x * β y` to
-`α' x * β' y`. Then `ψ ∘ (α * β) = α' * β'` for the convolution product. -/
-theorem LinearMap.toConv_comp_convMul_of_forall {R C S B : Type*} [CommSemiring R]
-    [AddCommMonoid C] [Module R C] [CoalgebraStruct R C] [Semiring S] [Algebra R S] [Semiring B]
-    [Algebra R B] (ψ : S →ₗ[R] B) {α β : WithConv (C →ₗ[R] S)} {α' β' : WithConv (C →ₗ[R] B)}
-    (h : ∀ x y, ψ (α.ofConv x * β.ofConv y) = α'.ofConv x * β'.ofConv y) :
-    toConv (ψ ∘ₗ (α * β).ofConv) = α' * β' := by
-  ext c
-  rw [ofConv_toConv, LinearMap.comp_apply, LinearMap.convMul_apply, LinearMap.convMul_apply]
-  induction Coalgebra.comul (R := R) c using TensorProduct.inductionOn with
-  | tmul x y => simp [h]
-  | add x y hx hy => simp only [map_add, hx, hy]
 
 namespace WithConv
 

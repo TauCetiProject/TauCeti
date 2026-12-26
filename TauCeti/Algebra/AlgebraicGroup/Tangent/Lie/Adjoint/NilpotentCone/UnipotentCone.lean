@@ -34,9 +34,9 @@ homogeneous invariant polynomial on `𝔤` is a Taylor polynomial of a class fun
 the nilpotent cone. Finally, a point of the unipotent cone is locally unipotent, so it has a
 logarithm.
 
-The bijection is equivariant for the adjoint action (`TauCeti.nilpotentConeExp_endOfPoint`) and
-natural in `A` and in `G`. In particular, for a closed embedding `G → GL_n` the logarithm on the
-unipotent cone of `G` is the restriction of the logarithm on the unipotent cone of `GL_n`.
+The bijection is equivariant for the adjoint action and natural in `A` and in `G`. In particular,
+for a closed embedding `G → GL_n` the logarithm on the unipotent cone of `G` is the restriction of
+the logarithm on the unipotent cone of `GL_n`.
 
 ## Main declarations
 
@@ -47,7 +47,12 @@ unipotent cone of `G` is the restriction of the logarithm on the unipotent cone 
 * `TauCeti.nilpotentConeExpEquiv`: the exponential as a bijection on points.
 * `TauCeti.baseChange_dualCotangentMap_nilpotentConeExpEquiv_symm`: the logarithm is natural in the
   group.
+* `AlgHom.rTensor_nilpotentConeExpEquiv_symm`: the logarithm is natural in the coefficient algebra.
+* `TauCeti.endOfPoint_nilpotentConeExpEquiv_symm`: the logarithm is equivariant for the adjoint
+  action.
 * `TauCeti.unipotentConeCoordinateAlgEquiv`: the isomorphism of coordinate rings.
+* `TauCeti.nilpotentConePointsAlgHomEquiv_unipotentConeCoordinateAlgEquiv_mk`: this isomorphism is
+  the pullback of functions along the exponential.
 
 ## References
 
@@ -176,139 +181,124 @@ theorem baseChange_dualCotangentMap_nilpotentConeExpEquiv_symm {K : Type u} [Com
   rw [← f.mapDomain_nilpotentConeExp (Subtype.property _),
     nilpotentConeExp_nilpotentConeExpEquiv_symm, nilpotentConeExp_nilpotentConeExpEquiv_symm]
 
+/-- **The logarithm on the unipotent cone is natural in the coefficient algebra**:
+`φ (log g) = log (φ g)`. -/
+theorem _root_.AlgHom.rTensor_nilpotentConeExpEquiv_symm {B : Type*} [CommRing B] [Algebra k B]
+    (φ : A →ₐ[k] B) (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
+    (g : HopfAlgebra.unipotentConePoints k H A) :
+    φ.toLinearMap.rTensor 𝔤 ((nilpotentConeExpEquiv A hH).symm g).val =
+      (nilpotentConeExpEquiv B hH).symm
+        ⟨AlgHom.mapValue φ g, φ.mapValue_mem_unipotentConePoints g.property⟩ := by
+  refine (nilpotentConeExp_inj (φ.rTensor_mem_nilpotentConePoints (Subtype.property _))
+    (Subtype.property _)).mp ?_
+  rw [← φ.mapValue_nilpotentConeExp (Subtype.property _),
+    nilpotentConeExp_nilpotentConeExpEquiv_symm, nilpotentConeExp_nilpotentConeExpEquiv_symm]
+
+/-- **The logarithm on the unipotent cone is equivariant for the adjoint action**:
+`Ad x (log g) = log (x * g * x⁻¹)`. -/
+theorem endOfPoint_nilpotentConeExpEquiv_symm (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
+    (x : WithConv (H →ₐ[k] A)) (g : HopfAlgebra.unipotentConePoints k H A) :
+    Comodule.endOfPoint 𝔤 x.ofConv ((nilpotentConeExpEquiv A hH).symm g).val =
+      (nilpotentConeExpEquiv A hH).symm
+        ⟨x * g * x⁻¹, HopfAlgebra.mul_mul_inv_mem_unipotentConePoints_iff.mpr g.property⟩ := by
+  refine (nilpotentConeExp_inj ((AlgHom.endOfPoint_mem_nilpotentConePoints_iff _).mpr
+    (Subtype.property _)) (Subtype.property _)).mp ?_
+  rw [nilpotentConeExp_endOfPoint (Subtype.property _),
+    nilpotentConeExp_nilpotentConeExpEquiv_symm, nilpotentConeExp_nilpotentConeExpEquiv_symm]
+
 section CoordinateRing
 
-variable (k H) in
-/-- The universal point of the nilpotent cone, with values in its coordinate ring. -/
-private noncomputable def genericNilpotentConePoint : (P ⧸ nilpotentConeIdeal k H) ⊗[k] 𝔤 :=
-  LinearMap.tensorComponentEquiv.symm
-    ((Ideal.Quotient.mkₐ k (nilpotentConeIdeal k H)).toLinearMap ∘ₗ
-      SymmetricAlgebra.ι k (Module.Dual k 𝔤))
+/-- The specialization of the exponential of the universal point of the nilpotent cone at a point
+`z` is the exponential of `z`. -/
+private theorem nilpotentConePointsAlgHomEquiv_comp_exp_generic
+    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) (z : nilpotentConePoints k H A) :
+    (nilpotentConePointsAlgHomEquiv k H A z).comp
+        (HopfAlgebra.unipotentConePointsAlgHomEquiv k H _
+          (nilpotentConeExpEquiv _ hH (genericNilpotentConePoint k H))) =
+      HopfAlgebra.unipotentConePointsAlgHomEquiv k H A (nilpotentConeExpEquiv A hH z) := by
+  rw [← HopfAlgebra.unipotentConePointsAlgHomEquiv_mapValue]
+  refine congrArg _ (Subtype.ext ?_)
+  simp only [coe_nilpotentConeExpEquiv_apply, AlgHom.mapValue_nilpotentConeExp,
+    rTensor_genericNilpotentConePoint]
 
-omit [CharZero k] in
-private theorem lift_genericNilpotentConePoint :
-    SymmetricAlgebra.lift ((Module.Dual.baseChange (P ⧸ nilpotentConeIdeal k H)).flip
-      (genericNilpotentConePoint k H)) = Ideal.Quotient.mkₐ k (nilpotentConeIdeal k H) := by
-  rw [← LinearMap.tensorComponentEquiv_eq_flip_baseChange, genericNilpotentConePoint,
-    LinearEquiv.apply_symm_apply]
-  exact SymmetricAlgebra.algHom_ext (LinearMap.ext fun x ↦ by simp)
-
-omit [CharZero k] in
-private theorem genericNilpotentConePoint_mem :
-    genericNilpotentConePoint k H ∈ nilpotentConePoints k H (P ⧸ nilpotentConeIdeal k H) := by
-  rw [mem_nilpotentConePoints_iff_le_ker, lift_genericNilpotentConePoint]
-  exact (Ideal.Quotient.mkₐ_ker k (nilpotentConeIdeal k H)).ge
-
-omit [CharZero k] in
-/-- A vector of `A ⊗ 𝔤` is determined by the evaluation of polynomials at it. -/
-private theorem eq_of_lift_flip_baseChange_eq {z z' : A ⊗[k] 𝔤}
-    (h : SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z) =
-      SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z')) : z = z' :=
-  Module.Dual.eq_of_baseChange_eq fun φ ↦ by
-    simpa using DFunLike.congr_fun h (SymmetricAlgebra.ι k _ φ)
-
-omit [CharZero k] in
-/-- The universal point of the nilpotent cone specializes to every point. -/
-private theorem rTensor_genericNilpotentConePoint {z : A ⊗[k] 𝔤}
-    (φ : (P ⧸ nilpotentConeIdeal k H) →ₐ[k] A)
-    (hφ : φ.comp (Ideal.Quotient.mkₐ k (nilpotentConeIdeal k H)) =
-      SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z)) :
-    φ.toLinearMap.rTensor 𝔤 (genericNilpotentConePoint k H) = z :=
-  eq_of_lift_flip_baseChange_eq (by
-    rw [φ.lift_flip_baseChange_rTensor, lift_genericNilpotentConePoint, hφ])
-
-variable (k H) in
-/-- The universal point of the unipotent cone, with values in its coordinate ring. -/
-private noncomputable def genericUnipotentConePoint :
-    HopfAlgebra.unipotentConePoints k H (H ⧸ HopfAlgebra.unipotentConeIdeal k H) :=
-  ⟨toConv (Ideal.Quotient.mkₐ k _), HopfAlgebra.mem_unipotentConePoints_iff_le_ker.mpr
-    (Ideal.Quotient.mkₐ_ker k _).ge⟩
-
-variable (k H) in
-/-- The pullback of functions along the exponential. -/
-private noncomputable def expCoordinateHom :
-    (H ⧸ HopfAlgebra.unipotentConeIdeal k H) →ₐ[k] (P ⧸ nilpotentConeIdeal k H) :=
-  Ideal.Quotient.liftₐ _ (nilpotentConeExp _ genericNilpotentConePoint_mem).ofConv
-    fun _ h ↦ HopfAlgebra.mem_unipotentConePoints_iff_le_ker.mp
-      (nilpotentConeExp_mem_unipotentConePoints genericNilpotentConePoint_mem) h
-
-variable (k H) in
-private theorem expCoordinateHom_comp_mkₐ :
-    (expCoordinateHom k H).comp (Ideal.Quotient.mkₐ k _) =
-      (nilpotentConeExp _ genericNilpotentConePoint_mem).ofConv :=
-  Ideal.Quotient.liftₐ_comp _ _ _
-
-/-- The pullback of functions along the logarithm. -/
-private noncomputable def logCoordinateHom (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) :
-    (P ⧸ nilpotentConeIdeal k H) →ₐ[k] (H ⧸ HopfAlgebra.unipotentConeIdeal k H) :=
-  Ideal.Quotient.liftₐ _ (SymmetricAlgebra.lift ((Module.Dual.baseChange _).flip
-      ((nilpotentConeExpEquiv _ hH).symm (genericUnipotentConePoint k H)).val))
-    fun _ h ↦ mem_nilpotentConePoints_iff_le_ker.mp (Subtype.property _) h
-
-private theorem logCoordinateHom_comp_mkₐ (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) :
-    (logCoordinateHom hH).comp (Ideal.Quotient.mkₐ k _) =
-      SymmetricAlgebra.lift ((Module.Dual.baseChange _).flip
-        ((nilpotentConeExpEquiv _ hH).symm (genericUnipotentConePoint k H)).val) :=
-  Ideal.Quotient.liftₐ_comp _ _ _
-
-/-- The value of the pullback along the exponential, composed with evaluation at `z`. -/
-private theorem comp_expCoordinateHom_comp_mkₐ {z : A ⊗[k] 𝔤} (hz : z ∈ nilpotentConePoints k H A)
-    (χ : (P ⧸ nilpotentConeIdeal k H) →ₐ[k] A)
-    (hχ : χ.comp (Ideal.Quotient.mkₐ k (nilpotentConeIdeal k H)) =
-      SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z)) :
-    (χ.comp (expCoordinateHom k H)).comp (Ideal.Quotient.mkₐ k _) =
-      (nilpotentConeExp z hz).ofConv := by
-  obtain rfl := rTensor_genericNilpotentConePoint χ hχ
-  rw [← AlgHom.mapValue_nilpotentConeExp χ genericNilpotentConePoint_mem, AlgHom.comp_assoc,
-    expCoordinateHom_comp_mkₐ, AlgHom.mapValue_apply, ofConv_toConv]
-
-private theorem expCoordinateHom_comp_logCoordinateHom
-    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) :
-    (expCoordinateHom k H).comp (logCoordinateHom hH) = AlgHom.id k _ := by
-  refine Ideal.Quotient.algHom_ext _ ?_
-  have hz := ((nilpotentConeExpEquiv _ hH).symm (genericUnipotentConePoint k H)).property
-  have h : (expCoordinateHom k H).toLinearMap.rTensor 𝔤
-      ((nilpotentConeExpEquiv _ hH).symm (genericUnipotentConePoint k H)).val =
-        genericNilpotentConePoint k H := by
-    refine (nilpotentConeExp_inj ((expCoordinateHom k H).rTensor_mem_nilpotentConePoints hz)
-      genericNilpotentConePoint_mem).mp ?_
-    rw [← AlgHom.mapValue_nilpotentConeExp _ hz, nilpotentConeExp_nilpotentConeExpEquiv_symm,
-      AlgHom.mapValue_apply, genericUnipotentConePoint, ofConv_toConv, expCoordinateHom_comp_mkₐ,
-      toConv_ofConv]
-  rw [AlgHom.comp_assoc, logCoordinateHom_comp_mkₐ, ← AlgHom.lift_flip_baseChange_rTensor, h,
-    lift_genericNilpotentConePoint, AlgHom.id_comp]
-
-private theorem logCoordinateHom_comp_expCoordinateHom
-    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) :
-    (logCoordinateHom hH).comp (expCoordinateHom k H) = AlgHom.id k _ := by
-  refine Ideal.Quotient.algHom_ext _ ?_
-  rw [comp_expCoordinateHom_comp_mkₐ (Subtype.property _) _ (logCoordinateHom_comp_mkₐ hH),
-    nilpotentConeExp_nilpotentConeExpEquiv_symm, genericUnipotentConePoint, ofConv_toConv,
-    AlgHom.id_comp]
+/-- The specialization of the logarithm of the universal point of the unipotent cone at a point `g`
+is the logarithm of `g`. -/
+private theorem unipotentConePointsAlgHomEquiv_comp_log_generic
+    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
+    (g : HopfAlgebra.unipotentConePoints k H A) :
+    (HopfAlgebra.unipotentConePointsAlgHomEquiv k H A g).comp
+        (nilpotentConePointsAlgHomEquiv k H _
+          ((nilpotentConeExpEquiv _ hH).symm (HopfAlgebra.genericUnipotentConePoint k H))) =
+      nilpotentConePointsAlgHomEquiv k H A ((nilpotentConeExpEquiv A hH).symm g) := by
+  rw [← nilpotentConePointsAlgHomEquiv_rTensor]
+  refine congrArg _ (Subtype.ext ?_)
+  simp only [AlgHom.rTensor_nilpotentConeExpEquiv_symm,
+    HopfAlgebra.mapValue_genericUnipotentConePoint]
 
 /-- **The unipotent cone and the nilpotent cone have isomorphic coordinate rings.** For a linearly
 reductive affine group `G` over a field of characteristic zero, this isomorphism is the pullback of
-functions along the exponential, `TauCeti.lift_unipotentConeCoordinateAlgEquiv_mk`. The two rings
-are the quotients of `O(G)` and `O(𝔤)` by the ideals of the cones, not by the radicals of the
-ideals. -/
+functions along the exponential
+(`TauCeti.nilpotentConePointsAlgHomEquiv_unipotentConeCoordinateAlgEquiv_mk`), and its inverse is
+the pullback along the logarithm. The two rings are the quotients of `O(G)` and `O(𝔤)` by the ideals
+of the cones, not by the radicals of the ideals. -/
 noncomputable def unipotentConeCoordinateAlgEquiv
     (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) :
     (H ⧸ HopfAlgebra.unipotentConeIdeal k H) ≃ₐ[k] (P ⧸ nilpotentConeIdeal k H) :=
-  AlgEquiv.ofAlgHom (expCoordinateHom k H) (logCoordinateHom hH)
-    (expCoordinateHom_comp_logCoordinateHom hH) (logCoordinateHom_comp_expCoordinateHom hH)
+  AlgEquiv.ofAlgHom
+    (HopfAlgebra.unipotentConePointsAlgHomEquiv k H _
+      (nilpotentConeExpEquiv _ hH (genericNilpotentConePoint k H)))
+    (nilpotentConePointsAlgHomEquiv k H _
+      ((nilpotentConeExpEquiv _ hH).symm (HopfAlgebra.genericUnipotentConePoint k H)))
+    (by rw [unipotentConePointsAlgHomEquiv_comp_log_generic, Equiv.symm_apply_apply,
+      nilpotentConePointsAlgHomEquiv_genericNilpotentConePoint])
+    (by rw [nilpotentConePointsAlgHomEquiv_comp_exp_generic, Equiv.apply_symm_apply,
+      HopfAlgebra.unipotentConePointsAlgHomEquiv_genericUnipotentConePoint])
+
+/-- The isomorphism of coordinate rings sends the class of a function `h` on the group to the value
+of `h` at the exponential of the universal point of the nilpotent cone. -/
+theorem unipotentConeCoordinateAlgEquiv_mk (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
+    (h : H) :
+    unipotentConeCoordinateAlgEquiv hH (Ideal.Quotient.mk _ h) =
+      (nilpotentConeExp _ (genericNilpotentConePoint k H).property).ofConv h := by
+  rw [unipotentConeCoordinateAlgEquiv, AlgEquiv.ofAlgHom_apply,
+    HopfAlgebra.unipotentConePointsAlgHomEquiv_mk, coe_nilpotentConeExpEquiv_apply]
+
+/-- The inverse isomorphism of coordinate rings sends the class of a polynomial `p` on the Lie
+algebra to the value of `p` at the logarithm of the universal point of the unipotent cone. -/
+theorem unipotentConeCoordinateAlgEquiv_symm_mk
+    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) (p : P) :
+    (unipotentConeCoordinateAlgEquiv hH).symm (Ideal.Quotient.mk _ p) =
+      SymmetricAlgebra.lift ((Module.Dual.baseChange _).flip
+        ((nilpotentConeExpEquiv _ hH).symm (HopfAlgebra.genericUnipotentConePoint k H)).val) p := by
+  rw [unipotentConeCoordinateAlgEquiv, AlgEquiv.ofAlgHom_symm, AlgEquiv.ofAlgHom_apply,
+    nilpotentConePointsAlgHomEquiv_mk]
 
 /-- **The isomorphism of coordinate rings is the pullback along the exponential**: the value of the
 image of a function `h` on the group at a point `z` of the nilpotent cone is `h (exp z)`. -/
-theorem lift_unipotentConeCoordinateAlgEquiv_mk (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
-    {z : A ⊗[k] 𝔤} (hz : z ∈ nilpotentConePoints k H A) (h : H) :
-    Ideal.Quotient.liftₐ (nilpotentConeIdeal k H)
-        (SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z))
-        (fun _ h ↦ mem_nilpotentConePoints_iff_le_ker.mp hz h)
+@[simp]
+theorem nilpotentConePointsAlgHomEquiv_unipotentConeCoordinateAlgEquiv_mk
+    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) (z : nilpotentConePoints k H A) (h : H) :
+    nilpotentConePointsAlgHomEquiv k H A z
         (unipotentConeCoordinateAlgEquiv hH (Ideal.Quotient.mk _ h)) =
-      (nilpotentConeExp z hz).ofConv h :=
-  DFunLike.congr_fun (comp_expCoordinateHom_comp_mkₐ hz (Ideal.Quotient.liftₐ _ _
-    fun _ hp ↦ RingHom.mem_ker.mp (mem_nilpotentConePoints_iff_le_ker.mp hz hp))
-    (Ideal.Quotient.liftₐ_comp _ _ _)) h
+      (nilpotentConeExp z.val z.property).ofConv h := by
+  rw [unipotentConeCoordinateAlgEquiv, AlgEquiv.ofAlgHom_apply, ← AlgHom.comp_apply,
+    nilpotentConePointsAlgHomEquiv_comp_exp_generic, HopfAlgebra.unipotentConePointsAlgHomEquiv_mk,
+    coe_nilpotentConeExpEquiv_apply]
+
+/-- **The inverse isomorphism of coordinate rings is the pullback along the logarithm**: the value
+of the image of a polynomial `p` on the Lie algebra at a point `g` of the unipotent cone is
+`p (log g)`. -/
+@[simp]
+theorem unipotentConePointsAlgHomEquiv_unipotentConeCoordinateAlgEquiv_symm_mk
+    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
+    (g : HopfAlgebra.unipotentConePoints k H A) (p : P) :
+    HopfAlgebra.unipotentConePointsAlgHomEquiv k H A g
+        ((unipotentConeCoordinateAlgEquiv hH).symm (Ideal.Quotient.mk _ p)) =
+      SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip
+        ((nilpotentConeExpEquiv A hH).symm g).val) p := by
+  rw [unipotentConeCoordinateAlgEquiv, AlgEquiv.ofAlgHom_symm, AlgEquiv.ofAlgHom_apply,
+    ← AlgHom.comp_apply, unipotentConePointsAlgHomEquiv_comp_log_generic,
+    nilpotentConePointsAlgHomEquiv_mk]
 
 end CoordinateRing
 

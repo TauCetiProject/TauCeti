@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Variety
+public import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Character
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
@@ -26,10 +27,10 @@ functions that vanish at the identity. It is the analogue for the group of the i
 
 A point `g` with values in a commutative `k`-algebra `A` lies on the cone if and only if `f g = f 1`
 for all class functions `f`. This is a condition on all of `A`, which can have nilpotent elements.
-Let `k` be a field. The coefficients of the characteristic polynomial of a representation are class
-functions. So a point `g` of the cone acts on a representation of dimension `n` with characteristic
-polynomial `(X - 1) ^ n`, hence `(ρ(g) - 1) ^ n = 0`. In particular the points of the cone are
-unipotent, and right translation by such a point is locally unipotent on `A ⊗ H`.
+The coefficients of the characteristic polynomial of a representation are class functions. So a
+point `g` of the cone acts on a finite free representation of rank `n` with characteristic
+polynomial `(X - 1) ^ n`, hence `(ρ(g) - 1) ^ n = 0`. In particular, if `k` is a field, the points
+of the cone are unipotent, and right translation by such a point is locally unipotent on `A ⊗ H`.
 
 The ideal `TauCeti.HopfAlgebra.unipotentVarietyIdeal` is a different object: it is the radical ideal
 of the functions that vanish at all geometric unipotent points. For `H` of finite type, it is
@@ -39,6 +40,10 @@ contained in the radical of the ideal of the cone.
 
 * `TauCeti.HopfAlgebra.unipotentConeIdeal`: the ideal of the unipotent cone.
 * `TauCeti.HopfAlgebra.unipotentConePoints`: the points of the cone with values in an algebra.
+* `TauCeti.HopfAlgebra.unipotentConePointsAlgHomEquiv`: the points of the cone as homomorphisms from
+  its coordinate ring.
+* `TauCeti.HopfAlgebra.genericUnipotentConePoint`: the universal point of the cone, with
+  `TauCeti.HopfAlgebra.mapValue_genericUnipotentConePoint`: every point is a specialization of it.
 * `TauCeti.HopfAlgebra.unipotenceIdeal_le_unipotentConeIdeal`: the cone is contained in the
   unipotent locus of every representation.
 * `TauCeti.HopfAlgebra.endOfPoint_sub_one_pow_finrank_eq_zero_of_mem_unipotentConePoints`: points of
@@ -114,6 +119,7 @@ theorem mem_unipotentConePoints {g : WithConv (H →ₐ[k] A)} :
 
 variable (k H A) in
 /-- The identity lies on the unipotent cone. -/
+@[simp]
 theorem one_mem_unipotentConePoints : 1 ∈ unipotentConePoints k H A :=
   mem_unipotentConePoints.mpr fun f _ ↦ AlgHom.convOne_apply f
 
@@ -121,9 +127,9 @@ theorem one_mem_unipotentConePoints : 1 ∈ unipotentConePoints k H A :=
 theorem pow_mem_unipotentConePoints {g : WithConv (H →ₐ[k] A)}
     (hg : g ∈ unipotentConePoints k H A) (n : ℕ) : g ^ n ∈ unipotentConePoints k H A := by
   refine mem_unipotentConePoints.mpr fun f hf ↦ ?_
-  rw [← ofConv_convPow_id_apply, mem_unipotentConePoints.mp hg _
+  rw [← AlgHom.ofConv_convPow_id_apply, mem_unipotentConePoints.mp hg _
     (convPow_id_apply_mem_classFunctions hf n), ← AlgHom.convOne_apply (A := A),
-    ofConv_convPow_id_apply, one_pow, AlgHom.convOne_apply]
+    AlgHom.ofConv_convPow_id_apply, one_pow, AlgHom.convOne_apply]
 
 /-- The unipotent cone is stable under conjugation. -/
 @[simp]
@@ -153,21 +159,80 @@ theorem _root_.BialgHom.mapDomain_mem_unipotentConePoints {K : Type w} [CommRing
     [_root_.HopfAlgebra k K] (φ : H →ₐc[k] K) {g : WithConv (K →ₐ[k] A)}
     (hg : g ∈ unipotentConePoints k K A) :
     BialgHom.mapDomain φ g ∈ unipotentConePoints k H A := by
-  rw [mem_unipotentConePoints_iff_le_ker, BialgHom.mapDomain_apply]
-  exact (unipotentConeIdeal_le_comap φ).trans (Ideal.comap_mono hg)
+  rw [mem_unipotentConePoints] at hg ⊢
+  intro f hf
+  simpa using hg _ (map_mem_classFunctions φ hf)
 
-end CommRing
+variable (k H A) in
+/-- **The coordinate ring represents the unipotent cone**: the `A`-valued points of the cone are the
+algebra homomorphisms to `A` from the quotient of `H` by the ideal of the cone. -/
+noncomputable def unipotentConePointsAlgHomEquiv :
+    unipotentConePoints k H A ≃ (H ⧸ unipotentConeIdeal k H →ₐ[k] A) :=
+  ((WithConv.equiv (H →ₐ[k] A)).subtypeEquiv fun _ ↦ by
+    rw [mem_unipotentConePoints_iff_le_ker, WithConv.equiv_apply]).trans
+    (Ideal.Quotient.liftₐEquiv k (unipotentConeIdeal k H))
 
-section Field
+/-- The homomorphism of a point `g` of the cone sends the class of `h` to `h(g)`. -/
+@[simp]
+theorem unipotentConePointsAlgHomEquiv_mk (g : unipotentConePoints k H A) (h : H) :
+    unipotentConePointsAlgHomEquiv k H A g (Ideal.Quotient.mk _ h) = g.val.ofConv h := by
+  simp [unipotentConePointsAlgHomEquiv]
 
-variable {k : Type u} {H : Type v} [Field k] [CommRing H] [_root_.HopfAlgebra k H]
-  {A : Type*} [CommRing A] [Algebra k A]
+/-- The point of the cone attached to a homomorphism `φ` from the coordinate ring is the composite
+of `φ` with the quotient map. -/
+@[simp]
+theorem coe_unipotentConePointsAlgHomEquiv_symm_apply (φ : H ⧸ unipotentConeIdeal k H →ₐ[k] A) :
+    ((unipotentConePointsAlgHomEquiv k H A).symm φ : WithConv (H →ₐ[k] A)) =
+      toConv (φ.comp (Ideal.Quotient.mkₐ k (unipotentConeIdeal k H))) := by
+  refine WithConv.ofConv_injective (AlgHom.ext fun h ↦ ?_)
+  rw [← unipotentConePointsAlgHomEquiv_mk, Equiv.apply_symm_apply, ofConv_toConv, AlgHom.comp_apply,
+    Ideal.Quotient.mkₐ_eq_mk]
+
+/-- The description of the points of the cone by the coordinate ring is natural in the coefficient
+algebra. -/
+theorem unipotentConePointsAlgHomEquiv_mapValue {B : Type*} [CommRing B] [Algebra k B]
+    (φ : A →ₐ[k] B) (g : unipotentConePoints k H A) :
+    unipotentConePointsAlgHomEquiv k H B
+        ⟨AlgHom.mapValue φ g, φ.mapValue_mem_unipotentConePoints g.property⟩ =
+      φ.comp (unipotentConePointsAlgHomEquiv k H A g) := by
+  refine Ideal.Quotient.algHom_ext _ (AlgHom.ext fun h ↦ ?_)
+  simp
+
+variable (k H) in
+/-- **The universal point of the unipotent cone**, with values in its coordinate ring. -/
+noncomputable def genericUnipotentConePoint :
+    unipotentConePoints k H (H ⧸ unipotentConeIdeal k H) :=
+  (unipotentConePointsAlgHomEquiv k H _).symm (AlgHom.id k _)
+
+/-- The universal point of the unipotent cone is the quotient map. -/
+@[simp]
+theorem coe_genericUnipotentConePoint :
+    (genericUnipotentConePoint k H : WithConv (H →ₐ[k] H ⧸ unipotentConeIdeal k H)) =
+      toConv (Ideal.Quotient.mkₐ k (unipotentConeIdeal k H)) := by
+  rw [genericUnipotentConePoint, coe_unipotentConePointsAlgHomEquiv_symm_apply, AlgHom.id_comp]
+
+/-- The universal point of the unipotent cone corresponds to the identity of its coordinate ring. -/
+@[simp]
+theorem unipotentConePointsAlgHomEquiv_genericUnipotentConePoint :
+    unipotentConePointsAlgHomEquiv k H _ (genericUnipotentConePoint k H) = AlgHom.id k _ :=
+  Equiv.apply_symm_apply _ _
+
+/-- **Every point of the unipotent cone is a specialization of the universal point**, along the
+homomorphism from the coordinate ring that corresponds to it. -/
+theorem mapValue_genericUnipotentConePoint (g : unipotentConePoints k H A) :
+    AlgHom.mapValue (unipotentConePointsAlgHomEquiv k H A g) (genericUnipotentConePoint k H).val =
+      g := by
+  rw [coe_genericUnipotentConePoint, AlgHom.mapValue_apply, ofConv_toConv,
+    ← coe_unipotentConePointsAlgHomEquiv_symm_apply, Equiv.symm_apply_apply]
 
 /-- **The unipotent cone lies in the unipotent locus of every representation**: its ideal contains
-the unipotence ideal of each finite-dimensional comodule. -/
+the unipotence ideal of each finite free comodule. -/
 theorem unipotenceIdeal_le_unipotentConeIdeal (M : Type w) [AddCommGroup M] [Module k M]
-    [Comodule k H M] [Module.Finite k M] :
+    [Comodule k H M] [Module.Free k M] [Module.Finite k M] :
     Comodule.unipotenceIdeal k H M ≤ unipotentConeIdeal k H := by
+  rcases subsingleton_or_nontrivial k with _ | _
+  · have := Module.subsingleton k H
+    exact (Subsingleton.elim _ _).le
   have hcounit : Comodule.unipotenceIdeal k H M ≤
       RingHom.ker (Bialgebra.counitAlgHom k H : H →+* k) := by
     have hone : Comodule.endOfPoint M (Bialgebra.counitAlgHom k H) = 1 := by
@@ -184,14 +249,21 @@ theorem unipotenceIdeal_le_unipotentConeIdeal (M : Type w) [AddCommGroup M] [Mod
   exact sub_mem (Comodule.coeff_charpoly_mem_classFunctions n) (Subalgebra.algebraMap_mem _ _)
 
 /-- **Points of the unipotent cone act unipotently, with a uniform exponent.** If `g` is a point of
-the cone with values in a commutative algebra, then `(ρ(g) - 1) ^ dim M = 0` for each
-finite-dimensional representation `ρ` on `M`. -/
+the cone with values in a commutative algebra, then `(ρ(g) - 1) ^ rank M = 0` for each
+representation `ρ` on a finite free module `M`. -/
 theorem endOfPoint_sub_one_pow_finrank_eq_zero_of_mem_unipotentConePoints (M : Type w)
-    [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M] {g : WithConv (H →ₐ[k] A)}
-    (hg : g ∈ unipotentConePoints k H A) :
+    [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Free k M] [Module.Finite k M]
+    {g : WithConv (H →ₐ[k] A)} (hg : g ∈ unipotentConePoints k H A) :
     (Comodule.endOfPoint M g.ofConv - 1) ^ Module.finrank k M = 0 :=
   g.ofConv.endOfPoint_sub_one_pow_finrank_eq_zero_of_unipotenceIdeal_le_ker
     ((unipotenceIdeal_le_unipotentConeIdeal M).trans hg)
+
+end CommRing
+
+section Field
+
+variable {k : Type u} {H : Type v} [Field k] [CommRing H] [_root_.HopfAlgebra k H]
+  {A : Type*} [CommRing A] [Algebra k A]
 
 /-- **The points of the unipotent cone are unipotent points.** -/
 theorem isUnipotentPoint_of_mem_unipotentConePoints {g : WithConv (H →ₐ[k] A)}
@@ -215,15 +287,18 @@ end Field
 
 section FiniteType
 
-variable {k H : Type u} [Field k] [CommRing H] [_root_.HopfAlgebra k H] [Algebra.FiniteType k H]
+variable {k : Type u} {H : Type v} [Field k] [CommRing H] [_root_.HopfAlgebra k H]
+  [Algebra.FiniteType k H]
 
 /-- **The reduced unipotent variety contains the reduced unipotent cone**: every function that
 vanishes at all geometric unipotent points has a power in the ideal of the cone. -/
 theorem unipotentVarietyIdeal_le_radical_unipotentConeIdeal :
-    unipotentVarietyIdeal k H ≤ (unipotentConeIdeal k H).radical := fun x hx ↦
-  (mem_radical_iff_forall_algHom_apply_eq_zero (k := k) (K := AlgebraicClosure k) _ x).mpr
-    fun f hf ↦ (mem_unipotentVarietyIdeal_iff x).mp hx (toConv f)
-      (isUnipotentPoint_of_mem_unipotentConePoints (mem_unipotentConePoints_iff_le_ker.mpr hf))
+    unipotentVarietyIdeal k H ≤ (unipotentConeIdeal k H).radical := by
+  refine fun x hx ↦ (mem_radical_iff_forall_algHom_apply_eq_zero (k := k)
+    (K := AlgebraicClosure k) _ x).mpr fun f hf ↦ ?_
+  rw [← ofConv_toConv f] at hf ⊢
+  exact (mem_unipotentVarietyIdeal_iff x).mp hx _
+    (isUnipotentPoint_of_mem_unipotentConePoints (mem_unipotentConePoints_iff_le_ker.mpr hf))
 
 end FiniteType
 

@@ -28,7 +28,8 @@ times the degree `n` term of the Taylor expansion of `h (exp z)`. Its value at `
 functions on `G` to the invariant polynomials on `𝔤`.
 
 * If `f` is a class function on `G`, then `uⁿ f` is invariant under the adjoint action.
-* If `k` has characteristic zero, then `uⁿ` maps `H` onto the polynomials of degree `n`.
+* If `k` has characteristic zero, then `uⁿ` maps `H` onto the homogeneous
+  polynomials of degree `n`.
 * If moreover `G` is linearly reductive, then each invariant homogeneous polynomial of degree `n`
   is `uⁿ f` for a class function `f` on `G`.
 
@@ -100,12 +101,11 @@ theorem toConv_tangentPolynomial_comp_mul' :
 theorem algebraMapInv_convPow_tangentPolynomial_apply {n : ℕ} (hn : n ≠ 0) (h : H) :
     SymmetricAlgebra.algebraMapInv ((tangentPolynomial k H ^ n).ofConv h) = 0 := by
   let ε : P →ₐ[k] k := SymmetricAlgebra.algebraMapInv
-  have h₀ : ε.convPostcomp (tangentPolynomial k H) = 0 :=
-    ofConv_injective (LinearMap.ext fun x ↦
-      (congrArg ε (tangentPolynomial_apply x)).trans (SymmetricAlgebra.algebraMapInv_ι _))
-  have hpow := map_pow ε.convPostcomp (tangentPolynomial k H) n
-  rw [h₀, zero_pow hn] at hpow
-  exact LinearMap.congr_fun (congrArg ofConv hpow) h
+  have h₀ : ε.convPostcomp (tangentPolynomial k H) = 0 := by
+    ext x
+    simp [ε, tangentPolynomial_apply, SymmetricAlgebra.algebraMapInv_ι]
+  rw [← AlgHom.toLinearMap_apply, ← LinearMap.comp_apply, ← AlgHom.convPostcomp_apply_ofConv,
+    map_pow, h₀, zero_pow hn, ofConv_zero, LinearMap.zero_apply]
 
 end CommRing
 
@@ -156,11 +156,10 @@ private theorem toConv_tangentScalarExtensionEquiv_endOfPoint_pow (z : A ⊗[k] 
         toConv (g⁻¹).ofConv.toLinearMap := by
   let c : (WithConv (H →ₗ[k] A))ˣ :=
     ⟨toConv g.ofConv.toLinearMap, toConv (g⁻¹).ofConv.toLinearMap,
-      by rw [← AlgHom.toLinearMap_convMul, mul_inv_cancel, AlgHom.toLinearMap_convOne],
-      by rw [← AlgHom.toLinearMap_convMul, inv_mul_cancel, AlgHom.toLinearMap_convOne]⟩
+      algHom_toConv_mul_toConv_inv g, algHom_toConv_inv_mul_toConv g⟩
   rw [← Derivation.adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv,
     Derivation.toConv_algEquivSelf_comp_adDerivation]
-  exact Units.conj_pow c _ n
+  simpa only [c, Units.val_mk, Units.inv_mk] using c.conj_pow _ n
 
 /-- **The Taylor polynomials of a class function are invariant polynomials** on the Lie algebra. -/
 theorem convPow_tangentPolynomial_apply_mem_adjointInvariantPolynomials {f : H}
@@ -195,7 +194,7 @@ theorem exists_convPow_tangentPolynomial_apply_eq [CharZero k] {n : ℕ} {p : P}
   rw [List.length_map, hl, List.map_map] at h
   rw [map_smul, h, ← Nat.cast_smul_eq_nsmul k, smul_smul,
     inv_mul_cancel₀ (by exact_mod_cast n.factorial_ne_zero), one_smul]
-  exact congrArg List.prod (List.map_congr_left fun a _ ↦ hs a)
+  simp only [Function.comp_def, hs]
 
 /-- The map `uⁿ : H → O(𝔤)` is equivariant at the functions `h` with `uⁿ h` invariant: it sends the
 conjugation coaction of `h` to the trivial coaction of `uⁿ h`. -/
@@ -208,19 +207,19 @@ private theorem rTensor_convPow_tangentPolynomial_conjugationCoactAlgHom {n : �
   -- The universal vector `z` of `𝔤`, with coefficients in `O(𝔤) ⊗ H`.
   let z : (P ⊗[k] H) ⊗[k] 𝔤 := LinearMap.tensorComponentEquiv.symm
     (i₁.toLinearMap ∘ₗ SymmetricAlgebra.ι k (Module.Dual k 𝔤))
-  have hz : SymmetricAlgebra.lift ((Module.Dual.baseChange (P ⊗[k] H)).flip z) = i₁ := by
-    rw [← LinearMap.tensorComponentEquiv_eq_flip_baseChange, LinearEquiv.apply_symm_apply]
-    exact SymmetricAlgebra.algHom_ext (LinearMap.ext fun x ↦ by simp)
+  have hz : SymmetricAlgebra.lift ((Module.Dual.baseChange (P ⊗[k] H)).flip z) = i₁ :=
+    SymmetricAlgebra.lift_flip_baseChange_tensorComponentEquiv_symm k i₁
   have hmul (t : H ⊗[k] H) : (tangentPolynomial k H ^ n).ofConv.rTensor H t =
       LinearMap.mul' k _ (TensorProduct.map (i₁.convPostcomp (tangentPolynomial k H ^ n)).ofConv
         i₂.ofConv.toLinearMap t) := by
     induction t with
     | add x y hx hy => simp only [map_add, hx, hy]
     | tmul x y => simp [-map_pow, i₁, i₂]
-  rw [hmul]
-  refine (LinearMap.congr_fun (congrArg ofConv
+  have hcoact := LinearMap.congr_fun (congrArg ofConv
     (HopfAlgebra.toConv_mul'_comp_map_comp_conjugationCoactAlgHom
-      (i₁.convPostcomp (tangentPolynomial k H ^ n)) i₂)) h).trans ?_
+      (i₁.convPostcomp (tangentPolynomial k H ^ n)) i₂)) h
+  rw [ofConv_toConv, LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply] at hcoact
+  rw [hmul, hcoact]
   -- Conjugation by `i₂⁻¹` is the adjoint action on `z`, which does not change an invariant.
   have hconj := toConv_tangentScalarExtensionEquiv_endOfPoint_pow z i₂⁻¹ n
   rw [inv_inv i₂] at hconj

@@ -175,10 +175,8 @@ theorem factorial_smul_coeff_expPointPolynomial_one_tmul (n : ℕ) (h : H) :
   | succ n ih =>
     rw [pow_succ, pow_succ]
     refine LinearMap.map_convMul_apply_one_tmul (RingHom.id A) _ _ _ _ ih (fun c ↦ ?_) h
-    rw [RingHom.id_apply, ofConv_toConv, LinearMap.comp_apply, Derivation.coeFn_coe,
-      tangentBaseChangeLieEquiv_tmul, one_mul, AlgEquiv.toLinearMap_apply,
-      AlgEquiv.apply_symm_apply, ofConv_toConv, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
-      Derivation.coeFn_coe]
+    -- Keep the comparison maps, so that `algEquivSelf` cancels its inverse.
+    simp [-CounitAlgebra.algEquivSelf_apply, -CounitAlgebra.algEquivSelf_symm_apply]
 
 /-- **The coordinates of the powers of an exponential are polynomials in the exponent.** -/
 theorem pow_expValuePoint_apply (m : ℕ) (h : H) :

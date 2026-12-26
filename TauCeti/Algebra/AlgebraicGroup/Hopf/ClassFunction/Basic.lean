@@ -133,20 +133,13 @@ theorem mem_classFunctions_iff_forall {f : H} :
   ⟨fun hf _ _ _ g x ↦ apply_mul_mul_inv_of_mem_classFunctions hf g x,
     fun h ↦ mem_classFunctions_of_apply_conj_universal (h _ _ _)⟩
 
-/-- The `n`-th convolution power of the identity of `H` is the coordinate map of `x ↦ x ^ n`. -/
-theorem ofConv_convPow_id_apply {A : Type w} [CommSemiring A] [Algebra k A]
-    (x : WithConv (H →ₐ[k] A)) (n : ℕ) (f : H) :
-    x.ofConv ((toConv (AlgHom.id k H) ^ n).ofConv f) = (x ^ n).ofConv f := by
-  simpa using congrArg (fun z ↦ z.ofConv f)
-    (map_pow (AlgHom.mapValue (H := H) x.ofConv) (toConv (AlgHom.id k H)) n)
-
 /-- **Class functions pull back to class functions under the power maps**: if `f` is a class
 function, then so is `x ↦ f(x ^ n)`. The coordinate map of `x ↦ x ^ n` is the `n`-th convolution
 power of the identity of `H`. -/
 theorem convPow_id_apply_mem_classFunctions {f : H} (hf : f ∈ classFunctions k H) (n : ℕ) :
     (toConv (AlgHom.id k H) ^ n).ofConv f ∈ classFunctions k H := by
   refine mem_classFunctions_iff_forall.mpr fun A _ _ g x ↦ ?_
-  rw [ofConv_convPow_id_apply, ofConv_convPow_id_apply, conj_pow,
+  rw [AlgHom.ofConv_convPow_id_apply, AlgHom.ofConv_convPow_id_apply, conj_pow,
     apply_mul_mul_inv_of_mem_classFunctions hf]
 
 /-- The class functions are the whole coordinate algebra exactly when the coordinate map of

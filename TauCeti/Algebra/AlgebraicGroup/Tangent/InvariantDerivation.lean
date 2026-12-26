@@ -232,12 +232,8 @@ theorem toConv_counit_comp_pow_leftInvariantDerivation (d : Derivation R H (Coun
     rw [pow_succ (WithConv.toConv _), ← ih]
     ext h
     have hn := counit_iterate_add_leftInvariantDerivation d h (Coalgebra.Repr.arbitrary R h) n 1
-    simp only [Function.iterate_one, counit_leftInvariantDerivation] at hn
-    rw [LinearMap.convMul_apply, ← (Coalgebra.Repr.arbitrary R h).eq]
-    simpa only [map_sum, TensorProduct.map_tmul, LinearMap.mul'_apply, LinearMap.comp_apply,
-      pow_succ, mul_apply_eq_comp, FunLike.coe_pow_eq_iterate, Derivation.coeFn_coe,
-      AlgEquiv.toLinearMap_apply, WithConv.ofConv_toConv, Function.iterate_add_apply,
-      Function.iterate_one] using hn
+    rw [(Coalgebra.Repr.arbitrary R h).convMul_apply]
+    simpa [FunLike.coe_pow_eq_iterate] using hn
 
 /-- A left-invariant derivation with value `d` at the identity is the left-invariant
 extension of `d`. -/
