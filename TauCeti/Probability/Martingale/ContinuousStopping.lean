@@ -50,6 +50,9 @@ regularity of the paths does not make the stopped process adapted. It is automat
 adapted process, in particular for a martingale, all of whose paths are right-continuous
 (`MeasureTheory.StronglyAdapted.isStronglyProgressive_of_isRightContinuous`).
 
+`TauCeti.Probability.Martingale.ContinuousStopping.Submartingale` contains the corresponding
+inequalities for real submartingales.
+
 ## References
 
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
