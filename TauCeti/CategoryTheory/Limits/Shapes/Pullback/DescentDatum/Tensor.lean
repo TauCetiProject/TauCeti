@@ -202,6 +202,7 @@ theorem Hom.tensor_id (D : DescentDatum p X) (E : DescentDatum p Y) :
   Hom.ext (by simp)
 
 /-- The fibre product of morphisms of descent data preserves composition. -/
+@[simp]
 theorem Hom.tensor_comp {X'' Y'' : Over S'} {D'' : DescentDatum p X''} {E'' : DescentDatum p Y''}
     (f : Hom D D') (f' : Hom D' D'') (g : Hom E E') (g' : Hom E' E'') :
     (f'.comp f).tensor (g'.comp g) = (f'.tensor g').comp (f.tensor g) :=
