@@ -200,6 +200,7 @@ namespace TauCeti
 open Set in
 open scoped Pointwise in
 /-- A separable topological group has a countable dense subgroup. -/
+@[to_additive /-- A separable additive topological group has a countable dense subgroup. -/]
 theorem exists_countable_dense_subgroup (G : Type*) [Group G] [TopologicalSpace G]
     [TopologicalSpace.SeparableSpace G] : ∃ H : Subgroup G, Countable H ∧ Dense (H : Set G) := by
   obtain ⟨D, hc, hd⟩ := TopologicalSpace.exists_countable_dense G
