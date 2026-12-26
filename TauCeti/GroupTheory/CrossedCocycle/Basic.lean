@@ -48,6 +48,8 @@ Related files:
 * `TauCeti.CrossedCocycle.instMulAction`: the gauge action of `H`.
 * `TauCeti.CrossedCocycle.GaugeClass`: gauge orbits of crossed cocycles.
 * `TauCeti.CrossedCocycle.comap`: restriction along a monoid homomorphism.
+* `TauCeti.CrossedCocycle.restrict`: restriction along a homomorphism over a monoid `Q`, for actions
+  that come from `Q`.
 * `TauCeti.CrossedCocycle.map`: change of coefficients along an equivariant homomorphism.
 * `TauCeti.CrossedCocycle.mapEquiv`: change of coefficients along an equivariant isomorphism.
 * `TauCeti.CrossedCocycle.instCommGroup`: the pointwise commutative group structure, for values in a
@@ -405,6 +407,58 @@ theorem comap_one (c : CrossedCocycle α) : c.comap (1 : Δ →* Γ) = 1 :=
 @[simp]
 theorem comap_smul (c : CrossedCocycle α) (f : Δ →* Γ) (h : H) :
     (h • c).comap f = h • c.comap f :=
+  ext fun δ ↦ by simp
+
+/-- The restriction of a crossed cocycle along a homomorphism `f` over `Q`, for the actions that
+come from an action `α` of `Q` through `η` and `η'`. The actions of `Δ` through `η` and through
+`η'.comp f` are equal only by `h`, so this is `CrossedCocycle.comap` followed by the change of
+coefficients along the identity. -/
+def restrict {Q : Type*} [Monoid Q] (α : Q →* MulAut H) {η : Δ →* Q} {η' : Γ →* Q} (f : Δ →* Γ)
+    (h : η'.comp f = η) (c : CrossedCocycle (α.comp η')) : CrossedCocycle (α.comp η) :=
+  (c.comap f).map (MonoidHom.id H) fun δ n ↦ by simp [← h]
+
+@[simp]
+theorem restrict_apply {Q : Type*} [Monoid Q] (α : Q →* MulAut H) {η : Δ →* Q} {η' : Γ →* Q}
+    (f : Δ →* Γ) (h : η'.comp f = η) (c : CrossedCocycle (α.comp η')) (δ : Δ) :
+    c.restrict α f h δ = c (f δ) := by
+  simp [restrict]
+
+/-- If the action of `Δ` is the pulled-back action, then the restriction over `Q` is
+`CrossedCocycle.comap`. -/
+@[simp]
+theorem restrict_rfl {Q : Type*} [Monoid Q] {α : Q →* MulAut H} {η' : Γ →* Q}
+    (c : CrossedCocycle (α.comp η')) (f : Δ →* Γ) : c.restrict α f rfl = c.comap f :=
+  ext fun δ ↦ by simp
+
+/-- Restriction over `Q` along the identity does nothing. -/
+theorem restrict_id {Q : Type*} [Monoid Q] {α : Q →* MulAut H} {η : Γ →* Q}
+    (c : CrossedCocycle (α.comp η)) :
+    c.restrict α (MonoidHom.id Γ) (MonoidHom.comp_id η) = c :=
+  ext fun δ ↦ by simp
+
+@[simp]
+theorem restrict_restrict {Q : Type*} [Monoid Q] {α : Q →* MulAut H} {η'' : Θ →* Q} {η : Δ →* Q}
+    {η' : Γ →* Q} (c : CrossedCocycle (α.comp η')) (f : Δ →* Γ) (h : η'.comp f = η) (g : Θ →* Δ)
+    (h' : η.comp g = η'') :
+    (c.restrict α f h).restrict α g h' =
+      c.restrict α (f.comp g) (by rw [← MonoidHom.comp_assoc, h, h']) :=
+  ext fun δ ↦ by simp
+
+/-- Restriction over `Q` commutes with gauge. -/
+@[simp]
+theorem restrict_smul {Q : Type*} [Monoid Q] {α : Q →* MulAut H} {η : Δ →* Q} {η' : Γ →* Q}
+    (c : CrossedCocycle (α.comp η')) (f : Δ →* Γ) (h : η'.comp f = η) (x : H) :
+    (x • c).restrict α f h = x • c.restrict α f h := by
+  subst h
+  simp
+
+/-- Restriction over `Q` commutes with `Q`-equivariant change of coefficients. -/
+@[simp]
+theorem restrict_map {Q K : Type*} [Monoid Q] [Group K] {α : Q →* MulAut H} {β : Q →* MulAut K}
+    {η : Δ →* Q} {η' : Γ →* Q} (c : CrossedCocycle (α.comp η')) (f : Δ →* Γ)
+    (h : η'.comp f = η) (u : H →* K) (hu : ∀ q x, u (α q x) = β q (u x)) :
+    (c.map (α' := β.comp η') u fun γ x ↦ hu (η' γ) x).restrict β f h =
+      (c.restrict α f h).map u fun δ x ↦ hu (η δ) x :=
   ext fun δ ↦ by simp
 
 /-- Restriction along a surjective homomorphism is injective. -/

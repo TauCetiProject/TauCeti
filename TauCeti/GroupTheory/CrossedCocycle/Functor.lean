@@ -22,12 +22,17 @@ scheme of crossed cocycles.
 
 Restriction along a monoid homomorphism `η : Δ →* Γ` is a natural transformation to the functor of
 crossed cocycles for the pulled-back actions `φ_X ∘ η`, with its value on a cocycle as a simp lemma.
+If the actions of `Δ` and `Δ'` come from homomorphisms `η` and `η'` to `Γ`, then a homomorphism
+`f : Δ →* Δ'` with a proof of `η'.comp f = η` also gives a natural transformation. These natural
+transformations can be composed.
 
 ## Main definitions
 
 * `TauCeti.crossedCocycleFunctor P φ hφ`: the functor `X ↦ CrossedCocycle (φ X)`.
 * `TauCeti.crossedCocycleFunctorComap P φ hφ η`: restriction along `η : Δ →* Γ`, as a natural
   transformation.
+* `TauCeti.crossedCocycleFunctor.restrictNatTrans P φ hφ f h`: restriction along a homomorphism
+  `f : Δ →* Δ'` over `Γ`, as a natural transformation.
 
 ## Main results
 
@@ -41,6 +46,9 @@ crossed cocycles for the pulled-back actions `φ_X ∘ η`, with its value on a 
   restriction along `f` of the universal crossed cocycle, then `t ≫ p` classifies the restriction
   of the crossed cocycle of `p`.
 * `TauCeti.crossedCocycleFunctorComap_app_apply`: the restriction at `X` sends `c` to `c.comap η`.
+* `TauCeti.crossedCocycleFunctor.restrictNatTrans_id` and
+  `TauCeti.crossedCocycleFunctor.restrictNatTrans_comp`: restriction over `Γ` is compatible with
+  identities and with composition.
 
 ## References
 
@@ -149,5 +157,50 @@ lemma crossedCocycleFunctorComap_app_apply (X : C) (c : CrossedCocycle (φ X)) :
   (rfl)
 
 end Comap
+
+section Restrict
+
+variable {Δ Δ' Δ'' : Type w'} [Monoid Δ] [Monoid Δ'] [Monoid Δ''] {η : Δ →* Γ} {η' : Δ' →* Γ}
+  {η'' : Δ'' →* Γ}
+
+/-- The restriction of crossed cocycles along a homomorphism `f : Δ →* Δ'` over `Γ`, as a natural
+transformation. -/
+def crossedCocycleFunctor.restrictNatTrans (f : Δ →* Δ') (h : η'.comp f = η) :
+    crossedCocycleFunctor P (fun X ↦ (φ X).comp η') (fun _ _ a δ n ↦ hφ a (η' δ) n) ⟶
+      crossedCocycleFunctor P (fun X ↦ (φ X).comp η) (fun _ _ a δ n ↦ hφ a (η δ) n) where
+  app X := ↾fun c ↦ CrossedCocycle.restrict (φ X) f h c
+  -- The goal is defeq to `CrossedCocycle.restrict_map`, through the `↾` wrapper of the hom.
+  naturality X _ a := ConcreteCategory.hom_ext _ _ fun (c : CrossedCocycle ((φ X).comp η')) ↦
+    c.restrict_map f h (P.map a).hom (hφ a)
+
+/-- The natural transformation `restrictNatTrans` sends `c` to its restriction over `Γ`. -/
+@[simp]
+theorem crossedCocycleFunctor.restrictNatTrans_app_apply (f : Δ →* Δ') (h : η'.comp f = η) (X : C)
+    (c : CrossedCocycle ((φ X).comp η')) :
+    (restrictNatTrans P φ hφ f h).app X c = c.restrict (φ X) f h :=
+  (rfl)
+
+/-- The restriction along the identity is the identity transformation. -/
+@[simp]
+theorem crossedCocycleFunctor.restrictNatTrans_id :
+    restrictNatTrans P φ hφ (MonoidHom.id Δ) (MonoidHom.comp_id η) = 𝟙 _ := by
+  refine NatTrans.ext <| funext fun X ↦ ConcreteCategory.hom_ext _ _ fun c ↦ ?_
+  rw [NatTrans.id_app, ConcreteCategory.id_apply]
+  exact (restrictNatTrans_app_apply P φ hφ _ _ X c).trans (CrossedCocycle.restrict_id (α := φ X) c)
+
+/-- The restriction along a composite is the composite of the restrictions. -/
+theorem crossedCocycleFunctor.restrictNatTrans_comp (f : Δ →* Δ') (h : η'.comp f = η)
+    (g : Δ' →* Δ'') (h' : η''.comp g = η') :
+    restrictNatTrans P φ hφ (g.comp f) (by rw [← MonoidHom.comp_assoc, h', h]) =
+      restrictNatTrans P φ hφ g h' ≫ restrictNatTrans P φ hφ f h := by
+  refine NatTrans.ext <| funext fun X ↦ ConcreteCategory.hom_ext _ _ fun c ↦ ?_
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply]
+  refine (restrictNatTrans_app_apply P φ hφ _ _ X c).trans ?_
+  refine (CrossedCocycle.restrict_restrict (α := φ X) c g h' f h).symm.trans (Eq.symm ?_)
+  exact (congrArg (fun d ↦ (restrictNatTrans P φ hφ f h).app X d)
+    (restrictNatTrans_app_apply P φ hφ g h' X c)).trans
+      (restrictNatTrans_app_apply P φ hφ f h X (CrossedCocycle.restrict (φ X) g h' c))
+
+end Restrict
 
 end TauCeti
