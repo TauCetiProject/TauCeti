@@ -25,6 +25,10 @@ records that the Eisenstein series `E₄` spans the modular forms of weight `4`,
 * `CuspForm.levelOne_odd_weight_eq_zero`: every cusp form of odd weight on `SL(2, ℤ)` is zero.
 * `CuspForm.dimension_level_one`: for even `k`, `dim S_k(SL(2, ℤ))` is `⌊k / 12⌋ - 1` if
   `k ≡ 2 (mod 12)` and `⌊k / 12⌋` otherwise.
+* `CuspForm.subsingleton_weight_fourteen`: there are no nonzero cusp forms of weight `14` on
+  `SL(2, ℤ)`.
+* `ModularForm.eq_smul_E`: in an even weight `k ≥ 3` without nonzero cusp forms, every modular
+  form on `SL(2, ℤ)` is its constant term times the normalized Eisenstein series.
 * `ModularForm.span_singleton_E₄_eq_top`: `E₄` spans the modular forms of weight `4` on
   `SL(2, ℤ)`.
 * `TauCeti.subsingleton_cuspForm_Gamma1_of_eq_one`: when there are no nonzero cusp forms of weight
@@ -61,6 +65,11 @@ theorem dimension_level_one (k : ℕ) (hk2 : Even k) :
     have hM := finrank_eq_of_rank_eq (ModularForm.dimension_level_one k hk2)
     split_ifs at hM ⊢ <;> omega
 
+/-- There are no nonzero cusp forms of weight `14` and level one: division by the discriminant
+identifies them with the modular forms of weight `2`. -/
+theorem subsingleton_weight_fourteen : Subsingleton (CuspForm 𝒮ℒ 14) :=
+  rank_zero_iff.1 (discriminantEquiv.rank_eq.trans ModularForm.levelOne_weight_two_rank_zero)
+
 end CuspForm
 
 namespace ModularForm
@@ -71,6 +80,23 @@ theorem span_singleton_E₄_eq_top : ℂ ∙ E₄ = ⊤ :=
   (Submodule.span_singleton_eq_top_iff _ _).2 <|
     (finrank_eq_one_iff_of_ne_zero' _ (EisensteinSeries.E_ne_zero _ ⟨2, rfl⟩)).1
       (rank_eq_one_iff_finrank_eq_one.1 levelOne_weight_four_rank_one)
+
+open UpperHalfPlane in
+/-- **Weights without cusp forms**: if there are no nonzero cusp forms of even weight `k ≥ 3` on
+`SL(2, ℤ)`, then every modular form `f` of weight `k` is `a₀(f) E_k`, where `a₀(f)` is the constant
+term of its `q`-expansion and `E_k` is the normalized Eisenstein series. This applies in weights
+`4`, `6`, `8`, `10` and `14`. -/
+theorem eq_smul_E {k : ℕ} (hk : 3 ≤ k) (hk2 : Even k) [Subsingleton (CuspForm 𝒮ℒ k)]
+    (f : ModularForm 𝒮ℒ k) : f = (qExpansion 1 f).coeff 0 • E hk := by
+  have h : IsCuspForm (f - (qExpansion 1 f).coeff 0 • E hk) := by
+    rw [isCuspForm_iff_coeffZero_eq_zero, FunLike.coe_sub,
+      ModularForm.qExpansion_sub one_pos one_mem_strictPeriods_SL, FunLike.coe_smul,
+      ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL, map_sub,
+      PowerSeries.coeff_smul, EisensteinSeries.E_qExpansion_coeff_zero hk hk2, smul_eq_mul,
+      mul_one, sub_self]
+  obtain ⟨g, hg⟩ := h
+  rw [Subsingleton.elim g 0, map_zero] at hg
+  exact sub_eq_zero.1 hg.symm
 
 end ModularForm
 

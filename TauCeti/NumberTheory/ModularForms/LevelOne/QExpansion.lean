@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.LevelOne.GradedRing
 public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import Mathlib.RingTheory.PowerSeries.Expand
+public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Eisenstein
 public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Evaluation
 public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Series
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
@@ -18,6 +19,7 @@ public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
 import Mathlib.NumberTheory.ModularForms.QExpansionInjective
 import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Congruence
 import TauCeti.NumberTheory.Bernoulli.Basic
+import TauCeti.NumberTheory.Bernoulli.Values
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.RingTheory.HahnSeries.Multiplication
 import TauCeti.RingTheory.LaurentSeries.Basic
@@ -52,6 +54,9 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
   `E₄(z) = 1 + 240 s₃(q)` and `E₆(z) = 1 - 504 s₅(q)` at `q = e^(2π i z)`.
 * `TauCeti.ModularForm.map_eisensteinQExpansionRat_eq_qExpansion_E`: the rational series agrees
   with the analytic `q`-expansion in even weights at least four.
+* `TauCeti.ModularForm.eisensteinGSeries_eq_C_mul_eisensteinQExpansionRat`,
+  `TauCeti.ModularForm.qExpansion_smul_E_eq_map_eisensteinGSeries`: `Gₖ = -(Bₖ / 2k) Eₖ`, for the
+  rational series and for the analytic `q`-expansions.
 * `ModularForm.qExpansion_mul_restrict_E`: multiplication by a restricted level-one Eisenstein
   series multiplies the rational `q`-expansion by the rational Eisenstein series.
 * `TauCeti.ModularForm.qExpansion_E_mem_range_map`: the `q`-expansion of a normalised Eisenstein
@@ -278,6 +283,32 @@ theorem map_eisensteinQExpansionRat_eq_qExpansion_E {k : ℕ} (hk : 3 ≤ k) (he
   ext n
   rw [PowerSeries.coeff_map, coeff_eisensteinQExpansionRat, E_qExpansion_coeff hk heven]
   split_ifs <;> simp [eisensteinMultiplier_def]
+
+/-- **The two normalizations of the Eisenstein series**: `Gₖ = -(Bₖ / 2k) Eₖ` for even `k ≠ 0`, as
+rational power series. -/
+theorem eisensteinGSeries_eq_C_mul_eisensteinQExpansionRat {k : ℕ} (hk : k ≠ 0) (he : Even k) :
+    eisensteinGSeries ℚ k =
+      PowerSeries.C (-bernoulli k / (2 * k)) * eisensteinQExpansionRat k := by
+  have hb : bernoulli k ≠ 0 := by
+    obtain ⟨j, rfl⟩ := he.two_dvd
+    exact bernoulli_two_mul_ne_zero j
+  have hk' : (k : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hk
+  ext n
+  rw [coeff_eisensteinGSeries, PowerSeries.coeff_C_mul, coeff_eisensteinQExpansionRat]
+  split_ifs
+  · simp
+  · rw [eisensteinMultiplier_def]
+    field_simp
+
+/-- The Bernoulli-normalized series `Gₖ` of even weight `k ≥ 4` is the `q`-expansion of a level-one
+modular form, namely `-(Bₖ / 2k) Eₖ`. -/
+theorem qExpansion_smul_E_eq_map_eisensteinGSeries {k : ℕ} (hk : 3 ≤ k) (he : Even k) :
+    qExpansion 1 ⇑(((-bernoulli k / (2 * k) : ℚ) : ℂ) • E hk) =
+      PowerSeries.map (algebraMap ℚ ℂ) (eisensteinGSeries ℚ k) := by
+  rw [FunLike.coe_smul, ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL,
+    ← map_eisensteinQExpansionRat_eq_qExpansion_E hk he,
+    eisensteinGSeries_eq_C_mul_eisensteinQExpansionRat (by omega) he, map_mul, PowerSeries.map_C,
+    PowerSeries.smul_eq_C_mul, RingHom.ext_rat (algebraMap ℚ ℂ) (Rat.castHom ℂ), Rat.coe_castHom]
 
 end TauCeti.ModularForm
 

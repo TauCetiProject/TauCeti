@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LambdaRing.SymmetricPower
-public import TauCeti.RingTheory.PowerSeries.WittenSeries
+public import TauCeti.RingTheory.PowerSeries.Witten.Series
 import TauCeti.RingTheory.PowerSeries.CoeffProd
 import TauCeti.RingTheory.PowerSeries.Expand
 

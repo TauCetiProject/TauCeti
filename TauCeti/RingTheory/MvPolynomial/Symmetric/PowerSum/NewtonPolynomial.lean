@@ -55,8 +55,9 @@ in `TauCeti.RingTheory.PowerSeries.MultiplicativeSequence`.
 * `TauCeti.constantCoeff_newtonMvPolynomial`: in positive degree the Newton polynomial has no
   constant term.
 * `TauCeti.newtonMvPolynomial_zero_right`, `TauCeti.newtonMvPolynomial_one_right`,
-  `TauCeti.newtonMvPolynomial_two_right`, `TauCeti.newtonMvPolynomial_three_right`: `s₀ = n`,
-  `s₁ = e₁`, `s₂ = e₁² - 2e₂` and `s₃ = e₁³ - 3e₁e₂ + 3e₃`.
+  `TauCeti.newtonMvPolynomial_two_right`, `TauCeti.newtonMvPolynomial_three_right`,
+  `TauCeti.newtonMvPolynomial_four_right`: `s₀ = n`, `s₁ = e₁`, `s₂ = e₁² - 2e₂`,
+  `s₃ = e₁³ - 3e₁e₂ + 3e₃` and `s₄ = e₁⁴ - 4e₁²e₂ + 2e₂² + 4e₁e₃ - 4e₄`.
 
 ## References
 
@@ -230,5 +231,17 @@ theorem newtonMvPolynomial_three_right :
   rw [Multiset.sum_map_pow_three_eq_esymm]
   simp only [map_add, map_sub, map_mul, map_pow, map_ofNat, aeval_X, Fin.val_zero, Fin.val_one,
     h2]
+
+/-- **The quartic Newton polynomial**: in at least four variables,
+`s₄ = e₁⁴ - 4e₁²e₂ + 2e₂² + 4e₁e₃ - 4e₄`. -/
+theorem newtonMvPolynomial_four_right :
+    newtonMvPolynomial R (n + 4) 4 =
+      X 0 ^ 4 - 4 * X 0 ^ 2 * X 1 + 2 * X 1 ^ 2 + 4 * X 0 * X 2 - 4 * X 3 := by
+  refine (eq_newtonMvPolynomial_of_aeval ?_).symm
+  have h2 : (2 : Fin (n + 4)).val = 2 := Nat.mod_eq_of_lt (by omega : 2 < n + 4)
+  have h3 : (3 : Fin (n + 4)).val = 3 := Nat.mod_eq_of_lt (by omega : 3 < n + 4)
+  rw [Multiset.sum_map_pow_four_eq_esymm]
+  simp only [map_add, map_sub, map_mul, map_pow, map_ofNat, aeval_X, Fin.val_zero, Fin.val_one,
+    h2, h3]
 
 end TauCeti

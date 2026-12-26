@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.NewtonPolynomial
 public import TauCeti.RingTheory.PowerSeries.Expand
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
 
 import Mathlib.Data.Multiset.Fintype
 import Mathlib.RingTheory.PowerSeries.Inverse
@@ -73,6 +74,11 @@ for even series, and the explicit polynomials `K₁`, `K₂` and `K₃`.
   `sₖ` is `(-1)ᵏ⁻¹ k`.
 * `PowerSeries.coeff_single_multiplicativeSequence`: for `Q(0) = 1`, the coefficient of `eₖ` in
   `Kₖ` is `(-1)ᵏ⁻¹` times the coefficient of `tᵏ` in `t Q'(t) / Q(t)`.
+* `PowerSeries.natCast_mul_multiplicativeSequence_eq_sum_logOf`: the same recursion in terms of the
+  coefficients of `log Q`.
+* `PowerSeries.coeff_multiplicativeSequence_mem`: if the coefficients of `log Q` in degrees `b ≥ 2`
+  have weight `b` for a grading of `R`, then the coefficients in `Kₘ` of the monomials not
+  involving `e₁` have weight `m`.
 * `PowerSeries.multiplicativeSequence_one_right`, `PowerSeries.multiplicativeSequence_two_right`,
   `PowerSeries.multiplicativeSequence_three_right`: for `Q(0) = 1`, `K₁ = q₁ e₁`,
   `K₂ = q₂ e₁² + (q₁² - 2 q₂) e₂` and
@@ -568,5 +574,75 @@ theorem coeff_single_multiplicativeSequence (hQ : constantCoeff Q = 1) (hG : Q *
   exact h
 
 end Indecomposable
+
+section Graded
+
+variable {Q n} [Algebra ℚ R]
+
+/-- **The recursion for a multiplicative sequence in terms of the logarithm**: if `Q(0) = 1` and
+`log Q = ∑_b l_b tᵇ`, then `m Kₘ = ∑_{a + b = m} Kₐ (b l_b) s_b`, where `s_b` is the Newton
+polynomial. -/
+theorem natCast_mul_multiplicativeSequence_eq_sum_logOf (hQ : constantCoeff Q = 1) (m : ℕ) :
+    (m : MvPolynomial (Fin n) R) * Q.multiplicativeSequence n m =
+      ∑ p ∈ antidiagonal m, Q.multiplicativeSequence n p.1 *
+        (MvPolynomial.C (p.2 * coeff p.2 (logOf Q)) * TauCeti.newtonMvPolynomial R n p.2) := by
+  have hG : Q * (X * logDeriv Q) = X * d⁄dX Q := by rw [← logDeriv_mul Q hQ]; ring
+  rw [natCast_mul_multiplicativeSequence hG]
+  simp only [logDeriv_def, coeff_X_mul_derivative]
+
+/-- **Multiplicative sequences with graded logarithm**: let `𝒜` be a graded monoid of
+`ℚ`-subspaces of `R`, and suppose that the `b`-th coefficient of `log Q` lies in `𝒜 b` for every
+`b ≥ 2`. Then the coefficient in `Kₘ` of every monomial not involving `e₁` lies in `𝒜 m`. Nothing is
+assumed about the linear coefficient of `log Q`, which only enters `Kₘ` through multiples of
+`e₁`. -/
+theorem coeff_multiplicativeSequence_mem (𝒜 : ℕ → Submodule ℚ R) [SetLike.GradedMonoid 𝒜]
+    (hQ : constantCoeff Q = 1) (h𝒜 : ∀ b, 2 ≤ b → coeff b (logOf Q) ∈ 𝒜 b) (m : ℕ)
+    {d : Fin n →₀ ℕ} (hd : ∀ j : Fin n, (j : ℕ) = 0 → d j = 0) :
+    (Q.multiplicativeSequence n m).coeff d ∈ 𝒜 m := by
+  classical
+  induction m using Nat.strong_induction_on generalizing d with
+  | _ m ih =>
+  rcases eq_or_ne m 0 with rfl | hm
+  · rw [multiplicativeSequence_zero_right, hQ, one_pow, MvPolynomial.coeff_C]
+    split_ifs
+    exacts [SetLike.GradedOne.one_mem, zero_mem _]
+  have h := congrArg (fun p : MvPolynomial (Fin n) R ↦ p.coeff d)
+    (natCast_mul_multiplicativeSequence_eq_sum_logOf hQ m)
+  simp only [← nsmul_eq_mul (α := MvPolynomial (Fin n) R), AddMonoidAlgebra.coeff_smul, smul_apply,
+    MvPolynomial.coeff_sum] at h
+  have hmem : m • (Q.multiplicativeSequence n m).coeff d ∈ 𝒜 m := by
+    rw [h]
+    refine sum_mem fun p hp ↦ ?_
+    have hp' : p.1 + p.2 = m := mem_antidiagonal.1 hp
+    rcases hb : p.2 with _ | _ | b
+    · simp
+    · -- The term with `b = 1` is a multiple of `e₁`.
+      rcases n with _ | n
+      · have h0 := TauCeti.constantCoeff_newtonMvPolynomial (R := R) (n := 0) one_ne_zero
+        rw [MvPolynomial.constantCoeff_eq] at h0
+        rw [MvPolynomial.eq_C_of_isEmpty (TauCeti.newtonMvPolynomial R 0 (0 + 1)), zero_add, h0]
+        simp
+      · simp [hd 0 rfl, MvPolynomial.coeff_mul_X', ← mul_assoc]
+    · rw [MvPolynomial.coeff_mul]
+      refine sum_mem fun x hx ↦ ?_
+      have hx' : x.1 + x.2 = d := mem_antidiagonal.1 hx
+      have h₁ : (Q.multiplicativeSequence n p.1).coeff x.1 ∈ 𝒜 p.1 :=
+        ih p.1 (by omega) fun j hj ↦ by
+          have := DFunLike.congr_fun hx' j
+          rw [add_apply, hd j hj] at this
+          omega
+      have h₂ : ((b + 2 : ℕ) : R) * coeff (b + 2) (logOf Q) ∈ 𝒜 (b + 2) := by
+        rw [← nsmul_eq_mul]
+        exact nsmul_mem (h𝒜 (b + 2) (by omega)) (b + 2)
+      rw [MvPolynomial.coeff_C_mul, ← TauCeti.map_newtonMvPolynomial ℤ n _ (Int.castRingHom R),
+        MvPolynomial.coeff_map, eq_intCast, mul_comm _ (Int.cast _), ← zsmul_eq_mul, mul_smul_comm]
+      have h₃ := zsmul_mem (SetLike.GradedMul.mul_mem h₁ h₂)
+        ((TauCeti.newtonMvPolynomial ℤ n (b + 2)).coeff x.2)
+      rwa [(by omega : p.1 + (b + 2) = m)] at h₃
+  have hm' : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hm
+  rw [← Nat.cast_smul_eq_nsmul ℚ] at hmem
+  simpa [smul_smul, inv_mul_cancel₀ hm'] using (𝒜 m).smul_mem (m : ℚ)⁻¹ hmem
+
+end Graded
 
 end PowerSeries

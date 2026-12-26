@@ -52,8 +52,10 @@ Seiberg–Witten solutions near a pseudoholomorphic curve.
 
 * `Multiset.mul_esymm_eq_sum`: **Newton's identities** for the elements of a multiset.
 * `Multiset.sum_pow_two_eq_add_esymm`: `e₁² = p₂ + 2e₂` for a multiset in a commutative semiring.
-* `Multiset.sum_map_pow_two_eq_esymm`, `Multiset.sum_map_pow_three_eq_esymm`: the power sums
-  `p₂ = e₁² - 2e₂` and `p₃ = e₁³ - 3e₁e₂ + 3e₃` of a multiset.
+* `Multiset.sum_map_pow_two_eq_esymm`, `Multiset.sum_map_pow_three_eq_esymm`,
+  `Multiset.sum_map_pow_four_eq_esymm`: the power sums
+  `p₂ = e₁² - 2e₂`, `p₃ = e₁³ - 3e₁e₂ + 3e₃` and
+  `p₄ = e₁⁴ - 4e₁²e₂ + 2e₂² + 4e₁e₃ - 4e₄` of a multiset.
 * `MvPolynomial.psum_one_sq`: `p₁² = p₂ + 2e₂` for the polynomials in a finite type of variables.
 * `Multiset.esymm_mem_of_sum_map_pow_mem`: the elementary symmetric functions of `s` lie in every
   subalgebra containing its first `card s` power sums.
@@ -124,6 +126,17 @@ theorem _root_.MvPolynomial.psum_one_sq (σ R : Type*) [Fintype σ] [CommSemirin
 `p₃ = e₁³ - 3e₁e₂ + 3e₃`. -/
 theorem _root_.Multiset.sum_map_pow_three_eq_esymm {R : Type*} [CommRing R] (s : Multiset R) :
     (s.map (· ^ 3)).sum = s.esymm 1 ^ 3 - 3 * s.esymm 1 * s.esymm 2 + 3 * s.esymm 3 := by
+  induction s using Multiset.induction_on with
+  | empty => simp [Multiset.esymm, Multiset.powersetCard_zero_right]
+  | cons x s ih =>
+    simp only [Multiset.map_cons, Multiset.sum_cons, Multiset.esymm_cons, Multiset.esymm_zero, ih]
+    ring
+
+/-- The fourth power sum of a multiset in terms of its elementary symmetric functions:
+`p₄ = e₁⁴ - 4e₁²e₂ + 2e₂² + 4e₁e₃ - 4e₄`. -/
+theorem _root_.Multiset.sum_map_pow_four_eq_esymm {R : Type*} [CommRing R] (s : Multiset R) :
+    (s.map (· ^ 4)).sum = s.esymm 1 ^ 4 - 4 * s.esymm 1 ^ 2 * s.esymm 2 + 2 * s.esymm 2 ^ 2 +
+      4 * s.esymm 1 * s.esymm 3 - 4 * s.esymm 4 := by
   induction s using Multiset.induction_on with
   | empty => simp [Multiset.esymm, Multiset.powersetCard_zero_right]
   | cons x s ih =>
