@@ -47,8 +47,8 @@ order and both sign products `σ τ = ±1`:
   `IsPrimitiveRoot.separable_charpoly_switchMonodromyWord_two_of_charP`);
 * in characteristic three, for every nonzero `u` with `u²⁰ ≠ 1`, the word of length `k = 1` is
   regular (`TauCeti.separable_charpoly_switchMonodromyWord_one_of_charP_three`). This rests on
-  the fact that in characteristic three `c(u)² = 4` forces `u⁴ = 1` and `c(u)² = -4` forces
-  `u¹⁰ = 1`. It applies to characters of every prime order `p > 5`.
+  the fact that in characteristic three `c(u)² = 4` forces `u⁴ = 1` for `u ≠ 0`, and
+  `c(u)² = -4` forces `u¹⁰ = 1`. It applies to characters of every prime order `p > 5`.
 
 The two opposite unipotents are the restrictions to a character part of the monodromies on the whole
 first homology. By Theorem 4.5 of the preprint, in an integral symplectic basis
@@ -173,11 +173,14 @@ theorem pow_four_eq_one_of_switchCoefficient_sq_eq_four [CharP K 3] (hu : u ≠ 
     rw [h']
     norm_num
 
-/-- In characteristic three, `c(u)² = -4` forces `u¹⁰ = 1`. Indeed `u² (c(u)² + 4)` is then
-`u⁴ - u³ + u² - u + 1`, which divides `u⁵ + 1`. -/
-theorem pow_ten_eq_one_of_switchCoefficient_sq_eq_neg_four [CharP K 3] (hu : u ≠ 0)
+/-- In characteristic three, `c(u)² = -4` forces `u¹⁰ = 1`. Indeed `u ≠ 0`, because
+`c(0)² = 4 ≠ -4`, and `u² (c(u)² + 4)` is then `u⁴ - u³ + u² - u + 1`, which divides `u⁵ + 1`. -/
+theorem pow_ten_eq_one_of_switchCoefficient_sq_eq_neg_four [CharP K 3]
     (h : switchCoefficient u ^ 2 = -4) : u ^ 10 = 1 := by
   have h3 : (3 : K) = 0 := CharP.cast_eq_zero K 3
+  rcases eq_or_ne u 0 with rfl | hu
+  · rw [switchCoefficient_def, _root_.inv_zero] at h
+    linear_combination h - 3 * h3
   have hc := mul_switchCoefficient hu
   linear_combination (u ^ 5 - 1) * (u + 1) *
     ((-(u * switchCoefficient u - (u - 1) ^ 2)) * hc + u ^ 2 * h + (u ^ 3 - 3 * u ^ 2 + u) * h3)
@@ -312,7 +315,7 @@ theorem separable_charpoly_switchMonodromyWord_one_of_charP_three [CharP K 3] (h
     exact hu rfl
   · intro h
     rw [show 20 = 10 * 2 by rfl, pow_mul,
-      pow_ten_eq_one_of_switchCoefficient_sq_eq_neg_four hu₀ h, one_pow] at hu
+      pow_ten_eq_one_of_switchCoefficient_sq_eq_neg_four h, one_pow] at hu
     exact hu rfl
 
 end Regular
