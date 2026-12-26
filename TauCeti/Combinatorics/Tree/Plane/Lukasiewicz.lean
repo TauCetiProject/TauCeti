@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Tree.Plane.Address
 public import TauCeti.Combinatorics.Words.Primitive
 public import Mathlib.Data.List.Rotate
 public import Mathlib.Logic.Function.DependsOn
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.List.GetD
 import TauCeti.Combinatorics.Enumerative.CycleLemma
 import TauCeti.Combinatorics.Enumerative.FirstHit
@@ -225,6 +226,12 @@ def lukasiewiczPath (w : List ℕ) (j : ℕ) : ℤ :=
 theorem lukasiewiczPath_def (w : List ℕ) (j : ℕ) :
     w.lukasiewiczPath j = ((w.take j).map fun k : ℕ ↦ (k : ℤ) - 1).sum := by
   rw [lukasiewiczPath]
+
+/-- Cast to an additive group with one, for instance a ring, the Łukasiewicz path at time `j` is the
+sum of the first `j` terms of the list of increments `k_i - 1`. -/
+theorem cast_lukasiewiczPath {R : Type*} [AddGroupWithOne R] (w : List ℕ) (j : ℕ) :
+    (w.lukasiewiczPath j : R) = ((w.map fun k : ℕ ↦ (k : R) - 1).take j).sum := by
+  simp [lukasiewiczPath_def, Int.cast_list_sum, map_take, Function.comp_def]
 
 @[simp] theorem lukasiewiczPath_zero (w : List ℕ) : w.lukasiewiczPath 0 = 0 := by
   simp [lukasiewiczPath_def]
