@@ -36,7 +36,7 @@ For complex-valued coefficients `f : ℕ → ℂ`, these two roles separate:
 * **Interval and sharp cutoffs under a majorant (`wienerIkehara_interval`).** If `‖f n‖ ≤ g n` for
   all `n ≠ 0` and a sequence `g : ℕ → ℝ` whose Dirichlet series has its own summability on
   `Re s > 1` and continuous boundary data `(H, B)` on `Re s ≥ 1`, then
-  `(S_f (b x) - S_f (a x)) / x → A (b - a)` for all `0 ≤ a ≤ b`, where `S_f` is
+  `(S_f (b x) - S_f (a x)) / x → A (b - a)` for all `a, b ≥ 0`, where `S_f` is
   `TauCeti.summatory (fun n : ℕ ↦ n)` on the zero-adjusted sequence
   `n ↦ if n = 0 then 0 else f n`. In particular, sequences bounded on positive indices
   (`‖f n‖ ≤ M` for `n ≠ 0`) satisfy the interval and sharp-cutoff asymptotics via the constant
@@ -53,7 +53,7 @@ For complex-valued coefficients `f : ℕ → ℂ`, these two roles separate:
 * `TauCeti.LSeries.wienerIkehara_smoothed`: the smoothed Wiener--Ikehara asymptotic for complex
   coefficients under a Chebyshev bound and a continuous compactly supported test function `ψ`.
 * `TauCeti.LSeries.wienerIkehara_interval`: the interval asymptotic
-  `(S_f (b x) - S_f (a x)) / x → A (b - a)` for `0 ≤ a ≤ b` under a nonnegative majorant with
+  `(S_f (b x) - S_f (a x)) / x → A (b - a)` for `a, b ≥ 0` under a nonnegative majorant with
   continuous boundary data.
 * `TauCeti.LSeries.wienerIkehara_of_norm_le`: the sharp-cutoff specialization
   `(∑_{1 ≤ n ≤ x} f n) / x → A` under a nonnegative majorant.
@@ -522,7 +522,7 @@ theorem wienerIkehara_of_norm_le {f : ℕ → ℂ} {g : ℕ → ℝ} {G H : ℂ 
 `n ≠ 0` and a majorant `g : ℕ → ℝ` whose Dirichlet series is summable on `Re s > 1` and has
 continuous boundary data `H s = LSeries g s - B / (s - 1)` on `Re s ≥ 1`, and let `f` have
 continuous boundary data `G s = LSeries f s - A / (s - 1)` on `Re s ≥ 1`. Then for all
-`0 ≤ a ≤ b`, `(S_f (b x) - S_f (a x)) / x → A (b - a)` as `x → ∞`. -/
+`0 ≤ a` and `0 ≤ b`, `(S_f (b x) - S_f (a x)) / x → A (b - a)` as `x → ∞`. -/
 theorem wienerIkehara_interval {f : ℕ → ℂ} {g : ℕ → ℝ} {G H : ℂ → ℂ} {A B : ℂ} {a b : ℝ}
     (hfg : ∀ n ≠ 0, ‖f n‖ ≤ g n)
     (hgsum : ∀ σ : ℝ, 1 < σ → LSeriesSummable (fun n ↦ (g n : ℂ)) σ)
@@ -530,13 +530,13 @@ theorem wienerIkehara_interval {f : ℕ → ℂ} {g : ℕ → ℝ} {G H : ℂ �
     (hH' : ∀ s : ℂ, 1 < s.re → H s = LSeries (fun n ↦ (g n : ℂ)) s - B / (s - 1))
     (hG : ContinuousOn G {s : ℂ | 1 ≤ s.re})
     (hG' : ∀ s : ℂ, 1 < s.re → G s = LSeries f s - A / (s - 1))
-    (ha : 0 ≤ a) (hab : a ≤ b) :
+    (ha : 0 ≤ a) (hb : 0 ≤ b) :
     Tendsto (fun x : ℝ ↦
       (TauCeti.summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else f n) (b * x) -
         TauCeti.summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else f n) (a * x)) / x)
       atTop (𝓝 (A * ((b - a : ℝ) : ℂ))) :=
   tendsto_summatory_sub_div_of_tendsto_sum_Icc_div
-    (wienerIkehara_of_norm_le hfg hgsum hH hH' hG hG') ha (ha.trans hab)
+    (wienerIkehara_of_norm_le hfg hgsum hH hH' hG hG') ha hb
 
 /-- **Sharp-cutoff Wiener--Ikehara theorem for bounded complex coefficients.** If `‖f n‖ ≤ M` for
 all `n ≠ 0` and `G s = LSeries f s - A / (s - 1)` is continuous on `Re s ≥ 1`, then
