@@ -95,6 +95,7 @@ theorem toSubmodule_spechtFormRadical (μ : n.Partition) :
 
 /-- A vector of `S^μ` lies in the form radical exactly when it is orthogonal to every vector of
 `S^μ`. -/
+@[simp]
 theorem mem_spechtFormRadical_iff {μ : n.Partition} {v : spechtModule (R := R) μ} :
     v ∈ spechtFormRadical μ ↔ ∀ w : spechtModule (R := R) μ, spechtModuleForm μ v w = 0 :=
   (Representation.IsInvariantForm.mem_kerSubrepresentation _).trans LinearMap.ext_iff
@@ -124,6 +125,7 @@ theorem map_subtype_spechtFormRadical (μ : n.Partition) :
   exact LinearMap.BilinForm.map_subtype_ker_restrict_eq_inf_orthogonal permutationForm_isRefl _
 
 /-- The form radical is all of `S^μ` exactly when the form on `S^μ` is zero. -/
+@[simp]
 theorem spechtFormRadical_eq_top_iff_spechtModuleForm_eq_zero {μ : n.Partition} :
     spechtFormRadical (R := R) μ = ⊤ ↔ spechtModuleForm (R := R) μ = 0 :=
   (isInvariantForm_spechtModuleForm μ).kerSubrepresentation_eq_top_iff
