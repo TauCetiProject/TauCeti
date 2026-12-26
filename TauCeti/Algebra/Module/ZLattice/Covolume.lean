@@ -234,7 +234,7 @@ theorem _root_.ZLattice.ncard_closedBall_inter_isBigO (L : Submodule ℤ E) [Dis
   -- coordinates of a `ℤ`-basis `b` of `L`.
   let b := Free.chooseBasis ℤ L
   have : Nonempty (Free.ChooseBasisIndex ℤ L) := by
-    have : Nontrivial L := nontrivial_of_finrank_pos <| (ZLattice.rank ℝ L).symm ▸ finrank_pos
+    have : Nontrivial L := Submodule.nontrivial_iff_ne_bot.2 (IsZLattice.ne_bot ℝ L)
     infer_instance
   have hcard : Fintype.card (Free.ChooseBasisIndex ℤ L) = n := by
     rw [← finrank_eq_card_chooseBasisIndex, ZLattice.rank ℝ L]

@@ -65,9 +65,11 @@ theorem successiveMin_traceCoords_sq_le_discr_relIndex
   let n := finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E))
   have hn : 2 ≤ n := V.two_le_finrank_euclideanSpace i.pos
   let K := ConvexBody.closedUnitBall (EuclideanSpace ℂ (ι × InfinitePlace E))
+  have : Nontrivial (EuclideanSpace ℂ (ι × InfinitePlace E)) :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) i.pos
   -- Apply transference after converting the dual's squared length bound to a minimum.
   have hlower : √(d * q ^ (-d⁻¹)) ≤ ZLattice.successiveMin (ZLattice.dual A) K ⟨0, by omega⟩ :=
-    ZLattice.le_firstMinimum_of_forall_le_norm _ (by omega) fun x hx hx₀ ↦
+    ZLattice.le_firstMinimum_of_forall_le_norm _ (IsZLattice.ne_bot ℝ _) (by omega) fun x hx hx₀ ↦
       (Real.sqrt_le_left (norm_nonneg x)).mpr <|
         V.finrank_mul_discr_sq_mul_relIndex_rpow_neg_inv_le_norm_sq_of_mem_dual L
           (Submodule.IsFullLattice.span_eq_top (M := B)) hx₀ hx
