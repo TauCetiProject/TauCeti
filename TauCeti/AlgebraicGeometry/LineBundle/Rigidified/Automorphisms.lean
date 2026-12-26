@@ -288,7 +288,7 @@ lemma exists_smul_eq_of_toLineBundleClass_eq {a b : RigidifiedLineBundleClass s}
   rw [smul_mk, mk_eq_mk_iff]
   refine ⟨⟨e, ?_⟩⟩
   rw [RigidifiedLineBundle.smul_rigidification, Iso.trans_hom, asIso_hom, hv]
-  rfl
+  rw [Iso.trans_hom, Functor.mapIso_hom]
 
 /-- The stabilizer of a class of rigidified line bundles under rescaling by the global units of
 `T` is the image of the global units of `Y`. -/

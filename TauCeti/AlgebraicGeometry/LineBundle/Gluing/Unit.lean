@@ -117,8 +117,7 @@ theorem gluingUnit_rescale_iff (x : Γ(X, ⊤)ˣ) (y : Γ(Y, ⊤)ˣ) (z : Γ(W, 
   rw [(globalSectionsSmul_injective ((pullback j).obj ((pullback g).obj M))).eq_iff,
     MonoidHom.unitsDivHom_apply, ← mul_div_assoc, div_eq_iff_eq_mul, mul_comm (h.gluingUnit a b)]
   rw [Units.ext_iff]
-  -- The underlying map of a ring homomorphism and of its monoid homomorphism coincide.
-  rfl
+  simp only [Units.val_mul, Units.coe_map, RingHom.coe_toMonoidHom]
 
 /-- Rescaling both local identifications divides their comparison unit by the ratio of
 the restrictions of the two rescaling units. -/
