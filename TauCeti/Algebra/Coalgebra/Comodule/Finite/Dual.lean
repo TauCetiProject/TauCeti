@@ -16,9 +16,11 @@ projective, for example a finite-dimensional comodule over a field. This file bu
 dual of `M` as an object of `FGComoduleCat`. The underlying coaction is the basis-free dual
 coaction constructed in `TauCeti.Algebra.Coalgebra.Comodule.Dual`.
 
-## Main declaration
+## Main declarations
 
 * `TauCeti.FGComoduleCat.dual`: the dual comodule.
+* `TauCeti.FGComoduleCat.ofHom_dualMap_toLinearMap`: the linear map underlying a transpose.
+* `TauCeti.FGComoduleCat.dualMapIso`: the transpose of an isomorphism.
 
 ## References
 
@@ -79,5 +81,45 @@ theorem forget₂_semimoduleCat_dual_obj (M : FGComoduleCat.{u, v, w} k H) [Modu
     (forget₂ (FGComoduleCat.{u, v, max u w} k H) (SemimoduleCat.{max u w} k)).obj (dual k H M) =
       SemimoduleCat.of k (Module.Dual k M) :=
   rfl
+
+section Transpose
+
+variable {k H} {M N : FGComoduleCat.{u, v, w} k H} [Module.Projective k M] [Module.Projective k N]
+
+/-- The linear map underlying the transpose `N* ⟶ M*` of a morphism `f : M ⟶ N` is the transpose of
+the linear map underlying `f`. -/
+-- Not a `simp` lemma: `simp` proves it from `Comodule.Hom.dualMap_toLinearMap`.
+theorem ofHom_dualMap_toLinearMap (f : M ⟶ N) :
+    (ofHom f.hom.dualMap : dual k H N ⟶ dual k H M).hom.toLinearMap =
+      f.hom.toLinearMap.dualMap :=
+  -- The linear map underlying `ofHom g` is that of `g` by definition.
+  Comodule.Hom.dualMap_toLinearMap f.hom
+
+/-- The transpose of an isomorphism of finitely generated projective comodules. -/
+noncomputable def dualMapIso (e : M ≅ N) : dual k H N ≅ dual k H M where
+  hom := ofHom e.hom.hom.dualMap
+  inv := ofHom e.inv.hom.dualMap
+  hom_inv_id := by
+    refine hom_ext_toLinearMap ?_
+    rw [toLinearMap_comp, toLinearMap_id, ofHom_dualMap_toLinearMap,
+      ofHom_dualMap_toLinearMap, LinearMap.dualMap_comp_dualMap,
+      ← toLinearMap_comp, e.inv_hom_id, toLinearMap_id, LinearMap.dualMap_id]
+  inv_hom_id := by
+    refine hom_ext_toLinearMap ?_
+    rw [toLinearMap_comp, toLinearMap_id, ofHom_dualMap_toLinearMap,
+      ofHom_dualMap_toLinearMap, LinearMap.dualMap_comp_dualMap,
+      ← toLinearMap_comp, e.hom_inv_id, toLinearMap_id, LinearMap.dualMap_id]
+
+/-- The transpose of an isomorphism is given by the transpose of its forward morphism. -/
+@[simp]
+theorem dualMapIso_hom (e : M ≅ N) : (dualMapIso e).hom = ofHom e.hom.hom.dualMap :=
+  (rfl)
+
+/-- The inverse of the transpose of an isomorphism is the transpose of its inverse. -/
+@[simp]
+theorem dualMapIso_inv (e : M ≅ N) : (dualMapIso e).inv = ofHom e.inv.hom.dualMap :=
+  (rfl)
+
+end Transpose
 
 end TauCeti.FGComoduleCat

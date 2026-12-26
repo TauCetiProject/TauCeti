@@ -12,8 +12,8 @@ public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.ConstantForms
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.LinearForms
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Pairing
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.Biduality
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Filtration
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.RightRigid
 
 /-!
@@ -100,7 +100,11 @@ theorem hasFiniteFlag_dual_binaryForms_tensor
   -- `R_a* ⊗ R_b*` is the dual of `R_b ⊗ R_a`.
   have : Module.Projective R (binaryFormsObj R b ⊗ binaryFormsObj R a :
       FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2)) :=
-    inferInstanceAs (Module.Projective R (TensorProduct R (binaryForms R b) (binaryForms R a)))
+    (FGComoduleCat.isProjective_iff _).mp (ObjectProperty.prop_tensor
+      ((FGComoduleCat.isProjective_iff (binaryFormsObj R b)).mpr inferInstance)
+      ((FGComoduleCat.isProjective_iff (binaryFormsObj R a)).mpr inferInstance))
+  -- The chosen right dual `Xᘁ` in `rightDualTensorIso` is `FGComoduleCat.dual R _ X` by definition,
+  -- see `FGComoduleCat.rightDual_eq_dual`.
   let t : FGComoduleCat.dual R _ (binaryFormsObj R b ⊗ binaryFormsObj R a) ≅
       FGComoduleCat.dual R _ (binaryFormsObj R a) ⊗ FGComoduleCat.dual R _ (binaryFormsObj R b) :=
     rightDualTensorIso (binaryFormsObj R b) (binaryFormsObj R a)
@@ -131,9 +135,9 @@ theorem hasFiniteFlag_dual_binaryForms_tensorPow (n : ℕ) :
       (tensorPow (FGComoduleCat.of (Fin 2 → R)) n) := by
   induction n with
   | zero =>
-    -- The unit is the trivial representation on `R`, so its module is free.
     have : Module.Projective R (𝟙_ (FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))) :=
-      inferInstanceAs (Module.Projective R R)
+      (FGComoduleCat.isProjective_iff _).mp (ObjectProperty.prop_unit _)
+    -- The dual in `instExactPairingDual` is `FGComoduleCat.dual` by definition.
     let t : FGComoduleCat.dual R _ (𝟙_ (FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))) ≅
         𝟙_ _ :=
       rightDualIso (X := 𝟙_ _) (FGComoduleCat.instExactPairingDual R _ _) exactPairingUnit
@@ -142,6 +146,7 @@ theorem hasFiniteFlag_dual_binaryForms_tensorPow (n : ℕ) :
   | succ n ih =>
     -- The standard representation is self-dual.
     let V : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2) := FGComoduleCat.of (Fin 2 → R)
+    -- The module underlying `V` is `Fin 2 → R` by definition.
     have : Module.Projective R V := inferInstanceAs (Module.Projective R (Fin 2 → R))
     let t : FGComoduleCat.dual R _ V ≅ V :=
       rightDualIso (X := V) (FGComoduleCat.instExactPairingDual R _ _) (standardPairing R)

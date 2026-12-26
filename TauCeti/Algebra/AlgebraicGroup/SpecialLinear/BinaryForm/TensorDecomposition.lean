@@ -72,6 +72,8 @@ noncomputable def binaryFormsMulIso {a b : ℕ} (h : a = 0 ∨ b = 0) :
     (FGComoduleCat.of (binaryForms R a) ⊗ FGComoduleCat.of (binaryForms R b) :
       FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2)) ≅
       FGComoduleCat.of (binaryForms R (a + b)) :=
+  -- The comodule underlying the categorical tensor product is the tensor product of the underlying
+  -- comodules, by definition.
   FGComoduleCat.isoOfBijective (M := binaryFormsObj R a ⊗ binaryFormsObj R b)
     (N := binaryFormsObj R (a + b)) (binaryFormsMulHom R a b) (binaryFormsMulHom_bijective h)
 
