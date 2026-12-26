@@ -11,13 +11,11 @@ public import Mathlib.Algebra.Star.Module
 # The submodule of skew-adjoint elements of a star module
 
 Mathlib defines the submodule `skewAdjoint.submodule R A` of the elements `x` of a star module `A`
-with `star x = -x`. This file describes its elements and its underlying additive subgroup. The
-latter is the skew-adjoint counterpart of Mathlib's `selfAdjoint.toAddSubgroup_submodule`.
+with `star x = -x`. This file states the membership condition.
 
-## Main results
+## Main result
 
 * `skewAdjoint.mem_submodule`: `x` is in `skewAdjoint.submodule R A` exactly when `star x = -x`.
-* `skewAdjoint.toAddSubgroup_submodule`: the underlying additive subgroup is `skewAdjoint A`.
 -/
 
 public section
@@ -29,11 +27,3 @@ theorem skewAdjoint.mem_submodule {R A : Type*} [Semiring R] [StarMul R] [Trivia
     x ∈ skewAdjoint.submodule R A ↔ star x = -x :=
   -- `skewAdjoint.submodule R A` is defined with the elements of `skewAdjoint A`.
   (skewAdjoint.mem_iff : x ∈ skewAdjoint A ↔ star x = -x)
-
-/-- The additive subgroup underlying the submodule of skew-adjoint elements is `skewAdjoint A`. -/
-@[simp]
-theorem skewAdjoint.toAddSubgroup_submodule (R A : Type*) [Ring R] [StarMul R] [TrivialStar R]
-    [AddCommGroup A] [Module R A] [StarAddMonoid A] [StarModule R A] :
-    (skewAdjoint.submodule R A).toAddSubgroup = skewAdjoint A := by
-  ext x
-  rw [Submodule.mem_toAddSubgroup, skewAdjoint.mem_submodule, skewAdjoint.mem_iff]
