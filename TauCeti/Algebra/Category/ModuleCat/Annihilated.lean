@@ -151,7 +151,7 @@ theorem RingHom.essImage_restrictScalars {R : Type*} {S : Type*} [Ring R] [Ring 
   let g : S →+* AddMonoid.End M := f.liftOfSurjective hf ⟨Module.toAddMonoidEnd R M, fun r hr ↦
     RingHom.mem_ker.mpr (AddMonoidHom.ext fun m ↦ hM (x := m) (a := ⟨r, hr⟩))⟩
   have hg (r : R) (m : M) : g (f r) m = r • m :=
-    DFunLike.congr_fun (f.liftOfRightInverse_comp_apply _ _ _ r) m
+    DFunLike.congr_fun (f.liftOfSurjective_comp_apply hf _ r) m
   let := Module.compHom M g
   exact ⟨ModuleCat.of S M,
     ⟨f.restrictScalarsIsoOfAddEquiv (Z := .of S M) (AddEquiv.refl M) hg⟩⟩

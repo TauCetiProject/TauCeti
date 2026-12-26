@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Basic
+public import TauCeti.RingTheory.Finiteness.Basic
 import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.CategoryTheory.ObjectProperty.Kernels
@@ -87,8 +88,6 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
   into one action on the original module.
 * `RingHom.finite_restrictScalars_iff` and `RingHom.isFG_restrictScalars_iff`: finite generation
   is invariant under restriction of scalars along a surjective ring homomorphism.
-* `RingHom.finite_toModule_of_surjective`: a surjective ring homomorphism `f : R →+* S` makes `S` a
-  finitely generated `R`-module.
 * `RingHom.full_restrictScalars_of_forall_exists_isUnit`: restriction of scalars along `f : R →+* S`
   is full if every element of `S` becomes an element of the image of `f` after multiplication by a
   unit `f r`.
@@ -143,16 +142,6 @@ theorem finite_restrictScalars_iff (f : R →+* S) (hf : Function.Surjective f)
   haveI : RingHomSurjective f := ⟨hf⟩
   LinearMap.finite_iff_of_bijective (f.restrictScalarsSemilinearMap M)
     Function.bijective_id
-
-/-- A surjective ring homomorphism `f : R →+* S` makes `S` a finitely generated `R`-module. For
-commutative rings this is Mathlib's `RingHom.Finite.of_surjective`. -/
-theorem finite_toModule_of_surjective {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S)
-    (hf : Function.Surjective f) :
-    letI := f.toModule; Module.Finite R S :=
-  letI := f.toModule
-  Module.Finite.of_surjective
-    ({ f.toAddMonoidHom with map_smul' := fun r x ↦ by simp [RingHom.toModule_smul] } :
-      R →ₗ[R] S) hf
 
 /-- **Restriction of scalars along a ring homomorphism with denominators is full.** Suppose that for
 every `s : S` there is `r : R` such that `f r` is a unit and `f r * s` lies in the image of `f`.
