@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.VectorBundle.ContinuousAlternatingMap
 public import Mathlib.Topology.VectorBundle.Riemannian
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
+import TauCeti.Topology.Algebra.Module.Alternating.Basic
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!
@@ -60,8 +61,9 @@ theorem ContinuousAt.norm_continuousAlternatingMap {α : ∀ x, V x [⋀^ι]→L
       (e.continuousLinearMapAt ℝ x)).continuous.continuousAt.comp h'
   have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
   have hβα {y : B} : ‖β y‖ ≤ ‖α y‖ * ‖e.symmL ℝ y ∘L e.continuousLinearMapAt ℝ x‖ ^
-      Fintype.card ι :=
-    (α y).norm_compContinuousLinearMap_le (e.symmL ℝ y ∘L e.continuousLinearMapAt ℝ x)
+      Fintype.card ι := by
+    simp only [β, ContinuousAlternatingMap.compContinuousLinearMap_compContinuousLinearMap]
+    exact (α y).norm_compContinuousLinearMap_le _
   have hαβ {y : B} (hy : y ∈ e.baseSet) : ‖α y‖ ≤ ‖β y‖ *
       ‖e.symmL ℝ x ∘L e.continuousLinearMapAt ℝ y‖ ^ Fintype.card ι := by
     have : α y = (β y).compContinuousLinearMap (e.symmL ℝ x ∘L e.continuousLinearMapAt ℝ y) := by

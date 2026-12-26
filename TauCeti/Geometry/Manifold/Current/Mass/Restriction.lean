@@ -11,9 +11,7 @@ public import TauCeti.Geometry.Manifold.Current.SmulLeft
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.Basic.Real.Sign
-import TauCeti.MeasureTheory.Function.LocallyIntegrable.Indicator
 import TauCeti.MeasureTheory.Function.LocallyIntegrable.WithDensity
-import TauCeti.MeasureTheory.Function.Sign
 
 /-!
 # Borel weights and Borel restriction of a current of locally finite mass
@@ -87,8 +85,9 @@ theorem isLocallyIntegrableMultivector_smul_polarDensity
     (hw : LocallyIntegrable w T.massMeasure) :
     IsLocallyIntegrableMultivector T.massMeasure fun x ↦ w x • T.polarDensity x := by
   have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
-  refine ⟨fun s ↦ hw.aestronglyMeasurable.mul
-    (T.isLocallyIntegrableMultivector_polarDensity.aestronglyMeasurable_apply s), fun {K} hK ↦ ?_⟩
+  refine ⟨fun s ↦ ?_, fun {K} hK ↦ ?_⟩
+  · simpa only [smul_apply, smul_eq_mul] using hw.aestronglyMeasurable.fun_mul
+      (T.isLocallyIntegrableMultivector_polarDensity.aestronglyMeasurable_apply s)
   rw [lintegral_congr_ae (ae_restrict_of_ae (T.ae_enorm_smul_polarDensity w))]
   exact (hw.integrableOn_isCompact hK).2
 
@@ -124,8 +123,9 @@ theorem withWeight_apply (hw : LocallyIntegrable w T.massMeasure) (s : TestForm 
 
 /-- The integrand of `withWeight_apply` is integrable. -/
 theorem integrable_mul_polarDensity (hw : LocallyIntegrable w T.massMeasure) (s : TestForm I M k) :
-    Integrable (fun x ↦ w x * T.polarDensity x (TestForm.formEquiv s x)) T.massMeasure :=
-  (isLocallyIntegrableMultivector_smul_polarDensity hw).integrable_apply s
+    Integrable (fun x ↦ w x * T.polarDensity x (TestForm.formEquiv s x)) T.massMeasure := by
+  simpa only [smul_apply, smul_eq_mul] using
+    (isLocallyIntegrableMultivector_smul_polarDensity hw).integrable_apply s
 
 /-- The current `w T` is zero by convention when `T` does not have locally finite mass. -/
 @[simp]
@@ -252,22 +252,17 @@ of `w T`. -/
 theorem polarDensity_withWeight_ae_eq (hw : LocallyIntegrable w T.massMeasure) :
     ∀ᵐ x ∂(T.withWeight w).massMeasure,
       (T.withWeight w).polarDensity x = Real.sign (w x) • T.polarDensity x := by
-  have hμ := massMeasure_withWeight hw
   have hac : (T.withWeight w).massMeasure ≪ T.massMeasure :=
-    hμ ▸ withDensity_absolutelyContinuous _ _
-  have hsign : AEStronglyMeasurable (fun x ↦ Real.sign (w x)) T.massMeasure :=
-    (measurable_real_sign.comp_aemeasurable
-      hw.aestronglyMeasurable.aemeasurable).aestronglyMeasurable
-  have hσ : IsLocallyIntegrableMultivector (T.withWeight w).massMeasure
-      fun x ↦ Real.sign (w x) • T.polarDensity x := by
-    refine .of_ae_norm_le (C := 1) (fun s ↦ (hsign.mul
-      (T.isLocallyIntegrableMultivector_polarDensity.aestronglyMeasurable_apply s)).mono_ac hac) ?_
-    filter_upwards [hac.ae_le (T.ae_enorm_smul_polarDensity fun x ↦ Real.sign (w x))] with x hx
-    rw [← toReal_eNorm, hx, toReal_eNorm]
-    exact Real.abs_sign_le_one _
-  refine (ae_eq_polarDensity hσ (DFunLike.ext _ _ fun s ↦ ?_)).mono fun x hx ↦ hx.symm
-  rw [ofMultivector_apply, withWeight_apply hw, hμ]
-  exact integral_sign_smul_withDensity_enorm hw.aestronglyMeasurable _
+    massMeasure_withWeight hw ▸ withDensity_absolutelyContinuous _ _
+  have h := polarDensity_ofMultivector_ae_eq (isLocallyIntegrableMultivector_smul_polarDensity hw)
+  rw [← withWeight_eq hw] at h
+  filter_upwards [h, hac.ae_le (T.ae_enorm_smul_polarDensity w)] with x hx hwx
+  have hn : ‖w x • T.polarDensity x‖ = |w x| := by
+    rw [← toReal_eNorm, hwx, toReal_eNorm, Real.norm_eq_abs]
+  rw [hx, hn, smul_smul]
+  rcases eq_or_ne (w x) 0 with hw₀ | hw₀
+  · rw [hw₀, mul_zero, Real.sign_zero]
+  · rw [(inv_mul_eq_iff_eq_mul₀ (abs_ne_zero.2 hw₀)).2 (Real.abs_mul_sign (w x)).symm]
 
 /-- **Iterated weights.** The product of `w T` with a weight `w'` is the product of `T` with
 `w w'`. Both are zero by convention if `w w'` is not locally integrable. -/
@@ -381,6 +376,13 @@ theorem add_withWeight {S : Current I M k} (hT : T.HasLocallyFiniteMass)
 
 /-! ### Restriction to Borel sets -/
 
+omit [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [I.Boundaryless]
+  [SecondCountableTopology M] in
+/-- The indicator function of a Borel set is a locally integrable weight. -/
+private theorem locallyIntegrable_indicator_one (T : Current I M k) (hA : MeasurableSet A) :
+    LocallyIntegrable (A.indicator (1 : M → ℝ)) T.massMeasure :=
+  (locallyIntegrable_const 1).indicator hA
+
 /-- The **restriction `T ⌞ A`** of a current `T` of locally finite mass to a Borel set `A`: its
 value on a test form `s` is `∫_A τ x (s x) d‖T‖(x)`, where `τ` is the polar density of `T`
 (`TauCeti.Current.massRestrict_apply`). It is defined for every set `A` as the product of `T` and
@@ -399,7 +401,7 @@ theorem massRestrict_def (T : Current I M k) (A : Set M) :
 theorem massRestrict_apply (T : Current I M k) (hA : MeasurableSet A) (s : TestForm I M k) :
     T.massRestrict A s =
       ∫ x in A, T.polarDensity x (TestForm.formEquiv s x) ∂T.massMeasure := by
-  rw [massRestrict, withWeight_apply (locallyIntegrable_indicator_one _ hA),
+  rw [massRestrict, withWeight_apply (T.locallyIntegrable_indicator_one hA),
     ← integral_indicator hA]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   by_cases hx : x ∈ A <;> simp [hx]
@@ -417,7 +419,7 @@ theorem massMeasure_massRestrict (T : Current I M k) (hA : MeasurableSet A) :
   have h : (fun x ↦ ‖(A.indicator 1 : M → ℝ) x‖ₑ) = A.indicator 1 := by
     ext x
     by_cases hx : x ∈ A <;> simp [hx]
-  rw [massRestrict, massMeasure_withWeight (locallyIntegrable_indicator_one _ hA), h,
+  rw [massRestrict, massMeasure_withWeight (T.locallyIntegrable_indicator_one hA), h,
     withDensity_indicator_one hA]
 
 /-- The mass of `T ⌞ A` is `‖T‖(A)`. -/
@@ -463,7 +465,7 @@ theorem massRestrict_univ (hT : T.HasLocallyFiniteMass) : T.massRestrict univ = 
 theorem massRestrict_union (T : Current I M k) (hA : MeasurableSet A) (hB : MeasurableSet B)
     (hAB : Disjoint A B) : T.massRestrict (A ∪ B) = T.massRestrict A + T.massRestrict B := by
   rw [massRestrict, massRestrict, massRestrict,
-    ← withWeight_add (locallyIntegrable_indicator_one _ hA) (locallyIntegrable_indicator_one _ hB),
+    ← withWeight_add (T.locallyIntegrable_indicator_one hA) (T.locallyIntegrable_indicator_one hB),
     indicator_union_of_disjoint hAB, Pi.add_def]
 
 /-- The restriction of the zero current is zero. -/
@@ -487,7 +489,7 @@ theorem massRestrict_neg (T : Current I M k) (A : Set M) :
 theorem massRestrict_add {S : Current I M k} (hT : T.HasLocallyFiniteMass)
     (hS : S.HasLocallyFiniteMass) (hA : MeasurableSet A) :
     (T + S).massRestrict A = T.massRestrict A + S.massRestrict A :=
-  add_withWeight hT hS (locallyIntegrable_indicator_one _ hA) (locallyIntegrable_indicator_one _ hA)
+  add_withWeight hT hS (T.locallyIntegrable_indicator_one hA) (S.locallyIntegrable_indicator_one hA)
 
 /-- A current of locally finite mass is the sum of its restrictions to a Borel set and to the
 complement. -/
@@ -518,7 +520,7 @@ theorem massRestrict_apply_eq_apply_of_ae (hT : T.HasLocallyFiniteMass) (hA : Me
 theorem polarDensity_massRestrict_ae_eq (T : Current I M k) (hA : MeasurableSet A) :
     ∀ᵐ x ∂T.massMeasure.restrict A,
       (T.massRestrict A).polarDensity x = T.polarDensity x := by
-  have h := polarDensity_withWeight_ae_eq (T := T) (locallyIntegrable_indicator_one _ hA)
+  have h := polarDensity_withWeight_ae_eq (T := T) (T.locallyIntegrable_indicator_one hA)
   rw [← massRestrict, T.massMeasure_massRestrict hA] at h
   filter_upwards [h, ae_restrict_mem hA] with x hx hxA
   rw [hx, indicator_of_mem hxA, Pi.one_apply, Real.sign_one, one_smul]
@@ -527,7 +529,7 @@ theorem polarDensity_massRestrict_ae_eq (T : Current I M k) (hA : MeasurableSet 
 theorem massRestrict_massRestrict (T : Current I M k) (hA : MeasurableSet A) (B : Set M) :
     (T.massRestrict A).massRestrict B = T.massRestrict (A ∩ B) := by
   rw [massRestrict, massRestrict, massRestrict,
-    withWeight_withWeight (locallyIntegrable_indicator_one _ hA), inter_indicator_one]
+    withWeight_withWeight (T.locallyIntegrable_indicator_one hA), inter_indicator_one]
 
 end Current
 

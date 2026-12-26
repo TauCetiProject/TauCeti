@@ -39,6 +39,8 @@ comparing the mass measure of `τ ‖T‖`, which is `‖τ‖ ‖T‖`, with th
 * `TauCeti.Current.apply_eq_integral_polarDensity`: the integral representation.
 * `TauCeti.Current.ae_norm_polarDensity_eq_one`: the density has norm one almost everywhere.
 * `TauCeti.Current.ae_eq_polarDensity`: the density is unique almost everywhere.
+* `TauCeti.Current.polarDensity_ofMultivector_ae_eq`: the polar density of the current `σ ν` is
+  `‖σ‖⁻¹ σ`, almost everywhere for its mass measure `‖σ‖ ν`.
 * `TauCeti.Current.massMeasure_ofMultivector_of_ae_norm_eq_one` and
   `TauCeti.Current.ae_eq_polarDensity_ofMultivector`: if `‖σ‖ = 1` almost everywhere for `ν`, then
   the mass measure of the current `σ ν` is `ν` and its polar density is `σ`.
@@ -239,27 +241,19 @@ theorem ae_eq_polarDensity {σ : ∀ x : M, StrongDual ℝ (TangentSpace I x [�
 variable {ν : Measure M}
   {σ : ∀ x : M, StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)}
 
-omit [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [T2Space M] [BorelSpace M]
-  [I.Boundaryless] [SecondCountableTopology M] in
-/-- A measure with a locally integrable field of `k`-vectors of norm one is locally finite. -/
-private theorem isLocallyFiniteMeasure_of_ae_norm_eq_one
-    (hσ : IsLocallyIntegrableMultivector ν σ) (h₁ : ∀ᵐ x ∂ν, ‖σ x‖ = 1) :
-    IsLocallyFiniteMeasure ν := by
-  have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
-  have : IsFiniteMeasureOnCompacts ν := ⟨fun K hK ↦ by
-    have h : ∫⁻ x in K, ‖σ x‖ₑ ∂ν = ν K := by
-      rw [← setLIntegral_one]
-      refine lintegral_congr_ae (ae_restrict_of_ae (h₁.mono fun x hx ↦ ?_))
-      dsimp only
-      rw [← ofReal_norm, hx, ENNReal.ofReal_one]
-    exact h ▸ hσ.setLIntegral_enorm_lt_top hK⟩
-  infer_instance
+/-- **The polar density of `σ ν` is `‖σ‖⁻¹ σ`**, almost everywhere for its mass measure `‖σ‖ ν`. -/
+theorem polarDensity_ofMultivector_ae_eq (hσ : IsLocallyIntegrableMultivector ν σ) :
+    ∀ᵐ x ∂(ofMultivector ν σ hσ).massMeasure,
+      (ofMultivector ν σ hσ).polarDensity x = ‖σ x‖⁻¹ • σ x := by
+  have hσ' := hσ.inv_norm_smul
+  have h := ofMultivector_inv_norm_smul hσ
+  simp only [← massMeasure_ofMultivector hσ] at hσ' h
+  exact (ae_eq_polarDensity hσ' h).mono fun _ hx ↦ hx.symm
 
 /-- If `σ` has norm one almost everywhere for `ν`, then `ν` is the mass measure of the current
 `σ ν`. -/
 theorem massMeasure_ofMultivector_of_ae_norm_eq_one (hσ : IsLocallyIntegrableMultivector ν σ)
     (h₁ : ∀ᵐ x ∂ν, ‖σ x‖ = 1) : (ofMultivector ν σ hσ).massMeasure = ν := by
-  have := isLocallyFiniteMeasure_of_ae_norm_eq_one hσ h₁
   have h : (fun x ↦ ‖σ x‖ₑ) =ᵐ[ν] 1 := by
     filter_upwards [h₁] with x hx
     rw [← ofReal_norm, hx, ENNReal.ofReal_one, Pi.one_apply]
@@ -269,11 +263,10 @@ theorem massMeasure_ofMultivector_of_ae_norm_eq_one (hσ : IsLocallyIntegrableMu
 `σ ν`, almost everywhere for `ν`. -/
 theorem ae_eq_polarDensity_ofMultivector (hσ : IsLocallyIntegrableMultivector ν σ)
     (h₁ : ∀ᵐ x ∂ν, ‖σ x‖ = 1) : ∀ᵐ x ∂ν, σ x = (ofMultivector ν σ hσ).polarDensity x := by
-  have hν := massMeasure_ofMultivector_of_ae_norm_eq_one hσ h₁
-  have hτ := (ofMultivector ν σ hσ).isLocallyIntegrableMultivector_polarDensity
-  have hT := apply_eq_integral_polarDensity (hasLocallyFiniteMass_ofMultivector hσ)
-  rw [hν] at hτ hT
-  exact hσ.ae_eq_of_forall_integral_eq hτ fun s ↦ (ofMultivector_apply hσ s).symm.trans (hT s)
+  have h := polarDensity_ofMultivector_ae_eq hσ
+  rw [massMeasure_ofMultivector_of_ae_norm_eq_one hσ h₁] at h
+  filter_upwards [h, h₁] with x hx hx₁
+  rw [hx, hx₁, inv_one, one_smul]
 
 end Current
 

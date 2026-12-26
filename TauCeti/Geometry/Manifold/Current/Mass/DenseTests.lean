@@ -19,9 +19,10 @@ the forms with constant coefficients in countably many charts. The family is giv
 an additive map from the countable group `ℕ →₀ ℚ`, so it is closed under addition and under
 multiplication by rational numbers.
 
-A statement about all points and all covectors, tested almost everywhere on this family, holds off
-a single null set. This is how a measurable field of functionals on the spaces of alternating forms
-is assembled from scalar densities in `TauCeti.Current.polarDensity`.
+Consider a condition on a point and an alternating `k`-form at that point which, at each point, is
+closed in the form. If it holds almost everywhere for each member of the family, then off a single
+null set it holds for all alternating `k`-forms. This is how a field of functionals on the spaces of
+alternating forms is assembled from scalar densities in `TauCeti.Current.polarDensity`.
 
 ## Main results
 
@@ -75,7 +76,8 @@ private theorem exists_nhds_countable_forall_dense (x : M) :
       rw [hD, hφ, map_smul, smul_apply, ContinuousLinearEquiv.coe_coe]
     have hsurj : Surjective P := fun η ↦ by
       obtain ⟨b, hb⟩ := e.surjective ((χ (extChartAt I x y))⁻¹ • η)
-      exact ⟨b, (congrArg (χ (extChartAt I x y) • ·) hb).trans (smul_inv_smul₀ hyχ η)⟩
+      refine ⟨b, ?_⟩
+      rw [smul_apply, ContinuousLinearEquiv.coe_coe, hb, smul_inv_smul₀ hyχ]
     rw [← range_comp]
     refine (hsurj.denseRange.comp (denseRange_denseSeq _) P.continuous).mono ?_
     rintro _ ⟨n, rfl⟩
