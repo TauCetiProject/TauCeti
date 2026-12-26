@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Restriction.NormedSpace
+public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Real
 import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
@@ -51,10 +51,10 @@ theorem not_exists_cutoff_Ioo_norm_mgradient_le_one :
   obtain ⟨c, hc, hfc⟩ := exists_deriv_eq_slope f (a := 0) (b := 1 / 2) (by norm_num)
     hf.continuous.continuousOn hf.differentiableOn
   have hf1 : f (1 / 2) = 1 := (hfχ ⟨1 / 2, _⟩).trans hχ1
-  have hx := hχd ⟨c, hc.1, hc.2.trans (by norm_num)⟩
+  have hx := pow_le_one₀ (n := 2) (norm_nonneg _) (hχd ⟨c, hc.1, hc.2.trans (by norm_num)⟩)
   rw [show χ = fun x : U ↦ f x from funext fun x ↦ (hfχ x).symm,
-    norm_mgradient_restrictOpenTangentSpace_eq_norm_gradient U (hf c), gradient_eq_deriv', hfc,
-    hf1, hf0 0 fun h ↦ lt_irrefl _ h.1] at hx
+    sq_norm_mgradient_restrictOpenTangentSpace_real_eq_sq_deriv U f, hfc, hf1,
+    hf0 0 fun h ↦ lt_irrefl _ h.1] at hx
   norm_num at hx
 
 end TauCeti.Manifold

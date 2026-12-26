@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Basis
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.TestFunction
 import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
+import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
 
 /-!
 # Basis-adapted Euclidean coordinates for extended charts
@@ -16,7 +17,9 @@ The equivalence `Module.Basis.euclideanEquivL` identifies a finite-dimensional r
 space with Euclidean space. In these coordinates `TauCeti.Manifold.chartInvMap` reads a point
 back on the manifold and `TauCeti.Manifold.chartSet` is the part of the chart source over an open
 set of coordinates. A compactly supported smooth function supported there determines a test
-function on that open set.
+function on that open set (`TauCeti.Manifold.exists_testFunction_eq_chartInvMap`), and every test
+function on the open set arises in this way
+(`TauCeti.Manifold.exists_contMDiff_eq_testFunction_chartInvMap`).
 
 The coordinate construction is adapted from
 [TauCetiProject/TauCeti#40536](https://github.com/TauCetiProject/TauCeti/pull/40536).
@@ -139,15 +142,31 @@ theorem contMDiffOn_chartInvMap {k : ℕ∞ω} [IsManifold I k M] (p : M)
 
 /-- A `Cᵏ` function of the coordinates on `Ω`, read on `M` through the chart at `p`, is `Cᵏ` on
 `chartSet p Ω`. -/
-theorem contMDiffOn_comp_euclideanEquivL_extChartAt {k : ℕ∞ω} [IsManifold I k M] (p : M)
+theorem contMDiffOn_comp_euclideanEquivL_extChartAt {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {k : ℕ∞ω} [IsManifold I k M] (p : M)
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
-    {G : EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ} (hG : ContDiffOn ℝ k G Ω) :
-    ContMDiffOn I 𝓘(ℝ) k (fun x ↦ G ((finBasis ℝ E).euclideanEquivL (extChartAt I p x)))
+    {G : EuclideanSpace ℝ (Fin (finrank ℝ E)) → F} (hG : ContDiffOn ℝ k G Ω) :
+    ContMDiffOn I 𝓘(ℝ, F) k (fun x ↦ G ((finBasis ℝ E).euclideanEquivL (extChartAt I p x)))
       (chartSet (I := I) p Ω) :=
   hG.contMDiffOn.comp ((finBasis ℝ E).euclideanEquivL.contDiff.contMDiff.comp_contMDiffOn
     ((contMDiffOn_extChartAt (I := I) (n := k) (x := p)).mono
       (extChartAt_source I p ▸ chartSet_subset_source p Ω)))
     (mapsTo_euclideanEquivL_extChartAt_chartSet p Ω)
+
+/-- A test function on an open set `Ω` of Euclidean coordinates in the chart at `p` is the
+coordinate reading of a smooth function on `M` with compact support in `chartSet p Ω`. -/
+theorem exists_contMDiff_eq_testFunction_chartInvMap [T2Space M] [IsManifold I ∞ M]
+    (p : M) {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target) (φ : 𝓓(Ω, ℝ)) :
+    ∃ Φ : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ Φ ∧ HasCompactSupport Φ ∧
+      tsupport Φ ⊆ chartSet (I := I) p Ω ∧ ∀ y ∈ Ω, Φ (chartInvMap (I := I) p y) = φ y := by
+  have hφΩ : tsupport (φ : _ → ℝ) ⊆ (Ω : Set _) := φ.tsupport_subset
+  obtain ⟨Φ, hΦ, hΦc, hΦs, hΦφ⟩ := exists_contMDiff_comp_extChartAt_symm_comp_symm_eq (I := I)
+    (n := ∞) (c := p) (finBasis ℝ E).euclideanEquivL φ.contDiff φ.hasCompactSupport
+    fun y hy ↦ hΩt (hφΩ hy)
+  refine ⟨Φ, hΦ, hΦc, hΦs.trans ?_, fun y hy ↦ by rw [chartInvMap_apply, hΦφ _ (hΩt hy)]⟩
+  rintro _ ⟨_, ⟨y, hy, rfl⟩, rfl⟩
+  simpa only [chartInvMap_apply] using chartInvMap_mem_chartSet hΩt (hφΩ hy)
 
 /-- A compactly supported smooth function supported in `chartSet p U` is read in coordinates as a
 test function on `U`. -/

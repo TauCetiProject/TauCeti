@@ -338,6 +338,29 @@ theorem memLp_chartWeighted [LindelofSpace M] [MeasurableSpace M] [BorelSpace M]
   exact ((continuousOn_chartVolumeDensity_chartInvMap p hΩt).aestronglyMeasurable
     Ω.isOpen.measurableSet).mul hcoord.aestronglyMeasurable
 
+/-- If `Ω` is contained in a compact set of coordinates in the chart target, then the coordinate
+reading on `Ω` of a function which is integrable on `chartSet p Ω` is integrable. -/
+theorem integrableOn_comp_chartInvMap [LindelofSpace M] [MeasurableSpace M] [BorelSpace M]
+    {G : Type*} [NormedAddCommGroup G] (p : M) {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    {K : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))} (hK : IsCompact K) (hΩK : (Ω : Set _) ⊆ K)
+    (hKt : MapsTo (finBasis ℝ E).euclideanEquivL.symm K (extChartAt I p).target) {f : M → G}
+    (hf : IntegrableOn f (chartSet (I := I) p Ω) (riemannianVolume I M)) :
+    IntegrableOn (fun y ↦ f (chartInvMap (I := I) p y)) Ω := by
+  have hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target :=
+    hKt.mono_left hΩK
+  obtain ⟨m, hm, hmρ⟩ : ∃ m > 0, ∀ y ∈ K,
+      m ≤ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) := by
+    rcases K.eq_empty_or_nonempty with rfl | hne
+    · exact ⟨1, one_pos, by simp⟩
+    obtain ⟨y₀, hy₀, hmin⟩ := hK.exists_isMinOn hne
+      (continuousOn_chartVolumeDensity_chartInvMap p hKt)
+    exact ⟨_, chartVolumeDensity_pos p (mapsTo_chartInvMap_baseSet p hKt hy₀), hmin⟩
+  have hmem := memLp_comp_chartInvMap p hΩt hm (fun y hy ↦ hmρ y (hΩK hy))
+    (memLp_one_iff_integrable.2 (hf.integrable_indicator (isOpen_chartSet p Ω).measurableSet))
+  refine memLp_one_iff_integrable.1 (hmem.ae_eq ?_)
+  filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet] with y hy
+  exact indicator_of_mem (chartInvMap_mem_chartSet hΩt hy) f
+
 end Coefficients
 
 section ContDiffCoefficients

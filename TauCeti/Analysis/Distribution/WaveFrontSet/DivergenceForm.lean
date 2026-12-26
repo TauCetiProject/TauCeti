@@ -27,6 +27,7 @@ the merely square-integrable elements of the domain of the adjoint of such an op
 
 ## Main results
 
+* `TestFunction.integral_divergenceForm_zero_mul`: integration by parts for `L` with `V = 0`.
 * `Distribution.apply_lineDerivOp_smulLeftCLM_lineDerivOp`: the transpose of `φ ↦ ∂_w (a ∂_v φ)` is
   `T ↦ a ∂_v ∂_w T + (∂_v a) ∂_w T`.
 * `Distribution.exists_contDiffOn_eq_ofFun_of_divergenceForm`: hypoellipticity for distributions.
@@ -63,6 +64,40 @@ theorem divergenceForm_apply_eq_add (b : OrthonormalBasis ι ℝ E) (a : ι → 
     divergenceForm b a V φ x = divergenceForm b a 0 φ x + V x * φ x := by
   simp [divergenceForm_def, smulLeftCLM_apply_apply (n := ⊤) (g := V) (by simpa using hV),
     smulLeftCLM_apply_apply (n := ⊤) (g := (0 : E → ℝ)) contDiff_const]
+
+/-- **Integration by parts for a divergence-form operator**: with `L = divergenceForm b a 0`,
+`∫ (L φ) η = ∫ ∑ i, ∑ j, a i j ∂_{b j} φ ∂_{b i} η`. -/
+theorem integral_divergenceForm_zero_mul [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (b : OrthonormalBasis ι ℝ E) {a : ι → ι → E → ℝ} (ha : ∀ i j, ContDiff ℝ ∞ (a i j))
+    (φ η : 𝓓(Ω, ℝ)) :
+    ∫ x, divergenceForm b a 0 φ x * η x =
+      ∫ x, ∑ i, (∑ j, a i j x * fderiv ℝ φ x (b j)) * fderiv ℝ η x (b i) := by
+  have hint (f g : 𝓓(Ω, ℝ)) : Integrable fun x ↦ f x * g x :=
+    (f.continuous.mul g.continuous).integrable_of_hasCompactSupport f.hasCompactSupport.mul_right
+  have hdiff (f : 𝓓(Ω, ℝ)) : Differentiable ℝ f := f.contDiff.differentiable (by simp)
+  let F (i : ι) : 𝓓(Ω, ℝ) := ∑ j, smulLeftCLM Ω ℝ ⊤ (a i j) (∂_{b j} φ)
+  have hF (i : ι) (x : E) : F i x = ∑ j, a i j x * fderiv ℝ φ x (b j) := by
+    simp only [F, FunLike.coe_sum, Finset.sum_apply]
+    exact Finset.sum_congr rfl fun j _ ↦ by
+      rw [smulLeftCLM_apply_apply (by simpa using ha i j), lineDerivOp_apply_eq_fderiv, smul_eq_mul]
+  have hparts (i : ι) : -∫ x, ∂_{b i} (F i) x * η x = ∫ x, F i x * fderiv ℝ η x (b i) := by
+    simp only [lineDerivOp_apply_eq_fderiv]
+    refine (integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable ?_ ?_ (hint _ _)
+      (fun x _ ↦ hdiff _ x) (fun x _ ↦ hdiff _ x)).symm
+    · simpa only [lineDerivOp_apply_eq_fderiv] using hint (∂_{b i} (F i)) η
+    · simpa only [lineDerivOp_apply_eq_fderiv] using hint (F i) (∂_{b i} η)
+  have hdiv (x : E) : divergenceForm b a 0 φ x * η x = -∑ i, ∂_{b i} (F i) x * η x := by
+    have h0 : smulLeftCLM Ω ℝ ⊤ (0 : E → ℝ) φ = 0 := by
+      ext y
+      simp [smulLeftCLM_apply_apply (n := ⊤) (g := (0 : E → ℝ)) contDiff_const]
+    rw [divergenceForm_def, h0, add_zero, FunLike.coe_neg, Pi.neg_apply, neg_mul,
+      FunLike.coe_sum,
+      Finset.sum_apply, Finset.sum_mul]
+  simp only [hdiv, ← hF]
+  rw [integral_neg, integral_finsetSum _ fun i _ ↦ hint _ _, integral_finsetSum _ fun i _ ↦ by
+      simpa only [lineDerivOp_apply_eq_fderiv] using hint (F i) (∂_{b i} η),
+    ← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun i _ ↦ hparts i
 
 end TestFunction
 
