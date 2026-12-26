@@ -32,7 +32,8 @@ proves that `D_f` is the operator `∂bar` of the holomorphic vector bundle `f^*
 differentiates `J` vanishes, and what remains is `∂bar` of the coordinates of the section
 (`TauCeti.normalizedManifoldCauchyRiemannLinearization_ofComplexManifold_apply`). The bundles
 `f^* T N` and `f^*(TN, J)` have the same fibres but different constructions of their charts; they
-are identified by the smooth bundle map `TauCeti.pullbackTangentToFiber`.
+are identified by the smooth bundle map `TauCeti.pullbackTangentToFiber`. The holomorphic structure
+of `f^* T N` comes from `TauCeti.IsPseudoholomorphic.contMDiffVectorBundle_pullback_tangentSpace`.
 
 It follows that `f` is regular, that is `D_f` is onto, when `H¹(S, f^* T N) = 0`
 (`TauCeti.linearizedCauchyRiemannSmoothL_surjective_of_dbarSmoothL_surjective`). If the holomorphic
@@ -112,6 +113,16 @@ theorem normalizedManifoldCauchyRiemannLinearization_ofComplexManifold_apply
       (2⁻¹ : ℝ) • (L v + Complex.I • L (Complex.I • v)) = (2⁻¹ : ℝ) • (L v + Complex.I • L w) := by
     rw [hw]
   exact hL _ (ofComplexManifold_apply_tangentSpace (E := ℂ) x v)
+
+/-- The pullback `f^* T N` of the holomorphic tangent bundle along a holomorphic curve `f` is a
+holomorphic vector bundle of class `C^n` for every `n`, including `n = ω`. -/
+theorem IsPseudoholomorphic.contMDiffVectorBundle_pullback_tangentSpace
+    {f : C^∞⟮𝓘(ℝ, ℂ), S; 𝓘(ℝ, E), N⟯} {n : ℕ∞ω}
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) (ofComplexManifold E N) f) :
+    ContMDiffVectorBundle n E ((f : S → N) *ᵖ (TangentSpace 𝓘(ℂ, E))) 𝓘(ℂ) := by
+  have : IsManifold 𝓘(ℂ, E) (n + 1) N := .of_ne_zero _ (by simp) ‹IsManifold 𝓘(ℂ, E) ∞ N›
+  have := TangentBundle.contMDiffVectorBundle (I := 𝓘(ℂ, E)) (M := N) (n := n)
+  exact Bundle.Pullback.contMDiffVectorBundle hf.contMDiff_ofComplexManifold
 
 section Pullback
 
@@ -262,15 +273,6 @@ local instance instVectorBundleRealPullbackFiberSurjective :
     VectorBundle ℝ G (pullbackComplexStructure (ofComplexManifold E N) f).Fiber :=
   VectorBundle.restrictScalars ℝ ℂ G _
 
-omit [FiniteDimensional ℂ E] [T2Space S] in
-/-- The pullback of the holomorphic tangent bundle along a holomorphic curve is a holomorphic vector
-bundle. -/
-private theorem contMDiffVectorBundle_pullback_tangentSpace [CompleteSpace E]
-    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) (ofComplexManifold E N) f) :
-    ContMDiffVectorBundle ∞ E ((f : S → N) *ᵖ (TangentSpace 𝓘(ℂ, E))) 𝓘(ℂ) := by
-  have : IsManifold 𝓘(ℂ, E) (∞ + 1) N := by simpa using ‹IsManifold 𝓘(ℂ, E) ∞ N›
-  exact Bundle.Pullback.contMDiffVectorBundle hf.contMDiff_ofComplexManifold
-
 /-- If every smooth `(0,1)`-form with values in the pullback `f^*(T N)` of the holomorphic tangent
 bundle along a holomorphic curve `f` is `∂bar` of a smooth section, then the linearized operator
 `D_f` is onto on smooth sections. In terms of cohomology, `H¹(S, f^* T N) = 0` implies that `f` is
@@ -302,7 +304,7 @@ theorem exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq
     (v : (pullbackComplexStructure (ofComplexManifold E N) f).Fiber x) :
     ∃ ξ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G hf), ξ x = v := by
   have : ContMDiffVectorBundle ∞ E ((f : S → N) *ᵖ (TangentSpace 𝓘(ℂ, E))) 𝓘(ℂ) :=
-    contMDiffVectorBundle_pullback_tangentSpace hf
+    hf.contMDiffVectorBundle_pullback_tangentSpace
   obtain ⟨w, rfl⟩ := (pullbackTangentToFiber_bijective f G x).2 v
   obtain ⟨X, hX⟩ := hN w
   rw [ContMDiffSection.evalLinearMap_apply] at hX
@@ -350,7 +352,7 @@ theorem linearizedCauchyRiemannSmoothL_surjective_of_evalLinearMap_surjective
       (TangentSpace 𝓘(ℂ, E) : N → Type _) (f x))) :
     Function.Surjective (linearizedCauchyRiemannSmoothL G hf) := by
   have : ContMDiffVectorBundle ∞ E ((f : M → N) *ᵖ (TangentSpace 𝓘(ℂ, E))) 𝓘(ℂ) :=
-    contMDiffVectorBundle_pullback_tangentSpace hf
+    hf.contMDiffVectorBundle_pullback_tangentSpace
   refine linearizedCauchyRiemannSmoothL_surjective_of_dbarSmoothL_surjective G hf
     (dbarSmoothL_surjective_of_evalLinearMap_surjective hχ fun x v ↦ ?_)
   -- Pull back a holomorphic vector field on `N` with the value `v` at `f x`.

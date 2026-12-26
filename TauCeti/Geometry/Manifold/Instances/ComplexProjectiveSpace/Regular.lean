@@ -57,12 +57,13 @@ namespace ComplexProjectiveSpace
 variable {n : ℕ}
 
 /-- **The tangent bundle of complex projective space is globally generated.** At every point, the
-global holomorphic vector fields on `CPⁿ` take every value. -/
-theorem evalLinearMap_tangentSpace_surjective (x : ComplexProjectiveSpace n) :
-    Function.Surjective (ContMDiffSection.evalLinearMap 𝓘(ℂ, Fin n → ℂ) (Fin n → ℂ) ∞
+global holomorphic vector fields on `CPⁿ` of class `C^r` take every value, for every `r`, including
+`r = ω`. -/
+theorem evalLinearMap_tangentSpace_surjective (r : ℕ∞ω) (x : ComplexProjectiveSpace n) :
+    Function.Surjective (ContMDiffSection.evalLinearMap 𝓘(ℂ, Fin n → ℂ) (Fin n → ℂ) r
       (TangentSpace 𝓘(ℂ, Fin n → ℂ) : ComplexProjectiveSpace n → Type _) x) :=
   (diffeomorphProjectivization n ω).evalLinearMap_tangentSpace_surjective le_top
-    (Projectivization.evalLinearMap_tangentSpace_surjective ∞ _)
+    (Projectivization.evalLinearMap_tangentSpace_surjective r _)
 
 variable (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ (Fin n → ℂ) = 2 * finrank ℂ G)]
@@ -86,7 +87,7 @@ theorem exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq {S : Type*} [Topo
     (v : ((J₀).pullbackComplexStructure f).Fiber x) :
     ∃ ξ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G hf), ξ x = v :=
   TauCeti.exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq G hf
-    (evalLinearMap_tangentSpace_surjective (f x)) v
+    (evalLinearMap_tangentSpace_surjective ∞ (f x)) v
 
 variable {M : Type} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M] [T2Space M]
   [CompactSpace M] [ConnectedSpace M]
@@ -101,7 +102,7 @@ theorem linearizedCauchyRiemannSmoothL_surjective
     (hχ : 0 < eulerChar M) :
     Function.Surjective (linearizedCauchyRiemannSmoothL G hf) :=
   linearizedCauchyRiemannSmoothL_surjective_of_evalLinearMap_surjective G hχ hf fun x ↦
-    evalLinearMap_tangentSpace_surjective (f x)
+    evalLinearMap_tangentSpace_surjective ∞ (f x)
 
 /-- **Holomorphic curves of genus zero in `CPⁿ` are regular, on Sobolev sections.** For every
 holomorphic map `f` from a compact connected Riemann surface `M` with `χ(M) > 0` to `CPⁿ`, of any
@@ -116,7 +117,7 @@ theorem sobolevL_linearizedCauchyRiemannOperator_surjective
       ((isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator f J₀ G hf).sobolevL A
         (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator f J₀ G hf) volume p) :=
   sobolevL_linearizedCauchyRiemannOperator_surjective_of_evalLinearMap_surjective G hχ hf
-    (fun x ↦ evalLinearMap_tangentSpace_surjective (f x)) A hp hp_top
+    (fun x ↦ evalLinearMap_tangentSpace_surjective ∞ (f x)) A hp hp_top
 
 /-- **Holomorphic spheres in `CPⁿ` are regular.** For every holomorphic map `f` from the Riemann
 sphere to `CPⁿ` the linearized operator `D_f` is onto on smooth sections. -/
