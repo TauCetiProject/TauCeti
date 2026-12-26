@@ -5,25 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.VectorMeasure.BoundedVariation
+public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Gaps
 public import TauCeti.MeasureTheory.VectorMeasure.IntervalIntegral
-public import TauCeti.Topology.EMetricSpace.BoundedVariation
-import Mathlib.MeasureTheory.VectorMeasure.IntegrationByParts
 import TauCeti.MeasureTheory.VectorMeasure.Integral
 
 /-!
 # Derivative vector measures of Stieltjes functions
 
-For a right-continuous monotone function of bounded variation, Mathlib's derivative vector
-measure agrees with the positive Stieltjes measure viewed as a signed measure. This identifies
+For a right-continuous monotone function of bounded variation, the Stieltjes vector measure
+agrees with the positive Stieltjes measure viewed as a signed measure. This holds on orders which
+may have gaps; on a dense order it compares Mathlib's two constructions. This identifies
 the classical derivative measure of a distribution function, including its atoms and singular
 continuous part, with the measure whose distribution function it is.
 
 The comparison uses the existing interval formulas for both constructions and uniqueness of
-vector measures from their values on closed intervals.
+vector measures from their values on the intervals `(a, b]` and on a bottom element.
 
-For continuous BV integrators the variation measure is atomless. Consequently, indefinite
-Stieltjes integrals of L¹ integrands are continuous, including the endpoints of a finite horizon.
+On a dense order, the variation measure of a continuous BV integrator is atomless. Consequently,
+indefinite Stieltjes integrals of L¹ integrands against it are continuous, including the endpoints
+of a finite horizon. On an order with gaps the variation measure of a continuous path may have
+atoms, since the path may have a nonzero increment across a gap.
 
 The derivative vector measure of a difference is the difference of the derivative vector measures
 (`BoundedVariationOn.vectorMeasure_sub`). The variation on `(a, b]` of the derivative vector measure
@@ -47,6 +48,22 @@ public section
 open Filter MeasureTheory Set
 open scoped Topology
 
+/-- For a Stieltjes function of bounded variation, the Stieltjes vector measure is its positive
+Stieltjes measure, viewed as a signed measure. The order may have gaps, and neither measure charges
+a bottom element. -/
+theorem StieltjesFunction.stieltjesMeasure_eq_toSignedMeasure
+    {α : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
+    [SecondCountableTopology α] [CompactIccSpace α] [MeasurableSpace α] [BorelSpace α]
+    (f : StieltjesFunction α) [IsFiniteMeasure f.toMeasure] (hf : BoundedVariationOn f univ) :
+    hf.stieltjesMeasure = f.toMeasure.toSignedMeasure := by
+  refine (hf.eq_stieltjesMeasure_of_apply_Ioc (fun a b hab ↦ ?_) fun a ha ↦ ?_).symm
+  · rw [Measure.toSignedMeasure_apply_measurable measurableSet_Ioc, measureReal_def,
+      f.toMeasure_Ioc, f.rightLim_eq, f.rightLim_eq,
+      ENNReal.toReal_ofReal (sub_nonneg.2 (f.mono hab))]
+  · rw [Measure.toSignedMeasure_apply_measurable (measurableSet_singleton a), measureReal_def,
+      ← botSet_eq_singleton_of_isBot ha, f.toMeasure_botSet, f.rightLim_eq, ENNReal.toReal_zero,
+      sub_self]
+
 /-- For a Stieltjes function of bounded variation, the classical derivative vector measure
 is its positive Stieltjes measure, viewed as a signed measure. In particular this comparison
 retains both the jump atoms and any singular continuous part. -/
@@ -55,12 +72,9 @@ theorem StieltjesFunction.vectorMeasure_eq_toSignedMeasure
     [SecondCountableTopology α] [CompactIccSpace α] [MeasurableSpace α] [BorelSpace α]
     (f : StieltjesFunction α) [IsFiniteMeasure f.measure] (hf : BoundedVariationOn f univ) :
     hf.vectorMeasure = f.measure.toSignedMeasure := by
-  apply VectorMeasure.ext_of_Icc
-  intro a b hab
-  rw [hf.vectorMeasure_Icc hab, f.rightLim_eq,
-    Measure.toSignedMeasure_apply_measurable measurableSet_Icc, measureReal_def,
-    f.measure_Icc, ENNReal.toReal_ofReal]
-  exact sub_nonneg.mpr (f.mono.leftLim_le hab)
+  have : IsFiniteMeasure f.toMeasure := by rwa [f.toMeasure_eq_measure]
+  rw [← hf.stieltjesMeasure_eq_vectorMeasure, f.stieltjesMeasure_eq_toSignedMeasure hf]
+  exact Measure.toSignedMeasure_congr f.toMeasure_eq_measure
 
 namespace BoundedVariationOn
 
@@ -102,9 +116,7 @@ difference of their derivative vector measures. -/
 theorem vectorMeasure_sub {h : α → F} (hg : BoundedVariationOn g univ)
     (hh : BoundedVariationOn h univ) :
     (hg.sub hh).vectorMeasure = hg.vectorMeasure - hh.vectorMeasure := by
-  refine VectorMeasure.ext_of_Icc _ _ fun a b hab ↦ ?_
-  rw [_root_.sub_apply, vectorMeasure_Icc _ hab, vectorMeasure_Icc _ hab,
-    vectorMeasure_Icc _ hab, rightLim_sub hg hh, leftLim_sub hg hh, sub_sub_sub_comm]
+  simpa only [stieltjesMeasure_eq_vectorMeasure] using hg.stieltjesMeasure_sub hh
 
 /-- The variation on `(a, b]` of the derivative vector measure of a function of bounded variation
 which is right-continuous at `b` is at most the variation of the function on `(a, b]`. Right
