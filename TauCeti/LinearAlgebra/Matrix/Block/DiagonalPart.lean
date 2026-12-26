@@ -104,6 +104,26 @@ theorem blockDiagonalPart_mul_of_blockDiagonalPart_eq_right [Fintype m]
     refine (Finset.sum_eq_zero fun k _ ↦ ?_).symm
     by_cases hkj : ε k = ε j <;> simp [hkj, hij]
 
+/-- If `M` is block diagonal and `Λ` vanishes on the diagonal blocks of the partition `p`, then
+so does the commutator `M * Λ - Λ * M`. -/
+theorem mul_sub_mul_apply_eq_zero_of_forall_ne_apply_eq_zero
+    {n κ R : Type*} [Fintype n] [NonUnitalNonAssocRing R] {p : n → κ}
+    {M Λ : Matrix n n R} (hM : ∀ i j, p i ≠ p j → M i j = 0)
+    (hΛ : ∀ i j, p i = p j → Λ i j = 0) {i j : n} (hij : p i = p j) : (M * Λ - Λ * M) i j = 0 := by
+  classical
+  have hM' := blockDiagonalPart_eq_self hM
+  have hΛ' : Λ.blockDiagonalPart p = 0 := by
+    ext a b
+    by_cases hab : p a = p b
+    · simp [hab, hΛ a b hab]
+    · simp [hab]
+  have h₁ := blockDiagonalPart_mul_of_blockDiagonalPart_eq_left hM' Λ
+  have h₂ := blockDiagonalPart_mul_of_blockDiagonalPart_eq_right hM' Λ
+  rw [hΛ', Matrix.mul_zero] at h₁
+  rw [hΛ', Matrix.zero_mul] at h₂
+  rw [Matrix.sub_apply, sub_eq_zero]
+  simpa [hij] using Matrix.ext_iff.mpr (h₁.trans h₂.symm) i j
+
 /-- Diagonal block projection commutes with multiplication on both sides by matrices
 supported on the diagonal blocks. -/
 theorem blockDiagonalPart_mul_mul_of_blockDiagonal {ι S α : Type*} [Fintype ι]

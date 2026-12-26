@@ -15,6 +15,7 @@ import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.LinearAlgebra.Matrix.Bilinear
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
@@ -174,6 +175,20 @@ theorem existsUnique_mul_sub_mul_eq_of_isCoprime_toBlock (hD : ∀ i j, p i ≠ 
     · have := mul_sub_mul_injective_of_isCoprime (h (Ne.symm hij))
         ((hsol M' hM' _ _ hij).trans (hΛ _ _ hij).symm)
       simpa [M, hij] using congrFun₂ this ⟨i, rfl⟩ ⟨j, rfl⟩
+
+/-- When the right-hand side vanishes on the diagonal blocks, the unique off-diagonal
+solution of the blockwise Sylvester equation satisfies the equality on all entries. -/
+theorem existsUnique_mul_sub_mul_eq_of_forall_ne_apply_eq_zero
+    (hD : ∀ i j, p i ≠ p j → D i j = 0)
+    (h : Pairwise fun a b ↦ IsCoprime (D.toSquareBlock p a).charpoly (D.toSquareBlock p b).charpoly)
+    {Z : Matrix n n R} (hZ : ∀ i j, p i = p j → Z i j = 0) :
+    ∃! M : Matrix n n R, (∀ i j, p i = p j → M i j = 0) ∧ D * M - M * D = Z := by
+  obtain ⟨M, ⟨hM₀, hM⟩, huniq⟩ := existsUnique_mul_sub_mul_eq_of_isCoprime_toBlock hD h Z
+  refine ⟨M, ⟨hM₀, ?_⟩, fun N hN ↦ huniq N ⟨hN.1, fun i j _ ↦ congrFun₂ hN.2 i j⟩⟩
+  ext i j
+  by_cases hij : p i = p j
+  · rw [mul_sub_mul_apply_eq_zero_of_forall_ne_apply_eq_zero hD hM₀ hij, hZ i j hij]
+  · exact hM i j hij
 
 /-- **The blockwise Sylvester theorem with a block-diagonal correction.** Let `D` be block diagonal
 for the partition `p`, with pairwise coprime characteristic polynomials of its diagonal blocks.

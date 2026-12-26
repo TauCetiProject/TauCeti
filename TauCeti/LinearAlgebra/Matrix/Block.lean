@@ -398,6 +398,30 @@ public theorem toBlock_mul_of_mul_eq_zero {n p : Type*} [Fintype n] [AddCommMono
     (fun j hj ↦ h i j k i.property (fun hq ↦ hj ⟨⟨j, hq⟩, rfl⟩) k.property)
     (fun _ ↦ rfl)).symm
 
+section BlockProducts
+
+variable {n o κ : Type*} [Fintype n] {p : n → κ}
+
+/-- If `M` is block diagonal for the partition `p`, the block of `M * Λ` with rows labelled `a`
+and columns selected by `q` is the diagonal block `a` of `M` times that block of `Λ`. -/
+public theorem toBlock_mul_of_forall_ne_apply_eq_zero_left [NonUnitalNonAssocSemiring R]
+    [DecidableEq κ] {M : Matrix n n R} {Λ : Matrix n o R} (hM : ∀ i j, p i ≠ p j → M i j = 0)
+    (a : κ) (q : o → Prop) :
+    (M * Λ).toBlock (p · = a) q = M.toSquareBlock p a * Λ.toBlock (p · = a) q := by
+  refine toBlock_mul_of_mul_eq_zero M Λ _ (p · = a) q fun i j _ hi hj _ ↦ ?_
+  rw [hM i j (hi.trans_ne (Ne.symm hj)), zero_mul]
+
+/-- If `M` is block diagonal for the partition `p`, the block of `Λ * M` with rows selected by `q`
+and columns labelled `b` is the corresponding block of `Λ` times the diagonal block `b` of `M`. -/
+public theorem toBlock_mul_of_forall_ne_apply_eq_zero_right [NonUnitalNonAssocSemiring R]
+    [DecidableEq κ] {M : Matrix n n R} {Λ : Matrix o n R} (hM : ∀ i j, p i ≠ p j → M i j = 0)
+    (q : o → Prop) (b : κ) :
+    (Λ * M).toBlock q (p · = b) = Λ.toBlock q (p · = b) * M.toSquareBlock p b := by
+  refine toBlock_mul_of_mul_eq_zero Λ M q (p · = b) _ fun _ i j _ hi hj ↦ ?_
+  rw [hM i j (fun h ↦ hi (h.trans hj)), mul_zero]
+
+end BlockProducts
+
 /-- If `D` is block diagonal for the partition `b`, then on the block of the labels `a` and `c`
 the commutator `D * M - M * D` is the Sylvester operator of the diagonal blocks `a` and `c`
 of `D`. -/
@@ -408,11 +432,8 @@ public theorem toBlock_mul_sub_mul_of_blockDiagonal [Fintype m] [DecidableEq α]
     (D * M - M * D).toBlock (b · = a) (b · = c) =
       D.toSquareBlock b a * M.toBlock (b · = a) (b · = c) -
         M.toBlock (b · = a) (b · = c) * D.toSquareBlock b c := by
-  rw [toSquareBlock_def, toSquareBlock_def, toBlock_sub,
-    toBlock_mul_of_mul_eq_zero D M _ (b · = a) _ fun i j _ hi hj _ ↦ by
-      rw [hD i j (by rw [hi]; exact Ne.symm hj), zero_mul],
-    toBlock_mul_of_mul_eq_zero M D _ (b · = c) _ fun _ j k _ hj hk ↦ by
-      rw [hD j k (by rw [hk]; exact hj), mul_zero]]
+  rw [toBlock_sub, toBlock_mul_of_forall_ne_apply_eq_zero_left hD,
+    toBlock_mul_of_forall_ne_apply_eq_zero_right hD]
 
 /-- Multiplication on both sides by matrices supported on the diagonal blocks restricts to
 multiplication by their respective diagonal blocks. -/
