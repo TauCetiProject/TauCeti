@@ -35,6 +35,7 @@ embedding `U(1) × U(m) → U(m + 1)`.
 * `Matrix.cornerBlockSucc_mul_cornerBlockSucc`, `Matrix.cornerBlockSucc_one`,
   `Matrix.star_cornerBlockSucc`: `diag(c, B)` is multiplicative and unital, and commutes with the
   star operation, blockwise.
+* `Matrix.cornerBlockSucc_mulVec_cons`: `diag(c, B)` acts blockwise on vectors `Fin.cons a v`.
 * `Matrix.cornerBlockSucc_diagonal`, `Matrix.det_cornerBlockSucc`: `diag(c, diag(d))` is diagonal,
   and over a commutative ring `diag(c, B)` has determinant `c * det B`.
 -/
@@ -142,6 +143,14 @@ theorem cornerBlockSucc_mul_cornerBlockSucc [NonUnitalNonAssocSemiring α] (c c'
     cornerBlockSucc c B * cornerBlockSucc c' B' = cornerBlockSucc (c * c') (B * B') := by
   refine ext_fin_succ ?_ (fun j ↦ ?_) (fun i ↦ ?_) (fun i j ↦ ?_) <;>
     simp [Matrix.mul_apply, Fin.sum_univ_succ]
+
+/-- `diag(c, B)` acts on `(a, v)` blockwise, as `(c * a, B *ᵥ v)`. -/
+@[simp]
+theorem cornerBlockSucc_mulVec_cons [NonUnitalNonAssocSemiring α] (c a : α)
+    (B : Matrix (Fin m) (Fin m) α) (v : Fin m → α) :
+    cornerBlockSucc c B *ᵥ (Fin.cons a v : Fin (m + 1) → α) = Fin.cons (c * a) (B *ᵥ v) := by
+  ext i
+  cases i using Fin.cases <;> simp [mulVec, dotProduct, Fin.sum_univ_succ]
 
 /-- The block-diagonal matrix `diag(1, 1)` is the identity matrix. -/
 @[simp]
