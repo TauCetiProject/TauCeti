@@ -13,8 +13,8 @@ public import TauCeti.Topology.Homotopy.MappingPath.Transport
 public import TauCeti.Topology.Homotopy.SerreFibration.MappingPath
 
 public import TauCeti.Topology.Category.TopCat.Pullback
-import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence.Prod
-import TauCeti.Topology.UnitInterval.Contractible
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
+import TauCeti.Topology.Category.TopCat.Interval
 
 /-!
 # Homotopy-cartesian squares and fibration pullbacks
@@ -714,13 +714,12 @@ lemma isWeakHomotopyEquivalence_pullbackSlice (hp' : serreFibrations p')
     (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
     (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
     (H.pullbackSlice sq t ht).hom.IsWeakHomotopyEquivalence := by
-  let : ContractibleSpace _root_.TopCat.I.{u} := _root_.TopCat.I.homeomorph.contractibleSpace
-  -- The lift sends x to (x, t). Restricting this slice to univ and composing with
-  -- the two univ homeomorphisms only adds and removes subtype constructors.
-  exact (H.isPullback_pullbackSlice sq t ht).isWeakHomotopyEquivalence_of_serreFibrations
+  apply (H.isPullback_pullbackSlice sq t ht).isWeakHomotopyEquivalence_of_serreFibrations
     (mem_serreFibrations_pullbackFst hp' H.h)
-    (((Homeomorph.Set.univ _).isWeakHomotopyEquivalence.comp
-      (ContinuousMap.isWeakHomotopyEquivalence_restrict_prodMk (Set.univ : Set X) t)).comp
-        (Homeomorph.Set.univ X).symm.isWeakHomotopyEquivalence)
+  have hs : (lift (𝟙 X) (_root_.TopCat.const t)).hom =
+      (ContinuousMap.HomotopyEquiv.prodContractibleAt X t).toFun :=
+    ContinuousMap.ext fun x ↦ (ContinuousMap.HomotopyEquiv.prodContractibleAt_apply t x).symm
+  rw [hs]
+  exact (ContinuousMap.HomotopyEquiv.prodContractibleAt X t).isWeakHomotopyEquivalence
 
 end TopCat.Homotopy

@@ -14,7 +14,7 @@ import TauCeti.AlgebraicTopology.Singular.FilteredSpace.ShiftedFactorization
 import TauCeti.AlgebraicTopology.Singular.FilteredSpace.WeakHomotopyEquivalence
 import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence.Prod
 import TauCeti.CategoryTheory.EpiMono
-import TauCeti.Topology.UnitInterval.Contractible
+import TauCeti.Topology.Category.TopCat.Interval
 
 /-!
 # Pullbacks of a Serre fibration along homotopic maps, and their spectral sequences
@@ -124,7 +124,6 @@ private lemma isWeakHomotopyEquivalence_restrict_pullbackSlice (hp' : serreFibra
     (⟨(H.mapsTo_pullbackSlice (S := S) sq t ht q).restrict,
       (H.pullbackSlice sq t ht).hom.continuous.restrict (H.mapsTo_pullbackSlice sq t ht q)⟩ :
         C(p ⁻¹' S q, H.cylinderPreimage p' S q)).IsWeakHomotopyEquivalence := by
-  let : ContractibleSpace _root_.TopCat.I.{u} := _root_.TopCat.I.homeomorph.contractibleSpace
   -- The cartesian lift sends x to (x, t), so restricting it to S q gives precisely
   -- the subtype map restrict_prodMk used below.
   exact (H.isPullback_pullbackSlice sq t ht).isWeakHomotopyEquivalence_restrict_preimage

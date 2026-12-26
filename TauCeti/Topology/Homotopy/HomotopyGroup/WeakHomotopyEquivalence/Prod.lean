@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
+import TauCeti.Topology.Homeomorph.Prod
 import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
@@ -26,12 +27,7 @@ theorem isWeakHomotopyEquivalence_restrict_prodMk {X Y : Type*} [TopologicalSpac
     (⟨fun x ↦ ⟨(x.val, y), x.property⟩, by fun_prop⟩ :
       C(S, (Prod.fst ⁻¹' S : Set (X × Y)))).IsWeakHomotopyEquivalence := by
   let e : S × Y ≃ₜ (Prod.fst ⁻¹' S : Set (X × Y)) :=
-    { toFun := fun z ↦ ⟨(z.1.val, z.2), z.1.property⟩
-      invFun := fun z ↦ (⟨z.val.1, z.property⟩, z.val.2)
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
+    (Homeomorph.Set.preimageFst S).symm
   have he : (⟨fun x ↦ ⟨(x.val, y), x.property⟩, by fun_prop⟩ :
       C(S, (Prod.fst ⁻¹' S : Set (X × Y)))) =
         e.toContinuousMap.comp (HomotopyEquiv.prodContractibleAt S y).toFun :=

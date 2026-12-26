@@ -319,65 +319,6 @@ lemma preimageMap_pullbackMapOfCompEq {E' : TopCat.{u}} {p : E ⟶ B} {p' : E' �
 
 end TopCat.Hom
 
-namespace TopCat.Homotopy
-
-universe u
-
-open CartesianMonoidalCategory (lift)
-open scoped MonoidalCategory
-
-variable {E' X B' : TopCat.{u}} {p' : E' ⟶ B'} {g₀ g₁ g : X ⟶ B'}
-  (H : TopCat.Homotopy g₀ g₁)
-
-/-- The inclusion `e ↦ ((p e, t), f e)` of a pullback of `p'` along the slice of `H` at the time
-`t` into the pullback of `p'` along `H`. -/
-noncomputable def pullbackSlice {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
-    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
-    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
-    E ⟶ _root_.TopCat.of {z : ↑(X ⊗ _root_.TopCat.I.{u}) × E' // H.h z.1 = p' z.2} :=
-  _root_.TopCat.ofHom ⟨fun e ↦ ⟨((p e, t), f e), by
-    have h₁ := ConcreteCategory.congr_hom ht (p e)
-    have h₂ := ConcreteCategory.congr_hom sq.w e
-    exact h₁.trans h₂.symm⟩, by fun_prop⟩
-
-/-- A point of the slice records the base point, the time and the image in the total space. -/
-@[simp↓]
-lemma coe_pullbackSlice_apply {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
-    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
-    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) (e : E) :
-    (H.pullbackSlice sq t ht e).val = ((p e, t), f e) :=
-  (rfl)
-
-/-- The first projection of the slice includes the base at time `t` in the cylinder. -/
-@[reassoc (attr := simp)]
-lemma pullbackSlice_comp_pullbackFst {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
-    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
-    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
-    H.pullbackSlice sq t ht ≫ _root_.TopCat.pullbackFst H.h p' =
-      p ≫ lift (𝟙 X) (_root_.TopCat.const t) :=
-  (rfl)
-
-/-- The inclusion of a slice is the base change of the inclusion of the slice of the cylinder. -/
-lemma isPullback_pullbackSlice {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
-    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
-    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
-    IsPullback (H.pullbackSlice sq t ht) p (_root_.TopCat.pullbackFst H.h p')
-      (lift (𝟙 X) (_root_.TopCat.const t)) := by
-  refine .of_right (h₁₂ := _root_.TopCat.pullbackSnd H.h p') (h₂₂ := H.h)
-    (v₁₃ := p') ?_ (by ext x <;> rfl) (_root_.TopCat.isPullback_pullbackSnd_pullbackFst _ _)
-  rw [ht]
-  exact sq
-
-/-- The inclusion of a slice, followed by the projection to `E'`, is the map to `E'`. -/
-@[reassoc (attr := simp)]
-lemma pullbackSlice_comp_pullbackSnd {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
-    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
-    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
-    H.pullbackSlice sq t ht ≫ _root_.TopCat.pullbackSnd H.h p' = f :=
-  (rfl)
-
-end TopCat.Homotopy
-
 namespace CategoryTheory.CommSq
 
 universe u
@@ -507,6 +448,67 @@ lemma fiberMap_pullbackSnd {E B B' : TopCat.{u}} {p : E ⟶ B} {g : B' ⟶ B}
     ((TopCat.pullbackSnd_apply g p x.val).trans (p.fiberPullbackFstIso_hom_apply_coe g b' x).symm)
 
 end CategoryTheory.CommSq
+
+namespace TopCat.Homotopy
+
+universe u
+
+open CartesianMonoidalCategory (lift)
+open scoped MonoidalCategory
+
+variable {E' X B' : TopCat.{u}} {p' : E' ⟶ B'} {g₀ g₁ g : X ⟶ B'}
+  (H : TopCat.Homotopy g₀ g₁)
+
+/-- The inclusion `e ↦ ((p e, t), f e)` of a pullback of `p'` along the slice of `H` at the time
+`t` into the pullback of `p'` along `H`. -/
+noncomputable def pullbackSlice {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
+    E ⟶ _root_.TopCat.of {z : ↑(X ⊗ _root_.TopCat.I.{u}) × E' // H.h z.1 = p' z.2} :=
+  (⟨by rw [Category.assoc, ht, sq.w]⟩ :
+    CommSq f (p ≫ lift (𝟙 X) (_root_.TopCat.const t)) p' H.h).pullbackLift
+
+/-- The first projection of the slice includes the base at time `t` in the cylinder. -/
+@[reassoc (attr := simp)]
+lemma pullbackSlice_comp_pullbackFst {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
+    H.pullbackSlice sq t ht ≫ _root_.TopCat.pullbackFst H.h p' =
+      p ≫ lift (𝟙 X) (_root_.TopCat.const t) :=
+  CommSq.pullbackLift_comp_pullbackFst (⟨by rw [Category.assoc, ht, sq.w]⟩ :
+    CommSq f (p ≫ lift (𝟙 X) (_root_.TopCat.const t)) p' H.h)
+
+/-- The inclusion of a slice, followed by the projection to `E'`, is the map to `E'`. -/
+@[reassoc (attr := simp)]
+lemma pullbackSlice_comp_pullbackSnd {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
+    H.pullbackSlice sq t ht ≫ _root_.TopCat.pullbackSnd H.h p' = f :=
+  CommSq.pullbackLift_comp_pullbackSnd (⟨by rw [Category.assoc, ht, sq.w]⟩ :
+    CommSq f (p ≫ lift (𝟙 X) (_root_.TopCat.const t)) p' H.h)
+
+/-- A point of the slice records the base point, the time and the image in the total space. -/
+@[simp↓]
+lemma coe_pullbackSlice_apply {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) (e : E) :
+    (H.pullbackSlice sq t ht e).val = ((p e, t), f e) :=
+  Prod.ext (ConcreteCategory.congr_hom (H.pullbackSlice_comp_pullbackFst sq t ht) e)
+    (ConcreteCategory.congr_hom (H.pullbackSlice_comp_pullbackSnd sq t ht) e)
+
+/-- The inclusion of a slice is the base change of the inclusion of the slice of the cylinder. -/
+lemma isPullback_pullbackSlice {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
+    IsPullback (H.pullbackSlice sq t ht) p (_root_.TopCat.pullbackFst H.h p')
+      (lift (𝟙 X) (_root_.TopCat.const t)) := by
+  refine .of_right (h₁₂ := _root_.TopCat.pullbackSnd H.h p') (h₂₂ := H.h)
+    (v₁₃ := p') ?_ (H.pullbackSlice_comp_pullbackFst sq t ht)
+    (_root_.TopCat.isPullback_pullbackSnd_pullbackFst _ _)
+  rw [ht, H.pullbackSlice_comp_pullbackSnd]
+  exact sq
+
+end TopCat.Homotopy
 
 namespace CategoryTheory.Limits.Cocone
 
