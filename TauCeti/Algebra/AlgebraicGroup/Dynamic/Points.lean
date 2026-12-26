@@ -172,7 +172,6 @@ theorem trivialCocharacter_def : trivialCocharacter R H =
 variable {R H}
 
 /-- The trivial cocharacter on coordinates is the counit. -/
-@[simp]
 theorem trivialCocharacter_apply (h : H) :
     trivialCocharacter R H h = LaurentPolynomial.C (Coalgebra.counit h) := by
   rw [LaurentPolynomial.C_eq_algebraMap]
