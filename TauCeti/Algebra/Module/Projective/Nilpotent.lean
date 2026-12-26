@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Algebra.Module.LinearMap.EndQuotient
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Lifting projectivity along a nilpotent element
@@ -121,9 +122,7 @@ private theorem of_quotient_smul_top_of_surjective (b : Basis ι A F) (hπ : Fun
     Projective A M := by
   set K := LinearMap.ker π
   have := Projective.of_basis b
-  have hI : IsNilpotent (Ideal.span {ϖ}) := by
-    obtain ⟨n, hn⟩ := hϖ
-    exact ⟨n, by simp [Ideal.span_singleton_pow, hn]⟩
+  have hI : IsNilpotent (Ideal.span {ϖ}) := Ideal.isNilpotent_span_singleton.mpr hϖ
   -- A map `r₀ : F → K` which is the identity on `K` modulo `ϖ K` restricts to a unit of `End K`.
   obtain ⟨r₀, hr₀⟩ := exists_linearMap_ker_sub_mem (ϖ := ϖ) b hπ
   have hu : IsUnit (r₀ ∘ₗ K.subtype) := by

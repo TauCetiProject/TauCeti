@@ -12,6 +12,9 @@ public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Basic
+import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
+import TauCeti.Algebra.Category.FGModuleCat.Basic
+import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
 # Semilinear maps, finite generation and projectivity under restriction of scalars
@@ -81,11 +84,14 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
 
 * `RingHom.finite_restrictScalars_iff` and `RingHom.isFG_restrictScalars_iff`: finite generation
   is invariant under restriction of scalars along a surjective ring homomorphism.
+* `RingHom.finite_toModule_of_surjective`: a surjective ring homomorphism `f : R →+* S` makes `S` a
+  finitely generated `R`-module.
 * `RingHom.full_restrictScalars_of_forall_exists_isUnit`: restriction of scalars along `f : R →+* S`
   is full if every element of `S` becomes an element of the image of `f` after multiplication by a
   unit `f r`.
 * `RingHom.full_restrictScalars`: restriction of scalars along a surjective ring homomorphism is
-  full.
+  full, and so is its restriction to finitely generated modules
+  (`RingHom.full_finiteModulesRestrictScalars`).
 * `RingHom.finite_restrictScalars_iff_of_finite`: finite generation is invariant under
   restriction of scalars along a ring homomorphism `f : R →+* S` making `S` a finitely generated
   `R`-module.
@@ -134,6 +140,16 @@ theorem finite_restrictScalars_iff (f : R →+* S) (hf : Function.Surjective f)
   haveI : RingHomSurjective f := ⟨hf⟩
   LinearMap.finite_iff_of_bijective (f.restrictScalarsSemilinearMap M)
     Function.bijective_id
+
+/-- A surjective ring homomorphism `f : R →+* S` makes `S` a finitely generated `R`-module. For
+commutative rings this is Mathlib's `RingHom.Finite.of_surjective`. -/
+theorem finite_toModule_of_surjective {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S)
+    (hf : Function.Surjective f) :
+    letI := f.toModule; Module.Finite R S :=
+  letI := f.toModule
+  Module.Finite.of_surjective
+    ({ f.toAddMonoidHom with map_smul' := fun r x ↦ by simp [RingHom.toModule_smul] } :
+      R →ₗ[R] S) hf
 
 /-- **Restriction of scalars along a ring homomorphism with denominators is full.** Suppose that for
 every `s : S` there is `r : R` such that `f r` is a unit and `f r * s` lies in the image of `f`.
@@ -232,6 +248,32 @@ theorem finiteModulesRestrictScalars_obj_obj (f : R →+* S)
     (hf : letI := f.toModule; Module.Finite R S) (M : FGModuleCat.{v} S) :
     ((f.finiteModulesRestrictScalars hf).obj M).obj = (ModuleCat.restrictScalars f).obj M.obj :=
   (rfl)
+
+/-- Restriction of scalars is faithful on finitely generated modules. -/
+instance (f : R →+* S) (hf : letI := f.toModule; Module.Finite R S) :
+    (f.finiteModulesRestrictScalars.{v} hf).Faithful :=
+  Functor.Faithful.of_comp_iso (f.finiteModulesRestrictScalarsCompιIso hf)
+
+/-- Restriction of scalars along a surjective ring homomorphism is full on finitely generated
+modules. -/
+theorem full_finiteModulesRestrictScalars (f : R →+* S) (hs : Function.Surjective f) :
+    (f.finiteModulesRestrictScalars.{v} (f.finite_toModule_of_surjective hs)).Full :=
+  have := f.full_restrictScalars.{v} hs
+  Functor.Full.of_comp_faithful_iso (f.finiteModulesRestrictScalarsCompιIso _)
+
+/-- Restriction of scalars on finitely generated modules preserves finite limits. -/
+instance (f : R →+* S) (hf : letI := f.toModule; Module.Finite R S) :
+    Limits.PreservesFiniteLimits (f.finiteModulesRestrictScalars.{v} hf) :=
+  have := Limits.preservesFiniteLimits_of_natIso
+    (f.finiteModulesRestrictScalarsCompιIso.{v} hf).symm
+  Limits.preservesFiniteLimits_of_reflects_of_preserves _ (ModuleCat.isFG R).ι
+
+/-- Restriction of scalars on finitely generated modules preserves finite colimits. -/
+instance (f : R →+* S) (hf : letI := f.toModule; Module.Finite R S) :
+    Limits.PreservesFiniteColimits (f.finiteModulesRestrictScalars.{v} hf) :=
+  have := Limits.preservesFiniteColimits_of_natIso
+    (f.finiteModulesRestrictScalarsCompιIso.{v} hf).symm
+  Limits.preservesFiniteColimits_of_reflects_of_preserves _ (ModuleCat.isFG R).ι
 
 end RingHom
 

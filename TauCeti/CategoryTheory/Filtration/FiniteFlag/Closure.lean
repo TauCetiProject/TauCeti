@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import Mathlib.CategoryTheory.Simple
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Extension
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
+public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
@@ -28,6 +30,12 @@ If every subobject of an object with `P` in an abelian category has a finite fla
 `P`, then so does every subobject of an object with such a flag (`hasFiniteFlag_of_mono`), and the
 same holds for quotients (`hasFiniteFlag_of_epi`). A simple object with a finite flag with factors
 in `P` has `P`, if `P` is closed under isomorphisms (`hasFiniteFlag.prop_of_simple`).
+
+If every object of an abelian category has a finite flag with factors in `P`, and `P` is closed
+under kernels and cokernels, then `P` is closed under subobjects and quotients
+(`isClosedUnderSubobjects_of_hasFiniteFlag`, `isClosedUnderQuotients_of_hasFiniteFlag`). A finite
+flag of an object of a full subcategory closed under subobjects, quotients and finite products lies
+in the subcategory (`hasFiniteFlag_inverseImage_ι`).
 
 For a family `L` of objects of an abelian category and a set `s` of indices, `filteredBy L s` is the
 class of the objects with a finite filtration whose factors are isomorphic to objects `L σ` with
@@ -207,6 +215,86 @@ theorem hasFiniteFlag.prop_of_simple {P : ObjectProperty A} [P.IsClosedUnderIsom
       exact P.prop_of_iso (asIso S.g).symm h₃
 
 end Abelian
+
+section ClosedUnderCokernels
+
+variable {A : Type*} [Category* A] [Abelian A] {P : ObjectProperty A} [P.IsClosedUnderCokernels]
+
+/-- Let `P` be closed under cokernels, and `M` an object with `P`. If `Y` has a finite flag with
+factors in `P`, then the cokernel of every morphism `Y ⟶ M` has `P`. -/
+theorem prop_cokernel_of_hasFiniteFlag {Y M : A} (i : Y ⟶ M)
+    (hY : (abelian A).hasFiniteFlag P Y) (hM : P M) : P (cokernel i) := by
+  revert i
+  refine hY.induction_on (motive := fun Y ↦ ∀ i : Y ⟶ M, P (cokernel i)) ?_ ?_
+  · intro Z hZ i
+    obtain rfl := hZ.eq_zero_of_src i
+    exact P.prop_of_iso (asIso (cokernel.π 0)) hM
+  · intro S hS ih h₃ i
+    have hS := (abelian_conflation S).mp hS
+    have := hS.epi_g
+    -- The cokernel of `i` is also the cokernel of the map `u` which `i` induces from the last
+    -- factor `S.X₃` to the cokernel of the restriction of `i` to the preceding stage `S.X₁`.
+    have hw : S.f ≫ i ≫ cokernel.π (S.f ≫ i) = 0 := by
+      rw [← Category.assoc, cokernel.condition]
+    let u : S.X₃ ⟶ cokernel (S.f ≫ i) := hS.exact.desc _ hw
+    have hu : S.g ≫ u = i ≫ cokernel.π (S.f ≫ i) := hS.exact.g_desc _ hw
+    let q : cokernel (S.f ≫ i) ⟶ cokernel i := cokernel.desc _ (cokernel.π i) (by simp)
+    have hq : u ≫ q = 0 := by
+      rw [← cancel_epi S.g, ← Category.assoc, hu]
+      simp [q]
+    refine (P.prop_of_isColimit_cokernelCofork (CokernelCofork.IsColimit.ofπ q hq
+      (fun t ht ↦ cokernel.desc i (cokernel.π _ ≫ t) ?_) (fun t ht ↦ ?_) fun t ht m hm ↦ ?_)
+      h₃ (ih (S.f ≫ i)) :)
+    · rw [← Category.assoc, ← hu, Category.assoc, ht, comp_zero]
+    · simp [← cancel_epi (cokernel.π (S.f ≫ i)), q]
+    · simp [← cancel_epi (cokernel.π i), ← hm, q]
+
+/-- If `P` is closed under cokernels, and every object has a finite flag with factors in `P`, then
+`P` is closed under quotients. -/
+theorem isClosedUnderQuotients_of_hasFiniteFlag (h : ∀ X, (abelian A).hasFiniteFlag P X) :
+    P.IsClosedUnderQuotients where
+  prop_of_epi f _ hM :=
+    P.prop_of_iso ((colimit.isColimit _).coconePointUniqueUpToIso
+      (Abelian.epiIsCokernelOfKernel _ (kernelIsKernel f)))
+      (prop_cokernel_of_hasFiniteFlag (kernel.ι f) (h _) hM)
+
+/-- If `P` is closed under kernels and cokernels, and every object has a finite flag with factors in
+`P`, then `P` is closed under subobjects. -/
+theorem isClosedUnderSubobjects_of_hasFiniteFlag [P.IsClosedUnderKernels]
+    (h : ∀ X, (abelian A).hasFiniteFlag P X) : P.IsClosedUnderSubobjects where
+  prop_of_mono f _ hM :=
+    P.prop_of_isLimit_kernelFork (Abelian.monoIsKernelOfCokernel _ (cokernelIsCokernel f)) hM
+      (prop_cokernel_of_hasFiniteFlag f (h _) hM)
+
+end ClosedUnderCokernels
+
+section FullSubcategory
+
+variable {A : Type*} [Category* A] [Abelian A] {P Q : ObjectProperty A} [Q.ContainsZero]
+  [Q.IsClosedUnderSubobjects] [Q.IsClosedUnderQuotients] [Q.IsClosedUnderFiniteProducts]
+
+/-- If a full subcategory of an abelian category is closed under subobjects, quotients and finite
+products, then a finite flag of one of its objects lies in the subcategory. -/
+theorem hasFiniteFlag_inverseImage_ι {X : Q.FullSubcategory}
+    (hX : (abelian A).hasFiniteFlag P X.obj) :
+    (abelian Q.FullSubcategory).hasFiniteFlag (P.inverseImage Q.ι) X := by
+  suffices ∀ Y, (abelian A).hasFiniteFlag P Y → ∀ hQ : Q Y,
+      (abelian Q.FullSubcategory).hasFiniteFlag (P.inverseImage Q.ι) ⟨Y, hQ⟩ from
+    this _ hX X.property
+  intro Y hY
+  refine hY.induction_on (motive := fun X ↦ ∀ hQ : Q X,
+    (abelian Q.FullSubcategory).hasFiniteFlag (P.inverseImage Q.ι) ⟨X, hQ⟩)
+    (fun hZ _ ↦ ObjectProperty.prop_of_isZero _ (IsZero.of_full_of_faithful_of_isZero Q.ι _ hZ)) ?_
+  intro S hS ih h₃ hQ
+  have hS := (abelian_conflation S).mp hS
+  have h₁ := Q.prop_X₁_of_shortExact hS hQ
+  let T : ShortComplex Q.FullSubcategory :=
+    .mk (X₁ := ⟨_, h₁⟩) (X₂ := ⟨_, hQ⟩) (X₃ := ⟨_, Q.prop_X₃_of_shortExact hS hQ⟩) (Q.homMk S.f)
+      (Q.homMk S.g) (Q.hom_ext S.zero)
+  have hT : T.ShortExact := ShortExact.reflects_shortExact_of_faithful Q.ι hS
+  exact ObjectProperty.prop_X₂_of_shortExact _ hT (ih h₁) (le_hasFiniteFlag _ _ _ h₃)
+
+end FullSubcategory
 
 /-- Every extension-closed class containing zero and the allowed factors contains
 all objects filtered by those factors. -/

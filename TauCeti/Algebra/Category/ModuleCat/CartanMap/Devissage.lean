@@ -96,41 +96,25 @@ theorem finiteModulesK0EquivAbelianK0_of (R : Type u) [Ring R] [IsNoetherianRing
     finiteModulesK0EquivAbelianK0 R (ExactK0.of M) = AbelianK0.of M := by
   simp [finiteModulesK0EquivAbelianK0]
 
+@[simp]
+theorem finiteModulesK0EquivAbelianK0_symm_of (R : Type u) [Ring R] [IsNoetherianRing R]
+    (M : FGModuleCat.{u} R) :
+    (finiteModulesK0EquivAbelianK0 R).symm (AbelianK0.of M) = ExactK0.of M := by
+  rw [AddEquiv.symm_apply_eq, finiteModulesK0EquivAbelianK0_of]
+
 end TauCeti
 
 namespace RingHom
 
 variable {R S : Type u} [Ring R] [Ring S] (f : R →+* S)
-  (hf : letI := f.toModule; Module.Finite R S)
-
-instance : (f.finiteModulesRestrictScalars.{v} hf).Faithful :=
-  Functor.Faithful.of_comp_iso (f.finiteModulesRestrictScalarsCompιIso hf)
-
-/-- Restriction of scalars along a surjective ring homomorphism is full on finitely generated
-modules. -/
-theorem full_finiteModulesRestrictScalars (hs : Function.Surjective f) :
-    (f.finiteModulesRestrictScalars.{v} hf).Full :=
-  have := f.full_restrictScalars.{v} hs
-  Functor.Full.of_comp_faithful_iso (f.finiteModulesRestrictScalarsCompιIso hf)
-
-/-- Over noetherian rings, restriction of scalars on finitely generated modules preserves finite
-limits. -/
-instance [IsNoetherianRing R] [IsNoetherianRing S] :
-    PreservesFiniteLimits (f.finiteModulesRestrictScalars.{v} hf) :=
-  have := preservesFiniteLimits_of_natIso (f.finiteModulesRestrictScalarsCompιIso.{v} hf).symm
-  preservesFiniteLimits_of_reflects_of_preserves _ (ModuleCat.isFG R).ι
-
-/-- Restriction of scalars on finitely generated modules preserves finite colimits. -/
-instance : PreservesFiniteColimits (f.finiteModulesRestrictScalars.{v} hf) :=
-  have := preservesFiniteColimits_of_natIso (f.finiteModulesRestrictScalarsCompιIso.{v} hf).symm
-  preservesFiniteColimits_of_reflects_of_preserves _ (ModuleCat.isFG R).ι
 
 /-- Along a surjective ring homomorphism `f : R →+* S`, a finitely generated `R`-module comes from a
 finitely generated `S`-module exactly when it is annihilated by the kernel of `f`. -/
 theorem essImage_finiteModulesRestrictScalars_iff (hs : Function.Surjective f)
-    (M : FGModuleCat.{v} R) : (f.finiteModulesRestrictScalars.{v} hf).essImage M ↔
+    (M : FGModuleCat.{v} R) :
+    (f.finiteModulesRestrictScalars.{v} (f.finite_toModule_of_surjective hs)).essImage M ↔
       Module.IsTorsionBySet R M (RingHom.ker f : Set R) := by
-  let c := f.finiteModulesRestrictScalarsCompιIso.{v} hf
+  let c := f.finiteModulesRestrictScalarsCompιIso.{v} (f.finite_toModule_of_surjective hs)
   have h : (ModuleCat.restrictScalars f).essImage M.obj ↔
       Module.IsTorsionBySet R M (RingHom.ker f : Set R) :=
     iff_of_eq (congrFun (f.essImage_restrictScalars hs) M.obj)
@@ -143,9 +127,10 @@ theorem essImage_finiteModulesRestrictScalars_iff (hs : Function.Surjective f)
 under submodules. -/
 theorem isClosedUnderSubobjects_essImage_finiteModulesRestrictScalars
     (hs : Function.Surjective f) :
-    (f.finiteModulesRestrictScalars.{v} hf).essImage.IsClosedUnderSubobjects where
+    (f.finiteModulesRestrictScalars.{v}
+      (f.finite_toModule_of_surjective hs)).essImage.IsClosedUnderSubobjects where
   prop_of_mono g _ hN := by
-    rw [f.essImage_finiteModulesRestrictScalars_iff hf hs] at hN ⊢
+    rw [f.essImage_finiteModulesRestrictScalars_iff hs] at hN ⊢
     exact (Ideal.isClosedUnderSubobjects_isTorsionBySet _).prop_of_mono
       ((ModuleCat.isFG R).ι.map g) hN
 
@@ -153,9 +138,10 @@ theorem isClosedUnderSubobjects_essImage_finiteModulesRestrictScalars
 under quotients. -/
 theorem isClosedUnderQuotients_essImage_finiteModulesRestrictScalars
     (hs : Function.Surjective f) :
-    (f.finiteModulesRestrictScalars.{v} hf).essImage.IsClosedUnderQuotients where
+    (f.finiteModulesRestrictScalars.{v}
+      (f.finite_toModule_of_surjective hs)).essImage.IsClosedUnderQuotients where
   prop_of_epi g _ hN := by
-    rw [f.essImage_finiteModulesRestrictScalars_iff hf hs] at hN ⊢
+    rw [f.essImage_finiteModulesRestrictScalars_iff hs] at hN ⊢
     exact (Ideal.isClosedUnderQuotients_isTorsionBySet _).prop_of_epi
       ((ModuleCat.isFG R).ι.map g) hN
 
@@ -164,7 +150,8 @@ theorem isClosedUnderQuotients_essImage_finiteModulesRestrictScalars
 is killed by some power of the kernel of `f`. -/
 theorem hasFiniteFlag_essImage_finiteModulesRestrictScalars_iff [IsNoetherianRing R]
     (hs : Function.Surjective f) (M : FGModuleCat.{v} R) :
-    (abelian (FGModuleCat.{v} R)).hasFiniteFlag (f.finiteModulesRestrictScalars.{v} hf).essImage M ↔
+    (abelian (FGModuleCat.{v} R)).hasFiniteFlag
+        (f.finiteModulesRestrictScalars.{v} (f.finite_toModule_of_surjective hs)).essImage M ↔
       FGModuleCat.isPowTorsion (RingHom.ker f) M := by
   constructor
   · intro h
@@ -173,7 +160,7 @@ theorem hasFiniteFlag_essImage_finiteModulesRestrictScalars_iff [IsNoetherianRin
       have := FGModuleCat.isZero_iff_subsingleton.mp hZ
       exact ⟨0, Subsingleton.elim _ _⟩
     · rintro T hT ⟨n, hn⟩ hT₃
-      rw [f.essImage_finiteModulesRestrictScalars_iff hf hs] at hT₃
+      rw [f.essImage_finiteModulesRestrictScalars_iff hs] at hT₃
       have hT := (shortExact_map_isFG_ι_iff R).mpr ((abelian_conflation _).mp hT)
       have hexact : Function.Exact T.f.hom.hom T.g.hom.hom :=
         (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hT.exact
@@ -197,7 +184,7 @@ theorem hasFiniteFlag_essImage_finiteModulesRestrictScalars_iff [IsNoetherianRin
       · rw [Submodule.pow_succ, Submodule.mul_smul] at hn
         apply Submodule.map_injective_of_injective N.injective_subtype
         rwa [Submodule.map_smul'', Submodule.map_subtype_top, Submodule.map_bot]
-      · rw [f.essImage_finiteModulesRestrictScalars_iff hf hs]
+      · rw [f.essImage_finiteModulesRestrictScalars_iff hs]
         exact (Module.isTorsionBySet_quotient_iff N _).mpr fun x r hr ↦
           Submodule.smul_mem_smul hr Submodule.mem_top
 
@@ -206,11 +193,12 @@ kernel, and `R` noetherian. Then restriction of scalars `G₀(mod S) → G₀(mo
 particular `G₀(mod R/I) ≃ G₀(mod R)` for a nilpotent two-sided ideal `I`. -/
 theorem finiteModulesK0Restrict_bijective [IsNoetherianRing R] (hs : Function.Surjective f)
     (hker : IsNilpotent (RingHom.ker f)) :
-    Function.Bijective (f.finiteModulesK0Restrict hf) := by
+    Function.Bijective (f.finiteModulesK0Restrict (f.finite_toModule_of_surjective hs)) := by
+  have hf := f.finite_toModule_of_surjective hs
   have := isNoetherianRing_of_surjective R S f hs
-  have := f.full_finiteModulesRestrictScalars.{u} hf hs
+  have := f.full_finiteModulesRestrictScalars.{u} hs
   have h := AbelianK0.map_bijective_of_hasFiniteFlag.{u, u} (f.finiteModulesRestrictScalars.{u} hf)
-    fun M ↦ (f.hasFiniteFlag_essImage_finiteModulesRestrictScalars_iff hf hs M).mpr
+    fun M ↦ (f.hasFiniteFlag_essImage_finiteModulesRestrictScalars_iff hs M).mpr
       (FGModuleCat.isPowTorsion_of_isNilpotent hker M)
   let eR := finiteModulesK0EquivAbelianK0 R
   let eS := finiteModulesK0EquivAbelianK0 S
@@ -227,24 +215,27 @@ theorem finiteModulesK0Restrict_bijective [IsNoetherianRing R] (hs : Function.Su
 noncomputable def finiteModulesK0DevissageEquiv [IsNoetherianRing R] (hs : Function.Surjective f)
     (hker : IsNilpotent (RingHom.ker f)) :
     ExactK0.{u} (finiteModulesExactStructure S) ≃+ ExactK0.{u} (finiteModulesExactStructure R) :=
-  .ofBijective _ (f.finiteModulesK0Restrict_bijective hf hs hker)
+  .ofBijective _ (f.finiteModulesK0Restrict_bijective hs hker)
 
 @[simp]
 theorem finiteModulesK0DevissageEquiv_apply [IsNoetherianRing R] (hs : Function.Surjective f)
     (hker : IsNilpotent (RingHom.ker f)) (x : ExactK0.{u} (finiteModulesExactStructure S)) :
-    f.finiteModulesK0DevissageEquiv hf hs hker x = f.finiteModulesK0Restrict hf x :=
+    f.finiteModulesK0DevissageEquiv hs hker x =
+      f.finiteModulesK0Restrict (f.finite_toModule_of_surjective hs) x :=
   (rfl)
 
 @[simp]
 theorem finiteModulesK0DevissageEquiv_symm_of_restrictScalars [IsNoetherianRing R]
     (hs : Function.Surjective f) (hker : IsNilpotent (RingHom.ker f)) (M : FGModuleCat.{u} S) :
-    (f.finiteModulesK0DevissageEquiv hf hs hker).symm
-      (ExactK0.of ((f.finiteModulesRestrictScalars hf).obj M)) = ExactK0.of M := by
+    (f.finiteModulesK0DevissageEquiv hs hker).symm
+      (ExactK0.of ((f.finiteModulesRestrictScalars (f.finite_toModule_of_surjective hs)).obj M)) =
+        ExactK0.of M := by
   rw [AddEquiv.symm_apply_eq, finiteModulesK0DevissageEquiv_apply, finiteModulesK0Restrict_of]
 
 /-- The restriction of scalars of an `S`-module along `f : R →+* S` is killed by the kernel of `f`,
 and so by a power of it. -/
-theorem isPowTorsion_finiteModulesRestrictScalars_obj (M : FGModuleCat.{v} S) :
+theorem isPowTorsion_finiteModulesRestrictScalars_obj
+    (hf : letI := f.toModule; Module.Finite R S) (M : FGModuleCat.{v} S) :
     FGModuleCat.isPowTorsion (RingHom.ker f) ((f.finiteModulesRestrictScalars hf).obj M) := by
   have hM := f.isTorsionBySet_ker_of_essImage_restrictScalars
     ⟨M.obj, ⟨((f.finiteModulesRestrictScalarsCompιIso hf).app M).symm⟩⟩
@@ -263,14 +254,13 @@ form a Serre class. -/
 instance : (isPowTorsion.{u, v} I).IsSerreClass := by
   let f := Ideal.Quotient.mk I
   have hs : Function.Surjective f := Ideal.Quotient.mk_surjective
-  have hf : letI := f.toModule; Module.Finite R (R ⧸ I) :=
-    (f.finite_restrictScalars_iff hs (.of _ (R ⧸ I))).mpr inferInstance
-  have := f.isClosedUnderSubobjects_essImage_finiteModulesRestrictScalars.{u, v} hf hs
-  have := f.isClosedUnderQuotients_essImage_finiteModulesRestrictScalars.{u, v} hf hs
+  have := f.isClosedUnderSubobjects_essImage_finiteModulesRestrictScalars.{u, v} hs
+  have := f.isClosedUnderQuotients_essImage_finiteModulesRestrictScalars.{u, v} hs
   have h : isPowTorsion.{u, v} I =
-      (abelian _).hasFiniteFlag (f.finiteModulesRestrictScalars hf).essImage := by
+      (abelian _).hasFiniteFlag
+        (f.finiteModulesRestrictScalars (f.finite_toModule_of_surjective hs)).essImage := by
     ext M
-    rw [f.hasFiniteFlag_essImage_finiteModulesRestrictScalars_iff hf hs, Ideal.mk_ker]
+    rw [f.hasFiniteFlag_essImage_finiteModulesRestrictScalars_iff hs, Ideal.mk_ker]
   rw [h]
   infer_instance
 
@@ -279,7 +269,7 @@ end FGModuleCat
 namespace RingHom
 
 variable {R S : Type u} [Ring R] [Ring S] [IsNoetherianRing R] (f : R →+* S)
-  (hf : letI := f.toModule; Module.Finite R S) (hs : Function.Surjective f)
+  (hs : Function.Surjective f)
 
 /-- **Dévissage with supports.** Let `f : R →+* S` be a surjective ring homomorphism, and `R`
 noetherian. Restriction of scalars induces an isomorphism from `G₀(mod S)` to the `K₀` of the
@@ -288,17 +278,18 @@ noncomputable def finiteModulesK0PowTorsionEquiv :
     ExactK0.{u} (finiteModulesExactStructure S) ≃+
       AbelianK0.{u} (FGModuleCat.isPowTorsion.{u, u} (RingHom.ker f)).FullSubcategory :=
   have := isNoetherianRing_of_surjective R S f hs
-  have := f.full_finiteModulesRestrictScalars.{u} hf hs
+  have hf := f.finite_toModule_of_surjective hs
+  have := f.full_finiteModulesRestrictScalars.{u} hs
   (finiteModulesK0EquivAbelianK0 S).trans <|
     AbelianK0.devissageEquivFullSubcategory (f.finiteModulesRestrictScalars.{u} hf) _
       (f.isPowTorsion_finiteModulesRestrictScalars_obj hf)
-      fun M ↦ (f.hasFiniteFlag_essImage_finiteModulesRestrictScalars_iff hf hs M).mpr
+      fun M ↦ (f.hasFiniteFlag_essImage_finiteModulesRestrictScalars_iff hs M).mpr
 
 @[simp]
 theorem finiteModulesK0PowTorsionEquiv_of (M : FGModuleCat.{u} S) :
-    f.finiteModulesK0PowTorsionEquiv hf hs (ExactK0.of M) =
-      AbelianK0.of ⟨(f.finiteModulesRestrictScalars hf).obj M,
-        f.isPowTorsion_finiteModulesRestrictScalars_obj hf M⟩ := by
+    f.finiteModulesK0PowTorsionEquiv hs (ExactK0.of M) =
+      AbelianK0.of ⟨(f.finiteModulesRestrictScalars (f.finite_toModule_of_surjective hs)).obj M,
+        f.isPowTorsion_finiteModulesRestrictScalars_obj _ M⟩ := by
   have := isNoetherianRing_of_surjective R S f hs
   rw [finiteModulesK0PowTorsionEquiv, AddEquiv.trans_apply, finiteModulesK0EquivAbelianK0_of,
     AbelianK0.devissageEquivFullSubcategory_of]
@@ -307,9 +298,9 @@ theorem finiteModulesK0PowTorsionEquiv_of (M : FGModuleCat.{u} S) :
 
 @[simp]
 theorem finiteModulesK0PowTorsionEquiv_symm_of_restrictScalars (M : FGModuleCat.{u} S) :
-    (f.finiteModulesK0PowTorsionEquiv hf hs).symm
-      (AbelianK0.of ⟨(f.finiteModulesRestrictScalars hf).obj M,
-        f.isPowTorsion_finiteModulesRestrictScalars_obj hf M⟩) = ExactK0.of M := by
+    (f.finiteModulesK0PowTorsionEquiv hs).symm
+      (AbelianK0.of ⟨(f.finiteModulesRestrictScalars (f.finite_toModule_of_surjective hs)).obj M,
+        f.isPowTorsion_finiteModulesRestrictScalars_obj _ M⟩) = ExactK0.of M := by
   rw [AddEquiv.symm_apply_eq, finiteModulesK0PowTorsionEquiv_of]
 
 end RingHom
