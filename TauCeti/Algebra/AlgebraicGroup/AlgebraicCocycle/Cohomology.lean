@@ -189,7 +189,7 @@ def IsBasic (x : AlgebraicH1 S H) : Prop :=
   TauCeti.MulAction.orbitRelQuotientLift (G := GaloisPoints k H L)
     (fun b : AlgebraicCocycle S H ↦
       HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv b.newtonPoint.toAlgHom))
-    (fun g _ ↦ propext (isCentralPoint_smul_iff g)) x
+    (fun g _ ↦ propext (isCentralPoint_smul_cocharacter_iff g)) x
 
 /-- The class of `(ν, x)` is basic exactly when `ν` is central. -/
 @[simp]
@@ -202,7 +202,7 @@ class. -/
 theorem IsBasic.newtonPoint_eq {b b' : AlgebraicCocycle S H} (hb : (mk b).IsBasic)
     (h : mk b = mk b') : b.newtonPoint = b'.newtonPoint := by
   obtain ⟨g, rfl⟩ := mk_eq_mk_iff.mp h
-  exact (smul_eq_self_of_isCentralPoint g (isBasic_mk_iff.mp hb)).symm
+  exact (smul_cocharacter_eq_self_of_isCentralPoint g (isBasic_mk_iff.mp hb)).symm
 
 /-- If `G` is commutative, every class is basic. -/
 theorem isBasic_of_isCocomm [Coalgebra.IsCocomm k H] (x : AlgebraicH1 S H) : x.IsBasic := by

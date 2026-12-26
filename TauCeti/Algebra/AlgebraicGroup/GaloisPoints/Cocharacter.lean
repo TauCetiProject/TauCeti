@@ -224,14 +224,14 @@ variable [CommRing L] [Algebra k L] [CommSemiring H] [HopfAlgebra k H] (g : Galo
 
 /-- Conjugation fixes the central cocharacters. In particular it is trivial if `G` is
 commutative. -/
-theorem smul_eq_self_of_isCentralPoint
+theorem smul_cocharacter_eq_self_of_isCentralPoint
     (hν : HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv ν.toAlgHom)) :
     g • ν = ν := by
   rw [smul_cocharacter_def, BialgHom.conjCocharacter_eq_self_of_isCentralPoint hν]
 
 /-- A conjugate of a cocharacter is central exactly when the cocharacter is. -/
 @[simp]
-theorem isCentralPoint_smul_iff :
+theorem isCentralPoint_smul_cocharacter_iff :
     HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv (g • ν).toAlgHom) ↔
       HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv ν.toAlgHom) := by
   rw [smul_cocharacter_def]
