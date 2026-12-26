@@ -342,12 +342,12 @@ theorem dilationHom_injective : Function.Injective dilationHom := by
   intro s t h
   simp only [dilationHom_apply, mk_eq_mk_iff] at h
   rcases h with h | h
-  · have h₀₀ := congrArg (fun A : SL(2, ℝ) ↦ A 0 0) h
-    change Real.exp (t.toAdd / 2) = Real.exp (s.toAdd / 2) at h₀₀
-    apply Multiplicative.toAdd.injective
-    exact (div_left_inj₀ two_ne_zero).1 (Real.exp_injective h₀₀.symm)
-  · have h₀₀ := congrArg (fun A : SL(2, ℝ) ↦ A 0 0) h
-    change Real.exp (t.toAdd / 2) = -Real.exp (s.toAdd / 2) at h₀₀
+  · have h₀₀ := congrArg (fun A : SL(2, ℝ) ↦ (A : Matrix (Fin 2) (Fin 2) ℝ) 0 0) h
+    simp [SpecialLinearGroup.coe_dilation] at h₀₀
+    exact h₀₀.symm
+  · have h₀₀ := congrArg (fun A : SL(2, ℝ) ↦ (A : Matrix (Fin 2) (Fin 2) ℝ) 0 0) h
+    simp only [SpecialLinearGroup.coe_neg, SpecialLinearGroup.coe_dilation, Matrix.neg_apply,
+      Matrix.of_apply, Matrix.cons_val_zero] at h₀₀
     exact False.elim <| ((neg_lt_zero.mpr (Real.exp_pos _)).trans (Real.exp_pos _)).ne' h₀₀
 
 /-- An integer power of a projective dilation multiplies its signed parameter by the exponent. -/
