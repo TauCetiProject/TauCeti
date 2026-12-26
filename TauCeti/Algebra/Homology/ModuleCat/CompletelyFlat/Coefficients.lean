@@ -39,7 +39,7 @@ noncomputable section
 
 open CategoryTheory Limits MonoidalCategory HomologicalComplex
 
-universe w u
+universe w w' u
 
 namespace CochainComplex
 
@@ -48,13 +48,13 @@ variable {A : Type u} [CommRing A] {P : CochainComplex (ModuleCat.{u} A) ℤ}
 open DerivedCategory TauCeti TauCeti.DerivedDeRham
 
 variable {I : Ideal A} [HasDerivedCategory.{w} (ModuleCat.{u} A)]
-  [HasDerivedCategory.{w} (ModuleCat.{u} (A ⧸ I))]
+  [HasDerivedCategory.{w'} (ModuleCat.{u} (A ⧸ I))]
 
 /-- **Completely flat complexes and torsion coefficients.** Let `P` be a K-flat complex of flat
 modules which is `I`-completely flat. If `N` is killed by a power of `I`, then `N ⊗ P`, which
 computes the derived tensor product of `N` with `P`, has cohomology only in degree zero. -/
 theorem isZero_homologyCoefficients_of_isCompletelyFlat [P.IsKFlat]
-    (hP : ∀ n, Module.Flat A (P.X n)) (h : IsCompletelyFlat.{w, w} I (Q.obj P)) {k : ℕ}
+    (hP : ∀ n, Module.Flat A (P.X n)) (h : IsCompletelyFlat.{w, w'} I (Q.obj P)) {k : ℕ}
     {N : ModuleCat.{u} A} (hN : Module.IsTorsionBySet A N (I ^ k : Ideal A)) {n : ℤ} (hn : n ≠ 0) :
     IsZero ((P.homologyCoefficients n).obj N) := by
   refine hN.induction_pow
@@ -71,7 +71,7 @@ theorem isZero_homologyCoefficients_of_isCompletelyFlat [P.IsKFlat]
   let e : ((derivedTensor _).obj ((derivedReduction I).obj (Q.obj P))).obj
       ((DerivedCategory.singleFunctor _ 0).obj (.of (A ⧸ I) N)) ≅
         Q.obj (P'.tensorCoefficients.obj (.of (A ⧸ I) N)) :=
-    ((derivedTensor _).mapIso (derivedExtendScalarsKFlatIso.{u, w, w} _ P)).app _ ≪≫
+    ((derivedTensor _).mapIso (derivedExtendScalarsKFlatIso.{u, w, w'} _ P)).app _ ≪≫
       ((derivedTensor _).obj (Q.obj P')).mapIso
         ((DerivedCategory.singleFunctorIsoCompQ _ 0).app _) ≪≫
       derivedTensorKFlatLeftIso P' L ≪≫

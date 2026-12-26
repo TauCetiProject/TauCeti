@@ -173,10 +173,10 @@ include hP in
 `A ⧸ I`. -/
 private lemma homologyCoefficients_self_of_isCompletelyFlat [P.IsKFlat] [Module.Invertible A I]
     [HasDerivedCategory.{w} (ModuleCat.{u} A)]
-    [HasDerivedCategory.{w} (ModuleCat.{u} (A ⧸ (Ideal.span {r} ⊔ I)))]
+    [HasDerivedCategory.{w'} (ModuleCat.{u} (A ⧸ (Ideal.span {r} ⊔ I)))]
     (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I)
     (hc : ∀ n, IsDerivedComplete (Ideal.span {r} ⊔ I) ((P.homologyCoefficients n).obj (.of A A)))
-    (h : IsCompletelyFlat.{w, w} (Ideal.span {r} ⊔ I) (Q.obj P)) :
+    (h : IsCompletelyFlat.{w, w'} (Ideal.span {r} ⊔ I) (Q.obj P)) :
     (∀ n ≠ 0, IsZero ((P.homologyCoefficients n).obj (.of A A))) ∧
       (∀ x : (P.homologyCoefficients 0).obj (.of A A), (∀ a ∈ I, a • x = 0) → x = 0) ∧
       ∀ m, ∀ x : (P.homologyCoefficients 0).obj (.of A A),
@@ -250,11 +250,11 @@ variable [Module.Invertible A I]
 section Derived
 
 variable [HasDerivedCategory.{w} (ModuleCat.{u} A)]
-  [HasDerivedCategory.{w} (ModuleCat.{u} (A ⧸ (Ideal.span {r} ⊔ I)))]
+  [HasDerivedCategory.{w'} (ModuleCat.{u} (A ⧸ (Ideal.span {r} ⊔ I)))]
   {M : DerivedCategory (ModuleCat.{u} A)}
 
 private lemma homology_of_isCompletelyFlat
-    (h : IsCompletelyFlat.{w, w} (Ideal.span {r} ⊔ I) M)
+    (h : IsCompletelyFlat.{w, w'} (Ideal.span {r} ⊔ I) M)
     (hM : derivedComplete (Ideal.span {r} ⊔ I) M) (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I) :
     (∀ n ≠ 0, IsZero ((homologyFunctor (ModuleCat.{u} A) n).obj M)) ∧
       (∀ x : (homologyFunctor (ModuleCat.{u} A) 0).obj M, (∀ a ∈ I, a • x = 0) → x = 0) ∧
@@ -278,7 +278,7 @@ invertible ideal of `A` such that `r ^ k` kills the `r`-power torsion of `A ⧸ 
 a derived `(r, I)`-complete and `(r, I)`-completely flat object of `D(A)` is concentrated in degree
 zero. -/
 theorem IsCompletelyFlat.isZero_homology
-    (h : IsCompletelyFlat.{w, w} (Ideal.span {r} ⊔ I) M)
+    (h : IsCompletelyFlat.{w, w'} (Ideal.span {r} ⊔ I) M)
     (hM : derivedComplete (Ideal.span {r} ⊔ I) M) (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I)
     {n : ℤ} (hn : n ≠ 0) : IsZero ((homologyFunctor (ModuleCat.{u} A) n).obj M) :=
   (homology_of_isCompletelyFlat h hM hk).1 n hn
@@ -288,7 +288,7 @@ invertible ideal of `A` such that `r ^ k` kills the `r`-power torsion of `A ⧸ 
 `(r, I)`-complete and `(r, I)`-completely flat object `M` of `D(A)` is the module `H⁰(M)` placed in
 degree zero, and `H⁰(M)` is a derived `(r, I)`-complete and `(r, I)`-completely flat module. -/
 theorem IsCompletelyFlat.nonempty_iso_singleFunctor_homology
-    (h : IsCompletelyFlat.{w, w} (Ideal.span {r} ⊔ I) M)
+    (h : IsCompletelyFlat.{w, w'} (Ideal.span {r} ⊔ I) M)
     (hM : derivedComplete (Ideal.span {r} ⊔ I) M) (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I) :
     Nonempty (M ≅ (singleFunctor _ 0).obj ((homologyFunctor (ModuleCat.{u} A) 0).obj M)) ∧
       IsDerivedComplete (Ideal.span {r} ⊔ I) ((homologyFunctor (ModuleCat.{u} A) 0).obj M) ∧

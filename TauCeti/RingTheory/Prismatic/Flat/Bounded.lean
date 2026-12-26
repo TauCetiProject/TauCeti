@@ -52,7 +52,7 @@ noncomputable section
 
 open CategoryTheory DerivedCategory
 
-universe w u
+universe w w' u
 
 namespace TauCeti.Prism
 
@@ -68,9 +68,9 @@ namespace IsBounded
 Lemma 3.7 (2)). A derived `(p, I)`-complete and `(p, I)`-completely flat object of `D(A)` over a
 bounded prism `(A, I)` has cohomology only in degree zero. -/
 theorem isZero_homology [HasDerivedCategory.{w} (ModuleCat.{u} A)]
-    [HasDerivedCategory.{w} (ModuleCat.{u} (A ⧸ (Ideal.span {(p : A)} ⊔ P.ideal)))]
+    [HasDerivedCategory.{w'} (ModuleCat.{u} (A ⧸ (Ideal.span {(p : A)} ⊔ P.ideal)))]
     (hP : P.IsBounded) {M : DerivedCategory (ModuleCat.{u} A)}
-    (h : IsCompletelyFlat.{w, w} (Ideal.span {(p : A)} ⊔ P.ideal) M)
+    (h : IsCompletelyFlat.{w, w'} (Ideal.span {(p : A)} ⊔ P.ideal) M)
     (hM : derivedComplete (Ideal.span {(p : A)} ⊔ P.ideal) M) {n : ℤ} (hn : n ≠ 0) :
     Limits.IsZero ((homologyFunctor (ModuleCat.{u} A) n).obj M) :=
   have ⟨_, hk⟩ := P.isBounded_iff_exists_forall_pow_mul_mem.1 hP
@@ -81,9 +81,9 @@ Lemma 3.7 (2)). A derived `(p, I)`-complete and `(p, I)`-completely flat object 
 module `H⁰(M)` placed in degree zero, which is derived `(p, I)`-complete and `(p, I)`-completely
 flat, so that the results below apply to it. -/
 theorem nonempty_iso_singleFunctor_homology [HasDerivedCategory.{w} (ModuleCat.{u} A)]
-    [HasDerivedCategory.{w} (ModuleCat.{u} (A ⧸ (Ideal.span {(p : A)} ⊔ P.ideal)))]
+    [HasDerivedCategory.{w'} (ModuleCat.{u} (A ⧸ (Ideal.span {(p : A)} ⊔ P.ideal)))]
     (hP : P.IsBounded) {M : DerivedCategory (ModuleCat.{u} A)}
-    (h : IsCompletelyFlat.{w, w} (Ideal.span {(p : A)} ⊔ P.ideal) M)
+    (h : IsCompletelyFlat.{w, w'} (Ideal.span {(p : A)} ⊔ P.ideal) M)
     (hM : derivedComplete (Ideal.span {(p : A)} ⊔ P.ideal) M) :
     Nonempty (M ≅ (singleFunctor _ 0).obj ((homologyFunctor (ModuleCat.{u} A) 0).obj M)) ∧
       IsDerivedComplete (Ideal.span {(p : A)} ⊔ P.ideal)
