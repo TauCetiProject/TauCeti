@@ -44,7 +44,7 @@ compact set `K`, with zero compactly supported flux.
 * **Period coordinates.** After a reparametrization fixing both ends of time, the motion is a smooth
   family `φ_u`, `u ∈ ℝ`, with velocity fields `X_u` vanishing outside `K`. The classes in `H¹_c(M)`
   of the compactly supported closed one-forms vanishing outside `K` span a finite-dimensional
-  subspace `V` (`TauCeti.compactlySupportedDeRhamCohomology.exists_finiteDimensional_mk_mem`). Fix
+  subspace `V` (`TauCeti.compactlySupportedDeRhamCohomology.finiteDimensional_spanSupportedIn`). Fix
   complete symplectic vector fields `Y i`, vanishing outside a compact set, such that the classes
   `[ι_(Y i) σ]` form a basis of `V`. The coordinates `a i u` of `[ι_(X_u) σ] ∈ V` in that basis are
   finite linear combinations of line integrals of `ι_(X_u) σ` along smooth curves
@@ -163,7 +163,8 @@ contractions `ι_(Y i) σ` are compactly supported and closed, with classes form
 Then there are smooth functions `a i` of time such that at every time `u` the Eulerian velocity
 field `X_u` differs from `∑ i, a i u • Y i` by the Hamiltonian vector field of a smooth compactly
 supported function: `[ι_(X_u) σ] = ∑ i, a i u [ι_(Y i) σ]` in `H¹_c(M)`. Such a finite-dimensional
-`V` exists by `TauCeti.compactlySupportedDeRhamCohomology.exists_finiteDimensional_mk_mem`. -/
+`V` is `TauCeti.compactlySupportedDeRhamCohomology.spanSupportedIn I 1 K`
+(`TauCeti.compactlySupportedDeRhamCohomology.finiteDimensional_spanSupportedIn`). -/
 theorem exists_contDiff_hasCompactSupport_isHamiltonianVectorField_eulerianField_sub_sum
     [PreconnectedSpace M] {σ : SmoothTwoForm I M} (hσ : σ.IsClosed) {φ : ℝ → M ≃ M}
     (hφ : ContMDiff (𝓘(ℝ, ℝ).prod I) I ∞ (fun p : ℝ × M ↦ φ p.1 p.2))
@@ -250,12 +251,13 @@ private theorem exists_basis_symplecticVectorFields (σ : closedForms I M 2)
       (∀ i, IsCompleteVectorField (Y i)) ∧ (∀ i, ∀ x ∉ L, Y i x = 0) ∧
       ∃ hY : ∀ i, SmoothTwoForm.interiorₗ σ.val (Y i) ∈ compactlySupportedClosedForms I M 1,
         ∀ i, compactlySupportedDeRhamCohomology.mk I 1 ⟨_, hY i⟩ = b i := by
-  -- The classes of the forms vanishing outside the compact set `K` lie in a finite-dimensional
+  -- The classes of the forms vanishing outside the compact set `K` span a finite-dimensional
   -- subspace `V`.
-  obtain ⟨V, hV, hVK⟩ := compactlySupportedDeRhamCohomology.exists_finiteDimensional_mk_mem
-    (I := I) hK 1
-  refine ⟨V, fun α hα ↦ hVK α (closure_minimal (Function.support_subset_iff'.2 hα) hK.isClosed),
-    ?_⟩
+  let V := compactlySupportedDeRhamCohomology.spanSupportedIn I 1 K
+  have : FiniteDimensional ℝ V :=
+    compactlySupportedDeRhamCohomology.finiteDimensional_spanSupportedIn hK
+  refine ⟨V, fun α hα ↦ compactlySupportedDeRhamCohomology.mk_mem_spanSupportedIn
+    (closure_minimal (Function.support_subset_iff'.2 hα) hK.isClosed), ?_⟩
   -- Compactly supported representatives `α i` of a basis of `V`, and `Y i = (σ♭)⁻¹ α i`, which
   -- vanish outside the compact union `L` of the supports of the `α i`.
   let b := Module.finBasis ℝ V

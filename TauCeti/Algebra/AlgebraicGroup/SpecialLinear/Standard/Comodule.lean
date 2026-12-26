@@ -32,6 +32,8 @@ theory.
 * `TauCeti.SpecialLinear.coefficientMatrix_basisFun`: its coefficient matrix is the generic
   matrix of `SL_n`; `map_antipode_coefficientMatrix` identifies its antipode with the adjugate,
   and `antipode_coefficientMatrix_zero_zero` and its siblings spell this out for `SL₂`.
+* `TauCeti.SpecialLinear.matrixCoefficientSubalgebra_standard`: the matrix coefficients of the
+  standard representation generate `O(SL_n)`.
 * `TauCeti.SpecialLinear.ofConv_coefficientMatrix`: a point evaluates the coefficient matrix to
   its matrix.
 * `TauCeti.SpecialLinear.endOfPoint_eq_smul_id`: a point with scalar matrix acts by this scalar.
@@ -103,6 +105,22 @@ theorem coefficientMatrix_basisFun :
     GeneralLinear.coefficientMatrix_basisFun]
   ext i j
   simp
+
+-- `@[simp]` would fail `simpNF`: the left-hand side already simplifies via
+-- `Comodule.matrixCoefficientSubalgebra_corestrict`.
+/-- The matrix coefficients of the standard representation of `SL_n` generate the coordinate
+algebra, over every commutative ring. -/
+theorem matrixCoefficientSubalgebra_standard :
+    Comodule.matrixCoefficientSubalgebra (R := R) (C := coordinateHopfAlgebra R n)
+      (M := Fin n → R) = ⊤ := by
+  have h (i j : Fin n) : (GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom i j ∈
+      Comodule.matrixCoefficientSubalgebra (R := R) (C := coordinateHopfAlgebra R n)
+        (M := Fin n → R) := by
+    rw [← coefficientMatrix_basisFun, Comodule.coefficientMatrix_apply]
+    exact Comodule.matrixCoefficient_mem_subalgebra _ _
+  rw [eq_top_iff, ← adjoin_range_map_genericMatrix R n, Algebra.adjoin_le_iff]
+  rintro _ ⟨ij, rfl⟩
+  exact h ij.1 ij.2
 
 /-- The coefficient matrix of the standard comodule of `SL_n` has determinant one. -/
 theorem det_coefficientMatrix_basisFun :

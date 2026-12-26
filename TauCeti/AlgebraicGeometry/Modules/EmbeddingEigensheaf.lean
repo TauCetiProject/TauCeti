@@ -38,7 +38,7 @@ This is the sheaf form of `TauCeti.NumberField.isInternal_embeddingEigenspace`.
 * `AlgebraicGeometry.Scheme.Modules.embeddingEigensheaf`: the direct summand `M(σ)`, with
   inclusion `embeddingEigensheafι` and projection `embeddingEigensheafπ`.
 * `AlgebraicGeometry.Scheme.Modules.embeddingEigensheafMap`: functoriality in equivariant
-  morphisms.
+  morphisms, and `embeddingEigensheafIso` for equivariant isomorphisms.
 * `AlgebraicGeometry.Scheme.Modules.pullbackEmbeddingEigensheafIso`: `f^* (M(σ)) ≅ (f^* M)(σ)`.
 
 ## Main results
@@ -51,8 +51,8 @@ This is the sheaf form of `TauCeti.NumberField.isInternal_embeddingEigenspace`.
   `M(σ)` are the sections of `M` on which `𝓞 L` acts through `σ`.
 * `AlgebraicGeometry.Scheme.Modules.eq_embeddingEigenIdempotent_of_sum_eq_id`: the splitting is
   unique.
-* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_embeddingEigensheaf`: the summands of a
-  finite locally free sheaf are finite locally free.
+* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_iff_forall_embeddingEigensheaf`: `M` is
+  finite locally free if and only if all the summands are.
 
 ## References
 
@@ -97,6 +97,18 @@ theorem _root_.AlgebraicGeometry.Scheme.embeddingGlobalSection_apply (σ : L →
     embeddingGlobalSection S σ ℓ =
       baseRingToGlobalSections (𝓞 K) S (RingOfIntegers.mapRingHom σ ℓ) := by
   rw [embeddingGlobalSection, embeddingRingHom_apply, RingHom.algebraMap_toAlgebra]
+
+/-- `TauCeti.NumberField.embeddingRingHom` on the functions on an open `U` of a scheme over `𝓞 K` is
+the restriction to `U` of the global function `σ(ℓ)`. -/
+theorem _root_.AlgebraicGeometry.Scheme.embeddingRingHom_apply_eq_map_embeddingGlobalSection
+    (U : S.Opens) (σ : L →+* K) (ℓ : 𝓞 L) :
+    letI := S.algebraOfOver (𝓞 K) U
+    embeddingRingHom L K Γ(S, U) σ ℓ =
+      S.presheaf.map U.leTop.op (embeddingGlobalSection S σ ℓ) := by
+  let := S.algebraOfOver (𝓞 K) U
+  rw [embeddingRingHom_apply, embeddingGlobalSection_apply,
+    Scheme.algebraMap_eq_baseRingToStructurePresheaf_app, Scheme.baseRingToStructurePresheaf_app,
+    CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom]
 
 /-- Pulling back the global function `σ(ℓ)` along a morphism over `𝓞 K` gives `σ(ℓ)`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.appTop_embeddingGlobalSection {T : Scheme.{u}}
@@ -362,8 +374,7 @@ theorem mem_range_embeddingEigensheafι_app_iff (U : S.Opens) (m : Γ(M, U)) :
     have h := congrArg (fun g ↦ g.app U s)
       (actsThrough_iff.1 (actsThrough_embeddingEigensheafι hK hd act σ) ℓ)
     simp only [Hom.comp_app, ConcreteCategory.comp_apply] at h
-    rw [h, ← Hom.app_smul, globalSectionsSmul_app]
-    exact congrArg ((embeddingEigensheafι hK hd act σ).app U) (Scheme.Modules.smul_apply _ _)
+    rw [h, ← Hom.app_smul, globalSectionsSmul_app_apply]
   · intro h
     refine ⟨(embeddingEigensheafπ hK hd act σ).app U m, ?_⟩
     let := (baseRingToGlobalSections (𝓞 K) S).toAlgebra
@@ -371,6 +382,20 @@ theorem mem_range_embeddingEigensheafι_app_iff (U : S.Opens) (m : Γ(M, U)) :
       embeddingEigensheafπ_comp_embeddingEigensheafι, embeddingEigenIdempotent,
       tensorToEnd_app_apply_of_forall_app_eq_smul h (embeddingEval_tmul_eq_mul σ),
       RingHom.coe_coe, embeddingEval_embeddingIdempotent_self, map_one, one_smul]
+
+/-- If all the embedding eigensheaves of `M` are finite locally free, then so is `M`, their direct
+sum. -/
+theorem isFiniteLocallyFree_of_forall_embeddingEigensheaf
+    (h : ∀ σ, isFiniteLocallyFree S (embeddingEigensheaf hK hd act σ)) :
+    isFiniteLocallyFree S M :=
+  (isFiniteLocallyFree S).prop_of_isLimit_fan
+    (embeddingEigensheafBiconeIsBilimit hK hd act).isLimit h
+
+/-- `M` is finite locally free if and only if all its embedding eigensheaves are. -/
+theorem isFiniteLocallyFree_iff_forall_embeddingEigensheaf :
+    isFiniteLocallyFree S M ↔ ∀ σ, isFiniteLocallyFree S (embeddingEigensheaf hK hd act σ) :=
+  ⟨fun h σ ↦ isFiniteLocallyFree_embeddingEigensheaf hK hd act σ h,
+    isFiniteLocallyFree_of_forall_embeddingEigensheaf hK hd act⟩
 
 section Functoriality
 
@@ -428,7 +453,43 @@ theorem embeddingEigensheafMap_comp_embeddingEigensheafMap (φ : M ⟶ N) (ψ : 
   rw [← cancel_mono (embeddingEigensheafι hK hd actP σ)]
   simp
 
+/-- The isomorphism `M(σ) ≅ N(σ)` induced by an `𝓞 L`-equivariant isomorphism `M ≅ N`. -/
+def embeddingEigensheafIso (e : M ≅ N) (he : ∀ ℓ, (act ℓ).asHom ≫ e.hom = e.hom ≫ (actN ℓ).asHom) :
+    embeddingEigensheaf hK hd act σ ≅ embeddingEigensheaf hK hd actN σ where
+  hom := embeddingEigensheafMap hK hd σ e.hom he
+  inv := embeddingEigensheafMap hK hd σ e.inv fun ℓ ↦ by
+    rw [Iso.comp_inv_eq, Category.assoc, he, Iso.inv_hom_id_assoc]
+  hom_inv_id := by simp
+  inv_hom_id := by simp
+
+@[simp]
+theorem embeddingEigensheafIso_hom (e : M ≅ N)
+    (he : ∀ ℓ, (act ℓ).asHom ≫ e.hom = e.hom ≫ (actN ℓ).asHom) :
+    (embeddingEigensheafIso hK hd σ e he).hom = embeddingEigensheafMap hK hd σ e.hom he :=
+  (rfl)
+
+@[simp]
+theorem embeddingEigensheafIso_inv (e : M ≅ N)
+    (he : ∀ ℓ, (act ℓ).asHom ≫ e.hom = e.hom ≫ (actN ℓ).asHom) :
+    (embeddingEigensheafIso hK hd σ e he).inv = embeddingEigensheafMap hK hd σ e.inv
+      (fun ℓ ↦ by rw [Iso.comp_inv_eq, Category.assoc, he, Iso.inv_hom_id_assoc]) :=
+  (rfl)
+
 end Functoriality
+
+/-- The projection `M ⟶ M(σ)` carries the action of `ℓ : 𝓞 L` to multiplication by `σ(ℓ)`. -/
+@[reassoc]
+theorem act_comp_embeddingEigensheafπ (ℓ : 𝓞 L) :
+    (act ℓ).asHom ≫ embeddingEigensheafπ hK hd act σ =
+      embeddingEigensheafπ hK hd act σ ≫
+        (embeddingEigensheaf hK hd act σ).globalSectionsSmul (embeddingGlobalSection S σ ℓ) := by
+  have hcomm (ℓ' : 𝓞 L) : (act ℓ').asHom ≫ (act ℓ).asHom = (act ℓ).asHom ≫ (act ℓ').asHom := by
+    rw [← End.mul_asHom, ← End.mul_asHom, ← map_mul, ← map_mul, mul_comm]
+  rw [← cancel_mono (embeddingEigensheafι hK hd act σ), Category.assoc, Category.assoc,
+    embeddingEigensheafπ_comp_embeddingEigensheafι,
+    ← actsThrough_iff.1 (actsThrough_embeddingEigensheafι hK hd act σ) ℓ,
+    embeddingEigensheafπ_comp_embeddingEigensheafι_assoc,
+    embeddingEigenIdempotent_comp_of_comm hK hd σ _ hcomm]
 
 section BaseChange
 
