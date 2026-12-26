@@ -72,9 +72,9 @@ a Morse function to itself. Such a cocycle is determined up to a parametrized co
 augmentations at the critical points of index `0`: if, at every such point `z`,
 `∑ w, ε(ν(z, w)) ε(Γ(w)) = r ε(Γ(z))`, it is joined to `r` times the identity cocycle
 (`TauCeti.IsAdaptedPseudoGradient.nonempty_parametrizedCocycle_smul_refl_of_augment_eq`, from
-`TauCeti.BrownModel.exists_rowFiniteParametrizedCocycle_smul_refl_of_augmentation_eq`). Such a
-scalar `r` always exists and is unique
-(`TauCeti.IsAdaptedPseudoGradient.existsUnique_sum_augment_eq_mul`).
+`TauCeti.BrownModel.exists_rowFiniteParametrizedCocycle_smul_refl_of_augmentation_eq`). When the
+DG Morse complex is a Brown model and the grading `ind` is nonnegative, such a scalar `r` exists and
+is unique (`TauCeti.IsAdaptedPseudoGradient.existsUnique_sum_augment_eq_mul`).
 
 ## Main definitions
 
@@ -101,8 +101,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`, over any coefficient ring:
 * `nonempty_parametrizedCocycle_smul_refl_of_augment_eq`: on a Morse Brown model, a continuation
   cocycle from the Barraud–Cornea cocycle to itself scaling the augmentations at the critical
   points of index `0` by `r` is joined to `r` times the identity cocycle.
-* `existsUnique_sum_augment_eq_mul`: every such continuation cocycle scales these augmentations by
-  exactly one `r`.
+* `existsUnique_sum_augment_eq_mul`: on a Morse Brown model whose grading `ind` is nonnegative,
+  every such continuation cocycle scales these augmentations by exactly one `r`.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`, over a coefficient ring whose
 only unit is `1`, for chains of fundamental classes:

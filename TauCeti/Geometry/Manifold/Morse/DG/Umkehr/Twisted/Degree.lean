@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.DGLocalSystem.RankOne.Augmentation
+public import TauCeti.Geometry.Manifold.Morse.DG.Cochain.Augmentation
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.DirectMap
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted
 
@@ -20,8 +20,9 @@ orientation local systems. Then the twisted Umkehr map
 `φ_* φ_!` is multiplication by a scalar. Barraud, Damian, Humilière and Oancea prove
 `φ_* φ_! = deg φ · Id` for maps to a connected manifold under transversality hypotheses (their
 Proposition 10.6.1); degrees of orientation-true maps go back to Olum. This file proves that
-`φ_* φ_!` is a scalar on DG Morse complexes without orientability, for a Morse function `f₀` on `M`
-and a Morse function `f₁` on `M'`.
+`φ_* φ_!` is chain homotopic to multiplication by a scalar on DG Morse complexes without
+orientability, for a Morse function `f₀` on `M` and a Morse function `f₁` on `M'`, under the
+hypothesis that the DG Morse complex of `-f₁` with coefficients in the loop chains is a Brown model.
 
 As in `TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted`, the local systems are read through
 collapse maps `θ₀ : M → Y₀` and `θ : M' → Y` with a based map `g : Y₀ → Y`, and the only property of
@@ -41,7 +42,8 @@ systems on `Y₀` and `Y` with `L₀ = g^* L₁`.
   (`TauCeti.IsAdaptedPseudoGradient.morseOrientationTrueUmkehrCocycle`).
 * **Counting with holonomy.** The augmentation of an entry of this cocycle counts the rigid
   configurations of `φ` from `x` to `z` weighted by the inverse of the holonomy of `L₁`
-  (`TauCeti.IsAdaptedPseudoGradient.morseHolonomyCount`). For `L₁ = o_{M'}` the weights are the
+  (`TauCeti.IsAdaptedPseudoGradient.morseHolonomyCount`, computed in
+  `TauCeti.Geometry.Manifold.Morse.DG.Cochain.Augmentation`). For `L₁ = o_{M'}` the weights are the
   signs by which the orientation of `M'` is transported along the configurations.
 * **`φ_* φ_! = r · Id`.** Suppose that the DG Morse complex of `-f₁` for the twisted chain system is
   a Brown model, through a cell chain system `Γ` on the Latour cells. The composite `φ_* φ_!` is the
@@ -61,7 +63,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `dgMorseComplexOrientationTrueUmkehrHom`: the Umkehr map of an orientation-true map.
 * `morseOrientationTrueUmkehrCocycle`: its continuation cocycle in equal dimensions.
-* `morseHolonomyCount`: the count of configurations weighted by the holonomy of a local system.
 
 ## Main results
 
@@ -71,12 +72,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   coefficients.
 * `dgMorseComplexOrientationTrueUmkehrHom_comp_dgMorseComplexDirectHom`: in equal dimensions
   `φ_* φ_!` is a single continuation map.
-* `loopChainAugmentation_twist_morseDirectCochainCocycle_ν`: the augmentations of the twisted
-  entries are the counts with holonomy.
 * `existsUnique_sum_morseHolonomyCount_eq_mul`: the scalar `r` exists and is unique.
-* `exists_forall_nonempty_homotopy_orientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_smul_id`:
+* `exists_homotopy_dgMorseComplexOrientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_smul_id`:
   `φ_* φ_!` is chain homotopic to `r · Id`, with one `r` for all coefficients.
-* `homologyMap_orientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_of_augment_eq`:
+* `homologyMap_dgMorseComplexOrientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul`:
   `φ_* φ_! = r · Id` in DG Morse homology.
 
 ## References
@@ -272,31 +271,6 @@ theorem dgMorseComplexOrientationTrueUmkehrHom_naturality {𝓕 𝓖 : DGLocalSy
 
 /-! ### The continuation cocycle in equal dimensions -/
 
-omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
-include hL in
-/-- **The Barraud–Cornea cocycle of the backward chain system of `S₀` twisted by `L₀ = g^* L₁`**,
-for `g ∘ θ₀`, is the twist by `L₁` of the Barraud–Cornea cocycle of the backward chain system. -/
-theorem barraudCorneaCocycle_comp_negMorseRankOneTwist :
-    (hX₀.neg hf₀).barraudCorneaCocycle hf₀.neg
-        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₀
-          (Set.equivOfEq criticalPoints_neg x) y :
-          Ioo ((-f₀) y) ((-f₀) x) ⊆ closure (range (-c₀))))
-        (θ := g.comp θ₀) (fun x ↦ comp_apply_criticalPoints_eq hθ₀ g hg
-          (Set.equivOfEq criticalPoints_neg x))
-        (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
-        (hX₀.negMorseRankOneTwist hf₀ hdense₀ hθ₀ hc₀ L₀ S₀) =
-      L₁.twistCocycle ((hX₀.neg hf₀).barraudCorneaCocycle hf₀.neg
-        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₀
-          (Set.equivOfEq criticalPoints_neg x) y :
-          Ioo ((-f₀) y) ((-f₀) x) ⊆ closure (range (-c₀))))
-        (θ := g.comp θ₀) (fun x ↦ comp_apply_criticalPoints_eq hθ₀ g hg
-          (Set.equivOfEq criticalPoints_neg x))
-        (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
-        (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀)) := by
-  subst hL
-  exact (hX₀.neg hf₀).barraudCorneaCocycle_comp_rankOneTwist_pullback hf₀.neg _ _ _
-    (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) g hg L₁
-
 /-- **The continuation cocycle of the Umkehr map of an orientation-true map in equal dimensions**:
 the twist by `L₁` of the continuation cocycle `morseUmkehrCocycle` of the untwisted Umkehr map. It
 runs from the Barraud–Cornea cocycle of the twisted backward chain system of `S₁` for `θ` to that of
@@ -324,7 +298,7 @@ noncomputable def morseOrientationTrueUmkehrCocycle
   { ν := ν.ν
     mem_graded := ν.mem_graded
     continuation := by
-      rw [barraudCorneaCocycle_comp_negMorseRankOneTwist hX₀ hf₀ hc₀ hdense₀ hθ₀ g hg hL,
+      rw [barraudCorneaCocycle_comp_negMorseRankOneTwist hX₀ hf₀ hdense₀ hθ₀ hc₀ L₀ S₀ g hg hL,
         barraudCorneaCocycle_negMorseRankOneTwist hX₁ hf₁ hdense₁ hθ hc₁ L₁ S₁]
       exact ν.continuation }
 
@@ -362,23 +336,14 @@ theorem dgMorseComplexOrientationTrueUmkehrHom_comp_dgMorseComplexPullbackIso_ho
         g hg H Tm T hL hn).continuationHom 𝓕.isDGRightModule := by
   refine HomologicalComplex.hom_ext _ _ fun k ↦ ModuleCat.hom_ext (LinearMap.ext fun a ↦ ?_)
   refine (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule k).injective (Subtype.ext ?_)
-  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
-  refine ((hX₀.neg hf₀).twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_hom_f hf₀.neg _ _ g hg
-    _ _ 𝓕 k _).trans ?_
-  -- The component of the identification of the shift by `0` is `XIsoOfEq` only after unfolding
-  -- `CochainComplex.shiftFunctorObjXIso`, so the two rewrites are up to that unfolding.
-  erw [CochainComplex.shiftFunctorZero'_hom_app_f,
-    twistedCochainComplexXEquiv_XIsoOfEq_hom_apply]
-  -- In equal dimensions the signs of the two Poincaré dualities cancel.
-  have hsign : ((Module.finrank ℝ E' : ℤ) * k).negOnePow *
-      ((Module.finrank ℝ E : ℤ) *
-        (k + ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E))).negOnePow = 1 := by
-    rw [hn, sub_self, add_zero]
-    exact Int.units_mul_self _
+  refine Eq.trans
+    (twistedCochainComplexXEquiv_comp_shiftFunctorZero'_hom_app_comp_dgMorseComplexPullbackIso_hom_f
+      (hX₀.neg hf₀) hf₀.neg _ _ g hg _ _ 𝓕 _ _ k a) ?_
   funext x
   refine (hX₀.twistedCochainComplexXEquiv_dgMorseComplexOrientationTrueUmkehrHom_f_apply φ hX₁ h₀ h₁
     hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hL 𝓕 k a x).trans ?_
-  rw [hsign, one_smul]
+  -- In equal dimensions the signs of the two Poincaré dualities cancel.
+  simp only [hn, sub_self, add_zero, Int.units_mul_self, one_smul]
   refine Eq.trans ?_ (congrFun (ContinuationCocycle.continuationHom_f_apply _
     𝓕.isDGRightModule k a) x).symm
   simp only [continuationMap_apply]
@@ -450,143 +415,6 @@ theorem dgMorseComplexOrientationTrueUmkehrHom_comp_dgMorseComplexDirectHom
   exact (ContinuationCocycle.continuationHom_comp _ _ 𝓕.isDGRightModule).symm
 
 end Cocycle
-
-/-! ### Counting configurations with holonomy -/
-
-section Count
-
-variable {ι : Type*} [Countable ι] (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (φ : C(M, M'))
-  (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
-  (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-  (hf₁ : IsMorse 𝓘(ℝ, E') f₁) {c₀ c₁ : ι → ℝ}
-  (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
-  (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
-  (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
-  (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
-  {Y₀ : Type*} [TopologicalSpace Y₀] {θ₀ : C(M, Y₀)} {x₀ : Y₀}
-  (hθ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, θ₀ x = x₀)
-  {Y : Type v} [TopologicalSpace Y] {θ : C(M', Y)} {y₀ : Y}
-  (hθφ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, θ (φ x) = y₀)
-  (hθ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, θ x = y₀)
-  (g : C(Y₀, Y)) (hg : g x₀ = y₀) (H : (g.comp θ₀).Homotopy (θ.comp φ))
-  {R : Type v} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
-  [Fintype (criticalPoints 𝓘(ℝ, E') f₁)] [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))]
-  [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)]
-  {S₀ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦
-    (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ)) (hX₀.morseBrokenTrajectorySpaceComp hc₀) R}
-  {S₁ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E') f₁ ↦
-    (manifoldMorseIndex 𝓘(ℝ, E') f₁ x : ℤ)) (hX₁.morseBrokenTrajectorySpaceComp hc₁) R}
-  (Tm : S₀.MarkedHomotopy
-    (hX₀.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf₀ hdense₀ hc₀))
-  (T : ContinuationChainSystem
-    (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
-      hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
-    (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
-      hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁)
-
-/-- **The count of the configurations from `x` to `z` with holonomy in `L`.** A rigid configuration
-`u` of the continuation space of `φ` from `x` to `z` counts with its coefficient in the `0`-chain of
-`T` times the inverse of the holonomy of `L` along the loop of `u`, and the sum is divided by the
-holonomy of `L` along the track of `x` under the homotopy `H` from `g ∘ θ₀` to `θ ∘ φ`. For
-`L = o_{M'}` the holonomies are signs, recording the transport of the orientation of `M'`. -/
-noncomputable def morseHolonomyCount (L : RankOneLocalSystem Y y₀ R)
-    (x : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) : R :=
-  ((L.ρ (H.mooreTrackLoop (comp_apply_criticalPoints_eq hθ₀ g hg x) (hθφ x)))⁻¹ : Rˣ) *
-    (NormalizedCubicalChain.zeroEquiv _ R (T.chain x z 0)).sum fun u r ↦
-      r * ((L.ρ (hX₀.morseContinuationEvaluation φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ
-        x z u))⁻¹ : Rˣ)
-
-omit [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))]
-  [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
-/-- The count with holonomy, written out over the `0`-chain of `T`. -/
-theorem morseHolonomyCount_def (L : RankOneLocalSystem Y y₀ R)
-    (x : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) :
-    hX₀.morseHolonomyCount φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H T L x z =
-      ((L.ρ (H.mooreTrackLoop (comp_apply_criticalPoints_eq hθ₀ g hg x) (hθφ x)))⁻¹ : Rˣ) *
-        (NormalizedCubicalChain.zeroEquiv _ R (T.chain x z 0)).sum fun u r ↦
-          r * ((L.ρ (hX₀.morseContinuationEvaluation φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
-            hθφ hθ x z u))⁻¹ : Rˣ) :=
-  (rfl)
-
-omit [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))]
-  [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
-/-- For the trivial local system the count is the augmentation of the `0`-chain of `T`. -/
-@[simp]
-theorem morseHolonomyCount_one (x : criticalPoints 𝓘(ℝ, E) f₀)
-    (z : criticalPoints 𝓘(ℝ, E') f₁) :
-    hX₀.morseHolonomyCount φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H T 1 x z =
-      NormalizedCubicalChain.augment _ R (T.chain x z 0) := by
-  simp [morseHolonomyCount, NormalizedCubicalChain.augment_eq_sum_zeroEquiv]
-
-omit [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))]
-  [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
-/-- The count vanishes where the chain of `T` has no `0`-dimensional part. -/
-theorem morseHolonomyCount_eq_zero_of_chain_eq_zero (L : RankOneLocalSystem Y y₀ R)
-    {x : criticalPoints 𝓘(ℝ, E) f₀} {z : criticalPoints 𝓘(ℝ, E') f₁} (hT : T.chain x z 0 = 0) :
-    hX₀.morseHolonomyCount φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H T L x z =
-      0 := by
-  rw [morseHolonomyCount, hT, map_zero, Finsupp.sum_zero_index, mul_zero]
-
-omit [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))] in
-/-- **The entries of the continuation cocycle of the direct map, counted with holonomy.** The
-augmentation of the twist by `L` of the entry from `x` to `z` is the holonomy of `L` along the track
-of `x` under `H` times the sum over the configurations `u` from `x` to `z` of their coefficients in
-the `0`-chain of `T` times the holonomy of `L` along `u`. For trivial `L` this is the augmentation
-of the entry of the continuation cocycle along `φ` (`loopChainAugmentation_morseDirectCocycle_ν`).
--/
-theorem loopChainAugmentation_twist_morseDirectCocycle_ν (L : RankOneLocalSystem Y y₀ R)
-    (x : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) :
-    loopChainAugmentation Y y₀ R (L.twist ((hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
-        hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν x z)) =
-      (L.ρ (H.mooreTrackLoop (comp_apply_criticalPoints_eq hθ₀ g hg x) (hθφ x)) : R) *
-        (NormalizedCubicalChain.zeroEquiv _ R (T.chain x z 0)).sum fun u r ↦
-          r * (L.ρ (hX₀.morseContinuationEvaluation φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ
-            hθ x z u) : R) := by
-  rw [morseDirectCocycle_ν, map_sum, map_sum]
-  refine (Finset.sum_eq_single x (fun y _ hy ↦ ?_)
-    (fun h ↦ absurd (Finset.mem_univ x) h)).trans ?_
-  · -- Off the diagonal the entry of the collapse cocycle vanishes or has nonzero degree.
-    rw [map_mul, map_mul]
-    refine mul_eq_zero_of_left ?_ _
-    rcases le_or_gt (manifoldMorseIndex 𝓘(ℝ, E) f₀ x) (manifoldMorseIndex 𝓘(ℝ, E) f₀ y) with
-      hxy | hxy
-    · rw [hX₀.barraudCorneaCollapseCocycle_ν_eq_zero_of_le hf₀ hdense₀ _ hθφ hc₀ H h₀ Tm hxy
-        hy.symm, map_zero, map_zero]
-    · rw [RankOneLocalSystem.loopChainAugmentation_twist, loopChainToGroupAlgebra_eq_zero_of_mem
-        (by omega) ((hX₀.barraudCorneaCollapseCocycle hf₀ hdense₀ _ hθφ hc₀ H Tm).mem_graded x y),
-        map_zero]
-  · rw [map_mul, map_mul, morseContinuationCocycle_ν,
-      RankOneLocalSystem.loopChainAugmentation_twist_cubicalChainSumMap,
-      RankOneLocalSystem.loopChainAugmentation_twist,
-      hX₀.loopChainToGroupAlgebra_barraudCorneaCollapseCocycle_ν_self hf₀ hdense₀ _ hθφ hc₀ H Tm x]
-    simp
-
-omit [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))] in
-/-- **The entries of the cochain continuation cocycle, counted with holonomy.** The augmentation of
-the twist by `L` of the entry from `z` to `x` is `morseHolonomyCount`: the loops are reversed, which
-inverts the holonomies, and the sign of the transposition is `+1` in degree zero. -/
-theorem loopChainAugmentation_twist_morseDirectCochainCocycle_ν (L : RankOneLocalSystem Y y₀ R)
-    (z : criticalPoints 𝓘(ℝ, E') f₁) (x : criticalPoints 𝓘(ℝ, E) f₀) :
-    loopChainAugmentation Y y₀ R (L.twist ((hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀
-        hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν z x)) =
-      hX₀.morseHolonomyCount φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H T L x
-        z := by
-  rw [morseDirectCochainCocycle_ν, map_zsmul_unit, map_zsmul_unit,
-    RankOneLocalSystem.loopChainAugmentation_twist_unop_loopChainReversal,
-    loopChainAugmentation_twist_morseDirectCocycle_ν]
-  by_cases hi : (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) = manifoldMorseIndex 𝓘(ℝ, E') f₁ z
-  · rw [hi, sub_self, InternalGrading.quadraticExponent_zero, Int.negOnePow_zero, one_smul]
-    simp [morseHolonomyCount]
-  · -- Off degree zero the chain of `T` has no `0`-dimensional part.
-    have h0 : T.chain x z 0 = 0 := by
-      rcases (mem_cubicalChainGrading_iff _ _).1 (T.mem_graded x z) with h | ⟨n, y, hny, h⟩
-      · rw [h, DirectSum.zero_apply]
-      · rw [← h]
-        exact DirectSum.of_eq_of_ne _ _ _ (by rintro rfl; omega)
-    rw [hX₀.morseHolonomyCount_eq_zero_of_chain_eq_zero φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
-      hθ₀ hθφ hθ g hg H T L h0, h0, map_zero, Finsupp.sum_zero_index, mul_zero, smul_zero]
-
-end Count
 
 /-! ### The composite is multiplication by a scalar -/
 
@@ -727,7 +555,7 @@ Then, for every DG local system `𝓕`, the Umkehr map `φ_!` built from `T`, fo
 `φ_*` built from `T'`, is chain homotopic to multiplication by `r`. Exactly one `r` satisfies the
 condition (`existsUnique_sum_morseHolonomyCount_eq_mul`). -/
 theorem
-  nonempty_homotopy_orientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_smul_id_of_augment_eq
+  nonempty_homotopy_dgMorseComplexOrientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_smul_id
     (hn : Module.finrank ℝ E = Module.finrank ℝ E') (r : R)
     (hr : ∀ z : criticalPoints 𝓘(ℝ, E') (-f₁), manifoldMorseIndex 𝓘(ℝ, E') (-f₁) z = 0 →
       ∑ w, (∑ x, hX₀.morseHolonomyCount φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg
@@ -785,8 +613,8 @@ theorem
 include K Γ hε in
 /-- **The direct map after the Umkehr map of an orientation-true map is a multiple of the
 identity**: `φ_* φ_! = r · Id` in every degree of DG Morse homology, under the hypotheses of
-`nonempty_homotopy_orientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_smul_id_of_augment_eq`. -/
-theorem homologyMap_orientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_of_augment_eq
+`nonempty_homotopy_dgMorseComplexOrientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_smul_id`. -/
+theorem homologyMap_dgMorseComplexOrientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul
     (hn : Module.finrank ℝ E = Module.finrank ℝ E') (r : R)
     (hr : ∀ z : criticalPoints 𝓘(ℝ, E') (-f₁), manifoldMorseIndex 𝓘(ℝ, E') (-f₁) z = 0 →
       ∑ w, (∑ x, hX₀.morseHolonomyCount φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg
@@ -814,7 +642,7 @@ theorem homologyMap_orientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_eq_smu
         (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀)) g hg H Tm' T' 𝓕) k =
       r • 𝟙 _ := by
   obtain ⟨h⟩ :=
-    nonempty_homotopy_orientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_smul_id_of_augment_eq
+    nonempty_homotopy_dgMorseComplexOrientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_smul_id
       hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hL Tm' T' K Γ hε hn r
       hr 𝓕
   rw [h.homologyMap_eq, homologyMap_smul, homologyMap_id]
@@ -823,7 +651,7 @@ omit [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] [DecidableEq (criticalPoin
 include hL hε in
 /-- **The scalar of `φ_* φ_!` for an orientation-true map exists and is unique.** Under the
 hypotheses of
-`nonempty_homotopy_orientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_smul_id_of_augment_eq`,
+`nonempty_homotopy_dgMorseComplexOrientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_smul_id`,
 there is exactly one `r` with `∑ w, (∑ x, n(x, z) ε(T'(x, w))) ε(Γ(w)) = r ε(Γ(z))` at every
 critical point `z` of index `0` of `-f₁`. So the counts at a single maximum `z` of `f₁` with
 `ε(Γ(z)) = 1` determine it. -/
@@ -875,7 +703,7 @@ chains, is a Brown model, there is one scalar `r` such that, for every DG local 
 Umkehr map `φ_!` followed by the direct map `φ_*` is chain homotopic to multiplication by `r`. The
 scalar is computed by `existsUnique_sum_morseHolonomyCount_eq_mul`. -/
 theorem
-  exists_forall_nonempty_homotopy_orientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_smul_id
+  exists_homotopy_dgMorseComplexOrientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_smul_id
     (hn : Module.finrank ℝ E = Module.finrank ℝ E') :
     ∃ r : R, ∀ 𝓕 : DGLocalSystem.{w} Y y₀ R, Nonempty (Homotopy
       (hX₀.dgMorseComplexOrientationTrueUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀
@@ -898,7 +726,7 @@ theorem
   obtain ⟨r, hr, -⟩ := hX₀.existsUnique_sum_morseHolonomyCount_eq_mul φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
     hdense₀ hdense₁ hθ₀ hθφ hθ g hg H T hL T' K Γ hε hn
   exact ⟨r,
-    nonempty_homotopy_orientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_smul_id_of_augment_eq
+    nonempty_homotopy_dgMorseComplexOrientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_smul_id
       hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hL Tm' T' K Γ hε hn r
       hr⟩
 

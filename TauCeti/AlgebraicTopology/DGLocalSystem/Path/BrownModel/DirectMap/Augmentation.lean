@@ -100,8 +100,8 @@ no homotopy as input.
   `TauCeti.BrownModel.homologyMap_directMap_id_eq_smul_of_augmentation_eq`,
   `TauCeti.BrownModel.exists_rowFiniteParametrizedCocycle_smul_refl_of_augmentation_eq`: a
   continuation cocycle multiplying augmentations by `r` has `r` times the direct map in homology.
-* `TauCeti.BrownModel.existsUnique_augmentation_eq_mul`: every continuation cocycle multiplies the
-  augmentations by a unique scalar.
+* `TauCeti.BrownModel.existsUnique_augmentation_eq_mul`: when the generators of `M` have
+  nonnegative indices, every continuation cocycle multiplies the augmentations by a unique scalar.
 
 ## References
 
@@ -448,6 +448,8 @@ private theorem sum_augmentation_differential_eq_zero (M : BrownModel B b H R P 
     refine Finsupp.sum_congr fun x _ ↦ ?_
     simp [e, Algebra.TensorProduct.smul_moduleLeft, Bimodule.smul_of]
   have hd := (loopChainAugmentation B b R).bimoduleDifferential_eq_zero rfl
+  -- The left action of the loop chains on `{}_ε R` respects degrees; the instance has to be
+  -- supplied, since the grading of the loop chains is stated with the direct-sum module structure.
   have := DGAlgHom.bimoduleGradedSMulLeft (loopChainAugmentation B b R)
   have h := linearCombination_rowFiniteTwistedDifferential
     (loopChainAugmentation B b R).isDGBimodule.toIsDGLeftModule M.cocycle.m (g := e)
@@ -511,12 +513,12 @@ theorem existsUnique_augmentation_eq_mul (M : BrownModel B b H R P ind)
     obtain ⟨w, hw⟩ := exists_pathFromChainDifferential_eq_of_augmentation_eq_zero
       (m := linearCombination (loopChainAlgebra B b R) M.comparison v)
       (by rw [← M.linearCombination_differential, hDv, map_zero])
-      (by rw [map_sub, map_sub, LinearMap.map_smul_of_tower, map_smul, hε₀,
-        linearCombination_single, one_smul, smul_eq_mul, mul_one, sub_self])
+      (by simp [v, c, LinearMap.map_smul_of_tower, hε₀])
     obtain ⟨v', -, hv', -⟩ := M.exists_differential_eq_and_linearCombination_add_eq v w hDv hw.symm
     have h := M.sum_augmentation_differential_eq_zero N ν v'
-    rw [hv', Finsupp.sum_sub_index (by simp [sub_mul]), Finsupp.sum_single_index (by simp), map_one,
-      one_mul, Finsupp.sum_smul_index' (by simp), sub_eq_zero] at h
+    rw [hv', Finsupp.sum_sub_index (by simp [sub_mul]), Finsupp.sum_smul_index' (by simp),
+      sub_eq_zero] at h
+    simp only [Finsupp.sum_single_index, map_zero, zero_mul, map_one, one_mul] at h
     rw [show cubicalChainModuleAugmentation (MoorePathFrom B' b') H R
       (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x)) = e x from rfl]
     refine h.trans ?_
