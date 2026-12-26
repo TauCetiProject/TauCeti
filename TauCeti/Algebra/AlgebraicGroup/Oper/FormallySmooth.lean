@@ -24,7 +24,8 @@ surjection of differential `k`-algebras with nilpotent kernel. This file lifts o
 isomorphisms between their connections from `C` to `B`.
 
 * Opers lift (`Derivation.IsOper.exists_mapValue_eq`). An oper is `∑ᵢ ψᵢ fᵢ + v` with `ψᵢ` units and
-  `v ∈ 𝔟 ⊗ C`, and units and elements of `𝔟 ⊗ C` lift.
+  `v ∈ 𝔟 ⊗ C`, and units and elements of `𝔟 ⊗ C` lift. This only uses that `φ` is surjective and
+  reflects units.
 * Let `D + A` be any connection over `B`, and let `g ∈ G(C)` take its base change to an oper. Then
   `g` lifts to `g' ∈ G(B)` taking `D + A` itself to an oper
   (`IsSl2Triple.exists_mapValue_eq_and_isOper_pointGauge`). This is the infinitesimal lifting
@@ -53,8 +54,8 @@ isomorphisms, is not proved here.
 ## Main results
 
 * `Derivation.HasOperSymbol.exists_mapValue_eq`, `Derivation.IsOper.exists_mapValue_eq`: opers lift
-  along surjections with nil kernel, and connections with an oper symbol lift with prescribed symbol
-  along all surjections.
+  along surjections that reflect units, and connections with an oper symbol lift with prescribed
+  symbol along all surjections.
 * `IsSl2Triple.exists_mem_layer_add_lie_mem_of_isOper`: transversality of opers.
 * `IsSl2Triple.exists_mapValue_eq_one_and_isOper_pointGauge`: a connection that is an oper modulo a
   nilpotent differential ideal becomes one after a gauge transformation trivial modulo that ideal.
@@ -110,15 +111,14 @@ theorem HasOperSymbol.exists_mapValue_eq (hφ : Function.Surjective φ)
   · rwa [hasOperSymbol_negSimpleTangent_add_iff,
       BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff]
 
-/-- **Opers lift** along a surjection of coefficient algebras whose kernel consists of nilpotent
-elements. -/
-theorem IsOper.exists_mapValue_eq (hφ : Function.Surjective φ)
-    (hker : ∀ x, φ x = 0 → IsNilpotent x)
+/-- **Opers lift** along a surjection of coefficient algebras that reflects units, for instance one
+whose kernel consists of nilpotent elements (`RingHom.isLocalHom_of_surjective_of_isNilpotent_ker`).
+-/
+theorem IsOper.exists_mapValue_eq [IsLocalHom (φ : B →+* C)] (hφ : Function.Surjective φ)
     {A : Derivation R H (Bialgebra.CounitAlgebra R H C)} (h : IsOper e A) :
     ∃ A' : Derivation R H (Bialgebra.CounitAlgebra R H B),
       Derivation.mapValue φ A' = A ∧ IsOper e A' := by
   obtain ⟨ψ, hψ⟩ := (isOper_iff e).1 h
-  have : IsLocalHom (φ : B →+* C) := RingHom.isLocalHom_of_surjective_of_isNilpotent_ker _ hφ hker
   choose ψ' hψ' using fun i ↦ hφ (ψ i)
   obtain ⟨A', hA', hs⟩ := HasOperSymbol.exists_mapValue_eq (e := e) (A := A) (ψ := ψ') hφ (by
     simpa [Function.comp_def, hψ'] using hψ)
@@ -224,8 +224,9 @@ theorem _root_.IsSl2Triple.exists_mapValue_eq_one_and_isOper_pointGauge
     (hD : ∀ x, φ x = 0 → φ (D x) = 0) {A : Derivation k H (Bialgebra.CounitAlgebra k H B)}
     (hA : IsOper e (Derivation.mapValue φ A)) :
     ∃ g : WithConv (H →ₐ[k] B), AlgHom.mapValue φ g = 1 ∧ IsOper e (D.pointGauge g A) := by
-  obtain ⟨A₀, hA₀, h₀⟩ := hA.exists_mapValue_eq hφ fun x hx ↦
+  have := (φ : B →+* C).isLocalHom_of_surjective_of_isNilpotent_ker hφ fun x hx ↦
     mem_nilradical.1 (Ideal.le_nilradical_of_isNilpotent hker hx)
+  obtain ⟨A₀, hA₀, h₀⟩ := hA.exists_mapValue_eq hφ
   obtain ⟨M, -, hM, -⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := k)
   have hAA₀ : A - A₀ ∈ Bialgebra.congruenceTangent k H (RingHom.ker (φ : B →+* C)) :=
     Bialgebra.mem_congruenceTangent_iff.2 fun h ↦ by
@@ -295,8 +296,10 @@ theorem operFunctor_map_surjective (hf : Function.Surjective f.hom)
     Function.Surjective ((operFunctor e).map f) := fun A ↦ by
   have hφ := HahnSeries.mapAlgHom_surjective (Γ := ℤ) hf
   have hφker := HahnSeries.isNilpotent_ker_mapAlgHom ℤ hker
-  obtain ⟨A', hA', h⟩ := A.property.exists_mapValue_eq hφ fun x hx ↦
-    mem_nilradical.1 (Ideal.le_nilradical_of_isNilpotent hφker hx)
+  have : IsLocalHom ((HahnSeries.mapAlgHom f.hom : S'⸨X⸩ →ₐ[R] S⸨X⸩) : S'⸨X⸩ →+* S⸨X⸩) :=
+    RingHom.isLocalHom_of_surjective_of_isNilpotent_ker _ hφ fun x hx ↦
+      mem_nilradical.1 (Ideal.le_nilradical_of_isNilpotent hφker hx)
+  obtain ⟨A', hA', h⟩ := A.property.exists_mapValue_eq hφ
   exact ⟨⟨A', h⟩, Subtype.ext hA'⟩
 
 end Oper
