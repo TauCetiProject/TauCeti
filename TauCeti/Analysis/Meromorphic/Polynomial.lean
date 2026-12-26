@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Meromorphic.Order
+public import TauCeti.Analysis.Meromorphic.Germ
 import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Algebra.Polynomial.Inductions
+import Mathlib.Algebra.Polynomial.Roots
 
 /-!
 # Polynomials in a meromorphic function
@@ -19,17 +22,26 @@ let `P` be a polynomial over `𝕜'`. Then `z ↦ P (g z)` is meromorphic at `x`
 `x` and `P` is nonzero, the leading term of `P` dominates near `x`, so the order of `P (g z)` is
 the order of `g` times the degree of `P`.
 
+Taking `g` to be the identity, a polynomial defines a meromorphic germ at each point.
+
+## Main definitions
+
+* `TauCeti.meromorphicGerms.ofPolynomial`: the germ at `a` of a polynomial function, as a ring
+  homomorphism.
+
 ## Main results
 
 * `MeromorphicAt.polynomial_eval`: a polynomial in a function meromorphic at `x` is meromorphic
   at `x`.
 * `TauCeti.meromorphicOrderAt_polynomial_eval`: if `g` has negative order `n` at `x`, a nonzero
   polynomial `P` in `g` has order `n · deg P` at `x`.
+* `TauCeti.meromorphicGerms.ofPolynomial_injective`: a polynomial is determined by its germ at any
+  point.
 -/
 
 public section
 
-open Polynomial
+open Polynomial Topology
 
 namespace TauCeti
 
@@ -76,5 +88,65 @@ theorem meromorphicOrderAt_polynomial_eval {n : ℤ} (hg : meromorphicOrderAt g 
     congr 1
     push_cast
     ring
+
+/-! ### Germs of polynomial functions -/
+
+/-- If the scalars embed in `𝕜`, then a nonzero polynomial does not vanish near any point `a`,
+except possibly at `a` itself. -/
+theorem _root_.Polynomial.eventually_aeval_ne_zero {k : Type*} [CommSemiring k] [Algebra k 𝕜]
+    [FaithfulSMul k 𝕜] {P : k[X]} (hP : P ≠ 0) (a : 𝕜) : ∀ᶠ z in 𝓝[≠] a, aeval z P ≠ 0 := by
+  have hP' : P.map (algebraMap k 𝕜) ≠ 0 :=
+    (Polynomial.map_ne_zero_iff (FaithfulSMul.algebraMap_injective k 𝕜)).2 hP
+  filter_upwards [nhdsNE_le_cofinite a (finite_setOfPred_isRoot hP').compl_mem_cofinite] with z hz
+  simpa [IsRoot] using hz
+
+namespace meromorphicGerms
+
+variable (k : Type*) [CommSemiring k] [Algebra k 𝕜]
+
+/-- The germ at `a` of the function `z ↦ P(z)` attached to a polynomial `P` with coefficients in
+a ring `k` of scalars. The variable is the global coordinate `z`, not the local coordinate
+`z - a`. -/
+noncomputable def ofPolynomial (a : 𝕜) : k[X] →+* meromorphicGerms 𝕜 a :=
+  eval₂RingHom ((algebraMap 𝕜 _).comp (algebraMap k 𝕜)) (mk id (.id a))
+
+variable {k}
+
+/-- The germ of a polynomial is represented by its evaluation function. -/
+theorem ofPolynomial_eq_mk (a : 𝕜) (P : k[X]) :
+    ofPolynomial k a P = mk (fun z ↦ aeval z P)
+      (by simpa using (MeromorphicAt.id a).polynomial_eval (P.map (algebraMap k 𝕜))) := by
+  induction P using Polynomial.induction_on' with
+  | add P Q hP hQ =>
+    rw [map_add, hP, hQ, ← mk_add, mk_eq_mk_iff]
+    exact .of_forall fun z ↦ by simp
+  | monomial n c =>
+    have hpow (n : ℕ) : mk id (.id a) ^ n = mk (fun z ↦ z ^ n) ((MeromorphicAt.id a).pow n) := by
+      induction n with
+      | zero => simp
+      | succ n ih =>
+        rw [pow_succ, ih, ← mk_mul, mk_eq_mk_iff]
+        exact .of_forall fun z ↦ by simp [pow_succ]
+    simp only [ofPolynomial, coe_eval₂RingHom, eval₂_monomial, RingHom.comp_apply, hpow,
+      ← mk_const, ← mk_mul, mk_eq_mk_iff]
+    exact .of_forall fun z ↦ by simp
+
+/-- The underlying punctured germ of a polynomial is that of its evaluation function. -/
+@[simp]
+theorem coe_ofPolynomial (a : 𝕜) (P : k[X]) :
+    (ofPolynomial k a P : Filter.Germ (𝓝[≠] a) 𝕜) = (fun z ↦ aeval z P : 𝕜 → 𝕜) := by
+  rw [ofPolynomial_eq_mk, coe_mk]
+
+/-- If the scalars embed in `𝕜`, then a polynomial is determined by its germ at any point. -/
+theorem ofPolynomial_injective [FaithfulSMul k 𝕜] (a : 𝕜) :
+    Function.Injective (ofPolynomial k a) := by
+  intro P Q hPQ
+  rw [ofPolynomial_eq_mk, ofPolynomial_eq_mk, mk_eq_mk_iff] at hPQ
+  refine Polynomial.map_injective _ (FaithfulSMul.algebraMap_injective k 𝕜) (sub_eq_zero.1 ?_)
+  by_contra h
+  obtain ⟨z, hz, hz0⟩ := (hPQ.and (eventually_aeval_ne_zero h a)).exists
+  exact hz0 (by simpa [sub_eq_zero] using hz)
+
+end meromorphicGerms
 
 end TauCeti

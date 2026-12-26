@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Meromorphic.Polynomial
 public import TauCeti.Analysis.Meromorphic.Pullback
+public import Mathlib.Algebra.Polynomial.Derivative
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.RingTheory.Derivation.Basic
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 
 /-!
 # Differentiation of meromorphic germs
@@ -20,7 +24,8 @@ The bundled `TauCeti.meromorphicGerms.derivation` supplies linearity, the Leibni
 Mathlib's inverse, quotient and integer-power rules for derivations. Its representative
 formula identifies this algebraic derivative with the usual analytic derivative, and
 `TauCeti.meromorphicGerms.derivation_pullback` gives the chain rule for analytic changes of
-coordinate preserving punctured neighbourhoods.
+coordinate preserving punctured neighbourhoods. In characteristic zero the germs of derivative zero
+are the constants (`TauCeti.meromorphicGerms.derivation_eq_zero_iff`).
 
 ## References
 
@@ -29,7 +34,7 @@ coordinate preserving punctured neighbourhoods.
 
 public noncomputable section
 
-open Filter Topology
+open Filter Topology Polynomial
 
 namespace TauCeti.meromorphicGerms
 
@@ -102,6 +107,51 @@ theorem derivation_coordinate :
     derivation (coordinate a) = 1 := by
   rw [coordinate_eq_mk a, derivation_mk, ← mk_one, mk_eq_mk_iff]
   exact .of_forall fun z ↦ by simp
+
+/-- Iterated differentiation on the germ field agrees with the iterated derivative of meromorphic
+functions. -/
+theorem iterate_derivation_mk {f : 𝕜 → 𝕜} (hf : MeromorphicAt f a) (n : ℕ) :
+    derivation^[n] (mk f hf) =
+      mk (iteratedDeriv n f) (iteratedDeriv_eq_iterate (f := f) ▸ hf.iterated_deriv) := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp only [Function.iterate_succ_apply', ih, derivation_mk, iteratedDeriv_succ]
+
+/-- Differentiation of polynomial germs is the formal derivative of polynomials. -/
+@[simp]
+theorem derivation_ofPolynomial {k : Type*} [CommSemiring k] [Algebra k 𝕜] (P : k[X]) :
+    derivation (ofPolynomial k a P) = ofPolynomial k a (Polynomial.derivative P) := by
+  simp only [ofPolynomial_eq_mk, derivation_mk, mk_eq_mk_iff]
+  exact .of_forall fun z ↦ P.deriv_aeval
+
+/-- In characteristic zero, the meromorphic germs with derivative zero are the constants. -/
+theorem derivation_eq_zero_iff [CharZero 𝕜] {φ : meromorphicGerms 𝕜 a} :
+    derivation φ = 0 ↔ ∃ c, algebraMap 𝕜 _ c = φ := by
+  refine ⟨fun h ↦ ?_, by rintro ⟨c, rfl⟩; exact derivation.map_algebraMap c⟩
+  obtain ⟨f, hf, rfl⟩ := exists_mk φ
+  -- A germ of nonzero finite order has nonzero derivative.
+  have key {g : 𝕜 → 𝕜} (hd : deriv g =ᶠ[𝓝[≠] a] 0)
+      (h0 : meromorphicOrderAt g a ≠ 0) : g =ᶠ[𝓝[≠] a] 0 := by
+    refine meromorphicOrderAt_eq_top_iff.1 ?_
+    by_contra htop
+    lift meromorphicOrderAt g a to ℤ using htop with n hn
+    have := meromorphicOrderAt_deriv_eq_sub_one (by exact_mod_cast h0) hn.symm
+    rw [meromorphicOrderAt_eq_top_iff.2 hd] at this
+    exact WithTop.top_ne_coe this
+  have hd : deriv f =ᶠ[𝓝[≠] a] 0 := by
+    rwa [derivation_mk, ← mk_zero, mk_eq_mk_iff] at h
+  by_cases h0 : meromorphicOrderAt f a = 0
+  · -- A germ of order zero has a limit `c`, and subtracting `c` makes the order positive.
+    obtain ⟨c, -, hc⟩ := (tendsto_ne_zero_iff_meromorphicOrderAt_eq_zero hf).2 h0
+    have hfc : MeromorphicAt (fun z ↦ f z - c) a := hf.sub (.const c a)
+    refine ⟨c, ?_⟩
+    rw [← mk_const, mk_eq_mk_iff]
+    have := key (by simpa [deriv_sub_const_fun] using hd)
+      ((tendsto_zero_iff_meromorphicOrderAt_pos hfc).1 (by simpa using hc.sub_const c)).ne'
+    filter_upwards [this] with z hz using (sub_eq_zero.1 hz).symm
+  · refine ⟨0, ?_⟩
+    rw [map_zero, ← mk_zero, mk_eq_mk_iff]
+    exact (key hd h0).symm
 
 /-- The chain rule on meromorphic germ fields. Pullback by an analytic coordinate map
 intertwines differentiation up to multiplication by its derivative germ. -/
