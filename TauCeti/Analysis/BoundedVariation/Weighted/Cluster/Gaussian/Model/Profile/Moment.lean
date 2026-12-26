@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Profile
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.MeasureMap.Derivative
-import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Perimeter
 import TauCeti.Analysis.BoundedVariation.Weighted.Translation
 
 /-!

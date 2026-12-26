@@ -152,15 +152,6 @@ private theorem hasDerivAt_setIntegral_exp (s : Set E) (w : E) :
         RCLike.conj_to_real])
   simpa using hd.2
 
-/-- A set integral against the standard Gaussian measure, as an integral against the density
-`e^{−W}` and Lebesgue measure. The set need not be measurable. -/
-private theorem setIntegral_stdGaussian_eq (s : Set E) (f : E → ℝ) :
-    ∫ y in s, f y ∂stdGaussian E = ∫ y in s, f y * Real.exp (-gaussianWeight E y) := by
-  rw [← withDensity_exp_neg_gaussianWeight, restrict_withDensity' s,
-    MeasureTheory.integral_withDensity_ofReal
-      continuous_exp_neg_gaussianWeight.aemeasurable (ae_of_all _ fun _ => (Real.exp_pos _).le)]
-  simp only [smul_eq_mul, mul_comm]
-
 /-- The Gaussian measure of a translate of `s` is that of the translate of a measurable hull
 of `s`. -/
 private theorem measureReal_stdGaussian_vadd_toMeasurable (s : Set E) (x : E) :
@@ -188,7 +179,7 @@ theorem hasDerivAt_measureReal_stdGaussian_smul_vadd_setIntegral (s : Set E) (w 
     simp only [inner_smul_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
   rw [hFeq]
   convert hasDerivAt_setIntegral_exp s w using 1
-  simp only [setIntegral_stdGaussian_eq, ← integral_neg, neg_mul]
+  simp only [setIntegral_stdGaussian_eq, ← integral_neg, smul_eq_mul, neg_mul, mul_comm]
 
 /-- **The derivative of the Gaussian measure of a translate.** In dimension `n ≥ 2`, for a
 Lebesgue-measurable set `s` of finite Gaussian perimeter and a vector `w`, the function
