@@ -69,7 +69,7 @@ noncomputable def shiftedPrincipal (D : CoefficientModel K I W) (m : I → ℤ) 
     (fstProdCoprod (commonToAdded D m) (removedToAdded D m)).comp
       (oldCoordinateEquiv D m).toLinearMap
 
-/-- In exact old and shifted coordinates, the constructed principal map is the full coefficient block
+/-- In split coordinates, the shifted principal map is the full coefficient block
 `(x, z) ↦ (x, A x + B z)`. -/
 theorem shiftedPrincipalSplit_shiftedPrincipal_eq_fstProdCoprod (D : CoefficientModel K I W) (m :
     I → ℤ) (f : W) :
@@ -207,7 +207,7 @@ theorem shiftedPrincipal_bijective_of_isEmpty [IsEmpty I]
   ⟨shiftedPrincipal_injective_of_nonneg D m (fun i => isEmptyElim i),
     shiftedPrincipal_surjective_of_nonpos D m (fun i => isEmptyElim i)⟩
 
-/-- The kernel equivalence in the original global function space. -/
+/-- The kernel of the shifted principal map on `W` is equivalent to the Schur kernel. -/
 noncomputable def kerShiftedPrincipalEquiv (D : CoefficientModel K I W) (m : I → ℤ) :
     LinearMap.ker (shiftedPrincipal D m) ≃ₗ[K] LinearMap.ker (removedToAdded D m) :=
   (LinearMap.kerEquivOfComp (oldCoordinateEquiv D m) (shiftedPrincipalSplit K m)
@@ -344,8 +344,8 @@ theorem shiftedPrincipalEquiv_apply (D : CoefficientModel K I W) (m : I → ℤ)
   apply (shiftedPrincipalSplit K m).injective
   simp [shiftedPrincipalEquiv, shiftedPrincipalSplit_shiftedPrincipal_eq_fstProdCoprod, add_comm]
 
-/-- Its inverse is the original global reconstruction with
-`z = B⁻¹ (y₊ - A y_C)`. -/
+/-- For split shifted data `(y_C, y₊)`, the inverse returns the element of `W` with old
+coordinates `(y_C, B⁻¹ (y₊ - A y_C))`. -/
 theorem shiftedPrincipalEquiv_symm_apply (D : CoefficientModel K I W) (m : I → ℤ)
     (hB : Function.Bijective (removedToAdded D m)) (q : PrincipalIndex I →₀ K) :
     (shiftedPrincipalEquiv D m hB).symm q =

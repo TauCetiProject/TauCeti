@@ -11,11 +11,11 @@ public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.MvPowerSeries.Equiv
 public import Mathlib.RingTheory.PowerSeries.Substitution
 import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.MvPowerSeries.Expand
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
@@ -82,6 +82,8 @@ series follow from the corresponding identities of linear forms.
 * `TauCeti.IsLubinTateSeries.map_of_irreducible`: for a uniformizer of a DVR, a coefficient map
   carrying one Lubin–Tate series to a Lubin–Tate series carries all of them, without assuming
   that the map is local.
+* `TauCeti.IsLubinTateSeries.map_eq_X_pow`: a Lubin–Tate series becomes `X ^ q` along every ring
+  homomorphism that kills the maximal ideal.
 * `TauCeti.IsLubinTateInterpolant.subst`: substitution of solutions into a solution.
 * `TauCeti.IsLubinTateInterpolant.unique`: uniqueness of solutions.
 
@@ -149,6 +151,15 @@ theorem IsLubinTateSeries.exponent_eq {π π' : O} {q q' : ℕ} {f : O⟦X⟧}
     (hf : IsLubinTateSeries π q f) (hf' : IsLubinTateSeries π' q' f) : q = q' := by
   simpa [coeff_X_pow] using congrArg (coeff q) (hf'.map_residue.symm.trans hf.map_residue)
 
+/-- A Lubin–Tate series with exponent `q` becomes `X ^ q` along every ring homomorphism that kills
+the maximal ideal. -/
+theorem IsLubinTateSeries.map_eq_X_pow {π : O} {q : ℕ} {f : O⟦X⟧} (hf : IsLubinTateSeries π q f)
+    {S : Type*} [CommRing S] {φ : O →+* S} (hφ : maximalIdeal O ≤ RingHom.ker φ) :
+    f.map φ = X ^ q := by
+  obtain ⟨ψ, rfl⟩ : ∃ ψ : ResidueField O →+* S, ψ.comp (residue O) = φ :=
+    ⟨residueFieldLift φ hφ, RingHom.ext (residueFieldLift_residue φ hφ)⟩
+  rw [PowerSeries.map_comp, RingHom.comp_apply, hf.map_residue, map_pow, map_X]
+
 /-- Mapping the coefficients of a Lubin–Tate series along a local ring homomorphism `φ` that sends
 `π` to `π′` gives a Lubin–Tate series for `π′` with the same exponent `q`. In particular the
 condition is transported along ring isomorphisms of local rings. -/
@@ -158,8 +169,10 @@ theorem IsLubinTateSeries.map {π : O} {q : ℕ} {f : O⟦X⟧} (hf : IsLubinTat
   constantCoeff_eq_zero := by rw [constantCoeff_map, hf.constantCoeff_eq_zero, map_zero]
   coeff_one := by rw [coeff_map, hf.coeff_one, hπ]
   map_residue := by
-    rw [← RingHom.comp_apply, ← PowerSeries.map_comp, ← ResidueField.map_comp_residue,
-      PowerSeries.map_comp, RingHom.comp_apply, hf.map_residue, map_pow, map_X]
+    rw [← RingHom.comp_apply, ← PowerSeries.map_comp]
+    exact hf.map_eq_X_pow fun x hx ↦ by
+      rw [RingHom.mem_ker, RingHom.comp_apply, residue_eq_zero_iff]
+      exact map_nonunit φ x hx
 
 /-- A coefficient map from a DVR that carries one Lubin–Tate series for a uniformizer
 to a Lubin–Tate series also carries every series for that uniformizer and residue exponent. -/

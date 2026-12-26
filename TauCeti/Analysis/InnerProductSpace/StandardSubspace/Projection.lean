@@ -12,8 +12,8 @@ public import TauCeti.Analysis.InnerProductSpace.Projection.Complex.Modulus
 # The projection difference of a standard real subspace
 
 For a standard real subspace `K` admitting orthogonal projection, the difference of the projections
-onto `K` and `iK` is injective. In a Hilbert space its modulus is injective with dense
-range. These properties give an antiunitary polar factor on the whole space.
+onto `K` and `iK` is injective. In a Hilbert space both the modulus of the difference and the
+regularizer formed from the average of the projections have dense range.
 
 ## References
 
@@ -61,5 +61,23 @@ public theorem denseRange_projectionSubModulus :
   rw [← ContinuousLinearMap.adjoint_injective_iff_denseRange,
     S.toClosedSubmodule.projectionSubModulus_nonneg.isSelfAdjoint.adjoint_eq]
   exact S.injective_projectionSubModulus
+
+/-- For the projection average `P` of a standard subspace, `P * (1 - P)` has dense range. -/
+public theorem denseRange_complexLinearPart_starProjection_mul_one_sub :
+    let P := S.toClosedSubmodule.toSubmodule.starProjection.complexLinearPart
+    DenseRange (fun v : H => P (v - P v)) := by
+  intro P
+  let K := S.toClosedSubmodule
+  have hT := S.denseRange_projectionSubModulus
+  apply DenseRange.of_comp (g := fun x : H => (4 : ℝ) • x)
+  have hsq : (fun v : H => P (v - P v)) ∘ (fun x => (4 : ℝ) • x) =
+      K.projectionSubModulus ∘ K.projectionSubModulus := by
+    funext x
+    rw [Function.comp_apply, Function.comp_apply, ← mul_apply_eq_comp, ← pow_two,
+      projectionSubModulus_sq, projectionSum_def, mul_apply_eq_comp, sub_apply,
+      ContinuousLinearMap.ofNat_apply, smul_apply, smul_apply, show (4 : ℝ) = 2 + 2 by norm_num]
+    simp only [P, K, add_smul, two_smul, map_add, add_sub_add_comm]
+  rw [hsq]
+  exact hT.comp hT K.projectionSubModulus.continuous
 
 end StandardSubspace

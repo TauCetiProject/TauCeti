@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Ring.Action.Invariant
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.FieldTheory.Galois.IsometricAction
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
-public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 public import TauCeti.Topology.Algebra.UniformMulAction
 
@@ -18,7 +17,9 @@ public import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.Topology.Algebra.Valued.NormedValued
 import TauCeti.Algebra.GroupAction.Equiv
 import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.NumberTheory.Cyclotomic.UniformAction
 import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
+import TauCeti.RingTheory.Valuation.Integral.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Topology.Algebra.UniformRing
 
@@ -83,6 +84,8 @@ its siblings restate them for the action instance search finds.
 * `TauCeti.PadicComplexInt.instMulSemiringAction`, `TauCeti.PadicComplexInt.smul_eq_galoisEquiv`,
   `TauCeti.PadicComplexInt.toRingHom_eq_galoisEquiv`: `G_K` acts on `𝓞_ℂ_[p]` by ring
   automorphisms, `σ` acting by `galoisEquiv σ`.
+* `PadicComplex.cyclotomicCharacter_integer`: the actions of `G_K` on `𝓞_ℂ_[p]` and
+  `PadicAlgCl p` have the same cyclotomic character.
 * `PadicComplexInt.integerEquiv_smul`, `PadicComplexInt.integerEquiv_symm_smul`: the identity
   isomorphism `PadicComplexInt.integerEquiv` from `𝓞_ℂ_[p]` to the valuation ring of the norm
   valuation is `G_K`-equivariant.
@@ -239,22 +242,6 @@ theorem galoisEquiv_apply_eq_pow_of_pow_eq_one (σ : PadicAlgCl p ≃ₐ[K] Padi
     UniformSpace.Completion.algEquiv_smul_coe, AlgEquiv.coe_toRingEquiv] using
     congrArg j (cyclotomicCharacter.spec p σ.toRingEquiv (ζ ^ a) hza)
 
-/-- The Galois action on the Tate module of the units of the integers of `ℂ_p` is
-scalar multiplication by the cyclotomic character. -/
-theorem _root_.AlgEquiv.tateModuleMapLinearMap_galoisEquiv (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
-    TateModule.mapLinearMap (p := p) (Units.map (galoisEquiv g).toRingHom.toMonoidHom).toAdditive =
-      (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv).val • LinearMap.id := by
-  apply LinearMap.ext
-  intro x
-  rw [TateModule.mapLinearMap_apply, LinearMap.smul_apply, LinearMap.id_apply]
-  apply PadicTateTwist.ext_coe_tateModuleProj
-  intro n
-  simp only [MonoidHom.coe_tateModuleProj_map_unitsMap, RingHom.coe_toMonoidHom,
-    RingEquiv.toRingHom_eq_coe, PadicTateTwist.coe_tateModuleProj_smul]
-  apply PadicComplexInt.galoisEquiv_apply_eq_pow_of_pow_eq_one
-  rw [← PadicTateTwist.coe_proj]
-  exact (mem_rootsOfUnity' _ _).mp (PadicTateTwist.proj n x).toMul.property
-
 /-- If `a : 𝓞_ℂ_[p]` has the same image in `ℂ_[p]` as `x : PadicAlgCl p`, then `galoisEquiv σ`
 fixes `a` if and only if `σ` fixes `x`. -/
 theorem galoisEquiv_eq_self_iff_apply_eq_of_coe_eq {a : 𝓞_ℂ_[p]} {x : PadicAlgCl p}
@@ -300,6 +287,19 @@ instance isInvariantSubring :
 noncomputable instance instMulSemiringAction :
     MulSemiringAction (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) 𝓞_ℂ_[p] :=
   inferInstanceAs (MulSemiringAction _ 𝓞_ℂ_[p].toSubring)
+
+variable (p) in
+/-- The action of `Gal(PadicAlgCl p / K)` on the integers of `ℂ_p` has the same cyclotomic
+character as its action on the algebraic closure. -/
+@[simp]
+theorem _root_.PadicComplex.cyclotomicCharacter_integer (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    cyclotomicCharacter 𝓞_ℂ_[p] p
+        (MulSemiringAction.toRingEquiv (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) 𝓞_ℂ_[p] g) =
+      cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv := by
+  have : IsIntegrallyClosedIn 𝓞_ℂ_[p].toSubring ℂ_[p] :=
+    Valuation.integer.isIntegrallyClosedIn (PadicComplex.valued p).v
+  exact (Subring.cyclotomicCharacter_eq 𝓞_ℂ_[p].toSubring g).trans
+    (UniformSpace.Completion.cyclotomicCharacter_eq (A := PadicAlgCl p) g)
 
 /-- `σ ∈ Gal(PadicAlgCl p / K)` acts on `𝓞_ℂ_[p]` by `galoisEquiv σ`, so by the restriction of
 its action on `ℂ_p` (`TauCeti.PadicComplexInt.galoisEquiv_apply_coe`). -/
