@@ -12,8 +12,9 @@ import TauCeti.Combinatorics.Colex
 import TauCeti.FieldTheory.MilnorK.FinitelyGenerated
 import TauCeti.FieldTheory.PrimeToClosure
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Coordinates
+import TauCeti.RingTheory.Derivation.PCurvature.RankOne
 import TauCeti.RingTheory.Kaehler.DeRham.Coordinates
-import TauCeti.RingTheory.Kaehler.DeRham.FormallyEtale
+import TauCeti.RingTheory.Kaehler.DeRham.FormallySmooth
 import TauCeti.RingTheory.Kaehler.DeRham.LogarithmicForms
 import TauCeti.RingTheory.MilnorK.Transfer.Splits
 
@@ -226,7 +227,9 @@ private theorem dualDerivation_repr_mem_derivRange {ω : ExteriorAlgebra k Ω[k�
     rw [eq_neg_of_add_eq_zero_left h.symm]
     refine neg_mem (sum_mem fun i hi ↦ (Submodule.smul_mem_iff' _ _).2 ?_)
     rcases lt_or_gt_of_ne (ne_of_mem_of_not_mem hi hj) with hij | hij
-    · rw [hs _ (Finset.Colex.toColex_lt_toColex_erase_insert hj hij), map_zero]
+    · have hlt := (Finset.Colex.erase_lt_erase (mem_insert_self j s) (mem_insert_of_mem hi)).2 hij
+      rw [erase_insert hj] at hlt
+      rw [hs _ hlt, map_zero]
       exact zero_mem _
     · exact apply_mem_derivRange (mem_filter.2 ⟨hi, hij⟩) _
   exact (Submodule.smul_mem_iff' _ _).1 hu
@@ -357,22 +360,15 @@ private theorem exists_dlog_sub_mem_span (hroot : ∀ c : k, ∃ d, d ^ (p - 1) 
     refine ⟨(basisEraseSign m (insert m s) : ℤ) • (ofUnit u * x), Submodule.smul_mem _ _ ?_, ?_⟩
     · rw [card_insert_of_notMem hm, add_comm]
       exact SetLike.mul_mem_graded (ofUnit_mem_degree_one u) hx
-    · convert zsmul_mem (B.ι_mul_sub_smul_mem_span_exteriorAlgebra_image hm hu hxe)
-        (basisEraseSign m (insert m s) : ℤ) using 1
-      rw [map_zsmul, map_mul, dlog_ofUnit, LinearMap.map_smul, smul_sub, mul_right_comm,
-        inv_mul_cancel₀ he0, one_mul, smul_comm a, Units.smul_def (basisEraseSign m _),
-        smul_smul (_ : ℤ), ← Units.val_mul, Int.units_mul_self, Units.val_one, one_smul]
-
-omit hB [CharP k p] hp in
-/-- A nonzero form has a leading index. -/
-private theorem exists_leading_index {ω : ExteriorAlgebra k Ω[k⁄A]} (hω : ω ≠ 0) :
-    ∃ s, B.ExteriorAlgebra.repr ω s ≠ 0 ∧
-      ∀ t, toColex s < toColex t → B.ExteriorAlgebra.repr ω t = 0 := by
-  obtain ⟨s, hs, hmax⟩ := exists_max_image (B.ExteriorAlgebra.repr ω).support toColex
-    (Finsupp.support_nonempty_iff.2 fun h ↦ hω (B.ExteriorAlgebra.repr.map_eq_zero_iff.1 h))
-  exact ⟨s, Finsupp.mem_support_iff.1 hs, fun t ht ↦ by
-    by_contra h
-    exact (hmax t (Finsupp.mem_support_iff.2 h)).not_gt ht⟩
+    · -- The leading coefficient is `e⁻¹ * a * e = a`, and the sign occurs twice.
+      have hcoeff : e⁻¹ * a * e = a := by field_simp
+      have hsign : (basisEraseSign m (insert m s) : ℤ) • basisEraseSign m (insert m s) •
+          B.ExteriorAlgebra (insert m s) = B.ExteriorAlgebra (insert m s) := by
+        rw [← Units.smul_def, smul_smul, Int.units_mul_self, one_smul]
+      have h := zsmul_mem (B.ι_mul_sub_smul_mem_span_exteriorAlgebra_image hm hu hxe)
+        (basisEraseSign m (insert m s) : ℤ)
+      rw [hcoeff, smul_sub, smul_comm _ a, hsign, LinearMap.map_smul] at h
+      rwa [map_zsmul, map_mul, dlog_ofUnit]
 
 /-- A logarithmic form is a differential symbol, by induction on its leading index. -/
 private theorem exists_dlog_eq_of_leading_index [WellFoundedLT ι]
@@ -391,7 +387,7 @@ private theorem exists_dlog_eq_of_leading_index [WellFoundedLT ι]
   -- Subtracting `dlog x` lowers the leading index.
   rcases eq_or_ne (ω - dlog A x) 0 with h0 | h0
   · exact ⟨x, hx, (sub_eq_zero.1 h0).symm⟩
-  obtain ⟨t, ht, htmax⟩ := exists_leading_index (B := B) h0
+  obtain ⟨t, ht, htmax⟩ := B.exists_exteriorAlgebra_repr_ne_zero_and_forall_lt h0
   have hts : toColex t < s := by
     by_contra hle
     refine ht ?_
@@ -420,7 +416,7 @@ private theorem exists_dlog_eq_of_forall_exists_pow_eq {A k : Type*} [CommRing A
   have : WellFoundedLT ι := WellOrderingRel.isWellOrder.wf
   rcases eq_or_ne ω 0 with rfl | h0
   · exact ⟨0, zero_mem _, map_zero _⟩
-  obtain ⟨s, hs, hmax⟩ := exists_leading_index (B := B) h0
+  obtain ⟨s, hs, hmax⟩ := B.exists_exteriorAlgebra_repr_ne_zero_and_forall_lt h0
   exact exists_dlog_eq_of_leading_index hB p hroot (toColex s) hω hs hmax
 
 end LeadingTerm
@@ -450,7 +446,7 @@ private theorem exists_dlog_eq_finrank_nsmul_of_isSeparable [FiniteDimensional F
   have h' : dlog A (map (e.toAlgHom.restrictScalars A : L →+* F⟮a⟯) x) =
       KaehlerDeRham.map (IsScalarTower.toAlgHom A F F⟮a⟯) ω := by
     have he : (e.toAlgHom.restrictScalars A).comp (IsScalarTower.toAlgHom A F L) =
-        IsScalarTower.toAlgHom A F F⟮a⟯ := AlgHom.ext e.commutes
+        IsScalarTower.toAlgHom A F F⟮a⟯ := by ext; simp
     rw [← map_dlog, h, ← he, KaehlerDeRham.map_comp, DGAlgHom.comp_apply]
   refine ⟨simpleTransfer hint n ⟨_, hx'⟩, (simpleTransfer hint n ⟨_, hx'⟩).property, ?_⟩
   -- Compare both sides over a separable closure `M`, where the norm is the sum of the conjugates.
@@ -465,24 +461,23 @@ private theorem exists_dlog_eq_finrank_nsmul_of_isSeparable [FiniteDimensional F
     AddSubmonoidClass.coe_finsetSum, coe_degreeMap] at key
   simp only [coe_degreeMap] at key
   have : Algebra.FormallyEtale F M := .of_isSeparable F M
-  apply KaehlerDeRham.map_toAlgHom_injective_of_formallyEtale (R := A) (A := F) (B := M)
+  apply KaehlerDeRham.map_toAlgHom_injective_of_formallySmooth (R := A) (A := F) (B := M)
   have hσ (σ : F⟮a⟯ →ₐ[F] M) : dlog A (map (σ : F⟮a⟯ →+* M)
       (map (e.toAlgHom.restrictScalars A : L →+* F⟮a⟯) x)) =
       KaehlerDeRham.map (IsScalarTower.toAlgHom A F M) ω := by
     have hc : (σ.restrictScalars A).comp (IsScalarTower.toAlgHom A F F⟮a⟯) =
-        IsScalarTower.toAlgHom A F M := AlgHom.ext σ.commutes
+        IsScalarTower.toAlgHom A F M := by ext; simp
     rw [← hc, KaehlerDeRham.map_comp, DGAlgHom.comp_apply, ← h', map_dlog,
       AlgHom.coe_restrictScalars A σ]
-  rw [map_dlog, map_nsmul]
-  refine (congrArg (dlog A) key).trans ?_
-  rw [map_sum, Finset.sum_congr rfl fun σ _ ↦ hσ σ, Finset.sum_const, Finset.card_univ,
+  rw [map_dlog, IsScalarTower.coe_toAlgHom, map_nsmul, key, map_sum,
+    Finset.sum_congr rfl fun σ _ ↦ hσ σ, Finset.sum_const, Finset.card_univ,
     AlgHom.card_of_splits F F⟮a⟯ M hsplits, e.toLinearEquiv.finrank_eq]
 
 /-- **The norm argument for differential symbols.** Let `L / F` be a field extension and let `ω` be
 a differential form of `F` over `A`. If the pullback of `ω` to `L` is the differential symbol of a
-class of `K_nᴹ(L)`, then `[L : F] ω` is the differential symbol of a class of `K_nᴹ(F)`. For a
-finite separable extension this class is the norm; otherwise `[L : F] = finrank F L` vanishes in
-`F`. -/
+class of `K_nᴹ(L)`, then `[L : F] ω` is the differential symbol of a class of `K_nᴹ(F)`. Here
+`[L : F]` is `finrank F L`, which is `0` for an infinite extension. The statement has content only
+when `L / F` is finite separable, since otherwise `[L : F]` vanishes in `F`. -/
 theorem exists_dlog_eq_finrank_nsmul {n : ℕ} {ω : ExteriorAlgebra F Ω[F⁄A]} {x : MilnorK L}
     (hx : x ∈ degree L n) (h : dlog A x = KaehlerDeRham.map (IsScalarTower.toAlgHom A F L) ω) :
     ∃ y ∈ degree F n, dlog A y = finrank F L • ω := by
@@ -501,22 +496,6 @@ end Norm
 
 variable (p : ℕ) [hp : Fact p.Prime] {A F : Type*} [CommRing A] [Field F] [CharP F p] [Algebra A F]
 
-omit [CharP F p] in
-/-- A prime-to-`p` closure `K` in a separably closed field of characteristic `p` contains a
-`(p - 1)`-th root of each of its elements. -/
-private theorem exists_pow_sub_one_eq_of_maximal_isPExtension {M : Type*} [Field M] [Algebra F M]
-    [IsSepClosed M] [CharP M p] {K : IntermediateField F M}
-    (hK : Maximal (fun K : IntermediateField F M ↦ IsPExtension {p}ᶜ F K) K) (c : K) :
-    ∃ d : K, d ^ (p - 1) = c := by
-  have hp1 : p - 1 ≠ 0 := Nat.sub_ne_zero_of_lt hp.out.one_lt
-  have hlt : p - 1 < p := Nat.sub_lt hp.out.pos one_pos
-  have : NeZero ((p - 1 : ℕ) : M) :=
-    ⟨fun h ↦ hp1 <| Nat.eq_zero_of_dvd_of_lt ((CharP.cast_eq_zero_iff M p _).1 h) hlt⟩
-  obtain ⟨z, hz⟩ := IsSepClosed.exists_pow_nat_eq (c : M) (p - 1)
-  exact ⟨⟨z, mem_of_maximal_isPExtension_of_aeval_eq_zero hK
-    (Polynomial.X_pow_sub_C_ne_zero (Nat.pos_of_ne_zero hp1) c)
-    (by rwa [Polynomial.natDegree_X_pow_sub_C]) (by simp [hz])⟩, Subtype.ext hz⟩
-
 /-- Every logarithmic form of a field is a differential symbol. -/
 private theorem exists_dlog_eq_of_mem_logarithmicForms {n : ℕ} {ω : ExteriorAlgebra F Ω[F⁄A]}
     (hω : ω ∈ KaehlerDeRham.logarithmicForms p A F n) : ∃ x ∈ degree F n, dlog A x = ω := by
@@ -527,8 +506,11 @@ private theorem exists_dlog_eq_of_mem_logarithmicForms {n : ℕ} {ω : ExteriorA
   obtain ⟨K, hK⟩ := exists_maximal_isPExtension {p}ᶜ F M
   have : CharP K p := charP_of_injective_algebraMap (algebraMap F K).injective p
   have : CharP M p := charP_of_injective_algebraMap (algebraMap F M).injective p
+  have hlt : p - 1 < p := Nat.sub_lt hp.out.pos one_pos
+  have : NeZero ((p - 1 : ℕ) : M) := .of_not_dvd M
+    (Nat.not_dvd_of_pos_of_lt (Nat.sub_pos_of_lt hp.out.one_lt) hlt)
   obtain ⟨x, hx, hxω⟩ := exists_dlog_eq_of_forall_exists_pow_eq p
-    (exists_pow_sub_one_eq_of_maximal_isPExtension p hK)
+    (exists_pow_eq_of_maximal_isPExtension hK hlt)
     (KaehlerDeRham.map_mem_logarithmicForms p (IsScalarTower.toAlgHom A F K) hω)
   -- The symbol over `K` is defined over a finite extension `E` of `F` of degree prime to `p`.
   have : Algebra.IsAlgebraic F K := hK.prop.isAlgebraic
@@ -537,11 +519,13 @@ private theorem exists_dlog_eq_of_mem_logarithmicForms {n : ℕ} {ω : ExteriorA
   have : FaithfulSMul E K :=
     (faithfulSMul_iff_algebraMap_injective E K).2 (algebraMap E K).injective
   have hyω : dlog A y = KaehlerDeRham.map (IsScalarTower.toAlgHom A F E) ω := by
-    apply KaehlerDeRham.map_toAlgHom_injective_of_formallyEtale (R := A) (A := E) (B := K)
+    apply KaehlerDeRham.map_toAlgHom_injective_of_formallySmooth (R := A) (A := E) (B := K)
     have hc : (IsScalarTower.toAlgHom A E K).comp (IsScalarTower.toAlgHom A F E) =
-        IsScalarTower.toAlgHom A F K := AlgHom.ext fun _ ↦ rfl
-    rw [← DGAlgHom.comp_apply, ← KaehlerDeRham.map_comp, hc, map_dlog]
-    exact hxω
+        IsScalarTower.toAlgHom A F K := by
+      ext c
+      simp [← IsScalarTower.algebraMap_apply F E K]
+    rw [← DGAlgHom.comp_apply, ← KaehlerDeRham.map_comp, hc, map_dlog, IsScalarTower.coe_toAlgHom,
+      hxω]
   obtain ⟨z, hz, hzω⟩ := exists_dlog_eq_finrank_nsmul hy hyω
   -- The degree `[E : F]` is invertible modulo `p`, and `p` kills all forms.
   obtain ⟨-, hdvd⟩ := (isPNumber_compl_singleton_iff hp.out).1 (hK.prop.isPNumber_finrank E)

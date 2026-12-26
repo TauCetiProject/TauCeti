@@ -60,7 +60,8 @@ For a basis indexed by any linear order, finite or not, the file also describes 
 by an arbitrary vector in coordinates (`Module.Basis.exteriorAlgebra_repr_ι_mul_eq_sum`), the span
 of the exterior basis vectors it involves (`Module.Basis.ι_mul_mem_span_exteriorAlgebra_image`), and
 its effect on leading terms for the colexicographic order on index sets
-(`Module.Basis.ι_mul_sub_smul_mem_span_exteriorAlgebra_image`).
+(`Module.Basis.ι_mul_sub_smul_mem_span_exteriorAlgebra_image`). Every nonzero element has a leading
+term for this order (`Module.Basis.exists_exteriorAlgebra_repr_ne_zero_and_forall_lt`).
 
 Coordinate vectors are what one differentiates: a differential form on `ℝⁿ` is a function with
 values in the coordinate space `Finset (Fin n) → ℝ`, a finite-dimensional normed space, and the
@@ -174,6 +175,16 @@ theorem ι_mul_sub_smul_mem_span_exteriorAlgebra_image {s : Finset I} {i : I} (h
   convert add_mem h₁ h₂ using 1
   rw [map_sub, sub_mul, mul_sub, sub_add_sub_cancel, LinearMap.map_smul, smul_mul_smul_comm,
     TauCeti.ExteriorAlgebra.ι_mul_basis, ite_eq_right hi]
+
+/-- **Existence of leading terms.** A nonzero element of the exterior algebra has a largest index,
+for the colexicographic order, at which its coordinate in `b.ExteriorAlgebra` is nonzero. -/
+theorem exists_exteriorAlgebra_repr_ne_zero_and_forall_lt {x : _root_.ExteriorAlgebra R M}
+    (hx : x ≠ 0) : ∃ s, b.ExteriorAlgebra.repr x s ≠ 0 ∧
+      ∀ t, toColex s < toColex t → b.ExteriorAlgebra.repr x t = 0 := by
+  obtain ⟨s, hs, hmax⟩ := Finset.exists_max_image (b.ExteriorAlgebra.repr x).support toColex
+    (Finsupp.support_nonempty_iff.2 (b.ExteriorAlgebra.repr.map_ne_zero_iff.2 hx))
+  exact ⟨s, Finsupp.mem_support_iff.1 hs, fun t ht ↦
+    Finsupp.notMem_support_iff.1 fun h ↦ (hmax t h).not_gt ht⟩
 
 end Repr
 

@@ -27,8 +27,8 @@ upper triangular for the colexicographic order on subsets
 
 When the index type is well-ordered, so is the set of its finite subsets with the colexicographic
 order: the indicator function embeds it into the finitely supported functions to `ℕ`. This allows
-inductions on leading terms in exterior algebras of infinite rank. Comparisons after
-inserting or exchanging an index, used in such inductions, are recorded as well.
+inductions on leading terms in exterior algebras of infinite rank. Comparisons after inserting an
+index, used in such inductions, are recorded as well.
 
 ## Main results
 
@@ -39,8 +39,6 @@ inserting or exchanging an index, used in such inductions, are recorded as well.
 * `Finset.Colex.toColex_insert_lt_toColex_insert`,
   `Finset.Colex.toColex_insert_lt_toColex_insert_of_lt`: strict comparisons after inserting the same
   index, or a smaller and a larger one.
-* `Finset.Colex.toColex_lt_toColex_erase_insert`: exchanging an element for a larger one gives a
-  larger set.
 -/
 
 public section
@@ -127,14 +125,5 @@ theorem toColex_insert_lt_toColex_insert_of_lt {s t : Finset ι} {i j : ι} (hji
   · have his : i ∉ s := fun his ↦ (hmax i his hi).not_gt hai
     exact toColex_lt_toColex_iff_exists_forall_lt.2 ⟨i, by simp, by simp [his, hji.ne'], by grind⟩
   · exact toColex_lt_toColex_iff_exists_forall_lt.2 ⟨a, by simp [hat], by grind, by grind⟩
-
-/-- Exchanging an element of `s` for a larger index outside `s` increases `s` in the colexicographic
-order. The statement does not need the erased index `i` to lie in `s`. -/
-theorem toColex_lt_toColex_erase_insert {s : Finset ι} {i j : ι} (hj : j ∉ s) (hij : i < j) :
-    toColex s < toColex ((insert j s).erase i) :=
-  toColex_lt_toColex_iff_exists_forall_lt.2 ⟨j, by simp [hij.ne'], hj, fun b hb hb' ↦ by
-    simp only [mem_erase, mem_insert, not_and, not_or] at hb'
-    by_contra h
-    exact (hb' (by rintro rfl; exact h hij)).2 hb⟩
 
 end Finset.Colex

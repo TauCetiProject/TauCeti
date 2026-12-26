@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.FieldTheory.PExtension.Basic
 import Mathlib.FieldTheory.Galois.Sylow
 import Mathlib.FieldTheory.PurelyInseparable.Basic
@@ -36,6 +37,8 @@ subextension of a prime-to-`p` closure has degree prime to `p` over `F`.
   finite extension of a prime-to-`p` closure inside `E` has `p`-power degree.
 * `TauCeti.mem_of_maximal_isPExtension_of_aeval_eq_zero`: a prime-to-`p` closure in `E` contains the
   roots in `E` of its nonzero polynomials of degree less than `p`.
+* `TauCeti.exists_pow_eq_of_maximal_isPExtension`: a prime-to-`p` closure in a separably closed
+  field contains `n`-th roots of its elements when `n < p` is nonzero in the field.
 * `TauCeti.maximal_isPExtension_compl_singleton_iff`: for a prime `p` and `E / F` normal, the
   prime-to-`p` closures are exactly the `{p}ᶜ`-subextensions all of whose finite extensions in `E`
   have `p`-power degree.
@@ -92,6 +95,17 @@ theorem mem_of_maximal_isPExtension_of_aeval_eq_zero {p : ℕ}
       ⟨finrank_pos, fun q _ hq ↦ ((Nat.le_of_dvd finrank_pos hq).trans_lt hlt).ne⟩
   obtain ⟨y, rfl⟩ := mem_bot.1 (adjoin_simple_eq_bot_iff.1 hbot)
   exact y.property
+
+/-- **Roots of order less than `p`.** If `K` is a prime-to-`p` closure of `F` in a separably closed
+field `E`, and `n < p` is nonzero in `E`, then every element of `K` has an `n`-th root in `K`. -/
+theorem exists_pow_eq_of_maximal_isPExtension [IsSepClosed E] {p n : ℕ} [NeZero (n : E)]
+    (hK : Maximal (fun M : IntermediateField F E ↦ IsPExtension {p}ᶜ F M) K) (hn : n < p) (c : K) :
+    ∃ d : K, d ^ n = c := by
+  obtain ⟨z, hz⟩ := IsSepClosed.exists_pow_nat_eq (c : E) n
+  have hzK : z ∈ K := mem_of_maximal_isPExtension_of_aeval_eq_zero hK
+    (Polynomial.X_pow_sub_C_ne_zero (NeZero.pos_of_neZero_natCast E) c)
+    (by rwa [Polynomial.natDegree_X_pow_sub_C]) (by simp [hz])
+  exact ⟨⟨z, hzK⟩, Subtype.ext (by simpa using hz)⟩
 
 end Maximal
 

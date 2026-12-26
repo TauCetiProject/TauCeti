@@ -47,11 +47,8 @@ variable {R S ι : Type*} [CommRing R] [CommRing S] [Algebra R S] [LinearOrder �
 /-- In a basis `db_i` of exact differentials, the products `db_{s₁} ∧ ⋯ ∧ db_{sₙ}` are closed. -/
 theorem extDeriv_basis (hB : ∀ i, D R S (b i) = B i) (s : Finset ι) :
     extDeriv R S (B.ExteriorAlgebra s) = 0 := by
-  rw [B.exteriorAlgebra_eq_prod_map_sort, ← (isDGAlgebra R S).mem_cycles]
-  refine Subalgebra.list_prod_mem _ fun ω hω ↦ ?_
-  simp only [List.mem_map] at hω
-  obtain ⟨_, ⟨j, -, rfl⟩, rfl⟩ := hω
-  simp [← hB]
+  rw [_root_.ExteriorAlgebra.basis_apply]
+  exact extDeriv_ιMulti_eq_zero _ fun i ↦ by simp [← hB]
 
 /-- **The exterior derivative in coordinates.** In a basis `db_i` of exact differentials with dual
 derivations `∂_i`, the coefficient of `dω` at `db_s` is `∑_{i ∈ s} ± ∂_i ω_{s \ {i}}`. The sign is
