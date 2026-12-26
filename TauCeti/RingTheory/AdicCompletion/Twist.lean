@@ -280,7 +280,9 @@ theorem completion_ringHom_ext_of_formallyUnramified [Algebra.FormallyUnramified
 
 /-- Let `S` be a formally smooth `A`-algebra and `T` an `n`-adically complete `A`-algebra. A
 `θ`-semilinear ring homomorphism `S →+* T ⧸ n` lifts to an `A`-algebra homomorphism from the
-completed twist of the completion of `S` to `T`. -/
+completed twist of the completion of `S` to `T`. As for formally smooth algebras in general, the
+lift is not unique; it is if `S` is also formally unramified
+(`TauCeti.AlgebraTwist.completion_ringHom_ext_of_formallyUnramified`). -/
 theorem exists_completion_algHom [Algebra A T] [Algebra.FormallySmooth A S]
     [IsAdicComplete (span {(n : T)}) T] (g : S →+* T ⧸ span {(n : T)})
     (hg : ∀ a, g (algebraMap A S a) = algebraMap A _ (θ a)) :

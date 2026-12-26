@@ -168,10 +168,6 @@ theorem Coeff.ringEquiv_symm_apply (c : Coeff φ) : (Coeff.ringEquiv φ).symm c 
 instance : Algebra k (Coeff φ) :=
   ((Coeff.ringEquiv φ : k →+* Coeff φ).comp φ).toAlgebra
 
-/-- For an endomorphism of a commutative ring, the coefficients are a commutative ring. -/
-instance {k : Type*} [CommRing k] (φ : k →+* k) : CommRing (Coeff φ) :=
-  { Algebra.semiringToRing k, (inferInstance : CommSemiring (Coeff φ)) with }
-
 /-- The scalar `λ` acts on the coefficients through `φ`: its image is `φ λ`. -/
 @[simp]
 theorem Coeff.algebraMap_apply (μ : k) : algebraMap k (Coeff φ) μ = Coeff.of (φ μ) :=
