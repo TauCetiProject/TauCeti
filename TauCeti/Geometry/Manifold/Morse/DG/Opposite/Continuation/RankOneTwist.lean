@@ -38,6 +38,8 @@ continuation map with coefficients in `𝓕 ⊗ L`.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `dgMorseComplexNegTwistedContinuationHom_def`: it is the continuation map of the twist by `L` of
+  the backward reading of `C`.
 * `dgMorseComplexTensorIso_hom_comp_dgMorseComplexNegTwistedContinuationHom`,
   `dgMorseComplexNegTwistedContinuationHom_comp_dgMorseComplexTensorIso_inv`: it is the continuation
   map with coefficients in `𝓕 ⊗ L`, through the isomorphisms `dgMorseComplexTensorIso`.
@@ -114,6 +116,19 @@ noncomputable def dgMorseComplexNegTwistedContinuationHom (𝓕 : DGLocalSystem.
     (fun x ↦ (hθ₁ (Set.equivOfEq criticalPoints_neg x) : θ (ContinuousMap.id M x) = y₀)) _
     ((hX₁.neg hf₁).continuationRankOneTwist (.id M) (hX₀.neg hf₀) (h₁.neg hf₁) (h₀.neg hf₀)
       hf₁.neg hf₀.neg _ _ _ _ _ _ L (hX₀.negMorseContinuationChainSystem hX₁ hf₀ hf₁ hc₀ hc₁ C)) 𝓕
+
+/-- The twisted backward continuation map is the continuation map of the twist by `L`
+(`continuationRankOneTwist`) of the backward reading of `C` (`negMorseContinuationChainSystem`). -/
+theorem dgMorseComplexNegTwistedContinuationHom_def (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    hX₀.dgMorseComplexNegTwistedContinuationHom hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ L
+        C 𝓕 =
+      (hX₁.neg hf₁).dgMorseComplexContinuationHom (.id M) (hX₀.neg hf₀) (h₁.neg hf₁) (h₀.neg hf₀)
+        hf₁.neg hf₀.neg _ _ _ _
+        (fun x ↦ (hθ₁ (Set.equivOfEq criticalPoints_neg x) : θ (ContinuousMap.id M x) = y₀)) _
+        ((hX₁.neg hf₁).continuationRankOneTwist (.id M) (hX₀.neg hf₀) (h₁.neg hf₁) (h₀.neg hf₀)
+          hf₁.neg hf₀.neg _ _ _ _ _ _ L
+          (hX₀.negMorseContinuationChainSystem hX₁ hf₀ hf₁ hc₀ hc₁ C)) 𝓕 :=
+  (rfl)
 
 /-- **The twisted backward continuation map is the continuation map with coefficients in `𝓕 ⊗ L`**,
 through the isomorphisms `dgMorseComplexTensorIso` which move the twist from the coefficients to

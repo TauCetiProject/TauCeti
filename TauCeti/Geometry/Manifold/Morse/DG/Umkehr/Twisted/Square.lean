@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.Opposite.Continuation.RankOneTwist
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Square
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted
+import TauCeti.Algebra.Homology.HomologicalComplex.HomologyMapComp
 
 /-!
 # Continuation naturality of twisted Umkehr maps
@@ -86,14 +87,6 @@ namespace IsAdaptedPseudoGradient
 section Transfer
 
 universe u v
-
-/-- Morphisms of complexes with the same map in homology still have the same map in homology after
-composing them with fixed morphisms on both sides. -/
-private theorem homologyMap_comp_comp_congr {R : Type*} [Ring R]
-    {K₁ K₂ K₃ K₄ : CochainComplex (ModuleCat R) ℤ} (a : K₁ ⟶ K₂) {p q : K₂ ⟶ K₃} (b : K₃ ⟶ K₄)
-    {k : ℤ} (h : homologyMap p k = homologyMap q k) :
-    homologyMap (a ≫ p ≫ b) k = homologyMap (a ≫ q ≫ b) k := by
-  simp only [homologyMap_comp, h]
 
 variable {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
