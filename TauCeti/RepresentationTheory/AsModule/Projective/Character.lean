@@ -14,6 +14,7 @@ import TauCeti.Algebra.MonoidAlgebra.LocalRing
 import TauCeti.Algebra.MonoidAlgebra.Projective.Trace
 import TauCeti.RepresentationTheory.AsModule.Projective
 import TauCeti.RepresentationTheory.OfModule
+import TauCeti.RingTheory.LocalRing.Basic
 import TauCeti.RingTheory.LocalRing.Module
 
 /-!
@@ -40,6 +41,8 @@ the `p`-singular elements and `|G|_p` divides `Φ(1)`.
   vanishes at the `p`-singular elements.
 * `Representation.card_dvd_finrank_of_isPGroup`: the order of a `p`-subgroup divides the rank.
 * `Representation.ordProj_card_dvd_finrank`: the `p`-part of `|G|` divides the rank.
+* `Representation.finrank_div_natCard_mem_range`: the rank divided by `|G|` comes from the local
+  coefficient ring.
 
 ## References
 
@@ -105,5 +108,28 @@ theorem ordProj_card_dvd_finrank (hp : ¬IsUnit (p : A)) :
   obtain ⟨P⟩ : Nonempty (Sylow p G) := inferInstance
   rw [← P.card_eq_multiplicity]
   exact ρ.card_dvd_finrank_of_isPGroup hp P.isPGroup
+
+/-- The degree of a projective representation divided by the group order comes from the
+coefficient ring, since the prime-to-`p` part of the group order is a unit there. -/
+theorem finrank_div_natCard_mem_range (K : Type*) [Field K] [Algebra A K]
+    [NeZero (Nat.card G : K)] (hp : ¬ IsUnit (p : A)) :
+    (Module.finrank A V : K) / (Nat.card G : K) ∈ Set.range (algebraMap A K) := by
+  obtain ⟨n, hn⟩ := ρ.ordProj_card_dvd_finrank hp
+  let m := ordCompl[p] (Nat.card G)
+  have hm : IsUnit (m : A) :=
+    (Fact.out : p.Prime).coprime_iff_not_dvd.mpr
+      (Nat.not_dvd_ordCompl Fact.out Nat.card_pos.ne') |>.symm.isUnit_natCast hp
+  let u := hm.unit
+  refine ⟨(↑u⁻¹ : A) * n, ?_⟩
+  have hmul : algebraMap A K (↑u⁻¹ : A) * (m : K) = 1 := by
+    rw [← map_natCast (algebraMap A K), ← map_mul, ← hm.unit_spec]
+    simp [u]
+  apply (eq_div_iff (NeZero.ne (Nat.card G : K))).2
+  have hcard : (Nat.card G : K) = (ordProj[p] (Nat.card G) : K) * (m : K) := by
+    simpa only [Nat.cast_mul, Nat.cast_pow] using
+      congrArg (Nat.cast : ℕ → K) (Nat.ordProj_mul_ordCompl_eq_self (Nat.card G) p).symm
+  rw [hcard, hn, map_mul, map_natCast, Nat.cast_mul]
+  push_cast
+  linear_combination ((n : K) * (ordProj[p] (Nat.card G) : K)) * hmul
 
 end Representation
