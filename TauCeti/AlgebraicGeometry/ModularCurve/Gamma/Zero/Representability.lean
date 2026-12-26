@@ -33,6 +33,11 @@ changes of `E` is the quotient by `(ℤ/Nℤ)ˣ` of the scheme of points of exac
 separably closed field in which `N` is invertible
 (`EllipticCurveGeom.natCard_isCyclicSubgroup`).
 
+The quotient is also one in the sense of Katz and Mazur
+(`ModuliProblem.gammaZeroKatzMazurQuotientData`): a morphism from `[Γ₁(N)]` to a relatively
+representable moduli problem which is invariant under the diamond operators factors uniquely through
+`[Γ₀(N)]` (`ModuliProblem.existsUnique_gammaOneToGammaZero_comp_eq`).
+
 It also follows that a cyclic subgroup of order `N` has a generator after a finite étale covering of
 the base (`ModuliProblem.exists_isFinite_etale_surjective_gammaOneToGammaZero`). So where `N` is
 invertible, the fppf-local generators in the definition of `[Γ₀(N)]` can be taken étale-locally, as
@@ -42,6 +47,8 @@ in the classical definition of a cyclic subgroup.
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaZeroRelRepData`: relative-representability data of
   `[Γ₀(N)]`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaZeroKatzMazurQuotientData`: `[Γ₀(N)]` is the
+  Katz–Mazur quotient of `[Γ₁(N)]` by the diamond operators.
 
 The map from the scheme of points of exact order `N` to the scheme of cyclic subgroups of order `N`
 is the morphism `ModuliProblem.RelRepData.mapRep` induced by `[Γ₁(N)] ⟶ [Γ₀(N)]`. It is finite,
@@ -175,6 +182,56 @@ instance surjective_mapRep_gammaOneToGammaZero_left (X : EllObj B) :
   (gammaOneRelRepData B N).surjective_mapRep_fppfQuotient_left _ X
 
 variable (B N) in
+/-- **`[Γ₀(N)] = [Γ₁(N)] / (ℤ/Nℤ)ˣ` as a Katz–Mazur quotient** (Katz–Mazur, 7.4.2): where `N` is
+invertible, `[Γ₀(N)]` is the quotient of `[Γ₁(N)]` by the diamond operators in the sense of
+`KatzMazurQuotientData`. -/
+noncomputable def gammaZeroKatzMazurQuotientData :
+    KatzMazurQuotientData (gammaOne B N) (gammaZero B N) (ZMod N)ˣ :=
+  have := (RelRepData.hasProperty_iff _).1 (hasProperty_etale_gammaOneRelRepData B N hN)
+  (isFppfQuotient_gammaOneToGammaZero B N hN).katzMazurQuotientData (gammaOneRelRepData B N)
+
+/-- The quotient morphism of `gammaZeroKatzMazurQuotientData` is `(E, P) ↦ (E, ⟨P⟩)`. -/
+@[simp]
+theorem gammaZeroKatzMazurQuotientData_q :
+    (gammaZeroKatzMazurQuotientData B N hN).q = gammaOneToGammaZero B N :=
+  have := (RelRepData.hasProperty_iff _).1 (hasProperty_etale_gammaOneRelRepData B N hN)
+  (isFppfQuotient_gammaOneToGammaZero B N hN).katzMazurQuotientData_q (gammaOneRelRepData B N)
+
+/-- The action of `gammaZeroKatzMazurQuotientData` is the one by diamond operators. -/
+@[simp]
+theorem gammaZeroKatzMazurQuotientData_act :
+    (gammaZeroKatzMazurQuotientData B N hN).act = gammaOneDiamond B N :=
+  have := (RelRepData.hasProperty_iff _).1 (hasProperty_etale_gammaOneRelRepData B N hN)
+  (isFppfQuotient_gammaOneToGammaZero B N hN).katzMazurQuotientData_act (gammaOneRelRepData B N)
+
+/-- The representing schemes of `[Γ₁(N)]` in `gammaZeroKatzMazurQuotientData` are the exact-order
+schemes. -/
+@[simp]
+theorem gammaZeroKatzMazurQuotientData_relRep :
+    (gammaZeroKatzMazurQuotientData B N hN).relRep = gammaOneRelRepData B N :=
+  have := (RelRepData.hasProperty_iff _).1 (hasProperty_etale_gammaOneRelRepData B N hN)
+  (isFppfQuotient_gammaOneToGammaZero B N hN).katzMazurQuotientData_relRep (gammaOneRelRepData B N)
+
+/-- The representing schemes of `[Γ₀(N)]` in `gammaZeroKatzMazurQuotientData` are those of
+`gammaZeroRelRepData`. -/
+@[simp]
+theorem gammaZeroKatzMazurQuotientData_relRep' :
+    (gammaZeroKatzMazurQuotientData B N hN).relRep' = gammaZeroRelRepData B N hN :=
+  have := (RelRepData.hasProperty_iff _).1 (hasProperty_etale_gammaOneRelRepData B N hN)
+  (isFppfQuotient_gammaOneToGammaZero B N hN).katzMazurQuotientData_relRep' (gammaOneRelRepData B N)
+
+include hN in
+/-- **The universal property of `[Γ₀(N)]` where `N` is invertible**: every morphism from `[Γ₁(N)]`
+to a relatively representable moduli problem which is invariant under the diamond operators factors
+uniquely through `(E, P) ↦ (E, ⟨P⟩)`. -/
+theorem existsUnique_gammaOneToGammaZero_comp_eq {P : ModuliProblem B} (D : P.RelRepData)
+    (φ : gammaOne B N ⟶ P) (hφ : ∀ a : (ZMod N)ˣ, gammaOneDiamondHom a ≫ φ = φ) :
+    ∃! χ : gammaZero B N ⟶ P, gammaOneToGammaZero B N ≫ χ = φ :=
+  have := (RelRepData.hasProperty_iff _).1 (hasProperty_etale_gammaOneRelRepData B N hN)
+  (isFppfQuotient_gammaOneToGammaZero B N hN).existsUnique_comp_eq (gammaOneRelRepData B N) D φ
+    fun a ↦ by simpa using hφ a
+
+variable (B N) in
 /-- **The moduli problem `[Γ₀(N)]` is finite over `Ell/B` where `N` is invertible.** -/
 theorem hasProperty_isFinite_gammaZeroRelRepData :
     (gammaZeroRelRepData B N hN).HasProperty @IsFinite :=
@@ -214,14 +271,17 @@ theorem finrank_gammaZero_rep_hom (D : (gammaZero B N).RelRepData) (X : EllObj B
 elliptic curve has a cyclic subgroup of order `N` over some covering of its base. -/
 theorem hasProperty_surjective_gammaZero (D : (gammaZero B N).RelRepData) :
     D.HasProperty @Surjective := by
-  refine D.hasProperty_surjective_iff.mpr fun X s ↦ ?_
+  refine D.hasProperty_iff.2 fun X ↦ ?_
+  have := D.hasProperty_iff.1
+    ((D.hasProperty_congr _ _).mpr (hasProperty_isFinite_gammaZeroRelRepData B N hN)) X
+  have := D.hasProperty_iff.1
+    ((D.hasProperty_congr _ _).mpr (hasProperty_etale_gammaZeroRelRepData B N hN)) X
+  -- the rank `ψ(N)` is positive
+  refine (Scheme.Hom.one_le_finrank_iff_surjective _).1 fun s ↦ ?_
   have hN0 : N ≠ 0 := fun h ↦ hN (X.structureMap s) (by simp [h])
-  refine ⟨Over.mk (X.base.fromSpecAlgebraicClosure s), ?_, (Nat.card_pos_iff.mp ?_).1⟩
-  · obtain ⟨p⟩ : Nonempty (Spec (.of (AlgebraicClosure (X.base.residueField s)))) := inferInstance
-    exact ⟨p, Scheme.fromSpecAlgebraicClosure_apply _ s p⟩
-  · have h := natCard_gammaZero_obj hN (X.base.fromSpecAlgebraicClosure s ≫ X.structureMap)
-      (X.curve.baseChange (X.base.fromSpecAlgebraicClosure s))
-    exact_mod_cast h.symm ▸ ArithmeticFunction.dedekindPsi_pos hN0
+  have h := ArithmeticFunction.dedekindPsi_pos hN0
+  rw [← finrank_gammaZero_rep_hom hN D X s] at h
+  exact_mod_cast h
 
 /-- **Cyclic subgroups have generators after a finite étale covering.** Where `N` is invertible,
 every cyclic subgroup of order `N` of an elliptic curve `E/S` is generated by a point of exact order
@@ -254,8 +314,8 @@ theorem EllipticCurveGeom.natCard_isCyclicSubgroup {K : Type u} [Field K] [IsSep
   have := D.hasProperty_iff.1 (ModuliProblem.hasProperty_etale_gammaZeroRelRepData _ N hN') X
   obtain ⟨p⟩ : Nonempty (Spec (.of K)) := inferInstance
   have e := ((ModuliProblem.gammaZero _ N).mapIso (EllObj.isoBaseChange (𝟙 X)).op).toEquiv
-  rw [← ModuliProblem.finrank_gammaZero_rep_hom hN' D X ((𝟙 X.base) p),
-    D.finrank_rep_hom_apply X (𝟙 X.base) p]
+  rw [← ModuliProblem.finrank_gammaZero_rep_hom hN' D X ((𝟙 X : X ⟶ X).base p),
+    D.finrank_rep_hom_apply X (𝟙 X : X ⟶ X).base p]
   exact_mod_cast Nat.card_congr ((ModuliProblem.gammaZeroEquiv X).symm.trans e.symm)
 
 end TauCeti.AlgebraicGeometry

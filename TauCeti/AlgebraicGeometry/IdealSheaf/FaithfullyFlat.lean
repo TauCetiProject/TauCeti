@@ -20,23 +20,23 @@ half of faithfully flat descent of closed subschemes, and it needs neither quasi
 nor any finiteness hypothesis on the ideal sheaves. It holds more generally for a jointly surjective
 family of flat morphisms (`ext_of_forall_exists_flat_comap_eq`).
 
-For the existence half let `J` be an ideal sheaf on `Y` whose closed subscheme `V(J)` is
-quasi-compact over `X`, which is automatic if `g` is quasi-compact. If the two inverse images of `J`
-on `Y ×_X Y` agree, then `J` is the inverse image of its schematic image in `X`, because schematic
-images commute with flat base change (`exists_comap_eq_iff_of_isPullback`). Here `g` need not be
-surjective.
-
 Equalities of closed subschemes after a flat surjective base change, which is how scheme-theoretic
 conditions such as Drinfeld level structures are stated, therefore already hold before it.
 
-These are the flat surjective cases of the corresponding statements for morphisms all of whose
-base changes are scheme-theoretically dominant
+The first two results are the flat surjective cases of the corresponding statements for morphisms
+all of whose base changes are scheme-theoretically dominant
 (`comap_le_comap_iff_of_universally_isSchemeTheoreticallyDominant` and
 `comap_injective_of_universally_isSchemeTheoreticallyDominant`, in
 `TauCeti.AlgebraicGeometry.IdealSheaf.SchemeTheoreticallyDominant`), which apply since flat
 surjective morphisms are universally scheme-theoretically dominant
 (`AlgebraicGeometry.IsSchemeTheoreticallyDominant.universally_of_flat_of_surjective`, in
 `TauCeti.AlgebraicGeometry.Morphisms.Flat.SchemeTheoreticallyDominant`).
+
+For the existence half let `J` be an ideal sheaf on `Y` whose closed subscheme `V(J)` is
+quasi-compact over `X`, which is automatic if `g` is quasi-compact. If the two inverse images of `J`
+on `Y ×_X Y` agree, then `J` is the inverse image of its schematic image in `X`, because schematic
+images commute with flat base change (`exists_comap_eq_iff_of_isPullback`). Here `g` need not be
+surjective.
 
 ## Main results
 

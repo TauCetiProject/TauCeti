@@ -62,6 +62,8 @@ With the finite limits, finite coproducts and direct summands of
 
 * `TauCeti.FiniteEtaleScheme.isColimitQuotientCocone F`: the relative invariant quotient is the
   quotient of `Y` by `G` in finite étale `S`-schemes.
+* `TauCeti.FiniteEtaleScheme.existsUnique_quotientπ_hom_left_comp_eq F`: every `G`-invariant
+  morphism from `Y` to a scheme factors uniquely through `Y / G`.
 * `TauCeti.FiniteEtaleScheme.exists_comp_map_eq_of_comp_quotientπ_eq F`: two points of `Y` with
   values in a field and the same image in `Y / G` differ by the action of an element of `G`
   (`CommMon.exists_comp_relativeSpecMap_eq`).
@@ -98,6 +100,11 @@ private lemma act_comp (g h : G) : act F g ≫ act F h = act F (h * g) := by
 private lemma act_one : act F 1 = 𝟙 _ :=
   -- In `SingleObj G`, the unit `1` is the identity of the single object.
   F.map_id _
+
+private lemma act_ι_app (s : Cocone F) (g : G) :
+    (act F g).hom.left ≫ (s.ι.app (SingleObj.star G)).hom.left =
+      (s.ι.app (SingleObj.star G)).hom.left := by
+  rw [← Over.comp_left, ← ObjectProperty.FullSubcategory.comp_hom, s.w]
 
 /-- Pullback of functions along the action map of `g ∈ G`. -/
 private noncomputable abbrev pullbackFunctions (g : G) :
@@ -267,6 +274,8 @@ instance surjective_quotientπ_hom_left : Surjective (quotientπ F).hom.left := 
       (CommMon.invariantSubalgebraPresheaf (functionAlgebraAction F)).relativeSpecπ) :=
     inferInstance
   rw [quotientπ_hom_left]
+  -- the target is still `(quotient F).obj.left`, which is the relative invariant quotient only by
+  -- definition of `quotient` (`quotient_obj`), so instance search does not find `h`
   exact h
 
 /-- **Points of the quotient are orbits.** Two morphisms from the spectrum of a field to `Y` with
@@ -338,19 +347,18 @@ noncomputable def quotientCocone : Cocone F where
     { app _ := quotientπ F
       naturality _ _ g := (map_quotientπ F g).trans (Category.comp_id _).symm }
 
-/-- A cocone over `F` induces a morphism out of the relative invariant quotient, on underlying
-schemes. -/
-private noncomputable abbrev descLeft (s : Cocone F) :
-    (CommMon.invariantSubalgebraPresheaf (functionAlgebraAction F)).relativeSpec ⟶
-      s.pt.obj.left :=
+/-- An invariant morphism from `Y` to a scheme induces a morphism out of the relative invariant
+quotient. -/
+private noncomputable abbrev descLeft {Z : Scheme.{u}}
+    (f : (F.obj (SingleObj.star G)).obj.left ⟶ Z) (hf : ∀ g : G, (act F g).hom.left ≫ f = f) :
+    (CommMon.invariantSubalgebraPresheaf (functionAlgebraAction F)).relativeSpec ⟶ Z :=
   CommMon.invariantQuotientDesc
-    ((F.obj (SingleObj.star G)).obj.hom.relativeSpecFunctionsToScheme ≫
-      (s.ι.app (SingleObj.star G)).hom.left) fun g ↦ by
-    rw [reassoc_of% relativeSpecMap_relativeSpecFunctionsToScheme F g, ← Over.comp_left,
-      ← ObjectProperty.FullSubcategory.comp_hom, s.w]
+    ((F.obj (SingleObj.star G)).obj.hom.relativeSpecFunctionsToScheme ≫ f) fun g ↦ by
+    rw [reassoc_of% relativeSpecMap_relativeSpecFunctionsToScheme F g, hf]
 
-private lemma quotientMap_descLeft (s : Cocone F) :
-    quotientMap F ≫ descLeft F s = (s.ι.app (SingleObj.star G)).hom.left := by
+private lemma quotientMap_descLeft {Z : Scheme.{u}}
+    (f : (F.obj (SingleObj.star G)).obj.left ⟶ Z) (hf : ∀ g : G, (act F g).hom.left ≫ f = f) :
+    quotientMap F ≫ descLeft F f hf = f := by
   rw [Category.assoc, CommMon.relativeSpecπ_invariantQuotientDesc, IsIso.inv_hom_id_assoc]
 
 /-- Morphisms out of the relative invariant quotient are determined by their composite with the
@@ -361,8 +369,19 @@ private lemma hom_ext_quotientMap {Z : Scheme.{u}}
   CommMon.invariantQuotient_hom_ext
     ((cancel_epi (inv _)).mp (by simpa only [Category.assoc] using e))
 
+/-- **The quotient map is the categorical quotient among all schemes.** Every `G`-invariant morphism
+from `Y` to a scheme factors uniquely through the quotient map `Y ⟶ Y / G`. -/
+theorem existsUnique_quotientπ_hom_left_comp_eq {Z : Scheme.{u}}
+    (f : (F.obj (SingleObj.star G)).obj.left ⟶ Z)
+    (hf : ∀ g : G, (F.map (X := SingleObj.star G) (Y := SingleObj.star G) g).hom.left ≫ f = f) :
+    ∃! f' : (quotient F).obj.left ⟶ Z, (quotientπ F).hom.left ≫ f' = f :=
+  -- the scheme underlying `quotient F` is the relative invariant quotient by definition
+  -- (`quotient_obj`), and the quotient map is `quotientMap F` (`quotientπ_hom_left`)
+  ⟨descLeft F f hf, quotientMap_descLeft F f hf, fun _ h ↦
+    hom_ext_quotientMap F (h.trans (quotientMap_descLeft F f hf).symm)⟩
+
 private lemma descLeft_comp_hom (s : Cocone F) :
-    descLeft F s ≫ s.pt.obj.hom =
+    descLeft F _ (act_ι_app F s) ≫ s.pt.obj.hom =
       (CommMon.invariantSubalgebraPresheaf (functionAlgebraAction F)).relativeSpecToBase :=
   hom_ext_quotientMap F (by
     rw [← Category.assoc, quotientMap_descLeft, quotientMap_relativeSpecToBase]
@@ -372,11 +391,12 @@ private lemma descLeft_comp_hom (s : Cocone F) :
 `G`-invariant morphism from `Y` to a finite étale `S`-scheme factors uniquely through the quotient
 map `Y ⟶ Y / G`. -/
 noncomputable def isColimitQuotientCocone : IsColimit (quotientCocone F) where
-  desc s := ObjectProperty.homMk (Over.homMk (descLeft F s) (descLeft_comp_hom F s))
-  fac s _ := ObjectProperty.hom_ext _ (Over.OverMorphism.ext (quotientMap_descLeft F s))
+  desc s := ObjectProperty.homMk (Over.homMk (descLeft F _ (act_ι_app F s)) (descLeft_comp_hom F s))
+  fac s _ := ObjectProperty.hom_ext _ (Over.OverMorphism.ext
+    (quotientMap_descLeft F _ (act_ι_app F s)))
   uniq s _ hm := ObjectProperty.hom_ext _ (Over.OverMorphism.ext (hom_ext_quotientMap F
     ((congrArg (fun f ↦ f.hom.left) (hm (SingleObj.star G))).trans
-      (quotientMap_descLeft F s).symm)))
+      (quotientMap_descLeft F _ (act_ι_app F s)).symm)))
 
 /-- A finite group action on a finite étale scheme has a quotient. -/
 instance hasColimit : HasColimit F :=

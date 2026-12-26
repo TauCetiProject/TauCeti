@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Quotient
-public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rep
+public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Basic
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Descent
 
 /-!
@@ -26,6 +26,11 @@ finite group (`ModuliProblem.RelRepData.fppfQuotient`). The action of `G` need n
 `𝒫`-structure after a finite étale covering of the base
 (`ModuliProblem.IsFppfQuotient.exists_isFinite_etale_surjective_app_eq`).
 
+On every representing scheme `ψ` is the categorical quotient by `G`. So `𝒬` is a Katz–Mazur quotient
+of `𝒫` (`ModuliProblem.IsFppfQuotient.katzMazurQuotientData`), and every `G`-invariant morphism from
+`𝒫` to a relatively representable moduli problem factors uniquely through `ψ`
+(`ModuliProblem.IsFppfQuotient.existsUnique_comp_eq`).
+
 Here the moduli problem `𝒬` is given, and the conditions on `ψ` show that it is represented by
 quotients. For a free action on a moduli problem which is affine over `Ell/B`, the file
 `TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Free` constructs a quotient from the
@@ -39,6 +44,8 @@ action alone.
   the finite étale schemes representing a moduli problem.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.fppfQuotient`: the fppf quotient is
   represented by the quotients of the representing schemes.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.IsFppfQuotient.katzMazurQuotientData`: the fppf quotient
+  is a Katz–Mazur quotient.
 
 The projection from `𝒫_{E/S}` to its quotient is the morphism `RelRepData.mapRep` induced by `ψ`. It
 is the quotient map `FiniteEtaleScheme.quotientπ`
@@ -94,14 +101,9 @@ action of `G` on `𝒫` induces an action on the finite étale `S`-scheme `𝒫_
 -- exposed because the statement of `finiteEtaleAction_map_hom` identifies the object with `D.rep X`
 @[expose]
 noncomputable def finiteEtaleAction (X : EllObj B) : SingleObj G ⥤ FiniteEtaleScheme X.base :=
-  SingleObj.functor (X := FiniteEtaleScheme.ofOver (D.rep X))
-    { toFun g := .of (ObjectProperty.homMk (D.repAction ρ X g).asIso.hom)
-      map_one' := by
-        ext1
-        exact ObjectProperty.hom_ext _ (by simp)
-      map_mul' g h := by
-        ext1
-        exact ObjectProperty.hom_ext _ (by simp) }
+  SingleObj.functor (((ObjectProperty.fullyFaithfulι _).mulEquivEnd
+    (FiniteEtaleScheme.ofOver (D.rep X))).symm.toMonoidHom.comp
+      ((Aut.toEnd (X := D.rep X)).comp (D.repAction ρ X)))
 
 /-- The scheme on which `finiteEtaleAction` acts is the representing scheme. -/
 @[simp]
@@ -182,6 +184,9 @@ theorem fppfQuotient_rep (h : IsFppfQuotient ρ ψ) (X : EllObj B) :
     (D.fppfQuotient h).rep X = (FiniteEtaleScheme.quotient (D.finiteEtaleAction ρ X)).obj :=
   (rfl)
 
+/-- The form of `mapRep_fppfQuotient_comp_eqToHom` used in this file, without the identity morphism
+`eqToHom`. The two sides have the same target only by definition of `fppfQuotient`
+(`fppfQuotient_rep`), so that this is not a public statement. -/
 private theorem mapRep_fppfQuotient (h : IsFppfQuotient ρ ψ) (X : EllObj B) :
     D.mapRep (D.fppfQuotient h) ψ X = (FiniteEtaleScheme.quotientπ (D.finiteEtaleAction ρ X)).hom :=
   ((D.fppfQuotient h).representableBy X).homEquiv.injective <|
@@ -211,6 +216,19 @@ instance surjective_mapRep_fppfQuotient_left (h : IsFppfQuotient ρ ψ) (X : Ell
   rw [mapRep_fppfQuotient]
   exact FiniteEtaleScheme.surjective_quotientπ_hom_left _
 
+/-- **The fppf quotient is computed on every representing scheme**: for every object `X = (E/S)` of
+`Ell/B`, the morphism `𝒫_{E/S} ⟶ 𝒬_{E/S}` is the categorical quotient by `G` in schemes. -/
+theorem isCategoricalQuotient_mapRep_fppfQuotient (h : IsFppfQuotient ρ ψ) (X : EllObj B) :
+    CategoryTheory.IsCategoricalQuotient (D.schemeAction ρ X)
+      (D.mapRep (D.fppfQuotient h) ψ X).left :=
+  .of_existsUnique_comp_eq
+    (fun g ↦ schemeAction_asIso_hom_comp_mapRep_left (h.comp_eq g) X) fun Z f hf ↦ by
+      rw [mapRep_fppfQuotient]
+      refine FiniteEtaleScheme.existsUnique_quotientπ_hom_left_comp_eq (D.finiteEtaleAction ρ X) f
+        fun g ↦ ?_
+      rw [finiteEtaleAction_map_hom, ← schemeAction_asIso_hom]
+      exact hf g
+
 /-- The fppf quotient of a finite étale moduli problem by a finite group is finite over `Ell/B`. -/
 theorem hasProperty_isFinite_fppfQuotient (h : IsFppfQuotient ρ ψ) :
     (D.fppfQuotient h).HasProperty @IsFinite :=
@@ -227,12 +245,56 @@ theorem hasProperty_etale_fppfQuotient (h : IsFppfQuotient ρ ψ) :
 
 end RelRepData
 
+namespace IsFppfQuotient
+
+variable [Finite G] {ρ : G →* Aut P} {ψ : P ⟶ Q} (h : IsFppfQuotient ρ ψ) (D : P.RelRepData)
+  [∀ X, IsFinite (D.rep X).hom] [∀ X, Etale (D.rep X).hom]
+
+/-- **The fppf quotient of a finite étale moduli problem by a finite group is a Katz–Mazur
+quotient**: `𝒬` is the quotient of `𝒫` by `G` in the sense of `KatzMazurQuotientData`. -/
+noncomputable def katzMazurQuotientData : KatzMazurQuotientData P Q G where
+  q := ψ
+  act := ρ
+  relRep := D
+  relRep' := D.fppfQuotient h
+  act_asIso_hom_comp_q := h.comp_eq
+  isCategoricalQuotient_of_representableBy _ U _ _ _ _ :=
+    D.isCategoricalQuotient_mapRep_fppfQuotient h U
+
+-- The next four lemmas are not generated by `simps`, which needs an exposed definition.
+/-- The quotient morphism of `katzMazurQuotientData` is `ψ`. -/
+@[simp]
+theorem katzMazurQuotientData_q : (h.katzMazurQuotientData D).q = ψ :=
+  (rfl)
+
+/-- The action of `katzMazurQuotientData` is the given one. -/
+@[simp]
+theorem katzMazurQuotientData_act : (h.katzMazurQuotientData D).act = ρ :=
+  (rfl)
+
+/-- The representing schemes of `𝒫` in `katzMazurQuotientData` are the given ones. -/
+@[simp]
+theorem katzMazurQuotientData_relRep : (h.katzMazurQuotientData D).relRep = D :=
+  (rfl)
+
+/-- The representing schemes of `𝒬` in `katzMazurQuotientData` are the quotients. -/
+@[simp]
+theorem katzMazurQuotientData_relRep' : (h.katzMazurQuotientData D).relRep' = D.fppfQuotient h :=
+  (rfl)
+
+include h D in
+/-- **The universal property of the fppf quotient**: every `G`-invariant morphism from `𝒫` to a
+relatively representable moduli problem factors uniquely through `ψ : 𝒫 ⟶ 𝒬`. -/
+theorem existsUnique_comp_eq {P'' : ModuliProblem B} (D'' : P''.RelRepData) (φ : P ⟶ P'')
+    (hφ : ∀ g : G, (ρ g).asIso.hom ≫ φ = φ) : ∃! χ : Q ⟶ P'', ψ ≫ χ = φ :=
+  existsUnique_comp_eq_of_isCategoricalQuotient_mapRep
+    (D.isCategoricalQuotient_mapRep_fppfQuotient h) D'' φ hφ
+
+include h D in
 /-- **Structures of the quotient lift after a finite étale covering.** If `𝒬` is the fppf quotient
 of a finite étale moduli problem `𝒫` by a finite group, every `𝒬`-structure on `(E/S)` is the image
 of a `𝒫`-structure after base change along a finite étale surjective morphism to `S`. -/
-theorem IsFppfQuotient.exists_isFinite_etale_surjective_app_eq [Finite G] {ρ : G →* Aut P}
-    {ψ : P ⟶ Q} (h : IsFppfQuotient ρ ψ) (D : P.RelRepData) [∀ X, IsFinite (D.rep X).hom]
-    [∀ X, Etale (D.rep X).hom] {X : EllObj B} (q : Q.obj (op X)) :
+theorem exists_isFinite_etale_surjective_app_eq {X : EllObj B} (q : Q.obj (op X)) :
     ∃ (Y : EllObj B) (f : Y ⟶ X), IsFinite f.base ∧ Etale f.base ∧ Surjective f.base ∧
       ∃ p : P.obj (op Y), ψ.app _ p = Q.map f.op q := by
   let R := (D.fppfQuotient h).representableBy X
@@ -241,11 +303,11 @@ theorem IsFppfQuotient.exists_isFinite_etale_surjective_app_eq [Finite G] {ρ : 
   let z : Over.mk (𝟙 X.base) ⟶ (D.fppfQuotient h).rep X :=
     R.homEquiv.symm (Q.map (X.baseChangeFunctorHom (Over.mk (𝟙 X.base))).op q)
   let T : Over X.base := Over.mk (pullback.fst z.left π.left)
-  let a : T ⟶ Over.mk (𝟙 X.base) := Over.homMk (pullback.fst z.left π.left) (Category.comp_id _)
+  let a : T ⟶ Over.mk (𝟙 X.base) := Over.homMk (pullback.fst z.left π.left) (by simp [T])
   have hz : z.left ≫ ((D.fppfQuotient h).rep X).hom = 𝟙 X.base := Over.w z
   let b : T ⟶ D.rep X := Over.homMk (pullback.snd z.left π.left) (by
     rw [← Over.w π, ← pullback.condition_assoc, hz]
-    exact Category.comp_id _)
+    simp [T])
   have hab : b ≫ π = a ≫ z := Over.OverMorphism.ext pullback.condition.symm
   have hb : (X.baseChangeFunctorHom T).base = pullback.fst z.left π.left :=
     X.baseChangeFunctorHom_base T
@@ -259,5 +321,7 @@ theorem IsFppfQuotient.exists_isFinite_etale_surjective_app_eq [Finite G] {ρ : 
       Functor.map_comp_apply]
     -- `X.baseChangeFunctor.op.map a.op` is `(X.baseChangeFunctor.map a).op` by definition of `op`
     exact congrArg (Q.map (X.baseChangeFunctor.map a).op) (R.homEquiv.apply_symm_apply _)
+
+end IsFppfQuotient
 
 end TauCeti.AlgebraicGeometry.ModuliProblem
