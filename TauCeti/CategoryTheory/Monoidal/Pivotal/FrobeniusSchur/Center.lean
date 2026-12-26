@@ -18,7 +18,7 @@ Schauenburg define an operator `E_{X,V}^{(m,l)}` on `X.1 ⟶ V^⊗m`. For `l ≥
 `V^⊗m ⊗ V^⊗l` as `V^⊗l ⊗ V^⊗m`. For `l < 0` it leads a strand `V^⊗(-l)` around `X` in the other
 direction. This is `CategoryTheory.Center.frobeniusSchurRotate X V m l`. No power of a rotation
 enters the definition; that `E^{(m,l)}` is the `l`-th power of `E^{(m,1)}` for `l ≥ 0` is
-`CategoryTheory.Center.frobeniusSchurEnd_natCast`.
+`CategoryTheory.Center.frobeniusSchurEnd_index_natCast`.
 
 The operators satisfy `E^{(m,k+l)} = E^{(m,k)} E^{(m,l)}` if `k l ≥ 0` or `m ≠ 0`, and
 `E^{(m,m+l)}(f) = E^{(m,l)}(f) ∘ θ_X⁻¹`. Consequently `E^{(m,mN)} = id` if `θ_X^N = id`. For `X`
@@ -66,7 +66,7 @@ constructed here.
 * `CategoryTheory.Center.frobeniusSchurRotate_unit`: the comparison with
   `TauCeti.frobeniusSchurRotate`;
 * `CategoryTheory.Center.frobeniusSchurEnd`: the operator as a linear endomorphism, with
-  `CategoryTheory.Center.frobeniusSchurEnd_natCast`: it is a power of `E^{(m,1)}` for `l ≥ 0`;
+  `CategoryTheory.Center.frobeniusSchurEnd_index_natCast`: it is a power of `E^{(m,1)}` for `l ≥ 0`;
 * `CategoryTheory.Center.frobeniusSchurIndicator`: the generalized indicator `ν_{m,l}^X(V)`.
 
 ## References
@@ -97,7 +97,7 @@ noncomputable def frobeniusSchurRotate (m : ℕ) :
     coencircle X (tensorPow V (l + 1) ◁ f ≫ (tensorPowAddCommIso V (l + 1) m).hom)
 
 /-- The defining formula of `E^{(m,l)}` for `l ≥ 0`. -/
-theorem frobeniusSchurRotate_natCast (m l : ℕ) (f : X.1 ⟶ tensorPow V m) :
+theorem frobeniusSchurRotate_index_natCast (m l : ℕ) (f : X.1 ⟶ tensorPow V m) :
     frobeniusSchurRotate X V m l f =
       encircle X (f ▷ tensorPow V l ≫ (tensorPowAddCommIso V m l).hom) :=
   (rfl)
@@ -106,12 +106,12 @@ theorem frobeniusSchurRotate_natCast (m l : ℕ) (f : X.1 ⟶ tensorPow V m) :
 @[simp]
 theorem frobeniusSchurRotate_index_zero (m : ℕ) (f : X.1 ⟶ tensorPow V m) :
     frobeniusSchurRotate X V m 0 f = f := by
-  rw [← Nat.cast_zero, frobeniusSchurRotate_natCast, encircle_unit,
+  rw [← Nat.cast_zero, frobeniusSchurRotate_index_natCast, encircle_unit,
     tensorPowAddCommIso_zero_right_hom]
   simp
 
 /-- The formula of `E^{(m,-l)}` for `l ≥ 0`. -/
-theorem frobeniusSchurRotate_neg_natCast (m l : ℕ) (f : X.1 ⟶ tensorPow V m) :
+theorem frobeniusSchurRotate_index_neg_natCast (m l : ℕ) (f : X.1 ⟶ tensorPow V m) :
     frobeniusSchurRotate X V m (-l) f =
       coencircle X (tensorPow V l ◁ f ≫ (tensorPowAddCommIso V l m).hom) := by
   cases l with
@@ -127,9 +127,9 @@ theorem frobeniusSchurRotate_f_comp {Z : Center C} (a : Z ⟶ X) (m : ℕ) (l : 
     (f : X.1 ⟶ tensorPow V m) :
     frobeniusSchurRotate Z V m l (a.f ≫ f) = a.f ≫ frobeniusSchurRotate X V m l f := by
   obtain ⟨l, rfl | rfl⟩ := l.eq_nat_or_neg
-  · rw [frobeniusSchurRotate_natCast, frobeniusSchurRotate_natCast,
+  · rw [frobeniusSchurRotate_index_natCast, frobeniusSchurRotate_index_natCast,
       ← encircle_f_whiskerRight_comp, comp_whiskerRight, Category.assoc]
-  · rw [frobeniusSchurRotate_neg_natCast, frobeniusSchurRotate_neg_natCast,
+  · rw [frobeniusSchurRotate_index_neg_natCast, frobeniusSchurRotate_index_neg_natCast,
       ← coencircle_whiskerLeft_f_comp, MonoidalCategory.whiskerLeft_comp, Category.assoc]
 
 /-- `E_{X,V}^{(m,l)}` is natural in `V` for isomorphisms, for every `m`. For `m ≠ 0` it is natural
@@ -156,7 +156,7 @@ theorem frobeniusSchurRotate_comp_tensorPowMapIso_hom {V W : C} (e : V ≅ W) (m
             (tensorPowAddCommIso W m l).hom) ≫ a.inv ▷ tensorPow W m := by
           simp only [g, comp_whiskerRight, Category.assoc, whisker_exchange_assoc]
         _ = _ := by rw [hn]; simp only [Category.assoc, hom_inv_whiskerRight, Category.comp_id]
-    rw [frobeniusSchurRotate_natCast, frobeniusSchurRotate_natCast, ← hW,
+    rw [frobeniusSchurRotate_index_natCast, frobeniusSchurRotate_index_natCast, ← hW,
       encircle_comp_whiskerRight, hV, encircle_comp_whiskerLeft]
   · let a := tensorPowMapIso e l
     -- The encircled morphism for `W`, with the strand `W^⊗l` at its end replaced by `V^⊗l`.
@@ -175,33 +175,33 @@ theorem frobeniusSchurRotate_comp_tensorPowMapIso_hom {V W : C} (e : V ≅ W) (m
           simp only [g, MonoidalCategory.whiskerLeft_comp, Category.assoc,
             ← whisker_exchange_assoc]
         _ = _ := by rw [hn]; simp only [Category.assoc, whiskerLeft_hom_inv, Category.comp_id]
-    rw [frobeniusSchurRotate_neg_natCast, frobeniusSchurRotate_neg_natCast, ← hW,
+    rw [frobeniusSchurRotate_index_neg_natCast, frobeniusSchurRotate_index_neg_natCast, ← hW,
       coencircle_comp_whiskerLeft, hV, coencircle_comp_whiskerRight]
 
 /-- Additivity of `E^{(m,l)}` for nonnegative `l`. -/
-private theorem frobeniusSchurRotate_natCast_add (m a b : ℕ) (f : X.1 ⟶ tensorPow V m) :
+private theorem frobeniusSchurRotate_index_natCast_add (m a b : ℕ) (f : X.1 ⟶ tensorPow V m) :
     frobeniusSchurRotate X V m (b + a : ℕ) f =
       frobeniusSchurRotate X V m b (frobeniusSchurRotate X V m a f) := by
   let e := tensorPowAddIso V a b
   have h := encircle_comp_whiskerRight X e.hom
     (f ▷ tensorPow V (b + a) ≫ (tensorPowAddCommIso V m (b + a)).hom ≫ e.inv ▷ tensorPow V m)
   simp only [Category.assoc, inv_hom_whiskerRight, Category.comp_id] at h
-  rw [frobeniusSchurRotate_natCast, frobeniusSchurRotate_natCast, frobeniusSchurRotate_natCast,
-    ← encircle_tensor, h, whisker_exchange_assoc,
+  rw [frobeniusSchurRotate_index_natCast, frobeniusSchurRotate_index_natCast,
+    frobeniusSchurRotate_index_natCast, ← encircle_tensor, h, whisker_exchange_assoc,
     whiskerLeft_tensorPowAddIso_hom_comp_tensorPowAddCommIso_hom_assoc, hom_inv_whiskerRight]
   congr 1
   monoidal
 
 /-- Additivity of `E^{(m,l)}` for nonpositive `l`. -/
-private theorem frobeniusSchurRotate_neg_natCast_add (m a b : ℕ) (f : X.1 ⟶ tensorPow V m) :
+private theorem frobeniusSchurRotate_index_neg_natCast_add (m a b : ℕ) (f : X.1 ⟶ tensorPow V m) :
     frobeniusSchurRotate X V m (-(b + a : ℕ)) f =
       frobeniusSchurRotate X V m (-a) (frobeniusSchurRotate X V m (-b) f) := by
   let e := tensorPowAddIso V a b
   have h := coencircle_comp_whiskerLeft X e.hom
     (tensorPow V (b + a) ◁ f ≫ (tensorPowAddCommIso V (b + a) m).hom ≫ tensorPow V m ◁ e.inv)
   simp only [Category.assoc, whiskerLeft_inv_hom, Category.comp_id] at h
-  rw [frobeniusSchurRotate_neg_natCast, frobeniusSchurRotate_neg_natCast,
-    frobeniusSchurRotate_neg_natCast, ← coencircle_tensor, h, ← whisker_exchange_assoc,
+  rw [frobeniusSchurRotate_index_neg_natCast, frobeniusSchurRotate_index_neg_natCast,
+    frobeniusSchurRotate_index_neg_natCast, ← coencircle_tensor, h, ← whisker_exchange_assoc,
     tensorPowAddIso_hom_whiskerRight_comp_tensorPowAddCommIso_hom_assoc, whiskerLeft_hom_inv]
   congr 1
   monoidal
@@ -215,10 +215,10 @@ theorem frobeniusSchurRotate_index_add_of_mul_nonneg (m : ℕ) {k l : ℤ} (h : 
   rcases mul_nonneg_iff.1 h with ⟨hk, hl⟩ | ⟨hk, hl⟩
   · lift k to ℕ using hk
     lift l to ℕ using hl
-    exact_mod_cast frobeniusSchurRotate_natCast_add X V m l k f
+    exact_mod_cast frobeniusSchurRotate_index_natCast_add X V m l k f
   · obtain ⟨k, rfl⟩ := Int.exists_eq_neg_ofNat hk
     obtain ⟨l, rfl⟩ := Int.exists_eq_neg_ofNat hl
-    rw [← frobeniusSchurRotate_neg_natCast_add]
+    rw [← frobeniusSchurRotate_index_neg_natCast_add]
     congr 1
     push_cast
     ring
@@ -236,7 +236,7 @@ theorem frobeniusSchurRotate_succ_one (n : ℕ) (f : X.1 ⟶ tensorPow V (n + 1)
       (f ▷ V ≫ (α_ V (tensorPow V n) V).hom) ≫ V ◁ (tensorPowSuccIso V n).hom := by
     simp only [g, Category.assoc]
     rw [whiskerLeft_rightUnitor_inv_comp_tensorPowAddCommIso_one_hom]
-  have h := frobeniusSchurRotate_natCast X V (n + 1) 1 f
+  have h := frobeniusSchurRotate_index_natCast X V (n + 1) 1 f
   rw [Nat.cast_one] at h
   rw [h, ← h₁, ← encircle_comp_whiskerRight, h₂, encircle_comp_whiskerLeft, rotate_def]
 
@@ -253,7 +253,7 @@ theorem frobeniusSchurRotate_succ_neg_one (n : ℕ) (f : X.1 ⟶ tensorPow V (n 
       V ◁ (f ≫ (tensorPowSuccIso V n).inv) ≫ (α_ V (tensorPow V n) V).inv := by
     simp only [g, Category.assoc, MonoidalCategory.whiskerLeft_comp]
     rw [rightUnitor_inv_whiskerRight_comp_tensorPowAddCommIso_one_hom]
-  have h := frobeniusSchurRotate_neg_natCast X V (n + 1) 1 f
+  have h := frobeniusSchurRotate_index_neg_natCast X V (n + 1) 1 f
   rw [Nat.cast_one] at h
   rw [h, ← h₁, ← coencircle_comp_whiskerLeft, h₂, rotateInv_def]
 
@@ -353,15 +353,15 @@ end NeZero
 theorem frobeniusSchurRotate_self (m : ℕ) (f : X.1 ⟶ tensorPow V m) :
     frobeniusSchurRotate X V m m f =
       ((balancedOfBraidedPivotal (Center C)).twist.inv.app X).f ≫ f := by
-  rw [frobeniusSchurRotate_natCast, tensorPowAddCommIso_self, Iso.refl_hom, Category.comp_id,
+  rw [frobeniusSchurRotate_index_natCast, tensorPowAddCommIso_self, Iso.refl_hom, Category.comp_id,
     encircle_whiskerRight]
 
 /-- The `m`-th rotation in the other direction is the twist: `E^{(m,-m)}(f) = f ∘ θ_X`. -/
 theorem frobeniusSchurRotate_neg_self (m : ℕ) (f : X.1 ⟶ tensorPow V m) :
     frobeniusSchurRotate X V m (-m) f =
       ((balancedOfBraidedPivotal (Center C)).twist.hom.app X).f ≫ f := by
-  rw [frobeniusSchurRotate_neg_natCast, tensorPowAddCommIso_self, Iso.refl_hom, Category.comp_id,
-    coencircle_whiskerLeft]
+  rw [frobeniusSchurRotate_index_neg_natCast, tensorPowAddCommIso_self, Iso.refl_hom,
+    Category.comp_id, coencircle_whiskerLeft]
 
 /-- **Ng–Schauenburg**: `E^{(m,m+l)}(f) = E^{(m,l)}(f) ∘ θ_X⁻¹`. -/
 theorem frobeniusSchurRotate_self_add (m : ℕ) (l : ℤ) (f : X.1 ⟶ tensorPow V m) :
@@ -434,8 +434,8 @@ theorem frobeniusSchurRotate_add (m : ℕ) (l : ℤ) (f g : X.1 ⟶ tensorPow V 
     frobeniusSchurRotate X V m l (f + g) =
       frobeniusSchurRotate X V m l f + frobeniusSchurRotate X V m l g := by
   obtain ⟨l, rfl | rfl⟩ := l.eq_nat_or_neg
-  · simp [frobeniusSchurRotate_natCast]
-  · simp [frobeniusSchurRotate_neg_natCast]
+  · simp [frobeniusSchurRotate_index_natCast]
+  · simp [frobeniusSchurRotate_index_neg_natCast]
 
 /-- `E_{X,V}^{(m,l)}` is `k`-linear. -/
 @[simp]
@@ -443,8 +443,8 @@ theorem frobeniusSchurRotate_smul {k : Type*} [Semiring k] [Linear k C] [Monoida
     (m : ℕ) (l : ℤ) (c : k) (f : X.1 ⟶ tensorPow V m) :
     frobeniusSchurRotate X V m l (c • f) = c • frobeniusSchurRotate X V m l f := by
   obtain ⟨l, rfl | rfl⟩ := l.eq_nat_or_neg
-  · simp [frobeniusSchurRotate_natCast]
-  · simp [frobeniusSchurRotate_neg_natCast]
+  · simp [frobeniusSchurRotate_index_natCast]
+  · simp [frobeniusSchurRotate_index_neg_natCast]
 
 variable (k : Type*)
 
@@ -484,7 +484,7 @@ theorem isUnit_frobeniusSchurEnd (m : ℕ) [NeZero m] (l : ℤ) :
 
 /-- `E^{(m,l)}` is the `l`-th power of `E^{(m,1)}`, for a natural number `l`. This includes the
 case `m = 0`. -/
-theorem frobeniusSchurEnd_natCast (m l : ℕ) :
+theorem frobeniusSchurEnd_index_natCast (m l : ℕ) :
     frobeniusSchurEnd X V k m l = frobeniusSchurEnd X V k m 1 ^ l := by
   induction l with
   | zero => simp
@@ -498,7 +498,7 @@ theorem frobeniusSchurEnd_natCast (m l : ℕ) :
 theorem frobeniusSchurEnd_one_pow_mul_eq_one_of_pow_eq_one (m : ℕ) {N : ℕ}
     (h : (Aut.of ((balancedOfBraidedPivotal (Center C)).twist.app X) : Aut X) ^ N = 1) :
     frobeniusSchurEnd X V k m 1 ^ (m * N) = 1 := by
-  rw [← frobeniusSchurEnd_natCast]
+  rw [← frobeniusSchurEnd_index_natCast]
   ext f
   simpa using frobeniusSchurRotate_mul_eq_self_of_pow_eq_one X V m h f
 
