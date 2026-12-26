@@ -23,6 +23,9 @@ essentially surjective and `f` is full, `F` preserves and reflects strongly cart
 
 Being cocartesian over a morphism `u` of the base is unchanged by composing `u` with an equality of
 objects (`isCocartesian_eqToHom_comp_iff`).
+
+If `ψ` is strongly cartesian over its image, a factorization of `p.map φ` through `p.map ψ` lifts to
+a factorization of `φ` through `ψ` (`IsStronglyCartesian.exists_map_eq_comp_eq`).
 -/
 
 public section
@@ -40,6 +43,15 @@ lemma isCocartesian_eqToHom_comp_iff {R' R S : 𝒮} {a b : 𝒳} (h : R' = R) (
     IsCocartesian p (eqToHom h ≫ u) φ ↔ IsCocartesian p u φ := by
   subst h
   simp
+
+variable (p) in
+/-- If `ψ` is strongly cartesian over its image, a factorization of `p.map φ` through `p.map ψ`
+lifts to a factorization of `φ` through `ψ`. -/
+lemma IsStronglyCartesian.exists_map_eq_comp_eq {x y z : 𝒳} (φ : x ⟶ z) (ψ : y ⟶ z)
+    [p.IsStronglyCartesian (p.map ψ) ψ] (g : p.obj x ⟶ p.obj y) (h : g ≫ p.map ψ = p.map φ) :
+    ∃ χ : x ⟶ y, p.map χ = g ∧ χ ≫ ψ = φ :=
+  ⟨IsStronglyCartesian.map p (p.map ψ) ψ h.symm φ,
+    (IsHomLift.eq_of_isHomLift p g _).symm, IsStronglyCartesian.fac p (p.map ψ) ψ h.symm φ⟩
 
 /-- When `F` and `f` are faithful and `F` is full, a commuting square reflects cartesian
 morphisms. -/
