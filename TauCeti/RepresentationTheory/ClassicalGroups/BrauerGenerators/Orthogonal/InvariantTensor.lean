@@ -188,14 +188,11 @@ theorem repr_boundaryTensorEquiv (f : Module.End R (⨂[R] _ : Fin k, Fin n → 
 
 /-- The coordinates of a boundary tensor after applying a matrix in every slot. -/
 private theorem repr_piTensorProductMap (A : Matrix (Fin n) (Fin n) R)
-    (x : ⨂[R] _ : Fin k ⊕ Fin k, Fin n → R) (ℓ : Fin k ⊕ Fin k → Fin n) :
-    (boundaryTensorBasis R n k).repr (PiTensorProduct.map (fun _ => A.mulVecLin) x) ℓ =
-      ∑ m, (∏ s, A (ℓ s) (m s)) * (boundaryTensorBasis R n k).repr x m := by
-  have h := LinearMap.toMatrix_mulVec_repr (boundaryTensorBasis R n k) (boundaryTensorBasis R n k)
-    (PiTensorProduct.map fun _ : Fin k ⊕ Fin k => A.mulVecLin) x
-  rw [boundaryTensorBasis, A.toMatrix_piTensorProductMap_mulVecLin] at h
-  simpa only [boundaryTensorBasis, Matrix.mulVec, dotProduct, Matrix.kroneckerPower_apply] using
-    (congrFun h ℓ).symm
+    (x : ⨂[R] _ : Fin k ⊕ Fin k, Fin n → R) :
+    ⇑((boundaryTensorBasis R n k).repr (PiTensorProduct.map (fun _ => A.mulVecLin) x)) =
+      (A.kroneckerPower (Fin k ⊕ Fin k)).mulVec ((boundaryTensorBasis R n k).repr x) := by
+  rw [← LinearMap.toMatrix_mulVec_repr (boundaryTensorBasis R n k), boundaryTensorBasis,
+    A.toMatrix_piTensorProductMap_mulVecLin]
 
 /-- **Two-sided multiplication is the action on all the slots.** Composing `f` with the tensor power
 of `A` on the outputs and of its transpose on the inputs applies `A` in all `2 * k` slots of the
@@ -208,23 +205,21 @@ theorem boundaryTensorEquiv_piTensorProductMap_comp_comp (A : Matrix (Fin n) (Fi
         ((PiTensorProduct.map fun _ : Fin k => A.mulVecLin) ∘ₗ f ∘ₗ
           PiTensorProduct.map fun _ : Fin k => Aᵀ.mulVecLin) =
       PiTensorProduct.map (fun _ : Fin k ⊕ Fin k => A.mulVecLin) (boundaryTensorEquiv R n k f) := by
+  let F := LinearMap.toMatrix (tensorPowerBasis R n k) (tensorPowerBasis R n k) f
+  -- The coordinates of the tensor of `f`, as a matrix on the input and output slots, are `Fᵀ`.
+  have hF : ⇑((boundaryTensorBasis R n k).repr (boundaryTensorEquiv R n k f)) =
+      fun w => Fᵀ (w ∘ Equiv.refl _ ∘ Sum.inl) (w ∘ Equiv.refl _ ∘ Sum.inr) := by
+    funext w
+    simpa only [Sum.elim_comp_inl_inr, Equiv.coe_refl, Function.id_comp, Matrix.transpose_apply]
+      using repr_boundaryTensorEquiv f (w ∘ Sum.inl) (w ∘ Sum.inr)
   refine boundaryTensor_ext R n k fun u v => ?_
-  have hprod : ∀ u' v' : Fin k → Fin n,
-      ∏ s, A (Sum.elim u v s) (Sum.elim u' v' s) =
-        A.kroneckerPower (Fin k) v v' * A.kroneckerPower (Fin k) u u' := fun u' v' => by
-    rw [Fintype.prod_sum_type, mul_comm]
-    simp [Matrix.kroneckerPower_apply]
-  have hsymm : ∀ p : (Fin k → Fin n) × (Fin k → Fin n),
-      (Equiv.sumArrowEquivProdArrow (Fin k) (Fin k) (Fin n)).symm p = Sum.elim p.1 p.2 := fun p =>
-    funext fun x => by cases x <;> rfl
-  rw [repr_piTensorProductMap, repr_boundaryTensorEquiv, LinearMap.toMatrix_comp _
-      (tensorPowerBasis R n k), LinearMap.toMatrix_comp _ (tensorPowerBasis R n k),
+  rw [repr_piTensorProductMap, hF, A.kroneckerPower_mulVec_comp_sum, repr_boundaryTensorEquiv,
+    LinearMap.toMatrix_comp _ (tensorPowerBasis R n k),
+    LinearMap.toMatrix_comp _ (tensorPowerBasis R n k),
     A.toMatrix_piTensorProductMap_tensorPowerBasis, Aᵀ.toMatrix_piTensorProductMap_tensorPowerBasis,
-    ← Matrix.transpose_kroneckerPower, ← Matrix.mul_assoc,
-    ← (Equiv.sumArrowEquivProdArrow (Fin k) (Fin k) (Fin n)).symm.sum_comp, Fintype.sum_prod_type]
-  simp only [Matrix.mul_apply, Matrix.transpose_apply, Finset.sum_mul, hsymm, hprod,
-    repr_boundaryTensorEquiv]
-  exact Fintype.sum_congr _ _ fun u' => Fintype.sum_congr _ _ fun v' => by ring
+    ← Matrix.transpose_kroneckerPower, ← Matrix.transpose_apply (_ * _)]
+  simp only [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc,
+    Equiv.coe_refl, Function.id_comp, Sum.elim_comp_inl, Sum.elim_comp_inr, F]
 
 namespace BrauerDiagram
 
@@ -281,8 +276,8 @@ theorem piTensorProductMap_matchingTensor (D : BrauerDiagram k) {A : Matrix (Fin
     (hA : A * Aᵀ = 1) :
     PiTensorProduct.map (fun _ => A.mulVecLin) (D.matchingTensor R n) = D.matchingTensor R n := by
   refine (boundaryTensorBasis R n k).ext_elem fun ℓ => ?_
-  rw [repr_piTensorProductMap, repr_matchingTensor, ← D.sum_isConstantOnArcs_prod_apply hA,
-    Finset.sum_filter]
+  rw [repr_piTensorProductMap, Matrix.mulVec_apply_eq_sum, repr_matchingTensor,
+    ← D.sum_isConstantOnArcs_prod_apply hA, Finset.sum_filter]
   exact Fintype.sum_congr _ _ fun m => by simp [repr_matchingTensor]
 
 end BrauerDiagram

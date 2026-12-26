@@ -12,7 +12,7 @@ import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.TemperleyLieb.Spin.CupDet
 import TauCeti.Algebra.TemperleyLieb.Spin.Faithful
 import TauCeti.Algebra.TemperleyLieb.Spin.WeightZero
-import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
+import TauCeti.Data.List.Tuple
 
 /-!
 # The commutant of `SL₂` on tensor powers: the Rumer–Teller–Weyl theorem
@@ -66,14 +66,6 @@ open _root_.Matrix
 
 namespace TauCeti.TemperleyLieb
 
-/-- Permutations of the tensor factors commute with a matrix acting in every factor. -/
-theorem commute_spinPerm_kroneckerPower {R : Type*} [CommSemiring R] {n : ℕ}
-    (σ : Equiv.Perm (Fin n)) (g : Matrix Bool Bool R) :
-    Commute (spinPerm R n σ) (g.kroneckerPower (Fin n)) := by
-  rw [spinPerm_eq_permMatrixHom, Matrix.kroneckerPower_eq_kroneckerPi, commute_iff_eq]
-  simpa only [Equiv.symm_symm, Function.comp_def] using
-    permMatrixHom_piCongrLeft'_mul_kroneckerPi σ.symm fun _ : Fin n ↦ g
-
 variable {R : Type*} [CommRing R] {n : ℕ} {δ : R}
   (hδ : δ = -(((1 : Rˣ) : R) + (((1 : Rˣ)⁻¹ : Rˣ) : R)))
 
@@ -118,14 +110,10 @@ private def halves (n : ℕ) : Fin n ⊕ Fin n ≃ Fin (n + n) :=
 private theorem ofFn_eq (w : Fin (n + n) → Bool) :
     List.ofFn w = List.ofFn (w ∘ halves n ∘ .inl) ++
       List.ofFn fun i ↦ (w ∘ halves n ∘ .inr) i.rev := by
-  rw [← List.ofFn_fin_append]
-  congr 1
+  rw [List.ofFn_add]
+  congr 2
   funext i
-  refine Fin.addCases (fun i ↦ ?_) (fun i ↦ ?_) i
-  · rw [Fin.append_left]
-    simp [halves]
-  · rw [Fin.append_right]
-    simp [halves]
+  simp [halves]
 
 /-- The evaluation at a Dyck word is an entry of the matrix of the nested cups, after the action of
 the algebra. -/
@@ -179,10 +167,8 @@ theorem mem_range_spinRep_one_of_commute {M : Matrix (Fin n → Bool) (Fin n →
       ((Matrix.diagonal fun b ↦ if b then ((α⁻¹ : Rˣ) : R) else α).kroneckerPower (Fin n))) :
     M ∈ (spinRep (n := n) (1 : Rˣ) hδ).range := by
   have hword (p : {p : DyckWord // p.semilength = n}) :
-      ∃ w : Fin (n + n) → Bool, List.ofFn w = p.val.boolWord := by
-    have hl : p.val.boolWord.length = n + n := by rw [p.val.length_boolWord, p.property, two_mul]
-    exact ⟨fun i ↦ p.val.boolWord.get (i.cast hl.symm), by
-      rw [← List.ofFn_congr hl p.val.boolWord.get, List.ofFn_get]⟩
+      ∃ w : Fin (n + n) → Bool, List.ofFn w = p.val.boolWord :=
+    List.exists_ofFn_eq (by rw [p.val.length_boolWord, p.property, two_mul])
   choose w hw using hword
   obtain ⟨x, hx⟩ := (dyckEval_bijective (n := n) 1 hδ).surjective fun p ↦
     (M * cupMatrix R n) (w p ∘ halves n ∘ .inl) (w p ∘ halves n ∘ .inr)

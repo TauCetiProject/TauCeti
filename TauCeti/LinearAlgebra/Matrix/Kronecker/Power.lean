@@ -171,19 +171,8 @@ theorem kroneckerPower_mulVec_comp_sum {ι κ' : Type*} [CommSemiring R] [Fintyp
     (e : κ ⊕ κ' ≃ ι) (X : Matrix (κ → m) (κ' → m) R) (v : ι → l) :
     (A.kroneckerPower ι).mulVec (fun u ↦ X (u ∘ e ∘ .inl) (u ∘ e ∘ .inr)) v =
       (A.kroneckerPower κ * X * (A.kroneckerPower κ')ᵀ) (v ∘ e ∘ .inl) (v ∘ e ∘ .inr) := by
-  rw [Matrix.mul_apply]
-  simp only [mulVec, dotProduct, kroneckerPower_apply, Matrix.mul_apply, transpose_apply,
-    Finset.sum_mul]
-  let E := (Equiv.sumArrowEquivProdArrow κ κ' m).symm.trans (e.arrowCongr (.refl m))
-  rw [← E.sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
-  have hl (i : κ) : E (a, b) (e (.inl i)) = a i := by simp [E]
-  have hr (i : κ') : E (a, b) (e (.inr i)) = b i := by simp [E]
-  have hl' : E (a, b) ∘ e ∘ .inl = a := funext hl
-  have hr' : E (a, b) ∘ e ∘ .inr = b := funext hr
-  rw [hl', hr', ← e.prod_comp, Fintype.prod_sum_type]
-  simp only [hl, hr, Function.comp_apply]
-  exact mul_right_comm _ _ _
+  simpa only [kroneckerPower_eq_kroneckerPi, Function.comp_def] using
+    kroneckerPi_mulVec_comp_sum (fun _ ↦ A) e X v
 
 /-- Applying a monoid homomorphism `φ` to the entries commutes with the Kronecker power. -/
 @[simp]
