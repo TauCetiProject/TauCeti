@@ -89,6 +89,14 @@ theorem gradient_ae_eq_of_value_ae_eq (i : Fin M.numCells)
   exact (W1p.gradient_restrictL_ae hle u).symm.trans (W1p.gradient_ae_eq_of_contDiffOn _
     hg ((W1p.value_restrictL_ae hle u).trans hu))
 
+/-- The value of an element of `W^{1,p}` of the open mesh domain is integrable on every closed
+cell. -/
+theorem integrableOn_value_closedInterior (u : W1p volume M.domainOpens p) (i : Fin M.numCells) :
+    IntegrableOn (W1p.value u) (M.cell i).closedInterior :=
+  have : IsFiniteMeasure (volume.restrict (M.cell i).closedInterior) :=
+    isFiniteMeasure_restrict.2 (M.cell i).isCompact_closedInterior.measure_lt_top.ne
+  (M.memLp_closedInterior_of_memLp_domainOpens (Lp.memLp (W1p.value u)) i).integrable Fact.out
+
 /-- **Conformity in `W^{1,p}`.** A function that is `K`-Lipschitz on each closed cell of a mesh is
 the value of an element of `W^{1,p}` of the open mesh domain, for every `1 ≤ p ≤ ∞`, and its weak
 gradient is its classical gradient almost everywhere. -/

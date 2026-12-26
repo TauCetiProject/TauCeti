@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Affine
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
@@ -19,8 +20,8 @@ import TauCeti.Analysis.Normed.Operator.BallBound
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # Affine scaling between the reference simplex and a cell
@@ -40,7 +41,8 @@ cell. This file collects the facts with which estimates are transferred between 
   `μH[s](F_K t) ≤ (n h_K)ˢ μH[s](t)` for Hausdorff measures
   (`Affine.Simplex.hausdorffMeasure_cellMap_image_le`);
 * the change of variables `‖g ∘ F_K‖_{Lᵖ(K̂)} = |det J_K|^(-1/p) ‖g‖_{Lᵖ(K)}` for every function
-  `g` (`Affine.Simplex.eLpNorm_comp_cellMap`), and its inverse form;
+  `g` (`Affine.Simplex.eLpNorm_comp_cellMap`), its inverse form, and the corresponding formula
+  `∫_K g = |det J_K| ∫_K̂ g ∘ F_K` (`Affine.Simplex.setIntegral_closedInterior_eq`);
 * the change of variables for surface integrals over a simplex of any codimension
   (`Affine.Simplex.setIntegral_euclideanHausdorffMeasure_closedInterior`);
 * the comparison of iterated derivatives, `‖Dⁱ(v ∘ F_K)(x)‖ ≤ ‖J_K‖ⁱ ‖Dⁱ v (F_K x)‖` and
@@ -312,6 +314,20 @@ theorem eLpNorm_restrict_closedInterior_eq {G : Type*} [TopologicalSpace G] [Con
     simp
   rw [eLpNorm_comp_cellMap, ← mul_assoc, h1, one_mul]
 
+/-- **Change of variables on a cell** for integrals: for every function `g` on `ℝⁿ`, the integral of
+`g` over the closed cell is `|det J_K|` times the integral of `g ∘ F_K` over the reference
+simplex. -/
+theorem setIntegral_closedInterior_eq {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (g : EuclideanSpace ℝ (Fin n) → G) :
+    ∫ y in K.closedInterior, g y =
+      |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det| •
+        ∫ x in fullSimplex n, g (K.cellMap x) := by
+  have hmap : ⇑K.cellMap = fun x ↦ K.points 0 + K.cellJacobian x :=
+    funext fun x ↦ by rw [cellMap_eq_cellJacobian_add, add_comm]
+  rw [← K.cellMap_image_fullSimplex, hmap, ← integral_smul]
+  exact LinearMap.integral_image_affine (K.cellJacobian.toLinearEquiv : _ →ₗ[ℝ] _) (K.points 0) g
+    (fullSimplex n) volume
+
 /-- Composing with the cell map is translating by `v₀`, then composing with the Jacobian. -/
 theorem comp_cellJacobian_eq_comp_cellMap {F : Type*} (v : EuclideanSpace ℝ (Fin n) → F) :
     (fun z ↦ v (z + K.points 0)) ∘ K.cellJacobian = v ∘ K.cellMap :=
@@ -346,11 +362,7 @@ theorem measureReal_closedInterior_eq :
     volume.real K.closedInterior =
       |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det| *
         volume.real (fullSimplex n) := by
-  have hdet : (K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det =
-      LinearMap.det K.cellMap.linear :=
-    congrArg LinearMap.det (LinearMap.ext K.cellJacobian_apply)
-  rw [← K.cellMap_image_fullSimplex, measureReal_def, Measure.addHaar_image_affineMap,
-    ENNReal.toReal_mul, ENNReal.toReal_ofReal (abs_nonneg _), hdet, measureReal_def]
+  simpa using K.setIntegral_closedInterior_eq fun _ ↦ (1 : ℝ)
 
 /-- The size `|K| ^ (1 / n)` of an `n`-simplex `K` of `ℝⁿ`. Under shape regularity it is comparable
 to the diameter (`Affine.Simplex.exists_cellSize_le_and_cellDiam_le`); unlike the diameter, it is

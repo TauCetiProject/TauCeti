@@ -13,15 +13,16 @@ import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
+import TauCeti.NumericalAnalysis.FiniteElement.Bubble.Basic
 
 /-!
 # Bubble functions on simplicial meshes
 
-On a simplex `K` the *bubble function* `b_K` is the product of the barycentric coordinates. It is
-positive in the interior and vanishes on the boundary, and by equivalence of norms on polynomials of
-bounded degree `∫_K b_K f²` controls `f`, with a constant independent of the shape of `K`. In a
-posteriori error analysis one tests with `b_K f`, extended from a cell or a facet to the mesh, to
-localize the residual.
+On a simplex `K` the *bubble function* `b_K` is the product of the barycentric coordinates
+(`Affine.Simplex.bubble`, if `K` spans its space). It is positive in the interior and vanishes on
+the boundary, and by equivalence of norms on polynomials of bounded degree `∫_K b_K f²` controls
+`f`, with a constant independent of the shape of `K`. In a posteriori error analysis one tests with
+`b_K f`, extended from a cell or a facet to the mesh, to localize the residual.
 
 The extension used here is the Lagrange function that has the nodal values of `b_F f` on the face
 `F` and vanishes at all other nodes. It vanishes on every face not containing `F`, since `b_F`
@@ -51,37 +52,25 @@ namespace Affine.Simplex
 
 variable {ι : Type*} [Fintype ι] {n : ℕ}
 
-/-- The product of all barycentric coordinates is positive at some interior point of the reference
-simplex. -/
-private theorem exists_mem_interior_fullSimplex_bubble_pos (n : ℕ) :
-    ∃ z ∈ interior (fullSimplex n), 0 < (1 - ∑ i, z i) * ∏ i, z i := by
-  rcases n.eq_zero_or_pos with rfl | hn
-  · exact ⟨0, by simp [fullSimplex_zero_eq_univ], by simp⟩
-  have : NeZero n := ⟨hn.ne'⟩
-  have hR := (refSimplex n).affineSpan_eq_top finrank_euclideanSpace_fin
-  obtain ⟨z, hz⟩ := nonempty_interior_fullSimplex n
-  refine ⟨z, hz, ?_⟩
-  have hz' : z ∈ (refSimplex n).interior := by
-    rwa [← (refSimplex n).interior_closedInterior hR, closedInterior_refSimplex]
-  have hzw : z = univ.affineCombination ℝ (refSimplex n).points
-      (Fin.cons (1 - ∑ i, z i) fun i ↦ z i) := by
-    rw [← cellMap_eq_affineCombination, cellMap_refSimplex, AffineMap.id_apply]
-  rw [hzw, affineCombination_mem_interior_iff (by simp [Fin.sum_univ_succ])] at hz'
-  exact mul_pos (by simpa using (hz' 0).1) (prod_pos fun i _ ↦ by simpa using (hz' i.succ).1)
-
-/-- On the reference simplex, with `β` the product of all barycentric coordinates, the pointwise
-values of a polynomial `f` of bounded degree are controlled by `∫ β f²`. -/
+/-- On the reference simplex, the pointwise values of a polynomial `f` of bounded degree are
+controlled by the integral of `f²` against the bubble function. -/
 private theorem exists_sq_le_mul_setIntegral_fullSimplex (n k : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ f ∈ polynomialsDegLE (Fin n) k, ∀ x ∈ fullSimplex n,
-      f x ^ 2 ≤ C * ∫ y in fullSimplex n, ((1 - ∑ i, y i) * ∏ i, y i) * f y ^ 2 := by
-  set β : EuclideanSpace ℝ (Fin n) → ℝ := fun y ↦ (1 - ∑ i, y i) * ∏ i, y i
-  have hβ : Continuous β := by fun_prop
-  have hβ0 (y) (hy : y ∈ fullSimplex n) : 0 ≤ β y := by
-    rw [mem_fullSimplex_iff] at hy
-    exact mul_nonneg (sub_nonneg.2 hy.2) (prod_nonneg fun i _ ↦ hy.1 i)
+      f x ^ 2 ≤ C * ∫ y in fullSimplex n, (refSimplex n).bubble
+        ((refSimplex n).affineSpan_eq_top finrank_euclideanSpace_fin) y * f y ^ 2 := by
+  have hR := (refSimplex n).affineSpan_eq_top finrank_euclideanSpace_fin
+  set β : EuclideanSpace ℝ (Fin n) → ℝ := (refSimplex n).bubble hR
+  have hβ : Continuous β := (refSimplex n).continuous_bubble hR
+  have hβ0 (y) (hy : y ∈ fullSimplex n) : 0 ≤ β y :=
+    ((refSimplex n).bubble_mem_Icc hR (by rwa [closedInterior_refSimplex])).1
   -- `β` is positive at an interior point, hence bounded below on an open subset of the simplex.
-  obtain ⟨z, hz, hzpos⟩ : ∃ z ∈ interior (fullSimplex n), 0 < β z :=
-    exists_mem_interior_fullSimplex_bubble_pos n
+  obtain ⟨z, hz⟩ := nonempty_interior_fullSimplex n
+  have hzpos : 0 < β z := by
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp [β]
+    have : NeZero n := ⟨hn⟩
+    refine (refSimplex n).bubble_pos hR ?_
+    rwa [← (refSimplex n).interior_closedInterior hR, closedInterior_refSimplex]
   set δ := β z / 2
   have hδ : 0 < δ := half_pos hzpos
   set S := {y | δ < β y} ∩ interior (fullSimplex n)
@@ -142,10 +131,14 @@ theorem exists_sq_mul_measureReal_le_mul_setIntegral_bubble (n k : ℕ) :
   rw [← K.cellMap_image_fullSimplex] at hx
   obtain ⟨y, hy, rfl⟩ := hx
   rw [hvol, K.setIntegral_euclideanHausdorffMeasure_closedInterior, smul_eq_mul]
-  have hbub (z : EuclideanSpace ℝ (Fin n)) :
-      b (K.cellMap z) = (1 - ∑ i, z i) * ∏ i, z i := by
-    rw [K.cellMap_eq_affineCombination, hb _ (by simp [Fin.sum_univ_succ]), Fin.prod_univ_succ]
-    simp
+  have hbub (z : EuclideanSpace ℝ (Fin n)) : b (K.cellMap z) = (refSimplex n).bubble
+      ((refSimplex n).affineSpan_eq_top finrank_euclideanSpace_fin) z := by
+    have hw : ∑ i, (Fin.cons (1 - ∑ i, z i) (fun i ↦ z i) : Fin (n + 1) → ℝ) i = 1 := by
+      simp [Fin.sum_univ_succ]
+    have hR := (refSimplex n).affineSpan_eq_top finrank_euclideanSpace_fin
+    rw [K.cellMap_eq_affineCombination, hb _ hw, ← (refSimplex n).bubble_cellMap hR, bubble_apply,
+      cellMap_eq_affineCombination]
+    exact prod_congr rfl fun i _ ↦ ((refSimplex n).coord_affineBasis_affineCombination _ hw i).symm
   simp only [hbub]
   have h := hC _ (comp_affineMap_mem_polynomialsDegLE hf K.cellMap) y hy
   have hJ := LinearMap.normDet_nonneg K.cellMap.linear
