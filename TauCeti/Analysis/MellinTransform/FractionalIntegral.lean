@@ -64,6 +64,7 @@ The case `α = 1` (DLMF 2.6.46), where logarithms appear, is not treated here.
   Cauchy's formula rests on the Fubini step `TauCeti.integral_Ioi_integral_Ioi_pow_smul` of
   `TauCeti.MeasureTheory.Integral.Prod`, and the repeated integrals of `f_n` converge by
   `TauCeti.integrableOn_Ioi_sub_pow_smul` of `TauCeti.MeasureTheory.Integral.Asymptotics`.
+* `TauCeti.fractionalIntegral_of_not_completeSpace`: in an incomplete space `I^μ g = 0`.
 * `TauCeti.fractionalIntegral_one`: `I^1 g(x) = ∫₀^x g(t) dt`; `TauCeti.fractionalIntegral_zero`:
   `I^0 g = 0`, through Mathlib's `Γ(0)⁻¹ = 0`.
 * `TauCeti.fractionalIntegral_rpow`: the Beta integral
@@ -114,6 +115,13 @@ noncomputable def fractionalIntegral (μ : ℝ) (g : ℝ → E) (x : ℝ) : E :=
 theorem fractionalIntegral_def (μ : ℝ) (g : ℝ → E) (x : ℝ) :
     fractionalIntegral μ g x = (Real.Gamma μ)⁻¹ • ∫ t in (0 : ℝ)..x, (x - t) ^ (μ - 1) • g t :=
   (rfl)
+
+/-- In a space that is not complete the fractional integral vanishes identically, as every Bochner
+integral does. -/
+theorem fractionalIntegral_of_not_completeSpace (hE : ¬ CompleteSpace E) (μ : ℝ) (g : ℝ → E) :
+    fractionalIntegral μ g = 0 := by
+  ext x
+  simp [fractionalIntegral_def, intervalIntegral, integral_of_not_completeSpace hE]
 
 /-- The `j`-th repeated integral of `g` from `+∞` (DLMF 2.6.15): `g` itself for `j = 0`, and
 `(-1)^j / (j - 1)! ∫_t^∞ (τ - t)^(j - 1) g(τ) dτ` for `j ≥ 1`. Where the integrals converge, its
