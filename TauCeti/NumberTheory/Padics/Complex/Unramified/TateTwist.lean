@@ -74,12 +74,7 @@ private theorem one_le_mul_norm_one_sub_of_mem_fixingSubgroup
   set T := Algebra.normalizedTrace ℚ_[p] (PadicAlgCl p)
   have hσK : ∀ x ∈ K, σ x = x := fun x hx ↦ (mem_fixingSubgroup_iff _ σ).mp hσ x
     (unramifiedExtension_le_maximalUnramifiedExtension _ _ f hx)
-  have hσw : σ w ∈ K ⊔ 𝔽 := by
-    have h : K ⊔ 𝔽 ≤ (K ⊔ 𝔽).comap (σ : PadicAlgCl p →ₐ[ℚ_[p]] PadicAlgCl p) :=
-      sup_le (fun x hx ↦ mem_comap.mpr <| by
-        simpa [hσK x hx] using le_sup_left (a := K) (b := 𝔽) hx) fun x hx ↦
-          mem_comap.mpr (le_sup_right (a := K) (apply_mem_cyclotomicTower σ hx))
-    exact mem_comap.mp (h hw)
+  have hσw : σ w ∈ K ⊔ 𝔽 := normal_iff_forall_map_le'.mp inferInstance σ ⟨w, hw, rfl⟩
   have hmem : a * (1 - (σ w - w)) ∈ K ⊔ 𝔽 :=
     mul_mem (le_sup_left (a := K) haK) (sub_mem (one_mem _) (sub_mem hσw hw))
   have hT : T (a * (1 - (σ w - w))) = T a := by
