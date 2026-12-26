@@ -50,7 +50,7 @@ two points of `Y` with values in a field and the same image in the quotient diff
 
 * A. Grothendieck, *SGA 1*, Exposé V, §§4–7.
 * H. W. Lenstra, *Galois theory for schemes*, Definition 3.1 and Section 5.
-* The Stacks Project, Section 58.5 (tag 0BL8), *Finite étale covers of schemes*.
+* The Stacks Project, Section 58.5 (tag 0BL6), *Finite étale morphisms*.
 -/
 
 public section
