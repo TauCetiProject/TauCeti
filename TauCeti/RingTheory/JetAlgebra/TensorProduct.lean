@@ -161,12 +161,12 @@ theorem tensorAlgEquiv_map_includeRight (x : HasseSchmidtAlgebra R A' n) :
   rw [← AlgEquiv.eq_symm_apply]
   simp [tensorAlgEquiv]
 
-@[simp]
+@[simp high]
 theorem tensorAlgEquiv_jetCoord_tmul_one (a : A) (k : ℕ) :
     tensorAlgEquiv (jetCoord R n (a ⊗ₜ[R] (1 : A')) k) = jetCoord R n a k ⊗ₜ 1 := by
   simpa using tensorAlgEquiv_map_includeLeft (A' := A') (jetCoord R n a k)
 
-@[simp]
+@[simp high]
 theorem tensorAlgEquiv_jetCoord_one_tmul (a' : A') (k : ℕ) :
     tensorAlgEquiv (jetCoord R n ((1 : A) ⊗ₜ[R] a') k) = 1 ⊗ₜ jetCoord R n a' k := by
   simpa using tensorAlgEquiv_map_includeRight (A := A) (jetCoord R n a' k)

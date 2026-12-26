@@ -889,7 +889,7 @@ theorem productMap_apply_tmul (D : HasseSchmidtDerivation R A B n)
     productMap D D' k (a ⊗ₜ a') = ∑ p ∈ antidiagonal k, D p.1 a * D' p.2 a' := by
   simp [productMap, hk, productMapAux_tmul]
 
-@[simp]
+@[simp high]
 theorem productMap_apply_tmul_one (D : HasseSchmidtDerivation R A B n)
     (D' : HasseSchmidtDerivation R A' B n) (k : ℕ) (a : A) :
     productMap D D' k (a ⊗ₜ 1) = D k a := by
@@ -901,7 +901,7 @@ theorem productMap_apply_tmul_one (D : HasseSchmidtDerivation R A B n)
       simp [hj]
   · rw [apply_apply_eq_zero_of_lt _ hk, D.apply_apply_eq_zero_of_lt hk]
 
-@[simp]
+@[simp high]
 theorem productMap_apply_one_tmul (D : HasseSchmidtDerivation R A B n)
     (D' : HasseSchmidtDerivation R A' B n) (k : ℕ) (a' : A') :
     productMap D D' k (1 ⊗ₜ a') = D' k a' := by
