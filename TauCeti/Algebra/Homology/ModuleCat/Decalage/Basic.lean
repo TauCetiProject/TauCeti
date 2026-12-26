@@ -41,6 +41,9 @@ the underlying complex of abelian groups of `E_p(C)` is the normalized décalage
   by `f`.
 * `CochainComplex.principalDecalageD`: the divided differential `δ`, with `f • δ x = d x`.
 * `CochainComplex.principalDecalage C f hC`: the complex `E_f(C)`.
+* `CochainComplex.principalDecalageι`: the inclusion `E_f(C)ⁿ ⟶ Cⁿ` in one degree.
+* `CochainComplex.principalDecalageLift`: the cochain map `K ⟶ E_f(C)` given by maps
+  `φⁿ : Kⁿ ⟶ Cⁿ` with `f • φ (d x) = d (φ x)`.
 * `CochainComplex.principalDecalageMap`: the cochain map `E_f(C) ⟶ E_f(D)` restricting a cochain
   map `C ⟶ D`.
 * `CochainComplex.principalDecalageCyclesIso`: the cocycles of `E_f(C)` are those of `C`.
@@ -276,6 +279,75 @@ lemma exists_principalDecalage_d_eq_iff {i j : ℤ} (hij : i + 1 = j) (z : C.X j
   beta_reduce
   rw [smul_principalDecalage_d hC, hy]
 
+variable (C f) in
+/-- The inclusion of the degree-`n` term of `E_f(C)` into `Cⁿ`. -/
+noncomputable def principalDecalageι (n : ℤ) : (C.principalDecalage f hC).X n ⟶ C.X n :=
+  ModuleCat.ofHom (X := C.decalageSubmodule f n) (C.decalageSubmodule f n).subtype
+
+@[simp]
+lemma principalDecalageι_apply (n : ℤ) (x : C.decalageSubmodule f n) :
+    C.principalDecalageι f hC n x = x.val :=
+  (rfl)
+
+instance (n : ℤ) : Mono (C.principalDecalageι f hC n) :=
+  (ModuleCat.mono_iff_injective _).2 Subtype.val_injective
+
+/-- The inclusions `E_f(C)ⁿ ⟶ Cⁿ` commute with the differentials up to the factor `f`. -/
+@[reassoc]
+lemma smul_principalDecalage_d_comp_principalDecalageι (i j : ℤ) :
+    f • ((C.principalDecalage f hC).d i j ≫ C.principalDecalageι f hC j) =
+      C.principalDecalageι f hC i ≫ C.d i j := by
+  ext x
+  exact smul_principalDecalage_d hC i j x
+
+/-- Two cochain maps into `E_f(C)` are equal if they agree after the inclusions
+`E_f(C)ⁿ ⟶ Cⁿ`. -/
+lemma principalDecalage_hom_ext {K : CochainComplex (ModuleCat.{v} R) ℤ}
+    {φ ψ : K ⟶ C.principalDecalage f hC}
+    (h : ∀ n, φ.f n ≫ C.principalDecalageι f hC n = ψ.f n ≫ C.principalDecalageι f hC n) :
+    φ = ψ :=
+  HomologicalComplex.hom_ext _ _ fun n ↦ (cancel_mono _).1 (h n)
+
+section Lift
+
+variable {K : CochainComplex (ModuleCat.{v} R) ℤ} (φ : ∀ n, K.X n ⟶ C.X n)
+  (hφ : ∀ n, f • (K.d n (n + 1) ≫ φ (n + 1)) = φ n ≫ C.d n (n + 1))
+
+/-- The degree-`n` component of `principalDecalageLift`. -/
+private noncomputable def principalDecalageLiftF (n : ℤ) :
+    K.X n ⟶ (C.principalDecalage f hC).X n :=
+  ModuleCat.ofHom (Y := C.decalageSubmodule f n) ((φ n).hom.codRestrict _ fun x ↦
+    mem_decalageSubmodule_of_smul_eq (y := φ (n + 1) (K.d n (n + 1) x))
+      (ConcreteCategory.congr_hom (hφ n) x))
+
+private lemma principalDecalageLiftF_comp_ι (n : ℤ) :
+    principalDecalageLiftF hC φ hφ n ≫ C.principalDecalageι f hC n = φ n :=
+  rfl
+
+/-- The universal property of `E_f(C)`: maps `φⁿ : Kⁿ ⟶ Cⁿ` with `f • φ (d x) = d (φ x)` are the
+components of a cochain map `K ⟶ E_f(C)`. -/
+noncomputable def principalDecalageLift : K ⟶ C.principalDecalage f hC :=
+  CochainComplex.ofHom (principalDecalageLiftF hC φ hφ) fun n ↦ by
+    rw [← cancel_mono (C.principalDecalageι f hC (n + 1))]
+    ext x
+    refine hC (n + 1) ?_
+    have h := ConcreteCategory.congr_hom
+      (smul_principalDecalage_d_comp_principalDecalageι hC n (n + 1))
+      (principalDecalageLiftF hC φ hφ n x)
+    exact (ConcreteCategory.congr_hom (hφ n) x).trans h.symm
+
+@[reassoc (attr := simp)]
+lemma principalDecalageLift_f_comp_principalDecalageι (n : ℤ) :
+    (principalDecalageLift hC φ hφ).f n ≫ C.principalDecalageι f hC n = φ n :=
+  principalDecalageLiftF_comp_ι hC φ hφ n
+
+@[simp]
+lemma principalDecalageLift_f_apply (n : ℤ) (x : K.X n) :
+    Subtype.val ((principalDecalageLift hC φ hφ).f n x) = φ n x :=
+  (rfl)
+
+end Lift
+
 end Complex
 
 section Map
@@ -290,28 +362,19 @@ lemma map_mem_decalageSubmodule (φ : C ⟶ D) {n : ℤ} {x : C.X n}
   exact mem_decalageSubmodule_of_smul_eq (y := φ.f (n + 1) y) (by
     rw [← map_smul, hy, HomologicalComplex.Hom.comm_apply])
 
-/-- The degree-`n` component of `principalDecalageMap`. -/
-private noncomputable def principalDecalageMapF (φ : C ⟶ D) (n : ℤ) :
-    (C.principalDecalage f hC).X n ⟶ (D.principalDecalage f hD).X n :=
-  ModuleCat.ofHom (((φ.f n).hom ∘ₗ (C.decalageSubmodule f n).subtype).codRestrict _
-    fun x ↦ map_mem_decalageSubmodule f φ x.property)
-
-private lemma principalDecalageMapF_apply (φ : C ⟶ D) (n : ℤ)
-    (x : (C.principalDecalage f hC).X n) :
-    Subtype.val (principalDecalageMapF hC hD φ n x) = φ.f n x.val :=
-  rfl
-
 /-- The cochain map `E_f(C) ⟶ E_f(D)` induced by a cochain map `φ : C ⟶ D`: it is `φ` on
 elements. -/
 noncomputable def principalDecalageMap (φ : C ⟶ D) :
     C.principalDecalage f hC ⟶ D.principalDecalage f hD :=
-  CochainComplex.ofHom (principalDecalageMapF hC hD φ) fun n ↦ by
-    ext x
-    refine hD (n + 1) ?_
-    beta_reduce
-    rw [ModuleCat.comp_apply, ModuleCat.comp_apply, smul_principalDecalage_d,
-      principalDecalageMapF_apply, principalDecalageMapF_apply, ← map_smul,
-      smul_principalDecalage_d, HomologicalComplex.Hom.comm_apply]
+  principalDecalageLift hD (fun n ↦ C.principalDecalageι f hC n ≫ φ.f n) fun n ↦ by
+    rw [Category.assoc, φ.comm, ← smul_principalDecalage_d_comp_principalDecalageι_assoc,
+      Linear.smul_comp, Category.assoc]
+
+@[reassoc (attr := simp)]
+lemma principalDecalageMap_f_comp_principalDecalageι (φ : C ⟶ D) (n : ℤ) :
+    (principalDecalageMap hC hD φ).f n ≫ D.principalDecalageι f hD n =
+      C.principalDecalageι f hC n ≫ φ.f n :=
+  principalDecalageLift_f_comp_principalDecalageι ..
 
 @[simp]
 lemma principalDecalageMap_f_apply (φ : C ⟶ D) (n : ℤ) (x : C.decalageSubmodule f n) :
