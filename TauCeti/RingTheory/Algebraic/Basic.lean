@@ -37,6 +37,7 @@ of an `R`-algebra automorphism is transcendental over `R`
 In a linearly ordered algebra over a field `K`, a positive element algebraic over `K` is not
 infinitesimal over `K`: it is greater than `|x|` for some nonzero `x` in `K`
 (`IsAlgebraic.exists_ne_zero_abs_algebraMap_lt`).
+Over a domain, a finite sum of algebraic elements is algebraic (`IsAlgebraic.sum`).
 A retract `R` of a ring `A` without zero divisors is algebraically closed in `A`: a retraction
 `A → R` fixes every element algebraic over `R` (`IsAlgebraic.algebraMap_apply_of_leftInverse`).
 -/
@@ -156,6 +157,12 @@ theorem exists_transcendental_coeff_charpoly_lmul {k F A : Type*} [Field k] [Com
 end Transcendental
 
 end Transcendental
+
+/-- Over a domain `R`, a finite sum of elements algebraic over `R` is algebraic over `R`. -/
+theorem IsAlgebraic.sum {R S ι : Type*} [CommRing R] [IsDomain R] [CommRing S] [Algebra R S]
+    {s : Finset ι} {f : ι → S} (hf : ∀ i ∈ s, IsAlgebraic R (f i)) :
+    IsAlgebraic R (∑ i ∈ s, f i) :=
+  Subalgebra.sum_mem (Subalgebra.algebraicClosure R S) hf
 
 /-- **A retract of a ring without zero divisors is algebraically closed in it**: a ring homomorphism
 `ψ : A → R` that is a left inverse of `algebraMap R A` fixes every element of `A` algebraic over
