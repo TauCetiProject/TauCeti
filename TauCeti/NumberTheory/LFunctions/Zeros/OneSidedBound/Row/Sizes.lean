@@ -14,7 +14,8 @@ import TauCeti.Analysis.SpecialFunctions.Log.Factorial
 The cost of differentiating to order `r` at logarithmic scale `C` is `log(r!) + r C`.
 For a row with extra boxes beyond its reference length, the factorial estimate charges
 at most one logarithmic factor per extra box. Summing first over rows and then over
-places and lifts bounds the total cost by the reference cost plus half the allowed error.
+places and lifts gives an excess of at most `78 m f b log b` for `m` lifts and `f` places.
+At the admissible scales this fits in half the allowed error.
 
 The reference lengths and error budget are those in `New.Data.sum_rowSizeSum_le` of
 `New/UpperBound/Size/ArchimedeanSize.lean` in lsernau/grh-lean (`72fead1`).
@@ -75,13 +76,11 @@ theorem sum_row_cost_le {n k a w u v B : ℕ} {C : ℝ} (hC : 0 ≤ C) (r : ℕ 
 
 -- The slack budget for one lift diagram, including its extra first-row allowance.
 private theorem row_slack_cost_le {x x₁ b n g : ℕ} {C : ℝ} (hx₁ : x ≤ x₁) (hxb : x ≤ b)
-    (hb : 13 ≤ Real.log (b : ℝ)) (hCb : C ≤ 23 * Real.log (b : ℝ))
+    (hb₂ : 2 ≤ b) (hCb : C ≤ 23 * Real.log (b : ℝ))
     (hg : n * g ^ 2 ≤ b) :
     (Real.log ((2 * (x * b) : ℕ) : ℝ) + C) * (↑(b + x * b / x₁) + n * (↑(g ^ 2) : ℝ)) ≤
       78 * Real.log (b : ℝ) * b := by
-  have hb₂ : 2 ≤ b := by
-    by_contra! h
-    interval_cases b <;> norm_num at hb
+  have hb := Real.log_nonneg (show (1 : ℝ) ≤ b by exact_mod_cast (show 1 ≤ b by omega))
   have hlog : Real.log ((2 * (x * b) : ℕ) : ℝ) ≤ 3 * Real.log (b : ℝ) := by
     by_cases hx : x = 0
     · simpa [hx] using mul_nonneg (by norm_num : (0 : ℝ) ≤ 3) (by linarith)
@@ -109,11 +108,11 @@ private theorem row_slack_cost_le {x x₁ b n g : ℕ} {C : ℝ} (hx₁ : x ≤ 
 /-- Sum the row costs of `m` lifts over all places. The first reference row has length `x b`
 at the places in `A` and vanishes elsewhere; the next reference rows have weight `κ`. The first
 row's extra allowance is `b + x b / x₁`, and the common allowance per row is `g²`. If the latter
-costs at most `b` boxes in each diagram, the total excess is bounded by `f x b (log b)³ / 2`,
-where `f` is the number of places. -/
-theorem _root_.Finset.sum_row_size_sum_le {ι : Type*} [Fintype ι] [DecidableEq ι]
+costs at most `b` boxes per diagram, each lift at each place contributes at most
+`78 b log b` in excess. The chain length `m` is unrestricted. -/
+theorem _root_.Finset.sum_row_size_sum_le_add_linear_error {ι : Type*} [Fintype ι] [DecidableEq ι]
     (A : Finset ι) (κ : ι → ℕ) (n : ℕ → ℕ) (r : ℕ → ι → ℕ → ℕ) {x x₁ b m k g : ℕ} {C : ℝ}
-    (hm : m ≤ x) (hx₁ : x ≤ x₁) (hxb : x ≤ b) (hb : 13 ≤ Real.log (b : ℝ))
+    (hx₁ : x ≤ x₁) (hxb : x ≤ b) (hb : 2 ≤ b)
     (hC : 0 ≤ C) (hCb : C ≤ 23 * Real.log (b : ℝ))
     (hg : ∀ j < m, n j * g ^ 2 ≤ b)
     (hcap : ∀ j < m, ∀ p i, i < n j → r j p i ≤ 2 * (x * b))
@@ -123,7 +122,7 @@ theorem _root_.Finset.sum_row_size_sum_le {ι : Type*} [Fintype ι] [DecidableEq
     let cost := fun l : ℕ ↦ Real.log (l.factorial : ℝ) + l * C
     (∑ j ∈ range m, ∑ p : ι, ∑ i ∈ range (n j), cost (r j p i)) ≤
       m * (A.card * cost (x * b) + k * ∑ p : ι, cost (κ p)) +
-        Fintype.card ι * (x * b : ℕ) * Real.log (b : ℝ) ^ 3 / 2 := by
+        m * (Fintype.card ι * (78 * Real.log (b : ℝ) * b)) := by
   dsimp only
   let cost := fun l : ℕ ↦ Real.log (l.factorial : ℝ) + l * C
   let L := Real.log (b : ℝ)
@@ -138,17 +137,6 @@ theorem _root_.Finset.sum_row_size_sum_le {ι : Type*} [Fintype ι] [DecidableEq
         cost (if p ∈ A then x * b else 0) + k * cost (κ p) + 78 * L * b :=
       h.trans (add_le_add_right hs _)
     simpa only [apply_ite cost, hz] using h'
-  have herr : (m : ℝ) * (Fintype.card ι * (78 * L * b)) ≤
-      Fintype.card ι * (x * b : ℕ) * L ^ 3 / 2 := by
-    have hL : 13 ≤ L := hb
-    have h : 78 * L ≤ L ^ 3 / 2 := by
-      have hs : 156 ≤ L ^ 2 := by nlinarith only [hL, sq_nonneg (L - 13)]
-      nlinarith [mul_le_mul_of_nonneg_right hs (by positivity : 0 ≤ L)]
-    push_cast
-    calc
-      _ = Fintype.card ι * (m * b) * (78 * L) := by ring
-      _ ≤ Fintype.card ι * (x * b) * (L ^ 3 / 2) := by gcongr
-      _ = _ := by ring
   calc
     _ ≤ ∑ j ∈ range m, ∑ p : ι,
           ((if p ∈ A then cost (x * b) else 0) + k * cost (κ p) + 78 * L * b) :=
@@ -156,6 +144,38 @@ theorem _root_.Finset.sum_row_size_sum_le {ι : Type*} [Fintype ι] [DecidableEq
     _ = m * (A.card * cost (x * b) + k * ∑ p : ι, cost (κ p) +
         Fintype.card ι * (78 * L * b)) := by
       simp [sum_add_distrib, ← mul_sum, mul_add]
-    _ ≤ _ := by rw [mul_add]; exact add_le_add_right herr _
+    _ = _ := mul_add _ _ _
+
+/-- For `m ≤ x` and `13 ≤ log b`, the linear error in the row costs fits in half the
+error unit `f x b (log b)³`, where `f` is the number of places. -/
+theorem _root_.Finset.sum_row_size_sum_le {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (A : Finset ι) (κ : ι → ℕ) (n : ℕ → ℕ) (r : ℕ → ι → ℕ → ℕ) {x x₁ b m k g : ℕ} {C : ℝ}
+    (hm : m ≤ x) (hx₁ : x ≤ x₁) (hxb : x ≤ b) (hb : 13 ≤ Real.log (b : ℝ))
+    (hC : 0 ≤ C) (hCb : C ≤ 23 * Real.log (b : ℝ))
+    (hg : ∀ j < m, n j * g ^ 2 ≤ b)
+    (hcap : ∀ j < m, ∀ p i, i < n j → r j p i ≤ 2 * (x * b))
+    (hrow : ∀ j < m, ∀ p i, i < n j →
+      r j p i ≤ (if i = 0 then if p ∈ A then x * b else 0 else if i < k then κ p else 0) +
+        ((if i = 0 then b + x * b / x₁ else 0) + g ^ 2)) :
+    let cost := fun l : ℕ ↦ Real.log (l.factorial : ℝ) + l * C
+    (∑ j ∈ range m, ∑ p : ι, ∑ i ∈ range (n j), cost (r j p i)) ≤
+      m * (A.card * cost (x * b) + k * ∑ p : ι, cost (κ p)) +
+        Fintype.card ι * (x * b : ℕ) * Real.log (b : ℝ) ^ 3 / 2 := by
+  have hb₂ : 2 ≤ b := by
+    by_contra! h
+    interval_cases b <;> norm_num at hb
+  refine (Finset.sum_row_size_sum_le_add_linear_error A κ n r hx₁ hxb hb₂ hC hCb hg hcap hrow).trans
+    (add_le_add_right ?_ _)
+  let L := Real.log (b : ℝ)
+  change (m : ℝ) * (Fintype.card ι * (78 * L * b)) ≤ Fintype.card ι * (x * b : ℕ) * L ^ 3 / 2
+  have hL : 13 ≤ L := hb
+  have h : 78 * L ≤ L ^ 3 / 2 := by
+    have hs : 156 ≤ L ^ 2 := by nlinarith only [hL, sq_nonneg (L - 13)]
+    nlinarith [mul_le_mul_of_nonneg_right hs (by positivity : 0 ≤ L)]
+  push_cast
+  calc
+    _ = Fintype.card ι * (m * b) * (78 * L) := by ring
+    _ ≤ Fintype.card ι * (x * b) * (L ^ 3 / 2) := by gcongr
+    _ = _ := by ring
 
 end TauCeti
