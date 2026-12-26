@@ -16,9 +16,12 @@ import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Evaluation
 /-!
 # Cyclic vectors for the lower triangular subgroup of `GL_N` inside `GL_{N+1}`
 
-This file proves the cyclic-vector property of the lower triangular subgroup of `GL_N` acting on
-the dual Weyl module coordinates of `GL_{N+1}` via `Matrix.blockSucc`, which underlies
-multiplicity-at-most-one branching from `GL_{N+1}` to `GL_N`.
+This file proves the cyclic-vector property of the lower triangular subgroup of `GL_N` acting via
+`Matrix.blockSucc` on the Weyl module of `GL_{N+1}`, in the coordinates dual to the standard
+bideterminant basis of the dual Weyl module: `v` is read as a linear functional on the dual Weyl
+module, and `schurMatrix μ g *ᵥ v` precomposes it with the substitution `y ↦ g * y`. In
+characteristic zero this underlies multiplicity-at-most-one branching from `GL_{N+1}` to `GL_N`.
+In positive characteristic it is not a statement about the dual Weyl module itself.
 
 The proof is algebraic. Let `u` be the identity matrix with its last row replaced by ones. By the
 `LDU` factorization, a matrix `z` outside the zero locus of a certain product of minors factors as
