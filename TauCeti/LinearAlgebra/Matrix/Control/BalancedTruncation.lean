@@ -24,6 +24,10 @@ or a spectral gap. Taking `e = Fin.castLE hr` retains the first `r` singular dir
 
 ## Main results
 
+* `Matrix.balancingBasis_eq_submatrix`: a truncated basis is a column selection of the full one.
+* `Matrix.transpose_balancingBasis_mul_mul_balancingBasis`, `Matrix.transpose_balancingBasis_mul`,
+  `Matrix.mul_balancingBasis`: the truncated system is the subsystem of the fully projected one
+  on the selected coordinates.
 * `Matrix.transpose_balancingBasis_mul_balancingBasis`: biorthogonality.
 * `Matrix.balancingBasis_lyapunov`: the projected controllability equation.
 * `Matrix.balancingBasis_lyapunov_transpose`: the projected observability equation.
@@ -57,6 +61,31 @@ theorem balancingBasis_apply (U Z : Matrix n n ℝ) (η : n → ℝ) (e : r → 
   simp only [balancingBasis_def, mul_submatrix_id_left, mul_diagonal, submatrix_apply, id_eq]
 
 variable [DecidableEq n] {U Z L Y : Matrix n n ℝ} {η : n → ℝ}
+
+/-- The truncated balancing basis consists of the selected columns of the full one. -/
+theorem balancingBasis_eq_submatrix (U Z : Matrix n n ℝ) (η : n → ℝ) (e : r → n) :
+    balancingBasis U Z η e = (balancingBasis U Z η id).submatrix id e := by
+  ext i j
+  simp only [balancingBasis_apply, submatrix_apply, id_eq]
+
+/-- The projected state matrix of the square-root method is the block of the fully projected
+state matrix on the selected coordinates. -/
+theorem transpose_balancingBasis_mul_mul_balancingBasis {A : Matrix n n ℝ} (e : r → n) :
+    (balancingBasis L Y η e)ᵀ * A * balancingBasis U Z η e =
+      ((balancingBasis L Y η id)ᵀ * A * balancingBasis U Z η id).submatrix e e := by
+  rw [balancingBasis_eq_submatrix L, balancingBasis_eq_submatrix U, transpose_submatrix,
+    submatrix_mul_mul_submatrix]
+
+/-- The projected input matrix consists of the selected rows of the fully projected one. -/
+theorem transpose_balancingBasis_mul {B : Matrix n m ℝ} (e : r → n) :
+    (balancingBasis L Y η e)ᵀ * B = ((balancingBasis L Y η id)ᵀ * B).submatrix e id := by
+  rw [balancingBasis_eq_submatrix L, transpose_submatrix,
+    submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id]
+
+/-- The projected output matrix consists of the selected columns of the fully projected one. -/
+theorem mul_balancingBasis {C : Matrix q n ℝ} (e : r → n) :
+    C * balancingBasis U Z η e = (C * balancingBasis U Z η id).submatrix id e := by
+  rw [balancingBasis_eq_submatrix U, mul_submatrix_id_left]
 
 /-- A Gramian sends the dual basis to the primal basis scaled by the retained singular
 values. Neither positivity nor distinctness of the selected indices is needed. -/

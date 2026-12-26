@@ -236,8 +236,9 @@ private theorem coeff_toMvPowerSeries_coeff_of_degree_ne (f : CompletedSymmetric
     {n : ℕ} {s : ℕ →₀ ℕ} (hs : s.degree ≠ n) : MvPowerSeries.coeff s
       (SymmetricFunction.toMvPowerSeries R (PowerSeries.coeff n (f : PowerSeries _))) = 0 := by
   obtain ⟨y, hy⟩ := mem_summand.mp ((mem_gradedCompletion_iff _).mp f.property n)
-  rw [← hy, SymmetricFunction.coeff_toMvPowerSeries_eq_of_degree, of_eq_of_ne _ _ _ hs,
-    map_zero, map_zero, map_zero]
+  rw [← hy]
+  exact MvPowerSeries.IsHomogeneous.coeff_eq_zero
+    (SymmetricFunction.isHomogeneous_toMvPowerSeries_of y) hs
 
 /-- Implementation of `TauCeti.CompletedSymmetricFunction.toMvPowerSeries`: the coefficient at `s`
 is that of the power series of the component of degree `|s|`. -/

@@ -35,7 +35,9 @@ derivatives is the hypothesis for differentiating under an integral
 over a compact parameter space without differentiable structure.
 
 The within-set versions require unique derivatives only on the product,
-so they also handle coordinate domains of manifolds with boundary or corners.
+so they also handle coordinate domains of manifolds with boundary or corners. A slice of a
+`C^n` map on `s ×ˢ t` is `C^n` on `t` (`ContDiffOn.curry_right`), with iterated
+derivatives bounded by the total ones (`ContDiffOn.norm_iteratedFDerivWithin_prod_right_le`).
 
 For a function `g` on a normed space `E` and a normed algebra `A`, the product
 `z ↦ z.2 * g z.1` on `E × A` is linear in its second variable. By the Leibniz rule, its `k`-th
@@ -105,6 +107,22 @@ theorem continuousOn_iteratedDerivWithin_prod_right {f : P × 𝕜 → F} {t : S
     ContinuousOn (fun z : P × 𝕜 ↦ iteratedDerivWithin m (fun y ↦ f (z.1, y)) t z.2) (s ×ˢ t) := by
   simpa only [iteratedDerivWithin_eq_iteratedFDerivWithin] using
     (hf.continuousOn_iteratedFDerivWithin_prod_right hst m hm).eval_const fun _ ↦ 1
+
+/-- A slice `y ↦ f (p, y)` through a point `p ∈ s` of a `C^n` map on `s ×ˢ t` is `C^n` on `t`. -/
+theorem curry_right (hf : ContDiffOn 𝕜 n f (s ×ˢ t)) {p : P} (hp : p ∈ s) :
+    ContDiffOn 𝕜 n (fun y ↦ f (p, y)) t :=
+  hf.comp (contDiff_prodMk_right p).contDiffOn fun _ hy ↦ ⟨hp, hy⟩
+
+/-- When the product has unique derivatives, an iterated derivative within `t` in the second
+variable is bounded by the total iterated derivative within `s ×ˢ t`, for `m ≤ n`. -/
+theorem norm_iteratedFDerivWithin_prod_right_le (hf : ContDiffOn 𝕜 n f (s ×ˢ t))
+    (hst : UniqueDiffOn 𝕜 (s ×ˢ t)) (m : ℕ) (hm : m ≤ n) {p : P} (hp : p ∈ s) {x : E}
+    (hx : x ∈ t) :
+    ‖iteratedFDerivWithin 𝕜 m (fun y ↦ f (p, y)) t x‖ ≤
+      ‖iteratedFDerivWithin 𝕜 m f (s ×ˢ t) (p, x)‖ := by
+  rw [hf.iteratedFDerivWithin_prod_right hst m hm hp hx]
+  exact (iteratedFDerivWithin 𝕜 m f (s ×ˢ t) (p, x)).norm_compContinuous_linearIsometry_le
+    fun _ ↦ LinearIsometry.inr 𝕜 P E
 
 end ContDiffOn
 

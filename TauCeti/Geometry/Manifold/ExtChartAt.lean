@@ -169,16 +169,14 @@ theorem extChartAt_target_mem_nhds_of_mem_interior {x : M} {z : E}
 
 /-- A local minimum remains a local minimum in the preferred extended chart. -/
 theorem _root_.IsLocalMin.comp_extChartAt_symm {α : Type*} [Preorder α] {f : M → α} {x : M}
-    (h : IsLocalMin f x) :
-    IsLocalMin (f ∘ (extChartAt I x).symm) (extChartAt I x x) := by
+    (h : IsLocalMin f x) : IsLocalMin (f ∘ (extChartAt I x).symm) (extChartAt I x x) := by
   have hm : IsLocalMin f ((extChartAt I x).symm (extChartAt I x x)) := by
     rwa [extChartAt_to_inv]
   exact hm.comp_continuous (continuousAt_extChartAt_symm x)
 
 /-- A local maximum remains a local maximum in the preferred extended chart. -/
 theorem _root_.IsLocalMax.comp_extChartAt_symm {α : Type*} [Preorder α] {f : M → α} {x : M}
-    (h : IsLocalMax f x) :
-    IsLocalMax (f ∘ (extChartAt I x).symm) (extChartAt I x x) :=
+    (h : IsLocalMax f x) : IsLocalMax (f ∘ (extChartAt I x).symm) (extChartAt I x x) :=
   IsLocalMin.comp_extChartAt_symm (α := αᵒᵈ) h
 
 /-- A local extremum remains a local extremum in the preferred extended chart. -/
@@ -620,6 +618,23 @@ theorem extChartAt_inclusion_self {U V : TopologicalSpace.Opens M} (h : U ≤ V)
     extChartAt I (TopologicalSpace.Opens.inclusion h x) (TopologicalSpace.Opens.inclusion h x) =
       extChartAt I x x := by
   simp [extChartAt, TopologicalSpace.Opens.chartAt_eq]
+
+/-- The extended chart target of an open subset at a point is contained in the extended chart
+target of a larger open subset at its image under the inclusion. -/
+theorem extChartAt_target_subset_inclusion {U V : TopologicalSpace.Opens M} (h : U ≤ V) (x : U) :
+    (extChartAt I x).target ⊆ (extChartAt I (TopologicalSpace.Opens.inclusion h x)).target := by
+  intro y hy
+  rw [TopologicalSpace.Opens.extChartAt_target_eq] at hy ⊢
+  exact ⟨hy.1, h hy.2⟩
+
+/-- On the extended chart target of an open subset, the inverse extended chart followed by the
+inclusion into a larger open subset is the inverse extended chart of the larger one. -/
+theorem inclusion_extChartAt_symm_apply {U V : TopologicalSpace.Opens M} (h : U ≤ V) (x : U)
+    {y : E} (hy : y ∈ (extChartAt I x).target) :
+    TopologicalSpace.Opens.inclusion h ((extChartAt I x).symm y) =
+      (extChartAt I (TopologicalSpace.Opens.inclusion h x)).symm y :=
+  Subtype.ext <| (U.coe_extChartAt_symm_apply x hy).trans
+    (V.coe_extChartAt_symm_apply _ (extChartAt_target_subset_inclusion h x hy)).symm
 
 /-- Near the chart image of a point of an open subset, the inverse extended chart of a larger
 open subset is the inclusion composed with the inverse extended chart of the smaller one. -/

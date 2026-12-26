@@ -38,7 +38,7 @@ example (hNh : N < h) (A : Matrix n n (WittVector p R)) :
     A.map (Ideal.Quotient.mk (span {(p : WittVector p R) ^ h})) ∈
         detLocus n (Ideal.Quotient.mk (span {(p : WittVector p R) ^ h}) p) N ↔
       A ∈ detLocus n (p : WittVector p R) N :=
-  map_mk_mem_detLocus_iff WittVector.p_mem_jacobson hNh
+  map_mem_detLocus_iff Ideal.Quotient.mk_surjective Ideal.mk_ker.le WittVector.p_mem_jacobson hNh
 
 end WittVector
 

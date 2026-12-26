@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Simple
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Extension
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
+public import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Objects with finite flags
@@ -17,6 +20,20 @@ themselves admit such flags can be refined to a single flag with factors in `P`.
 
 Binary biproducts are split extensions in every exact structure. Together with the empty flag,
 this gives closure under finite coproducts of objects admitting finite flags with factors in `P`.
+
+In an abelian category, every class that contains zero and `P` and is closed under extensions
+contains the objects with such flags (`hasFiniteFlag_le_of_isClosedUnderExtensions`).
+
+If every subobject of an object with `P` in an abelian category has a finite flag with factors in
+`P`, then so does every subobject of an object with such a flag (`hasFiniteFlag_of_mono`), and the
+same holds for quotients (`hasFiniteFlag_of_epi`). A simple object with a finite flag with factors
+in `P` has `P`, if `P` is closed under isomorphisms (`hasFiniteFlag.prop_of_simple`).
+
+For a family `L` of objects of an abelian category and a set `s` of indices, `filteredBy L s` is the
+class of the objects with a finite filtration whose factors are isomorphic to objects `L σ` with
+`σ ∈ s`. It is the least class that contains zero and these `L σ` and is closed under extensions
+(`filteredBy_le_iff`). A simple object in it is isomorphic to one of these `L σ`
+(`exists_iso_of_filteredBy`).
 
 For minimality see Enomoto, *Schur’s lemma for exact categories implies abelian*, Lemma 3.3.
 The empty flag accounts for the zero object even if the allowed class is empty.
@@ -124,6 +141,71 @@ instance (P : ObjectProperty A) :
   (ExactStructure.isExtensionClosed_abelian_iff _).mp
     ((ExactStructure.abelian A).isExtensionClosed_hasFiniteFlag P)
 
+/-- If every subobject of an object with `P` has a finite flag with factors in `P`, then so does
+every subobject of an object with such a flag. -/
+theorem hasFiniteFlag_of_mono {P : ObjectProperty A}
+    (hsub : ∀ ⦃X Y : A⦄ (f : X ⟶ Y) [Mono f], P Y → (abelian A).hasFiniteFlag P X)
+    {X Y : A} (f : X ⟶ Y) [Mono f] (hY : (abelian A).hasFiniteFlag P Y) :
+    (abelian A).hasFiniteFlag P X := by
+  revert X
+  refine hY.induction_on (motive := fun Y => ∀ {X : A} (f : X ⟶ Y) [Mono f],
+    (abelian A).hasFiniteFlag P X) ?_ ?_
+  · intro Z hZ X f _
+    exact ObjectProperty.prop_of_isZero _ (hZ.of_mono f)
+  · intro S hS ih h₃ X f _
+    have hS := (abelian_conflation S).mp hS
+    have := hS.mono_f
+    have hk : (kernel.ι (f ≫ S.g) ≫ f) ≫ S.g = 0 := by simp
+    have : Mono (hS.exact.lift _ hk) := by
+      have : Mono (hS.exact.lift _ hk ≫ S.f) := by rw [hS.exact.lift_f]; infer_instance
+      exact mono_of_mono _ S.f
+    exact ObjectProperty.prop_X₂_of_shortExact _
+      (ShortComplex.exact_kernel (f ≫ S.g)).shortExact_factorThruImage
+      (ih (hS.exact.lift _ hk)) (hsub (image.ι (f ≫ S.g)) h₃)
+
+/-- If every quotient of an object with `P` has a finite flag with factors in `P`, then so does
+every quotient of an object with such a flag. -/
+theorem hasFiniteFlag_of_epi {P : ObjectProperty A}
+    (hquot : ∀ ⦃X Y : A⦄ (f : X ⟶ Y) [Epi f], P X → (abelian A).hasFiniteFlag P Y)
+    {X Y : A} (f : X ⟶ Y) [Epi f] (hX : (abelian A).hasFiniteFlag P X) :
+    (abelian A).hasFiniteFlag P Y := by
+  revert Y
+  refine hX.induction_on (motive := fun X => ∀ {Y : A} (f : X ⟶ Y) [Epi f],
+    (abelian A).hasFiniteFlag P Y) ?_ ?_
+  · intro Z hZ Y f _
+    exact ObjectProperty.prop_of_isZero _ (hZ.of_epi f)
+  · intro S hS ih h₃ Y f _
+    have hS := (abelian_conflation S).mp hS
+    have := hS.epi_g
+    have hc : S.f ≫ f ≫ cokernel.π (image.ι (S.f ≫ f)) = 0 := by
+      rw [← Category.assoc, ← image.fac_assoc (S.f ≫ f), cokernel.condition, comp_zero]
+    have : Epi (hS.exact.desc _ hc) := by
+      have : Epi (S.g ≫ hS.exact.desc _ hc) := by rw [hS.exact.g_desc]; infer_instance
+      exact epi_of_epi S.g _
+    have h₁ : (abelian A).hasFiniteFlag P (image (S.f ≫ f)) := ih (factorThruImage (S.f ≫ f))
+    have h₂ : (abelian A).hasFiniteFlag P (cokernel (image.ι (S.f ≫ f))) :=
+      hquot (hS.exact.desc _ hc) h₃
+    exact ObjectProperty.prop_X₂_of_shortExact _ (cokernelSequence_shortExact _) h₁ h₂
+
+/-- A simple object with a finite flag with factors in `P` has `P`, if `P` is closed under
+isomorphisms. -/
+theorem hasFiniteFlag.prop_of_simple {P : ObjectProperty A} [P.IsClosedUnderIsomorphisms]
+    {X : A} [hX : Simple X] (h : (abelian A).hasFiniteFlag P X) : P X := by
+  refine h.induction_on (motive := fun X => Simple X → P X) ?_ ?_ hX
+  · intro Z hZ _
+    exact absurd hZ (Simple.not_isZero _)
+  · intro S hS ih h₃ _
+    have hS := (abelian_conflation S).mp hS
+    by_cases hg : S.g = 0
+    · have := hS.mono_f
+      have := hS.exact.epi_f hg
+      have := isIso_of_mono_of_epi S.f
+      have : Simple S.X₁ := .of_iso (asIso S.f)
+      exact P.prop_of_iso (asIso S.f) (ih this)
+    · have := hS.epi_g
+      have := isIso_of_epi_of_ne_zero hg
+      exact P.prop_of_iso (asIso S.g).symm h₃
+
 end Abelian
 
 /-- Every extension-closed class containing zero and the allowed factors contains
@@ -134,6 +216,13 @@ lemma hasFiniteFlag_le [Q.ContainsZero] (hQ : E.IsExtensionClosed Q) (h : P ≤ 
   intro X hX
   exact hX.induction_on (motive := Q) Q.prop_of_isZero
     (fun hS h₁ h₃ ↦ hQ.prop_X₂ hS h₁ (h _ h₃))
+
+/-- In an abelian category, a class that contains zero, is closed under extensions and contains the
+objects with `P` contains every object with a finite flag with factors in `P`. -/
+theorem hasFiniteFlag_le_of_isClosedUnderExtensions {A : Type*} [Category* A] [Abelian A]
+    {P Q : ObjectProperty A} [Q.ContainsZero] [Q.IsClosedUnderExtensions] (h : P ≤ Q) :
+    (abelian A).hasFiniteFlag P ≤ Q :=
+  hasFiniteFlag_le ((isExtensionClosed_abelian_iff Q).mpr inferInstance) h
 
 /-- Finite flags generate the least extension-closed class containing zero and `P`. -/
 lemma hasFiniteFlag_le_iff [Q.ContainsZero] (hQ : E.IsExtensionClosed Q) :
@@ -169,5 +258,40 @@ theorem of_factors (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X)
   rwa [ObjectProperty.isoClosure_le_iff, ObjectProperty.ofObj_le_iff]
 
 end hasFiniteFlag
+
+/-! ### Objects filtered by the members of a family -/
+
+section Family
+
+variable {A I : Type*} [Category* A] [Abelian A] {L : I → A} {s t : Set I}
+
+/-- The objects of an abelian category with a finite filtration whose factors are isomorphic to
+objects `L σ` with `σ ∈ s`. -/
+abbrev filteredBy (L : I → A) (s : Set I) : ObjectProperty A :=
+  (abelian A).hasFiniteFlag (ObjectProperty.ofObjOn L s)
+
+/-- `filteredBy L s` grows with `s`. -/
+theorem filteredBy_mono (h : s ⊆ t) : filteredBy L s ≤ filteredBy L t :=
+  hasFiniteFlag_monotone _ (ObjectProperty.ofObjOn_monotone L h)
+
+/-- The object `L σ` is filtered by the members of the family with index in `s`, for `σ ∈ s`. -/
+theorem filteredBy_apply {σ : I} (hσ : σ ∈ s) : filteredBy L s (L σ) :=
+  le_hasFiniteFlag _ _ _ (ObjectProperty.ofObjOn_apply L hσ)
+
+/-- A class that contains zero and is closed under extensions contains the objects filtered by the
+`L σ` with `σ ∈ s` if and only if it contains these `L σ`. -/
+theorem filteredBy_le_iff {Q : ObjectProperty A} [Q.ContainsZero] [Q.IsClosedUnderExtensions] :
+    filteredBy L s ≤ Q ↔ ∀ σ ∈ s, Q (L σ) := by
+  have hQ : (abelian A).IsExtensionClosed Q := (isExtensionClosed_abelian_iff Q).mpr inferInstance
+  have := hQ.isClosedUnderIsomorphisms
+  rw [hasFiniteFlag_le_iff hQ, ObjectProperty.isoClosure_le_iff, ObjectProperty.ofObj_le_iff,
+    Subtype.forall]
+
+/-- A simple object that is filtered by the `L σ` with `σ ∈ s` is isomorphic to one of them. -/
+theorem exists_iso_of_filteredBy {X : A} [Simple X] (h : filteredBy L s X) :
+    ∃ σ ∈ s, Nonempty (X ≅ L σ) :=
+  (ObjectProperty.ofObjOn_iff L).mp h.prop_of_simple
+
+end Family
 
 end TauCeti.ExactStructure

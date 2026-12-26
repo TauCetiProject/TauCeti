@@ -16,6 +16,8 @@ public import Mathlib.LinearAlgebra.TensorProduct.Matrix
 -- `Basis.piTensorProduct`, the basis of pure tensors the tensor-power entries are read
 -- against.
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
+-- `Representation.IntertwiningMap.dualMap` occurs in the statements below.
+public import TauCeti.RepresentationTheory.Intertwining
 -- `Representation.tensorPower` occurs in the statements below.
 public import TauCeti.RepresentationTheory.Tensor.Power
 -- `PiTensorProduct.toMatrix_map` computes the entries of a tensor power.
@@ -58,6 +60,10 @@ off `TensorProduct.toMatrix_map`, which Mathlib states over a commutative ring.
 * `Representation.matrixCoefficient_conj`: invariance under conjugation by an element that fixes
   the linear form and the vector.
 * `Representation.matrixCoefficient_conj_const`: the same for simultaneous conjugation of tuples.
+* `Representation.IntertwiningMap.matrixCoefficient_dualMap`: the matrix coefficients of the
+  transpose of an intertwining map.
+* `Representation.matrixCoefficient_prod`: the coefficient of a direct sum is the sum of the
+  coefficients of the two summands.
 * `Representation.matrixCoefficient_tprod`: the coefficient of a tensor product of representations
   at pure tensors is the product of the coefficients.
 * `Representation.toMatrix_apply_eq_matrixCoefficient`: the entries of the matrix of `ρ g` against
@@ -178,6 +184,29 @@ end Monoid
 section Group
 
 variable [Group G]
+
+/-- The matrix coefficients of the transpose of an intertwining map `f`: the coefficient at
+`f.dualMap ξ` and `x` is the coefficient of the target at `ξ` and `f x`. -/
+@[simp]
+theorem IntertwiningMap.matrixCoefficient_dualMap {ρ : Representation R G V}
+    {σ : Representation R G U} (f : ρ.IntertwiningMap σ) (ξ : Module.Dual R U) (x : V) :
+    ρ.matrixCoefficient (f.dualMap ξ) x = σ.matrixCoefficient ξ (f x) :=
+  funext fun g ↦ by
+    rw [matrixCoefficient_apply, matrixCoefficient_apply, f.dualMap_apply_apply, f.isIntertwining]
+
+/-- A matrix coefficient of a direct sum is the sum of the matrix coefficients of the two summands
+at the restrictions of the linear form. -/
+theorem matrixCoefficient_prod {ρ : Representation R G V} {σ : Representation R G U}
+    (ξ : Module.Dual R (V × U)) (x : V × U) :
+    (ρ.prod σ).matrixCoefficient ξ x =
+      ρ.matrixCoefficient ((IntertwiningMap.inl R ρ σ).dualMap ξ) x.1 +
+        σ.matrixCoefficient ((IntertwiningMap.inr R ρ σ).dualMap ξ) x.2 := by
+  -- `inl` and `inr` are the maps `v ↦ (v, 0)` and `u ↦ (0, u)`.
+  have hx : x = IntertwiningMap.inl R ρ σ x.1 + IntertwiningMap.inr R ρ σ x.2 :=
+    Prod.ext (add_zero _).symm (zero_add _).symm
+  funext g
+  rw [Pi.add_apply, IntertwiningMap.matrixCoefficient_dualMap,
+    IntertwiningMap.matrixCoefficient_dualMap, ← matrixCoefficient_add_right, ← hx]
 
 /-- If `k` fixes the linear form and the vector, then conjugation by `k` does not change the
 matrix coefficient. -/

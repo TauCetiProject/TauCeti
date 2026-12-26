@@ -49,10 +49,10 @@ In the namespace `TauCeti.IsBottAdaptedPseudoGradient`:
 * `span_mtangentConeAt_sup_ker_eq_top_of_isInvariant`,
   `finrank_span_mtangentConeAt_inf_ker_add_one_of_isInvariant`,
   `exists_isSliceChart_inter_level_of_isInvariant` and
-  `span_mtangentConeAt_inter_level_of_isInvariant`: a level cuts a flow-invariant set transversally
-  at a noncritical point, in a slice flattened by a chart and of one dimension less.
-* `span_mtangentConeAt_biUnion_unstableSet_inter_biUnion_stableSet_sup_ker_eq_top`: in particular,
-  levels are transverse to the trajectories between disjoint sets.
+  `span_mtangentConeAt_inter_level_of_isInvariant`: the tangent space of a flow-invariant set and
+  `ker df_y` span the tangent space of `M`. At a noncritical point the level therefore cuts the set
+  transversally, in one dimension less, and a chart flattens the slice if `f` is smooth and a chart
+  flattens the set.
 
 ## References
 
@@ -173,13 +173,18 @@ theorem exists_forall_exists_flow_eq (hC : ∀ p ∈ C, f p = c) (hD : ∀ q ∈
       (hX.existsUnique_flow_eq_of_mem_biUnion_unstableSet_inter_biUnion_stableSet hC hD hz he.1
         he.2).exists⟩
 
-/-- **Levels are transverse to invariant sets away from the critical points.** At a point `y` of a
-set `T` invariant under the flow where `f` is not critical, the tangent space of `T` and the kernel
-of `df_y`, the tangent space of the level of `f` through `y`, span the tangent space of `M`: the
-velocity `X y` is tangent to `T`, and `df_y (X y) < 0`. -/
+/-- **The tangent space of an invariant set and `ker df_y` span.** At a point `y` of a set `T`
+invariant under the flow, the tangent space of `T` and the kernel of `df_y` span the tangent space
+of `M`. If `f` is not critical at `y`, the kernel is the tangent space of the level of `f` through
+`y`, so the level is transverse to `T`: the velocity `X y` is tangent to `T`, and `df_y (X y) < 0`.
+If `f` is critical at `y`, the kernel is everything. An example of `T` is `W^u(C) ∩ W^s(D)`
+(`Flow.isInvariant_biUnion_unstableSet_inter_biUnion_stableSet`). -/
 theorem span_mtangentConeAt_sup_ker_eq_top_of_isInvariant {T : Set M}
-    (hT : IsInvariant hX.flow T) (hyT : y ∈ T) (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) :
+    (hT : IsInvariant hX.flow T) (hyT : y ∈ T) :
     Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) T y) ⊔ (mvfderiv 𝓘(ℝ, E) f y).ker = ⊤ := by
+  by_cases hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0
+  · rw [mvfderiv_eq_zero_iff.2 hy, ContinuousLinearMap.toLinearMap_zero, LinearMap.ker_zero]
+    exact sup_top_eq _
   have hmem := Submodule.subset_span (R := ℝ) (hX.mem_mtangentConeAt_of_isInvariant hT hyT)
   exact top_unique ((LinearMap.span_singleton_sup_ker_eq_top _
     (hX.mvfderiv_apply_lt_zero y hy).ne).ge.trans
@@ -196,19 +201,6 @@ theorem finrank_span_mtangentConeAt_inf_ker_add_one_of_isInvariant {T : Set M}
   LinearMap.finrank_inf_ker_add_one_of_apply_ne_zero _
     (Submodule.subset_span (R := ℝ) (hX.mem_mtangentConeAt_of_isInvariant hT hyT))
     (hX.mvfderiv_apply_lt_zero y hy).ne
-
-/-- **Levels are transverse to trajectories between disjoint pieces.** At a point `y` of
-`W^u(C) ∩ W^s(D)` with `C` and `D` disjoint, the tangent space of `W^u(C) ∩ W^s(D)` and the kernel
-of `df_y`, the tangent space of the level of `f` through `y`, span the tangent space of `M`. -/
-theorem span_mtangentConeAt_biUnion_unstableSet_inter_biUnion_stableSet_sup_ker_eq_top
-    (hCD : Disjoint C D)
-    (hy : y ∈ (⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q) :
-    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
-        ((⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q) y) ⊔
-      (mvfderiv 𝓘(ℝ, E) f y).ker = ⊤ :=
-  hX.span_mtangentConeAt_sup_ker_eq_top_of_isInvariant
-    (Flow.isInvariant_biUnion_unstableSet_inter_biUnion_stableSet _ C D) hy
-    (hX.mfderiv_ne_zero_of_mem_biUnion_unstableSet_inter_biUnion_stableSet hCD hy)
 
 end LevelCrossing
 
@@ -239,7 +231,7 @@ private theorem inter_level_of_isInvariant (hye : f y = e) :
   -- Subspaces of the tangent space at `y`, such as `ker df_y`, are read as subspaces of `E`.
   have hcc (V : Submodule ℝ E) : V.ClosedComplemented := .of_finiteDimensional V
   have hrange := range_mvfderiv_eq_top_of_mfderiv_ne_zero hy
-  have htr := hX.span_mtangentConeAt_sup_ker_eq_top_of_isInvariant hT hyT hy
+  have htr := hX.span_mtangentConeAt_sup_ker_eq_top_of_isInvariant hT hyT
   rw [hlevel]
   exact ⟨exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (by simp) hψ hs
       hyψ isOpen_univ (mem_univ y) hfs.contMDiffOn hye hrange htr (hcc _) (hcc _) (hcc _),

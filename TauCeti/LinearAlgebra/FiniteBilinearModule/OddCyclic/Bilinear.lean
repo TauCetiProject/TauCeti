@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Decomposition
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.PiClassification
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.FiniteBilinearModule.Quadratic.Refinement
 
 /-!

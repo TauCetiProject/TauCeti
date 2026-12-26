@@ -27,6 +27,8 @@ the other.
 * `LinearPMap.smulSub_apply_eq_neg_subScalar`: `smulSub c A` is `-(subScalar A c)` pointwise.
 * `LinearPMap.mem_ker_smulSub_iff` and `LinearPMap.ker_smulSub_eq_bot_iff`: kernel equivalence with
   `subScalar A c`.
+* `LinearPMap.kerSmulSubEquiv` and `LinearPMap.range_smulSub`: the kernel of `smulSub c A` is
+  linearly equivalent to that of `subScalar A c`, and the two shifts have the same range.
 * `LinearPMap.exists_linearMap_inverse_smul_sub`: a bijective shift has a linear two-sided inverse
   `E → E` with values in the domain of `A`.
 * `LinearPMap.surjective_neg_smul_sub_iff_surjective_add_smul`: the shift `x ↦ (-c) • x - A x` is
@@ -94,6 +96,40 @@ theorem ker_smulSub_eq_bot_iff (c : R) (A : E →ₗ.[R] E) :
   · intro h x hx
     rw [A.smulSub_apply_eq_neg_subScalar c x, neg_eq_zero] at hx
     exact Subtype.ext (by simpa using congrArg Subtype.val (h _ hx))
+
+/-- The inclusion of the domain maps the kernel of `A.smulSub c` onto the eigenspace
+`ker (A - c I)`. -/
+theorem map_subtype_ker_smulSub (c : R) (A : E →ₗ.[R] E) :
+    (LinearMap.ker (A.smulSub c)).map A.domain.subtype = (A.subScalar c).ker := by
+  ext x
+  refine ⟨?_, fun hx ↦ ?_⟩
+  · rintro ⟨y, hy, rfl⟩
+    exact (mem_ker_smulSub_iff c A y).1 hy
+  · obtain ⟨hxA, -⟩ := mem_ker_subScalar_iff.1 hx
+    exact ⟨⟨x, hxA⟩, (mem_ker_smulSub_iff c A ⟨x, hxA⟩).2 hx, rfl⟩
+
+/-- The kernel of `A.smulSub c`, a subspace of the domain of `A`, is linearly equivalent to the
+eigenspace `ker (A - c I)`, a subspace of the ambient module, through the inclusion of the
+domain. -/
+noncomputable def kerSmulSubEquiv (c : R) (A : E →ₗ.[R] E) :
+    LinearMap.ker (A.smulSub c) ≃ₗ[R] (A.subScalar c).ker :=
+  (Submodule.equivMapOfInjective _ A.domain.subtype_injective _).trans
+    (LinearEquiv.ofEq _ _ (map_subtype_ker_smulSub c A))
+
+@[simp]
+theorem coe_kerSmulSubEquiv (c : R) (A : E →ₗ.[R] E) (x : LinearMap.ker (A.smulSub c)) :
+    (A.kerSmulSubEquiv c x : E) = ((x : A.domain) : E) :=
+  (rfl)
+
+/-- The bundled shift `c • x - A x` and the scalar shift `A - c I` have the same range. -/
+theorem range_smulSub (c : R) (A : E →ₗ.[R] E) :
+    (A.smulSub c).range = LinearMap.range (A.subScalar c).toFun := by
+  ext y
+  simp only [LinearMap.mem_range, smulSub_apply_eq_neg_subScalar, toFun_eq_coe]
+  refine ⟨fun ⟨x, hx⟩ ↦ ⟨-⟨x, by simp⟩, by rw [map_neg, hx]⟩,
+    fun ⟨x, hx⟩ ↦ ⟨-⟨x, by simpa using x.property⟩, ?_⟩⟩
+  rw [← hx, ← map_neg]
+  exact congrArg _ (Subtype.ext (neg_neg (x : E)))
 
 /-- The range of the bundled shift is the range of the shift. -/
 theorem coe_range_smulSub (c : R) (A : E →ₗ.[R] E) :

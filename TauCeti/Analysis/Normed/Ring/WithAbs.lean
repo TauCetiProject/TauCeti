@@ -27,9 +27,18 @@ In addition, a ring isomorphism `σ : R ≃+* T` that intertwines real absolute 
 `WithAbs v` also inherits `CharP` and `CharZero` from its base semiring, and equipping a ring
 without zero divisors with `AbsoluteValue.trivial` gives a complete ultrametric normed ring whose
 nonzero elements all have norm `1`.
+
+Restricting an absolute value to its own ring, `AbsoluteValue.under`, changes nothing
+(`AbsoluteValue.under_self`).
 -/
 
 public section
+
+/-- The restriction of an absolute value on `K` to `K` itself is that absolute value. -/
+@[simp]
+theorem AbsoluteValue.under_self {K S : Type*} [CommSemiring K] [Semiring S] [PartialOrder S]
+    (w : AbsoluteValue K S) : w.under K = w :=
+  AbsoluteValue.ext fun x ↦ by rw [under_apply, Algebra.algebraMap_self_apply]
 
 namespace WithAbs
 

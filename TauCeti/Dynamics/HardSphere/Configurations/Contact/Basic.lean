@@ -93,6 +93,18 @@ theorem isContactMatching_congr {ε : ℝ} {Z Z' : Fin N → X × V} (h : ∀ i,
     IsContactMatching ε Z ↔ IsContactMatching ε Z' := by
   rw [isContactMatching_iff, isContactMatching_iff, contactPairs_congr h]
 
+/-- Changing the sign of the velocities keeps the contact pairs. -/
+@[simp]
+theorem contactPairs_negVelocities [Neg V] (ε : ℝ) (Z : Fin N → X × V) :
+    contactPairs ε (negVelocities Z) = contactPairs ε Z :=
+  contactPairs_congr fun i ↦ by rw [negVelocities_apply]
+
+/-- Changing the sign of the velocities keeps contact matchings. -/
+@[simp]
+theorem isContactMatching_negVelocities [Neg V] {ε : ℝ} (Z : Fin N → X × V) :
+    IsContactMatching ε (negVelocities Z) ↔ IsContactMatching ε Z :=
+  isContactMatching_congr fun i ↦ by rw [negVelocities_apply]
+
 /-- Relabelling preserves contact matchings. -/
 theorem IsContactMatching.comp {ε : ℝ} {Z : Fin N → X × V} (hM : IsContactMatching ε Z)
     (e : Equiv.Perm (Fin N)) : IsContactMatching ε (Z ∘ e) := by
@@ -104,13 +116,33 @@ theorem IsContactMatching.comp {ε : ℝ} {Z : Fin N → X × V} (hM : IsContact
   rw [e.symm.injective hcb] at hc
   exact (isContactMatching_iff ε Z).1 hM hp hq hne b hb hc
 
-/-- Translating all positions leaves the unordered contact pairs unchanged. -/
-theorem contactPairs_translate {Y : Type*} [SeminormedAddCommGroup Y]
-    (ε : ℝ) (Z : Fin N → Y × V) (a : Y) :
-    contactPairs ε (fun i ↦ (a + (Z i).1, (Z i).2)) = contactPairs ε Z := by
+/-- A common translation of the positions keeps the contact pairs. -/
+@[simp]
+theorem contactPairs_translatePositions {Y : Type*} [SeminormedAddCommGroup Y] (ε : ℝ) (y : Y)
+    (Z : Fin N → Y × V) : contactPairs ε (translatePositions y Z) = contactPairs ε Z := by
   ext q
   induction q using Sym2.ind with
-  | mk i j => simp only [mk_mem_contactPairs, dist_eq_norm, add_sub_add_left_eq_sub]
+  | mk i j => simp only [mk_mem_contactPairs, translatePositions_apply, dist_eq_norm,
+      add_sub_add_right_eq_sub]
+
+/-- A common translation of the positions keeps contact matchings. -/
+@[simp]
+theorem isContactMatching_translatePositions {Y : Type*} [SeminormedAddCommGroup Y] {ε : ℝ}
+    (y : Y) (Z : Fin N → Y × V) :
+    IsContactMatching ε (translatePositions y Z) ↔ IsContactMatching ε Z := by
+  rw [isContactMatching_iff, isContactMatching_iff, contactPairs_translatePositions]
+
+/-- A common boost of the velocities keeps the contact pairs. -/
+@[simp]
+theorem contactPairs_boostVelocities [Add V] (ε : ℝ) (c : V) (Z : Fin N → X × V) :
+    contactPairs ε (boostVelocities c Z) = contactPairs ε Z :=
+  contactPairs_congr fun i ↦ by rw [boostVelocities_apply]
+
+/-- A common boost of the velocities keeps contact matchings. -/
+@[simp]
+theorem isContactMatching_boostVelocities [Add V] {ε : ℝ} (c : V) (Z : Fin N → X × V) :
+    IsContactMatching ε (boostVelocities c Z) ↔ IsContactMatching ε Z :=
+  isContactMatching_congr fun i ↦ by rw [boostVelocities_apply]
 
 /-- A configuration with at most one contact pair has a contact matching. -/
 theorem isContactMatching_of_subsingleton {ε : ℝ} {Z : Fin N → X × V}
@@ -162,10 +194,15 @@ theorem contactPartner_of_contactPairs_eq_empty {ε : ℝ} {Z : Fin N → X × V
     (h : contactPairs ε Z = ∅) (i : Fin N) : contactPartner ε Z i = i :=
   contactPartner_of_not_exists fun ⟨j, hj⟩ ↦ by simp [h] at hj
 
+/-- The contact partner depends only on the contact pairs. -/
+theorem contactPartner_eq_of_contactPairs_eq {ε : ℝ} {Z Z' : Fin N → X × V}
+    (h : contactPairs ε Z = contactPairs ε Z') : contactPartner ε Z = contactPartner ε Z' := by
+  rw [contactPartner, contactPartner, h]
+
 /-- The contact partner depends only on the positions. -/
 theorem contactPartner_congr {ε : ℝ} {Z Z' : Fin N → X × V} (h : ∀ i, (Z i).1 = (Z' i).1) :
-    contactPartner ε Z = contactPartner ε Z' := by
-  rw [contactPartner, contactPartner, contactPairs_congr h]
+    contactPartner ε Z = contactPartner ε Z' :=
+  contactPartner_eq_of_contactPairs_eq (contactPairs_congr h)
 
 /-- For a contact matching, relabelling by `e` conjugates the partner function by `e`. -/
 theorem contactPartner_comp {ε : ℝ} {Z : Fin N → X × V} (hM : IsContactMatching ε Z)

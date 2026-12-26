@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Parabolic.Basic
+public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Parabolic.Overalgebra
 public import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.Positive
 public import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.RootPairing
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # Standard parabolic subalgebras of `𝔰𝔩_n(ℝ)` are block upper triangular
@@ -27,9 +28,13 @@ the entry `X i j` with `j < i` vanishes unless every `k` with `j ≤ k < i` lies
 
 ## Main results
 
-* `TauCeti.mem_specialLinearStandardParabolic_iff`: `𝔮_J` is block upper triangular.
+* `TauCeti.mem_specialLinearStandardParabolic_iff` and
+  `TauCeti.mem_specialLinearStandardParabolic_iff_blockTriangular`: `𝔮_J` is block upper triangular,
+  in terms of matrix entries and of `Matrix.BlockTriangular`.
 * `TauCeti.toSubmodule_specialLinearStandardParabolic_eq_nonnegEigenspaces`: the dynamical
   description of `𝔮_J` by a diagonal matrix with weakly decreasing entries.
+* `TauCeti.mem_range_specialLinearStandardParabolic_iff`: a subalgebra of `𝔰𝔩_{r+1}(ℝ)` is some
+  `𝔮_J` exactly when it contains the upper triangular matrices of trace zero.
 
 ## References
 
@@ -123,5 +128,39 @@ theorem mem_specialLinearStandardParabolic_iff {J : Set (Fin r)} {X : sl (Fin (r
     exact hij.ne (hconst i (hanti.reflect_lt hij).le le_rfl)
   exact ⟨fun hX i j k hjk hki hk ↦ hX i j ((key i j).mpr ⟨k, hjk, hki, hk⟩),
     fun hX i j hij ↦ let ⟨k, hjk, hki, hk⟩ := (key i j).mp hij; hX i j k hjk hki hk⟩
+
+/-- **The standard parabolic subalgebras of `𝔰𝔩_{r+1}(ℝ)` are block upper triangular**: the matrix
+`X` lies in `𝔮_J` exactly when it is block upper triangular for each of the partitions `{i ≤ k}`,
+`{k < i}` with `k ∉ J`. -/
+theorem mem_specialLinearStandardParabolic_iff_blockTriangular {J : Set (Fin r)}
+    {X : sl (Fin (r + 1)) ℝ} :
+    X ∈ specialLinearStandardParabolic r J ↔
+      ∀ k ∉ J, (X : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ).BlockTriangular
+        fun i ↦ decide (k.castSucc < i) :=
+  mem_specialLinearStandardParabolic_iff.trans Matrix.forall_blockTriangular_castSucc_lt_iff.symm
+
+/-- **The subalgebras of `𝔰𝔩_{r+1}(ℝ)` containing the upper triangular matrices** are the standard
+parabolic subalgebras `𝔮_J`, the block upper triangular matrices of
+`TauCeti.mem_specialLinearStandardParabolic_iff`. -/
+theorem mem_range_specialLinearStandardParabolic_iff
+    {𝔰 : LieSubalgebra ℝ (sl (Fin (r + 1)) ℝ)} :
+    𝔰 ∈ range (specialLinearStandardParabolic r) ↔
+      ∀ X : sl (Fin (r + 1)) ℝ,
+        (X : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ).IsUpperTriangular → X ∈ 𝔰 := by
+  have hrange : range (specialLinearStandardParabolic r) =
+      range (standardParabolic (specialLinearIndivisibleRestrictedRootBase r)) :=
+    (image_surjective.mpr specialLinearSimpleRestrictedRootSupportIndex_bijective.surjective)
+      |>.range_comp _
+  have hempty (X : sl (Fin (r + 1)) ℝ) :
+      X ∈ standardParabolic (specialLinearIndivisibleRestrictedRootBase r) ∅ ↔
+        (X : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ).IsUpperTriangular := by
+    rw [← image_empty (specialLinearSimpleRestrictedRootSupportIndex r),
+      ← specialLinearStandardParabolic_def, mem_specialLinearStandardParabolic_iff]
+    refine forall₂_congr fun i j ↦ ⟨fun h hij ↦ ?_, fun h k hjk hki _ ↦
+      h (hjk.trans_lt (Fin.castSucc_lt_succ.trans_le hki))⟩
+    obtain ⟨k, rfl⟩ := Fin.exists_castSucc_eq.mpr (hij.trans_le (Fin.le_last i)).ne
+    exact h k le_rfl (Fin.castSucc_lt_iff_succ_le.mp hij) (notMem_empty k)
+  rw [hrange, mem_range_standardParabolic_iff, le_iff_mem_imp_mem]
+  exact forall_congr' fun X ↦ imp_congr_left (hempty X)
 
 end TauCeti

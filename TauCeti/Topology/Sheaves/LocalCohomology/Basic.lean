@@ -373,7 +373,8 @@ lemma supportedHZeroEquiv_naturality_right (f : F ⟶ G) (W : Opens X) (x : F.su
     G.supportedHZeroEquiv S W (x.comp (Abelian.Ext.mk₀ f) (add_zero 0)) =
       ((supportedSectionsFunctor S).map f).hom.app (op W) (F.supportedHZeroEquiv S W x) :=
   Subtype.ext <| (coe_supportedHZeroEquiv_apply G S W _).trans <|
-    (relativeH'.coe_zeroEquiv_naturality_right (S.complInclusion W) f x).trans
+    (TauCeti.CategoryTheory.FreeSheafSections.coe_relativeExtZeroEquiv_naturality_right
+      (TauCeti.CategoryTheory.freeYonedaSheafSections _) (S.complInclusion W) f x).trans
       congr(f.hom.app (op W) $((coe_supportedHZeroEquiv_apply F S W x).symm))
 
 instance mono_supportedSectionsFunctor_map (f : F ⟶ G) [Mono f] :

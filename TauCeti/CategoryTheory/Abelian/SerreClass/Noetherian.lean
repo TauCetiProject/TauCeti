@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 import TauCeti.Algebra.Homology.ShortComplex.SubquotientPresentation
 import TauCeti.CategoryTheory.Abelian.Subobject
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
+import TauCeti.CategoryTheory.ObjectProperty.Extensions
 
 /-!
 # Noetherian objects form a Serre class
@@ -20,12 +21,19 @@ In an abelian category, the Noetherian objects (Mathlib's `IsNoetherianObject`: 
 satisfy the ascending chain condition) form a Serre class. Mathlib already shows that they contain
 zero and are closed under subobjects; this file adds closure under quotients and extensions.
 
+It also proves a dévissage principle: a property of objects containing zero and closed under
+extensions holds for a Noetherian object as soon as every nonzero quotient of that object has a
+nonzero subobject with the property.
+
 ## Main results
 
 * `CategoryTheory.isNoetherianObject_of_epi`: a quotient of a Noetherian object is Noetherian.
 * `CategoryTheory.ShortComplex.ShortExact.isNoetherianObject_X₂`: an extension of Noetherian
   objects is Noetherian.
 * `CategoryTheory.isNoetherianObject` is a Serre class (`ObjectProperty.IsSerreClass`).
+* `CategoryTheory.ObjectProperty.prop_of_forall_epi_exists_mono` and
+  `CategoryTheory.ObjectProperty.prop_of_forall_epi_exists_ne_zero`: dévissage for Noetherian
+  objects.
 
 ## Implementation notes
 
@@ -78,5 +86,66 @@ instance : (isNoetherianObject (C := C)).IsSerreClass where
   prop_X₂_of_shortExact hS h₁ h₃ := by
     rw [← isNoetherianObject.is_iff] at h₁ h₃ ⊢
     exact hS.isNoetherianObject_X₂
+
+namespace ObjectProperty
+
+variable (P : ObjectProperty C) [P.ContainsZero] [P.IsClosedUnderExtensions]
+
+/-- **Dévissage for Noetherian objects.** Let `P` be a property of objects of an abelian category
+which contains zero and is closed under extensions. A Noetherian object `X` satisfies `P` as soon as
+every nonzero quotient of `X` has a nonzero subobject satisfying `P`: a maximal subobject of `X`
+satisfying `P` is all of `X`. -/
+theorem prop_of_forall_epi_exists_mono (X : C) [IsNoetherianObject X]
+    (h : ∀ ⦃Q : C⦄ (p : X ⟶ Q) [Epi p], ¬ IsZero Q →
+      ∃ (T : C) (t : T ⟶ Q), Mono t ∧ P T ∧ ¬ IsZero T) : P X := by
+  have := P.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
+  obtain ⟨S, hS, hmax⟩ := WellFounded.has_min (wellFounded_gt (α := Subobject X))
+    {S | P (S : C)} ⟨⊥, P.prop_of_iso Subobject.botCoeIsoZero.symm P.prop_zero⟩
+  by_cases hQ : IsZero (cokernel S.arrow)
+  · have : Epi S.arrow := Preadditive.epi_of_isZero_cokernel _ hQ
+    have := isIso_of_mono_of_epi S.arrow
+    exact P.prop_of_iso (asIso S.arrow) hS
+  obtain ⟨T, t, _, hT, hT0⟩ := h (cokernel.π S.arrow) hQ
+  -- the preimage of `T` in `X` is an extension of `T` by `S`
+  have hw : (0 : (S : C) ⟶ T) ≫ t = S.arrow ≫ cokernel.π S.arrow := by simp
+  let a : (S : C) ⟶ pullback t (cokernel.π S.arrow) := pullback.lift 0 S.arrow hw
+  have ha : a ≫ pullback.snd _ _ = S.arrow := pullback.lift_snd _ _ _
+  have ha' : a ≫ pullback.fst _ _ = 0 := pullback.lift_fst _ _ _
+  have : Mono a := mono_of_mono_fac ha
+  have hE : (ShortComplex.mk a (pullback.fst t (cokernel.π S.arrow)) ha').ShortExact := by
+    refine .mk' (ShortComplex.exact_of_f_is_kernel _ (KernelFork.IsLimit.ofι' _ ha' fun x hx ↦
+      ⟨Abelian.monoLift S.arrow (x ≫ pullback.snd _ _) (by
+        rw [Category.assoc, ← pullback.condition, reassoc_of% hx, zero_comp]), ?_⟩))
+      inferInstance (inferInstanceAs (Epi (pullback.fst t _)))
+    ext
+    · simp [ha', hx]
+    · simp [ha]
+  have hle : S ≤ Subobject.mk (pullback.snd t (cokernel.π S.arrow)) :=
+    Subobject.le_mk_of_comm a ha
+  refine absurd (hle.lt_of_ne fun heq ↦ hT0 ?_)
+    (hmax _ (P.prop_of_iso (Subobject.underlyingIso _).symm (P.prop_X₂_of_shortExact hE hS hT)))
+  -- otherwise `S` is all of the preimage, so its quotient `T` is zero
+  have ha₂ : a = (Subobject.isoOfEqMk S _ heq).hom := by
+    rw [← cancel_mono (pullback.snd t (cokernel.π S.arrow)), ha]
+    simp
+  have : Epi a := by
+    rw [ha₂]
+    infer_instance
+  exact IsZero.of_epi_eq_zero (pullback.fst t (cokernel.π S.arrow)) (by
+    rw [← cancel_epi a, ha', comp_zero])
+
+/-- Let `P` be a property of objects of an abelian category which contains zero and is closed under
+extensions and quotients. A Noetherian object `X` satisfies `P` as soon as every nonzero quotient of
+`X` receives a nonzero morphism from an object satisfying `P`. -/
+theorem prop_of_forall_epi_exists_ne_zero [P.IsClosedUnderQuotients] (X : C)
+    [IsNoetherianObject X]
+    (h : ∀ ⦃Q : C⦄ (p : X ⟶ Q) [Epi p], ¬ IsZero Q → ∃ (T : C) (t : T ⟶ Q), P T ∧ t ≠ 0) :
+    P X :=
+  P.prop_of_forall_epi_exists_mono X fun Q p _ hQ ↦ by
+    obtain ⟨T, t, hT, ht⟩ := h p hQ
+    exact ⟨_, image.ι t, inferInstance, P.prop_of_epi (factorThruImage t) hT,
+      fun h0 ↦ ht (by rw [← image.fac t, h0.eq_zero_of_src (image.ι t), comp_zero])⟩
+
+end ObjectProperty
 
 end CategoryTheory

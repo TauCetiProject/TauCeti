@@ -22,7 +22,9 @@ i.1` theta sections (in particular monomial sections of weighted degree `m i.1`)
 any Appell–Humbert datum `D` on a subgroup `Λ ⊂ ℂ^{Φ × n}` whose rows carry `Λ` into `L.lattice`
 and which has the standard Fock form and canonical semicharacter for `conj (cmOmega d)`
 (`TauCeti.WeilData.prod_frameMatrix_mem_thetaSpace`,
-`TauCeti.WeilData.prod_monomialSection_frameMatrix_mem_thetaSpace`).
+`TauCeti.WeilData.prod_monomialSection_frameMatrix_mem_thetaSpace`). The rows of the frame matrix
+are a Riemann tuple from the forms of the degree-`m i.1` data of `L` to `u* z`
+(`TauCeti.WeilData.isRiemannTuple_frameMatrix`).
 
 ## Provenance
 
@@ -50,6 +52,29 @@ namespace TauCeti.WeilData
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
 variable {n : Type*} [DecidableEq n] {I : Type*}
+
+/-- **The rows of the frame matrix are a Riemann tuple.** For a tight frame `w` of real frame
+bound `M` with multiplicities `m` and a scale `b` with `covolume L.lattice = ‖b‖² * M / (2 * τ W.j)`
+at every infinite place `τ`, the rows of `W.frameMatrix n b w` are a Riemann tuple, with zero
+vectors, from the forms of the degree-`m i.1` data of `L` to the standard form `u* z`. -/
+theorem isRiemannTuple_frameMatrix [DecidableEq (InfinitePlace E)] [Fintype n] [Fintype I]
+    {L : PeriodPair} {b : ℂ} {w : I → E} {m : I → ℕ} {M : ℝ}
+    (hw : ∀ τ₁ τ₂ : InfinitePlace E,
+      ∑ j : I, (m j : ℂ) * Φ.embedding τ₁ (w j) * conj (Φ.embedding τ₂ (w j)) =
+        if τ₁ = τ₂ then (M : ℂ) else 0)
+    (harea : ∀ τ : InfinitePlace E,
+      ZLattice.covolume L.lattice = ‖b‖ ^ 2 * M / (2 * τ W.j)) :
+    IsRiemannTuple (fun i : I × n ↦ (m i.1 • ZLattice.sigmaSignData L.lattice).form)
+      (Fock.starDotProductForm (InfinitePlace E × n))
+      (fun i ↦ (ContinuousLinearMap.proj i).comp (Matrix.mulVecCLM (W.frameMatrix n b w))) 0 := by
+  classical
+  simpa only [AppellHumbertData.form_nsmul] using
+    IsRiemannTuple.of_smul_conjTranspose_mul_diagonal_mul_eq_one
+      (W.smul_conjTranspose_mul_diagonal_mul_frameMatrix_eq_one (n := n)
+        (ZLattice.covolume_pos L.lattice) hw harea)
+      (B := (ZLattice.sigmaSignData L.lattice).form)
+      (c := ((π / ZLattice.covolume L.lattice : ℝ) : ℂ)) fun u v ↦ by
+        simp [ZLattice.form_sigmaSignData_apply, div_eq_mul_inv, mul_assoc]
 
 /-- **Pullback of CM theta sections along a tight frame.** Let `(L, t)` be a CM point with
 `d ≡ 7 mod 8` and let `w : I → E` be a tight frame of real frame bound `M` with multiplicities `m`

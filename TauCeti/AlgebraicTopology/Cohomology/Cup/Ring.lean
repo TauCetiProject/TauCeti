@@ -83,10 +83,12 @@ It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ =
   `2 = 0` in `k`, as for coefficients in `𝔽₂`.
 * `TopCat.singularCohomologyCommRingOfTwoEqZero`: the cohomology ring as a commutative ring
   when `2 = 0` in `k`.
+* `TauCeti.ModTwoCohomology X n`: the mod `2` cohomology `Hⁿ(X; 𝔽₂)`, as a type.
 * `TopCat.subsingleton_singularCohomology_of_isEmpty`: the cohomology ring of the empty space is
   trivial.
 * `TopCat.of_mul_of_evenSingularCohomology`, `TopCat.one_evenSingularCohomology`,
-  `TopCat.of_singularCup_evenSingularCohomology`: the same for the even cohomology ring.
+  `TopCat.of_singularCup_evenSingularCohomology`,
+  `TopCat.subsingleton_evenSingularCohomology_of_isEmpty`: the same for the even cohomology ring.
 * `TopCat.singularCohomologyAlgHom_apply`, `TopCat.evenSingularCohomologyAlgHom_apply`: the
   pullbacks on the cohomology rings are the pullback `f^*` in each degree.
 * `TopCat.singularCohomologyAlgHom_comp`, `TopCat.evenSingularCohomologyAlgHom_comp`:
@@ -473,6 +475,16 @@ theorem one_evenSingularCohomology :
       DirectSum.of _ 0 X.singularCohomologyZeroOne := by
   rw [one_def, evenSingularCohomologyGCommRing_gOne]
 
+/-- **The even cohomology ring of the empty space is trivial**: every cohomology group of the empty
+space vanishes (`TauCeti.isZero_singularCohomology_of_isEmpty`). -/
+instance subsingleton_evenSingularCohomology_of_isEmpty [IsEmpty X] :
+    Subsingleton (⨁ i,
+      (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) : Type w)) :=
+  ⟨fun _ _ ↦ DirectSum.ext fun i ↦
+    have := ModuleCat.subsingleton_of_isZero (TauCeti.isZero_singularCohomology_of_isEmpty
+      (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) X (2 * i))
+    Subsingleton.elim _ _⟩
+
 end EvenRing
 
 section Naturality
@@ -782,3 +794,12 @@ theorem singularCohomologyPow_neg {m : ℕ}
 end Pow
 
 end TopCat
+
+namespace TauCeti
+
+/-- The mod `2` cohomology `Hⁿ(X; 𝔽₂)`, as a type. The direct sum of these groups is the
+commutative ring `TopCat.singularCohomologyCommRingOfTwoEqZero`. -/
+abbrev ModTwoCohomology (X : TopCat.{0}) (n : ℕ) : Type :=
+  X.singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) n
+
+end TauCeti

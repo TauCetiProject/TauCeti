@@ -5,7 +5,7 @@ Authors: Bora Basa
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import TauCeti.Analysis.Calculus.Gradient.WeightedPairing
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Basic
@@ -13,7 +13,6 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.Analysis.Calculus.Deriv.Parity
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Normed.Group.Prod
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
@@ -202,14 +201,16 @@ theorem gasKernelExtensionConstant_pos {d : ℕ} {s : ℝ} (hs : (d : ℝ) - 2 <
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-- The integrand obtained by pairing the weighted gradient of the extension with the
-horizontal and vertical derivatives of a test function. -/
-def gasKernelExtensionPairing (s : ℝ)
-    (φ : E × ℝ → ℝ) (p : E × ℝ) : ℝ :=
-  |p.2| ^ (s + 1 - (finrank ℝ E : ℝ)) *
-    (inner ℝ (gradient (fun x ↦ gasKernelExtension s (x, p.2)) p.1)
-        (gradient (fun x ↦ φ (x, p.2)) p.1) +
-      deriv (fun y ↦ gasKernelExtension s (p.1, y)) p.2 * deriv (fun y ↦ φ (p.1, y)) p.2)
+/-- The weighted gradient pairing for the kernel, with the exponent fixed by the
+base dimension and the parameter `s`. -/
+def gasKernelExtensionPairing (s : ℝ) (φ : E × ℝ → ℝ) : E × ℝ → ℝ :=
+  weightedGradientPairing (s + 1 - (finrank ℝ E : ℝ)) (gasKernelExtension s) φ
+
+/-- With the gas exponent, the pairing of the extended kernel is the point-source pairing. -/
+@[simp]
+theorem weightedGradientPairing_gasKernelExtension (s : ℝ) (φ : E × ℝ → ℝ) :
+    weightedGradientPairing (s + 1 - (finrank ℝ E : ℝ)) (gasKernelExtension s) φ =
+      gasKernelExtensionPairing s φ := (rfl)
 
 /-- Expand the pairing into its horizontal and vertical components. -/
 theorem gasKernelExtensionPairing_apply (s : ℝ)
@@ -219,7 +220,8 @@ theorem gasKernelExtensionPairing_apply (s : ℝ)
         (inner ℝ (gradient (fun x ↦ gasKernelExtension s (x, p.2)) p.1)
             (gradient (fun x ↦ φ (x, p.2)) p.1) +
           deriv (fun y ↦ gasKernelExtension s (p.1, y)) p.2 *
-            deriv (fun y ↦ φ (p.1, y)) p.2) := (rfl)
+            deriv (fun y ↦ φ (p.1, y)) p.2) :=
+  weightedGradientPairing_apply _ _ _ _
 
 /-- The pairing vanishes at the pole for every test function. -/
 @[simp] theorem gasKernelExtensionPairing_zero (s : ℝ) (φ : E × ℝ → ℝ) :
@@ -234,12 +236,11 @@ theorem gasKernelExtensionPairing_eq_fderiv (s : ℝ)
     gasKernelExtensionPairing s φ p =
       -(|p.2| ^ (s + 1 - (finrank ℝ E : ℝ)) *
         ((‖p.1‖ ^ 2 + p.2 ^ 2) ^ (-s / 2 - 1) * fderiv ℝ φ p p)) := by
-  obtain ⟨x, y⟩ := p
-  rw [gasKernelExtensionPairing_apply, gradient_gasKernelExtension, deriv_gasKernelExtension,
-    real_inner_smul_left, inner_gradient_right, starRingEnd_apply, star_trivial,
-    fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hφ]
-  simp only [fderiv_eq_smul_deriv, smul_eq_mul]
-  ring
+  rw [← weightedGradientPairing_gasKernelExtension, weightedGradientPairing_eq_fderiv _ _ hφ,
+    gradient_gasKernelExtension, deriv_gasKernelExtension]
+  generalize (‖p.1‖ ^ 2 + p.2 ^ 2) ^ (-s / 2 - 1) = c
+  rw [← smul_eq_mul (-c) p.2, ← Prod.smul_mk, Prod.mk.eta]
+  rw [map_smul, smul_eq_mul, neg_mul, mul_neg]
 
 private def verticalGaussian (γ y : ℝ) : ℝ := |y| ^ γ * Real.exp (-(y ^ 2))
 

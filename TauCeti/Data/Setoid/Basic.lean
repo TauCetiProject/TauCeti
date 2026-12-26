@@ -34,6 +34,9 @@ This file records small generic additions to Mathlib's `Setoid` API.
   `Setoid.correspondence_symm_top`: `Setoid.correspondence` matches `r` with `⊥` and `⊤` with `⊤`.
 * `Setoid.surjectiveKerEqEquiv`: the surjections `α → β` with kernel `r` correspond to the
   bijections `Quotient r ≃ β`.
+* `Setoid.relMatrix`: the Boolean relation matrix of an equivalence relation, with
+  `Setoid.relMatrix_apply` and `Setoid.relMatrix_comap` computing its entries,
+  `Setoid.relMatrix_injective` and `Setoid.range_relMatrix` describing its image.
 * `Function.Injective.ker_comp`: postcomposing with an injective map does not change the kernel.
 * `Quotient.congrRight_mk`, `Quotient.rel_out_congrRight_out`: `Quotient.congrRight` sends the
   class of `a` to the class of `a`, so a representative and the representative of its image are
@@ -233,6 +236,67 @@ theorem surjectiveKerEqEquiv_apply_mk {α β : Type*} (r : Setoid α)
 theorem coe_surjectiveKerEqEquiv_symm_apply {α β : Type*} (r : Setoid α) (e : Quotient r ≃ β) :
     ((surjectiveKerEqEquiv r).symm e : α → β) = e ∘ Quotient.mk r :=
   (rfl)
+
+section Matrix
+
+variable {α β : Type*}
+
+open Classical in
+/-- The Boolean relation matrix of an equivalence relation: the entry at `(a, b)` is `true`
+exactly when `p a b`. -/
+noncomputable def relMatrix (p : Setoid α) (a b : α) : Bool :=
+  decide (p a b)
+
+open Classical in
+/-- An entry of the relation matrix decides whether the labels are related. -/
+theorem relMatrix_apply (p : Setoid α) (a b : α) : p.relMatrix a b = decide (p a b) := by
+  rw [relMatrix]
+
+/-- An entry of the relation matrix is `true` exactly when the labels are related. -/
+@[simp]
+theorem relMatrix_eq_true_iff (p : Setoid α) {a b : α} : p.relMatrix a b = true ↔ p a b := by
+  simp [relMatrix]
+
+/-- An entry of the relation matrix is `false` exactly when the labels are unrelated. -/
+@[simp]
+theorem relMatrix_eq_false_iff (p : Setoid α) {a b : α} : p.relMatrix a b = false ↔ ¬p a b := by
+  simp [relMatrix]
+
+/-- Two equivalence relations have equal entries at `(a, b)` exactly when both or neither
+relate `a` and `b`. -/
+theorem relMatrix_eq_relMatrix_iff (p q : Setoid α) {a b : α} :
+    p.relMatrix a b = q.relMatrix a b ↔ (p a b ↔ q a b) := by
+  rw [Bool.eq_iff_iff, relMatrix_eq_true_iff, relMatrix_eq_true_iff]
+
+/-- The relation matrix of a pulled-back equivalence relation reads the entries of the original
+matrix at the images of the labels. -/
+@[simp]
+theorem relMatrix_comap (f : β → α) (p : Setoid α) (a b : β) :
+    (comap f p).relMatrix a b = p.relMatrix (f a) (f b) := by
+  rw [Bool.eq_iff_iff, relMatrix_eq_true_iff, relMatrix_eq_true_iff, comap_rel]
+
+/-- An equivalence relation is determined by its relation matrix. -/
+theorem relMatrix_injective : Function.Injective (relMatrix : Setoid α → α → α → Bool) :=
+  fun p q h => Setoid.ext fun a b => (relMatrix_eq_relMatrix_iff p q).1 (congrFun₂ h a b)
+
+/-- The relation matrices of equivalence relations are the Boolean matrices that are reflexive,
+symmetric and transitive. -/
+theorem range_relMatrix :
+    Set.range (relMatrix : Setoid α → α → α → Bool) =
+      {m | (∀ a, m a a = true) ∧ (∀ a b, m a b = true → m b a = true) ∧
+        ∀ a b c, m a b = true → m b c = true → m a c = true} := by
+  ext m
+  constructor
+  · rintro ⟨p, rfl⟩
+    simp only [Set.mem_ofPred_eq, relMatrix_eq_true_iff]
+    exact ⟨p.refl', fun _ _ => p.symm', fun _ _ _ => p.trans'⟩
+  · rintro ⟨hr, hs, ht⟩
+    refine ⟨⟨fun a b => m a b = true, ⟨hr, hs _ _, ht _ _ _⟩⟩, ?_⟩
+    ext a b
+    rw [Bool.eq_iff_iff, relMatrix_eq_true_iff]
+    exact Iff.rfl
+
+end Matrix
 
 end Setoid
 

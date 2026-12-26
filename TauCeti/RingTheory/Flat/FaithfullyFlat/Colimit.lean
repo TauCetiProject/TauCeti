@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.Algebra.Category.CommAlgCat.DirectLimit
 import Mathlib.CategoryTheory.Category.ULift
 import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+import TauCeti.Algebra.Colimit.Ring.Basic
 import TauCeti.Algebra.Colimit.Ring.Ideal
 import TauCeti.RingTheory.Flat.Colimit
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Faithful flatness of filtered colimits of algebras
@@ -25,6 +28,8 @@ the colimit, and `CommRingCat.FilteredColimits.nontrivial` gives a nonzero fibre
 `TauCeti.Module.FaithfullyFlat.directLimit` proves the same for the algebraic `DirectLimit`, with
 stages in an arbitrary universe: it is flat by `TauCeti.Module.Flat.directLimit`, and the relation
 `1 ∈ I · colim B i`, for an ideal `I` of the base, lifts to a stage.
+`RingHom.FaithfullyFlat.directLimit` states this for ring homomorphisms `φ i : R →+* G i` instead of
+algebras, so that the stages may carry other `R`-algebra structures.
 -/
 
 public section
@@ -133,3 +138,32 @@ theorem FaithfullyFlat.directLimit [∀ i, _root_.Module.FaithfullyFlat R (B i)]
 end CommRing
 
 end TauCeti.Module
+
+/-- **Faithful flatness of a direct limit, for ring homomorphisms.** If `φ i : R →+* G i` are
+faithfully flat ring homomorphisms into the stages of a directed system of commutative rings,
+compatible with its transition maps, then the induced map from `R` to the direct limit is
+faithfully flat. It is the composite of `φ i` with the canonical map from `G i`, for any `i`. -/
+theorem RingHom.FaithfullyFlat.directLimit {R ι : Type*} [CommRing R] [Preorder ι] [Nonempty ι]
+    [IsDirectedOrder ι] {G : ι → Type*} [∀ i, CommRing (G i)] {f : ∀ i j, i ≤ j → G i →+* G j}
+    [DirectedSystem G (f · · ·)] {φ : ∀ i, R →+* G i} (h : ∀ i, (φ i).FaithfullyFlat)
+    (hφ : ∀ i j hij, (f i j hij).comp (φ i) = φ j) (i : ι) :
+    ((DirectLimit.Ring.of G f i).comp (φ i)).FaithfullyFlat := by
+  let (i : ι) : Algebra R (G i) := (φ i).toAlgebra
+  have (i : ι) : Module.FaithfullyFlat R (G i) :=
+    RingHom.faithfullyFlat_algebraMap_iff.1 (by rw [algebraMap_toAlgebra]; exact h i)
+  -- The transition maps are `R`-algebra maps `F i j`, and both systems have the same limit.
+  let F (i j : ι) (hij : i ≤ j) : G i →ₐ[R] G j :=
+    { f i j hij with commutes' := RingHom.congr_fun (hφ i j hij) }
+  -- True by definition: `F i j` is `f i j`, bundled with its compatibility with the scalars.
+  have hF (i j hij) (x : G i) : F i j hij x = f i j hij x := rfl
+  have : DirectedSystem G (F · · ·) := by simpa only [hF]
+  let e : DirectLimit G F ≃+* DirectLimit G f :=
+    (TauCeti.Ring.DirectLimit.ringEquivOfEq hF).symm.trans
+      (TauCeti.Ring.DirectLimit.ringEquivOfEq fun _ _ _ _ ↦ rfl)
+  have he : (DirectLimit.Ring.of G f i).comp (φ i) =
+      (e : DirectLimit G F →+* DirectLimit G f).comp (algebraMap R (DirectLimit G F)) := by
+    ext r
+    simp [e, DirectLimit.algebraMap_def i, algebraMap_toAlgebra]
+  rw [he]
+  exact .comp (RingHom.faithfullyFlat_algebraMap_iff.2
+    (TauCeti.Module.FaithfullyFlat.directLimit G F)) (.of_bijective e.bijective)

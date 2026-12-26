@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Component.Pairing
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 import TauCeti.Algebra.Group.Submonoid.Closure
+import TauCeti.LinearAlgebra.RootSystem.Base.Basic
 
 /-!
 # Irreducible components from a base
@@ -45,10 +46,14 @@ Heights and positivity of roots of the component are the same for both bases.
 * `RootPairing.Base.span_root_image_supp_eq_componentSpace`,
   `RootPairing.Base.span_coroot_image_supp_eq_corootComponentSpace`: the span of the simple roots of
   a diagram component is a component space, and likewise for coroots.
+* `RootPairing.Base.coroot'_eq_zero_of_forall_componentOf_eq`: a weight killed by the simple coroots
+  of a component is killed by every coroot of that component.
 * `RootPairing.Base.span_root_image_supp_eq_span_root_image_supp`: the component spaces obtained
   from two bases agree.
 * `RootPairing.Base.cartanMatrixIn_componentBase`: the Cartan matrix of the base of a component is
   the corresponding block of the Cartan matrix of the whole base.
+* `RootPairing.Base.map_componentBase_componentPairingEquiv`: an equivalence of root pairings
+  carries component bases to component bases.
 * `RootPairing.Base.mem_closure_root_componentBase_iff`,
   `RootPairing.Base.height_componentBase`: the base of a component has the positive cone and the
   heights cut out by the whole base.
@@ -261,6 +266,19 @@ theorem span_coroot_image_supp_eq_corootComponentSpace
     rintro _ ⟨k, hk, rfl⟩
     exact (b.attachedTo_iff.mpr hk).2
 
+/-- **A weight killed by the simple coroots of a component is killed by every coroot of that
+component**, since these coroots lie in the span of the simple ones. The version for the whole
+pairing is `RootPairing.coroot'_eq_zero_of_forall_mem_support`. -/
+theorem coroot'_eq_zero_of_forall_componentOf_eq {x : M} {j : ι}
+    (hx : ∀ k ∈ b.support, P.componentOf k = P.componentOf j → P.coroot' k x = 0) :
+    P.coroot' j x = 0 := by
+  have hle : P.corootComponentSpace (P.componentOf j) ≤ LinearMap.ker (P.toLinearMap x) := by
+    rw [← b.componentEquiv.apply_symm_apply (P.componentOf j),
+      ← b.span_coroot_image_supp_eq_corootComponentSpace, span_le]
+    rintro _ ⟨_, ⟨k, hk, rfl⟩, rfl⟩
+    exact hx k k.property ((b.mem_supp_componentEquiv_symm _).mp hk)
+  exact hle (P.coroot_mem_corootComponentSpace j)
+
 /-- **The decomposition is independent of the base.** A diagram component of a base and the
 diagram component of another base with the same irreducible component have the same span of simple
 roots. -/
@@ -407,6 +425,19 @@ theorem cartanMatrix_componentBase [P.IsCrystallographic] (i j : (b.componentBas
       b.cartanMatrix ⟨i, (b.mem_support_componentBase C).mp i.property⟩
         ⟨j, (b.mem_support_componentBase C).mp j.property⟩ :=
   b.cartanMatrixIn_componentBase C ℤ i j
+
+/-- **Component bases are natural.** An equivalence of root pairings `e : P ≃ Q` carries the base
+of `C` cut out by `b` to the base of the corresponding component `D = e.componentEquiv C` cut out by
+the pushed-forward base `b.map e`. -/
+theorem map_componentBase_componentPairingEquiv {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂]
+    [Module K M₂] [AddCommGroup N₂] [Module K N₂] {Q : RootPairing ι₂ K M₂ N₂} [Finite ι₂]
+    [Q.IsRootSystem] (e : P.Equiv Q) {D : Q.Component} (hD : e.componentEquiv C = D) :
+    (b.componentBase C).map (e.componentPairingEquiv C hD) = (b.map e).componentBase D := by
+  classical
+  refine Base.ext (Finset.ext fun i ↦ ?_)
+  obtain ⟨j, rfl⟩ := (e.componentPairingEquiv C hD).indexEquiv.surjective i
+  simp only [support_map_eq, (Equiv.injective _).mem_finset_image, mem_support_componentBase,
+    Equiv.coe_componentPairingEquiv_indexEquiv_apply]
 
 end ComponentPairing
 

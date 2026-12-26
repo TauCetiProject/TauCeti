@@ -57,6 +57,8 @@ that it is fully faithful on complete Hausdorff sheafy Huber pairs
   `ofPair` chart on its image.
 * `TauCeti.AdicSpace.IsLocallyStablySheafy.exists_ofPair_isOpenImmersion`: every neighbourhood of a
   point of a locally stably sheafy adic space contains a stably sheafy `ofPair` chart around it.
+* `TauCeti.AdicSpace.exists_mem_spaBasicOpen_subset_opens`: rational subsets form a basis of the
+  topology of `ofPair S hS`.
 * `TauCeti.AdicSpace.isAnalytic_ofPair_iff` and `TauCeti.AdicSpace.IsAnalytic.ofPair`: analyticity
   criterion for `ofPair` and automatic analyticity over Tate rings.
 * `TauCeti.AdicSpace.isOpenImmersion_comapOfPair_toCompletionLocHom` and
@@ -464,6 +466,20 @@ theorem comapOfPair_base_preimage_spaBasicOpen {S : Pair A} {T : Pair B}
       (Set.mem_preimage.trans mem_spaBasicOpen).trans <|
         (Set.ext_iff.mp (φ.spaComap_preimage_rationalSubset T' s) w).trans mem_spaBasicOpen.symm
   rw [← Set.preimage_comp, hcomp, Set.preimage_comp, hpre]
+
+/-- Every neighbourhood of a point of an affinoid contains a rational subset around the point. -/
+theorem exists_mem_spaBasicOpen_subset_opens {S : Pair A} (hS : IsSheafyForEveryPresentation S.plus)
+    {O : Opens (ofPair S hS).obj} {x : (ofPair S hS).obj} (hx : x ∈ O) :
+    ∃ (F : Finset A) (s : A), IsOpen (Ideal.span (F : Set A) : Set A) ∧
+      ofPairHomeomorph S hS x ∈ spaBasicOpen S.plus F s ∧
+        ofPairHomeomorph S hS ⁻¹' (spaBasicOpen S.plus F s : Set (spa S.plus)) ⊆ O := by
+  obtain ⟨P, -⟩ := hS.exists_compatible_isSheaf
+  obtain ⟨⟨F, s, _⟩, hF, hxF, hFO⟩ := exists_presentation_mem_spaBasicOpen_le P
+    (U := (Opens.map (TopCat.ofHom ⟨_, (ofPairHomeomorph S hS).symm.continuous⟩)).obj O)
+    (x := ofPairHomeomorph S hS x) (Opens.mem_map.mpr (by simpa using hx))
+  refine ⟨F, s, hF, hxF, fun y hy ↦ ?_⟩
+  have hy' : ofPairHomeomorph S hS y ∈ spaBasicOpen S.plus F s := hy
+  simpa using Opens.mem_map.mp (hFO hy')
 
 /-- Canonical isomorphism comparing `ofPair S hS` with `ofPresentation S P hP (hS.isSheaf P hP)`
 for any compatible pair of definition `P`. -/

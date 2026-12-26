@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Basic
 import Mathlib.Data.Set.Card
 import Mathlib.Order.WellFounded
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
@@ -58,12 +59,8 @@ namespace IsHermitePivotedBy
 /-- If the coefficients `c` vanish beyond column `l`, then the entry of `H *ᵥ c` in the pivot row
 of column `l` is the pivot times `c l`. -/
 theorem mulVec_apply_pivot (h : H.IsHermitePivotedBy p) {c : Fin k → ℤ} {l : Fin k}
-    (hc : ∀ l', l < l' → c l' = 0) : (H *ᵥ c) (p l) = H (p l) l * c l := by
-  simp only [mulVec, dotProduct]
-  refine Finset.sum_eq_single l (fun l' _ hne ↦ ?_) fun hl ↦ absurd (Finset.mem_univ l) hl
-  rcases lt_or_gt_of_ne hne with hlt | hlt
-  · rw [h.eq_zero_of_lt l' (h.strictMono hlt), zero_mul]
-  · rw [hc l' hlt, mul_zero]
+    (hc : ∀ l', l < l' → c l' = 0) : (H *ᵥ c) (p l) = H (p l) l * c l :=
+  mulVec_apply_eq_mul_of_eq_zero_of_lt (fun l' hl' ↦ h.eq_zero_of_lt l' (h.strictMono hl')) hc
 
 /-- If the coefficients `c` vanish beyond column `l`, then `H *ᵥ c` vanishes below the pivot row
 of column `l`. -/

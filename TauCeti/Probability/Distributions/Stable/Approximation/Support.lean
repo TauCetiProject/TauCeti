@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.Affine
 public import TauCeti.Probability.Distributions.CompoundPoisson.Support
 public import TauCeti.Probability.Distributions.Stable.Approximation.Basic
 public import TauCeti.Topology.Instances.Real.AddSubmonoid
+import TauCeti.Algebra.Order.Interval.Set.Group
 
 /-!
 # Support of compensated compound-Poisson stable approximations
@@ -184,10 +185,7 @@ theorem support_cond_stableLevyMeasure_of_abs_lt_one {α β ε : ℝ} (hα : α 
           ((measurable_stableLevyDensity_apply α β).ennreal_ofReal.indicator hs)
           hs_open hsupp
     _ = Iic (-ε) ∪ Ici ε := by
-      have hs_eq : s = Iio (-ε) ∪ Ioi ε := by
-        ext x
-        simp only [s, mem_ofPred_eq, mem_union, mem_Iio, mem_Ioi, lt_abs, lt_neg, or_comm]
-      rw [hs_eq, closure_union, closure_Iio, closure_Ioi]
+      rw [show s = Iio (-ε) ∪ Ioi ε from setOf_lt_abs ε, closure_union, closure_Iio, closure_Ioi]
 
 /-- At full positive skewness, the compensated approximation has the translated no-jump atom and
 then the translated right half-line of one-or-more-jump outcomes. -/

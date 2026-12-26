@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.InnerProductSpace.Trace
+public import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
 import Mathlib.LinearAlgebra.Center
 
 /-!
@@ -43,10 +44,12 @@ If `0 ≤ D ≤ C` in the Loewner order then `‖D x‖² ≤ ‖C‖ re ⟪D x,
 (`ContinuousLinearMap.norm_apply_sq_le_of_nonneg_of_le`), obtained without square roots by
 expanding `re ⟪D (c x - D x), c x - D x⟫ ≥ 0` with `c = ‖C‖`. Hence the operator norm is monotone
 on positive operators (`ContinuousLinearMap.norm_le_norm_of_nonneg_of_le`), for real as well as
-complex scalars. Conjugating a positive operator by a symmetric one keeps it positive
-(`ContinuousLinearMap.IsPositive.conj_of_isSymmetric`), with no completeness assumption. Powers
-of a positive operator are positive (`ContinuousLinearMap.IsPositive.pow`), and the powers of a
-positive contraction `0 ≤ T ≤ 1` decrease (`ContinuousLinearMap.pow_le_pow_of_le_one`), because
+complex scalars, and an operator between `A` and `B` has norm at most `‖A‖ + ‖B - A‖`
+(`ContinuousLinearMap.norm_le_norm_add_norm_sub_of_le_of_le`). Conjugating a positive operator
+by a symmetric one keeps it positive (`ContinuousLinearMap.IsPositive.conj_of_isSymmetric`), with
+no completeness assumption. Powers of a positive operator are positive
+(`ContinuousLinearMap.IsPositive.pow`), and the powers of a positive contraction `0 ≤ T ≤ 1`
+decrease (`ContinuousLinearMap.pow_le_pow_of_le_one`), because
 `T - T²` is the positive sum `(1 - T) T (1 - T) + T (1 - T) T`. These inequalities drive Vigier's
 monotone convergence theorem. Every operator `T ≤ 1` satisfies the operator Bernoulli
 inequality `1 - (1 - T)ⁿ ≤ n • T` (`ContinuousLinearMap.one_sub_one_sub_pow_le_nsmul`).
@@ -75,6 +78,18 @@ namespace LinearMap
 open scoped InnerProductSpace
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- A linear map is positive exactly when its realification is positive for the
+real part of the inner product. -/
+@[simp]
+theorem isPositive_restrictScalars_iff {T : E →ₗ[𝕜] E} :
+    letI := InnerProductSpace.rclikeToReal 𝕜 E
+    haveI := IsScalarTower.restrictScalars ℝ 𝕜 E
+    (T.restrictScalars ℝ).IsPositive ↔ T.IsPositive := by
+  let := InnerProductSpace.rclikeToReal 𝕜 E
+  have := IsScalarTower.restrictScalars ℝ 𝕜 E
+  simp only [IsPositive, isSymmetric_restrictScalars_iff, coe_restrictScalars ℝ,
+    RCLike.re_to_real, real_inner_eq_re_inner 𝕜]
 
 /-- For a positive endomorphism `A`, `2 re ⟪x, A y⟫ ≤ re ⟪x, A x⟫ + re ⟪y, A y⟫`. -/
 theorem IsPositive.two_mul_re_inner_le {A : E →ₗ[𝕜] E} (hA : A.IsPositive) (x y : E) :
@@ -158,6 +173,19 @@ theorem IsPositive.re_inner_pos_left_of_apply_ne_zero {T : E →ₗ[𝕜] E} (hT
     hT.apply_eq_zero_of_inner_map_self_eq_zero <| by
       rw [← hT.isSymmetric.coe_re_inner_apply_self, ← h, RCLike.ofReal_zero]
 
+/-- The kernel of a sum of positive maps is the intersection of their kernels. -/
+theorem IsPositive.ker_add {p q : E →ₗ[𝕜] E} (hp : p.IsPositive) (hq : q.IsPositive) :
+    (p + q).ker = p.ker ⊓ q.ker := by
+  ext x
+  simp only [mem_ker, LinearMap.add_apply, Submodule.mem_inf]
+  refine ⟨fun h => ?_, fun ⟨a, b⟩ => by rw [a, b, add_zero]⟩
+  have he := congrArg (fun y => RCLike.re ⟪y, x⟫_𝕜) h
+  simp only [inner_add_left, map_add, inner_zero_left, map_zero] at he
+  rw [add_eq_zero_iff_of_nonneg_left (hp.re_inner_nonneg_left x)
+    (hq.re_inner_nonneg_left x)] at he
+  exact ⟨Classical.byContradiction fun h => (hp.re_inner_pos_left_of_apply_ne_zero h).ne he.1.symm,
+    Classical.byContradiction fun h => (hq.re_inner_pos_left_of_apply_ne_zero h).ne he.2.symm⟩
+
 /-- In finite dimension, an endomorphism is strictly positive exactly when it is positive and
 injective. -/
 theorem isStrictlyPositive_toContinuousLinearMap_iff [FiniteDimensional 𝕜 E] {a : E →ₗ[𝕜] E} :
@@ -186,6 +214,16 @@ namespace ContinuousLinearMap
 open scoped InnerProductSpace InnerProduct ComplexOrder
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- Realification preserves and reflects positivity, even without completeness.
+The real quadratic form is the real part of the original one. -/
+@[simp]
+theorem isPositive_restrictScalars_iff {T : E →L[𝕜] E} :
+    letI := InnerProductSpace.rclikeToReal 𝕜 E
+    (T.restrictScalars ℝ).IsPositive ↔ T.IsPositive := by
+  let := InnerProductSpace.rclikeToReal 𝕜 E
+  rw [← isPositive_toLinearMap_iff, coe_restrictScalars,
+    LinearMap.isPositive_restrictScalars_iff, isPositive_toLinearMap_iff]
 
 /-- Scaling a nonzero positive bounded operator by `α : 𝕜` preserves positivity if and only if
 `0 ≤ α`. -/
@@ -304,6 +342,14 @@ theorem norm_le_norm_of_nonneg_of_le {D C : E →L[𝕜] E} (hD : 0 ≤ D) (hDC 
     have h' := re_inner_le_norm (𝕜 := 𝕜) (D x) x
     refine le_of_mul_le_mul_left ?_ h0
     nlinarith [norm_nonneg C]
+
+/-- An operator lying between `A` and `B` in the Loewner order has norm at most `‖A‖ + ‖B - A‖`. -/
+theorem norm_le_norm_add_norm_sub_of_le_of_le {A S B : E →L[𝕜] E} (hAS : A ≤ S) (hSB : S ≤ B) :
+    ‖S‖ ≤ ‖A‖ + ‖B - A‖ :=
+  calc ‖S‖ ≤ ‖A‖ + ‖S - A‖ := norm_le_norm_add_norm_sub' S A
+    _ ≤ ‖A‖ + ‖B - A‖ := by
+      gcongr
+      exact norm_le_norm_of_nonneg_of_le (sub_nonneg.2 hAS) (sub_le_sub_right hSB _)
 
 /-- Rewrites `T ^ k * T * T ^ k` as a single power. -/
 private theorem pow_mul_mul_pow (T : E →L[𝕜] E) (k : ℕ) :

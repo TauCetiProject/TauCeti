@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 public import TauCeti.LinearAlgebra.Dimension.BaseChange
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Module-finiteness, monomial coordinates, and linear maps on multivariate polynomials
@@ -38,6 +39,9 @@ disjoint sets of variables, the coefficients of `p * q` are products of coeffici
 
 ## Main results
 
+* `MvPolynomial.bijective_of_apply_single_monomial`: a linear map from finite families of
+  polynomial families is bijective if it sends single monomials to the corresponding basis.
+
 * `TauCeti.MvPolynomial.finite_map`: `MvPolynomial.map f` is finite when `f` is.
 * `AlgHom.Finite.aeval_comp_of_surjective`: `(MvPolynomial.aeval x).Finite` implies
   `(MvPolynomial.aeval (x ∘ e)).Finite` when `e` is surjective.
@@ -65,6 +69,27 @@ public section
 
 namespace MvPolynomial
 
+/-- A linear map out of families of polynomial families is bijective once it sends each
+single-monomial family, supported at `(w, s)` with monomial `a`, to the basis vector at
+`(w, a, s)`. -/
+theorem bijective_of_apply_single_monomial {k W S σ M : Type*} [CommSemiring k] [Finite W]
+    [Finite S] [DecidableEq W] [DecidableEq S] [AddCommMonoid M] [Module k M]
+    (B : Module.Basis (W × (σ →₀ ℕ) × S) k M) (Φ : (W → S → MvPolynomial σ k) →ₗ[k] M)
+    (hΦ : ∀ w a s, Φ (Pi.single w (Pi.single s (MvPolynomial.monomial a 1))) = B (w, a, s)) :
+    Function.Bijective Φ := by
+  have := Fintype.ofFinite W
+  have := Fintype.ofFinite S
+  -- `Φ` sends the product of the monomial bases to `B`, reindexed.
+  let b := Pi.basis fun _ : W => Pi.basis fun _ : S => MvPolynomial.basisMonomials σ k
+  let e : (Σ _ : W, Σ _ : S, σ →₀ ℕ) ≃ W × (σ →₀ ℕ) × S :=
+    (Equiv.sigmaEquivProd _ _).trans
+      (Equiv.prodCongr (.refl _) ((Equiv.sigmaEquivProd _ _).trans (Equiv.prodComm _ _)))
+  have h : Φ = (b.equiv B e).toLinearMap := b.ext fun x => by
+    rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
+    simp [b, e, Pi.basis_apply, hΦ]
+  rw [h]
+  exact (b.equiv B e).bijective
+
 /-- The coordinates of a polynomial in the monomial basis are its coefficients. -/
 @[simp]
 theorem basisMonomials_repr_apply {σ R : Type*} [CommSemiring R] (p : MvPolynomial σ R)
@@ -79,8 +104,7 @@ theorem smul_monomial_one {σ R : Type*} [CommSemiring R] (ν : σ →₀ ℕ) (
 /-- The monomials `xˢ` generate the integral polynomial ring `ℤ[σ]` as an additive group. -/
 theorem addSubgroupClosure_range_monomial_one {σ : Type*} :
     AddSubgroup.closure (Set.range fun s : σ →₀ ℕ => (monomial s 1 : MvPolynomial σ ℤ)) = ⊤ := by
-  rw [← Submodule.span_int_eq_addSubgroupClosure, ← coe_basisMonomials, Module.Basis.span_eq,
-    Submodule.top_toAddSubgroup]
+  simpa only [coe_basisMonomials] using (basisMonomials σ ℤ).addSubgroupClosure_range_eq_top
 
 /-- An `R`-linear map on `MvPolynomial σ R` is determined by its values on monomials:
 `m ψ = ∑ α ∈ ψ.support, ψ.coeff α • m (monomial α 1)`. -/

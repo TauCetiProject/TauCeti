@@ -6,17 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DualNumber
-public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.RingTheory.Smooth.StandardSmoothOfFree
 public import Mathlib.Topology.IsLocalHomeomorph
 public import TauCeti.RingTheory.Extension.Presentation.Submersive
-public import TauCeti.Topology.Algebra.PointTopology.Localization
+public import TauCeti.Topology.Algebra.PointTopology.AnalyticChart
 public import TauCeti.Topology.Algebra.PointTopology.Presentation
 import TauCeti.Analysis.MvPolynomial.Implicit
 import TauCeti.LinearAlgebra.Matrix.MaximalMinor
 import TauCeti.RingTheory.MvPolynomial.TrivSqZeroExt
 import Mathlib.Analysis.Analytic.Polynomial
-import Mathlib.Topology.OpenPartialHomeomorph.Constructions
+import TauCeti.RingTheory.Kaehler.Section
+import TauCeti.Topology.Algebra.Module.Equiv.Pi
+import TauCeti.Topology.Algebra.PointTopology.Smooth.Localization
 
 /-!
 # Local charts on the points of smooth algebras
@@ -31,8 +32,9 @@ coordinates on the space of points with its evaluation topology: the map
 `Algebra.SubmersivePresentation.basisKaehler`, the differentials of the same generators form a
 basis of the Kähler differentials of `S` over `K`.
 
-The polynomial zero-set chart `TauCeti.exists_openPartialHomeomorph_zeroSet` applies
-because the Jacobian minor is invertible at every point of a submersive presentation
+The charts are analytic in the sense of `TauCeti.PointTopology.IsAnalyticChart`. They come from the
+polynomial zero-set chart `TauCeti.exists_openPartialHomeomorph_zeroSet_eval`, which applies because
+the Jacobian minor is invertible at every point of a submersive presentation
 (`Algebra.SubmersivePresentation.isUnit_det_jacobiMatrix_solution`). No hypothesis on the
 characteristic of `K` is needed, and the theorem applies over `ℝ`, `ℂ` and every nonarchimedean
 local field.
@@ -42,26 +44,27 @@ numbers `K[ε]` over `x`, a tangent vector at `x`, has nonzero `ε`-part at `t`.
 `Set.range P.map` has nonzero differential at every point, so smoothness gives a nonvanishing
 partial derivative. As many elements as the relative dimension, with linearly independent
 differentials at `x`, complete the Jacobian matrix of the relations to an invertible one, so
-evaluation at them is a chart, and its inverse is analytic
-(`TauCeti.exists_openPartialHomeomorph_zeroSet_eval`).
+evaluation at them is an analytic chart.
 
 ## Main results
 
+* `Algebra.SubmersivePresentation.exists_isAnalyticChart`: the coordinates outside
+  `Set.range P.map` are an analytic chart at every point of a submersive presentation.
 * `Algebra.SubmersivePresentation.isLocalHomeomorph_pointCoords`: the coordinates outside
   `Set.range P.map` are a local homeomorphism on the points of a submersive presentation.
 * `Algebra.IsStandardSmooth.exists_openPartialHomeomorph_points` and
   `Algebra.Smooth.exists_openPartialHomeomorph_points`: every point of a standard smooth, or
-  more generally smooth, `K`-algebra lies in the source of a chart, a homeomorphism from an open
-  set of points onto an open subset of some `Kⁿ`. The chart of a standard smooth algebra is
-  evaluation at finitely many elements; for a smooth algebra the chart is defined on points `y`
+  more generally smooth, `K`-algebra lies in the source of an analytic chart with values in `Kⁿ`,
+  for `n` the dimension of the cotangent space at the point. The chart of a standard smooth algebra
+  is evaluation at finitely many elements; for a smooth algebra the chart is defined on points `y`
   with `y g` a unit for some `g` with `x g ≠ 0`, and is evaluation at finitely many elements of
   the localization `A[1/g]`.
 * `Algebra.IsStandardSmoothOfRelativeDimension.exists_snd_ne_zero`: at every point of a standard
   smooth algebra of positive relative dimension, over any nontrivial commutative ring, some
   element has nonzero differential.
 * `Algebra.IsStandardSmoothOfRelativeDimension.exists_openPartialHomeomorph_apply_pi`: elements
-  with linearly independent differentials at a point, as many as the relative dimension, are a chart
-  there, with analytic inverse.
+  with linearly independent differentials at a point, as many as the relative dimension, are an
+  analytic chart there.
 
 ## References
 
@@ -102,38 +105,6 @@ theorem continuous_pointCoords : Continuous P.pointCoords :=
     simpa only [pointCoords_apply] using PointTopology.continuous_eval (P.val i)
 
 end Algebra
-
-variable {K S ι σ : Type*} [NontriviallyNormedField K] [CompleteSpace K] [CommRing S]
-  [Algebra K S] [Finite ι] [Finite σ] (P : SubmersivePresentation K S ι σ)
-
-/-- The implicit function theorem gives a chart at each point, computed by `pointCoords`. -/
-private theorem exists_openPartialHomeomorph_pointCoords (x : S →ₐ[K] K) :
-    ∃ e : OpenPartialHomeomorph (S →ₐ[K] K) (↥(Set.range P.map)ᶜ → K),
-      x ∈ e.source ∧ ∀ y, e y = P.pointCoords y := by
-  classical
-  let := Fintype.ofFinite σ
-  let h := P.toPresentation.pointsHomeomorphZeroSet (K := K)
-  obtain ⟨e, hx, he⟩ := TauCeti.exists_openPartialHomeomorph_zeroSet P.relation
-    (h x) (by simpa only [h, Presentation.coe_pointsHomeomorphZeroSet_apply] using
-      P.isUnit_det_jacobiMatrixAt_submatrix x)
-  refine ⟨h.toOpenPartialHomeomorph.trans e, ?_, fun y ↦ ?_⟩
-  · simpa [OpenPartialHomeomorph.trans_source] using hx
-  · ext i
-    simp only [OpenPartialHomeomorph.coe_trans, Function.comp_apply,
-      Homeomorph.toOpenPartialHomeomorph_apply, he, h,
-      Presentation.coe_pointsHomeomorphZeroSet_apply, pointCoords_apply]
-
-/-- **Local charts on the points of a submersive presentation.** The values of a point at the
-variables outside the range of `P.map` form a local homeomorphism from the points, with their
-evaluation topology, to `K` to the power `ι ∖ range P.map`. -/
-theorem isLocalHomeomorph_pointCoords : IsLocalHomeomorph P.pointCoords := by
-  refine IsLocalHomeomorph.mk _ fun x ↦ ?_
-  obtain ⟨e, hx, he⟩ := P.exists_openPartialHomeomorph_pointCoords x
-  exact ⟨e, hx, fun y _ ↦ (he y).symm⟩
-
-end Algebra.SubmersivePresentation
-
-namespace Algebra.SubmersivePresentation
 
 open TrivSqZeroExt
 open scoped DualNumber Matrix
@@ -312,6 +283,76 @@ private theorem bijective_mulVec [Fintype ι] {τ : Type*} [Fintype τ]
 
 end Field
 
+section Chart
+
+open TauCeti.PointTopology
+
+variable {K S ι σ : Type*} [NontriviallyNormedField K] [CompleteSpace K] [CommRing S]
+  [Algebra K S] [Finite σ] (P : SubmersivePresentation K S ι σ)
+
+/-- If the gradients at `x` of polynomials `T k` in the generators complete the Jacobian matrix of
+the relations to an invertible one, then evaluation at the elements given by the `T k` is an
+analytic chart at `x`. -/
+private theorem exists_isAnalyticChart_of_bijective [Fintype ι] {τ : Type*} [Fintype τ]
+    (x : S →ₐ[K] K) (T : τ → MvPolynomial ι K)
+    (hT : Function.Bijective fun v ↦
+      (TauCeti.jacobiMatrixAt P.relation (fun i ↦ x (P.val i)) *ᵥ v,
+        TauCeti.jacobiMatrixAt T (fun i ↦ x (P.val i)) *ᵥ v)) :
+    ∃ e : OpenPartialHomeomorph (S →ₐ[K] K) (τ → K),
+      x ∈ e.source ∧ (∀ y k, e y k = y (aeval P.val (T k))) ∧ IsAnalyticChart e := by
+  let h := P.toPresentation.pointsHomeomorphZeroSet (K := K)
+  obtain ⟨e, hx, he, han⟩ := TauCeti.exists_openPartialHomeomorph_zeroSet_eval P.relation T (h x)
+    (by simpa only [h, Presentation.coe_pointsHomeomorphZeroSet_apply] using hT)
+  -- a point takes at `a` the value of the polynomial `P.σ a` at its zero of the relations
+  have hval (y : S →ₐ[K] K) (a : S) : y a = aeval (h y).val (P.σ a) := by
+    rw [Presentation.coe_pointsHomeomorphZeroSet_apply, MvPolynomial.aeval_eq_eval,
+      ← P.apply_aeval_val, P.aeval_val_σ]
+  have heval (y : S →ₐ[K] K) (k : τ) : e (h y) k = y (aeval P.val (T k)) := by
+    rw [he, P.apply_aeval_val, Presentation.coe_pointsHomeomorphZeroSet_apply]
+  refine ⟨h.toOpenPartialHomeomorph.trans e, by simpa using hx, heval,
+    .of_apply_eq (fun k ↦ aeval P.val (T k)) (fun y _ ↦ heval y) fun w hw a ↦ ?_⟩
+  have hw' : AnalyticAt K (fun w ↦ (e.symm w).val) w := han w (by simpa using hw)
+  refine (AnalyticAt.aeval_mvPolynomial (fun i ↦ analyticAt_pi_iff.1 hw' i) (P.σ a)).congr
+    (.of_forall fun w ↦ ?_)
+  simp [hval _ a]
+
+/-- **Smooth local parameters are an analytic chart.** At every point of a submersive presentation,
+the variables outside `Set.range P.map` are the coordinates of an analytic chart. -/
+theorem exists_isAnalyticChart [Finite ι] [Fintype ↥(Set.range P.map)ᶜ] (x : S →ₐ[K] K) :
+    ∃ e : OpenPartialHomeomorph (S →ₐ[K] K) (↥(Set.range P.map)ᶜ → K),
+      x ∈ e.source ∧ (∀ y, e y = P.pointCoords y) ∧ IsAnalyticChart e := by
+  classical
+  let := Fintype.ofFinite ι
+  let := Fintype.ofFinite σ
+  let T : ↥(Set.range P.map)ᶜ → MvPolynomial ι K := fun i ↦ X i.val
+  -- the gradients of the free variables pick out the free coordinates
+  have hT (v : ι → K) :
+      TauCeti.jacobiMatrixAt T (fun i ↦ x (P.val i)) *ᵥ v =
+        LinearMap.funLeft K K Subtype.val v := by
+    ext i
+    simp [T, Matrix.mulVec, dotProduct, TauCeti.jacobiMatrixAt_apply, pderiv_X, Pi.single_apply]
+  let L := LinearMap.equivProdOfSurjectiveOfIsCompl _ _
+    (LinearMap.range_eq_top.2 (Matrix.mulVec_surjective_of_isUnit_det_submatrix _ P.map_inj
+      (P.isUnit_det_jacobiMatrixAt_submatrix x)))
+    (LinearMap.range_eq_top.2
+      (LinearMap.funLeft_surjective_of_injective K K _ Subtype.val_injective))
+    (P.isCompl_ker x)
+  obtain ⟨e, hx, he, hea⟩ := P.exists_isAnalyticChart_of_bijective x T (by
+    convert L.bijective using 2 with v
+    rw [LinearMap.equivProdOfSurjectiveOfIsCompl_apply, Matrix.mulVecLin_apply, hT])
+  exact ⟨e, hx, fun y ↦ funext fun i ↦ by simp [he, T], hea⟩
+
+/-- **Local charts on the points of a submersive presentation.** The values of a point at the
+variables outside the range of `P.map` form a local homeomorphism from the points, with their
+evaluation topology, to `K` to the power `ι ∖ range P.map`. -/
+theorem isLocalHomeomorph_pointCoords [Finite ι] : IsLocalHomeomorph P.pointCoords := by
+  let := Fintype.ofFinite ↥(Set.range P.map)ᶜ
+  refine IsLocalHomeomorph.mk _ fun x ↦ ?_
+  obtain ⟨e, hx, he, -⟩ := P.exists_isAnalyticChart x
+  exact ⟨e, hx, fun y _ ↦ (he y).symm⟩
+
+end Chart
+
 end Algebra.SubmersivePresentation
 
 namespace Algebra.IsStandardSmoothOfRelativeDimension
@@ -340,92 +381,74 @@ open TauCeti.PointTopology
 
 variable {K A : Type*} [NontriviallyNormedField K] [CompleteSpace K] [CommRing A] [Algebra K A]
 
-/-- Every point of a standard smooth `K`-algebra has a chart: an open partial homeomorphism from
-the points, with their evaluation topology, to some `Kⁿ`, whose source contains the point, and
-which is evaluation at finitely many elements `a i` of `A`. -/
+/-- Every point `x` of a standard smooth `K`-algebra has an analytic chart: an open partial
+homeomorphism from the points, with their evaluation topology, to `Kⁿ`, whose source contains `x`,
+which is evaluation at finitely many elements `a i` of `A`, and whose inverse is analytic. Here `n`
+is the dimension of the cotangent space `𝔪 ⧸ 𝔪 ^ 2` at `x`, for `𝔪` the kernel of `x`. -/
 theorem IsStandardSmooth.exists_openPartialHomeomorph_points [IsStandardSmooth K A]
     (x : A →ₐ[K] K) :
-    ∃ (n : ℕ) (e : OpenPartialHomeomorph (A →ₐ[K] K) (Fin n → K)) (a : Fin n → A),
-      x ∈ e.source ∧ ∀ y i, e y i = y (a i) := by
+    ∃ (e : OpenPartialHomeomorph (A →ₐ[K] K)
+        (Fin (Module.finrank K (RingHom.ker (x : A →+* K)).Cotangent) → K))
+      (a : Fin (Module.finrank K (RingHom.ker (x : A →+* K)).Cotangent) → A),
+      x ∈ e.source ∧ (∀ y i, e y i = y (a i)) ∧ IsAnalyticChart e := by
   obtain ⟨ι, σ, _, _, ⟨P⟩⟩ := ‹IsStandardSmooth K A›.out
-  obtain ⟨e, hx, he⟩ := P.isLocalHomeomorph_pointCoords x
   let := Fintype.ofFinite ↥(Set.range P.map)ᶜ
-  let c := Fintype.equivFin ↥(Set.range P.map)ᶜ
-  refine ⟨_, e.transHomeomorph (Homeomorph.piCongrLeft (Y := fun _ ↦ K) c),
-    fun i ↦ P.val (c.symm i), hx, fun y i ↦ ?_⟩
+  obtain ⟨e, hx, he, hea⟩ := P.exists_isAnalyticChart x
+  let c := Finite.equivFinOfCardEq (x.finrank_kerCotangent_of_submersivePresentation P).symm
+  refine ⟨_, fun i ↦ P.val (c.symm i), hx, fun y i ↦ ?_,
+    hea.transHomeomorph_continuousLinearEquiv (.piCongrLeft K (fun _ ↦ K) c)⟩
   obtain ⟨i, rfl⟩ := c.surjective i
-  rw [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
-    Homeomorph.piCongrLeft_apply_apply, ← he,
-    SubmersivePresentation.pointCoords_apply]
-  simp only [c.symm_apply_apply]
+  simp [he, ContinuousLinearEquiv.piCongrLeft_apply_apply]
 
 /-- **Local charts on the points of a smooth algebra.** Every point `x` of a smooth `K`-algebra
-has a chart: an open partial homeomorphism from the points, with their evaluation topology, to
-some `Kⁿ`, whose source contains `x`. There is `g : A` with `x g ≠ 0` such that every point of
-the source sends `g` to a unit, and the chart is evaluation at finitely many elements `b i` of the
-localization `A[1/g]`, through the unique extension of a point to `A[1/g]`. -/
+has an analytic chart: an open partial homeomorphism from the points, with their evaluation
+topology, to `Kⁿ`, whose source contains `x`, where `n` is the dimension of the cotangent space
+`𝔪 ⧸ 𝔪 ^ 2` at `x`, for `𝔪` the kernel of `x`. There is `g : A` with `x g ≠ 0` such that every
+point of the source sends `g` to a unit, and the chart is evaluation at finitely many elements `b i`
+of the localization `A[1/g]`, through the unique extension of a point to `A[1/g]`. -/
 theorem Smooth.exists_openPartialHomeomorph_points [Smooth K A] (x : A →ₐ[K] K) :
-    ∃ (n : ℕ) (e : OpenPartialHomeomorph (A →ₐ[K] K) (Fin n → K)) (g : A)
-      (b : Fin n → Localization.Away g), x ∈ e.source ∧ x g ≠ 0 ∧
-      e.source ⊆ {y | IsUnit (y g)} ∧
-      ∀ (y : Localization.Away g →ₐ[K] K) i,
-        e (y.comp (IsScalarTower.toAlgHom K A (Localization.Away g))) i = y (b i) := by
-  obtain ⟨s, hs, hst⟩ := Smooth.exists_span_eq_top_isStandardSmooth K A
-  obtain ⟨g, hg, hxg⟩ : ∃ g ∈ s, x g ≠ 0 := by
-    by_contra! h
-    have hle : Ideal.span s ≤ RingHom.ker (x : A →+* K) := Ideal.span_le.2 h
-    have h1 : (1 : A) ∈ RingHom.ker (x : A →+* K) := hle (hs ▸ Submodule.mem_top)
-    simp at h1
-  have := hst g hg
-  let j : (Localization.Away g →ₐ[K] K) → A →ₐ[K] K :=
-    fun y ↦ y.comp (IsScalarTower.toAlgHom K A (Localization.Away g))
-  have hj : IsOpenEmbedding j := isOpenEmbedding_localization g Units.isEmbedding_val₀ <| by
-    simpa only [isUnit_iff_ne_zero] using isOpen_ne
-  have hrange : Set.range j = {y | IsUnit (y g)} := IsLocalization.Away.range_comp_toAlgHom g
-  obtain ⟨y, rfl⟩ : x ∈ Set.range j := hrange ▸ isUnit_iff_ne_zero.2 hxg
-  obtain ⟨n, e, b, he, heb⟩ := IsStandardSmooth.exists_openPartialHomeomorph_points y
-  refine ⟨n, e.liftOpenEmbedding hj, g, b, Set.mem_image_of_mem j he, hxg, ?_, fun z i ↦ ?_⟩
-  · rw [OpenPartialHomeomorph.liftOpenEmbedding_source, ← hrange]
-    exact Set.image_subset_range j e.source
+    ∃ (e : OpenPartialHomeomorph (A →ₐ[K] K)
+        (Fin (Module.finrank K (RingHom.ker (x : A →+* K)).Cotangent) → K)) (g : A)
+      (b : Fin (Module.finrank K (RingHom.ker (x : A →+* K)).Cotangent) → Localization.Away g),
+      x ∈ e.source ∧ x g ≠ 0 ∧ e.source ⊆ {y | IsUnit (y g)} ∧
+      (∀ (y : Localization.Away g →ₐ[K] K) i,
+        e (y.comp (IsScalarTower.toAlgHom K A (Localization.Away g))) i = y (b i)) ∧
+      IsAnalyticChart e := by
+  obtain ⟨g, _, hj, y, rfl⟩ := exists_isStandardSmooth_isOpenEmbedding_localization (A := K) x
+  have : FormallyEtale A (Localization.Away g) := .of_isLocalization (Submonoid.powers g)
+  have hg (z : Localization.Away g →ₐ[K] K) :
+      IsUnit (z.comp (IsScalarTower.toAlgHom K A (Localization.Away g)) g) :=
+    (IsLocalization.Away.algebraMap_isUnit g).map z
+  rw [y.kerCotangentEquivOfFormallyEtale.finrank_eq]
+  obtain ⟨e, b, he, heb, hea⟩ := IsStandardSmooth.exists_openPartialHomeomorph_points y
+  refine ⟨e.liftOpenEmbedding hj, g, b, Set.mem_image_of_mem _ he, (hg y).ne_zero, ?_,
+    fun z i ↦ ?_, hea.liftOpenEmbedding_localization g hj⟩
+  · rw [OpenPartialHomeomorph.liftOpenEmbedding_source]
+    rintro _ ⟨z, -, rfl⟩
+    exact hg z
   · rw [OpenPartialHomeomorph.liftOpenEmbedding_apply, heb]
-
 
 section IndependentDifferentials
 
 open TrivSqZeroExt
 open scoped DualNumber
 
-/-- **Elements with independent differentials are a chart with analytic inverse.** Let `A` be a
-standard smooth `K`-algebra, `x` a point of `A`, and `t k` as many elements of `A` as its relative
-dimension, such that every nontrivial linear combination of the `t k` has nonzero differential at
-`x`: some point `y` with values in the dual numbers `K[ε]` over `x` has nonzero `ε`-part at it. Then
-`z ↦ (z (t k))ₖ` is a chart of the points at `x`, and the inverse chart is analytic:
-`w ↦ e.symm w a` is analytic on the target for every `a ∈ A`. -/
+/-- **Elements with independent differentials are an analytic chart.** Let `A` be a standard
+smooth `K`-algebra, `x` a point of `A`, and `t k` as many elements of `A` as its relative dimension,
+such that every nontrivial linear combination of the `t k` has nonzero differential at `x`: some
+point `y` with values in the dual numbers `K[ε]` over `x` has nonzero `ε`-part at it. Then
+`z ↦ (z (t k))ₖ` is an analytic chart of the points at `x`. -/
 theorem IsStandardSmoothOfRelativeDimension.exists_openPartialHomeomorph_apply_pi {τ : Type*}
     [Fintype τ] [IsStandardSmoothOfRelativeDimension (Nat.card τ) K A] {x : A →ₐ[K] K} {t : τ → A}
     (ht : ∀ c : τ → K, c ≠ 0 → ∃ y : A →ₐ[K] K[ε], (fstHom K K K).comp y = x ∧
       ∑ k, c k * (y (t k)).snd ≠ 0) :
     ∃ e : OpenPartialHomeomorph (A →ₐ[K] K) (τ → K), x ∈ e.source ∧ (∀ z k, e z k = z (t k)) ∧
-      ∀ w ∈ e.target, ∀ a : A, AnalyticAt K (fun w ↦ e.symm w a) w := by
+      IsAnalyticChart e := by
   obtain ⟨ι, σ, _, _, P, hP⟩ := ‹IsStandardSmoothOfRelativeDimension (Nat.card τ) K A›.out
   let := Fintype.ofFinite ι
-  let h := P.toPresentation.pointsHomeomorphZeroSet (K := K)
-  obtain ⟨e, hx, he, han⟩ := TauCeti.exists_openPartialHomeomorph_zeroSet_eval P.relation
-    (fun k ↦ P.σ (t k)) (h x) (by
-      simpa only [h, Presentation.coe_pointsHomeomorphZeroSet_apply] using
-        P.bijective_mulVec (hP.trans Nat.card_eq_fintype_card) ht)
-  -- a point takes at `a` the value of the polynomial `P.σ a` at its zero of the relations
-  have hval (z : A →ₐ[K] K) (a : A) : z a = eval (h z).val (P.σ a) := by
-    rw [Presentation.coe_pointsHomeomorphZeroSet_apply, ← P.apply_aeval_val, P.aeval_val_σ]
-  refine ⟨h.toOpenPartialHomeomorph.trans e, by simpa using hx,
-    fun z k ↦ (he (h z) k).trans (hval z (t k)).symm, fun w hw a ↦ ?_⟩
-  -- the inverse chart is the analytic inverse of `e` followed by the polynomial `P.σ a`
-  have hcoord : AnalyticAt K (fun w ↦ (e.symm w).val) w := han w (by simpa using hw)
-  refine (AnalyticAt.aeval_mvPolynomial (fun i ↦ analyticAt_pi_iff.mp hcoord i) (P.σ a)).congr
-    (Filter.Eventually.of_forall fun w ↦ ?_)
-  simp only [OpenPartialHomeomorph.coe_trans_symm, Function.comp_apply,
-    Homeomorph.toOpenPartialHomeomorph_symm_apply]
-  rw [hval _ a, Homeomorph.apply_symm_apply, MvPolynomial.aeval_eq_eval]
+  obtain ⟨e, hx, he, hea⟩ := P.exists_isAnalyticChart_of_bijective x (fun k ↦ P.σ (t k))
+    (P.bijective_mulVec (hP.trans Nat.card_eq_fintype_card) ht)
+  exact ⟨e, hx, fun z k ↦ by simpa [P.aeval_val_σ] using he z k, hea⟩
 
 end IndependentDifferentials
 

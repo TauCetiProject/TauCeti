@@ -38,6 +38,8 @@ positive power of the value of an algebraic `x ∈ L` is the value of an element
 * `Valuation.natCard_quotient_valueGroup_eq_ramificationIdx`,
   `Valuation.ramificationIdx_eq_one_iff`, `Valuation.ramificationIdx_ne_zero_iff`, and
   `Valuation.ramificationIdx_pos`: basic index characterizations.
+* `Valuation.ramificationIdx_eq_one_of_forall_exists_map_sub_lt`: the index is `1` when every
+  element `c` of nonzero value has an `a ∈ K` with `w (c - a) < w c`.
 * `Valuation.IsEquiv.ramificationIdx_eq`: equivalence invariance of `ramificationIdx`.
 * `Valuation.ramificationIdx_comap_mul_ramificationIdx` and `Valuation.ramificationIdx_tower`:
   multiplicativity in algebra towers.
@@ -127,6 +129,16 @@ theorem ramificationIdx_eq_one_of_surjective [CommRing K] [Ring L] [Algebra K L]
     (w : Valuation L Γ) (h : Function.Surjective (algebraMap K L)) :
     w.ramificationIdx K = 1 := by
   rw [ramificationIdx_eq_one_iff, w.valueGroup_comap_eq_of_surjective h]
+
+/-- **Approximation forces ramification index `1`.** If every `c ∈ L` of nonzero value is
+approximated by some `a ∈ K` with `w (c - a) < w c`, then every nonzero value of `w` is the value
+of an element of `K`, so `[Γ_w : Γ_{w|_K}] = 1`. -/
+theorem ramificationIdx_eq_one_of_forall_exists_map_sub_lt [CommRing K] [Ring L] [Algebra K L]
+    {w : Valuation L Γ} (h : ∀ c : L, w c ≠ 0 → ∃ a : K, w (c - algebraMap K L a) < w c) :
+    w.ramificationIdx K = 1 := by
+  rw [ramificationIdx_eq_one_iff]
+  exact w.valueGroup_comap_eq_of_forall_exists_map_eq fun c hc ↦
+    (h c hc).imp fun _ ha ↦ w.map_eq_of_sub_lt (by rwa [w.map_sub_swap])
 
 /-- Pulling back a valuation along a surjective `K`-algebra homomorphism preserves its ramification
 index over `K`. -/

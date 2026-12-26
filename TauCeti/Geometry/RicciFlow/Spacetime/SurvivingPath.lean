@@ -174,9 +174,9 @@ def restrict (hcd : c ≤ d) (hsub : Icc c d ⊆ Icc a b) : ProductBackwardPath 
     have hsub' : uIcc c d ⊆ uIcc a b := by
       simpa only [uIcc_of_le hcd, uIcc_of_le q.ordered] using hsub
     have hInt := q.intervalIntegrable_backwardReducedActionDensity.mono_set hsub'
-    apply hInt.backwardReducedActionDensity_congr_uIcc
-    rw [uIcc_of_le hcd]
-    exact (TauCeti.eqOn_IccExtend hcd _).symm
+    apply hInt.backwardReducedActionDensity_congr_uIoo
+    rw [uIoo_of_le hcd]
+    exact (TauCeti.eqOn_IccExtend hcd _).symm.mono Ioo_subset_Icc_self
 
 /-- The stored spatial values of a restriction come from the parent path. -/
 @[simp]
@@ -210,9 +210,8 @@ theorem productBackwardAction_restrict_curve (hcd : c ≤ d) (hsub : Icc c d ⊆
   rw [(q.restrict hcd hsub).productBackwardAction_curve,
     productBackwardAction_eq_backwardReducedAction g (fun t _ ↦ q.curve_fst t) hdiff,
     q.snd_comp_curve]
-  apply backwardReducedAction_congr_uIcc
-  rw [uIcc_of_le hcd]
-  exact q.restrict_spatialCurve_eqOn hcd hsub
+  exact ((q.restrict_spatialCurve_eqOn hcd hsub).mono
+    (uIoo_of_le hcd ▸ Ioo_subset_Icc_self)).backwardReducedAction_congr_uIoo
 
 /-- The actions on the two surviving pieces at an intermediate parameter sum to the full action. -/
 theorem productBackwardAction_add_adjacent_intervals {s : ℝ} (hs : s ∈ Icc a b) :
@@ -248,9 +247,9 @@ def lift (γ : ℝ → M) (hab : a ≤ b)
   mapsTo_clock := hJ
   contMDiffOn_spatial := hγ.congr (TauCeti.eqOn_IccExtend hab γ)
   intervalIntegrable_backwardReducedActionDensity := by
-    apply hInt.backwardReducedActionDensity_congr_uIcc
-    rw [uIcc_of_le hab]
-    exact (TauCeti.eqOn_IccExtend hab γ).symm
+    apply hInt.backwardReducedActionDensity_congr_uIoo
+    rw [uIoo_of_le hab]
+    exact (TauCeti.eqOn_IccExtend hab γ).symm.mono Ioo_subset_Icc_self
 
 /-- The stored spatial values of a lift agree with the input curve. -/
 @[simp]
@@ -280,9 +279,8 @@ theorem productBackwardAction_lift_curve (γ : ℝ → M) (hab : a ≤ b)
     productBackwardAction g (lift (g := g) γ hab hJ hγ hInt).curve a b =
       backwardReducedAction I g T γ a b := by
   rw [(lift γ hab hJ hγ hInt).productBackwardAction_curve]
-  apply backwardReducedAction_congr_uIcc
-  rw [uIcc_of_le hab]
-  exact TauCeti.eqOn_IccExtend hab γ
+  exact ((TauCeti.eqOn_IccExtend hab γ).mono
+    (uIoo_of_le hab ▸ Ioo_subset_Icc_self)).backwardReducedAction_congr_uIoo
 
 end ProductBackwardPath
 

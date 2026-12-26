@@ -7,45 +7,51 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 public import TauCeti.FieldTheory.FunctionField.SymbolCandidate.Basic
+import TauCeti.FieldTheory.FunctionField.SymbolCandidate.Reciprocity
 
 /-!
 # Bloch's correction of a symbol
 
-Let `K / k` be a function field of one variable, `O` a place of `K` and `S` a finite set of
-places not containing `O`. Let `f, g ∈ Kˣ` have zeros and poles only at `O` and at the places of
-`S`, and suppose that at each `P ∈ S` the tame value of `{f, g}` is a constant `c_P ∈ kˣ`. For an
-integer `C`, let `f_P` be a function with divisor `C(P) − C(O)` for each `P ∈ S`. **Bloch's
+Let `K / k` be a function field of one variable, `O` a place of `K` and `(P_i)_{i ∈ S}` a finite
+family of distinct places. Let `f, g ∈ Kˣ` have zeros and poles only at `O` and at the places
+`P_i`, and suppose that at each `P_i` the tame value of `{f, g}` is a constant `c_i ∈ kˣ`. For an
+integer `C`, let `f_i` be a function with divisor `C(P_i) − C(O)` for each `i ∈ S`. **Bloch's
 correction** of `C {f, g}` is the symbol candidate
 
-`C {f, g} + ∑_{P ∈ S} {f_P, c_P}`
+`C {f, g} + ∑_{i ∈ S} {f_i, c_i}`
 
-(`TauCeti.SymbolCandidate.blochCorrection`). At a place `P ∈ S` the correction term `{f_P, c_P}`
-has tame value `c_P ^ (−C)`, which cancels the tame value `c_P ^ C` of `C {f, g}`; at a place
-outside `S` other than `O` every function involved is a unit. So the correction has tame value one
-at every place other than `O`. At `O` its tame value is `(tameValue O f g · ∏_{P ∈ S} c_P) ^ C`.
+(`TauCeti.SymbolCandidate.blochCorrection`). At a place `P_i ≠ O` the correction term `{f_i, c_i}`
+has tame value `c_i ^ (−C)`, which cancels the tame value `c_i ^ C` of `C {f, g}`; at any other
+place different from `O` every function involved is a unit. So the correction has tame value one
+at every place other than `O`. If `O` has degree one, Weil reciprocity
+(`TauCeti.SymbolCandidate.tame_eq_one_of_forall_ne`) forces tame value one at `O` as well, and
+the correction has tame value one everywhere. For `O` of any degree and different from the `P_i`,
+the tame value at `O` is `(tameValue O f g · ∏_{i ∈ S} c_i) ^ C`.
 
 On an elliptic curve `E` with origin `O`, a finite group `T` of rational points annihilated by
 `C` gives such functions `f_P` for the nonzero `P ∈ T`, since `C(P) − C(O)` is principal when
-`C • P = 0`. When `f` and `g` are supported on `T`, the places of `T` all have degree one, so the
-product formula for tame symbols (Weil reciprocity) forces `tameValue O f g · ∏_{P ∈ S} c_P = 1`,
-and the correction then has tame value one everywhere. This is how Bloch's elements of `K₂` of an
-elliptic curve are constructed from torsion points (Bloch; Young, Lemma 3.1).
+`C • P = 0`. This is how Bloch's elements of `K₂` of an elliptic curve are constructed from
+torsion points (Bloch; Young, Lemma 3.1); see
+`WeierstrassCurve.Affine.tame_blochCorrection_eq_one`.
 
 ## Main definitions
 
-* `TauCeti.SymbolCandidate.blochCorrection C f g S fP c`: the candidate
-  `C {f, g} + ∑_{P ∈ S} {f_P, c_P}`.
+* `TauCeti.SymbolCandidate.blochCorrection C f g S z c`: the candidate
+  `C {f, g} + ∑_{i ∈ S} {z_i, c_i}`.
 
 ## Main results
 
 * `TauCeti.SymbolCandidate.tame_blochCorrection`: the tame value of the correction at any place
-  `Q`, `tameValue Q f g ^ C · ∏_{P ∈ S} c_P ^ (−ord_Q f_P)`.
+  `Q`, `tameValue Q f g ^ C · ∏_{i ∈ S} c_i ^ (−ord_Q f_i)`.
 * `TauCeti.SymbolCandidate.tame_blochCorrection_eq_one_of_ne`: the correction has tame value one
   at every place other than `O`.
-* `TauCeti.SymbolCandidate.tame_blochCorrection_base`: its tame value at `O` is
-  `(tameValue O f g · ∏_{P ∈ S} c_P) ^ C`.
-* `TauCeti.SymbolCandidate.forall_tame_blochCorrection_eq_one_iff`: the correction has tame value
-  one at every place exactly when `(tameValue O f g · ∏_{P ∈ S} c_P) ^ C = 1`.
+* `TauCeti.SymbolCandidate.tame_blochCorrection_eq_one`: if `O` has degree one, the correction has
+  tame value one at every place.
+* `TauCeti.SymbolCandidate.tame_blochCorrection_base`: if `P_i ≠ O` for every `i ∈ S`, its tame
+  value at `O` is `(tameValue O f g · ∏_{i ∈ S} c_i) ^ C`.
+* `TauCeti.SymbolCandidate.forall_tame_blochCorrection_eq_one_iff`: if `P_i ≠ O` for every `i ∈ S`,
+  the correction has tame value one at every place exactly when
+  `(tameValue O f g · ∏_{i ∈ S} c_i) ^ C = 1`.
 
 ## References
 
@@ -62,31 +68,33 @@ namespace TauCeti.SymbolCandidate
 
 open AlgebraicGeometry
 
-variable {k K : Type*} [Field k] [Field K] [Algebra k K]
+variable {ι k K : Type*} [Field k] [Field K] [Algebra k K]
 
-/-- **Bloch's correction** `C {f, g} + ∑_{P ∈ S} {f_P, c_P}` of the symbol `C {f, g}` along a
-finite set `S` of places, by functions `f_P` and constants `c_P ∈ kˣ`. When `f_P` has divisor
-`C(P) − C(O)` and `c_P` is the tame value of `{f, g}` at `P`, it has tame value one at every
-place other than `O` (`TauCeti.SymbolCandidate.tame_blochCorrection_eq_one_of_ne`). -/
-noncomputable def blochCorrection (C : ℤ) (f g : Kˣ) (S : Finset (Place k K))
-    (fP : Place k K → Kˣ) (c : Place k K → kˣ) : SymbolCandidate K :=
+/-- **Bloch's correction** `C {f, g} + ∑_{i ∈ S} {z_i, c_i}` of the symbol `C {f, g}` along a
+finite set `S` of indices, by functions `z_i ∈ Kˣ` and constants `c_i ∈ kˣ`. Let `O` be a place and
+let `P_i`, `i ∈ S`, be distinct places such that all zeros and poles of `f` and `g` lie among `O`
+and the `P_i`. When `z_i` has divisor `C(P_i) − C(O)` and `c_i` is the tame value of `{f, g}` at
+`P_i`, for each `i ∈ S`, the correction has tame value one at every place other than `O`
+(`TauCeti.SymbolCandidate.tame_blochCorrection_eq_one_of_ne`), and at `O` too if `O` has degree one
+(`TauCeti.SymbolCandidate.tame_blochCorrection_eq_one`). -/
+noncomputable def blochCorrection (C : ℤ) (f g : Kˣ) (S : Finset ι) (z : ι → Kˣ) (c : ι → kˣ) :
+    SymbolCandidate K :=
   C • Finsupp.single (f, g) 1 +
-    ∑ P ∈ S, Finsupp.single (fP P, Units.map (algebraMap k K : k →* K) (c P)) 1
+    ∑ i ∈ S, Finsupp.single (z i, Units.map (algebraMap k K : k →* K) (c i)) 1
 
-theorem blochCorrection_def (C : ℤ) (f g : Kˣ) (S : Finset (Place k K))
-    (fP : Place k K → Kˣ) (c : Place k K → kˣ) :
-    blochCorrection C f g S fP c = C • Finsupp.single (f, g) 1 +
-      ∑ P ∈ S, Finsupp.single (fP P, Units.map (algebraMap k K : k →* K) (c P)) 1 :=
+theorem blochCorrection_def (C : ℤ) (f g : Kˣ) (S : Finset ι) (z : ι → Kˣ) (c : ι → kˣ) :
+    blochCorrection C f g S z c = C • Finsupp.single (f, g) 1 +
+      ∑ i ∈ S, Finsupp.single (z i, Units.map (algebraMap k K : k →* K) (c i)) 1 :=
   (rfl)
 
 /-- The tame value of Bloch's correction at a place `Q` is
-`tameValue Q f g ^ C · ∏_{P ∈ S} c_P ^ (−ord_Q f_P)`. -/
+`tameValue Q f g ^ C · ∏_{i ∈ S} c_i ^ (−ord_Q z_i)`. -/
 @[simp]
-theorem tame_blochCorrection (C : ℤ) (f g : Kˣ) (S : Finset (Place k K))
-    (fP : Place k K → Kˣ) (c : Place k K → kˣ) (Q : Place k K) :
-    tame Q (blochCorrection C f g S fP c) = Q.tameValue f g ^ C *
-      ∏ P ∈ S, Units.map (algebraMap k Q.ResidueField : k →* Q.ResidueField) (c P) ^
-        (-Q.ord (fP P : K)) := by
+theorem tame_blochCorrection (C : ℤ) (f g : Kˣ) (S : Finset ι) (z : ι → Kˣ) (c : ι → kˣ)
+    (Q : Place k K) :
+    tame Q (blochCorrection C f g S z c) = Q.tameValue f g ^ C *
+      ∏ i ∈ S, Units.map (algebraMap k Q.ResidueField : k →* Q.ResidueField) (c i) ^
+        (-Q.ord (z i : K)) := by
   simp only [blochCorrection_def, tame_add, tame_zsmul, tame_single, zpow_one, tame_sum,
     Place.tameValue_map_algebraMap_right]
 
@@ -98,81 +106,107 @@ private theorem ord_eq_of_principal_eq (hK : IsFunctionField k K) {C : ℤ} {O P
       C * ((WeilDivisor.ofPoint P).coeff Q - (WeilDivisor.ofPoint O).coeff Q) := by
   rw [← Divisor.coeff_principal hK, hz, WeilDivisor.coeff_zsmul, WeilDivisor.coeff_sub]
 
-/-- **Bloch's correction is unramified away from `O`.** Let `f, g` have zeros and poles only at
-`O` and at the places of `S`, let `f_P` have divisor `C(P) − C(O)` and let `c_P ∈ kˣ` be the tame
-value of `{f, g}` at `P`, for each `P ∈ S`. Then `C {f, g} + ∑_{P ∈ S} {f_P, c_P}` has tame value
-one at every place other than `O`. -/
+/-- **Bloch's correction is unramified away from `O`.** Let `P_i`, `i ∈ S`, be distinct places, let
+`f, g` have zeros and poles only at `O` and at the `P_i`, let `z_i` have divisor `C(P_i) − C(O)`
+and let `c_i ∈ kˣ` be the tame value of `{f, g}` at `P_i`, for each `i ∈ S`. Then
+`C {f, g} + ∑_{i ∈ S} {z_i, c_i}` has tame value one at every place other than `O`. -/
 theorem tame_blochCorrection_eq_one_of_ne (hK : IsFunctionField k K) {C : ℤ} {f g : Kˣ}
-    {O : Place k K} {S : Finset (Place k K)}
-    (hsupp : ∀ Q : Place k K, (Q.ord (f : K) ≠ 0 ∨ Q.ord (g : K) ≠ 0) → Q = O ∨ Q ∈ S)
-    {fP : Place k K → Kˣ}
-    (hfP : ∀ P ∈ S,
-      Divisor.principal hK (fP P) = C • (WeilDivisor.ofPoint P - WeilDivisor.ofPoint O))
-    {c : Place k K → kˣ}
-    (hc : ∀ P ∈ S,
-      P.tameValue f g = Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) (c P))
+    {O : Place k K} {S : Finset ι} {P : ι → Place k K} (hP : Set.InjOn P S)
+    (hsupp : ∀ Q : Place k K, (Q.ord (f : K) ≠ 0 ∨ Q.ord (g : K) ≠ 0) → Q = O ∨ ∃ i ∈ S, Q = P i)
+    {z : ι → Kˣ}
+    (hz : ∀ i ∈ S,
+      Divisor.principal hK (z i) = C • (WeilDivisor.ofPoint (P i) - WeilDivisor.ofPoint O))
+    {c : ι → kˣ}
+    (hc : ∀ i ∈ S, (P i).tameValue f g =
+      Units.map (algebraMap k (P i).ResidueField : k →* (P i).ResidueField) (c i))
     {Q : Place k K} (hQ : Q ≠ O) :
-    tame Q (blochCorrection C f g S fP c) = 1 := by
+    tame Q (blochCorrection C f g S z c) = 1 := by
   rw [tame_blochCorrection]
-  -- `f_P` has order zero at `Q` unless `Q = P`
-  have hord : ∀ P ∈ S, P ≠ Q → Q.ord (fP P : K) = 0 := fun P hP hPQ ↦ by
-    rw [ord_eq_of_principal_eq hK (hfP P hP), WeilDivisor.coeff_ofPoint_of_ne hPQ.symm,
+  -- `z_i` has order zero at `Q` unless `Q = P_i`
+  have hord : ∀ i ∈ S, P i ≠ Q → Q.ord (z i : K) = 0 := fun i hi hiQ ↦ by
+    rw [ord_eq_of_principal_eq hK (hz i hi), WeilDivisor.coeff_ofPoint_of_ne hiQ.symm,
       WeilDivisor.coeff_ofPoint_of_ne hQ, sub_zero, mul_zero]
-  by_cases hQS : Q ∈ S
-  · -- at `Q ∈ S` only the term `{f_Q, c_Q}` contributes, with value `c_Q ^ (-C)`
-    have hQQ : Q.ord (fP Q : K) = C := by
-      rw [ord_eq_of_principal_eq hK (hfP Q hQS), WeilDivisor.coeff_ofPoint_self,
+  by_cases hQS : ∃ i ∈ S, Q = P i
+  · -- at `Q = P_i` only the term `{z_i, c_i}` contributes, with value `c_i ^ (-C)`
+    obtain ⟨i, hi, rfl⟩ := hQS
+    have hii : (P i).ord (z i : K) = C := by
+      rw [ord_eq_of_principal_eq hK (hz i hi), WeilDivisor.coeff_ofPoint_self,
         WeilDivisor.coeff_ofPoint_of_ne hQ, sub_zero, mul_one]
-    rw [Finset.prod_eq_single_of_mem Q hQS fun P hP hPQ ↦ by
-      rw [hord P hP hPQ, neg_zero, zpow_zero], hQQ, hc Q hQS, zpow_neg, mul_inv_cancel]
-  · -- outside `S ∪ {O}` every function involved is a unit at `Q`
+    rw [Finset.prod_eq_single_of_mem i hi fun j hj hji ↦ by
+      rw [hord j hj (hP.ne hj hi hji), neg_zero, zpow_zero], hii, hc i hi, zpow_neg,
+      mul_inv_cancel]
+  · -- at a place other than `O` and the `P_i`, every function involved is a unit
     have hfg : Q.ord (f : K) = 0 ∧ Q.ord (g : K) = 0 := by
       by_contra h
-      rcases hsupp Q (by tauto) with h' | h'
-      exacts [hQ h', hQS h']
+      exact (hsupp Q (by tauto)).elim hQ hQS
     rw [Q.tameValue_of_ord_eq_zero hfg.1 hfg.2, one_zpow, one_mul]
-    refine Finset.prod_eq_one fun P hP ↦ ?_
-    rw [hord P hP (ne_of_mem_of_not_mem hP hQS), neg_zero, zpow_zero]
+    refine Finset.prod_eq_one fun i hi ↦ ?_
+    rw [hord i hi fun h ↦ hQS ⟨i, hi, h.symm⟩, neg_zero, zpow_zero]
 
-/-- **The tame value of Bloch's correction at `O`.** If `O ∉ S` and each `f_P`, `P ∈ S`, has
-divisor `C(P) − C(O)`, then `C {f, g} + ∑_{P ∈ S} {f_P, c_P}` has tame value
-`(tameValue O f g · ∏_{P ∈ S} c_P) ^ C` at `O`. -/
+/-- **Bloch's correction is unramified when `O` is rational.** Let `O` be a place of degree one and
+let `P_i`, `i ∈ S`, be distinct places, let `f, g` have zeros and poles only at `O` and at the
+`P_i`, let `z_i` have divisor `C(P_i) − C(O)` and let `c_i ∈ kˣ` be the tame value of `{f, g}` at
+`P_i`, for each `i ∈ S`. Then `C {f, g} + ∑_{i ∈ S} {z_i, c_i}` has tame value one at every
+place.
+
+The degree hypothesis cannot be dropped. On the conic `x² + y² = -1` over `ℝ`, let `O` be the place
+at infinity and `P₁`, `P₂` the places `x = 0` and `y = 0`, all of degree two, and take `C = 1`,
+`f = x²`, `g = y`, `z₁ = x`, `z₂ = y`. The tame values of `{x², y}` at `P₁`, `P₂` and `O` are all
+`-1`, so the correction has tame value `-1` at `O`. -/
+theorem tame_blochCorrection_eq_one (hK : IsFunctionField k K) {C : ℤ} {f g : Kˣ}
+    {O : Place k K} (hO : O.degree = 1) {S : Finset ι} {P : ι → Place k K} (hP : Set.InjOn P S)
+    (hsupp : ∀ Q : Place k K, (Q.ord (f : K) ≠ 0 ∨ Q.ord (g : K) ≠ 0) → Q = O ∨ ∃ i ∈ S, Q = P i)
+    {z : ι → Kˣ}
+    (hz : ∀ i ∈ S,
+      Divisor.principal hK (z i) = C • (WeilDivisor.ofPoint (P i) - WeilDivisor.ofPoint O))
+    {c : ι → kˣ}
+    (hc : ∀ i ∈ S, (P i).tameValue f g =
+      Units.map (algebraMap k (P i).ResidueField : k →* (P i).ResidueField) (c i))
+    (Q : Place k K) :
+    tame Q (blochCorrection C f g S z c) = 1 := by
+  have h : ∀ Q : Place k K, Q ≠ O → tame Q (blochCorrection C f g S z c) = 1 :=
+    fun _ ↦ tame_blochCorrection_eq_one_of_ne hK hP hsupp hz hc
+  rcases eq_or_ne Q O with rfl | hQ
+  exacts [tame_eq_one_of_forall_ne hK _ hO h, h Q hQ]
+
+/-- **The tame value of Bloch's correction at `O`.** If each `z_i`, `i ∈ S`, has divisor
+`C(P_i) − C(O)` with `P_i ≠ O`, then `C {f, g} + ∑_{i ∈ S} {z_i, c_i}` has tame value
+`(tameValue O f g · ∏_{i ∈ S} c_i) ^ C` at `O`. -/
 theorem tame_blochCorrection_base (hK : IsFunctionField k K) {C : ℤ} (f g : Kˣ)
-    {O : Place k K} {S : Finset (Place k K)} (hO : O ∉ S) {fP : Place k K → Kˣ}
-    (hfP : ∀ P ∈ S,
-      Divisor.principal hK (fP P) = C • (WeilDivisor.ofPoint P - WeilDivisor.ofPoint O))
-    (c : Place k K → kˣ) :
-    tame O (blochCorrection C f g S fP c) =
+    {O : Place k K} {S : Finset ι} {P : ι → Place k K} (hO : ∀ i ∈ S, P i ≠ O) {z : ι → Kˣ}
+    (hz : ∀ i ∈ S,
+      Divisor.principal hK (z i) = C • (WeilDivisor.ofPoint (P i) - WeilDivisor.ofPoint O))
+    (c : ι → kˣ) :
+    tame O (blochCorrection C f g S z c) =
       (O.tameValue f g *
-        ∏ P ∈ S, Units.map (algebraMap k O.ResidueField : k →* O.ResidueField) (c P)) ^ C := by
+        ∏ i ∈ S, Units.map (algebraMap k O.ResidueField : k →* O.ResidueField) (c i)) ^ C := by
   rw [tame_blochCorrection, mul_zpow, ← Finset.prod_zpow]
   congr 1
-  refine Finset.prod_congr rfl fun P hP ↦ ?_
-  -- `f_P` has a pole of order `C` at `O`
-  rw [ord_eq_of_principal_eq hK (hfP P hP),
-    WeilDivisor.coeff_ofPoint_of_ne (ne_of_mem_of_not_mem hP hO).symm,
+  refine Finset.prod_congr rfl fun i hi ↦ ?_
+  -- `z_i` has a pole of order `C` at `O`
+  rw [ord_eq_of_principal_eq hK (hz i hi), WeilDivisor.coeff_ofPoint_of_ne (hO i hi).symm,
     WeilDivisor.coeff_ofPoint_self]
   simp
 
 /-- **Bloch's correction is unramified exactly when its tame value at `O` is one**:
-under the hypotheses of `TauCeti.SymbolCandidate.tame_blochCorrection_eq_one_of_ne` and `O ∉ S`,
-`C {f, g} + ∑_{P ∈ S} {f_P, c_P}` has tame value one at every place if and only if
-`(tameValue O f g · ∏_{P ∈ S} c_P) ^ C = 1`. -/
+under the hypotheses of `TauCeti.SymbolCandidate.tame_blochCorrection_eq_one_of_ne` and `P_i ≠ O`,
+`C {f, g} + ∑_{i ∈ S} {z_i, c_i}` has tame value one at every place if and only if
+`(tameValue O f g · ∏_{i ∈ S} c_i) ^ C = 1`. -/
 theorem forall_tame_blochCorrection_eq_one_iff (hK : IsFunctionField k K) {C : ℤ} {f g : Kˣ}
-    {O : Place k K} {S : Finset (Place k K)}
-    (hsupp : ∀ Q : Place k K, (Q.ord (f : K) ≠ 0 ∨ Q.ord (g : K) ≠ 0) → Q = O ∨ Q ∈ S)
-    (hO : O ∉ S) {fP : Place k K → Kˣ}
-    (hfP : ∀ P ∈ S,
-      Divisor.principal hK (fP P) = C • (WeilDivisor.ofPoint P - WeilDivisor.ofPoint O))
-    {c : Place k K → kˣ}
-    (hc : ∀ P ∈ S,
-      P.tameValue f g = Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) (c P)) :
-    (∀ Q : Place k K, tame Q (blochCorrection C f g S fP c) = 1) ↔
+    {O : Place k K} {S : Finset ι} {P : ι → Place k K} (hP : Set.InjOn P S)
+    (hsupp : ∀ Q : Place k K, (Q.ord (f : K) ≠ 0 ∨ Q.ord (g : K) ≠ 0) → Q = O ∨ ∃ i ∈ S, Q = P i)
+    (hO : ∀ i ∈ S, P i ≠ O) {z : ι → Kˣ}
+    (hz : ∀ i ∈ S,
+      Divisor.principal hK (z i) = C • (WeilDivisor.ofPoint (P i) - WeilDivisor.ofPoint O))
+    {c : ι → kˣ}
+    (hc : ∀ i ∈ S, (P i).tameValue f g =
+      Units.map (algebraMap k (P i).ResidueField : k →* (P i).ResidueField) (c i)) :
+    (∀ Q : Place k K, tame Q (blochCorrection C f g S z c) = 1) ↔
       (O.tameValue f g *
-        ∏ P ∈ S, Units.map (algebraMap k O.ResidueField : k →* O.ResidueField) (c P)) ^ C = 1 := by
-  rw [← tame_blochCorrection_base hK f g hO hfP c]
+        ∏ i ∈ S, Units.map (algebraMap k O.ResidueField : k →* O.ResidueField) (c i)) ^ C = 1 := by
+  rw [← tame_blochCorrection_base hK f g hO hz c]
   refine ⟨fun h ↦ h O, fun h Q ↦ ?_⟩
   rcases eq_or_ne Q O with rfl | hQ
-  exacts [h, tame_blochCorrection_eq_one_of_ne hK hsupp hfP hc hQ]
+  exacts [h, tame_blochCorrection_eq_one_of_ne hK hP hsupp hz hc hQ]
 
 end TauCeti.SymbolCandidate

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Coalgebra.Convolution
 public import Mathlib.RingTheory.Coalgebra.TensorProduct
+public import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.LinearAlgebra.TensorProduct.Dual
 
 /-!
 # Convolution of bilinear forms on a tensor product of coalgebras
@@ -15,6 +17,10 @@ For coalgebras `A` and `B` over `R` and an `R`-algebra `C`, a bilinear form `P :
 gives the element `a ⊗ b ↦ P(a, b)` of the convolution algebra of linear maps `A ⊗ B → C`. The
 convolution product of two such elements is `a ⊗ b ↦ Σ P(a₁, b₁) Q(a₂, b₂)`
 (`LinearMap.convMul_toConv_lift_apply_tmul`).
+
+When `A` is finite and projective, every form on `A ⊗ B` is a sum of products `f ⊗ g` of
+functionals, and the dual of `A ⊗ B` is the tensor product of the duals of `A` and `B`
+(`WithConv.mulTensorEquiv`).
 -/
 
 public section
@@ -43,3 +49,64 @@ theorem convMul_toConv_lift_apply_tmul (P Q : A →ₗ[R] B →ₗ[R] R) {a : A}
   exact Finset.sum_comm
 
 end LinearMap
+
+namespace WithConv
+
+variable {R A B : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A]
+  [AddCommMonoid B] [Module R B]
+
+/-- The exterior product of two functionals is their image under `TensorProduct.dualDistrib`. -/
+theorem ofConv_mulTensor (f : WithConv (Module.Dual R A)) (g : WithConv (Module.Dual R B)) :
+    (mulTensor f g).ofConv = TensorProduct.dualDistrib R A B (f.ofConv ⊗ₜ g.ofConv) :=
+  TensorProduct.ext' fun a b ↦ by simp
+
+variable [Module.Finite R A] [Module.Projective R A]
+
+variable (R A B) in
+/-- For modules `A` and `B` with `A` finite projective, the exterior product
+`f ⊗ g ↦ mulTensor f g` of functionals identifies the tensor product of the duals of `A` and `B`
+with the dual of `A ⊗ B`.
+For coalgebras it is multiplicative for the convolution products (`mulTensorEquiv_mul`). -/
+noncomputable def mulTensorEquiv :
+    WithConv (Module.Dual R A) ⊗[R] WithConv (Module.Dual R B) ≃ₗ[R]
+      WithConv (Module.Dual R (A ⊗[R] B)) :=
+  TensorProduct.congr (WithConv.linearEquiv R (Module.Dual R A))
+      (WithConv.linearEquiv R (Module.Dual R B)) ≪≫ₗ
+    .ofBijective _ TensorProduct.dualDistrib_bijective_of_finite_projective_left ≪≫ₗ
+    (WithConv.linearEquiv R (Module.Dual R (A ⊗[R] B))).symm
+
+/-- The comparison of duals sends a pure tensor to the exterior product. -/
+@[simp]
+theorem mulTensorEquiv_tmul (f : WithConv (Module.Dual R A)) (g : WithConv (Module.Dual R B)) :
+    mulTensorEquiv R A B (f ⊗ₜ g) = mulTensor f g :=
+  ofConv_injective (by simp [mulTensorEquiv, ofConv_mulTensor])
+
+/-- The inverse comparison of duals recovers the factors of an exterior product. -/
+@[simp]
+theorem mulTensorEquiv_symm_mulTensor (f : WithConv (Module.Dual R A))
+    (g : WithConv (Module.Dual R B)) : (mulTensorEquiv R A B).symm (mulTensor f g) = f ⊗ₜ g := by
+  rw [← mulTensorEquiv_tmul, LinearEquiv.symm_apply_apply]
+
+section Coalgebra
+
+variable {A B : Type*} [AddCommMonoid A] [Module R A] [Coalgebra R A] [Module.Finite R A]
+  [Module.Projective R A] [AddCommMonoid B] [Module R B] [Coalgebra R B]
+
+/-- For coalgebras `A` and `B`, the comparison of duals is the algebra map `mulTensorAlgHom`. -/
+theorem mulTensorEquiv_eq_mulTensorAlgHom
+    (x : WithConv (Module.Dual R A) ⊗[R] WithConv (Module.Dual R B)) :
+    mulTensorEquiv R A B x = mulTensorAlgHom x := by
+  induction x with
+  | tmul f g => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- For coalgebras `A` and `B`, the comparison of duals is multiplicative for the convolution
+products. -/
+@[simp]
+theorem mulTensorEquiv_mul (s t : WithConv (Module.Dual R A) ⊗[R] WithConv (Module.Dual R B)) :
+    mulTensorEquiv R A B (s * t) = mulTensorEquiv R A B s * mulTensorEquiv R A B t := by
+  simp only [mulTensorEquiv_eq_mulTensorAlgHom, map_mul]
+
+end Coalgebra
+
+end WithConv

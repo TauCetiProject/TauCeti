@@ -139,10 +139,6 @@ private lemma exists_glue {X Z P : Scheme.{u}} {W : X.Opens} (G : Z ⟶ X) [IsOp
     refine (TopologicalSpace.Opens.mem_sup.mp y.property).imp id fun ⟨z, hz⟩ ↦ ⟨z, ?_⟩
     exact W'.ι.isOpenEmbedding.injective
       (by rw [← Scheme.Hom.comp_apply, hj₂, hz]; exact (W'.ι_apply y).symm)
-  have : IsOpenImmersion i₁ :=
-    MorphismProperty.of_isPullback (P := @IsOpenImmersion) h.flip inferInstance
-  have : IsOpenImmersion i₂ :=
-    MorphismProperty.of_isPullback (P := @IsOpenImmersion) h inferInstance
   obtain ⟨V', e₁, e₂, -⟩ := exists_pullback_iso_of_isPullback hsq hcover e
   exact ⟨V', ⟨e₁⟩, ⟨e₂⟩⟩
 

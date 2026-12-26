@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import Mathlib.Algebra.Homology.LocalCohomology
 public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.CategoryTheory.Abelian.Ext
+import TauCeti.Algebra.Homology.LocalCohomology.Basic
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 
@@ -169,9 +170,7 @@ private theorem ι_app_degreeZeroToModule (t : ℕᵒᵖᵒᵖ) :
 
 private theorem degreeZeroToModule_ι_app_apply (t : ℕᵒᵖᵒᵖ)
     (x : ((diagram (idealPowersDiagram J) 0).obj t).obj M) :
-    degreeZeroToModule J M ((((evaluation _ _).obj M).mapCocone
-        (colimit.cocone (diagram (idealPowersDiagram J) 0))).ι.app t x) =
-      (degreeZeroCocone J M).ι.app t x :=
+    degreeZeroToModule J M (ιApp J 0 t M x) = (degreeZeroCocone J M).ι.app t x :=
   ConcreteCategory.congr_hom (ι_app_degreeZeroToModule J M t) x
 
 /-- On the term of index `n` of the colimit defining `H⁰_J(M)`, the map `degreeZeroToModule` is
@@ -205,10 +204,12 @@ theorem degreeZeroToModule_naturality {M N : ModuleCat.{u} R} (f : M ⟶ N) :
 ideal `J` and module `M`, the canonical map `H⁰_J(M) ⟶ M` is injective. -/
 theorem degreeZeroToModule_injective : Function.Injective (degreeZeroToModule J M) := by
   intro a b h
-  obtain ⟨i, x, rfl⟩ := Concrete.isColimit_exists_rep _ (isColimitEvaluation J M) a
-  obtain ⟨j, y, rfl⟩ := Concrete.isColimit_exists_rep _ (isColimitEvaluation J M) b
+  obtain ⟨i, x, rfl⟩ := exists_ιApp_eq J 0 M a
+  obtain ⟨j, y, rfl⟩ := exists_ιApp_eq J 0 M b
   -- Push both representatives to a common index, where the leg of the cocone is injective.
-  refine Concrete.isColimit_rep_eq_of_exists _ x y ⟨IsFiltered.max i j,
+  refine Concrete.isColimit_rep_eq_of_exists _
+    (D := ((evaluation _ _).obj M).mapCocone (colimit.cocone (diagram (idealPowersDiagram J) 0)))
+    x y ⟨IsFiltered.max i j,
     IsFiltered.leftToMax i j, IsFiltered.rightToMax i j,
     degreeZeroCocone_ι_app_injective J M _ ?_⟩
   rw [Cocone.w_apply, Cocone.w_apply, ← degreeZeroToModule_ι_app_apply,
@@ -228,7 +229,7 @@ theorem range_degreeZeroToModule :
   rw [SetLike.mem_coe, Ideal.primaryComponent_mem]
   constructor
   · rintro ⟨a, rfl⟩
-    obtain ⟨i, x, rfl⟩ := Concrete.isColimit_exists_rep _ (isColimitEvaluation J M) a
+    obtain ⟨i, x, rfl⟩ := exists_ιApp_eq J 0 M a
     have hx : (degreeZeroCocone J M).ι.app i x ∈ Set.range ((degreeZeroCocone J M).ι.app i) :=
       Set.mem_range_self x
     rw [range_degreeZeroCocone_ι_app] at hx

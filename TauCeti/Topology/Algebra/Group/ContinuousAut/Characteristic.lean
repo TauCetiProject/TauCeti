@@ -43,6 +43,8 @@ The characterizations and lattice API parallel Mathlib's API for
 
 * `Subgroup.Characteristic.isTopCharacteristic`: every abstractly characteristic subgroup is
   topologically characteristic.
+* `TauCeti.IsTopCharacteristic.comap_equiv`: the preimage of a topologically characteristic subgroup
+  under an isomorphism is topologically characteristic.
 * `TauCeti.IsTopCharacteristic.normal`: a topologically characteristic subgroup is normal when
   inner automorphisms are continuous.
 * `TauCeti.IsTopCharacteristic.map_subtype_normal`: a topologically characteristic subgroup of a
@@ -173,6 +175,14 @@ theorem iInf {ι : Sort*} {N : ι → Subgroup G} (hN : ∀ i, IsTopCharacterist
   intro φ
   rw [Subgroup.comap_iInf]
   exact iInf_congr fun i ↦ isTopCharacteristic_iff_comap_eq.mp (hN i) φ
+
+/-- The preimage of a topologically characteristic subgroup under an isomorphism of topological
+groups is topologically characteristic. -/
+theorem comap_equiv {H : Type*} [Group H] [TopologicalSpace H] {N : Subgroup H}
+    (hN : IsTopCharacteristic H N) (e : G ≃ₜ* H) :
+    IsTopCharacteristic G (N.comap (e : G →* H)) :=
+  isTopCharacteristic_iff_le_comap.2 fun φ x hx ↦ by
+    simpa using isTopCharacteristic_iff_le_comap.1 hN ((e.symm.trans φ).trans e) hx
 
 /-- A topologically characteristic subgroup is normal when inner automorphisms are continuous. -/
 theorem normal [SeparatelyContinuousMul G] (hN : IsTopCharacteristic G N) : N.Normal where

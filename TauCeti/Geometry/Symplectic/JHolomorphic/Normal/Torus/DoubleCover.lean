@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Operator
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.TwistSign
 import TauCeti.Algebra.Module.ZLattice.Basic
+import TauCeti.Algebra.Module.ZLattice.Rank
 import TauCeti.Analysis.Fredholm.DeterminantLine.Involution.Commute
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DeckEigenspace
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Pullback
@@ -794,9 +795,7 @@ theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_two_smul
     (torusCanonicalDetLineOrientation A'' hν'' hμ'' hp hp_top).detLineSign =
       ∏ᶠ χ, torusTwistSign A hν hμ hp hp_top χ := by
   -- `Λ` is free of rank two, with the four sign characters `0`, `ι`, `χ` and `χ + ι`.
-  have : Module.Free ℤ Λ := inferInstanceAs (Module.Free ℤ Λ.toIntSubmodule)
-  have : Module.Finite ℤ Λ := inferInstanceAs (Module.Finite ℤ Λ.toIntSubmodule)
-  have hrank : finrank ℤ Λ = 2 := (ZLattice.rank ℝ Λ.toIntSubmodule).trans (by simp)
+  have hrank : finrank ℤ Λ = 2 := ZLattice.finrank_addSubgroup_eq_two Λ
   obtain ⟨ι, hι, -⟩ := exists_ne_zero_ne_of_finrank_eq_two hrank 0
   obtain ⟨χ, hχ₀, hχι⟩ := exists_ne_zero_ne_of_finrank_eq_two hrank ι
   have h2 := exists_two_smul_eq_iff_of_finrank_eq_two hrank hι hχ₀ hχι

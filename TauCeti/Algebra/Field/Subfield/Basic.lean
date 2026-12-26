@@ -21,7 +21,8 @@ scalar tower `R → S → k`.
 
 `RingEquiv.subfieldCongr` identifies two equal subfields. This file also records that it, like
 `Subfield.inclusion`, keeps the underlying element of the ambient field, the subfield analogues of
-Mathlib's `RingEquiv.coe_subringCongr_apply` and `Subring.coe_inclusion`. Finally, the prime
+Mathlib's `RingEquiv.coe_subringCongr_apply` and `Subring.coe_inclusion`. A ring endomorphism of
+a field is an algebra homomorphism over its fixed field. Finally, the prime
 subfield is itself a prime field, and each of its elements is a quotient of coprime integers; in
 particular it is countable.
 
@@ -29,6 +30,8 @@ particular it is countable.
 
 * `Subfield.restrictAlgebra`: the `R`-algebra structure on a subfield `S` containing the image of
   `algebraMap R k`.
+* `RingHom.toAlgHomEqLocusField`: a ring endomorphism of a field, as an algebra homomorphism over
+  its fixed field.
 * `RingHom.botSubfieldEquiv`: a division ring homomorphism identifies the prime subfields.
 
 ## Main results
@@ -101,6 +104,22 @@ theorem coe_subfieldCongr_apply (h : s = t) (x : s) : (subfieldCongr h x : K) = 
   rfl
 
 end RingEquiv
+
+namespace RingHom
+
+variable {K : Type*} [Field K] (σ : K →+* K)
+
+/-- A ring endomorphism `σ` of a field, as an algebra homomorphism over its fixed field
+`σ.eqLocusField (RingHom.id K)`. -/
+@[expose] def toAlgHomEqLocusField : K →ₐ[σ.eqLocusField (RingHom.id K)] K :=
+  { σ with commutes' := fun r ↦ r.property }
+
+/-- `RingHom.toAlgHomEqLocusField σ` acts as `σ`. -/
+@[simp]
+theorem coe_toAlgHomEqLocusField : ⇑σ.toAlgHomEqLocusField = σ :=
+  rfl
+
+end RingHom
 
 /-- A division ring homomorphism `f` induces an isomorphism between the prime subfields. -/
 noncomputable def RingHom.botSubfieldEquiv {K L : Type*} [DivisionRing K] [DivisionRing L]

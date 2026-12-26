@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 import TauCeti.Algebra.Group.Action.List
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # Tensor products of integrable modules over the quantized enveloping algebra
@@ -20,9 +21,10 @@ Let `M` and `N` be modules over `U = QuantizedEnvelopingAlgebra D q`. The coprod
 `K_y (m ⊗ n) = K_y m ⊗ K_y n`.
 
 This file shows that type-1 weight modules, integrable modules and modules in `O_int` are closed
-under tensor products. The parameter `q` is arbitrary: nilpotence is proved by induction from the
-formulas above and not from the quantum binomial formula, so no quantum factorial has to be
-invertible.
+under tensor products. There the parameter `q` is arbitrary: nilpotence is proved by induction from
+the formulas above and not from the quantum binomial formula, so no quantum factorial has to be
+invertible. The action of the divided powers of `Eᵢ` and `Fᵢ` is computed when the quantum
+factorial is invertible.
 
 ## Main results
 
@@ -37,6 +39,14 @@ invertible.
   `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_tmul_eq_zero`: if `Eᵢʳ m = 0` and `Eᵢˢ n = 0`,
   then `Eᵢᵏ (m ⊗ n) = 0` for `r + s ≤ k + 1`, and likewise for `Fᵢ`; the versions for words are
   `list_prod_e_smul_tmul_eq_zero` and `list_prod_f_smul_tmul_eq_zero`.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_smul_tmul`,
+  `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_add_smul_tmul`: the action of the
+  divided powers of `Fᵢ`, and the formula `Fᵢ^(r+s) (m ⊗ n) = Fᵢ^(r) m ⊗ Fᵢ^(s) n` when
+  `Fᵢʳ⁺¹ m = 0`, `Fᵢˢ⁺¹ n = 0`, and `n` has weight `μ` with `⟨μ, hᵢ⟩ = s`, assuming the
+  quantum factorial `[r+s]ᵢ!` is nonzero.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_smul_tmul`,
+  `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_add_smul_tmul`: the corresponding
+  formulas for `Eᵢ`; in the second one `m` has weight `λ` with `⟨λ, hᵢ⟩ = -r`.
 
 ## References
 
@@ -166,6 +176,93 @@ theorem f_pow_smul_tmul_eq_zero {i : ι} {r s k : ℕ} {m : M} {n : N}
     f D q i ^ k • tmul K U m n = 0 := by
   simpa using list_prod_f_smul_tmul_eq_zero (list_prod_map_smul_eq_zero_of_pow_smul_eq_zero hm)
     (list_prod_map_smul_eq_zero_of_pow_smul_eq_zero hn) (List.replicate k i) (by simp) (by simpa)
+
+/-- `Fᵢ^(k) (m ⊗ n) = Σ_(a ≤ k) qᵢ^(a(k-a)) Fᵢ^(a) m ⊗ Fᵢ^(k-a) Kᵢ^(-a) n`, when `[k]_(qᵢ)! ≠ 0`. -/
+theorem quantumDividedPower_f_smul_tmul {i : ι} {k : ℕ}
+    (hk : quantumFactorial (q ^ D.symmetrizer i) k ≠ 0) (m : M) (n : N) :
+    quantumDividedPower (q ^ D.symmetrizer i) (f D q i) k • tmul K U m n =
+      ∑ a ∈ Finset.range (k + 1), (q ^ D.symmetrizer i) ^ (a * (k - a)) •
+        tmul K U (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) a • m)
+          (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (k - a) •
+            simpleKInv D q i ^ a • n) := by
+  refine (tensorEquiv K U M N).injective ?_
+  rw [tensorEquiv_smul, tensorEquiv_tmul, tensorAction_apply, ← Bialgebra.comulAlgHom_apply,
+    bialgebra_comulAlgHom, comulAlgHom_quantumDividedPower_f D q hk]
+  simp [mul_smul]
+
+private theorem pow_mul_zpow_neg_pow {t : K} {r s : ℕ}
+    (h : quantumFactorial t (r + s) ≠ 0) : t ^ (r * s) * (t ^ (-(s : ℤ))) ^ r = 1 := by
+  rcases eq_or_ne (r + s) 0 with h0 | h0
+  · obtain ⟨rfl, rfl⟩ := Nat.add_eq_zero_iff.mp h0
+    simp
+  rw [zpow_neg, zpow_natCast, inv_pow, ← pow_mul t s, mul_comm s,
+    mul_inv_cancel₀ (pow_ne_zero _ (ne_zero_of_quantumFactorial_ne_zero h0 h))]
+
+/-- **Extremal vectors multiply**: let `m` and `n` satisfy `Fᵢʳ⁺¹ m = 0` and `Fᵢˢ⁺¹ n = 0`,
+where `n` has weight `μ` with `⟨μ, hᵢ⟩ = s`. If `[r+s]_(qᵢ)! ≠ 0`, then
+`Fᵢ^(r+s) (m ⊗ n) = Fᵢ^(r) m ⊗ Fᵢ^(s) n`. -/
+theorem quantumDividedPower_f_add_smul_tmul {i : ι} {r s : ℕ}
+    (hrs : quantumFactorial (q ^ D.symmetrizer i) (r + s) ≠ 0) {mu : X} {m : M} {n : N}
+    (hm : f D q i ^ (r + 1) • m = 0) (hn : f D q i ^ (s + 1) • n = 0)
+    (hmu : n ∈ weightSpace D q N mu) (hs : D.coweight mu i = s) :
+    quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (r + s) • tmul K U m n =
+      tmul K U (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) r • m)
+        (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) s • n) := by
+  have hK (a : ℕ) : simpleKInv D q i ^ a • n = ((q ^ D.symmetrizer i) ^ (-(s : ℤ))) ^ a • n :=
+    pow_smul_eq_of_smul_eq (by rw [simpleKInv_smul_of_mem_weightSpace hmu, ← D.coweight_def, hs]) a
+  rw [quantumDividedPower_f_smul_tmul hrs, Finset.sum_eq_single r]
+  · rw [hK, Nat.add_sub_cancel_left, smul_comm (quantumDividedPower _ _ s), tmul_smul, smul_smul,
+      pow_mul_zpow_neg_pow hrs, one_smul]
+  · intro a _ har
+    rcases lt_or_gt_of_ne har with h | h
+    · rw [quantumDividedPower_smul_eq_zero_of_le (m := simpleKInv D q i ^ a • n) (N := s + 1)
+        (by rw [hK, smul_comm, hn, smul_zero]) (by omega)]
+      simp
+    · rw [quantumDividedPower_smul_eq_zero_of_le hm h]
+      simp
+  · simp
+
+/-- `Eᵢ^(k) (m ⊗ n) = Σ_(a ≤ k) qᵢ^(a(k-a)) Eᵢ^(a) Kᵢ^(k-a) m ⊗ Eᵢ^(k-a) n`,
+when `[k]_(qᵢ)! ≠ 0`. -/
+theorem quantumDividedPower_e_smul_tmul {i : ι} {k : ℕ}
+    (hk : quantumFactorial (q ^ D.symmetrizer i) k ≠ 0) (m : M) (n : N) :
+    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) k • tmul K U m n =
+      ∑ a ∈ Finset.range (k + 1), (q ^ D.symmetrizer i) ^ (a * (k - a)) •
+        tmul K U (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) a •
+            simpleK D q i ^ (k - a) • m)
+          (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (k - a) • n) := by
+  refine (tensorEquiv K U M N).injective ?_
+  rw [tensorEquiv_smul, tensorEquiv_tmul, tensorAction_apply, ← Bialgebra.comulAlgHom_apply,
+    bialgebra_comulAlgHom, comulAlgHom_quantumDividedPower_e D q hk]
+  simp [mul_smul]
+
+/-- Let `m` and `n` satisfy `Eᵢʳ⁺¹ m = 0` and `Eᵢˢ⁺¹ n = 0`, where `m` has weight `λ` with
+`⟨λ, hᵢ⟩ = -r`. If `[r+s]_(qᵢ)! ≠ 0`, then
+`Eᵢ^(r+s) (m ⊗ n) = Eᵢ^(r) m ⊗ Eᵢ^(s) n`. -/
+theorem quantumDividedPower_e_add_smul_tmul {i : ι} {r s : ℕ}
+    (hrs : quantumFactorial (q ^ D.symmetrizer i) (r + s) ≠ 0)
+    {lam : X} {m : M} {n : N}
+    (hm : e D q i ^ (r + 1) • m = 0) (hn : e D q i ^ (s + 1) • n = 0)
+    (hlam : m ∈ weightSpace D q M lam) (hr : D.coweight lam i = -(r : ℤ)) :
+    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (r + s) • tmul K U m n =
+      tmul K U (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) r • m)
+        (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) s • n) := by
+  have hK (a : ℕ) : simpleK D q i ^ a • m = ((q ^ D.symmetrizer i) ^ (-(r : ℤ))) ^ a • m :=
+    pow_smul_eq_of_smul_eq (by rw [simpleK_smul_of_mem_weightSpace hlam, ← D.coweight_def, hr]) a
+  have hc : (q ^ D.symmetrizer i) ^ (r * s) * ((q ^ D.symmetrizer i) ^ (-(r : ℤ))) ^ s = 1 := by
+    simpa only [Nat.mul_comm s r] using
+      pow_mul_zpow_neg_pow (r := s) (s := r) (Nat.add_comm r s ▸ hrs)
+  rw [quantumDividedPower_e_smul_tmul hrs, Finset.sum_eq_single r]
+  · rw [hK, Nat.add_sub_cancel_left, smul_comm (quantumDividedPower _ _ r), smul_tmul', smul_smul,
+      hc, one_smul]
+  · intro a _ har
+    rcases lt_or_gt_of_ne har with h | h
+    · rw [quantumDividedPower_smul_eq_zero_of_le hn (by omega : s + 1 ≤ r + s - a)]
+      simp
+    · rw [quantumDividedPower_smul_eq_zero_of_le (m := simpleK D q i ^ (r + s - a) • m)
+        (by rw [hK, smul_comm, hm, smul_zero]) h]
+      simp
+  · simp
 
 /-- **The tensor product of two integrable modules is integrable.** -/
 theorem IsIntegrable.tensor (hM : IsIntegrable D q M) (hN : IsIntegrable D q N) :

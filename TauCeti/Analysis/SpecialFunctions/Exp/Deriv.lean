@@ -28,6 +28,7 @@ at `exp y`, so the chain rule `(f ∘ exp)'(y) = e^y f'(e^y)` holds with no hypo
 
 ## Main results
 
+* `Real.hasDerivAt_exp_neg_div`: the derivative of `y ↦ exp (-y / b)`.
 * `HasDerivAt.cexp_neg_mul_comp_const_mul`: the derivative of `x ↦ exp (-c * x) * g (a * x)`.
 * `TauCeti.hasDerivAt_mul_exp_neg_mul`: `t ↦ c exp (-k t)` has derivative `-k c exp (-k t)`, so
   it solves `x' = -k x`.
@@ -73,6 +74,11 @@ theorem hasDerivAt_exp_mul (a x : ℝ) :
 @[simp] theorem deriv_exp_mul (a x : ℝ) :
     deriv (fun y : ℝ => exp (a * y)) x = a * exp (a * x) :=
   (hasDerivAt_exp_mul a x).deriv
+
+/-- The derivative of the decaying exponential `y ↦ exp (-y / b)`. -/
+theorem hasDerivAt_exp_neg_div (b x : ℝ) :
+    HasDerivAt (fun y : ℝ => exp (-y / b)) (-(exp (-x / b) / b)) x :=
+  ((hasDerivAt_neg x).div_const b).exp.congr_deriv (by ring)
 
 /-- The norm of the Fréchet derivative of an exponential with linear exponent. -/
 @[simp] theorem norm_fderiv_exp_mul (a x : ℝ) :

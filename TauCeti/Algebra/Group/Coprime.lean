@@ -10,6 +10,7 @@ public import Mathlib.Data.Int.GCD
 public import Mathlib.Data.Nat.Find
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.Coprime.Basic
+import Mathlib.Tactic.Linarith
 
 /-!
 # Coprime exponents in monoids and groups
@@ -37,6 +38,8 @@ virtual characters induced from `p`-elementary subgroups.
 * `IsCoprime.eq_of_zpow_eq_zpow` and its additive form `IsCoprime.eq_of_zsmul_eq_zsmul`: for
   coprime integers `p` and `q`, elements with the same `p`-th powers and the same `q`-th powers
   are equal.
+* `IsCoprime.mem_of_zpow_mem` and its additive form `IsCoprime.mem_of_zsmul_mem`: a subgroup that
+  contains two powers of `x` with coprime integer exponents contains `x`.
 * `IsCoprime.exists_zpow_zpow_eq_of_zpow_eq_one` and its additive form
   `IsCoprime.exists_zsmul_zsmul_eq_of_zsmul_eq_zero`: an integer `u` coprime to `n` has an inverse
   `v` on the `n`-torsion, the same for every element.
@@ -52,6 +55,9 @@ virtual characters induced from `p`-elementary subgroups.
 * `TauCeti.pow_left_inj_of_pow_eq_one_of_coprime` and its additive form
   `TauCeti.nsmul_right_inj_of_nsmul_eq_zero_of_coprime`: if `x ^ m = 1` and `y ^ m = 1` in a monoid
   with `m` coprime to `n`, then `x ^ n = y ^ n ↔ x = y`.
+* `TauCeti.pow_mul_pow_eq_of_weight_eq_of_coprime` and its additive form
+  `TauCeti.nsmul_add_nsmul_eq_of_weight_eq_of_coprime`: if `y ^ a = x ^ b` in a commutative monoid
+  with `a` coprime to `b`, then `x ^ i * y ^ j` depends only on `i * a + j * b`.
 * `TauCeti.mem_of_forall_prime_exists_pow_mem` and its additive form
   `TauCeti.mem_of_forall_prime_exists_nsmul_mem`: membership from prime-to-`p` powers, one
   prime at a time, in any subgroup (or additive subgroup) of a group.
@@ -104,6 +110,18 @@ protected theorem _root_.IsCoprime.eq_of_zpow_eq_zpow {G : Type*} [Group G] {p q
   have key (z : G) : z = (z ^ p) ^ u * (z ^ q) ^ v := by
     rw [← zpow_mul, ← zpow_mul, ← zpow_add, mul_comm p u, mul_comm q v, huv, zpow_one]
   rw [key x, key y, hp, hq]
+
+/-- A subgroup that contains two powers of an element with coprime integer exponents contains the
+element. -/
+@[to_additive
+/-- An additive subgroup that contains two multiples of an element with coprime integer coefficients
+contains the element. -/]
+protected theorem _root_.IsCoprime.mem_of_zpow_mem {G S : Type*} [Group G] [SetLike S G]
+    [SubgroupClass S G] {H : S} {m n : ℤ} (hmn : IsCoprime m n) {x : G} (hm : x ^ m ∈ H)
+    (hn : x ^ n ∈ H) : x ∈ H := by
+  obtain ⟨u, v, huv⟩ := hmn
+  rw [← zpow_one x, ← huv, zpow_add, zpow_mul', zpow_mul']
+  exact mul_mem (zpow_mem hm u) (zpow_mem hn v)
 
 /-- An integer `u` coprime to `n` is invertible on the `n`-torsion of a group: a single integer
 `v`, the Bézout coefficient of `u`, satisfies `(x ^ u) ^ v = x` for every `x` with `x ^ n = 1`. -/
@@ -182,6 +200,28 @@ theorem pow_left_inj_of_pow_eq_one_of_coprime {M : Type*} [Monoid M] {x y : M} {
   have huym : uy ^ m = 1 := Units.pow_ofPowEqOne hy hm
   have huxyn : ux ^ n = uy ^ n := Units.ext h
   exact congr_arg Units.val ((hij ux).symm.trans (by rw [huxm, huxyn, ← huym, hij uy]))
+
+/-- If `y ^ a = x ^ b` in a commutative monoid, with `a` and `b` coprime, then the value of the
+monomial `x ^ i * y ^ j` depends only on its weight `i * a + j * b`. -/
+@[to_additive
+/-- If `a • y = b • x` in an additive commutative monoid, with `a` and `b` coprime, then the value
+of the combination `i • x + j • y` depends only on its weight `i * a + j * b`. -/]
+theorem pow_mul_pow_eq_of_weight_eq_of_coprime {M : Type*} [CommMonoid M] {x y : M} {a b : ℕ}
+    (hxy : y ^ a = x ^ b) (hab : a.Coprime b) {i j i' j' : ℕ}
+    (h : i * a + j * b = i' * a + j' * b) : x ^ i * y ^ j = x ^ i' * y ^ j' := by
+  wlog hj : j' ≤ j generalizing i j i' j'
+  · exact (this h.symm (by omega)).symm
+  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hj
+  rcases Nat.eq_zero_or_pos a with rfl | ha
+  · -- Here `b = 1`, so that `x = 1` and the weight is the exponent of `y`.
+    obtain rfl : b = 1 := by simpa using hab
+    obtain rfl : l = 0 := by omega
+    obtain rfl : x = 1 := by simpa using hxy.symm
+    simp
+  obtain ⟨k, rfl⟩ : a ∣ l := hab.dvd_of_dvd_mul_right <|
+    (Nat.dvd_add_right (Dvd.intro_left i rfl)).mp ⟨i', by linarith⟩
+  obtain rfl : i' = i + b * k := Nat.eq_of_mul_eq_mul_right ha (by linarith)
+  rw [pow_add, pow_mul, hxy, ← pow_mul, pow_add, mul_assoc, mul_comm (y ^ j')]
 
 /-- **Membership from prime-to-`p` powers.** If for every prime `p` some power `x ^ m` with
 `p ∤ m` lies in the subgroup `H`, then `x` lies in `H`. -/
