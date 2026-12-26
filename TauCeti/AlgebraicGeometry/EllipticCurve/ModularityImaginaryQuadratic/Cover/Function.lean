@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Negat
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.PointMap
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Sum
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Ring
-import TauCeti.FieldTheory.FunctionField.Divisor.Automorphism
 import TauCeti.FieldTheory.FunctionField.Divisor.Equiv
 import TauCeti.FieldTheory.FunctionField.Divisor.Normalization
 import TauCeti.RingTheory.Valuation.Basic
@@ -160,40 +159,6 @@ theorem dvd_ord_coverFunction (n : ℤ) (R : W.Point) {P : Place F W.FunctionFie
         absurd ⟨Q, (Finset.mem_filter.mp hQ).2⟩ h]
     exact dvd_zero n
 
-/-- Pulling the cover function back along negation of the curve gives its reciprocal. -/
-@[simp]
-theorem fieldPullback_negIsogeny_coverFunction (n : ℤ) (R : W.Point) :
-    (TauCeti.Isogeny.negIsogeny W).fieldPullback (W.coverFunction n R : W.FunctionField) =
-      (W.coverFunction n R : W.FunctionField)⁻¹ := by
-  let σ := W.negFunctionFieldEquiv
-  let f := W.coverFunction n R
-  have hf := W.valuation_coverFunction_sub_one_lt n R
-  have h : Units.map (σ : W.FunctionField →* W.FunctionField) f = f⁻¹ := by
-    apply Divisor.eq_of_principal_eq_of_valuation_sub_one_lt W.isFunctionField (Place.infinity W)
-    · rw [Divisor.principal_smul, Divisor.principal_inv, W.principal_coverFunction,
-        WeilDivisor.smul_def, ← AddMonoidHom.comp_apply, ← WeilDivisor.pushforward_comp]
-      have hP (P : W.Point) : σ • (W.pointEquivDegreeOnePlace P).val =
-          (W.pointEquivDegreeOnePlace (-P)).val :=
-        W.negFunctionFieldEquiv_smul_pointEquivDegreeOnePlace P
-      simp only [WeilDivisor.coverDivisor_eq_sub, WeilDivisor.pointDifference, map_sub, map_zsmul,
-        WeilDivisor.pushforward_ofPoint, Function.comp_apply, hP, neg_neg, zsmul_sub]
-      abel
-    · have hval := Place.valuation_smul_apply σ (Place.infinity W) ((f : W.FunctionField) - 1)
-      rw [W.negFunctionFieldEquiv_smul_infinity, map_sub, map_one] at hval
-      rw [Units.coe_map, MonoidHom.coe_ofClass, hval]
-      exact hf
-    · exact Units.val_inv_eq_inv_val f ▸ (Place.infinity W).valuation.map_inv_sub_one_lt_one hf
-  simpa only [Units.coe_map, MonoidHom.coe_ofClass, σ, f, W.negFunctionFieldEquiv_apply,
-    Units.val_inv_eq_inv_val] using congrArg (fun u : W.FunctionFieldˣ ↦ (u : W.FunctionField)) h
-
-/-- **Negation inverts the cover function**: the automorphism of `F(W)` induced by negation of the
-curve sends the normalized cover function to its reciprocal. -/
-@[simp]
-theorem negFunctionFieldEquiv_coverFunction (n : ℤ) (R : W.Point) :
-    W.negFunctionFieldEquiv (W.coverFunction n R : W.FunctionField) =
-      (W.coverFunction n R : W.FunctionField)⁻¹ := by
-  rw [negFunctionFieldEquiv_apply, fieldPullback_negIsogeny_coverFunction]
-
 /-- **Isomorphisms carry cover functions to cover functions.** Pulling the normalized cover
 function of `φ R` back along an isogeny `φ` of degree one gives the normalized cover function of
 `R`: the pullback of functions is then an isomorphism of function fields, which carries the places
@@ -230,6 +195,37 @@ theorem fieldPullback_coverFunction_pointMap {W₁ W₂ : Affine F} [W₁.IsElli
       Place.valuation_map, map_sub, map_one, hf, AlgEquiv.symm_apply_apply]
     exact W₂.valuation_coverFunction_sub_one_lt n _
 
+/-- The normalized cover function of `-R` is the reciprocal of that of `R`. -/
+@[simp]
+theorem coverFunction_neg (n : ℤ) (R : W.Point) :
+    W.coverFunction n (-R) = (W.coverFunction n R)⁻¹ := by
+  refine (W.eq_coverFunction_of_principal_eq_of_valuation_sub_one_lt ?_ ?_).symm
+  · rw [Divisor.principal_inv, W.principal_coverFunction, ← map_neg]
+    congr 1
+    simp only [WeilDivisor.coverDivisor_eq_sub, WeilDivisor.pointDifference, smul_neg, neg_neg]
+    module
+  · rw [Units.val_inv_eq_inv_val]
+    exact (Place.infinity W).valuation.map_inv_sub_one_lt_one
+      (W.valuation_coverFunction_sub_one_lt n R)
+
+/-- Pulling the cover function back along negation of the curve gives its reciprocal. -/
+@[simp]
+theorem fieldPullback_negIsogeny_coverFunction (n : ℤ) (R : W.Point) :
+    (TauCeti.Isogeny.negIsogeny W).fieldPullback (W.coverFunction n R : W.FunctionField) =
+      (W.coverFunction n R : W.FunctionField)⁻¹ := by
+  have h := fieldPullback_coverFunction_pointMap (Isogeny.negIsogeny W)
+    (Isogeny.degree_negIsogeny W) n (-R)
+  rwa [Isogeny.Hom.ofIsogeny_negIsogeny, Isogeny.Hom.neg_pointMap, Isogeny.Hom.one_def,
+    Isogeny.Hom.id_pointMap, neg_neg, coverFunction_neg, Units.val_inv_eq_inv_val] at h
+
+/-- **Negation inverts the cover function**: the automorphism of `F(W)` induced by negation of the
+curve sends the normalized cover function to its reciprocal. -/
+@[simp]
+theorem negFunctionFieldEquiv_coverFunction (n : ℤ) (R : W.Point) :
+    W.negFunctionFieldEquiv (W.coverFunction n R : W.FunctionField) =
+      (W.coverFunction n R : W.FunctionField)⁻¹ := by
+  rw [negFunctionFieldEquiv_apply, fieldPullback_negIsogeny_coverFunction]
+
 /-- The normalized cover function is carried to the normalized cover function on the new curve
 by any change of the coefficient field. -/
 theorem map_coverFunction {K : Type*} [Field K] [DecidableEq K] (σ : F →+* K) (n : ℤ)
@@ -245,5 +241,12 @@ theorem map_coverFunction {K : Type*} [Field K] [DecidableEq K] (σ : F →+* K)
       ← map_one (FunctionField.map W σ), ← map_sub, ← Valuation.comap_apply,
       FunctionField.comap_valuation_infinity_map]
     exact W.valuation_coverFunction_sub_one_lt n R
+
+/-- `map_coverFunction` for the underlying elements of the function fields. -/
+theorem map_coe_coverFunction {K : Type*} [Field K] [DecidableEq K] (σ : F →+* K) (n : ℤ)
+    (R : W.Point) :
+    FunctionField.map W σ (W.coverFunction n R : W.FunctionField) =
+      ((W.map σ).coverFunction n (R.mapAlong σ σ.injective) : (W.map σ).FunctionField) := by
+  rw [← W.map_coverFunction, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
 
 end WeierstrassCurve.Affine

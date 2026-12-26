@@ -86,21 +86,19 @@ theorem fieldPullback_map_coverFunction_quadraticTwistAtPoint [DecidableEq K]
       (E.baseChange F).toAffine.coverFunction n
         (.some _ _ (nonsingular_baseChange_of_sq_eq ht hs)) := by
   have := E.isElliptic_quadraticTwistAt ht
-  -- `map_coverFunction` lands on `(E.quadraticTwistAt t).map (algebraMap K F)`; restate its value
-  -- on the base change `(E.quadraticTwistAt t)⁄F`, the same curve by the definition of
+  -- `map_coe_coverFunction` lands on `(E.quadraticTwistAt t).map (algebraMap K F)`; restate its
+  -- value on the base change `(E.quadraticTwistAt t)⁄F`, the same curve by the definition of
   -- `WeierstrassCurve.baseChange`, on which the isogeny and the point map below are defined
   have hmap : Affine.FunctionField.map _ (algebraMap K F)
       ((E.quadraticTwistAt t).toAffine.coverFunction n (E.quadraticTwistAtPoint ht)) =
         (((E.quadraticTwistAt t).baseChange F).toAffine.coverFunction n
           (Affine.Point.mapAlong (algebraMap K F) (algebraMap K F).injective
             (E.quadraticTwistAtPoint ht)) :
-          ((E.quadraticTwistAt t).baseChange F).toAffine.FunctionField) := by
-    have h := congrArg Units.val ((E.quadraticTwistAt t).toAffine.map_coverFunction
-      (algebraMap K F) n (E.quadraticTwistAtPoint ht))
-    rwa [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] at h
+          ((E.quadraticTwistAt t).baseChange F).toAffine.FunctionField) :=
+    (E.quadraticTwistAt t).toAffine.map_coe_coverFunction (algebraMap K F) n _
   -- the isomorphism sends `R` to the image of the marked point over `F`
-  have hR := (AddEquiv.symm_apply_eq _).2
-    (quadraticTwistAtPointEquiv_mapAlong_quadraticTwistAtPoint ht hs).symm
+  have hR := (AddEquiv.symm_apply_eq _).2 ((quadraticTwistAtPointHom_apply ht hs _).symm.trans
+    (quadraticTwistAtPointHom_quadraticTwistAtPoint ht hs)).symm
   rw [← pointMap_ofIsogeny_quadraticTwistAtVariableChange ht hs] at hR
   rw [hmap, ← hR]
   exact Affine.fieldPullback_coverFunction_pointMap _
