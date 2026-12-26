@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Meromorphic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Parallelogram.Basic
-import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Torus.Genus
 
@@ -68,14 +67,7 @@ theorem mem_ellipticFunctionSpace_iff {a : ℂ} (hD : ↑D.support ⊆ L.periodP
     {F : MeromorphicFunction (AddAction.orbitRel.Quotient L.lattice ℂ)} :
     F ∈ L.ellipticFunctionSpace D ↔ ∀ z ∈ L.periodParallelogram a,
       ((-D z : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order (mk z) F := by
-  have hbij : Set.BijOn mk (L.periodParallelogram a) Set.univ := by
-    refine ⟨Set.mapsTo_univ _ _, fun _ hz _ hw h ↦
-      eq_of_mem_periodParallelogram_of_sub_mem_lattice hz hw
-        (L.lattice.orbitRelQuotient_mk_eq_mk_iff.mp h), ?_⟩
-    intro x _
-    obtain ⟨z, rfl⟩ := Quotient.mk_surjective x
-    exact ⟨_, L.add_fract_sub_mem_periodParallelogram a z,
-      L.lattice.orbitRelQuotient_mk_eq_mk_iff.mpr (L.add_fract_sub_sub_mem_lattice a z)⟩
+  have hbij := L.bijOn_orbitRelQuotient_mk_periodParallelogram a
   rw [ellipticFunctionSpace_def, divisorSections.mem_range_toMeromorphic_iff,
     ← Set.forall_mem_univ, hbij.surjOn.forall hbij.mapsTo]
   exact forall_congr' fun z ↦ forall_congr' fun hz ↦ by
