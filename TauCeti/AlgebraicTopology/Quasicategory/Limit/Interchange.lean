@@ -7,11 +7,9 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.HasLimits
 import Mathlib.CategoryTheory.Adhesive.PushoutProduct
-import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
-import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Fiberwise
+import TauCeti.AlgebraicTopology.Quasicategory.Limit.ConeExtension
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.DeformationRetract
 import TauCeti.AlgebraicTopology.SimplicialSet.RelativeExtension
-import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 
 /-!
 # Interchange of colimits in a quasicategory
@@ -42,7 +40,7 @@ namespace SSet
 
 section Cells
 
-variable {A B Y E Z : SSet.{u}} (i : A ⟶ B)
+variable {A B : SSet.{u}} (i : A ⟶ B)
 
 /-- The pushout-product of `i` with a boundary inclusion. This is an abbreviation, so that
 the lemmas on `Functor.PushoutObjObj` apply to it. -/
@@ -56,50 +54,6 @@ private instance [Mono i] (d : ℕ) : Mono (boundaryProd i d).ι :=
     inferInstanceAs (Mono (∂Δ[d] : SSet.Subcomplex _).ι)
   inferInstanceAs (Mono (CategoryTheory.Arrow.mk i □
     CategoryTheory.Arrow.mk (∂Δ[d] : SSet.Subcomplex _).ι).hom)
-
-/-- Lifting problems of `A ⊗ Y ⟶ B ⊗ Y` can be solved cell by cell in `Y`. -/
-private lemma exists_lift_whiskerRight (q : E ⟶ Z) (a : A ⊗ Y ⟶ E) (b : B ⊗ Y ⟶ Z)
-    (w : a ≫ q = i ▷ Y ≫ b)
-    (h : ∀ d (y : Δ[d] ⟶ Y), (Y.nonDegenerate d).Nonempty →
-      ∀ e : (boundaryProd i d).pt ⟶ E, e ≫ q = (boundaryProd i d).ι ≫ B ◁ y ≫ b →
-        ∃ l : B ⊗ Δ[d] ⟶ E, (boundaryProd i d).ι ≫ l = e ∧ l ≫ q = B ◁ y ≫ b) :
-    ∃ l : B ⊗ Y ⟶ E, i ▷ Y ≫ l = a ∧ l ≫ q = b := by
-  let R : internalHom.PullbackObjObj i q := .ofHasPullback _ _ _
-  let y : Y ⟶ R.pt := R.isPullback.lift (curry a) (curry b) (by
-    -- The maps of `internalHom` are `(ihom A).map q` and `(pre i).app Z` by definition.
-    change curry a ≫ (ihom A).map q = curry b ≫ (pre i).app Z
-    rw [← curry_natural_right, w, curry_pre_app])
-  have hy₁ : y ≫ R.fst = curry a := R.isPullback.lift_fst _ _ _
-  have hy₂ : y ≫ R.snd = curry b := R.isPullback.lift_snd _ _ _
-  -- By adjunction, lift `y` through `R.π`, simplex by simplex.
-  have key : ∃ s : Y ⟶ (ihom B).obj E, s ≫ R.π = y := by
-    refine exists_lift_of_forall_stdSimplex R.π y fun d hd g f hf ↦ ?_
-    let P := boundaryProd i d
-    let β : CategoryTheory.Arrow.mk (∂Δ[d] : SSet.Subcomplex _).ι ⟶ CategoryTheory.Arrow.mk R.π :=
-      CategoryTheory.Arrow.homMk f (g ≫ y) hf
-    let α := (internalHomAdjunction₂.arrowHomEquiv P R).symm β
-    have hα : α.right = B ◁ g ≫ b := by
-      apply (curry_injective : Function.Injective (curry : (B ⊗ Δ[d] ⟶ Z) → _))
-      have := internalHomAdjunction₂.arrowHomEquiv_apply_right_snd P R α
-      rw [Equiv.apply_symm_apply] at this
-      refine this.symm.trans ?_
-      exact (Category.assoc _ _ _).trans
-        ((congrArg (g ≫ ·) hy₂).trans (curry_natural_left _ _).symm)
-    obtain ⟨l, h₁, h₂⟩ := h d g hd α.left (α.w.trans (by rw [hα]; rfl))
-    obtain ⟨l', h₃, h₄⟩ := internalHomAdjunction₂.liftStructEquiv P R α
-      ⟨l, h₁, h₂.trans hα.symm⟩
-    rw [Equiv.apply_symm_apply] at h₃ h₄
-    exact ⟨l', h₃, h₄⟩
-  obtain ⟨s, hs⟩ := key
-  refine ⟨uncurry s, ?_, ?_⟩
-  · apply curry_injective
-    rw [← curry_pre_app, curry_uncurry]
-    refine (congrArg (s ≫ ·) R.π_fst.symm).trans ?_
-    exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ R.fst) hs).trans hy₁)
-  · apply curry_injective
-    rw [curry_natural_right, curry_uncurry]
-    refine (congrArg (s ≫ ·) R.π_snd.symm).trans ?_
-    exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ R.snd) hs).trans hy₂)
 
 end Cells
 
@@ -121,26 +75,18 @@ private lemma IsTrivial.of_isIso (k : L ⟶ K) [IsIso k] (p : K ⟶ C) : IsTrivi
   fun _ _ ↦ rlp_of_isIso _ _
 
 private lemma IsTrivial.comp {k : L ⟶ K} {j : M ⟶ L} {p : K ⟶ C} (hk : IsTrivial k p)
-    (hj : IsTrivial j (k ≫ p)) : IsTrivial (j ≫ k) p := by
-  intro q h
-  have := (monomorphisms SSet.{u}).rlp.comp_mem _ _ (hk (k ≫ p) (by simp))
-    (hj q (by simpa using h))
-  simpa only [map_comp, Category.comp_id] using this
+    (hj : IsTrivial j (k ≫ p)) : IsTrivial (j ≫ k) p := fun _ h ↦
+  rlp_map_comp (q := k ≫ p) (by simp) (by simpa using h) (hk _ _) (hj _ _)
 
 private lemma IsTrivial.of_comp_left {k : L ⟶ K} {j : M ⟶ L} {p : K ⟶ C} (hk : IsTrivial k p)
-    (h : IsTrivial (j ≫ k) p) : IsTrivial j (k ≫ p) := by
-  intro q hq
-  have := isSplitEpi_of_rlp_monomorphisms (hk (k ≫ p) (by simp))
-  refine (monomorphisms SSet.{u}).rlp_of_precomp_of_isSplitEpi
-    (p := (map k (𝟙 C) (congrArg (k ≫ ·) (Category.comp_id p)) : coslice p ⟶ coslice (k ≫ p))) ?_
-  simpa only [map_comp, Category.comp_id] using h q (by simpa using hq)
+    (h : IsTrivial (j ≫ k) p) : IsTrivial j (k ≫ p) := fun _ hq ↦
+  rlp_map_of_comp_left (p := p) (by simp) hq (hk _ _) (h _ _)
 
 private lemma IsTrivial.of_comp_right [C.Quasicategory] {k : L ⟶ K} [Mono k] {j : M ⟶ L}
-    {p : K ⟶ C} (hj : IsTrivial j (k ≫ p)) (h : IsTrivial (j ≫ k) p) : IsTrivial k p := by
-  refine .of_rlp (q := k ≫ p) (by simp) ?_
-  refine LeftFibration.rlp_monomorphisms_of_comp _
-    (map j (𝟙 C) (by simp) : coslice (k ≫ p) ⟶ coslice (j ≫ k ≫ p)) ?_ (hj _ _)
-  simpa only [map_comp, Category.comp_id] using h (j ≫ k ≫ p) (by simp)
+    {p : K ⟶ C} (hj : IsTrivial j (k ≫ p)) (h : IsTrivial (j ≫ k) p) : IsTrivial k p := fun q hq ↦
+  rlp_map_of_comp_right (r := j ≫ q) hq (by simp) (by
+    obtain rfl : k ≫ p = q := by simpa using hq
+    exact hj _ _) (h _ _)
 
 private lemma IsTrivial.of_rightAnodyne [C.Quasicategory] {k : L ⟶ K}
     (hk : rightAnodyneExtensions k) (p : K ⟶ C) : IsTrivial k p :=
@@ -205,7 +151,7 @@ private lemma isTrivial_whiskerRight_of_cells (G : B ⊗ Y ⟶ C)
       (∀ y, IsTrivial i (lift (𝟙 B) (const y) ≫ G')) → IsTrivial (boundaryProd i d).ι G') :
     IsTrivial (i ▷ Y) G := by
   refine .of_exists_lift fun S T j _ t a b w hb ↦ ?_
-  refine exists_lift_whiskerRight i _ a b w fun d y hd e he ↦ ?_
+  refine exists_lift_whiskerRight_of_forall_stdSimplex (boundaryProd i) _ a b w fun d hd y e he ↦ ?_
   refine (h d hd (B ◁ y ≫ G) fun v ↦ ?_).exists_lift j e (B ◁ y ≫ b) he
     (by rw [Category.assoc, hb])
   rw [lift_whiskerLeft_assoc, const_comp]
@@ -218,6 +164,10 @@ private lemma isTrivial_boundaryProd (d : ℕ) (G : B ⊗ Δ[d] ⟶ C)
   induction d using Nat.strong_induction_on with
   | _ d ih =>
   let P := boundaryProd i d
+  -- The two components of the pushout-product.
+  have hl : P.inl ≫ P.ι = B ◁ (∂Δ[d] : SSet.Subcomplex _).ι := by
+    rw [P.inl_ι, curriedTensor_obj_map]
+  have hr : P.inr ≫ P.ι = i ▷ Δ[d] := by rw [P.inr_ι, curriedTensor_map_app]
   -- On the boundary, all cells have smaller dimension.
   have h₁ : IsTrivial (i ▷ (∂Δ[d] : SSet.{u})) (B ◁ (∂Δ[d] : SSet.Subcomplex _).ι ≫ G) := by
     refine isTrivial_whiskerRight_of_cells _ (fun y ↦ ?_) fun m ⟨x, hx⟩ G' hG' ↦ ih m ?_ G' hG'
@@ -236,16 +186,16 @@ private lemma isTrivial_boundaryProd (d : ℕ) (G : B ⊗ Δ[d] ⟶ C)
     rw [this]
     exact (IsTrivial.of_rightAnodyne (hv.lift_const B) _).comp (hG v)
   have h₃ : IsTrivial P.inr (P.ι ≫ G) := by
-    refine .of_rlp (q := i ▷ Δ[d] ≫ G) (by rw [Category.comp_id, P.inr_ι_assoc]; rfl) ?_
+    refine .of_rlp (q := i ▷ Δ[d] ≫ G) (by rw [Category.comp_id, reassoc_of% hr]) ?_
     exact (monomorphisms SSet.{u}).rlp.of_isPullback
       (isPullback_map_of_isPushout P.isPushout (p := P.ι ≫ G)
         (pA := i ▷ _ ≫ B ◁ (∂Δ[d] : SSet.Subcomplex _).ι ≫ G)
         (pB := B ◁ (∂Δ[d] : SSet.Subcomplex _).ι ≫ G) (pD := i ▷ Δ[d] ≫ G)
-        (by rw [Category.comp_id, P.inl_ι_assoc]; rfl)
-        (by rw [Category.comp_id, P.inr_ι_assoc]; rfl)
-        (by rw [Category.comp_id]; rfl)
-        (by rw [Category.comp_id]; exact (whisker_exchange_assoc _ _ _).trans rfl)) (h₁ _ _)
-  exact .of_comp_right h₃ (by rw [P.inr_ι]; exact h₂)
+        (by rw [Category.comp_id, reassoc_of% hl])
+        (by rw [Category.comp_id, reassoc_of% hr])
+        (by rw [Category.comp_id, curriedTensor_map_app])
+        (by rw [Category.comp_id, curriedTensor_obj_map, whisker_exchange_assoc])) (h₁ _ _)
+  exact .of_comp_right h₃ (by rwa [hr])
 
 private lemma isTrivial_whiskerRight (G : B ⊗ Y ⟶ C)
     (hG : ∀ y : Y _⦋0⦌, IsTrivial i (lift (𝟙 B) (const y) ≫ G)) : IsTrivial (i ▷ Y) G :=

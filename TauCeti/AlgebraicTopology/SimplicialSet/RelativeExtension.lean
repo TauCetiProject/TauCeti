@@ -21,9 +21,11 @@ be checked in the source of the monomorphism. This gives a relative lifting crit
 for families of boundaries with prescribed fillers on a subfamily.
 
 A lifting property of a monomorphism can be checked on the boundary inclusions of the dimensions of
-its cells (`SSet.hasLiftingProperty_of_forall_cell`). In particular, a map to the base of `p` lifts
-through `p` as soon as its restrictions to simplices lift relative to the boundary
-(`SSet.exists_lift_of_forall_stdSimplex`).
+its cells (`SSet.hasLiftingProperty_of_forall_cell`). A single lifting problem of a monomorphism has
+a solution as soon as its restrictions to simplices have solutions relative to the boundary
+(`SSet.exists_lift_of_forall_cell`). By adjunction, the same holds for pushout-products with a
+monomorphism (`SSet.exists_lift_pushoutObjObj_of_forall_cell`), for example for `A ⊗ Y ⟶ B ⊗ Y`
+and the simplices of `Y` (`SSet.exists_lift_whiskerRight_of_forall_stdSimplex`).
 
 Lifting problems against a restriction map `Fun(A, C) ⟶ Fun(S, C)` are translated into extension
 problems for union products by `SSet.exists_lift_pre_of_exists_extension_unionProd` for a
@@ -46,33 +48,78 @@ open relativeCellComplexOfMono
 boundary inclusions of the dimensions of its cells do. -/
 lemma hasLiftingProperty_of_forall_cell {E Z : SSet.{u}} (i : A ⟶ B) [Mono i] (p : E ⟶ Z)
     (h : ∀ d, Cell i d → HasLiftingProperty ∂Δ[d].ι p) : HasLiftingProperty i p := by
-  let W : MorphismProperty SSet.{u} := (MorphismProperty.ofHoms fun _ : Unit ↦ p).llp
-  have hW {X Y : SSet.{u}} (f : X ⟶ Y) : W f ↔ HasLiftingProperty f p :=
-    ⟨fun hf ↦ hf _ ⟨()⟩, fun hf _ _ _ ⟨_⟩ ↦ hf⟩
-  let T := relativeCellComplexOfMono i
-  refine (hW i).1 (MorphismProperty.transfiniteCompositionsOfShape_le W ℕ _ ⟨?_⟩)
-  exact
-    { toTransfiniteCompositionOfShape := T.toTransfiniteCompositionOfShape
-      map_mem := fun d hd ↦ by
-        refine W.of_isPushout (T.attachCells d hd).isPushout ((hW _).2 ?_)
-        exact (hW _).1 (W.colimMap _ fun c ↦ (hW _).2 (h d c.as)) }
+  let I : MorphismProperty SSet.{u} :=
+    .ofHoms fun d : {d // Nonempty (Cell i d)} ↦ (∂Δ[d.val] : SSet.Subcomplex _).ι
+  have hI (s : (relativeCellComplexOfMono i).Cells) : I (∂Δ[s.j] : SSet.Subcomplex _).ι :=
+    MorphismProperty.ofHoms.mk (⟨s.j, ⟨s.k⟩⟩ : {d // Nonempty (Cell i d)})
+  refine I.transfiniteCompositionsOfShape_pushouts_coproducts_le_llp_rlp ℕ i
+    ⟨(relativeCellComplexOfMono i).transfiniteCompositionOfShape' hI⟩ p ?_
+  rintro _ _ _ ⟨d, ⟨c⟩⟩
+  exact h d c
 
-/-- A map `y : Y ⟶ Z` lifts through `p : E ⟶ Z` if, in every dimension `d` in which `Y` has a
-nondegenerate simplex, the restrictions of `y` to `d`-simplices lift relative to the boundary. -/
-lemma exists_lift_of_forall_stdSimplex {E Y Z : SSet.{u}} (p : E ⟶ Z) (y : Y ⟶ Z)
-    (h : ∀ d, (Y.nonDegenerate d).Nonempty → ∀ (g : Δ[d] ⟶ Y) (f : (∂Δ[d] : SSet) ⟶ E),
-      f ≫ p = ∂Δ[d].ι ≫ g ≫ y → ∃ l : Δ[d] ⟶ E, ∂Δ[d].ι ≫ l = f ∧ l ≫ p = g ≫ y) :
-    ∃ s : Y ⟶ E, s ≫ p = y := by
-  have : HasLiftingProperty (⊥ : Y.Subcomplex).ι (pullback.snd p y) :=
+/-- A lifting problem of a monomorphism `i : A ⟶ B` against `p` has a solution if, in every
+dimension `d` of a cell of `i`, the restrictions of the bottom map `b` to `d`-simplices of `B` lift
+through `p` relative to the boundary. -/
+lemma exists_lift_of_forall_cell {E Z : SSet.{u}} (i : A ⟶ B) [Mono i] (p : E ⟶ Z) (a : A ⟶ E)
+    (b : B ⟶ Z) (w : a ≫ p = i ≫ b)
+    (h : ∀ d, Cell i d → ∀ (g : Δ[d] ⟶ B) (f : (∂Δ[d] : SSet) ⟶ E),
+      f ≫ p = ∂Δ[d].ι ≫ g ≫ b → ∃ l : Δ[d] ⟶ E, ∂Δ[d].ι ≫ l = f ∧ l ≫ p = g ≫ b) :
+    ∃ l : B ⟶ E, i ≫ l = a ∧ l ≫ p = b := by
+  -- Lift `i` against the base change of `p` along `b`.
+  have : HasLiftingProperty i (pullback.snd p b) :=
     hasLiftingProperty_of_forall_cell _ _ fun d c ↦ ⟨fun {f g} sq ↦ by
-      obtain ⟨l, h₁, h₂⟩ := h d ⟨_, c.nonDegenerate⟩ g (f ≫ pullback.fst _ _)
+      obtain ⟨l, h₁, h₂⟩ := h d c g (f ≫ pullback.fst _ _)
         (by rw [Category.assoc, pullback.condition, sq.w_assoc])
       exact ⟨⟨⟨pullback.lift l g h₂, by apply pullback.hom_ext <;> simp [h₁, sq.w],
         pullback.lift_snd _ _ _⟩⟩⟩⟩
-  have sq : CommSq (Subcomplex.isInitialBot.to _) (⊥ : Y.Subcomplex).ι (pullback.snd p y) (𝟙 Y) :=
-    ⟨Subcomplex.isInitialBot.hom_ext _ _⟩
-  exact ⟨sq.lift ≫ pullback.fst _ _,
+  have sq : CommSq (pullback.lift a i w) i (pullback.snd p b) (𝟙 B) := ⟨by simp⟩
+  exact ⟨sq.lift ≫ pullback.fst _ _, by rw [sq.fac_left_assoc, pullback.lift_fst],
     by rw [Category.assoc, pullback.condition, sq.fac_right_assoc, Category.id_comp]⟩
+
+/-- Let `P` be the pushout-product of `i : A ⟶ B` and a monomorphism `j : K ⟶ L`. A lifting problem
+of `P.ι` with bottom map `b : B ⊗ L ⟶ Z` has a solution if, in every dimension `d` of a cell of `j`,
+the lifting problems of the pushout-product `P' d` of `i` and `∂Δ[d] ⟶ Δ[d]` whose bottom map is a
+restriction of `b` have solutions. -/
+lemma exists_lift_pushoutObjObj_of_forall_cell {E L Z : SSet.{u}} {i : A ⟶ B} {j : K ⟶ L} [Mono j]
+    (P : (curriedTensor SSet.{u}).PushoutObjObj i j)
+    (P' : ∀ d, (curriedTensor SSet.{u}).PushoutObjObj i (∂Δ[d] : SSet.Subcomplex _).ι)
+    (q : E ⟶ Z) (a : P.pt ⟶ E) (b : B ⊗ L ⟶ Z) (w : a ≫ q = P.ι ≫ b)
+    (h : ∀ d, Cell j d → ∀ (y : Δ[d] ⟶ L) (e : (P' d).pt ⟶ E), e ≫ q = (P' d).ι ≫ B ◁ y ≫ b →
+      ∃ l : B ⊗ Δ[d] ⟶ E, (P' d).ι ≫ l = e ∧ l ≫ q = B ◁ y ≫ b) :
+    ∃ l : B ⊗ L ⟶ E, P.ι ≫ l = a ∧ l ≫ q = b := by
+  let adj := internalHomAdjunction₂ (C := SSet.{u})
+  let R : internalHom.PullbackObjObj i q := .ofHasPullback _ _ _
+  let α : Arrow.mk P.ι ⟶ Arrow.mk q := Arrow.homMk a b w
+  let β := adj.arrowHomEquiv P R α
+  -- By adjunction, it suffices to solve the lifting problem `β` of `j` against `R.π`.
+  suffices H : ∃ l, j ≫ l = β.left ∧ l ≫ R.π = β.right by
+    obtain ⟨l, h₁, h₂⟩ := H
+    let s := (adj.liftStructEquiv P R α).symm ⟨l, h₁, h₂⟩
+    exact ⟨s.l, s.fac_left, s.fac_right⟩
+  refine exists_lift_of_forall_cell j R.π β.left β.right (Arrow.w β) fun d c y f hf ↦ ?_
+  let β' : Arrow.mk (∂Δ[d] : SSet.Subcomplex _).ι ⟶ Arrow.mk R.π := Arrow.homMk f (y ≫ β.right) hf
+  obtain ⟨α', hα'⟩ := (adj.arrowHomEquiv (P' d) R).surjective β'
+  have hr : α'.right = B ◁ y ≫ b := by
+    apply adj.homEquiv.injective
+    rw [← adj.arrowHomEquiv_apply_right_snd (P' d) R α', hα']
+    simp [β', β, α, ← adj.homEquiv_naturality_two]
+  obtain ⟨l, h₁, h₂⟩ := h d c y α'.left (by rw [← hr]; exact Arrow.w α')
+  let s := adj.liftStructEquiv (P' d) R α' ⟨l, h₁, h₂.trans hr.symm⟩
+  exact ⟨s.l, s.fac_left.trans (by simp [hα', β']), s.fac_right.trans (by simp [hα', β'])⟩
+
+/-- Lifting problems of `A ⊗ Y ⟶ B ⊗ Y` can be solved cell by cell in `Y`: it suffices to solve
+those of the pushout-products `P d` of `i : A ⟶ B` with `∂Δ[d] ⟶ Δ[d]`, for the dimensions `d` of
+the nondegenerate simplices of `Y`. -/
+lemma exists_lift_whiskerRight_of_forall_stdSimplex {E Y Z : SSet.{u}} {i : A ⟶ B}
+    (P : ∀ d, (curriedTensor SSet.{u}).PushoutObjObj i (∂Δ[d] : SSet.Subcomplex _).ι)
+    (q : E ⟶ Z) (a : A ⊗ Y ⟶ E) (b : B ⊗ Y ⟶ Z) (w : a ≫ q = i ▷ Y ≫ b)
+    (h : ∀ d, (Y.nonDegenerate d).Nonempty → ∀ (y : Δ[d] ⟶ Y) (e : (P d).pt ⟶ E),
+      e ≫ q = (P d).ι ≫ B ◁ y ≫ b → ∃ l : B ⊗ Δ[d] ⟶ E, (P d).ι ≫ l = e ∧ l ≫ q = B ◁ y ≫ b) :
+    ∃ l : B ⊗ Y ⟶ E, i ▷ Y ≫ l = a ∧ l ≫ q = b :=
+  -- The map `i ▷ Y` is the pushout-product of `i` with `∅ ⟶ Y`.
+  exists_lift_pushoutObjObj_of_forall_cell
+    (.ofIsInitialRight (curriedTensor _) i (initial.to Y) initialIsInitial) P q a b w
+    fun d c ↦ h d ⟨_, c.nonDegenerate⟩
 
 /-- An extension over a relative skeleton extends to the next stage as soon as the
 attaching map of each new cell extends across its simplex. -/

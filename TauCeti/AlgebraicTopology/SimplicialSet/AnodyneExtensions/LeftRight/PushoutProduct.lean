@@ -27,8 +27,9 @@ then the map from `Y₁ ⟶[SSet] E` to the pullback of `X₁ ⟶[SSet] E` and `
 `X₁ ⟶[SSet] B` is a left (resp. right) fibration (`SSet.leftFibration_pullbackObjObjπ`,
 `SSet.rightFibration_pullbackObjObjπ`). In particular, postcomposition with a left (resp. right)
 fibration `p` gives a left (resp. right) fibration `(ihom X).map p` of functor simplicial sets.
-If the inclusion of a vertex `y` of `Y` is right anodyne, then so is the inclusion of `B × {y}` in
-`B × Y` (`SSet.rightAnodyneExtensions.lift_const`).
+If the inclusion of a vertex `y` of `Y` is left (resp. right) anodyne, then so is the inclusion of
+`B × {y}` in `B × Y` (`SSet.leftAnodyneExtensions.lift_const`,
+`SSet.rightAnodyneExtensions.lift_const`).
 
 The generating case is the inclusion of `(Λ[m + 1, k] ⊗ Δ[n]) ∪ (Δ[m + 1] ⊗ ∂Δ[n])` into
 `Δ[m + 1] ⊗ Δ[n]`. Mathlib constructs a regular pairing for it, in the sense of Moss, to show
@@ -261,20 +262,25 @@ lemma rightAnodyneExtensions.whiskerLeft {X Y : SSet.{u}} {f : X ⟶ Y}
   rightAnodyneExtensions_pushoutObjObjι
     (.ofIsInitialLeft (curriedTensor _) (initial.to Z) f initialIsInitial) hf
 
+private lemma lift_id_const {Y : SSet.{u}} (y : Y _⦋0⦌) (B : SSet.{u}) :
+    CartesianMonoidalCategory.lift (𝟙 B) (const y) =
+      (fstStdSimplexZeroIso B).inv ≫ B ◁ const y := by
+  simp
+
+/-- If the inclusion of the vertex `y` of `Y` is left anodyne, then so is the inclusion of
+`B × {y}` in `B × Y`. -/
+lemma leftAnodyneExtensions.lift_const {Y : SSet.{u}} {y : Y _⦋0⦌}
+    (hy : leftAnodyneExtensions (const y : Δ[0] ⟶ Y)) (B : SSet.{u}) :
+    leftAnodyneExtensions (CartesianMonoidalCategory.lift (𝟙 B) (const y)) := by
+  rw [lift_id_const, cancel_left_of_respectsIso leftAnodyneExtensions]
+  exact hy.whiskerLeft B
+
 /-- If the inclusion of the vertex `y` of `Y` is right anodyne, then so is the inclusion of
 `B × {y}` in `B × Y`. -/
 lemma rightAnodyneExtensions.lift_const {Y : SSet.{u}} {y : Y _⦋0⦌}
     (hy : rightAnodyneExtensions (const y : Δ[0] ⟶ Y)) (B : SSet.{u}) :
     rightAnodyneExtensions (CartesianMonoidalCategory.lift (𝟙 B) (const y)) := by
-  have h : CartesianMonoidalCategory.lift (𝟙 B) (const y) =
-      CartesianMonoidalCategory.lift (𝟙 B) (stdSimplex.isTerminalObj₀.from B) ≫ B ◁ const y := by
-    ext : 1 <;> simp [comp_const]
-  have : IsIso (CartesianMonoidalCategory.lift (𝟙 B) (stdSimplex.isTerminalObj₀.from B)) :=
-    ⟨CartesianMonoidalCategory.fst _ _, by simp, by
-      ext : 1
-      · simp
-      · exact stdSimplex.isTerminalObj₀.hom_ext _ _⟩
-  rw [h, MorphismProperty.cancel_left_of_respectsIso rightAnodyneExtensions]
+  rw [lift_id_const, cancel_left_of_respectsIso rightAnodyneExtensions]
   exact hy.whiskerLeft B
 
 /-- Postcomposition with a left fibration is a left fibration of functor simplicial sets. -/
