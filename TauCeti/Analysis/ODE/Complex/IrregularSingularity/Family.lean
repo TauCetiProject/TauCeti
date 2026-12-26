@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.Complex.IrregularSingularity.Parameters
 public import TauCeti.Analysis.Analytic.TaylorSeries
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.RingTheory.LocalRing.Defs
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.Algebra.Algebra.Hom
@@ -17,8 +18,10 @@ import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 
 Consider `z^(r+1) Y′ = A(z, u) Y` on a disc about the origin, with parameter `u ∈ U`.
 For coefficients in a local complex algebra, a character to `ℂ` detects the units.
-Thus separation of the leading eigenvalues after applying the character suffices to
-normalize every member of the family, even in the presence of nilpotents.
+Suppose the diagonal entries of `A(0, u)` have pairwise distinct images under the character
+for every `u ∈ U`. Then the family admits normalized formal gauges exactly when `A(0, u)`
+is diagonal throughout `U`, even in the presence of nilpotents
+(`TauCeti.exists_isNormalFormFamily_iff`).
 
 `TauCeti.IsNormalFormFamily` records the analytic hypotheses and the pointwise normal
 form of the Taylor matrix. The gauge and polynomial coefficients are then holomorphic
@@ -34,43 +37,7 @@ namespace TauCeti
 open Matrix PowerSeries Metric
 open scoped Polynomial
 
-variable {ι κ : Type*}
-
-section Taylor
-
-variable {𝕜 B : Type*} [NontriviallyNormedField 𝕜] [NormedRing B] [NormedAlgebra 𝕜 B]
-
-/-- The matrix of entrywise Taylor series at the origin. -/
-def taylorMatrix (A : 𝕜 → Matrix ι κ B) : Matrix ι κ B⟦X⟧ :=
-  Matrix.of fun i j ↦ taylorSeries (fun z ↦ A z i j) 0
-
-/-- The Taylor matrix is obtained by taking a Taylor series in each entry. -/
-theorem taylorMatrix_def (A : 𝕜 → Matrix ι κ B) :
-    taylorMatrix A = Matrix.of fun i j ↦ taylorSeries (fun z ↦ A z i j) 0 := (rfl)
-
-/-- The entries of the Taylor matrix are scalar-variable Taylor series. -/
-@[simp]
-theorem taylorMatrix_apply (A : 𝕜 → Matrix ι κ B) (i : ι) (j : κ) :
-    taylorMatrix A i j = taylorSeries (fun z ↦ A z i j) 0 := by
-  rw [taylorMatrix_def, of_apply]
-
-/-- The leading term of the Taylor matrix is the value at the origin. -/
-@[simp]
-theorem map_constantCoeff_taylorMatrix (A : 𝕜 → Matrix ι κ B) :
-    (taylorMatrix A).map constantCoeff = A 0 := by
-  ext i j
-  simp
-
-/-- The Taylor matrix of a constant system is constant. -/
-@[simp]
-theorem taylorMatrix_const (A : Matrix ι κ B) :
-    taylorMatrix (fun _ : 𝕜 ↦ A) = A.map C := by
-  ext i j
-  simp
-
-end Taylor
-
-variable [Fintype ι] [DecidableEq ι]
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {B P : Type*} [NormedCommRing B] [NormedAlgebra ℂ B]
   [NormedAddCommGroup P] [NormedSpace ℂ P]
 
