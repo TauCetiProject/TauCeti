@@ -24,8 +24,9 @@ does gluing two stopping times along an event measurable in both stopping σ-alg
 (`MeasureTheory.IsStoppingTime.piecewise`); in particular, restricting a stopping time to an event
 known at that time by setting it to `⊤` outside (`piecewise_top`) yields a stopping time. The first
 time of a finite set at which one of finitely many events, each known at its time, occurs is a
-stopping time (`Finset.isStoppingTime_min_filter`); in particular, so is a stopping time rounded up
-to the least point of a finite set of times (`MeasureTheory.IsStoppingTime.finset_min_filter_le`).
+stopping time (`Finset.isStoppingTime_min_filter`) with finitely many values
+(`Finset.finite_range_min_filter`); in particular, so is a stopping time rounded up to the least
+point of a finite set of times (`MeasureTheory.IsStoppingTime.finset_min_filter_le`).
 When the filtration is trivial at a time `i`, a stopping time is at most `i` either everywhere or
 nowhere (`MeasureTheory.IsStoppingTime.forall_le_or_forall_not_le_of_eq_bot`).
 When the time index has a countable cofinal family, the event that a stopping time is finite is
@@ -124,6 +125,15 @@ theorem Finset.isStoppingTime_min_filter {ι Ω : Type*} [LinearOrder ι] {mΩ :
   rw [heq]
   exact Finset.measurableSet_biUnion _ fun u hu ↦ MeasurableSet.iUnion fun hut ↦
     ℱ.mono hut _ (hS u hu)
+
+/-- The first time of a finite set at which one of a family of events occurs takes finitely many
+values. -/
+theorem Finset.finite_range_min_filter {ι Ω : Type*} [LinearOrder ι] (D : Finset ι)
+    {S : ι → Set Ω} [∀ ω, DecidablePred fun u ↦ ω ∈ S u] :
+    (Set.range fun ω ↦ {u ∈ D | ω ∈ S u}.min).Finite := by
+  refine (D.powerset.finite_toSet.image Finset.min).subset ?_
+  rintro _ ⟨ω, rfl⟩
+  exact ⟨_, Finset.mem_powerset.2 (Finset.filter_subset _ _), rfl⟩
 
 namespace MeasureTheory
 

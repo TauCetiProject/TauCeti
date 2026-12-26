@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Process.SimpleProcess.Basic
-import TauCeti.Data.Finsupp.Single
+public import TauCeti.Probability.Process.SimpleProcess.MapTime
+import TauCeti.Probability.Process.SimpleProcess.NormalForm
 import TauCeti.Probability.Process.StoppedValue
 
 /-!
@@ -69,51 +69,27 @@ section RestrictIoi
 
 variable (V : SimpleProcess E 𝓕) (s : ι) {A : Set Ω} (hA : MeasurableSet[𝓕 s] A)
 
+open scoped Classical in
 /-- The simple process `1_{(s, ∞) × A} V`, for an event `A` known at time `s`. Each interval
-`(a, b]` of `V` contributes its height, restricted to `A`, on `(a ∨ s, b ∨ s]`. -/
-def restrictIoi : SimpleProcess E 𝓕 where
-  valueBot := 0
-  value := ∑ p ∈ V.value.support, Finsupp.single (max p.1 s, max p.2 s) (A.indicator (V.value p))
-  le_of_mem_support_value q hq := by
-    classical
-    obtain ⟨p, hp, rfl⟩ := Finset.mem_image.1 (Finsupp.support_finsetSum_single_subset _ _ _ hq)
-    exact max_le_max_right s (V.le_of_mem_support_value p hp)
-  stronglyMeasurable_valueBot := stronglyMeasurable_const
-  stronglyMeasurable_value' q _ := by
-    classical
-    rw [_root_.sum_apply]
-    refine Finset.stronglyMeasurable_sum _ fun p _ ↦ ?_
-    rw [Finsupp.single_apply]
-    split_ifs with h
-    · subst h
-      exact ((V.stronglyMeasurable_value p).mono (𝓕.mono (le_max_left _ _))).indicator
-        (𝓕.mono (le_max_right _ _) _ hA)
-    · exact stronglyMeasurable_const
-  bounded_valueBot := ⟨0, by simp⟩
-  bounded_value := by
-    classical
-    obtain ⟨C, hC⟩ := V.exists_norm_value_le
-    refine ⟨∑ _p ∈ V.value.support, |C|, fun q _ ω ↦ ?_⟩
-    rw [_root_.sum_apply, Finset.sum_apply]
-    refine norm_sum_le_of_le _ fun p _ ↦ ?_
-    rw [Finsupp.single_apply]
-    split_ifs
-    · exact (norm_indicator_le_norm_self _ _).trans ((hC p ω).trans (le_abs_self C))
-    · simp
+`(a, b]` of `V` contributes its height, restricted to `A`, on `(a ∨ s, b ∨ s]`: the endpoints of `V`
+are moved along `max · s`, and the result is pasted with `0` outside of `A`. -/
+def restrictIoi : SimpleProcess E 𝓕 :=
+  piecewise hA (V.mapTime (max · s) (monotone_id.max monotone_const)) 0
+    (fun _ hq ↦ by
+      obtain ⟨p, -, rfl⟩ := exists_of_mem_support_value_mapTime hq
+      exact le_max_right _ _)
+    (by simp)
 
-@[simp] theorem valueBot_restrictIoi : (V.restrictIoi s hA).valueBot = 0 := (rfl)
+@[simp] theorem valueBot_restrictIoi : (V.restrictIoi s hA).valueBot = 0 := by
+  classical
+  exact valueBot_piecewise _ _ _
 
-theorem value_restrictIoi : (V.restrictIoi s hA).value =
-    ∑ p ∈ V.value.support, Finsupp.single (max p.1 s, max p.2 s) (A.indicator (V.value p)) :=
-  (rfl)
-
-/-- A sum over the intervals of `V.restrictIoi s hA`, of a function additive in the height, is a sum
-over the intervals of `V`. -/
-theorem sum_value_restrictIoi {M : Type*} [AddCommMonoid M] {g : ι × ι → (Ω → E) → M}
-    (h_zero : ∀ p, g p 0 = 0) (h_add : ∀ p v w, g p (v + w) = g p v + g p w) :
-    (V.restrictIoi s hA).value.sum g =
-      ∑ p ∈ V.value.support, g (max p.1 s, max p.2 s) (A.indicator (V.value p)) :=
-  Finsupp.sum_finsetSum_single_index h_zero h_add
+/-- The heights of `V.restrictIoi s hA` are those of `V`, with its endpoints moved along `max · s`,
+restricted to `A`. -/
+theorem value_restrictIoi (q : ι × ι) : (V.restrictIoi s hA).value q =
+    A.indicator ((V.mapTime (max · s) (monotone_id.max monotone_const)).value q) := by
+  classical
+  rw [restrictIoi, value_piecewise, value_zero, zero_apply, Set.piecewise_eq_indicator]
 
 open scoped Classical in
 /-- The process of `V.restrictIoi s hA` is `1_{(s, ∞) × A} V`. -/
@@ -121,41 +97,27 @@ theorem restrictIoi_apply (t : ι) (ω : Ω) :
     V.restrictIoi s hA t ω = if ω ∈ A ∧ s < t then V t ω else 0 := by
   rcases eq_or_ne t ⊥ with rfl | ht
   · simp
-  rw [apply_of_ne_bot _ ht, apply_of_ne_bot _ ht]
-  refine (V.sum_value_restrictIoi s hA
-    (g := fun p v ↦ (Set.Ioc p.1 p.2).indicator (fun _ ↦ v ω) t) (by simp) fun p v w ↦ by
-      simp only [Pi.add_apply]; exact congrFun (Set.indicator_add _ _ _) _).trans ?_
-  have hmem (p : ι × ι) : t ∈ Set.Ioc (max p.1 s) (max p.2 s) ↔ s < t ∧ t ∈ Set.Ioc p.1 p.2 := by
-    simp only [Set.mem_Ioc, max_lt_iff, le_max_iff]
-    grind
-  split_ifs with h
-  · refine Finset.sum_congr rfl fun p _ ↦ ?_
-    simp only [Set.indicator_apply, hmem, h.1, h.2, true_and, ite_true]
-  · refine Finset.sum_eq_zero fun p _ ↦ ?_
-    simp only [Set.indicator_apply, hmem]
-    grind
+  rw [restrictIoi, piecewise_apply_of_ne_bot _ _ _ ht]
+  by_cases hω : ω ∈ A
+  · have hmem (p : ι × ι) : t ∈ Set.Ioc (max p.1 s) (max p.2 s) ↔ s < t ∧ t ∈ Set.Ioc p.1 p.2 := by
+      simp only [Set.mem_Ioc, max_lt_iff, le_max_iff]
+      grind
+    rw [Set.piecewise_eq_of_mem _ _ _ hω,
+      V.mapTime_apply_of_ne_bot _ (fun _ _ _ ↦ le_max_left _ _) ht, V.apply_of_ne_bot ht]
+    by_cases hst : s < t <;> simp [Set.indicator_apply, hmem, hω, hst, -Set.mem_Ioc]
+  · simp [hω]
 
 /-- The elementary integral of `1_{(s, ∞) × A} V` is `1_A ((V ●[B] X)_t - (V ●[B] X)_{t ∧ s})`. -/
 theorem integral_restrictIoi (X : ι → Ω → F) (t : ι) (ω : Ω) :
     (V.restrictIoi s hA ●[B] X) t ω =
       A.indicator (fun ω ↦ (V ●[B] X) t ω - (V ●[B] X) (min t s) ω) ω := by
-  rw [integral_apply]
-  refine (V.sum_value_restrictIoi s hA
-    (g := fun p v ↦ B (v ω) (X (min p.2 t) ω - X (min p.1 t) ω)) (by simp) (by simp)).trans ?_
-  by_cases hω : ω ∈ A
-  · simp only [Set.indicator_of_mem hω, integral_apply, ← Finset.sum_sub_distrib, ← map_sub]
-    -- moving an endpoint `a` to `a ∨ s` removes the part of the path before `s`
-    have hX (a : ι) : X (min (max a s) t) ω =
-        X (min a t) ω - X (min a (min t s)) ω + X (min s t) ω := by
-      rcases le_total a s with h | h
-      · rw [max_eq_right h, min_comm t s, ← min_assoc, min_eq_left h, sub_self, zero_add]
-      · rw [max_eq_left h, min_comm t s, min_eq_right ((min_le_left s t).trans h),
-          sub_add_cancel]
-    refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rw [hX, hX]
-    congr 1
-    abel
-  · simp [Set.indicator_of_notMem hω]
+  classical
+  rw [restrictIoi, integral_piecewise_apply, integral_zero_left, Pi.zero_apply,
+    Set.piecewise_eq_indicator]
+  refine congrFun (congrArg A.indicator (funext fun ω ↦ ?_)) ω
+  rw [V.integral_mapTime_apply _ (fun _ _ _ ↦ le_max_left _ _),
+    V.integral_apply_sub_integral_apply_eq_sum X (min_le_left t s)]
+  simp only [min_max_distrib_right, min_comm t s, max_comm (min s t)]
 
 end RestrictIoi
 

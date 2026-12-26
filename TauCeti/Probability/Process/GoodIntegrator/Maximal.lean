@@ -83,13 +83,7 @@ private theorem measure_exists_mem_finset_le_norm_integral_le (hX : StronglyAdap
   set ρ : Ω → WithTop ι := fun ω ↦ {u ∈ D | ω ∈ {ω | C ≤ ‖(V ●[B] X) u ω‖}}.min
   have hρ : IsStoppingTime 𝓕 ρ := D.isStoppingTime_min_filter fun u _ ↦
     (stronglyMeasurable_const.measurableSet_le (V.stronglyAdapted_integral hX u).norm)
-  have hfin : (Set.range ρ).Finite := by
-    refine ((D.finite_toSet.image ((↑) : ι → WithTop ι)).insert ⊤).subset ?_
-    rintro _ ⟨ω, rfl⟩
-    rcases eq_or_ne (ρ ω) ⊤ with hω | hω
-    · exact .inl hω
-    · obtain ⟨u, hu⟩ := WithTop.ne_top_iff_exists.1 hω
-      exact .inr ⟨u, (Finset.mem_filter.1 (Finset.mem_of_min hu.symm)).1, hu⟩
+  have hfin : (Set.range ρ).Finite := D.finite_range_min_filter
   refine (measure_mono ?_).trans (h (V.stop hρ hfin) fun s ω ↦
     (V.norm_stop_apply_le hρ hfin s ω).trans (hV s ω))
   rintro ω ⟨u, huD, hu⟩
