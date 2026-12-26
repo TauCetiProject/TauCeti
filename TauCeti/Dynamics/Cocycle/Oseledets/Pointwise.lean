@@ -29,7 +29,6 @@ vectors, their dimensions count the rates, and every nonzero vector has an exact
 
 ## Main results
 
-* `TauCeti.norm_cocycle_apply_pos`: `‖A_n(x) v‖ > 0` for `v ≠ 0`.
 * `TauCeti.finrank_slowSubspace_eq_of_tendsto`: `dim V_t(x) = #{i < dim E | rate i ≤ t}`.
 * `TauCeti.tendsto_starProjection_spanIndices_rightSingularBasis`: the projections onto the spans of
   the right singular vectors of `A_n(x)` with rate at most `t` converge to that onto `V_t(x)`.
@@ -54,12 +53,6 @@ namespace TauCeti
 
 variable {Ω 𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [FiniteDimensional 𝕜 E] {A : Ω → E →L[𝕜] E} {T : Ω → Ω} {x : Ω} {rate : ℕ → ℝ}
-
-/-- Along an orbit of invertible factors, `‖A_n(x) v‖` is positive for `v ≠ 0`. -/
-theorem norm_cocycle_apply_pos {Ω 𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E]
-    [NormedSpace 𝕜 E] {A : Ω → E →L[𝕜] E} {T : Ω → Ω} {x : Ω} (hx : ∀ n, IsUnit (A (T^[n] x)))
-    {v : E} (hv : v ≠ 0) (n : ℕ) : 0 < ‖cocycle A T n x v‖ :=
-  norm_pos_iff.2 ((map_ne_zero_iff _ (injective_cocycle fun j _ ↦ hx j)).2 hv)
 
 /-! The results below share the following hypotheses on the orbit of `x`. -/
 
@@ -103,8 +96,8 @@ end Tempered
 
 include hlim
 
-/-- The component of a vector orthogonal to the right singular vectors of rate at most `t` is
-stretched at least at the least rate `s` above `t`. -/
+/-- If every rate above `t` is greater than `s`, then `A_n(x)` stretches the component of a vector
+orthogonal to the right singular vectors of rate at most `t` at least at the rate `s`. -/
 private theorem exists_norm_starProjection_orthogonal_le
     {s t : ℝ} (hs : ∀ r ∈ (Finset.range (finrank 𝕜 E)).image rate, t < r → s < r) {ε : ℝ}
     (hε : 0 < ε) :

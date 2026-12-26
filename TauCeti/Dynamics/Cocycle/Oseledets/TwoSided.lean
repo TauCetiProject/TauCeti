@@ -17,7 +17,6 @@ import TauCeti.Analysis.InnerProductSpace.NormDet.ExponentialGrowth
 import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Dynamics.Cocycle.Determinant
 import TauCeti.Dynamics.Cocycle.Oseledets.OneSided
-import TauCeti.Dynamics.Cocycle.Oseledets.Pointwise
 import TauCeti.LinearAlgebra.DirectSum.TwoFiltrations
 import TauCeti.Order.SupIndep
 
@@ -279,8 +278,8 @@ theorem ae_lyapunovExponent_backwardGenerator : ∀ᵐ x ∂μ, ∀ i < finrank 
     have hreflect (x : Ω) := Finset.sum_range_reflect (lyapunovExponent A T · x) (finrank ℝ E)
     simp only [Finset.sum_add_distrib, hreflect]
     rw [integral_add, (hT.symm T).integral_sum_range_lyapunovExponent hBinv
-        ((hT.symm T).integrable_log_abs_det hB hBinv hB₁ hB₂),
-      hT.integral_sum_range_lyapunovExponent hinv (hT.integrable_log_abs_det hA hinv hA₁ hA₂),
+        (hB.integrable_log_abs_det hBinv hB₁ hB₂),
+      hT.integral_sum_range_lyapunovExponent hinv (hA.integrable_log_abs_det hinv hA₁ hA₂),
       hdet, neg_add_cancel]
     · exact integrable_finsetSum _ fun i _ ↦
         (hT.symm T).integrable_lyapunovExponent hB hBinv hB₁ hB₂ i
@@ -379,9 +378,9 @@ private theorem ae_splitting_and_volume :
   obtain ⟨hB, hBinv, hB₁, hB₂⟩ := hT.backwardGenerator_hypotheses hA hinv hA₁ hA₂
   filter_upwards [hT.ae_iSupIndep_oseledetsSpace hA hinv hA₁ hA₂,
     hT.oseledets_twoSided hA hinv hA₁ hA₂,
-    hT.ae_tendsto_log_normDet_cocycle hinv (hT.integrable_log_abs_det hA hinv hA₁ hA₂),
+    hT.ae_tendsto_log_normDet_cocycle hinv (hA.integrable_log_abs_det hinv hA₁ hA₂),
     (hT.symm T).ae_tendsto_log_normDet_cocycle hBinv
-      ((hT.symm T).integrable_log_abs_det hB hBinv hB₁ hB₂),
+      (hB.integrable_log_abs_det hBinv hB₁ hB₂),
     hT.ae_lyapunovExponent_backwardGenerator hA hinv hA₁ hA₂]
     with x hind ⟨hint, _, _, hdim⟩ hfwd hbwd hexp
   have hsum : ∑ i ∈ Finset.range (finrank ℝ E), lyapunovExponent A T i x =

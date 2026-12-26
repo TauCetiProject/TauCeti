@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-import Mathlib.Analysis.InnerProductSpace.Positive
+import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 
 /-!
 # Resolvents close to an orthogonal projection
@@ -43,10 +43,7 @@ theorem norm_ringInverse_one_add_adjoint_comp_self_sub_starProjection_le (C : E 
   have hb0 : 0 ≤ b := (norm_nonneg _).trans hb
   have hre (u : E) : ‖u‖ ^ 2 + ‖C u‖ ^ 2 = RCLike.re ⟪(1 + adjoint C ∘L C) u, u⟫_𝕜 := by
     simp [inner_add_left, adjoint_inner_left]
-  have hunit : IsUnit (1 + adjoint C ∘L C) :=
-    isUnit_of_forall_le_norm_inner_map _ one_pos fun u ↦ by
-      rw [NNReal.coe_one, mul_one]
-      exact (le_add_of_nonneg_right (sq_nonneg _)).trans ((hre u).trans_le (RCLike.re_le_norm _))
+  have hunit : IsUnit (1 + adjoint C ∘L C) := (isPositive_adjoint_comp_self C).isUnit_one_add
   refine opNorm_le_bound _ (by positivity) fun w ↦ ?_
   -- The solution `u` of `u + C* C u = w` and its image under `C` are at most as long as `w`.
   set u := (1 + adjoint C ∘L C)⁻¹ʳ w

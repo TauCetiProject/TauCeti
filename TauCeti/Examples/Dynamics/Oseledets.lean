@@ -13,7 +13,6 @@ import Mathlib.RingTheory.Nilpotent.Basic
 import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.Analysis.Asymptotics.LogRate
 import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.Dynamics.Cocycle.Oseledets.Pointwise
 import TauCeti.Examples.Dynamics.HyperbolicSet.Linear.Basic
 
 /-!

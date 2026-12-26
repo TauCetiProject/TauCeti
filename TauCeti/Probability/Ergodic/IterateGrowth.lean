@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.Probability.Ergodic.PointwiseErgodic
 
 /-!
@@ -40,20 +41,7 @@ theorem ae_tendsto_inv_smul_iterate {Ω E : Type*} [MeasurableSpace Ω] {μ : Me
     ∀ᵐ x ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • f (T^[n] x)) atTop (𝓝 0) := by
   filter_upwards [hT.ae_tendsto_birkhoffAverage_condExp hf.norm] with x hx
   rw [tendsto_zero_iff_norm_tendsto_zero]
-  -- `(1 / n) ‖f (T^n x)‖ = ((n + 1) / n) (S_{n+1} / (n + 1)) - S_n / n` for the Birkhoff sums `S_n`
-  -- of `‖f‖`.
-  have h1 : Tendsto (fun n : ℕ ↦ 1 + (n : ℝ)⁻¹) atTop (𝓝 1) := by
-    simpa using (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).const_add 1
-  have h2 := (h1.smul (hx.comp (tendsto_add_atTop_nat 1))).sub hx
-  rw [one_smul, sub_self] at h2
-  refine h2.congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-  have hn1 : (n : ℝ) + 1 ≠ 0 := by positivity
-  have hc : (1 + (n : ℝ)⁻¹) * ((n + 1 : ℕ) : ℝ)⁻¹ = (n : ℝ)⁻¹ := by
-    push_cast
-    field_simp
-  rw [Function.comp_apply, birkhoffAverage, birkhoffAverage, birkhoffSum_succ_apply, smul_smul, hc,
-    smul_add, add_sub_cancel_left, norm_smul, norm_inv, Real.norm_natCast, smul_eq_mul]
+  simpa [norm_smul] using TauCeti.tendsto_inv_smul_of_cesaro (u := fun k ↦ ‖f (T^[k] x)‖)
+    (by simpa only [birkhoffAverage, birkhoffSum] using hx)
 
 end MeasureTheory.MeasurePreserving

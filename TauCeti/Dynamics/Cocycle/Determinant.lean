@@ -31,7 +31,7 @@ conditional expectation of `log |det A|` on the σ-algebra of `T`-invariant sets
   gives the sum of all exponents along an orbit of units.
 * `MeasureTheory.MeasurePreserving.sum_range_lyapunovExponent_ae_eq_condExp`: the sum of the
   Lyapunov exponents is almost everywhere `E[log |det A| | invariant σ-algebra]`.
-* `MeasureTheory.MeasurePreserving.integrable_log_abs_det`: the integrability of `log |det A|`.
+* `MeasureTheory.AEStronglyMeasurable.integrable_log_abs_det`: the integrability of `log |det A|`.
 * `MeasureTheory.MeasurePreserving.integral_sum_range_lyapunovExponent`: the sum of the exponents
   has the same integral as `log |det A|`.
 * `MeasureTheory.MeasurePreserving.ae_tendsto_log_normDet_cocycle`: the sum of the exponents is the
@@ -109,16 +109,16 @@ theorem sum_range_lyapunovExponent_ae_eq_condExp [IsFiniteMeasure μ]
   rw [sum_range_lyapunovExponent]
   exact lyapunovSum_finrank_eq_of_tendsto hunit hx
 
-/-- Let `T` preserve the measure `μ` and let the generator `A` be almost everywhere strongly
-measurable and invertible, with `log⁺ ‖A‖` and `log⁺ ‖A⁻¹‖` integrable. Then `log |det A|` is
-integrable. -/
-theorem integrable_log_abs_det (hT : MeasurePreserving T μ μ)
+/-- Let the operator-valued function `A` be almost everywhere strongly measurable and invertible,
+with `log⁺ ‖A‖` and `log⁺ ‖A⁻¹‖` integrable. Then `log |det A|` is integrable. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_log_abs_det
     (hA : AEStronglyMeasurable A μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
     (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ)
     (hA₂ : Integrable (fun x ↦ Real.posLog ‖(A x)⁻¹ʳ‖) μ) :
     Integrable (fun x ↦ Real.log |LinearMap.det (A x : E →ₗ[ℝ] E)|) μ := by
+  -- The determinant is the top wedge norm of the one-step cocycle over the identity map.
   simpa [wedgeNorm_finrank] using
-    hT.integrable_log_wedgeNorm_cocycle hA hinv hA₁ hA₂ (finrank ℝ E) 1
+    (MeasurePreserving.id μ).integrable_log_wedgeNorm_cocycle hA hinv hA₁ hA₂ (finrank ℝ E) 1
 
 /-- If `T` preserves a finite measure and `A` is almost everywhere invertible with `log |det A|`
 integrable, then the integral of the sum of the Lyapunov exponents is that of `log |det A|`. -/

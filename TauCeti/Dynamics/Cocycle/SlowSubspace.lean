@@ -39,6 +39,8 @@ of Oseledets' multiplicative ergodic theorem.
   eigenvector `v` of nonzero norm with nonzero eigenvalue `c`, `v ∈ V_t` if and only if
   `log ‖c‖ ≤ t`. So the slow subspaces contain the contracted directions before the expanded
   ones.
+* `TauCeti.norm_cocycle_apply_pos`: `‖A_n(x) v‖ > 0` for `v ≠ 0` along an orbit of invertible
+  factors.
 * `TauCeti.eventually_log_norm_cocycle_apply_lt_of_mem_slowSubspace`: the growth rate of a vector
   of `V_t(x)`.
 * `TauCeti.mem_slowSubspace_iff_of_tendsto`: a vector with exact growth rate `l` lies in `V_t(x)`
@@ -198,6 +200,12 @@ theorem mem_slowSubspace_const_iff_of_apply_eq_smul {a : E →L[𝕜] E} {c : �
     linarith
 
 variable {A : Ω → E →L[𝕜] E} {T : Ω → Ω} {x : Ω} {v : E} {l t : ℝ}
+
+/-- Along an orbit of invertible factors, `‖A_n(x) v‖` is positive for `v ≠ 0`. -/
+theorem norm_cocycle_apply_pos {Ω 𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {A : Ω → E →L[𝕜] E} {T : Ω → Ω} {x : Ω} (hx : ∀ n, IsUnit (A (T^[n] x)))
+    {v : E} (hv : v ≠ 0) (n : ℕ) : 0 < ‖cocycle A T n x v‖ :=
+  norm_pos_iff.2 ((map_ne_zero_iff _ (injective_cocycle fun j _ ↦ hx j)).2 hv)
 
 /-- If `v ∈ V_t(x)` and `‖A_n(x) v‖` is positive for all `n`, then the growth rate of `v` is
 eventually less than any `b > t`. -/
