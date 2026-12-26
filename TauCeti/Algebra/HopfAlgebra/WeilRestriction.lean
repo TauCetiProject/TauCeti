@@ -83,6 +83,8 @@ compatible with `B → S`, compatibly with rational diagonals, morphisms, value 
 * `TauCeti.Algebra.WeilRestriction.diagonal` and
   `TauCeti.Algebra.WeilRestriction.pointsMulEquiv_mapDomain_diagonal`: the diagonal
   `G → Res_{B/A} G_B`, which on points is base change `x ↦ B ⊗[A] x`.
+* `TauCeti.Algebra.WeilRestriction.tensorPointsMulEquiv`: the isomorphism
+  `(Res_{B/A} G_B)(T) ≃* G(T ⊗[A] B)` for an affine monoid or group `G` over `A`.
 * `TauCeti.Algebra.WeilRestriction.compBialgEquiv`: the bialgebra equivalence
   `Res_{B/A} Res_{C/B} H ≃ₐc[A] Res_{C/A} H` in a tower of finite projective algebras.
 * `TauCeti.Algebra.WeilRestriction.pointsMulEquivOfBaseChange`: the monoid (or group) isomorphism
@@ -548,6 +550,42 @@ theorem pointsMulEquiv_mapDomain_diagonal (T : Type*) [CommRing T] [Algebra A T]
     rw [BialgHom.mapDomain_apply, pointsMulEquiv_apply, ofConv_toConv,
       TauCeti.AlgHom.ofConv_pointsLTensor]
     exact homEquiv_comp_diagonal x.ofConv
+
+variable (A B H) in
+/-- **Points of the Weil restriction of a base change.** For an affine monoid (or group) scheme
+`G = Spec H` over `Spec A`, the monoid isomorphism `(Res_{B/A} G_B)(T) ≃* G(T ⊗[A] B)`. On
+underlying algebra homomorphisms it is `WeilRestriction.tensorHomEquiv`. -/
+noncomputable def tensorPointsMulEquiv (T : Type*) [CommRing T] [Algebra A T] :
+    WithConv (WeilRestriction A B (B ⊗[A] H) →ₐ[A] T) ≃* WithConv (H →ₐ[A] T ⊗[A] B) :=
+  ((pointsMulEquiv A B (B ⊗[A] H) T).trans
+    (TauCeti.AlgHom.baseChangePointsMulEquiv (k := A)).symm).trans
+      (Algebra.TensorProduct.comm A B T).mapValueMulEquiv
+
+/-- `WeilRestriction.tensorPointsMulEquiv` is `WeilRestriction.tensorHomEquiv` on the underlying
+algebra homomorphisms. -/
+@[simp]
+theorem ofConv_tensorPointsMulEquiv {T : Type*} [CommRing T] [Algebra A T]
+    (x : WithConv (WeilRestriction A B (B ⊗[A] H) →ₐ[A] T)) :
+    (tensorPointsMulEquiv A B H T x).ofConv = tensorHomEquiv A B H T x.ofConv := by
+  ext h
+  simp [tensorPointsMulEquiv, tensorHomEquiv_apply]
+
+/-- The inverse of `WeilRestriction.tensorPointsMulEquiv` is the inverse of
+`WeilRestriction.tensorHomEquiv` on the underlying algebra homomorphisms. -/
+@[simp]
+theorem ofConv_tensorPointsMulEquiv_symm {T : Type*} [CommRing T] [Algebra A T]
+    (y : WithConv (H →ₐ[A] T ⊗[A] B)) :
+    ((tensorPointsMulEquiv A B H T).symm y).ofConv = (tensorHomEquiv A B H T).symm y.ofConv := by
+  rw [Equiv.eq_symm_apply, ← ofConv_tensorPointsMulEquiv, MulEquiv.apply_symm_apply]
+
+/-- `WeilRestriction.tensorPointsMulEquiv` is natural in the value algebra. -/
+theorem tensorPointsMulEquiv_mapValue {T T' : Type*} [CommRing T] [Algebra A T] [CommRing T']
+    [Algebra A T'] (φ : T →ₐ[A] T') (x : WithConv (WeilRestriction A B (B ⊗[A] H) →ₐ[A] T)) :
+    tensorPointsMulEquiv A B H T' (AlgHom.mapValue φ x) =
+      AlgHom.mapValue (Algebra.TensorProduct.map φ (.id A B)) (tensorPointsMulEquiv A B H T x) :=
+  WithConv.ofConv_injective <| by
+    simp only [ofConv_tensorPointsMulEquiv, AlgHom.mapValue_apply, ofConv_toConv,
+      tensorHomEquiv_comp]
 
 end Diagonal
 

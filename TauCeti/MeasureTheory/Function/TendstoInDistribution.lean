@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+public import Mathlib.Topology.Separation.CompletelyRegular
+public import Mathlib.MeasureTheory.Measure.Tight
+public import Mathlib.Topology.Metrizable.CompletelyMetrizable
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Measure.DiracProba
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
@@ -14,6 +18,7 @@ import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
+import TauCeti.MeasureTheory.Measure.Prokhorov
 import TauCeti.Topology.ContinuousMap.Bounded.LipschitzApprox
 
 /-!
@@ -44,7 +49,11 @@ moment also gives convergence of the moments of a continuous function of the ran
   bound on a moment of order `p > 1` of a continuous real function gives convergence of its
   expectations.
 * `MeasureTheory.TendstoInDistribution.comp_tendsto` — precompose the index along a filter limit.
+* `MeasureTheory.tendstoInDistribution_const_iff` — constant random variables converge in
+  distribution exactly when the constants converge.
 * `MeasureTheory.TendstoInDistribution.mono_left` — weaken the index filter.
+* `MeasureTheory.TendstoInDistribution.if'` — a family that is, at each index, a member of one of
+  two families with the same limit in distribution has this limit.
 * `MeasureTheory.TendstoInDistribution.congr_map` — transfer convergence in distribution between
   random variables with eventually equal pushforward laws (possibly on different probability
   spaces).
@@ -80,6 +89,9 @@ moment also gives convergence of the moments of a continuous function of the ran
 * `MeasureTheory.TendstoInDistribution.exists_measure_nnnorm_ge_le` — convergence in distribution
   implies boundedness in probability: for every `ε > 0` some radius `R` eventually has
   `μᵢ {‖Xᵢ‖ ≥ R} ≤ ε`.
+* `MeasureTheory.TendstoInDistribution.isTightMeasureSet_range_map` — the laws of a sequence of
+  random variables that converges in distribution are tight, in a second countable, completely
+  pseudometrizable space, for instance a Polish space.
 -/
 
 public section
@@ -104,12 +116,37 @@ protected theorem TendstoInDistribution.comp_tendsto {l : Filter ι} {l' : Filte
   aemeasurable_limit := h.aemeasurable_limit
   tendsto := h.tendsto.comp hf
 
+/-- Constant random variables converge in distribution exactly when the constants converge. -/
+@[simp]
+theorem tendstoInDistribution_const_iff [CompletelyRegularSpace E] {l : Filter ι} {c : ι → E}
+    {a : E} : TendstoInDistribution (fun i _ ↦ c i) l (fun _ ↦ a) μ μ' ↔ Tendsto c l (𝓝 a) := by
+  have hX : (fun i ↦ ((μ i).map fun _ ↦ c i).toProbabilityMeasure) = diracProba ∘ c :=
+    funext fun i ↦ Subtype.ext (by simp [diracProba])
+  have hZ : (μ'.map fun _ ↦ a).toProbabilityMeasure = diracProba a :=
+    Subtype.ext (by simp [diracProba])
+  have hd : Tendsto (diracProba ∘ c) l (𝓝 (diracProba a)) ↔ Tendsto c l (𝓝 a) := by
+    rw [← tendsto_map'_iff, tendsto_diracProba_iff_tendsto, tendsto_map'_iff, Function.id_comp]
+  rw [← hd, ← hX, ← hZ]
+  exact ⟨fun h ↦ h.tendsto, fun h ↦ ⟨by fun_prop, by fun_prop, h⟩⟩
+
 /-- Convergence in distribution is monotone in the index filter. -/
 protected theorem TendstoInDistribution.mono_left {l₁ l₂ : Filter ι}
     {X : (i : ι) → Ω i → E} {Z : Ω' → E}
     (h : TendstoInDistribution X l₂ Z μ μ') (hl : l₁ ≤ l₂) :
     TendstoInDistribution X l₁ Z μ μ' :=
   h.comp_tendsto (tendsto_id'.2 hl)
+
+/-- If `X i` and `Y i` both converge in distribution to `Z`, then so does the family that is `X i`
+for the indices `i` satisfying `p` and `Y i` for the others. -/
+protected theorem TendstoInDistribution.if' {l : Filter ι} {X Y : (i : ι) → Ω i → E} {Z : Ω' → E}
+    {p : ι → Prop} [DecidablePred p] (hX : TendstoInDistribution X l Z μ μ')
+    (hY : TendstoInDistribution Y l Z μ μ') :
+    TendstoInDistribution (fun i ω ↦ if p i then X i ω else Y i ω) l Z μ μ' where
+  forall_aemeasurable i := by
+    split_ifs
+    exacts [hX.forall_aemeasurable i, hY.forall_aemeasurable i]
+  aemeasurable_limit := hX.aemeasurable_limit
+  tendsto := (hX.tendsto.if' (p := p) hY.tendsto).congr fun i ↦ by split_ifs <;> rfl
 
 /-- Convergence in distribution depends only on the eventual pushforward laws of the random
 variables and the law of the limit, allowing both the index sample spaces and the limit space to
@@ -463,6 +500,17 @@ theorem TendstoInDistribution.exists_measure_nnnorm_ge_le {l : Filter ι}
   rw [Measure.coe_toProbabilityMeasure, Measure.map_apply_of_aemeasurable
     (h.forall_aemeasurable i) (measurableSet_le measurable_const (by fun_prop))] at hi
   simpa only [Set.preimage_ofPred_eq, nnDist_zero_left] using hi
+
+/-- The laws of a sequence of random variables that converges in distribution in a second countable,
+completely pseudometrizable space, for instance a Polish space, form a tight set. -/
+theorem TendstoInDistribution.isTightMeasureSet_range_map {E : Type*} [MeasurableSpace E]
+    [TopologicalSpace E] [OpensMeasurableSpace E] [SecondCountableTopology E]
+    [TopologicalSpace.IsCompletelyPseudoMetrizableSpace E] {Ω : ℕ → Type*}
+    {m : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
+    {X : ∀ i, Ω i → E} {Z : Ω' → E} (h : TendstoInDistribution X atTop Z μ μ') :
+    IsTightMeasureSet (Set.range fun i ↦ (μ i).map (X i)) := by
+  simpa only [Measure.coe_toProbabilityMeasure] using
+    TauCeti.isTightMeasureSet_range_of_tendsto h.tendsto
 
 end BoundedInProbability
 
