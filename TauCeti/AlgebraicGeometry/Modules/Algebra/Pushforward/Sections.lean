@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.RegularFunctions
 public import TauCeti.AlgebraicGeometry.Restrict
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
@@ -53,17 +54,6 @@ universe u
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}} (f : Y ⟶ X) {U : X.Opens} (hU : IsAffineOpen U)
-
-/-- A base change along a morphism from an affine scheme lies over that affine scheme through
-the second projection. -/
-noncomputable instance overSpecPullback {R : CommRingCat.{u}} (a : Spec R ⟶ X) :
-    (pullback f a).Over (Spec R) :=
-  ⟨pullback.snd f a⟩
-
-/-- The structure morphism of a base change to an affine scheme is its second projection. -/
-@[simp]
-theorem pullback_spec_over {R : CommRingCat.{u}} (a : Spec R ⟶ X) :
-    pullback f a ↘ Spec R = pullback.snd f a := (rfl)
 
 /-- The base change `Y ×_X Spec Γ(X, U)` of `f` is the pullback of `f` along the inclusion of the
 open subscheme `U`, through the identification `Spec Γ(X, U) ≅ U`. -/
@@ -144,7 +134,7 @@ theorem isoSpec_hom_SpecMap_algebraMap :
     (pullback f hU.fromSpec).isoSpec.hom ≫ Spec.map (CommRingCat.ofHom
       (algebraMap Γ(X, U) Γ(pullback f hU.fromSpec, ⊤))) = pullback.snd f hU.fromSpec :=
   (comp_over (pullback f hU.fromSpec).isoSpec.hom (Spec Γ(X, U))).trans
-    (pullback_spec_over f hU.fromSpec)
+    (pullback_Spec_over f hU.fromSpec)
 
 /-- The `Γ(X, U)`-algebra structure of `Γ(Y ×_X Spec Γ(X, U), ⊤)` is the second projection on
 global sections. -/
@@ -155,7 +145,7 @@ theorem algebraMap_pullbackFromSpec (r : Γ(X, U)) :
       Spec.map ((Scheme.ΓSpecIso Γ(X, U)).inv ≫ (pullback.snd f hU.fromSpec).appTop) := by
     rw [← IsAffineOpen.fromSpec_top, IsAffineOpen.fromSpec_comp_eq_SpecMap]
     simp only [Scheme.Hom.app_eq_appLE, Scheme.Hom.preimage_top]
-  rw [algebraMap_presheafObj, pullback_spec_over, h,
+  rw [algebraMap_presheafObj, pullback_Spec_over, h,
     Spec.map_injective (Spec.map_preimage_unop _), CommRingCat.comp_apply]
 
 /-- The projection `Y ×_X Spec Γ(X, U) ⟶ Y` carries `f^♯ r` to `r`, for `r ∈ Γ(X, U)`. -/

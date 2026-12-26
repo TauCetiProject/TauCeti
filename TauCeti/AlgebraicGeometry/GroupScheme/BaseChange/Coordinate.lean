@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Algebra.Pushforward.Sections
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.GlobalSections
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over

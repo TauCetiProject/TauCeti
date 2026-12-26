@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Coordinate
+public import TauCeti.AlgebraicGeometry.Modules.Algebra.Pushforward.Sections
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Scheme.HomExt
 
@@ -102,20 +103,23 @@ theorem affineOpenRestrictBialgEquiv_one_tmul_pushforwardSectionsLinearEquiv
 end Restriction
 
 /-- The coordinate base-change equivalence extends pullback of sections of the function algebra.
-Here `Spec S ⟶ X` factors through the affine open `U`; `e` records the domain on which the
-pulled-back function is defined. The map to `U` need not be an open immersion or flat. -/
+Here `Spec S ⟶ X` factors through the affine open `U`, so the first projection
+`G ×_X Spec S ⟶ G` lands in `π⁻¹ U` and the section `s` over `U` pulls back to a global function.
+The map to `U` need not be an open immersion or flat. -/
 theorem pullbackBialgEquiv_one_tmul_pushforwardSectionsLinearEquiv
     {S : CommRingCat.{u}} (f : Γ(X, U) ⟶ S) (b : Spec S ⟶ X)
     (w : Spec.map f ≫ hU.fromSpec = b)
     [IsAffine (Limits.pullback G.hom hU.fromSpec)] [IsAffine (Limits.pullback G.hom b)]
-    (e : ⊤ ≤ (Limits.pullback.fst G.hom b) ⁻¹ᵁ (G.hom ⁻¹ᵁ U))
     (s : Γ(G.hom.pushforwardStructureAlgebra.X, U)) :
     letI := f.hom.toAlgebra
     pullbackBialgEquiv G f hU.fromSpec b w (1 ⊗ₜ G.hom.pushforwardSectionsLinearEquiv hU s) =
-      (Limits.pullback.fst G.hom b).appLE (G.hom ⁻¹ᵁ U) ⊤ e s := by
+      (Limits.pullback.fst G.hom b).appLE (G.hom ⁻¹ᵁ U) ⊤ (by
+        rw [← Scheme.Hom.comp_preimage, Limits.pullback.condition, ← w,
+          Scheme.Hom.comp_preimage, Scheme.Hom.comp_preimage, hU.fromSpec_preimage_self,
+          Scheme.Hom.preimage_top, Scheme.Hom.preimage_top]) s := by
   rw [pullbackBialgEquiv_one_tmul, Scheme.Hom.pushforwardSectionsLinearEquiv_apply]
   exact (ConcreteCategory.congr_hom (Scheme.Hom.appLE_eq_app _ (U := ⊤)).symm _).trans
     (Scheme.Hom.appLE_appLE_of_comp_eq
-      (Limits.pullback.mapSnd_fst G.hom hU.fromSpec b (Spec.map f) w) _ _ e s)
+      (Limits.pullback.mapSnd_fst G.hom hU.fromSpec b (Spec.map f) w) _ _ _ s)
 
 end CategoryTheory.Over
