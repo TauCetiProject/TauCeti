@@ -10,14 +10,16 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.QuadraticCharacter.Ba
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Conductor
 
 /-!
-# The quadratic character of a CM extension and the narrow class group
+# The quadratic character on ray class groups and the narrow class group
 
 Let `E/F` be a quadratic extension of number fields with quadratic idele character
 `η_{E/F} = ∏_v η_v`, the product of the norm characters `η_v` of the local algebras
 `F_v ⊗[F] E` (`TauCeti.ClassFieldTheory.quadraticIdeleCharacter`). By
 `TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.QuadraticCharacter`, `η_v` is trivial on
-the positive elements at a real place `v`, where it is the sign if `E` is totally imaginary, and on
-the units at a finite place unramified in `E`. This file describes `η_{E/F}` on ray class groups.
+the positive elements at a real place `v`, and on the units at a finite place unramified in `E`.
+This file describes `η_{E/F}` on ray class groups, for any quadratic extension `E/F`. The sign
+lemmas for CM extensions, where `η_v` is the sign at every real place, are in that module
+(`coe_normCharacter_completion_eq_sign_of_isTotallyComplex`).
 
 **The narrow class group.** Hence, when no finite prime of `F` ramifies in `E`, the character
 `η_{E/F}` is trivial on the ray subgroup of the narrow modulus `narrowModulus F` (the modulus of
