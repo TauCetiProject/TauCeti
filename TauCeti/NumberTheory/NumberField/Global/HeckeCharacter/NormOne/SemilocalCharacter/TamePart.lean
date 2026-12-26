@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Bas
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
-import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Residue.Basic
 
 /-!
@@ -206,7 +206,8 @@ theorem exists_ker_piIntegersResidue_eq_span_and_inv_piCoprod_primitive
           (semilocalIntegerCharacter S.finite_toSet ν)⁻¹ x :=
   ⟨mem_piIntegers_of_valued_eq_exp_neg_one hϖ, ker_piIntegersResidue hϖ,
     fun _ ↦ MulChar.exists_isUnit_one_add_mul_and_inv_piCoprod_ne_one fun v ↦
-      Circle.toUnits_comp_ne_one (hψ v),
+      mt (MonoidHom.comp_eq_one_iff (g := Circle.toUnits)
+        (by exact unitSphereToUnits_injective)).1 (hψ v),
     fun x _ ↦ h.inv_piCoprod_piIntegersResidue hS x⟩
 
 /-- Let `ν` have weight `e` and tame part `ψ` on `S`, where `S` contains no place together with its
