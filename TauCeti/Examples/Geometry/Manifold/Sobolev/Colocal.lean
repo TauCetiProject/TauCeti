@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Sobolev.Colocal.WeakDifferential
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
-import TauCeti.Analysis.Complex.RemovableSingularity
+import TauCeti.Analysis.Calculus.ContDiff.Removable
 import TauCeti.Analysis.Sobolev.WeakDeriv.Connected
 import TauCeti.Analysis.Sobolev.WeakDeriv.LevelSet.FDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace

@@ -14,6 +14,7 @@ import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChainRule
 import TauCeti.Geometry.Manifold.Measure.AEMeasurableMap.Opens
 import TauCeti.Geometry.Manifold.Sobolev.FirstOrder.Opens
 import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
+import TauCeti.Topology.Algebra.Support.Proper
 
 /-!
 # Colocally weakly differentiable maps between manifolds
@@ -169,9 +170,7 @@ theorem IsColocallyWeaklyDifferentiable.contMDiff_comp_of_isProperMap
     {g : N → P} (hg : ContMDiff J K 1 g) (hgp : IsProperMap g) :
     IsColocallyWeaklyDifferentiable I K (g ∘ u) :=
   ⟨hg.continuous.measurable.comp_isChartAEMeasurableMap hu.1, fun φ hφ hφc ↦
-    hu.2 (φ ∘ g) (hφ.comp hg) <| .intro' (hgp.isCompact_preimage hφc.isCompact)
-      ((isClosed_tsupport φ).preimage hg.continuous) fun _ hy ↦
-        image_eq_zero_of_notMem_tsupport (f := φ) hy⟩
+    hu.2 (φ ∘ g) (hφ.comp hg) (hφc.comp_isProperMap hgp)⟩
 
 /-- **Invariance under diffeomorphisms of the target.** Composition with a `C¹` diffeomorphism of
 the target preserves and reflects colocal weak differentiability. -/

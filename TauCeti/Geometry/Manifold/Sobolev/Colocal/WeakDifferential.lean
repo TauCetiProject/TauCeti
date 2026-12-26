@@ -20,6 +20,7 @@ import TauCeti.Geometry.Manifold.Sobolev.Map.Opens
 import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Atlas
 import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Calculus
 import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Opens
+import TauCeti.Topology.Algebra.Support.Proper
 
 /-!
 # The colocal weak differential of a map between manifolds
@@ -548,12 +549,10 @@ theorem HasColocalWeakMFDeriv.contMDiff_comp_of_isProperMap [BorelSpace P]
   -- For every test function `φ` on `P`, the function `φ ∘ g` is a test function on `N`.
   hasColocalWeakMFDeriv_iff_forall_hasWeakMFDerivFun.2
     ⟨(h.1.contMDiff_comp_of_isProperMap hg hgp).isChartAEMeasurableMap, fun φ hφ hφc ↦
-      (h.2.2 (φ ∘ g) (hφ.comp hg) (.intro' (hgp.isCompact_preimage hφc.isCompact)
-        ((isClosed_tsupport φ).preimage hg.continuous) fun _ hy ↦
-          image_eq_zero_of_notMem_tsupport (f := φ) hy)).congr_deriv fun x ↦ by
-          rw [mvfderiv_comp (u x) (hφ.mdifferentiableAt one_ne_zero)
-            (hg.mdifferentiableAt one_ne_zero)]
-          exact ContinuousLinearMap.comp_assoc _ _ _⟩
+      (h.2.2 (φ ∘ g) (hφ.comp hg) (hφc.comp_isProperMap hgp)).congr_deriv fun x ↦ by
+        rw [mvfderiv_comp (u x) (hφ.mdifferentiableAt one_ne_zero)
+          (hg.mdifferentiableAt one_ne_zero)]
+        exact ContinuousLinearMap.comp_assoc _ _ _⟩
 
 end Haar
 

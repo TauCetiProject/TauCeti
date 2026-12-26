@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Topology.Algebra.Support
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 
 /-!
 # Removing exceptional points of smoothness
@@ -17,11 +19,15 @@ the value `g_z z` at `z`; the local models are compatible because punctured neig
 nontrivial. A typical use is a function with logarithmic singularities at finitely many points,
 corrected by explicit singular terms: the corrected function is `Cⁿ` off the singular points, and
 near each of them it agrees off the point with a `Cⁿ` local model.
+
+The file also treats a point at infinity: for a compactly supported `Cⁿ` map `u` on a normed field
+over `ℝ`, the map `s ↦ u (1 / s)`, extended by `0` at `s = 0`, is `Cⁿ`, since it vanishes near `0`
+(`HasCompactSupport.contDiff_update_comp_inv`).
 -/
 
 public section
 
-open Filter Topology
+open Filter Function Metric Topology
 
 namespace TauCeti
 
@@ -51,5 +57,37 @@ theorem exists_contDiff_eq_of_eventuallyEq_nhdsNE
   exact tendsto_nhds_unique_of_eventuallyEq
     ((hg z).continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
     (hz.tendsto.mono_left nhdsWithin_le_nhds) (hgu z).symm
+
+/-! ### Compactly supported maps at infinity -/
+
+private theorem update_comp_inv_eventuallyEq {𝕜 G : Type*} [NormedField 𝕜] [DecidableEq 𝕜]
+    [Zero G] {u : 𝕜 → G} {s : 𝕜} (hs : s ≠ 0) :
+    update (fun y ↦ u y⁻¹) 0 0 =ᶠ[𝓝 s] fun y ↦ u y⁻¹ := by
+  filter_upwards [eventually_ne_nhds hs] with y hy using update_of_ne hy _ _
+
+/-- If a `C^n` map `u` on a normed field over `ℝ`, such as `ℝ` or `ℂ`, is compactly supported, then
+`s ↦ u (1 / s)`, extended by `0` at `s = 0`, is `C^n`: it vanishes near `s = 0`. -/
+theorem _root_.HasCompactSupport.contDiff_update_comp_inv {𝕜 G : Type*} [NormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [DecidableEq 𝕜] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {n : WithTop ℕ∞} {u : 𝕜 → G} (hc : HasCompactSupport u)
+    (hu : ContDiff ℝ n u) :
+    ContDiff ℝ n (update (fun s ↦ u s⁻¹) 0 0) := by
+  rw [contDiff_iff_contDiffAt]
+  intro s
+  rcases eq_or_ne s 0 with rfl | hs
+  · obtain ⟨R, hR⟩ := hc.isCompact.isBounded.subset_closedBall 0
+    have hR1 : 0 < max R 1 := lt_max_of_lt_right one_pos
+    refine (contDiffAt_const (c := (0 : G))).congr_of_eventuallyEq ?_
+    filter_upwards [ball_mem_nhds (0 : 𝕜) (inv_pos.2 hR1)] with y hy
+    rcases eq_or_ne y 0 with rfl | hy0
+    · simp
+    rw [update_of_ne hy0]
+    refine image_eq_zero_of_notMem_tsupport fun h ↦ ?_
+    have hyR := hR h
+    rw [mem_closedBall, dist_zero_right, norm_inv] at hyR
+    rw [mem_ball, dist_zero_right] at hy
+    linarith [le_max_left R 1, (lt_inv_comm₀ (norm_pos_iff.2 hy0) hR1).1 hy]
+  · exact (hu.contDiffAt.comp s (contDiffAt_inv ℝ hs)).congr_of_eventuallyEq
+      (update_comp_inv_eventuallyEq hs)
 
 end TauCeti

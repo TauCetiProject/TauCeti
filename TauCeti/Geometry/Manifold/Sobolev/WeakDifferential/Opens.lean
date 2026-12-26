@@ -49,7 +49,9 @@ theorem _root_.TopologicalSpace.Opens.chartWeakMFDeriv_comp_mfderiv_subtypeVal (
       (mem_interior_iff_mem_nhds.1 hy))] at hmf
   ext v
   rw [chartWeakMFDeriv_apply, chartWeakMFDeriv_apply]
-  -- The base points `(↑) (φ⁻¹ y)` are equal, not syntactically the same.
+  -- The base points `(↑) (φ⁻¹ y)` are equal, not syntactically the same. `tangentSpaceCast` between
+  -- the tangent spaces there is definitionally the identity of `E`, so the value of `hmf` at `v` is
+  -- the `tangentSpaceCast` equation that the lemma asks for.
   exact apply_eq_of_tangentSpaceCast (I := I) (fun x ξ ↦ Du x ξ)
     (U.coe_extChartAt_symm_apply x hyt) (DFunLike.congr_fun hmf v)
 
