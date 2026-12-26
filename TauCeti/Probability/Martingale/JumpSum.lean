@@ -11,6 +11,7 @@ public import Mathlib.Topology.Order.LeftRightLim
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Probability.Martingale.Difference.Hilbert
 import TauCeti.Probability.Process.JumpSum
+import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.LeftRight
 
 /-!
@@ -24,7 +25,10 @@ with right-continuous paths which have left values `M' s ω`. Bessel's inequalit
 `(r, t]` (`MeasureTheory.Martingale.ae_forall_tsum_eNorm_sub_sq_lt_top`). For a martingale bounded
 in `L²` the same holds for the sum over all times after `r`
 (`MeasureTheory.Martingale.lintegral_tsum_Ioi_eNorm_sub_sq_le` and
-`MeasureTheory.Martingale.ae_tsum_Ioi_eNorm_sub_sq_lt_top`).
+`MeasureTheory.Martingale.ae_tsum_Ioi_eNorm_sub_sq_lt_top`). If the paths are almost
+surely càdlàg and `M t - M r` is square integrable, the sum of the squared jumps on `(r, t]` is
+integrable (`MeasureTheory.Martingale.integrable_toReal_tsum_eNorm_sub_sq`). When all the paths are
+càdlàg it is known at time `t` (`MeasureTheory.StronglyAdapted.adapted_tsum_eNorm_sub_sq`).
 
 The left value of a path at `s` is its limit along `atTop` on `Iio s`: the left limit when `s` is
 not isolated on the left, and the value at the predecessor of `s` when there is one. With this
@@ -127,6 +131,42 @@ theorem ae_forall_tsum_eNorm_sub_sq_lt_top (hM : Martingale M ℱ P)
   obtain ⟨d, hdD, hd⟩ := hcof t
   exact (tsum_mono_subtype (fun s ↦ ‖M s ω - M' s ω‖ₑ ^ 2) (Ioc_subset_Ioc_right hd)).trans_lt
     (hω ⟨d, hdD⟩)
+
+/-- **The sum of the squared jumps of a martingale is integrable.** Let `M` be a martingale with
+values in a Hilbert space, whose paths are almost surely càdlàg with left values `M' s ω` at the
+times `s` of `(r, t]`, and such that `M t - M r` is square integrable. Then the sum of the squared
+jumps of `M` in `(r, t]` is integrable. When these path properties hold for every `ω`, it is known
+at time `t`, see `MeasureTheory.StronglyAdapted.adapted_tsum_eNorm_sub_sq`. -/
+theorem integrable_toReal_tsum_eNorm_sub_sq {ι : Type*} [ConditionallyCompleteLinearOrderBot ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] {ℱ : Filtration ι mΩ}
+    {M M' : ι → Ω → H} {r t : ι} (hM : Martingale M ℱ P) (hM₂ : MemLp (M t - M r) 2 P)
+    (hc : ∀ᵐ ω ∂P, IsCadlag (M · ω))
+    (hM' : ∀ᵐ ω ∂P, ∀ s ∈ Ioc r t, Tendsto (fun x : Iio s ↦ M x ω) atTop (𝓝 (M' s ω))) :
+    Integrable (fun ω ↦ (∑' s : Ioc r t, ‖M s ω - M' s ω‖ₑ ^ 2).toReal) P := by
+  refine integrable_toReal_of_lintegral_ne_top ?_ ((hM.lintegral_tsum_eNorm_sub_sq_le 𝕜
+    (hc.mono fun ω h ↦ h.isRightContinuous.isRightContinuousOn) hM').trans_lt
+    (hM₂.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hM₂)).ne
+  -- For measurability, replace `M` by `0` outside a measurable almost sure set `A` of good paths.
+  obtain ⟨A, hAP, hA, hgood⟩ := (hc.and hM').exists_measurable_mem
+  let N (s : ι) : Ω → H := A.indicator (M s)
+  have hN (s : ι) : StronglyMeasurable (N s) :=
+    ((hM.stronglyMeasurable s).mono (ℱ.le s)).indicator hA
+  have hNc (ω : Ω) : IsCadlag (N · ω) := by
+    by_cases hω : ω ∈ A
+    · simpa [N, hω] using (hgood ω hω).1
+    · simp [N, hω]
+  choose N' hN' using fun ω ↦ (hNc ω).exists_forall_tendsto_coe_Iio_atTop
+  have hmeas : Measurable fun ω ↦ ∑' s : Ioc r t, ‖N s ω - N' ω s‖ₑ ^ 2 :=
+    StronglyAdapted.adapted_tsum_eNorm_sub_sq (ℱ := Filtration.const ι mΩ le_rfl)
+      (X' := fun s ω ↦ N' ω s) hN hNc (fun ω s _ ↦ (hN' ω).1 s) t
+  refine hmeas.aemeasurable.congr ?_
+  filter_upwards [hAP] with ω hω
+  refine tsum_congr fun s ↦ ?_
+  have : Nonempty (Iio (s : ι)) := ⟨r, s.property.1⟩
+  have hNM (x : ι) : N x ω = M x ω := indicator_of_mem hω _
+  have hlim := (hN' ω).1 s
+  simp only [hNM] at hlim ⊢
+  rw [tendsto_nhds_unique hlim ((hgood ω hω).2 s s.property)]
 
 /-- **Bessel's inequality for the jumps of a martingale**, over all times after `r`: the expected
 sum of the squared jumps of `M` after `r` is at most the supremum of the second moments of the

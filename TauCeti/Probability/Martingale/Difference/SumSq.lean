@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.Martingale.Difference.Series
 import TauCeti.Probability.Martingale.Dvoretzky
 import TauCeti.Probability.Moments.Chebyshev
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 
 /-!
 # Sums of squares and conditional variances

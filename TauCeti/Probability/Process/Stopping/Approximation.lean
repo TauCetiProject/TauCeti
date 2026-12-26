@@ -14,7 +14,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.Topology.Order.LeftRightNhds
 import TauCeti.Probability.Process.Filtration.RightCont
 import TauCeti.Probability.Process.StoppedValue
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 
 /-!
 # Approximation of stopping times from above

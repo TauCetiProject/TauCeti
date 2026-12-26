@@ -12,7 +12,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Supremum
 import TauCeti.Probability.Martingale.Difference.SumSq
 import TauCeti.Probability.Martingale.Dvoretzky
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 
 /-!
 # The martingale central limit theorem with conditional variances

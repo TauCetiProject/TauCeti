@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.Probability.Process.LocalProperty
 import TauCeti.Algebra.Notation.Indicator
 import TauCeti.Probability.Process.StopIndicator
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 
 /-!
 # Processes with integrable running supremum

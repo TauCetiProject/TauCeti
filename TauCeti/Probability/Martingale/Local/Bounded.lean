@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Martingale.CountableStopping
 public import TauCeti.Probability.Process.CountableLevelLocalizer
 public import TauCeti.Probability.Process.LocalProperty
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 
 /-!
 # Bounded localization of continuous local martingales on raw filtrations

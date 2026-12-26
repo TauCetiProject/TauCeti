@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Probability.Martingale.CountableStopping
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.StoppedValue
-import TauCeti.Probability.Process.StoppingApproximation
+import TauCeti.Probability.Process.Stopping.Approximation
 
 /-!
 # Processes of class D and class DL

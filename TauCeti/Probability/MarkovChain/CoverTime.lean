@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Order.Lattice
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 
 /-!
 # Cover times of a Markov chain

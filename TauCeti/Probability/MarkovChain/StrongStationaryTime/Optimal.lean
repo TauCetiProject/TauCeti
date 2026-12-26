@@ -12,7 +12,7 @@ import TauCeti.Probability.Independence.Thinning
 import TauCeti.Probability.MarkovChain.Filtered.Independent
 import TauCeti.Probability.MarkovChain.Filtered.Path
 import TauCeti.Probability.Process.HittingTime.Basic
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 import TauCeti.Probability.ProductMeasure.Prod
 
 /-!

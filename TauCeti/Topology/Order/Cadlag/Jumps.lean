@@ -57,7 +57,11 @@ facts that make the Skorokhod space of càdlàg paths workable.
 The jump statements take the time domain to be a conditionally complete linear order with a
 bottom element, such as `ℝ≥0`, and read off the jumps from the iterated oscillation exit times
 `TauCeti.oscillationExit`: a jump of size at least `2ε` can only occur at an `ε`-oscillation
-exit time (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`). The exceptions are
+exit time (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`). This also holds for the
+jump from the limit of the path along the times strictly before `t`, which is the value at the
+predecessor of `t` when there is one (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist`), so
+that every jump of this kind occurs at an exit time of level `1 / (k + 1)` for some `k`
+(`IsCadlag.exists_oscillationExit_eq_of_not_tendsto`). The exceptions are
 `IsCadlag.eventually_edist_lt`, which needs only a linear order with the order topology, and the
 estimates over short cells, which take the time domain to be a linearly ordered pseudo-metric space
 with the order topology; the uniform estimate `IsCadlag.exists_pos_dist_lt_add` on `[S, T]` also
@@ -83,18 +87,52 @@ section Jumps
 variable {X E : Type*} [ConditionallyCompleteLinearOrderBot X] [TopologicalSpace X]
   [OrderTopology X] [PseudoMetricSpace E] {f : X → E}
 
+/-- A time `t` at which the value of a càdlàg path is at distance at least `2ε` (`ε > 0`) from the
+left value `y` of the path is one of its iterated `ε`-oscillation exit times. The left value is the
+limit along `atTop` on `Iio t`: the left limit, or the value at the predecessor of `t` when there is
+one. -/
+theorem exists_oscillationExit_eq_of_two_mul_le_dist (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε)
+    {t : X} {y : E} (hy : Tendsto (fun s : Iio t ↦ f s) atTop (𝓝 y))
+    (ht : 2 * ε ≤ dist y (f t)) : ∃ n, TauCeti.oscillationExit f ε n = t := by
+  obtain ⟨n, hle, hlt⟩ := hf.exists_mem_Ico_oscillationExit hε t
+  refine ⟨n, (eq_or_lt_of_le hle).resolve_right fun hlt' ↦ ?_⟩
+  rw [TauCeti.oscillationExit_succ] at hlt
+  -- The path stays within `ε` of its value at the last exit time, from this time until `t`.
+  obtain ⟨u, hu⟩ := WithTop.ne_top_iff_exists.1 hlt'.ne_top
+  have hut : u < t := WithTop.coe_lt_coe.1 (hu ▸ hlt')
+  have : Nonempty (Iio t) := ⟨u, hut⟩
+  have hleft : dist y (f (TauCeti.oscillationExit f ε n).untopA) ≤ ε := by
+    refine le_of_tendsto (hy.dist tendsto_const_nhds) ?_
+    filter_upwards [eventually_ge_atTop (⟨u, hut⟩ : Iio t)] with s hs
+    exact (TauCeti.dist_lt_of_lt_oscillationExitAfter hε (hu ▸ WithTop.coe_le_coe.2 hs)
+      ((WithTop.coe_lt_coe.2 s.property).trans hlt)).le
+  have hval := TauCeti.dist_lt_of_lt_oscillationExitAfter hε hle hlt
+  have := dist_triangle_right y (f t) (f (TauCeti.oscillationExit f ε n).untopA)
+  linarith
+
 /-- A time at which a càdlàg path jumps by at least `2ε` (`ε > 0`) is one of its iterated
 `ε`-oscillation exit times. -/
 theorem exists_oscillationExit_eq_of_two_mul_le_dist_leftLim (hf : IsCadlag f) {ε : ℝ}
     (hε : 0 < ε) {t : X} (ht : 2 * ε ≤ dist (f.leftLim t) (f t)) :
     ∃ n, TauCeti.oscillationExit f ε n = t := by
-  obtain ⟨n, hle, hlt⟩ := hf.exists_mem_Ico_oscillationExit hε t
-  refine ⟨n, (eq_or_lt_of_le hle).resolve_right fun hlt' ↦ ?_⟩
-  rw [TauCeti.oscillationExit_succ] at hlt
-  have hleft := TauCeti.dist_leftLim_lt_of_lt_oscillationExitAfter hlt' hlt
-  have hval := TauCeti.dist_lt_of_lt_oscillationExitAfter hε hle hlt
-  have := dist_triangle_right (f.leftLim t) (f t) (f (TauCeti.oscillationExit f ε n).untopA)
-  linarith
+  obtain ⟨f', hf', h⟩ := hf.exists_forall_tendsto_coe_Iio_atTop
+  rcases h t with h | h
+  · rw [h, dist_self] at ht
+    linarith
+  · exact hf.exists_oscillationExit_eq_of_two_mul_le_dist hε (hf' t) (h ▸ ht)
+
+/-- A time `t` at which a càdlàg path jumps, that is at which it does not converge to `f t` along
+the times strictly before `t`, is one of its iterated `1 / (k + 1)`-oscillation exit times for some
+`k`. -/
+theorem exists_oscillationExit_eq_of_not_tendsto (hf : IsCadlag f) {t : X}
+    (ht : ¬ Tendsto (fun s : Iio t ↦ f s) atTop (𝓝 (f t))) :
+    ∃ k n : ℕ, TauCeti.oscillationExit f (1 / (k + 1)) n = t := by
+  obtain ⟨f', hf', -⟩ := hf.exists_forall_tendsto_coe_Iio_atTop
+  have hpos : 0 < dist (f' t) (f t) := dist_nonneg.lt_of_ne' fun h ↦
+    ht ((Metric.inseparable_iff.2 h).nhds_eq ▸ hf' t)
+  obtain ⟨k, hk⟩ := exists_nat_one_div_lt (half_pos hpos)
+  exact ⟨k, hf.exists_oscillationExit_eq_of_two_mul_le_dist Nat.one_div_pos_of_nat (hf' t)
+    (by linarith)⟩
 
 /-- **Billingsley's partition lemma.** For `ε > 0` and every horizon `T`, a càdlàg path admits a
 partition `⊥ = p 0 < p 1 < ⋯ < p v = T` such that on each half-open interval `[p i, p (i + 1))`

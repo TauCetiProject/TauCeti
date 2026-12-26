@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Finance.SimpleStrategy.Basic
-public import TauCeti.Probability.Process.StoppingApproximation
+public import TauCeti.Probability.Process.Stopping.Approximation
 import TauCeti.Probability.Finance.SimpleStrategy.Associativity
 import TauCeti.Probability.Finance.SimpleStrategy.Refinement
 

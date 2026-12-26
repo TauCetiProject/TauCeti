@@ -11,7 +11,7 @@ public import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.MeasureTheory.Integral.StopLoss
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Martingale.OptionalSampling
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 import TauCeti.Probability.Process.StoppedValue
 
 /-!

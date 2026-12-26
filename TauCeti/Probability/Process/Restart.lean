@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.StoppedValue
-import TauCeti.Probability.Process.StoppingApproximation
+import TauCeti.Probability.Process.Stopping.Approximation
 import TauCeti.MeasureTheory.Integral.Indicator
 
 /-!

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.LocalProperty
-public import TauCeti.Probability.Process.Stopping
+public import TauCeti.Probability.Process.Stopping.Basic
 import TauCeti.Probability.Process.StopIndicator
 
 /-!

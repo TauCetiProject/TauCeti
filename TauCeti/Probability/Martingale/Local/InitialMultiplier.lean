@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.StopIndicator
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 
 /-!
 # Initial-measurable multipliers of local martingales

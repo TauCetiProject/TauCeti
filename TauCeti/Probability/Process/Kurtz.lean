@@ -12,7 +12,7 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Probability.Process.CadlagModulus
 import TauCeti.Probability.Process.OscillationExit
-import TauCeti.Probability.Process.StoppingApproximation
+import TauCeti.Probability.Process.Stopping.Approximation
 import TauCeti.Topology.Closure
 
 /-!

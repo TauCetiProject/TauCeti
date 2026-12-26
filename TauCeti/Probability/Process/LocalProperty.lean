@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 public import Mathlib.MeasureTheory.Measure.WithDensityFinite
 public import TauCeti.Probability.Process.Progressive
 public import TauCeti.Probability.Process.StopIndicator
-public import TauCeti.Probability.Process.Stopping
+public import TauCeti.Probability.Process.Stopping.Basic
 import TauCeti.Algebra.Notation.Indicator
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure

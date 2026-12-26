@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Process.Stopping
 public import TauCeti.MeasureTheory.Function.ConvexIndicator
 
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 
 /-!
 # A stopping time dominated by forward convex combinations of stopping times

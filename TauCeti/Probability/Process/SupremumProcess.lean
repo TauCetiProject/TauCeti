@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.Filtration.Progressive
-public import TauCeti.Probability.Process.Stopping
+public import TauCeti.Probability.Process.Stopping.Basic
 import TauCeti.Order.CompleteLattice.Basic
 import TauCeti.Probability.Process.Debut
 import TauCeti.Probability.Process.Progressive

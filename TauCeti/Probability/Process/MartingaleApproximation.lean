@@ -13,7 +13,7 @@ import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.Bochner.SymmDiff
 import TauCeti.Probability.Martingale.CountableStopping
 import TauCeti.Probability.Process.Filtration.RightCont
-import TauCeti.Probability.Process.StoppingApproximation
+import TauCeti.Probability.Process.Stopping.Approximation
 import TauCeti.Topology.Instances.NNRat
 
 /-!

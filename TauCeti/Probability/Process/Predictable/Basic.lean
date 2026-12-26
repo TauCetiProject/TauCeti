@@ -12,9 +12,11 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Order.Interval.Set.Prod
 public import TauCeti.Order.LeftStep
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Algebra.Notation.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
+import TauCeti.Topology.Order.LeftRightLim
 import TauCeti.Topology.Order.LeftStep
 
 /-!
@@ -44,7 +46,10 @@ approximate a strongly adapted process whose paths are left-continuous and take 
 are in a pseudometrizable space. The condition on covering times is void on a densely ordered index
 such as `ℝ≥0`, where left-continuous strongly adapted processes, and in particular continuous ones,
 are strongly predictable. This supplies predictability of continuous asset processes and hence of
-Borel functions of time and those assets.
+Borel functions of time and those assets. More generally, the step processes approximate the left
+values of a strongly adapted process, the limits of its paths along the times strictly before
+`t ≠ ⊥`. Completed at `⊥` by a value known at the initial time, they therefore form a strongly
+predictable process (`MeasureTheory.StronglyAdapted.isStronglyPredictable_of_tendsto_coe_Iio`).
 
 Predictable sets are measurable in the ambient time-product sigma-algebra. A sample-space
 map measurable at each time induces a measurable map of predictable sigma-algebras.
@@ -67,7 +72,7 @@ remains strongly predictable when extended by zero outside a measurable set of t
 
 `MeasureTheory.StronglyAdapted.isStronglyPredictable_comp_leftStep`, with its induction on the
 largest sampling time, and the approximation by left steps in
-`MeasureTheory.StronglyAdapted.isStronglyPredictable_of_isLeftContinuous_of_covBy` are adapted from
+`MeasureTheory.StronglyAdapted.isStronglyPredictable_of_tendsto_coe_Iio` are adapted from
 `StronglyAdapted.isStronglyPredictable_comp_leftStep` and
 `StronglyAdapted.isStronglyPredictable_of_leftContinuous` in the file
 `BrownianMotion/StochasticIntegral/Predictable.lean` of the
@@ -548,6 +553,35 @@ theorem isStronglyPredictable_comp_leftStep (hu : StronglyAdapted ℱ u) (s : Fi
 
 variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
 
+/-- The left values of a strongly adapted process form a predictable process: if `v t ω` is the
+limit of `u s ω` along the times `s` strictly before `t`, for every `t ≠ ⊥`, and `v ⊥` is known at
+the initial time, then `v` is predictable. The left value `v t ω` is the left limit of the path of
+`u` at `t`, or its value at the predecessor of `t` when there is one. -/
+theorem isStronglyPredictable_of_tendsto_coe_Iio [PseudoMetrizableSpace E] {v : ι → Ω → E}
+    (hu : StronglyAdapted ℱ u) (hv : StronglyMeasurable[ℱ ⊥] (v ⊥))
+    (huv : ∀ ω t, t ≠ ⊥ → Tendsto (fun s : Iio t ↦ u s ω) atTop (𝓝 (v t ω))) :
+    IsStronglyPredictable ℱ v := by
+  classical
+  obtain ⟨s, -, hs, hs'⟩ := exists_seq_finset_tendsto_leftStep ι
+  -- Approximate `v` by the samples of `u` along the left steps, except at the initial time.
+  let w (n : ℕ) : ι × Ω → E := (({⊥} : Set ι) ×ˢ univ).piecewise (fun p ↦ v ⊥ p.2)
+    (Function.uncurry fun t ↦ u ((s n).leftStep t))
+  have hw (n : ℕ) : StronglyMeasurable[ℱ.predictable] (w n) :=
+    .piecewise (measurableSet_predictable_singleton_bot_prod .univ)
+      (isStronglyPredictable_const_bot hv) (hu.isStronglyPredictable_comp_leftStep (s n))
+  refine stronglyMeasurable_of_tendsto atTop hw (tendsto_pi_nhds.2 fun ⟨t, ω⟩ ↦ ?_)
+  rcases eq_or_ne t ⊥ with rfl | ht
+  · simpa [w] using tendsto_const_nhds
+  have hstep : Tendsto (fun n ↦ (⟨(s n).leftStep t, Finset.leftStep_lt ht⟩ : Iio t)) atTop
+      atTop := by
+    by_cases hcov : ∃ p, p ⋖ t
+    · obtain ⟨p, hp⟩ := hcov
+      refine tendsto_atTop.2 fun a ↦ ?_
+      filter_upwards [hs p t hp] with n hn
+      exact Subtype.coe_le_coe.1 (hn ▸ hp.le_of_lt a.property)
+    · exact (tendsto_Iio_atTop (not_exists.1 hcov)).2 (hs' t ht (not_exists.1 hcov))
+  simpa [w, ht, Function.comp_def] using (huv ω t ht).comp hstep
+
 /-- A strongly adapted process whose sample paths are left-continuous and do not jump at the times
 that cover another time is predictable. The second condition is needed since left continuity says
 nothing at a time `t` covering `s`; it is void on a densely ordered index
@@ -556,10 +590,12 @@ says that the paths are constant. -/
 theorem isStronglyPredictable_of_isLeftContinuous_of_covBy [PseudoMetrizableSpace E]
     (hu : StronglyAdapted ℱ u) (hc : ∀ ω, IsLeftContinuous (fun t ↦ u t ω))
     (hcov : ∀ ω s t, s ⋖ t → u t ω = u s ω) : IsStronglyPredictable ℱ u := by
-  obtain ⟨s, -, hs, hs'⟩ := exists_seq_finset_tendsto_leftStep ι
-  exact stronglyMeasurable_of_tendsto atTop (fun n ↦ hu.isStronglyPredictable_comp_leftStep (s n))
-    (tendsto_pi_nhds.2 fun p ↦ (hc p.2 p.1).tendsto_comp_leftStep
-      (fun q ↦ hcov p.2 q p.1) (fun q ↦ hs q p.1) (hs' p.1))
+  refine hu.isStronglyPredictable_of_tendsto_coe_Iio (hu ⊥) fun ω t _ ↦ ?_
+  by_cases ht : Order.IsSuccPrelimit t
+  · exact (tendsto_comp_coe_Iio_atTop ht).2 (hc ω t)
+  · obtain ⟨p, hp⟩ := Order.not_isSuccPrelimit_iff.1 ht
+    rw [hcov ω p t hp]
+    exact hp.tendsto_comp_coe_Iio_atTop (u · ω)
 
 /-- A strongly adapted process whose sample paths are almost surely left-continuous without jumps at
 the times that cover another time has a predictable indistinguishable version on the same raw

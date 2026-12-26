@@ -10,7 +10,7 @@ public import Mathlib.Probability.Process.HittingTime
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Integral.Indicator
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 import TauCeti.Topology.Order.LeftRight
 
 /-!

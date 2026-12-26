@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Probability.Martingale.Convergence
 import TauCeti.Probability.Martingale.CountableStopping
 import TauCeti.Probability.Martingale.MaximalInequality.FirstCrossing
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 
 /-!
 # The Itô–Nisio theorem for martingales

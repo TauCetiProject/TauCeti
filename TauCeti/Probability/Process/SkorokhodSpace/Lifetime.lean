@@ -11,7 +11,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Filtration
 
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Countable
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 import TauCeti.Topology.Order.LeftRight
 
 /-!

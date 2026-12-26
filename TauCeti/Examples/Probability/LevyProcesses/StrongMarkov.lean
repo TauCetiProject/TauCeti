@@ -12,7 +12,7 @@ import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.LevyProcesses.Poisson.Basic
 import TauCeti.Probability.Process.Filtration.Natural
 import TauCeti.Probability.Process.Poisson.Existence
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.Stopping.Basic
 
 /-!
 # Examples: the strong Markov property of Lévy processes

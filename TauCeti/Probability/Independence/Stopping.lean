@@ -12,7 +12,7 @@ public import Mathlib.Topology.Order.Cadlag
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Process.StoppedValue
-import TauCeti.Probability.Process.StoppingApproximation
+import TauCeti.Probability.Process.Stopping.Approximation
 
 /-!
 # Law and independence of processes sampled at a stopping time
