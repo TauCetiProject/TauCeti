@@ -57,8 +57,8 @@ finite-dimensional space, it is then bijective.
 ## References
 
 * [F. Diamond and J. Shurman, *A first course in modular forms*][diamondshurman2005], §4.2 and
-  §4.6, where the weight-two Eisenstein space of `Γ(N)` is constructed by Hecke's trick and its
-  dimension is obtained from the dimension formulas instead.
+  §4.6, where the weight-two Eisenstein space of `Γ(N)` is constructed from the values of `℘` at
+  the `N`-division points and its dimension is obtained from the dimension formulas instead.
 -/
 
 public noncomputable section
