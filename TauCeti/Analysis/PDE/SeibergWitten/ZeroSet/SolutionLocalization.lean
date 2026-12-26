@@ -531,7 +531,7 @@ private theorem div_four_mul_abs_one_sub_sub_le {a b K r : ℝ} (hr : 0 < r) (hb
   calc r / 4 * |1 - a - b| ≤ r / 4 * (max (1 - a) 0 + K / r) := by gcongr
     _ = r / 4 * max (1 - a) 0 + K / 4 := by field_simp
 
-include hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hF hη hβ hup hasd hσ₀ hmass in
+include hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hF hη hβ hup hasd hmass in
 /-- **Taubes's quadratic bound on the defect energy for solutions, uniformly over a family.** Let
 `e` be a positively oriented unitary frame of `V`, `J e₀ = e₁` and `J e₂ = e₃`, and let `u₀ = w 0`
 and `u₁ = w 1` be unit spinors of the canonical line and of its complement. Let `(b i, ∑ⱼ αᵢⱼ wⱼ)`,
@@ -555,11 +555,9 @@ theorem exists_forall_defectMeasure_closedBall_le_of_cliffordProjection_eq_zero
       defectMeasure μ (r i) (α i 0) (α i 1) (closedBall x σ) ≤ ENNReal.ofReal (C' * σ ^ 2) := by
   obtain ⟨H, hH⟩ := hη
   obtain ⟨M, hM⟩ := hmass
-  have hC₀ : 0 ≤ max C 0 := le_max_right _ _
   -- The flat chart is a Darboux chart whose unitary coframe is the identity.
   obtain ⟨C', hC', hbound⟩ := exists_forall_measure_closedBall_le_of_frame (μ := μ) h₀ h₂₃ hQ hkl
-    he hρ h₂ (K := 3 * max C 0) (H := max H 0) (L := 0) (M := max M 0) hC₀
-    (by positivity : 0 < 2 * σ₀) hc₀
+    he hρ h₂ (K := 3 * max C 0) (C := C) (H := H) (L := 0) (R := 2 * σ₀) (M := M) hc₀
   refine ⟨C', hC', fun i hi x σ hσ hσσ₀ ↦ ?_⟩
   have hR : 2 * σ₀ / 2 = σ₀ := by ring
   have hn₀ (y : V) : ‖α i 0 y • w 0‖ = ‖α i 0 y‖ := by rw [norm_smul, hw₁, mul_one]
@@ -580,20 +578,16 @@ theorem exists_forall_defectMeasure_closedBall_le_of_cliffordProjection_eq_zero
     (fun y _ ↦ by simp [hw]) (fun y _ ↦ by simp [hw'])
     (fun y _ ↦ by simpa only [hn₀, hn₁] using (hφβ y).1)
     (fun y _ ↦ by simpa only [hn₀, hn₁] using (hφβ y).2)
-    (fun y _ ↦ (hH i y).trans (le_max_left _ _))
+    (fun y _ ↦ hH i y)
     (fun y _ ↦ by simpa [Fin.sum_univ_two] using hF i y)
     (fun y _ ↦ by
       rw [hn₀, Pi.neg_apply]
-      refine (hasd i y).trans ?_
-      have : 0 ≤ max (1 - ‖α i 0 y‖ ^ 2) 0 := le_max_right _ _
-      gcongr <;> exact le_max_left _ _)
-    (by
-      simpa only [hR, defectMeasure_def, hn₀, hn₁] using
-        (hM i x).trans (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
+      exact hasd i y)
+    (by simpa only [hR, defectMeasure_def, hn₀, hn₁] using hM i x)
     σ hσ (by rwa [hR])
   simpa only [defectMeasure_def, hn₀, hn₁] using key
 
-include hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hr hb hα hF hη hβ hgrad hup hasd hσ₀ hmass in
+include hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hr hb hα hF hη hβ hgrad hup hasd hmass in
 /-- Taubes's coarse bounds and the quadratic bound on the defect energy, for the members at
 parameters `r i ≥ 1` and with one enlarged constant `C'`: the hypotheses of
 `exists_forall_exists_eq_zero_dist_le_mul_of_norm_sq_le_of_cliffordProjection_eq_zero` at the
@@ -609,7 +603,7 @@ private theorem exists_coarse_bounds_and_defectMeasure_closedBall_le
         defectMeasure μ (r i) (α i 0) (α i 1) (closedBall x σ) ≤
           ENNReal.ofReal (C' * σ ^ 2)) := by
   obtain ⟨C'', -, hdef⟩ := exists_forall_defectMeasure_closedBall_le_of_cliffordProjection_eq_zero
-    hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hF hη hβ hup hasd hσ₀ hmass
+    hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hF hη hβ hup hasd hmass
     (fun i ↦ (hb i).of_le (by simp)) (fun i j ↦ (hα i j).continuous) one_pos
   have hC : C ≤ max C C'' := le_max_left _ _
   have hr₀ (i : I) : 0 < r i := pos_of_sq_mul_eq (hr i)
@@ -641,7 +635,7 @@ theorem exists_forall_exists_eq_zero_dist_le_mul_of_norm_sq_le_of_defectMeasure_
     ∃ K r₀, 0 < K ∧ ∀ i, r₀ ≤ r i → ∀ x, ‖α i 0 x‖ ^ 2 ≤ σ →
       ∃ z, α i 0 z = 0 ∧ dist x z ≤ K * h i := by
   obtain ⟨C', hβ', hgrad', hup', hdef⟩ := exists_coarse_bounds_and_defectMeasure_closedBall_le
-    hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hr hb hα hF hη hβ hgrad hup hasd hσ₀ hmass
+    hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hr hb hα hF hη hβ hgrad hup hasd hmass
   -- The members with `r i ≥ 1` satisfy the quadratic bound on the defect energy.
   obtain ⟨K, r₀, hK, hloc⟩ :=
     exists_forall_exists_eq_zero_dist_le_mul_of_norm_sq_le_of_cliffordProjection_eq_zero hkl he h₀
@@ -665,7 +659,7 @@ theorem exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_defectMeasure_le
       (∀ z, α i 0 z = 0 → R ≤ dist x z) →
       max (1 - ‖α i 0 x‖ ^ 2) 0 ≤ D / r i + D * Real.exp (-(c * R / h i)) := by
   obtain ⟨C', hβ', hgrad', hup', hdef⟩ := exists_coarse_bounds_and_defectMeasure_closedBall_le
-    hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hr hb hα hF hη hβ hgrad hup hasd hσ₀ hmass
+    hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hr hb hα hF hη hβ hgrad hup hasd hmass
   -- The members with `r i ≥ 1` satisfy the quadratic bound on the defect energy.
   obtain ⟨D, c, r₀, hD₀, hc, hoff⟩ :=
     exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_cliffordProjection_eq_zero hkl he h₀

@@ -260,7 +260,7 @@ theorem exists_measure_closedBall_le_mul_one_add_mul_deriv_add_of_frame {K C H L
 /-! ### Quadratic bounds for the defect energy in a Darboux chart -/
 
 /-- **Quadratic lower bound for the defect energy where `α` is small, in a Darboux chart.** Fix
-constants `K, H, L`, `C ≥ 0`, a radius `R > 0` and a threshold `s₀ < 1`. There are constants
+constants `K, C, H, L`, a radius `R > 0` and a threshold `s₀ < 1`. There are constants
 `c₀, c, ρ₀ > 0` with the following property. Let `r ≥ 1` with `8 K ≤ (1 - s₀) r`, and let `x₀` be a
 point with `|α(x₀)|² ≤ s₀`, for instance a zero of `α` (`s₀ = 0`). On the ball
 `ball x₀ R` of a Darboux chart centred at `x₀`, let the fields `F`, `G`, `S`, `φ`, `β`, `η`
@@ -271,7 +271,7 @@ covariant derivative for the connection form `b` satisfy Taubes's gradient bound
 `|∇_a α|² ≤ K r w₊ + K`, measured in the chart. Then the defect energy `ν = δ dμ`,
 `δ = (r / 4) |1 - |φ|² - |β|²|`, satisfies `ν(B_σ) ≥ c σ²` for every `c₀ / √r ≤ σ ≤ ρ₀`. -/
 theorem exists_forall_ofReal_mul_sq_le_measure_closedBall_of_frame {K C H L R s₀ : ℝ}
-    (hC : 0 ≤ C) (hR : 0 < R) (hs₀ : s₀ < 1) :
+    (hR : 0 < R) (hs₀ : s₀ < 1) :
     ∃ c₀ > 0, ∃ c > 0, ∃ ρ₀ > 0, ∀ r, 1 ≤ r → 8 * K ≤ (1 - s₀) * r →
       ∀ (F G : E → E [⋀^Fin 2]→L[ℝ] ℝ) (S : E → E →L[ℝ] E) (φ β : E → positiveHalfSpinors o ρ)
         (α : E → ℂ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (η : E → ⋀[ℝ]^2 E) (x₀ : E),
@@ -306,17 +306,18 @@ theorem exists_forall_ofReal_mul_sq_le_measure_closedBall_of_frame {K C H L R s�
     linarith
   obtain ⟨C', hC', K', hK', hmono⟩ :=
     exists_measure_closedBall_le_mul_one_add_mul_deriv_add_of_frame (μ := μ) (K := K) (H := H)
-      (L := L) (R := R) h₀ h₂₃ hQ hkl he hρ h₂ hC
+      (L := L) (R := R) h₀ h₂₃ hQ hkl he hρ h₂ (abs_nonneg C)
   obtain ⟨c₀, hc₀, c, hc, ρ₀, hρ₀, hdens⟩ :=
     exists_forall_ofReal_mul_sq_le_withDensity_closedBall_of_norm_sq_le
-      (G := positiveHalfSpinors o ρ) (F := positiveHalfSpinors o ρ) (μ := μ) Fact.out hK hC' hC hK'
-      hR hs₀
+      (G := positiveHalfSpinors o ρ) (F := positiveHalfSpinors o ρ) (μ := μ) Fact.out hK hC'
+      (abs_nonneg C) hK' hR hs₀
   refine ⟨c₀, hc₀, c, hc, ρ₀, hρ₀, fun r hr hrK F G S φ β α b η x₀ hF hdF hFG hSω hS hφc hβc hα
     hφα hφ hβ hφβ hβK hgrad hη hGeq hGm hx₀ ↦ hdens r hr hrK φ β α b x₀ hφc hβc hα hφα hφβ hβK
-      hgrad (hmono r hr F G S φ β η x₀ hF hdF hFG hSω hS hφc hβc hφ hβ hφβ hβK hη hGeq hGm) hx₀⟩
+      hgrad (hmono r hr F G S φ β η x₀ hF hdF hFG hSω hS hφc hβc hφ hβ hφβ hβK hη hGeq
+        fun x hx ↦ (hGm x hx).trans (by gcongr <;> exact le_abs_self C)) hx₀⟩
 
 /-- **Quadratic upper bound for the defect energy in a Darboux chart.** Fix constants
-`K, H, L, M`, `C ≥ 0`, a radius `R > 0` and a scale `c₀ > 0`. There is a constant `C'' > 0` with the
+`K, C, H, L, M`, a radius `R` and a scale `c₀ > 0`. There is a constant `C'' > 0` with the
 following property. Let `r ≥ 1` and let the fields `F`, `G`, `S`, `φ`, `β`, `η` satisfy the
 hypotheses of
 `TauCeti.SeibergWitten.exists_measure_closedBall_le_mul_one_add_mul_deriv_add_of_frame` on the
@@ -326,7 +327,7 @@ ball `ball c R` of a Darboux chart centred at `c`. If the defect energy `ν = δ
 (`TauCeti.SeibergWitten.exists_forall_ofReal_mul_sq_le_measure_closedBall_of_frame`), the centre
 need not be a point where `α` is small. -/
 theorem exists_forall_measure_closedBall_le_of_frame {K C H L R M c₀ : ℝ}
-    (hC : 0 ≤ C) (hR : 0 < R) (hc₀ : 0 < c₀) :
+    (hc₀ : 0 < c₀) :
     ∃ C'' > 0, ∀ r, 1 ≤ r →
       ∀ (F G : E → E [⋀^Fin 2]→L[ℝ] ℝ) (S : E → E →L[ℝ] E) (φ β : E → positiveHalfSpinors o ρ)
         (η : E → ⋀[ℝ]^2 E) (c : E),
@@ -351,25 +352,31 @@ theorem exists_forall_measure_closedBall_le_of_frame {K C H L R M c₀ : ℝ}
       ∀ σ, c₀ / √r ≤ σ → σ ≤ R / 2 →
         (μ.withDensity fun x ↦ ENNReal.ofReal (r / 4 * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2|))
           (closedBall c σ) ≤ ENNReal.ofReal (C'' * σ ^ 2) := by
+  rcases le_or_gt R 0 with hR | hR
+  · -- For `R ≤ 0` there is no radius between `c₀ / √r > 0` and `R / 2`.
+    refine ⟨1, one_pos, fun r hr F G S φ β η c _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ σ hσ hσR ↦
+      absurd (hσ.trans hσR) (not_le.2 ?_)⟩
+    have : 0 < c₀ / √r := by positivity
+    linarith
   obtain ⟨C', hC', K', hK', hmono⟩ :=
     exists_measure_closedBall_le_mul_one_add_mul_deriv_add_of_frame (μ := μ) (K := K) (H := H)
-      (L := L) (R := R) h₀ h₂₃ hQ hkl he hρ h₂ hC
+      (L := L) (R := R) h₀ h₂₃ hQ hkl he hρ h₂ (abs_nonneg C)
   obtain ⟨C'', hC'', hbound⟩ :=
-    TauCeti.exists_forall_measure_closedBall_le_of_ae_le (X := E) hC' hC hK' (abs_nonneg M) hc₀
-      (half_pos hR)
+    TauCeti.exists_forall_measure_closedBall_le_of_ae_le (X := E) hC' (abs_nonneg C) hK'
+      (abs_nonneg M) hc₀ (half_pos hR)
   refine ⟨C'', hC'', fun r hr F G S φ β η c hF hdF hFG hSω hS hφc hβc hφ hβ hφβ hβK hη hGeq hGm
     hνM σ hσ hσR ↦ hbound r hr _ c
       (hνM.trans (ENNReal.ofReal_le_ofReal (le_abs_self M)))
       (Filter.Eventually.of_forall fun s hs ↦ ?_) σ hσ hσR⟩
   have hs0 : 0 < s := (by positivity : 0 ≤ c₀ / √r).trans_lt hs.1
-  exact hmono r hr F G S φ β η c hF hdF hFG hSω hS hφc hβc hφ hβ hφβ hβK hη hGeq hGm s
+  exact hmono r hr F G S φ β η c hF hdF hFG hSω hS hφc hβc hφ hβ hφβ hβK hη hGeq
+    (fun x hx ↦ (hGm x hx).trans (by gcongr <;> exact le_abs_self C)) s
     ⟨hs0, hs.2.trans (half_lt_self hR)⟩
 
 /-! ### Quadratic bounds and the covering of the set where `α` is small on a metric space -/
 
 /-- **Quadratic lower bound for the defect energy where `α` is small, on a metric space.** Fix
-constants `K, H, L`, `C ≥ 0`, a radius `R > 0`, a threshold `s₀ < 1` and a constant `Λ > 0`. There
-are constants
+constants `K, C, H, L`, `Λ`, a radius `R > 0` and a threshold `s₀ < 1`. There are constants
 `c₀, c, ρ₀ > 0` with the following property. Let `X` be a metric space with a measure `μX`, for
 instance a symplectic four-manifold with a distance and its defect energy measure, and let `z` be a
 point of `X`. Let `e : X → E` be a Darboux chart on a set `s`, whose inverse is `Λ`-Lipschitz at
@@ -382,8 +389,8 @@ chart,
 `ball (e z) R`: `ν t ≤ μX (s ∩ e ⁻¹' t)` for measurable `t ⊆ ball (e z) R`. Then
 `μX (closedBall z ρ) ≥ c ρ²` for every `c₀ / √r ≤ ρ ≤ ρ₀`, for the balls of `X`. -/
 theorem exists_forall_ofReal_mul_sq_le_measure_closedBall_of_frame_of_dist_le {X : Type*}
-    [PseudoMetricSpace X] [MeasurableSpace X] {K C H L R s₀ Λ : ℝ} (hC : 0 ≤ C)
-    (hR : 0 < R) (hs₀ : s₀ < 1) (hΛ : 0 < Λ) :
+    [PseudoMetricSpace X] [MeasurableSpace X] {K C H L R s₀ Λ : ℝ} (hR : 0 < R)
+    (hs₀ : s₀ < 1) :
     ∃ c₀ > 0, ∃ c > 0, ∃ ρ₀ > 0, ∀ r, 1 ≤ r → 8 * K ≤ (1 - s₀) * r →
       ∀ (μX : Measure X) (e : X → E) (s : Set X) (F G : E → E [⋀^Fin 2]→L[ℝ] ℝ)
         (S : E → E →L[ℝ] E) (φ β : E → positiveHalfSpinors o ρ) (α : E → ℂ)
@@ -415,20 +422,25 @@ theorem exists_forall_ofReal_mul_sq_le_measure_closedBall_of_frame_of_dist_le {X
       ∀ ρ, c₀ / √r ≤ ρ → ρ ≤ ρ₀ → ENNReal.ofReal (c * ρ ^ 2) ≤ μX (closedBall z ρ) := by
   obtain ⟨c₀, hc₀, c, hc, ρ₀, hρ₀, hdens⟩ :=
     exists_forall_ofReal_mul_sq_le_measure_closedBall_of_frame (μ := μ) (K := K) (H := H)
-      (L := L) h₀ h₂₃ hQ hkl he hρ h₂ hC hR hs₀
+      (L := L) h₀ h₂₃ hQ hkl he hρ h₂ hR hs₀
   -- In the chart the lower bound holds up to the radius `min ρ₀ (R / 2) < R`; the inverse of
-  -- the chart rescales the radii by `Λ` and the constant by `Λ⁻²`.
-  refine ⟨Λ * c₀, by positivity, c / Λ ^ 2, by positivity, Λ * min ρ₀ (R / 2), by positivity,
+  -- the chart is `Λ'`-Lipschitz for `Λ' = max Λ 1 > 0`, and rescales the radii by `Λ'` and the
+  -- constant by `Λ'⁻²`.
+  have hΛ : 0 < max Λ 1 := by positivity
+  refine ⟨max Λ 1 * c₀, by positivity, c / max Λ 1 ^ 2, by positivity,
+    max Λ 1 * min ρ₀ (R / 2), by positivity,
     fun r hr hrK μX e s F G S φ β α b η z hdist hν hF hdF hFG hSω hS hφc hβc hα hφα hφ hβ hφβ hβK
       hgrad hη hGeq hGm hx₀ σ hσ hσρ₀ ↦ ?_⟩
-  refine ofReal_div_mul_pow_le_measure_closedBall_of_dist_le_mul_dist_apply hdist hν hΛ
+  refine ofReal_div_mul_pow_le_measure_closedBall_of_dist_le_mul_dist_apply
+    (fun y hy hye ↦ (hdist y hy hye).trans
+      (mul_le_mul_of_nonneg_right (le_max_left Λ 1) dist_nonneg)) hν hΛ
     ((min_le_right _ _).trans_lt (half_lt_self hR)) (fun τ hτ hτb ↦ hdens r hr hrK F G S φ β α b η
       (e z) hF hdF hFG hSω hS hφc hβc hα hφα hφ hβ hφβ hβK hgrad hη hGeq hGm hx₀ τ hτ
         (hτb.trans (min_le_left _ _))) ?_ hσρ₀
   rwa [← mul_div_assoc]
 
 /-- **Quadratic upper bound for the defect energy, on a metric space.** Fix constants
-`K, H, L, M`, `C ≥ 0`, radii `R > 0` and `R₁`, a scale `c₀ > 0` and a constant `Λ > 0`. There is a
+`K, C, H, L, M`, radii `R` and `R₁`, a scale `c₀ > 0` and a constant `Λ > 0`. There is a
 constant `C'' > 0` with the following property. Let `X` be a metric space with a measure `μX` and
 let `z` be a point of `X`. Let `e : X → E` be a Darboux chart on a set `s` containing the closed
 ball of radius `R₁` about `z`, which is `Λ`-Lipschitz at `z` on that ball:
@@ -442,8 +454,8 @@ the balls of `X`. Unlike the lower bound
 (`TauCeti.SeibergWitten.exists_forall_ofReal_mul_sq_le_measure_closedBall_of_frame_of_dist_le`),
 the centre need not be a point where `α` is small. -/
 theorem exists_forall_measure_closedBall_le_of_frame_of_dist_apply_le {X : Type*}
-    [PseudoMetricSpace X] [MeasurableSpace X] {K C H L R R₁ M c₀ Λ : ℝ} (hC : 0 ≤ C)
-    (hR : 0 < R) (hc₀ : 0 < c₀) (hΛ : 0 < Λ) :
+    [PseudoMetricSpace X] [MeasurableSpace X] {K C H L R R₁ M c₀ Λ : ℝ}
+    (hc₀ : 0 < c₀) (hΛ : 0 < Λ) :
     ∃ C'' > 0, ∀ r, 1 ≤ r →
       ∀ (μX : Measure X) (e : X → E) (s : Set X) (F G : E → E [⋀^Fin 2]→L[ℝ] ℝ)
         (S : E → E →L[ℝ] E) (φ β : E → positiveHalfSpinors o ρ) (η : E → ⋀[ℝ]^2 E) (z : X),
@@ -474,17 +486,18 @@ theorem exists_forall_measure_closedBall_le_of_frame_of_dist_apply_le {X : Type*
   -- and the constant by `Λ²`.
   obtain ⟨C'', hC'', hbound⟩ :=
     exists_forall_measure_closedBall_le_of_frame (μ := μ) (K := K) (H := H) (L := L)
-      (M := M) h₀ h₂₃ hQ hkl he hρ h₂ hC hR (mul_pos hΛ hc₀)
+      (M := M) h₀ h₂₃ hQ hkl he hρ h₂ (mul_pos hΛ hc₀)
   refine ⟨C'' * Λ ^ 2, by positivity, fun r hr μX e s F G S φ β η z hs hdist hν hF hdF hFG hSω hS
     hφc hβc hφ hβ hφβ hβK hη hGeq hGm hνM σ hσR₁ hσ hσR ↦ ?_⟩
+  have : 0 < Λ * σ := mul_pos hΛ ((by positivity : 0 < c₀ / √r).trans_le hσ)
   refine measure_closedBall_le_ofReal_mul_mul_pow_of_dist_apply_le_mul_dist hs hdist hν hΛ.le
-    (half_lt_self hR) (fun τ hτ hτR ↦ hbound r hr F G S φ β η (e z) hF hdF hFG hSω hS hφc hβc hφ
-      hβ hφβ hβK hη hGeq hGm hνM τ hτ hτR) hσR₁ ?_ hσR
+    (half_lt_self (by linarith)) (fun τ hτ hτR ↦ hbound r hr F G S φ β η (e z) hF hdF hFG hSω hS
+      hφc hβc hφ hβ hφβ hβK hη hGeq hGm hνM τ hτ hτR) hσR₁ ?_ hσR
   rw [mul_div_assoc]
   exact mul_le_mul_of_nonneg_left hσ hΛ.le
 
-/-- **Covering the set where `α` is small, on a metric space.** Fix constants `K, H, L`, `C ≥ 0`, a
-radius `R > 0`, a threshold `s₀ < 1` and a constant `Λ > 0`. There are constants `c₀, c, ρ₀ > 0`
+/-- **Covering the set where `α` is small, on a metric space.** Fix constants `K, C, H, L`, `Λ`, a
+radius `R > 0` and a threshold `s₀ < 1`. There are constants `c₀, c, ρ₀ > 0`
 with the following property. Let `X` be a metric space with a measure `μX`, for instance a
 symplectic four-manifold with a distance and its defect energy measure, and let `Z ⊆ X` be a set
 of points where `|α|² ≤ s₀`, such as zeros of `α` (`s₀ = 0`): about each `z ∈ Z`
@@ -497,8 +510,8 @@ as `r ≥ 1`, `8 K ≤ (1 - s₀) r` and `r ≥ (2 c₀ / σ)²`, the set `Z` is
 `4 μX(Z_{σ/2}) / (c σ²)` closed balls of `X` of radius `σ` centred in `Z`, where `Z_{σ/2}` is the
 closed `σ / 2`-thickening of `Z`. -/
 theorem exists_forall_coveringNumber_le_of_frame {X : Type*} [PseudoMetricSpace X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] {K C H L R s₀ Λ : ℝ} (hC : 0 ≤ C)
-    (hR : 0 < R) (hs₀ : s₀ < 1) (hΛ : 0 < Λ) :
+    [MeasurableSpace X] [OpensMeasurableSpace X] {K C H L R s₀ Λ : ℝ} (hR : 0 < R)
+    (hs₀ : s₀ < 1) :
     ∃ c₀ > 0, ∃ c > 0, ∃ ρ₀ > 0, ∀ r, 1 ≤ r → 8 * K ≤ (1 - s₀) * r →
       ∀ (μX : Measure X) (Z : Set X),
       (∀ z ∈ Z, ∃ (e : X → E) (s : Set X) (F G : E → E [⋀^Fin 2]→L[ℝ] ℝ) (S : E → E →L[ℝ] E)
@@ -533,7 +546,7 @@ theorem exists_forall_coveringNumber_le_of_frame {X : Type*} [PseudoMetricSpace 
           ENNReal.ofReal (4 / (c * σ ^ 2)) * μX (cthickening (σ / 2) Z) := by
   obtain ⟨c₀, hc₀, c, hc, ρ₀, hρ₀, hdens⟩ :=
     exists_forall_ofReal_mul_sq_le_measure_closedBall_of_frame_of_dist_le (μ := μ) (X := X) (K := K)
-      (H := H) (L := L) h₀ h₂₃ hQ hkl he hρ h₂ hC hR hs₀ hΛ
+      (H := H) (L := L) h₀ h₂₃ hQ hkl he hρ h₂ hR hs₀
   refine ⟨c₀, hc₀, c, hc, ρ₀, hρ₀, fun r hr hrK μX Z hZ σ hσ hσρ₀ hrσ ↦
     TauCeti.coveringNumber_le_of_mul_sq_le_measure_closedBall_of_sq_le hc (fun z hz ↦ ?_) hσ
       hσρ₀ hrσ⟩
