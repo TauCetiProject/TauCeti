@@ -142,14 +142,17 @@ through such a `z` has norm at least `(‖z‖ + s) / 2`
 
 The difference of the real parts of two points is at most their distance
 (`Complex.re_sub_re_le_dist`), their squared distance is the sum of the squares of the differences
-of their real and imaginary parts (`Complex.sq_dist_eq_re_im`), which gives the equation of a circle
-in real coordinates (`Complex.mem_sphere_iff_re_im`; in terms of `z` and `conj z` it is
-`Complex.mem_sphere_iff_mul_conj`, and `Complex.mem_affineSpan_pair_iff` parametrizes the line
-through two points), and if the distance is at most the difference of the real parts then the
-imaginary parts agree
+of their real and imaginary parts (`Complex.sq_dist_eq_re_im`), and if the distance is at most the
+difference of the real parts then the imaginary parts agree
 (`Complex.im_eq_im_of_dist_le_re_sub_re`). A closed disc `closedBall c R` with `θ + R < c.re`,
 and an open disc `ball c R` with `θ + R ≤ c.re`, lie in the open half-plane `{z | θ < z.re}`
 (`Complex.closedBall_subset_setOfPred_lt_re`, `Complex.ball_subset_setOfPred_lt_re`).
+
+For `0 ≤ r`, the circle of centre `c` and radius `r` has the equation
+`(z.re - c.re) ^ 2 + (z.im - c.im) ^ 2 = r ^ 2` in real coordinates
+(`Complex.mem_sphere_iff_re_im`) and the equation `(z - c) * conj (z - c) = r ^ 2` in terms of `z`
+and its conjugate (`Complex.mem_sphere_iff_mul_conj`). The points of the line through `a` and `b`
+are the `a + r * (b - a)` with `r` real (`Complex.mem_affineSpan_pair_iff`).
 
 On the closed right half-plane `0 ≤ z.re`, `1 + z` has real part and norm at least `1`
 (`Complex.one_le_re_one_add`, `Complex.one_le_norm_one_add`). More generally, on the closed
