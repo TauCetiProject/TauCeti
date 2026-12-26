@@ -10,9 +10,10 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Integral
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.QuotientMap
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
+import TauCeti.AlgebraicGeometry.Morphisms.UnderlyingMap
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
 
@@ -50,7 +51,14 @@ linearly reductive over a field `k` and `A` finitely generated over `k`, finite 
 reductive over a field, the projection is surjective
 (`TauCeti.ComoduleAlgebra.AffineQuotient.surjective_projection_of_isLinearlyReductive`); the
 images of closed stable subsets and the lifting of algebraically closed points are in
-`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal`.
+`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Stable.Ideal`.
+
+For a linearly reductive group over a field, the projection is also universally submersive: after
+every base change `T ⟶ X // G`, for an arbitrary scheme `T`, the map from `X ×_{X // G} T` to `T` is
+a topological quotient map. The scheme `X` can be nonreduced and reducible, and it need not be of
+finite type. Linear reductivity cannot be omitted. For the additive group acting on `SL₂` by
+translations by unipotent upper triangular matrices, the affine quotient is `𝔸²`, and the image of
+`SL₂` misses the origin.
 
 The construction and the proof of the universal property follow the affine invariant quotient of
 a ring by a monoid action, `TauCeti.AffineInvariantQuotient` in
@@ -74,6 +82,8 @@ a ring by a monoid action, `TauCeti.AffineInvariantQuotient` in
   target.
 * `TauCeti.ComoduleAlgebra.AffineQuotient.existsUnique_desc`: the affine-target universal
   property.
+* `TauCeti.ComoduleAlgebra.AffineQuotient.universally_isQuotientMap_projection`: for a linearly
+  reductive group over a field, the quotient morphism is universally submersive.
 * `TauCeti.ComoduleAlgebra.AffineQuotient.map` sends an equivariant `φ : A →ₐ[R] B` to a morphism
   `Spec B^{co H} ⟶ Spec A^{co H}`. It commutes with the projections (`projection_map`) and is
   contravariantly functorial (`map_id` and `map_comp`).
@@ -309,6 +319,15 @@ theorem surjective_projection_of_isLinearlyReductive
     (hH : Coalgebra.IsLinearlyReductive.{v, u, v} k H) : Surjective (projection k H A) := by
   rw [projection_def]
   exact ⟨comap_surjective_coinvariants hH⟩
+
+/-- **The affine quotient by a linearly reductive group is universally submersive**: every base
+change of the quotient morphism `X ⟶ X // G` is a quotient map of topological spaces. -/
+theorem universally_isQuotientMap_projection
+    (hH : Coalgebra.IsLinearlyReductive.{v, u, v} k H) :
+    (topologically @Topology.IsQuotientMap).universally (projection k H A) := by
+  rw [projection_def]
+  exact universally_isQuotientMap_specAlgebraMap fun B _ _ ↦
+    isQuotientMap_comap_algebraMap_baseChange B hH
 
 section OverBase
 

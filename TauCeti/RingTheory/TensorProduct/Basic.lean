@@ -40,6 +40,12 @@ For any `A ⊗[R] B`-algebra `Q` forming scalar towers with both `A` and `B`,
 The algebra `A ⊗[R] B` is the tensor product of `A` and `B` through the products
 `(a ⊗ 1) * (1 ⊗ b)`, in the sense of Mathlib's `IsTensorProduct`
 (`TauCeti.Algebra.TensorProduct.isTensorProduct_mul_includeLeft_includeRight`).
+
+The ring homomorphism `a ↦ a ⊗ₜ 1` has three forms in Mathlib. The lemmas
+`TauCeti.Algebra.TensorProduct.toRingHom_includeLeft` and
+`TauCeti.Algebra.TensorProduct.algebraMap_eq_includeLeftRingHom` rewrite the underlying ring
+homomorphism of `includeLeft` and the structure map of `A ⊗[R] B` over `A` to
+`includeLeftRingHom`.
 -/
 
 public section
@@ -192,5 +198,21 @@ theorem isTensorProduct_mul_includeLeft_includeRight (R A B : Type*) [CommSemiri
       (_root_.Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] B).toLinearMap
       (_root_.Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B).toLinearMap) :=
   .of_equiv (.refl R _) fun a b ↦ by simp
+
+/-- The ring homomorphism underlying the algebra homomorphism `includeLeft` is
+`includeLeftRingHom`. -/
+theorem toRingHom_includeLeft {R S A B : Type*} [CommSemiring R] [CommSemiring S] [Semiring A]
+    [Semiring B] [Algebra R A] [Algebra R B] [Algebra S A] [SMulCommClass R S A] :
+    ((_root_.Algebra.TensorProduct.includeLeft : A →ₐ[S] A ⊗[R] B) : A →+* A ⊗[R] B) =
+      _root_.Algebra.TensorProduct.includeLeftRingHom :=
+  RingHom.ext fun a ↦ by
+    rw [RingHom.coe_coe, _root_.Algebra.TensorProduct.includeLeft_apply,
+      _root_.Algebra.TensorProduct.includeLeftRingHom_apply]
+
+/-- The structure map of `A ⊗[R] B` as an `A`-algebra is `includeLeftRingHom`. -/
+theorem algebraMap_eq_includeLeftRingHom {R A B : Type*} [CommSemiring R] [CommSemiring A]
+    [Semiring B] [Algebra R A] [Algebra R B] :
+    algebraMap A (A ⊗[R] B) = _root_.Algebra.TensorProduct.includeLeftRingHom := by
+  rw [_root_.Algebra.TensorProduct.algebraMap_def, _root_.Algebra.algebraMap_self, RingHom.comp_id]
 
 end TauCeti.Algebra.TensorProduct
