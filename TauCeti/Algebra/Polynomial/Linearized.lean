@@ -6,6 +6,7 @@ Authors: Bastiaan Braams, Claude
 module
 
 public import Mathlib.Algebra.Polynomial.Degree.TrailingDegree
+import Mathlib.Algebra.MonoidAlgebra.Module
 import TauCeti.Algebra.Polynomial.Roots
 
 /-!
@@ -58,16 +59,23 @@ def IsLinearized (q : ℕ) (L : R[X]) : Prop :=
 theorem isLinearized_iff : IsLinearized q L ↔ ∀ n ∈ L.support, ∃ i : ℕ, n = q ^ i :=
   Iff.rfl
 
+-- Membership unfolds to the support condition in IsLinearized.
+private noncomputable abbrev linearizedSubmodule (R : Type*) [Semiring R] (q : ℕ) :
+    Submodule R R[X] :=
+  AddMonoidAlgebra.supported R R {n : ℕ | ∃ i : ℕ, n = q ^ i}
+
 /-- The zero polynomial is a `q`-polynomial. -/
 @[simp]
-theorem isLinearized_zero (q : ℕ) : IsLinearized q (0 : R[X]) := by
-  simp [isLinearized_iff]
+theorem isLinearized_zero (q : ℕ) : IsLinearized q (0 : R[X]) :=
+  (linearizedSubmodule R q).zero_mem
 
 /-- The monomials `a X ^ (q ^ i)` are `q`-polynomials. -/
+@[simp]
 theorem isLinearized_monomial (q i : ℕ) (a : R) : IsLinearized q (monomial (q ^ i) a) :=
-  fun _ hn ↦ ⟨i, Finset.mem_singleton.mp (support_monomial_subset _ _ hn)⟩
+  Finsupp.single_mem_supported R (s := {n : ℕ | ∃ j : ℕ, n = q ^ j}) a ⟨i, rfl⟩
 
 /-- The powers `X ^ (q ^ i)` are `q`-polynomials. -/
+@[simp]
 theorem isLinearized_X_pow (q i : ℕ) : IsLinearized q (X ^ q ^ i : R[X]) := by
   rw [X_pow_eq_monomial]
   exact isLinearized_monomial q i 1
@@ -79,18 +87,17 @@ theorem isLinearized_X (q : ℕ) : IsLinearized q (X : R[X]) := by
 
 /-- Sums of `q`-polynomials are `q`-polynomials. -/
 theorem IsLinearized.add (hL : IsLinearized q L) (hM : IsLinearized q M) :
-    IsLinearized q (L + M) := fun n hn ↦ by
-  classical
-  exact (Finset.mem_union.mp (support_add hn)).elim (hL n) (hM n)
+    IsLinearized q (L + M) := (linearizedSubmodule R q).add_mem hL hM
 
 /-- Scalar multiples of `q`-polynomials are `q`-polynomials. -/
-theorem IsLinearized.C_mul (hL : IsLinearized q L) (a : R) : IsLinearized q (C a * L) :=
-  fun n hn ↦ hL n (support_smul a L (by rwa [smul_eq_C_mul]))
+theorem IsLinearized.C_mul (hL : IsLinearized q L) (a : R) : IsLinearized q (C a * L) := by
+  rw [← smul_eq_C_mul]
+  exact (linearizedSubmodule R q).smul_mem a hL
 
 /-- Finite sums of `q`-polynomials are `q`-polynomials. -/
 theorem isLinearized_sum {ι : Type*} (s : Finset ι) {f : ι → R[X]}
     (h : ∀ i ∈ s, IsLinearized q (f i)) : IsLinearized q (∑ i ∈ s, f i) :=
-  Finset.sum_induction f (IsLinearized q) (fun _ _ ↦ .add) (isLinearized_zero q) h
+  (linearizedSubmodule R q).sum_mem h
 
 /-- The trailing degree of a nonzero `q`-polynomial is a power of `q`. -/
 theorem IsLinearized.exists_natTrailingDegree_eq_pow (hL : IsLinearized q L) (hL0 : L ≠ 0) :
@@ -116,13 +123,12 @@ variable {R : Type*} [Ring R] {q : ℕ} {L M : R[X]}
 
 /-- The negative of a `q`-polynomial is a `q`-polynomial. -/
 theorem IsLinearized.neg (hL : IsLinearized q L) : IsLinearized q (-L) :=
-  fun n hn ↦ hL n (by rwa [support_neg] at hn)
+  (linearizedSubmodule R q).neg_mem hL
 
 /-- Differences of `q`-polynomials are `q`-polynomials. -/
 theorem IsLinearized.sub (hL : IsLinearized q L) (hM : IsLinearized q M) :
-    IsLinearized q (L - M) := by
-  rw [sub_eq_add_neg]
-  exact hL.add hM.neg
+    IsLinearized q (L - M) :=
+  (linearizedSubmodule R q).sub_mem hL hM
 
 end Ring
 
