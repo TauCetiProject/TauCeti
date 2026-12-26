@@ -20,8 +20,11 @@ No point-generation theorem, field assumption, or restriction on the weight latt
 
 This gives the invertibility input for exceptional point isogenies: an endomorphism whose
 square is Frobenius is bijective over a perfect field. On the elementary subgroup this is
-`TauCeti.DynkinType.ChevalleyDatum.bijective_of_apply_apply_eq_frobenius`. Perfection is
-essential; the assertion is not made for a general value ring of positive characteristic.
+`TauCeti.DynkinType.ChevalleyDatum.bijective_of_apply_apply_eq_frobenius`, and
+`TauCeti.DynkinType.ChevalleyDatum.apply_apply_eq_frobenius_of_rootSubgroupPoints` checks the
+hypothesis on the signed simple root subgroups, over any value ring. Perfection is
+essential for bijectivity; the assertion is not made for a general value ring of positive
+characteristic.
 
 The construction lifts Mathlib's `iterateFrobeniusEquiv` through
 `GeneralLinear.IntegralPointsPresentation.mapEquiv`. Thus the inverse preserves the integral
@@ -90,6 +93,33 @@ theorem frobenius_bijective : Function.Bijective (D.frobenius p k A) := by
     funext (D.frobeniusEquiv_apply p k A)
   rw [← h]
   exact (D.frobeniusEquiv p k A).bijective
+
+omit [PerfectRing A p] in
+variable {D p k A} in
+/-- **An endomorphism of the elementary subgroup whose square is Frobenius.** Let `τ` be an
+endomorphism of `E(A)` with `τ (x_{±α_i}(u)) = x_{±α_{σ i}}(u ^ e_i)` for an involution `σ` of the
+nodes and exponents with `e_i e_{σ i} = p ^ k`. Then `τ ∘ τ` is the `p ^ k`-power Frobenius. -/
+theorem apply_apply_eq_frobenius_of_rootSubgroupPoints
+    {τ : D.elementarySubgroup A →* D.elementarySubgroup A} {σ : Fin t.rank → Fin t.rank}
+    {e : Fin t.rank → ℕ} (hσ : ∀ i, σ (σ i) = i) (he : ∀ i, e i * e (σ i) = p ^ k)
+    (hpos : ∀ i (u : A), τ ⟨D.rootSubgroupPoints (t.simpleIndex ht i) A (Multiplicative.ofAdd u),
+        D.rootSubgroupPoints_mem_elementarySubgroup A _ _⟩ =
+      ⟨D.rootSubgroupPoints (t.simpleIndex ht (σ i)) A (Multiplicative.ofAdd (u ^ e i)),
+        D.rootSubgroupPoints_mem_elementarySubgroup A _ _⟩)
+    (hneg : ∀ i (u : A), τ ⟨D.rootSubgroupPoints ((t.simplyConnectedRootDatum ht).reflectionPerm
+          (t.simpleIndex ht i) (t.simpleIndex ht i)) A (Multiplicative.ofAdd u),
+        D.rootSubgroupPoints_mem_elementarySubgroup A _ _⟩ =
+      ⟨D.rootSubgroupPoints ((t.simplyConnectedRootDatum ht).reflectionPerm
+          (t.simpleIndex ht (σ i)) (t.simpleIndex ht (σ i))) A (Multiplicative.ofAdd (u ^ e i)),
+        D.rootSubgroupPoints_mem_elementarySubgroup A _ _⟩)
+    (g : D.elementarySubgroup A) : (τ (τ g) : D.points A) = D.frobenius p k A g := by
+  have h : (D.elementarySubgroup A).subtype.comp (τ.comp τ) =
+      (D.frobenius p k A).comp (D.elementarySubgroup A).subtype := by
+    refine D.elementarySubgroup_hom_ext A (fun i u => ?_) (fun i u => ?_) <;>
+    · rw [← ofAdd_toAdd u]
+      simp only [MonoidHom.comp_apply, hpos, hneg, Subgroup.coe_subtype,
+        frobenius_rootSubgroupPoints, hσ, ← pow_mul, he]
+  exact DFunLike.congr_fun h g
 
 variable {D p k A} in
 /-- **A square root of Frobenius is bijective on the elementary subgroup.** Over a perfect ring,

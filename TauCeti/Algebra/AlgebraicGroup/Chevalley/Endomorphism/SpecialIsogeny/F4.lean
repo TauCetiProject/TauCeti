@@ -14,8 +14,10 @@ public import TauCeti.LinearAlgebra.RootSystem.Isogeny.Special
 public import TauCeti.LinearAlgebra.RootSystem.RootLength
 public import TauCeti.LinearAlgebra.RootSystem.SpecialNodePermutations
 import Mathlib.Algebra.Algebra.ZMod
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.Restrict
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Perfect
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Comparison
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.CharacterMap
 import TauCeti.Algebra.Lie.F4.ShortRoot.Realization
 
@@ -93,11 +95,10 @@ iterates of that carrier endomorphism.
 
 ## Implementation notes
 
-The statements follow the type `B₂` API of `TauCeti.DynkinType.b2ChevalleySpecialIsogeny`. The
-proof that `τ ∘ τ` is the Frobenius adapts that of
-`TauCeti.DynkinType.ChevalleyDatum.b2ElementarySpecialIsogeny_apply_apply`, and bijectivity is
-deduced in both types from
-`TauCeti.DynkinType.ChevalleyDatum.bijective_of_apply_apply_eq_frobenius`.
+The statements follow the type `B₂` API of `TauCeti.DynkinType.b2ChevalleySpecialIsogeny`. In both
+types `τ ∘ τ` is the Frobenius by
+`TauCeti.DynkinType.ChevalleyDatum.apply_apply_eq_frobenius_of_rootSubgroupPoints`, and bijectivity
+follows from `TauCeti.DynkinType.ChevalleyDatum.bijective_of_apply_apply_eq_frobenius`.
 
 ## References
 
@@ -281,21 +282,16 @@ private theorem specialIsogeny_f4ShortRootComparison_mem_range
     (g : (F4.scChevalleyDatum ht).elementarySubgroup K) :
     F4ShortRoot.PrimeField.specialIsogeny K (f4ShortRootComparison ht K g) ∈
       (f4ShortRootComparison ht K).range := by
-  have h : ((f4ShortRootComparison ht K).range.comap
-      ((F4ShortRoot.PrimeField.specialIsogeny K).comp (f4ShortRootComparison ht K))) = ⊤ := by
-    refine (F4.scChevalleyDatum ht).eq_top_of_rootSubgroupPoints_mem K
-      (fun (i : Fin 4) u => ?_) (fun (i : Fin 4) u => ?_)
-    · rw [Subgroup.mem_comap, MonoidHom.comp_apply,
-        f4ShortRootComparison_rootSubgroupPoints_simpleIndex,
-        F4ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints, F4ShortRoot.isogenyReverse_inl,
-        ← f4ShortRootComparison_rootSubgroupPoints_simpleIndex (ht := ht)]
-      exact ⟨_, rfl⟩
-    · rw [Subgroup.mem_comap, MonoidHom.comp_apply,
-        f4ShortRootComparison_rootSubgroupPoints_reflectionPerm_simpleIndex,
-        F4ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints, F4ShortRoot.isogenyReverse_inr,
-        ← f4ShortRootComparison_rootSubgroupPoints_reflectionPerm_simpleIndex (ht := ht)]
-      exact ⟨_, rfl⟩
-  exact Subgroup.mem_comap.mp (h.ge (Subgroup.mem_top g))
+  refine ChevalleyDatum.map_mem_range_of_rootSubgroupPoints_mem (D := F4.scChevalleyDatum ht)
+    (fun (i : Fin 4) u => ?_) (fun (i : Fin 4) u => ?_) g
+  · rw [f4ShortRootComparison_rootSubgroupPoints_simpleIndex,
+      F4ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints, F4ShortRoot.isogenyReverse_inl,
+      ← f4ShortRootComparison_rootSubgroupPoints_simpleIndex (ht := ht)]
+    exact ⟨_, rfl⟩
+  · rw [f4ShortRootComparison_rootSubgroupPoints_reflectionPerm_simpleIndex,
+      F4ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints, F4ShortRoot.isogenyReverse_inr,
+      ← f4ShortRootComparison_rootSubgroupPoints_reflectionPerm_simpleIndex (ht := ht)]
+    exact ⟨_, rfl⟩
 
 variable (ht K) in
 /-- The restriction of the carrier's exceptional endomorphism to `E(K)`, for a field with a
@@ -303,15 +299,14 @@ chosen `𝔽₂`-algebra structure. -/
 private def f4SpecialIsogenyAux :
     (F4.scChevalleyDatum ht).elementarySubgroup K →*
       (F4.scChevalleyDatum ht).elementarySubgroup K :=
-  (MonoidHom.ofInjective f4ShortRootComparison_injective).symm.toMonoidHom.comp
-    (((F4ShortRoot.PrimeField.specialIsogeny K).comp (f4ShortRootComparison ht K)).codRestrict _
-      specialIsogeny_f4ShortRootComparison_mem_range)
+  ((F4ShortRoot.PrimeField.specialIsogeny K).comp (f4ShortRootComparison ht K)).codLift _
+    f4ShortRootComparison_injective specialIsogeny_f4ShortRootComparison_mem_range
 
 private theorem f4ShortRootComparison_f4SpecialIsogenyAux
     (g : (F4.scChevalleyDatum ht).elementarySubgroup K) :
     f4ShortRootComparison ht K (f4SpecialIsogenyAux ht K g) =
       F4ShortRoot.PrimeField.specialIsogeny K (f4ShortRootComparison ht K g) :=
-  MonoidHom.apply_ofInjective_symm f4ShortRootComparison_injective _
+  MonoidHom.comp_codLift_apply _ _ f4ShortRootComparison_injective _ g
 
 private theorem f4SpecialIsogenyAux_simpleIndex (i : Fin 4) (u : K) :
     f4SpecialIsogenyAux ht K
@@ -500,22 +495,13 @@ theorem f4ChevalleySpecialIsogeny_apply_apply
     (f4ChevalleySpecialIsogeny ht K (f4ChevalleySpecialIsogeny ht K g) :
         (F4.scChevalleyDatum ht).points K) =
       (F4.scChevalleyDatum ht).frobenius 2 1 K g := by
-  have h : (((F4.scChevalleyDatum ht).elementarySubgroup K).subtype.comp
-        ((f4ChevalleySpecialIsogeny ht K).comp (f4ChevalleySpecialIsogeny ht K))) =
-      ((F4.scChevalleyDatum ht).frobenius 2 1 K).comp
-        ((F4.scChevalleyDatum ht).elementarySubgroup K).subtype := by
-    refine (F4.scChevalleyDatum ht).elementarySubgroup_hom_ext K
-      (fun (i : Fin F4.rank) u => ?_) (fun (i : Fin F4.rank) u => ?_) <;>
-    · -- The exponents met at `i` and at the reversed node `i.rev` multiply to `2`.
-      have h2 : F4ShortRoot.isogenyExponent (.inl i) *
-          F4ShortRoot.isogenyExponent (.inl i.rev) = 2 :=
-        F4ShortRoot.isogenyExponent_mul_isogenyExponent_eq_two (.inl i)
-      rw [← ofAdd_toAdd u]
-      simp only [MonoidHom.comp_apply, f4ChevalleySpecialIsogeny_rootSubgroupPoints_simpleIndex,
-        f4ChevalleySpecialIsogeny_rootSubgroupPoints_reflectionPerm_simpleIndex,
-        Subgroup.coe_subtype, ChevalleyDatum.frobenius_rootSubgroupPoints, Fin.rev_rev,
-        ← pow_mul, h2, pow_one]
-  exact DFunLike.congr_fun h g
+  -- The exponents met at `i` and at the reversed node `i.rev` multiply to `2`.
+  have he (i : Fin F4.rank) : F4ShortRoot.isogenyExponent (.inl i) *
+      F4ShortRoot.isogenyExponent (.inl i.rev) = 2 ^ 1 :=
+    F4ShortRoot.isogenyExponent_mul_isogenyExponent_eq_two (.inl i)
+  exact ChevalleyDatum.apply_apply_eq_frobenius_of_rootSubgroupPoints Fin.rev_rev he
+    (f4ChevalleySpecialIsogeny_rootSubgroupPoints_simpleIndex ht K)
+    (f4ChevalleySpecialIsogeny_rootSubgroupPoints_reflectionPerm_simpleIndex ht K) g
 
 /-- **The exceptional isogeny is bijective over a perfect field**, since its square is the
 Frobenius, which is bijective on `E(K)` when `x ↦ x ^ 2` is bijective on `K`. -/

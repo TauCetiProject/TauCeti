@@ -133,27 +133,6 @@ theorem b2ElementarySpecialIsogeny_scChevalleyDatum :
   · rw [← ofAdd_toAdd u, b2ElementarySpecialIsogeny_rootSubgroupPoints,
       b2ChevalleySpecialIsogeny_rootSubgroupPoints]
 
-/-- **The square of the exceptional isogeny is the Frobenius**: `τ (τ g)` is the image of `g` under
-the Frobenius `x ↦ x ^ 2` of the matrix entries. -/
-theorem b2ElementarySpecialIsogeny_apply_apply (g : D.elementarySubgroup K) :
-    (D.b2ElementarySpecialIsogeny K (D.b2ElementarySpecialIsogeny K g) : D.points K) =
-      D.frobenius 2 1 K g := by
-  have h : (D.elementarySubgroup K).subtype.comp
-        ((D.b2ElementarySpecialIsogeny K).comp (D.b2ElementarySpecialIsogeny K)) =
-      (D.frobenius 2 1 K).comp (D.elementarySubgroup K).subtype := by
-    refine D.elementarySubgroup_hom_ext K (fun i u => ?_) (fun i u => ?_) <;>
-    · rw [← ofAdd_toAdd u]
-      simp only [MonoidHom.comp_apply, b2ElementarySpecialIsogeny_rootSubgroupPoints,
-        Subgroup.coe_subtype, frobenius_rootSubgroupPoints, b2SpecialRootPerm_apply_apply,
-        ← pow_mul, b2SpecialRootExponent_mul_b2SpecialRootExponent, pow_one]
-  exact DFunLike.congr_fun h g
-
-/-- **The exceptional isogeny is bijective over a perfect field**, since its square is the
-Frobenius, which is bijective on `E'_D(K)` when `x ↦ x ^ 2` is bijective on `K`. -/
-theorem b2ElementarySpecialIsogeny_bijective [PerfectRing K 2] :
-    Function.Bijective (D.b2ElementarySpecialIsogeny K) :=
-  bijective_of_apply_apply_eq_frobenius (D.b2ElementarySpecialIsogeny_apply_apply K)
-
 /-- **The exceptional isogeny on the positive simple root subgroups**:
 `τ (x_{α_i}(u)) = x_{α_{σ i}}(u ^ e_i)`, where `σ` is the special node permutation of `B₂` and
 `e_i` is `1` at the long and `2` at the short simple root. -/
@@ -186,6 +165,22 @@ theorem b2ElementarySpecialIsogeny_reflectionPerm_simpleIndex {σ : Equiv.Perm (
   simp only [b2ElementarySpecialIsogeny_rootSubgroupPoints, b2SpecialRootPerm_reflectionPerm_self,
     b2SpecialRootExponent_reflectionPerm_self, b2SpecialRootPerm_simpleIndex ht hσ,
     b2SpecialRootExponent_simpleIndex]
+
+/-- **The square of the exceptional isogeny is the Frobenius**: `τ (τ g)` is the image of `g` under
+the Frobenius `x ↦ x ^ 2` of the matrix entries. -/
+theorem b2ElementarySpecialIsogeny_apply_apply (g : D.elementarySubgroup K) :
+    (D.b2ElementarySpecialIsogeny K (D.b2ElementarySpecialIsogeny K g) : D.points K) =
+      D.frobenius 2 1 K g := by
+  exact apply_apply_eq_frobenius_of_rootSubgroupPoints (isSpecialNodePerm_B2.apply_apply ht)
+    (fun i => (isSpecialNodePerm_B2.ite_mul_ite 2 i).trans (pow_one 2).symm)
+    (D.b2ElementarySpecialIsogeny_simpleIndex K isSpecialNodePerm_B2)
+    (D.b2ElementarySpecialIsogeny_reflectionPerm_simpleIndex K isSpecialNodePerm_B2) g
+
+/-- **The exceptional isogeny is bijective over a perfect field**, since its square is the
+Frobenius, which is bijective on `E'_D(K)` when `x ↦ x ^ 2` is bijective on `K`. -/
+theorem b2ElementarySpecialIsogeny_bijective [PerfectRing K 2] :
+    Function.Bijective (D.b2ElementarySpecialIsogeny K) :=
+  bijective_of_apply_apply_eq_frobenius (D.b2ElementarySpecialIsogeny_apply_apply K)
 
 end ChevalleyDatum
 
