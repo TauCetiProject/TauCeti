@@ -12,8 +12,9 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import Mathlib.Order.Prod.Lex.Basic
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Analysis.Matrix.PrincipalMinorProd
-import TauCeti.Analysis.HeisenbergModel.Fock.ComplexLinearPart
+import TauCeti.Analysis.HeisenbergModel.Fock.NegBlock
 import TauCeti.Order.Preorder.Finite
 
 /-!
@@ -83,6 +84,8 @@ the same condition as `New.IsKDominant` of the source.
   positive-first ordering `o` and `w` `K`-dominant for `o`, and `holMinors ε w` is analytic in the
   entries at every invertible matrix where its denominator is nonzero, in particular at every point
   of `U(ε)`.
+* `TauCeti.DiscreteSeries.holMinors_ite_sign`: for the weight `a` on the positive block and
+  `b` off it, `holMinors` at `h ∈ U(ε)` is `det h ^ b / det h₊₊ ^ (b - a)`.
 
 ## References
 
@@ -109,6 +112,11 @@ the same condition as `New.IsKDominant` of the source.
   `New.weightMinors` replaced by `Matrix.principalMinorProd` and `New.USign ε` by
   `TauCeti.Fock.unitaryGroup ε`; the source's `New.IsBorelMatrix` corresponds to the existing
   `TauCeti.blockTriangularGroup` rather than a port here.
+* `TauCeti.DiscreteSeries.holMinors_ite_sign` is adapted from `New.holMinors_ite_sign` in
+  `src/Lib/DiscreteSeries/Holomorphic/ModelFunction.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean), with the
+  principal minor on the positive block written as the determinant of `toSquareBlock ε 1`.
 -/
 
 public section
@@ -404,6 +412,33 @@ theorem holMinorsPi_eq_div (ε : n → ℤˣ) (u : Φ → n → ℤ) (h : Φ →
         ∏ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (c τ) := by
   simp [holMinorsPi_def, holMinors_def, Pi.add_def, Finset.prod_div_distrib]
 
+/-- For the weight equal to `a` on the indices of sign `1` and to `b` elsewhere, the quotient of
+minors `holMinors` at `h ∈ U(ε)` is `det h ^ b` divided by the `(b - a)`-th power of the
+determinant of the block of `h` of sign `1`. -/
+theorem holMinors_ite_sign (ε : n → ℤˣ) (a b : ℤ) (h : Fock.unitaryGroup ε) :
+    holMinors ε (fun i ↦ if ε i = 1 then a else b) ((h : GL n ℂ) : Matrix n n ℂ) =
+      ((h : GL n ℂ) : Matrix n n ℂ).det ^ b /
+        (((h : GL n ℂ) : Matrix n n ℂ).toSquareBlock ε 1).det ^ (b - a) := by
+  rw [holMinors_def]
+  set c : ℤ := 2 * ∑ j : n, |if ε j = 1 then a else b|
+  have hg := Matrix.GeneralLinearGroup.det_ne_zero (h : GL n ℂ)
+  have hP := Fock.det_toSquareBlock_ne_zero h 1
+  have hc : 0 ≤ c := by positivity
+  have h_top (i j : n) (hi : ε i = 1) (hj : ¬ε j = 1) : b ≤ a + c := by
+    have h := (le_abs_self _).trans <| Finset.abs_sub_le_sum_abs
+      (fun k ↦ if ε k = 1 then a else b) (Finset.mem_univ j) (Finset.mem_univ i)
+    simp only [hi, hj, ↓reduceIte] at h
+    lia
+  have h_num : (fun i ↦ (if ε i = 1 then a else b) + if ε i = 1 then c else 0) =
+      fun i ↦ if ε i = 1 then a + c else b := by
+    funext i
+    split_ifs <;> ring
+  rw [h_num, Matrix.principalMinorProd_ite hg _ h_top,
+    Matrix.principalMinorProd_ite hg (fun i : n ↦ ε i = 1) fun _ _ _ _ ↦ hc,
+    ← Matrix.det_toSquareBlock_eq_principalMinor, zpow_zero, one_mul, sub_zero,
+    show a + c - b = c - (b - a) by ring, zpow_sub₀ hP]
+  field_simp
+
 /-- Left multiplication by an invertible diagonal matrix `Matrix.diagonal d` multiplies
 `holMinors ε w` by the diagonal character `∏ i, d i ^ w i`. -/
 theorem holMinors_diagonal_mul (ε : n → ℤˣ) (w : n → ℤ) {d : n → ℂ} (hd : ∀ i, d i ≠ 0)
@@ -449,16 +484,14 @@ theorem IsPosFirstOrder.isKDominant_shift {ε : n → ℤˣ} {o : n → ℤ} (ho
     · exact Or.inr ⟨hi, hj⟩
     · exact absurd (ho.2 j i hj hi) hij.not_gt
     · exact Or.inl (hi.trans hj.symm)
-  have h_abs (k : n) : |w k| ≤ ∑ m : n, |w m| :=
-    Finset.single_le_sum (fun m _ ↦ abs_nonneg (w m)) (Finset.mem_univ k)
-  have h_diff (i j : n) : w j ≤ w i + 2 * ∑ m : n, |w m| := by
-    have hi := neg_abs_le (w i)
-    have hj := le_abs_self (w j)
-    linarith [h_abs i, h_abs j]
   rw [TauCeti.isKDominant_iff, TauCeti.isKDominant_iff]
   refine ⟨fun i j _ hij ↦ ?_, fun i j _ hij ↦ ?_⟩ <;> rcases h_signs hij with h_same | ⟨hi, hj⟩
   · simpa [h_same] using (TauCeti.isKDominant_iff.1 hw) i j h_same hij
-  · simpa [hi, hj] using h_diff i j
+  · have h := (le_abs_self _).trans <|
+      Finset.abs_sub_le_sum_abs w (Finset.mem_univ j) (Finset.mem_univ i)
+    have h_nonneg : 0 ≤ ∑ k : n, |w k| := Finset.sum_nonneg fun k _ ↦ abs_nonneg (w k)
+    have h_le : w j ≤ w i + 2 * ∑ k : n, |w k| := by linarith
+    simpa [hi, hj] using h_le
   · simp [h_same]
   · simpa [hi, hj] using Finset.sum_nonneg fun k _ ↦ abs_nonneg (w k)
 
@@ -468,29 +501,10 @@ positive sign block and `0` off it is nonzero. This is the denominator of `holMi
 theorem principalMinorProd_ite_ne_zero (ε : n → ℤˣ) (h : TauCeti.Fock.unitaryGroup ε) {k : ℤ}
     (hk : 0 ≤ k) :
     ((h : GL n ℂ) : Matrix n n ℂ).principalMinorProd (fun i ↦ if ε i = 1 then k else 0) ≠ 0 := by
-  -- Each factor is the minor on a superlevel set (all indices, the positive block or none)
-  -- divided by `det h` or `1`.
   have hdet := Matrix.GeneralLinearGroup.det_ne_zero (h : GL n ℂ)
-  rw [Matrix.principalMinorProd_def]
-  refine Finset.prod_ne_zero_iff.2 fun t _ ↦ div_ne_zero ?_ (by split_ifs <;> simp [hdet])
-  by_cases ht : t ≤ 0
-  · rw [Finset.filter_true_of_mem fun a _ ↦ by split_ifs <;> omega, Matrix.principalMinor_univ]
-    exact hdet
-  by_cases htk : t ≤ k
-  · -- The superlevel set is the positive sign block, whose minor is `det` of the positive block.
-    rw [Finset.filter_congr fun a _ ↦ show t ≤ (if ε a = 1 then k else 0) ↔ ε a = 1 by
-      split_ifs <;> simp_all, Matrix.principalMinor_def]
-    let e : {a // a ∈ Finset.univ.filter (ε · = 1)} ≃ {a // ε a ≠ -1} :=
-      Equiv.subtypeEquivRight fun a ↦ by simp [Int.units_ne_iff_eq_neg]
-    have hpb : TauCeti.Fock.posBlock ε ((h : GL n ℂ) : Matrix n n ℂ) =
-        ((h : GL n ℂ) : Matrix n n ℂ).submatrix (fun i : {i // ε i ≠ -1} ↦ i.val) Subtype.val := by
-      ext i j
-      exact TauCeti.Fock.posBlock_apply _ _ _
-    have hne := TauCeti.Fock.det_posBlock_ne_zero ε h
-    rw [hpb] at hne
-    exact (Matrix.det_submatrix_equiv_self e _).trans_ne hne
-  · rw [Finset.filter_false_of_mem fun a _ ↦ by split_ifs <;> omega, Matrix.principalMinor_empty]
-    exact one_ne_zero
+  rw [Matrix.principalMinorProd_ite hdet (fun i ↦ ε i = 1) fun _ _ _ _ ↦ hk,
+    ← Matrix.det_toSquareBlock_eq_principalMinor]
+  exact mul_ne_zero (zpow_ne_zero _ hdet) (zpow_ne_zero _ (Fock.det_toSquareBlock_ne_zero h 1))
 
 omit [Fintype Φ] in
 open _root_.Matrix in

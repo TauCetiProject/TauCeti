@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.GroupAction.Hom
 public import TauCeti.RepresentationTheory.Coinduced.Permutation
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro.Basic
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.RepresentationTheory.Rep.Ihom
 
 /-!
@@ -21,8 +23,9 @@ map induced by the inclusion of the stabilizer and by the evaluation `F ↦ F [x
 
 This is the cohomological form of `TauCeti.groupHomology.ofMulActionTensorStabilizerIso`.
 
-For a finite group `G` and a coefficient ring `k` without additive torsion, the first cohomology of
-every permutation representation `k[X]` vanishes.
+Over a coefficient ring `k` without additive torsion, every `1`-cocycle with values in a permutation
+representation `k[X]` that takes finitely many values is a coboundary. So the first cohomology of
+`k[X]` vanishes for a finite group `G`.
 
 ## Main definitions
 
@@ -33,6 +36,14 @@ every permutation representation `k[X]` vanishes.
 
 * `TauCeti.groupCohomology.isIso_map_stabilizerEvalHom`: for a transitive action, the map induced by
   the inclusion of the stabilizer and by the evaluation is an isomorphism.
+* `TauCeti.groupCohomology.exists_smul_sub_eq_of_finite_range`: a `1`-cocycle of any group with
+  values in the functions `X → A` that takes finitely many values at each point is a coboundary,
+  for `A` without torsion.
+* `TauCeti.groupCohomology.exists_ofMulAction_sub_eq_of_finite_range`: a `1`-cocycle of any group
+  with values in `k[X]` that takes finitely many values is a coboundary, for `k` without additive
+  torsion.
+* `TauCeti.groupCohomology.map_pre_toRepRes_comp_map_stabilizerEvalHom`: precomposition with the
+  linear extension of an equivariant map induces restriction between stabilizers.
 * `TauCeti.groupCohomology.isZero_H1_ofMulAction`: `H¹(G, k[X]) = 0` for a finite group `G`, any
   `G`-set `X`, and `k` without additive torsion.
 
@@ -120,6 +131,92 @@ theorem map_comp_map_stabilizerEvalHom {Y : Type u} [MulAction G Y] {M : Rep.{u}
     fun (ℓ : MonoidAlgebra k Y →ₗ[k] M) ↦ (stabilizerEvalHom_hom_apply x M (F.hom ℓ)).trans
       ((hF ℓ).trans (stabilizerEvalHom_hom_apply y M ℓ).symm)) n
 
+/-- A `1`-cocycle `c` with values in the functions `X → A`, where `A` has no torsion and each
+`c · x` takes finitely many values, is the coboundary of a function `m` that vanishes at every
+point where all the `c h` vanish. -/
+theorem exists_smul_sub_eq_of_finite_range {A G X : Type*} [AddCommGroup A]
+    [IsAddTorsionFree A] [Group G] [MulAction G X] {c : G → X → A}
+    (hc : ∀ g h x, c (g * h) x = c h (g⁻¹ • x) + c g x)
+    (hfin : ∀ x, (Set.range fun g ↦ c g x).Finite) :
+    ∃ m : X → A, (∀ h y, m (h⁻¹ • y) - m y = c h y) ∧ ∀ y, (∀ h, c h y = 0) → m y = 0 := by
+  -- On the stabilizer of `x`, the value at `x` is a homomorphism to `A` with finite range, hence
+  -- zero.
+  have hstab (x : X) (s : G) (hs : s • x = x) : c s x = 0 := by
+    let φ : Additive (stabilizer G x) →+ A := AddMonoidHom.mk' (fun t ↦ c t.toMul x) fun a b ↦ by
+      rw [toMul_add, Subgroup.coe_mul, hc, inv_smul_eq_iff.2 a.toMul.property.symm, add_comm]
+    exact (φ.isOfFinAddOrder_of_finite_range ((hfin x).subset
+      (Set.range_subset_iff.2 fun t ↦ ⟨t.toMul, rfl⟩)) (.ofMul ⟨s, hs⟩)).eq_zero'
+  -- So `c g x` depends only on the point `g⁻¹ • x`.
+  have hwd (x : X) (g g' : G) (h : g⁻¹ • x = g'⁻¹ • x) : c g x = c g' x := by
+    have hs : (g' * g⁻¹) • x = x := by rw [mul_smul, h, smul_inv_smul]
+    have := hc (g' * g⁻¹) g x
+    rwa [inv_mul_cancel_right, inv_smul_eq_iff.2 hs.symm, hstab x _ hs, add_zero, eq_comm] at this
+  let r (y : X) : X := (Quotient.mk'' y : orbitRel.Quotient G X).out
+  have hr (y : X) : ∃ g : G, g • y = r y :=
+    orbitRel_apply.1 (Quotient.mk_out (s := orbitRel G X) y)
+  choose γ hγ using hr
+  have hrh (h : G) (y : X) : r (h • y) = r y :=
+    congrArg Quotient.out (Quotient.sound (orbitRel_apply.2 (mem_orbit y h)))
+  -- The value of `m` at `y` is `c g (r y)` for any `g` with `g • y = r y`.
+  have key (h : G) (y : X) : c (γ (h⁻¹ • y)) (r (h⁻¹ • y)) - c (γ y) (r y) = c h y := by
+    have hmh : c (γ (h⁻¹ • y)) (r (h⁻¹ • y)) = c (γ y * h) (r y) := by
+      rw [hrh]
+      refine hwd _ _ _ ?_
+      rw [inv_smul_eq_iff.2 ((hγ (h⁻¹ • y)).trans (hrh _ _)).symm, mul_inv_rev, mul_smul,
+        inv_smul_eq_iff.2 (hγ y).symm]
+    rw [hmh, hc, inv_smul_eq_iff.2 (hγ y).symm, add_sub_cancel_right]
+  refine ⟨fun y ↦ c (γ y) (r y), key, fun y hy ↦ ?_⟩
+  -- If all the `c h` vanish at `y`, then `m y = m (r y) = 0`.
+  have h₁ := (key (γ y)⁻¹ y).trans (hy _)
+  have hrr : r (r y) = r y := (congrArg r (hγ y)).symm.trans (hrh _ y)
+  rw [inv_inv, hγ, sub_eq_zero, hrr] at h₁
+  exact h₁.symm.trans (hstab _ _ ((hγ (r y)).trans hrr))
+
+/-- Let `k` be a ring without additive torsion. A `1`-cocycle of a group `G` with values in a
+permutation representation `k[X]` that takes only finitely many values is a coboundary.
+
+The group is arbitrary: every `1`-cocycle has finite range if `G` is finite, and so does every
+continuous `1`-cocycle for the discrete topology on `k[X]` if `G` is compact. -/
+theorem exists_ofMulAction_sub_eq_of_finite_range {k G X : Type*} [Ring k] [IsAddTorsionFree k]
+    [Group G] [MulAction G X] {f : G → MonoidAlgebra k X}
+    (hf : ∀ g h, f (g * h) = Representation.ofMulAction k G X g (f h) + f g)
+    (hfin : (Set.range f).Finite) :
+    ∃ m, ∀ g, Representation.ofMulAction k G X g m - m = f g := by
+  obtain ⟨m, hm, hm₀⟩ := exists_smul_sub_eq_of_finite_range (c := fun g x ↦ (f g).coeff x)
+    (fun g h x ↦ by simp [hf]) fun x ↦ (hfin.image fun v ↦ v.coeff x).subset
+      (Set.range_comp (fun v : MonoidAlgebra k X ↦ v.coeff x) f).le
+  -- The support of `m` lies in the union of the supports of the values of `f`.
+  have hsupp : (Function.support m).Finite := by
+    refine (hfin.biUnion fun v _ ↦ v.coeff.support.finite_toSet).subset fun y hy ↦ ?_
+    by_contra hy'
+    simp only [Set.mem_iUnion, not_exists, SetLike.mem_coe, Finsupp.notMem_support_iff] at hy'
+    exact hy (hm₀ y fun h ↦ hy' (f h) ⟨h, rfl⟩)
+  refine ⟨.ofCoeff (Finsupp.ofSupportFinite m hsupp), fun h ↦ ?_⟩
+  refine MonoidAlgebra.ext (Finsupp.ext fun y ↦ ?_)
+  rw [MonoidAlgebra.coeff_sub, sub_apply, Representation.coeff_ofMulAction,
+    MonoidAlgebra.coeff_ofCoeff, Finsupp.ofSupportFinite_coe]
+  exact hm h y
+
+/-- For an equivariant map `f : X →[G] Y` with `f a = b`, precomposition with the linear extension
+`k[X] ⟶ k[Y]` of `f` followed by the evaluation at `a` induces the evaluation at `b` followed by
+the restriction from the stabilizer of `b` to the stabilizer of `a`. -/
+@[reassoc]
+theorem map_pre_toRepRes_comp_map_stabilizerEvalHom (M : Rep.{u} k G) (n : ℕ) {Y : Type u}
+    [MulAction G Y] (f : X →[G] Y) {a : X} {b : Y} (h : f a = b) :
+    map (MonoidHom.id G) ((MonoidalClosed.pre (f.toRepRes (φ := MonoidHom.id G) :
+          Rep.ofMulAction k G X ⟶ Rep.ofMulAction k G Y)).app M) n ≫
+        map (stabilizer G a).subtype (stabilizerEvalHom a M) n =
+      map (stabilizer G b).subtype (stabilizerEvalHom b M) n ≫
+        map (Subgroup.inclusion (f.stabilizer_le_of_apply_eq h))
+          (𝟙 (res (stabilizer G a).subtype M)) n := by
+  let φ : Rep.ofMulAction k G X ⟶ Rep.ofMulAction k G Y := f.toRepRes (φ := MonoidHom.id G)
+  have hφ : φ.hom (MonoidAlgebra.single a 1) = MonoidAlgebra.single b 1 :=
+    (f.toRepRes_hom_single (φ := MonoidHom.id G) a 1).trans
+      (congrArg (MonoidAlgebra.single · 1) h)
+  exact map_comp_map_stabilizerEvalHom ((MonoidalClosed.pre φ).app M)
+    (fun ℓ ↦ (Rep.pre_app_hom_apply φ M ℓ (MonoidAlgebra.single a 1)).trans (congrArg ℓ hφ))
+    (f.stabilizer_le_of_apply_eq h) n
+
 /-- `H¹(G, k[X]) = 0` for a finite group `G`, any `G`-set `X`, and a coefficient ring `k` without
 additive torsion. -/
 theorem isZero_H1_ofMulAction [Finite G] [IsAddTorsionFree k] :
@@ -127,50 +224,9 @@ theorem isZero_H1_ofMulAction [Finite G] [IsAddTorsionFree k] :
   have : Subsingleton (H1 (Rep.ofMulAction k G X)) := subsingleton_of_forall_eq 0 fun z ↦ by
     induction z using H1_induction_on with | @h f => ?_
     rw [H1π_eq_zero_iff]
-    let c (g : G) (x : X) : k := (f g).coeff x
-    have hc (g h : G) (x : X) : c (g * h) x = c h (g⁻¹ • x) + c g x := by
-      simp only [c, (mem_cocycles₁_iff (f : G → Rep.ofMulAction k G X)).1 f.property g h,
-        MonoidAlgebra.coeff_add, add_apply, Representation.coeff_ofMulAction]
-    -- On the stabilizer of `x`, the coefficient at `x` is a homomorphism to `k`, hence zero.
-    have hstab (x : X) (s : stabilizer G x) : c s x = 0 := by
-      let φ : Additive (stabilizer G x) →+ k := AddMonoidHom.mk' (fun t ↦ c t.toMul x) fun a b ↦ by
-        rw [toMul_add, Subgroup.coe_mul, hc, inv_smul_eq_iff.2 a.toMul.property.symm, add_comm]
-      exact (φ.isOfFinAddOrder (isOfFinAddOrder_of_finite (Additive.ofMul s))).eq_zero'
-    -- So `c g x` depends only on the point `g⁻¹ • x`.
-    have hwd (x : X) (g g' : G) (h : g⁻¹ • x = g'⁻¹ • x) : c g x = c g' x := by
-      have hs : g' * g⁻¹ ∈ stabilizer G x := by
-        rw [mem_stabilizer_iff, mul_smul, h, smul_inv_smul]
-      have := hc (g' * g⁻¹) g x
-      rw [inv_mul_cancel_right, inv_smul_eq_iff.2 (mem_stabilizer_iff.1 hs).symm,
-        hstab x ⟨_, hs⟩, add_zero] at this
-      exact this.symm
-    let r (y : X) : X := (Quotient.mk'' y : orbitRel.Quotient G X).out
-    have hr (y : X) : ∃ g : G, g⁻¹ • r y = y := by
-      obtain ⟨g, hg⟩ := orbitRel_apply.1 (Quotient.mk_out (s := orbitRel G X) y)
-      exact ⟨g, inv_smul_eq_iff.2 hg.symm⟩
-    choose γ hγ using hr
-    let m (y : X) : k := c (γ y) (r y)
-    have hm : (Function.support m).Finite := by
-      refine (Set.finite_iUnion fun p : G × G ↦
-        (f p.1).coeff.support.finite_toSet.image (p.2⁻¹ • ·)).subset fun y hy ↦ ?_
-      exact Set.mem_iUnion.2 ⟨(γ y, γ y), r y, Finsupp.mem_support_iff.2 hy, hγ y⟩
-    refine ⟨MonoidAlgebra.ofCoeff (Finsupp.ofSupportFinite m hm), funext fun h ↦ ?_⟩
-    refine MonoidAlgebra.ext (Finsupp.ext fun y ↦ ?_)
-    have hrh : r (h⁻¹ • y) = r y :=
-      congrArg Quotient.out (Quotient.sound (orbitRel_apply.2 (mem_orbit y h⁻¹)))
-    have hmh : m (h⁻¹ • y) = c (γ y * h) (r y) := by
-      simp only [m, hrh]
-      refine hwd _ _ _ ?_
-      have h₁ := hγ (h⁻¹ • y)
-      rw [hrh] at h₁
-      have h₂ : (γ y * h)⁻¹ • r y = h⁻¹ • y := by
-        rw [mul_inv_rev, mul_smul, hγ]
-      exact h₁.trans h₂.symm
-    have key : m (h⁻¹ • y) - m y = c h y := by
-      rw [hmh, hc, hγ, add_sub_cancel_right]
-    rw [d₀₁_hom_apply, MonoidAlgebra.coeff_sub, sub_apply]
-    rw [Representation.coeff_ofMulAction, MonoidAlgebra.coeff_ofCoeff, Finsupp.ofSupportFinite_coe]
-    exact key
+    obtain ⟨m, hm⟩ := exists_ofMulAction_sub_eq_of_finite_range
+      ((mem_cocycles₁_iff (f : G → Rep.ofMulAction k G X)).1 f.property) (Set.finite_range _)
+    exact ⟨m, funext hm⟩
   exact ModuleCat.isZero_of_subsingleton _
 
 end groupCohomology

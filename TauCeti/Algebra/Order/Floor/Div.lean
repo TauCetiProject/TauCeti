@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.Order.Floor.Div
+public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Data.ENat.Monoid
-import Mathlib.Algebra.Order.Floor.BigOperators
-import TauCeti.Algebra.BigOperators.ModEq
+import TauCeti.Algebra.Order.Floor.BigOperators
 
 /-!
 # Ceiling division lemmas
@@ -27,6 +27,8 @@ ceiling division after subtracting a residue smaller than the divisor, and Hermi
   quotient.
 * `Nat.ceilDiv_eq_iff`: characterization of `a ⌈/⌉ b = c` for `0 < b`.
 * `Nat.ceilDiv_mul_sub_lt`: `(a ⌈/⌉ b) * b - a < b` for `0 < b`.
+* `Nat.ceilDiv_sub_div_mem_Ico`: in an ordered field, `a ⌈/⌉ b` exceeds `a / b` by an amount in
+  `[0, 1)`.
 * `Nat.add_ceilDiv_le`: ceiling division is subadditive in the numerator.
 * `Nat.mul_add_one_ceilDiv`: `(m * s + 1) ⌈/⌉ m = s + 1` for `0 < m`.
 * `Nat.ceilDiv_mul_sub_of_lt` evaluates a ceiling division after subtracting a residue
@@ -80,6 +82,21 @@ theorem ceilDiv_mul_sub_lt {a b : ℕ} (hb : 0 < b) : (a ⌈/⌉ b) * b - a < b 
   have := (le_ceilDiv_iff_mul_lt (a := a) hb).1 le_rfl
   omega
 
+/-- In an ordered field, the ceiling quotient `a ⌈/⌉ b` exceeds the quotient `a / b` by an amount
+in `[0, 1)`. For `b = 0` both quotients are `0`. -/
+theorem ceilDiv_sub_div_mem_Ico {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (a b : ℕ) : ((a ⌈/⌉ b : ℕ) : K) - a / b ∈ Set.Ico 0 1 := by
+  rcases Nat.eq_zero_or_pos b with rfl | hb
+  · simp
+  have hb' : (0 : K) < b := by exact_mod_cast hb
+  have hle : (a : K) ≤ (a ⌈/⌉ b : ℕ) * b := by
+    exact_mod_cast (ceilDiv_le_iff_le_mul hb).1 le_rfl |>.trans_eq (Nat.mul_comm _ _)
+  have hlt : ((a ⌈/⌉ b : ℕ) : K) * b < a + b := by
+    exact_mod_cast (le_ceilDiv_iff_mul_lt hb).1 le_rfl
+  refine ⟨sub_nonneg.2 ((div_le_iff₀ hb').2 hle), ?_⟩
+  rw [sub_lt_comm, lt_div_iff₀ hb']
+  linarith
+
 /-- Rounded-up division by `m` is subadditive in the numerator. -/
 theorem add_ceilDiv_le (i j m : ℕ) : (i + j) ⌈/⌉ m ≤ i ⌈/⌉ m + j ⌈/⌉ m := by
   rcases Nat.eq_zero_or_pos m with rfl | hm
@@ -120,15 +137,14 @@ the natural-number quotients satisfy `∑_{j<n} (c + b j) / n = c + ∑_{j<n} b 
 this is the natural-number form of `Int.sum_range_add_ediv`. -/
 theorem sum_range_add_mul_div {n b : ℕ} (hn : n ≠ 0) (hb : b.Coprime n) (c : ℕ) :
     ∑ j ∈ Finset.range n, (c + b * j) / n = c + ∑ j ∈ Finset.range n, b * j / n := by
-  have hn' : 0 < n := pos_of_ne_zero hn
-  -- `b j = n (b j / n) + b j % n`, and `j ↦ b j % n` permutes `range n`
-  -- (`Nat.Coprime.sum_range_mul_mod`).
-  have h1 (j : ℕ) : (c + b * j) / n = (c + b * j % n) / n + b * j / n := by
-    conv_lhs => rw [← mod_add_div (b * j) n, ← add_assoc]
-    exact add_mul_div_left _ _ hn'
-  have h2 : ∑ j ∈ Finset.range n, (c + b * j % n) / n = c := by
-    rw [hb.sum_range_mul_mod (fun j ↦ (c + j) / n)]
-    exact_mod_cast Int.sum_range_add_ediv (c : ℤ) hn'
-  rw [Finset.sum_congr rfl fun j _ ↦ h1 j, Finset.sum_add_distrib, h2]
+  let : NeZero n := ⟨hn⟩
+  have hu : IsUnit ((b : ℤ) : ZMod n) := by
+    rw [Int.cast_natCast, ZMod.isUnit_iff_coprime]
+    exact hb
+  have h := Int.sum_range_add_mul_ediv hu c
+  have h₀ := Int.sum_range_add_mul_ediv hu 0
+  simp only [zero_add, mul_comm _ (b : ℤ)] at h₀ h
+  rw [← h₀] at h
+  exact_mod_cast h
 
 end Nat

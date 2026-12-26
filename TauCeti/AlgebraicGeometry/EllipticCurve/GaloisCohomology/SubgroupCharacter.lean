@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 import TauCeti.Algebra.Group.Subgroup.Finite
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.DivisionField
+public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Restriction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.WeilPairing.Basic
 public import TauCeti.Topology.Algebra.GroupAction.Discrete
 public import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
@@ -43,6 +44,20 @@ determinant of `G_K` acting on `E[p]` is the cyclotomic character, read on a Gal
 The kernel of an isogeny of degree `p` defined over `K`, read on the points over `Kˢ`, is such a
 subgroup.
 
+Both characters are transported along equivariant maps. If `e : E(Kˢ)[p] → E'(Lˢ)[p]` is injective
+and carries `C` into a `G_L`-stable subgroup `C'` of order `p` of the `p`-torsion of a curve `W'`
+over a field `L`, and `e (σ • P) = g • e P` for some `σ ∈ G_K` and `g ∈ G_L`, then
+`φ_C'(g) = φ_C(σ)` and `ψ_C'(g) = ψ_C(σ)`
+(`WeierstrassCurve.kernelCharacter_eq_of_map_smul_eq`,
+`WeierstrassCurve.quotientCharacter_eq_of_map_smul_eq`). For a field extension `L/K` and a
+`K`-embedding `τ : Kˢ → Lˢ`, applying `τ` to coordinates is such a map along
+`G_L → G_K`, so the characters of the base-changed pair are the restrictions of `φ_C` and `ψ_C`
+(`WeierstrassCurve.kernelCharacter_baseChange`, `WeierstrassCurve.quotientCharacter_baseChange`).
+Invariance under isogenies of degree prime to `p`, and so under `K`-isomorphisms, is
+`TauCeti.Isogeny.weierstrassCurveKernelCharacter_eq_of_coprime` and
+`TauCeti.Isogeny.weierstrassCurveQuotientCharacter_eq_of_coprime` in
+`TauCeti/AlgebraicGeometry/EllipticCurve/GaloisCohomology/Isogeny/Character.lean`.
+
 ## Main definitions
 
 * `WeierstrassCurve.kernelCharacter`: the character `φ_C` by which `G_K` acts on `C`.
@@ -64,6 +79,11 @@ subgroup.
 * `WeierstrassCurve.smul_kummerCoeff_eq_kernelCharacter_mul_quotientCharacter_nsmul`: `G_K` acts
   on `μ_p` through `φ_C · ψ_C`.
 * `WeierstrassCurve.kernelCharacter_mul_quotientCharacter`: `φ_C · ψ_C = ω_p`.
+* `WeierstrassCurve.kernelCharacter_eq_of_map_smul_eq`,
+  `WeierstrassCurve.quotientCharacter_eq_of_map_smul_eq`: the characters are transported along an
+  equivariant injection.
+* `WeierstrassCurve.kernelCharacter_baseChange`, `WeierstrassCurve.quotientCharacter_baseChange`:
+  the characters of a base change are the restrictions of the characters along `G_L → G_K`.
 
 ## References
 
@@ -289,5 +309,86 @@ theorem kernelCharacter_mul_quotientCharacter
   simpa [Additive.toMul_smul, rootsOfUnity.coe_smul, AlgEquiv.smul_units_def] using h
 
 end Quotient
+
+/-! ### Transport along an equivariant injection -/
+
+section Transport
+
+variable (C : AddSubgroup (W.TorsionCoeff p))
+  (hC : ∀ σ : AbsoluteGaloisGroup K, ∀ P ∈ C, σ • P ∈ C) (hCp : Nat.card C = p)
+  {L : Type*} [Field L] {W' : WeierstrassCurve L} (C' : AddSubgroup (W'.TorsionCoeff p))
+  (hC' : ∀ g : AbsoluteGaloisGroup L, ∀ P ∈ C', g • P ∈ C') (hC'p : Nat.card C' = p)
+  {e : W.TorsionCoeff p →+ W'.TorsionCoeff p} {σ : AbsoluteGaloisGroup K}
+  {g : AbsoluteGaloisGroup L}
+
+/-- **The kernel character is transported along an equivariant map.** Let `W'` be a Weierstrass
+curve over a field `L`, `C'` a `G_L`-stable subgroup of order `p` of `E'(Lˢ)[p]`, and
+`e : E(Kˢ)[p] → E'(Lˢ)[p]` a homomorphism, injective on `C`, carrying `C` into `C'`. If
+`e (σ • P) = g • e P` for `P ∈ C`, then `φ_C'(g) = φ_C(σ)`. -/
+theorem kernelCharacter_eq_of_map_smul_eq (he : Set.InjOn e C) (hCC' : ∀ P ∈ C, e P ∈ C')
+    (heσ : ∀ P ∈ C, e (σ • P) = g • e P) :
+    W'.kernelCharacter C' hC' hC'p g = W.kernelCharacter C hC hCp σ := by
+  obtain ⟨P, hP, hP0⟩ :=
+    AddSubgroup.exists_ne_zero_of_natCard_ne_one (hCp.trans_ne hp'.out.ne_one)
+  refine W'.kernelCharacter_eq_of_smul_eq C' hC' hC'p (hCC' P hP)
+    (fun h ↦ hP0 (he hP C.zero_mem (h.trans (map_zero e).symm))) ?_
+  rw [← heσ P hP, W.smul_eq_kernelCharacter_nsmul C hC hCp σ hP, map_nsmul]
+
+/-- **The quotient character is transported along an equivariant injection.** Let `W` and `W'` be
+elliptic, over fields `K` and `L` in which `p` is invertible, `C'` a `G_L`-stable subgroup of order
+`p` of `E'(Lˢ)[p]`, and `e : E(Kˢ)[p] → E'(Lˢ)[p]` an injective homomorphism carrying `C` into
+`C'`. If `e (σ • P) = g • e P` for every `P`, then `ψ_C'(g) = ψ_C(σ)`. -/
+theorem quotientCharacter_eq_of_map_smul_eq [W.IsElliptic] [W'.IsElliptic] (hp : IsUnit (p : K))
+    (hpL : IsUnit (p : L)) (he : Function.Injective e) (hCC' : ∀ P ∈ C, e P ∈ C')
+    (heσ : ∀ P, e (σ • P) = g • e P) :
+    W'.quotientCharacter C' hC' hpL hC'p g = W.quotientCharacter C hC hp hCp σ := by
+  have := Nat.finite_of_card_ne_zero (hC'p.trans_ne hp'.out.ne_zero)
+  -- `e` maps `C` onto `C'`, as both have `p` points.
+  have hmap : C.map e = C' := AddSubgroup.map_eq_of_injective_of_le_of_card_eq he
+    (AddSubgroup.map_le_iff_le_comap.2 hCC') (hCp.trans hC'p.symm)
+  obtain ⟨Q, hQ⟩ := W.exists_notMem_of_natCard_eq C hp hCp
+  refine W'.quotientCharacter_eq_of_smul_sub_mem C' hC' hpL hC'p
+    (fun h ↦ hQ ((AddSubgroup.mem_map_iff_mem he).1 (hmap ▸ h))) ?_
+  rw [← heσ, ← map_nsmul, ← map_sub]
+  exact hCC' _ (W.smul_sub_quotientCharacter_nsmul_mem C hC hp hCp σ Q)
+
+end Transport
+
+/-! ### Base change -/
+
+section BaseChange
+
+variable (C : AddSubgroup (W.TorsionCoeff p))
+  (hC : ∀ σ : AbsoluteGaloisGroup K, ∀ P ∈ C, σ • P ∈ C) (hCp : Nat.card C = p)
+  {L : Type*} [Field L] [Algebra K L] (τ : SeparableClosure K →ₐ[K] SeparableClosure L)
+  (C' : AddSubgroup ((W⁄L).TorsionCoeff p))
+  (hC' : ∀ g : AbsoluteGaloisGroup L, ∀ P ∈ C', g • P ∈ C') (hC'p : Nat.card C' = p)
+
+/-- **The kernel character of a base change is the restriction of the kernel character.** For a
+field extension `L/K`, a `K`-embedding `τ : Kˢ → Lˢ` and a `G_L`-stable subgroup `C'` of order `p`
+of `E(Lˢ)[p]` containing the image of `C` under `τ`, `φ_C'` is `φ_C` composed with the map
+`G_L → G_K` along `τ`. The image of `C` is itself such a subgroup
+(`WeierstrassCurve.smul_mem_map_torsionCoeffBaseChange`), so it is `C'`. For a completion `K_v` of
+a global field `K`, this is the restriction of `φ_C` to a decomposition group at `v`. -/
+theorem kernelCharacter_baseChange (hCC' : ∀ P ∈ C, W.torsionCoeffBaseChange τ p P ∈ C')
+    (g : AbsoluteGaloisGroup L) :
+    (W⁄L).kernelCharacter C' hC' hC'p g =
+      W.kernelCharacter C hC hCp (absoluteGaloisGroupMap τ g) :=
+  W.kernelCharacter_eq_of_map_smul_eq C hC hCp C' hC' hC'p
+    (W.torsionCoeffBaseChange_injective τ p).injOn hCC'
+    fun P _ ↦ W.torsionCoeffBaseChange_smul τ p g P
+
+/-- **The quotient character of a base change is the restriction of the quotient character**:
+for `W` elliptic and `p` invertible in `K`, a `K`-embedding `τ : Kˢ → Lˢ` and a `G_L`-stable
+subgroup `C'` of order `p` of `E(Lˢ)[p]` containing the image of `C` under `τ`, `ψ_C'` is `ψ_C`
+composed with the map `G_L → G_K` along `τ`. -/
+theorem quotientCharacter_baseChange [W.IsElliptic] (hp : IsUnit (p : K)) (hpL : IsUnit (p : L))
+    (hCC' : ∀ P ∈ C, W.torsionCoeffBaseChange τ p P ∈ C') (g : AbsoluteGaloisGroup L) :
+    (W⁄L).quotientCharacter C' hC' hpL hC'p g =
+      W.quotientCharacter C hC hp hCp (absoluteGaloisGroupMap τ g) :=
+  W.quotientCharacter_eq_of_map_smul_eq C hC hCp C' hC' hC'p hp hpL
+    (W.torsionCoeffBaseChange_injective τ p) hCC' (W.torsionCoeffBaseChange_smul τ p g)
+
+end BaseChange
 
 end WeierstrassCurve

@@ -100,6 +100,13 @@ theorem hilbertSchmidtDistortion_eq_top_of_not_isSobolevMap (hf : ¬ IsSobolevMa
 theorem one_le_hilbertSchmidtDistortion : 1 ≤ oM.hilbertSchmidtDistortion oN f :=
   one_le_weakMFDerivDistortion
 
+/-- Reversing the orientations of both manifolds does not change the Hilbert–Schmidt distortion. -/
+@[simp]
+theorem hilbertSchmidtDistortion_neg_neg :
+    (-oM).hilbertSchmidtDistortion (-oN) f = oM.hilbertSchmidtDistortion oN f := by
+  simp only [hilbertSchmidtDistortion, orientationAt_neg,
+    _root_.Orientation.hilbertSchmidtDistortion_neg_neg]
+
 /-- Any weak differential computes the same essential supremum. -/
 theorem hilbertSchmidtDistortion_eq_max_one_limsup (hf : IsSobolevMap I J n f)
     (hDf : HasWeakMFDerivMap I J f Df) :

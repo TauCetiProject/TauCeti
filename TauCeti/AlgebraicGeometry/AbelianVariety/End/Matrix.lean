@@ -117,6 +117,27 @@ lemma end0PiAlgEquivMatrix_tmul_apply (q : ℚ) (α : End (∏ᶜ fun _ : ι ↦
     end0PiAlgEquivMatrix A ι (q ⊗ₜ α) i j = q ⊗ₜ endPiRingEquivMatrix A ι α i j := by
   simp [end0PiAlgEquivMatrix]
 
+/-- The `(i, j)` entry of the rational matrix of a rational endomorphism `α` of a power is its
+component from the `j`-th factor to the `i`-th factor: the composite, with rational
+coefficients, of the inclusion of the `j`-th factor, `α`, and the projection to the `i`-th
+factor. -/
+lemma end0PiAlgEquivMatrix_apply (α : End0 (∏ᶜ fun _ : ι ↦ A)) (i j : ι) :
+    end0PiAlgEquivMatrix A ι α i j = CoefficientHom.endEquiv ℚ A
+      (CoefficientHom.comp (CoefficientHom.ofHom ℚ (piι (fun _ : ι ↦ A) j))
+        (CoefficientHom.comp ((CoefficientHom.endEquiv ℚ _).symm α)
+          (CoefficientHom.ofHom ℚ (Pi.π (fun _ : ι ↦ A) i)))) := by
+  induction α using TensorProduct.inductionOn with
+  | tmul q a =>
+    have ha :
+        (CoefficientHom.endEquiv ℚ _).symm (q ⊗ₜ[ℤ] a) = q ⊗ₜ[ℤ] Additive.ofMul a.toHom := by
+      rw [LinearEquiv.symm_apply_eq, CoefficientHom.endEquiv_tmul, End.ofHom_toHom]
+    have he : endPiRingEquivMatrix A ι a i j =
+        End.ofHom (piι (fun _ : ι ↦ A) j ≫ a.toHom ≫ Pi.π _ i) :=
+      End.toHom_injective (by rw [toHom_endPiRingEquivMatrix_apply, End.toHom_ofHom])
+    simp only [end0PiAlgEquivMatrix_tmul_apply, he, ha, CoefficientHom.ofHom_def,
+      CoefficientHom.comp_tmul, CoefficientHom.endEquiv_tmul, one_mul, mul_one]
+  | add α β hα hβ => simp only [map_add, Matrix.add_apply, LinearMap.add_apply, hα, hβ]
+
 end Matrix
 
 end

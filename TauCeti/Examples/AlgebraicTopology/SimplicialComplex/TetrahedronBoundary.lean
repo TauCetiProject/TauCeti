@@ -37,10 +37,15 @@ theorem isCombinatorialManifold : IsCombinatorialManifold tetrahedronBoundary 2 
   isCombinatorialManifold_simplexBoundary (by simp)
 
 /-- Every edge of the tetrahedron boundary lies in exactly two of its triangles. -/
-theorem ncard_triangles_containing_edge {σ : Finset (Fin 4)} (hσ : σ ∈ tetrahedronBoundary)
-    (hcard : σ.card = 2) :
-    {τ | τ ∈ tetrahedronBoundary ∧ σ ⊆ τ ∧ τ.card = 2 + 1}.ncard = 2 :=
-  isCombinatorialManifold.ncard_cofaces_eq_two hσ hcard
+theorem ncard_triangles_containing_edge {σ : Finset (Fin 4)} (hcard : σ.card = 2) :
+    {τ | τ ∈ tetrahedronBoundary ∧ σ ⊆ τ ∧ τ.card = 2 + 1}.ncard = 2 := by
+  have hσ : σ ∈ tetrahedronBoundary := by
+    refine mem_simplexBoundary.mpr ⟨Finset.card_pos.mp (by omega),
+      Finset.ssubset_univ_iff.mpr ?_⟩
+    intro h
+    rw [h, Finset.card_univ, Fintype.card_fin] at hcard
+    omega
+  exact isCombinatorialManifold.ncard_cofaces_eq_two hσ hcard
     (by rw [manifoldBoundary_simplexBoundary]; exact notMem_bot)
 
 /-- The tetrahedron boundary satisfies `2E = 3F`. -/

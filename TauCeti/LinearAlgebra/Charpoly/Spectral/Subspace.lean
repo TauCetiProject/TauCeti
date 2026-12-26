@@ -8,12 +8,12 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.RingTheory.Flat.Basic
 import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.LinearAlgebra.Charpoly.Roots
 import TauCeti.LinearAlgebra.Charpoly.Spectral.Split
 import TauCeti.LinearAlgebra.Complex.Conjugation
+import TauCeti.LinearAlgebra.Eigenspace.Intertwining
 
 /-!
 # Sums of generalized eigenspaces of a real endomorphism
@@ -110,36 +110,10 @@ theorem le_spectralSubspace (f : End ℝ V) {s : Set ℂ} {U : Submodule ℝ V}
   have hι : ι ∘ₗ g = f.baseChange ℂ ∘ₗ ι := by
     rw [← LinearMap.baseChange_comp, ← LinearMap.baseChange_comp]
     rfl
-  have hmap (z : ℂ) : (End.maxGenEigenspace g z).map ι ≤
-      End.maxGenEigenspace (f.baseChange ℂ) z := by
-    rintro _ ⟨x, hx, rfl⟩
-    rw [SetLike.mem_coe, End.mem_maxGenEigenspace] at hx
-    obtain ⟨k, hk⟩ := hx
-    have hcomm : (f.baseChange ℂ - z • 1) ∘ₗ ι = ι ∘ₗ (g - z • 1) := by
-      rw [sub_comp, comp_sub, hι]
-      ext x
-      simp
-    rw [End.mem_maxGenEigenspace]
-    exact ⟨k, by rw [← comp_apply, Module.End.commute_pow_left_of_commute hcomm, comp_apply, hk,
-      map_zero]⟩
-  have htop : (⨆ z, End.maxGenEigenspace g z) = ⊤ := End.iSup_maxGenEigenspace_eq_top g
   have hmem : (1 : ℂ) ⊗ₜ[ℝ] v = ι ((1 : ℂ) ⊗ₜ[ℝ] (⟨v, hv⟩ : U)) := by simp [ι]
   rw [mem_spectralSubspace, hmem]
-  have hle : (⨆ z, End.maxGenEigenspace g z).map ι ≤
-      ⨆ z ∈ s, End.maxGenEigenspace (f.baseChange ℂ) z := by
-    rw [Submodule.map_iSup]
-    refine iSup_le fun z ↦ ?_
-    by_cases hz : z ∈ s
-    · exact (hmap z).trans (le_iSup₂_of_le z hz le_rfl)
-    · have hbot : End.maxGenEigenspace g z = ⊥ := by
-        refine (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_
-        by_contra hx0
-        obtain ⟨k, hk⟩ := (End.mem_maxGenEigenspace _ _ _).1 hx
-        refine hz (hs z ((End.hasEigenvalue_baseChange_iff _).1
-          (End.hasEigenvalue_of_hasGenEigenvalue (k := k) ((Submodule.ne_bot_iff _).2
-            ⟨x, End.mem_genEigenspace_nat.2 hk, hx0⟩))))
-      simp [hbot]
-  exact hle (Submodule.mem_map_of_mem (htop ▸ Submodule.mem_top))
+  exact End.range_le_biSup_maxGenEigenspace_of_comp_eq hι.symm
+    (fun z hz ↦ hs z ((End.hasEigenvalue_baseChange_iff _).1 hz)) ⟨_, rfl⟩
 
 /-- If `V` is the direct sum of invariant subspaces `U` and `W`, and the characteristic roots of
 `f` on `U` lie in `s` and those on `W` in a disjoint set `t`, then `U` is the subspace of `s`. -/

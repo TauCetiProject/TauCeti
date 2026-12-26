@@ -92,7 +92,7 @@ theorem cupMul_zmodCharacterClass_self_of_card_eq_two :
 theorem cupMul_zmodCharacterClass_zmodNormKernelClass :
     cupMul (ZMod 2) 1 (-1) 0 (by decide) (zmodCharacterClass hg hG.symm.dvd)
       (zmodNormKernelClass hG.symm.dvd) = trivialOne (ZMod 2) := by
-  rw [← cupMul_zmodCharacterClass_zmodPeriodicityClassInv hg hG,
+  rw [← cupMul_zmodCharacterClass_zmodPeriodicityClassInv hg hG.symm.dvd,
     ← cupMul_assoc (r₁ := 2) (by decide) (by decide) (by decide),
     cupMul_zmodCharacterClass_self_of_card_eq_two hg hG,
     cupMul_zmodPeriodicityClass_zmodPeriodicityClassInv]
@@ -102,10 +102,10 @@ theorem cupMul_zmodNormKernelClass_zmodCharacterClass :
     cupMul (ZMod 2) (-1) 1 0 (by decide) (zmodNormKernelClass hG.symm.dvd)
       (zmodCharacterClass hg hG.symm.dvd) = trivialOne (ZMod 2) := by
   -- Commute the even class t past b in (b t) b.
-  rw [← cupMul_zmodCharacterClass_zmodPeriodicityClassInv hg hG,
+  rw [← cupMul_zmodCharacterClass_zmodPeriodicityClassInv hg hG.symm.dvd,
     cupMul_assoc (r₂ := -1) (by decide) (by decide),
     cupMul_comm (p := -2) (q := 1), Int.negOnePow_even _ ⟨-1, by decide⟩, one_smul,
-    cupMul_zmodCharacterClass_zmodPeriodicityClassInv hg hG,
+    cupMul_zmodCharacterClass_zmodPeriodicityClassInv hg hG.symm.dvd,
     cupMul_zmodCharacterClass_zmodNormKernelClass hg hG]
 
 /-- The degree-minus-one generator squares to the inverse periodicity class: `s² = t`. -/
@@ -114,7 +114,7 @@ theorem cupMul_zmodNormKernelClass_self_of_card_eq_two :
       (zmodNormKernelClass hG.symm.dvd) = zmodPeriodicityClassInv hg := by
   apply (cupMul_zmodPeriodicityClass_eq_trivialOne_iff hg _).1
   rw [cupMul_assoc (r₂ := 1) (by decide) (by decide),
-    cupMul_zmodNormKernelClass_zmodPeriodicityClass hg hG,
+    cupMul_zmodNormKernelClass_zmodPeriodicityClass hg hG.symm.dvd,
     cupMul_zmodNormKernelClass_zmodCharacterClass hg hG]
 
 /-- **One-periodicity.** Right multiplication by the degree-one character of a group of

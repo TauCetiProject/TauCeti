@@ -37,8 +37,8 @@ on a compact subset of `U` by its `L²(μ)` norm, so the weighted Bergman space 
 representative at a point of `U` is a continuous linear map
 (`TauCeti.WeightedBergmanSpace.evalCLM`).
 
-The unweighted spaces are the analytic Banach stages used for holomorphic Čech cochains in the
-finiteness argument for compact Riemann-surface cohomology. Weighted area measures such as
+The unweighted spaces are the analytic Banach stages used for holomorphic Čech cochains in
+Forster's finiteness argument for compact Riemann-surface cohomology. Weighted area measures such as
 `y ^ α dx dy` on the upper half-plane give the setting of the holomorphic discrete series of
 `PSL₂(ℝ)`.
 

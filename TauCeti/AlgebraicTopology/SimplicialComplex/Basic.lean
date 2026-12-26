@@ -24,6 +24,11 @@ Faces are bundled by `TauCeti.SetLike.Face`, stated for an arbitrary set-like co
 finite sets so that the same type describes the faces of an `AbstractSimplicialComplex` and of a
 `PreAbstractSimplicialComplex`; hence its neutral namespace.
 
+`PreAbstractSimplicialComplex.finite_setOf_card_of_le` transfers finiteness from faces with a
+positive number of vertices to faces with any larger number of vertices.
+`PreAbstractSimplicialComplex.ncard_subfaces` counts all subfaces of a given positive size using
+a binomial coefficient.
+
 `PreAbstractSimplicialComplex.IsFullAt P K v` says that `P` is full in `K` at the vertex `v`:
 faces of `K` through `v` spanned by vertices of `P` are faces of `P`.
 -/
@@ -57,6 +62,12 @@ theorem mem_toPreAbstractSimplicialComplex {ι : Type*} {K : AbstractSimplicialC
     {σ : Finset ι} : σ ∈ K.toPreAbstractSimplicialComplex ↔ σ ∈ K :=
   Iff.rfl
 
+/-- An abstract simplicial complex on an infinite vertex type has infinitely many faces, since every
+vertex is a face. -/
+theorem infinite_faces {ι : Type*} [Infinite ι] (K : AbstractSimplicialComplex ι) :
+    K.faces.Infinite :=
+  Set.infinite_of_injective_forall_mem Finset.singleton_injective K.singleton_mem
+
 end AbstractSimplicialComplex
 
 namespace PreAbstractSimplicialComplex
@@ -69,37 +80,33 @@ theorem finite_faces [Finite ι] (K : PreAbstractSimplicialComplex ι) : K.faces
   exact Set.toFinite _
 
 /-- If a complex has finitely many faces with `n` vertices for `n > 0`, it has finitely many
-faces with `n + 1` vertices. -/
-theorem finite_setOf_card_succ {n : ℕ} (hn : 0 < n) (hS : {σ | σ ∈ K ∧ σ.card = n}.Finite) :
-    {τ | τ ∈ K ∧ τ.card = n + 1}.Finite := by
+faces with `m` vertices for every `m ≥ n`. -/
+theorem finite_setOf_card_of_le {n m : ℕ} (hn : 0 < n) (hnm : n ≤ m)
+    (hS : {σ | σ ∈ K ∧ σ.card = n}.Finite) : {τ | τ ∈ K ∧ τ.card = m}.Finite := by
   classical
   let V := hS.toFinset.biUnion id
   refine (V.powerset : Set (Finset ι)).toFinite.subset ?_
   rintro τ ⟨hτ, hτc⟩
   refine Finset.mem_coe.mpr (Finset.mem_powerset.mpr fun v hv => ?_)
-  have herase (u : ι) (hu : u ∈ τ) : (τ.erase u).card = n := by
-    rw [Finset.card_erase_of_mem hu, hτc]
-    omega
-  obtain ⟨u, hu⟩ := Finset.card_pos.mp (by simpa [herase v hv] using hn :
-    0 < (τ.erase v).card)
-  obtain ⟨huv, huτ⟩ := Finset.mem_erase.mp hu
-  have hsub : τ.erase u ∈ K :=
-    (K.isRelLowerSet_faces hτ).2 (Finset.erase_subset u τ)
-      (Finset.card_pos.mp (by simpa [herase u huτ] using hn))
+  obtain ⟨σ, hvσ, hστ, hσc⟩ := Finset.exists_subsuperset_card_eq
+    (Finset.singleton_subset_iff.mpr hv) (by simpa only [Finset.card_singleton] using Nat.succ_le_of_lt hn)
+      (by omega : n ≤ τ.card)
+  have hσ : σ ∈ K :=
+    (K.isRelLowerSet_faces hτ).2 hστ (Finset.card_pos.mp (hσc ▸ hn))
   exact Finset.mem_biUnion.mpr
-    ⟨τ.erase u, hS.mem_toFinset.mpr ⟨hsub, herase u huτ⟩, Finset.mem_erase.mpr ⟨huv.symm, hv⟩⟩
+    ⟨σ, hS.mem_toFinset.mpr ⟨hσ, hσc⟩, Finset.singleton_subset_iff.mp hvσ⟩
 
-/-- A face with `n + 1` vertices has exactly `n + 1` subfaces with `n` vertices when `n > 0`. -/
-theorem ncard_subfaces_of_card_succ {n : ℕ} {τ : Finset ι} (hn : 0 < n)
-    (hτ : τ ∈ K) (hτc : τ.card = n + 1) :
-    {σ | σ ∈ K ∧ σ ⊆ τ ∧ σ.card = n}.ncard = n + 1 := by
+/-- The number of subfaces with `k > 0` vertices of a face `τ` is `τ.card.choose k`.
+The empty set is excluded because a preabstract simplicial complex has no empty face. -/
+theorem ncard_subfaces {k : ℕ} {τ : Finset ι} (hk : 0 < k) (hτ : τ ∈ K) :
+    {σ | σ ∈ K ∧ σ ⊆ τ ∧ σ.card = k}.ncard = τ.card.choose k := by
   classical
-  have hsubfaces : {σ | σ ∈ K ∧ σ ⊆ τ ∧ σ.card = n} = (τ.powersetCard n : Set (Finset ι)) := by
+  have hsubfaces : {σ | σ ∈ K ∧ σ ⊆ τ ∧ σ.card = k} = (τ.powersetCard k : Set (Finset ι)) := by
     ext σ
     simp only [Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_powersetCard]
     exact ⟨fun h => h.2, fun ⟨hστ, hσc⟩ =>
-      ⟨(K.isRelLowerSet_faces hτ).2 hστ (Finset.card_pos.mp (hσc ▸ hn)), hστ, hσc⟩⟩
-  rw [hsubfaces, Set.ncard_coe_finset, Finset.card_powersetCard, hτc, Nat.choose_succ_self_right]
+      ⟨(K.isRelLowerSet_faces hτ).2 hστ (Finset.card_pos.mp (hσc ▸ hk)), hστ, hσc⟩⟩
+  rw [hsubfaces, Set.ncard_coe_finset, Finset.card_powersetCard]
 
 /-- A finite set belongs to the underlying face set of a precomplex exactly when it is a face of
 the precomplex. -/
@@ -166,14 +173,20 @@ theorem injOn_image_faces {κ : Type*} [DecidableEq κ] (f : ι → κ)
     (hf.mono (by simpa only [Finset.coe_union] using Set.union_subset (hsub hσ) (hsub hτ)))
     Finset.subset_union_left Finset.subset_union_right).1 hστ
 
+/-- A vertex map injective on the vertices of a precomplex is injective on its faces, acting by
+images of faces. -/
+theorem injOn_image_faces_of_injOn {κ : Type*} [DecidableEq κ] {f : ι → κ}
+    (hf : Set.InjOn f {v | ({v} : Finset ι) ∈ K}) :
+    Set.InjOn (fun ρ : Finset ι => ρ.image f) K.faces :=
+  (injOn_image_faces (L := K) f (by rwa [Set.union_self])).mono Set.subset_union_left
+
 /-- A relabeling injective on the vertices preserves and reflects finiteness of the face
 collection. -/
 theorem finite_faces_map_iff_of_injOn {κ : Type*} [DecidableEq κ]
     (f : ι → κ) (hf : Set.InjOn f {v | ({v} : Finset ι) ∈ K}) :
     (K.map f).faces.Finite ↔ K.faces.Finite := by
   rw [faces_map]
-  exact Set.finite_image_iff
-    ((injOn_image_faces (L := K) f (by rwa [Set.union_self])).mono Set.subset_union_left)
+  exact Set.finite_image_iff (injOn_image_faces_of_injOn hf)
 
 /-- The image of a complex depends only on the values of the vertex map at its vertices. -/
 theorem map_congr {κ : Type*} [DecidableEq κ] {f g : ι → κ}

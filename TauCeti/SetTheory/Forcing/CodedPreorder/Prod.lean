@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.PFilter.Prod
+public import TauCeti.SetTheory.Forcing.CodedPreorder.Axioms
 public import TauCeti.SetTheory.Forcing.CodedPreorder.Definable
 public import TauCeti.SetTheory.Forcing.CodedPreorder.Generic
 public import TauCeti.SetTheory.Forcing.CodedPreorder.Name
+public import TauCeti.SetTheory.Forcing.CodedPreorder.Truth
 public import TauCeti.SetTheory.Forcing.PName.Extension
 
 /-!
@@ -22,8 +24,8 @@ the product `P.Cond × Q.Cond` of the condition types, ordered componentwise
 (`TauCeti.Forcing.CodedPreorder.prodOrderIso`), so the filters of the coded product are the
 products of a filter of `P` and a filter of `Q` (`Order.PFilter.prodOrderIso`).
 
-This file proves the **product lemma** of forcing for such a product, in the direction that needs
-no forcing theorem, together with the genericity of the coordinate projections.
+This file proves the **product lemma** of forcing for such a product, in both directions, together
+with the genericity of the coordinate projections.
 
 * **Projections.** If a filter of the product meets every dense set coded in `M`, so do its
   projections to `P` and to `Q`: the product of a dense set coded in `M` with the set of all
@@ -39,14 +41,21 @@ no forcing theorem, together with the genericity of the coordinate projections.
   the dense set `{p | ∃ q' ≤ q, (p, q') ∈ D}`, which is coded in `M` by Separation. It lies in
   `M[G]`: it is the valuation at `G` of the ground name with a child, the canonical name of `q`,
   carrying the condition `p` for each `⟨p, q⟩` coding a member of `D`
-  (`TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_forall_mem_mk_val_iff_exists_pair_mem`).
+  (`TauCeti.Forcing.CodedPreorder.exists_mem_extension_decode_eq_setOf_exists_pair_mem`).
   So `H` meets it, and `G.prod H` meets `D` (`Order.PFilter.isGeneric_prod_of_left`). Genericity of
   `H` over `M` would not suffice: separately generic filters need not be mutually generic
   (`Order.PFilter.not_isGeneric_prod_self`).
-
-The converse of the product lemma, that `H` is generic over `M[G]` whenever `G.prod H` is generic
-over `M`, pulls a dense set of `M[G]` back to a name forced to be dense, and needs the forcing
-theorem; it is not proved here.
+* **The converse.** If `G.prod H` is generic over `M`, then `H` is generic over `M[G]`. A dense
+  set `E` of `M[G]` is the valuation at `G` of a ground name `τ`. Fix a member `o` of `G`, and let
+  `A` be the set of pairs `(p, q)` such that `p` forces the canonical name of `q`, built from `o`,
+  to belong to `τ`; it is coded in `M` because atomic forcing is definable over `M`
+  (`TauCeti.Forcing.CodedPreorder.definable_forcesMem`). So `G.prod H` meets `A`, or contains a
+  pair `(p, q)` incompatible with every member of `A`. In the first case the second coordinate of
+  the common member lies in `E` by the truth lemma for membership
+  (`TauCeti.Forcing.CodedPreorder.mem_mk_val_iff_exists_forcesMem_decodeName_checkCode`). The
+  second case is impossible: by density some `q' ≤ q` lies in `E`, so by the truth lemma some
+  member of `G` forces it into `τ`, and a common strengthening `s ∈ G` of that member and `p` gives
+  a member `(s, q')` of `A` below `(p, q)`.
 
 ## Main declarations
 
@@ -65,6 +74,12 @@ theorem; it is not proved here.
   of a generic filter of the product are generic.
 * `TauCeti.Forcing.CodedPreorder.isGeneric_map_prodOrderIso_prod`: **the product lemma**, a filter
   generic over the ground times a filter generic over the extension is generic over the ground.
+* `TauCeti.Forcing.CodedPreorder.isGeneric_extensionDenseSets_of_isGeneric_map_prodOrderIso_prod`,
+  `TauCeti.Forcing.CodedPreorder.isGeneric_map_prodOrderIso_prod_iff`: **its converse**, so a
+  product filter is generic over the ground exactly when its first factor is generic over the
+  ground and its second factor is generic over the first extension.
+* `TauCeti.Forcing.CodedPreorder.isGeneric_map_snd_extensionDenseSets_of_isGeneric_map_prodOrderIso`
+  states the converse for an arbitrary generic filter of the product and its two projections.
 
 ## References
 
@@ -359,12 +374,102 @@ theorem isGeneric_map_prodOrderIso_prod (hG : G.IsGeneric P.codedDenseSets)
   · -- The sections of the tests over `G` lie in the extension.
     rintro _ ⟨D, hD, rfl⟩
     obtain ⟨hDc, -⟩ := mem_codedDenseSets.1 hD
-    obtain ⟨X, hXC, hX⟩ := (hDc.lowerClosure hM).exists_subset_decode_eq hM
-    obtain ⟨τ, hτ, hτX⟩ :=
-      exists_mem_groundNames_forall_mem_mk_val_iff_exists_pair_mem hM X.prop
-    refine ⟨_, PName.mem_extension_iff.2 ⟨τ, hτ, rfl⟩, fun z hz ↦ ?_, Set.ext fun q ↦ ?_⟩
-    · obtain ⟨p, -, hpz⟩ := (hτX z).1 hz
-      exact (pair_mem_prod.1 (hXC hpz)).2
-    · simp [hτX, ← hX, e]
+    obtain ⟨X, hX⟩ := isCoded_iff.1 (hDc.lowerClosure hM)
+    obtain ⟨x, hx, hxC, hxX⟩ :=
+      exists_mem_extension_decode_eq_setOf_exists_pair_mem hM (Q := Q) X.prop (G : Set P.Cond)
+    refine ⟨x, hx, hxC, hxX.trans <| Set.ext fun q ↦ ?_⟩
+    simp [← hX, e]
+
+/-! ### The converse of the product lemma -/
+
+/-- In a transitive model of ZF, for a condition `o` of `P` and a ground name `τ` of `P`, the pairs
+`(p, q)` of a condition of `P` and a condition of `Q` such that `p` forces the canonical name of
+`q`, built from `o`, to belong to `τ` form, through
+`TauCeti.Forcing.CodedPreorder.prodOrderIso`, a set of conditions of the product coded in the
+ground. -/
+private theorem isCoded_image_prodOrderIso_setOf_forcesMem_decodeName_checkCode (o : P.Cond)
+    {τ : PName.{u + 1, u} P.Cond} (hτ : τ ∈ P.groundNames) :
+    (P.prod Q hM).IsCoded (P.prodOrderIso Q hM ''
+      {x | (P.decodeName (checkCode o.val x.2.val)).ForcesMem τ x.1}) := by
+  -- The condition `⟨a, b⟩` of the product.
+  have hdef : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | ∃ a b : M,
+      (v 0 : ZFSet.{u}) = pair (a : ZFSet.{u}) b ∧ (b : ZFSet.{u}) ∈ (Q.carrier : ZFSet.{u}) ∧
+        ∃ h : (a : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
+          (P.decodeName (checkCode o.val b)).ForcesMem τ ⟨a, h⟩} :=
+    .ofPred_exists <| .ofPred_exists <| (hM.definable_eq_pair _ _ _ _).inter <|
+      (Q.definable_mem_carrier _).inter <| definable_decodeName_checkCode hM (o := o)
+        (R := fun π σ q ↦ π.ForcesMem σ q) (definable_forcesMem hM) hτ _ _
+  refine isCoded_of_definable hM ?_
+  convert hdef using 1
+  ext v
+  simp only [Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨_, ⟨p, q⟩, hpq, he⟩
+    exact ⟨⟨_, p.val_mem hM⟩, ⟨_, q.val_mem hM⟩, (congrArg Cond.val he).symm, q.mem_carrier,
+      p.mem_carrier, hpq⟩
+  · rintro ⟨a, b, hv, hb, ha, hpF⟩
+    exact ⟨coe_prod_carrier P Q hM ▸ hv ▸ pair_mem_prod.2 ⟨ha, hb⟩, (⟨a, ha⟩, ⟨b, hb⟩), hpF,
+      Cond.ext hv.symm⟩
+
+/-- **The converse of the product lemma over a ground model.** Let `P` and `Q` be preorders coded
+in a transitive model `M` of ZF. If the product filter `G.prod H`, carried to the coded product by
+`TauCeti.Forcing.CodedPreorder.prodOrderIso`, meets every dense set coded in `M`, then `H` meets
+every dense set lying in the extension `M[G]`. -/
+theorem isGeneric_extensionDenseSets_of_isGeneric_map_prodOrderIso_prod
+    (hGH : ((G.prod H).map (P.prodOrderIso Q hM)).IsGeneric (P.prod Q hM).codedDenseSets) :
+    H.IsGeneric (P.extensionDenseSets Q G) := by
+  set e := P.prodOrderIso Q hM
+  have hG : G.IsGeneric P.codedDenseSets := by
+    simpa using isGeneric_map_fst_of_isGeneric_map_prodOrderIso hM hGH
+  have hmem {x : P.Cond × Q.Cond} : e x ∈ (G.prod H).map e ↔ x.1 ∈ G ∧ x.2 ∈ H :=
+    (PFilter.apply_mem_map_iff e fun _ _ ↦ e.le_iff_le.1).trans PFilter.mem_prod
+  refine PFilter.isGeneric_iff.2 fun E hE ↦ ?_
+  obtain ⟨⟨x, hx, -, rfl⟩, hEd⟩ := mem_extensionDenseSets.1 hE
+  obtain ⟨τ, hτ, rfl⟩ := PName.mem_extension_iff.1 hx
+  obtain ⟨o, ho⟩ := G.nonempty
+  -- A condition `q` of `Q` lies in the valuation of `τ` exactly when some condition of `G` forces
+  -- its canonical name into `τ`.
+  have hval (q : Q.Cond) : q ∈ Q.decode (ZFSet.mk (τ.val G)) ↔
+      ∃ p ∈ G, (P.decodeName (checkCode o.val q.val)).ForcesMem τ p :=
+    mem_decode.trans (mem_mk_val_iff_exists_forcesMem_decodeName_checkCode hM hG hτ ho
+      (q.val_mem hM))
+  -- The product filter meets the coded set of pairs `(p, q)` with `p` forcing `q` into `τ`, or
+  -- contains a pair incompatible with all of them.
+  obtain ⟨c, hc, ⟨⟨p, q⟩, hpq, rfl⟩⟩ | ⟨c, hc, hcA⟩ :=
+    exists_mem_or_exists_mem_forall_not_compatible_of_isGeneric hM hGH
+      (isCoded_image_prodOrderIso_setOf_forcesMem_decodeName_checkCode hM o hτ)
+  · obtain ⟨hp, hq⟩ := hmem.1 hc
+    exact ⟨q, hq, (hval q).2 ⟨p, hp, hpq⟩⟩
+  · -- A member `q'` of the dense set below `q` is forced into `τ` by a condition `r` of `G`, and a
+    -- common strengthening `s` of `p` and `r` in `G` gives a pair `(s, q')` below `(p, q)`.
+    obtain ⟨⟨p, q⟩, rfl⟩ := e.surjective c
+    obtain ⟨hp, -⟩ := hmem.1 hc
+    obtain ⟨q', hq'E, hq'q⟩ := hEd q
+    obtain ⟨r, hr, hrq'⟩ := (hval q').1 hq'E
+    obtain ⟨s, -, hsp, hsr⟩ := G.directed p hp r hr
+    exact (hcA (e (s, q')) ⟨(s, q'), hrq'.mono hsr, rfl⟩
+      ⟨e (s, q'), e.le_iff_le.2 ⟨hsp, hq'q⟩, le_rfl⟩).elim
+
+/-- **The product lemma over a ground model, both directions.** Let `P` and `Q` be preorders coded
+in a transitive model `M` of ZF. The product filter `G.prod H`, carried to the coded product by
+`TauCeti.Forcing.CodedPreorder.prodOrderIso`, meets every dense set coded in `M` exactly when `G`
+meets every dense set coded in `M` and `H` meets every dense set lying in the extension `M[G]`. -/
+theorem isGeneric_map_prodOrderIso_prod_iff :
+    ((G.prod H).map (P.prodOrderIso Q hM)).IsGeneric (P.prod Q hM).codedDenseSets ↔
+      G.IsGeneric P.codedDenseSets ∧ H.IsGeneric (P.extensionDenseSets Q G) :=
+  ⟨fun h ↦ ⟨by simpa using isGeneric_map_fst_of_isGeneric_map_prodOrderIso hM h,
+      isGeneric_extensionDenseSets_of_isGeneric_map_prodOrderIso_prod hM h⟩,
+    fun ⟨hG, hH⟩ ↦ isGeneric_map_prodOrderIso_prod hM hG hH⟩
+
+/-- **The second coordinate of a generic filter of the product is generic over the first
+extension.** If a filter `K` of `P.Cond × Q.Cond` is carried by
+`TauCeti.Forcing.CodedPreorder.prodOrderIso` to a filter of the product meeting every dense set
+coded in the ground `M`, then its projection to `Q` meets every dense set lying in the extension
+`M[G]` by its projection `G` to `P`. -/
+theorem isGeneric_map_snd_extensionDenseSets_of_isGeneric_map_prodOrderIso
+    (hK : (K.map (P.prodOrderIso Q hM)).IsGeneric (P.prod Q hM).codedDenseSets) :
+    (K.map OrderHom.snd).IsGeneric (P.extensionDenseSets Q (K.map OrderHom.fst)) := by
+  rw [← PFilter.prod_map_fst_map_snd K] at hK
+  exact isGeneric_extensionDenseSets_of_isGeneric_map_prodOrderIso_prod hM hK
 
 end TauCeti.Forcing.CodedPreorder

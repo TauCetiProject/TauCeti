@@ -44,4 +44,14 @@ theorem ofObjOn_monotone : Monotone (ofObjOn F) := by
   obtain ⟨j, hj, e⟩ := (ofObjOn_iff F).mp hM
   exact (ofObjOn_iff F).mpr ⟨j, h hj, e⟩
 
+/-- Pointwise isomorphisms on the allowed labels preserve the restricted family
+up to isomorphism. -/
+theorem ofObjOn_congr {F G : I → C} {s : Set I} (h : ∀ i ∈ s, Nonempty (F i ≅ G i)) :
+    ofObjOn F s = ofObjOn G s := by
+  funext M
+  apply propext
+  rw [ofObjOn_iff, ofObjOn_iff]
+  exact ⟨fun ⟨i, hi, ⟨e⟩⟩ ↦ ⟨i, hi, ⟨e ≪≫ (h i hi).some⟩⟩,
+    fun ⟨i, hi, ⟨e⟩⟩ ↦ ⟨i, hi, ⟨e ≪≫ (h i hi).some.symm⟩⟩⟩
+
 end CategoryTheory.ObjectProperty

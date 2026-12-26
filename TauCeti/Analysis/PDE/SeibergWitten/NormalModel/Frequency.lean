@@ -249,6 +249,28 @@ theorem normalFrequencyCoupling_zero : normalFrequencyCoupling 0 = 0 := by
 theorem pairedFrequencyCoupling_zero : pairedFrequencyCoupling 0 = 0 := by
   simp [pairedFrequencyCoupling]
 
+/-- The normal coupling is additive in the frequency. -/
+theorem normalFrequencyCoupling_add (ξ ζ : ℂ) :
+    normalFrequencyCoupling (ξ + ζ) = normalFrequencyCoupling ξ + normalFrequencyCoupling ζ := by
+  simp only [normalFrequencyCoupling, add_re, add_im, add_smul]
+  abel
+
+/-- The normal coupling is homogeneous in the frequency over `ℝ`. -/
+theorem normalFrequencyCoupling_smul (r : ℝ) (ξ : ℂ) :
+    normalFrequencyCoupling (r • ξ) = r • normalFrequencyCoupling ξ := by
+  simp only [normalFrequencyCoupling, smul_re, smul_im, smul_eq_mul, mul_smul, smul_sub]
+
+/-- The paired coupling is additive in the frequency. -/
+theorem pairedFrequencyCoupling_add (ξ ζ : ℂ) :
+    pairedFrequencyCoupling (ξ + ζ) = pairedFrequencyCoupling ξ + pairedFrequencyCoupling ζ := by
+  simp only [pairedFrequencyCoupling, add_re, add_im, add_smul]
+  abel
+
+/-- The paired coupling is homogeneous in the frequency over `ℝ`. -/
+theorem pairedFrequencyCoupling_smul (r : ℝ) (ξ : ℂ) :
+    pairedFrequencyCoupling (r • ξ) = r • pairedFrequencyCoupling ξ := by
+  simp only [pairedFrequencyCoupling, smul_re, smul_im, smul_eq_mul, mul_smul, smul_add]
+
 /-- The paired coupling at frequency one is the identity. -/
 @[simp]
 theorem pairedFrequencyCoupling_one : pairedFrequencyCoupling 1 = ContinuousLinearMap.id ℝ _ := by
@@ -268,6 +290,11 @@ theorem pairedFrequencyCoupling_mul (ζ ξ : ℂ) :
 theorem pairedFrequencyCoupling_inv_comp {ξ : ℂ} (hξ : ξ ≠ 0) :
     pairedFrequencyCoupling ξ⁻¹ ∘L pairedFrequencyCoupling ξ = ContinuousLinearMap.id ℝ _ := by
   rw [← pairedFrequencyCoupling_mul, inv_mul_cancel₀ hξ, pairedFrequencyCoupling_one]
+
+/-- The normal coupling multiplies norms by `|ξ|`. -/
+theorem norm_normalFrequencyCoupling_apply (ξ : ℂ) (v : EuclideanSpace ℝ (Fin 4)) :
+    ‖normalFrequencyCoupling ξ v‖ = ‖ξ‖ * ‖v‖ := by
+  rw [normalFrequencyCoupling_eq_normalBaseCoupling, norm_normalBaseCoupling_smulRight_innerSL]
 
 /-- The paired coupling multiplies norms by `|ξ|`. -/
 theorem norm_pairedFrequencyCoupling_apply (ξ : ℂ) (u : EuclideanSpace ℝ (Fin 4)) :

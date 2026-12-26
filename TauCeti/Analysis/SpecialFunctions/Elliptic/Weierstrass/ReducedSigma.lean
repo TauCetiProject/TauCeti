@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Complex.AppellHumbert.ComplexLattice
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Legendre
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Sigma
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Sigma.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.LogDeriv
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Covolume
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Addition

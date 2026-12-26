@@ -62,6 +62,8 @@ defined degree by degree; it is not yet a derived functor on the isogeny categor
   morphism, with hypotheses on its kernel and cokernel.
 * `CategoryTheory.Functor.prop_rightDerived_obj_of_hasFiniteFlag_cokernel`: a condition on the
   objects `V_ν` passes to subobjects `L_ν` whose cokernels are filtered by the `L_ν'`.
+* `CategoryTheory.Functor.isoModSerre_rightDerived_map_of_hasFiniteFlag`: for such families, a
+  morphism whose kernel and cokernel are filtered by the `L_ν` becomes an isomorphism modulo `Q`.
 * `CategoryTheory.Functor.isoModSerre_isInvertedBy_rightDerived_comp`: if `P` is a Serre class and
   each `RⁿF` maps `P` into `Q`, then `RⁿF ⋙ L` inverts the isomorphisms modulo `P` for any functor
   `L` inverting the isomorphisms modulo `Q`, such as a localization of `D` at `Q`.
@@ -144,6 +146,35 @@ theorem isoModSerre_rightDerived_map_of_kernel_cokernel {X Y : C} {φ : X ⟶ Y}
       (fun m ↦ Q.prop_of_iso ((F.rightDerived m).mapIso (kernelFactorThruImage φ)).symm (hk m)) n)
     (F.isoModSerre_rightDerived_map_of_mono _
       (fun m ↦ Q.prop_of_iso ((F.rightDerived m).mapIso (cokernelImageι φ)).symm (hc m)) n)
+
+/-- Let `L_ν ⟶ V_ν` be monomorphisms whose cokernels have finite flags with factors among the
+`L_ν'`, and let `φ` be a morphism whose kernel and cokernel have such flags. If every `RⁿF` sends
+every `V_ν` into a Serre class `Q`, then every `RⁿF` sends `φ` to an isomorphism modulo `Q`.
+
+In the proof of the strong linkage principle, `F` is the induction from a minimal parabolic to the
+group, `φ` is the map between the two rank-one cohomology modules of the weights `s · μ` and `μ`,
+and `ν` runs over the weights that are dominant for the parabolic, strongly linked to `μ` by
+reflections in its simple root, and different from `μ`. For these `ν`, `V_ν` is the module induced
+from the Borel and `L_ν` is its simple submodule. -/
+theorem isoModSerre_rightDerived_map_of_hasFiniteFlag {N : Type*} {L V : N → C}
+    (f : ∀ ν, L ν ⟶ V ν) [∀ ν, Mono (f ν)]
+    (hf : ∀ ν, (TauCeti.ExactStructure.abelian C).hasFiniteFlag
+      (ObjectProperty.ofObj L).isoClosure (Limits.cokernel (f ν)))
+    (hV : ∀ ν n, Q ((F.rightDerived n).obj (V ν))) {X Y : C} {φ : X ⟶ Y}
+    (hk : (TauCeti.ExactStructure.abelian C).hasFiniteFlag
+      (ObjectProperty.ofObj L).isoClosure (Limits.kernel φ))
+    (hc : (TauCeti.ExactStructure.abelian C).hasFiniteFlag
+      (ObjectProperty.ofObj L).isoClosure (Limits.cokernel φ)) (n : ℕ) :
+    Q.isoModSerre ((F.rightDerived n).map φ) := by
+  have h (m : ℕ) : (TauCeti.ExactStructure.abelian C).hasFiniteFlag
+      (ObjectProperty.ofObj L).isoClosure ≤ Q.inverseImage (F.rightDerived m) := by
+    refine TauCeti.ExactStructure.hasFiniteFlag_le_of_isClosedUnderExtensions ?_
+    rw [isoClosure_le_iff, ofObj_le_iff]
+    exact fun ν ↦ (Q.prop_inverseImage_iff (F.rightDerived m) _).mpr
+      (F.prop_rightDerived_obj_of_hasFiniteFlag_cokernel f hf hV ν m)
+  exact F.isoModSerre_rightDerived_map_of_kernel_cokernel
+    (fun m ↦ (Q.prop_inverseImage_iff (F.rightDerived m) _).mp (h m _ hk))
+    (fun m ↦ (Q.prop_inverseImage_iff (F.rightDerived m) _).mp (h m _ hc)) n
 
 section
 

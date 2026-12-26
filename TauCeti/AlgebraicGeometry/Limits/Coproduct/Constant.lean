@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.BigZariski
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
-public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.LocallyConstant
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 import Mathlib.Topology.Compactness.LocallyFinite
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
@@ -18,9 +18,10 @@ import TauCeti.AlgebraicGeometry.Sites.Zariski.Coproduct
 # Coproducts of copies of a base scheme
 
 The disjoint union of copies of a scheme carries its canonical structure over that scheme.
-Each summand is open and closed, and a map over the base from a connected scheme factors
-through one summand. Sections of a presheaf on the slice whose presheaf of pairs is a
-Zariski sheaf glue uniquely from restrictions to the summands.
+Each summand is open and closed. The maps over the base from a scheme `T` are the locally constant
+functions on `T` with values in the index set (`sigmaConstOverHomEquiv`); in particular a map from a
+connected scheme factors through one summand. Sections of a presheaf on the slice whose presheaf of
+pairs is a Zariski sheaf glue uniquely from restrictions to the summands.
 -/
 
 public section
@@ -198,6 +199,44 @@ theorem exists_eq_comp_sigmaConstOverι_of_connectedSpace {T : Over S} [Connecte
   refine ⟨i, eq_comp_sigmaConstOverι_of_range_subset a i ?_⟩
   rw [sigmaConstOverι_left]
   exact hi
+
+/-- **Points of a coproduct of copies of the base.** The maps over `S` from `T` to the disjoint
+union of copies of `S` indexed by `ι` are the locally constant functions `T → ι`: a map corresponds
+to the function sending a point to the index of the summand which contains its image. -/
+def sigmaConstOverHomEquiv (T : Over S) : (T ⟶ sigmaConstOver ι) ≃ LocallyConstant T.left ι where
+  toFun f := (sigmaIndex fun _ : ι ↦ S).comap f.left.base.hom
+  invFun φ := Over.homMk (φ.toSigma T.hom) (φ.toSigma_sigmaDesc T.hom)
+  left_inv f := sigmaConstOver_hom_ext fun x ↦ by
+    have hx (f : T ⟶ sigmaConstOver ι) {i : ι} (hi : sigmaIndex (fun _ : ι ↦ S) (f.left x) = i) :
+        f.left x ∈ Set.range (sigmaConstOverι (S := S) i).left :=
+      (Set.ext_iff.mp (sigmaIndex_fiber (fun _ : ι ↦ S) i) (f.left x)).mp hi
+    exact ⟨_, hx _ (LocallyConstant.sigmaIndex_toSigma _ _ x), hx f rfl⟩
+  right_inv φ := LocallyConstant.ext (φ.sigmaIndex_toSigma T.hom)
+
+/-- The locally constant function of a map takes at `x` the index of the summand containing the
+image of `x`. -/
+@[simp]
+theorem sigmaConstOverHomEquiv_apply {T : Over S} (f : T ⟶ sigmaConstOver ι) (x : T.left) :
+    sigmaConstOverHomEquiv T f x = sigmaIndex (fun _ : ι ↦ S) (f.left x) :=
+  (rfl)
+
+/-- The map given by a locally constant function `φ` sends the fibre `φ⁻¹(i)` to the `i`-th summand
+by the structure morphism. -/
+@[simp]
+theorem sigmaConstOverHomEquiv_symm_apply_left {T : Over S} (φ : LocallyConstant T.left ι) :
+    ((sigmaConstOverHomEquiv T).symm φ).left = φ.toSigma T.hom :=
+  (rfl)
+
+/-- The locally constant function of a map is natural in the source of the map. -/
+theorem sigmaConstOverHomEquiv_comp {T T' : Over S} (g : T' ⟶ T) (f : T ⟶ sigmaConstOver ι) :
+    sigmaConstOverHomEquiv T' (g ≫ f) = (sigmaConstOverHomEquiv T f).comap g.left.base.hom :=
+  (rfl)
+
+/-- The inclusion of the `i`-th summand corresponds to the constant function `i`. -/
+-- Not `@[simp]`: `Over.mk_left` simplifies the type of the left-hand side.
+theorem sigmaConstOverHomEquiv_ι (i : ι) :
+    sigmaConstOverHomEquiv (Over.mk (𝟙 S)) (sigmaConstOverι i) = .const _ i :=
+  LocallyConstant.ext fun x ↦ sigmaIndex_ι (fun _ : ι ↦ S) i x
 
 end
 

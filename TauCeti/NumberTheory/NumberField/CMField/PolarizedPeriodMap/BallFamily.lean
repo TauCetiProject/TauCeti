@@ -7,11 +7,14 @@ module
 
 public import TauCeti.Analysis.Matrix.Hermitian.BallPeriod
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.AnalyticFamily
+public import TauCeti.Analysis.Matrix.Hermitian.PositiveBall
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.NegReflection
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.PosDef
 import TauCeti.NumberTheory.NumberField.CMType.PolarizedLattice
 
 /-!
-# The theta torus at a point of the positive ball
+# The analytic family of theta tori over the positive ball
 
 Let `E` be a CM field with CM type `Φ`, distinguished embedding `φ₀ ∈ Φ` and PEL data `D`
 (`TauCeti.PELData`), whose element `ξ = D.xi` has `φ(ξ)` purely imaginary with positive imaginary
@@ -22,7 +25,8 @@ and let `e : ℂⁿ ≃ ℂ × ℂᵐ` be linear coordinates. Suppose that `φ(�
 `x_b = e.symm (1, b)`, `u_b = star x_b` and `a_b = x_b ⬝ᵥ φ₀(β) *ᵥ u_b`, which is nonzero, this
 file builds a theta torus (`TauCeti.PolarizedPeriodMap.IsThetaTorus`) on `V = (E ⊗ ℝ)ⁿ`, in the
 coordinates `Φ → n → ℂ`, for the pair `(g, J_b)`, where `J_b = -R` is the reflection of `φ₀(β)`
-at the line of `u_b`, for `R` the reflection in `u_b` (`Matrix.unitaryGroupOf.reflection`).
+at the line of `u_b`, for `R` the reflection in `u_b` (`Matrix.unitaryGroupOf.reflection`), and
+assembles these tori into an analytic family of theta tori over the positive ball.
 
 * The period map `Q_b` is the period map `P_b` of the ball (`Matrix.ballPeriod`) for `φ₀(β)` in
   the coordinate `φ₀`, and the identity in the other coordinates. It carries the period structure
@@ -33,12 +37,20 @@ at the line of `u_b`, for `R` the reflection in `u_b` (`Matrix.unitaryGroupOf.re
   the stored matrix is `-β`.
 * The Riemann form `E (Q_b y, Q_b z)` of `B_b` on `Eⁿ` is the trace form `Tr_{E/ℚ} (ξ zᴴ (-β) y)`,
   because `L (w, Q_b w') - L (w', Q_b w)` is `Σ_φ κ_φ (w_φᴴ φ(β) w'_φ - w'_φᴴ φ(β) w_φ)`.
-  Positivity of `E (i u, u)` holds coordinatewise: at `φ₀` by the positivity of the fixed form of
-  the ball, elsewhere as `φ(β)` is positive definite.
+  Positivity of `Re B_b (u, u)` holds coordinatewise: at `φ₀` by the positivity of the fixed form
+  of the ball, elsewhere as `φ(β)` is positive definite; it gives positivity of `E (i u, u)`.
 
-These tori are made for the members of an analytic family of theta tori over the positive ball
-(`TauCeti.PolarizedPeriodMap.AnalyticFamily`): `L` does not depend on `b`, and `b ↦ P_b z` is
-analytic (`Matrix.analyticAt_ballPeriod`).
+The family over the positive ball (`TauCeti.PolarizedPeriodMap.positiveBallFamily`) is the
+analytic family of theta tori (`TauCeti.PolarizedPeriodMap.AnalyticFamily`) with domain the
+positive ball, assumed nonempty, whose member at a point `b` of the ball is the torus at `b`;
+outside the ball its member is the torus at a chosen point of the ball. As `φ₀(β)` is negative
+at the conjugates of the nonzero vectors of the hyperplane, the ball is convex
+(`Matrix.convex_positiveBall`), hence connected. The matrix `-β` and the forms
+`B_b (Q_b w, ·) = L (w, ·)` do not depend on `b`. As `P_b` is affine in `b`
+(`Matrix.ballPeriod_eq_add`), `b ↦ Q_b w` is analytic, with derivative `Matrix.ballPeriodDeriv`
+at `w_{φ₀}` in the coordinate `φ₀` and `0` in the others. In a direction `v ≠ 0` this derivative
+is not complex linear for the period structure of `J_b`: at a `w` with `w_{φ₀} = u_b`, as
+`J_b u_b = u_b`, this is `Matrix.eq_zero_of_ballPeriodDeriv_smul_eq_smul` for `c = i`.
 
 ## Main definitions
 
@@ -47,22 +59,52 @@ analytic (`Matrix.analyticAt_ballPeriod`).
 * `TauCeti.PolarizedPeriodMap.ballFixedForm`: the fixed form `L`.
 * `TauCeti.PolarizedPeriodMap.ballTorusForm`: the form `B_b (u, v) = L (Q_b⁻¹ u, v)`.
 * `TauCeti.PolarizedPeriodMap.ballTorus`: the polarized period map at `b`.
+* `TauCeti.PolarizedPeriodMap.positiveBallFamily`: the analytic family of theta tori over the
+  positive ball.
 
 ## Main results
 
 * `TauCeti.PolarizedPeriodMap.isPeriodMap_ballPeriodMapEquiv`: `Q_b` is a period map for `J_b`.
 * `TauCeti.PolarizedPeriodMap.riemannForm_ballTorusForm_ballPeriodMap_vecEmbedding`: for Hermitian
   `β`, the Riemann form of `B_b` on `Eⁿ` is the trace form of `-β`.
+* `TauCeti.PolarizedPeriodMap.re_ballTorusForm_self_pos`: `Re B_b (u, u) > 0` for `u ≠ 0`, for
+  Hermitian `β` with the signature conditions above and `b` in the positive ball.
 * `TauCeti.PolarizedPeriodMap.hasPositiveRiemannForm_ballTorusForm`: `E (i u, u) > 0` for
   `u ≠ 0`, for Hermitian `β` with the signature conditions above and `b` in the positive ball.
 * `TauCeti.PolarizedPeriodMap.isThetaTorus_ballTorus`: the torus at `b` is a theta torus.
+* `TauCeti.PolarizedPeriodMap.hasFDerivAt_ballPeriodMap`,
+  `TauCeti.PolarizedPeriodMap.analyticAt_ballPeriodMap`: `b ↦ Q_b w` is affine, hence analytic,
+  with derivative `Matrix.ballPeriodDeriv` in the coordinate `φ₀`.
+* `TauCeti.PolarizedPeriodMap.eq_zero_of_fderiv_ballPeriodMap_I_smul`: for Hermitian `φ₀(β)` and
+  `a_b ≠ 0`, the derivative of `b ↦ Q_b w` in a direction `v ≠ 0` is not complex linear for the
+  period structure of `J_b`.
+* `TauCeti.PolarizedPeriodMap.exists_analyticFamily_positiveBall`: for a frame `g` for `β` with
+  the signature conditions above and a nonempty positive ball, some analytic family of theta tori
+  has as domain the positive ball, frame `g`, and on the ball the reflections `J_b` and the period
+  maps `Q_b`.
+* `TauCeti.PolarizedPeriodMap.AnalyticFamily.exists_point_eq`: for a family over the positive ball
+  of `H` whose matrix at `b` is `J_b = -R_b`, `R_b` the reflection in `star (e⁻¹ (1, b))`, with `H`
+  nonpositive at the conjugates of the vectors of the hyperplane `e⁻¹ (0 × ℂᵐ)`, every moduli point
+  with the frame of the family and `H J` positive definite is a point of the family.
+* `TauCeti.PolarizedPeriodMap.AnalyticFamily.exists_point_eq_of_ne`: for `H = φ₀(β_Y)` and a CM type
+  with a second embedding, every moduli point with the frame of the family is a point of it.
 
 ## References
 
+* Compare `New.Variety.exists_analyticFamily_positiveBall` (`Lib/Shimura/Uniformisation/BallModel`,
+  in the folder `grh` of https://github.com/lsernau/grh-lean, commit
+  72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC).
 * C. Birkenhake, H. Lange, *Complex Abelian Varieties*, 2nd ed., Grundlehren der mathematischen
   Wissenschaften 302, Springer, 2004, Chapter 2 (polarizations and Riemann forms).
 * G. Shimura, *On analytic families of polarized abelian varieties and automorphic functions*,
   Ann. of Math. (2) 78 (1963), 149–192.
+* `TauCeti.PolarizedPeriodMap.AnalyticFamily.exists_point_eq` is adapted from
+  `New.Variety.AnalyticFamily.exists_ballPoint_eq` in the folder `grh` of
+  https://github.com/lsernau/grh-lean, file
+  https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Shimura/Uniformisation/BallModel.lean
+  (Apache 2.0, Copyright 2026 Anthropic, PBC). There the matrix of the moduli point is taken to be
+  the `β` of the family; here `H J` positive definite is assumed, as a frame determines its matrix
+  only up to sign, and `exists_point_eq_of_ne` derives it from a second embedding of the CM type.
 -/
 
 public section
@@ -151,6 +193,58 @@ theorem isPeriodMap_ballPeriodMapEquiv [DecidableEq n] (hH : H.IsHermitian) {b :
       Pi.smul_apply, ballPeriodMap_apply_self]
     exact H.ballPeriod_smul_neg_reflection_mulVec e hH hb (by simp) _
   · simp [hφ]
+
+/-- **`Q_b` is affine in `b`**: `Q_b w = Q_0 w + Pi.single φ₀ (D b)`, for the derivative
+`D = Matrix.ballPeriodDeriv H e (w φ₀)` of the period map of the ball at `w_{φ₀}`
+(`Matrix.ballPeriod_eq_add`). -/
+theorem ballPeriodMap_eq_add [DecidableEq Φ] (b : m → ℂ) (w : Φ → n → ℂ) :
+    ballPeriodMap φ₀ H e b w =
+      ballPeriodMap φ₀ H e 0 w + Pi.single φ₀ (H.ballPeriodDeriv e (w φ₀) b) := by
+  ext1 φ
+  rcases eq_or_ne φ φ₀ with rfl | hφ
+  · simp [H.ballPeriod_eq_add e b]
+  · simp [hφ]
+
+/-- **The derivative of the periods**: `b ↦ Q_b w` has at every point the derivative
+`Matrix.ballPeriodDeriv H e (w φ₀)` of the period map of the ball in the coordinate `φ₀`, and `0`
+in the other coordinates. -/
+theorem hasFDerivAt_ballPeriodMap [DecidableEq Φ] (w : Φ → n → ℂ) (b : m → ℂ) :
+    HasFDerivAt (fun b ↦ ballPeriodMap φ₀ H e b w)
+      ((ContinuousLinearMap.single ℂ (fun _ : Φ ↦ n → ℂ) φ₀).comp (H.ballPeriodDeriv e (w φ₀)))
+      b := by
+  rw [funext (ballPeriodMap_eq_add · w)]
+  simpa using ((ContinuousLinearMap.single ℂ (fun _ : Φ ↦ n → ℂ) φ₀).comp
+    (H.ballPeriodDeriv e (w φ₀))).hasFDerivAt.const_add (ballPeriodMap φ₀ H e 0 w) (x := b)
+
+/-- The periods `b ↦ Q_b w` are analytic. -/
+theorem analyticAt_ballPeriodMap [Fintype Φ] [Fintype m] (w : Φ → n → ℂ) (b : m → ℂ) :
+    AnalyticAt ℂ (fun b ↦ ballPeriodMap φ₀ H e b w) b := by
+  classical
+  rw [funext (ballPeriodMap_eq_add · w)]
+  refine analyticAt_const.add ?_
+  simpa [Function.comp_def] using
+    ((ContinuousLinearMap.single ℂ (fun _ : Φ ↦ n → ℂ) φ₀).analyticAt _).comp
+      ((H.ballPeriodDeriv e (w φ₀)).analyticAt b)
+
+/-- **The derivative of the periods is not complex linear in a direction `v ≠ 0`.** Let `H` be
+Hermitian with `a_b ≠ 0`, and `𝒥` the period structure of `J_b = -R` (`i J_b` in the coordinate
+`φ₀`, `i` in the others). If the derivative at `b` of `b' ↦ Q_{b'} w` in the direction `v` takes
+at `𝒥 w` the value `i` times its value at `w`, for every `w`, then `v = 0`. -/
+theorem eq_zero_of_fderiv_ballPeriodMap_I_smul [DecidableEq n] (hH : H.IsHermitian)
+    {b : m → ℂ} (hb : e.symm (1, b) ⬝ᵥ H *ᵥ star (e.symm (1, b)) ≠ 0) {v : m → ℂ}
+    (h : ∀ w : Φ → n → ℂ, fderiv ℂ (fun b' ↦ ballPeriodMap φ₀ H e b' (Φ.periodStructure φ₀
+      (-((unitaryGroupOf.reflection hH (star (e.symm (1, b))) : GL n ℂ) : Matrix n n ℂ)) w)) b v =
+        I • fderiv ℂ (fun b' ↦ ballPeriodMap φ₀ H e b' w) b v) :
+    v = 0 := by
+  classical
+  -- At a `w` with `w_{φ₀} = u_b`, as `J_b u_b = u_b`, the coordinate `φ₀` of `h` is the
+  -- hypothesis of `Matrix.eq_zero_of_ballPeriodDeriv_smul_eq_smul` for `c = i`.
+  have h' := congrFun (h fun _ ↦ star (e.symm (1, b))) φ₀
+  rw [(hasFDerivAt_ballPeriodMap _ b).fderiv, (hasFDerivAt_ballPeriodMap _ b).fderiv] at h'
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.single_apply, Pi.smul_apply,
+    Pi.single_eq_same, CMType.periodStructure_apply_self, neg_mulVec,
+    unitaryGroupOf.reflection_mulVec_self hH _ (by rwa [star_star]), neg_neg] at h'
+  exact H.eq_zero_of_ballPeriodDeriv_smul_eq_smul e (by norm_num [Complex.ext_iff]) h'
 
 end PeriodMap
 
@@ -315,6 +409,48 @@ theorem riemannForm_ballTorusForm_ballPeriodMap_vecEmbedding (hβ : β.IsHermiti
   field_simp
   ring
 
+/-- **Positivity of `B_b` on the diagonal**: `0 < Re B_b (u, u)` for `u ≠ 0`, for Hermitian `β`
+with `φ(β)` positive definite for `φ ≠ φ₀`, `φ₀(β)` negative at the conjugates of the nonzero
+vectors of the hyperplane `e⁻¹ (0 × ℂᵐ)`, and `b` in the positive ball of `φ₀(β)`. -/
+theorem re_ballTorusForm_self_pos
+    (hpos : ∀ φ : Φ, φ ≠ φ₀ → (β.map (φ : E →+* ℂ)).PosDef)
+    (hneg : ∀ d : m → ℂ, d ≠ 0 →
+      RCLike.re (e.symm (0, d) ⬝ᵥ β.map φ₀ *ᵥ star (e.symm (0, d))) < 0)
+    (hβ : β.IsHermitian) {b : m → ℂ} (hb : b ∈ (β.map φ₀).positiveBall e) {u : Φ → n → ℂ}
+    (hu : u ≠ 0) :
+    0 < (ballTorusForm D (dotProduct_mulVec_ne_zero_of_mem_positiveBall hb) u u).re := by
+  obtain ⟨w, rfl⟩ := (ballPeriodMapEquiv φ₀ (β.map φ₀) e
+    (dotProduct_mulVec_ne_zero_of_mem_positiveBall hb)).surjective u
+  obtain ⟨φ₁, hφ₁⟩ : ∃ φ, w φ ≠ 0 :=
+    (Function.ne_iff (f₂ := (0 : Φ → n → ℂ))).mp fun hw ↦ hu (by simp [hw])
+  have hκ (φ : Φ) : 0 < 2 * π * ((φ : E →+* ℂ) D.xi).im := by
+    have := D.im_xi_pos φ
+    positivity
+  have hH := hβ.map (φ₀ : E →+* ℂ) (IsCMField.complexEmbedding_complexConj E φ₀)
+  have h₀ {z : n → ℂ} (hz : z ≠ 0) :
+      0 < ((β.map φ₀).ballForm e z ((β.map φ₀).ballPeriod e b z)).re := by
+    simpa using hH.re_ballForm_ballPeriod_self_pos e hb hneg hz
+  have h₁ {φ : Φ} (hφ : φ ≠ φ₀) {z : n → ℂ} (hz : z ≠ 0) : 0 < (star z ⬝ᵥ β.map φ *ᵥ z).re :=
+    (Complex.pos_iff.mp ((hpos φ hφ).dotProduct_mulVec_pos hz)).1
+  -- the terms of the sum over `Φ` are nonnegative, and positive at `φ₁`
+  simp only [coe_ballPeriodMapEquiv, ballTorusForm_ballPeriodMap_apply,
+    ballFixedForm_ballPeriodMap, re_sum]
+  refine Finset.sum_pos' (fun φ _ ↦ ?_) ⟨φ₁, Finset.mem_univ _, ?_⟩
+  · rw [re_ofReal_mul]
+    refine mul_nonneg (hκ φ).le ?_
+    split_ifs with hφ
+    · rcases eq_or_ne (w φ₀) 0 with h | h
+      · simp [h]
+      · exact (h₀ h).le
+    · rcases eq_or_ne (w φ) 0 with h | h
+      · simp [h]
+      · exact (h₁ hφ h).le
+  · rw [re_ofReal_mul]
+    refine mul_pos (hκ φ₁) ?_
+    split_ifs with hφ
+    · exact h₀ (hφ ▸ hφ₁)
+    · exact h₁ hφ hφ₁
+
 /-- **Positivity of the Riemann form of `B_b`**: `E (i u, u) > 0` for `u ≠ 0`, for Hermitian `β`
 with `φ(β)` positive definite for `φ ≠ φ₀`, `φ₀(β)` negative at the conjugates of the nonzero
 vectors of the hyperplane `e⁻¹ (0 × ℂᵐ)`, and `b` in the positive ball of `φ₀(β)`. -/
@@ -324,43 +460,9 @@ theorem hasPositiveRiemannForm_ballTorusForm
       RCLike.re (e.symm (0, d) ⬝ᵥ β.map φ₀ *ᵥ star (e.symm (0, d))) < 0)
     (hβ : β.IsHermitian) {b : m → ℂ} (hb : b ∈ (β.map φ₀).positiveBall e) :
     (ballTorusForm D
-      (dotProduct_mulVec_ne_zero_of_mem_positiveBall hb)).HasPositiveRiemannForm := by
-  classical
-  have hb' := dotProduct_mulVec_ne_zero_of_mem_positiveBall hb
-  have hH := hβ.map (φ₀ : E →+* ℂ) (IsCMField.complexEmbedding_complexConj E φ₀)
-  refine ContinuousLinearMap.hasPositiveRiemannForm_iff.2 fun u hu ↦ ?_
-  obtain ⟨w, rfl⟩ := (ballPeriodMapEquiv φ₀ (β.map φ₀) e hb').surjective u
-  obtain ⟨φ₁, hφ₁⟩ : ∃ φ, w φ ≠ 0 := by
-    by_contra! h
-    exact hu (by rw [show w = 0 from funext h, map_zero])
-  -- a sum over `Φ` is positive if its terms vanish where `w φ = 0` and are positive elsewhere
-  have key (f : Φ → ℝ) (hf : ∀ φ, w φ ≠ 0 → 0 < f φ) (hf' : ∀ φ, w φ = 0 → f φ = 0) :
-      0 < ∑ φ, f φ :=
-    Finset.sum_pos' (fun φ _ ↦ (eq_or_ne (w φ) 0).elim (fun h ↦ (hf' φ h).ge) fun h ↦ (hf φ h).le)
-      ⟨φ₁, Finset.mem_univ _, hf φ₁ hφ₁⟩
-  rw [ContinuousLinearMap.riemannForm_apply,
-    ← (isPeriodMap_ballPeriodMapEquiv hH hb').map_periodStructure]
-  simp only [coe_ballPeriodMapEquiv, ballTorusForm_ballPeriodMap_apply,
-    ballFixedForm_ballPeriodMap]
-  rw [← Finset.sum_sub_distrib, im_sum]
-  refine div_pos (key _ (fun φ hw ↦ ?_) fun φ hw ↦ ?_) Real.two_pi_pos
-  · -- the term of `φ` is `κ_φ` times a positive number
-    rw [← mul_sub, im_ofReal_mul]
-    refine mul_pos (by have := D.im_xi_pos φ; positivity) ?_
-    split_ifs with hφ
-    · subst hφ
-      rw [CMType.periodStructure_apply_self,
-        ballPeriod_smul_neg_reflection_mulVec _ e hH hb' (c := I) (by simp)]
-      simpa using hH.im_ballForm_smul_ballPeriod_sub_pos e hb hneg (c := I) (by simp) (by simp) hw
-    · -- `Im (zᴴ M (i z) - (i z)ᴴ M z) = 2 Re (zᴴ M z)` for `M = φ(β)` positive definite
-      have hre := (Complex.pos_iff.mp ((hpos φ hφ).dotProduct_mulVec_pos hw)).1
-      rw [CMType.periodStructure_apply_of_ne _ _ hφ]
-      simp only [mulVec_smul, dotProduct_smul, star_smul, smul_dotProduct, smul_eq_mul, sub_im,
-        mul_im, star_def, conj_re, conj_im, I_re, I_im]
-      linarith
-  · rcases eq_or_ne φ φ₀ with rfl | hφ
-    · simp [hw]
-    · simp [hw, hφ]
+      (dotProduct_mulVec_ne_zero_of_mem_positiveBall hb)).HasPositiveRiemannForm :=
+  ContinuousLinearMap.hasPositiveRiemannForm_of_re_self_pos fun _ ↦
+    re_ballTorusForm_self_pos hpos hneg hβ hb
 
 end FixedForm
 
@@ -431,5 +533,214 @@ theorem isThetaTorus_ballTorus : (ballTorus D hβ hpos hneg hb).IsThetaTorus whe
     exact ballFixedForm_matrixAction_scalar_ballPeriodMap D β e b _ w w'
 
 end Torus
+
+/-! ### The analytic family over the positive ball -/
+
+section Family
+
+open Filter Topology
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} [Fintype Φ] {φ₀ : Φ}
+  {n m : Type*} [Fintype n] [DecidableEq n] (D : PELData E Φ φ₀ n) {β : Matrix n n E}
+  {e : (n → ℂ) ≃ₗ[ℂ] ℂ × (m → ℂ)} {g : GL n 𝔸ᶠ[E]} (hβ : IsFrameFor E β g)
+  (hpos : ∀ φ : Φ, φ ≠ φ₀ → (β.map (φ : E →+* ℂ)).PosDef)
+  (hneg : ∀ d : m → ℂ, d ≠ 0 →
+    RCLike.re (e.symm (0, d) ⬝ᵥ β.map φ₀ *ᵥ star (e.symm (0, d))) < 0)
+  (hne : ((β.map φ₀).positiveBall e).Nonempty)
+
+/-- Near a point `b` of the positive ball, the period map of the theta torus at the point of the
+ball over `b'` (`b'` itself on the ball, `Function.extend_val_apply`) is `Q_{b'}`. -/
+private theorem periodMap_ballTorus_extend_eventuallyEq {b : m → ℂ}
+    (hb : b ∈ (β.map φ₀).positiveBall e) (w : Φ → n → ℂ) :
+    (fun b' ↦ (ballTorus D hβ hpos hneg
+      (Function.extend Subtype.val id (fun _ ↦ ⟨_, hne.some_mem⟩) b').prop).periodMap w) =ᶠ[𝓝 b]
+      fun b' ↦ ballPeriodMap φ₀ (β.map φ₀) e b' w := by
+  filter_upwards [(isOpen_positiveBall _ e).mem_nhds hb] with b' hb'
+  simp only [periodMap_ballTorus, coe_ballPeriodMapEquiv, Function.extend_val_apply hb', id_eq]
+
+variable [Fintype m]
+
+/-- **The analytic family over the positive ball** of `φ₀(β)`, for a frame `g` for `β` with
+`φ(β)` positive definite for `φ ≠ φ₀` and `φ₀(β)` negative at the conjugates of the nonzero
+vectors of the hyperplane `e⁻¹ (0 × ℂᵐ)`, when the ball is nonempty; it is then convex
+(`Matrix.convex_positiveBall`), hence connected. Its domain is the positive ball and its frame is
+`g`. Its member at a point `b` of the ball is the theta torus
+`TauCeti.PolarizedPeriodMap.ballTorus` at `b`, with reflection `J_b = -R` of `φ₀(β)` at the line
+of `u_b`, period map `Q_b` and form `B_b`; its member at any other `b` is the torus at a chosen
+point of the ball (`Function.extend` of the identity of the ball along its inclusion). -/
+def positiveBallFamily : AnalyticFamily D (m → ℂ) (Φ → n → ℂ) where
+  domain := (β.map φ₀).positiveBall e
+  isOpen_domain := isOpen_positiveBall _ e
+  isConnected_domain := (convex_positiveBall fun d ↦ (eq_or_ne d 0).elim
+    (fun h ↦ by simp [h, Prod.mk_zero_zero]) fun h ↦ (hneg d h).le).isConnected hne
+  frame := g
+  reflection b := -((unitaryGroupOf.reflection
+    (hβ.isHermitian.map (φ₀ : E →+* ℂ) (IsCMField.complexEmbedding_complexConj E φ₀))
+    (star (e.symm (1, (Function.extend Subtype.val id (fun _ ↦ ⟨_, hne.some_mem⟩) b :
+      (β.map φ₀).positiveBall e)))) : GL n ℂ) : Matrix n n ℂ)
+  torus b :=
+    ballTorus D hβ hpos hneg (Function.extend Subtype.val id (fun _ ↦ ⟨_, hne.some_mem⟩) b).prop
+  isThetaTorus b := isThetaTorus_ballTorus D hβ hpos hneg _
+  analyticAt_periodMap b hb w :=
+    (analyticAt_ballPeriodMap w b).congr
+      (periodMap_ballTorus_extend_eventuallyEq D hβ hpos hneg hne hb w).symm
+  eq_zero_of_fderiv_I_smul b hb v h := by
+    have hQ (w : Φ → n → ℂ) :=
+      (periodMap_ballTorus_extend_eventuallyEq D hβ hpos hneg hne hb w).fderiv_eq (𝕜 := ℂ)
+    have hP := (ballTorus D hβ hpos hneg
+      (Function.extend Subtype.val id (fun _ ↦ ⟨_, hne.some_mem⟩) b).prop).isPeriodMap
+    refine eq_zero_of_fderiv_ballPeriodMap_I_smul (Φ := Φ) (φ₀ := φ₀)
+      (hβ.isHermitian.map (φ₀ : E →+* ℂ) (IsCMField.complexEmbedding_complexConj E φ₀))
+      (dotProduct_mulVec_ne_zero_of_mem_positiveBall hb) fun w ↦ ?_
+    -- through the period map of the torus at `b`, multiplication by `i` is its period structure
+    have h' := h ((ballTorus D hβ hpos hneg
+      (Function.extend Subtype.val id (fun _ ↦ ⟨_, hne.some_mem⟩) b).prop).periodMap w)
+    simp only [← hP.map_periodStructure, LinearEquiv.symm_apply_apply, hQ] at h'
+    simpa only [Function.extend_val_apply hb, id_eq] using h'
+  formMatrix_eq _ _ := by simp only [formMatrix_ballTorus]
+  form_periodMap_eq b b' w := by
+    simp only [form_ballTorus, periodMap_ballTorus, coe_ballPeriodMapEquiv,
+      ballTorusForm_ballPeriodMap]
+  re_form_self_pos b _ hu :=
+    re_ballTorusForm_self_pos hpos hneg hβ.isHermitian
+      (Function.extend Subtype.val id (fun _ ↦ ⟨_, hne.some_mem⟩) b).prop hu
+
+/-- The domain of the family over the positive ball is the positive ball of `φ₀(β)`. -/
+@[simp]
+theorem positiveBallFamily_domain :
+    (positiveBallFamily D hβ hpos hneg hne).domain = (β.map φ₀).positiveBall e :=
+  (rfl)
+
+/-- The frame of the family over the positive ball is `g`. -/
+@[simp]
+theorem positiveBallFamily_frame : (positiveBallFamily D hβ hpos hneg hne).frame = g :=
+  (rfl)
+
+/-- The matrix `β_Y` of the family over the positive ball is `β`. -/
+@[simp]
+theorem positiveBallFamily_betaY : (positiveBallFamily D hβ hpos hneg hne).betaY = β := by
+  rw [AnalyticFamily.betaY_eq _ 0]
+  simp only [positiveBallFamily, formMatrix_ballTorus, neg_neg]
+
+/-- On the positive ball, the matrix of the member at `b` is the reflection `J_b = -R` of `φ₀(β)`
+at the line of `u_b = star x_b`. -/
+theorem positiveBallFamily_reflection_of_mem {b : m → ℂ} (hb : b ∈ (β.map φ₀).positiveBall e) :
+    (positiveBallFamily D hβ hpos hneg hne).reflection b = -((unitaryGroupOf.reflection
+      (hβ.isHermitian.map (φ₀ : E →+* ℂ) (IsCMField.complexEmbedding_complexConj E φ₀))
+      (star (e.symm (1, b))) : GL n ℂ) : Matrix n n ℂ) := by
+  simp only [positiveBallFamily, Function.extend_val_apply hb, id_eq]
+
+/-- On the positive ball, the period map of the member at `b` is the automorphism `Q_b`
+(`TauCeti.PolarizedPeriodMap.ballPeriodMapEquiv`), so its inverse is `Q_b⁻¹`. -/
+@[simp]
+theorem positiveBallFamily_torus_periodMap_of_mem {b : m → ℂ}
+    (hb : b ∈ (β.map φ₀).positiveBall e) :
+    ((positiveBallFamily D hβ hpos hneg hne).torus b).periodMap =
+      ballPeriodMapEquiv φ₀ (β.map φ₀) e (dotProduct_mulVec_ne_zero_of_mem_positiveBall hb) := by
+  simp only [positiveBallFamily, periodMap_ballTorus, Function.extend_val_apply hb, id_eq]
+
+/-- On the positive ball, the form of the member at `b` is `B_b (u, v) = L (Q_b⁻¹ u, v)`
+(`TauCeti.PolarizedPeriodMap.ballTorusForm`). -/
+@[simp]
+theorem positiveBallFamily_torus_form_of_mem {b : m → ℂ} (hb : b ∈ (β.map φ₀).positiveBall e) :
+    ((positiveBallFamily D hβ hpos hneg hne).torus b).form =
+      ballTorusForm D (dotProduct_mulVec_ne_zero_of_mem_positiveBall hb) := by
+  simp only [positiveBallFamily, form_ballTorus, Function.extend_val_apply hb, id_eq]
+
+include hpos hneg hne in
+/-- **An analytic family of theta tori over the positive ball.** Let `g` be a frame for `β` with
+`φ(β)` positive definite for `φ ≠ φ₀`, as for a signed frame `(g, J)` for `β`
+(`TauCeti.IsSignedFrame`, whose condition on `φ₀(β) J` is not needed here), let `φ₀(β)` be
+negative at the conjugates of the nonzero vectors of the hyperplane `e⁻¹ (0 × ℂᵐ)`, and let the
+positive ball of `φ₀(β)` be nonempty; it is then convex (`Matrix.convex_positiveBall`), hence
+connected. Then some analytic family of theta tori has as domain this ball, frame `g` and matrix
+`β_Y = β`, and at every `b` of the ball the reflection `J_b = -R` of `φ₀(β)` at the line of `u_b`
+and the period map `Q_b`. -/
+theorem exists_analyticFamily_positiveBall :
+    ∃ f : AnalyticFamily D (m → ℂ) (Φ → n → ℂ), f.domain = (β.map φ₀).positiveBall e ∧
+      f.frame = g ∧ f.betaY = β ∧ ∀ b ∈ (β.map φ₀).positiveBall e,
+        f.reflection b = -((unitaryGroupOf.reflection
+          (hβ.isHermitian.map (φ₀ : E →+* ℂ) (IsCMField.complexEmbedding_complexConj E φ₀))
+          (star (e.symm (1, b))) : GL n ℂ) : Matrix n n ℂ) ∧
+        ⇑(f.torus b).periodMap = ballPeriodMap φ₀ (β.map φ₀) e b :=
+  ⟨positiveBallFamily D hβ hpos hneg hne, rfl, rfl, positiveBallFamily_betaY D hβ hpos hneg hne,
+    fun _ hb ↦ ⟨positiveBallFamily_reflection_of_mem D hβ hpos hneg hne hb,
+      by rw [positiveBallFamily_torus_periodMap_of_mem D hβ hpos hneg hne hb,
+        coe_ballPeriodMapEquiv]⟩⟩
+
+end Family
+
+/-! ### Moduli points of a ball family -/
+
+section Points
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ₀ : Φ}
+  {n : Type*} [Fintype n] [DecidableEq n]
+
+namespace AnalyticFamily
+
+variable {D : PELData E Φ φ₀ n} {m V : Type*} [Fintype m] [NormedAddCommGroup V]
+  [NormedSpace ℂ V]
+
+open Matrix
+
+variable (f : AnalyticFamily D (m → ℂ) V) {e : (n → ℂ) ≃ₗ[ℂ] ℂ × (m → ℂ)} {ι : Type*}
+
+open scoped ComplexOrder in
+/-- **Every moduli point with the frame of a ball family and `H J` positive definite is a point of
+the family.** Let `f` be an analytic family with parameters in `ℂᵐ` whose domain contains the
+positive ball of a Hermitian `H` for coordinates `e`, with `H` nonpositive at the conjugates of the
+vectors of the hyperplane `e⁻¹ (0 × ℂᵐ)`, and whose matrix at `b` in the ball is `J_b = -R_b` for
+the reflection `R_b` in `star (e⁻¹ (1, b))`. Then a moduli point `a` with the frame of `f` and
+`H J_a` positive definite is the point of `f` for the marked vectors `p` at some parameter `(b, ζ)`
+with `b` in the domain. For `H = φ₀(β_Y)` and a CM type with a second embedding the positivity of
+`H J_a` is automatic: see `exists_point_eq_of_ne`. -/
+theorem exists_point_eq {H : Matrix n n ℂ} (hH : H.IsHermitian)
+    (hneg : ∀ d : m → ℂ, RCLike.re (e.symm (0, d) ⬝ᵥ H *ᵥ star (e.symm (0, d))) ≤ 0)
+    (hU : H.positiveBall e ⊆ f.domain)
+    (hℓ : ∀ b ∈ H.positiveBall e, f.reflection b =
+      -((unitaryGroupOf.reflection hH (star (e.symm (1, b))) : GL n ℂ) : Matrix n n ℂ))
+    (p : ι → Φ → n → ℂ) (a : ModuliPoint Φ φ₀ n ι) (ha : a.frame = f.frame)
+    (hJ : (H * a.reflection).PosDef) :
+    ∃ q ∈ f.domain ×ˢ Set.univ, f.point p q = a := by
+  obtain ⟨u, hu, hJu⟩ := a.isNegReflection.exists_eq_neg_val_reflection hH hJ
+  -- the line of `star u` is `e⁻¹ (1, b)` for some `b` in the ball
+  obtain ⟨b, hb, c, hc, hbc⟩ := exists_mem_positiveBall_symm_eq_smul hneg (x := star u)
+    (by simpa using (Complex.pos_iff.mp hu).1)
+  refine ⟨(b, fun i ↦ (f.torus b).periodMap (a.markedPoint i - p i)), ⟨hU hb, trivial⟩, ?_⟩
+  ext1
+  · rw [point_frame, ha]
+  · rw [point_reflection, hℓ b hb, hJu, hbc, star_smul, star_star,
+      unitaryGroupOf.reflection_smul hH u (star_ne_zero.2 hc)]
+  · funext i
+    simp
+
+/-- **Every moduli point with the frame of a ball family is a point of the family**, for a CM type
+with an embedding `φ₁ ≠ φ₀`. Let the domain of `f` contain the positive ball of `H = φ₀(β_Y)`, let
+`H` be nonpositive at the conjugates of the vectors of the hyperplane `e⁻¹ (0 × ℂᵐ)`, and let the
+matrix at `b` in the ball be `J_b = -R_b` for the reflection `R_b` in `star (e⁻¹ (1, b))`. A frame
+determines its matrix up to sign, and positivity at `φ₁` fixes the sign, so `exists_point_eq`
+applies to every moduli point with the frame of `f`. -/
+theorem exists_point_eq_of_ne {φ₁ : Φ} (hφ₁ : φ₁ ≠ φ₀)
+    (hneg : ∀ d : m → ℂ,
+      RCLike.re (e.symm (0, d) ⬝ᵥ f.betaY.map φ₀ *ᵥ star (e.symm (0, d))) ≤ 0)
+    (hU : (f.betaY.map φ₀).positiveBall e ⊆ f.domain)
+    (hℓ : ∀ b ∈ (f.betaY.map φ₀).positiveBall e, f.reflection b =
+      -((unitaryGroupOf.reflection (f.isFrameFor_betaY.isHermitian.map (φ₀ : E →+* ℂ)
+        (IsCMField.complexEmbedding_complexConj E φ₀)) (star (e.symm (1, b))) : GL n ℂ) :
+          Matrix n n ℂ))
+    (p : ι → Φ → n → ℂ) (a : ModuliPoint Φ φ₀ n ι) (ha : a.frame = f.frame) :
+    ∃ q ∈ f.domain ×ˢ Set.univ, f.point p q = a := by
+  obtain ⟨β, hβ, hβ₀, hβφ⟩ := isSignedFrame_iff.1 a.isSignedFrame
+  have hY := (f.torus 0).posDef_map_neg_formMatrix hφ₁
+  rw [← f.betaY_eq] at hY
+  -- `β` and `β_Y` have the same frame and are both positive definite at `φ₁`
+  obtain rfl : β = f.betaY := f.isFrameFor_betaY.eq_of_posDef (ha ▸ hβ) (φ := φ₁) (J := 1)
+    (by rwa [Matrix.mul_one]) (by simpa using hβφ φ₁ hφ₁)
+  exact f.exists_point_eq _ hneg hU hℓ p a ha hβ₀
+
+end AnalyticFamily
+
+end Points
 
 end TauCeti.PolarizedPeriodMap

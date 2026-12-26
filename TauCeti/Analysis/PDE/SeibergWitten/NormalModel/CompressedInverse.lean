@@ -531,13 +531,10 @@ theorem exists_forall_exists_mem_ker_norm_sobolevFrequencyNormalModelEquiv_symm_
           C * ‖f‖ ∧
         ‖((sobolevFrequencyNormalModelEquiv ξ hx hsol hlim hcov hax hξ).symm f).2‖ ≤
           C * ‖f‖ := by
-  set K := (Vortex.sobolevGaugeFixedOperator a).ker.map Vortex.sobolevFieldValues.toLinearMap
   -- `P` is the projection onto the kernel of `L_x` with `L²`-orthogonal fibres, `Q` the right
   -- inverse of `L_x` with values `L²`-orthogonal to its kernel and `R` the left inverse of `L_x*`
   -- vanishing on the orthogonal complement of its range.
-  have := Vortex.finiteDimensional_ker_sobolevGaugeFixedOperator hx hsol hlim hcov hax
-  have hP := ContinuousLinearMap.isOrthogonalKerProjection_orthogonalKerProjection
-    Vortex.sobolevFieldValues_injective (Vortex.sobolevGaugeFixedOperator a)
+  have hP := Vortex.isOrthogonalKerProjection_sobolevGaugeFixedOperator hx hsol hlim hcov hax
   set P := ContinuousLinearMap.orthogonalKerProjection Vortex.sobolevFieldValues
     (Vortex.sobolevGaugeFixedOperator a)
   set C := max
@@ -548,17 +545,9 @@ theorem exists_forall_exists_mem_ker_norm_sobolevFrequencyNormalModelEquiv_symm_
   set y := (sobolevFrequencyNormalModelEquiv ξ hx hsol hlim hcov hax hξ).symm f
   obtain ⟨h₁, h₂⟩ := norm_sub_orthogonalKerProjection_le_and_norm_le hx hsol hlim hcov hax ξ y
   rw [sobolevFrequencyNormalModel_sobolevFrequencyNormalModelEquiv_symm_apply] at h₁ h₂
-  -- The values of `P u` are the slow component `Π u`.
-  have hPv :
-      Vortex.sobolevFieldValues (P y.1) = K.starProjection (Vortex.sobolevFieldValues y.1) := by
-    refine (K.eq_starProjection_of_mem_orthogonal ⟨P y.1, hP.mem_ker y.1, rfl⟩ ?_).symm
-    refine (K.mem_orthogonal _).2 ?_
-    rintro _ ⟨k', hk', rfl⟩
-    simp only [ContinuousLinearMap.coe_coe]
-    rw [← map_sub, real_inner_comm]
-    exact hP.inner_sub_eq_zero _ k' hk'
-  exact ⟨P y.1, hP.mem_ker y.1, hPv.trans (starProjection_fst_sobolevFrequencyNormalModelEquiv_symm
-    hx hsol hlim hcov hax hξ f), h₁.trans (by gcongr; exact le_max_left _ _),
+  exact ⟨P y.1, hP.mem_ker y.1, (hP.map_apply_eq_starProjection y.1).trans
+    (starProjection_fst_sobolevFrequencyNormalModelEquiv_symm hx hsol hlim hcov hax hξ f),
+    h₁.trans (by gcongr; exact le_max_left _ _),
     h₂.trans (by gcongr; exact le_max_right _ _)⟩
 
 end Inverse

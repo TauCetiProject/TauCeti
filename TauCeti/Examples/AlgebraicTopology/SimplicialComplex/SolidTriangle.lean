@@ -37,10 +37,18 @@ theorem edge_mem_manifoldBoundary {σ : Finset (Fin 3)} (hcard : σ.card = 2) :
   rw [h, Finset.card_univ, Fintype.card_fin] at hcard
   omega
 
-/-- Every edge of the solid triangle lies in exactly one triangle. -/
-theorem ncard_triangles_containing_edge {σ : Finset (Fin 3)} (hcard : σ.card = 2) :
-    {τ | τ ∈ simplex Finset.univ ∧ σ ⊆ τ ∧ τ.card = 2 + 1}.ncard = 1 :=
-  isCombinatorialManifold.ncard_cofaces_eq_one hcard (edge_mem_manifoldBoundary hcard)
+/-- Every set of vertices of the solid triangle lies in exactly one triangle. -/
+theorem ncard_triangles_containing {σ : Finset (Fin 3)} :
+    {τ | τ ∈ simplex Finset.univ ∧ σ ⊆ τ ∧ τ.card = 2 + 1}.ncard = 1 := by
+  have hfaces : {τ | τ ∈ simplex Finset.univ ∧ σ ⊆ τ ∧ τ.card = 2 + 1} =
+      ({Finset.univ} : Set (Finset (Fin 3))) := by
+    ext τ
+    constructor
+    · rintro ⟨-, -, hτ⟩
+      exact Set.mem_singleton_iff.mpr (Finset.eq_univ_of_card τ (by simpa using hτ))
+    · rintro rfl
+      exact ⟨self_mem_simplex.mpr (by simp), Finset.subset_univ σ, by simp⟩
+  rw [hfaces, Set.ncard_singleton]
 
 /-- The incidence count of the solid triangle: twice its edges are three times its triangles plus
 its boundary edges. -/

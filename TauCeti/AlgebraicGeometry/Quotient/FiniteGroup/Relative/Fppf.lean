@@ -109,8 +109,8 @@ theorem isPullback_invariantSubalgebraPresheaf_relativeSpecπ_of_free :
       (invariantSubalgebraPresheaf ρ).relativeSpecπ := by
   refine Scheme.isPullback_of_openCover _ _ _ _ A.relativeSpecCover fun U ↦ ?_
   let := sectionsMulSemiringAction ρ U.toOpens
-  -- Rebind the charts over `U` at their explicit sources, as in
-  -- `SubalgebraPresheaf.relativeSpecπ_relativeSpecToBase`.
+  -- Rebind the charts over `U` at their explicit sources, the spectra of the sections, which are
+  -- the objects of the covers only after unfolding `relativeSpecCover` (`relativeSpecCover_X`).
   let ι : Spec (CommRingCat.of Γ(A.X, U.toOpens)) ⟶ A.relativeSpec := A.relativeSpecCover.f U
   let ιQ : Spec (CommRingCat.of ((invariantSubalgebraPresheaf ρ).sections U.toOpens)) ⟶
       (invariantSubalgebraPresheaf ρ).relativeSpec :=

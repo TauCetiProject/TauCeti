@@ -49,7 +49,8 @@ exponents and on `A`, `M`, `K`. Two regions give the endpoint estimates:
 At the endpoint `q = 2` the time kernel `|s - t| ^ (-1)` of the `TT*` argument is not integrable,
 and the Hardy–Littlewood–Sobolev inequality of the non-endpoint case
 (`TauCeti.Analysis.PDE.Strichartz.TTStar`) fails. For the retarded estimate, both time exponents
-are `2`, so the Christ–Kiselev lemma of `TauCeti.Analysis.PDE.Strichartz.Retarded` does not apply
+are `2`, so the constant of the Christ–Kiselev estimate in
+`TauCeti.Analysis.PDE.Strichartz.Retarded` is infinite and that estimate gives no useful bound
 either.
 
 ## The argument
@@ -665,8 +666,7 @@ theorem exists_enorm_integral_adjoint_le_of_endpoint {σ : ℝ} (hσ : 1 < σ)
   obtain ⟨C, hC⟩ := exists_enorm_setIntegral_inner_adjoint_le_of_endpoint (𝕜 := 𝕜) (H := H)
     (μ := μ) (E := E) hσ hb hbσ hp hr' A M K
   refine ⟨NNReal.sqrt C, fun U hM hD hK hUm F hF ↦
-    enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le (𝕜 := 𝕜)
-      (integrable_adjoint_apply hM hUm hF) ?_⟩
+    enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le (𝕜 := 𝕜) ?_⟩
   have h := hC U hM hD hK hUm Set.univ MeasurableSet.univ F F hF hF
   rwa [Measure.restrict_univ] at h
 
@@ -683,8 +683,9 @@ on the constants `A`, `M`, `K`, such that for all bounded operators `U(t) : H �
 When `U(t)` is a unitary group, the pairing is the Duhamel pairing `⟪U(t - s) F(s), G(t)⟫`, and
 this is the inhomogeneous Strichartz estimate
 `‖∫_{s < t} U(t - s) F(s) ds‖_{L²_t L^r_x} ≤ C ‖F‖_{L²_t L^{r'}_x}` at the endpoint pair on both
-sides, tested against `G`. Both time exponents are `2`, so the Christ–Kiselev lemma of
-`TauCeti.enorm_integral_setIntegral_Iio_inner_adjoint_le` does not apply. -/
+sides, tested against `G`. Both time exponents are `2`, so the constant of the Christ–Kiselev
+estimate `TauCeti.enorm_integral_setIntegral_Iio_inner_adjoint_le` is infinite and that estimate
+gives no useful bound. -/
 theorem exists_enorm_integral_setIntegral_Iio_inner_adjoint_le_of_endpoint {σ : ℝ} (hσ : 1 < σ)
     {p b r' : ℝ≥0∞} (hb : 2⁻¹ < b.toReal⁻¹) (hbσ : b.toReal⁻¹ < (σ + 1) / (2 * σ))
     (hp : p.toReal⁻¹ = 1 + σ / 2 - σ * b.toReal⁻¹) (hr' : r'.toReal⁻¹ = (σ + 1) / (2 * σ))
