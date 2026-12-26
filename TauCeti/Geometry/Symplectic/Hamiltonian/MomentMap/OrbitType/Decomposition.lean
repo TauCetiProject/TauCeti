@@ -14,6 +14,8 @@ import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 import TauCeti.Geometry.Lie.Subgroup.Conjugate
 import TauCeti.Geometry.Lie.Subgroup.Embedded
 import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType
+import TauCeti.Geometry.Manifold.Riemannian.Invariant
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.Submanifold
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
@@ -83,6 +85,8 @@ All in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
   coadjoint orbit and at a coadjoint-fixed value.
 * `exists_mem_range_orbitTypeStratumMap`, `range_orbitTypeStratumMap_eq_of_mem`: the strata cover
   the reduced space, and two strata which meet are equal.
+* `eventually_mk_mem_range_orbitTypeStratumMap_of_isLocallyClosed`: near a point of `P`, the orbits
+  whose stabilizers are conjugate to `K` lie in the stratum of `(K, d)`.
 
 ## References
 
@@ -277,18 +281,18 @@ section Embedding
 
 variable [I.Boundaryless] [I'.Boundaryless] [ProperSMul G M]
 
-/-- The orbit map `P / N_{G_c}(K) → M / G` of the orbit-type piece `P` of the level `μ⁻¹(c)` is a
-topological embedding, provided points near the level whose orbit meets it have translates on the
-level arbitrarily close by. -/
-private theorem isEmbedding_orbitRelQuotientMap_orbitTypeLevelSubMulAction
-    (hlev : ∀ s ∈ h.levelSubMulAction c, ∀ O ∈ 𝓝 s, ∀ᶠ y in 𝓝 s,
-      (∃ g : G, g • y ∈ h.levelSubMulAction c) →
-        ∃ g : G, g • y ∈ h.levelSubMulAction c ∧ g • y ∈ O) :
-    IsEmbedding (h.orbitTypeLevelSubMulAction K d c).orbitRelQuotientMap := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+/-- Near a point `s` with stabilizer `K`, a point whose orbit meets the level and whose stabilizer
+is conjugate to `K` has a translate on the level, arbitrarily close to `s`, with stabilizer `K`,
+provided the points near `s` whose orbit meets the level have translates on the level arbitrarily
+close to `s`. -/
+private theorem eventually_exists_smul_mem_and_stabilizer_eq {s : M}
+    (hsK : stabilizer G s = K)
+    (hlev : ∀ O ∈ 𝓝 s, ∀ᶠ y in 𝓝 s, (∃ g : G, g • y ∈ h.levelSubMulAction c) →
+      ∃ g : G, g • y ∈ h.levelSubMulAction c ∧ g • y ∈ O) {O : Set M} (hO : O ∈ 𝓝 s) :
+    ∀ᶠ y in 𝓝 s, (∃ g : G, μ (g • y) = c) →
+      (∃ g : G, stabilizer G y = K.map (MulAut.conj g).toMonoidHom) →
+        ∃ g : G, g • y ∈ O ∧ μ (g • y) = c ∧ stabilizer G (g • y) = K := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  have := ContMDiffSMul.contMDiffConstSMul I (I' := I') (n := ∞) (G := G) (M := M)
   -- The coadjoint stabilizer `G_c` is closed, hence a Lie group acting smoothly and properly.
   have hGc := Lie.isClosed_stabilizer_coadjointRepresentation I c
   let D := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hGc
@@ -297,10 +301,6 @@ private theorem isEmbedding_orbitRelQuotientMap_orbitTypeLevelSubMulAction
   have := D.finiteDimensional
   have := D.contMDiffSMul (I'' := I') (M := M)
   have : IsClosed ((Lie.coadjointRepresentation ℝ I G).stabilizer c : Set G) := hGc
-  refine (h.orbitTypeLevelSubMulAction K d c).isEmbedding_orbitRelQuotientMap
-    (fun _ _ hy hgy ↦ h.mem_normalizer_inf_stabilizer_of_smul_mem_orbitTypeLevelSubMulAction hy hgy)
-    fun s hs O hO ↦ ?_
-  obtain ⟨hsK, -, hsc⟩ := h.mem_orbitTypeLevelSubMulAction.1 hs
   have hKc : IsCompact (K : Set G) := hsK ▸ ProperSMul.isCompact_stabilizer s
   -- Near `s`, every point has a `G_c`-translate in `O` whose stabilizer in `G_c` lies in `G_s`.
   obtain ⟨U, hU, hsU, -, hstab⟩ :=
@@ -308,10 +308,9 @@ private theorem isEmbedding_orbitRelQuotientMap_orbitTypeLevelSubMulAction
       𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I)
         ((Lie.coadjointRepresentation ℝ I G).stabilizer c)).toSubmodule) I'
       (G := ↥((Lie.coadjointRepresentation ℝ I G).stabilizer c)) s hO
-  -- A point `y` whose orbit meets `P` has a translate `g₁ • y` on the level in `U`.
-  filter_upwards [hlev s (h.mem_levelSubMulAction.2 hsc) U (hU.mem_nhds hsU)] with y hy ⟨g₀, hg₀⟩
-  obtain ⟨hg₀K, hg₀d, hg₀c⟩ := h.mem_orbitTypeLevelSubMulAction.1 hg₀
-  obtain ⟨g₁, hg₁c, hg₁U⟩ := hy ⟨g₀, h.mem_levelSubMulAction.2 hg₀c⟩
+  -- A point `y` whose orbit meets the level has a translate `g₁ • y` on the level in `U`.
+  filter_upwards [hlev U (hU.mem_nhds hsU)] with y hy ⟨g₀, hg₀⟩ ⟨a, ha⟩
+  obtain ⟨g₁, hg₁c, hg₁U⟩ := hy ⟨g₀, h.mem_levelSubMulAction.2 hg₀⟩
   obtain ⟨k, hkO, hkK⟩ := hstab _ hg₁U
   have hw : k • g₁ • y = ((k : G) * g₁) • y := by rw [Subgroup.smul_def, mul_smul]
   rw [hw, ← stabilizer_subgroupOf, ← stabilizer_subgroupOf, hsK] at hkK
@@ -325,16 +324,39 @@ private theorem isEmbedding_orbitRelQuotientMap_orbitTypeLevelSubMulAction
     have hx' : (⟨x, hxc⟩ : ↥((Lie.coadjointRepresentation ℝ I G).stabilizer c)) ∈
         (stabilizer G (((k : G) * g₁) • y)).subgroupOf _ := Subgroup.mem_subgroupOf.2 hx
     exact Subgroup.mem_subgroupOf.1 (hkK hx')
-  -- `w = a • g₀ • y` has stabilizer `a K a⁻¹ ≤ K`, so `a K a⁻¹ = K` as `K` is compact.
-  have hwa : ((k : G) * g₁) • y = ((k : G) * g₁ * g₀⁻¹) • g₀ • y := by
-    rw [smul_smul, inv_mul_cancel_right]
+  -- `G_w` is conjugate to `K` and contained in it, so it is `K`, as `K` is compact.
   have hconj : stabilizer G (((k : G) * g₁) • y) =
-      K.map (MulAut.conj ((k : G) * g₁ * g₀⁻¹)).toMonoidHom := by
-    rw [hwa, stabilizer_smul_eq_stabilizer_map_conj, hg₀K]
-  have hwK := hconj.trans (Lie.map_conj_eq_of_map_conj_le (I := I) hKc _ (hconj ▸ hle))
-  have ha := (stabilizer_smul_eq_iff_mem_normalizer hg₀K).1 (hwa ▸ hwK)
-  refine ⟨(k : G) * g₁, h.mem_orbitTypeLevelSubMulAction.2 ⟨hwK, ?_, hwc⟩, hkO⟩
-  rw [hwa]
+      K.map (MulAut.conj ((k : G) * g₁ * a)).toMonoidHom := by
+    rw [stabilizer_smul_eq_stabilizer_map_conj, ha, Subgroup.map_conj_map_conj]
+  exact ⟨(k : G) * g₁, hkO, hwc,
+    hconj.trans (Lie.map_conj_eq_of_map_conj_le (I := I) hKc _ (hconj ▸ hle))⟩
+
+/-- The orbit map `P / N_{G_c}(K) → M / G` of the orbit-type piece `P` of the level `μ⁻¹(c)` is a
+topological embedding, provided points near the level whose orbit meets it have translates on the
+level arbitrarily close by. -/
+private theorem isEmbedding_orbitRelQuotientMap_orbitTypeLevelSubMulAction
+    (hlev : ∀ s ∈ h.levelSubMulAction c, ∀ O ∈ 𝓝 s, ∀ᶠ y in 𝓝 s,
+      (∃ g : G, g • y ∈ h.levelSubMulAction c) →
+        ∃ g : G, g • y ∈ h.levelSubMulAction c ∧ g • y ∈ O) :
+    IsEmbedding (h.orbitTypeLevelSubMulAction K d c).orbitRelQuotientMap := by
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
+  have := ContMDiffSMul.contMDiffConstSMul I (I' := I') (n := ∞) (G := G) (M := M)
+  refine (h.orbitTypeLevelSubMulAction K d c).isEmbedding_orbitRelQuotientMap
+    (fun _ _ hy hgy ↦ h.mem_normalizer_inf_stabilizer_of_smul_mem_orbitTypeLevelSubMulAction hy hgy)
+    fun s hs O hO ↦ ?_
+  obtain ⟨hsK, -, hsc⟩ := h.mem_orbitTypeLevelSubMulAction.1 hs
+  -- A point `y` whose orbit meets `P` has a translate `g • y` on the level, in `O`, with
+  -- stabilizer `K`.
+  filter_upwards [h.eventually_exists_smul_mem_and_stabilizer_eq hsK
+    (hlev s (h.mem_levelSubMulAction.2 hsc)) hO] with y hy ⟨g₀, hg₀⟩
+  obtain ⟨hg₀K, hg₀d, hg₀c⟩ := h.mem_orbitTypeLevelSubMulAction.1 hg₀
+  obtain ⟨g, hgO, hgc, hgK⟩ := hy ⟨g₀, hg₀c⟩
+    ⟨g₀⁻¹, by rw [← hg₀K, ← stabilizer_smul_eq_stabilizer_map_conj, inv_smul_smul]⟩
+  -- As `g • y` and `g₀ • y` both have stabilizer `K`, the element `g g₀⁻¹` normalizes `K`.
+  have hgy : g • y = (g * g₀⁻¹) • g₀ • y := by rw [smul_smul, inv_mul_cancel_right]
+  have ha := (stabilizer_smul_eq_iff_mem_normalizer hg₀K).1 (hgy ▸ hgK)
+  refine ⟨g, h.mem_orbitTypeLevelSubMulAction.2 ⟨hgK, ?_, hgc⟩, hgO⟩
+  rw [hgy]
   exact (smul_mem_fixedPointsOfFinrank_iff (n := ∞) (by simp) ha).2 hg₀d
 
 /-- The stratum map is a topological embedding, provided points near the level `μ⁻¹(c)` whose
@@ -383,6 +405,54 @@ theorem isEmbedding_orbitTypeStratumMap_of_forall
     rw [one_smul, h.mem_levelSubMulAction]
     simpa only [inv_smul_smul] using h.apply_smul_eq_of_mem_stabilizer
       (Representation.mem_stabilizer.2 (hc g⁻¹)) (h.mem_levelSubMulAction.1 hg)
+
+/-- **The image of `P / W` is open in the set of orbits of type `(K)`.** Let a σ-compact Lie group
+`G` act smoothly and properly on a σ-compact manifold `M` with an equivariant moment map `μ`, and
+let the coadjoint orbit `O` of `c` be locally closed in `𝔤*`. Near a point `s` of the orbit-type
+piece `P` of the level `μ⁻¹(c)` with stabilizer `K` and dimension `d`, the orbit of every point of
+`μ⁻¹(O)` whose stabilizer is conjugate to `K` lies in the image of `P / W` under the stratum map of
+`(K, d)`. -/
+theorem eventually_mk_mem_range_orbitTypeStratumMap_of_isLocallyClosed [SigmaCompactSpace M]
+    [TopologicalSpace (Module.Dual ℝ (GroupLieAlgebra I G))]
+    [IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))] [SigmaCompactSpace G]
+    (hO : IsLocallyClosed (range ((Lie.coadjointRepresentation ℝ I G).orbitMap c))) {s : M}
+    (hs : s ∈ h.orbitTypeLevelSubMulAction K d c) :
+    ∀ᶠ y in 𝓝 s, ∀ hy : y ∈ h.orbitPreimageSubMulAction c,
+      (∃ g : G, stabilizer G y = K.map (MulAut.conj g).toMonoidHom) →
+        Quotient.mk _ ⟨y, hy⟩ ∈ range (h.orbitTypeStratumMap K d c) := by
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
+  obtain ⟨hsK, hsd, hsc⟩ := h.mem_orbitTypeLevelSubMulAction.1 hs
+  -- The dimension of the `K`-fixed tangent vectors is locally constant on the points fixed by `K`,
+  -- since the compact Lie group `K` preserves a smooth Riemannian metric.
+  have hKc : IsCompact (K : Set G) := hsK ▸ ProperSMul.isCompact_stabilizer s
+  let D := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hKc.isClosed
+  let _ := D.chartedSpace
+  have := D.lieGroup
+  have := D.contMDiffSMul (I'' := I') (M := M)
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
+  have := ContMDiffSMul.contMDiffConstSMul
+    𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) (I' := I') (n := ∞) (G := K) (M := M)
+  have hd : ∀ᶠ y in 𝓝 s, y ∈ fixedPoints K M → y ∈ fixedPointsOfFinrank I' K M d := by
+    refine of_forall_riemannianBundle_inner_mfderiv (I := I') (M := M)
+      𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) K fun hK ↦ ?_
+    have hsf := (mem_fixedPointsOfFinrank.1 hsd).1
+    have := (isOpen_preimage_val_fixedPointsOfFinrank hK d).mem_nhds
+      (show (⟨s, hsf⟩ : fixedPoints K M) ∈ _ from hsd)
+    rw [nhds_subtype_eq_comap, ← eventually_mem_set, eventually_comap] at this
+    exact this.mono fun y hy hyK ↦ hy ⟨y, hyK⟩ rfl
+  filter_upwards [h.eventually_exists_smul_mem_and_stabilizer_eq hsK (fun _ hN ↦
+    (h.levelSubMulAction c).eventually_exists_smul_mem_and_smul_mem_of_isEmbedding
+      (h.isEmbedding_orbitRelQuotientMap_levelSubMulAction hO)
+        (h.mem_levelSubMulAction.2 hsc) hN) hd] with y hy hyO hyK
+  obtain ⟨g, hg⟩ := h.mem_orbitPreimageSubMulAction.1 hyO
+  -- The translate `g⁻¹ • y` lies on the level `μ⁻¹(c)`.
+  obtain ⟨g', hg'd, hg'c, hg'K⟩ := hy
+    ⟨g⁻¹, by rw [h.apply_smul, ← hg, Representation.inv_self_apply]⟩ hyK
+  exact (h.mk_mem_range_orbitTypeStratumMap_iff ⟨y, hyO⟩).2 ⟨g',
+    h.mem_orbitTypeLevelSubMulAction.2 ⟨hg'K, hg'd (hg'K ▸ mem_fixedPoints_stabilizer _), hg'c⟩⟩
 
 end Embedding
 

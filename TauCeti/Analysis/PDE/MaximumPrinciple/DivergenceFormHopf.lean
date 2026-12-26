@@ -355,9 +355,10 @@ private theorem exists_ae_norm_gradient_le {α β : ℝ≥0} (hβ : 0 < β) (hβ
   obtain ⟨C, hC, H⟩ := exists_holderOnWith_gradient_closure_of_isBounded hβ hβ1 hβα hq hβq
     (Ω := unitAnnulus (n := n)) (isBounded_ball.subset unitAnnulus_subset_ball)
     (fun x hx => by
+      have : Fact (Module.finrank ℝ E = n + 1) := ⟨finrank_euclideanSpace_fin⟩
       rw [coe_unitAnnulus] at hx
       simpa only [← SetLike.mem_coe, coe_unitAnnulus] using
-        exists_affineIsometryEquiv_graph_of_mem_frontier_annulus (by norm_num) (by norm_num) hx
+        exists_affineIsometryEquiv_graph_of_mem_frontier_annulus (F := E) (n := n) (by norm_num) hx
           hα1) lam Lam 1
   refine ⟨C, hC, fun {w b G f Kb KG} hb hbh hKb hG hf hw => ?_⟩
   obtain ⟨g, hg, -, hgb⟩ := H (hb.mono_set closure_unitAnnulus_subset)
@@ -619,9 +620,10 @@ private theorem exists_drift_correction {α : ℝ≥0} (hα : 0 < α)
     hβ (min_le_left _ _) hα1 hq2.le hβq (Ω := unitAnnulus (n := n))
     (isBounded_ball.subset unitAnnulus_subset_ball)
     (fun x hx => by
+      have : Fact (Module.finrank ℝ E = n + 1) := ⟨finrank_euclideanSpace_fin⟩
       rw [coe_unitAnnulus] at hx
       simpa only [← SetLike.mem_coe, coe_unitAnnulus] using
-        exists_affineIsometryEquiv_graph_of_mem_frontier_annulus (by norm_num) (by norm_num) hx
+        exists_affineIsometryEquiv_graph_of_mem_frontier_annulus (F := E) (n := n) (by norm_num) hx
           hα1.le) lam Lam 1
   have hp : 1 ≤ q / 2 :=
     (ENNReal.le_div_iff_mul_le (by simp) (by simp)).2 (by simpa using hq2.le)

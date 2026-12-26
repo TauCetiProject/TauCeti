@@ -12,7 +12,8 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 
 The intermediate fields of `K / k` that are finitely generated over `k` are closed under
 binary suprema (`IntermediateField.fg_sup`), so they form a directed order under inclusion
-(`TauCeti.IntermediateField.isDirectedOrder_fg`). This is the index set of the directed union
+(`TauCeti.IntermediateField.isDirectedOrder_fg`). It is nonempty, since it contains `⊥`
+(`TauCeti.IntermediateField.nonempty_fg`). This is the index set of the directed union
 expressing `K` (or a base change along `K / k`) through its finitely generated subextensions.
 -/
 
@@ -26,5 +27,9 @@ variable {k K : Type*} [Field k] [Field K] [Algebra k K]
 instance isDirectedOrder_fg : IsDirectedOrder {L : IntermediateField k K // L.FG} :=
   ⟨fun L M ↦ ⟨⟨L.val ⊔ M.val, IntermediateField.fg_sup L.property M.property⟩,
     le_sup_left (a := L.val), le_sup_right (a := L.val)⟩⟩
+
+/-- There is a finitely generated subextension of `K / k`, namely `⊥`. -/
+instance nonempty_fg : Nonempty {L : IntermediateField k K // L.FG} :=
+  ⟨⟨⊥, IntermediateField.fg_bot⟩⟩
 
 end TauCeti.IntermediateField

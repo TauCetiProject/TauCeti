@@ -89,10 +89,7 @@ theorem braidOperator_mem_integralForm (i : ι)
       ⟨braidOperator_quantumDividedPower_e_mem_integralForm hgen i,
         braidOperator_quantumDividedPower_f_mem_integralForm hgen i, hK, fun j m => ?_,
         fun y c m => ?_⟩)
-    · have hv : IsGenericQuantumParameter (laurentParameter K) :=
-        isGenericQuantumParameter_iff.mpr ⟨laurentParameter_ne_zero K, fun n hn h =>
-          (hgen j).pow_ne_one hn (by
-            rw [← pow_mul, mul_comm, pow_mul, h, one_pow])⟩
+    · have hv : IsGenericQuantumParameter (laurentParameter K) := (hgen j).of_pow
       have h := integralFormTorus_le_integralForm D
         (toralBinomial_pow_mem_integralFormTorus D hv (D.symmetrizer j)
           (D.coreflection i (D.coroot j)) 0 m)

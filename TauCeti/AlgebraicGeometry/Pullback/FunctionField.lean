@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
-import TauCeti.AlgebraicGeometry.Scheme.SectionsBaseChange
+import TauCeti.AlgebraicGeometry.Scheme.Sections.BaseChange
 import TauCeti.RingTheory.TensorProduct.FractionRing
 
 /-!

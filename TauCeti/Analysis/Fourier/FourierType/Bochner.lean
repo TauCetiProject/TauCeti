@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.FourierType.Basic
-public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Bochner
+public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Bochner.Basic
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Data.ENNReal.InterpolatedExponent

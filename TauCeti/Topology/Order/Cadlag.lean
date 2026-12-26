@@ -5,22 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Interval.Set.ProjIcc
+public import Mathlib.Order.SuccPred.Limit
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LiminfLimsup
 import Mathlib.Topology.Instances.Nat
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.AtTopBotIxx
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Topology.Order.LeftRightLim
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Path properties of càdlàg and monotone functions
 
 A step function taking its right-hand value at its jump time is càdlàg
-(`TauCeti.isCadlag_ite_le`), and stopping any càdlàg path at a deterministic horizon preserves the
-càdlàg property (`IsCadlag.comp_min_const`), as does precomposition with any continuous monotone
-map (`IsCadlag.comp_monotone`) and, for preorders, with a continuous strictly increasing one
-(`IsCadlag.comp_strictMono`). Two càdlàg functions on a canonically ordered
+(`TauCeti.isCadlag_ite_le`), restricting a process to a set of sample points preserves the càdlàg
+property of its paths (`TauCeti.isCadlag_indicator`), and stopping any càdlàg path at a
+deterministic horizon preserves the càdlàg property (`IsCadlag.comp_min_const`), as does
+precomposition with any continuous monotone map (`IsCadlag.comp_monotone`), with any càdlàg monotone
+map (`IsCadlag.comp_isCadlag_of_monotone`) and, for preorders, with a continuous strictly increasing
+one (`IsCadlag.comp_strictMono`). A càdlàg path on a closed interval stays càdlàg when extended by
+its endpoint values (`IsCadlag.IccExtend`). Two càdlàg functions on a canonically ordered
 domain with continuous truncated subtraction, such as the half-line `ℝ≥0`, can be concatenated at
 a time `s`, following the first one before `s` and the second one restarted at `s`
 (`IsCadlag.ite_lt_tsub`). Precomposition with a right-continuous monotone map
@@ -36,15 +43,21 @@ monotone path is right-continuous and exceeds some strictly earlier value by at 
 limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_continuousAt`).
 Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
 right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`,
-`IsRightContinuous.eventually_eq`), as for counting paths.
+`IsRightContinuous.eventually_eq`), as for counting paths. A function whose squared increments are
+bounded by the products of the increments of two right-continuous real functions is right-continuous
+(`IsRightContinuous.of_sq_dist_le`).
 
 A function is càdlàg iff it is right-continuous and has a left limit at every point
 (`TauCeti.isCadlag_iff_forall`), and this condition at a given point only depends on the values of
 the function on some lower ray `(-∞, k]`
-(`TauCeti.exists_forall_eqOn_Iic_continuousWithinAt_and_tendsto_nhdsLT`).
+(`TauCeti.exists_forall_eqOn_Iic_continuousWithinAt_and_tendsto_nhdsLT`). It can be tested after
+composing with a map of closed range that induces the topology of its domain, for instance a closed
+embedding (`Topology.IsInducing.isCadlag_comp_iff`).
 
 A càdlàg function into a preregular (R₁) space is continuous at `t` exactly when its left limit
 there is inseparable from its value (`IsCadlag.inseparable_leftLim_iff`).
+Near `t`, a càdlàg function takes its values in every common neighbourhood of its value and of its
+strict left limit at `t` (`IsCadlag.eventually_mem`).
 For a càdlàg path into a regular space, its strict left limit converges from the right to `f x`
 (`IsCadlag.tendsto_nhdsGT_leftLim`). Consequently, the first time at which a path or its left
 limit enters a closed set is attained whenever the path is right-continuous at that infimum and the
@@ -58,7 +71,8 @@ criterion `IsCadlag.exists_le_or_le_leftLim_iff_le_sSup` and its complete-order 
 
 A càdlàg path has a left value at every time `s`, namely its limit along `atTop` on `Iio s`
 (`IsCadlag.exists_forall_tendsto_coe_Iio_atTop`). It differs from `Function.leftLim` when `s` has
-a predecessor: it is then the value of the path there.
+a predecessor: it is then the value of the path there. If `s` has no predecessor, the left value is
+`Function.leftLim` (`IsCadlag.tendsto_coe_Iio_atTop_leftLim`).
 -/
 
 public section
@@ -121,6 +135,15 @@ theorem isCadlag_ite_le {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
       filter_upwards [self_mem_nhdsWithin] with s hs
       simp [not_le.mpr (hs.trans_le (le_of_not_gt hat))]
 
+/-- Restricting a process to a set `s` of sample points preserves the càdlàg property of the path at
+`ω`, which only needs to be known if `ω ∈ s`: outside `s` the restricted path is zero. -/
+theorem isCadlag_indicator {ι Ω E : Type*} [Preorder ι] [TopologicalSpace ι] [TopologicalSpace E]
+    [Zero E] {X : ι → Ω → E} {s : Set Ω} {ω : Ω} (hX : ω ∈ s → IsCadlag (X · ω)) :
+    IsCadlag (fun t ↦ s.indicator (X t) ω) := by
+  by_cases hω : ω ∈ s
+  · simpa only [indicator_of_mem hω] using hX hω
+  · simpa only [indicator_of_notMem hω] using IsCadlag.const
+
 /-- A function is càdlàg iff at every point it is right-continuous and has a left limit. -/
 theorem isCadlag_iff_forall {X Y : Type*} [Preorder X] [TopologicalSpace X] [TopologicalSpace Y]
     {f : X → Y} :
@@ -168,6 +191,20 @@ theorem isCadlag_of_forall_exists_eqOn_Iic {X Y : Type*} [LinearOrder X] [Topolo
 
 end TauCeti
 
+/-- If `f` induces the topology of its domain and has closed range, for instance if `f` is a closed
+embedding, then a function is càdlàg exactly when its composition with `f` is. -/
+theorem Topology.IsInducing.isCadlag_comp_iff {X Y Z : Type*} [TopologicalSpace X]
+    [Preorder X] [TopologicalSpace Y] [TopologicalSpace Z] {f : Y → Z} (hf : IsInducing f)
+    (hr : IsClosed (range f)) {x : X → Y} : IsCadlag (f ∘ x) ↔ IsCadlag x := by
+  refine ⟨fun h ↦ ⟨fun a ↦ hf.continuousWithinAt_iff.2 (h.isRightContinuous a),
+    fun a ↦ ?_⟩, fun h ↦ h.continuous_comp hf.continuous⟩
+  obtain ⟨l, hl⟩ := h.tendsto_nhdsLT a
+  rcases (𝓝[<] a).eq_or_neBot with ha | ha
+  · exact ⟨x a, by simp [ha]⟩
+  -- The left limit of `f ∘ x` lies in the closed range of `f`.
+  obtain ⟨y, rfl⟩ := hr.mem_of_tendsto hl (.of_forall fun t ↦ mem_range_self (x t))
+  exact ⟨y, hf.tendsto_nhds_iff.2 hl⟩
+
 /-- A right-continuous function into a discrete space is constant on a right neighbourhood of
 each point. -/
 theorem IsRightContinuous.eventually_eq {X Y : Type*} [TopologicalSpace X] [Preorder X]
@@ -184,6 +221,21 @@ theorem IsRightContinuous.comp_monotone {α β Y : Type*} [Preorder α] [Topolog
   intro a
   exact (continuousWithinAt_Ioi_iff_Ici.mp (hf (g a))).comp (hgc a)
     (fun _ h ↦ hg h.le)
+
+/-- A function `g` with `d(g a, g b) ^ 2 ≤ (f b - f a) (h b - h a)` for `a ≤ b`, with `f` and `h`
+right-continuous, is right-continuous. -/
+theorem IsRightContinuous.of_sq_dist_le {ι E : Type*} [Preorder ι] [TopologicalSpace ι]
+    [PseudoMetricSpace E] {f h : ι → ℝ} {g : ι → E} (hf : IsRightContinuous f)
+    (hh : IsRightContinuous h)
+    (hg : ∀ a b, a ≤ b → dist (g a) (g b) ^ 2 ≤ (f b - f a) * (h b - h a)) :
+    IsRightContinuous g := by
+  intro a
+  have h0 : Tendsto (fun x ↦ (f x - f a) * (h x - h a)) (𝓝[>] a) (𝓝 0) := by
+    simpa using ((hf a).sub_const (f a)).mul ((hh a).sub_const (h a))
+  refine TauCeti.tendsto_of_dist_pow_le_of_tendsto_zero (n := 2) ?_ h0
+  filter_upwards [self_mem_nhdsWithin] with x hx
+  rw [dist_comm]
+  exact hg a x (le_of_lt hx)
 
 /-- A function whose increments are bounded by those of a right-continuous real function `g`, in the
 sense that `dist (f x) (f y) ≤ g y - g x` for `x ≤ y`, is right-continuous. -/
@@ -218,6 +270,14 @@ theorem tendsto_nhdsGT_leftLim {X Y : Type*} [LinearOrder X] [TopologicalSpace X
     (x : X) : Tendsto f.leftLim (𝓝[>] x) (𝓝 (f x)) :=
   (hf.isRightContinuous x).tendsto.leftLim_nhdsGT
 
+/-- At a time `s` without predecessor, for instance at any time of a densely ordered time set, the
+limit of a càdlàg path along the times strictly before `s` is its limit from the left. -/
+theorem tendsto_coe_Iio_atTop_leftLim {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] [TopologicalSpace Y] {f : X → Y} (hf : IsCadlag f) (s : X)
+    (hs : Order.IsSuccPrelimit s := by exact .of_dense _) :
+    Tendsto (fun v : Iio s ↦ f v) atTop (𝓝 (f.leftLim s)) :=
+  (tendsto_comp_coe_Iio_atTop hs).2 (hf.tendsto_nhdsLT_leftLim s)
+
 /-- A càdlàg path has a left value `f' s` at every time `s`: its limit along `atTop` on `Iio s`,
 which is the value at the predecessor of `s` when there is one. Mathlib's `Function.leftLim` is
 `f s` when `s` is isolated on the left, and the left value otherwise. -/
@@ -231,7 +291,7 @@ theorem exists_forall_tendsto_coe_Iio_atTop {X Y : Type*} [LinearOrder X] [Topol
     exact ⟨f', fun s ↦ (h s).1, fun s ↦ (h s).2⟩
   intro s
   by_cases hs : Order.IsSuccPrelimit s
-  · exact ⟨f.leftLim s, (tendsto_comp_coe_Iio_atTop hs).2 (hf.tendsto_nhdsLT_leftLim s), .inr rfl⟩
+  · exact ⟨f.leftLim s, hf.tendsto_coe_Iio_atTop_leftLim s hs, .inr rfl⟩
   · obtain ⟨x, hx⟩ := Order.not_isSuccPrelimit_iff.1 hs
     refine ⟨f x, tendsto_const_nhds.congr' ?_,
       .inl (leftLim_eq_of_eq_bot f (nhdsLT_eq_bot_iff.2 (.inr ⟨x, hx⟩)))⟩
@@ -244,23 +304,36 @@ theorem comp_monotone {α β Y : Type*} [LinearOrder α] [TopologicalSpace α] [
     {f : β → Y} {g : α → β} (hf : IsCadlag f) (hg : Monotone g) (hgc : Continuous g) :
     IsCadlag (f ∘ g) where
   isRightContinuous := hf.isRightContinuous.comp_monotone hg hgc.isRightContinuous
+  tendsto_nhdsLT t := hg.exists_tendsto_comp_nhdsLT hgc.continuousWithinAt.tendsto
+    (fun _ hs ↦ hg hs.le) (hf.tendsto_nhdsLT (g t))
+
+/-- Precomposing a càdlàg function with a càdlàg monotone map gives a càdlàg function. The map may
+jump, but it must be monotone: a continuous map oscillating around a jump time of the function can
+destroy the left limits. -/
+theorem comp_isCadlag_of_monotone {α β Y : Type*} [LinearOrder α] [TopologicalSpace α]
+    [ClosedIicTopology α] [PartialOrder β] [TopologicalSpace β] [ClosedIciTopology β]
+    [TopologicalSpace Y] {f : β → Y} {g : α → β} (hf : IsCadlag f) (hg : Monotone g)
+    (hgc : IsCadlag g) : IsCadlag (f ∘ g) where
+  isRightContinuous := hf.isRightContinuous.comp_monotone hg hgc.isRightContinuous
   tendsto_nhdsLT t := by
-    by_cases h : ∃ s < t, g s = g t
-    · -- `g` is constant just before `t`.
-      obtain ⟨s, hst, hs⟩ := h
-      refine ⟨f (g t), tendsto_const_nhds.congr' ?_⟩
-      filter_upwards [Ioo_mem_nhdsLT hst] with u hu
-      exact congrArg f (((hg hu.2.le).antisymm (hs ▸ hg hu.1.le)).symm)
-    · push Not at h
-      obtain ⟨a, ha⟩ := hf.tendsto_nhdsLT (g t)
-      exact ⟨a, ha.comp (hgc.continuousWithinAt.tendsto_nhdsWithin fun s hs ↦
-        lt_of_le_of_ne (hg (le_of_lt hs)) (h s hs))⟩
+    obtain ⟨a, ha⟩ := hgc.tendsto_nhdsLT t
+    rcases (𝓝[<] t).eq_or_neBot with ht | _
+    · exact ⟨f a, by simp [ht]⟩
+    refine hg.exists_tendsto_comp_nhdsLT ha (fun s hs ↦ ?_) (hf.tendsto_nhdsLT a)
+    exact ge_of_tendsto ha (by filter_upwards [Ioo_mem_nhdsLT hs] with u hu using hg hu.1.le)
 
 /-- Stopping a càdlàg path at a deterministic horizon preserves the càdlàg property. -/
 theorem comp_min_const {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [OrderClosedTopology X]
     [TopologicalSpace Y] {f : X → Y} (hf : IsCadlag f) (u : X) :
     IsCadlag (fun t => f (min t u)) :=
   hf.comp_monotone (monotone_id.min monotone_const) (continuous_id.min continuous_const)
+
+/-- Extending a càdlàg function on a closed interval by its endpoint values gives a càdlàg
+function. -/
+protected theorem IccExtend {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderClosedTopology X] [TopologicalSpace Y] {a b : X} (h : a ≤ b) {f : Icc a b → Y}
+    (hf : IsCadlag f) : IsCadlag (IccExtend h f) :=
+  hf.comp_monotone (monotone_projIcc h) TauCeti.continuous_projIcc'
 
 /-- Precomposing a càdlàg function with a continuous strictly increasing map gives a càdlàg
 function. The proof is adapted from `BGW.Skorokhod.isCadlag_comp_timeChange` of
@@ -385,6 +458,15 @@ theorem exists_le_or_le_leftLim_iff_le_biSup {X α : Type*}
     (∃ t ≤ T, ε ≤ g t ∨ ε ≤ g.leftLim t) ↔ ε ≤ ⨆ t ≤ T, g t := by
   simpa only [sSup_image, mem_Iic] using
     hg.exists_le_or_le_leftLim_iff_le_sSup hT (OrderTop.bddAbove _) ε
+
+/-- Near `t`, a càdlàg function takes its values in every common neighbourhood of its value and of
+its strict left limit at `t`. -/
+theorem eventually_mem {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+    [TopologicalSpace Y] {f : X → Y} (hf : IsCadlag f) {t : X} {U : Set Y}
+    (hl : U ∈ 𝓝 (f.leftLim t)) (hr : U ∈ 𝓝 (f t)) : ∀ᶠ s in 𝓝 t, f s ∈ U := by
+  rw [← nhdsLT_sup_nhdsGE, eventually_sup]
+  exact ⟨hf.tendsto_nhdsLT_leftLim t hl,
+    continuousWithinAt_Ioi_iff_Ici.1 (hf.isRightContinuous t) hr⟩
 
 end IsCadlag
 

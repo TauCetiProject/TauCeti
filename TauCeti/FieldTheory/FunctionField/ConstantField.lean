@@ -42,6 +42,8 @@ once `F' / F` is — a theorem, not a hypothesis, and the finiteness that makes 
   the field of constants read off its degree (complementing
   `TauCeti.algebraicClosure_eq_bot_iff_isIntegrallyClosedIn` and
   `TauCeti.isIntegrallyClosedIn_iff_forall_isAlgebraic`).
+* `TauCeti.natCard_algebraicClosure_eq_of_isIntegrallyClosedIn`: an exact field of constants has
+  as many elements as the base field.
 * `TauCeti.isIntegrallyClosedIn_of_isAlgClosed`: an algebraically closed base field is exact in
   every domain algebra.
 * `TauCeti.IsFunctionField.algebraicClosure` and
@@ -123,6 +125,13 @@ end IsFunctionField
 theorem isIntegrallyClosedIn_iff_finrank_algebraicClosure_eq_one :
     IsIntegrallyClosedIn k F ↔ Module.finrank k (algebraicClosure k F) = 1 := by
   rw [IntermediateField.finrank_eq_one_iff, algebraicClosure_eq_bot_iff_isIntegrallyClosedIn]
+
+/-- **An exact field of constants has as many elements as the base field**: if `k` is integrally
+closed in `F`, then `algebraicClosure k F` has the cardinality of `k`. -/
+theorem natCard_algebraicClosure_eq_of_isIntegrallyClosedIn (hex : IsIntegrallyClosedIn k F) :
+    Nat.card (algebraicClosure k F) = Nat.card k := by
+  rw [algebraicClosure_eq_bot_iff_isIntegrallyClosedIn.mpr hex]
+  exact Nat.card_congr (botEquiv k F).toEquiv
 
 /-- The field of constants is exact in itself: nothing in `F` outside `algebraicClosure k F` is
 algebraic over `algebraicClosure k F`. -/

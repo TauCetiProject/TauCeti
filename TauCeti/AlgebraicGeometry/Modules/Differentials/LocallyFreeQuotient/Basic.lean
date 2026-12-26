@@ -182,8 +182,7 @@ variable (k X d) in
 field `k` and pure of dimension `d`, then `Ω_{X/k}` admits a locally free quotient of rank `d`. -/
 theorem hasLocallyFreeQuotientOfDifferentials_of_smooth [Smooth (X ↘ Spec (.of k))]
     (h : IsPureDimensional d X) : HasLocallyFreeQuotientOfDifferentials k X d := by
-  have : SmoothOfRelativeDimension d (X ↘ Spec (.of k)) := smoothLocusOfDim_eq_top_iff.mp <| by
-    rw [smoothLocusOfDim_eq_smoothLocus h, Scheme.Hom.smoothLocus_eq_top]
+  have := smoothOfRelativeDimension_of_isPureDimensional k h
   exact hasLocallyFreeQuotientOfDifferentials_of_smoothOfRelativeDimension k X d
 
 end Field

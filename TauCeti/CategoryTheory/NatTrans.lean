@@ -16,12 +16,24 @@ if their components are natural for morphisms between objects from different sta
 When each such morphism lifts to a common stage, ordinary naturality there verifies
 this condition. In particular, this extends compatible component maps in stage recovery.
 
+The file also shows that natural transformations which agree on an object agree on every isomorphic
+object (`CategoryTheory.NatTrans.app_eq_of_iso`).
+
 For a natural isomorphism `e : 𝟭 C ≅ F`, the components of `e` and its inverse at `F.obj X`
 are the images under `F` of their components at `X`; see `CategoryTheory.Iso.hom_app_obj_of_id`
 and `CategoryTheory.Iso.inv_app_obj_of_id`.
 -/
 
 public noncomputable section
+
+namespace CategoryTheory.NatTrans
+
+/-- Two natural transformations that agree on an object agree on every isomorphic object. -/
+lemma app_eq_of_iso {C D : Type*} [Category* C] [Category* D] {F G : C ⥤ D} (τ τ' : F ⟶ G)
+    {X Y : C} (e : X ≅ Y) (h : τ.app X = τ'.app X) : τ.app Y = τ'.app Y := by
+  rw [← cancel_epi (F.map e.hom), τ.naturality, τ'.naturality, h]
+
+end CategoryTheory.NatTrans
 
 namespace TauCeti
 

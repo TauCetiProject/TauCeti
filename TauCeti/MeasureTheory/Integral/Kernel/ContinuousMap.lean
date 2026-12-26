@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Analysis.RCLike.Basic
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Analysis.RCLike.Lemmas
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.ContinuousMap.Bounded.ArzelaAscoli
 
@@ -35,6 +34,8 @@ compactness is what makes the Riesz–Fredholm theory apply to them.
 * `TauCeti.IsKernelOperator.unique`: an operator is determined by its kernel.
 * `TauCeti.IsKernelOperator.apply_eq_zero_of_ae_eq_zero`: an integral operator vanishes on the
   functions that vanish `μ`-almost everywhere.
+* `TauCeti.IsKernelOperator.integral_apply_mul`: the operators of a kernel integrable on the
+  product and of the transposed kernel are adjoint for the pairing `∫ φ ψ dμ`.
 * `TauCeti.isKernelOperator_iff_eq_kernelOperator`: an operator has the continuous kernel `k`
   exactly when it is `kernelOperator μ k`.
 * `TauCeti.exists_norm_le_one_integral_norm_sub_le_norm_integral`: for each point `x`, test
@@ -95,6 +96,22 @@ theorem IsKernelOperator.apply_eq_zero_of_ae_eq_zero {μ : Measure G} {k : G →
   ext x
   rw [hA, zero_apply]
   exact integral_eq_zero_of_ae (hφ.mono fun y hy ↦ by simp [hy])
+
+/-- **An integral operator and the operator of the transposed kernel are adjoint** for the
+bilinear pairing `∫ φ ψ dμ`, when the kernel is integrable on the product. -/
+theorem IsKernelOperator.integral_apply_mul [CompactSpace G] [OpensMeasurableSpace G]
+    {μ : Measure G} [SFinite μ] {k : G → G → 𝕜} {A B : C(G, 𝕜) →L[𝕜] C(G, 𝕜)}
+    (hA : IsKernelOperator μ k A) (hB : IsKernelOperator μ (fun x y ↦ k y x) B)
+    (hk : Integrable (Function.uncurry k) (μ.prod μ)) (φ ψ : C(G, 𝕜)) :
+    ∫ x, A φ x * ψ x ∂μ = ∫ x, φ x * B ψ x ∂μ := by
+  have hint : Integrable (Function.uncurry fun x y ↦ ψ x * (k x y * φ y)) (μ.prod μ) := by
+    have hψ := ψ.continuous.aestronglyMeasurable (μ := μ)
+    have hφ := φ.continuous.aestronglyMeasurable (μ := μ)
+    exact (hk.mul_bdd hφ.comp_snd (.of_forall fun p ↦ φ.norm_coe_le_norm p.2)).bdd_mul
+      hψ.comp_fst (.of_forall fun p ↦ ψ.norm_coe_le_norm p.1)
+  simp_rw [hA φ, hB ψ, mul_comm _ (ψ _), ← integral_const_mul]
+  rw [integral_integral_swap hint]
+  exact integral_congr_ae (.of_forall fun y ↦ integral_congr_ae (.of_forall fun x ↦ by ring))
 
 variable [CompactSpace G] [OpensMeasurableSpace G] (μ : Measure G) [IsFiniteMeasure μ]
 

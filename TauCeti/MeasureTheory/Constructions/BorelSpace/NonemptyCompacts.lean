@@ -6,6 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Measure
+public import TauCeti.Topology.Algebra.NonemptyCompacts
 public import TauCeti.Topology.Sets.VietorisTopology
 
 import TauCeti.MeasureTheory.Group.Measure
@@ -27,7 +28,6 @@ counted by a random measure evaluated at that set.
 
 * `TauCeti.compactsMeasurableSpace X`: the Borel σ-algebra of `TopologicalSpace.NonemptyCompacts X`,
   an abbreviation meant to be used as a local instance.
-* `TopologicalSpace.NonemptyCompacts.shift`: the shift map `(x, K) ↦ K + x`.
 * `TopologicalSpace.NonemptyCompacts.center c`: the centring map `K ↦ K - c K` of a centre map `c`.
 
 ## Main results
@@ -37,6 +37,8 @@ counted by a random measure evaluated at that set.
 * `Measurable.nonemptyCompacts_map`: the image of a measurable nonempty compact set under a
   continuous map with a measurable parameter, such as its translate by a random vector, is
   measurable.
+* `Topology.IsClosedEmbedding.measurableEmbedding_nonemptyCompacts_map`: the image map of nonempty
+  compact sets induced by a closed embedding is a measurable embedding.
 * `TauCeti.isClosed_setOf_smul_inter_nonempty` and its additive form
   `isClosed_setOf_vadd_inter_nonempty`: for a continuous action and a closed set `F`, the set of
   pairs `(g, K)` with `g • K` hitting `F` is closed.
@@ -46,8 +48,10 @@ counted by a random measure evaluated at that set.
 * `MeasureTheory.Measure.prod_setOf_smul_inter_nonempty` and
   `MeasureTheory.Measure.prod_setOf_vadd_inter_nonempty`: in a group, the `μ ⊗ Q`-measure of
   the set is `∫⁻ K, μ (F / K) ∂Q`, additively `∫⁻ K, μ (F - K) ∂Q`.
-* `TopologicalSpace.NonemptyCompacts.shift`, `TopologicalSpace.NonemptyCompacts.measurable_shift`:
-  the shift map `(x, K) ↦ K + x` and its measurability.
+* `TopologicalSpace.NonemptyCompacts.measurable_shift`: the shift map `(x, K) ↦ K + x` of
+  `TauCeti.Topology.Algebra.NonemptyCompacts` is measurable.
+* `TopologicalSpace.NonemptyCompacts.measurable_shift_left`: the translation `K ↦ K + x` by a
+  fixed `x` is measurable.
 * `TopologicalSpace.NonemptyCompacts.center`, `TopologicalSpace.NonemptyCompacts.measurable_center`:
   the centring map `K ↦ K - c K` of a centre map `c`, measurable when `c` is.
 * `MeasureTheory.Measure.map_center_map_prod`: for a measurable centre map `c` with
@@ -113,31 +117,32 @@ theorem Measurable.nonemptyCompacts_map {A M X Y : Type*} [MeasurableSpace A] [T
     Continuous.nonemptyCompacts_map' continuous_snd (by fun_prop)
   exact hc.measurable.comp (hg.prodMk hK)
 
+/-- The image map `K ↦ f '' K` of nonempty compact sets induced by a closed embedding `f` is a
+measurable embedding, for the Borel σ-algebras of the Vietoris topologies. -/
+theorem Topology.IsClosedEmbedding.measurableEmbedding_nonemptyCompacts_map {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y} (hf : IsClosedEmbedding f) :
+    MeasurableEmbedding (NonemptyCompacts.map f hf.continuous) := by
+  have : BorelSpace (NonemptyCompacts X) := TauCeti.borelSpace_nonemptyCompacts X
+  have : BorelSpace (NonemptyCompacts Y) := TauCeti.borelSpace_nonemptyCompacts Y
+  exact hf.nonemptyCompacts_map.measurableEmbedding
+
 namespace TopologicalSpace.NonemptyCompacts
 
 variable {E : Type*} [Add E] [TopologicalSpace E] [ContinuousAdd E]
-
-/-- The shift map `(x, K) ↦ K + x` on pairs of a point and a nonempty compact set. -/
-def shift (p : E × NonemptyCompacts E) : NonemptyCompacts E :=
-  p.2.map (· + p.1) (continuous_add_const p.1)
-
-/-- The defining formula of `NonemptyCompacts.shift`. -/
-theorem shift_def (p : E × NonemptyCompacts E) :
-    shift p = p.2.map (· + p.1) (continuous_add_const p.1) :=
-  (rfl)
-
-/-- The carrier of `shift (x, K)` is the image of `K` under `y ↦ y + x`. -/
-@[simp]
-theorem coe_shift (p : E × NonemptyCompacts E) :
-    (shift p : Set E) = (· + p.1) '' (p.2 : Set E) := by
-  rw [shift_def, coe_map]
 
 /-- The shift map is measurable when `E` has measurable open sets and `E` or the space of
 nonempty compact sets is second countable. -/
 theorem measurable_shift [MeasurableSpace E] [OpensMeasurableSpace E]
     [SecondCountableTopologyEither E (NonemptyCompacts E)] :
-    Measurable (shift : E × NonemptyCompacts E → NonemptyCompacts E) :=
-  measurable_snd.nonemptyCompacts_map (f := fun x y ↦ y + x) measurable_fst (by fun_prop)
+    Measurable (shift : E × NonemptyCompacts E → NonemptyCompacts E) := by
+  rw [funext shift_def]
+  exact measurable_snd.nonemptyCompacts_map (f := fun x y ↦ y + x) measurable_fst (by fun_prop)
+
+/-- The translation `K ↦ K + x` of nonempty compact sets by a fixed `x` is measurable. -/
+theorem measurable_shift_left (x : E) : Measurable fun K : NonemptyCompacts E ↦ shift (x, K) := by
+  have : BorelSpace (NonemptyCompacts E) := TauCeti.borelSpace_nonemptyCompacts E
+  simp_rw [shift_def]
+  exact (continuous_add_const x).nonemptyCompacts_map.measurable
 
 section Center
 

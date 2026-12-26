@@ -1,0 +1,95 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Pi.External
+public import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Basic
+import Mathlib.LinearAlgebra.Dual.Basis
+import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.RepresentationTheory.Dual
+import TauCeti.RepresentationTheory.Pi.SignChanges
+import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Degrees
+import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Diagonal
+
+/-!
+# Basic invariants of the sign changes of coordinates
+
+Let `σ` be finite and let the group `σ → ℤˣ` act on `K^σ` by changing the signs of the coordinates.
+If `2 ≠ 0` in the domain `K`, the squares of the coordinates are basic invariants. The degree `2`
+occurs once for each coordinate, and the set of degrees would not remember their number. In
+characteristic two, over any commutative ring, the sign changes act trivially
+(`Representation.signChanges_eq_trivial`), and the coordinates themselves are basic invariants, as
+for every trivial action (`Representation.isBasicInvariants_of_coe_eq_ι_basis`).
+
+## Main results
+
+* `Representation.exists_isBasicInvariants_signChanges_dual`: the squares of the coordinates are
+  basic invariants if `2 ≠ 0`.
+* `Representation.IsBasicInvariants.map_univ_eq_replicate_signChanges_dual`: the multiset of degrees
+  of any system of basic invariants if `2 ≠ 0`.
+* `Representation.exists_isBasicInvariants_signChanges_dual_of_charP_two`: in characteristic two the
+  coordinates are basic invariants.
+-/
+
+public section
+
+namespace Representation
+
+variable {K σ : Type*} [CommRing K]
+
+/-- **Sign changes of the coordinates.** Let `2 ≠ 0` in the domain `K`, and let the group `σ → ℤˣ`
+act on `K^σ` by `(ε • v) i = ε i • v i`. The squares `(x i) ^ 2` of the coordinates are a system of
+basic invariants, all of degree `2`. -/
+theorem exists_isBasicInvariants_signChanges_dual [NoZeroDivisors K] [NeZero (2 : K)] [Finite σ] :
+    ∃ f : σ → (externalPi fun _ : σ ↦ ofDistribMulAction K ℤˣ K).dual.symmetricAlgebraInvariants,
+      (∀ i, (f i : SymmetricAlgebra K (Module.Dual K (σ → K))) =
+        SymmetricAlgebra.ι K _ (LinearMap.proj i) ^ 2) ∧
+      (externalPi fun _ : σ ↦ ofDistribMulAction K ℤˣ K).dual.IsBasicInvariants f fun _ ↦ 2 := by
+  -- The sign character `ℤˣ →* Kˣ` has order two.
+  have h : orderOf (Units.map (Int.castRingHom K : ℤ →* K)) = 2 := by
+    refine orderOf_eq_prime (MonoidHom.ext fun u ↦ ?_) fun h ↦ two_ne_zero (α := K) ?_
+    · rw [pow_apply, ← map_pow, Int.units_sq, map_one, one_apply]
+    · exact ((Int.unitsMap_castRingHom_eq_one_iff (-1)).1 (DFunLike.congr_fun h (-1))).resolve_left
+        (by decide)
+  rw [← ofLinearCharacter_unitsMap_intCastRingHom]
+  simpa only [h] using
+    exists_isBasicInvariants_externalPi_ofLinearCharacter_dual (σ := σ)
+      (χ := fun _ ↦ Units.map (Int.castRingHom K : ℤ →* K)) fun _ ↦
+        orderOf_pos_iff.1 (h.symm ▸ two_pos)
+
+/-- **The degrees of the sign changes.** If `2 ≠ 0` in the domain `K`, every system of basic
+invariants of the sign changes of the coordinates of `K^σ` has as many members as there are
+coordinates, all of degree `2`. -/
+theorem IsBasicInvariants.map_univ_eq_replicate_signChanges_dual [NoZeroDivisors K]
+    [NeZero (2 : K)] [Fintype σ] {ι : Type*} [Fintype ι]
+    {f : ι → (externalPi fun _ : σ ↦ ofDistribMulAction K ℤˣ K).dual.symmetricAlgebraInvariants}
+    {d : ι → ℕ}
+    (h : (externalPi fun _ : σ ↦ ofDistribMulAction K ℤˣ K).dual.IsBasicInvariants f d) :
+    Finset.univ.val.map d = Multiset.replicate (Fintype.card σ) 2 := by
+  have := NeZero.nontrivial (2 : K)
+  obtain ⟨f', -, h'⟩ := exists_isBasicInvariants_signChanges_dual (K := K) (σ := σ)
+  rw [h.map_univ_eq h', Multiset.map_const', Finset.card_val, Finset.card_univ]
+
+/-- **Sign changes in characteristic two.** The coordinates of `K^σ` themselves are a system of
+basic invariants of the sign changes, of degree `1`. -/
+theorem exists_isBasicInvariants_signChanges_dual_of_charP_two [CharP K 2] [Finite σ] :
+    ∃ f : σ → (externalPi fun _ : σ ↦ ofDistribMulAction K ℤˣ K).dual.symmetricAlgebraInvariants,
+      (∀ i, (f i : SymmetricAlgebra K (Module.Dual K (σ → K))) =
+        SymmetricAlgebra.ι K _ (LinearMap.proj i)) ∧
+      (externalPi fun _ : σ ↦ ofDistribMulAction K ℤˣ K).dual.IsBasicInvariants f fun _ ↦ 1 := by
+  classical
+  have hb (i : σ) : (Pi.basisFun K σ).dualBasis i = LinearMap.proj i := by
+    ext
+    simp
+  rw [signChanges_eq_trivial]
+  -- The contragredient action is trivial too, so the coordinates are invariant.
+  have hinv (i : σ) := (ι_mem_symmetricAlgebraInvariants_iff
+    (trivial K (σ → ℤˣ) (σ → K)).dual (LinearMap.proj i)).2 fun g ↦
+      LinearMap.ext fun v ↦ by rw [dual_apply_apply, isTrivial_apply]
+  exact ⟨fun i ↦ ⟨_, hinv i⟩, fun _ ↦ rfl,
+    isBasicInvariants_of_coe_eq_ι_basis (b := (Pi.basisFun K σ).dualBasis) fun i ↦ by rw [hb]⟩
+
+end Representation

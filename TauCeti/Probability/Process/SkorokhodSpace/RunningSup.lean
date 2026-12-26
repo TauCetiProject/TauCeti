@@ -31,7 +31,9 @@ its left limit at a time is at least its value there, since the drawdown can onl
 downward jump of `x`. Consequently the zero set `{u | S u = x u}` of the drawdown, the set of
 times at which `x` is at its supremum, is closed (`TauCeti.Cadlag.isClosed_setOf_runningSup_eq`),
 and on a compact interval the drawdown attains its infimum, so the interval meets the zero set
-exactly when that infimum vanishes (`TauCeti.Cadlag.exists_runningSup_eq_iff_sInf_eq_zero`).
+exactly when that infimum vanishes (`TauCeti.Cadlag.exists_runningSup_eq_iff_sInf_eq_zero`). The
+path itself is upper semicontinuous, so it attains its supremum over `[0, t]`, and `S t < a` exactly
+when `x s < a` for every `s ≤ t` (`TauCeti.Cadlag.runningSup_lt_iff`).
 These are the path properties underlying the excursion theory of a Lévy process without negative
 jumps below its supremum.
 
@@ -210,6 +212,23 @@ theorem continuousAt_runningSup {x : Cadlag ℝ} {t : ℝ≥0} (hx : ContinuousA
 section NoNegativeJumps
 
 variable {x}
+
+/-- On a path without negative jumps, for instance a continuous path, the running supremum at `t` is
+strictly below `a` exactly when the path is, at every time up to `t`: the supremum is attained,
+since the path is upper semicontinuous. For a general path only the forward implication holds:
+before a downward jump its values can approach the supremum without reaching it. -/
+theorem runningSup_lt_iff (hx : ∀ u : ℝ≥0, leftLim x u ≤ x u) {a : ℝ} :
+    x.runningSup t < a ↔ ∀ s ≤ t, x s < a := by
+  refine ⟨fun h s hs ↦ (x.le_runningSup hs).trans_lt h, fun h ↦ ?_⟩
+  have husc : UpperSemicontinuous x := by
+    intro u b hb
+    rw [← nhdsLT_sup_nhdsGE u, eventually_sup]
+    exact ⟨(x.isCadlag.tendsto_nhdsLT_leftLim u).eventually (gt_mem_nhds ((hx u).trans_lt hb)),
+      (isRightContinuous_iff_continuousWithinAt_Ici.1 x.isCadlag.isRightContinuous u).eventually
+        (gt_mem_nhds hb)⟩
+  obtain ⟨s, hs, hmax⟩ := (husc.upperSemicontinuousOn (Iic t)).exists_isMaxOn nonempty_Iic
+    (Icc_bot (a := t) ▸ isCompact_Icc)
+  exact (x.runningSup_le_iff.2 fun _ hr ↦ hmax hr).trans_lt (h s hs)
 
 /-- On a path without negative jumps, the left limit of the drawdown `S - x` at any time is at
 least its value there: the drawdown can only increase across a downward jump of `x`. -/

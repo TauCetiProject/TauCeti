@@ -31,6 +31,10 @@ that exhaust a cylinder: if `σₙ → -∞`, every ball eventually lies in the 
 `σ ≤ s ≤ τ` (`Prod.ball_subset_Icc_prod`), and if moreover `τₙ → ∞`, every ball eventually lies in
 the bands `σₙ ≤ s ≤ τₙ` (`Filter.Tendsto.eventually_ball_subset_Icc_prod`), as for long necks.
 
+A Euclidean bound `dist z.1 z'.1 ^ 2 + dist z.2 z'.2 ^ 2 < c ^ 2` on the components of two points
+of a product of pseudometric spaces bounds their sup distance by `c`
+(`Prod.dist_lt_of_dist_sq_add_dist_sq_lt`).
+
 A neighbourhood of `(t, x)` in a product contains every point `(s, y)` with `dist s t < r` and
 `y ∈ ball x r` for small `r > 0`, and `r` can be chosen so that a function continuous at `x` also
 moves by less than a given `δ` on that ball (`TauCeti.exists_pos_forall_mem_of_mem_nhds`).
@@ -69,6 +73,16 @@ for the sup distance. -/
 theorem Prod.dist_round_le (y : ℝ × ℝ) : dist y ((round y.1 : ℝ), (round y.2 : ℝ)) ≤ 1 / 2 := by
   rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq]
   exact max_le (abs_sub_round _) (abs_sub_round _)
+
+/-- In a product of pseudometric spaces, a Euclidean bound
+`dist z.1 z'.1 ^ 2 + dist z.2 z'.2 ^ 2 < c ^ 2` on the components bounds the sup distance:
+`dist z z' < c`. -/
+theorem Prod.dist_lt_of_dist_sq_add_dist_sq_lt {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {z z' : X × Y} {c : ℝ} (hc : 0 ≤ c)
+    (h : dist z.1 z'.1 ^ 2 + dist z.2 z'.2 ^ 2 < c ^ 2) : dist z z' < c := by
+  rw [Prod.dist_eq]
+  exact max_lt (lt_of_pow_lt_pow_left₀ 2 hc (by nlinarith [sq_nonneg (dist z.2 z'.2)]))
+    (lt_of_pow_lt_pow_left₀ 2 hc (by nlinarith [sq_nonneg (dist z.1 z'.1)]))
 
 /-- In `ℝ × Y`, with the sup distance, the ball of radius `r` about `w` lies in the half-space
 `[σ, ∞) × Y` as soon as `σ ≤ w.1 - r`. -/

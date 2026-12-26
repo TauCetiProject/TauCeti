@@ -9,7 +9,9 @@ public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Commutator
+import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.RingTheory.TensorProduct.PointSeparation
+import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.RingTheory.FiniteType.PointSeparation
 import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 
@@ -99,13 +101,11 @@ private theorem comul_mem_pointKernelIdeal (S : Subgroup (WithConv (H →ₐ[k] 
   apply tensor_eq_zero_of_forall_productMap_eq_zero
     (quotientEval S) (quotientEval S) (quotientEval_separates S) (quotientEval_separates S)
   intro g h
-  have heq : (Algebra.TensorProduct.productMap (quotientEval S g) (quotientEval S h)).comp
-      (Algebra.TensorProduct.map q q) =
-        Algebra.TensorProduct.productMap g.val.ofConv h.val.ofConv := by
-    ext : 1 <;> ext b <;> simp [AlgHom.comp_apply, q, quotientEval_mk]
-  rw [← AlgHom.comp_apply, heq]
-  exact (AlgHom.convMul_apply g.val h.val x).symm.trans
-    ((mem_pointKernelIdeal S x).mp hx (g * h))
+  have hq (g : S) : toConv ((quotientEval S g).comp q) = g.val :=
+    ofConv_injective <| AlgHom.ext <| quotientEval_mk S g
+  rw [Algebra.TensorProduct.productMap_eq_lift, ← AlgHom.toConv_comp_convMul_toConv_comp_apply,
+    hq, hq]
+  exact (mem_pointKernelIdeal S x).mp hx (g * h)
 
 /-- The radical Hopf ideal of functions vanishing on a subgroup of rational points. -/
 def vanishingIdeal (S : Subgroup (WithConv (H →ₐ[k] k))) : HopfIdeal k H :=
@@ -306,8 +306,7 @@ augmentation ideal is zero, exactly when it has a single rational point. -/
 theorem augmentation_eq_bot_iff_subsingleton [IsAlgClosed k] [Algebra.FiniteType k H]
     [IsReduced H] : augmentation k H = ⊥ ↔ Subsingleton (WithConv (H →ₐ[k] k)) := by
   constructor
-  · intro h
-    exact ⟨fun f g ↦ WithConv.ofConv_injective (f.ofConv.ext_of_augmentation_eq_bot g.ofConv h)⟩
+  · exact AlgHom.subsingleton_withConv_of_augmentation_eq_bot
   · intro _
     rw [← vanishingIdeal_bot, ← vanishingIdeal_top, Subgroup.eq_bot_of_subsingleton ⊤]
 

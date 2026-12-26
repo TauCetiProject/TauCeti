@@ -59,6 +59,7 @@ of `A` run over the whole basis without splitting off the kernel.
 * `LinearMap.sq_singularValues_antitone`: the squared singular values are nonincreasing.
 * `LinearMap.prod_singularValues_le_prod_range`: a product `σ_{f 0} ⋯ σ_{f (k-1)}` of singular
   values at indices `f j ≥ j` is at most the product `σ₀ ⋯ σ_{k-1}` of the `k` largest ones.
+* `LinearMap.prod_range_singularValues_le_pow`: `σ₀ ⋯ σ_{k-1} ≤ σ₀ᵏ`.
 * `LinearMap.sq_singularValues_eq_of_adjoint_comp_self_eigenbasis`: any sorted orthonormal
   Gram eigenbasis recovers the squared singular values, with a zero tail.
 * `LinearMap.IsPositive.eigenvalues_eq_singularValues`: the sorted eigenvalues of a positive
@@ -294,6 +295,12 @@ theorem prod_singularValues_le_prod_range {k : ℕ} {f : Fin k → ℕ}
   rw [← Fin.prod_univ_eq_prod_range]
   exact Finset.prod_le_prod₀ (fun j _ ↦ A.singularValues_nonneg _)
     fun j _ ↦ A.singularValues_antitone (hf j)
+
+/-- The product `σ₀ ⋯ σ_{k-1}` of the `k` largest singular values is at most `σ₀ᵏ`. -/
+theorem prod_range_singularValues_le_pow (k : ℕ) :
+    ∏ i ∈ Finset.range k, A.singularValues i ≤ A.singularValues 0 ^ k :=
+  (Finset.prod_le_prod₀ (fun i _ ↦ A.singularValues_nonneg i)
+    fun i _ ↦ A.singularValues_antitone (Nat.zero_le i)).trans_eq (by simp)
 
 /-- The **right singular basis** of `A`: the orthonormal eigenbasis `(vᵢ)` of the source Gram
 operator `A† A`, ordered so that `A† A vᵢ = σᵢ² vᵢ` for the singular values

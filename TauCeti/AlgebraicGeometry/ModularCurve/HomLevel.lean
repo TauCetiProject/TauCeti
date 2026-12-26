@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
-public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Restrict
 
 /-!
 # Moduli problems of homomorphisms to the group of points
@@ -29,6 +29,8 @@ Restriction along a homomorphism `A' →* A` which carries the condition on `A` 
   homomorphisms `A →* E(S)` satisfying a condition `p` stable under base change.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.homLevelEquiv`: its level structures on an object
   `(E/S)` of `Ell/B` are the homomorphisms `A →* E(S)` satisfying `p`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.homLevelRestrictIso`: the restriction of `homLevel` from
+  `Ell/B` to `Ell/B'` along a morphism `B' ⟶ B` is `homLevel` for the corresponding condition.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.homLevelMap`: restriction of level structures along a
   homomorphism of groups.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.homLevelAction`: the right action of automorphisms
@@ -116,6 +118,52 @@ theorem homLevel_hom_ext {P : ModuliProblem B} {f g : P ⟶ homLevel B A p hp}
     f = g := by
   ext X α
   exact (homLevelEquiv X.unop).injective (Subtype.ext (h X.unop α))
+
+section Restrict
+
+variable {B' : Scheme.{u}}
+  {p' : ∀ X : EllObj B', (A →* (𝟙_ (Over X.base) ⟶ Over.mk X.curve.structureMap)) → Prop}
+  {hp' : ∀ {X Y : EllObj B'} {φ} (f : X ⟶ Y), p' Y φ →
+    p' X ((EllipticCurveGeom.pointsPullback f.isPullback f.zero_total).comp φ)}
+
+/-- **Restriction of a problem of homomorphisms along `q : B' ⟶ B`.** If a condition `p` on
+homomorphisms to elliptic curves over `B`-schemes becomes the condition `p'` for elliptic curves
+over `B'`-schemes, then the restriction to `Ell/B'` of the problem `homLevel B A p` is the problem
+`homLevel B' A p'`. -/
+noncomputable def homLevelRestrictIso (q : B' ⟶ B)
+    (h : ∀ (X : EllObj B') (φ : A →* (𝟙_ (Over X.base) ⟶ Over.mk X.curve.structureMap)),
+      p ((EllObj.map q).obj X) φ ↔ p' X φ) :
+    (homLevel B A p hp).restrict q ≅ homLevel B' A p' hp' :=
+  NatIso.ofComponents
+    (fun X ↦ ((homLevelEquiv (hp := hp) ((EllObj.map q).obj X.unop)).trans
+      ((Equiv.subtypeEquivRight (h X.unop)).trans (homLevelEquiv (hp := hp') X.unop).symm)).toIso)
+    -- both composites send a homomorphism to its base change along `f`, which `EllObj.map q` does
+    -- not change
+    fun {X Y} f ↦ by ext α; rfl
+
+/-- The comparison `homLevelRestrictIso` does not change the underlying homomorphism. -/
+@[simp]
+theorem homLevelEquiv_homLevelRestrictIso_hom_app (q : B' ⟶ B)
+    (h : ∀ (X : EllObj B') (φ : A →* (𝟙_ (Over X.base) ⟶ Over.mk X.curve.structureMap)),
+      p ((EllObj.map q).obj X) φ ↔ p' X φ)
+    (X : EllObj B') (α : ((homLevel B A p hp).restrict q).obj (op X)) :
+    (homLevelEquiv X ((homLevelRestrictIso (hp := hp) (hp' := hp') q h).hom.app (op X) α)).val =
+      (homLevelEquiv (hp := hp) ((EllObj.map q).obj X) α).val :=
+  (rfl)
+
+/-- The inverse of the comparison `homLevelRestrictIso` does not change the underlying
+homomorphism. -/
+@[simp]
+theorem homLevelEquiv_homLevelRestrictIso_inv_app (q : B' ⟶ B)
+    (h : ∀ (X : EllObj B') (φ : A →* (𝟙_ (Over X.base) ⟶ Over.mk X.curve.structureMap)),
+      p ((EllObj.map q).obj X) φ ↔ p' X φ)
+    (X : EllObj B') (α : (homLevel B' A p' hp').obj (op X)) :
+    (homLevelEquiv (hp := hp) ((EllObj.map q).obj X)
+      ((homLevelRestrictIso (hp := hp) (hp' := hp') q h).inv.app (op X) α)).val =
+      (homLevelEquiv X α).val :=
+  (rfl)
+
+end Restrict
 
 section Map
 

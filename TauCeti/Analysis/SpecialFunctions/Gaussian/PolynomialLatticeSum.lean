@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Fourier.Poisson.FineLattice
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Algebra.Module.ZLattice.Determinant
 import TauCeti.Analysis.Distribution.SchwartzSpace.PolynomialGaussian
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # Lattice sums of polynomial Gaussians
@@ -32,6 +33,8 @@ therefore also stated in the variable `ε`.
 
 * `Matrix.PosDef.exists_norm_tsum_indicator_eval_mul_cexp_sub_integral_le`: the bound `C h ^ K` for
   the sum over a window, for `0 < h ≤ 1`.
+* `Matrix.PosDef.exists_tsum_indicator_compl_norm_eval_mul_cexp_le`: the bound `C h ^ K` for the
+  absolute sum outside a window, for `0 < h`.
 * `Matrix.PosDef.isBigO_tsum_indicator_eval_mul_cexp_sub_integral`: the error `O(ε ^ K)` as
   `ε → 0⁺` for the mesh `m √ε` and the weight `exp (-vᵀHv / (2m))`, with a window that contains the
   cube `|v i| ≤ ε ^ (-a)`.
@@ -59,6 +62,20 @@ namespace Matrix.PosDef
 
 variable {ι : Type*} [Fintype ι] {M : Matrix ι ι ℝ}
 
+/-- The standard orthonormal basis of `ℝ^ι`, with the coordinates as its only property. -/
+private theorem exists_orthonormalBasis_repr_eq (ι : Type*) [Fintype ι] :
+    ∃ o : OrthonormalBasis ι ℝ (EuclideanSpace ℝ ι), ∀ x i, o.repr x i = x i := by
+  classical
+  exact ⟨EuclideanSpace.basisFun ι ℝ, fun x i ↦ EuclideanSpace.basisFun_repr ι ℝ x i⟩
+
+/-- The points of a translate of `h ℤ^ι` in coordinates. -/
+private theorem toLp_add_smul_latticeEquiv {o : OrthonormalBasis ι ℝ (EuclideanSpace ℝ ι)}
+    (ho : ∀ x i, o.repr x i = x i) (b : ι → ℝ) (h : ℝ) (n : ι → ℤ) :
+    (WithLp.toLp 2 b + h • (o.latticeEquiv n : EuclideanSpace ℝ ι)).ofLp =
+      fun i ↦ b i + h * n i := by
+  ext i
+  rw [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, ← ho (o.latticeEquiv n), o.repr_latticeEquiv]
+
 /-- **Lattice sums of a polynomial Gaussian over a window.** Fix `ρ, a > 0` and `K`. If `W` contains
 the cube `|v i| ≤ ρ h ^ (-a)`, then `h ^ N` times the sum of `P(v) exp (-vᵀMv/2)` over the points
 `v = b + h n` in `W`, `n ∈ ℤ^ι`, differs from the integral over `ℝ^ι` by at most `C h ^ K` for
@@ -73,8 +90,7 @@ theorem exists_norm_tsum_indicator_eval_mul_cexp_sub_integral_le (hM : M.PosDef)
         C * h ^ K := by
   classical
   obtain ⟨f, hf⟩ := hM.exists_schwartzMap_eq_eval_mul_cexp P
-  obtain ⟨o, ho⟩ : ∃ o : OrthonormalBasis ι ℝ (EuclideanSpace ℝ ι), ∀ x i, o.repr x i = x i :=
-    ⟨EuclideanSpace.basisFun ι ℝ, fun x i ↦ EuclideanSpace.basisFun_repr ι ℝ x i⟩
+  obtain ⟨o, ho⟩ := exists_orthonormalBasis_repr_eq ι
   obtain ⟨C, hC⟩ := f.exists_norm_tsum_indicator_smul_sub_integral_le
     (Submodule.span ℤ (range o.toBasis)) hρ ha K
   refine ⟨C, fun h hh b W hW ↦ ?_⟩
@@ -82,16 +98,8 @@ theorem exists_norm_tsum_indicator_eval_mul_cexp_sub_integral_le (hM : M.PosDef)
     have hu := ZLattice.isUnimodular_span_orthonormalBasis o
     rw [← o.coe_toBasis] at hu
     exact hu.covolume_eq_one
-  have hball : closedBall (0 : EuclideanSpace ℝ ι) (ρ * h ^ (-a)) ⊆ WithLp.ofLp ⁻¹' W := by
-    refine fun x hx ↦ hW ?_
-    rw [mem_closedBall_zero_iff] at hx ⊢
-    exact (pi_norm_le_iff_of_nonneg (norm_nonneg x)).2 (PiLp.norm_apply_le x) |>.trans hx
-  have key := hC h hh (WithLp.toLp 2 b) (WithLp.ofLp ⁻¹' W) hball
-  have hpt (n : ι → ℤ) :
-      (WithLp.toLp 2 b + h • (o.latticeEquiv n : EuclideanSpace ℝ ι)).ofLp =
-        fun i ↦ b i + h * n i := by
-    ext i
-    rw [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, ← ho (o.latticeEquiv n), o.repr_latticeEquiv]
+  have key := hC h hh (WithLp.toLp 2 b) (WithLp.ofLp ⁻¹' W)
+    ((PiLp.closedBall_subset_preimage_ofLp_closedBall 0 _).trans (by simpa using preimage_mono hW))
   have hint : ∫ x, f x =
       ∫ v : ι → ℝ, eval (fun i ↦ (v i : ℂ)) P * cexp (-((v ⬝ᵥ (M *ᵥ v) : ℝ) : ℂ) / 2) := by
     simp_rw [hf]
@@ -99,7 +107,38 @@ theorem exists_norm_tsum_indicator_eval_mul_cexp_sub_integral_le (hM : M.PosDef)
       (MeasurableEquiv.toLp 2 (ι → ℝ)).symm.measurableEmbedding
       fun v : ι → ℝ ↦ eval (fun i ↦ (v i : ℂ)) P * cexp (-((v ⬝ᵥ (M *ᵥ v) : ℝ) : ℂ) / 2)
   rw [hcov, mul_one, finrank_euclideanSpace, ← o.latticeEquiv.toEquiv.tsum_eq, hint] at key
-  simpa only [indicator_apply, mem_preimage, LinearEquiv.coe_toEquiv, hf, hpt] using key
+  simpa only [indicator_apply, mem_preimage, LinearEquiv.coe_toEquiv, hf,
+    toLp_add_smul_latticeEquiv ho] using key
+
+/-- **Lattice points outside a growing window contribute negligibly.** Fix `ρ, a > 0` and `K`. The
+absolute sum of `P(v) exp (-vᵀMv/2)` over the points `v = b + h n`, `n ∈ ℤ^ι`, outside a window `W`
+that contains the cube `|v i| ≤ ρ h ^ (-a)` converges and is at most `C h ^ K`. The constant `C`
+does not depend on `h > 0`, `b` or `W`. -/
+theorem exists_tsum_indicator_compl_norm_eval_mul_cexp_le (hM : M.PosDef)
+    (P : MvPolynomial ι ℂ) {ρ a : ℝ} (hρ : 0 < ρ) (ha : 0 < a) (K : ℕ) :
+    ∃ C, ∀ h : ℝ, 0 < h → ∀ b : ι → ℝ, ∀ W : Set (ι → ℝ), closedBall 0 (ρ * h ^ (-a)) ⊆ W →
+      Summable (fun n : ι → ℤ ↦ Wᶜ.indicator
+        (fun v ↦ ‖eval (fun i ↦ (v i : ℂ)) P * cexp (-((v ⬝ᵥ (M *ᵥ v) : ℝ) : ℂ) / 2)‖)
+        (fun i ↦ b i + h * n i)) ∧
+      ∑' n : ι → ℤ, Wᶜ.indicator
+        (fun v ↦ ‖eval (fun i ↦ (v i : ℂ)) P * cexp (-((v ⬝ᵥ (M *ᵥ v) : ℝ) : ℂ) / 2)‖)
+        (fun i ↦ b i + h * n i) ≤ C * h ^ K := by
+  classical
+  obtain ⟨f, hf⟩ := hM.exists_schwartzMap_eq_eval_mul_cexp P
+  obtain ⟨o, ho⟩ := exists_orthonormalBasis_repr_eq ι
+  obtain ⟨C, hC⟩ := f.exists_tsum_indicator_compl_smul_le
+    (Submodule.span ℤ (range o.toBasis)) hρ ha K
+  refine ⟨C, fun h hh b W hW ↦ ?_⟩
+  have hsum := (f.summable_norm_apply_add_smul (Submodule.span ℤ (range o.toBasis)) hh.ne'
+    (WithLp.toLp 2 b)).indicator {ℓ | WithLp.toLp 2 b + h • (ℓ : EuclideanSpace ℝ ι) ∈
+      (WithLp.ofLp ⁻¹' W)ᶜ}
+  have key := hC h hh (WithLp.toLp 2 b) (WithLp.ofLp ⁻¹' W)
+    ((PiLp.closedBall_subset_preimage_ofLp_closedBall 0 _).trans (by simpa using preimage_mono hW))
+  rw [← o.latticeEquiv.toEquiv.tsum_eq] at key
+  rw [← o.latticeEquiv.toEquiv.summable_iff] at hsum
+  simp only [indicator_apply, mem_compl_iff, mem_preimage, mem_ofPred_eq, Function.comp_def,
+    LinearEquiv.coe_toEquiv, hf, toLp_add_smul_latticeEquiv ho] at key hsum ⊢
+  exact ⟨hsum, key⟩
 
 /-- **Lattice sums of a polynomial Gaussian over a growing window.** Let `m, a > 0`, and let `W ε`
 contain the cube `|v i| ≤ ε ^ (-a)` for small `ε > 0`. Then `(m √ε) ^ N` times the sum of

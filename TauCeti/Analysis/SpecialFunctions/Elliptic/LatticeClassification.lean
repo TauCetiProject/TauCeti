@@ -63,6 +63,9 @@ the lattice of `γ τ` is `(c τ + d)⁻¹ (ℤ τ + ℤ)`.
   a scaling `(x, y) ↦ (u²x, u³y)`.
 * `PeriodPair.lattice_eq_smul_of_variableChange_smul_eq`: a change of variables with scaling
   factor `u` between lattice curves rescales the lattice by `u`.
+* `UpperHalfPlane.exists_smul_eq_and_eq_mk_of_variableChange_smul_eq`: a change of variables from
+  the curve of `ℤ z + ℤ` to that of `ℤ z' + ℤ` is the rescaling by `(c z + d)⁻¹` for some
+  `γ ∈ SL(2, ℤ)` with `γ z = z'`.
 * `WeierstrassCurve.exists_periodPair_variableChange_smul_eq`: every elliptic curve over `ℂ`
   comes from a lattice by a change of variables with `u = 1`.
 
@@ -77,6 +80,7 @@ the lattice of `γ τ` is `(c τ + d)⁻¹ (ℤ τ + ℤ)`.
 public noncomputable section
 
 open Complex UpperHalfPlane WeierstrassCurve
+open scoped MatrixGroups
 
 /-! ### Homothetic lattices -/
 
@@ -249,6 +253,23 @@ def jEquiv : PeriodPairHomothetyClass ≃ ℂ := Equiv.ofBijective j ⟨j_inject
   jEquiv.symm_apply_apply x
 
 end TauCeti.PeriodPairHomothetyClass
+
+namespace UpperHalfPlane
+
+/-- **Changes of variables between the curves `E_z` come from `SL(2, ℤ)`**: a change of variables
+taking the curve of `ℤ z + ℤ` to that of `ℤ z' + ℤ` is the rescaling by `(c z + d)⁻¹` for some
+`γ ∈ SL(2, ℤ)` with bottom row `(c, d)` and `γ z = z'`. -/
+theorem exists_smul_eq_and_eq_mk_of_variableChange_smul_eq {z z' : ℍ} {C : VariableChange ℂ}
+    (h : C • z.periodPair.weierstrassCurve = z'.periodPair.weierstrassCurve) :
+    ∃ γ : SL(2, ℤ), γ • z = z' ∧ C = ⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩ := by
+  -- The inverse change of variables rescales `ℤ z' + ℤ` to `ℤ z + ℤ` by some `u = c z + d`.
+  obtain ⟨γ, hγ, hden⟩ := exists_smul_eq_and_denom_eq_of_lattice_periodPair_eq
+    (PeriodPair.lattice_eq_smul_of_variableChange_smul_eq (inv_smul_eq_iff.mpr h.symm))
+  have hu : Units.mk0 _ (denom_ne_zero γ z) = C.u⁻¹ :=
+    Units.ext (by rw [Units.val_mk0, hden, VariableChange.inv_def])
+  exact ⟨γ, hγ, by rw [hu, inv_inv, ← PeriodPair.variableChange_eq_mk_of_smul_eq h]⟩
+
+end UpperHalfPlane
 
 /-! ### Every complex elliptic curve comes from a lattice -/
 
