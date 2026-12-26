@@ -9,7 +9,6 @@ public import TauCeti.NumericalAnalysis.Spectral.TrigInterpolation.Basic
 import TauCeti.Algebra.Order.Ring.Int.Basic
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Normed.Lp.WeightedSum
-import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # The error of trigonometric interpolation in `L²`
@@ -73,10 +72,7 @@ theorem eNorm_fourierCoeff_trigInterpolant_sub_le {N : ℕ} [NeZero N] {u : AddC
           -AddCircle.fourierCoeff u k := by ring
       simp only [d, ite_eq_left hkN, hkN, le_rfl, hsub, eNorm_neg, ite_true]
     · simp [d, hkN]
-  · have hlN : (N : ℤ) ≤ |k + l * (2 * N)| := calc
-      _ = (N : ℤ) * 1 := (mul_one _).symm
-      _ ≤ (N : ℤ) * |l| := mul_le_mul_of_nonneg_left (Int.one_le_abs hl) (Int.natCast_nonneg N)
-      _ ≤ _ := Int.mul_abs_le_abs_add_mul_two_mul hk l
+  · have hlN : (N : ℤ) ≤ |k + l * (2 * N)| := Int.le_abs_add_mul_two_mul_of_ne_zero hk hl
     simp only [ite_eq_right hl, ite_eq_left hlN, sub_zero, le_rfl]
 
 /-- For real `m > 1 / 2`, there is a nonnegative constant `C` depending only on `m` such that, for
@@ -91,27 +87,19 @@ theorem exists_sum_Icc_eNorm_fourierCoeff_trigInterpolant_sub_sq_le {m : ℝ}
         ‖AddCircle.fourierCoeff (trigInterpolant N u) k - AddCircle.fourierCoeff u k‖ₑ ^ 2 ≤
         ENNReal.ofReal (C * (N : ℝ) ^ (-(2 * m))) *
           ∑' k : ℤ, ENNReal.ofReal (|(k : ℝ)| ^ (2 * m)) * ‖AddCircle.fourierCoeff u k‖ₑ ^ 2 := by
-  obtain ⟨C, hC, hbound⟩ := exists_sq_tsum_ite_abs_ge_add_mul_le hm
+  obtain ⟨C, hC, hbound⟩ := exists_sum_Icc_sq_tsum_ite_abs_ge_add_mul_le hm
   refine ⟨2 * C, by positivity, fun {u N} _ hu hs ↦ ?_⟩
-  let w (k : ℤ) := ENNReal.ofReal (|(k : ℝ)| ^ (2 * m)) * ‖AddCircle.fourierCoeff u k‖ₑ ^ 2
-  let D := ENNReal.ofReal (C * (N : ℝ) ^ (-(2 * m)))
-  have htop : -(N : ℤ) + ↑(2 * N) = (N : ℤ) := by omega
-  have hcount := sum_Icc_tsum_add_mul_le w (-(N : ℤ)) (2 * N)
-  rw [htop] at hcount
-  simp only [Nat.cast_mul, Nat.cast_ofNat] at hcount
   calc
-    _ ≤ ∑ k ∈ Finset.Icc (-(N : ℤ)) N, D * ∑' l : ℤ, w (k + l * (2 * N)) := by
-      refine Finset.sum_le_sum fun k hk ↦ ?_
-      have hk' := abs_le.2 (Finset.mem_Icc.1 hk)
-      exact (pow_le_pow_left₀ zero_le (eNorm_fourierCoeff_trigInterpolant_sub_le hu hs hk') 2).trans
-        (hbound (fun j ↦ ‖AddCircle.fourierCoeff u j‖ₑ) (Nat.pos_of_neZero N) k)
-    _ ≤ D * (2 * ∑' k, w k) := by
-      rw [← Finset.mul_sum]
-      exact mul_le_mul_right hcount D
+    _ ≤ ∑ k ∈ Finset.Icc (-(N : ℤ)) N, (∑' l : ℤ, if (N : ℤ) ≤ |k + l * (2 * N)| then
+        ‖AddCircle.fourierCoeff u (k + l * (2 * N))‖ₑ else 0) ^ 2 :=
+      Finset.sum_le_sum fun k hk ↦ pow_le_pow_left₀ zero_le
+        (eNorm_fourierCoeff_trigInterpolant_sub_le hu hs (abs_le.2 (Finset.mem_Icc.1 hk))) 2
+    _ ≤ ENNReal.ofReal (C * (N : ℝ) ^ (-(2 * m))) * (2 * ∑' k : ℤ,
+        ENNReal.ofReal (|(k : ℝ)| ^ (2 * m)) * ‖AddCircle.fourierCoeff u k‖ₑ ^ 2) :=
+      hbound (fun j ↦ ‖AddCircle.fourierCoeff u j‖ₑ) (Nat.pos_of_neZero N)
     _ = _ := by
-      rw [← mul_assoc, mul_comm D, mul_assoc (2 : ℝ) C]
-      congr 1
-      rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_ofNat]
+      rw [mul_assoc (2 : ℝ) C, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+      ring
 
 /-- For real `m > 1 / 2`, there is a nonnegative constant depending only on `m` such that the
 squared `L²` error of symmetric trigonometric interpolation on `2N` nodes, for any continuous input

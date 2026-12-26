@@ -588,9 +588,8 @@ private theorem homToEquivariant_smul
   have hgy := hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source (x := g • y)
   rw [hp.map_smul g] at hgy
   have he := hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective (p y)
-  have hdcK := hp.deckChange_mul_deckChange ⟨⟨he, hy⟩, hgy⟩
   have hdcJ := hp.deckChange_mul_deckChange ⟨⟨hy, hgy⟩, he⟩
-  rw [hp.deckChange_self_smul] at hdcK hdcJ
+  rw [hp.deckChange_self_smul] at hdcJ
   have hJeq : (J (hp.deckChange (g • y) (Function.surjInv hp.surjective (p y)) (p y))
       (g • y)).val.comp (J g y).val =
       (J (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y).val := by
@@ -599,7 +598,7 @@ private theorem homToEquivariant_smul
       (Function.surjInv hp.surjective (p y))).val =
       (K g y).val.comp (K (hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y))
         (Function.surjInv hp.surjective (p y))).val := by
-    rw [← hdcK, ← factor_val_comp, hp.deckChange_surjInv_left_smul_surjInv y]
+    rw [hp.deckChange_smul_right he g, ← factor_val_comp, hp.deckChange_surjInv_left_smul_surjInv y]
   simp only [ContinuousLinearMap.comp_assoc, hJeq, hKeq]
 
 /-- Near `y`, the upstairs operator at `z` equals the chart expression at `p z` composed

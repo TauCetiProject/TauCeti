@@ -36,21 +36,25 @@ On the horizontal strip the derivative of `F'` is
   positive.
 
 Together these give positivity on both planes
-(`TauCeti.SmoothTwoForm.eval₂_mpullback_prod_stripReparam_pos_of_mem_right`). The vertical strip
+(`TauCeti.SmoothTwoForm.eval₂_prod_mfderiv_stripReparam_pos_of_mem_right`). The vertical strip
 is symmetric, with the roles of the two planes exchanged
 (`TauCeti.SmoothTwoForm.eval₂_prod_mfderiv_stripReparam_inl_of_mem_left`,
 `TauCeti.SmoothTwoForm.eval₂_prod_mfderiv_stripReparam_inr_of_mem_left` and
-`TauCeti.SmoothTwoForm.eval₂_mpullback_prod_stripReparam_pos_of_mem_left`). On `U × U` both
+`TauCeti.SmoothTwoForm.eval₂_prod_mfderiv_stripReparam_pos_of_mem_left`). On `U × U` both
 descriptions apply.
 
 This is the positivity step of the relative adjustment in Gromov's recognition of the standard
 symplectic `ℝ⁴` among symplectic four-manifolds standard at infinity: `M = S²`, `F` is the
-diffeomorphism of `S² × S²` built from the two families of holomorphic spheres, `ρ` is a radial
-map collapsing a small disc about `∞` (`TauCeti.radialRescale`), and the positivity of `F'^* ω` on
+transition map `c⁻¹ ∘ F₀` on the strips between the inclusion `c` of the cap and the
+diffeomorphism `F₀` from `S² × S²` to the capped manifold built from the two families of
+holomorphic spheres (`TauCeti.stripTransition`), and `ρ` is a radial map collapsing a small disc
+about `∞` (`TauCeti.radialRescale`). Since `c` pulls the symplectic form `κ` back to `ω`, the
+pullback of `κ` along the straightened map is computed by `F'^* ω` on the strips
+(`TauCeti.SameStripLeaves.eval₂_mpullback_straighten_pos`), and its positivity on
 both coordinate planes is the pair of hypotheses `hβ₁`, `hβ₂` of
 `ContinuousAlternatingMap.pairedWedge_mul_apply_pos_of_cross_eq_zero` and
-`ContinuousAlternatingMap.nondegenerate_of_mem_segment` for `β = F'^* ω`. Together with
-`β ∧ β > 0` and the cross conditions, they make every form on the segment from `ω` to `F'^* ω`
+`ContinuousAlternatingMap.nondegenerate_of_mem_segment` for `β` this pullback of `κ`. Together
+with `β ∧ β > 0` and the cross conditions, they make every form on the segment from `ω` to `β`
 nondegenerate.
 
 ## References
@@ -109,14 +113,14 @@ omit hU hw hF hρ in
 `(z, w)` a point with `w` in the open set `U`. Suppose that the horizontal leaf map `φ (·, ρ w)`
 preserves the orientation of `σ` at `z`, that `σ` tames an almost complex structure `J` on the
 surface `M` for which `φ (z, ·)` is holomorphic at `ρ w`, and that `ρ` has nonnegative Jacobian at
-`w` for the orientation of `σ`. Then `F'^* ω`, for the product form `ω = σ ⊕ σ`, is positive on
-both coordinate planes at `(z, w)`: on pairs `(v, 0), (v', 0)` and `(0, b), (0, b')` whose
-components are positively oriented for `σ`. -/
-theorem eval₂_mpullback_prod_stripReparam_pos_of_mem_right
+`w` for the orientation of `σ`. Then the product form `ω = σ ⊕ σ` is positive on the images under
+the derivative of `F'` of the two coordinate planes at `(z, w)`: on the images of pairs
+`(v, 0), (v', 0)` and `(0, b), (0, b')` whose components are positively oriented for `σ`. Only the
+values of `F` near `(z, ρ w)` matter. -/
+theorem eval₂_prod_mfderiv_stripReparam_pos_of_mem_right
     {J : SmoothAlmostComplexStructure I M} (hσ : σ.Tames J) (hE : Module.finrank ℝ E = 2)
     (hU : IsOpen U) (hw : w ∈ U) (hF : MDifferentiableAt (I.prod I) (I.prod I) F (z, ρ w))
     (hρ : MDifferentiableAt I I ρ w)
-    (hF' : ContMDiff (I.prod I) (I.prod I) ∞ (stripReparam U ρ F))
     (hφ₁ : ∀ v v', 0 < σ.eval₂ z v v' → 0 < σ.eval₂ (F (z, ρ w)).1
       (mfderiv I I (fun z' ↦ (F (z', ρ w)).1) z v) (mfderiv I I (fun z' ↦ (F (z', ρ w)).1) z v'))
     (hφ₂ : ∀ u, mfderiv I I (fun w' ↦ (F (z, w')).1) (ρ w) (J (ρ w) u) =
@@ -124,14 +128,17 @@ theorem eval₂_mpullback_prod_stripReparam_pos_of_mem_right
     (hρσ : ∀ b b', 0 < σ.eval₂ w b b' →
       0 ≤ σ.eval₂ (ρ w) (mfderiv I I ρ w b) (mfderiv I I ρ w b')) :
     (∀ v v' : TangentSpace I z, 0 < σ.eval₂ z v v' →
-      0 < (SmoothForm.mpullback _ hF' (σ.prod σ)).eval₂ (z, w) (v, 0) (v', 0)) ∧
+      0 < (σ.prod σ).eval₂ (stripReparam U ρ F (z, w))
+        (mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (v, 0))
+        (mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (v', 0))) ∧
     ∀ b b' : TangentSpace I w, 0 < σ.eval₂ w b b' →
-      0 < (SmoothForm.mpullback _ hF' (σ.prod σ)).eval₂ (z, w) (0, b) (0, b') := by
+      0 < (σ.prod σ).eval₂ (stripReparam U ρ F (z, w))
+        (mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (0, b))
+        (mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (0, b')) := by
   refine ⟨fun v v' hv ↦ ?_, fun b b' hb ↦ ?_⟩
-  -- `erw`: the vectors `(v, 0)` are elaborated in `E × E` rather than in the tangent space.
-  · erw [SmoothForm.eval₂_mpullback, eval₂_prod_mfderiv_stripReparam_inl_of_mem_right hU hw hF hρ]
+  · rw [eval₂_prod_mfderiv_stripReparam_inl_of_mem_right hU hw hF hρ]
     exact hφ₁ v v' hv
-  · erw [SmoothForm.eval₂_mpullback, eval₂_prod_mfderiv_stripReparam_inr_of_mem_right hU hw hF hρ]
+  · rw [eval₂_prod_mfderiv_stripReparam_inr_of_mem_right hU hw hF hρ]
     -- The holomorphic derivative pulls `σ` back to a nonnegative multiple of `σ`.
     obtain ⟨c, hc, hcσ⟩ := hσ.exists_nonneg_eval₂_map_eq_mul hE _ hφ₂
     rw [hcσ]
@@ -179,13 +186,13 @@ omit hFU hU hz hF hρ in
 let `F'` be its reparametrization by `ρ`, and `(z, w)` a point with `z ∈ U`. Suppose that the
 vertical leaf map `θ (ρ z, ·)` preserves the orientation of `σ` at `w`, that `σ` tames an almost
 complex structure `J` on the surface `M` for which `θ (·, w)` is holomorphic at `ρ z`, and that
-`ρ` has nonnegative Jacobian at `z` for the orientation of `σ`. Then `F'^* ω`, for the product
-form `ω = σ ⊕ σ`, is positive on both coordinate planes at `(z, w)`. -/
-theorem eval₂_mpullback_prod_stripReparam_pos_of_mem_left
+`ρ` has nonnegative Jacobian at `z` for the orientation of `σ`. Then the product form
+`ω = σ ⊕ σ` is positive on the images under the derivative of `F'` of the two coordinate planes at
+`(z, w)`. -/
+theorem eval₂_prod_mfderiv_stripReparam_pos_of_mem_left
     {J : SmoothAlmostComplexStructure I M} (hσ : σ.Tames J) (hE : Module.finrank ℝ E = 2)
     (hFU : PreservesStripLeaves U F) (hU : IsOpen U) (hz : z ∈ U)
     (hF : MDifferentiableAt (I.prod I) (I.prod I) F (ρ z, w)) (hρ : MDifferentiableAt I I ρ z)
-    (hF' : ContMDiff (I.prod I) (I.prod I) ∞ (stripReparam U ρ F))
     (hθ₁ : ∀ u, mfderiv I I (fun z' ↦ (F (z', w)).2) (ρ z) (J (ρ z) u) =
       J (F (ρ z, w)).2 (mfderiv I I (fun z' ↦ (F (z', w)).2) (ρ z) u))
     (hθ₂ : ∀ b b', 0 < σ.eval₂ w b b' → 0 < σ.eval₂ (F (ρ z, w)).2
@@ -193,19 +200,20 @@ theorem eval₂_mpullback_prod_stripReparam_pos_of_mem_left
     (hρσ : ∀ v v', 0 < σ.eval₂ z v v' →
       0 ≤ σ.eval₂ (ρ z) (mfderiv I I ρ z v) (mfderiv I I ρ z v')) :
     (∀ v v' : TangentSpace I z, 0 < σ.eval₂ z v v' →
-      0 < (SmoothForm.mpullback _ hF' (σ.prod σ)).eval₂ (z, w) (v, 0) (v', 0)) ∧
+      0 < (σ.prod σ).eval₂ (stripReparam U ρ F (z, w))
+        (mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (v, 0))
+        (mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (v', 0))) ∧
     ∀ b b' : TangentSpace I w, 0 < σ.eval₂ w b b' →
-      0 < (SmoothForm.mpullback _ hF' (σ.prod σ)).eval₂ (z, w) (0, b) (0, b') := by
+      0 < (σ.prod σ).eval₂ (stripReparam U ρ F (z, w))
+        (mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (0, b))
+        (mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (0, b')) := by
   refine ⟨fun v v' hv ↦ ?_, fun b b' hb ↦ ?_⟩
-  -- `erw`: the vectors `(v, 0)` are elaborated in `E × E` rather than in the tangent space.
-  · erw [SmoothForm.eval₂_mpullback,
-      eval₂_prod_mfderiv_stripReparam_inl_of_mem_left hFU hU hz hF hρ]
+  · rw [eval₂_prod_mfderiv_stripReparam_inl_of_mem_left hFU hU hz hF hρ]
     -- The holomorphic derivative pulls `σ` back to a nonnegative multiple of `σ`.
     obtain ⟨c, hc, hcσ⟩ := hσ.exists_nonneg_eval₂_map_eq_mul hE _ hθ₁
     rw [hcσ]
     exact add_pos_of_pos_of_nonneg hv (mul_nonneg hc (hρσ v v' hv))
-  · erw [SmoothForm.eval₂_mpullback,
-      eval₂_prod_mfderiv_stripReparam_inr_of_mem_left hFU hU hz hF hρ]
+  · rw [eval₂_prod_mfderiv_stripReparam_inr_of_mem_left hFU hU hz hF hρ]
     exact hθ₂ b b' hb
 
 end Left

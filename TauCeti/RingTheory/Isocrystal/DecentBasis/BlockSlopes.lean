@@ -13,12 +13,14 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.BigOperators.Group.Finset.Defs
 import TauCeti.Algebra.GroupWithZero.Pi
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
+import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 
 /-!
@@ -57,6 +59,8 @@ multiset of their slopes is unique.
 
 ## Main results
 
+* `LinearMap.HasBlockSlopes.of_semilinearEquiv`: block slopes are transported by isomorphisms of the
+  base fields.
 * `LinearMap.hasBlockSlopes_map_div_iff`: the blocks may be given by any finite family of coprime
   pairs `(s i, r i)` with `r i > 0`.
 * `LinearMap.HasBlockSlopes.piMap`: the block slopes of a finite direct sum are the sum of the
@@ -115,11 +119,21 @@ theorem hasBlockSlopes_iff : Φ.HasBlockSlopes π S ↔
       (if (j : ℕ) + 1 = (q : ℚ).den then π ^ (q : ℚ).num else 1) • e ⟨q, finRotate _ j⟩ :=
   Iff.rfl
 
+/-- Block slopes are transported by an isomorphism of the base fields: if `g` is semilinear over
+`τ : L → L'` and intertwines `Φ` and `Ψ`, block slopes of `Φ` with respect to `π` are block slopes
+of `Ψ` with respect to `τ π`. -/
+theorem HasBlockSlopes.of_semilinearEquiv {L' W : Type*} [Field L'] [AddCommGroup W] [Module L' W]
+    {σ' : L' →+* L'} {τ : L →+* L'} {τ' : L' →+* L} [RingHomInvPair τ τ'] [RingHomInvPair τ' τ]
+    {Ψ : W →ₛₗ[σ'] W} (h : Φ.HasBlockSlopes π S) (g : V ≃ₛₗ[τ] W)
+    (hg : ∀ x, g (Φ x) = Ψ (g x)) : Ψ.HasBlockSlopes (τ π) S := by
+  obtain ⟨e, he⟩ := h
+  refine ⟨e.mapₛₗ g, fun q j => ?_⟩
+  simp only [Basis.mapₛₗ_apply, ← hg, he, map_smulₛₗ, apply_ite τ, map_zpow₀, map_one]
+
 /-- Block slopes are invariant under isomorphisms of semilinear maps. -/
 theorem HasBlockSlopes.of_linearEquiv (h : Φ.HasBlockSlopes π S) (g : V ≃ₗ[L] W)
-    (hg : ∀ x, g (Φ x) = Ψ (g x)) : Ψ.HasBlockSlopes π S := by
-  obtain ⟨e, he⟩ := h
-  exact ⟨e.map g, fun q j => by simp only [Basis.map_apply, ← hg, he, map_smul]⟩
+    (hg : ∀ x, g (Φ x) = Ψ (g x)) : Ψ.HasBlockSlopes π S :=
+  h.of_semilinearEquiv g hg
 
 /-- Two semilinear maps with the same block slopes are isomorphic. -/
 theorem HasBlockSlopes.exists_linearEquiv (hΦ : Φ.HasBlockSlopes π S)
@@ -251,7 +265,7 @@ theorem HasBlockSlopes.card_filter_eq {Γ₀ : Type*} [LinearOrderedCommGroupWit
     {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1) (hσπ : σ π = π)
     (h : Φ.HasBlockSlopes π S) {κ : Type*} [Fintype κ] {t : κ → ℚ} (ht : Φ.HasNewtonSlopes π t)
     (q : ℚ) : #{j | t j = q} = q.den * S.count q := by
-  rw [ht.card_filter_eq hv hπ hvπ hσπ (h.hasNewtonSlopes hσπ), ← occCount_eq_card_filter,
+  rw [ht.card_filter_eq hv hπ hvπ (h.hasNewtonSlopes hσπ), ← occCount_eq_card_filter,
     occCount_sigma_fst (f := fun a : S => (a : ℚ)) fun a ha => by rw [Nat.card_fin, ha],
     occCount_multiset_coe]
 

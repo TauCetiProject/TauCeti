@@ -51,7 +51,8 @@ the proof that eventual equality `E₀` is generically ergodic.
 
 * `PiNat.mem_wordCylinder_iff`: a point lies in `wordCylinder w` iff it agrees with `w` on the
   first `w.length` coordinates. `PiNat.mem_wordCylinder_ofFn_iff` is the version for a word given
-  as a function on `Fin n`.
+  as a function on `Fin n`, and `PiNat.map_range_length_eq_iff_mem_wordCylinder` compares `w` with
+  the word of the first `w.length` coordinates.
 * `PiNat.wordCylinder_ofFn`: the cylinder of `List.ofFn y` is the set of points `x` with `x i = y i`
   for all `i : Fin n`.
 * `PiNat.wordCylinder_subset_wordCylinder_iff`: over a nontrivial alphabet, inclusion of word
@@ -202,6 +203,20 @@ theorem mem_wordCylinder_ofFn_iff {u : Fin n → α} :
     y ∈ wordCylinder (List.ofFn u) ↔ (fun i : Fin n => y i) = u := by
   simp only [mem_wordCylinder_iff, List.length_ofFn, List.getElem_ofFn, funext_iff, Fin.forall_iff]
 
+/-- A point lies in the cylinder of `w` iff the word of its first `w.length` coordinates is `w`. -/
+theorem map_range_length_eq_iff_mem_wordCylinder :
+    (List.range w.length).map y = w ↔ y ∈ wordCylinder w := by
+  rw [mem_wordCylinder_iff]
+  refine ⟨fun h i hi => ?_, fun h => List.ext_getElem (by simp) fun i _ hi => by simp [h i hi]⟩
+  have hget := List.getElem_of_eq h (by simpa using hi)
+  rwa [List.getElem_map, List.getElem_range] at hget
+
+/-- A point lies in the cylinder of the word of its first `n` coordinates. -/
+@[simp]
+theorem mem_wordCylinder_map_range (y : ℕ → α) (n : ℕ) :
+    y ∈ wordCylinder ((List.range n).map y) := by
+  simp [mem_wordCylinder_iff]
+
 @[simp]
 theorem wordCylinder_nil : wordCylinder ([] : List α) = univ := by
   simp [eq_univ_iff_forall, mem_wordCylinder_iff]
@@ -241,7 +256,8 @@ theorem wordCylinder_subset_wordCylinder_iff [Nontrivial α] :
     have := mem_wordCylinder_iff.1 (h (prependWord_mem_wordCylinder w fun _ => a)) w.length hwv
     simp [ha] at this
 
-/-- Two word cylinders are disjoint iff neither word is a prefix of the other. -/
+/-- Over a nonempty alphabet, two word cylinders are disjoint iff neither word is a prefix of the
+other. -/
 theorem disjoint_wordCylinder_iff [Nonempty α] :
     Disjoint (wordCylinder v) (wordCylinder w) ↔ ¬ (v <+: w ∨ w <+: v) := by
   refine ⟨fun hd h => ?_, fun h => disjoint_left.2 fun y hv hw =>
@@ -318,6 +334,14 @@ theorem res_prependWord_length_add (w : List α) (x : ℕ → α) (n : ℕ) :
     exact List.ext_getElem (by simp) fun i _ hi => by simp [prependWord_apply_of_lt hi]
   | succ n ih => rw [← Nat.add_assoc, res_succ, ih, prependWord_apply_length_add, res_succ,
       List.cons_append]
+
+/-- The first `w.length + m` coordinates of `prependWord w x`, read left to right, are the letters
+of `w` followed by the first `m` coordinates of `x`. -/
+theorem ofFn_prependWord (w : List α) (x : ℕ → α) {m n : ℕ} (hn : n = w.length + m) :
+    (List.ofFn fun i : Fin n => prependWord w x i) = w ++ List.ofFn fun i : Fin m => x i := by
+  subst hn
+  rw [← reverse_res, res_prependWord_length_add, List.reverse_append, List.reverse_reverse,
+    reverse_res]
 
 /-- Every list over a nonempty alphabet is the list `res x L.length` of the first coordinates,
 newest first, of some point `x`. -/

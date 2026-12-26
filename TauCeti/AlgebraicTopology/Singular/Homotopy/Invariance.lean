@@ -31,10 +31,13 @@ from the identity into `s` keeps `s` inside `s`
 (`TopPair.isZero_singularHomology_ofSubset_of_homotopy`).  In the absolute
 case, homotopic maps induce the same map on singular homology
 (`ContinuousMap.Homotopic.homologyMap_eq`) and a homotopy equivalence of spaces induces an
-isomorphism on it (`ContinuousMap.HomotopyEquiv.singularHomologyIso`), so by the five lemma a map
-of pairs which is a homotopy equivalence on both spaces induces isomorphisms on relative singular
-homology (`TopPair.isIso_singularHomologyMap_of_homotopyEquiv`). In particular, if `j : s → X` is
-an embedding and `h : X ≃ₕ t` is a homotopy equivalence with `h ∘ j` the inclusion `s ⊆ t`, then
+isomorphism on it (`ContinuousMap.HomotopyEquiv.singularHomologyIso`); following a map by one does
+not change whether it is injective on singular homology
+(`ContinuousMap.HomotopyEquiv.injective_singularHomologyFunctor_map_comp_iff`). So by the five
+lemma a map of pairs which is a homotopy equivalence on both spaces induces isomorphisms on relative
+singular homology (`TopPair.isIso_singularHomologyMap_of_homotopyEquiv`). In particular, if
+`j : s → X` is an embedding and `h : X ≃ₕ t` is a homotopy equivalence with `h ∘ j` the inclusion
+`s ⊆ t`, then
 `Hₙ(X, j s) ≅ Hₙ(t, s)` (`TopPair.nonempty_singularHomology_ofInclusion_iso_of_homotopyEquiv`).
 
 The singular chain homotopies of homotopies forming a commutative square of spaces commute with the
@@ -300,6 +303,18 @@ theorem isIso_homologyMap (n : ℕ) :
   -- `((singularHomologyFunctor C n).obj R).map` is `SSet.homologyMap ∘ TopCat.toSSet.map` by
   -- definition.
   (e.singularHomologyIso R n).isIso_hom
+
+/-- Following a family of maps `f : Z → X` by a homotopy equivalence `e : X ≃ₕ Y` does not change
+whether it is injective on singular homology, as `e` induces an isomorphism there. -/
+theorem injective_singularHomologyFunctor_map_comp_iff {k : Type w} [Ring k] (N : ModuleCat.{w} k)
+    (n : ℕ) {Z : Type w} [TopologicalSpace Z] (f : C(Z, X)) :
+    Function.Injective (((singularHomologyFunctor (ModuleCat.{w} k) n).obj N).map
+        (TopCat.ofHom (e.toFun.comp f))) ↔
+      Function.Injective (((singularHomologyFunctor (ModuleCat.{w} k) n).obj N).map
+        (TopCat.ofHom f)) := by
+  rw [TopCat.ofHom_comp, Functor.map_comp, ConcreteCategory.coe_comp,
+    ← e.singularHomologyIso_hom N n]
+  exact (ConcreteCategory.bijective_of_isIso (e.singularHomologyIso N n).hom).1.of_comp_iff _
 
 end ContinuousMap.HomotopyEquiv
 

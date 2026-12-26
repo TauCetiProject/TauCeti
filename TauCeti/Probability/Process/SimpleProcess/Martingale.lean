@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Martingale.SquareIntegrable
+public import TauCeti.Probability.Martingale.SquareIntegrable.Basic
 public import TauCeti.Probability.Process.SimpleProcess.ElementaryPredictableSet
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Normed.Operator.Mul

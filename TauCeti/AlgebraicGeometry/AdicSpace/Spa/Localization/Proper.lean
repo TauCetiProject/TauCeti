@@ -132,7 +132,7 @@ theorem exists_map_toCompletionLoc_ne_top_of_span_eq_top (P : PairOfDefinition A
       letI := isUniformAddGroup_locUniformSpace P T (t : A) (S t) (hden t)
       letI := isTopologicalRing_locUniformSpace P T (t : A) (S t) (hden t)
       Ideal.map (toCompletionLoc P T (t : A) (S t) (hden t)) J ≠ ⊤ := by
-  obtain ⟨v, hvSpa, hJv⟩ := exists_mem_spa_le_supp_of_ne_top Aplus hplus hJ
+  obtain ⟨v, hvSpa, hJv⟩ := exists_mem_spa_le_supp_of_ne_top Aplus hplus.le_powerBoundedSubring hJ
   have hvCover : v ∈ ⋃ t ∈ T, rationalSubset Aplus T t := by
     rw [← spa_eq_biUnion_rationalSubset_of_span_eq_top Aplus hspan]
     exact hvSpa

@@ -289,16 +289,8 @@ square of elliptic curves over `f : S' ⟶ S`, an `S'`-point `P` of `E'` meets t
 at `f s'`. -/
 theorem left_apply_eq_zero_iff_of_isPullback (P : 𝟙_ (Over S') ⟶ Over.mk E'.structureMap)
     (s' : S') : P.left s' = E'.zero s' ↔ g (P.left s') = E.zero (f s') := by
-  refine ⟨fun h ↦ by rw [h, ← Scheme.Hom.comp_apply, h0, Scheme.Hom.comp_apply], fun h ↦ ?_⟩
-  -- `P s'` lies in the fibre product `E' ×_E S` of `g` and the zero section, which is `S'`
-  have hP := isPullback_zero_of_isPullback hg h0
-  obtain ⟨z, hz, -⟩ := Scheme.Pullback.exists_preimage_pullback (P.left s') (f s') h
-  have hw : E'.zero (hP.isoPullback.inv z) = P.left s' := by
-    rw [← Scheme.Hom.comp_apply, IsPullback.isoPullback_inv_fst, hz]
-  have hs : hP.isoPullback.inv z = s' := by
-    rw [← section_apply E'.zero_comp (hP.isoPullback.inv z), hw,
-      section_apply (left_comp_structureMap P)]
-  rw [← hw, hs]
+  simpa [hom_one_left] using left_apply_eq_iff_of_isPullback (G := Over.mk E.structureMap)
+    (G' := Over.mk E'.structureMap) hg P (y' := 1) (y := 1) (by simp [hom_one_left, h0]) s'
 
 /-- **A base-changed point meets the zero section exactly over the points where the original
 point does.** For a pullback square of elliptic curves over `f : S' ⟶ S` and an `S`-point `P` of

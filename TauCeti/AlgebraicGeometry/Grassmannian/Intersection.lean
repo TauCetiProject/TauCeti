@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Grassmannian.Prod
 public import TauCeti.AlgebraicGeometry.Grassmannian.RankLocus
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.LinearAlgebra.TensorProduct.Prod
 
 /-!
 # Intersection of two varying subspaces
@@ -42,9 +43,7 @@ theorem rankLocus_prodBaseChange_diagonal_eq_bot_iff [FiniteDimensional K (K ⊗
   let δ := (LinearMap.id : M →ₗ[R] M).prod LinearMap.id
   let q := (prodBaseChange N P).toSubmodule.mkQ
   have hd (x : K ⊗[R] M) : prodRight R K K M M (δ.baseChange K x) = (x, x) := by
-    induction x with
-    | tmul a m => simp [δ]
-    | add x y hx hy => simp [hx, hy]
+    simp [δ, LinearMap.baseChange_eq_lTensor]
   have hker : LinearMap.ker (q.comp (δ.baseChange K)) = N.toSubmodule ⊓ P.toSubmodule := by
     ext x
     simp [q, mem_prodBaseChange_iff, hd]

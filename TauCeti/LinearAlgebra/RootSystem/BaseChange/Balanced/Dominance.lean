@@ -38,7 +38,7 @@ variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 /-- Projecting onto the root span preserves integral root dominance. -/
 theorem rootLE_coe_rootSpanProj_of_rootLE (b : P.Base) {x y : M} (h : P.rootLE b x y) :
     P.rootLE b (P.rootSpanProj x : M) (P.rootSpanProj y : M) := by
-  have hmem := P.sub_mem_rootSpan_of_rootLE b h
+  have hmem : y - x ∈ P.rootSpan R := P.sub_mem_rootSpan_of_rootLE b h
   rw [rootLE_iff_sub_mem_posRootCone] at h ⊢
   simpa only [← Submodule.coe_sub, P.coe_sub_rootSpanProj_eq_sub_of_sub_mem hmem] using h
 

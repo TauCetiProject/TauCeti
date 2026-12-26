@@ -179,6 +179,6 @@ theorem exists_forall_integral_norm_sq_le_mul_integral_norm_sq_of_disjoint
   obtain ⟨B, _, hle⟩ := exists_forall_norm_le_mul_integral_norm_of_disjoint hM hd hP
   exact ⟨d ^ 2 * B ^ 2, by positivity, fun w f hf hw h₀ h₁ ↦
     integral_norm_sq_le_of_forall_norm_le_mul hd
-      (continuous_iff_continuousAt.2 fun t ↦ (hw t).continuousAt) hf (hle hf hw h₀ h₁)⟩
+      ((hf.norm.pow 2).intervalIntegrable _ _) (hle hf hw h₀ h₁)⟩
 
 end TauCeti

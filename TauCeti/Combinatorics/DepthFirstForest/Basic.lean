@@ -11,7 +11,7 @@ public import Mathlib.Logic.Relation
 public import Mathlib.Order.Interval.Set.Defs
 
 /-!
-# Depth-first forests: parentheses and white paths
+# Depth-first forests, root priorities and low-link values
 
 Depth-first search of a relation `r : V → V → Prop` (an arc from `u` to `v` when `r u v`) gives
 each vertex a discovery time `pre v` and a finishing time `post v` on one clock, and a parent map
@@ -31,6 +31,10 @@ out-neighbour of a vertex is discovered before that vertex finishes.
   parent map.
 * `TauCeti.IsDFSForest r pre post parent`: the times and parent map form a depth-first forest of
   `r`.
+* `TauCeti.RootsByKey` requires each new root to have highest priority among the vertices
+  still to be discovered.
+* `TauCeti.lowLink` takes the minimum of a vertex's discovery time and the discovery times
+  at the heads of all arcs from its descendants.
 
 ## Main results
 
@@ -43,11 +47,22 @@ out-neighbour of a vertex is discovered before that vertex finishes.
   than `u`.
 * `TauCeti.IsDFSForest.isAncestor_or_isAncestor_or_post_lt`: every arc is a tree or forward arc,
   a back arc, or a cross arc to a vertex that finished before its tail was discovered.
+* `TauCeti.IsDFSForest.isAncestor_iff_pre_le_and_reflTransGen_of_parent_eq_none` describes a
+  root's tree by reachability and a single comparison of discovery times.
+* `TauCeti.lowLink_eq_pre_or_exists` gives a witness for the minimum, and
+  `TauCeti.le_lowLink_iff` characterizes its lower bounds.
+* `TauCeti.IsDFSForest.lowLink_eq_pre_iff_forall_isAncestor` characterizes the vertices whose
+  descendants contain every vertex reachable from them.
 
 ## References
 
 * Jeff Erickson, *Algorithms* (2019), Chapter 6, "Depth-First Search": the search of Figure 6.3,
   the classification of edges in §6.1 and Figure 6.5, and Lemma 6.1.
+  The root priority rule covers the second search of Kosaraju and Sharir (§6.6, p. 240).
+  The low-link value is Erickson's `low` in his account of Tarjan's algorithm (§6.6, p. 242).
+* M. Sharir, *A strong-connectivity algorithm and its applications in data flow analysis*
+  (1981), and R. Tarjan, *Depth-First Search and Linear Graph Algorithms* (1972), for the
+  original algorithms.
 -/
 
 public section
@@ -115,6 +130,12 @@ theorem IsAncestor.tail_induction_on {motive : ∀ v, IsAncestor parent u v → 
     motive v huv :=
   Relation.ReflTransGen.rec refl (fun hub hc ih ↦ tail hub hc ih) huv
 
+/-- Every descendant is reachable along any relation containing the parent edges. -/
+theorem IsAncestor.reflTransGen {r : V → V → Prop}
+    (hparent : ∀ a b, parent b = some a → r a b) (huv : IsAncestor parent u v) :
+    Relation.ReflTransGen r u v :=
+  Relation.ReflTransGen.mono hparent u v (isAncestor_def.1 huv)
+
 /-- If every parent edge is a quiver arrow, then a path runs from each ancestor to each of its
 descendants. -/
 theorem IsAncestor.nonempty_path [Quiver V]
@@ -124,6 +145,67 @@ theorem IsAncestor.nonempty_path [Quiver V]
     (fun a b hab ↦ (hparent a b hab).elim Quiver.Hom.reachable) u v huv
 
 end IsAncestor
+
+/-- At each root, the search chooses a vertex of largest key among all vertices still to be
+discovered. Ties are allowed. -/
+def RootsByKey (key pre : V → ℕ) (parent : V → Option V) : Prop :=
+  ∀ x, parent x = none → ∀ w, pre x ≤ pre w → key w ≤ key x
+
+/-- Test the priority rule by comparing each root with every vertex discovered no earlier. -/
+theorem rootsByKey_iff {key pre : V → ℕ} {parent : V → Option V} :
+    RootsByKey key pre parent ↔
+      ∀ x, parent x = none → ∀ w, pre x ≤ pre w → key w ≤ key x :=
+  Iff.rfl
+
+section LowLink
+
+variable {r : V → V → Prop} {pre : V → ℕ} {parent : V → Option V} {v : V} {n : ℕ}
+
+/-- Tarjan's low-link value in the sense of Erickson. Take the least discovery time among
+`v` itself and the heads of all arcs out of descendants of `v`, including `v` itself as a tail.
+In a depth-first forest, tree arcs cannot lower the minimum. -/
+noncomputable def lowLink (r : V → V → Prop) (pre : V → ℕ) (parent : V → Option V) (v : V) : ℕ :=
+  sInf (insert (pre v) {m | ∃ w x, IsAncestor parent v w ∧ r w x ∧ m = pre x})
+
+/-- Express the low-link value as the infimum of a nonempty set of discovery times. -/
+theorem lowLink_def :
+    lowLink r pre parent v =
+      sInf (insert (pre v) {m | ∃ w x, IsAncestor parent v w ∧ r w x ∧ m = pre x}) :=
+  (rfl)
+
+/-- A lower bound on the low-link value must hold at the vertex and at the head of every
+arc out of its subtree, and these bounds suffice. -/
+theorem le_lowLink_iff :
+    n ≤ lowLink r pre parent v ↔
+      n ≤ pre v ∧ ∀ w x, IsAncestor parent v w → r w x → n ≤ pre x := by
+  simp [lowLink_def, le_csInf_iff' (Set.insert_nonempty _ _)]
+
+/-- The low-link value never exceeds the vertex's own discovery time. -/
+@[simp, simp↓]
+theorem lowLink_le_pre : lowLink r pre parent v ≤ pre v :=
+  (le_lowLink_iff.1 le_rfl).1
+
+/-- An arc out of a descendant bounds the low-link value by the discovery time of its head. -/
+theorem IsAncestor.lowLink_le_pre_of_rel {w x : V} (hw : IsAncestor parent v w)
+    (e : r w x) : lowLink r pre parent v ≤ pre x :=
+  (le_lowLink_iff.1 le_rfl).2 w x hw e
+
+variable (r pre parent v) in
+/-- The minimum is attained at the vertex itself or at the head of an arc out of its subtree. -/
+theorem lowLink_eq_pre_or_exists :
+    lowLink r pre parent v = pre v ∨
+      ∃ w x, IsAncestor parent v w ∧ r w x ∧ lowLink r pre parent v = pre x := by
+  rw [lowLink_def]
+  exact Set.mem_insert_iff.1 (Nat.sInf_mem (Set.insert_nonempty _ _))
+
+/-- A strict upper bound on the low-link value is witnessed by the vertex itself or by
+one arc out of its subtree. -/
+theorem lowLink_lt_iff :
+    lowLink r pre parent v < n ↔
+      pre v < n ∨ ∃ w x, IsAncestor parent v w ∧ r w x ∧ pre x < n := by
+  simp [lowLink_def, csInf_lt_iff (OrderBot.bddBelow _) (Set.insert_nonempty _ _), and_assoc]
+
+end LowLink
 
 /-- A depth-first forest of the relation `r` (`r u v`: an arc from `u` to `v`), with discovery
 times `pre`, finishing times `post` and parent map `parent` (`parent v = none` for a root). -/
@@ -260,6 +342,48 @@ theorem isAncestor_iff_reflTransGen (h : IsDFSForest r pre post parent) (u v : V
   | @tail a b _ hab ih =>
     exact ⟨hab.2,
       h.post_le_post_of_pre_mem_Ico ⟨hab.2, (h.pre_lt_post_of_rel a b hab.1).trans_le ih.2⟩⟩
+
+/-- At the start of a new tree, every vertex from which an undiscovered vertex is reachable
+is itself undiscovered. -/
+theorem pre_le_of_parent_eq_none_of_reflTransGen (h : IsDFSForest r pre post parent)
+    {x : V} (hx : parent x = none) (hv : pre x ≤ pre v) (huv : Relation.ReflTransGen r u v) :
+    pre x ≤ pre u := by
+  induction huv using Relation.ReflTransGen.head_induction_on with
+  | refl => exact hv
+  | @head a b hab _ ih =>
+    -- If `a` had been discovered earlier, it would have finished before the root opened.
+    refine le_of_not_gt fun ha ↦ (h.parent_eq_none_iff.1 hx a ha).not_gt ?_
+    exact h.post_lt_post a x ha (ih.trans_lt (h.pre_lt_post_of_rel a b hab))
+
+/-- The tree of a root consists of all vertices reachable from it that were still
+undiscovered when it was chosen. -/
+theorem isAncestor_iff_pre_le_and_reflTransGen_of_parent_eq_none
+    (h : IsDFSForest r pre post parent) (hu : parent u = none) (v : V) :
+    IsAncestor parent u v ↔ pre u ≤ pre v ∧ Relation.ReflTransGen r u v := by
+  refine ⟨fun huv ↦ ⟨((h.isAncestor_iff u v).1 huv).1,
+    huv.reflTransGen h.rel_of_parent_eq_some⟩, ?_⟩
+  rintro ⟨hv, huv⟩
+  apply (h.isAncestor_iff_reflTransGen u v).2
+  induction huv with
+  | refl => rfl
+  | tail _ e ih =>
+    exact (ih (h.pre_le_of_parent_eq_none_of_reflTransGen hu hv (.single e))).tail ⟨e, hv⟩
+
+/-- The low-link value equals the discovery time precisely when every vertex reachable
+from `v` belongs to its subtree. -/
+theorem lowLink_eq_pre_iff_forall_isAncestor (h : IsDFSForest r pre post parent) (v : V) :
+    lowLink r pre parent v = pre v ↔
+      ∀ x, Relation.ReflTransGen r v x → IsAncestor parent v x := by
+  rw [le_antisymm_iff, and_iff_right lowLink_le_pre, le_lowLink_iff, and_iff_right le_rfl]
+  constructor
+  · intro hle x hx
+    induction hx with
+    | refl => exact .rfl
+    | @tail w x _ e ih =>
+      exact (h.isAncestor_iff_pre_mem_Ico v x).2 ⟨hle w x ih e,
+        (h.pre_lt_post_of_rel w x e).trans_le ((h.isAncestor_iff v w).1 ih).2⟩
+  · intro hall w x hw e
+    exact ((h.isAncestor_iff v x).1 (hall x ((hw.reflTransGen h.rel_of_parent_eq_some).tail e))).1
 
 /-- **Classes of arcs.** In a depth-first forest, every arc `u → v` is a tree or forward arc
 (`u` is an ancestor of `v`), a back arc (`v` is an ancestor of `u`; loops are back arcs) or a

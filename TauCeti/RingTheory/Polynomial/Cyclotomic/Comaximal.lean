@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Ideal.Maximal
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
 
@@ -41,6 +42,8 @@ So `Φ_m` and `Φ_n` are coprime in `R[X]` exactly when the adjacency index is a
 (`TauCeti.isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex`), for orders that are not both zero.
 As the adjacency index of distinct orders divides their product, this is the case for distinct
 orders that are units of `R` (`TauCeti.isCoprime_cyclotomic_of_ne_of_isUnit_of_isUnit`).
+For all orders, the ideal `(Φ_m, Φ_n)` contains the adjacency index
+(`TauCeti.natCast_cycloAdjIndex_mem_span_cyclotomic`).
 These ideal computations are what relate adjacency of orders to the comparison of the
 cyclotomic completions `R[q]^{m, n}` and `R[q]^{n}`.
 
@@ -255,7 +258,8 @@ theorem exists_cyclotomic_pow_dvd_cyclotomic_of_charP {p : ℕ} [hp : Fact p.Pri
   -- `Φ_n ^ k ∣ Φ_n ^ (p ^ e) ∣ Φ_m`.
   obtain ⟨m, ⟨hmT, hm⟩, hkm⟩ := hadj.exists_gt (n * p ^ k)
   have hnm : n < m := (Nat.le_mul_of_pos_right n (pow_pos hp.out.pos k)).trans_lt hkm
-  obtain ⟨a, -, h | rfl⟩ := (cycloAdjacent_iff_of_charP hp.out hnm.ne).1 hm
+  have := CharP.nontrivial_of_char_ne_one (R := R) hp.out.ne_one
+  obtain ⟨a, -, h | rfl⟩ := (cycloAdjacent_iff_of_charP (R := R) hp.out hnm.ne).1 hm
   · exact (hnm.not_ge (h ▸ Nat.le_mul_of_pos_right m (pow_pos hp.out.pos a))).elim
   have hka : k < a :=
     (pow_lt_pow_iff_right₀ hp.out.one_lt).1 (Nat.lt_of_mul_lt_mul_left hkm)
@@ -357,6 +361,20 @@ theorem isCoprime_cyclotomic_of_cycloAdjIndex_eq_one {m n : ℕ} (h : cycloAdjIn
     have := congr_arg (eval (Ideal.Quotient.mk M X)) huv
     simp [hxm.eq_zero, hxn.eq_zero] at this
 
+/-- For all orders `m`, `n`, the ideal `(Φ_m, Φ_n)` contains the adjacency index. -/
+theorem natCast_cycloAdjIndex_mem_span_cyclotomic (m n : ℕ) :
+    (cycloAdjIndex m n : R[X]) ∈ Ideal.span {cyclotomic m R, cyclotomic n R} := by
+  rcases cycloAdjIndex_eq_zero_or_eq_one_or_prime m n with h | h | hp
+  · simp [h]
+  · rw [h, Nat.cast_one]
+    exact Ideal.mem_span_pair.2 (isCoprime_cyclotomic_of_cycloAdjIndex_eq_one h)
+  · generalize h : cycloAdjIndex m n = p at hp ⊢
+    obtain ⟨-, a, ha, rfl | rfl⟩ := (cycloAdjIndex_eq_iff_of_prime hp).1 h
+    · rw [Set.pair_comm, span_cyclotomic_mul_prime_pow_eq n hp ha.ne']
+      exact Ideal.subset_span (by simp)
+    · rw [span_cyclotomic_mul_prime_pow_eq m hp ha.ne']
+      exact Ideal.subset_span (by simp)
+
 /-- For `n ≠ 0`, a prime `p` and `e ≠ 0`, the polynomials `Φ_n` and `Φ_{n p ^ e}` are coprime
 exactly when `p` is a unit of `R`. -/
 theorem isCoprime_cyclotomic_mul_prime_pow_iff {n p e : ℕ} (hn : n ≠ 0) (hp : p.Prime)
@@ -367,8 +385,7 @@ theorem isCoprime_cyclotomic_mul_prime_pow_iff {n p e : ℕ} (hn : n ≠ 0) (hp 
   · intro h
     set I := Ideal.span {(p : R)}
     have hC : (p : (R ⧸ I)[X]) = 0 := by
-      rw [← C_eq_natCast, ← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.mk_singleton_self,
-        C_0]
+      rw [← C_eq_natCast, Ideal.Quotient.natCast_singleton_self, C_0]
     -- Reducing coefficients modulo `p` kills `p`, so `Φ_n` is a unit over `R / p`.
     have h' : IsUnit (cyclotomic n (R ⧸ I)) := by
       simpa [Ideal.map_span, Set.image_pair, hC, Ideal.map_top, Ideal.span_singleton_eq_top] using

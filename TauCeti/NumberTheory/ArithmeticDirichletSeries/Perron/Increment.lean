@@ -13,6 +13,7 @@ import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 import TauCeti.NumberTheory.Harmonic.Bounds
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.VonMangoldt
@@ -169,6 +170,33 @@ private theorem perron_rpow_le_exp_one {m : ℕ} (hm : 0 < m) {x A : ℝ}
   have hl := (Real.log_le_log hx' hx₂).trans hlog
   rw [add_sub_cancel_left, Real.rpow_def_of_pos hx', Real.exp_le_exp, ← div_eq_mul_inv]
   exact (div_le_one hA).2 hl
+
+/-- For a real cutoff `x ≥ 2`, the midpoint `⌊x⌋ + 1/2` determines the logarithmic scale
+`A` of the Perron line. We have `1 ≤ A ≤ 5 log x`, and on this line the power at the
+original cutoff satisfies `x^(1 + 1/A) ≤ e x`. -/
+theorem perron_midpoint_bounds {x : ℝ} (hx : 2 ≤ x) :
+    let A := 1 + Real.log (2 * ((⌊x⌋₊ : ℝ) + 1 / 2))
+    1 ≤ A ∧ A ≤ 5 * Real.log x ∧ x ^ (1 + A⁻¹) ≤ x * Real.exp 1 := by
+  intro A
+  have hx₀ : 0 < x := by linarith
+  let m := ⌊x⌋₊
+  have hm : 0 < m := Nat.floor_pos.mpr (by linarith)
+  have hxm : x ∈ Icc (m : ℝ) (m + 1) :=
+    ⟨Nat.floor_le hx₀.le, (Nat.lt_floor_add_one x).le⟩
+  have hs : 1 ≤ A ∧ Real.log (2 * (m + 1)) ≤ A := by
+    simpa only [A, m, cutoffLogScale] using cutoffLogScale_bounds m
+  refine ⟨hs.1, ?_, ?_⟩
+  · -- Twice the midpoint is at most x³, so its logarithm costs at most 3 log x.
+    have hu : 2 * ((m : ℝ) + 1 / 2) ≤ x ^ 3 := by
+      nlinarith [hxm.1, mul_nonneg (sub_nonneg.mpr hx) (sq_nonneg x)]
+    have hlog := Real.log_le_log (by positivity) hu
+    rw [Real.log_pow, Nat.cast_ofNat] at hlog
+    dsimp only [A]
+    dsimp only [m] at hlog
+    linarith only [hlog, Real.one_half_le_log_of_two_le hx]
+  · rw [Real.rpow_add hx₀, Real.rpow_one]
+    exact mul_le_mul_of_nonneg_left (by
+      simpa only [add_sub_cancel_left] using perron_rpow_le_exp_one hm hxm hs.2) hx₀.le
 
 private theorem perron_far_frequency {m n : ℕ} {z : ℝ} (hm : 0 < m) (hn : 2 * (m + 1) < n)
     (hz : z ∈ Icc (m : ℝ) (m + 1)) : 1 ≤ 3 * |Real.log (z / n)| := by

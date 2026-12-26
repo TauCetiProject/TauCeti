@@ -55,7 +55,7 @@ universes. They are defined on simplices, and they are equal to the maps `nerveM
 * `CategoryTheory.Functor.toWeightedNerve_nerveMap_comp_weightedNerveMap_inv`: the map
   `nerveToWeightedNerve` is `SSet.toWeightedNerve (nerveMap p)` under the isomorphism of the
   diagrams.
-* `CategoryTheory.Functor.nerveFiberIso_hom_comp_fiberMap_nerveToWeightedNerve_comp_weightedNerveFiberIso_hom`:
+* `Functor.nerveFiberIso_hom_comp_fiberMap_nerveToWeightedNerve_comp_weightedNerveFiberIso_hom`:
   the comparison map on the fibres.
 
 ## References

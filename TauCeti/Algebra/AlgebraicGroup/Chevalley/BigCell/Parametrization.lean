@@ -14,9 +14,9 @@ import TauCeti.Algebra.Algebra.Hom
 
 The ordered product of the negative root groups, the torus and the positive root groups
 defines a morphism into the open where the leading weight-block minors are units.
-We prove that this morphism is a monomorphism and describe its image on ring-valued
-points. In particular, constructing an inverse only requires factoring the universal
-point of the open into these three factors.
+We prove that its pullback on coordinate rings is an epimorphism and describe its image
+on ring-valued points. In particular, constructing an inverse only requires factoring the
+universal point of the open into these three factors.
 
 The coordinate ring of the source and its generic point are those of
 `TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Dense`.
@@ -29,7 +29,7 @@ The coordinate ring of the source and its generic point are those of
 
 public section
 
-open AlgebraicGeometry CategoryTheory TauCeti.UniversalEnvelopingAlgebra
+open CategoryTheory TauCeti.UniversalEnvelopingAlgebra
 
 namespace TauCeti.DynkinType.ChevalleyDatum
 
@@ -51,6 +51,17 @@ noncomputable def bigCellParametrization :
 theorem blockBigCellPointsEquiv_bigCellParametrization :
     (D.blockBigCellPointsEquiv ρ D.bigCellParametrization).val = D.genericBigCellPoint := by
   rw [bigCellParametrization, Equiv.apply_symm_apply]
+
+/-- The parametrization of the integral big cell restricts to evaluation at the generic big-cell
+point on the coordinate algebra of `G_D`. -/
+theorem bigCellParametrization_comp_toAlgHom :
+    D.bigCellParametrization.comp
+        (IsScalarTower.toAlgHom ℤ D.coordinateHopfAlgebra (D.BlockBigCellCoordinateAlgebra ρ)) =
+      (((D.pointsPresentation _).mulEquiv
+        (A := CommAlgCat.of ℤ t.BigCellCoordinateRing)).symm D.genericBigCellPoint).ofConv := by
+  apply WithConv.toConv_injective
+  rw [WithConv.toConv_ofConv, MulEquiv.eq_symm_apply, ← blockBigCellPointsEquiv_apply,
+    blockBigCellPointsEquiv_bigCellParametrization]
 
 variable {A : Type*} [CommRing A] [Algebra ℤ A]
 
@@ -111,10 +122,5 @@ instance epi_bigCellParametrization :
       exact congrArg CommRingCat.Hom.hom h
     simpa only [AlgHom.toRingHom_eq_coe, RingHom.toIntAlgHom'_toRingHom] using
       congrArg AlgHom.toRingHom (D.comp_bigCellParametrization_injective he)
-
-/-- Multiplication in root and torus coordinates is a monomorphism into the integral open. -/
-instance mono_specMap_bigCellParametrization :
-    Mono (Spec.map (CommRingCat.ofHom D.bigCellParametrization.toRingHom)) := by
-  exact Scheme.Spec.map_mono (CommRingCat.ofHom D.bigCellParametrization.toRingHom).op
 
 end TauCeti.DynkinType.ChevalleyDatum

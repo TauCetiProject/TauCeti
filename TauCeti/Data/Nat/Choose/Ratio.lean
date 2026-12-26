@@ -12,6 +12,7 @@ import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Data.Nat.Factorial.Basic
 
 /-!
@@ -93,9 +94,8 @@ theorem div_pow_sub_choose_div_choose_le {K : Type*} [Field K] [LinearOrder K]
           gcongr
           exact pow_le_one₀ (by positivity) (div_le_one_of_le₀ (by exact_mod_cast hjn) hn.le)
       _ ≤ k.choose 2 := by
-          have : n ≤ (n + 1).choose 2 := by rw [choose_succ_succ, choose_one_right]; omega
           rw [one_mul]
-          exact_mod_cast this.trans (choose_le_choose 2 hnk)
+          exact_mod_cast (le_succ_choose_two n).trans (choose_le_choose 2 hnk)
   rcases k with _ | k
   · simp
   -- `C(i, k + 1) = (i)_{k + 1} / (k + 1)!`, and `(n)_{k + 1} ≤ n ^ (k + 1)`

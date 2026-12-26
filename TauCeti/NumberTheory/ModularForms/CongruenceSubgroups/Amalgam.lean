@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Gamma.Over
 public import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
 public import TauCeti.NumberTheory.Padics.PadicInt.LocalizationAway
 import Mathlib.NumberTheory.Padics.RingHoms
+import TauCeti.GroupTheory.PushoutI.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Localization.Int
@@ -56,6 +57,8 @@ fundamental domain, and Serre's theorem applies.
   is the stabilizer of the fundamental edge.
 * `TauCeti.lift_gammaAwayVertexHom_bijective`: the homomorphism from the amalgam to `Γ_N(ℤ[1/p])`
   is bijective.
+* `TauCeti.existsUnique_comp_gammaAwayVertexHom_eq`: a pair of homomorphisms from `Γ(N)` whose
+  pullbacks to `Γ(N) ∩ Γ₀(p)` agree comes from a unique homomorphism from `Γ_N(ℤ[1/p])`.
 
 ## References
 
@@ -444,6 +447,19 @@ theorem gammaAwayAmalgamEquiv_base (hpN : p.Coprime N) (γ : ↥(Gamma N ⊓ Gam
     gammaAwayAmalgamEquiv R hpN (Monoid.PushoutI.base _ γ) =
       GammaOver.ofGamma N R (Subgroup.inclusion inf_le_left γ) :=
   Monoid.PushoutI.lift_base _ _ (gammaAwayVertexHom_comp_gammaAwayEdgeHom p hpN) γ
+
+/-- **An agreeing pair of characters descends to `Γ_N(ℤ[1/p])`.** Let `χ false` and `χ true` be
+homomorphisms from `Γ(N)` to a monoid `M` such that `χ false g = χ true (A g A⁻¹)` for
+`g ∈ Γ(N) ∩ Γ₀(p)`, where `A = diag(p, 1)`. Then there is a unique homomorphism `Γ_N(ℤ[1/p]) → M`
+whose pullbacks along the inclusion of `Γ(N)` and along `g ↦ A⁻¹ g A` are `χ false` and
+`χ true`. -/
+theorem existsUnique_comp_gammaAwayVertexHom_eq (hpN : p.Coprime N) {M : Type*} [Monoid M]
+    {χ : Bool → (Gamma N →* M)}
+    (hχ : (χ false).comp (gammaAwayEdgeHom hpN false) =
+      (χ true).comp (gammaAwayEdgeHom hpN true)) :
+    ∃! ψ : GammaOver N R →* M, ∀ b, ψ.comp (gammaAwayVertexHom N p R b) = χ b :=
+  Monoid.PushoutI.existsUnique_comp_eq_of_bijective_lift (lift_gammaAwayVertexHom_bijective hpN)
+    (Bool.forall_bool.2 ⟨hχ, rfl⟩)
 
 end Tree
 

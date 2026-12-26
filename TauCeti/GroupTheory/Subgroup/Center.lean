@@ -9,15 +9,22 @@ public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.GroupTheory.Subgroup.Center
 
 /-!
-# Homomorphisms with central range
+# Homomorphisms with central range and actions on the center
 
 A group homomorphism whose range lies in the center of its target has values that commute with
-every element of the target.
+every element of the target. An action on a group by automorphisms restricts to an action on its
+center, because the center is a characteristic subgroup.
+
+## Main definitions
+
+* `MonoidHom.centerAction`: the action on the center induced by an action on a group.
 
 ## Main results
 
 * `TauCeti.commute_of_range_le_center`: a value of a homomorphism with central range commutes with
   every element.
+* `MonoidHom.coe_centerAction_apply`: the action on the center is the restriction of the action.
+* `MonoidHom.centerAction_comp`: it is compatible with restriction along a homomorphism.
 -/
 
 public section
@@ -31,3 +38,24 @@ theorem commute_of_range_le_center {F N B : Type*} [Group N] [Group B] [FunLike 
   (hf ⟨n, rfl⟩).comm x
 
 end TauCeti
+
+namespace MonoidHom
+
+variable {Γ H : Type*} [Monoid Γ] [Group H]
+
+/-- The action on the center induced by an action on a group. -/
+def centerAction (α : Γ →* MulAut H) : Γ →* MulAut (Subgroup.center H) :=
+  (MulAut.characteristic (Subgroup.center H)).comp α
+
+/-- The action on the center is the restriction of the action on the group. -/
+@[simp]
+theorem coe_centerAction_apply (α : Γ →* MulAut H) (γ : Γ) (z : Subgroup.center H) :
+    (α.centerAction γ z : H) = α γ z := by
+  rw [centerAction, comp_apply, MulAut.characteristic_apply_apply_coe]
+
+/-- The action on the center is compatible with restriction along a homomorphism. -/
+theorem centerAction_comp {Δ : Type*} [Monoid Δ] (α : Γ →* MulAut H) (f : Δ →* Γ) :
+    (α.comp f).centerAction = α.centerAction.comp f := by
+  rw [centerAction, centerAction, comp_assoc]
+
+end MonoidHom

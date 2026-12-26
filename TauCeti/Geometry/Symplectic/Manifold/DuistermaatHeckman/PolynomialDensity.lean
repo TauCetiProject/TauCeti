@@ -5,65 +5,58 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Chamber
-public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.ReducedVolume
-import TauCeti.Analysis.LocallyConvex.SeparatingDual
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
-import TauCeti.Geometry.Lie.Subgroup.Commutative
-import TauCeti.Geometry.Lie.Subgroup.Stabilizer
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
+public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman
+public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
+import TauCeti.Analysis.Distribution.Constancy.Polynomial
 import TauCeti.Geometry.Manifold.ChartedSpace
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient.Connection
-import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Level.Presentation
+import TauCeti.Geometry.Manifold.DeRham.Wedge
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Contraction
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Measure.Integral
+import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
+import TauCeti.Geometry.Manifold.GroupAction.Restrict
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.VerticalDegree
 
 /-!
-# The Duistermaat–Heckman density is polynomial over a star-shaped set of free values
+# The Duistermaat–Heckman density is polynomial on each chamber of regular values
 
 Let a torus `G` of dimension `n` act on a symplectic manifold `(M, σ)` of dimension `2N`, with
-momentum map `μ : M → 𝔤*` proper (`TauCeti.SmoothTwoForm.HamiltonianTorusData`), let `B` be a
-basis of `𝔤*` dual to generators `R` of the period lattice of the exponential map, and let
-`C ⊆ 𝔤*` be an open set of values over which the action is free, star-shaped about a value `c₀`
-whose level `μ⁻¹(c₀)` is connected, such as a convex open subset containing `c₀` of a chamber of
-regular values over which `G` acts freely. The theorem of Duistermaat and Heckman says that over
-`C` the Duistermaat–Heckman measure `μ_* |σᴺ / N!|` is absolutely continuous with respect to the
-lattice-normalised Lebesgue measure, with a density that is a polynomial of degree at most
-`r = N - n` in the lattice coordinates:
-
-`μ_* |σᴺ / N!| = (2π)ⁿ Q(a) da` on `C`, where `c = ∑ⱼ aⱼ Bⱼ`
-
+proper moment map `μ : M → 𝔤*` (`TauCeti.SmoothTwoForm.HamiltonianTorusData`). The theorem of
+Duistermaat and Heckman says that on every connected open set `C ⊆ 𝔤*` of regular values of `μ` the
+Duistermaat–Heckman measure `μ_* |σᴺ / N!|` has a density with respect to Lebesgue measure which is
+a polynomial of degree at most `N - n`
 (`exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity`, in the namespace
-`TauCeti.SmoothTwoForm.HamiltonianTorusData`).
+`TauCeti.SmoothTwoForm.HamiltonianTorusData`). In particular this holds on each chamber, that is,
+each connected component of the set of regular values. The action over `C` is only locally free: the
+reduced spaces `μ⁻¹(c) / G` may be orbifolds, and the levels need not be connected.
 
-The statement combines two results. Over the free values, the density at `c` is `(2π)ⁿ` times the
-symplectic volume of the reduced space `μ⁻¹(c) / G`
-(`TauCeti.SmoothTwoForm.HamiltonianTorusData.duistermaatHeckmanMeasure_restrict_eq_withDensity`).
-Over a star-shaped set of regular values, the Duistermaat–Heckman variation
-`[ω_c] = [ω_c₀] + ⟨c - c₀, [F]⟩` of the reduced classes makes these volumes one polynomial of
-degree at most `r` in the coordinates `c (R i)` of `c`
-(`TauCeti.SmoothTwoForm.IsMomentMap.exists_totalDegree_le_liouvilleMeasure_real_univ_eq_eval`), and
-for `c = ∑ⱼ aⱼ Bⱼ` these coordinates are the `aᵢ`. Freeness supplies regularity: where `σ` is
-nondegenerate, a point with trivial stabilizer is a regular point of `μ`.
+The proof works on `M` and does not use the reduced spaces. A measure on a connected open set is a
+polynomial of degree at most `r` times Lebesgue measure as soon as its integrals against all
+derivatives of order `r + 1` of test functions vanish
+(`MeasureTheory.Measure.exists_totalDegree_le_restrict_eq_map_withDensity`), so it suffices that
+`∫ (∂_{v₀} ⋯ ∂_{v_{j-1}} φ)(μ) σᴺ = 0` for `φ` supported in `C` and `j > N - n`
+(`integral_iteratedFDeriv_duistermaatHeckmanMeasure_eq_zero`). Over `C` the isotropy algebras are
+trivial, so there is an invariant connection form `A`, a `𝔤`-valued one-form with `A(ξ_M) = -ξ`.
+For `ν ∈ 𝔤*` its component `α = ⟨ν, A⟩` has horizontal differential, and Stokes' theorem
+gives, for a closed horizontal form `κ`,
 
-Both results read the reduced spaces through presentations of the levels, and the variation
-through the curvature of a connection; this file constructs them. The level `L₀ = μ⁻¹(c₀)`
-presents itself
-(`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_equivariant_isSmoothEmbedding_range_eq`), and
-the equivariant transport of levels along the segment `[c₀, c]` gives a `G`-equivariant smooth
-embedding of `L₀` onto each level `μ⁻¹(c)` over `C`, whose reduced form is a symplectic form `τ_c`
-on the one orbit space `L₀ ⧸ G`
-(`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_equivariant_isSmoothEmbedding_range_eq_and_isSymplectic`).
-The principal bundle `L₀ → L₀ ⧸ G` has a connection form `A` whose curvature components
-`⟨Bⱼ, F_A⟩` descend to closed two-forms on `L₀ ⧸ G`
-(`TauCeti.ProperSMul.exists_isConnectionForm_and_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`).
+`∫ (∂_ν ψ)(μ) σᵐ⁺¹ ∧ κ = -(m + 1) ∫ ψ(μ) σᵐ ∧ dα ∧ κ`.
 
-The connectedness of the level over `c₀` is a hypothesis; that the critical values of `μ` form a
-null set is not part of this file.
+Each derivative is thus traded for one factor `σ`. After `j` steps the integrand contains
+`σᴺ⁻ʲ` times a horizontal form of degree `2j`. The orbits are isotropic of dimension `n`, and a
+form of top degree is determined by its values on frames containing a basis of the orbit directions;
+each factor `σ` absorbs at most one of these. So the integrand vanishes when `N - j < n`.
 
 ## Main results
 
-* `exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity`, in the namespace
-  `TauCeti.SmoothTwoForm.HamiltonianTorusData`: over a star-shaped open set of free values, the
-  Duistermaat–Heckman measure is lattice-normalised Lebesgue measure with a polynomial density of
-  degree at most `N - n = dim M / 2 - n`.
+In the namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`:
+
+* `integral_iteratedFDeriv_duistermaatHeckmanMeasure_eq_zero`: over an open set of regular values
+  the derivatives of order `j > N - n` of the Duistermaat–Heckman measure vanish.
+* `exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity`: over a connected open
+  set of regular values the Duistermaat–Heckman measure has a polynomial density of degree at most
+  `N - n = dim M / 2 - n`.
 
 ## References
 
@@ -79,22 +72,18 @@ public section
 
 noncomputable section
 
-open Function MeasureTheory Module Set ProperSMul
+open Function MeasureTheory Module Set
 open scoped ContDiff Manifold
 
 namespace TauCeti
 
-universe u
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [CommGroup G] [LieGroup I ∞ G] [T2Space G]
+  [CompactSpace G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {M : Type*} [TopologicalSpace M] [ChartedSpace E' M] [IsManifold 𝓘(ℝ, E') ∞ M]
   [MulAction G M] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M]
-  {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [FiniteDimensional ℝ EP]
-  {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP} [IP.Boundaryless]
-  {n : ℕ} {R : Fin n → E}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
@@ -102,228 +91,290 @@ namespace SmoothTwoForm.HamiltonianTorusData
 
 variable {σ : SmoothTwoForm 𝓘(ℝ, E') M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
-omit [I.Boundaryless] [LieGroup I ∞ G] [T2Space G] [MulAction G M] in
-/-- A moment map proper when read in `𝔤*` is proper when read in the coordinates `c ↦ (c (Rᵢ))ᵢ`
-of the basis `Rᵢ` of `𝔤` dual to a basis `B` of `𝔤*`. -/
-private theorem isProperMap_apply_dualBases_basis (B : Basis (Fin n) ℝ (StrongDual ℝ E))
-    (hRB : ∀ i j, B j (R i) = if i = j then 1 else 0)
-    (hμp : IsProperMap fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) :
-    IsProperMap fun x i ↦ μ x ((B.dualBases_of_dual hRB).basis i) := by
-  convert B.equivFunL.toHomeomorph.isProperMap.comp hμp using 1
-  ext x i
-  rw [Module.DualBases.coe_basis]
-  exact (B.repr_apply_of_dual hRB (LinearMap.toContinuousLinearMap (μ x)) i).symm
+omit [I.Boundaryless] [T2Space G] [CompactSpace G] in
+/-- **Vanishing below the rank.** If the action is locally free at `x`, `κ` is horizontal there and
+`m < dim G`, then `σᵐ ∧ κ` vanishes at `x` in top degree: the orbits are isotropic, so its vertical
+degree along them is at most `m`. -/
+private theorem wedgePow_wedge_val_eq_zero_of_lt_finrank (h : σ.HamiltonianTorusData μ) {x : M}
+    (hfree : (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x = ⊥) {m q : ℕ}
+    {κ : SmoothForm 𝓘(ℝ, E') M ℝ q} (hκ : (κ.val x).VerticalDegreeLT
+      ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).orbitTangent x) 1)
+    (hdim : finrank ℝ E' ≤ 2 * m + q) (hm : m < finrank ℝ E) :
+    (SmoothForm.wedge (SmoothForm.wedgePow σ m) κ).val x = 0 := by
+  have : FiniteDimensional ℝ (TangentSpace 𝓘(ℝ, E') x) := inferInstanceAs (FiniteDimensional ℝ E')
+  have hσV : (σ.val x).VerticalDegreeLT
+      ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).orbitTangent x) (1 + 1) := by
+    refine ContinuousAlternatingMap.verticalDegreeLT_two_iff_fin_two.2 ?_
+    simp only [InfinitesimalAction.mem_orbitTangent_iff, forall_exists_index,
+      forall_apply_eq_imp_iff, InfinitesimalAction.fundamental_apply]
+    intro ξ η
+    rw [← SmoothBundleForm.eval₂_apply]
+    exact h.eval₂_fundamentalVectorField_fundamentalVectorField ξ η x
+  have hV := (hσV.wedgePow m).pairedWedge (b := 0) (ContinuousLinearMap.mul ℝ ℝ)
+    (ContinuousLinearMap.mul ℝ ℝ).continuous₂ hκ
+  rw [SmoothForm.wedge_val_apply, SmoothForm.wedgePow_apply]
+  refine hV.eq_zero (by simpa using hdim) ?_
+  rw [InfinitesimalAction.finrank_orbitTangent_of_isotropy_eq_bot _ _ hfree]
+  -- `GroupLieAlgebra I G` is the model space `E`.
+  exact (by omega : m * 1 + 0 + 1 ≤ finrank ℝ E)
 
-/-- **The Duistermaat–Heckman density is polynomial, given presentations of the levels.** This is
-`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity`
-with the presentations of the levels, their reduced forms and the connection given. For `c ∈ C` let
-`i c : P c → M` be a `G`-equivariant smooth embedding onto the level `μ⁻¹(c)`, on which `G` acts
-freely and properly, and let `τ c` be a symplectic reduced form on `P c ⧸ G`, of dimension
-`2r = 2N - 2n`. Let `A` be a connection form of `P c₀ → P c₀ ⧸ G`, and `F j` closed two-forms on
-`P c₀ ⧸ G` whose pullbacks are the components `⟨Bⱼ, F_A⟩` of its curvature. -/
-private theorem exists_totalDegree_le_restrict_eq_withDensity_of_presentation
-    [T2Space M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
-    {N r : ℕ} [Fact (finrank ℝ E' = 2 * N)]
-    [Fact (finrank ℝ (QuotientModelSpace E EP) = 2 * r)]
-    [MeasurableSpace (StrongDual ℝ E)] [BorelSpace (StrongDual ℝ E)]
-    (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic)
-    (B : Basis (Fin n) ℝ (StrongDual ℝ E))
-    (hexp : ∀ g : G, ∃ ξ : E, mulInvariantExp (I := I) (G := G) ξ = g)
-    (hRB : ∀ i j, B j (R i) = if i = j then 1 else 0)
-    (hper : ∀ i, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • R i : E) = 1)
-    (hlat : ∀ v : E, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • v : E) = 1 →
-      ∀ j, ∃ k : ℤ, B j v = k) (hN : r + n = N)
-    (hμp : IsProperMap fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E))
-    {C : Set (StrongDual ℝ E)} {c₀ : StrongDual ℝ E} (hC : IsOpen C) (hCc₀ : StarConvex ℝ c₀ C)
-    (hc₀ : c₀ ∈ C)
-    (hfree : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ C →
-      MulAction.stabilizer G x = ⊥)
-    (hlevel : IsPreconnected
-      ((fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹' {c₀}))
-    {P : StrongDual ℝ E → Type u} [∀ c, TopologicalSpace (P c)] [∀ c, ChartedSpace HP (P c)]
-    [∀ c, IsManifold IP ∞ (P c)] [∀ c, MulAction G (P c)] [∀ c, ContMDiffSMul I IP ∞ G (P c)]
-    [∀ c, ProperSMul G (P c)] [∀ c, IsCancelSMul G (P c)]
-    [∀ c, MeasurableSpace (MulAction.orbitRel.Quotient G (P c))]
-    [∀ c, BorelSpace (MulAction.orbitRel.Quotient G (P c))]
-    [∀ c, LindelofSpace (MulAction.orbitRel.Quotient G (P c))] {i : ∀ c, P c → M}
-    (hi : ∀ c ∈ C, Manifold.IsSmoothEmbedding IP 𝓘(ℝ, E') ∞ (i c))
-    (hiG : ∀ c ∈ C, ∀ (g : G) p, i c (g • p) = g • i c p)
-    (hiμ : ∀ c ∈ C, range (i c) =
-      (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹' {c})
-    {A : letI := orbitRelQuotientChartedSpace I G IP (P c₀)
-      letI := orbitRelFiberBundle I G IP (P c₀)
-      haveI := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := IP) (M := P c₀)
-      SmoothForm (𝓘(ℝ, QuotientModelSpace E EP).prod I)
-        (ManifoldTotalSpace G (orbitRelFiber G (P c₀))) E 1}
-    (hA : letI := orbitRelQuotientChartedSpace I G IP (P c₀)
-      letI := orbitRelFiberBundle I G IP (P c₀)
-      haveI := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := IP) (M := P c₀)
-      PrincipalBundle.IsConnectionForm A)
-    {β : E →L[ℝ] E →L[ℝ] E} (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆) :
-    letI (c : StrongDual ℝ E) := orbitRelQuotientChartedSpace I G IP (P c)
-    ∀ {F : Fin n →
-        SmoothForm 𝓘(ℝ, QuotientModelSpace E EP) (MulAction.orbitRel.Quotient G (P c₀)) ℝ 2}
-      {τ : ∀ c, SmoothTwoForm 𝓘(ℝ, QuotientModelSpace E EP) (MulAction.orbitRel.Quotient G (P c))},
-      (∀ j, F j ∈ closedForms 𝓘(ℝ, QuotientModelSpace E EP) _ 2) →
-      (∀ j, SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G (P c₀)))
-          (contMDiff_quotientMk (I := I) (G := G) (I' := IP) (M := P c₀)) (F j) =
-        SmoothForm.mapCoeff (F := E) (B j) (gaugeCurvature β (orbitConnectionForm A))) →
-      (∀ c ∈ C, (τ c).IsSymplectic) →
-      (∀ c (hc : c ∈ C), SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G (P c)))
-          (contMDiff_quotientMk (I := I) (G := G) (I' := IP) (M := P c)) (τ c) =
-        SmoothForm.mpullback (i c) (hi c hc).contMDiff σ) →
-      ∃ Q : MvPolynomial (Fin n) ℝ, Q.totalDegree ≤ r ∧
-        (σ.duistermaatHeckmanMeasure N
-            fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)).restrict C =
-          ENNReal.ofReal (2 * Real.pi) ^ n •
-            (volume.withDensity fun a : Fin n → ℝ ↦
-              {a : Fin n → ℝ | ∑ j, a j • B j ∈ C}.indicator
-                (fun a ↦ ENNReal.ofReal (MvPolynomial.eval a Q)) a).map
-              fun a ↦ ∑ j, a j • B j := by
-  let _ (c : StrongDual ℝ E) := orbitRelQuotientChartedSpace I G IP (P c)
-  intro F τ hF hFA hτ hτσ
-  -- Read `μ` in `𝔤*` through `T : 𝔤^* ≃ 𝔤*`, and in the coordinates of the basis `R` of `𝔤`.
-  let T : Module.Dual ℝ (GroupLieAlgebra I G) ≃ₗ[ℝ] StrongDual ℝ E :=
-    LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)
-  have hlev (d : Module.Dual ℝ (GroupLieAlgebra I G)) :
-      μ ⁻¹' {d} = (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹' {T d} :=
-    ext fun x ↦ T.injective.eq_iff.symm
-  let b := (B.dualBases_of_dual hRB).basis
-  have hcoord (j : Fin n) : LinearMap.toContinuousLinearMap (b.coord j) = B j :=
-    ContinuousLinearMap.ext fun ξ ↦ by simp [b]
-  have := compactSpace_of_dual_of_mulInvariantExp_two_pi_smul_eq_one B hexp hRB hper
-  have hμb := isProperMap_apply_dualBases_basis B hRB hμp
-  -- Reduced volumes are polynomial in the `c (Rᵢ)`; the density is `(2π)ⁿ` times them.
+omit [I.Boundaryless] [T2Space G] [CompactSpace G] in
+/-- If the support of a smooth function `φ` on `𝔤*` has compact preimage under `μ`, then
+`x ↦ (∂_{v₀} ⋯ ∂_{v_{j-1}} φ)(μ x)` is continuous with compact support. -/
+private theorem continuous_and_hasCompactSupport_iteratedFDeriv_apply [T2Space M]
+    (h : σ.HamiltonianTorusData μ) {φ : StrongDual ℝ E → ℝ} (hφ : ContDiff ℝ ∞ φ)
+    (hφc : IsCompact ((fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹'
+      tsupport φ)) {j : ℕ} (v : Fin j → StrongDual ℝ E) :
+    Continuous (fun x ↦
+        iteratedFDeriv ℝ j φ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) v) ∧
+      HasCompactSupport fun x ↦
+        iteratedFDeriv ℝ j φ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) v := by
+  refine ⟨((hφ.continuous_iteratedFDeriv (by simp)).eval_const v).comp
+    h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous,
+    HasCompactSupport.intro hφc fun x hx ↦ ?_⟩
+  have : iteratedFDeriv ℝ j φ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) = 0 :=
+    image_eq_zero_of_notMem_tsupport fun hx' ↦ hx (tsupport_iteratedFDeriv_subset j hx')
+  simp [this]
+
+/-- **Trading a derivative for a curvature.** If the action is locally free, then for a smooth
+function `ψ` on `𝔤*` with `ψ ∘ μ` compactly supported, a direction `ν ∈ 𝔤*` and a closed horizontal
+form `κ`, there is a closed horizontal form `κ'`, namely `d⟨ν, A⟩ ∧ κ` for a connection form `A`,
+with `∫ (∂_ν ψ)(μ) σᵐ⁺¹ ∧ κ = -(m + 1) ∫ ψ(μ) σᵐ ∧ κ'`. The orientation on the right is the given
+one, read in the degree `2 m + (2 + q)`. -/
+private theorem exists_integralTopForm_fderiv_smul_wedgePow_succ_wedge_eq
+    [T2Space M] [SigmaCompactSpace M] (h : σ.HamiltonianTorusData μ)
+    (hσ : σ ∈ closedForms 𝓘(ℝ, E') M 2)
+    (hfree : ∀ x, (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x = ⊥)
+    {ψ : StrongDual ℝ E → ℝ} (hψ : ContDiff ℝ ∞ ψ)
+    (hψc : HasCompactSupport fun x ↦ ψ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E))
+    (ν : StrongDual ℝ E) {m q : ℕ} {κ : SmoothForm 𝓘(ℝ, E') M ℝ q}
+    (hκ : κ ∈ closedForms 𝓘(ℝ, E') M q)
+    (hκV : ∀ x, (κ.val x).VerticalDegreeLT
+      ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).orbitTangent x) 1)
+    (o : Manifold.Orientation 𝓘(ℝ, E') M (Fin (2 * (m + 1) + q))) :
+    ∃ κ' ∈ closedForms 𝓘(ℝ, E') M (2 + q), (∀ x, (κ'.val x).VerticalDegreeLT
+        ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).orbitTangent x) 1) ∧
+      integralTopForm o (fun x ↦
+        fderiv ℝ ψ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ν •
+          (SmoothForm.wedge (SmoothForm.wedgePow σ (m + 1)) κ).val x) =
+        -((m + 1) * integralTopForm
+          (o.reindex (finCongr (show 2 * (m + 1) + q = 2 * m + (2 + q) by omega))) (fun x ↦
+            ψ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) •
+              (SmoothForm.wedge (SmoothForm.wedgePow σ m) κ').val x)) := by
+  choose ξ hξ hξσ using
+    h.toIsMomentMap.exists_forall_fderiv_eq_and_val_fundamentalVectorField_eq
+      (hψ.differentiable (by simp))
+  let f : C^∞⟮𝓘(ℝ, E'), M; ℝ⟯ :=
+    ⟨fun x ↦ ψ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E),
+      hψ.contMDiff.comp h.toIsMomentMap.contMDiff_toContinuousLinearMap⟩
+  obtain ⟨α, hα, hdα⟩ :=
+    exists_apply_fundamentalVectorField_eq_neg_and_mextDeriv_verticalDegreeLT hfree ν.toLinearMap
+  have hI := integralTopForm_apply_smul_wedgePow_succ_wedge_eq o α hσ hκ f hψc
+    (X := fun x ↦ fundamentalVectorField 𝓘(ℝ, E') (ξ x) x) hξσ fun x w i hi ↦
+      ContinuousAlternatingMap.verticalDegreeLT_one_iff.1 (hκV x) w i (by
+        rw [hi, ← InfinitesimalAction.fundamental_apply]
+        exact InfinitesimalAction.mem_orbitTangent ..)
+  refine ⟨SmoothForm.wedge (mextDerivₗ 𝓘(ℝ, E') 1 α) κ,
+    SmoothForm.wedge_mem_closedForms (mextDerivₗ_mem_closedForms _ 1 α) hκ, fun x ↦ ?_, ?_⟩
+  · rw [SmoothForm.wedge_val_apply]
+    exact (hdα x).pairedWedge (a := 0) (b := 0) _ _ (hκV x)
+  · refine Eq.trans ?_ (congrArg Neg.neg hI)
+    rw [← neg_one_mul, ← integralTopForm_smul]
+    refine congrArg _ (funext fun x ↦ ?_)
+    rw [Pi.smul_apply, hα, hξ, smul_smul, neg_one_mul, neg_neg]
+    -- Left: `ν : StrongDual ℝ E` at `ξ x`, read in the model space `E` of the type synonym
+    -- `GroupLieAlgebra I G`. Right: the linear map `ν.toLinearMap` on `GroupLieAlgebra I G`. They
+    -- agree by `ContinuousLinearMap.coe_coe`, which `rw` cannot apply across the synonym.
+    rfl
+
+/-- **Integrals of high derivatives vanish.** Suppose that the action is locally free. If `φ` is a
+smooth function on `𝔤*` whose support has compact preimage under `μ`, and `κ` is a closed horizontal
+form, then `∫ (∂_{v₀} ⋯ ∂_{v_{j-1}} φ)(μ) σᵐ ∧ κ = 0` as soon as `m < dim G + j`. -/
+private theorem integralTopForm_iteratedFDeriv_smul_wedgePow_wedge_eq_zero
+    [T2Space M] [SigmaCompactSpace M] (h : σ.HamiltonianTorusData μ)
+    (hσ : σ ∈ closedForms 𝓘(ℝ, E') M 2)
+    (hfree : ∀ x, (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x = ⊥)
+    {φ : StrongDual ℝ E → ℝ} (hφ : ContDiff ℝ ∞ φ)
+    (hφc : IsCompact ((fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹'
+      tsupport φ)) {j : ℕ} (v : Fin j → StrongDual ℝ E) {m q : ℕ}
+    {κ : SmoothForm 𝓘(ℝ, E') M ℝ q} (hκ : κ ∈ closedForms 𝓘(ℝ, E') M q)
+    (hκV : ∀ x, (κ.val x).VerticalDegreeLT
+      ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).orbitTangent x) 1)
+    (o : Manifold.Orientation 𝓘(ℝ, E') M (Fin (2 * m + q))) (hm : m < finrank ℝ E + j) :
+    integralTopForm o (fun x ↦
+      iteratedFDeriv ℝ j φ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) v •
+        (SmoothForm.wedge (SmoothForm.wedgePow σ m) κ).val x) = 0 := by
+  have hzero {m q : ℕ} {κ : SmoothForm 𝓘(ℝ, E') M ℝ q}
+      (hκV : ∀ x, (κ.val x).VerticalDegreeLT
+        ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).orbitTangent x) 1)
+      (o : Manifold.Orientation 𝓘(ℝ, E') M (Fin (2 * m + q))) (hm : m < finrank ℝ E) (f : M → ℝ) :
+      integralTopForm o (fun x ↦
+        f x • (SmoothForm.wedge (SmoothForm.wedgePow σ m) κ).val x) = 0 := by
+    have h0 (x : M) := h.wedgePow_wedge_val_eq_zero_of_lt_finrank (hfree x) (hκV x)
+      (by simpa using o.card_eq.symm.le) hm
+    simp only [h0, smul_zero]
+    exact integralTopForm_zero o
+  induction j generalizing m q κ with
+  | zero => exact hzero hκV o hm _
+  | succ j ih =>
+    rcases lt_or_ge m (finrank ℝ E) with hmn | hmn
+    · exact hzero hκV o hmn _
+    obtain _ | m := m
+    · -- The Lie algebra is trivial, and so are the directions.
+      have : Subsingleton (StrongDual ℝ E) := by
+        have := finrank_zero_iff.1 (Nat.le_zero.1 hmn)
+        exact ⟨fun a b ↦ ContinuousLinearMap.ext fun x ↦ by simp [Subsingleton.elim x 0]⟩
+      have h0 (y) : iteratedFDeriv ℝ (j + 1) φ y v = 0 :=
+        (iteratedFDeriv ℝ (j + 1) φ y).map_coord_zero 0 (Subsingleton.elim _ _)
+      simp only [h0, zero_smul]
+      exact integralTopForm_zero o
+    -- Write the last derivative as `D ψ (v 0)`, with `ψ` a derivative of `φ` of order `j`.
+    let ψ : StrongDual ℝ E → ℝ := fun y ↦ iteratedFDeriv ℝ j φ y (Fin.tail v)
+    have hd : ContDiff ℝ ∞ (iteratedFDeriv ℝ j φ) := hφ.iteratedFDeriv_right (by simp)
+    have hψ : ContDiff ℝ ∞ ψ :=
+      ContDiff.comp (g := ContinuousMultilinearMap.apply ℝ (fun _ : Fin j ↦ StrongDual ℝ E) ℝ
+        (Fin.tail v)) (ContinuousLinearMap.contDiff _) hd
+    have hψφ (y) : iteratedFDeriv ℝ (j + 1) φ y v = fderiv ℝ ψ y (v 0) := by
+      rw [iteratedFDeriv_succ_apply_left, ← fderiv_continuousMultilinear_apply_const_apply
+        (hd.differentiable (by simp) y)]
+    have hψc : HasCompactSupport fun x ↦
+        ψ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) :=
+      (h.continuous_and_hasCompactSupport_iteratedFDeriv_apply hφ hφc (Fin.tail v)).2
+    obtain ⟨κ', hκ', hκ'V, hI⟩ :=
+      h.exists_integralTopForm_fderiv_smul_wedgePow_succ_wedge_eq hσ hfree hψ hψc (v 0) hκ hκV o
+    simp only [hψφ, hI]
+    rw [ih (Fin.tail v) hκ' hκ'V _ (by omega), mul_zero, neg_zero]
+
+/-- **Integrals of high derivatives against the Liouville measure vanish.** -/
+private theorem integral_iteratedFDeriv_liouvilleMeasure_eq_zero
+    [T2Space M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M] {N : ℕ}
+    [Fact (finrank ℝ E' = 2 * N)] (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic)
+    (hfree : ∀ x, (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x = ⊥)
+    {φ : StrongDual ℝ E → ℝ} (hφ : ContDiff ℝ ∞ φ)
+    (hφc : IsCompact ((fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹'
+      tsupport φ)) {j : ℕ} (v : Fin j → StrongDual ℝ E) (hN : N < finrank ℝ E + j) :
+    ∫ x, iteratedFDeriv ℝ j φ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) v
+      ∂σ.liouvilleMeasure N = 0 := by
   have := ChartedSpace.secondCountable_of_lindelof E' M
   have := ChartedSpace.locallyCompactSpace E' M
-  obtain ⟨Q, hQ, hQc⟩ := h.toIsMomentMap.exists_totalDegree_le_liouvilleMeasure_real_univ_eq_eval
-    hσ.isClosed h.mpullback_smul h.apply_smul_eq b hμb (U := T ⁻¹' C) (c₀ := T.symm c₀)
-    ((by simpa using hCc₀ : StarConvex ℝ (T (T.symm c₀)) C).linear_preimage T.toLinearMap)
-    (fun x hx ↦ (h.differential_surjective_iff (hσ.isNondegenerate.nondegenerate_bilinFormAt x)).2
-      (Lie.isotropy_eq_bot_of_stabilizer_eq_bot (hfree x hx)))
-    (fun c _ g ↦ by rw [Lie.coadjointRepresentation_eq_one, one_apply_eq_self])
-    (hi c₀ hc₀) (hiG c₀ hc₀)
-    (by rw [hiμ c₀ hc₀, hlev, T.apply_symm_apply]) (by rwa [hlev, T.apply_symm_apply]) hA hβ
-    (P := fun d ↦ P (T d)) (i := fun d ↦ i (T d)) (fun d hd ↦ hi (T d) hd)
-    (fun d hd ↦ hiG (T d) hd) (fun d hd ↦ by rw [hiμ (T d) hd, hlev])
-    (n := r) (τ := fun d ↦ τ (T d))
-    (SmoothForm.mem_closedForms_iff_isClosed.2 (hτ c₀ hc₀).isClosed) (hτ c₀ hc₀).isNondegenerate
-    -- `b` is a basis of `E`, while the callee reads `b.coord j` on `𝔤 = TangentSpace I 1`, which
-    -- is `E` by definition; the closing `rfl` crosses that unfolding of `TangentSpace`.
-    hF (hτσ c₀ hc₀) (fun j ↦ by rw [hFA j, ← hcoord j]; rfl)
-    (fun d hd ↦ SmoothForm.mem_closedForms_iff_isClosed.2 (hτ (T d) hd).isClosed)
-    (fun d hd ↦ (hτ (T d) hd).isNondegenerate) fun d hd ↦ hτσ (T d) hd
-  refine ⟨Q, hQ, ?_⟩
-  rw [duistermaatHeckmanMeasure_restrict_eq_withDensity h hσ.isNondegenerate B hexp hRB hper hlat
-    hN hC hfree (π := fun c ↦ Quotient.mk (MulAction.orbitRel G (P c))) (τ := τ) hi hiμ
-    (fun c _ ↦ (contMDiff_quotientMk (I := I) (I' := IP)).mdifferentiable (by simp))
-    (fun c _ ↦ Quotient.mk_surjective)
-    (fun c hc p p' ↦ by
-      simp_rw [MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq, ← hiG c hc,
-        (hi c hc).isEmbedding.injective.eq_iff])
-    (fun c hc ↦ by simpa only [SmoothForm.coe_mpullback] using congrArg Subtype.val (hτσ c hc))]
-  refine congrArg _ (congrArg _ (congrArg _ (funext fun a ↦ ?_)))
-  by_cases ha : ∑ j, a j • B j ∈ C
-  · -- The level `μ⁻¹(c)` of the proper map `μ` is compact, so the reduced space has finite volume.
-    have := hμp.compactSpace_of_isInducing_of_range_eq (hi _ ha).isEmbedding.isInducing (hiμ _ ha)
-    rw [indicator_of_mem ha, indicator_of_mem (show a ∈ {a | ∑ j, a j • B j ∈ C} from ha),
-      ← ofReal_measureReal isCompact_univ.measure_lt_top.ne]
-    -- Write the value as `T d`; the coordinates of `d` in the basis `R` are the `aᵢ`.
-    obtain ⟨d, hd⟩ : ∃ d, T d = ∑ j, a j • B j := ⟨_, T.apply_symm_apply _⟩
-    have hda : (fun i ↦ d (b i)) = a := funext fun i ↦
-      (congrArg (· (b i)) hd).trans (by simp [b, hRB])
-    rw [← hd, hQc d (by rwa [mem_preimage, hd])]
-    exact congrArg (fun v ↦ ENNReal.ofReal (MvPolynomial.eval v Q)) hda
-  · rw [indicator_of_notMem ha, indicator_of_notMem (show a ∉ {a | ∑ j, a j • B j ∈ C} from ha)]
+  have hdim : finrank ℝ E' = 2 * N := Fact.out
+  have hσc : σ ∈ closedForms 𝓘(ℝ, E') M 2 := SmoothForm.mem_closedForms_iff_isClosed.2 hσ.isClosed
+  obtain ⟨hcont, hc⟩ := h.continuous_and_hasCompactSupport_iteratedFDeriv_apply hφ hφc v
+  rw [liouvilleMeasure_def, ← RoughForm.integralTopForm_ofTopForm_fun_smul_eq_integral_measure
+    ((σ.volumeForm N).isSmoothForm.of_le bot_le) (hσ.isNondegenerate.volumeForm_apply_ne_zero hdim)
+    hcont hc]
+  -- The volume form is `(N!)⁻¹ σᴺ ∧ 1`, and the constant form `1` is closed and horizontal.
+  have hκ : ∀ x, ((SmoothForm.wedgePow σ 0).val x).VerticalDegreeLT
+      ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).orbitTangent x) 1 := fun x ↦
+    ContinuousAlternatingMap.verticalDegreeLT_one_iff.2 fun v i ↦ i.elim0
+  have h0 := h.integralTopForm_iteratedFDeriv_smul_wedgePow_wedge_eq_zero hσc hfree hφ hφc v
+    (SmoothForm.wedgePow_mem_closedForms hσc 0) hκ (m := N) (q := 0)
+    (Manifold.Orientation.ofTopForm (Fact.out (p := finrank ℝ E' = 2 * N)) _
+      ((σ.volumeForm N).isSmoothForm.of_le bot_le)
+      (hσ.isNondegenerate.volumeForm_apply_ne_zero hdim)) hN
+  refine Eq.trans ?_ ((congrArg ((N.factorial : ℝ)⁻¹ * ·) h0).trans (mul_zero _))
+  rw [← integralTopForm_smul]
+  refine congrArg _ (funext fun x ↦ ContinuousAlternatingMap.ext fun w ↦ ?_)
+  have hw := SmoothForm.wedge_apply_zero_right (SmoothForm.wedgePow σ N) (SmoothForm.wedgePow σ 0)
+    x w
+  simp only [Pi.smul_apply, volumeForm_apply, _root_.smul_apply, smul_eq_mul]
+  refine Eq.trans ?_ (congrArg (fun t ↦ (N.factorial : ℝ)⁻¹ * (_ * t)) hw.symm)
+  rw [SmoothForm.wedgePow_zero, SmoothForm.wedgePow_apply]
+  simp only [RoughForm.ofFunction_apply]
+  ring
 
-/-- **The Duistermaat–Heckman density is polynomial over a star-shaped set of free values.** Let
-`μ` be the momentum map of Hamiltonian torus data for a symplectic form `σ` on a Lindelöf manifold
-`M` of dimension `2N`, proper when read in the continuous dual `𝔤*`, `B` a basis of `𝔤*` dual to
-generators `R` of the period lattice, and `C` an open set of values over which the action is free,
-star-shaped about `c₀` with connected level `μ⁻¹(c₀)`, such as a convex open subset containing `c₀`
-of a chamber of regular values over which `G` acts freely. Then there is a polynomial `Q` of total
-degree at most `r = N - n` such that the Duistermaat–Heckman measure restricted to `C` is the image
-under `a ↦ ∑ⱼ aⱼ Bⱼ` of Lebesgue measure with density `(2π)ⁿ Q(a)` on `{a | ∑ⱼ aⱼ Bⱼ ∈ C}`: the
-density `(2π)ⁿ vol(μ⁻¹(c) / G)` is a polynomial in the coordinates `c (Rᵢ)` of `c ∈ C`. -/
-theorem exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity
-    [T2Space M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
-    {N r : ℕ} [Fact (finrank ℝ E' = 2 * N)]
-    [MeasurableSpace (StrongDual ℝ E)] [BorelSpace (StrongDual ℝ E)]
+/-- **High derivatives of the Duistermaat–Heckman measure vanish.** Let `μ` be the proper moment
+map of Hamiltonian torus data for a symplectic form on a manifold of dimension `2N`, and `C` an open
+set of regular values. Then the derivatives of order `j > N - dim G` of the Duistermaat–Heckman
+measure vanish on `C` in the sense of distributions: its integrals against the derivatives of order
+`j` of the test functions supported in `C` are zero. -/
+theorem integral_iteratedFDeriv_duistermaatHeckmanMeasure_eq_zero
+    [T2Space M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M] {N : ℕ}
+    [Fact (finrank ℝ E' = 2 * N)] [MeasurableSpace (StrongDual ℝ E)] [BorelSpace (StrongDual ℝ E)]
     (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic)
-    (B : Basis (Fin n) ℝ (StrongDual ℝ E))
-    (hexp : ∀ g : G, ∃ ξ : E, mulInvariantExp (I := I) (G := G) ξ = g)
-    (hRB : ∀ i j, B j (R i) = if i = j then 1 else 0)
-    (hper : ∀ i, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • R i : E) = 1)
-    (hlat : ∀ v : E, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • v : E) = 1 →
-      ∀ j, ∃ k : ℤ, B j v = k) (hN : r + n = N)
     (hμp : IsProperMap fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E))
-    {C : Set (StrongDual ℝ E)} {c₀ : StrongDual ℝ E} (hC : IsOpen C) (hCc₀ : StarConvex ℝ c₀ C)
-    (hfree : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ C →
-      MulAction.stabilizer G x = ⊥)
-    (hlevel : IsPreconnected
-      ((fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹' {c₀})) :
+    {C : Set (StrongDual ℝ E)} (hC : IsOpen C)
+    (hreg : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ C →
+      IsRegularPoint 𝓘(ℝ, E') 𝓘(ℝ, StrongDual ℝ E)
+        (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) x)
+    {φ : StrongDual ℝ E → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
+    (hφC : tsupport φ ⊆ C) {j : ℕ} (v : Fin j → StrongDual ℝ E) (hN : N < finrank ℝ E + j) :
+    ∫ c, iteratedFDeriv ℝ j φ c v ∂(σ.duistermaatHeckmanMeasure N
+      fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) = 0 := by
+  have := ChartedSpace.secondCountable_of_lindelof E' M
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, E')) ∞
+  set f : M → StrongDual ℝ E := fun x ↦ LinearMap.toContinuousLinearMap (μ x)
+  have hfm : Measurable f := hμp.continuous.measurable
+  -- The points over `C` form an invariant open subset `U`, on which the action is locally free.
+  let U := TopologicalSpace.Opens.invariantCore G
+    (⟨f ⁻¹' C, hC.preimage hμp.continuous⟩ : TopologicalSpace.Opens M)
+  have hfG (g : G) (x : M) : f (g • x) = f x :=
+    congrArg (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] _) (h.apply_smul_eq g x)
+  have hU (x : M) : x ∈ U ↔ f x ∈ C := by
+    rw [TopologicalSpace.Opens.mem_invariantCore]
+    exact ⟨fun hx ↦ by simpa using hx 1, fun hx g ↦ mem_preimage.2 (by rwa [hfG])⟩
+  have hUG (g : G) (x : U) : ((g • x : U) : M) = g • (x : M) :=
+    TopologicalSpace.Opens.coe_smul_invariantCore _ g x
+  have hloc : IsLocalDiffeomorph 𝓘(ℝ, E') 𝓘(ℝ, E') ∞ (Subtype.val : U → M) :=
+    isLocalDiffeomorph_subtype_val
+  have hfree (x : U) : (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') U).isotropy x = ⊥ := by
+    rw [isotropy_fundamental_eq_of_map_smul (hloc.contMDiff.mdifferentiableAt (by simp))
+      (fun g ↦ hUG g x) (hloc.isInvertible_mfderiv (by simp) x).injective]
+    exact (h.toIsMomentMap.surjective_mfderiv_toContinuousLinearMap_iff
+      (hσ.isNondegenerate.nondegenerate_bilinFormAt _)).1 (isRegularPoint_iff.1
+        (hreg x ((hU x).1 x.property)))
+  have hc : IsCompact ((f ∘ Subtype.val : U → StrongDual ℝ E) ⁻¹' tsupport φ) := by
+    refine U.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage_iff ?_ |>.2
+      (hμp.isCompact_preimage hφc)
+    exact fun x hx ↦ ⟨⟨x, (hU x).2 (hφC hx)⟩, rfl⟩
+  have hUμ := h.mpullback contMDiff_subtypeVal hUG
+  have hint := hUμ.integral_iteratedFDeriv_liouvilleMeasure_eq_zero (N := N)
+    ⟨hσ.isClosed.mpullback _ contMDiff_subtypeVal,
+      hσ.isNondegenerate.isNondegenerate_mpullback_of_isLocalDiffeomorph hloc⟩ hfree hφ hc v hN
+  -- Outside `U` the integrand vanishes, so nothing is lost by restricting to `U`.
+  have hcont := (hφ.continuous_iteratedFDeriv (by simp)).eval_const v
+  rw [duistermaatHeckmanMeasure_def, integral_map hfm.aemeasurable hcont.aestronglyMeasurable,
+    ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := (U : Set M))]
+  · refine Eq.trans ?_ hint
+    rw [← map_liouvilleMeasure_mpullback_subtypeVal]
+    exact (MeasurableEmbedding.subtypeVal U.isOpen.measurableSet).integral_map _
+  · intro x hx
+    have : iteratedFDeriv ℝ j φ (f x) = 0 := image_eq_zero_of_notMem_tsupport fun hx' ↦
+      hx ((hU x).2 (hφC (tsupport_iteratedFDeriv_subset j hx')))
+    rw [this, zero_apply]
+
+/-- **The Duistermaat–Heckman density is polynomial on each chamber.** Let `μ` be the moment map of
+Hamiltonian torus data for a symplectic form `σ` on a Lindelöf manifold `M` of dimension `2N`,
+proper when read in the continuous dual `𝔤*`, let `B` be a basis of `𝔤*`, with `n = dim G` elements,
+and let `C` be a connected open set of regular values of `μ`, such as a connected component of the
+set of regular values. Then there is a polynomial `Q` of total degree at most `r = N - n`,
+nonnegative on `C`, such that the Duistermaat–Heckman measure restricted to `C` is the image under
+`a ↦ ∑ⱼ aⱼ Bⱼ` of Lebesgue measure with density `Q(a)` on `{a | ∑ⱼ aⱼ Bⱼ ∈ C}`. -/
+theorem exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity
+    [T2Space M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M] {N r n : ℕ}
+    [Fact (finrank ℝ E' = 2 * N)] [MeasurableSpace (StrongDual ℝ E)] [BorelSpace (StrongDual ℝ E)]
+    (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic)
+    (B : Basis (Fin n) ℝ (StrongDual ℝ E)) (hN : r + n = N)
+    (hμp : IsProperMap fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E))
+    {C : Set (StrongDual ℝ E)} (hC : IsOpen C) (hCc : IsPreconnected C)
+    (hreg : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ C →
+      IsRegularPoint 𝓘(ℝ, E') 𝓘(ℝ, StrongDual ℝ E)
+        (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) x) :
     ∃ Q : MvPolynomial (Fin n) ℝ, Q.totalDegree ≤ r ∧
+      (∀ a : Fin n → ℝ, ∑ j, a j • B j ∈ C → 0 ≤ MvPolynomial.eval a Q) ∧
       (σ.duistermaatHeckmanMeasure N
           fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)).restrict C =
-        ENNReal.ofReal (2 * Real.pi) ^ n •
-          (volume.withDensity fun a : Fin n → ℝ ↦
-            {a : Fin n → ℝ | ∑ j, a j • B j ∈ C}.indicator
-              (fun a ↦ ENNReal.ofReal (MvPolynomial.eval a Q)) a).map
-            fun a ↦ ∑ j, a j • B j := by
-  rcases C.eq_empty_or_nonempty with rfl | hne
-  · exact ⟨0, by simp, by simp⟩
-  have hc₀ := hCc₀.mem hne
-  let b := (B.dualBases_of_dual hRB).basis
-  have hE : finrank ℝ E = n := (finrank_eq_card_basis b).trans (Fintype.card_fin n)
-  have := compactSpace_of_dual_of_mulInvariantExp_two_pi_smul_eq_one B hexp hRB hper
-  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, E')) ∞
-  have : ProperSMul G M := properSMul_of_compactSpace G M
-  have hm : finrank ℝ E' - finrank ℝ (GroupLieAlgebra I G) = 2 * r + n := by
-    rw [Fact.out (p := finrank ℝ E' = 2 * N), ← hN, finrank_tangentSpace (I := I) (1 : G), hE]
-    omega
-  -- Read the values in `𝔤^*` through `T : 𝔤^* ≃ 𝔤*`: `T⁻¹ C` is star-shaped about `T⁻¹ c₀`.
-  let T : Module.Dual ℝ (GroupLieAlgebra I G) ≃ₗ[ℝ] StrongDual ℝ E :=
-    LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)
-  have hlev (c : StrongDual ℝ E) : μ ⁻¹' {T.symm c} =
-      (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹' {c} :=
-    ext fun x ↦ T.eq_symm_apply
-  have hCT := (by simpa using hCc₀ : StarConvex ℝ (T (T.symm c₀)) C).linear_preimage T.toLinearMap
-  have hmem (c : StrongDual ℝ E) (hc : c ∈ C) : T.symm c ∈ T ⁻¹' C := by
-    rwa [mem_preimage, T.apply_symm_apply]
-  have hreg (x : M) (hx : μ x ∈ T ⁻¹' C) : Surjective (h.differential x) :=
-    h.differential_surjective_of_stabilizer_eq_bot (hσ.isNondegenerate.nondegenerate_bilinFormAt x)
-      (hfree x hx)
-  -- The level `L₀ = μ⁻¹(c₀)` presents every level over `C`, with reduced forms on `L₀ ⧸ G`.
-  obtain ⟨L₀, _, _, _, _, _, _, _, i₀, hi₀, hi₀G, hi₀μ⟩ :=
-    h.exists_equivariant_isSmoothEmbedding_range_eq hσ.isNondegenerate (c := T.symm c₀)
-      (fun x hx ↦ hfree x (hx ▸ hmem c₀ hc₀)) hm
-  have : CompactSpace L₀ :=
-    hμp.compactSpace_of_isInducing_of_range_eq hi₀.isEmbedding.isInducing (hi₀μ.trans (hlev c₀))
-  let _ := orbitRelQuotientChartedSpace I G 𝓘(ℝ, Fin (2 * r + n) → ℝ) L₀
-  have : Nonempty (L₀ → M) := ⟨i₀⟩
-  choose! i hi hiG hiμ τ hτ hτσ using fun c (hc : c ∈ C) ↦
-    h.exists_equivariant_isSmoothEmbedding_range_eq_and_isSymplectic hσ b
-      (isProperMap_apply_dualBases_basis B hRB hμp) (c := T.symm c)
-      (fun x hx ↦ hreg x (hCT.segment_subset (hmem c hc) hx)) hm hi₀ hi₀G hi₀μ
-  -- A connection form on `L₀ → L₀ ⧸ G`, and the components `⟨Bⱼ, F_A⟩` of its curvature.
-  have hβ (a b : GroupLieAlgebra I G) :
-      (0 : GroupLieAlgebra I G →L[ℝ] GroupLieAlgebra I G →L[ℝ] GroupLieAlgebra I G) a b =
-        ⁅a, b⁆ := by
-    simp only [trivial_lie_zero, zero_apply]
-  obtain ⟨A, hA, hF⟩ := exists_isConnectionForm_and_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature
-    hβ (M := L₀) (I' := 𝓘(ℝ, Fin (2 * r + n) → ℝ))
-  choose F hFc hFA using fun j ↦ hF (T.symm (B j)) fun g ↦ by
-    rw [Lie.coadjointRepresentation_eq_one, one_apply_eq_self]
-  let _ : MeasurableSpace (MulAction.orbitRel.Quotient G L₀) := borel _
-  have : BorelSpace (MulAction.orbitRel.Quotient G L₀) := ⟨rfl⟩
-  have : Fact (finrank ℝ (QuotientModelSpace E (Fin (2 * r + n) → ℝ)) = 2 * r) :=
-    ⟨by rw [finrank_quotientModelSpace, finrank_fin_fun, hE]; omega⟩
-  exact exists_totalDegree_le_restrict_eq_withDensity_of_presentation h hσ B hexp hRB hper hlat hN
-    hμp hC hCc₀ hc₀ hfree hlevel (P := fun _ ↦ L₀) hi hiG (fun c hc ↦ (hiμ c hc).trans (hlev c))
-    hA hβ (fun j ↦ SmoothForm.mem_closedForms_iff_isClosed.2 (hFc j))
-    -- `T` reads functionals on `𝔤` as functionals on its model space `E`, the same type.
-    (fun j ↦ (hFA j).trans (congrArg (SmoothForm.mapCoeff (F := E) · _) (T.apply_symm_apply (B j))))
-    hτ hτσ
+        (volume.withDensity fun a : Fin n → ℝ ↦
+          {a : Fin n → ℝ | ∑ j, a j • B j ∈ C}.indicator
+            (fun a ↦ ENNReal.ofReal (MvPolynomial.eval a Q)) a).map
+          fun a ↦ ∑ j, a j • B j := by
+  have hE : finrank ℝ E = n := by
+    rw [← (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] StrongDual ℝ E).finrank_eq.symm.trans
+      Subspace.dual_finrank_eq, finrank_eq_card_basis B, Fintype.card_fin]
+  have := isLocallyFiniteMeasure_duistermaatHeckmanMeasure (σ := σ) (n := N) hμp
+  exact Measure.exists_totalDegree_le_restrict_eq_map_withDensity B hC hCc fun φ hφ hφc hφC v ↦
+    h.integral_iteratedFDeriv_duistermaatHeckmanMeasure_eq_zero hσ hμp hC hreg hφ hφc hφC v
+      (by omega)
 
 end SmoothTwoForm.HamiltonianTorusData
 
