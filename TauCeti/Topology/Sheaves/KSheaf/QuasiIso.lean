@@ -118,18 +118,9 @@ theorem quasiIso_app_of_isPure_of_subset (τ : F ⟶ G) (hF : F.IsPure) (hG : G.
       exact (quasiIsoAt_iff_isIso_homologyMap _ _).2 (h x hx)
     · exact (quasiIsoAt_iff_exactAt _ _ (hF.exactAt_singleton x hi)).2 (hG.exactAt_singleton x hi)
   -- so the vanishing propagates upwards through the stalks, on the compact subsets of `W`
-  have step (k : ℕ) : ∀ L : Compacts X, (L : Set X) ⊆ W →
-      (NatTrans.mappingConeFunctor τ |>.obj (op L)).ExactAt (-2 + k) := by
-    induction k with
-    | zero => exact fun L _ ↦ hlow L (by omega)
-    | succ k ih =>
-      exact hC.exactAt_of_forall_exactAt_singleton (by push_cast; ring) ih
-        fun x hx ↦ hstalk x hx _
-  refine (quasiIso_iff_acyclic_mappingCone _).2 fun i ↦ ?_
-  by_cases hi : i ≤ -2
-  · exact hlow K hi
-  · have hi' : -2 + ((i + 2).toNat : ℤ) = i := by omega
-    exact hi' ▸ step (i + 2).toNat K hKW
+  exact (quasiIso_iff_acyclic_mappingCone _).2 fun i ↦
+    hC.exactAt_of_forall_exactAt_singleton_of_le_of_subset (N := -2) (fun L _ _ hi ↦ hlow L hi)
+      (fun x hx _ _ ↦ hstalk x hx _) K hKW le_rfl
 
 /-- **Pure homotopy K-sheaves.** A morphism `τ : F ⟶ G` of pure homotopy K-sheaves of complexes of
 modules on a locally compact Hausdorff space is a quasi-isomorphism `F(K) ⟶ G(K)` on every compact

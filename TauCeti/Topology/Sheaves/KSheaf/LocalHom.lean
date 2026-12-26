@@ -5,28 +5,33 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Limits
-public import Mathlib.Topology.Compactness.LocallyCompact
-public import TauCeti.Topology.Sheaves.KSheaf.Basic
-import TauCeti.Topology.Sheaves.KSheaf.Gluing
+public import Mathlib.Topology.Sheaves.KSheaf
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Pullbacks
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Terminal
+import Mathlib.CategoryTheory.Limits.Yoneda
+import TauCeti.CategoryTheory.Sites.FiniteGluing
+import TauCeti.Topology.Sets.Compacts
+import TauCeti.Topology.Sheaves.KSheaf.Basic
 
 /-!
-# Morphisms into a K-sheaf of modules are local
+# Morphisms into a K-sheaf are local
 
-Let `X` be a locally compact Hausdorff space and `P` a property of compact subsets of `X` which
-holds for every compact set inside some neighbourhood of each point (for instance, being contained
-in a member of a fixed open cover), and which passes to smaller compact sets. Call the compact sets
-with property `P` *small*. Every compact set is covered by finitely many small compact subsets
-(`TopCat.KPresheaf.exists_finite_cover`).
+Let `X` be a Hausdorff space and `P` a property of compact subsets of `X` which holds for every
+compact set inside some neighbourhood of each point (for instance, being contained in a member of
+a fixed open cover), and which passes to smaller compact sets. Call the compact sets with property
+`P` *small*. Every compact set lies under a finite union of compact sets all of whose compact
+subsets are small (`TopologicalSpace.Compacts.exists_finset_le_sup_of_subset_iUnion`).
 
-A morphism of K-presheaves of modules `G ⟶ H` into a K-sheaf `H` is determined by its components
-on the small compact sets (`TopCat.KPresheaf.IsKSheaf.hom_ext_of_small`), and a family of maps
+A morphism of K-presheaves `G ⟶ H` into a K-sheaf `H` is determined by its components on the
+small compact sets (`TopCat.KPresheaf.IsKSheaf.hom_ext_of_small`), and a family of maps
 `G(K) ⟶ H(K)` on the small compact sets, natural for inclusions, extends to a morphism
 `TopCat.KPresheaf.IsKSheaf.glueHom` (`TopCat.KPresheaf.IsKSheaf.glueHom_app`). Its component on
-an arbitrary compact `K` sends a class `g` to the class on `K` whose restriction to every small
-compact `L ⊆ K` is the image of the restriction of `g`: the restrictions to a finite cover of `K`
-by small compact sets agree on overlaps, and glue by the first two K-sheaf axioms of `H`. If `G`
-is a K-sheaf too and the given maps are isomorphisms, the glued morphism is an isomorphism
+an arbitrary compact `K` is the map `G(K) ⟶ H(K)` whose restriction to every small compact
+`L ⊆ K` is the restriction from `K` to `L` followed by the given map on `L`. These local maps are
+compatible, so they glue by finite gluing along compact sets
+(`CategoryTheory.Functor.existsUnique_forall_map_eq_of_finset`), applied to the presheaf of types
+of maps from `G(K)` to the values of `H`, which inherits the first two K-sheaf axioms from `H`. If
+`G` is a K-sheaf too and the given maps are isomorphisms, the glued morphism is an isomorphism
 (`TopCat.KPresheaf.IsKSheaf.isIso_glueHom`).
 
 This is the K-sheaf form of the gluing of morphisms of sheaves along an open cover. It is how a
@@ -47,72 +52,58 @@ universe w v u
 
 namespace TopCat.KPresheaf
 
-variable {X : TopCat.{w}} [T2Space X] [WeaklyLocallyCompactSpace X] {P : Compacts X → Prop}
+variable {X : TopCat.{w}} [T2Space X] {P : Compacts X → Prop}
 
-/-- **Finite covers by small compact sets.** If a property `P` of compact sets holds for every
-compact set inside some neighbourhood of each point, then every compact set `K` is covered by
-finitely many compact subsets with property `P`. -/
-theorem exists_finite_cover (hP : ∀ x : X, ∃ N ∈ 𝓝 x, ∀ L : Compacts X, (L : Set X) ⊆ N → P L)
-    (K : Compacts X) :
-    ∃ (ι : Type w) (_ : Finite ι) (L : ι → Compacts X),
-      (∀ i, L i ≤ K ∧ P (L i)) ∧ (K : Set X) ⊆ ⋃ i, (L i : Set X) := by
+/-- A compact set `K` lies under the union of finitely many compact subsets `L x` of `K`, all of
+whose compact subsets have property `P`, if `P` holds for every compact set inside some
+neighbourhood of each point. -/
+private lemma exists_finset_le_sup
+    (hP : ∀ x : X, ∃ N ∈ 𝓝 x, ∀ L : Compacts X, (L : Set X) ⊆ N → P L) (K : Compacts X) :
+    ∃ (t : Finset X) (L : X → Compacts X), (∀ x, L x ≤ K ∧ ∀ M ≤ L x, P M) ∧ K ≤ t.sup L := by
   choose N hN hNP using hP
-  choose C hC hCN hCc using fun x ↦ local_compact_nhds (hN x)
-  obtain ⟨t, -, hKt⟩ := K.isCompact.elim_nhds_subcover C fun x _ ↦ hC x
-  refine ⟨t, inferInstance, fun x ↦ K ⊓ ⟨C x, hCc x⟩, fun x ↦ ⟨inf_le_left, hNP x _ ?_⟩,
-    fun p hp ↦ ?_⟩
-  · exact Set.inter_subset_right.trans (hCN x)
-  · obtain ⟨x, hx, hpx⟩ := Set.mem_iUnion₂.1 (hKt hp)
-    exact Set.mem_iUnion.2 ⟨⟨x, hx⟩, hp, hpx⟩
+  obtain ⟨t, L, hLN, hKL⟩ := Compacts.exists_finset_le_sup_of_subset_iUnion
+    (U := fun x ↦ ⟨interior (N x), isOpen_interior⟩) (K := K)
+    fun x _ ↦ Set.mem_iUnion.2 ⟨x, mem_interior_iff_mem_nhds.2 (hN x)⟩
+  refine ⟨t, fun x ↦ K ⊓ L x, fun x ↦ ⟨inf_le_left, fun M hM ↦ hNP x M ?_⟩, ?_⟩
+  · exact (SetLike.coe_subset_coe.2 (hM.trans inf_le_right)).trans
+      ((hLN x).trans interior_subset)
+  · rw [← Finset.sup_inf_distrib_left]
+    exact le_inf le_rfl hKL
 
-variable {R : Type u} [Ring R] {G H : KPresheaf (ModuleCat.{v} R) X}
+variable {C : Type u} [Category.{v} C] {G H : KPresheaf C X}
 
-omit [WeaklyLocallyCompactSpace X] in
-/-- The underlying K-presheaf of types of a K-sheaf of modules is a sheaf for every finite family
-of compact sets covering a compact set. -/
-private lemma IsKSheaf.isSheafFor_forget (hH : H.IsKSheaf) {ι : Type*} [Finite ι]
-    {K : Compacts X} (L : ι → Compacts X) (hL : ∀ i, L i ≤ K)
-    (hK : (K : Set X) ⊆ ⋃ i, (L i : Set X)) :
-    (Presieve.ofArrows L fun i ↦ homOfLE (hL i)).IsSheafFor (H ⋙ forget (ModuleCat.{v} R)) :=
-  isSheafFor_ofArrows
-    ⟨IsTerminal.isTerminalObj (forget (ModuleCat.{v} R)) _ hH.nonempty_isTerminal.some⟩
-    (fun h ↦ (forget (ModuleCat.{v} R)).map_isPullback (hH.isPullback h)) L _ hK
+/-- The maps from a fixed object `T` to the values of a K-sheaf form a K-presheaf of types which
+satisfies the first two K-sheaf axioms. -/
+private lemma IsKSheaf.finiteGluing_coyoneda (hH : H.IsKSheaf) (T : C) :
+    Nonempty (IsTerminal ((H ⋙ coyoneda.obj (op T)).obj (op ⊥))) ∧
+      ∀ {a b c d : Compacts X} (h : Lattice.BicartSq a b c d),
+        IsPullback ((H ⋙ coyoneda.obj (op T)).map (homOfLE h.le₂₄).op)
+          ((H ⋙ coyoneda.obj (op T)).map (homOfLE h.le₃₄).op)
+          ((H ⋙ coyoneda.obj (op T)).map (homOfLE h.le₁₂).op)
+          ((H ⋙ coyoneda.obj (op T)).map (homOfLE h.le₁₃).op) :=
+  ⟨⟨IsTerminal.isTerminalObj (coyoneda.obj (op T)) _ hH.nonempty_isTerminal.some⟩,
+    fun h ↦ (coyoneda.obj (op T)).map_isPullback (hH.isPullback h)⟩
 
-omit [WeaklyLocallyCompactSpace X] in
-/-- Two classes of a K-sheaf of modules on `K` agree if they agree on the members of a finite cover
-of `K` by compact subsets. -/
-private lemma IsKSheaf.eq_of_cover (hH : H.IsKSheaf) {ι : Type*} [Finite ι] {K : Compacts X}
-    (L : ι → Compacts X) (hL : ∀ i, L i ≤ K) (hK : (K : Set X) ⊆ ⋃ i, (L i : Set X))
-    {a b : H.obj (op K)}
-    (h : ∀ i, (H.map (opHomOfLE (hL i))).hom a = (H.map (opHomOfLE (hL i))).hom b) : a = b := by
-  obtain ⟨t, -, ht⟩ := (Presieve.isSheafFor_arrows_iff _ _).1 (hH.isSheafFor_forget L hL hK)
-    (fun i ↦ (H.map (opHomOfLE (hL i))).hom a) fun i j Z gi gj _ ↦ by
-      -- both sides are the restriction of `a` from `K` to `Z`
-      exact (map_opHomOfLE_comp_map_opHomOfLE_apply H (hL i) (leOfHom gi) a).trans
-        (map_opHomOfLE_comp_map_opHomOfLE_apply H (hL j) (leOfHom gj) a).symm
-  exact (ht a fun _ ↦ rfl).trans (ht b fun i ↦ (h i).symm).symm
-
-/-- **Classes of a K-sheaf are determined on small compact sets.** Two classes of a K-sheaf of
-modules on a compact set `K` agree if their restrictions to every small compact subset of `K`
-agree. -/
+/-- **Maps into a K-sheaf are determined on small compact sets.** Two maps `T ⟶ H(K)` into the
+value of a K-sheaf on a compact set `K` agree if their restrictions to every small compact subset
+of `K` agree. -/
 theorem IsKSheaf.eq_of_forall_map_eq (hH : H.IsKSheaf)
-    (hP : ∀ x : X, ∃ N ∈ 𝓝 x, ∀ L : Compacts X, (L : Set X) ⊆ N → P L) {K : Compacts X}
-    {a b : H.obj (op K)}
-    (h : ∀ L (hL : L ≤ K), P L → (H.map (opHomOfLE hL)).hom a = (H.map (opHomOfLE hL)).hom b) :
+    (hP : ∀ x : X, ∃ N ∈ 𝓝 x, ∀ L : Compacts X, (L : Set X) ⊆ N → P L) {T : C} {K : Compacts X}
+    {a b : T ⟶ H.obj (op K)}
+    (h : ∀ L (hL : L ≤ K), P L → a ≫ H.map (opHomOfLE hL) = b ≫ H.map (opHomOfLE hL)) :
     a = b := by
-  obtain ⟨ι, _, L, hL, hK⟩ := exists_finite_cover hP K
-  exact hH.eq_of_cover L (fun i ↦ (hL i).1) hK fun i ↦ h _ _ (hL i).2
+  obtain ⟨t, L, hL, hKL⟩ := exists_finset_le_sup hP K
+  exact Functor.eq_of_forall_map_eq_of_finset _ (hH.finiteGluing_coyoneda T).1
+    (hH.finiteGluing_coyoneda T).2 L t hKL
+    fun x _ M hM hMx ↦ h M hM ((hL x).2 M hMx)
 
 /-- **Morphisms into a K-sheaf are determined on small compact sets.** Two morphisms of
-K-presheaves of modules into a K-sheaf agree if their components on every small compact set
-agree. -/
+K-presheaves into a K-sheaf agree if their components on every small compact set agree. -/
 theorem IsKSheaf.hom_ext_of_small (hH : H.IsKSheaf)
     (hP : ∀ x : X, ∃ N ∈ 𝓝 x, ∀ L : Compacts X, (L : Set X) ⊆ N → P L) {φ φ' : G ⟶ H}
     (h : ∀ K, P K → φ.app (op K) = φ'.app (op K)) : φ = φ' := by
-  ext ⟨K⟩ g
-  refine hH.eq_of_forall_map_eq hP fun L hL hPL ↦ ?_
-  rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, ← φ.naturality,
-    ← φ'.naturality, h L hPL]
+  refine NatTrans.ext (funext fun ⟨K⟩ ↦ hH.eq_of_forall_map_eq hP fun L hL hPL ↦ ?_)
+  rw [← φ.naturality, ← φ'.naturality, h L hPL]
 
 section Glue
 
@@ -122,90 +113,50 @@ variable (hH : H.IsKSheaf) (hP : ∀ x : X, ∃ N ∈ 𝓝 x, ∀ L : Compacts X
   (hψ : ∀ ⦃K L : Compacts X⦄ (hLK : L ≤ K) (hK : P K),
     G.map (opHomOfLE hLK) ≫ ψ L (hPle hLK hK) = ψ K hK ≫ H.map (opHomOfLE hLK))
 
-omit [T2Space X] [WeaklyLocallyCompactSpace X] in
-include hψ in
-/-- The naturality of the local maps, on elements. -/
-private lemma glue_naturality_apply {K L : Compacts X} (hLK : L ≤ K) (hK : P K) (hL : P L)
-    (g : G.obj (op K)) :
-    (ψ L hL).hom ((G.map (opHomOfLE hLK)).hom g) =
-      (H.map (opHomOfLE hLK)).hom ((ψ K hK).hom g) := by
-  rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, ← hψ hLK hK]
-
 include hH hP hψ in
-/-- A class `g` on a compact set `K` determines a unique class on `K` whose restriction to every
-small compact subset `L` is the image of the restriction of `g` to `L`. -/
-private lemma existsUnique_glue (K : Compacts X) (g : G.obj (op K)) :
-    ∃! h : H.obj (op K), ∀ L (hL : L ≤ K) (hPL : P L),
-      (H.map (opHomOfLE hL)).hom h = (ψ L hPL).hom ((G.map (opHomOfLE hL)).hom g) := by
-  refine existsUnique_of_exists_of_unique ?_ fun a b ha hb ↦
-    hH.eq_of_forall_map_eq hP fun L hL hPL ↦ (ha L hL hPL).trans (hb L hL hPL).symm
-  obtain ⟨ι, _, L, hL, hK⟩ := exists_finite_cover hP K
-  -- glue the images of the restrictions of `g` to a finite cover of `K` by small compact sets
-  obtain ⟨t, ht, -⟩ := (Presieve.isSheafFor_arrows_iff _ _).1
-    (hH.isSheafFor_forget L (fun i ↦ (hL i).1) hK)
-    (fun i ↦ (ψ (L i) (hL i).2).hom ((G.map (opHomOfLE (hL i).1)).hom g))
-    fun i j Z gi gj _ ↦ by
-      -- both sides are the image of the restriction of `g` to `Z`
-      have hZ : P Z := hPle (leOfHom gi) (hL i).2
-      refine (glue_naturality_apply hPle ψ hψ (leOfHom gi) (hL i).2 hZ _).symm.trans ?_
-      refine Eq.trans ?_ (glue_naturality_apply hPle ψ hψ (leOfHom gj) (hL j).2 hZ _)
-      rw [map_opHomOfLE_comp_map_opHomOfLE_apply, map_opHomOfLE_comp_map_opHomOfLE_apply]
-  refine ⟨t, fun M hM hPM ↦ ?_⟩
-  -- on a small `M ⊆ K`, compare both sides on the cover of `M` by the `M ∩ L i`
-  refine hH.eq_of_cover (fun i ↦ M ⊓ L i) (fun _ ↦ inf_le_left) (fun p hp ↦ ?_) fun i ↦ ?_
-  · obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hK (hM hp))
-    exact Set.mem_iUnion.2 ⟨i, hp, hi⟩
-  · have hPMi : P (M ⊓ L i) := hPle inf_le_left hPM
-    rw [map_opHomOfLE_comp_map_opHomOfLE_apply, ← glue_naturality_apply hPle ψ hψ _ hPM hPMi,
-      map_opHomOfLE_comp_map_opHomOfLE_apply,
-      ← map_opHomOfLE_comp_map_opHomOfLE_apply H (hL i).1 inf_le_right]
-    refine (congrArg _ (ht i)).trans ?_
-    rw [← glue_naturality_apply hPle ψ hψ inf_le_right (hL i).2 hPMi,
-      map_opHomOfLE_comp_map_opHomOfLE_apply]
-
-/-- The glued class: the class on `K` whose restriction to every small compact subset `L` is the
-image of the restriction of `g` to `L`. -/
-private noncomputable def glueFun (K : Compacts X) (g : G.obj (op K)) : H.obj (op K) :=
-  (existsUnique_glue hH hP hPle ψ hψ K g).exists.choose
-
-private lemma map_glueFun {K L : Compacts X} (hL : L ≤ K) (hPL : P L) (g : G.obj (op K)) :
-    (H.map (opHomOfLE hL)).hom (glueFun hH hP hPle ψ hψ K g) =
-      (ψ L hPL).hom ((G.map (opHomOfLE hL)).hom g) :=
-  (existsUnique_glue hH hP hPle ψ hψ K g).exists.choose_spec L hL hPL
-
-private lemma eq_glueFun {K : Compacts X} {g : G.obj (op K)} {h : H.obj (op K)}
-    (hh : ∀ L (hL : L ≤ K) (hPL : P L),
-      (H.map (opHomOfLE hL)).hom h = (ψ L hPL).hom ((G.map (opHomOfLE hL)).hom g)) :
-    h = glueFun hH hP hPle ψ hψ K g :=
-  (existsUnique_glue hH hP hPle ψ hψ K g).unique hh fun _ hL hPL ↦
-    map_glueFun hH hP hPle ψ hψ hL hPL g
+/-- On a compact set `K` there is a unique map `G(K) ⟶ H(K)` whose restriction to every small
+compact subset `L` is the restriction from `K` to `L` followed by `ψ L`. -/
+private lemma existsUnique_glue (K : Compacts X) :
+    ∃! φ : G.obj (op K) ⟶ H.obj (op K), ∀ L (hL : L ≤ K) (hPL : P L),
+      φ ≫ H.map (opHomOfLE hL) = G.map (opHomOfLE hL) ≫ ψ L hPL := by
+  -- restricting the local map on `M` to `N ≤ M` gives the local map on `N`, by naturality of `ψ`
+  have hx (M N : Compacts X) (hM : M ≤ K ∧ P M) (hN : N ≤ K ∧ P N) (hNM : N ≤ M) :
+      (G.map (opHomOfLE hM.1) ≫ ψ M hM.2) ≫ H.map (opHomOfLE hNM) =
+        G.map (opHomOfLE hN.1) ≫ ψ N hN.2 := by
+    rw [Category.assoc, ← hψ hNM hM.2, ← Category.assoc, map_opHomOfLE_comp_map_opHomOfLE]
+  obtain ⟨t, L, hL, hKL⟩ := exists_finset_le_sup hP K
+  obtain ⟨φ, hφ, hφu⟩ := Functor.existsUnique_forall_map_eq_of_finset _
+    (hH.finiteGluing_coyoneda _).1 (hH.finiteGluing_coyoneda _).2 L (fun M ↦ M ≤ K ∧ P M)
+    (fun M hM ↦ G.map (opHomOfLE hM.1) ≫ ψ M hM.2) hx
+    (fun _ _ hNM hM ↦ ⟨hNM.trans hM.1, hPle hNM hM.2⟩) (fun x ↦ ⟨(hL x).1, (hL x).2 _ le_rfl⟩)
+    t hKL
+  -- the elements of the presheaf of maps out of `G(K)` are maps, restricted by composition
+  exact ⟨φ, fun M hM hPM ↦ hφ M hM ⟨hM, hPM⟩, fun φ' hφ' ↦ hφu φ' fun M hM hPM ↦ hφ' M hM hPM.2⟩
 
 /-- **Gluing morphisms into a K-sheaf.** Let `P` be a property of compact sets which passes to
 smaller compact sets and holds for every compact set inside some neighbourhood of each point. A
 family of maps `ψ K : G(K) ⟶ H(K)` on the compact sets with property `P`, natural for inclusions,
-into a K-sheaf of modules `H` is the family of components of a unique morphism `G ⟶ H`
+into a K-sheaf `H` is the family of components of a unique morphism `G ⟶ H`
 (`TopCat.KPresheaf.IsKSheaf.glueHom_app`, `TopCat.KPresheaf.IsKSheaf.hom_ext_of_small`). -/
 noncomputable def IsKSheaf.glueHom : G ⟶ H where
-  app K := ModuleCat.ofHom
-    { toFun := glueFun hH hP hPle ψ hψ K.unop
-      map_add' a b := (eq_glueFun hH hP hPle ψ hψ fun L hL hPL ↦ by
-        simp [map_glueFun hH hP hPle ψ hψ hL hPL]).symm
-      map_smul' r a := (eq_glueFun hH hP hPle ψ hψ fun L hL hPL ↦ by
-        simp [map_glueFun hH hP hPle ψ hψ hL hPL]).symm }
-  naturality K K' f := by
-    ext g
-    refine (eq_glueFun hH hP hPle ψ hψ fun L hL hPL ↦ ?_).symm
-    simp only [ConcreteCategory.comp_apply, ModuleCat.hom_ofHom, LinearMap.coe_mk,
-      AddHom.coe_mk]
+  app K := (existsUnique_glue hH hP hPle ψ hψ K.unop).exists.choose
+  naturality := by
+    rintro ⟨K⟩ ⟨K'⟩ f
+    -- every morphism of the opposite of a partial order is the reversed inequality
     have hf : f = opHomOfLE (leOfHom f.unop) := rfl
-    rw [hf, map_opHomOfLE_comp_map_opHomOfLE_apply, map_glueFun hH hP hPle ψ hψ _ hPL]
-    exact congrArg (ψ L hPL).hom (map_opHomOfLE_comp_map_opHomOfLE_apply G _ _ g).symm
+    rw [hf]
+    refine hH.eq_of_forall_map_eq hP fun L hL hPL ↦ ?_
+    rw [Category.assoc, Category.assoc, map_opHomOfLE_comp_map_opHomOfLE,
+      (existsUnique_glue hH hP hPle ψ hψ K).exists.choose_spec L _ hPL,
+      (existsUnique_glue hH hP hPle ψ hψ K').exists.choose_spec L hL hPL, ← Category.assoc,
+      map_opHomOfLE_comp_map_opHomOfLE]
 
 /-- The glued morphism has the given components on the small compact sets. -/
+@[simp]
 theorem IsKSheaf.glueHom_app {K : Compacts X} (hK : P K) :
     (hH.glueHom hP hPle ψ hψ).app (op K) = ψ K hK := by
-  ext g
-  simpa [IsKSheaf.glueHom, map_opHomOfLE_refl] using map_glueFun hH hP hPle ψ hψ le_rfl hK g
+  have := (existsUnique_glue hH hP hPle ψ hψ K).exists.choose_spec K le_rfl hK
+  rwa [map_opHomOfLE_refl, map_opHomOfLE_refl, Category.comp_id, Category.id_comp] at this
 
 /-- **Gluing isomorphisms of K-sheaves.** If `G` is a K-sheaf too, and the local maps `ψ K` on the
 small compact sets are isomorphisms, then the glued morphism `G ⟶ H` is an isomorphism. -/

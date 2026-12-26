@@ -20,8 +20,10 @@ two ways of mapping `A[s, t]` to the total through a one-point interval: the arr
 `A[s, t] ⟶ A[s, s]` followed by `IntervalDiagram.vertexι A s`
 (`TauCeti.IntervalDiagram.edgeHomotopy`). The differential of the total sends the summand of the
 flag `s < t` to the difference of these two vertex maps, by the alternating deletion sum, and the
-internal differential of `A[s, t]` contributes the remaining terms of a chain homotopy. On a
-one-point interval the two maps coincide.
+internal differential of `A[s, t]` contributes the remaining terms of a chain homotopy
+(`TauCeti.IntervalDiagram.edgeHomotopy_hom_of_lt`, stated with the flag
+`TauCeti.IntervalDiagram.isFlag_edge` of the two ends of `I`). On a one-point interval the two maps
+coincide, and the homotopy is zero (`TauCeti.IntervalDiagram.edgeHomotopy_hom_of_not_lt`).
 
 So, through `Homotopy.homologyMap_eq`, the vertex inclusions of the total agree in homology after
 the arrows of `A`: the total of an interval diagram glues its values along the edges of its flags.
@@ -48,7 +50,7 @@ namespace TauCeti.IntervalDiagram
 variable {S : Type w} [PartialOrder S]
 
 /-- The two ends of an interval form a flag. -/
-private lemma isFlag_edge (I : NonemptyInterval S) :
+lemma isFlag_edge (I : NonemptyInterval S) :
     IsFlag ({toLinearExtension I.fst, toLinearExtension I.snd} : Finset (LinearExtension S)) where
   nonempty := insert_nonempty _ _
   total a ha b hb := by
@@ -63,12 +65,13 @@ private lemma toLinearExtension_fst_lt_snd {I : NonemptyInterval S} (h : I.fst <
   lt_of_le_of_ne (toLinearExtension.monotone h.le) fun h' ↦ h.ne (by
     simpa [ofLinearExtension_toLinearExtension] using congrArg ofLinearExtension h')
 
-private lemma card_edge {I : NonemptyInterval S} (h : I.fst < I.snd) :
+/-- The flag of the two ends of an interval with more than one point has two vertices. -/
+lemma card_edge {I : NonemptyInterval S} (h : I.fst < I.snd) :
     #({toLinearExtension I.fst, toLinearExtension I.snd} : Finset (LinearExtension S)) = 1 + 1 :=
   card_pair (toLinearExtension_fst_lt_snd h).ne
 
 /-- The flag of the two ends of an interval spans the interval. -/
-private lemma flagInterval_edge (I : NonemptyInterval S) : flagInterval (isFlag_edge I) = I := by
+lemma flagInterval_edge (I : NonemptyInterval S) : flagInterval (isFlag_edge I) = I := by
   have hle := toLinearExtension (α := S).monotone I.fst_le_snd
   ext
   · simp [min'_insert, hle, ofLinearExtension_toLinearExtension]
@@ -90,13 +93,6 @@ flag complex. -/
 private def edgeι (A : IntervalDiagram S C) {I : NonemptyInterval S} (h : I.fst < I.snd) :
     A.obj (op I) ⟶ A.flagComplex.X 1 :=
   A.map (homOfLE (flagInterval_edge I).le).op ≫ A.flagComplexι (isFlag_edge I) (card_edge h)
-
-/-- The inclusion of `A[m, m]` as the summand of the one-vertex flag `m` in column `0` of the flag
-complex. -/
-private def pointι (A : IntervalDiagram S C) (m : S) :
-    A.obj (op (NonemptyInterval.pure m)) ⟶ A.flagComplex.X 0 :=
-  A.map (homOfLE (flagInterval_singleton_toLinearExtension m).le).op ≫
-    A.flagComplexι (IsFlag.singleton (toLinearExtension m)) (card_singleton _)
 
 /-- The flag complex differential on the summand of a two-vertex flag `a < b` is the arrow to the
 value on `b` minus the arrow to the value on `a`, followed by the summand inclusions of the
@@ -131,11 +127,11 @@ with `I.fst < I.snd` is the arrow to `A[I.snd, I.snd]` minus the arrow to `A[I.f
 followed by the summand inclusions of the one-vertex flags. -/
 private lemma edgeι_d (A : IntervalDiagram S C) {I : NonemptyInterval S} (h : I.fst < I.snd) :
     A.edgeι h ≫ A.flagComplex.d 1 0 =
-      A.map (homOfLE I.pure_snd_le).op ≫ A.pointι I.snd -
-        A.map (homOfLE I.pure_fst_le).op ≫ A.pointι I.fst := by
+      A.map (homOfLE I.pure_snd_le).op ≫ A.vertexFlagι I.snd -
+        A.map (homOfLE I.pure_fst_le).op ≫ A.vertexFlagι I.fst := by
   rw [edgeι, Category.assoc, A.flagComplexι_pair_d (toLinearExtension_fst_lt_snd h),
     Preadditive.comp_sub]
-  simp only [pointι, ← Category.assoc, ← A.map_comp, ← op_comp, homOfLE_comp]
+  simp only [vertexFlagι_def, ← Category.assoc, ← A.map_comp, ← op_comp, homOfLE_comp]
 
 section Homotopy
 
@@ -155,7 +151,7 @@ private lemma edgeι_ιTotal_d_zero (A : IntervalDiagram S (ChainComplex D ℕ))
     add_zero, HomologicalComplex₂.d₁_eq _ _ (ComplexShape.down_mk 1 0 rfl) 0 0 (by simp)]
   dsimp
   rw [one_smul, ← HomologicalComplex.comp_f_assoc, edgeι_d]
-  simp [vertexι_f, pointι]
+  simp [vertexι_f]
 
 /-- The total differential on the summand of the flag of the two ends of `I`, in degree `k + 1` of
 `A[I]`: the vertex maps, and the internal differential of `A[I]` with the sign of column `1`. -/
@@ -175,7 +171,7 @@ private lemma edgeι_ιTotal_d_succ (A : IntervalDiagram S (ChainComplex D ℕ))
   dsimp
   rw [one_smul, Preadditive.comp_add, ← HomologicalComplex.comp_f_assoc, edgeι_d,
     ← reassoc_of% (A.edgeι h).comm (k + 1) k]
-  simp [vertexι_f, pointι, sub_eq_add_neg]
+  simp [vertexι_f, sub_eq_add_neg]
 
 /-- On a one-point interval the two vertex maps agree. -/
 private lemma map_comp_vertexι_snd_eq_of_not_lt (A : IntervalDiagram S (ChainComplex D ℕ))
@@ -225,6 +221,27 @@ def edgeHomotopy :
       ((Homotopy.ofEq (A.nullHomotopicMap'_edgeHom h).symm).trans
         (Homotopy.nullHomotopy' (A.edgeHom h)))
   else Homotopy.ofEq (A.map_comp_vertexι_snd_eq_of_not_lt h)
+
+/-- If `I.fst < I.snd`, the component of the edge homotopy from degree `i` of `A[I]` to degree
+`i + 1` of the total is the inclusion of `A[I]` as the summand of the two-vertex flag
+`I.fst < I.snd` in column `1` of the flag complex, followed by the inclusion of column `1` in the
+total. -/
+lemma edgeHomotopy_hom_of_lt (h : I.fst < I.snd) {i j : ℕ} (hij : i + 1 = j) :
+    (A.edgeHomotopy I).hom i j =
+      (A.map (homOfLE (flagInterval_edge I).le).op ≫
+          A.flagComplexι (isFlag_edge I) (card_edge h)).f i ≫
+        HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) 1 i j
+          (by simp; omega) := by
+  have hij' : (ComplexShape.down ℕ).Rel j i := hij
+  simp only [edgeHomotopy, h, ↓reduceDIte]
+  -- the homotopy is the null homotopy of `edgeHom`, transported along an equation of chain maps
+  change 0 + (Homotopy.nullHomotopy' (A.edgeHom h)).hom i j = _
+  simp only [zero_add, Homotopy.nullHomotopy'_hom, hij', ↓reduceDIte, edgeHom, edgeι]
+
+/-- On a one-point interval, the edge homotopy is zero. -/
+lemma edgeHomotopy_hom_of_not_lt (h : ¬I.fst < I.snd) (i j : ℕ) :
+    (A.edgeHomotopy I).hom i j = 0 := by
+  simp only [edgeHomotopy, h, ↓reduceDIte, Homotopy.ofEq_hom, Pi.zero_apply]
 
 end Homotopy
 
