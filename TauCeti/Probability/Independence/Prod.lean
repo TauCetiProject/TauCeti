@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.Basic
+import Mathlib.Probability.HasLaw
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Independent families on a product of two probability spaces
@@ -20,18 +23,50 @@ variables is needed.
 This is how a model built from several independent sources of noise, each realized on its own
 probability space, is seen to be driven by one independent family on the product space.
 
+The product space also carries independent copies: replacing one member of an independent family on
+the first factor by a variable on the second factor with the same law does not change the joint law.
+
 ## Main results
 
 * `ProbabilityTheory.iIndepFun.sumElim_prod`: the family `Sum.elim` of an independent family on
   the first factor and an independent family on the second factor is independent for the product
   measure.
+* `ProbabilityTheory.iIndepFun.identDistrib_update_prod`: resampling one member of an independent
+  family preserves the joint law.
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory
 
-namespace ProbabilityTheory.iIndepFun
+namespace ProbabilityTheory
+
+namespace iIndepFun
+
+/-- **Resampling one member of an independent family.** Let `X` be a finite independent family on
+a probability space `Ω` and `Y` a variable on a probability space `Ω'` with the law of the member
+`X i`. On `Ω × Ω'` with the product measure, replacing `X i` of the first coordinate by `Y` of the
+second coordinate does not change the joint law of the family. -/
+theorem identDistrib_update_prod {Ω Ω' ι : Type*} {β : ι → Type*} [Finite ι] [DecidableEq ι]
+    {mΩ : MeasurableSpace Ω} {mΩ' : MeasurableSpace Ω'} [∀ i, MeasurableSpace (β i)]
+    {P : Measure Ω} {P' : Measure Ω'} [IsProbabilityMeasure P'] {X : ∀ i, Ω → β i}
+    (h : iIndepFun X P) (hX : ∀ i, AEMeasurable (X i) P) {i : ι} {Y : Ω' → β i}
+    (hY : IdentDistrib (X i) Y P P') :
+    IdentDistrib (fun (z : Ω × Ω') j => X j z.1)
+      (fun z => Function.update (fun j => X j z.1) i (Y z.2)) (P.prod P') (P.prod P') := by
+  have := h.isProbabilityMeasure
+  have := Fintype.ofFinite ι
+  have (j : ι) : IsProbabilityMeasure (P.map (X j)) :=
+    (Measure.isProbabilityMeasure_map_iff (hX j)).2 ‹_›
+  have hpi : HasLaw (fun ω j => X j ω) (Measure.pi fun j => P.map (X j)) P :=
+    ⟨.of_eval hX, (iIndepFun_iff_map_fun_eq_pi_map hX).1 h⟩
+  have hpair : HasLaw (Prod.map (fun ω j => X j ω) Y)
+      ((Measure.pi fun j => P.map (X j)).prod (P.map (X i))) (P.prod P') :=
+    ⟨hpi.aemeasurable.prodMap hY.aemeasurable_snd, by
+      rw [← hpi.map_eq, hY.map_eq,
+        Measure.map_prod_map_of_aemeasurable _ _ hpi.aemeasurable hY.aemeasurable_snd]⟩
+  exact (hpi.comp measurePreserving_fst.hasLaw).identDistrib
+    ((TauCeti.measurePreserving_update_prod_pi (fun j => P.map (X j)) i).hasLaw.comp hpair)
 
 variable {Ω Ω' ι κ E : Type*} {mΩ : MeasurableSpace Ω} {mΩ' : MeasurableSpace Ω'}
   {mE : MeasurableSpace E} {P : Measure Ω} {P' : Measure Ω'} {X : ι → Ω → E} {Y : κ → Ω' → E}
@@ -66,4 +101,6 @@ theorem sumElim_prod (hX : iIndepFun X P) (hY : iIndepFun Y P') :
   simp only [Sum.elim_inl, Sum.elim_inr, hleft, hright, Measure.prod_prod, measure_univ, mul_one,
     one_mul]
 
-end ProbabilityTheory.iIndepFun
+end iIndepFun
+
+end ProbabilityTheory

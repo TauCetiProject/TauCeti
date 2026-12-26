@@ -49,6 +49,8 @@ module.
   of `f (X, Y)` given `m`.
 * `TauCeti.Probability.integral_comp_prodMk_eq_integral_integral_of_indep`: its expectation,
   with `Y` integrated out first.
+* `TauCeti.Probability.condExp_comap_fst_prod_ae_eq_integral`: on a product of two spaces, the
+  conditional expectation given the first coordinate integrates out the second.
 * `TauCeti.Probability.condExp_eval_ae_eq_sum_of_indep`: for `Y` with finitely many values, the
   conditional expectation of `h (Y ω) ω`, with each branch `h y` known to `m`, is the average of
   the branches against the law of `Y`.
@@ -125,6 +127,25 @@ theorem condExp_comp_prodMk_ae_eq_integral_of_indep (hm : m ≤ mΩ) (hX : Measu
   exact (ae_eq_condExp_of_forall_setIntegral_eq (g := fun ω ↦ ∫ y, f (X ω, y) ∂(μ.map Y)) hm hint
     (fun A hA _ ↦ (key A hA).1) (fun A hA _ ↦ (key A hA).2)
     (hg.comp_measurable hX).aestronglyMeasurable).symm
+
+/-- **Conditioning on the first coordinate.** Under the product of a finite measure `μ` and a
+probability measure `ν`, the conditional expectation of an integrable `f` given the first
+coordinate is almost everywhere the partial integral `z ↦ ∫ y, f (z.1, y) ∂ν`. -/
+theorem condExp_comap_fst_prod_ae_eq_integral {μ : Measure α} [IsFiniteMeasure μ]
+    {ν : Measure β} [IsProbabilityMeasure ν] {f : α × β → E} (hf : Integrable f (μ.prod ν)) :
+    (μ.prod ν)[f | mα.comap Prod.fst] =ᵐ[μ.prod ν] fun z ↦ ∫ y, f (z.1, y) ∂ν := by
+  set g : α → E := fun x ↦ ∫ y, f (x, y) ∂ν
+  have hg : Integrable (fun z : α × β ↦ g z.1) (μ.prod ν) := hf.integral_prod_left.comp_fst ν
+  have hgm : AEStronglyMeasurable[mα.comap Prod.fst] (fun z : α × β ↦ g z.1) (μ.prod ν) := by
+    have h := hf.integral_prod_left.aestronglyMeasurable
+    exact ⟨fun z ↦ h.mk g z.1, h.stronglyMeasurable_mk.comp_measurable (comap_measurable _),
+      Measure.quasiMeasurePreserving_fst.ae_eq_comp h.ae_eq_mk⟩
+  refine (ae_eq_condExp_of_forall_setIntegral_eq measurable_fst.comap_le hf
+    (fun _ _ _ ↦ hg.integrableOn) ?_ hgm).symm
+  -- an event of the first coordinate is a strip `A ×ˢ univ`, where Fubini's theorem applies
+  rintro _ ⟨A, -, rfl⟩ -
+  rw [← Set.prod_univ, setIntegral_prod _ hg.integrableOn, setIntegral_prod _ hf.integrableOn]
+  simp [g]
 
 /-- **Integrating out an independent variable.** If `X` is `m`-measurable and `Y` is independent
 of `m`, the expectation of `f (X, Y)` is the expectation of `y ↦ f (X ω, y)` integrated against
