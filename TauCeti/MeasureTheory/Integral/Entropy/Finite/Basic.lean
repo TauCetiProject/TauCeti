@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
-import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 
 /-!
@@ -64,12 +63,7 @@ theorem exists_entropy_sq_ne_zero_of_forall_measureReal_singleton_lt_one (μ : M
   have hsq : (fun z => ({x} : Set S).indicator (1 : S → ℝ) z ^ 2) = ({x} : Set S).indicator 1 := by
     funext z
     by_cases hz : z = x <;> simp [hz]
-  have hlog : (fun z => ({x} : Set S).indicator (1 : S → ℝ) z *
-      Real.log (({x} : Set S).indicator (1 : S → ℝ) z)) = fun _ => 0 := by
-    funext z
-    by_cases hz : z = x <;> simp [hz]
-  rw [hsq, entropy_def, hlog, integral_zero, integral_indicator_one (measurableSet_singleton x),
-    zero_sub, neg_ne_zero]
+  rw [hsq, entropy_indicator_one μ (measurableSet_singleton x), neg_ne_zero]
   exact mul_ne_zero hx (Real.log_ne_zero_of_pos_of_ne_one hp (h x).ne)
 
 /-- The entropy of a function `g` on `Bool` is

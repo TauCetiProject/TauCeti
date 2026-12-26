@@ -4,15 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Mathlib.Algebra.CharP.Lemmas
-public import Mathlib.FieldTheory.Perfect
 public import TauCeti.RingTheory.Etale.Weakly.Basic
-import Mathlib.Algebra.Algebra.Epi
-import Mathlib.RingTheory.Kaehler.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Ideal.Pure
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.RootsOfUnity.Closeness
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # The relative Frobenius of a weakly étale algebra
@@ -40,7 +39,7 @@ public section
 
 open CategoryTheory CategoryTheory.Limits TensorProduct
 
-universe u
+universe u v
 
 namespace Algebra.WeaklyEtale
 
@@ -52,27 +51,26 @@ theorem bijective_algebraMap_of_pow_mem_range {R S : Type*} [CommRing R] [CommRi
     (hpow : ∀ s : S, ∃ n, s ^ p ^ n ∈ (algebraMap R S).range) :
     Function.Bijective (algebraMap R S) := by
   have hp : p.Prime := Fact.out
-  have h0 : (p : S ⊗[R] S) = 0 := by
-    rw [← map_natCast (algebraMap R (S ⊗[R] S)), hp0, map_zero]
+  have h0 : (p : S ⊗[R] S) = 0 := TauCeti.natCast_eq_zero_of_algebra hp0 _
   -- The kernel of the multiplication map is nil.
   have hmul : KaehlerDifferential.ideal R S ≤ nilradical (S ⊗[R] S) := by
     rw [← KaehlerDifferential.span_range_eq_ideal, Ideal.span_le]
     rintro _ ⟨s, rfl⟩
     obtain ⟨n, r, hr⟩ := hpow s
     have hs : ((1 : S) ⊗ₜ[R] s) ^ p ^ n = (s ⊗ₜ[R] (1 : S)) ^ p ^ n := by
-      simp only [Algebra.TensorProduct.tmul_pow, one_pow, ← hr, Algebra.algebraMap_eq_smul_one,
-        TensorProduct.smul_tmul]
-    obtain ⟨z, hz⟩ := (Commute.all ((1 : S) ⊗ₜ[R] s - s ⊗ₜ[R] 1)
-      (s ⊗ₜ[R] (1 : S))).exists_add_pow_prime_pow_eq hp n
-    rw [sub_add_cancel, hs, h0] at hz
-    exact ⟨p ^ n, by simpa using hz⟩
+      simp only [Algebra.TensorProduct.tmul_pow, one_pow, ← hr,
+        Algebra.TensorProduct.tmul_one_eq_one_tmul]
+    exact ⟨p ^ n, by
+      simpa only [h0, Ideal.span_singleton_zero, Ideal.zero_eq_bot, Ideal.mem_bot] using
+      TauCeti.sub_pow_prime_pow_mem_span hp hs⟩
   -- Hence the multiplication map is injective, so `S` is an epimorphic `R`-algebra.
   have : Algebra.IsEpi R S := by
     suffices h : Function.Injective (Algebra.TensorProduct.lmul' R (S := S)).toRingHom from ⟨h⟩
     rw [RingHom.injective_iff_ker_eq_bot]
     by_contra hne
     exact RingHom.not_flat_of_surjective_of_ker_le_jacobson
-      (Algebra.TensorProduct.lmul' R (S := S)).toRingHom (fun s ↦ ⟨s ⊗ₜ 1, by simp⟩)
+      (Algebra.TensorProduct.lmul' R (S := S)).toRingHom
+      (Algebra.TensorProduct.lmul'_surjective R S)
       (hmul.trans (nilradical_le_jacobson _)) hne (WeaklyEtale.flat_lmul' R S)
   -- The map is a homeomorphism on spectra, hence faithfully flat.
   have : Module.FaithfullyFlat R S := .of_comap_surjective
@@ -83,6 +81,8 @@ theorem bijective_algebraMap_of_pow_mem_range {R S : Type*} [CommRing R] [CommRi
   exact ⟨FaithfulSMul.algebraMap_injective R S, fun s ↦
     (Algebra.IsEffective.of_faithfullyFlat R S s).1
       (by simp [(Algebra.isEpi_iff_forall_one_tmul_eq R S).1 inferInstance s])⟩
+
+section
 
 variable (A B : Type u) [CommRing A] [CommRing B] [Algebra A B] [WeaklyEtale A B]
   (p : ℕ) [Fact p.Prime]
@@ -110,17 +110,15 @@ theorem isPushout_frobenius [CharP A p] [CharP B p] :
     (ConcreteCategory.congr_hom (h.inl_desc _ _ w) a).symm
   have : WeaklyEtale P B := of_restrictScalars A P B (WeaklyEtale.flat_lmul' A P)
   have hd' : algebraMap P B = d.hom := RingHom.algebraMap_toAlgebra _
-  have hp0 : (p : P) = 0 := by
-    rw [← map_natCast (algebraMap A P), CharP.cast_eq_zero, map_zero]
+  have hp0 : (p : P) = 0 := TauCeti.natCast_eq_zero_of_algebra (CharP.cast_eq_zero A p) P
   have hd : Function.Bijective d.hom := by
     have hinl : pushout.inl _ _ ≫ d = CommRingCat.ofHom (algebraMap A B) := h.inl_desc _ _ w
     have hinr : pushout.inr _ _ ≫ d = CommRingCat.ofHom (frobenius B p) := h.inr_desc _ _ w
     rw [← hd']
     refine bijective_algebraMap_of_pow_mem_range (R := P) (S := B) p hp0 (fun x hx ↦ ?_)
       fun s ↦ ⟨1, (pushout.inr _ _ : CommRingCat.of B ⟶ P).hom s, ?_⟩
-    · rcases subsingleton_or_nontrivial P with _ | _
+    · rcases TauCeti.subsingleton_or_charP_of_natCast_eq_zero (Fact.out : p.Prime) hp0 with _ | _
       · exact ⟨1, Subsingleton.elim _ _⟩
-      have : CharP P p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hp0
       -- The relative Frobenius followed by the second coprojection is the Frobenius of `P`.
       have hP : d ≫ pushout.inr _ _ = CommRingCat.ofHom (frobenius P p) := by
         refine h.hom_ext ?_ ?_
@@ -140,15 +138,27 @@ theorem isPushout_frobenius [CharP A p] [CharP B p] :
   exact h.of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _) (asIso d) (by simp) (by simp)
     (by simp [d]) (by simp [d])
 
-/-- A weakly étale algebra over a perfect ring is perfect. -/
-theorem perfectRing [CharP A p] [PerfectRing A p] : PerfectRing B p := by
+/-- The common-universe case of `Algebra.WeaklyEtale.perfectRing`. -/
+private theorem perfectRing_aux [CharP A p] [PerfectRing A p] : PerfectRing B p := by
   rcases subsingleton_or_nontrivial B with _ | _
   · exact PerfectRing.of_subsingleton B p
-  have : CharP B p := (CharP.charP_iff_prime_eq_zero Fact.out).2 <| by
-    rw [← map_natCast (algebraMap A B), CharP.cast_eq_zero, map_zero]
+  have : CharP B p := TauCeti.charP_of_ringHom_of_prime (algebraMap A B) p
   have : IsIso (CommRingCat.ofHom (frobenius A p)) :=
     (frobeniusEquiv A p).toCommRingCatIso.isIso_hom
   have := (isPushout_frobenius A B p).isIso_inr_of_isIso
   exact ⟨ConcreteCategory.bijective_of_isIso (CommRingCat.ofHom (frobenius B p))⟩
+
+end
+
+attribute [local instance] ULift.algebra' in
+/-- A weakly étale algebra over a perfect ring is perfect. -/
+theorem perfectRing (A : Type u) (B : Type v) [CommRing A] [CommRing B] [Algebra A B]
+    [WeaklyEtale A B] (p : ℕ) [Fact p.Prime] [CharP A p] [PerfectRing A p] :
+    PerfectRing B p := by
+  -- Lift both rings to a common universe, where the pushout square is available.
+  have : WeaklyEtale (ULift.{v} A) (ULift.{u} B) := ulift_iff.2 inferInstance
+  have := (ULift.ringEquiv : ULift.{v} A ≃+* A).symm.toMulEquiv.perfectRing p
+  have := perfectRing_aux (ULift.{v} A) (ULift.{u} B) p
+  exact (ULift.ringEquiv : ULift.{u} B ≃+* B).toMulEquiv.perfectRing p
 
 end Algebra.WeaklyEtale
