@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Order.Lattice
 public import Mathlib.MeasureTheory.Function.UniformIntegrable
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Process.Stopping
@@ -15,6 +16,7 @@ import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.UniformIntegrable
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Probability.Martingale.CountableStopping
+import TauCeti.Probability.Martingale.CountableStopping.Submartingale
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.StoppingApproximation
@@ -64,8 +66,17 @@ stopping times give the same class (`TauCeti.isClassD_iff_uniformIntegrable_fini
 * `TauCeti.HasIntegrableSup.isClassDL`, `TauCeti.HasLocallyIntegrableSup.locally_isClassDL`: a
   progressive process with integrable supremum is of class DL, and a locally progressive process
   with locally integrable supremum is locally of class DL.
-* `MeasureTheory.Martingale.isClassDL_of_ae_isRightContinuous`: a martingale indexed by a
-  second-countable linear order, with almost surely right-continuous paths, is of class DL.
+* `TauCeti.isClassD_of_uniformIntegrable_countable_range`,
+  `TauCeti.isClassDL_of_uniformIntegrable_countable_range`: for a process indexed by a
+  second-countable linear order, with almost surely right-continuous paths, the stopping times with
+  countable range are enough to test either class.
+* `MeasureTheory.Martingale.isClassDL_of_ae_isRightContinuous`: a martingale with values in a Banach
+  space and almost surely right-continuous paths is of class DL. It is of class D if and only if it
+  is uniformly integrable (`MeasureTheory.Martingale.isClassD_iff_uniformIntegrable`).
+* `MeasureTheory.Submartingale.isClassDL_of_ae_isRightContinuous`,
+  `MeasureTheory.Submartingale.isClassD_iff_uniformIntegrable`: the same two statements for a
+  submartingale with values in a Banach lattice which is bounded below by an integrable function, in
+  particular for a nonnegative one.
 * `TauCeti.isClassD_of_ae_eq_condExp`: a process with almost surely right-continuous paths of the
   form `M_t = E[ξ | ℱ_t]` almost surely, for an integrable `ξ`, is of class D.
 
@@ -504,40 +515,24 @@ private theorem BoundedStoppingTime.exists_seq_countable_range_ae_tendsto
       (.of_forall fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (τ.property.2 ω))
       (.of_forall hlim) (.of_forall fun ω ↦ .of_forall fun n ↦ hle n ω) hcont⟩
 
-variable [IsFiniteMeasure μ] [NormedSpace ℝ E] [CompleteSpace E]
-
-/-- A martingale with almost surely right-continuous paths is of class DL: at countable-range
-stopping times bounded by `T` its values are conditional expectations of `M_T`, and its values at
-the other stopping times bounded by `T` are almost sure limits of these. -/
-theorem _root_.MeasureTheory.Martingale.isClassDL_of_ae_isRightContinuous (hM : Martingale M ℱ μ)
-    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (fun t ↦ M t ω)) : IsClassDL M ℱ μ := by
+/-- A process with almost surely right-continuous paths is of class DL as soon as, for every horizon
+`T`, its values at the countable-range stopping times bounded by `T` are uniformly integrable. -/
+theorem isClassDL_of_uniformIntegrable_countable_range
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω))
+    (hui : ∀ T, UniformIntegrable (fun ρ : {ρ : BoundedStoppingTime ℱ T //
+      (Set.range ρ.val).Countable} ↦ stoppedValue M ρ.val.val) 1 μ) : IsClassDL M ℱ μ := by
   intro T
-  have hui := hM.uniformIntegrable_stoppedValue_of_countable_range
-    (ρ := fun ρ : {ρ : BoundedStoppingTime ℱ T // (Set.range ρ.val).Countable} ↦ ρ.val.val)
-    (fun ρ ↦ ρ.val.property.1) (fun ρ ↦ ρ.property) (fun ρ ↦ ρ.val.property.2) le_rfl
-    ENNReal.one_ne_top (memLp_one_iff_integrable.2 (hM.integrable T))
   choose ρ hc hlim using fun τ : BoundedStoppingTime ℱ T ↦
     τ.exists_seq_countable_range_ae_tendsto hcont
-  exact (hui.uniformIntegrable_of_ae_tendsto atTop).comp fun τ : BoundedStoppingTime ℱ T ↦
+  exact ((hui T).uniformIntegrable_of_ae_tendsto atTop).comp fun τ : BoundedStoppingTime ℱ T ↦
     ⟨stoppedValue M τ.val, fun n ↦ ⟨ρ τ n, hc τ n⟩, hlim τ⟩
 
-/-- A process with almost surely right-continuous paths that is, at each time, almost surely the
-conditional expectation `M_t = E[ξ | ℱ_t]` of one integrable variable `ξ` is of class D. The process
-itself need not be adapted. -/
-theorem isClassD_of_ae_eq_condExp
-    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (fun t ↦ M t ω)) {ξ : Ω → E}
-    (hξ : Integrable ξ μ) (hMξ : ∀ t, M t =ᵐ[μ] μ[ξ | ℱ t]) : IsClassD M ℱ μ := by
-  have hui : UniformIntegrable (fun ρ : {ρ : FiniteHorizonStoppingTime ℱ //
-      (Set.range ρ.val).Countable} ↦ stoppedValue M ρ.val.val) 1 μ := by
-    refine ((memLp_one_iff_integrable.2 hξ).uniformIntegrable_condExp le_rfl ENNReal.one_ne_top
-      (fun ρ ↦ ρ.val.property.1.measurableSpace_le)).ae_eq fun ρ ↦ ?_
-    obtain ⟨T, hT⟩ := ρ.val.property.2
-    -- At a countable-range time, `M` takes the value of the martingale `t ↦ E[ξ | ℱ_t]`.
-    exact ((stoppedValue_ae_eq_of_countable_range hMξ ρ.property).trans
-      (((martingale_condExp ξ ℱ μ).stoppedValue_ae_eq_condExp_of_le_const_of_countable_range
-        ρ.val.property.1 hT ρ.property).trans
-      (condExp_condExp_of_le (ρ.val.property.1.measurableSpace_le_of_le_const hT)
-        (ℱ.le T)))).symm
+/-- A process with almost surely right-continuous paths is of class D as soon as its values at the
+bounded stopping times with countable range are uniformly integrable. -/
+theorem isClassD_of_uniformIntegrable_countable_range
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω))
+    (hui : UniformIntegrable (fun ρ : {ρ : FiniteHorizonStoppingTime ℱ //
+      (Set.range ρ.val).Countable} ↦ stoppedValue M ρ.val.val) 1 μ) : IsClassD M ℱ μ := by
   have hlim (τ : FiniteHorizonStoppingTime ℱ) : ∃ ρ : ℕ → {ρ : FiniteHorizonStoppingTime ℱ //
       (Set.range ρ.val).Countable}, ∀ᵐ ω ∂μ, Tendsto (fun n ↦ stoppedValue M (ρ n).val.val ω) atTop
         (𝓝 (stoppedValue M τ.val ω)) := by
@@ -547,5 +542,83 @@ theorem isClassD_of_ae_eq_condExp
     exact ⟨fun n ↦ ⟨(ρ n).toFiniteHorizonStoppingTime, hc n⟩, hlim⟩
   exact (hui.uniformIntegrable_of_ae_tendsto atTop).comp fun τ : FiniteHorizonStoppingTime ℱ ↦
     ⟨stoppedValue M τ.val, hlim τ⟩
+
+variable [NormedSpace ℝ E] [CompleteSpace E] [SigmaFiniteFiltration μ ℱ]
+
+/-- A martingale with almost surely right-continuous paths is of class DL: at countable-range
+stopping times bounded by `T` its values are conditional expectations of `M_T`, and its values at
+the other stopping times bounded by `T` are almost sure limits of these. -/
+theorem _root_.MeasureTheory.Martingale.isClassDL_of_ae_isRightContinuous (hM : Martingale M ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (fun t ↦ M t ω)) : IsClassDL M ℱ μ :=
+  isClassDL_of_uniformIntegrable_countable_range hcont fun T ↦
+    hM.uniformIntegrable_stoppedValue_of_countable_range (T := fun _ ↦ T)
+      (fun ρ ↦ ρ.val.property.1) (fun ρ ↦ ρ.property) (fun ρ ↦ ρ.val.property.2) le_rfl
+      ENNReal.one_ne_top (uniformIntegrable_const le_rfl ENNReal.one_ne_top
+        (memLp_one_iff_integrable.2 (hM.integrable T)))
+
+/-- A martingale with almost surely right-continuous paths is of class D if and only if it is
+uniformly integrable: at a countable-range stopping time `ρ ≤ T` its value is a conditional
+expectation of `M_T`. -/
+theorem _root_.MeasureTheory.Martingale.isClassD_iff_uniformIntegrable (hM : Martingale M ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) :
+    IsClassD M ℱ μ ↔ UniformIntegrable M 1 μ := by
+  refine ⟨IsClassD.uniformIntegrable_self, fun h ↦
+    isClassD_of_uniformIntegrable_countable_range hcont ?_⟩
+  choose T hT using fun ρ : {ρ : FiniteHorizonStoppingTime ℱ // (Set.range ρ.val).Countable} ↦
+    ρ.val.property.2
+  exact hM.uniformIntegrable_stoppedValue_of_countable_range (fun ρ ↦ ρ.val.property.1)
+    (fun ρ ↦ ρ.property) hT le_rfl ENNReal.one_ne_top (h.comp T)
+
+/-- A process with almost surely right-continuous paths that is, at each time, almost surely the
+conditional expectation `M_t = E[ξ | ℱ_t]` of one integrable variable `ξ` is of class D. The process
+itself need not be adapted. -/
+theorem isClassD_of_ae_eq_condExp
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (fun t ↦ M t ω)) {ξ : Ω → E}
+    (hξ : Integrable ξ μ) (hMξ : ∀ t, M t =ᵐ[μ] μ[ξ | ℱ t]) : IsClassD M ℱ μ := by
+  refine isClassD_of_uniformIntegrable_countable_range hcont ?_
+  choose T hT using fun ρ : {ρ : FiniteHorizonStoppingTime ℱ // (Set.range ρ.val).Countable} ↦
+    ρ.val.property.2
+  -- At a countable-range time, `M` takes the value of the martingale `t ↦ E[ξ | ℱ_t]`.
+  exact ((martingale_condExp ξ ℱ μ).uniformIntegrable_stoppedValue_of_countable_range
+    (fun ρ ↦ ρ.val.property.1) (fun ρ ↦ ρ.property) hT le_rfl ENNReal.one_ne_top
+    (uniformIntegrable_of_isRelativeCondExp (fun ρ ↦ ℱ.le (T ρ))
+      (fun ρ ↦ hξ.isRelativeCondExp_condExp (hm := ℱ.le (T ρ))) (memLp_one_iff_integrable.2 hξ)
+      le_rfl ENNReal.one_ne_top)).ae_eq fun ρ ↦
+        (stoppedValue_ae_eq_of_countable_range hMξ ρ.property).symm
+
+section Submartingale
+
+variable [Lattice E] [HasSolidNorm E] [IsOrderedAddMonoid E] [IsOrderedModule ℝ E] {Z : Ω → E}
+
+/-- A submartingale with values in a Banach lattice, with almost surely right-continuous paths and
+bounded below by an integrable function, is of class DL. In particular this holds for a nonnegative
+submartingale. The lower bound cannot be omitted: the negative of a nonnegative continuous local
+martingale which is not a martingale is a submartingale, and it is not of class DL. -/
+theorem _root_.MeasureTheory.Submartingale.isClassDL_of_ae_isRightContinuous
+    (hM : Submartingale M ℱ μ) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω))
+    (hZ : Integrable Z μ) (hZM : ∀ t, Z ≤ᵐ[μ] M t) : IsClassDL M ℱ μ :=
+  isClassDL_of_uniformIntegrable_countable_range hcont fun T ↦
+    hM.uniformIntegrable_stoppedValue_of_countable_range (T := fun _ ↦ T)
+      (fun ρ ↦ ρ.val.property.1) (fun ρ ↦ ρ.property) (fun ρ ↦ .of_forall ρ.val.property.2) le_rfl
+      ENNReal.one_ne_top (uniformIntegrable_const le_rfl ENNReal.one_ne_top
+        (memLp_one_iff_integrable.2 (hM.integrable T)))
+      (memLp_one_iff_integrable.2 hZ) fun _ t _ ↦ hZM t
+
+/-- A submartingale with values in a Banach lattice, with almost surely right-continuous paths and
+bounded below by an integrable function, is of class D if and only if it is uniformly integrable.
+In particular this holds for a nonnegative submartingale. -/
+theorem _root_.MeasureTheory.Submartingale.isClassD_iff_uniformIntegrable
+    (hM : Submartingale M ℱ μ) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω))
+    (hZ : Integrable Z μ) (hZM : ∀ t, Z ≤ᵐ[μ] M t) :
+    IsClassD M ℱ μ ↔ UniformIntegrable M 1 μ := by
+  refine ⟨IsClassD.uniformIntegrable_self, fun h ↦
+    isClassD_of_uniformIntegrable_countable_range hcont ?_⟩
+  choose T hT using fun ρ : {ρ : FiniteHorizonStoppingTime ℱ // (Set.range ρ.val).Countable} ↦
+    ρ.val.property.2
+  exact hM.uniformIntegrable_stoppedValue_of_countable_range (fun ρ ↦ ρ.val.property.1)
+    (fun ρ ↦ ρ.property) (fun ρ ↦ .of_forall (hT ρ)) le_rfl ENNReal.one_ne_top (h.comp T)
+    (memLp_one_iff_integrable.2 hZ) fun _ t _ ↦ hZM t
+
+end Submartingale
 
 end TauCeti
