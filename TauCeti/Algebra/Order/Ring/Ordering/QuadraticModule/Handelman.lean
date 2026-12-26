@@ -49,8 +49,8 @@ namespace TauCeti
 variable {ι : Type*}
 
 /-- The case of finitely many variables of
-`TauCeti.exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron`, obtained from Farkas' lemma. -/
-private theorem exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron_of_finite [Finite ι]
+`TauCeti.exists_eq_C_add_sum_smul_of_forall_eval_nonneg`, obtained from Farkas' lemma. -/
+private theorem exists_eq_C_add_sum_smul_of_forall_eval_nonneg_of_finite [Finite ι]
     {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
     {J : Type*} [Fintype J] {g : J → MvPolynomial ι K}
     (hg : ∀ j, (g j).totalDegree ≤ 1) (hne : ∃ x, ∀ j, 0 ≤ eval x (g j))
@@ -100,7 +100,7 @@ private theorem exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron_of_finite [Fini
 /-- An affine polynomial nonnegative on a nonempty polyhedron is a nonnegative linear
 combination of `1` and its defining affine polynomials over any linearly ordered field
 (Schmüdgen, Lemma 12.43). The variable type may be infinite. -/
-theorem exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron
+theorem exists_eq_C_add_sum_smul_of_forall_eval_nonneg
     {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
     {J : Type*} [Fintype J] {g : J → MvPolynomial ι K}
     (hg : ∀ j, (g j).totalDegree ≤ 1) (hne : ∃ x, ∀ j, 0 ≤ eval x (g j))
@@ -123,7 +123,7 @@ theorem exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron
   obtain ⟨p, rfl⟩ := hrange hps
   simp only [Function.comp_apply, eval_rename,
     totalDegree_rename_of_injective Subtype.val_injective] at hg hne hp hdeg
-  obtain ⟨c, hc, w, hw, rfl⟩ := exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron_of_finite hg
+  obtain ⟨c, hc, w, hw, rfl⟩ := exists_eq_C_add_sum_smul_of_forall_eval_nonneg_of_finite hg
     (by obtain ⟨x, hx⟩ := hne; exact ⟨_, hx⟩) hdeg fun y ↦ by
       have hy : (fun i ↦ if h : i ∈ s then y ⟨i, h⟩ else 0) ∘ Subtype.val = y :=
         funext fun i ↦ by simp
@@ -147,7 +147,7 @@ theorem isArchimedeanCone_of_isCompact_basicClosedSet
   have hmem {p : MvPolynomial ι ℝ} (hd : p.totalDegree ≤ 1)
       (hp : ∀ x ∈ basicClosedSet g, 0 ≤ eval x p) : p ∈ Q := by
     obtain ⟨c, hc, w, hw, rfl⟩ :=
-      exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron hg
+      exists_eq_C_add_sum_smul_of_forall_eval_nonneg hg
         (by obtain ⟨x, hx⟩ := hne; exact ⟨x, mem_basicClosedSet.1 hx⟩) hd
         (by simpa only [mem_basicClosedSet] using hp)
     have hcQ : C c ∈ Q := hQ.elim (·.algebraMap_mem hc) (·.algebraMap_mem hc)
