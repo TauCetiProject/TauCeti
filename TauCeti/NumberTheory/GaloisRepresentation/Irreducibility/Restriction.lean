@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.RepresentationTheory.Irreducible.Absolute.OfGL
 public import TauCeti.RepresentationTheory.Irreducible.Absolute.Restriction
 import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.GroupTheory.IsPerfect
 
 /-!
 # Absolute irreducibility on subgroups of a Galois group
@@ -29,6 +30,8 @@ image of the restriction still contains `SL_n(k)`.
   of absolute irreducibility from `F(S)` to `K(S)`.
 * `MonoidHom.isAbsolutelyIrreducible_ofGL_comp_restrictNormalHom_comp_restrictScalarsHom`:
   absolute irreducibility of a large-image representation on an abelian extension.
+* `Representation.isAbsolutelyIrreducible_comp_restrictScalarsHom_of_range_toGeneralLinearGroup_le`:
+  the same for a representation on a vector space without a choice of basis.
 
 ## References
 
@@ -57,6 +60,31 @@ theorem IsAbsolutelyIrreducible.of_comp_fixingSubgroup_restrictScalars_adjoin
   apply IsAbsolutelyIrreducible.of_comp
     (f := Subgroup.inclusion (fixingSubgroup_antitone hle))
   rwa [MonoidHom.comp_assoc, Subgroup.subtype_comp_inclusion]
+
+/-- **Absolute irreducibility on an abelian extension.** Let `ρ` be a representation of `Gal(L/K)`
+on a nonzero finite-dimensional space `V` over a field `k`, where `L / K` need not be normal. If the
+image of `ρ` contains `SL(V)`, and `SL(V)` is perfect (for instance `k` finite with at least four
+elements, see `SpecialLinearGroup.isPerfect_iff`), then the restriction of `ρ` to `Gal(L/F)` is
+absolutely irreducible for every abelian extension `F / K` contained in `L`. -/
+theorem isAbsolutelyIrreducible_comp_restrictScalarsHom_of_range_toGeneralLinearGroup_le
+    {K L F k V : Type*} [Field K] [Field L] [Field F] [Algebra K L] [Algebra K F] [Algebra F L]
+    [IsScalarTower K F L] [IsAbelianGalois K F] [Field k] [AddCommGroup V] [Module k V]
+    [FiniteDimensional k V] [Nontrivial V] [Group.IsPerfect (SpecialLinearGroup k V)]
+    {ρ : Representation k Gal(L/K) V}
+    (h : (SpecialLinearGroup.toGeneralLinearGroup (R := k) (V := V)).range ≤ ρ.asGroupHom.range) :
+    IsAbsolutelyIrreducible
+      (ρ.comp (AlgEquiv.restrictScalarsHom K : Gal(L/F) →* Gal(L/K))) := by
+  have := Group.IsPerfect.range (SpecialLinearGroup.toGeneralLinearGroup (R := k) (V := V))
+  -- The commutator subgroup of `Gal(L/K)` fixes `F`, and its image already contains `SL(V)`.
+  have hF : (SpecialLinearGroup.toGeneralLinearGroup (R := k) (V := V)).range ≤
+      (ρ.asGroupHom.comp (AlgEquiv.restrictScalarsHom K : Gal(L/F) →* Gal(L/K))).range := by
+    rw [MonoidHom.range_comp, AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom]
+    exact (Group.IsPerfect.le_map_commutator h).trans
+      (Subgroup.map_mono (Group.Abelianization.commutator_le_ker _))
+  refine isAbsolutelyIrreducible_of_range_toGeneralLinearGroup_le fun x hx ↦ ?_
+  obtain ⟨σ, hσ⟩ := hF hx
+  exact ⟨σ, Units.ext ((asGroupHom_apply _ σ).trans <|
+    (asGroupHom_apply ρ _).symm.trans (congrArg Units.val hσ))⟩
 
 end Representation
 

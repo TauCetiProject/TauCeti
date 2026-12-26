@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.LinearAlgebra.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InvariantLine
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 public import TauCeti.RepresentationTheory.OfGL
@@ -48,6 +49,8 @@ dimension. In dimension two, two anticommuting values already suffice away from 
   irreducible.
 * `MonoidHom.isAbsolutelyIrreducible_ofGL_of_mrange_toGL_le` gives absolute irreducibility
   when the image contains the special linear group.
+* `Representation.isAbsolutelyIrreducible_of_range_toGeneralLinearGroup_le`: the same for a
+  representation on a nonzero finite-dimensional space, without a choice of basis.
 * `MonoidHom.HasInvariantLine.not_isIrreducible_ofGL`: an invariant line rules out irreducibility
   in dimension at least two.
 * `MonoidHom.hasInvariantLine_iff_not_isIrreducible_ofGL`: in dimension two, an invariant line
@@ -110,6 +113,29 @@ theorem isAbsolutelyIrreducible_ofGL_iff_isIrreducible_map {K : Type*} [Field K]
       (ofGL ((GeneralLinearGroup.map (algebraMap k K)).comp ρ)).IsIrreducible := by
   rw [← isAbsolutelyIrreducible_ofGL_map_iff (K := K)]
   exact ⟨IsAbsolutelyIrreducible.isIrreducible, IsIrreducible.isAbsolutelyIrreducible⟩
+
+/-- A representation of a group on a nonzero finite-dimensional space `V` whose image contains
+`SL(V)` is absolutely irreducible. This is
+`MonoidHom.isAbsolutelyIrreducible_ofGL_of_mrange_toGL_le` without a choice of basis. -/
+theorem isAbsolutelyIrreducible_of_range_toGeneralLinearGroup_le {G V : Type*} [Group G]
+    [AddCommGroup V] [Module k V] [FiniteDimensional k V] [Nontrivial V] {ρ : Representation k G V}
+    (h : (_root_.SpecialLinearGroup.toGeneralLinearGroup (R := k) (V := V)).range ≤
+      ρ.asGroupHom.range) :
+    ρ.IsAbsolutelyIrreducible := by
+  -- Read in a basis, the operators `ρ g` include the matrices of determinant one.
+  let b := finBasis k V
+  refine isAbsolutelyIrreducible_iff.2 ⟨finrank_pos, top_unique ?_⟩
+  rw [← Submodule.map_le_map_iff_of_injective (LinearMap.toMatrix b b).injective, Submodule.map_top,
+    LinearEquiv.range, ← SpecialLinearGroup.span_range_coe_eq_top, Submodule.map_span,
+    ← Set.range_comp]
+  refine Submodule.span_mono ?_
+  rintro _ ⟨A, rfl⟩
+  obtain ⟨g, hg⟩ := h ⟨SpecialLinearGroup.toLin_equiv b A, rfl⟩
+  refine ⟨g, ?_⟩
+  have hρ := congrArg Units.val hg
+  rw [asGroupHom_apply] at hρ
+  simp [hρ, _root_.SpecialLinearGroup.coe_toGeneralLinearGroup_apply,
+    SpecialLinearGroup.toLin_equiv.toLinearMap_eq]
 
 end Representation
 
