@@ -73,15 +73,11 @@ theorem restrictedGramDeviation_le_of_isCover (A : Matrix m ι ℝ) (S : Finset 
   · have hz' := h _ hz
     rw [norm_toEuclideanLin_sq_sub_norm_sq, inner_toEuclideanLin_piLpExtendByZero, hgram] at hz'
     exact hz'
-  · -- A net point near `E z` is supported on `S`, so it is the extension of its restriction.
+  · -- A net point near `E z` is supported on `S`, so it is the extension by zero of some `w`.
     obtain ⟨y, hyN, hy⟩ := hcover (show E z ∈ _ from ⟨by simpa using hz, hE0 z⟩)
-    have hyE : E (WithLp.toLp 2 fun j ↦ y j) = y := by
-      ext j
-      by_cases hj : j ∈ S
-      · exact LinearIsometry.piLpExtendByZero_apply_apply (f := f) _ ⟨j, hj⟩
-      · rw [hE0 _ j hj, (hN hyN).2 j hj]
-    refine ⟨WithLp.toLp 2 fun j ↦ y j, by rwa [Set.mem_preimage, hyE], ?_⟩
-    rw [← hyE] at hy
-    exact (E.isometry.edist_eq _ _).symm.trans_le hy
+    obtain ⟨w, rfl⟩ : y ∈ Set.range E := by
+      rw [LinearIsometry.range_piLpExtendByZero]
+      exact fun j hj ↦ (hN hyN).2 j (by simpa [f] using hj)
+    exact ⟨w, hyN, (E.isometry.edist_eq _ _).symm.trans_le hy⟩
 
 end Matrix

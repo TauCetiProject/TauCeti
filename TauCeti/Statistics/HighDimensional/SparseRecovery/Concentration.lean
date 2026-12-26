@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Matrix.RestrictedIsometry
 import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.InnerProductSpace.CoveringNumber
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Matrix.RestrictedIsometry.Net
 import TauCeti.Probability.RandomProjection.Gaussian
 
@@ -230,15 +231,12 @@ theorem measureReal_lt_restrictedIsometryConstant_le_of_gaussian {A : Ω → Mat
   have := hind.isProbabilityMeasure
   refine measureReal_lt_restrictedIsometryConstant_le_of_concentration (c := 1 / 12)
     (by norm_num) (fun x t ht0 ht1 ↦ ?_) hs hδ0 hδ1 hε (by convert hm using 3; norm_num)
-  have hx : ‖x‖ ^ 2 = x.ofLp ⬝ᵥ x.ofLp := by
-    rw [EuclideanSpace.real_norm_sq_eq]
-    simp [dotProduct, sq]
+  have hx : ‖x‖ ^ 2 = x.ofLp ⬝ᵥ x.ofLp := (EuclideanSpace.dotProduct_ofLp_self x).symm
   have hAx (ω : Ω) : ‖toEuclideanLin ((√(Fintype.card m : ℝ))⁻¹ • A ω) x‖ ^ 2 =
       (Fintype.card m : ℝ)⁻¹ * ((A ω *ᵥ x.ofLp) ⬝ᵥ (A ω *ᵥ x.ofLp)) := by
     rw [map_smul, LinearMap.smul_apply, norm_smul, mul_pow, norm_inv,
       Real.norm_of_nonneg (sqrt_nonneg _), inv_pow, sq_sqrt (Nat.cast_nonneg _),
-      EuclideanSpace.real_norm_sq_eq]
-    simp [dotProduct, sq]
+      ← EuclideanSpace.dotProduct_ofLp_self, ofLp_toLpLin]
   simp only [hx, hAx]
   refine (Probability.gaussian_jl_tail x.ofLp ht0.le hind hlaw).trans ?_
   -- For `t ≤ 1`, `(t² / 2 - t³ / 3) / 2 ≥ t² / 12`.
