@@ -41,17 +41,12 @@ theorem asdimLE_iff_exists_separated_cover :
       (⋃ i, ⋃₀ 𝒰 i) = univ ∧
       (∀ i, ∀ U ∈ 𝒰 i, ∀ x ∈ U, ∀ y ∈ U, dist x y ≤ D) ∧
       ∀ i, (𝒰 i).Pairwise fun U V ↦ ∀ x ∈ U, ∀ y ∈ V, (r : ℝ) < dist x y := by
-  rw [asdimLE_iff]
+  simp_rw [asdimLE_iff, forall_hasDimZeroAtScale_iff]
   refine forall_congr' fun r ↦ ⟨?_, ?_⟩
-  · rintro ⟨s, hs, h⟩
-    choose D 𝒰 hsub hdiam hsep using fun i ↦ hasDimZeroAtScale_iff.mp (h i)
-    obtain ⟨C, hC⟩ := (finite_range D).bddAbove
-    refine ⟨C, 𝒰, univ_subset_iff.mp (hs ▸ iUnion_mono hsub), ?_, hsep⟩
-    exact fun i U hU x hx y hy ↦
-      (hdiam i U hU x hx y hy).trans (NNReal.coe_le_coe.mpr (hC (mem_range_self i)))
-  · rintro ⟨D, 𝒰, hcov, hdiam, hsep⟩
-    exact ⟨fun i ↦ ⋃₀ 𝒰 i, hcov, fun i ↦
-      hasDimZeroAtScale_iff.mpr ⟨D, 𝒰 i, Subset.rfl, hdiam i, hsep i⟩⟩
+  · rintro ⟨s, hs, D, 𝒰, hsub, h⟩
+    exact ⟨D, 𝒰, univ_subset_iff.mp (hs ▸ iUnion_mono hsub), h⟩
+  · rintro ⟨D, 𝒰, hcov, h⟩
+    exact ⟨fun i ↦ ⋃₀ 𝒰 i, hcov, D, 𝒰, fun _ ↦ Subset.rfl, h⟩
 
 /-- A space has asymptotic dimension at most `n` iff at each scale `r` it has a uniformly
 bounded cover in which every closed ball of radius `r` meets at most `n + 1` members. -/
