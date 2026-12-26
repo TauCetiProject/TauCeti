@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CanonicalClass
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Exceptional
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Intersection
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Ray
@@ -73,7 +74,10 @@ become consequences:
   (`TauCeti.HomologicalOrientation.`
   `configurationCount_embeddedCurveWeight_eq_zero_of_apply_self_sub_apply_canonical_neg`).
 * **Square-zero rays.** The square-zero tori are the embedded images `S` with `[S] · [S] = 0` and
-  `⟨c₁(TX, J), [S]⟩ = 0` (`TauCeti.HomologicalOrientation.mem_squareZeroTorusImages_iff`). So if
+  `⟨c₁(TX, J), [S]⟩ = 0` (`TauCeti.HomologicalOrientation.mem_squareZeroTorusImages_iff`); for the
+  orientation by `J` they are orthogonal to the canonical class `κ`
+  (`TauCeti.SmoothAlmostComplexStructure.`
+  `intersectionForm_canonicalClass_eq_zero_of_mem_squareZeroTorusImages`). So if
   `A₀ · A₀ = 0` and `⟨c₁(TX, J), A₀⟩ = 0`, every subset of nonzero class a multiple of `A₀` is a
   square-zero torus
   (`TauCeti.HomologicalOrientation.mem_squareZeroTorusImages_of_embeddedCurveClass_eq_zsmul`).
@@ -522,6 +526,22 @@ end HomologicalOrientation
 section ComplexOrientation
 
 variable {r : Set X → Set X → Prop} {s : Set (Set X)} {A : secondHomology X}
+
+namespace SmoothAlmostComplexStructure
+
+omit [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)] in
+/-- **Square-zero tori are orthogonal to the canonical class**, by the adjunction formula. So they
+have index `[S] · [S] - κ · [S] = 0`. -/
+theorem intersectionForm_canonicalClass_eq_zero_of_mem_squareZeroTorusImages
+    {S : Set X} (hS : S ∈ squareZeroTorusImages J
+      (((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl)) :
+    ((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl
+      (J.canonicalClass G' hE) (embeddedCurveClass J S) = 0 := by
+  rw [J.intersectionForm_canonicalClass_left G' hE,
+    ((HomologicalOrientation.mem_squareZeroTorusImages_iff G' _ hE).1 hS).2.2, neg_zero]
+
+end SmoothAlmostComplexStructure
 
 /-- **For the complex orientation, the count with Taubes's weights vanishes in every bad class.**
 Let `X` be a closed almost complex four-manifold, oriented by `J`. If `A` is not good, the count

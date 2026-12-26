@@ -153,16 +153,12 @@ theorem taubesCount_of_isEmpty [IsEmpty P] (A : secondHomology X) :
 @[simp]
 theorem taubesCount_comp_equiv (σ : Q ≃ P) (A : secondHomology X) :
     J.taubesCount hE (y ∘ σ) A = J.taubesCount hE y A := by
-  have h : pointConfigurations Disjoint (embeddedCurveClass J)
-        (fun S ↦ (toFinite {i | (y ∘ σ) i ∈ S}).toFinset)
-        {S | IsEmbeddedPseudoholomorphicImage J S} A =
-      pointConfigurations Disjoint (embeddedCurveClass J)
-        (fun S ↦ (toFinite {i | y i ∈ S}).toFinset)
-        {S | IsEmbeddedPseudoholomorphicImage J S} A := by
-    ext l
-    simp only [mem_pointConfigurations, Finite.mem_toFinset, mem_ofPred_eq, Function.comp_apply]
-    exact and_congr_right' (σ.forall_congr_right (q := fun p ↦ ∃ c ∈ l.support, y p ∈ c))
-  simp only [taubesCount_def, pointConfigurationCount_def, h, pointIncidenceSign_comp_equiv]
+  have hpts : (fun S : Set X ↦ (toFinite {i | (y ∘ σ) i ∈ S}).toFinset) =
+      fun S ↦ ((toFinite {i | y i ∈ S}).toFinset).map σ.symm.toEmbedding := by
+    ext S i
+    simp [Finset.mem_map_equiv]
+  rw [taubesCount_def, taubesCount_def, hpts, pointConfigurationCount_map_equiv]
+  simp only [pointIncidenceSign_comp_equiv]
 
 end Defs
 
@@ -206,16 +202,6 @@ variable (G' : Type) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensi
   [Fact (finrank ℝ E = 2 * finrank ℂ G')] {J hE} {y : P → X} {A : secondHomology X}
   {l : Set X →₀ ℕ} {S : Set X}
 
-omit [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)] in
-/-- **Square-zero tori are orthogonal to the canonical class**, by the adjunction formula. So they
-have index `[S] · [S] - κ · [S] = 0`. -/
-theorem intersectionForm_canonicalClass_eq_zero_of_mem_squareZeroTorusImages
-    (hS : S ∈ squareZeroTorusImages J BJ) :
-    BJ (J.canonicalClass G' hE) (embeddedCurveClass J S) = 0 := by
-  rw [J.intersectionForm_canonicalClass_left G' hE,
-    ((HomologicalOrientation.mem_squareZeroTorusImages_iff G' _ hE).1 hS).2.2, neg_zero]
-
 /-- **An image with nonzero sign has index twice its number of points.** If the incidence sign of
 `S` through the points on it is nonzero, then `[S] · [S] - κ · [S]` is twice the number of the
 points on `S`. -/
@@ -249,22 +235,15 @@ omit [T2Space X] [CompactSpace X] [I.Boundaryless] [FiniteDimensional ℝ E]
   [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
   [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)] in
 /-- The components of a configuration of pairwise disjoint images through the points partition the
-points. -/
+points, by `TauCeti.sum_card_eq_card_of_mem_pointConfigurations`. -/
 private theorem sum_ncard_eq_card {s : Set (Set X)}
     (hl : l ∈ pointConfigurations Disjoint (embeddedCurveClass J)
       (fun S ↦ (toFinite {i | y i ∈ S}).toFinset) s A) :
     ∑ S ∈ l.support, {i | y i ∈ S}.ncard = Nat.card P := by
-  classical
   have := Fintype.ofFinite P
-  have hl' := mem_compatibleConfigurations.1 (pointConfigurations_subset hl)
-  have hdisj : (l.support : Set (Set X)).PairwiseDisjoint
-      fun S ↦ (toFinite {i | y i ∈ S}).toFinset := fun S hS T hT hST ↦
-    Finite.disjoint_toFinset.2 <| disjoint_left.2 fun _ hi hi' ↦
-      disjoint_left.1 (hl'.2.1 hS hT hST) hi hi'
-  rw [Finset.sum_congr rfl fun S _ ↦ ncard_eq_toFinset_card _ (toFinite {i | y i ∈ S}),
-    ← Finset.card_biUnion hdisj,
-    Finset.eq_univ_of_forall fun p ↦ Finset.mem_biUnion.2 ((mem_pointConfigurations.1 hl).2 p),
-    Finset.card_univ, Nat.card_eq_fintype_card]
+  rw [Nat.card_eq_fintype_card, ← sum_card_eq_card_of_mem_pointConfigurations
+    (fun _ _ _ _ h ↦ Finite.disjoint_toFinset.2 (h.preimage y)) hl]
+  exact Finset.sum_congr rfl fun S _ ↦ ncard_eq_toFinset_card _ (toFinite _)
 
 open Classical in
 /-- The index of the class of a configuration with nonzero weight is twice the sum of the numbers of
@@ -281,7 +260,7 @@ private theorem apply_self_sub_apply_canonicalClass_eq_sum
   refine Finset.sum_congr rfl fun S hS ↦ ?_
   split_ifs with h
   · simp [apply_self_eq_zero_of_mem_squareZeroTorusImages h,
-      intersectionForm_canonicalClass_eq_zero_of_mem_squareZeroTorusImages G' h]
+      intersectionForm_canonicalClass_eq_zero_of_mem_squareZeroTorusImages G' hE h]
   · obtain ⟨h1, h2⟩ := (mem_squareZeroTorusImages_or_of_embeddedCurveWeight_ne_zero G'
       (Finsupp.mem_support_iff.1 hS) (Finset.prod_ne_zero_iff.1 hw S hS)).resolve_left h
     rw [h2, h1]
@@ -338,7 +317,7 @@ theorem isGoodCycle_of_prod_ne_zero {P : Type*} [Fintype P] {y : P → X}
     rcases mem_squareZeroTorusImages_or_of_embeddedCurveWeight_ne_zero G'
       (Finsupp.mem_support_iff.1 hS) (Finset.prod_ne_zero_iff.1 hw S hS) with h | ⟨-, h⟩
     · simp [hy S h, apply_self_eq_zero_of_mem_squareZeroTorusImages h,
-        intersectionForm_canonicalClass_eq_zero_of_mem_squareZeroTorusImages G' h]
+        intersectionForm_canonicalClass_eq_zero_of_mem_squareZeroTorusImages G' hE h]
     · exact h.le
   · rw [apply_self_sub_apply_canonicalClass_eq_of_prod_ne_zero G' hl hw hy,
       Nat.card_eq_fintype_card]
