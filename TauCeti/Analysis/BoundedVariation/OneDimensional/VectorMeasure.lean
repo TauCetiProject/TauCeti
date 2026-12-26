@@ -60,7 +60,7 @@ theorem map_derivativeMeasure (hf : BoundedVariationOn f univ) (Ω : Opens ℝ) 
   have hemb : MeasurableEmbedding ((↑) : Ω → ℝ) := MeasurableEmbedding.subtypeVal hΩ
   -- The restriction of the classical measure to `Ω`, read on the subtype `Ω`.
   obtain ⟨ν, hν⟩ : ∃ ν : VectorMeasure Ω ℝ, ν.map ((↑) : Ω → ℝ) = hf.vectorMeasure.restrict Ω :=
-    hf.vectorMeasure.exists_map_subtypeVal_eq_restrict hΩ
+    hf.vectorMeasure.exists_map_subtypeVal_eq_restrict Ω
   have hloc : LocallyIntegrableOn f Ω volume :=
     (hf.memLp_top.locallyIntegrable le_top).locallyIntegrableOn _
   rw [← hν, ← eq_derivativeMeasure hloc fun ψ w => ?_]
