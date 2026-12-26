@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Polynomial.ScaleRoots
-public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.ChosenTamePart
 public import TauCeti.NumberTheory.MulChar.ThetaChar.MulEquiv
 public import TauCeti.NumberTheory.SecondMoment.LabelStructure
 
@@ -68,14 +68,13 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {r :
 /-- The unit `a_w` of the residue field at the chosen place `w` that names, through `T`, the tame
 part of `O` at `w`. -/
 noncomputable def namingUnit : (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ :=
-  T.thetaCharMulEquiv hT
-    (MulChar.ofUnitHom (Circle.toUnits.comp (O.chosenTamePart w)))
+  T.thetaCharMulEquiv hT (MulChar.ofUnitHom (O.chosenTameUnitChar w))
 
 /-- The naming unit names the tame part of `O` at `w`. -/
 @[simp]
 theorem thetaCharHom_namingUnit :
     T.thetaCharHom (O.namingUnit w T hT) =
-      MulChar.ofUnitHom (Circle.toUnits.comp (O.chosenTamePart w)) :=
+      MulChar.ofUnitHom (O.chosenTameUnitChar w) :=
   T.thetaCharHom_thetaCharMulEquiv _ _
 
 /-- A power of the naming unit `a_w` is `1` exactly when the same power of the tame part of `O` at
@@ -83,8 +82,9 @@ theorem thetaCharHom_namingUnit :
 theorem namingUnit_pow_eq_one_iff (x : ℕ) :
     O.namingUnit w T hT ^ x = 1 ↔ O.chosenTamePart w ^ x = 1 := by
   have hinj := T.thetaCharHom_injective hT
-  rw [← hinj.eq_iff, map_pow, map_one, thetaCharHom_namingUnit, MulChar.ofUnitHom_eq,
-    ← MulChar.mulEquivToUnitHom_symm_apply, ← map_pow, MulEquiv.map_eq_one_iff]
+  rw [← hinj.eq_iff, map_pow, map_one, thetaCharHom_namingUnit, chosenTameUnitChar_def,
+    MulChar.ofUnitHom_eq, ← MulChar.mulEquivToUnitHom_symm_apply, ← map_pow,
+    MulEquiv.map_eq_one_iff]
   simp only [MonoidHom.ext_iff, pow_apply, MonoidHom.comp_apply, one_apply]
   refine forall_congr' fun g ↦ ?_
   rw [← map_pow, map_eq_one_iff Circle.toUnits (by exact unitSphereToUnits_injective)]
