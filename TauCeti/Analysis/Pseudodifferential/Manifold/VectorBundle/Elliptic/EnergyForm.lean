@@ -463,34 +463,21 @@ theorem existsUnique_forall_sectionEnergyForm_sub_inner_eq {z : ℂ} (hz : z.im 
     exact (hC u).trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
       (add_nonneg (re_sectionEnergyForm_self_nonneg hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP
         hPnn hr u) (sq_nonneg _)))
-  have hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin
-      (ContinuousLinearMap.scalarShiftedForm
-        (V := sectionChartSobolevSpace he ψ t ρ hρ b r) J Q (-z))) := by
-    rcases hz with hz | hz
-    · exact ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_scalarShiftedForm
-        (V := sectionChartSobolevSpace he ψ t ρ hρ b r) J (q := Q) (z := -z) («ω» := 1)
-        (inv_pos.2 hC₁)
-        (im_sectionEnergyForm_self hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP hPnn hr)
-        (by simpa using hz) hcoercive
-    · exact ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_scalarShiftedForm_of_neg_lt_re
+  rcases hz with hz | hz
+  · have hsol := ContinuousLinearMap.existsUnique_forall_scalarShiftedForm_apply_eq_inner
+      (V := sectionChartSobolevSpace he ψ t ρ hρ b r) J (q := Q) (z := -z) («ω» := 1)
+      (inv_pos.2 hC₁)
+      (im_sectionEnergyForm_self hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP hPnn hr)
+      (by simpa using hz) hcoercive f
+    simpa only [inner_smul_left, map_neg, neg_mul, ← sub_eq_add_neg] using hsol
+  · have hsol :=
+      ContinuousLinearMap.existsUnique_forall_scalarShiftedForm_apply_eq_inner_of_neg_lt_re
         (V := sectionChartSobolevSpace he ψ t ρ hρ b r) J (q := Q) (z := -z) («ω» := 1)
         (inv_pos.2 hC₁) hcoercive (γ := 0)
         (fun u ↦ by simpa only [zero_mul, RCLike.re_to_complex] using
           re_sectionEnergyForm_self_nonneg hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP hPnn hr u)
-        (by simpa using hz)
-  have hshift (u v : sectionChartSobolevSpace he ψ t ρ hρ b r) :
-      ContinuousLinearMap.scalarShiftedForm
-          (V := sectionChartSobolevSpace he ψ t ρ hρ b r) J Q (-z) u v =
-        Q u v - conj z * ⟪J u, J v⟫_ℂ := by
-    rw [ContinuousLinearMap.scalarShiftedForm_apply, inner_smul_left, map_neg, neg_mul,
-      sub_eq_add_neg]
-  obtain ⟨u, hu, huniq⟩ := InnerProductSpace.existsUnique_forall_apply_eq _ hunit
-    (ContinuousLinearMap.toSesqForm J f)
-  refine ⟨u, fun v ↦ ?_, fun u' hu' ↦ huniq u' fun v ↦ ?_⟩
-  · simpa only [hshift, ContinuousLinearMap.toSesqForm_apply_coe,
-      ContinuousLinearMap.comp_apply, innerSL_apply_apply] using hu v
-  · simpa only [hshift, ContinuousLinearMap.toSesqForm_apply_coe,
-      ContinuousLinearMap.comp_apply, innerSL_apply_apply] using hu' v
+        (by simpa using hz) f
+    simpa only [inner_smul_left, map_neg, neg_mul, ← sub_eq_add_neg] using hsol
 
 end IsSectionClassicalElliptic
 

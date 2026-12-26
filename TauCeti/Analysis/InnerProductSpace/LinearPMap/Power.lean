@@ -554,23 +554,8 @@ theorem posPow_apply_eq_iff (s : ℝ≥0) (u : (A.posPow hA h s).domain) (f : H)
     A.posPow hA h s u = f ↔ (u : H) = A.negPow hA h s f :=
   ContinuousLinearMap.inverse_toPMap_top_apply_eq_iff _ (negPow_injective hpos hker s) u f
 
-/-- **The quadratic form of `A` is the square norm of `A^{1/2}`.** Every `u` in the domain of `A`
-lies in the domain of `A^{1/2}`, and `re ⟪A u, u⟫ = ‖A^{1/2} u‖²`. -/
-theorem re_inner_apply_eq_norm_posPow_half_sq (u : A.domain) :
-    ∃ hu : (u : H) ∈ (A.posPow hA h (1 / 2)).domain,
-      RCLike.re ⟪A u, (u : H)⟫_ℂ = ‖A.posPow hA h (1 / 2) ⟨u, hu⟩‖ ^ 2 := by
-  -- `u = A^{-1} (A u) = A^{-1/2} (A^{-1/2} (A u))`.
-  have hu : A.negPow hA h 1 (A u) = u := by
-    rw [negPow_one hpos, A.greenOperator_apply_apply_of_ker_eq_bot hA h hker]
-  obtain ⟨hu', hA'⟩ := posPow_apply_of_negPow_apply_eq hpos hker
-    ((negPow_half_apply_negPow_half_apply hpos 1 (A u)).trans hu)
-  refine ⟨hu', ?_⟩
-  rw [hA', ← re_inner_negPow_apply_eq_norm_sq hpos, hu, ← inner_conj_symm, RCLike.conj_re]
-
-/-- **The form of `A` through `A^{1/2}`**, the polarized form of
-`LinearPMap.re_inner_apply_eq_norm_posPow_half_sq`. Every `u` in the domain of `A` lies in the
-domain of `A^{1/2}`, and `⟪A^{1/2} f, A^{1/2} u⟫ = ⟪f, A u⟫` for every `f` in the domain of
-`A^{1/2}`. -/
+/-- **The form of `A` through `A^{1/2}`.** Every `u` in the domain of `A` lies in the domain of
+`A^{1/2}`, and `⟪A^{1/2} f, A^{1/2} u⟫ = ⟪f, A u⟫` for every `f` in the domain of `A^{1/2}`. -/
 theorem inner_posPow_half_posPow_half_eq_inner_apply (f : (A.posPow hA h (1 / 2)).domain)
     (u : A.domain) :
     ∃ hu : (u : H) ∈ (A.posPow hA h (1 / 2)).domain,
@@ -586,6 +571,17 @@ theorem inner_posPow_half_posPow_half_eq_inner_apply (f : (A.posPow hA h (1 / 2)
   exact ((isSelfAdjoint_negPow (hA := hA) (h := h) (1 / 2)).isSymmetric
     (A.posPow hA h (1 / 2) f) (A u)).symm.trans
       (congrArg (⟪·, A u⟫_ℂ) (negPow_posPow hpos hker (1 / 2) f))
+
+/-- **The quadratic form of `A` is the square norm of `A^{1/2}`**, the diagonal case of
+`LinearPMap.inner_posPow_half_posPow_half_eq_inner_apply`. Every `u` in the domain of `A`
+lies in the domain of `A^{1/2}`, and `re ⟪A u, u⟫ = ‖A^{1/2} u‖²`. -/
+theorem re_inner_apply_eq_norm_posPow_half_sq (u : A.domain) :
+    ∃ hu : (u : H) ∈ (A.posPow hA h (1 / 2)).domain,
+      RCLike.re ⟪A u, (u : H)⟫_ℂ = ‖A.posPow hA h (1 / 2) ⟨u, hu⟩‖ ^ 2 := by
+  obtain ⟨hu, _⟩ := inner_posPow_half_posPow_half_eq_inner_apply hpos hker 0 u
+  obtain ⟨_, hdiag⟩ := inner_posPow_half_posPow_half_eq_inner_apply hpos hker ⟨u, hu⟩ u
+  refine ⟨hu, ?_⟩
+  simpa only [inner_self_eq_norm_sq, inner_re_symm] using (congrArg RCLike.re hdiag).symm
 
 /-- **Norms equivalent to the graph norm of `A^s`.** If `A^{-s}`, read through a map `ι : X → H`,
 is an isomorphism `L` of `H` onto a normed space `X`, that is `ι (L f) = A^{-s} f`, then the norm
