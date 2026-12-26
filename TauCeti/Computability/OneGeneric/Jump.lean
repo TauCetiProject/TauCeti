@@ -26,7 +26,8 @@ compute the jump of `G`. Hence `G′ ≡_T G ⊕ ∅′`, the least possible val
   `G` decides whether a given program halts on a given input relative to `G`.
 * `Set.IsOneGeneric.jump_turingEquivalent`: `G′ ≡_T G ⊕ ∅′` for `1`-generic `G`; in the set degrees,
   `Set.IsOneGeneric.jump_of_eq_sup`.
-* `Set.IsOneGeneric.low`: a `1`-generic set computable from `∅′` is low.
+* `Set.IsOneGeneric.low_of_turingReducible_jump_empty`: a `1`-generic set computable from `∅′` is
+  low.
 * `Set.exists_isOneGeneric_low`: there is a low `1`-generic set.
 
 ## References
@@ -122,8 +123,8 @@ theorem jump_of_eq_sup (hG : G.IsOneGeneric) :
   exact hG.jump_turingEquivalent
 
 /-- **A `1`-generic set computable from `∅′` is low.** -/
-theorem low (hG : G.IsOneGeneric) (h : TuringReducible G.oracle (∅ : Set ℕ).jump.oracle) :
-    G.Low :=
+theorem low_of_turingReducible_jump_empty (hG : G.IsOneGeneric)
+    (h : TuringReducible G.oracle (∅ : Set ℕ).jump.oracle) : G.Low :=
   low_iff_jump_turingReducible.2 <| hG.jump_turingReducible.trans <|
     oracle_turingJoin_turingReducible_iff.2 ⟨h, .refl _⟩
 
@@ -132,6 +133,6 @@ end IsOneGeneric
 /-- **There is a low `1`-generic set.** -/
 theorem exists_isOneGeneric_low : ∃ G : Set ℕ, G.IsOneGeneric ∧ G.Low := by
   obtain ⟨G, hG, h⟩ := exists_isOneGeneric_turingReducible_jump_empty
-  exact ⟨G, hG, hG.low h⟩
+  exact ⟨G, hG, hG.low_of_turingReducible_jump_empty h⟩
 
 end Set

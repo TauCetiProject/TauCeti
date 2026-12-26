@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.SingleOracle.BitString
-import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.RE
 import TauCeti.Data.List.Infix
 

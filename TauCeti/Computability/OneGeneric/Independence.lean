@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.Computability.OneGeneric.Basic
 public import TauCeti.Computability.VeryIndependent
-import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.RE
+import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.SingleOracle.Substitution.Basic
 
 /-!
@@ -45,19 +45,6 @@ open TauCeti TauCeti.Oracle.Single
 namespace Set
 
 variable {G S T : Set ℕ}
-
-/-- One program computes `X \ S` from every set `X`, for computable `S`. -/
-private theorem exists_code_eval_eq_oracle_diff (hS : ComputablePred (· ∈ S)) :
-    ∃ d : Code, ∀ X : Set ℕ, Code.eval X.oracle d = (X \ S).oracle := by
-  classical
-  have hg : Computable fun p : ℕ => bif decide (p.unpair.1 ∈ S) then 0 else p.unpair.2 :=
-    Computable.cond (hS.decide.comp (Computable.fst.comp Computable.unpair))
-      (Computable.const 0) (Computable.snd.comp Computable.unpair)
-  obtain ⟨m, hm⟩ := Code.exists_code_of_computable hg
-  refine ⟨Code.comp m (Code.pair (Code.pair Code.left Code.right) Code.oracle), fun X => ?_⟩
-  funext n
-  rw [Code.eval_comp_pair (a := n) (b := X.indicator 1 n) (by simp) (by simp), hm]
-  by_cases hn : n ∈ S <;> simp [hn, indicator_apply]
 
 /-- The strings `σ` against which the program `e` halts at some point of `S` below `σ.length` with
 an output differing from the bit of `σ` there. The witness is the point and the number of steps. -/
@@ -97,7 +84,7 @@ theorem not_inter_turingReducible_diff (hG : G.IsOneGeneric) (hS : ComputablePre
   classical
   intro hred
   obtain ⟨c, hc⟩ := Code.turingReducible_iff_exists_code.1 hred
-  obtain ⟨d, hd⟩ := exists_code_eval_eq_oracle_diff hS
+  obtain ⟨d, hd⟩ := Code.exists_code_eval_eq_oracle_diff hS
   -- the program `c.subst d` computes `G ∩ S` from every set agreeing with `G` outside `S`
   have heval : ∀ Y : Set ℕ, Y \ S = G \ S → Code.eval Y.oracle (c.subst d) = (G ∩ S).oracle :=
     fun Y hY => by rw [Code.eval_subst, hd, hY, hc]
@@ -123,9 +110,9 @@ theorem not_inter_turingReducible_diff (hG : G.IsOneGeneric) (hS : ComputablePre
       by_cases hxG : x ∈ G <;> simp [Y, mem_symmDiff, hxG, hxS]
   refine hne ?_
   have hout := Code.mem_eval_oracle_of_evaln_bitAnswers hσ hrun
-  rw [heval G rfl, mem_oracle_iff] at hout
-  rw [← Code.setAnswers_eq_bitAnswers_of_extendsBits hσ hxσ, Code.setAnswers_apply]
-  by_cases hxG : x ∈ G <;> simp_all
+  rw [heval G rfl, oracle_apply, Part.mem_some_iff] at hout
+  rw [← Code.setAnswers_eq_bitAnswers_of_extendsBits hσ hxσ, Code.setAnswers_apply, hout]
+  by_cases hxG : x ∈ G <;> simp [hxG, hxS]
 
 /-- For disjoint computable sets `S` and `T`, with `S` infinite, the part of a `1`-generic set
 inside `S` is not computable from its part inside `T`. -/

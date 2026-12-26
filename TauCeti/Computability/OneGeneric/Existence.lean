@@ -28,8 +28,8 @@ also satisfy the requirements met by the steps `ext n`, such as avoiding a cone 
 ## Main results
 
 * `Set.exists_isOneGeneric_turingReducible_of_prefix`: an oracle `g` computing `∅′`, and
-  computing a sequence of extension steps `ext n`, computes a `1`-generic set to whose initial
-  segments every step has been applied.
+  computing a sequence of extension steps `ext n`, computes a `1`-generic set `G`
+  such that, for each `n`, `G` extends `ext n σ` for some string `σ`.
 * `Set.exists_isOneGeneric_turingReducible_jump_empty`: there is a `1`-generic set Turing reducible
   to `∅′`.
 
