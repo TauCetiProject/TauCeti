@@ -66,28 +66,25 @@ section Coefficients
 
 variable [NormedCommRing K] [CompleteSpace K] [IsUltrametricDist K]
   [NormedCommRing L] [CompleteSpace L] [IsUltrametricDist L]
-  (f : K →+* L) [RingHomIsometric f]
+  (f : K →+* L)
 
-/-- The fourth analytic Tate coefficient commutes with an isometric ring homomorphism. -/
-theorem map_tateCurveA₄ (q : K) (hq : ‖q‖ < 1) :
-    f (tateCurveA₄ q hq) =
-      tateCurveA₄ (f q) (by rwa [RingHomIsometric.norm_map]) := by
-  rw [tateCurveA₄_eq, tateCurveA₄_eq, map_mul, map_neg,
-    map_divisorSumAt f (RingHom.isometry f).continuous 3 q hq]
+/-- The fourth analytic Tate coefficient commutes with a continuous ring homomorphism which preserves the
+condition on the parameter. -/
+theorem map_tateCurveA₄ (hf : Continuous f) (q : K) (hq : ‖q‖ < 1) (hq' : ‖f q‖ < 1) :
+    f (tateCurveA₄ q hq) = tateCurveA₄ (f q) hq' := by
+  rw [tateCurveA₄_eq, tateCurveA₄_eq, map_mul, map_neg, map_divisorSumAt f hf 3 q hq]
   simp only [map_ofNat]
 
-/-- The sixth analytic Tate coefficient commutes with an isometric ring homomorphism. -/
-theorem map_tateCurveA₆ (q : K) (hq : ‖q‖ < 1) :
-    f (tateCurveA₆ q hq) =
-      tateCurveA₆ (f q) (by rwa [RingHomIsometric.norm_map]) := by
+/-- The sixth analytic Tate coefficient commutes with a continuous ring homomorphism which preserves the
+condition on the parameter. -/
+theorem map_tateCurveA₆ (hf : Continuous f) (q : K) (hq : ‖q‖ < 1) (hq' : ‖f q‖ < 1) :
+    f (tateCurveA₆ q hq) = tateCurveA₆ (f q) hq' := by
   rw [tateCurveA₆_def, tateCurveA₆_def,
-    Summable.map_tsum (summable_intCast_mul_pow (fun n ↦ coeff n tateCurve.a₆) hq) f
-      (RingHom.isometry f).continuous]
+    Summable.map_tsum (summable_intCast_mul_pow (fun n ↦ coeff n tateCurve.a₆) hq) f hf]
   apply tsum_congr
   intro n
   simp
 
-omit [RingHomIsometric f] in
 /-- The specialized Tate equation commutes with a continuous ring homomorphism which preserves the
 condition on the parameter. -/
 theorem map_tateCurveAt_of_continuous (hf : Continuous f) (q : Kˣ) (hq : ‖(q : K)‖ < 1)
@@ -101,7 +98,7 @@ theorem map_tateCurveAt_of_continuous (hf : Continuous f) (q : Kˣ) (hq : ‖(q 
   simp
 
 /-- The specialized Tate equation commutes with an isometric ring homomorphism. -/
-theorem map_tateCurveAt (q : Kˣ) (hq : ‖(q : K)‖ < 1) :
+theorem map_tateCurveAt [RingHomIsometric f] (q : Kˣ) (hq : ‖(q : K)‖ < 1) :
     (tateCurveAt q hq).map f =
       tateCurveAt (Units.map f q) (by simpa using hq) :=
   map_tateCurveAt_of_continuous f (RingHom.isometry f).continuous q hq _

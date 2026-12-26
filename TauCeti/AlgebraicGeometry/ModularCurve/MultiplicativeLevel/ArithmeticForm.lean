@@ -120,10 +120,8 @@ private theorem orderTop_apply_le_orderTop_smul_apply {L : Type u} [Field L] [Al
   have h (A : CommAlgCat.{u} K) (Y : MuMarkedWeierstrassCurve A N) :
       (a • f) A Y = algebraMap K A a * f A Y := by
     rw [Pi.smul_apply, Pi.smul_apply, Algebra.smul_def]
-  rw [h]
-  refine (le_add_of_nonneg_left ?_).trans HahnSeries.orderTop_add_le_mul
-  rw [algebraMap_eq_C_comp, RingHom.comp_apply]
-  exact HahnSeries.zero_le_orderTop_single le_rfl _
+  rw [h, laurentSeries_algebraMap_mul_eq_smul]
+  exact HahnSeries.orderTop_le_orderTop_smul a _
 
 variable (K N) in
 /-- The `K`-module of arithmetic modular forms of weight `k`. -/
@@ -139,6 +137,15 @@ def arithmeticForms (k : ℤ) :
 
 @[simp]
 theorem mem_arithmeticForms : f ∈ arithmeticForms K N k ↔ IsArithmeticForm k f := Iff.rfl
+
+instance : SetLike.GradedMonoid (arithmeticForms K N) where
+  one_mem := .one
+  mul_mem _ _ _ _ := .mul
+
+/-- Arithmetic modular forms form a submodule of the weak arithmetic modular forms. -/
+theorem arithmeticForms_le_weakArithmeticForms :
+    arithmeticForms K N k ≤ weakArithmeticForms K N k := fun _ hf ↦
+  mem_weakArithmeticForms.mpr hf.toIsWeakArithmeticForm
 
 variable (K N) in
 /-- The `K`-module of arithmetic cusp forms of weight `k`. -/

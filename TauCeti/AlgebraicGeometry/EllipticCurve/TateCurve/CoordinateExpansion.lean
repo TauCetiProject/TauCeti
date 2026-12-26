@@ -10,7 +10,7 @@ import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
-# Expansions of the Tate coordinates of `ε q^(c / M)`
+# Expansions of the Tate coordinates of `ε q ^ (c / M)`
 
 Let `K` be a field, `ε ∈ Kˣ`, and `M ≥ 1`. In a complete normed field `L` which contains `K`, take
 `w` with `0 < ‖w‖ < 1` and `q = w ^ M`, and suppose that `ε` has norm one in `L`. The point with
@@ -187,18 +187,17 @@ private theorem hasExpansion_coordinate (ε : Kˣ) {M c : ℕ} (hc : c < M) {a a
   · refine (hasExpansion_tsum ε 1 (r := M + c) (by omega) m ha hR hM).congr
       fun L _ _ φ w _ _ ↦ tsum_congr fun n ↦ ?_
     rw [zpow_one]
-    ring_nf
+    congr 1
+    ring
   · refine (hasExpansion_tsum ε (-1) (r := M - c) (by omega) m' ha' hR' hM).congr
       fun L _ _ φ w _ _ ↦ tsum_congr fun n ↦ ?_
     have hw : (w : L) ^ c ≠ 0 := pow_ne_zero _ w.ne_zero
     have hε : φ ε ≠ 0 := (map_ne_zero φ).mpr ε.ne_zero
     rw [zpow_neg_one, Units.val_inv_eq_inv_val, map_inv₀]
+    have he : M * n + (M - c) + c = M * (n + 1) := by rw [mul_add, mul_one]; omega
+    rw [← pow_mul, ← he, pow_add _ _ c]
     congr 1
     field_simp
-    rw [← pow_add, ← pow_mul]
-    congr 1
-    rw [mul_add, mul_one]
-    omega
 
 /-- The divisor sum `s₁(q)` has an expansion in `w`, where `q = w ^ M`. -/
 private theorem hasExpansion_divisorSumAt (ε : Kˣ) {M : ℕ} (hM : M ≠ 0) :
@@ -217,16 +216,19 @@ private theorem exists_hasSum_of_natCast {ε : Kˣ} {M : ℕ} (hM : M ≠ 0)
     (h : ∀ c < M, HasExpansion ε fun L _ _ φ w ↦
       T L (w ^ M) (Units.map (φ : K →* L) ε * w ^ c)) (c : ℤ) :
     HasExpansion ε fun L _ _ φ w ↦ T L (w ^ M) (Units.map (φ : K →* L) ε * w ^ c) := by
-  have hM' : (0 : ℤ) < M := by exact_mod_cast Nat.pos_of_ne_zero hM
-  refine (h (c % M).toNat (by have := Int.emod_lt_of_pos c hM'; omega)).congr
-    fun L _ _ φ w _ _ ↦ ?_
-  rw [← hT L (w ^ M) _ (-(c / M))]
+  obtain ⟨m, r, hr, rfl⟩ : ∃ (m : ℤ) (r : ℕ), r < M ∧ c = m * M + r := by
+    have hM' : (0 : ℤ) < M := by exact_mod_cast Nat.pos_of_ne_zero hM
+    have h₀ := Int.emod_nonneg c hM'.ne'
+    have h₁ := Int.emod_lt_of_pos c hM'
+    refine ⟨c / M, (c % M).toNat, by omega, ?_⟩
+    rw [Int.toNat_of_nonneg h₀, Int.ediv_mul_add_emod]
+  refine (h r hr).congr fun L _ _ φ w _ _ ↦ ?_
+  rw [← hT L (w ^ M) (_ * w ^ r) m]
   congr 1
-  rw [← zpow_natCast w (c % M).toNat, Int.toNat_of_nonneg (Int.emod_nonneg c hM'.ne'),
-    mul_left_comm, ← zpow_natCast, ← zpow_mul, ← zpow_add, Int.emod_def]
-  ring_nf
+  rw [zpow_add, zpow_mul', zpow_natCast, zpow_natCast]
+  exact mul_left_comm _ _ _
 
-/-- **The expansion of the first Tate coordinate of a torsion point.** Let `ε ∈ Kˣ`, `M ∈ ℕ` and
+/-- **The expansion of the first Tate coordinate.** Let `ε ∈ Kˣ`, `M ∈ ℕ` and
 `c ∈ ℤ`. There is a power series over `K` which, in every complete normed field `L` over `K` in
 which `ε` has norm one, and for every `w ∈ Lˣ` with `‖w‖ < 1`, sums to the first Tate coordinate
 of the parameter `ε w ^ c` for `q = w ^ M`. The case `M = 0` is degenerate, with sum `0`. -/
@@ -246,7 +248,7 @@ theorem exists_hasSum_tateUniformizationX_pow (ε : Kˣ) (M : ℕ) (c : ℤ) :
   rw [tateUniformizationX_eq_tsum_nat _ (by simpa using pow_lt_one₀ (norm_nonneg _) hw hM)]
   simp [sub_eq_add_neg, map_ofNat φ 2]
 
-/-- **The expansion of the second Tate coordinate of a torsion point.** Let `ε ∈ Kˣ`, `M ∈ ℕ` and
+/-- **The expansion of the second Tate coordinate.** Let `ε ∈ Kˣ`, `M ∈ ℕ` and
 `c ∈ ℤ`. There is a power series over `K` which, in every complete normed field `L` over `K` in
 which `ε` has norm one, and for every `w ∈ Lˣ` with `‖w‖ < 1`, sums to the second Tate coordinate
 of the parameter `ε w ^ c` for `q = w ^ M`. The case `M = 0` is degenerate, with sum `0`. -/

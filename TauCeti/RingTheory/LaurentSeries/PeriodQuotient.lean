@@ -16,6 +16,9 @@ For a domain `R`, if the order of the period is coprime to `n`, every class kill
 `R⸨X⸩ˣ / q^ℤ` has a unique representative among the constant `n`-th roots of unity. This applies
 to every positive index for a uniformizer. Constant units inject whenever the period has nonzero
 order, and more generally whenever the period is trivial or nonconstant.
+
+For the period `X ^ M`, a monomial `a X ^ n` is trivial in the quotient exactly when `a = 1` and
+`M ∣ n`, and injective maps of coefficients preserve the orders of classes.
 -/
 
 public section
@@ -107,3 +110,42 @@ theorem pow_eq_one_iff_existsUnique_rootsOfUnity_periodQuotientConstants_eq
     rw [← map_pow, (mem_rootsOfUnity _ _).mp ζ.property, map_one]
 
 end Units
+
+namespace TauCeti.LaurentSeries
+
+variable {R S : Type*} [CommSemiring R] [CommSemiring S]
+
+/-- A monomial `a X ^ n` is a power of `X ^ M` exactly when `a = 1` and `M ∣ n`. -/
+theorem map_algebraMap_mul_unitX_zpow_mem_zpowers_iff [Nontrivial R] {M : ℕ} {a : Rˣ} {n : ℤ} :
+    Units.map (algebraMap R R⸨X⸩ : R →* R⸨X⸩) a * unitX ^ n ∈
+      Subgroup.zpowers (unitX ^ M : R⸨X⸩ˣ) ↔ a = 1 ∧ (M : ℤ) ∣ n := by
+  rw [Subgroup.mem_zpowers_iff]
+  constructor
+  · rintro ⟨k, hk⟩
+    replace hk : HahnSeries.single (M * k : ℤ) (1 : R) = HahnSeries.single n (a : R) := by
+      simpa [← zpow_natCast, ← zpow_mul, algebraMap_eq_C, -Units.val_zpow_eq_zpow_val]
+        using congrArg Units.val hk
+    have hn : (M : ℤ) * k = n := by
+      by_contra hne
+      have := congrArg (fun f ↦ HahnSeries.coeff f (M * k)) hk
+      simp [HahnSeries.coeff_single_of_ne hne] at this
+    subst hn
+    exact ⟨Units.ext (HahnSeries.single_injective _ hk).symm, dvd_mul_right _ _⟩
+  · rintro ⟨rfl, k, rfl⟩
+    exact ⟨k, by rw [map_one, one_mul, ← zpow_natCast, ← zpow_mul]⟩
+
+/-- An injective map of coefficients preserves orders modulo the powers of `X ^ M`. -/
+theorem orderOf_mk_map_mapRingHom {σ : R →+* S} (hσ : Function.Injective σ) (M : ℕ)
+    (u : R⸨X⸩ˣ) :
+    orderOf (QuotientGroup.mk
+      (Units.map ((HahnSeries.mapRingHom σ : R⸨X⸩ →+* S⸨X⸩) : R⸨X⸩ →* S⸨X⸩) u) :
+        S⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : S⸨X⸩ˣ)) =
+      orderOf (u : R⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : R⸨X⸩ˣ)) := by
+  have hX : Units.map ((HahnSeries.mapRingHom σ : R⸨X⸩ →+* S⸨X⸩) : R⸨X⸩ →* S⸨X⸩)
+      (unitX ^ M) = unitX ^ M := by rw [map_pow, map_mapRingHom_unitX]
+  refine orderOf_eq_orderOf_iff.mpr fun n ↦ ?_
+  rw [← QuotientGroup.mk_pow, ← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff,
+    QuotientGroup.eq_one_iff, ← hX, ← map_pow, ← MonoidHom.map_zpowers]
+  exact Subgroup.mem_map_iff_mem (Units.map_injective (HahnSeries.mapRingHom_injective hσ))
+
+end TauCeti.LaurentSeries

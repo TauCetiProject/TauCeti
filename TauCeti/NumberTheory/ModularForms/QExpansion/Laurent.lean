@@ -18,6 +18,7 @@ import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.Order
+import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.RingTheory.LaurentSeries.Basic
 
@@ -683,14 +684,8 @@ theorem isBoundedAtImInfty_iff_orderTop_laurentQExpansion_nonneg (hh : 0 < h)
   refine ⟨fun hbdd ↦ ?_, fun h0 ↦
     (tendsto_laurentQExpansion_coeff_zero hh hfper hf h0).isBigO_one ℝ⟩
   rw [orderTop_laurentQExpansion hf]
-  by_contra! hneg
-  have hq : Tendsto (fun τ : ℍ ↦ 𝕢 h τ) atImInfty (𝓝[≠] 0) :=
-    tendsto_nhdsWithin_iff.mpr
-      ⟨qParam_tendsto_atImInfty hh, .of_forall fun τ ↦ Periodic.qParam_ne_zero _⟩
-  have hinf := ((tendsto_cobounded_of_meromorphicOrderAt_neg hneg).comp hq).congr fun τ ↦
-    eq_cuspFunction τ hh.ne' hfper
-  exact not_isBoundedUnder_of_tendsto_atTop (tendsto_norm_cobounded_atTop.comp hinf)
-    ((Asymptotics.isBigO_one_iff ℝ).mp hbdd)
+  exact (Periodic.boundedAtFilter_cuspFunction hh
+    (hbdd.comp_tendsto tendsto_comap_im_ofComplex)).meromorphicOrderAt_nonneg
 
 /-- **Vanishing at `i∞`.** A periodic function whose cusp function is meromorphic at `0` tends to
 `0` at `i∞` exactly when its Laurent `q`-expansion has only positive powers. -/

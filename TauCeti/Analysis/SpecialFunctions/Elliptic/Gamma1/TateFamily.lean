@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.TateCur
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Moduli
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.TateUniformization
 public import TauCeti.NumberTheory.ModularForms.QExpansion.CuspAlgebra
-import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Torsion.Expansion
+import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.CoordinateExpansion
 import TauCeti.RingTheory.PowerSeries.Expand
 
 /-!

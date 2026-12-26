@@ -68,11 +68,12 @@ theorem divisorSumAt_def (k : ℕ) (q : K) :
     divisorSumAt k q = ∑' n : ℕ, (((σ k n : ℕ) : ℤ) : K) * q ^ n := by
   simp only [divisorSumAt]
 
-/-- At `q = 1` the divisor-sum series diverges in every normed field, so its value is `0` by the
-convention on divergent sums. -/
+/-- At `q = 1` the divisor-sum series diverges in every nontrivial normed ring, so its value is `0`
+by the convention on divergent sums. -/
 @[simp]
-theorem divisorSumAt_apply_one {F : Type*} [NormedField F] (k : ℕ) :
+theorem divisorSumAt_apply_one {F : Type*} [NormedRing F] (k : ℕ) :
     divisorSumAt k (1 : F) = 0 := by
+  nontriviality F
   rw [divisorSumAt_def]
   refine tsum_eq_zero_of_not_summable fun h ↦ ?_
   -- along the powers of `2` the terms are the partial sums of a geometric series
