@@ -91,7 +91,7 @@ variable {V : Type*} {G : SimpleGraph V}
 /-- Two finite cliques joined by a perfect matching with each matching edge subdivided once
 form a line graph of a bipartite graph. For three vertices in each clique this is the
 nine-vertex even prism. The second coordinate labels the position along a rung. -/
-public theorem isLineGraphOfBipartite_of_subdividedMatching {ι : Type*} [Finite ι]
+public theorem isLineGraphOfBipartite_of_adj_iff {ι : Type*} [Finite ι]
     (e : ι × Fin 3 ≃ V)
     (h : ∀ i j k l, G.Adj (e (i, k)) (e (j, l)) ↔
       (i = j ∧ (pathGraph 3).Adj k l) ∨ (i ≠ j ∧ k = l ∧ k ≠ 1)) :

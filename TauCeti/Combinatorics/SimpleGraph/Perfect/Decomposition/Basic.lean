@@ -121,7 +121,7 @@ open TauCeti
 /-- Deleting any vertex from the line graph of `K₃,₃` gives a double split graph.
 This exhibits the overlap of the basic classes, since the graph and its complement are
 also induced subgraphs of the self-complementary line graph of `K₃,₃`. -/
-theorem isDoubleSplit_induce_compl_singleton_lineGraph_completeBipartiteGraph
+theorem isDoubleSplit_induce_compl_singleton_lineGraph_completeBipartiteGraph_fin_three
     (v : (completeBipartiteGraph (Fin 3) (Fin 3)).edgeSet) :
     ((completeBipartiteGraph (Fin 3) (Fin 3)).lineGraph.induce {v}ᶜ).IsDoubleSplit := by
   let R := completeGraph (Fin 3) □ completeGraph (Fin 3)
@@ -132,11 +132,8 @@ theorem isDoubleSplit_induce_compl_singleton_lineGraph_completeBipartiteGraph
       intro x y
       simp [R]⟩
   have hp : (p.trans e) (0, 0) = v := by simp [p]
-  have hi := Embedding.isoInduceImage (p.trans e).toRelEmbedding {(0, 0)}ᶜ
-  have him : (p.trans e).toRelEmbedding '' {(0, 0)}ᶜ = {v}ᶜ := by
-    rw [RelIso.coe_toRelEmbedding, Set.image_compl_eq (p.trans e).bijective,
-      Set.image_singleton, hp]
-  rw [← him, ← hi.isDoubleSplit_iff]
+  let hi := Iso.induce (p.trans e) ((Set.bijOn_singleton.mpr hp).compl (p.trans e).bijective)
+  rw [← hi.isDoubleSplit_iff]
   -- The first row and column give the two matched pairs. The diagonals of the
   -- remaining two-by-two square give the two nonadjacent pairs.
   let bit : Bool → Fin 3 := fun b ↦ if b then 2 else 1
