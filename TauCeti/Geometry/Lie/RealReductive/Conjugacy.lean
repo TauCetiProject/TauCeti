@@ -22,7 +22,7 @@ import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Restrict
 
 Two Cartan involutions are conjugate under the identity component exactly when the
 negative eigenspaces of their differentials meet the Lie algebra centre in the same
-subspace. The conjugator in `exists_conj_lieExp_mul_lieExp_of_cartanP_inf_center_eq`
+subspace. The conjugator in `exists_conj_lieExp_mul_lieExp_of_cartanP_inf_center_le`
 also identifies the two fixed subgroups and the two negative eigenspaces.
 
 On the derived algebra we use `LieEquiv.IsCartanInvolution.exists_conj_normedExp_ad_eq`
@@ -35,8 +35,8 @@ component. On the fixed subgroup of the first, the discrepancy has a logarithm i
 split centre. This logarithm is a cocycle trivial on the identity component, hence a
 coboundary by `groupCohomology.IsCocycle₁.isCoboundary₁_of_restrict_of_finiteIndex`.
 
-In particular, if the Lie algebra is semisimple, a single polar exponential
-conjugates the involutions on the whole group.
+The two exponents commute, so their sum gives a single polar exponential.
+For semisimple Lie algebras the split central parts are automatically zero.
 -/
 
 public section
@@ -140,9 +140,9 @@ private theorem exists_coboundary_on_fixedSubgroup (hd : C.differential = D.diff
     have hcomm : ⁅Ad (I := I) (k : G) (F l), F k⁆ = 0 :=
       (LieModule.mem_maxTrivSubmodule ℝ _ _ _).mp (hV k).2 _
     have ha : (k • f l).val = Ad (I := I) (k : G) (F l) := rfl
-    rw [hF, Submodule.coe_add, ha, lieExp_add_of_lie_eq_zero hcomm,
-      (commute_lieExp_of_lie_eq_zero hcomm).eq,
-      ← conj_lieExp, hF, hF, Subgroup.coe_mul, map_mul]
+    rw [Submodule.coe_add, ha, lieExp_add_of_lie_eq_zero hcomm,
+      (commute_lieExp_of_lie_eq_zero hcomm).eq]
+    simp only [f, ← conj_lieExp, hF, Subgroup.coe_mul, map_mul]
     group
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   have := isCompact_iff_compactSpace.mp C.isCompact_fixedSubgroup
@@ -195,10 +195,8 @@ theorem exists_conj_lieExp_of_differential_eq (hd : C.differential = D.different
       simp [mul_assoc]
     _ = D.θ x := by
       obtain ⟨p, rfl⟩ := C.cartanHomeomorph.surjective x
-      rw [cartanHomeomorph_apply, map_mul, map_mul, C.mem_fixedSubgroup.mp p.1.property,
-        hk, θ_lieExp, θ_lieExp, ← hd]
-      simp only [mul_assoc,
-        (commute_lieExp_of_lie_eq_zero (hcomm _)).eq]
+      simp only [cartanHomeomorph_apply, map_mul, C.mem_fixedSubgroup.mp p.1.property,
+        hk, θ_lieExp, ← hd, mul_assoc, (commute_lieExp_of_lie_eq_zero (hcomm _)).eq]
 
 omit [T2Space G] in
 /-- A central vector fixed by one Cartan differential is fixed by every Cartan
@@ -238,18 +236,17 @@ theorem differential_eq_self_of_mem_center_of_fixed (D : CartanInvolution I G)
   exact (sub_eq_zero.mp (congrArg Subtype.val hY)).symm
 
 omit [T2Space G] in
-/-- Equality of the split central parts determines the entire action of the
-Cartan differential on the centre. -/
-theorem centerCongr_differential_eq_of_cartanP_inf_center_eq
-    (hz : C.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule =
+/-- Inclusion of the split central parts forces the two Cartan differentials
+to agree on the entire centre. -/
+theorem centerCongr_differential_eq_of_cartanP_inf_center_le
+    (hz : C.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule ≤
       D.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule) :
     C.differential.centerCongr = D.differential.centerCongr := by
   refine LieEquiv.ext fun X ↦ Subtype.ext ?_
   rw [LieEquiv.coe_centerCongr, LieEquiv.coe_centerCongr]
   have hp : X.val - C.differential X ∈ D.differential.cartanP ⊓
       (center ℝ (LeftInvariantDerivation I G)).toSubmodule := by
-    rw [← hz]
-    exact ⟨LieEquiv.sub_apply_mem_cartanP C.involutive_differential _,
+    exact hz ⟨LieEquiv.sub_apply_mem_cartanP C.involutive_differential _,
       sub_mem X.property (C.differential.apply_mem_center_iff.mpr X.property)⟩
   have hm := LieEquiv.mem_cartanP.mp hp.1
   have hplus := differential_eq_self_of_mem_center_of_fixed (C := C) D
@@ -264,7 +261,7 @@ theorem centerCongr_differential_eq_of_cartanP_inf_center_eq
     _ = (2 : ℝ) • D.differential X := by rw [← hplus, ← hm]; module
 
 private theorem exists_conj_differential_eq
-    (hz : C.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule =
+    (hz : C.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule ≤
       D.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule) :
     ∃ X ∈ C.differential.cartanP, (C.conj (lieExp X)).differential = D.differential := by
   have := topologicalGroup_of_lieGroup (G := G) I ∞
@@ -279,31 +276,21 @@ private theorem exists_conj_differential_eq
     (g := lieExp X.val) (lieExp_mem_connectedComponent_one _) rfl
   have hderived : (C.conj (lieExp X.val)).differential.derivedSeriesCongr 1 =
       D.differential.derivedSeriesCongr 1 := by
-    have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-      finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-    have hAd : (Ad (I := I) (lieExp X.val)).derivedSeriesCongr 1 =
-        (LieDerivation.ad ℝ _ X).normedExp := by
-      refine LieEquiv.ext fun Y ↦ Subtype.ext ?_
-      rw [LieEquiv.coe_derivedSeriesCongr, LeftInvariantDerivation.Ad_lieExp_eq_normedExp]
-      exact ((LieDerivation.ad ℝ _ X).linearMap_normedExp_apply
-        (D' := LieDerivation.ad ℝ _ X.val)
-        (derivedSeries ℝ (LeftInvariantDerivation I G) 1).toSubmodule.subtype
-        (fun _ ↦ rfl) Y).symm
-    rw [conj_differential, ← he, ← hAd]
+    rw [conj_differential, ← he, ← LeftInvariantDerivation.derivedSeriesCongr_Ad_lieExp X]
     refine LieEquiv.ext fun Y ↦ Subtype.ext ?_
     simp only [LieEquiv.conj_apply, LieEquiv.coe_derivedSeriesCongr,
       LieEquiv.derivedSeriesCongr_symm]
   exact ((C.conj (lieExp X.val)).differential.eq_ofIsCompl_centerCongr_derivedSeriesCongr
     C.isCompl_center_derivedSeries).trans (by
-      rw [hderived, centerCongr_differential_eq_of_cartanP_inf_center_eq (hcenter.trans hz),
+      rw [hderived, centerCongr_differential_eq_of_cartanP_inf_center_le (hcenter.le.trans hz),
         ← D.differential.eq_ofIsCompl_centerCongr_derivedSeriesCongr
           C.isCompl_center_derivedSeries])
 
-/-- **Conjugacy of Cartan involutions with equal split centre.** The conjugator
-is a product of a polar exponential and an exponential in the split centre.
+/-- **Conjugacy of Cartan involutions under inclusion of split central parts.**
+The conjugator is a product of a polar exponential and an exponential in the split centre.
 This compares the involutions, without requiring equality of the chosen covers. -/
-theorem exists_conj_lieExp_mul_lieExp_of_cartanP_inf_center_eq
-    (hz : C.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule =
+theorem exists_conj_lieExp_mul_lieExp_of_cartanP_inf_center_le
+    (hz : C.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule ≤
       D.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule) :
     ∃ X ∈ C.differential.cartanP,
       ∃ Z ∈ C.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule,
@@ -328,6 +315,17 @@ theorem exists_conj_lieExp_mul_lieExp_of_cartanP_inf_center_eq
       congrArg (fun θ : G ≃ₜ* G ↦ θ.lieEquiv I I) hθ.symm
     rw [hd, conj_differential, LieEquiv.cartanP_conj]
 
+/-- Under inclusion of the split central parts, a single polar exponential conjugates
+the involutions. The central correction commutes with the first exponent. -/
+theorem exists_conj_lieExp_of_cartanP_inf_center_le
+    (hz : C.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule ≤
+      D.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule) :
+    ∃ X ∈ C.differential.cartanP, (C.conj (lieExp X)).θ = D.θ := by
+  obtain ⟨X, hX, Z, hZ, h, -⟩ := exists_conj_lieExp_mul_lieExp_of_cartanP_inf_center_le hz
+  refine ⟨X + Z, add_mem hX hZ.1, ?_⟩
+  rw [lieExp_add_of_lie_eq_zero ((LieModule.mem_maxTrivSubmodule ℝ _ _ _).mp hZ.2 X)]
+  exact h
+
 variable (C D) in
 omit [T2Space G] in
 /-- Two Cartan involutions are conjugate under the identity component exactly when
@@ -341,21 +339,15 @@ theorem exists_conj_iff_cartanP_inf_center_eq [IsTopologicalGroup G] :
     exact (C.cartanP_inf_center_eq_of_conj hg h.symm).symm
   · intro hz
     have := I.t2Space_of_lieGroup (G := G) ∞
-    obtain ⟨X, -, Z, -, h, -⟩ := exists_conj_lieExp_mul_lieExp_of_cartanP_inf_center_eq hz
-    exact ⟨_, Subgroup.mul_mem _ (lieExp_mem_connectedComponent_one X)
-      (lieExp_mem_connectedComponent_one Z), h⟩
+    obtain ⟨X, -, h⟩ := exists_conj_lieExp_of_cartanP_inf_center_le hz.le
+    exact ⟨_, lieExp_mem_connectedComponent_one X, h⟩
 
 variable (C D) in
 /-- For a group with semisimple Lie algebra a single polar exponential conjugates the
 two involutions, even if the group is disconnected. -/
 theorem exists_conj_lieExp_of_isSemisimple
     [LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation I G)] :
-    ∃ X ∈ C.differential.cartanP, (C.conj (lieExp X)).θ = D.θ := by
-  obtain ⟨X, hX, Z, hZ, h, -⟩ := exists_conj_lieExp_mul_lieExp_of_cartanP_inf_center_eq
-    (C := C) (D := D) (by simp [LieAlgebra.center_eq_bot])
-  have h0 : Z = 0 := by
-    have hz : Z ∈ center ℝ (LeftInvariantDerivation I G) := hZ.2
-    simpa [LieAlgebra.center_eq_bot] using hz
-  exact ⟨X, hX, by simpa only [h0, lieExp_zero, mul_one] using h⟩
+    ∃ X ∈ C.differential.cartanP, (C.conj (lieExp X)).θ = D.θ :=
+  exists_conj_lieExp_of_cartanP_inf_center_le (by simp [LieAlgebra.center_eq_bot])
 
 end TauCeti.Lie.CartanInvolution

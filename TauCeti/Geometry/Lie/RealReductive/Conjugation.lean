@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Cartan.Closed.Conjugation
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
-import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
+import TauCeti.Geometry.Lie.Adjoint.LieMap
 import TauCeti.Geometry.Lie.Subgroup.Center
 
 /-!
@@ -149,13 +149,7 @@ variable [FiniteDimensional ℝ E]
 theorem conj_differential (g : G) :
     (C.conj g).differential = (Ad (I := I) g).conj C.differential := by
   have := topologicalGroup_of_lieGroup (G := G) I ∞
-  have := I.t2Space_of_lieGroup (G := G) ∞
-  rw [conj, congr_differential]
-  suffices (ContinuousAut.conj g).lieEquiv I I = Ad (I := I) g by rw [this]
-  refine LieEquiv.ext fun X ↦ ?_
-  rw [ContinuousMulEquiv.lieEquiv_apply]
-  exact ContinuousMonoidHom.lieMap_apply_eq_of_lieExp _
-    (Ad (I := I) g).toLinearEquiv.toLinearMap (fun Y ↦ by simp) X
+  rw [conj, congr_differential, ContinuousAut.lieEquiv_conj]
 
 /-- Involutions conjugate by an element of the identity component have the same
 split central part. Only the involutions are compared, independently of their covers. -/

@@ -113,6 +113,21 @@ private theorem normedExp_apply (D : LieDerivation 𝕜 L L) (x : L) :
   have : CompleteSpace L := FiniteDimensional.completeSpace 𝕜 L
   (LinearMap.toContinuousLinearMap (D : L →ₗ[𝕜] L)).expEquiv_apply x
 
+/-- A linear map intertwining a derivation with a bounded operator on a Banach space
+also intertwines their exponentials. -/
+theorem linearMap_normedExp_apply_eq_exp (D : LieDerivation 𝕜 L L) {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E] (f : L →ₗ[𝕜] E)
+    {A : E →L[𝕜] E} (h : ∀ x, A (f x) = f (D x)) (x : L) :
+    f (D.normedExp x) = NormedSpace.exp A (f x) := by
+  let _ := auxNormedAddCommGroup 𝕜 L
+  let _ := auxNormedSpace 𝕜 L
+  have : CompleteSpace L := FiniteDimensional.completeSpace 𝕜 L
+  rw [D.normedExp_apply x]
+  exact DFunLike.congr_fun (ContinuousLinearMap.comp_exp_of_comp_eq
+    (LinearMap.toContinuousLinearMap f)
+    (A := LinearMap.toContinuousLinearMap (D : L →ₗ[𝕜] L)) (B := A)
+    (ContinuousLinearMap.ext fun y ↦ (h y).symm)) x
+
 /-- **`D.normedExp` is the operator exponential of `D`**, for every norm: if a linear equivalence
 `e` of `L` with a normed space `E` intertwines `D` with the operator `A` of `E`, then it intertwines
 `D.normedExp` with `exp A`. For `E = L` with some norm and `e` the identity, `D.normedExp` is the
@@ -120,16 +135,9 @@ exponential of `D` as an operator on that normed space. -/
 theorem linearEquiv_normedExp_apply (D : LieDerivation 𝕜 L L) {E : Type*} [NormedAddCommGroup E]
     [NormedSpace 𝕜 E] (e : L ≃ₗ[𝕜] E) {A : E →L[𝕜] E} (h : ∀ x, A (e x) = e (D x)) (x : L) :
     e (D.normedExp x) = NormedSpace.exp A (e x) := by
-  let _ := auxNormedAddCommGroup 𝕜 L
-  let _ := auxNormedSpace 𝕜 L
   have : FiniteDimensional 𝕜 E := Module.Finite.equiv e
-  have : CompleteSpace L := FiniteDimensional.completeSpace 𝕜 L
   have : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
-  rw [D.normedExp_apply x]
-  exact DFunLike.congr_fun (ContinuousLinearMap.comp_exp_of_comp_eq
-    (LinearMap.toContinuousLinearMap (e : L →ₗ[𝕜] E))
-    (A := LinearMap.toContinuousLinearMap (D : L →ₗ[𝕜] L)) (B := A)
-    (ContinuousLinearMap.ext fun y ↦ by simp [h])) x
+  exact D.linearMap_normedExp_apply_eq_exp e.toLinearMap h x
 
 /-- In the realization of the automorphisms of `L` as units of the algebra of operators on a normed
 space `E`, the exponential of a derivation `D` is the exponential of the operator `A` of `E`
@@ -271,36 +279,22 @@ variable {L' : Type*} [LieRing L'] [LieAlgebra 𝕜 L'] [FiniteDimensional 𝕜 
 theorem linearMap_normedExp_apply (D : LieDerivation 𝕜 L L) {D' : LieDerivation 𝕜 L' L'}
     (f : L →ₗ[𝕜] L') (h : ∀ x, D' (f x) = f (D x)) (x : L) :
     f (D.normedExp x) = D'.normedExp (f x) := by
-  let _ := auxNormedAddCommGroup 𝕜 L
-  let _ := auxNormedSpace 𝕜 L
   let _ := auxNormedAddCommGroup 𝕜 L'
   let _ := auxNormedSpace 𝕜 L'
-  have : CompleteSpace L := FiniteDimensional.completeSpace 𝕜 L
   have : CompleteSpace L' := FiniteDimensional.completeSpace 𝕜 L'
-  rw [D.normedExp_apply, D'.normedExp_apply]
-  exact DFunLike.congr_fun (ContinuousLinearMap.comp_exp_of_comp_eq
-    (LinearMap.toContinuousLinearMap f)
-    (A := LinearMap.toContinuousLinearMap (D : L →ₗ[𝕜] L))
-    (B := LinearMap.toContinuousLinearMap (D' : L' →ₗ[𝕜] L'))
-    (ContinuousLinearMap.ext fun y ↦ (h y).symm)) x
+  rw [D'.normedExp_apply]
+  exact D.linearMap_normedExp_apply_eq_exp f
+    (A := LinearMap.toContinuousLinearMap (D' : L' →ₗ[𝕜] L')) h x
 
 /-- **Transport of the exponential of a derivation.** If an isomorphism `e : L ≃ L'` intertwines the
 derivations `D` and `D'`, then it carries the exponential of `D` to that of `D'`. -/
 theorem _root_.LieEquiv.conj_normedExp (e : L ≃ₗ⁅𝕜⁆ L') {D : LieDerivation 𝕜 L L}
     {D' : LieDerivation 𝕜 L' L'} (h : ∀ x, D' (e x) = e (D x)) :
     e.conj D.normedExp = D'.normedExp := by
-  let b := finBasis 𝕜 L
-  -- In the basis `b.map e`, a map intertwined with `f` by `e` has the matrix of `f` in `b`.
-  have key (f : L →ₗ[𝕜] L) (f' : L' →ₗ[𝕜] L') (hf : ∀ x, f' (e x) = e (f x)) :
-      LinearMap.toMatrix (b.map e.toLinearEquiv) (b.map e.toLinearEquiv) f' =
-        LinearMap.toMatrix b b f := by
-    rw [LinearMap.toMatrix_map_left, LinearMap.toMatrix_map_right]
-    congr 1
-    ext x
-    simpa [hf] using e.toLinearEquiv.symm_apply_apply (f x)
-  refine eq_normedExp_of_toMatrix_eq (b.map e.toLinearEquiv) ?_
-  rw [key (D.normedExp : L →ₗ[𝕜] L) _ fun x ↦ by simp [LieEquiv.conj_apply], key _ _ h,
-    toMatrix_normedExp]
+  refine LieEquiv.ext fun y ↦ ?_
+  rw [LieEquiv.conj_apply]
+  exact (D.linearMap_normedExp_apply e.toLinearEquiv.toLinearMap (D' := D') h
+    (e.symm y)).trans (congrArg D'.normedExp (e.apply_symm_apply y))
 
 /-- An isomorphism `e` of Lie algebras carries the inner automorphism `e^{ad x}` to
 `e^{ad (e x)}`. -/
