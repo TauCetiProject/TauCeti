@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.HilbertSymbol.NormSubgroup
+public import TauCeti.NumberTheory.HilbertSymbol.Norm.Subgroup
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Norm.DirectIndex
@@ -46,7 +46,7 @@ values. And the norm group of `K(√a)` contains a nonsquare for every `a`: amon
 unramified unit and their product, three nonsquares, the symbols with `a` multiply to `1`.
 
 The diagonal entry `(a, a)_K = (a, -1)_K` needs no arithmetic input and is stated for an arbitrary
-field in `TauCeti.NumberTheory.HilbertSymbol.NormSubgroup`, as
+field in `TauCeti.NumberTheory.HilbertSymbol.Norm.Subgroup`, as
 `TauCeti.hilbertSymbol_self`.
 
 ## Main results

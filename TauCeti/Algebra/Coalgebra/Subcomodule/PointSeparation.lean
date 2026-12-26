@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
@@ -34,6 +35,8 @@ form a subcomodule of the ambient representation.
 * `Submodule.coact_mem_range_of_forall_endOfPoint_tmul_mem_baseChange`: pointwise
   stability implies the tensor-product stability condition defining a subcomodule.
 * `TauCeti.Subcomodule.ofEndOfPointStable`: promote a point-stable submodule to a subcomodule.
+* `Submodule.endOfPoint_one_tmul_mem_baseChange_iff`: whether a point sends `1 ⊗ m` into the
+  scalar extension of a submodule, in terms of the coaction of `m`.
 * `TauCeti.Subcomodule.endOfPoint_mapsTo_baseChange`: every algebra-valued point preserves
   the scalar extension of a subcomodule.
 * `TauCeti.Subcomodule.lid_rTensor_endOfPoint_mem`: contracting the action of an
@@ -95,24 +98,30 @@ variable [CommSemiring R] [Semiring C] [Algebra R C] [Coalgebra R C]
 variable [AddCommMonoid M] [Module R M] [Comodule R C M]
 variable [CommSemiring A] [Algebra R A]
 
+/-- A point `g` sends `1 ⊗ m` into the scalar extension of a submodule `N` exactly when applying
+`g` to the coefficients of the coaction of `m` gives an element of the image of `N ⊗ A`. -/
+theorem _root_.Submodule.endOfPoint_one_tmul_mem_baseChange_iff (N : Submodule R M)
+    (g : C →ₐ[R] A) {m : M} :
+    Comodule.endOfPoint M g (1 ⊗ₜ[R] m) ∈ N.baseChange A ↔
+      TensorProduct.map LinearMap.id g.toLinearMap (Comodule.coact (R := R) (C := C) m) ∈
+        LinearMap.range (TensorProduct.map N.subtype (LinearMap.id : A →ₗ[R] A)) := by
+  simp only [Submodule.baseChange, Comodule.endOfPoint_tmul, one_smul, LinearMap.mem_range,
+    (TensorProduct.comm R N A).surjective.exists]
+  refine exists_congr fun t ↦ ?_
+  rw [← (TensorProduct.comm R M A).injective.eq_iff, ← TensorProduct.map_comm,
+    LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_def, LinearMap.lTensor_def]
+
 /-- Every algebra-valued point preserves the scalar extension of a subcomodule. -/
 theorem endOfPoint_tmul_mem_baseChange (N : Subcomodule R C M) (g : C →ₐ[R] A)
     (a : A) {m : M} (hm : m ∈ N) :
     Comodule.endOfPoint M g (a ⊗ₜ[R] m) ∈ N.toSubmodule.baseChange A := by
-  have hmap (t : N.toSubmodule ⊗[R] C) :
-      a • TensorProduct.comm R M A
-          (LinearMap.lTensor M g.toLinearMap
-            (TensorProduct.map N.toSubmodule.subtype LinearMap.id t)) ∈
-        N.toSubmodule.baseChange A := by
-    induction t using TensorProduct.inductionOn with
-    | add s t hs ht => simpa only [map_add, smul_add] using add_mem hs ht
-    | tmul n c =>
-        simp only [TensorProduct.map_tmul, Submodule.coe_subtype, LinearMap.id_coe, id_eq,
-          LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, TensorProduct.comm_tmul]
-        exact Submodule.tmul_mem_baseChange_of_mem _ n.property
-  obtain ⟨t, ht⟩ := N.coact_mem hm
-  rw [Comodule.endOfPoint_tmul, ← ht]
-  exact hmap t
+  obtain ⟨t, ht⟩ : Comodule.coact (R := R) (C := C) m ∈
+      LinearMap.range (TensorProduct.map N.toSubmodule.subtype LinearMap.id) := N.coact_mem hm
+  have h := (N.toSubmodule.endOfPoint_one_tmul_mem_baseChange_iff g (m := m)).mpr
+    ⟨TensorProduct.map LinearMap.id g.toLinearMap t, by
+      simp only [← ht, TensorProduct.map_map, LinearMap.id_comp, LinearMap.comp_id]⟩
+  simpa only [← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one] using
+    Submodule.smul_mem _ a h
 
 /-- Every algebra-valued point maps the scalar extension of a subcomodule into itself. -/
 theorem endOfPoint_mapsTo_baseChange (N : Subcomodule R C M) (g : C →ₐ[R] A) :
@@ -133,16 +142,8 @@ theorem endOfPoint_mapsTo_baseChange (N : Subcomodule R C M) (g : C →ₐ[R] A)
 algebra preserves every subcomodule. -/
 theorem lid_rTensor_endOfPoint_mem (N : Subcomodule R C M) (g : C →ₐ[R] A) (ψ : A →ₗ[R] R)
     {m : M} (hm : m ∈ N) :
-    TensorProduct.lid R M (LinearMap.rTensor M ψ (Comodule.endOfPoint M g (1 ⊗ₜ m))) ∈ N := by
-  have key (x : M ⊗[R] C) :
-      TensorProduct.lid R M (LinearMap.rTensor M ψ
-        (TensorProduct.comm R M A (LinearMap.lTensor M g.toLinearMap x))) =
-      TensorProduct.rid R M (LinearMap.lTensor M (ψ ∘ₗ g.toLinearMap) x) := by
-    induction x using TensorProduct.inductionOn with
-    | tmul p h => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-  rw [Comodule.endOfPoint_tmul, one_smul, key]
-  exact N.rid_lTensor_coact_mem _ hm
+    TensorProduct.lid R M (LinearMap.rTensor M ψ (Comodule.endOfPoint M g (1 ⊗ₜ m))) ∈ N :=
+  N.toSubmodule.lid_rTensor_mem_of_mem_baseChange ψ (N.endOfPoint_tmul_mem_baseChange g 1 hm)
 
 end Preservation
 

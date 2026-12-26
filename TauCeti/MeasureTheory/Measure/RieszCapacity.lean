@@ -38,10 +38,13 @@ sets.
 
 * `TauCeti.capacity_ne_zero_iff`: `capacity s A ≠ 0` exactly when some probability measure
   carried by `A` has finite `s`-energy.
+* `TauCeti.energy_dirac` evaluates the energy of a unit mass at a measurable singleton.
 * `TauCeti.energy_map`: the energy of a pushforward measure, as an integral against the measure.
+  An isometric measurable embedding preserves energy (`Isometry.energy_map`) and capacity
+  (`Isometry.capacity_image`).
 * `TauCeti.capacity_mono`: capacity is monotone in the set.
 * `TauCeti.capacity_zero_left`: a nonempty set has `0`-capacity `1`, when singletons are
-  measurable.
+  measurable; for `s ≤ 0` its `s`-capacity is nonzero (`TauCeti.capacity_ne_zero_of_nonpos`).
 * `TauCeti.capacity_eq_zero_of_countable`: for `s > 0`, a countable set has capacity `0`, since a
   measure with an atom has infinite `s`-energy
   (`TauCeti.energy_eq_top_of_measure_singleton_ne_zero`).
@@ -84,6 +87,13 @@ theorem energy_def (s : ℝ) (μ : Measure X) :
 theorem energy_zero_measure (s : ℝ) : energy s (0 : Measure X) = 0 := by
   simp [energy]
 
+/-- The `s`-energy of a unit mass at a measurable singleton is the diagonal value of the
+Riesz kernel. -/
+@[simp]
+theorem energy_dirac (s : ℝ) {x : X} (hx : MeasurableSet {x}) :
+    energy s (Measure.dirac x) = (0 : ℝ≥0∞) ^ (-s) := by
+  simp only [energy_def, lintegral_dirac₀ _ (aemeasurable_dirac' hx), edist_self]
+
 /-- Scaling a measure by a finite constant `c` scales its `s`-energy by `c ^ 2`. -/
 theorem energy_smul_measure (s : ℝ) (μ : Measure X) {c : ℝ≥0∞} (hc : c ≠ ∞) :
     energy s (c • μ) = c ^ 2 * energy s μ := by
@@ -109,6 +119,12 @@ theorem energy_map [OpensMeasurableSpace X] [SecondCountableTopology X] {Z : Typ
   rw [energy_def, lintegral_map hk.lintegral_prod_right' hf]
   congr 1 with x
   exact lintegral_map (hk.comp measurable_prodMk_left) hf
+
+/-- An isometric measurable embedding preserves the `s`-energy of every measure. -/
+theorem _root_.Isometry.energy_map {Y : Type*} [PseudoEMetricSpace Y] [MeasurableSpace Y]
+    {f : X → Y} (hf : Isometry f) (hm : MeasurableEmbedding f) (s : ℝ) (μ : Measure X) :
+    energy s (μ.map f) = energy s μ := by
+  simp only [energy_def, hm.lintegral_map, hf.edist_eq]
 
 /-- The **Riesz `s`-capacity** of a set `A`: the supremum, over the probability measures `μ` with
 `μ Aᶜ = 0`, of the inverse `s`-energy `(energy s μ)⁻¹`. Measures of infinite energy contribute
@@ -148,6 +164,30 @@ theorem capacity_mono (h : A ⊆ B) : capacity s A ≤ capacity s B :=
   capacity_le_iff.2 fun μ _ hμ ↦
     inv_energy_le_capacity μ (measure_mono_null (compl_subset_compl.2 h) hμ)
 
+/-- **Isometry invariance of capacity.** An isometric measurable embedding `f` preserves the
+`s`-capacity of every set: a probability measure carried by `A` is pushed forward to one carried by
+`f '' A`, and a probability measure carried by `f '' A` is pulled back to one carried by `A`, with
+the same energy. -/
+theorem _root_.Isometry.capacity_image {Y : Type*} [PseudoEMetricSpace Y] [MeasurableSpace Y]
+    {f : X → Y} (hf : Isometry f) (hm : MeasurableEmbedding f) (s : ℝ) (A : Set X) :
+    capacity s (f '' A) = capacity s A := by
+  refine le_antisymm (capacity_le_iff.2 fun ν _ hν ↦ ?_) (capacity_le_iff.2 fun μ _ hμ ↦ ?_)
+  · -- pull `ν` back along `f`: it is carried by the range of `f`
+    have hr : ∀ᵐ y ∂ν, y ∈ range f :=
+      measure_mono_null (compl_subset_compl.2 (image_subset_range f A)) hν
+    have : IsProbabilityMeasure (ν.comap f) := ⟨by
+      rw [hm.comap_apply, image_univ, ← Measure.restrict_apply_univ,
+        Measure.restrict_eq_self_of_ae_mem hr, measure_univ]⟩
+    have hA : ν.comap f Aᶜ = 0 :=
+      (hm.comap_apply _ _).trans (measure_mono_null (image_compl_subset hm.injective) hν)
+    have h := inv_energy_le_capacity (s := s) (ν.comap f) hA
+    rwa [← hf.energy_map hm, hm.map_comap, Measure.restrict_eq_self_of_ae_mem hr] at h
+  · -- push `μ` forward along `f`
+    have hA : μ.map f (f '' A)ᶜ = 0 := by
+      rw [hm.map_apply, preimage_compl]
+      exact measure_mono_null (compl_subset_compl.2 (subset_preimage_image f A)) hμ
+    simpa [hf.energy_map hm] using inv_energy_le_capacity (s := s) (μ.map f) hA
+
 /-- The empty set carries no probability measure, so its capacity is `0`. -/
 @[simp]
 theorem capacity_empty : capacity s (∅ : Set X) = 0 :=
@@ -160,6 +200,15 @@ theorem capacity_zero_left [MeasurableSingletonClass X] (hA : A.Nonempty) : capa
   refine le_antisymm (capacity_le_iff.2 fun μ _ _ ↦ by simp) ?_
   have hδ : Measure.dirac a Aᶜ = 0 := by simp [Measure.dirac_apply, ha]
   simpa using inv_energy_le_capacity (s := 0) (Measure.dirac a) hδ
+
+/-- For `s ≤ 0`, with measurable singletons, a nonempty set has nonzero `s`-capacity: the unit
+mass at one of its points has `s`-energy `0 ^ (-s)`, which is finite. -/
+theorem capacity_ne_zero_of_nonpos [MeasurableSingletonClass X] (hs : s ≤ 0) (hA : A.Nonempty) :
+    capacity s A ≠ 0 := by
+  obtain ⟨a, ha⟩ := hA
+  refine capacity_ne_zero_iff.2 ⟨Measure.dirac a, inferInstance,
+    by simp [Measure.dirac_apply, ha], ?_⟩
+  simpa [energy_def] using ENNReal.rpow_lt_top_of_nonneg (neg_nonneg.2 hs) ENNReal.zero_ne_top
 
 /-- For `s > 0`, a measure with an atom has infinite `s`-energy: the kernel is `∞` on the
 diagonal. -/

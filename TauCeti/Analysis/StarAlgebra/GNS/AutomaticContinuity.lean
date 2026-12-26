@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.StarAlgebra.GNS.Basic
 import TauCeti.Analysis.Normed.Algebra.SquareRoot
+import TauCeti.Analysis.StarAlgebra.GNS.Bounded
 import TauCeti.Topology.Algebra.Star.RealModule
 
 /-!
@@ -20,6 +21,9 @@ gives norm bounds and continuity. This is the square-root argument in Rieffel's 
 
 * `TauCeti.StarPositiveFunctional.re_apply_le_of_isSelfAdjoint`: for a continuous involution,
   bounds the real part on self-adjoint elements by `‖a‖ * (φ 1).re`.
+* `TauCeti.StarPositiveFunctional.apply_star_mul_star_mul_mul_le`: for a continuous involution,
+  `φ (star b * star a * a * b) ≤ ‖star a * a‖ * φ (star b * b)`, the real-part bound applied to
+  the positive functional `x ↦ φ (star b * x * b)`.
 * `TauCeti.StarPositiveFunctional.norm_apply_le_mul_sqrt_norm_star_mul_self`: for a continuous
   involution, bounds `‖φ a‖` by `(φ 1).re * Real.sqrt ‖star a * a‖`.
 * `TauCeti.StarPositiveFunctional.norm_apply_le_mul_norm`: for an isometric involution,
@@ -68,6 +72,21 @@ theorem re_apply_le_of_isSelfAdjoint [ContinuousStar A] {a : A} (ha : IsSelfAdjo
       ContinuousWithinAt (fun r : ℝ ↦ r * (φ 1).re) (Set.Ioi ‖a‖) ‖a‖)
   filter_upwards [self_mem_nhdsWithin] with r hr
   exact hstrict r hr
+
+/-- On a unital complex Banach star algebra with continuous involution, a positive functional
+satisfies `φ (star b * star a * a * b) ≤ ‖star a * a‖ * φ (star b * b)`. -/
+theorem apply_star_mul_star_mul_mul_le [ContinuousStar A] (a b : A) :
+    φ (star b * star a * a * b) ≤ (‖star a * a‖ : ℂ) * φ (star b * b) := by
+  -- The compression `x ↦ φ (star b * x * b)` is again a positive functional.
+  let ψ : StarPositiveFunctional A :=
+    { toLinearMap := φ.toLinearMap ∘ₗ (LinearMap.mulRight ℂ b ∘ₗ LinearMap.mulLeft ℂ (star b))
+      square_nonneg x := by
+        simpa [mul_assoc] using φ.square_nonneg (x * b) }
+  have hψ (x : A) : ψ x = φ (star b * x * b) := by simp [ψ]
+  have hre := ψ.re_apply_le_of_isSelfAdjoint (IsSelfAdjoint.star_mul_self a)
+  rw [hψ, hψ, mul_one] at hre
+  rw [φ.apply_star_mul_star_mul_mul_le_iff_re]
+  simpa [mul_assoc] using hre
 
 /-- The GNS Cauchy–Schwarz bound for a positive functional on a unital complex Banach star
 algebra with continuous involution, in terms of `‖star a * a‖`. -/

@@ -7,10 +7,14 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.Algebra.Ring.Action.ConjAct
+-- `Submonoid.units` occurs in `units_toSubmonoid_map_innerAut`.
+public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import Mathlib.LinearAlgebra.Matrix.Trace
 -- Non-public: `forall_conj_eq_iff_exists_scalar_mul_eq` is used only in a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+-- Non-public: `Submonoid.units_map_mulEquiv` is used only in a proof.
+import TauCeti.Algebra.Group.Submonoid.Units
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import Mathlib.RingTheory.LocalProperties.Submodule
 
@@ -39,12 +43,18 @@ fppf quotient of `GLₙ` by its center.
 
 * `Matrix.GeneralLinearGroup.innerAut`: conjugation as algebra automorphisms.
 * `Matrix.GeneralLinearGroup.ker_innerAut`: its kernel is the center.
+* `Matrix.GeneralLinearGroup.innerAut_units_smul`: conjugation by `u • g` for a unit `u` is
+  conjugation by `g`.
 * `Matrix.GeneralLinearGroup.innerAut_eq_innerAut_iff`: the conjugating matrix is unique up to an
   invertible scalar.
 * `Matrix.GeneralLinearGroup.trace_innerAut`, `Matrix.GeneralLinearGroup.map_innerAut_apply`:
   conjugation preserves the trace and commutes with entrywise ring homomorphisms.
+* `Matrix.GeneralLinearGroup.coe_conj_comp_map_comp_apply`: the matrices of the homomorphism
+  `x ↦ g f(ρ x) g⁻¹`.
 * `Matrix.GeneralLinearGroup.mem_map_innerAut_iff`: `x ∈ g Λ g⁻¹` iff `g⁻¹ x g ∈ Λ`, for instance
   for `Λ = M_n(S)`.
+* `Matrix.GeneralLinearGroup.units_toSubmonoid_map_innerAut`: the unit group of `g Λ g⁻¹` is
+  `g Λˣ g⁻¹`.
 * `AlgHom.exists_span_eq_top_forall_map_eq_innerAut`: endomorphisms are Zariski-locally inner.
 * `AlgHom.exists_innerAut_eq_of_isLocalRing`: every algebra endomorphism of a matrix algebra over
   a local semiring is inner, and in particular bijective
@@ -98,6 +108,13 @@ theorem innerAut_scalar [CommSemiring R] (a : Rˣ) : innerAut (scalar n a) = 1 :
   simp only [scalar_apply, mul_diagonal, diagonal_mul, AlgEquiv.one_apply]
   rw [mul_right_comm, Units.mul_inv, one_mul]
 
+/-- Conjugation by a unit multiple `u • g` of an invertible matrix is conjugation by `g`. -/
+@[simp]
+theorem innerAut_units_smul [CommSemiring R] (u : Rˣ) (g : GL n R) :
+    innerAut (u • g) = innerAut g := by
+  ext X : 1
+  simp [Units.smul_inv, Units.val_smul, smul_smul]
+
 /-- Conjugating by `g` and then by `g⁻¹` is the identity. This is not a simp lemma: simp
 rewrites both inner automorphisms with `innerAut_apply` first. -/
 theorem innerAut_inv_apply_innerAut [CommSemiring R] (g : GL n R) (x : Matrix n n R) :
@@ -114,6 +131,12 @@ theorem innerAut_apply_innerAut_inv [CommSemiring R] (g : GL n R) (x : Matrix n 
 theorem trace_innerAut [CommSemiring R] (g : GL n R) (x : Matrix n n R) :
     (innerAut g x).trace = x.trace := by
   rw [innerAut_apply, trace_units_conj]
+
+/-- Applying a ring homomorphism `f` to the entries of a matrix and conjugating by an invertible
+matrix turns the trace into its image under `f`. -/
+theorem trace_innerAut_map {S : Type*} [Semiring R] [CommSemiring S] (f : R →+* S) (g : GL n S)
+    (x : Matrix n n R) : (innerAut g (x.map f)).trace = f x.trace := by
+  rw [trace_innerAut, ← AddMonoidHom.map_trace]
 
 /-- An element lies in the conjugate `g Λ g⁻¹` of a subalgebra `Λ` of the matrix algebra exactly
 when its conjugate `g⁻¹ x g` lies in `Λ`. -/
@@ -140,6 +163,19 @@ theorem map_map_innerAut {K : Type*} [CommSemiring R] [CommSemiring K] [Algebra 
   ext x
   simp only [mem_map_innerAut_iff, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_assoc]
 
+/-- The unit group of the conjugate `g Λ g⁻¹` of a subalgebra of the matrix algebra is the
+conjugate `g Λˣ g⁻¹` of its unit group in `GL n K`. -/
+theorem units_toSubmonoid_map_innerAut {K : Type*} [CommSemiring R] [CommSemiring K]
+    [Algebra R K] (Λ : Subalgebra R (Matrix n n K)) (g : GL n K) :
+    (Λ.map ((innerAut g).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K)).toSubmonoid.units =
+      Λ.toSubmonoid.units.map (MulAut.conj g).toMonoidHom := by
+  -- On units, the multiplicative equivalence `innerAut g` is conjugation by `g`.
+  have h : Units.mapEquiv (innerAut g : Matrix n n K ≃* Matrix n n K) = MulAut.conj g := by
+    ext
+    simp
+  rw [← h]
+  exact Λ.toSubmonoid.units_map_mulEquiv (innerAut g : Matrix n n K ≃* Matrix n n K)
+
 variable [CommRing R]
 
 /-- Applying a ring homomorphism entrywise commutes with conjugation:
@@ -148,6 +184,15 @@ theorem map_innerAut_apply {S : Type*} [CommRing S] (f : R →+* S) (g : GL n R)
     (x : Matrix n n R) : (innerAut g x).map f = innerAut (map f g) (x.map f) := by
   rw [innerAut_apply, innerAut_apply, Matrix.map_mul, Matrix.map_mul, ← map_inv, val_map_apply,
     val_map_apply]
+
+/-- The matrix at `x` of the homomorphism `x ↦ g f(ρ x) g⁻¹` obtained from `ρ : G →* GL n R` by
+applying a ring homomorphism `f` and conjugating by `g` is the conjugate by `g` of `f(ρ x)`. -/
+theorem coe_conj_comp_map_comp_apply {S G : Type*} [CommRing S] [Monoid G] (ρ : G →* GL n R)
+    (f : R →+* S) (g : GL n S) (x : G) :
+    (((MulAut.conj g).toMonoidHom.comp ((map f).comp ρ)) x : Matrix n n S) =
+      innerAut g ((ρ x : Matrix n n R).map f) := by
+  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, Units.val_mul,
+    innerAut_apply, val_map_apply]
 
 /-- **An inner automorphism of a matrix algebra is trivial exactly when the conjugating matrix is
 central**, that is, an invertible scalar matrix. -/

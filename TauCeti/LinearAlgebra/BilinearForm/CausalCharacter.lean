@@ -40,6 +40,8 @@ null vector only if both indices are positive; over `ℝ` the converse holds for
 * `LinearMap.BilinForm.isTimelike_smul_iff` and its companions: over a linearly ordered ring
   acting without zero divisors, the causal character of a vector is that of every nonzero
   multiple.
+* `LinearMap.BilinForm.IsTimelike.of_finrank_eq_one`: on a line containing a timelike vector, every
+  nonzero vector is timelike.
 * `LinearMap.BilinForm.isTimelike_neg_iff` and its companions: negating the form exchanges
   timelike and nonzero spacelike vectors and keeps null vectors, for any order on the ring
   compatible with addition.
@@ -301,6 +303,16 @@ section Field
 
 variable {K M : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M]
   [Module K M] {b : LinearMap.BilinForm K M} {v : M}
+
+/-- If a one-dimensional subspace contains a timelike vector, then each of its nonzero vectors is
+timelike. -/
+theorem IsTimelike.of_finrank_eq_one (hv : b.IsTimelike v) {W : Submodule K M}
+    (hW : Module.finrank K W = 1) (hvW : v ∈ W) {w : M} (hwW : w ∈ W) (hw : w ≠ 0) :
+    b.IsTimelike w := by
+  obtain ⟨a, ha⟩ := exists_smul_eq_of_finrank_eq_one hW (x := ⟨v, hvW⟩)
+    (fun h ↦ hv.ne_zero (congrArg Subtype.val h)) ⟨w, hwW⟩
+  obtain rfl : a • v = w := congrArg Subtype.val ha
+  exact (isTimelike_smul_iff (left_ne_zero_of_smul hw)).2 hv
 
 variable [FiniteDimensional K M]
 

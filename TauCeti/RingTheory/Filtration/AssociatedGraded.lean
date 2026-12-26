@@ -42,6 +42,7 @@ This is the finiteness behind the Hilbert polynomial of a finite module.
 
 ## Main results
 
+* `Ideal.Filtration.smul_top_gr_eq_bot`: `I` kills every piece `F.N n ⧸ F.N (n + 1)`.
 * `Ideal.Filtration.AssociatedGraded.mk_eq_zero_iff`: the class of `m ∈ F.N n` in degree `n`
   vanishes exactly when `m ∈ F.N (n + 1)`.
 * `Ideal.Filtration.AssociatedGraded.mk_smul_mk`: the product rule `[a]_i • [m]_j = [a • m]_(i+j)`.
@@ -91,6 +92,16 @@ variable {F}
 theorem gradedPiece_mk_eq_zero_iff {n : ℕ} (m : ↥(F.N n)) :
     (Submodule.Quotient.mk m : F.GradedPiece n) = 0 ↔ (m : M) ∈ F.N (n + 1) := by
   rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply]
+
+variable (F) in
+/-- `I` kills every graded piece `F.N i ⧸ F.N (i + 1)` of an `I`-filtration. -/
+theorem smul_top_gr_eq_bot (i : ℕ) : I • (⊤ : Submodule R (F.GradedPiece i)) = ⊥ := by
+  refine eq_bot_iff.2 (Submodule.smul_le.2 fun r hr x _ ↦ ?_)
+  induction x using Submodule.Quotient.induction_on with
+  | H x =>
+    rw [Submodule.mem_bot, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
+      Submodule.mem_comap]
+    exact F.smul_le i (Submodule.smul_mem_smul hr x.property)
 
 /-- An element of `I ^ i` moves `F.N j` into `F.N (i + j)`. -/
 theorem smul_mem_add {i j : ℕ} {a : R} (ha : a ∈ I ^ i) {m : M} (hm : m ∈ F.N j) :

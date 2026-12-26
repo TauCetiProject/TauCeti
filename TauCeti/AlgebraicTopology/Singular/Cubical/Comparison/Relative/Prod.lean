@@ -32,8 +32,9 @@ No hypothesis is placed on the subspaces. When `A × Y` and `X × B` form an exc
 instance when `A` and `B` are open, the homology of `N(P × Q)` is the relative homology of
 `(X × Y, A × Y ∪ X × B)`
 (`TopPair.quasiIso_cubicalChainComplexProdComparison_of_isIso`, in
-`TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Excisive`). When `A` and `B` are
-open, this is the relative singular homology of `(X × Y, A × Y ∪ X × B)`
+`TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Excisive`). When `A × Y` and
+`X × B` are an excisive couple in singular homology, this is the relative singular homology of
+`(X × Y, A × Y ∪ X × B)`
 (`TauCeti.quasiIso_cubicalChainComplexProdToSingular`, in
 `TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth.Excisive`).
 

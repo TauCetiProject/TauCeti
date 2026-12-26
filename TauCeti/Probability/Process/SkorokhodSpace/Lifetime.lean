@@ -34,8 +34,9 @@ regular can have a finite lifetime without ever vanishing.
 * `TauCeti.Cadlag.apply_entrance_le`: by right continuity, a path takes a value at most
   `1 / (n + 1)` at a finite entrance time `entrance n w`.
 * `TauCeti.Cadlag.exists_pos_le_apply_of_lt_life`: every path, regular or not, is bounded below
-  by a positive constant on `[0, t]` whenever `t < life w`. Hence a path is regular exactly when it
-  vanishes from its lifetime onwards (`TauCeti.Cadlag.regular_iff`).
+  by a positive constant on `[0, t]` whenever `t < life w`, and `TauCeti.Cadlag.coe_lt_life_iff`:
+  conversely such a bound gives `t < life w`. Hence a path is regular exactly when it vanishes from
+  its lifetime onwards (`TauCeti.Cadlag.regular_iff`).
 * `TauCeti.Cadlag.life_eq_of_apply_nonpos_of_separated` and
   `TauCeti.Cadlag.regular_iff_exists_apply_eq_zero_and_separated`: a path is regular exactly when
   some `ζ ∈ [0, ∞]` has the path vanishing at every finite time from `ζ` on and bounded below by a
@@ -107,9 +108,8 @@ theorem le_entrance_iff : τ ≤ entrance n w ↔ ∀ t : ℝ≥0, w t < 1 / ((n
 /-- The first entrance time below `1 / (n + 1)` is before `τ` exactly when the path is below
 `1 / (n + 1)` at some time before `τ`. -/
 theorem entrance_lt_iff :
-    entrance n w < τ ↔ ∃ t : ℝ≥0, (t : ℝ≥0∞) < τ ∧ w t < 1 / ((n : ℝ) + 1) := by
-  simp only [lt_iff_not_ge, le_entrance_iff, not_forall, exists_prop]
-  exact exists_congr fun _ ↦ and_comm
+    entrance n w < τ ↔ ∃ t : ℝ≥0, (t : ℝ≥0∞) < τ ∧ w t < 1 / ((n : ℝ) + 1) :=
+  Function.hittingAfter_lt_iff_exists.trans <| exists_congr fun _ ↦ and_iff_right zero_le
 
 /-- The first entrance time below `1 / (n + 1)` is at most any time at which the path is below
 `1 / (n + 1)`. -/
@@ -183,6 +183,24 @@ theorem pos_of_lt_life (h : (t : ℝ≥0∞) < life w) : 0 < w t := by
   obtain ⟨ε, hε, hle⟩ := exists_pos_le_apply_of_lt_life h
   exact hε.trans_le (hle t le_rfl)
 
+/-- A finite time is before the lifetime exactly when the path is bounded below on `[0, t]` by a
+positive constant. Unlike the definition, this description does not refer to the thresholds
+`1 / (n + 1)`. -/
+theorem coe_lt_life_iff : (t : ℝ≥0∞) < life w ↔ ∃ ε > 0, ∀ s ≤ t, ε ≤ w s := by
+  refine ⟨exists_pos_le_apply_of_lt_life, fun ⟨ε, hε, hle⟩ ↦ ?_⟩
+  -- By right continuity the path stays above `ε / 2` on some `[t, b)` with `t < b`, so the first
+  -- entrance below a threshold smaller than `ε / 2` happens at or after `b`.
+  obtain ⟨b, hb, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
+    ((w.isCadlag.isRightContinuous t).eventually
+      (Ioi_mem_nhds ((half_lt_self hε).trans_le (hle t le_rfl))))
+  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (half_pos hε)
+  refine (ENNReal.coe_lt_coe.2 hb).trans_le
+    ((le_entrance_iff.2 fun s hs ↦ ?_).trans (entrance_le_life n w))
+  by_contra! hsb
+  rcases le_or_gt s t with hst | hts
+  · linarith [hle s hst]
+  · linarith [show ε / 2 < w s from hsub ⟨hts, ENNReal.coe_lt_coe.1 hsb⟩]
+
 /-- If a path is nonpositive at `ζ` when `ζ` is finite, and bounded below by a positive constant
 on each `[0, t]` with `t < ζ`, then its lifetime is `ζ`. -/
 theorem life_eq_of_apply_nonpos_of_separated (hzero : ∀ t : ℝ≥0, (t : ℝ≥0∞) = ζ → w t ≤ 0)
@@ -191,11 +209,7 @@ theorem life_eq_of_apply_nonpos_of_separated (hzero : ∀ t : ℝ≥0, (t : ℝ�
   · induction ζ using ENNReal.recTopCoe with
     | top => exact le_top
     | coe ζ => exact life_le_of_apply_nonpos (hzero ζ rfl)
-  · obtain ⟨ε, hε, hle⟩ := hsep t ht
-    obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε
-    refine (le_entrance_iff.2 fun s hs ↦ ?_).trans (entrance_le_life n w)
-    by_contra! hst
-    exact (hn.trans_le (hle s (ENNReal.coe_lt_coe.1 hst).le)).not_gt hs
+  · exact (coe_lt_life_iff.2 (hsep t ht)).le
 
 /-- The lifetime is a Borel function on the Skorokhod space. -/
 theorem measurable_life : Measurable life := by

@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.Field
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
-import TauCeti.NumberTheory.NumberField.Ideal.AdicCompletion
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Completion
 import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 import TauCeti.RingTheory.Ideal.LiesOver
 
@@ -57,8 +57,9 @@ theorem valued_natCast_hostField_eq_exp_neg_one (P : Parameters) {s p : ℕ}
   have hq : (P.q₁ s : 𝓞 (P.hostField s)) ∉ w.asIdeal :=
     w.asIdeal.natCast_mem_iff_dvd_of_liesOver.not.mpr hlevel
   have := w.asIdeal.isUnramifiedAt_int_of_isCyclotomicExtension (K := P.baseField) hq
-  rw [w.valued_natCast_eq_exp_neg_ramificationIdx, ramificationIdx_eq_one_of_isUnramifiedAt,
-    Nat.cast_one]
+  rw [w.valued_natCast_eq_exp_neg_ramificationIdx (K := P.hostField s)
+    (Nat.cast_ne_zero.mpr hp.ne_zero),
+    ramificationIdx_eq_one_of_isUnramifiedAt, Nat.cast_one]
 
 /-- A rational prime inert in the quadratic base is a uniformizer at every place of the
 cyclotomic host above it. -/

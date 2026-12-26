@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.HilbertSymbol.NormSubgroup
+public import TauCeti.NumberTheory.HilbertSymbol.Norm.Subgroup
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Norm.Eisenstein.Basic

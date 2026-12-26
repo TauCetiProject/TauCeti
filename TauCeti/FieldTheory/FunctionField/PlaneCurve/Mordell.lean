@@ -7,10 +7,10 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Radical.Genus
 public import TauCeti.FieldTheory.RatFunc.Transcendental
--- Proof-only: the place at infinity of `k(y)` and its orders.
-import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 -- Proof-only: separability of a radical extension.
 import TauCeti.FieldTheory.Kummer.Extension
+-- Proof-only: the degree of `y ^ n = f(x)` for `n` prime to `deg f`.
+import TauCeti.FieldTheory.FunctionField.Radical.Infinity
 
 /-!
 # The curve `y ^ 2 = x ^ 3 + a`
@@ -19,11 +19,11 @@ Let `k` be a field, `a ∈ k`, and `F = k(x, y)` with `y` transcendental over `k
 
 `y ^ 2 = x ^ 3 + a`.
 
-Then `F / k(y)` has degree three. If `3` is invertible in `k`, then `y` is a separating element,
-`F / k(y)` being separable, and `k` is the exact constant field of `F`. If moreover `Y ^ 2 - a` is
+Then `F / k(y)` has degree three and `k` is the exact constant field of `F`. If `3` is invertible
+in `k`, then `y` is a separating element, `F / k(y)` being separable. If moreover `Y ^ 2 - a` is
 squarefree, then `F / k` has genus one. These follow from the radical extension
 `x ^ 3 = y ^ 2 - a` of `k(y)`, which is tame because `3` is invertible in `k`, with the
-superelliptic genus formula `TauCeti.two_mul_genus_eq_of_pow_eq_of_squarefree`: the zeros of
+superelliptic genus formula `TauCeti.genus_eq_of_pow_eq_of_coprime`: the zeros of
 `Y ^ 2 - a`, of total degree two, and the place at infinity are totally ramified, so
 `2g - 2 = 3 (-2) + 2 · 2 + 2 · 1 = 0`.
 
@@ -62,11 +62,10 @@ private theorem pow_three_eq_algebraMap (hy : Transcendental k y)
     algebraMap_ratFuncAlgebraOfTranscendental_X hy, RatFunc.algebraMap_C,
     ← RatFunc.algebraMap_eq_C, ← IsScalarTower.algebraMap_apply, heq, add_sub_cancel_right]
 
-/-- At the place at infinity of `k(y)`, `Y ^ 2 - a` has order `-2`, prime to `3`. -/
-private theorem gcd_ord_infty :
-    Int.gcd (3 : ℕ) ((Place.infty k).ord (algebraMap k[X] (RatFunc k) (X ^ 2 - C a))) = 1 := by
-  rw [Place.ord_infty, RatFunc.intDegree_polynomial, natDegree_X_pow_sub_C, Int.gcd_neg]
-  rfl
+/-- The degree of `Y ^ 2 - a` is prime to `3`. -/
+private theorem coprime_three_natDegree : (3 : ℕ).Coprime (X ^ 2 - C a : k[X]).natDegree := by
+  rw [natDegree_X_pow_sub_C]
+  decide
 
 variable (h3 : (3 : k) ≠ 0) (hy : Transcendental k y) (hgen : k⟮x, y⟯ = ⊤)
   (heq : y ^ 2 = x ^ 3 + algebraMap k F a)
@@ -77,10 +76,16 @@ theorem finrank_adjoin_eq_three_of_sq_eq_pow_three_add : Module.finrank k⟮y⟯
   let := ratFuncAlgebraOfTranscendental hy
   have := isScalarTower_ratFuncAlgebraOfTranscendental hy
   rw [← algebraMap_ratFuncAlgebraOfTranscendental_X hy, finrank_adjoin_algebraMap_X]
-  refine (Place.infty k).valuation.finrank_eq_of_pow_eq_of_gcd_ord_eq_one
-    (adjoin_eq_top_ratFunc_of_adjoin_pair_eq_top hy hgen) (pow_three_eq_algebraMap hy heq) ?_
-  rw [Valuation.ord_def, ← Place.ord_def]
-  exact gcd_ord_infty
+  exact finrank_ratFunc_eq_of_pow_eq_of_coprime coprime_three_natDegree
+    (adjoin_eq_top_ratFunc_of_adjoin_pair_eq_top hy hgen) (pow_three_eq_algebraMap hy heq)
+
+/-- **`y ^ 2 = x ^ 3 + a` has exact constants**, in every characteristic: `k` is algebraically
+closed in `F`. -/
+theorem isIntegrallyClosedIn_of_sq_eq_pow_three_add : IsIntegrallyClosedIn k F := by
+  let := ratFuncAlgebraOfTranscendental hy
+  have := isScalarTower_ratFuncAlgebraOfTranscendental hy
+  exact isIntegrallyClosedIn_of_pow_eq_of_coprime coprime_three_natDegree
+    (adjoin_eq_top_ratFunc_of_adjoin_pair_eq_top hy hgen) (pow_three_eq_algebraMap hy heq)
 
 include h3
 
@@ -94,26 +99,15 @@ theorem isSeparable_adjoin_of_sq_eq_pow_three_add : Algebra.IsSeparable k⟮y⟯
       (algebraMap k (RatFunc k)), ne_eq, map_eq_zero]) (pow_three_eq_algebraMap hy heq)
     (adjoin_eq_top_ratFunc_of_adjoin_pair_eq_top hy hgen)
 
-/-- **`y ^ 2 = x ^ 3 + a` has exact constants** when `3` is invertible in `k`: `k` is
-algebraically closed in `F`. -/
-theorem isIntegrallyClosedIn_of_sq_eq_pow_three_add : IsIntegrallyClosedIn k F := by
-  let := ratFuncAlgebraOfTranscendental hy
-  have := isScalarTower_ratFuncAlgebraOfTranscendental hy
-  exact isIntegrallyClosedIn_of_pow_eq_of_gcd_ord_eq_one (IsFunctionField.ratFunc k)
-    inferInstance (adjoin_eq_top_ratFunc_of_adjoin_pair_eq_top hy hgen)
-    (pow_three_eq_algebraMap hy heq) (by rwa [Nat.cast_ofNat]) (Place.infty k) gcd_ord_infty
-
 /-- **`y ^ 2 = x ^ 3 + a` has genus one** when `3` is invertible in `k` and `Y ^ 2 - a` is
 squarefree. -/
 theorem genus_eq_one_of_sq_eq_pow_three_add (ha : Squarefree (X ^ 2 - C a)) :
     genus k F = 1 := by
   let := ratFuncAlgebraOfTranscendental hy
   have := isScalarTower_ratFuncAlgebraOfTranscendental hy
-  have hg := two_mul_genus_eq_of_pow_eq_of_squarefree
+  have hg := genus_eq_of_pow_eq_of_coprime
     (adjoin_eq_top_ratFunc_of_adjoin_pair_eq_top hy hgen) (pow_three_eq_algebraMap hy heq)
-    (by rwa [Nat.cast_ofNat]) ha (by rw [natDegree_X_pow_sub_C]; exact two_pos)
-  rw [natDegree_X_pow_sub_C] at hg
-  norm_num at hg
-  omega
+    (by rwa [Nat.cast_ofNat]) ha coprime_three_natDegree
+  rwa [natDegree_X_pow_sub_C] at hg
 
 end TauCeti

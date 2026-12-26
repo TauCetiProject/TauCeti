@@ -240,11 +240,10 @@ theorem surjective_graphSnd [f.IsOver sX sY] [IsProper sX] [f.IsDominant] :
 variable (g : X.PartialMap Y) [g.IsOver sX sY] [IsReduced g.domain]
   [IsReduced f.representative.domain]
 
-private theorem ker_imageι_comp_pullbackToProd (hg : g.toRationalMap = f) :
-    ((opensGraph sX sY g.domain g.hom (g.over sX sY)).imageι ≫ pullbackToProd sX sY).ker =
-      (graphι f).ker := by
-  rw [Scheme.Hom.ker_imageι_comp, IdealSheafData.ker_subschemeι,
-    ← ker_opensGraph_eq_ker_graphLift f g hg]
+private theorem ker_opensGraph_comp_pullbackToProd (hg : g.toRationalMap = f) :
+    (opensGraph sX sY g.domain g.hom (g.over sX sY) ≫ pullbackToProd sX sY).ker =
+      (graphLift f).ker := by
+  rw [← ker_opensGraph_eq_ker_graphLift f g hg]
   congr 1
   apply pullback.hom_ext <;> simp
 
@@ -256,8 +255,7 @@ representing `f : X ⤏ Y` whose domain and that of `f.representative` are reduc
 compatibly with the projections. -/
 def graphIsoGraphClosure (hg : g.toRationalMap = f) :
     graph f ≅ graphClosure sX sY g.domain g.hom (g.over sX sY) :=
-  have := IsClosedImmersion.isIso_lift _ _ (ker_imageι_comp_pullbackToProd f sX sY g hg)
-  asIso (IsClosedImmersion.lift _ (graphι f) (ker_imageι_comp_pullbackToProd f sX sY g hg).le)
+  (Hom.imageIsoOfIsClosedImmersion _ _ (ker_opensGraph_comp_pullbackToProd f sX sY g hg)).symm
 
 /-- The isomorphism `graphIsoGraphClosure` is compatible with the closed immersions into `X × Y`:
 the graph closure embeds in `X × Y` through the closed immersion `X ×_S Y → X × Y`. -/
@@ -265,7 +263,8 @@ the graph closure embeds in `X × Y` through the closed immersion `X ×_S Y → 
 theorem graphIsoGraphClosure_hom_imageι_pullbackToProd (hg : g.toRationalMap = f) :
     (graphIsoGraphClosure f sX sY g hg).hom ≫
       (opensGraph sX sY g.domain g.hom (g.over sX sY)).imageι ≫ pullbackToProd sX sY = graphι f :=
-  IsClosedImmersion.lift_fac _ _ _
+  Hom.imageIsoOfIsClosedImmersion_inv_imageι_comp _ _
+    (ker_opensGraph_comp_pullbackToProd f sX sY g hg)
 
 /-- The isomorphism `graphIsoGraphClosure` is compatible with the first projections. -/
 @[reassoc (attr := simp)]

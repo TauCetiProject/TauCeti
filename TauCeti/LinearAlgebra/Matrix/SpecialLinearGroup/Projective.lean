@@ -40,6 +40,7 @@ index.
 * `Subgroup.map_liftSL`, `Subgroup.liftSL_map`: the image of `Γ.liftSL` is `Γ`, and the preimage
   of the image of `Γ ≤ SL(n, R)` is `Γ.withCenter`.
 * `Subgroup.index_liftSL`: `Γ.liftSL` has the index of `Γ`.
+* `Subgroup.liftSL_inf`: lifting commutes with intersections.
 * `Subgroup.normalCore_liftSL` and `Subgroup.quotientNormalCoreLiftSLEquiv`: the normal core
   of `Γ.liftSL` is `Γ.normalCore.liftSL`, giving the canonical isomorphism
   `(SL(n, R) ⧸ Γ.liftSL.normalCore) ≃* (PSL(n, R) ⧸ Γ.normalCore)`.
@@ -222,6 +223,13 @@ theorem range_liftSL :
 @[simp]
 theorem liftSL_top : (⊤ : Subgroup (ProjectiveSpecialLinearGroup n R)).liftSL = ⊤ :=
   comap_top _
+
+/-- Lifting commutes with intersections: the full preimage of `Γ ⊓ Γ'` is the intersection of
+the full preimages of `Γ` and `Γ'`. -/
+@[simp]
+theorem liftSL_inf (Γ Γ' : Subgroup (ProjectiveSpecialLinearGroup n R)) :
+    (Γ ⊓ Γ').liftSL = Γ.liftSL ⊓ Γ'.liftSL :=
+  comap_inf _ _ _
 
 /-- The lift of the trivial subgroup is the centre of `SL(n, R)`, which need not be trivial. -/
 @[simp]

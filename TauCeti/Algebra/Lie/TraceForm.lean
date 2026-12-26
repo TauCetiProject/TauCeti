@@ -121,8 +121,7 @@ factor vanishes over a reduced ring. -/
 theorem traceForm_eq_zero_of_isNilpotent_of_lie_eq_zero {x y : L}
     (hx : IsNilpotent (toEnd R L M x)) (hxy : ⁅x, y⁆ = 0) :
     traceForm R L M x y = 0 := by
-  have hcomm : Commute (toEnd R L M y) (toEnd R L M x) := by
-    rw [commute_iff_lie_eq, ← LieHom.map_lie, ← lie_skew y x, hxy, neg_zero, map_zero]
+  have hcomm := (LieModule.commute_toEnd_of_lie_eq_zero (R := R) M hxy).symm
   rw [traceForm_comm, traceForm_apply_apply,
     LinearMap.trace_comp_eq_mul_of_commute_of_isNilpotent 0 hcomm (by simpa using hx), zero_mul]
 

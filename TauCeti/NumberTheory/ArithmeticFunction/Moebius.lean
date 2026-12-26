@@ -88,6 +88,11 @@ the Dirichlet inverse of `1 / n` (`ArithmeticFunction.moebiusDivId_mul_invId`).
   `ArithmeticFunction.moebius_mul_moebius_apply_prime`,
   `ArithmeticFunction.moebius_mul_moebius_apply_mul_of_prime`: values of `μ * μ` at prime powers,
   at primes and at products of two distinct primes.
+* `ArithmeticFunction.intCoe_moebius_mul_moebius_mul_apply_prime`,
+  `ArithmeticFunction.intCoe_moebius_mul_moebius_mul_apply_prime_pow_add_two`: the convolution
+  of `μ * μ` with `f` at prime powers is the second difference of `f`, and
+  `ArithmeticFunction.IsMultiplicative.intCoe_moebius_mul_moebius_mul_eq` identifies it with a
+  multiplicative function from these values.
 * `ArithmeticFunction.sum_card_divisors_smul_eq_iff_sum_moebius_mul_moebius_smul_eq`,
   `ArithmeticFunction.sum_card_divisors_smul_eq_iff_sum_moebius_mul_moebius_smul_eq_on`,
   `ArithmeticFunction.sum_card_divisors_mul_eq_iff_sum_moebius_mul_moebius_mul_eq`,
@@ -229,6 +234,58 @@ theorem moebius_mul_moebius_apply_mul_of_prime {p q : ℕ} (hp : p.Prime) (hq : 
     ((Nat.coprime_primes hp hq).2 hpq), moebius_mul_moebius_apply_prime hp,
     moebius_mul_moebius_apply_prime hq]
   norm_num
+
+/-! ### Convolution with `μ * μ` at prime powers -/
+
+section Ring
+
+variable [Ring R]
+
+/-- Convolution with `μ * μ` at a prime `p`: `((μ * μ) * f)(p) = f(p) - 2 f(1)`. -/
+theorem intCoe_moebius_mul_moebius_mul_apply_prime (f : ArithmeticFunction R) {p : ℕ}
+    (hp : p.Prime) : (((μ * μ : ArithmeticFunction ℤ) : ArithmeticFunction R) * f) p =
+      f p - 2 * f 1 := by
+  rw [mul_apply_prime _ _ hp, intCoe_apply, intCoe_apply, moebius_mul_moebius_apply_prime hp]
+  simp
+  abel
+
+/-- Convolution with `μ * μ` at `p ^ (k + 2)`, for a prime `p`, is the second difference
+`f(p ^ (k + 2)) - 2 f(p ^ (k + 1)) + f(p ^ k)`. -/
+theorem intCoe_moebius_mul_moebius_mul_apply_prime_pow_add_two (f : ArithmeticFunction R) {p : ℕ}
+    (hp : p.Prime) (k : ℕ) :
+    (((μ * μ : ArithmeticFunction ℤ) : ArithmeticFunction R) * f) (p ^ (k + 2)) =
+      f (p ^ (k + 2)) - 2 * f (p ^ (k + 1)) + f (p ^ k) := by
+  rw [mul_apply_prime_pow _ _ hp, Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun i j ↦ ((μ * μ : ArithmeticFunction ℤ) : ArithmeticFunction R) (p ^ i) * f (p ^ j)),
+    show (k + 2).succ = 3 + k by omega, sum_range_add]
+  have h0 : ∑ i ∈ range k, ((μ * μ : ArithmeticFunction ℤ) : ArithmeticFunction R) (p ^ (3 + i)) *
+      f (p ^ (k + 2 - (3 + i))) = 0 :=
+    sum_eq_zero fun i _ ↦ by
+      have h3 : 3 + i ≠ 0 ∧ 3 + i ≠ 1 ∧ 3 + i ≠ 2 := by omega
+      rw [intCoe_apply, moebius_mul_moebius_apply_prime_pow hp]
+      simp [h3]
+  rw [h0, add_zero]
+  simp only [sum_range_succ, range_zero, sum_empty, intCoe_apply,
+    moebius_mul_moebius_apply_prime_pow hp]
+  norm_num
+  abel
+
+end Ring
+
+/-- For multiplicative `f` and `g`, `(μ * μ) * f = g` as soon as the second differences of `f` along
+the powers of every prime are the values of `g`: `f(p) - 2 = g(p)` and
+`f(p ^ (k + 2)) - 2 f(p ^ (k + 1)) + f(p ^ k) = g(p ^ (k + 2))`. -/
+theorem IsMultiplicative.intCoe_moebius_mul_moebius_mul_eq [CommRing R] {f g : ArithmeticFunction R}
+    (hf : f.IsMultiplicative) (hg : g.IsMultiplicative) (h1 : ∀ p, p.Prime → f p - 2 = g p)
+    (h2 : ∀ p k, p.Prime → f (p ^ (k + 2)) - 2 * f (p ^ (k + 1)) + f (p ^ k) = g (p ^ (k + 2))) :
+    ((μ * μ : ArithmeticFunction ℤ) : ArithmeticFunction R) * f = g := by
+  have hβ := ((isMultiplicative_moebius.mul isMultiplicative_moebius).intCast (R := R)).mul hf
+  refine (IsMultiplicative.eq_iff_eq_on_prime_powers _ hβ _ hg).2 fun p i hp ↦ ?_
+  rcases i with _ | _ | k
+  · rw [pow_zero, hβ.map_one, hg.map_one]
+  · rw [zero_add, pow_one, intCoe_moebius_mul_moebius_mul_apply_prime _ hp, hf.map_one, mul_one,
+      h1 p hp]
+  · rw [intCoe_moebius_mul_moebius_mul_apply_prime_pow_add_two _ hp, h2 p k hp]
 
 /-! ### Möbius inversion for divisor-count convolutions -/
 

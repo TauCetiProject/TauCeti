@@ -57,6 +57,8 @@ ideals to their jump conditions (`Module.Grassmannian.iSup_rankLocus_flag_succ_e
   than `p` vectors vanishes.
 * `Submodule.minorsIdeal_eq_bot_of_le_span_range`: the `p × p` minors ideal of a submodule
   contained in the span of fewer than `p` vectors vanishes.
+* `Submodule.minorsIdeal_top_eq_bot_of_finrank_lt`: the `k × k` minors of a finite free module of
+  rank less than `k` vanish.
 * `Submodule.minorsIdeal_sup_smul_top_le`: adjoining `I • F` to `N` adds at most `I` to its
   minors ideals.
 * `Submodule.minorsIdeal_sup_smul_top_le_iSup`: the `p × p` minors of `N ⊔ I • F` lie in
@@ -181,6 +183,13 @@ theorem minorsIdeal_eq_bot_of_le_span_range {ι : Type*} [Finite ι] {N : Submod
     {v : ι → F} (hN : N ≤ Submodule.span R (Set.range v)) (hp : Nat.card ι < p) :
     N.minorsIdeal p = ⊥ :=
   le_bot_iff.mp <| (minorsIdeal_mono hN p).trans_eq (minorsIdeal_span_range_eq_bot_of_lt hp v)
+
+/-- The `k × k` minors of a finite free module of rank less than `k` vanish. -/
+theorem minorsIdeal_top_eq_bot_of_finrank_lt [Module.Free R F] [Module.Finite R F] {k : ℕ}
+    (h : finrank R F < k) : (⊤ : Submodule R F).minorsIdeal k = ⊥ := by
+  nontriviality R
+  let b := Module.finBasis R F
+  exact minorsIdeal_eq_bot_of_le_span_range (v := b) (b.span_eq ▸ le_rfl) (by simpa using h)
 
 /-- A determinant `det (f j (w i))` whose rows lie in `N` except for rows equal to `x` lies in the
 colon ideal `N.minorsIdeal p : a` as soon as `a • x ∈ N`. -/

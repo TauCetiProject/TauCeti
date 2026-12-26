@@ -211,6 +211,13 @@ theorem IsIotaPure.div (h : IsIotaPure ι q β α) (h' : IsIotaPure ι q γ α')
   rw [div_eq_mul_inv, sub_eq_add_neg]
   exact h.mul h'.inv
 
+/-- Multiplying by an element `ι`-pure of weight `γ` adds `γ` to the weight: `α' * α` is `ι`-pure
+of weight `γ + β` exactly when `α` is `ι`-pure of weight `β`. -/
+theorem IsIotaPure.mul_left_iff (h' : IsIotaPure ι q γ α') :
+    IsIotaPure ι q (γ + β) (α' * α) ↔ IsIotaPure ι q β α := by
+  refine ⟨fun h ↦ ?_, h'.mul⟩
+  simpa [h'.ne_zero] using h'.inv.mul h
+
 /-- For `r ≠ 0`, `α ^ r` is `ι`-pure of weight `β` relative to `q ^ r` exactly when `α` is
 `ι`-pure of weight `β` relative to `q`. -/
 theorem isIotaPure_pow_pow_iff {r : ℕ} (hr : r ≠ 0) :

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 public import TauCeti.Dynamics.PeriodicPts.ArtinMazurZeta
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Hyperbolic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Dynamics.PeriodicPts.ToralEndomorphism
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo.UnitCircle
@@ -38,7 +39,7 @@ rational function
 
 (`TauCeti.artinMazurZeta_toralEndomorphism_mul_of_le_abs_trace`, stated without inverses). A
 `2 × 2` matrix of determinant `± 1` is hyperbolic, that is, none of its complex eigenvalues has
-modulus one, exactly when `1 + δ < |τ|` (`Matrix.forall_mem_aroots_norm_ne_one_iff_fin_two`), which
+modulus one, exactly when `1 + δ < |τ|` (`Matrix.isSpectrallyHyperbolic_iff_fin_two`), which
 gives the formula for every hyperbolic automorphism of the two-torus
 (`TauCeti.artinMazurZeta_toralEndomorphism_mul`). For Arnold's cat map `!![2, 1; 1, 1]` it reads
 `ζ(t) = (1 - t)² / (1 - 3 t + t²)`; for the golden map `!![0, 1; 1, 1]` it reads
@@ -119,7 +120,7 @@ modulus one, and let `σ` be the sign of `τ`. The Artin–Mazur zeta function
 `exp (∑ₙ #Fix(f_Aⁿ) tⁿ / n)` of the toral endomorphism `f_A` of `A` is
 `(1 - σ t) (1 - σ δ t) / (1 - |τ| t + δ t²)`, stated without inverses. -/
 theorem artinMazurZeta_toralEndomorphism_mul {A : Matrix (Fin 2) (Fin 2) ℤ}
-    (hdet : IsUnit A.det) (hA : ∀ z ∈ A.charpoly.aroots ℂ, ‖z‖ ≠ 1) :
+    (hdet : IsUnit A.det) (hA : A.IsSpectrallyHyperbolic) :
     artinMazurZeta (toralEndomorphism A) *
         (1 - C ((|A.trace| : ℤ) : ℚ) * X + C ((A.det : ℤ) : ℚ) * X ^ 2) =
       (1 - C ((A.trace.sign : ℤ) : ℚ) * X) * (1 - C ((A.trace.sign * A.det : ℤ) : ℚ) * X) := by
@@ -128,9 +129,9 @@ theorem artinMazurZeta_toralEndomorphism_mul {A : Matrix (Fin 2) (Fin 2) ℤ}
     rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, eq_intCast]
   have ht : (A.map (Int.castRingHom ℝ)).trace = A.trace := by
     rw [← AddMonoidHom.map_trace, eq_intCast]
-  have hlt := (Matrix.forall_mem_aroots_norm_ne_one_iff_fin_two (A := A.map (Int.castRingHom ℝ))
+  have hlt := (Matrix.isSpectrallyHyperbolic_iff_fin_two (A := A.map (Int.castRingHom ℝ))
     (by rw [hd]; exact_mod_cast Int.isUnit_iff_abs_eq.1 hdet)).1 (by
-      rwa [Matrix.charpoly_map, ← algebraMap_int_eq, Polynomial.aroots_map])
+      rwa [Int.coe_castRingHom, Matrix.isSpectrallyHyperbolic_map_intCast])
   rw [hd, ht] at hlt
   have hlt' : 1 + A.det < |A.trace| := by exact_mod_cast hlt
   -- `det A ≥ -1`, so `|trace A| > 0`.

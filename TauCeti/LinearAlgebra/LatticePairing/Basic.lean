@@ -55,7 +55,9 @@ of its transpose is constructed in `TauCeti.LinearAlgebra.LatticePairing.Discrim
 * `TauCeti.LatticePairing.range_le_comap_dualMap`: the dual of a map with an adjoint carries
   the image of one adjoint into the image of the other.
 * `TauCeti.LatticePairing.componentGroupMap`: the induced map of cokernels, with its identity
-  and composition laws `componentGroupMap_id` and `componentGroupMap_comp`.
+  and composition laws `componentGroupMap_id` and `componentGroupMap_comp`; commuting
+  endomorphisms induce commuting maps (`commute_componentGroupMap`), and isomorphisms of
+  pairings intertwine them (`componentGroupEquiv_comp_componentGroupMap`).
 * `TauCeti.LatticePairing.rankOne`: the pairing `(y, x) ↦ n y x` on `ℤ × ℤ`.
 * `TauCeti.LatticePairing.rankOneClass`, `TauCeti.LatticePairing.rankOneDualClass`: the classes
   of `x ↦ r x` in the cokernels of `rankOne n` and of its transpose.
@@ -216,6 +218,33 @@ theorem componentGroupEquiv_toLinearMap {u : LatticePairing X Y} {u' : LatticePa
     (componentGroupEquiv eX eY h).toLinearMap = componentGroupMap eX.symm.toLinearMap h' := by
   ext f
   simp
+
+/-- Commuting endomorphisms of `X` that induce maps of the cokernel of `u` induce commuting
+maps. -/
+theorem commute_componentGroupMap {u : LatticePairing X Y} {b b' : Module.End ℤ X}
+    (hb : LinearMap.range u ≤ (LinearMap.range u).comap b.dualMap)
+    (hb' : LinearMap.range u ≤ (LinearMap.range u).comap b'.dualMap) (h : Commute b b') :
+    Commute (componentGroupMap b hb) (componentGroupMap b' hb') := by
+  rw [commute_iff_eq, Module.End.mul_eq_comp, Module.End.mul_eq_comp, ← componentGroupMap_comp,
+    ← componentGroupMap_comp]
+  congr 1
+  simpa only [Module.End.mul_eq_comp] using h.eq.symm
+
+/-- An isomorphism `eX`, `eY` of lattice pairings `u` and `u'` intertwining endomorphisms `b` of
+`X` and `b'` of `X'` intertwines the maps they induce on the cokernels. -/
+theorem componentGroupEquiv_comp_componentGroupMap {u : LatticePairing X Y}
+    {u' : LatticePairing X' Y'} (eX : X ≃ₗ[ℤ] X') (eY : Y ≃ₗ[ℤ] Y')
+    (h : ∀ y x, u' (eY y) (eX x) = u y x) {b : Module.End ℤ X} {b' : Module.End ℤ X'}
+    (hb : LinearMap.range u ≤ (LinearMap.range u).comap b.dualMap)
+    (hb' : LinearMap.range u' ≤ (LinearMap.range u').comap b'.dualMap)
+    (hbb' : eX.toLinearMap ∘ₗ b = b' ∘ₗ eX.toLinearMap) :
+    (componentGroupEquiv eX eY h).toLinearMap ∘ₗ componentGroupMap b hb =
+      componentGroupMap b' hb' ∘ₗ (componentGroupEquiv eX eY h).toLinearMap := by
+  have : b ∘ₗ eX.symm.toLinearMap = eX.symm.toLinearMap ∘ₗ b' := by
+    rw [LinearEquiv.eq_toLinearMap_symm_comp, ← LinearMap.comp_assoc, hbb',
+      LinearMap.comp_assoc, LinearEquiv.comp_symm, LinearMap.comp_id]
+  ext f
+  simp [LinearMap.comp_assoc, this]
 
 end Map
 

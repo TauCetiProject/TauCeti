@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.ProductOne
 public import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.GroupTheory.Perm.FinThree.Basic
 
 /-!
 # Product-one counts in the symmetric group on three letters
@@ -72,15 +73,13 @@ theorem sum_characterTable_threeCycle_transposition (k : Type u) [Field k] [IsAl
   have hthree : Nat.card (ConjClasses.mk (finRotate 3)).carrier = 2 := by
     rw [ConjClasses.card_carrier_mk_eq_card_filter]
     decide
-  have htrans : Nat.card (ConjClasses.mk (Equiv.swap (0 : Fin 3) 1)).carrier = 3 := by
-    rw [ConjClasses.card_carrier_mk_eq_card_filter]
-    decide
   have hcard : Nat.card (Equiv.Perm (Fin 3)) = 6 := by
     rw [Nat.card_eq_fintype_card, Fintype.card_perm, Fintype.card_fin]
     rfl
   have h := card_productOneTriples_eq_sum_characterTable (k := k) (ConjClasses.mk (finRotate 3))
     (ConjClasses.mk (Equiv.swap (0 : Fin 3) 1)) (ConjClasses.mk (Equiv.swap (0 : Fin 3) 1))
-  rw [card_productOneTriples_threeCycle_transposition, hthree, htrans, hcard] at h
+  rw [card_productOneTriples_threeCycle_transposition, hthree,
+    card_carrier_conjClasses_mk_swap_perm_fin_three, hcard] at h
   -- Normalizing evaluates the class-size factor `2 * 3 * 3 / 6` to `3` in `h`, and rewrites both
   -- character sums to `TauCeti.characterTable_apply` normal form so that they match.
   norm_num at h ⊢
@@ -97,16 +96,14 @@ theorem sum_characterTable_transposition (k : Type u) [Field k] [IsAlgClosed k] 
         characterTable k (Equiv.Perm (Fin 3)) l (ConjClasses.mk (Equiv.swap (0 : Fin 3) 1)) *
         characterTable k (Equiv.Perm (Fin 3)) l (ConjClasses.mk (Equiv.swap (0 : Fin 3) 1)) /
       (characterDegree k l : k) = 0 := by
-  have htrans : Nat.card (ConjClasses.mk (Equiv.swap (0 : Fin 3) 1)).carrier = 3 := by
-    rw [ConjClasses.card_carrier_mk_eq_card_filter]
-    decide
   have hcard : Nat.card (Equiv.Perm (Fin 3)) = 6 := by
     rw [Nat.card_eq_fintype_card, Fintype.card_perm, Fintype.card_fin]
     rfl
   have h := card_productOneTriples_eq_sum_characterTable (k := k)
     (ConjClasses.mk (Equiv.swap (0 : Fin 3) 1)) (ConjClasses.mk (Equiv.swap (0 : Fin 3) 1))
     (ConjClasses.mk (Equiv.swap (0 : Fin 3) 1))
-  rw [card_productOneTriples_transposition, htrans, hcard] at h
+  rw [card_productOneTriples_transposition, card_carrier_conjClasses_mk_swap_perm_fin_three,
+    hcard] at h
   push_cast at h
   exact (mul_eq_zero.1 h.symm).resolve_left (by norm_num)
 

@@ -61,6 +61,10 @@ no hypothesis; their membership lemmas hold once `p` is prime and `(p : E) ≠ 0
 * `Valuation.mem_periodFiltration`, `Valuation.periodFiltration_zero`,
   `Valuation.periodFiltration_antitone`, `Valuation.periodFiltration_eq_bot`: `Filⁱ A` is the
   image of `{x | v x ^ p ≤ v p ^ i}`, it is decreasing, `Fil⁰ A = A` and `Filⁱ A = 0` for `r < i`.
+* `Valuation.periodFrobeniusLift_spec`: on `{x | v x ^ p ≤ v p ^ i}`, the chosen representative
+  `Valuation.periodFrobeniusLift p i x` satisfies
+  `(-p) ^ i * periodFrobeniusLift p i x = x ^ p`, and `Valuation.periodFrobeniusLift_eq`: it
+  equals any `y` with `(-p) ^ i * y = x ^ p` when `(p : E) ≠ 0`.
 * `Valuation.periodFrobenius_eq_mk`: on a representative `x` of valuation condition `i` and an
   element `y` with `(-p) ^ i * y = x ^ p`, the divided Frobenius is `φᵢ [x] = [y]`.
 * `Valuation.periodFrobenius_add`, `Valuation.periodFrobenius_smul`: `φᵢ` is additive and
@@ -118,9 +122,6 @@ private lemma valuation_mul_pow_le (a x : v.integer) (n : ℕ) :
   rw [Subring.coe_mul, map_mul]
   exact pow_le_pow_left₀ zero_le (mul_le_of_le_one_left zero_le a.property) n
 
-private lemma natCast_ne_zero (hp0 : (p : E) ≠ 0) : (p : v.integer) ≠ 0 :=
-  fun h => hp0 (by simpa using congrArg (fun x : v.integer => (x : E)) h)
-
 private lemma valuation_natCast_pos (hp0 : (p : E) ≠ 0) : 0 < v (p : E) :=
   pos_iff_ne_zero.2 ((v.ne_zero_iff).2 hp0)
 
@@ -157,6 +158,18 @@ theorem natCast_mem_periodIdeal (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
 theorem periodIdeal_ne_top [Fact p.Prime] (hp0 : (p : E) ≠ 0) : v.periodIdeal p r ≠ ⊤ := by
   rw [Ne, Ideal.eq_top_iff_one, mem_periodIdeal hp0]
   simpa using pow_le_one₀ zero_le (v.map_natCast_le_one p)
+
+/-- The period ideal is nonzero when `0 < v p < 1`: it contains `p ^ (r + 1)`, whose additive
+valuation `r + 1` exceeds `r / (p - 1)`. -/
+theorem periodIdeal_ne_bot [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1) :
+    v.periodIdeal p r ≠ ⊥ := by
+  have hmem : (p : v.integer) ^ (r + 1) ∈ v.periodIdeal p r := by
+    rw [mem_periodIdeal hp0]
+    simp only [SubmonoidClass.coe_pow, map_pow, ← pow_mul]
+    exact pow_lt_pow_right_of_lt_one₀ (valuation_natCast_pos hp0) hp1
+      ((Nat.lt_succ_self r).trans_le (Nat.le_mul_of_pos_right _ (by have := hp.out.two_le; omega)))
+  rw [Ne, Submodule.eq_bot_iff]
+  exact fun h => pow_ne_zero (r + 1) (by simpa [← ZeroMemClass.coe_eq_zero] using hp0) (h _ hmem)
 
 /-- The truncated ring has characteristic `p`. -/
 theorem charP_periodTruncation [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
@@ -262,54 +275,62 @@ private lemma dvd_of_mem_periodFiltrationIdeal [hp : Fact p.Prime] {i k : ℕ} (
 
 open Classical in
 variable (p) in
-/-- A chosen `y` with `(-p) ^ i * y = x ^ p`, when one exists. -/
-private noncomputable def frobLift (i : ℕ) (x : v.integer) : v.integer :=
+/-- A chosen `y` with `(-p) ^ i * y = x ^ p`, when one exists: the divided Frobenius
+`x ↦ x ^ p / (-p) ^ i` on representatives (`Valuation.periodFrobeniusLift_spec`). -/
+noncomputable def periodFrobeniusLift (i : ℕ) (x : v.integer) : v.integer :=
   if h : (-(p : v.integer)) ^ i ∣ x ^ p then h.choose else 0
 
-private lemma frobLift_spec [Fact p.Prime] {i : ℕ} {x : v.integer}
-    (hx : x ∈ v.periodFiltrationIdeal p i) : (-(p : v.integer)) ^ i * frobLift p i x = x ^ p := by
+/-- On `{x | v x ^ p ≤ v p ^ i}`, `Valuation.periodFrobeniusLift p i x` is a quotient of `x ^ p` by
+`(-p) ^ i`. -/
+theorem periodFrobeniusLift_spec [Fact p.Prime] {i : ℕ} {x : v.integer}
+    (hx : x ∈ v.periodFiltrationIdeal p i) :
+    (-(p : v.integer)) ^ i * periodFrobeniusLift p i x = x ^ p := by
   have h : (-(p : v.integer)) ^ i ∣ x ^ p := by
     simpa using dvd_of_mem_periodFiltrationIdeal le_rfl hx hx
-  simp only [frobLift, h, ↓reduceDIte, ← h.choose_spec]
+  simp only [periodFrobeniusLift, h, ↓reduceDIte, ← h.choose_spec]
 
-private lemma frobLift_eq [Fact p.Prime] (hp0 : (p : E) ≠ 0) {i : ℕ} {x y : v.integer}
+/-- `Valuation.periodFrobeniusLift p i x` is the unique quotient of `x ^ p` by `(-p) ^ i` when
+`p ≠ 0`. -/
+theorem periodFrobeniusLift_eq [Fact p.Prime] (hp0 : (p : E) ≠ 0) {i : ℕ} {x y : v.integer}
     (hx : x ∈ v.periodFiltrationIdeal p i) (hy : (-(p : v.integer)) ^ i * y = x ^ p) :
-    frobLift p i x = y :=
-  mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (natCast_ne_zero hp0)))
-    ((frobLift_spec hx).trans hy.symm)
+    periodFrobeniusLift p i x = y :=
+  mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (by simpa [← ZeroMemClass.coe_eq_zero] using hp0)))
+    ((periodFrobeniusLift_spec hx).trans hy.symm)
 
 /-- The divided Frobenius is additive modulo `p`: the cross terms of `(x + y) ^ p` are divisible
 by `p * (-p) ^ i`. -/
-private lemma frobLift_add_sub_mem [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
-    (hr : r + 1 < p) {i : ℕ} {x y : v.integer} (hx : x ∈ v.periodFiltrationIdeal p i)
-    (hy : y ∈ v.periodFiltrationIdeal p i) :
-    frobLift p i (x + y) - frobLift p i x - frobLift p i y ∈ v.periodIdeal p r := by
+private lemma periodFrobeniusLift_add_sub_mem [Fact p.Prime] (hp0 : (p : E) ≠ 0)
+    (hp1 : v (p : E) < 1) (hr : r + 1 < p) {i : ℕ} {x y : v.integer}
+    (hx : x ∈ v.periodFiltrationIdeal p i) (hy : y ∈ v.periodFiltrationIdeal p i) :
+    periodFrobeniusLift p i (x + y) - periodFrobeniusLift p i x - periodFrobeniusLift p i y ∈
+      v.periodIdeal p r := by
   obtain ⟨s, hs⟩ : (-(p : v.integer)) ^ i ∣
       ∑ k ∈ Finset.Ioo 0 p, x ^ k * y ^ (p - k) * ((p.choose k / p : ℕ) : v.integer) :=
     Finset.dvd_sum fun k hk => (dvd_of_mem_periodFiltrationIdeal
       (Finset.mem_Ioo.1 hk).2.le hx hy).mul_right _
   have key : (-(p : v.integer)) ^ i *
-      (frobLift p i (x + y) - frobLift p i x - frobLift p i y) =
+      (periodFrobeniusLift p i (x + y) - periodFrobeniusLift p i x - periodFrobeniusLift p i y) =
         (-(p : v.integer)) ^ i * (p * s) := by
-    rw [mul_sub, mul_sub, frobLift_spec (add_mem hx hy), frobLift_spec hx, frobLift_spec hy,
-      add_pow_prime_eq' (Fact.out : p.Prime), hs]
+    rw [mul_sub, mul_sub, periodFrobeniusLift_spec (add_mem hx hy), periodFrobeniusLift_spec hx,
+      periodFrobeniusLift_spec hy, add_pow_prime_eq' (Fact.out : p.Prime), hs]
     ring
-  rw [mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (natCast_ne_zero hp0))) key]
+  rw [mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2
+    (by simpa [← ZeroMemClass.coe_eq_zero] using hp0))) key]
   exact Ideal.mul_mem_right _ _ (natCast_mem_periodIdeal hp0 hp1 hr)
 
 /-- Changing the representative by an element of the period ideal changes `x ^ p / (-p) ^ i` by
 an element of the period ideal, for `i ≤ r`. -/
-private lemma frobLift_mem_periodIdeal [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0) {i : ℕ}
-    (hi : i ≤ r) {d : v.integer} (hd : d ∈ v.periodIdeal p r) :
-    frobLift p i d ∈ v.periodIdeal p r := by
+private lemma periodFrobeniusLift_mem_periodIdeal [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0)
+    {i : ℕ} (hi : i ≤ r) {d : v.integer} (hd : d ∈ v.periodIdeal p r) :
+    periodFrobeniusLift p i d ∈ v.periodIdeal p r := by
   have hdi := periodIdeal_le_periodFiltrationIdeal hi hd
   rw [mem_periodIdeal hp0] at hd ⊢
-  have hval : v (p : E) ^ i * v (frobLift p i d : E) = v (d : E) ^ p := by
-    simpa using congrArg (fun z : v.integer => v (z : E)) (frobLift_spec hdi)
+  have hval : v (p : E) ^ i * v (periodFrobeniusLift p i d : E) = v (d : E) ^ p := by
+    simpa using congrArg (fun z : v.integer => v (z : E)) (periodFrobeniusLift_spec hdi)
   have hpos : 0 < (v (p : E) ^ i) ^ (p - 1) := pow_pos (pow_pos (valuation_natCast_pos hp0) i) _
   -- Multiply the goal by `(v p ^ i) ^ (p - 1)`: the left side becomes `(v d ^ (p - 1)) ^ p`.
   refine (mul_lt_mul_iff_of_pos_left hpos).1 ?_
-  calc (v (p : E) ^ i) ^ (p - 1) * v (frobLift p i d : E) ^ (p - 1)
+  calc (v (p : E) ^ i) ^ (p - 1) * v (periodFrobeniusLift p i d : E) ^ (p - 1)
       = (v (d : E) ^ (p - 1)) ^ p := by rw [← mul_pow, hval, ← pow_mul, ← pow_mul, mul_comm]
     _ < (v (p : E) ^ r) ^ p := pow_lt_pow_left₀ hd zero_le hp.out.ne_zero
     _ = v (p : E) ^ r * v (p : E) ^ (r * (p - 1)) := by
@@ -321,12 +342,14 @@ private lemma frobLift_mem_periodIdeal [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0)
     _ = (v (p : E) ^ i) ^ (p - 1) * v (p : E) ^ r := mul_comm _ _
 
 /-- The class of `x ^ p / (-p) ^ i` depends only on the class of `x`, for `i ≤ r`. -/
-private lemma frobLift_sub_mem [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
+private lemma periodFrobeniusLift_sub_mem [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
     (hr : r + 1 < p) {i : ℕ} (hi : i ≤ r) {x x' : v.integer}
     (hx : x ∈ v.periodFiltrationIdeal p i) (hx' : x' ∈ v.periodFiltrationIdeal p i)
-    (hxx' : x - x' ∈ v.periodIdeal p r) : frobLift p i x - frobLift p i x' ∈ v.periodIdeal p r := by
+    (hxx' : x - x' ∈ v.periodIdeal p r) :
+    periodFrobeniusLift p i x - periodFrobeniusLift p i x' ∈ v.periodIdeal p r := by
   have hd : x - x' ∈ v.periodFiltrationIdeal p i := sub_mem hx hx'
-  have h := add_mem (frobLift_add_sub_mem hp0 hp1 hr hx' hd) (frobLift_mem_periodIdeal hp0 hi hxx')
+  have h := add_mem (periodFrobeniusLift_add_sub_mem hp0 hp1 hr hx' hd)
+    (periodFrobeniusLift_mem_periodIdeal hp0 hi hxx')
   rwa [add_sub_cancel, sub_add_cancel] at h
 
 private lemma exists_mk_eq {i : ℕ} (a : v.periodFiltration p r i) :
@@ -340,7 +363,7 @@ for a representative `x` with `v x ^ p ≤ v p ^ i`, and `φᵢ = 0` for `r < i`
 (`Valuation.periodFrobenius_eq_mk`); the sign `(-p) ^ i` is Fontaine's normalisation. -/
 noncomputable def periodFrobenius (i : ℕ) (a : v.periodFiltration p r i) :
     v.PeriodTruncation p r :=
-  if i ≤ r then Ideal.Quotient.mk _ (frobLift p i (exists_mk_eq a).choose) else 0
+  if i ≤ r then Ideal.Quotient.mk _ (periodFrobeniusLift p i (exists_mk_eq a).choose) else 0
 
 /-- The divided Frobenius on a representative: if `v x ^ p ≤ v p ^ i` and
 `(-p) ^ i * y = x ^ p`, then `φᵢ [x] = [y]`, for `i ≤ r`. -/
@@ -351,9 +374,9 @@ theorem periodFrobenius_eq_mk [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p :
     (hy : (-(p : v.integer)) ^ i * y = x ^ p) :
     v.periodFrobenius p r i a = Ideal.Quotient.mk _ y := by
   simp only [periodFrobenius, hi, ↓reduceIte]
-  rw [← frobLift_eq hp0 hx hy, Ideal.Quotient.eq]
+  rw [← periodFrobeniusLift_eq hp0 hx hy, Ideal.Quotient.eq]
   obtain ⟨hx', hx'a⟩ := (exists_mk_eq a).choose_spec
-  exact frobLift_sub_mem hp0 hp1 hr hi hx' hx (Ideal.Quotient.eq.1 (hx'a.trans hxa.symm))
+  exact periodFrobeniusLift_sub_mem hp0 hp1 hr hi hx' hx (Ideal.Quotient.eq.1 (hx'a.trans hxa.symm))
 
 /-- The class of `x` belongs to `Filⁱ` and has divided Frobenius `[y]` iff one can divide
 `x ^ p` by `(-p) ^ i` integrally and the quotient agrees with `y` modulo the period ideal.
@@ -367,8 +390,8 @@ theorem periodFrobenius_mk_eq_mk_iff [Fact p.Prime] (hp0 : (p : E) ≠ 0)
   · rintro ⟨h, heq⟩
     have hx : x ∈ v.periodFiltrationIdeal p i :=
       (Ideal.mem_quotient_iff_mem (periodIdeal_le_periodFiltrationIdeal hi)).mp h
-    refine ⟨_, (frobLift_spec hx).symm, Ideal.Quotient.eq.mp ?_⟩
-    rw [periodFrobenius_eq_mk hp0 hp1 hr hi hx rfl (frobLift_spec hx)] at heq
+    refine ⟨_, (periodFrobeniusLift_spec hx).symm, Ideal.Quotient.eq.mp ?_⟩
+    rw [periodFrobenius_eq_mk hp0 hp1 hr hi hx rfl (periodFrobeniusLift_spec hx)] at heq
     exact heq
   · rintro ⟨z, hz, hzy⟩
     have hx : x ∈ v.periodFiltrationIdeal p i := by
@@ -391,11 +414,11 @@ theorem periodFrobenius_add [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E
   · obtain ⟨x, hx, hxa⟩ := exists_mk_eq a
     obtain ⟨y, hy, hyb⟩ := exists_mk_eq b
     rw [periodFrobenius_eq_mk hp0 hp1 hr hi (add_mem hx hy)
-        (by rw [map_add, hxa, hyb, Submodule.coe_add]) (frobLift_spec (add_mem hx hy)),
-      periodFrobenius_eq_mk hp0 hp1 hr hi hx hxa (frobLift_spec hx),
-      periodFrobenius_eq_mk hp0 hp1 hr hi hy hyb (frobLift_spec hy), ← map_add,
+        (by rw [map_add, hxa, hyb, Submodule.coe_add]) (periodFrobeniusLift_spec (add_mem hx hy)),
+      periodFrobenius_eq_mk hp0 hp1 hr hi hx hxa (periodFrobeniusLift_spec hx),
+      periodFrobenius_eq_mk hp0 hp1 hr hi hy hyb (periodFrobeniusLift_spec hy), ← map_add,
       Ideal.Quotient.eq, ← sub_sub]
-    exact frobLift_add_sub_mem hp0 hp1 hr hx hy
+    exact periodFrobeniusLift_add_sub_mem hp0 hp1 hr hx hy
   · simp [periodFrobenius_eq_zero_of_lt hi]
 
 /-- The divided Frobenius is `p`-semilinear over the truncation: `φᵢ (c • a) = c ^ p * φᵢ a`. -/
@@ -407,8 +430,9 @@ theorem periodFrobenius_smul [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : 
     obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective c
     rw [periodFrobenius_eq_mk hp0 hp1 hr hi (Ideal.mul_mem_left _ c hx)
         (by rw [map_mul, hxa, Submodule.coe_smul, smul_eq_mul])
-        (y := c ^ p * frobLift p i x) (by rw [mul_left_comm, frobLift_spec hx, mul_pow]),
-      periodFrobenius_eq_mk hp0 hp1 hr hi hx hxa (frobLift_spec hx), map_mul, map_pow]
+        (y := c ^ p * periodFrobeniusLift p i x)
+        (by rw [mul_left_comm, periodFrobeniusLift_spec hx, mul_pow]),
+      periodFrobenius_eq_mk hp0 hp1 hr hi hx hxa (periodFrobeniusLift_spec hx), map_mul, map_pow]
   · simp [periodFrobenius_eq_zero_of_lt hi]
 
 /-- `φᵢ 0 = 0`: the chosen representative of `0` lies in the period ideal, and so does its
@@ -419,7 +443,7 @@ theorem periodFrobenius_zero [Fact p.Prime] (hp0 : (p : E) ≠ 0) {i : ℕ} :
   rcases le_or_gt i r with hi | hi
   · obtain ⟨-, hx0⟩ := (exists_mk_eq (0 : v.periodFiltration p r i)).choose_spec
     simp only [periodFrobenius, hi, ↓reduceIte, Ideal.Quotient.eq_zero_iff_mem]
-    exact frobLift_mem_periodIdeal hp0 hi (Ideal.Quotient.eq_zero_iff_mem.1 hx0)
+    exact periodFrobeniusLift_mem_periodIdeal hp0 hi (Ideal.Quotient.eq_zero_iff_mem.1 hx0)
   · exact periodFrobenius_eq_zero_of_lt hi 0
 
 variable (v p r) in
@@ -441,8 +465,9 @@ theorem periodFrobenius_eq_zero_of_mem_succ [Fact p.Prime] (hp0 : (p : E) ≠ 0)
   rcases le_or_gt i r with hi | hi
   · obtain ⟨x, hx, hxa⟩ := (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).1 ha
     rw [periodFrobenius_eq_mk hp0 hp1 hr hi (periodFiltrationIdeal_antitone i.le_succ hx) hxa
-      (y := -(p : v.integer) * frobLift p (i + 1) x)
-      (by rw [← mul_assoc, ← pow_succ, frobLift_spec hx]), Ideal.Quotient.eq_zero_iff_mem]
+      (y := -(p : v.integer) * periodFrobeniusLift p (i + 1) x)
+      (by rw [← mul_assoc, ← pow_succ, periodFrobeniusLift_spec hx]),
+      Ideal.Quotient.eq_zero_iff_mem]
     exact Ideal.mul_mem_right _ _ (neg_mem (natCast_mem_periodIdeal hp0 hp1 hr))
   · exact periodFrobenius_eq_zero_of_lt hi a
 
@@ -594,10 +619,10 @@ theorem map_periodFrobenius [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E
         v'.periodFiltrationIdeal p i := by
       rw [mem_periodFiltrationIdeal] at hx ⊢
       exact (pow_le_pow_iff_of_isEquiv hg _ _ _).2 hx
-    rw [periodFrobenius_eq_mk hp0 hp1 hr hi hx hxa (frobLift_spec hx), map_mk,
+    rw [periodFrobenius_eq_mk hp0 hp1 hr hi hx hxa (periodFrobeniusLift_spec hx), map_mk,
       periodFrobenius_eq_mk hp0' hp1' hr hi hx' (by rw [← map_mk hg, hxa])]
     ext
-    simpa using congrArg (fun z : v.integer => g z) (frobLift_spec hx)
+    simpa using congrArg (fun z : v.integer => g z) (periodFrobeniusLift_spec hx)
   · simp [periodFrobenius_eq_zero_of_lt hi]
 
 end PeriodTruncation

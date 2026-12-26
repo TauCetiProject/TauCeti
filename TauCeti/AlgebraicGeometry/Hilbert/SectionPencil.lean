@@ -174,10 +174,7 @@ private theorem pencilPullbackIso_hom_app {Z T : Scheme.{u}} (L : InvertibleShea
   simp only [Hom.appₗ_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   -- The tensor comparison acts on the two factors through their projection comparisons.
-  change (((Scheme.Modules.pullback v).obj L.obj) ◁ d.hom).app ⊤
-    ((e.hom ▷ (Scheme.Modules.pullback g).obj ((F₁).obj (𝒯).obj)).app ⊤
-      (tmulRight _ (t i) (r i))) = _
-  rw [whiskerRight_app_tmulRight, whiskerLeft_app_tmulRight]
+  refine (tensorHom_app_tmulRight _ e.hom d.hom (t i) (r i)).trans ?_
   have hd : d.hom.app ⊤ (t i) =
       q.pullbackSections _ ⊤ (a.pullbackSections _ ⊤ (projectiveLine.coordinateSection k i)) :=
     pullbackCompIsoOfCommSq_hom_app_pullbackSections h₁ (𝒯).obj

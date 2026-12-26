@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.Sub
 
 /-!
@@ -35,7 +36,10 @@ mass is the excess of the larger one.
   the probabilists' normalization `tvDist μ ν / 2`;
 * `MeasureTheory.abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le`: on a finite
   space with measurable singletons, the same bound with `b - a` replaced by any bound `c` on the
-  oscillation `|g x - g y|`.
+  oscillation `|g x - g y|`;
+* `MeasureTheory.FiniteMeasure.tendsto_of_tendsto_tvDist` and
+  `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_tvDist`: convergence in total variation
+  implies weak convergence of finite and probability measures.
 
 ## References
 
@@ -135,5 +139,28 @@ theorem abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le [Finite α
     (.of_forall hmem) (.of_forall hmem)).trans ?_
   exact mul_le_mul_of_nonneg_right ((le_abs_self _).trans (hg x₁ x₀))
     (div_nonneg tvDist_nonneg zero_le_two)
+
+/-- Convergence in total variation implies weak convergence of finite measures. -/
+theorem FiniteMeasure.tendsto_of_tendsto_tvDist {α ι : Type*} [MeasurableSpace α]
+    [TopologicalSpace α] [OpensMeasurableSpace α] {μ : FiniteMeasure α} {l : Filter ι}
+    {ν : ι → FiniteMeasure α}
+    (htv : Filter.Tendsto (fun i ↦ tvDist (ν i : Measure α) μ) l (nhds 0)) :
+    Filter.Tendsto ν l (nhds μ) := by
+  rw [FiniteMeasure.tendsto_iff_forall_integral_tendsto]
+  intro f
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun i ↦ ?_) (by simpa using htv.const_mul ‖f‖)
+  exact norm_integral_sub_integral_le_mul_tvDist f.continuous.aestronglyMeasurable
+    f.continuous.aestronglyMeasurable (.of_forall fun x ↦ f.norm_coe_le_norm x)
+    (.of_forall fun x ↦ f.norm_coe_le_norm x)
+
+/-- Convergence in total variation implies weak convergence of probability measures. -/
+theorem ProbabilityMeasure.tendsto_of_tendsto_tvDist {α ι : Type*} [MeasurableSpace α]
+    [TopologicalSpace α] [OpensMeasurableSpace α] {μ : ProbabilityMeasure α} {l : Filter ι}
+    {ν : ι → ProbabilityMeasure α}
+    (htv : Filter.Tendsto (fun i ↦ tvDist (ν i : Measure α) μ) l (nhds 0)) :
+    Filter.Tendsto ν l (nhds μ) :=
+  (ProbabilityMeasure.toFiniteMeasure_isEmbedding α).tendsto_nhds_iff.mpr <|
+    FiniteMeasure.tendsto_of_tendsto_tvDist htv
 
 end MeasureTheory

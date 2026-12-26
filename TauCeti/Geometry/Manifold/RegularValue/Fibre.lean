@@ -51,15 +51,16 @@ namespace TauCeti
 variable {𝕜 E H M E' H' N : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] [TopologicalSpace H]
   {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
-  [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [FiniteDimensional 𝕜 E'] [TopologicalSpace H']
+  [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
   {J : ModelWithCorners 𝕜 E' H'} [TopologicalSpace N] [ChartedSpace H' N]
   {f : M → N} {y : N}
 
-/-- The fibre over a regular value of a map between manifolds modelled on finite-dimensional
-spaces of the same dimension is a discrete subset. -/
+/-- The fibre over a regular value of a map from a manifold modelled on a finite-dimensional space,
+whose source and target model spaces have the same `Module.finrank`, is a discrete subset. -/
 theorem IsRegularValue.isDiscrete_preimage (hdim : Module.finrank 𝕜 E = Module.finrank 𝕜 E')
     (hy : IsRegularValue I J f y) : IsDiscrete (f ⁻¹' {y}) := by
   refine IsDiscrete.of_nhdsWithin fun x hx ↦ ?_
+  have : FiniteDimensional 𝕜 E' := (hy.isRegularPoint hx).finiteDimensional
   -- Near `x`, the map `f` takes the value `y = f x` only at `x`.
   have h := eventually_ne_of_mfderiv_injective
     ((isRegularPoint_iff_injective_mfderiv hdim).1 (hy.isRegularPoint hx))
@@ -68,15 +69,16 @@ theorem IsRegularValue.isDiscrete_preimage (hdim : Module.finrank 𝕜 E = Modul
   by_contra hzx
   exact hxt ⟨hz.1, hzx⟩ (hz.2.trans hx.symm)
 
-/-- The fibre over a regular value of a continuous map from a compact manifold, between manifolds
-modelled on finite-dimensional spaces of the same dimension, is finite. -/
+/-- The fibre over a regular value of a continuous map from a compact manifold modelled on a
+finite-dimensional space, whose source and target model spaces have the same `Module.finrank`, is
+finite. -/
 theorem IsRegularValue.finite_preimage [CompactSpace M] [T1Space N]
     (hdim : Module.finrank 𝕜 E = Module.finrank 𝕜 E') (hf : Continuous f)
     (hy : IsRegularValue I J f y) : (f ⁻¹' {y}).Finite :=
   (isClosed_singleton.preimage hf).isCompact.finite (hy.isDiscrete_preimage hdim)
 
-/-- The fibre over a regular value of a proper map between manifolds modelled on
-finite-dimensional spaces of the same dimension is finite. -/
+/-- The fibre over a regular value of a proper map from a manifold modelled on a finite-dimensional
+space, whose source and target model spaces have the same `Module.finrank`, is finite. -/
 theorem IsRegularValue.finite_preimage_of_isProperMap
     (hdim : Module.finrank 𝕜 E = Module.finrank 𝕜 E') (hf : IsProperMap f)
     (hy : IsRegularValue I J f y) : (f ⁻¹' {y}).Finite :=

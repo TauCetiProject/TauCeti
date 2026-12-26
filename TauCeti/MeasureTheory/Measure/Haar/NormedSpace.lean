@@ -80,6 +80,10 @@ gives a set of measure one.
 * `MeasureTheory.Measure.addHaar_real_ball_rpow`: `μ (ball x r) ^ e = r ^ (n e) μ (ball 0 1) ^ e` in
   dimension `n`, and `MeasureTheory.Measure.addHaar_real_ball_rpow_of_finrank_mul_eq`, the same
   with the exponent `s = n e` of `r` given.
+* `MeasureTheory.Measure.ofReal_mul_addHaar_ball_rpow_neg_inv`: `r μ (ball x r) ^ (-1/q)` is
+  `r ^ (1 - n/q) μ (ball 0 1) ^ (-1/q)` in dimension `n`.
+* `MeasureTheory.Measure.addHaar_ball_rpow_ne_top`: `μ (ball x r) ^ q` is finite for `r > 0` and
+  every real `q`.
 * `MeasureTheory.Measure.addHaar_real_ball_div_rpow_le` and
   `MeasureTheory.Measure.addHaar_ball_div_rpow_le`: `μ (ball y (R / κ)) ^ e ≤ κⁿ μ (ball x R) ^ e`
   for `κ ≥ 1` and `e ≥ -1` in dimension `n`.
@@ -337,6 +341,29 @@ theorem addHaar_real_ball_rpow_of_finrank_mul_eq
     (x : E) {r : ℝ} (hr : 0 < r) {e s : ℝ} (hs : (finrank ℝ E : ℝ) * e = s) :
     mu.real (ball x r) ^ e = r ^ s * mu.real (ball 0 1) ^ e := by
   rw [addHaar_real_ball_rpow _ _ hr, hs]
+
+/-- The factor `r μ (ball x r) ^ (-1 / q)` scales as `r ^ (1 - n / q)`, where `n` is the
+dimension. -/
+theorem ofReal_mul_addHaar_ball_rpow_neg_inv
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure]
+    (x : E) {r : ℝ} (hr : 0 < r) (q : ℝ) :
+    ENNReal.ofReal r * mu (ball x r) ^ (-q⁻¹) =
+      mu (ball 0 1) ^ (-q⁻¹) * ENNReal.ofReal (r ^ (1 - finrank ℝ E / q)) := by
+  have hexp : r ^ (1 - finrank ℝ E / q) = r * (r ^ finrank ℝ E) ^ (-q⁻¹) := by
+    rw [sub_eq_add_neg, Real.rpow_add hr, Real.rpow_one, div_eq_mul_inv, neg_mul_eq_mul_neg,
+      Real.rpow_mul hr.le, Real.rpow_natCast]
+  rw [addHaar_ball_of_pos mu x hr, hexp, ENNReal.ofReal_mul hr.le,
+    ENNReal.mul_rpow_of_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne,
+    ENNReal.ofReal_rpow_of_pos (by positivity)]
+  ring
+
+/-- Every real power, of either sign, of the measure of a ball of positive radius is finite. -/
+theorem addHaar_ball_rpow_ne_top
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] (mu : Measure E) [mu.IsAddHaarMeasure] (x : E) {r : ℝ} (hr : 0 < r)
+    (q : ℝ) : mu (ball x r) ^ q ≠ ⊤ :=
+  ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos mu x hr).ne' measure_ball_lt_top.ne
 
 /-- Shrinking the radius of a ball by a factor `κ ≥ 1` divides its real measure by `κⁿ`, where `n`
 is the dimension, so `μ (ball y (R / κ)) ^ e ≤ κⁿ μ (ball x R) ^ e` for every exponent `e ≥ -1`,
@@ -877,6 +904,34 @@ theorem addHaar_real_closedBall_mul_eq_pow_mul_addHaar_real_ball
     mu.real (closedBall x (c * r)) = c ^ finrank ℝ E * mu.real (ball x r) := by
   rw [mu.addHaar_real_closedBall x (by positivity), mu.addHaar_real_ball_of_pos x hr, mul_pow]
   ring
+
+/-- A quadratic pointwise bound on a closed ball gives a squared-norm integral bound
+with radius exponent equal to the dimension plus four. The dimension enters through the
+closed-ball scaling formula `MeasureTheory.Measure.addHaar_closedBall`. -/
+theorem setLIntegral_norm_sq_le_of_norm_le_mul_norm_sub_sq
+    {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
+    [SeminormedAddGroup F] {g : E → F} {c : E} {r M : ℝ}
+    (hg : ∀ x ∈ closedBall c r, ‖g x‖ ≤ M * ‖x - c‖ ^ 2) :
+    (∫⁻ x in closedBall c r, ENNReal.ofReal (‖g x‖ ^ 2) ∂μ) ≤
+      ENNReal.ofReal (M ^ 2 * r ^ (finrank ℝ E + 4)) * μ (ball 0 1) := by
+  rcases lt_or_ge r 0 with hneg | hr
+  · simp [closedBall_eq_empty.mpr hneg]
+  calc
+    _ ≤ ∫⁻ _ in closedBall c r, ENNReal.ofReal ((|M| * r ^ 2) ^ 2) ∂μ := by
+      apply setLIntegral_mono' measurableSet_closedBall
+      intro x hx
+      have hxr : ‖x - c‖ ≤ r := by simpa only [mem_closedBall, dist_eq_norm] using hx
+      have h := (hg x hx).trans (mul_le_mul_of_nonneg_right (le_abs_self M) (sq_nonneg _))
+      have hr' := pow_le_pow_left₀ (norm_nonneg _) hxr 2
+      exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (norm_nonneg _)
+        (h.trans (mul_le_mul_of_nonneg_left hr' (abs_nonneg _))) 2)
+    _ = _ := by
+      rw [setLIntegral_const, μ.addHaar_closedBall c hr, ← mul_assoc,
+        ← ENNReal.ofReal_mul (sq_nonneg _)]
+      congr 2
+      rw [pow_add, mul_pow, sq_abs]
+      ring
 
 /-- The shell between the open ball of radius `r > 0` and the concentric closed ball of radius
 `s ≥ r` has real measure `(sⁿ - rⁿ)` times the real measure of the unit ball, where `n` is the

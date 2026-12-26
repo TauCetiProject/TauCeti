@@ -33,7 +33,8 @@ places can be added. This file collects, uniformly over all places, the facts pr
 for the two kinds of place:
 
 * the pairing is perfect, and nondegenerate on both sides;
-* the local Kummer condition `H¹_φ(K_v)` is the exact annihilator of `H¹_φ̂(K_v)`;
+* the local Kummer condition `H¹_φ(K_v)` is the exact annihilator of `H¹_φ̂(K_v)`, so that
+  `#H¹_φ(K_v) · #H¹_φ̂(K_v) = #H¹(K_v, E₁[φ])`;
 * **global reciprocity over a finite set of places**: for global classes satisfying the local
   conditions outside a finite set `S` of places, the local pairings of their restrictions sum to
   zero over `S`.
@@ -52,6 +53,8 @@ restricted products.
 * `TauCeti.Isogeny.placeTateKerWeilPairing_bijective`: local Tate duality at every place.
 * `TauCeti.Isogeny.localKummerCondition_eq_ker_compl₂_placeTateKerWeilPairing_dual_subtype`:
   exact local annihilation at every place, finite or infinite.
+* `TauCeti.Isogeny.natCard_localKummerCondition_mul_dual_eq_natCard_H1_placeCompletion`: the
+  local conditions of `φ` and `φ̂` have complementary orders at every place.
 * `TauCeti.Isogeny.sum_placeTateKerWeilPairing_eq_zero`: global reciprocity, summed over a finite
   set of places outside which both classes satisfy the local conditions.
 
@@ -216,6 +219,21 @@ theorem dual_localKummerCondition_eq_ker_compl₂_placeTateKerWeilPairing_flip_s
       (φ.placeTateKerWeilPairing_bijective v)
       (φ.degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero (L := v.Completion))]
 
+/-- **The local conditions of `φ` and `φ̂` have complementary orders at every place**: at a place
+`v` of `K`, finite or infinite, `#H¹_φ(K_v) · #H¹_φ̂(K_v) = #H¹(K_v, E₁[φ])`, the local condition of
+`φ̂` being the exact annihilator of that of `φ` under the perfect local pairing. -/
+theorem natCard_localKummerCondition_mul_dual_eq_natCard_H1_placeCompletion
+    (v : GlobalNumberFields.Place K) :
+    Nat.card (φ.baseChange v.Completion).localKummerCondition *
+        Nat.card (φ.baseChange v.Completion).dual.localKummerCondition =
+      Nat.card (H1 (AbsoluteGaloisGroup v.Completion)
+        (ofIsogeny (φ.baseChange v.Completion)).KerCoeff) := by
+  have : NeZero φ.degree := ⟨φ.degree_ne_zero⟩
+  rw [φ.localKummerCondition_eq_ker_compl₂_placeTateKerWeilPairing_dual_subtype v]
+  exact AddMonoidHom.natCard_ker_compl₂_subtype_mul_natCard_zmod _
+    (φ.placeTateKerWeilPairing_bijective v)
+    (φ.degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero (L := v.Completion)) _
+
 /-- **Global reciprocity over a finite set of places.** Let `S` be a finite set of places of `K`,
 finite or infinite, and let `c ∈ H¹(K, E₁[φ])` and `d ∈ H¹(K, E₂[φ̂])` be global classes whose
 restrictions satisfy the local conditions of `φ` and of `φ̂` at every place outside `S`. Then the
@@ -234,13 +252,13 @@ theorem sum_placeTateKerWeilPairing_eq_zero
   refine φ.sum_ringEquivCongr_localTateKerWeilPairing_add_sum_infiniteTateKerWeilPairing_eq_zero c d
     (fun v ↦ τ (.inl v)) (fun w ↦ τ (.inr w)) S (fun v hv ↦ ?_) (fun v hv ↦ ?_) (fun w hw ↦ ?_)
     (fun w hw ↦ ?_)
-  · rw [pointRes_kerCoeffIncl]
+  · rw [pointRes_kerSubtype]
     exact (mem_localKummerCondition_iff _ _).mp (hc (.inl v) hv)
-  · rw [pointRes_dualKerCoeffIncl]
+  · rw [pointRes_dualKerSubtype]
     exact (mem_localKummerCondition_iff _ _).mp (hd (.inl v) hv)
-  · rw [pointRes_kerCoeffIncl]
+  · rw [pointRes_kerSubtype]
     exact (mem_localKummerCondition_iff _ _).mp (hc (.inr w) hw)
-  · rw [pointRes_dualKerCoeffIncl]
+  · rw [pointRes_dualKerSubtype]
     exact (mem_localKummerCondition_iff _ _).mp (hd (.inr w) hw)
 
 end TauCeti.Isogeny

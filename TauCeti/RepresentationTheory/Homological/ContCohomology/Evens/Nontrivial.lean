@@ -86,7 +86,7 @@ theorem graphClass_ne_zero_of_explicitGraphClass [LocallyCompactSpace G] (U : Op
   rw [graphClass_eq_explicitGraphClass]
   -- Take the comparison from the goal: elaborating it here picks the `CommRing` route to the
   -- additive structure of `(trivialF2 G).V`, and unifying that with the goal is very slow.
-  exact addEquiv_eqToHom_ne_zero _ _ _ hne
+  exact TopModuleCat.addEquiv_eqToHom_ne_zero _ _ _ hne
 
 /-- An involution detected by a character and fixed by conjugation by an element outside the
 index-two subgroup makes the canonical continuous Evens graph class nonzero. -/

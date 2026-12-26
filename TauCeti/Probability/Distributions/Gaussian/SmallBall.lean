@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Basic
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.HasLaw
+import TauCeti.MeasureTheory.Measure.Continuity
+import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 
 /-!
 # Small-ball bounds for real Gaussian laws
@@ -42,6 +45,8 @@ to `{μ}` while `volume {μ} = 0`; the positive-variance hypothesis `v ≠ 0` is
   `ProbabilityTheory.HasLaw.measure_forall_abs_sub_le_le_of_pi_gaussianReal`, and
   `ProbabilityTheory.HasLaw.measure_forall_abs_le_le_of_pi_gaussianReal_zero_one` — random-variable
   small-ball bounds under `HasLaw`.
+* `ProbabilityTheory.bddAbove_range_variance_of_bddAbove_abs` — a family of real Gaussian random
+  variables whose paths are almost surely bounded in absolute value has bounded variances.
 -/
 
 public section
@@ -210,3 +215,44 @@ theorem measure_forall_abs_le_le_of_pi_gaussianReal_zero_one {ι : Type*} [Finty
     (fun _ ↦ 0) (fun _ ↦ r)
 
 end ProbabilityTheory.HasLaw
+
+namespace ProbabilityTheory
+
+/-- **Bounded variances from bounded paths.** A family of Gaussian random variables, centred or
+not and not necessarily jointly Gaussian, whose paths are almost surely bounded in absolute value
+has bounded variances. No countability is needed. -/
+theorem bddAbove_range_variance_of_bddAbove_abs {Ω T : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {f : T → Ω → ℝ} (hf : ∀ t, HasGaussianLaw (f t) P)
+    (hbdd : ∀ᵐ ω ∂P, BddAbove (Set.range fun t ↦ |f t ω|)) :
+    BddAbove (Set.range fun t ↦ Var[f t; P]) := by
+  cases isEmpty_or_nonempty T
+  · simp
+  have := (hf (Classical.arbitrary T)).isProbabilityMeasure
+  -- Some level `n` bounds the whole path with probability more than `1 / 2`.
+  have hhalf : ENNReal.ofReal (1 / 2) < P Set.univ := by
+    rw [measure_univ, ENNReal.ofReal_lt_one]
+    norm_num
+  obtain ⟨n, hn⟩ := ((TauCeti.tendsto_measure_setOf_forall_le_natCast hbdd).eventually
+    (lt_mem_nhds hhalf)).exists
+  refine ⟨8 * n ^ 2 / π, ?_⟩
+  rintro _ ⟨t, rfl⟩
+  dsimp only
+  set v := Var[f t; P].toNNReal
+  have hv : (v : ℝ) = Var[f t; P] := Real.coe_toNNReal _ (variance_nonneg _ _)
+  rw [← hv]
+  rcases eq_or_ne v 0 with hv0 | hv0
+  · rw [hv0, NNReal.coe_zero]
+    positivity
+  -- The small-ball bound for `[-n, n]` then reads `1 / 2 < √(2 / (π v)) n`.
+  have hball := (hf t).hasLaw_gaussianReal.measure_abs_sub_le_le_of_gaussianReal hv0 0 n
+  simp only [sub_zero] at hball
+  have hsub : {ω | ∀ t, |f t ω| ≤ n} ⊆ {ω | |f t ω| ≤ n} := fun ω hω ↦ hω t
+  have hlt := (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (by norm_num)).1
+    (hn.trans_le ((measure_mono hsub).trans hball))
+  have hvpos : (0 : ℝ) < v := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv0)
+  rw [← Real.sqrt_mul_self n.cast_nonneg, ← Real.sqrt_mul (by positivity),
+    Real.lt_sqrt (by norm_num), div_mul_eq_mul_div, lt_div_iff₀ (by positivity)] at hlt
+  rw [le_div_iff₀ pi_pos]
+  linarith
+
+end ProbabilityTheory

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.ODE.DiracSystem.Scattering.NumeratorLimit
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.TransmissionLimit
 import TauCeti.Analysis.ODE.DiracSystem.Scattering.RealPotential.Basic
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Measure.Restrict.Basic
 
 /-!
 # Real-potential symmetry of the infinite Dirac scattering function
@@ -142,10 +143,7 @@ theorem diracScatteringRhoLimit_neg_conj_of_ae_im_eq_zero :
   rw [← diracScatteringRhoLimit_conj_potential hq hz]
   refine (tendsto_diracScatteringRho hq' (im_neg_conj_pos hz)).congr' ?_
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-  have hct : ∀ᵐ u, u ∈ Ι 0 t → q u = conj (q u) := by
-    rw [uIoc_of_le ht]
-    exact (ae_restrict_iff' measurableSet_Ioc).mp
-      (ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self) hc)
+  have hct : ∀ᵐ u, u ∈ Ι 0 t → q u = conj (q u) := ae_uIoc_of_ae_restrict_Ici hc ht
   rw [diracScatteringRho_def, diracScatteringRho_def, diracScatteringA_congr_ae hct,
     diracScatteringB_congr_ae hct]
 

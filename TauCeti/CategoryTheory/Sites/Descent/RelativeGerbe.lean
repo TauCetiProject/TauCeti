@@ -72,9 +72,11 @@ the universe `v` of the morphisms of `C`; this holds for pseudofunctors with val
   `exists_covering_liftIso`.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_of_isGerbe`: every transformation
   between gerbes is locally essentially surjective.
-* `CategoryTheory.Pseudofunctor.StrongTrans.isGerbe_of_isLocallyEssSurj`: a stack in groupoids
-  receiving a locally essentially surjective transformation from a locally nonempty and locally
-  connected pseudofunctor is a gerbe.
+* `CategoryTheory.Pseudofunctor.StrongTrans.exists_covering_iso_of_isLocallyEssSurj`,
+  `CategoryTheory.Pseudofunctor.StrongTrans.isGerbe_of_isLocallyEssSurj`: a pseudofunctor
+  receiving a locally essentially surjective transformation from a locally connected one is
+  locally connected; if it is a stack in groupoids and the source is also locally nonempty, it is
+  a gerbe.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_fullyFaithful`,
   `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_isEquivalence`,
   `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_id`: locally essentially surjective
@@ -85,11 +87,19 @@ the universe `v` of the morphisms of `C`; this holds for pseudofunctors with val
 * `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_terminal_lift_of_isLocallyEssSurj`: a
   pseudofunctor which locally comes from a presheaf with exactly one section over every object is a
   relative gerbe over the terminal pseudofunctor.
+* `CategoryTheory.Pseudofunctor.isRelativeGerbe_terminal_lift_iff`: a stack in groupoids is a
+  gerbe exactly when it is a relative gerbe over the terminal pseudofunctor.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyFull_of_isRelativeGerbe`: a relative gerbe to
+  a pseudofunctor with groupoid fibres is locally full.
 * `CategoryTheory.Pseudofunctor.StrongTrans.essSurj_of_isLocallyEssSurj`,
   `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_iff_essSurj`,
   `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_of_isLocallyEssSurj`: for a
   transformation with fully faithful components from a stack to a prestack, local essential
   surjectivity is essential surjectivity of the components.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_of_isLocallyFullyFaithful`: a locally
+  essentially surjective, locally fully faithful transformation from a stack to a prestack is an
+  equivalence on fibres; so a locally faithful relative gerbe from a stack to a prestack in
+  groupoids is one.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_twoFiberProduct_snd`:
   relative gerbes are stable under arbitrary base change.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_bot_iff`,
@@ -157,17 +167,39 @@ theorem exists_covering_liftIso_mapPullHom [η.IsRelativeGerbe J] {U : C}
   obtain ⟨a, ha⟩ := h f hf
   exact ⟨a, (η.mapPullHom_eq_map_iff a.hom ((G.map f.op.toLoc).toFunctor.map b.hom)).2 ha⟩
 
+/-- A relative gerbe to a pseudofunctor with groupoid fibres is locally full: every morphism
+`η x ⟶ η x'` is an isomorphism, which lifts locally. -/
+instance isLocallyFull_of_isRelativeGerbe [η.IsRelativeGerbe J]
+    [∀ U : C, IsGroupoid (G.obj (.mk (op U)))] : η.IsLocallyFull J where
+  exists_covering_lift {U M N} z := by
+    obtain ⟨R, hR, h⟩ := exists_covering_liftIso_mapPullHom η (J := J) (asIso z)
+    exact ⟨R, hR, fun V f hf ↦ (h f hf).imp' Iso.hom fun _ ha ↦ ha⟩
+
 /-- A strong transformation between gerbes is locally essentially surjective: `F` has objects
 locally, and their images become isomorphic to the restrictions of any object of `G` locally. -/
-instance isLocallyEssSurj_of_isGerbe [F.IsGerbe J] [G.IsGerbe J] : η.IsLocallyEssSurj J where
-  exists_covering_lift {U} z := by
-    obtain ⟨R, hR, hne⟩ := IsGerbe.exists_covering_nonempty (F := F) (J := J) U
-    choose S hS hiso using fun ⦃V⦄ ⦃f : V ⟶ U⦄ (hf : R f) ↦ IsGerbe.exists_covering_iso (J := J)
-      ((η.app (.mk (op V))).toFunctor.obj (hne f hf).some) ((G.map f.op.toLoc).toFunctor.obj z)
-    refine ⟨Sieve.bind R S, J.bind_covering hR hS, ?_⟩
-    rintro W _ ⟨V, g, f, hf, hg, rfl⟩
-    obtain ⟨e⟩ := hiso hf g hg
-    exact ⟨_, ⟨η.restrictImageIso g e⟩⟩
+instance isLocallyEssSurj_of_isGerbe [F.IsGerbe J] [G.IsGerbe J] : η.IsLocallyEssSurj J :=
+  η.isLocallyEssSurj_of_exists_covering_iso (IsGerbe.exists_covering_nonempty (F := F) (J := J))
+    fun x y ↦ IsGerbe.exists_covering_iso (J := J) x y
+
+/-- **Local connectedness passes to the target of a locally essentially surjective
+transformation**: if any two objects of `F` are locally isomorphic, then so are any two objects of
+`G`. -/
+theorem exists_covering_iso_of_isLocallyEssSurj [η.IsLocallyEssSurj J]
+    (hiso : ∀ {U : C} (x y : F.obj (.mk (op U))), ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f →
+      Nonempty ((F.map f.op.toLoc).toFunctor.obj x ≅ (F.map f.op.toLoc).toFunctor.obj y))
+    {U : C} (y₁ y₂ : G.obj (.mk (op U))) :
+    ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f →
+      Nonempty ((G.map f.op.toLoc).toFunctor.obj y₁ ≅ (G.map f.op.toLoc).toFunctor.obj y₂) := by
+  -- Locally `y₁` and `y₂` are images of objects `x₁`, `x₂`, which are locally isomorphic.
+  refine ⟨_, ?_, fun _ _ hf ↦ (GerbeLocalCovers.mem_isomCover_iff y₁ y₂ _).1 hf⟩
+  refine J.transitive (J.intersection_covering (η.localImageSieve_mem J y₁)
+    (η.localImageSieve_mem J y₂)) _ fun V f ⟨hf₁, hf₂⟩ ↦ ?_
+  obtain ⟨x₁, ⟨e₁⟩⟩ := (η.mem_localImageSieve_iff y₁ f).1 hf₁
+  obtain ⟨x₂, ⟨e₂⟩⟩ := (η.mem_localImageSieve_iff y₂ f).1 hf₂
+  rw [GerbeLocalCovers.pullback_isomCover, GerbeLocalCovers.isomCover_congr e₁.symm e₂.symm]
+  obtain ⟨S, hS, h⟩ := GerbeMorphismPullback.exists_covering_iso_map η (hiso x₁ x₂)
+  exact J.superset_covering
+    (fun _ g hg ↦ (GerbeLocalCovers.mem_isomCover_iff _ _ _).2 (h g hg)) hS
 
 /-- **A stack in groupoids receiving a locally essentially surjective transformation from a
 locally nonempty and locally connected pseudofunctor is a gerbe.** The source need not be a stack
@@ -178,21 +210,9 @@ theorem isGerbe_of_isLocallyEssSurj [G.IsStack J] [∀ U : C, IsGroupoid (G.obj 
     (hiso : ∀ {U : C} (x y : F.obj (.mk (op U))), ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f →
       Nonempty ((F.map f.op.toLoc).toFunctor.obj x ≅ (F.map f.op.toLoc).toFunctor.obj y)) :
     G.IsGerbe J where
-  isGroupoid U := inferInstance
-  exists_covering_nonempty U := by
-    obtain ⟨R, hR, h⟩ := hne U
-    exact ⟨R, hR, fun V f hf ↦ (h f hf).map (η.app (.mk (op V))).toFunctor.obj⟩
-  exists_covering_iso {U} y₁ y₂ := by
-    -- Locally `y₁` and `y₂` are images of objects `x₁`, `x₂`, which are locally isomorphic.
-    refine ⟨_, ?_, fun _ _ hf ↦ (GerbeLocalCovers.mem_isomCover_iff y₁ y₂ _).1 hf⟩
-    refine J.transitive (J.intersection_covering (η.localImageSieve_mem J y₁)
-      (η.localImageSieve_mem J y₂)) _ fun V f ⟨hf₁, hf₂⟩ ↦ ?_
-    obtain ⟨x₁, ⟨e₁⟩⟩ := (η.mem_localImageSieve_iff y₁ f).1 hf₁
-    obtain ⟨x₂, ⟨e₂⟩⟩ := (η.mem_localImageSieve_iff y₂ f).1 hf₂
-    rw [GerbeLocalCovers.pullback_isomCover, GerbeLocalCovers.isomCover_congr e₁.symm e₂.symm]
-    obtain ⟨S, hS, h⟩ := GerbeMorphismPullback.exists_covering_iso_map η (hiso x₁ x₂)
-    exact J.superset_covering
-      (fun _ g hg ↦ (GerbeLocalCovers.mem_isomCover_iff _ _ _).2 (h g hg)) hS
+  isGroupoid _ := inferInstance
+  exists_covering_nonempty U := η.exists_covering_nonempty (hne U)
+  exists_covering_iso := η.exists_covering_iso_of_isLocallyEssSurj hiso
 
 /-- A locally essentially surjective strong transformation with fully faithful components is a
 relative gerbe. -/
@@ -260,6 +280,31 @@ theorem isRelativeGerbe_terminal_lift_of_isLocallyEssSurj {P : Cᵒᵖ ⥤ Type 
     have hy : y = y' := (ofPresheaf.objEquiv (op V)).injective (Subsingleton.elim _ _)
     exact ⟨e.symm ≪≫ eqToIso (congrArg (η.app (.mk (op V))).toFunctor.obj hy) ≪≫ e',
       Subsingleton.elim _ _⟩
+
+/-- **Gerbes are the relative gerbes over the terminal pseudofunctor.** A stack in groupoids `F` is
+a gerbe exactly when the strong transformation from `F` to the terminal pseudofunctor is a relative
+gerbe. -/
+theorem _root_.CategoryTheory.Pseudofunctor.isRelativeGerbe_terminal_lift_iff
+    (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) (J : GrothendieckTopology C) [F.IsStack J]
+    [∀ U : C, IsGroupoid (F.obj (.mk (op U)))] :
+    (TauCeti.Stack.terminal.lift F).IsRelativeGerbe J ↔ F.IsGerbe J := by
+  refine ⟨fun h ↦
+    { isGroupoid := inferInstance
+      exists_covering_nonempty U := ?_
+      exists_covering_iso x y := ?_ }, fun h ↦
+    { exists_covering_lift {U} y := ?_
+      exists_covering_liftIso {U x x'} b := ?_ }⟩
+  · obtain ⟨R, hR, hR'⟩ := IsLocallyEssSurj.exists_covering_lift
+      (η := TauCeti.Stack.terminal.lift F) (J := J) (U := U) default
+    exact ⟨R, hR, fun V f hf ↦ ⟨(hR' f hf).choose⟩⟩
+  · obtain ⟨R, hR, hR'⟩ := IsRelativeGerbe.exists_covering_liftIso
+      (η := TauCeti.Stack.terminal.lift F) (J := J) (x := x) (x' := y)
+      (eqToIso (Subsingleton.elim _ _))
+    exact ⟨R, hR, fun V f hf ↦ ⟨(hR' f hf).choose⟩⟩
+  · obtain ⟨R, hR, hR'⟩ := IsGerbe.exists_covering_nonempty (F := F) (J := J) U
+    exact ⟨R, hR, fun V f hf ↦ ⟨(hR' f hf).some, ⟨eqToIso (Subsingleton.elim _ _)⟩⟩⟩
+  · obtain ⟨R, hR, hR'⟩ := IsGerbe.exists_covering_iso (F := F) (J := J) x x'
+    exact ⟨R, hR, fun V f hf ↦ ⟨(hR' f hf).some, Subsingleton.elim _ _⟩⟩
 
 section BaseChange
 
@@ -382,6 +427,19 @@ theorem isEquivalence_of_isLocallyEssSurj [η.IsLocallyEssSurj J] (U : C) :
   { }
 
 end FullyFaithful
+
+/-- **A locally fully faithful, locally essentially surjective transformation is an equivalence.**
+A locally essentially surjective, locally full and locally faithful strong transformation from a
+stack to a prestack is an equivalence on fibres. In particular, a locally faithful relative gerbe
+from a stack to a prestack in groupoids is an equivalence on fibres
+(through `StrongTrans.isLocallyFull_of_isRelativeGerbe`). -/
+theorem isEquivalence_of_isLocallyFullyFaithful [F.IsStack J] [G.IsPrestack J]
+    [η.IsLocallyEssSurj J] [η.IsLocallyFull J] [η.IsLocallyFaithful J] (U : C) :
+    (η.app (.mk (op U))).toFunctor.IsEquivalence :=
+  isEquivalence_of_isLocallyEssSurj (J := J) η (fun V ↦
+    have := faithful_of_isLocallyFaithful η J V
+    have := full_of_isLocallyFull η J V
+    .ofFullyFaithful _) U
 
 /-! ### The relative fibre -/
 

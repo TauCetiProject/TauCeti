@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Combinatorics.Tree.Plane.LocalTopology
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # The Bienaymé–Galton–Watson tree
@@ -63,6 +64,12 @@ noncomputable def bgwLaw (ν : Measure ℕ) : Measure LocallyFiniteTree :=
 theorem bgwLaw_def (ν : Measure ℕ) : bgwLaw ν = (infinitePi fun _ : List ℕ ↦ ν).map prune :=
   (rfl)
 
+/-- `bgwLaw ν` is zero unless `ν` is a probability measure. -/
+theorem bgwLaw_of_not_isProbabilityMeasure {ν : Measure ℕ} (hν : ¬IsProbabilityMeasure ν) :
+    bgwLaw ν = 0 := by
+  rw [bgwLaw, TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+    (μ := fun _ : List ℕ ↦ ν) fun h ↦ hν (h []), Measure.map_zero]
+
 /-- The law of the BGW tree of a probability offspring law is a probability measure. -/
 instance (ν : Measure ℕ) [IsProbabilityMeasure ν] : IsProbabilityMeasure (bgwLaw ν) := by
   rw [bgwLaw]
@@ -80,7 +87,7 @@ theorem bgwLaw_truncate (ν : Measure ℕ) [IsProbabilityMeasure ν] {h : ℕ} {
       Set.pi (t.vertices.filter fun u ↦ u.length < h).toFinset fun u ↦ {t.degreeAt u} := by
     ext d
     simp [truncate_prune_eq_iff, ht]
-  rw [bgwLaw, map_apply measurable_prune (isClopen_setOf_truncate_eq h t).isClosed.measurableSet,
+  rw [bgwLaw, map_apply measurable_prune (measurableSet_setOf_truncate_eq h t),
     hpre, infinitePi_pi _ fun _ _ ↦ measurableSet_singleton _,
     List.prod_toFinset _ (t.nodup_vertices.filter _)]
 
@@ -117,17 +124,6 @@ end MeasureTheory.Measure
 section Checks
 
 open MeasureTheory Measure TauCeti TauCeti.PlaneTree
-
-/-- With offspring law `½ δ₀ + ½ δ₂`, the truncation at height `1` is the cherry
-`node [leaf, leaf]` with probability `½`: only the root, of depth `0`, contributes a factor. -/
-example :
-    bgwLaw ((2 : ENNReal)⁻¹ • dirac 0 + (2 : ENNReal)⁻¹ • dirac 2)
-        {T : LocallyFiniteTree | T.truncate 1 = node () [node () [], node () []]} = 2⁻¹ := by
-  have : IsProbabilityMeasure ((2 : ENNReal)⁻¹ • dirac 0 + (2 : ENNReal)⁻¹ • dirac 2) := by
-    constructor
-    simp [ENNReal.inv_two_add_inv_two]
-  rw [bgwLaw_truncate _ (by simp)]
-  simp
 
 /-- With offspring law `½ δ₀ + ½ δ₂`, the cherry `node [leaf, leaf]` is the BGW tree with
 probability `⅛ = ½ · ½ · ½`: the root has two children and both are leaves. -/

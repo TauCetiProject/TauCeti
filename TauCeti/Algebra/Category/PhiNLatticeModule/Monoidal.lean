@@ -58,7 +58,8 @@ product of the two bundles; that statement needs the curve and is not proved her
   their companions: the underlying linear maps of the monoidal structure maps are those of
   `L`-vector spaces.
 * The `Functor.Monoidal` and `Functor.Braided` instances on
-  `TauCeti.PhiNLatticeModule.forgetToFiniteIsocrystal`.
+  `TauCeti.PhiNLatticeModule.forgetToFiniteIsocrystal`, whose comparison maps are identities
+  (`TauCeti.PhiNLatticeModule.forgetToFiniteIsocrystal_μ` and its companions).
 
 ## Implementation notes
 
@@ -492,6 +493,34 @@ noncomputable instance : (forgetToFiniteIsocrystal (σ := σ) (c := c) (A := A) 
 
 noncomputable instance : SymmetricCategory (PhiNLatticeModule.{u} σ c A B) :=
   .ofFaithful forgetToFiniteIsocrystal
+
+/-- The unit comparison map `ε` of `TauCeti.PhiNLatticeModule.forgetToFiniteIsocrystal` is the
+identity: the monoidal structure is induced with identity comparison isomorphisms. -/
+@[simp]
+theorem forgetToFiniteIsocrystal_ε :
+    Functor.LaxMonoidal.ε (forgetToFiniteIsocrystal (σ := σ) (c := c) (A := A) (B := B)) =
+      𝟙 (𝟙_ (FiniteIsocrystal.{u} σ)) := (rfl)
+
+/-- The counit comparison map `η` of `TauCeti.PhiNLatticeModule.forgetToFiniteIsocrystal` is the
+identity. -/
+@[simp]
+theorem forgetToFiniteIsocrystal_η :
+    Functor.OplaxMonoidal.η (forgetToFiniteIsocrystal (σ := σ) (c := c) (A := A) (B := B)) =
+      𝟙 (𝟙_ (FiniteIsocrystal.{u} σ)) := (rfl)
+
+/-- The tensor comparison map `μ` of `TauCeti.PhiNLatticeModule.forgetToFiniteIsocrystal` is the
+identity. -/
+@[simp]
+theorem forgetToFiniteIsocrystal_μ (M M' : PhiNLatticeModule.{u} σ c A B) :
+    Functor.LaxMonoidal.μ forgetToFiniteIsocrystal M M' =
+      𝟙 (forgetToFiniteIsocrystal.obj M ⊗ forgetToFiniteIsocrystal.obj M') := (rfl)
+
+/-- The cotensor comparison map `δ` of `TauCeti.PhiNLatticeModule.forgetToFiniteIsocrystal` is
+the identity. -/
+@[simp]
+theorem forgetToFiniteIsocrystal_δ (M M' : PhiNLatticeModule.{u} σ c A B) :
+    Functor.OplaxMonoidal.δ forgetToFiniteIsocrystal M M' =
+      𝟙 (forgetToFiniteIsocrystal.obj M ⊗ forgetToFiniteIsocrystal.obj M') := (rfl)
 
 end Monoidal
 

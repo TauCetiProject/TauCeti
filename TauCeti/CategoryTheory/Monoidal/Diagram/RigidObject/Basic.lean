@@ -157,6 +157,10 @@ def rightDualEquiv : WindingWord α ≃ WindingWord α where
 @[simp] theorem rightDualEquiv_symm_apply (L : WindingWord α) :
     rightDualEquiv.symm L = L.leftDual := by rfl
 
+/-- The right dual of a single letter raises its level by one. -/
+theorem rightDual_singleton (a : α) (n : ℤ) : rightDual [(a, n)] = [(a, n + 1)] := by
+  simp
+
 end WindingWord
 
 /-- Formal rigid objects on generators `α`. Neither mixed-dual cancellation nor any

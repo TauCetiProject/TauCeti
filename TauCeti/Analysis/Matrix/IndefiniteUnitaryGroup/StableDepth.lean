@@ -26,8 +26,8 @@ products are defined in `TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Sta
 
 * `TauCeti.le_stableDepth_iff`: `D ≤ depth ↔ μ 𝔡_a(x, y) ≤ D⁻¹`.
 * `TauCeti.stableDepth_anti`: the depth is antitone in the set of close pairs.
-* `TauCeti.stableDepth_mul_left`: an isometry of the form fixing `e₀, …, e_a` does not change the
-  depth.
+* `TauCeti.stableDepth_mul_left`: an isometry `h` of the form with `h e_b - e_b ∈ ⟨e_c : c < b⟩`
+  for `b ≤ a` does not change the depth.
 * `TauCeti.stableDepth_le_of_isShortFrom`: if the vectors `P w`, `w ∈ W`, are short from `g` and
   `g x` and orthogonal to the `e_b`, `b < a`, then the depth of `e_a` at `g` and `g x` is at most
   the inverse volume of `{star u ⬝ᵥ w | w ∈ W}` for `u = (J P)ᴴ e_a`.
@@ -80,11 +80,12 @@ theorem stableDepth_anti {C' : Set ((ι → A) × (ι → A))} (hC : C ⊆ C') (
     stableDepth J e C' μ a x y ≤ stableDepth J e C μ a x y :=
   ENNReal.inv_le_inv.2 (measure_mono (stableProducts_mono hC a x y))
 
-/-- An isometry `h` of the form that fixes `e₀, …, e_a` does not change the depth of `e_a`. -/
+/-- An isometry `h` of the form that is unitriangular on `e₀, …, e_a`, that is
+`h e_b - e_b ∈ ⟨e_c : c < b⟩` for `b ≤ a`, does not change the depth of `e_a`. -/
 theorem stableDepth_mul_left {a : ℕ} {h : GL ι A} (hh : h ∈ unitaryGroupOf J)
-    (hfix : ∀ b ≤ a, (h : Matrix ι ι A) *ᵥ e b = e b) (x y : GL ι A) :
-    stableDepth J e C μ a (h * x) y = stableDepth J e C μ a x y := by
-  rw [stableDepth_def, stableDepth_def, stableProducts_mul_left hh hfix]
+    (htri : ∀ b ≤ a, (h : Matrix ι ι A) *ᵥ e b - e b ∈ Submodule.span A (e '' Set.Iio b))
+    (x y : GL ι A) : stableDepth J e C μ a (h * x) y = stableDepth J e C μ a x y := by
+  rw [stableDepth_def, stableDepth_def, stableProducts_mul_left hh htri]
 
 /-- If the vectors `P w`, `w ∈ W`, are short from `g` and `g x` and orthogonal to the `e_b`,
 `b < a`, then the depth of `e_a` at `g` and `g x` is at most the inverse volume of the set

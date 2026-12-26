@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.AlgebraicTopology.AlternatingCofaceMapComplex
 public import TauCeti.CategoryTheory.Monoidal.Center.Relative.Basic
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Functor
+import TauCeti.CategoryTheory.Monoidal.Across
 
 /-!
 # The Davydov–Yetter complex
@@ -91,22 +92,15 @@ section Coherence
 variable {X Y A A' B B' : D}
 
 /-- Naturality of the composite that moves `X` past `A` by `g` and then `M` past `B` by `h`; with
-`M = X` it gives the naturality of `cofaceZero`, and with `M = Y` that of `cofaceLast`. -/
+`M = X` it gives the naturality of `cofaceZero`, and with `M = Y` that of `cofaceLast`. This is
+`Quiver.Hom.across_natural` with the composites written out. -/
 @[reassoc]
 private theorem coface_naturality_aux {M : D} (a : A ⟶ A') (b : B ⟶ B') (g : X ⊗ A ⟶ A ⊗ M)
     (g' : X ⊗ A' ⟶ A' ⊗ M) (h : M ⊗ B ⟶ B ⊗ Y) (h' : M ⊗ B' ⟶ B' ⊗ Y)
     (hg : X ◁ a ≫ g' = g ≫ a ▷ M) (hh : M ◁ b ≫ h' = h ≫ b ▷ Y) :
     X ◁ (a ⊗ₘ b) ≫ (α_ X A' B').inv ≫ g' ▷ B' ≫ (α_ A' M B').hom ≫ A' ◁ h' ≫ (α_ A' B' Y).inv =
       (α_ X A B).inv ≫ g ▷ B ≫ (α_ A M B).hom ≫ A ◁ h ≫ (α_ A B Y).inv ≫ (a ⊗ₘ b) ▷ Y := by
-  calc
-    _ = 𝟙 _ ⊗≫ (X ◁ a) ▷ B ⊗≫ ((X ⊗ A') ◁ b ≫ g' ▷ B') ⊗≫ A' ◁ h' ⊗≫ 𝟙 _ := by
-      rw [tensorHom_def]; monoidal
-    _ = 𝟙 _ ⊗≫ (X ◁ a ≫ g') ▷ B ⊗≫ A' ◁ (M ◁ b ≫ h') ⊗≫ 𝟙 _ := by
-      rw [whisker_exchange]; monoidal
-    _ = 𝟙 _ ⊗≫ g ▷ B ⊗≫ (a ▷ (M ⊗ B) ≫ A' ◁ h) ⊗≫ A' ◁ b ▷ Y ⊗≫ 𝟙 _ := by
-      rw [hg, hh]; monoidal
-    _ = _ := by
-      rw [← whisker_exchange, tensorHom_def]; monoidal
+  simpa only [Quiver.Hom.across_def, Category.assoc] using Quiver.Hom.across_natural a b hg hh
 
 private theorem cofaceZero_cofaceZero_aux {A₀ A₁ M B : D} (μ : A₀ ⊗ A₁ ⟶ M) (δ : M ⟶ A₀ ⊗ A₁)
     (hμδ : μ ≫ δ = 𝟙 _) (β₀ : X ⊗ A₀ ⟶ A₀ ⊗ X) (β₁ : X ⊗ A₁ ⟶ A₁ ⊗ X) (βM : X ⊗ M ⟶ M ⊗ X)

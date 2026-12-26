@@ -37,6 +37,8 @@ For the inner product of a Riemannian bundle the tensor is Mathlib's
   sections differentiable there.
 * `CovariantDerivative.derivBilinearTensor_eq_zero_iff`: `∇b` vanishes exactly when `∇` satisfies
   the product rule `v (b(σ, τ)) = b(∇_v σ, τ) + b(σ, ∇_v τ)`.
+* `CovariantDerivative.preservesPairing_iff_derivBilinearTensor_eq_zero`: `∇b` vanishes exactly when
+  `∇` preserves the pairing `b` (`CovariantDerivative.PreservesPairing`).
 * `CovariantDerivative.derivBilinearTensor_apply_eq_smul_swap`: if `b(v, w) = c b(w, v)` for a
   constant `c`, then `∇b` has the same property. In particular `∇b` is symmetric, respectively
   skew-symmetric, when `b` is (`CovariantDerivative.derivBilinearTensor_apply_comm`,
@@ -276,6 +278,18 @@ theorem derivBilinearTensor_eq_zero_iff
     rw [cov.derivBilinearTensor_apply_eq_extend (hb x),
       h (mdifferentiableAt_extend I F σ₀) (mdifferentiableAt_extend I F τ₀) v]
     simp
+
+/-- For a field `b` of continuous bilinear forms that pairs differentiable sections to
+differentiable functions, `∇` preserves the pairing `b` exactly when `∇b = 0`. -/
+theorem preservesPairing_iff_derivBilinearTensor_eq_zero
+    (hb : ∀ x ⦃σ τ : Π x : M, V x⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
+      MDiffAt (fun y ↦ b y (σ y) (τ y)) x) :
+    cov.PreservesPairing (fun x ↦ (b x).toBilinForm) ↔ ∀ x, cov.derivBilinearTensor b x = 0 := by
+  rw [cov.derivBilinearTensor_eq_zero_iff hb]
+  refine ⟨fun h x σ τ hσ hτ v ↦ ?_, fun h ↦ ⟨fun x σ τ hσ hτ ↦ ?_, fun x σ τ hσ hτ v ↦ ?_⟩⟩
+  · simpa only [ContinuousLinearMap.toBilinForm_apply] using h.mvfderiv_eq hσ hτ v
+  · simpa only [ContinuousLinearMap.toBilinForm_apply] using hb x hσ hτ
+  · simpa only [ContinuousLinearMap.toBilinForm_apply] using h hσ hτ v
 
 /-- The pairing `y ↦ (∇_{X y} b)(σ y, τ y)` of the covariant derivative of a `C^(n + 1)` field of
 bilinear forms with `C^(n + 1)` sections and a `C^n` vector field, for a `C^n` connection, is `C^n`.

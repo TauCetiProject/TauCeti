@@ -212,11 +212,7 @@ theorem two_mul_genus_sub_two_eq_classIntersectionNumber :
   let L := hI.isRegularImmersion_subschemeι.adjunctionLineBundle k
   let K := LineBundleClass.mk ω
   have hclass : LineBundleClass.mk L = LineBundleClass.pullback I.subschemeι (a * K) := by
-    refine (LineBundleClass.mk_eq_mk_iff.mpr ⟨(ObjectProperty.ι _).mapIso
-      (hI.adjunctionLineBundleIso k)⟩).trans ?_
-    simp only [a, K, LineBundleClass.mk_tensorProduct, ← LineBundleClass.inv_mk,
-      ← LineBundleClass.pullback_mk, LineBundleClass.pullback_mul, LineBundleClass.pullback_inv]
-    exact mul_comm _ _
+    rw [hI.mk_adjunctionLineBundle k, mul_comm]
   have hdeg : L.eulerDegree k = 2 * (I.subscheme.genus k : ℤ) - 2 := by
     rw [← eulerDegree_relativeDifferentials_of_smooth (k := k) (X := I.subscheme)]
     exact InvertibleSheaf.eulerDegree_congr k

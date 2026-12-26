@@ -78,6 +78,8 @@ The Haar characters do not depend on the normalizations; those enter only in the
 * `TauCeti.GlobalNumberFields.distribHaarChar_finiteAdeleRing`: main's
   `IsDedekindDomain.FiniteAdeleRing.distribHaarChar_eq_finprod`, with the local factors written as
   norms.
+* `TauCeti.GlobalNumberFields.coe_distribHaarChar_unitEmbedding`: an element `x ∈ Kˣ` scales
+  Haar measure on the finite adeles by `|N_{K/ℚ}(x)|⁻¹`.
 * `TauCeti.GlobalNumberFields.distribHaarChar_infiniteAdeleRing`, from the local characters
   `NumberField.InfinitePlace.distribHaarChar_completion`.
 * `TauCeti.GlobalNumberFields.distribHaarChar_adeleRing_eq_mul`: the Haar character of `𝔸_K`
@@ -253,6 +255,14 @@ theorem coe_distribHaarChar_finiteAdeleRing_eq_inv_absNorm (t : 𝔸fˣ) :
       ((FractionalIdeal.absNorm (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) : ℚ) : ℝ)⁻¹ := by
   rw [← finiteAdeleHaar_real_finiteAdelicIdeal_toFractionalIdeal,
     finiteAdeleHaar_real_finiteAdelicIdeal]
+
+/-- **The Haar character of a principal finite idele.** An element `x ∈ Kˣ` scales Haar measure
+on `𝔸_{K,f}` by `|N_{K/ℚ}(x)|⁻¹`: the fractional ideal of the principal idele is `(x)`, of
+absolute norm `|N_{K/ℚ}(x)|`. -/
+theorem coe_distribHaarChar_unitEmbedding (x : Kˣ) :
+    (distribHaarChar 𝔸f (unitEmbedding (𝓞 K) K x) : ℝ) = |(Algebra.norm ℚ (x : K) : ℝ)|⁻¹ := by
+  rw [coe_distribHaarChar_finiteAdeleRing_eq_inv_absNorm, toFractionalIdeal_unitEmbedding,
+    coe_toPrincipalIdeal, FractionalIdeal.absNorm_span_singleton, Rat.cast_abs]
 
 end AdelicIdeal
 

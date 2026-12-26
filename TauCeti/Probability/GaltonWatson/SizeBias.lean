@@ -10,6 +10,7 @@ public import TauCeti.Probability.GaltonWatson.Extinction
 public import TauCeti.Probability.GaltonWatson.Immigration
 public import TauCeti.Probability.Process.PathLaw.Filtration
 import TauCeti.Probability.MarkovChain.Reachability
+import TauCeti.Probability.Moments.Variance.SecondMoment
 
 /-!
 # Size-biased offspring sums and the size-biased Galton–Watson process
@@ -33,6 +34,10 @@ immigration.
 
 ## Main results
 
+* `MeasureTheory.Measure.offspringMean_weighted`: the size-biased offspring law has mean
+  `σ² / m + m`, where `σ²` is the extended variance of `ν`.
+* `MeasureTheory.Measure.isProbabilityMeasure_map_weighted_sub_one_iff`: `ν̂ - 1` is a probability
+  measure exactly when `m` is neither `0` nor `∞`.
 * `MeasureTheory.Measure.gwKernel_conv_weighted_apply_singleton`: from `n + 1` parents, one of
   them size-biased, the next generation has `k` individuals with probability
   `k ν^{*(n + 1)} {k} / ((n + 1) m)`.
@@ -59,6 +64,32 @@ open MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
+
+/-- The size-biased offspring law `ν.weighted (fun k ↦ k)` has mean `σ² / m + m`, in `[0, ∞]`, where
+`m` is the mean of `ν` and `σ²` its extended variance. For `m = 0` both sides are zero; for `m = ∞`
+the size-biased law is zero while the right-hand side is infinite. -/
+theorem offspringMean_weighted (ν : Measure ℕ) [IsZeroOrProbabilityMeasure ν]
+    (hm : ν.offspringMean ≠ ∞) :
+    (ν.weighted fun k : ℕ ↦ (k : ℝ≥0)).offspringMean =
+      eVar[fun k : ℕ ↦ (k : ℝ); ν] / ν.offspringMean + ν.offspringMean := by
+  have hmeas : AEMeasurable (fun k : ℕ ↦ (k : ℝ≥0)) ν := (measurable_of_countable _).aemeasurable
+  have hsq := hmeas.lintegral_coe_sq_eq_evariance_add
+  simp only [ENNReal.coe_natCast, NNReal.coe_natCast, ← offspringMean_def] at hsq
+  rw [offspringMean_def, lintegral_weighted hmeas]
+  simp only [ENNReal.coe_natCast, ← offspringMean_def, ← sq]
+  rw [hsq, mul_add, ← ENNReal.div_eq_inv_mul, sq]
+  rcases eq_or_ne ν.offspringMean 0 with h0 | h0
+  · simp [h0]
+  · rw [← mul_assoc, ENNReal.inv_mul_cancel h0 hm, one_mul]
+
+/-- The size-biased offspring law shifted down by one is a probability measure exactly when the
+offspring mean lies in `(0, ∞)`. -/
+theorem isProbabilityMeasure_map_weighted_sub_one_iff {ν : Measure ℕ} :
+    IsProbabilityMeasure ((ν.weighted fun k : ℕ ↦ (k : ℝ≥0)).map (· - 1)) ↔
+      ν.offspringMean ≠ 0 ∧ ν.offspringMean ≠ ∞ := by
+  rw [isProbabilityMeasure_map_iff (measurable_of_countable _).aemeasurable,
+    isProbabilityMeasure_weighted_iff]
+  simp only [ENNReal.coe_natCast, ← offspringMean_def, pos_iff_ne_zero]
 
 /-- The offspring sum with one size-biased summand has the usual transition mass multiplied
 by the new population size and divided by the mean total offspring count. This includes
@@ -212,12 +243,8 @@ theorem markovChainLaw_immigrationKernel_map_add_one_apply
     ((markovChainLaw (dirac 0) (ν.immigrationKernel ρ)).map fun x i ↦ x i + 1) s =
       ∫⁻ x in s, (x n : ℝ≥0∞) / ν.offspringMean ^ n ∂markovChainLaw (dirac 1) ν.gwKernel := by
   -- The size-biased law is a probability measure, so the offspring mean is positive and finite.
-  have hprob : IsProbabilityMeasure (ν.weighted fun k : ℕ ↦ (k : ℝ≥0)) := by
-    have h1 := measure_univ (μ := ρ)
-    rw [hρ, map_apply (measurable_of_countable _) MeasurableSet.univ, Set.preimage_univ] at h1
-    exact ⟨h1⟩
-  obtain ⟨hm0, hm⟩ := isProbabilityMeasure_weighted_iff.1 hprob
-  simp only [ENNReal.coe_natCast, ← offspringMean_def] at hm0 hm
+  obtain ⟨hm0, hm⟩ :=
+    isProbabilityMeasure_map_weighted_sub_one_iff.1 (hρ ▸ ‹IsProbabilityMeasure ρ›)
   rw [Filtration.piLE_eq_comap_prefix, MeasurableSpace.measurableSet_comap] at hs
   obtain ⟨A, hA, rfl⟩ := hs
   have hpre : Measurable fun (x : ℕ → ℕ) (i : Fin (n + 1)) ↦ x i.val := by fun_prop
@@ -228,7 +255,7 @@ theorem markovChainLaw_immigrationKernel_map_add_one_apply
         fun w ↦ (w (Fin.last n) : ℝ≥0∞) / ν.offspringMean ^ n := by
     refine ext_of_singleton fun w ↦ ?_
     rw [withDensity_apply _ (measurableSet_singleton w), lintegral_singleton,
-      map_prefix_map_add_one_apply_singleton hρ hm0.ne' hm]
+      map_prefix_map_add_one_apply_singleton hρ hm0 hm]
   rw [← map_apply hpre hA, heq, withDensity_apply _ hA,
     setLIntegral_map hA (measurable_of_countable _) hpre]
   simp

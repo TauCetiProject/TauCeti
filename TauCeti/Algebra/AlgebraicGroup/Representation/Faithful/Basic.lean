@@ -44,6 +44,8 @@ is equivalent to generation of the coordinate ring by matrix coefficients and th
   of the coordinate morphism for any basis.
 * `TauCeti.Comodule.isFaithful_iff_matrixCoefficientSubalgebra_sup_antipode_eq_top`: the
   matrix-coefficient criterion for faithfulness.
+* `TauCeti.Comodule.IsFaithful.matrixCoefficientSubalgebra_sup_antipode_eq_top`: the generation
+  statement for a faithful comodule, without a choice of basis.
 * `TauCeti.Comodule.isFaithful_corestrict_of_surjective`: corestriction along a surjective
   bialgebra morphism preserves faithfulness.
 * `TauCeti.Comodule.pointsAction_injective_of_isFaithful`: a faithful comodule separates
@@ -325,50 +327,31 @@ theorem isFaithful_iff_matrixCoefficientSubalgebra_sup_antipode_eq_top
   rw [isFaithful_iff_isClosedImmersion_coordinateGroupSchemeHom (b := b),
     isClosedImmersion_coordinateGroupSchemeHom_iff_matrixCoefficientSubalgebra_sup_antipode_eq_top]
 
+/-- The matrix coefficients of a faithful comodule and their antipode images generate the coordinate
+Hopf algebra. -/
+theorem IsFaithful.matrixCoefficientSubalgebra_sup_antipode_eq_top
+    (hV : IsFaithful (k := k) (H := H) (V := V)) :
+    matrixCoefficientSubalgebra (R := k) (C := H) (M := V) ⊔
+      (matrixCoefficientSubalgebra (R := k) (C := H) (M := V)).map
+        (HopfAlgebra.antipodeAlgHom k H) = ⊤ := by
+  obtain ⟨_, b, _⟩ := isFaithful_def.mp hV
+  exact (isFaithful_iff_matrixCoefficientSubalgebra_sup_antipode_eq_top b).mp hV
+
 /-- A faithful comodule separates algebra-valued points. -/
 theorem pointsAction_injective_of_isFaithful
-    {K : Type x} [CommRing K] [Algebra k K]
+    {K : Type x} [CommSemiring K] [Algebra k K]
     (hV : IsFaithful (k := k) (H := H) (V := V)) :
     Function.Injective (pointsAction (R := k) (H := H) (A := K) V) := by
   intro g h haction
-  have hEnd : endOfPoint V g.ofConv = endOfPoint V h.ofConv := by
-    simpa only [pointsAction_toLinearMap] using congrArg LinearEquiv.toLinearMap haction
-  have hInvAction : pointsAction V g⁻¹ = pointsAction V h⁻¹ := by
-    simpa only [map_inv] using congrArg Inv.inv haction
-  have hInvEnd : endOfPoint V (g⁻¹).ofConv = endOfPoint V (h⁻¹).ofConv := by
-    simpa only [pointsAction_toLinearMap] using congrArg LinearEquiv.toLinearMap hInvAction
-  have hCoefficients :
-      Set.EqOn g.ofConv h.ofConv
-        (matrixCoefficientSubalgebra (R := k) (C := H) (M := V)) :=
-    eqOn_matrixCoefficientSubalgebra_of_endOfPoint_eq _ _ hEnd
-  have hInvCoefficients :
-      Set.EqOn (g⁻¹).ofConv (h⁻¹).ofConv
-        (matrixCoefficientSubalgebra (R := k) (C := H) (M := V)) :=
-    eqOn_matrixCoefficientSubalgebra_of_endOfPoint_eq _ _ hInvEnd
-  have hAntipodeCoefficients :
-      Set.EqOn g.ofConv h.ofConv
-        ((matrixCoefficientSubalgebra (R := k) (C := H) (M := V)).map
-          (HopfAlgebra.antipodeAlgHom k H)) := by
-    rintro y ⟨x, hx, rfl⟩
-    -- A `Subalgebra.map` witness retains the coerced `antipodeAlgHom` application at the
-    -- current Mathlib pin, so expose its definition before applying the convolution-inverse API.
-    change g.ofConv (HopfAlgebraStruct.antipode k x) =
-      h.ofConv (HopfAlgebraStruct.antipode k x)
-    simpa only [← WithConv.algHom_inv_apply] using hInvCoefficients hx
-  rcases hV with ⟨d, b, hb⟩
-  have hgenerate :
-      matrixCoefficientSubalgebra (R := k) (C := H) (M := V) ⊔
-          (matrixCoefficientSubalgebra (R := k) (C := H) (M := V)).map
-            (HopfAlgebra.antipodeAlgHom k H) = ⊤ :=
-    (isFaithful_iff_matrixCoefficientSubalgebra_sup_antipode_eq_top b).mp ⟨d, b, hb⟩
-  exact WithConv.ofConv_injective
-    (AlgHom.ext_on_codisjoint (codisjoint_iff.mpr hgenerate)
-      hCoefficients hAntipodeCoefficients)
+  apply WithConv.ofConv_injective
+  refine eq_of_endOfPoint_eq_of_matrixCoefficientSubalgebra_sup_antipode_eq_top _ _ ?_
+    hV.matrixCoefficientSubalgebra_sup_antipode_eq_top
+  simpa only [pointsAction_toLinearMap] using congrArg LinearEquiv.toLinearMap haction
 
 /-- A point acting as the identity of the general linear group of a faithful comodule is the
 identity point. -/
 theorem eq_one_of_ofLinearEquiv_pointsAction_eq_one_of_isFaithful
-    {K : Type x} [CommRing K] [Algebra k K]
+    {K : Type x} [CommSemiring K] [Algebra k K]
     (hV : IsFaithful (k := k) (H := H) (V := V)) {g : WithConv (H →ₐ[k] K)}
     (hg : LinearMap.GeneralLinearGroup.ofLinearEquiv (pointsAction V g) = 1) :
     g = 1 := by

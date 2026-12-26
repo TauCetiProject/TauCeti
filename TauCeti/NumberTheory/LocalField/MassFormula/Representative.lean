@@ -32,6 +32,7 @@ a function, so the two forms of the mass formula are equivalent.
 ## Main results
 
 * `TauCeti.exists_isRepresentativeSet`: sets of representatives exist.
+* `TauCeti.exists_isRepresentativeSet_superset`: extend a partial choice of representatives.
 
 In the namespace `TauCeti.IsRepresentativeSet`:
 
@@ -76,6 +77,14 @@ variable (K) in
 theorem exists_isRepresentativeSet (n : ℕ) :
     ∃ R : Set (IntermediateField K (SeparableClosure K)), IsRepresentativeSet n R :=
   IntermediateField.exists_subset_existsUnique_algEquiv (totallyRamifiedOfDegree K n)
+
+/-- A partial list of pairwise nonisomorphic members of `σ_K(n)` extends to a set of
+representatives without changing any of the chosen fields. -/
+theorem exists_isRepresentativeSet_superset {n : ℕ}
+    {S : Set (IntermediateField K (SeparableClosure K))} (hS : S ⊆ totallyRamifiedOfDegree K n)
+    (hpair : ∀ E ∈ S, ∀ F ∈ S, Nonempty (E ≃ₐ[K] F) → E = F) :
+    ∃ R ⊇ S, IsRepresentativeSet n R :=
+  IntermediateField.exists_superset_subset_existsUnique_algEquiv hS hpair
 
 namespace IsRepresentativeSet
 

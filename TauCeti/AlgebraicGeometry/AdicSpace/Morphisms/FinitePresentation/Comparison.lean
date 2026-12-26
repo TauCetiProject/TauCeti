@@ -280,8 +280,8 @@ theorem locallyOfFinitePresentation_comapOfPair_of_isTateRing {A B : Type u} [Co
 /-- **Discrete descent for `LocallyOfFinitePresentation`**: over discrete rings, if
 `comapOfPair hS hT φ` is locally of finite presentation then `φ.toRingHom.FinitePresentation`. -/
 theorem LocallyOfFinitePresentation.finitePresentation_of_discreteTopology {A B : Type u}
-    [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [DiscreteTopology A] [CommRing B]
-    [TopologicalSpace B] [IsTopologicalRing B] [DiscreteTopology B] {S : Pair A} {T : Pair B}
+    [CommRing A] [TopologicalSpace A] [DiscreteTopology A] [CommRing B] [TopologicalSpace B]
+    [DiscreteTopology B] {S : Pair A} {T : Pair B}
     {hS : IsSheafyForEveryPresentation S.plus} {hT : IsSheafyForEveryPresentation T.plus}
     {φ : Pair.Hom S T} (hf : LocallyOfFinitePresentation (comapOfPair hS hT φ)) :
     φ.toRingHom.FinitePresentation := by
@@ -312,8 +312,8 @@ theorem LocallyOfFinitePresentation.finitePresentation_of_discreteTopology {A B 
 `Pair.discrete A` and `Pair.discrete B`. -/
 @[simp]
 theorem locallyOfFinitePresentation_comapOfPair_discrete_iff {A B : Type u} [CommRing A]
-    [TopologicalSpace A] [IsTopologicalRing A] [DiscreteTopology A] [CommRing B]
-    [TopologicalSpace B] [IsTopologicalRing B] [DiscreteTopology B]
+    [TopologicalSpace A] [DiscreteTopology A] [CommRing B] [TopologicalSpace B]
+    [DiscreteTopology B]
     (hS : IsSheafyForEveryPresentation (Pair.discrete A).plus)
     (hT : IsSheafyForEveryPresentation (Pair.discrete B).plus)
     (φ : Pair.Hom (Pair.discrete A) (Pair.discrete B)) :

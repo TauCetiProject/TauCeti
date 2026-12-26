@@ -16,6 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Sobolev.GraphStep.Density
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.L2Space.InnerSL
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
@@ -232,12 +233,7 @@ theorem W1p.eLpNorm_value_four_sq_le_of_finrank_eq_two (hE : finrank ℝ E = 2)
       eLpNorm (W1p.value u) 2 volume * eLpNorm (W1p.gradient u) 2 volume := by
   have hg : MemLp (fun x ↦ innerSL ℝ (W1p.gradient u x)) 2 volume :=
     (innerSL ℝ).comp_memLp' (Lp.memLp_of_restrict_coe_opens_top _)
-  have hnorm : eLpNorm (fun x ↦ innerSL ℝ (W1p.gradient u x)) 2 volume =
-      eLpNorm (W1p.gradient u) 2 volume :=
-    eLpNorm_congr_norm_ae hg.aestronglyMeasurable
-      (Lp.memLp_of_restrict_coe_opens_top _).aestronglyMeasurable
-      (Eventually.of_forall fun x ↦ innerSL_apply_norm ℝ _)
-  rw [← hnorm]
+  rw [← eLpNorm_innerSL_comp (𝕜 := ℝ) (W1p.gradient u)]
   exact (W1p.hasWeakFDerivOn u).eLpNorm_four_sq_le_of_finrank_eq_two hE
     (Lp.memLp_of_restrict_coe_opens_top _) hg
 

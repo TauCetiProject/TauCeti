@@ -131,9 +131,8 @@ theorem stratum_mono : Monotone C.stratum :=
 
 /-- The divisor ideal sheaf is contained in each component ideal sheaf. -/
 theorem divisor_le_comp (i : C.ι) : C.divisor ≤ C.comp i := by
-  classical
-  rw [SNCData.divisor_def, ← Finset.prod_erase_mul _ _ (Finset.mem_univ i)]
-  exact mul_le_of_le_one_left bot_le le_top
+  rw [divisor_def]
+  exact IdealSheafData.finset_prod_le_of_mem C.comp (Finset.mem_univ i)
 
 /-- Restricting an enumeration of branches gives a smaller stratum ideal. -/
 theorem stratum_univ_map_trans_le {J J' : Type*} [Fintype J] [Fintype J']

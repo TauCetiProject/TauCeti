@@ -441,12 +441,8 @@ theorem linearIndependent :
   exact D.w_mem_middleSpace
 
 /-- The `j`-th subspace `⟨e₁, …, e_j⟩` of the isotropic flag has dimension `j` for `j ≤ ℓ`. -/
-theorem finrank_spanFlag {j : ℕ} (hj : j ≤ ℓ) : finrank K (spanFlag K D.e j) = j := by
-  classical
-  rw [spanFlag_def, Set.image_eq_range]
-  refine (finrank_span_eq_card (b := fun i : {i : Fin ℓ | (i : ℕ) < j} ↦ D.e i)
-    (D.linearIndependent_e.comp _ Subtype.val_injective)).trans ?_
-  simp [Fintype.card_subtype, Fin.card_filter_val_lt, hj]
+theorem finrank_spanFlag {j : ℕ} (hj : j ≤ ℓ) : finrank K (spanFlag K D.e j) = j :=
+  D.linearIndependent_e.finrank_spanFlag hj
 
 include D in
 /-- The index of a Bessel datum in a regular space is at most the Witt index. -/

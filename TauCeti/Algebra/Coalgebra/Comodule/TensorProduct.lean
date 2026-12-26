@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 
 /-!
 # The tensor product of comodules over a bialgebra
@@ -49,6 +49,8 @@ resolution non-confluent.
 * `TauCeti.Comodule.tensor`: the right `C`-comodule structure on `M ⊗[R] N`.
 * `TauCeti.Comodule.Hom.tensorMap`: the tensor product of two comodule morphisms, with
   `tensorMap_id` and `tensorMap_comp`.
+* `TauCeti.Comodule.Hom.ridSymm`: the inverse `m ↦ m ⊗ 1` of the right unitor, as a morphism to the
+  tensor product with the trivial comodule.
 
 ## References
 
@@ -507,6 +509,31 @@ theorem tensorMap_comp (f : Hom R C M M') (f' : Hom R C M' M'')
     tensorMap (f'.comp f) (g'.comp g) = (tensorMap f' g').comp (tensorMap f g) := by
   apply toLinearMap_injective
   simp [TensorProduct.map_comp]
+
+variable (R C M) in
+/-- The inverse `m ↦ m ⊗ 1` of the right unitor, as a morphism from `M` to its tensor product with
+the trivial comodule `R`. -/
+noncomputable def ridSymm :
+    letI : Comodule R C R := trivial
+    Hom R C M (M ⊗[R] R) :=
+  letI : Comodule R C R := trivial
+  { toLinearMap := (TensorProduct.rid R M).symm.toLinearMap
+    map_coact := LinearMap.ext fun m ↦ by
+      simpa using (tensorCombine_rid_symm (coact (R := R) (C := C) m)).symm }
+
+/-- The linear map underlying `ridSymm` is the inverse of the right unitor. -/
+@[simp]
+theorem ridSymm_toLinearMap :
+    letI : Comodule R C R := trivial
+    (ridSymm R C M).toLinearMap = (TensorProduct.rid R M).symm.toLinearMap :=
+  (rfl)
+
+/-- The morphism `ridSymm` sends `m` to `m ⊗ 1`. -/
+@[simp]
+theorem ridSymm_apply (m : M) :
+    letI : Comodule R C R := trivial
+    ridSymm R C M m = m ⊗ₜ[R] (1 : R) :=
+  (rfl)
 
 end Hom
 

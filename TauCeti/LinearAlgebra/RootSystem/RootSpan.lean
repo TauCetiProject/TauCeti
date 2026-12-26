@@ -17,6 +17,7 @@ the whole root span.
 
 ## Main results
 
+* `RootPairing.rootSpan_flip`: the root span of the flipped pairing is the coroot span.
 * `RootPairing.toLinearMap_apply_eq_zero_of_mem_rootSpan`: the root span pairs to zero with every
   coweight killed by the roots.
 
@@ -31,6 +32,11 @@ namespace RootPairing
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] {P : RootPairing ι R M N} {z : N}
+
+/-- The root span of the flipped pairing is the coroot span. -/
+theorem rootSpan_flip (P : RootPairing ι R M N) (S : Type*) [CommRing S] [Module S N] :
+    P.flip.rootSpan S = P.corootSpan S :=
+  (rfl)
 
 /-- **The root span pairs to zero with a coweight killed by every root.** -/
 theorem toLinearMap_apply_eq_zero_of_mem_rootSpan (hz : z ∈ P.flip.corootKer) {y : M}

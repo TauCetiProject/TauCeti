@@ -73,8 +73,8 @@ the Bessel potential to the Laplacian, with the factor `2π` from Mathlib's Four
   `TemperedDistribution.MemSobolev.toBesselPotentialSpace_toTemperedDistribution_smul`,
   `TemperedDistribution.MemSobolev.toBesselPotentialSpace_toTemperedDistribution_sum_smul`: the
   element of `H^{s,p}` defined by such a function depends linearly on it.
-* `TemperedDistribution.besselPotential_fourierMultiplierCLM`: Fourier multipliers of temperate
-  growth commute with the Bessel potentials.
+* `TemperedDistribution.besselPotential_fourierMultiplierCLM`: Fourier multipliers commute
+  with the Bessel potentials.
 * `TemperedDistribution.sobolevSubmodule`: `H^{s,p}` as a complex submodule of tempered
   distributions.
 * `TemperedDistribution.realSobolevSubmodule`: the real `Lᵖ` functions whose complexification
@@ -222,20 +222,16 @@ theorem besselPotential_eq_id_of_subsingleton [Subsingleton E] (s : ℝ) :
 theorem besselPotential_injective (s : ℝ) : Function.Injective (besselPotential E F s) :=
   fun f g h ↦ by simpa using congrArg (besselPotential E F (-s)) h
 
-/-- Fourier multipliers whose symbols have temperate growth commute with the Bessel potentials. -/
-theorem besselPotential_fourierMultiplierCLM {g : E → ℂ} (hg : g.HasTemperateGrowth) (s : ℝ)
-    (f : 𝓢'(E, F)) :
+/-- Fourier multipliers commute with the Bessel potentials. -/
+theorem besselPotential_fourierMultiplierCLM (g : E → ℂ) (s : ℝ) (f : 𝓢'(E, F)) :
     besselPotential E F s (fourierMultiplierCLM F g f) =
-      fourierMultiplierCLM F g (besselPotential E F s f) := by
-  have hw : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
-  simp only [besselPotential]
-  rw [fourierMultiplierCLM_fourierMultiplierCLM_apply hg hw,
-    fourierMultiplierCLM_fourierMultiplierCLM_apply hw hg, mul_comm]
+      fourierMultiplierCLM F g (besselPotential E F s f) :=
+  fourierMultiplierCLM_fourierMultiplierCLM_comm _ g f
 
 /-- Directional derivatives commute with the Bessel potentials: `∂_m J^s f = J^s ∂_m f`. -/
 theorem lineDerivOp_besselPotential (s : ℝ) (m : E) (f : 𝓢'(E, F)) :
     ∂_{m} (besselPotential E F s f) = besselPotential E F s (∂_{m} f) :=
-  lineDerivOp_fourierMultiplierCLM (by fun_prop) m f
+  lineDerivOp_fourierMultiplierCLM _ m f
 
 /-- **Two derivatives on the line are a combination of `1` and `J²`.** On the line the symbol of
 `∂_m ∂_w` is `(2πi)² m w ξ² = -4π² m w ((1 + ξ²) - 1)`, so
@@ -513,9 +509,7 @@ theorem MemSobolev.fourierMultiplierCLM_of_norm_iteratedFDeriv_le (hp : 1 < p)
       hp_top
   obtain ⟨g', hg', -⟩ := hC hg hgA f'
   refine ⟨g', ?_⟩
-  rw [besselPotential, fourierMultiplierCLM_fourierMultiplierCLM_apply hg (by fun_prop),
-    mul_comm, ← fourierMultiplierCLM_fourierMultiplierCLM_apply (by fun_prop) hg,
-    ← besselPotential, hf', hg']
+  rw [besselPotential_fourierMultiplierCLM, hf', hg']
 
 /-- **Order-zero real symbols act on `H^{s,p}`.** For `1 < p < ∞`, the Fourier multiplier with a
 real symbol `g` of order `0` in Hörmander's sense, `‖D^k g x‖ ≤ C_k (1 + ‖x‖ ^ 2) ^ (-k / 2)` for

@@ -73,6 +73,22 @@ theorem haarStep_eq_zero_of_notMem_Ico {x : ℝ} (hx : x ∉ Ico (0 : ℝ) 1) : 
   simp only [mem_Ico] at hx
   split_ifs <;> grind
 
+/-- The support of the Haar step lies in the half-open unit interval. -/
+theorem support_haarStep_subset : Function.support haarStep ⊆ Ico 0 1 :=
+  Function.support_subset_iff'.2 fun _ ↦ haarStep_eq_zero_of_notMem_Ico
+
+/-- The Haar step has norm at most one everywhere. -/
+theorem norm_haarStep_le (x : ℝ) : ‖haarStep x‖ ≤ 1 := by
+  rw [haarStep_apply]
+  split_ifs <;> norm_num
+
+/-- The square of the Haar step is one on the half-open unit interval. -/
+theorem haarStep_mul_self_of_mem_Ico {x : ℝ} (hx : x ∈ Ico (0 : ℝ) 1) :
+    haarStep x * haarStep x = 1 := by
+  rw [haarStep_apply]
+  split_ifs <;> norm_num at *
+  grind [hx.1, hx.2]
+
 section Depth
 
 variable {d : ℕ} {c : ℕ → ℝ} {k : ℝ → ℝ}
@@ -141,6 +157,40 @@ theorem integrable_shiftCorrelation {k : ℝ → E} (hk : Integrable k) :
     Integrable (shiftCorrelation k) := by
   rw [shiftCorrelation_eq_convolution]
   exact integrable_haarStep.comp_neg.integrable_convolution (ContinuousLinearMap.lsmul ℝ ℝ) hk
+
+/-- The Haar correlation of a strongly measurable generator is strongly measurable. -/
+@[fun_prop]
+theorem stronglyMeasurable_shiftCorrelation {k : ℝ → E} (hk : StronglyMeasurable k) :
+    StronglyMeasurable (shiftCorrelation k) := by
+  rw [funext (shiftCorrelation_def k)]
+  exact ((measurable_haarStep.comp measurable_snd).stronglyMeasurable.smul
+    (hk.comp_measurable (measurable_fst.add measurable_snd))).integral_prod_right'
+
+/-- Haar correlation preserves a uniform pointwise norm bound. -/
+theorem norm_shiftCorrelation_le {k : ℝ → E} {M : ℝ} (hM : ∀ t, ‖k t‖ ≤ M) (t : ℝ) :
+    ‖shiftCorrelation k t‖ ≤ M := by
+  have hi : Integrable ((Ico (0 : ℝ) 1).indicator (fun _ ↦ M)) :=
+    (integrableOn_const (C := M)).integrable_indicator measurableSet_Ico
+  have hbound := norm_integral_le_of_norm_le hi (Filter.Eventually.of_forall fun u ↦
+    show ‖haarStep u • k (t + u)‖ ≤ (Ico (0 : ℝ) 1).indicator (fun _ ↦ M) u from by
+      by_cases hu : u ∈ Ico (0 : ℝ) 1
+      · rw [indicator_of_mem hu, norm_smul, haarStep_apply]
+        split_ifs <;> simp_all
+      · simp [haarStep_eq_zero_of_notMem_Ico hu, indicator_of_notMem hu])
+  simpa [shiftCorrelation_def, integral_indicator_const, Real.volume_real_Ico] using hbound
+
+/-- A generator supported on the unit cell has Haar correlation supported in `[-1, 1]`. -/
+theorem support_shiftCorrelation_subset {k : ℝ → E}
+    (hks : Function.support k ⊆ Ico 0 1) :
+    Function.support (shiftCorrelation k) ⊆ Icc (-1) 1 := by
+  rw [shiftCorrelation_eq_convolution]
+  rintro t ht
+  obtain ⟨u, hu, v, hv, rfl⟩ := support_convolution_subset (ContinuousLinearMap.lsmul ℝ ℝ) ht
+  have hu' : -u ∈ Ico (0 : ℝ) 1 := by
+    by_contra h
+    exact hu (haarStep_eq_zero_of_notMem_Ico h)
+  have hv' := hks hv
+  constructor <;> linarith [hu'.1, hu'.2, hv'.1, hv'.2]
 
 /-- Correlation with the Haar step is the difference of the integrals over its two halves. -/
 theorem shiftCorrelation_eq_intervalIntegral {k : ℝ → E} (t : ℝ)

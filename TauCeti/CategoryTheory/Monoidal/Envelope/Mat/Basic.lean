@@ -117,6 +117,13 @@ theorem associator_hom_comp_apply (M N P : Mat_ C) {Q : Mat_ C} (g : M ⊗ N ⊗
       (α_ (M.X p.1.1) (N.X p.1.2) (P.X p.2)).hom ≫ g (p.1.1, p.1.2, p.2) k :=
   isoOfEquiv_hom_comp_apply _ _ g p k
 
+/-- Precomposing with the inverse associator of `Mat_ C` rebrackets the row indices. -/
+theorem associator_inv_comp_apply (M N P : Mat_ C) {Q : Mat_ C} (g : (M ⊗ N) ⊗ P ⟶ Q)
+    (p : (M ⊗ N ⊗ P).ι) (k : Q.ι) :
+    ((α_ M N P).inv ≫ g) p k =
+      (α_ (M.X p.1) (N.X p.2.1) (P.X p.2.2)).inv ≫ g ((p.1, p.2.1), p.2.2) k :=
+  isoOfEquiv_inv_comp_apply _ _ g ((p.1, p.2.1), p.2.2) k
+
 theorem comp_associator_inv_apply (M N P : Mat_ C) {Q : Mat_ C} (f : Q ⟶ M ⊗ N ⊗ P) (k : Q.ι)
     (p : ((M ⊗ N) ⊗ P).ι) :
     (f ≫ (α_ M N P).inv) k p =

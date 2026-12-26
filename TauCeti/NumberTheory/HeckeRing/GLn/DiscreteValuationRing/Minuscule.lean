@@ -132,6 +132,16 @@ theorem minusculeDiag_mul (π π' : Kˣ) (n j : ℕ) :
   funext i
   by_cases h : (i : ℕ) < j <;> simp [h]
 
+/-- A ring homomorphism `f` carries `diag(π^{(j)}, 1^{(n - j)})` to
+`diag(f(π)^{(j)}, 1^{(n - j)})`. -/
+theorem map_minusculeDiag {L : Type*} [Field L] (f : K →+* L) (π : Kˣ) (n j : ℕ) :
+    GeneralLinearGroup.map f (minusculeDiag π n j) =
+      minusculeDiag (Units.map (f : K →* L) π) n j := by
+  rw [minusculeDiag, minusculeDiag, map_diagGL]
+  congr 1
+  funext i
+  split_ifs <;> simp
+
 /-- `diag(π^{(j)}, 1^{(n - j)})⁻¹ = diag(π⁻¹^{(j)}, 1^{(n - j)})`. -/
 theorem minusculeDiag_inv (π : Kˣ) (n j : ℕ) :
     (minusculeDiag π n j)⁻¹ = minusculeDiag π⁻¹ n j := by
@@ -227,6 +237,15 @@ theorem map_minusculeDiagLift (hπ : algebraMap R K ϖ = π) (n j : ℕ) :
   funext i
   split_ifs <;> simp [hπ]
 
+/-- `η_j` times the image of the complementary integral diagonal `diag(1^{(j)}, ϖ^{(n - j)})` is
+`π`. -/
+theorem minusculeDiag_mul_map_minusculeDiagLiftCompl (hπ : algebraMap R K ϖ = π) (n j : ℕ) :
+    (minusculeDiag π n j : Matrix (Fin n) (Fin n) K) *
+        (minusculeDiagLiftCompl ϖ n j).map (algebraMap R K) = (π : K) • 1 := by
+  rw [← map_minusculeDiagLift hπ, ← Matrix.map_mul, minusculeDiagLift_mul_minusculeDiagLiftCompl,
+    Matrix.map_smul _ _ (fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def]),
+    Matrix.map_one _ (map_zero _) (map_one _), ← hπ, algebraMap_smul]
+
 /-- For any element `x` of the minuscule double coset `GL_n(R) η_j GL_n(R)`, scaling `x⁻¹` by `ϖ`
 produces a matrix with entries in `R`. -/
 theorem exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag (hπ : algebraMap R K ϖ = π)
@@ -241,10 +260,7 @@ theorem exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag (hπ : algebraMa
   have hD' : (minusculeDiag π n j).val *
       (minusculeDiagLiftCompl ϖ n j).map (algebraMap R K) =
       ϖ • (1 : Matrix (Fin n) (Fin n) K) := by
-    rw [← map_minusculeDiagLift hπ, ← Matrix.map_mul,
-      minusculeDiagLift_mul_minusculeDiagLiftCompl,
-      Matrix.map_smul _ _ (fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def]),
-      Matrix.map_one _ (map_zero _) (map_one _)]
+    rw [minusculeDiag_mul_map_minusculeDiagLiftCompl hπ, ← hπ, algebraMap_smul]
   have hD : (minusculeDiagLiftCompl ϖ n j).map (algebraMap R K) =
       ϖ • (minusculeDiag π n j)⁻¹.val := by
     simpa [Matrix.mul_assoc] using congrArg ((minusculeDiag π n j)⁻¹.val * ·) hD'

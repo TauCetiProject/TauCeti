@@ -1,0 +1,215 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.ModelTheory.Basic
+public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+public import TauCeti.Topology.Algebra.Group.Perm
+public import TauCeti.Topology.Algebra.Group.Subgroup
+
+/-!
+# Automorphism groups of first-order structures
+
+For a first-order language `L` and an `L`-structure `M`, the automorphism group
+`FirstOrder.Language.autGroup L M` is the subgroup of `Equiv.Perm M` formed by the underlying
+permutations of the automorphisms `M ≃[L] M`. Seeing it inside `Equiv.Perm M` gives it the
+subspace topology of the topology of pointwise convergence. With the discrete topology on `M`,
+this is the topology in which automorphism groups of countable structures are Polish groups, as
+used in the topological dynamics of automorphism groups.
+
+A permutation is an automorphism exactly when it commutes with the function symbols and preserves
+every relation in both directions. For a relational language this says that the permutation fixes
+the relational configuration of `M` under the logic action, so the automorphism group is a
+stabilizer of the logic action (`FirstOrder.Language.autGroup_eq_stabilizer`, in
+`TauCeti.ModelTheory.RelationalConfiguration.Isomorphism`). With the discrete topology on `M` it
+is a closed subgroup for every language, hence a Polish group when `M` is countable. Its pointwise
+stabilizers of finite sets are open and form a neighbourhood basis at the identity
+(`Subgroup.hasBasis_nhds_one_fixingSubgroup` and `Subgroup.isOpen_fixingSubgroup`, applied to
+`L.autGroup M`). In a language without symbols, such as `Language.empty`, every permutation is an
+automorphism.
+
+## Main definitions
+
+* `FirstOrder.Language.autGroup L M` — the automorphism group of `M` as a subgroup of
+  `Equiv.Perm M`;
+* `FirstOrder.Language.autGroupEquiv L M` — its elements are the automorphisms `M ≃[L] M`;
+* `FirstOrder.Language.autGroupEquivPerm L M` — in a language without symbols, the automorphism
+  group is all of `Equiv.Perm M`, as a topological group.
+
+## Main results
+
+* `FirstOrder.Language.mem_autGroup_iff` — a permutation is an automorphism exactly when it
+  commutes with the functions and preserves and reflects the relations;
+* `FirstOrder.Language.mem_autGroup_iff_forall_relMap` — the relational case;
+* `FirstOrder.Language.isClosed_autGroup` — with the discrete topology on `M`, the automorphism
+  group is closed, so it is Polish when `M` is countable;
+* `FirstOrder.Language.autGroup_eq_top` — in a language without symbols every permutation is an
+  automorphism.
+
+## References
+
+* A. S. Kechris, V. G. Pestov and S. Todorčević, *Fraïssé limits, Ramsey theory, and topological
+  dynamics of automorphism groups*, Geom. Funct. Anal. 15 (2005) (automorphism groups of
+  countable structures as closed subgroups of `S∞`).
+* Su Gao, *Invariant Descriptive Set Theory* (the logic action and its stabilizers).
+-/
+
+public section
+
+universe u v w
+
+namespace FirstOrder.Language
+
+open Structure
+
+variable (L : Language.{u, v}) (M : Type w) [L.Structure M]
+
+/-- The **automorphism group** of an `L`-structure `M`: the subgroup of `Equiv.Perm M` formed by
+the underlying permutations of the automorphisms `M ≃[L] M`. -/
+def autGroup : Subgroup (Equiv.Perm M) where
+  carrier := Set.range fun e : M ≃[L] M => e.toEquiv
+  one_mem' := ⟨Equiv.refl L M, rfl⟩
+  mul_mem' := by
+    rintro _ _ ⟨e, rfl⟩ ⟨f, rfl⟩
+    exact ⟨e.comp f, rfl⟩
+  inv_mem' := by
+    rintro _ ⟨e, rfl⟩
+    exact ⟨e.symm, rfl⟩
+
+variable {L M}
+
+/-- A permutation lies in the automorphism group exactly when it underlies an automorphism. -/
+theorem mem_autGroup_iff_exists {σ : Equiv.Perm M} :
+    σ ∈ L.autGroup M ↔ ∃ e : M ≃[L] M, e.toEquiv = σ :=
+  Iff.rfl
+
+/-- The underlying permutation of an automorphism lies in the automorphism group. -/
+@[simp]
+theorem Equiv.toEquiv_mem_autGroup (e : M ≃[L] M) : e.toEquiv ∈ L.autGroup M :=
+  ⟨e, rfl⟩
+
+/-- A permutation is an automorphism exactly when it commutes with every function symbol and
+preserves every relation in both directions. -/
+theorem mem_autGroup_iff {σ : Equiv.Perm M} :
+    σ ∈ L.autGroup M ↔
+      (∀ {n} (f : L.Functions n) (x : Fin n → M), σ (funMap f x) = funMap f (σ ∘ x)) ∧
+        ∀ {n} (R : L.Relations n) (x : Fin n → M), RelMap R (σ ∘ x) ↔ RelMap R x := by
+  constructor
+  · rintro ⟨e, rfl⟩
+    exact ⟨fun f x => e.map_fun f x, fun R x => e.map_rel R x⟩
+  · rintro ⟨hf, hR⟩
+    exact ⟨⟨σ, hf, hR⟩, rfl⟩
+
+/-- In a relational language, a permutation is an automorphism exactly when it preserves every
+relation in both directions. -/
+theorem mem_autGroup_iff_forall_relMap [L.IsRelational] {σ : Equiv.Perm M} :
+    σ ∈ L.autGroup M ↔ ∀ {n} (R : L.Relations n) (x : Fin n → M), RelMap R (σ ∘ x) ↔ RelMap R x :=
+  mem_autGroup_iff.trans (and_iff_right fun f => isEmptyElim f)
+
+/-! ### Elements of the automorphism group as automorphisms -/
+
+variable (L M) in
+/-- The elements of the automorphism group are the automorphisms `M ≃[L] M`. -/
+def autGroupEquiv : L.autGroup M ≃ (M ≃[L] M) where
+  toFun σ := ⟨σ, (mem_autGroup_iff.1 σ.property).1, (mem_autGroup_iff.1 σ.property).2⟩
+  invFun e := ⟨e.toEquiv, e.toEquiv_mem_autGroup⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- The automorphism attached to an element of the automorphism group acts as that permutation. -/
+@[simp]
+theorem coe_autGroupEquiv (σ : L.autGroup M) : ⇑(autGroupEquiv L M σ) = ⇑(σ : Equiv.Perm M) :=
+  (rfl)
+
+/-- The underlying permutation of the automorphism attached to `σ` is `σ`. -/
+@[simp]
+theorem toEquiv_autGroupEquiv (σ : L.autGroup M) :
+    (autGroupEquiv L M σ).toEquiv = (σ : Equiv.Perm M) :=
+  (rfl)
+
+/-- An automorphism, seen in the automorphism group, is its underlying permutation. -/
+@[simp]
+theorem coe_autGroupEquiv_symm_apply (e : M ≃[L] M) :
+    ((autGroupEquiv L M).symm e : Equiv.Perm M) = e.toEquiv :=
+  (rfl)
+
+/-- The identity of the automorphism group is the identity automorphism. -/
+@[simp]
+theorem autGroupEquiv_one : autGroupEquiv L M 1 = Equiv.refl L M :=
+  (rfl)
+
+/-- Multiplication in the automorphism group is composition of automorphisms. -/
+@[simp]
+theorem autGroupEquiv_mul (σ τ : L.autGroup M) :
+    autGroupEquiv L M (σ * τ) = (autGroupEquiv L M σ).comp (autGroupEquiv L M τ) :=
+  (rfl)
+
+/-- Inversion in the automorphism group is the inverse automorphism. -/
+@[simp]
+theorem autGroupEquiv_inv (σ : L.autGroup M) :
+    autGroupEquiv L M σ⁻¹ = (autGroupEquiv L M σ).symm :=
+  (rfl)
+
+/-! ### Languages without symbols -/
+
+/-- In a language with neither function nor relation symbols, such as `Language.empty`, every
+permutation is an automorphism. -/
+@[simp]
+theorem autGroup_eq_top [L.IsRelational] [L.IsAlgebraic] : L.autGroup M = ⊤ :=
+  eq_top_iff.2 fun _ _ => mem_autGroup_iff.2 ⟨fun f => isEmptyElim f, fun R => isEmptyElim R⟩
+
+variable (L M) in
+/-- In a language with neither function nor relation symbols, such as `Language.empty`, the
+automorphism group is the whole permutation group, as a topological group. -/
+def autGroupEquivPerm [TopologicalSpace M] [L.IsRelational] [L.IsAlgebraic] :
+    L.autGroup M ≃ₜ* Equiv.Perm M :=
+  ((ContinuousMulEquiv.refl _).ofSubgroups _ ⊤ (by
+    rw [autGroup_eq_top]
+    exact Subgroup.map_top_of_surjective _ (ContinuousMulEquiv.refl _).surjective)).trans
+    Subgroup.topContinuousMulEquiv
+
+/-- The identification with `Equiv.Perm M` forgets membership in the automorphism group. -/
+@[simp]
+theorem autGroupEquivPerm_apply [TopologicalSpace M] [L.IsRelational] [L.IsAlgebraic]
+    (σ : L.autGroup M) : autGroupEquivPerm L M σ = σ := by
+  simp [autGroupEquivPerm]
+
+/-- Every permutation, seen in the automorphism group, is itself. -/
+@[simp]
+theorem coe_autGroupEquivPerm_symm_apply [TopologicalSpace M] [L.IsRelational] [L.IsAlgebraic]
+    (σ : Equiv.Perm M) : ((autGroupEquivPerm L M).symm σ : Equiv.Perm M) = σ := by
+  simp [autGroupEquivPerm, ContinuousMulEquiv.symm_apply_eq]
+
+/-! ### Topology -/
+
+variable [TopologicalSpace M] [DiscreteTopology M]
+
+variable (L M) in
+/-- With the discrete topology on `M`, the automorphism group is a closed subgroup of
+`Equiv.Perm M`, for every language. -/
+theorem isClosed_autGroup : IsClosed (L.autGroup M : Set (Equiv.Perm M)) := by
+  have hc : ∀ {n} (x : Fin n → M), Continuous fun σ : Equiv.Perm M => σ ∘ x :=
+    fun x => continuous_pi fun i => Equiv.Perm.continuous_apply (x i)
+  have h : (L.autGroup M : Set (Equiv.Perm M)) =
+      (⋂ (n) (f : L.Functions n) (x : Fin n → M),
+          {σ : Equiv.Perm M | σ (funMap f x) = funMap f (σ ∘ x)}) ∩
+        ⋂ (n) (R : L.Relations n) (x : Fin n → M),
+          {σ : Equiv.Perm M | RelMap R (σ ∘ x) ↔ RelMap R x} := by
+    ext σ
+    simp only [SetLike.mem_coe, mem_autGroup_iff, Set.mem_inter_iff, Set.mem_iInter,
+      Set.mem_ofPred_eq]
+  rw [h]
+  refine (isClosed_iInter fun n => isClosed_iInter fun f => isClosed_iInter fun x => ?_).inter
+    (isClosed_iInter fun n => isClosed_iInter fun R => isClosed_iInter fun x => ?_)
+  · exact isClosed_eq (Equiv.Perm.continuous_apply _) (continuous_of_discreteTopology.comp (hc x))
+  · exact (isClopen_discrete {y : Fin n → M | RelMap R y ↔ RelMap R x}).isClosed.preimage (hc x)
+
+/-- The automorphism group of a countable structure, with the discrete topology on its carrier, is
+a Polish group. -/
+instance instPolishSpaceAutGroup [Countable M] : PolishSpace (L.autGroup M) :=
+  (isClosed_autGroup L M).polishSpace
+
+end FirstOrder.Language

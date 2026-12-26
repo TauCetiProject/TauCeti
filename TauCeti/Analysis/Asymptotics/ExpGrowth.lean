@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.Asymptotics.ExpGrowth
+import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
 
 /-!
 # Exponential growth: products with an exactly growing factor, and growth along `k * n`
@@ -33,6 +34,8 @@ growth rates over real horizons therefore equal those of its restriction to natu
   constant `b ≠ 0, ∞`.
 * `ExpGrowth.expGrowthSup_comp_mul_le` — `expGrowthSup (fun n ↦ u (k * n)) ≤ k * expGrowthSup u`
   for `k ≠ 0`.
+* `ExpGrowth.le_mul_exp_expGrowthSup` — if `a ^ k ≤ c ^ k * u (m * k)` for all `k`, then
+  `a ≤ c * exp (m * expGrowthSup u)`.
 * `ExpGrowth.expGrowthSup_comp_mul_of_monotone_exp_mul` — if `exp (c * n) * u n` is monotone
   for some real `c`, then `expGrowthSup (fun n ↦ u (k * n)) = k * expGrowthSup u` for `k ≠ 0`.
 * `Monotone.expGrowthSup_comp_add`: a monotone sequence has the same upper exponential growth
@@ -105,6 +108,19 @@ theorem expGrowthSup_comp_mul_le {k : ℕ} (hk : k ≠ 0) (u : ℕ → ℝ≥0�
     tendsto_id.const_mul_atTop' (Nat.pos_of_ne_zero hk)
   filter_upwards [hkn.eventually (eventually_le_exp hb')] with n hn
   rwa [hbk] at hn
+
+/-- If `a ^ k ≤ c ^ k * u (m * k)` for all `k`, with `c ≠ 0, ∞` and `m ≠ 0`, then
+`a ≤ c * exp (m * expGrowthSup u)`. -/
+theorem le_mul_exp_expGrowthSup {u : ℕ → ℝ≥0∞} {a c : ℝ≥0∞} (hc : c ≠ 0) (hc' : c ≠ ∞)
+    {m : ℕ} (hm : m ≠ 0) (h : ∀ k, a ^ k ≤ c ^ k * u (m * k)) :
+    a ≤ c * EReal.exp (m * expGrowthSup u) := by
+  have hle : ENNReal.log (c⁻¹ * a) ≤ m * expGrowthSup u := by
+    rw [← expGrowthSup_pow]
+    refine (expGrowthSup_monotone fun k ↦ ?_).trans (expGrowthSup_comp_mul_le hm u)
+    rw [mul_pow, ← ENNReal.inv_pow]
+    exact (ENNReal.inv_mul_le_iff (pow_ne_zero k hc) (ENNReal.pow_ne_top hc')).2 (h k)
+  rw [← ENNReal.inv_mul_le_iff hc hc', ← ENNReal.exp_log (c⁻¹ * a)]
+  exact EReal.exp_monotone hle
 
 /-- If the sequence `exp (c * n) * u n` is monotone, then the upper exponential growth rate of `u`
 along the times `k * n` is `k` times that of `u`, for `k ≠ 0`. -/
@@ -213,9 +229,7 @@ private theorem le_log_div_eventually_of_le_exp_mul
           exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (by linarith [hgap, hcoef]))
       _ ≤ ENNReal.ofReal (Real.exp (-|K|)) * (ENNReal.ofReal (Real.exp |K|) * f t) := by
           grw [hnet, natFloor_le_exp_abs_mul hf ht.le]
-      _ = f t := by
-          rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add,
-            neg_add_cancel, Real.exp_zero, ENNReal.ofReal_one, one_mul]
+      _ = f t := ENNReal.ofReal_exp_neg_mul_ofReal_exp_mul _ _
   apply (EReal.le_div_iff_mul_le (EReal.coe_pos.2 ht) (EReal.coe_ne_top t)).2
   simpa only [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp, EReal.coe_mul,
     mul_comm (c : EReal)] using ENNReal.log_monotone hexp

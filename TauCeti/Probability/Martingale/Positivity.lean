@@ -47,7 +47,7 @@ private theorem Martingale.ae_terminal_pos_imp_forall_pos_of_continuous
     hM.stronglyAdapted.adapted.isStoppingTime_hittingAfter_of_isClosed hc
       (isClosed_singleton) 0
   have hρ := hτ.min_const T
-  have hsamp := hM.stoppedValue_ae_eq_condExp_of_le_const_of_ae_isRightContinuous
+  have hsamp := hM.stoppedValue_ae_eq_condExp_of_le_const'
     (hM.stronglyAdapted.isStronglyProgressive_of_continuous hc)
     (Eventually.of_forall fun ω ↦ (hc ω).isRightContinuous) hρ
     (fun ω ↦ min_le_right (τ ω) (T : WithTop ℝ≥0))

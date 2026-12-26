@@ -74,8 +74,8 @@ a field `𝕜`. The hypothesis `[NeZero (2 : 𝕜)]` is assumed only where `½ +
 * `TauCeti.injective_complexLinearPart_of_tames`,
   `TauCeti.bijective_complexLinearPart_of_tames`: over an ordered field, if `L` pulls an
   alternating form `β` back to a form tamed by `J`, and `K` is tamed by `β`, then the complex-linear
-  part of `L` from `J` to `K` is injective, and bijective when `L` is a surjection between
-  finite-dimensional spaces. This is how a symplectic identification of symplectic vector bundles
+  part of `L` from `J` to `K` is injective, and bijective when `L` is a surjection from a
+  finite-dimensional space. This is how a symplectic identification of symplectic vector bundles
   yields an isomorphism of complex vector bundles for tame complex structures.
 
 The sign conventions follow McDuff--Salamon, *J-holomorphic Curves and Symplectic Topology*,
@@ -574,10 +574,12 @@ theorem injective_complexLinearPart_of_tames :
   · linarith [hK _ hb, LinearMap.IsAlt.neg hβ (L (J v)) (K (L (J v)))]
 
 include hJ hβ hK in
-/-- If moreover `L` is surjective between finite-dimensional spaces, the complex-linear part of
-`L` is bijective, since `L` is then an isomorphism and the two spaces have the same dimension. -/
-theorem bijective_complexLinearPart_of_tames [FiniteDimensional 𝕜 V] [FiniteDimensional 𝕜 W]
+/-- If moreover `V` is finite-dimensional and `L` is surjective, the complex-linear part of `L` is
+bijective, since `L` is then an isomorphism, so that `W` is finite-dimensional of the same
+dimension. -/
+theorem bijective_complexLinearPart_of_tames [FiniteDimensional 𝕜 V]
     (hL : Function.Surjective L) : Function.Bijective (complexLinearPart J K L) := by
+  have : FiniteDimensional 𝕜 W := Module.Finite.of_surjective L hL
   have hdim := (LinearEquiv.ofBijective L ⟨injective_of_tames hJ, hL⟩).finrank_eq
   have hinj := injective_complexLinearPart_of_tames hJ hβ hK
   exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).1 hinj⟩

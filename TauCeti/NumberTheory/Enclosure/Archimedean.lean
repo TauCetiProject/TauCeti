@@ -64,6 +64,10 @@ An enclosure of width zero, on the other hand, determines the enclosed number
   `TauCeti.ComplexEnclosure.zero_notMem_box_iff` is the case of the point `0`.
 * `TauCeti.ComplexEnclosure.ne_zero_of_zero_notMem_box`: a box excluding `0` certifies that its
   enclosed number is nonzero.
+* `TauCeti.ComplexEnclosure.HasPrecision.zero_notMem_box`: conversely, an enclosure of absolute
+  precision `n` of `z` with `2 · 4⁻ⁿ < |z|²` excludes `0`, so every sufficiently fine enclosure of a
+  nonzero number excludes `0`
+  (`TauCeti.ComplexEnclosure.exists_forall_hasPrecision_zero_notMem_box`).
 * `TauCeti.ComplexEnclosure.normSq_le_normSqBound`:
   `|z|² ≤ max (l_R², u_R²) + max (l_I², u_I²)`.
 * `TauCeti.ComplexEnclosure.hasPrecision_ofReal_iff`: a real enclosure viewed as a complex one
@@ -474,6 +478,36 @@ theorem HasPrecision.max_abs_sub_le {E : ComplexEnclosure z} {n : ℕ} (h : E.Ha
   rw [box_def, mem_reProdIm] at hw
   exact max_le (h.1.abs_sub_le hw.1) (h.2.abs_sub_le hw.2)
 
+/-- **Completeness of the exclusion test, quantitatively.** An enclosure of absolute precision `n`
+of a number `z` with `2 · 4⁻ⁿ < |z|²` excludes `0`. -/
+theorem HasPrecision.zero_notMem_box {E : ComplexEnclosure z} {n : ℕ} (h : E.HasPrecision n)
+    (hz : 2 * ((4 : ℝ) ^ n)⁻¹ < normSq z) : (0 : ℂ) ∉ E.box := by
+  intro h0
+  have hmax := h.max_abs_sub_le h0
+  simp only [zero_re, zero_im, sub_zero, max_le_iff] at hmax
+  have h4 : ((4 : ℝ) ^ n)⁻¹ = ((2 : ℝ) ^ n)⁻¹ * ((2 : ℝ) ^ n)⁻¹ := by
+    rw [← mul_inv, ← mul_pow]
+    norm_num
+  have hre : z.re * z.re ≤ ((2 : ℝ) ^ n)⁻¹ * ((2 : ℝ) ^ n)⁻¹ := by
+    rw [← abs_mul_abs_self]
+    exact mul_self_le_mul_self (abs_nonneg _) hmax.1
+  have him : z.im * z.im ≤ ((2 : ℝ) ^ n)⁻¹ * ((2 : ℝ) ^ n)⁻¹ := by
+    rw [← abs_mul_abs_self]
+    exact mul_self_le_mul_self (abs_nonneg _) hmax.2
+  rw [normSq_apply, h4] at hz
+  linarith
+
+/-- **Every sufficiently fine enclosure of a nonzero number excludes `0`**: for `z ≠ 0` there is
+a precision `n` such that every enclosure of `z` of absolute precision `n`, hence of every larger
+precision (`TauCeti.ComplexEnclosure.HasPrecision.mono`), has a box excluding `0`. -/
+theorem exists_forall_hasPrecision_zero_notMem_box (hz : z ≠ 0) :
+    ∃ n, ∀ E : ComplexEnclosure z, E.HasPrecision n → (0 : ℂ) ∉ E.box := by
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (half_pos (normSq_pos.mpr hz))
+    (by norm_num : (4 : ℝ)⁻¹ < 1)
+  refine ⟨n, fun E hE => hE.zero_notMem_box ?_⟩
+  rw [← inv_pow]
+  linarith
+
 /-- The refinement of a complex enclosure at level `n`: both of its intervals refined at level
 `n`. -/
 noncomputable def refine (E : ComplexEnclosure z) (n : ℕ) : ComplexEnclosure z :=
@@ -574,8 +608,9 @@ end ComplexEnclosure
 
 The following checks illustrate the conventions: a zero-width box at `i` does not contain the
 point with the coordinates swapped, the decimal interval `[141/100, 142/100]` encloses `√2` with
-absolute precision `6` but not `7`, and a common enclosure of two numbers does not prove that they
-are equal. -/
+absolute precision `6` but not `7`, a common enclosure of two numbers does not prove that they
+are equal, and, at every fixed absolute precision, an enclosure containing `0` does not prove
+vanishing. -/
 
 example : ComplexEnclosure Complex.I where
   re := ⟨NonemptyInterval.pure 0, by simp, by simp⟩
@@ -603,5 +638,16 @@ example : sqrtTwoEnclosure.HasPrecision 6 ∧ ¬ sqrtTwoEnclosure.HasPrecision 7
 example : ∃ (E : RealEnclosure 1) (F : RealEnclosure 2), E.interval = F.interval :=
   ⟨⟨⟨(1, 2), by norm_num⟩, by norm_num, by norm_num⟩,
     ⟨⟨(1, 2), by norm_num⟩, by norm_num, by norm_num⟩, rfl⟩
+
+-- A positive-width enclosure containing `0` does not certify vanishing: for every `n`, the
+-- interval `[0, 2⁻ⁿ]` of absolute precision `n` encloses the nonzero number `2⁻ⁿ⁻¹`.
+example (n : ℕ) : ∃ E : RealEnclosure ((2 : ℝ) ^ (n + 1))⁻¹,
+    E.HasPrecision n ∧ (0 : ℚ) ∈ E.interval ∧ ((2 : ℝ) ^ (n + 1))⁻¹ ≠ 0 := by
+  refine ⟨⟨⟨(0, ((2 : ℚ) ^ n)⁻¹), by positivity⟩, by simp, ?_⟩, ?_, ?_, by positivity⟩
+  · push_cast
+    exact inv_anti₀ (by positivity) (pow_le_pow_right₀ one_le_two n.le_succ)
+  · simp [RealEnclosure.hasPrecision_iff, NonemptyInterval.length]
+  · rw [NonemptyInterval.mem_def]
+    exact ⟨le_rfl, by positivity⟩
 
 end TauCeti

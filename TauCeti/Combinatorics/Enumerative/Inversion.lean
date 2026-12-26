@@ -31,6 +31,8 @@ complementary sets, and binomial inversion is the subset form for functions of t
   `f T = ∑_{U ⊆ T} (-1) ^ |T \ U| g U` for all `T`.
 * `Finset.sum_superset_eq_iff`: on a finite type, `g T = ∑_{U ⊇ T} f U` for all `T` if and only if
   `f T = ∑_{U ⊇ T} (-1) ^ |U \ T| g U` for all `T`.
+* `Finset.sum_powerset_neg_one_pow_card_sdiff_smul`: the signed sum of subset inversion for a
+  function of the cardinality is the signed sum of binomial inversion.
 * `TauCeti.sum_choose_eq_iff`: `b n = ∑ₖ (n choose k) a k` for all `n` if and only if
   `a n = ∑ₖ (-1) ^ (n - k) (n choose k) b k` for all `n`.
 
@@ -96,6 +98,15 @@ theorem sum_superset_eq_iff [Fintype α] (f g : Finset α → M) :
         rw [compl_involutive.surjective.forall (p := fun T => f T = _)]
         simp only [hc, compl_compl, compl_sdiff_compl]
 
+/-- A signed sum over the subsets of `T` whose terms depend only on the size of the subset, grouped
+by that size: `∑_{U ⊆ T} (-1) ^ |T \ U| b |U| = ∑ₖ (-1) ^ (|T| - k) (|T| choose k) b k`. -/
+theorem sum_powerset_neg_one_pow_card_sdiff_smul (T : Finset α) (b : ℕ → M) :
+    ∑ U ∈ T.powerset, ((-1 : ℤ) ^ #(T \ U)) • b #U =
+      ∑ k ∈ range (#T + 1), ((-1 : ℤ) ^ (#T - k) * (#T).choose k) • b k := by
+  rw [sum_congr rfl fun U hU => by rw [card_sdiff_of_subset (mem_powerset.1 hU)],
+    sum_powerset_apply_card (fun k => ((-1 : ℤ) ^ (#T - k)) • b k)]
+  exact sum_congr rfl fun k _ => by rw [mul_smul, natCast_zsmul, smul_comm]
+
 end Finset
 
 namespace TauCeti
@@ -108,14 +119,9 @@ variable {M : Type*} [AddCommGroup M]
 theorem sum_choose_eq_iff (a b : ℕ → M) :
     (∀ n, b n = ∑ k ∈ range (n + 1), n.choose k • a k) ↔
       ∀ n, a n = ∑ k ∈ range (n + 1), ((-1 : ℤ) ^ (n - k) * n.choose k) • b k := by
-  -- Group the signed sum of subset inversion by the cardinality of the subsets.
-  have hsign (T : Finset ℕ) : ∑ U ∈ T.powerset, ((-1 : ℤ) ^ #(T \ U)) • b #U =
-      ∑ k ∈ range (#T + 1), ((-1 : ℤ) ^ (#T - k) * (#T).choose k) • b k := by
-    rw [sum_congr rfl fun U hU => by rw [card_sdiff_of_subset (mem_powerset.1 hU)],
-      sum_powerset_apply_card (fun k => ((-1 : ℤ) ^ (#T - k)) • b k)]
-    exact sum_congr rfl fun k _ => by rw [mul_smul, natCast_zsmul, smul_comm]
+  -- Subset inversion for functions of the cardinality, with both sums grouped by cardinality.
   have key := Finset.sum_subset_eq_iff (fun U : Finset ℕ => a #U) (fun U => b #U)
-  simp only [sum_powerset_apply_card, hsign] at key
+  simp only [sum_powerset_apply_card, sum_powerset_neg_one_pow_card_sdiff_smul] at key
   have hcard (P : ℕ → Prop) : (∀ T : Finset ℕ, P #T) ↔ ∀ n, P n :=
     ⟨fun h n => by simpa using h (range n), fun h T => h _⟩
   exact (hcard fun n => b n = ∑ k ∈ range (n + 1), n.choose k • a k).symm.trans (key.trans

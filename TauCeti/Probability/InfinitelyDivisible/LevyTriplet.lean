@@ -7,7 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+import TauCeti.Algebra.Order.Interval.Set.Group
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
 # Lévy–Khintchine triplets
@@ -29,14 +32,17 @@ the triplet of the law at time `c` of a Lévy process whose law at time `1` has 
 * `TauCeti.LevyTriplet.measure_abs_ge_lt_top`: `ν {x | r ≤ |x|} < ∞` for `r > 0`, so that
   `T.restrict {x | r ≤ |x|}` has a finite Lévy measure
   (`TauCeti.LevyTriplet.isFiniteMeasure_restrict_levyMeasure`).
+* `TauCeti.LevyTriplet.tendsto_measureReal_abs_gt_atTop`: `ν {x | r < |x|} → 0` as `r → ∞`.
+* `TauCeti.LevyTriplet.levyMeasure_eq_of_measureReal_eq`: a Lévy measure is determined by its
+  masses on the rays `(x, ∞)` and `(-∞, -x)`, `x > 0`.
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory
-open scoped ENNReal NNReal
+open MeasureTheory Filter
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -108,6 +114,70 @@ theorem measure_abs_ge_lt_top (T : LevyTriplet) {r : ℝ} (hr : 0 < r) :
   refine ENNReal.lt_top_of_mul_ne_top_right (ne_top_of_le_ne_top T.lintegral_min_lt_top.ne
     ((mul_le_mul_right (measure_mono hsub) _).trans
       (mul_meas_ge_le_lintegral₀ (by fun_prop) _))) hpos
+
+/-- A Lévy measure gives finite mass to `{x | r < |x|}` for every `r > 0`. -/
+theorem measure_abs_gt_lt_top (T : LevyTriplet) {r : ℝ} (hr : 0 < r) :
+    T.levyMeasure {x | r < |x|} < ∞ :=
+  (measure_mono fun _ hx ↦ (Set.mem_ofPred.1 hx).le).trans_lt (T.measure_abs_ge_lt_top hr)
+
+/-- A Lévy measure gives finite mass to `(r, ∞)` for every `r > 0`. -/
+theorem measure_Ioi_lt_top (T : LevyTriplet) {r : ℝ} (hr : 0 < r) :
+    T.levyMeasure (Set.Ioi r) < ∞ :=
+  (measure_mono fun _ hx ↦ lt_abs.2 (Or.inl hx)).trans_lt (T.measure_abs_gt_lt_top hr)
+
+/-- A Lévy measure gives finite mass to `(-∞, -r)` for every `r > 0`. -/
+theorem measure_Iio_neg_lt_top (T : LevyTriplet) {r : ℝ} (hr : 0 < r) :
+    T.levyMeasure (Set.Iio (-r)) < ∞ :=
+  (measure_mono fun _ hx ↦ lt_abs.2 (Or.inr (lt_neg_of_lt_neg hx))).trans_lt
+    (T.measure_abs_gt_lt_top hr)
+
+/-- For `r > 0`, the mass of `{x | r < |x|}` is the sum of the masses of the two rays `(r, ∞)` and
+`(-∞, -r)`. -/
+theorem measureReal_abs_gt_eq_add (T : LevyTriplet) {r : ℝ} (hr : 0 < r) :
+    T.levyMeasure.real {x | r < |x|} =
+      T.levyMeasure.real (Set.Ioi r) + T.levyMeasure.real (Set.Iio (-r)) := by
+  rw [Set.setOf_lt_abs, measureReal_union (Set.Iio_disjoint_Ioi_of_le (neg_le_self hr.le))
+    measurableSet_Ioi (T.measure_Iio_neg_lt_top hr).ne (T.measure_Ioi_lt_top hr).ne, add_comm]
+
+/-- The tail `ν {x | r < |x|}` of a Lévy measure tends to `0` as `r → ∞`. -/
+theorem tendsto_measureReal_abs_gt_atTop (T : LevyTriplet) :
+    Tendsto (fun r ↦ T.levyMeasure.real {x | r < |x|}) atTop (𝓝 0) := by
+  have hempty : ⋂ r : ℝ, {x : ℝ | r < |x|} = ∅ :=
+    Set.eq_empty_of_forall_notMem fun x hx ↦ lt_irrefl |x| (Set.mem_iInter.1 hx |x|)
+  have h := tendsto_measure_iInter_atTop (μ := T.levyMeasure) (s := fun r : ℝ ↦ {x | r < |x|})
+    (fun r ↦ (measurableSet_lt measurable_const (by fun_prop)).nullMeasurableSet)
+    (fun r r' hr x hx ↦ hr.trans_lt hx) ⟨1, (T.measure_abs_gt_lt_top one_pos).ne⟩
+  rw [hempty, measure_empty] at h
+  exact (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h
+
+/-- **A Lévy measure is determined by its tails.** Let `ν` have no atom at `0` and finite mass on
+`(x, ∞)` and `(-∞, -x)` for every `x > 0`. If the Lévy measure of `T` has the same mass as `ν` on
+all these rays, it is equal to `ν`. -/
+theorem levyMeasure_eq_of_measureReal_eq (T : LevyTriplet) {ν : Measure ℝ} (hν0 : ν {0} = 0)
+    (hν_Ioi : ∀ x, 0 < x → ν (Set.Ioi x) ≠ ∞) (hν_Iio : ∀ x, 0 < x → ν (Set.Iio (-x)) ≠ ∞)
+    (hIoi : ∀ x, 0 < x → T.levyMeasure.real (Set.Ioi x) = ν.real (Set.Ioi x))
+    (hIio : ∀ x, 0 < x → T.levyMeasure.real (Set.Iio (-x)) = ν.real (Set.Iio (-x))) :
+    T.levyMeasure = ν := by
+  have hneg (x : ℝ) (hx : 0 < x) : T.levyMeasure (Set.Iio (-x)) = ν (Set.Iio (-x)) :=
+    (measureReal_eq_measureReal_iff (T.measure_Iio_neg_lt_top hx).ne (hν_Iio x hx)).1 (hIio x hx)
+  refine Measure.ext_of_Iio_of_Ioi 0 (by rw [T.measure_zero, hν0]) (fun x hx ↦ ?_)
+    (fun x hx ↦ (T.measure_Ioi_lt_top hx).ne) (fun x hx ↦ ?_) fun x hx ↦
+      (measureReal_eq_measureReal_iff (T.measure_Ioi_lt_top hx).ne (hν_Ioi x hx)).1 (hIoi x hx)
+  · simpa using (T.measure_Iio_neg_lt_top (neg_pos.2 hx)).ne
+  · simpa using hneg (-x) (neg_pos.2 hx)
+
+/-- A nonzero Lévy measure charges `{y | x < |y|}` for some `x > 0`. -/
+theorem exists_measureReal_abs_gt_pos {T : LevyTriplet} (h : T.levyMeasure ≠ 0) :
+    ∃ x, 0 < x ∧ 0 < T.levyMeasure.real {y | x < |y|} := by
+  by_contra! hcon
+  have hzero {x : ℝ} (hx : 0 < x) {s : Set ℝ} (hs : s ⊆ {y | x < |y|}) :
+      T.levyMeasure.real s = (0 : Measure ℝ).real s := by
+    rw [measureReal_zero_apply]
+    exact ((measureReal_mono hs (T.measure_abs_gt_lt_top hx).ne).trans (hcon x hx)).antisymm
+      measureReal_nonneg
+  exact h (T.levyMeasure_eq_of_measureReal_eq (by simp) (by simp) (by simp)
+    (fun x hx ↦ hzero hx fun _ hy ↦ lt_abs.2 (Or.inl hy))
+    fun x hx ↦ hzero hx fun _ hy ↦ lt_abs.2 (Or.inr (lt_neg_of_lt_neg hy)))
 
 /-- Every Lévy measure is σ-finite, since it is finite away from zero and has no atom there. -/
 instance : SigmaFinite T.levyMeasure := by

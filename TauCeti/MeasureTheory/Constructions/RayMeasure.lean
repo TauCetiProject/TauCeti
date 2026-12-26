@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Topology.MetricSpace.PiNat
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Constructions.PiNat
 import TauCeti.MeasureTheory.Measure.ProjectiveLimit.Nat
 import TauCeti.Probability.Kernel.IonescuTulcea.Maps
+import TauCeti.Topology.MetricSpace.PiNat
 
 /-!
 # Finite measures on rays from flows on the Ulam–Harris tree
@@ -26,6 +30,11 @@ shows that flows are exactly the cylinder masses of finite measures on rays, and
 `TauCeti.rayMeasure f` realizing a flow `f` depends measurably on `f`. This is the extension used
 to turn a consistent family of masses of subtrees, such as the limits of additive martingales of a
 branching process in every subtree, into a random measure on the rays of the genealogy.
+
+The atoms, the support and the scaling of the extension are read off the masses: a single ray
+carries the limit of the masses along it, so the extension charges no single ray when some positive
+power of the masses is summable; almost every ray avoids the words of zero mass; and multiplying
+the masses by a finite constant multiplies the extension by it.
 
 ## Main definitions
 
@@ -45,6 +54,15 @@ branching process in every subtree, into a random measure on the rays of the gen
 * `TauCeti.isRayFlow_iff_existsUnique`: `f` is a flow exactly when a unique finite measure on rays
   has cylinder masses `f`.
 * `TauCeti.measurable_rayMeasure`: the extension is measurable in the masses.
+* `TauCeti.IsRayFlow.rayMeasure_singleton`: the mass of a single ray is the infimum of the masses
+  of the flow along it.
+* `TauCeti.IsRayFlow.nullSingletonClass_rayMeasure_iff`: the extension charges no single ray
+  exactly when the masses vanish in the limit along every ray, and
+  `TauCeti.nullSingletonClass_rayMeasure_of_tsum_rpow_ne_top`: this holds when some positive power
+  of the masses is summable.
+* `TauCeti.ae_rayMeasure_apply_rayAddress_pos`: almost every ray passes only through words of
+  positive mass.
+* `TauCeti.rayMeasure_smul`: scaling the masses by a finite constant scales the extension.
 
 ## Implementation notes
 
@@ -64,8 +82,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set
-open scoped ENNReal
+open MeasureTheory Set Filter
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -473,5 +491,135 @@ theorem measurable_rayMeasure : Measurable rayMeasure := by
     exact (measurable_pi_apply u).indicator measurableSet_setOf_isRayFlow
   · rw [← rayCylinder_nil, h]
     exact (measurable_pi_apply _).indicator measurableSet_setOf_isRayFlow
+
+/-! ### Atoms, support and scaling -/
+
+/-- The address map along a ray is injective: addresses of distinct generations have distinct
+lengths. -/
+theorem rayAddress_injective (r : ℕ → ℕ) : Function.Injective (rayAddress r) :=
+  fun m n h ↦ by simpa using congrArg List.length h
+
+/-- The cylinders along a ray decrease. -/
+theorem antitone_rayCylinder_rayAddress (r : ℕ → ℕ) :
+    Antitone fun n ↦ rayCylinder (rayAddress r n) := fun _ _ h ↦ by
+  simpa only [rayCylinder_rayAddress] using PiNat.cylinder_anti r h
+
+/-- The cylinders along a ray shrink to the ray itself. -/
+theorem iInter_rayCylinder_rayAddress (r : ℕ → ℕ) : ⋂ n, rayCylinder (rayAddress r n) = {r} := by
+  simpa only [rayCylinder_rayAddress] using PiNat.iInter_cylinder r
+
+/-- **The mass of a single ray is the infimum of the masses of the cylinders along it**, as soon as
+one of them has finite mass. -/
+theorem measure_singleton_eq_iInf_measure_rayCylinder {μ : Measure (ℕ → ℕ)} (r : ℕ → ℕ)
+    (h : ∃ n, μ (rayCylinder (rayAddress r n)) ≠ ∞) :
+    μ {r} = ⨅ n, μ (rayCylinder (rayAddress r n)) := by
+  rw [← iInter_rayCylinder_rayAddress r]
+  exact (antitone_rayCylinder_rayAddress r).measure_iInter
+    (fun _ ↦ (measurableSet_rayCylinder _).nullMeasurableSet) h
+
+/-- The masses of the cylinders along a ray converge to the mass of the ray, as soon as one of them
+is finite. -/
+theorem tendsto_measure_rayCylinder_rayAddress {μ : Measure (ℕ → ℕ)} (r : ℕ → ℕ)
+    (h : ∃ n, μ (rayCylinder (rayAddress r n)) ≠ ∞) :
+    Tendsto (fun n ↦ μ (rayCylinder (rayAddress r n))) atTop (𝓝 (μ {r})) := by
+  rw [← iInter_rayCylinder_rayAddress r]
+  exact tendsto_measure_iInter_atTop (fun _ ↦ (measurableSet_rayCylinder _).nullMeasurableSet)
+    (antitone_rayCylinder_rayAddress r) h
+
+/-- **Almost every ray passes only through cylinders of positive mass.** -/
+theorem ae_measure_rayCylinder_rayAddress_pos (μ : Measure (ℕ → ℕ)) :
+    ∀ᵐ r ∂μ, ∀ n, 0 < μ (rayCylinder (rayAddress r n)) := by
+  filter_upwards [Measure.support_mem_ae] with r hr n
+  refine (Measure.mem_support_iff_forall r).1 hr _ ?_
+  rw [rayCylinder_rayAddress]
+  exact (PiNat.isOpen_cylinder (E := fun _ ↦ ℕ) r n).mem_nhds (PiNat.self_mem_cylinder r n)
+
+namespace IsRayFlow
+
+variable {f : List ℕ → ℝ≥0∞}
+
+/-- **The atom of the extension of a flow at a ray** is the infimum of the masses along the ray. -/
+theorem rayMeasure_singleton (hf : IsRayFlow f) (r : ℕ → ℕ) :
+    rayMeasure f {r} = ⨅ n, f (rayAddress r n) := by
+  simp only [measure_singleton_eq_iInf_measure_rayCylinder r ⟨0, measure_ne_top _ _⟩,
+    hf.rayMeasure_rayCylinder]
+
+/-- The masses of a flow along a ray converge to the atom of its extension at the ray. -/
+theorem tendsto_apply_rayAddress (hf : IsRayFlow f) (r : ℕ → ℕ) :
+    Tendsto (fun n ↦ f (rayAddress r n)) atTop (𝓝 (rayMeasure f {r})) := by
+  simpa only [hf.rayMeasure_rayCylinder] using
+    tendsto_measure_rayCylinder_rayAddress (μ := rayMeasure f) r ⟨0, measure_ne_top _ _⟩
+
+/-- **The extension of a flow charges no single ray** exactly when the masses of the flow vanish
+in the limit along every ray. -/
+theorem nullSingletonClass_rayMeasure_iff (hf : IsRayFlow f) :
+    NullSingletonClass (rayMeasure f) ↔
+      ∀ r, Tendsto (fun n ↦ f (rayAddress r n)) atTop (𝓝 0) :=
+  ⟨fun _ r ↦ measure_singleton (μ := rayMeasure f) r ▸ hf.tendsto_apply_rayAddress r,
+    fun h ↦ ⟨fun r ↦ tendsto_nhds_unique (hf.tendsto_apply_rayAddress r) (h r)⟩⟩
+
+end IsRayFlow
+
+variable {f : List ℕ → ℝ≥0∞}
+
+/-- If the masses tend to zero along the cofinite filter on words, then the extension charges no
+single ray. Masses that are not a flow give the zero measure, which charges nothing. -/
+theorem nullSingletonClass_rayMeasure_of_tendsto_cofinite (h : Tendsto f cofinite (𝓝 0)) :
+    NullSingletonClass (rayMeasure f) := by
+  by_cases hf : IsRayFlow f
+  · refine hf.nullSingletonClass_rayMeasure_iff.2 fun r ↦ ?_
+    rw [← Nat.cofinite_eq_atTop]
+    exact h.comp (rayAddress_injective r).tendsto_cofinite
+  · rw [rayMeasure_of_not_isRayFlow hf]
+    exact ⟨fun _ ↦ by simp⟩
+
+/-- **A summable power of the masses forces the extension to charge no single ray**: if
+`∑' u, f u ^ p` is finite for some `p > 0`, then no single ray has positive mass under
+`rayMeasure f`. -/
+theorem nullSingletonClass_rayMeasure_of_tsum_rpow_ne_top {p : ℝ} (hp : 0 < p)
+    (h : ∑' u, f u ^ p ≠ ∞) : NullSingletonClass (rayMeasure f) := by
+  refine nullSingletonClass_rayMeasure_of_tendsto_cofinite ?_
+  have := ((ENNReal.continuous_rpow_const (y := p⁻¹)).tendsto 0).comp
+    (ENNReal.tendsto_cofinite_zero_of_tsum_ne_top h)
+  simpa [Function.comp_def, ← ENNReal.rpow_mul, hp.ne', ENNReal.zero_rpow_of_pos (inv_pos.2 hp)]
+    using this
+
+/-- **Almost every ray of the extension of a family of masses passes only through words of positive
+mass.** Masses that are not a flow give the zero measure, for which this is vacuous. -/
+theorem ae_rayMeasure_apply_rayAddress_pos (f : List ℕ → ℝ≥0∞) :
+    ∀ᵐ r ∂rayMeasure f, ∀ n, 0 < f (rayAddress r n) := by
+  by_cases hf : IsRayFlow f
+  · simpa only [hf.rayMeasure_rayCylinder] using ae_measure_rayCylinder_rayAddress_pos
+      (rayMeasure f)
+  · simp [rayMeasure_of_not_isRayFlow hf]
+
+/-- The zero family of masses is a flow. -/
+theorem isRayFlow_zero : IsRayFlow (0 : List ℕ → ℝ≥0∞) :=
+  ⟨by simp, by simp, by simp⟩
+
+/-- The extension of the zero flow is the zero measure. -/
+@[simp]
+theorem rayMeasure_zero : rayMeasure 0 = 0 :=
+  (isRayFlow_zero.eq_rayMeasure (μ := 0) fun _ ↦ by simp).symm
+
+/-- A finite multiple of a flow is a flow. -/
+theorem IsRayFlow.smul (hf : IsRayFlow f) {c : ℝ≥0∞} (hc : c ≠ ∞) : IsRayFlow (c • f) where
+  apply_nil_lt_top := ENNReal.mul_lt_top hc.lt_top hf.apply_nil_lt_top
+  apply_eq_zero_of_zero_mem u h := by simp [hf.apply_eq_zero_of_zero_mem u h]
+  apply_eq_tsum u := by simp only [Pi.smul_apply, smul_eq_mul, hf.apply_eq_tsum u,
+    ENNReal.tsum_mul_left]
+
+/-- **Scaling the masses by a finite constant scales the extension.** -/
+@[simp]
+theorem rayMeasure_smul {c : ℝ≥0∞} (hc : c ≠ ∞) : rayMeasure (c • f) = c • rayMeasure f := by
+  by_cases hf : IsRayFlow f
+  · refine ((hf.smul hc).eq_rayMeasure fun u ↦ ?_).symm
+    simp [hf.rayMeasure_rayCylinder]
+  rcases eq_or_ne c 0 with rfl | hc₀
+  · simp
+  · -- Dividing by `c` recovers `f`, so `c • f` is not a flow either.
+    have hcf : ¬IsRayFlow (c • f) := fun h ↦ hf <| by
+      simpa [smul_smul, ENNReal.inv_mul_cancel hc₀ hc] using h.smul (ENNReal.inv_ne_top.2 hc₀)
+    simp [rayMeasure_of_not_isRayFlow hf, rayMeasure_of_not_isRayFlow hcf]
 
 end TauCeti

@@ -167,18 +167,15 @@ theorem relativeLiftingMap_surjective_comp (η : F ⟶ G) {C B A : ArtinLocalAlg
 theorem isSmoothMorphism_iff_smallExtensions (η : F ⟶ G) :
     IsSmoothMorphism η ↔ ∀ ⦃B A : ArtinLocalAlg Λ k⦄ (f : B ⟶ A), IsSmallExtension f →
       Function.Surjective (relativeLiftingMap η f) := by
-  refine ⟨fun h _ _ f hf ↦ h f hf.surjective, ?_⟩
-  intro h B A f hf
-  by_cases hker : RingHom.ker (f.hom.left.hom : B.obj.left →+* A.obj.left) = ⊥
-  · have := ArtinLocalAlg.isIso_of_bijective f ⟨(RingHom.injective_iff_ker_eq_bot _).mpr hker, hf⟩
-    exact relativeLiftingMap_surjective_of_isIso η f
-  · have hfactor := multiplicativeClosure_smallExtension f hf hker
-    clear hf hker
-    induction hfactor with
-    | of _ hg => exact h _ ((smallExtension_iff _).mp hg)
-    | id _ => exact relativeLiftingMap_surjective_of_isIso η _
-    | comp_of _ _ _ hg ih =>
-      exact relativeLiftingMap_surjective_comp η _ _ ih (h _ ((smallExtension_iff _).mp hg))
+  refine ⟨fun h _ _ f hf ↦ h f hf.surjective, fun h _ _ f hf ↦ ?_⟩
+  -- The morphisms along which the lifting map is surjective are stable under composition.
+  let W : MorphismProperty (ArtinLocalAlg Λ k) := fun _ _ g ↦
+    Function.Surjective (relativeLiftingMap η g)
+  have : W.IsStableUnderComposition :=
+    ⟨fun g₁ g₂ h₁ h₂ ↦ relativeLiftingMap_surjective_comp η g₁ g₂ h₁ h₂⟩
+  exact mem_of_surjective_of_smallExtension_le W
+    (fun _ _ g (_ : IsIso g) ↦ relativeLiftingMap_surjective_of_isIso η g)
+    (fun _ _ g hg ↦ h g ((smallExtension_iff g).mp hg)) hf
 
 /-- An isomorphism of predeformation functors is smooth. -/
 theorem IsSmoothMorphism.of_isIso (η : F ⟶ G) [IsIso η] : IsSmoothMorphism η := by

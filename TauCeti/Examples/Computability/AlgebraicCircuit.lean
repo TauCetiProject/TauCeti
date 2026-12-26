@@ -8,7 +8,7 @@ module
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Ring
-import TauCeti.Analysis.Polynomial.ExpGrowth
+import TauCeti.Analysis.Polynomial.Exp.Growth
 import TauCeti.Computability.AlgebraicCircuit.Valiant
 
 /-!

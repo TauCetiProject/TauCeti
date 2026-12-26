@@ -129,8 +129,7 @@ theorem splittingCocycle_unique {S : ShortComplex (FrobeniusModuleCat (σ : R �
   have := hS.epi_g
   apply LinearMap.ext
   intro n
-  have hinj : Function.Injective S.f.hom.f := (hS.map (forget (σ : R →+* R))).moduleCat_injective_f
-  apply hinj
+  apply hS.frobeniusModuleCat_injective_f
   rw [map_splittingCocycle hS s hs]
   exact (LinearMap.congr_fun hc n).trans (homFrobeniusSubOne_apply s n)
 

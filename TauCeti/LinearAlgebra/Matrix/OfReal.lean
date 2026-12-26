@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.DetDescent
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -50,6 +51,8 @@ some real `s`.
 * `Matrix.conjTranspose_I_smul_one`: the conjugate transpose of `i·1` is `-(i·1)`.
 * `Matrix.I_smul_add_mul_neg_I_smul_add`: if `C Dᵀ = D Cᵀ`, then
   `(C i + D)(-Cᵀ i + Dᵀ) = C Cᵀ + D Dᵀ`.
+* `Matrix.spectrum_map_algebraMap_diagonal`: the complex spectrum of a real diagonal matrix is the
+  set of its diagonal entries.
 * `Matrix.map_ofReal_injective` and `Matrix.map_ofReal_pow` give injectivity and preservation
   of powers for the entrywise coercion.
 * `Matrix.map_ofReal_mul`, `Matrix.map_ofReal_mulVec`, `Matrix.map_ofReal_one`,
@@ -59,8 +62,12 @@ some real `s`.
   real matrices in turn is acting by the complexification of their product.
 * `Matrix.mulVec_re`, `Matrix.mulVec_im`: a real matrix acts on the real and imaginary parts of a
   complex vector separately.
+* `Matrix.map_ofReal_mulVec_eq_smul_iff`: the eigenvector equation of a real matrix for a complex
+  eigenvalue, in terms of the real and imaginary parts of the vector.
 * `Matrix.norm_re_map_ofReal_mulVec_le`: for the `L∞` operator norm, a real matrix `A` scales the
   sup norm of the real parts of a complex vector by at most `‖A‖`.
+* `Matrix.exists_norm_le_mul_norm_map_ofReal_mulVec`: the complexification of an injective real
+  matrix `A` satisfies `‖z‖ ≤ c ‖A *ᵥ z‖` for some constant `c`.
 * `Matrix.im_dotProduct_map_ofReal_mulVec_star`: the imaginary part of `zᵀ X (conj w)` for a real
   matrix `X`, in terms of the real and imaginary parts of `z` and `w`.
 * `Matrix.isUnit_map_ofReal_iff`: a real matrix is invertible exactly when it is invertible as a
@@ -112,6 +119,11 @@ theorem map_ofReal_one [DecidableEq n] : (1 : Matrix n n ℝ).map ((↑) : ℝ �
 @[simp] theorem map_ofReal_pow [Fintype n] [DecidableEq n] (M : Matrix n n ℝ) (k : ℕ) :
     (M ^ k).map ((↑) : ℝ → ℂ) = M.map ((↑) : ℝ → ℂ) ^ k :=
   map_pow Complex.ofRealHom.mapMatrix M k
+
+/-- The complex spectrum of a real diagonal matrix is the set of its diagonal entries. -/
+theorem spectrum_map_algebraMap_diagonal [Fintype n] [DecidableEq n] (d : n → ℝ) :
+    spectrum ℂ ((diagonal d).map (algebraMap ℝ ℂ)) = Set.range fun i ↦ (d i : ℂ) := by
+  rw [diagonal_map (map_zero _), spectrum_diagonal, Complex.coe_algebraMap]
 
 /-- Two real matrices are equal if their complex images are equal. -/
 theorem map_ofReal_injective :
@@ -235,6 +247,14 @@ theorem mulVec_im [Fintype n] (X : Matrix m n ℝ) (z : n → ℂ) :
   ext i
   simp [mulVec, dotProduct, Complex.im_sum]
 
+/-- A complex vector `v + i w` satisfies the eigenvector equation of a real matrix `X` for `μ`
+exactly when `X v = re μ • v - im μ • w` and `X w = re μ • w + im μ • v`. -/
+theorem map_ofReal_mulVec_eq_smul_iff [Fintype n] {X : Matrix n n ℝ} {μ : ℂ} {z : n → ℂ} :
+    X.map ((↑) : ℝ → ℂ) *ᵥ z = μ • z ↔
+      X *ᵥ (fun j ↦ (z j).re) = μ.re • (fun j ↦ (z j).re) - μ.im • (fun j ↦ (z j).im) ∧
+      X *ᵥ (fun j ↦ (z j).im) = μ.re • (fun j ↦ (z j).im) + μ.im • (fun j ↦ (z j).re) := by
+  simp [mulVec_re, mulVec_im, funext_iff, Complex.ext_iff, forall_and]
+
 section linftyOp
 
 open scoped Matrix.Norms.Operator
@@ -246,6 +266,21 @@ theorem norm_re_map_ofReal_mulVec_le [Fintype m] [Fintype n] (A : Matrix m n ℝ
     {M : ℝ} (hz : ‖fun i ↦ (z i).re‖ ≤ M) : ‖fun k ↦ (A.map (↑) *ᵥ z) k |>.re‖ ≤ ‖A‖ * M := by
   rw [← mulVec_re]
   exact (linfty_opNorm_mulVec A _).trans (mul_le_mul_of_nonneg_left hz (norm_nonneg A))
+
+/-- The complexification `z ↦ A *ᵥ z` of a real matrix `A` whose linear map is injective is
+bounded below: there is `c ≥ 0` with `‖z‖ ≤ c ‖A *ᵥ z‖` for the sup norms. A left inverse `B` of
+`A` stays a left inverse after complexification, and `c` is the `L∞` operator norm of `B`. -/
+theorem exists_norm_le_mul_norm_map_ofReal_mulVec [Fintype m] [Fintype n] {A : Matrix m n ℝ}
+    (hA : Function.Injective A.mulVec) :
+    ∃ c : ℝ, 0 ≤ c ∧ ∀ z : n → ℂ, ‖z‖ ≤ c * ‖A.map ((↑) : ℝ → ℂ) *ᵥ z‖ := by
+  classical
+  obtain ⟨g, hg⟩ := A.mulVecLin.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hA)
+  have hBA : LinearMap.toMatrix' g * A = 1 := by
+    have := LinearMap.toMatrix'_comp g A.mulVecLin
+    rwa [hg, LinearMap.toMatrix'_id, toMatrix'_mulVecLin, eq_comm] at this
+  refine ⟨‖(LinearMap.toMatrix' g).map ((↑) : ℝ → ℂ)‖, norm_nonneg _, fun z ↦ ?_⟩
+  have h := linfty_opNorm_mulVec ((LinearMap.toMatrix' g).map ((↑) : ℝ → ℂ)) (A.map (↑) *ᵥ z)
+  rwa [map_ofReal_mulVec_map_ofReal_mulVec, hBA, map_ofReal_one, one_mulVec] at h
 
 end linftyOp
 

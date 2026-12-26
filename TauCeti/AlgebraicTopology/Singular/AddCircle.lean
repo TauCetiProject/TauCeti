@@ -15,7 +15,7 @@ public import TauCeti.Topology.Instances.AddCircle.Cover
 public import TauCeti.Topology.Instances.AddCircle.Loops
 import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.Topology.Homotopy.GenLoop.Homeomorph
-import TauCeti.Topology.MappingSpace.FreeLoop
+import TauCeti.Topology.MappingSpace.FreeLoop.Basic
 
 /-!
 # The integral class of a positive circuit of an additive circle

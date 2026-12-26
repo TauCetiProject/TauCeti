@@ -8,8 +8,10 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.M
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Contiguous
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Equation
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.LaplaceIntegral
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Origin
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Transformation
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -47,6 +49,12 @@ logarithmic plane given by `Complex.kummerULog`; it is entire in `(κ, μ, w)`, 
   the inverse relation DLMF 13.14.5, `U(a, b, z) = e^{z/2} z^{−b/2} W_{b/2−a, b/2−½}(z)`;
 * `Complex.whittakerWLog_neg`, `Complex.whittakerW_neg`: symmetry in `μ` on the logarithmic plane
   and on the principal branch for `z ≠ 0` (DLMF 13.14.31);
+* `Complex.hasDerivAt_whittakerW`: the derivative of `W_{κ,μ}` on the slit plane, in terms of
+  `U(½ + μ − κ, 1 + 2μ, z)` and `U(3/2 + μ − κ, 2 + 2μ, z)`;
+* `Complex.tendsto_cpow_mul_whittakerW_nhdsWithin_zero`: the leading term at the origin,
+  `z^{μ−½} W_{κ,μ}(z) → Γ(2μ) / Γ(½ + μ − κ)` for `0 < Re μ`, and
+  `Complex.tendsto_cpow_mul_deriv_whittakerW_nhdsWithin_zero`, that of the derivative,
+  `z^{μ+½} W'_{κ,μ}(z) → (½ − μ) Γ(2μ) / Γ(½ + μ − κ)` in the slit plane;
 * `Complex.whittakerW_eq_integral`: the Laplace integral DLMF 13.16.5, for `0 < Re (½ + μ − κ)`
   and `0 < Re z`, and `Complex.whittakerW_eq_integral_Ioi_one`, the same integral over `(1, ∞)`,
   `W_{κ,μ}(z) = e^{z/2} z^{½+μ} Γ(½ + μ − κ)⁻¹ ∫₁^∞ t^{μ+κ−½} (t − 1)^{μ−κ−½} e^{−zt} dt`, by
@@ -196,6 +204,95 @@ complex `κ`, `μ` and every `z ≠ 0`; it is Kummer's second transformation (DL
 @[simp]
 theorem whittakerW_neg (κ μ : ℂ) {z : ℂ} (hz : z ≠ 0) : whittakerW κ (-μ) z = whittakerW κ μ z := by
   rw [← whittakerWLog_log _ _ hz, whittakerWLog_neg, whittakerWLog_log _ _ hz]
+
+/-! ### Behaviour at the origin -/
+
+/-- **The leading term of Whittaker's `W` at the origin** for `0 < Re μ` (DLMF §13.14(iii)):
+`z^{μ−½} W_{κ,μ}(z) → Γ(2μ) / Γ(½ + μ − κ)` as `z → 0`, for every `κ`. When `½ + μ − κ` is not
+a nonpositive integer this says `W_{κ,μ}(z) ∼ Γ(2μ) / Γ(½ + μ − κ) · z^{½−μ}`; otherwise the limit
+is `0`. By `Complex.whittakerW_neg`, the case `Re μ < 0` is the same statement for `-μ`. -/
+theorem tendsto_cpow_mul_whittakerW_nhdsWithin_zero (κ : ℂ) {μ : ℂ} (hμ : 0 < μ.re) :
+    Tendsto (fun z => z ^ (μ - 1 / 2) * whittakerW κ μ z) (𝓝[≠] 0)
+      (𝓝 (Gamma (2 * μ) * (Gamma (1 / 2 + μ - κ))⁻¹)) := by
+  have hU := tendsto_cpow_mul_kummerU_nhdsWithin_zero (1 / 2 + μ - κ) (b := 1 + 2 * μ)
+    (by simp only [add_re, one_re, mul_re, re_ofNat, im_ofNat, zero_mul, sub_zero]; linarith)
+  rw [show 1 + 2 * μ - 1 = 2 * μ by ring] at hU
+  have hE : Tendsto (fun z : ℂ => cexp (-z / 2)) (𝓝[≠] 0) (𝓝 1) := by
+    have hc : Continuous fun z : ℂ => cexp (-z / 2) := by fun_prop
+    simpa only [neg_zero, zero_div, exp_zero] using
+      hc.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (a := 0))
+  have h := hE.mul hU
+  rw [one_mul] at h
+  refine h.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with z hz
+  have hpow : z ^ (μ - 1 / 2) * z ^ (1 / 2 + μ) = z ^ (2 * μ) := by
+    rw [← cpow_add _ _ hz]
+    ring_nf
+  rw [whittakerW_def]
+  linear_combination (-(cexp (-z / 2) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) z)) * hpow
+
+/-- **The derivative of Whittaker's `W`** on the slit plane:
+`W'_{κ,μ}(z) = e^{−z/2} z^{μ−½} ((½ + μ − z/2) U(a, b, z) − a z U(a + 1, b + 1, z))`, with
+`a = ½ + μ − κ` and `b = 1 + 2μ`. -/
+theorem hasDerivAt_whittakerW (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (whittakerW κ μ)
+      (cexp (-z / 2) * z ^ (μ - 1 / 2) *
+        ((1 / 2 + μ - z / 2) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) z -
+          (1 / 2 + μ - κ) * z * kummerU (1 / 2 + μ - κ + 1) (1 + 2 * μ + 1) z)) z := by
+  have hz₀ := slitPlane_ne_zero hz
+  convert hasDerivAt_exp_mul_cpow_mul (p := 1 / 2 + μ) (hasDerivAt_kummerU _ _ hz) hz using 1
+  · funext w
+    rw [whittakerW_def, neg_div]
+  · -- `z^{½+μ} = z · z^{μ−½}`
+    rw [show 1 / 2 + μ = 1 + (μ - 1 / 2) by ring, cpow_add _ _ hz₀, cpow_one, neg_div]
+    field_simp
+    ring
+
+/-- **The leading term of the derivative of Whittaker's `W` at the origin** for `0 < Re μ`:
+`z^{μ+½} W'_{κ,μ}(z) → (½ − μ) Γ(2μ) / Γ(½ + μ − κ)` as `z → 0` in the slit plane, where `W_{κ,μ}`
+is holomorphic. This is the derivative of the leading term
+`W_{κ,μ}(z) ∼ Γ(2μ) / Γ(½ + μ − κ) · z^{½−μ}` of
+`Complex.tendsto_cpow_mul_whittakerW_nhdsWithin_zero`. -/
+theorem tendsto_cpow_mul_deriv_whittakerW_nhdsWithin_zero (κ : ℂ) {μ : ℂ} (hμ : 0 < μ.re) :
+    Tendsto (fun z => z ^ (μ + 1 / 2) * deriv (whittakerW κ μ) z) (𝓝[slitPlane] 0)
+      (𝓝 ((1 / 2 - μ) * Gamma (2 * μ) * (Gamma (1 / 2 + μ - κ))⁻¹)) := by
+  have hsub : 𝓝[slitPlane] (0 : ℂ) ≤ 𝓝[≠] 0 :=
+    nhdsWithin_mono _ fun z hz => slitPlane_ne_zero hz
+  -- with `a = ½ + μ − κ` and `b = 1 + 2μ`, `z^{μ+½} W'` is
+  -- `(½ + μ − z/2) e^{−z/2} z^{2μ} U(a, b, z) − a e^{−z/2} z^{2μ+1} U(a + 1, b + 1, z)`,
+  -- and the leading terms of `U` give the limit
+  have hb : 1 < (1 + 2 * μ).re := by
+    simp only [add_re, one_re, mul_re, re_ofNat, im_ofNat, zero_mul, sub_zero]
+    linarith
+  have hU₁ := (tendsto_cpow_mul_kummerU_nhdsWithin_zero (1 / 2 + μ - κ) hb).mono_left hsub
+  have hU₂ := (tendsto_cpow_mul_kummerU_nhdsWithin_zero (1 / 2 + μ - κ + 1) (b := 1 + 2 * μ + 1)
+    (by rw [add_re, one_re]; linarith)).mono_left hsub
+  have hc : Tendsto (fun z : ℂ => 1 / 2 + μ - z / 2) (𝓝[slitPlane] 0) (𝓝 (1 / 2 + μ)) := by
+    have h : Continuous fun z : ℂ => 1 / 2 + μ - z / 2 := by fun_prop
+    simpa using h.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (a := 0))
+  have hE : Tendsto (fun z : ℂ => cexp (-z / 2)) (𝓝[slitPlane] 0) (𝓝 1) := by
+    have h : Continuous fun z : ℂ => cexp (-z / 2) := by fun_prop
+    simpa only [neg_zero, zero_div, exp_zero] using
+      h.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (a := 0))
+  have h := (hc.mul (hE.mul hU₁)).sub ((hE.mul hU₂).const_mul (1 / 2 + μ - κ))
+  -- the limit: `Γ(2μ + 1) = 2μ Γ(2μ)` and `a / Γ(a + 1) = 1 / Γ(a)`
+  have hμ₀ : 2 * μ ≠ 0 := fun h => by simp_all
+  have hΓ := (one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (1 / 2 + μ - κ)).symm
+  rw [show 1 + 2 * μ - 1 = 2 * μ by ring, show 1 + 2 * μ + 1 - 1 = 2 * μ + 1 by ring,
+    Gamma_add_one _ hμ₀] at h
+  rw [show (1 / 2 - μ) * Gamma (2 * μ) * (Gamma (1 / 2 + μ - κ))⁻¹ =
+      (1 / 2 + μ) * (1 * (Gamma (2 * μ) * (Gamma (1 / 2 + μ - κ))⁻¹)) -
+        (1 / 2 + μ - κ) * (1 * (2 * μ * Gamma (2 * μ) * (Gamma (1 / 2 + μ - κ + 1))⁻¹)) by
+    linear_combination (2 * μ * Gamma (2 * μ)) * hΓ]
+  refine h.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with z hz
+  have hz₀ := slitPlane_ne_zero hz
+  have e₁ : z ^ (2 * μ) = z ^ (μ + 1 / 2) * z ^ (μ - 1 / 2) := by
+    rw [← cpow_add _ _ hz₀]
+    ring_nf
+  have e₂ : z ^ (2 * μ + 1) = z ^ (2 * μ) * z := by rw [cpow_add _ _ hz₀, cpow_one]
+  rw [(hasDerivAt_whittakerW κ μ hz).deriv, e₂, e₁]
+  ring
 
 /-! ### The Laplace integral -/
 

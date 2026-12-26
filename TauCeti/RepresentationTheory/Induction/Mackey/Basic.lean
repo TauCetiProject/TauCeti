@@ -139,6 +139,30 @@ theorem mackeyCoset_smul (s : G) (H K : Subgroup G) (k : K)
     rw [MulAction.Quotient.smul_mk, mackeyCoset_mk, mackeyCoset_mk, MulAction.Quotient.smul_mk,
       smul_eq_mul, smul_eq_mul, Subgroup.coe_mul, mul_assoc]
 
+/-- `TauCeti.mackeyCoset` is injective: `K ⊓ sHs⁻¹` is the whole stabilizer of `sH` in `K`. -/
+theorem mackeyCoset_injective (s : G) (H K : Subgroup G) :
+    Function.Injective (mackeyCoset s H K) := by
+  intro u v
+  induction u using QuotientGroup.induction_on with | H u =>
+  induction v using QuotientGroup.induction_on with | H v =>
+  intro h
+  rw [mackeyCoset_mk, mackeyCoset_mk, QuotientGroup.eq] at h
+  rw [QuotientGroup.eq, Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff]
+  exact ⟨SetLike.coe_mem _, by simpa [mul_assoc] using h⟩
+
+/-- If the `K`-orbits of `sH` and `s'H` in `G ⧸ H` share a point, then `s` and `s'` lie in the same
+double coset: orbits attached to different double cosets are disjoint. -/
+theorem doubleCosetMk_eq_of_mem_range_mackeyCoset {s s' : G} {H K : Subgroup G} {t : G ⧸ H}
+    (h : t ∈ Set.range (mackeyCoset s H K)) (h' : t ∈ Set.range (mackeyCoset s' H K)) :
+    DoubleCoset.mk K H s = DoubleCoset.mk K H s' := by
+  obtain ⟨u, rfl⟩ := h
+  obtain ⟨v, hv⟩ := h'
+  induction u using QuotientGroup.induction_on with | H u =>
+  induction v using QuotientGroup.induction_on with | H v =>
+  rw [eq_comm, mackeyCoset_mk, mackeyCoset_mk, QuotientGroup.eq] at hv
+  exact DoubleCoset.eq.mpr ⟨(v : G)⁻¹ * u, K.mul_mem (K.inv_mem v.property) u.property, _, hv,
+    by group⟩
+
 /-- The map `(D, u) ↦ mackeyCoset (r D) H K u` behind `TauCeti.mackeyQuotientEquiv` is injective:
 equal values force the same double coset, and then the same coset of the Mackey subgroup. -/
 private theorem mackeyCoset_sigma_injective (H K : Subgroup G)
@@ -147,28 +171,11 @@ private theorem mackeyCoset_sigma_injective (H K : Subgroup G)
     Function.Injective (fun p : (Σ D : DoubleCoset.Quotient (K : Set G) (H : Set G),
         K ⧸ (mackeySubgroup (r D) H K).subgroupOf K) => mackeyCoset (r p.1) H K p.2) := by
   rintro ⟨D, u⟩ ⟨D', v⟩ hp
-  simp only [mackeyCoset_out, QuotientGroup.eq] at hp
   -- The two representatives lie in one double coset, so the double cosets agree.
-  have hD : D = D' := by
-    have hmk := (DoubleCoset.eq (H := K) (K := H) (a := r D) (b := r D')).mpr
-      ⟨(v.out : G)⁻¹ * (u.out : G),
-        K.mul_mem (K.inv_mem (SetLike.coe_mem v.out)) (SetLike.coe_mem u.out), _, hp, by
-          group⟩
-    rwa [hr, hr] at hmk
-  subst hD
+  obtain rfl : D = D' := by
+    simpa only [hr] using doubleCosetMk_eq_of_mem_range_mackeyCoset ⟨u, rfl⟩ ⟨v, hp.symm⟩
   -- With one representative fixed, the two cosets of the Mackey subgroup agree.
-  have huv : u = v := by
-    rw [← QuotientGroup.out_eq' u, ← QuotientGroup.out_eq' v, QuotientGroup.eq,
-      Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff]
-    refine ⟨?_, ?_⟩
-    · exact SetLike.coe_mem _
-    · have heq : (r D)⁻¹ * ((u.out⁻¹ * v.out : K) : G) * r D
-          = ((u.out : G) * r D)⁻¹ * ((v.out : G) * r D) := by
-        push_cast
-        group
-      rw [heq]
-      exact hp
-  rw [huv]
+  exact congrArg _ (mackeyCoset_injective (r D) H K hp)
 
 /-- The map `(D, u) ↦ mackeyCoset (r D) H K u` behind `TauCeti.mackeyQuotientEquiv` is surjective:
 a coset `tH` is hit from the double coset of `t`. -/
@@ -283,29 +290,32 @@ theorem sum_mackeyQuotientEquiv {A : Type*} [AddCommMonoid A] (H K : Subgroup G)
   rw [← (mackeyQuotientEquiv H K r hr).sum_comp F, Fintype.sum_sigma]
 
 /-- **The double-coset index formula** `[G : H] = ∑_{KsH ∈ K \ G / H} [K : K ⊓ sHs⁻¹]`, obtained by
-counting `TauCeti.mackeyQuotientEquiv`.  It is the dimension shadow of the Mackey decomposition:
-applying `TauCeti.character_resFDRep_indFDRep_mackey` at the identity recovers it, multiplied by
+counting `TauCeti.mackeyQuotientEquiv`, for any choice `r D ∈ D` of representatives of the double
+cosets.  It is the dimension shadow of the Mackey decomposition: applying
+`TauCeti.character_resFDRep_indFDRep_mackey` at the identity recovers it, multiplied by
 `finrank k A`. -/
-theorem index_eq_sum_relIndex_mackeySubgroup (H K : Subgroup G) [H.FiniteIndex] :
+theorem index_eq_sum_relIndex_mackeySubgroup (H K : Subgroup G) [H.FiniteIndex]
+    (r : DoubleCoset.Quotient (K : Set G) (H : Set G) → G)
+    (hr : ∀ D, DoubleCoset.mk K H (r D) = D) :
     H.index =
       letI := Fintype.ofFinite (DoubleCoset.Quotient (K : Set G) (H : Set G))
       ∑ D : DoubleCoset.Quotient (K : Set G) (H : Set G),
-        (mackeySubgroup D.out H K).relIndex K := by
+        (mackeySubgroup (r D) H K).relIndex K := by
   classical
   let := Fintype.ofFinite (DoubleCoset.Quotient (K : Set G) (H : Set G))
   let (D : DoubleCoset.Quotient (K : Set G) (H : Set G)) :
-      Fintype (K ⧸ (mackeySubgroup D.out H K).subgroupOf K) := Fintype.ofFinite _
+      Fintype (K ⧸ (mackeySubgroup (r D) H K).subgroupOf K) := Fintype.ofFinite _
   calc H.index
       = Nat.card (G ⧸ H) := H.index_eq_card
     _ = Nat.card (Σ D : DoubleCoset.Quotient (K : Set G) (H : Set G),
-          K ⧸ (mackeySubgroup D.out H K).subgroupOf K) :=
-        (Nat.card_congr (mackeyQuotientEquiv H K Quotient.out DoubleCoset.out_eq')).symm
+          K ⧸ (mackeySubgroup (r D) H K).subgroupOf K) :=
+        (Nat.card_congr (mackeyQuotientEquiv H K r hr)).symm
     _ = Fintype.card (Σ D : DoubleCoset.Quotient (K : Set G) (H : Set G),
-          K ⧸ (mackeySubgroup D.out H K).subgroupOf K) := Nat.card_eq_fintype_card
+          K ⧸ (mackeySubgroup (r D) H K).subgroupOf K) := Nat.card_eq_fintype_card
     _ = ∑ D : DoubleCoset.Quotient (K : Set G) (H : Set G),
-          Fintype.card (K ⧸ (mackeySubgroup D.out H K).subgroupOf K) := Fintype.card_sigma
+          Fintype.card (K ⧸ (mackeySubgroup (r D) H K).subgroupOf K) := Fintype.card_sigma
     _ = ∑ D : DoubleCoset.Quotient (K : Set G) (H : Set G),
-          (mackeySubgroup D.out H K).relIndex K :=
+          (mackeySubgroup (r D) H K).relIndex K :=
         Finset.sum_congr rfl fun D _ => by
           rw [Subgroup.relIndex, Subgroup.index_eq_card, Nat.card_eq_fintype_card]
 

@@ -41,6 +41,8 @@ so `GL(2, ℝ)^+` acts transitively on `ℍ` with stabilizer `ℝ^× SO(2) ∩ G
   `TauCeti.UpperLowerHalfPlane.smul_I_eq_I_iff_exists_rotation`: the stabilizer of `i` is
   `ℝ^× SO(2)`.
 * `TauCeti.UpperLowerHalfPlane.sectionGL`: the continuous section `x + i y ↦ !![y, x; 0, 1]`.
+* `TauCeti.UpperLowerHalfPlane.sectionGL_ofUpperHalfPlane_smul_I`: on `ℍ` it is a section of the
+  orbit map at `i` of `UpperHalfPlane.glAction`.
 * `TauCeti.UpperLowerHalfPlane.quotientStabilizerHomeomorph`: the equivariant homeomorphism
   `GL(2, ℝ) ⧸ stabilizer i ≃ₜ ℍ^±`.
 * `TauCeti.UpperLowerHalfPlane.exists_det_pos_smul_I_eq` and
@@ -306,15 +308,21 @@ theorem quotientStabilizerHomeomorph_symm_apply (z : UpperLowerHalfPlane) :
       (sectionGL z : GL (Fin 2) ℝ ⧸ MulAction.stabilizer (GL (Fin 2) ℝ) I) :=
   (rfl)
 
+/-- On the upper half-plane, the section `x + i y ↦ !![y, x; 0, 1]` is also a section of the
+orbit map `g ↦ g • i` of `UpperHalfPlane.glAction`, its determinant `y` being positive. -/
+theorem sectionGL_ofUpperHalfPlane_smul_I (τ : ℍ) :
+    sectionGL (ofUpperHalfPlane τ) • UpperHalfPlane.I = τ := by
+  have hpos : 0 < (sectionGL (ofUpperHalfPlane τ)).det.val := by
+    simpa [det_sectionGL] using τ.im_pos
+  refine ofUpperHalfPlane_injective ?_
+  rw [ofUpperHalfPlane_smul_of_det_pos hpos]
+  exact sectionGL_smul_I _
+
 /-- `GL(2, ℝ)^+` acts transitively on the upper half-plane: the section `x + i y ↦
 !![y, x; 0, 1]` has positive determinant on `ℍ`. -/
 theorem exists_det_pos_smul_I_eq (τ : ℍ) :
-    ∃ g : GL (Fin 2) ℝ, 0 < g.det.val ∧ g • UpperHalfPlane.I = τ := by
-  have hpos : 0 < (sectionGL (ofUpperHalfPlane τ)).det.val := by
-    simpa [det_sectionGL] using τ.im_pos
-  refine ⟨_, hpos, ofUpperHalfPlane_injective ?_⟩
-  rw [ofUpperHalfPlane_smul_of_det_pos hpos]
-  exact sectionGL_smul_I _
+    ∃ g : GL (Fin 2) ℝ, 0 < g.det.val ∧ g • UpperHalfPlane.I = τ :=
+  ⟨_, by simpa [det_sectionGL] using τ.im_pos, sectionGL_ofUpperHalfPlane_smul_I τ⟩
 
 /-- The stabilizer of `i` in `GL(2, ℝ)^+` for `UpperHalfPlane.glAction` is the positive
 determinant part of the raw stabilizer `ℝ^× SO(2)`. -/

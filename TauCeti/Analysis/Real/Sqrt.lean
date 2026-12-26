@@ -21,6 +21,8 @@ kernel `1 + x ^ 2 / a` into `1 + y ^ 2`. A square factor comes out of a square r
 absolute value: `√(x ^ 2 * y) = |x| * √y`, so a nonnegative factor `y` comes out against the
 quotient by it: `√(x * y) = y * √(x / y)`. Conjugating `t` by `√(u / t)` recovers `u`. For
 `0 ≤ a` and `0 ≤ x`, the square roots of `x / a` and `x / b` multiply to `x / √(a b)`.
+For `0 ≤ a` and `0 ≤ t`, a factor common to two square roots comes out:
+`√(a t) √(t b) = t √(a b)`.
 For `x > 0`, rescaling by `x` carries `(1 ± √(1 / x)) ^ 2` to `(1 ± √x) ^ 2`, which relates the
 spectral edges of Marchenko–Pastur laws of reciprocal ratios.
 Doubling the argument does not decrease the square root, with no sign hypothesis since `√x = 0`
@@ -87,6 +89,8 @@ original number; this builds unit parameters from positive reals.
 
 * `Real.image_sub_sq_Icc`, `Real.mapsTo_sub_sq_Icc`: for `0 ≤ b`, the map `s ↦ T - s²`
   sends `[0, b]` onto `[T - b², T]`.
+* `Real.mapsTo_sub_sq_Icc_neg_self`: the image of the symmetric interval `[-b, b]` is
+  contained in `[T - b², T]`.
 * `Real.forall_Ioo_sub_sq_of_forall_Icc`: a predicate holding on `[T - τ, T]` holds at
   `T - s²` for `s ∈ (0, √τ)`.
 * `Real.inv_sqrt_mul_sq`, `Real.div_sqrt_sq`: `((√a)⁻¹ * x) ^ 2 = x ^ 2 / a` and
@@ -98,6 +102,7 @@ original number; this builds unit parameters from positive reals.
   `√(x * y ^ 2) = √x * |y|`.
 * `Real.sqrt_mul_eq_mul_sqrt_div`: `√(x * y) = y * √(x / y)` for `0 ≤ y`.
 * `Real.sqrt_div_mul_mul_sqrt_div`: `√(u / t) * t * √(u / t) = u` for `0 ≤ u / t` and `t ≠ 0`.
+* `Real.mul_sq_mul_sqrt_div`: `t * (c * √(u / t)) ^ 2 = c ^ 2 * u` for `0 ≤ u / t` and `t ≠ 0`.
 * `Real.sqrt_mul_sqrt_of_mul_eq_one`: `√a * √a' = 1` for `0 ≤ a` and `a' * a = 1`.
 * `Real.mul_one_add_sqrt_inv_sq` and `Real.mul_one_sub_sqrt_inv_sq`:
   `x (1 ± √(1 / x)) ^ 2 = (1 ± √x) ^ 2` for `0 < x`.
@@ -114,6 +119,7 @@ original number; this builds unit parameters from positive reals.
 * `Real.sq_two_mul_sqrt_div_one_add_lt_one`: this square is less than `1` for `k ≠ 1`.
 * `Real.two_mul_sqrt_div_one_add_eq_abs`: the two rational square-root transformations
   compose to the absolute value on `[-1, 1]`.
+* `Real.one_sub_sqrt_one_sub_eq_div`: `1 - √(1 - x) = x / (1 + √(1 - x))` for `x ≤ 1`.
 * `Real.sq_sqrt_one_sub_sq`: `√(1 - t²)² = 1 - t²` for `|t| ≤ 1`.
 * `Real.sq_div_one_add_sqrt_one_sub_sq`:
   `(t / (1 + √(1 - t²)))² = (1 - √(1 - t²)) / (1 + √(1 - t²))` for `|t| ≤ 1`.
@@ -147,6 +153,8 @@ original number; this builds unit parameters from positive reals.
   `1 / √(1 + t²)`.
 * `Real.sqrt_one_add_sq_sub_one_le_abs`: for every real `t`, `√(1 + t²) - 1 ≤ |t|`.
 * `Real.sqrt_one_add_sq_sub_one_le_sq_div_two`: for every real `t`, `√(1 + t²) - 1 ≤ t² / 2`.
+* `Real.two_mul_one_sub_inv_sqrt_one_add_sq_le_sq`: for every real `t`,
+  `2 (1 - (√(1 + t²))⁻¹) ≤ t²`.
 * `Real.sqrt_sq_add_sq_sub_mem_Icc`: for `t, ε ≥ 0`, `0 ≤ √(t² + ε²) - ε ≤ t`.
 * `Real.abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le`: for all reals `a` and `b`,
   `|√(1 + a²) - √(1 + b²)| ≤ |a - b| (|a| + |b|) / 2`.
@@ -167,7 +175,8 @@ original number; this builds unit parameters from positive reals.
   `c √u → 0⁺` as `u → 0⁺`.
 * `Real.tendsto_div_mul_add_sqrt_sq_add_atTop`: for `β ≠ -1`,
   `α / (β y + √(y² + c)) → 0` as `y → +∞`.
-* `Real.tendsto_sqrt_mul_sqrt_add_one_sub_sqrt`: `√x (√(x + 1) - √x) → 1/2` as `x → ∞`.
+* `Real.tendsto_sqrt_mul_sqrt_add_one_sub_sqrt`, `Real.tendsto_sqrt_add_one_sub_sqrt`:
+  `√x (√(x + 1) - √x) → 1/2` and `√(x + 1) - √x → 0` as `x → ∞`.
 * `Real.sq_sqrt_sub_sqrt`: `(√a - √b)² = a + b - 2√(ab)` for `0 ≤ a` and `0 ≤ b`.
 * `Real.sqrt_bounds_of_abs_sub_le`: `√y / r ≤ √x ≤ r √y` when `|x - y| ≤ (1 - r⁻²) y`
   and `1 ≤ r`.
@@ -191,6 +200,10 @@ original number; this builds unit parameters from positive reals.
 * `TauCeti.tendsto_sqrt_one_div_natCast` gives `√(1 / n) → 0` along the natural numbers.
 
 ## References
+
+Sources for the reduced-action development:
+[LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions) and the
+[Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture).
 
 `Real.abs_sqrt_sub_one_le_abs_sub_one` and `Real.abs_one_sub_inv_sqrt_le_abs_sub_one` come from
 the [AIQ DKPS formalization](https://github.com/AIQ-Kitware/aiq-dkps-formalization),
@@ -228,6 +241,14 @@ open Set in
 theorem mapsTo_sub_sq_Icc {T b : ℝ} (hb : 0 ≤ b) :
     MapsTo (fun s : ℝ ↦ T - s ^ 2) (Icc 0 b) (Icc (T - b ^ 2) T) := by
   rw [mapsTo_iff_image_subset, image_sub_sq_Icc hb]
+
+open Set in
+/-- The map `s ↦ T - s ^ 2` sends the symmetric slab `[-b, b]` into `[T - b ^ 2, T]`. -/
+theorem mapsTo_sub_sq_Icc_neg_self {T b : ℝ} :
+    MapsTo (fun s : ℝ ↦ T - s ^ 2) (Icc (-b) b) (Icc (T - b ^ 2) T) := by
+  intro s hs
+  have h : |s| ∈ Icc 0 b := ⟨abs_nonneg _, abs_le.mpr hs⟩
+  simpa only [sq_abs] using mapsTo_sub_sq_Icc (T := T) (h.1.trans h.2) h
 
 open Set in
 /-- The map `s ↦ T - s ^ 2` takes values in `(T - b², T)` on `(0, b)`. -/
@@ -344,6 +365,11 @@ theorem sqrt_div_mul_mul_sqrt_div {u t : ℝ} (h : 0 ≤ u / t) (ht : t ≠ 0) :
     √(u / t) * t * √(u / t) = u := by
   rw [mul_right_comm, mul_self_sqrt h, div_mul_cancel₀ _ ht]
 
+/-- `t` times the square of `c √(u / t)` is `c ^ 2 * u`, when `0 ≤ u / t` and `t ≠ 0`. -/
+theorem mul_sq_mul_sqrt_div {u t : ℝ} (h : 0 ≤ u / t) (ht : t ≠ 0) (c : ℝ) :
+    t * (c * √(u / t)) ^ 2 = c ^ 2 * u := by
+  linear_combination c ^ 2 * sqrt_div_mul_mul_sqrt_div h ht
+
 /-- `√(x / a) √(x / b) = x / √(a b)` for `0 ≤ a` and `0 ≤ x`; for `a, b > 0` and `x = A` this is
 the product of the semi-axes of the ellipse `a u² + b y² = A`. There is no sign hypothesis on `b`:
 both sides vanish when `b < 0`. -/
@@ -354,6 +380,13 @@ theorem sqrt_div_mul_sqrt_div {a b x : ℝ} (ha : 0 ≤ a) (hx : 0 ≤ x) :
       sqrt_mul_self hx]
   · rw [sqrt_eq_zero'.2 (div_nonpos_of_nonneg_of_nonpos hx hb.le),
       sqrt_eq_zero'.2 (mul_nonpos_of_nonneg_of_nonpos ha hb.le), mul_zero, div_zero]
+
+/-- A factor common to two square roots comes out: for `0 ≤ a` and `0 ≤ t`,
+`√(a t) √(t b) = t √(a b)`. -/
+theorem sqrt_mul_mul_sqrt_mul {a t : ℝ} (ha : 0 ≤ a) (ht : 0 ≤ t) (b : ℝ) :
+    √(a * t) * √(t * b) = t * √(a * b) := by
+  rw [sqrt_mul ha, sqrt_mul ht, sqrt_mul ha]
+  linear_combination √a * √b * mul_self_sqrt ht
 
 /-- Square roots of reciprocals multiply to `1`: if `0 ≤ a` and `a' * a = 1`, then
 `√a * √a' = 1`. -/
@@ -499,6 +532,14 @@ theorem two_mul_sqrt_div_one_add_eq_abs {k : ℝ} (hk : k ^ 2 ≤ 1) :
   rw [div_pow, mul_pow, sq_sqrt hq]
   field_simp
   linear_combination -4 * hcsq
+
+/-- Rationalizing `1 - √(1 - x)`: it equals `x / (1 + √(1 - x))` for `x ≤ 1`. With `x = 4 a c`
+this turns the smaller root `(1 - √(1 - 4 a c)) / (2 a)` of `a r² - r + c` into
+`2 c / (1 + √(1 - 4 a c))`, which also makes sense at `a = 0`. -/
+theorem one_sub_sqrt_one_sub_eq_div {x : ℝ} (hx : x ≤ 1) :
+    1 - √(1 - x) = x / (1 + √(1 - x)) := by
+  rw [eq_div_iff (by positivity)]
+  linear_combination -sq_sqrt (sub_nonneg.mpr hx)
 
 /-- For `|t| ≤ 1`, squaring `√(1 - t²)` recovers its argument. -/
 theorem sq_sqrt_one_sub_sq {t : ℝ} (ht : |t| ≤ 1) : √(1 - t ^ 2) ^ 2 = 1 - t ^ 2 := by
@@ -688,6 +729,13 @@ theorem lipschitzOnWith_sqrt_Ici {ε : ℝ} (hε : 0 < ε) :
 theorem one_le_sqrt_one_add_sq (t : ℝ) : 1 ≤ √(1 + t ^ 2) :=
   one_le_sqrt.mpr (by nlinarith [sq_nonneg t])
 
+/-- Scaling both legs of a right triangle by the positive leg rescales its hypotenuse. -/
+theorem sqrt_one_add_div_sq {b : ℝ} (hb : 0 < b) (a : ℝ) :
+    √(1 + (a / b) ^ 2) = √(b ^ 2 + a ^ 2) / b := by
+  apply (sq_eq_sq₀ (sqrt_nonneg _) (div_nonneg (sqrt_nonneg _) hb.le)).mp
+  rw [sq_sqrt (by positivity), div_pow, div_pow, sq_sqrt (by positivity)]
+  field_simp
+
 /-- For `p ≥ 0` and every real `t`, `|t / √(t² + p)| ≤ 1`, including when the
 square root vanishes. -/
 theorem abs_div_sqrt_sq_add_le_one {p : ℝ} (hp : 0 ≤ p) (t : ℝ) :
@@ -731,6 +779,20 @@ theorem sqrt_sq_add_sq_sub_mem_Icc {t ε : ℝ} (ht : 0 ≤ t) (hε : 0 ≤ ε) 
 theorem sqrt_one_add_sq_sub_one_le_sq_div_two (t : ℝ) : √(1 + t ^ 2) - 1 ≤ t ^ 2 / 2 := by
   rw [sub_le_iff_le_add']
   exact sqrt_one_add_le (by linarith [sq_nonneg t])
+
+/-- The defect `1 - 1 / √(1 + t²)` is at most quadratic: `2 (1 - (√(1 + t²))⁻¹) ≤ t²`. -/
+theorem two_mul_one_sub_inv_sqrt_one_add_sq_le_sq (t : ℝ) :
+    2 * (1 - (√(1 + t ^ 2))⁻¹) ≤ t ^ 2 := by
+  have hu := one_le_sqrt_one_add_sq t
+  have ht : t ^ 2 = √(1 + t ^ 2) ^ 2 - 1 := by rw [sq_sqrt (by positivity)]; ring
+  generalize √(1 + t ^ 2) = u at hu ht ⊢
+  -- With `u = √(1 + t²) ≥ 1`, the difference is `(u - 1)² (u + 2) / u ≥ 0`.
+  have key : t ^ 2 - 2 * (1 - u⁻¹) = (u - 1) ^ 2 * (u + 2) / u := by
+    rw [ht]
+    field_simp
+    ring
+  have : 0 ≤ (u - 1) ^ 2 * (u + 2) / u := by positivity
+  linarith
 
 /-- The modular `√(1 + t²) - 1` is locally Lipschitz with a sharp linear modulus:
 `|√(1 + a²) - √(1 + b²)| ≤ |a - b| (|a| + |b|) / 2`. -/
@@ -911,6 +973,18 @@ theorem tendsto_sqrt_mul_sqrt_add_one_sub_sqrt :
     field_simp
   rw [hq, div_add_one ha.ne', inv_div, eq_comm, eq_div_iff (by positivity)]
   linear_combination √x * (sq_sqrt (by positivity : 0 ≤ x + 1) - sq_sqrt hx.le)
+
+/-- The forward difference of the square root tends to zero: `√(x + 1) - √x → 0` as `x → ∞`. -/
+theorem tendsto_sqrt_add_one_sub_sqrt :
+    Tendsto (fun x : ℝ => √(x + 1) - √x) atTop (𝓝 0) := by
+  have h := tendsto_sqrt_mul_sqrt_add_one_sub_sqrt.mul
+    (tendsto_inv_atTop_zero.comp tendsto_sqrt_atTop)
+  rw [mul_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  have := (sqrt_pos.2 hx).ne'
+  rw [Function.comp_apply]
+  field_simp
 
 /-- An eventually nonnegative real function tends to `0` exactly when its square root does. -/
 theorem tendsto_sqrt_nhds_zero_iff {α : Type*} {l : Filter α} {f : α → ℝ}
@@ -1203,6 +1277,31 @@ theorem sq_sqrtUnit {Q : ℝ} (hQ : 0 < Q) : (sqrtUnit hQ : ℝ) ^ 2 = Q :=
 theorem sqrtUnit_sq {q : ℝˣ} (hq : 0 < (q : ℝ)) :
     sqrtUnit (sq_pos_of_pos hq) = q :=
   Units.ext ((val_sqrtUnit _).trans (Real.sqrt_sq hq.le))
+
+/-- For a nonzero weight, the weighted modulus of two numbers is positive if their unweighted
+modulus is. -/
+theorem sqrt_weighted_pos {a p q : ℝ} (ha : a ≠ 0) (h : 0 < √(p ^ 2 + q ^ 2)) :
+    0 < √(a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2) := by
+  refine Real.sqrt_pos.mpr ?_
+  rcases eq_or_ne p 0 with rfl | hp
+  · have hq : 0 < q ^ 2 := by simpa using h
+    positivity
+  · positivity
+
+/-- Each of two numbers is at most their weighted modulus, up to the weight. -/
+theorem abs_le_sqrt_weighted {a : ℝ} (ha : 0 < a) (p q : ℝ) :
+    |p| ≤ √(a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2) / a ∧ |q| ≤ a * √(a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2) := by
+  constructor
+  · rw [le_div_iff₀' ha]
+    have h : (a * p) ^ 2 ≤ a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2 := by
+      rw [mul_pow]
+      exact le_add_of_nonneg_right (by positivity)
+    simpa only [abs_mul, abs_of_pos ha] using Real.abs_le_sqrt h
+  · rw [← div_le_iff₀' ha]
+    have h : (q / a) ^ 2 ≤ a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2 := by
+      rw [div_pow]
+      exact le_add_of_nonneg_left (by positivity)
+    simpa only [abs_div, abs_of_pos ha] using Real.abs_le_sqrt h
 
 end Real
 

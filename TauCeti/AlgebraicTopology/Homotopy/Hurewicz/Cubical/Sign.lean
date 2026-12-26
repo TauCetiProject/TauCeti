@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Generator
+import TauCeti.Topology.Homotopy.GenLoop.Loop
 
 /-!
 # Signs of the cubical Hurewicz map

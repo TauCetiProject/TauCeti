@@ -1,0 +1,45 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
+public import Mathlib.GroupTheory.Divisible
+public import Mathlib.LinearAlgebra.LinearIndependent.Defs
+import TauCeti.GroupTheory.Divisible.Extension
+
+/-!
+# Points of a diagonalizable group with prescribed values of characters
+
+Let `M` be an abelian group, written additively, and let `D(M)` be the diagonalizable group with
+character group `M`. If the unit group of an `R`-algebra `A` is divisible, then a family of
+characters which is linearly independent over `ℤ` takes every family of units of `A` as values at
+some `A`-point of `D(M)`: an `A`-point is a homomorphism from `M` to `Aˣ`, and a homomorphism into a
+divisible group can be prescribed on linearly independent elements
+(`LinearIndependent.exists_monoidHom_apply_eq`).
+
+For a split torus the characters are the elements of the lattice `M = ℤʳ`. Divisibility cannot be
+omitted: the character `2` of `𝔾ₘ` takes only squares as values.
+-/
+
+public section
+
+open WithConv
+
+namespace TauCeti.DiagonalizableGroup
+
+/-- **A point of a diagonalizable group with prescribed values of characters.** Let the unit group
+of `A` be divisible and let `v` be a family of characters which is linearly independent over `ℤ`.
+For every family `c` of units of `A` there is an `A`-point at which each character `v i` has the
+value `c i`. -/
+theorem exists_charOfPoint_eq_of_linearIndependent {R A M ι : Type*} [CommSemiring R]
+    [CommSemiring A] [Algebra R A] [AddCommGroup M] [IsRootableBy Aˣ ℕ] {v : ι → M}
+    (hv : LinearIndependent ℤ v) (c : ι → Aˣ) :
+    ∃ t : WithConv (MonoidAlgebra R (Multiplicative M) →ₐ[R] A),
+      ∀ i, charOfPoint t.ofConv (Multiplicative.ofAdd (v i)) = c i := by
+  obtain ⟨ψ, hψ⟩ := hv.exists_monoidHom_apply_eq c
+  exact ⟨toConv (point ψ), fun i ↦ by rw [ofConv_toConv, charOfPoint_point, hψ]⟩
+
+end TauCeti.DiagonalizableGroup

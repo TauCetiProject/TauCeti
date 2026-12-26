@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.Algebra.Homology.DerivedCategory.CoefficientBiduality.Basic
+public import TauCeti.Algebra.Homology.DerivedCategory.Homology.Qh
 public import TauCeti.Algebra.Homology.LinearHomComplex.Biduality
 public import TauCeti.Algebra.Module.Injective.Bidual
 
@@ -54,19 +55,15 @@ local notation "q" => HomotopyCategory.quotient C (ComplexShape.up ℤ)
 local notation "coeff" => Functor.obj (CochainComplex.singleFunctor C 0) (ModuleCat.of R R)
 local notation "F" => Functor.obj (linearYoneda R C) (ModuleCat.of R R)
 
-private abbrev homologyQhComparison (n : ℤ) :
-    (q ⋙ Qh) ⋙ H n ≅ HomologicalComplex.homologyFunctor C (.up ℤ) n :=
-  Functor.isoWhiskerRight (quotientCompQhIso C) (H n) ≪≫ homologyFunctorFactors C n
-
 private def coefficientDualHomotopyHomologyIsoApp (n : ℤ)
     (K : (HomotopyCategory C (.up ℤ))ᵒᵖ) :
     (Qh.op ⋙ (G ⋙ H n)).obj K ≅ (Qh.op ⋙ ((H (-n)).op ⋙ F)).obj K :=
   let e := (H n).mapIso (derivedCoefficientDualQhObjIso R K.unop.as) ≪≫
-    (homologyQhComparison R n).app (CochainComplex.linearDual R K.unop.as)
+    (homologyQhIso C n).app (CochainComplex.linearDual R K.unop.as)
   let d := CochainComplex.linearDualHomologyEquiv K.unop.as (-n) n (neg_add_cancel n)
   let b : Module.Dual R (K.unop.as.homology (-n)) ≃ₗ[R]
       Module.Dual R ((H (-n)).obj (Qh.obj K.unop)) :=
-    ((homologyQhComparison R (-n)).app K.unop.as).toLinearEquiv.dualMap
+    ((homologyQhIso C (-n)).app K.unop.as).toLinearEquiv.dualMap
   let c := (ModuleCat.homLinearEquiv (R := R) (S := R)
     (M := (H (-n)).obj (Qh.obj K.unop)) (N := ModuleCat.of R R)).symm
   (e.toLinearEquiv.trans (d.trans (b.trans c))).toModuleIso
@@ -85,8 +82,8 @@ private def coefficientDualHomotopyHomologyIso (n : ℤ) :
       apply LinearMap.ext
       intro x
       let dual (A : CochainComplex C ℤ) := CochainComplex.linearDual R A
-      let hd (A : CochainComplex C ℤ) := (homologyQhComparison R n).hom.app (dual A)
-      let hx (A : CochainComplex C ℤ) := (homologyQhComparison R (-n)).hom.app A
+      let hd (A : CochainComplex C ℤ) := (homologyQhIso C n).hom.app (dual A)
+      let hx (A : CochainComplex C ℤ) := (homologyQhIso C (-n)).hom.app A
       let compare (A : CochainComplex C ℤ) :=
         (H n).map (derivedCoefficientDualQhObjIso R A).hom
       let pair (A : CochainComplex C ℤ) :=
@@ -97,15 +94,12 @@ private def coefficientDualHomotopyHomologyIso (n : ℤ) :
         pair _ (hd _ (compare _ a)) (hx _ ((H (-n)).map (Qh.map ((q).map g)) x))
       have hdual := congrArg ((H n).map) (derivedCoefficientDualQhObjIso_hom_naturality R g)
       simp only [Functor.map_comp] at hdual
-      have hcoh (i : ℤ) {A B : CochainComplex C ℤ} (f : A ⟶ B)
-          (z : (H i).obj (Qh.obj ((q).obj A))) :
-          (homologyQhComparison R i).hom.app B ((H i).map (Qh.map ((q).map f)) z) =
-            homologyMap f i ((homologyQhComparison R i).hom.app A z) :=
-        ConcreteCategory.congr_hom ((homologyQhComparison R i).hom.naturality f) z
       have hmap : compare _ ((H n).map ((G).map (Qh.map ((q).map g)).op) a) =
           (H n).map (Qh.map ((q).map (linearHomComplexPrecomp R g coeff))) (compare _ a) :=
         ConcreteCategory.congr_hom hdual a
-      rw [hmap, hcoh n (linearHomComplexPrecomp R g coeff) (compare _ a), hcoh (-n) g x]
+      rw [hmap,
+        homologyQhIso_hom_naturality_apply (linearHomComplexPrecomp R g coeff) n (compare _ a),
+        homologyQhIso_hom_naturality_apply g (-n) x]
       obtain ⟨φ, hφ⟩ := (dual K.unop.as).moduleCat_homologyπ_surjective n (hd _ (compare _ a))
       obtain ⟨y, hy⟩ := L.unop.as.moduleCat_homologyπ_surjective (-n) (hx _ x)
       dsimp only [pair]
@@ -130,13 +124,11 @@ def derivedCoefficientDualHomologyEquiv (X : D) (n : ℤ) :
 /-- On the image of a cochain complex, the derived cohomology equivalence is the
 cochain Kronecker equivalence under the canonical cohomology comparisons. -/
 theorem derivedCoefficientDualHomologyEquiv_Qh (K : CochainComplex C ℤ) (n : ℤ) :
-    let comparison (i : ℤ) :=
-      Functor.isoWhiskerRight (quotientCompQhIso C) (H i) ≪≫ homologyFunctorFactors C i
     derivedCoefficientDualHomologyEquiv R (Qh.obj ((q).obj K)) n =
       ((H n).mapIso (derivedCoefficientDualQhObjIso R K) ≪≫
-        (comparison n).app (CochainComplex.linearDual R K)).toLinearEquiv.trans
+        (homologyQhIso C n).app (CochainComplex.linearDual R K)).toLinearEquiv.trans
           ((CochainComplex.linearDualHomologyEquiv K (-n) n (neg_add_cancel n)).trans
-            ((comparison (-n)).app K).toLinearEquiv.dualMap) := by
+            ((homologyQhIso C (-n)).app K).toLinearEquiv.dualMap) := by
   have h := NatTrans.congr_app ((Localization.fullyFaithfulWhiskeringLeft Qh.op
     (HomotopyCategory.quasiIso C (.up ℤ)).op C).map_preimage
       (coefficientDualHomotopyHomologyIso R n).hom) (op ((q).obj K))

@@ -51,6 +51,8 @@ characterize the unit norm conditions for `R⁻¹ • z` and transport bounds `�
 `R * r ≤ ‖z‖` to `‖R⁻¹ • z‖ ≤ r` and `r ≤ ‖R⁻¹ • z‖` (`TauCeti.norm_inv_smul_le_iff`,
 `TauCeti.le_norm_inv_smul_iff`), and weighted bounds `r * ‖z‖ ≤ B * R` to `r * ‖R⁻¹ • z‖ ≤ B`
 (`TauCeti.mul_norm_inv_smul_le_iff`).
+A bound `‖z‖ ≤ |t|`, for any real `t` including zero, gives `‖t⁻¹ • z‖ ≤ 1`
+(`TauCeti.norm_inv_smul_le_one_of_norm_le`).
 They need only a norm homogeneous under real scalar multiplication; no additive structure
 or metric on the vector type is required.
 
@@ -69,6 +71,8 @@ pseudometric space (`Metric.closedBall_subset_closedBall'`, `Metric.ball_subset_
 necessity uses a point of the smaller ball on the far side of its centre. A concentric annulus
 `ball x R \ closedBall x r` in a seminormed real space with nontrivial topology is nonempty
 exactly when `r < R` and `0 < R` (`TauCeti.ball_sdiff_closedBall_nonempty_iff`).
+Agreement along outward rays gives agreement on the whole annulus
+(`TauCeti.eqOn_ball_sdiff_closedBall_of_radial_agreement`).
 
 In a seminormed real space, no point of an open ball disjoint from `ball c r`, `r ≠ 0`, lies on
 the sphere of radius `r` about `c` (`TauCeti.norm_sub_ne_of_disjoint_ball`).
@@ -326,6 +330,12 @@ theorem norm_inv_smul_eq_one_iff {z : E} {R : ℝ} (hR : 0 < R) :
 theorem norm_inv_smul_of_nonneg {z : E} {R : ℝ} (hR : 0 ≤ R) : ‖R⁻¹ • z‖ = ‖z‖ / R := by
   rw [norm_smul, norm_inv, Real.norm_of_nonneg hR, inv_mul_eq_div]
 
+/-- A vector of norm at most `|t|`, scaled by the inverse of `t`, has norm at most one. The scalar
+`t` may be negative or zero. -/
+theorem norm_inv_smul_le_one_of_norm_le {z : E} {t : ℝ} (h : ‖z‖ ≤ |t|) : ‖t⁻¹ • z‖ ≤ 1 := by
+  rw [norm_smul, norm_inv, Real.norm_eq_abs]
+  exact inv_mul_le_one_of_le₀ h (abs_nonneg t)
+
 /-- Rescaling by the inverse of a positive real `R` turns an upper bound `‖z‖ ≤ R * r` into
 `‖R⁻¹ • z‖ ≤ r`. -/
 theorem norm_inv_smul_le_iff {z : E} {R r : ℝ} (hR : 0 < R) :
@@ -461,6 +471,22 @@ theorem ball_sdiff_closedBall_nonempty_iff :
     · linarith [Metric.mem_closedBall.1 h, Metric.mem_sphere.1 hy, max_lt hR hrR, le_max_right 0 r]
 
 end Annulus
+
+open Metric Set in
+open scoped Pointwise in
+/-- Two functions agreeing at every outward radial offset from a sphere agree on the open
+annulus swept out by those offsets. -/
+theorem eqOn_ball_sdiff_closedBall_of_radial_agreement {E A : Type*}
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] {f g : E → A} {r ε : ℝ} (hr : 0 ≤ r)
+    (h : ∀ u : E, ‖u‖ = 1 → ∀ s ∈ Ioo 0 ε, f ((r + s) • u) = g ((r + s) • u)) :
+    EqOn f g (ball 0 (ε + r) \ closedBall 0 r) := by
+  have hannulus : Ioo r (ε + r) • sphere (0 : E) 1 = ball 0 (ε + r) \ closedBall 0 r := by
+    simpa only [mul_one] using Ioo_smul_sphere_zero (b := ε + r) hr zero_lt_one
+  rw [← hannulus]
+  intro z hz
+  obtain ⟨s, hs, u, hu, rfl⟩ := Set.mem_smul.1 hz
+  simpa only [add_sub_cancel] using
+    h u (mem_sphere_zero_iff_norm.1 hu) (s - r) ⟨sub_pos.mpr hs.1, sub_lt_iff_lt_add.mpr hs.2⟩
 
 section DisjointBall
 

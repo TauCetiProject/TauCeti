@@ -44,6 +44,10 @@ For `t < 0` the backward equation fails: there `P_t f x = f (e^(-t) • x)`.
   `P_t (L f) x`.
 * `TauCeti.Probability.hasDerivWithinAt_ouSemigroup`: for `t ≥ 0`, the same derivative within
   `[0, ∞)`; at `t = 0` it is the right derivative `P_0 (L f) x = L f x`.
+* `TauCeti.Probability.integral_fderiv_sub_ouKernel`: Stein's identity for the kernel, for `t ≥ 0`,
+  `∫ Df(y) (y - e^(-t) • x) d(ouKernel t x) = (1 - e^(-2t)) P_t (Δ f) x`.
+* `TauCeti.Probability.ouSemigroup_ouGenerator_eq_laplacian_sub_fderiv`: for `t ≥ 0`,
+  `P_t (L f) x = e^(-2t) P_t (Δ f) x - e^(-t) P_t (Df(·) x) x`.
 
 ## References
 
@@ -147,6 +151,73 @@ private theorem hasDerivAt_integral_mehler {f : EuclideanSpace ℝ ι → ℝ} (
           · exact norm_mehlerVelocity_le x z ht hs
       _ = _ := by rw [mul_pow]; ring
 
+/-- **Stein's identity for the Ornstein–Uhlenbeck kernel.** If `Df` is differentiable and
+`‖D²f(y)‖ ≤ C (1 + ‖y‖) ^ m` for every `y`, then for `t ≥ 0` the derivative of `f` along the
+displacement `y - e^(-t) • x` from the mean of `ouKernel t x = N(e^(-t) • x, (1 - e^(-2t)) I)`
+averages to the variance times the average of the Laplacian:
+`∫ Df(y) (y - e^(-t) • x) d(ouKernel t x) = (1 - e^(-2t)) P_t (Δ f) x`.
+
+For `t < 0` the kernel is the point mass at `e^(-t) • x`, the left side is `0`, and the identity
+fails. -/
+theorem integral_fderiv_sub_ouKernel {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : Differentiable ℝ (fderiv ℝ f)) {C : ℝ} {m : ℕ}
+    (hf₂ : ∀ y, ‖iteratedFDeriv ℝ 2 f y‖ ≤ C * (1 + ‖y‖) ^ m) {t : ℝ} (ht : 0 ≤ t)
+    (x : EuclideanSpace ℝ ι) :
+    ∫ y, fderiv ℝ f y (y - Real.exp (-t) • x) ∂ouKernel t x =
+      (1 - Real.exp (-2 * t)) * ouSemigroup t (Δ f) x := by
+  classical
+  set ρ := Real.exp (-t)
+  set v := 1 - Real.exp (-2 * t)
+  have hv : 0 ≤ v := sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith))
+  have hint : Integrable (fun y ↦ ‖iteratedFDeriv ℝ 2 f y‖) (ouKernel t x) :=
+    (IsGaussian.integrable_iteratedFDeriv_two_of_norm_le hf₂).norm
+  -- The displacement from the mean costs one more power of `1 + ‖y‖` in the bound on `Df`.
+  have hcen : Integrable (fun y ↦ ‖y - ρ • x‖ * ‖fderiv ℝ f y‖) (ouKernel t x) :=
+    IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow
+      ((continuous_id.sub continuous_const).norm.mul hf.continuous.norm).aestronglyMeasurable
+      (norm_mul_le_mul_one_add_norm_pow_add
+        (fun y ↦ (norm_norm _).trans_le (norm_sub_le_one_add_norm_mul (ρ • x) y))
+        fun y ↦ (norm_norm _).trans_le (hf.norm_fderiv_le_mul_one_add_norm_pow_succ hf₂ y))
+  rw [ouSemigroup_def]
+  rw [ouKernel_apply] at hint hcen ⊢
+  exact integral_fderiv_sub_eq_mul_integral_laplacian_multivariateGaussian hv hf hcen hint
+
+/-- **The semigroup applied to the generator.** If `Df` is differentiable and
+`‖D²f(y)‖ ≤ C (1 + ‖y‖) ^ m` for every `y`, then for `t ≥ 0`,
+`P_t (L f) x = e^(-2t) P_t (Δ f) x - e^(-t) P_t (Df(·) x) x`.
+Stein's identity `TauCeti.Probability.integral_fderiv_sub_ouKernel` turns the average of the drift
+`Df(y) y` into `(1 - e^(-2t)) P_t (Δ f) x + e^(-t) P_t (Df(·) x) x`. -/
+theorem ouSemigroup_ouGenerator_eq_laplacian_sub_fderiv {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : Differentiable ℝ (fderiv ℝ f)) {C : ℝ} {m : ℕ}
+    (hf₂ : ∀ y, ‖iteratedFDeriv ℝ 2 f y‖ ≤ C * (1 + ‖y‖) ^ m) {t : ℝ} (ht : 0 ≤ t)
+    (x : EuclideanSpace ℝ ι) :
+    ouSemigroup t (ouGenerator f) x = Real.exp (-2 * t) * ouSemigroup t (Δ f) x -
+      Real.exp (-t) * ouSemigroup t (fun y ↦ fderiv ℝ f y x) x := by
+  set ρ := Real.exp (-t)
+  have hf₁ := hf.norm_fderiv_le_mul_one_add_norm_pow_succ hf₂
+  -- The three averages are of functions of polynomial growth.
+  have hB : Integrable (fun y ↦ fderiv ℝ f y x) (ouKernel t x) :=
+    IsGaussian.integrable_clm_apply_of_norm_le hf.continuous.aestronglyMeasurable
+      (g := fun _ ↦ x) aestronglyMeasurable_const hf₁ (D := ‖x‖) (k := 0) fun _ ↦ by simp
+  have hS : Integrable (fun y ↦ fderiv ℝ f y (y - ρ • x)) (ouKernel t x) :=
+    IsGaussian.integrable_clm_apply_of_norm_le hf.continuous.aestronglyMeasurable
+      (by fun_prop) hf₁ (norm_sub_le_one_add_norm_mul (ρ • x))
+  -- `Δ f` is a continuous linear image of `D²f`.
+  have hA : Integrable (Δ f) (ouKernel t x) := by
+    rw [funext (laplacian_eq_traceL_iteratedFDeriv f)]
+    exact ContinuousLinearMap.integrable_comp _
+      (IsGaussian.integrable_iteratedFDeriv_two_of_norm_le hf₂)
+  -- `L f y = Δ f y - (Df(y) (y - ρ • x) + ρ Df(y) x)`.
+  have hL (y : EuclideanSpace ℝ ι) : ouGenerator f y =
+      Δ f y - (fderiv ℝ f y (y - ρ • x) + ρ * fderiv ℝ f y x) := by
+    rw [ouGenerator_eq_laplacian_sub_fderiv, map_sub, map_smul, smul_eq_mul, sub_add_cancel]
+  have hSB : Integrable (fun y ↦ fderiv ℝ f y (y - ρ • x) + ρ * fderiv ℝ f y x) (ouKernel t x) :=
+    hS.add (hB.const_mul ρ)
+  simp_rw [ouSemigroup_def, hL]
+  rw [integral_sub hA hSB, integral_add hS (hB.const_mul ρ),
+    integral_const_mul, integral_fderiv_sub_ouKernel hf hf₂ ht x, ouSemigroup_def]
+  ring
+
 /-- The derivative of Mehler's form at a time `t > 0`, written as an integral against
 `ouKernel t x = N(e^(-t) • x, σ_t² I)`, is `P_t (L f) x`: Stein's identity
 `E[Df(y) (y - e^(-t) • x)] = σ_t² E[Δ f(y)]` and `e^(-2t) + σ_t² = 1`. -/
@@ -158,51 +229,21 @@ private theorem integral_ouKernel_fderiv_eq_ouSemigroup_ouGenerator {f : Euclide
     ∫ y, (-Real.exp (-t) * fderiv ℝ f y x + Real.exp (-2 * t) / (1 - Real.exp (-2 * t)) *
         fderiv ℝ f y (y - Real.exp (-t) • x)) ∂ouKernel t x =
       ouSemigroup t (ouGenerator f) x := by
-  classical
-  set ρ := Real.exp (-t)
+  have hf' : Differentiable ℝ (fderiv ℝ f) :=
+    (hf.fderiv_right (m := 1) le_rfl).differentiable one_ne_zero
+  have hDf := hf'.continuous.aestronglyMeasurable (μ := ouKernel t x)
+  have hB : Integrable (fun y ↦ fderiv ℝ f y x) (ouKernel t x) :=
+    IsGaussian.integrable_clm_apply_of_norm_le hDf (g := fun _ ↦ x) aestronglyMeasurable_const
+      hf₁ (D := ‖x‖) (k := 0) fun _ ↦ by simp
+  have hS : Integrable (fun y ↦ fderiv ℝ f y (y - Real.exp (-t) • x)) (ouKernel t x) :=
+    IsGaussian.integrable_clm_apply_of_norm_le hDf (by fun_prop) hf₁
+      (norm_sub_le_one_add_norm_mul (Real.exp (-t) • x))
+  rw [integral_add (hB.const_mul _) (hS.const_mul _), integral_const_mul, integral_const_mul,
+    integral_fderiv_sub_ouKernel hf' hf₂ ht.le x,
+    ouSemigroup_ouGenerator_eq_laplacian_sub_fderiv hf' hf₂ ht.le x]
+  simp only [ouSemigroup_def]
+  have hv : 1 - Real.exp (-2 * t) ≠ 0 := (Real.one_sub_exp_neg_two_mul_pos ht).ne'
   set e := Real.exp (-2 * t)
-  set v := 1 - e
-  have hv : 0 < v := Real.one_sub_exp_neg_two_mul_pos ht
-  set N := multivariateGaussian (ρ • x) (v • (1 : Matrix ι ι ℝ))
-  have hN : ouKernel t x = N := ouKernel_apply t x
-  have hDf : Continuous (fderiv ℝ f) := hf.continuous_fderiv two_ne_zero
-  have hint {g : EuclideanSpace ℝ ι → ℝ} (hg : Continuous g) {D : ℝ} {k : ℕ}
-      (h : ∀ y, ‖g y‖ ≤ D * (1 + ‖y‖) ^ k) : Integrable g N :=
-    IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow hg.aestronglyMeasurable h
-  -- The integrands below have polynomial growth, so they are integrable for `N`.
-  have hcen (y : EuclideanSpace ℝ ι) : ‖y - ρ • x‖ * ‖fderiv ℝ f y‖ ≤
-      C₁ * (1 + ‖ρ • x‖) * (1 + ‖y‖) ^ (m₁ + 1) := by
-    have h : ‖y - ρ • x‖ ≤ (1 + ‖ρ • x‖) * (1 + ‖y‖) :=
-      (norm_sub_le _ _).trans (by nlinarith [norm_nonneg y, norm_nonneg (ρ • x)])
-    calc _ ≤ (1 + ‖ρ • x‖) * (1 + ‖y‖) * (C₁ * (1 + ‖y‖) ^ m₁) :=
-          mul_le_mul h (hf₁ y) (norm_nonneg _) (by positivity)
-      _ = _ := by ring
-  have hB : Integrable (fun y ↦ fderiv ℝ f y x) N :=
-    hint (D := C₁ * ‖x‖) (k := m₁) (hDf.clm_apply continuous_const) fun y ↦
-      ((fderiv ℝ f y).le_opNorm x).trans
-        ((mul_le_mul_of_nonneg_right (hf₁ y) (norm_nonneg x)).trans_eq (by ring))
-  have hS : Integrable (fun y ↦ fderiv ℝ f y (y - ρ • x)) N :=
-    hint (hDf.clm_apply (by fun_prop)) fun y ↦ ((fderiv ℝ f y).le_opNorm _).trans
-      ((mul_comm _ _).trans_le (hcen y))
-  have hA : Integrable (Δ f) N :=
-    hint hf.continuous_laplacian fun y ↦ (norm_laplacian_le_norm_iteratedFDeriv_two f y).trans
-      ((mul_le_mul_of_nonneg_left (hf₂ y) (by positivity)).trans_eq (mul_assoc _ _ _).symm)
-  have hstein : ∫ y, fderiv ℝ f y (y - ρ • x) ∂N = v * ∫ y, Δ f y ∂N :=
-    integral_fderiv_sub_eq_mul_integral_laplacian_multivariateGaussian hv.le
-    ((hf.fderiv_right (m := 1) le_rfl).differentiable one_ne_zero)
-    (hint ((continuous_id.sub continuous_const).norm.mul hDf.norm) fun y ↦
-      (Real.norm_of_nonneg (by positivity)).trans_le (hcen y))
-    (hint (hf.continuous_iteratedFDeriv le_rfl).norm fun y ↦ (norm_norm _).trans_le (hf₂ y))
-  -- `L f y = Δ f y - Df(y) (y - ρ • x) - ρ Df(y) x`.
-  have hL (y : EuclideanSpace ℝ ι) : ouGenerator f y =
-      Δ f y - (fderiv ℝ f y (y - ρ • x) + ρ * fderiv ℝ f y x) := by
-    rw [ouGenerator_eq_laplacian_sub_fderiv, map_sub, map_smul, smul_eq_mul, sub_add_cancel]
-  have hSB : Integrable (fun y ↦ fderiv ℝ f y (y - ρ • x) + ρ * fderiv ℝ f y x) N :=
-    hS.add (hB.const_mul ρ)
-  simp_rw [ouSemigroup_def, hN, hL]
-  rw [integral_add (hB.const_mul _) (hS.const_mul _), integral_sub hA hSB,
-    integral_add hS (hB.const_mul _)]
-  simp only [integral_const_mul, hstein]
   field_simp
   ring
 

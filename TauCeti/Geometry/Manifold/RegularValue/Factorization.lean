@@ -67,7 +67,7 @@ variable {𝕜 : Type*} [RCLike 𝕜]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
   {F : M → V} {g : M → W} {x : M} {n : ℕ∞ω}
 
-omit [IsManifold I 1 M] in
+omit [IsManifold I 1 M] [CompleteSpace E] in
 /-- **A map is open at a regular point.** On a boundaryless manifold, a map into a
 finite-dimensional space which is `C^n`, `n ≠ 0`, at a regular point `x` sends the neighbourhoods
 of `x` onto the neighbourhoods of its value. -/
@@ -76,14 +76,15 @@ theorem IsRegularPoint.map_nhds_eq (hreg : IsRegularPoint I 𝓘(𝕜, V) F x)
   have : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
   set e := extChartAt I x
   have hFc := hF.contDiffAt_comp_extChartAt_symm
-  have hmap := (hFc.hasStrictFDerivAt_fderiv hn).map_nhds_eq_of_surj
-    (LinearMap.range_eq_top.2 hreg.surjective_fderiv_comp_extChartAt_symm)
+  have hmap := (hFc.hasStrictFDerivAt_fderiv hn).map_nhds_eq_of_hasRightInverse
+    (.of_surjective_of_finiteDimensional hreg.surjective_fderiv_comp_extChartAt_symm)
   have hFe : F =ᶠ[𝓝 x] (F ∘ e.symm) ∘ e := by
     filter_upwards [extChartAt_source_mem_nhds (I := I) x] with y hy
     rw [comp_apply, comp_apply, e.left_inv hy]
   rw [map_congr hFe, ← map_map, map_extChartAt_nhds_of_boundaryless, hmap, comp_apply,
     extChartAt_to_inv]
 
+omit [CompleteSpace E] in
 /-- **The regular values in the image of a closed map form an open set.** On a boundaryless
 manifold, for a `C^n` map `F` into a finite-dimensional space, `1 ≤ n`, which is a closed map, for
 instance a proper map, the values of `F` which are regular values form an open set: the regular
