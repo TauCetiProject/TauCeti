@@ -63,6 +63,8 @@ The scaled equations serve as normal forms for elliptic curves whose cubic split
 * `TauCeti.isElliptic_legendre_iff_ne_zero`, `TauCeti.isElliptic_scaledLegendre_iff_ne_zero`:
   ellipticity over a field with `2 ≠ 0`; `TauCeti.isElliptic_legendre_iff` and
   `TauCeti.isElliptic_scaledLegendre_iff` are the criteria over a commutative ring.
+* `TauCeti.ne_zero_of_isElliptic_of_smul_eq_scaledLegendre`: an elliptic curve carried by a
+  change of variables to the scaled Legendre equation has `l ≠ 0`.
 * `TauCeti.legendre_j`, `TauCeti.scaledLegendre_j`: the `j`-invariant;
   `TauCeti.scaledLegendre_j_eq_legendre_j`: over a commutative ring it does not depend on the
   scalar.
@@ -175,18 +177,13 @@ theorem legendre_inj {l l' : R} : legendre l = legendre l' ↔ l = l' :=
 /-- The affine points of the Legendre equation are the solutions of `y² = x (x - 1) (x - l)`. -/
 theorem equation_legendre_iff (x y : R) :
     (legendre l).toAffine.Equation x y ↔ y ^ 2 = x * (x - 1) * (x - l) := by
-  rw [Affine.equation_iff]
-  simp only [a₁_of_isCharNeTwoNF, a₃_of_isCharNeTwoNF, legendre_a₂, legendre_a₄, legendre_a₆]
-  constructor <;> intro h <;> linear_combination h
+  rw [legendre_eq_freyCurve, equation_freyCurve_iff, ← sub_eq_add_neg]
 
 /-- The affine points of the scaled Legendre equation are the solutions of
 `y² = x (x - d) (x - d l)`. -/
 theorem equation_scaledLegendre_iff (x y : R) :
     (scaledLegendre d l).toAffine.Equation x y ↔ y ^ 2 = x * (x - d) * (x - d * l) := by
-  rw [Affine.equation_iff]
-  simp only [a₁_of_isCharNeTwoNF, a₃_of_isCharNeTwoNF, scaledLegendre_a₂, scaledLegendre_a₄,
-    scaledLegendre_a₆]
-  constructor <;> intro h <;> linear_combination h
+  rw [scaledLegendre_eq_freyCurve, equation_freyCurve_iff, ← sub_eq_add_neg]
 
 /-! ### Invariants and ellipticity
 
@@ -227,6 +224,16 @@ theorem isElliptic_scaledLegendre_iff :
 /-- **The Legendre equation is elliptic exactly when `2 l (l - 1)` is a unit.** -/
 theorem isElliptic_legendre_iff : (legendre l).IsElliptic ↔ IsUnit (2 * l * (l - 1)) := by
   rw [← scaledLegendre_one, isElliptic_scaledLegendre_iff, mul_one]
+
+variable {d l} in
+/-- An elliptic curve carried by a change of variables to the scaled Legendre equation
+`y² = x (x - d) (x - d l)` over a nontrivial commutative ring has `l ≠ 0`: ellipticity is
+preserved by the change of variables, and makes `l` a unit (`isElliptic_scaledLegendre_iff`). -/
+theorem ne_zero_of_isElliptic_of_smul_eq_scaledLegendre [Nontrivial R] {E : WeierstrassCurve R}
+    [E.IsElliptic] {C : VariableChange R} (hC : C • E = scaledLegendre d l) : l ≠ 0 := by
+  have h := (isElliptic_scaledLegendre_iff d l).mp (hC ▸ inferInstance)
+  simp only [IsUnit.mul_iff] at h
+  exact h.1.2.ne_zero
 
 /-- The quadratic twist of the Legendre equation by the parameters `(0, n)`, whose twisting
 discriminant is `-4 n`, is the scaled Legendre equation with scalar `-4 n`. -/

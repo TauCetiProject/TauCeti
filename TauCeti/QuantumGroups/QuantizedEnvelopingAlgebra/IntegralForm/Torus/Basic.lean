@@ -48,6 +48,8 @@ binomials): in one variable, `[T^d; c choose m]` in the parameter `v^d` is an
 
 ## Main results
 
+* `TauCeti.integralToralSubalgebra_toralBinomial_add`: the quantum Vandermonde identity for
+  `[e_(y+z); c+d choose m]` in `integralToralSubalgebra K Y`.
 * `TauCeti.integralToralSubalgebra_toSubmodule`: `integralToralSubalgebra K Y` is the `A`-span of
   `integralToralFamily b`, and `integralToralFamily_mem_integralToralSpan_of_basis`: the family of
   any other basis is an `A`-combination of it.
@@ -55,6 +57,8 @@ binomials): in one variable, `[T^d; c choose m]` in the parameter `v^d` is an
   the `A`-span of the images of `integralToralFamily b`; in particular every full-lattice binomial
   lies in it.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormTorus_le_integralForm`: it lies in `U_A`.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_chevalleyInvolution_integralFormTorus`: the Chevalley
+  involution maps it onto itself.
 * `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_simpleTorus_mem_integralFormTorus`: the
   simple-coroot binomials `[Kᵢ; c choose m]` in `vᵢ` lie in it, for every `dᵢ` when `v` is not a
   root of unity and unconditionally when `dᵢ = 1`, and
@@ -105,6 +109,55 @@ theorem groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra (y 
     (m : ℕ) : groupAlgebraEval K y (toralBinomialPolynomial (laurentParameter K) c m) ∈
       integralToralSubalgebra K Y :=
   Algebra.subset_adjoin (Or.inr ⟨(y, c, m), rfl⟩)
+
+/-- Evaluating an element of `toralBinomialSubalgebra K` at `T = e_y` gives an element of the
+integral toral part of `K[Y]`. -/
+theorem groupAlgebraEval_mem_integralToralSubalgebra {x : K[T;T⁻¹]}
+    (hx : x ∈ toralBinomialSubalgebra K) (y : Y) :
+    groupAlgebraEval K y x ∈ integralToralSubalgebra K Y := by
+  rw [toralBinomialSubalgebra_def] at hx
+  refine Algebra.adjoin_le (S := (integralToralSubalgebra K Y).comap
+    ((groupAlgebraEval K y).restrictScalars ℤ[T;T⁻¹])) ?_ hx
+  rintro _ ((rfl | rfl) | ⟨⟨c, m⟩, rfl⟩) <;>
+    simp only [SetLike.mem_coe, Subalgebra.mem_comap, AlgHom.restrictScalars_apply]
+  · rw [laurentEval_T_one, val_groupAlgebraUnit]; exact single_mem_integralToralSubalgebra y
+  · rw [laurentEval_T, zpow_neg_one, ← groupAlgebraUnit_neg, val_groupAlgebraUnit]
+    exact single_mem_integralToralSubalgebra (-y)
+  · exact groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c m
+
+/-- When `v` is not a root of unity, for every `d ∈ ℕ` the toral binomial `[e_(d y); c choose m]` in
+the parameter `v^d` lies in the integral toral part of `K[Y]`. -/
+theorem groupAlgebraEval_toralBinomialPolynomial_pow_mem_integralToralSubalgebra
+    (hv : IsGenericQuantumParameter (laurentParameter K)) (d : ℕ) (y : Y) (c : ℤ) (m : ℕ) :
+    groupAlgebraEval K (d • y) (toralBinomialPolynomial (laurentParameter K ^ d) c m) ∈
+      integralToralSubalgebra K Y := by
+  have h : groupAlgebraUnit K (d • y) = groupAlgebraUnit K y ^ (d : ℤ) :=
+    Units.ext (by simp [AddMonoidAlgebra.single_pow])
+  rw [groupAlgebraEval, h, ← laurentEval_comp_mapDomainAlgHom_mulRight, AlgHom.comp_apply]
+  exact groupAlgebraEval_mem_integralToralSubalgebra
+    (mapDomainAlgHom_mulRight_toralBinomialPolynomial_mem_toralBinomialSubalgebra hv d c m) y
+
+/-- **The quantum Vandermonde identity in the toral part of the integral form**, when
+`v^s ≠ v^(-s)` in `K` for `1 ≤ s ≤ m`: the element `[e_(y+z); c+d choose m]` is the sum over
+`a + b = m` of the `v^(cb-da) [e_y; c choose a] e_y^b e_(-z)^a [e_z; d choose b]`. -/
+theorem integralToralSubalgebra_toralBinomial_add {m : ℕ}
+    (hm : ∀ s < m, laurentParameter K ^ ((s : ℤ) + 1) - laurentParameter K ^ (-((s : ℤ) + 1)) ≠ 0)
+    (y z : Y) (c d : ℤ) :
+    (⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra (y + z) (c + d) m⟩ :
+      integralToralSubalgebra K Y) = ∑ p ∈ antidiagonal m, (T (c * p.2 - d * p.1) : ℤ[T;T⁻¹]) •
+        (⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c p.1⟩ *
+          ⟨_, single_mem_integralToralSubalgebra y⟩ ^ p.2 *
+          ⟨_, single_mem_integralToralSubalgebra (-z)⟩ ^ p.1 *
+          ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra z d p.2⟩) := by
+  have h := laurentEval_mul_toralBinomialPolynomial_add hm c d (groupAlgebraUnit K y)
+    (groupAlgebraUnit K z)
+  rw [← groupAlgebraUnit_add, ← groupAlgebraUnit_neg] at h
+  refine Subtype.ext (h.trans ?_)
+  rw [AddSubmonoidClass.coe_finsetSum]
+  refine sum_congr rfl fun p _ => ?_
+  rw [Subalgebra.coe_smul, ← algebraMap_smul K (T _ : ℤ[T;T⁻¹]),
+    algebraMap_T_eq_laurentParameter_zpow]
+  simp only [val_groupAlgebraUnit, Subalgebra.coe_mul, Subalgebra.coe_pow]
 
 variable {κ : Type*}
 
@@ -369,19 +422,24 @@ theorem toralBinomial_mem_integralFormTorus (y : Y) (c : ℤ) (m : ℕ) :
     toralBinomial D (laurentParameter K) (laurentParameter K) y c m ∈ integralFormTorus D K :=
   Algebra.subset_adjoin (Or.inr ⟨(y, c, m), rfl⟩)
 
+/-- `integralFormTorus D K` is the image of `integralToralSubalgebra K Y` under `K[Y] → U`,
+`e_y ↦ K_y`. -/
+theorem integralFormTorus_eq_map :
+    integralFormTorus D K = (integralToralSubalgebra K Y).map
+      ((torusAlgHom D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]) := by
+  rw [integralToralSubalgebra_def, AlgHom.map_adjoin, Set.image_union, ← Set.range_comp,
+    ← Set.range_comp, integralFormTorus_def]
+  congr 3
+  · funext y; simp
+  · funext p; simp [toralBinomial_def]
+
 /-- Evaluating an element of `toralBinomialSubalgebra K` at `T = K_y` gives an element of
 `integralFormTorus D K`. -/
 theorem laurentEval_mem_integralFormTorus {x : K[T;T⁻¹]} (hx : x ∈ toralBinomialSubalgebra K)
     (y : Y) :
     laurentEval (kUnitsHom D (laurentParameter K) (.ofAdd y)) x ∈ integralFormTorus D K := by
-  rw [toralBinomialSubalgebra_def] at hx
-  refine Algebra.adjoin_le (S := (integralFormTorus D K).comap
-    ((laurentEval (kUnitsHom D (laurentParameter K) (.ofAdd y))).restrictScalars ℤ[T;T⁻¹])) ?_ hx
-  rintro _ ((rfl | rfl) | ⟨⟨c, m⟩, rfl⟩) <;>
-    simp only [SetLike.mem_coe, Subalgebra.mem_comap, AlgHom.restrictScalars_apply]
-  · rw [laurentEval_T_one, val_kUnitsHom]; exact k_mem_integralFormTorus D y
-  · rw [laurentEval_T, zpow_neg_one, val_inv_kUnitsHom]; exact k_mem_integralFormTorus D (-y)
-  · rw [← toralBinomial_def]; exact toralBinomial_mem_integralFormTorus D y c m
+  rw [← torusAlgHom_groupAlgebraEval, integralFormTorus_eq_map]
+  exact ⟨_, groupAlgebraEval_mem_integralToralSubalgebra hx y, rfl⟩
 
 /-- When `v` is not a root of unity, for every `d ∈ ℕ` the toral binomial `[K_(d y); c choose m]`
 in the parameter `v^d` lies in `integralFormTorus D K`. -/
@@ -389,12 +447,9 @@ theorem toralBinomial_pow_mem_integralFormTorus
     (hv : IsGenericQuantumParameter (laurentParameter K)) (d : ℕ) (y : Y) (c : ℤ) (m : ℕ) :
     toralBinomial D (laurentParameter K) (laurentParameter K ^ d) (d • y) c m ∈
       integralFormTorus D K := by
-  have h : kUnitsHom D (laurentParameter K) (.ofAdd (d • y)) =
-      kUnitsHom D (laurentParameter K) (.ofAdd y) ^ (d : ℤ) := by
-    rw [ofAdd_nsmul, map_pow, zpow_natCast]
-  rw [toralBinomial_def, h, ← laurentEval_comp_mapDomainAlgHom_mulRight, AlgHom.comp_apply]
-  exact laurentEval_mem_integralFormTorus D
-    (mapDomainAlgHom_mulRight_toralBinomialPolynomial_mem_toralBinomialSubalgebra hv d c m) y
+  rw [toralBinomial_def, ← torusAlgHom_groupAlgebraEval, integralFormTorus_eq_map]
+  exact ⟨_, groupAlgebraEval_toralBinomialPolynomial_pow_mem_integralToralSubalgebra hv d y c m,
+    rfl⟩
 
 /-- The shifted simple-coroot binomial `[Kᵢ; c choose m]` in `vᵢ = v^(dᵢ)`, with `Kᵢ = K_(dᵢhᵢ)`,
 lies in `integralFormTorus D K`, when `v` is not a root of unity or `dᵢ = 1`. For `dᵢ = 1` it is a
@@ -439,16 +494,44 @@ theorem integralFormTorus_le_integralForm : integralFormTorus D K ≤ integralFo
   Algebra.adjoin_le <| Set.union_subset (Set.range_subset_iff.mpr k_mem_integralForm)
     (Set.range_subset_iff.mpr fun p => toralBinomial_mem_integralForm p.1 p.2.1 p.2.2)
 
-/-- `integralFormTorus D K` is the image of `integralToralSubalgebra K Y` under `K[Y] → U`,
-`e_y ↦ K_y`. -/
-theorem integralFormTorus_eq_map :
-    integralFormTorus D K = (integralToralSubalgebra K Y).map
-      ((torusAlgHom D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]) := by
-  rw [integralToralSubalgebra_def, AlgHom.map_adjoin, Set.image_union, ← Set.range_comp,
-    ← Set.range_comp, integralFormTorus_def]
-  congr 3
-  · funext y; simp
-  · funext p; simp [toralBinomial_def]
+/-- When `v` is not a root of unity, the toral binomial `[K_(d y); c choose m]` in the parameter
+`v^d` lies in `U_A`, for every `d ∈ ℕ`. -/
+theorem toralBinomial_pow_mem_integralForm (hv : IsGenericQuantumParameter (laurentParameter K))
+    (d : ℕ) (y : Y) (c : ℤ) (m : ℕ) :
+    toralBinomial D (laurentParameter K) (laurentParameter K ^ d) (d • y) c m ∈ integralForm D K :=
+  integralFormTorus_le_integralForm D (toralBinomial_pow_mem_integralFormTorus D hv d y c m)
+
+/-- The Chevalley involution maps `integralFormTorus D K` onto itself. -/
+@[simp]
+theorem map_chevalleyInvolution_integralFormTorus :
+    (integralFormTorus D K).map
+      ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹]) =
+        integralFormTorus D K := by
+  have h : integralFormTorus D K ≤ (integralFormTorus D K).comap
+      ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹]) := by
+    conv_lhs => rw [integralFormTorus_def]
+    refine Algebra.adjoin_le ?_
+    rintro _ (⟨y, rfl⟩ | ⟨p, rfl⟩)
+    · simpa using k_mem_integralFormTorus D (-y)
+    · simpa using toralBinomial_mem_integralFormTorus D (-p.1) p.2.1 p.2.2
+  refine le_antisymm (Subalgebra.map_le.mpr h) fun x hx => Subalgebra.mem_map.mpr
+    ⟨chevalleyInvolution D (laurentParameter K) x, by simpa using h hx, by simp⟩
+
+/-- The map `K[Y] → U`, `e_y ↦ K_y`, carries the integral toral part of `K[Y]` into `U_A`. -/
+theorem torusAlgHom_mem_integralForm {x : AddMonoidAlgebra K Y}
+    (hx : x ∈ integralToralSubalgebra K Y) :
+    torusAlgHom D (laurentParameter K) x ∈ integralForm D K :=
+  integralFormTorus_le_integralForm D (by rw [integralFormTorus_eq_map]; exact ⟨x, hx, rfl⟩)
+
+/-- `U_A^0` is contained in the subalgebra `U⁰` generated by the `K_y`. -/
+theorem integralFormTorus_le_adjoin_k :
+    integralFormTorus D K ≤
+      (Algebra.adjoin K (Set.range (k D (laurentParameter K)))).restrictScalars ℤ[T;T⁻¹] := by
+  rw [integralFormTorus_eq_map]
+  intro y hy
+  obtain ⟨x, _, rfl⟩ := Subalgebra.mem_map.1 hy
+  rw [Subalgebra.mem_restrictScalars, ← range_torusAlgHom, AlgHom.restrictScalars_apply]
+  exact AlgHom.mem_range_self _ x
 
 /-- **The toral spanning theorem in `U`.** For a `ℤ`-basis `b` of `Y`, `integralFormTorus D K` is
 the `ℤ[v, v⁻¹]`-span of the elements `K_(Σ_{j ∈ S} b_j) ∏_j [K_(b_j); 0 choose n_j]`, the images

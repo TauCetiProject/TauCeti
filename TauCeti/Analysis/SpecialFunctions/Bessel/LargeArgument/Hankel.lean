@@ -52,14 +52,19 @@ the positive axis this is the Sommerfeld radiation condition for the outgoing cy
 * `Complex.isBigO_hankelH1_ofReal_sub_sum`, `Complex.isBigO_hankelH2_ofReal_sub_sum`,
   `Complex.isBigO_deriv_hankelH1_ofReal_sub`, `Complex.isBigO_deriv_hankelH2_ofReal_add`: the same
   on the positive axis, with the bounds as powers of `x`.
+* `Complex.isBigO_hankelH1_ofReal`, `Complex.isBigO_hankelH2_ofReal`,
+  `Complex.isBigO_besselJ_ofReal`: `H⁽¹⁾_ν(x)`, `H⁽²⁾_ν(x)` and `J_ν(x)` are `O(x^{-1/2})` as
+  `x → +∞`.
+* `Complex.isBigO_hankelH1_add_one_ofReal_add`, `Complex.isBigO_hankelH2_add_one_ofReal_sub`:
+  `H⁽¹⁾_{ν+1}(x) + i H⁽¹⁾_ν(x)` and `H⁽²⁾_{ν+1}(x) - i H⁽²⁾_ν(x)` are `O(x^{-3/2})`.
 
 ## References
 
 * F. W. J. Olver, *Asymptotics and Special Functions*, A K Peters, 1997, Chapter 7, (4.03)–(4.04),
   p. 238.
 * N. M. Temme, *Special Functions*, Wiley, 1996, (9.48)–(9.51), pp. 238–239.
-* *NIST Digital Library of Mathematical Functions*, 10.17.5, 10.17.6 and 10.27.8,
-  <https://dlmf.nist.gov/10.17>, <https://dlmf.nist.gov/10.27>.
+* *NIST Digital Library of Mathematical Functions*, 10.7.8, 10.17.5, 10.17.6 and 10.27.8,
+  <https://dlmf.nist.gov/10.7>, <https://dlmf.nist.gov/10.17>, <https://dlmf.nist.gov/10.27>.
 -/
 
 public section
@@ -306,5 +311,50 @@ theorem isBigO_deriv_hankelH2_ofReal_add (ν : ℂ) :
       fun z ↦ by rw [sub_sub])
     (by simp) ((eventually_ge_atTop 0).mono fun x hx ↦ by
       simp [arg_ofReal_of_nonneg hx])
+
+/-- **Decay of `H⁽¹⁾_ν` on the positive axis**: `H⁽¹⁾_ν(x) = O(x^{-1/2})` as `x → +∞`, for every
+complex order `ν`. -/
+theorem isBigO_hankelH1_ofReal (ν : ℂ) :
+    (fun x : ℝ ↦ hankelH1 ν x) =O[atTop] fun x ↦ x ^ (-(1 / 2) : ℝ) := by
+  simpa using isBigO_hankelH1_ofReal_sub_sum ν 0
+
+/-- **Decay of `H⁽²⁾_ν` on the positive axis**: `H⁽²⁾_ν(x) = O(x^{-1/2})` as `x → +∞`, for every
+complex order `ν`. -/
+theorem isBigO_hankelH2_ofReal (ν : ℂ) :
+    (fun x : ℝ ↦ hankelH2 ν x) =O[atTop] fun x ↦ x ^ (-(1 / 2) : ℝ) := by
+  simpa using isBigO_hankelH2_ofReal_sub_sum ν 0
+
+/-- **The outgoing combination of consecutive orders**: since the leading term of `H⁽¹⁾_{ν+1}` is
+that of `-i H⁽¹⁾_ν`, `H⁽¹⁾_{ν+1}(x) + i H⁽¹⁾_ν(x) = O(x^{-3/2})` as `x → +∞`. -/
+theorem isBigO_hankelH1_add_one_ofReal_add (ν : ℂ) :
+    (fun x : ℝ ↦ hankelH1 (ν + 1) x + I * hankelH1 ν x) =O[atTop] fun x ↦ x ^ (-(3 / 2) : ℝ) := by
+  -- `H⁽¹⁾_{ν+1} = (ν/x) H⁽¹⁾_ν - (H⁽¹⁾_ν)′`
+  refine ((((isBigO_hankelH1_ofReal ν).const_div_ofReal_smul ν).congr_right
+    fun x ↦ by norm_num).sub
+    (isBigO_deriv_hankelH1_ofReal_sub ν)).congr' ?_ .rfl
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  rw [deriv_hankelH1 ν (ofReal_mem_slitPlane.2 hx), smul_eq_mul]
+  ring
+
+/-- **The incoming combination of consecutive orders**: since the leading term of `H⁽²⁾_{ν+1}` is
+that of `i H⁽²⁾_ν`, `H⁽²⁾_{ν+1}(x) - i H⁽²⁾_ν(x) = O(x^{-3/2})` as `x → +∞`. -/
+theorem isBigO_hankelH2_add_one_ofReal_sub (ν : ℂ) :
+    (fun x : ℝ ↦ hankelH2 (ν + 1) x - I * hankelH2 ν x) =O[atTop] fun x ↦ x ^ (-(3 / 2) : ℝ) := by
+  -- `H⁽²⁾_{ν+1} = (ν/x) H⁽²⁾_ν - (H⁽²⁾_ν)′`
+  refine ((((isBigO_hankelH2_ofReal ν).const_div_ofReal_smul ν).congr_right
+    fun x ↦ by norm_num).sub
+    (isBigO_deriv_hankelH2_ofReal_add ν)).congr' ?_ .rfl
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  rw [deriv_hankelH2 ν (ofReal_mem_slitPlane.2 hx), smul_eq_mul]
+  ring
+
+/-- **Decay of `J_ν` on the positive axis**: `J_ν(x) = O(x^{-1/2})` as `x → +∞`, for every complex
+order `ν`. This is the upper bound implied by the asymptotic form DLMF 10.7.8. -/
+theorem isBigO_besselJ_ofReal (ν : ℂ) :
+    (fun x : ℝ ↦ besselJ ν x) =O[atTop] fun x ↦ x ^ (-(1 / 2) : ℝ) := by
+  refine (((isBigO_hankelH1_ofReal ν).add (isBigO_hankelH2_ofReal ν)).const_mul_left
+    (1 / 2)).congr_left fun x ↦ ?_
+  rw [hankelH1_add_hankelH2]
+  ring
 
 end Complex

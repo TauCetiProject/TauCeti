@@ -323,6 +323,14 @@ noncomputable def hochschildChainComplexMap (φ : A →ₐ[k] B) (f : M →ₗ[k
     hochschildChainComplex k A M ⟶ hochschildChainComplex k B N :=
   (AlgebraicTopology.alternatingFaceMapComplex _).map (hochschildSimplicialMap φ f hl hr)
 
+/-- The chain map is the alternating face map complex of the morphism of simplicial modules. -/
+theorem hochschildChainComplexMap_def (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) :
+    hochschildChainComplexMap φ f hl hr =
+      (AlgebraicTopology.alternatingFaceMapComplex _).map (hochschildSimplicialMap φ f hl hr) :=
+  (rfl)
+
 /-- In degree `n`, the chain map is the map of chains. -/
 @[simp]
 theorem hochschildChainComplexMap_f_hom (φ : A →ₐ[k] B) (f : M →ₗ[k] N)

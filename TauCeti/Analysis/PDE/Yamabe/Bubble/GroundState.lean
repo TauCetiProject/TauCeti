@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Group.RadialFunction
 public import TauCeti.Analysis.PDE.Yamabe.Bubble.Homogeneous
 public import TauCeti.Analysis.PDE.Yamabe.Bubble.SobolevQuotient
 public import TauCeti.Analysis.PDE.Yamabe.SharpSobolev
-public import TauCeti.Analysis.Sobolev.Homogeneous.H1
+public import TauCeti.Analysis.Sobolev.Homogeneous.H1.Basic
 import TauCeti.Analysis.Sobolev.Homogeneous.Diamagnetic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 

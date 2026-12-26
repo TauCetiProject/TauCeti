@@ -368,4 +368,17 @@ theorem iteratedTensorProductPointsMulEquiv_mapValue
   refine Eq.trans ?_ (includeFactor_iteratedTensorProductPointsMulEquiv_symm R A H p i)
   exact TauCeti.CommHopfAlgCat.mapDomain_eq_pointsFunctor_map _ _ _
 
+/-- The components of a point composed with `iteratedTensorProductDesc` are the composites of the
+point with the maps on the factors. -/
+theorem iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductDesc
+    (A : CommAlgCat.{v} R) (H : ι → CommHopfAlgCat.{max u w} R) {L : CommHopfAlgCat.{max u w} R}
+    (f : ∀ i, H i ⟶ L) (p : HopfAlgebra.points (R := R) (H := L) A) (i : ι) :
+    iteratedTensorProductPointsMulEquiv R A H
+        (BialgHom.mapDomain (iteratedTensorProductDesc R H f).hom p) i =
+      BialgHom.mapDomain (f i).hom p := by
+  rw [iteratedTensorProductPointsMulEquiv_apply,
+    ← TauCeti.CommHopfAlgCat.mapDomain_eq_pointsFunctor_map,
+    ← includeFactor_iteratedTensorProductDesc R H f i, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
 end CommHopfAlgCat

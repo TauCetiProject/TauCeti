@@ -37,6 +37,8 @@ hyperplane when `dim E ≥ 2`, and negative definite on it when `dim E = 1`.
 * `LinearMap.BilinForm.dualForm_acousticalForm_apply_self`: the inverse square of a covector.
 * `LinearMap.BilinForm.isTimelike_dualForm_acousticalForm_and_pos_iff`: the future timelike
   covectors.
+* `LinearMap.BilinForm.isSpacelike_dualForm_acousticalForm_of_apply_eq_zero`: the covectors that
+  annihilate the material direction are spacelike.
 * `LinearMap.BilinForm.forall_isSpacelike_ker_acousticalForm_iff`,
   `LinearMap.BilinForm.not_nondegenerate_restrict_ker_acousticalForm_iff` and
   `LinearMap.BilinForm.exists_isTimelike_ker_acousticalForm_iff`: the causal character of `ker ζ`.
@@ -123,9 +125,10 @@ theorem dualForm_acousticalForm_apply_self (hc : c ≠ 0) (ζ : (ℝ × E) →L[
     (acousticalForm (innerₗ E) c v).dualForm
         (nondegenerate_acousticalForm TauCeti.nondegenerate_inner hc) ζ ζ =
       -(ζ (1, v) ^ 2 / c ^ 2) + ‖ζ.comp (.inr ℝ ℝ E)‖ ^ 2 := by
-  rw [dualForm_apply, acousticalForm_toDual_symm_toDual_symm TauCeti.nondegenerate_inner hc,
-    ← ContinuousLinearMap.coe_inr, ← ContinuousLinearMap.toLinearMap_comp,
-    TauCeti.innerₗ_toDual_symm_toDual_symm, sq (ζ (1, v)), ContinuousLinearMap.coe_coe]
+  have h := TauCeti.innerₗ_toDual_symm_toDual_symm (ζ.comp (.inr ℝ ℝ E))
+  rw [← dualForm_apply, ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.coe_inr] at h
+  rw [dualForm_acousticalForm_apply TauCeti.nondegenerate_inner hc, h, sq (ζ (1, v)),
+    ContinuousLinearMap.coe_coe]
 
 /-- The sign of the inverse square of a covector is that of `c |ζ'| - |ζ (1, v)|`. -/
 private theorem dualForm_acousticalForm_mul_sq (hc : 0 < c) (ζ : (ℝ × E) →L[ℝ] ℝ) :
@@ -158,6 +161,17 @@ theorem isNull_dualForm_acousticalForm_iff (hc : 0 < c) {ζ : (ℝ × E) →L[�
     fun h ↦ hζ (ContinuousLinearMap.coe_injective h)
   rw [isNull_iff, and_iff_left hζ', ← mul_eq_zero_iff_right ha.ne', h, sub_eq_zero,
     sq_eq_sq₀ (by positivity) (abs_nonneg _), eq_comm]
+
+/-- A covector that annihilates the material direction `(1, v)` is spacelike for the inverse
+acoustical form. -/
+theorem isSpacelike_dualForm_acousticalForm_of_apply_eq_zero (hc : c ≠ 0) {ζ : (ℝ × E) →L[ℝ] ℝ}
+    (hζ : ζ (1, v) = 0) :
+    ((acousticalForm (innerₗ E) c v).dualForm
+      (nondegenerate_acousticalForm TauCeti.nondegenerate_inner hc)).IsSpacelike ζ := by
+  refine isSpacelike_iff.2 (or_iff_not_imp_right.2 fun hζ₀ ↦ ?_)
+  rw [dualForm_apply]
+  exact ((isLorentzian_acousticalForm_innerₗ hc v).exists_isTimelike_ker_iff hζ₀).1
+    ⟨(1, v), hζ, isTimelike_acousticalForm_mk_one_velocity_iff.2 hc⟩
 
 /-- **Future timelike covectors.** A covector is timelike for the inverse acoustical form and
 positive on the material direction `(1, v)` exactly when `c |ζ'| < ζ (1, v)`. -/

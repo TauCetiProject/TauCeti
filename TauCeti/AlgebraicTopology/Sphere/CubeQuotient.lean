@@ -99,6 +99,8 @@ kernel of the induced map on `πₙ` (`TopCat.Hom.nullhomotopic_comp_of_ker_le`)
   makes `πₙ` nontrivial at the image of the north pole.
 * `GenLoop.exists_diskBoundaryMap_eq`: every map `TopCat.diskBoundary (n + 1) ⟶ X` is the
   attaching map of a generalized loop.
+* `HomotopyGroup.exists_sphere_map_mk_diskBoundaryGenLoop_eq`: in every degree, a based sphere
+  map realizes any given homotopy class as the image of the tautological class.
 * `TopCat.Hom.nullhomotopic_comp_of_ker_le`: if every class of `πₙ(X, x)` killed by `f` is killed
   by `g`, every map `Sⁿ → X` null-homotopic after `f` is null-homotopic after `g`.
 
@@ -884,6 +886,37 @@ end Path
 namespace HomotopyGroup
 
 open TauCeti
+
+open CategoryTheory in
+/-- Every class in `πₙ(X, x)` is the image of the tautological sphere class under a based
+map `Sⁿ → X`, including in degree zero where the class specifies a path component. -/
+theorem exists_sphere_map_mk_diskBoundaryGenLoop_eq {X : TopCat.{u}} {x : X} {n : ℕ}
+    (a : HomotopyGroup (Fin n) X x) :
+    ∃ (f : TopCat.sphere n ⟶ X) (hf : f (diskBoundaryNorthPole n) = x),
+      HomotopyGroup.map f.hom hf ⟦diskBoundaryGenLoop n⟧ = a := by
+  obtain ⟨p, rfl⟩ := Quotient.exists_rep a
+  -- The factorization of a generalized loop uses the disk boundary defining `TopCat.sphere`.
+  unfold TopCat.sphere
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- The zero-cube hits the negative pole, leaving the positive pole for the basepoint.
+    have hN : diskBoundaryNorthPole.{u} 0 = spherePlus := by
+      apply diskBoundary_one_ext
+      simp [coe_sphereNorthPole]
+    refine ⟨arcAttachingMap (Y := X) (p 0) x, by rw [hN, arcAttachingMap_spherePlus], ?_⟩
+    rw [HomotopyGroup.map_mk]
+    congr 1
+    apply GenLoop.ext
+    intro y
+    have hS : diskBoundaryGenLoop.{u} 0 y = sphereMinus := by
+      refine (eq_sphereMinus_or_eq_spherePlus _).resolve_right fun h ↦ ?_
+      rw [← hN] at h
+      simpa [sphereGenLoop_apply, cubeToSphere_eq_sphereNorthPole_iff, Cube.boundary_eq_empty]
+        using congrArg ULift.down h
+    rw [GenLoop.map_apply, hS, Subsingleton.elim y 0]
+    exact arcAttachingMap_sphereMinus (Y := X) _ _
+  · have : NeZero n := ⟨hn⟩
+    refine ⟨GenLoop.diskBoundaryMap p, GenLoop.diskBoundaryMap_diskBoundaryNorthPole p, ?_⟩
+    rw [HomotopyGroup.map_mk, GenLoop.map_diskBoundaryMap_diskBoundaryGenLoop]
 
 variable {n : ℕ} [NeZero n] {X : Type*} [TopologicalSpace X] {x : X}
 

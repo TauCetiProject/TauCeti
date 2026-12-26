@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Preadditive
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Trivial
 public import TauCeti.Topology.VectorBundle.FiniteRank.Pullback
 public import Mathlib.CategoryTheory.EssentialImage
 public import TauCeti.Topology.Algebra.Module.Equiv.Pi
@@ -31,7 +31,8 @@ Pointwise bijectivity on fibres reflects isomorphisms in `FiniteRankAtlas 𝕜 X
 see Hatcher, *Vector Bundles and K-Theory*, §1.1). Separately, `FiniteRankAtlas.ofCoreFunctor`
 gives a full, faithful, additive embedding of constant-rank `FiniteRankBundleCore 𝕜 X` into
 `FiniteRankAtlas 𝕜 X` (acting on morphisms via `FiniteRankAtlas.ofCoreMap`) whose essential image
-consists of the atlases of globally constant rank (`FiniteRankAtlas.essImage_ofCoreFunctor_iff`).
+consists of the atlases of globally constant rank (`FiniteRankAtlas.essImage_ofCoreFunctor_iff`). It
+sends trivial cores to trivial atlases (`FiniteRankAtlas.ofCoreTrivialIso`).
 -/
 
 public section
@@ -516,6 +517,27 @@ def ofCoreStratumIso (A : FiniteRankAtlas 𝕜 X) (n : ℕ) (hn : ∀ x, A.rank 
     (ofCoreStratumIso A n hn).inv.fiberMap x =
       (A.stratumFiberEquiv (hn x)).toLinearMap :=
   fiberMap_isoMk_inv _ _ _ x
+
+variable (𝕜 X) in
+/-- The atlas of the trivial core of rank `n` is the trivial atlas of constant rank `n`, by the
+identity on every fibre. -/
+def ofCoreTrivialIso (n : ℕ) :
+    ofCore (FiniteRankBundleCore.trivial 𝕜 X n) ≅ trivial 𝕜 X (.const X n) :=
+  -- The stratum core of a trivial atlas is a trivial core (`stratumCore_trivial`), and so is its
+  -- pullback to `X`; both hold by `rfl`.
+  ofCoreStratumIso (trivial 𝕜 X (.const X n)) n fun _ ↦ rfl
+
+-- In the next two proofs the fibres of both atlases are literally `Fin n → 𝕜`, so equality of fibre
+-- maps is checked on coordinates.
+@[simp] theorem fiberMap_ofCoreTrivialIso_hom (n : ℕ) (x : X) :
+    (ofCoreTrivialIso 𝕜 X n).hom.fiberMap x = LinearMap.id :=
+  (fiberMap_ofCoreStratumIso_hom _ n _ x).trans <|
+    LinearMap.ext fun v ↦ funext fun i ↦ stratumFiberEquiv_symm_apply _ _ v i
+
+@[simp] theorem fiberMap_ofCoreTrivialIso_inv (n : ℕ) (x : X) :
+    (ofCoreTrivialIso 𝕜 X n).inv.fiberMap x = LinearMap.id :=
+  (fiberMap_ofCoreStratumIso_inv _ n _ x).trans <|
+    LinearMap.ext fun v ↦ funext fun i ↦ stratumFiberEquiv_apply _ _ v i
 
 /-- `A` lies in `(ofCoreFunctor 𝕜 X).essImage` iff `A.rank` is globally constant. -/
 theorem essImage_ofCoreFunctor_iff (A : FiniteRankAtlas 𝕜 X) :
