@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.Independent
 public import Mathlib.Order.Preorder.Finsupp
 import TauCeti.Algebra.Order.Group.DimensionGroup.Basic
 import TauCeti.Analysis.Convex.Homogenization
+import TauCeti.Geometry.Convex.Cone.Basic
 import TauCeti.Geometry.Convex.Cone.Face.Simplicial
 import TauCeti.Geometry.Convex.Cone.Slice
 
@@ -203,10 +204,10 @@ theorem IsChoquetSimplex.exists_refinement_sum (h : IsChoquetSimplex K) (hK : Co
     PointedCone ℝ (V × ℝ))
   have hC (p : V × ℝ) : p ∈ C ↔ p ∈ coneOver K := by
     rw [PointedCone.mem_toConvexCone, ← SetLike.mem_coe, hK.coe_hull_eq_coneOver hne]
-  have hC₀ : C.Pointed := (hC 0).2 (zero_mem_coneOver_iff.2 hne)
-  have hC₁ : C.Salient := fun p hp hp₀ hp' ↦ hp₀ <| eq_zero_of_mem_coneOver ((hC p).1 hp) <|
-    le_antisymm (by simpa using snd_nonneg_of_mem_coneOver ((hC _).1 hp'))
-      (snd_nonneg_of_mem_coneOver ((hC p).1 hp))
+  have hC₀ : C.Pointed := PointedCone.pointed_toConvexCone _
+  have hC₁ : C.Salient := PointedCone.salient_hull_of_forall_pos (f := LinearMap.snd ℝ V ℝ) (by
+    rintro _ ⟨x, -, rfl⟩
+    simp)
   let := C.toPartialOrder hC₀ hC₁
   have := C.to_isOrderedAddMonoid hC₀ hC₁
   -- `ConvexCone.toPartialOrder` defines `p ≤ q` as `q - p ∈ C`, and Mathlib has no lemma for it.
