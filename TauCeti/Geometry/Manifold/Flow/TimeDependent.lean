@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorField.Suspension
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.Geometry.Manifold.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Time-dependent flows on manifolds
@@ -57,7 +58,8 @@ and the chain rule, invariant-subspace propagation, and regularity of the linear
   `TauCeti.curveVelocity_timeDependentFlowOf` states this for their velocity.
 * `TauCeti.mem_timeDependentFlowDomain_of_forall_hasMFDerivAt` and
   `TauCeti.timeDependentFlowOf_eq_of_hasMFDerivAt`: every global solution stays in the domain, and
-  every solution on an open interval is a curve of the flow.
+  every solution on an open interval agrees with the flow between any two times if the field
+  is jointly `C¹` at points of its graph between those times, even on manifolds with boundary.
 * `TauCeti.isMIntegralCurve_timeDependentSuspensionField`: a global solution, lifted through its
   clock, is an integral curve of the suspension.
 * `TauCeti.contMDiffOn_of_contMDiff_of_hasMFDerivAt_timeDependent`: solutions of the equation on an
@@ -379,35 +381,55 @@ theorem curveVelocity_timeDependentFlowOf (h : ((s, t), x) ∈ timeDependentFlow
   simpa only [curveVelocityWithin_univ] using curveVelocityWithin_eq_of_hasMFDerivWithinAt
     (hasMFDerivAt_timeDependentFlowOf hX h).hasMFDerivWithinAt uniqueDiffWithinAt_univ
 
-/-- **Uniqueness of solutions.** A solution `γ` of the time-dependent equation on an open interval
-containing `s` and `t` is the curve of the time-dependent flow through `γ s` at time `s`. -/
+section Comparison
+
+omit hX [BoundarylessManifold I M]
+
+/-- A solution `γ` on an open interval containing `s` and `t` agrees with the flow from `γ s` at
+time `t` if the field is jointly `C¹` at the graph points `(u, γ u)` between `s` and `t`. -/
 theorem timeDependentFlowOf_eq_of_hasMFDerivAt {γ : ℝ → M} {a b : ℝ}
+    (hX : ∀ u ∈ uIcc s t, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (u, γ u))
     (hγ : ∀ u ∈ Ioo a b, HasMFDerivAt 𝓘(ℝ, ℝ) I γ u ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (γ u))))
     (hs : s ∈ Ioo a b) (ht : t ∈ Ioo a b) :
     timeDependentFlowOf X s t (γ s) = γ t := by
-  have h0 : (0 : ℝ) ∈ Ioo (a - s) (b - s) := ⟨by linarith [hs.1], by linarith [hs.2]⟩
-  have hts : t - s ∈ Ioo (a - s) (b - s) := ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  have heq := (isMIntegralCurveOn_lift (s := s) hγ).eqOn_maximalIntegralCurve (x := (s, γ s))
-    (contMDiff_timeDependentSuspensionField hX) h0 (by simp) hts
-  rw [timeDependentFlowOf_def, flowOf_apply, heq]
-  simp only [add_sub_cancel]
+  have hΓ := isMIntegralCurveOn_lift (s := s) hγ
+  have h0 : (0 : ℝ) ∈ Ioo (a - s) (b - s) := ⟨sub_neg.mpr hs.1, sub_pos.mpr hs.2⟩
+  have hts : t - s ∈ Ioo (a - s) (b - s) :=
+    ⟨sub_lt_sub_right ht.1 s, sub_lt_sub_right ht.2 s⟩
+  have hseg := hΓ.mono (ordConnected_Ioo.uIcc_subset h0 hts)
+  rw [timeDependentFlowOf_def, flowOf_apply,
+    hseg.eqOn_maximalIntegralCurve_of_contMDiffAt isPreconnected_uIcc ?_ left_mem_uIcc
+      (by simp) ⟨right_mem_uIcc, hΓ.subset_maximalIntegralCurveInterval h0 (by simp) hts⟩]
+  · simp only [add_sub_cancel]
+  intro r hr
+  have hu := mem_image_of_mem (s + ·) hr.1
+  rw [image_const_add_uIcc, add_zero, add_sub_cancel] at hu
+  exact contMDiffWithinAt_timeDependentSuspensionField (hX _ hu)
 
-/-- **Uniqueness of global solutions.** A solution `γ` of the time-dependent equation defined for
-all time is, between any two times `s` and `t`, the curve of the time-dependent flow through `γ s`
-at time `s`. -/
+/-- A global solution `γ` agrees with the flow between any two times if the field is jointly
+`C¹` at every point `(u, γ u)`. -/
 theorem timeDependentFlowOf_eq_of_forall_hasMFDerivAt {γ : ℝ → M}
+    (hX : ∀ u, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (u, γ u))
     (hγ : ∀ u, HasMFDerivAt 𝓘(ℝ, ℝ) I γ u ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (γ u)))) (s t : ℝ) :
-    timeDependentFlowOf X s t (γ s) = γ t :=
-  timeDependentFlowOf_eq_of_hasMFDerivAt hX (a := min s t - 1) (b := max s t + 1)
-    (fun u _ ↦ hγ u)
-    ⟨by linarith [min_le_left s t], by linarith [le_max_left s t]⟩
-    ⟨by linarith [min_le_right s t], by linarith [le_max_right s t]⟩
+    timeDependentFlowOf X s t (γ s) = γ t := by
+  obtain ⟨a, b, hst, -⟩ := isOpen_univ.exists_Ioo_subset_of_uIcc_subset
+    (subset_univ (uIcc s t))
+  exact timeDependentFlowOf_eq_of_hasMFDerivAt (fun u _ ↦ hX u) (fun u _ ↦ hγ u)
+    (hst left_mem_uIcc) (hst right_mem_uIcc)
 
-/-- A point at which `X` vanishes at all times is fixed by the time-dependent flow. -/
-theorem timeDependentFlowOf_eq_self_of_forall_eq_zero (hx : ∀ u, X u x = 0) (s t : ℝ) :
+/-- A point where `X` vanishes at all times is fixed by the flow if `X` is jointly `C¹` there
+at all times. -/
+theorem timeDependentFlowOf_eq_self_of_forall_eq_zero
+    (hX : ∀ u, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (u, x))
+    (hx : ∀ u, X u x = 0) (s t : ℝ) :
     timeDependentFlowOf X s t x = x :=
   timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX (γ := fun _ ↦ x)
     (hasMFDerivAt_const_of_forall_eq_zero hx) s t
+
+end Comparison
 
 /-- **The two-time composition law.** Flowing from time `r` to time `s` and then from `s` to `t`
 is flowing from `r` to `t`, provided both steps are defined; the composite is then defined. -/
@@ -434,7 +456,8 @@ theorem timeDependentFlowOf_symm_of_mem (h : ((s, t), x) ∈ timeDependentFlowDo
   obtain ⟨a, b, hs, ht, hab⟩ := exists_Ioo_of_mem_timeDependentFlowDomain h
   have hγ (u : ℝ) (hu : u ∈ Ioo a b) := hasMFDerivAt_timeDependentFlowOf hX (hab u hu)
   refine ⟨mem_timeDependentFlowDomain_of_hasMFDerivAt hγ ht hs, ?_⟩
-  rw [timeDependentFlowOf_eq_of_hasMFDerivAt hX hγ ht hs, timeDependentFlowOf_self]
+  rw [timeDependentFlowOf_eq_of_hasMFDerivAt (fun _ _ ↦ hX.contMDiffAt) hγ ht hs,
+    timeDependentFlowOf_self]
 
 omit [BoundarylessManifold I M] in
 /-- **Shifting time.** The flow of the shifted field `u ↦ X (u + θ)` from time `s` to time `t` is
@@ -500,8 +523,8 @@ theorem timeDependentFlowOf_eq_timeDependentFlowOf_of_eventuallyEq [CompleteSpac
       exact hasMFDerivAt_timeDependentFlowOf hY (hball' v hv).2.1
     have hu' : u ∈ Ioo (u - ε) (u + ε) := ⟨by linarith, by linarith⟩
     filter_upwards [Ioo_mem_nhds (by linarith : u - ε < u) (by linarith : u < u + ε)] with v hv
-    rw [← timeDependentFlowOf_eq_of_hasMFDerivAt hX hf' hu' hv,
-      ← timeDependentFlowOf_eq_of_hasMFDerivAt hX hg' hu' hv, hfg]
+    rw [← timeDependentFlowOf_eq_of_hasMFDerivAt (fun _ _ ↦ hX.contMDiffAt) hf' hu' hv,
+      ← timeDependentFlowOf_eq_of_hasMFDerivAt (fun _ _ ↦ hX.contMDiffAt) hg' hu' hv, hfg]
   -- The times near which the trajectories agree form an open set meeting `J`, and closed in `J`
   -- by continuity, so it contains the preconnected set `J`.
   have hJS : J ⊆ {u | (fun v ↦ timeDependentFlowOf X s v x) =ᶠ[𝓝 u]
@@ -521,7 +544,7 @@ flow of `v` is defined for time `t - s` at `x`, the time-dependent flow of the t
 field `v` from time `s` to time `t` is defined at `x` and is the time-`(t - s)` map of the flow of
 `v`. Unlike `TauCeti.timeDependentFlowOf_const_smul`, no completeness of `v` is assumed. -/
 theorem timeDependentFlowOf_const_eq_flowOf_of_mem [T2Space M] [IsManifold I 1 M]
-    [BoundarylessManifold I M] {v : (x : M) → TangentSpace I x}
+    {v : (x : M) → TangentSpace I x}
     (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
     (h : (t - s, x) ∈ flowDomain v) :
     ((s, t), x) ∈ timeDependentFlowDomain (fun _ ↦ v) ∧
@@ -542,7 +565,8 @@ theorem timeDependentFlowOf_const_eq_flowOf_of_mem [T2Space M] [IsManifold I 1 M
   refine ⟨hγs ▸ mem_timeDependentFlowDomain_of_hasMFDerivAt hγ' hs ht', ?_⟩
   calc timeDependentFlowOf (fun _ ↦ v) s t x = γ (t - s) := by
         conv_lhs => rw [← hγs]
-        exact timeDependentFlowOf_eq_of_hasMFDerivAt (hv.comp contMDiff_snd) hγ' hs ht'
+        exact timeDependentFlowOf_eq_of_hasMFDerivAt
+          (fun _ _ ↦ (hv.comp contMDiff_snd).contMDiffAt) hγ' hs ht'
     _ = flowOf v (t - s) x := by rw [flowOf_apply, heq]
 
 /-- Near a point `(t, x)` of the domain of the flow of a `C¹` vector field `v`, the time maps of
@@ -642,7 +666,8 @@ theorem contMDiffOn_of_contMDiff_of_hasMFDerivAt_timeDependent [CompleteSpace E]
     (contMDiffOn_timeDependentFlowOf hn hX).comp
       ((contMDiff_const.prodMk contMDiff_id).prodMk contMDiff_const).contMDiffOn
       fun u hu ↦ mem_timeDependentFlowDomain_of_hasMFDerivAt hγ ht hu
-  exact (hflow.congr fun u hu ↦ (timeDependentFlowOf_eq_of_hasMFDerivAt hX₁ hγ ht hu).symm) t ht
+  exact (hflow.congr fun u hu ↦
+    (timeDependentFlowOf_eq_of_hasMFDerivAt (fun _ _ ↦ hX₁.contMDiffAt) hγ ht hu).symm) t ht
 
 /-- In finite dimensions, for a jointly `C¹` time-dependent field, a compact set `T` of times and
 an open set `U ⊆ ℝ × M`, the points `x` whose trajectory from time `s` is defined at every time

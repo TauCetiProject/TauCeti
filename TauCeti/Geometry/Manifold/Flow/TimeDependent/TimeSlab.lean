@@ -11,6 +11,7 @@ import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
+import TauCeti.Geometry.Manifold.VectorField.Constant
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -37,6 +38,9 @@ of autonomous fields give the fundamental theorem on time-dependent flows over `
   `timeDependentFlowOn_eq_of_hasMFDerivAt`);
 * the two-time composition law and the inverse law hold wherever their terms are defined
   (`timeDependentFlowOn_trans_of_mem`, `timeDependentFlowOn_symm_of_mem`).
+
+Comparing with a prescribed solution only requires joint `C¹` regularity at its graph points
+between the two times. This comparison allows manifolds with boundary.
 
 For a jointly `C^n` field on `J × M`, where `1 ≤ n ≤ ∞` and `M` is a Hausdorff boundaryless
 `C^n` Banach manifold, each time map is a `C^n` partial diffeomorphism between the corresponding
@@ -164,6 +168,21 @@ theorem flowOf_timeDependentSuspensionFieldOn {X : J → (x : M) → TangentSpac
 
 /-! ### Regularity of the suspension -/
 
+/-- The open-slab suspension is `C^n` at any point where the field is jointly `C^n`. -/
+theorem contMDiffAt_timeDependentSuspensionFieldOn [IsManifold I 1 M] {n : ℕ∞ω}
+    {X : J → (x : M) → TangentSpace I x} {q : J × M}
+    (hX : ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent n
+      (fun p : J × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) q) :
+    ContMDiffAt (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I).tangent n
+      (fun p : J × M ↦ (⟨p, timeDependentSuspensionFieldOn X p⟩ :
+        TangentBundle (𝓘(ℝ, ℝ).prod I) (J × M))) q := by
+  have hclock : ContMDiffAt (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ).tangent n
+      (fun p : J × M ↦ (⟨p.1, (1 : ℝ)⟩ : TangentBundle 𝓘(ℝ, ℝ) J)) q :=
+    Manifold.contMDiffAt_tangentBundle_opens_iff.2
+      ((contMDiff_tangentBundle_mk_const 1).comp (contMDiff_subtypeVal.comp contMDiff_fst) q)
+  exact (contMDiff_equivTangentBundleProd_symm (I := 𝓘(ℝ, ℝ)) (M := J) (I' := I)
+    (M' := M)).contMDiffAt.comp q (hclock.prodMk hX)
+
 /-- The suspension on `J × M` of a jointly `C^n` time-dependent field is a `C^n` vector field. -/
 theorem contMDiff_timeDependentSuspensionFieldOn [IsManifold I 1 M] {n : ℕ∞ω}
     {X : J → (x : M) → TangentSpace I x}
@@ -171,16 +190,8 @@ theorem contMDiff_timeDependentSuspensionFieldOn [IsManifold I 1 M] {n : ℕ∞�
       (fun p : J × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M))) :
     ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I).tangent n
       (fun p : J × M ↦ (⟨p, timeDependentSuspensionFieldOn X p⟩ :
-        TangentBundle (𝓘(ℝ, ℝ).prod I) (J × M))) := by
-  have hunit : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ).tangent n
-      (fun s : ℝ ↦ (⟨s, (1 : ℝ)⟩ : TangentBundle 𝓘(ℝ, ℝ) ℝ)) :=
-    contMDiff_vectorSpace_iff_contDiff.2 contDiff_const
-  -- The clock field `1` on the open set `J` is the restriction of the unit field of `ℝ`.
-  have hclock : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ).tangent n
-      (fun s : J ↦ (⟨s, (1 : ℝ)⟩ : TangentBundle 𝓘(ℝ, ℝ) J)) := fun s ↦
-    Manifold.contMDiffAt_tangentBundle_opens_iff.2 ((hunit.comp contMDiff_subtypeVal) s)
-  exact (contMDiff_equivTangentBundleProd_symm (I := 𝓘(ℝ, ℝ)) (M := J) (I' := I) (M' := M)).comp
-    ((hclock.comp contMDiff_fst).prodMk hX)
+        TangentBundle (𝓘(ℝ, ℝ).prod I) (J × M))) :=
+  fun q ↦ contMDiffAt_timeDependentSuspensionFieldOn (hX q)
 
 /-- **The domain stays in the time component of the initial time.** If `(t, s, x)` lies in the
 two-time domain, every time between `s` and `t` lies in `J`: the suspended flow cannot jump over
@@ -374,20 +385,34 @@ theorem hasMFDerivAt_timeDependentFlowOn (h : (t, s, x) ∈ timeDependentFlowDom
   exact (hsnd.comp t (Manifold.hasMFDerivAt_subtype_val t)).congr_mfderiv
     (ContinuousLinearMap.comp_id _)
 
-/-- **Uniqueness of solutions.** Let `γ : J → M` solve the time-dependent equation at every time of
-an open interval `(a, b) ⊆ J` containing `s` and `t`. Then the open-slab flow from `s` to `t`
-carries `γ s` to `γ t`. -/
-theorem timeDependentFlowOn_eq_of_hasMFDerivAt {γ : J → M} {a b : ℝ} (hab : Ioo a b ⊆ J)
+omit hX [BoundarylessManifold I M] in
+/-- If `γ` solves the equation on an open interval in `J` containing `s` and `t`, the open-slab flow
+from `s` to `t` carries `γ s` to `γ t`, provided `X` is jointly `C¹` at the graph points between
+these times. -/
+theorem timeDependentFlowOn_eq_of_hasMFDerivAt {γ : J → M} {a b : ℝ}
+    (hX : ∀ u : J, (u : ℝ) ∈ uIcc (s : ℝ) t → ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : J × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (u, γ u))
+    (hab : Ioo a b ⊆ J)
     (hγ : ∀ u : J, (u : ℝ) ∈ Ioo a b →
       HasMFDerivAt 𝓘(ℝ, ℝ) I γ u ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (γ u))))
     (hs : (s : ℝ) ∈ Ioo a b) (ht : (t : ℝ) ∈ Ioo a b) :
     timeDependentFlowOn X t s (γ s) = γ t := by
   obtain ⟨Γ, hΓ, hΓu⟩ := exists_isMIntegralCurveOn_timeDependentSuspensionFieldOn (s := s) hab hγ
   have hΓ0 : Γ 0 = (s, γ s) := by simpa only [sub_self] using hΓu s
+  have h0 : (0 : ℝ) ∈ Ioo (a - s) (b - s) := ⟨sub_neg.mpr hs.1, sub_pos.mpr hs.2⟩
+  have hts : (t : ℝ) - s ∈ Ioo (a - s) (b - s) :=
+    ⟨sub_lt_sub_right ht.1 _, sub_lt_sub_right ht.2 _⟩
+  have hseg := hΓ.mono (ordConnected_Ioo.uIcc_subset h0 hts)
   rw [timeDependentFlowOn_eq_snd_flowOf, flowOf_apply,
-    hΓ.eqOn_maximalIntegralCurve (contMDiff_timeDependentSuspensionFieldOn hX)
-      ⟨by linarith [hs.1], by linarith [hs.2]⟩ hΓ0 ⟨by linarith [ht.1], by linarith [ht.2]⟩,
-    hΓu t]
+    hseg.eqOn_maximalIntegralCurve_of_contMDiffAt isPreconnected_uIcc ?_ left_mem_uIcc hΓ0
+      ⟨right_mem_uIcc, hΓ.subset_maximalIntegralCurveInterval h0 hΓ0 hts⟩, hΓu t]
+  intro r hr
+  have hu := mem_image_of_mem ((s : ℝ) + ·) hr.1
+  rw [image_const_add_uIcc, add_zero, add_sub_cancel] at hu
+  let u : J := ⟨s + r, hab (ordConnected_Ioo.uIcc_subset hs ht hu)⟩
+  have heq : Γ r = (u, γ u) := by simpa only [u, add_sub_cancel_left] using hΓu u
+  rw [heq]
+  exact contMDiffAt_timeDependentSuspensionFieldOn (hX u hu)
 
 /-- **The two-time composition law.** Flowing from time `r` to time `s` and then from `s` to `t`
 is flowing from `r` to `t`, provided both steps are defined; the composite is then defined. -/

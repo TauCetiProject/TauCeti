@@ -88,7 +88,7 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 
 /-! ### The end data -/
 
-omit [FiniteDimensional ℝ F] in
+omit [I.Boundaryless] [FiniteDimensional ℝ F] in
 /-- The cylindrical data `H(t) dt` and `J_e(t)` of an end of a continuation cylinder satisfy the
 hypotheses of the matching conditions for Floer cylinders: the Hamiltonian is `C²`, its vector
 field read in the charts of `M` is `C²`, the structures are uniformly tame through `e`, and the

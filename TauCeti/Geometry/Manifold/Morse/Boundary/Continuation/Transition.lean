@@ -235,7 +235,8 @@ theorem exists_eq_timeDependentFlowOf_continuationSpaceField (hC : C ≠ 0) {γ 
     refine (hfst.comp u hsub).congr_mfderiv (ContinuousLinearMap.ext fun r ↦ ?_)
     exact congrArg (fun z : M × ℝ ↦ HSMul.hSMul (α := ℝ) r (V z : E × ℝ).1) hpt
   refine ⟨τ, fun s ↦ Prod.ext ?_ (hτ' s)⟩
-  have heq := timeDependentFlowOf_eq_of_hasMFDerivAt hY (γ := δ) (s := τ) (t := s + τ)
+  have heq := timeDependentFlowOf_eq_of_hasMFDerivAt
+    (fun _ _ ↦ hY.contMDiffAt) (γ := δ) (s := τ) (t := s + τ)
     (a := min τ (s + τ) - 1) (b := max τ (s + τ) + 1) (fun u _ ↦ hδ u)
     ⟨by linarith [min_le_left τ (s + τ)], by linarith [le_max_left τ (s + τ)]⟩
     ⟨by linarith [min_le_right τ (s + τ)], by linarith [le_max_right τ (s + τ)]⟩

@@ -230,12 +230,11 @@ theorem isCompleteVectorField_timeDependentSuspensionField_eulerianField :
 differentiable and whose Eulerian field is jointly `C¹`, the time-dependent flow of that field from
 time `s` to time `t` is `φ_t ∘ φ_s⁻¹`. -/
 theorem timeDependentFlowOf_eulerianField [T2Space M] [IsManifold I 1 M]
-    [BoundarylessManifold I M]
     (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, eulerianField I φ p.1 p.2⟩ : TangentBundle I M)))
     (s t : ℝ) (x : M) :
     timeDependentFlowOf (eulerianField I φ) s t x = φ t ((φ s).symm x) := by
-  have h := timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX
+  have h := timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt)
     (γ := fun u ↦ φ u ((φ s).symm x)) (fun u ↦ hasMFDerivAt_eulerianField (hφ _ u)) s t
   simpa using h
 

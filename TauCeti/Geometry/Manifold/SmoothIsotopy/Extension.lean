@@ -143,7 +143,8 @@ theorem SmoothIsotopy.exists_diffeotopy_apply_eq_of_forall_notMem {n m : ℕ∞}
       (fun u => by simp only [Y, hρC hy, Pi.zero_apply, zero_smul]) t⟩
   -- The curve `s ↦ F (σ s, x)` solves the time-dependent equation and starts at `f₀ x`.
   have h₀ : σ 0 = 0 := unitInterval.smoothTransition_zero
-  have hsol := timeDependentFlowOf_eq_of_forall_hasMFDerivAt hY₁ (fun u => hvelY u x hx) 0 (t : ℝ)
+  have hsol := timeDependentFlowOf_eq_of_forall_hasMFDerivAt
+    (fun _ ↦ hY₁.contMDiffAt) (fun u => hvelY u x hx) 0 (t : ℝ)
   rw [h₀, F.apply_zero] at hsol
   rw [timeDependentFlowDiffeotopy_apply]
   exact hsol
