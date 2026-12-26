@@ -45,6 +45,8 @@ onto `A`. There `π` is a nonzerodivisor, so the ghost map is injective.
   `V (F x) = π x`.
 * `TauCeti.RamifiedWittVector.coeff_succ_algebraMap_mul`: if `π` vanishes in `A`, then
   `π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`.
+* `TauCeti.RamifiedWittVector.coeff_algebraMap_pow_mul`: if `π` maps to `0` in `A`, the
+  coordinates of `π ^ n * x`.
 * `TauCeti.RamifiedWittVector.algebraMap_pow_dvd_iff` and
   `TauCeti.RamifiedWittVector.algebraMap_pow_dvd_sub_iff`: divisibility by `π ^ n` and congruence
   modulo `π ^ n` in coordinates, for a perfect `𝔽_q`-algebra `A`.
@@ -319,6 +321,17 @@ theorem coeff_succ_algebraMap_mul (hπ : algebraMap O A π = 0) (x : W A) (n : �
     (algebraMap O (W A) π * x).coeff (n + 1) = x.coeff n ^ q := by
   rw [← verschiebung_frobenius hπ, verschiebung_coeff_succ,
     coeff_frobenius_of_algebraMap_eq_zero hπ]
+
+/-- When `π = 0` in `A`, multiplication by `π ^ n` shifts the coordinates by `n` and raises them
+to the power `q ^ n`. -/
+theorem coeff_algebraMap_pow_mul (hπ : algebraMap O A π = 0) (n : ℕ) (x : W A) (i : ℕ) :
+    (algebraMap O (W A) π ^ n * x).coeff i = if i < n then 0 else x.coeff (i - n) ^ q ^ n := by
+  rw [← verschiebung_pow_frobenius_pow hπ]
+  split_ifs with h
+  · exact verschiebung_pow_coeff_of_lt h _
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.mp h)
+    rw [verschiebung_pow_coeff_add, coeff_frobenius_pow_of_algebraMap_eq_zero hπ,
+      Nat.add_sub_cancel]
 
 /-- **The `π`-adic filtration of `W_π(A)`.** For a perfect `𝔽_q`-algebra `A`, a ramified Witt
 vector is divisible by `π ^ n` exactly when its first `n` coordinates vanish. -/

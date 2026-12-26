@@ -328,6 +328,17 @@ theorem measurePreserving_infinitePi_comp_of_injective {α ι : Type*} {X : ι �
       (Measure.infinitePi fun a => P (f a)) :=
   ⟨by fun_prop, Measure.map_infinitePi_infinitePi_of_inj hf⟩
 
+/-- **Reading finitely many coordinates of a product measure.** For probability measures `P i` and
+an injective `f : α → ι` from a finite type, the map `ω ↦ (a ↦ ω (f a))` sends `∏ i, P i` to the
+finite product measure `Measure.pi fun a ↦ P (f a)`. -/
+theorem measurePreserving_infinitePi_pi_comp_of_injective {α ι : Type*} [Fintype α]
+    {X : ι → Type*} [∀ i, MeasurableSpace (X i)] (P : ∀ i, Measure (X i))
+    [∀ i, IsProbabilityMeasure (P i)] {f : α → ι} (hf : Function.Injective f) :
+    MeasurePreserving (fun (ω : ∀ i, X i) a => ω (f a)) (Measure.infinitePi P)
+      (Measure.pi fun a => P (f a)) :=
+  Measure.infinitePi_eq_pi (μ := fun a ↦ P (f a)) ▸
+    measurePreserving_infinitePi_comp_of_injective P hf
+
 /-- Let `f` be an injective map from a finite type to the index set. For a countable set `S` of
 families, the probability that the coordinates read along `f` form a family in `S` is the total mass
 of `S`, where a family `x` has mass `∏ a, P (f a) {x a}`. -/

@@ -32,6 +32,7 @@ point".
 * `Submonoid.ord_algebraMap_eq_length_localizedModule_quotient`: the order of the image of
   an element in a localization equals the length of the localized principal quotient;
 * `TauCeti.Ring.ord_eq_zero_iff`: `Ring.ord R x = 0` exactly when `x` is a unit;
+* `TauCeti.Ring.ord_mul_le`: the order of a product is at most the sum of the orders;
 * `TauCeti.Ring.ord_prod`: the order of a finite product of non-zero-divisors is the sum of the
   orders;
 * `TauCeti.Ring.log_ordFrac_algebraMap`: the order on the fraction field of an element of `R`, as
@@ -120,6 +121,14 @@ quotient `R ⧸ (x)` is trivial exactly when `(x)` is the unit ideal. -/
 theorem ord_eq_zero_iff (x : R) : Ring.ord R x = 0 ↔ IsUnit x := by
   rw [Ring.ord, Module.length_eq_zero_iff, Submodule.Quotient.subsingleton_iff,
     Ideal.span_singleton_eq_top]
+
+/-- The order of vanishing is subadditive on products, with no hypothesis on the factors:
+`R ⧸ (a * b)` is an extension of `R ⧸ (a)` by a quotient of `R ⧸ (b)`. When `b` is a
+non-zero-divisor this is an equality, Mathlib's `Ring.ord_mul`. -/
+theorem ord_mul_le (a b : R) : Ring.ord R (a * b) ≤ Ring.ord R a + Ring.ord R b := by
+  rw [Ring.ord, Ring.ord, Ring.ord, ← Ideal.span_singleton_mul_span_singleton,
+    ← Ideal.smul_eq_mul, Submodule.ideal_span_singleton_smul, add_comm]
+  exact length_quotient_smul_ideal_le_add a (Ideal.span {b})
 
 /-- The order of vanishing of a finite product of non-zero-divisors is the sum of their orders. -/
 theorem ord_prod {ι : Type*} {s : Finset ι} {d : ι → R} (hd : ∀ i ∈ s, d i ∈ R⁰) :

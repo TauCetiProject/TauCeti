@@ -126,6 +126,8 @@ The disc decomposition itself is the homeomorphism `PadicInt.discHomeomorph` of
   re-expansion to the final level.
 * `TauCeti.AnalyticStage.norm_transitionLE_le`,
   `TauCeti.AnalyticStage.opNorm_transitionLE_le_one`: every multi-level transition decreases norms.
+* `TauCeti.AnalyticStage.norm_transitionLE_apply_le`: after re-expansion of `c` from level `h` to
+  level `k`, each coefficient of degree `j` has norm at most `‖p‖ ^ ((k - h) j) ‖c‖`.
 * `TauCeti.AnalyticStage.eval_transitionLE`, `TauCeti.AnalyticStage.eval_comp_transitionLE`:
   every multi-level transition preserves evaluation.
 * `TauCeti.AnalyticStage.transitionLE_injective`: multi-level transitions are injective under
@@ -930,6 +932,20 @@ theorem norm_transitionLE_le (hhk : h ≤ k) (c : AnalyticStage p h E) :
     ‖transitionLE S hhk c‖ ≤ ‖c‖ :=
   ContinuousLinearMap.norm_natLERec_apply_le (F := fun n ↦ AnalyticStage p n E)
     (f := fun n ↦ transition (h := n) S) (fun _ ↦ norm_transition_le S) hhk c
+
+/-- After re-expansion from level `h` to level `k`, the coefficient of degree `j` has norm at most
+`‖p‖ ^ ((k - h) j) ‖c‖`: every adjacent transition contributes a factor `‖p‖ʲ`. -/
+theorem norm_transitionLE_apply_le (hhk : h ≤ k) (c : AnalyticStage p h E) (a : ZMod (p ^ k))
+    (j : ℕ) : ‖transitionLE S hhk c (a, j)‖ ≤ ‖(p : ℤ_[p])‖ ^ ((k - h) * j) * ‖c‖ := by
+  induction k, hhk using Nat.le_induction generalizing j with
+  | base => simpa using c.norm_coe_le_norm (a, j)
+  | succ k hhk ih =>
+    rw [transitionLE_succ S hhk, ContinuousLinearMap.comp_apply, transition_apply]
+    refine (norm_reexpand_le _ _ (C := ‖(p : ℤ_[p])‖ ^ ((k - h) * j) * ‖c‖) (by positivity)
+      fun n hn ↦ (ih _ n).trans ?_).trans_eq ?_
+    · exact mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one (norm_nonneg _)
+        (PadicInt.norm_le_one _) (Nat.mul_le_mul_left _ hn)) (norm_nonneg c)
+    · rw [← mul_assoc, ← pow_add, Nat.succ_sub hhk, Nat.succ_mul, add_comm]
 
 /-- Re-expansion between any two analytic levels has operator norm at most `1`. -/
 theorem opNorm_transitionLE_le_one {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]

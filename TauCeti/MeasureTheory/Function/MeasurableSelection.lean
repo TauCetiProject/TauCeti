@@ -13,8 +13,11 @@ import Mathlib.Order.Disjointed
 # Measurable selection for covers and countable minima
 
 A finite measurable cover of a space admits a measurable choice of a cover index containing
-each point. A countable family of functions attaining its minimum at every point, whose pairwise
-comparison sets are measurable, admits a measurable minimizing selector. For a finite family
+each point. In particular pairwise disjoint measurable sets inside a finite measurable cover are
+refined by a measurable finite label
+(`MeasureTheory.exists_measurable_label_of_pairwise_disjoint`). A countable family of functions
+attaining its minimum at every point, whose pairwise comparison sets are measurable, admits a
+measurable minimizing selector. For a finite family
 indexed by a linear order, the smallest minimizing index `TauCeti.smallestArgmin` is measurable.
 -/
 
@@ -43,6 +46,29 @@ theorem exists_measurable_mem_fin_cover {n : ℕ} {F : Fin n → Set X}
       exact Set.disjoint_left.1 (disjoint_disjointed F h) (ha x) hx⟩
   rw [hpre, disjointed_eq_inter_compl]
   exact (hF i).inter (MeasurableSet.iInter fun j ↦ MeasurableSet.iInter fun _ ↦ (hF j).compl)
+
+/-- **A measurable label refining disjoint sets.** Let `B i ⊆ B₂ i` be measurable sets, the `B i`
+pairwise disjoint and the `B₂ i` covering. There is a measurable label `ℓ` sending every point of
+`B i` to `i` and every point `y` to an index whose set `B₂` contains `y`: a measurable selector of
+the cover by the sets `B i ∪ ((⋃ j, B j)ᶜ ∩ B₂ i)`. -/
+theorem exists_measurable_label_of_pairwise_disjoint {N : ℕ} {B B₂ : Fin N → Set X}
+    (hB : ∀ i, MeasurableSet (B i)) (hB₂ : ∀ i, MeasurableSet (B₂ i)) (hBB₂ : ∀ i, B i ⊆ B₂ i)
+    (hdisj : Pairwise (Function.onFun Disjoint B)) (hcov : ∀ y, ∃ i, y ∈ B₂ i) :
+    ∃ ℓ : X → Fin N, Measurable ℓ ∧ (∀ i, B i ⊆ ℓ ⁻¹' {i}) ∧ ∀ y, y ∈ B₂ (ℓ y) := by
+  obtain ⟨ℓ, hℓ, hF⟩ := exists_measurable_mem_fin_cover
+    (F := fun i ↦ B i ∪ ((⋃ j, B j)ᶜ ∩ B₂ i))
+    (fun i ↦ (hB i).union ((MeasurableSet.iUnion hB).compl.inter (hB₂ i))) fun y ↦ by
+      by_cases hy : y ∈ ⋃ j, B j
+      · obtain ⟨i, hi⟩ := mem_iUnion.1 hy
+        exact ⟨i, Or.inl hi⟩
+      · obtain ⟨i, hi⟩ := hcov y
+        exact ⟨i, Or.inr ⟨hy, hi⟩⟩
+  refine ⟨ℓ, hℓ, fun i z hz ↦ ?_, fun y ↦ (hF y).elim (fun h ↦ hBB₂ _ h) fun h ↦ h.2⟩
+  -- A point of `B i` lies in no other `B j`, so its label is `i`.
+  have hzℓ : z ∈ B (ℓ z) := (hF z).resolve_right fun h ↦ h.1 (mem_iUnion.2 ⟨i, hz⟩)
+  rw [mem_preimage, mem_singleton_iff]
+  by_contra hne
+  exact (hdisj hne).ne_of_mem hzℓ hz rfl
 
 end MeasureTheory
 

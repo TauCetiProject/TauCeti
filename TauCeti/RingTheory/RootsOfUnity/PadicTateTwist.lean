@@ -300,12 +300,44 @@ theorem nonempty_continuousAddEquiv : Nonempty (PadicTateTwist p K ≃ₜ+ ℤ_[
 
 end RankOne
 
+/-- A ring automorphism of a domain acts on the Tate module of its units by the
+cyclotomic character. This applies to valuation rings as well as fields. -/
+@[simp]
+theorem _root_.RingEquiv.tateModuleMapLinearMap_eq_smul {p : ℕ} [Fact p.Prime]
+    {A : Type*} [CommRing A] [IsDomain A] (g : A ≃+* A) :
+    TateModule.mapLinearMap (p := p) (Units.map ((g : A →+* A) : A →* A)).toAdditive =
+      (cyclotomicCharacter A p g).val • LinearMap.id := by
+  by_cases h : ∀ n, ∃ ζ : A, IsPrimitiveRoot ζ (p ^ n)
+  · have : ∀ n, HasEnoughRootsOfUnity A (p ^ n) := fun n ↦ ⟨h n, rootsOfUnity.isCyclic _ _⟩
+    apply LinearMap.ext
+    intro x
+    rw [TateModule.mapLinearMap_apply, LinearMap.smul_apply, LinearMap.id_apply]
+    apply ext_coe_tateModuleProj
+    intro n
+    rw [MonoidHom.coe_tateModuleProj_map_unitsMap, coe_tateModuleProj_smul]
+    apply cyclotomicCharacter.spec p g
+    rw [← coe_proj]
+    exact (mem_rootsOfUnity' _ _).mp (proj n x).toMul.property
+  · obtain ⟨N, hN⟩ := not_forall.mp h
+    have := subsingleton_of_not_exists_isPrimitiveRoot hN
+    exact Subsingleton.elim _ _
+
+/-- Applying a ring automorphism to a compatible system of roots of unity scales it by
+the cyclotomic character. -/
+@[simp]
+theorem _root_.RingEquiv.tateModuleMap_eq_smul {p : ℕ} [Fact p.Prime]
+    {A : Type*} [CommRing A] [IsDomain A] (g : A ≃+* A) (x : TateModule p (Additive Aˣ)) :
+    TateModule.map (Units.map ((g : A →+* A) : A →* A)).toAdditive x =
+      (cyclotomicCharacter A p g).val • x := by
+  rw [← TateModule.mapLinearMap_apply, g.tateModuleMapLinearMap_eq_smul,
+    LinearMap.smul_apply, LinearMap.id_apply]
+
 section Galois
 
 variable {p : ℕ} {F K : Type*} [Field F] [Field K] [Algebra F K] [Fact p.Prime]
 
 private def unitsMap (σ : K ≃ₐ[F] K) : Additive Kˣ →+ Additive Kˣ :=
-  (Units.mapEquiv σ.toRingEquiv.toMulEquiv).toAdditive.toAddMonoidHom
+  (Units.map ((σ.toRingEquiv : K →+* K) : K →* K)).toAdditive
 
 /-- The componentwise action of `Gal(K/F)` on the `p`-adic Tate twist. -/
 def galoisRepresentation : Representation ℤ_[p] (K ≃ₐ[F] K) (PadicTateTwist p K) where
@@ -336,30 +368,8 @@ theorem galoisRepresentation_apply_eq_smul
     (σ : K ≃ₐ[F] K) (x : PadicTateTwist p K) :
     galoisRepresentation (p := p) (F := F) σ x =
       ((cyclotomicCharacter K p σ.toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) • x := by
-  by_cases h : ∀ n, ∃ ζ : K, IsPrimitiveRoot ζ (p ^ n)
-  swap
-  · obtain ⟨N, hN⟩ := not_forall.mp h
-    have := subsingleton_of_not_exists_isPrimitiveRoot hN
-    exact Subsingleton.elim _ _
-  have : ∀ n, HasEnoughRootsOfUnity K (p ^ n) := fun n ↦ ⟨h n, rootsOfUnity.isCyclic _ _⟩
-  apply PadicTateTwist.ext
-  intro n
-  apply Additive.toMul.injective
-  apply Subtype.ext
-  apply Units.ext
-  simp only [coe_proj]
-  rw [coe_tateModuleProj_galoisRepresentation]
-  rw [TateModule.proj_smul]
-  have hsmul := TateModule.coe_zmod_smul (p := p) (A := Additive Kˣ)
-    (PadicInt.toZModPow n ((cyclotomicCharacter K p σ.toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
-    (TateModule.proj n x)
-  rw [hsmul, toMul_nsmul]
-  have hxpow : (((TateModule.proj n x : Additive Kˣ).toMul : Kˣ) : K) ^ p ^ n = 1 := by
-    have hx := congrArg Additive.toMul
-      (congrArg Subtype.val (AddSubgroup.torsionBy.nsmul (TateModule.proj n x)))
-    simpa [toMul_nsmul] using congrArg Units.val hx
-  exact cyclotomicCharacter.spec p σ.toRingEquiv _
-    hxpow
+  simp only [galoisRepresentation, MonoidHom.coe_mk, OneHom.coe_mk, unitsMap,
+    RingEquiv.tateModuleMapLinearMap_eq_smul, LinearMap.smul_apply, LinearMap.id_apply]
 
 /-- The Galois action on `ℤ_p(1)` is jointly continuous. -/
 theorem continuous_galoisRepresentation :

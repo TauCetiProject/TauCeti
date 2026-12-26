@@ -188,6 +188,23 @@ theorem tameValue_map_algebraMap_right (f : Kˣ) (c : kˣ) :
       Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c ^ (-P.ord (f : K)) := by
   rw [tameValue_of_ord_eq_zero_right P f (by simp), residueUnit_map_algebraMap]
 
+/-- If `u` has the value `c ∈ kˣ` at `P`, the tame value of `u` and any `f` is `c ^ ord_P f`, read
+in the residue field. -/
+theorem tameValue_of_valuation_sub_algebraMap_lt_one_left {u : Kˣ} (c : kˣ)
+    (hu : P.valuation (u - algebraMap k K c) < 1) (f : Kˣ) :
+    P.tameValue u f =
+      Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c ^ P.ord (f : K) := by
+  have h := P.ord_eq_zero_of_valuation_sub_algebraMap_lt_one c hu
+  rw [tameValue_of_ord_eq_zero_left P h, (P.residueUnit_eq_map_algebraMap_iff h c).2 hu]
+
+/-- If `u` has the value `c ∈ kˣ` at `P`, the tame value of any `f` and `u` is `c ^ (-ord_P f)`,
+read in the residue field. -/
+theorem tameValue_of_valuation_sub_algebraMap_lt_one_right (f : Kˣ) {u : Kˣ} (c : kˣ)
+    (hu : P.valuation (u - algebraMap k K c) < 1) :
+    P.tameValue f u =
+      Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c ^ (-P.ord (f : K)) := by
+  rw [tameValue_swap, tameValue_of_valuation_sub_algebraMap_lt_one_left P c hu, zpow_neg]
+
 /-- **Two functions of order zero have tame value one.** -/
 theorem tameValue_of_ord_eq_zero {f g : Kˣ} (hf : P.ord (f : K) = 0) (hg : P.ord (g : K) = 0) :
     P.tameValue f g = 1 := by

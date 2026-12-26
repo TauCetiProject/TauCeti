@@ -84,6 +84,11 @@ theorem paretoMeasure_eq_withDensity_ofReal (t r : ℝ) :
     paretoMeasure t r = volume.withDensity fun x => ENNReal.ofReal (paretoPDFReal t r x) :=
   (rfl)
 
+/-- Every singleton has zero Pareto measure, for every threshold and shape. -/
+instance nullSingletonClass_paretoMeasure (t r : ℝ) : NullSingletonClass (paretoMeasure t r) := by
+  rw [paretoMeasure_eq_withDensity_ofReal]
+  infer_instance
+
 section Transfer
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]

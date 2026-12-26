@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Order.Group
 public import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Algebra.Order.Group.MinMax
 
 /-!
 # Telescoping comparison, right shifts, moduli and one-sided nets in ordered additive groups
@@ -25,6 +26,10 @@ to one at `0`.
 A bound `|f i| ≤ ω (d i)` by a function `ω` tending to `0` at `0⁺`, such as a modulus of
 continuity, gives a uniform estimate: `|f i|` is small wherever `d i ≥ 0` is small.
 
+Clipping `x` to the symmetric interval `[-M, M]` converges to `x` as the height `M` grows, since
+it is `x` itself once `|x| ≤ M`. This is how a bounded truncation of the identity is removed in a
+limit, for instance by dominated convergence.
+
 Finally, for `δ > 0`, finitely many points of a dense set meet every interval `(a, a + δ)` whose
 left endpoint `a` lies in a given compact set. In contrast to a finite `δ`-net, the points lie to
 the right of `a`.
@@ -36,6 +41,7 @@ the right of `a`.
 * `TauCeti.exists_pos_forall_abs_lt_of_tendsto_nhdsGT_zero` — a bound `|f i| ≤ ω (d i)` by a
   function `ω` tending to `0` at `0⁺` makes `|f i|` uniformly small where `d i ≥ 0` is small,
   provided `f i = 0` wherever `d i = 0`.
+* `TauCeti.tendsto_max_neg_min_atTop` — `max (-M) (min M x) → x` as `M → ∞`.
 * `Dense.exists_finset_forall_exists_mem_Ioo_add` — for `δ > 0`, a finite set of points of a
   dense set meeting all intervals `(a, a + δ)` with `a` in a compact set.
 -/
@@ -86,6 +92,15 @@ theorem exists_pos_forall_abs_lt_of_tendsto_nhdsGT_zero {𝕜 ι : Type*} [AddCo
   rcases (hd i).eq_or_lt with h₀ | hpos
   · simpa [hd₀ i h₀.symm] using hθ
   · exact (hf i).trans_lt (hsub ⟨hpos, hi⟩)
+
+/-- Clipping to the symmetric interval `[-M, M]` tends to the identity as the height `M` grows:
+`max (-M) (min M x) = x` as soon as `|x| ≤ M`. No compatibility between the order and the
+topology is needed. -/
+theorem tendsto_max_neg_min_atTop {β : Type*} [AddCommGroup β] [LinearOrder β]
+    [IsOrderedAddMonoid β] [TopologicalSpace β] (x : β) :
+    Tendsto (fun M ↦ max (-M) (min M x)) atTop (𝓝 x) :=
+  tendsto_const_nhds.congr' <| (eventually_ge_atTop |x|).mono fun _ hM ↦
+    (max_neg_min_eq_self_of_abs_le hM).symm
 
 end TauCeti
 

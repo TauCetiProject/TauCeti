@@ -84,6 +84,25 @@ instance {D : Type*} [Category* D] [HasZeroObject D] [Preadditive D] [HasShift D
   prop_or_prop {X Y} h := IsPrimeThickTensorIdeal.prop_or_prop (P := P)
     (P.prop_of_iso (Functor.Monoidal.μIso F X Y).symm h)
 
+/-- For an essentially surjective monoidal triangle functor `F`, a thick subcategory is a prime
+thick tensor ideal exactly when its inverse image along `F` is a prime thick tensor ideal. -/
+lemma isPrimeThickTensorIdeal_inverseImage_iff {D : Type*} [Category* D] [HasZeroObject D]
+    [Preadditive D] [HasShift D ℤ] [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D]
+    [MonoidalCategory D] [P.IsTriangulated] [P.IsStableUnderRetracts] (F : D ⥤ C) [F.Monoidal]
+    [F.CommShift ℤ] [F.IsTriangulated] [F.EssSurj] :
+    (P.inverseImage F).IsPrimeThickTensorIdeal ↔ P.IsPrimeThickTensorIdeal := by
+  refine ⟨fun h ↦
+    { toIsThickTensorIdeal := (P.isThickTensorIdeal_inverseImage_iff F).1 h.toIsThickTensorIdeal
+      ne_top := ?_
+      prop_or_prop := fun {X Y} hXY ↦ ?_ }, fun _ ↦ inferInstance⟩
+  · rintro rfl
+    exact h.ne_top rfl
+  · let eX := F.objObjPreimageIso X
+    let eY := F.objObjPreimageIso Y
+    have := h.prop_or_prop (X := F.objPreimage X) (Y := F.objPreimage Y)
+      (P.prop_of_iso ((eX ⊗ᵢ eY).symm ≪≫ Functor.Monoidal.μIso F _ _) hXY)
+    exact this.imp (P.prop_of_iso eX) (P.prop_of_iso eY)
+
 section Filter
 
 variable {ι : Type*} (P : ι → ObjectProperty C)

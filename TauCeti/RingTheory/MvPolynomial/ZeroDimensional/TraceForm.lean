@@ -57,6 +57,12 @@ theorem traceFormOf_apply {σ R : Type*} [CommRing R] (I : Ideal (MvPolynomial �
       Algebra.trace R (MvPolynomial σ R ⧸ I) (α * (Ideal.Quotient.mk I h * β)) := by
   simp [traceFormOf, Algebra.traceForm_apply]
 
+/-- The trace form of `1` is the trace form of the quotient. -/
+theorem traceFormOf_one {σ R : Type*} [CommRing R] (I : Ideal (MvPolynomial σ R)) :
+    I.traceFormOf 1 = Algebra.traceForm R (MvPolynomial σ R ⧸ I) := by
+  ext α β
+  simp [Algebra.traceForm_apply]
+
 /-- The `ℝ`-algebra maps from the quotient by `I` at which the class of `h` satisfies `P` are
 counted by the real points of `I` at which `h` satisfies `P`. -/
 private theorem natCard_algHom_eq_ncard {σ : Type*} (I : Ideal (MvPolynomial σ ℝ))

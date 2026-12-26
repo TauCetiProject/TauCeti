@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Topology.Baire.Lemmas
 
 -- Proof-only: `HasFiniteFPowerSeriesOnBall.changeOrigin`, the identity principle
 -- `AnalyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero`, and its analytic inputs.
@@ -84,6 +85,9 @@ normed field) lives in `TauCeti.Analysis.Analytic.SingularDirection`.
 * `AnalyticOnNhd.subset_closure_setOf_ne_zero`: on a preconnected set, an analytic function not
   vanishing at some point does not vanish on a dense subset.
 * `AnalyticOnNhd.dense_setOf_ne_zero`: the same for a function analytic on the whole space.
+* `IsOpen.exists_mem_forall_ne_zero_of_analyticOnNhd`: in a Baire normed space, for countably
+  many functions analytic on a preconnected open set `N` and an open set `V` meeting `N`, some
+  point of `N ∩ V` is a zero only of those functions that vanish identically on `N`.
 * `AnalyticOnNhd.eqOn_zero_or_eqOn_zero_of_mul_eq_zero`: on a preconnected open set, if a product
   of analytic functions vanishes, one factor does.
 * `TauCeti.mem_interior_or_exists_eventually_frequently_ne_zero`: over an `RCLike` field, a point
@@ -392,6 +396,30 @@ function of a ball is analytic, and the statement fails. -/
 theorem AnalyticOnNhd.dense_setOf_ne_zero [PreconnectedSpace E] {f : E → F}
     (hf : AnalyticOnNhd 𝕜 f Set.univ) {z₀ : E} (hz₀ : f z₀ ≠ 0) : Dense {x | f x ≠ 0} := fun x ↦
   hf.subset_closure_setOf_ne_zero isPreconnected_univ (Set.mem_univ z₀) hz₀ (Set.mem_univ x)
+
+/-- For countably many functions analytic on a preconnected open set `N` in a Baire normed space
+and an open set `V` meeting `N`, some point `b ∈ N ∩ V` is a zero only of those functions that
+vanish identically on `N`.
+
+Adapted from `New.Variety.exists_mem_forall_ne_zero_of_analyticOnNhd` in
+`grh/src/Lib/General/Geometry/GaloisCovers.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem IsOpen.exists_mem_forall_ne_zero_of_analyticOnNhd [BaireSpace E] {ι : Type*}
+    [Countable ι] {g : ι → E → F} {N V : Set E} (hN_open : IsOpen N) (hN_conn : IsPreconnected N)
+    (hg : ∀ i : ι, AnalyticOnNhd 𝕜 (g i) N) (hV : IsOpen V) (hne : (N ∩ V).Nonempty) :
+    ∃ b ∈ N, b ∈ V ∧ ∀ i : ι, ∀ e ∈ N, g i e ≠ 0 → g i b ≠ 0 := by
+  have : BaireSpace N := hN_open.baireSpace
+  have hdense : Dense (⋂ i ∈ {i | ∃ e ∈ N, g i e ≠ 0}, {x : N | g i x ≠ 0}) := by
+    refine dense_biInter_of_isOpen
+      (fun i _ ↦ isOpen_ne.preimage (hg i).continuousOn.domRestrict) (Set.to_countable _) ?_
+    rintro i ⟨e, heN, hne_e⟩ x
+    exact hN_open.isOpenMap_subtypeVal.preimage_closure_subset_closure_preimage
+      ((hg i).subset_closure_setOf_ne_zero hN_conn heN hne_e x.property)
+  obtain ⟨x, hxN, hxV⟩ := hne
+  obtain ⟨b, hb, hbV⟩ :=
+    hdense.exists_mem_open (hV.preimage continuous_subtypeVal) ⟨⟨x, hxN⟩, hxV⟩
+  exact ⟨b, b.property, hbV, fun i e heN hne_e ↦ Set.mem_iInter₂.mp hb i ⟨e, heN, hne_e⟩⟩
 
 end NonvanishingSet
 

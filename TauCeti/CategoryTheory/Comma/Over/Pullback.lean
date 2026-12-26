@@ -74,14 +74,19 @@ base change is its composite with the first pullback projection
 morphisms out of `A` exactly when precomposition with the counit of `Over.map f ⊣ Over.pullback f`
 at `A` is (`CategoryTheory.Over.bijective_pullback_map_iff_bijective_counit_comp`), and two
 morphisms agree after base change along `f` exactly when they agree after precomposition with this
-counit (`CategoryTheory.Over.pullback_map_eq_map_iff_counit_comp_eq`).
+counit (`CategoryTheory.Over.pullback_map_eq_map_iff_counit_comp_eq`). In terms of the underlying
+morphisms, base change along `f` is bijective on morphisms `A ⟶ B` exactly when every morphism from
+the pullback of `A` to `B` over the base extends uniquely to `A`
+(`CategoryTheory.Over.bijective_pullback_map_iff_existsUnique_hom`).
 
 When the slice over `B` is cartesian closed, base change along `f : A ⟶ B` followed by the
 forgetful functor is a left adjoint
 (`CategoryTheory.Over.isLeftAdjoint_pullback_comp_forget_of_monoidalClosed`).
 
 A morphism over `S'` to the base change of an object over `S` is determined by its composite with
-the projection (`CategoryTheory.Over.hom_ext_of_isPullback`).
+the projection (`CategoryTheory.Over.hom_ext_of_isPullback`). A morphism `t : T ⟶ S'` lifts to the
+base change of `X` along `p : S' ⟶ S` exactly when `t ≫ p` lifts to `X`
+(`CategoryTheory.Over.exists_comp_pullback_obj_hom_eq_iff`).
 
 Finally, `CategoryTheory.IsPullback.overPullbackCompMapIso` is the Beck–Chevalley isomorphism of a
 pullback square `fst ≫ f = snd ≫ g`: `Over.pullback fst ⋙ Over.map snd ≅ Over.map f ⋙
@@ -112,6 +117,17 @@ namespace CategoryTheory
 namespace Over
 
 variable {C : Type u} [Category.{v} C]
+
+/-- A morphism `t : T ⟶ S'` lifts to the base change of `X` along `p : S' ⟶ S` if and only if
+`t ≫ p` lifts to `X`. For `t = 𝟙 S'`, the base change of `X` along `p` has a section if and only if
+`p` lifts to `X`. -/
+theorem exists_comp_pullback_obj_hom_eq_iff {S S' T : C} (p : S' ⟶ S) [HasPullbacksAlong p]
+    (X : Over S) (t : T ⟶ S') :
+    (∃ s, s ≫ ((Over.pullback p).obj X).hom = t) ↔ ∃ s : T ⟶ X.left, s ≫ X.hom = t ≫ p := by
+  simp only [pullback_obj_hom]
+  refine ⟨fun ⟨s, hs⟩ ↦ ⟨s ≫ pullback.fst _ _, ?_⟩, fun ⟨s, hs⟩ ↦
+    ⟨pullback.lift s t hs, pullback.lift_snd ..⟩⟩
+  rw [Category.assoc, pullback.condition, reassoc_of% hs]
 
 /-- A morphism over `S'` to a base change is determined by its composite with the projection. -/
 theorem hom_ext_of_isPullback {S S' : C} {f : S' ⟶ S} {G : Over S} {G' : Over S'}
@@ -685,6 +701,24 @@ theorem bijective_pullback_map_iff_bijective_counit_comp {X Y : C} (f : X ⟶ Y)
     rw [Function.comp_apply, Adjunction.homEquiv_counit]
     exact ((mapPullbackAdj f).counit.naturality u).symm
   rw [key, (Equiv.bijective _).of_comp_iff']
+
+/-- Base change along `f` is bijective on morphisms `A ⟶ B` over `Y` exactly when every morphism
+over `Y` from the pullback of `A` along `f` to `B` extends uniquely to `A`. -/
+theorem bijective_pullback_map_iff_existsUnique_hom {X Y : C} (f : X ⟶ Y)
+    [HasPullbacksAlong f] (A B : Over Y) :
+    Function.Bijective ((pullback f).map : (A ⟶ B) → _) ↔
+      ∀ v : Limits.pullback A.hom f ⟶ B.left, v ≫ B.hom = pullback.fst _ _ ≫ A.hom →
+        ∃! g : A.left ⟶ B.left, g ≫ B.hom = A.hom ∧ pullback.fst _ _ ≫ g = v := by
+  rw [bijective_pullback_map_iff_bijective_counit_comp, Function.bijective_iff_existsUnique]
+  refine ⟨fun H v hv ↦ ?_, fun H v ↦ ?_⟩
+  · obtain ⟨g, hg, huniq⟩ := H (Over.homMk v (hv.trans pullback.condition))
+    refine ⟨g.left, ⟨Over.w g, by simpa using congr($(hg).left)⟩, fun g' hg' ↦ ?_⟩
+    have : Over.homMk g' hg'.1 = g := huniq _ (by ext1; simpa using hg'.2)
+    exact congr($(this).left)
+  · obtain ⟨g, ⟨hg, hgv⟩, huniq⟩ := H v.left ((Over.w v).trans pullback.condition.symm)
+    refine ⟨Over.homMk g hg, by ext1; simpa using hgv, fun g' hg' ↦ ?_⟩
+    ext1
+    exact huniq g'.left ⟨Over.w g', by simpa using congr($(hg').left)⟩
 
 /-- Two morphisms `A ⟶ B` agree after base change along `f` exactly when they agree after
 precomposition with the counit `(Over.map f).obj ((Over.pullback f).obj A) ⟶ A` of

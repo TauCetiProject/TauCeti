@@ -32,7 +32,10 @@ countably generated, so the space is complete if and only if every sequence that
 each seminorm converges (`WithSeminorms.completeSpace_iff`). Likewise, convergence is convergence
 to `0` of every seminorm of the difference (`WithSeminorms.tendsto_nhds_iff_tendsto_zero`), so a
 family of points is continuous as soon as its seminorm differences are dominated by those of a
-continuous family (`WithSeminorms.continuous_of_seminorm_sub_le`).
+continuous family (`WithSeminorms.continuous_of_seminorm_sub_le`). Similarly, a family in a
+seminormed group is continuous as soon as the norms of its differences are dominated by a
+continuous seminorm of the differences of a continuous family
+(`TauCeti.continuous_of_norm_sub_le_seminorm`).
 -/
 
 public section
@@ -182,5 +185,17 @@ theorem continuous_of_continuous_comp_seminorm {𝕜 𝕜₂ ι L F : Type*} [Se
   -- continuous.
   have hq := hsem (q.val.comp ψ) fun i ↦ q.property.comp (hψ i)
   exact hq.continuousAt.eventually (gt_mem_nhds (by simpa using hε))
+
+/-- **Continuity by domination by a continuous seminorm.** A family `f : X → E` in a seminormed
+group is continuous if every `‖f t - f t₀‖` is at most `ρ (a t - a t₀)`, for a continuous seminorm
+`ρ` on an additive group `S` with continuous subtraction and a continuous family `a : X → S`. -/
+theorem continuous_of_norm_sub_le_seminorm {𝕜 S E X : Type*} [SeminormedRing 𝕜] [AddGroup S]
+    [SMul 𝕜 S] [TopologicalSpace S] [ContinuousSub S] [SeminormedAddCommGroup E]
+    [TopologicalSpace X] {a : X → S} (ha : Continuous a) {ρ : Seminorm 𝕜 S} (hρ : Continuous ρ)
+    {f : X → E} (h : ∀ t t₀, ‖f t - f t₀‖ ≤ ρ (a t - a t₀)) : Continuous f := by
+  refine continuous_iff_continuousAt.2 fun t₀ ↦ tendsto_iff_norm_sub_tendsto_zero.2 ?_
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (h · t₀) ?_
+  simpa [Function.comp_def] using
+    (hρ.comp (ha.sub (continuous_const (y := a t₀)))).tendsto t₀
 
 end TauCeti

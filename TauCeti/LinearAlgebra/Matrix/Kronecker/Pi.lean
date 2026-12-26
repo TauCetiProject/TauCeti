@@ -46,6 +46,8 @@ coordinate updates and slicing, and the binary Kronecker product `⊗ₖ`.
   `Matrix.star_dotProduct_kroneckerPi_mulVec_of_conjTranspose_mul_mul`: sesquilinear triple
   products and Hermitian-form preservation factor coordinatewise through `kroneckerPi`.
 * `Matrix.kroneckerPi_submatrix`: taking a submatrix of each factor commutes with `kroneckerPi`.
+* `Matrix.kroneckerPi_one_submatrix_mulVec`: the Kronecker product of the matrices of maps of
+  indices acts by reading coordinates through these maps.
 * `Matrix.kroneckerPi_unique`: over a `Unique` index type, `kroneckerPi A` is the submatrix of
   `A default` along `Equiv.piUnique`.
 * `Matrix.reindex_kroneckerPi`: reindexing `kroneckerPi` along `Equiv.piCongrRight` pushes
@@ -273,6 +275,16 @@ theorem kroneckerPi_submatrix {R : Type*} [CommMonoid R] {a' b' : S → Type*}
       (kroneckerPi A).submatrix (fun T s ↦ e s (T s)) (fun T s ↦ f s (T s)) := by
   ext α β
   simp [kroneckerPi_apply]
+
+/-- The Kronecker product of the matrices of maps `f s`, that is of the identity matrices with rows
+read through `f s`, acts on a vector by reading its coordinates through the maps `f s`. -/
+theorem kroneckerPi_one_submatrix_mulVec {R : Type*} [CommSemiring R] [DecidableEq S]
+    [∀ s, Fintype (b s)] [∀ s, DecidableEq (b s)] (f : ∀ s, a s → b s) (v : (∀ s, b s) → R) :
+    kroneckerPi (fun s ↦ (1 : Matrix (b s) (b s) R).submatrix (f s) id) *ᵥ v =
+      fun x ↦ v fun s ↦ f s (x s) := by
+  rw [kroneckerPi_submatrix, kroneckerPi_one]
+  ext x
+  simp [mulVec, dotProduct, Matrix.one_apply]
 
 /-- Over a `Unique` index type `S`, `kroneckerPi A` is the submatrix of `A default` along
 `Equiv.piUnique`. -/

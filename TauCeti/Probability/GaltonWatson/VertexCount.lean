@@ -8,12 +8,15 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.Weight
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.GaltonWatson.Tree
+public import TauCeti.Topology.Instances.CantorSpace
 public import Mathlib.Algebra.Order.Antidiag.Pi
 public import Mathlib.Probability.Distributions.Geometric
 public import Mathlib.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Distributions.Geometric.Basic
+import TauCeti.Probability.GaltonWatson.Forest
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.TotalProgeny
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # The number of vertices of a Bienaymé–Galton–Watson tree
@@ -32,7 +35,11 @@ and when `ν {0} ≠ 0` all large `n ≡ 1 (mod d)` occur.
 * `MeasureTheory.Measure.natCast_mul_bgwLaw_vertexCount`: **Kemperman's formula**
   `n P(|T| = n) = P(ξ₁ + ⋯ + ξₙ = n - 1)` for `n ≥ 1` and independent `ξᵢ` of law `ν`;
   `MeasureTheory.Measure.natCast_mul_bgwLaw_vertexCount_eq_sum` writes the right side as a finite
-  sum.
+  sum, and `MeasureTheory.Measure.natCast_mul_measureReal_bgwLaw_vertexCount` is the formula for
+  real-valued probabilities.
+* `MeasureTheory.Measure.natCast_mul_cond_wordCylinder`: the probability that `n` independent
+  offspring numbers conditioned on adding up to `n - 1` start with a given word, in terms of the
+  partition function.
 * `MeasureTheory.Measure.bgwLaw_vertexCount_of_forall_two_le`: `P(|T| = n) = ν {0} ν {1}ⁿ⁻¹` for
   `n ≥ 1` when `ν` charges no `k ≥ 2`.
 * `MeasureTheory.Measure.bgwLaw_geometricMeasure_vertexCount`: with geometric offspring of
@@ -122,6 +129,45 @@ theorem natCast_mul_partitionFunction_eq_pi (ν : Measure ℕ) [SigmaFinite ν] 
   -- The two sums range over the subtype and over the corresponding set of words.
   rfl
 
+/-- The form of `MeasureTheory.Measure.natCast_mul_partitionFunction_eq_pi` for an infinite sequence
+of independent numbers of law `ν`. -/
+theorem natCast_mul_partitionFunction_eq_infinitePi (ν : Measure ℕ) [IsProbabilityMeasure ν]
+    (n : ℕ) :
+    (n : ℝ≥0∞) * PlaneTree.partitionFunction (fun k ↦ ν {k}) n =
+      infinitePi (fun _ : ℕ ↦ ν) {x : ℕ → ℕ | ∑ i ∈ Finset.range n, x i + 1 = n} := by
+  rw [PlaneTree.mul_partitionFunction_eq_tsum_prod, infinitePi_setOf_sum_range_add_eq]
+
+/-- Let `x 0, x 1, …` be independent numbers of law `ν`, let `d` be a word and `n = d.length + m`.
+The probability that the sequence starts with `d`, given that the first `n` numbers add up to
+`n - 1`, multiplied by `n`, is the product of the masses of the letters of `d`, times the
+probability that the next `m` numbers complete the sum, divided by the partition function at size
+`n`. When the conditioning event has probability zero, both sides are zero, and so they are when `ν`
+is not a probability measure, by the convention for infinite products. -/
+theorem natCast_mul_cond_wordCylinder (ν : Measure ℕ) (d : List ℕ) (m : ℕ) :
+    ((d.length + m : ℕ) : ℝ≥0∞) * (infinitePi fun _ : ℕ ↦ ν)[|{x : ℕ → ℕ |
+        ∑ i ∈ Finset.range (d.length + m), x i + 1 = d.length + m}] (PiNat.wordCylinder d) =
+      (d.map fun k ↦ ν {k}).prod *
+          infinitePi (fun _ : ℕ ↦ ν)
+            {x : ℕ → ℕ | ∑ i ∈ Finset.range m, x i + (d.sum + 1) = d.length + m} /
+        PlaneTree.partitionFunction (fun k ↦ ν {k}) (d.length + m) := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · -- the infinite product of measures that are not probability measures is zero by convention
+    simp [ProbabilityTheory.cond,
+      TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+        (μ := fun _ : ℕ ↦ ν) fun h ↦ hν (h 0)]
+  have hmeas : MeasurableSet {x : ℕ → ℕ |
+      ∑ i ∈ Finset.range (d.length + m), x i + 1 = d.length + m} :=
+    measurableSet_eq_fun (by fun_prop) measurable_const
+  rw [cond_apply hmeas, Set.inter_comm, infinitePi_wordCylinder_inter_setOf_sum_range_add_eq,
+    ← natCast_mul_partitionFunction_eq_infinitePi]
+  obtain hn | hn := eq_or_ne (d.length + m) 0
+  · obtain rfl : m = 0 := by omega
+    simp [hn]
+  · have hn' : ((d.length + m : ℕ) : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 hn
+    rw [ENNReal.mul_inv (.inl hn') (.inl (ENNReal.natCast_ne_top _)), mul_assoc,
+      ENNReal.mul_inv_cancel_left hn' (ENNReal.natCast_ne_top _), ENNReal.div_eq_inv_mul]
+
 /-- **Kemperman's formula.** For `n ≥ 1`, `n` times the probability that the BGW tree has `n`
 vertices is the probability that `n` independent offspring numbers add up to `n - 1`. The
 hypothesis excludes `n = 0`, where the left side is `0` and the right side is `1`. -/
@@ -129,13 +175,17 @@ theorem natCast_mul_bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure 
     (hn : 1 ≤ n) :
     (n : ℝ≥0∞) * bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} =
       ν.convolutionPower n {n - 1} := by
-  rw [bgwLaw_vertexCount, natCast_mul_partitionFunction_eq_pi,
-    ← (hasLaw_sum_pi_convolutionPower ν n).map_eq,
-    map_apply (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i) (measurableSet_singleton _)]
-  congr 1
-  ext x
-  simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff]
-  omega
+  rw [← bgwForestLaw_one_preimage]
+  simpa using natCast_mul_bgwForestLaw_sum_vertexCount ν hn
+
+/-- **Kemperman's formula**, for real-valued probabilities: for `n ≥ 1`, `n P(|T| = n)` is the
+probability that `n` independent offspring numbers add up to `n - 1`. -/
+theorem natCast_mul_measureReal_bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure ν] {n : ℕ}
+    (hn : 1 ≤ n) :
+    n * (bgwLaw ν).real {T : LocallyFiniteTree | T.vertexCount = n} =
+      (ν.convolutionPower n).real {n - 1} := by
+  rw [measureReal_def, measureReal_def, ← natCast_mul_bgwLaw_vertexCount ν hn, ENNReal.toReal_mul,
+    ENNReal.toReal_natCast]
 
 /-- **Kemperman's formula**, as a finite sum: for `n ≥ 1`, `n` times the probability that the BGW
 tree has `n` vertices is the sum of `∏ i, ν {x i}` over the words `x` of `n` numbers adding up to

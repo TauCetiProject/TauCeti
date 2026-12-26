@@ -66,6 +66,11 @@ bound to elements that meet (`Monotone.inf_ne_bot_of_exists_le_le`).
 For a monotone map `f`, `f x < f z` exactly when `x < z`, provided `z ≤ x` whenever `f z = f x`
 (`Monotone.lt_iff_lt_of_eq_imp_le`).
 
+Let `f` be a monotone self-map of a linear order with values in `Set.Iic c`, such that `x ≤ f x` for
+`x ≤ c`; for instance, `f` first replaces `x` by `min x c`, and then rounds up in `Set.Iic c`. The
+inequality `x ≤ f x` fails for `x > c`, but `f` is constant after such an `x`, so `x ≤ f x` as soon
+as `f x < f y` for some `y` (`Monotone.le_apply_of_apply_lt_apply`).
+
 A monotone map on an order with a least and a greatest element is constant as soon as it takes
 the same value at both, since every value lies between those two
 (`Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top`).
@@ -114,6 +119,8 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   with a common lower bound to elements whose infimum is nonzero.
 * `Monotone.lt_iff_lt_of_eq_imp_le`: for `f` monotone, `f x < f z ↔ x < z` when `f z = f x`
   forces `z ≤ x`.
+* `Monotone.le_apply_of_apply_lt_apply`: if `f` is monotone with values in `Iic c` and `x ≤ f x` on
+  `Iic c`, then `x ≤ f x` whenever `f x < f y` for some `y`.
 * `Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top`: a monotone map on an order with `⊥` and
   `⊤` is constant exactly when `f ⊥ = f ⊤`.
 * `MonotoneOn.comp_sup_right`, `AntitoneOn.comp_sup_right`: if `f` is monotone (antitone) on
@@ -152,6 +159,14 @@ theorem Function.Injective.prodMk_of_forall_lt_imp_lt {ι α β γ : Type*} [Lin
   refine hl (Prod.ext hf (le_antisymm (not_lt.1 fun hlt ↦ ?_) (not_lt.1 fun hlt ↦ ?_)))
   · exact (hu b a hf.symm hlt).ne' hab
   · exact (hu a b hf hlt).ne hab
+
+/-- A monotone map with values in `Set.Iic c` which moves the points of `Set.Iic c` to the right
+only fails to move a point to the right if it is constant after that point. -/
+theorem Monotone.le_apply_of_apply_lt_apply {α : Type*} [LinearOrder α] {f : α → α} {c : α}
+    (hf : Monotone f) (hfc : ∀ x, f x ≤ c) (hle : ∀ x ≤ c, x ≤ f x) ⦃x y : α⦄ (h : f x < f y) :
+    x ≤ f x := by
+  refine hle x (not_lt.1 fun hcx ↦ h.not_ge ?_)
+  exact (hfc y).trans ((hle c le_rfl).trans (hf hcx.le))
 
 /-- An antitone predicate on a preorder holds everywhere if it holds on a cofinal set. -/
 theorem IsCofinal.forall_of_antitone {α : Type*} [Preorder α] {s : Set α} {p : α → Prop}

@@ -10,6 +10,7 @@ import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Measure.Count.Basic
 import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
 /-!
@@ -275,9 +276,7 @@ theorem hausdorffMeasure_zero_eq_count {X : Type*} [EMetricSpace X] [MeasurableS
 theorem hausdorffMeasure_zero_apply {X : Type*} [EMetricSpace X] [MeasurableSpace X]
     [BorelSpace X] (s : Set X) : μH[0] s = s.encard := by
   rw [hausdorffMeasure_zero_eq_count]
-  rcases s.finite_or_infinite with hfin | hinf
-  · exact count_apply hfin.measurableSet
-  · rw [count_apply_infinite hinf, hinf.encard_eq, ENat.toENNReal_top]
+  simpa using Measure.restrict_count_apply .univ s
 
 /-- A map multiplying every extended distance by the same factor `K ≠ 0` multiplies the
 `d`-dimensional Hausdorff measure of every set by `K ^ d`, for `d ≥ 0`. -/

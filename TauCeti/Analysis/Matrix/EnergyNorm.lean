@@ -54,7 +54,8 @@ unique (`Matrix.PosDef.existsUnique_forall_energyNorm_sub_le`).
   `x₀ + K` minimises `‖· − e‖_W` there if and only if `v* W (x − e) = 0` for every `v ∈ K`.
 * `Matrix.PosDef.existsUnique_forall_energyNorm_sub_le`: for positive definite `W`, the minimiser
   of `‖· − e‖_W` on `x₀ + K` exists and is unique.
-* `Matrix.energyNorm_mul_mul_conjTranspose`: `‖v‖_(P W Pᴴ) = ‖Pᴴ v‖_W`.
+* `Matrix.energyNorm_mul_mul_conjTranspose`: `‖v‖_(P W Pᴴ) = ‖Pᴴ v‖_W`, and
+  `Matrix.energyNorm_mulVec_of_conjTranspose_mul_mul_eq`: `‖M v‖_W = ‖v‖_W` if `Mᴴ W M = W`.
 * `Matrix.energyNorm_conjTranspose_mul_self`, `Matrix.PosSemidef.energyNorm_eq_norm_sqrt_mulVec`:
   the energy norm of `v` for `Lᴴ L` is `‖L v‖`, and for a positive semidefinite `A` it is
   `‖A^{1/2} v‖`.
@@ -207,6 +208,11 @@ theorem energyNorm_mul_mul_conjTranspose {κ : Type*} [Fintype κ] (P : Matrix �
     (W : Matrix ι ι 𝕜) (v : κ → 𝕜) : energyNorm (P * W * Pᴴ) v = energyNorm W (Pᴴ *ᵥ v) := by
   rw [energyNorm_def, energyNorm_def, star_mulVec, conjTranspose_conjTranspose,
     ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec]
+
+/-- A matrix preserving the sesquilinear form of `W` preserves the energy norm of `W`. -/
+theorem energyNorm_mulVec_of_conjTranspose_mul_mul_eq {M : Matrix ι ι 𝕜} (hM : Mᴴ * W * M = W)
+    (v : ι → 𝕜) : energyNorm W (M *ᵥ v) = energyNorm W v := by
+  simpa [hM] using (energyNorm_mul_mul_conjTranspose Mᴴ W v).symm
 
 /-- **Pythagoras for the energy norm.** If `W` is positive semidefinite and `y − x` is
 `W`-orthogonal to `x − e`, then `‖y − e‖_W² = ‖x − e‖_W² + ‖y − x‖_W²`. -/

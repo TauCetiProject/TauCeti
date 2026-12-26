@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Coxeter.Length
 import Mathlib.Data.Fintype.Lattice
+import Mathlib.Data.Set.Finite.List
 
 /-!
 # The parity and the functoriality of the length function of a Coxeter system
@@ -47,6 +48,8 @@ two systems. These facts feed the Poincaré polynomial in
 * `CoxeterSystem.length_le_one_of_subsingleton` and
   `CoxeterSystem.length_eq_one_iff_of_subsingleton`: with at most one simple reflection, every
   element has length at most one, and the simple reflection is the only element of length one.
+* `CoxeterSystem.finite_setOf_length_le`: with finitely many simple reflections, only finitely many
+  elements have bounded length.
 * `CoxeterSystem.natCard_length_even_eq_natCard_length_odd`: as many elements have even length
   as odd length, provided there is at least one simple reflection.
 * `CoxeterSystem.even_natCard_of_nonempty_index`: hence a Coxeter group of positive rank has even
@@ -129,6 +132,13 @@ theorem length_eq_one_iff_of_subsingleton [Subsingleton B] (i : B) {w : W} :
   refine ⟨fun hw ↦ ?_, fun hw ↦ by rw [hw, cs.length_simple]⟩
   obtain ⟨j, rfl⟩ := cs.length_eq_one_iff.mp hw
   rw [Subsingleton.elim j i]
+
+/-- A Coxeter group with finitely many simple reflections has only finitely many elements of
+bounded length. -/
+theorem finite_setOf_length_le [Finite B] (n : ℕ) : {w | cs.length w ≤ n}.Finite := by
+  refine ((List.finite_length_le B n).image cs.wordProd).subset fun w hw ↦ ?_
+  obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
+  exact ⟨ω, hω.eq.symm.trans_le hw, rfl⟩
 
 /-! ### Left multiplication by a simple reflection flips the parity of the length -/
 
@@ -277,10 +287,16 @@ theorem wordProd_reducedWord (w : W) : cs.wordProd (cs.reducedWord w) = w :=
 theorem length_reducedWord (w : W) : (cs.reducedWord w).length = cs.length w := by
   rw [← (cs.isReduced_reducedWord w).eq, wordProd_reducedWord]
 
+variable {cs} in
+/-- A reduced word representing the identity is empty. -/
+theorem IsReduced.eq_nil_of_wordProd_eq_one {ω : List B} (hω : cs.IsReduced ω)
+    (h : cs.wordProd ω = 1) : ω = [] := by
+  rw [← List.length_eq_zero_iff, ← hω.eq, h, cs.length_one]
+
 /-- The chosen reduced word of the identity is empty. -/
 @[simp]
-theorem reducedWord_one : cs.reducedWord 1 = [] := by
-  rw [← List.length_eq_zero_iff, cs.length_reducedWord, cs.length_one]
+theorem reducedWord_one : cs.reducedWord 1 = [] :=
+  (cs.isReduced_reducedWord 1).eq_nil_of_wordProd_eq_one (cs.wordProd_reducedWord 1)
 
 /-! ### Transport along a reindexing or a group isomorphism -/
 

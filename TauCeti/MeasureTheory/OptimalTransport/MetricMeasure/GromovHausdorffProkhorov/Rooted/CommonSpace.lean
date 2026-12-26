@@ -112,7 +112,7 @@ theorem tendsto_rootedGHPEDist_zero_iff {X : ℕ → Type u} {Y : Type v}
     -- Glue all the spaces `X n` to `Y` along these couplings.
     obtain ⟨W, _, _, _, _, φ, ψ, hφ, hψ, hφψ, hcostW⟩ :=
       IsMetricCoupling.exists_compactSpace_isometry_ghpCost_eq hf
-        (fun n ↦ (le_add_self.trans_lt (hcost n)).ne_top)
+        (fun n z ↦ ⟨y, (hf n).ne_top_of_ghpCost_ne_top (le_add_self.trans_lt (hcost n)).ne_top z y⟩)
         (Nat.cofinite_eq_atTop ▸ hsq fun _ ↦ le_add_self)
     simp only [← hcostW, ← hφψ] at hsq
     refine ⟨W, inferInstance, inferInstance, inferInstance, inferInstance, φ, ψ, hφ, hψ,

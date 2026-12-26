@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Scheme.PureDimensional
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.Topology.Sober
 
@@ -39,8 +40,13 @@ subscheme. Over a field `k`, the rank of `Ω_{X/k}` at a smooth point `x` is the
 * `TauCeti.AlgebraicGeometry.iSup_smoothLocusOfDim_eq_smoothLocus` and
   `TauCeti.AlgebraicGeometry.disjoint_smoothLocusOfDim`: the loci partition `X_sm`.
 * `TauCeti.AlgebraicGeometry.preimage_smoothLocusOfDim_eq`: compatibility with open immersions.
+* `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_iff_le_smoothLocusOfDim`: `X_sm^{(d)}` is
+  the largest open of `X` smooth of relative dimension `d` over `Spec R`.
 * `TauCeti.AlgebraicGeometry.dense_smoothLocusOfDim_of_isOpenImmersion`: density of
   `X_sm^{(d)}` passes to open subschemes.
+* `TauCeti.AlgebraicGeometry.isClosed_smoothLocusOfDim`: `X_sm^{(d)}` is closed if `X` is smooth.
+* `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_of_dense_smoothLocusOfDim`: a smooth `X` with
+  dense `X_sm^{(d)}` is smooth of relative dimension `d`.
 * `TauCeti.AlgebraicGeometry.rank_relativeDifferentials_smoothLocus_eq_topologicalKrullDimAt`:
   over a field, the rank at a smooth point is the local dimension.
 * `TauCeti.AlgebraicGeometry.smoothLocusOfDim_eq_smoothLocus` and
@@ -51,6 +57,8 @@ subscheme. Over a field `k`, the rank of `Ω_{X/k}` at a smooth point `x` is the
 * `TauCeti.AlgebraicGeometry.exists_genericPoint_specializes_of_mem_minimalPrimes_stalk`: when
   the smooth locus is dense and `X` is pure of dimension `d`, minimal primes of stalks come from
   generic points in `X_sm^{(d)}`.
+* `TauCeti.AlgebraicGeometry.dense_smoothLocusOfDim_iff`: over a field, `X_sm^{(d)}` is dense
+  exactly when `X` is pure of dimension `d` and `X_sm` is dense.
 
 ## References
 
@@ -220,6 +228,39 @@ theorem preimage_smoothLocusOfDim_eq {U : Scheme.{u}} [U.Over (Spec (.of R))]
     exact ⟨hx, (hrk ⟨u, hu⟩ hx).symm.trans h⟩
 
 variable {R X} in
+/-- An open `U` of `X` is smooth of relative dimension `d` over `Spec R` exactly when it lies in the
+smooth locus of dimension `d`. -/
+theorem smoothOfRelativeDimension_iff_le_smoothLocusOfDim {d : ℕ} {U : X.Opens} :
+    SmoothOfRelativeDimension d (U.toScheme ↘ Spec (.of R)) ↔ U ≤ smoothLocusOfDim R X d := by
+  have : LocallyOfFinitePresentation (U.toScheme ↘ Spec (.of R)) := by
+    rw [← HomIsOver.comp_over (f := U.ι) (S := Spec (.of R))]
+    infer_instance
+  rw [← smoothLocusOfDim_eq_top_iff, ← preimage_smoothLocusOfDim_eq R X U.ι d, ← top_le_iff]
+  exact ⟨fun h x hx ↦ h (Set.mem_univ (⟨x, hx⟩ : U)), fun h x _ ↦ h x.property⟩
+
+/-- In a smooth scheme, the smooth locus of dimension `d` is closed: its complement is the union of
+the smooth loci of the other dimensions. -/
+theorem isClosed_smoothLocusOfDim [Smooth (X ↘ Spec (.of R))] (d : ℕ) :
+    IsClosed (smoothLocusOfDim R X d : Set X) := by
+  refine isOpen_compl_iff.mp (isOpen_iff_mem_nhds.mpr fun x hx ↦ ?_)
+  have hx' : x ∈ ⨆ e, smoothLocusOfDim R X e := by
+    rw [iSup_smoothLocusOfDim_eq_smoothLocus, Scheme.Hom.smoothLocus_eq_top]
+    trivial
+  obtain ⟨e, he⟩ := Opens.mem_iSup.mp hx'
+  have hne : e ≠ d := by rintro rfl; exact hx he
+  exact Filter.mem_of_superset ((smoothLocusOfDim R X e).isOpen.mem_nhds he) fun z hze hzd ↦
+    (disjoint_smoothLocusOfDim R X hne).le_bot ⟨hze, hzd⟩
+
+variable {R X} in
+/-- A smooth scheme whose smooth locus of dimension `d` is dense is smooth of relative
+dimension `d`. -/
+theorem smoothOfRelativeDimension_of_dense_smoothLocusOfDim [Smooth (X ↘ Spec (.of R))] {d : ℕ}
+    (h : Dense (smoothLocusOfDim R X d : Set X)) :
+    SmoothOfRelativeDimension d (X ↘ Spec (.of R)) :=
+  smoothLocusOfDim_eq_top_iff.mp <| SetLike.coe_injective <|
+    (isClosed_smoothLocusOfDim R X d).closure_eq.symm.trans h.closure_eq
+
+variable {R X} in
 /-- **Density of the smooth locus passes to open subschemes.** For an open immersion
 `f : U ⟶ X` over `Spec R`, the smooth locus of dimension `d` of `U` is the preimage of that of
 `X`, so it is dense in `U` when `X_sm^{(d)}` is dense in `X`. -/
@@ -302,6 +343,23 @@ theorem exists_genericPoint_specializes_of_mem_minimalPrimes_stalk {d : ℕ}
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   rw [smoothLocusOfDim_eq_smoothLocus h]
   exact _root_.AlgebraicGeometry.Scheme.Opens.genericPoints_subset_of_dense _ hsm hη
+
+/-- Over a field, a scheme whose smooth locus of dimension `d` is dense is pure of
+dimension `d`. -/
+theorem isPureDimensional_of_dense_smoothLocusOfDim {d : ℕ}
+    (h : Dense (smoothLocusOfDim k X d : Set X)) : IsPureDimensional d X :=
+  (isPureDimensional_opens_iff_of_dense (X ↘ Spec (.of k)) _ h).mp
+    ((pureRelativeDimension_iff_of_field
+      ((smoothLocusOfDim k X d).toScheme ↘ Spec (.of k))).mp inferInstance).2
+
+/-- Over a field, the smooth locus of dimension `d` is dense in `X` exactly when `X` is pure of
+dimension `d` with dense smooth locus. -/
+theorem dense_smoothLocusOfDim_iff {d : ℕ} :
+    Dense (smoothLocusOfDim k X d : Set X) ↔
+      IsPureDimensional d X ∧ Dense ((X ↘ Spec (.of k)).smoothLocus : Set X) :=
+  ⟨fun h ↦ ⟨isPureDimensional_of_dense_smoothLocusOfDim h,
+    h.mono (smoothLocusOfDim_le_smoothLocus k X d)⟩,
+    fun ⟨hd, hX⟩ ↦ by rwa [smoothLocusOfDim_eq_smoothLocus hd]⟩
 
 end Field
 

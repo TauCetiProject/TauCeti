@@ -162,6 +162,13 @@ checked against the degree of the prefix before it. -/
     IsAddress d (u ++ [j]) ↔ IsAddress d u ∧ 1 ≤ j ∧ j ≤ d u := by
   simp [isAddress_append]
 
+/-- The addresses of the constant degree function `b` are the words with letters in `1, …, b`. -/
+@[simp] theorem isAddress_const {b : ℕ} {u : List ℕ} :
+    IsAddress (fun _ ↦ b) u ↔ ∀ j ∈ u, 1 ≤ j ∧ j ≤ b := by
+  induction u with
+  | nil => simp
+  | cons j u ih => simp [ih, and_assoc]
+
 /-- If `d` has the value of `d'` at every address of `d'` that is a proper prefix of `u`, then `u`
 is an address of both degree functions or of neither. -/
 theorem isAddress_iff_of_forall_prefix_eq {d d' : List ℕ → ℕ} {u : List ℕ}

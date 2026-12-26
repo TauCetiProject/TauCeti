@@ -51,6 +51,9 @@ the Skorokhod space of càdlàg paths.
   function before `T > 0` are each followed by a gap longer than `δ`, then `w'(f, δ, T) ≤ 2 r`. This
   holds for an arbitrary function with an exit time that is at least `T`
   (`TauCeti.cadlagModulus_le_of_le_oscillationExit`).
+* `IsCadlag.exists_pos_forall_dist_lt`: for a càdlàg function, `ε > 0` and a horizon `T`, the
+  increment over any short enough interval `(a, b]` before `T` whose jumps are all at most `ε` is
+  less than `3 ε`.
 * `TauCeti.isCadlag_of_forall_cadlagModulus_zero_eq_zero` and
   `TauCeti.isCadlag_iff_forall_tendsto_cadlagModulus`: conversely, when `E` is complete, a function
   whose modulus tends to `0` (or merely vanishes at `δ = 0`) for every `T > 0` is càdlàg.
@@ -462,6 +465,46 @@ theorem _root_.IsCadlag.cadlagModulus_le_of_oscillationExit (hf : IsCadlag f) (h
     cadlagModulus f δ T ≤ ENNReal.ofReal (2 * r) := by
   obtain ⟨v, hTv, -⟩ := hf.exists_le_oscillationExit_and_forall_lt (pos_of_gap hT hgap) T
   exact cadlagModulus_le_of_le_oscillationExit hT hTv hgap
+
+/-- Near a time `x`, two values `f p` and `f q`, `p ≤ q`, of a càdlàg function lie at distance less
+than `3 * ε`, unless `x ∈ (p, q]` and the jump of `f` at `x` exceeds `ε`. -/
+private theorem exists_pos_forall_dist_lt_three_mul (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε)
+    (x : ℝ≥0) :
+    ∃ r > 0, ∀ p q, dist p x < r → dist q x < r → p ≤ q →
+      (x ∈ Ioc p q → dist (f.leftLim x) (f x) ≤ ε) → dist (f p) (f q) < 3 * ε := by
+  have hl : ∀ᶠ y in 𝓝[<] x, dist (f y) (f.leftLim x) < ε :=
+    hf.tendsto_nhdsLT_leftLim x (ball_mem_nhds _ hε)
+  have hr : ∀ᶠ y in 𝓝[≥] x, dist (f y) (f x) < ε :=
+    continuousWithinAt_Ioi_iff_Ici.1 (hf.isRightContinuous x) (ball_mem_nhds _ hε)
+  rw [eventually_nhdsWithin_iff] at hl hr
+  obtain ⟨r, hr0, hball⟩ := Metric.eventually_nhds_iff.1 (hl.and hr)
+  refine ⟨r, hr0, fun p q hp hq hpq hjump ↦ ?_⟩
+  obtain ⟨hpl, hpr⟩ := hball hp
+  obtain ⟨hql, hqr⟩ := hball hq
+  rcases lt_or_ge q x with hqx | hxq
+  · -- Both times lie before `x`: compare with the left limit.
+    linarith [dist_triangle_right (f p) (f q) (f.leftLim x), hpl (hpq.trans_lt hqx), hql hqx]
+  rcases lt_or_ge p x with hpx | hxp
+  · -- The times straddle `x`, whose jump is then at most `ε`.
+    linarith [dist_triangle4 (f p) (f.leftLim x) (f x) (f q), hpl hpx, hjump ⟨hpx, hxq⟩,
+      dist_comm (f x) (f q), hqr hxq]
+  · -- Both times lie at or after `x`: compare with the value at `x`.
+    linarith [dist_triangle_right (f p) (f q) (f x), hpr hxp, hqr hxq]
+
+/-- **Small increments away from large jumps.** For a càdlàg function `f`, `ε > 0` and a horizon
+`T`, there is `δ > 0` such that `dist (f a) (f b) < 3 * ε` whenever `a ≤ b ≤ T`, `b - a < δ` and
+every jump of `f` in `(a, b]` is at most `ε`. -/
+theorem _root_.IsCadlag.exists_pos_forall_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε)
+    (T : ℝ≥0) :
+    ∃ δ > 0, ∀ a b, a ≤ b → b ≤ T → dist a b < δ →
+      (∀ x ∈ Ioc a b, dist (f.leftLim x) (f x) ≤ ε) → dist (f a) (f b) < 3 * ε := by
+  choose r hr0 hr using exists_pos_forall_dist_lt_three_mul hf hε
+  obtain ⟨δ, hδ, hcover⟩ := lebesgue_number_lemma_of_metric (isCompact_Icc (a := 0) (b := T))
+    (c := fun x ↦ ball x (r x)) (fun _ ↦ isOpen_ball)
+    (fun x _ ↦ mem_iUnion.2 ⟨x, mem_ball_self (hr0 x)⟩)
+  refine ⟨δ, hδ, fun a b hab hbT hd hjump ↦ ?_⟩
+  obtain ⟨x, hx⟩ := hcover a ⟨zero_le, hab.trans hbT⟩
+  exact hr x a b (hx (mem_ball_self hδ)) (hx (by rwa [mem_ball, dist_comm])) hab (hjump x)
 
 end PseudoMetric
 

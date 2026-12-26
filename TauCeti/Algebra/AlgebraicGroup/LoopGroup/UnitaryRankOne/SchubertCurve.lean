@@ -229,7 +229,7 @@ theorem mapHom_nonstandardLoop [Invertible (2 : S)] [Invertible (2 : T)]
   specialIsometryGroup_ext <| by
     rw [coe_mapHom, coe_nonstandardLoop, coe_nonstandardLoop]
     ext i j : 1
-    fin_cases i <;> fin_cases j <;> simp [map_invOf_two]
+    fin_cases i <;> fin_cases j <;> simp [map_invOf_ofNat]
 
 end Loops
 

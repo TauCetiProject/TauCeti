@@ -55,6 +55,7 @@ how a strict inequality between two ratios is separated by a rational number.
   multiple of such a linear combination, read in `ℝ≥0∞`.
 * `ENNReal.add_le_add_one_mul`: if `k ≠ 0`, `A` is at most the share `1 / (k + 1)` of a finite
   `A + B`, and `B ≤ k P`, then `A + B ≤ (k + 1) P`.
+* `ENNReal.ofReal_mul_div_le_of_le`: a comparison of real scaled ratios transfers to `ℝ≥0∞`.
 * `ENNReal.ofReal_mul_add_mul`: `ENNReal.ofReal` distributes over `c * (x + y * z)` for
   nonnegative `x`, `y` and `z`.
 * `ENNReal.ofReal_le_coe_mul_ofReal_iff`: a real bound `a ≤ C b` with `C : ℝ≥0` and `0 ≤ b`,
@@ -315,6 +316,16 @@ theorem mul_ofReal_mul_add_ofReal_mul_le_ofReal {k A B : ℝ≥0∞} {c₁ c₂ 
   rw [← toReal_ofReal_mul_add_ofReal_mul hA hB hc₁ hc₂, ← toReal_mul] at h
   exact (le_ofReal_iff_toReal_le (mul_ne_top hk (add_ne_top.2
     ⟨mul_ne_top ofReal_ne_top hA, mul_ne_top ofReal_ne_top hB⟩)) (toReal_nonneg.trans h)).2 h
+
+/-- A real inequality between two scaled ratios gives the extended nonnegative real inequality
+when the scales are nonnegative and the denominators are positive. -/
+theorem ofReal_mul_div_le_of_le {a b c d p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
+    (hc : 0 < c) (hd : 0 < d) (h : p * a / c ≤ q * b / d) :
+    ENNReal.ofReal p * ENNReal.ofReal a / ENNReal.ofReal c ≤
+      ENNReal.ofReal q * ENNReal.ofReal b / ENNReal.ofReal d := by
+  rw [← ENNReal.ofReal_mul hp, ← ENNReal.ofReal_mul hq, ← ENNReal.ofReal_div_of_pos hc,
+    ← ENNReal.ofReal_div_of_pos hd]
+  exact ENNReal.ofReal_le_ofReal h
 
 /-- Distribute `ENNReal.ofReal` over a scaled nonnegative affine combination `c * (x + y * z)`. -/
 theorem ofReal_mul_add_mul {c x y z : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hz : 0 ≤ z) :

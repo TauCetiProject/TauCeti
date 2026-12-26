@@ -39,8 +39,12 @@ variable `k ↦ (k - c) / d` reduces maximal span `d` to maximal span one.
 * `MeasureTheory.Measure.HasMaximalSpan.unique`, `MeasureTheory.Measure.HasMaximalSpan.dvd_sub`
   and `MeasureTheory.Measure.HasMaximalSpan.of_dvd_sub`: the span is unique, and the coset
   representative is unique modulo the span.
+* `MeasureTheory.Measure.HasMaximalSpan.map_add_const`: translating the measure translates the
+  coset and keeps the span.
 * `MeasureTheory.Measure.hasMaximalSpan_iff_closure_sub_eq_zmultiples`: `μ` has maximal span `d`
   on `c + dℤ` if and only if its atoms lie in `c + dℤ` and their differences generate `dℤ`.
+* `hasMaximalSpan_of_measure_singleton_ne_zero_of_measure_singleton_add_ne_zero`: a measure
+  carried by `c + dℤ` with atoms at `k` and `k + d` has maximal span `d`.
 * `MeasureTheory.Measure.not_hasMaximalSpan_dirac`: a point mass has no maximal span.
 * `MeasureTheory.Measure.HasMaximalSpan.variance_pos`: an integer random variable whose law has a
   maximal span and which has a finite second moment has positive variance.
@@ -139,6 +143,16 @@ theorem HasMaximalSpan.of_dvd_sub (hμ : μ.HasMaximalSpan c d) (h : (d : ℤ) �
   simp only [Set.mem_ofPred_eq] at hk ⊢
   exact fun hkc ↦ hk (by simpa using _root_.dvd_sub hkc h)
 
+/-- Translating a measure of maximal span `d` on `c + dℤ` by `a` gives one of maximal span `d` on
+`c + a + dℤ`. -/
+theorem HasMaximalSpan.map_add_const (hμ : μ.HasMaximalSpan c d) (a : ℤ) :
+    (μ.map (· + a)).HasMaximalSpan (c + a) d := by
+  refine hasMaximalSpan_iff.2 ⟨hμ.pos, ?_, fun b h hh ↦ ?_⟩
+  · rw [map_apply .of_discrete .of_discrete]
+    simpa using ae_iff.1 hμ.ae_dvd_sub
+  · rw [map_apply .of_discrete .of_discrete]
+    simpa [sub_sub_eq_add_sub] using (hasMaximalSpan_iff.1 hμ).2.2 (b - a) h hh
+
 /-- A measure on `ℤ` has maximal span `d` on `c + dℤ` if and only if `d ≥ 1`, every atom of `μ`
 lies in `c + dℤ`, and the differences `k - l` of atoms of `μ` generate the subgroup `dℤ`: the span
 `d` is the greatest common divisor of the differences of points of the support. -/
@@ -201,6 +215,17 @@ theorem HasMaximalSpan.variance_pos {Ω : Type*} [MeasurableSpace Ω] {P : Measu
   filter_upwards [hae] with ω hω
   have hX₀ : X ω = X ω₀ := by exact_mod_cast hω.trans hω₀.symm
   simp [hX₀]
+
+/-- A measure carried by `c + dℤ`, with atoms at two points `k` and `k + d` at distance `d ≥ 1`, has
+maximal span `d` on `c + dℤ`. -/
+theorem hasMaximalSpan_of_measure_singleton_ne_zero_of_measure_singleton_add_ne_zero {k : ℤ}
+    (hd : 0 < d) (hdvd : ∀ᵐ j ∂μ, (d : ℤ) ∣ j - c) (hk : μ {k} ≠ 0) (hkd : μ {k + d} ≠ 0) :
+    μ.HasMaximalSpan c d := by
+  rw [hasMaximalSpan_iff_exists_measure_singleton_ne_zero]
+  refine ⟨hd, ae_iff_of_countable.1 hdvd, fun b h hh ↦ ?_⟩
+  by_contra! H
+  have : (h : ℤ) ∣ d := by simpa using dvd_sub (H _ hkd) (H k hk)
+  exact hh.not_ge (Nat.le_of_dvd hd (Int.natCast_dvd_natCast.1 this))
 
 /-- The Bernoulli law `Ber(x, y, p)` on `ℤ` with `x ≠ y` and `0 < p < 1` has maximal span
 `|x - y|`, carried by `x + |x - y| ℤ`. -/
