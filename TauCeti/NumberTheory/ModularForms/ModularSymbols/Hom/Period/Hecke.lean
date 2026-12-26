@@ -248,7 +248,7 @@ theorem rawPeriodSymbol_heckeTCuspNat (p : ℕ) [hp : Fact p.Prime] (hk : k = w 
     rawPeriodSymbol (heckeTCuspNat k p f) hk =
       heckeTGamma1 (vkSigma0Rep ℂ N w) p (rawPeriodSymbol f hk) := by
   by_cases hpN : p.Coprime N
-  · rw [heckeTCuspNat_eq_heckeSlashCuspFormEnd, heckeTGamma1_eq_slashSum hpN]
+  · rw [heckeTCuspNat_eq_heckeSlashCuspFormEnd, heckeTGamma1_eq_slashSum_of_coprime hpN]
     exact rawPeriodSymbol_heckeSlashCuspFormEnd _ _
       (doubleCoset_out_diagCosetGamma1_eq_doubleCoset_natDiagGL.trans
         (Sigma0.doubleCoset_natDiagGL_Gamma1_eq_iUnion_twistScale_upperTri hp.out hpN))

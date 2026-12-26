@@ -55,9 +55,9 @@ divide `N` (`HeckeRing.GL2.conj_natDiagGL_mem_doubleCoset_of_isCoprime`).
 
 * `TauCeti.ModularSymbol.coe_diamondSymb_eq_slash`: the diamond operator `⟨d⟩` is the slash by
   any lift of `d` to `Γ₀(N)`.
-* `TauCeti.ModularSymbol.heckeTGamma1_eq_slashSum`: for a prime `p ∤ N`, `T_p` is the sum of the
-  slashes over `σ_p diag(p, 1)` (`HeckeRing.GL2.Sigma0.twistScale`) and the `!![1, b; 0, p]`,
-  which name the right cosets of `Γ₁(N) diag(1, p) Γ₁(N)` without repetition
+* `TauCeti.ModularSymbol.heckeTGamma1_eq_slashSum_of_coprime`: for a prime `p ∤ N`, `T_p` is the
+  sum of the slashes over `σ_p diag(p, 1)` (`HeckeRing.GL2.Sigma0.twistScale`) and the
+  `!![1, b; 0, p]`, which name the right cosets of `Γ₁(N) diag(1, p) Γ₁(N)` without repetition
   (`HeckeRing.GL2.Sigma0.doubleCoset_natDiagGL_Gamma1_eq_iUnion_twistScale_upperTri`,
   `HeckeRing.GL2.Sigma0.op_toGL_elim_twistScale_upperTri_smul_injective`).
 * `TauCeti.ModularSymbol.heckeTGamma1_mem_symb`, `TauCeti.ModularSymbol.heckeU_mem_symb_gamma1`:
@@ -160,7 +160,7 @@ theorem heckeU_mem_symb_gamma1 (hact : IsSlashExtension act ρ) {q : ℕ} (hq : 
 
 /-- `T_p` at a prime `p ∤ N` is the sum of the slashes over the `p + 1` right-coset
 representatives `HeckeRing.GL2.primeRep` of `Γ₁(N) diag(1, p) Γ₁(N)`. -/
-theorem heckeTGamma1_eq_slashSum {p : ℕ} [hp : Fact p.Prime] (hpN : p.Coprime N) :
+theorem heckeTGamma1_eq_slashSum_of_coprime {p : ℕ} [hp : Fact p.Prime] (hpN : p.Coprime N) :
     heckeTGamma1 act p = slashSum act fun i : Option (Fin p) ↦
       i.elim (Sigma0.twistScale N p hp.out.pos hpN) (Sigma0.upperTri N p) := by
   rw [heckeTGamma1, dite_eq_left hpN, heckeU_def, slashSum_def, slashSum_def, Fintype.sum_option]
@@ -172,7 +172,7 @@ theorem heckeTGamma1_mem_symb [NeZero N] (hact : IsSlashExtension act ρ) {p : �
     (hφ : φ ∈ symb (ρ.comp (Subgroup.inclusion (Gamma1_le_Gamma0 N)))) :
     heckeTGamma1 act p φ ∈ symb (ρ.comp (Subgroup.inclusion (Gamma1_le_Gamma0 N))) := by
   by_cases hpN : p.Coprime N
-  · rw [heckeTGamma1_eq_slashSum hpN]
+  · rw [heckeTGamma1_eq_slashSum_of_coprime hpN]
     exact slashSum_mem_symb (hact.comp_inclusion _) (Gamma1_le_Gamma0 N)
       (Sigma0.doubleCoset_natDiagGL_Gamma1_eq_iUnion_twistScale_upperTri hp.out hpN)
       (Sigma0.op_toGL_elim_twistScale_upperTri_smul_injective hp.out hpN) hφ
@@ -291,7 +291,7 @@ theorem commute_diamondSymb_heckeTGamma1Symb [NeZero N] (hact : IsSlashExtension
   refine LinearMap.ext fun φ ↦ Subtype.ext ?_
   simp only [mul_apply_eq_comp, coe_heckeTGamma1Symb_apply, coe_diamondSymb_eq_slash hact g hg]
   by_cases hpN : p.Coprime N
-  · rw [heckeTGamma1_eq_slashSum hpN]
+  · rw [heckeTGamma1_eq_slashSum_of_coprime hpN]
     -- Conjugation by `g` fixes the double coset `Γ₁(N) diag(1, p) Γ₁(N)`.
     have hcg := conj_natDiagGL_mem_doubleCoset_of_prime hp.out ((Gamma0 N).inv_mem g.property)
     rw [map_inv, inv_inv] at hcg
