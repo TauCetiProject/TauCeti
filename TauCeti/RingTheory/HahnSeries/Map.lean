@@ -151,8 +151,8 @@ theorem order_map_of_injective [Zero Γ] (x : R⟦Γ⟧) {g : F} (hg : Function.
     (x.map g).order = x.order :=
   order_map_eq x fun _ ↦ (map_eq_zero_iff g hg).mp
 
-/-- A Hahn series whose coefficients are in the range of a coefficient map lifts along it to a series
-with the same support. -/
+/-- A Hahn series whose coefficients are in the range of a coefficient map lifts along it to a
+series with the same support. -/
 theorem exists_map_eq_and_support_eq {f : F} {x : S⟦Γ⟧} (h : ∀ g, x.coeff g ∈ Set.range f) :
     ∃ y : R⟦Γ⟧, y.map f = x ∧ y.support = x.support := by
   classical
