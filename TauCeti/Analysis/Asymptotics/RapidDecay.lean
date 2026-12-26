@@ -25,12 +25,13 @@ an element of the smooth noncommutative torus (`TauCeti.SmoothNoncommutativeToru
 
 ## Main results
 
-* `TauCeti.HasRapidDecay.of_norm_le_mul`: for a nonnegative height, a function bounded by a
-  function of rapid decay times a function of moderate growth has rapid decay.
-* `TauCeti.HasRapidDecay.exists_rpow_mul_norm_le`: for a nonnegative height, the products with
-  nonnegative real powers of the height are bounded as well.
-* `TauCeti.HasRapidDecay.comp`: composition with a map along which the height is polynomially
-  bounded. The case of the identity is a change of the height.
+* `TauCeti.HasRapidDecay.of_norm_le_mul`: a function bounded by a function of rapid decay times a
+  function of moderate growth has rapid decay.
+* `TauCeti.HasRapidDecay.exists_rpow_mul_norm_le`: the products with nonnegative real powers of the
+  absolute value of the height are bounded as well.
+* `TauCeti.HasRapidDecay.comp`: if `f` has rapid decay with respect to `H`, then `f ∘ φ` has rapid
+  decay with respect to every height `F` that is polynomially bounded by `H ∘ φ`. The case of the
+  identity `φ` is a change of the height.
 * `TauCeti.HasRapidDecay.of_hasCompactSupport`: continuous functions with compact support have rapid
   decay if the height is nonnegative and bounded on compact sets.
 * `TauCeti.HasRapidDecay.tendsto_zero`: a function of rapid decay tends to zero along every filter
@@ -96,53 +97,58 @@ theorem hasRapidDecay_zero : HasRapidDecay H (0 : X → V) :=
 
 namespace HasRapidDecay
 
-/-- For a nonnegative height, rapid decay bounds the products with all nonnegative real powers of
-the height. -/
-theorem exists_rpow_mul_norm_le (hf : HasRapidDecay H f) (hH : ∀ x, 0 ≤ H x) {s : ℝ} (hs : 0 ≤ s) :
-    ∃ C : ℝ, ∀ x, H x ^ s * ‖f x‖ ≤ C := by
+/-- Rapid decay bounds the products with all nonnegative real powers of the absolute value of the
+height. -/
+theorem exists_rpow_mul_norm_le (hf : HasRapidDecay H f) {s : ℝ} (hs : 0 ≤ s) :
+    ∃ C : ℝ, ∀ x, |H x| ^ s * ‖f x‖ ≤ C := by
   obtain ⟨C, hC⟩ := hf 0
-  obtain ⟨D, hD⟩ := hf ⌈s⌉₊
+  obtain ⟨D, hD⟩ := hf (2 * ⌈s⌉₊)
   refine ⟨C + D, fun x ↦ ?_⟩
-  -- The power `H x ^ s` is at most `1` or at most `H x ^ ⌈s⌉₊`.
-  have hpow : H x ^ s ≤ H x ^ 0 + H x ^ ⌈s⌉₊ := by
-    rcases le_total (H x) 1 with h1 | h1
-    · rw [pow_zero]
-      exact (Real.rpow_le_one (hH x) h1 hs).trans (le_add_of_nonneg_right (pow_nonneg (hH x) _))
-    · rw [← Real.rpow_natCast _ ⌈s⌉₊]
-      exact (Real.rpow_le_rpow_of_exponent_le h1 (Nat.le_ceil s)).trans
-        (le_add_of_nonneg_left (by positivity))
+  -- The power `|H x| ^ s` is at most `1` or at most the even power `H x ^ (2 * ⌈s⌉₊)`.
+  have hpow : |H x| ^ s ≤ H x ^ 0 + H x ^ (2 * ⌈s⌉₊) := by
+    rw [← (even_two_mul ⌈s⌉₊).pow_abs, pow_zero]
+    rcases le_total |H x| 1 with h1 | h1
+    · exact (Real.rpow_le_one (abs_nonneg _) h1 hs).trans (le_add_of_nonneg_right (by positivity))
+    · rw [← Real.rpow_natCast _ (2 * ⌈s⌉₊)]
+      refine (Real.rpow_le_rpow_of_exponent_le h1 ((Nat.le_ceil s).trans ?_)).trans
+        (le_add_of_nonneg_left zero_le_one)
+      exact_mod_cast Nat.le_mul_of_pos_left _ two_pos
   exact (mul_le_mul_of_nonneg_right hpow (norm_nonneg _)).trans
     (by rw [add_mul]; exact add_le_add (hC x) (hD x))
 
-/-- **Composition.** If a function `F` has moderate growth with respect to the nonnegative height
-`H ∘ φ`, then `f ∘ φ` has rapid decay with respect to `F` for every `f` of rapid decay with respect
-to `H`. The case of the identity `φ` is a change of the height. -/
-theorem comp (hf : HasRapidDecay H f) (hH : ∀ x, 0 ≤ H x) {φ : Y → X}
-    (hφ : HasModerateGrowth (H ∘ φ) F) : HasRapidDecay F (f ∘ φ) := fun r ↦ by
+/-- **Composition.** If a function `F` has moderate growth with respect to the height `H ∘ φ`, then
+`f ∘ φ` has rapid decay with respect to `F` for every `f` of rapid decay with respect to `H`. The
+case of the identity `φ` is a change of the height. -/
+theorem comp (hf : HasRapidDecay H f) {φ : Y → X} (hφ : HasModerateGrowth (H ∘ φ) F) :
+    HasRapidDecay F (f ∘ φ) := fun r ↦ by
   obtain ⟨n, hn, C, hC, h⟩ := hasModerateGrowth_iff.1 hφ
-  obtain ⟨D, hD⟩ := hf.exists_rpow_mul_norm_le hH (mul_nonneg hn r.cast_nonneg)
+  obtain ⟨D, hD⟩ := hf.exists_rpow_mul_norm_le (mul_nonneg hn r.cast_nonneg)
   refine ⟨C ^ r * D, fun y ↦ ?_⟩
-  calc F y ^ r * ‖f (φ y)‖ ≤ (C * H (φ y) ^ n) ^ r * ‖f (φ y)‖ := by
+  have hF : |F y| ≤ C * |H (φ y)| ^ n := (h y).trans <|
+    mul_le_mul_of_nonneg_left ((le_abs_self _).trans (Real.abs_rpow_le_abs_rpow _ _)) hC
+  calc F y ^ r * ‖f (φ y)‖ ≤ (C * |H (φ y)| ^ n) ^ r * ‖f (φ y)‖ := by
         refine mul_le_mul_of_nonneg_right ((le_abs_self _).trans ?_) (norm_nonneg _)
         rw [abs_pow]
-        exact pow_le_pow_left₀ (abs_nonneg _) (h y) r
-    _ = C ^ r * (H (φ y) ^ (n * r) * ‖f (φ y)‖) := by
-        rw [mul_pow, Real.rpow_mul_natCast (hH _), mul_assoc]
+        exact pow_le_pow_left₀ (abs_nonneg _) hF r
+    _ = C ^ r * (|H (φ y)| ^ (n * r) * ‖f (φ y)‖) := by
+        rw [mul_pow, Real.rpow_mul_natCast (abs_nonneg _), mul_assoc]
     _ ≤ C ^ r * D := mul_le_mul_of_nonneg_left (hD _) (pow_nonneg hC r)
 
-/-- **Products.** For a nonnegative height, a function bounded in norm by the product of a function
-of rapid decay and a function of moderate growth has rapid decay. -/
-theorem of_norm_le_mul [Norm W] [Norm U] {a : X → W} {u : X → U} (hf : HasRapidDecay H f)
-    (ha : HasModerateGrowth H a) (hH : ∀ x, 0 ≤ H x) (h : ∀ x, ‖u x‖ ≤ ‖f x‖ * ‖a x‖) :
+/-- **Products.** A function bounded in norm by the product of a function of rapid decay and a
+function of moderate growth has rapid decay. -/
+theorem of_norm_le_mul [Norm W] [SeminormedAddGroup U] {a : X → W} {u : X → U}
+    (hf : HasRapidDecay H f) (ha : HasModerateGrowth H a) (h : ∀ x, ‖u x‖ ≤ ‖f x‖ * ‖a x‖) :
     HasRapidDecay H u := fun r ↦ by
   obtain ⟨n, hn, A, hA, hAx⟩ := hasModerateGrowth_iff.1 ha
-  obtain ⟨D, hD⟩ := hf.exists_rpow_mul_norm_le hH (add_nonneg r.cast_nonneg hn)
+  obtain ⟨D, hD⟩ := hf.exists_rpow_mul_norm_le (add_nonneg r.cast_nonneg hn)
   refine ⟨A * D, fun x ↦ ?_⟩
-  calc H x ^ r * ‖u x‖ ≤ H x ^ r * (‖f x‖ * (A * H x ^ n)) :=
-        mul_le_mul_of_nonneg_left
-          ((h x).trans (mul_le_mul_of_nonneg_left (hAx x) (norm_nonneg _))) (pow_nonneg (hH x) r)
-    _ = A * (H x ^ (r + n) * ‖f x‖) := by
-        rw [Real.rpow_add_of_nonneg (hH x) r.cast_nonneg hn, Real.rpow_natCast]; ring
+  have hu : ‖u x‖ ≤ ‖f x‖ * (A * |H x| ^ n) := (h x).trans <|
+    mul_le_mul_of_nonneg_left ((hAx x).trans <| mul_le_mul_of_nonneg_left
+      ((le_abs_self _).trans (Real.abs_rpow_le_abs_rpow _ _)) hA) (norm_nonneg _)
+  calc H x ^ r * ‖u x‖ ≤ |H x| ^ r * (‖f x‖ * (A * |H x| ^ n)) :=
+        mul_le_mul ((le_abs_self _).trans (abs_pow _ _).le) hu (norm_nonneg _) (by positivity)
+    _ = A * (|H x| ^ (r + n) * ‖f x‖) := by
+        rw [Real.rpow_add_of_nonneg (abs_nonneg _) r.cast_nonneg hn, Real.rpow_natCast]; ring
     _ ≤ A * D := mul_le_mul_of_nonneg_left (hD x) hA
 
 /-- Sums of functions of rapid decay have rapid decay. -/
@@ -180,17 +186,14 @@ section SMul
 
 variable {R : Type*} [SeminormedAddGroup R] [SMulZeroClass R V] [IsBoundedSMul R V] {a : X → R}
 
-/-- A scalar function of rapid decay times a function of moderate growth has rapid decay, for a
-nonnegative height. -/
-theorem smul (ha : HasRapidDecay H a) (hf : HasModerateGrowth H f) (hH : ∀ x, 0 ≤ H x) :
-    HasRapidDecay H (a • f) :=
-  ha.of_norm_le_mul hf hH fun x ↦ norm_smul_le (a x) (f x)
+/-- A scalar function of rapid decay times a function of moderate growth has rapid decay. -/
+theorem smul (ha : HasRapidDecay H a) (hf : HasModerateGrowth H f) : HasRapidDecay H (a • f) :=
+  ha.of_norm_le_mul hf fun x ↦ norm_smul_le (a x) (f x)
 
-/-- A scalar function of moderate growth times a function of rapid decay has rapid decay, for a
-nonnegative height. -/
+/-- A scalar function of moderate growth times a function of rapid decay has rapid decay. -/
 theorem _root_.TauCeti.HasModerateGrowth.smul_hasRapidDecay (ha : HasModerateGrowth H a)
-    (hf : HasRapidDecay H f) (hH : ∀ x, 0 ≤ H x) : HasRapidDecay H (a • f) :=
-  hf.of_norm_le_mul ha hH fun x ↦ (norm_smul_le (a x) (f x)).trans_eq (mul_comm _ _)
+    (hf : HasRapidDecay H f) : HasRapidDecay H (a • f) :=
+  hf.of_norm_le_mul ha fun x ↦ (norm_smul_le (a x) (f x)).trans_eq (mul_comm _ _)
 
 /-- Scalar multiples of functions of rapid decay have rapid decay. -/
 theorem const_smul (hf : HasRapidDecay H f) (c : R) : HasRapidDecay H (c • f) := fun r ↦ by
@@ -218,17 +221,15 @@ section Mul
 
 variable {R : Type*} [NonUnitalSeminormedRing R] {a b : X → R}
 
-/-- A function of rapid decay times a function of moderate growth has rapid decay, for a
-nonnegative height. -/
-theorem HasRapidDecay.mul (ha : HasRapidDecay H a) (hb : HasModerateGrowth H b)
-    (hH : ∀ x, 0 ≤ H x) : HasRapidDecay H (a * b) :=
-  ha.of_norm_le_mul hb hH fun x ↦ norm_mul_le (a x) (b x)
+/-- A function of rapid decay times a function of moderate growth has rapid decay. -/
+theorem HasRapidDecay.mul (ha : HasRapidDecay H a) (hb : HasModerateGrowth H b) :
+    HasRapidDecay H (a * b) :=
+  ha.of_norm_le_mul hb fun x ↦ norm_mul_le (a x) (b x)
 
-/-- A function of moderate growth times a function of rapid decay has rapid decay, for a
-nonnegative height. -/
-theorem HasModerateGrowth.mul_hasRapidDecay (ha : HasModerateGrowth H a) (hb : HasRapidDecay H b)
-    (hH : ∀ x, 0 ≤ H x) : HasRapidDecay H (a * b) :=
-  hb.of_norm_le_mul ha hH fun x ↦ (norm_mul_le (a x) (b x)).trans_eq (mul_comm _ _)
+/-- A function of moderate growth times a function of rapid decay has rapid decay. -/
+theorem HasModerateGrowth.mul_hasRapidDecay (ha : HasModerateGrowth H a) (hb : HasRapidDecay H b) :
+    HasRapidDecay H (a * b) :=
+  hb.of_norm_le_mul ha fun x ↦ (norm_mul_le (a x) (b x)).trans_eq (mul_comm _ _)
 
 end Mul
 

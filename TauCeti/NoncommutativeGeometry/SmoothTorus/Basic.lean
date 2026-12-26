@@ -154,9 +154,13 @@ theorem summable_inv_weight_sq : Summable fun x : ℤ × ℤ ↦ (weight x ^ 2)�
 def IsRapidDecay (a : ℤ × ℤ → ℂ) : Prop :=
   HasRapidDecay weight a
 
+/-- Rapid decrease on `ℤ × ℤ` is rapid decay for the height `weight`. -/
+theorem isRapidDecay_def {a : ℤ × ℤ → ℂ} : IsRapidDecay a ↔ HasRapidDecay weight a :=
+  Iff.rfl
+
 theorem isRapidDecay_iff {a : ℤ × ℤ → ℂ} :
     IsRapidDecay a ↔ ∀ k : ℕ, ∃ C, ∀ x, ‖a x‖ * weight x ^ k ≤ C := by
-  simp only [IsRapidDecay, hasRapidDecay_iff, mul_comm]
+  simp only [isRapidDecay_def, hasRapidDecay_iff, mul_comm]
 
 namespace IsRapidDecay
 
@@ -186,7 +190,6 @@ decreasing function. -/
 theorem mul_left_of_norm_le {f : ℤ × ℤ → ℂ} {C : ℝ} {n : ℕ}
     (hf : ∀ x, ‖f x‖ ≤ C * weight x ^ n) (ha : IsRapidDecay a) : IsRapidDecay (f * a) :=
   ((HasModerateGrowth.iff_nat one_le_weight).2 ⟨C, n, hf⟩).mul_hasRapidDecay ha
-    fun x ↦ (weight_pos x).le
 
 /-- A rapidly decreasing function remains summable after multiplication by any power of the
 weight. -/
