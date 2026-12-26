@@ -51,8 +51,9 @@ Unlike in the source, `M` and the monoid of the base prism need not be integral,
 * `TauCeti.Prism.IsOrientable.exists_prelogPrism_isEnvelope`: over an orientable prelog prism.
 * `TauCeti.PrelogPrism.IsEnvelope.lift`, `TauCeti.PrelogPrism.IsEnvelope.eq_lift`: the universal
   property for maps of prelog prisms, if `p ∈ J + φ(J) B`.
-* `TauCeti.PrelogPrism.IsEnvelope.exists_comp_eq_id`: two envelopes have isomorphic `δ_log`-rings;
-  they are isomorphic if `p ∈ J + φ(J) B` (`TauCeti.PrelogPrism.IsEnvelope.exists_hom_comp_eq_id`).
+* `TauCeti.PrelogPrism.IsEnvelope.exists_comp_eq_id`: two envelopes, each universal in the maximum
+  of their ring universes and in that of their monoid universes, have isomorphic `δ_log`-rings; they
+  are isomorphic if `p ∈ J + φ(J) B` (`TauCeti.PrelogPrism.IsEnvelope.exists_hom_comp_eq_id`).
 
 ## References
 
@@ -120,9 +121,8 @@ variable {f : D.Hom Q.toDeltaLogStructure}
 
 /-- If `h : M →* N` is surjective, so is the exact homomorphism `k : L →* N`. -/
 theorem surjective (hf : IsExactOver h π β Q f k) (hh : Function.Surjective h) :
-    Function.Surjective k := by
-  rw [← hf.comp_monoidHom, MonoidHom.coe_comp] at hh
-  exact hh.of_comp
+    Function.Surjective k :=
+  .of_comp (g := f.monoidHom) (by rwa [← MonoidHom.coe_comp, hf.comp_monoidHom])
 
 /-- A map that is exact over `(R, N)` is a map of `δ_log`-triples `(B, ker π, M) → (C, K, L)`. -/
 theorem map_ker_le (hf : IsExactOver h π β Q f k) : (RingHom.ker π).map f.ringHom ≤ Q.ideal := by
@@ -138,9 +138,8 @@ theorem ideal_eq_map (hf : IsExactOver h π β Q f k)
     Q.ideal = (RingHom.ker π).map f.ringHom :=
   (Prism.map_eq_ideal_of_natCast_mem_sup hJ Q.toPrism ⟨f.map_delta⟩ hf.map_ker_le).symm
 
-/-- Exactness over `(R₁, N)` gives exactness over `(R, N)` after composition with a morphism of
-`δ_log`-rings `j : (B, M) → (B₁, M₁)` lying over a map of prelog rings `(R, N) → (R₁, N)` that is
-the identity on `N`. -/
+/-- Exactness over `(R₁, N)` gives exactness over `(R, N)` after composition with a morphism
+`j : (B, M) → (B₁, M₁)` over a map of prelog rings `(R, N) → (R₁, N)`, the identity on `N`. -/
 theorem comp {g : D₁.Hom Q.toDeltaLogStructure} (hg : IsExactOver h₁ π₁ β₁ Q g k) (j : D.Hom D₁)
     (hj : h₁.comp j.monoidHom = h) {σ : R →+* R₁} (hσ : σ.comp π = π₁.comp j.ringHom)
     (hβ : ∀ n, σ (β n) = β₁ n) : IsExactOver h π β Q (g.comp j) k where
@@ -238,11 +237,11 @@ theorem lift_monoidHom_comp : (hQ.lift hJ hf).monoidHom.comp ι.monoidHom = f.mo
   rw [← DeltaLogStructure.Hom.comp_monoidHom, lift_comp]
 
 @[simp]
-theorem lift_ringHom_apply (b : B) : (hQ.lift hJ hf).ringHom (ι.ringHom b) = f.ringHom b :=
+theorem lift_ringHom_comp_apply (b : B) : (hQ.lift hJ hf).ringHom (ι.ringHom b) = f.ringHom b :=
   congr($(hQ.lift_ringHom_comp hJ hf) b)
 
 @[simp]
-theorem lift_monoidHom_apply (m : M) :
+theorem lift_monoidHom_comp_apply (m : M) :
     (hQ.lift hJ hf).monoidHom (ι.monoidHom m) = f.monoidHom m :=
   congr($(hQ.lift_monoidHom_comp hJ hf) m)
 
@@ -315,8 +314,7 @@ theorem comp_toMap {C₀ : Type*} [CommRing C₀] [DeltaRing p C₀] [Algebra B 
     (hρ₀ : ρ₀.comp π = (Ideal.Quotient.mk P₀.ideal).comp (algebraMap B C₀))
     (hπ : Function.Surjective π)
     (hJ : (p : B) ∈ RingHom.ker π ⊔ (RingHom.ker π).map (frobenius p B)) :
-    IsEnvelope.{w, w'} h π β Q
-      (ι.comp (D.toMap (algebraMap B C₀) hP.isDeltaMap.map_delta)) k := by
+    IsEnvelope.{w, w'} h π β Q (ι.comp (D.toMap (algebraMap B C₀) hP.isDeltaMap.map_delta)) k := by
   refine hQ.comp _ (σ := ρ₀) (by simp) (by simp [hρ₀]) (fun _ ↦ by simp) fun S f k' hf ↦ ?_
   have hfd : IsDeltaMap p f.ringHom := ⟨f.map_delta⟩
   let g := hP.lift (R := S.toPrism) hJ f.ringHom hfd hf.map_ker_le
@@ -337,8 +335,8 @@ theorem comp_toMap {C₀ : Type*} [CommRing C₀] [DeltaRing p C₀] [Algebra B 
 
 end IsEnvelope
 
-variable {B : Type u} {M : Type v} {R : Type*} [CommRing B] [DeltaRing p B] [CommMonoid M]
-  [CommRing R] {α : M →* B} {D : DeltaLogStructure p α} {h : M →* N} {π : B →+* R} {β : N →* R}
+variable {B : Type u} {M : Type v} [CommRing B] [DeltaRing p B] [CommMonoid M] {α : M →* B}
+  {D : DeltaLogStructure p α} {h : M →* N} {π : B →+* R}
 
 /-- **The envelope of an exact surjection** (Koshikawa, Proposition 3.6). Let
 `(π, h) : (B, M) → (R, N)` be a map of prelog rings with `M` integral, `π` surjective and `h` exact.
@@ -351,6 +349,7 @@ theorem isEnvelope_of_isExact [IsCancelMul M] [Algebra B C] {Q : Prism p C}
       (⟨D.map (algebraMap B C) hQ.isDeltaMap.map_delta, Q⟩ : PrelogPrism p _)
       (D.toMap (algebraMap B C) hQ.isDeltaMap.map_delta) h where
   toIsExactOver := by
+    let : CommRing R := π.commSemiringToCommRing
     have hρ := π.liftOfSurjective_comp hπ ⟨(Ideal.Quotient.mk Q.ideal).comp (algebraMap B C), by
       rw [← RingHom.comap_ker, Ideal.mk_ker]; exact Ideal.map_le_iff_le_comap.1 hQ.map_le⟩
     exact ⟨inferInstance, hh, by simp, _, hρ.trans (by simp), fun m ↦ by
@@ -415,6 +414,7 @@ theorem exists_isEnvelope [IsCancelMul N] (hπ : Function.Surjective π)
     ∃ (C : Type max u v) (_ : CommRing C) (_ : DeltaRing p C) (L : Type v) (_ : CommMonoid L)
       (γ : L →* C) (Q : PrelogPrism p γ) (ι : D.Hom Q.toDeltaLogStructure) (k : L →* N),
       IsEnvelope.{w, w'} h π β Q ι k := by
+  let : CommRing R := π.commSemiringToCommRing
   -- The prismatic envelope `(C₀, K₀)` of `(B, ker π)`, with the prelog structure `N → C₀/K₀`.
   have hP := Prism.isEnvelope_envelope.{u, w} hd hdJ
   let P₀ := Prism.envelope hd (RingHom.ker π)
