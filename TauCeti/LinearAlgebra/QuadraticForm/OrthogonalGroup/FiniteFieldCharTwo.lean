@@ -10,15 +10,15 @@ public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.GroupTheory.Index
 import TauCeti.Algebra.CharP.Two
-import TauCeti.Data.ZMod.Two
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.QuadraticForm.Arf.FiniteField
 import TauCeti.LinearAlgebra.QuadraticForm.Arf.ZeroCount
 import TauCeti.LinearAlgebra.QuadraticForm.Hyperbolic
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Restrict
+import TauCeti.LinearAlgebra.QuadraticForm.Prod
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.QuadraticForm.Representation
+import TauCeti.LinearAlgebra.QuadraticForm.Witt.Nonsingular
 
 /-!
 # Orders of finite orthogonal groups in characteristic two
@@ -35,10 +35,9 @@ plus its polar orthogonal complement `W`, and
 
 * the stabilizer of `(e, f)` in `O(Q)` is `O(Q|W)`, over any field;
 * there are `(Z - 1) q ^ (dim V - 2)` hyperbolic pairs, where `Z` counts the zeros of `Q`;
-* `O(Q)` acts transitively on hyperbolic pairs: any two complements `W` have the same dimension and
-  Arf invariant, so are isometric by the classification of quadratic forms over finite fields of
-  characteristic two (`TauCeti.QuadraticMap.equivalent_iff_finrank_eq_and_traceArf_eq`), and an
-  isometry of complements extends to `V`.
+* `O(Q)` acts transitively on hyperbolic pairs, over any field: any two complements `W` are
+  isometric (`QuadraticForm.equivalent_restrict_orthogonal_span_pair`), and an isometry of
+  complements extends to `V`.
 
 The induction ends at the anisotropic plane, whose orthogonal group has order `2 (q + 1)`: it acts
 transitively on the `q + 1` vectors of each nonzero norm (by reflections), and the stabilizer of
@@ -49,7 +48,7 @@ such a vector is the identity and the reflection in it.
 * `TauCeti.QuadraticMap.natCard_stabilizer_hyperbolicPair`: the stabilizer of a hyperbolic pair is
   the orthogonal group of its polar orthogonal complement.
 * `TauCeti.QuadraticMap.natCard_hyperbolicPair`: the number of hyperbolic pairs.
-* `TauCeti.QuadraticMap.natCard_orthogonalGroup_eq_mul`: in characteristic two,
+* `TauCeti.QuadraticMap.natCard_orthogonalGroup_eq_mul`: over any finite field,
   `#O(Q) = (Z - 1) q ^ (dim V - 2) #O(Q|W)`.
 * `TauCeti.QuadraticMap.natCard_orthogonalGroup_of_finrank_eq_two_mul_add_two`: the order of
   `O(Q)` in even dimension and characteristic two.
@@ -71,68 +70,51 @@ namespace TauCeti.QuadraticMap
 section HyperbolicPair
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {Q : QuadraticForm K V} {e f : V}
-
-/-- The linear map `(x, w) ↦ x 0 • e + x 1 • f + w` from `K² × W` to `V`. -/
-private noncomputable def splitMap (e f : V) (W : Submodule K V) : (Fin 2 → K) × W →ₗ[K] V :=
-  LinearMap.coprod ((LinearMap.proj 0).smulRight e + (LinearMap.proj 1).smulRight f) W.subtype
-
-private theorem splitMap_apply (W : Submodule K V) (x : Fin 2 → K) (w : W) :
-    splitMap e f W (x, w) = x 0 • e + x 1 • f + w := by
-  simp [splitMap]
-
-private theorem polar_left_of_mem_orthogonal {w : V}
-    (hw : w ∈ LinearMap.BilinForm.orthogonal Q.polarBilin (span K {e, f})) :
-    polar Q e w = 0 ∧ polar Q f w = 0 := by
-  simpa using LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp hw
-
-variable (he : Q e = 0) (hf : Q f = 0) (hef : polar Q e f = 1)
+  (he : Q e = 0) (hf : Q f = 0) (hef : polar Q e f = 1)
 include he hf hef
 
-private theorem apply_splitMap (x : Fin 2 → K)
-    (w : LinearMap.BilinForm.orthogonal Q.polarBilin (span K {e, f})) :
-    Q (splitMap e f _ (x, w)) = x 0 * x 1 + Q w := by
-  obtain ⟨hew, hfw⟩ := polar_left_of_mem_orthogonal w.property
-  rw [splitMap_apply, QuadraticMap.map_add Q,
-    QuadraticForm.apply_smul_add_smul_of_polar_eq_one he hf hef]
-  simp [polar_add_left, polar_smul_left, hew, hfw]
+/-- The span of a hyperbolic pair `e, f` is the `xy`-plane, through `x ↦ x 0 • e + x 1 • f`. -/
+private noncomputable def planeIsometry :
+    (binaryQuadraticForm K 0 0).IsometryEquiv (Q.restrict (span K {e, f})) where
+  toLinearEquiv := LinearEquiv.ofBijective
+    (((LinearMap.proj (R := K) (φ := fun _ : Fin 2 ↦ K) 0).smulRight e +
+      (LinearMap.proj 1).smulRight f).codRestrict (span K {e, f})
+        fun x ↦ mem_span_pair.mpr ⟨x 0, x 1, rfl⟩) <| by
+    refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun ⟨u, hu⟩ ↦ ?_⟩
+    · obtain ⟨h₀, h₁⟩ := LinearIndependent.pair_iff.mp
+        (QuadraticForm.linearIndependent_pair_of_polar_eq_one he hf hef) (x 0) (x 1)
+          (congrArg Subtype.val hx)
+      exact funext fun i ↦ by fin_cases i <;> simp [h₀, h₁]
+    · obtain ⟨a, b, rfl⟩ := mem_span_pair.mp hu
+      exact ⟨![a, b], Subtype.ext (by simp)⟩
+  map_app' x := by
+    -- Expose the value of the coordinate map.
+    change Q (x 0 • e + x 1 • f) = _
+    rw [QuadraticForm.apply_smul_add_smul_of_polar_eq_one he hf hef]
+    simp [binaryQuadraticForm_apply]
+
+private theorem coe_planeIsometry_apply (x : Fin 2 → K) :
+    (planeIsometry he hf hef x : V) = x 0 • e + x 1 • f := rfl
 
 /-- A hyperbolic pair `e, f` splits `Q` as the `xy`-plane plus the polar orthogonal complement `W`
 of `span {e, f}`, through `(x, w) ↦ x 0 • e + x 1 • f + w`. -/
 private noncomputable def splitIsometry :
     ((binaryQuadraticForm K 0 0).prod
       (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin (span K {e, f})))).IsometryEquiv
-        Q where
-  toLinearEquiv := LinearEquiv.ofBijective (splitMap e f _) <| by
-    have hfe : polar Q f e = 1 := by rw [polar_comm, hef]
-    refine ⟨(injective_iff_map_eq_zero _).mpr fun ⟨x, w⟩ h ↦ ?_, fun u ↦ ?_⟩
-    · obtain ⟨hew, hfw⟩ := polar_left_of_mem_orthogonal w.property
-      rw [splitMap_apply] at h
-      have h₁ := congrArg (polar Q e) h
-      have h₂ := congrArg (polar Q f) h
-      simp only [polar_add_right, polar_smul_right, polar_self, polar_zero_right, he, hf, hef,
-        hfe, hew, hfw, smul_zero, smul_eq_mul, mul_zero, mul_one, add_zero, zero_add] at h₁ h₂
-      have hx : x = 0 := funext fun i ↦ by fin_cases i <;> simp [h₁, h₂]
-      subst hx
-      simp only [Pi.zero_apply, zero_smul, zero_add, ZeroMemClass.coe_eq_zero] at h
-      simp [h]
-    · refine ⟨(![polar Q u f, polar Q u e], ⟨u - (polar Q u f • e + polar Q u e • f), ?_⟩), ?_⟩
-      · refine LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mpr ⟨?_, ?_⟩ <;>
-          simp [polar_sub_right, polar_add_right, polar_smul_right, polar_self, he, hf, hef, hfe,
-            polar_comm Q u]
-      · rw [splitMap_apply]
-        simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-        abel
-  map_app' p := (apply_splitMap he hf hef p.1 p.2).trans (by simp [binaryQuadraticForm_apply])
+        Q :=
+  ((planeIsometry he hf hef).prod (IsometryEquiv.refl _)).trans
+    (IsometryEquiv.prodRestrictOrthogonal Q _
+      (QuadraticForm.isCompl_span_pair_orthogonal_of_polar_eq_one he hf hef))
 
 private theorem splitIsometry_apply (x : Fin 2 → K)
     (w : LinearMap.BilinForm.orthogonal Q.polarBilin (span K {e, f})) :
-    splitIsometry he hf hef (x, w) = x 0 • e + x 1 • f + w :=
-  splitMap_apply _ x w
+    splitIsometry he hf hef (x, w) = x 0 • e + x 1 • f + w := by
+  simp [splitIsometry, coe_planeIsometry_apply]
 
 private theorem polar_splitIsometry (x : Fin 2 → K)
     (w : LinearMap.BilinForm.orthogonal Q.polarBilin (span K {e, f})) :
     polar Q e (splitIsometry he hf hef (x, w)) = x 1 := by
-  obtain ⟨hew, -⟩ := polar_left_of_mem_orthogonal w.property
+  have hew : polar Q e w = 0 := (LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp w.property).1
   simp [splitIsometry_apply, polar_add_right, polar_smul_right, polar_self, he, hef, hew]
 
 private theorem splitIsometry_apply_e :
@@ -263,6 +245,16 @@ theorem natCard_stabilizer_hyperbolicPair :
         (LinearMap.BilinForm.orthogonal Q.polarBilin (span K {e, f})))) :=
   Nat.card_congr (stabilizerEquiv he hf hef)
 
+/-- **Witt's transitivity for hyperbolic pairs**: over any field, the orthogonal group acts
+transitively on the hyperbolic pairs of a quadratic space. -/
+private theorem exists_smul_eq {e' f' : V} (he' : Q e' = 0) (hf' : Q f' = 0)
+    (hef' : polar Q e' f' = 1) : ∃ g : orthogonalGroup Q, g • (e, f) = (e', f') := by
+  obtain ⟨ψ⟩ :=
+    QuadraticForm.equivalent_restrict_orthogonal_span_pair he hf hef he' hf' hef'
+  refine ⟨(orthogonalGroupEquivIsometryEquiv Q).symm (extendIsometry he hf hef he' hf' hef' ψ), ?_⟩
+  rw [smul_prod_apply, coe_orthogonalGroupEquivIsometryEquiv_symm, extendIsometry_apply_e,
+    extendIsometry_apply_f]
+
 end Stabilizer
 
 section Count
@@ -270,20 +262,14 @@ section Count
 variable {K V : Type*} [Field K] [Finite K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
   {Q : QuadraticForm K V}
 
-omit [Finite K] [FiniteDimensional K V] in
-/-- A nonzero isotropic vector of a space with nondegenerate polar form has a hyperbolic partner. -/
-private theorem exists_partner (hQ : Q.polarBilin.Nondegenerate) {e : V} (he0 : e ≠ 0)
-    (he : Q e = 0) : ∃ f, Q f = 0 ∧ polar Q e f = 1 :=
-  exists_isotropic_polar_eq_one_of_radical_eq_bot
-    (eq_bot_iff.mpr fun x hx ↦ hQ.1 x fun y ↦ by simp [(mem_radical_iff.mp hx).2]) he0 he
-
 omit [Finite K] in
 /-- A nonzero isotropic vector of a space with nondegenerate polar form has exactly
 `q ^ (dim V - 2)` partners `f` making `e, f` a hyperbolic pair. -/
 theorem natCard_isotropic_polar_eq_one (hQ : Q.polarBilin.Nondegenerate) {e : V} (he0 : e ≠ 0)
     (he : Q e = 0) :
     Nat.card {f : V // Q f = 0 ∧ polar Q e f = 1} = Nat.card K ^ (finrank K V - 2) := by
-  obtain ⟨f, hf, hef⟩ := exists_partner hQ he0 he
+  obtain ⟨f, hf, hef⟩ := exists_isotropic_polar_eq_one_of_radical_eq_bot
+    (nondegenerate_of_nondegenerate_polarBilin hQ).radical_eq_bot he0 he
   rw [← Nat.card_congr (partnerEquiv he hf hef), Module.natCard_eq_pow_finrank (K := K)]
   have := QuadraticForm.finrank_orthogonal_span_pair_add_two Q he hf hef
   congr 1
@@ -317,6 +303,30 @@ theorem natCard_hyperbolicPair (hQ : Q.polarBilin.Nondegenerate) :
   ext v
   simp [and_comm]
 
+/-- **The orthogonal group in terms of a hyperbolic pair.** Over a finite field with `q`
+elements, let `Q` be a quadratic form with nondegenerate polar form on a space of dimension `n`,
+with `Z` zeros, and let `e, f` be a hyperbolic pair with polar orthogonal complement `W`. Then
+`#O(Q) = (Z - 1) q ^ (n - 2) #O(Q|W)`. -/
+theorem natCard_orthogonalGroup_eq_mul (hQ : Q.polarBilin.Nondegenerate) {e f : V}
+    (he : Q e = 0) (hf : Q f = 0) (hef : polar Q e f = 1) :
+    Nat.card (orthogonalGroup Q) =
+      (Nat.card {v : V // Q v = 0} - 1) * Nat.card K ^ (finrank K V - 2) *
+        Nat.card (orthogonalGroup (Q.restrict
+          (LinearMap.BilinForm.orthogonal Q.polarBilin (span K {e, f})))) := by
+  have horbit : MulAction.orbit (orthogonalGroup Q) (e, f) =
+      {p : V × V | Q p.1 = 0 ∧ Q p.2 = 0 ∧ polar Q p.1 p.2 = 1} := by
+    ext ⟨e', f'⟩
+    refine ⟨?_, fun ⟨he', hf', hef'⟩ ↦ exists_smul_eq he hf hef he' hf' hef'⟩
+    rintro ⟨g, hg⟩
+    simp only [smul_prod_apply, Prod.mk.injEq] at hg
+    obtain ⟨rfl, rfl⟩ := hg
+    exact ⟨by rw [map_app_of_mem_orthogonalGroup g.property, he],
+      by rw [map_app_of_mem_orthogonalGroup g.property, hf],
+      by rw [polar_apply_of_mem_orthogonalGroup g.property, hef]⟩
+  rw [← Subgroup.card_mul_index (MulAction.stabilizer (orthogonalGroup Q) (e, f)),
+    MulAction.index_stabilizer, natCard_stabilizer_hyperbolicPair he hf hef, horbit,
+    ← Nat.card_coe_set_eq, Set.coe_ofPred, natCard_hyperbolicPair hQ, mul_comm]
+
 end Count
 
 section CharTwo
@@ -336,46 +346,6 @@ private theorem traceArf_restrict_orthogonal :
       (nondegenerate_polarBilin_restrict_orthogonal he hf hef hQ),
     traceArf_binaryQuadraticForm]
   simp
-
-/-- **Witt's transitivity for hyperbolic pairs**, over a finite field of characteristic two: the
-orthogonal group acts transitively on the hyperbolic pairs of a space with nondegenerate polar
-form. -/
-private theorem exists_smul_eq {e' f' : V} (he' : Q e' = 0) (hf' : Q f' = 0)
-    (hef' : polar Q e' f' = 1) : ∃ g : orthogonalGroup Q, g • (e, f) = (e', f') := by
-  obtain ⟨ψ⟩ := (equivalent_iff_finrank_eq_and_traceArf_eq
-    (nondegenerate_polarBilin_restrict_orthogonal he hf hef hQ)
-    (nondegenerate_polarBilin_restrict_orthogonal he' hf' hef' hQ)).mpr
-      ⟨by have := QuadraticForm.finrank_orthogonal_span_pair_add_two Q he hf hef
-          have := QuadraticForm.finrank_orthogonal_span_pair_add_two Q he' hf' hef'
-          omega,
-        by rw [traceArf_restrict_orthogonal hQ he hf hef,
-          traceArf_restrict_orthogonal hQ he' hf' hef']⟩
-  refine ⟨(orthogonalGroupEquivIsometryEquiv Q).symm (extendIsometry he hf hef he' hf' hef' ψ), ?_⟩
-  rw [smul_prod_apply, coe_orthogonalGroupEquivIsometryEquiv_symm, extendIsometry_apply_e,
-    extendIsometry_apply_f]
-
-/-- **The orthogonal group in terms of a hyperbolic pair.** Over a finite field with `q` elements
-and characteristic two, let `Q` be a quadratic form with nondegenerate polar form on a space of
-dimension `n`, with `Z` zeros, and let `e, f` be a hyperbolic pair with polar orthogonal complement
-`W`. Then `#O(Q) = (Z - 1) q ^ (n - 2) #O(Q|W)`. -/
-theorem natCard_orthogonalGroup_eq_mul :
-    Nat.card (orthogonalGroup Q) =
-      (Nat.card {v : V // Q v = 0} - 1) * Nat.card K ^ (finrank K V - 2) *
-        Nat.card (orthogonalGroup (Q.restrict
-          (LinearMap.BilinForm.orthogonal Q.polarBilin (span K {e, f})))) := by
-  have horbit : MulAction.orbit (orthogonalGroup Q) (e, f) =
-      {p : V × V | Q p.1 = 0 ∧ Q p.2 = 0 ∧ polar Q p.1 p.2 = 1} := by
-    ext ⟨e', f'⟩
-    refine ⟨?_, fun ⟨he', hf', hef'⟩ ↦ exists_smul_eq hQ he hf hef he' hf' hef'⟩
-    rintro ⟨g, hg⟩
-    simp only [smul_prod_apply, Prod.mk.injEq] at hg
-    obtain ⟨rfl, rfl⟩ := hg
-    exact ⟨by rw [map_app_of_mem_orthogonalGroup g.property, he],
-      by rw [map_app_of_mem_orthogonalGroup g.property, hf],
-      by rw [polar_apply_of_mem_orthogonalGroup g.property, hef]⟩
-  rw [← Subgroup.card_mul_index (MulAction.stabilizer (orthogonalGroup Q) (e, f)),
-    MulAction.index_stabilizer, natCard_stabilizer_hyperbolicPair he hf hef, horbit,
-    ← Nat.card_coe_set_eq, Set.coe_ofPred, natCard_hyperbolicPair hQ, mul_comm]
 
 end CharTwo
 
@@ -551,11 +521,6 @@ private theorem natCard_zero_of_finrank_eq_two_mul_add_two (hQ : Q.polarBilin.No
     (by omega)
   rwa [show 2 * (m + 1) - 1 = 2 * m + 1 by omega, show m + 1 - 1 = m by omega] at hZ
 
-omit [Finite K] in
-private theorem neg_one_pow_traceArf_eq (Q : QuadraticForm K V) :
-    (-1 : ℤ) ^ Q.traceArf.val = 1 ∨ (-1 : ℤ) ^ Q.traceArf.val = -1 := by
-  rcases ZMod.eq_zero_or_eq_one Q.traceArf with h | h <;> simp [h, ZMod.val_one]
-
 /-- The orthogonal group of a plane with nondegenerate polar form: `2 (q - ε)` elements. -/
 private theorem natCard_orthogonalGroup_of_finrank_eq_two (hQ : Q.polarBilin.Nondegenerate)
     (hdim : finrank K V = 2) :
@@ -569,7 +534,8 @@ private theorem natCard_orthogonalGroup_of_finrank_eq_two (hQ : Q.polarBilin.Non
   by_cases hiso : ∃ e : V, e ≠ 0 ∧ Q e = 0
   · -- A hyperbolic pair: the complement is zero, and the second zero forces `ε = 1`.
     obtain ⟨e, he0, he⟩ := hiso
-    obtain ⟨f, hf, hef⟩ := exists_partner hQ he0 he
+    obtain ⟨f, hf, hef⟩ := exists_isotropic_polar_eq_one_of_radical_eq_bot
+      (nondegenerate_of_nondegenerate_polarBilin hQ).radical_eq_bot he0 he
     have hW := QuadraticForm.finrank_orthogonal_span_pair_add_two Q he hf hef
     have : Subsingleton (LinearMap.BilinForm.orthogonal Q.polarBilin (span K {e, f})) :=
       Module.finrank_zero_iff (R := K).mp (by omega)
@@ -583,7 +549,7 @@ private theorem natCard_orthogonalGroup_of_finrank_eq_two (hQ : Q.polarBilin.Non
     rw [hdim, hO] at h
     zify [hZ2.le] at h hZ2
     rw [h, hZ]
-    rcases neg_one_pow_traceArf_eq Q with hε | hε <;> rw [hε] at hZ ⊢
+    rcases neg_one_pow_eq_or ℤ Q.traceArf.val with hε | hε <;> rw [hε] at hZ ⊢
     · ring
     · linarith
   · -- An anisotropic plane: `Z = 1` forces `ε = -1`.
@@ -595,7 +561,7 @@ private theorem natCard_orthogonalGroup_of_finrank_eq_two (hQ : Q.polarBilin.Non
         (hQa _ b.property).symm)⟩, ⟨⟨0, map_zero Q⟩⟩⟩
     rw [natCard_orthogonalGroup_of_anisotropic hQ hQa hdim]
     rw [hZ1] at hZ
-    rcases neg_one_pow_traceArf_eq Q with hε | hε <;> rw [hε] at hZ ⊢
+    rcases neg_one_pow_eq_or ℤ Q.traceArf.val with hε | hε <;> rw [hε] at hZ ⊢
     · push_cast at hZ
       linarith
     · push_cast
@@ -631,18 +597,19 @@ theorem natCard_orthogonalGroup_of_finrank_eq_two_mul_add_two (hQ : Q.polarBilin
           (Nat.card K : ℤ) ^ (m + 1) * (Nat.card K : ℤ) ^ (m + 1) * Nat.card K := by ring
       have hq' : (2 : ℤ) ≤ Nat.card K := by exact_mod_cast hq
       rw [hpow]
-      rcases neg_one_pow_traceArf_eq Q with hε | hε <;> rw [hε] <;> nlinarith [hq', hx]
+      rcases neg_one_pow_eq_or ℤ Q.traceArf.val with hε | hε <;> rw [hε] <;> nlinarith [hq', hx]
     have := Finite.one_lt_card_iff_nontrivial.mp hZ2
     obtain ⟨⟨e, he⟩, he0⟩ := exists_ne (⟨0, map_zero Q⟩ : {v : V // Q v = 0})
     have he0 : e ≠ 0 := fun h ↦ he0 (Subtype.ext h)
-    obtain ⟨f, hf, hef⟩ := exists_partner hQ he0 he
+    obtain ⟨f, hf, hef⟩ := exists_isotropic_polar_eq_one_of_radical_eq_bot
+      (nondegenerate_of_nondegenerate_polarBilin hQ).radical_eq_bot he0 he
     have hW := QuadraticForm.finrank_orthogonal_span_pair_add_two Q he hf hef
     have h := natCard_orthogonalGroup_eq_mul hQ he hf hef
     rw [hdim, show 2 * (m + 1) + 2 - 2 = 2 * m + 2 by omega] at h
     zify [hZ2.le] at h
     rw [h, hZ, ih (nondegenerate_polarBilin_restrict_orthogonal he hf hef hQ) (by omega),
       traceArf_restrict_orthogonal hQ he hf hef, Finset.prod_range_succ]
-    rcases neg_one_pow_traceArf_eq Q with hε | hε <;> rw [hε] <;> ring
+    rcases neg_one_pow_eq_or ℤ Q.traceArf.val with hε | hε <;> rw [hε] <;> ring
 
 end Order
 

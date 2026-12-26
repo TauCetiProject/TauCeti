@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Similitude
 import Mathlib.Algebra.CharP.Reduced
 import Mathlib.Algebra.CharP.Two
 import TauCeti.Algebra.CharP.Two
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -89,12 +90,6 @@ Gram matrix, this sees the quadratic map itself and so also covers characteristi
 noncomputable def projSimilitudeGroup (Q : QuadraticMap R (n → R) N) : Subgroup PGL(n, R) :=
   (similitudeToGeneralLinear Q).projectiveImage
 
-private theorem mulVec_mul_scalar (g : GL n R) (u : Rˣ) (v : n → R) :
-    ((g * GeneralLinearGroup.scalar n u : GL n R) : Matrix n n R) *ᵥ v =
-      (u : R) • ((g : Matrix n n R) *ᵥ v) := by
-  rw [Units.val_mul, ← mulVec_mulVec, GeneralLinearGroup.coe_scalar, scalar_apply,
-    diagonal_const_mulVec, mulVec_smul]
-
 variable {Q : QuadraticMap R (n → R) N}
 
 /-- The class of `g` in `PGL(n, R)` stabilizes `Q` up to scalars exactly when `Q (g v) = c • Q v`
@@ -107,8 +102,8 @@ theorem mk_mem_projSimilitudeGroup_iff {g : GL n R} :
   constructor
   · rintro ⟨p, u, rfl⟩
     refine ⟨u * u * (p : ((n → R) ≃ₗ[R] (n → R)) × Rˣ).2, fun v ↦ ?_⟩
-    rw [mulVec_mul_scalar, similitudeToGeneralLinear_mulVec, QuadraticMap.map_smul,
-      similitudeGroup_map_app, smul_smul, Units.val_mul, Units.val_mul]
+    rw [GeneralLinearGroup.coe_mul_scalar, smul_mulVec, similitudeToGeneralLinear_mulVec,
+      QuadraticMap.map_smul, similitudeGroup_map_app, smul_smul, Units.val_mul, Units.val_mul]
   · rintro ⟨c, hc⟩
     refine ⟨⟨(matrixLinearEquiv g, c), mem_similitudeGroup_iff.mpr fun v ↦ ?_⟩, 1, ?_⟩
     · simpa using hc v
@@ -145,17 +140,20 @@ theorem projSimilitudeGroup_eq_projectiveImage_orthogonalToGeneralLinear
     let g' : GL n R := g * GeneralLinearGroup.scalar n u⁻¹
     have hg' : matrixLinearEquiv g' ∈ orthogonalGroup Q :=
       TauCeti.QuadraticMap.mem_orthogonalGroup_iff.mpr fun v ↦ by
-      rw [MulEquiv.trans_apply, TauCeti.matrixGeneralLinearEquiv_apply, mulVec_mul_scalar,
-        QuadraticMap.map_smul, hc, smul_smul, ← Units.val_mul, ← Units.val_mul, ← hu]
+      rw [MulEquiv.trans_apply, TauCeti.matrixGeneralLinearEquiv_apply,
+        GeneralLinearGroup.coe_mul_scalar, smul_mulVec, QuadraticMap.map_smul, hc, smul_smul,
+        ← Units.val_mul, ← Units.val_mul, ← hu]
       simp
     refine ⟨⟨_, hg'⟩, u, ?_⟩
     refine Units.ext (ext_iff_mulVec.mpr fun v ↦ ?_)
-    rw [mulVec_mul_scalar, orthogonalToGeneralLinear_mulVec, Subgroup.coe_mk, MulEquiv.trans_apply,
-      TauCeti.matrixGeneralLinearEquiv_apply, mulVec_mul_scalar, smul_smul, ← Units.val_mul,
-      mul_inv_cancel, Units.val_one, one_smul]
+    rw [GeneralLinearGroup.coe_mul_scalar, smul_mulVec, orthogonalToGeneralLinear_mulVec,
+      Subgroup.coe_mk, MulEquiv.trans_apply, TauCeti.matrixGeneralLinearEquiv_apply,
+      GeneralLinearGroup.coe_mul_scalar, smul_mulVec, smul_smul, ← Units.val_mul, mul_inv_cancel,
+      Units.val_one, one_smul]
   · rintro ⟨o, u, rfl⟩
     refine ⟨u * u, fun v ↦ ?_⟩
-    rw [mulVec_mul_scalar, QuadraticMap.map_smul, orthogonalToGeneralLinear_mulVec,
+    rw [GeneralLinearGroup.coe_mul_scalar, smul_mulVec, QuadraticMap.map_smul,
+      orthogonalToGeneralLinear_mulVec,
       TauCeti.QuadraticMap.map_app_of_mem_orthogonalGroup o.property, Units.val_mul]
 
 end CommRing
