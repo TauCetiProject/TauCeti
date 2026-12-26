@@ -170,8 +170,9 @@ theorem meanReturnTime_ne_zero (κ : Kernel S S) [IsMarkovKernel κ] (x : S) :
     κ.meanReturnTime x ≠ 0 :=
   (κ.meanReturnTime_pos x).ne'
 
-/-- **A transient state has infinite mean return time.** The chain started there fails to return
-with positive probability, and the first return time is infinite on that event. -/
+/-- **A transient state has infinite mean return time.** The paths that never return contain a
+measurable event of positive probability, and the first return time is infinite on that event.
+Measurability of `{x}` is not needed. -/
 theorem IsTransient.meanReturnTime_eq_top (hx : κ.IsTransient x) : κ.meanReturnTime x = ∞ := by
   set μ := markovChainLaw (Measure.dirac x) κ
   set A := {ω : ℕ → S | Function.hittingAfter ω {x} 1 ≠ ⊤}
