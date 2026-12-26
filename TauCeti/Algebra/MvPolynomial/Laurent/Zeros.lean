@@ -34,8 +34,8 @@ namespace TauCeti.LaurentRing
 variable {k K ι : Type*} [Field k] [IsAlgClosed k] [Finite K]
   {f : ι → LaurentRing k K}
 
-/-- If a Laurent system over an algebraically closed field has infinitely many common torus
-zeros, some branch annihilates the system and has nonzero weight. -/
+/-- If a Laurent system in finitely many variables over an algebraically closed field has
+infinitely many common torus zeros, some branch annihilates the system and has nonzero weight. -/
 theorem exists_branchWeight_ne_zero_of_infinite
     (hf : {x : K → kˣ | ∀ j, aeval x (f j) = 0}.Infinite) :
     ∃ φ : LaurentRing k K →ₐ[k] LaurentSeries k, (∀ j, φ (f j) = 0) ∧ branchWeight φ ≠ 0 := by
@@ -57,8 +57,8 @@ theorem exists_branchWeight_ne_zero_of_infinite
       Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_range_self j)), map_zero]
   · exact hψ.ne (by simpa using congrFun h i)
 
-/-- A BKK non-degenerate system over an algebraically closed field has only finitely many
-common zeros on the torus. -/
+/-- A BKK non-degenerate system in finitely many variables over an algebraically closed field
+has only finitely many common zeros on the torus. -/
 theorem IsBKKNondegenerate.finite_setOf_aeval_eq_zero (hf : IsBKKNondegenerate f) :
     {x : K → kˣ | ∀ j, aeval x (f j) = 0}.Finite := by
   by_contra h

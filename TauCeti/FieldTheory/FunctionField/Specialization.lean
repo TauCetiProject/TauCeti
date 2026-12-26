@@ -52,7 +52,7 @@ theorem transcendental_iff_exists_algHom_order_neg {a : A} :
   have hinj : Function.Injective (algebraMap k[X] A) := transcendental_iff_injective.mp ha
   have : Module.Flat k[X] (RatFunc k) := IsLocalization.flat _ (nonZeroDivisors k[X])
   have : Nontrivial B :=
-    (Algebra.TensorProduct.includeLeft_injective (S := RatFunc k) (A := RatFunc k) hinj).nontrivial
+    Algebra.TensorProduct.nontrivial_of_algebraMap_injective_of_flat_left k[X] (RatFunc k) A hinj
   -- A closed point of the generic fibre retains the transcendence of the parameter.
   obtain ⟨m, hm⟩ := Ideal.exists_maximal B
   let F := B ⧸ m
