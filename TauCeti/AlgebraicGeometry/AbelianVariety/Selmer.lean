@@ -19,7 +19,7 @@ separable closures. The Selmer group `selmerGroup φ τ` consists of the classes
 vanishes in `H¹(G_{F i}, A((F i)ˢ))`. Equivalently, their image in `H¹(G_L, A(Lˢ))` lies in the
 Tate–Shafarevich group `A.shafarevichTateGroup τ`.
 
-When `φ` is surjective and étale, for example an isogeny of degree invertible in `K`, the local
+When `φ` is étale, for example an isogeny of degree invertible in `K`, the local
 conditions are the images of the Kummer maps `B(F i) → H¹(G_{F i}, A((F i)ˢ)[φ])`, and there is the
 **descent sequence**
 
@@ -89,7 +89,7 @@ variable (φ : A ⟶ B) (τ : ∀ i, SeparableClosure L →ₐ[L] SeparableClosu
 
 /-- **The Kummer Selmer structure** of a homomorphism `φ : A ⟶ B`: `A(Lˢ)[φ]` localized along the
 restriction maps `kerRes (τ i) φ`, with the local Kummer condition at every `F i`. For `φ`
-surjective and étale the local conditions are the images of the local Kummer maps
+étale the local conditions are the images of the local Kummer maps
 (`AbelianVariety.range_kummerMap`). -/
 def selmerStructure :
     SelmerStructure (AbsoluteGaloisGroup L) (KerCoeff L φ) (fun i ↦ AbsoluteGaloisGroup (F i))
@@ -149,11 +149,11 @@ theorem selmerGroup_eq_comap :
       (explicitCoeff1 _ _ (pointCoeffMap L φ).kerSubtype continuous_of_discreteTopology) :=
   AddSubgroup.ext fun _ ↦ mem_selmerGroup_iff τ
 
-/-- **The Selmer group is cut out by the images of the local Kummer maps**, for a surjective étale
+/-- **The Selmer group is cut out by the images of the local Kummer maps**, for an étale
 homomorphism `φ`: a class is Selmer exactly when its restriction to every `F i` is the Kummer class
 of a point of `B(F i)`. -/
-theorem mem_selmerGroup_iff_forall_mem_range_kummerMap [Surjective (Hom.toSchemeHom φ)]
-    [Etale (Hom.toSchemeHom φ)] {x : H1 (AbsoluteGaloisGroup L) (KerCoeff L φ)} :
+theorem mem_selmerGroup_iff_forall_mem_range_kummerMap [Etale (Hom.toSchemeHom φ)]
+    {x : H1 (AbsoluteGaloisGroup L) (KerCoeff L φ)} :
     x ∈ selmerGroup φ τ ↔ ∀ i, kerRes (τ i) φ x ∈ (kummerMap (F i) φ).range := by
   simp only [selmerGroup_def, SelmerStructure.mem_selmerGroup_iff, selmerStructure_localization,
     selmerStructure_localCondition, range_kummerMap]
@@ -198,7 +198,7 @@ end Selmer
 
 section Descent
 
-variable (φ : A ⟶ B) [Surjective (Hom.toSchemeHom φ)] [Etale (Hom.toSchemeHom φ)]
+variable (φ : A ⟶ B) [Etale (Hom.toSchemeHom φ)]
   (τ : ∀ i, SeparableClosure L →ₐ[L] SeparableClosure (F i))
 
 /-- **Kummer classes are Selmer.** -/
@@ -296,12 +296,10 @@ Kummer maps** `B(K_v) → H¹(G_{K_v}, A(K_vˢ)[φ])` at all places `v`. -/
 theorem IsIsogeny.mem_numberFieldSelmerGroup_iff_forall_exists (hφ : IsIsogeny φ)
     (τ : ∀ v : Place K, SeparableClosure K →ₐ[K] SeparableClosure v.Completion)
     {x : H1 (AbsoluteGaloisGroup K) (KerCoeff K φ)} :
-    have := hφ.surjective
     have := hφ.etale_of_charZero
     x ∈ numberFieldSelmerGroup φ ↔
       ∀ v : Place K, ∃ P : B.Points v.Completion,
         kummerMap v.Completion φ P = kerRes (τ v) φ x := by
-  have := hφ.surjective
   have := hφ.etale_of_charZero
   rw [numberFieldSelmerGroup_eq_selmerGroup φ τ, mem_selmerGroup_iff_forall_mem_range_kummerMap]
   rfl
@@ -311,7 +309,6 @@ number field `K`, the Kummer map and the inclusion of the kernel of `φ` give an
 `0 → B(K) / φ(A(K)) → Sel_φ(A/K) → ker (Sha(A/K) → Sha(B/K)) → 0`, with the classical
 Tate–Shafarevich groups. -/
 theorem IsIsogeny.exists_descentSequence_numberField (hφ : IsIsogeny φ) :
-    have := hφ.surjective
     have := hφ.etale_of_charZero
     ∃ (f : B.Points K ⧸ (Points.mapHom K φ).range →+ numberFieldSelmerGroup φ)
       (g : numberFieldSelmerGroup φ →+ (classicalShaMap φ).ker),
@@ -320,7 +317,6 @@ theorem IsIsogeny.exists_descentSequence_numberField (hφ : IsIsogeny φ) :
       (∀ x, ((g x : A.classicalSha) : H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)) =
         explicitCoeff1 _ _ (pointCoeffMap K φ).kerSubtype continuous_of_discreteTopology x) ∧
       Function.Injective f ∧ Function.Exact f g ∧ Function.Surjective g := by
-  have := hφ.surjective
   have := hφ.etale_of_charZero
   let τ : ∀ v : Place K, SeparableClosure K →ₐ[K] SeparableClosure v.Completion :=
     fun _ ↦ IsSepClosed.lift

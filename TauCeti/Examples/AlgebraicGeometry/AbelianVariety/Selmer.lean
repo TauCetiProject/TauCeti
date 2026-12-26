@@ -78,9 +78,7 @@ example {n : ℤ} (hn : n ≠ 0)
     {x : A.shafarevichTateGroup τ} (hx : n • x = 0) :
     ∃ y ∈ selmerGroup (mulBy A n) τ, explicitCoeff1 _ _ (pointCoeffMap K (mulBy A n)).kerSubtype
       continuous_of_discreteTopology y = (x : H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)) := by
-  have hφ := isIsogeny_mulBy A hn
-  have := hφ.surjective
-  have := hφ.etale_of_charZero
+  have := (isIsogeny_mulBy A hn).etale_of_charZero
   obtain ⟨y, hy⟩ := selmerShaMap_surjective (mulBy A n) τ
     ⟨x, (shafarevichTateGroupMap_mulBy τ n x).trans hx⟩
   have hy' : ((selmerShaMap (mulBy A n) τ y : A.shafarevichTateGroup τ) :

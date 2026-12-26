@@ -14,11 +14,11 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.DeltaNaturality
 /-!
 # The Kummer sequence of an isogeny of abelian varieties
 
-Let `φ : A ⟶ B` be a surjective étale homomorphism of abelian varieties over a field `K`, for
-example an isogeny whose degree is invertible in `K`
-(`AbelianVariety.etale_of_natCast_deg_ne_zero`); over a field of characteristic zero this is every
-isogeny (`AbelianVariety.IsIsogeny.etale_of_charZero`). For every extension `L` of `K`, `φ` is
-surjective on points over `Lˢ`, so there is a short exact sequence of discrete `G_L`-modules
+Let `φ : A ⟶ B` be an étale homomorphism of abelian varieties over a field `K`, for example an
+isogeny whose degree is invertible in `K` (`AbelianVariety.etale_of_natCast_deg_ne_zero`); over a
+field of characteristic zero this is every isogeny (`AbelianVariety.IsIsogeny.etale_of_charZero`).
+An étale homomorphism is surjective (`AbelianVariety.surjective_of_flat`). For every extension `L` of `K`,
+`φ` is surjective on points over `Lˢ`, so there is a short exact sequence of discrete `G_L`-modules
 
 ```text
 0 → A(Lˢ)[φ] → A(Lˢ) → B(Lˢ) → 0.
@@ -82,8 +82,8 @@ variable {K : Type u} [Field K] {A B C A' B' : AbelianVariety K}
 /-! ### The local Kummer condition -/
 
 /-- **The local Kummer condition** of a homomorphism `φ : A ⟶ B` over an extension `L` of `K`: the
-kernel of `H¹(G_L, A(Lˢ)[φ]) → H¹(G_L, A(Lˢ))`. For `φ` surjective and étale it is the image of the
-Kummer map `B(L) → H¹(G_L, A(Lˢ)[φ])` (`AbelianVariety.range_kummerMap`). -/
+kernel of `H¹(G_L, A(Lˢ)[φ]) → H¹(G_L, A(Lˢ))`. For `φ` étale it is the image of the Kummer
+map `B(L) → H¹(G_L, A(Lˢ)[φ])` (`AbelianVariety.range_kummerMap`). -/
 def localKummerCondition (φ : A ⟶ B) : AddSubgroup (H1 (AbsoluteGaloisGroup L) (KerCoeff L φ)) :=
   (explicitCoeff1 _ _ (pointCoeffMap L φ).kerSubtype continuous_of_discreteTopology).ker
 
@@ -104,18 +104,18 @@ theorem mem_localKummerCondition_iff {φ : A ⟶ B}
       continuous_of_discreteTopology x = 0 :=
   Iff.rfl
 
-variable (φ : A ⟶ B) [Surjective (Hom.toSchemeHom φ)] [Etale (Hom.toSchemeHom φ)]
+variable (φ : A ⟶ B) [Etale (Hom.toSchemeHom φ)]
 
 /-! ### The Kummer sequence -/
 
-/-- **A surjective étale homomorphism is surjective on points over `Lˢ`.** -/
+/-- **An étale homomorphism is surjective on points over `Lˢ`.** -/
 theorem pointCoeffMap_surjective : Function.Surjective (pointCoeffMap L φ) := fun P ↦ by
   obtain ⟨Q, hQ⟩ := exists_comp_eq_of_isSepClosed (f := φ) ((B.pointCoeffEquiv L).symm P).toMul
   refine ⟨A.pointCoeffEquiv L (.ofMul Q), (B.pointCoeffEquiv L).symm.injective ?_⟩
   rw [pointCoeffEquiv_symm_pointCoeffMap, AddEquiv.symm_apply_apply]
   exact Additive.toMul.injective ((Points.toMul_mapHom φ _).trans hQ)
 
-/-- **The Kummer sequence** `0 → A(Lˢ)[φ] → A(Lˢ) → B(Lˢ) → 0` of a surjective étale homomorphism
+/-- **The Kummer sequence** `0 → A(Lˢ)[φ] → A(Lˢ) → B(Lˢ) → 0` of an étale homomorphism
 `φ : A ⟶ B`, as a short exact sequence of discrete `G_L`-modules. -/
 def kummerShortExact :
     DiscreteShortExact (AbsoluteGaloisGroup L) (KerCoeff L φ) (A.PointCoeff L)
@@ -159,7 +159,7 @@ theorem kummerShortExact_projDistribMulActionHom :
 
 /-! ### The Kummer map -/
 
-/-- **The Kummer map** `B(L) → H¹(G_L, A(Lˢ)[φ])` of a surjective étale homomorphism `φ : A ⟶ B`:
+/-- **The Kummer map** `B(L) → H¹(G_L, A(Lˢ)[φ])` of an étale homomorphism `φ : A ⟶ B`:
 the connecting homomorphism of its Kummer sequence, read on `B(L)` as the group of invariants of
 `B(Lˢ)`. -/
 def kummerMap : B.Points L →+ H1 (AbsoluteGaloisGroup L) (KerCoeff L φ) :=
@@ -176,7 +176,7 @@ theorem kummerMap_eq_comp :
       (B.basePointEquivInvariants L).toAddMonoidHom :=
   (rfl)
 
-omit [Surjective (Hom.toSchemeHom φ)] [Etale (Hom.toSchemeHom φ)] in
+omit [Etale (Hom.toSchemeHom φ)] in
 variable {L φ} in
 /-- A function `z` whose values in `A(Lˢ)` are `σ Q - Q` is a continuous cocycle. -/
 theorem mem_Z1_of_coe_eq_smul_sub {Q : A.PointCoeff L} {z : AbsoluteGaloisGroup L → KerCoeff L φ}
@@ -287,9 +287,8 @@ theorem kerRes_kummerMap {M : Type u} [Field M] [Algebra K M] [Algebra L M] [IsS
 /-- **The Kummer map is natural in commutative squares**: for `φ ≫ β = α ≫ φ'`, the map
 `H¹(G_L, A(Lˢ)[φ]) → H¹(G_L, A'(Lˢ)[φ'])` induced by `α` sends the Kummer class of `P` to that of
 `β(P)`. -/
-theorem explicitCoeff1_kerCoeffMap_kummerMap (φ' : A' ⟶ B') [Surjective (Hom.toSchemeHom φ')]
-    [Etale (Hom.toSchemeHom φ')] (α : A ⟶ A') (β : B ⟶ B') (h : φ ≫ β = α ≫ φ')
-    (P : B.Points L) :
+theorem explicitCoeff1_kerCoeffMap_kummerMap (φ' : A' ⟶ B') [Etale (Hom.toSchemeHom φ')]
+    (α : A ⟶ A') (β : B ⟶ B') (h : φ ≫ β = α ≫ φ') (P : B.Points L) :
     explicitCoeff1 _ _ (kerCoeffMap L α β h) continuous_of_discreteTopology (kummerMap L φ P) =
       kummerMap L φ' (Points.mapHom L β P) := by
   rw [kummerMap_apply, kummerMap_apply, explicitCoeff1_eq_explicitMap1]
@@ -305,18 +304,17 @@ theorem explicitCoeff1_kerCoeffMap_kummerMap (φ' : A' ⟶ B') [Surjective (Hom.
 
 /-- **The Kummer map of a composite, on the left**: the map induced by `A[φ] → A[φ ≫ ψ]` sends the
 Kummer class of `P ∈ B(L)` for `φ` to the Kummer class of `ψ(P)` for `φ ≫ ψ`. -/
-theorem explicitCoeff1_kummerMap_comp_left (ψ : B ⟶ C) [Surjective (Hom.toSchemeHom (φ ≫ ψ))]
-    [Etale (Hom.toSchemeHom (φ ≫ ψ))] (P : B.Points L) :
+theorem explicitCoeff1_kummerMap_comp_left (ψ : B ⟶ C) [Etale (Hom.toSchemeHom (φ ≫ ψ))]
+    (P : B.Points L) :
     explicitCoeff1 _ _ (kerCoeffMap L (𝟙 A) ψ (Category.id_comp (φ ≫ ψ)).symm)
       continuous_of_discreteTopology (kummerMap L φ P) =
         kummerMap L (φ ≫ ψ) (Points.mapHom L ψ P) :=
   explicitCoeff1_kerCoeffMap_kummerMap φ (φ ≫ ψ) _ _ _ P
 
-omit [Surjective (Hom.toSchemeHom φ)] [Etale (Hom.toSchemeHom φ)] in
+omit [Etale (Hom.toSchemeHom φ)] in
 /-- **The Kummer map of a composite, on the right**: the map induced by `φ : A[φ ≫ ψ] → B[ψ]` sends
 the Kummer class of `P ∈ C(L)` for `φ ≫ ψ` to its Kummer class for `ψ`. -/
-theorem explicitCoeff1_kummerMap_comp_right (ψ : B ⟶ C) [Surjective (Hom.toSchemeHom ψ)]
-    [Etale (Hom.toSchemeHom ψ)] [Surjective (Hom.toSchemeHom (φ ≫ ψ))]
+theorem explicitCoeff1_kummerMap_comp_right (ψ : B ⟶ C) [Etale (Hom.toSchemeHom ψ)]
     [Etale (Hom.toSchemeHom (φ ≫ ψ))] (P : C.Points L) :
     explicitCoeff1 _ _ (kerCoeffMap L φ (𝟙 C) (Category.comp_id (φ ≫ ψ)))
       continuous_of_discreteTopology (kummerMap L (φ ≫ ψ) P) = kummerMap L ψ P := by

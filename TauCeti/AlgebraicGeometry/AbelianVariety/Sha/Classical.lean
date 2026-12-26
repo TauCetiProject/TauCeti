@@ -228,17 +228,8 @@ theorem pointRes_eq_zero_of_resMap_eq_zero {M : Type u} [Field M] [Algebra K M]
     (hx : (ContinuousCohomology.resMap (Field.absoluteGaloisGroup.map (algebraMap K M))
       (𝟙 (A.pointRep.res _)) 1).hom (A.pointRepH1Equiv x) = 0) : A.pointRes τ x = 0 := by
   let ρ := Field.absoluteGaloisGroup.map (algebraMap K M)
-  -- `ρ` is restriction along an embedding `κ` of algebraic closures; use its restriction `τ'` to
-  -- the separable closures instead of `τ`.
-  obtain ⟨κ₀, hκ, hρ⟩ := exists_intertwining_absoluteGaloisGroup_map (algebraMap K M)
-  let κ : AlgebraicClosure K →ₐ[K] AlgebraicClosure M :=
-    { κ₀ with
-      commutes' := fun c ↦ (hκ c).trans (IsScalarTower.algebraMap_apply K M _ c).symm }
-  let τ' := κ.restrictSeparableClosure
-  have hτ' (g : Field.absoluteGaloisGroup M) :
-      absoluteGaloisGroupMap τ' (absoluteGaloisGroupRestrictEquiv M g) =
-        absoluteGaloisGroupRestrictEquiv K (ρ g) :=
-    (absoluteGaloisGroupMap_restrictSeparableClosure_eq_iff κ).2 fun y ↦ (hρ g y).symm
+  -- `ρ` is restriction along some embedding `τ'` of separable closures; use it instead of `τ`.
+  obtain ⟨τ', hτ'⟩ := exists_absoluteGaloisGroupMap_eq_map K M
   rw [pointRes_eq_pointRes τ τ']
   -- `Y` is `A(Kˢ)` as a representation of the absolute Galois group of `M`.
   let Y : TopRep ℤ (Field.absoluteGaloisGroup M) :=
@@ -247,7 +238,7 @@ theorem pointRes_eq_zero_of_resMap_eq_zero {M : Type u} [Field M] [Algebra K M]
   let e : A.PointCoeff K ≃+ Y.V := A.pointRepEquiv
   have hsmul (g : Field.absoluteGaloisGroup M) (P : A.PointCoeff K) :
       g • e P = e (absoluteGaloisGroupMap τ' (absoluteGaloisGroupRestrictEquiv M g) • P) := by
-    rw [hτ']
+    rw [← hτ']
     exact (A.pointRepEquiv_smul (ρ g) P).symm
   have : ContinuousSMul (Field.absoluteGaloisGroup M) Y.V :=
     ⟨(continuous_smul (M := Field.absoluteGaloisGroup K) (X := A.pointRep.V)).comp
@@ -275,9 +266,8 @@ theorem pointRes_eq_zero_of_resMap_eq_zero {M : Type u} [Field M] [Algebra K M]
     ((explicitMap1_comp ..).trans (congrArg (AddMonoidHom.comp _) (explicitMap1_comp ..)))) x
   · refine ContinuousMonoidHom.ext fun g ↦ ?_
     refine (congrArg _ ((absoluteGaloisGroupRestrictEquiv M).apply_symm_apply g).symm).trans ?_
-    exact hτ' _
-  · exact AddMonoidHom.ext fun P ↦
-      (hqe P).symm
+    exact (hτ' _).symm
+  · exact AddMonoidHom.ext fun P ↦ (hqe P).symm
 
 end Comparison
 

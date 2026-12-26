@@ -42,8 +42,8 @@ by `n` when it is étale (`AbelianVariety.isIsogeny_mulBy_of_etale`).
   étale.
 * `AbelianVariety.IsIsogeny.natCard_fiber_eq_deg`: for an étale isogeny `f` and a separably closed
   extension `Ω` of `K`, the fibers of `A(Ω) → B(Ω)` have `deg f` elements.
-* `AbelianVariety.exists_comp_eq_of_isSepClosed`: for a surjective étale homomorphism and such an
-  `Ω`, `A(Ω) → B(Ω)` is surjective.
+* `AbelianVariety.exists_comp_eq_of_isSepClosed`: for an étale homomorphism and such an `Ω`,
+  `A(Ω) → B(Ω)` is surjective.
 * `AbelianVariety.IsIsogeny.natCard_ker_eq_deg`: for an étale isogeny `f` and such an `Ω`, the
   kernel of `A(Ω) → B(Ω)` has `deg f` elements.
 
@@ -114,14 +114,14 @@ theorem IsIsogeny.natCard_fiber_eq_deg (hf : IsIsogeny f) [Etale (Hom.toSchemeHo
       left_inv _ := rfl
       right_inv _ := rfl }
 
-/-- **A surjective étale homomorphism is surjective on geometric points.** For a separably closed
+/-- **An étale homomorphism is surjective on geometric points.** For a separably closed
 extension `Ω` of `K`, every `Ω`-valued point of `B` is the image of an `Ω`-valued point of `A`.
-This applies to an étale isogeny, which is surjective by `IsIsogeny.surjective`. -/
-theorem exists_comp_eq_of_isSepClosed [Surjective (Hom.toSchemeHom f)]
-    [Etale (Hom.toSchemeHom f)]
+Such a homomorphism is flat, hence surjective (`AbelianVariety.surjective_of_flat`). -/
+theorem exists_comp_eq_of_isSepClosed [Etale (Hom.toSchemeHom f)]
     (y : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ B.toOver) :
     ∃ x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver,
       x ≫ Hom.toOverHom f = y := by
+  have := surjective_of_flat f
   obtain ⟨a, ha⟩ := (Hom.toSchemeHom f).surjective (y.left (default : Spec (.of Ω)))
   -- The fiber of `f` over `y` is étale over `Ω`, so it has an `Ω`-valued point.
   obtain ⟨l, hl, -⟩ := Scheme.exists_fac_of_etale_of_isSepClosed (Hom.toSchemeHom f) y.left a ha
