@@ -75,8 +75,7 @@ theorem encard_zeroSet_inter_zeroSet_le {P Q : MvPolynomial (Fin 2) K} (hPQ : Is
     -- The alternating sum of the four binomial coefficients is `deg P · deg Q`.
     have h2 := Nat.mul_le_mul_left 2 key
     have hchoose (m : ℕ) : 2 * (m + 2).choose 2 = (m + 2) * (m + 1) := by
-      rw [Nat.choose_two_right, Nat.mul_div_cancel' (Nat.even_mul_pred_self _).two_dvd]
-      rfl
+      simp [Nat.two_mul_choose_two]
     simp only [mul_add, hchoose] at h2
     nlinarith
   · obtain ⟨F, hF, hFx⟩ :=
@@ -113,10 +112,11 @@ theorem sum_totalDegree_le_of_zeroSet_subset {ι : Type*} {s : Finset ι}
       (fun i hi j hj hij h => hij (hinj hi hj ((zeroSet_subset_of_dvd h).antisymm
         (zeroSet_subset_of_dvd ((hP i hi).dvd_symm (hP j hj) h)))))
       fun i hi => ((hP i hi).dvd_iff_zeroSet_subset (hinf i hi)).2 (hsub i hi)
-  have hprod : (∏ i ∈ s, P i).totalDegree = ∑ i ∈ s, (P i).totalDegree :=
-    (totalDegree_multiset_prod_of_ne_zero fun h0 => by
-      obtain ⟨i, hi, hi0⟩ := Multiset.mem_map.1 h0
-      exact (hP i hi).ne_zero hi0).trans (by rw [Multiset.map_map]; rfl)
+  have hprod : (∏ i ∈ s, P i).totalDegree = ∑ i ∈ s, (P i).totalDegree := by
+    rw [Finset.prod_eq_multiset_prod, Finset.sum_eq_multiset_sum,
+      totalDegree_multiset_prod_of_ne_zero fun h0 => ?_, Multiset.map_map, Function.comp_def]
+    obtain ⟨i, hi, hi0⟩ := Multiset.mem_map.1 h0
+    exact (hP i hi).ne_zero hi0
   exact hprod ▸ totalDegree_le_of_dvd_of_isDomain hdvd hf
 
 end MvPolynomial

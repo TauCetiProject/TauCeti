@@ -14,19 +14,19 @@ import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 import TauCeti.Analysis.Normed.Module.Sphere
-import TauCeti.RingTheory.MvPolynomial.BezoutPoints
+import TauCeti.RingTheory.MvPolynomial.Bezout.Points
 import TauCeti.Topology.Algebra.MvPolynomial.SignSets
 
 /-!
 # Circles against the zero set of a polynomial
 
 A circle of the Euclidean plane that is not contained in the zero set of a polynomial `f` in two
-variables meets it in at most `2 * deg f` points. It is contained in the zero set exactly when its
-equation divides `f`, and the zero set of a nonzero `f` contains at most `deg f / 2` circles. A
-circle meets at most `max 1 (2 * ∑ j, deg (f j))` sign classes of a finite family of polynomials
-`f j`. These are the counts for circles that correspond to those for lines in
-`TauCeti.Geometry.PolynomialPartitioning.Lines`. In the polynomial partitioning method they control
-the incidences of points with circles.
+variables meets it in at most `2 * deg f` points. A circle of positive radius is contained in the
+zero set exactly when its equation divides `f`, and the zero set of a nonzero `f` contains at most
+`deg f / 2` circles of positive radius. A circle meets at most `max 1 (2 * ∑ j, deg (f j))` sign
+classes of a finite family of polynomials `f j`. These are the counts for circles that correspond to
+those for lines in `TauCeti.Geometry.PolynomialPartitioning.Lines`. In the polynomial partitioning
+method they control the incidences of points with circles.
 
 ## Main results
 
@@ -34,8 +34,8 @@ the incidences of points with circles.
   meets it in at most `2 * deg f` points.
 * `MvPolynomial.sphere_subset_zeroSet_iff`: a circle of positive radius lies in the zero set of `f`
   if and only if its equation divides `f`.
-* `MvPolynomial.two_mul_card_spheres_le_totalDegree`: twice the number of circles in the zero set
-  of `f ≠ 0` is at most `deg f`.
+* `MvPolynomial.two_mul_card_spheres_le_totalDegree`: twice the number of circles of positive
+  radius in the zero set of `f ≠ 0` is at most `deg f`.
 * `MvPolynomial.encard_setOf_sphere_inter_signClass_nonempty_le`: a circle meets at most
   `max 1 (2 * ∑ j, deg (f j))` sign classes.
 
@@ -57,20 +57,13 @@ it consists of `k` open arcs.
 
 public section
 
-open Module Set Metric
+open Module Set Metric TauCeti
 open scoped Finset Real
 
 namespace MvPolynomial
 
 private theorem one_lt_rank : 1 < Module.rank ℝ (EuclideanSpace ℝ (Fin 2)) := by
   simp [← finrank_eq_rank]
-
-/-- The zero set of the equation of a circle of positive radius is infinite. -/
-private theorem infinite_zeroSet_spherePolynomial (c : EuclideanSpace ℝ (Fin 2)) {r : ℝ}
-    (hr : 0 < r) : (zeroSet (spherePolynomial c.ofLp r)).Infinite := by
-  refine fun h => infinite_sphere one_lt_rank c hr ?_
-  rw [← preimage_zeroSet_spherePolynomial c hr.le]
-  exact h.preimage (WithLp.ofLp_injective 2).injOn
 
 /-- The points of a circle on the zero set of `f` are the common zeros of its equation and `f`. -/
 private theorem subset_preimage_zeroSet_iff (c : EuclideanSpace ℝ (Fin 2)) {r : ℝ} (hr : 0 ≤ r)
@@ -142,6 +135,19 @@ private theorem encard_setOf_sphere_inter_signClass_nonempty_le_one
       (not_disjoint_iff.2 ⟨x.ofLp, hxε, hδ (mem_image_of_mem _ hx)⟩)
   exact encard_le_one_iff.2 fun ε ε' hε hε' => (h1 ε hε).trans (h1 ε' hε').symm
 
+/-- A circle of positive radius in the Euclidean plane is parametrized by the angle: it is the image
+of a continuous map of period `2π` that is injective on every half-open interval of that length. -/
+private theorem exists_continuous_periodic_range_eq_sphere (c : EuclideanSpace ℝ (Fin 2)) {r : ℝ}
+    (hr : 0 < r) : ∃ γ : ℝ → EuclideanSpace ℝ (Fin 2), Continuous γ ∧
+      Function.Periodic γ (2 * π) ∧ range γ = sphere c r ∧
+      ∀ a, InjOn γ (Ioc a (a + 2 * π)) := by
+  let e : ℂ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) := Complex.orthonormalBasisOneI.repr
+  refine ⟨e ∘ circleMap (e.symm c) r, e.continuous.comp (continuous_circleMap _ _),
+    (periodic_circleMap _ _).comp e, ?_, fun a θ hθ θ' hθ' h => ?_⟩
+  · rw [range_comp, range_circleMap, abs_of_pos hr, e.image_sphere, e.apply_symm_apply]
+  · exact eq_of_circleMap_eq hr.ne'
+      (abs_lt.2 ⟨by linarith [hθ.1, hθ'.2], by linarith [hθ.2, hθ'.1]⟩) (e.injective h)
+
 /-- A circle with a finite number `k ≥ 1` of points at which some member of a family of polynomials
 vanishes meets at most `k` sign classes, one for each arc between two successive such points. -/
 private theorem encard_setOf_sphere_inter_signClass_nonempty_le_encard
@@ -152,26 +158,12 @@ private theorem encard_setOf_sphere_inter_signClass_nonempty_le_encard
       (sphere c r ∩ ⋃ j, WithLp.ofLp ⁻¹' zeroSet (f j)).encard := by
   classical
   set W := sphere c r ∩ ⋃ j, WithLp.ofLp ⁻¹' zeroSet (f j)
-  -- Parametrize the circle by the angle.
-  let e : ℂ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) := Complex.orthonormalBasisOneI.repr
-  let γ : ℝ → EuclideanSpace ℝ (Fin 2) := fun θ => e (circleMap (e.symm c) r θ)
-  have hγ : Continuous γ := e.continuous.comp (continuous_circleMap _ _)
-  have hmem (θ : ℝ) : γ θ ∈ sphere c r := by
-    have := circleMap_mem_sphere (e.symm c) hr.le θ
-    rwa [mem_sphere, ← e.dist_map, e.apply_symm_apply] at this
-  have hsurj {x} (hx : x ∈ sphere c r) : ∃ θ, γ θ = x := by
-    have hx' : e.symm x ∈ sphere (e.symm c) |r| := by
-      rwa [abs_of_pos hr, mem_sphere, e.symm.dist_map]
-    obtain ⟨θ, hθ⟩ := (range_circleMap (e.symm c) r).ge hx'
-    exact ⟨θ, by simp [γ, hθ]⟩
-  have hper : Function.Periodic γ (2 * π) := fun θ => congrArg e (periodic_circleMap _ _ θ)
+  obtain ⟨γ, hγ, hper, hrange, hγinj⟩ := exists_continuous_periodic_range_eq_sphere c hr
   obtain ⟨x₀, hx₀⟩ := hne
-  obtain ⟨θ₀, rfl⟩ := hsurj hx₀.1
+  obtain ⟨θ₀, rfl⟩ := hrange.ge hx₀.1
   -- The angles in one period, ending at a point of `W`, that belong to points of `W`.
   let Z₀ : Set ℝ := Ioc θ₀ (θ₀ + 2 * π) ∩ γ ⁻¹' W
-  have hinj : InjOn γ Z₀ := fun θ hθ θ' hθ' h =>
-    eq_of_circleMap_eq hr.ne' (abs_lt.2 ⟨by linarith [hθ.1.1, hθ'.1.2], by
-      linarith [hθ.1.2, hθ'.1.1]⟩) (e.injective h)
+  have hinj : InjOn γ Z₀ := (hγinj θ₀).mono inter_subset_left
   have hZ₀ : Z₀.Finite := Finite.of_injOn (f := γ) (fun θ hθ => hθ.2) hinj hfin
   have hend : θ₀ + 2 * π ∈ hZ₀.toFinset := by
     rw [hZ₀.mem_toFinset]
@@ -180,13 +172,14 @@ private theorem encard_setOf_sphere_inter_signClass_nonempty_le_encard
     (γ := fun θ => (γ θ).ofLp) ((PiLp.continuous_ofLp 2 _).comp hγ).continuousOn f
     (hZ₀.toFinset.erase (θ₀ + 2 * π)) fun θ hθ j h0 =>
       Finset.mem_erase.2 ⟨hθ.2.ne, hZ₀.mem_toFinset.2
-        ⟨Ioo_subset_Ioc_self hθ, hmem θ, mem_iUnion.2 ⟨j, mem_zeroSet.2 h0⟩⟩⟩
+        ⟨Ioo_subset_Ioc_self hθ, hrange.le (mem_range_self θ),
+          mem_iUnion.2 ⟨j, mem_zeroSet.2 h0⟩⟩⟩
   rw [Finset.card_erase_add_one hend, ← encard_coe_eq_coe_finsetCard, hZ₀.coe_toFinset] at key
   refine (encard_le_encard ?_).trans
     (key.trans (encard_le_encard_of_injOn (f := γ) (fun θ hθ => hθ.2) hinj))
   -- Every point of the circle off `W` has an angle inside the period.
   rintro ε ⟨x, hx, hxε⟩
-  obtain ⟨θ, rfl⟩ := hsurj hx
+  obtain ⟨θ, rfl⟩ := hrange.ge hx
   obtain ⟨θ', hθ', hθθ'⟩ := hper.exists_mem_Ioc (by positivity) θ θ₀
   rw [hθθ'] at hxε
   refine ⟨θ', ⟨hθ'.1, hθ'.2.lt_of_ne ?_⟩, hxε⟩

@@ -38,8 +38,7 @@ theorem sphere_eq_sphere_iff [Nontrivial E] {c c' : E} {r r' : ℝ} (hr : 0 < r)
     -- `|r - ‖c' - c‖|` and `r + ‖c' - c‖` from `c'`.
     have hmem (s : ℝ) (hs : |s| = 1) : |s * (r / ‖c' - c‖) - 1| * ‖c' - c‖ = r' := by
       have hx : c + (s * (r / ‖c' - c‖)) • (c' - c) ∈ sphere c r := by
-        rw [mem_sphere_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_mul, hs,
-          one_mul, abs_of_pos (div_pos hr hd), div_mul_cancel₀ _ hd.ne']
+        simp [norm_smul, hs, abs_of_pos hr, hd.ne']
       rw [h, mem_sphere_iff_norm] at hx
       rw [← hx, ← Real.norm_eq_abs, ← norm_smul]
       congr 1

@@ -16,7 +16,7 @@ import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
-import TauCeti.RingTheory.MvPolynomial.BezoutPoints
+import TauCeti.RingTheory.MvPolynomial.Bezout.Points
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
 import TauCeti.Topology.Algebra.MvPolynomial.SignSets
 
@@ -100,9 +100,29 @@ theorem encard_line_inter_zeroSet_le (φ : P →ᵃ[K] (σ → K)) {ℓ : Affine
       rw [encard_coe_eq_coe_finsetCard]
       exact_mod_cast (Multiset.toFinset_card_le _).trans ((Polynomial.card_roots' g).trans hgdeg)
 
+/-- The equation `a * (x₀ - b) - a' * (x₁ - b') = 0` of a line of the plane, with `a` and `a'` not
+both zero, has total degree `1`. -/
+private theorem totalDegree_C_mul_X_sub_C_sub_eq_one {a a' : K} (b b' : K)
+    (h : a ≠ 0 ∨ a' ≠ 0) :
+    (C a * (X 0 - C b) - C a' * (X 1 - C b') : MvPolynomial (Fin 2) K).totalDegree = 1 := by
+  refine le_antisymm ?_ (Nat.one_le_iff_ne_zero.2 fun h0 => ?_)
+  · have hle (a b : K) (i : Fin 2) : (C a * (X i - C b)).totalDegree ≤ 1 :=
+      (totalDegree_mul _ _).trans (by
+        simpa using (totalDegree_sub_C_le (X i : MvPolynomial (Fin 2) K) b).trans
+          (TauCeti.totalDegree_X_le i))
+    exact (totalDegree_sub _ _).trans (max_le (hle _ _ _) (hle _ _ _))
+  · -- A constant polynomial takes the same value at `(b, b')`, `(b + 1, b')` and `(b, b' + 1)`.
+    obtain ⟨k, hk⟩ : ∃ k : K,
+        (C a * (X 0 - C b) - C a' * (X 1 - C b') : MvPolynomial (Fin 2) K) = C k :=
+      ⟨_, totalDegree_eq_zero_iff_eq_C.1 h0⟩
+    have h₀ : 0 = k := by simpa using congrArg (eval ![b, b']) hk
+    have h₁ : a = k := by simpa using congrArg (eval ![b + 1, b']) hk
+    have h₂ : -a' = k := by simpa using congrArg (eval ![b, b' + 1]) hk
+    exact h.elim (fun h => h (h₁.trans h₀.symm)) fun h => h (neg_eq_zero.1 (h₂.trans h₀.symm))
+
 /-- Every line of the plane `K²` is the zero set of an irreducible polynomial of degree `1`. -/
 theorem _root_.AffineSubspace.exists_irreducible_zeroSet_eq
-    {ℓ : AffineSubspace K (Fin 2 → K)} (hℓ : finrank K ℓ.direction = 1) :
+    (ℓ : AffineSubspace K (Fin 2 → K)) (hℓ : finrank K ℓ.direction = 1) :
     ∃ L : MvPolynomial (Fin 2) K, Irreducible L ∧ L.totalDegree = 1 ∧ zeroSet L = ℓ := by
   obtain ⟨p, v, hv, rfl⟩ := AffineSubspace.exists_eq_mk'_span_singleton hℓ
   let L : MvPolynomial (Fin 2) K := C (v 1) * (X 0 - C (p 0)) - C (v 0) * (X 1 - C (p 1))
@@ -110,24 +130,7 @@ theorem _root_.AffineSubspace.exists_irreducible_zeroSet_eq
   have hv' : v 0 ≠ 0 ∨ v 1 ≠ 0 := by
     contrapose! hv
     exact _root_.funext (Fin.forall_fin_two.2 hv)
-  have hdeg : L.totalDegree = 1 := by
-    refine le_antisymm ?_ (Nat.one_le_iff_ne_zero.2 fun h0 => ?_)
-    · have h (a b : K) (i : Fin 2) : (C a * (X i - C b)).totalDegree ≤ 1 :=
-        (totalDegree_mul _ _).trans (by
-          simpa using (totalDegree_sub_C_le (X i : MvPolynomial (Fin 2) K) b).trans
-            (TauCeti.totalDegree_X_le i))
-      exact (totalDegree_sub _ _).trans (max_le (h _ _ _) (h _ _ _))
-    · -- A constant polynomial that vanishes at `p` vanishes at `p + e₁` and at `p + e₂`.
-      rw [totalDegree_eq_zero_iff_eq_C] at h0
-      have hconst (x : Fin 2 → K) : eval x L = 0 := by
-        rw [show eval x L = eval p L by rw [h0, eval_C, eval_C], hL]
-        ring
-      have h1 := hconst ![p 0 + 1, p 1]
-      have h2 := hconst ![p 0, p 1 + 1]
-      rw [hL] at h1 h2
-      rcases hv' with h | h
-      · exact h (by simpa using h2)
-      · exact h (by simpa using h1)
+  have hdeg : L.totalDegree = 1 := totalDegree_C_mul_X_sub_C_sub_eq_one _ _ hv'.symm
   refine ⟨L, irreducible_of_totalDegree_eq_one hdeg fun x hx => ?_, hdeg, ?_⟩
   · refine isUnit_iff_ne_zero.2 ?_
     rintro rfl
@@ -138,14 +141,12 @@ theorem _root_.AffineSubspace.exists_irreducible_zeroSet_eq
     constructor
     · intro hx
       rcases hv' with h | h
-      · refine ⟨(x 0 - p 0) / v 0, _root_.funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩)⟩ <;>
-          simp only [vadd_eq_add, Pi.add_apply, Pi.smul_apply, smul_eq_mul] <;> field_simp
-        · ring
-        · linear_combination hx
-      · refine ⟨(x 1 - p 1) / v 1, _root_.funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩)⟩ <;>
-          simp only [vadd_eq_add, Pi.add_apply, Pi.smul_apply, smul_eq_mul] <;> field_simp
-        · linear_combination -hx
-        · ring
+      · have h0 : (x 0 - p 0) / v 0 * v 0 + p 0 = x 0 := by rw [div_mul_cancel₀ _ h]; ring
+        have h1 : (x 0 - p 0) / v 0 * v 1 + p 1 = x 1 := by field_simp; linear_combination hx
+        exact ⟨(x 0 - p 0) / v 0, _root_.funext (Fin.forall_fin_two.2 ⟨h0, h1⟩)⟩
+      · have h0 : (x 1 - p 1) / v 1 * v 0 + p 0 = x 0 := by field_simp; linear_combination -hx
+        have h1 : (x 1 - p 1) / v 1 * v 1 + p 1 = x 1 := by rw [div_mul_cancel₀ _ h]; ring
+        exact ⟨(x 1 - p 1) / v 1, _root_.funext (Fin.forall_fin_two.2 ⟨h0, h1⟩)⟩
     · rintro ⟨t, rfl⟩
       simp only [vadd_eq_add, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
       ring
@@ -161,7 +162,7 @@ theorem card_lines_le_totalDegree [Infinite K] (φ : P ≃ᵃ[K] (Fin 2 → K))
     have hfin : finrank K (ℓ.map (φ : P →ᵃ[K] (Fin 2 → K))).direction = 1 := by
       rw [AffineSubspace.map_direction]
       exact (LinearEquiv.finrank_map_eq φ.linear _).trans (hS ℓ hℓ)
-    simpa using AffineSubspace.exists_irreducible_zeroSet_eq hfin
+    simpa using AffineSubspace.exists_irreducible_zeroSet_eq _ hfin
   choose! L hLirr hLdeg hL using h
   have hinf (ℓ) (hℓ : ℓ ∈ S) : (zeroSet (L ℓ)).Infinite := by
     rw [hL ℓ hℓ, infinite_image_iff φ.injective.injOn]

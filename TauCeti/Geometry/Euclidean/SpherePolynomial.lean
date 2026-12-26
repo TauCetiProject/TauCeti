@@ -15,30 +15,35 @@ import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Analysis.Normed.Module.Sphere
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # The equation of a sphere
 
 The sphere with centre `c` and radius `r` in Euclidean space is the zero set of the polynomial
-`∑ i, (X i - c i) ^ 2 - r ^ 2`, which we call `MvPolynomial.spherePolynomial c r`. It has total
+`∑ i, (X i - c i) ^ 2 - r ^ 2`, which we call `TauCeti.spherePolynomial c r`. It has total
 degree `2` as soon as there is a variable, and over an ordered field it is irreducible in at least
 two variables. So a circle in the plane is an irreducible conic, and the polynomials that vanish on
 it are the multiples of its equation.
 
 ## Main declarations
 
-* `MvPolynomial.spherePolynomial`: the polynomial `∑ i, (X i - c i) ^ 2 - r ^ 2`.
-* `MvPolynomial.preimage_zeroSet_spherePolynomial`: for `0 ≤ r` its zero set is the sphere of
+* `TauCeti.spherePolynomial`: the polynomial `∑ i, (X i - c i) ^ 2 - r ^ 2`.
+* `TauCeti.preimage_zeroSet_spherePolynomial`: for `0 ≤ r` its zero set is the sphere of
   Euclidean space with centre `c` and radius `r`.
-* `MvPolynomial.totalDegree_spherePolynomial`: its total degree is `2`.
-* `MvPolynomial.irreducible_spherePolynomial`: it is irreducible over an ordered field, in at least
+* `TauCeti.totalDegree_spherePolynomial`: its total degree is `2`.
+* `TauCeti.irreducible_spherePolynomial`: it is irreducible over an ordered field, in at least
   two variables, for every `r`.
+* `TauCeti.infinite_zeroSet_spherePolynomial`: for `0 < r` its zero set is infinite, in at least
+  two variables.
 -/
 
 public section
 
-namespace MvPolynomial
+open MvPolynomial
+
+namespace TauCeti
 
 variable {ι R : Type*} [Fintype ι]
 
@@ -93,7 +98,7 @@ theorem totalDegree_spherePolynomial_le (c : ι → R) (r : R) :
   have h (i : ι) : ((X i - C (c i)) ^ 2 : MvPolynomial ι R).totalDegree ≤ 2 :=
     (totalDegree_pow _ _).trans (by
       simpa using Nat.mul_le_mul_left 2
-        ((totalDegree_sub_C_le _ _).trans (TauCeti.totalDegree_X_le (R := R) i)))
+        ((totalDegree_sub_C_le _ _).trans (totalDegree_X_le (R := R) i)))
   exact (totalDegree_sub_C_le _ _).trans (totalDegree_finsetSum_le fun i _ => h i)
 
 /-- In at least one variable, the equation of a sphere has total degree `2`. -/
@@ -155,7 +160,17 @@ theorem preimage_zeroSet_spherePolynomial (c : EuclideanSpace ℝ ι) {r : ℝ} 
     WithLp.ofLp ⁻¹' zeroSet (spherePolynomial c.ofLp r) = Metric.sphere c r := by
   ext x
   rw [Set.mem_preimage, mem_zeroSet, eval_spherePolynomial, sub_eq_zero, Metric.mem_sphere,
-    ← sq_eq_sq₀ dist_nonneg hr, dist_eq_norm, EuclideanSpace.norm_sq_eq]
-  simp
+    ← sq_eq_sq₀ dist_nonneg hr]
+  simp [dist_eq_norm, EuclideanSpace.norm_sq_eq]
 
-end MvPolynomial
+/-- In at least two variables, the zero set of the equation of a sphere of positive radius is
+infinite. -/
+theorem infinite_zeroSet_spherePolynomial [Nontrivial ι] (c : EuclideanSpace ℝ ι) {r : ℝ}
+    (hr : 0 < r) : (zeroSet (spherePolynomial c.ofLp r)).Infinite := by
+  have hrank : 1 < Module.rank ℝ (EuclideanSpace ℝ ι) := by
+    simp [← Module.finrank_eq_rank, Fintype.one_lt_card]
+  refine fun h => Metric.infinite_sphere hrank c hr ?_
+  rw [← preimage_zeroSet_spherePolynomial c hr.le]
+  exact h.preimage (WithLp.ofLp_injective 2).injOn
+
+end TauCeti
