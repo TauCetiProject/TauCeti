@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Different
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Involution
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.WeierstrassGaps
-import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
+import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
 -- Proof-only: an irreducible `Φ₅` forces `5 ≠ 0`, and the irreducible factors of `x⁵ - 1`.
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 -- Proof-only: the places in the support of the different of `y ^ 2 = u` are totally ramified.
