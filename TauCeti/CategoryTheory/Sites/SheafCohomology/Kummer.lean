@@ -22,6 +22,7 @@ in multiplicative notation, given identifications of `A` with `H^q(G)` and of `B
 `H^(q+1)(G)`. Here `A/Aⁿ` is the group of power classes `TauCeti.powerClassQuotient A n`.
 The map `kummerBoundary` sends the class of a representative to its connecting class.
 The map `kummerProj` is induced by the inclusion of the kernel.
+If `B[n]` is trivial, `kummerBoundaryMulEquiv` is the isomorphism `A/Aⁿ ≃* H^(q+1)(F)`.
 
 For the Kummer sequence of the sheaf of units, the end groups in degree one are
 units modulo powers and Picard group torsion, once the cohomology groups of units
@@ -154,5 +155,41 @@ theorem kummer_sequence (b : B ≃* Multiplicative (H G (q + 1))) :
   rw [kummerBoundary, kummerProj]
   exact (mulExact_pow_kummerBoundaryAux hs hg q a).powerClassLift_shortExact
     (mulExact_kummerBoundaryAux_kummerProjAux hs q a b) (mulExact_kummerProjAux_pow hs hg (q + 1) b)
+
+variable (b' : B ≃* Multiplicative (H G (q + 1))) [Subsingleton (powMonoidHom (α := B) n).ker]
+
+include b' in
+/-- If `B` has trivial `n`-torsion, the Kummer boundary is bijective. -/
+lemma kummerBoundary_bijective : Bijective (kummerBoundary hs hg q a) :=
+  ⟨kummerBoundary_injective hs hg q a, fun y ↦
+    ((kummer_sequence hs hg q a b').2.1 y).mp (Subsingleton.elim _ _)⟩
+
+/-- If `B` has trivial `n`-torsion, the Kummer boundary as an isomorphism `A/Aⁿ ≃* H^(q+1)(F)`. -/
+def kummerBoundaryMulEquiv : TauCeti.powerClassQuotient A n ≃* Multiplicative (H F (q + 1)) :=
+  .ofBijective _ (kummerBoundary_bijective hs hg q a b')
+
+/-- The isomorphism is the Kummer boundary. -/
+lemma kummerBoundaryMulEquiv_apply (x : TauCeti.powerClassQuotient A n) :
+    kummerBoundaryMulEquiv hs hg q a b' x = kummerBoundary hs hg q a x :=
+  MulEquiv.ofBijective_apply _ _ x
+
+/-- The inverse isomorphism cancels the Kummer boundary. -/
+@[simp↓]
+lemma kummerBoundaryMulEquiv_symm_kummerBoundary (x : TauCeti.powerClassQuotient A n) :
+    (kummerBoundaryMulEquiv hs hg q a b').symm (kummerBoundary hs hg q a x) = x := by
+  rw [← kummerBoundaryMulEquiv_apply hs hg q a b', MulEquiv.symm_apply_apply]
+
+/-- The Kummer boundary cancels the inverse isomorphism. -/
+@[simp↓]
+lemma kummerBoundary_kummerBoundaryMulEquiv_symm (y : Multiplicative (H F (q + 1))) :
+    kummerBoundary hs hg q a ((kummerBoundaryMulEquiv hs hg q a b').symm y) = y := by
+  rw [← kummerBoundaryMulEquiv_apply hs hg q a b', MulEquiv.apply_symm_apply]
+
+/-- The inverse isomorphism sends the connecting class of `x` to the power class of `x`. -/
+@[simp↓]
+lemma kummerBoundaryMulEquiv_symm_δ (x : A) :
+    (kummerBoundaryMulEquiv hs hg q a b').symm (.ofAdd (δ hs q (q + 1) rfl (a x).toAdd)) =
+      QuotientGroup.mk x := by
+  rw [← kummerBoundary_mk hs hg q a, kummerBoundaryMulEquiv_symm_kummerBoundary]
 
 end CategoryTheory.Sheaf.H

@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.RingTheory.Finiteness.Cardinality
+import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # Exact pairs for group homomorphisms and semilinear equivalences
@@ -27,6 +29,11 @@ map `α` and last map `β` gives the short exact sequence `1 → A/α(A') → C 
 (`Function.MulExact.quotientLift_shortExact`). `Function.Exact.toMultiplicative` transports an
 exact pair of additive homomorphisms to the multiplicative copies of their source, middle and
 target types.
+
+A short exact sequence `1 → A → G → B → 1` of groups gives a bijection `G ≃ B × A`
+(`Function.MulExact.equivProd`, `Function.Exact.equivProd`). Its first component is the map
+`G → B`, and right multiplication by the image of `a : A` multiplies the second component by `a`.
+Its inverse sends `(b, a)` to an element over `b` and `(b, a * a')` to that element times `i a'`.
 
 An exact pair of linear maps `M₁ → M₂ → M₃` stays exact after conjugating each term by a
 semilinear equivalence over a ring isomorphism (`Function.Exact.conj_semilinearEquiv`); this
@@ -124,6 +131,57 @@ theorem quotientLift_shortExact {A' A C B B' : Type*} [Group A'] [Group A] [Grou
   rw [← (QuotientGroup.mk_surjective (s := α.range)).range_comp]
   simp only [comp_def, QuotientGroup.lift_mk']
   exact hδ.codRestrict _ _ x
+
+section EquivProd
+
+variable {A G B : Type*} [MulOneClass A] [Group G] [Group B] {i : A →* G} {p : G →* B}
+  (h : MulExact i p) (hi : Injective i) (hp : Surjective p)
+
+/-- For an exact pair `i : A →* G`, `p : G →* B` with `i` injective and `p` surjective, a bijection
+`G ≃ B × A` with first component `p`. It depends on a choice of coset representatives. -/
+@[to_additive equivProd /-- For an exact pair `i : A →+ G`, `p : G →+ B` with `i` injective and `p`
+surjective, a bijection `G ≃ B × A` with first component `p`. It depends on a choice of coset
+representatives. -/]
+noncomputable def equivProd : G ≃ B × A :=
+  (Subgroup.groupEquivQuotientProdSubgroup (s := p.ker)).trans <| Equiv.prodCongr
+    (QuotientGroup.quotientKerEquivOfSurjective p hp).toEquiv
+    -- State bijectivity as such, so that the evaluation rule of `MulEquiv.ofBijective` applies.
+    (MulEquiv.ofBijective _ (show Bijective _ from
+      ⟨(i.injective_codRestrict p.ker _).2 hi, h.surjective_codRestrict_ker⟩)).symm.toEquiv
+
+/-- The first component of `equivProd` is the second map of the exact pair. -/
+@[to_additive (attr := simp) equivProd_apply_fst
+  /-- The first component of `equivProd` is the second map of the exact pair. -/]
+theorem equivProd_apply_fst (x : G) : (h.equivProd hi hp x).1 = p x := by
+  simp only [equivProd, Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_fst,
+    Subgroup.groupEquivQuotientProdSubgroup_apply_fst, MulEquiv.toEquiv_eq_coe,
+    MulEquiv.coe_toEquiv, TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk]
+
+/-- Right multiplication by `i a` fixes the first component of `equivProd` and multiplies the
+second by `a` on the right. -/
+@[to_additive equivProd_add /-- Right addition of `i a` fixes the first component of
+`equivProd` and adds `a` to the second on the right. -/]
+theorem equivProd_mul (x : G) (a : A) :
+    h.equivProd hi hp (x * i a) = ((h.equivProd hi hp x).1, (h.equivProd hi hp x).2 * a) := by
+  have ha : i a = i.codRestrict p.ker (fun a ↦ MonoidHom.mem_ker.2 (h.apply_apply_eq_one a)) a := by
+    rw [MonoidHom.codRestrict_apply]
+  simp only [ha, equivProd, Equiv.trans_apply, Subgroup.groupEquivQuotientProdSubgroup_mul_coe,
+    Equiv.prodCongr_apply, Prod.map_apply, Prod.map_fst, Prod.map_snd, MulEquiv.toEquiv_eq_coe,
+    MulEquiv.coe_toEquiv, map_mul]
+  rw [(MulEquiv.symm_apply_eq _).2 (MulEquiv.ofBijective_apply _ _ a).symm]
+
+/-- The second map of the exact pair sends the element of a pair to its first component. -/
+@[to_additive (attr := simp) apply_equivProd_symm /-- `p` sends the element of `z` to `z.1`. -/]
+theorem apply_equivProd_symm (z : B × A) : p ((h.equivProd hi hp).symm z) = z.1 := by
+  rw [← h.equivProd_apply_fst hi hp, Equiv.apply_symm_apply]
+
+/-- The element of the pair `(b, a * a')` is the element of the pair `(b, a)` times `i a'`. -/
+@[to_additive equivProd_symm_add /-- `(b, a + a')` goes to the element of `(b, a)` plus `i a'`. -/]
+theorem equivProd_symm_mul (b : B) (a a' : A) :
+    (h.equivProd hi hp).symm (b, a * a') = (h.equivProd hi hp).symm (b, a) * i a' := by
+  rw [Equiv.symm_apply_eq, equivProd_mul, Equiv.apply_symm_apply]
+
+end EquivProd
 
 end Function.MulExact
 
