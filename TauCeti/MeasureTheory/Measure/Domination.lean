@@ -6,41 +6,59 @@ Authors: Codex
 module
 
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
+import Mathlib.MeasureTheory.OuterMeasure.OfAddContent
 
 /-!
-# Measure domination on a generating algebra and at the points
+# Measure domination on a generating semiring or algebra and at the points
 
-If a finite measure dominates another measure on a generating set algebra, it dominates
-it on the entire σ-algebra. The proof approximates each measurable set by a set in the
-algebra, using the sum of the two measures to control both approximation errors.
+If a measure `ν` dominates another measure on a generating semiring of sets, countably many of which
+have finite measure for `ν` and cover the space, then it dominates it on the entire σ-algebra
+(`Measure.le_of_generateFrom_isSetSemiring`). Indeed, by Carathéodory's extension theorem, the
+measure `ν s` is the infimum of the sums `∑ ν (t i)` over the countable covers of `s` by sets `t i`
+of the semiring. This applies in particular to a finite measure `ν` and a generating algebra of sets
+(`Measure.le_of_generateFrom_isSetAlgebra`). It is not enough to compare the measures on a
+generating π-system, which determines a finite measure but not the order between two of them.
 
 On a countable space, domination can be checked at the points (`Measure.le_iff_singleton`), also in
 real numbers and with a real factor (`Measure.ofReal_smul_le_of_forall_mul_measureReal_le`).
 -/
 
-open scoped ENNReal symmDiff
+open scoped ENNReal
 
 namespace MeasureTheory.Measure
+
+/-- Domination by a measure `ν` can be checked on a generating semiring of sets, if countably many
+sets of the semiring of finite measure for `ν` cover the space. -/
+public theorem le_of_generateFrom_isSetSemiring {α : Type*} [m : MeasurableSpace α]
+    {μ ν : Measure α} {C : Set (Set α)} {B : ℕ → Set α} (hC : IsSetSemiring C)
+    (hgen : m = MeasurableSpace.generateFrom C) (hB_univ : ⋃ i, B i = Set.univ)
+    (hB : ∀ i, B i ∈ C) (hνB : ∀ i, ν (B i) ≠ ∞) (h : ∀ s ∈ C, μ s ≤ ν s) : μ ≤ ν := by
+  have hmeas {s : Set α} (hs : s ∈ C) : MeasurableSet s :=
+    hgen ▸ MeasurableSpace.measurableSet_generateFrom hs
+  -- the measure `ν` is the Carathéodory extension of its restriction to `C`
+  let c : AddContent ℝ≥0∞ C :=
+    { toFun := ν
+      empty' := measure_empty
+      sUnion' I hI hd _ := by
+        rw [Set.sUnion_eq_biUnion]
+        exact measure_biUnion_finset hd fun s hs ↦ hmeas (hI hs) }
+  have hc : c.IsSigmaSubadditive := fun f _ _ ↦ measure_iUnion_le (μ := ν) f
+  have hν : ν = c.measure hC hgen.le hc :=
+    ext_of_generateFrom_of_iUnion C B hgen hC.isPiSystem hB_univ hB hνB fun s hs ↦
+      (c.measure_eq hC hgen hc hs).symm
+  refine Measure.le_iff.2 fun s _ ↦ ?_
+  calc μ s ≤ inducedOuterMeasure (fun t _ ↦ c t) hC.empty_mem addContent_empty s :=
+      (le_inducedOuterMeasure (μ := μ.toOuterMeasure)).2 h s
+    _ ≤ c.measure hC hgen.le hc s := le_trim (μ := c.measureCaratheodory hC hc) _
+    _ = ν s := by rw [← hν]
 
 /-- Domination by a finite measure can be checked on a generating algebra. -/
 public theorem le_of_generateFrom_isSetAlgebra {α : Type*} [m : MeasurableSpace α]
     {μ ν : Measure α} [IsFiniteMeasure ν] {𝒜 : Set (Set α)}
     (h𝒜 : IsSetAlgebra 𝒜) (hgen : m = MeasurableSpace.generateFrom 𝒜)
-    (h : ∀ s ∈ 𝒜, μ s ≤ ν s) : μ ≤ ν := by
-  have : IsFiniteMeasure μ := ⟨(h _ h𝒜.univ_mem).trans_lt (measure_lt_top ν _)⟩
-  have hd : (μ + ν).MeasureDense 𝒜 :=
-    MeasureDense.of_generateFrom_isSetAlgebra_finite _ h𝒜 hgen
-  refine Measure.le_iff.2 fun s hs ↦ ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-  obtain ⟨t, ht, hst⟩ := hd.approx s hs (measure_ne_top _ _) ε hε
-  rw [add_apply, ENNReal.ofReal_coe_nnreal] at hst
-  calc
-    μ s ≤ μ t + μ (s ∆ t) := tsub_le_iff_left.mp le_measure_symmDiff
-    _ ≤ (ν s + ν (t ∆ s)) + μ (s ∆ t) := by
-      gcongr
-      exact (h t ht).trans (tsub_le_iff_left.mp le_measure_symmDiff)
-    _ ≤ ν s + ε := by
-      rw [symmDiff_comm t s, add_assoc, add_comm (ν (s ∆ t))]
-      exact add_le_add_right hst.le _
+    (h : ∀ s ∈ 𝒜, μ s ≤ ν s) : μ ≤ ν :=
+  le_of_generateFrom_isSetSemiring h𝒜.isSetRing.isSetSemiring hgen (Set.iUnion_const _)
+    (fun _ : ℕ ↦ h𝒜.univ_mem) (fun _ ↦ measure_ne_top _ _) h
 
 variable {α : Type*} [MeasurableSpace α] [Countable α] {μ ν : Measure α}
 

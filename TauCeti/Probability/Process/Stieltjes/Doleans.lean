@@ -9,6 +9,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Kernel.Composition.Swap
 public import TauCeti.Probability.Kernel.Stieltjes
 public import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.MeasureTheory.Measure.Domination
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Martingale.Basic
 
@@ -46,6 +47,15 @@ increasing processes differ by a martingale, their Doléans measures agree on pr
 * `MeasureTheory.Measure.doleansMeasureOfMono_univ_eq_iSup`,
   `isFiniteMeasure_doleansMeasureOfMono_of_integral_le`: the total mass is the supremum of the
   expectations of `A t - A ⊥`, so the measure is finite if these are bounded.
+* `MeasureTheory.Measure.trim_doleansMeasureOfMono_le_iff_setIntegral_le`: the Doléans measure of
+  `A` is at most the one of `B` on predictable sets if and only if
+  `E[1_F (A t - A s)] ≤ E[1_F (B t - B s)]` for all `s ≤ t` and `F` known at time `s`. This is the
+  case if `B - A` is a submartingale (`MeasureTheory.Submartingale.trim_doleansMeasureOfMono_le`).
+  If `B - A` is almost surely nondecreasing, the measures are ordered on all measurable sets
+  (`doleansMeasureOfMono_le_of_ae_monotone_sub`).
+  If they are ordered on predictable sets, then `E[∫ H dA] ≤ E[∫ H dB]` for nonnegative predictable
+  `H` (`lintegral_lintegral_stieltjesMeasureOfMono_le_of_trim_le`,
+  `integral_integral_stieltjesMeasureOfMono_le_of_trim_le`).
 * `MeasureTheory.Martingale.trim_doleansMeasureOfMono_eq`, `Martingale.doleansMeasureOfMono_eq`: if
   `A` and `B` have nondecreasing right-continuous paths, the increments `A t - A ⊥` are integrable
   and `A - B` is a martingale for a σ-finite filtration, then the Doléans measures of `A` and `B`
@@ -224,6 +234,62 @@ theorem integral_integral_stieltjesMeasureOfMono_eq_of_trim_eq
 
 end TrimEq
 
+/-! ### Ordered Doléans measures on a σ-algebra -/
+
+section TrimLe
+
+variable {m : MeasurableSpace (ι × Ω)}
+
+/-- If the Doléans measure of `A` is at most the one of `B` on a σ-algebra `m`, then an
+`m`-strongly measurable process which is integrable for the Doléans measure of `B` is integrable for
+the one of `A`. -/
+theorem integrable_doleansMeasureOfMono_of_trim_le {E : Type*} [NormedAddCommGroup E]
+    (hm : m ≤ Prod.instMeasurableSpace)
+    (h : (P.doleansMeasureOfMono A).trim hm ≤ (P.doleansMeasureOfMono B).trim hm)
+    {f : ι × Ω → E} (hf : StronglyMeasurable[m] f)
+    (hf_int : Integrable f (P.doleansMeasureOfMono B)) :
+    Integrable f (P.doleansMeasureOfMono A) :=
+  integrable_of_integrable_trim hm ((hf_int.trim hm hf).mono_measure h)
+
+variable [SFinite P]
+
+/-- If the Doléans measure of `A` is at most the one of `B` on a σ-algebra `m`, then
+`E[∫ H dA] ≤ E[∫ H dB]` for every nonnegative `m`-measurable `H`. Both sides may be infinite. -/
+theorem lintegral_lintegral_stieltjesMeasureOfMono_le_of_trim_le
+    (hm : m ≤ Prod.instMeasurableSpace)
+    (h : (P.doleansMeasureOfMono A).trim hm ≤ (P.doleansMeasureOfMono B).trim hm)
+    (hA : Measurable fun ω ↦ stieltjesMeasureOfMono (A · ω))
+    (hB : Measurable fun ω ↦ stieltjesMeasureOfMono (B · ω)) {H : ι → Ω → ℝ≥0∞}
+    (hH : Measurable[m] (Function.uncurry H)) :
+    ∫⁻ ω, ∫⁻ t, H t ω ∂stieltjesMeasureOfMono (A · ω) ∂P
+      ≤ ∫⁻ ω, ∫⁻ t, H t ω ∂stieltjesMeasureOfMono (B · ω) ∂P := by
+  have hH' : Measurable[Prod.instMeasurableSpace] (Function.uncurry H) := hH.mono hm le_rfl
+  have hA' := lintegral_doleansMeasureOfMono (P := P) hA hH'.aemeasurable
+  have hB' := lintegral_doleansMeasureOfMono (P := P) hB hH'.aemeasurable
+  rw [← lintegral_trim hm hH] at hA' hB'
+  exact hA'.symm.trans_le ((lintegral_mono' h le_rfl).trans_eq hB')
+
+/-- If the Doléans measure of `A` is at most the one of `B` on a σ-algebra `m`, then
+`E[∫ H dA] ≤ E[∫ H dB]` for every nonnegative `m`-strongly measurable `H` which is integrable for
+the Doléans measure of `B`. -/
+theorem integral_integral_stieltjesMeasureOfMono_le_of_trim_le
+    (hm : m ≤ Prod.instMeasurableSpace)
+    (h : (P.doleansMeasureOfMono A).trim hm ≤ (P.doleansMeasureOfMono B).trim hm)
+    (hA : Measurable fun ω ↦ stieltjesMeasureOfMono (A · ω))
+    (hB : Measurable fun ω ↦ stieltjesMeasureOfMono (B · ω))
+    {H : ι → Ω → ℝ} (hH : StronglyMeasurable[m] (Function.uncurry H)) (hH_nonneg : 0 ≤ H)
+    (hH_int : Integrable (Function.uncurry H) (P.doleansMeasureOfMono B)) :
+    ∫ ω, ∫ t, H t ω ∂stieltjesMeasureOfMono (A · ω) ∂P
+      ≤ ∫ ω, ∫ t, H t ω ∂stieltjesMeasureOfMono (B · ω) ∂P := by
+  have hA' := integral_doleansMeasureOfMono hA
+    (integrable_doleansMeasureOfMono_of_trim_le hm h hH hH_int)
+  have hB' := integral_doleansMeasureOfMono hB hH_int
+  rw [integral_trim hm hH] at hA' hB'
+  exact hA'.symm.trans_le ((integral_mono_measure h (ae_of_all _ fun p ↦ hH_nonneg p.1 p.2)
+    (hH_int.trim hm hH)).trans_eq hB')
+
+end TrimLe
+
 /-! ### Constant shifts -/
 
 /-- Subtracting from `A` a process constant in time, for instance the initial value `A ⊥`, does not
@@ -372,11 +438,106 @@ theorem isFiniteMeasure_doleansMeasureOfMono [BoundedOrder ι]
     IsFiniteMeasure (P.doleansMeasureOfMono A) :=
   ⟨(doleansMeasureOfMono_univ hA hA_mono hA_rc hint).trans_lt ENNReal.ofReal_lt_top⟩
 
+/-- If `B - A` is almost surely nondecreasing, then the Doléans measure of `A` is at most the one of
+`B`. -/
+theorem doleansMeasureOfMono_le_of_ae_monotone_sub (hB : ∀ t, Measurable (B t))
+    (hB_mono : ∀ ω, Monotone (B · ω)) (hB_rc : ∀ ω, IsRightContinuous (B · ω))
+    (h : ∀ᵐ ω ∂P, Monotone fun t ↦ B t ω - A t ω) :
+    P.doleansMeasureOfMono A ≤ P.doleansMeasureOfMono B := by
+  refine Measure.le_iff.2 fun C hC ↦ ?_
+  rw [doleansMeasureOfMono_apply (measurable_stieltjesMeasureOfMono hA hA_mono hA_rc) hC,
+    doleansMeasureOfMono_apply (measurable_stieltjesMeasureOfMono hB hB_mono hB_rc) hC]
+  refine lintegral_mono_ae (h.mono fun ω hω ↦ ?_)
+  have h_add : (B · ω) = (A · ω) + fun t ↦ B t ω - A t ω := by ext t; simp
+  rw [h_add, (hA_mono ω).stieltjesMeasureOfMono_add (hA_rc ω) hω ((hB_rc ω).sub (hA_rc ω))]
+  exact le_self_add
+
 end Mass
+
+/-- Let `A` and `B` have nondecreasing right-continuous paths and integrable increments. The Doléans
+measure of `A` is at most the one of `B` on the predictable σ-algebra if and only if
+`E[1_F (A t - A s)] ≤ E[1_F (B t - B s)]` for all times `s ≤ t` and all events `F` known at time
+`s`. -/
+theorem trim_doleansMeasureOfMono_le_iff_setIntegral_le [OrderBot ι] [CompactIccSpace ι]
+    [SFinite P] {𝓕 : Filtration ι mΩ}
+    (hA : ∀ t, Measurable (A t)) (hA_mono : ∀ ω, Monotone (A · ω))
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω))
+    (hA_int : ∀ t, Integrable (fun ω ↦ A t ω - A ⊥ ω) P)
+    (hB : ∀ t, Measurable (B t)) (hB_mono : ∀ ω, Monotone (B · ω))
+    (hB_rc : ∀ ω, IsRightContinuous (B · ω))
+    (hB_int : ∀ t, Integrable (fun ω ↦ B t ω - B ⊥ ω) P) :
+    (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
+        ≤ (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod ↔
+      ∀ ⦃s t : ι⦄, s ≤ t → ∀ ⦃F : Set Ω⦄, MeasurableSet[𝓕 s] F →
+        ∫ ω in F, (A t ω - A s ω) ∂P ≤ ∫ ω in F, (B t ω - B s ω) ∂P := by
+  have hincr {X : ι → Ω → ℝ} (hX : ∀ t, Integrable (fun ω ↦ X t ω - X ⊥ ω) P) (s t : ι) :
+      Integrable (fun ω ↦ X t ω - X s ω) P :=
+    ((hX t).sub (hX s)).congr (ae_of_all _ fun ω ↦ by simp)
+  -- the inequality for the elementary set `(s, t] × F` is the inequality between expectations
+  have h_Ioc {s t : ι} (hst : s ≤ t) {F : Set Ω} (hF : MeasurableSet[𝓕 s] F) :
+      P.doleansMeasureOfMono A (Ioc s t ×ˢ F) ≤ P.doleansMeasureOfMono B (Ioc s t ×ˢ F) ↔
+        ∫ ω in F, (A t ω - A s ω) ∂P ≤ ∫ ω in F, (B t ω - B s ω) ∂P := by
+    rw [doleansMeasureOfMono_Ioc_prod hA hA_mono hA_rc (𝓕.le s F hF)
+        (hincr hA_int s t).integrableOn,
+      doleansMeasureOfMono_Ioc_prod hB hB_mono hB_rc (𝓕.le s F hF)
+        (hincr hB_int s t).integrableOn,
+      ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun ω ↦ sub_nonneg.2 (hB_mono ω hst))]
+  refine ⟨fun h s t hst F hF ↦ (h_Ioc hst hF).1 ?_, fun h ↦ ?_⟩
+  · have hS := measurableSet_predictable_Ioc_prod s t hF
+    rw [← trim_measurableSet_eq 𝓕.predictable_le_prod hS,
+      ← trim_measurableSet_eq 𝓕.predictable_le_prod hS]
+    exact h _
+  -- countably many elementary predictable sets, on which the measures are finite, cover `ι × Ω`
+  obtain ⟨C, hC, hC_univ⟩ := 𝓕.isCountablySpanning_elementarySets
+  have h_meas {u : Set (ι × Ω)} (hu : u ∈ 𝓕.elementarySets) : MeasurableSet[𝓕.predictable] u :=
+    𝓕.measurableSet_predictable_of_mem_elementarySets hu
+  refine @le_of_generateFrom_isSetSemiring _ 𝓕.predictable _ _ _ C 𝓕.isSetSemiring_elementarySets
+    𝓕.predictable_eq_generateFrom_elementarySets hC_univ hC (fun n ↦ ?_) fun u hu ↦ ?_
+  · rw [trim_measurableSet_eq _ (h_meas (hC n))]
+    rcases (𝓕.mem_elementarySets_iff).1 (hC n) with ⟨F, -, h⟩ | ⟨s, t, F, hF, h⟩
+    · simp [h]
+    · rw [h, doleansMeasureOfMono_Ioc_prod hB hB_mono hB_rc (𝓕.le s F hF)
+        (hincr hB_int s t).integrableOn]
+      exact ENNReal.ofReal_ne_top
+  · rw [trim_measurableSet_eq _ (h_meas hu), trim_measurableSet_eq _ (h_meas hu)]
+    rcases (𝓕.mem_elementarySets_iff).1 hu with ⟨F, -, rfl⟩ | ⟨s, t, F, hF, rfl⟩
+    · simp
+    · rcases le_total s t with hst | hst
+      · exact (h_Ioc hst hF).2 (h hst hF)
+      · simp [Ioc_eq_empty_of_le hst]
 
 end Measure
 
-/-! ### Processes which differ by a martingale -/
+/-! ### Processes which differ by a submartingale or a martingale -/
+
+/-- If `A` and `B` have nondecreasing right-continuous paths, `B` has integrable increments and
+`B - A` is a submartingale, then the Doléans measure of `A` is at most the one of `B` on the
+predictable σ-algebra. -/
+theorem Submartingale.trim_doleansMeasureOfMono_le [OrderBot ι] [CompactIccSpace ι]
+    {𝓕 : Filtration ι mΩ} [SigmaFiniteFiltration P 𝓕] (hBA : Submartingale (B - A) 𝓕 P)
+    (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω))
+    (hB : ∀ t, Measurable (B t)) (hB_mono : ∀ ω, Monotone (B · ω))
+    (hB_rc : ∀ ω, IsRightContinuous (B · ω))
+    (hB_int : ∀ t, Integrable (fun ω ↦ B t ω - B ⊥ ω) P) :
+    (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
+      ≤ (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod := by
+  have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
+  have hA (t : ι) : Measurable (A t) := by
+    simpa using (hB t).sub ((hBA.stronglyAdapted t).mono (𝓕.le t)).measurable
+  have hA_int (t : ι) : Integrable (fun ω ↦ A t ω - A ⊥ ω) P :=
+    ((hB_int t).sub ((hBA.integrable t).sub (hBA.integrable ⊥))).congr
+      (ae_of_all _ fun ω ↦ by simp only [Pi.sub_apply]; ring)
+  refine (Measure.trim_doleansMeasureOfMono_le_iff_setIntegral_le hA hA_mono hA_rc hA_int hB hB_mono
+    hB_rc hB_int).2 fun s t hst F hF ↦ ?_
+  have hincr {X : ι → Ω → ℝ} (hX : ∀ t, Integrable (fun ω ↦ X t ω - X ⊥ ω) P) :
+      IntegrableOn (fun ω ↦ X t ω - X s ω) F P :=
+    (((hX t).sub (hX s)).congr (ae_of_all _ fun ω ↦ by simp)).integrableOn
+  rw [← sub_nonneg, ← integral_sub (hincr hB_int) (hincr hA_int)]
+  refine (sub_nonneg.2 (hBA.setIntegral_le hst hF)).trans_eq ?_
+  rw [← integral_sub (hBA.integrable t).integrableOn (hBA.integrable s).integrableOn]
+  refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
+  simp only [Pi.sub_apply]
+  ring
 
 namespace Martingale
 
@@ -392,50 +553,15 @@ theorem trim_doleansMeasureOfMono_eq (hAB : Martingale (A - B) 𝓕 P)
     (hB_mono : ∀ ω, Monotone (B · ω)) (hB_rc : ∀ ω, IsRightContinuous (B · ω)) :
     (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
       = (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod := by
-  have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
   have hB (t : ι) : Measurable (B t) :=
     (hAB.stronglyMeasurable_of_sub (fun t ↦ (hA t).stronglyMeasurable) t).measurable
-  have hA_int' (s t : ι) : Integrable (fun ω ↦ A t ω - A s ω) P := by
-    refine ((hA_int t).sub (hA_int s)).congr (ae_of_all _ fun ω ↦ ?_)
-    simp only [Pi.sub_apply, sub_sub_sub_cancel_right]
-  have hB_int (s t : ι) : Integrable (fun ω ↦ B t ω - B s ω) P := by
-    refine ((hA_int' s t).sub ((hAB.integrable t).sub (hAB.integrable s))).congr
-      (ae_of_all _ fun ω ↦ ?_)
-    simp only [Pi.sub_apply]
-    ring
-  -- both measures of `(s, t] × F` are computed by integrals, which agree by the martingale property
-  have h_Ioc {s t : ι} (hst : s ≤ t) {F : Set Ω} (hF : MeasurableSet[𝓕 s] F) :
-      P.doleansMeasureOfMono A (Ioc s t ×ˢ F) = P.doleansMeasureOfMono B (Ioc s t ×ˢ F) := by
-    rw [Measure.doleansMeasureOfMono_Ioc_prod hA hA_mono hA_rc (𝓕.le s F hF)
-        (hA_int' s t).integrableOn,
-      Measure.doleansMeasureOfMono_Ioc_prod hB hB_mono hB_rc (𝓕.le s F hF)
-        (hB_int s t).integrableOn]
-    congr 1
-    rw [← sub_eq_zero, ← integral_sub (hA_int' s t).integrableOn (hB_int s t).integrableOn,
-      ← sub_eq_zero.2 (hAB.setIntegral_eq hst hF).symm,
-      ← integral_sub (hAB.integrable t).integrableOn (hAB.integrable s).integrableOn]
-    refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
-    simp only [Pi.sub_apply]
-    ring
-  -- so the measures agree on the elementary predictable sets, countably many of which cover `ι × Ω`
-  obtain ⟨C, hC, hC_univ⟩ := 𝓕.isCountablySpanning_elementarySets
-  have h_meas {u : Set (ι × Ω)} (hu : u ∈ 𝓕.elementarySets) : MeasurableSet[𝓕.predictable] u :=
-    𝓕.measurableSet_predictable_of_mem_elementarySets hu
-  refine @Measure.ext_of_generateFrom_of_iUnion _ 𝓕.predictable _ _ 𝓕.elementarySets C
-    𝓕.predictable_eq_generateFrom_elementarySets 𝓕.isPiSystem_elementarySets hC_univ hC
-    (fun n ↦ ?_) fun u hu ↦ ?_
-  · rw [trim_measurableSet_eq _ (h_meas (hC n))]
-    rcases (𝓕.mem_elementarySets_iff).1 (hC n) with ⟨F, -, h⟩ | ⟨s, t, F, hF, h⟩
-    · simp [h]
-    · rw [h, Measure.doleansMeasureOfMono_Ioc_prod hA hA_mono hA_rc (𝓕.le s F hF)
-        (hA_int' s t).integrableOn]
-      exact ENNReal.ofReal_ne_top
-  · rw [trim_measurableSet_eq _ (h_meas hu), trim_measurableSet_eq _ (h_meas hu)]
-    rcases (𝓕.mem_elementarySets_iff).1 hu with ⟨F, -, rfl⟩ | ⟨s, t, F, hF, rfl⟩
-    · simp
-    · rcases le_total s t with hst | hst
-      · exact h_Ioc hst hF
-      · simp [Ioc_eq_empty_of_le hst]
+  have hB_int (t : ι) : Integrable (fun ω ↦ B t ω - B ⊥ ω) P :=
+    ((hA_int t).sub ((hAB.integrable t).sub (hAB.integrable ⊥))).congr
+      (ae_of_all _ fun ω ↦ by simp only [Pi.sub_apply]; ring)
+  have hBA : Martingale (B - A) 𝓕 P := by simpa using hAB.neg
+  exact le_antisymm
+    (hBA.submartingale.trim_doleansMeasureOfMono_le hA_mono hA_rc hB hB_mono hB_rc hB_int)
+    (hAB.submartingale.trim_doleansMeasureOfMono_le hB_mono hB_rc hA hA_mono hA_rc hA_int)
 
 /-- If `A` and `B` have nondecreasing right-continuous paths, `A` has integrable increments and
 `A - B` is a martingale, then the Doléans measures of `A` and `B` agree on every predictable set. -/
