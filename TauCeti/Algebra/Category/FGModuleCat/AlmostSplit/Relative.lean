@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.Approximation
 public import TauCeti.CategoryTheory.AlmostSplit.Relative
-public import TauCeti.Algebra.Category.FGModuleCat.Projective
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
-public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.Sequence
 
 /-!
@@ -21,7 +20,7 @@ Let `P` be an extension-closed and summand-closed full subcategory of finitely g
 modules over an Artin algebra. Contravariant finiteness suffices for almost split
 sequences ending at indecomposables which are not Ext-projective. Covariant finiteness
 suffices for the dual assertion. The endpoints are prescribed literally and the
-nonvanishing test uses ambient degree-one Ext.
+nonvanishing test uses ambient degree-one Ext in any universe where it exists.
 
 The approximation of the ambient middle term gives an internal almost split map.
 After removing redundant summands, the nonzero extension class allows us to complete
@@ -39,7 +38,7 @@ namespace FGModuleCat
 
 open CategoryTheory CategoryTheory.Abelian CategoryTheory.ObjectProperty TauCeti
 
-universe r u v
+universe r u v w
 
 variable (R : Type r) [CommRing R] [IsArtinianRing R] {A : Type u} [Ring A]
   [Algebra R A] [Module.Finite R A] [Small.{v} A] {P : ObjectProperty (FGModuleCat.{v} A)}
@@ -54,13 +53,12 @@ theorem exists_isRelativeAlmostSplit_of_isContravariantlyFinite
     (hP : P.IsContravariantlyFinite)
     {X : P.FullSubcategory} (hX : Indecomposable X.obj) {L : P.FullSubcategory} :
     letI : IsArtinianRing A := IsArtinianRing.of_finite R A
-    letI : HasExt.{v} (FGModuleCat.{v} A) := hasExt_of_enoughProjectives _
-    ¬ Subsingleton (Ext.{v} X.obj L.obj 1) →
+    ∀ [HasExt.{w} (FGModuleCat.{v} A)],
+    ¬ Subsingleton (Ext.{w} X.obj L.obj 1) →
       ∃ (K M : P.FullSubcategory) (i : K ⟶ M) (p : M ⟶ X) (w : i ≫ p = 0),
         (ShortComplex.mk i p w).IsRelativeAlmostSplit := by
   have : IsArtinianRing A := IsArtinianRing.of_finite R A
-  let : HasExt.{v} (FGModuleCat.{v} A) := hasExt_of_enoughProjectives _
-  intro he
+  intro _ he
   have hn : ¬ Projective X.obj := fun h ↦
     he (Ext.subsingleton_of_projective X.obj L.obj 0)
   obtain ⟨_, E, _, g, _, hg⟩ := exists_isAlmostSplit R X.obj hX hn
@@ -77,13 +75,12 @@ theorem exists_isRelativeAlmostSplit_of_isCovariantlyFinite
     (hP : P.IsCovariantlyFinite)
     {X : P.FullSubcategory} (hX : Indecomposable X.obj) {N : P.FullSubcategory} :
     letI : IsArtinianRing A := IsArtinianRing.of_finite R A
-    letI : HasExt.{v} (FGModuleCat.{v} A) := hasExt_of_enoughProjectives _
-    ¬ Subsingleton (Ext.{v} N.obj X.obj 1) →
+    ∀ [HasExt.{w} (FGModuleCat.{v} A)],
+    ¬ Subsingleton (Ext.{w} N.obj X.obj 1) →
       ∃ (M K : P.FullSubcategory) (i : X ⟶ M) (p : M ⟶ K) (w : i ≫ p = 0),
         (ShortComplex.mk i p w).IsRelativeAlmostSplit := by
   have : IsArtinianRing A := IsArtinianRing.of_finite R A
-  let : HasExt.{v} (FGModuleCat.{v} A) := hasExt_of_enoughProjectives _
-  intro he
+  intro _ he
   have hn : ¬ Injective X.obj := fun h ↦
     he (Ext.subsingleton_of_injective N.obj X.obj 0)
   obtain ⟨E, _, g, _, _, hg⟩ := exists_isAlmostSplit_of_not_injective R X.obj hX hn

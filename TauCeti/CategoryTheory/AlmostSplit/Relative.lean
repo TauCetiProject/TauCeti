@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.ObjectProperty.AlmostSplit
+public import TauCeti.CategoryTheory.AlmostSplit.KernelCokernel
 public import TauCeti.CategoryTheory.Exact.YonedaExt.Minimal
 import TauCeti.CategoryTheory.Exact.ExtensionClosed
 import TauCeti.CategoryTheory.AlmostSplit.Kernel
