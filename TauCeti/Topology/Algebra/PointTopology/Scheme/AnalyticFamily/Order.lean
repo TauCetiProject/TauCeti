@@ -436,7 +436,9 @@ theorem exists_openPartialHomeomorph_analyticOrderAt_eq_addVal (x : Points (R :=
   have := isRegularLocalRing_stalk_of_smooth f (x.val (closedPoint K))
   have := isDiscreteValuationRing_stalk_of_isClosed_of_smoothOfRelativeDimension f
     (f.isClosed_singleton_apply_closedPoint x.property)
-  obtain ⟨U, t, e, hU, hx, he, han⟩ := exists_openPartialHomeomorph_isAnalyticFamilyAt x
+  obtain ⟨U, t, e, hx, he, han⟩ := exists_openPartialHomeomorph_isAnalyticFamilyAt x
+  have hU := (he x hx).left
+  replace he := fun z hz ↦ (he z hz).right
   exact ⟨U, t, e, hU, hx, he, han, fun V hV a ↦
     analyticOrderAt_sectionValue_eq_addVal hx hU he (han _ (e.map_source hx)) hV a⟩
 

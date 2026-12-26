@@ -11,6 +11,7 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Convex.Function.Minimizer
+import TauCeti.Analysis.Convex.Strong
 
 /-!
 # Examples: strongly convex functions and their minimizers
@@ -41,9 +42,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-! ### The quadratic `μ / 2 * ‖x‖ ^ 2` -/
 
 /-- The quadratic `μ / 2 * ‖x‖ ^ 2` is `μ`-strongly convex. -/
-example (μ : ℝ) : StrongConvexOn univ μ fun x : E ↦ μ / 2 * ‖x‖ ^ 2 := by
-  rw [strongConvexOn_iff_convex]
-  simpa using convexOn_const (0 : ℝ) convex_univ
+example (μ : ℝ) : StrongConvexOn univ μ fun x : E ↦ μ / 2 * ‖x‖ ^ 2 :=
+  convex_univ.strongConvexOn_div_two_mul_norm_sq μ
 
 variable [CompleteSpace E]
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.HypergeometricTerm.FactorialRatio
 public import TauCeti.FieldTheory.RatFunc.BivariateShift
+import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
 # Proper hypergeometric terms and their shift ratios
@@ -106,6 +107,13 @@ theorem eval_linearForm (x : Fin 2 → K) (abc : ℤ × ℤ × K) :
     eval x (linearForm abc) = abc.1 * x 0 + abc.2.1 * x 1 + abc.2.2 := by
   simp [linearForm]
 
+/-- The affine form `a n + b k + c` has degree at most `1` in each variable. -/
+theorem degreeOf_linearForm_le (i : Fin 2) (abc : ℤ × ℤ × K) : (linearForm abc).degreeOf i ≤ 1 := by
+  have h := degreeOf_sum_C_mul_X_le Finset.univ ![(abc.1 : K), (abc.2.1 : K)] id i
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, id, map_intCast] at h
+  rw [linearForm]
+  exact (degreeOf_add_le i _ _).trans (max_le h (by rw [degreeOf_C]; exact zero_le_one))
+
 /-- Shifting `ℓ = a n + b k + c` by `(s, t)` adds `a s + b t`. -/
 @[simp]
 theorem polyShift_linearForm (s t : ℤ) (abc : ℤ × ℤ × K) :
@@ -167,14 +175,21 @@ theorem shift_factorialShiftRatio (s t : ℤ) (abc : ℤ × ℤ × K) (s' t' : �
   rw [factorialShiftRatio, ← AlgHom.coe_toRingHom, map_factorialRatio, AlgHom.coe_toRingHom,
     RatFunc₂.shift_algebraMap, polyShift_linearForm, map_add, map_intCast]
 
+/-- In characteristic zero, a factorial ratio `(ℓ + d)! / ℓ!` with `ℓ = a n + b k + c` does not
+vanish, provided `d = 0` when `a = b = 0`. -/
+theorem factorialRatio_linearForm_ne_zero [CharZero K] (abc : ℤ × ℤ × K) {d : ℤ}
+    (hd : abc.1 = 0 ∧ abc.2.1 = 0 → d = 0) :
+    factorialRatio (algebraMap _ (RatFunc₂ K) (linearForm abc)) d ≠ 0 := by
+  by_cases hab : abc.1 = 0 ∧ abc.2.1 = 0
+  · simp [hd hab]
+  · exact factorialRatio_ne_zero _ (algebraMap_linearForm_add_intCast_ne_zero
+      ((not_and_or.1 hab).imp Int.cast_ne_zero.2 Int.cast_ne_zero.2)) d
+
 /-- In characteristic zero the ratio of a factorial does not vanish. -/
 @[simp]
 theorem factorialShiftRatio_ne_zero [CharZero K] (abc : ℤ × ℤ × K) (s t : ℕ) :
-    factorialShiftRatio abc s t ≠ 0 := by
-  by_cases hab : abc.1 = 0 ∧ abc.2.1 = 0
-  · simp [factorialShiftRatio, hab]
-  · exact factorialRatio_ne_zero _ (algebraMap_linearForm_add_intCast_ne_zero
-      ((not_and_or.1 hab).imp Int.cast_ne_zero.2 Int.cast_ne_zero.2)) _
+    factorialShiftRatio abc s t ≠ 0 :=
+  factorialRatio_linearForm_ne_zero abc fun h ↦ by simp [h]
 
 /-- The cocycle identity for one factorial: in characteristic zero,
 `ℓ(n + s + s', k + t + t')! / ℓ! = (ℓ(n + s + s', k + t + t')! / ℓ(n + s, k + t)!) ·

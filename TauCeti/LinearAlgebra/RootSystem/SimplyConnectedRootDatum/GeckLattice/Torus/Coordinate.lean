@@ -62,10 +62,10 @@ include hwt
 /-- Full character span makes integral restriction to the Geck weight torus surjective. -/
 theorem geckWeightTorusIntegralCoordinateMap_surjective :
     Function.Surjective (t.geckWeightTorusIntegralCoordinateMap ht).hom := by
-  have h := GeneralLinear.weightTorusCoordinateMap_surjective (R := ℤ) (t.geckWeightFin ht)
-    ((t.span_range_geckWeightFin_eq_top_iff ht).mpr hwt)
-  rw [← t.mkQuotient_comp_geckWeightTorusIntegralCoordinateMap ht] at h
-  exact Function.Surjective.of_comp h
+  rw [geckWeightTorusIntegralCoordinateMap_def]
+  exact UniversalEnvelopingAlgebra.kostantWeightTorusToralCoordinateMap_surjective_of_surjective
+    _ _ _ _ _ _ _ _ (GeneralLinear.weightTorusCoordinateMap_surjective _
+      ((t.span_range_geckWeightFin_eq_top_iff ht).mpr hwt))
 
 /-- The intrinsic Hopf ideal of the weight torus in the integral Geck carrier. -/
 def geckWeightTorusIntegralDefiningIdeal :

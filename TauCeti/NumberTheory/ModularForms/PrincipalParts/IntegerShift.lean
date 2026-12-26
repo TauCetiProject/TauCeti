@@ -7,13 +7,14 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.PrincipalParts.Basic
 public import TauCeti.LinearAlgebra.Finsupp.CoordinateInclusion
+public import Mathlib.LinearAlgebra.Pi
 
 /-!
 # Finite coordinates after rowwise integer shifts
 
 An integer increment `s j` of the exponent moves the coefficient at principal degree `r` to
-old Laurent degree `s j - r`. Thus the new degrees from zero through `N` read the inclusive
-old window `[s j - N, s j]`. This file identifies those row windows with finite coordinates,
+old Laurent degree `s j - r`. Thus the new degrees from zero through `N j` read the inclusive
+old window `[s j - N j, s j]`. This file identifies those row windows with finite coordinates,
 for arbitrary component types, and applies the identification to the actual principal part.
 The weak-form carrier, principal-part map and shifted kernel are provided by `Basic`.
 
@@ -62,44 +63,36 @@ theorem rowWindowIndex_symm_apply (N : ℕ) (s : ℤ) (n : Set.Icc (s - (N : ℤ
   rfl
 
 /-- Independent row windows are linearly equivalent to the new finite principal coordinates. -/
-def rowWindowCoordinates {ι : Type*} (N : ℕ) (s : ι → ℤ) :
-    ((j : ι) → Set.Icc (s j - (N : ℤ)) (s j) → ℂ) ≃ₗ[ℂ]
-      (ι → Fin (N + 1) → ℂ) :=
-  LinearEquiv.piCongrRight fun j ↦ LinearEquiv.piCongrLeft' ℂ (fun _ ↦ ℂ)
-    (rowWindowIndex N (s j)).symm
+def rowWindowCoordinates {ι : Type*} (N : ι → ℕ) (s : ι → ℤ) :
+    ((j : ι) → Set.Icc (s j - (N j : ℤ)) (s j) → ℂ) ≃ₗ[ℂ]
+      (∀ j : ι, Fin (N j + 1) → ℂ) :=
+  LinearEquiv.piCongrRight fun j ↦ LinearEquiv.funCongrLeft ℂ ℂ (rowWindowIndex (N j) (s j))
 
 /-- Read each old coefficient at its translated index. -/
 @[simp]
-theorem rowWindowCoordinates_apply {ι : Type*} {N : ℕ} (s : ι → ℤ)
-    (c : (j : ι) → Set.Icc (s j - (N : ℤ)) (s j) → ℂ)
-    (j : ι) (r : Fin (N + 1)) :
-    rowWindowCoordinates N s c j r = c j (rowWindowIndex N (s j) r) := by
+theorem rowWindowCoordinates_apply {ι : Type*} {N : ι → ℕ} (s : ι → ℤ)
+    (c : (j : ι) → Set.Icc (s j - (N j : ℤ)) (s j) → ℂ)
+    (j : ι) (r : Fin (N j + 1)) :
+    rowWindowCoordinates N s c j r = c j (rowWindowIndex (N j) (s j) r) := by
   unfold rowWindowCoordinates
   rfl
 
 /-- Read each new coordinate at its original index. -/
 @[simp]
-theorem rowWindowCoordinates_symm_apply {ι : Type*} {N : ℕ} (s : ι → ℤ)
-    (v : ι → Fin (N + 1) → ℂ) (j : ι) (n : Set.Icc (s j - (N : ℤ)) (s j)) :
-    (rowWindowCoordinates N s).symm v j n = v j ((rowWindowIndex N (s j)).symm n) := by
-  suffices h : (rowWindowCoordinates N s).symm v =
-      fun j n ↦ v j ((rowWindowIndex N (s j)).symm n) from congrFun (congrFun h j) n
-  rw [LinearEquiv.symm_apply_eq]
-  funext j r
-  rw [rowWindowCoordinates_apply, Equiv.symm_apply_apply]
+theorem rowWindowCoordinates_symm_apply {ι : Type*} {N : ι → ℕ} (s : ι → ℤ)
+    (v : ∀ j : ι, Fin (N j + 1) → ℂ) (j : ι) (n : Set.Icc (s j - (N j : ℤ)) (s j)) :
+    (rowWindowCoordinates N s).symm v j n = v j ((rowWindowIndex (N j) (s j)).symm n) := by
+  unfold rowWindowCoordinates
+  rfl
 
-/-- Restrict arbitrary componentwise principal parts to degrees from zero through `N`. -/
-def principalPartCoordinates (ι : Type*) (N : ℕ) :
-    (ι → ℕ →₀ ℂ) →ₗ[ℂ] (ι → Fin (N + 1) → ℂ) :=
-  LinearMap.pi fun j ↦
-    Finsupp.coordinateRestriction (R := ℂ) (N + 1) ∘ₗ LinearMap.proj j
-
-/-- Each finite coordinate is the coefficient at the designated principal degree. -/
+/-- Componentwise restriction agrees with the canonical coordinates on supported parts. -/
 @[simp]
-theorem principalPartCoordinates_apply {ι : Type*} {N : ℕ} (p : ι → ℕ →₀ ℂ)
-    (j : ι) (r : Fin (N + 1)) :
-    principalPartCoordinates ι N p j r = p j r := by
-  simp [principalPartCoordinates]
+theorem piMap_coordinateRestriction_coe_cutoffParts {ι : Type*} {N : ι → ℕ} (p : cutoffParts N) :
+    LinearMap.piMap (fun j ↦ Finsupp.coordinateRestriction (R := ℂ) (N j + 1))
+      (p : ι → ℕ →₀ ℂ) = cutoffCoordinates N p := by
+  funext j r
+  simp only [LinearMap.coe_piMap, Pi.map_apply, Finsupp.coordinateRestriction_apply,
+    cutoffCoordinates_apply]
 
 /-- The shifted principal part vanishes beyond a translated lower bound of the old row. -/
 theorem gaugePrincipalPart_add_intCast_eq_zero_of_lt {ι : Type*} (η : ι → ℂ) (s : ι → ℤ)
@@ -110,16 +103,18 @@ theorem gaugePrincipalPart_add_intCast_eq_zero_of_lt {ι : Type*} (η : ι → �
   rw [gaugePrincipalPart_apply, gaugeCoeff_add_intCast hm]
   exact hb _ (by omega)
 
-/-- Shifted degrees from zero through `N` read the old Laurent coefficients in the inclusive
-windows `[s j - N, s j]`. Only cusp meromorphy of the original rows is required. -/
-theorem principalPartCoordinates_add_intCast {ι : Type*} {N : ℕ}
+/-- Shifted principal coordinates through degree `N j` read the old Laurent coefficients
+in the inclusive window `[s j - N j, s j]`, for each cusp-meromorphic row. -/
+theorem piMap_coordinateRestriction_gaugePrincipalPart_add_intCast {ι : Type*} {N : ι → ℕ}
     (η : ι → ℂ) (s : ι → ℤ) (F : ℍ → ι → ℂ)
     (hm : ∀ j, MeromorphicAt (cuspFunction 1 (gaugeComponent η F j)) 0) :
-    principalPartCoordinates ι N (gaugePrincipalPart (η + fun i ↦ (s i : ℂ)) F) =
+    LinearMap.piMap (fun j ↦ Finsupp.coordinateRestriction (R := ℂ) (N j + 1))
+        (gaugePrincipalPart (η + fun i ↦ (s i : ℂ)) F) =
       rowWindowCoordinates N s (fun j n ↦ gaugeCoeff η F j n.val) := by
   funext j r
-  rw [principalPartCoordinates_apply, rowWindowCoordinates_apply, rowWindowIndex_apply,
-    gaugePrincipalPart_apply, gaugeCoeff_add_intCast (hm j)]
+  rw [LinearMap.coe_piMap, Pi.map_apply, Finsupp.coordinateRestriction_apply,
+    rowWindowCoordinates_apply, rowWindowIndex_apply, gaugePrincipalPart_apply,
+    gaugeCoeff_add_intCast (hm j)]
   congr 1
   omega
 

@@ -44,6 +44,8 @@ positive derivative at the second.
   `Φ 0 ≤ 0`.
 * `ConcaveOn.exists_le_mul_add`: a supporting line with nonnegative slope and nonnegative
   intercept to a nonnegative concave function on `(0, ∞)`.
+* `ConvexOn.isMaxOn_Icc_of_hasDerivAt`: if `f'` is convex on `[l, b]`, `f' a = 0` and `f a = f b`,
+  where `l ≤ a < b`, then `f` is largest on `[l, b]` at `a`.
 * `StrictConvexOn.exists_setOf_eq_zero_eq_pair`: the two zeros of a strictly convex function that
   is positive at the ends of an interval and negative inside.
 * `ConcaveOn.differentiableWithinAt_Ici_of_eventuallyLE`: a touching right-differentiable
@@ -175,6 +177,43 @@ theorem exists_le_mul_add {ψ : ℝ → ℝ} (hψ : ConcaveOn ℝ (Ioi 0) ψ)
   exact ⟨k, ψ x - k * x, hk, hd, htan, by ring⟩
 
 end ConcaveOn
+
+/-- Let `f` be continuous on `[l, b]` with derivative `f'` on `(l, b)`, where `f'` is convex on
+`[l, b]`. If `f' a = 0` and `f a = f b` for some `l ≤ a < b`, then `f` attains its maximum over
+`[l, b]` at `a`. -/
+theorem ConvexOn.isMaxOn_Icc_of_hasDerivAt {f f' : ℝ → ℝ} {l a b : ℝ}
+    (hf' : ConvexOn ℝ (Icc l b) f') (hf : ContinuousOn f (Icc l b))
+    (hd : ∀ x ∈ Ioo l b, HasDerivAt f (f' x) x) (hla : l ≤ a) (hab : a < b) (ha : f' a = 0)
+    (hfab : f a = f b) : IsMaxOn f (Icc l b) a := by
+  -- By Rolle's theorem `f'` has a second zero `c`, so by convexity `f'` is nonnegative on `[l, a]`,
+  -- nonpositive on `[a, c]` and nonnegative on `[c, b]`.
+  obtain ⟨c, hc, hc0⟩ := exists_hasDerivAt_eq_zero hab (hf.mono (Icc_subset_Icc_left hla)) hfab
+    fun x hx ↦ hd x ⟨hla.trans_lt hx.1, hx.2⟩
+  have haI : a ∈ Icc l b := ⟨hla, hab.le⟩
+  have hcI : c ∈ Icc l b := ⟨hla.trans hc.1.le, hc.2.le⟩
+  have hd' {u v : ℝ} (hu : l ≤ u) (hv : v ≤ b) :
+      ∀ x ∈ interior (Icc u v), HasDerivWithinAt f (f' x) (interior (Icc u v)) x := by
+    rw [interior_Icc]
+    exact fun x hx ↦ (hd x (Ioo_subset_Ioo hu hv hx)).hasDerivWithinAt
+  intro x hx
+  rcases le_total x a with hxa | hax
+  · refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc l a)
+      (hf.mono (Icc_subset_Icc_right hab.le)) (hd' le_rfl hab.le) (fun y hy ↦ ?_)
+      ⟨hx.1, hxa⟩ ⟨hla, le_rfl⟩ hxa
+    have hy := interior_subset hy
+    exact ha.ge.trans (hf'.le_left_of_right_le'' ⟨hy.1, hy.2.trans hab.le⟩ hcI hy.2 hc.1
+      (hc0.trans ha.symm).le)
+  rcases le_total x c with hxc | hcx
+  · refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc a c)
+      (hf.mono (Icc_subset_Icc hla hc.2.le)) (hd' hla hc.2.le) (fun y hy ↦ ?_)
+      ⟨le_rfl, hc.1.le⟩ ⟨hax, hxc⟩ hax
+    simpa only [ha, hc0, max_self] using hf'.le_max_of_mem_Icc haI hcI (interior_subset hy)
+  · refine (monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc c b)
+      (hf.mono (Icc_subset_Icc_left hcI.1)) (hd' hcI.1 le_rfl) (fun y hy ↦ ?_)
+      ⟨hcx, hx.2⟩ ⟨hc.2.le, le_rfl⟩ hx.2).trans hfab.ge
+    have hy := interior_subset hy
+    exact hc0.ge.trans (hf'.le_right_of_left_le'' haI ⟨hcI.1.trans hy.1, hy.2⟩ hc.1 hy.1
+      (ha.trans hc0.symm).le)
 
 /-- A strictly convex function, differentiable on `[l, u]`, positive at `l` and `u` and negative
 at `x ∈ (l, u)`, has exactly two zeros `p < x < q` in `(l, u)`. It is negative between them, with

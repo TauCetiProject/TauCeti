@@ -16,7 +16,7 @@ import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Analysis.Calculus.ContDiff.Periodization
-import TauCeti.Analysis.Calculus.Deriv.CompMul
+import TauCeti.Analysis.Calculus.Deriv.Comp.Mul
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Prod
 

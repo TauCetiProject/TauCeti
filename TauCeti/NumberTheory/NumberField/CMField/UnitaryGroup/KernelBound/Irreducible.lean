@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PartialKerne
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 import TauCeti.LinearAlgebra.Matrix.Charpoly.InvariantSubmodule
 import TauCeti.LinearAlgebra.SesquilinearForm.Rank
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.CuspFrame
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.KernelBound
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortIsotropic.Height
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Stretch
@@ -38,6 +39,8 @@ large at infinity, and the decay of `k` compensates for the power of the height.
 * `TauCeti.FramedHermitianSpace.exists_tsum_norm_kernelTerm_le_of_forall_exists_mulVec_notMem`: the
   bound for the sum over rational points that do not keep a subspace spanned, like its orthogonal
   complement, by short lattice vectors.
+* `TauCeti.FramedHermitianSpace.exists_norm_partialKernel_sdiff_le`: the same bound for the partial
+  kernel over the points that move a covered cusp of `V · x`.
 * `TauCeti.FramedHermitianSpace.exists_tsum_norm_kernelTerm_irreducible_le`: the uniform bound.
 
 ## Attribution
@@ -130,6 +133,43 @@ theorem exists_tsum_norm_kernelTerm_le_of_forall_exists_mulVec_notMem {B : ℕ}
   rw [mul_pow (δ ^ n), ← h_even.pow_abs (δ ^ n), abs_pow]
   ring
 
+/-- **The points that move a covered cusp.** Let `|k(z)| ‖z‖ ^ B` be bounded with
+`B > 4 n³ + 4 n²` and `φ` bounded with compact support, where `n = |ι|`. There is `C ≥ 0` such
+that for every cusp `X` of `V · x` with a complement `Y` as in
+`exists_covered_cusp_of_mul_firstMinimum_lt_one`, the partial kernel at `(x, x)` over the points of
+`Z` that move the span of the columns of `X` is at most `C (δ ^ n ht_V(x)) ^ (4 f n²)`, where `f`
+is the number of infinite places of `E`. -/
+theorem exists_norm_partialKernel_sdiff_le {B : ℕ}
+    (hB : 4 * Fintype.card ι ^ 3 + 4 * Fintype.card ι ^ 2 < B)
+    {k : infiniteAdelicUnitaryGroup E s → ℂ}
+    (hk : ∃ C : ℝ, ∀ z, ‖k z‖ * infiniteAdelicUnitaryGroup.size z ^ B ≤ C)
+    {φ : finiteAdelicUnitaryGroup E ι → ℂ} (hφc : HasCompactSupport φ)
+    (hφb : ∃ M : ℝ, ∀ u, ‖φ u‖ ≤ M) {p q : Type*} [Fintype p] [Fintype q] :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (x : adelicUnitaryGroup E s) (X : Matrix ι p E) (Y : Matrix ι q E)
+      (P : Matrix q ι E) (Q : Matrix ι p E) (δ r R : ℝ),
+      Xᴴ * (MulOpposite.op x • V).gram * Y = 0 →
+      Y * P + Q * (Xᴴ * (MulOpposite.op x • V).gram) = 1 →
+      (∀ j, X.col j ∈ (MulOpposite.op x • V).lattice) →
+      (∀ j, Y.col j ∈ (MulOpposite.op x • V).lattice) →
+      (∀ j, (MulOpposite.op x • V).vectorLength (X.col j) ≤ r) →
+      (∀ j, (MulOpposite.op x • V).vectorLength (Y.col j) ≤ R) → r * R ≤ δ →
+      ∀ Z : Set (unitaryGroupOf V.gram), ‖V.partialKernel k φ (Z \ {γ : unitaryGroupOf V.gram |
+        ∀ v ∈ Submodule.span E (Set.range X.col), ((γ : GL ι E) : Matrix ι ι E) *ᵥ v ∈
+          Submodule.span E (Set.range X.col)}) x x‖ ≤
+        C * (δ ^ Fintype.card ι * V.height x) ^
+          (4 * Fintype.card (InfinitePlace E) * Fintype.card ι ^ 2) := by
+  obtain ⟨C, hC, h_moves⟩ :=
+    V.exists_tsum_norm_kernelTerm_le_of_forall_exists_mulVec_notMem hB hk hφc hφb
+  refine ⟨C, hC, fun x X Y P Q δ r R hXY hsplit hXL hYL hXr hYR hrR Z ↦ ?_⟩
+  set W := MulOpposite.op x • V
+  have hQ := W.orthogonalBilin_span_range_col_eq hXY hsplit
+  rw [gramForm_smul] at hQ
+  exact V.norm_partialKernel_le (h_moves x (Submodule.span E (Set.range X.col)) δ r R hrR
+    (W.span_short_eq_span_range_col hXL hXr)
+    (by rw [hQ]; exact W.span_short_eq_span_range_col hYL hYR) _ fun γ hγ ↦ by
+      by_contra! h
+      exact hγ.2 h)
+
 end General
 
 /-- **The kernel sum over the irreducible rational points is bounded.** Let `|k(z)| ‖z‖ ^ B` be
@@ -164,12 +204,10 @@ theorem exists_tsum_norm_kernelTerm_irreducible_le {E : Type} [Field E] [NumberF
   refine ⟨max C₀ C₁ * κ ^ N, by positivity, fun x ↦ ?_⟩
   have h_height := V.height_pos x
   set W := MulOpposite.op x • V
-  have h_form : W.gramForm = V.gramForm :=
-    LinearMap.ext₂ fun v w ↦ by rw [gramForm_apply, gramForm_apply, gram_smul]
   by_cases h : κ * W.firstMinimum < 1
   · -- high in a cusp, the points of `Z` move the isotropic subspace
     obtain ⟨δ, A, r, R, -, -, hδ_pow, hA_ne, hA_iso, hrR, hA, hA'⟩ := h_cusp W h
-    rw [h_form] at hA_iso hA'
+    rw [gramForm_smul] at hA_iso hA'
     obtain ⟨h_summable, h_le⟩ := h_moves x A δ r R hrR.le hA hA' Z fun γ hγ ↦ by
       by_contra! h_keeps
       refine Matrix.not_irreducible_charpoly_of_isotropic V.isUnit_gram.ne_zero hA_ne

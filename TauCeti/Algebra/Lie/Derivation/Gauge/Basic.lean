@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.Derivation.Basic
+public import Mathlib.Algebra.Lie.Derivation.BaseChange
 public import TauCeti.Algebra.Lie.InnerAutomorphism
 public import TauCeti.RingTheory.Derivation.Matrix.Basic
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
@@ -44,11 +44,16 @@ transformation by `exp x`.
 
 ## Main results
 
-* `LieDerivation.expGauge_eq_sum`: the series truncated at any length that kills `ad x`.
+* `LieDerivation.expGauge_eq_sum`: the series truncated at any length that kills `ad x`, and
+  `LieDerivation.expGauge_eq_sum_of_pow_apply_eq_zero`, at any length that kills `⁅x, A⁆ - D x`.
 * `LieDerivation.expGauge_neg_expGauge` and `LieDerivation.expGauge_expGauge_neg`: `exp (-x)`
   inverts the gauge transformation by `exp x`.
 * `LieDerivation.zero_expGauge`: for `D = 0` the gauge transformation is `exp (ad x)`.
+* `LinearMap.map_expGauge_add`: affine maps intertwining gauge transformations.
 * `LieHom.map_expGauge`: naturality in the Lie algebra with derivation.
+* `Derivation.expGauge_smul_one_tmul`: in the extension of scalars `B ⊗ 𝔤` to a differential
+  algebra, the gauge transformation by a multiple of an element `x` with `[[x, f], x] = 2 x`, for
+  example a simple root vector.
 * `LieDerivation.expGauge_eq_exp_mul_mul_exp_neg_sub` and `Derivation.matrixGauge_nilpotentExpUnit`:
   the comparisons with associative algebras and with matrices.
 
@@ -90,6 +95,19 @@ theorem expGauge_eq_sum {x : L} {N : ℕ} (hx : LieAlgebra.ad K L x ^ N = 0) (A 
   rw [mem_range, not_lt] at hn
   rw [pow_eq_zero_of_le hn (pow_nilpotencyClass ⟨N, hx⟩), LinearMap.zero_apply, smul_zero]
 
+/-- For an `ad`-nilpotent `x`, the series defining `D.expGauge x A` may be truncated at any `N` for
+which `(ad x) ^ N` kills `⁅x, A⁆ - D x`. This `N` may depend on `A`. -/
+theorem expGauge_eq_sum_of_pow_apply_eq_zero {x A : L} {N : ℕ}
+    (hx : IsNilpotent (LieAlgebra.ad K L x))
+    (hN : (LieAlgebra.ad K L x ^ N) (⁅x, A⁆ - D x) = 0) :
+    D.expGauge x A = A + ∑ n ∈ range N,
+      algebraMap ℚ K ((n + 1).factorial : ℚ)⁻¹ • (LieAlgebra.ad K L x ^ n) (⁅x, A⁆ - D x) := by
+  obtain ⟨M, hM⟩ := hx
+  rw [D.expGauge_eq_sum (pow_eq_zero_of_le (le_max_right N M) hM)]
+  congr 1
+  refine (sum_subset (range_subset_range.2 (le_max_left N M)) fun n _ hn ↦ ?_).symm
+  rw [Module.End.pow_map_zero_of_le (not_lt.1 (mt mem_range.2 hn)) hN, smul_zero]
+
 /-- If `ad x` is not nilpotent, `D.expGauge x A` takes the junk value `A`. -/
 theorem expGauge_of_not_isNilpotent {x : L} (hx : ¬ IsNilpotent (LieAlgebra.ad K L x)) (A : L) :
     D.expGauge x A = A := by
@@ -129,6 +147,31 @@ theorem zero_expGauge [LieAlgebra ℚ L] {x : L} (hx : IsNilpotent (LieAlgebra.a
   obtain ⟨N, hN⟩ := hx
   simp [expGauge_eq_expAd_sub _ hN]
 
+/-- **Affine maps intertwining gauge transformations.** Let `T : L → L'` be linear and `z ∈ L'`, and
+let `x ∈ L` and `x' ∈ L'` satisfy `T ⁅x, y⁆ = ⁅x', T y⁆` for all `y` and
+`D' x' = T (D x) + ⁅x', z⁆`. Then the affine map `A ↦ T A + z` carries the gauge transform of `A` by
+`exp x` to the gauge transform of `T A + z` by `exp x'`.
+
+The map `T` need not preserve brackets. For instance, it may be a homomorphism of Lie algebras
+followed by multiplication by a scalar, as in the pullback of connections along a change of
+coordinate. -/
+theorem _root_.LinearMap.map_expGauge_add {L' : Type*} [LieRing L'] [LieAlgebra K L']
+    (T : L →ₗ[K] L') {D : LieDerivation K L L} {D' : LieDerivation K L' L'} {x : L} {x' z : L'}
+    (hT : ∀ y, T ⁅x, y⁆ = ⁅x', T y⁆) (hD : D' x' = T (D x) + ⁅x', z⁆)
+    (hx : IsNilpotent (LieAlgebra.ad K L x)) (hx' : IsNilpotent (LieAlgebra.ad K L' x')) (A : L) :
+    T (D.expGauge x A) + z = D'.expGauge x' (T A + z) := by
+  obtain ⟨N, hN⟩ := hx
+  obtain ⟨N', hN'⟩ := hx'
+  have had (n : ℕ) (y : L) :
+      T ((LieAlgebra.ad K L x ^ n) y) = (LieAlgebra.ad K L' x' ^ n) (T y) := by
+    simpa using LinearMap.congr_fun (Module.End.commute_pow_left_of_commute
+      (f := T) (g := LieAlgebra.ad K L x) (g₂ := LieAlgebra.ad K L' x')
+      (LinearMap.ext fun y ↦ (hT y).symm) n).symm y
+  rw [D.expGauge_eq_sum (pow_eq_zero_of_le (le_max_left N N') hN),
+    D'.expGauge_eq_sum (pow_eq_zero_of_le (le_max_right N N') hN'), hD, lie_add,
+    add_sub_add_right_eq_sub, add_right_comm]
+  simp only [map_add, map_sum, map_smul, had, map_sub, hT]
+
 /-- **Naturality of the gauge transformation.** A homomorphism `g` of Lie algebras that commutes
 with the derivations at `x` carries the gauge transform of `A` by `exp x` to that of `g A` by
 `exp (g x)`. -/
@@ -137,11 +180,7 @@ theorem _root_.LieHom.map_expGauge {L' : Type*} [LieRing L'] [LieAlgebra K L']
     (hD : D' (g x) = g (D x)) (hx : IsNilpotent (LieAlgebra.ad K L x))
     (hgx : IsNilpotent (LieAlgebra.ad K L' (g x))) (A : L) :
     g (D.expGauge x A) = D'.expGauge (g x) (g A) := by
-  obtain ⟨N, hN⟩ := hx
-  obtain ⟨N', hN'⟩ := hgx
-  rw [D.expGauge_eq_sum (pow_eq_zero_of_le (le_max_left N N') hN),
-    D'.expGauge_eq_sum (pow_eq_zero_of_le (le_max_right N N') hN')]
-  simp only [map_add, map_sum, map_smul, LieHom.map_ad_pow, map_sub, LieHom.map_lie, hD]
+  simpa using (g : L →ₗ[K] L').map_expGauge_add (z := 0) (by simp) (by simpa using hD) hx hgx A
 
 /-! ### The representation by infinitesimal gauge transformations -/
 
@@ -275,6 +314,55 @@ end Associative
 end LieDerivation
 
 namespace Derivation
+
+section ExtendScalars
+
+open LieAlgebra
+open scoped TensorProduct
+
+variable {K 𝔤 B : Type*} [CommRing K] [Algebra ℚ K] [LieRing 𝔤] [LieAlgebra K 𝔤] [CommRing B]
+  [Algebra K B]
+
+/-- **The gauge transformation by a multiple of a root vector.** Let `x` and `f` satisfy
+`⁅⁅x, f⁆, x⁆ = 2 x`, as the elements `e` and `f` of an `sl₂` triple do, or a suitably scaled simple
+root vector `x` and a sum `f` of negative simple root vectors. Let `w` satisfy `⁅w, x⁆ = c x`, and
+let `s x` be `ad`-nilpotent. Then the exponential of `s x` carries the connection `δ + f + w` to
+`δ + f + w + s ⁅x, f⁆ - (δ s + c s + s ^ 2) x`. -/
+theorem expGauge_smul_one_tmul (δ : Derivation K B B) {x f : 𝔤} (hxf : ⁅⁅x, f⁆, x⁆ = 2 • x)
+    {w : B ⊗[K] 𝔤} {c : B} (hw : ⁅w, (1 : B) ⊗ₜ[K] x⁆ = c • 1 ⊗ₜ x) {s : B}
+    (hnil : IsNilpotent (ad K (B ⊗[K] 𝔤) (s • 1 ⊗ₜ x))) :
+    (Lie.Derivation.ofDerivation 𝔤 δ).expGauge (s • 1 ⊗ₜ x) (1 ⊗ₜ f + w) =
+      1 ⊗ₜ f + w + s • 1 ⊗ₜ ⁅x, f⁆ - (δ s + c * s + s ^ 2) • 1 ⊗ₜ x := by
+  have hxw : ⁅(1 : B) ⊗ₜ[K] x, w⁆ = -(c • 1 ⊗ₜ x) := by rw [← hw, lie_skew]
+  have hxxf : ⁅(1 : B) ⊗ₜ[K] x, (1 : B) ⊗ₜ[K] ⁅x, f⁆⁆ = -((2 : B) • 1 ⊗ₜ x) := by
+    rw [ExtendScalars.bracket_tmul, one_mul, ← lie_skew, hxf, TensorProduct.tmul_neg,
+      TensorProduct.tmul_smul, two_smul, two_smul]
+  have hD : Lie.Derivation.ofDerivation 𝔤 δ (s • 1 ⊗ₜ x) = δ s • 1 ⊗ₜ x := by
+    simp [TensorProduct.smul_tmul']
+  -- The first two terms of the series; the others vanish.
+  have hu : ⁅s • (1 : B) ⊗ₜ[K] x, 1 ⊗ₜ f + w⁆ -
+      Lie.Derivation.ofDerivation 𝔤 δ (s • 1 ⊗ₜ x) =
+        s • 1 ⊗ₜ ⁅x, f⁆ - (δ s + c * s) • 1 ⊗ₜ x := by
+    simp only [hD, smul_lie, lie_add, hxw, ExtendScalars.bracket_tmul, one_mul]
+    module
+  have hu' : ⁅s • (1 : B) ⊗ₜ[K] x, s • 1 ⊗ₜ ⁅x, f⁆ - (δ s + c * s) • (1 : B) ⊗ₜ[K] x⁆ =
+      (2 : K) • (-s ^ 2) • 1 ⊗ₜ x := by
+    simp only [smul_lie, lie_sub, lie_smul, hxxf, lie_self, two_smul K]
+    module
+  have h2 : algebraMap ℚ K ((1 + 1).factorial : ℚ)⁻¹ * 2 = 1 := by
+    rw [← map_ofNat (algebraMap ℚ K) 2, ← map_mul]
+    simp
+  have hpow : (ad K (B ⊗[K] 𝔤) (s • 1 ⊗ₜ x) ^ 2) (⁅s • (1 : B) ⊗ₜ[K] x, 1 ⊗ₜ f + w⁆ -
+      Lie.Derivation.ofDerivation 𝔤 δ (s • 1 ⊗ₜ x)) = 0 := by
+    rw [hu, pow_two, mul_apply_eq_comp, ad_apply, ad_apply, hu']
+    simp
+  rw [LieDerivation.expGauge_eq_sum_of_pow_apply_eq_zero _ hnil hpow, hu]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, pow_zero, pow_one,
+    Nat.factorial_one, Nat.cast_one, inv_one, map_one, one_smul, one_apply_eq_self, ad_apply, hu',
+    smul_smul, h2]
+  module
+
+end ExtendScalars
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
