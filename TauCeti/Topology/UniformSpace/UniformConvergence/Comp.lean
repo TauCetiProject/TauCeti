@@ -268,7 +268,7 @@ theorem HasSumUniformlyOn.prodMk_same {E H : Type*} [NormedAddCommGroup E]
       ∑ n ∈ t, (u n x, u' n x) = (∑ n ∈ t, u n x, ∑ n ∈ t, u' n x) := by
     classical
     induction t using Finset.induction_on with
-    | empty => simp
+    | empty => rfl
     | @insert n t hn ih => simp [hn, ih, Prod.add_def]
   simpa only [hsum] using h.tendstoUniformlyOn.prodMk_same h'.tendstoUniformlyOn
 
