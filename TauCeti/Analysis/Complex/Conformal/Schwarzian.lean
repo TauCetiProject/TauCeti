@@ -296,4 +296,36 @@ theorem schwarzian_moebius {a b c d : ℂ} (hD : a * d - b * c ≠ 0) (hf : Anal
         ((analyticAt_const.mul hf).add analyticAt_const) hx,
       schwarzian_const_mul_add hc]
 
+/-- **The inverse chain rule for the Schwarzian derivative.** If `g` is a local inverse of `f`
+at `f x`, then `S(g)(f x) = - S(f)(x) / (f'(x))²`. -/
+theorem schwarzian_inverse {f g : ℂ → ℂ} {x : ℂ}
+    (hf : AnalyticAt ℂ f x) (hg : AnalyticAt ℂ g (f x))
+    (hfn : deriv f x ≠ 0) (hgx : g (f x) = x)
+    (hfg : ∀ᶠ y in 𝓝 (f x), f (g y) = y)
+    (hgcont : ContinuousAt g (f x)) :
+    schwarzian g (f x) = - schwarzian f x / (deriv f x) ^ 2 := by
+  have hfx : HasDerivAt f (deriv f x) (g (f x)) := by
+    rw [hgx]
+    exact hf.differentiableAt.hasDerivAt
+  have hdg : HasDerivAt g (deriv f x)⁻¹ (f x) :=
+    HasDerivAt.of_local_left_inverse hgcont hfx hfn hfg
+  have hf_at : AnalyticAt ℂ f (g (f x)) := by
+    rw [hgx]
+    exact hf
+  have hfn_at : deriv f (g (f x)) ≠ 0 := by
+    rw [hgx]
+    exact hfn
+  have hcomp := schwarzian_comp (f := f) (g := g) (x := f x) hf_at hg hfn_at
+  have hleft : schwarzian (f ∘ g) (f x) = 0 := by
+    have hev : (f ∘ g) =ᶠ[𝓝 (f x)] id := hfg
+    rw [Filter.EventuallyEq.schwarzian_eq hev]
+    change schwarzian (fun y : ℂ => y) (f x) = 0
+    simpa only [one_mul, add_zero] using schwarzian_affine (1 : ℂ) 0 (f x)
+  rw [hleft, hgx, hdg.deriv] at hcomp
+  field_simp [hfn] at hcomp
+  simp only [zero_mul] at hcomp
+  have hcomp' : schwarzian f x + deriv f x ^ 2 * schwarzian g (f x) = 0 := hcomp.symm
+  rw [eq_div_iff (pow_ne_zero 2 hfn)]
+  linear_combination hcomp'
+
 end TauCeti
