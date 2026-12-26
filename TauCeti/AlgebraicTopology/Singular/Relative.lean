@@ -880,6 +880,16 @@ lemma epi_homologyMap_map_of_isZero {n : ℕ} (h : IsZero (P.singularHomology R 
   rw [← toSSetPair_obj_hom]
   exact (((toSSetPair.obj P).isZero_homology_iff R n).1 h).1
 
+/-- If the inclusion of the subspace induces a monomorphism `Hₘ(A) ⟶ Hₘ(X)` for `m + 1 = n`, the
+map `Hₙ(X) ⟶ Hₙ(X, A)` is an epimorphism. For `n = 0` there is no such `m` and nothing is asked. -/
+lemma epi_singularHomologyπ_of_mono (n : ℕ)
+    (h : ∀ m : ℕ, m + 1 = n → Mono (SSet.homologyMap (TopCat.toSSet.map P.map) R m)) :
+    Epi (P.singularHomologyπ R n) := by
+  rcases n with _ | m
+  · infer_instance
+  · exact (P.singularHomology_exact_relative R (m + 1) m).epi_f
+      ((P.singularHomology_exact_subspace R (m + 1) m).mono_g_iff.1 (h m rfl))
+
 /-- If `Hₙ₊₁(X, A)` and `Hₙ(X, A)` vanish, the inclusion of the subspace induces an isomorphism
 `Hₙ(A) ≅ Hₙ(X)`. -/
 lemma isIso_homologyMap_map_of_isZero {n : ℕ} (h₁ : IsZero (P.singularHomology R (n + 1)))
