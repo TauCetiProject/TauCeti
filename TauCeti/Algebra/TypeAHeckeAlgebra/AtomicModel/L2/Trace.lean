@@ -57,7 +57,7 @@ it satisfies the Markov rule and is the restriction of the Ocneanu trace with pa
 public section
 
 open Finsupp TauCeti.OperatorIdealFamily
-open scoped lp ENNReal InnerProductSpace
+open scoped lp ENNReal
 
 namespace TauCeti
 
@@ -66,15 +66,6 @@ variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} {n : ℕ}
 namespace TypeAHeckeAlgebra
 
 variable [LinearOrder ι] (pos : ι → Prop) [DecidablePred pos] (q : 𝕜ˣ)
-
-/-- The matrix coefficients of the representation on `ℓ²` in the orthonormal basis of words are
-those of the algebraic representation. -/
-theorem inner_single_l2SignedChecked_single (x : TypeAHeckeAlgebra 𝕜 q n) (u w : Fin n → ι) :
-    ⟪lp.single 2 u (1 : 𝕜), l2SignedChecked pos q x (lp.single 2 w 1)⟫_𝕜 =
-      signedChecked pos q x (single w 1) u := by
-  classical
-  rw [lp.inner_single_left, ← toLp_single, l2SignedChecked_toLp, toLp_apply]
-  simp
 
 /-- The product density commutes with the action of the Hecke algebra on `ℓ²`. -/
 theorem commute_l2ProductDensity_l2SignedChecked (p : ℓ^1(ι, 𝕜)) (x : TypeAHeckeAlgebra 𝕜 q n) :
