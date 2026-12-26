@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.CharP
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.FinTwo
 import Mathlib.RingTheory.Finiteness.Nilpotent
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ScalarUnipotent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
@@ -22,8 +23,9 @@ import TauCeti.RingTheory.Nilpotent.Units
 A protected place has nontrivial unipotent residual inertia. In dimension two away from the
 coefficient prime `p`, this supplies an order-`p` subgroup on which to detect cohomology.
 We compute the inertia and arithmetic Frobenius matrices and show exactly when a finite
-extension preserves protection. A twist trivial on inertia and passage to the dual preserve
-the condition in any dimension.
+extension preserves protection. Such a representation is trivial on wild inertia, and it is
+nontrivial at every topological generator of tame inertia. A twist trivial on inertia and passage to
+the dual preserve the condition in any dimension.
 
 The motivating case is the order-five inertia subgroup used by CaptainSude,
 *Every elliptic curve over a CM number field is modular* (v1.0.0, 2026), Lemmas 3.1 and 3.3
@@ -116,6 +118,26 @@ theorem isProtectedAt_inverseTranspose_iff :
   simp only [comp_apply, MonoidHom.coe_ofClass, coe_inverseTranspose, ht,
     Units.isNilpotent_inv_sub_one_iff]
 
+namespace IsProtectedAt
+
+variable [IsReduced R] (h : ρ.IsProtectedAt I) {σ : G} (hσ : σ ∈ I)
+include h hσ
+
+/-- Over a reduced ring, `(ρ σ - 1) ^ n = 0` for every inertia element `σ` of a protected
+representation of dimension `n`. -/
+theorem sub_one_pow_card_eq_zero : ((ρ σ).val - 1) ^ Fintype.card n = 0 := by
+  simpa [(isProtectedAt_iff_charpoly.mp h).2 σ hσ] using (ρ σ).val.aeval_self_charpoly
+
+/-- Over a reduced ring, an inertia element acting nontrivially in a protected representation has a
+nonzero off-diagonal entry in every basis. -/
+theorem exists_ne_apply_ne_zero (h1 : ρ σ ≠ 1) : ∃ i j, i ≠ j ∧ (ρ σ).val i j ≠ 0 := by
+  by_contra! hd
+  have hdiag : ((ρ σ).val - 1).IsDiag := fun i j hij ↦ by simp [hd i j hij, one_apply_ne hij]
+  exact h1 (Units.ext (sub_eq_zero.mp
+    (hdiag.eq_zero_of_isNilpotent (h.isNilpotent_sub_one σ hσ))))
+
+end IsProtectedAt
+
 end Group
 
 namespace IsProtectedAt
@@ -135,9 +157,29 @@ theorem pow_eq_one {G : Type*} [Group G] {ρ : G →* GL n k} {I : Subgroup G}
 
 variable {ρ : Field.absoluteGaloisGroup K →* GL n k}
   (h : ρ.IsProtectedAt (inertiaSubgroup K)) (hc : IsLocallyConstant ρ)
-  (hp : p.Coprime (ringChar 𝓀[K])) (hn : Fintype.card n ≤ p)
+  (hp : p.Coprime (ringChar 𝓀[K]))
 
-include h hc hp hn
+include h hc hp
+
+/-- Away from the residue characteristic, a locally constant protected representation is trivial on
+wild inertia: inertia acts through elements of `p`-power order. -/
+theorem wildInertiaSubgroup_le_ker : wildInertiaSubgroup K ≤ ρ.ker :=
+  wildInertiaSubgroup_le_ker_of_pow_eq_one hc (hp.pow_left (Fintype.card n))
+    (h.pow_eq_one (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le)
+
+/-- Away from the residue characteristic, a topological generator of tame inertia acts nontrivially
+in a locally constant protected representation. -/
+theorem apply_ne_one_of_topologicalClosure_zpowers_eq_top {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤) : ρ τ ≠ 1 := by
+  intro h1
+  let : TopologicalSpace (GL n k) := ⊥
+  have : DiscreteTopology (GL n k) := ⟨rfl⟩
+  apply h.not_le_ker
+  rw [← Subgroup.map_eq_bot_iff, map_inertiaSubgroup_eq_zpowers_of_discrete hc.continuous
+    (h.wildInertiaSubgroup_le_ker hc hp) hτ, h1, Subgroup.zpowers_one_eq_bot]
+
+variable (hn : Fintype.card n ≤ p)
+include hn
 
 /-- Away from the residue characteristic, the inertia image of a locally constant
 protected representation of dimension at most `p` has order exactly `p`. -/
