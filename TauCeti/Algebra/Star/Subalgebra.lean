@@ -171,6 +171,20 @@ theorem iSup_toSubalgebra {ι : Sort*} (S : ι → StarSubalgebra R A) :
 
 end StarSubalgebra
 
+/-- Adjoining the unit along with the generators gives the underlying nonunital
+`⋆`-subalgebra of the unital `⋆`-subalgebra they generate. -/
+@[simp]
+theorem NonUnitalStarAlgebra.adjoin_insert_one (R : Type*) {A : Type*} [CommSemiring R]
+    [StarRing R] [Semiring A] [Algebra R A] [StarRing A] [StarModule R A] (s : Set A) :
+    NonUnitalStarAlgebra.adjoin R (insert 1 s) =
+      (StarAlgebra.adjoin R s).toNonUnitalStarSubalgebra := by
+  refine le_antisymm (NonUnitalStarAlgebra.adjoin_le
+    (Set.insert_subset (one_mem (StarAlgebra.adjoin R s)) (StarAlgebra.subset_adjoin R s))) ?_
+  let S := NonUnitalStarAlgebra.adjoin R (insert 1 s)
+  have h : insert 1 s ⊆ S := NonUnitalStarAlgebra.subset_adjoin R _
+  exact StarAlgebra.adjoin_le (S := S.toStarSubalgebra (h (Set.mem_insert _ _)))
+    ((Set.subset_insert _ _).trans h)
+
 namespace StarAlgebra
 
 open scoped Pointwise
