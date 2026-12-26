@@ -75,8 +75,8 @@ private theorem inner_reField {x : E} (hw : DifferentiableAt ℝ w x) (v : E) :
     ContinuousLinearMap.comp_apply, Complex.reCLM_apply, Complex.imCLM_apply,
     Function.comp_apply, Complex.mul_re]
 
-/-- The divergence of `reField u w`, up to the gradient pairings that cancel in Green's second
-identity. -/
+/-- The divergence of `reField u w`: the gradient pairings
+`⟪∇Re u, ∇Re w⟫ - ⟪∇Im u, ∇Im w⟫`, which cancel in Green's second identity, plus `Re (u Δw)`. -/
 private theorem trace_fderiv_reField {x : E} (hu : ContDiffAt ℝ 2 u x)
     (hw : ContDiffAt ℝ 2 w x) :
     LinearMap.trace ℝ E (fderiv ℝ (reField u w) x : E →ₗ[ℝ] E) =

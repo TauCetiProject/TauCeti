@@ -56,24 +56,13 @@ namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {k : ℝ}
 
-/-- The outward radial derivative of `Φ_k` depends only on `|x|`. -/
-private theorem fderiv_helmholtzKernel_radial_eq (hk : 0 < k) {x y : V} (hx : x ≠ 0)
-    (h : ‖x‖ = ‖y‖) :
-    fderiv ℝ (helmholtzKernel V k) x (‖x‖⁻¹ • x) =
-      fderiv ℝ (helmholtzKernel V k) y (‖y‖⁻¹ • y) := by
-  have hy : y ≠ 0 := norm_ne_zero_iff.1 (h ▸ norm_ne_zero_iff.2 hx)
-  have hunit {z : V} (hz : z ≠ 0) : ‖z‖⁻¹ * ⟪z, ‖z‖⁻¹ • z⟫ = 1 := by
-    have := norm_ne_zero_iff.2 hz
-    rw [real_inner_smul_right, real_inner_self_eq_norm_sq]
-    field_simp
-  rw [fderiv_helmholtzKernel_apply hk hx, fderiv_helmholtzKernel_apply hk hy, hunit hx, hunit hy, h]
-
 variable [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
 
 /-- On the sphere of radius `ε > 0`, `Φ_k` and `∂_r Φ_k` are constant, so the flux
 `∫_{|x| = ε} (Φ_k ∂_r φ - φ ∂_r Φ_k) dS` is `ε^{d-1}` times these constants paired with the
-sphere means of `∂_θ φ(εθ)` and `φ(εθ)`, read at the point `εθ₀` of the sphere. -/
-private theorem integral_sphere_flux_eq (hk : 0 < k) {φ : V → ℂ} (hφ : ContDiff ℝ 1 φ)
+integrals of `∂_θ φ(εθ)` and `φ(εθ)` over the unit sphere (against `volume.toSphere`), read at the
+point `εθ₀` of the sphere. -/
+private theorem integral_sphere_flux_eq {φ : V → ℂ} (hφ : ContDiff ℝ 1 φ)
     {θ₀ : V} (hθ₀ : ‖θ₀‖ = 1) {ε : ℝ} (hε : 0 < ε) :
     ∫ x in sphere (0 : V) ε, (helmholtzKernel V k x * fderiv ℝ φ x (‖x‖⁻¹ • x) -
         φ x * fderiv ℝ (helmholtzKernel V k) x (‖x‖⁻¹ • x)) ∂μHE[finrank ℝ V - 1] =
@@ -93,8 +82,8 @@ private theorem integral_sphere_flux_eq (hk : 0 < k) {φ : V → ℂ} (hφ : Con
   rw [setIntegral_sphere_eq_smul_integral_toSphere 0 hε]
   simp only [zero_add]
   rw [integral_congr_ae (ae_of_all _ fun θ : sphere (0 : V) 1 ↦ by
-    rw [fderiv_helmholtzKernel_radial_eq hk (smul_ne_zero hε.ne' (ne_zero_of_mem_unit_sphere θ))
-        (hnorm θ), hdir θ, helmholtzKernel_eq_of_norm_eq k (hnorm θ)]),
+    rw [fderiv_helmholtzKernel_norm_inv_smul_eq_of_norm_eq k (hnorm θ), hdir θ,
+      helmholtzKernel_eq_of_norm_eq k (hnorm θ)]),
     integral_sub (hint ?_) (hint ?_), integral_const_mul, integral_mul_const]
   · simp only [hεθ₀, real_smul, ofReal_pow]
     ring
@@ -116,7 +105,8 @@ private theorem tendsto_integral_sphere_flux (hd : 2 ≤ finrank ℝ V) (hk : 0 
   have hθ : Continuous fun p : ℝ × sphere (0 : V) 1 ↦ (p.2 : V) :=
     continuous_subtypeVal.comp continuous_snd
   have hpt : Continuous fun p : ℝ × sphere (0 : V) 1 ↦ p.1 • (p.2 : V) := continuous_fst.smul hθ
-  -- The sphere means `A ε` of `∂_θ φ (εθ)` and `B ε` of `φ (εθ)` are continuous in `ε`.
+  -- The integrals `A ε` of `∂_θ φ (εθ)` and `B ε` of `φ (εθ)` over the unit sphere (against
+  -- `volume.toSphere`) are continuous in `ε`.
   set A : ℝ → ℂ := fun ε ↦ ∫ θ : sphere (0 : V) 1, fderiv ℝ φ (ε • (θ : V)) θ ∂σ
   set B : ℝ → ℂ := fun ε ↦ ∫ θ : sphere (0 : V) 1, φ (ε • (θ : V)) ∂σ
   have hA : Continuous A := by
@@ -146,7 +136,7 @@ private theorem tendsto_integral_sphere_flux (hd : 2 ≤ finrank ℝ V) (hk : 0 
   rw [hval] at hlim
   refine hlim.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
-  rw [integral_sphere_flux_eq hk hφ hθ₀ hε, Function.comp_apply, Function.comp_apply]
+  rw [integral_sphere_flux_eq hφ hθ₀ hε, Function.comp_apply, Function.comp_apply]
 
 /-- On the shell `ε < |x| < R` outside which `φ` vanishes, Green's second identity and
 `ΔΦ_k = -k²Φ_k` turn the integral of `Φ_k (Δφ + k²φ)` into minus the flux through the inner
