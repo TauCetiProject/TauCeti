@@ -238,8 +238,8 @@ inflation of 1-cocycles from `Gal(L/k)` to `W`. -/
 noncomputable def ofNonabelianH1 :
     NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H L) → AlgebraicH1 S H :=
   NonabelianH1.lift (fun c ↦ mk (.inflate S (c.toCrossedCocycle fun _ _ ↦ by simp))) fun c d h ↦ by
-    obtain ⟨g, hg⟩ :=
-      (NonabelianH1.Cocycle.equiv_iff_exists_smul_toCrossedCocycle_eq fun _ _ ↦ by simp).mp h
+    obtain ⟨g, hg⟩ := (NonabelianH1.Cocycle.equiv_iff_exists_smul_toCrossedCocycle_eq
+      (α := MulDistribMulAction.toMulAut (L ≃ₐ[k] L) (GaloisPoints k H L)) fun _ _ ↦ by simp).mp h
     exact mk_eq_mk_iff.mpr ⟨g, by rw [← AlgebraicCocycle.inflate_smul, hg]⟩
 
 @[simp]

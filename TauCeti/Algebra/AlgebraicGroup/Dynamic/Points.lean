@@ -197,16 +197,16 @@ theorem _root_.BialgHom.powCocharacter_zero (l : H →ₐc[R] LaurentPolynomial 
 
 /-- The powers of the trivial cocharacter are trivial. -/
 @[simp]
-theorem powCocharacter_trivialCocharacter (n : ℤ) :
+theorem _root_.BialgHom.powCocharacter_trivialCocharacter (n : ℤ) :
     (trivialCocharacter R H).powCocharacter n = trivialCocharacter R H := by
   rw [← (trivialCocharacter R H).powCocharacter_zero, BialgHom.powCocharacter_powCocharacter,
     zero_mul]
 
 /-- The opposite of the trivial cocharacter is trivial. -/
 @[simp]
-theorem oppositeCocharacter_trivialCocharacter :
+theorem _root_.BialgHom.oppositeCocharacter_trivialCocharacter :
     (trivialCocharacter R H).oppositeCocharacter = trivialCocharacter R H := by
-  rw [← BialgHom.powCocharacter_neg_one, powCocharacter_trivialCocharacter]
+  rw [← BialgHom.powCocharacter_neg_one, BialgHom.powCocharacter_trivialCocharacter]
 
 end Trivial
 

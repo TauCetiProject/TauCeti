@@ -34,9 +34,10 @@ crossed cocycles are cocycles of `TauCeti.NonabelianH1`.
 
 * `TauCeti.CrossedCocycle.continuousNonabelianCocycleEquiv_equiv_iff`,
   `TauCeti.CrossedCocycle.nonabelianCocycleEquiv_equiv_iff` and
-  `TauCeti.NonabelianH1.Cocycle.equiv_iff_exists_smul_toCrossedCocycle_eq`: the cohomology relation corresponds
-  to gauge equivalence; with `TauCeti.NonabelianH1.mk_eq_mk_iff`, two crossed cocycles have the
-  same class in `TauCeti.NonabelianH1 Γ H` exactly when they are gauge equivalent.
+  `TauCeti.NonabelianH1.Cocycle.equiv_iff_exists_smul_toCrossedCocycle_eq`: the cohomology
+  relation corresponds to gauge equivalence; with `TauCeti.NonabelianH1.mk_eq_mk_iff`, two crossed
+  cocycles have the same class in `TauCeti.NonabelianH1 Γ H` exactly when they are gauge
+  equivalent.
 -/
 
 public section
