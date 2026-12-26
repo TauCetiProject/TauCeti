@@ -150,9 +150,11 @@ theorem range_linearExtension_comp_faceInclusion (p : ι → E) (σ : Face K) :
 
 /-- The linear extension takes values in every convex set containing the vertex data on the
 support of the point: its value is a convex combination of these data. -/
-theorem _root_.Convex.linearExtension_mem {E : Type*} [AddCommGroup E] [Module ℝ E] {S : Set E}
+theorem _root_.Convex.linearExtension_mem {S : Set E}
     (hS : Convex ℝ S) {p : ι → E} {x : Realization K}
     (hp : ∀ v ∈ x.val.support, p v ∈ S) : K.linearExtension p x ∈ S := by
+  -- `Convex.sum_mem` is stated for additive groups; a real module is one, with `-y = (-1) • y`.
+  let : AddCommGroup E := Module.addCommMonoidToAddCommGroup ℝ
   rw [linearExtension_apply, Finsupp.linearCombination_apply, Finsupp.sum]
   exact hS.sum_mem (fun v _ => Realization.nonneg K x v)
     (Realization.sum_eq_one_of_support_subset K x subset_rfl) hp
@@ -262,7 +264,7 @@ theorem secantMap_eq_self_iff {g : Realization K → E} :
 
 /-- The secant map of `f` at `x` lies in every convex set containing the values of `f` at the
 vertices of the carrier of `x`. -/
-theorem _root_.Convex.secantMap_mem {E : Type*} [AddCommGroup E] [Module ℝ E] {S : Set E}
+theorem _root_.Convex.secantMap_mem {S : Set E}
     (hS : Convex ℝ S) {f : Realization K → E} {x : Realization K}
     (hf : ∀ v ∈ x.val.support, f (vertex K v) ∈ S) : K.secantMap f x ∈ S :=
   hS.linearExtension_mem hf
