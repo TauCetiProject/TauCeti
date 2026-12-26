@@ -485,20 +485,13 @@ theorem exists_contMDiffOn_jet_eq {n : ℕ∞ω} [IsManifold I n M] [ContMDiffVe
       (FirstJetBundle.baseSet (H := H) F V x) ∧ jet I F r s x = A :=
   FiberJetBundle.exists_contMDiffOn_jet_eq x A
 
-end Jet
-
 /-- **The `r`-jet of a section that is `C^(n+r)` on an open set is `C^n` there.** If a section
 `s` of `V` is `C^(n+r)` on an open set `U`, then its `r`-jet is a section of `JᵣV` that is `C^n` on
 `U`. -/
-theorem contMDiffOn_jet {n : ℕ∞ω} [IsManifold I (n + r) M] [ContMDiffVectorBundle (n + r) F V I]
-    {s : ∀ x, V x} {U : Set M} (hU : IsOpen U)
+theorem contMDiffOn_jet {n : ℕ∞ω} {s : ∀ x, V x} {U : Set M} (hU : IsOpen U)
     (hs : ContMDiffOn I (I.prod 𝓘(𝕜, F)) (n + r) (fun x ↦ TotalSpace.mk' F x (s x)) U) :
-    haveI : IsManifold I r M := .of_le (n := n + r) le_add_self
-    haveI : ContMDiffVectorBundle r F V I := .of_le (n := n + r) le_add_self
     ContMDiffOn I (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) n
       (fun x ↦ TotalSpace.mk' (SymmetricJet 𝕜 E F r) x (jet I F r s x)) U := by
-  have : IsManifold I r M := .of_le (n := n + r) le_add_self
-  have : ContMDiffVectorBundle r F V I := .of_le (n := n + r) le_add_self
   intro x hx
   -- In the preferred trivializations at `x`, the jet reads as the jet of `s` as a section of a
   -- fibre bundle, which is `C^n` by `TauCeti.FiberJetBundle.contMDiffOn_jet`.
@@ -510,25 +503,22 @@ theorem contMDiffOn_jet {n : ℕ∞ω} [IsManifold I (n + r) M] [ContMDiffVector
   exact trivializationAt_mk_snd_eq_fiberJetBundle hy _
 
 /-- **The `r`-jet of a `C^(n+r)` section is a `C^n` section of `JᵣV`.** -/
-theorem contMDiff_jet {n : ℕ∞ω} [IsManifold I (n + r) M] [ContMDiffVectorBundle (n + r) F V I]
-    {s : ∀ x, V x}
+theorem contMDiff_jet {n : ℕ∞ω} {s : ∀ x, V x}
     (hs : ContMDiff I (I.prod 𝓘(𝕜, F)) (n + r) fun x ↦ TotalSpace.mk' F x (s x)) :
-    haveI : IsManifold I r M := .of_le (n := n + r) le_add_self
-    haveI : ContMDiffVectorBundle r F V I := .of_le (n := n + r) le_add_self
     ContMDiff I (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) n
       fun x ↦ TotalSpace.mk' (SymmetricJet 𝕜 E F r) x (jet I F r s x) := by
   rw [← contMDiffOn_univ] at hs ⊢
   exact contMDiffOn_jet isOpen_univ hs
 
 /-- **The `r`-jet of a smooth section is a smooth section of `JᵣV`.** -/
-theorem contMDiff_infty_jet [IsManifold I ∞ M] [ContMDiffVectorBundle ∞ F V I] {s : ∀ x, V x}
+theorem contMDiff_infty_jet {s : ∀ x, V x}
     (hs : ContMDiff I (I.prod 𝓘(𝕜, F)) ∞ fun x ↦ TotalSpace.mk' F x (s x)) :
     ContMDiff I (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) ∞
       fun x ↦ TotalSpace.mk' (SymmetricJet 𝕜 E F r) x (jet I F r s x) := by
   have h : (∞ : ℕ∞ω) + r = ∞ := by exact_mod_cast top_add (r : ℕ∞)
-  have : IsManifold I (∞ + r) M := by rw [h]; infer_instance
-  have : ContMDiffVectorBundle (∞ + r) F V I := by rw [h]; infer_instance
   exact contMDiff_jet (n := ∞) (by rw [h]; exact hs)
+
+end Jet
 
 section Truncate
 

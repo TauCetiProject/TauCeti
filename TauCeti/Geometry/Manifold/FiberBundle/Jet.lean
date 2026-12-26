@@ -604,6 +604,54 @@ theorem exists_contMDiffOn_jet_eq {n : ℕ∞ω} [IsManifold I n M]
   rw [Function.comp_apply, Function.comp_apply, Homeomorph.symm_apply_apply, id,
     ← e.mk_symm ((mem_baseSet_iff F V).1 hy).1, taylorSection]
 
+/-! ### Smoothness of the holonomic prolongation -/
+
+/-- **The `r`-jet of a section that is `C^(n+r)` on an open set is `C^n` there.** If a section
+`s` of `V` is `C^(n+r)` on an open set `U`, then its holonomic prolongation `x ↦ jʳs(x)` is a
+section of `JʳV` that is `C^n` on `U`. -/
+theorem contMDiffOn_jet {n : ℕ∞ω} {s : ∀ x, V x} {U : Set M} (hU : IsOpen U)
+    (hs : ContMDiffOn I (I.prod 𝓘(𝕜, F)) (n + r) (fun x ↦ TotalSpace.mk' F x (s x)) U) :
+    ContMDiffOn I (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) n
+      (fun x ↦ TotalSpace.mk' (SymmetricJet 𝕜 E F r) (E := FiberJetBundle I F V r) x
+        (jet I F r s x)) U := by
+  intro x₀ hx₀
+  have hx₀b := FirstJetBundle.mem_baseSet_self (H := H) F V x₀
+  have hrep := FirstJetBundle.contDiffAt_localRep_self I F (hs.contMDiffAt (hU.mem_nhds hx₀))
+  -- In the chart at `x₀`, the jet is the symmetrized tuple of iterated derivatives of the local
+  -- representative at `x₀`, a `C^n` function of the chart coordinate.
+  set Φ : E → SymmetricJet 𝕜 E F r := fun z ↦ symmetrizeJets 𝕜 E F r fun k : Fin (r + 1) ↦
+    iteratedFDeriv 𝕜 k.val (FirstJetBundle.localRep I F s x₀) z
+  have hΦ : ContDiffAt 𝕜 n Φ (extChartAt I x₀ x₀) :=
+    (symmetrizeJets 𝕜 E F r).contDiff.contDiffAt.comp _ (contDiffAt_pi.2 fun k ↦
+      hrep.iteratedFDeriv_right (add_le_add_right (by exact_mod_cast k.is_le) n))
+  refine ContMDiffAt.contMDiffWithinAt ((Bundle.contMDiffAt_section_iff x₀).2 ?_)
+  refine (hΦ.contMDiffAt.comp x₀ contMDiffAt_extChartAt).congr_of_eventuallyEq ?_
+  filter_upwards [hU.mem_nhds hx₀, (FirstJetBundle.isOpen_baseSet F V x₀).mem_nhds hx₀b]
+    with x hxU hxb
+  have hsx := ((hs x hxU).contMDiffAt (hU.mem_nhds hxU)).of_le
+    (le_add_self : (r : ℕ∞ω) ≤ n + r)
+  refine toJets_injective ?_
+  rw [toJets_trivializationAt_jet hsx hxb, Function.comp_apply]
+  exact (toJets_symmetrizeJets_iteratedFDeriv (contDiffAt_localRep I F hsx hxb) (by simp)).symm
+
+/-- **The `r`-jet of a `C^(n+r)` section is a `C^n` section of `JʳV`.** -/
+theorem contMDiff_jet {n : ℕ∞ω} {s : ∀ x, V x}
+    (hs : ContMDiff I (I.prod 𝓘(𝕜, F)) (n + r) fun x ↦ TotalSpace.mk' F x (s x)) :
+    ContMDiff I (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) n
+      fun x ↦ TotalSpace.mk' (SymmetricJet 𝕜 E F r) (E := FiberJetBundle I F V r) x
+        (jet I F r s x) := by
+  rw [← contMDiffOn_univ] at hs ⊢
+  exact contMDiffOn_jet isOpen_univ hs
+
+/-- **The `r`-jet of a smooth section is a smooth section of `JʳV`.** -/
+theorem contMDiff_infty_jet {s : ∀ x, V x}
+    (hs : ContMDiff I (I.prod 𝓘(𝕜, F)) ∞ fun x ↦ TotalSpace.mk' F x (s x)) :
+    ContMDiff I (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) ∞
+      fun x ↦ TotalSpace.mk' (SymmetricJet 𝕜 E F r) (E := FiberJetBundle I F V r) x
+        (jet I F r s x) := by
+  have h : (∞ : ℕ∞ω) + r = ∞ := by exact_mod_cast top_add (r : ℕ∞)
+  exact contMDiff_jet (n := ∞) (by rw [h]; exact hs)
+
 /-! ### Truncation -/
 
 variable {r' : ℕ} [IsManifold I r' M] [ContMDiffFiberBundle r' F V I 𝓘(𝕜, F)]
@@ -670,70 +718,6 @@ theorem truncate_jet (hr : r' ≤ r) (s : ∀ x, V x) (x : M) :
   -- reducing to `k.val`.
   exact (truncate_symmetrizeJets hr _).trans (congrArg (symmetrizeJets 𝕜 E F r')
     (funext fun k ↦ jetTruncate_apply hr _ k))
-
-end FiberJetBundle
-
-/-! ### Smoothness of the holonomic prolongation -/
-
-namespace FiberJetBundle
-
-variable {I F V r}
-
-/-- **The `r`-jet of a section that is `C^(n+r)` on an open set is `C^n` there.** If a section
-`s` of `V` is `C^(n+r)` on an open set `U`, then its holonomic prolongation `x ↦ jʳs(x)` is a
-section of `JʳV` that is `C^n` on `U`. -/
-theorem contMDiffOn_jet {n : ℕ∞ω} [IsManifold I (n + r) M]
-    [ContMDiffFiberBundle (n + r) F V I 𝓘(𝕜, F)] {s : ∀ x, V x} {U : Set M} (hU : IsOpen U)
-    (hs : ContMDiffOn I (I.prod 𝓘(𝕜, F)) (n + r) (fun x ↦ TotalSpace.mk' F x (s x)) U) :
-    haveI : IsManifold I r M := .of_le (n := n + r) le_add_self
-    haveI : ContMDiffFiberBundle r F V I 𝓘(𝕜, F) := .of_le (n := n + r) le_add_self
-    ContMDiffOn I (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) n
-      (fun x ↦ TotalSpace.mk' (SymmetricJet 𝕜 E F r) (E := FiberJetBundle I F V r) x
-        (jet I F r s x)) U := by
-  have : IsManifold I r M := .of_le (n := n + r) le_add_self
-  have : ContMDiffFiberBundle r F V I 𝓘(𝕜, F) := .of_le (n := n + r) le_add_self
-  intro x₀ hx₀
-  have hx₀b := FirstJetBundle.mem_baseSet_self (H := H) F V x₀
-  have hrep := contDiffAt_localRep I F (hs.contMDiffAt (hU.mem_nhds hx₀)) hx₀b
-  -- In the chart at `x₀`, the jet is the symmetrized tuple of iterated derivatives of the local
-  -- representative at `x₀`, a `C^n` function of the chart coordinate.
-  set Φ : E → SymmetricJet 𝕜 E F r := fun z ↦ symmetrizeJets 𝕜 E F r fun k : Fin (r + 1) ↦
-    iteratedFDeriv 𝕜 k.val (FirstJetBundle.localRep I F s x₀) z
-  have hΦ : ContDiffAt 𝕜 n Φ (extChartAt I x₀ x₀) :=
-    (symmetrizeJets 𝕜 E F r).contDiff.contDiffAt.comp _ (contDiffAt_pi.2 fun k ↦
-      hrep.iteratedFDeriv_right (add_le_add_right (by exact_mod_cast k.is_le) n))
-  refine ContMDiffAt.contMDiffWithinAt ((Bundle.contMDiffAt_section_iff x₀).2 ?_)
-  refine (hΦ.contMDiffAt.comp x₀ contMDiffAt_extChartAt).congr_of_eventuallyEq ?_
-  filter_upwards [hU.mem_nhds hx₀, (FirstJetBundle.isOpen_baseSet F V x₀).mem_nhds hx₀b]
-    with x hxU hxb
-  have hsx := ((hs x hxU).contMDiffAt (hU.mem_nhds hxU)).of_le
-    (le_add_self : (r : ℕ∞ω) ≤ n + r)
-  refine toJets_injective ?_
-  rw [toJets_trivializationAt_jet hsx hxb, Function.comp_apply]
-  exact (toJets_symmetrizeJets_iteratedFDeriv (contDiffAt_localRep I F hsx hxb) (by simp)).symm
-
-/-- **The `r`-jet of a `C^(n+r)` section is a `C^n` section of `JʳV`.** -/
-theorem contMDiff_jet {n : ℕ∞ω} [IsManifold I (n + r) M]
-    [ContMDiffFiberBundle (n + r) F V I 𝓘(𝕜, F)] {s : ∀ x, V x}
-    (hs : ContMDiff I (I.prod 𝓘(𝕜, F)) (n + r) fun x ↦ TotalSpace.mk' F x (s x)) :
-    haveI : IsManifold I r M := .of_le (n := n + r) le_add_self
-    haveI : ContMDiffFiberBundle r F V I 𝓘(𝕜, F) := .of_le (n := n + r) le_add_self
-    ContMDiff I (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) n
-      fun x ↦ TotalSpace.mk' (SymmetricJet 𝕜 E F r) (E := FiberJetBundle I F V r) x
-        (jet I F r s x) := by
-  rw [← contMDiffOn_univ] at hs ⊢
-  exact contMDiffOn_jet isOpen_univ hs
-
-/-- **The `r`-jet of a smooth section is a smooth section of `JʳV`.** -/
-theorem contMDiff_infty_jet [IsManifold I ∞ M] [ContMDiffFiberBundle ∞ F V I 𝓘(𝕜, F)]
-    {s : ∀ x, V x} (hs : ContMDiff I (I.prod 𝓘(𝕜, F)) ∞ fun x ↦ TotalSpace.mk' F x (s x)) :
-    ContMDiff I (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) ∞
-      fun x ↦ TotalSpace.mk' (SymmetricJet 𝕜 E F r) (E := FiberJetBundle I F V r) x
-        (jet I F r s x) := by
-  have h : (∞ : ℕ∞ω) + r = ∞ := by exact_mod_cast top_add (r : ℕ∞)
-  have : IsManifold I (∞ + r) M := by rw [h]; infer_instance
-  have : ContMDiffFiberBundle (∞ + r) F V I 𝓘(𝕜, F) := by rw [h]; infer_instance
-  exact contMDiff_jet (n := ∞) (by rw [h]; exact hs)
 
 end FiberJetBundle
 
