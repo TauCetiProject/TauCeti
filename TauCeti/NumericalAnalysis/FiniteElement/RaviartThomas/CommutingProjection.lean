@@ -84,6 +84,10 @@ theorem rtDivergenceGraph_def (k : ℕ) :
     M.rtDivergenceGraph k = (M.rtFamilies k).map (M.brokenPolyFieldToL2.prod
       ((M.brokenPolyToLp 2).comp (LinearMap.piMap fun _ ↦ polyDivergence))) := (rfl)
 
+instance (k : ℕ) : Module.Finite ℝ (M.rtDivergenceGraph k) := by
+  rw [rtDivergenceGraph_def]
+  infer_instance
+
 /-- A graph pair consists of a single conforming field and its assembled divergence. -/
 theorem mem_rtDivergenceGraph_iff {u : V} {g : W} :
     (u, g) ∈ M.rtDivergenceGraph k ↔ ∃ v ∈ M.rtFamilies k,

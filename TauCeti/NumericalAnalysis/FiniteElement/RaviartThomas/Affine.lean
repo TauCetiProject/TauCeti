@@ -45,7 +45,7 @@ namespace Affine.Simplex
 variable [NeZero d] (K : Simplex ℝ (EuclideanSpace ℝ ι) d)
   (L : Simplex ℝ (EuclideanSpace ℝ κ) d)
   (e : EuclideanSpace ℝ ι ≃ᵃ[ℝ] EuclideanSpace ℝ κ)
-  (he : K.map e.toAffineMap (by rw [AffineEquiv.coe_toAffineMap]; exact e.injective) = L)
+  {hinj : Function.Injective e.toAffineMap} (he : K.map e.toAffineMap hinj = L)
   (hK : affineSpan ℝ (range K.points) = ⊤)
 
 include he hK in
@@ -131,19 +131,17 @@ include he in
 /-- **Affine covariance of Raviart–Thomas interpolation.** Let `L` be the image of the
 full-dimensional simplex `K` under the affine equivalence `e` with linear part `J`.
 Pulling back the interpolant of `u` on `L` by `v ↦ (x ↦ J⁻¹ (v (e x)))` gives
-the interpolant of `x ↦ J⁻¹ (u (e x))` on `K`.
+the interpolant on `K` of the pullback `w` of `u`.
 The two polynomial fields agree everywhere, including outside the simplices. -/
 theorem raviartThomasInterpolant_affine_pullback
-    (hE : finrank ℝ E = d) (k : ℕ) (u : C(F, F)) (x : E) :
-    let hF := e.linear.finrank_eq.symm.trans hE
-    let w : C(E, E) := ⟨fun z ↦ e.linear.symm (u (e z)),
-      e.linear.symm.continuous_of_finiteDimensional.comp
-        (u.continuous.comp e.toAffineMap.continuous_of_finiteDimensional)⟩
+    (hE : finrank ℝ E = d) (k : ℕ) {u : C(F, F)} {w : C(E, E)}
+    (hw : ∀ z, w z = e.linear.symm (u (e z))) (x : E) :
     WithLp.toLp 2 (fun i ↦ polynomialEvalₗ ι
       ((K.raviartThomasInterpolant volume (K.affineSpan_eq_top hE) k w).val i) x) =
     e.linear.symm (WithLp.toLp 2 fun j ↦ polynomialEvalₗ κ
-      ((L.raviartThomasInterpolant volume (L.affineSpan_eq_top hF) k u).val j) (e x)) := by
-  intro hF w
+      ((L.raviartThomasInterpolant volume
+        (L.affineSpan_eq_top (e.linear.finrank_eq.symm.trans hE)) k u).val j) (e x)) := by
+  have hF := e.linear.finrank_eq.symm.trans hE
   let v := L.raviartThomasInterpolant volume (L.affineSpan_eq_top hF) k u
   let V (y : F) : F := WithLp.toLp 2 fun j ↦ polynomialEvalₗ κ (v.val j) y
   obtain ⟨r, hr, her⟩ := e.exists_raviartThomas_pullback v.property
@@ -159,7 +157,7 @@ theorem raviartThomasInterpolant_affine_pullback
           L.integral_normalComp_raviartThomasInterpolant volume (L.affineSpan_eq_top hF) k u j s hs)
       i q hq
     simp only [V, ← her] at hm
-    simpa only [w, ContinuousMap.coe_mk, normalComp_def, PiLp.inner_apply,
+    simpa only [hw, normalComp_def, PiLp.inner_apply,
       RCLike.inner_apply, conj_trivial] using hm
   · intro q hq
     have hm := K.pullback_cell_moment L e he hE (u := V) (v := u) (k := k)
@@ -167,6 +165,6 @@ theorem raviartThomasInterpolant_affine_pullback
         simpa only [V, v, PiLp.toLp_apply] using
           L.integral_raviartThomasInterpolant_mul volume (L.affineSpan_eq_top hF) k u r hr) q hq
     simp only [V, ← her] at hm
-    simpa only [w, ContinuousMap.coe_mk] using hm
+    simpa only [hw] using hm
 
 end Affine.Simplex

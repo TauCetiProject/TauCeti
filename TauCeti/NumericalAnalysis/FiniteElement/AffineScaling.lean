@@ -42,6 +42,7 @@ cell. This file collects the facts with which estimates are transferred between 
 Under shape regularity `h_K ≤ σ ρ_K` the Jacobian bounds give `‖J_K‖ ≲ h_K`, `‖J_K⁻¹‖ ≲ h_K⁻¹`
 and `|det J_K| ≈ h_Kⁿ`, with constants depending only on `n` and `σ`
 (`Affine.Simplex.norm_cellJacobian_symm_le_of_cellDiam_le`,
+`Affine.Simplex.norm_cellJacobian_mul_norm_symm_le`,
 `Affine.Simplex.cellDiam_pow_le_mul_abs_det_cellJacobian`,
 `Affine.Simplex.inv_abs_det_cellJacobian_le`). This is how local estimates
 on the reference simplex become estimates on a cell with explicit powers of `h_K`.
@@ -220,6 +221,18 @@ theorem norm_cellJacobian_symm_le_of_cellDiam_le [NeZero n] {σ : ℝ}
       ≤ 4 * diam (fullSimplex n) * (σ * K.cellInball) :=
         mul_le_mul_of_nonneg_left hK (by positivity [diam_nonneg (s := fullSimplex n)])
     _ = 4 * diam (fullSimplex n) * σ * K.cellInball := by ring
+
+/-- **Condition number of the Jacobian under shape regularity.** If `h_K ≤ σ ρ_K`, then
+`‖J_K‖ ‖J_K⁻¹‖ ≤ 4 n diam K̂ σ`, whatever the size of the cell. -/
+theorem norm_cellJacobian_mul_norm_symm_le [NeZero n] {σ : ℝ}
+    (hK : K.cellDiam ≤ σ * K.cellInball) :
+    ‖(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))‖ *
+        ‖(K.cellJacobian.symm : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))‖ ≤
+      n * (4 * diam (fullSimplex n) * σ) := by
+  have hh := K.cellDiam_pos
+  refine (mul_le_mul K.norm_cellJacobian_le (K.norm_cellJacobian_symm_le_of_cellDiam_le hK)
+    (norm_nonneg _) (by positivity)).trans_eq ?_
+  field_simp
 
 /-- **Lower determinant bound under shape regularity.** If `h_K ≤ σ ρ_K`, then
 `h_Kⁿ ≤ (4 diam K̂ σ)ⁿ |det J_K|`. -/
