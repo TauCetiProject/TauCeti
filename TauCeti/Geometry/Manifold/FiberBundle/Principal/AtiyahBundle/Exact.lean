@@ -38,6 +38,8 @@ In the preferred charts, with model fibres `𝔤`, `EB × 𝔤` and `EB`, the ma
 
 * `TauCeti.AtiyahBundle.contMDiff_anchor` and `TauCeti.AtiyahBundle.contMDiff_adjointInclusion`:
   both maps are smooth.
+* `TauCeti.AtiyahBundle.anchor_mk`, `TauCeti.AtiyahBundle.adjointInclusion_mk` and
+  `TauCeti.AtiyahBundle.mk_adjointInclusion_mk`: the values of the two maps on classes.
 * `TauCeti.AtiyahBundle.adjointInclusion_injective`,
   `TauCeti.AtiyahBundle.exact_adjointInclusion_anchor` and
   `TauCeti.AtiyahBundle.anchor_surjective`: the sequence is exact.
@@ -147,6 +149,26 @@ theorem adjointInclusion_mk (x : ManifoldTotalSpace G P) (X : GroupLieAlgebra IG
     ← ManifoldTotalSpace.fiberCoord_homeomorph, Homeomorph.apply_symm_apply]
   -- Both sides are the vector `(0, -Y)` of the model fibre `EB × 𝔤`.
   exact Prod.ext rfl rfl
+
+/-- **The inclusion of the adjoint bundle at a point of a fibre**: for a point `p` of the fibre of
+`P` over `b`, `j [p, X]` is the class of the tangent vector `-X♯(p)`. The equality is in the total
+space of `TP ⧸ G`, because the class lies over the base point of `p` in the charted total space,
+which is `b` only propositionally. -/
+theorem mk_adjointInclusion_mk {b : B} (p : P b) (X : GroupLieAlgebra IG G) :
+    TotalSpace.mk' (EB × AdjointModule IG G) (E := AtiyahBundle IB IG G P) b
+        (adjointInclusion b (AssociatedBundle.mk G p (AdjointModule.of X))) =
+      quotientMk IB IG G P ⟨ManifoldTotalSpace.homeomorph G P ⟨b, p⟩,
+        -rightFundamentalVectorField (IB.prod IG) X
+          (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩)⟩ := by
+  suffices key : ∀ z : TotalSpace G P,
+      TotalSpace.mk' (EB × AdjointModule IG G) (E := AtiyahBundle IB IG G P) z.proj
+          (adjointInclusion z.proj (AssociatedBundle.mk G z.snd (AdjointModule.of X))) =
+        quotientMk IB IG G P ⟨ManifoldTotalSpace.homeomorph G P z,
+          -rightFundamentalVectorField (IB.prod IG) X (ManifoldTotalSpace.homeomorph G P z)⟩ from
+    key ⟨b, p⟩
+  intro z
+  obtain ⟨x, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).symm.surjective z
+  rw [adjointInclusion_mk, ← map_neg, Homeomorph.apply_symm_apply, quotientMk_mk]
 
 /-- In the preferred charts at `a` the inclusion of the adjoint bundle is the map `X ↦ (0, -X)` from
 `𝔤` to `EB × 𝔤`. -/
