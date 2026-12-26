@@ -87,6 +87,15 @@ theorem mem_serreFibrations_mappingSpace_map (hp : serreFibrations p) (n : Simpl
 
 /-! ### Evaluation of the lifts of a simplex -/
 
+private lemma const_naturality (K : _root_.TopCat.{u}) (p : E ⟶ B) :
+    TopCat.ofHom ContinuousMap.const' ≫ (_root_.TopCat.mappingSpace K).map p =
+      p ≫ TopCat.ofHom ContinuousMap.const' := by
+  apply TopCat.ext
+  intro x
+  -- The object of mappingSpace is the space of continuous maps, and const' sends x to const K x.
+  exact (_root_.TopCat.mappingSpace_map_hom_apply K p (ContinuousMap.const K x)).trans
+    (ContinuousMap.comp_const p.hom x)
+
 /-- If postcomposition by `p` on maps out of a contractible space is a Serre fibration,
 evaluation identifies the two fibres up to weak equivalence. -/
 theorem isWeakHomotopyEquivalence_liftEval_of_serreFibrations
@@ -98,9 +107,9 @@ theorem isWeakHomotopyEquivalence_liftEval_of_serreFibrations
   have hp : serreFibrations p := by
     refine MorphismProperty.of_retract ?_ hmap
     refine ⟨Arrow.homMk (TopCat.ofHom ContinuousMap.const') (TopCat.ofHom ContinuousMap.const')
-      (by rfl), Arrow.homMk _ _ (p.commSq_mappingSpaceEval v).w, ?_⟩
-    exact Arrow.hom_ext _ _ (TopCat.ext (leftInverse_mappingSpaceEval_const (X := E) v))
-      (TopCat.ext (leftInverse_mappingSpaceEval_const (X := B) v))
+      (const_naturality K p), Arrow.homMk _ _ (p.commSq_mappingSpaceEval v).w, ?_⟩
+    exact Arrow.hom_ext _ _ (TopCat.hom_ext (mappingSpaceEval_comp_const' (X := E) v))
+      (TopCat.hom_ext (mappingSpaceEval_comp_const' (X := B) v))
   obtain rfl : mappingSpaceEval v g = b := (mappingSpaceEval_apply v g).trans h
   have := isWeakHomotopyEquivalence_fiberMap hmap hp
     (p.commSq_mappingSpaceEval v)
