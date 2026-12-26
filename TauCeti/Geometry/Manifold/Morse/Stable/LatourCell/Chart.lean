@@ -25,10 +25,12 @@ compactified unstable manifold, has the boundary `∂Ū(x)` of the half-trajecto
 (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary`), the union of the faces, the images of
 the composition maps `κ : L(x, z) × Ū(z) → Ū(x)`
 (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellComp`). Representing cell chain systems of the
-Latour cells (`IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`) ask for
-`∂Ū(x)` to be a topological manifold of dimension `ind x - 1` and to be collared in `Ū(x)`. This
-file supplies the charts in index at most two. For the trajectory spaces the charts of the boundary
-are in `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart`, in every index difference.
+Latour cells (`IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`) ask only
+for `∂Ū(x)` to be a topological manifold of dimension `ind x - 1`: its collar in `Ū(x)` is
+`IsMorseSmale.isCollared_morseLatourCellBoundary`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Corner`. This file supplies the charts in index
+at most two. For the trajectory spaces the charts of the boundary are in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart`, in every index difference.
 
 **The once-broken half-trajectories.** In every index, the part of the boundary made of the
 half-trajectories broken exactly once
@@ -64,8 +66,7 @@ So for `ind x ≤ 2` the boundary `∂Ū(x)` is a topological manifold of dimens
 (`IsMorseSmale.nonempty_chartedSpace_morseLatourCellBoundary`): empty in index `0`, a finite set of
 points in index `1`, and a one-dimensional manifold in index `2`, also at its corners. For a Morse
 function all of whose critical points have index at most two, as on a surface, these are the
-dimensions that the existence of representing twisting and cell chain systems asks for; the
-collars of the boundaries are the other input
+dimensions that the existence of representing twisting and cell chain systems asks for
 (`IsMorseSmale.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting_of_le_two`, in
 `TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.IndexTwo`).
 

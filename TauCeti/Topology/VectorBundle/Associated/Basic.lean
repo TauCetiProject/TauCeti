@@ -200,6 +200,11 @@ theorem mk_eq_zero_iff {b : B} (p : P b) (v : F) : mk G p v = 0 ↔ v = 0 :=
 theorem mk_neg {b : B} (p : P b) (v : F) : mk G p (-v) = -mk G p v :=
   eq_neg_of_add_eq_zero_left (by rw [← mk_add, neg_add_cancel, mk_zero])
 
+/-- The class of a difference is the difference of the classes in the same principal frame. -/
+@[simp]
+theorem mk_sub {b : B} (p : P b) (v w : F) : mk G p (v - w) = mk G p v - mk G p w := by
+  rw [sub_eq_add_neg, mk_add, mk_neg, sub_eq_add_neg]
+
 /-- Changing a principal frame transforms the vector coordinate by the division element. -/
 @[simp]
 theorem mkContinuousLinearEquiv_symm_apply_mk {b : B} (p q : P b) (v : F) :

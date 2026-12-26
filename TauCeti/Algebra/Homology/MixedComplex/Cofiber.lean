@@ -36,6 +36,8 @@ cyclic module, the maps `φ = 1 - T : (C, b') ⟶ (C, b)` and `ν = N` give Conn
 
 ## Main results
 
+* `TauCeti.MixedComplex.quasiIso_cofiberMap`: quasi-isomorphisms of complexes induce a
+  quasi-isomorphism of cones.
 * `TauCeti.MixedComplex.quasiIso_cofiberToOfContraction`: the comparison is a quasi-isomorphism.
 
 ## References
@@ -160,6 +162,26 @@ lemma cofiberMap_comp (α : F ⟶ F') (β : G ⟶ G') (hφ : α ≫ φ' = φ ≫
   cofiber_hom_ext _ _ (by simp) (by simp)
 
 end CofiberMap
+
+section QuasiIso
+
+variable {C : Type u} [Category.{v} C] [Abelian C] {F G F' G' : ChainComplex C ℤ} {φ : F ⟶ G}
+  {ν : G ⟶ F} {φ' : F' ⟶ G'} {ν' : G' ⟶ F'} (hφν : φ ≫ ν = 0) (hνφ : ν ≫ φ = 0)
+  (hφν' : φ' ≫ ν' = 0) (hνφ' : ν' ≫ φ' = 0)
+
+/-- The map of mixed complexes `cofiber` induced by quasi-isomorphisms `α` and `β` is a
+quasi-isomorphism. -/
+lemma quasiIso_cofiberMap (α : F ⟶ F') (β : G ⟶ G') (hφ : α ≫ φ' = φ ≫ β)
+    (hν : β ≫ ν' = ν ≫ α) [QuasiIso α] [QuasiIso β] :
+    quasiIso C (cofiberMap hφν hνφ hφν' hνφ' α β hφ hν) := by
+  have : QuasiIso (Arrow.homMk (f := Arrow.mk φ) (g := Arrow.mk φ') α β hφ).left := by
+    simpa only [Arrow.homMk_left]
+  have : QuasiIso (Arrow.homMk (f := Arrow.mk φ) (g := Arrow.mk φ') α β hφ).right := by
+    simpa only [Arrow.homMk_right]
+  rw [mem_quasiIso_iff, cofiberMap]
+  exact quasiIso_mapArrowHom φ φ' _ _
+
+end QuasiIso
 
 section Contraction
 
