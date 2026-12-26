@@ -757,6 +757,15 @@ theorem toGL_h {i j : ι} (hij : i ≠ j) (u : Rˣ) :
   rw [Pi.mul_apply, Function.comp_apply, Equiv.swap_inv]
   exact mulSingle_swap_mul_mulSingle hij u m
 
+/-- For commuting units `u` and `v`, the images in `GL ι R` of the diagonal elements `h_{ij}(u)` and
+`h_{kl}(v)` commute. -/
+theorem toGL_commutatorElement_h_h {i j k l : ι} (hij : i ≠ j) (hkl : k ≠ l) {u v : Rˣ}
+    (huv : Commute u v) : toGL ⁅h hij u, h hkl v⁆ = 1 := by
+  rw [← MonoidHom.mem_ker, toGL.commutatorElement_mem_ker_iff, toGL_h, toGL_h]
+  refine Commute.map (Pi.commute_iff.2 fun m ↦ ?_) _
+  simp only [Pi.mul_apply, Pi.mulSingle_apply]
+  split_ifs <;> simp [huv, huv.inv_inv]
+
 /-- For `u` in a subgroup `V` of units, the diagonal entries of the image of `h_{ij}(u)` in `GL ι R`
 form the family `Pi.mulSingle i u * Pi.mulSingle j u⁻¹` in `V`. -/
 theorem toGL_h_coe {V : Subgroup Rˣ} {i j : ι} (hij : i ≠ j) (u : V) :
@@ -914,12 +923,6 @@ theorem commutatorElement_h_h_inv_of_add_eq_one {i j k : ι} (hij : i ≠ j) (hi
     (hjk : j ≠ k) {u v : Rˣ} (huv : (u : R) + v = 1) : ⁅h hij u, h hik v⁻¹⁆ = 1 := by
   rw [commutatorElement_h_h hij hik hjk, mul_comm v⁻¹ u, h_mul_h_inv_of_add_eq_one hij hik hjk huv,
     mul_inv_cancel]
-
-/-- Over a commutative ring, the images in `GL ι R` of any two diagonal elements commute. -/
-theorem toGL_commutatorElement_h_h [Fintype ι] [DecidableEq ι] {i j k l : ι} (hij : i ≠ j)
-    (hkl : k ≠ l) (u v : Rˣ) : toGL ⁅h hij u, h hkl v⁆ = 1 := by
-  rw [← MonoidHom.mem_ker, toGL.commutatorElement_mem_ker_iff, toGL_h, toGL_h]
-  exact (Commute.all _ _).map _
 
 end IndexedSteinbergGroup
 

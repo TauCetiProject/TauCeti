@@ -315,15 +315,9 @@ projection `St_ι(R) →* GL ι R`: the commutator `⁅h_{ij}(u), h_{ik}(v)⁆` 
 two diagonal matrices. -/
 theorem symbolNormalClosure_le_ker_toGL [IsMulCommutative V] :
     symbolNormalClosure ι V ≤ (toGL (ι := ι) (R := R)).ker :=
-  symbolNormalClosure_le_iff.2 fun i j k _ _ _ u hu v hv ↦ by
-    have huv : Commute u v := congrArg Subtype.val (mul_comm' (⟨u, hu⟩ : V) ⟨v, hv⟩)
-    have hcomm : Commute (Pi.mulSingle i u * Pi.mulSingle j u⁻¹ : ι → Rˣ)
-        (Pi.mulSingle i v * Pi.mulSingle k v⁻¹) := by
-      refine Pi.commute_iff.2 fun m ↦ ?_
-      simp only [Pi.mul_apply, Pi.mulSingle_apply]
-      split_ifs <;> simp [huv, huv.inv_inv]
-    rw [MonoidHom.mem_ker, map_commutatorElement, toGL_h, toGL_h, ← map_commutatorElement,
-      commutatorElement_eq_one_iff_commute.2 hcomm, map_one]
+  symbolNormalClosure_le_iff.2 fun _ _ _ hij hik _ u hu v hv ↦ MonoidHom.mem_ker.2 <|
+    toGL_commutatorElement_h_h hij hik <|
+      congrArg Subtype.val (mul_comm' (⟨u, hu⟩ : V) ⟨v, hv⟩)
 
 /-- Let `x ∈ St_ι(R)`, for a finite index type `ι`, lie in the diagonal subgroup of a subgroup `V`
 of units. Then `toGL x = diag(d)` for a family `d` of units in `V`, and modulo the symbol
