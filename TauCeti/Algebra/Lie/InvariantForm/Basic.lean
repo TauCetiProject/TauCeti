@@ -49,6 +49,8 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
 
 * `LinearMap.BilinForm.apply_toEnd_pow_apply_of_lieInvariant`: moving an action power across an
   invariant form gives `B(xᵏ u, v) = (-1)ᵏ B(u, xᵏ v)`.
+* `LinearMap.BilinForm.lieInvariant.apply_ad_pow_apply`: for an invariant form on the Lie algebra,
+  `B((ad x)ᵏ u, v) = B(u, (ad (-x))ᵏ v)`.
 * `LinearMap.BilinForm.lieInvariant.isSkewAdjoint_toEnd`: every element of the Lie algebra acts by
   a skew-adjoint endomorphism for an invariant form.
 * `LinearMap.BilinForm.center_le_orthogonal_derivedSeries_one`: for any invariant form over a
@@ -223,6 +225,15 @@ theorem mem_lieAnnihilator_iff (hΦ : Φ.lieInvariant L) {x : L} {y : M} :
 theorem isAdjointPair_toEnd_neg (hΦ : Φ.lieInvariant L) (x : L) :
     LinearMap.IsAdjointPair Φ Φ (LieModule.toEnd R L M (-x)) (LieModule.toEnd R L M x) :=
   fun y z ↦ by simpa using hΦ.isSkewAdjoint_toEnd (-x) y z
+
+/-- **Moving iterated brackets across an invariant form.** For an invariant form `B` on a Lie
+algebra, `B((ad x)ᵏ u, v) = B(u, (ad (-x))ᵏ v)`. The version with a sign, for forms on Lie modules,
+is `LinearMap.BilinForm.apply_toEnd_pow_apply_of_lieInvariant`. -/
+theorem apply_ad_pow_apply {B : LinearMap.BilinForm R L} (hB : B.lieInvariant L) (x : L) (k : ℕ)
+    (u v : L) :
+    B ((LieAlgebra.ad R L x ^ k) u) v = B u ((LieAlgebra.ad R L (-x) ^ k) v) := by
+  have h := (hB.isAdjointPair_toEnd_neg (-x)).pow k u v
+  rwa [neg_neg, ← LieAlgebra.ad_eq_toEnd] at h
 
 end LinearMap.BilinForm.lieInvariant
 

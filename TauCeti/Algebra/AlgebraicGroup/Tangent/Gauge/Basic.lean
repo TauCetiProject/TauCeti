@@ -54,7 +54,8 @@ nonreduced ones included.
 ## Main results
 
 * `Derivation.pointRightLogDeriv_mul`: the crossed-homomorphism law.
-* `Derivation.pointRightLogDeriv_smul`: compatibility with rescaling the derivation.
+* `Derivation.pointRightLogDeriv_smul`, `Derivation.zero_pointRightLogDeriv`: compatibility with
+  rescaling the derivation, and vanishing for the zero derivation.
 * `Derivation.pointRightLogDeriv_eq_zero_iff`: `dlog g = 0` exactly when `D ∘ g = 0`.
 * `Derivation.algEquivSelf_pointRightLogDeriv_apply_mem`: if `D` maps the coordinates of `g` into
   an ideal, then `dlog g` has its values in that ideal.
@@ -253,6 +254,12 @@ theorem pointRightLogDeriv_eq_zero_iff (g : WithConv (H →ₐ[R] B)) :
     apply toConv_algEquivSelf_comp_inj.mp
     rw [toConv_algEquivSelf_comp_pointRightLogDeriv, h0, toConv_zero, zero_mul,
       Derivation.coe_zero_linearMap, LinearMap.comp_zero, toConv_zero]
+
+/-- The logarithmic derivative along the zero derivation vanishes. -/
+@[simp]
+theorem zero_pointRightLogDeriv (g : WithConv (H →ₐ[R] B)) :
+    (0 : Derivation R B B).pointRightLogDeriv g = 0 := by
+  rw [pointRightLogDeriv_eq_zero_iff, Derivation.coe_zero_linearMap, LinearMap.zero_comp]
 
 section Naturality
 

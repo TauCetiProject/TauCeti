@@ -9,6 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Infinitesimal
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Logarithm
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Slice
 import TauCeti.Algebra.Coalgebra.Convolution.BaseChange
+import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.WithConv
+import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
 /-!
 # The gauge action of exponential points
@@ -55,6 +58,8 @@ identity it is the differential equation `D ∘ g = g ⋆ A - A' ⋆ g` for `g =
 * `Derivation.pointGauge_expPoint`: the gauge action of an exponential point is
   `LieDerivation.expGauge`.
 * `Derivation.pointRightLogDeriv_expPoint`: the logarithmic derivative of an exponential point.
+* `Derivation.pointGauge_of_toConv_eq_exp`: the same for a point which is the finite exponential of
+  a tangent vector in the convolution algebra of linear maps `H → B`.
 * `Derivation.tangentScalarExtensionEquiv_expGauge`: `LieDerivation.expGauge` on `Lie(G)(B)`,
   computed in `B ⊗ 𝔤`.
 * `TauCeti.unipotentCommHopfAlgProperty.pointGauge_mapDomain_expValuePointEquiv` and
@@ -210,6 +215,57 @@ theorem pointRightLogDeriv_expPoint
   simp
 
 end Exponential
+
+section Nilpotent
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {R H B : Type*} [CommRing R] [Algebra ℚ R] [CommRing H] [HopfAlgebra R H]
+  [CommRing B] [Algebra R B] [Algebra ℚ B]
+
+/-- **The gauge action of a point with nilpotent logarithm.** Let `d` be a tangent vector in
+`Lie(G)(B)` and let `g` be a point of `G(B)` which is the finite exponential of the linear map
+`d : H → B` in the convolution algebra. Then `d` is nilpotent there, and `g` carries the connection
+`D + A` to `D + D.tangentLieDerivation.expGauge d A`. -/
+theorem pointGauge_of_toConv_eq_exp (D : Derivation R B B) {g : WithConv (H →ₐ[R] B)}
+    {d : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hg : toConv g.ofConv.toLinearMap = IsNilpotent.exp (toConvLieHom d))
+    (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    D.pointGauge g A = D.tangentLieDerivation.expGauge d A := by
+  -- The exponential of an element which is not nilpotent is zero, but `g 1 = 1`.
+  have hd : IsNilpotent (toConvLieHom d) := by
+    by_contra hd
+    have h1 := LinearMap.congr_fun (congrArg ofConv hg) 1
+    rw [IsNilpotent.exp_eq_zero_of_not_isNilpotent hd] at h1
+    have h10 : (1 : B) = 0 := by simpa using h1
+    have := subsingleton_of_zero_eq_one h10.symm
+    exact hd ⟨1, ofConv_injective (LinearMap.ext fun _ ↦ Subsingleton.elim _ _)⟩
+  have hinv : toConv (g⁻¹).ofConv.toLinearMap = IsNilpotent.exp (-toConvLieHom d) :=
+    left_inv_eq_right_inv (algHom_toConv_inv_mul_toConv g)
+      (hg ▸ IsNilpotent.exp_mul_exp_neg_self hd)
+  let Λ := (toConvLieHom (R := R) (A := H) (B := B)).restrictScalars R
+  have hΛ (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) : Λ x = toConvLieHom x :=
+    LieHom.restrictScalars_apply ..
+  have hnil : IsNilpotent (LieAlgebra.ad R _ (Λ d)) :=
+    LieAlgebra.ad_nilpotent_of_nilpotent (by rwa [hΛ])
+  have had : IsNilpotent (LieAlgebra.ad R _ d) :=
+    Λ.isNilpotent_ad_of_injective (fun x y h ↦ toConvLieHom_injective (by rwa [← hΛ, ← hΛ])) hnil
+  have hD : D.convLieDerivation H (Λ d) = Λ (D.tangentLieDerivation d) := by
+    rw [hΛ, hΛ, tangentLieDerivation_apply, toConvLieHom_tangentDeriv]
+  -- In the convolution algebra the exponential gauge transform is the gauge action of `exp d`.
+  have key : toConvLieHom (D.tangentLieDerivation.expGauge d A) =
+      toConv g.ofConv.toLinearMap * toConvLieHom A * toConv (g⁻¹).ofConv.toLinearMap -
+        D.convLieDerivation H (toConv g.ofConv.toLinearMap) *
+          toConv (g⁻¹).ofConv.toLinearMap := by
+    rw [← hΛ, Λ.map_expGauge hD had hnil, hΛ, hΛ, hg, hinv]
+    exact LieDerivation.expGauge_eq_exp_mul_mul_exp_neg_sub _
+      (by simp [Derivation.toConv_comp_convMul]) hd _
+  refine toConvLieHom_injective ?_
+  rw [key, pointGauge_def, map_sub]
+  simp only [toConvLieHom_apply, toConv_algEquivSelf_comp_adDerivation,
+    toConv_algEquivSelf_comp_pointRightLogDeriv, convLieDerivation_apply]
+
+end Nilpotent
 
 section ScalarExtension
 
