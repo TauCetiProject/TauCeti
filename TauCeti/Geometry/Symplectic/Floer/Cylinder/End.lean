@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.Cylinder.Frame
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Frame
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Basic
-public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 
 /-!
 # Ends of cylinders converging to Hamiltonian orbits, in unitary frames
@@ -35,13 +34,12 @@ At such an end
   `t ∈ [0, 1]`, where `S_t = -Ψ_t⁻¹ Ψ'_t`
   (`TauCeti.Floer.IsUnitaryOrbitEnd.tendstoUniformlyOn_floerFrameCoeff`).
 
-The file also defines unitary frames along a cylinder (`TauCeti.Floer.IsUnitaryCylinderFrame`). Such
-a frame with two ends of this kind is a symplectic frame along the cylinder with asymptotic frames
+A unitary frame along a cylinder (`TauCeti.Floer.IsUnitaryCylinderFrame`) with two ends of this
+kind is a symplectic frame along the cylinder with asymptotic frames
 (`TauCeti.Floer.IsUnitaryCylinderFrame.isAsymptoticCylinderFrame`).
 
 ## Main definitions
 
-* `TauCeti.Floer.IsUnitaryCylinderFrame`: `C¹` unitary frames along a cylinder.
 * `TauCeti.Floer.IsUnitaryOrbitEnd`: ends converging to an orbit, in a unitary frame.
 
 ## References
@@ -72,54 +70,6 @@ variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   {J : ℝ × ℝ → ∀ y : M, AlmostComplexStructure (TangentSpace I y)} {Ks Kt : ℝ × ℝ → M → ℝ}
   {u : ℝ × ℝ → M} {χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)}
-
-/-! ### Unitary frames along a cylinder -/
-
-variable (σ J u χ) in
-/-- A **unitary frame along a cylinder.** For a map `u : ℝ × ℝ → M` and almost complex structures
-`J z` parametrized by the points `z` of the plane, a family `χ z : F ≃ T_(u z) M` of linear
-isomorphisms from a complex inner product space which is `C¹` as a family of maps into the tangent
-bundle, is one-periodic in the second coordinate, and carries `i` to `J` and `Im ⟪·, ·⟫` to `σ`. -/
-structure IsUnitaryCylinderFrame : Prop where
-  /-- The frame is `C¹`. -/
-  contMDiff : ∀ v, ContMDiff 𝓘(ℝ, ℝ × ℝ) I.tangent 1 fun z ↦ (⟨u z, χ z v⟩ : TangentBundle I M)
-  /-- The frame, and with it the map, is one-periodic in the second coordinate. -/
-  add_period : ∀ z v, (⟨u (z + (0, 1)), χ (z + (0, 1)) v⟩ : TangentBundle I M) = ⟨u z, χ z v⟩
-  /-- The frame carries `i` to `J`. -/
-  apply_I_smul : ∀ z v, J z (u z) (χ z v) = χ z (Complex.I • v)
-  /-- The frame carries `Im ⟪·, ·⟫` to `σ`. -/
-  eval₂_apply : ∀ z v w, σ.eval₂ (u z) (χ z v) (χ z w) = (⟪v, w⟫_ℂ).im
-
-namespace IsUnitaryCylinderFrame
-
-/-- A map which carries a unitary frame along a cylinder is `C¹`. -/
-theorem contMDiff_map (hχ : IsUnitaryCylinderFrame σ J u χ) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u :=
-  (Bundle.contMDiff_proj (TangentSpace I : M → Type _)).comp (hχ.contMDiff 0)
-
-/-- A map which carries a unitary frame along a cylinder is one-periodic in the second
-coordinate. -/
-theorem map_add_period (hχ : IsUnitaryCylinderFrame σ J u χ) (z : ℝ × ℝ) : u (z + (0, 1)) = u z :=
-  congrArg TotalSpace.proj (hχ.add_period z 0)
-
-/-- A map which carries a unitary frame along a cylinder agrees on the edges `t = 0` and
-`t = 1`. -/
-theorem map_zero_eq_map_one (hχ : IsUnitaryCylinderFrame σ J u χ) (s : ℝ) :
-    u (s, 0) = u (s, 1) := by
-  simpa using (hχ.map_add_period (s, 0)).symm
-
-/-- A unitary frame along a cylinder is a symplectic frame for `Im ⟪·, ·⟫`. -/
-theorem isSymplecticFrame [FiniteDimensional ℂ F] (hχ : IsUnitaryCylinderFrame σ J u χ) :
-    IsSymplecticFrame σ (imInnerSymplecticForm F) u χ := by
-  have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
-  have h (z : ℝ × ℝ) (v w : F) :
-      σ.eval₂ (u z) (χ z v) (χ z w) = imInnerSymplecticForm F v w := by
-    rw [hχ.eval₂_apply, imInnerSymplecticForm_apply]
-  exact SymplecticFrameSpace.isSymplecticFrame
-    (f := fun z ↦ (⟨u z, χ z, h z⟩ : SymplecticFrameSpace σ (imInnerSymplecticForm F)))
-    (continuous_iff_continuousAt.2 fun z ↦ SymplecticFrameSpace.tendsto_nhds_iff.2 fun v ↦
-      (hχ.contMDiff v).continuous.tendsto z)
-
-end IsUnitaryCylinderFrame
 
 /-! ### Ends converging to an orbit -/
 

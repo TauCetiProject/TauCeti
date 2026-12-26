@@ -109,44 +109,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
   [T2Space M] {σ : SmoothTwoForm I M}
 
-/-- The coefficient `S` of a nondegenerate one-periodic orbit in a unitary frame, as a loop: it is
-infinitesimally symplectic and its return map has no fixed vector. -/
-private theorem exists_loop_trivializedCoeff (hσ : σ.IsSymplectic) {H : ℝ → M → ℝ}
-    (hHp : Periodic H 1) (hH : ∀ t, ContMDiff I 𝓘(ℝ) 2 (H t))
-    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2
-      (fun p : ℝ × M ↦ (⟨p.2, σ.hamiltonianVectorField (H p.1) p.2⟩ : TangentBundle I M)))
-    {J : ℝ → ∀ y : M, TangentSpace I y →L[ℝ] TangentSpace I y}
-    {Θ : ℝ → ∀ y : M, F →L[ℝ] TangentSpace I y} {Ψ : ℝ → F →L[ℝ] E}
-    {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
-    (hx : IsNondegenerateFixedPt I
-      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 1) (x.val 0))
-    (hΘ : σ.IsUnitaryOrbitFrame J H (x.val 0) Θ Ψ) :
-    ∃ S : C(AddCircle (1 : ℝ), F →L[ℝ] F),
-      (fun t : ℝ ↦ S t) = trivializedCoeff Ψ (fun _ ↦ 0) ∧
-      (∀ θ v w, (⟪S θ v, w⟫_ℂ).im + (⟪v, S θ w⟫_ℂ).im = 0) ∧
-      ¬ Module.End.HasEigenvalue
-        ((dysonSeriesLeft (fun r : ℝ ↦ S r) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-  have hX₁ := hX.of_le one_le_two
-  have hγ := (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).1
-  have hfix : IsFixedPt (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 (0 + 1))
-      (x.val 0) :=
-    (timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX₁ hγ 0 (0 + 1)).trans
-      ((mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).2 0)
-  have hper := hΘ.periodic_trivializedCoeff hX₁ hHp
-    (mem_timeDependentFlowDomain_of_forall_hasMFDerivAt hγ 0 (0 + 1)) hfix
-  let S : C(AddCircle (1 : ℝ), F →L[ℝ] F) :=
-    ⟨hper.lift, hΘ.contDiff_trivializedCoeff.continuous.quotient_liftOn' _⟩
-  have hS : (fun t : ℝ ↦ S t) = trivializedCoeff Ψ (fun _ ↦ 0) := rfl
-  refine ⟨S, hS, fun θ v w ↦ ?_, ?_⟩
-  · induction θ using QuotientAddGroup.induction_on with
-    | H t => exact hΘ.im_inner_trivializedCoeff_add_eq_zero hσ.isNondegenerate t v w
-  · obtain ⟨ρ, -, hρ⟩ := hΘ.exists_isSymplecticFrame_orbitLoop hσ hH hX
-    rw [hS]
-    exact not_hasEigenvalue_dysonSeriesLeft_of_forall_apply_eq (hΘ.apply_zero_eq_apply_one hρ)
-      (hΘ.apply_dysonSeriesLeft_eq_orbitLinearizedFlow hρ)
-      ((isNondegenerateFixedPt_iff_orbitLinearizedFlow hX₁ x).1 hx)
-
 variable {J : ℝ × ℝ → ∀ y : M, AlmostComplexStructure (TangentSpace I y)} {Ks Kt : ℝ × ℝ → M → ℝ}
   {u : ℝ × ℝ → M} {χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)}
 
@@ -279,12 +241,10 @@ private theorem exists_path_forall_apply_eq :
       ContMDiff I 𝓘(ℝ) 2 (H t) :=
     (hH.comp (contMDiff_const (c := t) |>.prodMk contMDiff_id)).of_le (by norm_num)
   obtain ⟨S, hS⟩ := exists_path_floerFrameCoeff hσ.isNondegenerate cov hJ hKs hKt hJp hKsp hKtp hχ
-  obtain ⟨S₀, hS₀⟩ := exists_loop_trivializedCoeff hσ
+  obtain ⟨S₀, hS₀⟩ := h₀.isUnitaryOrbitFrame.exists_loop_trivializedCoeff hσ
     (periodic_of_eventually_eq hKtp h₀.perturbation_snd_eq) (hHam hH₀) (hX hH₀) hx₀
-    h₀.isUnitaryOrbitFrame
-  obtain ⟨S₁, hS₁⟩ := exists_loop_trivializedCoeff hσ
+  obtain ⟨S₁, hS₁⟩ := h₁.isUnitaryOrbitFrame.exists_loop_trivializedCoeff hσ
     (periodic_of_eventually_eq hKtp h₁.perturbation_snd_eq) (hHam hH₁) (hX hH₁) hx₁
-    h₁.isUnitaryOrbitFrame
   have hu : MDifferentiable 𝓘(ℝ, ℝ × ℝ) I u := hχ.contMDiff_map.mdifferentiable one_ne_zero
   refine ⟨S, S₀, S₁, S.continuous,
     tendsto_path_floerFrameCoeff cov htor (fun _ ↦ interior_mem_atBot.2) h₀ hu (hX hH₀) hS hS₀.1,
