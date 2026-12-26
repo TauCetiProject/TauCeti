@@ -46,6 +46,9 @@ and natural in `G`. The two representations are their restrictions to automorphi
 
 * `CoherentHomology.pushforwardOfCompEq_id` and `CoherentHomology.pushforwardOfCompEq_comp`:
   functoriality of the pushforward in the morphism over `X`.
+* `CoherentHomology.pushforward_comp_pushforwardOfCompEq`: compatibility of the pushforward with
+  the pushforwards to `X`; in particular `pushforward_comp_deckRepresentation`, the pushforward to
+  `X` is deck invariant.
 * `CoherentHomology.deckRepresentation_apply`: the action on homology is contragredient,
   `⟨δ λ, x⟩ = ⟨λ, δ⁻¹ x⟩`.
 * `CoherentHomology.equivLinearMap_deckRepresentation_dualCoefficientDeckRepresentation`:
@@ -120,19 +123,15 @@ theorem dualCoefficientPullbackOfCompEq_dualCoefficientMap {g : Y₁ ⟶ Y₂} (
     simp
   rw [dualCoefficientPullbackOfCompEq_def, dualCoefficientPullbackOfCompEq_def,
     LinearMap.comp_apply, LinearMap.comp_apply, dualCoefficientPullback_dualCoefficientMap,
-    ← LinearMap.comp_apply (dualCoefficientMap d _ a i) (dualCoefficientMap d _ a i),
-    ← dualCoefficientMap_comp, ← hnat, dualCoefficientMap_comp d ((pullback f₁).map φ),
-    LinearMap.comp_apply]
+    ← dualCoefficientMap_comp_apply, ← hnat, dualCoefficientMap_comp_apply]
 
 /-- **The pullback along the identity** is the identity. -/
 @[simp]
 theorem dualCoefficientPullbackOfCompEq_id (G : X.Modules) (a : O) (i : ℕ) :
     dualCoefficientPullbackOfCompEq d (Category.id_comp f₁) G a i = LinearMap.id := by
   ext x
-  rw [dualCoefficientPullbackOfCompEq_def, LinearMap.comp_apply, dualCoefficientPullback_id_apply,
-    ← LinearMap.comp_apply (dualCoefficientMap d _ a i), ← dualCoefficientMap_comp,
-    pullbackCongr_inv_app_comp_pullbackComp_inv_app_id, Iso.inv_hom_id_app]
-  exact LinearMap.congr_fun (dualCoefficientMap_id d a i) x
+  simp [dualCoefficientPullbackOfCompEq_def, ← dualCoefficientMap_comp_apply,
+    pullbackCongr_inv_app_comp_pullbackComp_inv_app_id]
 
 /-- **The pullback is functorial**: pulling back along `g ≫ h` is pulling back along `h` and
 then along `g`. -/
@@ -144,24 +143,25 @@ theorem dualCoefficientPullbackOfCompEq_comp {g : Y₁ ⟶ Y₂} {h : Y₂ ⟶ Y
   have := homIsOver_of_comp_eq (S := Spec (.of O)) f₂ hg
   have := homIsOver_of_comp_eq (S := Spec (.of O)) f₃ hh
   ext x
-  -- Rewrite the identification for `g ≫ h` by the cocycle condition and cancel
-  -- `g^* h^* ≅ (g ≫ h)^*` against the same isomorphism in the pullback along `g ≫ h`.
+  -- Rewrite the identification for `g ≫ h` by the cocycle condition, cancel
+  -- `g^* h^* ≅ (g ≫ h)^*` against the same isomorphism in the pullback along `g ≫ h`, and move
+  -- the identification for `h` past the pullback along `g`.
   rw [dualCoefficientPullbackOfCompEq_def, LinearMap.comp_apply, dualCoefficientPullback_comp_apply,
-    pullbackCongr_inv_app_comp_pullbackComp_inv_app_comp hg hh,
-    ← LinearMap.comp_apply (dualCoefficientMap d _ a i) (dualCoefficientMap d _ a i),
-    ← dualCoefficientMap_comp]
-  simp only [Category.assoc, Iso.hom_inv_id_app]
-  dsimp only [Functor.comp_obj]
-  rw [Category.comp_id]
-  -- Move the identification for `h` past the pullback along `g` on the right-hand side.
-  rw [LinearMap.comp_apply, dualCoefficientPullbackOfCompEq_def,
-    dualCoefficientPullbackOfCompEq_def, LinearMap.comp_apply, LinearMap.comp_apply,
-    dualCoefficientPullback_dualCoefficientMap,
-    ← LinearMap.comp_apply (dualCoefficientMap d _ a i) (dualCoefficientMap d _ a i),
-    ← dualCoefficientMap_comp, Category.assoc]
-  -- The two sides now differ only by `(pullback f₃ ⋙ pullback h).obj G` versus
-  -- `(pullback h).obj ((pullback f₃).obj G)`.
-  dsimp only [Functor.comp_obj]
+    pullbackCongr_inv_app_comp_pullbackComp_inv_app_comp hg hh, ← dualCoefficientMap_comp_apply,
+    LinearMap.comp_apply, dualCoefficientPullbackOfCompEq_def, dualCoefficientPullbackOfCompEq_def,
+    LinearMap.comp_apply, LinearMap.comp_apply, dualCoefficientPullback_dualCoefficientMap]
+  simp
+
+/-- **The pullback is compatible with the projections to `X`**: pulling back from `X` to `Y₂` along
+`f₂` and then along `g` is pulling back along `f₁`. -/
+theorem dualCoefficientPullbackOfCompEq_comp_dualCoefficientPullback {g : Y₁ ⟶ Y₂}
+    (hg : g ≫ f₂ = f₁) (G : X.Modules) (a : O) (i : ℕ) :
+    dualCoefficientPullbackOfCompEq d hg G a i ∘ₗ dualCoefficientPullback d f₂ G a i =
+      dualCoefficientPullback d f₁ G a i := by
+  have := homIsOver_of_comp_eq (S := Spec (.of O)) f₂ hg
+  subst hg
+  ext x
+  simp [dualCoefficientPullbackOfCompEq_def, dualCoefficientPullback_comp_apply, pullbackCongr]
 
 variable (K : Type v) [CommRing K] [Algebra O K]
 
@@ -218,6 +218,14 @@ theorem pushforwardOfCompEq_comp {g : Y₁ ⟶ Y₂} {h : Y₂ ⟶ Y₃} (hg : g
   ext l x
   simp [dualCoefficientPullbackOfCompEq_comp d hg hh]
 
+/-- **The pushforward is compatible with the projections to `X`**: pushing forward from `Y₁` to
+`Y₂` along `g` and then to `X` along `f₂` is pushing forward along `f₁`. -/
+theorem pushforward_comp_pushforwardOfCompEq {g : Y₁ ⟶ Y₂} (hg : g ≫ f₂ = f₁) (G : X.Modules)
+    (a : O) (i : ℕ) :
+    pushforward d K f₂ G a i ∘ₗ pushforwardOfCompEq d K hg G a i = pushforward d K f₁ G a i := by
+  ext l x
+  simp [← dualCoefficientPullbackOfCompEq_comp_dualCoefficientPullback d hg]
+
 end CompEq
 
 section Deck
@@ -260,6 +268,14 @@ theorem dualCoefficientDeckRepresentation_dualCoefficientMap {G G' : X.Modules} 
       dualCoefficientMap d ((pullback f).map φ) a i
         (dualCoefficientDeckRepresentation d f G' a i δ x) :=
   dualCoefficientPullbackOfCompEq_dualCoefficientMap d _ φ a i x
+
+/-- **The pullback from `X` is deck invariant**: the deck action fixes the image of
+`Hⁱ(X, Hom(G, Ωᵈ) ⊗ O/(a)) → Hⁱ(Y, Hom(f^* G, Ωᵈ) ⊗ O/(a))`. -/
+theorem dualCoefficientDeckRepresentation_comp_dualCoefficientPullback (G : X.Modules) (a : O)
+    (i : ℕ) (δ : Aut (Over.mk f)) :
+    dualCoefficientDeckRepresentation d f G a i δ ∘ₗ dualCoefficientPullback d f G a i =
+      dualCoefficientPullback d f G a i :=
+  dualCoefficientPullbackOfCompEq_comp_dualCoefficientPullback d _ G a i
 
 /-- The **deck action on coherent homology**: the representation of the group of automorphisms of
 `Y` over `X` on `H_i(Y, f^* G ⊗ O/(a))` in which `δ` acts by pushforward along `δ`. By
@@ -307,6 +323,12 @@ theorem deckRepresentation_comp_map {G G' : X.Modules} (φ : G ⟶ G') (a : O) (
     deckRepresentation d K f G' a i δ ∘ₗ map K d ((pullback f).map φ) a i =
       map K d ((pullback f).map φ) a i ∘ₗ deckRepresentation d K f G a i δ :=
   pushforwardOfCompEq_comp_map d K _ φ a i
+
+/-- **The pushforward to `X` is deck invariant**: `f_* (δ λ) = f_* λ`. -/
+theorem pushforward_comp_deckRepresentation (G : X.Modules) (a : O) (i : ℕ)
+    (δ : Aut (Over.mk f)) :
+    pushforward d K f G a i ∘ₗ deckRepresentation d K f G a i δ = pushforward d K f G a i :=
+  pushforward_comp_pushforwardOfCompEq d K _ G a i
 
 end Deck
 
