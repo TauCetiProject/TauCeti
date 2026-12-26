@@ -47,6 +47,10 @@ containing `0`, is uniqueness of lifts (`IsCoveringMap.eqOn_of_comp_eqOn`).
 * `TauCeti.tendstoUniformlyOn_distLog` and `TauCeti.tendstoLocallyUniformly_distLog`: uniform
   convergence of such functions on a compact preconnected set containing `0`, or on compact sets,
   gives the same convergence of their distinguished logarithms.
+* `TauCeti.tendsto_pow_cexp_mul_distLog`: for continuous `f i` with `f i 0 = 1`, if the powers
+  `f i ^ k i`, with `k i ≠ 0` eventually, converge locally uniformly to a function `φ` without zeros
+  and `j i / k i → c`, then `f i ^ j i → exp (c * distLog φ)` pointwise. The functions `f i` may
+  have zeros.
 
 ## References
 
@@ -296,5 +300,73 @@ theorem tendstoLocallyUniformly_distLog {ι : Type*} {l : Filter ι} {φ : ι �
     exact hKT ▸ tendstoUniformlyOn_empty
   exact (tendstoUniformlyOn_distLog hφ h0 hne hφ₀ hne₀ isCompact_Icc isPreconnected_Icc
     ⟨by linarith, hT⟩ (h _ isCompact_Icc)).mono hKT
+
+/-! ### Powers with a locally uniform limit -/
+
+/-- Let the `f i` be continuous with `f i 0 = 1`. If the powers `f i ^ k i`, with `k i ≠ 0`
+eventually, converge locally uniformly to a continuous function `φ` without zeros, then at every `t`
+the values `f i t` eventually have logarithms `L i` with `k i * L i → distLog φ t`. -/
+private theorem exists_tendsto_mul_distLog {ι : Type*} {l : Filter ι} {f : ι → ℝ → ℂ} {φ : ℝ → ℂ}
+    (hf : ∀ i, Continuous (f i)) (h0 : ∀ i, f i 0 = 1) (hφ : Continuous φ)
+    (hne : ∀ t, φ t ≠ 0) {k : ι → ℕ} (h : TendstoLocallyUniformly (fun i ↦ f i ^ k i) φ l)
+    (hk : ∀ᶠ i in l, k i ≠ 0) (t : ℝ) :
+    ∃ L : ι → ℂ, (∀ᶠ i in l, cexp (L i) = f i t) ∧
+      Tendsto (fun i ↦ k i * L i) l (𝓝 (distLog φ t)) := by
+  -- `p` is the retraction of the line onto `[-|t|, |t|]`
+  have hT : -|t| ≤ |t| := neg_le_self (abs_nonneg t)
+  have h0T : (0 : ℝ) ∈ Icc (-|t|) |t| := by simp
+  have htT : t ∈ Icc (-|t|) |t| := ⟨neg_abs_le t, le_abs_self t⟩
+  let p (x : ℝ) : ℝ := projIcc (-|t|) |t| hT x
+  have hp : Continuous p := continuous_subtypeVal.comp continuous_projIcc
+  have hpT (x : ℝ) : p x ∈ Icc (-|t|) |t| := (projIcc _ _ hT x).property
+  have hpx {x : ℝ} (hx : x ∈ Icc (-|t|) |t|) : p x = x := by simp [p, projIcc_of_mem hT hx]
+  have hu : TendstoUniformlyOn (fun i ↦ f i ^ k i) φ l (Icc (-|t|) |t|) :=
+    tendstoLocallyUniformly_iff_forall_isCompact.1 h _ isCompact_Icc
+  -- on this compact interval `φ` is bounded away from `0`, so `f i` has no zeros there eventually
+  obtain ⟨t₀, -, hmin⟩ := isCompact_Icc.exists_isMinOn ⟨0, h0T⟩ hφ.norm.continuousOn
+  have hfne : ∀ᶠ i in l, ∀ x, f i (p x) ≠ 0 := by
+    filter_upwards [Metric.tendstoUniformlyOn_iff.1 hu _ (norm_pos_iff.2 (hne t₀)), hk]
+      with i hi hki x hx
+    have := hi (p x) (hpT x)
+    rw [Pi.pow_apply, hx, zero_pow hki, dist_zero_right] at this
+    exact this.not_ge (hmin (hpT x))
+  classical
+  let g (i : ι) : ℝ → ℂ := if ∀ x, f i (p x) ≠ 0 then f i ∘ p else 1
+  have hg (i : ι) : Continuous (g i) ∧ g i 0 = 1 ∧ ∀ x, g i x ≠ 0 := by
+    by_cases hi : ∀ x, f i (p x) ≠ 0
+    · simp only [g, ite_eq_left hi]
+      exact ⟨(hf i).comp hp, by simp [hpx h0T, h0 i], hi⟩
+    · simpa only [g, ite_eq_right hi] using ⟨continuous_const, by simp, by simp⟩
+  have hgf : ∀ᶠ i in l, ∀ x ∈ Icc (-|t|) |t|, g i x = f i x := by
+    filter_upwards [hfne] with i hi x hx
+    simp [g, hi, hpx hx]
+  have hlim : TendstoUniformlyOn (fun i ↦ distLog (g i ^ k i)) (distLog φ) l (Icc (-|t|) |t|) := by
+    refine tendstoUniformlyOn_distLog (fun i ↦ (hg i).1.pow _) (by simp [hg])
+      (fun i x ↦ pow_ne_zero _ ((hg i).2.2 x)) hφ hne isCompact_Icc isPreconnected_Icc h0T
+      (hu.congr ?_)
+    filter_upwards [hgf] with i hi x hx
+    simp [hi x hx]
+  refine ⟨fun i ↦ distLog (g i) t, ?_, (hlim.tendsto_at htT).congr fun i ↦ ?_⟩
+  · filter_upwards [hgf] with i hi
+    rw [cexp_distLog (hg i).1 (hg i).2.1 (hg i).2.2, hi t htT]
+  · rw [distLog_pow (hg i).1 (hg i).2.1 (hg i).2.2, Pi.smul_apply, nsmul_eq_mul]
+
+/-- **Fractional powers of a locally uniform limit of powers.** Let the `f i` be continuous with
+`f i 0 = 1`, and let the powers `f i ^ k i`, with `k i ≠ 0` eventually, converge locally uniformly
+to a function `φ` without zeros. If `j i / k i → c`, then the powers `f i ^ j i` converge pointwise
+to `exp (c * distLog φ)`. The functions `f i` may have zeros. -/
+theorem tendsto_pow_cexp_mul_distLog {ι : Type*} {l : Filter ι} {f : ι → ℝ → ℂ} {φ : ℝ → ℂ}
+    (hf : ∀ i, Continuous (f i)) (h0 : ∀ i, f i 0 = 1)
+    (hne : ∀ t, φ t ≠ 0) {k j : ι → ℕ} (h : TendstoLocallyUniformly (fun i ↦ f i ^ k i) φ l)
+    (hk : ∀ᶠ i in l, k i ≠ 0) {c : ℝ} (hj : Tendsto (fun i ↦ (j i / k i : ℝ)) l (𝓝 c))
+    (t : ℝ) : Tendsto (fun i ↦ f i t ^ j i) l (𝓝 (cexp (c * distLog φ t))) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have hφ : Continuous φ := h.continuous (Frequently.of_forall fun i ↦ (hf i).pow _)
+  obtain ⟨L, hLf, hL⟩ := exists_tendsto_mul_distLog hf h0 hφ hne h hk t
+  refine (hj.ofReal.mul hL).cexp.congr' ?_
+  filter_upwards [hLf, hk] with i hi hki
+  push_cast
+  rw [← hi, ← exp_natCast_mul, ← mul_assoc, div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hki)]
 
 end TauCeti
