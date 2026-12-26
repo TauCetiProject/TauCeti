@@ -197,8 +197,8 @@ theorem flagSchemeHomEquiv_comp_flagSchemeDualIso_inv {A : Type u} [CommRing A] 
   rw [← toSchemeHom_comp_schemeDualIso_inv]
   simp
 
-/-- Forgetting steps commutes with annihilator duality when the retained indices are reversed
-in both rank lists. -/
+/-- Under annihilator duality, retaining the steps `e` of a flag in `M` corresponds to retaining
+the steps `Fin.rev ∘ e ∘ Fin.rev` of its dual flag. -/
 @[reassoc]
 theorem flagSchemeForget_comp_flagSchemeDualIso_hom {m : ℕ} {e : Fin m → Fin n}
     (he : Monotone e) :

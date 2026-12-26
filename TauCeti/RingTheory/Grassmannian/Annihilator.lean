@@ -30,8 +30,8 @@ variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M]
   [Module.Finite R M] [Module.Projective R M] {A : Type w} [CommRing A] [Algebra R A]
   {k l k' l' : ℕ}
 
-/-- Annihilator duality identifies the actual incidence ideals of the two opposite containment
-conditions. To test inclusion in an arbitrary ideal, one may reduce both points modulo it. -/
+/-- Annihilator duality identifies the incidence ideals of the two opposite containment
+conditions as ideals of `A`, including when `A` is nonreduced. -/
 @[simp]
 theorem incidenceLocus_baseChangeDualEquiv (h : ∀ p, rankAtStalk (R := R) M p = k + l)
     (h' : ∀ p, rankAtStalk (R := R) M p = k' + l')
