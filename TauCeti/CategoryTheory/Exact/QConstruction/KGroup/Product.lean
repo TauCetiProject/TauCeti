@@ -189,18 +189,22 @@ private theorem bijective_map_fst_prod_map_snd (n : ℕ) :
   let M := SmallExactModel.ofEssentiallySmall.{w} E
   let M' := SmallExactModel.ofEssentiallySmall.{w} E'
   -- The product of the models of `E` and `E'` is a second small replacement of `E.prod E'`. On it
-  -- the transported projections are the projections of the product, up to isomorphism.
+  -- the transported projections are the projections of the product, up to isomorphism: the inverse
+  -- of `e` is the product `F.prod G` of the inverses `F` of `M` and `G` of `M'`, and by definition
+  -- `F.prod G ⋙ fst` is `fst ⋙ F` and `F.prod G ⋙ snd` is `snd ⋙ G`. So the first transported
+  -- projection is `fst`, followed by the inverse and then the functor of `M`, and the counit of `M`
+  -- removes these two. The same holds for the second projection and `M'`.
   let e := M.exactEquiv.prod M'.exactEquiv
   have h₁ : e.kGroupMap M.exactEquiv (isConflationExact_fst_prod E E') n =
       KGroup.map (isConflationExact_fst_prod M.exactStructure M'.exactStructure) n := by
     rw [ExactEquiv.kGroupMap_def]
     exact KGroup.map_eq_of_iso _ _ (Functor.isoWhiskerLeft
-      (CategoryTheory.Prod.fst _ _) M.exactEquiv.equiv.counitIso) n
+      (CategoryTheory.Prod.fst _ _) M.exactEquiv.equiv.counitIso ≪≫ Functor.rightUnitor _) n
   have h₂ : e.kGroupMap M'.exactEquiv (isConflationExact_snd_prod E E') n =
       KGroup.map (isConflationExact_snd_prod M.exactStructure M'.exactStructure) n := by
     rw [ExactEquiv.kGroupMap_def]
     exact KGroup.map_eq_of_iso _ _ (Functor.isoWhiskerLeft
-      (CategoryTheory.Prod.snd _ _) M'.exactEquiv.equiv.counitIso) n
+      (CategoryTheory.Prod.snd _ _) M'.exactEquiv.equiv.counitIso ≪≫ Functor.rightUnitor _) n
   convert ((N.exactEquiv.kGroupCompare e n).trans (KGroup.prodEquiv _ _ n)).bijective using 1
   funext x
   rw [MulEquiv.trans_apply, KGroup.prodEquiv_apply, ← h₁, ← h₂,
