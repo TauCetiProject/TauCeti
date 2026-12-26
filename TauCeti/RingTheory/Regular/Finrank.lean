@@ -130,7 +130,7 @@ theorem finrank_map_sup_span_singleton_add_finrank_map {I : Ideal A} {P : A}
     refine ⟨Ideal.Quotient.mk I y, ⟨y, hy, rfl⟩, ?_⟩
     rw [LinearMap.mulLeft_apply, ← map_mul, AlgHom.toLinearMap_apply, Quotient.mkₐ_eq_mk,
       Ideal.Quotient.eq]
-    simpa using I.neg_mem hxy
+    exact sub_mem_comm_iff.mp hxy
   have h₁ := finrank_map_sup_span_singleton_add_finrank_inf_ker (I := I) (P := P) (F := F)
   rw [← heq, finrank_map_mulLeft hP] at h₁
   exact h₁

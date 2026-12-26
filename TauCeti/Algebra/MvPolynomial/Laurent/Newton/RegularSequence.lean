@@ -191,14 +191,16 @@ private theorem trunc_zero_eq_zero_of_mem_span {S : Set (NewtonGraded φ)}
 /-! ### The images of `gr_{≤t}` in the successive quotients -/
 
 variable (φ) in
-/-- The image of `gr_{≤t}` in a quotient of `gr`. -/
-private noncomputable def quotLE (I : Ideal (NewtonGraded φ)) (t : ℝ) :
+/-- The image of `gr_{≤t}` in a quotient of `gr`. It is an `abbrev` so that it can be used
+interchangeably with the image `F.map (Ideal.Quotient.mkₐ k I).toLinearMap` appearing in
+`IsSMulRegular.finrank_map_sup_span_singleton_add_finrank_map`, and inherit its instances. -/
+private noncomputable abbrev quotLE (I : Ideal (NewtonGraded φ)) (t : ℝ) :
     Submodule k (NewtonGraded φ ⧸ I) :=
   (degLE φ t).map (Ideal.Quotient.mkₐ k I).toLinearMap
 
 private instance [Finite K] (I : Ideal (NewtonGraded φ)) (t : ℝ) :
     FiniteDimensional k (quotLE φ I t) :=
-  by unfold quotLE; infer_instance
+  inferInstance
 
 private theorem quotLE_mono (I : Ideal (NewtonGraded φ)) : Monotone (quotLE φ I) :=
   fun _ _ hst ↦ Submodule.map_mono (degLE_mono hst)
@@ -210,9 +212,12 @@ private theorem quotLE_eq_bot (I : Ideal (NewtonGraded φ)) {t : ℝ} (ht : t < 
 /-- Modulo the zero ideal, the image of `gr_{≤t}` has the dimension of the step `F_t` of the
 Newton filtration. -/
 private theorem finrank_quotLE_bot [Finite K] (t : ℝ) :
-    finrank k (quotLE φ ⊥ t) = finrank k (newtonFiltration φ t) :=
-  (Submodule.equivMapOfInjective (Ideal.Quotient.mkₐ k (⊥ : Ideal (NewtonGraded φ))).toLinearMap
-    ((Ideal.Quotient.mk_bijective_iff_eq_bot ⊥).2 rfl).1 (degLE φ t)).finrank_eq.symm.trans
+    finrank k (quotLE φ ⊥ t) = finrank k (newtonFiltration φ t) := by
+  have hinj : Function.Injective
+      (Ideal.Quotient.mkₐ k (⊥ : Ideal (NewtonGraded φ))).toLinearMap := fun x y h ↦ by
+    rwa [AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
+      Ideal.Quotient.eq, Submodule.mem_bot, sub_eq_zero] at h
+  exact (Submodule.equivMapOfInjective _ hinj (degLE φ t)).finrank_eq.symm.trans
     (finrank_degLE t)
 
 /-- Multiplication by a homogeneous element of degree one maps `gr_{≤t-1}` into `gr_{≤t}`. -/
