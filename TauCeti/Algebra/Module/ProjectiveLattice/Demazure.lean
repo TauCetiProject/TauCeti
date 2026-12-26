@@ -303,8 +303,8 @@ noncomputable def ofSteps : DemazureSublattice I μ Λ₀ :=
   let N i : Submodule B (RelQuotient Λ₀ Λ) :=
     ((L i).comap Λ₀.toSubmodule.subtype).map (Submodule.mkQ _)
   have hN i : ((N i).comap (Submodule.mkQ _)).map Λ₀.toSubmodule.subtype = L i :=
-    Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype (toSubmodule_le_of_steps hL hΛ i)
-      (steps_le h₀ hL i)
+    Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype_of_le
+      (toSubmodule_le_of_steps hL hΛ i) (steps_le h₀ hL i)
   have e i : (B ⧸ I) ⊗[B] (↥(L i) ⧸ (L (i + 1)).comap (L i).subtype) ≃ₗ[B ⧸ I]
       (B ⧸ I) ⊗[B] (↥(N i) ⧸ (N (i + 1)).comap (N i).subtype) :=
     ((Submodule.subquotientEquivOfEq _ _ _ _ (hN (i + 1)).symm (hN i).symm).trans
@@ -335,7 +335,7 @@ theorem lattice_ofSteps : (ofSteps L Λ h₀ hL hI hΛ hfin hproj hrank).lattice
 @[simp]
 theorem step_ofSteps (i : ℕ) : (ofSteps L Λ h₀ hL hI hΛ hfin hproj hrank).step i = L i :=
   -- By definition, the `i`-th step of the filtration in `ofSteps` is the image of `L i`.
-  Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype (toSubmodule_le_of_steps hL hΛ i)
+  Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype_of_le (toSubmodule_le_of_steps hL hΛ i)
     (steps_le h₀ hL i)
 
 end OfSteps
@@ -481,7 +481,7 @@ theorem step_awayNatCastBaseChange (i : ℕ) : (x.awayNatCastBaseChange f h).ste
     have hle' : S ≤ (Λ₀.awayNatCastBaseChange f).toSubmodule := by
       rw [toSubmodule_awayNatCastBaseChange, ← coe_toSubmodule]
       exact Submodule.span_mono (Set.image_mono (x.step_le i))
-    rw [← Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype hle hle', step, hN,
+    rw [← Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype_of_le hle hle', step, hN,
       Submodule.baseChange_eq_span, Submodule.map_span]
     refine Submodule.map_mono (Submodule.comap_mono (Submodule.span_le.mpr ?_))
     rintro _ ⟨_, ⟨m, hm, rfl⟩, rfl⟩
