@@ -61,7 +61,7 @@ cardinality. Length also works over a discrete valuation ring with infinite resi
 * `Submodule.lengthIndex_pos_of_lt`: the index of a proper full sublattice is positive.
 * `Submodule.lengthIndex_mono_left`, `Submodule.lengthIndex_anti_right`: the index increases in its
   first argument and decreases in its second.
-* `Submodule.lengthIndex_map`: semilinear injections over ring isomorphisms preserve the index.
+* `Submodule.lengthIndex_map`: semilinear injections over ring surjections preserve the index.
 * `Submodule.lengthIndex_map_right_self_eq_log_ordFrac_det`: `idx(A, gA) = v(det g)`.
 * `Submodule.lengthIndex_map_right_eq_log_ordFrac_det_toMatrix`: for an isomorphism `e : V ≃ W`,
   the index `idx(M, eL)` is the order of the determinant in bases of the full lattices `L` and `M`.
@@ -188,9 +188,9 @@ theorem lengthIndex_le (A B : Submodule R M) :
   rw [lengthIndex_def]
   exact sub_le_self _ (Nat.cast_nonneg _)
 
-/-- An injective semilinear map over a ring isomorphism preserves the index. -/
-theorem lengthIndex_map {S : Type*} [Ring S] [Module S N] {σ : R →+* S} {τ : S →+* R}
-    [RingHomInvPair σ τ] [RingHomInvPair τ σ] {f : M →ₛₗ[σ] N}
+/-- An injective semilinear map over a surjective ring homomorphism preserves the index. -/
+theorem lengthIndex_map {S : Type*} [Ring S] [Module S N] {σ : R →+* S}
+    [RingHomSurjective σ] {f : M →ₛₗ[σ] N}
     (hf : Function.Injective f) (A B : Submodule R M) :
     lengthIndex (A.map f) (B.map f) = lengthIndex A B := by
   rw [lengthIndex_def, lengthIndex_def, length_quotient_comap_subtype_map hf,

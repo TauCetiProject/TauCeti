@@ -84,8 +84,9 @@ variable {X : Scheme.{u}} (k : Type u) [Field k] [X.Over (Spec (.of k))] [X.IsCu
 
 include hef
 
-/-- The determinant divisor of a rational difference connection over the base field
-has degree zero, with each point weighted by its residue degree. -/
+/-- On a regular proper integral curve with shift over the base field, the determinant
+divisor of a rational difference connection has relative degree zero. Each point is
+weighted by its residue degree. -/
 theorem relativeDegree_determinantDivisor_connectionIso [NoetherianSpace X] :
     SchemeWeilDivisor.relativeDegree (X ↘ Spec (.of k))
       (determinantDivisor A.connectionIso) = 0 := by

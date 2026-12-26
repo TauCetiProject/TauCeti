@@ -212,6 +212,13 @@ public section
 
 namespace LinearMap
 
+/-- A bijective semilinear map over a surjective ring homomorphism preserves length. -/
+theorem length_eq_of_bijective {R S M N : Type*} [Ring R] [Ring S] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module S N] {σ : R →+* S} [RingHomSurjective σ]
+    (f : M →ₛₗ[σ] N) (hf : Function.Bijective f) : Module.length R M = Module.length S N := by
+  rw [Module.length, Module.length, WithBot.unbot_inj,
+    Order.krullDim_eq_of_orderIso (Submodule.orderIsoMapComapOfBijective f hf)]
+
 variable {A M N : Type*} [Ring A] [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
 
 /-- **Rank-nullity for length.** The length of `M` is the length of the kernel of a linear map
@@ -346,18 +353,21 @@ theorem length_quotient_eq_length_quotient_comap_subtype_add {P N : Submodule A 
       Module.length A (↥N ⧸ P.comap N.subtype) + Module.length A (M ⧸ N) := by
   rw [length_quotient_eq_length_map_add_length_quotient_sup N P, length_map_mkQ, sup_eq_right.2 h]
 
-/-- An injective semilinear map `φ` over a ring isomorphism induces
+/-- An injective semilinear map `φ` over a surjective ring homomorphism induces
 `φ(M) ⧸ φ(N) ≃ M ⧸ N`, so these have the same length. -/
 theorem length_quotient_comap_subtype_range_map {B M' : Type*} [Ring B] [AddCommGroup M']
-    [Module B M'] {σ : A →+* B} {τ : B →+* A} [RingHomInvPair σ τ] [RingHomInvPair τ σ]
+    [Module B M'] {σ : A →+* B} [RingHomSurjective σ]
     {φ : M →ₛₗ[σ] M'} (hφ : Function.Injective φ) (N : Submodule A M) :
     Module.length B (↥(LinearMap.range φ) ⧸ (N.map φ).comap (LinearMap.range φ).subtype) =
       Module.length A (M ⧸ N) := by
-  refine LinearEquiv.length_eq_of_semilinear
-    (Submodule.Quotient.equiv N _ (LinearEquiv.ofInjective φ hφ) ?_).symm
-  ext ⟨x, hx⟩
-  simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.subtype_apply,
-    LinearEquiv.coe_toLinearMap, Subtype.ext_iff, LinearEquiv.ofInjective_apply]
+  let Q := (N.map φ).comap (LinearMap.range φ).subtype
+  have he : Q.comap φ.rangeRestrict = N := by
+    change (N.map φ).comap φ = N
+    exact Submodule.comap_map_eq_of_injective hφ N
+  refine (LinearMap.length_eq_of_bijective (N.mapQ Q φ.rangeRestrict he.ge) ⟨?_, ?_⟩).symm
+  · rw [← LinearMap.ker_eq_bot, Submodule.ker_mapQ, he, Submodule.mkQ_map_self]
+  · rw [← LinearMap.range_eq_top, Submodule.range_mapQ, LinearMap.range_rangeRestrict,
+      Submodule.map_top, Submodule.range_mkQ]
 
 /-- **The colength identity.** For submodules `S ≤ X` and `P`, the image of `X` in `M ⧸ P` is
 filtered by the image of `S` and by `X ⧸ (S ⊔ X ⊓ P)`: in `ℕ∞`,
@@ -569,11 +579,11 @@ theorem length_add_length_add_length_eq_of_cyclic_exact {A₀ B₀ C₀ A₁ B�
     h₃.linearMap_ker_eq, h₄.linearMap_ker_eq, h₅.linearMap_ker_eq]
   ac_rfl
 
-/-- An injective semilinear map `f` over a ring isomorphism identifies
+/-- An injective semilinear map `f` over a surjective ring homomorphism identifies
 `N ⧸ (N ⊓ P)` with `f(N) ⧸ (f(N) ⊓ f(P))`, so these
 have the same length. -/
 theorem length_quotient_comap_subtype_map {B M' : Type*} [Ring B] [AddCommGroup M']
-    [Module B M'] {σ : A →+* B} {τ : B →+* A} [RingHomInvPair σ τ] [RingHomInvPair τ σ]
+    [Module B M'] {σ : A →+* B} [RingHomSurjective σ]
     {f : M →ₛₗ[σ] M'} (hf : Function.Injective f) (N P : Submodule A M) :
     Module.length B (↥(N.map f) ⧸ (P.map f).comap (N.map f).subtype) =
       Module.length A (↥N ⧸ P.comap N.subtype) := by
@@ -1351,14 +1361,6 @@ namespace LinearMap
 
 variable {R S M N : Type*} [Ring R] [Ring S] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module S N] {σ : R →+* S} [RingHomSurjective σ]
-
-/-- **A bijective semilinear map preserves length.** Along a surjective ring homomorphism `σ`, a
-bijective `σ`-semilinear map identifies the lattices of submodules of its source and target, so
-the two modules have the same length. -/
-theorem length_eq_of_bijective (f : M →ₛₗ[σ] N) (hf : Function.Bijective f) :
-    Module.length R M = Module.length S N := by
-  rw [Module.length, Module.length, WithBot.unbot_inj,
-    Order.krullDim_eq_of_orderIso (Submodule.orderIsoMapComapOfBijective f hf)]
 
 /-- Along a surjective ring homomorphism `σ`, a `σ`-semilinear map between modules of the same
 finite length is injective if and only if it is surjective. -/
