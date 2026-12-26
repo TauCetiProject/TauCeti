@@ -7,11 +7,10 @@ module
 
 public import Mathlib.Probability.Distributions.SetBernoulli
 public import Mathlib.Probability.ProductMeasure
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Probability.Martingale.Convergence
-import TauCeti.Combinatorics.SetFamily.FourFunctions
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.ProductMeasure.CondExp
+import TauCeti.Probability.ProductMeasure.Covariance
 
 /-!
 # Harris's inequality for product measures on `Prop`
@@ -24,8 +23,6 @@ pointwise order) are positively correlated: `μ S * μ T ≤ μ (S ∩ T)`. The 
 
 ## Main results
 
-* `TauCeti.integral_mul_integral_le_integral_mul_pi`: Harris's inequality for monotone functions
-  under a finite product of probability measures on `Prop`.
 * `TauCeti.infinitePi_mul_le_of_isUpperSet`: Harris's inequality for measurable upper sets under a
   countable product of probability measures on `Prop`.
 * `ProbabilityTheory.setBernoulli_mul_le_of_isUpperSet`: Harris's inequality for Bernoulli random
@@ -33,13 +30,12 @@ pointwise order) are positively correlated: `μ S * μ T ≤ μ (S ∩ T)`. The 
 
 ## Implementation notes
 
-The proof follows the classical route. For finitely many coordinates the product weights
-satisfy the lattice condition of the Fortuin–Kasteleyn–Ginibre inequality with equality, so the
-FKG inequality applies (`TauCeti.fkg_of_monotone`, Mathlib's `fkg` for functions of either
-sign). For all coordinates, enumerate `ι`; the conditional expectations of the indicators
-of `S` and `T` given the first `n` coordinates are increasing functions of these coordinates, to
-which the finite case applies, and Lévy's upward theorem makes them converge in `L¹` to the
-indicators.
+The proof follows the classical route. For finitely many coordinates the inequality is a case of
+`ProbabilityTheory.integral_mul_integral_le_integral_mul_of_monotone`, for independent coordinates
+in totally preordered spaces. For all coordinates, enumerate `ι`; the conditional expectations of
+the indicators of `S` and `T` given the first `n` coordinates are increasing functions of these
+coordinates, to which the finite case applies, and Lévy's upward theorem makes them converge in
+`L¹` to the indicators.
 
 ## References
 
@@ -57,26 +53,6 @@ open MeasureTheory Filter Topology
 open scoped ENNReal
 
 namespace TauCeti
-
-/-- **Harris's inequality on finitely many coordinates.** Under a finite product of probability
-measures on `Prop`, two functions that are monotone for the pointwise order are positively
-correlated. -/
-theorem integral_mul_integral_le_integral_mul_pi {κ : Type*} [Fintype κ] (P : κ → Measure Prop)
-    [∀ i, IsProbabilityMeasure (P i)] {f g : (κ → Prop) → ℝ} (hf : Monotone f)
-    (hg : Monotone g) :
-    (∫ a, f a ∂Measure.pi P) * ∫ a, g a ∂Measure.pi P ≤ ∫ a, f a * g a ∂Measure.pi P := by
-  classical
-  have hsum : ∀ h : (κ → Prop) → ℝ, ∫ a, h a ∂Measure.pi P = ∑ a, (Measure.pi P).real {a} * h a :=
-    fun h ↦ by simp [integral_fintype Integrable.of_finite]
-  rw [hsum, hsum, hsum]
-  -- The product weights satisfy the lattice condition of the FKG inequality with equality,
-  -- coordinatewise.
-  have := fkg_of_monotone (μ := fun a ↦ (Measure.pi P).real {a}) (fun _ ↦ measureReal_nonneg)
-    hf hg fun a b ↦ le_of_eq ?_
-  · simpa using this
-  simp only [measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  by_cases ha : a i <;> by_cases hb : b i <;> simp [ha, hb, mul_comm]
 
 variable {ι : Type*} [DecidableEq ι] (P : ι → Measure Prop) [∀ i, IsProbabilityMeasure (P i)]
 
@@ -151,7 +127,8 @@ private theorem measureReal_mul_le_integral_mul (F : Finset ι) {A B : Set (ι �
         exact congrArg₂ (· * ·) (integral_measureReal_piecewise_mem P F hA).symm
           (integral_measureReal_piecewise_mem P F hB).symm
     _ ≤ ∫ a, Φ A a * Φ B a ∂Measure.pi fun i : F ↦ P i :=
-        integral_mul_integral_le_integral_mul_pi _ (hmono A hAu) (hmono B hBu)
+        ProbabilityTheory.integral_mul_integral_le_integral_mul_of_monotone _ (hmono A hAu)
+          (hmono B hBu) .of_finite .of_finite .of_finite
     _ = _ := by simp only [hmap, hΦ]
 
 /-- **Lévy's upward theorem for the resampling averages.** Along finite sets `F n` that increase
