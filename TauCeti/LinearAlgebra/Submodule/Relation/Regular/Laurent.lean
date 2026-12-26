@@ -152,4 +152,31 @@ theorem relRegularLaurentShift_apply (x : (A.relComp B).RelRegular) :
 theorem relRegularLaurentShift_symm_apply (x : (B.relComp A).RelRegular) :
     (A.relRegularLaurentShift B).symm x = (A.relRegularShift B).symm x := (rfl)
 
+variable {X : Type*} {Y : Type*}
+  [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
+
+/-- Transport the Laurent module of a regular quotient along equality of relations. -/
+noncomputable def relRegularLaurentCongr
+    {C D : Submodule R (X × X)} (h : C = D) :
+    C.RelRegular ≃ₗ[R[T;T⁻¹]] D.RelRegular := by
+  subst D
+  exact LinearEquiv.refl _ _
+
+@[simp]
+theorem relRegularLaurentCongr_apply {C D : Submodule R (X × X)} (h : C = D)
+    (x : C.RelRegular) : relRegularLaurentCongr h x = relRegularCongr h x := by
+  subst D
+  rw [relRegularCongr_refl]
+  rfl
+
+/-- Transport commutes with the map on regular quotients. -/
+theorem relRegularLaurentCongr_relRegularLaurentMap
+    {C D : Submodule R (X × X)} {C' D' : Submodule R (Y × Y)}
+    (e : C = D) (e' : C' = D') {f : X →ₗ[R] Y}
+    (h : C.RelMapsTo C' f f) (x : C.RelRegular) :
+    relRegularLaurentCongr e' (C.relRegularLaurentMap C' f h x) =
+      D.relRegularLaurentMap D' f (by subst D D'; exact h) (relRegularLaurentCongr e x) := by
+  subst D D'
+  rfl
+
 end Submodule
