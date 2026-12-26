@@ -141,6 +141,52 @@ private lemma value_face (a : Y _⦋n⦌ ⟶ Z _⦋n⦌)
     change Y.σ i ≫ Y.δ j ≫ a = (a ≫ Z.σ i) ≫ Z.δ j
     rw [Category.assoc, h]
 
+/-- Extend the map over a fixed base by one degree, imposing the prescribed values on the given
+subspace and on all degenerate simplices before applying the matching condition. -/
+public theorem HasRelativeMatchingLifts.extend_degree {W : SimplicialObject SSet.{u}} {p : Z ⟶ W}
+    (hp : HasRelativeMatchingLifts p) (w : Y ⟶ W) (e : g ≫ p = f ≫ w)
+    (a : Y _⦋n⦌ ⟶ Z _⦋n⦌) (ha : f.app (op ⦋n⦌) ≫ a = g.app (op ⦋n⦌))
+    (ha' : a ≫ p.app (op ⦋n⦌) = w.app (op ⦋n⦌))
+    (h : ∀ (i : Fin (n + 1)) (j : Fin (n + 2)),
+      Y.σ i ≫ Y.δ j ≫ a = a ≫ Z.σ i ≫ Z.δ j)
+    (hc : ∀ k : ℕ, k ≤ n → ∀ (s t : ⦋k⦌ ⟶ ⦋n⦌) (j l : Fin (n + 2)),
+      s ≫ SimplexCategory.δ j = t ≫ SimplexCategory.δ l →
+      (Y.δ j ≫ a) ≫ Z.map s.op = (Y.δ l ≫ a) ≫ Z.map t.op)
+    (hw : SSet.IsWeakHomotopyEquivalence
+      ((Subfunctor.range (f.app (op ⦋n + 1⦌))) ⊔ ⨆ i, Subfunctor.range (Y.σ i)).ι) :
+    ∃ b : Y _⦋n + 1⦌ ⟶ Z _⦋n + 1⦌,
+      (f.app (op ⦋n + 1⦌) ≫ b = g.app (op ⦋n + 1⦌) ∧ b ≫ p.app _ = w.app _) ∧
+      (∀ i, Y.δ i ≫ a = b ≫ Z.δ i) ∧ ∀ i, Y.σ i ≫ b = a ≫ Z.σ i := by
+  obtain ⟨u, hu⟩ :=
+    Subfunctor.exists_desc_iSup_range (inclusion f n) (value g a) (agree f g a ha h)
+  let L := ⨆ i, Subfunctor.range (inclusion f n i)
+  have : SSet.IsWeakHomotopyEquivalence L.ι := by
+    unfold L
+    rw [iSup_option]
+    exact hw
+  have ef (j : Fin (n + 2)) : L.ι ≫ Y.δ j ≫ a = u ≫ Z.δ j := by
+    apply Subfunctor.hom_ext_iSup_range (f := inclusion f n)
+    intro i
+    rw [Subfunctor.lift_ι_assoc, ← Category.assoc _ u, hu]
+    exact value_face f g a ha h j i
+  have ew : u ≫ p.app (op ⦋n + 1⦌) = L.ι ≫ w.app _ := by
+    apply Subfunctor.hom_ext_iSup_range (f := inclusion f n)
+    intro i
+    rw [Subfunctor.lift_ι_assoc, ← Category.assoc _ u, hu]
+    cases i with
+    | none => exact NatTrans.congr_app e _
+    | some i =>
+      change (a ≫ Z.σ i) ≫ p.app _ = Y.σ i ≫ w.app _
+      rw [Category.assoc, σ_naturality, ← Category.assoc, ha', σ_naturality]
+  have eb (j : Fin (n + 2)) : (Y.δ j ≫ a) ≫ p.app _ = w.app _ ≫ W.δ j := by
+    rw [Category.assoc, ha', δ_naturality]
+  obtain ⟨b, hb, hb', hb''⟩ := hp.lift L.ι n u (fun i ↦ Y.δ i ≫ a) hc ef (w.app _) ew eb
+  have he (i : Option (Fin (n + 1))) : inclusion f n i ≫ b = value g a i := by
+    rw [← hu, ← hb, Subfunctor.lift_ι_assoc]
+  exact ⟨b, ⟨he none, hb''⟩, fun i ↦ (hb' i).symm, fun i ↦ he (some i)⟩
+
+open Limits
+
 /-- Extend the map by one degree, imposing the prescribed values on the given
 subspace and on all degenerate simplices before applying the matching condition. -/
 public theorem HasMatchingLifts.extend_degree (hz : HasMatchingLifts Z)
@@ -154,21 +200,10 @@ public theorem HasMatchingLifts.extend_degree (hz : HasMatchingLifts Z)
       ((Subfunctor.range (f.app (op ⦋n + 1⦌))) ⊔ ⨆ i, Subfunctor.range (Y.σ i)).ι) :
     ∃ b : Y _⦋n + 1⦌ ⟶ Z _⦋n + 1⦌, f.app (op ⦋n + 1⦌) ≫ b = g.app (op ⦋n + 1⦌) ∧
       (∀ i, Y.δ i ≫ a = b ≫ Z.δ i) ∧ ∀ i, Y.σ i ≫ b = a ≫ Z.σ i := by
-  obtain ⟨u, hu⟩ :=
-    Subfunctor.exists_desc_iSup_range (inclusion f n) (value g a) (agree f g a ha h)
-  let L := ⨆ i, Subfunctor.range (inclusion f n i)
-  have : SSet.IsWeakHomotopyEquivalence L.ι := by
-    unfold L
-    rw [iSup_option]
-    exact hw
-  have e (j : Fin (n + 2)) : L.ι ≫ Y.δ j ≫ a = u ≫ Z.δ j := by
-    apply Subfunctor.hom_ext_iSup_range (f := inclusion f n)
-    intro i
-    rw [Subfunctor.lift_ι_assoc, ← Category.assoc _ u, hu]
-    exact value_face f g a ha h j i
-  obtain ⟨b, hb, hb'⟩ := hz.lift L.ι n u (fun i ↦ Y.δ i ≫ a) hc e
-  have he (i : Option (Fin (n + 1))) : inclusion f n i ≫ b = value g a i := by
-    rw [← hu, ← hb, Subfunctor.lift_ι_assoc]
-  exact ⟨b, he none, fun i ↦ (hb' i).symm, fun i ↦ he (some i)⟩
+  have ht : IsTerminal ((⊤_ (SimplicialObject SSet.{u})) _⦋n⦌) :=
+    IsTerminal.isTerminalObj ((evaluation _ _).obj (op ⦋n⦌)) _ terminalIsTerminal
+  obtain ⟨b, ⟨hb, _⟩, hb'⟩ := hz.toRelative.extend_degree f g (terminal.from Y)
+    (terminal.hom_ext _ _) a ha (ht.hom_ext _ _) h hc hw
+  exact ⟨b, hb, hb'⟩
 
 end CategoryTheory.SimplicialObject
