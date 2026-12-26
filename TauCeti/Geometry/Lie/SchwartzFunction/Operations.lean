@@ -27,7 +27,7 @@ The conventions are those of test functions on `G` (`TauCeti.LieTestFunction`).
 
 ## Main definitions
 
-* `TauCeti.LieSchwartzFunction.ofPolyLE`: if `H'` is polynomially dominated by `H`, a Schwartz
+* `TauCeti.LieSchwartzFunction.changeHeight`: if `H'` is polynomially dominated by `H`, a Schwartz
   function relative to `H` is one relative to `H'`.
 * `TauCeti.LieSchwartzFunction.congrHeight`: polynomially equivalent heights have the same Schwartz
   functions, with the same topology.
@@ -38,7 +38,7 @@ The conventions are those of test functions on `G` (`TauCeti.LieTestFunction`).
 
 ## Main results
 
-* `TauCeti.GroupHeight.PolyLE.schwartzSubmodule_le`: a larger height has fewer Schwartz functions.
+* `TauCeti.schwartzSubmodule_le_of_hasModerateGrowth`: a larger height has fewer Schwartz functions.
 * `TauCeti.LieSchwartzFunction.leftDeriv_leftTranslate`,
   `TauCeti.LieSchwartzFunction.rightDeriv_rightTranslate`: translations transform the derivatives
   through the adjoint representation.
@@ -82,61 +82,65 @@ derivatives of `T f` at `g` are invariant derivatives of `f` at `φ g`, and the 
 polynomially bounded by `H (φ g)`, then the Schwartz seminorms of `T f` relative to `H'` are bounded
 by continuous seminorms of `f`. -/
 private theorem exists_continuous_seminorm_of_comp
-    {T : LieSchwartzFunction I H → G → ℂ} {φ : G → G} {K : ℝ} {N : ℕ}
-    (hK : 0 ≤ K) (hH : ∀ g, H' g ≤ K * H (φ g) ^ N) {w v w' v' : List (GroupLieAlgebra I G)}
+    {T : LieSchwartzFunction I H → G → ℂ} {φ : G → G} (hφ : HasModerateGrowth (H ∘ φ) H')
+    {w v w' v' : List (GroupLieAlgebra I G)}
     (hT : ∀ f g, invariantDeriv w v (T f) g = invariantDeriv w' v' f (φ g)) (r : ℕ) :
     ∃ q : Seminorm ℂ (LieSchwartzFunction I H), Continuous q ∧
       ∀ f g, H' g ^ r * ‖invariantDeriv w v (T f) g‖ ≤ q f := by
-  obtain ⟨q, hq, hle⟩ := exists_continuous_seminorm_ge (I := I) (H := H) (K ^ r) (N * r) w' v'
+  obtain ⟨C, N, hC⟩ := (HasModerateGrowth.iff_nat fun g ↦ H.one_le (φ g)).1 hφ
+  have hH (g : G) : H' g ≤ max C 0 * H (φ g) ^ N := (Real.le_norm_self _).trans <| (hC g).trans <|
+    mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg (H.nonneg _) N)
+  obtain ⟨q, hq, hle⟩ :=
+    exists_continuous_seminorm_ge (I := I) (H := H) (max C 0 ^ r) (N * r) w' v'
   refine ⟨q, hq, fun f g ↦ le_trans ?_ (hle f)⟩
   calc H' g ^ r * ‖invariantDeriv w v (T f) g‖
-      ≤ (K * H (φ g) ^ N) ^ r * ‖invariantDeriv w' v' f (φ g)‖ := by
+      ≤ (max C 0 * H (φ g) ^ N) ^ r * ‖invariantDeriv w' v' f (φ g)‖ := by
         rw [hT]
         exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (H'.nonneg g) (hH g) r) (norm_nonneg _)
-    _ = K ^ r * (H (φ g) ^ (N * r) * ‖invariantDeriv w' v' f (φ g)‖) := by
+    _ = max C 0 ^ r * (H (φ g) ^ (N * r) * ‖invariantDeriv w' v' f (φ g)‖) := by
         rw [mul_pow, pow_mul, mul_assoc]
-    _ ≤ K ^ r * seminorm (N * r) w' v' f :=
-        mul_le_mul_of_nonneg_left (le_seminorm _ w' v' f _) (pow_nonneg hK r)
+    _ ≤ max C 0 ^ r * seminorm (N * r) w' v' f :=
+        mul_le_mul_of_nonneg_left (le_seminorm _ w' v' f _) (by positivity)
 
 /-! ### Independence of the height -/
 
 /-- **A larger height has fewer Schwartz functions**: if the height `H'` is polynomially dominated
 by `H`, the Schwartz functions relative to `H` are Schwartz functions relative to `H'`. -/
-theorem _root_.TauCeti.GroupHeight.PolyLE.schwartzSubmodule_le (h : H'.PolyLE H) :
+theorem _root_.TauCeti.schwartzSubmodule_le_of_hasModerateGrowth (h : HasModerateGrowth ⇑H ⇑H') :
     schwartzSubmodule I H ≤ schwartzSubmodule I H' := fun _ hf ↦
-  mem_schwartzSubmodule.2 fun r w v ↦ GroupHeight.mem_rapidlyDecreasing.1
-    (h.rapidlyDecreasing_le ℂ ℂ <| GroupHeight.mem_rapidlyDecreasing.2 fun r ↦
-      mem_schwartzSubmodule.1 hf r w v) r
+  mem_schwartzSubmodule.2 fun r w v ↦ hasRapidDecay_iff.1
+    (HasRapidDecay.comp (φ := id)
+      (hasRapidDecay_iff.2 fun r ↦ mem_schwartzSubmodule.1 hf r w v) H.nonneg h) r
 
 /-- If the height `H'` is polynomially dominated by `H`, then a Schwartz function relative to `H`
 is one relative to `H'`, and this inclusion is continuous. -/
-def ofPolyLE (h : H'.PolyLE H) : LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H' :=
-  mkCLM (toContMDiffMap I H) fun r w v ↦ by
-    obtain ⟨C, N, hC0, hC⟩ := h.exists_pos
-    exact exists_continuous_seminorm_of_comp (φ := id) hC0.le hC
+def changeHeight (h : HasModerateGrowth ⇑H ⇑H') :
+    LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H' :=
+  mkCLM (toContMDiffMap I H) fun r _ _ ↦
+    exists_continuous_seminorm_of_comp (φ := id) h
       (fun f g ↦ by rw [coe_toContMDiffMap, id_eq]) r
 
 @[simp]
-theorem ofPolyLE_apply (h : H'.PolyLE H) (f : LieSchwartzFunction I H) (g : G) :
-    ofPolyLE h f g = f g := by
-  rw [ofPolyLE, coe_mkCLM, coe_toContMDiffMap]
+theorem changeHeight_apply (h : HasModerateGrowth ⇑H ⇑H') (f : LieSchwartzFunction I H) (g : G) :
+    changeHeight h f g = f g := by
+  rw [changeHeight, coe_mkCLM, coe_toContMDiffMap]
 
 /-- **The space of Schwartz functions depends on the height only up to polynomial equivalence**:
 for heights which dominate each other polynomially the Schwartz functions are the same, with the
 same topology. -/
-def congrHeight (h : H'.PolyLE H) (h' : H.PolyLE H') :
+def congrHeight (h : HasModerateGrowth ⇑H ⇑H') (h' : HasModerateGrowth ⇑H' ⇑H) :
     LieSchwartzFunction I H ≃L[ℂ] LieSchwartzFunction I H' :=
-  .ofContinuousLinearMap (ofPolyLE h) (ofPolyLE h')
+  .ofContinuousLinearMap (changeHeight h) (changeHeight h')
     (ContinuousLinearMap.ext fun _ ↦ ext fun _ ↦ by simp)
     (ContinuousLinearMap.ext fun _ ↦ ext fun _ ↦ by simp)
 
 @[simp]
-theorem congrHeight_apply (h : H'.PolyLE H) (h' : H.PolyLE H') (f : LieSchwartzFunction I H)
-    (g : G) : congrHeight h h' f g = f g := by
-  rw [congrHeight, ContinuousLinearEquiv.coe_ofContinuousLinearMap, ofPolyLE_apply]
+theorem congrHeight_apply (h : HasModerateGrowth ⇑H ⇑H') (h' : HasModerateGrowth ⇑H' ⇑H)
+    (f : LieSchwartzFunction I H) (g : G) : congrHeight h h' f g = f g := by
+  rw [congrHeight, ContinuousLinearEquiv.coe_ofContinuousLinearMap, changeHeight_apply]
 
 @[simp]
-theorem congrHeight_symm (h : H'.PolyLE H) (h' : H.PolyLE H') :
+theorem congrHeight_symm (h : HasModerateGrowth ⇑H ⇑H') (h' : HasModerateGrowth ⇑H' ⇑H) :
     (congrHeight (I := I) h h').symm = congrHeight h' h := by
   rw [congrHeight, ContinuousLinearEquiv.symm_ofContinuousLinearMap, congrHeight]
 
@@ -177,10 +181,11 @@ theorem rightDeriv_smul (c : ℝ) (X : GroupLieAlgebra I G) :
   ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by simp [smoothRightDeriv_smul]
 
 /-- Right differentiation commutes with the change of the height. -/
-theorem rightDeriv_ofPolyLE (h : H'.PolyLE H) (X : GroupLieAlgebra I G)
-    (f : LieSchwartzFunction I H) : rightDeriv X (ofPolyLE h f) = ofPolyLE h (rightDeriv X f) := by
-  rw [← DFunLike.coe_fn_eq, coe_rightDeriv, funext (ofPolyLE_apply h f),
-    funext (ofPolyLE_apply h _), coe_rightDeriv]
+theorem rightDeriv_changeHeight (h : HasModerateGrowth ⇑H ⇑H') (X : GroupLieAlgebra I G)
+    (f : LieSchwartzFunction I H) :
+    rightDeriv X (changeHeight h f) = changeHeight h (rightDeriv X f) := by
+  rw [← DFunLike.coe_fn_eq, coe_rightDeriv, funext (changeHeight_apply h f),
+    funext (changeHeight_apply h _), coe_rightDeriv]
 
 /-- **A criterion for Schwartz functions.** If a set `S` of smooth functions is stable under left
 and right differentiation, and every function in `S` has bounded product with every power of the
@@ -261,10 +266,11 @@ theorem leftDeriv_lie (X Y : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) 
   toContMDiffMap_injective <| by simp [smoothLeftDeriv_lie]
 
 /-- Left differentiation commutes with the change of the height. -/
-theorem leftDeriv_ofPolyLE (h : H'.PolyLE H) (X : GroupLieAlgebra I G)
-    (f : LieSchwartzFunction I H) : leftDeriv X (ofPolyLE h f) = ofPolyLE h (leftDeriv X f) := by
-  rw [← DFunLike.coe_fn_eq, coe_leftDeriv, funext (ofPolyLE_apply h f),
-    funext (ofPolyLE_apply h _), coe_leftDeriv]
+theorem leftDeriv_changeHeight (h : HasModerateGrowth ⇑H ⇑H') (X : GroupLieAlgebra I G)
+    (f : LieSchwartzFunction I H) :
+    leftDeriv X (changeHeight h f) = changeHeight h (leftDeriv X f) := by
+  rw [← DFunLike.coe_fn_eq, coe_leftDeriv, funext (changeHeight_apply h f),
+    funext (changeHeight_apply h _), coe_leftDeriv]
 
 end LeftDeriv
 
@@ -284,11 +290,8 @@ private theorem coe_compSmooth {φ : G → G} (hφ : ContMDiff I I ∞ φ)
 /-- **Right translation** `f ↦ f (· y)` of Schwartz functions, a continuous linear map. -/
 def rightTranslate (y : G) : LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H :=
   mkCLM (compSmooth contMDiff_mul_right) fun r w v ↦ by
-    obtain ⟨C, hC0, hC⟩ := H.exists_mul_le
-    refine exists_continuous_seminorm_of_comp (φ := (· * y)) (K := C * H y⁻¹) (N := 1)
-      (w' := w) (v' := v.map (adjointContinuousLinearMap (I := I) y⁻¹))
-      (mul_nonneg hC0.le (H.nonneg _))
-      (fun g ↦ by simpa [mul_assoc, mul_comm (H y⁻¹)] using hC (g * y) y⁻¹) (fun f g ↦ ?_) r
+    refine exists_continuous_seminorm_of_comp (H.hasModerateGrowth_comp_mul_right y)
+      (w' := w) (v' := v.map (adjointContinuousLinearMap (I := I) y⁻¹)) (fun f g ↦ ?_) r
     rw [coe_compSmooth]
     exact congrFun (invariantDeriv_comp_mul_right f.contMDiff w v y) g
 
@@ -308,11 +311,8 @@ theorem rightTranslate_mul (x y : G) (f : LieSchwartzFunction I H) :
 /-- **Left translation** `f ↦ f (y⁻¹ ·)` of Schwartz functions, a continuous linear map. -/
 def leftTranslate (y : G) : LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H :=
   mkCLM (compSmooth contMDiff_mul_left) fun r w v ↦ by
-    obtain ⟨C, hC0, hC⟩ := H.exists_mul_le
-    refine exists_continuous_seminorm_of_comp (φ := (y⁻¹ * ·)) (K := C * H y) (N := 1)
-      (w' := w.map (adjointContinuousLinearMap (I := I) y⁻¹)) (v' := v)
-      (mul_nonneg hC0.le (H.nonneg _))
-      (fun g ↦ by simpa [mul_assoc] using hC y (y⁻¹ * g)) (fun f g ↦ ?_) r
+    refine exists_continuous_seminorm_of_comp (H.hasModerateGrowth_comp_mul_left y⁻¹)
+      (w' := w.map (adjointContinuousLinearMap (I := I) y⁻¹)) (v' := v) (fun f g ↦ ?_) r
     rw [coe_compSmooth]
     exact congrFun (invariantDeriv_comp_mul_left f.contMDiff w v y⁻¹) g
 
@@ -333,12 +333,14 @@ theorem leftTranslate_rightTranslate (x y : G) (f : LieSchwartzFunction I H) :
     leftTranslate x (rightTranslate y f) = rightTranslate y (leftTranslate x f) :=
   ext fun g ↦ by simp [mul_assoc]
 
-theorem leftTranslate_ofPolyLE (h : H'.PolyLE H) (y : G) (f : LieSchwartzFunction I H) :
-    leftTranslate y (ofPolyLE h f) = ofPolyLE h (leftTranslate y f) :=
+theorem leftTranslate_changeHeight (h : HasModerateGrowth ⇑H ⇑H') (y : G)
+    (f : LieSchwartzFunction I H) :
+    leftTranslate y (changeHeight h f) = changeHeight h (leftTranslate y f) :=
   ext fun g ↦ by simp
 
-theorem rightTranslate_ofPolyLE (h : H'.PolyLE H) (y : G) (f : LieSchwartzFunction I H) :
-    rightTranslate y (ofPolyLE h f) = ofPolyLE h (rightTranslate y f) :=
+theorem rightTranslate_changeHeight (h : HasModerateGrowth ⇑H ⇑H') (y : G)
+    (f : LieSchwartzFunction I H) :
+    rightTranslate y (changeHeight h f) = changeHeight h (rightTranslate y f) :=
   ext fun g ↦ by simp
 
 /-- Right differentiation commutes with left translation. -/
@@ -413,8 +415,8 @@ theorem conj_rightTranslate (y : G) (f : LieSchwartzFunction I H) :
     conj (rightTranslate y f) = rightTranslate y (conj f) :=
   ext fun g ↦ by simp
 
-theorem conj_ofPolyLE (h : H'.PolyLE H) (f : LieSchwartzFunction I H) :
-    conj (ofPolyLE h f) = ofPolyLE h (conj f) :=
+theorem conj_changeHeight (h : HasModerateGrowth ⇑H ⇑H') (f : LieSchwartzFunction I H) :
+    conj (changeHeight h f) = changeHeight h (conj f) :=
   ext fun g ↦ by simp
 
 /-- Right differentiation commutes with complex conjugation. -/
@@ -434,10 +436,8 @@ theorem leftDeriv_conj (X : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :
 /-- **Inversion** `f ↦ f (·⁻¹)` of Schwartz functions, a continuous linear map. -/
 def inversion : LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H :=
   mkCLM (compSmooth (contMDiff_inv I ∞)) fun r w v ↦ by
-    obtain ⟨C, N, hC0, hC⟩ := H.exists_inv_le
-    refine exists_continuous_seminorm_of_comp (φ := (·⁻¹))
-      (w' := v.map (-·)) (v' := w.map (-·)) hC0.le
-      (fun g ↦ by simpa using hC g⁻¹) (fun f g ↦ ?_) r
+    refine exists_continuous_seminorm_of_comp H.hasModerateGrowth_comp_inv
+      (w' := v.map (-·)) (v' := w.map (-·)) (fun f g ↦ ?_) r
     rw [coe_compSmooth]
     exact congrFun (invariantDeriv_comp_inv f.contMDiff w v) g
 
@@ -460,8 +460,8 @@ theorem inversion_rightTranslate (y : G) (f : LieSchwartzFunction I H) :
 theorem conj_inversion (f : LieSchwartzFunction I H) : conj (inversion f) = inversion (conj f) :=
   ext fun g ↦ by simp
 
-theorem inversion_ofPolyLE (h : H'.PolyLE H) (f : LieSchwartzFunction I H) :
-    inversion (ofPolyLE h f) = ofPolyLE h (inversion f) :=
+theorem inversion_changeHeight (h : HasModerateGrowth ⇑H ⇑H') (f : LieSchwartzFunction I H) :
+    inversion (changeHeight h f) = changeHeight h (inversion f) :=
   ext fun g ↦ by simp
 
 /-- **Inversion exchanges left and right differentiation**: `L_X (f (·⁻¹)) = -(R_X f) (·⁻¹)`. -/
@@ -508,8 +508,8 @@ theorem involution_rightTranslate (y : G) (f : LieSchwartzFunction I H) :
     involution (rightTranslate y f) = leftTranslate y (involution f) :=
   ext fun g ↦ by simp
 
-theorem involution_ofPolyLE (h : H'.PolyLE H) (f : LieSchwartzFunction I H) :
-    involution (ofPolyLE h f) = ofPolyLE h (involution f) :=
+theorem involution_changeHeight (h : HasModerateGrowth ⇑H ⇑H') (f : LieSchwartzFunction I H) :
+    involution (changeHeight h f) = changeHeight h (involution f) :=
   ext fun g ↦ by simp
 
 /-- **The involution exchanges left and right differentiation**: `L_X (f^*) = -(R_X f)^*`. -/

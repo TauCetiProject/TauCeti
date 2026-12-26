@@ -178,9 +178,11 @@ theorem HasRapidDecay.exists_norm_mul_height_comp_pow_le {κ : Type*} [Fintype �
     ∃ D : ℝ, ∀ g, ‖F g‖ * U.height (c g) ^ A ≤ D := by
   obtain ⟨B, hB⟩ := hc
   -- The height of `U` along `c` is a height on `G(s)` which `ht_V` dominates.
-  have h := TauCeti.HasRapidDecay.comp_of_le (F := fun g ↦ U.height (c g)) (φ := id) (N := 1) hF
-    (fun g ↦ (V.height_pos g).le) (fun g ↦ (U.height_pos _).le) fun g ↦ by simpa using hB g
-  obtain ⟨D, hD⟩ := TauCeti.hasRapidDecay_iff.1 h A
+  have h : TauCeti.HasModerateGrowth V.height fun g ↦ U.height (c g) :=
+    (TauCeti.HasModerateGrowth.iff_nat V.one_le_height).2 ⟨B, 1, fun g ↦ by
+      simpa [Real.norm_of_nonneg (U.height_pos (c g)).le] using hB g⟩
+  obtain ⟨D, hD⟩ := TauCeti.hasRapidDecay_iff.1
+    (TauCeti.HasRapidDecay.comp (φ := id) hF (fun g ↦ (V.height_pos g).le) h) A
   exact ⟨D, fun g ↦ (mul_comm _ _).trans_le (hD g)⟩
 
 /-- Sums of functions of moderate growth have moderate growth. -/
@@ -286,8 +288,9 @@ theorem HasRapidDecay.comp_mul_right {F : adelicUnitaryGroup E s → W} (hF : V.
     (h : adelicUnitaryGroup E s) : V.HasRapidDecay fun g ↦ F (g * h) := by
   -- `ht_V(g) = ht_V((g h) h⁻¹) ≤ D·ht_V(g h)`
   obtain ⟨D, -, hle⟩ := V.exists_height_mul_le (isCompact_singleton (x := h⁻¹))
-  exact TauCeti.HasRapidDecay.comp_of_le (C := D) (N := 1) hF (fun g ↦ (V.height_pos g).le)
-    (fun g ↦ (V.height_pos g).le) fun g ↦ by simpa using hle h⁻¹ rfl (g * h)
+  refine TauCeti.HasRapidDecay.comp hF (φ := (· * h)) (fun g ↦ (V.height_pos g).le) <|
+    (TauCeti.HasModerateGrowth.iff_nat fun g ↦ V.one_le_height (g * h)).2 ⟨D, 1, fun g ↦ ?_⟩
+  simpa [Real.norm_of_nonneg (V.height_pos g).le] using hle h⁻¹ rfl (g * h)
 
 /-- Moderate growth is invariant under left translation by the rational points `Γ_V`. -/
 theorem HasModerateGrowth.comp_rationalEmbedding_mul {F : adelicUnitaryGroup E s → T}
@@ -301,9 +304,11 @@ theorem HasModerateGrowth.comp_rationalEmbedding_mul {F : adelicUnitaryGroup E s
 /-- Rapid decay is invariant under left translation by the rational points `Γ_V`. -/
 theorem HasRapidDecay.comp_rationalEmbedding_mul {F : adelicUnitaryGroup E s → W}
     (hF : V.HasRapidDecay F) (γ : unitaryGroupOf V.gram) :
-    V.HasRapidDecay fun g ↦ F (V.rationalEmbedding γ * g) :=
-  TauCeti.HasRapidDecay.comp_of_le (C := 1) (N := 1) hF (fun g ↦ (V.height_pos g).le)
-    (fun g ↦ (V.height_pos g).le) fun g ↦ by simp [V.height_rationalEmbedding_mul]
+    V.HasRapidDecay fun g ↦ F (V.rationalEmbedding γ * g) := by
+  refine TauCeti.HasRapidDecay.comp hF (φ := fun g ↦ V.rationalEmbedding γ * g)
+    (fun g ↦ (V.height_pos g).le) ?_
+  simp only [Function.comp_def, V.height_rationalEmbedding_mul]
+  exact V.hasModerateGrowth_height
 
 /-- **Continuous functions with compact support decay rapidly**: the height is bounded on the
 support. -/

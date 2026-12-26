@@ -26,7 +26,7 @@ group with a height (`TauCeti.GroupHeight.rapidlyDecreasing`) and on an adelic u
 
 * `TauCeti.HasRapidDecay.of_norm_le_mul`: for a height at least one, a function bounded by a
   function of rapid decay times a function of moderate growth has rapid decay.
-* `TauCeti.HasRapidDecay.comp_of_le`: composition with a map along which the height is polynomially
+* `TauCeti.HasRapidDecay.comp`: composition with a map along which the height is polynomially
   bounded. The case of the identity is a change of the height.
 * `TauCeti.HasRapidDecay.of_hasCompactSupport`: continuous functions with compact support have rapid
   decay if the height is bounded on compact sets.
@@ -85,19 +85,33 @@ theorem hasRapidDecay_zero : HasRapidDecay H (0 : X → V) :=
 
 namespace HasRapidDecay
 
-/-- **Composition.** If `F y ≤ C * H (φ y) ^ N` for nonnegative heights, then `f ∘ φ` has rapid
-decay with respect to `F` for every `f` of rapid decay with respect to `H`. -/
-theorem comp_of_le (hf : HasRapidDecay H f) (hH : ∀ x, 0 ≤ H x) {φ : Y → X} (hF : ∀ y, 0 ≤ F y)
-    {C : ℝ} {N : ℕ} (h : ∀ y, F y ≤ C * H (φ y) ^ N) : HasRapidDecay F fun y ↦ f (φ y) :=
-  fun r ↦ by
-  obtain ⟨D, hD⟩ := hf (N * r)
-  refine ⟨max C 0 ^ r * D, fun y ↦ ?_⟩
-  have hy : F y ≤ max C 0 * H (φ y) ^ N :=
-    (h y).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg (hH _) N))
-  calc F y ^ r * ‖f (φ y)‖ ≤ (max C 0 * H (φ y) ^ N) ^ r * ‖f (φ y)‖ :=
-        mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (hF y) hy r) (norm_nonneg _)
-    _ = max C 0 ^ r * (H (φ y) ^ (N * r) * ‖f (φ y)‖) := by rw [mul_pow, pow_mul, mul_assoc]
-    _ ≤ max C 0 ^ r * D := mul_le_mul_of_nonneg_left (hD _) (by positivity)
+/-- **Composition.** If a function `F` has moderate growth with respect to the nonnegative height
+`H ∘ φ`, then `f ∘ φ` has rapid decay with respect to `F` for every `f` of rapid decay with respect
+to `H`. The case of the identity `φ` is a change of the height. -/
+theorem comp (hf : HasRapidDecay H f) (hH : ∀ x, 0 ≤ H x) {φ : Y → X}
+    (hφ : HasModerateGrowth (H ∘ φ) F) : HasRapidDecay F (f ∘ φ) := fun r ↦ by
+  obtain ⟨n, hn, C, hC, h⟩ := hasModerateGrowth_iff.1 hφ
+  obtain ⟨D, hD⟩ := hf 0
+  obtain ⟨D', hD'⟩ := hf ⌈n * r⌉₊
+  refine ⟨C ^ r * (D + D'), fun y ↦ ?_⟩
+  have hpow : H (φ y) ^ (n * r) ≤ H (φ y) ^ 0 + H (φ y) ^ ⌈n * r⌉₊ := by
+    rcases le_total (H (φ y)) 1 with h1 | h1
+    · rw [pow_zero]
+      exact (Real.rpow_le_one (hH _) h1 (by positivity)).trans
+        (le_add_of_nonneg_right (pow_nonneg (hH _) _))
+    · rw [← Real.rpow_natCast _ ⌈n * r⌉₊]
+      exact (Real.rpow_le_rpow_of_exponent_le h1 (Nat.le_ceil _)).trans
+        (le_add_of_nonneg_left (by positivity))
+  calc F y ^ r * ‖f (φ y)‖ ≤ (C * H (φ y) ^ n) ^ r * ‖f (φ y)‖ := by
+        refine mul_le_mul_of_nonneg_right ((le_abs_self _).trans ?_) (norm_nonneg _)
+        rw [abs_pow]
+        exact pow_le_pow_left₀ (abs_nonneg _) (h y) r
+    _ = C ^ r * (H (φ y) ^ (n * r) * ‖f (φ y)‖) := by
+        rw [mul_pow, Real.rpow_mul_natCast (hH _), mul_assoc]
+    _ ≤ C ^ r * (D + D') := by
+        refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg hC r)
+        exact (mul_le_mul_of_nonneg_right hpow (norm_nonneg _)).trans
+          (by rw [add_mul]; exact add_le_add (hD _) (hD' _))
 
 /-- **Products.** For a height at least one, a function bounded in norm by the product of a function
 of rapid decay and a function of moderate growth has rapid decay. -/

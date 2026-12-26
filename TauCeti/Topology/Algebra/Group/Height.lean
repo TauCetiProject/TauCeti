@@ -28,9 +28,9 @@ summand `‖ρ x⁻¹‖` accounts for the entries of the dual representation, a
 symmetric under inversion.
 
 Growth conditions that allow every exponent see a height only up to polynomial equivalence:
-`H` is *polynomially dominated* by `H'` if `H ≤ C * H' ^ N` for some `C` and `N`
-(`TauCeti.GroupHeight.PolyLE`). On a compact group all heights are equivalent
-(`TauCeti.GroupHeight.PolyLE.of_compactSpace`).
+`H'` is *polynomially dominated* by `H` if `H' ≤ C * H ^ N` for some `C` and `N`, that is, if `H'`
+has moderate growth relative to `H` (`TauCeti.HasModerateGrowth H H'`). On a compact group all
+heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`).
 
 ## Main definitions
 
@@ -39,17 +39,16 @@ Growth conditions that allow every exponent see a height only up to polynomial e
   ring.
 * `TauCeti.GroupHeight.rapidlyDecreasing`: the space of functions which decrease faster than every
   power of a height.
-* `TauCeti.GroupHeight.PolyLE`: polynomial domination of heights.
 
 ## Main results
 
-* `TauCeti.GroupHeight.tendsto_zero_of_mem_rapidlyDecreasing`: a rapidly decreasing function tends
-  to zero along every filter along which the height tends to infinity.
-* `TauCeti.GroupHeight.const_mem_rapidlyDecreasing_iff`: if the height is unbounded, the only
-  rapidly decreasing constant function is zero.
-* `TauCeti.GroupHeight.PolyLE.rapidlyDecreasing_le`: the rapidly decreasing functions depend on the
-  height only up to polynomial equivalence. They are preserved by translations and inversion
-  (`TauCeti.GroupHeight.comp_mul_right_mem_rapidlyDecreasing`,
+* `TauCeti.GroupHeight.hasModerateGrowth_comp_mul_right`,
+  `TauCeti.GroupHeight.hasModerateGrowth_comp_mul_left`,
+  `TauCeti.GroupHeight.hasModerateGrowth_comp_inv`: a height is polynomially dominated by its
+  translates and by its composition with inversion.
+* `TauCeti.GroupHeight.rapidlyDecreasing_le_of_hasModerateGrowth`: the rapidly decreasing functions
+  depend on the height only up to polynomial equivalence. They are preserved by translations and
+  inversion (`TauCeti.GroupHeight.comp_mul_right_mem_rapidlyDecreasing`,
   `TauCeti.GroupHeight.comp_mul_left_mem_rapidlyDecreasing`,
   `TauCeti.GroupHeight.comp_inv_mem_rapidlyDecreasing`).
 -/
@@ -86,7 +85,7 @@ theorem coe_mk (f : G → ℝ) (h₁ h₂ h₃ h₄) : ⇑(⟨f, h₁, h₂, h�
 theorem ext {H H' : GroupHeight G} (h : ∀ x, H x = H' x) : H = H' :=
   DFunLike.ext _ _ h
 
-variable (H H' H'' : GroupHeight G)
+variable (H : GroupHeight G)
 
 @[fun_prop]
 protected theorem continuous : Continuous H :=
@@ -149,6 +148,36 @@ theorem ofMonoidHom_apply [ContinuousInv G] {R : Type*} [SeminormedRing R] (ρ :
     (hρ : Continuous ρ) (x : G) : ofMonoidHom ρ hρ x = 1 + ‖ρ x‖ + ‖ρ x⁻¹‖ :=
   (rfl)
 
+/-! ### Polynomial domination -/
+
+/-- A height is polynomially dominated by its right translates. -/
+theorem hasModerateGrowth_comp_mul_right (y : G) : HasModerateGrowth (fun x ↦ H (x * y)) H := by
+  obtain ⟨C, -, hC⟩ := H.exists_mul_le
+  refine (HasModerateGrowth.iff_nat fun x ↦ H.one_le (x * y)).2 ⟨C * H y⁻¹, 1, fun x ↦ ?_⟩
+  rw [Real.norm_of_nonneg (H.nonneg x)]
+  simpa [mul_assoc, mul_comm (H y⁻¹)] using hC (x * y) y⁻¹
+
+/-- A height is polynomially dominated by its left translates. -/
+theorem hasModerateGrowth_comp_mul_left (y : G) : HasModerateGrowth (fun x ↦ H (y * x)) H := by
+  obtain ⟨C, -, hC⟩ := H.exists_mul_le
+  refine (HasModerateGrowth.iff_nat fun x ↦ H.one_le (y * x)).2 ⟨C * H y⁻¹, 1, fun x ↦ ?_⟩
+  rw [Real.norm_of_nonneg (H.nonneg x)]
+  simpa [mul_assoc] using hC y⁻¹ (y * x)
+
+/-- A height is polynomially dominated by its composition with inversion. -/
+theorem hasModerateGrowth_comp_inv : HasModerateGrowth (fun x ↦ H x⁻¹) H := by
+  obtain ⟨C, N, -, hC⟩ := H.exists_inv_le
+  refine (HasModerateGrowth.iff_nat fun x ↦ H.one_le x⁻¹).2 ⟨C, N, fun x ↦ ?_⟩
+  rw [Real.norm_of_nonneg (H.nonneg x)]
+  simpa using hC x⁻¹
+
+/-- On a compact group every height is polynomially dominated by every other: heights on a compact
+group are bounded. -/
+theorem hasModerateGrowth_of_compactSpace [CompactSpace G] (H H' : GroupHeight G) :
+    HasModerateGrowth ⇑H ⇑H' := by
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn H'.continuous.continuousOn
+  exact .of_bounded fun x ↦ hC x (Set.mem_univ x)
+
 /-! ### Rapidly decreasing functions -/
 
 section RapidlyDecreasing
@@ -171,99 +200,33 @@ def rapidlyDecreasing : Submodule 𝕜 (G → F) where
 
 variable {𝕜 F H}
 
-/-- The rapidly decreasing functions are those of rapid decay in the sense of
-`TauCeti.HasRapidDecay`. -/
-theorem mem_rapidlyDecreasing_iff_hasRapidDecay {f : G → F} :
+@[simp]
+theorem mem_rapidlyDecreasing {f : G → F} :
     f ∈ H.rapidlyDecreasing 𝕜 F ↔ HasRapidDecay H f :=
   Iff.rfl
 
-theorem mem_rapidlyDecreasing {f : G → F} :
-    f ∈ H.rapidlyDecreasing 𝕜 F ↔ ∀ r : ℕ, ∃ C : ℝ, ∀ x, H x ^ r * ‖f x‖ ≤ C :=
-  hasRapidDecay_iff
-
-/-- A rapidly decreasing function tends to zero along every filter along which the height tends to
-infinity, for instance at infinity if the height is proper. -/
-theorem tendsto_zero_of_mem_rapidlyDecreasing {f : G → F} (hf : f ∈ H.rapidlyDecreasing 𝕜 F)
-    {l : Filter G} (hl : Tendsto H l atTop) : Tendsto f l (𝓝 0) :=
-  (mem_rapidlyDecreasing_iff_hasRapidDecay.1 hf).tendsto_zero hl
-
-/-- **Constants are not rapidly decreasing** relative to an unbounded height, except zero. -/
-theorem const_mem_rapidlyDecreasing_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    (hH : ¬ BddAbove (Set.range H)) {c : F} :
-    (fun _ ↦ c) ∈ H.rapidlyDecreasing 𝕜 F ↔ c = 0 :=
-  mem_rapidlyDecreasing_iff_hasRapidDecay.trans (hasRapidDecay_const_iff hH)
-
-/-- Continuous functions with compact support are rapidly decreasing. -/
-theorem mem_rapidlyDecreasing_of_hasCompactSupport {f : G → F} (hf : Continuous f)
-    (hc : HasCompactSupport f) : f ∈ H.rapidlyDecreasing 𝕜 F :=
-  HasRapidDecay.of_hasCompactSupport H.nonneg (fun _ hK ↦ (hK.image H.continuous).bddAbove) hf hc
-
 /-- Right translates of rapidly decreasing functions are rapidly decreasing. -/
 theorem comp_mul_right_mem_rapidlyDecreasing {f : G → F} (hf : f ∈ H.rapidlyDecreasing 𝕜 F)
-    (y : G) : (fun x ↦ f (x * y)) ∈ H.rapidlyDecreasing 𝕜 F := by
-  obtain ⟨C, -, hC⟩ := H.exists_mul_le
-  exact HasRapidDecay.comp_of_le (C := C * H y⁻¹) (N := 1) hf H.nonneg H.nonneg fun x ↦ by
-    simpa [mul_assoc, mul_comm (H y⁻¹)] using hC (x * y) y⁻¹
+    (y : G) : (fun x ↦ f (x * y)) ∈ H.rapidlyDecreasing 𝕜 F :=
+  HasRapidDecay.comp hf H.nonneg (H.hasModerateGrowth_comp_mul_right y)
 
 /-- Left translates of rapidly decreasing functions are rapidly decreasing. -/
 theorem comp_mul_left_mem_rapidlyDecreasing {f : G → F} (hf : f ∈ H.rapidlyDecreasing 𝕜 F)
-    (y : G) : (fun x ↦ f (y * x)) ∈ H.rapidlyDecreasing 𝕜 F := by
-  obtain ⟨C, -, hC⟩ := H.exists_mul_le
-  exact HasRapidDecay.comp_of_le (C := C * H y⁻¹) (N := 1) hf H.nonneg H.nonneg fun x ↦ by
-    simpa [mul_assoc] using hC y⁻¹ (y * x)
+    (y : G) : (fun x ↦ f (y * x)) ∈ H.rapidlyDecreasing 𝕜 F :=
+  HasRapidDecay.comp hf H.nonneg (H.hasModerateGrowth_comp_mul_left y)
 
 /-- Inversion preserves the rapidly decreasing functions. -/
 theorem comp_inv_mem_rapidlyDecreasing {f : G → F} (hf : f ∈ H.rapidlyDecreasing 𝕜 F) :
-    (fun x ↦ f x⁻¹) ∈ H.rapidlyDecreasing 𝕜 F := by
-  obtain ⟨C, N, -, hC⟩ := H.exists_inv_le
-  exact HasRapidDecay.comp_of_le hf H.nonneg H.nonneg fun x ↦ by simpa using hC x⁻¹
-
-end RapidlyDecreasing
-
-/-! ### Polynomial domination -/
-
-/-- The height `H` is **polynomially dominated** by `H'` if `H ≤ C * H' ^ N` for some constant `C`
-and exponent `N`. Two heights are polynomially equivalent if each dominates the other. -/
-def PolyLE (H H' : GroupHeight G) : Prop :=
-  ∃ (C : ℝ) (N : ℕ), ∀ x, H x ≤ C * H' x ^ N
-
-variable {H H' H''}
-
-theorem polyLE_iff : PolyLE H H' ↔ ∃ (C : ℝ) (N : ℕ), ∀ x, H x ≤ C * H' x ^ N :=
-  Iff.rfl
-
-/-- The constant of a polynomial domination can be taken positive. -/
-theorem PolyLE.exists_pos (h : PolyLE H H') :
-    ∃ (C : ℝ) (N : ℕ), 0 < C ∧ ∀ x, H x ≤ C * H' x ^ N := by
-  obtain ⟨C, N, hC⟩ := h
-  exact ⟨max C 1, N, by positivity, fun x ↦ (hC x).trans <|
-    mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg (H'.nonneg x) N)⟩
-
-variable (H) in
-@[refl]
-theorem PolyLE.refl : PolyLE H H :=
-  ⟨1, 1, fun x ↦ by simp⟩
-
-theorem PolyLE.trans (h : PolyLE H H') (h' : PolyLE H' H'') : PolyLE H H'' := by
-  obtain ⟨C, N, hC0, hC⟩ := h.exists_pos
-  obtain ⟨D, M, hD⟩ := h'
-  refine ⟨C * D ^ N, M * N, fun x ↦ (hC x).trans ?_⟩
-  rw [mul_assoc, pow_mul, ← mul_pow]
-  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (H'.nonneg x) (hD x) N) hC0.le
+    (fun x ↦ f x⁻¹) ∈ H.rapidlyDecreasing 𝕜 F :=
+  HasRapidDecay.comp hf H.nonneg H.hasModerateGrowth_comp_inv
 
 /-- **A larger height has fewer rapidly decreasing functions**: if `H'` is polynomially dominated by
 `H`, the functions rapidly decreasing relative to `H` are so relative to `H'`. -/
-theorem PolyLE.rapidlyDecreasing_le (h : PolyLE H' H) (𝕜 F : Type*) [NormedField 𝕜]
-    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] :
-    H.rapidlyDecreasing 𝕜 F ≤ H'.rapidlyDecreasing 𝕜 F := fun _ hf ↦ by
-  obtain ⟨C, N, hC⟩ := h
-  exact HasRapidDecay.comp_of_le (φ := id) hf H.nonneg H'.nonneg hC
+theorem rapidlyDecreasing_le_of_hasModerateGrowth {H' : GroupHeight G}
+    (h : HasModerateGrowth ⇑H ⇑H') : H.rapidlyDecreasing 𝕜 F ≤ H'.rapidlyDecreasing 𝕜 F :=
+  fun _ hf ↦ HasRapidDecay.comp (φ := id) hf H.nonneg h
 
-/-- On a compact group every height is polynomially dominated by every other: heights on a compact
-group are bounded. -/
-theorem PolyLE.of_compactSpace [CompactSpace G] (H H' : GroupHeight G) : PolyLE H H' := by
-  obtain ⟨C, hC⟩ := (isCompact_range H.continuous).bddAbove
-  exact ⟨C, 0, fun x ↦ by simpa using hC (Set.mem_range_self x)⟩
+end RapidlyDecreasing
 
 end GroupHeight
 
