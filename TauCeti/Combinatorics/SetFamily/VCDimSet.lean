@@ -8,6 +8,9 @@ module
 public import Mathlib.Combinatorics.SetFamily.Shatter
 public import Mathlib.Data.ENat.Lattice
 
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Combinatorics.SetFamily.Shatter
+
 /-!
 # The VC dimension of a family of sets
 
@@ -43,6 +46,7 @@ finite family `Set.traceFinset C s` of its traces on a finite set `s` connects t
 * `Set.shatters_traceFinset_iff`, `Set.vcDim_traceFinset_le`, `Set.vcDim_traceFinset_univ`: the
   traces on `s` shatter a subset of `s` exactly when `C` does, so their `Finset.vcDim` is at most
   `C.vcDimSet`, with equality on a finite type when `s` is the whole type.
+* `Set.card_traceFinset_le`: the Sauer–Shelah lemma for the traces on `s`.
 
 ## References
 
@@ -208,6 +212,17 @@ theorem vcDim_traceFinset_le [DecidableEq X] (C : Set (Set X)) (s : Finset X) :
   have hr := Finset.mem_shatterer.1 hr
   obtain ⟨t, ht, hrt⟩ := hr.exists_superset
   exact card_le_vcDimSet ((shatters_traceFinset_iff (hrt.trans (mem_traceFinset.1 ht).1)).1 hr)
+
+/-- **The Sauer–Shelah lemma for traces.** A family of VC dimension at most `d` has at most
+`∑ k ≤ d, (#s).choose k` traces on a finite set `s`. -/
+theorem card_traceFinset_le {d : ℕ} (hd : C.vcDimSet ≤ d) (s : Finset X) :
+    (C.traceFinset s).card ≤ ∑ k ∈ Finset.range (d + 1), s.card.choose k := by
+  classical
+  have hvc : (C.traceFinset s).vcDim ≤ d := by exact_mod_cast (vcDim_traceFinset_le C s).trans hd
+  refine (Finset.card_le_card_shatterer _).trans
+    ((Finset.card_shatterer_le_sum_vcDim_of_forall_subset fun t ht ↦ (mem_traceFinset.1 ht).1).trans
+      (Finset.sum_le_sum_of_subset fun k hk ↦ ?_))
+  exact Finset.mem_range_succ_iff.2 ((Finset.mem_Iic.1 hk).trans hvc)
 
 /-- On a finite type, the `Finset.vcDim` of the traces of `C` on the whole type is
 `C.vcDimSet`. -/
