@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Contractible
-public import TauCeti.AlgebraicTopology.Cohomology.Torus.Lattice
+public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.DegreeOne
+public import TauCeti.AlgebraicTopology.Singular.Torus.Lattice
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Uniformization
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Functoriality
 import TauCeti.Algebra.Group.AddSubgroup.ToIntSubmodule
-import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.DegreeOne
 import TauCeti.GroupTheory.GroupAction.Orbit.Ker
 import TauCeti.Topology.Algebra.PointTopology.Scheme.TopologicalGroup
 

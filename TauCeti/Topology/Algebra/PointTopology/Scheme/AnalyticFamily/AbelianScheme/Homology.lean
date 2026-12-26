@@ -152,11 +152,16 @@ def firstHomologyIsoPeriodLattice :
       periodLatticeFunctor :=
   NatIso.ofComponents (fun A ↦ A.firstHomologyEquivPeriodLattice.toModuleIso) fun f ↦ by
     ext c
-    -- The homology functor acts by `ContinuousMap.singularHomologyMap`.
-    exact (congrArg _ (LinearMap.congr_fun
-      (ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map ℤ 1
-        ⟨map (R := ℂ) (toOverHom f).left (Over.w (toOverHom f)), continuous_map _ _⟩).symm
-          c)).trans (firstHomologyEquivPeriodLattice_singularHomologyMap f c)
+    have hf := firstHomologyEquivPeriodLattice_singularHomologyMap f c
+    rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at hf
+    simp only [Functor.comp_map, pointsFunctor_map, periodLatticeFunctor_map,
+      LinearEquiv.toModuleIso_hom]
+    -- Both sides are now composites in `ModuleCat ℤ` applied to `c`, and `hf` is the same equation
+    -- with the linear maps applied in turn. The homology of `singularChains ℤ`, where `c` lies in
+    -- `hf`, is by definition the object of the singular homology functor
+    -- (`TauCeti.singularHomologyFunctor_obj_obj`), so `rw` cannot apply `ModuleCat.hom_comp` and
+    -- `LinearMap.comp_apply` across the two types; they close the goal by definition.
+    exact hf
 
 /-- The components of `TauCeti.AlgebraicGeometry.AbelianScheme.firstHomologyIsoPeriodLattice` are
 the identifications of first homology with the period lattice. -/
