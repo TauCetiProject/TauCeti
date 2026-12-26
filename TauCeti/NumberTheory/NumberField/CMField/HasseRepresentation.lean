@@ -11,7 +11,6 @@ import TauCeti.NumberTheory.QuadraticForm.Global.NormForm
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
-import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisDescent
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.LocalNorm
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 import TauCeti.RingTheory.Norm.Quadratic
@@ -169,7 +168,7 @@ private theorem exists_eq_sq_sub_mul_sq_adicCompletion {θ : E} (hθ : complexCo
     exact hθ0 (by linear_combination (hx'.symm.trans hθ) / 2)
   -- The finite adele norm of `t` is `p`.
   have hN : finiteAdeleNorm E⁺ E t = algebraMap E⁺ 𝔸ᶠ[E⁺] p := by
-    apply finiteAdeleExtension_injective E⁺ E
+    apply IsDedekindDomain.finiteAdeleExtension_injective (𝓞 E⁺) E⁺ (𝓞 E) E
     rw [finiteAdeleExtension_finiteAdeleNorm_eq_mul_star, finiteAdeleExtension_algebraMap,
       Algebra.algebraMap_ofSubsemiring_apply, ht, mul_comm]
   -- So `p` is a local norm at `v`; the component at `v` of `algebraMap E⁺ 𝔸ᶠ[E⁺] p` is

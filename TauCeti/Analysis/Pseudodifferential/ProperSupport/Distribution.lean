@@ -77,8 +77,9 @@ consequences that make properly supported operators act on all of `𝓓'(ℝⁿ)
   (`TauCeti.Symbol.coefficient_eq_of_quantizeSchwartzValue_eq_smul`).
 
 On test functions supported in a compact set `K`, the operator `Op(a)` agrees with `Op(ψ a)` for a
-cutoff `ψ` equal to `1` near the `R`-neighbourhood of `K`. The symbol `ψ a` has compact spatial
-support, so its quantization is continuous on Schwartz space
+cutoff `ψ` equal to `1` near the `R`-neighbourhood of `K`
+(`TauCeti.Symbol.HasNearDiagonalKernel.quantizeSchwartzValue_smulLeft_eq`). The symbol `ψ a` has
+compact spatial support, so its quantization is continuous on Schwartz space
 (`TauCeti.Symbol.quantizeUniformCLM`) and has an adjoint symbol
 (`TauCeti.Symbol.adjoint`); this gives the estimates in the seminorms of the test functions
 supported in `K`. That the adjoint does not enlarge supports by more than `R` is proved by duality
@@ -110,32 +111,6 @@ section Cutoff
 
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
   [NormedSpace ℂ W]
-
-/-- If `ψ = 1` on the closed `R`-neighbourhood of the support of `u`, cutting the symbol off by `ψ`
-does not change `Op(a) u`. -/
-private theorem HasNearDiagonalKernel.quantizeSchwartzValue_smulLeft_eq {a : Symbol n V W m}
-    (ha : a.HasNearDiagonalKernel R) {ψ : CoordinateSpace n → ℂ} (hψ : ContDiff ℝ ∞ ψ)
-    {u : 𝓢(CoordinateSpace n, V)} (hψu : EqOn ψ 1 (Metric.cthickening R (tsupport u))) :
-    quantizeSchwartzValue (smulLeft hψ a).coefficient u =
-      quantizeSchwartzValue a.coefficient u := by
-  funext x
-  rw [Symbol.quantizeSchwartzValue_smulLeft]
-  by_cases hx : x ∈ Metric.cthickening R (tsupport u)
-  · simp [hψu hx]
-  · simp [ha.quantizeSchwartzValue_eq_zero_of_notMem hx]
-
-/-- If `ψ = 1` on the closed `R`-neighbourhood of the support of `u`, cutting the symbol off by a
-real `ψ` does not change `Op(a) u`: `Op(ψ a) u = Op(a) u`. -/
-theorem HasNearDiagonalKernel.quantizeSchwartzValue_cutoff_comp {a : Symbol n V W m}
-    (ha : a.HasNearDiagonalKernel R) {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ)
-    {u : 𝓢(CoordinateSpace n, V)} (hψu : EqOn ψ 1 (Metric.cthickening R (tsupport u))) :
-    quantizeSchwartzValue ((cutoff W hψ).comp a).coefficient u =
-      quantizeSchwartzValue a.coefficient u := by
-  have hψ' : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ ψ) := Complex.ofRealCLM.contDiff.comp hψ
-  rw [← ha.quantizeSchwartzValue_smulLeft_eq hψ' fun x hx ↦ by simp [hψu hx]]
-  congr 1
-  funext p
-  simp [coefficient_comp, Complex.coe_smul]
 
 /-- **Locally equal quantizations have equal symbols.** If `Op(a) u (y) = φ(y) Op(a₀) (ψ u) (y)`
 for all Schwartz `u`, where `φ(y) = 1`, `ψ = 1` within distance `R` of `y`, and `Op(a₀)` has kernel

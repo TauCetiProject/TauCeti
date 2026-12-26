@@ -607,7 +607,7 @@ private theorem two_mul_finrank_le_card_of_disjoint
       ![1, ModularGroup.S]
       (fun γ ↦ (cuspOrbitOfSL2Z_Gamma1_four γ).elim (fun h ↦ .inl ⟨0, h⟩) fun h ↦
         h.elim (fun h ↦ .inl ⟨1, h⟩) fun h ↦
-          .inr (constantTermAt_eq_zero_of_odd_of_Gamma1_four h odd_one)) hV
+          .inr (constantTermAt_eq_zero_of_odd_of_Gamma1_four le_rfl h odd_one)) hV
 
 /-- **The weight-one Eisenstein series span a complement of the cusp forms** in `M₁(Γ₁(N))`. -/
 theorem isCompl_span_range_weightOneForm_cuspFormSubmodule :

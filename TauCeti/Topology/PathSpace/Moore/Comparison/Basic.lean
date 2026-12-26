@@ -390,6 +390,12 @@ theorem _root_.Path.toMoorePath_eq_ofUnitPath (p : Path x y) :
 theorem _root_.Path.toMoorePath_apply (p : Path x y) (t : ℝ≥0) : p.toMoorePath t = p.extend t :=
   (rfl)
 
+/-- The Moore path of a path `p`, at a time of the unit interval, is the value of `p`. -/
+@[simp high]
+theorem _root_.Path.toMoorePath_apply_toNNReal (p : Path x y) (t : I) :
+    p.toMoorePath (toNNReal t) = p t := by
+  simp
+
 /-- The Moore path of a path has length one. -/
 @[simp]
 theorem _root_.Path.length_toMoorePath (p : Path x y) : p.toMoorePath.length = 1 :=

@@ -205,14 +205,12 @@ theorem ae_continuous_iff_tendstoInDistribution_jumpFunctional
     ⟨h0.aemeasurable_limit, hJ.aemeasurable_limit, tendstoInDistribution_unique _ h0 hJ⟩
   exact hident.ae_snd (p := (· = 0)) (measurableSet_singleton 0) (ae_of_all _ fun _ ↦ rfl)
 
-/-- **Mapping theorem at continuous limits** (Ethier–Kurtz, Theorem 10.2(b)). Along a
-countably generated filter, let random càdlàg paths `X i` converge in distribution to `Z`, with
-almost surely continuous paths, and let `f` be a map, almost everywhere measurable for the law of
-every `X i`, such that `f (u n) → f x` whenever the paths `u n` converge locally uniformly to a
-continuous path `x`. Then `f ∘ X i` converges in distribution to `f ∘ Z`. The map need not be
-J1-continuous at paths with jumps. -/
-theorem cadlag_comp_of_ae_continuous
-    [l.IsCountablyGenerated] {E F : Type*} [PseudoEMetricSpace E] [TopologicalSpace F]
+/-- **Mapping theorem at continuous limits** (Ethier–Kurtz, Theorem 10.2(b)). Let random
+càdlàg paths `X i` converge in distribution to `Z`, with almost surely continuous paths, and let `f`
+be a map, almost everywhere measurable for the law of every `X i`, such that `f (u n) → f x`
+whenever the paths `u n` converge locally uniformly to a continuous path `x`. Then `f ∘ X i`
+converges in distribution to `f ∘ Z`. The map need not be J1-continuous at paths with jumps. -/
+theorem cadlag_comp_of_ae_continuous {E F : Type*} [PseudoEMetricSpace E] [TopologicalSpace F]
     [MeasurableSpace F] [BorelSpace F] {X : ∀ i, Ω i → Cadlag E} {Z : Ω' → Cadlag E}
     {f : Cadlag E → F} (h : TendstoInDistribution X l Z μ μ') (hZ : ∀ᵐ ω ∂μ', Continuous (Z ω))
     (hmeas : ∀ i, AEMeasurable f ((μ i).map (X i)))

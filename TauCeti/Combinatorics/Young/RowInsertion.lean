@@ -226,6 +226,13 @@ theorem sortedLT_rowBump (x : α) {row : List α} (hrow : row.SortedLT) (hx : x 
     (rowBump x row).1.SortedLT :=
   (sortedLE_rowBump x hrow.sortedLE).sortedLT_of_nodup (nodup_rowBump x hrow.nodup hx)
 
+/-- If a letter is appended to a row, then so is a letter at least as large inserted after it. -/
+theorem rowBump_snd_eq_none_of_le {x x' : α} {row : List α} (hxx' : x ≤ x')
+    (h : (rowBump x row).2 = none) : (rowBump x' (rowBump x row).1).2 = none := by
+  rw [rowBump_snd_eq_none_iff] at h
+  rw [rowBump_of_forall_le x row h, rowBump_snd_eq_none_iff]
+  simpa [or_imp, forall_and, hxx'] using fun z hz => (h z hz).trans hxx'
+
 /-- The letters bumped by two successively inserted weakly increasing letters are weakly
 increasing. This is the one-row comparison used to propagate the order of bumping routes. -/
 theorem rowBump_bumped_le_of_le {x x' y y' : α} {row : List α} (hrow : row.SortedLE)

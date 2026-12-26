@@ -26,8 +26,9 @@ The double braiding is natural, so the trace does not depend on the chosen repre
 (`CategoryTheory.Iso.sMatrix_eq_of_iso`). Trace cyclicity makes `S` symmetric. The double braiding
 with the unit is the identity, so the unit row of `S` is the row of dimensions, `S_0i = d_i`. In
 a spherical category, the double braiding of `Xᘁ ⊗ Yᘁ` is the mate of that of `Y ⊗ X`, which gives
-`S_{i* j*} = S_ij`. In a finite semisimple category, the dimension `d_i` of every simple class is
-nonzero (`TauCeti.simpleDim_ne_zero`).
+`S_{i* j*} = S_ij`, and left and right dimensions agree, which gives `d_{i*} = d_i`. In a finite
+semisimple category, the dimension `d_i` of every simple class is nonzero
+(`TauCeti.simpleDim_ne_zero`).
 
 ## Main declarations
 
@@ -42,7 +43,9 @@ nonzero (`TauCeti.simpleDim_ne_zero`).
 * `TauCeti.sMatrix_comm`, `TauCeti.sMatrix_transpose`: the S-matrix is symmetric;
 * `CategoryTheory.Iso.sMatrix_eq_simpleDim_of_iso_unit`, `TauCeti.sMatrix_classOf_unit`,
   `TauCeti.sMatrix_classOf_unit_right`: the unit row and column are the dimensions;
-* `CategoryTheory.Iso.sMatrix_eq_of_iso_rightDual`: in a spherical category, `S_{i* j*} = S_ij`.
+* `CategoryTheory.Iso.sMatrix_eq_of_iso_rightDual`,
+  `CategoryTheory.Iso.simpleDim_eq_of_iso_rightDual`, `TauCeti.simpleDim_dual`: in a spherical
+  category, `S_{i* j*} = S_ij` and `d_{i*} = d_i`.
 
 ## References
 
@@ -316,6 +319,12 @@ theorem _root_.CategoryTheory.Iso.simpleDim_eq_of_iso {i : SimpleClasses C} {X :
     simpleDim k C (SimpleClasses.classOf (𝟙_ C)) = 1 := by
   rw [(SimpleClasses.classOfReprIso (𝟙_ C)).simpleDim_eq_of_iso, leftDim_unit, End.of_id, map_one]
 
+/-- **Duality of dimensions**: in a spherical category, if `Sᵢ'` is the dual of `Sᵢ` then
+`d_i' = d_i`. -/
+theorem _root_.CategoryTheory.Iso.simpleDim_eq_of_iso_rightDual [SphericalCategory C]
+    {i i' : SimpleClasses C} (e : i'.repr ≅ (i.repr)ᘁ) : simpleDim k C i' = simpleDim k C i := by
+  rw [e.simpleDim_eq_of_iso, leftDim_rightDual, ← leftDim_eq_rightDim, simpleDim_def]
+
 end SimpleDim
 
 variable [BraidedCategory C]
@@ -397,6 +406,12 @@ theorem simpleDim_ne_zero (i : SimpleClasses C) [FiniteDimensional k (i.repr ⟶
   have h0 : End.of (leftDim i.repr) = 0 :=
     (endAlgEquivOfSimple k (𝟙_ C)).injective (by simpa [simpleDim_def] using h)
   simpa using congrArg End.asHom h0
+
+omit [MonoidalPreadditive C] [MonoidalLinear k C] [IsFiniteSemisimpleCategory C] in
+/-- **Duality of dimensions**: in a spherical category, `d_{i*} = d_i`. -/
+@[simp] theorem simpleDim_dual [SphericalCategory C] (i : SimpleClasses C) :
+    simpleDim k C i.dual = simpleDim k C i :=
+  i.dualReprIso.simpleDim_eq_of_iso_rightDual
 
 end Semisimple
 
