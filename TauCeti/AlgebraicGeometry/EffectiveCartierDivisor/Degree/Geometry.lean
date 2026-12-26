@@ -43,7 +43,7 @@ of closed subschemes.
 
 ## References
 
-* The Stacks Project, Tags 0B9G (the addition map) and 0B9I.
+* The Stacks Project, Tags 0B9I and 0B9J.
 -/
 
 public section
