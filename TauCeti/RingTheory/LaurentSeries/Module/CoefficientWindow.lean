@@ -514,10 +514,7 @@ theorem latticeQuotientInclusion_map {a c : ℤ} (h : c ≤ a) (b : ℤ)
 theorem latticeQuotientShift_map (a b : ℤ) (x : latticeQuotient R V a b) :
     latticeQuotientShift R W a b (latticeQuotientMap f a b x) =
       latticeQuotientMap f a b (latticeQuotientShift R V a b x) := by
-  apply (latticeQuotientEquiv R W a b).injective
-  funext k
-  simp only [latticeQuotientEquiv_shift, latticeQuotientEquiv_map]
-  split <;> simp
+  simp only [latticeQuotientShift_apply, latticeQuotientMap_smul]
 
 end LinearMap
 

@@ -238,6 +238,14 @@ theorem coeff_twistEquiv (χ : Multiplicative Γ →* Rˣ) (x : HahnSeries Γ A)
     (twistEquiv χ x).coeff g = (χ (.ofAdd g) : R) • x.coeff g := by
   rw [twistEquiv_apply, coeff_twist, MonoidHom.comp_apply, Units.coeHom_apply]
 
+/-- Forgetting multiplication gives the module-valued twist. -/
+@[simp]
+theorem twistEquiv_toLinearEquiv (χ : Multiplicative Γ →* Rˣ) :
+    (twistEquiv χ : HahnSeries Γ A ≃ₐ[R] HahnSeries Γ A).toLinearEquiv =
+      twistLinearEquiv χ := by
+  ext x g
+  simp
+
 /-- The automorphism attached to a unit-valued character `χ` sends the monomial `a t ^ g` to
 `χ g a t ^ g`. -/
 @[simp]

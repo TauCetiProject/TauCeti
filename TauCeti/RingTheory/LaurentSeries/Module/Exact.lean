@@ -13,8 +13,8 @@ import TauCeti.RingTheory.HahnSeries.Map
 # Exactness on Laurent windows and power series lattices
 
 Coefficientwise maps on Laurent series preserve exact pairs (`exact_hahnModuleMap`).
-A nonempty window detects exactness of the coefficient sequence. The map on lattices
-preserves injections, surjections and exact pairs. A series lifts if and only if all
+A nonempty window detects exactness of the coefficient sequence. All three constructions
+preserve injections, surjections and exact pairs. A series lifts if and only if all
 its coefficients lift.
 -/
 
@@ -31,6 +31,42 @@ namespace LinearMap
 variable {R U V W : Type*} [Ring R] [AddCommGroup U] [Module R U]
   [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
   {f : U →ₗ[R] V} {g : V →ₗ[R] W}
+
+/-- Allowing arbitrary pole orders preserves injections. -/
+theorem hahnModuleMap_injective (hf : Function.Injective f) :
+    Function.Injective f.hahnModuleMap := by
+  intro x y he
+  apply (of R).symm.injective
+  ext k
+  apply hf
+  rw [← coeff_hahnModuleMap, ← coeff_hahnModuleMap, he]
+
+/-- Allowing arbitrary pole orders preserves surjections. -/
+theorem hahnModuleMap_surjective (hf : Function.Surjective f) :
+    Function.Surjective f.hahnModuleMap := by
+  intro y
+  obtain ⟨x, hx⟩ := (HahnSeries.exists_map_eq_iff (f := f) (x := (of R).symm y)).mpr
+    fun _ ↦ hf _
+  exact ⟨of R x, by simp [hahnModuleMap_apply, hx]⟩
+
+/-- Restricting the exponents to a window preserves injections. -/
+theorem latticeQuotientMap_injective (hf : Function.Injective f) (a b : ℤ) :
+    Function.Injective (latticeQuotientMap f a b) := by
+  intro x y he
+  apply (latticeQuotientEquiv R U a b).injective
+  funext k
+  apply hf
+  rw [← latticeQuotientEquiv_map, ← latticeQuotientEquiv_map, he]
+
+/-- Restricting the exponents to a window preserves surjections. -/
+theorem latticeQuotientMap_surjective (hf : Function.Surjective f) (a b : ℤ) :
+    Function.Surjective (latticeQuotientMap f a b) := by
+  intro y
+  obtain ⟨g, hg⟩ := hf.hasRightInverse
+  refine ⟨(latticeQuotientEquiv R U a b).symm (g ∘ latticeQuotientEquiv R V a b y),
+    (latticeQuotientEquiv R V a b).injective ?_⟩
+  funext k
+  rw [latticeQuotientEquiv_map, LinearEquiv.apply_symm_apply, Function.comp_apply, hg _]
 
 /-- The maps on the window `[a,b)` form an exact pair if and only if `a < b` implies
 exactness of the original pair. An empty window is always exact. -/
@@ -72,12 +108,8 @@ theorem latticeMap_surjective (hf : Function.Surjective f) (a : ℤ) :
 theorem latticeMap_injective (hf : Function.Injective f) (a : ℤ) :
     Function.Injective (latticeMap f a) := by
   intro x y he
-  apply Subtype.ext
-  apply (of R).symm.injective
-  ext k
-  apply hf
-  simpa only [latticeMap_apply, LinearMap.coeff_hahnModuleMap] using
-    congrArg (fun z : powerSeriesLattice R V a ↦ ((of R).symm z.val).coeff k) he
+  refine Subtype.ext (hahnModuleMap_injective hf ?_)
+  rw [← latticeMap_apply, ← latticeMap_apply, he]
 
 /-- A coefficientwise exact sequence remains exact on each power series lattice. -/
 theorem exact_latticeMap (h : Function.Exact f g) (a : ℤ) :

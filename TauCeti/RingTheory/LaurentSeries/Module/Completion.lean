@@ -109,13 +109,10 @@ instance isLocalizedModule_powerSeriesLattice (a : ℤ) :
     IsLocalizedModule (Submonoid.powers (PowerSeries.X : R⟦X⟧))
       (powerSeriesLattice R V a).subtype := by
   apply Submodule.isLocalizedModule_subtype_of_span_eq_top (F := R⸨X⸩)
-  apply top_unique
-  intro y _
+  refine (Submodule.span_eq_top_iff_forall_exists_smul_mem
+    (Submonoid.powers (PowerSeries.X : R⟦X⟧))).mpr fun y ↦ ?_
   obtain ⟨n, hn⟩ := exists_X_pow_smul_mem_powerSeriesLattice R V a (fun _ : Unit ↦ y)
-  let t : Submonoid.powers (PowerSeries.X : R⟦X⟧) := ⟨_, n, rfl⟩
-  have ht := IsLocalization.map_units R⸨X⸩ t
-  rw [← Submodule.smul_mem_iff_of_isUnit _ ht, IsScalarTower.algebraMap_smul]
-  exact Submodule.subset_span (hn ())
+  exact ⟨_, ⟨n, rfl⟩, hn ()⟩
 
 /-- Localizing the adic completion of any lattice gives all module-valued Laurent series. -/
 noncomputable def localizedCompletionEquiv (a : ℤ) :
@@ -364,6 +361,18 @@ noncomputable def baseChangeJetLimitEquiv (a : ℤ) :
 @[simp]
 theorem baseChangeJetLimitEquiv_apply (a : ℤ) (x : powerSeriesLattice A (A ⊗[R] V) a) :
     baseChangeJetLimitEquiv R V A a x = toBaseChangeJetLimit R V A a x := (rfl)
+
+@[simp]
+theorem baseChangeJetLimitEquiv_symm_toBaseChangeJetLimit (a : ℤ)
+    (x : powerSeriesLattice A (A ⊗[R] V) a) :
+    (baseChangeJetLimitEquiv R V A a).symm (toBaseChangeJetLimit R V A a x) = x :=
+  (baseChangeJetLimitEquiv R V A a).symm_apply_apply x
+
+@[simp]
+theorem toBaseChangeJetLimit_baseChangeJetLimitEquiv_symm (a : ℤ)
+    (q : (baseChangeJetTower R V A a).lim) :
+    toBaseChangeJetLimit R V A a ((baseChangeJetLimitEquiv R V A a).symm q) = q :=
+  (baseChangeJetLimitEquiv R V A a).apply_symm_apply q
 
 /-- Recover the finite windows of the series reconstructed from a compatible family. -/
 @[simp]

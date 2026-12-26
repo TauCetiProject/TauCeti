@@ -56,6 +56,14 @@ theorem coeff_rescale (q : Rˣ) (x : HahnModule ℤ R V) (i : ℤ) :
     ((of R).symm (rescale V q x)).coeff i = (↑(q ^ i) : R) • ((of R).symm x).coeff i := by
   simp [rescale_apply]
 
+/-- On scalar series, module dilation agrees with the Laurent algebra automorphism. -/
+@[simp]
+theorem rescale_of (q : Rˣ) (f : R⸨X⸩) :
+    rescale R q (of R f) = of R (TauCeti.LaurentSeries.rescale q f) := by
+  apply (of R).symm.injective
+  ext i
+  simp [TauCeti.LaurentSeries.coeff_rescale]
+
 /-- Dilation of a Laurent monomial multiplies its coefficient by the matching power. -/
 @[simp]
 theorem rescale_single (q : Rˣ) (n : ℤ) (v : V) :
