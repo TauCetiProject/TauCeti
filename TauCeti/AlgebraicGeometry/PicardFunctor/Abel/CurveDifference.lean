@@ -206,7 +206,7 @@ theorem abelMorphismOfDegree_curveDegreeOneRepresentableBy :
   refine (picardComponentRepresentableBy f 1).homEquiv.injective (Subtype.ext ?_)
   rw [picardComponentRepresentableBy_homEquiv_abelMorphismToPicardComponent_val,
     abelMapToPicFppf_app_eq_relativePicardToFppfSheafOfMul, ← graphDivisorDegreeOne_app_apply_val,
-    ← curveDegreeOneRepresentableBy_homEquiv, ← abelMapMonoidHom_apply]
+    ← curveDegreeOneRepresentableBy_homEquiv, ← representedAbelMapOfDegree_app_apply]
   simpa only [Category.id_comp] using homEquiv_comp_abelMorphismOfDegree_val f
     (curveDegreeOneRepresentableBy f) (picardComponentRepresentableBy f 1) (𝟙 _)
 

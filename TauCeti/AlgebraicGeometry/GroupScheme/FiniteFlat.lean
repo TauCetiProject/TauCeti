@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 
 /-!
 # Finite flat commutative group schemes
@@ -135,6 +136,23 @@ theorem homMk_comp_homMk {S : Scheme.{u}} {G H K : FiniteFlatCommGroupScheme S}
 theorem hom_ext {S : Scheme.{u}} {G H : FiniteFlatCommGroupScheme S} (f g : G ⟶ H)
     (h : f.hom = g.hom) : f = g :=
   InducedCategory.hom_ext h
+
+/-- A homomorphism of finite flat group schemes is finite. -/
+instance isFinite_hom_hom_hom_left {S : Scheme.{u}} {G H : FiniteFlatCommGroupScheme S}
+    (f : G ⟶ H) : IsFinite f.hom.hom.hom.left :=
+  have : IsFinite (f.hom.hom.hom.left ≫ H.structureMap) := by
+    rw [show f.hom.hom.hom.left ≫ H.structureMap = G.structureMap from Over.w f.hom.hom.hom]
+    infer_instance
+  .of_comp _ H.structureMap
+
+/-- A homomorphism of finite flat group schemes is locally of finite presentation. -/
+instance locallyOfFinitePresentation_hom_hom_hom_left {S : Scheme.{u}}
+    {G H : FiniteFlatCommGroupScheme S} (f : G ⟶ H) :
+    LocallyOfFinitePresentation f.hom.hom.hom.left :=
+  have : LocallyOfFinitePresentation (f.hom.hom.hom.left ≫ H.structureMap) := by
+    rw [show f.hom.hom.hom.left ≫ H.structureMap = G.structureMap from Over.w f.hom.hom.hom]
+    infer_instance
+  locallyOfFinitePresentation_of_comp _ H.structureMap
 
 /-- The identity homomorphism has the identity as its underlying group-object map. -/
 @[simp]

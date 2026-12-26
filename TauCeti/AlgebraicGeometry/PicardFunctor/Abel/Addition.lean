@@ -65,10 +65,10 @@ theorem effectiveCartierSum_comp_abelMorphismOfDegree :
           abelMorphismOfDegree f en (picardComponentRepresentableBy f n)) ≫
         picardComponentAdd f m n ((m + n : ℕ) : ℤ) (Nat.cast_add m n).symm := by
   refine (picardComponentRepresentableBy f ((m + n : ℕ) : ℤ)).homEquiv.injective (Subtype.ext ?_)
-  rw [homEquiv_comp_abelMorphismOfDegree_val, em.homEquiv_effectiveCartierSum_val en ep, map_mul,
-    relativePicardToFppfSheafOfMul_app_mul, ← lift_fst_comp_snd_comp,
-    picardComponentRepresentableBy_homEquiv_add_val, homEquiv_comp_abelMorphismOfDegree_val,
-    homEquiv_comp_abelMorphismOfDegree_val]
+  rw [← lift_fst_comp_snd_comp, picardComponentRepresentableBy_homEquiv_add_val]
+  simp only [homEquiv_comp_abelMorphismOfDegree_val, representedAbelMapOfDegree_app_apply,
+    ← abelMapMonoidHom_apply]
+  rw [em.homEquiv_effectiveCartierSum_val en ep, map_mul, relativePicardToFppfSheafOfMul_app_mul]
 
 end Sum
 

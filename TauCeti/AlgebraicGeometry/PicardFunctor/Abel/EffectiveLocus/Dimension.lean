@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.EffectiveLocus
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Representability
-import TauCeti.AlgebraicGeometry.Hilbert.Curve.Geometry
 import TauCeti.AlgebraicGeometry.Morphisms.Proper.Over
 import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 import TauCeti.AlgebraicGeometry.Noetherian
