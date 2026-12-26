@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import TauCeti.Algebra.Homology.Ext.Presentation
 public import TauCeti.RingTheory.Node.Bidual
+import TauCeti.Algebra.Category.ModuleCat.Ext.Extension
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 
 /-!
@@ -19,8 +20,8 @@ commutative ring `A`. Write `J = (c,d)` for the section ideal, with `c = u - s` 
 `D = Hom_R(J,R)` for its dual, `ε` for Knudsen's `sectionDualGenerator`, and `Φ`, `Ψ` for the
 node-section matrix and its adjugate.
 
-The two ordered presentations `P_J : R² → J` and `P_D : R² → D` have syzygy modules isomorphic
-to `D` and `J` respectively:
+By `TauCeti.RingTheory.Node.DualPresentation`, the two ordered presentations `P_J : R² → J`
+and `P_D : R² → D` have syzygy modules isomorphic to `D` and `J` respectively:
 
 * `sectionDualSyzygy`, `h ↦ (h(d), h(c))`, embeds `D` onto the kernel of `P_J`, and
   `sectionDualSyzygy ∘ P_D = Ψ`;
@@ -70,80 +71,6 @@ variable {A : Type u} [CommRing A] (γ δ s t : A)
 local notation "R" => PointedNodeRing γ δ s t
 local notation "J" => sectionIdeal γ δ s t
 local notation "D" => Module.Dual R J
-local notation "Φ" => sectionMatrix γ δ s t
-local notation "Ψ" => Matrix.adjugate Φ
-local notation "ε" => sectionDualGenerator γ δ s t
-local notation "c" => (coordX γ δ s t - algebraMap A R s)
-local notation "d" => (coordY γ δ s t - algebraMap A R t)
-local notation "cJ" => (Subtype.mk c (coordX_sub_mem_sectionIdeal γ δ s t) : J)
-local notation "dJ" => (Subtype.mk d (coordY_sub_mem_sectionIdeal γ δ s t) : J)
-
-/-! ### The syzygy embeddings -/
-
-/-- The dual `D = Hom_R(J,R)` as the syzygy module of the ideal presentation:
-`h ↦ (h(d), h(c))`. Its image is the kernel of `sectionIdealPresentation`. -/
-def sectionDualSyzygy : D →ₗ[R] (Fin 2 → R) :=
-  LinearMap.pi ![Module.Dual.eval R J dJ, Module.Dual.eval R J cJ]
-
-@[simp]
-theorem sectionDualSyzygy_apply (h : D) :
-    sectionDualSyzygy γ δ s t h = ![h dJ, h cJ] := by
-  ext i
-  fin_cases i <;> simp [sectionDualSyzygy]
-
-theorem sectionDualSyzygy_injective : Function.Injective (sectionDualSyzygy γ δ s t) :=
-  fun h k hhk ↦ sectionDual_ext γ δ s t (by simpa using congrFun hhk 0)
-
-/-- The syzygy embedding of the dual turns the dual presentation into `Ψ`. -/
-theorem sectionDualSyzygy_sectionDualPresentation (z : Fin 2 → R) :
-    sectionDualSyzygy γ δ s t (sectionDualPresentation γ δ s t z) = (Ψ).mulVecLin z := by
-  rw [adjugate_sectionMatrix_mulVecLin, sectionDualSyzygy_apply]
-
-/-- **The dual is the syzygy module of the section ideal**: `0 → D → R² → J → 0` is exact
-in the middle, where the first map is `h ↦ (h(d), h(c))`. -/
-theorem exact_sectionDualSyzygy_sectionIdealPresentation :
-    Function.Exact (sectionDualSyzygy γ δ s t) (sectionIdealPresentation γ δ s t) := by
-  intro z
-  refine ⟨fun hz ↦ ?_, ?_⟩
-  · obtain ⟨w, rfl⟩ := (exact_adjugate_sectionIdealPresentation γ δ s t z).mp hz
-    exact ⟨_, sectionDualSyzygy_sectionDualPresentation γ δ s t w⟩
-  · rintro ⟨h, rfl⟩
-    rw [← Submodule.coe_eq_zero, coe_sectionIdealPresentation, sectionDualSyzygy_apply, sub_eq_zero]
-    exact (coordY_sub_mul_sectionDual_apply γ δ s t h cJ).symm
-
-/-- The section ideal as the syzygy module of the dual presentation: `j ↦ (-ε(j), -j)`.
-Its image is the kernel of `sectionDualPresentation`. -/
-def sectionIdealSyzygy : J →ₗ[R] (Fin 2 → R) :=
-  -LinearMap.pi ![ε, (J).subtype]
-
-@[simp]
-theorem sectionIdealSyzygy_apply (j : J) :
-    sectionIdealSyzygy γ δ s t j = ![-ε j, -(j : R)] := by
-  ext i
-  fin_cases i <;> simp [sectionIdealSyzygy]
-
-theorem sectionIdealSyzygy_injective : Function.Injective (sectionIdealSyzygy γ δ s t) :=
-  fun j k hjk ↦ Subtype.ext <| neg_injective (by simpa using congrFun hjk 1)
-
-/-- The syzygy embedding of the ideal turns the ideal presentation into `Φ`. -/
-theorem sectionIdealSyzygy_sectionIdealPresentation (z : Fin 2 → R) :
-    sectionIdealSyzygy γ δ s t (sectionIdealPresentation γ δ s t z) = (Φ).mulVecLin z := by
-  rw [sectionMatrix_mulVecLin, sectionIdealSyzygy_apply]
-
-/-- **The section ideal is the syzygy module of the dual**: `0 → J → R² → D → 0` is exact
-in the middle, where the first map is `j ↦ (-ε(j), -j)`. -/
-theorem exact_sectionIdealSyzygy_sectionDualPresentation :
-    Function.Exact (sectionIdealSyzygy γ δ s t) (sectionDualPresentation γ δ s t) := by
-  intro z
-  refine ⟨fun hz ↦ ?_, ?_⟩
-  · obtain ⟨w, rfl⟩ := (exact_sectionMatrix_sectionDualPresentation γ δ s t z).mp hz
-    exact ⟨_, sectionIdealSyzygy_sectionIdealPresentation γ δ s t w⟩
-  · rintro ⟨j, rfl⟩
-    refine sectionDual_ext γ δ s t ?_
-    rw [sectionDualPresentation_apply, sectionIdealSyzygy_apply]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, sectionDualGenerator_coordY_sub,
-      LinearMap.zero_apply]
-    linear_combination -coordY_sub_mul_sectionDualGenerator γ δ s t j
 
 /-! ### Extension of coefficient-valued maps along the syzygy embeddings -/
 
@@ -234,13 +161,10 @@ private theorem ext_eq_zero_and_ext_eq_zero (n : ℕ) :
       ∀ x : Ext.{u} (ModuleCat.of R D) (ModuleCat.of R (R ⊗[A] M)) (n + 1), x = 0 := by
   induction n with
   | zero =>
-    refine ⟨(shortExact_sectionIdealShortComplex γ δ s t).ext_eq_zero_of_exists_f_comp_eq
-      fun φ ↦ ?_, (shortExact_sectionDualShortComplex γ δ s t).ext_eq_zero_of_exists_f_comp_eq
-      fun φ ↦ ?_⟩
-    · obtain ⟨ψ, hψ⟩ := exists_comp_sectionDualSyzygy_eq γ δ s t M φ.hom
-      exact ⟨ModuleCat.ofHom ψ, ModuleCat.hom_ext hψ⟩
-    · obtain ⟨ψ, hψ⟩ := exists_comp_sectionIdealSyzygy_eq γ δ s t M φ.hom
-      exact ⟨ModuleCat.ofHom ψ, ModuleCat.hom_ext hψ⟩
+    exact ⟨(shortExact_sectionIdealShortComplex γ δ s t).moduleCat_ext_eq_zero_of_exists_comp_eq
+      (exists_comp_sectionDualSyzygy_eq γ δ s t M),
+      (shortExact_sectionDualShortComplex γ δ s t).moduleCat_ext_eq_zero_of_exists_comp_eq
+      (exists_comp_sectionIdealSyzygy_eq γ δ s t M)⟩
   | succ n ih =>
     exact ⟨(shortExact_sectionIdealShortComplex γ δ s t).ext_X₃_eq_zero_of_ext_X₁_eq_zero ih.2,
       (shortExact_sectionDualShortComplex γ δ s t).ext_X₃_eq_zero_of_ext_X₁_eq_zero ih.1⟩
