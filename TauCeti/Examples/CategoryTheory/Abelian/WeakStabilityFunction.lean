@@ -299,9 +299,8 @@ theorem torsion_rank_iff_of_nonneg (hb : 0 ≤ b) :
   have hs : (rank k).slope (polynomialModule k) ≤ b := by
     rw [slope_rank_of_finrank_ne_zero k (by simp)]
     exact WithTop.coe_nonneg.mpr hb
-  have hz := ((rank k).torsion_def b).mp h
-    (FGModuleCat.ofHom φ : M ⟶ polynomialModule k)
-    (isStable_polynomial k).isSemistable hs
+  have hz := h (FGModuleCat.ofHom φ : M ⟶ polynomialModule k)
+    ⟨(isStable_polynomial k).isSemistable, hs⟩
   rw [FGModuleCat.hom_ext_iff, ObjectProperty.zero_hom, ModuleCat.hom_zero] at hz
   exact (FGModuleCat.hom_hom_ofHom φ).symm.trans hz
 
@@ -318,13 +317,14 @@ theorem torsionFree_rank_iff_of_nonneg (hb : 0 ≤ b) :
       have hs := (rank k).isSemistable_of_zeroCharge hn hA
       let f : A ⟶ M := FGModuleCat.ofHom T.subtype
       have : Mono f := (FGModuleCat.mono_iff_injective f).2 T.subtype_injective
-      have hle := hs.torsionFree_iff.mp (((rank k).torsionFree b).prop_of_mono f h)
+      have hle := (ObjectProperty.torsionFree_iff_of_prop (rank k).IsSemistable
+        (rank k).slope (b : WithTop ℝ) hs).mp (((rank k).torsionFree b).prop_of_mono f h)
       rw [(rank k).slope_eq_top_of_zeroCharge hA] at hle
       exact (WithTop.coe_lt_top b).not_ge hle
     exact Submodule.isTorsionFree_iff_torsion_eq_bot.mpr
       (Submodule.subsingleton_iff_eq_bot.mp (FGModuleCat.isZero_iff_subsingleton.mp hz))
   · intro h
-    refine ((rank k).torsionFree_def b).2 fun N f _ hN ↦ ?_
+    rintro N f ⟨_, hN⟩
     have hr : Module.finrank k[X] N = 0 := by
       by_contra hn
       rw [slope_rank_of_finrank_ne_zero k hn] at hN
@@ -336,7 +336,8 @@ theorem torsionFree_rank_iff_of_nonneg (hb : 0 ≤ b) :
 
 /-- At a negative cut, every module lies in the torsion class. -/
 theorem torsion_rank_eq_top_of_neg (hb : b < 0) : (rank k).torsion b = ⊤ := by
-  refine top_unique fun M _ ↦ ((rank k).torsion_def b).2 fun N _ _ hN ↦ ?_
+  refine top_unique ?_
+  rintro M _ N _ ⟨_, hN⟩
   exact (hb.not_ge (WithTop.coe_nonneg.mp ((zero_le_slope_rank k N).trans hN))).elim
 
 /-- At a negative cut, only zero modules are torsion-free. -/
@@ -348,8 +349,7 @@ theorem torsionFree_rank_iff_of_neg (hb : b < 0) :
   intro f
   rw [Category.comp_id]
   have hb' : (b : WithTop ℝ) < 0 := by exact_mod_cast hb
-  exact ((rank k).torsionFree_def b).mp h f (isStable_polynomial k).isSemistable
-    (hb'.trans_le (zero_le_slope_rank k _))
+  exact h f ⟨(isStable_polynomial k).isSemistable, hb'.trans_le (zero_le_slope_rank k _)⟩
 
 end Rank
 

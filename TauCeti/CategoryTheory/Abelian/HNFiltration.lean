@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
 public import TauCeti.CategoryTheory.ObjectProperty.ContainsZero
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.ObjectProperty.Extensions
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Harder–Narasimhan filtrations in abelian categories
@@ -498,13 +499,10 @@ section LinearOrder
 phase at most `b`, as in `TauCeti.HNFiltration.exists_castSucc_lt_iff_lt_phase` for slicings. -/
 theorem exists_lt_iff_lt_phase_factor [LinearOrder T] (F : HNFiltration P φ E) (b : T) :
     ∃ k ≤ F.n, ∀ i < F.n, i < k ↔ b < φ (F.factor i) := by
-  classical
-  have hp : ∃ i, F.n ≤ i ∨ φ (F.factor i) ≤ b := ⟨F.n, Or.inl le_rfl⟩
-  refine ⟨Nat.find hp, Nat.find_min' hp (Or.inl le_rfl), fun i hi ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩⟩
-  · exact lt_of_not_ge fun hle ↦ Nat.find_min hp h (Or.inr hle)
-  · by_contra! hle
-    exact h.not_ge ((F.phase_factor_le hle hi).trans
-      ((Nat.find_spec hp).resolve_left (not_le.mpr (hle.trans_lt hi))))
+  obtain ⟨k, hk⟩ := Fin.exists_forall_iff_val_lt
+    (Q := fun i : Fin F.n ↦ b < φ (F.factor i))
+    fun _ j hij h ↦ h.trans_le (F.phase_factor_le hij j.isLt)
+  exact ⟨k, Nat.lt_succ_iff.mp k.isLt, fun i hi ↦ (hk ⟨i, hi⟩).symm⟩
 
 /-- A nonzero map forces the last phase of the source to be at most the first phase of the
 target. -/
