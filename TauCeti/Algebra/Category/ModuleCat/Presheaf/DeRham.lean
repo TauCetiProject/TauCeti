@@ -39,6 +39,20 @@ variable {C : Type v} [Category.{w} C] {A B : Cᵒᵖ ⥤ CommRingCat.{u}} (φ :
 abbrev deRhamForms (n : ℕ) : PresheafOfModulesOfCommRing.{u} B :=
   (exteriorPower n).obj (relativeDifferentials' φ)
 
+private theorem restrict_elementary {n : ℕ} {U V : Cᵒᵖ} (i : U ⟶ V)
+    (c : B.obj U) (b : Fin n → B.obj U) :
+    let : Algebra (A.obj U) (B.obj U) := (φ.app U).hom.toAlgebra
+    let : Algebra (A.obj V) (B.obj V) := (φ.app V).hom.toAlgebra
+    (deRhamForms φ n).map i (TauCeti.DeRham.elementary (A.obj U) c b) =
+      TauCeti.DeRham.elementary (A.obj V) (B.map i c) (fun j ↦ B.map i (b j)) := by
+  dsimp only
+  rw [TauCeti.DeRham.elementary_def, TauCeti.DeRham.elementary_def]
+  -- Identify the exterior power on sections with the carrier of the presheaf of forms.
+  erw [PresheafOfModules.map_smul, exteriorPower_obj_map_mk]
+  congr 2
+  funext j
+  exact relativeDifferentials'_map_d φ i (b j)
+
 private theorem deRhamD_naturality (n : ℕ) {U V : Cᵒᵖ} (i : U ⟶ V)
     (ω : (deRhamForms φ n).obj U) :
     let : Algebra (A.obj U) (B.obj U) := (φ.app U).hom.toAlgebra
@@ -48,21 +62,14 @@ private theorem deRhamD_naturality (n : ℕ) {U V : Cᵒᵖ} (i : U ⟶ V)
   let : Algebra (A.obj U) (B.obj U) := (φ.app U).hom.toAlgebra
   let : Algebra (A.obj V) (B.obj V) := (φ.app V).hom.toAlgebra
   dsimp only
-  -- Restriction on elementary forms acts on the coefficient and each wedge factor.
   induction ω using TauCeti.DeRham.induction_elementary with
   | add x y hx hy =>
+    -- The algebraic forms and the bundled section modules have the same addition.
     erw [map_add, map_add, map_add, map_add, hx, hy]
     rfl
   | elem c b =>
-    have restrict_elementary :
-        (deRhamForms φ n).map i (TauCeti.DeRham.elementary (A.obj U) c b) =
-          TauCeti.DeRham.elementary (A.obj V) (B.map i c) (fun j ↦ B.map i (b j)) := by
-      rw [TauCeti.DeRham.elementary_def, TauCeti.DeRham.elementary_def]
-      erw [PresheafOfModules.map_smul, exteriorPower_obj_map_mk]
-      congr 2
-      funext j
-      exact relativeDifferentials'_map_d φ i (b j)
-    rw [restrict_elementary, TauCeti.DeRham.d_elementary_cons, TauCeti.DeRham.d_elementary_cons]
+    rw [restrict_elementary φ i, TauCeti.DeRham.d_elementary_cons, TauCeti.DeRham.d_elementary_cons]
+    -- The algebraic wedge is the sectionwise exterior-power constructor.
     erw [exteriorPower_obj_map_mk]
     congr 1
     funext j
@@ -97,10 +104,11 @@ theorem deRhamD_app_apply (n : ℕ) (U : Cᵒᵖ) (ω : (deRhamForms φ n).obj U
   (rfl)
 
 /-- Successive sectionwise exterior differentials compose to zero. -/
-@[simp]
-theorem deRhamD_comp (n : ℕ) : deRhamD φ n ≫ deRhamD φ (n + 1) = 0 := by
+@[simp, reassoc (attr := simp)]
+theorem deRhamD_comp_deRhamD (n : ℕ) : deRhamD φ n ≫ deRhamD φ (n + 1) = 0 := by
   ext U ω
   let : Algebra (A.obj U) (B.obj U) := (φ.app U).hom.toAlgebra
+  -- Composition and zero evaluate sectionwise, and scalar restriction keeps the carriers.
   exact TauCeti.DeRham.d_d (A := A.obj U) (B := B.obj U) ω
 
 /-- The de Rham complex of a map of presheaves of commutative rings, before sheafification. -/
@@ -111,7 +119,7 @@ def deRhamComplex :
   CochainComplex.of
     (fun n ↦ (PresheafOfModules.restrictScalars
       (Functor.whiskerRight φ (forget₂ CommRingCat RingCat))).obj (deRhamForms φ n))
-    (deRhamD φ) (deRhamD_comp φ)
+    (deRhamD φ) (deRhamD_comp_deRhamD φ)
 
 /-- In degree `n` the complex has the `n`-th exterior power of the relative
 differentials, with scalars restricted to the base. -/

@@ -64,6 +64,20 @@ abbrev ringCatSheaf (R : Sheaf J CommRingCat.{u})
     [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})] : Sheaf J RingCat.{u} :=
   (sheafCompose J (forget₂ CommRingCat RingCat.{u})).obj R
 
+/-- Forgetting commutativity preserves local injectivity of the sheafification unit. -/
+instance {P : Cᵒᵖ ⥤ CommRingCat.{u}} [HasWeakSheafify J CommRingCat.{u}]
+    [Presheaf.IsLocallyInjective J (toSheafify J P)] :
+    Presheaf.IsLocallyInjective J (Functor.whiskerRight (toSheafify J P)
+      (forget₂ CommRingCat RingCat)) where
+  equalizerSieve_mem x y h := Presheaf.equalizerSieve_mem J (toSheafify J P) x y h
+
+/-- Forgetting commutativity preserves local surjectivity of the sheafification unit. -/
+instance {P : Cᵒᵖ ⥤ CommRingCat.{u}} [HasWeakSheafify J CommRingCat.{u}]
+    [Presheaf.IsLocallySurjective J (toSheafify J P)] :
+    Presheaf.IsLocallySurjective J (Functor.whiskerRight (toSheafify J P)
+      (forget₂ CommRingCat RingCat)) where
+  imageSieve_mem s := Presheaf.imageSieve_mem J (toSheafify J P) s
+
 /-- Sections of a sheaf of modules over the underlying ring sheaf retain the module action
 of the original commutative ring of sections. -/
 instance _root_.SheafOfModules.sectionModule
