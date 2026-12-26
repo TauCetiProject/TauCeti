@@ -18,7 +18,8 @@ value `f a` when `a` is isolated on the left or no such limit exists, and `Funct
 mirror image. This file records how both behave under post-composition with a homeomorphism, under
 the reflection `t ↦ -t` of an ordered additive group, along a right limit in a regular space, and
 under lower or upper bounds on `(-∞, t]` or `(-∞, T]`. All these identities hold unconditionally:
-the fallback cases match and no càdlàg hypothesis is required. Precomposition by an order
+the fallback cases match and no càdlàg hypothesis is required. Post-composition with a map that is
+only continuous at the one-sided limit is covered when that limit exists. Precomposition by an order
 isomorphism also preserves both one-sided limits, without any separation hypothesis on the target.
 The file also computes limits from the left of functions stopped at a constant and the left limit of
 a step function at its jump, when the jump time is not isolated on the left, and shows that `f ∘ g`
@@ -32,6 +33,9 @@ has a left limit at `t` when `g` is monotone, tends to `a` at `t` from the left 
   functions on different orders.
 * `OrderIso.leftLim_comp` and `OrderIso.rightLim_comp`: one-sided limits commute with
   precomposition by an order isomorphism.
+* `ContinuousAt.leftLim_comp` and `ContinuousAt.rightLim_comp`: existing one-sided limits commute
+  with post-composition by a map continuous at them.
+* `TauCeti.leftLim_add` and `TauCeti.rightLim_add`: existing one-sided limits are additive.
 * `Homeomorph.leftLim_comp` and `Homeomorph.rightLim_comp`: one-sided limits commute with
   post-composition by a homeomorphism.
 * `TauCeti.leftLim_comp_neg` and `TauCeti.rightLim_comp_neg`: reflecting the variable exchanges
@@ -102,6 +106,31 @@ end OrderIso
 variable [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
   [TopologicalSpace β] [TopologicalSpace γ]
 
+/-- **The left limit commutes with a map continuous at it**: if `f` has a limit from the left at `a`
+and `g` is continuous at `leftLim f a`, then `leftLim (g ∘ f) a = g (leftLim f a)`. If `a` is
+isolated on the left, both sides are `g (f a)`. -/
+@[to_dual /-- **The right limit commutes with a map continuous at it**: if `f` has a limit from the
+right at `a` and `g` is continuous at `rightLim f a`, then `rightLim (g ∘ f) a = g (rightLim f a)`.
+If `a` is isolated on the right, both sides are `g (f a)`. -/]
+theorem ContinuousAt.leftLim_comp [T2Space γ] {g : β → γ} {f : α → β} {a : α}
+    (hg : ContinuousAt g (leftLim f a)) (hf : ∃ y, Tendsto f (𝓝[<] a) (𝓝 y)) :
+    leftLim (g ∘ f) a = g (leftLim f a) := by
+  rcases eq_or_neBot (𝓝[<] a) with h | h
+  · rw [leftLim_eq_of_eq_bot _ h, leftLim_eq_of_eq_bot _ h, comp_apply]
+  · exact leftLim_eq_of_tendsto (hg.tendsto.comp (tendsto_leftLim_of_tendsto hf))
+
+/-- The left limit of a sum is the sum of the left limits, if these exist. If `a` is isolated on the
+left, both sides are `f a + g a`. -/
+@[to_dual /-- The right limit of a sum is the sum of the right limits, if these exist. If `a` is
+isolated on the right, both sides are `f a + g a`. -/]
+theorem TauCeti.leftLim_add [T2Space β] [Add β] [ContinuousAdd β] {f g : α → β} {a : α}
+    (hf : ∃ y, Tendsto f (𝓝[<] a) (𝓝 y)) (hg : ∃ y, Tendsto g (𝓝[<] a) (𝓝 y)) :
+    leftLim (f + g) a = leftLim f a + leftLim g a := by
+  rcases eq_or_neBot (𝓝[<] a) with h | h
+  · simp only [leftLim_eq_of_eq_bot _ h, Pi.add_apply]
+  · exact leftLim_eq_of_tendsto
+      ((tendsto_leftLim_of_tendsto hf).add (tendsto_leftLim_of_tendsto hg))
+
 namespace Homeomorph
 
 variable [T2Space γ]
@@ -110,13 +139,8 @@ variable [T2Space γ]
 including when the left limit of `f` does not exist and both sides take the fallback value. -/
 theorem leftLim_comp (e : β ≃ₜ γ) (f : α → β) (a : α) :
     leftLim (fun x => e (f x)) a = e (leftLim f a) := by
-  have : T2Space β := e.isEmbedding.t2Space
-  rcases eq_or_neBot (𝓝[<] a) with h | h
-  · rw [leftLim_eq_of_eq_bot _ h, leftLim_eq_of_eq_bot _ h]
   by_cases hex : ∃ y, Tendsto f (𝓝[<] a) (𝓝 y)
-  · obtain ⟨y, hy⟩ := hex
-    rw [leftLim_eq_of_tendsto hy]
-    exact leftLim_eq_of_tendsto ((e.continuous.tendsto y).comp hy)
+  · exact e.continuous.continuousAt.leftLim_comp hex
   · rw [leftLim_eq_of_not_tendsto _ hex, leftLim_eq_of_not_tendsto]
     rintro ⟨z, hz⟩
     exact hex ⟨e.symm z, by
@@ -126,13 +150,8 @@ theorem leftLim_comp (e : β ≃ₜ γ) (f : α → β) (a : α) :
 including when the right limit of `f` does not exist and both sides take the fallback value. -/
 theorem rightLim_comp (e : β ≃ₜ γ) (f : α → β) (a : α) :
     rightLim (fun x => e (f x)) a = e (rightLim f a) := by
-  have : T2Space β := e.isEmbedding.t2Space
-  rcases eq_or_neBot (𝓝[>] a) with h | h
-  · rw [rightLim_eq_of_eq_bot _ h, rightLim_eq_of_eq_bot _ h]
   by_cases hex : ∃ y, Tendsto f (𝓝[>] a) (𝓝 y)
-  · obtain ⟨y, hy⟩ := hex
-    rw [rightLim_eq_of_tendsto hy]
-    exact rightLim_eq_of_tendsto ((e.continuous.tendsto y).comp hy)
+  · exact e.continuous.continuousAt.rightLim_comp hex
   · rw [rightLim_eq_of_not_tendsto _ hex, rightLim_eq_of_not_tendsto]
     rintro ⟨z, hz⟩
     exact hex ⟨e.symm z, by

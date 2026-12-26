@@ -45,6 +45,8 @@ original path, using the same small-oscillation partition and interpolation mach
   for the reverse implication.
 * `TauCeti.Cadlag.exists_orderIso_tendstoLocallyUniformly_of_tendsto`: time changes aligning
   a J1-convergent family locally uniformly, with inverses tending uniformly to the identity.
+* `Filter.Tendsto.exists_orderIso_tendsto_edist_cadlag_apply`: near any time `t`, the values of a
+  J1-convergent family are close to values of the limit at aligned times.
 * `TauCeti.Cadlag.tendsto_iff_exists_orderIso_tendstoLocallyUniformly`: the characterization of J1
   convergence by time changes tending pointwise to the identity and aligning the paths locally
   uniformly.
@@ -272,6 +274,25 @@ theorem exists_orderIso_tendstoLocallyUniformly_of_tendsto (h : Tendsto x l (�
   · refine tendstoLocallyUniformly_of_forall_exists_nhds fun t ↦
       ⟨Iic (t + 1), Iic_mem_nhds (lt_add_one t),
         tendstoUniformlyOn_iff_tendsto_iSup_edist.2 (hx (t + 1))⟩
+
+/-- **Aligned times.** If `x i → y` in the J1 topology, some time changes `r i`, tending to the
+identity together with their inverses, make the value `x i u` close to the value of `y` at the time
+`r i u`, as `i` and `u → t` vary. -/
+theorem _root_.Filter.Tendsto.exists_orderIso_tendsto_edist_cadlag_apply (h : Tendsto x l (𝓝 y)) :
+    ∃ r : ι → ℝ≥0 ≃o ℝ≥0, ∀ t, Tendsto (fun i ↦ (r i).symm t) l (𝓝 t) ∧
+      Tendsto (fun p : ι × ℝ≥0 ↦ r p.1 p.2) (l ×ˢ 𝓝 t) (𝓝 t) ∧
+      Tendsto (fun p : ι × ℝ≥0 ↦ edist (x p.1 p.2) (y (r p.1 p.2))) (l ×ˢ 𝓝 t) (𝓝 0) := by
+  obtain ⟨r, hr, hx⟩ := exists_orderIso_tendstoLocallyUniformly_of_tendsto h
+  refine ⟨fun i ↦ (r i).symm, fun t ↦ ?_⟩
+  have hσ : Tendsto (fun p : ι × ℝ≥0 ↦ (r p.1).symm p.2) (l ×ˢ 𝓝 t) (𝓝 t) :=
+    tendsto_snd.congr_uniformity
+      (tendstoLocallyUniformly_iff_forall_tendsto.1 hr.tendstoLocallyUniformly t)
+  refine ⟨EMetric.tendsto_nhds.2 fun ε hε ↦ ?_, hσ, ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_⟩
+  · filter_upwards [EMetric.tendstoUniformly_iff.1 hr ε hε] with i hi
+    simpa using hi (r i t)
+  · have h := (tendstoLocallyUniformly_iff_forall_tendsto.1 hx t).comp (tendsto_fst.prodMk hσ)
+    filter_upwards [h.eventually (edist_mem_uniformity hε)] with p hp
+    simpa only [Function.comp_apply, OrderIso.apply_symm_apply, edist_comm] using hp.le
 
 /-- The monotone càdlàg paths form a closed set in the J1 topology. -/
 theorem isClosed_setOf_monotone [Preorder E] [OrderClosedTopology E] :
