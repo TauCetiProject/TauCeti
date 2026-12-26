@@ -41,7 +41,7 @@ Iwahori–Weyl group, `d` is a translation, and `a` represents the Demazure prod
 
 * `TauCeti.ADLV.bijOn_threeStepChains_affineDeligneLusztigPoints`: `X₁` and the points for `w₁AB`.
 * `TauCeti.ADLV.existsUnique_mem_threeStepChains_of_mem_threeStepChainsRight` and
-  `TauCeti.ADLV.exists_mem_threeStepChainsRight_of_mem`: the surjection `X₂ → X₃`.
+  `TauCeti.ADLV.exists_mem_threeStepChainsRight_of_mem_threeStepChains`: the surjection `X₂ → X₃`.
 * `TauCeti.ADLV.image_threeStepChainsLeft`, in the file on chains: the surjection `X₄ → X₅`.
 * `TauCeti.ADLV.bijOn_twoStepChains_affineDeligneLusztigPoints`: `X₅` and the points for `ad`.
 * `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_nonempty`: if there is a point for `ad`, then
@@ -95,7 +95,7 @@ double coset of `cd`, and `cd` lies in the product of the double cosets of `v` a
 every chain `g₁ →_A g₃ →_c g₄ →_d F g₁` there is a chain `g₁ →_A g₃ →ᵥ g₂ →_w F g₁` with the same
 `g₁` and `g₃` whose last two steps span the relative position of `cd`. For `X₂` and `X₃` this is
 applied to `σ(c)`, `σ(d)`, `B` and `σ(w₁)` in place of `c`, `d`, `v` and `w`. -/
-theorem exists_mem_threeStepChainsRight_of_mem {v w : H}
+theorem exists_mem_threeStepChainsRight_of_mem_threeStepChains {v w : H}
     (hcd : doubleCoset c I I * doubleCoset d I I ⊆ doubleCoset (c * d) I I)
     (hvw : c * d ∈ doubleCoset v I I * doubleCoset w I I) {g₁ g₃ g₄ : H ⧸ I}
     (h : (g₁, g₃, g₄) ∈ threeStepChains σ hI b A c d) :
@@ -142,8 +142,8 @@ theorem affineDeligneLusztigPoints_nonempty_of_nonempty (hI : I.map (σ : H →*
   have hσ : σ '' (I : Set H) = I := by simpa using congrArg ((↑) : Subgroup H → Set H) hI
   have hcd' : doubleCoset (σ c) I I * doubleCoset (σ d) I I ⊆ doubleCoset (σ c * σ d) I I := by
     simpa [Set.image_mul, image_doubleCoset, hσ] using Set.image_mono (f := σ) hcd
-  obtain ⟨g₂, hg₂⟩ := exists_mem_threeStepChainsRight_of_mem hcd' (map_mul σ c d ▸ hBw)
-    (threeStepChainsLeft_subset hy)
+  obtain ⟨g₂, hg₂⟩ := exists_mem_threeStepChainsRight_of_mem_threeStepChains hcd'
+    (map_mul σ c d ▸ hBw) (threeStepChainsLeft_subset hy)
   -- Forget `g₃` and rotate, which gives the chain `F⁻¹ g₂ → g₁ → g₂` with steps `w₁` and `AB`.
   have hx₁ := threeStepChainsRight_subset hg₂
   rw [← threeStepChainsLeft_eq hAB] at hx₁

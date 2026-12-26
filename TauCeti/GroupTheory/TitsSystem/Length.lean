@@ -32,8 +32,6 @@ reflection has length one, and multiplying by one changes the length by at most 
 * `TauCeti.TitsSystem.exists_prod_eq_of_wordLength`: every element is the product of a list of
   simple reflections whose length is its word length, that is, of a reduced word.
 * `TauCeti.TitsSystem.wordLength_simple`: a simple reflection has length one.
-* `TauCeti.TitsSystem.wordLength_induction`: induction along left multiplications by simple
-  reflections that increase the length.
 * `TauCeti.TitsSystem.wordLength_simple_mul_le` and
   `TauCeti.TitsSystem.wordLength_le_wordLength_simple_mul_add_one`: multiplication by a simple
   reflection changes the length by at most one.
@@ -122,24 +120,6 @@ theorem wordLength_simple {s : T.WeylGroup} (hs : s ∈ T.simple) : ℓ s = 1 :=
     (T.wordLength_le_iff.mpr ⟨[s], by simpa using hs, le_rfl, List.prod_singleton⟩) ?_
   exact Nat.one_le_iff_ne_zero.mpr fun h ↦
     T.simple_ne_one hs ((Group.Generators.wordLength_eq_zero_iff _).mp h)
-
-/-- **Induction on the length.** Every element of the Weyl group is reached from `1` by left
-multiplications by simple reflections that increase the length by one. -/
-@[elab_as_elim]
-theorem wordLength_induction {motive : T.WeylGroup → Prop} (one : motive 1)
-    (simple_mul : ∀ s ∈ T.simple, ∀ w, ℓ (s * w) = ℓ w + 1 → motive w → motive (s * w))
-    (w : T.WeylGroup) : motive w := by
-  obtain ⟨l, hl, hlen, rfl⟩ := T.exists_prod_eq_of_wordLength w
-  induction l with
-  | nil => exact one
-  | cons s l ih =>
-    rw [List.forall_mem_cons] at hl
-    rw [List.prod_cons, List.length_cons] at hlen
-    have h₁ := T.wordLength_prod_le hl.2
-    have h₂ := Group.Generators.wordLength_mul_le T.simpleGenerators s l.prod
-    rw [T.wordLength_simple hl.1] at h₂
-    rw [List.prod_cons]
-    exact simple_mul s hl.1 _ (by omega) (ih hl.2 (by omega))
 
 /-- Left multiplication by a simple reflection increases the length by at most one. -/
 theorem wordLength_simple_mul_le {s : T.WeylGroup} (hs : s ∈ T.simple) (w : T.WeylGroup) :

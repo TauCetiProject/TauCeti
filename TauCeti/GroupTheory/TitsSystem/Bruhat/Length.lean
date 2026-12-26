@@ -287,13 +287,20 @@ theorem bruhatCell_mul_eq_union_iff_wordLength_lt_right (w : T.WeylGroup) {s : T
 `ℓ (u v) = ℓ u + ℓ v`. -/
 theorem bruhatCell_mul_eq_of_wordLength_mul {u v : T.WeylGroup} (h : ℓ (u * v) = ℓ u + ℓ v) :
     T.bruhatCell u * T.bruhatCell v = T.bruhatCell (u * v) := by
-  induction u using T.wordLength_induction with
-  | one => rw [T.bruhatCell_one, T.subgroupB_mul_bruhatCell, one_mul]
-  | simple_mul s hs u hu ih =>
-    have h₁ := T.wordLength_simple_mul_le hs (u * v)
-    have h₂ := Group.Generators.wordLength_mul_le T.simpleGenerators u v
+  -- Induction on a reduced word of `u`.
+  obtain ⟨l, hl, hlen, rfl⟩ := T.exists_prod_eq_of_wordLength u
+  induction l with
+  | nil => rw [List.prod_nil, T.bruhatCell_one, T.subgroupB_mul_bruhatCell, one_mul]
+  | cons s l ih =>
+    obtain ⟨hs, hl⟩ := List.forall_mem_cons.mp hl
+    rw [List.prod_cons] at h hlen ⊢
+    rw [List.length_cons] at hlen
+    have h₁ := T.wordLength_prod_le hl
+    have h₂ := T.wordLength_simple_mul_le hs l.prod
+    have h₃ := T.wordLength_simple_mul_le hs (l.prod * v)
+    have h₄ := Group.Generators.wordLength_mul_le T.simpleGenerators l.prod v
     rw [mul_assoc] at h
-    rw [← T.bruhatCell_mul_eq_of_wordLength_le hs (by omega), mul_assoc, ih (by omega),
-      T.bruhatCell_mul_eq_of_wordLength_le hs (by omega), mul_assoc]
+    rw [← T.bruhatCell_mul_eq_of_wordLength_le hs (by omega), mul_assoc,
+      ih hl (by omega) (by omega), T.bruhatCell_mul_eq_of_wordLength_le hs (by omega), mul_assoc]
 
 end TauCeti.TitsSystem

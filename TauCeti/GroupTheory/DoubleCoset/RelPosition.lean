@@ -36,8 +36,9 @@ Iwahori–Weyl group whose lengths add.
 * `DoubleCoset.relPosition_eq_of_mul_subset`: composition of two steps when `(HuK)(KvL) ⊆ HwL`.
 * `DoubleCoset.IsExactMul`: the product `(IuI)(IvI) = IuvI` is exact.
 * `DoubleCoset.IsExactMul.existsUnique_relPosition_eq`: the intermediate coset is unique.
-* `DoubleCoset.IsExactMul.map_mul`: exactness passes to the image under a homomorphism, also after
-  multiplication by elements normalizing the image of `I`.
+* `DoubleCoset.IsExactMul.map_mul_of_mem_normalizer`: exactness passes to the image under a
+  homomorphism `ι` whose kernel lies in `I`, also after multiplication on the right by elements `s`
+  and `t` normalizing `ι(I)`, where `v` is replaced by an element `v'` with `ι(v) = s ι(v') s⁻¹`.
 -/
 
 public section
@@ -79,7 +80,7 @@ theorem relPosition_congrOfMapEq_eq_mk_iff {G' : Type*} [Group G'] (e : G ≃* G
   induction p using QuotientGroup.induction_on with | _ g
   induction q using QuotientGroup.induction_on with | _ g'
   rw [QuotientGroup.congrOfMapEq_mk, QuotientGroup.congrOfMapEq_mk, relPosition_mk_mk_eq_mk_iff,
-    relPosition_mk_mk_eq_mk_iff, ← map_inv, ← _root_.map_mul, Subgroup.coe_map, Subgroup.coe_map]
+    relPosition_mk_mk_eq_mk_iff, ← map_inv, ← map_mul, Subgroup.coe_map, Subgroup.coe_map]
   exact mem_doubleCoset_image_iff e.injective w H K (g⁻¹ * g')
 
 /-- **Relative positions in a triangle.** Two cosets have an intermediate coset with prescribed
@@ -182,8 +183,8 @@ theorem one_right (I : Subgroup G) (u : G) : IsExactMul I u 1 where
 kernel lies in `I`, and let `s` and `t` normalize `ι(I)`. If the product of `IuI` and `IvI` is
 exact and `ι(v) = s ι(v') s⁻¹`, then the product of the double cosets of `ι(u) s` and `ι(v') t` with
 respect to `ι(I)` is exact. -/
-theorem map_mul (h : IsExactMul I u v) {G' : Type*} [Group G'] {ι : G →* G'} (hι : ι.ker ≤ I)
-    {s t : G'} (hs : s ∈ Subgroup.normalizer (I.map ι : Set G'))
+theorem map_mul_of_mem_normalizer (h : IsExactMul I u v) {G' : Type*} [Group G'] {ι : G →* G'}
+    (hι : ι.ker ≤ I) {s t : G'} (hs : s ∈ Subgroup.normalizer (I.map ι : Set G'))
     (ht : t ∈ Subgroup.normalizer (I.map ι : Set G')) {v' : G} (hv : ι v = s * ι v' * s⁻¹) :
     IsExactMul (I.map ι) (ι u * s) (ι v' * t) where
   mul_subset := by
@@ -200,9 +201,9 @@ theorem map_mul (h : IsExactMul I u v) {G' : Type*} [Group G'] {ι : G →* G'} 
     rw [← mul_mem_doubleCoset_mul_iff_of_mem_normalizer (mul_mem hs ht)] at this
     have hes' : ι e = s * (ι b * ι c) * s⁻¹ := by simpa using hes
     convert mul_mem_doubleCoset_of_mem_right this (Subgroup.mem_map_of_mem ι hd) using 1
-    · simp only [_root_.map_mul, hv]
+    · simp only [map_mul, hv]
       group
-    · simp only [_root_.map_mul, hes', hv, map_one]
+    · simp only [map_mul, hes', hv, map_one]
       group
   conj_mem := by
     rintro _ ⟨x, hx, rfl⟩ hmem
@@ -213,11 +214,11 @@ theorem map_mul (h : IsExactMul I u v) {G' : Type*} [Group G'] {ι : G →* G'} 
       convert hmem using 1
       · rw [hv]
         group
-      · simp only [_root_.map_mul, map_inv, hv]
+      · simp only [map_mul, map_inv, hv]
         group
     have hx' := h.conj_mem x hx ((map_mem_doubleCoset_map_iff hι).mp hmem')
     rw [show (ι u * s)⁻¹ * ι x * (ι u * s) = s⁻¹ * ι (u⁻¹ * x * u) * s by
-      simp only [_root_.map_mul, map_inv]
+      simp only [map_mul, map_inv]
       group]
     exact (Subgroup.mem_normalizer_iff''.mp hs _).mp (Subgroup.mem_map_of_mem ι hx')
 
@@ -225,7 +226,7 @@ theorem map_mul (h : IsExactMul I u v) {G' : Type*} [Group G'] {ι : G →* G'} 
 exact products with respect to `I'`. -/
 theorem map_mulEquiv (h : IsExactMul I u v) {G' : Type*} [Group G'] (e : G ≃* G')
     {I' : Subgroup G'} (he : I.map (e : G →* G') = I') : IsExactMul I' (e u) (e v) := by
-  simpa [he] using h.map_mul (ι := (e : G →* G'))
+  simpa [he] using h.map_mul_of_mem_normalizer (ι := (e : G →* G'))
     (((MonoidHom.ker_eq_bot_iff _).mpr e.injective).trans_le bot_le) (one_mem _) (one_mem _)
     (v' := v) (by simp)
 

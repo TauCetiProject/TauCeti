@@ -10,6 +10,9 @@ public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.GroupTheory.DoubleCoset.RelPosition
 public import TauCeti.GroupTheory.TitsSystem.Isomorphism
 
+import TauCeti.GroupTheory.Coxeter.Length
+import TauCeti.GroupTheory.TitsSystem.Coxeter
+
 /-!
 # The Weyl distance on the cosets of a Tits system
 
@@ -237,11 +240,13 @@ theorem weylDist_eq_mul_of_wordLength_mul {u v : T.WeylGroup} (h : ℓ (u * v) =
 theorem existsUnique_weylDist_eq_of_wordLength_mul {u v : T.WeylGroup}
     (h : ℓ (u * v) = ℓ u + ℓ v) {p q : G ⧸ T.subgroupB} (hpq : T.weylDist p q = u * v) :
     ∃! r, T.weylDist p r = u ∧ T.weylDist r q = v := by
-  induction u using T.wordLength_induction generalizing p with
+  induction u using T.coxeterSystem.induction_on_simple_mul generalizing p with
   | one =>
     refine ⟨p, ⟨T.weylDist_self p, by rwa [one_mul] at hpq⟩, fun r hr ↦ ?_⟩
     exact (T.weylDist_eq_one_iff.mp hr.1).symm
-  | simple_mul s hs u hu ih =>
+  | simple_mul i u hu ih =>
+    obtain ⟨s, hs⟩ := i
+    simp only [coxeterSystem_simple, coxeterSystem_length] at hu h hpq ⊢
     have h₁ := T.wordLength_simple_mul_le hs (u * v)
     have h₂ := Group.Generators.wordLength_mul_le T.simpleGenerators u v
     rw [mul_assoc] at h hpq
