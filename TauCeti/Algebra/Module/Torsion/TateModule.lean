@@ -488,6 +488,7 @@ theorem coe_proj_smul (g : G) (x : TateModule p A) (n : ℕ) :
     (proj n (g • x) : A) = g • (proj n x : A) :=
   (rfl)
 
+/-- The componentwise action on the Tate module is by additive maps. -/
 scoped instance : DistribMulAction G (TateModule p A) where
   one_smul x := ext fun n ↦ Subtype.ext <| by simp
   mul_smul g h x := ext fun n ↦ Subtype.ext <| by simp [mul_smul]
