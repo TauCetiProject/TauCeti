@@ -11,16 +11,21 @@ import Mathlib.LinearAlgebra.Lagrange
 /-!
 # Paraorthogonal polynomials on the unit circle
 
-Let `μ` be a measure on the unit circle with monic orthogonal polynomials `Φₙ = monicOP μ n` and
-reversed polynomials `Φₙ* = reversedPoly n Φₙ`. The zeros of `Φₙ` lie in the open unit disc, so
-they are not nodes of a quadrature rule on the circle. The paraorthogonal polynomials
-`paraOP μ β n = z Φₙ - conj β Φₙ*` replace the Verblunsky coefficient `αₙ` in Szegő's recursion by
-an arbitrary `β`. They are orthogonal to `z, z², ..., zⁿ`, though in general not to `1`.
+Let `μ` be a finite nontrivial measure on the unit circle with monic orthogonal polynomials
+`Φₙ = monicOP μ n` and reversed polynomials `Φₙ* = reversedPoly n Φₙ`. The zeros of `Φₙ` lie in the
+open unit disc, so they are not nodes of a quadrature rule on the circle. The paraorthogonal
+polynomials `paraOP μ β n = z Φₙ - conj β Φₙ*` replace the Verblunsky coefficient `αₙ` in Szegő's
+recursion by an arbitrary `β`. They are orthogonal to `z, z², ..., zⁿ`, though in general not to
+`1`.
 
-For `|β| = 1` and a nontrivial measure, `paraOP μ β n` has `n + 1` distinct zeros, all on the unit
-circle, and they are the nodes of a quadrature rule with positive weights that is exact for `zᵏ`,
-`|k| ≤ n`. This is the analogue on the circle of Gauss quadrature. The weight of a zero `ζ` is the
-value `μ.christoffel n ζ` of the Christoffel function.
+For `|β| = 1`, `paraOP μ β n` has `n + 1` distinct zeros, all on the unit circle, and they are the
+nodes of a quadrature rule with positive weights that is exact for `zᵏ`, `|k| ≤ n`. This is the
+analogue on the circle of Gauss quadrature. The weight of a zero `ζ` is the value
+`μ.christoffel n ζ` of the Christoffel function.
+
+Not every result needs both assumptions on `μ`. The orthogonality holds for every finite measure.
+The statements about the zeros and the quadrature rule for `zᵏ` hold for every nontrivial measure,
+but for infinite mass all the weights are `0`.
 
 The zeros are read off from the Christoffel-Darboux kernel `K(z, ζ)` of degree `n`: if `ζ` is a zero
 of `paraOP μ β n`, then `(1 - conj ζ z) K(z, ζ)` is a constant multiple of `paraOP μ β n`, while
@@ -73,7 +78,8 @@ theorem paraOP_def (μ : Measure Circle) (β : ℂ) (n : ℕ) :
 theorem paraOP_zero (μ : Measure Circle) (β : ℂ) : paraOP μ β 0 = X - C (conj β) := by
   simp [paraOP_def]
 
-/-- For the parameter `αₙ`, the paraorthogonal polynomial is the next orthogonal polynomial. -/
+/-- For a nontrivial measure and the parameter `αₙ`, the paraorthogonal polynomial is the next
+orthogonal polynomial. -/
 @[simp]
 theorem paraOP_verblunsky (hμ : IsNontrivial μ) (n : ℕ) :
     paraOP μ (verblunsky μ n) n = monicOP μ (n + 1) := by
@@ -113,7 +119,8 @@ theorem card_roots_paraOP (μ : Measure Circle) (β : ℂ) (n : ℕ) :
     Multiset.card (paraOP μ β n).roots = n + 1 := by
   rw [IsAlgClosed.card_roots_eq_natDegree, natDegree_paraOP]
 
-/-- **Paraorthogonality.** The polynomial `paraOP μ β n` is orthogonal to `z, z², ..., zⁿ`. -/
+/-- **Paraorthogonality.** For a finite measure, the polynomial `paraOP μ β n` is orthogonal to
+`z, z², ..., zⁿ`. -/
 theorem polyInner_X_pow_paraOP_eq_zero [IsFiniteMeasure μ] {k : ℕ} (hk₀ : 0 < k) (hkn : k ≤ n) :
     polyInner μ (X ^ k) (paraOP μ β n) = 0 := by
   obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk₀.ne'
@@ -123,30 +130,6 @@ theorem polyInner_X_pow_paraOP_eq_zero [IsFiniteMeasure μ] {k : ℕ} (hk₀ : 0
   simp
 
 /-! ## The Christoffel-Darboux kernel at a zero -/
-
-/-- The Christoffel-Darboux kernel `∑_{k≤n} conj (Φₖ(ζ)) Φₖ / Pₖ` as a polynomial. -/
-private def kernelPoly (μ : Measure Circle) (n : ℕ) (ζ : ℂ) : ℂ[X] :=
-  ∑ k ∈ range (n + 1), C (conj ((monicOP μ k).eval ζ) / (verblunskyProd μ k : ℂ)) * monicOP μ k
-
-private theorem natDegree_kernelPoly_le (μ : Measure Circle) (n : ℕ) (ζ : ℂ) :
-    (kernelPoly μ n ζ).natDegree ≤ n :=
-  natDegree_sum_le_of_forall_le _ _ fun k hk ↦
-    (natDegree_C_mul_le _ _).trans ((natDegree_monicOP μ k).trans_le (mem_range_succ_iff.1 hk))
-
-private theorem eval_kernelPoly (μ : Measure Circle) (n : ℕ) (ζ z : ℂ) :
-    (kernelPoly μ n ζ).eval z = ∑ k ∈ range (n + 1),
-      conj ((monicOP μ k).eval ζ) * (monicOP μ k).eval z / (verblunskyProd μ k : ℂ) := by
-  simp [kernelPoly, eval_finsetSum, div_mul_eq_mul_div]
-
-private theorem eval_kernelPoly_self (μ : Measure Circle) (n : ℕ) (ζ : ℂ) :
-    (kernelPoly μ n ζ).eval ζ =
-      ((∑ k ∈ range (n + 1), ‖(monicOP μ k).eval ζ‖ ^ 2 / verblunskyProd μ k : ℝ) : ℂ) := by
-  simp [eval_kernelPoly, Complex.conj_mul']
-
-private theorem eval_kernelPoly_self_ne_zero (hμ : IsNontrivial μ) (n : ℕ) (ζ : ℂ) :
-    (kernelPoly μ n ζ).eval ζ ≠ 0 := by
-  rw [eval_kernelPoly_self]
-  exact Complex.ofReal_ne_zero.2 (sum_norm_sq_eval_monicOP_div_pos hμ n ζ).ne'
 
 /-- At a zero `ζ` of `paraOP μ β n`, `|β| = 1`, the polynomial `(1 - conj ζ z) K(z, ζ)` is a
 constant multiple of `paraOP μ β n`. -/
@@ -245,8 +228,7 @@ theorem polyInner_eq_sum_roots_paraOP [IsFiniteMeasure μ] (hμ : IsNontrivial �
   conv_lhs => rw [eq_sum_kernelPoly hμ hβ hq, polyInner_sum_right]
   refine sum_congr rfl fun ζ _ ↦ ?_
   have hrep : polyInner μ p (kernelPoly μ n ζ) = μ.real Set.univ * conj (p.eval ζ) := by
-    rw [← polyInner_conj_symm, kernelPoly, polyInner_sum_monicOP_eq_mul_eval hμ hp, map_mul,
-      Complex.conj_ofReal]
+    rw [← polyInner_conj_symm, polyInner_kernelPoly_eq_mul_eval hμ hp, map_mul, Complex.conj_ofReal]
   rw [polyInner_C_mul_right, hrep, μ.christoffel_eq hμ, eval_kernelPoly_self, Complex.ofReal_mul,
     Complex.ofReal_inv]
   ring
