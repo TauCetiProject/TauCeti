@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.NumberTheory.Markoff.Hurwitz
 
 import Mathlib.Algebra.Group.Subgroup.Actions
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
 # Rotations on Markoff–Hurwitz conic sections
@@ -23,6 +25,10 @@ Swapping two coordinates and then applying a Markoff–Hurwitz Vieta move gives
 matrix `!![0, 1; -1, a]` has determinant one and trace `a`, and if `μ` is a root of
 `X² - a X + 1` then `(1, μ)` is an eigenvector with eigenvalue `μ`. Periodicity of a triple
 under a rotation is periodicity of its two moving coordinates under the matrix action.
+
+For `A, B ∈ SL(2, R)` the Fricke identity puts the trace triple `(tr A, tr B, tr (A B))` on the
+surface of coefficient `1` and level `tr ⁅A, B⁆ + 2`, and the rotation about the first coordinate
+is the trace transformation of `(A, B) ↦ (A, A B)`.
 
 See Bourgain, Gamburd and Sarnak, *Markoff Surfaces and Strong Approximation: 1*,
 arXiv:1607.01530, §2.
@@ -148,15 +154,22 @@ prescribed coordinate. -/
 @[simp] theorem mem_markoffHurwitzConic_iff {c k : R} {i : Fin 3} {a : R} {x : Fin 3 → R} :
     x ∈ markoffHurwitzConic c k i a ↔ x ∈ markoffHurwitzSet 3 c k ∧ x ≠ 0 ∧ x i = a := Iff.rfl
 
+/-- The equation of the three-variable Markoff–Hurwitz surface, written in the cyclic coordinate
+order starting at `i`. -/
+theorem mem_markoffHurwitzSet_three_iff {c k : R} (i : Fin 3) {x : Fin 3 → R} :
+    x ∈ markoffHurwitzSet 3 c k ↔
+      x i ^ 2 + x (i + 1) ^ 2 + x (i + 2) ^ 2 = c * x i * x (i + 1) * x (i + 2) + k := by
+  rw [mem_markoffHurwitzSet, ← Equiv.sum_comp (Equiv.addLeft i),
+    ← Equiv.prod_comp (Equiv.addLeft i)]
+  simp [Fin.sum_univ_three, Fin.prod_univ_three, mul_assoc]
+
 /-- The conic equation in cyclic order, with the fixed coordinate substituted. -/
 theorem mem_markoffHurwitzConic_iff_of_apply_eq
     {i : Fin 3} {c k a : R} {x : Fin 3 → R} (hx : x i = a) :
     x ∈ markoffHurwitzConic c k i a ↔
       a ^ 2 + x (i + 1) ^ 2 + x (i + 2) ^ 2 =
         c * a * x (i + 1) * x (i + 2) + k ∧ x ≠ 0 := by
-  rw [mem_markoffHurwitzConic_iff, mem_markoffHurwitzSet, and_iff_left hx,
-    ← Equiv.sum_comp (Equiv.addLeft i), ← Equiv.prod_comp (Equiv.addLeft i)]
-  simp [Fin.sum_univ_three, Fin.prod_univ_three, hx, mul_assoc]
+  rw [mem_markoffHurwitzConic_iff, mem_markoffHurwitzSet_three_iff i, and_iff_left hx, hx]
 
 /-- The rotation about `i` preserves the nonzero conic at every value of coordinate `i`. -/
 @[simp↓] theorem markoffHurwitzRotation_mem_markoffHurwitzConic_iff (c k : R) (i : Fin 3) (a : R)
@@ -303,3 +316,39 @@ theorem markoffHurwitzRotationMatrix_pow_mulVec_eigenvector {a μ : R}
       markoffHurwitzRotationMatrix_mulVec_eigenvector hμ, smul_smul, pow_succ]
 
 end TauCeti
+
+/-! ### Trace triples of pairs in `SL(2, R)` -/
+
+namespace Matrix.SpecialLinearGroup
+
+open TauCeti
+open scoped commutatorElement MatrixGroups
+
+variable {R : Type*} [CommRing R]
+
+/-- **The Fricke identity on the Markoff–Hurwitz surface.** The trace triple
+`(tr A, tr B, tr (A B))` of a pair in `SL(2, R)` lies on the Markoff–Hurwitz surface
+`x² + y² + z² = x y z + k` of coefficient `1` and level `k = tr ⁅A, B⁆ + 2`. -/
+theorem traceTriple_mem_markoffHurwitzSet (A B : SL(2, R)) :
+    ![(A : Matrix (Fin 2) (Fin 2) R).trace, (B : Matrix (Fin 2) (Fin 2) R).trace,
+        ((A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace] ∈
+      markoffHurwitzSet 3 1 (((⁅A, B⁆ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace + 2) := by
+  rw [mem_markoffHurwitzSet, Matrix.SpecialLinearGroup.trace_commutatorElement_fin_two]
+  simp only [Fin.sum_univ_three, Fin.prod_univ_three, cons_val]
+  ring
+
+/-- The rotation `(x, y, z) ↦ (x, z, x z - y)` about the first coordinate sends the trace triple of
+`(A, B)` to the trace triple of `(A, A B)`: it is the trace transformation of the transvection
+`(a, b) ↦ (a, a b)` of the free group on `a, b`. -/
+theorem markoffHurwitzRotation_traceTriple (A B : SL(2, R)) :
+    markoffHurwitzRotation 1 0 ![(A : Matrix (Fin 2) (Fin 2) R).trace,
+        (B : Matrix (Fin 2) (Fin 2) R).trace,
+        ((A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace] =
+      ![(A : Matrix (Fin 2) (Fin 2) R).trace,
+        ((A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace,
+        ((A * (A * B) : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace] := by
+  rw [markoffHurwitzRotation_zero_apply, ← mul_assoc, ← sq,
+    Matrix.SpecialLinearGroup.trace_sq_mul_fin_two]
+  simp
+
+end Matrix.SpecialLinearGroup
