@@ -48,8 +48,10 @@ variable {K : Type*} [Field K] {r : K}
 
 /-- **The trichotomy.** A quadratic algebra `K[X]/(X² - bX - a)` over a field `K` is a product of
 two copies of `K`, a field, or the ring of dual numbers: the polynomial has two distinct roots in
-`K`, none, or a double root. For `b = 0`, the lemmas `nonempty_algEquiv_prod_iff`,
-`isField_iff_not_isSquare` and `nonempty_algEquiv_dualNumber_iff` say which case occurs. -/
+`K`, none, or a double root. For `b = 0` and `2 ≠ 0`, the lemmas `nonempty_algEquiv_prod_iff`,
+`isField_iff_not_isSquare` and `nonempty_algEquiv_dualNumber_iff` say which case occurs. For
+`b = 0` in characteristic two, `isField_iff_not_isSquare` and
+`nonempty_algEquiv_dualNumber_of_isSquare_of_char_two` do. -/
 theorem trichotomy (a b : K) :
     Nonempty (QuadraticAlgebra K a b ≃ₐ[K] K × K) ∨ IsField (QuadraticAlgebra K a b) ∨
       Nonempty (QuadraticAlgebra K a b ≃ₐ[K] K[ε]) := by
@@ -141,8 +143,8 @@ theorem nonempty_quadraticAlgebra_algEquiv_dualNumber_of_even_card
   have : CharP F 2 := ringChar.eq_iff.mp hchar
   exact nonempty_algEquiv_dualNumber_of_isSquare_of_char_two (isSquare_of_char_two hchar r)
 
-/-- Over a finite field of even cardinality, `F[X]/(X² - r)` is never `F × F`: the oddness
-hypothesis of the split case cannot be dropped. -/
+/-- Over a finite field of even cardinality, `F[X]/(X² - r)` is never `F × F`, even when
+`r` is a nonzero square. -/
 theorem isEmpty_quadraticAlgebra_algEquiv_prod_of_even_card
     (heven : Even (Nat.card F)) (r : F) :
     IsEmpty (QuadraticAlgebra F r 0 ≃ₐ[F] F × F) := by
