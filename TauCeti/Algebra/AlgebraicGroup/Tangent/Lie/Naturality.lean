@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # The tangent Lie algebra is natural in the coefficient algebra
@@ -21,6 +22,8 @@ Lie-algebra layer of the natural adjoint action constructed in `Tangent.Naturali
 * `Derivation.mapValue_lie`: postcomposition preserves the tangent bracket.
 * `Derivation.lieMapValue`: change of coefficients as a Lie algebra
   homomorphism.
+* `Derivation.mapValue_ad_pow`: change of coefficients commutes with iterated brackets.
+* `Derivation.toConvLieHom_mapValue`: change of coefficients on convolution elements.
 -/
 
 public section
@@ -113,5 +116,32 @@ theorem lieMapValue_comp {D : Type*} [CommRing D] [Algebra R D]
     ((lieMapValue (A := A) psi).comp (lieMapValue (A := A) phi)).toLinearMap d
   rw [lieMapValue_toLinearMap, LieHom.toLinearMap_comp, lieMapValue_toLinearMap,
     lieMapValue_toLinearMap, mapValue_comp]
+
+/-- Change of coefficients commutes with iterated brackets by a tangent vector. -/
+theorem mapValue_ad_pow (phi : B →ₐ[R] C) (d e : Derivation R A (Bialgebra.CounitAlgebra R A B))
+    (n : ℕ) :
+    mapValue (A := A) phi ((LieAlgebra.ad R _ d ^ n) e) =
+      (LieAlgebra.ad R _ (mapValue (A := A) phi d) ^ n) (mapValue (A := A) phi e) := by
+  have h (x : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+      lieMapValue (A := A) phi x = mapValue (A := A) phi x :=
+    LinearMap.congr_fun (lieMapValue_toLinearMap phi) x
+  simpa only [h] using (lieMapValue phi).map_ad_pow d n e
+
+section ConvolutionElement
+
+open WithConv
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- The convolution element of a tangent vector is natural in the coefficient algebra: change of
+coefficients along `phi` postcomposes it with `phi`. -/
+theorem toConvLieHom_mapValue (phi : B →ₐ[R] C)
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    toConvLieHom (mapValue (A := A) phi d) = phi.convPostcomp (toConvLieHom d) := by
+  refine ofConv_injective (LinearMap.ext fun a ↦ ?_)
+  simp only [ofConv_toConvLieHom_apply, mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map,
+    AlgHom.convPostcomp_apply_ofConv, LinearMap.comp_apply, AlgHom.toLinearMap_apply]
+
+end ConvolutionElement
 
 end Derivation
