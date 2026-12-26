@@ -23,6 +23,8 @@ and supplies normalized two-sided bounds for extracting positive limits.
 
 * `IsPreconnected.exists_eventually_le_mul_of_locally`: comparison of any two points.
 * `IsPreconnected.exists_eventually_forall_le_mul_of_locally`: two-sided compact comparison.
+* `IsPreconnected.exists_forall_le_mul_of_locally`: a single comparison constant for a whole
+  family of functions on a compact subset, from uniform local estimates.
 * `IsPreconnected.exists_eventually_forall_inv_le_div_le_of_locally`: bounds after normalizing
   by the base value.
 -/
@@ -106,6 +108,48 @@ theorem IsPreconnected.exists_eventually_forall_le_mul_of_locally
   exact ⟨C, hC1, hi.mono fun _ hi' x hx ↦ h hC' hi' ⟨x, hx⟩⟩
 
 end MonoidWithZero
+
+/-- **Global comparison from uniform local estimates.** Let `K` be a compact subset of a
+preconnected set `s`, and let `P` be a property of functions `X → R` whose members are nonnegative
+on `K` and satisfy a uniform local two-sided comparison: at each `a ∈ s` there is a neighbourhood
+`V` in `s` and `C > 0` such that `u z ≤ C * u a` and `u a ≤ C * u z` for every `u` with `P u` and
+every `z ∈ V`. Then a single constant compares any two values of every such `u` on `K`. This is
+the global step shared by the Harnack inequalities for harmonic functions on a finite-dimensional
+real inner product space (`IsCompact.harnack_inequality`) and on a Riemann surface
+(`IsCompact.harnack_inequality_riemannSurface`). -/
+theorem IsPreconnected.exists_forall_le_mul_of_locally
+    [MonoidWithZero R] [LinearOrder R] [PosMulStrictMono R] [MulPosMono R]
+    {s K : Set X} {P : (X → R) → Prop}
+    (hs : IsPreconnected s) (hK : IsCompact K) (hKs : K ⊆ s)
+    (hbase : ∀ u, P u → ∀ x ∈ K, 0 ≤ u x)
+    (hloc : ∀ a ∈ s, ∃ V ∈ 𝓝[s] a, ∃ C : R, 0 < C ∧
+      ∀ u, P u → ∀ z ∈ V, u z ≤ C * u a ∧ u a ≤ C * u z) :
+    ∃ C : R, 0 ≤ C ∧ ∀ u, P u → ∀ x ∈ K, ∀ y ∈ K, u x ≤ C * u y := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨p, hp⟩
+  · exact ⟨0, le_rfl, by simp⟩
+  -- A local constant `C > 0` at `p` rules out `1 < 0`: strict monotonicity of left
+  -- multiplication by `C` would give `C = C * 1 < C * 0 = 0`. Hence `0 ≤ 1`.
+  have h01 : (0 : R) ≤ 1 := by
+    by_contra h
+    obtain ⟨_, _, C, hC, -⟩ := hloc p (hKs hp)
+    have hC0 : C < 0 := by
+      simpa only [mul_one, mul_zero] using mul_lt_mul_of_pos_left (not_le.mp h) hC
+    exact (not_lt.mpr hC.le) hC0
+  let F := {u : X → R // P u}
+  have hloc' : ∀ a ∈ s, ∃ V ∈ 𝓝[s] a, ∃ C : R, 0 < C ∧
+      ∀ᶠ u : F in ⊤, ∀ z ∈ V, u.val z ≤ C * u.val a ∧ u.val a ≤ C * u.val z := by
+    intro a ha
+    obtain ⟨V, hV, C, hC, h⟩ := hloc a ha
+    exact ⟨V, hV, C, hC, eventually_top.2 fun u z hz => h u.val u.property z hz⟩
+  obtain ⟨C, hC, h⟩ := hs.exists_eventually_forall_le_mul_of_locally
+    (u := fun u : F => u.val) (l := ⊤) hK hKs (hKs hp)
+    (eventually_top.2 fun u => hbase u.val u.property p hp) hloc'
+  have hC₀ : 0 ≤ C := h01.trans hC
+  refine ⟨C * C, ?_, fun u hu x hx y hy => ?_⟩
+  · exact mul_nonneg hC₀ hC₀
+  have h' := eventually_top.1 h ⟨u, hu⟩
+  rw [mul_assoc]
+  exact (h' x hx).1.trans (mul_le_mul_of_nonneg_left (h' y hy).2 hC₀)
 
 /-- After normalizing by a nonzero value at the base point, local comparisons give a uniform
 upper bound and a positive lower bound on every compact subset. -/

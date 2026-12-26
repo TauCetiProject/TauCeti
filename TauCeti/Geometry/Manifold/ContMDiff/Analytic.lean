@@ -231,11 +231,12 @@ theorem contMDiffOn_omega_iff_analyticOnNhd_of_mem_maximalAtlas {f : M → F}
 
 /-! ### The identity theorem -/
 
-/-- **The identity theorem on analytic manifolds.** On a `C^ω` manifold modelled without boundary
+/-- **The identity theorem in preferred charts.** On a charted space modelled without boundary
 on a locally connected space, two functions with values in a normed space that are `C^ω` at every
-point of a preconnected set `U`, and agree on a neighbourhood of a point of `U`, agree on `U`. -/
+point of a preconnected set `U`, and agree on a neighbourhood of a point of `U`, agree on `U`.
+No smoothness of the atlas is needed: only the preferred-chart regularity of `f` and `g` enters. -/
 theorem eqOn_of_preconnected_of_eventuallyEq_of_contMDiffAt [LocallyConnectedSpace E]
-    [IsManifold I ω M] {f g : M → F} {U : Set M} (hf : ∀ x ∈ U, ContMDiffAt I 𝓘(𝕜, F) ω f x)
+    {f g : M → F} {U : Set M} (hf : ∀ x ∈ U, ContMDiffAt I 𝓘(𝕜, F) ω f x)
     (hg : ∀ x ∈ U, ContMDiffAt I 𝓘(𝕜, F) ω g x) (hU : IsPreconnected U) {x₀ : M} (h₀ : x₀ ∈ U)
     (hfg : f =ᶠ[𝓝 x₀] g) : EqOn f g U := by
   -- The set of points near which `f` and `g` agree is open; we show that it contains its limit
@@ -246,25 +247,20 @@ theorem eqOn_of_preconnected_of_eventuallyEq_of_contMDiffAt [LocallyConnectedSpa
       hx).self_of_nhds
   rintro y ⟨hyS, hyU⟩
   set c := extChartAt I y
-  -- `f` and `g` are `C^ω` on an open neighbourhood `O` of `U`.
-  set O := {x | ContMDiffAt I 𝓘(𝕜, F) ω f x} ∩ {x | ContMDiffAt I 𝓘(𝕜, F) ω g x}
-  have hO : IsOpen O := (isOpen_setOfPred_contMDiffAt (by simp)).inter
-    (isOpen_setOfPred_contMDiffAt (by simp))
-  have hcy : c.symm ⁻¹' O ∩ c.target ∈ 𝓝 (c y) :=
-    inter_mem (extChartAt_preimage_mem_nhds (hO.mem_nhds ⟨hf y hyU, hg y hyU⟩))
-      (extChartAt_target_mem_nhds y)
-  -- A connected open neighbourhood `W` of `c y` on which both coordinate expressions are analytic.
+  -- Near `c y`, the coordinate expressions of `f` and `g` in the chart `c` are `C^ω`, hence
+  -- analytic, on a connected open neighbourhood `W`.
+  have hfy : ContDiffAt 𝕜 ω (f ∘ c.symm) (c y) :=
+    contMDiffAt_iff_contDiffAt_comp_extChartAt_symm.1 (hf y hyU)
+  have hgy : ContDiffAt 𝕜 ω (g ∘ c.symm) (c y) :=
+    contMDiffAt_iff_contDiffAt_comp_extChartAt_symm.1 (hg y hyU)
+  have hcy : {w | ContDiffAt 𝕜 ω (f ∘ c.symm) w} ∩ {w | ContDiffAt 𝕜 ω (g ∘ c.symm) w} ∈
+      𝓝 (c y) := by
+    filter_upwards [hfy.eventually (by simp), hgy.eventually (by simp)] with w hfw hgw
+    exact ⟨hfw, hgw⟩
   obtain ⟨W, ⟨hWo, hcW, hWc⟩, hWO⟩ :=
     (LocallyConnectedSpace.open_connected_basis (c y)).mem_iff.1 hcy
-  have han {h : M → F} (hh : ∀ w ∈ W, ContMDiffAt I 𝓘(𝕜, F) ω h (c.symm w)) :
-      AnalyticOnNhd 𝕜 (h ∘ c.symm) W := fun w hw ↦ by
-    have hw' : c.symm w ∈ (chartAt H y).source := by
-      rw [← extChartAt_source I]; exact c.map_target (hWO hw).2
-    have h₁ : AnalyticAt 𝕜 (h ∘ c.symm) (c (c.symm w)) :=
-      (hh w hw).analyticAt_comp_extend_symm (chart_mem_maximalAtlas y) hw'
-    rwa [c.right_inv (hWO hw).2] at h₁
-  have hF := han fun w hw ↦ (hWO hw).1.1
-  have hG := han fun w hw ↦ (hWO hw).1.2
+  have hF : AnalyticOnNhd 𝕜 (f ∘ c.symm) W := fun w hw => (hWO hw).1.analyticAt
+  have hG : AnalyticOnNhd 𝕜 (g ∘ c.symm) W := fun w hw => (hWO hw).2.analyticAt
   -- Some point `z ∈ S` has its coordinate in `W`; the coordinate expressions agree near `c z`.
   have hyW : c.source ∩ c ⁻¹' W ∈ 𝓝 y :=
     inter_mem (extChartAt_source_mem_nhds y) ((continuousAt_extChartAt y).preimage_mem_nhds

@@ -85,6 +85,9 @@ constant.
   sense.
 * `TauCeti.ESubharmonicOn.subharmonicOn`: on an open set, a continuous real-valued function that is
   subharmonic in this sense is a `TauCeti.SubharmonicOn` function.
+* `TauCeti.subharmonicOn_iff_continuousOn_and_forall_le_of_le_sphere`: the comparison
+  characterization of subharmonic functions on an open subset of a nontrivial finite-dimensional
+  real inner product space.
 * `TauCeti.eSubharmonicOn_coe_iff`: the two notions agree for continuous real-valued functions on
   open sets.
 * `TauCeti.eqOn_sphere_of_mul_le_erealIntegral_toSphere`: the equality case of the
@@ -480,6 +483,45 @@ theorem eSubharmonicOn_iff_frequently_mul_le_erealIntegral_toSphere (hU : IsOpen
       (hu.eventually_mul_le_erealIntegral_toSphere (hU.mem_nhds hx)).frequently⟩,
     fun ⟨hu, htop, hmean⟩ ↦ hu.eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere htop
       fun x hx ↦ hmean x (interior_subset hx)⟩
+
+/-- **Comparison characterization of subharmonic functions.** A continuous function `u` on an
+open subset `U` of a nontrivial finite-dimensional real inner product space is subharmonic on `U`
+exactly when, for every closed ball contained in `U`, it lies below every function harmonic on the
+open ball and continuous on the closed ball that dominates it on the boundary sphere. -/
+theorem subharmonicOn_iff_continuousOn_and_forall_le_of_le_sphere [Nontrivial E] {u : E → ℝ}
+    {U : Set E} (hU : IsOpen U) :
+    SubharmonicOn u U ↔ ContinuousOn u U ∧
+      ∀ x ∈ U, ∀ r > 0, closedBall x r ⊆ U → ∀ h : E → ℝ,
+        InnerProductSpace.HarmonicOnNhd h (ball x r) → ContinuousOn h (closedBall x r) →
+        (∀ y ∈ sphere x r, u y ≤ h y) → ∀ y ∈ closedBall x r, u y ≤ h y := by
+  constructor
+  · intro hu
+    refine ⟨hu.continuousOn, fun x _ r _ hrU h hh hhc hle y hy => ?_⟩
+    exact (hu.mono (Metric.ball_subset_closedBall.trans hrU)).le_of_le_sphere
+      (hu.continuousOn.mono hrU) hh hhc hle y hy
+  · rintro ⟨hcont, hcomp⟩
+    -- The comparison inequality on every sphere is the sphere sub-mean-value inequality.
+    refine ESubharmonicOn.subharmonicOn ?_ hcont hU
+    refine ⟨(continuous_coe_real_ereal.comp_continuousOn hcont).upperSemicontinuousOn,
+      fun _ _ => EReal.coe_ne_top _, fun x r hr hrU => ?_⟩
+    have hx : x ∈ U := hrU (mem_closedBall_self hr.le)
+    have hsphere : ∀ h : E → ℝ, InnerProductSpace.HarmonicOnNhd h (ball x r) →
+        ContinuousOn h (closedBall x r) → (∀ y ∈ sphere x r, (u y : EReal) ≤ h y) →
+        (((volume : Measure E).toSphere.real univ * u x : ℝ) : EReal) ≤
+          (((volume : Measure E).toSphere.real univ * h x : ℝ) : EReal) := by
+      intro h hh hhc hle
+      have hux : u x ≤ h x :=
+        (hcomp x hx r hr hrU h hh hhc fun y hy => EReal.coe_le_coe_iff.1 (hle y hy))
+          x (mem_closedBall_self hr.le)
+      exact EReal.coe_le_coe_iff.2 (mul_le_mul_of_nonneg_left hux measureReal_nonneg)
+    have h := le_erealIntegral_toSphere_of_forall_harmonicOnNhd
+      (u := fun y : E => (u y : EReal))
+      (a := (((volume : Measure E).toSphere.real univ * u x : ℝ) : EReal)) hr
+      ((continuous_coe_real_ereal.comp_continuousOn hcont).upperSemicontinuousOn.mono
+        (sphere_subset_closedBall.trans hrU))
+      (fun _ _ => EReal.coe_ne_top _) hsphere
+    rw [EReal.coe_mul] at h
+    exact h
 
 section MeanValue
 

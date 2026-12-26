@@ -19,6 +19,7 @@ public import Mathlib.Topology.DiscreteSubset
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 public import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Geometry.Manifold.ContMDiff.Groupoid
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
@@ -46,6 +47,8 @@ holomorphic, and that a homeomorphism from an open subset of a complex curve ont
 
 * `TauCeti.analyticAt_symm_trans`: on a complex curve, the transition between two charts of the
   maximal atlas is analytic at the coordinates of every point of both chart sources.
+* `TauCeti.analyticOnNhd_comp_symm_of_mem_contDiffGroupoid`: a transition between two charts of a
+  complex curve that belongs to the groupoid of complex `C^1` charts is analytic on its source.
 * `TauCeti.exists_pos_eventually_norm_sub_le_of_mem_maximalAtlas`: near a point in two chart
   sources, the displacement in one chart is bounded by a constant times that in the other.
 * `TauCeti.hasDerivAt_symm_trans`: such a transition has a complex derivative on its domain.
@@ -124,6 +127,17 @@ theorem analyticAt_symm_trans (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X)
     AnalyticAt ℂ (e' ∘ e.symm) (e x) :=
   (differentiableOn_symm_trans he he').analyticAt <|
     (e.symm ≫ₕ e').open_source.mem_nhds (e.toPartialEquiv.mem_symm_trans_source hx hx')
+
+omit [ChartedSpace ℂ X] in
+/-- A transition `e' ∘ e⁻¹` between two charts of a complex curve that belongs to the groupoid of
+complex `C^1` charts is analytic on its source. -/
+theorem analyticOnNhd_comp_symm_of_mem_contDiffGroupoid {e e' : OpenPartialHomeomorph X ℂ}
+    (hG : e.symm ≫ₕ e' ∈ contDiffGroupoid 1 𝓘(ℂ)) :
+    AnalyticOnNhd ℂ (e' ∘ e.symm) (e.symm ≫ₕ e').source := by
+  have hcd : ContDiffOn ℂ 1 (e' ∘ e.symm) (e.symm ≫ₕ e').source := by
+    simpa only [OpenPartialHomeomorph.coe_trans] using
+      (TauCeti.mem_contDiffGroupoid_iff_contDiffOn.1 hG).1
+  exact (hcd.differentiableOn one_ne_zero).analyticOnNhd (e.symm ≫ₕ e').open_source
 
 /-- Near a point `x` in two holomorphic charts, the norm of the displacement from `x` in one
 chart is bounded by a positive constant times the norm of the displacement in the other. -/

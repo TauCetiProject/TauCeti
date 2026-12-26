@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.LogNorm
 public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Basic
 public import TauCeti.Analysis.PDE.Perron.Basic
+import TauCeti.Analysis.Complex.Inner
+import TauCeti.Analysis.InnerProductSpace.HalfSpace
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Linear
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -38,10 +41,23 @@ A ball `ball c r` satisfies the exterior sphere condition at each `ξ ∈ sphere
 `y = Equiv.pointReflection ξ c = 2 ξ - c`, the reflection of the centre through `ξ`: see
 `TauCeti.dist_lt_dist_pointReflection` in `TauCeti.Analysis.Convex.PointReflection`.
 
+The supporting-hyperplane function `x ↦ R ^ 2 - ⟪q - c, x - c⟫_ℝ` is a barrier on any ball
+`ball c R` in a finite-dimensional real inner product space at a boundary point `q`
+(`TauCeti.isBarrier_sq_sub_inner_sub`). In the plane, specializing to `E = ℂ` and rescaling gives
+the tangent-disc barrier `z ↦ z.im` at the origin on the disc `ball (r * I) r`
+(`TauCeti.isBarrier_im_ball_ofReal_mul_I`).
+The strict inequality it rests on is `TauCeti.inner_sub_lt_sq_of_mem_closedBall_of_ne` in
+`TauCeti.Analysis.InnerProductSpace.HalfSpace`: a point `x` of `closedBall c R` other than
+`q ∈ sphere c R` satisfies `⟪q - c, x - c⟫_ℝ < R ^ 2`.
+
 ## Main declarations
 
 * `TauCeti.IsBarrier`: a barrier at a point relative to `Ω`.
 * `TauCeti.IsBarrier.mono`: a barrier relative to `Ω` is a barrier relative to every subset.
+* `TauCeti.IsBarrier.const_mul`: a positive multiple of a barrier is a barrier.
+* `TauCeti.IsBarrier.eventually_forall_le`: the local upper barrier criterion, uniformly for a
+  family of subharmonic functions.
+* `TauCeti.IsBarrier.eventually_le`: the local upper barrier criterion.
 * `TauCeti.isBarrier_ite_of_notMem_closure`: a point outside `closure Ω` admits a barrier.
 * `TauCeti.tendsto_perronSolution_of_isBarrier`: at a point with a barrier where the boundary
   data is continuous, the Perron solution tends to the boundary value.
@@ -52,6 +68,10 @@ A ball `ball c r` satisfies the exterior sphere condition at each `ξ ∈ sphere
   solution of continuous boundary data is continuous on `closure Ω`.
 * `TauCeti.exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier`: **the Dirichlet problem**
   is solvable when every boundary point admits a barrier.
+* `TauCeti.isBarrier_sq_sub_inner_sub`: the supporting-hyperplane barrier on an arbitrary ball in
+  a finite-dimensional real inner product space.
+* `TauCeti.isBarrier_im_ball_ofReal_mul_I`: the tangent-disc barrier `z ↦ z.im` at the origin on
+  the disc `ball (r * I) r`.
 * `TauCeti.isBarrier_newtonianKernel_sub`: the exterior sphere barrier in `ℝⁿ`, `n ≠ 2`.
 * `TauCeti.isBarrier_log_norm_sub`: the logarithmic exterior sphere barrier in two dimensions.
 * `TauCeti.exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier_of_exterior_sphere`: the
@@ -93,6 +113,25 @@ structure IsBarrier (Ω : Set E) (ξ : E) (w : E → ℝ) : Prop where
 theorem IsBarrier.mono {Ω' : Set E} (hw : IsBarrier Ω ξ w) (h : Ω' ⊆ Ω) : IsBarrier Ω' ξ w :=
   ⟨hw.subharmonicOn_neg.mono h, hw.continuousOn.mono (closure_mono h), hw.apply_self,
     fun x hx ↦ hw.pos x (closure_mono h hx)⟩
+
+/-- Multiplying a barrier by a positive constant is a barrier. -/
+theorem IsBarrier.const_mul {k : ℝ} (hk : 0 < k) (hw : IsBarrier Ω ξ w) :
+    IsBarrier Ω ξ (fun x ↦ k * w x) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · have h := hw.subharmonicOn_neg.const_smul hk.le
+    have hfun : -(fun x : E ↦ k * w x) = k • (-w) := by
+      funext x
+      simp only [Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
+      ring
+    rwa [hfun]
+  · have h := hw.continuousOn.const_smul k
+    have hfun : (fun x : E ↦ k * w x) = k • w := by
+      funext x
+      simp [smul_eq_mul]
+    rwa [hfun]
+  · simp [hw.apply_self]
+  · intro x hx hxp
+    exact mul_pos hk (hw.pos x hx hxp)
 
 open scoped Classical in
 /-- **A point away from `closure Ω` admits a barrier.** At a point outside `closure Ω`, the
@@ -203,6 +242,69 @@ theorem tendsto_perronSolution_of_isBarrier (hΩ : IsOpen Ω) (hb : Bornology.Is
   rw [Real.dist_eq]
   linarith [hk x hx]
 
+/-- **Uniform local upper barrier criterion.** If `b` is a barrier at `p`, every member of a family
+`F` is subharmonic on the bounded open set `D`, continuous on `closure D`, bounded above by the
+same `M` on `frontier D`, and bounded by `g` on `frontier D`, and `g` is continuous at `p` along
+`frontier D`,
+then for every `ε > 0`, near `p` all members of `F` are bounded by `g p + ε` along `closure D`. -/
+theorem IsBarrier.eventually_forall_le {D : Set E} {p : E} {b : E → ℝ} (hb : IsBarrier D p b)
+    (hD : IsOpen D) (hD_bdd : Bornology.IsBounded D) {F : Set (E → ℝ)} {g : E → ℝ} {M : ℝ}
+    (hsub : ∀ v ∈ F, TauCeti.SubharmonicOn v D)
+    (hcont : ∀ v ∈ F, ContinuousOn v (closure D))
+    (hM : ∀ v ∈ F, ∀ x ∈ frontier D, v x ≤ M)
+    (hle : ∀ v ∈ F, ∀ x ∈ frontier D, v x ≤ g x)
+    (hg : ContinuousWithinAt g (frontier D) p) :
+    ∀ ε > 0, ∀ᶠ x in 𝓝[closure D] p, ∀ v ∈ F, v x ≤ g p + ε := by
+  intro ε hε
+  -- Truncate the boundary data: `g'` keeps the value at `p` and dominates every member of `F`.
+  let g' : E → ℝ := fun x ↦ max (g p) (min M (g x))
+  have hg'p : g' p = g p := by
+    simp only [g']
+    rw [max_eq_left (min_le_right M (g p))]
+  have hg'cont : ContinuousWithinAt g' (frontier D) p := by
+    exact continuousWithinAt_const.max (continuousWithinAt_const.min hg)
+  have hg'bdd : Bornology.IsBounded (g' '' frontier D) := by
+    refine (Metric.isBounded_Icc (g p) (max (g p) M)).subset ?_
+    rintro y ⟨x, _, rfl⟩
+    simp only [g']
+    exact mem_Icc.mpr ⟨le_max_left _ _, max_le (le_max_left _ _)
+      ((min_le_left _ _).trans (le_max_right _ _))⟩
+  -- Every member of the family belongs to the Perron family of the truncated data.
+  have hmem : ∀ v ∈ F, v ∈ perronFamily D g' := fun v hv ↦
+    mem_perronFamily.2 ⟨hsub v hv, hcont v hv, fun x hx ↦
+      (le_min (hM v hv x hx) (hle v hv x hx)).trans (le_max_right _ _)⟩
+  -- The Perron solution tends to `g' p = g p` at `p`.
+  have htend : Tendsto (perronSolution D g') (𝓝[closure D] p) (𝓝 (g p)) := by
+    simpa only [hg'p] using tendsto_perronSolution_of_isBarrier hD hD_bdd hg'bdd hb hg'cont
+  have hev : ∀ᶠ x in 𝓝[closure D] p, perronSolution D g' x < g p + ε :=
+    htend.eventually (Iio_mem_nhds (by linarith : g p < g p + ε))
+  filter_upwards [hev, self_mem_nhdsWithin] with x hx hxcl
+  intro v hv
+  exact (le_perronSolution hD hD_bdd hg'bdd.bddAbove (hmem v hv) hxcl).trans hx.le
+
+/-- **Local upper barrier criterion.** Let `D` be a bounded open set and `b` a barrier at `p` on
+`D`. Let `u` be subharmonic on `D`, continuous on `closure D`, and bounded by the boundary data `g`
+on `frontier D`. If `g` is continuous at `p` along `frontier D`, then `u` approaches at most
+`g p` at `p` along `closure D`. -/
+theorem IsBarrier.eventually_le {D : Set E} {p : E} {b : E → ℝ} (hb : IsBarrier D p b)
+    (hD : IsOpen D) (hD_bdd : Bornology.IsBounded D) {u g : E → ℝ}
+    (hu : TauCeti.SubharmonicOn u D) (huc : ContinuousOn u (closure D))
+    (hle : ∀ x ∈ frontier D, u x ≤ g x) (hg : ContinuousWithinAt g (frontier D) p) :
+    ∀ ε > 0, ∀ᶠ x in 𝓝[closure D] p, u x ≤ g p + ε := by
+  intro ε hε
+  -- The compact set `closure D` carries a uniform upper bound for `u`, hence so does `frontier D`.
+  obtain ⟨M, hM⟩ := hD_bdd.isCompact_closure.bddAbove_image huc
+  have hM' : ∀ x ∈ frontier D, u x ≤ M := fun x hx ↦
+    hM ⟨x, frontier_subset_closure hx, rfl⟩
+  have h := hb.eventually_forall_le (F := {u}) hD hD_bdd
+    (by rintro _ rfl; exact hu)
+    (by rintro _ rfl; exact huc)
+    (by rintro _ rfl; exact hM')
+    (by rintro _ rfl; exact hle)
+    hg ε hε
+  filter_upwards [h] with x hx
+  exact hx u rfl
+
 /-- At a point `ξ ∈ closure Ω` admitting a barrier, where the boundary data `g` (bounded on
 `frontier Ω`) is continuous along `frontier Ω`, the Perron solution equals `g ξ`. -/
 theorem perronSolution_eq_of_isBarrier (hΩ : IsOpen Ω) (hb : Bornology.IsBounded Ω)
@@ -262,6 +364,66 @@ theorem exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier (hΩ : IsOpen Ω
   refine ⟨perronSolution Ω g, harmonicOnNhd_perronSolution hΩ hb hgb.bddAbove
     (perronFamily_nonempty hgb.bddBelow), continuousOn_perronSolution hΩ hb hreg hg,
     eqOn_frontier_perronSolution hΩ hb hreg hg⟩
+
+/-! ### The supporting-hyperplane barrier of a ball -/
+
+/-- The supporting affine function `x ↦ R ^ 2 - ⟪q - c, x - c⟫_ℝ` is harmonic on `ball c R`. -/
+private lemma harmonicOnNhd_sq_sub_inner_sub {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    {c q : E} {R : ℝ} :
+    InnerProductSpace.HarmonicOnNhd
+      (fun x : E => R ^ 2 - ⟪q - c, x - c⟫_ℝ) (Metric.ball c R) := by
+  have hsub : InnerProductSpace.HarmonicOnNhd (fun x : E => ⟪q - c, x - c⟫_ℝ)
+      (Metric.ball c R) :=
+    fun x _ => harmonicAt_comp_sub_right_iff.2 <| by
+      simpa only [coe_innerSL_apply] using (innerSL ℝ (q - c)).harmonicAt (x - c)
+  have hfun : (fun x : E => R ^ 2 - ⟪q - c, x - c⟫_ℝ) =
+      (fun _ : E => R ^ 2) - fun x : E => ⟪q - c, x - c⟫_ℝ :=
+    (Pi.sub_def (f := fun _ : E => R ^ 2)
+      (g := fun x : E => ⟪q - c, x - c⟫_ℝ)).symm
+  rw [hfun]
+  exact (harmonicOnNhd_const (R ^ 2)).sub hsub
+
+/-- The supporting-hyperplane barrier is continuous on the closed ball. -/
+private lemma continuousOn_sq_sub_inner_sub {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E]
+    {c q : E} {R : ℝ} :
+    ContinuousOn (fun x : E => R ^ 2 - ⟪q - c, x - c⟫_ℝ) (closure (Metric.ball c R)) :=
+  (continuous_const.sub (continuous_const.inner (continuous_id.sub continuous_const))).continuousOn
+
+/-- **Concrete barrier on an arbitrary ball.** For `q` on the boundary sphere of `ball c R`, that
+is, `‖q - c‖ = R`, the function `x ↦ R ^ 2 - ⟪q - c, x - c⟫_ℝ` is a barrier at `q` on `ball c R`.
+The hypothesis `‖q - c‖ = R` already forces `0 ≤ R`. -/
+theorem isBarrier_sq_sub_inner_sub {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {c q : E} {R : ℝ} (hq : ‖q - c‖ = R) :
+    IsBarrier (Metric.ball c R) q (fun x => R ^ 2 - ⟪q - c, x - c⟫_ℝ) := by
+  refine ⟨(harmonicOnNhd_sq_sub_inner_sub (c := c) (q := q) (R := R)).neg.subharmonicOn,
+    continuousOn_sq_sub_inner_sub, by rw [real_inner_self_eq_norm_sq, hq]; ring, ?_⟩
+  exact fun x hx hxq => sub_pos.2
+    (inner_sub_lt_sq_of_mem_closedBall_of_ne hq (Metric.closure_ball_subset_closedBall hx) hxq)
+
+/-- **Concrete tangent-disc barrier.** For `r > 0`, the disc of radius `r` tangent to the real
+axis at `0` and centred at `r * I` has `z ↦ z.im` as a barrier at `0`. -/
+theorem isBarrier_im_ball_ofReal_mul_I {r : ℝ} (hr : 0 < r) :
+    IsBarrier (Metric.ball ((r : ℂ) * Complex.I) r) 0 (fun z => z.im) := by
+  have hq : ‖(0 : ℂ) - (r : ℂ) * Complex.I‖ = r := by
+    rw [zero_sub, norm_neg]
+    simp [Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr]
+  have hfun : (fun z : ℂ => r ^ 2 - ⟪(0 : ℂ) - (r : ℂ) * Complex.I,
+      z - (r : ℂ) * Complex.I⟫_ℝ) = fun z : ℂ => r * z.im := by
+    funext z
+    simp only [zero_sub, inner_neg_left, ← Complex.real_smul, real_inner_smul_left,
+      Complex.real_inner_I_left, Complex.sub_im, Complex.smul_im, Complex.I_im]
+    ring
+  have hbase : IsBarrier (Metric.ball ((r : ℂ) * Complex.I) r) 0 (fun z : ℂ => r * z.im) := by
+    simpa only [hfun] using
+      isBarrier_sq_sub_inner_sub (E := ℂ) (c := (r : ℂ) * Complex.I) (q := 0) hq
+  have hscaled := IsBarrier.const_mul (inv_pos.2 hr) hbase
+  have hfun2 : (fun z : ℂ => r⁻¹ * (r * z.im)) = fun z => z.im := by
+    funext z
+    exact inv_mul_cancel_left₀ hr.ne' z.im
+  simpa only [hfun2] using hscaled
 
 /-! ### The exterior sphere condition -/
 
