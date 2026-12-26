@@ -507,10 +507,8 @@ theorem isoBaseChange_inv_comp {X Y : EllObj B} (g : X ⟶ Y) :
     (isoBaseChange g).inv ≫ g = Y.baseChangeFunctorHom (Over.mk g.base) := by
   rw [Iso.inv_comp_eq, isoBaseChange_hom_comp]
 
-/-- **Fibre products in `Ell/B`.** Two arrows `f : X ⟶ Z` and `g : Y ⟶ Z` of `Ell/B` complete to a
-commutative square of `Ell/B` whose square of total spaces is cartesian. Its corner is the base
-change of `Z` to the fibre product of the bases of `X` and `Y`. For `f = g` this is the kernel pair
-of `f`. -/
+/-- **Squares in `Ell/B` with cartesian total spaces.** Two arrows `f : X ⟶ Z` and `g : Y ⟶ Z` of
+`Ell/B` complete to a commutative square of `Ell/B` whose square of total spaces is cartesian. -/
 theorem exists_isPullback_total {X Y Z : EllObj B} (f : X ⟶ Z) (g : Y ⟶ Z) :
     ∃ (W : EllObj B) (p : W ⟶ X) (q : W ⟶ Y),
       p ≫ f = q ≫ g ∧ IsPullback p.total q.total f.total g.total := by

@@ -59,7 +59,7 @@ theorem gammaZero_ext_of_forall_exists_flat {X : EllObj B} {a b : (gammaZero B N
     rw [← gammaZeroEquiv_map, hab, gammaZeroEquiv_map]⟩
 
 /-- For an object `(E/S)` of `Ell/B`, the presheaf `T ↦ [Γ₀(N)](E_T/T)` on schemes over `S` is
-separated for the fpqc topology, and hence for every coarser one. -/
+separated for the fpqc topology. -/
 theorem isSeparated_fibre_gammaZero (X : EllObj B) :
     Presieve.IsSeparated (Scheme.fpqcTopology.over X.base) ((gammaZero B N).fibre X) := by
   refine fun T R hR x a b ha hb ↦ gammaZero_ext_of_forall_exists_flat

@@ -62,10 +62,8 @@ theorem IsCyclicSubgroup.exists_generator_of_isAlgClosed (h : E.IsCyclicSubgroup
 
 /-- **The number of cyclic subgroups of order `N` over an algebraically closed field.** An elliptic
 curve over an algebraically closed field `K` in which `N` is invertible has
-`ψ(N) = N ∏_{p ∣ N} (1 + p⁻¹)` cyclic subgroups of order `N`. A subgroup and a unit of `ℤ/Nℤ`
-determine a point of exact order `N`, the multiple of a chosen generator by the unit, and every
-point of exact order `N` arises once. The count over a separably closed field,
-`EllipticCurveGeom.natCard_isCyclicSubgroup`, is deduced from this one. -/
+`ψ(N) = N ∏_{p ∣ N} (1 + p⁻¹)` cyclic subgroups of order `N`. See
+`EllipticCurveGeom.natCard_isCyclicSubgroup` for separably closed fields. -/
 theorem natCard_isCyclicSubgroup_of_isAlgClosed (E : EllipticCurveGeom (Spec (.of K)))
     (hN : (N : K) ≠ 0) :
     (Nat.card {I : E.carrier.IdealSheafData // E.IsCyclicSubgroup I N} : ℤ) =

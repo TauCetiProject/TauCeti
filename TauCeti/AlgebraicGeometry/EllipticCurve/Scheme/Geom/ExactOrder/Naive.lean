@@ -157,7 +157,7 @@ theorem IsOfExactOrder.isFiberwiseInjective [NeZero N]
 /-- **Generators of the same subgroup are locally unit multiples of each other.** Let `N` be
 invertible in every residue field of `S`, let `P` have exact order `N`, and let `Q` generate the
 same subgroup, `[Q] + ⋯ + [NQ] = [P] + ⋯ + [NP]`. Then every point of `S` has an open neighbourhood
-on which `Q = aP` for a unit `a` of `ℤ/Nℤ`. The unit depends on the neighbourhood if `S` is
+on which `Q = aP` for a unit `a` of `ℤ/Nℤ`. The unit may depend on the neighbourhood if `S` is
 disconnected. Where `N` is not invertible this can fail over a nonreduced base, although it holds
 over every field (`IsOfExactOrder.multiplesDivisor_eq_iff`). -/
 theorem IsOfExactOrder.exists_opens_ι_comp_eq_zpow
