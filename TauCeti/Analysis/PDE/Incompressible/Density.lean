@@ -156,7 +156,7 @@ theorem HasWeakFDerivOn.exists_mem_solenoidalSubmodule_eLpNorm_sub_le (hp1 : 1 <
         (hρc.convolutionExists_left _ ρ.continuous_normed hul), add_comm, sub_add_sub_cancel]
     rw [h]
     exact (eLpNorm_add_le Fact.out).trans <| add_le_add hn <|
-      (eLpNorm_normed_convolution_le ρ _).trans (hψu.trans (min_le_left _ _))
+      (ρ.eLpNorm_normed_convolution_le _).trans (hψu.trans (min_le_left _ _))
   · have h : fderiv ℝ (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] ψ) - U =
         (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] U - U) +
           fderiv ℝ (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] (⇑ψ - u)) := by

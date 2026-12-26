@@ -148,7 +148,7 @@ theorem HasWeakFDerivOn.eLpNorm_fderiv_normed_convolution_ball_le (h : HasWeakFD
         eLpNorm_congr_ae ((ae_restrict_mem measurableSet_ball).mono fun y hy ↦
           h.fderiv_normed_convolution φ (hφ y hy))
     _ ≤ eLpNorm Du p (μ.restrict (thickening (r - t) (ball x t))) :=
-        eLpNorm_normed_convolution_restrict_le φ hr Du
+        φ.eLpNorm_normed_convolution_restrict_le hr Du
     _ ≤ eLpNorm Du p (μ.restrict (ball x r)) := by
         refine eLpNorm_mono_measure _ (Measure.restrict_mono ?_ le_rfl)
         exact (Metric.thickening_ball _ _ _).trans (ball_subset_ball (by linarith))

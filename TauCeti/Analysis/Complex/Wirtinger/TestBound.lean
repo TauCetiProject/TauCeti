@@ -102,9 +102,9 @@ private theorem eLpNorm_fderiv_indicator_convolution_le [Fact (1 ≤ p)]
     _ ≤ C * (eLpNorm f₀ p volume + eLpNorm u₀ p volume) := by
       gcongr
       · exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans
-          (eLpNorm_normed_convolution_le ρ f₀)
+          (ρ.eLpNorm_normed_convolution_le f₀)
       · exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans
-          (eLpNorm_normed_convolution_le ρ u₀)
+          (ρ.eLpNorm_normed_convolution_le u₀)
     _ = _ := by
       rw [eLpNorm_indicator_eq_eLpNorm_restrict U.isOpen.measurableSet.nullMeasurableSet,
         eLpNorm_indicator_eq_eLpNorm_restrict U.isOpen.measurableSet.nullMeasurableSet]
@@ -221,9 +221,12 @@ private theorem integral_conjWirtingerDeriv_eq_of_le {U W : Opens ℂ} (hWU : W 
         -(2 : ℝ) • (∫ z, (ψ : ℂ → ℝ) z • f z) := by
   simpa only [TestFunction.coe_monoCLM_of_le le_rfl hWU] using h (TestFunction.monoCLM ℝ ψ)
 
-/-- On any outer domain, the solution remainder may be measured in any larger `Lʳ` exponent.
-Exponent embedding is used only on a relatively compact neighborhood of the compact set; the source
-is still measured in `Lᵖ`. Neither seminorm is assumed to be finite. -/
+/-- For `1 < p < ∞` and `p ≤ r ≤ ∞`, a distributional solution of `barpartial u = f` on an open set
+`U` has weak directional derivative test bounds on a relatively compact neighbourhood `V` of a
+compact `K ⊆ U`: the pairing of `u` with a directional derivative of a test function on `V` is
+bounded by a constant times `‖f‖_{Lᵖ(U)} + ‖u‖_{Lʳ(U)}`, the norm of the direction and the
+conjugate `Lᵠ` norm of the test function. `U` may be unbounded, and neither seminorm is assumed
+finite. -/
 theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_eq_of_le
     (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) {r : ℝ≥0∞} (hpr : p ≤ r)
     {U : Opens ℂ} {K : Set ℂ}
