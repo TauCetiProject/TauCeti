@@ -262,9 +262,10 @@ the identity at every tangent vector. This is the simp-normal form of
 `mfderiv_riemannianExp_apply_model_space`. -/
 @[simp]
 theorem fderiv_riemannianExp_apply_model_space (p : F) (v w : TangentSpace 𝓘(ℝ, F) p) :
-    fderiv ℝ (riemannianExp 𝓘(ℝ, F) F p) v w = NormedSpace.fromTangentSpace p w := by
-  rw [← mfderiv_eq_fderiv]
-  exact mfderiv_riemannianExp_apply_model_space p v w
+    fderiv ℝ (riemannianExp 𝓘(ℝ, F) F p) v w = NormedSpace.fromTangentSpace p w :=
+  -- The identifications of tangent spaces of `F` in `mfderiv_eq_fderiv` are the identity of `F`.
+  (DFunLike.congr_fun (mfderiv_eq_fderiv (f := riemannianExp 𝓘(ℝ, F) F p) (x := v)) w).symm.trans
+    (mfderiv_riemannianExp_apply_model_space p v w)
 
 /-- **The Gauss lemma in an inner-product space.** The differential of the exponential map of a
 finite-dimensional inner-product space at every tangent vector `v` preserves inner products. Taking

@@ -48,6 +48,8 @@ open scoped ContDiff Manifold
 
 namespace CovariantDerivative
 
+open TauCeti TauCeti.Manifold
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {cov : _root_.CovariantDerivative 𝓘(ℝ, E) E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x)}
 
