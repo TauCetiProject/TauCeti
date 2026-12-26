@@ -75,6 +75,33 @@ variable {f : M → ℝ} {c : ℝ} (hsol : SatisfiesGradientRicciSolitonEquation
 
 include hsol
 
+/-- The soliton equation expresses the covariant derivative of the gradient as the
+soliton constant times the metric minus the Ricci tensor. -/
+theorem inner_covariantDerivative_mgradient (x : M) (u v : TangentSpace I x) :
+    inner ℝ (∇ (mgradient I f) x u) v = c * inner ℝ u v - ∇.ricciTensor x u v := by
+  rw [← I.hessian_eq_inner_leviCivitaConnection_mgradient]
+  linarith only [(satisfiesGradientRicciSolitonEquation_iff.mp hsol) x u v]
+
+/-- Contracting the soliton equation with Ricci gives `Ric(v, ∇_u grad f) = c Ric(u,v) - Ric²(u,v)`,
+where the square is expanded in an orthonormal basis. -/
+theorem ricciTensor_covariantDerivative_mgradient
+    (x : M) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x))
+    (u v : TangentSpace I x) :
+    ∇.ricciTensor x v (∇ (mgradient I f) x u) =
+      c * ∇.ricciTensor x u v - ∑ i, ∇.ricciTensor x u (b i) * ∇.ricciTensor x (b i) v := by
+  have hr (w z : TangentSpace I x) := (isMetricCompatible_leviCivitaConnection I)
+    |>.ricciTensor_comm (cov := ∇) (torsion_leviCivitaConnection_eq_zero I) x w z
+  have hrank : (∑ j, inner ℝ (b j) u * ∇.ricciTensor x (b j) v) = ∇.ricciTensor x u v := by
+    conv_rhs => rw [← b.sum_repr' u]
+    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul]
+  have hcoeff (j : ι) :
+      inner ℝ (b j) (∇ (mgradient I f) x u) = c * inner ℝ (b j) u - ∇.ricciTensor x u (b j) := by
+    rw [real_inner_comm (∇ (mgradient I f) x u) (b j), hsol.inner_covariantDerivative_mgradient,
+      real_inner_comm (b j) u]
+  rw [hr v, ← b.sum_repr' (∇ (mgradient I f) x u)]
+  simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
+    hcoeff, sub_mul, mul_assoc, Finset.sum_sub_distrib, ← Finset.mul_sum, hrank]
+
 /-- Tracing the soliton equation gives `R + Δf = n c`. -/
 theorem scalarCurvature_add_laplaceBeltrami (x : M) :
     ∇.scalarCurvature x + laplaceBeltrami I f x = (Module.finrank ℝ E : ℝ) * c := by
