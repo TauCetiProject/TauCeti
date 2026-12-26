@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.Componen
 public import TauCeti.Geometry.Lie.Subgroup.OneParameter
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.Riemannian.Invariant
+import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Restrict
+import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.LocallyConstant.ConnectedComponents
 
 /-!
@@ -61,6 +63,9 @@ nor nondegeneracy of `σ` is used, and `μ` need not be equivariant.
   `T_β`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.finite_image_fixedPoints`: for a compact group acting on a
   compact manifold, a moment map has finite image on the fixed-point set.
+* `TauCeti.SmoothTwoForm.IsMomentMap.finite_image_domRestrict_isotropy`: for such an action and a
+  point `x`, the covectors `μ y` at the points `y` fixed by the stabilizer of `x` have finitely many
+  restrictions to the isotropy algebra `𝔤_x`.
 
 ## References
 
@@ -170,6 +175,44 @@ theorem finite_image_fixedPoints [CompactSpace M]
   rintro _ ⟨x, hx, rfl⟩
   exact ⟨.mk ⟨x, hx⟩, hμ _ _ (ConnectedComponents.coe_eq_coe.1
     (ConnectedComponents.surjective_coe _).choose_spec)⟩
+
+/-- **A moment map takes finitely many values, read on the isotropy algebra, where the stabilizer
+is at least `G_x`.** For a compact Lie group acting on a compact manifold and a point `x`, the
+restrictions of the covectors `μ y` to the isotropy algebra `𝔤_x`, for the points `y` fixed by
+`G_x`, form a finite set: they are the values of the moment map of `G_x` on its fixed-point set. -/
+theorem finite_image_domRestrict_isotropy [FiniteDimensional ℝ E] [CompactSpace M]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (x : M) :
+    ((fun y ↦ (μ y).domRestrict
+        ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule) ''
+      {y | MulAction.stabilizer G x ≤ MulAction.stabilizer G y}).Finite := by
+  have hcl : IsClosed ((MulAction.stabilizer G x : Subgroup G) : Set G) :=
+    isClosed_stabilizer (ContMDiffSMul.contMDiff_smul_const (I := I)
+      (I' := I') (n := ∞) x).continuous
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hcl
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have := d.finiteDimensional
+  have := d.contMDiffSMul (I'' := I') (M := M)
+  have : CompactSpace (MulAction.stabilizer G x) := isCompact_iff_compactSpace.mp hcl.isCompact
+  let φ := (MulAction.stabilizer G x).subtype.groupLieAlgebraMap
+    𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) (MulAction.stabilizer G x)).toSubmodule) I
+  have hrange : φ.range = ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule :=
+    Lie.range_groupLieAlgebraMap_subtype_stabilizer (I' := I') (M := M) d
+  -- The moment map `y ↦ μ y ∘ φ` of the stabilizer is finite on the fixed-point set.
+  have hfin := (h.comp_monoidHom (MulAction.stabilizer G x).subtype
+    ((d.contMDiff_subtypeVal 1).mdifferentiableAt (by simp))
+    fun _ _ ↦ (Subgroup.smul_def _ _)).finite_image_fixedPoints
+  -- A covector on `𝔤_x` is determined by its pullback along `φ`, which maps onto `𝔤_x`.
+  let e := φ.toLinearMap.codRestrict
+    ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule
+    fun κ ↦ hrange ▸ LinearMap.mem_range_self φ.toLinearMap κ
+  have he : Function.Surjective e := fun ⟨ξ, hξ⟩ ↦ by
+    obtain ⟨κ, hκ⟩ := LinearMap.mem_range.1 (hrange ▸ hξ)
+    exact ⟨κ, Subtype.ext hκ⟩
+  refine Set.Finite.of_finite_image (f := e.dualMap) (hfin.subset ?_)
+    (LinearMap.dualMap_injective_of_surjective he).injOn
+  rintro _ ⟨_, ⟨y, hy, rfl⟩, rfl⟩
+  exact ⟨y, fun g ↦ hy g.property, rfl⟩
 
 end Riemannian
 
