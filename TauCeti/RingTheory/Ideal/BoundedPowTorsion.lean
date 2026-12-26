@@ -71,6 +71,8 @@ finitely generated modules transfers without it is not addressed here.
   `N → S ⊗[R] N`.
 * `TauCeti.HasBoundedPowTorsion.algebraMap_of_finite`: bounded power torsion passes to finite
   algebras.
+* `TauCeti.HasBoundedPowTorsion.of_quotient`: bounded power torsion lifts from `R ⧸ I` to `R` if a
+  power of `f` kills `I`.
 * `TauCeti.hasBoundedPowTorsion_of_isNoetherianRing`,
   `TauCeti.hasBoundedPowTorsion_of_valuationRing`: noetherian rings and `f`-adically separated
   valuation rings have bounded power torsion.
@@ -165,6 +167,28 @@ theorem HasBoundedPowTorsion.algebraMap_of_finite {S : Type v} [CommRing S] [Alg
   refine ⟨c, fun y k hy ↦ ?_⟩
   rw [← map_pow, algebraMap_smul] at hy ⊢
   exact hc y k hy
+
+/-- Let `I` be an ideal of `R` killed by a power of `f`. If the class of `f` in `R ⧸ I` has bounded
+power torsion, then so has `f`. -/
+theorem HasBoundedPowTorsion.of_quotient {I : Ideal R} {f : R} {c : ℕ}
+    (hI : ∀ x ∈ I, f ^ c * x = 0) (hf : HasBoundedPowTorsion (Ideal.Quotient.mk I f)) :
+    HasBoundedPowTorsion f := by
+  intro N _ _ _
+  have : Module.Finite (R ⧸ I) (N ⧸ (I • ⊤ : Submodule R N)) := .of_restrictScalars_finite R _ _
+  obtain ⟨e, he⟩ := hf (N ⧸ (I • ⊤ : Submodule R N))
+  refine ⟨c + e, fun y k hy ↦ ?_⟩
+  -- `f ^ e • y` lies in `I • N`, which `f ^ c` kills.
+  have hmem : f ^ e • y ∈ (I • ⊤ : Submodule R N) := by
+    have h := he (Submodule.Quotient.mk y) k (by
+      rw [← map_pow, ← Ideal.Quotient.algebraMap_eq, algebraMap_smul, ← Submodule.Quotient.mk_smul,
+        hy, Submodule.Quotient.mk_zero])
+    rwa [← map_pow, ← Ideal.Quotient.algebraMap_eq, algebraMap_smul, ← Submodule.Quotient.mk_smul,
+      Submodule.Quotient.mk_eq_zero] at h
+  rw [pow_add, mul_smul]
+  generalize f ^ e • y = z at hmem ⊢
+  induction hmem using Submodule.smul_induction_on' with
+  | smul r hr n _ => rw [smul_smul, hI r hr, zero_smul]
+  | add x _ y _ hx hy => rw [smul_add, hx, hy, add_zero]
 
 section Isogeny
 
