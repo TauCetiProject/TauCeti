@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Computability.Simple.Basic
 public import TauCeti.Computability.SingleOracle.BitString
 import TauCeti.Computability.RE
 import TauCeti.Data.List.Infix
@@ -21,7 +22,8 @@ A property of `G` that some string forces, and whose forcing strings form a c.e.
 be read off from a finite part of `G`. This is what makes `1`-generic sets a common source of
 examples in the Turing degrees: one genericity hypothesis replaces the separate requirements of
 many finite-extension constructions. This file contains the definition, its reformulations, and the
-first consequence: a `1`-generic set is infinite and is not c.e., hence not computable.
+first consequence: a `1`-generic set and its complement are immune, so neither is c.e., and in
+particular the set is not computable.
 
 ## Main definitions
 
@@ -33,12 +35,11 @@ first consequence: a `1`-generic set is infinite and is not c.e., hence not comp
   characteristic function of `G`.
 * `Set.isOneGeneric_iff_forall_dense`: `G` is `1`-generic exactly when it meets every c.e. set of
   strings that is dense along `G`.
-* `Set.IsOneGeneric.inter_nonempty`, `Set.IsOneGeneric.not_subset`: a `1`-generic set meets every
-  infinite c.e. set, and contains none.
-* `Set.IsOneGeneric.infinite`: a `1`-generic set is infinite.
-* `Set.IsOneGeneric.not_rePred`, `Set.IsOneGeneric.not_computablePred`: a `1`-generic set is not
-  c.e., and in particular is not computable; `Set.IsOneGeneric.not_rePred_compl`: neither is its
-  complement c.e.
+* `Set.IsOneGeneric.inter_nonempty`: a `1`-generic set meets every infinite c.e. set.
+* `Set.IsOneGeneric.immune`, `Set.IsOneGeneric.immune_compl`: a `1`-generic set and its complement
+  are immune, that is, infinite without an infinite c.e. subset. By `Set.Immune.not_rePred`, neither
+  is c.e.
+* `Set.IsOneGeneric.not_computablePred`: a `1`-generic set is not computable.
 
 ## References
 
@@ -114,29 +115,27 @@ theorem inter_nonempty (hG : G.IsOneGeneric) {S : Set ℕ} (hS : REPred (· ∈ 
     (hinf : S.Infinite) : (G ∩ S).Nonempty :=
   (hG.exists_mem_iff hS hinf true).imp fun _ h => ⟨h.2.2 rfl, h.1⟩
 
-/-- A `1`-generic set contains no infinite c.e. set. -/
-theorem not_subset (hG : G.IsOneGeneric) {S : Set ℕ} (hS : REPred (· ∈ S)) (hinf : S.Infinite) :
-    ¬S ⊆ G := fun hSG => by
-  obtain ⟨x, hxS, hx⟩ := hG.exists_mem_iff hS hinf false
-  simpa using hx.1 (hSG hxS)
-
-/-- A `1`-generic set is infinite. -/
-protected theorem infinite (hG : G.IsOneGeneric) : G.Infinite := fun hfin => by
-  simpa using hG.inter_nonempty (S := Gᶜ) hfin.computablePred.not.to_re hfin.infinite_compl
-
-/-- **No `1`-generic set is c.e.** -/
-theorem not_rePred (hG : G.IsOneGeneric) : ¬REPred (· ∈ G) := fun h =>
-  hG.not_subset h hG.infinite Subset.rfl
+/-- **A `1`-generic set is immune**: it is infinite and contains no infinite c.e. set. In particular
+it is not c.e., by `Set.Immune.not_rePred`. -/
+theorem immune (hG : G.IsOneGeneric) : G.Immune where
+  infinite hfin := by
+    simpa using hG.inter_nonempty (S := Gᶜ) hfin.computablePred.not.to_re hfin.infinite_compl
+  not_subset S hS hinf hSG := by
+    obtain ⟨x, hxS, hx⟩ := hG.exists_mem_iff hS hinf false
+    simpa using hx.1 (hSG hxS)
 
 /-- No `1`-generic set is computable. -/
 theorem not_computablePred (hG : G.IsOneGeneric) : ¬ComputablePred (· ∈ G) := fun h =>
-  hG.not_rePred h.to_re
+  hG.immune.not_rePred h.to_re
 
-/-- The complement of a `1`-generic set is not c.e. -/
-theorem not_rePred_compl (hG : G.IsOneGeneric) : ¬REPred (· ∈ Gᶜ) := fun h => by
-  have hinf : Gᶜ.Infinite := Infinite.of_not_computablePred fun hc =>
+/-- The complement of a `1`-generic set is immune. In particular it is not c.e., by
+`Set.Immune.not_rePred`. -/
+theorem immune_compl (hG : G.IsOneGeneric) : Gᶜ.Immune where
+  infinite := Infinite.of_not_computablePred fun hc =>
     hG.not_computablePred (hc.not.of_eq fun _ => not_not)
-  simpa using hG.inter_nonempty h hinf
+  not_subset S hS hinf hSG := by
+    obtain ⟨x, hxG, hxS⟩ := hG.inter_nonempty hS hinf
+    exact hSG hxS hxG
 
 end IsOneGeneric
 
