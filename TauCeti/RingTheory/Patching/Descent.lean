@@ -271,10 +271,9 @@ private theorem GlueingPair.lTensor_injective_of_pow_smul_eq_zero (h : GlueingPa
       exact subsingleton_tensorProduct_of_isTorsionBySet_left hPI htop
     have hexπ : Function.Exact (i.baseChange R') (π.baseChange R') := by
       simpa only [LinearMap.baseChange_eq_lTensor] using lTensor_exact R' hex hπ
-    have hπ' : Function.Surjective (π.baseChange R') := by
-      simpa only [LinearMap.baseChange_eq_lTensor] using LinearMap.lTensor_surjective R' hπ
     have hinj : Function.Injective ((i.baseChange R').lTensor P) :=
-      LinearMap.lTensor_injective_of_subsingleton_tensor_ker hexπ hπ' P
+      LinearMap.lTensor_injective_of_subsingleton_tensor_ker hexπ
+        (LinearMap.baseChange_surjective R' hπ) P
     exact (i.injective_lTensor_baseChange_iff R' P).mp hinj
   have hP : Function.Injective (i.lTensor (R' ⊗[R] N)) :=
     key _ fun p ↦ isTorsionBy_tensorProduct_right (R := R) (S := R) (r := f ^ n) hN (x := p)
@@ -384,14 +383,23 @@ private theorem GlueingPair.flat_of_isGlueable (h : GlueingPair R' f) (hM : IsGl
   refine (injective_iff_map_eq_zero _).mp ((LinearMap.lTensor_inj_iff_rTensor_inj M c).mpr hcM) z hz
 
 omit [Module.Flat R' (R' ⊗[R] M)] in
+/-- The kernel `T` of the diagonal `M → (R' ⊗[R] M) × M_f` vanishes on both pieces: the base changes
+of `M → M ⧸ T` to `R'` and to `R₂` are bijective. -/
+private theorem bijective_baseChange_mkQ_ker_patchingDiagonal :
+    Function.Bijective ((LinearMap.ker (patchingDiagonal R R' R₂ M)).mkQ.baseChange R') ∧
+      Function.Bijective ((LinearMap.ker (patchingDiagonal R R' R₂ M)).mkQ.baseChange R₂) := by
+  have hT (t : M) (ht : t ∈ LinearMap.ker (patchingDiagonal R R' R₂ M)) :
+      (1 : R') ⊗ₜ[R] t = 0 ∧ (1 : R₂) ⊗ₜ[R] t = 0 := by
+    rwa [LinearMap.mem_ker, patchingDiagonal_apply, Prod.mk_eq_zero] at ht
+  exact ⟨Submodule.baseChange_mkQ_bijective fun t ht ↦ (hT t ht).1,
+    Submodule.baseChange_mkQ_bijective fun t ht ↦ (hT t ht).2⟩
+
+omit [Module.Flat R' (R' ⊗[R] M)] in
 /-- The quotient of `M` by the kernel of the diagonal `M → (R' ⊗[R] M) × M_f` is glueable. -/
 private theorem isGlueable_quotient_ker_patchingDiagonal :
     IsGlueable R' f (M ⧸ LinearMap.ker (patchingDiagonal R R' R₂ M)) := by
   let T : Submodule R M := LinearMap.ker (patchingDiagonal R R' R₂ M)
-  have hT (t : M) (ht : t ∈ T) : (1 : R') ⊗ₜ[R] t = 0 ∧ (1 : R₂) ⊗ₜ[R] t = 0 := by
-    rwa [LinearMap.mem_ker, patchingDiagonal_apply, Prod.mk_eq_zero] at ht
-  have hb := Submodule.baseChange_mkQ_bijective (S := R') (p := T) fun t ht ↦ (hT t ht).1
-  have hb₂ := Submodule.baseChange_mkQ_bijective (S := R₂) (p := T) fun t ht ↦ (hT t ht).2
+  obtain ⟨hb, hb₂⟩ := bijective_baseChange_mkQ_ker_patchingDiagonal (R := R) (R' := R') (M := M) R₂
   rw [isGlueable_iff_injective_patchingDiagonal R₂, injective_iff_map_eq_zero]
   intro q hq
   obtain ⟨m, rfl⟩ := T.mkQ_surjective q
@@ -410,11 +418,8 @@ theorem GlueingPair.flat_iff (h : GlueingPair R' f) :
   refine ⟨fun _ ↦ ⟨inferInstance, inferInstance⟩, fun ⟨_, _⟩ ↦ ?_⟩
   -- `T` is the obstruction to glueability, and `M ⧸ T` is flat on both pieces and glueable
   let T : Submodule R M := LinearMap.ker (patchingDiagonal R R' R₂ M)
-  have hT (t : T) : (1 : R') ⊗ₜ[R] (t : M) = 0 ∧ (1 : R₂) ⊗ₜ[R] (t : M) = 0 := by
-    have := LinearMap.mem_ker.mp t.property
-    rwa [patchingDiagonal_apply, Prod.mk_eq_zero] at this
-  have hbT := Submodule.baseChange_mkQ_bijective (S := R') (p := T) fun t ht ↦ (hT ⟨t, ht⟩).1
-  have hbT₂ := Submodule.baseChange_mkQ_bijective (S := R₂) (p := T) fun t ht ↦ (hT ⟨t, ht⟩).2
+  obtain ⟨hbT, hbT₂⟩ :=
+    bijective_baseChange_mkQ_ker_patchingDiagonal (R := R) (R' := R') (M := M) R₂
   have : Module.Flat R' (R' ⊗[R] (M ⧸ T)) :=
     Module.Flat.of_linearEquiv (LinearEquiv.ofBijective _ hbT).symm
   have : Module.Flat R₂ (R₂ ⊗[R] (M ⧸ T)) :=
