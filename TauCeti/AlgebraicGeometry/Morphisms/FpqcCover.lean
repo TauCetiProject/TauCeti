@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 import Mathlib.CategoryTheory.Sites.EffectiveEpimorphic
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
-import TauCeti.AlgebraicGeometry.Scheme.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.UnderlyingMap
 import TauCeti.CategoryTheory.Sites.Precoverage
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
@@ -221,20 +221,13 @@ instance pullback_snd (f : X ⟶ Z) (g : Y ⟶ Z) [IsFpqcCover f] : IsFpqcCover 
 
 /-- Fpqc covers are topological quotient maps. -/
 theorem isQuotientMap (f : X ⟶ Y) [IsFpqcCover f] : Topology.IsQuotientMap f := by
-  refine ⟨.of_isOpen_preimage_iff_isOpen fun s ↦
-    ⟨fun hs ↦ ?_, fun hs ↦ hs.preimage f.continuous⟩, f.surjective⟩
-  -- Over an affine open of `Y`, compose with a surjective, flat, quasi-compact restriction.
-  rw [Y.affineCover.isOpenCover_opensRange.isOpen_iff_inter]
-  intro i
+  rw [Topology.isQuotientMap_iff_isClosed]
+  refine ⟨f.surjective, fun s ↦ ⟨fun hs ↦ hs.preimage f.continuous, fun hs ↦ ?_⟩⟩
+  refine f.isClosed_of_openCover Y.affineCover hs fun i hi ↦ ?_
   let g := pullback.fst (Y.affineCover.f i) f
   obtain ⟨V, _, _, _⟩ := exists_opens_quasiCompact g
-  rw [Scheme.Hom.coe_opensRange, ← Set.image_preimage_eq_inter_range]
-  refine (Y.affineCover.f i).isOpenEmbedding.isOpenMap _ ?_
-  -- The preimage of `s` in `V` through `g` is its preimage through `f`, by `pullback.condition`.
-  have hV : (V.ι ≫ g) ⁻¹' (Y.affineCover.f i ⁻¹' s) = (V.ι ≫ pullback.snd _ f) ⁻¹' (f ⁻¹' s) :=
-    Scheme.Hom.preimage_preimage_eq_of_comp_eq (by simp [g, pullback.condition]) s
-  rw [← (Flat.isQuotientMap_of_surjective (V.ι ≫ g)).isOpen_preimage, hV]
-  exact hs.preimage (Scheme.Hom.continuous _)
+  exact (Flat.isQuotientMap_of_surjective (V.ι ≫ g)).isClosed_preimage.mp
+    (hi.preimage V.ι.continuous)
 
 /-- A property of morphisms which is local on the target and descends along surjective, flat,
 quasi-compact morphisms descends along fpqc covers. -/
