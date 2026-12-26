@@ -27,7 +27,6 @@ commutes with objectwise tensor products only up to isomorphism.
 
 ## Main results
 
-* `CategoryTheory.Functor.totalExtComparison_of_mk₀_comp_externalProduct`
 * `CategoryTheory.Functor.weightedExtComparison_mk₀_comp_externalProduct`
 
 ## Provenance
@@ -61,28 +60,10 @@ variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
 local notation "T" => objectwiseTensor C
 local notation "T'" => objectwiseTensor C'
 
-/-- **Comparison of external products.** If `β` is multiplicative and `α₁₂` is `α₁ ⊗ α₂` up to
-`τ` and `τ'`, the comparison of the external product of `x` and `y` along `μ` is the external
-product of the comparisons along `μ'`. -/
-theorem totalExtComparison_of_mk₀_comp_externalProduct
-    (hβ : φ.whiskerLeft μ ≫ β = ((T').map β).app (φ ⋙ F) ≫ ((T').obj F').map β ≫ μ')
-    (hα : α₁₂ ≫ φ.whiskerLeft τ = τ' ≫ ((T').map α₁).app N₂' ≫ ((T').obj (φ ⋙ N₁)).map α₂)
-    {q q' n : ℕ} (h : q + q' = n) (x : Ext.{t} N₁ F q) (y : Ext.{t} N₂ F q') :
-    totalExtComparison φ β α₁₂
-        (DirectSum.of _ n ((Ext.mk₀ τ).comp (Ext.externalProduct μ x y h) (zero_add n))) =
-      TotalExt.comp (TotalExt.mk₀ τ') (TotalExt.comp (TotalExt.externalProduct
-        (totalExtComparison φ β α₁ (DirectSum.of _ q x))
-        (totalExtComparison φ β α₂ (DirectSum.of _ q' y))) (TotalExt.mk₀ μ')) := by
-  -- write the class as `τ · (x ⊠ y) · μ`, move `τ` across the comparison along `hα`, and apply
-  -- the product rule `totalExtComparison_externalProduct_comp_mk₀` for the multiplicative `β`
-  rw [← TotalExt.comp_of_of (Ext.mk₀ _) _ (zero_add n),
-    ← TotalExt.externalProduct_of_of_comp_mk₀ _ _ _ h]
-  exact (mk₀_comp_totalExtComparison φ β hα.symm _).symm.trans
-    (congrArg (TotalExt.comp (TotalExt.mk₀ τ'))
-      (totalExtComparison_externalProduct_comp_mk₀ φ β β β hβ.symm α₁ α₂ _ _))
-
-/-- **Product rule for weighted comparison maps.** If moreover `κ` is a graded derivation of `μ'`
-with involution `σ` and `π` is multiplicative from `μ'` to `m`, then
+/-- **Product rule for weighted comparison maps.** Let `β` be multiplicative from `μ` to
+`μ'`, let `π` be multiplicative from `μ'` to `m`, and let `κ` be a graded derivation of `μ'` twisted
+by an endomorphism `σ` (in applications, the grade involution) that anticommutes with `κ` and
+satisfies `σ ≫ π = π`. Then
 `λ_l (x × y) = ∑_{i ≤ l} C(l, i) (-1)^((q + i)(l - i)) m (λ_i x ⊠ λ_{l-i} y)` (read through `τ'`)
 for `λ_i = weightedExtComparison φ β κ π _ i`. -/
 theorem weightedExtComparison_mk₀_comp_externalProduct
@@ -110,7 +91,7 @@ theorem weightedExtComparison_mk₀_comp_externalProduct
           (weightedExtComparison φ β κ π α₁ i q x)
           (weightedExtComparison φ β κ π α₂ (l - i) q' y)) (TotalExt.mk₀ m)) := by
   rw [weightedExtComparison_apply,
-    totalExtComparison_of_mk₀_comp_externalProduct φ β μ μ' τ τ' α₁ α₂ α₁₂ hβ hα h x y,
+    totalExtComparison_of_mk₀_comp_externalProduct φ β β β hβ τ τ' α₁ α₂ α₁₂ hα h x y,
     TotalExt.comp_assoc, totalExtComparison_of φ β α₁ x,
     TotalExt.externalProduct_comp_mk₀_comp_pow_comp_mk₀ hμ hσκ hσπ hleibniz l, _root_.map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_

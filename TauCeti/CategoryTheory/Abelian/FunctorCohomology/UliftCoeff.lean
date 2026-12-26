@@ -49,6 +49,8 @@ with `relativeFreeMap`, so excision at the large universe applies to raised clas
 
 ## Main results
 
+* `CategoryTheory.Functor.uliftCoeff_map_whiskerLeft`: raising commutes with restriction along a
+  functor.
 * `CategoryTheory.Subfunctor.uliftCoeff_map_relativeFreeMap`,
   `CategoryTheory.Subfunctor.isExtEquivFor_uliftCoeff_map_relativeFreeMap_iff`: compatibility with
   `relativeFreeMap`, and the resulting transfer of `IsExtEquivFor`.
@@ -60,7 +62,7 @@ public section
 
 open CategoryTheory Limits
 
-universe t t' w s v u
+universe t t' w s v u v' u'
 
 namespace CategoryTheory
 
@@ -89,6 +91,12 @@ instance (priority := high) : PreservesFiniteColimits (uliftCoeff.{w, s} C) wher
     infer_instance
 
 variable {C}
+
+/-- Raising coefficients commutes with restriction along a functor `φ`. -/
+lemma uliftCoeff_map_whiskerLeft {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
+    {F G : C ⥤ AddCommGrpCat.{s}} (γ : F ⟶ G) :
+    (uliftCoeff.{w} C').map (φ.whiskerLeft γ) = φ.whiskerLeft ((uliftCoeff.{w} C).map γ) :=
+  rfl
 
 /-- Raising coefficients to their own universe changes nothing: `(uliftCoeff.{0} C).obj F ≅ F`. -/
 noncomputable def uliftCoeffZeroIso (F : C ⥤ AddCommGrpCat.{s}) : (uliftCoeff.{0} C).obj F ≅ F :=

@@ -20,8 +20,9 @@ composition and whiskering (`totalExtComparison_totalExtComparison`,
 `totalExtComparison_whiskerRight_comp`, `totalExtComparison_comm_of_natTrans`), and
 compatibility with endofunctor twists (`totalExtComparison_twist`), precomposition by restricted
 `TotalExt` classes (`comp_totalExtComparison_whiskerRight`), total external products
-(`totalExtComparison_externalProduct`, `totalExtComparison_externalProduct_comp_mk₀`), and their
-whiskered form along `η : Θ' ⟶ φ ⋙ Θ` (`totalExtComparison_externalProduct_whiskerRight`).
+(`totalExtComparison_externalProduct`, `totalExtComparison_externalProduct_comp_mk₀`, and
+`totalExtComparison_of_mk₀_comp_externalProduct` for sources identified with tensor products), and
+their whiskered form along `η : Θ' ⟶ φ ⋙ Θ` (`totalExtComparison_externalProduct_whiskerRight`).
 
 ## References
 
@@ -255,6 +256,38 @@ theorem totalExtComparison_externalProduct_comp_mk₀ {K : C ⥤ AddCommGrpCat.{
     (TotalExt.externalProduct x y)).trans
     (congrArg (fun z ↦ TotalExt.comp z (TotalExt.mk₀ μ'))
       (totalExtComparison_externalProduct φ βF βG α₁ α₂ x y))
+
+/-- **Comparison of external products.** If `(φ, βF)`, `(φ, βG)`, `(φ, βK)` intertwine pairings
+`μ : F ⊗ G ⟶ K` and `μ' : F' ⊗ G' ⟶ K'`, and `α₁₂` is `α₁ ⊗ α₂` up to maps `τ`, `τ'` from the
+sources to tensor products, the comparison of the external product of `x` and `y` along `μ` is the
+external product of the comparisons along `μ'`, read through `τ` and `τ'`. -/
+theorem totalExtComparison_of_mk₀_comp_externalProduct {K : C ⥤ AddCommGrpCat.{w}}
+    {K' : C' ⥤ AddCommGrpCat.{w}} {N₂ N₁₂ : C ⥤ AddCommGrpCat.{w}}
+    {N₂' N₁₂' : C' ⥤ AddCommGrpCat.{w}} [G.HasFlatValues] [G'.HasFlatValues]
+    [N.HasFlatValues] [N'.HasFlatValues] (φ : C' ⥤ C)
+    (βF : φ ⋙ F ⟶ F') (βG : φ ⋙ G ⟶ G') (βK : φ ⋙ K ⟶ K')
+    {μ : ((objectwiseTensor C).obj F).obj G ⟶ K}
+    {μ' : ((objectwiseTensor C').obj F').obj G' ⟶ K'}
+    (hμ : φ.whiskerLeft μ ≫ βK = ((objectwiseTensor C').map βF).app (φ ⋙ G) ≫
+      ((objectwiseTensor C').obj F').map βG ≫ μ')
+    (τ : N₁₂ ⟶ ((objectwiseTensor C).obj N).obj N₂)
+    (τ' : N₁₂' ⟶ ((objectwiseTensor C').obj N').obj N₂')
+    (α₁ : N' ⟶ φ ⋙ N) (α₂ : N₂' ⟶ φ ⋙ N₂) (α₁₂ : N₁₂' ⟶ φ ⋙ N₁₂)
+    (hα : α₁₂ ≫ φ.whiskerLeft τ = τ' ≫ ((objectwiseTensor C').map α₁).app N₂' ≫
+      ((objectwiseTensor C').obj (φ ⋙ N)).map α₂)
+    {q q' n : ℕ} (h : q + q' = n) (x : Ext.{t} N F q) (y : Ext.{t} N₂ G q') :
+    totalExtComparison φ βK α₁₂
+        (DirectSum.of _ n ((Ext.mk₀ τ).comp (Ext.externalProduct μ x y h) (zero_add n))) =
+      TotalExt.comp (TotalExt.mk₀ τ') (TotalExt.comp (TotalExt.externalProduct
+        (totalExtComparison φ βF α₁ (DirectSum.of _ q x))
+        (totalExtComparison φ βG α₂ (DirectSum.of _ q' y))) (TotalExt.mk₀ μ')) := by
+  -- write the class as `τ · (x ⊠ y) · μ`, move `τ` across the comparison along `hα`, and apply
+  -- the product rule for the pairings
+  rw [← TotalExt.comp_of_of (Ext.mk₀ _) _ (zero_add n),
+    ← TotalExt.externalProduct_of_of_comp_mk₀ _ _ _ h]
+  exact (mk₀_comp_totalExtComparison φ βK hα.symm _).symm.trans
+    (congrArg (TotalExt.comp (TotalExt.mk₀ τ'))
+      (totalExtComparison_externalProduct_comp_mk₀ φ βF βG βK hμ.symm α₁ α₂ _ _))
 
 /-- **Comparison maps respect external products along right-whiskered natural transformations
 (`TotalExt`).** For `η : Θ' ⟶ φ ⋙ Θ` and `N, N' : A ⥤ AddCommGrpCat` with `Θ ⋙ N` and `Θ' ⋙ N`
