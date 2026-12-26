@@ -98,6 +98,13 @@ theorem character_includeComplex (s : ℂ) (ε : ZMod 2) (z : WeilGroupComplex) 
     character s ε (includeComplex z) = complexUnitsCharacter (2 * s) 0 z := by
   rw [character_apply, norm_includeComplex, realUnitsCharacter_map_normSq]
 
+/-- Restriction to the complex subgroup detects exactly the radial exponent. -/
+theorem character_eq_on_includeComplex_iff (s t : ℂ) (ε η : ZMod 2) :
+    (∀ z, character s ε (includeComplex z) = character t η (includeComplex z)) ↔ s = t := by
+  simp only [character_includeComplex]
+  rw [← DFunLike.ext_iff, complexUnitsCharacter_inj]
+  simp
+
 /-- At `j`, the character `character s ε` is `(-1) ^ ε`: the norm of `j` is `-1`. -/
 @[simp]
 theorem character_j (s : ℂ) (ε : ZMod 2) : (character s ε j : ℂ) = (-1) ^ ε.val := by
