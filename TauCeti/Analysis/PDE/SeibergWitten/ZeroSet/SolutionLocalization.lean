@@ -558,8 +558,8 @@ theorem exists_forall_defectMeasure_closedBall_le_of_cliffordProjection_eq_zero
   have hC₀ : 0 ≤ max C 0 := le_max_right _ _
   -- The flat chart is a Darboux chart whose unitary coframe is the identity.
   obtain ⟨C', hC', hbound⟩ := exists_forall_measure_closedBall_le_of_frame (μ := μ) h₀ h₂₃ hQ hkl
-    he hρ h₂ (K := 3 * max C 0) (by positivity) hC₀ (le_max_right H 0) le_rfl
-    (by positivity : 0 < 2 * σ₀) (le_max_right M 0) hc₀
+    he hρ h₂ (K := 3 * max C 0) (H := max H 0) (L := 0) (M := max M 0) hC₀
+    (by positivity : 0 < 2 * σ₀) hc₀
   refine ⟨C', hC', fun i hi x σ hσ hσσ₀ ↦ ?_⟩
   have hR : 2 * σ₀ / 2 = σ₀ := by ring
   have hn₀ (y : V) : ‖α i 0 y • w 0‖ = ‖α i 0 y‖ := by rw [norm_smul, hw₁, mul_one]
