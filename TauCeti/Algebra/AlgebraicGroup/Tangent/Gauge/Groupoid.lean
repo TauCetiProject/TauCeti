@@ -56,6 +56,8 @@ transformations.
   products and inverses of points.
 * `Derivation.GaugeGroupoid.isIsomorphic_objEquiv_iff`: two connections are isomorphic exactly
   when one is a gauge transform of the other.
+* `Derivation.GaugeGroupoid.functor_ext`: a functor to the gauge groupoid is determined by its
+  values on objects and the gauge transformations labelling the images of arrows.
 * `Derivation.GaugeGroupoid.map_id`, `Derivation.GaugeGroupoid.map_comp`: base change is
   functorial.
 * `Derivation.GaugeGroupoid.faithful_map`: base change along an injective map is faithful.
@@ -172,6 +174,14 @@ theorem gauge_inv {a b : D.GaugeGroupoid H} (f : a ⟶ b) : gauge (inv f) = (gau
   letI := D.pointGaugeMulAction (H := H)
   ActionCategory.inv_hom (X := Derivation R H (Bialgebra.CounitAlgebra R H B)) f
 
+/-- Two functors to the gauge groupoid are equal when they agree on objects and on the gauge
+transformations labelling the images of arrows. -/
+theorem functor_ext {E : Type*} [Category* E] {F G : E ⥤ D.GaugeGroupoid H}
+    (hobj : ∀ a, F.obj a = G.obj a)
+    (hmap : ∀ {a b : E} (f : a ⟶ b), gauge (F.map f) = gauge (G.map f)) : F = G :=
+  CategoryTheory.Functor.ext hobj fun _ _ f ↦ hom_ext <| by
+    rw [gauge_comp, gauge_comp, gauge_eqToHom, gauge_eqToHom, one_mul, mul_one, hmap]
+
 variable (D) in
 /-- **The automorphisms of a connection** `D + A` in the gauge groupoid are its gauge
 stabilizer. For the trivial connection `A = 0` these are the horizontal points
@@ -253,7 +263,7 @@ variable (D H) in
 theorem map_id :
     map (H := H) (AlgHom.id R B) D (fun b => by rw [AlgHom.id_apply, AlgHom.id_apply]) =
       𝟭 (D.GaugeGroupoid H) := by
-  refine CategoryTheory.Functor.ext (fun a => ?_) (h_map := fun a b f => hom_ext ?_)
+  refine functor_ext (fun a => ?_) fun f => ?_
   · obtain ⟨A, rfl⟩ := (objEquiv D).surjective a
     simp [mapValue_id]
   · simp
@@ -262,7 +272,7 @@ theorem map_id :
 theorem map_comp (ψ : C →ₐ[R] E) (D'' : Derivation R E E) (hψ : ∀ c, D'' (ψ c) = ψ (D' c)) :
     map (H := H) φ D' hφ ⋙ map ψ D'' hψ =
       map (ψ.comp φ) D'' (fun b => by rw [AlgHom.comp_apply, hψ, hφ, AlgHom.comp_apply]) := by
-  refine CategoryTheory.Functor.ext (fun a => ?_) (h_map := fun a b f => hom_ext ?_)
+  refine functor_ext (fun a => ?_) fun f => ?_
   · obtain ⟨A, rfl⟩ := (objEquiv D).surjective a
     simp [mapValue_comp]
   · simp [AlgHom.mapValue_apply, AlgHom.comp_assoc]

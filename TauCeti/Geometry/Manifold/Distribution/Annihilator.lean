@@ -15,6 +15,7 @@ import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import Mathlib.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Annihilator
+import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
 
 /-!
 # Annihilating covectors of distributions and the involutivity criterion
@@ -253,12 +254,13 @@ theorem IsInvolutiveDistribution.mextDeriv_apply_eq_zero {F : Type*} [NormedAddC
     (hφD : ∀ᶠ y in 𝓝 x, ∀ u ∈ D y, φ y ![u] = 0) {v w : TangentSpace I x} (hv : v ∈ D x)
     (hw : w ∈ D x) : mextDeriv φ x ![v, w] = 0 := by
   obtain ⟨U, hU, hxU, X, hX⟩ := isContMDiffDistribution_iff.mp hD x
-  let V := hX.extend hxU ⟨v, hv⟩
-  let W := hX.extend hxU ⟨w, hw⟩
-  have hVU := (hX.contMDiffOn_extend hxU ⟨v, hv⟩).mdifferentiableOn hn
-  have hWU := (hX.contMDiffOn_extend hxU ⟨w, hw⟩).mdifferentiableOn hn
-  have hVD (y : M) (hy : y ∈ U) : V y ∈ D y := hX.extend_mem hxU _ hy
-  have hWD (y : M) (hy : y ∈ U) : W y ∈ D y := hX.extend_mem hxU _ hy
+  let hF := hX.isSubbundleFrameOn
+  let V := hF.extend hxU ⟨v, hv⟩
+  let W := hF.extend hxU ⟨w, hw⟩
+  have hVU := (hF.contMDiffOn_extend hX.contMDiffOn hxU ⟨v, hv⟩).mdifferentiableOn hn
+  have hWU := (hF.contMDiffOn_extend hX.contMDiffOn hxU ⟨w, hw⟩).mdifferentiableOn hn
+  have hVD (y : M) (hy : y ∈ U) : V y ∈ D y := hF.extend_mem hxU _ hy
+  have hWD (y : M) (hy : y ∈ U) : W y ∈ D y := hF.extend_mem hxU _ hy
   have hUx : U ∈ 𝓝 x := hU.mem_nhds hxU
   have hVφ : ∀ᶠ y in 𝓝 x, φ y ![V y] = 0 := by
     filter_upwards [hφD, hUx] with y hy hyU using hy _ (hVD y hyU)
@@ -269,7 +271,7 @@ theorem IsInvolutiveDistribution.mextDeriv_apply_eq_zero {F : Type*} [NormedAddC
   -- The bracket is tangent to `D`, hence annihilated by `φ`.
   have hbr : φ x ![mlieBracket I V W x] = 0 :=
     hφD.self_of_nhds _ (hDi.mlieBracket_mem hU hVU hWU hVD hWD hxU)
-  rwa [hbr, eq_comm, neg_eq_zero, hX.extend_apply_self, hX.extend_apply_self] at h
+  rwa [hbr, eq_comm, neg_eq_zero, hF.extend_apply_self, hF.extend_apply_self] at h
 
 end Local
 

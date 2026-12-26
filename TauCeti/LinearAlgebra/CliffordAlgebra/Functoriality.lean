@@ -13,7 +13,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Star
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
-import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors
+import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.Basic
 
 /-!
 # Functoriality of Clifford algebras

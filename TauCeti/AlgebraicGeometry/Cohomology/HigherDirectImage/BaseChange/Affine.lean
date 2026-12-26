@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+public import TauCeti.AlgebraicGeometry.Cohomology.BaseChange.Canonical
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Basic
-public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
-public import TauCeti.AlgebraicGeometry.Restrict
-public import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Spec
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Higher direct image base change on affine opens
@@ -25,6 +26,11 @@ cohomology comparisons on an affine cover of the new base implies that the sheaf
 is an isomorphism, and it is enough to consider the affine opens of `Y'` lying over members of a
 family of affine opens of `Y` whose inverse images cover `Y'`. Surjectivity on sections over `V` is
 likewise surjectivity of the cohomology comparison.
+
+Over affine bases, for quasi-coherent coefficients and quasi-compact and quasi-separated
+structure morphisms,
+`isIso_higherDirectImageBaseChange_app_iff_bijective_cohomologyBaseChange` identifies the
+isomorphism condition with bijectivity of `cohomologyBaseChange`. The ring map need not be flat.
 -/
 
 public section
@@ -215,3 +221,101 @@ theorem isIso_higherDirectImageBaseChange_app_of_forall_affineOpens
     (fun j ↦ j.val.2) (fun j ↦ j.property.2) fun j ↦ hBC _ _ j.property.1 j.property.2
 
 end CategoryTheory.IsPullback
+
+namespace CategoryTheory.CommSq
+
+open scoped ChangeOfRings
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Scheme.Modules Scheme.Hom
+
+variable {X X' : Scheme.{u}} {g' : X' ⟶ X}
+  {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
+  [X.Over (Spec (.of R))] [X'.Over (Spec (.of S))]
+
+local notation "f₀" => X ↘ Spec (CommRingCat.of R)
+local notation "f₁" => X' ↘ Spec (CommRingCat.of S)
+local notation "g₀" => Spec.map (CommRingCat.ofHom (algebraMap R S))
+
+variable (H : CommSq g' (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
+    (Spec.map (CommRingCat.ofHom (algebraMap R S)))) (M : X.Modules) [M.IsQuasicoherent]
+  [QuasiCompact (X ↘ Spec (.of R))] [QuasiSeparated (X ↘ Spec (.of R))]
+  [QuasiCompact (X' ↘ Spec (.of S))] [QuasiSeparated (X' ↘ Spec (.of S))]
+
+private theorem higherDirectImageBaseChange_app_app_top_pullbackSections
+    (q : ℕ) (x : Cohomology M q) :
+    ((higherDirectImageBaseChange H.w q).app M).app ⊤
+        ((g₀).pullbackSections _ ⊤
+          ((f₀).cohomologyHigherDirectImageGlobalSectionsLinearEquiv M q R x)) =
+      (f₁).cohomologyHigherDirectImageGlobalSectionsLinearEquiv ((pullback g').obj M) q S
+        (g'.cohomologyPullback M q x) := by
+  rw [cohomologyHigherDirectImageGlobalSectionsLinearEquiv_apply,
+    cohomologyHigherDirectImageGlobalSectionsLinearEquiv_apply,
+    ← Scheme.Hom.pullbackSectionsLE_top]
+  refine (higherDirectImageBaseChange_app_app_pullbackSectionsLE_sectionsAddEquiv H.w q M
+    (isAffineOpen_top _) (isAffineOpen_top _) (g₀).preimage_top.ge _).trans ?_
+  let M' := (pullback g').obj M
+  apply congrArg ((f₁).higherDirectImageSectionsAddEquiv M' q (isAffineOpen_top _))
+  let e := cohomologyOnTopBaseLinearEquiv M R q
+  let e' := cohomologyOnTopBaseLinearEquiv M' S q
+  let z : cohomologyOn M' q ⊤ := g'.cohomologyOnPullback M q ⊤ (e.symm x)
+  have hz : e' z = g'.cohomologyPullback M q (e (e.symm x)) :=
+    g'.cohomologyOnTopBaseLinearEquiv_cohomologyOnPullback R S M q (e.symm x)
+  -- The inverse images `f₁ ⁻¹ᵁ ⊤` and `g' ⁻¹ᵁ (f₀ ⁻¹ᵁ ⊤)` are definitionally `⊤`.
+  -- Thus the restriction is the identity, and `e'` acts on this same top-open cohomology.
+  refine (congrArg (fun k ↦ k z) (cohomologyOnRes_refl M' q ⊤)).trans ?_
+  exact (LinearEquiv.eq_symm_apply e').2 (hz.trans (congrArg _ (e.apply_symm_apply x)))
+
+/-- In a commuting square over affine bases, for quasi-coherent coefficients and quasi-compact,
+quasi-separated structure morphisms, the higher direct image comparison is an isomorphism
+exactly when the canonical scalar extension map on cohomology is bijective. In a cartesian
+square this gives the affine reduction used in
+[Stacks Project, Lemma 30.5.2](https://stacks.math.columbia.edu/tag/02KH). -/
+theorem isIso_higherDirectImageBaseChange_app_iff_bijective_cohomologyBaseChange
+    (q : ℕ) :
+    IsIso ((higherDirectImageBaseChange H.w q).app M) ↔
+      Function.Bijective (cohomologyBaseChange H M q) := by
+  let N := ((f₀).higherDirectImage q).obj M
+  let P := (pullback g₀).obj N
+  let Q := ((f₁).higherDirectImage q).obj ((pullback g').obj M)
+  let φ : P ⟶ Q := (higherDirectImageBaseChange H.w q).app M
+  let α := CommRingCat.ofHom (algebraMap R S)
+  let t := (ModuleCat.extendScalarsAlgebraMapIso (S := S) (moduleSpecΓFunctor.obj N)).symm
+  let eBC := (α.moduleSpecΓPullbackIso N).toLinearEquiv
+  let a := ((M.cohomologyHigherDirectImageSpecΓLinearEquiv R q).baseChange R S _ _).trans
+    (t.toLinearEquiv.trans eBC)
+  let b := ((pullback g').obj M).cohomologyHigherDirectImageSpecΓLinearEquiv S q
+  let ψ := (moduleSpecΓFunctor (R := .of S)).map φ
+  -- The affine scalar extension comparison reduces the square to pullback on unit tensors.
+  have hc : ψ.hom ∘ₗ a.toLinearMap = b.toLinearMap ∘ₗ cohomologyBaseChange H M q := by
+    refine LinearMap.ext_one_tmul fun x ↦ ?_
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+      LinearEquiv.baseChange_tmul, cohomologyBaseChange_tmul, one_smul, a, b]
+    let s := M.cohomologyHigherDirectImageSpecΓLinearEquiv R q x
+    have ht : t.toLinearEquiv (1 ⊗ₜ[R] s) = (1 : S) ⊗ₜ[R, algebraMap R S] s :=
+      (Iso.toLinearEquiv_apply t _).trans (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul _ 1 s)
+    -- Forget the scalar action before applying the comparison on sections of the top open.
+    apply Q.moduleSpecΓAddEquiv.injective
+    rw [ht, φ.moduleSpecΓAddEquiv_naturality]
+    have hpb : P.moduleSpecΓAddEquiv (eBC ((1 : S) ⊗ₜ[R, algebraMap R S] s)) =
+        (g₀).pullbackSections N ⊤ (N.moduleSpecΓAddEquiv s) := by
+      refine (congrArg P.moduleSpecΓAddEquiv
+        (Iso.toLinearEquiv_apply (α.moduleSpecΓPullbackIso N) _)).trans ?_
+      rw [α.moduleSpecΓPullbackIso_hom]
+      simpa only [AddEquiv.symm_apply_apply, Scheme.Hom.pullbackSectionsLE_top] using
+        α.moduleSpecΓPullback_app_one_tmul_eq_pullbackSectionsLE N (N.moduleSpecΓAddEquiv s)
+    refine (congrArg (φ.app ⊤) hpb).trans ?_
+    simpa only [s, N, Q, cohomologyHigherDirectImageSpecΓLinearEquiv_apply,
+      Scheme.Modules.globalSectionsModuleSpecΓLinearEquiv_apply, AddEquiv.apply_symm_apply,
+      Scheme.Hom.cohomologyHigherDirectImageGlobalSectionsLinearEquiv_apply] using
+      H.higherDirectImageBaseChange_app_app_top_pullbackSections M q x
+  -- Global sections detect isomorphisms here; the two equivalences then cancel.
+  have : P.IsQuasicoherent := inferInstanceAs ((pullback g₀).obj N).IsQuasicoherent
+  have : Q.IsQuasicoherent := inferInstanceAs
+    (((f₁).higherDirectImage q).obj ((pullback g').obj M)).IsQuasicoherent
+  have hIso : IsIso φ ↔ IsIso ψ :=
+    ⟨fun _ ↦ inferInstanceAs (IsIso ((moduleSpecΓFunctor (R := .of S)).map φ)),
+      fun (_ : IsIso ((moduleSpecΓFunctor (R := .of S)).map φ)) ↦
+        Scheme.Modules.isIso_of_isIso_moduleSpecΓFunctor_map φ⟩
+  exact hIso.trans ((ConcreteCategory.isIso_iff_bijective ψ).trans
+    (LinearEquiv.bijective_iff_of_comp_eq a b hc.symm))
+
+end CategoryTheory.CommSq

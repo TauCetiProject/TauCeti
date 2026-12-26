@@ -52,7 +52,8 @@ None of this needs the pre-λ structure to be special. Specialness enters with t
 * `TauCeti.SymmetricFunction.plethysm_of_stableEsymm`,
   `TauCeti.SymmetricFunction.plethysm_of_stableHsymm`,
   `TauCeti.SymmetricFunction.plethysm_of_stablePsum`: `eₙ[g] = λⁿ(g)`, `hₙ[g] = (-1)ⁿ λⁿ(-g)` and
-  `pₙ[g] = ψⁿ(g)`.
+  `pₙ[g] = ψⁿ(g)`; for a partition `μ`,
+  `TauCeti.SymmetricFunction.plethysm_of_stablePsumPart` is `p_μ[g] = ∏ᵢ ψ^(μᵢ)(g)`.
 * `TauCeti.SymmetricFunction.plethysm_map_algebraMap`: the coefficients of the outer function
   pass through the bracket.
 * `TauCeti.PreLambdaHom.map_plethysm`, `TauCeti.PreLambdaHom.map_plethysm_int`: naturality;
@@ -80,6 +81,10 @@ None of this needs the pre-λ structure to be special. Specialness enters with t
 * D. Knutson, *λ-rings and the representation theory of the symmetric group*, Chapter I.
 * N. A. Loehr and J. B. Remmel, *A computational and combinatorial exposé of plethystic
   calculus*.
+* C. Defant, *EnumerativeCombinatorics* (AxiomMath, Apache-2.0), commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, file
+  `EnumerativeCombinatorics/SymmetricFunction/Plethysm/PowerSumCoordinate.lean`, for another
+  formalization of `p_μ[g] = ∏ᵢ ψ^(μᵢ)(g)`, `EnumerativeCombinatorics.plethysm_psumPartFun`.
 -/
 
 public section
@@ -149,6 +154,14 @@ theorem plethysm_of_stablePsum (g : B) {n : ℕ} (hn : n ≠ 0) :
   have h : plethysm ℤ Λ g (DirectSum.of _ n (stablePsum ℤ hn)) = Λ.adams n g := by
     rw [← esymmAlgHom_lambdaAdamsPoly hn, plethysm_esymmAlgHom, Λ.adams_eq_aeval_lambdaAdamsPoly]
   rw [← h, ← plethysm_map_algebraMap (R := ℤ) (R' := R), map_of, stableSymmetricMap_stablePsum]
+
+/-- **The plethysm of `p_μ` is a product of Adams operations**: `p_μ[g] = ∏ᵢ ψ^(μᵢ)(g)`, the product
+over the parts of `μ`. -/
+@[simp]
+theorem plethysm_of_stablePsumPart (g : B) {n : ℕ} (μ : n.Partition) :
+    plethysm R Λ g (DirectSum.of _ n (stablePsumPart R μ)) =
+      (μ.parts.map fun i => Λ.adams i g).prod :=
+  map_of_stablePsumPart R (plethysm R Λ g) (plethysm_of_stablePsum g) μ
 
 /-! ### Naturality -/
 

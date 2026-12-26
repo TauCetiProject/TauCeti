@@ -18,6 +18,7 @@ import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.InnerProductSpace.Positive.Similarity
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.LinearAlgebra.LinearMap.Segment
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Gram
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
@@ -47,7 +48,8 @@ at nonzero covectors where `s` is bijective
 `TauCeti.smul_sectionSymbolPolarFactor_comp_adjoint_smul_sectionSymbolPolarFactor`), and the
 straight line from `s` to `n` consists of bijective symbols, since
 `(1 - τ) s + τ w U = U ((1 - τ) |s| + τ w)` with `U` unitary and the second factor strictly
-positive (`TauCeti.bijective_smul_add_smul_smul_sectionSymbolPolarFactor`). For `m = 1` and
+positive. The same holds after rescaling `s` by a positive weight `r`, which changes its order
+(`TauCeti.bijective_smul_smul_add_smul_smul_sectionSymbolPolarFactor`). For `m = 1` and
 `w = |ξ|` these are the normalizations `σ† σ = σ σ† = |ξ| ^ 2` of the two principal symbols
 entering the external product of elliptic symbols. On a compact manifold the straight line is an
 elliptic homotopy, so an elliptic operator has the index of an operator whose principal symbol is
@@ -81,6 +83,7 @@ on `(x, ξ)`, so the matrix of `U` is smooth, and `U` is a smooth symbol
 * `TauCeti.adjoint_sectionSymbolPolarFactor_comp_sectionSymbolPolarFactor`,
   `TauCeti.sectionSymbolPolarFactor_comp_adjoint_sectionSymbolPolarFactor`: `U† U = 1` where `s`
   is injective and `U U† = 1` where `s` is surjective.
+* `TauCeti.sectionSymbolPolarFactor_bijective`: `U` is bijective where `s` is.
 *
   `TauCeti.comp_sectionSymbolRpow_sectionSymbolAdjoint_comp_self_neg_half_eq_sectionSymbolPolarFactor`:
   `U = s (s† s) ^ (-1/2)` at nonzero covectors where `s` is injective, with the real powers of the
@@ -91,8 +94,9 @@ on `(x, ξ)`, so the matrix of `U` is smooth, and `U` is a smooth symbol
 * `TauCeti.adjoint_smul_sectionSymbolPolarFactor_comp_smul_sectionSymbolPolarFactor`,
   `TauCeti.smul_sectionSymbolPolarFactor_comp_adjoint_smul_sectionSymbolPolarFactor`: the
   normalization `n = w U` satisfies `n† n = n n† = |w| ^ 2`.
-* `TauCeti.bijective_smul_add_smul_smul_sectionSymbolPolarFactor`: the straight line from a
-  bijective symbol to its normalization by a positive weight consists of bijective symbols.
+* `TauCeti.bijective_smul_smul_add_smul_smul_sectionSymbolPolarFactor`: the straight line from a
+  positive multiple of a bijective symbol to its normalization by a positive weight consists of
+  bijective symbols.
 * `TauCeti.IsSectionClassicalElliptic.exists_principalSymbol_eq_smul_polarFactor_and_index_eq`:
   on a compact manifold, an elliptic operator `P` has the index of an operator whose principal
   symbol is the normalization `w U` of that of `P`.
@@ -199,6 +203,18 @@ theorem sectionSymbolPolarFactor_comp_adjoint_sectionSymbolPolarFactor {x : M}
     ContinuousLinearMap.polarFactor_comp_adjoint_polarFactor_of_denseRange hs.denseRange]
   ext v
   simp
+
+/-- Where `s(x, ξ)` is bijective, so is its polar factor: it is unitary, with inverse its
+adjoint. -/
+theorem sectionSymbolPolarFactor_bijective {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    (hs : Function.Bijective (s x ξ)) :
+    Function.Bijective (sectionSymbolPolarFactor V W s x ξ) := by
+  have := VectorBundle.finiteDimensional ℂ V E x
+  have := VectorBundle.finiteDimensional ℂ W F x
+  exact Function.bijective_iff_has_inverse.2 ⟨_, LinearMap.congr_fun
+    (adjoint_sectionSymbolPolarFactor_comp_sectionSymbolPolarFactor hξ hs.1), LinearMap.congr_fun
+    (sectionSymbolPolarFactor_comp_adjoint_sectionSymbolPolarFactor hξ hs.2)⟩
 
 /-- **The polar factor through the Gram symbol.** At a nonzero covector `ξ` where `s(x, ξ)` is
 injective, the polar factor is `U = s (s† s) ^ (-1/2)`, with the real power `(s† s) ^ (-1/2)` of
@@ -419,25 +435,33 @@ theorem smul_sectionSymbolPolarFactor_comp_adjoint_smul_sectionSymbolPolarFactor
     sectionSymbolPolarFactor_comp_adjoint_sectionSymbolPolarFactor hξ hs, smul_smul,
     Complex.mul_conj', Complex.ofReal_pow]
 
-/-- **The straight line to the normalization is elliptic.** Where `s(x, ξ)` is bijective, for every
-`c > 0` and `0 ≤ τ ≤ 1` the linear map `(1 - τ) s(x, ξ) + τ c U(x, ξ)` is bijective: it is
-`U ((1 - τ) |s| + τ c)`, with `U` unitary and the second factor strictly positive. For a positive
-weight `c = w(x, ξ)` this is the straight-line homotopy of elliptic symbols from `s` to its
-normalization `w U`. -/
-theorem bijective_smul_add_smul_smul_sectionSymbolPolarFactor {x : M}
+/-- **The straight line to the normalization is elliptic.** Where `s(x, ξ)` is bijective, for all
+`r, c > 0` and `0 ≤ τ ≤ 1` the linear map `(1 - τ) r s(x, ξ) + τ c U(x, ξ)` is bijective. For
+`r = 1` it is `U ((1 - τ) |s| + τ c)`, with `U` unitary and the second factor strictly positive,
+and in general it is a positive multiple of a point of the segment between `s` and `U`. For
+positive weights `r = r(x, ξ)` and `c = w(x, ξ)` this is the straight-line homotopy of elliptic
+symbols from `s`, with its order changed by `r`, to its normalization `w U`. -/
+theorem bijective_smul_smul_add_smul_smul_sectionSymbolPolarFactor {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
-    (hs : Function.Bijective (s x ξ)) {c : ℝ} (hc : 0 < c) {τ : ℝ} (hτ : τ ∈ Icc (0 : ℝ) 1) :
-    Function.Bijective ((1 - τ : ℂ) • s x ξ +
+    (hs : Function.Bijective (s x ξ)) {r c : ℝ} (hr : 0 < r) (hc : 0 < c) {τ : ℝ}
+    (hτ : τ ∈ Icc (0 : ℝ) 1) :
+    Function.Bijective ((1 - τ : ℂ) • ((r : ℂ) • s x ξ) +
       (τ : ℂ) • ((c : ℂ) • sectionSymbolPolarFactor V W s x ξ)) := by
   have := VectorBundle.finiteDimensional ℂ V E x
   have := VectorBundle.finiteDimensional ℂ W F x
   set T := LinearMap.toContinuousLinearMap (s x ξ)
   have hT : T.IsInvertible := ContinuousLinearMap.isInvertible_iff_bijective.2 hs
-  have h := (hT.isInvertible_smul_add_smul_polarFactor hc hτ).bijective
-  convert h using 1
-  ext v
-  simp [T, ← toContinuousLinearMap_sectionSymbolPolarFactor (V := V) (W := W) hξ, smul_smul,
-    mul_comm, -Complex.coe_smul]
+  -- The segment from `s` to `U` is `U ((1 - σ) |s| + σ)`, so it is bijective.
+  have h : ∀ σ ∈ Icc (0 : ℝ) 1, Function.Bijective ((1 - σ : ℂ) • s x ξ +
+      (σ : ℂ) • sectionSymbolPolarFactor V W s x ξ) := fun σ hσ ↦ by
+    convert (hT.isInvertible_smul_add_smul_polarFactor one_pos hσ).bijective using 1
+    ext v
+    simp [T, ← toContinuousLinearMap_sectionSymbolPolarFactor (V := V) (W := W) hξ,
+      -Complex.coe_smul]
+  refine LinearMap.bijective_smul_smul_add_smul_smul_of_forall_mem_Icc h hτ hr.le hc.le ?_
+  rcases hτ.2.eq_or_lt with rfl | hτ₁
+  · simpa using hc
+  · exact add_pos_of_pos_of_nonneg (mul_pos (sub_pos.2 hτ₁) hr) (mul_nonneg hτ.1 hc.le)
 
 
 /-! ### Normalizing an elliptic operator keeps its index -/
@@ -506,7 +530,8 @@ theorem IsSectionClassicalElliptic.exists_principalSymbol_eq_smul_polarFactor_an
   rw [hRσ]
   dsimp only
   rw [hwre]
-  exact bijective_smul_add_smul_smul_sectionSymbolPolarFactor hξ (hb x ξ hξ) hre hτ
+  simpa only [Complex.ofReal_one, one_smul] using
+    bijective_smul_smul_add_smul_smul_sectionSymbolPolarFactor hξ (hb x ξ hξ) one_pos hre hτ
 
 end Index
 

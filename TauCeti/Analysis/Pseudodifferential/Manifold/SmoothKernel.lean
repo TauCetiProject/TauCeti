@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.Smoothing
 import TauCeti.Analysis.Pseudodifferential.SmoothKernel
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
 import TauCeti.Geometry.Manifold.Measure.CutoffPullback
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -167,12 +168,9 @@ noncomputable def smoothKernelOperator (μ : Measure M) [IsFiniteMeasureOnCompac
     (f := fun x y ↦ K (x, y) * u y) (hK.mul (u.contMDiff.comp contMDiff_snd)) hKc.mul_right⟩
   map_add' u v := by
     ext x
-    -- `y ↦ K(x, y) w(y)` is continuous and compactly supported, hence integrable.
     have hint (w : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
         Integrable (fun y ↦ K (x, y) * w y) μ :=
-      ((hK.continuous.comp (continuous_const.prodMk continuous_id)).mul
-        w.contMDiff.continuous).integrable_of_hasCompactSupport
-        (hKc.comp_prodMk_right x).mul_right
+      hK.continuous.integrable_kernel_mul w.contMDiff.continuous (.inl hKc) x
     simp only [ContMDiffMap.coeFn_mk, ContMDiffMap.coe_add, Pi.add_apply, mul_add]
     exact integral_add (hint u) (hint v)
   map_smul' a u := by

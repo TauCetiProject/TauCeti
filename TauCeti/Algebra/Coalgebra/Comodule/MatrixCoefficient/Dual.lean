@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import TauCeti.Algebra.Coalgebra.Comodule.Dual
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
 
 /-!

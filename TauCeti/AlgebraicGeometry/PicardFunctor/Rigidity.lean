@@ -178,7 +178,7 @@ theorem HasTrivialRigidifiedAutomorphisms.of_flat_of_surjective {S X Y : Scheme.
   intro T u
   -- The base change `q : T ×_S X ⟶ T ×_S Y` of `p` is flat and surjective.
   let q := pullback.mapSnd T.hom g (p ≫ g) p rfl
-  have hq := isPullback_mapSnd_snd p g T.hom
+  have hq := isPullback_mapSnd_snd p g rfl T.hom
   have : Flat q := MorphismProperty.of_isPullback hq.flip ‹_›
   have : Surjective q := MorphismProperty.of_isPullback hq.flip ‹_›
   -- Hence pullback of global functions along `q` is injective.

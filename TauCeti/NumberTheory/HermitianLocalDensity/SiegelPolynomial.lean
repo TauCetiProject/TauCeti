@@ -49,6 +49,11 @@ not proved in this file, which develops `D_L` from its overlattice formula.
 
 * `TauCeti.IntegralHermitianLattice.normalizedSiegelPolynomial_eq_sum`: the formula as a finite
   sum, when `L` has finitely many integral overlattices.
+* `TauCeti.IntegralHermitianLattice.eval_one_normalizedSiegelPolynomial`: `D_L(1)` counts the
+  integral overlattices of type `0`.
+* `TauCeti.IntegralHermitianLattice.eval_one_normalizedSiegelPolynomial_of_odd`: `D_L(1) = 0` when
+  `L` has odd valuation, for a nondegenerate form over a discrete valuation ring with fraction
+  field `K`.
 * `TauCeti.IntegralHermitianLattice.IsSelfDual.normalizedSiegelPolynomial_eq_one`: a self-dual
   lattice has `D_L = 1`.
 * `TauCeti.IntegralHermitianLattice.normalizedSiegelPolynomial_map`: `D_L` is invariant under
@@ -151,11 +156,43 @@ theorem normalizedSiegelPolynomial_eq_sum (L : IntegralHermitianLattice R H)
         choYamauchiWeight q L'.type :=
   finsum_mem_eq_finite_toFinset_sum _ _
 
+/-- **The value at `X = 1`.** If `L` has finitely many integral overlattices, `D_L(1)` is the
+number of those of type `0`, that is, for a nondegenerate form over a discrete valuation ring with
+fraction field `K`, of the self-dual ones
+(`TauCeti.IntegralHermitianLattice.isSelfDual_iff_type_eq_zero`). -/
+theorem eval_one_normalizedSiegelPolynomial (L : IntegralHermitianLattice R H)
+    (hfin : L.overlattices.Finite) (q : S) :
+    (L.normalizedSiegelPolynomial q).eval 1 = #{L' ∈ hfin.toFinset | L'.type = 0} := by
+  rw [normalizedSiegelPolynomial_eq_sum L hfin, eval_finsetSum, natCast_card_filter]
+  simp only [eval_mul, eval_pow, eval_X, one_pow, one_mul, choYamauchiWeight_eval_one_eq_ite]
+
+/-- If no integral overlattice of `L` has type `0`, then `D_L(1) = 0`. -/
+theorem eval_one_normalizedSiegelPolynomial_of_forall_type_ne_zero
+    (L : IntegralHermitianLattice R H) (h : ∀ L' ∈ L.overlattices, L'.type ≠ 0) (q : S) :
+    (L.normalizedSiegelPolynomial q).eval 1 = 0 := by
+  by_cases hfin : L.overlattices.Finite
+  · rw [eval_one_normalizedSiegelPolynomial L hfin, filter_false_of_mem fun L' hL' ↦
+      h L' (hfin.mem_toFinset.1 hL'), card_empty, Nat.cast_zero]
+  rcases subsingleton_or_nontrivial S with hS | hS
+  · exact Subsingleton.elim _ _
+  -- With infinitely many integral overlattices the `finsum` defining `D_L` is `0`, since no
+  -- summand vanishes.
+  rw [normalizedSiegelPolynomial_def, finsum_mem_eq_zero_of_infinite, eval_zero]
+  rwa [Set.inter_eq_left.2 fun L' _ ↦ X_pow_mul_choYamauchiWeight_ne_zero _ _ _]
+
 end LocalRing
 
 section DiscreteValuationRing
 
 variable [IsDiscreteValuationRing R]
+
+/-- **The value at `X = 1` in odd valuation.** If `L` has odd valuation for a nondegenerate form,
+then `D_L(1) = 0`: no integral overlattice of `L` is self-dual. -/
+theorem eval_one_normalizedSiegelPolynomial_of_odd [IsFractionRing R K]
+    {L : IntegralHermitianLattice R H} (hH : H.SeparatingLeft) (hL : Odd L.valuation) (q : S) :
+    (L.normalizedSiegelPolynomial q).eval 1 = 0 :=
+  L.eval_one_normalizedSiegelPolynomial_of_forall_type_ne_zero (fun _ h ↦
+    (isSelfDual_iff_type_eq_zero hH).not.1 (not_isSelfDual_of_odd_of_mem_overlattices hH hL h)) q
 
 /-- The overlattice sum of a lattice of rank one, indexed by the index `j` of the overlattice:
 `∑_{2 j ≤ a} X ^ (2 j) m_q(t_j; X) = ∑_{i ≤ a} (-X) ^ i`, where `t_j` is `1` if `2 j < a` and `0`
