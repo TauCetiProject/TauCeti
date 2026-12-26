@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 
 /-!
-# Surjectivity and dominance of underlying maps
+# Underlying maps of schemes
 
 A morphism `∐ᵢ Yᵢ ⟶ X` out of a nonempty coproduct of schemes is surjective when each component
 `Yᵢ ⟶ X` is (`AlgebraicGeometry.surjective_sigmaDesc`). This follows from Mathlib's
@@ -48,5 +48,24 @@ theorem Opens.isDominant_homOfLE_iff {X : Scheme.{u}} {U V : X.Opens} (hVU : V �
     funext fun x ↦ Subtype.ext (hval x)
   rw [isDominant_iff, e]
   exact denseRange_inclusion_iff _
+
+/-- To descend closedness of a preimage along `f`, it suffices to do so after pulling
+`f` back to each member of an open cover of the target. -/
+theorem Scheme.Hom.isClosed_of_openCover {X Y : Scheme.{u}} (f : X ⟶ Y)
+    (𝒰 : Y.OpenCover.{v}) {s : Set Y} (hs : IsClosed (f ⁻¹' s))
+    (h : ∀ i, IsClosed (pullback.fst (𝒰.f i) f ⁻¹' (𝒰.f i ⁻¹' s)) → IsClosed (𝒰.f i ⁻¹' s)) :
+    IsClosed s := by
+  rw [← isOpen_compl_iff, 𝒰.isOpenCover_opensRange.isOpen_iff_inter]
+  intro i
+  rw [Scheme.Hom.coe_opensRange, ← Set.image_preimage_eq_inter_range]
+  apply (𝒰.f i).isOpenEmbedding.isOpenMap
+  rw [Set.preimage_compl, isOpen_compl_iff]
+  apply h
+  have he : pullback.fst (𝒰.f i) f ⁻¹' (𝒰.f i ⁻¹' s) =
+      pullback.snd (𝒰.f i) f ⁻¹' (f ⁻¹' s) := by
+    ext x
+    simp only [Set.mem_preimage, ← Scheme.Hom.comp_apply, pullback.condition]
+  rw [he]
+  exact hs.preimage (Scheme.Hom.continuous _)
 
 end AlgebraicGeometry

@@ -17,6 +17,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Scheme.AffineChart
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Tower
+import TauCeti.RingTheory.Spectrum.Prime.RingHom
 
 /-!
 # Affine schemes: the spectrum, fixed points, and actions on global sections
@@ -167,6 +168,13 @@ open CategoryTheory
 universe u
 
 namespace AlgebraicGeometry
+
+/-- A map of spectra of domains preserves the generic point exactly when the ring map
+is injective. -/
+theorem Spec.map_bot_eq_bot_iff {R S : CommRingCat.{u}} [IsDomain R] [IsDomain S]
+    (φ : R ⟶ S) : Spec.map φ (⊥ : PrimeSpectrum S) = (⊥ : PrimeSpectrum R) ↔
+      Function.Injective φ.hom :=
+  PrimeSpectrum.comap_bot_eq_bot_iff φ.hom
 
 /-- The point of an affine open corresponding to a prime of its sections lies in that open. -/
 @[simp]
