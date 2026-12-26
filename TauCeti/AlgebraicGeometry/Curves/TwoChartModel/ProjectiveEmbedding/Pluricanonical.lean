@@ -104,7 +104,6 @@ theorem toProjSymmetricAlgebra_comp_symmetricAlgebraAut_pluricanonicalTwist (σ 
   exact (homOfAlgHom_comp_toProjSymmetricAlgebra_eq_comp_pluricanonicalTwist
     hF hex hmem hω hzt hzs hgen σ⁻¹).symm
 
-include hzt in
 /-- **Automorphisms preserve a pluricanonical model.** If the pole divisor of `z` lies in the
 `n`-canonical class and its section ring is generated in degree one, the scheme automorphism of
 `Proj (Sym_k L((z)_∞))` given by pullback along `pluricanonicalTwist σ⁻¹` maps the embedded
@@ -115,7 +114,7 @@ theorem symmetricAlgebraAut_pluricanonicalTwist_image_range_toProjSymmetricAlgeb
         Set.range (toProjSymmetricAlgebra hF z hgen) =
       Set.range (toProjSymmetricAlgebra hF z hgen) := by
   rw [Proj.symmetricAlgebraAut_apply_representation, pluricanonicalTwist_apply]
-  exact symmetricAlgebraMapIso_image_range_toProjSymmetricAlgebra hF hzt σ⁻¹ _ _ hgen
+  exact symmetricAlgebraMapIso_image_range_toProjSymmetricAlgebra hF σ⁻¹ _ _ hgen
 
 include hzt hgen in
 /-- **The automorphism group acts faithfully on the projective space of a pluricanonical model.**

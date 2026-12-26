@@ -150,7 +150,6 @@ theorem homOfAlgHom_comp_toProjSymmetricAlgebra
 
 variable (hgen : ∀ n ≠ 0, riemannRochSpace (n • poles hF z) ≤ riemannRochSpace (poles hF z) ^ n)
 
-include hzt in
 /-- **The projective transformation of `σ` preserves the embedded model.** When the section ring
 of `D = (z)_∞` is generated in degree one and `σ • D - D = div u`, the projective transformation
 of `Proj (Sym_k L(D))` induced by `f ↦ u σ(f)` maps the image of the two-chart model onto
@@ -159,16 +158,24 @@ theorem symmetricAlgebraMapIso_image_range_toProjSymmetricAlgebra :
     (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom ''
         Set.range (toProjSymmetricAlgebra hF z hgen) =
       Set.range (toProjSymmetricAlgebra hF z hgen) := by
-  have hsurj : Function.Surjective (homOfAlgHom hF hF z.ne_zero z.ne_zero hzt hzt σ.toAlgHom) := by
-    rw [← isoOfAlgEquiv_hom hF hF z.ne_zero z.ne_zero σ]
-    exact Scheme.Hom.surjective _
+  let e := (sectionRingProjIso hF z).symm ≪≫ sectionRingTwistProjIso hF σ u hD ≪≫
+    sectionRingProjIso hF z
+  have he : e.hom ≫ toProjSymmetricAlgebra hF z hgen =
+      toProjSymmetricAlgebra hF z hgen ≫
+        (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom := by
+    dsimp only [e, Iso.trans_hom, Iso.symm_hom]
+    rw [toProjSymmetricAlgebra_def, Proj.symmetricAlgebraMapIso_hom, sectionRingTwistProjIso_hom]
+    simp only [Category.assoc, Iso.hom_inv_id_assoc]
+    rw [← Proj.map_comp, ← Proj.map_comp]
+    exact congrArg ((sectionRingProjIso hF z).inv ≫ ·)
+      (Proj.map_congr (sectionRingTwistGraded_comp_gradedLift hF σ u hD) _ _)
   have h : ⇑(Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom ∘
       ⇑(toProjSymmetricAlgebra hF z hgen) =
-        ⇑(toProjSymmetricAlgebra hF z hgen) ∘ ⇑(homOfAlgHom hF hF z.ne_zero z.ne_zero hzt hzt σ) :=
+        ⇑(toProjSymmetricAlgebra hF z hgen) ∘ ⇑e.hom :=
     funext fun x ↦ by
       rw [Function.comp_apply, Function.comp_apply, ← Scheme.Hom.comp_apply,
-        ← Scheme.Hom.comp_apply, homOfAlgHom_comp_toProjSymmetricAlgebra hF hzt σ u hD hgen]
-  rw [← Set.range_comp, h, hsurj.range_comp]
+        ← Scheme.Hom.comp_apply, he]
+  rw [← Set.range_comp, h, (Scheme.Hom.surjective e.hom).range_comp]
 
 include hzt in
 /-- **The projective action on the embedded model is faithful.** When the section ring of
@@ -180,8 +187,8 @@ theorem toProjSymmetricAlgebra_comp_symmetricAlgebraMapIso_hom_eq_self_iff :
         (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom =
       toProjSymmetricAlgebra hF z hgen ↔ σ = 1 := by
   rw [← homOfAlgHom_comp_toProjSymmetricAlgebra hF hzt σ u hD hgen, cancel_mono_id,
-    homOfAlgHom_eq_id_iff, AlgHom.ext_iff, AlgEquiv.ext_iff]
-  simp
+    homOfAlgHom_eq_id_iff]
+  exact AlgEquiv.coe_toAlgHom_injective.eq_iff (a := σ) (b := 1)
 
 end twoChartModel
 

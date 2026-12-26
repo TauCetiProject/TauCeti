@@ -151,9 +151,7 @@ theorem homOfAlgHom_injective :
   intro φ ψ h
   rw [homOfAlgHom, homOfAlgHom] at h
   have h' := Scheme.homOfFunctionFieldAlgHom_injective valuationRing_stalk h
-  ext z
-  simpa [functionFieldAlgHom] using congrArg (functionFieldEquiv hx't)
-    (DFunLike.congr_fun h' ((functionFieldEquiv hxt).symm z))
+  exact (AlgEquiv.arrowCongr (functionFieldEquiv hxt) (functionFieldEquiv hx't)).symm.injective h'
 
 /-! ### Functoriality -/
 
