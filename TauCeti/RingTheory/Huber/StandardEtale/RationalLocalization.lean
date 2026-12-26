@@ -143,7 +143,8 @@ private theorem isOpenQuotientMap_rationalEval_and_ker :
   have hX (i : Fin n) := (congrArg (rationalEval P U hP T t S hden s hs).toRingHom
     (tateSeries.X_eq_weightedX i).symm).trans (rationalEval_X P U hP T t S hden s hs i)
   have hsplit : ∀ a ∈ (T : Set A), a = t ∨ a ∈ Set.range s := fun a ha ↦ Or.inr (hT a ha)
-  exact ⟨isOpenQuotientMap_of_rationalRelationIdeal P T t S hden s hs hsplit hspan _ hφ hC hX,
+  exact ⟨isOpenQuotientMap_of_map_weightedC_of_map_weightedX P T t S hden s hs hsplit hspan _ hφ hC
+      hX,
     (ker_eq_closure_rationalRelationIdeal P T t S hden s hs hsplit hspan _ hφ hC hX).trans
       (closure_rationalRelationIdeal t s)⟩
 

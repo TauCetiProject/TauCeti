@@ -65,7 +65,7 @@ The denominator need not be listed even when it is a numerator: `({f, 1}, 1)` wi
   presentation map is the relation ideal, as an iff usable in both directions. Together with the
   bullet above these characterise a map out of `A⟨T/s⟩` without mentioning the quotient.
 
-* `TauCeti.Huber.PairOfDefinition.isOpenQuotientMap_of_rationalRelationIdeal` and
+* `TauCeti.Huber.PairOfDefinition.isOpenQuotientMap_of_map_weightedC_of_map_weightedX` and
   `TauCeti.Huber.PairOfDefinition.ker_eq_closure_rationalRelationIdeal`: without the closedness
   hypothesis, a continuous homomorphism with the values of the presentation map is an open
   quotient map, and its kernel is the closure of the relation ideal.
@@ -414,7 +414,7 @@ include ht hsplit hspan
 ring homomorphism `A⟨X₁, …, Xₖ⟩ → A⟨T/s⟩` that is the structure map on constants and sends `Xᵢ` to
 `tᵢ/s` is an open quotient map. Its kernel is given by
 `ker_eq_closure_rationalRelationIdeal`. -/
-theorem isOpenQuotientMap_of_rationalRelationIdeal :
+theorem isOpenQuotientMap_of_map_weightedC_of_map_weightedX :
     letI := locUniformSpace P T s S hden
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
