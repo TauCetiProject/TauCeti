@@ -35,8 +35,9 @@ costs nothing more than comparing the distances.
   `d_g(s, t) = dist (P s) (P t)` and sends Lebesgue measure to `μ`, then `codedTreeClass g` is the
   class of `X` with the root `P 0` and the measure `μ`.
 * `TauCeti.height_codedTreeClass`: when `g` is smallest at `0`, the height of the class of `T_g` is
-  `max g - g 0`, and that of `T_{a g}` is `a` times it for `a ≥ 0`
-  (`TauCeti.height_codedTreeClass_smul`).
+  `max g - g 0`.
+* `TauCeti.height_codedTreeClass_smul`: for every `g` and `a ≥ 0`, the height of the class of
+  `T_{a g}` is `a` times that of `T_g`.
 * `TauCeti.dist_codedTreeClass_le`: the distance of the classes of `T_g` and `T_h` is at most
   `6 ‖g - h‖`. So `codedTreeClass` is Lipschitz (`TauCeti.lipschitzWith_codedTreeClass`), continuous
   and Borel measurable (`TauCeti.measurable_codedTreeClass`).
@@ -103,13 +104,12 @@ theorem height_codedTreeClass {g : C(I, ℝ)} (h : ∀ s, g 0 ≤ g s) :
     (codedTreeClass g).height = (⨆ s, g s) - g 0 := by
   rw [codedTreeClass_def, RootedGHPSpace.height_toRootedGHPSpace, CodedTree.iSup_dist_root h]
 
-/-- When `g` is smallest at `0` and `a ≥ 0`, the height of the class of `T_{a g}` is
-`a (max g - g 0)`; for an excursion this is `a max g`. -/
-theorem height_codedTreeClass_smul {g : C(I, ℝ)} {a : ℝ} (ha : 0 ≤ a) (h : ∀ s, g 0 ≤ g s) :
-    (codedTreeClass (a • g)).height = a * ((⨆ s, g s) - g 0) := by
-  have h' (s : I) : (a • g) 0 ≤ (a • g) s := by simpa using mul_le_mul_of_nonneg_left (h s) ha
-  rw [height_codedTreeClass h', mul_sub, Real.mul_iSup_of_nonneg ha]
-  simp
+/-- For `a ≥ 0`, the height of the class of `T_{a g}` is `a` times that of `T_g`. -/
+theorem height_codedTreeClass_smul {a : ℝ} (ha : 0 ≤ a) (g : C(I, ℝ)) :
+    (codedTreeClass (a • g)).height = a * (codedTreeClass g).height := by
+  simp only [codedTreeClass_def, RootedGHPSpace.height_toRootedGHPSpace, CodedTree.root_def,
+    ← (CodedTree.surjective_proj _).iSup_comp, CodedTree.dist_proj, codingDist_smul ha,
+    Real.mul_iSup_of_nonneg ha]
 
 /-- The function `0` codes a point. -/
 @[simp]

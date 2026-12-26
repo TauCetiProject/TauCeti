@@ -98,7 +98,7 @@ theorem crtClass_zero : crtClass 0 = toRootedGHPSpace Unit () (diracProba ()) :=
 /-- When `e` is smallest at `0`, the height of the class of `T_{2e}` is `2 (max e - e 0)`. -/
 theorem height_crtClass {e : C(I, ℝ)} (h : ∀ s, e 0 ≤ e s) :
     (crtClass e).height = 2 * ((⨆ s, e s) - e 0) := by
-  rw [crtClass_def, height_codedTreeClass_smul zero_le_two h]
+  rw [crtClass_def, height_codedTreeClass_smul zero_le_two, height_codedTreeClass h]
 
 /-- The class of `T_{2e}` is a `12`-Lipschitz function of `e`, for the uniform norm. -/
 theorem lipschitzWith_crtClass : LipschitzWith 12 crtClass := by
