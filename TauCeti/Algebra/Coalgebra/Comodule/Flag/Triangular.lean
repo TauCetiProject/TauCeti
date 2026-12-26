@@ -57,22 +57,6 @@ variable [AddCommGroup M] [Module k M] [Comodule k C M]
 
 attribute [local instance 1100] Module.Free.of_divisionRing Module.Flat.of_free
 
-/-- The span of a weight vector, bundled as a subcomodule. -/
-private def weightSpan (v : M) (c : C)
-    (hv : coact (R := k) (C := C) (M := M) v = v ⊗ₜ[k] c) :
-    Subcomodule k C M :=
-  Subcomodule.ofSubmodule (k ∙ v) fun m hm ↦ by
-    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hm
-    refine ⟨a • ((⟨v, Submodule.mem_span_singleton_self v⟩ : k ∙ v) ⊗ₜ[k] c), ?_⟩
-    simp only [map_smul, TensorProduct.map_tmul, Submodule.coe_subtype,
-      LinearMap.id_coe, id_eq, TensorProduct.smul_tmul', hv]
-
-/-- The carrier module of `weightSpan` is the span used to construct it. -/
-private theorem weightSpan_toSubmodule (v : M) (c : C)
-    (hv : coact (R := k) (C := C) (M := M) v = v ⊗ₜ[k] c) :
-    (weightSpan v c hv).toSubmodule = k ∙ v :=
-  rfl
-
 /-- Every vector in the subcomodule spanned by a weight vector has the same weight. -/
 private theorem weightSpan_coact [Module.Flat k C] (v : M) (c : C)
     (hv : coact (R := k) (C := C) (M := M) v = v ⊗ₜ[k] c) (x : weightSpan v c hv) :
@@ -82,14 +66,7 @@ private theorem weightSpan_coact [Module.Flat k C] (v : M) (c : C)
   rw [Subcomodule.subtype_rTensor_coact]
   -- After applying the subtype tensor map, expose the ambient vectors on both sides.
   change coact (R := k) (C := C) (M := M) (x : M) = (x : M) ⊗ₜ[k] c
-  exact coact_eq_tmul_of_mem_span hv x.property
-
-/-- The subcomodule spanned by a nonzero weight vector has dimension one. -/
-private theorem weightSpan_finrank (v : M) (c : C)
-    (hv : coact (R := k) (C := C) (M := M) v = v ⊗ₜ[k] c) (hv₀ : v ≠ 0) :
-    finrank k (weightSpan v c hv) = 1 := by
-  rw [← Subcomodule.finrank_toSubmodule, weightSpan_toSubmodule]
-  exact finrank_span_singleton hv₀
+  exact coact_eq_tmul_of_mem_span hv (mem_weightSpan.mp x.property)
 
 /-- If every nonzero finite-dimensional `C`-comodule has a nonzero weight vector whose weight lies
 in `S`, then every finite-dimensional `C`-comodule has a basis whose coefficient matrix is upper
@@ -117,7 +94,7 @@ theorem exists_basis_coefficientMatrix_isUpperTriangular_diag_mem_of_weight_vect
         let L : Subcomodule k C M := weightSpan v c hvcoact
         let _ : AddCommGroup L := Module.addCommMonoidToAddCommGroup k
         have hLfinrank : finrank k L = 1 := weightSpan_finrank v c hvcoact hv
-        let vL : L := ⟨v, Submodule.mem_span_singleton_self v⟩
+        let vL : L := ⟨v, mem_weightSpan.mpr (Submodule.mem_span_singleton_self v)⟩
         have hvL : vL ≠ 0 := fun h ↦ hv (congrArg Subtype.val h)
         let bL : Basis (Fin 1) k L :=
           FiniteDimensional.basisSingleton (Fin 1) hLfinrank vL hvL
