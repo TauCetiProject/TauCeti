@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Instances.Int
 public import TauCeti.GroupTheory.Index.Indicator
@@ -34,7 +35,9 @@ When the index divides two, the kernel is `N_{L/K}(Lˣ)` (`TauCeti.ker_normChara
 At index two the character is onto (`TauCeti.normCharacter_surjective_of_index_eq_two`).
 It depends on `L` only up to `K`-isomorphism (`AlgEquiv.normCharacter_eq`). When translations
 on `Kˣ` are continuous, an open norm group gives a continuous character
-(`TauCeti.continuous_normCharacter_of_isOpen`). The split algebra has trivial character
+(`TauCeti.continuous_normCharacter_of_isOpen`). Over a topological ring `K`, if `η_{L/K}` is
+continuous then so is the character `g ↦ η_{L/K}(det g)` of `GL_n(K)`
+(`TauCeti.continuous_normCharacter_comp_det`). The split algebra has trivial character
 (`TauCeti.normCharacter_prod_self`).
 
 ## Main definitions
@@ -148,6 +151,14 @@ theorem continuous_normCharacter_of_isOpen [TopologicalSpace Kˣ] [ContinuousCon
   · exact (normCharacter K L).continuous_of_isOpen_ker (by rwa [ker_normCharacter h2])
   · rw [normCharacter_of_not_index_dvd_two h2]
     exact continuous_const
+
+/-- **The norm character composed with the determinant is continuous.** Over a topological ring
+`K`, if the norm character `η_{L/K}` is continuous, then so is the character `g ↦ η_{L/K}(det g)`
+of `GL_n(K)`, the determinant `GL_n(K) → Kˣ` being continuous. -/
+theorem continuous_normCharacter_comp_det [TopologicalSpace K] [IsTopologicalRing K]
+    (h : Continuous (normCharacter K L)) (n : Type*) [Fintype n] [DecidableEq n] :
+    Continuous ((normCharacter K L).comp (Matrix.GeneralLinearGroup.det : GL n K →* Kˣ)) :=
+  h.comp Matrix.GeneralLinearGroup.continuous_det
 
 end Defs
 

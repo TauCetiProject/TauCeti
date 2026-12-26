@@ -23,7 +23,7 @@ alone, without local class field theory.
 * **Continuity.** The norm group of a finite separable extension of `K` is open
   (`TauCeti.isOpen_normGroup`), so `η_{L/K}` is continuous
   (`TauCeti.continuous_normCharacter_of_isSeparable`), and so is the character `g ↦ η_{L/K}(det g)`
-  of `GL_n(K)` (`TauCeti.continuous_normCharacter_comp_det`). Read in `ℂˣ` through
+  of `GL_n(K)` (`TauCeti.continuous_normCharacter_comp_det_of_isSeparable`). Read in `ℂˣ` through
   `{±1} = ℤˣ ⊆ ℂˣ`, `η_{L/K}` is the continuous character `TauCeti.complexNormCharacter K L`,
   with the same kernel (`TauCeti.ker_complexNormCharacter`).
 * **Unramified case.** If `L/K` is an unramified quadratic extension, the norms are the elements of
@@ -69,12 +69,12 @@ section Separable
 
 variable (K) (L : Type*) [Field L] [Algebra K L] [FiniteDimensional K L] [Algebra.IsSeparable K L]
 
-/-- **The norm character composed with the determinant is continuous.** For a finite separable
-extension `L/K`, the character `g ↦ η_{L/K}(det g)` of `GL_n(K)` is continuous, the determinant
-`GL_n(K) → Kˣ` being continuous. -/
-theorem continuous_normCharacter_comp_det (n : Type*) [Fintype n] [DecidableEq n] :
+/-- **The norm character of `GL_n` of a finite separable extension is continuous**: for such an
+extension `L/K`, the character `g ↦ η_{L/K}(det g)` of `GL_n(K)` is continuous, because `η_{L/K}`
+is (`continuous_normCharacter_of_isSeparable`). -/
+theorem continuous_normCharacter_comp_det_of_isSeparable (n : Type*) [Fintype n] [DecidableEq n] :
     Continuous ((normCharacter K L).comp (Matrix.GeneralLinearGroup.det : GL n K →* Kˣ)) :=
-  (continuous_normCharacter_of_isSeparable K L).comp Matrix.GeneralLinearGroup.continuous_det
+  continuous_normCharacter_comp_det (continuous_normCharacter_of_isSeparable K L) n
 
 /-- **The norm character read in `ℂˣ`**: the norm character `η_{L/K}` of a finite separable
 extension, followed by the inclusion `{±1} = ℤˣ → ℂˣ`, as a continuous character of `Kˣ`. It is
@@ -164,9 +164,11 @@ variable (L : Type*) [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
   [Algebra.IsQuadraticExtension K L]
 
-/-- **The formula `(-1) ^ v_L` does not lift the norm character of a ramified extension.** If the
-quadratic extension `L/K` is ramified, its ramification index is `2`, so `v_L = 2 v_K` on `Kˣ` and
-the character `x ↦ (-1) ^ v_L(x)` of `Lˣ` is trivial on `Kˣ`. -/
+/-- **For a ramified quadratic extension, `(-1) ^ v_L` is trivial on `Kˣ`.** If the quadratic
+extension `L/K` is ramified, its ramification index is `2`, so `v_L = 2 v_K` on `Kˣ` and the
+character `x ↦ (-1) ^ v_L(x)` of `Lˣ` is trivial on `Kˣ`. When `L/K` is moreover separable,
+`η_{L/K}` is nontrivial (`TauCeti.ClassFieldTheory.normCharacter_ne_one`), so this character does
+not restrict to it, in contrast with the unramified case. -/
 theorem unramifiedCharacter_neg_one_algebraMap_of_not_isUnramified (h : ¬ IsUnramified K L)
     (a : Kˣ) :
     unramifiedCharacter L (-1 : ℤˣ) (Units.map (algebraMap K L : K →* L) a) = 1 := by
