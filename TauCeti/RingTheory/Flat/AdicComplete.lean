@@ -60,7 +60,8 @@ to come from relations `∑ i, f i * a i = 0` in `R`. Call `v : ι → M` *`d`-r
 a sum of vectors `fun i ↦ a i • m` with `d ∣ ∑ i, f i * a i`.
 
 * Flatness of `M ⧸ x M` writes any `v` with `∑ i, f i • v i ∈ x M` as an `x`-related vector plus
-  `x` times another vector. This is the case `J = (x)` of the relative equational criterion
+  `x` times another vector (`Module.Flat.exists_eq_sum_smul_add_smul_of_sum_smul_mem`). This is
+  the case `J = (x)` of the relative equational criterion
   `Module.Flat.exists_sub_sum_smul_mem_of_sum_smul_mem`: if `M ⧸ J M` is flat over `R ⧸ J`, a
   solution modulo `J M` of a finite system of linear forms is, modulo `J M`, a combination of
   solutions of the system modulo `J`.
@@ -187,21 +188,35 @@ theorem exists_sub_sum_smul_mem_of_sum_smul_mem {J : Ideal R}
 
 variable {x : R}
 
+/-- **Flatness modulo `x`** for systems of relations: if `M ⧸ x M` is flat over `R ⧸ (x)` and `v`
+solves the system of linear forms `f` modulo `x M`, then `v` is a combination `∑ t, A · t • Y t`
+of vectors `A · t : ι → R` solving the system modulo `x`, plus `x` times a vector. This is the
+case `J = (x)` of `Module.Flat.exists_sub_sum_smul_mem_of_sum_smul_mem`. -/
+theorem exists_eq_sum_smul_add_smul_of_sum_smul_mem
+    [Flat (R ⧸ Ideal.span {x}) (QuotSMulTop x M)] {ι κ : Type*} [Fintype ι] [Finite κ]
+    (f : κ → ι → R) (v : ι → M) (hv : ∀ s, ∑ i, f s i • v i ∈ x • (⊤ : Submodule R M)) :
+    ∃ (k : ℕ) (A : ι → Fin k → R) (Y : Fin k → M) (z : ι → M),
+      (∀ i, v i = ∑ t, A i t • Y t + x • z i) ∧ ∀ s t, x ∣ ∑ i, f s i * A i t := by
+  have : Flat (R ⧸ Ideal.span {x}) (M ⧸ Ideal.span {x} • (⊤ : Submodule R M)) :=
+    .of_linearEquiv (QuotSMulTop.quotSpanSingletonSMulTopEquiv x M)
+  have hx := Submodule.ideal_span_singleton_smul x (⊤ : Submodule R M)
+  obtain ⟨k, A, Y, hA, hfA⟩ := exists_sub_sum_smul_mem_of_sum_smul_mem f v fun s ↦ hx ▸ hv s
+  choose z hz using fun i ↦ (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp (hx ▸ hA i)
+  refine ⟨k, A, Y, z, fun i ↦ ?_, fun s t ↦ Ideal.mem_span_singleton.mp (hfA s t)⟩
+  rw [(hz i).2]
+  abel
+
 /-- **Flatness modulo `x`** in terms of relations: if `M ⧸ x M` is flat over `R ⧸ (x)` and
 `∑ i, f i • v i ∈ x M`, then `v` is an `x`-related vector plus `x` times a vector. -/
 private theorem exists_mem_relSpan_of_sum_smul_eq [Flat (R ⧸ Ideal.span {x}) (QuotSMulTop x M)]
     {ι : Type*} [Fintype ι] (f : ι → R) (v : ι → M) {m₀ : M} (hv : ∑ i, f i • v i = x • m₀) :
     ∃ u ∈ relSpan x f, ∃ z : ι → M, v = u + x • z := by
-  have : Flat (R ⧸ Ideal.span {x}) (M ⧸ Ideal.span {x} • (⊤ : Submodule R M)) :=
-    .of_linearEquiv (QuotSMulTop.quotSpanSingletonSMulTopEquiv x M)
-  have hx := Submodule.ideal_span_singleton_smul x (⊤ : Submodule R M)
-  obtain ⟨k, A, Y, hA, hfA⟩ := exists_sub_sum_smul_mem_of_sum_smul_mem (fun _ : Unit ↦ f) v
-    fun _ ↦ hx ▸ hv ▸ Submodule.smul_mem_pointwise_smul _ _ _ trivial
-  choose z hz using fun i ↦ (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp (hx ▸ hA i)
+  obtain ⟨k, A, Y, z, hvz, hfA⟩ := exists_eq_sum_smul_add_smul_of_sum_smul_mem (fun _ : Unit ↦ f)
+    v fun _ ↦ hv ▸ Submodule.smul_mem_pointwise_smul _ _ _ trivial
   refine ⟨∑ t, fun i ↦ A i t • Y t, Submodule.sum_mem _ fun t _ ↦
-    smul_mem_relSpan (Ideal.mem_span_singleton.mp (hfA () t)) _, z, ?_⟩
+    smul_mem_relSpan (hfA () t) _, z, ?_⟩
   ext i
-  simp [(hz i).2]
+  simp [hvz i]
 
 /-- Substituting an `x`-related solution of the relation enlarged by `b` back into vectors
 `fun i ↦ a t i • m t` with `∑ i, f i * a t i = x ^ N * b t` gives an `x ^ (N + 1)`-related
