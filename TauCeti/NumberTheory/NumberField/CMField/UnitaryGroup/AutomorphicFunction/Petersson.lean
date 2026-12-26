@@ -28,6 +28,8 @@ measure on `G(s)`).
 * `TauCeti.adelicUnitaryGroup.petersson ν F F'`: the Petersson product `∫ conj F · F' dν`, and
   `TauCeti.FramedHermitianSpace.peterssonForm V ν`, the sesquilinear form it defines on bounded
   automorphic functions when `ν` is finite.
+* `TauCeti.FramedHermitianSpace.peterssonCore V μ`: the Petersson product over `Γ_V \ G(s)` as a
+  positive definite inner product on bounded automorphic functions.
 
 ## Main results
 
@@ -60,9 +62,10 @@ Ported from leanprover-community/riemann-hypothesis at bc0e48a9c6,
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0). Here the measure is a parameter.
 `TauCeti.FramedHermitianSpace.peterssonForm_cutoffMeasure_self_eq_zero_iff` is the counterpart of
 `New.Space.IsAutomorphic.eq_zero_of_petersson_self` in the same file, and the positive definite
-product on forms is `New.Space.peterssonCore` there. The use of an orthonormal basis is adapted from
-`New.Space.volume_mul_trace_eq` in `src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean` of the same
-repository.
+product `TauCeti.FramedHermitianSpace.peterssonCore` is the counterpart of
+`New.Space.peterssonCore` there, which is defined on the forms of a type. The use of an orthonormal
+basis is adapted from `New.Space.volume_mul_trace_eq` in
+`src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean` of the same repository.
 
 `TauCeti.FramedHermitianSpace.petersson_comp_mul_right` is adapted from grh-lean
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
@@ -254,6 +257,38 @@ theorem re_peterssonForm_cutoffMeasure_self_pos [MeasurableMul₂ (adelicUnitary
   rw [adelicUnitaryGroup.petersson_self, Complex.ofReal_re] at h
   exact (peterssonForm_cutoffMeasure_self_eq_zero_iff (μ := μ) F).1
     (by rw [peterssonForm_apply, adelicUnitaryGroup.petersson_self, h, Complex.ofReal_zero])
+
+variable (V) in
+/-- **The Petersson inner product.** For a measure `μ` on `G(s)` that is invariant under `Γ_V` and
+positive on nonempty open sets and such that `Γ_V.cutoffMeasure μ` is finite, the Petersson product
+over `Γ_V \ G(s)` is a positive definite inner product on the bounded automorphic functions. It is
+not an instance, as it depends on `μ` and its norm is not the supremum norm. Spaces of forms carry
+its pullback `InnerProductSpace.Core.comap`. -/
+@[instance_reducible]
+def peterssonCore [MeasurableMul₂ (adelicUnitaryGroup E s)]
+    [Countable V.rationalPoints] (μ : Measure (adelicUnitaryGroup E s)) [SFinite μ]
+    [μ.IsOpenPosMeasure] [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
+    [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
+    [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)] :
+    InnerProductSpace.Core ℂ V.BoundedAutomorphicFunction where
+  inner F F' := V.peterssonForm (V.rationalPoints.cutoffMeasure μ) F F'
+  conj_inner_symm F F' := (V.isSymm_peterssonForm _).eq F' F
+  re_inner_nonneg F := by
+    rw [peterssonForm_apply]
+    exact adelicUnitaryGroup.re_petersson_self_nonneg _ _
+  add_left F₁ F₂ F' := by rw [map_add, LinearMap.add_apply]
+  smul_left F F' c := by rw [map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul]
+  definite F hF := (peterssonForm_cutoffMeasure_self_eq_zero_iff F).1 hF
+
+/-- The inner product of `peterssonCore` is the Petersson form over `Γ_V \ G(s)`. -/
+@[simp]
+theorem peterssonCore_inner [MeasurableMul₂ (adelicUnitaryGroup E s)]
+    [Countable V.rationalPoints] (μ : Measure (adelicUnitaryGroup E s)) [SFinite μ]
+    [μ.IsOpenPosMeasure] [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
+    [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
+    [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)] (F F' : V.BoundedAutomorphicFunction) :
+    (V.peterssonCore μ).inner F F' = V.peterssonForm (V.rationalPoints.cutoffMeasure μ) F F' :=
+  (rfl)
 
 /-- **Orthonormal bases of automorphic functions.** Let `μ` be a measure on `G(s)` that is invariant
 under `Γ_V` and positive on nonempty open sets and such that `Γ_V.cutoffMeasure μ` is finite. A
