@@ -38,6 +38,11 @@ theorem mem_flowOut : x ∈ flowOut Z V ↔ ∃ t : ℝ, flowOf Z t x ∈ V :=
 theorem subset_flowOut : V ⊆ flowOut Z V :=
   fun x hx ↦ ⟨0, by rwa [flowOf_zero Z x]⟩
 
+/-- Enlarging the target set enlarges its flow-out. -/
+theorem flowOut_mono {W : Set M} (h : V ⊆ W) : flowOut Z V ⊆ flowOut Z W := by
+  rintro _ ⟨t, ht⟩
+  exact ⟨t, h ht⟩
+
 section GroupLaw
 
 variable (hadd : ∀ (s t : ℝ) (x : M), flowOf Z s (flowOf Z t x) = flowOf Z (s + t) x)

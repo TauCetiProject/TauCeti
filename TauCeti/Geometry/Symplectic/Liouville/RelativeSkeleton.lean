@@ -42,6 +42,15 @@ theorem mem_relativeLiouvilleSkeleton :
     x ∈ relativeLiouvilleSkeleton Z F ↔ x ∈ liouvilleSkeleton Z ∨ ∃ t : ℝ, flowOf Z t x ∈ F :=
   or_congr_right mem_flowOut
 
+/-- The ordinary skeleton lies in the relative skeleton for every stop. -/
+theorem liouvilleSkeleton_subset_relativeLiouvilleSkeleton :
+    liouvilleSkeleton Z ⊆ relativeLiouvilleSkeleton Z F :=
+  subset_union_left
+
+/-- The relative skeleton contains the stop. -/
+theorem subset_relativeLiouvilleSkeleton : F ⊆ relativeLiouvilleSkeleton Z F :=
+  subset_flowOut.trans subset_union_right
+
 /-- Removing all stops recovers the ordinary skeleton. -/
 @[simp] theorem relativeLiouvilleSkeleton_empty :
     relativeLiouvilleSkeleton Z ∅ = liouvilleSkeleton Z := by
@@ -51,9 +60,7 @@ theorem mem_relativeLiouvilleSkeleton :
 /-- Enlarging the stop enlarges the relative skeleton. -/
 theorem relativeLiouvilleSkeleton_mono (hFG : F ⊆ G) :
     relativeLiouvilleSkeleton Z F ⊆ relativeLiouvilleSkeleton Z G :=
-  union_subset_union_right _ fun _ hx ↦ by
-    obtain ⟨t, ht⟩ := mem_flowOut.mp hx
-    exact mem_flowOut.mpr ⟨t, hFG ht⟩
+  union_subset_union_right _ (flowOut_mono hFG)
 
 /-- The relative skeleton is invariant under the flow of a complete `C¹` field. -/
 theorem isInvariant_relativeLiouvilleSkeleton [T2Space M] [BoundarylessManifold I M]
@@ -61,7 +68,8 @@ theorem isInvariant_relativeLiouvilleSkeleton [T2Space M] [BoundarylessManifold 
     (hc : IsCompleteVectorField Z) :
     IsInvariant (globalFlow Z hZ hc) (relativeLiouvilleSkeleton Z F) := by
   rintro s x (hx | hx)
-  · exact Or.inl (isInvariant_liouvilleSkeleton hZ hc s hx)
+  · exact liouvilleSkeleton_subset_relativeLiouvilleSkeleton
+      (isInvariant_liouvilleSkeleton hZ hc s hx)
   · rw [← flowOf_eq_globalFlow hZ hc]
     exact Or.inr ((flowOf_mem_flowOut_iff (flowOf_flowOf hZ hc) s).mpr hx)
 
@@ -125,7 +133,8 @@ theorem notMem_relativeLiouvilleSkeleton_iff (hF : F ⊆ frontier W) :
   rw [← h.notMem_liouvilleSkeleton_iff hZ]
   constructor
   · intro hx
-    have hs : x ∉ liouvilleSkeleton Z := fun hsk ↦ hx (Or.inl hsk)
+    have hs : x ∉ liouvilleSkeleton Z :=
+      fun hsk ↦ hx (liouvilleSkeleton_subset_relativeLiouvilleSkeleton hsk)
     exact ⟨hs, h.flowOf_neg_liouvilleBoundaryTime_mem_frontier hZ hs,
       (h.mem_relativeLiouvilleSkeleton_iff hZ hF hs).not.mp hx⟩
   · rintro ⟨hs, -, hf⟩
@@ -135,7 +144,7 @@ theorem notMem_relativeLiouvilleSkeleton_iff (hF : F ⊆ frontier W) :
 theorem relativeLiouvilleSkeleton_inter_frontier (hF : F ⊆ frontier W) :
     relativeLiouvilleSkeleton Z F ∩ frontier W = F := by
   refine Subset.antisymm (fun x ⟨hx, hw⟩ ↦ ?_) fun x hx ↦
-    ⟨Or.inr (subset_flowOut hx), hF hx⟩
+    ⟨subset_relativeLiouvilleSkeleton hx, hF hx⟩
   have hf := (h.mem_relativeLiouvilleSkeleton_iff hZ hF
     (h.notMem_liouvilleSkeleton_of_mem_frontier hZ hw)).mp hx
   rwa [h.liouvilleBoundaryTime_of_mem_frontier hZ hw, neg_zero, flowOf_zero Z] at hf
@@ -148,7 +157,8 @@ theorem isClosed_relativeLiouvilleSkeleton_iff (hF : F ⊆ frontier W) :
     exact hc.inter isClosed_frontier
   rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
   intro x hx
-  have hs : x ∉ liouvilleSkeleton Z := fun hsk ↦ hx (Or.inl hsk)
+  have hs : x ∉ liouvilleSkeleton Z :=
+    fun hsk ↦ hx (liouvilleSkeleton_subset_relativeLiouvilleSkeleton hsk)
   have hf := (h.mem_relativeLiouvilleSkeleton_iff hZ hF hs).not.mp hx
   filter_upwards [(h.isCompact_liouvilleSkeleton hZ).isClosed.isOpen_compl.mem_nhds hs,
     (h.contMDiffAt_flowOf_neg_liouvilleBoundaryTime hZ hs).continuousAt
