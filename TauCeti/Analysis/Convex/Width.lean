@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.SupportFunction
+import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import TauCeti.Topology.EMetricSpace.Bounded
 
 /-!
@@ -38,6 +39,8 @@ the mean width.
   `Set.widthFunction_image_linearIsometryEquiv`: the calculus of widths.
 * `Set.widthFunction_le_diam_mul_norm` and `IsCompact.isGreatest_widthFunction_sphere`: the
   diameter of a compact set is its greatest width over the unit sphere.
+* `Convex.exists_widthFunction_eq_zero_of_interior_eq_empty`: a convex set with empty interior has
+  width zero in some unit direction.
 * `Set.widthFunction_segment`: the segment `[x, y]` has width `|⟪x - y, u⟫|` in direction `u`.
 
 ## References
@@ -226,3 +229,30 @@ theorem isGreatest_widthFunction_sphere [Nontrivial E] (hK : IsCompact K) :
   · simpa [mem_sphere_zero_iff_norm.1 hu] using widthFunction_le_diam_mul_norm hK.isBounded u
 
 end IsCompact
+
+/-- A convex set with empty interior in a nontrivial finite-dimensional real inner product space
+has width zero in some unit direction, namely one orthogonal to its affine span. -/
+theorem Convex.exists_widthFunction_eq_zero_of_interior_eq_empty {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [Nontrivial E]
+    {K : Set E} (hK : Convex ℝ K) (hint : interior K = ∅) :
+    ∃ u ∈ sphere (0 : E) 1, K.widthFunction u = 0 := by
+  obtain rfl | ⟨p, hp⟩ := K.eq_empty_or_nonempty
+  · obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
+    exact ⟨e, mem_sphere_zero_iff_norm.2 he, by simp⟩
+  -- The affine span of `K` is proper, so some `v ≠ 0` is orthogonal to its direction.
+  have hdir : (affineSpan ℝ K).direction ≠ ⊤ := by
+    rw [Ne, AffineSubspace.direction_eq_top_iff_of_nonempty ⟨p, subset_affineSpan ℝ K hp⟩,
+      ← hK.interior_nonempty_iff_affineSpan_eq_top, hint]
+    exact Set.not_nonempty_empty
+  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (mt Submodule.orthogonal_eq_bot_iff.1 hdir)
+  refine ⟨‖v‖⁻¹ • v, by simp [norm_smul, hv0], ?_⟩
+  -- The inner product with the unit vector along `v` is constant on `K`.
+  have himg : (fun x ↦ ⟪x, ‖v‖⁻¹ • v⟫) '' K = {⟪p, ‖v‖⁻¹ • v⟫} := by
+    refine Set.eq_singleton_iff_unique_mem.2 ⟨⟨p, hp, rfl⟩, ?_⟩
+    rintro _ ⟨x, hx, rfl⟩
+    have h := (Submodule.mem_orthogonal _ v).1 hv (x - p) (AffineSubspace.vsub_mem_direction
+      (subset_affineSpan ℝ K hx) (subset_affineSpan ℝ K hp))
+    rw [inner_sub_left, sub_eq_zero] at h
+    simp only [inner_smul_right, h]
+  rw [Set.widthFunction_eq_sSup_sub_sInf, himg, csSup_singleton, csInf_singleton, sub_self]
