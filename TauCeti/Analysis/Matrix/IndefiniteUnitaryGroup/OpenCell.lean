@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.LinearAlgebra.Matrix.LDU
+import TauCeti.Analysis.Matrix.DeterminantBound
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
+import TauCeti.Data.Nat.Factorial.NatCast
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -51,6 +53,8 @@ small ball around `Z`.
   `Matrix.openCellNu_pos` and `Matrix.openCellNu_eq_sqrt_gramDisc_div`: the open cell and `ν`
   through the discriminant.
 * `TauCeti.Matrix.conjTranspose_mem_besselOpenCell_iff`: the open cell is stable under `ᴴ`.
+* `Matrix.gramDisc_le_pow_of_norm_apply_le`: if `ϱ + 1 ≤ M` and the entries of `Z` have norm at
+  most `M²`, then `g_N(Z) ≤ M ^ (6 (ϱ + 1))`.
 * `Matrix.isBoundedInCell_of_inv_le_gramDisc`: if `ϱ + 1 ≤ M`, the entries of `Z` have norm at
   most `M²` and `g_1(Z) ≥ M⁻¹`, then `Z` is bounded in the cell by every `T ≥ M ^ (8 (ϱ + 1))`.
 * `Matrix.gramDisc_div_two_le_and_isBoundedInCell`: if moreover `M ≥ 2` and
@@ -67,7 +71,11 @@ https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d
 `New.RealPlace.gramDiscReal_div_two_le_and_isBoundedInCell`. The normalized discriminant,
 its factorization and the cell characterization follow `New.RealPlace.gramDiscReal` (defined in
 `New/Spanning/Bessel/Basic.lean`), `New.RealPlace.gramDiscReal_eq_norm_det_sq_mul` and
-`New.RealPlace.mem_openCell_iff` at the same revision.
+`New.RealPlace.mem_openCell_iff` at the same revision. The upper bound for the discriminant is
+adapted from `New.gramDiscReal_le_pow` in `src/New/Spanning/Bessel/OpenCellBound.lean` of
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit bc0e48a9c6),
+which descends from grh-lean (Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -259,6 +267,24 @@ theorem isBoundedInCell_iff {P : ℝ} {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 
   (Iff.rfl)
 
 /-! ### Bounds from the entries and the discriminant -/
+
+/-- **Upper bound for the discriminant.** If `ϱ + 1 ≤ M` and the entries of `Z` have norm at most
+`M²`, then `g_N(Z) ≤ M ^ (6 (ϱ + 1))` for every `N`. -/
+theorem gramDisc_le_pow_of_norm_apply_le {R : Type*} [SeminormedCommRing R] (N : ℝ)
+    {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) R} {M : ℝ} (hM : (ϱ + 1 : ℝ) ≤ M)
+    (hZ : ∀ i j, ‖Z i j‖ ≤ M ^ 2) : gramDisc N Z ≤ M ^ (6 * (ϱ + 1)) := by
+  have hfac : ((ϱ + 1).factorial : ℝ) ≤ M ^ (ϱ + 1) :=
+    Nat.cast_factorial_le_pow_of_le (by push_cast; exact hM)
+  have hdet : ‖Z.det‖ ≤ M ^ (3 * (ϱ + 1)) := by
+    calc ‖Z.det‖ ≤ (ϱ + 1).factorial * (M ^ 2) ^ (ϱ + 1) := by
+          simpa only [Fintype.card_fin] using norm_det_le_factorial_mul_pow_of_nonempty hZ
+      _ ≤ M ^ (ϱ + 1) * (M ^ 2) ^ (ϱ + 1) := by gcongr
+      _ = M ^ (3 * (ϱ + 1)) := by ring
+  calc gramDisc N Z ≤ ‖Z.det‖ ^ 2 := by
+        rw [gramDisc_def]
+        exact sub_le_self _ (by positivity)
+    _ ≤ (M ^ (3 * (ϱ + 1))) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hdet 2
+    _ = M ^ (6 * (ϱ + 1)) := by ring
 
 /-- On the open cell the inverse operator norm is at most the `(ϱ + 1)`-dimensional
 matrix norm to the power `ϱ`, divided by the square root of the normalized discriminant. -/

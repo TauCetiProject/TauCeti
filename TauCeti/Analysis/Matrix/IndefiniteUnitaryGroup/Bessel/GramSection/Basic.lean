@@ -32,6 +32,8 @@ adapted from the open Tau Ceti pull request #48599 by sqrt-of-2.
   (`besselNormalizedFrame_cross`), self-Gram `-(ā_i a_j)` when `|t|² = 1 - |a_r|²`
   (`besselNormalizedFrame_gram`), joint continuity in the coefficients
   (`continuous_besselNormalizedFrame`) and its decomposition `besselNormalizedFrame_eq`.
+* `TauCeti.single_eStar_eq_besselNormalizedFrame_mulVec_add`: the dual vectors `e*_m` in terms of
+  the normalized frame and the standard frame.
 * `TauCeti.besselGramFrame` (`besselGramFrame_def`), with cross Gram `Z`
   (`besselGramFrame_crossGram`), the self-Gram of the standard frame (`besselGramFrame_selfGram`)
   and continuity (`continuousOn_besselGramFrame`).
@@ -183,6 +185,20 @@ theorem besselNormalizedFrame_eq (k : κ) (a : Fin (r + 1) → ℂ) (t : ℂ) :
       Matrix.one_apply, diagonal_apply, Fin.sum_univ_castSucc, single_apply,
       (Fin.castSucc_ne_last _).symm, eq_comm (a := k)] <;>
     grind
+
+/-- The dual vector `e*_m` in terms of the normalized frame `Φ` and the standard frame `E`: for
+`m < r`, `e*_m = Φ e_m + E β` with `β_i = ā_i a_m / 2` for `i < r` and `β_r = 0`. -/
+theorem single_eStar_eq_besselNormalizedFrame_mulVec_add (k : κ) (a : Fin (r + 1) → ℂ)
+    (t : ℂ) (m : Fin r) :
+    Pi.single (Sum.inr (Sum.inr m)) 1 =
+      besselNormalizedFrame k a t *ᵥ Pi.single m.castSucc 1 +
+        E *ᵥ lastCases 0 (fun i ↦ star (a i.castSucc) * a m.castSucc / 2) := by
+  ext i
+  rcases i with i | ((i | i) | i) <;>
+    simp [besselNormalizedFrame_def, besselDualFrameOfGram_apply, vecMulVec_apply,
+      Matrix.mulVec_eq_sum, Matrix.one_apply, Fin.sum_univ_castSucc, (Fin.castSucc_lt_last m).ne,
+      Pi.single_apply, eq_comm]
+  ring
 
 /-- The cross Gram `Eᴴ J Φ` with the standard frame `E` as a matrix product: it is `Z`. -/
 theorem besselGramFrame_crossGram_left [Fintype κ] (k : κ)

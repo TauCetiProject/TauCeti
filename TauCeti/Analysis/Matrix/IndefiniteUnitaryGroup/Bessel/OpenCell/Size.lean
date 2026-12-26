@@ -59,24 +59,6 @@ local notation "mat(" g ")" =>
   (Units.val (Subtype.val g) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
 local notation "E" => (besselFrameMatrix : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) ℂ)
 
-omit [Fintype κ] in
-/-- The column `m < ϱ` of the normalized frame is `e*_m` minus a combination of `e₀, …, e_{ϱ-1}`:
-`e*_m = Φ e_m + E β` with `β_i = ā_i a_m / 2` for `i < ϱ` and `β_ϱ = 0`. -/
-private theorem single_eStar_eq_besselNormalizedFrame_mulVec_add (k : κ) (a : Fin (ϱ + 1) → ℂ)
-    (t : ℂ) (m : Fin ϱ) :
-    Pi.single (Sum.inr (Sum.inr m)) 1 =
-      besselNormalizedFrame (r := ϱ) k a t *ᵥ Pi.single m.castSucc 1 +
-        E *ᵥ Fin.lastCases 0 (fun i ↦ star (a i.castSucc) * a m.castSucc / 2) := by
-  ext i
-  rcases i with i | ((i | i) | i)
-  · simp [besselNormalizedFrame_def, Matrix.mulVec_single, (Fin.castSucc_lt_last m).ne,
-      vecMulVec_apply]
-    ring
-  · simp [besselNormalizedFrame_def, Matrix.mulVec_single, (Fin.castSucc_lt_last m).ne]
-  · simp [besselNormalizedFrame_def, besselDualFrameOfGram_apply, Matrix.mulVec_single,
-      (Fin.castSucc_lt_last m).ne]
-  · simp [besselNormalizedFrame_def, Matrix.mulVec_single, Pi.single_apply, eq_comm]
-
 /-- **The dual columns of `z⁻¹`.** Let `Z` lie in the open cell, `γ_Z` be the Gram section, `s` lie
 in the Bessel subgroup and `Y = s γ_Z z`. With `Z' = Z(s γ_Z)` and `a` the last row of `Zᴴ⁻¹`,
 the column of `z⁻¹` at `e*_m` is `Y⁻¹ E Z'ᴴ⁻¹ e_m + z⁻¹ E β`, where `β_i = ā_i a_m / 2` for `i < ϱ`
@@ -109,7 +91,8 @@ theorem inv_mulVec_single_eStar_eq (k : κ) {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ 
     have h : (s * γ * z)⁻¹ * s = z⁻¹ * γ⁻¹ := by group
     simpa only [Subgroup.coe_mul, Units.val_mul] using congrArg (fun g ↦ mat(g)) h
   rw [single_eStar_eq_besselNormalizedFrame_mulVec_add k _
-      (Real.sqrt (1 - ‖(Zᴴ)⁻¹ (Fin.last ϱ) (Fin.last ϱ)‖ ^ 2)) m, Matrix.mulVec_add,
+      (Real.sqrt (1 - ‖(Zᴴ)⁻¹ (Fin.last ϱ) (Fin.last ϱ)‖ ^ 2)) m,
+    ← besselFrameMatrix_eq_submatrix, Matrix.mulVec_add,
     Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
   congr 2
   calc mat(z⁻¹) * besselNormalizedFrame k ((Zᴴ)⁻¹ (Fin.last ϱ))

@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.OpenCell.KernelBound
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.OpenCell.Kernel.Bound
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramFiber
-import TauCeti.Analysis.Matrix.DeterminantBound
-import TauCeti.Data.Nat.Factorial.NatCast
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.StandardPosition
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 
@@ -31,9 +29,8 @@ measurable family of shifts `t(x)` fixing the frame, and a finite measure of mas
 
 ## References
 
-* Adapted from `New.exists_mul_eq_mul_gramSection_mul`, `New.gramDiscReal_le_pow`,
-  `New.le_pow_div_gramDiscReal`, `New.BesselSystem.IsOpenCellBound` and
-  `New.BesselSystem.exists_isOpenCellBound`
+* Adapted from `New.exists_mul_eq_mul_gramSection_mul`, `New.le_pow_div_gramDiscReal`,
+  `New.BesselSystem.IsOpenCellBound` and `New.BesselSystem.exists_isOpenCellBound`
   in `src/New/Spanning/Bessel/OpenCellBound.lean` of the Lean project
   leanprover-community/riemann-hypothesis
   (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit bc0e48a9c6),
@@ -78,27 +75,6 @@ theorem exists_mul_eq_mul_besselGramSection_mul (k : κ) {γ : G}
   conv_lhs => rw [hγeq]
   simp only [mul_assoc, mul_inv_cancel_left]
 
-/-- A matrix of size `ϱ + 1 ≤ ρ` with entries of norm at most `ρ ^ 2` has discriminant at most
-`ρ ^ (8 (ϱ + 1))`. -/
-private theorem gramDisc_le_pow {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) ℂ} {ρ : ℝ}
-    (hρ : (ϱ + 1 : ℝ) ≤ ρ) (hZ : ∀ a c, ‖Z a c‖ ≤ ρ ^ 2) : gramDisc 1 Z ≤ ρ ^ (8 * (ϱ + 1)) := by
-  have hρ1 : 1 ≤ ρ := by linarith [(Nat.cast_nonneg ϱ : (0 : ℝ) ≤ ϱ)]
-  have hdet : ‖Z.det‖ ≤ ρ ^ (3 * (ϱ + 1)) := by
-    have h := Matrix.norm_det_le_factorial_mul_pow hZ
-    rw [Fintype.card_fin] at h
-    refine h.trans ?_
-    have hfac : ((ϱ + 1).factorial : ℝ) ≤ ρ ^ (ϱ + 1) :=
-      Nat.cast_factorial_le_pow_of_le (by push_cast; exact hρ)
-    calc ((ϱ + 1).factorial : ℝ) * (ρ ^ 2) ^ (ϱ + 1) ≤ ρ ^ (ϱ + 1) * (ρ ^ 2) ^ (ϱ + 1) := by
-          gcongr
-      _ = ρ ^ (3 * (ϱ + 1)) := by ring
-  calc gramDisc 1 Z ≤ ‖Z.det‖ ^ 2 := by
-        rw [gramDisc_def]
-        nlinarith [norm_nonneg (Z.submatrix Fin.castSucc Fin.castSucc).det]
-    _ ≤ (ρ ^ (3 * (ϱ + 1))) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hdet 2
-    _ = ρ ^ (6 * (ϱ + 1)) := by ring
-    _ ≤ ρ ^ (8 * (ϱ + 1)) := pow_le_pow_right₀ hρ1 (by omega)
-
 /-- If `0 < gramDisc 1 Z`, `ϱ + 1 ≤ ρ` and the entries of `Z` have norm at most `ρ ^ 2`, then
 `ρ ≤ ρ ^ (9 (ϱ + 1)) / gramDisc 1 Z`. -/
 private theorem le_pow_div_gramDisc {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) ℂ} {ρ : ℝ}
@@ -106,9 +82,9 @@ private theorem le_pow_div_gramDisc {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) �
     ρ ≤ ρ ^ (9 * (ϱ + 1)) / gramDisc 1 Z := by
   have hρ1 : 1 ≤ ρ := by linarith [(Nat.cast_nonneg ϱ : (0 : ℝ) ≤ ϱ)]
   rw [le_div_iff₀ hZ0]
-  calc ρ * gramDisc 1 Z ≤ ρ * ρ ^ (8 * (ϱ + 1)) :=
-        mul_le_mul_of_nonneg_left (gramDisc_le_pow hρ hZ) (by linarith)
-    _ = ρ ^ (8 * (ϱ + 1) + 1) := (pow_succ' ρ _).symm
+  calc ρ * gramDisc 1 Z ≤ ρ * ρ ^ (6 * (ϱ + 1)) :=
+        mul_le_mul_of_nonneg_left (gramDisc_le_pow_of_norm_apply_le 1 hρ hZ) (by linarith)
+    _ = ρ ^ (6 * (ϱ + 1) + 1) := (pow_succ' ρ _).symm
     _ ≤ ρ ^ (9 * (ϱ + 1)) := pow_le_pow_right₀ hρ1 (by omega)
 
 /-- Entries of the frame Gram matrix of `γ` are at most `ρ ^ 2` when `y` and `γ⁻¹ y` lie in the
