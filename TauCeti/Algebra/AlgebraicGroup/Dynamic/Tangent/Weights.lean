@@ -330,14 +330,6 @@ theorem lieSubalgebra_leviDefiningHopfIdeal_toSubmodule
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l)
         (Multiplicative.ofAdd (0 : ℤ))).map
         (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap := by
-  have hopp (h : H) (n : ℤ) :
-      (Cocharacter.conjugationAlgHom l.oppositeCocharacter h).coeff n =
-        (Cocharacter.conjugationAlgHom l h).coeff (-n) := by
-    have hc := congrArg (fun p : WithConv (H →ₐ[R] LaurentPolynomial H) ↦ (p.ofConv h).coeff n)
-      (Cocharacter.conjugate_oppositeCocharacter l (toConv (AlgHom.id R H)))
-    simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
-      AlgHom.restrictScalars_apply, AlgEquiv.coe_toAlgHom, LaurentPolynomial.invert_apply,
-      Cocharacter.coeff_conjugate, AlgHom.id_apply] using hc
   ext d
   obtain ⟨x, rfl⟩ := (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).surjective d
   rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, LieSubalgebra.mem_toSubmodule,
@@ -351,10 +343,11 @@ theorem lieSubalgebra_leviDefiningHopfIdeal_toSubmodule
   · rintro ⟨h₁, h₂⟩ h n hn
     rcases lt_or_gt_of_ne hn with hlt | hgt
     · exact h₁ h n hlt
-    · simpa only [hopp, neg_neg] using h₂ h (-n) (neg_neg_of_pos hgt)
+    · simpa only [coeff_conjugationAlgHom_oppositeCocharacter, neg_neg] using
+        h₂ h (-n) (neg_neg_of_pos hgt)
   · intro h
     refine ⟨fun a n hn ↦ h a n hn.ne, fun a n hn ↦ ?_⟩
-    rw [hopp]
+    rw [coeff_conjugationAlgHom_oppositeCocharacter]
     exact h a (-n) (neg_pos.mpr hn).ne'
 
 /-- **The dynamic parabolic has the full Lie algebra exactly when the cocharacter has no negative

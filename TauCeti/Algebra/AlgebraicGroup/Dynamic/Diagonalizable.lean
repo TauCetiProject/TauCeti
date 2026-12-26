@@ -90,9 +90,8 @@ theorem leviDefiningHopfIdeal_cocharacter_le_ker (ψ : X →* Multiplicative ℤ
     (Cocharacter.leviDefiningHopfIdeal (π.cocharacter ψ)).toIdeal ≤
       RingHom.ker π.toAlgHom.toRingHom := by
   have h := π.mapDomain_mem_levi_cocharacter ψ (WithConv.toConv (AlgHom.id R (MonoidAlgebra R X)))
-  rwa [← Cocharacter.quotientPointsSubgroup_leviDefiningHopfIdeal _ (.of R (MonoidAlgebra R X)),
-    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, BialgHom.mapDomain_apply,
-    WithConv.ofConv_toConv, WithConv.ofConv_toConv, AlgHom.id_comp] at h
+  rwa [Cocharacter.mem_levi_iff_toIdeal_le_ker, BialgHom.mapDomain_apply, WithConv.ofConv_toConv,
+    WithConv.ofConv_toConv, AlgHom.id_comp] at h
 
 /-- The homomorphism `D(X) → G` factors through the dynamic parabolic subgroup of each cocharacter
 through `D(X)`: the functions vanishing there restrict to zero on `D(X)`. -/

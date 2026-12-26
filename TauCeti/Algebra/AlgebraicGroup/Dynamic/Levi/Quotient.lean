@@ -55,14 +55,11 @@ private theorem leviDefiningHopfIdeal_le_ker_parabolicLimitCoordinateMap
     (parabolicDefiningHopfIdeal l)
   let A := CommAlgCat.of R P
   let q : HopfAlgebra.points (R := R) (H := P) A := toConv (AlgHom.id R P)
-  have hg := limit_mem_levi ((parabolicPointsIso l).hom.app A q)
-  rw [← quotientPointsSubgroup_leviDefiningHopfIdeal,
-    CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hg
-  intro x hx
-  have h := hg x (HopfIdeal.mem_toIdeal.mp hx)
-  rw [← mapPointsFunctor_parabolicLimitCoordinateMap_app l A q,
-    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply] at h
-  exact h
+  have hg := (mem_levi_iff_toIdeal_le_ker l _).mp
+    (limit_mem_levi ((parabolicPointsIso l).hom.app A q))
+  rwa [← mapPointsFunctor_parabolicLimitCoordinateMap_app l A q,
+    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ofConv_toConv, ofConv_toConv,
+    AlgHom.id_comp] at hg
 
 /-- The coordinate morphism of the dynamic limit with codomain the Levi subgroup:
 contravariantly, `O(Z(λ)) → O(P(λ))`. -/
