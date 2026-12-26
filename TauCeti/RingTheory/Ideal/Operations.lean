@@ -62,6 +62,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   cofactor, at the power `J ^ card ι`.
 * `Ideal.pow_smul_eq_span_prod_smul`: `I ^ n • N` is spanned by the vectors `(a₁ ⋯ aₙ) • y` with
   `aᵢ ∈ I` and `y ∈ N`.
+* `Submodule.pow_smul_le_pow_smul_of_smul_le`: if `I N ≤ J N`, then `I ^ n N ≤ J ^ n N` for
+  every `n`.
 * `Ideal.mem_iff_notMem_of_mul_mem_of_mul_notMem_sq`: if `x * y` lies in a prime `P` but not
   in `P ^ 2`, then `P` contains exactly one of `x` and `y`.
 * `Ideal.smul_top_eq_top_of_isIdempotentElem`: an idempotent ideal `I` satisfies `I • ⊤ = ⊤` as a
@@ -248,6 +250,19 @@ theorem multiset_prod_mem_pow {I : Ideal R} {s : Multiset R} (h : ∀ a ∈ s, a
   obtain ⟨l, rfl⟩ : ∃ l : List R, (l : Multiset R) = s := Quot.exists_rep s
   simpa only [Multiset.prod_coe, Multiset.coe_card] using
     list_prod_mem_pow fun a ha ↦ h a (Multiset.mem_coe.mpr ha)
+
+/-- If `I N ≤ J N` for a submodule `N`, then `I ^ n N ≤ J ^ n N` for every `n`. -/
+theorem _root_.Submodule.pow_smul_le_pow_smul_of_smul_le {M : Type*} [AddCommMonoid M]
+    [Module R M] {I J : Ideal R} {N : Submodule R M} (h : I • N ≤ J • N) (n : ℕ) :
+    I ^ n • N ≤ J ^ n • N := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    calc I ^ (n + 1) • N = I ^ n • I • N := by rw [pow_succ, Submodule.mul_smul]
+      _ ≤ I ^ n • J • N := smul_mono_right _ h
+      _ = J • I ^ n • N := by rw [← Submodule.mul_smul, mul_comm, Submodule.mul_smul]
+      _ ≤ J • J ^ n • N := smul_mono_right _ ih
+      _ = J ^ (n + 1) • N := by rw [pow_succ', Submodule.mul_smul]
 
 /-- Every element lies in `I ^ 0 = ⊤`. -/
 theorem mem_pow_zero (I : Ideal R) (r : R) : r ∈ I ^ 0 := by
