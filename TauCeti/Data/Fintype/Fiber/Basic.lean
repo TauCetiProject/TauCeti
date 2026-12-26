@@ -11,6 +11,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.SetTheory.Cardinal.NatCard
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Set.Card
 public import Mathlib.SetTheory.Cardinal.Finite
@@ -38,6 +39,8 @@ covering the range is weighted by its occurrence count.
 * `Function.occCount_le_of_comp`, `Function.occCount_lt_of_comp`: comparison along embeddings.
 * `Function.occCount_eq_card_preimage`, `Function.occCount_eq_ncard`: the count as the cardinality
   of a singleton preimage, or of the set of indices taking the value.
+* `Function.occCount_eq_of_natCast_eq`: counts of families with fewer than `d` indices are equal
+  once they agree modulo `d`.
 * `Function.prod_occCount_pow` and its additive form `Function.sum_occCount_nsmul`:
   regroup a product or sum by counting the occurrences of each value.
 * `Function.occCount_castSucc`, `Function.occCount_succ`, `Function.occCount_removeNth`: split off
@@ -51,8 +54,11 @@ covering the range is weighted by its occurrence count.
 * `Function.sum_occCount_eq_card`: the total occurrence count is the cardinality of the index type.
 * `Function.exists_equiv_of_occCount_eq`, `Function.exists_perm_of_occCount_eq`: equal counts on
   finite families give a bijection of their index types.
-* `Function.exists_perm_of_card_filter_eq_neg_one`: two `ℤˣ`-valued families with the same number
-  of `-1` entries differ by a permutation of the index type.
+* `Function.occCount_one_add_occCount_neg_one`: a `ℤˣ`-valued family has as many entries `±1` as
+  indices.
+* `Function.exists_equiv_of_card_eq_of_occCount_neg_one_eq`,
+  `Function.exists_perm_of_card_filter_eq_neg_one`: two `ℤˣ`-valued families with the same number
+  of indices and of `-1` entries are related by a bijection of their index types.
 * `Function.occCount_subtype_ne`, `Function.exists_equiv_subtype_ne_of_occCount_eq`: deleting the
   indices with value `z` keeps the other counts, so equal counts away from `z` match the
   remaining indices.
@@ -107,6 +113,24 @@ theorem occCount_eq_card_filter [Fintype X] [DecidableEq S] (f : X → S) (y : S
 theorem occCount_eq_sum [Fintype X] [DecidableEq S] (w : X → S) (a : S) :
     occCount w a = ∑ i : X, if w i = a then 1 else 0 := by
   rw [occCount_eq_card_filter, card_filter]
+
+/-- Two families with fewer than `d` indices have equal occurrence counts of a value as soon as the
+counts agree modulo `d`, that is, in an additive monoid with one of characteristic `d`; no
+cancellation in it is needed. -/
+theorem occCount_eq_of_natCast_eq {Y R : Type*} [Finite X] [Finite Y] [AddMonoidWithOne R]
+    {d : ℕ} [CharP R d] (hX : Nat.card X < d) (hY : Nat.card Y < d)
+    {u : X → S} {v : Y → S} {a : S} (h : (occCount u a : R) = occCount v a) :
+    occCount u a = occCount v a := by
+  -- `m < n < d` with `↑m = ↑n` would give `↑(m + (d - n)) = ↑d = 0` with `0 < m + (d - n) < d`;
+  -- this needs no cancellation in `R`, unlike `CharP.natCast_injOn_Iio`
+  have hne {m n : ℕ} (hmn : m < n) (hn : n < d) (e : (m : R) = n) : False := by
+    have h0 : ((m + (d - n) : ℕ) : R) = 0 := by
+      rw [Nat.cast_add, e, ← Nat.cast_add, Nat.add_sub_cancel' hn.le, CharP.cast_eq_zero]
+    exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega) ((CharP.cast_eq_zero_iff R d _).1 h0)
+  rcases lt_trichotomy (occCount u a) (occCount v a) with hlt | heq | hgt
+  · exact (hne hlt ((Finite.card_subtype_le _).trans_lt hY) h).elim
+  · exact heq
+  · exact (hne hgt ((Finite.card_subtype_le _).trans_lt hX) h.symm).elim
 
 /-- When the target fiber is finite, occurrence counts grow along an embedding
 preserving the values. -/
@@ -600,20 +624,31 @@ theorem Nat.card_subtype_map_univ_eq_mul_prod_factorial {X S : Type*} [Fintype X
     ← Nat.card_prod, Nat.card_congr (MulAction.orbitProdStabilizerEquivGroup _ u₀),
     ← Nat.card_congr DomMulAct.mk, Nat.card_eq_fintype_card, Fintype.card_perm]
 
+/-- A `ℤˣ`-valued family on a finite type has as many entries `1` and `-1` together as indices. -/
+theorem Function.occCount_one_add_occCount_neg_one {ι : Type*} [Finite ι] (f : ι → ℤˣ) :
+    Function.occCount f 1 + Function.occCount f (-1) = Nat.card ι := by
+  simpa [Finset.sum_pair (by decide : (1 : ℤˣ) ≠ -1)] using
+    Function.sum_occCount_eq_card f (T := ({1, -1} : Finset ℤˣ)) fun i ↦ by
+      rcases Int.units_eq_one_or (f i) with h | h <;> simp [h]
+
+/-- Two `ℤˣ`-valued families on finite types of the same cardinality with the same number of
+entries `-1` are related by a bijection of their index types. -/
+theorem Function.exists_equiv_of_card_eq_of_occCount_neg_one_eq {X Y : Type*} [Finite X]
+    [Finite Y] {u : X → ℤˣ} {v : Y → ℤˣ} (hcard : Nat.card X = Nat.card Y)
+    (h : Function.occCount u (-1) = Function.occCount v (-1)) :
+    ∃ σ : X ≃ Y, v ∘ σ = u := by
+  refine Function.exists_equiv_of_occCount_eq fun a ↦ ?_
+  rcases Int.units_eq_one_or a with rfl | rfl
+  · have := Function.occCount_one_add_occCount_neg_one u
+    have := Function.occCount_one_add_occCount_neg_one v
+    omega
+  · exact h
+
 /-- Two `ℤˣ`-valued functions on a finite type with the same number of `-1` entries differ by a
 permutation of the domain. -/
 theorem Function.exists_perm_of_card_filter_eq_neg_one {ι : Type*} [Fintype ι] {u v : ι → ℤˣ}
     (h : (Finset.univ.filter fun i ↦ u i = -1).card =
       (Finset.univ.filter fun i ↦ v i = -1).card) :
-    ∃ e : Equiv.Perm ι, v ∘ e = u := by
-  have hocc_sum (f : ι → ℤˣ) :
-      Function.occCount f 1 + Function.occCount f (-1) = Nat.card ι := by
-    simpa [Finset.sum_pair (by decide : (1 : ℤˣ) ≠ -1)] using
-      Function.sum_occCount_eq_card f (T := ({1, -1} : Finset ℤˣ)) fun i ↦ by
-        rcases Int.units_eq_one_or (f i) with h | h <;> simp [h]
-  refine Function.exists_perm_of_occCount_eq fun s ↦ ?_
-  have hneg : Function.occCount u (-1) = Function.occCount v (-1) := by
-    rw [Function.occCount_eq_card_filter, Function.occCount_eq_card_filter, h]
-  rcases Int.units_eq_one_or s with rfl | rfl
-  · have := hocc_sum u; have := hocc_sum v; omega
-  · exact hneg
+    ∃ e : Equiv.Perm ι, v ∘ e = u :=
+  Function.exists_equiv_of_card_eq_of_occCount_neg_one_eq rfl (by
+    rw [Function.occCount_eq_card_filter, Function.occCount_eq_card_filter, h])

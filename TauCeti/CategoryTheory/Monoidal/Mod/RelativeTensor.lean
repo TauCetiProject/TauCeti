@@ -74,6 +74,11 @@ represented by bimodules.
   `Bimod.rightModTensorπ_rightModTensorRegularIso_hom_app_hom` and
   `Bimod.rightModTensorRegularIso_inv_app_hom`: the composition and unit isomorphisms and their
   inverses on representatives.
+* `Bimod.rightModTensorCompIso_hom_rightModTensorMap_leftUnitorBimod_hom` and
+  `Bimod.rightModTensorCompIso_hom_rightModTensorMap_rightUnitorBimod_hom`: the composition
+  comparison is compatible with the regular bimodule on either side.
+* `Bimod.rightModTensorCompIso_hom_pentagon`: the two ways to compare successive tensoring
+  with three bimodules to tensoring with their right-associated product agree.
 * `Bimod.whiskerLeft_rightModTensorπ_rightModTensorLineatorIso_hom_hom`: the lineator on
   representatives, where it is the inverse associator `X ⊗ (M ⊗ V) ≅ (X ⊗ M) ⊗ V`.
 * `Bimod.isLeftLinear_rightModTensorMap`, `Bimod.isLeftLinear_rightModTensorCompIso_hom` and
@@ -265,6 +270,58 @@ theorem whiskerLeft_tensorπ_rightModTensorπ_rightModTensorCompIso_inv_app_hom
     rightModTensorπ_whiskerRight_rightModTensorπ_rightModTensorCompIso_hom_app_hom_assoc, h,
     Category.comp_id]
 
+/-- The comparison for successive relative tensor products satisfies the associativity
+coherence for three bimodules. This is the bicategory pentagon with a right module as
+its first input (Mac Lane, *Categories for the Working Mathematician*, §XII.6, (7)). -/
+@[reassoc]
+theorem rightModTensorCompIso_hom_pentagon {E : Mon C} (U : Bimod D E) :
+    Functor.whiskerRight (rightModTensorCompIso V W).hom (rightModTensor U) ≫
+        (rightModTensorCompIso (V.tensorBimod W) U).hom ≫
+          rightModTensorMap (associatorBimod V W U).hom =
+      (Functor.associator (rightModTensor V) (rightModTensor W) (rightModTensor U)).hom ≫
+        Functor.whiskerLeft (rightModTensor V) (rightModTensorCompIso W U).hom ≫
+          (rightModTensorCompIso V (W.tensorBimod U)).hom := by
+  -- The proof follows Mathlib's `Bimod.pentagon_bimod`, replacing its coequalizer computations
+  -- with the representative formulas for `rightModTensorCompIso`.
+  apply NatTrans.ext
+  funext M
+  apply Mod.hom_ext
+  apply Quiver.Hom.unmop_inj
+  -- Test the two paths on representatives of all three successive coequalizers.
+  apply rightModTensor_hom_ext U
+  rw [← cancel_epi (rightModTensorπ W ((rightModTensor V).obj M) ▷ U.X)]
+  have : Epi ((rightModTensorπ V M ▷ W.X) ▷ U.X) :=
+    inferInstanceAs (Epi ((tensorRight U.X).map (rightModTensorπ V M ▷ W.X)))
+  rw [← cancel_epi ((rightModTensorπ V M ▷ W.X) ▷ U.X)]
+  simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app,
+    Functor.associator_hom_app, Functor.comp_obj, Mod.comp_hom', unmop_comp,
+    Category.id_comp]
+  rw [rightModTensorπ_map_hom_assoc, ← comp_whiskerRight_assoc, ← comp_whiskerRight_assoc,
+    Category.assoc (rightModTensorπ V M ▷ W.X),
+    rightModTensorπ_whiskerRight_rightModTensorπ_rightModTensorCompIso_hom_app_hom]
+  simp only [comp_whiskerRight, Category.assoc]
+  slice_lhs 3 5 =>
+    rw [rightModTensorπ_whiskerRight_rightModTensorπ_rightModTensorCompIso_hom_app_hom]
+  -- `tensorπ P Q` lands in `TensorBimod.X P Q`, definitionally equal to
+  -- `(P.tensorBimod Q).X` after unfolding `tensorBimod`. This is why all four affected
+  -- slices below close with `exact` rather than `rw` across the two presentations of
+  -- the same object.
+  slice_lhs 2 3 => exact associator_naturality_middle (unmop M.X) (tensorπ V W) U.X
+  slice_lhs 5 6 => rw [rightModTensorπ_rightModTensorMap_app_hom]
+  slice_lhs 3 5 =>
+    rw [← whiskerLeft_comp, ← whiskerLeft_comp,
+      tensorπ_associatorBimod_hom_hom, whiskerLeft_comp, whiskerLeft_comp]
+  slice_rhs 2 4 =>
+    rw [rightModTensorπ_whiskerRight_rightModTensorπ_rightModTensorCompIso_hom_app_hom]
+  slice_rhs 1 2 => exact associator_naturality_left (rightModTensorπ V M) W.X U.X
+  slice_rhs 2 3 => exact (whisker_exchange (rightModTensorπ V M) (tensorπ W U)).symm
+  slice_rhs 3 5 =>
+    exact rightModTensorπ_whiskerRight_rightModTensorπ_rightModTensorCompIso_hom_app_hom
+      V (W.tensorBimod U) M
+  slice_rhs 2 3 => exact associator_naturality_right (unmop M.X) V.X (tensorπ W U)
+  -- After the quotient maps are moved to the end, only the ambient pentagon remains.
+  monoidal
+
 variable (A) in
 /-- Tensoring with the regular bimodule is the identity: the natural isomorphism `M ⊗_A A ≅ M`
 induced by the action of `A` on `M`. It is Mathlib's `Bicategory.rightUnitorNatIso` in
@@ -288,6 +345,53 @@ theorem rightModTensorπ_rightModTensorRegularIso_hom_app_hom (M : Mod Cᴹᵒ�
   rw [Category.comp_id]
   exact tensorπ_rightUnitorBimod_hom_hom _
 
+/-- Tensoring first with the regular left bimodule and then with a bimodule `V`
+agrees with tensoring just with `V`, along either unit comparison. This is the
+unit triangle of Mac Lane, *Categories for the Working Mathematician*, §XII.6, (8),
+with a right module as the first input. -/
+@[reassoc]
+theorem rightModTensorCompIso_hom_rightModTensorMap_leftUnitorBimod_hom :
+    (rightModTensorCompIso (regular A) V).hom ≫ rightModTensorMap (leftUnitorBimod V).hom =
+      Functor.whiskerRight (rightModTensorRegularIso A).hom (rightModTensor V) ≫
+        (Functor.leftUnitor (rightModTensor V)).hom := by
+  apply NatTrans.ext
+  funext M
+  apply Mod.hom_ext
+  apply Quiver.Hom.unmop_inj
+  apply rightModTensor_hom_ext V
+  rw [← cancel_epi (rightModTensorπ (regular A) M ▷ V.X)]
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.leftUnitor_hom_app,
+    Functor.comp_obj, Functor.id_obj, Category.comp_id]
+  simp only [Mod.comp_hom', unmop_comp]
+  rw [rightModTensorπ_whiskerRight_rightModTensorπ_rightModTensorCompIso_hom_app_hom_assoc,
+    rightModTensorπ_rightModTensorMap_app_hom, ← whiskerLeft_comp_assoc,
+    tensorπ_leftUnitorBimod_hom_hom]
+  rw [rightModTensorπ_map_hom,
+    ← comp_whiskerRight_assoc, rightModTensorπ_rightModTensorRegularIso_hom_app_hom]
+  exact (rightModTensorπ_condition V M).symm
+
+/-- Tensoring with a bimodule `V` and then with the regular right bimodule
+agrees with tensoring just with `V`, along either unit comparison. -/
+@[reassoc]
+theorem rightModTensorCompIso_hom_rightModTensorMap_rightUnitorBimod_hom :
+    (rightModTensorCompIso V (regular B)).hom ≫ rightModTensorMap (rightUnitorBimod V).hom =
+      Functor.whiskerLeft (rightModTensor V) (rightModTensorRegularIso B).hom ≫
+        (Functor.rightUnitor (rightModTensor V)).hom := by
+  apply NatTrans.ext
+  funext M
+  apply Mod.hom_ext
+  apply Quiver.Hom.unmop_inj
+  apply rightModTensor_hom_ext (regular B)
+  rw [← cancel_epi (rightModTensorπ V M ▷ (regular B).X)]
+  simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.rightUnitor_hom_app,
+    Functor.comp_obj, Functor.id_obj, Category.comp_id]
+  simp only [Mod.comp_hom', unmop_comp]
+  rw [rightModTensorπ_whiskerRight_rightModTensorπ_rightModTensorCompIso_hom_app_hom_assoc,
+    rightModTensorπ_rightModTensorMap_app_hom, ← whiskerLeft_comp_assoc,
+    tensorπ_rightUnitorBimod_hom_hom]
+  rw [rightModTensorπ_rightModTensorRegularIso_hom_app_hom]
+  exact (rightModTensorπ_whiskerRight_smul V M).symm
+
 /-- The inverse of `M ⊗_A A ≅ M` is induced by the unit of `A`. -/
 @[simp]
 theorem rightModTensorRegularIso_inv_app_hom (M : Mod Cᴹᵒᵖ (mop A.X)) :
@@ -303,6 +407,36 @@ theorem rightModTensorRegularIso_inv_app_hom (M : Mod Cᴹᵒᵖ (mop A.X)) :
   -- `M ⊗_A A` only after unfolding the regular bimodule.
   erw [actRight_one_assoc ((ofRightMod A).obj M)]
   rw [Iso.inv_hom_id_assoc]
+
+variable {V W} in
+/-- The comparison for successive relative tensor products is natural in both bimodules.
+Horizontal composition of the induced transformations is as in Mac Lane,
+*Categories for the Working Mathematician*, §II.5. -/
+@[reassoc]
+theorem rightModTensorCompIso_hom_naturality {V' : Bimod A B} {W' : Bimod B D}
+    (f : V ⟶ V') (g : W ⟶ W') :
+    NatTrans.hcomp (rightModTensorMap f) (rightModTensorMap g) ≫
+        (rightModTensorCompIso V' W').hom =
+      (rightModTensorCompIso V W).hom ≫
+        rightModTensorMap (whiskerRight f W ≫ whiskerLeft V' g) := by
+  apply NatTrans.ext
+  funext M
+  apply Mod.hom_ext
+  apply Quiver.Hom.unmop_inj
+  apply rightModTensor_hom_ext W
+  rw [← cancel_epi (rightModTensorπ V M ▷ W.X)]
+  simp only [Functor.NatTrans.hcomp_eq_whiskerRight_comp_whiskerLeft, NatTrans.comp_app,
+    Functor.whiskerRight_app, Functor.whiskerLeft_app, Mod.comp_hom', unmop_comp, Category.assoc]
+  rw [rightModTensorπ_map_hom_assoc, ← comp_whiskerRight_assoc,
+    rightModTensorπ_rightModTensorMap_app_hom, comp_whiskerRight_assoc]
+  rw [rightModTensorπ_rightModTensorMap_app_hom_assoc,
+    ← whisker_exchange_assoc (rightModTensorπ V' M) g.hom]
+  simp only [rightModTensorπ_whiskerRight_rightModTensorπ_rightModTensorCompIso_hom_app_hom,
+    rightModTensorπ_whiskerRight_rightModTensorπ_rightModTensorCompIso_hom_app_hom_assoc,
+    rightModTensorπ_rightModTensorMap_app_hom, comp_hom']
+  rw [← whiskerLeft_comp_assoc, tensorπ_whiskerRight_hom_assoc, tensorπ_whiskerLeft_hom]
+  simp only [whiskerLeft_comp, Category.assoc, associator_naturality_middle_assoc,
+    associator_naturality_right_assoc]
 
 end Composition
 

@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Inertia
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
@@ -60,6 +61,9 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   places of prime norm are fixed by conjugation.
 * `IsDedekindDomain.HeightOneSpectrum.eq_conjPlace_iff`: the conjugate place is the only finite
   place with this property.
+* `IsDedekindDomain.HeightOneSpectrum.multiplicity_complexConj_smul` and
+  `IsDedekindDomain.HeightOneSpectrum.multiplicity_mul_complexConj_smul`: the multiplicities of a
+  finite place in the conjugate `conj I` of an ideal `I` and in `I * conj I`.
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace_conjPlace`: conjugation of finite places is an
   involution.
 * `IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_pair`,
@@ -90,6 +94,8 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   of `E` above the place of `E⁺` below `w` are `w` and `conj w`.
 * `IsDedekindDomain.HeightOneSpectrum.eq_or_eq_conjPlace_of_finrank_eq_two`: when `[K : ℚ] = 2`,
   every prime of `𝓞 K` above `u ∩ ℤ` is `u` or `conj u`.
+* `IsDedekindDomain.HeightOneSpectrum.conjPlace_eq_iff_ne_of_finrank_eq_two`: when `[K : ℚ] = 2`
+  and `conj u ≠ u`, a finite place `v` above `u ∩ ℤ` has `conj v = u` exactly when `v ≠ u`.
 * `IsDedekindDomain.HeightOneSpectrum.liesOver_conjPlace_of_liesOver`: complex conjugation of
   finite places commutes with `LiesOver` in extensions `K ⊆ E` of CM fields, with `under`
   (`IsDedekindDomain.HeightOneSpectrum.under_conjPlace_eq_conjPlace_under`) and with `primesAbove`
@@ -409,6 +415,19 @@ theorem eq_or_eq_conjPlace_of_finrank_eq_two
     exact Ideal.comap_injective_of_surjective _ hsurj hunder
   exact eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield u
 
+/-- **Conjugate places in an imaginary quadratic field.** If `K` is a CM field with
+`[K : ℚ] = 2` and `u` is a finite place of `K` with `conj u ≠ u`, a finite place `v` of `K` over
+`u ∩ ℤ` has `conj v = u` exactly when `v ≠ u`. -/
+theorem conjPlace_eq_iff_ne_of_finrank_eq_two
+    {K : Type*} [Field K] [NumberField K] [IsCMField K] (hK : Module.finrank ℚ K = 2)
+    {u : HeightOneSpectrum (𝓞 K)} (hu : u.conjPlace ≠ u) {v : HeightOneSpectrum (𝓞 K)}
+    [v.asIdeal.LiesOver (u.asIdeal.under ℤ)] :
+    v.conjPlace = u ↔ v ≠ u := by
+  rcases (eq_or_eq_conjPlace_of_finrank_eq_two hK u (Q := v.asIdeal)).imp
+    HeightOneSpectrum.ext HeightOneSpectrum.ext with rfl | rfl
+  · exact iff_of_false hu (not_not.mpr rfl)
+  · exact iff_of_true (conjPlace_conjPlace u) hu
+
 /-- If `conj γ / γ` is a root of unity, then `γ` has the same valuation at a finite place `w` and
 at its conjugate. -/
 theorem valuation_conjPlace_eq_of_isOfFinOrder {γ : E}
@@ -503,6 +522,24 @@ theorem setOf_liesOver_pair_eq_pair {w : HeightOneSpectrum (𝓞 K)} {u : Height
     · exact Or.inr (liesOver_conjPlace_of_liesOver (K := K) (E := E) (v := u) (u := w))
 
 end Extension
+
+/-- The multiplicity of `w` in the complex conjugate of an ideal `I` is the multiplicity of the
+conjugate place of `w` in `I`. -/
+theorem multiplicity_complexConj_smul (w : HeightOneSpectrum (𝓞 E)) (I : Ideal (𝓞 E)) :
+    multiplicity w.asIdeal (complexConj E • I) = multiplicity w.conjPlace.asIdeal I := by
+  have h : (complexConj E)⁻¹ = complexConj E := inv_eq_of_mul_eq_one_right
+    (Algebra.IsQuadraticExtension.algEquiv_mul_self (maximalRealSubfield E) E (complexConj E))
+  rw [multiplicity_smul, h, ← conjPlace_eq_smul]
+
+/-- For an ideal `I`, the multiplicity of `w` in the product of `I` and its complex conjugate
+is the sum of the multiplicities in `I` of `w` and of its conjugate place. -/
+theorem multiplicity_mul_complexConj_smul (w : HeightOneSpectrum (𝓞 E)) (I : Ideal (𝓞 E)) :
+    multiplicity w.asIdeal (I * complexConj E • I) =
+      multiplicity w.asIdeal I + multiplicity w.conjPlace.asIdeal I := by
+  rcases eq_or_ne I 0 with rfl | hI
+  · simp
+  rw [multiplicity_mul w.prime (.of_prime_left w.prime
+    (mul_ne_zero hI ((smul_ne_zero_iff_ne _).2 hI))), multiplicity_complexConj_smul]
 
 end IsDedekindDomain.HeightOneSpectrum
 

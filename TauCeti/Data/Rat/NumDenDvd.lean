@@ -39,6 +39,7 @@ a finite tuple (`TauCeti.forall_exists_int_card_mul_eq_iff_forall_den_dvd`).
   an integer `k`.
 * `Rat.intCast_num_mul_div_den_div`: if `r.den ∣ n ≠ 0`, then `r = (r.num * (n / r.den)) / n`.
 * `Rat.natCast_div_den_mul_num`: for `n ≠ 0`, `m = (n / (m / n).den) * (m / n).num`.
+* `Rat.natCast_div_den_mul_den`: for `n ≠ 0`, `(n / (m / n).den) * (m / n).den = n`.
 * `Rat.add_eq_div_lcm`: `a + b` as a fraction over `lcm(a.den, b.den)`.
 * `Rat.den_mul_den_div_den_add`: `a.den * b.den / (a + b).den` is `gcd(a.den, b.den)` times
   `lcm(a.den, b.den) / (a + b).den`.
@@ -112,6 +113,11 @@ theorem natCast_div_den_mul_num (m : ℤ) {n : ℕ} (hn : n ≠ 0) :
   obtain ⟨c, hm, hn'⟩ := exists_eq_mul_div_num_and_eq_mul_div_den m (d := n) (by exact_mod_cast hn)
   rw [Int.cast_natCast] at hm hn'
   rw [Int.natCast_div, hn', Int.mul_ediv_cancel _ (by exact_mod_cast den_ne_zero _), ← hm]
+
+/-- For `n ≠ 0`, the denominator of `m / n` divides `n`: `n` is `n / (m / n).den` times it. -/
+theorem natCast_div_den_mul_den (m : ℤ) {n : ℕ} (hn : n ≠ 0) :
+    n / ((m : ℚ) / n).den * ((m : ℚ) / n).den = n :=
+  Nat.div_mul_cancel ((den_dvd_iff_exists_eq_intCast_div hn).2 ⟨m, rfl⟩)
 
 /-- **A rational multiple of an integer is an integer exactly when the denominator divides it**:
 `r.den ∣ a` if and only if `r * a` is an integer. -/

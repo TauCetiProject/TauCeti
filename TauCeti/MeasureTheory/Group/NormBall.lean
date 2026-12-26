@@ -135,10 +135,9 @@ theorem measure_setOf_norm_le_and_norm_inv_le_le_of_isMulRightInvariant
       ENNReal.ofReal ((1 + 2 * R * R' / ε) ^ finrank ℝ E) * ν {s | ‖(j s : E) - 1‖ ≤ ε} := by
   let : FiniteDimensional ℝ Eᵐᵒᵖ := (opLinearEquiv ℝ (M := E)).finiteDimensional
   have hdim : finrank ℝ Eᵐᵒᵖ = finrank ℝ E := (opLinearEquiv ℝ (M := E)).finrank_eq.symm
-  let e : S ≃ᵐ Sᵐᵒᵖ := ⟨opEquiv, measurable_mul_op, measurable_mul_unop⟩
   let νOp : Measure Sᵐᵒᵖ := Measure.map op ν
   have hmap (A : Set Sᵐᵒᵖ) : νOp A = ν (op ⁻¹' A) :=
-    e.measurableEmbedding.map_apply ν A
+    measurableEmbedding_mul_op.map_apply ν A
   let unitsOp : Eˣᵐᵒᵖ ≃* (Eᵐᵒᵖ)ˣ := Units.opEquiv.symm
   let jOp : Sᵐᵒᵖ →* (Eᵐᵒᵖ)ˣ := unitsOp.toMonoidHom.comp j.op
   let yOp : (Eᵐᵒᵖ)ˣ := unitsOp (op y)

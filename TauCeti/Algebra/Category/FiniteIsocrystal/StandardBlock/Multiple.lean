@@ -22,7 +22,7 @@ algebra, and isolates the one input which is not: an invertible `g × g` matrix 
   `B (m + 1) j = σ ^ r (B m j)`, indices `m` taken modulo `g`.
 
 Equivalently, the columns of `B` form a basis of fixed vectors of the Frobenius of the slope-zero
-block `D(0, g)` over `σ ^ r`. If some `c ∈ L` has minimal period `g r` under `σ`, the Vandermonde
+block `D(0, g)` over `σ ^ r`. If some `c ∈ L` has minimal period `g` under `σ ^ r`, the Vandermonde
 matrix of the conjugates `σ ^ (r m) c` with `m < g` is such a matrix; this gives
 `TauCeti.FiniteIsocrystal.standardBlockPiIso` in
 `TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Reduced`.
@@ -51,7 +51,7 @@ image is Frobenius-stable, so it contains every `e_k = Φ ^ k e_0`. Both sides h
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
   Astérisque 406 (2018), §8.2.3, before Proposition 8.2.6.
-* K. S. Kedlaya, *A p-adic local monodromy theorem*, Ann. of Math. 160 (2004), §4.5.
+* K. S. Kedlaya, *Slope filtrations revisited*, Doc. Math. 10 (2005), §4.5.
 -/
 
 public section

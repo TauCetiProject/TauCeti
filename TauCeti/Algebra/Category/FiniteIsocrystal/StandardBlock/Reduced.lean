@@ -21,15 +21,16 @@ of `D_(a + b)`.
 Both decompositions need one input on the pair `(L, σ)`: an invertible `g × g` matrix `B` over `L`
 with `B (m + 1) j = σ ^ r (B m j)`, indices `m` taken modulo `g`, for the number `g` and the
 denominator `r` that occur (see `TauCeti.FiniteIsocrystal.standardBlockPiIsoOfMatrix`). If some
-`c ∈ L` has minimal period `g r` under `σ`, the Vandermonde matrix of the `g` distinct conjugates
-`σ ^ (r m) c` is such a matrix. So one element of one period is enough: of period `r` for `D(s, r)`,
-and of period `lcm(a.den, b.den)` for `D_a ⊗ D_b`. For example, a finite cyclic Galois extension
-`L / E` of degree `n` with generator `σ` has an element of period `n`. Elements of every period
-`n ≠ 0` exist for the following pairs.
+`c ∈ L` has minimal period `g` under `σ ^ r`, the Vandermonde matrix of the `g` distinct conjugates
+`σ ^ (r m) c` is such a matrix. By `Function.minimalPeriod_iterate_eq_div_gcd`, this holds if `c`
+has minimal period `g r` under `σ`. So one element of one period under `σ` is enough: of period `r`
+for `D(s, r)`, and of period `lcm(a.den, b.den)` for `D_a ⊗ D_b`. For example, a finite cyclic
+Galois extension `L / E` of degree `n` with generator `σ` has an element of period `n`. Elements of
+every period `n ≠ 0` exist for the following pairs.
 
 * `L = k((X))` with `k` algebraically closed of characteristic `p`, where `σ` raises each
   coefficient to the power `p ^ f` for some `f > 0`
-  (`TauCeti.FiniteIsocrystal.exists_minimalPeriod_eq_of_coefficientFrobenius`).
+  (`TauCeti.LaurentSeries.exists_minimalPeriod_coefficientFrobenius_eq`).
 * `L` the completion of the maximal unramified extension of a nonarchimedean local field `E`, where
   `σ` is the arithmetic Frobenius
   (`TauCeti.MaxUnramifiedCompletion.exists_minimalPeriod_frobenius_eq`).
@@ -46,7 +47,7 @@ vectors `e_0 + e_1` and `c • e_0 + σ c • e_1` of `D(0, 2)` are fixed by `Φ
 * `TauCeti.FiniteIsocrystal.standardBlockPiIso`,
   `TauCeti.FiniteIsocrystal.standardBlockReducedPiIso` and
   `TauCeti.FiniteIsocrystal.standardBlockTensorReducedIso`: the three decompositions given by an
-  element of minimal period `g r`, `r` and `lcm(a.den, b.den)` under `σ`.
+  element `c` whose minimal period under the power of `σ` that occurs is the size of `B`.
 
 ## Main results
 
@@ -93,8 +94,7 @@ noncomputable def standardBlockReducedPiIsoOfMatrix (hσπ : σ π = π) {s : �
   -- `r / q.den * q.num = s` and `r / q.den * q.den = r`.
   standardBlockPiIsoOfMatrix hσπ B hB hBσ ≪≫ eqToIso (by
     subst hq
-    rw [Rat.natCast_div_den_mul_num s (NeZero.ne r), Nat.div_mul_cancel
-      ((Rat.den_dvd_iff_exists_eq_intCast_div (NeZero.ne r)).2 ⟨s, rfl⟩)])
+    rw [Rat.natCast_div_den_mul_num s (NeZero.ne r), Rat.natCast_div_den_mul_den s (NeZero.ne r)])
 
 /-- For `q = s / r`, the isomorphism `standardBlockReducedPiIsoOfMatrix` sends `e_0` in the `j`-th
 summand `D(q.num, q.den)` to `∑_m (π ^ (-(q.num m)) * B m j) • e_(q.den m)` in `D(s, r)`. -/
@@ -111,15 +111,16 @@ theorem standardBlockReducedPiIsoOfMatrix_hom_hom_single_single_zero (hσπ : σ
   have hs : ((r / q.den : ℕ) : ℤ) * q.num = s := by
     subst hq
     exact Rat.natCast_div_den_mul_num s (NeZero.ne r)
-  have hr : r / q.den * q.den = r :=
-    Nat.div_mul_cancel ((Rat.den_dvd_iff_exists_eq_intCast_div (NeZero.ne r)).2 ⟨s, hq⟩)
+  have hr : r / q.den * q.den = r := by
+    subst hq
+    exact Rat.natCast_div_den_mul_den s (NeZero.ne r)
   have hidx (m : Fin (r / q.den)) :
       Fin.cast hr (finProdFinEquiv (m, 0)) = ((q.den * m : ℕ) : Fin r) := by
     have hlt : q.den * (m : ℕ) < r :=
       (Nat.mul_lt_mul_of_pos_left m.isLt q.den_pos).trans_le (Nat.mul_div_le r q.den)
     ext
     rw [Fin.val_natCast, Nat.mod_eq_of_lt hlt]
-    simp [finProdFinEquiv]
+    simp [finProdFinEquiv_apply_val]
   rw [standardBlockReducedPiIsoOfMatrix, Iso.trans_hom, hom_comp, LinearMap.comp_apply,
     standardBlockPiIsoOfMatrix_hom_hom_single_single_zero, map_sum]
   refine Finset.sum_congr rfl fun m _ => ?_
@@ -196,67 +197,61 @@ theorem standardBlockTensorReducedIsoOfMatrix_hom_hom_single_single_zero (hσπ 
   rw [map_smul, ← hι, standardBlockTensorIso_hom_hom_single, Fin.val_natCast,
     Nat.mod_eq_of_lt hlt, hi', hj]
 
-/-! ### Blocks over a field with an element of a given period -/
+/-! ### Blocks over a field with an element of a given period under a power of `σ` -/
 
 section MinimalPeriod
 
 variable {c : L}
 
-/-- If `c` has minimal period `g r` under `σ` and `r ≠ 0`, it has minimal period `g` under `σ ^ r`.
-This is a private step of the three definitions below, a case of
-`Function.minimalPeriod_iterate_eq_div_gcd`. -/
-private theorem minimalPeriod_pow_eq {g r : ℕ} (hr : r ≠ 0)
-    (hc : Function.minimalPeriod σ c = g * r) : Function.minimalPeriod (σ ^ r) c = g := by
-  rw [AlgEquiv.coe_pow, Function.minimalPeriod_iterate_eq_div_gcd hr, hc,
-    Nat.gcd_mul_left_left, Nat.mul_div_cancel _ (Nat.pos_of_ne_zero hr)]
-
-/-- **`D(g s, g r)` is `g` copies of `D(s, r)`** if some `c ∈ L` has minimal period `g r` under `σ`,
-for `r > 0` and `π ≠ 0` fixed by `σ`. This is `standardBlockPiIsoOfMatrix` for the Vandermonde
-matrix of the conjugates `σ ^ (r m) c` with `m < g`, and
+/-- **`D(g s, g r)` is `g` copies of `D(s, r)`** if some `c ∈ L` has minimal period `g` under
+`σ ^ r`, for `r > 0` and `π ≠ 0` fixed by `σ`. An element of minimal period `g r` under `σ` has this
+property (`Function.minimalPeriod_iterate_eq_div_gcd`). This is `standardBlockPiIsoOfMatrix` for the
+Vandermonde matrix of the conjugates `σ ^ (r m) c` with `m < g`, and
 `standardBlockPiIso_hom_hom_single_single_zero` gives the image of `e_0` in each summand. For
 `g = 0`, where both sides are zero, the hypothesis says that `c` is not periodic. -/
 noncomputable def standardBlockPiIso {g r : ℕ} [NeZero r]
-    (hc : Function.minimalPeriod σ c = g * r) (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ) :
+    (hc : Function.minimalPeriod (σ ^ r) c = g) (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ) :
     pi (fun _ : Fin g => standardBlock σ hπ s r) ≅ standardBlock σ hπ (g * s) (g * r) :=
-  have h := minimalPeriod_pow_eq (NeZero.ne r) hc
   standardBlockPiIsoOfMatrix hσπ (Matrix.vandermonde fun m : Fin g => (σ ^ r)^[m] c)
-    (Matrix.isUnit_vandermonde_iterate h.ge) (Matrix.vandermonde_iterate_finRotate (σ ^ r) h)
+    (Matrix.isUnit_vandermonde_iterate hc.ge)
+    (Matrix.vandermonde_iterate_finRotate (σ ^ r)
+      (Function.isPeriodicPt_iff_minimalPeriod_dvd.2 hc.dvd))
 
-/-- For `c` of minimal period `g r` under `σ`, the isomorphism `standardBlockPiIso` sends `e_0` in
+/-- For `c` of minimal period `g` under `σ ^ r`, the isomorphism `standardBlockPiIso` sends `e_0` in
 the `j`-th summand to `∑_m (π ^ (-(s m)) * (σ ^ (r m) c) ^ j) • e_(r m)`. -/
 theorem standardBlockPiIso_hom_hom_single_single_zero {g r : ℕ} [NeZero r]
-    (hc : Function.minimalPeriod σ c = g * r) (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ) (j : Fin g) :
+    (hc : Function.minimalPeriod (σ ^ r) c = g) (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ) (j : Fin g) :
     (standardBlockPiIso hc hπ hσπ s).hom.hom (Pi.single j (Pi.single 0 1)) =
       ∑ m : Fin g, (π ^ (-(s * (m : ℕ))) * (σ ^ (r * m)) c ^ (j : ℕ)) •
         (Pi.single (finProdFinEquiv (m, 0)) 1 : Fin (g * r) → L) := by
   rw [standardBlockPiIso, standardBlockPiIsoOfMatrix_hom_hom_single_single_zero]
   simp only [Matrix.vandermonde_apply, ← AlgEquiv.coe_pow, ← pow_mul]
 
-/-- **Reduction to a block with coprime parameters.** Suppose that some `c ∈ L` has minimal period
-`r` under `σ`. For `π ≠ 0` fixed by `σ`, `r > 0` and `q = s / r`, the block `D(s, r)` is the direct
-sum of `r / q.den` copies of `D(q.num, q.den)`, whose parameters are coprime (`Rat.reduced`). The
-image of `e_0` in each summand is given by
-`standardBlockReducedPiIso_hom_hom_single_single_zero`. -/
-noncomputable def standardBlockReducedPiIso {r : ℕ} [NeZero r]
-    (hc : Function.minimalPeriod σ c = r) (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ) :
+/-- **Reduction to a block with coprime parameters.** Let `r > 0` and `q = s / r`, and suppose that
+some `c ∈ L` has minimal period `r / q.den` under `σ ^ q.den`, for example minimal period `r` under
+`σ`. For `π ≠ 0` fixed by `σ`, the block `D(s, r)` is the direct sum of `r / q.den` copies of
+`D(q.num, q.den)`, whose parameters are coprime (`Rat.reduced`). The image of `e_0` in each summand
+is given by `standardBlockReducedPiIso_hom_hom_single_single_zero`. -/
+noncomputable def standardBlockReducedPiIso {r : ℕ} [NeZero r] (s : ℤ)
+    (hc : Function.minimalPeriod (σ ^ ((s : ℚ) / r).den) c = r / ((s : ℚ) / r).den)
+    (hπ : π ≠ 0) (hσπ : σ π = π) :
     pi (fun _ : Fin (r / ((s : ℚ) / r).den) =>
         standardBlock σ hπ ((s : ℚ) / r).num ((s : ℚ) / r).den) ≅
       standardBlock σ hπ s r :=
-  have h := minimalPeriod_pow_eq (g := r / ((s : ℚ) / r).den) (Rat.den_ne_zero _)
-    (hc.trans (Nat.div_mul_cancel
-      ((Rat.den_dvd_iff_exists_eq_intCast_div (NeZero.ne r)).2 ⟨s, rfl⟩)).symm)
   standardBlockReducedPiIsoOfMatrix hσπ rfl
     (Matrix.vandermonde fun m : Fin _ => (σ ^ ((s : ℚ) / r).den)^[m] c)
-    (Matrix.isUnit_vandermonde_iterate h.ge) (Matrix.vandermonde_iterate_finRotate (σ ^ _) h)
+    (Matrix.isUnit_vandermonde_iterate hc.ge)
+    (Matrix.vandermonde_iterate_finRotate (σ ^ _)
+      (Function.isPeriodicPt_iff_minimalPeriod_dvd.2 hc.dvd))
 
-/-- For `c` of minimal period `r` under `σ` and `q = s / r`, the isomorphism
+/-- For `q = s / r` and `c` of minimal period `r / q.den` under `σ ^ q.den`, the isomorphism
 `standardBlockReducedPiIso` sends `e_0` in the `j`-th summand `D(q.num, q.den)` to
 `∑_m (π ^ (-(q.num m)) * (σ ^ (q.den m) c) ^ j) • e_(q.den m)` in `D(s, r)`. -/
-theorem standardBlockReducedPiIso_hom_hom_single_single_zero {r : ℕ} [NeZero r]
-    (hc : Function.minimalPeriod σ c = r) (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ)
-    (j : Fin (r / ((s : ℚ) / r).den)) :
+theorem standardBlockReducedPiIso_hom_hom_single_single_zero {r : ℕ} [NeZero r] (s : ℤ)
+    (hc : Function.minimalPeriod (σ ^ ((s : ℚ) / r).den) c = r / ((s : ℚ) / r).den)
+    (hπ : π ≠ 0) (hσπ : σ π = π) (j : Fin (r / ((s : ℚ) / r).den)) :
     haveI : NeZero ((s : ℚ) / r).den := ⟨Rat.den_ne_zero _⟩
-    (standardBlockReducedPiIso hc hπ hσπ s).hom.hom (Pi.single j (Pi.single 0 1)) =
+    (standardBlockReducedPiIso s hc hπ hσπ).hom.hom (Pi.single j (Pi.single 0 1)) =
       ∑ m : Fin (r / ((s : ℚ) / r).den),
         (π ^ (-(((s : ℚ) / r).num * (m : ℕ))) * (σ ^ (((s : ℚ) / r).den * m)) c ^ (j : ℕ)) •
           (Pi.single ((((s : ℚ) / r).den * m : ℕ) : Fin r) 1 : Fin r → L) := by
@@ -265,30 +260,33 @@ theorem standardBlockReducedPiIso_hom_hom_single_single_zero {r : ℕ} [NeZero r
 
 /-- **Tensor products of standard blocks with coprime parameters.** Let `π ≠ 0` be fixed by `σ`, and
 for a rational `a` write `D_a = D(a.num, a.den)`, the block of slope `a` with coprime parameters.
-Suppose that some `c ∈ L` has minimal period `lcm(a.den, b.den)` under `σ`. Then `D_a ⊗ D_b` is the
+Let `h = (a + b).den`, and suppose that some `c ∈ L` has minimal period `lcm(a.den, b.den) / h`
+under `σ ^ h`, for example minimal period `lcm(a.den, b.den)` under `σ`. Then `D_a ⊗ D_b` is the
 direct sum of `a.den * b.den / (a + b).den` copies of `D_(a + b)`. For example, if some `c` has
-minimal period `2`, then `D_(1/2) ⊗ D_(1/2)` is the direct sum of four copies of `D_1`. The image of
-`e_0` in each summand is given by `standardBlockTensorReducedIso_hom_hom_single_single_zero`. -/
+minimal period `2` under `σ`, then `D_(1/2) ⊗ D_(1/2)` is the direct sum of four copies of `D_1`.
+The image of `e_0` in each summand is given by
+`standardBlockTensorReducedIso_hom_hom_single_single_zero`. -/
 noncomputable def standardBlockTensorReducedIso {a b : ℚ}
-    (hc : Function.minimalPeriod σ c = a.den.lcm b.den) (hπ : π ≠ 0) (hσπ : σ π = π) :
+    (hc : Function.minimalPeriod (σ ^ (a + b).den) c = a.den.lcm b.den / (a + b).den)
+    (hπ : π ≠ 0) (hσπ : σ π = π) :
     pi (fun _ : Fin (a.den * b.den / (a + b).den) =>
         standardBlock σ hπ (a + b).num (a + b).den) ≅
       standardBlock σ hπ a.num a.den ⊗ standardBlock σ hπ b.num b.den :=
-  have h := minimalPeriod_pow_eq (a + b).den_ne_zero
-    (hc.trans (Nat.div_mul_cancel (Rat.add_den_dvd_lcm a b)).symm)
   standardBlockTensorReducedIsoOfMatrix hσπ
     (Matrix.vandermonde fun m : Fin _ => (σ ^ (a + b).den)^[m] c)
-    (Matrix.isUnit_vandermonde_iterate h.ge) (Matrix.vandermonde_iterate_finRotate (σ ^ _) h)
+    (Matrix.isUnit_vandermonde_iterate hc.ge)
+    (Matrix.vandermonde_iterate_finRotate (σ ^ _)
+      (Function.isPeriodicPt_iff_minimalPeriod_dvd.2 hc.dvd))
 
-/-- Let `h = (a + b).den` and `g = lcm(a.den, b.den) / h`, and let `c` have minimal period
-`lcm(a.den, b.den)` under `σ`. The isomorphism `standardBlockTensorReducedIso` sends `e_0` in the
-`j`-th summand `D_(a + b)` to
+/-- Let `h = (a + b).den` and `g = lcm(a.den, b.den) / h`, and let `c` have minimal period `g` under
+`σ ^ h`. The isomorphism `standardBlockTensorReducedIso` sends `e_0` in the `j`-th summand
+`D_(a + b)` to
 `∑_m (π ^ (-((a + b).num m)) * (σ ^ (h m) c) ^ (j % g)) • Φ ^ (h m) (e_0 ⊗ e_(j / g))` in
 `D_a ⊗ D_b`, where `Φ ^ k (e_0 ⊗ e_i)` is written out as in
 `standardBlockTensorReducedIsoOfMatrix_hom_hom_single_single_zero`. -/
 theorem standardBlockTensorReducedIso_hom_hom_single_single_zero {a b : ℚ}
-    (hc : Function.minimalPeriod σ c = a.den.lcm b.den) (hπ : π ≠ 0) (hσπ : σ π = π)
-    (j : Fin (a.den * b.den / (a + b).den)) :
+    (hc : Function.minimalPeriod (σ ^ (a + b).den) c = a.den.lcm b.den / (a + b).den)
+    (hπ : π ≠ 0) (hσπ : σ π = π) (j : Fin (a.den * b.den / (a + b).den)) :
     haveI : NeZero a.den := ⟨a.den_ne_zero⟩
     haveI : NeZero b.den := ⟨b.den_ne_zero⟩
     haveI : NeZero (a + b).den := ⟨(a + b).den_ne_zero⟩

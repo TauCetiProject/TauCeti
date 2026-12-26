@@ -27,6 +27,11 @@ moment of a standard Gaussian vector is the dimension; in lower Lebesgue integra
 `lintegral_ofReal_add_mul_norm_sq_stdGaussian` averages `C + K * ‖x‖ ^ 2` for `C, K ≥ 0`. The mean
 radius of a standard Gaussian vector is at most the square root of the dimension.
 
+In positive dimension `n`, the real power `‖x‖ₑ ^ q` of a standard Gaussian vector has finite
+expectation exactly when `-n < q`
+(`TauCeti.Probability.lintegral_enorm_rpow_stdGaussian_lt_top_iff`); negative powers of this kind
+bound the expected energy of Gaussian images of measures.
+
 The mean norm is the chi mean, which in dimension `k ≥ 1` lies strictly between
 `√(k - 1)` and `√k` (`TauCeti.Probability.integral_norm_stdGaussian_mem_Ioo`). In every
 dimension, including `0`, it is at least `√k - 1`
@@ -60,7 +65,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
-open scoped NNReal
+open scoped NNReal ENNReal
 
 namespace TauCeti.Probability
 
@@ -94,6 +99,25 @@ theorem stdGaussian_map_const_mul_norm {s : ℝ} (hs : 0 < s) :
   have h := congrArg (fun μ : Measure ℝ ↦ μ.map (fun x ↦ s * x)) (stdGaussian_map_norm E)
   rw [Measure.map_map (by fun_prop) (by fun_prop), chiMeasure_map_const_mul hs, mul_one] at h
   exact h
+
+/-- In positive dimension `n`, the real power `‖x‖ₑ ^ q` of a standard Gaussian vector has finite
+expectation exactly when `-n < q`. For `q < 0` the integrand is `∞` at the origin, which is a null
+point. In dimension zero the standard Gaussian is the unit mass at `0`, and the expectation is
+finite exactly when `q ≥ 0`. -/
+theorem lintegral_enorm_rpow_stdGaussian_lt_top_iff (hE : 0 < Module.finrank ℝ E) (q : ℝ) :
+    ∫⁻ x, ‖x‖ₑ ^ q ∂stdGaussian E < ∞ ↔ -(Module.finrank ℝ E : ℝ) < q := by
+  have hk : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hE
+  have hmap : ∫⁻ x, ‖x‖ₑ ^ q ∂stdGaussian E =
+      ∫⁻ r, ENNReal.ofReal (r ^ q) ∂chiMeasure (Module.finrank ℝ E) 1 := by
+    calc ∫⁻ x, ‖x‖ₑ ^ q ∂stdGaussian E = ∫⁻ x, ENNReal.ofReal ‖x‖ ^ q ∂stdGaussian E := by
+          simp only [ofReal_norm]
+      _ = ∫⁻ r, ENNReal.ofReal r ^ q ∂chiMeasure (Module.finrank ℝ E) 1 := by
+          rw [← stdGaussian_map_norm E, lintegral_map (by fun_prop) (by fun_prop)]
+      _ = _ := lintegral_congr_ae <| by
+          filter_upwards [ae_pos_chiMeasure hk] with r hr using ENNReal.ofReal_rpow_of_pos hr
+  rw [hmap, ← hasFiniteIntegral_iff_ofReal, ← integrable_rpow_chiMeasure_iff hk one_pos q]
+  · exact ⟨fun h ↦ ⟨by fun_prop, h⟩, fun h ↦ h.2⟩
+  · filter_upwards [ae_pos_chiMeasure hk] with r hr using Real.rpow_nonneg hr.le q
 
 end InnerProductSpace
 
