@@ -81,14 +81,10 @@ theorem whiskerLeft_tensorPowMap_add_eq_zero_of_distTriang {f : I ⟶ 𝟙_ C} {
     rw [← Category.assoc]
     exact (e.app _).eq_comp_inv.2 hs
   -- The action of `f^{⊗a}` is zero after this factorization.
-  have h₀ : (T.obj₂ ◁ tensorPowMap f b) ▷ _ ≫ (T.obj₂ ⊗ _) ◁ tensorPowMap f a = 0 :=
-    hs' ▸ s.comp_whiskerRight_comp_whiskerLeft_eq_zero _ h₁
-  have key : T.obj₂ ◁ (tensorPowMap f b ⊗ₘ tensorPowMap f a) =
-      (α_ _ _ _).inv ≫ ((T.obj₂ ◁ tensorPowMap f b) ▷ _ ≫
-        (T.obj₂ ⊗ _) ◁ tensorPowMap f a) ≫ (α_ _ _ _).hom := by
-    simp [tensorHom_def]
+  have key : T.obj₂ ◁ (tensorPowMap f b ⊗ₘ tensorPowMap f a) = 0 :=
+    whiskerLeft_tensorHom_eq_zero s _ hs' (by rw [h₁, comp_zero])
   rw [← (Iso.inv_comp_eq _).2 (tensorPowAddIso_hom_naturality f b a)]
-  simp only [MonoidalCategory.whiskerLeft_comp, key, h₀, zero_comp, comp_zero]
+  simp only [MonoidalCategory.whiskerLeft_comp, key, zero_comp, comp_zero]
 
 /-- **Objects are built from the cone of a tensor-nilpotent morphism.** A thick tensor ideal that
 contains the cone of `f : I ⟶ 𝟙_ C` contains every object on which `f` is tensor-nilpotent. -/

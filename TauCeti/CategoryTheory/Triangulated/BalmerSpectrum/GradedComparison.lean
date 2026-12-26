@@ -109,8 +109,8 @@ def gradedComparisonMap (P : Spc C) : HomogeneousSpectrum (grading φ) where
 
 variable {φ} {m : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩}
 
-/-- An element lies in the image of a prime under the graded comparison map exactly when the cones of
-its components do not lie in the prime. -/
+/-- An element lies in the image of a prime under the graded comparison map exactly when the cones
+of its components do not lie in the prime. -/
 lemma mem_gradedComparisonMap_iff {P : Spc C} {x : GradedCentralRing φ} :
     x ∈ (gradedComparisonMap φ P).asHomogeneousIdeal ↔ ∀ m, ¬ P.asIdeal.trW (x m) :=
   mem_homogeneousIdeal_iff

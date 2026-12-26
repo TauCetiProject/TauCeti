@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Shift.CommShift.Basic
+public import Mathlib.CategoryTheory.Monoidal.Category
 public import Mathlib.CategoryTheory.Shift.CommShiftTwo
 import TauCeti.CategoryTheory.NatTrans
 
@@ -29,6 +30,9 @@ checked up to isomorphism in each variable (`Functor.commShift₂_comm_of_iso`).
 If a bifunctor to a preadditive category satisfies the signed interchange law, so does its
 composite with an additive functor commuting with shifts
 (`Functor.commShift₂IntCompWhiskeringRight`).
+
+For the tensor product of a monoidal category, `X⟦a⟧ ◁ f` is conjugate to `(X ◁ f)⟦a⟧'`
+(`MonoidalCategory.shift_whiskerLeft`).
 -/
 
 public section
@@ -196,3 +200,14 @@ lemma commShiftIso_comp_whiskeringRight_flip_obj_hom_app (X₁ : C₁) (X₂ : C
 end Postcomposition
 
 end CategoryTheory.Functor
+
+open CategoryTheory MonoidalCategory in
+/-- In a monoidal category whose tensor product commutes with the shifts, whiskering on `X⟦a⟧` is
+conjugate to the shift of whiskering on `X`. -/
+lemma CategoryTheory.MonoidalCategory.shift_whiskerLeft {C : Type*} [Category* C]
+    [MonoidalCategory C] [Preadditive C] [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive]
+    [(curriedTensor C).CommShift₂Int] (X : C) (a : ℤ) {Y Z : C} (f : Y ⟶ Z) :
+    X⟦a⟧ ◁ f = ((tensorRight Y).commShiftIso a).hom.app X ≫ (X ◁ f)⟦a⟧' ≫
+      ((tensorRight Z).commShiftIso a).inv.app X := by
+  simpa only [Functor.flip_obj_obj, curriedTensor_obj_obj, Functor.flip_map_app,
+    curriedTensor_obj_map] using NatTrans.app_shift ((curriedTensor C).flip.map f) a X

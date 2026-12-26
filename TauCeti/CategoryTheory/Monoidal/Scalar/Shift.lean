@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Shift.CommShiftTwo
 public import TauCeti.CategoryTheory.Center.Basic
 public import TauCeti.CategoryTheory.Monoidal.Scalar.Center
+import TauCeti.CategoryTheory.Shift.CommShift.Two
 
 /-!
 # The action of the central ring commutes with the shifts
@@ -21,8 +22,6 @@ with every automorphism, so the unitors need no compatibility with the shifts.
 
 ## Main results
 
-* `CategoryTheory.MonoidalCategory.whiskerLeft_shift`: whiskering on `X⟦a⟧` is conjugate to the
-  shift of whiskering on `X`.
 * `CategoryTheory.End.scalarRightRingHom_app_shift`: the action of a scalar on `X⟦a⟧` is the shift
   of its action on `X`.
 * `TauCeti.commShift_scalarRightRingHom`: the right action of a scalar is a natural transformation
@@ -32,15 +31,6 @@ with every automorphism, so the unitors need no compatibility with the shifts.
 public section
 
 open CategoryTheory MonoidalCategory
-
-/-- Whiskering on `X⟦a⟧` is conjugate to the shift of whiskering on `X`. -/
-theorem CategoryTheory.MonoidalCategory.whiskerLeft_shift {C : Type*} [Category* C]
-    [MonoidalCategory C] [Preadditive C] [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive]
-    [(curriedTensor C).CommShift₂Int] (X : C) (a : ℤ) {Y Z : C} (f : Y ⟶ Z) :
-    X⟦a⟧ ◁ f = ((tensorRight Y).commShiftIso a).hom.app X ≫ (X ◁ f)⟦a⟧' ≫
-      ((tensorRight Z).commShiftIso a).inv.app X := by
-  simpa only [Functor.flip_obj_obj, curriedTensor_obj_obj, Functor.flip_map_app,
-    curriedTensor_obj_map] using NatTrans.app_shift ((curriedTensor C).flip.map f) a X
 
 namespace CategoryTheory.End
 
@@ -58,7 +48,7 @@ theorem scalarRightRingHom_app_shift [HasShift C ℤ] [∀ n : ℤ, (shiftFuncto
   let w : X⟦a⟧ ≅ X⟦a⟧ := (ρ_ (X⟦a⟧)).symm ≪≫ ((tensorRight (𝟙_ C)).commShiftIso a).app X ≪≫
     (shiftFunctor C a).mapIso (ρ_ X)
   have key : z.app (X⟦a⟧) = w.hom ≫ (z.app X)⟦a⟧' ≫ w.inv := by
-    simp [z, w, scalarRightRingHom_app, whiskerLeft_shift]
+    simp [z, w, scalarRightRingHom_app, shift_whiskerLeft]
   -- A central element commutes with every automorphism, so the conjugation is trivial.
   rw [← CatCenter.inv_comp_app_comp_hom z w, key]
   simp

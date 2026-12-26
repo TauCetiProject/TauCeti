@@ -33,7 +33,7 @@ of `f` and on the cone of a sum, do not involve the graded central ring. They ar
 `TauCeti.CategoryTheory.Triangulated.ThickTensor.InvertibleCone`.
 
 For scalars, the elements of degree zero, the corresponding statements are in
-`TauCeti.CategoryTheory.Triangulated.ThickTensor.Scalar`, where most of them do not need a braiding.
+`TauCeti.CategoryTheory.Triangulated.ThickTensor.Scalar`, where they do not need a braiding.
 
 ## Main results
 
@@ -135,9 +135,7 @@ theorem mul_of_mem_annihilator_iff (hf : P.trW (X ◁ f)) {x : GradedCentralRing
   rw [of_mem_annihilator_iff, ObjectProperty.mem_factorIdeal_iff]
   have h' : g ⊗ₘ f = (λ_ (𝟙_ C)).hom ≫ homMul φ rfl g f ≫ inv (φ.discreteμ rfl) := by
     simp [homMul_def]
-  refine .of_whiskerLeft_tensorHom ?_ hf
-  rw [h', whiskerLeft_comp, whiskerLeft_comp]
-  exact (h.comp_right _).comp_left _
+  exact .of_whiskerLeft_tensorHom (h' ▸ h.whiskerLeft_comp_comp _ _) hf
 
 /-- If a power of a homogeneous element `f` annihilates `X` modulo a thick tensor ideal `P`, and `P`
 contains the cone of `X ◁ f`, then `P` contains `X`. -/

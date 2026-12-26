@@ -327,6 +327,12 @@ section HomogeneousIdeal
 
 variable {φ} {S : ∀ m : M, AddSubgroup (𝟙_ C ⟶ φ.obj ⟨m⟩)}
 
+omit [AddMonoid M] [φ.LaxMonoidal] in
+private lemma of_mem_piSubmodule {m : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩} (hf : f ∈ S m) :
+    of φ m f ∈ DirectSum.piSubmodule fun m ↦ (S m).toIntSubmodule := by
+  rw [of, ← DirectSum.lof_eq_of ℤ]
+  exact DirectSum.lof_mem_piSubmodule (fun m ↦ (S m).toIntSubmodule) m ⟨f, hf⟩
+
 /-- A homogeneous ideal of the graded central ring, given by its components: a subgroup `S m` of the
 group of morphisms `𝟙_ C ⟶ φ m` for each `m`, such that left multiplication by morphisms
 `𝟙_ C ⟶ φ m` takes `S n` to `S (m + n)`. -/
@@ -341,10 +347,10 @@ def homogeneousIdeal (S : ∀ m : M, AddSubgroup (𝟙_ C ⟶ φ.obj ⟨m⟩))
       Finset.sum_mul_sum]
     refine Submodule.sum_mem _ fun m _ ↦ Submodule.sum_mem _ fun n _ ↦ ?_
     rw [of_mul_of' φ rfl]
-    exact DirectSum.lof_mem_piSubmodule _ _ ⟨_, hS rfl _ (hx n)⟩
+    exact of_mem_piSubmodule (hS rfl _ (hx n))
   is_homogeneous' m x hx := by
     rw [DirectSum.coe_decompose_summand]
-    exact DirectSum.lof_mem_piSubmodule _ m ⟨_, (DirectSum.mem_piSubmodule_iff _ x).1 hx m⟩
+    exact of_mem_piSubmodule ((DirectSum.mem_piSubmodule_iff _ x).1 hx m)
 
 variable {hS : ∀ ⦃m n k : M⦄ (h : m + n = k) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) ⦃g : 𝟙_ C ⟶ φ.obj ⟨n⟩⦄,
   g ∈ S n → homMul φ h f g ∈ S k}
@@ -360,8 +366,7 @@ lies in the given subgroup. -/
 @[simp]
 lemma of_mem_homogeneousIdeal_iff {m : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩} :
     of φ m f ∈ homogeneousIdeal S hS ↔ f ∈ S m :=
-  ⟨fun h ↦ by simpa using mem_homogeneousIdeal_iff.1 h m,
-    fun h ↦ DirectSum.lof_mem_piSubmodule (fun m ↦ (S m).toIntSubmodule) m ⟨f, h⟩⟩
+  ⟨fun h ↦ by simpa using mem_homogeneousIdeal_iff.1 h m, of_mem_piSubmodule⟩
 
 /-- A homogeneous ideal of the graded central ring is two-sided if right multiplication by
 homogeneous elements preserves its homogeneous elements. -/

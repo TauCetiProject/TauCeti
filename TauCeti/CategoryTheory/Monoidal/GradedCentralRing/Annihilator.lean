@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Shift.CommShiftTwo
 public import TauCeti.CategoryTheory.Monoidal.GradedCentralRing.Basic
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.FactorThrough
-import TauCeti.CategoryTheory.Monoidal.Scalar.Shift
+import TauCeti.CategoryTheory.Shift.CommShift.Two
 
 /-!
 # Annihilators of objects in the graded central ring
@@ -21,7 +21,8 @@ modulo `I` consists of the elements whose components act as morphisms in `I`. It
 of the image of `X` in the quotient of `C` by `I`, if this is a monoidal category.
 
 If `I` is the ideal `P.factorIdeal` of the morphisms that factor through a class `P` of objects, for
-example through a thick tensor ideal of a tensor triangulated category, then the annihilator of `X`
+example through a thick tensor ideal of a tensor triangulated category, and the unit map
+`𝟙_ C ⟶ φ 0` is an isomorphism, for example because `φ` is monoidal, then the annihilator of `X`
 modulo `I` contains `1` exactly when `X` belongs to `P`. So membership in `P` becomes a statement
 about ideals of the graded central ring.
 
@@ -32,10 +33,10 @@ The annihilator is a two-sided ideal. No braiding is needed for this.
 * `TauCeti.GradedCentralRing.annihilator φ I X`: the annihilator of `X` modulo `I`; it is the
   annihilator of `X` if `I = ⊥`;
 * `TauCeti.GradedCentralRing.of_mem_annihilator_iff`: its homogeneous elements;
-* `TauCeti.GradedCentralRing.annihilator_eq_top_iff`: the annihilator is the whole ring exactly
-  when the identity of `X` lies in `I`;
-* `TauCeti.GradedCentralRing.one_mem_annihilator_factorIdeal_iff`: membership in a class of objects
-  as a condition on the annihilator;
+* `TauCeti.GradedCentralRing.annihilator_eq_top_iff`: if the unit map `𝟙_ C ⟶ φ 0` is an
+  isomorphism, the annihilator is the whole ring exactly when the identity of `X` lies in `I`;
+* `TauCeti.GradedCentralRing.one_mem_annihilator_factorIdeal_iff`: if the unit map `𝟙_ C ⟶ φ 0` is
+  an isomorphism, membership in a class of objects is a condition on the annihilator;
 * `TauCeti.GradedCentralRing.annihilator_le_annihilator_tensorObj_left` and
   `TauCeti.GradedCentralRing.annihilator_le_annihilator_tensorObj_right`: annihilators of tensor
   products;
@@ -88,8 +89,8 @@ instance isTwoSided_annihilator : (annihilator φ I X).toIdeal.IsTwoSided :=
 lemma annihilator_mono (h : I ≤ J) : annihilator φ I X ≤ annihilator φ J X := fun _ hx ↦
   mem_annihilator_iff.2 fun m ↦ MorphismIdeal.le_def.1 h _ (mem_annihilator_iff.1 hx m)
 
-/-- The unit of the graded central ring annihilates `X` modulo `I` exactly when the identity of `X`
-lies in `I`. -/
+/-- If the unit map `𝟙_ C ⟶ φ 0` is an isomorphism, the unit of the graded central ring annihilates
+`X` modulo `I` exactly when the identity of `X` lies in `I`. -/
 lemma one_mem_annihilator_iff [IsIso φ.discreteε] :
     1 ∈ annihilator φ I X ↔ 𝟙 X ∈ I.hom X X := by
   rw [one_def, of_mem_annihilator_iff]
@@ -97,16 +98,16 @@ lemma one_mem_annihilator_iff [IsIso φ.discreteε] :
   · simpa using I.comp_mem_left (ρ_ X).inv (I.comp_mem_right (X ◁ inv φ.discreteε ≫ (ρ_ X).hom) h)
   · simpa using I.comp_mem_left (ρ_ X).hom (I.comp_mem_right ((ρ_ X).inv ≫ X ◁ φ.discreteε) h)
 
-/-- The annihilator of `X` modulo `I` is the whole ring exactly when the identity of `X` lies in
-`I`. -/
+/-- If the unit map `𝟙_ C ⟶ φ 0` is an isomorphism, the annihilator of `X` modulo `I` is the whole
+ring exactly when the identity of `X` lies in `I`. -/
 lemma annihilator_eq_top_iff [IsIso φ.discreteε] :
     annihilator φ I X = ⊤ ↔ 𝟙 X ∈ I.hom X X := by
   rw [← HomogeneousIdeal.toIdeal_eq_top, Ideal.eq_top_iff_one, HomogeneousIdeal.mem_iff,
     one_mem_annihilator_iff]
 
-/-- Let `P` be a class of objects closed under binary products and retracts. The unit of the graded
-central ring annihilates `X` modulo the morphisms that factor through `P` exactly when `X` belongs
-to `P`. -/
+/-- Let `P` be a class of objects closed under binary products and retracts, and let the unit map
+`𝟙_ C ⟶ φ 0` be an isomorphism. The unit of the graded central ring annihilates `X` modulo the
+morphisms that factor through `P` exactly when `X` belongs to `P`. -/
 lemma one_mem_annihilator_factorIdeal_iff [IsIso φ.discreteε] [Limits.HasBinaryBiproducts C]
     {P : ObjectProperty C} [P.Nonempty] [P.IsClosedUnderBinaryProducts]
     [P.IsStableUnderRetracts] : 1 ∈ annihilator φ P.factorIdeal X ↔ P X := by
@@ -160,7 +161,7 @@ variable [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive] [(curriedTe
 private lemma annihilator_le_annihilator_shift (X : C) {a : ℤ}
     (hI : I ≤ I.comap (shiftFunctor C a)) : annihilator φ I X ≤ annihilator φ I (X⟦a⟧) :=
   fun x hx ↦ mem_annihilator_iff.2 fun m ↦ by
-    rw [whiskerLeft_shift]
+    rw [shift_whiskerLeft]
     exact I.comp_mem_left _ (I.comp_mem_right _ ((MorphismIdeal.mem_comap_hom _ _).1
       (MorphismIdeal.le_def.1 hI _ (mem_annihilator_iff.1 hx m))))
 

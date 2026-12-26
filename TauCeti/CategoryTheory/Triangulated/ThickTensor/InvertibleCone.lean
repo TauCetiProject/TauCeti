@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 public import TauCeti.CategoryTheory.Triangulated.ThickPower
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Ideal
-import TauCeti.CategoryTheory.Monoidal.Scalar.Shift
+import TauCeti.CategoryTheory.Shift.CommShift.Two
 import TauCeti.CategoryTheory.Monoidal.ZeroMorphisms
 
 /-!
@@ -24,9 +24,9 @@ The cone of `f ⊗ g` lies in `P` exactly when the cones of `f` and `g` do. If `
 `f + g` lies in `P`, then so does the tensor product of the cones of `f` and `g`.
 
 The proofs work modulo `P`, that is, modulo the morphisms that factor through an object of `P`. If
-the cone of `f` lies in `P`, then `f` can be cancelled: a morphism `a` acts as zero on `X` modulo `P`
-as soon as `a ⊗ f` does. The octahedral axiom is not needed, and the braiding does not have to be
-symmetric.
+the cone of `f` lies in `P`, then `f` can be cancelled: a morphism `a` acts as zero on `X` modulo
+`P` as soon as `a ⊗ f` does. The octahedral axiom is not needed, and the braiding does not have to
+be symmetric.
 
 For the endomorphisms of the unit, the results on products and tensor powers need no braiding. They
 are in `TauCeti.CategoryTheory.Triangulated.ThickTensor.Scalar`.
@@ -59,12 +59,12 @@ namespace TauCeti
 
 /-- Let `f` be a morphism from the unit. If `h ≫ f⟦1⟧' = 0`, then `f` acts as zero on the shift of
 the unit after composition with `h`. -/
-private lemma comp_whiskerLeft_shift_eq_zero [(curriedTensor C).CommShift₂Int] {U Z : C}
+private lemma comp_shift_whiskerLeft_eq_zero [(curriedTensor C).CommShift₂Int] {U Z : C}
     {f : 𝟙_ C ⟶ U} {h : Z ⟶ (𝟙_ C)⟦(1 : ℤ)⟧} (hf : h ≫ f⟦(1 : ℤ)⟧' = 0) :
     h ▷ 𝟙_ C ≫ (𝟙_ C)⟦(1 : ℤ)⟧ ◁ f = 0 := by
   have h₂ := ((tensorRight (𝟙_ C)).commShiftIso (1 : ℤ)).hom.naturality f
   have h₃ : 𝟙_ C ◁ f = f ▷ 𝟙_ C ≫ (ρ_ U).hom ≫ (λ_ U).inv := by simp [← unitors_equal]
-  rw [whiskerLeft_shift, h₃, Functor.map_comp]
+  rw [shift_whiskerLeft, h₃, Functor.map_comp]
   dsimp at h₂ ⊢
   rw [Category.assoc, ← reassoc_of% h₂, ← comp_whiskerRight_assoc, hf,
     ← cancel_epi (ρ_ Z).inv, ← rightUnitor_inv_naturality_assoc, zero_comp, comp_zero]
@@ -81,8 +81,7 @@ theorem whiskerLeft_tensorHom_self_eq_zero_of_distTriang [(curriedTensor C).Comm
   have h₁ : U ◁ f ≫ g ▷ U = 0 := by
     have hfg : U ◁ f ≫ U ◁ g = 0 := by
       have : f ≫ g = 0 := comp_distTriang_mor_zero₁₂ _ hT
-      rw [← whiskerLeft_comp, this]
-      exact (tensorLeft U).map_zero _ _
+      rw [← whiskerLeft_comp, this, ← curriedTensor_obj_map, Functor.map_zero]
     rw [← cancel_mono (β_ Z U).hom, Category.assoc, BraidedCategory.braiding_naturality_left,
       braiding_eq_selfBraidingScalar, ← scalarRightHom_apply_asHom _ (.of _),
       End.scalarRightHom_naturality, reassoc_of% hfg, zero_comp, zero_comp]
@@ -93,47 +92,14 @@ theorem whiskerLeft_tensorHom_self_eq_zero_of_distTriang [(curriedTensor C).Comm
   refine whiskerLeft_tensorHom_eq_zero ((ρ_ Z).hom ≫ h) k
     (by rw [Category.assoc, ← hk, Iso.hom_inv_id_assoc]) ?_
   have h₂ : h ≫ f⟦(1 : ℤ)⟧' = 0 := comp_distTriang_mor_zero₃₁ _ hT
-  rw [comp_whiskerRight_assoc, comp_whiskerLeft_shift_eq_zero h₂, comp_zero]
+  rw [comp_whiskerRight_assoc, comp_shift_whiskerLeft_eq_zero h₂, comp_zero]
 
 end TauCeti
 
 namespace CategoryTheory.ObjectProperty.FactorsThrough
 
-variable {P : ObjectProperty C} {X A A' B B' : C} {a : A ⟶ A'} {b : B ⟶ B'}
-
-omit [Preadditive C] [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive] in
-/-- If `a` acts on `X` as a morphism that factors through `P`, then so does `i ≫ a ≫ j`. -/
-private lemma whiskerLeft_comp_comp (ha : P.FactorsThrough (X ◁ a)) (i : B ⟶ A) (j : A' ⟶ B') :
-    P.FactorsThrough (X ◁ (i ≫ a ≫ j)) := by
-  rw [MonoidalCategory.whiskerLeft_comp, MonoidalCategory.whiskerLeft_comp]
-  exact (ha.comp_right _).comp_left _
-
-variable [HasZeroObject C] [Pretriangulated C] [P.IsThickTensorIdeal]
-
-/-- If `f` acts on `X` as a morphism that factors through a thick tensor ideal `P`, and `P` contains
-the cone of `X ◁ f`, then `P` contains `X`. -/
-private lemma prop_of_whiskerLeft {U : C} {f : 𝟙_ C ⟶ U} (h : P.FactorsThrough (X ◁ f))
-    (hf : P.trW (X ◁ f)) : P X :=
-  P.prop_of_iso (ρ_ X) ((P.factorsThrough_iff_of_trW hf).1 h)
-
-variable [BraidedCategory C]
-
-/-- If `a` acts on `X` as a morphism that factors through `P`, then so does `a ⊗ b`. -/
-private lemma whiskerLeft_tensorHom_left (ha : P.FactorsThrough (X ◁ a)) (b : B ⟶ B') :
-    P.FactorsThrough (X ◁ (a ⊗ₘ b)) := by
-  obtain ⟨K, hK, i, p, h⟩ := (P.factorsThrough_iff _).1 ha
-  have : X ◁ (a ⊗ₘ b) =
-      ((α_ X A B).inv ≫ i ▷ B) ≫ p ▷ B ≫ (α_ X A' B).hom ≫ X ◁ A' ◁ b := by
-    simp [MonoidalCategory.tensorHom_def, ← comp_whiskerRight_assoc, ← h]
-  exact this ▸ factorsThrough_comp P (prop_tensor_right hK B) _ _
-
-/-- If `b` acts on `X` as a morphism that factors through `P`, then so does `a ⊗ b`. -/
-private lemma whiskerLeft_tensorHom_right (hb : P.FactorsThrough (X ◁ b)) (a : A ⟶ A') :
-    P.FactorsThrough (X ◁ (a ⊗ₘ b)) := by
-  have : a ⊗ₘ b = (β_ A B).hom ≫ (b ⊗ₘ a) ≫ (β_ A' B').inv := by
-    rw [← BraidedCategory.braiding_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
-  exact this ▸ (hb.whiskerLeft_tensorHom_left a).whiskerLeft_comp_comp _ _
-
+variable {P : ObjectProperty C} {X A A' : C} {a : A ⟶ A'}
+  [HasZeroObject C] [Pretriangulated C] [BraidedCategory C] [P.IsThickTensorIdeal]
 variable [∀ X : C, (tensorLeft X).CommShift ℤ] [∀ X : C, (tensorLeft X).IsTriangulated]
 
 /-- **Cancellation of morphisms with cone in a thick tensor ideal.** Let `P` be a thick tensor ideal
@@ -212,7 +178,8 @@ theorem trW_tensorHom_iff {U V : C} [IsInvertible U] [IsInvertible V] {f : 𝟙_
       rw [← tensorμ_natural_assoc, tensorμ_tensorδ, Category.comp_id, tensorHom_comp_tensorHom]
     have key {Z : C} (hZ : P.FactorsThrough (Z ◁ ((f ⊗ₘ f) ⊗ₘ (g ⊗ₘ g)))) : P Z := by
       have hkZ := P.trW_whiskerLeft Z h
-      refine ObjectProperty.FactorsThrough.prop_of_whiskerLeft (.of_whiskerLeft_tensorHom (f := k) ?_ hkZ) hkZ
+      refine ObjectProperty.FactorsThrough.prop_of_whiskerLeft
+        (.of_whiskerLeft_tensorHom (f := k) ?_ hkZ) hkZ
       rw [hs, whiskerLeft_comp]
       exact (hZ.whiskerLeft_comp_comp _ _).comp_left _
     constructor
@@ -261,8 +228,8 @@ theorem prop_tensor_of_trW_add {U : C} [IsInvertible U] {f g : 𝟙_ C ⟶ U} (h
   have cancel {A B : C} {a : A ⟶ B} (h₁ : P.FactorsThrough ((Z₁ ⊗ Z₂) ◁ (a ⊗ₘ f)))
       (h₂ : P.FactorsThrough ((Z₁ ⊗ Z₂) ◁ (a ⊗ₘ g))) : P.FactorsThrough ((Z₁ ⊗ Z₂) ◁ a) := by
     refine .of_whiskerLeft_tensorHom ?_ hfg
-    have hadd {X Y Y' : C} (u v : Y ⟶ Y') : X ◁ (u + v) = X ◁ u + X ◁ v :=
-      (tensorLeft X).map_add
+    have hadd {X Y Y' : C} (u v : Y ⟶ Y') : X ◁ (u + v) = X ◁ u + X ◁ v := by
+      simp only [← curriedTensor_obj_map, Functor.map_add]
     rw [tensorHom_def, hadd, Preadditive.comp_add, hadd, ← tensorHom_def, ← tensorHom_def]
     exact h₁.add h₂
   -- Modulo `P`, the morphisms `f ⊗ g`, `f` and `g` act as zero.

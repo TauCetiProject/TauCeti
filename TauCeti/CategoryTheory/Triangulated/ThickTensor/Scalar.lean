@@ -32,10 +32,10 @@ the shifts (`TauCeti.commShift_scalarRightRingHom`), so the general facts of
 As a consequence, for a thick tensor ideal `P` the scalars whose cones lie in `P` form a
 multiplicative set closed under factors: the cone of `r * t` lies in `P` exactly when the cones of
 `r` and `t` do. In a braided category, the tensor product of the cones of `r` and `t` lies in `P`
-when the cone of `r + t` does; this is a case of `TauCeti.prop_tensor_of_trW_add`. When `P` is a prime, these statements show that the scalars whose
-cones lie outside `P` form a prime ideal of the central ring. This ideal is the value at `P` of the
-comparison map from the Balmer spectrum to the Zariski spectrum of `End (𝟙_ C)` (Balmer 2010,
-Theorem 5.3).
+when the cone of `r + t` does; this is a case of `TauCeti.prop_tensor_of_trW_add`. When `P` is a
+prime, these statements show that the scalars whose cones lie outside `P` form a prime ideal of the
+central ring. This ideal is the value at `P` of the comparison map from the Balmer spectrum to the
+Zariski spectrum of `End (𝟙_ C)` (Balmer 2010, Theorem 5.3).
 
 The nonzero tensor powers of the cone of `r` generate the same thick tensor ideal as the cone, so
 `r` is invertible exactly when its cone is tensor-nilpotent.
