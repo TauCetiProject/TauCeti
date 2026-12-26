@@ -55,7 +55,8 @@ These are used to count the principal minors of an adjacency matrix.
   `n`-clique to the vertices lying in an `n`-clique.
 * `SimpleGraph.cliqueNum_congr`, `SimpleGraph.indepNum_congr`: isomorphic graphs have the same
   clique number and the same independence number.
-* `SimpleGraph.indepNum_pos`: a nonempty finite graph has positive independence number.
+* `SimpleGraph.indepNum_pos`: a nonempty finite graph has positive independence number, and
+  `SimpleGraph.indepNum_of_isEmpty`: the graph on the empty vertex type has independence number `0`.
 * `SimpleGraph.Hom.injOn_of_isClique`, `SimpleGraph.Hom.isClique_image`: a graph homomorphism is
   injective on each clique and maps it to a clique.
 * `SimpleGraph.Hom.isNClique_image`: a graph homomorphism maps an `n`-clique to an `n`-clique.
@@ -245,6 +246,11 @@ theorem indepNum_congr (ψ : G ≃g G') : G.indepNum = G'.indepNum := by
 theorem indepNum_pos [Finite V] [Nonempty V] (G : SimpleGraph V) : 0 < G.indepNum := by
   rw [← cliqueNum_compl]
   exact Nat.pos_of_ne_zero Gᶜ.cliqueNum_ne_zero_of_finite
+
+/-- The graph on the empty vertex type has independence number `0`. -/
+@[simp]
+theorem indepNum_of_isEmpty [IsEmpty V] : G.indepNum = 0 := by
+  rw [← cliqueNum_compl, cliqueNum_of_isEmpty]
 
 /-- The extended cardinality of an independent set on a finite vertex type is at most
 `G.indepNum`. -/

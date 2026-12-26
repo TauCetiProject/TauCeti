@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
 public import TauCeti.Geometry.Manifold.Riemannian.IndexForm.Negative
 public import TauCeti.Geometry.Manifold.Riemannian.SecondVariation.Length
 public import TauCeti.Geometry.Manifold.Riemannian.EVariationComparison
-public import TauCeti.Topology.MappingSpace.FreeLoop
+public import TauCeti.Topology.MappingSpace.FreeLoop.Basic
 public import TauCeti.Topology.Circle.Loop
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Variation
 import TauCeti.Topology.Path.Basic
