@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.SelfDua
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.QuadraticTwoForm
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.DifferentialOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Basic
-import TauCeti.Analysis.Calculus.Bilinear
 
 /-!
 # The Seiberg–Witten map on Sobolev spaces

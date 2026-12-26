@@ -79,8 +79,6 @@ curvatures of the connections on `P` are exactly the forms `c_L(A) + η` with `�
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.descendedPairing_mpullback_proj_mapCoeff`: `⟨L, π^* (ℓ ∘ b)⟩_B = b`
-  when `L ∘ ℓ = id`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.curvaturePairing_apply_eq_mpullback`: along a local
   section `s` of `P`, `c_L(A) = L ∘ s^* F_A`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isClosed_curvaturePairing`: `c_L(A)` is closed.
@@ -132,28 +130,6 @@ variable {B G : Type*}
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
-
-/-! ### Descended pairings of forms pulled back from the base -/
-
-section DescendedPairing
-
-variable [IB.Boundaryless] [IG.Boundaryless] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {L : EG →L[ℝ] F} {hL : ∀ (g : G) (X : EG), L (Lie.adjointContinuousLinearMap (I := IG) g X) = L X}
-  {k : ℕ}
-
-omit [FiniteDimensional ℝ EG] in
-/-- **The descended pairing of a pulled-back form.** If `ℓ` is a right inverse of `L`,
-`L ∘ ℓ = id`, and the pullback `π^* (ℓ ∘ b)` of a form `b` on the base is tensorial, then
-`⟨L, π^* (ℓ ∘ b)⟩_B = b`. -/
-theorem descendedPairing_mpullback_proj_mapCoeff {ℓ : F →L[ℝ] EG}
-    (hℓ : L.comp ℓ = ContinuousLinearMap.id ℝ F) {b : SmoothForm IB B F k}
-    (ha : IsAdTensorialForm (SmoothForm.mpullback (proj G P)
-      (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) (SmoothForm.mapCoeff ℓ b))) :
-    descendedPairing hL ⟨_, mem_adTensorialForms.2 ha⟩ = b := by
-  rw [eq_comm, eq_descendedPairing_iff, ← SmoothForm.mpullback_mapCoeff,
-    SmoothForm.mapCoeff_mapCoeff, hℓ, SmoothForm.mapCoeff_id, LinearMap.id_apply]
-
-end DescendedPairing
 
 /-! ### The central curvature form -/
 
