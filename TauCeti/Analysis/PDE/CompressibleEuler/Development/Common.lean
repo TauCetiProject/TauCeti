@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Development.Maximal
+public import TauCeti.Analysis.PDE.CompressibleEuler.Development.Restriction
+public import TauCeti.Analysis.PDE.CompressibleEuler.Development.Uniqueness
 import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.CausalPast
 import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Monotone
 import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Openness
-import TauCeti.Analysis.PDE.CompressibleEuler.SymbolCone
-import TauCeti.Analysis.PDE.SymmetricHyperbolic.DomainOfDependence
+import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Uniqueness
 
 /-!
 # The maximal common development of two developments of the compressible Euler equations
@@ -32,13 +33,11 @@ unique maximal development.
 
 ## Main results
 
-* `TauCeti.CompressibleEuler.EquationOfState.IsSolution.eqOn_causalPast`: uniqueness on causal
-  pasts for the compressible Euler equations.
-* `TauCeti.CompressibleEuler.EquationOfState.IsDevelopment.restrict`: restriction of a development
-  to a past-closed domain, and `IsDevelopment.inter_fst_lt`, truncation in time.
 * `TauCeti.CompressibleEuler.EquationOfState.maximalCommonDevelopment`: the maximal common
   development; `Development.instSemilatticeInf` is the resulting meet of developments.
-* `TauCeti.CompressibleEuler.EquationOfState.compatible_iff`: characterisations of compatibility.
+* `TauCeti.CompressibleEuler.EquationOfState.eqOn_inter_iff_common_eq_inter` and
+  `TauCeti.CompressibleEuler.EquationOfState.eqOn_inter_iff_exists_extension`: compatibility in
+  terms of the maximal common development, and of common extensions.
 * `TauCeti.CompressibleEuler.EquationOfState.isGreatest_development_of_subset`: the largest
   development contained in the domain of a given solution.
 * `TauCeti.CompressibleEuler.EquationOfState.isGreatest_development_of_solution`: the criterion for
@@ -65,100 +64,6 @@ variable {n : ℕ} {e : EquationOfState} {t₀ : ℝ} {Λ : AddSubgroup (Euclide
   {D D₁ D₂ O : Set (ℝ × EuclideanSpace ℝ (Fin n))}
   {U U₁ U₂ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
   {p : ℝ × EuclideanSpace ℝ (Fin n)}
-
-/-! ### Uniqueness on causal pasts -/
-
-/-- **Uniqueness on causal pasts for the compressible Euler equations.** Let `U₁` be a classical
-solution on a half-space domain `D`, and let `p` lie in the domain of dependence in `D` of
-`{t₀} × S`, with `S` open, for the sound cones of `U₁`. Let `U₂` be a classical solution on a
-half-space domain `O` containing the causal past of `p` in `D`. If `U₁ = U₂` at the points of
-`{t₀} × S` in `O`, then `U₁ = U₂` on the causal past of `p`. -/
-theorem IsSolution.eqOn_causalPast (h₁ : e.IsSolution D U₁) (h₂ : e.IsSolution O U₂)
-    (hD : IsHalfSpaceDomain t₀ D) (hO : IsHalfSpaceDomain t₀ O) (hS : IsOpen S)
-    (hdata : ∀ x ∈ S, (t₀, x) ∈ O → U₁ (t₀, x) = U₂ (t₀, x))
-    (hp : p ∈ futureDomainOfDependence (e.acousticalCone U₁) D ({t₀} ×ˢ S))
-    (hpO : causalPast (e.acousticalCone U₁) D p ⊆ O) :
-    EqOn U₁ U₂ (causalPast (e.acousticalCone U₁) D p) := by
-  have hκ : e.acousticalConeMap n ∘ (fun q ↦ stateEquiv n (U₁ q)) = e.acousticalCone U₁ :=
-    funext fun q ↦ by simp
-  rw [← hκ] at hp hpO ⊢
-  have h := QuasilinearSystem.eqOn_causalPast (Q := e.quasilinearSystem n)
-    (U₂ := fun q ↦ stateEquiv n (U₂ q))
-    (by simpa only [quasilinearSystem_domain] using continuousOn_acousticalConeMap)
-    (fun U hU ↦ dominates_acousticalConeMap (by simpa only [quasilinearSystem_domain] using hU))
-    hD hO (isClassicalSolution_quasilinearSystem_iff.2 h₁)
-    (isClassicalSolution_quasilinearSystem_iff.2 h₂) hS
-    (fun x hx hxO ↦ congrArg _ (hdata x hx hxO)) hp hpO
-  exact fun q hq ↦ (stateEquiv n).injective (h hq)
-
-namespace IsDevelopment
-
-/-- Each point of a development depends on the data. -/
-theorem mem_futureDomainOfDependence (h : e.IsDevelopment t₀ Λ S Ubar D U) (hp : p ∈ D) :
-    p ∈ futureDomainOfDependence (e.acousticalCone U) D ({t₀} ×ˢ S) :=
-  h.futureDomainOfDependence_eq.symm ▸ hp
-
-/-- **A development agrees with every solution with the same data on a larger domain.** Let `(D, U)`
-be a development, and let `U'` be a classical solution on a set `O ⊇ D` which attains the data. Then
-`U = U'` on `D`. -/
-theorem eqOn_of_subset (h : e.IsDevelopment t₀ Λ S Ubar D U)
-    {U' : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
-    (hU' : e.IsSolution O U') (hDO : D ⊆ O)
-    (hdata : ∀ x ∈ S, U' (t₀, x) = Ubar x) : EqOn U U' D := fun _ hp ↦
-  h.isSolution.eqOn_causalPast (hU'.mono h.isHalfSpaceDomain.uniqueDiffOn hDO)
-    h.isHalfSpaceDomain h.isHalfSpaceDomain h.isInitialData.isOpen
-    (fun x hx _ ↦ (h.apply_initial x hx).trans (hdata x hx).symm)
-    (h.mem_futureDomainOfDependence hp)
-    CompressibleEuler.causalPast_subset (self_mem_causalPast.2 hp)
-
-/-- Two developments of the same data, one of which has the larger domain, agree on the smaller
-domain. -/
-theorem eqOn_of_domain_subset (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁ U₁)
-    (h₂ : e.IsDevelopment t₀ Λ S Ubar D₂ U₂) (h : D₁ ⊆ D₂) : EqOn U₁ U₂ D₁ :=
-  h₁.eqOn_of_subset h₂.isSolution h h₂.apply_initial
-
-/-! ### Past-closed truncations -/
-
-/-- **Past-closed truncation.** A development restricts to a development on each `Λ`-invariant
-half-space domain `D' ⊆ D` which contains the causal pasts of its points; the data are restricted to
-the initial slice of `D'`. -/
-theorem restrict (h : e.IsDevelopment t₀ Λ S Ubar D U)
-    {D' : Set (ℝ × EuclideanSpace ℝ (Fin n))} {S' : Set (EuclideanSpace ℝ (Fin n))}
-    (hD' : IsHalfSpaceDomain t₀ D') (hΛ : ∀ l ∈ Λ, ∀ q ∈ D', (q.1, q.2 + l) ∈ D')
-    (hS' : D' ∩ {t₀} ×ˢ univ = {t₀} ×ˢ S') (hsub : D' ⊆ D)
-    (hpast : ∀ q ∈ D', causalPast (e.acousticalCone U) D q ⊆ D') :
-    e.IsDevelopment t₀ Λ S' Ubar D' U where
-  isHalfSpaceDomain := hD'
-  add_mem := hΛ
-  inter_initialSlice := hS'
-  isSolution := h.isSolution.mono hD'.uniqueDiffOn hsub
-  apply_add l hl q hq := h.apply_add l hl q (hsub hq)
-  apply_initial x hx := by
-    have hx' : (t₀, x) ∈ D' ∩ {t₀} ×ˢ univ := hS' ▸ ⟨rfl, hx⟩
-    exact h.apply_initial x (h.mem_initial_iff.1 (hsub hx'.1))
-  futureDomainOfDependence_eq := by
-    refine futureDomainOfDependence_subset.antisymm fun p hp ↦ ?_
-    have hp' := futureDomainOfDependence_inter_subset hsub hpast
-      ⟨h.mem_futureDomainOfDependence (hsub hp), hp⟩
-    refine CompressibleEuler.mem_futureDomainOfDependence.2 ⟨hp, fun J x hx hinext ↦ ?_⟩
-    obtain ⟨t, ht, htS, htD'⟩ :=
-      (CompressibleEuler.mem_futureDomainOfDependence.1 hp').2 J x hx hinext
-    exact ⟨t, ht, hS' ▸ ⟨htD', htS.1, mem_univ _⟩⟩
-
-/-- **Truncation in time.** The part of a development before a time `T > t₀` is a development of the
-same data. For `T ≤ t₀` this part is empty, and it is a development only of the empty data. -/
-theorem inter_fst_lt (h : e.IsDevelopment t₀ Λ S Ubar D U) {T : ℝ} (hT : t₀ < T) :
-    e.IsDevelopment t₀ Λ S Ubar (D ∩ {q | q.1 < T}) U := by
-  refine h.restrict (h.isHalfSpaceDomain.inter_isOpen (isOpen_lt continuous_fst continuous_const))
-    (fun l hl q hq ↦ ⟨h.add_mem l hl q hq.1, hq.2⟩) ?_ inter_subset_left
-    fun q hq r hr ↦ ⟨CompressibleEuler.causalPast_subset hr,
-      (fst_le_of_mem_causalPast hr).trans_lt hq.2⟩
-  rw [← h.inter_initialSlice]
-  ext q
-  simp only [mem_inter_iff, mem_ofPred_eq, mem_prod, mem_singleton_iff, mem_univ, and_true]
-  exact ⟨fun hq ↦ ⟨hq.1.1, hq.2⟩, fun hq ↦ ⟨⟨hq.1, hq.2 ▸ hT⟩, hq.2⟩⟩
-
-end IsDevelopment
 
 /-! ### The maximal common development -/
 
@@ -223,9 +128,10 @@ private theorem common_subset (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁ U₁)
 
 /-- A development below both of two developments lies below their maximal common development. -/
 private theorem subset_common (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁ U₁)
-    (h : e.IsDevelopment t₀ Λ S Ubar D U) (hD₁ : D ⊆ D₁) (hU : EqOn U₁ U D) (hD₂ : D ⊆ D₂) :
+    (h : e.IsDevelopment t₀ Λ S Ubar D U) (hD₁ : D ⊆ D₁) (hD₂ : D ⊆ D₂) :
     D ⊆ {p ∈ D₁ | causalPast (e.acousticalCone U₁) D₁ p ⊆ D₂} := fun _ hp ↦
-  ⟨hD₁ hp, (h.causalPast_subset h₁.isHalfSpaceDomain.subset hU hp).trans hD₂⟩
+  ⟨hD₁ hp, (h.causalPast_subset h₁.isHalfSpaceDomain.subset
+    (h.eqOn_of_domain_subset h₁ hD₁).symm hp).trans hD₂⟩
 
 /-- **The maximal common development.** For two developments `(D₁, U₁)` and `(D₂, U₂)` of the same
 data, let `W₁₂` be the set of points of `D₁` whose causal past in `D₁`, for the sound cones of `U₁`,
@@ -239,24 +145,14 @@ theorem maximalCommonDevelopment (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁ U�
       e.IsDevelopment t₀ Λ S Ubar {p ∈ D₁ | causalPast (e.acousticalCone U₁) D₁ p ⊆ D₂} U₁ ∧
       ∀ (D : Set (ℝ × EuclideanSpace ℝ (Fin n)))
         (U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ),
-        e.IsDevelopment t₀ Λ S Ubar D U → D ⊆ D₁ → EqOn U₁ U D → D ⊆ D₂ → EqOn U₂ U D →
+        e.IsDevelopment t₀ Λ S Ubar D U → D ⊆ D₁ → D ⊆ D₂ →
         D ⊆ {p ∈ D₁ | causalPast (e.acousticalCone U₁) D₁ p ⊆ D₂} :=
   ⟨eqOn_common h₁ h₂, (common_subset h₁ h₂).antisymm (common_subset h₂ h₁),
-    isDevelopment_common h₁ h₂, fun _ _ h hD₁ hU hD₂ _ ↦ subset_common h₁ h hD₁ hU hD₂⟩
+    isDevelopment_common h₁ h₂, fun _ _ ↦ subset_common h₁⟩
 
 namespace Development
 
 variable {d₁ d₂ : e.Development t₀ Λ S Ubar}
-
-/-- **Developments of the same data are ordered by their domains.** -/
-theorem le_iff_domain_subset : d₁ ≤ d₂ ↔ d₁.domain ⊆ d₂.domain :=
-  ⟨fun h ↦ (le_iff.1 h).1, fun h ↦
-    le_iff.2 ⟨h, (d₁.isDevelopment.eqOn_of_domain_subset d₂.isDevelopment h).symm⟩⟩
-
-/-- The domain of a development determines it. -/
-theorem domain_injective :
-    Function.Injective (domain : e.Development t₀ Λ S Ubar → Set (ℝ × EuclideanSpace ℝ (Fin n))) :=
-  fun _ _ h ↦ (le_iff_domain_subset.2 h.subset).antisymm (le_iff_domain_subset.2 h.superset)
 
 /-- The developments of given data form a meet semilattice: the meet of two developments is their
 maximal common development. -/
@@ -272,7 +168,7 @@ noncomputable instance instSemilatticeInf : SemilatticeInf (e.Development t₀ �
   le_inf d d₁ d₂ h₁ h₂ := le_iff_domain_subset.2 <| by
     rw [IsDevelopment.domain_toDevelopment]
     exact (maximalCommonDevelopment d₁.isDevelopment d₂.isDevelopment).2.2.2 _ _ d.isDevelopment
-      (le_iff.1 h₁).1 (le_iff.1 h₁).2 (le_iff.1 h₂).1 (le_iff.1 h₂).2
+      (le_iff.1 h₁).1 (le_iff.1 h₂).1
 
 /-- The domain of the meet of two developments: the points of the first domain whose causal past
 lies in the second domain. -/
@@ -300,31 +196,36 @@ theorem compatible_iff_domain_inf :
 
 end Development
 
-/-- **Compatibility.** Two developments of the same data are compatible exactly when their maximal
-common development lives on the whole intersection of their domains, and exactly when they have a
-common extension. -/
-theorem compatible_iff (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁ U₁)
+/-- **Compatibility and the maximal common development.** Two developments of the same data agree on
+the intersection of their domains exactly when their maximal common development lives on the whole
+intersection. -/
+theorem eqOn_inter_iff_common_eq_inter (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁ U₁)
     (h₂ : e.IsDevelopment t₀ Λ S Ubar D₂ U₂) :
-    (EqOn U₁ U₂ (D₁ ∩ D₂) ↔ {p ∈ D₁ | causalPast (e.acousticalCone U₁) D₁ p ⊆ D₂} = D₁ ∩ D₂) ∧
-      (EqOn U₁ U₂ (D₁ ∩ D₂) ↔ ∃ (D : Set (ℝ × EuclideanSpace ℝ (Fin n)))
-        (U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ),
-        e.IsDevelopment t₀ Λ S Ubar D U ∧ D₁ ⊆ D ∧ EqOn U U₁ D₁ ∧ D₂ ⊆ D ∧ EqOn U U₂ D₂) := by
+    EqOn U₁ U₂ (D₁ ∩ D₂) ↔
+      {p ∈ D₁ | causalPast (e.acousticalCone U₁) D₁ p ⊆ D₂} = D₁ ∩ D₂ := by
+  have hκ : EqOn (e.acousticalCone (D₁.indicator U₁)) (e.acousticalCone U₁) D₁ := fun q hq ↦ by
+    simp only [acousticalCone_apply, indicator_of_mem hq]
+  rw [← Development.compatible_toDevelopment_iff h₁ h₂, Development.compatible_iff_domain_inf,
+    Development.domain_inf h₁.toDevelopment h₂.toDevelopment]
+  simp only [IsDevelopment.domain_toDevelopment, IsDevelopment.field_toDevelopment,
+    causalPast_congr hκ]
+
+/-- **Compatibility and common extensions.** Two developments of the same data agree on the
+intersection of their domains exactly when they have a common extension. -/
+theorem eqOn_inter_iff_exists_extension (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁ U₁)
+    (h₂ : e.IsDevelopment t₀ Λ S Ubar D₂ U₂) :
+    EqOn U₁ U₂ (D₁ ∩ D₂) ↔ ∃ (D : Set (ℝ × EuclideanSpace ℝ (Fin n)))
+      (U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ),
+      e.IsDevelopment t₀ Λ S Ubar D U ∧ D₁ ⊆ D ∧ EqOn U U₁ D₁ ∧ D₂ ⊆ D ∧ EqOn U U₂ D₂ := by
+  rw [← Development.compatible_toDevelopment_iff h₁ h₂, Development.compatible_iff_exists_le]
   constructor
-  · have hκ : EqOn (e.acousticalCone (D₁.indicator U₁)) (e.acousticalCone U₁) D₁ := fun q hq ↦ by
-      simp only [acousticalCone_apply, indicator_of_mem hq]
-    rw [← Development.compatible_toDevelopment_iff h₁ h₂, Development.compatible_iff_domain_inf,
-      Development.domain_inf h₁.toDevelopment h₂.toDevelopment]
-    simp only [IsDevelopment.domain_toDevelopment, IsDevelopment.field_toDevelopment,
-      causalPast_congr hκ]
-  · rw [← Development.compatible_toDevelopment_iff h₁ h₂, Development.compatible_iff_exists_le]
-    constructor
-    · rintro ⟨d, hd₁, hd₂⟩
-      rw [← Development.toDevelopment_isDevelopment d,
-        Development.toDevelopment_le_toDevelopment_iff] at hd₁ hd₂
-      exact ⟨d.domain, d.field, d.isDevelopment, hd₁.1, hd₁.2, hd₂.1, hd₂.2⟩
-    · rintro ⟨D, U, h, hD₁, hU₁, hD₂, hU₂⟩
-      exact ⟨h.toDevelopment, (Development.toDevelopment_le_toDevelopment_iff _ _).2 ⟨hD₁, hU₁⟩,
-        (Development.toDevelopment_le_toDevelopment_iff _ _).2 ⟨hD₂, hU₂⟩⟩
+  · rintro ⟨d, hd₁, hd₂⟩
+    rw [← Development.toDevelopment_isDevelopment d,
+      Development.toDevelopment_le_toDevelopment_iff] at hd₁ hd₂
+    exact ⟨d.domain, d.field, d.isDevelopment, hd₁.1, hd₁.2, hd₂.1, hd₂.2⟩
+  · rintro ⟨D, U, h, hD₁, hU₁, hD₂, hU₂⟩
+    exact ⟨h.toDevelopment, (Development.toDevelopment_le_toDevelopment_iff _ _).2 ⟨hD₁, hU₁⟩,
+      (Development.toDevelopment_le_toDevelopment_iff _ _).2 ⟨hD₂, hU₂⟩⟩
 
 end Common
 
@@ -337,7 +238,7 @@ private theorem IsDevelopment.subset_futureDomainOfDependence
     (hdata : ∀ x ∈ S, U (t₀, x) = Ubar x) (hDO : D ⊆ O) :
     D ⊆ futureDomainOfDependence (e.acousticalCone U) O ({t₀} ×ˢ S) := by
   have h' := h.congr (h.eqOn_of_subset hU hDO hdata).symm
-  exact h'.futureDomainOfDependence_eq.symm.subset.trans 
+  exact h'.futureDomainOfDependence_eq.symm.subset.trans
     (futureDomainOfDependence_mono h.isHalfSpaceDomain hDO Subset.rfl)
 
 /-- The domain of dependence of the data in the domain of a solution, without periods. -/
