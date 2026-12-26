@@ -385,15 +385,6 @@ theorem relativeParametersPre_map {X Y : RelativeParameters (K ⋙ Γ) (K ⋙ H)
     (relativeParametersPre (Γ := Γ) (H := H) K).map φ = ⟨K.map φ.base, φ.fiber⟩ :=
   rfl
 
-/-- The functor induced by `K` preserves the components in the monoids.
-
-Not a simp lemma: `simp` proves it, from `relativeParametersPre_map`. -/
-theorem monoidComponent_relativeParametersPre_map {X Y : RelativeParameters (K ⋙ Γ) (K ⋙ H)}
-    (φ : X ⟶ Y) : monoidComponent ((relativeParametersPre K).map φ) = monoidComponent φ := by
-  rw [relativeParametersPre_map]
-  -- The fibres of the two index categories agree by definition.
-  exact (monoidComponent_mk _ _).trans (monoidComponent_def φ).symm
-
 /-- The functor induced by `K` preserves the arrows with trivial component in the parameter
 categories. -/
 theorem parameterTrivial_relativeParametersPre_map {X Y : RelativeParameters (K ⋙ Γ) (K ⋙ H)}
