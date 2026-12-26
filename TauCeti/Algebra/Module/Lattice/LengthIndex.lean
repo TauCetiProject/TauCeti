@@ -63,6 +63,8 @@ cardinality. Length also works over a discrete valuation ring with infinite resi
   first argument and decreases in its second.
 * `Submodule.lengthIndex_map`: an injective linear map preserves the index.
 * `Submodule.lengthIndex_map_right_self_eq_log_ordFrac_det`: `idx(A, gA) = v(det g)`.
+* `Submodule.lengthIndex_map_right_eq_log_ordFrac_det_toMatrix`: for an isomorphism `e : V ≃ W`,
+  the index `idx(M, eL)` is the order of the determinant in bases of the full lattices `L` and `M`.
 * `Submodule.lengthIndex_smul_right_self`: `idx(A, aA) = v(a) · dim V` for `a ∈ Kˣ`.
 * `Submodule.length_quotient_le_of_smul_mem`: for full lattices `X ≤ A`, a submodule `Y` and a
   nonzero `a ∈ O` with `a X ⊆ Y`, `length (A / (A ⊓ Y)) ≤ length (A / X) + v(a) · dim V`.
@@ -428,7 +430,7 @@ theorem lengthIndex_map_right_self_eq_log_ordFrac_det [Nontrivial O] (L : Submod
 
 /-- For an isomorphism between two spaces with full lattices, the index of the image
 in the target is the order of the determinant in any pair of lattice bases. -/
-theorem lengthIndex_map_eq_log_ordFrac_det_toMatrix [Nontrivial O] {W : Type*}
+theorem lengthIndex_map_right_eq_log_ordFrac_det_toMatrix [Nontrivial O] {W : Type*}
     [AddCommGroup W] [Module K W] [Module O W] [IsScalarTower O K W]
     {L : Submodule O V} {M : Submodule O W} [L.IsFullLattice K] [M.IsFullLattice K]
     {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι O L) (c : Basis ι O M)
@@ -439,19 +441,16 @@ theorem lengthIndex_map_eq_log_ordFrac_det_toMatrix [Nontrivial O] {W : Type*}
   let B := b.extendOfIsFullLattice K
   let C := c.extendOfIsFullLattice K
   -- Identify the target frame with the source frame so the composite acts on one lattice.
-  let f := C.equiv B (Equiv.refl ι)
-  have hf : M.map (f.toLinearMap.restrictScalars O) = L := by
-    rw [← c.span_range_extendOfIsFullLattice (K := K), map_span, ← Set.range_comp,
-      ← b.span_range_extendOfIsFullLattice (K := K)]
-    refine congrArg (fun w ↦ span O (Set.range w)) (funext fun i ↦ ?_)
-    change f (C i) = B i
-    simp [f]
+  have := Module.Free.of_basis c
+  let f := (c.equiv b (Equiv.refl ι)).extendOfIsFullLattice (K := K)
+  have hf : M.map (f.toLinearMap.restrictScalars O) = L :=
+    LinearEquiv.extendOfIsFullLattice_map _
   have h := lengthIndex_map_right_self_eq_log_ordFrac_det K M
     (f.trans e).isUnit_det'.ne_zero
   have he : LinearMap.toMatrix C C (f.trans e).toLinearMap =
       LinearMap.toMatrix B C e.toLinearMap := by
     ext i j
-    simp [LinearMap.toMatrix_apply, f]
+    simp [LinearMap.toMatrix_apply, f, B, C]
   rw [← LinearMap.det_toMatrix C, he, LinearEquiv.coe_trans, LinearMap.restrictScalars_comp,
     map_comp, hf] at h
   exact h

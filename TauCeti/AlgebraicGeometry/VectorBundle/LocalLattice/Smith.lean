@@ -33,7 +33,9 @@ variable {X : Scheme.{u}} [IsIntegral X] {E F H : FiniteLocallyFreeSheaf X}
     (h : (genericFiber X).obj F ≅ (genericFiber X).obj H)
     (x : X) [IsDiscreteValuationRing (X.presheaf.stalk x)]
 
-/-- Smith exponents of a generic isomorphism at a point with DVR local ring. -/
+/-- The elementary divisors of the ordered pair `(g⁻¹(Fₓ), Eₓ)` in the generic fiber of `E`.
+Multiplication by a uniformizer has exponent one in rank one, so negative exponents
+record poles of `g` and positive ones record poles of its inverse. -/
 noncomputable def smithExponents : Multiset ℤ :=
   (modifiedLattice g x).latticeElementaryDivisors X.functionField (E.localLattice x)
 
@@ -41,11 +43,67 @@ theorem smithExponents_def :
     smithExponents g x =
       (modifiedLattice g x).latticeElementaryDivisors X.functionField (E.localLattice x) := (rfl)
 
-theorem card_smithExponents :
+@[simp] theorem smithExponents_refl (E : FiniteLocallyFreeSheaf X) :
+    smithExponents (Iso.refl ((genericFiber X).obj E)) x =
+      Multiset.replicate (finrank X.functionField ((genericFiber X).obj E).obj) 0 := by
+  simp only [smithExponents_def, modifiedLattice_refl, Submodule.latticeElementaryDivisors_self]
+
+@[simp] theorem smithExponents_mapIso (φ : E ≅ F) :
+    smithExponents ((genericFiber X).mapIso φ) x =
+      Multiset.replicate (finrank X.functionField ((genericFiber X).obj E).obj) 0 := by
+  simp only [smithExponents_def, modifiedLattice_mapIso, Submodule.latticeElementaryDivisors_self]
+
+omit [IsDiscreteValuationRing (X.presheaf.stalk x)] in
+private theorem exists_targetEquiv :
+    ∃ e : F.localLattice x ≃ₗ[X.stalkSubring x] modifiedLattice g x,
+      ∀ v, g.hom.hom (e v) = (v : ((genericFiber X).obj F).obj) := by
+  let f := (((finiteProjectiveModules _).ι.mapIso g.symm).toLinearEquiv.restrictScalars
+    (X.stalkSubring x))
+  have hf : (F.localLattice x).map f.toLinearMap = modifiedLattice g x := by
+    simp only [f, LinearEquiv.restrictScalars_toLinearMap, Iso.toLinearMap_toLinearEquiv,
+      Functor.mapIso_hom, Iso.symm_hom, ObjectProperty.ι_map, modifiedLattice_def]
+  refine ⟨f.ofSubmodules _ _ hf, fun v ↦ ?_⟩
+  rw [LinearEquiv.ofSubmodules_apply]
+  simp only [f, LinearEquiv.restrictScalars_apply, Iso.toLinearEquiv_apply,
+    Functor.mapIso_hom, Iso.symm_hom, ObjectProperty.ι_map]
+  exact Iso.inv_hom_id_apply g _
+
+/-- A diagonal matrix in any pair of local frames computes the Smith exponents
+when its entries are integral powers of a uniformizer, in any order. -/
+theorem smithExponents_eq_of_basis {ι : Type*} [Fintype ι] {t : X.stalkSubring x}
+    (ht : Irreducible t) (b : Basis ι (X.stalkSubring x) (E.localLattice x))
+    (c : Basis ι (X.stalkSubring x) (F.localLattice x)) (a : ι → ℤ)
+    (hbc : ∀ i, g.hom.hom (b i) = algebraMap _ X.functionField t ^ a i •
+      (c i : ((genericFiber X).obj F).obj)) :
+    smithExponents g x = Finset.univ.val.map a := by
+  obtain ⟨e, he⟩ := exists_targetEquiv g x
+  rw [smithExponents_def]
+  refine Submodule.latticeElementaryDivisors_eq_of_basis _ _ ht (c.map e) b a fun i ↦ ?_
+  have hi : Function.LeftInverse g.inv.hom g.hom.hom := Iso.hom_inv_id_apply g
+  apply hi.injective
+  rw [map_smul, Basis.map_apply, he, hbc]
+
+/-- Every uniformizer admits source and target frames in which the generic isomorphism
+is diagonal with the Smith exponents in nondecreasing order. -/
+theorem exists_basis_smithExponents {t : X.stalkSubring x} (ht : Irreducible t) :
+    ∃ (a : Fin (finrank X.functionField ((genericFiber X).obj E).obj) → ℤ)
+      (b : Basis _ (X.stalkSubring x) (E.localLattice x))
+      (c : Basis _ (X.stalkSubring x) (F.localLattice x)),
+      Monotone a ∧ smithExponents g x = Finset.univ.val.map a ∧
+        ∀ i, g.hom.hom (b i) = algebraMap _ X.functionField t ^ a i •
+          (c i : ((genericFiber X).obj F).obj) := by
+  obtain ⟨e, he⟩ := exists_targetEquiv g x
+  obtain ⟨a, c, b, ha, hD, hbc⟩ := (modifiedLattice g x).exists_basis_latticeElementaryDivisors
+    (E.localLattice x) ht (K := X.functionField)
+  refine ⟨a, b, c.map e.symm, ha, (smithExponents_def g x).trans hD, fun i ↦ ?_⟩
+  rw [hbc, map_smul, Basis.map_apply, ← he (e.symm (c i)), e.apply_symm_apply]
+
+@[simp] theorem card_smithExponents :
     (smithExponents g x).card = finrank X.functionField ((genericFiber X).obj E).obj :=
   Submodule.card_latticeElementaryDivisors _ _
 
-/-- Absence of poles at the point. -/
+/-- All exponents are nonnegative exactly when `g` carries the source lattice into the
+target lattice at `x`, equivalently when `g` has no pole there. -/
 theorem forall_smithExponents_nonneg_iff :
     (∀ a ∈ smithExponents g x, 0 ≤ a) ↔
       Set.MapsTo g.hom.hom (E.localLattice x) (F.localLattice x) := by
@@ -71,17 +129,18 @@ private theorem smithExponents_trans_relative :
       (((finiteProjectiveModules _).ι.mapIso g.symm).toLinearEquiv)
 
 /-- Inversion negates all exponents. -/
-theorem smithExponents_symm :
+@[simp] theorem smithExponents_symm :
     smithExponents g.symm x = (smithExponents g x).map Neg.neg := by
   rw [← smithExponents_trans_relative g g.symm x, Iso.self_symm_id]
   simpa only [modifiedLattice_refl, smithExponents_def] using
     Submodule.latticeElementaryDivisors_swap (modifiedLattice g x) (E.localLattice x)
 
-/-- Absence of poles of the inverse at the point. -/
+/-- All exponents are nonpositive exactly when the inverse carries the target lattice
+into the source lattice at `x`, equivalently when the inverse has no pole there. -/
 theorem forall_smithExponents_nonpos_iff :
     (∀ a ∈ smithExponents g x, a ≤ 0) ↔
       Set.MapsTo g.inv.hom (F.localLattice x) (E.localLattice x) := by
-  simpa [smithExponents_symm] using forall_smithExponents_nonneg_iff g.symm x
+  simpa using forall_smithExponents_nonneg_iff g.symm x
 
 /-- The local sum of exponents is additive under composition. -/
 theorem sum_smithExponents_trans :
@@ -97,7 +156,8 @@ theorem smithExponents_trans_of_modifiedLattice_eq_left
     smithExponents (g ≪≫ h) x = smithExponents h x := by
   simpa only [hg, smithExponents_def] using smithExponents_trans_relative g h x
 
-/-- The corresponding invariance for a change of target. -/
+/-- Postcomposing with a generic isomorphism `h` that identifies the lattices at `x`
+preserves all Smith exponents. -/
 theorem smithExponents_trans_of_modifiedLattice_eq_right
     (hh : modifiedLattice h x = F.localLattice x) :
     smithExponents (g ≪≫ h) x = smithExponents g x := by
@@ -112,7 +172,12 @@ theorem finite_setOf_exists_smithExponents_ne_zero [NoetherianSpace X]
   rintro p ⟨a, ha, hne⟩ he
   apply hne
   apply (forall_smithExponents_eq_zero_iff g p).mpr _ a ha
-  exact SetLike.coe_injective he
+  apply SetLike.coe_injective
+  rw [Submodule.map_coe, LinearMap.coe_restrictScalars]
+  have heq : ⇑((finiteProjectiveModules _).ι.mapIso g).toLinearEquiv = ⇑g.hom.hom := by
+    funext v
+    rw [Iso.toLinearEquiv_apply, Functor.mapIso_hom, ObjectProperty.ι_map]
+  rwa [heq] at he
 
 -- Provide the intermediate PID instance explicitly for elaboration of Ring.ordFrac.
 local instance : IsNoetherianRing (X.stalkSubring x) := by
@@ -126,7 +191,7 @@ theorem sum_smithExponents_eq_log_ordFrac_det {ι : Type*} [Fintype ι] [Decidab
     (smithExponents g x).sum = WithZero.log (Ring.ordFrac (X.stalkSubring x)
       (LinearMap.toMatrix (b.extendOfIsFullLattice X.functionField)
         (c.extendOfIsFullLattice X.functionField) g.hom.hom.hom).det) := by
-  have ht := Submodule.lengthIndex_map_eq_log_ordFrac_det_toMatrix X.functionField b c
+  have ht := Submodule.lengthIndex_map_right_eq_log_ordFrac_det_toMatrix X.functionField b c
     ((finiteProjectiveModules _).ι.mapIso g).toLinearEquiv
   simp only [Iso.toLinearMap_toLinearEquiv, Functor.mapIso_hom, ObjectProperty.ι_map] at ht
   -- The image of the source is the modified lattice for the inverse.
