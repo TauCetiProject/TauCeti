@@ -264,16 +264,15 @@ theorem coeff_unaryCast [CommSemiring F] [Fintype ι] (r : ℕ)
 `npowRec n t`. -/
 theorem exists_coeff_npowRec_eq_pow [Monoid F] (t : CoordTensor F ι) (n : ℕ)
     (x : ∀ p, Fin (t.dim p)) : ∃ y, (npowRec n t).coeff y = t.coeff x ^ n := by
-  -- `npowRec 0 t` is `1` and `npowRec (n + 1) t` is `npowRec n t * t`, by definition. The index
-  -- types depend on `n`, so `rw [npowRec]` gives a motive that is not type-correct, and the
-  -- definition is unfolded definitionally instead (by `change`, and in the base case by `exact`).
   induction n with
-  | zero => exact ⟨fun _ => ⟨0, Nat.one_pos⟩, (pow_zero (t.coeff x)).symm⟩
+  | zero =>
+    rw [npowRec]
+    exact ⟨fun _ => ⟨0, Nat.one_pos⟩, by rw [coeff_one, pow_zero]⟩
   | succ n ih =>
     obtain ⟨y, hy⟩ := ih
-    refine ⟨fun p => finProdFinEquiv (y p, x p), ?_⟩
-    change (npowRec n t * t).coeff _ = _
-    simp only [coeff_mul, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv, hy, pow_succ]
+    rw [npowRec]
+    exact ⟨fun p => finProdFinEquiv (y p, x p), by
+      simp only [coeff_mul, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv, hy, pow_succ]⟩
 
 end Operations
 
