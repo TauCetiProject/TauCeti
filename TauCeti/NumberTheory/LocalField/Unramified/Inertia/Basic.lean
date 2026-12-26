@@ -92,6 +92,8 @@ of `I_K`, and each of them generates `G_K` topologically together with `I_K`.
   subextension `L`, a Frobenius lift acts on the residue field of `L` by `x ↦ x ^ q`.
 * `TauCeti.IsArithFrobeniusLift.topologicalClosure_zpowers_sup_inertiaSubgroup`: a Frobenius lift
   and `I_K` generate `G_K` topologically.
+* `TauCeti.IsArithFrobeniusLift.smul_eq_self_of_forall_mem_inertiaSubgroup`: a point with closed
+  stabilizer fixed by inertia and by one arithmetic Frobenius lift is fixed by `G_K`.
 * `TauCeti.unramifiedZHatHom_surjective`, `TauCeti.ker_unramifiedZHatHom`,
   `TauCeti.unramifiedZHatHom_eq_gen_iff`: the projection `G_K → ℤ̂` is surjective with kernel
   `I_K`, and sends `σ` to `zHat.gen` exactly when `σ` is an arithmetic Frobenius lift.
@@ -524,6 +526,22 @@ theorem topologicalClosure_zpowers_sup_inertiaSubgroup (hσ : IsArithFrobeniusLi
       exact Subgroup.mem_map_of_mem r
         (le_sup_left (b := inertiaSubgroup K) (Subgroup.mem_zpowers σ)))
   rw [← Subgroup.comap_map_eq_self hker, hmap, Subgroup.comap_top]
+
+/-- **A point fixed by inertia and by a Frobenius lift is fixed by `G_K`.** Let `G_K` act on a type
+`X`, and let `x : X` have closed stabilizer, for instance an open one. If `x` is fixed by inertia
+and by one arithmetic Frobenius lift, then it is fixed by all of `G_K`. -/
+theorem smul_eq_self_of_forall_mem_inertiaSubgroup {X : Type*}
+    [MulAction (Field.absoluteGaloisGroup K) X] {x : X} (hσ : IsArithFrobeniusLift K σ)
+    (hx : IsClosed (MulAction.stabilizer (Field.absoluteGaloisGroup K) x :
+      Set (Field.absoluteGaloisGroup K)))
+    (hI : ∀ g ∈ inertiaSubgroup K, g • x = x) (hσx : σ • x = x)
+    (g : Field.absoluteGaloisGroup K) : g • x = x := by
+  have hle : Subgroup.zpowers σ ⊔ inertiaSubgroup K ≤ MulAction.stabilizer _ x :=
+    sup_le (Subgroup.zpowers_le.2 (MulAction.mem_stabilizer_iff.2 hσx))
+      fun g hg ↦ MulAction.mem_stabilizer_iff.2 (hI g hg)
+  have htop := Subgroup.topologicalClosure_minimal _ hle hx
+  rw [hσ.topologicalClosure_zpowers_sup_inertiaSubgroup] at htop
+  exact MulAction.mem_stabilizer_iff.1 (htop (Subgroup.mem_top g))
 
 end IsArithFrobeniusLift
 

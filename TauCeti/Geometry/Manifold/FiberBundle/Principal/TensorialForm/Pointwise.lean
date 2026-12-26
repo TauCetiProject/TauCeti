@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm
 public import TauCeti.Geometry.Lie.Adjoint.Smooth
+import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.DifferentialForm.Tensoriality
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.FiberBundle.Submersion
@@ -37,7 +38,10 @@ are needed to test tensorial forms against each other.
   `z₀ = Ad(h(x₀)) z` gives the value `z` at `x₀`. Letting `z₀` depend on the base point through a
   section `s` of the bundle, `z₀(b) = Ad(h(s b)) v`, gives sections `ξ_v` of `ad P`, linear in `v`,
   with `ξ_v(s b · g) = Ad(g⁻¹) v` near a point of the base
-  (`TauCeti.PrincipalBundle.exists_linearMap_adTensorialForms_zero_apply_op_smul_eq`).
+  (`TauCeti.PrincipalBundle.exists_linearMap_adTensorialForms_zero_apply_op_smul_eq`). For a
+  central `v` the section `ξ_v` is locally constant there, because the identity component of `G`
+  acts trivially on the centre of `𝔤`
+  (`TauCeti.PrincipalBundle.eventually_apply_eq_of_apply_op_smul_preferredSection`).
 * **Tensorial one-forms take every value.** Over a base of positive dimension, for every point `x`
   of the total space and every `z ∈ 𝔤` there are a tensorial one-form `η` and a tangent vector `v`
   at `x` with `η_x(v) = z` (`TauCeti.PrincipalBundle.exists_adTensorialForms_one_apply_eq`): take
@@ -72,6 +76,8 @@ are needed to test tensorial forms against each other.
   bundle with a prescribed value at a point and compact support on the base.
 * `TauCeti.PrincipalBundle.exists_linearMap_adTensorialForms_zero_apply_op_smul_eq`: sections of
   the adjoint bundle with prescribed values along a local section, linear in the value.
+* `TauCeti.PrincipalBundle.eventually_apply_eq_of_apply_op_smul_preferredSection`: such a section
+  is locally constant when its prescribed value is central.
 * `TauCeti.PrincipalBundle.exists_adTensorialForms_one_apply_eq`: over a base of positive
   dimension, a tensorial one-form takes a prescribed value on some tangent vector at a point.
 * `TauCeti.PrincipalBundle.evalAdTensorialForms_surjective`: evaluation of sections of `ad P` at a
@@ -92,10 +98,12 @@ public section
 noncomputable section
 
 open Bundle Function Manifold MulOpposite Set
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 open TauCeti.ManifoldTotalSpace (proj proj_smul fiberCoord contMDiffAt_fiberCoord)
 
 namespace TauCeti.PrincipalBundle
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable {B G : Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
@@ -471,6 +479,44 @@ theorem exists_linearMap_adTensorialForms_zero_apply_op_smul_eq [FiniteDimension
     one_smul]
   exact congrArg (adEnd IG g⁻¹)
     (Lie.adjointContinuousLinearMap_inv_adjointContinuousLinearMap (I := IG) _ v)
+
+/-- **Frame sections of a central vector are locally constant.** Let `ζ` be a section of the adjoint
+bundle with `ζ(s b · g) = Ad(g⁻¹) v` for all `b` in an open set `U` and `g ∈ G`, where `s` is the
+preferred local section at `b₀` and `v` is central in the Lie algebra. The identity component of
+the structure group, connected or not, acts trivially on the centre, so `ζ` is constant near every
+point over `U`. -/
+theorem eventually_apply_eq_of_apply_op_smul_preferredSection [FiniteDimensional ℝ EG]
+    [IG.Boundaryless] (b₀ : B) {U : Set B} (hU : IsOpen U)
+    (hUb : U ⊆ (trivializationAt G P b₀).baseSet) {ζ : adTensorialForms G P IB IG 0} {v : EG}
+    (hv : (v : GroupLieAlgebra IG G) ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G))
+    (hζ : ∀ b ∈ U, ∀ g : G, (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val
+      (op g • preferredSection G P b₀ b) 0 = Lie.adjointContinuousLinearMap (I := IG) g⁻¹ v)
+    {x : ManifoldTotalSpace G P} (hx : proj G P x ∈ U) :
+    ∀ᶠ y in 𝓝 x, (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val y 0 =
+      (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 := by
+  let _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
+  have : T2Space G := IG.t2Space_of_lieGroup (G := G) ∞
+  have : LocallyConnectedSpace HG := IG.toHomeomorph.locallyConnectedSpace
+  have : LocallyConnectedSpace G := ChartedSpace.locallyConnectedSpace HG G
+  let k : ManifoldTotalSpace G P → G := fiberCoord G P b₀
+  have hval {y : ManifoldTotalSpace G P} (hy : proj G P y ∈ U) :
+      (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val y 0 =
+        Lie.adjointContinuousLinearMap (I := IG) (k y)⁻¹ v := by
+    rw [← hζ _ hy, op_fiberCoord_smul_preferredSection (hUb hy)]
+  -- Near `x` the fibre coordinate `k y` stays in one coset of the identity component.
+  have hk : ContinuousAt k x :=
+    (contMDiffAt_fiberCoord (IB := IB) (IF := IG) (n := 0) (hUb hx)).continuousAt
+  have hO : IsOpen (Subgroup.connectedComponentOfOne G : Set G) := by
+    rw [Subgroup.coe_connectedComponentOfOne]
+    exact isOpen_connectedComponent
+  have h1 : ∀ᶠ y in 𝓝 x, k x * (k y)⁻¹ ∈ Subgroup.connectedComponentOfOne G :=
+    (continuousAt_const.mul hk.inv).eventually_mem
+      (hO.mem_nhds (by simpa [k] using mem_connectedComponent))
+  filter_upwards [h1, (hU.preimage
+    (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous).mem_nhds hx] with y hy hyU
+  rw [hval hyU, hval hx, ← inv_mul_cancel_left (k x) (k y)⁻¹, Lie.adjointContinuousLinearMap_mul]
+  exact congrArg (Lie.adjointContinuousLinearMap (I := IG) (k x)⁻¹)
+    (Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne hy hv)
 
 /-- **Tensorial one-forms take every value.** At a point `x` of the total space of a principal
 bundle over a base of positive dimension, for every `z` in the Lie algebra there are a tensorial

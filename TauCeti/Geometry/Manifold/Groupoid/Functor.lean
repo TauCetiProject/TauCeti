@@ -372,12 +372,10 @@ from `x` to `y` is the pair `(y, x)`. -/
 theorem PairGroupoid.isContMDiff_iff (K : Codiscrete M ⥤ Codiscrete N) :
     K.IsContMDiff I I' (I.prod I) (I'.prod I') n ↔ ContMDiff I I' n K.obj := by
   refine ⟨fun hK ↦ hK.contMDiff_obj, fun hK ↦ ⟨hK, ?_⟩⟩
-  rw [← (arrowDiffeomorph I' n N).contMDiff_diffeomorph_comp_iff le_rfl,
-    ← (arrowDiffeomorph I n M).symm.contMDiff_comp_diffeomorph_iff le_rfl]
-  have hf := ((objectDiffeomorph I' n N).contMDiff.comp hK).comp
-    (objectDiffeomorph I n M).symm.contMDiff
-  refine (hf.prodMap hf).congr fun p ↦ ?_
-  simp [Prod.map]
+  have h := contMDiff_arrows_iff.1
+    (contMDiff_id (I := I.prod I) (M := Quiver.Total (Codiscrete M)) (n := n))
+  exact contMDiff_arrows_iff.2 ⟨(hK.comp h.1).congr (Prefunctor.mapTotal_left K.toPrefunctor),
+    (hK.comp h.2).congr (Prefunctor.mapTotal_right K.toPrefunctor)⟩
 
 /-- A natural transformation between functors into a pair groupoid is `C^n` exactly when both
 functors are `C^n` on objects: its component at `x` is the unique arrow `K.obj x ⟶ L.obj x`. -/
@@ -385,11 +383,9 @@ theorem PairGroupoid.contMDiff_totalApp_iff {E'' H'' : Type*} [NormedAddCommGrou
     [NormedSpace 𝕜 E''] [TopologicalSpace H''] {J : ModelWithCorners 𝕜 E'' H''} {C : Type*}
     [Category C] [TopologicalSpace C] [ChartedSpace H'' C] {K L : C ⥤ Codiscrete N}
     (α : K ⟶ L) :
-    ContMDiff J (I'.prod I') n α.totalApp ↔ ContMDiff J I' n K.obj ∧ ContMDiff J I' n L.obj := by
-  rw [← (arrowDiffeomorph I' n N).contMDiff_diffeomorph_comp_iff le_rfl, contMDiff_prod_iff,
-    ← (objectDiffeomorph I' n N).contMDiff_diffeomorph_comp_iff le_rfl (f := K.obj),
-    ← (objectDiffeomorph I' n N).contMDiff_diffeomorph_comp_iff le_rfl (f := L.obj), and_comm]
-  exact and_congr (contMDiff_congr fun x ↦ by simp) (contMDiff_congr fun x ↦ by simp)
+    ContMDiff J (I'.prod I') n α.totalApp ↔ ContMDiff J I' n K.obj ∧ ContMDiff J I' n L.obj :=
+  contMDiff_arrows_iff.trans <| and_congr
+    (contMDiff_congr (NatTrans.totalApp_left α)) (contMDiff_congr (NatTrans.totalApp_right α))
 
 /-- The functor `SingleObj.mapHom f` between one-object groupoids of a monoid homomorphism `f` is
 `C^n` exactly when `f` is `C^n`. -/

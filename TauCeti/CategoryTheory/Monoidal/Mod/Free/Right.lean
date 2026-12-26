@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Monad
 public import Mathlib.CategoryTheory.Monoidal.Opposite.Mon
+import TauCeti.CategoryTheory.Monad.LiftedComparison
 
 /-!
 # Free right-module adjunction
@@ -14,6 +15,9 @@ public import Mathlib.CategoryTheory.Monoidal.Opposite.Mon
 Transport the free left-module adjunction from the monoidal opposite. Its
 underlying monad sends X to X tensor A, with the native monoid unit and
 multiplication. No action adjunction, braiding or rigidity is required.
+
+The adjunction is monadic: algebras for the monad `X ↦ X ⊗ A` are right `A`-modules
+(`TauCeti.freeRightModAdjunction_comparison_isEquivalence`).
 -/
 public section
 noncomputable section
@@ -71,5 +75,25 @@ def freeRightModAdjunction :
   -- The adjunction monad multiplication is the forgotten counit at the free module.
   change ((freeRightModAdjunction A).counit.app ((freeMod (mop A)).obj (mop X))).hom.unmop = _
   rw [freeRightModAdjunction_counit_app_hom, freeMod_mop_smul_unmop]
+
+/-- The right-module comparison sends a module to its native action. -/
+@[simp↓]
+theorem freeRightModAdjunction_comparison_obj_a (N : Mod Cᴹᵒᵖ (mop A)) :
+    ((Monad.comparison (freeRightModAdjunction A)).obj N).a = N.mod.smul.unmop :=
+  -- The comparison action is the underlying free-adjunction counit.
+  freeRightModAdjunction_counit_app_hom A N
+
+/-- The comparison morphism has the underlying right-module map. -/
+@[simp↓]
+theorem freeRightModAdjunction_comparison_map_f {M N : Mod Cᴹᵒᵖ (mop A)} (f : M ⟶ N) :
+    ((Monad.comparison (freeRightModAdjunction A)).map f).f = f.hom.unmop := (rfl)
+
+/-- The free right-module adjunction is monadic, by transport of the monadicity of free left modules
+in the monoidal opposite. -/
+instance freeRightModAdjunction_comparison_isEquivalence :
+    (Monad.comparison (freeRightModAdjunction A)).IsEquivalence := by
+  unfold freeRightModAdjunction
+  exact (freeModAdjunction (mop A)).isEquivalence_comparison_equivalence_comp
+    (MonoidalOpposite.mopEquiv C)
 
 end TauCeti

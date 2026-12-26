@@ -397,7 +397,7 @@ theorem chartReading_eq_chartComponent (T : BundleDistribution I M ℝ (Trivial 
         (scalarDensityChart I α) (contMDiffOn_baseSetChart _ α) (baseSetChart_source_subset _ α) T
         (.id ℝ ℝ) := by
   ext φ
-  rw [chartReading_apply, Trivialization.chartComponent_apply]
+  rw [chartReading_apply, Trivialization.chartComponent_apply, Complex.coe_algebraMap]
 
 /-- The reading of a sum is the sum of the readings. -/
 @[simp]

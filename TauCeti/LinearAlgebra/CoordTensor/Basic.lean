@@ -67,6 +67,12 @@ parties, even with no party, where a tensor is a scalar.
   preorder.
 * `TauCeti.CoordTensor.restrictLE.add`, `TauCeti.CoordTensor.restrictLE.mul`: restriction is
   compatible with the direct sum and the Kronecker product.
+* `TauCeti.CoordTensor.coeff_add_eq_kroneckerPi_mulVec`,
+  `TauCeti.CoordTensor.coeff_mul_eq_kroneckerPi_mulVec`: the direct sum and the Kronecker product
+  of two restrictions are the restrictions by the block-diagonal matrices and by the Kronecker
+  products of the matrices.
+* `TauCeti.CoordTensor.sum_abs_coeff_mul`, `TauCeti.CoordTensor.sum_abs_coeff_npowRec`: the sum of
+  the absolute values of the coordinates is multiplicative under the Kronecker product.
 * `TauCeti.CoordTensor.restrictLE_of_coeff_eq`: reading the coordinates of `t` through maps of
   indices gives a restriction of `t`.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_of_coeff_eq`: relabelling the indices by bijections
@@ -75,6 +81,8 @@ parties, even with no party, where a tensor is a scalar.
   `TauCeti.CoordTensor.antisymmRel_restrictLE_add_assoc`,
   `TauCeti.CoordTensor.antisymmRel_restrictLE_zero_add`: the direct sum is commutative and
   associative with unit `0`, up to equivalence.
+* `TauCeti.CoordTensor.antisymmRel_restrictLE_unaryCast_one`: `Nat.unaryCast 1` is equivalent to
+  the unit tensor `1`.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_mul_comm`,
   `TauCeti.CoordTensor.antisymmRel_restrictLE_mul_assoc`,
   `TauCeti.CoordTensor.antisymmRel_restrictLE_one_mul`,
@@ -83,10 +91,22 @@ parties, even with no party, where a tensor is a scalar.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_add_mul`,
   `TauCeti.CoordTensor.antisymmRel_restrictLE_mul_add`: the Kronecker product distributes over the
   direct sum, up to equivalence.
+* `TauCeti.CoordTensor.antisymmRel_restrictLE_add_congr`,
+  `TauCeti.CoordTensor.antisymmRel_restrictLE_mul_congr`: the direct sum and the Kronecker product
+  are compatible with the equivalence.
+* `TauCeti.CoordTensor.antisymmRel_restrictLE_unaryCast_add`,
+  `TauCeti.CoordTensor.antisymmRel_restrictLE_unaryCast_mul`: `Nat.unaryCast` sends sums and
+  products of natural numbers to direct sums and Kronecker products, up to equivalence.
+* `TauCeti.CoordTensor.antisymmRel_restrictLE_sum_replicate`: the direct sum of `f` copies of `t`
+  is equivalent to `Nat.unaryCast f * t`.
+* `TauCeti.CoordTensor.restrictLE.sum_replicate`: if `s` is a restriction of `t`, then the direct
+  sum of `f` copies of `s` is a restriction of that of `f` copies of `t`.
 * `TauCeti.CoordTensor.restrictLE_zero_iff`: `t` is a restriction of `0` exactly when its
   coordinates vanish.
 * `TauCeti.CoordTensor.one_restrictLE_of_isUnit_coeff`: with at least one party, a tensor with a
   unit coordinate contains the unit tensor `1`.
+* `TauCeti.CoordTensor.zero_restrictLE`, `TauCeti.CoordTensor.restrictLE_self_add`: with at least
+  one party, `0` is a restriction of every tensor, and `s` is a restriction of `s + t`.
 * `TauCeti.CoordTensor.hasDecomposition_card`: a decomposition whose terms are indexed by a finite
   type is one with as many terms as the cardinality of that type.
 * `TauCeti.CoordTensor.coeff_unaryCast`: the coordinates of `Nat.unaryCast r`.
@@ -240,6 +260,29 @@ theorem coeff_unaryCast [CommSemiring F] [Fintype ι] (r : ℕ)
 
 end Operations
 
+section Abs
+
+variable [Ring F] [LinearOrder F] [IsOrderedRing F] [Fintype ι] [DecidableEq ι]
+
+/-- The sum of the absolute values of the coordinates of a Kronecker product is the product of
+those of the factors. -/
+theorem sum_abs_coeff_mul (s t : CoordTensor F ι) :
+    ∑ x, |(s * t).coeff x| = (∑ x, |s.coeff x|) * ∑ y, |t.coeff y| := by
+  rw [Finset.sum_mul_sum, ← Fintype.sum_prod_type']
+  refine Fintype.sum_equiv ((Equiv.piCongrRight fun p => finProdFinEquiv.symm).trans
+    (Equiv.arrowProdEquivProdArrow _ _ _)) _ _ fun x => ?_
+  simp [coeff_mul, abs_mul, finProdFinEquiv_symm_apply]
+
+/-- The sum of the absolute values of the coordinates of the Kronecker power `npowRec n t` is the
+`n`-th power of that of `t`. -/
+theorem sum_abs_coeff_npowRec (t : CoordTensor F ι) (n : ℕ) :
+    ∑ x, |(npowRec n t).coeff x| = (∑ x, |t.coeff x|) ^ n := by
+  induction n with
+  | zero => rw [npowRec, pow_zero]; simp
+  | succ n ih => rw [npowRec, sum_abs_coeff_mul, ih, pow_succ]
+
+end Abs
+
 section Decomposition
 
 variable [CommSemiring F] [Fintype ι]
@@ -305,12 +348,9 @@ instance : IsPreorder (CoordTensor F ι) restrictLE where
 /-- Reading the coordinates of `t` through maps `f p` of the indices of each party gives a
 restriction of `t`. -/
 theorem restrictLE_of_coeff_eq {s t : CoordTensor F ι} (f : ∀ p, Fin (s.dim p) → Fin (t.dim p))
-    (h : ∀ x, s.coeff x = t.coeff fun p => f p (x p)) : s.restrictLE t := by
-  refine ⟨fun p => (1 : Matrix (Fin (t.dim p)) (Fin (t.dim p)) F).submatrix (f p) id,
-    funext fun x => ?_⟩
-  simp only [h, mulVec, dotProduct, kroneckerPi_apply, submatrix_apply, Matrix.one_apply, id_eq,
-    Fintype.prod_boole, ← funext_iff, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
-    Finset.mem_univ, ↓reduceIte]
+    (h : ∀ x, s.coeff x = t.coeff fun p => f p (x p)) : s.restrictLE t :=
+  ⟨fun p => (1 : Matrix (Fin (t.dim p)) (Fin (t.dim p)) F).submatrix (f p) id,
+    (funext h).trans (kroneckerPi_one_submatrix_mulVec f t.coeff).symm⟩
 
 /-- Relabelling the indices of each party by bijections gives an equivalent tensor: if the
 coordinates of `s` are those of `t` read through bijections `e p` of the indices, then `s` and `t`
@@ -361,13 +401,18 @@ private theorem sum_mul_dite_natAdd (t t' : CoordTensor F ι)
         funext fun p => Fin.ext (by simp [Nat.add_sub_cancel' (h p)])⟩, mul_zero]
   · exact fun y => by simp
 
-/-- Restriction is compatible with the direct sum, by the block-diagonal matrices
-`Matrix.fromBlocks (A p) 0 0 (A' p)`. -/
-theorem restrictLE.add {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
-    (h' : s'.restrictLE t') : (s + s').restrictLE (t + t') := by
-  obtain ⟨A, hA⟩ := h
-  obtain ⟨A', hA'⟩ := h'
-  let B (p : ι) := reindex finSumFinEquiv finSumFinEquiv (fromBlocks (A p) 0 0 (A' p))
+/-- The coordinates of a direct sum of images under Kronecker products `kroneckerPi A` and
+`kroneckerPi A'` are the image of those of the direct sum under the Kronecker product of the
+block-diagonal matrices `Matrix.fromBlocks (A p) 0 0 (A' p)`. -/
+theorem coeff_add_eq_kroneckerPi_mulVec {s s' t t' : CoordTensor F ι}
+    {A : ∀ p, Matrix (Fin (s.dim p)) (Fin (t.dim p)) F}
+    {A' : ∀ p, Matrix (Fin (s'.dim p)) (Fin (t'.dim p)) F}
+    (hA : s.coeff = kroneckerPi A *ᵥ t.coeff) (hA' : s'.coeff = kroneckerPi A' *ᵥ t'.coeff) :
+    (s + s').coeff = kroneckerPi (a := fun p => Fin ((s + s').dim p))
+      (b := fun p => Fin ((t + t').dim p)) (fun p =>
+        reindex finSumFinEquiv finSumFinEquiv (fromBlocks (A p) 0 0 (A' p))) *ᵥ (t + t').coeff := by
+  set B : ∀ p, Matrix (Fin (s.dim p + s'.dim p)) (Fin (t.dim p + t'.dim p)) F := fun p =>
+    reindex finSumFinEquiv finSumFinEquiv (fromBlocks (A p) 0 0 (A' p))
   -- The entries of `B p` in the columns of `t` and in the columns of `t'`.
   have hBl (p : ι) (i : Fin (s.dim p + s'.dim p)) (j : Fin (t.dim p)) :
       B p i (Fin.castAdd (t'.dim p) j) = if h : (i : ℕ) < s.dim p then A p ⟨i, h⟩ j else 0 := by
@@ -376,7 +421,7 @@ theorem restrictLE.add {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
       B p i (Fin.natAdd (t.dim p) j) = if h : s.dim p ≤ (i : ℕ) then
         A' p ⟨i - s.dim p, Nat.sub_lt_left_of_lt_add h i.isLt⟩ j else 0 := by
     induction i using Fin.addCases <;> simp [B]
-  refine ⟨B, funext fun x => ?_⟩
+  funext x
   rw [coeff_add, mulVec, dotProduct]
   simp only [coeff_add, mul_add, Finset.sum_add_distrib]
   rw [sum_mul_dite_castAdd t t', sum_mul_dite_natAdd t t']
@@ -395,22 +440,42 @@ theorem restrictLE.add {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
       exact (Finset.sum_eq_zero fun y _ => by
         rw [Finset.prod_eq_zero (Finset.mem_univ p) (dite_eq_right hp.not_ge), zero_mul]).symm
 
-/-- Restriction is compatible with the Kronecker product, by the Kronecker products
-`A p ⊗ₖ A' p` of the matrices, reindexed by `finProdFinEquiv`. -/
-theorem restrictLE.mul {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
-    (h' : s'.restrictLE t') : (s * s').restrictLE (t * t') := by
-  obtain ⟨A, hA⟩ := h
-  obtain ⟨A', hA'⟩ := h'
-  refine ⟨fun p => reindex finProdFinEquiv finProdFinEquiv (A p ⊗ₖ A' p), funext fun x => ?_⟩
+/-- Restriction is compatible with the direct sum, by the block-diagonal matrices
+`Matrix.fromBlocks (A p) 0 0 (A' p)`. -/
+theorem restrictLE.add {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
+    (h' : s'.restrictLE t') : (s + s').restrictLE (t + t') :=
+  let ⟨_, hA⟩ := h
+  let ⟨_, hA'⟩ := h'
+  ⟨_, coeff_add_eq_kroneckerPi_mulVec hA hA'⟩
+
+/-- If `s` is the restriction of `t` by matrices `A p` and `s'` that of `t'` by matrices `A' p`,
+then `s * s'` is the restriction of `t * t'` by the Kronecker products `A p ⊗ₖ A' p`, reindexed by
+`finProdFinEquiv`. -/
+theorem coeff_mul_eq_kroneckerPi_mulVec {s s' t t' : CoordTensor F ι}
+    {A : ∀ p, Matrix (Fin (s.dim p)) (Fin (t.dim p)) F}
+    {A' : ∀ p, Matrix (Fin (s'.dim p)) (Fin (t'.dim p)) F}
+    (hA : s.coeff = kroneckerPi A *ᵥ t.coeff) (hA' : s'.coeff = kroneckerPi A' *ᵥ t'.coeff) :
+    (s * s').coeff =
+      kroneckerPi (fun p => reindex finProdFinEquiv finProdFinEquiv (A p ⊗ₖ A' p)) *ᵥ
+        (t * t').coeff := by
+  funext x
   rw [coeff_mul, hA, hA']
   simp only [mulVec, dotProduct, Finset.sum_mul_sum, ← Fintype.sum_prod_type']
   refine Fintype.sum_equiv ((Equiv.arrowProdEquivProdArrow _ _ _).symm.trans
     (Equiv.piCongrRight fun p => finProdFinEquiv)) _ _ fun y => ?_
-  simp only [kroneckerPi_apply, dim_mul, reindex_apply, Equiv.trans_apply, Equiv.piCongrRight_apply,
+  simp only [kroneckerPi_apply, reindex_apply, Equiv.trans_apply, Equiv.piCongrRight_apply,
     Pi.map_apply, Equiv.arrowProdEquivProdArrow_symm_apply, submatrix_apply,
     finProdFinEquiv_symm_apply, Equiv.symm_apply_apply, kroneckerMap_apply,
     Finset.prod_mul_distrib, coeff_mul, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv]
   ring
+
+/-- Restriction is compatible with the Kronecker product. See `coeff_mul_eq_kroneckerPi_mulVec` for
+the matrices. -/
+theorem restrictLE.mul {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
+    (h' : s'.restrictLE t') : (s * s').restrictLE (t * t') := by
+  obtain ⟨A, hA⟩ := h
+  obtain ⟨A', hA'⟩ := h'
+  exact ⟨_, coeff_mul_eq_kroneckerPi_mulVec hA hA'⟩
 
 /-- The image of the coordinates of `Nat.unaryCast r` under a Kronecker product of matrices
 `B p`: the sum over `i < r` of the products of the entries of the `B p` in the columns `i`. -/
@@ -487,6 +552,12 @@ theorem antisymmRel_restrictLE_zero_add (t : CoordTensor F ι) :
   simp only [coeff_zero, dite_eq_ite, ite_self, zero_add, dim_zero, Nat.zero_le, implies_true,
     dite_true, Nat.sub_zero]
   exact coeff_congr _ fun p => by simp
+
+/-- The natural number `Nat.unaryCast 1` is equivalent to the unit tensor `1`. -/
+theorem antisymmRel_restrictLE_unaryCast_one :
+    AntisymmRel restrictLE (Nat.unaryCast 1 : CoordTensor F ι) 1 := by
+  rw [Nat.unaryCast.eq_2, Nat.unaryCast.eq_1]
+  exact antisymmRel_restrictLE_zero_add 1
 
 /-- The direct sum is associative up to equivalence. -/
 theorem antisymmRel_restrictLE_add_assoc (s t u : CoordTensor F ι) :
@@ -584,12 +655,78 @@ theorem antisymmRel_restrictLE_add_mul (s t u : CoordTensor F ι) :
   · -- Neither block: both sides vanish.
     rw [add_zero, zero_mul]
 
+/-- The direct sum is compatible with the equivalence `AntisymmRel restrictLE`: if `s ≈ t` and
+`s' ≈ t'`, then `s + s' ≈ t + t'`. -/
+theorem antisymmRel_restrictLE_add_congr {s s' t t' : CoordTensor F ι}
+    (h : AntisymmRel restrictLE s t) (h' : AntisymmRel restrictLE s' t') :
+    AntisymmRel restrictLE (s + s') (t + t') :=
+  ⟨h.1.add h'.1, h.2.add h'.2⟩
+
+/-- The Kronecker product is compatible with the equivalence `AntisymmRel restrictLE`: if `s ≈ t`
+and `s' ≈ t'`, then `s * s' ≈ t * t'`. -/
+theorem antisymmRel_restrictLE_mul_congr {s s' t t' : CoordTensor F ι}
+    (h : AntisymmRel restrictLE s t) (h' : AntisymmRel restrictLE s' t') :
+    AntisymmRel restrictLE (s * s') (t * t') :=
+  ⟨h.1.mul h'.1, h.2.mul h'.2⟩
+
 /-- The Kronecker product distributes over the direct sum on the left, up to equivalence. -/
 theorem antisymmRel_restrictLE_mul_add (s t u : CoordTensor F ι) :
     AntisymmRel restrictLE (s * (t + u)) (s * t + s * u) := by
   have hc := antisymmRel_restrictLE_mul_comm (F := F) (ι := ι)
   refine ((hc s (t + u)).trans (antisymmRel_restrictLE_add_mul t u s)).trans
-    ⟨(hc t s).1.add (hc u s).1, (hc t s).2.add (hc u s).2⟩
+    (antisymmRel_restrictLE_add_congr (hc t s) (hc u s))
+
+/-- The unit tensor of a sum is the direct sum of the unit tensors, up to equivalence:
+`Nat.unaryCast (a + b)` and `Nat.unaryCast a + Nat.unaryCast b` are restrictions of each other. -/
+theorem antisymmRel_restrictLE_unaryCast_add (a b : ℕ) :
+    AntisymmRel restrictLE (Nat.unaryCast (a + b) : CoordTensor F ι)
+      (Nat.unaryCast a + Nat.unaryCast b) := by
+  induction b with
+  | zero =>
+    rw [Nat.add_zero, Nat.unaryCast.eq_1]
+    exact ((antisymmRel_restrictLE_add_comm _ _).trans (antisymmRel_restrictLE_zero_add _)).symm
+  | succ b ih =>
+    rw [← Nat.add_assoc, Nat.unaryCast.eq_2, Nat.unaryCast.eq_2]
+    exact (antisymmRel_restrictLE_add_congr ih ⟨restrictLE_refl 1, restrictLE_refl 1⟩).trans
+      (antisymmRel_restrictLE_add_assoc _ _ _)
+
+/-- The unit tensor of a product is the Kronecker product of the unit tensors, up to equivalence:
+`Nat.unaryCast (a * b)` and `Nat.unaryCast a * Nat.unaryCast b` are restrictions of each other. -/
+theorem antisymmRel_restrictLE_unaryCast_mul (a b : ℕ) :
+    AntisymmRel restrictLE (Nat.unaryCast (a * b) : CoordTensor F ι)
+      (Nat.unaryCast a * Nat.unaryCast b) := by
+  induction a with
+  | zero =>
+    rw [Nat.zero_mul, Nat.unaryCast.eq_1]
+    exact (antisymmRel_restrictLE_zero_mul _).symm
+  | succ a ih =>
+    -- `⟨a b + b⟩ ≈ ⟨a⟩ ⟨b⟩ + 1 ⟨b⟩ ≈ (⟨a⟩ + 1) ⟨b⟩`.
+    rw [Nat.succ_mul, Nat.unaryCast.eq_2]
+    exact (antisymmRel_restrictLE_unaryCast_add _ _).trans
+      ((antisymmRel_restrictLE_add_congr ih (antisymmRel_restrictLE_one_mul _).symm).trans
+        (antisymmRel_restrictLE_add_mul _ _ _).symm)
+
+/-- `f` disjoint copies of `t`, the direct sum `(List.replicate f t).sum`, are equivalent to the
+Kronecker product `Nat.unaryCast f * t` of the unit tensor `⟨f⟩` with `t`. -/
+theorem antisymmRel_restrictLE_sum_replicate (f : ℕ) (t : CoordTensor F ι) :
+    AntisymmRel restrictLE (List.replicate f t).sum (Nat.unaryCast f * t) := by
+  induction f with
+  | zero =>
+    rw [List.replicate_zero, List.sum_nil, Nat.unaryCast.eq_1]
+    exact (antisymmRel_restrictLE_zero_mul t).symm
+  | succ f ih =>
+    -- `t + f ⊙ t ≈ ⟨f⟩ t + 1 t ≈ (⟨f⟩ + 1) t`, where `f ⊙ t` is the sum of `f` copies of `t`.
+    rw [List.replicate_succ, List.sum_cons, Nat.unaryCast.eq_2]
+    exact (antisymmRel_restrictLE_add_comm _ _).trans
+      ((antisymmRel_restrictLE_add_congr ih (antisymmRel_restrictLE_one_mul t).symm).trans
+        (antisymmRel_restrictLE_add_mul _ _ _).symm)
+
+/-- If `s` is a restriction of `t`, then `f` disjoint copies of `s` are a restriction of `f`
+disjoint copies of `t`. -/
+theorem restrictLE.sum_replicate {s t : CoordTensor F ι} (h : s.restrictLE t) (f : ℕ) :
+    (List.replicate f s).sum.restrictLE (List.replicate f t).sum :=
+  (antisymmRel_restrictLE_sum_replicate f s).1.trans <|
+    ((restrictLE_refl _).mul h).trans (antisymmRel_restrictLE_sum_replicate f t).2
 
 /-! ### The zero tensor and the unit tensor -/
 
@@ -617,6 +754,19 @@ theorem one_restrictLE_of_isUnit_coeff [Nonempty ι] {t : CoordTensor F ι}
     obtain ⟨p, hp⟩ := Function.ne_iff.1 hy
     rw [kroneckerPi_apply, Finset.prod_eq_zero (Finset.mem_univ p) (by simp [hp]), zero_mul]
   · simp
+
+/-- With at least one party, the zero tensor is a restriction of every tensor: it has no index
+tuple. -/
+@[simp]
+theorem zero_restrictLE [Nonempty ι] (t : CoordTensor F ι) : (0 : CoordTensor F ι).restrictLE t :=
+  restrictLE_of_coeff_eq (fun _ i => absurd i.isLt (by simp)) fun x =>
+    absurd (x (Classical.arbitrary ι)).isLt (by simp)
+
+/-- With at least one party, `s` is a restriction of the direct sum `s + t`. -/
+@[simp]
+theorem restrictLE_self_add [Nonempty ι] (s t : CoordTensor F ι) : s.restrictLE (s + t) :=
+  (antisymmRel_restrictLE_zero_add s).2.trans <|
+    ((zero_restrictLE t).add (restrictLE_refl s)).trans (antisymmRel_restrictLE_add_comm t s).1
 
 end SemiringLaws
 

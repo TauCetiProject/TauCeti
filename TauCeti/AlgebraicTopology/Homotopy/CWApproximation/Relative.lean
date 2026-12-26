@@ -334,14 +334,7 @@ theorem exists_joined_relCWApproximationIncl [T2Space Z] (p : relCWApproximation
     ∃ w, Joined (relCWApproximationIncl f z w) p := by
   have hs := (relCWApproximationRelativeCWComplex f z).surjective_homotopyGroupMap (n := 0)
     (N := Fin 0) (fun m hm ↦ by obtain rfl := Nat.le_zero.1 hm; infer_instance) (by simp) z
-  -- `π₀` is the set of path components.
-  let e := homotopyGroupEquivZerothHomotopyOfIsEmpty (X := relCWApproximation f z) (Fin 0)
-    (relCWApproximationIncl f z z)
-  obtain ⟨c, hc⟩ := hs (e.symm (ZerothHomotopy.mk p))
-  induction c using Quotient.inductionOn with | h γ => ?_
-  have h := congrArg e hc
-  rw [Equiv.apply_symm_apply, homotopyGroupEquivZerothHomotopyOfIsEmpty_map_mk] at h
-  exact ⟨γ 0, Quotient.exact h⟩
+  exact ContinuousMap.exists_joined_of_surjective_homotopyGroupMap _ _ hs p
 
 /-- **A point of `Z` whose image is joined to `f z` is joined to `z` in the relative CW
 approximation**, along the arc attached at the first stage for a path from `f z` to its image. -/

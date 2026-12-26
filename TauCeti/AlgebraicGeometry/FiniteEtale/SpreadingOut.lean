@@ -52,6 +52,9 @@ extends it to an open strictly larger than `W`, a contradiction.
   of `Spec (M⁻¹R)` is the base change of one over some principal localization `Spec R[1/∏ s]`.
 * `TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback_fromSpecStalk`: spreading out a
   finite étale cover from `Spec 𝒪_{X,x}` to an open neighbourhood of `x`.
+* `TauCeti.FiniteEtaleScheme.exists_essImage_pullback_homOfLE_of_fromSpecStalk`: a finite étale
+  cover of `W` whose restriction to the preimage of `W` in `Spec 𝒪_{X,x}` extends to
+  `Spec 𝒪_{X,x}` extends to an open containing `W` and `x`.
 * `TauCeti.FiniteEtaleScheme.essSurj_pullback_ι_of_purityHolds`: on a scheme with Noetherian
   underlying topological space, if purity holds for the local rings at all points outside an open
   `U`, every finite étale cover of `U` extends to `X`.
@@ -252,6 +255,20 @@ theorem exists_pullback_iso_of_isPullback_fromSpecStalk {X : Scheme.{u}} {W : X.
   exact ⟨eqToIso (by rw [hfac]) ≪≫ (pullbackComp _ _).app V' ≪≫ (pullback _).mapIso e₂ ≪≫
     (pullbackComp _ _).symm.app Y₀ ≪≫ eqToIso (by rw [c.w hk]) ≪≫ ε⟩
 
+/-- **Extending a finite étale cover to a neighbourhood of a point.** Let `W` be a retrocompact open
+of a scheme `X` and `x` a point of `X`. If the restriction of a finite étale cover `V` of `W` to the
+preimage of `W` in `Spec 𝒪_{X,x}` extends to a finite étale cover of `Spec 𝒪_{X,x}`, then `V`
+extends to a finite étale cover of an open `W' ⊇ W` containing `x`. -/
+theorem exists_essImage_pullback_homOfLE_of_fromSpecStalk {X : Scheme.{u}} {W : X.Opens}
+    [QuasiCompact W.ι] {x : X} (V : FiniteEtaleScheme W)
+    (hV : (pullback (X.fromSpecStalk x ⁻¹ᵁ W).ι).essImage
+      ((pullback (X.fromSpecStalk x ∣_ W)).obj V)) :
+    ∃ (W' : X.Opens) (hW : W ≤ W'), x ∈ W' ∧ (pullback (X.homOfLE hW)).essImage V := by
+  obtain ⟨Y, ⟨e⟩⟩ := hV
+  obtain ⟨W', hW, hx, V', e', -⟩ := exists_pullback_iso_of_isPullback_fromSpecStalk
+    (isPullback_morphismRestrict (X.fromSpecStalk x) W) V Y e
+  exact ⟨W', hW, hx, V', e'⟩
+
 section Purity
 
 /-- Let `x ∉ W` be a point whose proper generizations all lie in the retrocompact open `W`, and
@@ -260,35 +277,12 @@ finite étale cover of an open `W' ⊇ W` containing `x`. -/
 private lemma exists_extension_of_purityHolds {X : Scheme.{u}} {W : X.Opens}
     [QuasiCompact W.ι] {x : X} (hxW : x ∉ W) (hgen : ∀ y : X, y ∉ W → y ⤳ x → y = x)
     (hx : IsLocalRing.PurityHolds (X.presheaf.stalk x)) (V : FiniteEtaleScheme W) :
-    ∃ (W' : X.Opens) (hW : W ≤ W'), x ∈ W' ∧ ∃ V' : FiniteEtaleScheme W',
-      Nonempty ((pullback (X.homOfLE hW)).obj V' ≅ V) := by
-  -- The preimage of `W` in `Spec 𝒪_{X,x}` is the punctured spectrum.
-  have heq : X.fromSpecStalk x ⁻¹ᵁ W = IsLocalRing.puncturedSpectrum (X.presheaf.stalk x) := by
-    ext p
-    rw [SetLike.mem_coe, SetLike.mem_coe, Scheme.Hom.mem_preimage]
-    refine Iff.trans ?_ (IsLocalRing.mem_puncturedSpectrum_iff _ p).symm
-    constructor
-    · rintro hp rfl
-      exact hxW (by rwa [Scheme.fromSpecStalk_closedPoint] at hp)
-    · intro hp
-      by_contra hpW
-      have hsp : X.fromSpecStalk x p ⤳ x := by
-        have : X.fromSpecStalk x p ∈ Set.range (X.fromSpecStalk x) := ⟨p, rfl⟩
-        rwa [Scheme.range_fromSpecStalk] at this
-      refine hp ((X.fromSpecStalk x).isEmbedding.injective ?_)
-      rw [hgen _ hpW hsp, Scheme.fromSpecStalk_closedPoint]
-  have hsq : IsPullback ((Scheme.isoOfEq _ heq).inv ≫ X.fromSpecStalk x ∣_ W)
-      (IsLocalRing.puncturedSpectrum (X.presheaf.stalk x)).ι W.ι (X.fromSpecStalk x) :=
-    (isPullback_morphismRestrict (X.fromSpecStalk x) W).of_iso (Scheme.isoOfEq _ heq)
-      (Iso.refl _) (Iso.refl _) (Iso.refl _) (by simp)
-      (by rw [Iso.refl_hom, Category.comp_id]; exact (Scheme.isoOfEq_hom_ι _ heq).symm)
-      (by simp) (by simp)
-  -- Purity extends the restriction of `V` to the punctured spectrum, and the extension spreads.
-  obtain ⟨Y, ⟨eY⟩⟩ := ((IsLocalRing.purityHolds_iff_essSurj _).mp hx).mem_essImage
-    ((pullback ((Scheme.isoOfEq _ heq).inv ≫ X.fromSpecStalk x ∣_ W)).obj V)
-  obtain ⟨W', hW, hxW', V', e₁, -⟩ :=
-    exists_pullback_iso_of_isPullback_fromSpecStalk hsq V Y eY
-  exact ⟨W', hW, hxW', V', e₁⟩
+    ∃ (W' : X.Opens) (hW : W ≤ W'), x ∈ W' ∧ (pullback (X.homOfLE hW)).essImage V := by
+  -- The preimage of `W` in `Spec 𝒪_{X,x}` is the punctured spectrum, over which purity applies.
+  have : (pullback (X.fromSpecStalk x ⁻¹ᵁ W).ι).EssSurj := by
+    rw [Scheme.fromSpecStalk_preimage_eq_puncturedSpectrum hxW hgen]
+    exact (IsLocalRing.purityHolds_iff_essSurj _).mp hx
+  exact exists_essImage_pullback_homOfLE_of_fromSpecStalk V (Functor.EssSurj.mem_essImage _ _)
 
 /-- **Extension of finite étale covers across points where purity holds.** Let `U` be an open of
 a scheme `X` whose underlying topological space is Noetherian, such that purity holds for the

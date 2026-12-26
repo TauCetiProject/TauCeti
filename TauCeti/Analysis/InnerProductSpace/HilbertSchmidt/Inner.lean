@@ -251,4 +251,18 @@ theorem hilbertSchmidtInner_adjoint_right (A : W →L[ℝ] V) (B : V →L[ℝ] W
 
 end Adjoint
 
+section SymmetricPart
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- The symmetric part of an endomorphism has at most its squared Hilbert–Schmidt norm. -/
+theorem hilbertSchmidtInner_symmPart_self_le (S : E →L[ℝ] E) :
+    ((2 : ℝ)⁻¹ • (S + adjoint S)).hilbertSchmidtInner
+      ((2 : ℝ)⁻¹ • (S + adjoint S)) ≤ S.hilbertSchmidtInner S := by
+  simpa only [hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm] using
+    pow_le_pow_left₀ (hilbertSchmidtNorm_nonneg _)
+      S.hilbertSchmidtNorm_two_inv_smul_add_adjoint_le_of_finiteDimensional 2
+
+end SymmetricPart
+
 end ContinuousLinearMap

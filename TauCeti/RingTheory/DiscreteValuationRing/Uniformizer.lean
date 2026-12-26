@@ -37,6 +37,9 @@ change-of-uniformizer formula.
   scales the residue coordinate by the residue of the `m`th power of the change unit.
 * `TauCeti.exists_unit_star_coe_eq_of_irreducible`: an involution preserving a discrete
   valuation subring sends a uniformizer to a unit multiple of itself.
+* `Irreducible.exists_algebraMap_eq_of_involutive`: an involution of an extension `A` of `R`, for
+  instance of a fraction ring, that maps `R` into itself sends irreducible elements of `R`, such as
+  uniformizers, to irreducible elements of `R`.
 
 ## References
 
@@ -102,6 +105,25 @@ theorem exists_unit_star_coe_eq_of_irreducible (hO : ∀ ⦃a : K⦄, a ∈ O �
 end Star
 
 end TauCeti
+
+/-- An involution `σ` of an extension `A` of `R`, for instance of a fraction ring of `R`, that maps
+`R` into itself sends irreducible elements of `R` to irreducible elements of `R`, since it
+restricts to an automorphism of `R`. -/
+theorem Irreducible.exists_algebraMap_eq_of_involutive {R A : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [FaithfulSMul R A] {σ : A →+* A}
+    (hσ : ∀ r, σ (algebraMap R A r) ∈ Set.range (algebraMap R A)) (hσ₂ : Function.Involutive σ)
+    {t : R} (ht : Irreducible t) :
+    ∃ t' : R, Irreducible t' ∧ algebraMap R A t' = σ (algebraMap R A t) := by
+  choose f hf using hσ
+  have hinj := FaithfulSMul.algebraMap_injective R A
+  have hff (r : R) : f (f r) = r := hinj (by rw [hf, hf, hσ₂])
+  let φ : R ≃* R :=
+    { toFun := f
+      invFun := f
+      left_inv := hff
+      right_inv := hff
+      map_mul' := fun r s ↦ hinj (by rw [map_mul, hf, hf, hf, map_mul, map_mul]) }
+  exact ⟨f t, ht.map φ, hf t⟩
 
 namespace RingHom
 

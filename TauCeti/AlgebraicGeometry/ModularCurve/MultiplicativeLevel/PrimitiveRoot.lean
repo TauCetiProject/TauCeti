@@ -36,7 +36,7 @@ For `N ≥ 4` it follows that the multiplicative level problem over `B` is repre
 curve `Y₁(N)` over `B`, with a universal marking which carries `ζ` to the universal point `(0, 0)`
 of the Tate normal form (`ModuliProblem.multiplicativeLevelRepresentableBy`,
 `ModuliProblem.comp_multiplicativeLevelRepresentableBy_homEquiv`). So over `B` the curve `Y_μ(N)`
-exists and is isomorphic to `Y₁(N)`.
+exists, is isomorphic to `Y₁(N)`, and is smooth.
 
 ## Main definitions
 
@@ -56,6 +56,8 @@ exists and is isomorphic to `Y₁(N)`.
 * `ModuliProblem.multiplicativeLevelDiamondHom_comp_multiplicativeLevelIsoGammaOne_hom`: the
   isomorphism commutes with the diamond operators, also on each object
   (`multiplicativeLevelDiamondHom_app_multiplicativeLevelIsoGammaOne_hom_app`).
+* `ModuliProblem.smoothOfRelativeDimension_one_multiplicativeLevel_structureMap`: for `N ≥ 4`, any
+  curve `Y_μ(N)` over `B` is smooth of relative dimension one.
 
 ## References
 
@@ -237,6 +239,18 @@ noncomputable def multiplicativeLevelRepresentableBy (h4 : 4 ≤ N) :
     (multiplicativeLevel B N).RepresentableBy (EllObj.yOne B N) :=
   (gammaOneRepresentableBy (hN := hζ.natCast_residueField_ne_zero) h4).ofIso
     (multiplicativeLevelIsoGammaOne hζ).symm
+
+include hζ in
+/-- **`Y_μ(N)` is a smooth curve** over a base with a primitive section of `μ_N`, for `N ≥ 4`: the
+base of any object representing the multiplicative level problem is smooth of relative dimension
+one. -/
+theorem smoothOfRelativeDimension_one_multiplicativeLevel_structureMap (h4 : 4 ≤ N) {Y : EllObj B}
+    (h : (multiplicativeLevel B N).RepresentableBy Y) :
+    SmoothOfRelativeDimension 1 Y.structureMap := by
+  have := EllObj.smoothOfRelativeDimension_one_yOne_structureMap B N
+    hζ.natCast_residueField_ne_zero h4
+  rw [← (h.uniqueUpToIso (multiplicativeLevelRepresentableBy hζ h4)).hom.base_structureMap]
+  exact (MorphismProperty.cancel_left_of_respectsIso (@SmoothOfRelativeDimension 1) _ _).mpr this
 
 /-- The multiplicative level structure classified by an arrow `k` to `Y₁(N)` carries `ζ` to the
 pull-back along `k` of the point `(0, 0)` of the universal Tate normal form. -/

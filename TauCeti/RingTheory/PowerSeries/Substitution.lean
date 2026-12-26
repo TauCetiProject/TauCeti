@@ -12,12 +12,13 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.Trunc
-public import TauCeti.RingTheory.PowerSeries.Jet
+public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 -- Proof-only: lowest homogeneous components of powers.
 import TauCeti.RingTheory.MvPowerSeries.Order
 -- Proof-only: coefficients of `H(a) - H(b)`.
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 -- Proof-only: algebra maps out of `R⟦X⟧` agree with `aeval` on polynomials.
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.Order
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
@@ -141,8 +142,10 @@ of a completed group algebra attached to two topological generators.
   `u⁻¹ = f⁻¹ (a)`.
 * `PowerSeries.subst_map_algebraMap`: mapping the coefficients of `f` to `S` before substituting
   a series over `S` does not change `f (a)`.
-* `PowerSeries.algHom_eq_substAlgHom`: an algebra map `R⟦X⟧ → S⟦X⟧` sending `X` to a
-  substitutable series is a substitution.
+* `PowerSeries.algHom_eq_substAlgHom`: an algebra map from `R⟦X⟧` to power series over `S` sending
+  `X` to a substitutable series is a substitution.
+* `PowerSeries.algHom_subst`: an algebra homomorphism `ψ` between rings of power series satisfies
+  `ψ (f (a)) = f (ψ a)` when both `a` and `ψ a` can be substituted.
 * `PowerSeries.subst_add_of_sq_eq_zero`: `f (a + h) = f (a) + h f' (a)` when `h ^ 2 = 0`, and
   its special case `PowerSeries.subst_X_add_of_sq_eq_zero`, `f (X + h) = f + h f'`.
 * `AlgHom.apply_eq_subst`: over a field, every algebra endomorphism of `K⟦X⟧` is substitution by
@@ -358,6 +361,14 @@ section Algebra
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 
+omit [Algebra R S] in
+/-- Substitution by an admissible series commutes with any coefficient map. -/
+theorem map_subst' (φ : R →+* S) {a : R⟦X⟧}
+    (ha : HasSubst a) (f : R⟦X⟧) :
+    map φ (f.subst a) = (map φ f).subst (map φ a) := by
+  -- PowerSeries.map is MvPowerSeries.map with the variable type specialized to Unit.
+  exact map_subst ha (h := φ) f
+
 /-- A variant of `constantCoeff_subst_of_constantCoeff_zero` using `PowerSeries.constantCoeff`
 instead of `MvPowerSeries.constantCoeff`. -/
 theorem constantCoeff_subst_of_constantCoeff_zero' {a : S⟦X⟧} (ha : constantCoeff a = 0)
@@ -451,24 +462,39 @@ theorem subst_map_algebraMap {a : S⟦X⟧} (ha : HasSubst a) (f : R⟦X⟧) :
     (map (algebraMap R S) f).subst a = f.subst a := by
   rw [map_algebraMap_eq_subst_X, subst_comp_subst_apply HasSubst.X' ha, subst_X ha]
 
-/-- An `R`-algebra map `σ : R⟦X⟧ → S⟦X⟧` such that `σ X` can be substituted is the
-substitution `f ↦ f (σ X)`. No continuity hypothesis is needed. -/
-theorem algHom_eq_substAlgHom {σ : R⟦X⟧ →ₐ[R] S⟦X⟧} (hσ : HasSubst (σ X)) :
+/-- An `R`-algebra map `σ` from `R⟦X⟧` to power series over `S`, in any variables, such that `σ X`
+can be substituted is the substitution `f ↦ f (σ X)`. No continuity hypothesis is needed. -/
+theorem algHom_eq_substAlgHom {τ : Type*} {σ : R⟦X⟧ →ₐ[R] MvPowerSeries τ S} (hσ : HasSubst (σ X)) :
     σ = substAlgHom hσ := by
+  classical
   have hpoly (g : Polynomial R) : σ (g : R⟦X⟧) = substAlgHom hσ (g : R⟦X⟧) := by
     rw [algHom_coe_eq_aeval, algHom_coe_eq_aeval, substAlgHom_X]
-  refine AlgHom.ext fun f ↦ ext fun n ↦ ?_
-  obtain ⟨m, hm⟩ := (hσ.eventually_coeff_pow_eq_zero n).exists_forall_of_atTop
-  have key (g : S⟦X⟧) : coeff n (σ X ^ m * g) = 0 := by
-    rw [coeff_mul]
-    apply Finset.sum_eq_zero
-    intro p hp
-    rw [hm m le_rfl p.1 (by grind [Finset.mem_antidiagonal]), zero_mul]
+  refine AlgHom.ext fun f ↦ MvPowerSeries.ext fun n ↦ ?_
+  -- high powers of `σ X` have no terms at the exponents below `n`
+  obtain ⟨m, key⟩ : ∃ m, ∀ g, MvPowerSeries.coeff n (σ X ^ m * g) = 0 := by
+    obtain ⟨k, hk⟩ := hσ
+    refine ⟨k + n.degree, fun g ↦ ?_⟩
+    rw [MvPowerSeries.coeff_mul]
+    refine Finset.sum_eq_zero fun p hp ↦ ?_
+    rw [MvPowerSeries.coeff_eq_zero_of_constantCoeff_nilpotent hk, zero_mul]
+    exact Nat.add_le_add_left
+      (Finsupp.degree_mono (le_self_add.trans_eq (Finset.mem_antidiagonal.mp hp))) k
   -- The maps agree on the polynomial truncation. The remaining multiple of `X ^ m` has
-  -- zero coefficients through degree `n` after either map is applied.
+  -- zero coefficient at `n` after either map is applied.
   rw [eq_X_pow_mul_shift_add_trunc m f]
   simp only [map_add, map_mul, map_pow, substAlgHom_X, key, zero_add]
   rw [hpoly]
+
+/-- **Algebra homomorphisms commute with substitution**: for an `R`-algebra homomorphism `ψ` between
+rings of power series, in any variables, and a series `a` such that both `a` and `ψ a` can be
+substituted, the image of `f (a)` under `ψ` is `f (ψ a)`. No continuity hypothesis is needed. -/
+theorem algHom_subst {τ υ T : Type*} [CommRing T] [Algebra R T]
+    (ψ : MvPowerSeries τ S →ₐ[R] MvPowerSeries υ T) {a : MvPowerSeries τ S} (ha : HasSubst a)
+    (hψ : HasSubst (ψ a)) (f : R⟦X⟧) :
+    ψ (f.subst a) = f.subst (ψ a) := by
+  have hX : ψ.comp (substAlgHom ha) X = ψ a := by rw [AlgHom.comp_apply, substAlgHom_X]
+  have h := congr($(algHom_eq_substAlgHom (σ := ψ.comp (substAlgHom ha)) (hX ▸ hψ)) f)
+  rwa [AlgHom.comp_apply, coe_substAlgHom, coe_substAlgHom, hX] at h
 
 /-- The first-order Taylor formula: substituting a square-zero perturbation `a + h` of a
 substitutable series `a` gives `f (a + h) = f (a) + h f' (a)`. -/
@@ -562,6 +588,52 @@ theorem jetSubstAlgHom_comp {R : Type*} [CommRing R] (N : ℕ) (a b : R⟦X⟧)
       jetSubstAlgHom N (a.subst b)
         (by simp [constantCoeff_subst_of_constantCoeff_zero' hb, ha]) :=
   AdjoinRoot.algHom_ext (by simp)
+
+section JetBaseChange
+
+open scoped TensorProduct
+
+variable {N M : ℕ}
+
+/-- Substitution by any series vanishing at zero respects truncation to shorter jets. -/
+theorem algHomOfDvd_jetSubstAlgHom (h : N ≤ M) (a : R⟦X⟧) (ha : constantCoeff a = 0)
+    (x : AdjoinRoot (Polynomial.X ^ M : R[X])) :
+    AdjoinRoot.algHomOfDvd R (Polynomial.X ^ M : R[X]) (Polynomial.X ^ N)
+      (pow_dvd_pow Polynomial.X h) (jetSubstAlgHom M a ha x) = jetSubstAlgHom N a ha
+      (AdjoinRoot.algHomOfDvd R _ _ (pow_dvd_pow Polynomial.X h) x) := by
+  obtain ⟨f, rfl⟩ := jet_surjective x
+  rw [jetSubstAlgHom_jet, algHomOfDvd_jet h, algHomOfDvd_jet h, jetSubstAlgHom_jet]
+
+omit [Algebra R S] in
+/-- Changing coefficients carries jet substitution to substitution by the image series. -/
+theorem map_jetSubstAlgHom (φ : R →+* S) (a : R⟦X⟧) (ha : constantCoeff a = 0)
+    (x : AdjoinRoot (Polynomial.X ^ N : R[X])) :
+    AdjoinRoot.map φ (Polynomial.X ^ N : R[X]) (Polynomial.X ^ N : S[X]) (by simp)
+      (jetSubstAlgHom N a ha x) =
+      jetSubstAlgHom N (map φ a) (by rw [constantCoeff_map, ha, map_zero])
+      (AdjoinRoot.map φ _ _ (by simp) x) := by
+  obtain ⟨f, rfl⟩ := jet_surjective x
+  rw [jetSubstAlgHom_jet, map_jet, map_jet, jetSubstAlgHom_jet]
+  rw [map_subst' φ (.of_constantCoeff_zero' ha)]
+
+/-- Extending scalars on jets intertwines substitution by the original and mapped series. -/
+theorem jetSubstAlgHom_tensorXPowAlgEquiv (a : R⟦X⟧) (ha : constantCoeff a = 0)
+    (x : AdjoinRoot (Polynomial.X ^ N : R[X]) ⊗[R] S) :
+    jetSubstAlgHom N (map (algebraMap R S) a) (by rw [constantCoeff_map, ha, map_zero])
+        (AdjoinRoot.tensorXPowAlgEquiv R S N x) =
+      AdjoinRoot.tensorXPowAlgEquiv R S N
+        (Algebra.TensorProduct.map (jetSubstAlgHom N a ha) (AlgHom.id R S) x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul x y =>
+    obtain ⟨f, rfl⟩ := jet_surjective x
+    have hm : HasSubst (map (algebraMap R S) a) :=
+      .of_constantCoeff_zero' (by rw [constantCoeff_map, ha, map_zero])
+    simp only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, jetSubstAlgHom_jet,
+      tensorXPowAlgEquiv_jet_tmul, subst_mul hm, subst_C]
+    rw [map_subst' (algebraMap R S) (.of_constantCoeff_zero' ha), PowerSeries.C_apply]
+  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
+
+end JetBaseChange
 
 /-- Substitution into a multivariate series respects congruence modulo `X ^ n` of the substituted
 families: if `a s ≡ b s` modulo `X ^ n` for every `s`, then `G (a) ≡ G (b)` modulo `X ^ n`. -/

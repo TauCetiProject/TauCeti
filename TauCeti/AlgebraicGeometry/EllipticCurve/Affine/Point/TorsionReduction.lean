@@ -96,6 +96,8 @@ Unless indicated otherwise, the results are in `WeierstrassCurve.Affine.Point`.
   a point that reduces to the point at infinity is zero.
 * `injOn_reductionHom_torsion`: at good reduction, if every prime `p` satisfies
   `p ∉ u ^ (p - 1)`, reduction is injective on the torsion subgroup of `W(F)`.
+* `injOn_reductionHom_primaryComponent`: at good reduction, if a prime `p` satisfies
+  `p ∉ u ^ (p - 1)`, reduction is injective on the `p`-primary torsion of `W(F)`.
 * `card_torsion_dvd_card_reduction`: under the same hypotheses, the order of the torsion subgroup
   of `W(F)` divides the number of points of the reduced curve.
 * `eq_zero_of_nonsingularReductionHom_eq_zero_of_nsmul_eq_zero`: at bad reduction, a point of
@@ -265,6 +267,20 @@ theorem injOn_reductionHom_torsion
   refine eq_zero_of_reductionHom_eq_zero_of_nsmul_eq_zero_of_forall_prime_dvd u
     (Nat.mul_ne_zero hm.ne' hk.ne') (fun p hp _ ↦ hu p hp) (by rw [map_sub, hPQ, sub_self]) ?_
   rw [nsmul_sub, mul_nsmul, hmP, nsmul_zero, mul_comm m k, mul_nsmul, hkQ, nsmul_zero, sub_zero]
+
+/-- **At good reduction, reduction is injective on the `p`-primary torsion when the ramification
+of `p` is small** (Silverman AEC VII.3.1 and IV.6.1): if a prime `p` satisfies `p ∉ u ^ (p - 1)`,
+then reduction of points is injective on the points of `W(F)` of `p`-power order. -/
+theorem injOn_reductionHom_primaryComponent {p : ℕ} (hp : p.Prime)
+    (hpu : (p : A) ∉ u.asIdeal ^ (p - 1)) :
+    Set.InjOn (reductionHom (u.valuation F) (W := W))
+      (AddCommGroup.primaryComponent W.Point p) := by
+  intro P hP Q hQ hPQ
+  obtain ⟨n, hn⟩ := AddCommGroup.mem_primaryComponent.mp (sub_mem hP hQ)
+  rw [← sub_eq_zero]
+  refine eq_zero_of_reductionHom_eq_zero_of_nsmul_eq_zero_of_forall_prime_dvd u
+    (pow_ne_zero n hp.ne_zero) (fun ℓ hℓ hℓp ↦ ?_) (by rw [map_sub, hPQ, sub_self]) hn
+  rwa [Nat.prime_eq_prime_of_dvd_pow hℓ hp hℓp]
 
 omit [DecidableEq (ResidueField (u.valuation F).valuationSubring)] in
 /-- **At good reduction, the torsion divides the reduced point count when ramification is small
