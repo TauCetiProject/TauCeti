@@ -8,6 +8,7 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Assembly
 public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.Map
+public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Truncation
 -- A polygonal path is indexed by the supports. The wall fields compute here so that
 -- restriction along the surviving indices has exactly the mapped support family.
 import all TauCeti.Geometry.ScatteringDiagram.DirectedWall.Map
@@ -63,6 +64,30 @@ def map : DirectedDiagram (d := d) h H' ι where
 /-- The mapped diagram carries the mapped wall at each original index. -/
 @[simp]
 theorem map_wall (j : ι) : (D.map f hf).wall j = (D.wall j).map f hf := (rfl)
+
+/-- Changing coefficients preserves the property that all walls are full affine hyperplanes. -/
+theorem fullHyperplanes_map
+    (hfull : ∀ j, ∃ t, (D.wall j).support = {x | h.realCharacter (D.wall j).normal x = t}) :
+    ∀ j, ∃ t, ((D.map f hf).wall j).support =
+      {x | h.realCharacter ((D.map f hf).wall j).normal x = t} := by
+  intro j
+  simpa only [map_wall, DirectedWall.map_support, DirectedWall.map_normal] using hfull j
+
+/-- Truncate the coefficients of a directed diagram by the degree ideal at order `k`. -/
+def truncate (k : ℕ) : DirectedDiagram (d := d) h (H.truncated d k) ι :=
+  D.map (GradedLieHom.truncation d ℒ k) fun _ _ _ hx => by
+    simpa only [GradedLieHom.truncation_apply] using H.mkQ_mem_truncated_wall d k hx
+
+/-- Truncating a diagram applies the canonical degree quotient to its coefficients. -/
+theorem truncate_def (k : ℕ) :
+    D.truncate k = D.map (GradedLieHom.truncation d ℒ k) (fun _ _ _ hx => by
+      simpa only [GradedLieHom.truncation_apply] using H.mkQ_mem_truncated_wall d k hx) := (rfl)
+
+/-- At each index the truncated diagram carries the image of the corresponding wall. -/
+@[simp]
+theorem truncate_wall (k : ℕ) (j : ι) :
+    (D.truncate k).wall j = (D.wall j).map (GradedLieHom.truncation d ℒ k) (fun _ _ _ hx => by
+      simpa only [GradedLieHom.truncation_apply] using H.mkQ_mem_truncated_wall d k hx) := (rfl)
 
 /-- The identity on coefficients fixes every indexed diagram. -/
 @[simp]

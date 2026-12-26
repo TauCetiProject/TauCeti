@@ -116,6 +116,33 @@ def ofFinite [Finite ι] (wall : ι → DirectedWall (d := d) h H) :
 theorem ofFinite_wall [Finite ι] (wall : ι → DirectedWall (d := d) h H) (j : ι) :
     (ofFinite wall).wall j = wall j := (rfl)
 
+/-- Reindex a directed diagram along an equivalence of wall indices. -/
+def reindex {κ : Type*} (e : κ ≃ ι) :
+    DirectedDiagram (d := d) h H κ where
+  wall j := D.wall (e j)
+  finite_active k := (D.finite_active k).preimage e.injective.injOn
+
+/-- The new index selects its wall through the index equivalence. -/
+@[simp]
+theorem reindex_wall {κ : Type*} (e : κ ≃ ι) (j : κ) :
+    (D.reindex e).wall j = D.wall (e j) := (rfl)
+
+/-- Reindexing along the identity preserves the diagram. -/
+@[simp]
+theorem reindex_refl :
+    D.reindex (Equiv.refl ι) = D := by
+  apply DirectedDiagram.ext
+  funext j
+  simp
+
+/-- Two reindexings are the reindexing along the composite equivalence. -/
+@[simp]
+theorem reindex_reindex {κ μ : Type*}
+    (e : κ ≃ ι) (f : μ ≃ κ) : (D.reindex e).reindex f = D.reindex (f.trans e) := by
+  apply DirectedDiagram.ext
+  funext j
+  simp
+
 /-- The disjoint union of two directed diagrams. -/
 def sum {κ : Type*} (D : DirectedDiagram (d := d) h H ι)
     (E : DirectedDiagram (d := d) h H κ) : DirectedDiagram (d := d) h H (ι ⊕ κ) where
