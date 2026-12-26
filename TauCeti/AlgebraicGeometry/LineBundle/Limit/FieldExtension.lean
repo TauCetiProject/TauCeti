@@ -31,6 +31,8 @@ from some `X_F`.
 
 * `TauCeti.AlgebraicGeometry.exists_pullback_fiberTowerMap_eq`: for an algebraic extension `K / k`,
   every line-bundle class on `X_K` is pulled back from a finite subextension.
+* `TauCeti.AlgebraicGeometry.exists_finiteSubextension_pullback_eq_pullback`: two classes on
+  `X` agreeing on `X_K` already agree on some `X_F`.
 
 ## References
 
@@ -56,6 +58,63 @@ section Limit
 
 variable {K : Type u} [Field K] [Algebra k K]
 
+-- The stages are base changes of the fibre over `g`, with affine transition maps.
+local instance (i : (FiniteSubextension k K)ᵒᵖ) :
+    IsAffine ((finiteSubextensionSpecOverDiagram k K g).obj i).left :=
+  inferInstanceAs (IsAffine (Spec _))
+
+local instance [QuasiCompact (pullback.fst g f)] (i : (FiniteSubextension k K)ᵒᵖ) :
+    CompactSpace (((finiteSubextensionSpecOverDiagram k K g) ⋙ Over.pullback f ⋙
+      Over.forget X).obj i) := by
+  have : QuasiCompact (pullback.fst ((finiteSubextensionSpecOverDiagram k K g).obj i).hom f) := by
+    rw [finiteSubextensionSpecOverDiagram_obj_hom]
+    exact MorphismProperty.pullback_fst_comp (P := @QuasiCompact) f g _ ‹_›
+  exact QuasiCompact.compactSpace_of_compactSpace
+    (pullback.fst ((finiteSubextensionSpecOverDiagram k K g).obj i).hom f)
+
+local instance [QuasiSeparated (pullback.fst g f)] (i : (FiniteSubextension k K)ᵒᵖ) :
+    QuasiSeparatedSpace (((finiteSubextensionSpecOverDiagram k K g) ⋙ Over.pullback f ⋙
+      Over.forget X).obj i) := by
+  have : QuasiSeparated (pullback.fst ((finiteSubextensionSpecOverDiagram k K g).obj i).hom f) := by
+    rw [finiteSubextensionSpecOverDiagram_obj_hom]
+    exact MorphismProperty.pullback_fst_comp (P := @QuasiSeparated) f g _ ‹_›
+  exact quasiSeparatedSpace_of_quasiSeparated
+    (pullback.fst ((finiteSubextensionSpecOverDiagram k K g).obj i).hom f)
+
+local instance {i j : (FiniteSubextension k K)ᵒᵖ} (t : i ⟶ j) :
+    IsAffineHom (((finiteSubextensionSpecOverDiagram k K g) ⋙ Over.pullback f ⋙
+      Over.forget X).map t) :=
+  MorphismProperty.of_isPullback
+    (Over.isPullback_pullback_map_left f ((finiteSubextensionSpecOverDiagram k K g).map t)).flip
+    (isAffineHom_of_isAffine _)
+
+/-- Two line-bundle classes on `X` whose pullbacks agree over an algebraic extension of a
+field-valued point already agree over a finite subextension, provided the fibre over the point
+is quasi-compact and quasi-separated. -/
+theorem exists_finiteSubextension_pullback_eq_pullback [Algebra.IsAlgebraic k K]
+    [QuasiCompact (pullback.fst g f)] [QuasiSeparated (pullback.fst g f)]
+    {a b : LineBundleClass X}
+    (hab : LineBundleClass.pullback (pullback.snd (Spec.algebraMap k K ≫ g) f) a =
+      LineBundleClass.pullback (pullback.snd (Spec.algebraMap k K ≫ g) f) b) :
+    ∃ (F : IntermediateField k K) (_ : FiniteDimensional k F),
+      LineBundleClass.pullback (pullback.snd (Spec.algebraMap k F ≫ g) f) a =
+        LineBundleClass.pullback (pullback.snd (Spec.algebraMap k F ≫ g) f) b := by
+  let i := op (⟨⊥, inferInstance⟩ : FiniteSubextension k K)
+  have : IsConnected (FiniteSubextension k K)ᵒᵖ := IsCofiltered.isConnected _
+  let hX := isLimitOfPreserves (Over.pullback f ⋙ Over.forget X)
+    (isLimitFiniteSubextensionSpecOverCone k K g)
+  let π := ((Over.pullback f).obj ((finiteSubextensionSpecOverDiagram k K g).obj i)).hom
+  obtain ⟨⟨F⟩, _, ht⟩ := hX.exists_lineBundleClass_pullback_eq_pullback
+    (i := i) (a := LineBundleClass.pullback π a) (b := LineBundleClass.pullback π b)
+    (by
+      -- The cone point is definitionally the base change to K.
+      simpa only [π, Functor.mapCone_π_app, Functor.comp_map, Over.forget_map,
+        LineBundleClass.pullback_comp, Over.w] using! hab)
+  let e := finiteSubextensionSpecOverDiagramObjIso k K g F
+  refine ⟨F.val, F.property, ?_⟩
+  simpa only [π, Functor.comp_map, Over.forget_map, LineBundleClass.pullback_comp, Over.w]
+    using! congrArg (LineBundleClass.pullback ((Over.pullback f).map e.inv).left) ht
+
 /-- **Line-bundle classes on `X_K` descend to a finite subextension.** Let `f : X ⟶ S` have
 quasi-compact and quasi-separated fibre over `g : Spec k ⟶ S`, and let `K / k` be algebraic. Then
 every line-bundle class on `X_K = Spec K ×_S X` is pulled back from `X_F` for some finite
@@ -68,28 +127,10 @@ theorem exists_pullback_fiberTowerMap_eq [Algebra.IsAlgebraic k K]
       (c : LineBundleClass (pullback (Spec.algebraMap k F ≫ g) f)),
       LineBundleClass.pullback (fiberTowerMap f g F K) c = b := by
   let I := (FiniteSubextension k K)ᵒᵖ
-  let D := finiteSubextensionSpecOverDiagram k K g
   -- Base change along `f` preserves the limit, since `I` is connected.
   have : IsConnected I := IsCofiltered.isConnected I
   let hX := isLimitOfPreserves (Over.pullback f ⋙ Over.forget X)
     (isLimitFiniteSubextensionSpecOverCone k K g)
-  -- The stages are quasi-compact and quasi-separated, being base changes of the fibre over `g`,
-  -- with affine transition morphisms.
-  have (i : I) : QuasiCompact (pullback.fst (D.obj i).hom f) := by
-    rw [finiteSubextensionSpecOverDiagram_obj_hom]
-    exact MorphismProperty.pullback_fst_comp (P := @QuasiCompact) f g _ ‹_›
-  have (i : I) : QuasiSeparated (pullback.fst (D.obj i).hom f) := by
-    rw [finiteSubextensionSpecOverDiagram_obj_hom]
-    exact MorphismProperty.pullback_fst_comp (P := @QuasiSeparated) f g _ ‹_›
-  -- `D` is built with `Over.lift`, so the scheme underlying each stage is a spectrum by definition.
-  have (i : I) : IsAffine (D.obj i).left := inferInstanceAs (IsAffine (Spec _))
-  have (i : I) : CompactSpace ((D ⋙ Over.pullback f ⋙ Over.forget X).obj i) :=
-    QuasiCompact.compactSpace_of_compactSpace (pullback.fst (D.obj i).hom f)
-  have (i : I) : QuasiSeparatedSpace ((D ⋙ Over.pullback f ⋙ Over.forget X).obj i) :=
-    quasiSeparatedSpace_of_quasiSeparated (pullback.fst (D.obj i).hom f)
-  have {i j : I} (t : i ⟶ j) : IsAffineHom ((D ⋙ Over.pullback f ⋙ Over.forget X).map t) :=
-    MorphismProperty.of_isPullback (Over.isPullback_pullback_map_left f (D.map t)).flip
-      (isAffineHom_of_isAffine (D.map t).left)
   -- Descend the class to a stage `i` and transport it to the fibre `X_F` over `F = i`.
   obtain ⟨⟨F⟩, c, hc⟩ := hX.exists_lineBundleClass_pullback_eq (op ⟨⊥, inferInstance⟩) b
   let e := finiteSubextensionSpecOverDiagramObjIso k K g F
