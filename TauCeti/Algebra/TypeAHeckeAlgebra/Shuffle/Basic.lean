@@ -1030,6 +1030,7 @@ theorem shuffleRep_zero_rest_eq_indexCharacter {R U : Type*} [CommRing R]
   apply LinearMap.ext
   intro f
   funext S
+  rw [LinearMap.smul_apply, LinearMap.id_apply, Pi.smul_apply]
   exact shuffleRep_T_apply_of_mem_of_mem ρ (i := i) (S := S) (by simp) (by simp) f
 
 end Rep

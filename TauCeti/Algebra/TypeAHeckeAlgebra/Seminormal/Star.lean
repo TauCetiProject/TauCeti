@@ -32,16 +32,21 @@ theorem star_seminormalPathIdempotent
     (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
     star (seminormalPathIdempotent hn t) = seminormalPathIdempotent hn t := by
   let F := (starRingEnd K).eqLocusField (RingHom.id K)
+  have hqF : (q : K) ∈ F := by
+    simpa only [F, RingHom.mem_eqLocusField, starRingEnd_apply, RingHom.id_apply]
+      using hq.out.star_eq
   let r : Fˣ :=
-    Units.mk0 ⟨q, RingHom.mem_eqLocusField.mpr hq.out⟩ (fun h => q.ne_zero (congrArg Subtype.val h))
+    Units.mk0 ⟨q, hqF⟩ (fun h => q.ne_zero (congrArg Subtype.val h))
   have h : algebraMap F K r = q := by
     rw [Subfield.algebraMap_ofSubfield, Subfield.subtype_apply, Units.val_mk0]
   have hr : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((r : F) ^ 2) d ≠ 0 := by
     intro d hd hdn
     apply (map_ne_zero (algebraMap F K)).mp
     simpa only [map_additiveContent, map_pow, h] using hn d hd hdn
-  rw [← map_seminormalPathIdempotent h hr hn,
-    star_map_eq_map_reverse h (fun a => RingHom.mem_eqLocusField.mp a.prop),
+  have hstar (a : F) : IsSelfAdjoint (algebraMap F K a) := by
+    rw [Subfield.algebraMap_ofSubfield, Subfield.subtype_apply, isSelfAdjoint_iff]
+    simpa only [F, RingHom.mem_eqLocusField, starRingEnd_apply, RingHom.id_apply] using a.prop
+  rw [← map_seminormalPathIdempotent h hr hn, star_map_eq_map_reverse h hstar,
     reverse_seminormalPathIdempotent]
 
 /-- The involution fixes each central Young idempotent for a self-adjoint parameter. -/
