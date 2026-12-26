@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
+import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.Probability.BrownianMotion.Integral.Energy.Localization
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
@@ -65,17 +66,10 @@ private theorem eNorm_sq_le_add_mul_lintegral {z j β : ℝ≥0 → ℝ}
     rw [hc, ENNReal.coe_mul, mul_assoc, ENNReal.ofNNReal_toNNReal]
     gcongr
   have hcs : (∫⁻ s, ‖j s‖ₑ ∂timeMeasure t) ^ 2 ≤ (∫⁻ s, ‖j s‖ₑ ^ 2 ∂timeMeasure t) * T := by
-    have h := rpow_lintegral_le_measure_univ_rpow_mul (μ := timeMeasure t) (u := fun s ↦ ‖j s‖ₑ)
-      one_le_two
-    norm_num at h
     rw [mul_comm]
-    exact le_trans (by exact_mod_cast h) (by gcongr)
+    exact (sq_lintegral_timeMeasure_le t _).trans (by gcongr)
   calc ‖z t‖ₑ ^ 2 ≤ (‖j t‖ₑ + c * ∫⁻ s, ‖j s‖ₑ ∂timeMeasure t) ^ 2 := by gcongr
-    _ ≤ 2 * (‖j t‖ₑ ^ 2 + (c * ∫⁻ s, ‖j s‖ₑ ∂timeMeasure t) ^ 2) := by
-        have := ENNReal.rpow_add_le_mul_rpow_add_rpow ‖j t‖ₑ
-          (c * ∫⁻ s, ‖j s‖ₑ ∂timeMeasure t) one_le_two
-        norm_num at this
-        exact_mod_cast this
+    _ ≤ 2 * (‖j t‖ₑ ^ 2 + (c * ∫⁻ s, ‖j s‖ₑ ∂timeMeasure t) ^ 2) := ENNReal.add_sq_le _ _
     _ ≤ 2 * (‖j t‖ₑ ^ 2 + c ^ 2 * ((∫⁻ s, ‖j s‖ₑ ^ 2 ∂timeMeasure t) * T)) := by
         rw [mul_pow]
         gcongr
