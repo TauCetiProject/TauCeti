@@ -92,10 +92,8 @@ variable [IsPretransitive G X] [LocallyCompactSpace Y] [T2Space Y]
 exactly when the stabilizer of the first point has closed orbit at the second. -/
 theorem isProperMap_ofQuotientStabilizer_prod_iff (x : X) (y : Y) :
     IsProperMap (ofQuotientStabilizer G (x, y)) ↔ IsClosed (orbit (stabilizer G x) y) := by
-  rw [← isClosed_orbit_prod_iff x y (isOpenQuotientMap_smul_of_sigmaCompact G x)]
-  have he : range (ofQuotientStabilizer G (x, y)) = orbit G (x, y) := by
-    rw [range_eq_orbit (ofQuotientStabilizer_smul G (x, y)), ofQuotientStabilizer_mk, one_smul]
-  rw [← he]
+  rw [← isClosed_orbit_prod_iff x y (isOpenQuotientMap_smul_of_sigmaCompact G x),
+    ← range_ofQuotientStabilizer G (x, y)]
   refine ⟨fun h ↦ h.isClosed_range, fun h ↦ ?_⟩
   have emb := isEmbedding_of_isLocallyClosed_range (injective_ofQuotientStabilizer G (x, y))
     (ofQuotientStabilizer_smul G (x, y)) h.isLocallyClosed

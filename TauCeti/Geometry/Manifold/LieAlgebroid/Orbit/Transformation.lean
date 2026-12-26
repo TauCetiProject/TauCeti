@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Basic
-public import TauCeti.Geometry.Manifold.GroupAction.HomogeneousOrbit
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Orbit
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Transformation
 public import TauCeti.Topology.Algebra.Group.Connected
@@ -36,8 +34,10 @@ under `ℤ/2` is `{x, -x}`.
   orbit `G • x`.
 * `TauCeti.LieAlgebroid.orbit_ofMulAction_of_totallyDisconnectedSpace`: if `G` is totally
   disconnected, it is `{x}`.
-* `TauCeti.LieAlgebroid.isImmersion_ofQuotientStabilizer_ofMulAction`: the map `[g] ↦ g • x` is an
-  injective immersion of `G⁰ ⧸ G⁰_x` onto the orbit of `x`.
+* `TauCeti.LieAlgebroid.range_ofQuotientStabilizer_ofMulAction`: the orbit of `x` is the range of
+  the map `[g] ↦ g • x` on `G⁰ ⧸ G⁰_x`. On a Hausdorff manifold without boundary, and for the Lie
+  group structure on `G⁰` given by embedded-Lie-subgroup data, this map is an injective immersion
+  (`TauCeti.isImmersion_ofQuotientStabilizer`, `MulAction.injective_ofQuotientStabilizer`).
 
 ## References
 
@@ -97,13 +97,10 @@ theorem orbitRel_ofMulAction : (ofMulAction J G I M).orbitRel =
   · -- The anchor of `a` at `y` is the fundamental field of `-a y`, and `a` is smooth as a map into
     -- the Lie algebra.
     let ξ : M → GroupLieAlgebra J G := fun y ↦ a y
-    let L : TrivialModel ℝ (GroupLieAlgebra J G) →L[ℝ] EG :=
-      LinearMap.toContinuousLinearMap (TrivialModel.equiv ℝ (GroupLieAlgebra J G)).symm.toLinearMap
-    have hL (v : GroupLieAlgebra J G) : L (TrivialModel.equiv ℝ (GroupLieAlgebra J G) v) = v :=
-      (TrivialModel.equiv ℝ (GroupLieAlgebra J G)).symm_apply_apply v
+    -- `GroupLieAlgebra J G` is the model space `EG` by definition, so `a` is a section with the
+    -- normed fibre `EG`.
     have hξ : ContMDiff (M' := EG) I 𝓘(ℝ, EG) ∞ (fun y ↦ -ξ y) :=
-      ((L.contMDiff.comp (TrivialModel.contMDiff_mk_iff.1 a.contMDiff).2).congr
-        fun y ↦ (hL (ξ y)).symm).neg
+      (ContMDiffSection.contMDiff_coe_model (F := EG) a).neg
     have hfield : ⇑((ofMulAction J G I M).anchorField a) =
         fun y ↦ fundamentalVectorField I (-ξ y) y := by
       ext y
@@ -142,30 +139,21 @@ theorem orbit_ofMulAction (x : M) : (ofMulAction J G I M).orbit x =
   ext y
   rw [mem_orbit_iff, orbitRel_ofMulAction, Setoid.comm', MulAction.orbitRel_apply]
 
-/-- **The orbits of a transformation Lie algebroid are homogeneous spaces.** For a smooth action of
-`G` on a Hausdorff manifold without boundary, `[g] ↦ g • x` is an injective immersion of the
-homogeneous space `G⁰ ⧸ G⁰_x` of the identity component onto the orbit of `x` under the
-transformation algebroid. -/
-theorem isImmersion_ofQuotientStabilizer_ofMulAction [I.Boundaryless]
-    [T2Space M] {E₀ : Type*} [NormedAddCommGroup E₀] [NormedSpace ℝ E₀] [FiniteDimensional ℝ E₀]
-    (d : Lie.EmbeddedLieSubgroupData J (Subgroup.connectedComponentOfOne G) E₀) {x : M}
-    (hx : IsClosed (MulAction.stabilizer (Subgroup.connectedComponentOfOne G) x :
-      Set (Subgroup.connectedComponentOfOne G))) :
-    letI := d.chartedSpace
-    letI := d.lieGroup
-    letI := Subgroup.quotientChartedSpaceOfIsClosed 𝓘(ℝ, E₀) hx
-    IsImmersion 𝓘(ℝ, Subgroup.QuotientModelSpace 𝓘(ℝ, E₀)
-        (MulAction.stabilizer (Subgroup.connectedComponentOfOne G) x)) I ∞
-        (MulAction.ofQuotientStabilizer (Subgroup.connectedComponentOfOne G) x) ∧
-      Injective (MulAction.ofQuotientStabilizer (Subgroup.connectedComponentOfOne G) x) ∧
-      range (MulAction.ofQuotientStabilizer (Subgroup.connectedComponentOfOne G) x) =
-        (ofMulAction J G I M).orbit x := by
-  let _ := d.chartedSpace
-  let _ := d.lieGroup
-  have := d.contMDiffSMul (I'' := I) (M := M)
-  refine ⟨isImmersion_ofQuotientStabilizer hx, MulAction.injective_ofQuotientStabilizer _ x, ?_⟩
-  rw [orbit_ofMulAction, range_eq_orbit (MulAction.ofQuotientStabilizer_smul _ x),
-    MulAction.ofQuotientStabilizer_mk, one_smul]
+/-- **The orbits of a transformation Lie algebroid are homogeneous spaces.** The orbit of `x` under
+the transformation algebroid is the range of the map `[g] ↦ g • x` on the homogeneous space
+`G⁰ ⧸ G⁰_x` of the identity component.
+
+This map is injective (`MulAction.injective_ofQuotientStabilizer`). Let `M` be Hausdorff with a
+boundaryless model. Give `G⁰` the Lie group structure of embedded-Lie-subgroup data
+`d : Lie.EmbeddedLieSubgroupData J G⁰ E₀`, which exists by
+`TauCeti.Lie.nonempty_embeddedLieSubgroupData_lieSubalgebraOfSubgroup_of_isClosed`, and give
+`G⁰ ⧸ G⁰_x` the charts of `Subgroup.quotientChartedSpaceOfIsClosed` for the stabilizer, which is
+closed by `TauCeti.isClosed_stabilizer`. Then the map is an immersion
+(`TauCeti.isImmersion_ofQuotientStabilizer`). -/
+theorem range_ofQuotientStabilizer_ofMulAction (x : M) :
+    range (MulAction.ofQuotientStabilizer (Subgroup.connectedComponentOfOne G) x) =
+      (ofMulAction J G I M).orbit x := by
+  rw [orbit_ofMulAction, range_ofQuotientStabilizer]
 
 omit [IsTopologicalGroup G] in
 /-- For a connected Lie group, the orbits of the transformation algebroid are the orbits of the
