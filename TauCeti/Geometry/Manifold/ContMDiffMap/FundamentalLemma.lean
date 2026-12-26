@@ -9,9 +9,10 @@ public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
+import TauCeti.Analysis.Distribution.TestFunction.Integral
 
 /-!
-# The fundamental lemma against complex-valued smooth test functions
+# The fundamental lemma against smooth test functions
 
 A continuous complex-valued function `h` on a σ-compact Hausdorff manifold modelled on a
 finite-dimensional real normed space is determined by its integrals `∫ g h dμ` against the
@@ -28,6 +29,8 @@ by continuity (`MeasureTheory.Measure.eqOn_open_of_ae_eq`).
 * `TauCeti.apply_eq_zero_of_forall_integral_contMDiffMap_mul_eq_zero`: the fundamental lemma on
   an open set.
 * `TauCeti.eq_of_forall_integral_contMDiffMap_mul_eq`: the fundamental lemma.
+* `TauCeti.eq_zero_of_forall_integral_contMDiffMap_mul_eq_zero`: the real-valued case on
+  a vector space, for a measure defined on a σ-algebra containing the Borel sets.
 -/
 
 public section
@@ -74,5 +77,20 @@ theorem eq_of_forall_integral_contMDiffMap_mul_eq {h₁ h₂ : M → ℂ} (hh₁
     (g.contMDiff.continuous.mul hh).integrable_of_hasCompactSupport hg.mul_right
   simp only [Pi.sub_apply, mul_sub]
   rw [integral_sub (hint h₁ hh₁) (hint h₂ hh₂), H g hg, sub_self]
+
+/-- A continuous real function on a finite-dimensional real normed space vanishes if it
+pairs to zero with every compactly supported smooth function against a measure finite on
+compact sets and positive on nonempty open sets. -/
+theorem eq_zero_of_forall_integral_contMDiffMap_mul_eq_zero {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [OpensMeasurableSpace E]
+    {ν : Measure E} [IsFiniteMeasureOnCompacts ν] [ν.IsOpenPosMeasure]
+    {f : E → ℝ} (hf : Continuous f)
+    (h : ∀ χ : C^∞⟮𝓘(ℝ, E), E; ℝ⟯, HasCompactSupport χ → (∫ x, χ x * f x ∂ν) = 0) :
+    f = 0 := by
+  have hz := isOpen_univ.eqOn_zero_of_integral_contDiff_smul_eq_zero (μ := ν)
+    hf.continuousOn fun χ hχ hc _ ↦ by
+      simpa only [smul_eq_mul, ContMDiffMap.coeFn_mk] using h ⟨χ, hχ.contMDiff⟩ hc
+  exact funext fun x ↦ hz (Set.mem_univ x)
 
 end TauCeti

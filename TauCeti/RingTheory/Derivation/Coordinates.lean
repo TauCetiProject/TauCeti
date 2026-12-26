@@ -82,6 +82,12 @@ section Semiring
 
 variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] {ι : Type*} [Fintype ι]
 
+/-- Commuting derivations give equal mixed derivatives at every argument. -/
+theorem _root_.Commute.derivation_apply {D F : Derivation R A A}
+    (h : Commute (D : Module.End R A) (F : Module.End R A)) (x : A) :
+    D (F x) = F (D x) := by
+  simpa only [mul_apply_eq_comp, Derivation.coeFn_coe] using LinearMap.congr_fun h.eq x
+
 /-- The monomial `∂^α = ∏ᵢ ∂ᵢ ^ αᵢ` in pairwise commuting derivations `∂ᵢ` of `A`, for a
 multi-index `α : ι → ℕ`, as an `R`-linear endomorphism of `A`. -/
 def multiIndexDeriv (d : ι → Derivation R A A)
