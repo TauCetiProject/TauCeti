@@ -156,11 +156,6 @@ theorem exists_cross_eq {K : Type*} [Field K] (m : Fin 3 → K) : ∃ q p : Fin 
   · refine ⟨![0, m 2, -m 1], ![-1, 0, m 0 / m 2], funext fun i ↦ ?_⟩
     fin_cases i <;> simp [cross_apply, mul_div_cancel₀ _ h₂]
 
-/-- If `v` is orthogonal to `w`, then `(u ⨯₃ v) ⨯₃ w` is the multiple of `v` by `u ⬝ᵥ w`. -/
-theorem cross_cross_eq_smul_of_dotProduct_eq_zero (u : Fin 3 → R) {v w : Fin 3 → R}
-    (h : v ⬝ᵥ w = 0) : (u ⨯₃ v) ⨯₃ w = (u ⬝ᵥ w) • v := by
-  rw [cross_cross_eq_smul_sub_smul, h, zero_smul, sub_zero]
-
 /-- The cross product `u ⨯₃ w` vanishes exactly when `u` is orthogonal to every cross product
 `x ⨯₃ w`. -/
 theorem cross_eq_zero_iff_forall_dotProduct_cross_eq_zero {u w : Fin 3 → R} :
@@ -177,9 +172,8 @@ theorem exists_cross_eq_iff_dotProduct_eq_zero {K : Type*} [Field K] {v w : Fin 
     exact dot_cross_self u w
   · obtain ⟨i, hi⟩ := Function.ne_iff.1 hw
     refine ⟨(w i)⁻¹ • (Pi.single i 1 ⨯₃ v), ?_⟩
-    rw [map_smul, LinearMap.smul_apply,
-      cross_cross_eq_smul_of_dotProduct_eq_zero _ (dotProduct_comm v w ▸ h),
-      single_one_dotProduct, inv_smul_smul₀ hi]
+    rw [map_smul, LinearMap.smul_apply, cross_cross_eq_smul_sub_smul, dotProduct_comm v w, h,
+      zero_smul, sub_zero, single_one_dotProduct, inv_smul_smul₀ hi]
 
 /-- Over a field, if `w i ≠ 0` and `i, j, k` are distinct, then the cross products of `w` with the
 standard basis vectors `eⱼ` and `eₖ` are linearly independent; they form a basis of the plane

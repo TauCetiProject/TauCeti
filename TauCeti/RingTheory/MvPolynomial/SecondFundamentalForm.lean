@@ -134,13 +134,9 @@ theorem secondFundamentalForm_eq_zero_iff [NoZeroDivisors R] [NeZero (2 : R)]
     secondFundamentalForm P p = 0 ↔ ∀ v ∈ tangentSpace P p, ∀ w ∈ tangentSpace P p,
       v ⬝ᵥ ((hessian pderiv P).map (eval p)).mulVec w = 0 := by
   refine ⟨fun h v hv w hw ↦ ?_, fun h ↦ QuadraticMap.ext fun v ↦ ?_⟩
-  · set H := (hessian pderiv P).map (eval p)
-    have hsymm : w ⬝ᵥ H.mulVec v = v ⬝ᵥ H.mulVec w := by
-      rw [← Matrix.dotProduct_transpose_mulVec, ((isSymm_hessian_pderiv P).map _).eq]
-    -- The polar form at `(v, w)` is twice the bilinear form, since `H` is symmetric.
+  · -- The polar form at `(v, w)` is twice the bilinear form, since the Hessian is symmetric.
     have hvw := (QuadraticMap.isTotallyIsotropic_iff_restrict_eq_zero.2 h).polar_eq_zero hv hw
-    rw [Matrix.toQuadraticForm', LinearMap.BilinMap.polar_toQuadraticMap,
-      Matrix.toLinearMap₂'_apply', Matrix.toLinearMap₂'_apply', hsymm, ← two_mul] at hvw
+    rw [((isSymm_hessian_pderiv P).map _).polar_toQuadraticForm'] at hvw
     exact (mul_eq_zero.1 hvw).resolve_left two_ne_zero
   · rw [secondFundamentalForm_apply, h v v.property v v.property, _root_.zero_apply]
 
@@ -208,6 +204,12 @@ theorem finrank_tangentSpace_add_one (hp : ∃ i, eval p (pderiv i P) ≠ 0) :
   intro h
   exact hi (by simpa using LinearMap.congr_fun h (Pi.single i 1))
 
+/-- In three variables, at a point where the gradient is nonzero, the tangent space is a plane. -/
+theorem finrank_tangentSpace_eq_two (hσ : Fintype.card σ = 3)
+    (hp : ∃ i, eval p (pderiv i P) ≠ 0) : finrank K (tangentSpace P p) = 2 := by
+  have := finrank_tangentSpace_add_one hp
+  omega
+
 variable [DecidableEq σ]
 
 /-- Over an infinite field, the direction of a line through `p` that is contained in the zero set of
@@ -228,7 +230,7 @@ nonzero, the asymptotic vectors lie on at most two lines through the origin. -/
 theorem exists_forall_isAsymptotic_imp_mem_span_singleton_or (hII : secondFundamentalForm P p ≠ 0) :
     ∃ v w : σ → K, ∀ u, IsAsymptotic P p u → u ∈ K ∙ v ∨ u ∈ K ∙ w := by
   obtain ⟨v, w, h⟩ := QuadraticMap.exists_forall_apply_eq_zero_imp_mem_span_singleton_or
-    (by have := finrank_tangentSpace_add_one hp; omega) hII
+    (finrank_tangentSpace_eq_two hσ hp) hII
   refine ⟨v, w, fun u hu ↦ ?_⟩
   simpa only [Submodule.mk_mem_span_singleton_iff] using h _ hu.secondFundamentalForm_eq_zero
 
@@ -238,7 +240,7 @@ theorem exists_forall_isAsymptotic_iff_mem_span_singleton (hII : secondFundament
     (hrad : (secondFundamentalForm P p).radical ≠ ⊥) :
     ∃ v : σ → K, v ≠ 0 ∧ ∀ u, IsAsymptotic P p u ↔ u ≠ 0 ∧ u ∈ K ∙ v := by
   obtain ⟨v, hv, h⟩ := QuadraticMap.exists_forall_apply_eq_zero_iff_mem_span_singleton
-    (by have := finrank_tangentSpace_add_one hp; omega) hII hrad
+    (finrank_tangentSpace_eq_two hσ hp) hII hrad
   refine ⟨v, by simpa using hv, fun u ↦ ⟨fun hu ↦ ⟨hu.ne_zero, ?_⟩, fun ⟨hu0, hu⟩ ↦ ?_⟩⟩
   · exact (Submodule.mk_mem_span_singleton_iff _).1 ((h _).1 hu.secondFundamentalForm_eq_zero)
   · have huT := (Submodule.span_singleton_le_iff_mem _ _).2 v.property hu
@@ -252,11 +254,9 @@ theorem exists_forall_isAsymptotic_iff_mem_span_singleton_or
     (hiso : ¬(secondFundamentalForm P p).Anisotropic) :
     ∃ v w : σ → K, LinearIndependent K ![v, w] ∧
       ∀ u, IsAsymptotic P p u ↔ u ≠ 0 ∧ (u ∈ K ∙ v ∨ u ∈ K ∙ w) := by
-  have hT : finrank K (tangentSpace P p) = 2 := by
-    have := finrank_tangentSpace_add_one hp
-    omega
   obtain ⟨v, w, hvw, h⟩ :=
-    QuadraticMap.exists_forall_apply_eq_zero_iff_mem_span_singleton_or hT hrad hiso
+    QuadraticMap.exists_forall_apply_eq_zero_iff_mem_span_singleton_or
+      (finrank_tangentSpace_eq_two hσ hp) hrad hiso
   refine ⟨v, w, ?_, fun u ↦ ⟨fun hu ↦ ⟨hu.ne_zero, ?_⟩, fun ⟨hu0, hu⟩ ↦ ?_⟩⟩
   · convert hvw.map' _ (tangentSpace P p).ker_subtype using 1
     ext i : 1
@@ -276,8 +276,7 @@ theorem exists_forall_isAsymptotic_iff_mem_span_singleton_or_of_isSepClosed [IsS
       ∀ u, IsAsymptotic P p u ↔ u ≠ 0 ∧ (u ∈ K ∙ v ∨ u ∈ K ∙ w) :=
   let := invertibleOfNonzero (two_ne_zero : (2 : K) ≠ 0)
   exists_forall_isAsymptotic_iff_mem_span_singleton_or hσ hp hrad
-    (QuadraticForm.not_anisotropic_of_isSepClosed _
-      (by have := finrank_tangentSpace_add_one hp; omega))
+    (QuadraticForm.not_anisotropic_of_isSepClosed _ (finrank_tangentSpace_eq_two hσ hp).ge)
 
 /-- In three variables, if `P` has three pairwise linearly independent asymptotic vectors at a
 point where the gradient is nonzero, then the second fundamental form vanishes there. -/
@@ -291,7 +290,7 @@ theorem secondFundamentalForm_eq_zero_of_three_isAsymptotic {u v w : σ → K}
     rw [LinearIndependent.pair_iff] at h ⊢
     exact fun s t hst ↦ h s t (by simpa using congrArg Subtype.val hst)
   exact QuadraticMap.eq_zero_of_three_isotropic
-    (by have := finrank_tangentSpace_add_one hp; omega) hu.secondFundamentalForm_eq_zero
+    (finrank_tangentSpace_eq_two hσ hp) hu.secondFundamentalForm_eq_zero
     hv.secondFundamentalForm_eq_zero hw.secondFundamentalForm_eq_zero (key _ _ huv) (key _ _ huw)
     (key _ _ hvw)
 

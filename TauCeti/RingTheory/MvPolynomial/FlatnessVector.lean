@@ -87,14 +87,12 @@ theorem tangentSpace_eq_span_pair {i j k : Fin 3} (hp : eval p (pderiv i P) ≠ 
       Pi.single k 1 ⨯₃ (eval p ∘ polyGradient P)} := by
   have hli := linearIndependent_single_cross_pair (w := eval p ∘ polyGradient P) (by simpa using hp)
     hji hki hjk
-  have hT := finrank_tangentSpace_add_one ⟨i, hp⟩
-  rw [Fintype.card_fin] at hT
   refine (Submodule.eq_of_le_of_finrank_eq ?_ ?_).symm
   · rw [Submodule.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
     exact ⟨(mem_tangentSpace_iff_exists_cross_eq ⟨i, hp⟩).2 ⟨_, rfl⟩,
       (mem_tangentSpace_iff_exists_cross_eq ⟨i, hp⟩).2 ⟨_, rfl⟩⟩
-  · rw [← range_cons_cons_empty _ _ ![], finrank_span_eq_card hli, Fintype.card_fin]
-    omega
+  · rw [← range_cons_cons_empty _ _ ![], finrank_span_eq_card hli, Fintype.card_fin,
+      finrank_tangentSpace_eq_two (Fintype.card_fin 3) ⟨i, hp⟩]
 
 end TangentSpace
 
