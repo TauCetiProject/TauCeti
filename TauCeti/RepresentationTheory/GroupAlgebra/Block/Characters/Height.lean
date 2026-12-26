@@ -56,7 +56,8 @@ group `D`, `h(χ) = ν(χ(1)) - (ν |G| - ν |D|)` (`TauCeti.characterHeight_eq`
 * `TauCeti.characterDefect_add_degreeValuation`: `d(χ) + ν(χ(1)) = a`, if `ν(χ(1)) ≤ a`;
   `TauCeti.characterDefect_eq_zero_iff`: `d(χ) = 0` exactly when `a ≤ ν(χ(1))`.
 * `TauCeti.characterHeight_domCongr`, `TauCeti.IsBlockIdempotent.characterHeight_domCongr`,
-  `TauCeti.IsBlockIdempotent.mem_heightZeroCharacters_domCongr_iff`: invariance under isomorphisms
+  `TauCeti.IsBlockIdempotent.mem_heightZeroCharacters_domCongr_iff`,
+  `TauCeti.IsBlockIdempotent.ncard_heightZeroCharacters_domCongr`: invariance under isomorphisms
   of groups.
 * `TauCeti.characterHeight_mapRingHom`, `TauCeti.characterHeight_ringHom_comp`: invariance under
   extension of the two coefficient fields.
@@ -350,6 +351,20 @@ theorem mem_heightZeroCharacters_domCongr_iff [Field K] {O G' : Type*} [CommSemi
       χ ∘ σ ∈ heightZeroCharacters K p π (b : MonoidAlgebra O G) := by
   rw [mem_heightZeroCharacters_iff, mem_heightZeroCharacters_iff, mem_blockCharacters_domCongr_iff,
     mapRingHom_domCongr, ← coe_centerMapRingHom, hb.characterHeight_domCongr]
+
+/-- **`|Irr₀(B)|` is invariant under isomorphisms of groups.** For `σ : G ≃* G'`, the block
+idempotent `b ∈ O[G]` and its image along `σ` have the same number of characters of height zero. -/
+theorem ncard_heightZeroCharacters_domCongr [Field K] {O G' : Type*} [CommSemiring O]
+    [Algebra O K] [Group G'] {π : O →+* k} {b : Subalgebra.center O (MonoidAlgebra O G)}
+    (hb : IsBlockIdempotent (centerMapRingHom G π b)) (σ : G ≃* G') :
+    (heightZeroCharacters K p π (MonoidAlgebra.domCongr O O σ (b : MonoidAlgebra O G))).ncard =
+      (heightZeroCharacters K p π (b : MonoidAlgebra O G)).ncard := by
+  -- `χ ↦ χ ∘ σ` is a bijection between the characters of height zero
+  refine Set.ncard_congr (fun χ _ ↦ χ ∘ σ)
+    (fun χ hχ ↦ (hb.mem_heightZeroCharacters_domCongr_iff σ).1 hχ)
+    (fun χ ψ _ _ h ↦ σ.surjective.injective_comp_right h) fun χ hχ ↦ ⟨χ ∘ σ.symm, ?_, by ext; simp⟩
+  refine (hb.mem_heightZeroCharacters_domCongr_iff σ).2 ?_
+  rwa [show (χ ∘ σ.symm) ∘ σ = χ by ext; simp]
 
 end IsBlockIdempotent
 

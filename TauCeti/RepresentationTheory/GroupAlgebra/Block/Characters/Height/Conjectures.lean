@@ -49,8 +49,9 @@ fields of the completions of `ℚ(ζ_e)` do split `N_G(D)`
 
 ## Main results
 
-* `TauCeti.IsBlockIdempotent.blockHeightZeroProperty_iff`: the height zero property may be checked
-  on one defect group.
+* `TauCeti.IsBlockIdempotent.blockHeightZeroProperty_iff`,
+  `TauCeti.IsBlockIdempotent.blockAlperinMcKayProperty_iff`: each property may be checked on one
+  defect group.
 * `TauCeti.IsBlockIdempotent.blockHeightZeroProperty_of_blockDefect_eq_zero`,
   `TauCeti.blockHeightZeroProperty_of_isMulCommutative`: the height zero property for blocks of
   defect zero and for commutative groups.
@@ -225,42 +226,68 @@ theorem IsBlockIdempotent.blockAlperinMcKayProperty_iff_brauerCorrespondenceLift
     residue_surjective ker_residue).injOn hb' c.property.1 (Subtype.ext (hbr.trans hc.symm))
   exact h
 
-/-- **The Alperin-McKay property for a normal defect group.** If every defect group `D` of a block
-is normal in `G`, then `N_G(D) = G` and the Brauer correspondent is the block itself, so the block
-has the Alperin-McKay property. -/
+/-- **The Alperin-McKay property may be checked on one defect group** `D`, since the defect groups
+of a block are conjugate and conjugation by `g` carries the Brauer correspondent at `D` to the one
+at `gDg⁻¹`. -/
+theorem IsBlockIdempotent.blockAlperinMcKayProperty_iff (hb : IsBlockIdempotent b) {D : Subgroup G}
+    (hD : IsDefectGroup (ResidueField O) p
+      (MonoidAlgebra.centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) D) :
+    BlockAlperinMcKayProperty K p b ↔
+      ∀ b' : Subalgebra.center O (MonoidAlgebra O (Subgroup.normalizer (D : Set G))),
+        IsBlockIdempotent b' →
+        (MonoidAlgebra.centerMapRingHom _ (residue O) b' :
+            MonoidAlgebra (ResidueField O) (Subgroup.normalizer (D : Set G))) =
+          brauerCorrespondent (Subgroup.centralizer_le_normalizer (D : Set G))
+            (MonoidAlgebra.centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) →
+        (heightZeroCharacters K p (residue O) (b : MonoidAlgebra O G)).ncard =
+          (heightZeroCharacters K p (residue O)
+            (b' : MonoidAlgebra O (Subgroup.normalizer (D : Set G)))).ncard := by
+  refine ⟨fun h ↦ h D hD, fun h D' hD' b' hb' hbr ↦ ?_⟩
+  obtain ⟨g, hg⟩ : ∃ g : G, D' = D.map (MulAut.conj g : G →* G) :=
+    hb.centerMapRingHom_residue.isDefectGroup_conj hD hD'
+  subst hg
+  let σ := D.normalizerEquivMap (MulAut.conj g)
+  set e := MonoidAlgebra.centerMapRingHom G (residue O) b
+  -- `e_B` is central, so conjugation by `g` fixes it
+  have he : MonoidAlgebra.domCongr (ResidueField O) (ResidueField O) (MulAut.conj g)
+      (e : MonoidAlgebra (ResidueField O) G) = e := by
+    rw [← conjRepresentation_apply]
+    exact mem_conjInvariants_iff.1 (center_le_conjInvariants ⊤ e.property) g (Subgroup.mem_top g)
+  -- the transport `c` of `b'` to `N_G(D)` reduces to the Brauer correspondent at `D`
+  let c := Subalgebra.centerCongr (MonoidAlgebra.domCongr O O σ.symm) b'
+  have hc : (c : MonoidAlgebra O (Subgroup.normalizer (D : Set G))) =
+      MonoidAlgebra.domCongr O O σ.symm (b' : MonoidAlgebra O _) :=
+    Subalgebra.centerCongr_apply_coe _ b'
+  rw [h c (hb'.domCongr σ.symm) ?_, hc,
+    hb'.centerMapRingHom_residue.ncard_heightZeroCharacters_domCongr]
+  rw [coe_centerMapRingHom, hc, mapRingHom_domCongr, ← coe_centerMapRingHom, hbr, ← he,
+    brauerCorrespondent_map_domCongr, he, ← MonoidAlgebra.domCongr_symm, AlgEquiv.symm_apply_apply]
+
+/-- **The Alperin-McKay property for a normal defect group.** If a block of `O[G]` has a defect
+group `D` that is normal in `G`, then it has the Alperin-McKay property: here `N_G(D) = G`, and the
+Brauer correspondent is the block itself, up to `G ≃* N_G(D)`. -/
 theorem IsBlockIdempotent.blockAlperinMcKayProperty_of_normal (hb : IsBlockIdempotent b)
-    {D : Subgroup G} [hn : D.Normal]
+    {D : Subgroup G} [D.Normal]
     (hD : IsDefectGroup (ResidueField O) p
       (MonoidAlgebra.centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) D) :
     BlockAlperinMcKayProperty K p b := by
   have hbk := hb.centerMapRingHom_residue
-  intro D' hD' b' hb' hbr
-  -- `D` is the only defect group, being normal
-  obtain rfl : D' = D := by
-    obtain ⟨g, hg⟩ := hbk.isDefectGroup_conj hD hD'
-    rwa [Subgroup.Normal.conj_smul_eq_self g D] at hg
-  let σ := Subgroup.normalizerEquivOfNormal D'
+  refine (hb.blockAlperinMcKayProperty_iff hD).2 fun b' hb' hbr ↦ ?_
+  let σ := Subgroup.normalizerEquivOfNormal D
   -- the coefficients of `e_B` vanish outside `C_G(D)`, so its Brauer correspondent is its transport
   -- along `G ≃* N_G(D)`, and `b'` is the transport of `b`
   rw [brauerCorrespondent_eq_domCongr_of_coeff_eq_zero fun g hg ↦
     coeff_eq_zero_of_notMem_centralizer_of_isPGroup hD.isPGroup
       (MonoidAlgebra.centerMapRingHom G (residue O) b).property hbk.isIdempotentElem_val hg] at hbr
   have hσ : (Subalgebra.centerCongr (MonoidAlgebra.domCongr O O σ) b :
-      MonoidAlgebra O (Subgroup.normalizer (D' : Set G))) =
+      MonoidAlgebra O (Subgroup.normalizer (D : Set G))) =
         MonoidAlgebra.domCongr O O σ (b : MonoidAlgebra O G) :=
     Subalgebra.centerCongr_apply_coe _ b
   obtain rfl : b' = Subalgebra.centerCongr (MonoidAlgebra.domCongr O O σ) b := by
     refine (bijOn_centerMapRingHom_isBlockIdempotent (maximalIdeal O) residue_surjective
       ker_residue).injOn hb' (hb.domCongr σ) (Subtype.ext (hbr.trans ?_))
     rw [coe_centerMapRingHom, coe_centerMapRingHom, hσ, mapRingHom_domCongr]
-  -- `χ ↦ χ ∘ σ` is a bijection between the characters of height zero
-  rw [hσ]
-  refine (Set.ncard_congr (fun χ _ ↦ χ ∘ σ) (fun χ hχ ↦
-    (hbk.mem_heightZeroCharacters_domCongr_iff σ).1 hχ)
-    (fun χ ψ _ _ h ↦ σ.surjective.injective_comp_right h) fun χ hχ ↦
-      ⟨χ ∘ σ.symm, ?_, by ext; simp⟩).symm
-  refine (hbk.mem_heightZeroCharacters_domCongr_iff σ).2 ?_
-  rwa [show (χ ∘ σ.symm) ∘ σ = χ by ext; simp]
+  rw [hσ, hbk.ncard_heightZeroCharacters_domCongr]
 
 /-- **Defect zero.** A block of defect zero has the Alperin-McKay property. -/
 theorem IsBlockIdempotent.blockAlperinMcKayProperty_of_blockDefect_eq_zero

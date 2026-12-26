@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
+public import TauCeti.Algebra.Group.NormalizerQuotient.Conjugation
 public import TauCeti.Algebra.Group.Subgroup.Normalizer
 public import TauCeti.RepresentationTheory.GroupAlgebra.DefectGroup.Basic
+import TauCeti.GroupTheory.Subgroup.Centralizer
 
 /-!
 # The Brauer correspondent of a block idempotent
@@ -59,6 +61,8 @@ defect zero to blocks of defect zero.
 * `TauCeti.centerBrauerCorrespondent_one`, `TauCeti.centerBrauerCorrespondent_mul`: on centres it is
   unital, and multiplicative for a `p`-subgroup `D` in characteristic `p`.
 * `TauCeti.IsDefectGroup.brauerCorrespondent_ne_zero`: it is nonzero at a defect group.
+* `TauCeti.brauerCorrespondent_map_domCongr`: it commutes with transport along an isomorphism of
+  groups.
 * `TauCeti.brauerCorrespondent_eq_domCongr_of_coeff_eq_zero`: for `D` normal in `G`, the Brauer
   correspondent of an element supported on `C_G(D)` is its transport along `G ≃* N_G(D)`.
 * `TauCeti.brauerCorrespondent_bot`: the Brauer correspondent at `1` is the transport along
@@ -254,6 +258,30 @@ theorem isIdempotentElem_centerBrauerCorrespondent [Finite G] {p : ℕ} [Fact p.
     (hD : IsPGroup p D) {e : Subalgebra.center R (MonoidAlgebra R G)} (he : IsIdempotentElem e) :
     IsIdempotentElem (centerBrauerCorrespondent hCH hHN e) := by
   rw [IsIdempotentElem, ← centerBrauerCorrespondent_mul hCH hHN hD, he.eq]
+
+/-! ### Transport along an isomorphism of groups -/
+
+/-- **The Brauer correspondent under a group isomorphism.** For `σ : G ≃* G'`, the Brauer
+correspondent of `σ(x)` at `σ(D)` is the transport of the Brauer correspondent of `x` at `D` along
+the isomorphism `N_G(D) ≃* N_{G'}(σ(D))` induced by `σ`. -/
+theorem brauerCorrespondent_map_domCongr {G' : Type*} [Group G'] (σ : G ≃* G')
+    (x : MonoidAlgebra R G) :
+    brauerCorrespondent (Subgroup.centralizer_le_normalizer (D.map (σ : G →* G') : Set G'))
+        (domCongr R R σ x) =
+      domCongr R R (D.normalizerEquivMap σ)
+        (brauerCorrespondent (Subgroup.centralizer_le_normalizer (D : Set G)) x) := by
+  have hC (g : G') : g ∈ Subgroup.centralizer (D.map (σ : G →* G') : Set G') ↔
+      σ.symm g ∈ Subgroup.centralizer (D : Set G) := by
+    rw [Subgroup.coe_map, MonoidHom.coe_ofClass, ← σ.map_centralizer]
+    exact Subgroup.mem_map_equiv
+  ext n
+  rw [coeff_domCongr]
+  by_cases hn : (n : G') ∈ Subgroup.centralizer (D.map (σ : G →* G') : Set G')
+  · rw [coeff_brauerCorrespondent_of_mem _ _ hn, coeff_domCongr,
+      coeff_brauerCorrespondent_of_mem _ _ ((hC n).1 hn),
+      Subgroup.normalizerEquivMap_symm_apply_coe]
+  · rw [coeff_brauerCorrespondent_of_notMem _ _ hn,
+      coeff_brauerCorrespondent_of_notMem _ _ fun h ↦ hn ((hC n).2 h)]
 
 /-! ### The Brauer correspondent at a normal subgroup -/
 

@@ -10,6 +10,7 @@ public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters
 public import TauCeti.RepresentationTheory.Symmetric.Standard
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
 
 /-!
@@ -120,19 +121,6 @@ theorem apply_ρ_eq_one_of_asAlgebraHom_b₀_eq_one {V : Type*} [AddCommGroup V]
   rw [← Representation.asAlgebraHom_of, ← hof, ← mul_one (ψ.asAlgebraHom _), ← h, ← map_mul,
     ← map_mul, hb]
 
-omit [CharZero K] in
-/-- An operator `T` with `T * T = 1` on a nonzero space has an eigenvector with eigenvalue `±1`. -/
-private theorem exists_apply_eq_smul_of_mul_self_eq_one {V : Type*} [AddCommGroup V] [Module K V]
-    [Nontrivial V] {T : Module.End K V} (hT : T * T = 1) :
-    ∃ c : K, (c = 1 ∨ c = -1) ∧ ∃ v, v ≠ 0 ∧ T v = c • v := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  by_cases h0 : T v + v = 0
-  · exact ⟨-1, .inr rfl, v, hv, by rw [neg_one_smul, eq_neg_of_add_eq_zero_left h0]⟩
-  · refine ⟨1, .inl rfl, _, h0, ?_⟩
-    have := LinearMap.congr_fun hT v
-    rw [mul_apply_eq_comp, one_apply_eq_self] at this
-    rw [map_add, this, one_smul, add_comm]
-
 /-- The characters of the block `b₀ = (1 + ρ + ρ²)/3` of `S₃` are the trivial character and the sign
 character. -/
 theorem blockCharacters_b₀ : blockCharacters K (b₀ O : MonoidAlgebra O S₃) =
@@ -155,22 +143,21 @@ theorem blockCharacters_b₀ : blockCharacters K (b₀ O : MonoidAlgebra O S₃)
     · exact .inr ⟨rfl, by decide⟩
     · exact .inr ⟨by rw [map_mul, hρ, mul_one], by decide⟩
     · exact .inr ⟨by rw [map_mul, map_mul, hρ, one_mul, mul_one], by decide⟩
-  obtain ⟨c, hc, v, hv0, hv⟩ := exists_apply_eq_smul_of_mul_self_eq_one hs
-  -- so the representation is a line, on which `s` acts as `c = ±1`
+  -- so `ψ s` commutes with the representation, and is `c = ±1` by Schur's lemma
+  obtain ⟨c, hc, hsc⟩ : ∃ c : K, (c = 1 ∨ c = -1) ∧ ψ s = c • 1 := by
+    rcases hψ.eq_one_or_eq_neg_one_of_commute_of_mul_self_eq_one (A := ψ s)
+      (fun g ↦ by rcases hcases g with ⟨hg, -⟩ | ⟨hg, -⟩ <;> simp [hg]) hs with h | h
+    · exact ⟨1, .inl rfl, by rw [h, one_smul]⟩
+    · exact ⟨-1, .inr rfl, LinearMap.ext fun v ↦ by simp [h]⟩
+  have hg (g : S₃) : ψ g = (if Equiv.Perm.sign g = 1 then 1 else c) • 1 := by
+    rcases hcases g with ⟨hg, hsg⟩ | ⟨hg, hsg⟩ <;> simp [hg, hsg, hsc]
+  obtain ⟨v, hv⟩ := exists_ne (0 : Fin n → K)
   have h1 : finrank K (Fin n → K) = 1 :=
-    hψ.finrank_eq_one_of_forall_exists_apply_eq_smul hv0 fun g ↦ by
-      rcases hcases g with ⟨hg, -⟩ | ⟨hg, -⟩
-      · exact ⟨1, by rw [hg, one_apply_eq_self, one_smul]⟩
-      · exact ⟨c, by rw [hg, hv]⟩
-  have hsc : ψ s = c • 1 := by
-    refine LinearMap.ext fun w ↦ ?_
-    obtain ⟨a, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' v hv0).1 h1 w
-    simp [map_smul, hv, smul_comm a c]
+    hψ.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g ↦
+      ⟨_, by rw [hg, LinearMap.smul_apply, one_apply_eq_self]⟩
   have hchar (g : S₃) : ψ.character g = if Equiv.Perm.sign g = 1 then 1 else c := by
-    rcases hcases g with ⟨hg, hsg⟩ | ⟨hg, hsg⟩
-    · rw [Representation.character, hg, LinearMap.trace_one, h1, Nat.cast_one, ite_eq_left hsg]
-    · rw [Representation.character, hg, hsc, map_smul, LinearMap.trace_one, h1, Nat.cast_one,
-        smul_eq_mul, mul_one, ite_eq_right (by rw [hsg]; decide)]
+    rw [Representation.character, hg, map_smul, LinearMap.trace_one, h1, Nat.cast_one, smul_eq_mul,
+      mul_one]
   rcases hc with rfl | rfl
   · exact .inl (funext fun g ↦ by rw [hchar, ite_self])
   · refine .inr (funext fun g ↦ ?_)

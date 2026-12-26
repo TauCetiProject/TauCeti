@@ -8,9 +8,11 @@ module
 public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Characters.Height
 public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Height
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters.Height.Conjectures
+import TauCeti.GroupTheory.Perm.FinThree.Subgroup
 import TauCeti.RepresentationTheory.CharacterTable.BaseChange
 import TauCeti.RepresentationTheory.GroupAlgebra.Block.PGroup
 import TauCeti.RepresentationTheory.GroupAlgebra.Split.RootsOfUnity
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Checks of the height zero property and the Alperin-McKay property
@@ -63,37 +65,12 @@ theorem blockHeightZeroProperty_b₁ : BlockHeightZeroProperty ℚ_[2] 2 (b₁ �
 theorem blockAlperinMcKayProperty_b₁ : BlockAlperinMcKayProperty ℚ_[2] 2 (b₁ ℤ_[2]) :=
   isBlockIdempotent_b₁.blockAlperinMcKayProperty_of_normal isDefectGroup_b₁_bot
 
-/-- The normalizer in `S₃` of a subgroup of order `2` has order `2`: the subgroup is not normal, as
-no transposition is central. -/
-theorem card_normalizer_eq_two {D : Subgroup S₃} (hD : Nat.card D = 2) :
-    Nat.card (Subgroup.normalizer (D : Set S₃)) = 2 := by
-  have hdvd : 2 ∣ Nat.card (Subgroup.normalizer (D : Set S₃)) :=
-    hD ▸ Subgroup.card_dvd_of_le Subgroup.le_normalizer
-  have hdvd' : Nat.card (Subgroup.normalizer (D : Set S₃)) ∣ 6 := by
-    simpa [Nat.card_eq_fintype_card, Fintype.card_perm, Nat.factorial] using
-      Subgroup.card_subgroup_dvd_card (Subgroup.normalizer (D : Set S₃))
-  have hne : Nat.card (Subgroup.normalizer (D : Set S₃)) ≠ 6 := fun h ↦ by
-    have htop : Subgroup.normalizer (D : Set S₃) = ⊤ := Subgroup.eq_top_of_card_eq _ (by
-      simpa [Nat.card_eq_fintype_card, Fintype.card_perm, Nat.factorial] using h)
-    obtain ⟨t, ht, huniv⟩ := (Nat.card_eq_two_iff' (1 : D)).1 hD
-    have hconj (g : S₃) : g * t * g⁻¹ = t := by
-      have hgN : g ∈ Subgroup.normalizer (D : Set S₃) := htop ▸ Subgroup.mem_top g
-      have hg : g * t * g⁻¹ ∈ D := (Subgroup.mem_normalizer_iff.1 hgN t).1 t.property
-      refine congrArg Subtype.val (huniv ⟨_, hg⟩ fun h1 ↦ ht (Subtype.ext ?_))
-      simpa using congrArg Subtype.val h1
-    have hno : ∀ t : S₃, (∀ g, g * t * g⁻¹ = t) → t = 1 := by decide
-    exact ht (Subtype.ext (hno t hconj))
-  have : Nat.card (Subgroup.normalizer (D : Set S₃)) ≤ 6 := Nat.le_of_dvd (by norm_num) hdvd'
-  interval_cases Nat.card (Subgroup.normalizer (D : Set S₃)) <;> omega
-
 /-- A group of order `2` has two irreducible characters over `ℚ₂`, both of height zero in its single
 block. -/
 theorem ncard_heightZeroCharacters_of_card_eq_two {N : Type*} [Group N] [Finite N]
     (hN : Nat.card N = 2) {k : Type*} [CommSemiring k] (π : ℤ_[2] →+* k) :
     (heightZeroCharacters ℚ_[2] 2 π (1 : MonoidAlgebra ℤ_[2] N)).ncard = 2 := by
   have := isCyclic_of_prime_card hN
-  have : HasEnoughRootsOfUnity ℚ_[2] 2 := ⟨⟨-1, IsPrimitiveRoot.neg_one 0 (by decide)⟩,
-    inferInstance⟩
   have hK (V : FDRep ℚ_[2] N) (_ : Simple V) : finrank ℚ_[2] (V ⟶ V) = 1 :=
     finrank_end_eq_one_of_hasEnoughRootsOfUnity (m := 2) (fun g ↦ hN ▸ pow_card_eq_one') V
   rw [heightZeroCharacters_eq_blockCharacters_of_isMulCommutative hK, blockCharacters_one,
@@ -111,7 +88,9 @@ order `2` and is its own normalizer, and `|Irr₀(b₀)| = 2 = |Irr₀(b')|` for
 theorem blockAlperinMcKayProperty_b₀ : BlockAlperinMcKayProperty ℚ_[2] 2 (b₀ ℤ_[2]) := by
   rw [blockAlperinMcKayProperty_def]
   intro D hD b' hb' _
-  have hN := card_normalizer_eq_two (card_eq_two_of_isDefectGroup_b₀ hD)
+  have hcard := card_eq_two_of_isDefectGroup_b₀ hD
+  have hN : Nat.card (Subgroup.normalizer (D : Set S₃)) = 2 := by
+    rw [normalizer_eq_self_perm_fin_three_of_card_eq_two hcard, hcard]
   have hp : ¬IsUnit ((2 : ℕ) : ℤ_[2]) := PadicInt.prime_p.not_isUnit
   rw [CharacterHeight.heightZeroCharacters_b₀, ncard_blockCharacters_b₀,
     (isBlockIdempotent_iff_eq_one_of_isPGroup hp (IsPGroup.of_card (n := 1) (by simpa using hN))).1
@@ -122,9 +101,8 @@ theorem blockAlperinMcKayProperty_b₀ : BlockAlperinMcKayProperty ℚ_[2] 2 (b�
 -- The block of the trivial group has the Alperin-McKay property and the height zero property.
 example {b : Subalgebra.center ℤ_[2] (MonoidAlgebra ℤ_[2] (Multiplicative Unit))}
     (hb : IsBlockIdempotent b) :
-    BlockHeightZeroProperty ℚ_[2] 2 b ∧ BlockAlperinMcKayProperty ℚ_[2] 2 b := by
-  have : HasEnoughRootsOfUnity ℚ_[2] 1 := ⟨⟨1, IsPrimitiveRoot.one⟩, inferInstance⟩
-  exact hb.blockHeightZeroProperty_and_blockAlperinMcKayProperty_of_not_dvd
+    BlockHeightZeroProperty ℚ_[2] 2 b ∧ BlockAlperinMcKayProperty ℚ_[2] 2 b :=
+  hb.blockHeightZeroProperty_and_blockAlperinMcKayProperty_of_not_dvd
     (fun V _ ↦ finrank_end_eq_one_of_hasEnoughRootsOfUnity (m := 1) (fun _ ↦ Subsingleton.elim _ _)
       V) (by simp)
 
