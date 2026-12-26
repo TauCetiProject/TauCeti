@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.BernoulliPolynomials
+public import Mathlib.RingTheory.Binomial
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.Substitution
 import TauCeti.NumberTheory.Bernoulli.Polynomials
+import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 import TauCeti.RingTheory.PowerSeries.Log.Basic
@@ -55,6 +57,8 @@ The parameter `α` lies in any field of characteristic zero.
   `(k + 1) eₖ₊₁ = ∑ i + j = k, (i + 1) dᵢ₊₁ eⱼ`.
 * `TauCeti.exists_aeval_eq_standardScaleCoeff`: `eₖ` is a polynomial in `α` with rational
   coefficients, of degree at most `2 k`, and divisible by `α (α - 1) ⋯ (α - k)` for `k ≥ 1`.
+* `TauCeti.sum_standardScaleCoeff_mul_ringChoose`: the coefficient identity for shifting
+  the argument from `n` to `n + 1`.
 
 ## References
 
@@ -294,5 +298,70 @@ theorem standardScaleCoeff_polynomial (k : ℕ) :
   · rw [← descPochhammer_map (algebraMap ℚ K)]
     exact Polynomial.map_dvd _ (hdvd (by omega))
   · rw [hP, eval_map_algebraMap]
+
+/-! ### Shifting the argument of the standard scale -/
+
+variable {L : Type*} [Field L] [CharZero L]
+
+-- Raising the parameter in the left side of the formal identity multiplies it by
+-- (1 + w) + α w. Split off the contribution of each summand.
+private theorem standardScaleCoeff_transform_succ (α : L) (m : ℕ) :
+    (∑ p ∈ antidiagonal (m + 1), standardScaleCoeff (α + 1) p.1 *
+      Ring.choose (α + 1 - p.1) p.2) =
+    (∑ p ∈ antidiagonal (m + 1), standardScaleCoeff α p.1 * Ring.choose (α - p.1) p.2) +
+      (α + 1) * ∑ p ∈ antidiagonal m, standardScaleCoeff α p.1 * Ring.choose (α - p.1) p.2 := by
+  let T : L := ∑ p ∈ antidiagonal m, standardScaleCoeff α p.1 * Ring.choose (α - p.1) p.2
+  calc
+    _ = (∑ p ∈ antidiagonal (m + 1), standardScaleCoeff α p.1 *
+        Ring.choose (α + 1 - p.1) p.2) + α * T := by
+      rw [Nat.sum_antidiagonal_succ, Nat.sum_antidiagonal_succ (f := fun p ↦
+        standardScaleCoeff α p.1 * Ring.choose (α + 1 - p.1) p.2), add_assoc]
+      simp only [T, standardScaleCoeff_zero_right, standardScaleCoeff_add_one, Nat.cast_add,
+        Nat.cast_one, add_sub_add_right_eq_sub, add_mul, sum_add_distrib, mul_sum, mul_assoc]
+    _ = _ := by
+      rw [Nat.sum_antidiagonal_succ', Nat.sum_antidiagonal_succ' (f := fun p ↦
+        standardScaleCoeff α p.1 * Ring.choose (α - p.1) p.2)]
+      simp only [Ring.choose_zero_right, add_sub_right_comm α 1, Ring.choose_succ_succ,
+        mul_add, sum_add_distrib, T]
+      ring
+
+private theorem sum_standardScaleCoeff_mul_ringChoose_natCast (n m : ℕ) :
+    (∑ p ∈ antidiagonal m, standardScaleCoeff (n : L) p.1 *
+      Ring.choose ((n : L) - p.1) p.2) = standardScaleCoeff ((n : L) + 1) m := by
+  induction n generalizing m with
+  | zero =>
+    cases m with
+    | zero => simp
+    | succ m =>
+      rw [Nat.sum_antidiagonal_succ]
+      simp [Ring.choose_zero_succ]
+  | succ n ih =>
+    rw [Nat.cast_succ]
+    cases m with
+    | zero => simp
+    | succ m =>
+      rw [standardScaleCoeff_transform_succ, ih, ih, ← standardScaleCoeff_add_one]
+
+/-- The coefficient identity for shifting the argument from `n` to `n + 1` in the
+standard scale. The left hand side is the coefficient of `w ^ m` in
+`(1 + w) ^ α E(α, w / (1 + w))`, where `E(α, w) = ∑ k, standardScaleCoeff α k * w ^ k`. -/
+theorem sum_standardScaleCoeff_mul_ringChoose (α : L) (m : ℕ) :
+    (∑ p ∈ antidiagonal m, standardScaleCoeff α p.1 * Ring.choose (α - p.1) p.2) =
+      standardScaleCoeff (α + 1) m := by
+  choose P _ _ hP using standardScaleCoeff_polynomial (K := L)
+  let Q : L[X] := ∑ p ∈ antidiagonal m, P p.1 *
+    (Polynomial.C (p.2.factorial : L)⁻¹ * (descPochhammer L p.2).comp (Polynomial.X - (p.1 : L[X])))
+  have hQ (x : L) : Q.eval x =
+      ∑ p ∈ antidiagonal m, standardScaleCoeff x p.1 * Ring.choose (x - p.1) p.2 := by
+    simp only [Q, eval_finsetSum, eval_mul, eval_C, eval_comp, eval_sub, eval_X,
+      eval_natCast, hP, Ring.choose_eq_inv_factorial_mul_eval_descPochhammer]
+  have h : Q = (P m).comp (Polynomial.X + 1) := by
+    refine eq_of_infinite_eval_eq _ _ ((Set.infinite_range_of_injective
+      (Nat.cast_injective (R := L))).mono ?_)
+    rintro _ ⟨n, rfl⟩
+    simp only [Set.mem_ofPred_eq, hQ, eval_comp, eval_add, eval_X, eval_one]
+    rw [sum_standardScaleCoeff_mul_ringChoose_natCast, hP]
+  rw [← hQ, h]
+  simp [hP]
 
 end TauCeti
