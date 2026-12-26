@@ -18,9 +18,10 @@ basis (`TauCeti.FSymbols.standardFusionBasis`). Extracting R-symbols from it ret
 
 ## Main results
 
-* `TauCeti.PreRSymbols.simpleTensorBasis_eq_sum_braiding`: the R-matrices expand a standard fusion
-  vector in the braided ones, for pre-R-symbols and without any hexagon.
-* `TauCeti.RSymbols.standardFusionBasis_rSymbols_R`: the round trip.
+* `TauCeti.RSymbols.standardFusionBasis_rSymbols_R`: the round trip. It combines the expansion of
+  the standard fusion vectors in the braided ones
+  (`TauCeti.PreRSymbols.simpleTensorBasis_eq_sum_braiding`) with the uniqueness of extracted
+  R-symbols.
 
 ## References
 
@@ -38,30 +39,10 @@ namespace TauCeti
 
 universe u v
 
-open FSymbols FSymbols.Model
+open FSymbols
 
 variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} [CommRing R] {N : FusionRules ι}
   {P : FSymbols R N}
-
-/-- In the model, the standard fusion vector `i` of `a ⊗ b → c` is the combination of the braided
-standard fusion vectors of `b ⊗ a → c` with coefficients the row `i` of `R^{ab}_c`. -/
-theorem PreRSymbols.simpleTensorBasis_eq_sum_braiding (X : PreRSymbols P) (a b c : ι)
-    (i : Fin (N.N a b c)) :
-    simpleTensorBasis (P := P.toPreFSymbols) a b c i =
-      ∑ j, X.R a b c i j •
-        ((X.braiding (simple _ a) (simple _ b)).hom ≫ simpleTensorBasis b a c j) := by
-  simp only [← Linear.comp_smul, ← Preadditive.comp_sum]
-  rw [← Iso.inv_comp_eq]
-  apply (homSimpleEquiv _ c).injective
-  rw [homSimpleEquiv_comp, homSimpleEquiv_simpleTensorBasis, map_sum]
-  ext ⟨b', a', y, x, j⟩
-  obtain rfl := eq_of_simple_basis x
-  obtain rfl := eq_of_simple_basis y
-  obtain rfl : x = default := Subsingleton.elim _ _
-  obtain rfl : y = default := Subsingleton.elim _ _
-  rw [Matrix.mulVec_single_one, Matrix.col_apply, simpleTensorIndexEquiv_apply,
-    PreRSymbols.braiding_inv_entry, Finset.sum_apply]
-  simp [simpleTensorBasis_apply_default]
 
 /-- **Round trip for R-symbols.** Extracting R-symbols from the model of `P`, braided by `Q`, in its
 standard fusion basis returns the matrices of `Q`. The statement compares the matrices, because the
