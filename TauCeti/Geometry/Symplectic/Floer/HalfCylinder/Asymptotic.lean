@@ -14,10 +14,10 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 /-!
 # Floer half-cylinders asymptotic to a loop
 
-Let `H` be a smooth one-periodic Hamiltonian on a symplectic vector space `(V, ω)` and `J` a smooth
-one-periodic family of almost complex structures, tamed by `ω` on a compact set `K`. This file
-introduces the solutions `u` of the Floer equation on a half-cylinder `(a, ∞) × ℝ`, with values in
-`K` and energy at most `E`, whose loops `u(s, ·)` converge uniformly to a loop `x` as `s → ∞`
+Let `H` be a `C¹` one-periodic Hamiltonian on a symplectic vector space `(V, ω)` and `J` a
+continuous one-periodic family of almost complex structures, tamed by `ω` on a compact set `K`. This
+file introduces the solutions `u` of the Floer equation on a half-cylinder `(a, ∞) × ℝ`, with values
+in `K` and energy at most `E`, whose loops `u(s, ·)` converge uniformly to a loop `x` as `s → ∞`
 (`TauCeti.SymplecticForm.IsFloerHalfCylinder`). These are the ends of solutions on a punctured
 surface, such as a pair of pants, read in a cylindrical chart.
 
@@ -137,8 +137,8 @@ section Data
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V} {K : Set V}
   {E a : ℝ} {x : ℝ → V} {u : ℝ × ℝ → V}
-  (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
-  (hJ : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+  (hH : ContDiff ℝ 1 (uncurry H)) (hHper : Periodic H 1)
+  (hJ : Continuous fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
   (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
 include hH hHper hJ hK hJt
 
@@ -150,10 +150,10 @@ private theorem hasDerivAt_and_tendsto_hamiltonianAction (hJper : Periodic J 1)
       Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atTop
         (𝓝 (ω.hamiltonianAction H x)) := by
   obtain ⟨c, hc, M, hcM⟩ :=
-    exists_pos_forall_mul_norm_sq_le_and_norm_le hK hJ.continuous.continuousOn hJper hJt
+    exists_pos_forall_mul_norm_sq_le_and_norm_le hK hJ.continuousOn hJper hJt
   obtain ⟨x', -, hx', ⟨σ, -, hσ, hσx⟩, hA⟩ :=
     exists_periodic_hasDerivAt_tendsto_hamiltonianAction_of_floer (J := fun z ↦ J z.2 (u z))
-      (hH.of_le (by simp)) hHper (h.contDiffOn_nat 2) h.periodic hK h.mem hc
+      hH hHper (h.contDiffOn_nat 2) h.periodic hK h.mem hc
       (fun z hz v ↦ (hcM z.2 _ (h.mem z.1 hz.1 z.2) v).1)
       (fun z hz v ↦ (hcM z.2 _ (h.mem z.1 hz.1 z.2) v).2)
       (fun z hz ↦ h.isComplexLinearMap z ⟨hz.1, mem_univ _⟩)
@@ -179,8 +179,8 @@ theorem tendsto_hamiltonianAction (hJper : Periodic J 1)
 theorem hamiltonianAction_le (hJper : Periodic J 1) (h : ω.IsFloerHalfCylinder H J K E a x u)
     {s : ℝ} (hs : a < s) :
     ω.hamiltonianAction H (fun t ↦ u (s, t)) ≤ ω.hamiltonianAction H x :=
-  (ω.hamiltonianAction_mem_Icc_of_tendsto_hamiltonianAction (J := fun z ↦ J z.2 (u z))
-    (hH.of_le (by simp)) (h.contDiffOn_nat 2) h.periodic
+  (ω.hamiltonianAction_mem_Icc_of_tendsto_hamiltonianAction (J := fun z ↦ J z.2 (u z)) hH
+    (h.contDiffOn_nat 2) h.periodic
     (fun z hz ↦ hJt _ _ (h.mem z.1 hz.1 z.2)) (fun z hz ↦ h.isComplexLinearMap z ⟨hz.1, mem_univ _⟩)
     h.setLIntegral_floerEnergyDensity_le (h.tendsto_hamiltonianAction hH hHper hJ hK hJt hJper)
     hs).2

@@ -9,6 +9,7 @@ public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
+import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Isolation
@@ -348,24 +349,17 @@ theorem finite_image_domRestrict_floerPairsOfPants_of_injective
     (hbreak : ∀ b : Puncture → ℝ, (∀ r, b r ∈ Icc (a r - E) (a r)) →
       (ω.floerPairsOfPants K J H B E b).Nonempty → b = a) :
     (thricePuncturedSphereReal.domRestrict '' ω.floerPairsOfPants K J H B E a).Finite := by
-  by_contra hinf
-  -- Infinitely many of them would contain a convergent sequence of distinct ones.
-  set g := Set.Infinite.natEmbedding _ hinf
-  choose w hw hwg using fun n ↦ (g n).property
+  -- A sequence of them has a subsequence converging to one of them, which is isolated.
+  refine finite_image_of_forall_exists_strictMono_eventually_eq fun w hw ↦ ?_
   obtain ⟨φ, b, hφ, hb, v, hv, -, hconv, hdconv⟩ :=
     exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants hKH hH hB hJeq hL hnd
       hKs hKt hJ hJt hE₀ hw
   -- No energy is lost at the ends, so the limit is a pair of pants of the same kind.
   obtain rfl := hbreak b hb ⟨v, hv⟩
-  -- The limit is isolated, so the sequence is eventually constant.
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (eventually_eqOn_of_mem_floerPairsOfPants_of_injective hKH
-    hH hB (fun r ↦ tames_of_forall_positiveEndChart_eq hJt (hJeq r)) hJeq hL hnd hKs hKt hJ hp
-    hpt hJC hJ' hJ'K hJ'u hG' hG'K hG'u hv
-    (hinj v hv) (hclosed v hv) (fun n ↦ hw (φ n)) hconv hdconv)
-  have h : g (φ N) = g (φ (N + 1)) := Subtype.ext <| by
-    rw [← hwg, ← hwg]
-    exact domRestrict_eq_domRestrict_iff.2 ((hN N le_rfl).trans (hN (N + 1) N.le_succ).symm)
-  exact N.succ_ne_self (hφ.injective (g.injective h)).symm
+  refine ⟨φ, hφ, _, (eventually_eqOn_of_mem_floerPairsOfPants_of_injective hKH hH hB
+    (fun r ↦ forall_apply_of_forall_positiveEndChart_eq ω.Tames hJt (hJeq r)) hJeq hL hnd hKs hKt
+    hJ hp hpt hJC hJ' hJ'K hJ'u hG' hG'K hG'u hv (hinj v hv) (hclosed v hv) (fun n ↦ hw (φ n))
+    hconv hdconv).mono fun _ h ↦ domRestrict_eq_domRestrict_iff.2 h⟩
 
 /-- **Finiteness of rigid Floer pairs of pants below the action gap.** Under the hypotheses of
 `TauCeti.SymplecticForm.finite_image_domRestrict_floerPairsOfPants_of_injective`, with every
@@ -431,7 +425,8 @@ theorem finite_image_domRestrict_floerPairsOfPants_of_forall_hamiltonianAction_n
   -- The limit action at the end `r` is the action of an orbit, so it is not in the gap.
   obtain ⟨⟨y, hyper, hy, hyB, -, hA⟩, -⟩ :=
     exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants (hKH r) (hH r) hB
-      (tames_of_forall_positiveEndChart_eq hJt (hJeq r)) (hJeq r) (hL r) (hnd r) hKs hKt hJ hv
+      (forall_apply_of_forall_positiveEndChart_eq ω.Tames hJt (hJeq r)) (hJeq r) (hL r) (hnd r) hKs
+      hKt hJ hv
   by_contra hne
   exact hgap r y hyper hy hyB (hA ▸ ⟨(hb r).1, (hb r).2.lt_of_ne hne⟩)
 

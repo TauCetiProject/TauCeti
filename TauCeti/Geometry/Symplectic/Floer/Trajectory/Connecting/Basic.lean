@@ -44,6 +44,10 @@ derivative of `u` is bounded: the symplectic form of a vector space is exact, so
 off. The action increases along `u`, so every loop has action between those of the two ends
 (`TauCeti.SymplecticForm.IsConnectingTrajectory.hamiltonianAction_mem_Icc`).
 
+Two orbits joined by a connecting trajectory in `K` along which the action increases strictly form
+an action-increasing connection (`TauCeti.SymplecticForm.IsActionIncreasingConnection`). Finite
+chains of these are what breaks off a sequence of solutions at an end.
+
 Conversely, suppose that all one-periodic orbits of `H` in the compact set `K` are nondegenerate and
 that the suspended Hamiltonian vector field is globally Lipschitz, so that its evolution is defined.
 Then every smooth finite-energy solution of period one in `t` with values in `K` is a connecting
@@ -170,6 +174,51 @@ theorem exists_fderiv_apply_one_zero_ne_zero (h : ω.IsConnectingTrajectory H J 
     ((h.contDiff_nat 1).differentiable (by simp)) hz s t)
 
 end IsConnectingTrajectory
+
+/-- `ω.IsActionIncreasingConnection H J K y₀ y₁` says that `y₀` and `y₁` are orbits of `H`, that
+the action of `y₁` is larger than that of `y₀`, and that a connecting trajectory in `K` runs from
+`y₀` to `y₁`. Chains of these, `Relation.ReflTransGen`, are what breaks off a sequence of solutions
+at an end. -/
+structure IsActionIncreasingConnection (ω : SymplecticForm V) (H : ℝ → V → ℝ)
+    (J : ℝ → V → AlmostComplexStructure V) (K : Set V) (y₀ y₁ : ℝ → V) : Prop where
+  /-- The start is an orbit of `H`. -/
+  hasDerivAt_left : ∀ t, HasDerivAt y₀ (ω.hamiltonianVectorField (H t) (y₀ t)) t
+  /-- The end is an orbit of `H`. -/
+  hasDerivAt_right : ∀ t, HasDerivAt y₁ (ω.hamiltonianVectorField (H t) (y₁ t)) t
+  /-- The action increases strictly from the start to the end. -/
+  hamiltonianAction_lt : ω.hamiltonianAction H y₀ < ω.hamiltonianAction H y₁
+  /-- A connecting trajectory in `K` runs from the start to the end. -/
+  exists_isConnectingTrajectory : ∃ w, ω.IsConnectingTrajectory H J K y₀ y₁ w
+
+section IsActionIncreasingConnection
+
+variable {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
+  {K : Set V} {y₀ y₁ : ℝ → V}
+
+/-- Unfolding of `TauCeti.SymplecticForm.IsActionIncreasingConnection`. -/
+theorem isActionIncreasingConnection_iff :
+    ω.IsActionIncreasingConnection H J K y₀ y₁ ↔
+      (∀ t, HasDerivAt y₀ (ω.hamiltonianVectorField (H t) (y₀ t)) t) ∧
+      (∀ t, HasDerivAt y₁ (ω.hamiltonianVectorField (H t) (y₁ t)) t) ∧
+      ω.hamiltonianAction H y₀ < ω.hamiltonianAction H y₁ ∧
+      ∃ w, ω.IsConnectingTrajectory H J K y₀ y₁ w :=
+  ⟨fun ⟨h₀, h₁, hA, hw⟩ ↦ ⟨h₀, h₁, hA, hw⟩, fun ⟨h₀, h₁, hA, hw⟩ ↦ ⟨h₀, h₁, hA, hw⟩⟩
+
+/-- A connecting trajectory between orbits along which the action increases strictly gives an
+action-increasing connection. -/
+theorem IsConnectingTrajectory.isActionIncreasingConnection {w : ℝ × ℝ → V}
+    (h : ω.IsConnectingTrajectory H J K y₀ y₁ w)
+    (hy₀ : ∀ t, HasDerivAt y₀ (ω.hamiltonianVectorField (H t) (y₀ t)) t)
+    (hy₁ : ∀ t, HasDerivAt y₁ (ω.hamiltonianVectorField (H t) (y₁ t)) t)
+    (hA : ω.hamiltonianAction H y₀ < ω.hamiltonianAction H y₁) :
+    ω.IsActionIncreasingConnection H J K y₀ y₁ :=
+  ⟨hy₀, hy₁, hA, w, h⟩
+
+/-- The two ends of an action-increasing connection are different. -/
+theorem IsActionIncreasingConnection.ne (h : ω.IsActionIncreasingConnection H J K y₀ y₁) :
+    y₀ ≠ y₁ := fun e ↦ h.hamiltonianAction_lt.ne (by rw [e])
+
+end IsActionIncreasingConnection
 
 end Defs
 

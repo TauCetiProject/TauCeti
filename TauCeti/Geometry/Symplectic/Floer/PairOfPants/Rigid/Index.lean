@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Analysis.ODE.Regularity
+import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Chain
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.EndStructure
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
@@ -64,7 +65,7 @@ Hamiltonian fields is kept.
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `reflTransGen_isConnectingTrajectory_of_mem_floerPairsOfPants`: the chain of connecting
+* `reflTransGen_isActionIncreasingConnection_of_mem_floerPairsOfPants`: the chain of connecting
   trajectories between the end of a limit of pairs of pants and their common end.
 * `isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_mem_floerPairsOfPants`: the index of
   the linearized operator of a solution.
@@ -108,7 +109,7 @@ Floer pair of pants `v` whose loops along the end `r` converge uniformly to a lo
 `y` are `1`-periodic orbits of `H'_r`, and `y` and `x` are joined by a finite, possibly empty, chain
 of connecting trajectories in `B` for `(H'_r, J_r)`, along each of which the action increases
 strictly. -/
-theorem reflTransGen_isConnectingTrajectory_of_mem_floerPairsOfPants {r : Puncture}
+theorem reflTransGen_isActionIncreasingConnection_of_mem_floerPairsOfPants {r : Puncture}
     {Je : ℝ → V → AlmostComplexStructure V}
     (hKH : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
       K w x = H r (r.endCoord w).im x • r.endAngularForm w)
@@ -134,12 +135,8 @@ theorem reflTransGen_isConnectingTrajectory_of_mem_floerPairsOfPants {r : Punctu
       thricePuncturedSphereReal)
     (hux : ∀ n, TendstoUniformly (fun s t ↦ (u n ∘ positiveEndChart r) (s, t)) x atTop)
     (hvy : TendstoUniformly (fun s t ↦ (v ∘ positiveEndChart r) (s, t)) y atTop) :
-    Relation.ReflTransGen (fun y₀ y₁ : ℝ → V ↦
-      (∀ t, HasDerivAt y₀ (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y₀ t)) t) ∧
-      (∀ t, HasDerivAt y₁ (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y₁ t)) t) ∧
-      ω.hamiltonianAction (positiveEndHamiltonian H r) y₀ <
-        ω.hamiltonianAction (positiveEndHamiltonian H r) y₁ ∧
-      ∃ w, ω.IsConnectingTrajectory (positiveEndHamiltonian H r) Je B y₀ y₁ w) y x := by
+    Relation.ReflTransGen
+      (ω.IsActionIncreasingConnection (positiveEndHamiltonian H r) Je B) y x := by
   have hHs := contDiff_uncurry_of_forall_eq_smul_endAngularForm hKH hH hKs hKt
   have hHe := contDiff_uncurry_positiveEndHamiltonian hHs
   have hJe := contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq hJ hJeq
@@ -154,12 +151,13 @@ theorem reflTransGen_isConnectingTrajectory_of_mem_floerPairsOfPants {r : Punctu
       (fun n ↦ contDiffOn_one_of_mem_floerPairsOfPants (hu n)) huv hduv
       (contDiff_positiveEndChart r 1) (fun z hz ↦ positiveEndChart_mem_thricePuncturedSphereReal
         ((le_max_right _ _).trans_lt hz.1)) hs
-  exact reflTransGen_isConnectingTrajectory_of_tendsto hHe hHper hJe hJeper hB hJet hL hnd
+  exact reflTransGen_isActionIncreasingConnection_of_tendsto hHe hHper hJe hJeper hB hJet hL hnd
     (fun n ↦ isFloerHalfCylinder_comp_positiveEndChart_of_mem_floerPairsOfPants hKH hH hJeq hKs hKt
       hJ (hu n) (hux n)) hvc.end_periodic
-    (hvc.end_hasDerivAt hHe hHper hJe hB hJet hJeper) (hvc.end_mem hB.isClosed)
+    (hvc.end_hasDerivAt (hHe.of_le (by simp)) hHper hJe.continuous hB hJet hJeper)
+    (hvc.end_mem hB.isClosed)
     (fun s hs ↦ (hlim hs).1) (fun s hs ↦ (hlim hs).2) (hvy.tendsto_at 0)
-    (hvc.tendsto_hamiltonianAction hHe hHper hJe hB hJet hJeper)
+    (hvc.tendsto_hamiltonianAction (hHe.of_le (by simp)) hHper hJe.continuous hB hJet hJeper)
 
 end Chain
 
@@ -383,10 +381,8 @@ theorem finite_image_domRestrict_floerPairsOfPants_of_sum_orbitConleyZehnderInde
   have hJec (r : Puncture) (t : ℝ) (x : F) := forall_apply_of_forall_positiveEndChart_eq
     (B := univ) ω.Compatible (fun z hz x _ ↦ hJc z hz x) (hJeq r) t x (mem_univ x)
   have hJet (r : Puncture) (t : ℝ) (x : F) (_ : x ∈ B) : ω.Tames (Je r t x) := (hJec r t x).tames
-  by_contra hinf
-  -- Infinitely many of them would contain a convergent sequence of distinct ones.
-  set g := Set.Infinite.natEmbedding _ hinf
-  choose w hw hwg using fun n ↦ (g n).property
+  -- A sequence of them has a subsequence converging to one of them, which is isolated.
+  refine finite_image_of_forall_exists_strictMono_eventually_eq fun w hw ↦ ?_
   obtain ⟨φ, b, hφ, -, v, hv, -, hconv, hdconv⟩ :=
     exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants hKH hH hB hJeq hL hnd
       hKs hKt hJ (fun z hz x _ ↦ (hJc z hz x).tames) (le_max_right E 0)
@@ -402,7 +398,7 @@ theorem finite_image_domRestrict_floerPairsOfPants_of_sum_orbitConleyZehnderInde
     (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (hJ.of_le (hle (n := 2)))
       (hJeq r)) (periodic_of_forall_positiveEndChart_eq r (hJeq r)) hB (hJec r) (hL r) (hnd r)
     (hregEnd r) (hx r) (hy r)
-    (reflTransGen_isConnectingTrajectory_of_mem_floerPairsOfPants (hKH r) (hH r) hB (hJet r)
+    (reflTransGen_isActionIncreasingConnection_of_mem_floerPairsOfPants (hKH r) (hH r) hB (hJet r)
       (hJeq r) (hL r) (hnd r) hKs hKt hJ (fun n ↦ (hw (φ n)).1) hv hconv hdconv
       (fun n ↦ (hw (φ n)).2 r) (hvy r))
   obtain ⟨hfred, hind⟩ :=
@@ -420,14 +416,10 @@ theorem finite_image_domRestrict_floerPairsOfPants_of_sum_orbitConleyZehnderInde
   rw [hindex, sub_self, Int.cast_eq_zero] at hind
   have hbij := ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hfred.finite_ker
     hsurj hind
-  obtain ⟨N, hN⟩ := eventually_atTop.1
+  refine ⟨φ, hφ, _,
     (eventually_eqOn_of_mem_floerPairsOfPants_of_injective_floerConformalSobolevOperator hKH hH hB
       hJet hJeq hL hnd hKs hKt hJ hv hbij.injective (by rw [hsurj.range_eq]; exact isClosed_univ)
-      (fun n ↦ (hw (φ n)).1) hconv hdconv)
-  have h : g (φ N) = g (φ (N + 1)) := Subtype.ext <| by
-    rw [← hwg, ← hwg]
-    exact domRestrict_eq_domRestrict_iff.2 ((hN N le_rfl).trans (hN (N + 1) N.le_succ).symm)
-  exact N.succ_ne_self (hφ.injective (g.injective h)).symm
+      (fun n ↦ (hw (φ n)).1) hconv hdconv).mono fun _ h ↦ domRestrict_eq_domRestrict_iff.2 h⟩
 
 end Index
 

@@ -44,8 +44,7 @@ apply to all three ends.
   structures `J_e(t, x)` read off almost complex structures `J(z, x)` are as smooth as `J`, and
   tamed by `ω`, or compatible with it, on `ℝ × B` if `J` is on `S × B`
   (`TauCeti.Floer.contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq`,
-  `TauCeti.Floer.forall_apply_of_forall_positiveEndChart_eq`,
-  `TauCeti.SymplecticForm.tames_of_forall_positiveEndChart_eq`).
+  `TauCeti.Floer.forall_apply_of_forall_positiveEndChart_eq`).
 * `TauCeti.Floer.positiveEndChart_eq_realChart`: the positive end chart is the real chart of
   `w ↦ φ_q(ε_q w)`, where `ε_q` is the sign of the end.
 * `TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_ne_endCenter`,
@@ -504,17 +503,6 @@ theorem forall_apply_of_forall_positiveEndChart_eq {X Y : Type*} {J : ℝ × ℝ
   have h := hJ _ (positiveEndChart_mem_thricePuncturedSphereReal (q := q) (z := (max T₀ 1, t))
     (zero_lt_one.trans_le (le_max_right _ _))) x hx
   rwa [hJeq (max T₀ 1, t) (le_max_left _ _)] at h
-
-/-- **End structures read off tame structures are tame.** If the almost complex structures `J(z, x)`
-are tamed by `ω` for `z ∈ S` and `x ∈ B`, and beyond `T₀` their readings in the positive end chart
-`φ'_q` are `J_e(t, x)`, then `J_e(t, x)` is tamed by `ω` for every `t` and every `x ∈ B`. -/
-theorem _root_.TauCeti.SymplecticForm.tames_of_forall_positiveEndChart_eq {ω : SymplecticForm V}
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {B : Set V}
-    {q : Puncture}
-    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x ∈ B, ω.Tames (J z x))
-    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2) :
-    ∀ t, ∀ x ∈ B, ω.Tames (Je t x) :=
-  forall_apply_of_forall_positiveEndChart_eq ω.Tames hJt hJeq
 
 /-- The positive end chart inverts the signed end coordinates `(±Re ζ_q, ±Im ζ_q)` at every point
 `z` other than the center of the end `q`. -/

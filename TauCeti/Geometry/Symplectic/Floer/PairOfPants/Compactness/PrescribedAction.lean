@@ -511,7 +511,7 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants
   have hJe (r : Puncture) :=
     (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (n := 2) (hJ.of_le (hle (n := 2)))
       (hJeq r)).contDiffOn (s := univ)
-  have hJet (r : Puncture) := tames_of_forall_positiveEndChart_eq hJt (hJeq r)
+  have hJet (r : Puncture) := forall_apply_of_forall_positiveEndChart_eq ω.Tames hJt (hJeq r)
   have huE (n : ℕ) := setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants (hu n)
   obtain ⟨φ, v, hφ, hv, hvB, hvfl, hvE, hconv, hdconv⟩ :=
     ω.exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_setLIntegral_floerEnergyDensity_le

@@ -237,11 +237,7 @@ theorem eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen
         (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v))
     {x y : ℝ → F} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
     (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t)
-    (h : Relation.ReflTransGen (fun y₀ y₁ : ℝ → F ↦
-      (∀ t, HasDerivAt y₀ (ω.hamiltonianVectorField (H t) (y₀ t)) t) ∧
-      (∀ t, HasDerivAt y₁ (ω.hamiltonianVectorField (H t) (y₁ t)) t) ∧
-      ω.hamiltonianAction H y₀ < ω.hamiltonianAction H y₁ ∧
-      ∃ w, ω.IsConnectingTrajectory H J K y₀ y₁ w) y x) :
+    (h : Relation.ReflTransGen (ω.IsActionIncreasingConnection H J K) y x) :
     y = x ∨ ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
         (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) + 1 ≤
       ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
@@ -249,8 +245,8 @@ theorem eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen
   induction h with
   | refl => exact .inl rfl
   | @tail y₀ y₁ _ hstep ih =>
-    obtain ⟨hy₀, hy₁, hA, w, hw⟩ := hstep
-    have hne : y₀ ≠ y₁ := fun h ↦ hA.ne (by rw [h])
+    have hne := hstep.ne
+    obtain ⟨hy₀, hy₁, -, w, hw⟩ := hstep
     have hns := hw.exists_apply_ne_apply_zero hne
     have h₁ := hw.orbitConleyZehnderIndex_add_one_le hns hω hH hHper hJ hJper hK hJc hL hy₀
       (hnd _ hw.left_periodic hy₀ (hw.left_mem hK.isClosed)) hy₁
