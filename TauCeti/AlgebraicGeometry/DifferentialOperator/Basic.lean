@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Limits
 public import Mathlib.CategoryTheory.Sites.SheafHom
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 public import TauCeti.AlgebraicGeometry.Modules.Sections
-public import TauCeti.RingTheory.Derivation.DifferentialOperator
+public import TauCeti.RingTheory.Derivation.DifferentialOperator.FiniteOrder
 
 /-!
 # The sheaf of differential operators on a scheme
@@ -42,6 +42,9 @@ the endomorphisms that are locally of order at most some `m`; it is a sheaf of r
   `Scheme.differentialOperatorsZeroIso`: the operators of order zero are exactly the
   multiplications by sections of `O_X`, so `F_0 D_X = O_X`.
 * `Scheme.isSheaf_differentialOperators`: the order of an operator is local on `X`.
+* `IsCompact.mem_differentialOperatorsSubring_iff_exists`: on compact opens, locally finite order
+  is equivalent to bounded order. Hence the component on a compact open is an algebraic
+  differential operator of finite order (`IsCompact.endApp_mem_differentialOperatorsSubring`).
 * `Scheme.sheafOfDifferentialOperators`: the sheaf of rings `D_X`, with the ring map
   `Scheme.toPresheafOfDifferentialOperators` from `O_X`.
 
@@ -83,6 +86,15 @@ noncomputable def endApp {U : X.Opens} (D : X.StructureEnd k U) (V : Over U) :
 section endApp
 
 variable {U : X.Opens}
+
+/-- The components of `D` are the linear maps underlying its components as a morphism of
+presheaves of `k`-modules. -/
+theorem endApp_def (D : X.StructureEnd k U) (V : Over U) :
+    endApp D V = (D.asHom.app (op V)).hom := (rfl)
+
+@[simp]
+theorem endApp_smul (c : k) (D : X.StructureEnd k U) (W : Over U) :
+    endApp (c • D) W = c • endApp D W := (rfl)
 
 @[simp]
 theorem endApp_mul (D E : X.StructureEnd k U) (V : Over U) :
@@ -232,6 +244,29 @@ theorem mul_mem_differentialOperators {p q : ℕ} {U : X.Opens} {D E : X.Structu
   fun V ↦ by
     rw [endApp_mul]
     exact TauCeti.comp_mem_differentialOperators (hD V) (hE V)
+
+variable (X k) in
+/-- The sections of the order filtration, bundled as a submodule of the endomorphisms. -/
+noncomputable def differentialOperatorsSubmodule (U : X.Opens) (m : ℕ) :
+    Submodule k (X.StructureEnd k U) where
+  carrier := (X.differentialOperators k m).obj (op U)
+  zero_mem' := zero_mem_differentialOperators m U
+  add_mem' := add_mem_differentialOperators
+  smul_mem' c _ hD := mem_differentialOperators_iff.mpr fun W ↦ by
+    rw [endApp_smul]
+    exact Submodule.smul_mem _ c (mem_differentialOperators_iff.mp hD W)
+
+@[simp]
+theorem mem_differentialOperatorsSubmodule {U : X.Opens} {m : ℕ} {D : X.StructureEnd k U} :
+    D ∈ X.differentialOperatorsSubmodule k U m ↔
+      D ∈ (X.differentialOperators k m).obj (op U) := Iff.rfl
+
+/-- The order filtration on sections of the sheaf of differential operators over `U`
+is increasing. -/
+theorem differentialOperatorsSubmodule_mono {U : X.Opens} :
+    Monotone (X.differentialOperatorsSubmodule k U) :=
+  fun _ _ h _ hD ↦ mem_differentialOperatorsSubmodule.mpr
+    (differentialOperators_mono h _ (mem_differentialOperatorsSubmodule.mp hD))
 
 /-- Restriction to an open subset preserves the order. -/
 theorem restrictEnd_mem_differentialOperators {m : ℕ} {U U' : X.Opens} (i : U' ⟶ U)
@@ -428,6 +463,35 @@ theorem mem_differentialOperatorsSubring_iff {U : X.Opens} {D : X.StructureEnd k
 theorem mem_differentialOperatorsSubring_of_mem {m : ℕ} {U : X.Opens} {D : X.StructureEnd k U}
     (hD : D ∈ (X.differentialOperators k m).obj (op U)) : D ∈ X.differentialOperatorsSubring k U :=
   fun x hx ↦ ⟨U, le_rfl, m, hx, by simpa using hD⟩
+
+/-- Compactness gives a uniform order bound for a locally finite-order operator. -/
+theorem _root_.IsCompact.mem_differentialOperatorsSubring_iff_exists {U : X.Opens}
+    (hU : IsCompact (U : Set X))
+    (D : X.StructureEnd k U) : D ∈ X.differentialOperatorsSubring k U ↔
+      ∃ m, D ∈ (X.differentialOperators k m).obj (op U) := by
+  refine ⟨fun hD ↦ ?_, fun ⟨m, hm⟩ ↦ mem_differentialOperatorsSubring_of_mem hm⟩
+  classical
+  choose W hW n hx hn using fun x : U ↦ (mem_differentialOperatorsSubring_iff.mp hD) x x.property
+  obtain ⟨s, hs⟩ := hU.elim_finite_subcover (fun x ↦ (W x : Set X)) (fun x ↦ (W x).isOpen)
+    (fun x hx' ↦ Set.mem_iUnion.mpr ⟨⟨x, hx'⟩, hx ⟨x, hx'⟩⟩)
+  refine ⟨s.sup n, ?_⟩
+  apply (Subfunctor.isSheaf_iff _ (X.isSheaf_endPresheaf k)).mp
+    (X.isSheaf_differentialOperators k (s.sup n)) (op U) D
+  intro x hx'
+  obtain ⟨i, hi, hxi⟩ := Set.mem_iUnion₂.mp (hs hx')
+  exact ⟨W i, homOfLE (hW i), differentialOperators_mono (Finset.le_sup (f := n) hi) _
+    (hn i), hxi⟩
+
+/-- On a compact open, the component of a section of the sheaf of differential operators on that
+open is an algebraic differential operator of finite order. -/
+theorem _root_.IsCompact.endApp_mem_differentialOperatorsSubring {U : X.Opens}
+    (hU : IsCompact (U : Set X))
+    (D : X.differentialOperatorsSubring k U) :
+    endApp D.val (Over.mk (𝟙 U)) ∈ TauCeti.differentialOperatorsSubring k Γ(X, U) Γ(X, U) := by
+  obtain ⟨m, hm⟩ :=
+    (hU.mem_differentialOperatorsSubring_iff_exists D.val).mp D.property
+  exact (TauCeti.mem_differentialOperatorsSubring _ _ _ _).mpr
+    ⟨m, mem_differentialOperators_iff.mp hm (Over.mk (𝟙 U))⟩
 
 theorem restrictEnd_mem_differentialOperatorsSubring {U U' : X.Opens} (i : U' ⟶ U)
     {D : X.StructureEnd k U} (hD : D ∈ X.differentialOperatorsSubring k U) :

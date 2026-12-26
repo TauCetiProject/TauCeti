@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.NormResidueSymbol.Basic
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Basic
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
 public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.Basic
-import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame
+import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.Valuation.PowSubPow

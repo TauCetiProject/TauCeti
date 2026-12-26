@@ -8,6 +8,10 @@ module
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.Topology.Algebra.PointTopology.Group
+import TauCeti.GroupTheory.FixedSubgroup.Coset
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
+import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
+import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 
 /-!
 # Rational points as Frobenius fixed points over `Breve E`
@@ -46,6 +50,11 @@ Iwahori–Weyl group and the Kottwitz homomorphism.
 * `TauCeti.MaxUnramifiedCompletion.rationalPointsContinuousMulEquiv`: `G(E) ≃ G(Breve E)^σ` as
   topological groups, with `coe_rationalPointsContinuousMulEquiv` and
   `algebraMap_rationalPointsContinuousMulEquiv_symm_apply_apply` describing it and its inverse.
+* `TauCeti.MaxUnramifiedCompletion.fixedSubgroup_map_frobenius`,
+  `TauCeti.MaxUnramifiedCompletion.comap_range_map_algebraMap_integer`: the same for matrices,
+  `GL_n(Breve E)^σ = GL_n(E)` and `GL_n(E) ∩ GL_n(𝒪[Breve E]) = GL_n(𝒪[E])`.
+* `TauCeti.MaxUnramifiedCompletion.surjOn_inv_mul_map_frobenius_range_map_algebraMap`: Lang's
+  theorem for `GL_n(𝒪[Breve E])`.
 
 ## References
 
@@ -56,7 +65,7 @@ Iwahori–Weyl group and the Kottwitz homomorphism.
 
 public section
 
-open ValuativeRel AlgHom
+open ValuativeRel AlgHom Matrix
 
 namespace TauCeti.MaxUnramifiedCompletion
 
@@ -150,5 +159,65 @@ theorem algebraMap_rationalPointsContinuousMulEquiv_symm_apply_apply
   conv_rhs => rw [← (rationalPointsContinuousMulEquiv E H).apply_symm_apply y]
   rw [coe_rationalPointsContinuousMulEquiv, mapValue_apply, WithConv.ofConv_toConv,
     AlgHom.comp_apply, Algebra.ofId_apply]
+
+/-! ### Invertible matrices -/
+
+variable (ι : Type*) [Fintype ι] [DecidableEq ι]
+
+/-- The inclusion `GL_n(𝒪[Breve E]) → GL_n(Breve E)` commutes with the arithmetic Frobenius, acting
+entrywise. -/
+@[simp]
+theorem map_algebraMap_map_integerFrobenius (g : GL ι 𝒪[Breve E]) :
+    GeneralLinearGroup.map (algebraMap 𝒪[Breve E] (Breve E))
+        (GeneralLinearGroup.map (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]) g) =
+      GeneralLinearGroup.map (frobenius E : Breve E →+* Breve E)
+        (GeneralLinearGroup.map (algebraMap 𝒪[Breve E] (Breve E)) g) := by
+  ext i j
+  simp [Algebra.algebraMap_ofSubsemiring_apply]
+
+/-- **`GL_n(E) = GL_n(Breve E)^σ`.** An invertible matrix over `Breve E` is fixed by the arithmetic
+Frobenius, acting entrywise, exactly when it comes from `GL_n(E)`. -/
+theorem fixedSubgroup_map_frobenius :
+    fixedSubgroup (GeneralLinearGroup.map (n := ι) (frobenius E : Breve E →+* Breve E)) =
+      (GeneralLinearGroup.map (n := ι) (algebraMap E (Breve E))).range :=
+  RingHom.fixedSubgroup_map_eq_range_map _ (algebraMap E (Breve E)).injective _
+    (by
+      ext x
+      rw [Function.mem_fixedPoints_iff, RingHom.coe_coe, frobenius_eq_self_iff])
+
+/-- An invertible matrix over `E` comes from `GL_n(𝒪[E])` exactly when its image over `Breve E`
+comes from `GL_n(𝒪[Breve E])`. -/
+theorem comap_range_map_algebraMap_integer :
+    (GeneralLinearGroup.map (n := ι) (algebraMap 𝒪[Breve E] (Breve E))).range.comap
+        (GeneralLinearGroup.map (algebraMap E (Breve E))) =
+      (GeneralLinearGroup.map (n := ι) (algebraMap 𝒪[E] E)).range := by
+  have h (x : E) : algebraMap E (Breve E) x ∈ 𝒪[Breve E] ↔ x ∈ 𝒪[E] := by
+    simpa only [Valuation.mem_integer_iff] using
+      Valuation.HasExtension.val_map_le_one_iff (valuation E) (valuation (Breve E)) x
+  ext g
+  rw [Subgroup.mem_comap, Algebra.algebraMap_ofSubring, Algebra.algebraMap_ofSubring,
+    GeneralLinearGroup.map_mem_range_map_subtype_iff h]
+
+/-- The arithmetic Frobenius, acting entrywise on `GL_n(Breve E)`, maps `GL_n(𝒪[Breve E])` into
+itself. -/
+theorem mapsTo_map_frobenius_range_map_algebraMap :
+    Set.MapsTo (GeneralLinearGroup.map (n := ι) (frobenius E : Breve E →+* Breve E))
+      (GeneralLinearGroup.map (n := ι) (algebraMap 𝒪[Breve E] (Breve E))).range
+      (GeneralLinearGroup.map (n := ι) (algebraMap 𝒪[Breve E] (Breve E))).range := by
+  rintro _ ⟨g, rfl⟩
+  exact ⟨_, map_algebraMap_map_integerFrobenius E ι g⟩
+
+/-- **Lang's theorem for `GL_n(𝒪[Breve E])`.** Every element of `GL_n(𝒪[Breve E])` is of the form
+`x⁻¹ * σ x` with `x ∈ GL_n(𝒪[Breve E])`, for the arithmetic Frobenius `σ` acting entrywise. -/
+theorem surjOn_inv_mul_map_frobenius_range_map_algebraMap :
+    Set.SurjOn
+      (fun x ↦ x⁻¹ * GeneralLinearGroup.map (n := ι) (frobenius E : Breve E →+* Breve E) x)
+      (GeneralLinearGroup.map (n := ι) (algebraMap 𝒪[Breve E] (Breve E))).range
+      (GeneralLinearGroup.map (n := ι) (algebraMap 𝒪[Breve E] (Breve E))).range := by
+  obtain ⟨p, f, -, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
+  exact MonoidHom.surjOn_inv_mul_map_range _ _ _
+    (fun g ↦ (map_algebraMap_map_integerFrobenius E ι g).symm)
+    (IsLocalRing.surjective_commutatorMap_generalLinearGroup_map ι (IsNoetherian.noetherian _)
+      hf hφ)
 
 end TauCeti.MaxUnramifiedCompletion

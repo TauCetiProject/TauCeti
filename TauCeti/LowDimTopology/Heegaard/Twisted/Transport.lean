@@ -46,7 +46,9 @@ the twisted coefficient of `H` when `S` is all of them
 At the level of chains, when this holds for all old generators, carrying chains of `H` into `H'`
 (`TauCeti.HeegaardRegionSystem.DomainTransport.twistedChainMap`) intertwines the twisted hat
 differentials on the coefficients of old generators
-(`TauCeti.HeegaardRegionSystem.DomainTransport.twistedHatDifferential_twistedChainMap_apply`).
+(`TauCeti.HeegaardRegionSystem.DomainTransport.twistedHatDifferential_twistedChainMap_apply`), and
+is a chain map when moreover the twisted coefficients from old generators to the other ones vanish
+(`TauCeti.HeegaardRegionSystem.DomainTransport.twistedHatDifferential_twistedChainMap`).
 
 ## Main definitions
 
@@ -54,6 +56,8 @@ differentials on the coefficients of old generators
   domains between them.
 * `TauCeti.HeegaardRegionSystem.DomainTransport.twistedRingHom`: the induced map of the group rings
   of the periodic domains.
+* `TauCeti.HeegaardRegionSystem.DomainTransport.twistedRingEquiv`: the identification of the group
+  rings of the periodic domains when every periodic domain of the new diagram is transported.
 * `TauCeti.HeegaardRegionSystem.DomainTransport.referenceDomains`: reference domains of the new
   diagram extending those of the old one.
 * `TauCeti.HeegaardRegionSystem.DomainTransport.twistedChainMap`: the induced map of twisted
@@ -69,6 +73,8 @@ differentials on the coefficients of old generators
   the twisted coefficients between old generators.
 * `TauCeti.HeegaardRegionSystem.DomainTransport.twistedHatDifferential_twistedChainMap_apply`: the
   twisted hat differentials agree on the old generators.
+* `TauCeti.HeegaardRegionSystem.DomainTransport.twistedHatDifferential_twistedChainMap`: the map of
+  twisted chains is a chain map when no twisted coefficient leads out of the old generators.
 
 ## References
 
@@ -182,6 +188,58 @@ theorem twistedRingHom_bijective (hT : Surjective T.periodicDomainsHom) :
   ⟨T.twistedRingHom_injective, mapDomain_surjective fun m =>
     let ⟨Q, hQ⟩ := hT (Multiplicative.toAdd m)
     ⟨Multiplicative.ofAdd Q, by simp [hQ]⟩⟩
+
+section Ring
+
+/-- When every periodic domain of the new diagram is the transport of one of the old diagram, the
+transport identifies the group rings of the periodic domains, sending each monomial `t^P` to
+`t^{T(P)}`. -/
+noncomputable def twistedRingEquiv (hT : Surjective T.periodicDomainsHom) :
+    MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains) ≃+*
+      MonoidAlgebra (ZMod 2) (Multiplicative H'.periodicDomains) :=
+  RingEquiv.ofBijective T.twistedRingHom (T.twistedRingHom_bijective hT)
+
+variable {T} (hT : Surjective T.periodicDomainsHom)
+
+/-- The identification of the group rings is the map induced by the transport. -/
+@[simp]
+theorem twistedRingEquiv_apply (a : MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) :
+    T.twistedRingEquiv hT a = T.twistedRingHom a :=
+  (rfl)
+
+/-- The inverse of the identification of the group rings sends the monomial `t^{T(P)}` back to
+`t^P`. -/
+@[simp]
+theorem twistedRingEquiv_symm_single (P : H.periodicDomains) (a : ZMod 2) :
+    (T.twistedRingEquiv hT).symm (single (Multiplicative.ofAdd (T.periodicDomainsHom P)) a) =
+      single (Multiplicative.ofAdd P) a := by
+  rw [RingEquiv.symm_apply_eq, twistedRingEquiv_apply, twistedRingHom_single]
+
+/-- The identification of the group rings and its inverse form a pair of inverse ring maps, so that
+the twisted complexes can be compared by semilinear equivalences along it. -/
+instance :
+    RingHomInvPair
+      (T.twistedRingEquiv hT :
+        MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains) →+*
+          MonoidAlgebra (ZMod 2) (Multiplicative H'.periodicDomains))
+      ((T.twistedRingEquiv hT).symm :
+        MonoidAlgebra (ZMod 2) (Multiplicative H'.periodicDomains) →+*
+          MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) :=
+  .of_ringEquiv _
+
+/-- The inverse of the identification of the group rings and the identification form a pair of
+inverse ring maps. -/
+instance :
+    RingHomInvPair
+      ((T.twistedRingEquiv hT).symm :
+        MonoidAlgebra (ZMod 2) (Multiplicative H'.periodicDomains) →+*
+          MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains))
+      (T.twistedRingEquiv hT :
+        MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains) →+*
+          MonoidAlgebra (ZMod 2) (Multiplicative H'.periodicDomains)) :=
+  .of_ringEquiv_symm _
+
+end Ring
 
 end Domain
 
@@ -385,6 +443,27 @@ theorem twistedHatDifferential_twistedChainMap_apply {y : H.Generator}
   | zero => simp
   | add c d hc hd => simp only [map_add, add_apply, hc, hd]
   | single x a => simp [h]
+
+/-- **The transport of twisted chains commutes with the twisted hat differentials** when the twisted
+coefficients of the new diagram between old generators are the images of those of the old diagram
+and those from old generators to the other ones vanish. -/
+theorem twistedHatDifferential_twistedChainMap
+    (h : ∀ x y, H'.twistedHatCoefficient r' χ' (T.generator x) (T.generator y) =
+      T.twistedRingHom (H.twistedHatCoefficient r χ x y))
+    (h0 : ∀ x, ∀ g ∉ Set.range T.generator,
+      H'.twistedHatCoefficient r' χ' (T.generator x) g = 0)
+    (c : H.Generator →₀ MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) :
+    H'.twistedHatDifferential r' χ' (T.twistedChainMap c) =
+      T.twistedChainMap (H.twistedHatDifferential r χ c) := by
+  ext g : 1
+  by_cases hg : g ∈ Set.range T.generator
+  · obtain ⟨y, rfl⟩ := hg
+    rw [T.twistedHatDifferential_twistedChainMap_apply (h · y), twistedChainMap_apply_generator]
+  · rw [T.twistedChainMap_apply_of_notMem_range hg]
+    induction c using Finsupp.induction_linear with
+    | zero => simp
+    | add c d hc hd => simp only [map_add, add_apply, hc, hd, add_zero]
+    | single x a => simp [h0 x g hg]
 
 end Differential
 

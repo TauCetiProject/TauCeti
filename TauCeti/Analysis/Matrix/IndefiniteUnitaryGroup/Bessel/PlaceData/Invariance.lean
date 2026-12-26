@@ -15,7 +15,6 @@ import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Disintegration
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
-import TauCeti.Topology.MetricSpace.Polish.Matrix
 
 /-!
 # Right invariance of the convolutions over the floors
@@ -78,8 +77,6 @@ theorem exists_measurable_comp_frameOrbitPoint [TopologicalSpace R] [IsTopologic
       ∀ g ∈ floorFixingSubgroup ϱ T b, f (t * g) = f g) :
     ∃ f₀ : (BesselIndex ϱ κ → R) → Z, Measurable f₀ ∧
       ∀ σ ∈ floorFixingSubgroup ϱ T b, f σ = f₀ (frameOrbitPoint b σ) := by
-  have : PolishSpace (unitaryGroupOf (splitGram ϱ T)) :=
-    (isClosed_unitaryGroupOf (splitGram ϱ T)).polishSpace
   have : StandardBorelSpace (floorFixingSubgroup ϱ T b) :=
     (isClosed_floorFixingSubgroup T b).measurableSet.standardBorel
   let π (σ : floorFixingSubgroup ϱ T b) : BesselIndex ϱ κ → R := frameOrbitPoint b σ.val
@@ -191,7 +188,7 @@ theorem partialGroupMeasure_mconv_dirac {i : ℕ} (h : ϱ + 2 ≤ l + i)
     have h_inv : ∀ t ∈ partialUnitriangularSubgroup ϱ T (l + 1), t ∈ floorFixingSubgroup ϱ T l →
         ∀ g, avg (t * g) = avg g := fun t htQ htG g ↦ by
       have h1 := Measure.lintegral_mconv_dirac (μ := ρ) (hf.comp (measurable_mul_const g)) t
-      rw [mconv_floorHeisenbergMeasureAt_mconv_dirac hT F.isUnit_gram (fun γ hγ ↦ ih (by omega) hγ)
+      rw [mconv_floorHeisenbergMeasureAt_mconv_dirac hT F.isUnit (fun γ hγ ↦ ih (by omega) hγ)
         htQ htG] at h1
       simpa only [avg, ← mul_assoc, Function.comp_apply] using h1.symm
     calc ∫⁻ x, f x ∂(F.partialGroupMeasure l (i + 1) ∗ₘ .dirac s)

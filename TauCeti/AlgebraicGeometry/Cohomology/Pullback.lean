@@ -50,6 +50,8 @@ pullback of global sections in degree zero. For the base change `Y = X ×_R R'` 
 * `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_base_smul` and
   `AlgebraicGeometry.Scheme.Hom.cohomologyOnPullback_base_smul`: semilinearity over the base
   rings for a commuting square over `Spec R' ⟶ Spec R`, on the whole scheme and on opens.
+* `AlgebraicGeometry.Scheme.Hom.cohomologyPullbackBaseLinear`: the pullback as an `R`-linear map
+  for a morphism over `Spec R`.
 
 For an open subset `U` the analogous map is `Scheme.Hom.cohomologyOnPullback`, from
 `Hⁿ(U, M)` to `Hⁿ(g⁻¹ U, g^* M)`. It is semilinear over global functions, commutes with
@@ -224,6 +226,25 @@ theorem cohomologyPullback_base_smul
   rw [base_smul_cohomology, base_smul_cohomology, g.cohomologyPullback_smul,
     appTop_baseRingToGlobalSections_of_comp_eq h]
 
+/-- For a morphism `g` over `Spec R`, pullback on cohomology as an `R`-linear map
+`Hⁿ(X, M) →ₗ[R] Hⁿ(Y, g^* M)`. -/
+def cohomologyPullbackBaseLinear (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
+    [Y.Over (Spec (.of R))] [g.IsOver (Spec (.of R))] (M : X.Modules) (n : ℕ) :
+    Cohomology M n →ₗ[R] Cohomology ((Scheme.Modules.pullback g).obj M) n where
+  toFun := g.cohomologyPullback M n
+  map_add' := map_add _
+  map_smul' r x := by
+    simpa only [RingHom.id_apply] using g.cohomologyPullback_base_smul (φ := RingHom.id R)
+      (by rw [CommRingCat.ofHom_id, Spec.map_id, Category.comp_id, HomIsOver.comp_over]) M n r x
+
+/-- The underlying map of `cohomologyPullbackBaseLinear` is the pullback on cohomology. -/
+@[simp]
+lemma cohomologyPullbackBaseLinear_apply (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
+    [Y.Over (Spec (.of R))] [g.IsOver (Spec (.of R))] (M : X.Modules) (n : ℕ)
+    (x : Cohomology M n) :
+    g.cohomologyPullbackBaseLinear R M n x = g.cohomologyPullback M n x :=
+  (rfl)
+
 section Opens
 
 /-- Pullback `Hⁿ(U, M) ⟶ Hⁿ(g⁻¹ U, g^* M)` on the cohomology of an open subset. It is the
@@ -285,6 +306,21 @@ lemma cohomologyOnTopIso_hom_cohomologyOnPullback (M : X.Modules) (n : ℕ)
   exact h.trans (congrArg (CategoryTheory.Sheaf.H.map ((toSheafPullbackComparison g).app M) n)
     (CategoryTheory.Sheaf.cohomologyPresheafObjIsoH_hom_pullback_sheafPullback (Opens.map g.base)
       isTerminalTop isTerminalTop F n x))
+
+/-- Pullback over the top open commutes with the base-linear comparisons to whole-scheme
+cohomology. The two comparisons may use different base rings. -/
+lemma cohomologyOnTopBaseLinearEquiv_cohomologyOnPullback
+    (R S : Type u) [CommRing R] [CommRing S] [X.Over (Spec (.of R))] [Y.Over (Spec (.of S))]
+    (M : X.Modules) (n : ℕ) (x : cohomologyOn M n ⊤) :
+    cohomologyOnTopBaseLinearEquiv ((Scheme.Modules.pullback g).obj M) S n
+        (g.cohomologyOnPullback M n ⊤ x) =
+      g.cohomologyPullback M n (cohomologyOnTopBaseLinearEquiv M R n x) := by
+  -- The preimage of the top open is definitionally the top open.
+  let y : cohomologyOn ((Scheme.Modules.pullback g).obj M) n ⊤ :=
+    g.cohomologyOnPullback M n ⊤ x
+  exact (cohomologyOnTopBaseLinearEquiv_apply _ S n y).trans
+    ((g.cohomologyOnTopIso_hom_cohomologyOnPullback M n x).trans
+      (congrArg _ (cohomologyOnTopBaseLinearEquiv_apply M R n x).symm))
 
 /-- A class of the whole scheme has zero pullback if and only if its pullback over the top open
 vanishes, under the terminal-open comparison. -/

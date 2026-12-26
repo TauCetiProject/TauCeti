@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Subgraph
 public import TauCeti.Combinatorics.SimpleGraph.Sum
 public import TauCeti.Combinatorics.SimpleGraph.VertexCover
 
+import TauCeti.Combinatorics.Graph.Matching.OfSimpleGraph
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Data.Set.Card
 
@@ -72,6 +73,8 @@ Mathlib's `SimpleGraph.vertexCoverNum`:
 
 * `SimpleGraph.Subgraph.maximal_isMatching_iff`: a matching is maximal precisely when its vertex
   set is a vertex cover of `G`.
+* `SimpleGraph.Subgraph.exists_isMatching_edgeSet_eq`: a set of pairwise disjoint edges of `G` is
+  the edge set of a matching.
 * `SimpleGraph.Subgraph.IsMatching.induce`: a subset of matched vertices closed under matching
   edges inherits a matching.
 * `SimpleGraph.Subgraph.IsMatching.encard_edgeSet_le_encard_of_isVertexCover`: weak duality between
@@ -84,6 +87,9 @@ Mathlib's `SimpleGraph.vertexCoverNum`:
 * `SimpleGraph.matchingNum_le_vertexCoverNum` and
   `SimpleGraph.vertexCoverNum_le_two_mul_matchingNum`: general two-sided bounds between the
   matching number and the vertex cover number.
+* `SimpleGraph.enatCard_le_matchingNum`: an indexed family of pairwise disjoint edges bounds the
+  matching number from below; `SimpleGraph.matchingNum_le_natCard_div_two`: on `n` vertices the
+  matching number is at most `⌊n / 2⌋`.
 * `SimpleGraph.two_mul_matchingNum_eq_card_iff`: a finite graph has a perfect matching if and
   only if twice its matching number equals its number of vertices.
 * `SimpleGraph.Subgraph.isMaximumMatching_iff_encard_edgeSet_eq`: a matching is maximum if and only
@@ -163,6 +169,19 @@ theorem IsMatching.sup_subgraphOfAdj {M : G.Subgraph} {u v : V} (hM : M.IsMatchi
   rw [hM.support_eq_verts, (IsMatching.subgraphOfAdj huv).support_eq_verts,
     subgraphOfAdj_verts, Set.disjoint_left]
   exact fun _ hx hy ↦ havoid hx hy
+
+/-- A set of pairwise disjoint edges of `G` is the edge set of a matching of `G`. -/
+theorem exists_isMatching_edgeSet_eq [DecidableEq V] {t : Set (Sym2 V)} (ht : t ⊆ G.edgeSet)
+    (hdisj : t.PairwiseDisjoint Sym2.toFinset) :
+    ∃ M : G.Subgraph, M.IsMatching ∧ M.edgeSet = t := by
+  refine ⟨G.matchingSubgraph (Subtype.val ⁻¹' t), (G.matchingSubgraph_isMatching_iff _).2 <|
+    Graph.isMatching_def.2
+      ⟨fun e _ x ↦ (Graph.ofSimpleGraph G).not_isLoopAt e x, fun e he f hf hef x hx ↦ ?_⟩, ?_⟩
+  · exact Finset.disjoint_left.1 (hdisj he hf fun h ↦ hef (Subtype.ext h))
+      (Sym2.mem_toFinset.2 ((Graph.inc_ofSimpleGraph G).1 hx.1).2)
+      (Sym2.mem_toFinset.2 ((Graph.inc_ofSimpleGraph G).1 hx.2).2)
+  · rw [edgeSet_matchingSubgraph, Subtype.image_preimage_coe]
+    exact Set.inter_eq_right.2 ht
 
 /-- A subgraph `M` is a maximal matching if and only if it is a matching and its vertex set is a
 vertex cover of `G`. -/
@@ -811,6 +830,35 @@ theorem matchingNum_le_card : G.matchingNum ≤ ENat.card V :=
 @[simp]
 theorem matchingNum_ne_top_of_finite [Finite V] : G.matchingNum ≠ ⊤ :=
   ne_top_of_le_ne_top vertexCoverNum_ne_top_of_finite G.matchingNum_le_vertexCoverNum
+
+/-- The matching number of a graph on `n` vertices is at most `⌊n / 2⌋`. -/
+theorem matchingNum_le_natCard_div_two [Finite V] : G.matchingNum ≤ (Nat.card V / 2 : ℕ) := by
+  obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.1 (G.matchingNum_ne_top_of_finite)
+  have h := G.two_mul_matchingNum_le_card
+  rw [← hk, ENat.card_eq_coe_natCard] at h
+  rw [← hk, Nat.cast_le]
+  norm_cast at h
+  omega
+
+/-- If `a i` and `b i` are adjacent for every `i : ι` and the vertices `a i`, `b i` are pairwise
+distinct, then the edges `s(a i, b i)` form a matching, so `G.matchingNum` is at least the number
+of indices. -/
+theorem enatCard_le_matchingNum {ι : Type*} {a b : ι → V} (hab : Injective (Sum.elim a b))
+    (hadj : ∀ i, G.Adj (a i) (b i)) : ENat.card ι ≤ G.matchingNum := by
+  have ha : Injective a := hab.comp Sum.inl_injective
+  have hb : Injective b := hab.comp Sum.inr_injective
+  have hdisj : Disjoint (range a) (range b) := by
+    rw [Set.disjoint_left]
+    rintro _ ⟨i, rfl⟩ ⟨j, hj⟩
+    exact Sum.inl_ne_inr (hab (a₁ := .inl i) (a₂ := .inr j) hj.symm)
+  let f : range a ≃ range b := (Equiv.ofInjective a ha).symm.trans (Equiv.ofInjective b hb)
+  obtain ⟨M, hMverts, hM⟩ := Subgraph.IsMatching.exists_of_disjoint_sets_of_equiv hdisj f
+    fun v ↦ by simpa [f, Equiv.apply_ofInjective_symm] using hadj ((Equiv.ofInjective a ha).symm v)
+  have hverts : M.verts.encard = 2 * ENat.card ι := by
+    rw [hMverts, ← Sum.elim_range, hab.encard_range, ENat.card_sum, two_mul]
+  refine (ENat.mul_le_mul_left_iff (a := 2) (by simp) (by simp)).mp ?_
+  rw [← hverts, hM.encard_verts]
+  exact mul_le_mul_right hM.encard_edgeSet_le_matchingNum 2
 
 /-- The matching number of `G` is at most the number of edges of `G`. -/
 theorem matchingNum_le_encard_edgeSet : G.matchingNum ≤ G.edgeSet.encard :=

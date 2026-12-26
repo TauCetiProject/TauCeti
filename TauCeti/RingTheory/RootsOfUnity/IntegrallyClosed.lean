@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.RootsOfUnity.Basic
+public import TauCeti.GroupTheory.Torsion.Map
 
 /-!
 # Roots of unity do not leave an integrally closed subring
@@ -24,6 +25,8 @@ unity of the field are already units of the valuation ring.
   `n`-th roots of unity.
 * `TauCeti.rootsOfUnityMulEquiv`: the inclusion `R → A` restricts to an
   isomorphism `μ_n(R) ≃* μ_n(A)`.
+* `TauCeti.torsionUnitsMulEquiv`: the inclusion `R → A` restricts to an isomorphism between the
+  groups of all roots of unity of `R` and of `A`.
 -/
 
 public section
@@ -69,5 +72,36 @@ theorem exists_rootsOfUnity_algebraMap_eq {R A : Type*} [CommRing R] [CommRing A
   let x := rootsOfUnity.mkOfPowEq w hw
   refine ⟨(rootsOfUnityMulEquiv R A n).symm x, ?_⟩
   rw [algebraMap_rootsOfUnityMulEquiv_symm_apply, rootsOfUnity.coe_mkOfPowEq]
+
+private theorem torsionMap_unitsMap_algebraMap_bijective (R A : Type*) [CommRing R] [CommRing A]
+    [Algebra R A] [IsIntegrallyClosedIn R A] :
+    Function.Bijective (Units.map (algebraMap R A : R →* A)).torsionMap := by
+  refine ⟨MonoidHom.torsionMap_injective
+    (Units.map_injective (IsIntegralClosure.algebraMap_injective R R A)), fun x ↦ ?_⟩
+  obtain ⟨n, hn, hx⟩ := isOfFinOrder_iff_pow_eq_one.1 (CommGroup.isOfFinOrder_coe_torsion x)
+  have : NeZero n := ⟨hn.ne'⟩
+  obtain ⟨ζ, hζ⟩ := exists_rootsOfUnity_algebraMap_eq (R := R) (w := ((x : Aˣ) : A)) <| by
+    rw [← Units.val_pow_eq_pow_val, hx, Units.val_one]
+  exact ⟨⟨ζ, isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, (mem_rootsOfUnity _ _).1 ζ.property⟩⟩,
+    Subtype.ext (Units.ext (by simpa using hζ))⟩
+
+/-- If `R` is integrally closed in `A`, the inclusion `R → A` identifies the group of all roots of
+unity of `R` with that of `A`. -/
+noncomputable def torsionUnitsMulEquiv (R A : Type*) [CommRing R] [CommRing A] [Algebra R A]
+    [IsIntegrallyClosedIn R A] : CommGroup.torsion Rˣ ≃* CommGroup.torsion Aˣ :=
+  .ofBijective _ (torsionMap_unitsMap_algebraMap_bijective R A)
+
+/-- `torsionUnitsMulEquiv` is the inclusion `R → A` on roots of unity. -/
+@[simp]
+theorem coe_torsionUnitsMulEquiv (x : CommGroup.torsion Rˣ) :
+    ((torsionUnitsMulEquiv R A x : Aˣ) : A) = algebraMap R A ((x : Rˣ) : R) := by
+  simp [torsionUnitsMulEquiv]
+
+/-- The inverse of `torsionUnitsMulEquiv`, read in `A`: the root of unity of `R` that a root of
+unity `x` of `A` comes from maps back to `x`. -/
+@[simp]
+theorem algebraMap_torsionUnitsMulEquiv_symm_apply (x : CommGroup.torsion Aˣ) :
+    algebraMap R A (((torsionUnitsMulEquiv R A).symm x : Rˣ) : R) = ((x : Aˣ) : A) := by
+  rw [← coe_torsionUnitsMulEquiv, MulEquiv.apply_symm_apply]
 
 end TauCeti

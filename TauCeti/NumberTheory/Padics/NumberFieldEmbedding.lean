@@ -42,6 +42,8 @@ degree one over `ℚ_[p]`. Residue degree one alone does not suffice: `2` is tot
 * `RingHom.mk_padicPrime_apply`: the finite place of the prime of `φ` is `x ↦ ‖φ x‖`.
 * `RingHom.valuation_padicPrime`: the valuation of `x ≠ 0` at the prime of `φ` is
   `WithZero.exp (-(φ x).valuation)`.
+* `RingHom.valuation_padicPrime_eq_comap_mulValuation`: the valuation at the prime of `φ` is
+  `v_p ∘ φ`, that is `Padic.mulValuation` pulled back along `φ`.
 * `RingHom.norm_adicCompletionExtension`, `RingHom.adicCompletionExtension_bijective`: the
   extension of `φ` to the completion of `K` at the prime of `φ` preserves the norm and is bijective.
 * `IsDedekindDomain.HeightOneSpectrum.exists_padicPrime_eq_iff`: a prime above `p` is the prime of
@@ -130,6 +132,18 @@ theorem valuation_padicPrime {x : K} (hx : x ≠ 0) :
     Padic.norm_eq_zpow_neg_valuation ((map_ne_zero φ).mpr hx)] at h
   rw [← zpow_right_injective₀ (Nat.cast_pos.mpr hp.out.pos)
     (Nat.cast_ne_one.mpr hp.out.ne_one) h, WithZero.exp_log ((Valuation.ne_zero_iff _).mpr hx)]
+
+/-- **The valuation of an embedding into `ℚ_[p]` is that of its prime.** If a number field `K`
+embeds into `ℚ_[p]` by `φ`, then the adic valuation of the prime `φ.padicPrime p` is the `p`-adic
+valuation `v_p ∘ φ`, read multiplicatively: it is `Padic.mulValuation` pulled back along `φ`. -/
+theorem valuation_padicPrime_eq_comap_mulValuation :
+    (φ.padicPrime p).valuation K = Padic.mulValuation.comap φ := by
+  -- Instance search does not find `Nontrivial ℚ_[p]` within its budget.
+  have : Nontrivial ℚ_[p] := DivisionRing.toNontrivial
+  ext x
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · simp [φ.valuation_padicPrime hx, (map_ne_zero φ).mpr hx]
 
 /-- The extension of an embedding `φ : K →+* ℚ_[p]` to the completion of `K` at the prime of `φ`
 preserves the norm. -/

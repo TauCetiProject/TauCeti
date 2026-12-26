@@ -111,7 +111,8 @@ theorem mapValue_pointsMap {B : Type*} [CommSemiring B] [Algebra R B] (φ : G �
 /-- Reading off the character of a point pre-composed by the induced bialgebra map is the
 character of the original point pre-composed by `φ`. -/
 @[simp]
-theorem charOfPoint_comp (φ : G →* G') (f : MonoidAlgebra R G' →ₐ[R] A) :
+theorem charOfPoint_comp {G G' : Type*} [Group G] [Group G'] (φ : G →* G')
+    (f : MonoidAlgebra R G' →ₐ[R] A) :
     charOfPoint (f.comp
         (MonoidAlgebra.mapDomainBialgHom R φ : MonoidAlgebra R G →ₐ[R] MonoidAlgebra R G')) =
       (charOfPoint f).comp φ := by

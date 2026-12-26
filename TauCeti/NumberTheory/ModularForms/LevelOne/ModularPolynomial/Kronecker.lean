@@ -7,9 +7,9 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Basic
 import Mathlib.Algebra.Algebra.ZMod
-import TauCeti.NumberTheory.ModularForms.QExpansion.Affine
 import TauCeti.Algebra.Polynomial.Bivariate.PowerGraphs
 import TauCeti.NumberTheory.ModularForms.QExpansion.PolynomialRelation
+import TauCeti.NumberTheory.ModularForms.QExpansion.Scale
 import TauCeti.RingTheory.LaurentSeries.Transcendence
 import TauCeti.RingTheory.LaurentSeries.Ramified
 import TauCeti.RingTheory.HahnSeries.Map
@@ -51,23 +51,11 @@ private theorem qExpansion_zero_of_modular_relation (n : ℕ+) (P : ℂ[X][Y])
     (h : ∀ τ, aevalAeval (j τ) (j (scaleGL (n : ℕ) • τ)) P = 0) :
     aevalAeval (laurentQExpansion 1 j)
       (LaurentSeries.expand ℂ n (laurentQExpansion 1 j)) P = 0 := by
-  have hn : 0 < (n : ℝ) := by positivity
-  let c : {x : ℝ // 0 < x} := ⟨n, hn⟩
-  have hc (τ : ℍ) : c • τ = scaleGL (n : ℕ) • τ := by
-    ext1
-    simp [coe_pos_real_smul, coe_scaleGL_smul, c, Complex.real_smul]
-  have hper := meromorphicAt_cuspFunction_pnat_mul one_pos periodic_j_comp_ofComplex
-    meromorphicAt_cuspFunction_j n
-  have hm : MeromorphicAt (cuspFunction ((n : ℕ) : ℝ) j) 0 := by simpa using hper
-  have h1 := meromorphicAt_cuspFunction_pos_real_smul hn c hm
-  have h2 := laurentQExpansion_pos_real_smul hn c hm
-  have hdiv : (n : ℝ) / c = 1 := div_self (by positivity)
-  rw [hdiv] at h1 h2
-  have h3 := aevalAeval_laurentQExpansion_eq_zero_of_forall meromorphicAt_cuspFunction_j h1 P
-    (fun τ ↦ by simpa only [hc] using h τ)
-  rw [h2] at h3
-  simpa only [← laurentQExpansion_pnat_mul periodic_j_comp_ofComplex
-    meromorphicAt_cuspFunction_j, mul_one] using h3
+  have h1 := aevalAeval_laurentQExpansion_eq_zero_of_forall meromorphicAt_cuspFunction_j
+    (meromorphicAt_cuspFunction_scaleGL_of_mul_eq periodic_j_comp_ofComplex
+      meromorphicAt_cuspFunction_j rfl) P h
+  rwa [laurentQExpansion_scaleGL_of_mul_eq one_pos periodic_j_comp_ofComplex
+    meromorphicAt_cuspFunction_j rfl] at h1
 
 /-- Reducing the integral Laurent identity at a prime turns rescaling of the parameter
 into Frobenius. Its simple pole makes the reduced series transcendental. -/
@@ -146,7 +134,7 @@ theorem map_pow_eq_of_aevalAeval_self_modularPolynomial_eq_zero (p : ℕ) [Fact 
     (e : A →ₐ[ℤ] B) (he : Function.Injective e) (f : A →ₐ[ℤ] C) (z : A)
     (hz : aevalAeval (e z) (e z) (modularPolynomial p) = 0) : f z ^ p = f z := by
   have h : aevalAeval z z (modularPolynomial p) = 0 :=
-    he (by rwa [← Polynomial.aevalAeval_algHom_apply, map_zero])
+    (Polynomial.aevalAeval_algHom_apply_eq_zero_iff e he z z _).mp hz
   apply (aevalAeval_self_modularPolynomial_eq_zero_iff p _).mp
   simpa only [← Polynomial.aevalAeval_algHom_apply, map_zero] using congrArg f h
 
@@ -173,7 +161,7 @@ theorem map_eq_of_aevalAeval_modularPolynomial_eq_zero (p : ℕ) [Fact p.Prime]
     (hab : aevalAeval (e a) (e b) (modularPolynomial p) = 0) (ha : f a ^ p = f a) :
     f b = f a := by
   have h : aevalAeval a b (modularPolynomial p) = 0 :=
-    he (by rwa [← Polynomial.aevalAeval_algHom_apply, map_zero])
+    (Polynomial.aevalAeval_algHom_apply_eq_zero_iff e he a b _).mp hab
   apply eq_of_aevalAeval_modularPolynomial_eq_zero p ha
   simpa only [← Polynomial.aevalAeval_algHom_apply, map_zero] using congrArg f h
 

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SquareRoot.Basic
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.OfLinearPMap
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.Representation
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.AdjointComp
 
 /-!
 # The form domain is the domain of the square root
@@ -22,8 +22,12 @@ nonnegative, and `q` is recovered from its square root: the form domain of `q` i
 
 (`TauCeti.SemiboundedForm.domain_eq_domain_sqrtPosPart_subScalar`,
 `TauCeti.SemiboundedForm.form_eq_inner_sqrtPosPart_subScalar`). For a nonnegative form, `γ = 0`
-gives the domain of `A ^ (1 / 2)` and the value `⟪A ^ (1 / 2) u, A ^ (1 / 2) v⟫`. No compactness is
-assumed. The square root is the one of the spectral calculus, `LinearPMap.sqrtPosPart`.
+gives the domain of `A ^ (1 / 2)` and the value `⟪A ^ (1 / 2) u, A ^ (1 / 2) v⟫`. When the
+operator of `q` is known through an equation `q.operator hd = A`, use
+`TauCeti.SemiboundedForm.domain_eq_domain_sqrtPosPart_of_operator_eq`,
+`TauCeti.SemiboundedForm.form_eq_inner_sqrtPosPart_of_operator_eq` and
+`TauCeti.SemiboundedForm.norm_sq_sqrtPosPart_of_operator_eq`. No compactness is assumed.
+The square root is the one of the spectral calculus, `LinearPMap.sqrtPosPart`.
 
 Conversely, for a self-adjoint `A` with lower bound `γ`, the right-hand side is a closed form that
 represents `A` (`IsSelfAdjoint.operator_ofLinearPMap_sqrtPosPart_subScalar`).
@@ -74,12 +78,10 @@ theorem operator_ofLinearPMap_sqrtPosPart_subScalar
     (hγ : ∀ x : A.domain, γ * ‖(x : H)‖ ^ 2 ≤ re ⟪A x, (x : H)⟫_ℂ) :
     (SemiboundedForm.ofLinearPMap
       ((A.subScalar (γ : ℂ)).sqrtPosPart (hA.subScalar_ofReal γ)) γ).operator
-        hA.dense_domain_ofLinearPMap_sqrtPosPart_subScalar = A := by
-  refine (SemiboundedForm.operator_ofLinearPMap _ γ
-    (hA.subScalar_ofReal γ).isSelfAdjoint_sqrtPosPart.dense_domain).trans ?_
-  rw [(hA.subScalar_ofReal γ).adjointComp_sqrtPosPart
-    (LinearPMap.re_inner_subScalar_nonneg_of_lowerBound hγ)]
-  exact (LinearPMap.subScalar_subScalar A (γ : ℂ) (-(γ : ℂ))).trans (by simp)
+        hA.dense_domain_ofLinearPMap_sqrtPosPart_subScalar = A :=
+  SemiboundedForm.operator_ofLinearPMap_of_adjointComp_eq _
+    ((hA.subScalar_ofReal γ).adjointComp_sqrtPosPart
+      (LinearPMap.re_inner_subScalar_nonneg_of_lowerBound hγ))
 
 end IsSelfAdjoint
 
@@ -93,11 +95,10 @@ lower bound `γ` that represents `A` is the form `⟪(A - γ) ^ (1 / 2) u, (A - 
 theorem eq_ofLinearPMap_sqrtPosPart_subScalar (hγ : q.IsLowerBound γ) :
     q = ofLinearPMap (((q.operator hd).subScalar (γ : ℂ)).sqrtPosPart
       ((q.isSelfAdjoint_operator hd hq).subScalar_ofReal γ)) γ :=
-  have hA := q.isSelfAdjoint_operator hd hq
-  eq_of_operator_eq hq hA.isClosed_ofLinearPMap_sqrtPosPart_subScalar hd
-    hA.dense_domain_ofLinearPMap_sqrtPosPart_subScalar
-    (hA.operator_ofLinearPMap_sqrtPosPart_subScalar
-      (q.mul_norm_sq_le_re_inner_operator hd hγ)).symm
+  have hA := (q.isSelfAdjoint_operator hd hq).subScalar_ofReal γ
+  eq_ofLinearPMap_of_adjointComp_eq hq hd hA.isSelfAdjoint_sqrtPosPart.isClosed
+    (hA.adjointComp_sqrtPosPart (LinearPMap.re_inner_subScalar_nonneg_of_lowerBound
+      (q.mul_norm_sq_le_re_inner_operator hd hγ)))
 
 /-- **The form domain is the domain of the square root**: a closed form with lower bound `γ` that
 represents `A` has form domain `D((A - γ) ^ (1 / 2))`. -/
@@ -136,11 +137,10 @@ theorem norm_sq_sqrtPosPart_subScalar (hγ : q.IsLowerBound γ) (u : q.domain) :
 `⟪A ^ (1 / 2) u, A ^ (1 / 2) v⟫` on the domain of `A ^ (1 / 2)`. -/
 theorem eq_ofLinearPMap_sqrtPosPart (h0 : q.IsLowerBound 0) :
     q = ofLinearPMap ((q.operator hd).sqrtPosPart (q.isSelfAdjoint_operator hd hq)) 0 := by
-  have h := eq_ofLinearPMap_sqrtPosPart_subScalar hq hd h0
-  have hs : (q.operator hd).subScalar ((0 : ℝ) : ℂ) = q.operator hd := by
-    rw [Complex.ofReal_zero, LinearPMap.subScalar_zero]
-  convert h using 2
-  simp only [hs]
+  have hA := q.isSelfAdjoint_operator hd hq
+  exact eq_ofLinearPMap_of_adjointComp_eq hq hd hA.isSelfAdjoint_sqrtPosPart.isClosed
+    ((hA.adjointComp_sqrtPosPart fun x ↦ by
+      simpa using q.mul_norm_sq_le_re_inner_operator hd h0 x).trans (by simp))
 
 /-- **The form domain of a nonnegative closed form** that represents `A` is `D(A ^ (1 / 2))`. -/
 theorem domain_eq_domain_sqrtPosPart (h0 : q.IsLowerBound 0) :
@@ -163,5 +163,39 @@ theorem norm_sq_sqrtPosPart (h0 : q.IsLowerBound 0) (u : q.domain) :
         ⟨u, domain_eq_domain_sqrtPosPart hq hd h0 ▸ u.property⟩‖ ^ 2 = re (q.form u u) := by
   simpa using
     (re_form_self_of_eq_ofLinearPMap (eq_ofLinearPMap_sqrtPosPart hq hd h0) u _).symm
+
+section OperatorEq
+
+variable {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (h : q.operator hd = A)
+
+include hq h
+
+/-- The form domain of a nonnegative closed form with `q.operator hd = A` is `D(A ^ (1 / 2))`. -/
+theorem domain_eq_domain_sqrtPosPart_of_operator_eq (h0 : q.IsLowerBound 0) :
+    q.domain = (A.sqrtPosPart hA).domain := by
+  subst h
+  exact domain_eq_domain_sqrtPosPart hq hd h0
+
+/-- A nonnegative closed form with `q.operator hd = A` is `q u v = ⟪A ^ (1 / 2) u, A ^ (1 / 2) v⟫`.
+-/
+theorem form_eq_inner_sqrtPosPart_of_operator_eq (h0 : q.IsLowerBound 0) (u v : q.domain) :
+    q.form u v =
+      ⟪A.sqrtPosPart hA
+          ⟨u, (domain_eq_domain_sqrtPosPart_of_operator_eq hq hd hA h h0).le u.property⟩,
+        A.sqrtPosPart hA
+          ⟨v, (domain_eq_domain_sqrtPosPart_of_operator_eq hq hd hA h h0).le v.property⟩⟫_ℂ := by
+  subst h
+  exact form_eq_inner_sqrtPosPart hq hd h0 u v
+
+/-- The norm of the square root for a nonnegative closed form with `q.operator hd = A`:
+`‖A ^ (1 / 2) u‖ ^ 2 = re (q u u)`. -/
+theorem norm_sq_sqrtPosPart_of_operator_eq (h0 : q.IsLowerBound 0) (u : q.domain) :
+    ‖A.sqrtPosPart hA
+        ⟨u, (domain_eq_domain_sqrtPosPart_of_operator_eq hq hd hA h h0).le u.property⟩‖ ^ 2 =
+      re (q.form u u) := by
+  subst h
+  exact norm_sq_sqrtPosPart hq hd h0 u
+
+end OperatorEq
 
 end TauCeti.SemiboundedForm

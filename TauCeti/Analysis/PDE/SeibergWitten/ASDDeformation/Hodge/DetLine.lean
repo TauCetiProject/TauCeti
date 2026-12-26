@@ -44,12 +44,17 @@ orientation of `det H¹(M) ⊗ (det (H⁰(M) × H⁺))^*`
 * `TauCeti.SeibergWitten.asdDeformationKerEquiv`: `ker δ₀ ≃ H¹(M)`.
 * `TauCeti.SeibergWitten.harmonicDeformationTargetEquiv`: the harmonic complement of the range of
   `δ₀` is `H⁰(M) × H⁺`.
+* `TauCeti.SeibergWitten.asdDeformationHarmonicDetLineEquiv`: the determinant line of `δ₀` read
+  through the harmonic complement of its range.
 * `TauCeti.SeibergWitten.asdDeformationDeRhamDetLineEquiv`,
   `TauCeti.SeibergWitten.abelianDeformationDeRhamDetLineEquiv`: the determinant lines of `δ₀` and
   of `T` are `det H¹(M) ⊗ (det (H⁰(M) × H⁺))^*`.
 
 ## Main results
 
+* `TauCeti.SeibergWitten.`
+  `asdDeformationDeRhamDetLineEquiv_asdDeformationHarmonicDetLineEquiv_symm_tmul`: the
+  identification for `δ₀` on decomposable elements, read through the harmonic complement.
 * `TauCeti.SeibergWitten.abelianDeformationDeRhamDetLineEquiv_asdDeformationDetLineEquiv`: in
   these identifications the rescaling from `δ₀` to `T` is multiplication by `2⁻¹ ^ b₀ * √2 ^ b₂⁺`.
 * `TauCeti.SeibergWitten.map_abelianDeformationDeRhamDetLineEquiv_map_asdDeformationDetLineEquiv`:
@@ -158,6 +163,30 @@ def asdDeformationDeRhamDetLineEquiv :
   (detLineEquivOfIsCompl (isCompl_range_asdDeformationOperator_prod_harmonicForms o)).trans
     (TensorProduct.congr (LinearEquiv.detLineCongr (asdDeformationKerEquiv o))
       (LinearEquiv.detLineCongr (harmonicDeformationTargetEquiv o)).symm.dualMap)
+
+/-- The determinant line of `δ₀` read through the harmonic complement of its range: this is
+`LinearMap.detLineEquivOfIsCompl` for `H⁰ ⊕ H⁺`. Naming it fixes the module structures on `H⁰ ⊕ H⁺`
+in its type; statements that apply `detLineEquivOfIsCompl` to a tensor directly mix two forms of
+them, which are too expensive to compare inside determinant lines. -/
+@[expose]
+def asdDeformationHarmonicDetLineEquiv :
+    (asdDeformationOperator o).detLine ≃ₗ[ℝ]
+      TauCeti.detLine ℝ (ker (asdDeformationOperator o)) ⊗[ℝ] Dual ℝ (TauCeti.detLine ℝ H⁰⁺) :=
+  detLineEquivOfIsCompl (isCompl_range_asdDeformationOperator_prod_harmonicForms o)
+
+/-- **The determinant line of `δ₀` in de Rham cohomology on decomposable elements.** An element
+`x ⊗ ψ` of `det (ker δ₀) ⊗ (det (H⁰ ⊕ H⁺))^*`, read in the determinant line of `δ₀` through the
+harmonic complement of its range (`TauCeti.SeibergWitten.asdDeformationHarmonicDetLineEquiv`), goes
+to the image of `x` under the Hodge isomorphism `ker δ₀ ≃ H¹(M)` tensored with `ψ` transported along
+the Hodge isomorphism `H⁰ ⊕ H⁺ ≃ H⁰(M) × H⁺`. -/
+theorem asdDeformationDeRhamDetLineEquiv_asdDeformationHarmonicDetLineEquiv_symm_tmul
+    (x : TauCeti.detLine ℝ (ker (asdDeformationOperator o))) (ψ : Dual ℝ (TauCeti.detLine ℝ H⁰⁺)) :
+    asdDeformationDeRhamDetLineEquiv o
+        ((asdDeformationHarmonicDetLineEquiv o).symm (x ⊗ₜ ψ)) =
+      LinearEquiv.detLineCongr (asdDeformationKerEquiv o) x ⊗ₜ
+        (ψ ∘ₗ (LinearEquiv.detLineCongr (harmonicDeformationTargetEquiv o)).symm.toLinearMap) := by
+  delta asdDeformationDeRhamDetLineEquiv asdDeformationHarmonicDetLineEquiv
+  exact (congrArg _ (LinearEquiv.apply_symm_apply _ _)).trans (TensorProduct.congr_tmul _ _ _ _)
 
 /-- **The determinant line of `T` in de Rham cohomology**: the identification
 `det (ker T) ⊗ (det (coker T))^* ≃ det H¹(M) ⊗ (det (H⁰(M) × H⁺))^*` for the abelian deformation

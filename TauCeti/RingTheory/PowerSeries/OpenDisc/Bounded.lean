@@ -27,7 +27,8 @@ coefficients (`TauCeti.not_bddAbove_norm_coeff_log`).
 
 ## Main results
 
-* `PowerSeries.HasGaussNorm.subring_le_onOpenDiscSubring`: the inclusion into series on the open
+* `PowerSeries.HasGaussNorm.subring_le_onOpenDiscSubring` and
+  `PowerSeries.HasGaussNorm.submodule_le_onOpenDiscSubmodule`: the inclusion into series on the open
   disc.
 * `TauCeti.PowerSeries.HasGaussNorm.uniformContinuous_inclusion_onOpenDiscSubring`: the inclusion
   into series on the open disc is uniformly continuous.
@@ -53,6 +54,12 @@ radius `R₀`. -/
 theorem HasGaussNorm.subring_le_onOpenDiscSubring :
     HasGaussNorm.subring R R₀ ≤ OnOpenDisc.subring R R₀ :=
   fun _ hf ↦ OnOpenDisc.mem_subring.mpr (HasGaussNorm.mem_subring.mp hf).onOpenDisc
+
+/-- The submodule of bounded series at the radius `R₀` is contained in that of the series on the
+open disc of radius `R₀`. -/
+theorem HasGaussNorm.submodule_le_onOpenDiscSubmodule :
+    HasGaussNorm.submodule R R₀ ≤ OnOpenDisc.submodule R R₀ :=
+  fun _ hf ↦ OnOpenDisc.mem_submodule.mpr (HasGaussNorm.mem_submodule.mp hf).onOpenDisc
 
 end PowerSeries
 

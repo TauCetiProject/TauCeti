@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.OMinimal.OrderDual
 public import TauCeti.Topology.Order.NeighborhoodBasis
+import Mathlib.Order.Interval.Set.Infinite
 
 /-!
 # Definable subsets of the line
@@ -26,12 +27,17 @@ a definable property can be propagated along an interval as in real induction.
   `TauCeti.OMinimalStructure.Definable.exists_isLUB`: nonempty bounded definable sets have infima
   and suprema.
 * `TauCeti.OMinimalStructure.Definable.inter_Ioi_subset`: definable induction on an interval.
+* `TauCeti.OMinimalStructure.Definable.subset_or_subset_of_ordConnected`: if the order is dense, its
+  order-connected subsets are definably connected in the order topology.
 * `TauCeti.OMinimalStructure.Definable.eventually_nhdsWithin_or`,
   `TauCeti.OMinimalStructure.Definable.eventually_nhdsGT_or`,
   `TauCeti.OMinimalStructure.Definable.eventually_nhdsLT_or`: a definable set contains all or none
   of the points near `x` on a given side.
 * `TauCeti.OMinimalStructure.Definable.finite_diff_interior`: all but finitely many points of a
   definable set are interior points.
+* `TauCeti.OMinimalStructure.Definable.finite_frontier`: the frontier of a definable set is finite.
+* `TauCeti.OMinimalStructure.Definable.setOf_infinite`: the points over which the vertical fibre of
+  a definable set is infinite form a definable set.
 * `TauCeti.OMinimalStructure.Definable.setOf_eventually_nhdsGT`,
   `TauCeti.OMinimalStructure.Definable.setOf_eventually_nhdsLT`: conditions of the form
   "`P x y` for all `y` near `x i` on a given side" are definable in `x`.
@@ -186,6 +192,49 @@ theorem Definable.eventually_nhdsLT_or (hA : S.Definable 1 {x | x 0 ∈ A}) (x :
     (∀ᶠ y in 𝓝[<] x, y ∈ A) ∨ ∀ᶠ y in 𝓝[<] x, y ∉ A :=
   hA.eventually_nhdsWithin_or ordConnected_Iio self_notMem_Iio
 
+/-- Order-connected subsets of a dense line are definably connected: if two sets, the first of them
+definable, are open in the order-connected set `I`, cover `I` and have disjoint traces on `I`, then
+one of them contains `I`. -/
+theorem Definable.subset_or_subset_of_ordConnected [DenselyOrdered R] {U V : Set R}
+    (hU : S.Definable 1 {x | x 0 ∈ U}) (hI : I.OrdConnected)
+    (hUo : IsOpen (Subtype.val ⁻¹' U : Set I)) (hVo : IsOpen (Subtype.val ⁻¹' V : Set I))
+    (hIUV : I ⊆ U ∪ V) (hUV : Disjoint (I ∩ U) (I ∩ V)) : I ⊆ U ∨ I ⊆ V := by
+  have hUn {z : R} (hz : z ∈ I) (hzU : z ∈ U) : ∀ᶠ w in 𝓝[I] z, w ∈ U :=
+    (preimage_coe_mem_nhds_subtype (a := ⟨z, hz⟩)).1 (hUo.mem_nhds hzU)
+  have hVn {z : R} (hz : z ∈ I) (hzU : z ∉ U) : ∀ᶠ w in 𝓝[I] z, w ∉ U := by
+    filter_upwards [self_mem_nhdsWithin, (preimage_coe_mem_nhds_subtype (a := ⟨z, hz⟩)).1
+      (hVo.mem_nhds ((hIUV hz).resolve_left hzU))] with w hw hwV hwU
+    exact disjoint_left.1 hUV ⟨hw, hwU⟩ ⟨hw, hwV⟩
+  -- A definable set `B` such that `B` and its complement are open in `I` is closed upwards in `I`.
+  have key {B : Set R} (hB : S.Definable 1 {x | x 0 ∈ B})
+      (hBn : ∀ z ∈ I, z ∈ B → ∀ᶠ w in 𝓝[I] z, w ∈ B)
+      (hBn' : ∀ z ∈ I, z ∉ B → ∀ᶠ w in 𝓝[I] z, w ∉ B) {x y : R} (hx : x ∈ I) (hy : y ∈ I)
+      (hxy : x < y) (hxB : x ∈ B) : y ∈ B := by
+    have hsub {z w : R} (hz : z ∈ I) (hw : w ∈ I) : Ioo z w ⊆ I :=
+      Ioo_subset_Icc_self.trans (hI.out hz hw)
+    have hlimit (w : R) (hw : w ∈ I) (hxw : x < w) (hwB : Ioo x w ⊆ B) : w ∈ B := by
+      by_contra hwB'
+      have h := (hBn' w hw hwB').filter_mono (nhdsWithin_mono w (hsub hx hw))
+      rw [nhdsWithin_Ioo_eq_nhdsLT hxw] at h
+      obtain ⟨t, ht, htB⟩ := h.exists_mem_Ioo_left hxw
+      exact htB (hwB ht)
+    have hright (z : R) (hz : z ∈ I) (hzy : z < y) (hzB : z ∈ B) : ∀ᶠ w in 𝓝[>] z, w ∈ B := by
+      rw [← nhdsWithin_Ioo_eq_nhdsGT hzy]
+      exact (hBn z hz hzB).filter_mono (nhdsWithin_mono z (hsub hz hy))
+    have hIco : Ico x y ⊆ I := Ico_subset_Icc_self.trans (hI.out hx hy)
+    refine hlimit y hy hxy fun z hz => ?_
+    exact hB.inter_Ioi_subset ordConnected_Ico (left_mem_Ico.2 hxy) (hright x hx hxy hxB)
+      (fun w hw => hlimit w (hIco hw)) (fun w hw _ => hright w (hIco hw) hw.2)
+      ⟨⟨hz.1.le, hz.2⟩, hz.1⟩
+  by_contra! h
+  obtain ⟨⟨y, hy, hyU⟩, x, hx, hxV⟩ := h.imp not_subset.1 not_subset.1
+  have hxU := (hIUV hx).resolve_right hxV
+  rcases lt_trichotomy x y with hxy | rfl | hyx
+  · exact hyU (key hU (fun _ => hUn) (fun _ => hVn) hx hy hxy hxU)
+  · exact hyU hxU
+  · exact key (B := Uᶜ) hU.compl (fun _ => hVn)
+      (fun z hz h => by simpa using hUn hz (not_not.1 h)) hy hx hyx hyU hxU
+
 /-- All but finitely many points of a definable subset of the line are interior points. -/
 theorem Definable.finite_diff_interior (hA : S.Definable 1 {x | x 0 ∈ A}) :
     (A \ interior A).Finite := by
@@ -201,6 +250,14 @@ theorem Definable.finite_diff_interior (hA : S.Definable 1 {x | x 0 ∈ A}) :
 theorem Definable.finite_of_interior_eq_empty (hA : S.Definable 1 {x | x 0 ∈ A})
     (h : interior A = ∅) : A.Finite := by
   simpa [h] using hA.finite_diff_interior
+
+/-- The frontier of a definable subset of the line is finite. -/
+theorem Definable.finite_frontier (hA : S.Definable 1 {x | x 0 ∈ A}) : (frontier A).Finite := by
+  refine (hA.finite_diff_interior.union (Definable.finite_diff_interior (S := S) (A := Aᶜ)
+    hA.compl)).subset fun x hx => ?_
+  by_cases hxA : x ∈ A
+  · exact .inl ⟨hxA, (mem_frontier_iff_notMem_interior hxA).1 hx⟩
+  · exact .inr ⟨hxA, (mem_frontier_iff_notMem_interior (mem_compl hxA)).1 (frontier_compl A ▸ hx)⟩
 
 /-- If `P x y` is a definable condition, then so is the condition that `P x y` holds for all `y`
 above and near the coordinate `x i`. The variable `y` is placed in coordinate `0`. -/
@@ -247,6 +304,33 @@ theorem Definable.setOf_eventually_nhdsLT {n : ℕ} {P : (Fin n → R) → R →
   convert h using 1
   ext x
   simp [eventually_nhdsWithin_iff, nhds_toDual, ← Function.comp_assoc]
+
+omit [TopologicalSpace R] [OrderTopology R] in
+/-- For a definable `s`, the points `x` over which the vertical fibre `{t | Fin.cons t x ∈ s}` is
+infinite form a definable set. -/
+theorem Definable.setOf_infinite [DenselyOrdered R] {n : ℕ} {s : Set (Fin (n + 1) → R)}
+    (hs : S.Definable (n + 1) s) :
+    S.Definable n {x | {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s}.Infinite} := by
+  let _ : TopologicalSpace R := Preorder.topology R
+  have : OrderTopology R := ⟨rfl⟩
+  -- The fibre is infinite exactly when it contains an interval `(p, q)`. The points `t`, `q`, `p`
+  -- are placed in coordinates `0`, `1`, `2`. Coordinate `2` is written `Fin.succ 1`, so that
+  -- `Fin.cons_succ` evaluates it.
+  have h := (((S.definable_setOf_lt 1 0).inter (((S.definable_setOf_lt (Fin.succ 1) 0).setOf_imp
+    ((S.definable_setOf_lt 0 1).setOf_imp (hs.setOf_cons_comp_mem 0
+      fun j => j.succ.succ.succ))).forall_cons)).exists_cons).exists_cons
+  convert h using 1
+  ext x
+  simp only [mem_ofPred_eq, Function.comp_def, Fin.cons_zero, Fin.cons_one, Fin.cons_succ]
+  constructor
+  · intro h
+    have := nontrivial_of_nontrivial h.nontrivial
+    obtain ⟨p, q, hpq, hsub⟩ := isOpen_interior.exists_Ioo_subset <|
+      ne_empty_iff_nonempty.1 fun h' => h ((hs.setOf_cons_mem x).finite_of_interior_eq_empty h')
+    exact ⟨p, q, hpq, fun t hpt htq =>
+      interior_subset (s := {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s}) (hsub ⟨hpt, htq⟩)⟩
+  · rintro ⟨p, q, hpq, hsub⟩
+    exact (Ioo_infinite hpq).mono fun t (ht : t ∈ Ioo p q) => hsub t ht.1 ht.2
 
 end Topology
 

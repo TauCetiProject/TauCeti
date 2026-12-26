@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Schubert.FlagRefinement.BundleGaps
 public import TauCeti.AlgebraicGeometry.Schubert.FlagRefinement.ChartProduct
 public import TauCeti.AlgebraicGeometry.Schubert.RelativeFlag.Family
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Flag refinements as a product of flag bundles
@@ -24,7 +25,8 @@ three rank-two bundles over `T`.
   the given family to intermediate flags over its associated section.
 * For a finite locally free sheaf `E` of constant rank along the family,
   `E.flagFamilyGapBundle` is the successive quotient on `T`. Its rank is the
-  corank of `U` minus that of `V` by `rank_flagFamilyGapBundle`. The isomorphism
+  corank of `U` minus that of `V` by `rank_flagFamilyGapBundle`. It is the last term of
+  the exact sequence `E.flagFamilyGapShortComplex`. The isomorphism
   `E.flagFamilyGapIso` identifies refinements in one gap with flags of this bundle.
   The inverse inserts the selected steps in the pullback bundle and maps the
   resulting flag back to the original bundle. For both comparisons, projecting
@@ -32,7 +34,9 @@ three rank-two bundles over `T`.
 * `E.pullbackFlagBundleForgetIsoPi` identifies all refinements with the product of
   these flag bundles over `T`. Its projection to each factor first forgets the
   other insertions, then passes to the quotient. `E.flagBundleForgetIsoPi` gives
-  the corresponding product over the universal retained flag.
+  the corresponding product over the universal retained flag. For both products, a step
+  of an assembled refinement in gap `t`, or at a retained position, is the step of the
+  intermediate flag inserted from factor `t`.
 
 For the product, the retained positions are strictly increasing. Quotient ranks are
 weakly decreasing and need an upper bound only at the retained positions. Both lists
@@ -178,6 +182,19 @@ abbrev flagFamilyGapBundle (t : Fin (m + 1)) : FiniteLocallyFreeSheaf T :=
     (E.flagFamilyGapBundle F hE hp hb t).rank x =
       Fin.cons (α := fun _ ↦ ℕ) N p t - Fin.snoc (α := fun _ ↦ ℕ) p 0 t := by
   simp only [flagFamilyGapBundle, flagGapBundle, Scheme.Modules.rank_flagIntervalBundle]
+
+/-- The sequence `U ⟶ V ⟶ V / U` on `T` for the kernels on either side of gap `t` of the family
+`F`. Its last term is `E.flagFamilyGapBundle F hE hp hb t`. -/
+abbrev flagFamilyGapShortComplex (t : Fin (m + 1)) : ShortComplex T.Modules :=
+  let g := F ≫ E.obj.flagBundleToBase p
+  let G := pullbackFixedRank g E hE
+  G.obj.flagGapShortComplex (FixedRank.rank_apply G) (g.flagBundleSection F rfl)
+    (g.flagBundleSection_toBase F rfl) hp hb t
+
+/-- The sequence `0 ⟶ U ⟶ V ⟶ V / U ⟶ 0` of a gap of the family is exact. -/
+theorem shortExact_flagFamilyGapShortComplex (t : Fin (m + 1)) :
+    (E.flagFamilyGapShortComplex F hE hp hb t).ShortExact :=
+  shortExact_flagGapShortComplex ..
 
 end Gap
 
@@ -407,6 +424,21 @@ theorem pullbackFlagBundleForgetIsoPi_inv_map_intermediateFlagBundleProjection (
       Pi.π _ t ≫ (E.flagFamilyGapIso F hE he hq hb Finset.univ t).inv := by
   simp [Iso.inv_comp_eq]
 
+/-- To compute an assembled refinement at entry `j` of the intermediate list for gap `t`, insert
+the flag chosen in that gap into the family and take step `j`. -/
+@[reassoc (attr := simp)]
+theorem pullbackFlagBundleForgetIsoPi_inv_left_fst_flagBundleπ (t : Fin (m + 1))
+    (j : Fin (he.gapSteps Finset.univ t).length) :
+    (E.pullbackFlagBundleForgetIsoPi F hE he hq hb).inv.left ≫
+        pullback.fst (E.obj.flagBundleForget q he.monotone) F ≫
+          E.obj.flagBundleπ q ((he.gapSteps Finset.univ t).entries j) =
+      (Pi.π (C := Over T) _ t).left ≫ (E.flagFamilyGapIso F hE he hq hb Finset.univ t).inv.left ≫
+        pullback.fst (E.obj.intermediateFlagBundle q (he.gapSteps Finset.univ t)).hom F ≫
+          E.obj.flagBundleπ (q ∘ (he.gapSteps Finset.univ t).entries) j := by
+  rw [← Over.comp_left_assoc,
+    ← pullbackFlagBundleForgetIsoPi_inv_map_intermediateFlagBundleProjection, Over.comp_left_assoc]
+  simp
+
 end Family
 
 variable (hE : ∀ y : E.obj.flagBundle (q ∘ e), E.rank (E.obj.flagBundleToBase (q ∘ e) y) = N)
@@ -429,11 +461,11 @@ def flagBundleForgetIsoPi :
 theorem flagBundleForgetIsoPi_hom_π (t : Fin (m + 1)) :
     (E.flagBundleForgetIsoPi hE he hq hb).hom ≫ Pi.π _ t =
       E.obj.intermediateFlagBundleProjection q (he.gapSteps Finset.univ t) ≫
-        Over.pullbackId.inv.app _ ≫
+        Over.pullbackId.inv.app (E.obj.intermediateFlagBundle q (he.gapSteps Finset.univ t)) ≫
           (E.flagFamilyGapIso (𝟙 _) (by rwa [Category.id_comp]) he hq hb Finset.univ t).hom := by
   simp only [flagBundleForgetIsoPi, Iso.trans_hom, Iso.symm_hom, Iso.app_inv,
     Category.assoc, pullbackFlagBundleForgetIsoPi_hom_π]
-  exact (Over.pullbackId.inv.naturality_assoc _ _).symm
+  simpa only [Functor.id_map] using (Over.pullbackId.inv.naturality_assoc _ _).symm
 
 /-- Restricting a universal refinement assembled from a tuple of flags to gap `t`
 recovers the corresponding intermediate flag. -/
@@ -442,10 +474,25 @@ theorem flagBundleForgetIsoPi_inv_intermediateFlagBundleProjection (t : Fin (m +
     (E.flagBundleForgetIsoPi hE he hq hb).inv ≫
         E.obj.intermediateFlagBundleProjection q (he.gapSteps Finset.univ t) =
       Pi.π _ t ≫ (E.flagFamilyGapIso (𝟙 _) (by rwa [Category.id_comp]) he hq hb Finset.univ t).inv ≫
-        Over.pullbackId.hom.app _ := by
+        Over.pullbackId.hom.app (E.obj.intermediateFlagBundle q (he.gapSteps Finset.univ t)) := by
   simp only [Iso.inv_comp_eq, flagBundleForgetIsoPi_hom_π_assoc, Iso.hom_inv_id_assoc,
-    Iso.inv_hom_id_app, Functor.id_obj]
-  exact (Category.comp_id _).symm
+    Iso.inv_hom_id_app, Functor.id_obj, Category.comp_id]
+
+/-- To compute a universal refinement assembled from a tuple of flags at entry `j` of the
+intermediate list for gap `t`, insert the flag chosen in that gap over the identity family and take
+step `j`. -/
+@[reassoc (attr := simp)]
+theorem flagBundleForgetIsoPi_inv_left_flagBundleπ (t : Fin (m + 1))
+    (j : Fin (he.gapSteps Finset.univ t).length) :
+    (E.flagBundleForgetIsoPi hE he hq hb).inv.left ≫
+        E.obj.flagBundleπ q ((he.gapSteps Finset.univ t).entries j) =
+      (Pi.π (C := Over (E.obj.flagBundle (q ∘ e))) _ t).left ≫
+        (E.flagFamilyGapIso (𝟙 _) (by rwa [Category.id_comp]) he hq hb Finset.univ t).inv.left ≫
+        pullback.fst (E.obj.intermediateFlagBundle q (he.gapSteps Finset.univ t)).hom (𝟙 _) ≫
+          E.obj.flagBundleπ (q ∘ (he.gapSteps Finset.univ t).entries) j := by
+  rw [← pullbackFlagBundleForgetIsoPi_inv_left_fst_flagBundleπ]
+  simp only [flagBundleForgetIsoPi, Iso.trans_inv, Over.comp_left, Category.assoc, Iso.symm_inv,
+    Iso.app_hom, Over.pullbackId_hom_app_left]
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 

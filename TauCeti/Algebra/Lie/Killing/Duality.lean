@@ -40,6 +40,11 @@ instance (`TauCeti.killingForm_isPerfPair`), and proves that the canonical perfe
   `∑ i, b i ⊗ₜ[K] killingDualBasis b i` in any finite basis `b`.
 * `TauCeti.lie_casimir_killingForm_eq_zero`: `(killingForm K L).casimir` is invariant under the
   diagonal adjoint action of `L`.
+* `TauCeti.toModuleHom_casimir_killingForm_eq_zero`: the bracket of `(killingForm K L).casimir` is
+  zero.
+* `TauCeti.lift_casimir_killingForm_eq_sum`, `TauCeti.lift_killingForm_casimir_eq_finrank`: the
+  contraction of `(killingForm K L).casimir` with a bilinear form in a basis, and with the Killing
+  form, where it is `dim L`.
 
 ## References
 
@@ -110,6 +115,15 @@ theorem casimir_killingForm_eq_sum {ι : Type*} [DecidableEq ι] [Fintype ι]
   rw [LinearMap.casimir_eq_sum_tmul_leftDualBasis (killingForm K L) b]
   simp only [hdb]
 
+variable {K L} in
+/-- **The contraction of the Killing Casimir tensor with a bilinear form in any basis.** For every
+finite basis `b` of `L`, contracting `(killingForm K L).casimir` with a bilinear form `B` gives
+`∑ i, B (b i) (killingDualBasis b i)`. -/
+theorem lift_casimir_killingForm_eq_sum {ι : Type*} [DecidableEq ι] [Fintype ι]
+    (b : Module.Basis ι K L) (B : LinearMap.BilinForm K L) :
+    TensorProduct.lift B (killingForm K L).casimir = ∑ i, B (b i) (killingDualBasis b i) := by
+  simp only [casimir_killingForm_eq_sum b, map_sum, TensorProduct.lift.tmul]
+
 /-- **The Killing Casimir tensor `(killingForm K L).casimir` is invariant under the diagonal
 adjoint action.** -/
 @[simp]
@@ -118,5 +132,20 @@ theorem lie_casimir_killingForm_eq_zero (z : L) : ⁅z, (killingForm K L).casimi
   rw [casimir_killingForm_eq_sum b, lie_sum]
   simp_rw [TensorProduct.LieModule.lie_tmul_right, Finset.sum_add_distrib]
   exact sum_apply_lie_killingDualBasis_add_eq_zero (TensorProduct.mk K L L) b z
+
+/-- The bracket `L ⊗ L → L` sends the Killing Casimir tensor to zero. -/
+@[simp]
+theorem toModuleHom_casimir_killingForm_eq_zero :
+    LieModule.toModuleHom K L L (killingForm K L).casimir = 0 := by
+  rw [casimir_killingForm_eq_sum (Module.finBasis K L), map_sum]
+  simp only [LieModule.toModuleHom_apply, sum_lie_killingDualBasis_eq_zero]
+
+/-- Contracting the Killing Casimir tensor with the Killing form gives the dimension of `L`. -/
+@[simp]
+theorem lift_killingForm_casimir_eq_finrank :
+    TensorProduct.lift (killingForm K L) (killingForm K L).casimir = Module.finrank K L := by
+  rw [LinearMap.lift_casimir_eq_sum _ (Module.finBasis K L) 1 fun _ _ ↦ by
+    rw [Pi.one_apply, one_mul, LieModule.traceForm_comm]]
+  simp
 
 end TauCeti

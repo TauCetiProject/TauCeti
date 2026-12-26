@@ -25,6 +25,8 @@ submodule, `spanFinrank` is defined to be `0`.
 
 ## Main results
 
+* `Submodule.notMem_span_erase_of_card_le_spanFinrank`: removing any element from a finset
+  of minimum cardinality for its span strictly decreases the span.
 * `Submodule.FG.spanFinrank_le_iff_exists_fin_generating_family`: `p.spanFinrank ≤ n` exactly
   when `p` is spanned by a family indexed by `Fin n`.
 * `Submodule.spanFinrank_span_list_le_length`: the span of a list needs at most as many
@@ -54,6 +56,18 @@ public section
 namespace Submodule
 
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+
+/-- In a generating finset of minimum cardinality for its span, no element belongs to
+the span of the remaining elements. -/
+theorem notMem_span_erase_of_card_le_spanFinrank [DecidableEq M]
+    {s : Finset M} (hc : s.card ≤ (span R (s : Set M)).spanFinrank) {a : M} (ha : a ∈ s) :
+    a ∉ span R (s.erase a : Set M) := by
+  intro hm
+  have heq := span_insert_eq_span hm
+  rw [← Finset.coe_insert, Finset.insert_erase ha] at heq
+  have hle := spanFinrank_span_le_ncard_of_finite (R := R) (s.erase a).finite_toSet
+  rw [← heq, Set.ncard_coe_finset] at hle
+  exact (Finset.card_erase_lt_of_mem ha).not_ge (hc.trans hle)
 
 /-- A finitely generated submodule has at most `n` generators exactly when it is spanned
 by a family of length `n`. Zero entries may pad a shorter generating family. -/

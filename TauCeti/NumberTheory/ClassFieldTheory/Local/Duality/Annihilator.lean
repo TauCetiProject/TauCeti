@@ -41,7 +41,8 @@ nonarchimedean local field in which `n` is invertible, of any characteristic.
 ## Main results
 
 * `TauCeti.ClassFieldTheory.natCard_H1_eq_natCard_H0_mul_natCard_H0_internalHom_mul`: the order of
-  `H¹(G_K, M)` through the invariants of `M` and `M'`.
+  `H¹(G_K, M)` through the invariants of `M` and `M'`; for `n` prime to `p` it is
+  `#H⁰(G_K, M) · #H⁰(G_K, M')` (`natCard_H1_eq_natCard_H0_mul_natCard_H0_internalHom`).
 * `TauCeti.ClassFieldTheory.natCard_ker_compl₂_dualityMap1_mul_natCard`: for every subgroup
   `Y ≤ H¹(G_K, M')`, `#Y^⊥ · #Y = #H¹(G_K, M)`, where `Y^⊥ ≤ H¹(G_K, M)` is its annihilator under
   `dualityMap1`; `natCard_ker_compl₂_dualityMap1_mul_natCard_eq_mul` combines it with the
@@ -189,5 +190,20 @@ theorem natCard_mul_natCard_le_of_forall_dualityMap1_eq_zero (hM : ∀ x : M, n 
     (NeZero.ne (n : K)).isUnit hM horth
 
 end Padic
+
+/-- **The order of `H¹` with coefficients prime to `p`.** Over a finite extension `K` of `ℚ_p`,
+for a finite discrete `G_K`-module `M` killed by `n` with `p ∤ n`,
+`#H¹(G_K, M) = #H⁰(G_K, M) · #H⁰(G_K, Hom(M, μₙ))`: the prime-to-`p` Euler characteristic
+formula combined with local duality `#H²(G_K, M) = #H⁰(G_K, Hom(M, μₙ))`. -/
+theorem natCard_H1_eq_natCard_H0_mul_natCard_H0_internalHom [FinitePadicExtension K p]
+    (hpn : ¬ p ∣ n) (hM : ∀ x : M, n • x = 0) :
+    Nat.card (H1 (AbsoluteGaloisGroup K) M) =
+      Nat.card (H0 (AbsoluteGaloisGroup K) M) *
+        Nat.card (H0 (AbsoluteGaloisGroup K)
+          (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K n))) := by
+  have := FinitePadicExtension.charZero K p
+  have : NeZero n := ⟨fun h ↦ hpn (h ▸ dvd_zero p)⟩
+  rw [natCard_H1_eq_natCard_H0_mul_natCard_H2_of_not_dvd_of_nsmul_eq_zero p hpn M hM,
+    natCard_H2_eq_natCard_H0_internalHom (NeZero.ne (n : K)).isUnit M hM]
 
 end TauCeti.ClassFieldTheory

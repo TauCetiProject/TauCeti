@@ -17,7 +17,16 @@ For a monoid homomorphism `f : G →* M` out of a group `G`, the kernel inclusio
 and `f` form an exact pair (`MonoidHom.mulExact_subtype_ker_map`), with additive counterpart
 `AddMonoidHom.exact_subtype_ker_map`. Exactness, stated as `range g = ker h'`, transports along a
 surjection `e` with `f = e ∘ g` and `h' = h ∘ e` to `range f = ker h`
-(`MonoidHom.range_eq_ker_of_comp_eq`, `AddMonoidHom.range_eq_ker_of_comp_eq`).
+(`MonoidHom.range_eq_ker_of_comp_eq`, `AddMonoidHom.range_eq_ker_of_comp_eq`). In an exact sequence
+of four groups the first map is surjective exactly when the last one is injective
+(`Function.MulExact.surjective_iff_injective`, `Function.Exact.surjective_iff_injective`).
+An exact pair stays exact when its second map is restricted to a submonoid containing its values
+(`Function.MulExact.codRestrict`), and a map exact before `g` is onto `ker g`
+(`Function.MulExact.surjective_codRestrict_ker`). An exact sequence `A' → A → C → B → B'` with first
+map `α` and last map `β` gives the short exact sequence `1 → A/α(A') → C → ker β → 1`
+(`Function.MulExact.quotientLift_shortExact`). `Function.Exact.toMultiplicative` transports an
+exact pair of additive homomorphisms to the multiplicative copies of their source, middle and
+target types.
 
 An exact pair of linear maps `M₁ → M₂ → M₃` stays exact after conjugating each term by a
 semilinear equivalence over a ring isomorphism (`Function.Exact.conj_semilinearEquiv`); this
@@ -33,6 +42,11 @@ The restrictions `p₁ → p₂ → p₃` of linear maps `f`, `g` to submodules 
 pair exactly when `f p₁ = p₂ ∩ ker g` (`LinearMap.exact_restrict_iff`), and the restriction of `g`
 is surjective exactly when `g p₂ = p₃` (`LinearMap.surjective_restrict_iff`). These test exactness
 of a sequence of lattices inside an exact sequence of vector spaces.
+`Function.Exact.shortExact_restrict_of_comap_eq` combines these tests for submodules given by
+comap and map. If the comaps of two middle submodules span the source, their intersection maps
+onto the intersection of their images (`Function.Exact.map_inf_eq_of_comap_sup_eq_top`).
+If the preimage and image of a middle set span the source and target, the set spans the middle
+module (`Function.Exact.span_eq_top_of_preimage_of_image`).
 -/
 
 public section
@@ -61,7 +75,66 @@ theorem range_eq_ker_of_comp_eq {G H K L : Type*} [Group G] [Group H] [Group K] 
 
 end MonoidHom
 
+/-- In an exact sequence of groups `G → H → K → L`, the first map is surjective exactly when the
+last one is injective: both say that the middle map is trivial. -/
+@[to_additive /-- In an exact sequence of additive groups `G → H → K → L`, the first map is
+surjective exactly when the last one is injective: both say that the middle map is zero. -/]
+theorem Function.MulExact.surjective_iff_injective {G H K L : Type*} [MulOneClass H] [Group K]
+    [MulOneClass L] {f : G → H} {g : H →* K} {h : K →* L} (hfg : Function.MulExact f g)
+    (hgh : Function.MulExact g h) : Function.Surjective f ↔ Function.Injective h := by
+  rw [injective_iff_map_eq_one]
+  constructor
+  · intro hf z hz
+    obtain ⟨y, rfl⟩ := (hgh z).1 hz
+    exact (hfg y).2 (hf y)
+  · exact fun hh y ↦ (hfg y).1 (hh _ (hgh.apply_apply_eq_one y))
+
+namespace Function.MulExact
+
+/-- An exact pair stays exact when the target of its second map is replaced by a submonoid
+containing the values of that map. -/
+@[to_additive /-- An exact pair stays exact when the target of its second map is replaced by an
+additive submonoid containing the values of that map. -/]
+theorem codRestrict {M N P S : Type*} [MulOneClass M] [MulOneClass N] [MulOneClass P]
+    [SetLike S P] [SubmonoidClass S P] {f : M →* N} {g : N →* P} (h : MulExact f g) (s : S)
+    (hs : ∀ x, g x ∈ s) : MulExact f (g.codRestrict s hs) :=
+  fun y ↦ Subtype.ext_iff.trans (h y)
+
+/-- The first map of an exact pair is onto the kernel of the second. -/
+@[to_additive /-- The first map of an exact pair is onto the kernel of the second. -/]
+theorem surjective_codRestrict_ker {M N P : Type*} [MulOneClass M] [Group N] [MulOneClass P]
+    {f : M →* N} {g : N →* P} (h : MulExact f g) :
+    Surjective (f.codRestrict g.ker fun x ↦ MonoidHom.mem_ker.2 (h.apply_apply_eq_one x)) :=
+  fun y ↦ ((h y).1 y.property).imp fun _ ↦ Subtype.ext
+
+/-- **A five-term exact sequence splits off a short one.** If `A' → A → C → B → B'` is exact with
+maps `α`, `δ`, `p` and `β`, then `1 → A/α(A') → C → ker β → 1` is exact. -/
+@[to_additive /-- **A five-term exact sequence splits off a short one.** If `A' → A → C → B → B'`
+is exact with maps `α`, `δ`, `p` and `β`, then `0 → A/α(A') → C → ker β → 0` is exact. -/]
+theorem quotientLift_shortExact {A' A C B B' : Type*} [Group A'] [Group A] [Group C] [Group B]
+    [MulOneClass B'] {α : A' →* A} {δ : A →* C} {p : C →* B} {β : B →* B'} [α.range.Normal]
+    (hα : MulExact α δ) (hδ : MulExact δ p) (hp : MulExact p β) :
+    Injective (QuotientGroup.lift α.range δ hα.monoidHom_ker_eq.ge) ∧
+      MulExact (QuotientGroup.lift α.range δ hα.monoidHom_ker_eq.ge)
+        (p.codRestrict β.ker fun x ↦ MonoidHom.mem_ker.2 (hp.apply_apply_eq_one x)) ∧
+      Surjective (p.codRestrict β.ker
+        fun x ↦ MonoidHom.mem_ker.2 (hp.apply_apply_eq_one x)) := by
+  refine ⟨(QuotientGroup.injective_lift_iff _ _ _).2 hα.monoidHom_ker_eq.symm, fun x ↦ ?_,
+    hp.surjective_codRestrict_ker⟩
+  rw [← (QuotientGroup.mk_surjective (s := α.range)).range_comp]
+  simp only [comp_def, QuotientGroup.lift_mk']
+  exact hδ.codRestrict _ _ x
+
+end Function.MulExact
+
 namespace Function.Exact
+
+/-- An exact pair of additive homomorphisms stays exact in multiplicative notation. -/
+theorem toMultiplicative {M N P : Type*} [AddZeroClass M] [AddZeroClass N] [AddZeroClass P]
+    {f : M →+ N} {g : N →+ P} (h : Exact f g) :
+    MulExact (AddMonoidHom.toMultiplicative f) (AddMonoidHom.toMultiplicative g) :=
+  -- The type tag leaves the underlying functions unchanged and interprets additive zero as one.
+  fun y ↦ h y.toAdd
 
 variable {R S : Type*} [Semiring R] [Semiring S] {σ : R →+* S} {τ : S →+* R}
   [RingHomInvPair σ τ] [RingHomInvPair τ σ] {M₁ M₂ M₃ N₁ N₂ N₃ : Type*}
@@ -152,3 +225,69 @@ theorem surjective_restrict_iff (hg : ∀ x ∈ p₂, g x ∈ p₃) :
   exact ⟨fun h ↦ le_antisymm (Submodule.map_le_iff_le_comap.2 hg) h, fun h ↦ h.ge⟩
 
 end LinearMap
+
+namespace Function.Exact
+
+section Semiring
+
+variable {R : Type*} [Semiring R] {M₁ M₂ M₃ : Type*}
+  [AddCommMonoid M₁] [AddCommMonoid M₂] [AddCommMonoid M₃]
+  [Module R M₁] [Module R M₂] [Module R M₃] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
+  {p₁ : Submodule R M₁} {p₂ : Submodule R M₂} {p₃ : Submodule R M₃}
+
+/-- An injective exact pair restricts to a short exact sequence on a middle submodule, its
+preimage under the first map, and its image under the second map. -/
+theorem shortExact_restrict_of_comap_eq (hex : Exact f g) (hf : Injective f)
+    (hc : p₂.comap f = p₁) (hm : p₂.map g = p₃)
+    (ha : ∀ x ∈ p₁, f x ∈ p₂) (hb : ∀ x ∈ p₂, g x ∈ p₃) :
+    Injective (f.restrict ha) ∧ Exact (f.restrict ha) (g.restrict hb) ∧
+      Surjective (g.restrict hb) := by
+  refine ⟨fun _ _ h ↦ Subtype.ext (hf (congrArg Subtype.val h)), ?_,
+    (LinearMap.surjective_restrict_iff hb).mpr hm⟩
+  rw [LinearMap.exact_restrict_iff, ← hc, Submodule.map_comap_eq, inf_comm f.range,
+    ← LinearMap.exact_iff.mp hex]
+
+end Semiring
+
+/-- A set in the middle of an exact pair spans the middle module if its preimage under the
+first map spans the source and its image under the second map spans the target. -/
+theorem span_eq_top_of_preimage_of_image {R : Type*} [Ring R] {M₁ M₂ M₃ : Type*}
+    [AddCommMonoid M₁] [AddCommGroup M₂] [AddCommGroup M₃]
+    [Module R M₁] [Module R M₂] [Module R M₃] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
+    (hex : Exact f g) {s : Set M₂} (hf : Submodule.span R (f ⁻¹' s) = ⊤)
+    (hg : Submodule.span R (g '' s) = ⊤) :
+    Submodule.span R s = ⊤ := by
+  have hrange : f.range ≤ Submodule.span R s := by
+    rw [← Submodule.map_top, ← hf, Submodule.map_le_iff_le_comap, Submodule.span_le]
+    exact fun _ hx ↦ Submodule.subset_span hx
+  exact (Submodule.comap_map_eq_self (hex.linearMap_ker_eq.trans_le hrange)).symm.trans
+    (by rw [Submodule.map_span, hg, Submodule.comap_top])
+
+/-- For an exact pair `f, g`, if the preimages of two submodules under `f` sum to the
+whole source, then `g` maps their intersection onto the intersection of their images. -/
+theorem map_inf_eq_of_comap_sup_eq_top {R : Type*} [Ring R] {M₁ M₂ M₃ : Type*}
+    [AddCommMonoid M₁] [AddCommGroup M₂] [AddCommGroup M₃]
+    [Module R M₁] [Module R M₂] [Module R M₃] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
+    (hex : Exact f g) {p q : Submodule R M₂} (hspan : p.comap f ⊔ q.comap f = ⊤) :
+    (p ⊓ q).map g = p.map g ⊓ q.map g := by
+  refine le_antisymm (Submodule.map_inf_le _) ?_
+  intro x hx
+  obtain ⟨hxP, hxQ⟩ := Submodule.mem_inf.mp hx
+  obtain ⟨a, ha, rfl⟩ := Submodule.mem_map.mp hxP
+  obtain ⟨b, hb, hab⟩ := Submodule.mem_map.mp hxQ
+  have hzero : g (a - b) = 0 := by rw [map_sub, hab, sub_self]
+  obtain ⟨v, hv⟩ := (hex (a - b)).mp hzero
+  have hv' : v ∈ p.comap f ⊔ q.comap f := by rw [hspan]; exact Submodule.mem_top
+  obtain ⟨c, hc, d, hd, rfl⟩ := Submodule.mem_sup.mp hv'
+  have heq : a - f c = b + f d := by
+    rw [map_add] at hv
+    rw [sub_eq_iff_eq_add]
+    calc
+      a = b + (a - b) := by abel
+      _ = b + f d + f c := by rw [← hv]; abel
+  have hc' : f c ∈ p := Submodule.mem_comap.mp hc
+  have hd' : f d ∈ q := Submodule.mem_comap.mp hd
+  refine Submodule.mem_map.mpr ⟨a - f c, ?_, by simp [hex.apply_apply_eq_zero]⟩
+  exact Submodule.mem_inf.mpr ⟨p.sub_mem ha hc', heq.symm ▸ q.add_mem hb hd'⟩
+
+end Function.Exact

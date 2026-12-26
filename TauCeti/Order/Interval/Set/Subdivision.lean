@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Finset.Max
+public import Mathlib.Data.Set.Card
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Order.Interval.Set.Basic
 public import Mathlib.Order.Interval.Set.UnorderedInterval
+import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Order.Lattice.Nat
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -21,12 +25,20 @@ and `d`, then `[c, d]` lies in a single cell. No monotonicity of `s` is needed. 
 family from `a` to `b`, every point of the family lies in `[a, b]`.
 
 Points in `(τ 0, τ n]` likewise lie in one of the cells `(τ j, τ (j + 1)]`, `j < n`,
-even when the sequence `τ` is not monotone.
+even when the sequence `τ` is not monotone; when `τ` is monotone up to `n` this cell is unique, so
+finite sums over such points split along the cells. For a monotone sequence, the wider intervals
+`[τ j, τ (j + k + 1))` overlap at most `k + 1` at a time.
 
 ## Main results
 
 * `TauCeti.exists_lt_mem_Ioc_of_mem_Ioc`: a point between the first and last entries of a
   finite sequence lies in a successive half-open cell.
+* `MonotoneOn.card_filter_range_mem_Ioc_eq_one`: for a sequence monotone up to `n`, that cell is
+  unique;
+* `Monotone.encard_setOf_mem_Ico_le`: for a monotone sequence, each point lies in at most
+  `k + 1` of the overlapping intervals `[τ j, τ (j + k + 1))`;
+* `MonotoneOn.sum_eq_sum_range_sum_filter_mem_Ioc`: for a sequence monotone up to `n`, finite sums
+  over points of `(τ 0, τ n]` split along the cells;
 * `TauCeti.exists_Icc_subset_Icc_castSucc_succ`: an interval meeting no point of the family in
   its interior lies in a single cell;
 * `TauCeti.ne_zero_of_map_zero_of_map_last`: a family from `a` to `b ≠ a` has at least one cell;
@@ -66,6 +78,47 @@ theorem _root_.MonotoneOn.notMem_Ioc_of_mem_Ioc_of_ne {α : Type*} [Preorder α]
   rcases lt_or_gt_of_ne hij with hij | hij
   · exact (hit.2.trans (hτ (hij.trans hj) hj.le hij)).not_gt ht.1
   · exact (ht.2.trans (hτ (hij.trans hi) hi.le hij)).not_gt hit.1
+
+/-- A point of `(τ 0, τ n]` lies in exactly one successive cell `(τ i, τ (i + 1)]`, `i < n`, of a
+sequence monotone up to `n`. -/
+theorem _root_.MonotoneOn.card_filter_range_mem_Ioc_eq_one {α : Type*} [LinearOrder α]
+    {τ : ℕ → α} {n : ℕ} {t : α} (hτ : MonotoneOn τ (Iic n)) (ht : t ∈ Ioc (τ 0) (τ n)) :
+    ((Finset.range n).filter fun i ↦ t ∈ Ioc (τ i) (τ (i + 1))).card = 1 := by
+  obtain ⟨j, hj, htj⟩ := exists_lt_mem_Ioc_of_mem_Ioc ht
+  refine Finset.card_eq_one.2 ⟨j, Finset.eq_singleton_iff_unique_mem.2
+    ⟨Finset.mem_filter.2 ⟨Finset.mem_range.2 hj, htj⟩, fun i hi ↦ ?_⟩⟩
+  obtain ⟨hi, hti⟩ := Finset.mem_filter.1 hi
+  by_contra hij
+  exact hτ.notMem_Ioc_of_mem_Ioc_of_ne (Finset.mem_range.1 hi) hj hij htj hti
+
+/-- A finite product over points of `(τ 0, τ n]` splits along the successive cells
+`(τ i, τ (i + 1)]`, `i < n`, of a sequence monotone up to `n`. -/
+@[to_additive /-- A finite sum over points of `(τ 0, τ n]` splits along the successive cells
+`(τ i, τ (i + 1)]`, `i < n`, of a sequence monotone up to `n`. -/]
+theorem _root_.MonotoneOn.prod_eq_prod_range_prod_filter_mem_Ioc {α M : Type*} [LinearOrder α]
+    [CommMonoid M] {τ : ℕ → α} {n : ℕ} (hτ : MonotoneOn τ (Iic n)) {s : Finset α}
+    (hs : ∀ x ∈ s, x ∈ Ioc (τ 0) (τ n)) (f : α → M) :
+    ∏ x ∈ s, f x = ∏ i ∈ Finset.range n, ∏ x ∈ s.filter (· ∈ Ioc (τ i) (τ (i + 1))), f x := by
+  simp_rw [Finset.prod_filter]
+  rw [Finset.prod_comm]
+  refine Finset.prod_congr rfl fun x hx ↦ ?_
+  rw [← Finset.prod_filter, Finset.prod_const, hτ.card_filter_range_mem_Ioc_eq_one (hs x hx),
+    pow_one]
+
+/-- For a monotone sequence `τ`, each point lies in at most `k + 1` of the intervals
+`[τ j, τ (j + k + 1))`: two such intervals containing a point have indices at most `k` apart. -/
+theorem _root_.Monotone.encard_setOf_mem_Ico_le {α : Type*} [Preorder α] {τ : ℕ → α}
+    (hτ : Monotone τ) (k : ℕ) (x : α) : {j | x ∈ Ico (τ j) (τ (j + k + 1))}.encard ≤ k + 1 := by
+  set S := {j | x ∈ Ico (τ j) (τ (j + k + 1))}
+  rcases S.eq_empty_or_nonempty with h | h
+  · simp [h]
+  have hsub : S ⊆ Icc (sInf S) (sInf S + k) := fun j hj ↦ by
+    refine ⟨Nat.sInf_le hj, not_lt.1 fun hlt ↦ ?_⟩
+    exact lt_irrefl _ (((hτ (by omega : sInf S + k + 1 ≤ j)).trans hj.1).trans_lt
+      (Nat.sInf_mem h).2)
+  refine (encard_le_encard hsub).trans_eq ?_
+  rw [← Finset.coe_Icc, encard_coe_eq_coe_finsetCard, Nat.card_Icc,
+    show sInf S + k + 1 - sInf S = k + 1 by omega, Nat.cast_add_one]
 
 /-- If `s 0 ≤ c < d ≤ s (Fin.last N)` and no point of the family `s` lies strictly between `c` and
 `d`, then `[c, d]` lies in a single cell `[s i.castSucc, s i.succ]`. -/

@@ -122,6 +122,15 @@ theorem coe_distributionAlgebraTensor_tmul (μ : distributionAlgebra R A)
       mulTensor (μ : ConvolutionDual R A) (ν : ConvolutionDual R B) := by
   simp [distributionAlgebraTensor]
 
+/-- The exterior product of a tensor of distributions is the exterior product of the underlying
+tensor of functionals. -/
+theorem coe_distributionAlgebraTensor
+    (t : distributionAlgebra R A ⊗[R] distributionAlgebra R B) :
+    (distributionAlgebraTensor R A B t : ConvolutionDual R (A ⊗[R] B)) =
+      mulTensorAlgHom (Algebra.TensorProduct.map (distributionAlgebra R A).val
+        (distributionAlgebra R B).val t) :=
+  (rfl)
+
 /-- The exterior product of a distribution `μ` on `G` with the counit is the push-forward of `μ`
 along the inclusion `g ↦ (g, 1)` of the first factor. -/
 theorem distributionAlgebraTensor_tmul_one (μ : distributionAlgebra R A) :
@@ -352,6 +361,44 @@ theorem distributionAlgebraTensor_bijective_of_fg
   have (n : ℕ) : Module.Finite R (A ⧸ AugmentationIdeal R A ^ (n + 1)) :=
     moduleFinite_quotient_augmentationIdeal_pow h (n + 1)
   ⟨distributionAlgebraTensor_injective, distributionAlgebraTensor_surjective⟩
+
+section Triple
+
+variable (k A B C : Type*) [CommRing k] [CommRing A] [CommRing B] [CommRing C]
+  [Bialgebra k A] [Bialgebra k B] [Bialgebra k C]
+  [∀ n, Module.Finite k (A ⧸ AugmentationIdeal k A ^ (n + 1))]
+  [∀ n, Module.Projective k (A ⧸ AugmentationIdeal k A ^ (n + 1))]
+  [∀ n, Module.Finite k (B ⧸ AugmentationIdeal k B ^ (n + 1))]
+  [∀ n, Module.Projective k (B ⧸ AugmentationIdeal k B ^ (n + 1))]
+
+/-- Exterior product of distributions on three affine monoid schemes, when the jets of
+the first two factors are finite projective. -/
+noncomputable def distributionAlgebraTripleTensorEquiv :
+    ((distributionAlgebra k A ⊗[k] distributionAlgebra k B) ⊗[k] distributionAlgebra k C)
+      ≃ₐ[k] distributionAlgebra k ((A ⊗[k] B) ⊗[k] C) :=
+  (Algebra.TensorProduct.assoc k k k _ _ _).trans <|
+    (Algebra.TensorProduct.congr (AlgEquiv.refl (R := k) (A₁ := distributionAlgebra k A))
+      (distributionAlgebraTensorEquiv k B C)).trans <|
+    (distributionAlgebraTensorEquiv k A (B ⊗[k] C)).trans <|
+    AlgEquiv.ofAlgHom
+      (_root_.Bialgebra.TensorProduct.assoc k k A B C).toBialgHom.distributionAlgebraMap
+      (_root_.Bialgebra.TensorProduct.assoc k k A B C).symm.toBialgHom.distributionAlgebraMap
+      (AlgHom.ext fun _ ↦ Subtype.ext <| WithConv.ext <| LinearMap.ext fun _ ↦ by simp)
+      (AlgHom.ext fun _ ↦ Subtype.ext <| WithConv.ext <| LinearMap.ext fun _ ↦ by simp)
+
+/-- On pure tensors the triple tensor comparison is the iterated exterior product. -/
+@[simp]
+theorem coe_distributionAlgebraTripleTensorEquiv_tmul
+    (μ : distributionAlgebra k A) (ν : distributionAlgebra k B) (ξ : distributionAlgebra k C) :
+    (distributionAlgebraTripleTensorEquiv k A B C ((μ ⊗ₜ[k] ν) ⊗ₜ[k] ξ) :
+      ConvolutionDual k ((A ⊗[k] B) ⊗[k] C)) =
+      mulTensor (mulTensor μ.val ν.val) ξ.val := by
+  apply ofConv_injective
+  apply TensorProduct.ext_threefold
+  intro a b c
+  simp [distributionAlgebraTripleTensorEquiv, mul_assoc]
+
+end Triple
 
 end Bialgebra
 

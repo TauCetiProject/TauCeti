@@ -44,8 +44,12 @@ sums of algebraic modular forms need.
 
 * `TauCeti.FramedHermitianSpace.discreteTopology_rationalPoints`: `Γ_V` is discrete in `G(s)`.
 * `TauCeti.FramedHermitianSpace.countable_rationalPoints`: `Γ_V` is countable.
+* `TauCeti.FramedHermitianSpace.discreteTopology_map_rationalEmbedding`: the image in `G(s)` of any
+  subgroup of `U(J)(E⁺)` is discrete.
 * `TauCeti.FramedHermitianSpace.discreteTopology_finiteRationalPoints`: if `G_∞(s)` is compact,
   for instance for the signs `(1, …, 1)`, then `Γ_{V,f}` is discrete in `G_f`.
+* `TauCeti.FramedHermitianSpace.discreteTopology_map_finiteRationalEmbedding`: then the image in
+  `G_f` of any subgroup of `U(J)(E⁺)` is discrete as well.
 
 ## References
 
@@ -135,6 +139,23 @@ instance discreteTopology_rationalPoints (V : FramedHermitianSpace E s) :
 instance countable_rationalPoints (V : FramedHermitianSpace E s) : Countable V.rationalPoints :=
   V.rationalPoints.countable_of_discreteTopology
 
+/-- The image in `G(s)` of a subgroup `Z` of `U(J)(E⁺)` lies in the rational points `Γ_V`. -/
+theorem map_rationalEmbedding_le_rationalPoints (V : FramedHermitianSpace E s)
+    (Z : Subgroup (unitaryGroupOf V.gram)) : Z.map V.rationalEmbedding ≤ V.rationalPoints := by
+  rw [rationalPoints_def]
+  exact Subgroup.map_le_range _ _
+
+/-- The image in `G(s)` of any subgroup of `U(J)(E⁺)` is discrete, as `Γ_V` is. -/
+instance discreteTopology_map_rationalEmbedding (V : FramedHermitianSpace E s)
+    (Z : Subgroup (unitaryGroupOf V.gram)) : DiscreteTopology (Z.map V.rationalEmbedding) :=
+  .of_subset (inferInstanceAs (DiscreteTopology V.rationalPoints))
+    (V.map_rationalEmbedding_le_rationalPoints Z)
+
+/-- The image in `G(s)` of any subgroup of `U(J)(E⁺)` is countable, as `Γ_V` is. -/
+instance countable_map_rationalEmbedding (V : FramedHermitianSpace E s)
+    (Z : Subgroup (unitaryGroupOf V.gram)) : Countable (Z.map V.rationalEmbedding) :=
+  (Subgroup.inclusion_injective (V.map_rationalEmbedding_le_rationalPoints Z)).countable
+
 /-- **For definite signs the finite rational points are discrete**: if the archimedean group
 `G_∞(s)` is compact, as for the signs `(1, …, 1)`, then `Γ_{V,f}` is a discrete subgroup of `G_f`.
 The projection `G(s) → G_f` is then proper, so the elements of the discrete subgroup `Γ_V` with
@@ -153,6 +174,22 @@ instance discreteTopology_finiteRationalPoints [CompactSpace (infiniteAdelicUnit
   rw [SetLike.mem_coe, finiteRationalPoints_eq_map] at hg
   obtain ⟨x, hx, rfl⟩ := hg
   exact ⟨⟨x, hx⟩, hgK, rfl⟩
+
+/-- The image in `G_f` of a subgroup `Z` of `U(J)(E⁺)` lies in the finite rational points
+`Γ_{V,f}`. -/
+theorem map_finiteRationalEmbedding_le_finiteRationalPoints (V : FramedHermitianSpace E s)
+    (Z : Subgroup (unitaryGroupOf V.gram)) :
+    Z.map V.finiteRationalEmbedding ≤ V.finiteRationalPoints := by
+  rw [finiteRationalPoints_def]
+  exact Subgroup.map_le_range _ _
+
+/-- If `G_∞(s)` is compact, the image in `G_f` of any subgroup of `U(J)(E⁺)` is discrete, as
+`Γ_{V,f}` is. -/
+instance discreteTopology_map_finiteRationalEmbedding
+    [CompactSpace (infiniteAdelicUnitaryGroup E s)] (V : FramedHermitianSpace E s)
+    (Z : Subgroup (unitaryGroupOf V.gram)) : DiscreteTopology (Z.map V.finiteRationalEmbedding) :=
+  .of_subset (inferInstanceAs (DiscreteTopology V.finiteRationalPoints))
+    (V.map_finiteRationalEmbedding_le_finiteRationalPoints Z)
 
 end FramedHermitianSpace
 

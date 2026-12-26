@@ -9,14 +9,17 @@ public import Mathlib.FieldTheory.Galois.Infinite
 public import TauCeti.NumberTheory.LocalField.Unramified.Existence
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.NumberTheory.LocalField.Uniformizer
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.GaloisGroups.Stabilizer
 import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.LocalField.PowerSubgroup.Basic
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
+import TauCeti.NumberTheory.LocalField.Unramified.Factorization
 
 /-!
 # The maximal unramified extension
@@ -61,6 +64,9 @@ Frobenius corresponding to `1`.
   infinite over `K`.
 * `AlgHom.map_maximalUnramifiedExtension_le`: for an extension `L/K` of local fields, a
   `K`-algebra map from an extension of `K` to an extension of `L` sends `K^{ur}` into `L^{ur}`.
+* `AlgEquiv.map_maximalUnramifiedExtension`: an isomorphism of extensions of `K` preserves `K^{ur}`.
+* `TauCeti.IsUnramified.restrictScalars_maximalUnramifiedExtension`: `L^{ur} = K^{ur}` for an
+  unramified extension `L/K` of local fields.
 * `IntermediateField.le_maximalUnramifiedExtension_iff`: for `Ω` separably closed, a finite
   intermediate field lies in `K^{ur}` exactly when it is unramified over `K`.
 * `TauCeti.maximalUnramifiedFrobenius_apply_of_pow_natCard_pow_eq_self`,
@@ -77,6 +83,9 @@ Frobenius corresponding to `1`.
   `TauCeti.X_pow_sub_C_irreducible_maximalUnramifiedExtension`: a uniformizer `π` of `K` has no
   nontrivial root in `K^{ur}`: for every `m ≠ 0`, `X ^ m − π` is irreducible over each `K_f` when
   `Ω` is separably closed, and over `K^{ur}` when `Ω` is algebraically closed.
+* `TauCeti.exists_algEquiv_maximalUnramifiedExtension_apply_eq_of_pow_eq_uniformizer`: in an
+  algebraic closure `Ω` of `K`, two `m`-th roots of a uniformizer of `K` are conjugate over
+  `K^{ur}`.
 
 ## References
 
@@ -294,6 +303,43 @@ theorem _root_.AlgHom.map_maximalUnramifiedExtension_le {L : Type*} [Field L] [V
   exact unramifiedExtension_le_maximalUnramifiedExtension L Ω' f
     (unramifiedExtension_le_restrictScalars_unramifiedExtension (K := K) L f
       (map_unramifiedExtension_le f τ ⟨x, hx, rfl⟩))
+
+variable {K Ω} in
+/-- An isomorphism `e : Ω ≃ₐ[K] Ω'` of extensions of `K` carries the maximal unramified extension
+of `K` in `Ω` onto the one in `Ω'`. -/
+theorem _root_.AlgEquiv.map_maximalUnramifiedExtension {Ω' : Type*} [Field Ω'] [Algebra K Ω']
+    (e : Ω ≃ₐ[K] Ω') :
+    (maximalUnramifiedExtension K Ω).map (e : Ω →ₐ[K] Ω') = maximalUnramifiedExtension K Ω' := by
+  refine le_antisymm ((e : Ω →ₐ[K] Ω').map_maximalUnramifiedExtension_le (L := K)) fun x hx ↦ ?_
+  exact ⟨e.symm x, (e.symm : Ω' →ₐ[K] Ω).map_maximalUnramifiedExtension_le (L := K) ⟨x, hx, rfl⟩,
+    e.apply_symm_apply x⟩
+
+variable {K} in
+/-- **The maximal unramified extension in an unramified tower.** Let `L/K` be an unramified
+extension of nonarchimedean local fields, and let `Ω` be an extension of `L`. Then the maximal
+unramified extension of `L` in `Ω` is that of `K`. -/
+theorem IsUnramified.restrictScalars_maximalUnramifiedExtension {L : Type*} [Field L]
+    [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra K L]
+    [ValuativeExtension K L] [Algebra L Ω] [IsScalarTower K L Ω] [IsUnramified K L] :
+    (maximalUnramifiedExtension L Ω).restrictScalars K = maximalUnramifiedExtension K Ω := by
+  refine le_antisymm (fun x hx ↦ ?_) ?_
+  · have hL (y : L) : algebraMap L Ω y ∈ maximalUnramifiedExtension K Ω :=
+      unramifiedExtension_le_maximalUnramifiedExtension K Ω _
+        (map_unramifiedExtension_le (inertiaDegree K L) (IsScalarTower.toAlgHom K L Ω)
+          ⟨y, by rw [IsUnramified.unramifiedExtension_inertiaDegree_eq_top]; trivial, rfl⟩)
+    rw [mem_restrictScalars, maximalUnramifiedExtension_eq_adjoin] at hx
+    induction hx using adjoin_induction with
+    | mem x hx =>
+      obtain ⟨f, hf, hx⟩ := hx
+      rw [natCard_residueField K L, ← pow_mul] at hx
+      rw [maximalUnramifiedExtension_eq_adjoin]
+      exact subset_adjoin _ _ ⟨_, mul_ne_zero inertiaDegree_pos.ne' hf, hx⟩
+    | algebraMap y => exact hL y
+    | add x y _ _ hx hy => exact add_mem hx hy
+    | inv x _ hx => exact inv_mem hx
+    | mul x y _ _ hx hy => exact mul_mem hx hy
+  · exact (IntermediateField.map_id _).symm.trans_le
+      ((AlgHom.id K Ω).map_maximalUnramifiedExtension_le (L := L))
 
 /-- Two `K`-embeddings of `K_f` agreeing on the roots of `X^{q^f} − X` are equal. -/
 private theorem algHom_ext_unramifiedExtension {f : ℕ} {A : Type*} [Field A] [Algebra K A]
@@ -655,5 +701,29 @@ theorem X_pow_sub_C_irreducible_maximalUnramifiedExtension {π : Kˣ} (hπ : IsU
   exact minpoly.irreducible hint
 
 end IsAlgClosed
+
+variable {K Ω} in
+/-- Let `π` be a uniformizer of `K`, and let `Ω` be an algebraic closure of `K`. Two `m`-th roots of
+`π` in `Ω` are conjugate under `Gal(Ω / K^{ur})`. -/
+theorem exists_algEquiv_maximalUnramifiedExtension_apply_eq_of_pow_eq_uniformizer
+    [IsAlgClosure K Ω] {π : Kˣ} (hπ : IsUniformizer K π) {m : ℕ} {x y : Ω}
+    (hx : x ^ m = algebraMap K Ω π) (hy : y ^ m = algebraMap K Ω π) :
+    ∃ g : Ω ≃ₐ[maximalUnramifiedExtension K Ω] Ω, g x = y := by
+  have hm := Algebra.ne_zero_of_pow_eq_algebraMap_of_injective (algebraMap K Ω).injective
+    hπ.ne_one hx
+  set E := maximalUnramifiedExtension K Ω
+  have : IsAlgClosed Ω := IsAlgClosure.isAlgClosed K
+  have : Normal K Ω := IsAlgClosure.normal K Ω
+  have : Normal E Ω := Normal.tower_top_of_normal K E Ω
+  have hirr := X_pow_sub_C_irreducible_maximalUnramifiedExtension (Ω := Ω) hπ hm
+  have hroot {z : Ω} (hz : z ^ m = algebraMap K Ω π) :
+      z ∈ (X ^ m - C (algebraMap K E π)).rootSet Ω := by
+    rw [mem_rootSet_of_ne hirr.ne_zero, map_sub, map_pow, aeval_X, aeval_C,
+      ← IsScalarTower.algebraMap_apply, hz, sub_self]
+  have hyx : (y : Ω) ∈ MulAction.orbit (Ω ≃ₐ[E] Ω) x := by
+    rw [← coe_rootSet_eq_orbit_of_irreducible hirr (hroot hx)]
+    exact hroot hy
+  obtain ⟨g, hg⟩ := hyx
+  exact ⟨g, hg⟩
 
 end TauCeti
