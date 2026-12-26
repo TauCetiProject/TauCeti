@@ -49,6 +49,7 @@ so that it can be evaluated on `sl (Fin (r + 1))`.
 * `TauCeti.mem_specialLinearPositiveBase_support_iff`: the simple roots are the `αₖ`.
 * `TauCeti.height_specialLinearRootIndex`: the root `εᵢ - εⱼ` has height `j - i`.
 * `TauCeti.isPos_specialLinearRootIndex_iff`: the root `εᵢ - εⱼ` is positive iff `i < j`.
+* `TauCeti.natCard_height_specialLinearPositiveBase`: there are `r + 1 - k` roots of height `k ≥ 1`.
 
 ## References
 
@@ -333,6 +334,26 @@ theorem isPos_specialLinearRootIndex_iff {i j : Fin (r + 1)} (hij : i ≠ j) :
     (specialLinearPositiveBase r K).IsPos (specialLinearRootIndex r K i j hij) ↔ i < j := by
   rw [RootPairing.Base.isPos_iff, height_specialLinearRootIndex, sub_pos, Nat.cast_lt,
     Fin.val_fin_lt]
+
+/-- **The number of roots of height `k ≥ 1` of `sl (Fin (r + 1)) K` is `r + 1 - k`**: they are the
+`εᵢ - εᵢ₊ₖ`. -/
+theorem natCard_height_specialLinearPositiveBase {k : ℕ} (hk : 1 ≤ k) :
+    Nat.card {α // (specialLinearPositiveBase r K).height α = k} = r + 1 - k := by
+  let g (i : Fin (r + 1 - k)) : {α // (specialLinearPositiveBase r K).height α = k} :=
+    ⟨specialLinearRootIndex r K ⟨i, by omega⟩ ⟨i + k, by omega⟩
+        (Fin.ne_of_val_ne (by dsimp only; omega)), by
+      rw [height_specialLinearRootIndex]
+      push_cast
+      ring⟩
+  have hg : Function.Bijective g := by
+    refine ⟨fun i j hij ↦ Fin.ext ?_, fun ⟨α, hα⟩ ↦ ?_⟩
+    · exact Fin.mk.inj ((specialLinearRootIndex_inj _ _).1 (congrArg Subtype.val hij)).1
+    · obtain ⟨i, j, hij, rfl⟩ := exists_eq_specialLinearRootIndex α
+      rw [height_specialLinearRootIndex] at hα
+      refine ⟨⟨i, by omega⟩, Subtype.ext ((specialLinearRootIndex_inj _ _).2 ⟨rfl, Fin.ext ?_⟩)⟩
+      dsimp only
+      omega
+  rw [← Nat.card_eq_of_bijective g hg, Nat.card_fin]
 
 end Field
 

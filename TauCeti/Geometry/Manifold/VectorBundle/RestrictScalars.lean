@@ -24,16 +24,20 @@ underlying real manifold. The result does not require finite rank.
 `ContMDiffVectorBundle.restrictScalars` supplies this forgetful operation on Mathlib's
 existing mixin, using `VectorBundle.restrictScalars` for its topological vector bundle,
 and `ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf` specialises it to the
-self-modelled base `𝓘(𝕜', EB)`, whose restriction is `𝓘(𝕜, EB)`.
+self-modelled base `𝓘(𝕜', EB)`, whose restriction is `𝓘(𝕜, EB)`. For the underlying real bundle of a
+bundle over a complex manifold it is the scoped instance
+`TauCeti.ComplexManifold.contMDiffVectorBundle_real`.
 The coordinate changes are identified by
 `Bundle.Trivialization.restrictScalars_coordChangeL`. Smoothness follows by composing
 the scalar-restricted operator-valued transition function with the continuous linear
 map `ContinuousLinearMap.restrictScalarsL`. Correspondingly, `ContMDiffSection.restrictScalars`
 regards a `C^n` section over `𝕜'` as a `C^n` section over `𝕜`; for instance, a holomorphic
-section is smooth, and `TauCeti.mdifferentiableAt_section_restrictScalars` does the same for
-differentiability at a point. That a section of a holomorphic bundle which is merely holomorphic,
-rather than `C^n` over `ℂ`, is still `C^n` for every `n` as a section of the underlying real bundle
-is `MDifferentiable.contMDiff_section_real`, in `TauCeti.Geometry.Manifold.Complex.Analytic`.
+section is smooth. The corresponding statement for differentiability at a point is
+`TauCeti.mdifferentiableAt_section_restrictScalars`, with the form
+`MDifferentiableAt.restrictScalars_section_modelWithCornersSelf` for self-modelled bases. That a
+section of a holomorphic bundle which is merely holomorphic, rather than `C^n` over `ℂ`, is still
+`C^n` for every `n` as a section of the underlying real bundle is
+`MDifferentiable.contMDiff_section_real`, in `TauCeti.Geometry.Manifold.Complex.Analytic`.
 For a vector-bundle core whose transitions are `C^n` over the smaller field, the scalar-restricted
 bundle `VectorBundleCore.vectorBundleRestrictScalars` is a `C^n` vector bundle
 (`VectorBundleCore.contMDiffVectorBundle_restrictScalars_of_contMDiffOn_coordChange`).
@@ -198,6 +202,41 @@ theorem mdifferentiableAt_section_restrictScalars {E : B' → Type*}
     hs.restrictScalars 𝕜
 
 end TauCeti
+
+variable (𝕜) in
+/-- A section of a fibre bundle on a manifold modelled on `𝓘(𝕜', EB)` which is differentiable at a
+point over `𝕜'` is differentiable there over `𝕜`, for the model `𝓘(𝕜, EB)`. For instance, a section
+which is complex differentiable at a point is real differentiable there. -/
+theorem MDifferentiableAt.restrictScalars_section_modelWithCornersSelf {E : B → Type*}
+    [TopologicalSpace (TotalSpace F E)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
+    {σ : Π b, E b} {x : B}
+    (hσ : MDifferentiableAt 𝓘(𝕜', EB) (𝓘(𝕜', EB).prod 𝓘(𝕜', F)) (T% σ) x) :
+    MDifferentiableAt 𝓘(𝕜, EB) (𝓘(𝕜, EB).prod 𝓘(𝕜, F)) (T% σ) x := by
+  simpa only [modelWithCornersSelf_restrictScalars] using
+    TauCeti.mdifferentiableAt_section_restrictScalars 𝕜 hσ
+
+section RealOverComplex
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [NormedSpace ℝ F] [IsScalarTower ℝ ℂ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V]
+
+namespace TauCeti.ComplexManifold
+
+/-- A `C^n` complex vector bundle over a complex manifold is, with the same trivializations, a `C^n`
+real vector bundle over the underlying real manifold. It is a scoped instance, available after
+`open scoped TauCeti.ComplexManifold`. -/
+scoped instance contMDiffVectorBundle_real
+    [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [∀ x, Module ℝ (V x)]
+    [∀ x, IsScalarTower ℝ ℂ (V x)] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
+    [h : ContMDiffVectorBundle n F V 𝓘(ℂ, E)] : ContMDiffVectorBundle n F V 𝓘(ℝ, E) :=
+  h.restrictScalars_modelWithCornersSelf ℝ
+
+end TauCeti.ComplexManifold
+
+end RealOverComplex
 
 section ComplexOverReal
 

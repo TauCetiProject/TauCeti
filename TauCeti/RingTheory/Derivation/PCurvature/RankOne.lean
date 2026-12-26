@@ -14,7 +14,6 @@ import TauCeti.Data.Nat.Factorial.NatCast
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.FirstOrder
 import TauCeti.RingTheory.Derivation.Localization
-import TauCeti.RingTheory.Derivation.MapCoeffs
 
 /-!
 # The `p`-curvature of a rank-one connection
@@ -35,9 +34,8 @@ connection has a horizontal unit (`Derivation.pow_add_iterate_eq_of_unit`).
 Clearing denominators in the last statement for the connection `D - x⁻¹ D x`, which kills a unit
 `x`, gives Hochschild's identity
 `D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -(D x) ^ p`, and this holds for every
-`x : A` (`Derivation.iterate_pow_mul_sub_pow_mul_iterate`): the case of a unit applies to the image
-of `X + x` in the localization of `A[X]` at this monic polynomial, with `D` acting
-coefficientwise, and the identity for `X + x` specializes at `X = 0`.
+`x : A` (`Derivation.iterate_pow_mul_sub_pow_mul_iterate`), since an identity of this kind can be
+checked on units (`Derivation.eq_zero_of_semiconj_of_forall_unit`).
 
 In one variable the converse holds without any smoothness hypothesis. If `A` is a local ring,
 `D^[p] = 0` and `D x = 1` for some `x : A`, then `D + a` kills a unit of `A` if and only if
@@ -191,8 +189,6 @@ end Jacobson
 
 section Hochschild
 
-open Polynomial
-
 variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
 
 /-- Hochschild's identity for a unit `u`: it is the vanishing `p`-curvature of the rank-one
@@ -238,33 +234,12 @@ rank-one connection `D - x⁻¹ D x`, which kills `x` (`Derivation.pow_add_itera
 theorem iterate_pow_mul_sub_pow_mul_iterate (p : ℕ) [Fact p.Prime] [CharP A p]
     (D : Derivation R A A) (x : A) :
     D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -D x ^ p := by
-  -- Pass to `A[X]` with `D` acting coefficientwise, where `y = X + C x` is monic, hence a
-  -- nonzerodivisor, and invert `y`. The identity for the unit `y` pulls back to `A[X]`, and
-  -- evaluating at `0` gives it for `x`.
   rw [← sub_eq_zero, sub_neg_eq_add]
-  let D' : Derivation ℤ A[X] A[X] := (D.restrictScalars ℤ).mapCoeffsToPolynomial
-  let y : A[X] := X + C x
-  let L := Localization.Away y
-  -- `E` must be a derivation for the `ℤ`-module structure of the `ℤ`-algebra `L`, which
-  -- `Derivation.pow_add_iterate_eq_of_unit` uses; the default `AddCommGroup.toIntModule L` is not
-  -- definitionally equal to it here, since the addition of a localization is not exposed.
-  let : Module ℤ L := Algebra.toModule
-  let E : Derivation ℤ L L :=
-    ((Algebra.linearMap A[X] L).compDer D').extendOfIsLocalization (Submonoid.powers y)
-  have hinj : Function.Injective (algebraMap A[X] L) :=
-    IsLocalization.injective L (Submonoid.powers_le.mpr (monic_X_add_C x).mem_nonZeroDivisors)
-  have : CharP L p := charP_of_injective_algebraMap hinj p
-  have hE : Function.Semiconj (algebraMap A[X] L) D' E := fun f ↦ by
-    simp [E]
-  have hD' : Function.Semiconj (constantCoeff (R := A)) D' D := fun f ↦ by
-    simp [D']
-  have hy := iterate_pow_mul_sub_pow_mul_iterate_of_unit p E
-    (IsLocalization.Away.algebraMap_isUnit (S := L) y).unit
-  rw [IsUnit.unit_spec, ← sub_eq_zero, sub_neg_eq_add, ← map_hochschild _ hE,
-    map_eq_zero_iff _ hinj] at hy
-  have h0 := congr(constantCoeff $hy)
-  rwa [map_hochschild _ hD', map_zero, constantCoeff_apply, coeff_add, coeff_X_zero, coeff_C_zero,
-    zero_add] at h0
+  refine eq_zero_of_semiconj_of_forall_unit p
+    (fun B _ f b ↦ f^[p - 1] (b ^ (p - 1) * f b) - b ^ (p - 1) * f^[p] b + f b ^ p)
+    (fun φ _ _ h b ↦ map_hochschild φ h p b) (fun E u ↦ ?_) D x
+  rw [← sub_neg_eq_add, sub_eq_zero]
+  exact iterate_pow_mul_sub_pow_mul_iterate_of_unit p E u
 
 end Hochschild
 

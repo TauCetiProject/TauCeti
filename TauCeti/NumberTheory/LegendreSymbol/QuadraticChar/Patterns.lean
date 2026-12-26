@@ -33,6 +33,12 @@ the subsets uses `Finset.sum_powerset_card`.
   of the quadratic character, with the sum taken in `ℤ`.
 * `TauCeti.abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le` counts points realizing
   a prescribed `±1` quadratic-character pattern on `A` in odd characteristic.
+* `TauCeti.quadraticPatternError q n` is the right side of the bound for `n` signs.
+  It increases strictly with `n` and equals `√q + 4` for two signs.
+* `TauCeti.exists_notMem_forall_quadraticChar_eq` realizes every such pattern on at most
+  `n` points if `quadraticPatternError q n < q`, in particular if `n ^ 2 * 4 ^ (n - 1) < q`.
+  `TauCeti.exists_notMem_forall_quadraticChar_eq_of_disjoint` prescribes one sign on each
+  of two disjoint sets.
 
 ## References
 
@@ -183,5 +189,111 @@ theorem abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le (hF : ringChar F ≠
   have hmain := abs_le.mp (abs_sum_prod_one_add_sub_card_le hF A ε hε)
   rw [abs_le]
   constructor <;> linarith [hmain.1, hmain.2, hR]
+
+/-! ## When every sign pattern occurs -/
+
+/-- Error bound for the count scaled by `2 ^ n`, where `q` is the field order and `n` is
+the number of prescribed signs. The formula also gives zero for the empty pattern. -/
+noncomputable def quadraticPatternError (q n : ℕ) : ℝ :=
+  ((n : ℝ) * 2 ^ (n - 1) - 2 ^ n + 1) * √q + n * 2 ^ (n - 1)
+
+/-- The square-root term and the boundary contribution to the pattern error. -/
+theorem quadraticPatternError_def (q n : ℕ) :
+    quadraticPatternError q n =
+      ((n : ℝ) * 2 ^ (n - 1) - 2 ^ n + 1) * √q + n * 2 ^ (n - 1) :=
+  (rfl)
+
+@[simp]
+theorem quadraticPatternError_zero (q : ℕ) : quadraticPatternError q 0 = 0 := by
+  simp [quadraticPatternError_def]
+
+@[simp]
+theorem quadraticPatternError_one (q : ℕ) : quadraticPatternError q 1 = 1 := by
+  norm_num [quadraticPatternError_def]
+
+@[simp]
+theorem quadraticPatternError_two (q : ℕ) : quadraticPatternError q 2 = √q + 4 := by
+  norm_num [quadraticPatternError_def]
+
+/-- The exact increase in the error bound when one more sign is prescribed. -/
+theorem quadraticPatternError_succ (q n : ℕ) :
+    quadraticPatternError q (n + 1) =
+      quadraticPatternError q n + (n * 2 ^ (n - 1) * (√q + 1) + 2 ^ n) := by
+  cases n with
+  | zero => simp
+  | succ m =>
+    simp only [quadraticPatternError_def, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, pow_succ]
+    ring
+
+/-- Each additional sign increases the error bound by at least one. -/
+theorem quadraticPatternError_add_one_le_succ (q n : ℕ) :
+    quadraticPatternError q n + 1 ≤ quadraticPatternError q (n + 1) := by
+  rw [quadraticPatternError_succ]
+  exact add_le_add_right ((one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2)).trans
+    (le_add_of_nonneg_left (by positivity))) _
+
+/-- The pattern error increases with the number of signs. -/
+theorem strictMono_quadraticPatternError (q : ℕ) : StrictMono (quadraticPatternError q) :=
+  strictMono_nat_of_lt_succ fun n ↦
+    (lt_add_one _).trans_le (quadraticPatternError_add_one_le_succ q n)
+
+/-- The pattern error is at least the number of prescribed signs. -/
+theorem le_quadraticPatternError (q n : ℕ) : (n : ℝ) ≤ quadraticPatternError q n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Nat.cast_succ]
+    exact (add_le_add_left ih 1).trans (quadraticPatternError_add_one_le_succ q n)
+
+/-- The standard order bound for Paley extension makes the pattern error less than `q`. -/
+theorem quadraticPatternError_lt {q n : ℕ} (h : n ^ 2 * 4 ^ (n - 1) < q) :
+    quadraticPatternError q n < q := by
+  obtain rfl | hn := Nat.eq_zero_or_pos n
+  · simpa using h
+  have hM : (n : ℝ) * 2 ^ (n - 1) < √q := by
+    rw [Real.lt_sqrt (by positivity), mul_pow, pow_right_comm (2 : ℝ) (n - 1) 2]
+    rw [show (2 : ℝ) ^ 2 = 4 by norm_num]
+    exact_mod_cast h
+  have hpow : (2 : ℝ) ≤ 2 ^ n := le_self_pow₀ (by norm_num) hn.ne'
+  rw [quadraticPatternError_def]
+  nlinarith [Real.sq_sqrt (Nat.cast_nonneg q), Real.sqrt_nonneg (q : ℝ)]
+
+/-- For two signs the error is only `√q + 4`, which is below `q` already at `q = 7`. -/
+theorem quadraticPatternError_two_lt {q : ℕ} (hq : 7 ≤ q) : quadraticPatternError q 2 < q := by
+  have h : (7 : ℝ) ≤ q := by exact_mod_cast hq
+  rw [quadraticPatternError_two]
+  linarith [Real.sq_sqrt (Nat.cast_nonneg q), sq_nonneg (√(q : ℝ) - 3)]
+
+/-- In odd characteristic every sign pattern on at most `n` points occurs off those points
+when the error for `n` signs is less than the field order. -/
+theorem exists_notMem_forall_quadraticChar_eq (hF : ringChar F ≠ 2) {n : ℕ}
+    (hn : quadraticPatternError (Nat.card F) n < Nat.card F)
+    {A : Finset F} (hA : #A ≤ n) {ε : F → ℤ} (hε : ∀ a ∈ A, ε a = 1 ∨ ε a = -1) :
+    ∃ x ∉ A, ∀ a ∈ A, quadraticChar F (x - a) = ε a := by
+  have h := ((strictMono_quadraticPatternError _).monotone hA).trans_lt hn
+  rw [quadraticPatternError_def] at h
+  have hcount := (abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le hF A ε hε).trans_lt h
+  have hpos := (abs_lt.mp hcount).1
+  rw [← zero_sub (Nat.card F : ℝ), sub_lt_sub_iff_right] at hpos
+  have hc := pos_of_mul_pos_right hpos (by positivity)
+  rw [Nat.cast_pos, card_pos] at hc
+  obtain ⟨x, hx⟩ := hc
+  exact ⟨x, (mem_filter.mp hx).2⟩
+
+/-- Two disjoint sets of total size at most `n` can each be assigned a constant sign
+in odd characteristic when the error for `n` signs is less than the field order. -/
+theorem exists_notMem_forall_quadraticChar_eq_of_disjoint (hF : ringChar F ≠ 2) {n : ℕ}
+    (hn : quadraticPatternError (Nat.card F) n < Nat.card F)
+    {A B : Finset F} (hAB : Disjoint A B) (hcard : #A + #B ≤ n)
+    {s t : ℤ} (hs : s = 1 ∨ s = -1) (ht : t = 1 ∨ t = -1) :
+    ∃ x, x ∉ A ∧ x ∉ B ∧ (∀ a ∈ A, quadraticChar F (x - a) = s) ∧
+      ∀ b ∈ B, quadraticChar F (x - b) = t := by
+  obtain ⟨x, hx, he⟩ := exists_notMem_forall_quadraticChar_eq hF hn
+    ((card_union_le A B).trans hcard) (ε := fun a ↦ if a ∈ A then s else t)
+    (fun a _ ↦ by split <;> assumption)
+  rw [mem_union, not_or] at hx
+  refine ⟨x, hx.1, hx.2, fun a ha ↦ ?_, fun b hb ↦ ?_⟩
+  · simpa only [ite_eq_left ha] using he a (mem_union_left _ ha)
+  · simpa only [ite_eq_right (disjoint_right.mp hAB hb)] using he b (mem_union_right _ hb)
 
 end TauCeti

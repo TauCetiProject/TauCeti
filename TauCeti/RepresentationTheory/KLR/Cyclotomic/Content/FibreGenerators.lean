@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.CoefficientGrading
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.HomogeneousFibre
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.HomogeneousFibre.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.HomogeneousFibre.Grading
 import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 

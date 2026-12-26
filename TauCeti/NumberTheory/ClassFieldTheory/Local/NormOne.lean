@@ -41,8 +41,6 @@ theorem natCard_groupCohomology_unitsInvRep {K L : Type} [Field K] [ValuativeRel
   have := finiteExtension_isNonarchimedeanLocalField K L
   have := algebraicExtension_valuativeExtension K L
   have := Algebra.IsQuadraticExtension.isGalois_of_algEquiv_ne_one K L hσ
-  have : IsCyclic (L ≃ₐ[K] L) :=
-    isCyclic_of_prime_card (p := 2) (Algebra.IsQuadraticExtension.card_algEquiv_eq_two K L)
   rw [← Nat.card_congr (Additive.ofMul.trans (σ.unitsInvNormQuotientEquiv hσ i hi).toEquiv),
     ← Subgroup.index, index_normGroup_of_isCyclic, Algebra.IsQuadraticExtension.finrank_eq_two]
 

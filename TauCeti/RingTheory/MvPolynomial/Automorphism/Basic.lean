@@ -32,6 +32,8 @@ variables (`AlgEquiv.quotientSpanImageEquiv`); in two variables the quotient is 
 
 ## Main results
 
+* `MvPolynomial.algEquiv_ext`: two algebra isomorphisms from `R[X_σ]` to the same algebra that
+  agree on every variable are equal.
 * `AlgHom.jacobian_comp`: the chain rule for Jacobian determinants of endomorphisms.
 * `AlgEquiv.isUnit_jacobian`: the Jacobian determinant of an automorphism is a unit.
 * `AlgEquiv.exists_jacobian_eq_C`: over a reduced ring it is a constant unit.
@@ -50,6 +52,23 @@ reduced ring every automorphism of `R[X]` is `X ↦ a X + b` with `a` a unit.
 public section
 
 open MvPolynomial TauCeti
+
+namespace MvPolynomial
+
+variable {R σ τ A : Type*} [CommSemiring R]
+
+/-- Two algebra isomorphisms out of `R[X_σ]` that agree on every variable are equal. -/
+@[ext high]
+theorem algEquiv_ext [Semiring A] [Algebra R A] {α β : MvPolynomial σ R ≃ₐ[R] A}
+    (h : ∀ i, α (X i) = β (X i)) : α = β :=
+  AlgEquiv.coe_toAlgHom_injective (algHom_ext h)
+
+/-- An algebra isomorphism between polynomial rings over `R` fixes the constants. -/
+@[simp]
+theorem algEquiv_C (α : MvPolynomial σ R ≃ₐ[R] MvPolynomial τ R) (r : R) : α (C r) = C r :=
+  α.commutes r
+
+end MvPolynomial
 
 variable {R σ : Type*} [CommRing R]
 

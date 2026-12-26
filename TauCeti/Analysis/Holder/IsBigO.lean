@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.RCLike
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.MetricSpace.Holder
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -24,10 +25,11 @@ estimate back into a Hölder bound on a ball.
 * `TauCeti.isBigO_sub_dist_rpow`: the difference of two points.
 * `HasStrictFDerivAt.isBigO_sub_dist_rpow`, `ContDiffAt.isBigO_sub_dist_rpow`: the differences of
   a map that is strictly differentiable, or `C^n` with `n ≠ 0`, at `z₀`.
+* `ContDiffWithinAt.isBigO_sub_dist_rpow_of_convex`: the differences of a map that is `C^1` within
+  a convex set, near a point of the set.
 * `HolderOnWith.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith`: an eventual Lipschitz bound
   for the inner map and a Hölder bound for the outer map control differences along a
   product filter.
-* `HolderOnWith.isBigO_comp_sub_dist_rpow`: the same for `τ` that is `C^1` at `z₀`.
 * `Asymptotics.IsBigO.exists_holderOnWith_ball`: conversely, such an estimate gives a Hölder bound
   on a ball around `z₀`.
 -/
@@ -91,18 +93,6 @@ theorem HolderOnWith.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith {X Y G : Type*
   gcongr
   exact hτ.dist_le_mul _ ha.1.1 _ ha.2.1
 
-/-- A map `ψ` that is `α`-Hölder on a set `K`, composed with a map `τ` that is `C^1` at `z₀` and
-maps a neighbourhood of `z₀` into `K`, has differences `O(‖z - w‖ ^ α)` near `(z₀, z₀)`. -/
-theorem HolderOnWith.isBigO_comp_sub_dist_rpow {𝕜 : Type*} [RCLike 𝕜] {E F G : Type*}
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    [SeminormedAddCommGroup G] {ψ : F → G} {C α : ℝ≥0} {K : Set F}
-    (hH : HolderOnWith C α ψ K) {τ : E → F} {z₀ : E} (hτ : ContDiffAt 𝕜 1 τ z₀)
-    (hK : ∀ᶠ z in 𝓝 z₀, τ z ∈ K) :
-    (fun a : E × E ↦ ψ (τ a.1) - ψ (τ a.2)) =O[𝓝 z₀ ×ˢ 𝓝 z₀]
-      fun a ↦ dist a.1 a.2 ^ (α : ℝ) := by
-  obtain ⟨L, U, hU, hL⟩ := hτ.exists_lipschitzOnWith
-  exact hH.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith hU hL hK
-
 /-- A Hölder bound on an eventual set bounds the differences along the corresponding
 product filter. -/
 theorem HolderOnWith.isBigO_sub_dist_rpow {X G : Type*} [PseudoMetricSpace X]
@@ -114,15 +104,18 @@ theorem HolderOnWith.isBigO_sub_dist_rpow {X G : Type*} [PseudoMetricSpace X]
   simpa only [Real.norm_of_nonneg (by positivity : 0 ≤ dist a.1 a.2 ^ (α : ℝ)), ← dist_eq_norm]
     using hH.dist_le ha.1 ha.2
 
-/-- A continuously differentiable map on a convex set has local Hölder differences
-for the relative product filter, for every exponent at most one. -/
-theorem ContDiffWithinAt.isBigO_sub_dist_rpow_of_convex {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {φ : E → F} {s : Set E} {z₀ : E} (hφ : ContDiffWithinAt ℝ 1 φ s z₀)
+/-- A map that is continuously differentiable over `ℝ` or `ℂ` within a real-convex set has local
+Hölder differences for the relative product filter, for every exponent at most one. -/
+theorem ContDiffWithinAt.isBigO_sub_dist_rpow_of_convex {𝕜 : Type*} [RCLike 𝕜] {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {φ : E → F} {s : Set E} {z₀ : E} (hφ : ContDiffWithinAt 𝕜 1 φ s z₀)
     (hs : Convex ℝ s) {α : ℝ≥0} (hα : α ≤ 1) :
     (fun a : E × E ↦ φ a.1 - φ a.2) =O[𝓝[s] z₀ ×ˢ 𝓝[s] z₀]
       fun a ↦ dist a.1 a.2 ^ (α : ℝ) := by
-  obtain ⟨L, U, hU, hL⟩ := hφ.exists_lipschitzOnWith hs
+  let : NormedSpace ℝ F := .restrictScalars ℝ 𝕜 F
+  have : IsScalarTower ℝ 𝕜 F := .restrictScalars ℝ 𝕜 F
+  obtain ⟨L, U, hU, hL⟩ := (hφ.restrict_scalars ℝ).exists_lipschitzOnWith hs
   have hbound :
       (fun a : E × E ↦ φ a.1 - φ a.2) =O[𝓝[s] z₀ ×ˢ 𝓝[s] z₀]
         fun a ↦ a.1 - a.2 :=

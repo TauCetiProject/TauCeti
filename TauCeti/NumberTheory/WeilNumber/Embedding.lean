@@ -63,6 +63,9 @@ root greater than `1`. These checks close the file.
   `TauCeti.not_isWeilNumber_of_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero`:
   the quartic above is irreducible over `ℚ`, and none of its roots, in any field of
   characteristic zero, is a Weil number.
+* `TauCeti.exists_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero_and_norm_eq_one`,
+  `TauCeti.exists_one_lt_and_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero`: the
+  quartic has a complex root of absolute value `1` and a real root greater than `1`.
 
 ## References
 
@@ -190,8 +193,8 @@ theorem irreducible_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one :
 /-- The quartic `X⁴ - X³ - X² - X + 1` has a complex root on the unit circle: if
 `4c² - 2c - 3 = 0` with `-1 < c < 0`, then `c + i √(1 - c²)` is a root of `X² - 2cX + 1`, which
 divides the quartic. -/
-private theorem exists_root_norm_eq_one :
-    ∃ z : ℂ, z ^ 4 - z ^ 3 - z ^ 2 - z + 1 = 0 ∧ ‖z‖ = 1 := by
+theorem exists_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero_and_norm_eq_one :
+    ∃ z : ℂ, aeval z (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℚ[X]) = 0 ∧ ‖z‖ = 1 := by
   have hcont : ContinuousOn (fun c : ℝ ↦ 4 * c ^ 2 - 2 * c - 3) (Set.Icc (-1) (-1 / 2)) := by
     fun_prop
   obtain ⟨c, hc, hc0⟩ := intermediate_value_Ioo' (by norm_num) hcont
@@ -205,18 +208,21 @@ private theorem exists_root_norm_eq_one :
   have hz : z ^ 2 - 2 * c * z + 1 = 0 := by
     linear_combination (s : ℂ) ^ 2 * Complex.I_sq - hs
   refine ⟨z, ?_, ?_⟩
-  · linear_combination (z ^ 2 - (1 - 2 * c) * z + 1) * hz + z ^ 2 * hc0'
+  · simp only [map_add, map_sub, map_pow, aeval_X, map_one]
+    linear_combination (z ^ 2 - (1 - 2 * c) * z + 1) * hz + z ^ 2 * hc0'
   · rw [Complex.norm_add_mul_I, Real.sq_sqrt hc2, add_sub_cancel, Real.sqrt_one]
 
 /-- The quartic `X⁴ - X³ - X² - X + 1` has a real root greater than `1`, since it is negative at
 `1` and positive at `2`. -/
-private theorem exists_root_one_lt :
-    ∃ r : ℝ, 1 < r ∧ r ^ 4 - r ^ 3 - r ^ 2 - r + 1 = 0 := by
+theorem exists_one_lt_and_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero :
+    ∃ r : ℝ, 1 < r ∧ aeval (r : ℂ) (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℚ[X]) = 0 := by
   have hcont : ContinuousOn (fun r : ℝ ↦ r ^ 4 - r ^ 3 - r ^ 2 - r + 1) (Set.Icc 1 2) := by
     fun_prop
   obtain ⟨r, hr, hr0⟩ := intermediate_value_Ioo (by norm_num) hcont
     (show (0 : ℝ) ∈ Set.Ioo _ _ by norm_num)
-  exact ⟨r, hr.1, hr0⟩
+  refine ⟨r, hr.1, ?_⟩
+  simp only [map_add, map_sub, map_pow, aeval_X, map_one]
+  exact_mod_cast hr0
 
 /-- No root of the irreducible quartic `X⁴ - X³ - X² - X + 1`, in any field of characteristic
 zero, is a Weil number: among its complex conjugates are a number of absolute value `1` and a
@@ -227,25 +233,28 @@ theorem not_isWeilNumber_of_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_
   have hmin : X ^ 4 - X ^ 3 - X ^ 2 - X + 1 = minpoly ℚ α :=
     minpoly.eq_of_irreducible_of_monic
       irreducible_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one hα (by monicity!)
-  have hmem : ∀ z : ℂ, z ^ 4 - z ^ 3 - z ^ 2 - z + 1 = 0 → z ∈ (minpoly ℚ α).aroots ℂ :=
-    fun z hz ↦ mem_aroots.mpr ⟨minpoly.ne_zero h.isIntegral, by simp [← hmin, hz]⟩
-  obtain ⟨z, hz, hz1⟩ := exists_root_norm_eq_one
-  obtain ⟨r, hr1, hr⟩ := exists_root_one_lt
+  have hmem : ∀ z : ℂ, aeval z (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℚ[X]) = 0 →
+      z ∈ (minpoly ℚ α).aroots ℂ :=
+    fun z hz ↦ mem_aroots.mpr ⟨minpoly.ne_zero h.isIntegral, hmin ▸ hz⟩
+  obtain ⟨z, hz, hz1⟩ :=
+    exists_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero_and_norm_eq_one
+  obtain ⟨r, hr1, hr⟩ :=
+    exists_one_lt_and_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero
   have h1 := h.norm_eq_of_mem_aroots (hmem z hz)
-  have h2 := h.norm_eq_of_mem_aroots (hmem r (by exact_mod_cast hr))
+  have h2 := h.norm_eq_of_mem_aroots (hmem r hr)
   rw [Complex.norm_real, Real.norm_of_nonneg (by linarith), ← h1, hz1] at h2
   exact hr1.ne' h2
 
 /- A root `α` of `X⁴ - X³ - X² - X + 1` on the unit circle is `ι`-pure of weight `0` for the
 identity embedding of `ℂ` and every admissible `q`, but it is not a Weil number of any weight:
 testing a single root under a single embedding does not give purity. -/
-example : ∃ α : ℂ, α ^ 4 - α ^ 3 - α ^ 2 - α + 1 = 0 ∧
+example : ∃ α : ℂ, aeval α (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℚ[X]) = 0 ∧
     (∀ q : ℝ, 0 < q → q ≠ 1 → IsIotaPure (RingHom.id ℂ) q 0 α) ∧
     ∀ (q : ℝ) (n : ℤ), ¬IsWeilNumber q n α := by
-  obtain ⟨α, hα, hα1⟩ := exists_root_norm_eq_one
+  obtain ⟨α, hα, hα1⟩ :=
+    exists_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero_and_norm_eq_one
   refine ⟨α, hα, fun q hq₀ hq₁ ↦ ?_, fun q n ↦
-    not_isWeilNumber_of_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero
-      (by simp [hα])⟩
+    not_isWeilNumber_of_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero hα⟩
   rw [isIotaPure_iff_norm_apply_eq hq₀ hq₁]
   simp [hα1]
 
@@ -260,11 +269,13 @@ example (hq : 1 < q) :
         ¬IsIotaPure ι₂ q 0 (AdjoinRoot.root (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℚ[X])) := by
   have : Fact (Irreducible (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℚ[X])) :=
     ⟨irreducible_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one⟩
-  obtain ⟨z, hz, hz1⟩ := exists_root_norm_eq_one
-  obtain ⟨r, hr1, hr⟩ := exists_root_one_lt
+  obtain ⟨z, hz, hz1⟩ :=
+    exists_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero_and_norm_eq_one
+  obtain ⟨r, hr1, hr⟩ :=
+    exists_one_lt_and_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero
   have hq₀ : 0 < q := zero_lt_one.trans hq
-  refine ⟨AdjoinRoot.lift (algebraMap ℚ ℂ) z (by simp [hz]),
-    AdjoinRoot.lift (algebraMap ℚ ℂ) r (by simpa using congrArg ((↑) : ℝ → ℂ) hr), ?_, ?_⟩ <;>
+  refine ⟨AdjoinRoot.lift (algebraMap ℚ ℂ) z (by rwa [aeval_def] at hz),
+    AdjoinRoot.lift (algebraMap ℚ ℂ) r (by rwa [aeval_def] at hr), ?_, ?_⟩ <;>
     rw [isIotaPure_iff_norm_apply_eq hq₀ hq.ne', AdjoinRoot.lift_root]
   · simp [hz1]
   · rw [Complex.norm_real, Real.norm_of_nonneg (by linarith)]
