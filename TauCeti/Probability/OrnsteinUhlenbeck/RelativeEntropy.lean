@@ -16,8 +16,8 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.InformationTheory.KullbackLeibler.SmoothVariational
 import TauCeti.InformationTheory.KullbackLeibler.Tilted
 import TauCeti.InformationTheory.KullbackLeibler.Variational
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
 import TauCeti.Probability.Concentration.Poincare.RelativeEntropy
 import TauCeti.Probability.Moments.IntegrableExpMul
@@ -95,7 +95,8 @@ private theorem integral_mul_exp_sub_log_le {G : EuclideanSpace ℝ ι → ℝ} 
   -- The relative entropy of the tilt is at least the variational objective at `G`.
   have h1 := (ofReal_integral_sub_log_integral_exp_le_klDiv hGi hexp).trans
     ((logSobolevInequality_stdGaussian _).klDiv_tilted_le hG hexp)
-  rw [← hgm.ofReal_integral_norm_sq_eq_lintegral_enorm, ← ENNReal.ofReal_mul (by norm_num),
+  rw [(hgm.integrable_norm_pow two_ne_zero).lintegral_enorm_pow_eq_ofReal_integral,
+    ← ENNReal.ofReal_mul (by norm_num),
     ENNReal.ofReal_le_ofReal_iff (mul_nonneg (by norm_num) (integral_nonneg fun _ ↦ sq_nonneg _)),
     integral_tilted, integral_tilted] at h1
   simp only [smul_eq_mul, div_mul_eq_mul_div, integral_div, ← hZdef, one_mul] at h1
