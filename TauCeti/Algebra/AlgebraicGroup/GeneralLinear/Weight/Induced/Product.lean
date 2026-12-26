@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.WeylDimension.Basic
 public import Mathlib.RepresentationTheory.Basic
 import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.Logic.Small.Set
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.InverseTranspose
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.DominantWeight
@@ -118,6 +119,28 @@ theorem mem_lowerBorelInduced_iff {d : ∀ τ, Fin (N τ) → ℤ} {F : Coordina
         eval (g * b) F = (((∏ τ, ∏ i, t τ i ^ d τ i)⁻¹ : Aˣ) : A) * eval g F :=
   Iff.rfl
 
+/-- A family of points lifts to the small algebra given by the range of joint evaluation. -/
+private theorem exists_small_point_lift {J : Type v} [Finite J] {dims : J → ℕ}
+    {A : Type*} [CommRing A] [Algebra R A] (points : ∀ j, GL (Fin (dims j)) A) :
+    ∃ (B : Type (max u v)) (_ : CommRing B) (_ : Algebra R B)
+      (φ : B →ₐ[R] A) (_ : Function.Injective φ) (lifts : ∀ j, GL (Fin (dims j)) B),
+        ∀ j, GeneralLinearGroup.map φ.toRingHom (lifts j) = points j := by
+  let := Fintype.ofFinite J
+  let f := eval (R := R) (N := dims) points
+  have : Small.{max u v} f.range := small_range f
+  let e : Shrink.{max u v} f.range ≃ₐ[R] f.range := Shrink.algEquiv R _
+  let φ := (Subalgebra.val f.range).comp e.toAlgHom
+  have hφ : Function.Injective φ := Subtype.val_injective.comp e.injective
+  let lifts := pointsEquiv R dims _ (e.symm.toAlgHom.comp f.rangeRestrict)
+  refine ⟨_, inferInstance, inferInstance, φ, hφ, lifts, fun j ↦ ?_⟩
+  have hcomp : φ.comp (e.symm.toAlgHom.comp f.rangeRestrict) = f := by
+    ext x
+    simp [φ]
+  have h := pointsEquiv_comp φ (e.symm.toAlgHom.comp f.rangeRestrict)
+  have hf : pointsEquiv R dims A f = points := pointsEquiv_eval points
+  rw [hcomp, hf] at h
+  exact (congrFun h j).symm
+
 /-- The defining identity of a lower-Borel induced function holds over a commutative
 value algebra in any universe. -/
 theorem eval_mul_of_mem_lowerBorelInduced {A : Type*} [CommRing A] [Algebra R A]
@@ -133,36 +156,21 @@ theorem eval_mul_of_mem_lowerBorelInduced {A : Type*} [CommRing A] [Algebra R A]
     | .inl τ => g τ
     | .inr (.inl τ) => b τ
     | .inr (.inr ⟨τ, i⟩) => GeneralLinearGroup.diagonal fun _ ↦ t τ i
-  let f := eval (R := R) (N := dims) points
-  have : Small.{max u v} f.range := small_range f
-  let e : Shrink.{max u v} f.range ≃ₐ[R] f.range := Shrink.algEquiv R _
-  let φ := (Subalgebra.val f.range).comp e.toAlgHom
-  have hφ : Function.Injective φ := Subtype.val_injective.comp e.injective
-  let lifts := pointsEquiv R dims _ (e.symm.toAlgHom.comp f.rangeRestrict)
-  have hlifts (j) : GeneralLinearGroup.map (φ : _ →+* A) (lifts j) = points j := by
-    have hcomp : φ.comp (e.symm.toAlgHom.comp f.rangeRestrict) = f := by
-      ext x
-      simp [φ]
-    have h := pointsEquiv_comp φ (e.symm.toAlgHom.comp f.rangeRestrict)
-    rw [hcomp] at h
-    change pointsEquiv R dims A (eval points) = _ at h
-    rw [pointsEquiv_eval] at h
-    exact (congrFun h j).symm
-  let g' (τ : Φ) : GL (Fin (N τ)) (Shrink.{max u v} f.range) := lifts (.inl τ)
-  let b' (τ : Φ) : GL (Fin (N τ)) (Shrink.{max u v} f.range) := lifts (.inr (.inl τ))
+  obtain ⟨B, _, _, φ, hφ, lifts, hlifts⟩ := exists_small_point_lift (R := R) points
+  let g' (τ : Φ) : GL (Fin (N τ)) B := lifts (.inl τ)
+  let b' (τ : Φ) : GL (Fin (N τ)) B := lifts (.inr (.inl τ))
   let t' (τ) (i) := GeneralLinearGroup.det (lifts (.inr (.inr ⟨τ, i⟩)))
   have hg' (τ) : GeneralLinearGroup.map (φ : _ →+* A) (g' τ) = g τ := hlifts _
   have hb' (τ) : GeneralLinearGroup.map (φ : _ →+* A) (b' τ) = b τ := hlifts _
+  have hpoints (τ) (i) :
+      points (.inr (.inr ⟨τ, i⟩)) = GeneralLinearGroup.diagonal (fun _ : Fin 1 ↦ t τ i) := rfl
   have ht' (τ) (i) : Units.map φ.toRingHom.toMonoidHom (t' τ i) = t τ i := by
     calc
       _ = GeneralLinearGroup.det (GeneralLinearGroup.map φ.toRingHom
           (lifts (.inr (.inr ⟨τ, i⟩)))) := (GeneralLinearGroup.map_det φ.toRingHom _).symm
-      _ = GeneralLinearGroup.det (points (.inr (.inr ⟨τ, i⟩))) :=
-        congrArg GeneralLinearGroup.det (hlifts _)
-      _ = _ := by
-        change GeneralLinearGroup.det (GeneralLinearGroup.diagonal fun _ : Fin 1 ↦ t τ i) = t τ i
-        ext
-        simp
+      _ = GeneralLinearGroup.det (GeneralLinearGroup.diagonal fun _ : Fin 1 ↦ t τ i) :=
+        congrArg GeneralLinearGroup.det ((hlifts _).trans (hpoints τ i))
+      _ = _ := by rw [det_diagGL, Fin.prod_univ_one]
   have hentry (τ) (i j) : φ (b' τ i j) = b τ i j := by
     simpa using congrArg (fun x : GL (Fin (N τ)) A ↦ x i j) (hb' τ)
   have h := mem_lowerBorelInduced_iff.mp hF _ g' b' t'
@@ -170,8 +178,9 @@ theorem eval_mul_of_mem_lowerBorelInduced {A : Type*} [CommRing A] [Algebra R A]
     (fun τ i ↦ hφ ((congrArg Units.val (ht' τ i)).trans ((ht τ i).trans (hentry τ i i).symm)))
   have heval := congrArg φ h
   rw [map_mul, map_eval φ (g' * b'), map_eval φ g'] at heval
-  change _ = (↑(Units.map φ.toRingHom.toMonoidHom
-    ((∏ τ, ∏ i, t' τ i ^ d τ i)⁻¹ : (Shrink.{max u v} f.range)ˣ)) : A) * _ at heval
+  have hunit (x : Bˣ) : φ (x : B) = (Units.map φ.toRingHom.toMonoidHom x : A) :=
+    (Units.coe_map φ.toRingHom.toMonoidHom x).symm
+  rw [hunit] at heval
   simpa only [Pi.mul_def, map_mul, hg', hb', map_inv, map_prod, map_zpow, ht'] using heval
 
 /-- **From the upper to the lower Borel subgroup.** The pullback of `F` along the inverse transpose
@@ -322,14 +331,16 @@ theorem lowerBorelInducedRep_multiDualWeylModuleLowerBorelInducedEquiv
 
 /-! ### The basis of products of standard bideterminants -/
 
+omit [DecidableEq Φ] in
 variable (R) in
 /-- **The standard basis of the module induced from the lower Borel subgroup**, over every
 commutative ring: the products over the places of the standard bideterminants of the families of
 bounded semistandard tableaux of shapes `μ_τ`, at `g⁻ᵀ`, times `∏_τ det(g_τ) ^ (-e_τ)`. -/
 noncomputable def lowerBorelInducedBasis (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (e : Φ → ℤ) :
     Module.Basis (∀ τ, BoundedSSYT (N τ) (μ τ)) R
-      (lowerBorelInduced R N (fun τ i ↦ (μ τ).rowLen i + e τ)) :=
-  (DualWeylModule.multiStandardBasis R N hμ).map
+      (lowerBorelInduced R N (fun τ i ↦ (μ τ).rowLen i + e τ)) := by
+  letI := Classical.decEq Φ
+  exact (DualWeylModule.multiStandardBasis R N hμ).map
     (multiDualWeylModuleLowerBorelInducedEquiv R hμ e)
 
 /-- The basis `lowerBorelInducedBasis` corresponds to the standard basis of the multi-place dual
@@ -337,9 +348,13 @@ Weyl module. -/
 theorem lowerBorelInducedBasis_apply (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (e : Φ → ℤ)
     (T : ∀ τ, BoundedSSYT (N τ) (μ τ)) :
     lowerBorelInducedBasis R hμ e T = multiDualWeylModuleLowerBorelInducedEquiv R hμ e
-      (DualWeylModule.multiStandardBasis R N hμ T) :=
-  Module.Basis.map_apply _ _ _
+      (DualWeylModule.multiStandardBasis R N hμ T) := by
+  have h : Classical.decEq Φ = (inferInstance : DecidableEq Φ) := Subsingleton.elim _ _
+  unfold lowerBorelInducedBasis
+  rw [h]
+  exact Module.Basis.map_apply _ _ _
 
+omit [DecidableEq Φ] in
 /-- The basis vector of `lowerBorelInducedBasis` at a family `T` of tableaux, as an element of the
 coordinate ring. -/
 @[simp]
@@ -349,6 +364,7 @@ theorem coe_lowerBorelInducedBasis (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (e 
       inverseTransposeAlgEquiv R N (coordinateRingMap R N (∏ τ, rename (Sigma.mk τ)
         (DualWeylModule.bideterminant R (μ τ) (hμ τ) (DualWeylModule.ssytFilling (T τ))))) *
         (detZPow R N (-e) : CoordinateRing R N) := by
+  classical
   rw [lowerBorelInducedBasis_apply, coe_multiDualWeylModuleLowerBorelInducedEquiv_apply,
     DualWeylModule.coe_multiStandardBasis]
 
@@ -383,7 +399,7 @@ theorem toMatrix_lowerBorelInducedRep (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) 
   rw [LinearMap.toMatrix_apply, lowerBorelInducedRep_lowerBorelInducedBasis, transpose_apply,
     Module.Basis.repr_sum_self]
 
-omit [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] in
+omit [DecidableEq Φ] [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] in
 /-- **The weights of the standard basis.** The diagonal matrices `diag(t_τ)` act on the basis
 vector at a family `T` of tableaux by `∏_τ ∏_i t_τᵢ ^ (cᵢ(T_τ) + e_τ)`, `cᵢ(T_τ)` the number of
 entries `i` of `T_τ`. -/
@@ -399,8 +415,7 @@ theorem lowerBorelInducedRep_diagonal_lowerBorelInducedBasis (hμ : ∀ τ, (μ 
       diagonal_transpose]
   have hdet (τ : Φ) : GeneralLinearGroup.det (GeneralLinearGroup.transposeMulEquiv _
       (GeneralLinearGroup.diagonal (t τ))).unop = ∏ i, t τ i := by
-    ext
-    rw [GeneralLinearGroup.val_det_apply, hdiag, det_diagonal, Units.coe_prod]
+    rw [GeneralLinearGroup.det_unop_transposeMulEquiv, det_diagGL]
   rw [lowerBorelInducedRep_lowerBorelInducedBasis, Finset.sum_eq_single T]
   · rw [DualWeylModule.coe_prodSchurRep_apply, funext hdiag,
       DualWeylModule.prodSchurMatrix_diagonal, Matrix.smul_apply, diagonal_apply_eq]
@@ -434,12 +449,10 @@ by the families of semistandard tableaux of the normalized shapes of the `l_τ`.
 noncomputable def lowerBorelInducedDominantBasis (l : ∀ τ, DominantWeight (N τ)) :
     Module.Basis (∀ τ, BoundedSSYT (N τ) (l τ).detShiftShape) R
       (lowerBorelInduced R N fun τ ↦ (l τ).val) := by
-  classical
   exact (lowerBorelInducedBasis R (fun τ ↦ (l τ).colLen_zero_detShiftShape_le)
     fun τ ↦ (l τ).detShift).map
       (LinearEquiv.ofEq _ _ (congrArg (lowerBorelInduced R N) (val_eq_rowLen_add l).symm))
 
-open scoped Classical in
 /-- The dominant-weight basis agrees in the coordinate ring with the basis for the normalized
 shape and determinant exponent. -/
 theorem coe_lowerBorelInducedDominantBasis_eq (l : ∀ τ, DominantWeight (N τ))
@@ -447,7 +460,6 @@ theorem coe_lowerBorelInducedDominantBasis_eq (l : ∀ τ, DominantWeight (N τ)
     (lowerBorelInducedDominantBasis R l T : CoordinateRing R N) =
       (lowerBorelInducedBasis R (fun τ ↦ (l τ).colLen_zero_detShiftShape_le)
         (fun τ ↦ (l τ).detShift) T : CoordinateRing R N) := by
-  classical
   rw [lowerBorelInducedDominantBasis, Module.Basis.map_apply, LinearEquiv.coe_ofEq_apply]
 
 /-- The vectors of `lowerBorelInducedDominantBasis` as elements of the coordinate ring. -/
@@ -459,13 +471,13 @@ theorem coe_lowerBorelInducedDominantBasis (l : ∀ τ, DominantWeight (N τ))
         (DualWeylModule.bideterminant R _ (l τ).colLen_zero_detShiftShape_le
           (DualWeylModule.ssytFilling (T τ))))) *
         (detZPow R N (-fun τ ↦ (l τ).detShift) : CoordinateRing R N) := by
-  classical
   rw [coe_lowerBorelInducedDominantBasis_eq, coe_lowerBorelInducedBasis]
 
-open scoped Classical in
 /-- The action in the dominant-weight basis is given by the Schur matrix for the normalized
 shapes and determinant exponents, evaluated at the transposes of the acting matrices. -/
-theorem lowerBorelInducedRep_lowerBorelInducedDominantBasis (l : ∀ τ, DominantWeight (N τ))
+theorem lowerBorelInducedRep_lowerBorelInducedDominantBasis [DecidableEq Φ]
+    (l : ∀ τ, DominantWeight (N τ))
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (l τ).detShiftShape)]
     (a : ∀ τ, GL (Fin (N τ)) R) (T : ∀ τ, BoundedSSYT (N τ) (l τ).detShiftShape) :
     lowerBorelInducedRep R N _ a (lowerBorelInducedDominantBasis R l T) =
       ∑ U, (DualWeylModule.prodSchurRep (fun τ ↦ (l τ).detShiftShape) (fun τ ↦ (l τ).detShift)
@@ -478,10 +490,11 @@ theorem lowerBorelInducedRep_lowerBorelInducedDominantBasis (l : ∀ τ, Dominan
     Submodule.coe_sum]
   simp only [Submodule.coe_smul]
 
-open scoped Classical in
 /-- The matrix in the dominant-weight basis is the transpose of the Weyl-module matrix
 for the transposes of the acting matrices. -/
-theorem toMatrix_lowerBorelInducedRep_dominantBasis (l : ∀ τ, DominantWeight (N τ))
+theorem toMatrix_lowerBorelInducedRep_dominantBasis [DecidableEq Φ]
+    (l : ∀ τ, DominantWeight (N τ))
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (l τ).detShiftShape)]
     (a : ∀ τ, GL (Fin (N τ)) R) :
     LinearMap.toMatrix (lowerBorelInducedDominantBasis R l) (lowerBorelInducedDominantBasis R l)
         (lowerBorelInducedRep R N _ a) =
@@ -500,7 +513,6 @@ theorem lowerBorelInducedRep_diagonal_lowerBorelInducedDominantBasis
         (lowerBorelInducedDominantBasis R l T) =
       ((∏ τ, ∏ i, t τ i ^ ((T τ).weight i + (l τ).detShift) : Rˣ) : R) •
         lowerBorelInducedDominantBasis R l T := by
-  classical
   apply Subtype.ext
   simp only [coe_lowerBorelInducedRep_apply, coe_lowerBorelInducedDominantBasis_eq,
     Submodule.coe_smul]
@@ -574,7 +586,6 @@ theorem lowerBorelInducedBaseChangeMap_lowerBorelInducedRep {d : ∀ τ, Fin (N 
   ext
   simp [baseChangeMap_leftTranslation]
 
-variable [DecidableEq Φ] in
 /-- Base change carries the standard basis for shape `μ` and twist `e` over `R` to the
 corresponding basis over `S`. -/
 @[simp]
@@ -593,7 +604,6 @@ theorem isBaseChange_lowerBorelInducedBaseChangeMap_rowLen_add {μ : Φ → Youn
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (e : Φ → ℤ) :
     IsBaseChange S (lowerBorelInducedBaseChangeMap R S (N := N)
       fun τ i ↦ (μ τ).rowLen i + e τ) := by
-  classical
   exact (lowerBorelInducedBasis R hμ e).isBaseChange_of_map_basis
     (lowerBorelInducedBasis S hμ e) _
     (lowerBorelInducedBaseChangeMap_lowerBorelInducedBasis S hμ e)
@@ -604,7 +614,6 @@ theorem lowerBorelInducedBaseChangeMap_lowerBorelInducedDominantBasis
     (l : ∀ τ, DominantWeight (N τ)) (T : ∀ τ, BoundedSSYT (N τ) (l τ).detShiftShape) :
     lowerBorelInducedBaseChangeMap R S _ (lowerBorelInducedDominantBasis R l T) =
       lowerBorelInducedDominantBasis S l T := by
-  classical
   apply Subtype.ext
   rw [coe_lowerBorelInducedBaseChangeMap_apply, coe_lowerBorelInducedDominantBasis_eq,
     coe_lowerBorelInducedDominantBasis_eq, ← coe_lowerBorelInducedBaseChangeMap_apply,
