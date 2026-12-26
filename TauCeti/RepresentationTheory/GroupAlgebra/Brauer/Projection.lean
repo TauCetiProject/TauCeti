@@ -68,9 +68,10 @@ is nonzero; this is not formalized here.
   `Br_P(f x) = 0 ↔ Br_P(x) = 0`.
 * `TauCeti.brauerProjection_sSup_ne_zero_of_directedOn`: if `Br_Q(x) ≠ 0` for every `Q` in a
   nonempty directed family `c`, then `Br_{sSup c}(x) ≠ 0`.
-* `TauCeti.brauerProjection_mapDomainRingHom_subtype`: `Br_P` is a retraction of the inclusion
+* `TauCeti.brauerProjection_mapDomain_subtypeVal`: `Br_P` is a retraction of the inclusion
   `R[C_G(P)] → R[G]`.
-* `TauCeti.brauerProjection_mapDomainRingHom_brauerProjection`: `Br_P ∘ Br_Q = Br_P` for `Q ≤ P`.
+* `TauCeti.brauerProjection_mapDomain_subtypeVal_brauerProjection`: `Br_P ∘ Br_Q = Br_P` for
+  `Q ≤ P`.
 * `TauCeti.brauerProjection_mem_center`: `Br_P` sends central elements to central elements.
 * `TauCeti.mapDomainRingHom_brauerProjection_map`: `Br_{f(P)}(f x) = f(Br_P(x))` for an injective
   homomorphism `f : G →* G'`, read in the group algebras of the whole groups, and
@@ -148,12 +149,18 @@ theorem brauerProjection_eq_zero_iff {P : Subgroup G} {x : MonoidAlgebra R G} :
     ext c
     simpa using h c c.property
 
+-- `simp` rewrites `mapDomainRingHom R H.subtype x` to `mapDomain Subtype.val x`. The simp lemmas on
+-- the inclusion `R[C_G(P)] → R[G]` are therefore stated with `mapDomain Subtype.val`.
 /-- `Br_P(x)`, read in `R[G]`, vanishes exactly when `Br_P(x)` does. -/
-theorem mapDomainRingHom_brauerProjection_eq_zero_iff {P : Subgroup G} {x : MonoidAlgebra R G} :
-    mapDomainRingHom R (Subgroup.centralizer (P : Set G)).subtype (brauerProjection P x) = 0 ↔
-      brauerProjection P x = 0 :=
-  map_eq_zero_iff _ (mapDomain_injective (Subgroup.subtype_injective _))
+@[simp]
+theorem mapDomain_subtypeVal_brauerProjection_eq_zero_iff {P : Subgroup G}
+    {x : MonoidAlgebra R G} :
+    mapDomain Subtype.val (brauerProjection P x) = 0 ↔ brauerProjection P x = 0 :=
+  (mapDomain_injective Subtype.val_injective).eq_iff' (mapDomain_zero _)
 
+-- The lemmas below on `Br` at `P.map f`, at `gPg⁻¹` and at `⊥` are not simp lemmas: `simp` rewrites
+-- the coercion of these subgroups to sets inside the type `R[C_G(P)]`, so their left-hand sides are
+-- not in simp normal form.
 /-- **The Brauer projection under an injective homomorphism.** An injective `f : G →* G'` carries
 `Br_P(x)`, read in `R[G]`, to `Br_{f(P)}(f x)`, read in `R[G']`, because `C_{G'}(f(P))` meets the
 image of `f` in `f(C_G(P))`. -/
@@ -188,8 +195,10 @@ taken in `R[N]` and in `R[G]`. -/
 theorem brauerProjection_map_mapDomainRingHom_eq_zero_iff {G' : Type*} [Group G'] {f : G →* G'}
     (hf : Function.Injective f) {P : Subgroup G} {x : MonoidAlgebra R G} :
     brauerProjection (P.map f) (mapDomainRingHom R f x) = 0 ↔ brauerProjection P x = 0 := by
-  rw [← mapDomainRingHom_brauerProjection_eq_zero_iff, mapDomainRingHom_brauerProjection_map hf,
-    map_eq_zero_iff _ (mapDomain_injective hf), mapDomainRingHom_brauerProjection_eq_zero_iff]
+  rw [← mapDomain_subtypeVal_brauerProjection_eq_zero_iff, ← Subgroup.coe_subtype,
+    ← mapDomainRingHom_apply, mapDomainRingHom_brauerProjection_map hf,
+    map_eq_zero_iff _ (mapDomain_injective hf), mapDomainRingHom_apply, Subgroup.coe_subtype,
+    mapDomain_subtypeVal_brauerProjection_eq_zero_iff]
 
 /-- The Brauer projection commutes with a change of coefficients: `Br_P(f x) = f(Br_P(x))`. -/
 @[simp]
@@ -217,7 +226,8 @@ theorem mapDomainRingHom_brauerProjection_bot (x : MonoidAlgebra R G) :
 /-- `Br_1(x) = 0` exactly when `x = 0`. -/
 theorem brauerProjection_bot_eq_zero_iff {x : MonoidAlgebra R G} :
     brauerProjection (⊥ : Subgroup G) x = 0 ↔ x = 0 := by
-  rw [← mapDomainRingHom_brauerProjection_eq_zero_iff, mapDomainRingHom_brauerProjection_bot]
+  rw [← mapDomain_subtypeVal_brauerProjection_eq_zero_iff, ← Subgroup.coe_subtype,
+    ← mapDomainRingHom_apply, mapDomainRingHom_brauerProjection_bot]
 
 /-- **The Brauer projection at a directed supremum.** If `Br_Q(x) ≠ 0` for every member `Q` of a
 nonempty directed family `c` of subgroups, for instance of a chain, then `Br_{sSup c}(x) ≠ 0`. -/
@@ -424,23 +434,25 @@ theorem smul_eq_mapDomainRingHom_brauerProjection_smul [Finite G] {p : ℕ} [Fac
 /-! ### The Brauer projection and the inclusion of the centralizer -/
 
 /-- The Brauer projection is a retraction of the inclusion `R[C_G(P)] → R[G]`. -/
-theorem brauerProjection_mapDomainRingHom_subtype (P : Subgroup G)
+@[simp]
+theorem brauerProjection_mapDomain_subtypeVal (P : Subgroup G)
     (x : MonoidAlgebra R (Subgroup.centralizer (P : Set G))) :
-    brauerProjection P (mapDomainRingHom R (Subgroup.centralizer (P : Set G)).subtype x) = x :=
+    brauerProjection P (mapDomain Subtype.val x) = x :=
   -- By definition, `Br_P` is `comapDomain` along the inclusion of the centralizer.
   comapDomain_mapDomain Subtype.val Subtype.val_injective x
 
 /-- For `Q ≤ P`, projecting to `C_G(Q)` first does not change the Brauer projection to
 `C_G(P) ≤ C_G(Q)`. -/
-theorem brauerProjection_mapDomainRingHom_brauerProjection {Q P : Subgroup G} (hQP : Q ≤ P)
+@[simp]
+theorem brauerProjection_mapDomain_subtypeVal_brauerProjection {Q P : Subgroup G} (hQP : Q ≤ P)
     (x : MonoidAlgebra R G) :
-    brauerProjection P (mapDomainRingHom R (Subgroup.centralizer (Q : Set G)).subtype
-      (brauerProjection Q x)) = brauerProjection P x := by
-  rw [brauerProjection_eq_comapDomain hQP, brauerProjection_mapDomainRingHom_subtype,
+    brauerProjection P (mapDomain Subtype.val (brauerProjection Q x)) = brauerProjection P x := by
+  rw [brauerProjection_eq_comapDomain hQP, brauerProjection_mapDomain_subtypeVal,
     ← brauerProjection_eq_comapDomain hQP]
 
 /-- Conjugation by `g ∈ P` does not change the Brauer projection at `P`, as `g` commutes with
 `C_G(P)`. -/
+@[simp]
 theorem brauerProjection_conjRepresentation_of_mem {P : Subgroup G} {g : G} (hg : g ∈ P)
     (x : MonoidAlgebra R G) :
     brauerProjection P (conjRepresentation R G g x) = brauerProjection P x := by

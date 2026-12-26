@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.MvPowerSeries.Equiv
+public import TauCeti.RingTheory.PowerSeries.Cartier
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
 
 /-!
@@ -51,6 +52,7 @@ products with the series `∑ cⁿ Xⁿ` and `∑ n Xⁿ` are the rescaling `f(c
   `PowerSeries.factorial_smul_hadamard_mk_choose_right` with the binomial series on the right.
 * `PowerSeries.map_hadamard`, `MvPowerSeries.map_diagonal`: coefficient ring homomorphisms commute
   with Hadamard products and diagonals.
+* `PowerSeries.cartier_hadamard`: Cartier operators commute with Hadamard products.
 * `MvPowerSeries.diagonal_one`, `MvPowerSeries.diagonal_powerSeries`: the diagonal of `1` is `1`
   as soon as there is a variable, and the diagonal in one variable is the identity.
 * `MvPowerSeries.diagonal_toMvPowerSeries_mul`: the diagonal of `f(x) g(y)` is `hadamard f g`.
@@ -182,6 +184,13 @@ theorem hadamard_X (f : R⟦X⟧) : hadamard f X = C (coeff 1 f) * X := by
 @[simp]
 theorem map_hadamard {S : Type*} [Semiring S] (φ : R →+* S) (f g : R⟦X⟧) :
     map φ (hadamard f g) = hadamard (map φ f) (map φ g) := by
+  ext n; simp
+
+/-- The Cartier operators, among them the backward shift `cartier R 1 1`, commute with Hadamard
+products. -/
+@[simp]
+theorem cartier_hadamard (q r : ℕ) (f g : R⟦X⟧) :
+    cartier R q r (hadamard f g) = hadamard (cartier R q r f) (cartier R q r g) := by
   ext n; simp
 
 end Semiring

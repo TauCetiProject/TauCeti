@@ -8,6 +8,12 @@ module
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.GroupTheory.PGroup
+-- Non-public: these turn the nonzero invariants of a normal subgroup into its trivial action.
+import TauCeti.RepresentationTheory.Basic
+import TauCeti.RepresentationTheory.Subrepresentation.GeneratedByInvariants
+-- Non-public: `IsPGroup.exists_pow_pow_eq_one_map` gives the operators of a representation of a
+-- `p`-group their `p`-power order.
+import TauCeti.GroupTheory.PGroup.Basic
 -- Non-public: `TauCeti.Representation.ofModule'AsModuleEquiv` reads a simple group-algebra
 -- module as a representation without proper subrepresentations, for the module form of the
 -- normal-subgroup corollary.
@@ -210,19 +216,10 @@ theorem comp_eq_trivial_of_isPGroup_of_isSimpleOrder {R : Type u} [CommRing R] [
   have : Nontrivial V := not_subsingleton_iff_nontrivial.1 fun _ ↦
     not_subsingleton (Subrepresentation ρ)
       ⟨fun _ _ ↦ Subrepresentation.toSubmodule_injective (Subsingleton.elim _ _)⟩
-  let W : Subrepresentation ρ :=
-    ⟨Representation.invariants (ρ.comp N.subtype), ρ.le_comap_invariants N⟩
-  have hW : W ≠ ⊥ := by
-    intro h
-    apply invariants_ne_bot_of_forall_pow_eq_one p (ρ.comp N.subtype)
-      (fun g ↦ by
-        obtain ⟨n, hn⟩ := hN g
-        exact ⟨n, by rw [← map_pow, hn, map_one]⟩)
-    exact congrArg Subrepresentation.toSubmodule h
-  have htop : W = ⊤ := (IsSimpleOrder.eq_bot_or_eq_top W).resolve_left hW
-  ext g v
-  have hv : v ∈ W.toSubmodule := by rw [htop]; trivial
-  exact hv g
+  have := Submodule.nontrivial_iff_ne_bot.2 (invariants_ne_bot_of_forall_pow_eq_one p
+    (ρ.comp N.subtype) (hN.exists_pow_pow_eq_one_map _))
+  exact (ρ.comp_subtype_eq_trivial_iff N).2
+    (isGeneratedByInvariants_iff_le_ker.1 (ρ.isGeneratedByInvariants_of_isSimpleOrder N))
 
 end NormalSubgroup
 

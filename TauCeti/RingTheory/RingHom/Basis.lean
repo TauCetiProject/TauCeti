@@ -22,11 +22,16 @@ endomorphism `φ : A →+* A`, this keeps the module structure of `φ.toAlgebra`
 multiplication of `A` on itself, which instance search would otherwise prefer; the two structures
 are not defeq.
 
+A finite family `v` in `B` for which every element is uniquely `∑ i, v i * φ (a i)` is likewise a
+basis of `B` over `A` along `φ`.
+
 ## Main results
 
 * `RingHom.basisOfAddEquiv`: the basis of `B` over `A` along `φ` with coordinates `L`, with its
   coordinates and basis vectors computed by `RingHom.basisOfAddEquiv_repr_apply` and
   `RingHom.basisOfAddEquiv_apply`.
+* `RingHom.basisOfBijectiveSumMul`: the basis of `B` over `A` along `φ` given by a finite family `v`
+  for which `a ↦ ∑ i, v i * φ (a i)` is bijective.
 * `RingHom.flat_of_addEquiv`: `φ` is flat.
 * `RingHom.finrank_of_addEquiv`: `RingHom.finrank φ` is constantly `Nat.card ι`; for finite `ι`
   this says that `φ` has rank `Nat.card ι` at every prime.
@@ -61,6 +66,26 @@ standard basis vectors. -/
 theorem basisOfAddEquiv_apply (i : ι) :
     letI := φ.toAlgebra; basisOfAddEquiv φ L hL i = L.symm (Finsupp.single i 1) := by
   simp [basisOfAddEquiv]
+
+omit hL in
+/-- A finite family `v` in `B` such that every element of `B` is uniquely `∑ i, v i * φ (a i)`, as
+a basis of `B` over `A` along `φ`. -/
+noncomputable def basisOfBijectiveSumMul [Fintype ι] (v : ι → B)
+    (hv : Function.Bijective fun a : ι → A ↦ ∑ i, v i * φ (a i)) :
+    letI := φ.toAlgebra; Module.Basis ι A B :=
+  letI := φ.toAlgebra
+  .ofEquivFun (LinearEquiv.ofBijective (Fintype.linearCombination A v) (by
+    simpa only [funext (Fintype.linearCombination_apply A v), RingHom.smul_toAlgebra,
+      mul_comm] using hv)).symm
+
+omit hL in
+/-- The basis vectors of `RingHom.basisOfBijectiveSumMul` are the given family. -/
+@[simp]
+theorem basisOfBijectiveSumMul_apply [Fintype ι] (v : ι → B)
+    (hv : Function.Bijective fun a : ι → A ↦ ∑ i, v i * φ (a i)) (i : ι) :
+    letI := φ.toAlgebra; basisOfBijectiveSumMul φ v hv i = v i := by
+  classical
+  simp [basisOfBijectiveSumMul, Fintype.linearCombination_apply_single]
 
 end Semiring
 

@@ -105,8 +105,8 @@ theorem idempotent_def (P : BrauerPair R G p) : P.idempotent =
 /-- The block of a Brauer pair is recovered from `P.idempotent` by the Brauer projection. -/
 @[simp]
 theorem brauerProjection_idempotent (P : BrauerPair R G p) :
-    brauerProjection P.subgroup P.idempotent = P.block :=
-  brauerProjection_mapDomainRingHom_subtype _ _
+    brauerProjection P.subgroup P.idempotent = P.block := by
+  simp [idempotent_def]
 
 /-- A Brauer pair is determined by its subgroup and its block idempotent read in `R[G]`. -/
 @[ext]
@@ -123,6 +123,7 @@ theorem ext {P P' : BrauerPair R G p} (h : P.subgroup = P'.subgroup)
 theorem isIdempotentElem_idempotent (P : BrauerPair R G p) : IsIdempotentElem P.idempotent :=
   P.isBlockIdempotent.isIdempotentElem_val.map _
 
+@[simp]
 theorem idempotent_ne_zero (P : BrauerPair R G p) : P.idempotent ≠ 0 := fun h =>
   P.isBlockIdempotent.ne_zero <| Subtype.ext <| by
     rw [← P.brauerProjection_idempotent, h, map_zero, ZeroMemClass.coe_zero]
@@ -421,7 +422,8 @@ theorem NormalLE.brauerProjection_mul_block_eq {P P' : BrauerPair R G p} (h : P.
         (P.subgroup : Set G)).subtype (brauerProjection P.subgroup x * P.block)) * P'.block := by
   rw [map_mul, ← idempotent_def, brauerProjection_mul P'.isPGroup
     (mapDomainRingHom_brauerProjection_mem_conjInvariants h.le_normalizer hx) h.mem_conjInvariants,
-    brauerProjection_mapDomainRingHom_brauerProjection h.subgroup_le, mul_assoc,
+    mapDomainRingHom_apply, Subgroup.coe_subtype,
+    brauerProjection_mapDomain_subtypeVal_brauerProjection h.subgroup_le, mul_assoc,
     h.brauerProjection_mul_block]
 
 /-- For `(Q, f) ⊴ (P, f')` and an idempotent `x` of `R[G]` fixed by conjugation by `P` and
