@@ -482,11 +482,9 @@ theorem prod_qTheta_pow_mul {q ζ : 𝕜} {n : ℕ} (hq : ‖q‖ < 1) (hζ : Is
 
 /-- **The theta product at the nontrivial `n`-th roots of unity**: if `ζ` is a primitive `n`-th
 root of unity and `‖q‖ < 1`, then
-`∏_{0 < k < n} θ_q(ζᵏ) · (∏_{m ≥ 1} (1 - qᵐ))² = n (∏_{m ≥ 1} (1 - q^{n m}))²`. The factor
-`∏_{0 < k < n} (1 - ζᵏ)` is `n`, and for each `m` the factors `1 - qᵐ ζ^{±k}` multiply to
-`(1 - q^{n m}) / (1 - qᵐ)`. This is the distribution relation `TauCeti.prod_qTheta_pow_mul` at
-`w = 1`, where its factor `θ_q(1) = 0` has been removed. It is stated with `n + 1` in place of `n`
-to avoid the condition `n ≠ 0`. -/
+`∏_{0 < k < n} θ_q(ζᵏ) · (∏_{m ≥ 1} (1 - qᵐ))² = n (∏_{m ≥ 1} (1 - q^{n m}))²`. This is the
+distribution relation `TauCeti.prod_qTheta_pow_mul` at `w = 1`, where its factor `θ_q(1) = 0` has
+been removed. It is stated with `n + 1` in place of `n` to avoid the condition `n ≠ 0`. -/
 theorem prod_qTheta_pow_succ_mul_tprod_sq {q ζ : 𝕜} {n : ℕ} (hq : ‖q‖ < 1)
     (hζ : IsPrimitiveRoot ζ (n + 1)) :
     (∏ k ∈ Finset.range n, qTheta q (ζ ^ (k + 1))) * (∏' m : ℕ, (1 - q ^ (m + 1))) ^ 2 =
@@ -498,12 +496,15 @@ theorem prod_qTheta_pow_succ_mul_tprod_sq {q ζ : 𝕜} {n : ℕ} (hq : ‖q‖ 
   have hG : Multipliable fun m : ℕ ↦ ∏ k ∈ Finset.range n,
       (1 - q ^ (m + 1) * ζ ^ (k + 1)) * (1 - q ^ (m + 1) * (ζ ^ (k + 1))⁻¹) :=
     multipliable_prod fun k _ ↦ multipliable_qTheta hq _
-  -- each factor of the product: `∏_{k < n} (1 - x ξᵏ⁺¹) (1 - x) = 1 - xⁿ⁺¹`
+  -- the factor `∏_{0 < k < n} (1 - ζᵏ)` is `n`, and for each `m` the factors `1 - qᵐ ζ^{±k}`
+  -- multiply to `(1 - q^{n m}) / (1 - qᵐ)`, by the identity
+  -- `∏_{k < n} (1 - x ξᵏ⁺¹) (1 - x) = 1 - xⁿ⁺¹`
   have hfac (ξ : 𝕜) (hξ : IsPrimitiveRoot ξ (n + 1)) (x : 𝕜) :
       (∏ k ∈ Finset.range n, (1 - x * ξ ^ (k + 1))) * (1 - x) = 1 - x ^ (n + 1) := by
     have h := hξ.prod_one_sub_pow_mul n.succ_pos x
-    rw [Finset.prod_range_succ'] at h
-    simpa [mul_comm] using h
+    rw [Finset.prod_range_succ', pow_zero, one_mul] at h
+    simp_rw [mul_comm x]
+    exact h
   simp_rw [qTheta_def]
   rw [Finset.prod_mul_distrib, hζ.prod_one_sub_pow_eq_order,
     ← Multipliable.tprod_finsetProd fun k _ ↦ multipliable_qTheta hq _, mul_assoc,

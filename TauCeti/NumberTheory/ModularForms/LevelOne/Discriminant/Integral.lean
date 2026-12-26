@@ -24,9 +24,9 @@ of the Siegel functions `g_{(0, k/n)}`, `0 < k < n`, is the eta quotient `iⁿ�
 `φ_{diag(n, 1)}(τ) = (∏_{0 < k < n} g_{(0, k/n)}(τ))¹²`.
 
 A general `A` has elementary divisors `c ∣ c m` with `c² m = n`, so the Smith normal form gives
-`A ∈ SL(2, ℤ) diag(c m, c) δ` with `δ ∈ SL(2, ℤ)` (the factor `S` exchanges the two diagonal
-entries). Since `φ_A(τ) = φ_B(δ τ)` for `A = g B δ`, this gives
-`φ_A(τ) = c¹² (∏_{0 < k < m} g_{(0, k/m)}(δ τ))¹²`.
+`A ∈ SL(2, ℤ) diag(c m, c) δ` with `δ ∈ SL(2, ℤ)`
+(`Matrix.exists_SL_mul_diagonal_mul_eq_of_det_pos`). Since `φ_A(τ) = φ_B(δ τ)` for `A = g B δ`,
+this gives `φ_A(τ) = c¹² (∏_{0 < k < m} g_{(0, k/m)}(δ τ))¹²`.
 
 The Siegel functions are integral over `ℤ[j]` (`TauCeti.ModularForm.isIntegral_siegelFunction_div`)
 and `j(δ τ) = j(τ)`, so `φ_A(τ)` is integral over every ring over which `j(τ)` is. At an imaginary
@@ -102,10 +102,7 @@ private theorem discriminantRatio_diagonal_mul_apply {c m : ℕ} [NeZero m]
   have hsmul : toGLReal (NeZero.ne (n : ℤ)) B • τ = scaleGL m • τ := by
     refine UpperHalfPlane.ext ?_
     rw [coe_smul_of_det_pos hdet, coe_scaleGL_smul, hden]
-    simp only [B, UpperHalfPlane.num, coe_toGLReal, FixedDetMatrix.val_diagonal, map_apply,
-      of_apply, cons_val', cons_val_zero, cons_val_one, empty_val', cons_val_fin_one,
-      Int.cast_zero, ofReal_zero, add_zero]
-    push_cast
+    simp [B, UpperHalfPlane.num, coe_toGLReal]
     field_simp
   have hn : (n : ℂ) = c ^ 2 * m := by
     have := congrArg (fun z : ℤ ↦ (z : ℂ)) h
@@ -117,8 +114,9 @@ private theorem discriminantRatio_diagonal_mul_apply {c m : ℕ} [NeZero m]
 
 /-- **Every discriminant ratio is a power of an integer times a Siegel product**: for every
 integral matrix `A` of determinant `n` there are `c, m` with `c² m = n` and `δ ∈ SL(2, ℤ)` such
-that `φ_A(τ) = c¹² (∏_{0 < k < m} g_{(0, k/m)}(δ τ))¹²` for every `τ`. Here `c` and `c m` are the
-elementary divisors of `A`, so that `A ∈ SL(2, ℤ) diag(c m, c) δ`. -/
+that `φ_A(τ) = c¹² (∏_{0 < k < m} g_{(0, k/m)}(δ τ))¹²` for every `τ`. The proof takes `c` and
+`c m` to be the elementary divisors of `A`, and `δ` from a factorisation
+`A ∈ SL(2, ℤ) diag(c m, c) δ`. -/
 theorem exists_discriminantRatio_eq_pow_mul_prod_siegelFunction
     (A : FixedDetMatrix (Fin 2) ℤ n) :
     ∃ c m : ℕ, c ^ 2 * m = n ∧ ∃ δ : SL(2, ℤ), ∀ τ : ℍ, discriminantRatio A τ =
@@ -126,8 +124,8 @@ theorem exists_discriminantRatio_eq_pow_mul_prod_siegelFunction
         (∏ k ∈ Finset.Ico 1 m, siegelFunction ![0, (k : ℝ) / m] ((δ • τ : ℍ) : ℂ)) ^ 12 := by
   obtain ⟨g, δ, c', m', hc', hm', hA⟩ := exists_SL_mul_diagonal_mul_eq_of_det_pos A.val
     (by rw [A.property]; exact_mod_cast NeZero.pos n)
-  obtain ⟨c, rfl⟩ := Int.eq_ofNat_of_zero_le hc'.le
-  obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hm'.le
+  lift c' to ℕ using hc'.le with c
+  lift m' to ℕ using hm'.le with m
   have : NeZero m := ⟨by omega⟩
   have hB : ((c * m : ℕ) : ℤ) * c = n := by
     have := congrArg Matrix.det hA
@@ -138,9 +136,7 @@ theorem exists_discriminantRatio_eq_pow_mul_prod_siegelFunction
   refine ⟨c, m, by exact_mod_cast (by rw [← hB]; push_cast; ring : ((c ^ 2 * m : ℕ) : ℤ) = n), δ,
     fun τ ↦ ?_⟩
   have hA' : A.val = g * (FixedDetMatrix.diagonal ((c * m : ℕ) : ℤ) (c : ℤ) hB).val * δ := by
-    rw [← hA, FixedDetMatrix.val_diagonal]
-    push_cast
-    rfl
+    simp [← hA]
   rw [discriminantRatio_apply_of_val_eq_mul_mul hA', discriminantRatio_diagonal_mul_apply,
     discriminantRatio_diagonal_one_eq_prod_siegelFunction]
 

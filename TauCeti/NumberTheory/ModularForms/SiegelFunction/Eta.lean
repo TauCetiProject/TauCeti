@@ -141,11 +141,20 @@ theorem prod_siegelFunction_zero_div_eq_eta {n : ℕ} (hn : 0 < n) {τ : ℂ} (h
         (∏' j : ℕ, (1 - q ^ (j + 1))) ^ 2 := by
     rw [eq_div_iff (pow_ne_zero 2 hP), ← hθ]
     simp only [add_comm 1]
-  rw [Finset.prod_Ico_eq_prod_range, Nat.add_sub_cancel,
-    Finset.prod_congr rfl fun k _ ↦ siegelFunction_zero_div (1 + k) (m + 1) τ,
-    Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range, hΘ,
-    eta_eq_exp_mul_tprod, eta_eq_exp_mul_tprod, hqn, ← hq_def,
-    ← neg_one_pow_mul_prod_exp_eq_I_pow, mul_div_mul_comm, mul_pow, hE, neg_pow]
+  -- the product of the Siegel functions splits into an exponential factor, a phase and `hΘ`
+  have hg : ∏ k ∈ Finset.Ico 1 (m + 1), siegelFunction ![0, (k : ℝ) / (m + 1 : ℕ)] τ =
+      (-cexp (π * I * τ / 6)) ^ m *
+        (∏ k ∈ Finset.range m, cexp (-(π * I * (1 + k : ℕ) / (m + 1 : ℕ)))) *
+        ∏ k ∈ Finset.range m, qTheta q (cexp (2 * π * I / (m + 1 : ℕ)) ^ (1 + k)) := by
+    rw [Finset.prod_Ico_eq_prod_range, Nat.add_sub_cancel,
+      Finset.prod_congr rfl fun k _ ↦ siegelFunction_zero_div (1 + k) (m + 1) τ,
+      Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
+  -- the eta quotient in the same terms
+  have hη : (η ((m + 1 : ℕ) * τ) / η τ) ^ 2 = cexp (π * I * τ / 6) ^ m *
+      ((∏' j : ℕ, (1 - (q ^ (m + 1)) ^ (j + 1))) ^ 2 / (∏' j : ℕ, (1 - q ^ (j + 1))) ^ 2) := by
+    rw [eta_eq_exp_mul_tprod, eta_eq_exp_mul_tprod, hqn, ← hq_def, mul_div_mul_comm, mul_pow,
+      hE, div_pow]
+  rw [hg, hΘ, hη, ← neg_one_pow_mul_prod_exp_eq_I_pow, neg_pow]
   push_cast
   field_simp
 
@@ -155,11 +164,10 @@ theorem prod_siegelFunction_zero_div_eq_eta {n : ℕ} (hn : 0 < n) {τ : ℂ} (h
 `TauCeti.ModularForm.prod_siegelFunction_zero_div_eq_eta`. -/
 theorem siegelFunction_zero_half_eq_eta {τ : ℂ} (hτ : 0 < τ.im) :
     siegelFunction ![0, 1 / 2] τ = 2 * I * (η (2 * τ) / η τ) ^ 2 := by
-  have h := prod_siegelFunction_zero_div_eq_eta (n := 1 + 1) two_pos hτ
-  rw [Nat.Ico_succ_singleton, Finset.prod_singleton] at h
-  norm_num at h
-  rw [h]
-  ring
+  convert prod_siegelFunction_zero_div_eq_eta (n := 2) two_pos hτ using 1
+  · norm_num
+  · push_cast
+    ring
 
 /-- `g_{(1/2, 0)}(τ) = -(η(τ/2) / η(τ))²` on the upper half-plane. -/
 theorem siegelFunction_half_zero_eq_eta {τ : ℂ} (hτ : 0 < τ.im) :

@@ -118,27 +118,6 @@ theorem discriminantRatio_smul (g : SL(2, ℤ)) (A : FixedDetMatrix (Fin 2) ℤ 
   ext τ
   rw [discriminantRatio, discriminantRatio, toGLReal_smul, SlashAction.slash_mul, hΔ]
 
-/-- **The action of `SL(2, ℤ)` on `τ` permutes the discriminant ratios by right
-multiplication**: the ratio of `A` at `g τ` is the ratio at `τ` of the representative of `A g`.
--/
-theorem discriminantRatio_apply_smul (g : SL(2, ℤ)) (A : FixedDetMatrix (Fin 2) ℤ n) (τ : ℍ) :
-    discriminantRatio A (g • τ) =
-      discriminantRatio (repsRightMul (NeZero.ne (n : ℤ)) g⁻¹ A) τ := by
-  -- `Matrix.SpecialLinearGroup.mapGL ℝ g` is the coercion of `g` to `GL(2, ℝ)` used by the slash
-  -- action of `SL(2, ℤ)`
-  have hΔ (h : SL(2, ℤ)) : Δ ∣[(12 : ℤ)] Matrix.SpecialLinearGroup.mapGL ℝ h = Δ :=
-    _root_.ModularForm.discriminant_slash h
-  have hg : Δ (g • τ) * denom g τ ^ (-12 : ℤ) = Δ τ := by
-    rw [← _root_.ModularForm.SL_slash_apply, _root_.ModularForm.discriminant_slash]
-  have hA : ((Δ ∣[(12 : ℤ)] toGLReal (NeZero.ne (n : ℤ)) A) ∣[(12 : ℤ)]
-      Matrix.SpecialLinearGroup.mapGL ℝ g) τ =
-      (Δ ∣[(12 : ℤ)] toGLReal (NeZero.ne (n : ℤ)) A) (g • τ) * denom g τ ^ (-12 : ℤ) :=
-    _root_.ModularForm.SL_slash_apply _ g τ
-  have hd := denom_ne_zero g τ
-  rw [discriminantRatio, discriminantRatio, toGLReal_repsRightMul, inv_inv, SlashAction.slash_mul,
-    SlashAction.slash_mul, hΔ, hA, ← hg]
-  field_simp
-
 /-- **The discriminant ratio of a product with matrices of `SL(2, ℤ)`**: if `A = g B δ` with
 `g, δ ∈ SL(2, ℤ)`, then `φ_A(τ) = φ_B(δ τ)`. -/
 theorem discriminantRatio_apply_of_val_eq_mul_mul {A B : FixedDetMatrix (Fin 2) ℤ n}
@@ -160,6 +139,16 @@ theorem discriminantRatio_apply_of_val_eq_mul_mul {A B : FixedDetMatrix (Fin 2) 
   have hd := zpow_ne_zero (-12 : ℤ) (denom_ne_zero δ τ)
   rw [discriminantRatio_def, discriminantRatio_def, hA, SlashAction.slash_mul,
     SlashAction.slash_mul, hΔ, hB, ← hδ, ← mul_assoc, mul_div_mul_right _ _ hd]
+
+/-- **The action of `SL(2, ℤ)` on `τ` permutes the discriminant ratios by right
+multiplication**: the ratio of `A` at `g τ` is the ratio at `τ` of the representative of `A g`.
+-/
+theorem discriminantRatio_apply_smul (g : SL(2, ℤ)) (A : FixedDetMatrix (Fin 2) ℤ n) (τ : ℍ) :
+    discriminantRatio A (g • τ) =
+      discriminantRatio (repsRightMul (NeZero.ne (n : ℤ)) g⁻¹ A) τ :=
+  (discriminantRatio_apply_of_val_eq_mul_mul (by
+    rw [repsRightMul_def, smul_coe, val_traceFormulaMatrixRight, inv_inv,
+      Matrix.mul_assoc]) τ).symm
 
 /-- **The discriminant ratio at a fixed point**: if `A τ = τ`, then
 `φ_A(τ) = (n / (c τ + d)) ¹²`. -/
