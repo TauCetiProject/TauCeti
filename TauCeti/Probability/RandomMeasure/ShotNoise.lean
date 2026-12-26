@@ -26,7 +26,11 @@ Suppose `N` is almost everywhere measurable with intensity `r • volume.prod ν
 integrable against `volume.prod ν`. The signal is integrable at each time
 (`AEMeasurable.integrable_markedShotNoise`). Its integral against the sample measure is
 `r` times the integral of `g` against `volume.prod ν` (`AEMeasurable.integral_markedShotNoise`).
-This is independent of time because `(s, m) ↦ (t - s, m)` preserves the product measure.
+This is independent of time because `(s, m) ↦ (t - s, m)` preserves the product measure
+(`measurePreserving_sub_left_mark`).
+
+For the same reason the integral of a product of two reflected translates of `g`, at the times `s`
+and `t`, depends only on `t - s` (`integral_sub_left_mark_mul_sub_left_mark`).
 
 The responses may take values in any real normed space. Mathlib takes the Bochner integral
 to be zero for an incomplete target space and `volume.prod ν` to be zero when `ν` is not
@@ -123,15 +127,33 @@ end Measurability
 variable [MeasurableSpace Ω] {P : Measure Ω} {N : Ω → Measure (ℝ × E)}
   {ν : Measure E} {r : ℝ≥0} {g : ℝ × E → F}
 
+/-- Reflecting time about `t` preserves the product of Lebesgue measure and any mark measure. -/
+theorem measurePreserving_sub_left_mark (ν : Measure E) (t : ℝ) :
+    MeasurePreserving (fun p : ℝ × E ↦ (t - p.1, p.2)) (volume.prod ν) (volume.prod ν) :=
+  (volume.measurePreserving_sub_left t).prodMap_of_sfinite_imp (.id ν) id
+
+/-- The integral of the product of two reflected translates of `g`, at the times `s` and `t`, is
+the integral of the product of `g` with its translate by `t - s`. -/
+theorem integral_sub_left_mark_mul_sub_left_mark {R : Type*} [NonUnitalNormedRing R]
+    [NormedSpace ℝ R] {g : ℝ × E → R} (hg : AEStronglyMeasurable g (volume.prod ν)) (s t : ℝ) :
+    ∫ p, g (s - p.1, p.2) * g (t - p.1, p.2) ∂(volume.prod ν) =
+      ∫ p, g p * g (p.1 + (t - s), p.2) ∂(volume.prod ν) := by
+  have hshift : MeasurePreserving (fun p : ℝ × E ↦ (p.1 + (t - s), p.2))
+      (volume.prod ν) (volume.prod ν) :=
+    (measurePreserving_add_right volume (t - s)).prodMap_of_sfinite_imp (.id ν) id
+  have := (measurePreserving_sub_left_mark ν s).hasLaw.integral_comp
+    (hg.mul (hg.comp_measurePreserving hshift))
+  simpa only [Function.comp_def, Pi.mul_apply, sub_add_sub_cancel', sub_add_sub_comm] using this
+
 private theorem integrable_and_integral_markedShotNoise
     (hN : AEMeasurable N P) (hΛ : Measure.intensity P N = r • volume.prod ν)
     (hg : Integrable g (volume.prod ν)) (t : ℝ) :
     Integrable (markedShotNoise g N t) P ∧
       ∫ ω, markedShotNoise g N t ω ∂P = r • ∫ p, g p ∂(volume.prod ν) := by
-  have hT := ((volume.measurePreserving_sub_left t).prodMap_of_sfinite_imp (.id ν) id).hasLaw
+  have hT := (measurePreserving_sub_left_mark ν t).hasLaw
   have hf := (hT.integrable_comp hg).smul_measure_nnreal (c := r)
   have heq := hT.integral_comp hg.aestronglyMeasurable
-  simp only [Function.comp_def, Prod.map_def, id_eq] at hf heq
+  simp only [Function.comp_def] at hf heq
   rw [← hΛ] at hf
   rw [markedShotNoise_def]
   refine ⟨Measure.integrable_integral_intensity hN hf, ?_⟩

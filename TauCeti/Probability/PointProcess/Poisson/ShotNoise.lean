@@ -105,11 +105,6 @@ section GaussianLimit
 
 variable {κ : Type*} [Fintype κ] {g : ℝ × E → ℝ}
 
-/-- Reflecting time about `t` preserves the product of Lebesgue measure and any mark measure. -/
-private theorem measurePreserving_sub_left_mark (ν : Measure E) (t : ℝ) :
-    MeasurePreserving (fun p : ℝ × E ↦ (t - p.1, p.2)) (volume.prod ν) (volume.prod ν) :=
-  (volume.measurePreserving_sub_left t).prodMap_of_sfinite_imp (.id ν) id
-
 /-- The square of a linear combination of reflected translates of `g` integrates to the quadratic
 form of the covariance `(s, t) ↦ ∫ g (a, m) g (a + (t - s), m)`. -/
 private theorem integral_sq_sum_mul_reflected (hg : MemLp g 2 (volume.prod ν)) (t u : κ → ℝ) :
@@ -120,14 +115,6 @@ private theorem integral_sq_sum_mul_reflected (hg : MemLp g 2 (volume.prod ν)) 
   have hint (j k : κ) : Integrable (fun p : ℝ × E ↦
       u j * u k * (g (t j - p.1, p.2) * g (t k - p.1, p.2))) (volume.prod ν) :=
     ((hmem j).integrable_mul (hmem k)).const_mul _
-  have hcov (j k : κ) : ∫ p, g (t j - p.1, p.2) * g (t k - p.1, p.2) ∂(volume.prod ν) =
-      ∫ p, g p * g (p.1 + (t k - t j), p.2) ∂(volume.prod ν) := by
-    have hshift : MeasurePreserving (fun p : ℝ × E ↦ (p.1 + (t k - t j), p.2))
-        (volume.prod ν) (volume.prod ν) :=
-      (measurePreserving_add_right volume (t k - t j)).prodMap_of_sfinite_imp (.id ν) id
-    have := (measurePreserving_sub_left_mark ν (t j)).hasLaw.integral_comp
-      (hg.aestronglyMeasurable.mul (hg.aestronglyMeasurable.comp_measurePreserving hshift))
-    simpa only [Function.comp_def, Pi.mul_apply, sub_add_sub_cancel', sub_add_sub_comm] using this
   calc ∫ p, (∑ j, u j * g (t j - p.1, p.2)) ^ 2 ∂(volume.prod ν)
       = ∫ p, ∑ j, ∑ k, u j * u k * (g (t j - p.1, p.2) * g (t k - p.1, p.2)) ∂(volume.prod ν) := by
         congr with p
@@ -137,7 +124,8 @@ private theorem integral_sq_sum_mul_reflected (hg : MemLp g 2 (volume.prod ν)) 
         rw [integral_finsetSum _ fun j _ ↦ integrable_finsetSum _ fun k _ ↦ hint j k]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [integral_finsetSum _ fun k _ ↦ hint j k]
-        exact Finset.sum_congr rfl fun k _ ↦ by rw [integral_const_mul, hcov]
+        exact Finset.sum_congr rfl fun k _ ↦ by
+          rw [integral_const_mul, integral_sub_left_mark_mul_sub_left_mark hg.aestronglyMeasurable]
 
 variable {ι : Type*} {l : Filter ι} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
   {P : ∀ i, Measure (Ω i)} {N : ∀ i, Ω i → Measure (ℝ × E)} {r : ι → ℝ≥0}
