@@ -159,10 +159,9 @@ theorem lintegral_lintegral_shotNoiseField [SigmaFinite (Measure.intensity P Φ)
       ∫⁻ x, ∫⁻ p, (p.2 : ℝ≥0∞) * k p.1 x ∂Measure.intensity P Φ ∂ν := by
   rw [lintegral_congr_ae (ae_lintegral_shotNoiseField_eq hΦ hk ν),
     ← Measure.lintegral_intensity hΦ (by fun_prop :
-      Measurable fun p : S × ℝ≥0 ↦ (p.2 : ℝ≥0∞) * ∫⁻ x, k p.1 x ∂ν).aemeasurable,
-    lintegral_lintegral_swap (by fun_prop :
-      Measurable (uncurry fun (x : S) (p : S × ℝ≥0) ↦ (p.2 : ℝ≥0∞) * k p.1 x)).aemeasurable]
-  exact lintegral_congr fun p ↦ (lintegral_const_mul _ (hk.comp measurable_prodMk_left)).symm
+      Measurable fun p : S × ℝ≥0 ↦ (p.2 : ℝ≥0∞) * ∫⁻ x, k p.1 x ∂ν).aemeasurable]
+  exact (lintegral_shotNoiseField_eq (Φ := fun _ : Unit ↦ Measure.intensity P Φ)
+    (ω := ()) hk ν).symm
 
 /-- **Local integrability of the shot-noise field**: let `Φ` be a random measure with σ-finite
 intensity `ζ` on a weakly locally compact, σ-compact space of centres, and `μ` an s-finite measure.
