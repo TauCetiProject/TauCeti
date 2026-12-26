@@ -56,7 +56,7 @@ separately as a subtype of `MeasureTheory.ProbabilityMeasure (X × Y)`.
 * `TauCeti.IsCoupling.pi` — independent couplings of the factors of two finite products couple the
   product measures;
 * `TauCeti.exists_isCoupling_cond` — a probability measure has a coupling with its conditional law
-  given an event that moves no point of the event;
+  given an event of nonzero measure that moves no point of the event;
 * `TauCeti.exists_isCoupling_iff` — a finite measure and any other measure admit a coupling
   exactly when they have the same total mass, the witness being their normalised product;
 * `TauCeti.isCoupling_sum_map_pi` — pairing the source of each of finitely many independent
@@ -670,9 +670,9 @@ theorem isCoupling_prod (μ : Measure X) (ν : Measure Y) [IsProbabilityMeasure 
     [IsProbabilityMeasure ν] : IsCoupling (μ.prod ν) μ ν :=
   ⟨Measure.fst_prod, Measure.snd_prod⟩
 
-/-- A probability measure `μ` has a coupling with its conditional law `μ[|s]` that moves no point of
-`s`: draw `x ∼ μ`, keep it if it lies in `s`, and otherwise replace it by an independent draw from
-`μ[|s]`. -/
+/-- If `μ` is a probability measure and `s` is a measurable set with `μ s ≠ 0`, then `μ` has a
+coupling with its conditional law `μ[|s]` that moves no point of `s`: almost surely, if the first
+coordinate lies in `s` then the second coordinate equals it. -/
 theorem exists_isCoupling_cond {X : Type*} [MeasurableSpace X] [MeasurableEq X] (μ : Measure X)
     [IsProbabilityMeasure μ] {s : Set X} (hs : MeasurableSet s) (h0 : μ s ≠ 0) :
     ∃ γ, IsCoupling γ μ (ProbabilityTheory.cond μ s) ∧ ∀ᵐ z ∂γ, z.1 ∈ s → z.2 = z.1 := by
@@ -681,6 +681,8 @@ theorem exists_isCoupling_cond {X : Type*} [MeasurableSpace X] [MeasurableEq X] 
     ProbabilityTheory.cond_isProbabilityMeasure h0
   have hg : Measurable fun z : X × X ↦ if z.1 ∈ s then z.1 else z.2 :=
     .ite (measurable_fst hs) measurable_fst measurable_snd
+  -- Draw `x ∼ μ`, keep it if it lies in `s`, and otherwise replace it by an independent draw from
+  -- the conditional law.
   refine ⟨(μ.prod (ProbabilityTheory.cond μ s)).map fun z ↦ (z.1, if z.1 ∈ s then z.1 else z.2),
     isCoupling_map_prodMk_of_aemeasurable (f := Prod.fst) (by fun_prop) hg.aemeasurable
       measurePreserving_fst.map_eq ?_, ?_⟩
@@ -692,8 +694,12 @@ theorem exists_isCoupling_cond {X : Type*} [MeasurableSpace X] [MeasurableEq X] 
     rw [Measure.map_apply hg ht, hpre, measure_union _ (hs.compl.prod ht), Measure.prod_prod,
       Measure.prod_prod, measure_univ, mul_one]
     · rw [ProbabilityTheory.cond_apply hs]
-      nth_rw 1 [← one_mul (μ (s ∩ t)), ← ENNReal.mul_inv_cancel h0 (measure_ne_top μ s)]
-      rw [mul_assoc, ← add_mul, measure_add_measure_compl hs, measure_univ, one_mul]
+      calc μ (s ∩ t) + μ sᶜ * ((μ s)⁻¹ * μ (s ∩ t))
+          = μ s * ((μ s)⁻¹ * μ (s ∩ t)) + μ sᶜ * ((μ s)⁻¹ * μ (s ∩ t)) := by
+            rw [← mul_assoc (μ s), ENNReal.mul_inv_cancel h0 (measure_ne_top μ s), one_mul]
+        _ = (μ s + μ sᶜ) * ((μ s)⁻¹ * μ (s ∩ t)) := (add_mul _ _ _).symm
+        _ = (μ s)⁻¹ * μ (s ∩ t) := by
+            rw [measure_add_measure_compl hs, measure_univ, one_mul]
     · exact Set.disjoint_left.2 fun z hz hz' ↦ hz'.1 hz.1.1
   · rw [ae_map_iff (measurable_fst.prodMk hg).aemeasurable]
     · exact .of_forall fun z hz ↦ ite_eq_left hz

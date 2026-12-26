@@ -36,9 +36,9 @@ there.
 * `TauCeti.Probability.integral_card_emptyBoxes_pi`,
   `TauCeti.Probability.integral_card_emptyBoxes_mul_sub_one_pi`: the mean and the second factorial
   moment of the number of empty boxes.
-* `TauCeti.Probability.tvDist_card_emptyBoxes_pi_le`: Poisson approximation of the number of empty
+* `TauCeti.Probability.tvDist_emptyBoxes_pi_le`: Poisson approximation of the number of empty
   boxes for independent balls with arbitrary laws.
-* `TauCeti.Probability.tvDist_card_emptyBoxes_le`: the explicit bound for uniform balls.
+* `TauCeti.Probability.tvDist_emptyBoxes_le`: the explicit bound for uniform balls.
 
 ## Implementation notes
 
@@ -95,8 +95,8 @@ private theorem measureReal_emptyIndicators (P : α → Measure β) [∀ a, IsPr
     (c : β) :
     ((Measure.pi P).map emptyIndicators).real {x | x c = true} = ∏ a, (P a).real {c}ᶜ := by
   rw [map_measureReal_apply (measurable_of_finite _) (Set.toFinite _).measurableSet,
-    preimage_emptyIndicators, measureReal_def, Measure.pi_pi, ENNReal.toReal_prod]
-  rfl
+    preimage_emptyIndicators]
+  simp only [measureReal_def, Measure.pi_pi, ENNReal.toReal_prod]
 
 /-- The probability that the boxes `c` and `d` are both empty. -/
 private theorem measureReal_emptyIndicators_and (P : α → Measure β)
@@ -107,9 +107,8 @@ private theorem measureReal_emptyIndicators_and (P : α → Measure β)
       Set.univ.pi fun _ ↦ {c, d}ᶜ := by
     ext b
     simp [emptyIndicators_eq_true, forall_and]
-  rw [map_measureReal_apply (measurable_of_finite _) (Set.toFinite _).measurableSet, hpre,
-    measureReal_def, Measure.pi_pi, ENNReal.toReal_prod]
-  rfl
+  rw [map_measureReal_apply (measurable_of_finite _) (Set.toFinite _).measurableSet, hpre]
+  simp only [measureReal_def, Measure.pi_pi, ENNReal.toReal_prod]
 
 /-- Redrawing the balls that fell into the box `c` couples the indicators of the empty boxes with
 their law given that `c` is empty, and no other box becomes empty. -/
@@ -168,7 +167,7 @@ theorem integral_card_emptyBoxes_mul_sub_one_pi (P : α → Measure β)
 number of empty boxes. The law of the number of empty boxes is within
 `2 (1 - e^(-r)) / r · (r² - E[W (W - 1)])` of `Po(r)`, where `E[W (W - 1)]` is the sum over the
 ordered pairs of distinct boxes of the probability that both are empty. -/
-theorem tvDist_card_emptyBoxes_pi_le (P : α → Measure β) [∀ a, IsProbabilityMeasure (P a)]
+theorem tvDist_emptyBoxes_pi_le (P : α → Measure β) [∀ a, IsProbabilityMeasure (P a)]
     {r : ℝ≥0} (hr : (r : ℝ) = ∑ c, ∏ a, (P a).real {c}ᶜ) :
     tvDist ((Measure.pi P).map fun b ↦ #{c | ∀ a, b a ≠ c}) (poissonMeasure r) ≤
       2 * ((1 - Real.exp (-(r : ℝ))) / r) *
@@ -187,11 +186,11 @@ theorem tvDist_card_emptyBoxes_pi_le (P : α → Measure β) [∀ a, IsProbabili
     measureReal_emptyIndicators_and] at h
   exact h
 
-/-- **Poisson approximation of the number of empty boxes.** Let `k` balls fall independently and
-uniformly into `n ≥ 1` boxes and let `W` be the number of empty boxes. With
-`λ = n (1 - 1/n) ^ k`, the law of `W` is within
+/-- **Poisson approximation of the number of empty boxes.** Let the `k = Fintype.card α` balls
+`a : α` fall independently and uniformly into the `n = Fintype.card β ≥ 1` boxes `c : β`, and let
+`W` be the number of empty boxes. With `λ = n (1 - 1/n) ^ k`, the law of `W` is within
 `2 (1 - e^(-λ)) / λ · (λ² - n (n - 1) (1 - 2/n) ^ k)` of `Po(λ)`. -/
-theorem tvDist_card_emptyBoxes_le [Nonempty β] :
+theorem tvDist_emptyBoxes_le [Nonempty β] :
     tvDist ((uniformOn (Set.univ : Set (α → β))).map fun b ↦ #{c | ∀ a, b a ≠ c})
       (poissonMeasure
         ((Fintype.card β : ℝ≥0) * (1 - 1 / (Fintype.card β : ℝ≥0)) ^ Fintype.card α)) ≤
@@ -204,7 +203,8 @@ theorem tvDist_card_emptyBoxes_le [Nonempty β] :
           (Fintype.card β : ℝ) * ((Fintype.card β : ℝ) - 1) *
             (1 - 2 / (Fintype.card β : ℝ)) ^ Fintype.card α) := by
   have hn : (1 : ℝ) ≤ Fintype.card β := by exact_mod_cast Fintype.card_pos (α := β)
-  have hn' : (Fintype.card β : ℝ≥0)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by exact_mod_cast hn)
+  have hn' : 1 / (Fintype.card β : ℝ≥0) ≤ 1 :=
+    div_le_one_of_le₀ (by exact_mod_cast hn) (Nat.cast_nonneg _)
   have hU : IsProbabilityMeasure (uniformOn (Set.univ : Set β)) :=
     isProbabilityMeasure_uniformOn Set.finite_univ Set.univ_nonempty
   -- The mass of the complement of `s` under the uniform law.
@@ -214,8 +214,12 @@ theorem tvDist_card_emptyBoxes_le [Nonempty β] :
   have hr : (((Fintype.card β : ℝ≥0) *
       (1 - 1 / (Fintype.card β : ℝ≥0)) ^ Fintype.card α : ℝ≥0) : ℝ) =
         ∑ c : β, ∏ _a : α, (uniformOn (Set.univ : Set β)).real {c}ᶜ := by
-    have h1 (c : β) := by simpa using hcompl {c}
-    simp [h1, NNReal.coe_sub hn']
+    have h1 (c : β) :
+        (uniformOn (Set.univ : Set β)).real {c}ᶜ = 1 - 1 / (Fintype.card β : ℝ) := by
+      rw [← coe_singleton, hcompl, card_singleton, Nat.cast_one]
+    simp only [h1, prod_const, sum_const, card_univ, nsmul_eq_mul]
+    push_cast [NNReal.coe_sub hn']
+    ring
   have hpair : ∑ q ∈ (univ : Finset β).offDiag,
       ∏ _a : α, (uniformOn (Set.univ : Set β)).real {q.1, q.2}ᶜ =
         (Fintype.card β : ℝ) * ((Fintype.card β : ℝ) - 1) *
@@ -230,6 +234,6 @@ theorem tvDist_card_emptyBoxes_le [Nonempty β] :
       Nat.cast_sub (Nat.le_mul_self _), Nat.cast_mul]
     ring
   rw [uniformOn_univ_pi, ← hpair]
-  exact tvDist_card_emptyBoxes_pi_le (fun _ ↦ uniformOn Set.univ) hr
+  exact tvDist_emptyBoxes_pi_le (fun _ ↦ uniformOn Set.univ) hr
 
 end TauCeti.Probability
