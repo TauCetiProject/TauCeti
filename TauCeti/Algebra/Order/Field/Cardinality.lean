@@ -27,7 +27,8 @@ elements of that field, and the subfield they generate has cardinality `κ`.
 
 ## Main results
 
-* `TauCeti.exists_isStrictOrderedRing_mk_eq`: an ordered field of any given infinite cardinality.
+* `TauCeti.exists_isStrictOrderedRing_cardinalMk_eq`: an ordered field of any given infinite
+  cardinality.
 
 ## References
 
@@ -52,7 +53,7 @@ universe u
 namespace TauCeti
 
 /-- Every infinite cardinal `κ` is the cardinality of a linearly ordered field. -/
-theorem exists_isStrictOrderedRing_mk_eq {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) :
+theorem exists_isStrictOrderedRing_cardinalMk_eq {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) :
     ∃ (K : Type u) (_ : Field K) (_ : LinearOrder K), IsStrictOrderedRing K ∧ #K = κ := by
   classical
   let _ : LinearOrder κ.out := linearOrderOfSTO WellOrderingRel

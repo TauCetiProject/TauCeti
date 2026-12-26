@@ -188,7 +188,7 @@ theorem HighlyOrderTransitive.of_divisionRing (F : Type*) [DivisionRing F] [Line
 the cardinality of a highly order-transitive linear order. -/
 theorem exists_highlyOrderTransitive {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) :
     ∃ (J : Type u) (_ : LinearOrder J), HighlyOrderTransitive J ∧ #J = κ := by
-  obtain ⟨F, _, _, _, hF⟩ := exists_isStrictOrderedRing_mk_eq hκ
+  obtain ⟨F, _, _, _, hF⟩ := exists_isStrictOrderedRing_cardinalMk_eq hκ
   exact ⟨F, inferInstance, .of_divisionRing F, hF⟩
 
 /-- A cardinal is the cardinality of a highly order-transitive linear order if and only if it is at
