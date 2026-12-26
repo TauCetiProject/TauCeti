@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.RamificationInertia.Galois
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.OfSquarefree
-public import TauCeti.NumberTheory.Redei.ConicField
+public import TauCeti.NumberTheory.Redei.ConicField.Basic
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Embeddings

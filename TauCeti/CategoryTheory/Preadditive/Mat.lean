@@ -300,6 +300,12 @@ theorem isoOfEquiv_hom_comp_apply (e : M.ι ≃ N.ι) (φ : ∀ i, M.X i ≅ N.X
     simp [isoOfEquiv_hom_apply, Ne.symm hj]
   · simp
 
+/-- Precomposing with the inverse of a monomial isomorphism moves the rows back along the
+equivalence and multiplies them by the inverse entries. -/
+theorem isoOfEquiv_inv_comp_apply (e : M.ι ≃ N.ι) (φ : ∀ i, M.X i ≅ N.X (e i)) (g : M ⟶ P)
+    (i : M.ι) (k : P.ι) : ((isoOfEquiv e φ).inv ≫ g) (e i) k = (φ i).inv ≫ g i k := by
+  rw [Iso.eq_inv_comp, ← isoOfEquiv_hom_comp_apply, Iso.hom_inv_id_assoc]
+
 /-- Postcomposing with the inverse of a monomial isomorphism moves the columns along the
 equivalence and multiplies them by the inverse entries. -/
 theorem comp_isoOfEquiv_inv_apply (e : M.ι ≃ N.ι) (φ : ∀ i, M.X i ≅ N.X (e i)) (f : P ⟶ N)
