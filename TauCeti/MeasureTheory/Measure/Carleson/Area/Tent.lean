@@ -17,7 +17,7 @@ Let `F` be a function on `X × ℝ` that vanishes almost everywhere outside the 
 functional `A_α(F)` vanishes outside `O`. Let moreover `X` be second countable with measurable open
 sets, and let `μ` be finite on balls. For `0 < α` the identity
 `‖A_α(F)‖_{L²(μ)} = ‖F‖_{L²(dμ dt / t)}` holds
-(`MeasureTheory.Measure.lintegral_areaFunctional_sq`), and for `α ≤ 0` the area functional is zero
+(`MeasureTheory.Measure.eLpNorm_areaFunctional_two`), and for `α ≤ 0` the area functional is zero
 (`MeasureTheory.Measure.areaFunctional_of_nonpos`). With Hölder's inequality on `O` this bounds the
 `L^p` norm of `A_α(F)` for `α ≤ 1` and `p ≤ 2`. If `O` is bounded, then for every aperture `α` the
 vertices of the cones that meet `T(O)` form a bounded set, so `A_α(F)` lies in `L^p` for `p ≤ 2` if
@@ -84,9 +84,7 @@ theorem eLpNorm_areaFunctional_le_mul_measure_rpow (hfin : ∀ (x : X) (r : ℝ)
     (measurable_areaFunctional measurable_dist α F).aestronglyMeasurable
   have h := eLpNorm_le_eLpNorm_mul_rpow_measure_of_ae_compl_eq_zero hp hA
     (ae_of_all _ fun _ hx => areaFunctional_eq_zero_of_notMem hα hF hx)
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hA] at h
-  simpa only [eNorm_eq_self, ENNReal.toReal_ofNat, ENNReal.rpow_two,
-    lintegral_areaFunctional_sq hfin hα0 F] using h
+  simpa only [ENNReal.toReal_ofNat, eLpNorm_areaFunctional_two hfin hα0 F] using h
 
 /-- **The integral of the area functional of a function supported in a tent.** Let `X` be second
 countable with measurable open sets, let `μ` be finite on balls, and let `α ≤ 1`. If `‖F ·‖ₑ`
@@ -118,15 +116,8 @@ theorem memLp_areaFunctional_of_tent (hfin : ∀ (x : X) (r : ℝ), μ (ball x r
     MemLp (μ.areaFunctional α F) p μ := by
   rcases le_or_gt α 0 with hα0 | hα0
   · simp [hα0]
-  have : IsLocallyFiniteMeasure μ :=
-    isLocallyFiniteMeasure_of_forall_measure_ball_ne_top one_pos fun x => hfin x 1
-  have hA : AEStronglyMeasurable (μ.areaFunctional α F) μ :=
-    (measurable_areaFunctional measurable_dist α F).aestronglyMeasurable
   have h2 : MemLp (μ.areaFunctional α F) 2 μ := by
-    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
-      eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hA]
-    simp only [eNorm_eq_self, ENNReal.toReal_ofNat, ENNReal.rpow_two,
-      lintegral_areaFunctional_sq hfin hα0 F]
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_areaFunctional_two hfin hα0 F]
     exact ENNReal.rpow_lt_top_of_nonneg (by norm_num) hint
   refine h2.mono_exponent_of_measure_support_ne_top
     (s := {x | ¬Disjoint (tent O) (coneAt α x)})

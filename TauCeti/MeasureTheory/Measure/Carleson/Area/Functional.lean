@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.MeasureTheory.Measure.Carleson.Area.Integral
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
@@ -34,6 +35,8 @@ condition on `‖F ·‖ₑ²`.
 * `MeasureTheory.Measure.lintegral_areaFunctional_sq`: the identity `T²₂ = L²(dμ dt / t)`,
   `∫⁻ x, A_α(F) x ^ 2 ∂μ = ∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure`, for `0 < α`, `μ` finite on
   balls, and `X` second countable with measurable open sets.
+* `MeasureTheory.Measure.eLpNorm_areaFunctional_two`: the same identity for the `L²(μ)` norm of
+  `A_α(F)`, under the same conditions.
 * `MeasureTheory.Measure.setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq`: under the
   same conditions, if `S` is measurable and every ball `B(y, α * t)` with `(y, t) ∈ S` and `0 < t`
   has measure at most `c` times that of its part in `T`, then the integral of `‖F ·‖ₑ²` over `S` is
@@ -200,5 +203,20 @@ theorem lintegral_areaFunctional_sq [OpensMeasurableSpace X] [SecondCountableTop
     ∫⁻ x, μ.areaFunctional α F x ^ 2 ∂μ = ∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure := by
   simp_rw [areaFunctional_sq]
   exact lintegral_setLIntegral_coneAt_div_measure_ball hfin hα _
+
+/-- **The `L²` norm of the area functional.** Let `X` be second countable with measurable open sets,
+let `μ` be finite on balls, and let `0 < α`. Then, for every `F : X × ℝ → E`, the `L²(μ)` norm of
+`A_α(F)` is the square root of the integral of `‖F ·‖ₑ²` with respect to
+`μ.upperHalfSpaceMeasure`. -/
+theorem eLpNorm_areaFunctional_two [OpensMeasurableSpace X] [SecondCountableTopology X]
+    (hfin : ∀ (x : X) (r : ℝ), μ (ball x r) ≠ ∞) {α : ℝ} (hα : 0 < α) (F : X × ℝ → E) :
+    eLpNorm (μ.areaFunctional α F) 2 μ =
+      (∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure) ^ (1 / 2 : ℝ) := by
+  have : IsLocallyFiniteMeasure μ :=
+    isLocallyFiniteMeasure_of_forall_measure_ball_ne_top one_pos fun x => hfin x 1
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
+    (measurable_areaFunctional measurable_dist α F).aestronglyMeasurable]
+  simp only [eNorm_eq_self, ENNReal.toReal_ofNat, ENNReal.rpow_two,
+    lintegral_areaFunctional_sq hfin hα F]
 
 end MeasureTheory.Measure
