@@ -74,7 +74,8 @@ block matrices `[[1, σ L], [0, 1]]` and `[[1, 0], [τ L, 1]]` in the cyclic Lap
 * `TauCeti.separable_charpoly_switchMonodromyWord_iff`: the regularity criterion.
 * `IsPrimitiveRoot.separable_charpoly_switchMonodromyWord_two`,
   `TauCeti.separable_charpoly_switchMonodromyWord_one_of_charP_three`: one regular word for all
-  characters of order three, respectively for all `u` with `u²⁰ ≠ 1` in characteristic three.
+  characters of order three, respectively for all nonzero `u` with `u²⁰ ≠ 1` in characteristic
+  three.
 * `TauCeti.blockFrame_mul_switchMonodromyWord_switchCoefficient`: on the span of `(ψ, 0)` and
   `(0, ψ)`, for an additive character `ψ` of `ℤ/m`, the word
   `[[1, σ L], [0, 1]] [[1, 0], [τ L, 1]]ᵏ` in the cyclic Laplacian `L` acts by the switch
@@ -158,8 +159,8 @@ theorem _root_.IsPrimitiveRoot.switchCoefficient_eq_three (hu : IsPrimitiveRoot 
   rw [← mul_right_inj' hu0, mul_switchCoefficient hu0]
   linear_combination (-1 : K) * h
 
-/-- In characteristic three, `c(u)² = 4` forces `u⁴ = 1`. Indeed `u² (c(u)² - 4)` is then
-`(u² + 1) (u + 1)²`. -/
+/-- In characteristic three, `c(u)² = 4` forces `u⁴ = 1` for `u ≠ 0`. Indeed `u² (c(u)² - 4)` is
+then `(u² + 1) (u + 1)²`. The hypothesis `u ≠ 0` is needed, because `c(0)² = 4`. -/
 theorem pow_four_eq_one_of_switchCoefficient_sq_eq_four [CharP K 3] (hu : u ≠ 0)
     (h : switchCoefficient u ^ 2 = 4) : u ^ 4 = 1 := by
   have h3 : (3 : K) = 0 := CharP.cast_eq_zero K 3
