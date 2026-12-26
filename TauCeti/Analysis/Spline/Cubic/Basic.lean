@@ -12,6 +12,8 @@ public import TauCeti.Analysis.Calculus.Deriv.Polynomial
 public import TauCeti.Order.Fin.Basic
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Algebra.Polynomial.Degree.SmallDegree
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
@@ -41,6 +43,8 @@ that piece.
 
 * `TauCeti.IsCubicSpline.eqOn_derivWithin`, `TauCeti.IsCubicSpline.eqOn_iteratedDerivWithin_two`:
   the derivatives of a cubic spline on a piece are those of its polynomial.
+* `TauCeti.IsCubicSpline.iteratedDeriv_three_eq`: inside a piece the third derivative is the
+  slope of the second derivative across the piece.
 
 ## References
 
@@ -207,5 +211,33 @@ theorem IsCubicSpline.eqOn_iteratedDerivWithin_two (hx : StrictMono x) (hs : IsC
   rw [iteratedDerivWithin_succ', iteratedDerivWithin_one]
   exact derivWithin_eq_eval_derivative_of_eqOn hsub (uniqueDiffOn_Icc (hx i.castSucc_lt_succ) y hy)
     hy (hd y (hsub hy)) (hs.eqOn_derivWithin hx i hp)
+
+/-- In the interior of a piece, the third derivative of a cubic spline is the slope of its second
+derivative within `[x 0, x n]` across the piece. -/
+theorem IsCubicSpline.iteratedDeriv_three_eq (hx : StrictMono x) (hs : IsCubicSpline x s)
+    (i : Fin n) {y : ℝ} (hy : y ∈ Ioo (x i.castSucc) (x i.succ)) :
+    iteratedDeriv 3 s y =
+      (iteratedDerivWithin 2 s (Icc (x 0) (x (Fin.last n))) (x i.succ) -
+        iteratedDerivWithin 2 s (Icc (x 0) (x (Fin.last n))) (x i.castSucc)) /
+        (x i.succ - x i.castSucc) := by
+  obtain ⟨p, hp3, hp⟩ := hs.exists_eq_eval i
+  have hi := hx i.castSucc_lt_succ
+  have hev : s =ᶠ[𝓝 y] fun z ↦ p.eval z :=
+    Filter.eventuallyEq_of_mem (Icc_mem_nhds hy.1 hy.2) hp
+  rw [hev.iteratedDeriv_eq, hs.eqOn_iteratedDerivWithin_two hx i hp (right_mem_Icc.2 hi.le),
+    hs.eqOn_iteratedDerivWithin_two hx i hp (left_mem_Icc.2 hi.le)]
+  have hd (q : ℝ[X]) : deriv (fun z ↦ q.eval z) = fun z ↦ q.derivative.eval z :=
+    funext fun z ↦ q.deriv
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero, hd]
+  have hdeg : p.derivative.derivative.natDegree ≤ 1 := by
+    have := natDegree_derivative_le p
+    have := natDegree_derivative_le p.derivative
+    omega
+  obtain ⟨a, b, hab⟩ := exists_eq_X_add_C_of_natDegree_le_one hdeg
+  rw [hab]
+  simp only [derivative_add, derivative_C_mul, derivative_X, derivative_C, mul_one, add_zero,
+    eval_add, eval_mul, eval_C, eval_X]
+  field_simp [sub_ne_zero.2 hi.ne']
+  ring
 
 end TauCeti
