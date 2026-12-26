@@ -52,9 +52,9 @@ theorem ambientConnectedComponentOfOne_pointsSubgroup_le_ker_det {ι R : Type*}
       (GeneralLinearGroup.det : GL ι R →* Rˣ).ker := by
   have hdet : Set.MapsTo (fun g : GL ι R ↦ (g : Matrix ι ι R).det)
       (pointsSubgroup C).ambientConnectedComponentOfOne {1, -1} :=
-    fun g hg ↦ mul_self_eq_one_iff.mp <|
-      det_mul_self_eq_one_of_mul_mul_transpose_eq (.of_ne_zero hC)
-        ((mem_pointsSubgroup_iff g).mp (Subgroup.ambientConnectedComponentOfOne_le _ hg))
+    fun g hg ↦ mul_self_eq_one_iff.mp <| (sq _).symm.trans <|
+      det_sq_eq_one_of_mem_pointsSubgroup (.of_ne_zero hC)
+        (Subgroup.ambientConnectedComponentOfOne_le _ hg)
   intro g hg
   ext
   simpa using (Subgroup.isPreconnected_ambientConnectedComponentOfOne _).constant_of_mapsTo

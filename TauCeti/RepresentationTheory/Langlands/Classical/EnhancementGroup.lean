@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.WildInertialParameter.EnhancementGroup.Restric
 public import TauCeti.RepresentationTheory.Langlands.Classical.Action
 import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Enhancement groups for classical groups
@@ -130,29 +131,22 @@ theorem sq_mem_connectedComponentOfOne (hα : ι.IsFixedInvertedAction α) (hι 
   obtain ⟨c, hc, hc'⟩ := c
   obtain ⟨h, rfl⟩ := (range_inl_eq_ker_rightHom (φ := α)).ge hc'
   set C := (Subgroup.centralizer S).comap (SemidirectProduct.inl : H →* H ⋊[α] W)
+  have hsq : ι (h ^ 2) ∈ connectedComponentIn (C.map ι : Set Aˣ) (ι 1) := by
+    rw [map_pow, map_one, ← Subgroup.coe_ambientConnectedComponentOfOne]
+    exact (hα.isFixedInvertedUnitsUpToComponent_map_comap_centralizer hι.injective
+      S).sq_mem_ambientConnectedComponentOfOne ⟨h, hc, rfl⟩
   -- Transport the identity component of `ι '' C` along `ι⁻¹` and the inclusion of `H`.
-  have hsq := (hα.isFixedInvertedUnitsUpToComponent_map_comap_centralizer hι.injective
-    S).sq_mem_ambientConnectedComponentOfOne ⟨h, hc, rfl⟩
-  have hK : ((C.map ι).ambientConnectedComponentOfOne.comap ι).map SemidirectProduct.inl ≤
-      Subgroup.centralizer S ⊓ (rightHom : H ⋊[α] W →* W).ker := by
-    rintro _ ⟨h', hh', rfl⟩
-    obtain ⟨h'', hh'', e⟩ := Subgroup.ambientConnectedComponentOfOne_le _ hh'
-    exact ⟨hι.injective e ▸ hh'', by simp⟩
-  have hconn : ConnectedSpace
-      (((C.map ι).ambientConnectedComponentOfOne.comap ι).map
-        (SemidirectProduct.inl : H →* H ⋊[α] W)) := by
-    refine isConnected_iff_connectedSpace.mp ⟨⟨1, one_mem _⟩, ?_⟩
-    rw [Subgroup.coe_map, Subgroup.coe_comap]
-    refine IsPreconnected.image (hι.isInducing.isPreconnected_image.mp ?_) _ hinl.continuousOn
-    rw [Set.image_preimage_eq_of_subset]
-    · exact Subgroup.isPreconnected_ambientConnectedComponentOfOne _
-    · exact (Subgroup.ambientConnectedComponentOfOne_le _).trans (Subgroup.map_le_range ι C)
-  obtain ⟨x, hx, hxe⟩ := Subgroup.mem_ambientConnectedComponentOfOne.mp
-    (Subgroup.le_ambientConnectedComponentOfOne hK
-      ⟨h ^ 2, Subgroup.mem_comap.mpr (map_pow ι h 2 ▸ hsq), rfl⟩)
-  convert hx
-  ext1
-  simpa using hxe.symm
+  rw [← hι.isInducing.image_connectedComponentIn_preimage
+    ((connectedComponentIn_subset _ _).trans (Subgroup.map_le_range ι C)),
+    hι.injective.mem_set_image, Subgroup.coe_map, Set.preimage_image_eq _ hι.injective] at hsq
+  have hK : C.map (SemidirectProduct.inl : H →* H ⋊[α] W) ≤
+      Subgroup.centralizer S ⊓ (rightHom : H ⋊[α] W →* W).ker :=
+    Subgroup.map_le_iff_le_comap.mpr fun h' hh' ↦ Subgroup.mem_comap.mpr ⟨hh', by simp⟩
+  rw [← Subgroup.mem_map_iff_mem (Subgroup.subtype_injective _),
+    ← Subgroup.ambientConnectedComponentOfOne_eq_map, ← SetLike.mem_coe,
+    Subgroup.coe_ambientConnectedComponentOfOne]
+  simpa using connectedComponentIn_mono _ (SetLike.coe_subset_coe.mpr hK)
+    (hinl.continuousOn.mapsTo_connectedComponentIn (one_mem C) hsq)
 
 /-- **Enhancement groups for classical groups have exponent two.** Every element of the enhancement
 group of a homomorphism `ψ` to `H ⋊[α] W` has square one, if `α` is a fixed-inverted action and `H`
