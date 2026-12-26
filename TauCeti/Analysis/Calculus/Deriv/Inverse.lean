@@ -16,7 +16,11 @@ import TauCeti.Topology.Maps.IsInducing
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
-# Derivatives of inverses of real functions
+# Derivatives of inverses of functions of one variable
+
+If a function `g` inverts `f` on the left near `x`, then the derivatives of `g` at `f x` and of `f`
+at `x` are inverse to each other (`Set.LeftInvOn.deriv_mul_deriv_eq_one`), over any nontrivially
+normed field. The other results are about real functions.
 
 Let `f : ℝ → ℝ` be continuous and strictly monotone on a neighbourhood `s` of `x`, with nonzero
 derivative `f'` at `x`. Then `f '' s` is a neighbourhood of `f x`
@@ -41,6 +45,15 @@ holds at one point (`Function.LeftInverse.one_add_deriv_pos`).
 public section
 
 open Filter Function Set Topology
+
+/-- **The derivative of a left inverse.** If `g` is a left inverse of `f` on a neighbourhood of `x`,
+and `f` is differentiable at `x` and `g` at `f x`, then the two derivatives are inverse to each
+other. -/
+theorem Set.LeftInvOn.deriv_mul_deriv_eq_one {𝕜 : Type*} [NontriviallyNormedField 𝕜] {f g : 𝕜 → 𝕜}
+    {s : Set 𝕜} {x : 𝕜} (hgf : LeftInvOn g f s) (hs : s ∈ 𝓝 x) (hg : DifferentiableAt 𝕜 g (f x))
+    (hf : DifferentiableAt 𝕜 f x) : deriv g (f x) * deriv f x = 1 :=
+  (hg.hasDerivAt.comp x hf.hasDerivAt).unique
+    ((hasDerivAt_id x).congr_of_eventuallyEq (eventuallyEq_of_mem hs hgf))
 
 /-- The inverse `invFunOn f s` of a function `f : ℝ → ℝ` that is continuous and strictly monotone
 on a neighbourhood `s` of `x`, with nonzero derivative `f'` at `x`, has derivative `f'⁻¹` at
@@ -93,14 +106,8 @@ sign. -/
 theorem Function.LeftInverse.deriv_pos {f g : ℝ → ℝ} (hgf : LeftInverse g f)
     (hf : Differentiable ℝ f) (hg : Differentiable ℝ g) {x₀ : ℝ} (h₀ : 0 < deriv f x₀) (x : ℝ) :
     0 < deriv f x := by
-  have hne (u : ℝ) : deriv f u ≠ 0 := by
-    have hcomp := (hg (f u)).hasDerivAt.comp u (hf u).hasDerivAt
-    have hid : HasDerivAt (g ∘ f) 1 u := by
-      rw [hgf.comp_eq_id]
-      exact hasDerivAt_id u
-    intro h0
-    rw [h0, mul_zero] at hcomp
-    exact zero_ne_one (hcomp.unique hid)
+  have hne (u : ℝ) : deriv f u ≠ 0 :=
+    right_ne_zero_of_mul_eq_one ((hgf.leftInvOn univ).deriv_mul_deriv_eq_one univ_mem (hg _) (hf u))
   exact TauCeti.deriv_pos_of_deriv_ne_zero hne h₀ x
 
 /-- If `x ↦ x + d x` is inverted on the left by `x ↦ x + d' x`, for differentiable real functions
