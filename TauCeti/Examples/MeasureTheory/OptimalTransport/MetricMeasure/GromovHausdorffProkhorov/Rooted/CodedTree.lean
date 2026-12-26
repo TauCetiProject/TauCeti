@@ -9,9 +9,9 @@ public import TauCeti.Examples.Topology.MetricSpace.RealTree.CodedTree
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.CodedTree
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Affine
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Tent
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Continuity
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.LowerBounds
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Continuity
-import TauCeti.Topology.MetricSpace.GromovHausdorff.Diameter
 
 /-!
 # Examples of classes of coded trees
@@ -19,7 +19,10 @@ import TauCeti.Topology.MetricSpace.GromovHausdorff.Diameter
 * The tent of height `1` codes the segment `[0, 1]` with Lebesgue measure, rooted at `0`. It is at
   distance at least `1 / 2` from a point, and the Lipschitz bound is `6`.
 * Multiplying a function by `1 + ε` moves its class by at most `6 |ε| ‖g‖`, for `ε` of any sign.
-* The trees coded by a uniformly convergent sequence of functions converge.
+* The trees coded by a uniformly convergent sequence of functions converge, and so do their
+  diameters.
+* When `g` is smallest at `0`, the diameter of the tree is between its height `max g - g 0` and
+  twice its height.
 * The class of the tree coded by a random continuous function is a random variable.
 * The tent of height `a > 0` codes the segment `[0, a]` with its uniform measure, rooted at `0`, by
   scaling the tree coded by the tent of height `1`. Scaling by `0` gives a point. For a negative
@@ -129,6 +132,23 @@ example {c : ℝ} (hc : 0 ≤ c) (g : C(I, ℝ)) :
 example {g : ℕ → C(I, ℝ)} {g₀ : C(I, ℝ)} (h : Tendsto g atTop (𝓝 g₀)) :
     Tendsto (fun n ↦ codedTreeClass (g n)) atTop (𝓝 (codedTreeClass g₀)) :=
   (continuous_codedTreeClass.tendsto g₀).comp h
+
+/-- When `g n` converges uniformly to `g₀`, the diameters of the trees coded by `g n` converge to
+the diameter of the tree coded by `g₀`. -/
+example {g : ℕ → C(I, ℝ)} {g₀ : C(I, ℝ)} (h : Tendsto g atTop (𝓝 g₀)) :
+    Tendsto (fun n ↦ diam (univ : Set (CodedTree (g n)))) atTop
+      (𝓝 (diam (univ : Set (CodedTree g₀)))) := by
+  have hc : Continuous fun g ↦ (codedTreeClass g).forgetRoot.toGHSpace.diam := by fun_prop
+  simpa [Function.comp_def] using (hc.tendsto g₀).comp h
+
+/-- When `g` is smallest at `0`, the diameter of the tree is between `max g - g 0` and
+`2 (max g - g 0)`. The first bound is attained by the tent of height `1` (`diam_codedTree_tent`),
+and the second by two tents of height `1 / 2` (`diam_codedTree_twoTents`). -/
+example {g : C(I, ℝ)} (h : ∀ s, g 0 ≤ g s) :
+    (codedTreeClass g).forgetRoot.toGHSpace.diam ∈
+      Icc ((⨆ s, g s) - g 0) (2 * ((⨆ s, g s) - g 0)) := by
+  rw [← height_codedTreeClass h]
+  exact ⟨RootedGHPSpace.height_le_diam _, RootedGHPSpace.diam_le_two_mul_height _⟩
 
 /-- The class of the tree coded by a random continuous function is a random variable. -/
 example {Ω : Type*} [MeasurableSpace Ω] {X : Ω → C(I, ℝ)} (hX : Measurable X) :

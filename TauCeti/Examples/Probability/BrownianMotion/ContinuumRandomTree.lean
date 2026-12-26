@@ -21,6 +21,8 @@ Let `e = vervaat g` be the Vervaat transform of a path `g`.
 * All distances in `T_{2e}` are twice those in `T_e`, and the tree coded by `(2 / a) e` has the
   class `crtClass (a⁻¹ • e)`.
 * The tent of height `1` gives a tree of height `2`.
+* Two tents of height `1 / 2`, side by side, give a tree of height `1` and diameter `2`.
+* The diameter of `T_{2e}` is between `2 max e` and `4 max e`.
 * The CRT is almost surely not a point: its height is positive.
 -/
 
@@ -64,6 +66,25 @@ example : (crtClass tent).height = 2 := by
     rw [tent_zero, tent_apply, ← coe_iccTent]
     exact nonneg _
   rw [height_crtClass h, iSup_tent, tent_zero, sub_zero, mul_one]
+
+/-- The two tents have height `1 / 2`, so the tree coded by twice the two tents has height `1`. Its
+diameter is `2`. -/
+example : (crtClass twoTents).height = 1 ∧
+    (crtClass twoTents).forgetRoot.toGHSpace.diam = 2 := by
+  constructor
+  · rw [height_crtClass twoTents_zero_le, iSup_twoTents, twoTents_zero]
+    norm_num
+  · rw [diam_crtClass, ← CodedTree.diam_univ, diam_codedTree_twoTents, mul_one]
+
+/-- For every path `g`, the diameter of the tree coded by twice its Vervaat transform `e` is between
+`2 max e` and `4 max e`. -/
+example (g : C(I, ℝ)) :
+    2 * ⨆ t, vervaat g t ≤ (crtClass (vervaat g)).forgetRoot.toGHSpace.diam ∧
+      (crtClass (vervaat g)).forgetRoot.toGHSpace.diam ≤ 4 * ⨆ t, vervaat g t := by
+  have h := (crtClass (vervaat g)).diam_le_two_mul_height
+  have h' := (crtClass (vervaat g)).height_le_diam
+  rw [height_crtClass_vervaat] at h h'
+  exact ⟨h', by linarith⟩
 
 /-- The CRT is almost surely not a point: its height is positive. -/
 example : ∀ᵐ p ∂crtMeasure, 0 < p.height := by

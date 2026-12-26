@@ -45,6 +45,9 @@ calls CRT the tree `T_e`, in which all distances are half those of `T_{2e}`.
   class `crtClass (vervaat b)` has law `crtMeasure`.
 * `TauCeti.height_crtClass_vervaat`, `TauCeti.IsBrownianBridge.map_height_crtMeasure`: the height of
   the CRT is `2 max e`, for every path and hence in law.
+* `TauCeti.diam_crtClass`, `TauCeti.IsBrownianBridge.map_diam_crtMeasure`: the diameter of the CRT
+  is `2 max (e s + e t - 2 min e)`, where the maximum is over the times `s` and `t` and the minimum
+  is between them, for every path and hence in law.
 
 ## References
 
@@ -99,6 +102,14 @@ theorem crtClass_zero : crtClass 0 = toRootedGHPSpace Unit () (diracProba ()) :=
 theorem height_crtClass {e : C(I, ℝ)} (h : ∀ s, e 0 ≤ e s) :
     (crtClass e).height = 2 * ((⨆ s, e s) - e 0) := by
   rw [crtClass_def, height_codedTreeClass_smul zero_le_two, height_codedTreeClass h]
+
+/-- The diameter of the class of `T_{2e}` is `2 max d_e`, where
+`d_e(s, t) = e s + e t - 2 m_e(s, t)` and `m_e(s, t)` is the minimum of `e` between `s` and `t`
+(`TauCeti.codingMin`). -/
+theorem diam_crtClass (e : C(I, ℝ)) :
+    (crtClass e).forgetRoot.toGHSpace.diam = 2 * ⨆ p : I × I, codingDist e p.1 p.2 := by
+  simp only [crtClass_def, diam_codedTreeClass, codingDist_smul zero_le_two,
+    Real.mul_iSup_of_nonneg zero_le_two]
 
 /-- The class of `T_{2e}` is a `12`-Lipschitz function of `e`, for the uniform norm. -/
 theorem lipschitzWith_crtClass : LipschitzWith 12 crtClass := by
@@ -162,5 +173,16 @@ theorem IsBrownianBridge.map_height_crtMeasure (hb : IsBrownianBridge b P) :
   have h := (hasLaw_map (P := crtMeasure)
     RootedGHPSpace.measurable_height.aemeasurable).fun_comp hb.hasLaw_crtClass_vervaat
   simpa only [height_crtClass_vervaat] using h.map_eq.symm
+
+/-- **The diameter of the CRT** has the law of `2 max d_e`, where `e` is the Vervaat transform of a
+Brownian bridge, `d_e(s, t) = e s + e t - 2 m_e(s, t)` and `m_e(s, t)` is the minimum of `e` between
+`s` and `t` (`TauCeti.codingMin`). -/
+theorem IsBrownianBridge.map_diam_crtMeasure (hb : IsBrownianBridge b P) :
+    crtMeasure.map (fun p ↦ p.forgetRoot.toGHSpace.diam) =
+      P.map fun ω ↦ 2 * ⨆ p : I × I, codingDist (vervaat (b ω)) p.1 p.2 := by
+  have h := (hasLaw_map (P := crtMeasure)
+    RootedGHPSpace.measurable_diam_toGHSpace_forgetRoot.aemeasurable).fun_comp
+      hb.hasLaw_crtClass_vervaat
+  simpa only [diam_crtClass] using h.map_eq.symm
 
 end TauCeti

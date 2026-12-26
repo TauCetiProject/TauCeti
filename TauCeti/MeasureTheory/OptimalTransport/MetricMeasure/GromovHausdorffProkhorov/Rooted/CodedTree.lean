@@ -38,6 +38,7 @@ costs nothing more than comparing the distances.
   `max g - g 0`.
 * `TauCeti.height_codedTreeClass_smul`: for every `g` and `a ≥ 0`, the height of the class of
   `T_{a g}` is `a` times that of `T_g`.
+* `TauCeti.diam_codedTreeClass`: the diameter of the class of `T_g` is the largest value of `d_g`.
 * `TauCeti.dist_codedTreeClass_le`: the distance of the classes of `T_g` and `T_h` is at most
   `6 ‖g - h‖`. So `codedTreeClass` is Lipschitz (`TauCeti.lipschitzWith_codedTreeClass`), continuous
   and Borel measurable (`TauCeti.measurable_codedTreeClass`).
@@ -114,6 +115,13 @@ theorem height_codedTreeClass_smul {a : ℝ} (ha : 0 ≤ a) (g : C(I, ℝ)) :
   simp only [codedTreeClass_def, RootedGHPSpace.height_toRootedGHPSpace, CodedTree.root_def,
     ← (CodedTree.surjective_proj _).iSup_comp, CodedTree.dist_proj, codingDist_smul ha,
     Real.mul_iSup_of_nonneg ha]
+
+/-- The diameter of the class of `T_g` is the largest value of
+`d_g(s, t) = g s + g t - 2 m_g(s, t)`, where `m_g(s, t)` is the minimum of `g` between `s` and `t`
+(`TauCeti.codingMin`). -/
+theorem diam_codedTreeClass (g : C(I, ℝ)) :
+    (codedTreeClass g).forgetRoot.toGHSpace.diam = ⨆ p : I × I, codingDist g p.1 p.2 := by
+  simp [CodedTree.diam_univ]
 
 /-- The function `0` codes a point. -/
 @[simp]

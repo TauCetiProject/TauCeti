@@ -14,6 +14,7 @@ public import TauCeti.Topology.MetricSpace.Length
 import Mathlib.Algebra.Order.Group.CompleteLattice
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval.OpenPos
+import TauCeti.Topology.MetricSpace.Bounded
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Correspondence
 import TauCeti.Topology.MetricSpace.Length.Dyadic
 import TauCeti.Topology.Order.IntermediateValue
@@ -79,6 +80,8 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 * `TauCeti.CodedTree.dist_root_proj`: when `g` is smallest at `0`, the distance from the root to
   `p_g(s)` is `g s - g 0`; so the largest distance to the root is `max g - g 0`
   (`TauCeti.CodedTree.iSup_dist_root`).
+* `TauCeti.CodedTree.diam_univ`: the diameter of `T_g` is the largest value of `d_g(s, t)`, and it
+  is attained at some `s ≤ t` (`TauCeti.CodedTree.exists_le_codingDist_eq_diam`).
 * `TauCeti.CodedTree.instIsGeodesicSpace`: `T_g` is a geodesic space.
 * `TauCeti.CodedTree.isOpenPosMeasure_mass`: the mass measure charges every nonempty open set, so
   its support is all of `T_g` (`MeasureTheory.Measure.support_eq_univ`).
@@ -573,6 +576,35 @@ theorem continuous_proj (g : C(I, ℝ)) : Continuous (proj g) := by
 /-- `T_g` is compact, as a continuous image of `[0, 1]`. -/
 instance (g : C(I, ℝ)) : CompactSpace (CodedTree g) :=
   Function.Surjective.compactSpace (continuous_proj g) (surjective_proj g)
+
+/-- No value of `d_g` exceeds the diameter of `T_g`. -/
+theorem codingDist_le_diam (g : C(I, ℝ)) (s t : I) :
+    codingDist g s t ≤ Metric.diam (univ : Set (CodedTree g)) := by
+  rw [← dist_proj]
+  exact Metric.dist_le_diam_of_mem (Bornology.IsBounded.all _) (mem_univ _) (mem_univ _)
+
+/-- The diameter of `T_g` is the value of `d_g` at some pair of times `s ≤ t`. -/
+theorem exists_le_codingDist_eq_diam (g : C(I, ℝ)) :
+    ∃ s t, s ≤ t ∧ codingDist g s t = Metric.diam (univ : Set (CodedTree g)) := by
+  obtain ⟨x, -, y, -, h⟩ :=
+    (isCompact_univ (X := CodedTree g)).exists_mem_diam_eq_dist univ_nonempty
+  obtain ⟨s, rfl⟩ := surjective_proj g x
+  obtain ⟨t, rfl⟩ := surjective_proj g y
+  rw [dist_proj] at h
+  rcases le_total s t with hst | hts
+  · exact ⟨s, t, hst, h.symm⟩
+  · exact ⟨t, s, hts, by rw [codingDist_comm, h]⟩
+
+/-- **The diameter of a coded tree** is the largest value of
+`d_g(s, t) = g s + g t - 2 m_g(s, t)`. The maximum is attained, at times `s ≤ t`
+(`TauCeti.CodedTree.exists_le_codingDist_eq_diam`). -/
+theorem diam_univ (g : C(I, ℝ)) :
+    Metric.diam (univ : Set (CodedTree g)) = ⨆ p : I × I, codingDist g p.1 p.2 := by
+  obtain ⟨s, t, -, h⟩ := exists_le_codingDist_eq_diam g
+  have hg : IsGreatest (range fun p : I × I ↦ codingDist g p.1 p.2)
+      (Metric.diam (univ : Set (CodedTree g))) :=
+    ⟨⟨(s, t), h⟩, forall_mem_range.2 fun p ↦ codingDist_le_diam g p.1 p.2⟩
+  exact hg.isLUB.iSup_eq.symm
 
 /-- `T_g` is a geodesic space: any two of its points are joined by a geodesic segment. -/
 instance instIsGeodesicSpace (g : C(I, ℝ)) : IsGeodesicSpace (CodedTree g) :=
