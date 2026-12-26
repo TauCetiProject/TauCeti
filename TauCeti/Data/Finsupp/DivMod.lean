@@ -30,6 +30,8 @@ writes `α` as `s • μ + ν` with `ν i < s i`.
 
 * `Finsupp.modDivEquiv`: for `0 < p`, the equivalence `α ↦ (α % p, α / p)` between `σ →₀ ℕ` and
   `(σ →₀ Fin p) × (σ →₀ ℕ)`.
+* `Finsupp.pointwiseSMulAddEquiv`: for `s i ≠ 0`, the equivalence `(μ, ν) ↦ s • μ + ν` onto
+  `σ →₀ ℕ`, where `ν i < s i`.
 
 ## Main results
 
@@ -101,6 +103,24 @@ theorem exists_pointwise_smul_eq_of_forall_dvd {α : σ →₀ ℕ} (h : ∀ i, 
     ∃ μ : σ →₀ ℕ, s • μ = α :=
   ⟨entrywise (· / ·) Nat.zero_div s α,
     Finsupp.ext fun i ↦ by simp [entrywise, Nat.mul_div_cancel' (h i)]⟩
+
+/-- For `s i ≠ 0`, every exponent is `s • μ + ν` for a unique exponent `μ` and a unique `ν` with
+`ν i < s i` for all `i`. -/
+noncomputable def pointwiseSMulAddEquiv (hs : ∀ i, s i ≠ 0) :
+    (σ →₀ ℕ) × {ν : σ →₀ ℕ // ∀ i, ν i < s i} ≃ (σ →₀ ℕ) :=
+  .ofBijective (fun μν ↦ s • μν.1 + μν.2)
+    ⟨fun μν μν' h ↦ by
+      have hi (i : σ) := (Nat.mul_add_eq_mul_add_iff_of_lt (μν.2.property i) (μν'.2.property i)).1
+        (by simpa using DFunLike.congr_fun h i)
+      exact Prod.ext (Finsupp.ext fun i ↦ (hi i).1) (Subtype.ext (Finsupp.ext fun i ↦ (hi i).2)),
+    fun α ↦ by
+      obtain ⟨μ, ν, hν, rfl⟩ := exists_pointwise_smul_add_eq hs α
+      exact ⟨(μ, ⟨ν, hν⟩), rfl⟩⟩
+
+@[simp]
+theorem pointwiseSMulAddEquiv_apply (hs : ∀ i, s i ≠ 0)
+    (μν : (σ →₀ ℕ) × {ν : σ →₀ ℕ // ∀ i, ν i < s i}) :
+    pointwiseSMulAddEquiv hs μν = s • μν.1 + μν.2 := (rfl)
 
 end PointwiseSMul
 
