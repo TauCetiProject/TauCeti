@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.TangentCone.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.Calculus.TangentCone.Real
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # Domains in a half-space of spacetime
@@ -25,6 +27,8 @@ derivatives within it are meaningful up to the initial slice.
 * `TauCeti.isHalfSpaceDomain_iff_mem_nhdsWithin`: the description by neighbourhoods within the
   half-space.
 * `TauCeti.IsHalfSpaceDomain.uniqueDiffOn`: half-space domains are uniquely differentiable.
+* `TauCeti.IsHalfSpaceDomain.locallyLipschitzOn`: `C¹` maps on half-space domains are locally
+  Lipschitz.
 * `TauCeti.IsHalfSpaceDomain.sUnion` and `TauCeti.IsHalfSpaceDomain.inter`: unions and finite
   intersections of half-space domains are half-space domains.
 * `TauCeti.IsHalfSpaceDomain.exists_isOpen_superset`: open neighbourhoods in spacetime of subsets of
@@ -203,5 +207,13 @@ theorem IsHalfSpaceDomain.uniqueDiffOn {E : Type*} [NormedAddCommGroup E] [Norme
   obtain ⟨W, hW, rfl⟩ := hD
   rw [inter_comm]
   exact ((uniqueDiffOn_Ici t₀).prod uniqueDiffOn_univ).inter hW
+
+/-- A continuously differentiable map on a half-space domain is locally Lipschitz on it, also near
+the points of the initial slice. -/
+theorem IsHalfSpaceDomain.locallyLipschitzOn {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {t₀ : ℝ} {D : Set (ℝ × E)} {f : ℝ × E → F}
+    (hD : IsHalfSpaceDomain t₀ D) (hf : ContDiffOn ℝ 1 f D) : LocallyLipschitzOn D f := by
+  obtain ⟨W, hW, rfl⟩ := hD
+  exact ((convex_Ici t₀).prod convex_univ).locallyLipschitzOn_inter_of_contDiffOn hW hf
 
 end TauCeti
