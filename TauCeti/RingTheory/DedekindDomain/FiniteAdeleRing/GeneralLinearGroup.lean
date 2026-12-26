@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Topology.Algebra.Algebra.Basic
 
 /-!
 # Matrices over the finite adeles, place by place
@@ -167,12 +168,7 @@ theorem commute_of_forall_commute_map_proj {x y : GL ι (FiniteAdeleRing R K)}
       Commute (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) x)
         (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) y)) : Commute x y :=
   generalLinearGroup_ext fun v ↦ by
-    -- `generalLinearGroup_ext` reads components through `(proj K v).toRingHom`, which factors
-    -- through `ContinuousAlgHom.toAlgHom`; no rewrite lemma (not even `AlgHom.toRingHom_eq_coe`)
-    -- turns it into the `RingHomClass` coercion used here, but the two are definitionally equal.
-    change GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) (x * y) =
-      GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) (y * x)
-    rw [map_mul, map_mul]
+    rw [AlgHom.toRingHom_eq_coe, ContinuousAlgHom.toAlgHom_toRingHom, map_mul, map_mul]
     exact (h v).eq
 
 /-- Two elements of `GL_n(𝔸ᶠ)` **commute when at every place one of them has component `1`**,
@@ -325,6 +321,15 @@ theorem comap_ofAdicCompletionGL_iInf (U : ∀ v : HeightOneSpectrum R,
   · rw [map_proj_ofAdicCompletionGL_of_ne hw]
     exact one_mem _
 
+/-- The projection at `v` of a product of local subgroups is the entire factor at `v`. -/
+theorem map_proj_iInf (U : ∀ v : HeightOneSpectrum R,
+    Subgroup (GL ι (v.adicCompletion K))) (v : HeightOneSpectrum R) :
+    (⨅ w, (U w).comap (GeneralLinearGroup.map (proj K w : _ →+* w.adicCompletion K))).map
+      (GeneralLinearGroup.map (proj K v : 𝔸ᶠ[R, K] →+* v.adicCompletion K)) = U v := by
+  refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr (iInf_le _ v)) fun g hg ↦ ?_
+  refine Subgroup.mem_map.mpr ⟨ofAdicCompletionGL K v g, ?_, map_proj_ofAdicCompletionGL_self v g⟩
+  rwa [← Subgroup.mem_comap, comap_ofAdicCompletionGL_iInf]
+
 /-- The determinant of the element of `GL_n(𝔸ᶠ)` with component `g` at `v` and `1` elsewhere is
 the finite idele with component `det g` at `v` and `1` elsewhere. -/
 @[simp]
@@ -354,10 +359,7 @@ theorem range_ofAdicCompletionGL (v : HeightOneSpectrum R) :
     generalLinearGroup_ext fun u ↦ ?_⟩⟩
   · rintro ⟨g, rfl⟩ u hu
     exact map_proj_ofAdicCompletionGL_of_ne hu g
-  · -- As in `commute_of_forall_commute_map_proj`: pass from `(proj K u).toRingHom` to the
-    -- definitionally equal `RingHomClass` coercion, for which no rewrite lemma exists.
-    change GeneralLinearGroup.map (proj K u : FiniteAdeleRing R K →+* u.adicCompletion K) _ =
-      GeneralLinearGroup.map (proj K u : _ →+* u.adicCompletion K) x
+  · rw [AlgHom.toRingHom_eq_coe, ContinuousAlgHom.toAlgHom_toRingHom]
     rcases eq_or_ne u v with rfl | hu
     · exact map_proj_ofAdicCompletionGL_self u _
     · rw [map_proj_ofAdicCompletionGL_of_ne hu, hx u hu]
@@ -518,10 +520,7 @@ theorem cutGL_indicatorOne_eq_extendByOneGL (hS : S.Finite) (x : GL ι (FiniteAd
     (isIdempotentElem_indicatorOne S).cutGL x =
       extendByOneGL hS (GeneralLinearGroup.map (restrictAt K S) x) := by
   refine generalLinearGroup_ext fun v ↦ ?_
-  -- `generalLinearGroup_ext` reads components through `(proj K v).toRingHom`, which is the
-  -- coercion `(proj K v : _ →+* _)` of the component lemmas by definition.
-  change GeneralLinearGroup.map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K) _ =
-    GeneralLinearGroup.map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K) _
+  rw [AlgHom.toRingHom_eq_coe, ContinuousAlgHom.toAlgHom_toRingHom]
   by_cases hv : v ∈ S
   · rw [map_proj_cutGL_indicatorOne_of_mem _ hv, map_proj_extendByOneGL_of_mem hS _ hv]
     exact GeneralLinearGroup.ext fun i j ↦ by simp [GeneralLinearGroup.map_apply, restrictAt_apply]
