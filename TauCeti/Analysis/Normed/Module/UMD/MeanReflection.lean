@@ -172,7 +172,7 @@ theorem sqrt_two_le_beta_pi (hι : 2 ≤ Fintype.card ι) (hp : 0 < p) :
 
 /-- At exponent two the UMD constant of a real or complex supremum space in
 dimension two or four is exactly the square root of the dimension. -/
-theorem beta_pi_two_eq_sqrt_card (hι : Fintype.card ι = 2 ∨ Fintype.card ι = 4) :
+@[simp] theorem beta_pi_two_eq_sqrt_card (hι : Fintype.card ι = 2 ∨ Fintype.card ι = 4) :
     beta 𝕜 (ι → 𝕜) 2 = ENNReal.ofReal (Real.sqrt (Fintype.card ι)) := by
   apply le_antisymm
   · refine (beta_pi_le_card_rpow_mul (𝕜 := 𝕜) (E := fun _ : ι ↦ 𝕜)
