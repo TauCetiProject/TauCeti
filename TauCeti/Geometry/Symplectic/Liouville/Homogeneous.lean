@@ -81,6 +81,9 @@ as the trajectory stays where the equation holds
   identity outside a compact set, for a Liouville field and `F` homogeneous at infinity.
 * `TauCeti.IsHomogeneousAtInfinity.exists_isCompact_apply_flowOf_eq`: `F (φ_t x) = e^(α t) F x`
   along trajectories outside a compact set.
+* `TauCeti.isHomogeneousAtInfinity_iff_eventually_apply_flowOf_eq`: on a Hausdorff
+  manifold, if `F` is differentiable and the flow lines are local integral curves near infinity,
+  homogeneity at infinity is equivalent to local scaling `F (φ_t x) = e^(α t) F x` near infinity.
 
 ## References
 
@@ -315,5 +318,34 @@ theorem IsHomogeneousAtInfinity.exists_isCompact_apply_flowOf_eq [T2Space M]
       (fun s hs ↦ (hKF (hxt s hs)).2) (fun s hs ↦ (hKF (hxt s hs)).1) left_mem_uIcc
       right_mem_uIcc
   rwa [sub_zero, flowOf_zero, smul_eq_mul] at h
+
+/-- **Local flow criterion for homogeneity at infinity.** Suppose `M` is Hausdorff and,
+outside a compact set, `F` is differentiable and `t ↦ φ_t x` is an integral curve of `Z` near
+zero. Then `F` is homogeneous of degree `α` at infinity if and only if, outside a compact set,
+`F (φ_t x) = e^(α t) F x` for all `t` in a neighbourhood of zero that may depend on `x`. -/
+theorem isHomogeneousAtInfinity_iff_eventually_apply_flowOf_eq [T2Space M]
+    (hflow : ∀ᶠ x in cocompact M, IsMIntegralCurveAt (fun t ↦ flowOf Z t x) Z 0)
+    (hF : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) :
+    IsHomogeneousAtInfinity Z α F ↔
+      ∀ᶠ x in cocompact M, ∀ᶠ t in 𝓝 (0 : ℝ), F (flowOf Z t x) = Real.exp (α * t) * F x := by
+  constructor
+  · intro h
+    obtain ⟨K, hK, hKF⟩ := hasBasis_cocompact.eventually_iff.1 (h.and hF)
+    filter_upwards [hK.compl_mem_cocompact, hflow] with x hx hγ
+    have hnear : ∀ᶠ t in 𝓝 (0 : ℝ), flowOf Z t x ∉ K :=
+      hγ.continuousAt.eventually
+        (hK.isClosed.isOpen_compl.eventually_mem (by simpa [flowOf_zero] using hx))
+    obtain ⟨s, hs, hcurve⟩ := isMIntegralCurveAt_iff.mp hγ
+    obtain ⟨a, b, h0, hab⟩ := (hnear.and (eventually_mem_set.mpr hs)).exists_Ioo_subset
+    have hseg := hcurve.mono (show Ioo a b ⊆ s from fun _ ht ↦ (hab ht).2)
+    filter_upwards [Ioo_mem_nhds h0.1 h0.2] with t ht
+    have heq := hseg.apply_eq_exp_smul_of_mvfderiv_apply_eq_smul isPreconnected_Ioo
+      (fun _ hu ↦ (hKF (hab hu).1).2) (fun _ hu ↦ (hKF (hab hu).1).1) h0 ht
+    rwa [sub_zero, flowOf_zero, smul_eq_mul] at heq
+  · intro h
+    filter_upwards [h, hflow, hF] with x hx hγ hFx
+    have hd := hγ.mvfderiv_apply_eq_smul_of_eventuallyEq_exp_smul (g := F) (a := α)
+    simp only [flowOf_zero, sub_zero, smul_eq_mul] at hd
+    exact (congrArg (fun y ↦ mvfderiv I F y (Z y)) (flowOf_zero Z x)).symm.trans (hd hFx hx)
 
 end TauCeti
