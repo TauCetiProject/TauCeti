@@ -58,9 +58,11 @@ instance Flat.id (X : FormalScheme.{u}) : Flat (𝟙 X) :=
 /-- A composite of flat morphisms of formal schemes is flat. -/
 instance Flat.comp (f : X ⟶ Y) (g : Y ⟶ Z) [Flat f] [Flat g] : Flat (f ≫ g) where
   flat_stalkMap x := by
+    -- `h` is stated separately because its two sides have the same source only by definition: the
+    -- point `(f ≫ g).hom.base x` unfolds to `g.hom.base (f.hom.base x)`.
     have h : (f ≫ g).hom.stalkMap x = g.hom.stalkMap (f.hom.base x) ≫ f.hom.stalkMap x :=
       LocallyRingedSpace.stalkMap_comp f.hom g.hom x
-    refine (congrArg (fun φ : Z.presheaf.stalk _ ⟶ X.presheaf.stalk x ↦ φ.hom.Flat) h).mpr ?_
+    rw [h]
     exact (Flat.flat_stalkMap g _).comp (Flat.flat_stalkMap f x)
 
 /-- A morphism of schemes is flat as a morphism of formal schemes if and only if it is flat. -/

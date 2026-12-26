@@ -18,12 +18,11 @@ import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.IsTensorProduct
-import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.Localization
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
-import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.RingTheory.TensorProduct.BaseChange.Kernel
 
 /-!
 # Kernels of finite linear combinations
@@ -345,24 +344,12 @@ theorem IsBaseChange.span_algebraMap_eq_ker_linearCombination {A B M N : Type*} 
     (hr : Submodule.span A (Set.range r) = LinearMap.ker (Fintype.linearCombination A v)) :
     Submodule.span B (Set.range fun j i ↦ algebraMap A B (r j i)) =
       LinearMap.ker (Fintype.linearCombination B fun i ↦ g (v i)) := by
-  classical
-  let e : B ⊗[A] (ι → A) ≃ₗ[B] (ι → B) := TensorProduct.piScalarRight A B B ι
-  have hs : Function.Surjective (Fintype.linearCombination A v) := by
-    rw [← LinearMap.range_eq_top, Fintype.range_linearCombination, hv]
-  -- Under `B ⊗ Aᴵ ≃ Bᴵ` and `B ⊗ M ≃ N`, the base change of the map defined by `v` is the map
-  -- defined by `g ∘ v`.
-  have he : Fintype.linearCombination B (fun i ↦ g (v i)) ∘ₗ e.toLinearMap =
-      hg.equiv.toLinearMap ∘ₗ (Fintype.linearCombination A v).baseChange B := by
-    ext i
-    simp [e, Fintype.linearCombination_apply, hg.equiv_tmul]
-  have hker := LinearMap.ker_baseChange_of_surjective B _ hs
-  rw [← hr, Submodule.baseChange_span, ← LinearMap.ker_comp_of_ker_eq_bot _ hg.equiv.ker, ← he,
-    LinearMap.ker_comp] at hker
-  rw [← Submodule.map_comap_eq_of_surjective e.surjective (LinearMap.ker _)]
-  refine Eq.trans ?_ (congrArg (Submodule.map e.toLinearMap) hker).symm
-  rw [Submodule.map_span, ← Set.range_comp, ← Set.range_comp]
-  congr 2
-  ext j i
-  simp [e, Algebra.smul_def]
+  have hs := (span_range_eq_top_iff_surjective_fintypeLinearCombination A v).mp hv
+  -- `Aᴵ → Bᴵ` is a base change, and the map defined by `g ∘ v` extends the one defined by `v`.
+  rw [((IsBaseChange.linearMap A B).finitePow ι).ker_eq_span_image_ker_of_surjective hg hs
+    (Fintype.linearCombination B fun i ↦ g (v i))
+    fun c ↦ by simp [Fintype.linearCombination_apply], ← hr, ← Submodule.map_coe,
+    Submodule.map_span, Submodule.span_span_of_tower, ← Set.range_comp]
+  exact congrArg (fun w ↦ Submodule.span B (Set.range w)) (funext₂ fun j i ↦ by simp)
 
 end Relations

@@ -470,6 +470,7 @@ noncomputable def toFormalSchemeCohEquiv (S : Scheme.{u}) :
 additive. -/
 instance additive_toFormalSchemeCohEquiv_functor (S : Scheme.{u}) :
     S.toFormalSchemeCohEquiv.functor.Additive where
+  -- `toFormalSchemeCohEquiv` is by definition the identity equivalence.
   map_add := rfl
 
 end AlgebraicGeometry.Scheme

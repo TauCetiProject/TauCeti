@@ -69,8 +69,8 @@ theorem span_germ_pullbackUnitApp_eq_top {I : Type*} {U : Opens X} {s : I → G.
     (hs.ge (Submodule.mem_top (x := m)))
   rw [← Set.range_comp] at hm
   have h := Submodule.span_le_restrictScalars _ ↑(stalk 𝒪Y.obj y) _ hm
-  exact (congrArg (fun v ↦ _ ∈ Submodule.span _ (Set.range v))
-    (funext fun i ↦ toPullbackStalk_germ φ G y U hy (s i))).mp h
+  simp only [Function.comp_def, toPullbackStalk_germ, Submodule.restrictScalars_mem] at h
+  exact SetLike.mem_coe.mpr h
 
 /-- If the germs of the sections `s i` of `G` over `U` generate the stalk of `G` at `f y`, and the
 germs of the `r j` span the relations between them, then the germs at `y` of the images of the `r j`
@@ -89,12 +89,12 @@ theorem span_germ_eq_germRelations_pullbackUnitApp {I J : Type*} [Fintype I] {U 
   have := pullbackStalk_isScalarTower φ G y
   have h := (pullbackStalk_isBaseChange φ G y).span_algebraMap_eq_ker_linearCombination hs
     (hr.trans (germRelations_def s hy))
-  refine ((congrArg (fun v ↦ Submodule.span _ (Set.range v)) (funext₂ fun j i ↦ ?_)).trans
-    h).trans ?_
-  · exact (ringStalkMap_germ φ y U hy (r j i)).symm
-  · exact (congrArg (fun v ↦ LinearMap.ker (Fintype.linearCombination _ v))
-      (funext fun i ↦ toPullbackStalk_germ φ G y U hy (s i))).trans
-        (germRelations_def (M := (pullback φ).obj G) _ hy).symm
+  -- `stalkAlgebra φ y` is the algebra structure given by the stalk map `ringStalkMap φ y`.
+  have ha (a) : algebraMap ↑(stalk 𝒪X.obj (f y)) ↑(stalk 𝒪Y.obj y) a = ringStalkMap φ y a := by
+    rw [RingHom.algebraMap_toAlgebra]
+  simp only [ha, ringStalkMap_germ, toPullbackStalk_germ] at h
+  -- `rw [germRelations_def]` does not find the sheaf of modules, so it is given explicitly.
+  exact h.trans (germRelations_def (M := (pullback φ).obj G) _ hy).symm
 
 /-- **The pullback of a sheaf of modules of finite type is of finite type**, along any morphism of
 ringed spaces. -/
