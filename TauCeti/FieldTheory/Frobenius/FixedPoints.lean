@@ -13,7 +13,6 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.LinearAlgebra.LinearMap.LocallyFinite
 import Mathlib.FieldTheory.Perfect
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.FieldTheory.PolynomialFixedPoint
 import TauCeti.LinearAlgebra.Basis.Basic
