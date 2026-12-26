@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Group.TypeTags.Basic
 public import Mathlib.Data.PNat.Basic
 public import Mathlib.Data.Rat.Lemmas
+public import TauCeti.GroupTheory.Divisible.Rat
 
 import Mathlib.Data.Int.Cast.Lemmas
 import TauCeti.Data.Rat.NumDenDvd
@@ -174,5 +175,33 @@ theorem ratHomEquivCompatibleRoots_symm_apply (z : compatibleRoots G) :
   (rfl)
 
 end CommGroup
+
+namespace compatibleRoots
+
+/-- In a divisible commutative group any value can be prescribed at any single level
+of a compatible system of roots. -/
+theorem surjective_eval {H : Type*} [CommGroup H] [IsRootableBy H ℕ] (n : ℕ+) :
+    Function.Surjective fun s : compatibleRoots H ↦ s.val n := by
+  intro x
+  obtain ⟨f, hf⟩ := exists_monoidHom_rat_apply_ofAdd_one x
+  refine ⟨ratHomEquivCompatibleRoots H (f ^ (n : ℕ)), ?_⟩
+  simp only [coe_ratHomEquivCompatibleRoots_apply, pow_apply,
+    MonoidHom.apply_inv_natCast_pow f n.ne_zero, hf]
+
+variable {M : Type*} [CommMonoid M]
+
+/-- Refining a denominator by a factor of `m` gives an `m`-th root of the original value. -/
+@[simp]
+theorem val_mul_pow (s : compatibleRoots Mˣ) (m n : ℕ+) :
+    (s.val (m * n) : M) ^ (m : ℕ) = (s.val n : M) := by
+  rw [← Units.val_pow_eq_pow_val, (mem_compatibleRoots.mp s.property) m n]
+
+/-- Each coordinate is a root of the first coordinate. -/
+@[simp]
+theorem val_pow (s : compatibleRoots Mˣ) (n : ℕ+) :
+    (s.val n : M) ^ (n : ℕ) = (s.val 1 : M) := by
+  simpa using val_mul_pow s n 1
+
+end compatibleRoots
 
 end TauCeti
