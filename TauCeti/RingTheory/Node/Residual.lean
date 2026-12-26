@@ -11,6 +11,7 @@ import TauCeti.Algebra.Polynomial.Smooth
 import TauCeti.RingTheory.Flat.Annihilator
 import TauCeti.RingTheory.Flat.Ideal
 import TauCeti.RingTheory.Ideal.Annihilator
+import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.Localization.AtPrime.Quotient
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Localization.Normal
@@ -85,8 +86,8 @@ theorem Smooth.isPrime_map_span_coord (hψ : ψ.Smooth)
   -- The coordinate `i` cuts out of the node the affine line `R[X]`, which is smooth over `R`.
   let L := NodeAlgebra R 0 ⧸ Ideal.span {coord (0 : R) i}
   have : Algebra.Smooth R L := .of_equiv
-    ((Ideal.quotientKerAlgEquivOfSurjective (branchCoord_surjective R i)).symm.trans
-      (Ideal.quotientEquivAlgOfEq R (ker_branchCoord R i)))
+    ((Ideal.quotientKerAlgEquivOfSurjective (branchRestriction_surjective R i)).symm.trans
+      (Ideal.quotientEquivAlgOfEq R (ker_branchRestriction R i)))
   have hI : (Ideal.span {coord (0 : R) i}).map (algebraMap (NodeAlgebra R 0) B) =
       Ideal.span {ψ (coord 0 i)} := by
     rw [Ideal.map_span, Set.image_singleton, algebraMap_toAlgebra]
@@ -101,8 +102,8 @@ theorem Smooth.isPrime_map_span_coord (hψ : ψ.Smooth)
   have hIy : I ≤ y := (Ideal.span_singleton_le_iff_mem _).mpr hi
   let Q := y.map (Ideal.Quotient.mk I)
   have : Q.IsPrime := Ideal.isPrime_map_quotientMk_of_isPrime hIy
-  have : Q.LiesOver y :=
-    ⟨by rw [Ideal.under_def, Ideal.Quotient.algebraMap_eq, Ideal.comap_map_mk hIy]⟩
+  have : y.LiesOver y := ⟨(Ideal.under_self y).symm⟩
+  have : Q.LiesOver y := Ideal.liesOver_map_quotientMk hIy
   have := (hB Q).1
   exact (Ideal.Quotient.isDomain_iff_prime _).mp
     ((Localization.AtPrime.quotientEquiv I y Q).symm.toMulEquiv.isDomain _)
@@ -196,18 +197,15 @@ theorem Etale.exists_etale_map_eq_span_coord {S : Type*} [CommRing S] {φ : S �
     rw [← algebraMap_toAlgebra φ, hJ'.annihilator_map_of_flat, hJ]
   obtain ⟨g, hg, i, H⟩ := ((etale_iff_formallyUnramified_and_smooth _).mp
     hψ).2.exists_notMem_map_eq_span_coord hR hIB hJB (hI'.map φ) (hJ'.map φ) y hIy hJy
-  have hd : Disjoint (Submonoid.powers g : Set B) y := by
-    rwa [Ideal.disjoint_powers_iff_notMem_of_isPrime]
-  obtain ⟨y', hy', hy⟩ : ∃ y' : Ideal (Localization.Away g), y'.IsPrime ∧
-      y'.comap (algebraMap B (Localization.Away g)) = y :=
-    ⟨_, IsLocalization.isPrime_of_isPrime_disjoint _ _ y ‹_› hd,
-      IsLocalization.under_map_of_isPrime_disjoint _ _ ‹_› hd⟩
+  obtain ⟨y', hy⟩ : (⟨y, inferInstance⟩ : PrimeSpectrum B) ∈
+      Set.range (PrimeSpectrum.comap (algebraMap B (Localization.Away g))) :=
+    (PrimeSpectrum.localization_away_comap_range (Localization.Away g) g).ge hg
   have hχ : (algebraMap B (Localization.Away g)).Etale :=
     etale_algebraMap.mpr (Algebra.Etale.of_isLocalizationAway g)
   obtain ⟨h₁, h₂⟩ := H (algebraMap B (Localization.Away g))
     (IsLocalization.Away.algebraMap_isUnit g)
   rw [Ideal.map_map] at h₁ h₂
-  exact ⟨Localization.Away g, inferInstance, algebraMap B _, y', i, hy', hy, hχ.comp hφ,
-    hχ.comp hψ, h₁, h₂⟩
+  exact ⟨Localization.Away g, inferInstance, algebraMap B _, y'.asIdeal, i, y'.isPrime,
+    congrArg PrimeSpectrum.asIdeal hy, hχ.comp hφ, hχ.comp hψ, h₁, h₂⟩
 
 end RingHom

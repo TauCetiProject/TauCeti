@@ -165,10 +165,11 @@ theorem IsStableUnderBaseChange.aeval_quotient_span_coord (hP : IsStableUnderBas
     (hψ : P ψ.toRingHom) (i : Fin 2) :
     P (aeval (Ideal.Quotient.mk (Ideal.span {ψ (coord 0 i)}) (ψ (coord 0 (1 - i)))) :
       R[X] →ₐ[R] B ⧸ Ideal.span {ψ (coord 0 i)}).toRingHom := by
-  refine hP.of_comp_eq hψ (φ := (branchCoord R i : NodeAlgebra R 0 →+* R[X])) ?_ ?_ ?_
-  · simpa only [coe_coe] using branchCoord_surjective R i
-  · rw [ker_branchCoord, Ideal.map_span, Set.image_singleton, AlgHom.toRingHom_eq_coe, coe_coe]
-  · have h := aeval_comp_branchCoord (i := i)
+  refine hP.of_comp_eq hψ (φ := (branchRestriction R i : NodeAlgebra R 0 →+* R[X])) ?_ ?_ ?_
+  · simpa only [coe_coe] using branchRestriction_surjective R i
+  · rw [ker_branchRestriction, Ideal.map_span, Set.image_singleton, AlgHom.toRingHom_eq_coe,
+      coe_coe]
+  · have h := aeval_comp_branchRestriction (i := i)
       (φ := (Ideal.Quotient.mkₐ R (Ideal.span {ψ (coord 0 i)})).comp ψ) (by simp)
     ext x
     simpa only [comp_apply, AlgHom.toRingHom_eq_coe, coe_coe, AlgHom.comp_apply,
