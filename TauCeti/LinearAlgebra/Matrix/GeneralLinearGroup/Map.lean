@@ -27,7 +27,8 @@ all of which a construction transporting a group of matrices along a change of s
 * `Matrix.GeneralLinearGroup.map_eq_unitsMap`: `map f` is `Units.map` of `f.mapMatrix`, the form
   of lemmas stated for semiring homomorphisms.
 * `Matrix.GeneralLinearGroup.piEquiv_apply_eq_map_eval`: a component of a matrix over a product
-  is its image under evaluation.
+  is its image under evaluation; `Matrix.GeneralLinearGroup.map_evalRingHom_piEquiv_symm`: the
+  matrix with prescribed components has them as its images under evaluation.
 * `Matrix.GeneralLinearGroup.piEquiv_mapEquiv_apply_eq_map` and
   `Matrix.GeneralLinearGroup.det_piEquiv_mapEquiv`: after a coefficient ring isomorphism to a
   product, the component and its determinant are obtained by the composite evaluation map.
@@ -140,6 +141,12 @@ theorem piEquiv_apply_eq_map_eval {ι : Type*} (A : ι → Type*) [∀ i, CommRi
     (g : GL n (∀ i, A i)) (i : ι) : piEquiv A g i = map (Pi.evalRingHom A i) g := by
   ext j k
   simp
+
+/-- The image under evaluation at `i` of the invertible matrix over a product of rings with
+components `x` is `x i`. -/
+theorem map_evalRingHom_piEquiv_symm {ι : Type*} (A : ι → Type*) [∀ i, CommRing (A i)]
+    (x : ∀ i, GL n (A i)) (i : ι) : map (Pi.evalRingHom A i) ((piEquiv A).symm x) = x i := by
+  rw [← piEquiv_apply_eq_map_eval, MulEquiv.apply_symm_apply]
 
 /-- Evaluation after transporting along a ring isomorphism to a product is the matrix
 map for the composite coefficient homomorphism. -/
