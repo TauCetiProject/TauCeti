@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.Algebra.Lie.Semisimple.Defs
 public import TauCeti.Algebra.Octonion.Derivation
+import Mathlib.Algebra.Lie.Semisimple.Basic
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -363,8 +364,8 @@ theorem not_isIrreducible_imaginaryLieSubmodule_of_two_eq_zero (h2 : (2 : R) = 0
     ¬ LieModule.IsIrreducible R (derivationLieAlgebra R (Octonion R))
       (imaginaryLieSubmodule R) := by
   intro h
-  have : Nontrivial (imaginaryLieSubmodule R) :=
-    (LieSubmodule.nontrivial_iff R (derivationLieAlgebra R (Octonion R)) _).mp h.toNontrivial
+  have := LieModule.nontrivial_of_isIrreducible R (derivationLieAlgebra R (Octonion R))
+    (imaginaryLieSubmodule R)
   have : Nontrivial R := Module.nontrivial R (imaginaryLieSubmodule R)
   have h1 : (1 : Octonion R) ∈ imaginaryLieSubmodule R :=
     mem_imaginaryLieSubmodule.mpr (by rw [trace_one, h2])
