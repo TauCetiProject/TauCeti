@@ -23,7 +23,7 @@ correctness theorem, and shows what its hypotheses exclude.
   nonmonic polynomial `2X⁴ + 2X²` have no normal decomposition with outer degree `2`.
 * With outer degree `1` it returns the trivial decomposition: it does not test indecomposability.
 * Over `𝔽₂`, the polynomial `X⁴ + X²` has two normal decompositions with outer degree `2`, so the
-  outer degree has to be a unit in the uniqueness theorem.
+  uniqueness theorem needs its hypothesis that the outer degree is not a zero divisor.
 * The digits of `X³` with respect to `X²` are not all constant, and those of `X²` with respect to
   `X - 1` are `1`, `2` and `1`.
 

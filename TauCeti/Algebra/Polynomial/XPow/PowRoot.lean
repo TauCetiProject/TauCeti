@@ -5,22 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
 public import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Algebra.Ring.Identities
-import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Polynomial.RingDivision
 
 /-!
 # Roots of polynomials modulo powers of `X`
 
-Let `r` be a natural number that is a unit in a commutative ring. A polynomial `u` with
-`u(0) = 1` has, for every `n`, exactly one `r`-th root modulo `X ^ n` with constant coefficient `1`.
-Uniqueness holds because in `p ^ r - q ^ r = (∑ pⁱ q^(r - 1 - i)) (p - q)` the constant coefficient
-of the sum is a unit. Existence is effective: Newton iteration computes the root one coefficient
-at a time.
+Let `r` be a natural number and `u` a polynomial over a commutative ring with `u(0) = 1`. If `r` is
+not a zero divisor in the ring, then `u` has, for every `n`, at most one `r`-th root modulo `X ^ n`
+with constant coefficient `1`: in `p ^ r - q ^ r = (∑ pⁱ q^(r - 1 - i)) (p - q)` the constant
+coefficient of the sum is not a zero divisor. If `r` is a unit, there is such a root, and Newton
+iteration computes it one coefficient at a time.
 
 ## Main definitions
 
@@ -48,20 +47,28 @@ namespace Polynomial
 
 variable {R : Type*} [CommRing R] {r : ℕ}
 
-/-- **Uniqueness of `r`-th roots modulo `X ^ n`**, for `r` a unit: two polynomials with the same
-constant coefficient, a unit, have congruent `r`-th powers modulo `X ^ n` exactly when they are
-congruent. -/
-theorem X_pow_dvd_pow_sub_pow_iff (hr : IsUnit (r : R)) {p q : R[X]} (hp : IsUnit (p.coeff 0))
-    (hpq : p.coeff 0 = q.coeff 0) {n : ℕ} : X ^ n ∣ p ^ r - q ^ r ↔ X ^ n ∣ p - q := by
+/-- **Uniqueness of `r`-th roots modulo `X ^ n`**, for `r` not a zero divisor: two polynomials with
+the same constant coefficient, not a zero divisor, have congruent `r`-th powers modulo `X ^ n`
+exactly when they are congruent. -/
+theorem X_pow_dvd_pow_sub_pow_iff (hr : (r : R) ∈ nonZeroDivisors R) {p q : R[X]}
+    (hp : p.coeff 0 ∈ nonZeroDivisors R) (hpq : p.coeff 0 = q.coeff 0) {n : ℕ} :
+    X ^ n ∣ p ^ r - q ^ r ↔ X ^ n ∣ p - q := by
   refine ⟨fun H ↦ ?_, fun H ↦ H.trans (sub_dvd_pow_sub_pow p q r)⟩
   rw [← geom_sum₂_mul] at H
-  have hunit : IsUnit ((∑ i ∈ Finset.range r, p ^ i * q ^ (r - 1 - i)).eval 0) := by
-    simp only [eval_finsetSum, eval_mul, eval_pow, ← coeff_zero_eq_eval_zero, ← hpq,
-      geom_sum₂_self]
-    exact hr.mul (hp.pow _)
-  have hcop : IsCoprime X (∑ i ∈ Finset.range r, p ^ i * q ^ (r - 1 - i)) := by
-    simpa only [map_zero, sub_zero] using (isCoprime_X_sub_C_iff_isUnit_eval _ (a := 0)).2 hunit
-  exact hcop.pow_left.dvd_of_dvd_mul_left H
+  have hS : (∑ i ∈ Finset.range r, p ^ i * q ^ (r - 1 - i)).coeff 0 ∈ nonZeroDivisors R := by
+    simp only [coeff_zero_eq_eval_zero, eval_finsetSum, eval_mul, eval_pow] at hp hpq ⊢
+    rw [← hpq, geom_sum₂_self]
+    exact mul_mem hr (pow_mem hp _)
+  induction n with
+  | zero => simp
+  | succ m ih =>
+    obtain ⟨e, he⟩ := ih ((pow_dvd_pow X m.le_succ).trans H)
+    -- The coefficient of the product at `X ^ m` is the product of the constant coefficients.
+    have h0 := X_pow_dvd_iff.1 H m m.lt_succ_self
+    rw [he, mul_left_comm, coeff_X_pow_mul', ite_eq_left le_rfl, Nat.sub_self, mul_coeff_zero,
+      mul_left_mem_nonZeroDivisors_eq_zero_iff hS] at h0
+    rw [he, pow_succ]
+    exact mul_dvd_mul_left _ (X_dvd_iff.2 h0)
 
 /-- The **Newton approximation of the `r`-th root** of `u`, computed one coefficient at a time from
 the constant polynomial `1`. When `u(0) = 1` and `r` is a unit, it is an `r`-th root of `u` modulo

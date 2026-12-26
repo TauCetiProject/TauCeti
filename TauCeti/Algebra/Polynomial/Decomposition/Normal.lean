@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
 public import Mathlib.Algebra.Polynomial.Reverse
 public import TauCeti.Algebra.Polynomial.AdicDigit
 public import TauCeti.Algebra.Polynomial.Indecomposable
@@ -19,10 +20,10 @@ decomposition of a nonzero polynomial with nonconstant `h` becomes normal after 
 variable between `g` and `h` and division of `f` by its leading coefficient.
 
 Over an arbitrary commutative ring, a normal decomposition of `f` is determined by `r = deg g` as
-soon as `r` is a unit. Indeed, if `s = deg h`, then the reversals satisfy
+soon as `r` is not a zero divisor. Indeed, if `s = deg h`, then the reversals satisfy
 `rev(h) ^ r ≡ rev(f) mod X ^ s`, so `rev(h)` is the unique `r`-th root of `rev(f)` modulo `X ^ s`
 with constant coefficient `1`, and `g` is read off from the digits of `f` with respect to `h`.
-The hypothesis on `r` is needed: over `𝔽₂`,
+Some hypothesis on `r` is needed: over `𝔽₂`,
 `X ^ 2 ∘ (X ^ 2 + X) = (X ^ 2 + X) ∘ X ^ 2`.
 
 Over a domain in which `r` is nonzero, `Polynomial.eq_of_comp_eq_comp_of_monic` gives the
@@ -37,8 +38,9 @@ uniqueness of `h`.
 
 * `Polynomial.exists_isNormalDecomposition`: decompositions over a field can be normalized.
 * `Polynomial.IsNormalDecomposition.dvd_pow_sub_reverse_iff`: the reversal of `h` is the only
-  `r`-th root of the reversal of `f` modulo `X ^ s`.
-* `Polynomial.IsNormalDecomposition.unique`: uniqueness of normal decompositions, for `r` a unit.
+  `r`-th root of the reversal of `f` modulo `X ^ s`, for `r` not a zero divisor.
+* `Polynomial.IsNormalDecomposition.unique`: uniqueness of normal decompositions, for `r`
+  not a zero divisor.
 
 ## References
 
@@ -166,17 +168,18 @@ end Ring
 variable {R : Type*} [CommRing R] {f g h : R[X]} {r : ℕ}
 
 /-- **The reversal congruence**: let `f = g ∘ h` be a normal decomposition whose outer degree `r` is
-a unit, and let `s = deg f / r`. A polynomial `k` of degree less than `s` with `k(0) = 1` satisfies
-`k ^ r ≡ rev(f) mod X ^ s` exactly when it is the reversal of `h`. -/
-theorem dvd_pow_sub_reverse_iff (H : IsNormalDecomposition f r g h) (hr : IsUnit (r : R))
-    {k : R[X]} (hk : k.natDegree < f.natDegree / r) (hk₀ : k.coeff 0 = 1) :
+not a zero divisor, and let `s = deg f / r`. A polynomial `k` of degree less than `s` with
+`k(0) = 1` satisfies `k ^ r ≡ rev(f) mod X ^ s` exactly when it is the reversal of `h`. -/
+theorem dvd_pow_sub_reverse_iff (H : IsNormalDecomposition f r g h)
+    (hr : (r : R) ∈ nonZeroDivisors R) {k : R[X]} (hk : k.natDegree < f.natDegree / r)
+    (hk₀ : k.coeff 0 = 1) :
     X ^ (f.natDegree / r) ∣ k ^ r - f.reverse ↔ k = h.reverse := by
   nontriviality R
-  have hr0 : 0 < r := Nat.pos_of_ne_zero fun h0 ↦ by simp [h0] at hr
+  have hr0 : 0 < r := Nat.pos_of_ne_zero fun h0 ↦ nonZeroDivisors.ne_zero hr (by simp [h0])
   rw [H.natDegree_div_eq hr0] at hk ⊢
   refine ⟨fun hdvd ↦ ?_, fun hkh ↦ hkh ▸ H.X_pow_dvd_reverse_pow_sub_reverse⟩
   have hroot : X ^ h.natDegree ∣ k - h.reverse := by
-    rw [← X_pow_dvd_pow_sub_pow_iff hr (by simp [hk₀])
+    rw [← X_pow_dvd_pow_sub_pow_iff hr (by rw [hk₀]; exact one_mem _)
       (by rw [hk₀, coeff_zero_reverse, H.monic_right.leadingCoeff])]
     simpa using dvd_sub hdvd H.X_pow_dvd_reverse_pow_sub_reverse
   by_contra hne
@@ -191,12 +194,13 @@ theorem adicDigit_eq (H : IsNormalDecomposition f r g h) (i : ℕ) :
   nontriviality R
   exact (H.monic_right.eq_comp_iff_adicDigit_eq H.natDegree_right_pos f g).1 H.eq_comp i
 
-/-- **Uniqueness of normal decompositions**: if `r` is a unit, a polynomial has at most one normal
-decomposition with outer degree `r`. -/
-theorem unique (hr : IsUnit (r : R)) {g' h' : R[X]} (H : IsNormalDecomposition f r g h)
-    (H' : IsNormalDecomposition f r g' h') : g = g' ∧ h = h' := by
+/-- **Uniqueness of normal decompositions**: if `r` is not a zero divisor, a polynomial has at most
+one normal decomposition with outer degree `r`. -/
+theorem unique (hr : (r : R) ∈ nonZeroDivisors R) {g' h' : R[X]}
+    (H : IsNormalDecomposition f r g h) (H' : IsNormalDecomposition f r g' h') :
+    g = g' ∧ h = h' := by
   nontriviality R
-  have hr0 : 0 < r := Nat.pos_of_ne_zero fun h0 ↦ by simp [h0] at hr
+  have hr0 : 0 < r := Nat.pos_of_ne_zero fun h0 ↦ nonZeroDivisors.ne_zero hr (by simp [h0])
   have hs := H.natDegree_div_eq hr0
   have hdeg : h.natDegree = h'.natDegree := hs.symm.trans (H'.natDegree_div_eq hr0)
   have hrev : h.reverse = h'.reverse :=

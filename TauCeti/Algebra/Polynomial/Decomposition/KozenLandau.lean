@@ -93,7 +93,7 @@ private theorem reflect_powRootApprox_reverse_eq [Nontrivial R] (hr : IsUnit (r 
   have hdvd := X_pow_dvd_powRootApprox_pow_sub hr
     (by rw [coeff_zero_reverse, H.monic.leadingCoeff]) (f.natDegree / r - 1)
   rw [Nat.sub_add_cancel hpos] at hdvd
-  rw [(H.dvd_pow_sub_reverse_iff hr
+  rw [(H.dvd_pow_sub_reverse_iff hr.mem_nonZeroDivisors
     ((natDegree_powRootApprox_le _ _ _).trans_lt (Nat.sub_lt hpos one_pos))
     (coeff_zero_powRootApprox _ _ _)).1 hdvd, hs, reverse, reflect_reflect]
 
