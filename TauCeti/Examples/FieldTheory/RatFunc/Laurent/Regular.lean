@@ -17,7 +17,6 @@ regular at `v = ∞` (the valuation ring of `TauCeti.Place.infty K`), and the su
 `v ↦ v⁻¹`.
 
 * `(1 − v²)/(1 − v⁴)` lies in `A₀` and has value `1` at `0`.
-* `v⁻¹` does not lie in `A₀`.
 * The quantum integer `[2] = v + v⁻¹` lies in the image `A` of `ℤ[v, v⁻¹]` in `K(v)`, is fixed by
   `v ↦ v⁻¹`, and lies neither in `A₀` nor in `A_∞`.
 * Its inverse `[2]⁻¹ = v/(1 + v²)` lies in `v A₀ ∩ v⁻¹ A_∞`, which is stated as
@@ -81,12 +80,6 @@ theorem one_sub_X_sq_div_one_sub_X_pow_four_mem_regularSubring_zero :
 theorem regularEval_zero_one_sub_X_sq_div_one_sub_X_pow_four :
     regularEval 0 ⟨_, one_sub_X_sq_div_one_sub_X_pow_four_mem_regularSubring_zero K⟩ = 1 := by
   rw [regularEval_apply, eval_zero_one_sub_X_sq_div_one_sub_X_pow_four]
-
-/-- `v⁻¹` is not regular at `0`. -/
-theorem inv_X_notMem_regularSubring_zero : (RatFunc.X : RatFunc K)⁻¹ ∉ regularSubring 0 := by
-  have h := inv_algebraMap_mem_regularSubring_iff (t := (0 : K)) X_ne_zero
-  rw [RatFunc.algebraMap_X] at h
-  simp [h]
 
 /-- `[2] = v + v⁻¹` is fixed by `v ↦ v⁻¹`. -/
 theorem branchPointAut_swap_zero_two_X_add_inv_X :

@@ -233,6 +233,11 @@ theorem inv_algebraMap_mem_regularSubring_iff {t : K} {h : K[X]} (hh : h ≠ 0) 
   rw [mem_regularSubring_iff, Ne, Ne, ← IsRoot.def, ← IsRoot.def, ← dvd_iff_isRoot,
     ← dvd_iff_isRoot, hassoc.dvd_iff_dvd_right]
 
+variable (K) in
+/-- `T⁻¹` is not regular at `0`. -/
+theorem inv_X_notMem_regularSubring_zero : (RatFunc.X : RatFunc K)⁻¹ ∉ regularSubring (0 : K) := by
+  simp
+
 /-- Evaluation at `t` takes every value: the constant `a` has value `a`. -/
 theorem regularEval_surjective (t : K) : Function.Surjective (regularEval t) := fun a ↦
   ⟨⟨algebraMap K[X] (RatFunc K) (C a), algebraMap_mem_regularSubring t _⟩, by simp⟩
