@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Tangent.Differential
+public import TauCeti.Geometry.Lie.Tangent.Hom
 public import TauCeti.Geometry.Lie.Tangent.LieEquiv
 public import TauCeti.Geometry.Lie.Exponential.Basic
 public import TauCeti.Geometry.Manifold.Algebra.Monoid
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Monoid
-import TauCeti.Geometry.Manifold.VectorField.Related
 import TauCeti.Algebra.Lie.Basic
 
 /-!
@@ -95,26 +94,9 @@ theorem ContMDiffMonoidMorphism.mfderiv_mulInvariantVectorField
     (φ : ContMDiffMonoidMorphism I I' ∞ G G') (g : G)
     (X : GroupLieAlgebra I G) :
     mfderiv I I' φ g (mulInvariantVectorField X g) =
-      mulInvariantVectorField (φ.toMonoidHom.groupLieAlgebraMap I I' X) (φ g) := by
-  simp only [mulInvariantVectorField]
-  have hfun : (φ : G → G') ∘ (fun y : G ↦ g * y) =
-      (fun z : G' ↦ φ g * z) ∘ φ := by
-    funext y
-    simp
-  have h := congrArg (fun L : E →L[ℝ] E' ↦ L X)
-    (mfderiv_congr (I := I) (I' := I') (x := (1 : G)) hfun)
-  have hleft := mfderiv_comp (I := I) (I' := I) (I'' := I') (x := (1 : G))
-    (g := (φ : G → G')) (f := fun y : G ↦ g * y)
-    (φ.contMDiff_toFun.mdifferentiable (by simp)).mdifferentiableAt
-    (mdifferentiableAt_mul_left (a := g))
-  have hright := mfderiv_comp (I := I) (I' := I') (I'' := I') (x := (1 : G))
-    (g := fun z : G' ↦ φ g * z) (f := (φ : G → G'))
-    (mdifferentiableAt_mul_left (a := φ g))
-    (φ.contMDiff_toFun.mdifferentiable (by simp)).mdifferentiableAt
-  rw [hleft, hright] at h
-  rw [mul_one, map_one] at h
-  rw [φ.toMonoidHom.groupLieAlgebraMap_apply I X]
-  exact h
+      mulInvariantVectorField (φ.toMonoidHom.groupLieAlgebraMap I I' X) (φ g) :=
+  φ.toMonoidHom.mfderiv_mulInvariantVectorField_eq_mulInvariantVectorField
+    (φ.contMDiff_toFun.mdifferentiable (by simp)) g X
 
 /-- A smooth homomorphism whose differential at the identity is surjective has surjective
 differential at every point: `dφ_g` carries `X^L g` to `(dφ X)^L (φ g)`, and every tangent vector
@@ -134,18 +116,8 @@ theorem ContMDiffMonoidMorphism.groupLieAlgebraMap_lie
     (φ : ContMDiffMonoidMorphism I I' ∞ G G')
     (X Y : GroupLieAlgebra I G) :
     φ.toMonoidHom.groupLieAlgebraMap I I' ⁅X, Y⁆ =
-      ⁅φ.toMonoidHom.groupLieAlgebraMap I I' X, φ.toMonoidHom.groupLieAlgebraMap I I' Y⁆ := by
-  have h := TauCeti.mfderiv_mlieBracket_of_eventually_related (I := I') (J := I) (n := ∞)
-    (f := ⇑φ) (y := (1 : G)) φ.contMDiff_toFun.contMDiffAt (by simp)
-    (mdifferentiableAt_mulInvariantVectorField X) (mdifferentiableAt_mulInvariantVectorField Y)
-    (mdifferentiableAt_mulInvariantVectorField (φ.toMonoidHom.groupLieAlgebraMap I I' X))
-    (mdifferentiableAt_mulInvariantVectorField (φ.toMonoidHom.groupLieAlgebraMap I I' Y))
-    (Filter.Eventually.of_forall fun g => φ.mfderiv_mulInvariantVectorField g X)
-    (Filter.Eventually.of_forall fun g => φ.mfderiv_mulInvariantVectorField g Y)
-  rw [φ.toMonoidHom.groupLieAlgebraMap_apply I, GroupLieAlgebra.bracket_def X Y,
-    GroupLieAlgebra.bracket_def]
-  rw [map_one] at h
-  exact h
+      ⁅φ.toMonoidHom.groupLieAlgebraMap I I' X, φ.toMonoidHom.groupLieAlgebraMap I I' Y⁆ :=
+  φ.toMonoidHom.groupLieAlgebraMap_lie (φ.contMDiff_toFun.of_le (by simp)) X Y
 
 /-- The differential at the identity of a smooth homomorphism, as a homomorphism of the tangent
 Lie algebras. -/
