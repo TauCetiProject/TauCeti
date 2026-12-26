@@ -61,11 +61,8 @@ private theorem one_add_pow_le {u : ℝ} (hu : 0 ≤ u) {k : ℕ} (hk : (k : ℝ
     linarith [Real.add_one_le_exp (17 / 8 * u)]
   have h₂ : Real.exp (k * (17 / 8 * u)) ≤ Real.exp (1 + 1 / 16) :=
     Real.exp_le_exp.2 (by linarith)
-  have h₃ : Real.exp (1 / 16) * (15 / 16) ≤ 1 := by
-    calc Real.exp (1 / 16) * (15 / 16) ≤ Real.exp (1 / 16) * Real.exp (-(1 / 16)) := by
-          gcongr
-          linarith [Real.add_one_le_exp (-(1 / 16) : ℝ)]
-      _ = 1 := by rw [← Real.exp_add]; simp
+  have h₃ : Real.exp (1 / 16) ≤ 1 / (1 - 1 / 16) :=
+    Real.exp_bound_div_one_sub_of_interval (by norm_num) (by norm_num)
   rw [Real.exp_add] at h₂
   nlinarith [Real.exp_one_lt_d9, Real.exp_pos 1, Real.exp_pos (1 / 16)]
 
@@ -275,21 +272,12 @@ theorem abs_kahanSum_sub_sum_le (h : F.IsRoundToNearest rnd) {xs : List ℝ}
   · rw [kahanSum_def]
     convert this using 3
     norm_num
-  · have hmem : ((xs.take i).foldl (kahanStep rnd) (0, 0)).1 ∈ F.numbers := by
-      rcases List.eq_nil_or_concat (xs.take i) with h0 | ⟨l, a, hl⟩
-      · simp [h0]
-      · rw [hl, List.concat_eq_append, List.foldl_append, List.foldl_cons, List.foldl_nil,
-          kahanStep_fst]
-        exact h.mem_numbers _
-    have hz := hΩ i hi
+  · have hz := hΩ i hi
     simp only [mem_kahanStepArgs_iff, forall_eq_or_imp, forall_eq] at hz
     refine ⟨hz.1, hz.2.1, ?_⟩
-    rw [one_mul, sub_eq_add_neg _ (kahanStep _ _ _).1]
-    refine (h.hasRelativeError_add hmem (F.neg_mem_numbers_iff.2 ?_) ?_).1.abs_sub_le
-    · rw [kahanStep_fst]
-      exact h.mem_numbers _
-    · rw [← sub_eq_add_neg, kahanStep_fst]
-      exact hz.2.2.1
+    rw [one_mul, kahanStep_fst]
+    exact (h.hasRelativeError_sub (kahanSum_def rnd _ ▸ h.kahanSum_mem_numbers _)
+      (h.mem_numbers _) hz.2.2.1).1.abs_sub_le
 
 /-- **Kahan's compensated summation with exact subtractions.** In the situation of
 `abs_kahanSum_sub_sum_le`, if the subtraction `s - t` of every step is exact, the computed sum

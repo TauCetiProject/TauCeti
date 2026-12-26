@@ -42,6 +42,8 @@ For one or two terms in the format the algorithm returns the correctly rounded s
 
 ## Main results
 
+* `TauCeti.FloatingPointFormat.IsRoundToNearest.kahanSum_mem_numbers`: the computed sum is a
+  number of the format.
 * `TauCeti.FloatingPointFormat.kahanStep_add_of_sub_mem_numbers`: an exact subtraction makes the
   step error-free.
 * `TauCeti.FloatingPointFormat.kahanStep_add_of_radix_le_three`: the Fast2Sum regime.
@@ -166,6 +168,15 @@ theorem kahanSum_pair (h : F.IsRoundToNearest rnd) {x₁ x₂ : ℝ} (hx₁ : x�
     (hx₂ : x₂ ∈ F.numbers) : kahanSum rnd [x₁, x₂] = rnd (x₁ + x₂) := by
   rw [h.kahanSum_cons hx₁, List.foldl_cons, List.foldl_nil, kahanStep_fst, add_zero,
     h.eq_of_mem hx₂]
+
+/-- Kahan's sum of a list of reals is a number of the format. -/
+theorem kahanSum_mem_numbers (h : F.IsRoundToNearest rnd) (xs : List ℝ) :
+    kahanSum rnd xs ∈ F.numbers := by
+  induction xs using List.reverseRecOn with
+  | nil => simp
+  | append_singleton xs x _ =>
+    rw [kahanSum_append_singleton, kahanStep_fst]
+    exact h.mem_numbers _
 
 end IsRoundToNearest
 

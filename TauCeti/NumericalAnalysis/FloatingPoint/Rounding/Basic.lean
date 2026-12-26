@@ -35,6 +35,8 @@ onto a nearest point of the finite set `F.numbers`, with an arbitrary tie rule; 
 * `IsRounding.monotone_and_eq`: every rounding function is monotone and fixes the numbers.
 * `exists_isRoundToNearest_of_tie_rule`: rounding to nearest with ties broken down on a prescribed
   set and up elsewhere.
+* `IsRoundToNearest.eq_of_tie_up`, `IsRoundToNearest.eq_of_tie_down`: the value at the midpoint of
+  two adjacent numbers when the tie is broken up or down.
 * `exists_isRounding`: every mode has a rounding function, and the directed ones are unique.
 * `IsRounding.mem_extendedNumbers`: every rounding function takes values in
   `F.extendedNumbers`.
@@ -355,6 +357,26 @@ theorem isLeast_of_ge (h : F.IsRoundToNearest rnd) {x : ℝ} (hx : x ≤ rnd x) 
     exact EReal.coe_le_coe (by linarith)
   · exact absurd hxy (by simp)
   · exact le_top
+
+/-- Rounding to nearest at the midpoint `x` of two adjacent numbers `a ≤ b` returns the larger one
+when the tie at `x` is broken upwards. -/
+theorem eq_of_tie_up (h : F.IsRoundToNearest rnd) {x a b : ℝ} (hb : b ∈ F.numbers) (hab : a ≤ b)
+    (hx : x = (a + b) / 2) (hnear : ∀ t ∈ F.numbers, (b - a) / 2 ≤ |t - x|)
+    (hup : ∀ t ∈ F.numbers, |t - x| ≤ |rnd x - x| → t ≤ rnd x) : rnd x = b := by
+  have hbx : |b - x| = (b - a) / 2 := by rw [hx, abs_of_nonneg] <;> linarith
+  have h₁ := hup b hb (hbx.trans_le (hnear _ (h.mem_numbers x)))
+  have h₂ := (le_abs_self _).trans ((h.abs_sub_le x hb).trans_eq hbx)
+  linarith
+
+/-- Rounding to nearest at the midpoint `x` of two adjacent numbers `a ≤ b` returns the smaller one
+when the tie at `x` is broken downwards. -/
+theorem eq_of_tie_down (h : F.IsRoundToNearest rnd) {x a b : ℝ} (ha : a ∈ F.numbers) (hab : a ≤ b)
+    (hx : x = (a + b) / 2) (hnear : ∀ t ∈ F.numbers, (b - a) / 2 ≤ |t - x|)
+    (hdown : ∀ t ∈ F.numbers, |t - x| ≤ |rnd x - x| → rnd x ≤ t) : rnd x = a := by
+  have hax : |a - x| = (b - a) / 2 := by rw [hx, abs_of_nonpos] <;> linarith
+  have h₁ := hdown a ha (hax.trans_le (hnear _ (h.mem_numbers x)))
+  have h₂ := (neg_abs_le _).trans' (neg_le_neg ((h.abs_sub_le x ha).trans_eq hax))
+  linarith
 
 end IsRoundToNearest
 

@@ -129,28 +129,6 @@ private theorem half_le_abs_sub {t : ℝ} (ht : t ∈ (binaryInt q J hq).numbers
 
 variable {rnd : ℝ → ℝ}
 
-/-- Rounding to nearest at the midpoint of two adjacent numbers returns the larger one when ties
-are broken upwards. -/
-private theorem rnd_eq_of_tie_up {F : FloatingPointFormat} (h : F.IsRoundToNearest rnd)
-    {z a b : ℝ} (hb : b ∈ F.numbers) (hab : a ≤ b) (hz : z = (a + b) / 2)
-    (hnear : ∀ t ∈ F.numbers, (b - a) / 2 ≤ |t - z|)
-    (hup : ∀ t ∈ F.numbers, |t - z| ≤ |rnd z - z| → t ≤ rnd z) : rnd z = b := by
-  have hbz : |b - z| = (b - a) / 2 := by rw [hz, abs_of_nonneg] <;> linarith
-  have h₁ := hup b hb (hbz.trans_le (hnear _ (h.mem_numbers z)))
-  have h₂ := (le_abs_self _).trans ((h.abs_sub_le z hb).trans_eq hbz)
-  linarith
-
-/-- Rounding to nearest at the midpoint of two adjacent numbers returns the smaller one when ties
-are broken downwards. -/
-private theorem rnd_eq_of_tie_down {F : FloatingPointFormat} (h : F.IsRoundToNearest rnd)
-    {z a b : ℝ} (ha : a ∈ F.numbers) (hab : a ≤ b) (hz : z = (a + b) / 2)
-    (hnear : ∀ t ∈ F.numbers, (b - a) / 2 ≤ |t - z|)
-    (hdown : ∀ t ∈ F.numbers, |t - z| ≤ |rnd z - z| → rnd z ≤ t) : rnd z = a := by
-  have haz : |a - z| = (b - a) / 2 := by rw [hz, abs_of_nonpos] <;> linarith
-  have h₁ := hdown a ha (haz.trans_le (hnear _ (h.mem_numbers z)))
-  have h₂ := (neg_abs_le _).trans' (neg_le_neg ((h.abs_sub_le z ha).trans_eq haz))
-  linarith
-
 /-! ### The adversarial data -/
 
 /-- The points at which the adversarial rounding breaks ties downwards: the exact running sums
@@ -187,7 +165,7 @@ private theorem notMem_downTies_of_nonpos {z : ℝ} (hz : z ≤ 0) : z ∉ downT
 private theorem IsAdversarial.rnd_add (h : IsAdversarial (binaryInt q J hq) q rnd) {j : ℕ}
     (hj : 1 ≤ j) (hjJ : j ≤ J) :
     rnd (2 * 2 ^ q * 2 ^ j + 2 ^ j) = 2 * 2 ^ j * (2 ^ q + 1) := by
-  refine rnd_eq_of_tie_up h.nearest (a := 2 * 2 ^ j * 2 ^ q) ?_ ?_ (by ring) (fun t ht ↦ ?_)
+  refine h.nearest.eq_of_tie_up (a := 2 * 2 ^ j * 2 ^ q) ?_ ?_ (by ring) (fun t ht ↦ ?_)
     (h.up _ (notMem_downTies hj))
   · refine mem_binaryInt_iff.2 ⟨2 ^ q + 1, j + 1, ?_, by omega, by push_cast; ring⟩
     have : (2 : ℤ) ≤ 2 ^ q := by simpa using pow_le_pow_right₀ (by norm_num : (1 : ℤ) ≤ 2) hq
@@ -201,7 +179,7 @@ private theorem IsAdversarial.rnd_add (h : IsAdversarial (binaryInt q J hq) q rn
 private theorem IsAdversarial.rnd_neg (h : IsAdversarial (binaryInt q J hq) q rnd) {j : ℕ}
     (hjJ : j ≤ J) : rnd (-(2 * 2 ^ q * 2 ^ j + 2 ^ j)) = -(2 * 2 ^ j * 2 ^ q) := by
   have hj₀ : (0 : ℝ) < 2 ^ j := by positivity
-  refine rnd_eq_of_tie_up h.nearest (a := -(2 * 2 ^ j * (2 ^ q + 1))) ?_ (by linarith) (by ring)
+  refine h.nearest.eq_of_tie_up (a := -(2 * 2 ^ j * (2 ^ q + 1))) ?_ (by linarith) (by ring)
     (fun t ht ↦ ?_) (h.up _ (notMem_downTies_of_nonpos (neg_nonpos.2 (by positivity))))
   · refine (neg_mem_numbers_iff _).2 (mem_binaryInt_iff.2
       ⟨2 ^ q, j + 1, ?_, by omega, by push_cast; ring⟩)
@@ -224,7 +202,7 @@ private theorem IsAdversarial.rnd_down (h : IsAdversarial (binaryInt q J hq) q r
       ((2 ^ (k + 2 + d + 1) - 2 ^ (d + 1) + 1 : ℤ) : ℝ) * 2 ^ (k + 1) := by
     push_cast
     ring
-  refine rnd_eq_of_tie_down h.nearest
+  refine h.nearest.eq_of_tie_down
     (b := 4 * 2 ^ (k + 2 + d) * 2 ^ k - 2 ^ (k + 2 + d) + 4 * 2 ^ k) ?_ (by linarith) (by ring)
     (fun t ht ↦ ?_) (h.down _ ⟨k, hk, rfl⟩)
   · refine mem_binaryInt_iff.2 ⟨_, k + 1, ?_, by omega, hM.symm⟩

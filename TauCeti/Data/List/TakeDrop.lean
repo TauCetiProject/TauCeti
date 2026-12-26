@@ -74,6 +74,22 @@ theorem length_map_take_append_drop (f : α → α) (d : ℕ) (l : List α) :
   simp only [length_append, length_map, length_take, length_drop]
   omega
 
+/-- A relation holds between the entries before each position of `l ++ [a]` and the entry there
+exactly when it does so for `l` and holds between `l` and `a`. -/
+theorem forall_take_getElem_append_singleton_iff {α : Type*} {P : List α → α → Prop} {l : List α}
+    {a : α} :
+    (∀ (i : ℕ) (hi : i < (l ++ [a]).length), P ((l ++ [a]).take i) (l ++ [a])[i]) ↔
+      (∀ (i : ℕ) (hi : i < l.length), P (l.take i) l[i]) ∧ P l a := by
+  refine ⟨fun h ↦ ⟨fun i hi ↦ ?_, ?_⟩, fun ⟨h, ha⟩ i hi ↦ ?_⟩
+  · have := h i (by rw [length_append]; omega)
+    rwa [take_append_of_le_length hi.le, getElem_append_left hi] at this
+  · have := h l.length (by simp)
+    rwa [take_left, getElem_concat_length rfl] at this
+  · rcases (Nat.lt_succ_iff.1 (by simpa using hi)).lt_or_eq with hlt | rfl
+    · rw [take_append_of_le_length hlt.le, getElem_append_left hlt]
+      exact h i hlt
+    · rwa [take_left, getElem_concat_length rfl]
+
 /-- For every function `f` from lists to entries and every length `n` there is a list of length
 `n` in which each entry is the value of `f` at the list of the earlier entries. -/
 theorem exists_length_eq_forall_getElem_eq (f : List α → α) (n : ℕ) :
@@ -82,10 +98,8 @@ theorem exists_length_eq_forall_getElem_eq (f : List α → α) (n : ℕ) :
   | zero => exact ⟨[], rfl, fun i hi => absurd hi (Nat.not_lt_zero _)⟩
   | succ n ih =>
     obtain ⟨p, hp, hf⟩ := ih
-    refine ⟨p ++ [f p], by simp [hp], fun i hi => ?_⟩
-    rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.1 (by simpa using hi)) with hi' | rfl
-    · simpa [take_append_of_le_length (Nat.le_of_lt hi'), getElem_append_left hi'] using hf i hi'
-    · simp
+    exact ⟨p ++ [f p], by simp [hp],
+      (forall_take_getElem_append_singleton_iff (P := fun l x ↦ x = f l)).2 ⟨hf, rfl⟩⟩
 
 /-- A property of the lists of length `L + 1` holds for all lists dominating some bound function
 `N` along their prefixes (each entry at least `N` of the list of the earlier entries) if, for every
@@ -195,21 +209,5 @@ theorem monotone_take_append_singleton_iff {γ : Type*} [Preorder γ] {f : List 
       exact hf (Nat.le_succ n)
     · rwa [hlow _ le_rfl, hhigh _ (Nat.lt_succ_self _), take_length]
     · rw [hhigh _ hn, hhigh _ (Nat.lt_succ_of_lt hn)]
-
-/-- A relation holds between the entries before each position of `l ++ [a]` and the entry there
-exactly when it does so for `l` and holds between `l` and `a`. -/
-theorem forall_take_getElem_append_singleton_iff {α : Type*} {P : List α → α → Prop} {l : List α}
-    {a : α} :
-    (∀ (i : ℕ) (hi : i < (l ++ [a]).length), P ((l ++ [a]).take i) (l ++ [a])[i]) ↔
-      (∀ (i : ℕ) (hi : i < l.length), P (l.take i) l[i]) ∧ P l a := by
-  refine ⟨fun h ↦ ⟨fun i hi ↦ ?_, ?_⟩, fun ⟨h, ha⟩ i hi ↦ ?_⟩
-  · have := h i (by rw [length_append]; omega)
-    rwa [take_append_of_le_length hi.le, getElem_append_left hi] at this
-  · have := h l.length (by simp)
-    rwa [take_left, getElem_concat_length rfl] at this
-  · rcases (Nat.lt_succ_iff.1 (by simpa using hi)).lt_or_eq with hlt | rfl
-    · rw [take_append_of_le_length hlt.le, getElem_append_left hlt]
-      exact h i hlt
-    · rwa [take_left, getElem_concat_length rfl]
 
 end List
