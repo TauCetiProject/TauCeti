@@ -46,6 +46,8 @@ group, see `TauCeti.MultiplicativeTypeCommHopfAlgCat.cocharacterGaloisRepresenta
   invariant exactly when pairing with it is a `Γ`-invariant function on `X(T)`.
 * `TauCeti.MultiplicativeType.rationalCocharacterRepresentation_cocharacterAverage`: averages are
   invariant under `σ`.
+* `TauCeti.MultiplicativeType.cocharacterAverage_eq_zero_of_smul_eq_inv`: averages vanish if `σ`
+  acts on `X(T)` by inversion.
 * `TauCeti.MultiplicativeType.dualTensorHom_cocharacterAverage_apply`: the pairing of the average of
   a cocharacter with a character is an average over the powers of `σ`.
 * `TauCeti.MultiplicativeType.exists_isPeriodicPt_groupLike`: if `X(T)` is finitely generated, some
@@ -259,6 +261,16 @@ theorem cocharacterAverage_of_notMem_periodicPts {σ : L ≃ₐ[k] L} {l : Cocha
     (hl : l ∉ periodicPts (cocharacterAut H σ)) : cocharacterAverage σ l = 0 := by
   rw [cocharacterAut] at hl
   rw [cocharacterAverage, MulEquiv.intDualAverage_of_notMem_periodicPts _ hl]
+
+/-- If `σ` acts on the characters by inversion, the average of every cocharacter is `0`. -/
+theorem cocharacterAverage_eq_zero_of_smul_eq_inv {σ : L ≃ₐ[k] L}
+    (hinv : ∀ χ : CharacterGroup k L H, σ • χ = χ⁻¹) (l : CocharacterGroup k L H) :
+    cocharacterAverage σ l = 0 := by
+  have h := cocharacterAut_eq_neg_of_smul_eq_inv hinv
+  rw [cocharacterAverage_eq two_ne_zero (by
+    rw [IsPeriodicPt, IsFixedPt, iterate_succ_apply, iterate_one, h]
+    simp), Finset.sum_range_succ, Finset.sum_range_one, h]
+  simp
 
 /-- The averages of `λ` and `m + λ - σ m` agree if `m` is periodic under `σ`. -/
 theorem cocharacterAverage_add_sub {σ : L ≃ₐ[k] L} {m : CocharacterGroup k L H}

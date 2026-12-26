@@ -50,6 +50,8 @@ lie in `L`.
   by the value of `χ`.
 * `TauCeti.Comodule.exists_liftEquiv_eq_of_hasEigenvalue_endOfPoint`: over a group-like-spanned
   base change, every eigenvalue of a point is a character value.
+* `TauCeti.Comodule.exists_finite_subcomodule_mem_groupLikeWeightSpace`: every group-like element
+  of `K ⊗[k] H` is a weight vector of a finite-dimensional subcomodule of the regular comodule.
 * `TauCeti.Comodule.exists_hasEigenvalue_endOfPoint_liftEquiv`: every character value is an
   eigenvalue on a finite-dimensional subcomodule of the regular comodule.
 * `TauCeti.Comodule.exists_algebraMap_liftEquiv_eq_of_hasEigenvalue_endOfPoint`: over a
@@ -130,6 +132,39 @@ theorem exists_liftEquiv_eq_of_hasEigenvalue_endOfPoint
 
 end Field
 
+section Regular
+
+variable {k C K : Type*} [Field k] [AddCommGroup C] [Module k C] [Coalgebra k C] [CommRing K]
+  [Algebra k K]
+
+/-- **Characters occur in finite-dimensional representations.** For a group-like element `χ` of
+`K ⊗[k] C` there is a finite-dimensional subcomodule `N` of the regular comodule `C` such that `χ`
+is the image of an element of `K ⊗[k] N`, and this element has weight `χ`. -/
+theorem exists_finite_subcomodule_mem_groupLikeWeightSpace (χ : GroupLike K (K ⊗[k] C)) :
+    ∃ N : Subcomodule k C C, Module.Finite k N ∧
+      letI := baseChange (R := k) (H := C) (M := N) K
+      ∃ x ∈ GroupLike.weightSpace (M := K ⊗[k] N) χ, N.subtype.toLinearMap.baseChange K x = χ := by
+  obtain ⟨N, hN, hχ⟩ := Subcomodule.exists_finite_subcomodule_subset_range (R := k) (C := C)
+    {(χ : K ⊗[k] C)} (Set.finite_singleton _)
+  obtain ⟨x, hx⟩ := hχ rfl
+  refine ⟨N, hN, x, ?_, hx⟩
+  let _ := baseChange (R := k) (H := C) (M := N) K
+  let _ := baseChange (R := k) (H := C) (M := C) K
+  have hι : Function.Injective (N.subtype.baseChange K).toLinearMap := by
+    rw [Hom.baseChange_toLinearMap]
+    exact Module.Flat.lTensor_preserves_injective_linearMap _ <| by
+      rw [Subcomodule.subtype_toLinearMap]
+      exact Subtype.val_injective
+  have hcoact : baseChangeCoact (R := k) (H := C) (M := C) K = Coalgebra.comul := by
+    rw [← baseChange_coact, baseChange_self, instSelf_coact]
+  rw [GroupLike.mem_weightSpace]
+  apply Module.Flat.rTensor_preserves_injective_linearMap (M := K ⊗[k] C) _ hι
+  rw [LinearMap.rTensor_def, Hom.map_coact_apply, baseChange_coact, hcoact,
+    ← Hom.coe_toLinearMap, Hom.baseChange_toLinearMap, TensorProduct.map_tmul, hx,
+    χ.isGroupLikeElem_val.comul_eq_tmul_self, LinearMap.id_apply]
+
+end Regular
+
 section Ring
 
 variable {k H K : Type*} [Field k] [Ring H] [Algebra k H] [Coalgebra k H] [CommRing K]
@@ -142,25 +177,10 @@ an eigenvector. -/
 theorem exists_hasEigenvalue_endOfPoint_liftEquiv (f : H →ₐ[k] K) (χ : GroupLike K (K ⊗[k] H)) :
     ∃ N : Subcomodule k H H, Module.Finite k N ∧
       Module.End.HasEigenvalue (endOfPoint N f) (AlgHom.liftEquiv k K H K f χ) := by
-  obtain ⟨N, hN, hχ⟩ := Subcomodule.exists_finite_subcomodule_subset_range (R := k) (C := H)
-    {(χ : K ⊗[k] H)} (Set.finite_singleton _)
-  obtain ⟨v, hv⟩ := hχ rfl
-  have hι : Function.Injective ((Subcomodule.subtype N).toLinearMap.baseChange K) :=
-    Module.Flat.lTensor_preserves_injective_linearMap _ <| by
-      rw [Subcomodule.subtype_toLinearMap]
-      exact Subtype.val_injective
+  obtain ⟨N, hN, v, hvχ, hv⟩ := exists_finite_subcomodule_mem_groupLikeWeightSpace χ
   refine ⟨N, hN, Module.End.hasEigenvalue_of_hasEigenvector (x := v) ⟨?_, ?_⟩⟩
-  · -- The regular comodule's action sends `χ` to `f(χ) • χ`, and the inclusion of `N`
-    -- intertwines the actions.
-    have hreg : endOfPoint H f χ = AlgHom.liftEquiv k K H K f χ • (χ : K ⊗[k] H) := by
-      refine endOfPoint_eq_smul_of_mem_weightSpace f ?_
-      rw [baseChange_self, GroupLike.mem_weightSpace, instSelf_coact]
-      exact χ.isGroupLikeElem_val.comul_eq_tmul_self
-    rw [Module.End.mem_eigenspace_iff]
-    apply hι
-    have hnat := LinearMap.congr_fun (baseChange_comp_endOfPoint (Subcomodule.subtype N) f) v
-    simp only [LinearMap.comp_apply] at hnat
-    rw [map_smul, hnat, hv, hreg]
+  · rw [Module.End.mem_eigenspace_iff]
+    exact endOfPoint_eq_smul_of_mem_weightSpace f hvχ
   · rintro rfl
     simp only [map_zero] at hv
     exact χ.isGroupLikeElem_val.ne_zero hv.symm

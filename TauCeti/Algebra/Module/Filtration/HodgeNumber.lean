@@ -48,6 +48,7 @@ filtration, that is, if some complement of `U` is comparable with every `Filⁱ`
 
 * `TauCeti.hodgeNumber_eq_mul_finrank_add_sum`: if `Filᵃ = V` and `Filᵇ = 0`, then
   `t_H(V) = a dim V + ∑_{a < i ≤ b} dim Filⁱ`.
+* `TauCeti.hodgeNumber_mono`: the Hodge number is monotone in the filtration.
 * `TauCeti.exists_antitone_hasFiltrationType_iff`: a filtration has a type exactly when it is
   decreasing, exhaustive and separated.
 * `TauCeti.HasFiltrationType.hodgeNumber_eq`: the Hodge number of a filtration of type `w` is the
@@ -57,6 +58,8 @@ filtration, that is, if some complement of `U` is comparable with every `Filⁱ`
 * `TauCeti.HasFiltrationType.eq_of_antitone`: the type listed in decreasing order is unique.
 * `Module.Basis.hasFiltrationType_flag`: the members of the flag of a basis can be indexed so as to
   form a filtration of any given type.
+* `Module.Basis.hasFiltrationType_span`: the basis vectors of weight at least `i`, for given
+  integral weights `w`, span the members of a filtration of type `w`.
 * `TauCeti.hodgeNumber_comap_linearEquiv`, `TauCeti.HasFiltrationType.comap_linearEquiv`: the
   Hodge number and the type are invariant under linear equivalences.
 * `TauCeti.HasFiltrationType.sum_sub_prefixSum_le_hodgeNumber_comap`,
@@ -132,6 +135,18 @@ theorem hodgeNumber_eq_mul_finrank_add_sum (hFil : Antitone Fil) {a b : ℤ} (ha
     · rw [le_bot_iff.1 ((hFil h).trans hb.le),
         le_bot_iff.1 ((hFil (h.trans (Int.le_add_one le_rfl))).trans hb.le), sub_self, mul_zero]
 
+/-- **The Hodge number is monotone.** If every member of `Fil` lies in the corresponding member of
+`Fil'`, then the Hodge number of `Fil` is at most that of `Fil'`. -/
+theorem hodgeNumber_mono {Fil' : ℤ → Submodule K V} (hFil : Antitone Fil) (hFil' : Antitone Fil')
+    (h : ∀ i, Fil i ≤ Fil' i) (ha : ∃ a, Fil a = ⊤) (hb : ∃ b, Fil' b = ⊥) :
+    hodgeNumber Fil ≤ hodgeNumber Fil' := by
+  obtain ⟨a, ha⟩ := ha
+  obtain ⟨b, hb⟩ := hb
+  rw [hodgeNumber_eq_mul_finrank_add_sum hFil ha (le_bot_iff.1 ((h b).trans hb.le)),
+    hodgeNumber_eq_mul_finrank_add_sum hFil' (top_le_iff.1 (ha.ge.trans (h a))) hb]
+  gcongr with i
+  exact Submodule.finrank_mono (h i)
+
 end
 
 /-- The decreasing filtration `Fil` is of **type** `w`, for a family `w` of integers indexed by a
@@ -155,6 +170,17 @@ theorem _root_.Module.Basis.hasFiltrationType_flag {n : ℕ} (b : Basis (Fin n) 
     card_le_card fun j ↦ by simpa using h.trans
   finrank_eq_card := finrank_eq_card_basis b
   finrank_eq i := by simp [b.finrank_flag]
+
+/-- **The filtration by the weights of a basis.** If the vectors of a basis are given integral
+weights `w`, the spans of the basis vectors of weight at least `i` form a filtration of type `w`. -/
+theorem _root_.Module.Basis.hasFiltrationType_span {ι : Type*} [Fintype ι] (b : Basis ι K V)
+    (w : ι → ℤ) : HasFiltrationType (fun i ↦ Submodule.span K (b '' {j | i ≤ w j})) w where
+  antitone _ _ h := Submodule.span_mono (Set.image_mono fun _ ↦ h.trans)
+  finrank_eq_card := finrank_eq_card_basis b
+  finrank_eq i := by
+    rw [Set.image_eq_range]
+    exact (finrank_span_eq_card (b.linearIndependent.comp _ Subtype.val_injective)).trans
+      (Fintype.card_subtype _)
 
 namespace HasFiltrationType
 

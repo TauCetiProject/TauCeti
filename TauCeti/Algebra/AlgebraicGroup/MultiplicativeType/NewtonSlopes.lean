@@ -44,6 +44,8 @@ that the diagonal entries are powers of `π`.
   basis of weight vectors.
 * `TauCeti.MultiplicativeType.IsSlopeCocharacter.exists_hasNewtonSlopes`: the pairings of a slope
   cocharacter with the weights of `V` are the Newton slopes of `Φ_b`.
+* `TauCeti.MultiplicativeType.iterate_endOfPoint_semilinearMap_mem_groupLikeWeightSpace`: the
+  iterate `Φ_b ^ m` maps the weight space of `χ` into that of `σᵐ χ`.
 * `TauCeti.MultiplicativeType.exists_iterate_endOfPoint_semilinearMap_eq_smul`: the iterates of
   `Φ_b` on weight vectors.
 * `TauCeti.MultiplicativeType.isSlopeCocharacter_newtonCocharacter`: the Newton cocharacter of the
@@ -64,6 +66,31 @@ open MonoidHom (commutatorMap)
 open scoped TensorProduct
 
 namespace TauCeti.MultiplicativeType
+
+section Weight
+
+variable {k L H V : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [CommSemiring H]
+  [Bialgebra k H] [AddCommMonoid V] [Module k V] [Comodule k H V]
+
+/-- The iterate `Φ ^ m` of the `σ`-semilinear endomorphism `Φ = b ∘ (σ ⊗ id)` maps the weight space
+of `χ` into the weight space of `σᵐ χ`. -/
+theorem iterate_endOfPoint_semilinearMap_mem_groupLikeWeightSpace (σ : L ≃ₐ[k] L)
+    (b : WithConv (H →ₐ[k] L)) {χ : GroupLike L (L ⊗[k] H)} {w : L ⊗[k] V}
+    (hw : letI := Comodule.baseChange (R := k) (H := H) (M := V) L
+      w ∈ GroupLike.weightSpace (M := L ⊗[k] V) χ) (m : ℕ) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := V) L
+    (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ)^[m] w ∈
+      GroupLike.weightSpace (M := L ⊗[k] V) (σ ^ m • χ) := by
+  let _ := Comodule.baseChange (R := k) (H := H) (M := V) L
+  induction m with
+  | zero => simpa using hw
+  | succ m ih =>
+    have h := Comodule.smul_mem_groupLikeWeightSpace σ ih
+    rw [iterate_succ_apply', LinearMap.comp_apply, ScalarAut.semilinearMap_apply,
+      Comodule.endOfPoint_eq_smul_of_mem_weightSpace _ h, pow_succ', mul_smul]
+    exact Submodule.smul_mem _ _ h
+
+end Weight
 
 section Iterate
 

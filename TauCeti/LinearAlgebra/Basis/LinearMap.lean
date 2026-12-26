@@ -25,8 +25,11 @@ the elementary maps between them.
 
 * `LinearMap.exists_forall_apply_apply_eq`: if `Φ` maps a basis to a basis, there is a
   `σ`-semilinear `H` with `H f (Φ x) = Ψ (f x)`.
+* `LinearMap.repr_apply_of_forall_eq`: if `Φ` maps a basis to a basis, it acts on coordinates by
+  `σ`.
 * `LinearMap.exists_basis_apply_eq_of_iterate_eq_smul`: if a positive iterate of `Φ` acts on a
-  basis by nonzero scalars, then `Φ` maps this basis to a basis.
+  basis by nonzero scalars, then `Φ` maps this basis to a basis;
+  `LinearMap.exists_basis_iterate_apply_eq_of_iterate_eq_smul`: so do all iterates of `Φ`.
 * `LinearMap.iterate_basis_linearMap`: the action of the iterates of `H` on elementary maps.
 -/
 
@@ -55,6 +58,14 @@ theorem exists_forall_apply_apply_eq (Φ : V →ₛₗ[σ] V) (Ψ : W →ₛₗ[
   have h : (H f).comp Φ = Ψ.comp f := e.ext fun i ↦ by
     simp [he, H, Basis.constr_basis]
   exact LinearMap.congr_fun h x
+
+/-- If a `σ`-semilinear map `Φ` carries a basis `e` to a basis `e'`, the coordinates of `Φ x` in
+`e'` are the images under `σ` of the coordinates of `x` in `e`. -/
+theorem repr_apply_of_forall_eq {Φ : V →ₛₗ[σ] V} {e e' : Basis ι R V} (he : ∀ i, e' i = Φ (e i))
+    (x : V) (i : ι) : e'.repr (Φ x) i = σ (e.repr x i) := by
+  have h : (e'.coord i).comp Φ = σ.toSemilinearMap.comp (e.coord i) := e.ext fun j ↦ by
+    classical simp [← he, Finsupp.single_apply, apply_ite σ]
+  simpa using LinearMap.congr_fun h x
 
 end CommSemiring
 
@@ -88,6 +99,19 @@ theorem exists_basis_apply_eq_of_iterate_eq_smul {Φ : V →ₛₗ[σ] V} (e : B
     rw [SetLike.mem_coe, ← Submodule.smul_mem_iff _ (hc i), ← he, iterate_succ_apply']
     exact hΦ trivial
   exact ⟨.mk hli hspan, fun i ↦ by simp⟩
+
+/-- If a positive iterate of a `σ`-semilinear map `Φ` acts on a basis `e` by nonzero scalars, then
+the vectors `Φ ^ m (e i)` form a basis, for every `m`. -/
+theorem exists_basis_iterate_apply_eq_of_iterate_eq_smul {Φ : V →ₛₗ[σ] V} (e : Basis ι L V) {n : ℕ}
+    (hn : n ≠ 0) {c : ι → L} (hc : ∀ i, c i ≠ 0) (he : ∀ i, Φ^[n] (e i) = c i • e i) (m : ℕ) :
+    ∃ e' : Basis ι L V, ∀ i, e' i = Φ^[m] (e i) := by
+  induction m generalizing e c with
+  | zero => exact ⟨e, fun _ ↦ rfl⟩
+  | succ m ih =>
+    obtain ⟨e₁, he₁⟩ := exists_basis_apply_eq_of_iterate_eq_smul e hn hc he
+    obtain ⟨e', he'⟩ := ih e₁ (fun i ↦ (map_ne_zero σ).2 (hc i)) fun i ↦ by
+      rw [he₁, ← iterate_succ_apply, iterate_succ_apply', he, map_smulₛₗ]
+    exact ⟨e', fun i ↦ by rw [he', he₁, iterate_succ_apply]⟩
 
 end DivisionRing
 

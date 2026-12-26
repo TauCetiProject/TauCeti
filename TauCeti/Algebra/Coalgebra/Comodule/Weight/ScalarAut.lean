@@ -22,8 +22,14 @@ elements, so that `L ⊗[k] M` is the direct sum of its weight spaces. If `σ` f
 element, then the weight components of the vectors `1 ⊗ m` are fixed by `σ`. So the weight vectors
 which are fixed by `σ` span `L ⊗[k] M`, and they contain a basis if `L` is a field.
 
+For an extension `K` of `L`, the map `L ⊗[k] M → K ⊗[k] M` carries weight vectors to weight vectors
+in the same way.
+
 ## Main results
 
+* `TauCeti.Comodule.baseChangeCoact_rTensor`, `TauCeti.Comodule.rTensor_mem_groupLikeWeightSpace`:
+  the base-changed coaction and the weight spaces are compatible with an extension of scalars from
+  `L` to `K`.
 * `TauCeti.Comodule.baseChangeCoact_smul`: the base-changed coaction is equivariant.
 * `TauCeti.Comodule.smul_mem_groupLikeWeightSpace`: `σ` maps the weight space of `χ` into that of
   `σ • χ`.
@@ -43,6 +49,44 @@ section CommSemiring
 
 variable {k L C M : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [AddCommMonoid C]
   [Module k C] [Coalgebra k C] [AddCommMonoid M] [Module k M] [Comodule k C M]
+
+section Tower
+
+variable {K : Type*} [CommSemiring K] [Algebra k K] [Algebra L K] [IsScalarTower k L K]
+
+/-- The base-changed coaction is compatible with a further extension of scalars `L → K`. -/
+theorem baseChangeCoact_rTensor (x : L ⊗[k] M) :
+    baseChangeCoact (R := k) (H := C) K ((IsScalarTower.toAlgHom k L K).toLinearMap.rTensor M x) =
+      TensorProduct.map
+        ((LinearMap.id : M →ₗ[k] M).baseChangeₛₗ (τ := algebraMap L K)
+          fun r ↦ (IsScalarTower.algebraMap_apply k L K r).symm)
+        ((LinearMap.id : C →ₗ[k] C).baseChangeₛₗ (τ := algebraMap L K)
+          fun r ↦ (IsScalarTower.algebraMap_apply k L K r).symm)
+        (baseChangeCoact (R := k) (H := C) L x) := by
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a m =>
+    rw [LinearMap.rTensor_tmul, baseChangeCoact_tmul, baseChangeCoact_tmul]
+    induction coact (R := k) (C := C) m with
+    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+    | tmul m c => simp
+
+/-- Extending the scalars of a weight vector from `L` to `K` gives a weight vector, of weight the
+extension of the group-like element. -/
+theorem rTensor_mem_groupLikeWeightSpace {χ : GroupLike L (L ⊗[k] C)} {ψ : GroupLike K (K ⊗[k] C)}
+    (hψ : ψ.val = (IsScalarTower.toAlgHom k L K).toLinearMap.rTensor C χ.val) {x : L ⊗[k] M}
+    (hx : letI := baseChange (R := k) (H := C) (M := M) L
+      x ∈ GroupLike.weightSpace (M := L ⊗[k] M) χ) :
+    letI := baseChange (R := k) (H := C) (M := M) K
+    (IsScalarTower.toAlgHom k L K).toLinearMap.rTensor M x ∈
+      GroupLike.weightSpace (M := K ⊗[k] M) ψ := by
+  let _ := baseChange (R := k) (H := C) (M := M) L
+  let _ := baseChange (R := k) (H := C) (M := M) K
+  rw [GroupLike.mem_weightSpace, baseChange_coact] at hx ⊢
+  rw [baseChangeCoact_rTensor, hx, TensorProduct.map_tmul, hψ]
+  congr 1 <;> exact congrFun (LinearMap.coe_baseChangeₛₗ_id (IsScalarTower.toAlgHom k L K)) _
+
+end Tower
 
 /-- The base-changed coaction is equivariant for the scalar action of an automorphism of `L`. -/
 theorem baseChangeCoact_smul (σ : L ≃ₐ[k] L) (x : L ⊗[k] M) :
