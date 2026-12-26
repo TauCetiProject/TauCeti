@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import Mathlib.RingTheory.Nilpotent.Lemmas
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.End.Nilpotent.Basic
 
 /-!
@@ -58,7 +59,7 @@ theorem Representation.isIndecomposableModule_asModule_of_isNilpotent_sub_smul_o
   by_contra! h
   have hproper {U : Submodule k[G] ρ.asModule} (hu : U ≠ ⊤) : (e U).toSubmodule ≠ ⊤ := by
     rw [Ne, ← Subrepresentation.toSubmodule_top (ρ := ρ), Subrepresentation.toSubmodule_inj,
-      ← e.map_top, e.injective.eq_iff]
+      map_eq_top_iff e]
     exact hu
   have hp := hker (e P) (hproper (hpq.disjoint.symm.ne_top_of_ne_bot h.2))
   have hq := hker (e Q) (hproper (hpq.disjoint.ne_top_of_ne_bot h.1))
@@ -78,17 +79,16 @@ theorem eq_top_or_eq_top_of_sup_eq_top_of_isIndecomposableModule_asModule [Finit
   have hlt (U : Subrepresentation ρ) (hu : U ≠ ⊤) :
       finrank k U.toSubmodule < finrank k V :=
     Submodule.finrank_lt fun he ↦ hu (toSubmodule_inj.mp (he.trans toSubmodule_top.symm))
-  have hdis : Disjoint S T := by
-    rw [← disjoint_toSubmodule, disjoint_iff, ← Submodule.finrank_eq_zero]
-    have hr := Submodule.finrank_sup_add_finrank_inf_eq S.toSubmodule T.toSubmodule
-    rw [← toSubmodule_sup, hs, toSubmodule_top, finrank_top] at hr
+  have hc : IsCompl S T := by
+    refine isCompl_toSubmodule.mp (Submodule.isCompl_of_codisjoint_of_finrank_le ?_ ?_)
+    · rw [codisjoint_iff, ← toSubmodule_sup, hs, toSubmodule_top]
     have := hlt S h.1
     have := hlt T h.2
+    have := S.toSubmodule.finrank_quotient_add_finrank
     omega
-  have hc : IsCompl S T := ⟨hdis, codisjoint_iff.mpr hs⟩
   let e := subrepresentationSubmoduleOrderIso (ρ := ρ)
   have hb := hind.eq_bot_or_eq_bot (e.isCompl_iff.mp hc)
-  rw [← e.map_bot, e.injective.eq_iff, e.injective.eq_iff] at hb
+  simp only [map_eq_bot_iff e] at hb
   rcases hb with rfl | rfl
   · exact h.2 (eq_top_of_bot_isCompl hc)
   · exact h.1 (eq_top_of_isCompl_bot hc)

@@ -56,8 +56,8 @@ theorem surjective_comp_inl_or_surjective_comp_inr_of_isIndecomposableModule_asM
     Surjective (q.comp (inl R ρ σ)) ∨ Surjective (q.comp (inr R ρ σ)) := by
   let f := q.comp (inl R ρ σ)
   let g := q.comp (inr R ρ σ)
-  have hsum : f.toLinearMap.coprod g.toLinearMap = q.toLinearMap := by
-    ext <;> simp [f, g]
+  have hsum : f.toLinearMap.coprod g.toLinearMap = q.toLinearMap :=
+    LinearMap.coprod_comp_inl_inr q.toLinearMap
   have htop : (f.baseChange κ).range ⊔ (g.baseChange κ).range = ⊤ := by
     rw [← Subrepresentation.toSubmodule_inj, Subrepresentation.toSubmodule_sup,
       Subrepresentation.toSubmodule_top]
