@@ -23,7 +23,8 @@ The left action on a tensor product `X ⊗ Y` is the action on `X` whiskered by 
 action is the action on `Y` whiskered by `X`. A scalar `r` acts nilpotently on `X` through the
 right action exactly when `X ◁ rⁿ = 0` for some `n`.
 A monoidal functor induces a homomorphism of the monoids of endomorphisms of the units
-(`CategoryTheory.Functor.mapEndTensorUnit`). If the functor is additive, this is a ring homomorphism between the central rings, and if it is also
+(`CategoryTheory.Functor.mapEndTensorUnit`). If the
+functor is additive, this is a ring homomorphism between the central rings, and if it is also
 `R`-linear, a homomorphism of `R`-algebras.
 The construction extends `TauCeti.WeakSymmetricTensorStructure.unitEndAction`, which gives
 a left monoid action, to additive left and right actions in monoidal categories.

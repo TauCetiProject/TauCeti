@@ -235,8 +235,8 @@ noncomputable def imageFunctorCompIso :
   NatIso.ofComponents (fun X => q.isIdentityOn.isoMk (imageObjIso hp hq (hG X))) (by
     intro X Y f
     refine ObjectProperty.hom_ext _ ?_
-    simp only [ObjectProperty.FullSubcategory.comp_hom, Functor.comp_map, ObjectProperty.lift_map_hom,
-      ObjectProperty.isoMk_hom_hom, ObjectProperty.homMk_hom, ObjectProperty.ι_map]
+    simp only [ObjectProperty.FullSubcategory.comp_hom, Functor.comp_map, ObjectProperty.lift_map,
+      ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom, ObjectProperty.ι_map]
     rw [← cancel_mono (G.map (imageι hp Y))]
     simp only [Category.assoc, imageObjIso_hom_map_imageι, imageFunctor_map_hom_imageι,
       ← G.map_comp]
