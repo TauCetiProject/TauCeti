@@ -22,10 +22,11 @@ identities of arities one to three are the curvature equation `d_M (d_M x) = x w
 Leibniz rule and the associativity of the action. In arity two the curvature insertions have outer
 arity three and vanish, and every identity of arity at least four vanishes term by term.
 
-Conversely, a curved right `A∞` module structure over `𝒜` whose binary operation is the action
-and whose ternary operation vanishes makes its unary operation a curved differential graded
-right module (`TauCeti.CurvedAInfinityRightModule.isCurvedDGRightModule`): this is the
-differential graded truncation. If all its higher operations vanish, it is the curved right
+Conversely, fix a grading `ℳ` of `M`. A curved right `A∞` module structure over `𝒜` with grading
+`ℳ`, whose binary operation is the action and whose ternary operation vanishes, makes its unary
+operation a curved differential graded right module
+(`TauCeti.CurvedAInfinityRightModule.isCurvedDGRightModule`): this is the differential graded
+truncation. If all its higher operations vanish, it is the curved right
 `A∞` module of that curved differential graded right module
 (`TauCeti.CurvedAInfinityRightModule.eq_toCurvedAInfinityRightModule`).
 
@@ -47,12 +48,13 @@ of arity one, `d_M (d_M x) = m₂^M(x, m₀)`, is the equation `d_M (d_M x) = x 
 * `TauCeti.CurvedAInfinityRightModule.isCurvedDGRightModule`: the differential graded truncation
   of a curved right `A∞` module.
 * `TauCeti.CurvedAInfinityRightModule.eq_toCurvedAInfinityRightModule`: a curved right `A∞`
-  module with the action as binary operation and no higher operations is the curved right `A∞`
-  module of its truncation.
+  module with grading `ℳ`, the action as binary operation and no higher operations is the curved
+  right `A∞` module of its truncation.
 
 ## References
 
-* L. Positselski, *Differential graded Koszul duality: an introductory survey*, Section 6.2.
+* L. Positselski, *Differential graded Koszul duality: an introductory survey*, Section 6.2, for
+  curved DG modules. His curvature is the negative of the right-module curvature used here.
 * K. Fukaya, Y.-G. Oh, H. Ohta and K. Ono, *Lagrangian intersection Floer theory: anomaly and
   obstruction, Part I*, AMS/IP Studies in Advanced Mathematics 46.1, 2009, Chapter 3.
 -/
@@ -132,7 +134,8 @@ private theorem stasheffSum_dgRightModuleOperation {h : IsCurvedDGAlgebra 𝒜 d
         -dgRightModuleOperation dM 2 x ![a 0 * a 1] = 0 := by
       rw [dgRightModuleOperation_two_apply, dgRightModuleOperation_two_apply,
         dgRightModuleOperation_two_apply, op_mul, mul_smul, add_neg_cancel]
-    rw [CurvedAInfinityRightModule.stasheffSum_def]
+    rw [CurvedAInfinityRightModule.stasheffSum_def, AInfinityRightModule.stasheffSum_def,
+      AInfinity.curvatureInsertionSum_def]
     simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
       Nat.reduceSub, Nat.reduceAdd, show Finset.Icc 1 2 = {1, 2} from rfl,
       Finset.sum_insert (show 1 ∉ ({2} : Finset ℕ) by decide), Finset.sum_singleton,
@@ -142,7 +145,7 @@ private theorem stasheffSum_dgRightModuleOperation {h : IsCurvedDGAlgebra 𝒜 d
       negOnePowCast_even even_two, negOnePowCast_one,
       dgRightModuleOperation_of_three_le (n := 3) le_rfl] using key
   | n + 3 =>
-    exact CurvedAInfinityRightModule.stasheffSum_eq_zero_of_three_le _
+    exact CurvedAInfinityRightModule.stasheffSum_eq_zero_of_m_eq_zero_of_three_le _
       (fun _ ↦ dgRightModuleOperation_of_three_le)
       (fun _ ↦ h.toCurvedAInfinityAlgebra_m_of_three_le) x e deg a (by omega)
 
@@ -191,12 +194,14 @@ theorem toCurvedAInfinityRightModule_grading :
 
 /-- The unary operation of the curved right `A∞` module of a curved differential graded right
 module is its differential. -/
+@[simp]
 theorem toCurvedAInfinityRightModule_m_one_apply (x : M) (b : Fin 0 → A) :
     hM.toCurvedAInfinityRightModule.m 1 x b = dM x :=
   (rfl)
 
 /-- The binary operation of the curved right `A∞` module of a curved differential graded right
 module is the action. -/
+@[simp]
 theorem toCurvedAInfinityRightModule_m_two_apply (x : M) (b : Fin 1 → A) :
     hM.toCurvedAInfinityRightModule.m 2 x b = op (b 0) • x :=
   (rfl)
@@ -206,6 +211,12 @@ differential graded right module vanish. -/
 theorem toCurvedAInfinityRightModule_m_of_three_le {n : ℕ} (hn : 3 ≤ n) :
     hM.toCurvedAInfinityRightModule.m n = 0 :=
   dgRightModuleOperation_of_three_le hn
+
+/-- The simp-normal form of `toCurvedAInfinityRightModule_m_of_three_le`. -/
+@[simp]
+theorem toCurvedAInfinityRightModule_m_add_three (n : ℕ) :
+    hM.toCurvedAInfinityRightModule.m (n + 3) = 0 :=
+  hM.toCurvedAInfinityRightModule_m_of_three_le (by omega)
 
 /-- The differential of the curved right `A∞` module of a curved differential graded right module
 is its differential. -/
@@ -224,9 +235,10 @@ namespace CurvedAInfinityRightModule
 
 variable {h : IsCurvedDGAlgebra 𝒜 d w}
 
-/-- **The differential graded truncation.** If the binary operation of a curved right `A∞` module
-structure over the curved `A∞` algebra of `(A, d, w)` is the action and its ternary operation
-vanishes, its unary operation is a curved differential graded right module over `(A, d, w)`. -/
+/-- **The differential graded truncation.** If the grading of a curved right `A∞` module
+structure over the curved `A∞` algebra of `(A, d, w)` is `ℳ`, its binary operation is the action
+and its ternary operation vanishes, then its unary operation is a curved differential graded right
+module over `(A, d, w)`, for the grading `ℳ`. -/
 theorem isCurvedDGRightModule (MM : CurvedAInfinityRightModule h.toCurvedAInfinityAlgebra M)
     (hG : MM.grading = InternalGrading.ofDecomposition ℳ)
     (hm₂ : ∀ x b, MM.m 2 x ![b] = op b • x) (hm₃ : MM.m 3 = 0) :
@@ -248,9 +260,9 @@ theorem isCurvedDGRightModule (MM : CurvedAInfinityRightModule h.toCurvedAInfini
   sq_eq x := by
     rw [differential_differential, hm₂, IsCurvedDGAlgebra.curvature_toCurvedAInfinityAlgebra]
 
-/-- A curved right `A∞` module structure over the curved `A∞` algebra of `(A, d, w)` whose binary
-operation is the action and whose higher operations vanish is the curved right `A∞` module of the
-curved differential graded right module given by its unary operation. -/
+/-- A curved right `A∞` module structure over the curved `A∞` algebra of `(A, d, w)` whose grading
+is `ℳ`, whose binary operation is the action and whose higher operations vanish is the curved right
+`A∞` module of the curved differential graded right module given by its unary operation. -/
 theorem eq_toCurvedAInfinityRightModule
     (MM : CurvedAInfinityRightModule h.toCurvedAInfinityAlgebra M)
     (hG : MM.grading = InternalGrading.ofDecomposition ℳ)
@@ -273,7 +285,7 @@ theorem eq_toCurvedAInfinityRightModule
     fin_cases i
     rfl
   | n + 3 =>
-    rw [IsCurvedDGRightModule.toCurvedAInfinityRightModule_m_of_three_le _ (by omega)]
+    rw [IsCurvedDGRightModule.toCurvedAInfinityRightModule_m_add_three]
     exact hm (n + 3) (by omega)
 
 end CurvedAInfinityRightModule
