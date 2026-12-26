@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.RelIso.Set
 public import TauCeti.Order.Hom.Set
 public import TauCeti.Order.Partition.Balanced
 
@@ -16,6 +17,7 @@ of equal size: the `j`-th slice of a part `B` is the set `{x | (j, x) ∈ B}`, f
 each `j` the `j`-th slices of the parts form a partition of `α`. The `r`-partitions are ordered by
 refinement. They have a greatest element, and the partitions coarser than an `r`-partition are
 `r`-partitions, so the `r`-partitions above `π` are all the partitions of `Fin r × α` above `π`.
+The `1`-partitions of `α` are the same as its partitions.
 
 As `n` varies, the `r`-partitions of `Fin n` for a fixed `r ≥ 1` are one of the basic examples of an
 exponential structure in the sense of Stanley. The irreducible components of a square matrix of
@@ -27,6 +29,7 @@ natural numbers, all of whose row and column sums equal the same positive number
 * `TauCeti.RPartition`: the `r`-partitions of `α`, with a greatest element.
 * `TauCeti.RPartition.iciOrderIso`: the `r`-partitions above `π` are all the partitions above `π`.
 * `TauCeti.RPartition.slicePartition`: the `j`-th slice partition of `α`.
+* `TauCeti.RPartition.oneOrderIso`: the `1`-partitions of `α` are the partitions of `α`.
 
 ## References
 
@@ -129,6 +132,31 @@ theorem slicePartition_mono {π σ : RPartition r α} (h : π ≤ σ) (j : Fin r
 @[simp]
 theorem slicePartition_top (j : Fin r) : (⊤ : RPartition r α).slicePartition j = ⊤ := by
   rw [slicePartition, coe_top, Finpartition.prodSlice_top, Finpartition.copy_top]
+
+/-- The `1`-partitions of `α` are the partitions of `α`: taking the only slice partition is an
+isomorphism for the refinement order. -/
+def oneOrderIso : RPartition 1 α ≃o Finpartition (univ : Finset α) :=
+  (RelIso.subrelUnivIso Finpartition.IsBalanced.of_subsingleton).trans
+    (Finpartition.prodSliceOrderIso 0 (prodSlice_univ 0))
+
+/-- The isomorphism `TauCeti.RPartition.oneOrderIso` takes the only slice partition. -/
+@[simp]
+theorem oneOrderIso_apply (π : RPartition 1 α) : oneOrderIso π = π.slicePartition 0 :=
+  Finpartition.prodSliceOrderIso_apply 0 (prodSlice_univ 0) π.val
+
+/-- The `1`-partition corresponding to `P` is the partition of `Fin 1 × α` with slice partition `P`.
+Its parts are described by `Finpartition.parts_prodSliceOrderIso_symm`. -/
+@[simp]
+theorem coe_oneOrderIso_symm_apply (P : Finpartition (univ : Finset α)) :
+    ((oneOrderIso.symm P : RPartition 1 α) : Finpartition (univ : Finset (Fin 1 × α))) =
+      (Finpartition.prodSliceOrderIso 0 (prodSlice_univ 0)).symm P :=
+  (rfl)
+
+/-- The only slice partition of the `1`-partition corresponding to `P` is `P`. -/
+@[simp]
+theorem slicePartition_oneOrderIso_symm (P : Finpartition (univ : Finset α)) (j : Fin 1) :
+    (oneOrderIso.symm P).slicePartition j = P := by
+  rw [Subsingleton.elim j 0, ← oneOrderIso_apply, OrderIso.apply_symm_apply]
 
 end RPartition
 
