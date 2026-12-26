@@ -545,8 +545,8 @@ theorem burau_mulVec_of_forall {t : Rˣ} {v : Fin n → R}
     (burau n t b : Matrix (Fin n) (Fin n) R) *ᵥ v = v := by
   refine Matrix.replicateCol_injective (ι := Fin 1) ?_
   rw [Matrix.replicateCol_mulVec, burau_mul_of_forall (ρ := 1) (fun i ↦ by
-    rw [← Matrix.replicateCol_mulVec, h i, one_apply, Units.val_one,
-      Matrix.mul_one]) b, one_apply, Units.val_one, Matrix.mul_one]
+    rw [← Matrix.replicateCol_mulVec, h i, _root_.one_apply, Units.val_one,
+      Matrix.mul_one]) b, _root_.one_apply, Units.val_one, Matrix.mul_one]
 
 /-- **The all-ones column vector is fixed by the Burau representation.** The line it spans is
 therefore an invariant submodule; for `2 ≤ n` over a nontrivial ring it is a proper nonzero one,

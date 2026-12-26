@@ -214,16 +214,17 @@ private theorem map_withDensity_eq_of_lintegral_eq [SigmaFinite μ] {ρ : G → 
     (μ.withDensity fun x ↦ ‖α g x‖ₑ ^ 2).map (MeasurableEquiv.smul g⁻¹) = μ := by
   have hsets (s : Set X) (hs : MeasurableSet s) (hfin : μ s ≠ ∞) :
       (μ.withDensity fun x ↦ ‖α g x‖ₑ ^ 2).map (MeasurableEquiv.smul g⁻¹) s = μ s := by
-    have hf : (indicatorConstLp 2 hs hfin (1 : 𝕜) : X → 𝕜) =ᵐ[μ] s.indicator fun _ ↦ 1 :=
+    have hs₀ : NullMeasurableSet s μ := hs.nullMeasurableSet
+    have hf : (indicatorConstLp 2 hs₀ hfin (1 : 𝕜) : X → 𝕜) =ᵐ[μ] s.indicator fun _ ↦ 1 :=
       indicatorConstLp_coeFn
     have hpre : MeasurableSet (MeasurableEquiv.smul g⁻¹ ⁻¹' s) :=
       (MeasurableEquiv.smul g⁻¹).measurable hs
     -- `T(g)` of the indicator of `s` is `α g` on the preimage of `s` under `g⁻¹ • ·`.
-    have hT : (fun x ↦ ‖multiplierAction α g (indicatorConstLp 2 hs hfin (1 : 𝕜)) x‖ₑ ^ 2)
+    have hT : (fun x ↦ ‖multiplierAction α g (indicatorConstLp 2 hs₀ hfin (1 : 𝕜)) x‖ₑ ^ 2)
         =ᵐ[μ] (MeasurableEquiv.smul g⁻¹ ⁻¹' s).indicator fun x ↦ ‖α g x‖ₑ ^ 2 := by
       filter_upwards [(hρ.quasiMeasurePreserving_smul g⁻¹).ae hf] with x hx
       by_cases hxs : g⁻¹ • x ∈ s <;> simp [multiplierAction_apply, hx, hxs]
-    have hf₂ : ∫⁻ x, ‖(indicatorConstLp 2 hs hfin (1 : 𝕜) : X → 𝕜) x‖ₑ ^ 2 ∂μ = μ s := by
+    have hf₂ : ∫⁻ x, ‖(indicatorConstLp 2 hs₀ hfin (1 : 𝕜) : X → 𝕜) x‖ₑ ^ 2 ∂μ = μ s := by
       rw [← lintegral_indicator_one hs]
       refine lintegral_congr_ae (hf.mono fun x hx ↦ ?_)
       by_cases hxs : x ∈ s <;> simp [hx, hxs]

@@ -242,12 +242,12 @@ theorem toFst_piLpToBochnerComplexMethod {ι : Type*} [Fintype ι] {A : ι → S
     (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞)
     (v : (C.piLp ι p₀ p₁).ComplexMethodSpace 0) :
     ComplexMethodSpace.toFst (C.piLpToBochnerComplexMethod p₀ p₁ hA hμA v) =
-      ∑ i, indicatorConstLp p₀ (hA i) (hμA i)
+      ∑ i, indicatorConstLp p₀ (hA i).nullMeasurableSet (hμA i)
         (((μ.real (A i) ^ (-p₀.toReal⁻¹) : ℝ) : ℂ) • ComplexMethodSpace.toFst v i) := by
   rw [piLpToBochnerComplexMethod, ComplexMethodSpace.toFst_analyticFamilyMap]
   simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
     ContinuousLinearMap.comp_apply, indicatorConstLpL_apply, PiLp.proj_apply,
-    indicatorConstLp_smul]
+    indicatorConstLp_smul (hA _)]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [ofReal_zero, zero_mul, ← ofReal_zero,
     weight_smul_eq_rpow_smul measureReal_nonneg 0 fun h0 => indicatorConstLp_eq_zero_iff.2
@@ -263,12 +263,12 @@ theorem toSnd_piLpToBochnerComplexMethod {ι : Type*} [Fintype ι] {A : ι → S
     (v : (C.piLp ι p₀ p₁).ComplexMethodSpace 1) :
     ((ComplexMethodSpace.toSnd (C.piLpToBochnerComplexMethod p₀ p₁ hA hμA v) :
       bochnerUpperEndpoint ℂ X₁ p₁ μ) : Lp X₁ p₁ μ) =
-      ∑ i, indicatorConstLp p₁ (hA i) (hμA i)
+      ∑ i, indicatorConstLp p₁ (hA i).nullMeasurableSet (hμA i)
         (((μ.real (A i) ^ (-p₁.toReal⁻¹) : ℝ) : ℂ) • ComplexMethodSpace.toSnd v i) := by
   rw [piLpToBochnerComplexMethod, ComplexMethodSpace.toSnd_analyticFamilyMap]
   simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
     ContinuousLinearMap.comp_apply, Submodule.coe_sum, Submodule.coe_smul,
-    coe_bochnerUpperIndicatorL_apply, PiLp.proj_apply, indicatorConstLp_smul]
+    coe_bochnerUpperIndicatorL_apply, PiLp.proj_apply, indicatorConstLp_smul (hA _)]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [ofReal_zero, zero_mul, add_zero, ← ofReal_one,
     weight_smul_eq_rpow_smul measureReal_nonneg 1 fun h0 => indicatorConstLp_eq_zero_iff.2
@@ -288,11 +288,11 @@ theorem norm_piLpToBochnerComplexMethod_le {ι : Type*} [Fintype ι] {A : ι →
   refine (ComplexMethodSpace.norm_analyticFamilyMap_le _ hθ zero_le_one zero_le_one
     (fun t x => ?_) (fun t x => ?_) v).trans (by simp)
   · rw [one_mul]
-    simpa [indicatorConstLp_smul] using norm_sum_indicatorConstLp_smul_le hA hμA hd
+    simpa [indicatorConstLp_smul (hA _)] using norm_sum_indicatorConstLp_smul_le hA hμA hd
       (c := fun i => weight p₀.toReal⁻¹ p₁.toReal⁻¹ (μ.real (A i)) (t * I))
       (fun i => by simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _) x
   · rw [one_mul, ← Submodule.norm_coe]
-    simpa [indicatorConstLp_smul] using norm_sum_indicatorConstLp_smul_le hA hμA hd
+    simpa [indicatorConstLp_smul (hA _)] using norm_sum_indicatorConstLp_smul_le hA hμA hd
       (c := fun i => weight p₀.toReal⁻¹ p₁.toReal⁻¹ (μ.real (A i)) (1 + t * I))
       (fun i => by simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _) x
 
@@ -336,7 +336,7 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
     have hu_y : ComplexMethodSpace.toSum (u y) = (((μ.real (A y)) ^
         ((1 - θ) * p₀.toReal⁻¹ + θ * p₁.toReal⁻¹) : ℝ) : ℂ) • ComplexMethodSpace.toSum y.val := by
       simp [u, ha]
-    rw [ContinuousLinearMap.compLpL_apply, ContinuousLinearMap.compLp_indicatorConstLp,
+    rw [ContinuousLinearMap.compLpL_apply, ContinuousLinearMap.compLp_indicatorConstLp _ (hA y),
       C.sumSpaceEmbed_bochnerIndicator p, ← ComplexMethodSpace.toSum_piLpProj,
       ComplexMethodSpace.piLpProj_ofPiLp, hu_y]
     -- the weights `μ(A y) ^ (-1 / p)` and `μ(A y) ^ (1 / p)` cancel; null cells give zero
@@ -621,7 +621,7 @@ private theorem weight_smul_bochnerSetIntegral_eq
     (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Function.onFun Disjoint A))
     (x : ι → C.SumSpace) {u : (C.bochnerCouple p₀ p₁ μ).SumSpace}
     (hu : (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed u =
-      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i) (hμA i) (x i))) {i : ι}
+      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i).nullMeasurableSet (hμA i) (x i))) {i : ι}
     (hi : μ (A i) ≠ 0) :
     ((μ.real (A i) ^ ((1 - θ) * p₀.toReal⁻¹ + θ * p₁.toReal⁻¹ - 1) : ℝ) : ℂ) •
       C.bochnerSetIntegral p₀ p₁ (hμA i) u = ((μ.real (A i) ^ p.toReal⁻¹ : ℝ) : ℂ) • x i := by
@@ -640,7 +640,7 @@ theorem toSum_bochnerToPiLpComplexMethod_of_eq_sum_indicatorConstLp
     (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Function.onFun Disjoint A))
     (x : ι → C.SumSpace) {v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ}
     (hv : (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed (ComplexMethodSpace.toSum v) =
-      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i) (hμA i) (x i))) :
+      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i).nullMeasurableSet (hμA i) (x i))) :
     ComplexMethodSpace.toSum (C.bochnerToPiLpComplexMethod p₀ p₁ hμA v) =
       ∑ i, C.sumSingle p₀ p₁ i (((μ.real (A i) ^ p.toReal⁻¹ : ℝ) : ℂ) • x i) := by
   have hp₀ (r : ℝ≥0∞) [Fact (1 ≤ r)] : r⁻¹ ≠ ∞ :=
@@ -678,7 +678,7 @@ theorem exists_toSum_eq_and_rpow_mul_norm_le
     (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Function.onFun Disjoint A))
     (x : ι → C.SumSpace) {v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ}
     (hv : (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed (ComplexMethodSpace.toSum v) =
-      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i) (hμA i) (x i))) {i : ι}
+      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i).nullMeasurableSet (hμA i) (x i))) {i : ι}
     (hi : μ (A i) ≠ 0) :
     ∃ y : C.ComplexMethodSpace θ, ComplexMethodSpace.toSum y = x i ∧
       μ.real (A i) ^ p.toReal⁻¹ * ‖y‖ ≤ ‖v‖ := by

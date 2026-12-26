@@ -40,7 +40,8 @@ continuous in `Lᵖ`. -/
 theorem continuous_lpKoopman_indicator_Icc (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : p ≠ ∞) :
     Continuous fun t : ℝ ↦ lpKoopman ℂ ℂ p volume measurePreserving_translate
       (Multiplicative.ofAdd t)
-      (indicatorConstLp p (measurableSet_Icc (a := (0 : ℝ)) (b := 1)) (by simp) (1 : ℂ)) :=
+      (indicatorConstLp p (measurableSet_Icc (a := (0 : ℝ)) (b := 1)).nullMeasurableSet (by simp)
+        (1 : ℂ)) :=
   (continuous_lpKoopman_apply_of_measurableSMul₂ measurePreserving_translate hp _).comp
     continuous_ofAdd
 

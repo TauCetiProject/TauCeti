@@ -57,13 +57,13 @@ namespace TauCeti
 the integrable complex indicator. -/
 private theorem toTemperedDistribution_ofRealCLM_compLp_indicatorConstLp_Icc {a b : ℝ}
     (hf : Integrable ((Icc a b).indicator (1 : ℝ → ℂ))) :
-    (Complex.ofRealCLM.compLp (indicatorConstLp 2 (measurableSet_Icc (a := a) (b := b))
+    (Complex.ofRealCLM.compLp (indicatorConstLp 2 (nullMeasurableSet_Icc (a := a) (b := b))
       measure_Icc_lt_top.ne (1 : ℝ) : Lp ℝ 2 (volume : Measure ℝ)) : 𝓢'(ℝ, ℂ)) =
       ((hf.toL1 _ : Lp ℂ 1 (volume : Measure ℝ)) : 𝓢'(ℝ, ℂ)) := by
   rw [Lp.toTemperedDistribution_eq_toTemperedDistribution_iff]
   filter_upwards [Complex.ofRealCLM.coeFn_compLp (indicatorConstLp 2
-      (measurableSet_Icc (a := a) (b := b)) measure_Icc_lt_top.ne (1 : ℝ)),
-    indicatorConstLp_coeFn (p := 2) (μ := volume) (hs := measurableSet_Icc (a := a) (b := b))
+      (nullMeasurableSet_Icc (a := a) (b := b)) measure_Icc_lt_top.ne (1 : ℝ)),
+    indicatorConstLp_coeFn (p := 2) (μ := volume) (hs := nullMeasurableSet_Icc (a := a) (b := b))
       (hμs := measure_Icc_lt_top.ne) (c := (1 : ℝ)),
     hf.coeFn_toL1] with x h₁ h₂ h₃
   rw [h₁, h₂, h₃]
@@ -161,7 +161,7 @@ private theorem not_memSobolev_toL1_indicator_Icc_one_half {a b : ℝ} (hab : a 
 it is not in `H^{1,2}(ℝ)`: its distributional derivative `δ_a - δ_b` is not a function. -/
 theorem memSobolev_indicator_Icc_iff {a b s : ℝ} (hab : a < b) :
     TemperedDistribution.MemSobolev s 2 (Complex.ofRealCLM.compLp (indicatorConstLp 2
-      (measurableSet_Icc (a := a) (b := b)) measure_Icc_lt_top.ne (1 : ℝ) :
+      (nullMeasurableSet_Icc (a := a) (b := b)) measure_Icc_lt_top.ne (1 : ℝ) :
         Lp ℝ 2 (volume : Measure ℝ)) : 𝓢'(ℝ, ℂ)) ↔ s < 1 / 2 := by
   have hf : Integrable ((Icc a b).indicator (1 : ℝ → ℂ)) :=
     (integrable_indicator_iff measurableSet_Icc).2 (integrableOn_const measure_Icc_lt_top.ne)

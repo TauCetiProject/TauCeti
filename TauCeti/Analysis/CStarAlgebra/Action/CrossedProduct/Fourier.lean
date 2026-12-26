@@ -119,9 +119,9 @@ theorem fourierCoeff_unique (hρ : Function.Injective ρ) (g : G)
 operator between singleton-supported vectors. -/
 theorem inner_single_fourierCoeff (hρ : Function.Injective ρ)
     (x : regularAlgebra α ρ Measure.count) (r s : G) (w v : H) :
-    ⟪indicatorConstLp 2 (measurableSet_singleton r) (by simp) w,
+    ⟪indicatorConstLp 2 (nullMeasurableSet_singleton r) (by simp) w,
       (x : Lp H 2 Measure.count →L[ℂ] Lp H 2 Measure.count)
-        (indicatorConstLp 2 (measurableSet_singleton s) (by simp) v)⟫_ℂ =
+        (indicatorConstLp 2 (nullMeasurableSet_singleton s) (by simp) v)⟫_ℂ =
       ⟪w, ρ (α r⁻¹ (fourierCoeff α ρ hρ (r * s⁻¹) x)) v⟫_ℂ := by
   induction x using induction_on α ρ Measure.count with
   | hp => exact isClosed_eq (by fun_prop) (by fun_prop)

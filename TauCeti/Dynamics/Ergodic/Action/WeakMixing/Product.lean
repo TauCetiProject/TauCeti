@@ -65,7 +65,7 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] [AddAction ℝ X]
 /-- The indicator of a measurable rectangle in complex `L²(μ.prod ν)`. -/
 private abbrev rectL2 [IsFiniteMeasure μ] [IsFiniteMeasure ν] {A : Set X} {B : Set Y}
     (hA : MeasurableSet A) (hB : MeasurableSet B) : Lp ℂ 2 (μ.prod ν) :=
-  indicatorConstLp 2 (hA.prod hB) (measure_ne_top _ _) 1
+  indicatorConstLp 2 (hA.prod hB).nullMeasurableSet (measure_ne_top _ _) 1
 
 omit [AddAction ℝ X] [AddAction ℝ Y] [MeasurableVAdd₂ ℝ X] [MeasurableVAdd₂ ℝ Y] in
 private theorem integral_rectL2 [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {A : Set X}
@@ -101,8 +101,8 @@ private theorem tendsto_average_inner_rectL2 [IsProbabilityMeasure μ] [IsProbab
   have h₂ : Tendsto (fun T : ℝ => T⁻¹ * ∫ t in (0 : ℝ)..T,
       ν.real ((fun y => t +ᵥ y) ⁻¹' B ∩ D)) atTop (𝓝 (ν.real B * ν.real D)) := by
     have h := TauCeti.tendsto_average_inner_koopmanGroup_of_ergodicVAdd
-      (indicatorConstLp 2 hB (measure_ne_top ν B) (1 : ℂ))
-      (indicatorConstLp 2 hD (measure_ne_top ν D) (1 : ℂ))
+      (indicatorConstLp 2 hB.nullMeasurableSet (measure_ne_top ν B) (1 : ℂ))
+      (indicatorConstLp 2 hD.nullMeasurableSet (measure_ne_top ν D) (1 : ℂ))
     simp only [TauCeti.inner_indicatorConstLp_koopmanGroup ν hB hD (measure_ne_top _ _)
         (measure_ne_top _ _),
       intervalIntegral.integral_ofReal, integral_indicatorConstLp] at h

@@ -171,17 +171,19 @@ indicator `ν(t) 1_s L v`. -/
 theorem integralOperatorLp_curry_indicator_prod_indicatorConstLp [CompleteSpace G]
     (hs : MeasurableSet s) (ht : MeasurableSet t) (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (v : F) :
     integralOperatorLp (curry ((s ×ˢ t).indicator fun _ ↦ L)) p hK hA hB
-        (indicatorConstLp p ht hνt v) =
-      indicatorConstLp p hs hμs (ν.real t • L v) := by
-  have hint : ∫ y in t, L (indicatorConstLp p ht hνt v y) ∂ν = ν.real t • L v := by
+        (indicatorConstLp p ht.nullMeasurableSet hνt v) =
+      indicatorConstLp p hs.nullMeasurableSet hμs (ν.real t • L v) := by
+  have hint :
+      ∫ y in t, L (indicatorConstLp p ht.nullMeasurableSet hνt v y) ∂ν = ν.real t • L v := by
     rw [← setIntegral_const]
     refine setIntegral_congr_ae ht ?_
-    filter_upwards [indicatorConstLp_coeFn_mem (p := p) (hs := ht) (hμs := hνt) (c := v)]
-      with y hy hyt
+    filter_upwards [indicatorConstLp_coeFn_mem (p := p) (hs := ht.nullMeasurableSet)
+      (hμs := hνt) (c := v)] with y hy hyt
     rw [hy hyt]
   refine Lp.ext ?_
   filter_upwards [integralOperatorLp_curry_indicator_prod_ae_eq (hK := hK) (hA := hA)
-    (hB := hB) ht (indicatorConstLp p ht hνt v), indicatorConstLp_coeFn (p := p) (hs := hs)
+    (hB := hB) ht (indicatorConstLp p ht.nullMeasurableSet hνt v),
+    indicatorConstLp_coeFn (p := p) (hs := hs.nullMeasurableSet)
     (hμs := hμs) (c := ν.real t • L v)] with x h₁ h₂
   rw [h₁, h₂, hint]
 
@@ -230,7 +232,7 @@ theorem le_norm_integralOperatorLp_curry_indicator_prod [CompleteSpace G] (hs : 
   rw [mul_assoc, ← le_div_iff₀ hc]
   refine L.opNorm_le_bound (by positivity) fun v ↦ ?_
   rw [div_mul_eq_mul_div, le_div_iff₀ hc]
-  have h := T.le_opNorm (indicatorConstLp p ht hνt' v)
+  have h := T.le_opNorm (indicatorConstLp p ht.nullMeasurableSet hνt' v)
   rw [integralOperatorLp_curry_indicator_prod_indicatorConstLp hs ht hμs' hνt' v,
     norm_indicatorConstLp' hp0 hμs, norm_indicatorConstLp' hp0 hνt, norm_smul,
     Real.norm_of_nonneg hν.le, one_div] at h

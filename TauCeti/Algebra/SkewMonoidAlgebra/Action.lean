@@ -66,7 +66,7 @@ variable (M : Type*) [AddCommMonoid M] [Module k M] [DistribMulAction G M]
 private theorem toAddMonoidEnd_comm (a : k) (g : G) :
     Module.toAddMonoidEnd k M (g • a) * DistribMulAction.toAddMonoidEnd G M g =
       DistribMulAction.toAddMonoidEnd G M g * Module.toAddMonoidEnd k M a :=
-  AddMonoid.End.ext _ fun x ↦ (smul_distrib_smul g a x).symm
+  AddMonoid.End.ext fun x ↦ (smul_distrib_smul g a x).symm
 
 /-- The action of `SkewMonoidAlgebra k G` on an equivariant `k`-module `M`, as a ring homomorphism
 to the additive endomorphisms of `M`: `single g a` acts by `x ↦ a • g • x`. -/
@@ -80,7 +80,7 @@ variable {M}
 @[simp]
 theorem toAddMonoidEnd_single (g : G) (a : k) (x : M) :
     toAddMonoidEnd M (single g a) x = a • g • x := by
-  rw [toAddMonoidEnd, liftNCRingHom_single, AddMonoid.End.coe_mul, Function.comp_apply]
+  rw [toAddMonoidEnd, liftNCRingHom_single, FunLike.coe_mul_eq_comp, Function.comp_apply]
   exact Module.toAddMonoidEnd_apply_apply k M a (g • x)
 
 /-- The zero element acts by zero. -/
@@ -95,19 +95,19 @@ theorem toAddMonoidEnd_one_apply (x : M) :
   rw [map_one]
   exact AddMonoid.End.one_apply x
 
--- `AddMonoid.End M` is `M →+ M` with pointwise `+` and `-`, so this lemma and
--- `SkewMonoidAlgebra.toAddMonoidEnd_neg_apply` are the generic `add_apply` and `neg_apply` at
--- `F := M →+ M`.
+-- `AddMonoid.End M` is `M →+ M` with pointwise `+` and `-`. Mathlib registers only `IsAddApply`
+-- for `AddMonoid.End M`, so `SkewMonoidAlgebra.toAddMonoidEnd_neg_apply` and
+-- `SkewMonoidAlgebra.toAddMonoidEnd_apply` apply the generic evaluation lemmas at `M →+ M`.
 /-- The action is additive in the operator. -/
 theorem toAddMonoidEnd_add_apply (D D' : SkewMonoidAlgebra k G) (x : M) :
     toAddMonoidEnd M (D + D') x = toAddMonoidEnd M D x + toAddMonoidEnd M D' x := by
   rw [map_add]
-  exact add_apply (F := M →+ M) _ _ x
+  exact add_apply _ _ x
 
 /-- The action of a product is the composition of the actions. -/
 theorem toAddMonoidEnd_mul_apply (D D' : SkewMonoidAlgebra k G) (x : M) :
     toAddMonoidEnd M (D * D') x = toAddMonoidEnd M D (toAddMonoidEnd M D' x) := by
-  rw [map_mul, AddMonoid.End.coe_mul, Function.comp_apply]
+  rw [map_mul, FunLike.coe_mul_eq_comp, Function.comp_apply]
 
 /-- An element `D` acts by `x ↦ ∑ g, D g • g • x`. -/
 theorem toAddMonoidEnd_apply (D : SkewMonoidAlgebra k G) (x : M) :

@@ -131,7 +131,7 @@ theorem substitute_mulSub_pow (N : ℕ) (c : FormalDistribution M) (p q : ℤ)
         congr 1 <;> congr 1 <;> omega
       rw [heq]
       exact hu.sub hv
-    rw [pow_succ, AddMonoid.End.coe_mul, Function.comp_apply, ih _ _ hdiff,
+    rw [pow_succ, FunLike.coe_mul_eq_comp, Function.comp_apply, ih _ _ hdiff,
       substitute_mulSub]
     · congr 1
       omega

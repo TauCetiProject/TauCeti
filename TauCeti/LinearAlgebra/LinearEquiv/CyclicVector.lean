@@ -129,7 +129,7 @@ public theorem exists_cyclicVector_of_injective_pow (Φ : V ≃ₛₗ[(σ : K �
   obtain ⟨v, hv⟩ := exists_det_iterate_ne_zero Φ b hσ
   let D : AddMonoid.End V := Φ.toLinearMap.toAddMonoidHom
   have hpow (i : Fin (finrank K V)) : (D ^ (i : ℕ)) v = Φ^[i.val] v :=
-    congrFun (AddMonoid.End.coe_pow V D i.val) v
+    congrFun (FunLike.coe_pow_eq_iterate D i.val) v
   refine ⟨v, (isCyclicVector_iff_isUnit_det (D := D) b).mpr (isUnit_iff_ne_zero.mpr ?_)⟩
   rwa [funext hpow]
 

@@ -102,7 +102,7 @@ theorem tendsto_measure_preimage_inv_smul_symmDiff {A : Set X} (hA : MeasurableS
   have hsd (g : G) : μ (((g⁻¹ • ·) ⁻¹' A) ∆ ((g₀⁻¹ • ·) ⁻¹' A)) ≠ ∞ :=
     measure_symmDiff_ne_top (hfin g) (hfin g₀)
   have hcont := continuous_lpKoopman_two_apply_of_measurableSMul₂ (𝕜 := ℝ) (E := ℝ) hμ
-    (indicatorConstLp 2 hA hμA (1 : ℝ))
+    (indicatorConstLp 2 hA.nullMeasurableSet hμA (1 : ℝ))
   have hdist := (tendsto_iff_dist_tendsto_zero.1 (hcont.tendsto g₀))
   have hdist' : Tendsto (fun g : G ↦
       μ.real (((g⁻¹ • ·) ⁻¹' A) ∆ ((g₀⁻¹ • ·) ⁻¹' A)) ^ (1 / (2 : ℝ≥0∞).toReal)) (𝓝 g₀)

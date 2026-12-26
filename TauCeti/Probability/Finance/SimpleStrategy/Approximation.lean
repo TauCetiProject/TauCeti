@@ -65,7 +65,7 @@ private theorem exists_simpleHolding_ae_eq_of_mem_span
     {g : Lp ℝ 2 μ}
     (hg : g ∈ Submodule.span ℝ {v : Lp ℝ 2 μ | ∃ (s t : ℝ≥0) (A : Set Ω)
       (hA : MeasurableSet[ℱ s] A),
-      v = indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA)
+      v = indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet
         (hfin s t A hA) 1}) :
     ∃ (n : ℕ) (τ : ℕ → ℝ≥0) (a : ℕ → Ω → ℝ) (C : ℝ),
       τ 0 = 0 ∧ StrictMonoOn τ (Iic n) ∧
@@ -94,10 +94,11 @@ private theorem exists_simpleHolding_ae_eq_of_mem_span
       intro i
       rw [heq i]
       filter_upwards [Lp.coeFn_smul (c i)
-        (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod (l i) (u i) (hA i))
+        (indicatorConstLp 2
+          (measurableSet_predictable_Ioc_prod (l i) (u i) (hA i)).nullMeasurableSet
           (hfin (l i) (u i) (A i) (hA i)) (1 : ℝ)),
         indicatorConstLp_coeFn (p := (2 : ℝ≥0∞))
-          (hs := measurableSet_predictable_Ioc_prod (l i) (u i) (hA i))
+          (hs := (measurableSet_predictable_Ioc_prod (l i) (u i) (hA i)).nullMeasurableSet)
           (hμs := hfin (l i) (u i) (A i) (hA i)) (c := (1 : ℝ))] with p hp hq
       rw [hp]
       simp only [Pi.smul_apply, smul_eq_mul]
@@ -126,7 +127,7 @@ theorem exists_simpleHolding_eLpNorm_sub_lt
   let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
   let R : Set (Lp ℝ 2 μ) := {v | ∃ (s t : ℝ≥0) (A : Set Ω)
     (hA : MeasurableSet[ℱ s] A),
-    v = indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA)
+    v = indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet
       (hfin s t A hA) 1}
   have hdense : (Submodule.span ℝ R).topologicalClosure = ⊤ :=
     ℱ.topologicalClosure_span_indicatorConstLp_Ioc_prod_eq_top μ hfin hzero

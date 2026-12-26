@@ -1047,15 +1047,17 @@ theorem averagedTaylorPolynomial_zero_halfBall_eq_half
     (averagedTaylorPolynomial μ 0 ((ballBump 0 hρ).normed μ)
       ((ballBump 0 hρ).contDiff_normed (n := (0 : ℕ)))
       (ballBump 0 hρ).hasCompactSupport_normed
-      (indicatorConstLp 1 hHm hHfin (1 : ℝ)) : EuclideanSpace ℝ ι → ℝ) =
+      (indicatorConstLp 1 hHm.nullMeasurableSet hHfin (1 : ℝ)) : EuclideanSpace ℝ ι → ℝ) =
       fun _ ↦ (1 : ℝ) / 2 := by
   classical
   intro hHm hHfin
   set H : Set (EuclideanSpace ℝ ι) := {y ∈ ball 0 ρ | 0 ≤ y i}
   set φ := (ballBump (0 : EuclideanSpace ℝ ι) hρ).normed μ
   ext x; simp only [averagedTaylorPolynomial_apply, averagedTaylorKernel_zero]
-  have hind : (fun y ↦ (indicatorConstLp 1 hHm hHfin (1 : ℝ)) y * φ y) =ᵐ[μ] H.indicator φ :=
-    (indicatorConstLp_coeFn (μ := μ) (p := 1) (hs := hHm) (hμs := hHfin) (c := (1 : ℝ))).mono
+  have hind : (fun y ↦ (indicatorConstLp 1 hHm.nullMeasurableSet hHfin (1 : ℝ)) y * φ y)
+      =ᵐ[μ] H.indicator φ :=
+    (indicatorConstLp_coeFn (μ := μ) (p := 1) (hs := hHm.nullMeasurableSet) (hμs := hHfin)
+      (c := (1 : ℝ))).mono
       fun y hy ↦ by dsimp only; rw [hy, ← Set.indicator_mul_left]; simp
   have hHP : ∫ y in H, φ y ∂μ = ∫ y in {y | 0 ≤ EuclideanSpace.proj (𝕜 := ℝ) i y}, φ y ∂μ := by
     symm

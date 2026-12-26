@@ -612,7 +612,7 @@ private theorem continuous_setIntegral_integral_inner {r : ℝ≥0∞} [r.Holder
   set L := (φ.memLp r (ENNReal.HolderConjugate.ne_zero r r₁')).innerLpCLM ℂ (q' := r₁')
   refine (((Lp.toDual ℂ (volume.restrict I) p₁ q₁).continuous.comp
     (L.compLpL p₁ (volume.restrict I)).continuous).clm_apply
-      (continuous_const (y := indicatorConstLp q₁ (measurableSet_Ioc (a := 0) (b := t))
+      (continuous_const (y := indicatorConstLp q₁ (nullMeasurableSet_Ioc (a := 0) (b := t))
         ((Measure.restrict_apply_le I _).trans_lt measure_Ioc_lt_top).ne (1 : ℂ)))).congr
     fun Φ ↦ ?_
   rw [Function.comp_apply, Lp.toDual_indicatorConstLp, mul_one]

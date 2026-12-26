@@ -67,9 +67,9 @@ theorem condExp_l2Integral (hW : IsFilteredPreBrownianReal ℱ W P)
     apply ContinuousLinearMap.ext_indicatorConstLp_Ioc_prod_predictableMeasure T
     intro s t hst ht A hA
     let u := indicatorConstLp (μ := ℱ.predictableMeasure P T) 2
-      (measurableSet_predictable_Ioc_prod s t hA) (measure_ne_top _ _) (1 : ℝ)
+      (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet (measure_ne_top _ _) (1 : ℝ)
     have hRu : R u = indicatorConstLp (μ := ℱ.predictableMeasure P S) 2
-        (measurableSet_predictable_Ioc_prod s t hA) (measure_ne_top _ _) 1 := by
+        (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet (measure_ne_top _ _) 1 := by
       exact ℱ.predictableMeasureRestrictLp_indicatorConstLp P (𝕜 := ℝ) hST _ 1
     dsimp only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap]
     rw [hRu]

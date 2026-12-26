@@ -67,7 +67,7 @@ theorem isConj_twistedNorm_shintaniNormRep (δ : Gₙ) (x : G) (hx : x⁻¹ * F 
   refine isConj_iff.mpr ⟨x, ?_⟩
   have hnorm : F.twistedNorm d (x⁻¹ * F x) = x⁻¹ * (F ^ d) x :=
     (F.twistedNorm_inv_mul_apply d x).trans
-      (congrArg (x⁻¹ * ·) (congrFun (Monoid.End.coe_pow _ F d) x).symm)
+      (congrArg (x⁻¹ * ·) (congrFun (FunLike.coe_pow_eq_iterate F d) x).symm)
   rw [coe_shintaniNormRep, ← hx, hnorm]
   group
 

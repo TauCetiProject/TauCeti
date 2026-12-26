@@ -172,7 +172,7 @@ theorem map_katzJetCoeff {N F : Type*} [AddCommGroup N] [FunLike F M N] [AddMono
     (D' : AddMonoid.End N) (f : F) (hf : ∀ m, f (D m) = D' (f m)) (i j : ℕ) :
     f (katzJetCoeff D e i j) = katzJetCoeff D' (f ∘ e) i j := by
   have hpow (k : ℕ) (m : M) : f ((D ^ k) m) = (D' ^ k) (f m) := by
-    rw [AddMonoid.End.coe_pow, AddMonoid.End.coe_pow]
+    rw [FunLike.coe_pow_eq_iterate, FunLike.coe_pow_eq_iterate]
     exact Function.Semiconj.iterate_right hf k m
   have hext (l : ℕ) : f (Function.extend Fin.val e 0 l) = Function.extend Fin.val (f ∘ e) 0 l := by
     rw [Function.apply_extend f]
@@ -235,9 +235,9 @@ theorem pow_apply_katzCandidate (hD : ∀ (r : R) (m : M), D (r • m) = r′ �
     (D ^ i) (katzCandidate D e x) =
       ∑ j ∈ range n, ((j ! : R)⁻¹ʳ * x ^ j) • katzJetCoeff D e i j := by
   induction i with
-  | zero => rw [pow_zero, AddMonoid.End.coe_one, id, katzCandidate_def]
+  | zero => rw [pow_zero, FunLike.coe_one_eq_id, id, katzCandidate_def]
   | succ i ih =>
-    rw [pow_succ', AddMonoid.End.coe_mul, Function.comp_apply, ih,
+    rw [pow_succ', FunLike.coe_mul_eq_comp, Function.comp_apply, ih,
       apply_sum_katzJetCoeff e hD hn hx]
 
 end Iterates

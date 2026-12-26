@@ -75,12 +75,13 @@ theorem coeFn_l2Integral_indicator_Ioc_prod (hW : IsFilteredPreBrownianReal ℱ 
     have hstep (C : Set Ω) (hC : MeasurableSet[ℱ s] C) :
         (ContinuousLinearMap.mul ℝ ℝ).holderL μ ∞ 2 2
           (linftyIndicator μ ℝ (Ioc s t ×ˢ C) (measurableSet_predictable_Ioc_prod s t hC))
-          (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod u v hB)
+          (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod u v hB).nullMeasurableSet
             (measure_ne_top _ _) 1) =
         indicatorConstLp 2 (measurableSet_predictable_Ioc_prod (max s u) (min t v)
-          (((ℱ.mono (le_max_left _ _)) _ hC).inter hB')) (measure_ne_top _ _) 1 := by
+          (((ℱ.mono (le_max_left _ _)) _ hC).inter hB')).nullMeasurableSet
+          (measure_ne_top _ _) 1 := by
       rw [ContinuousLinearMap.holderL_apply_apply, ContinuousLinearMap.holder_mul_eq_smul,
-        linftyIndicator_smul_indicatorConstLp]
+        linftyIndicator_smul_indicatorConstLp _ (measurableSet_predictable_Ioc_prod u v hB)]
       congr 1
       ext p
       simp only [mem_inter_iff, mem_prod, mem_Ioc, max_lt_iff, le_min_iff]
@@ -94,7 +95,7 @@ theorem coeFn_l2Integral_indicator_Ioc_prod (hW : IsFilteredPreBrownianReal ℱ 
       hW.coeFn_l2Integral_indicatorConstLp_Ioc_prod T (max s u) (min t v) hB' 1,
       coeFn_linftyIndicator_smul (𝕜 := ℝ) (ℱ.le s _ hA)
         (hW.l2Integral T (indicatorConstLp 2
-          (measurableSet_predictable_Ioc_prod (max s u) (min t v) hB')
+          (measurableSet_predictable_Ioc_prod (max s u) (min t v) hB').nullMeasurableSet
             (measure_ne_top _ _) 1))] with ω h₁ h₂ h₃
     simp only [J, E, LinearIsometry.coe_toContinuousLinearMap,
       ContinuousLinearMap.holderL_apply_apply, ContinuousLinearMap.holder_mul_eq_smul] at *

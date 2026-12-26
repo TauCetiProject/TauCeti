@@ -52,7 +52,7 @@ theorem inner_fourierCoeff_one_star_mul_self (x : regularAlgebra α ρ Measure.c
     ⟪v, ρ (α s⁻¹ (fourierCoeff α ρ hρ 1 (star x * x))) v⟫_ℂ =
       (‖(x : Lp H 2 (Measure.count : Measure G) →L[ℂ]
         Lp H 2 (Measure.count : Measure G))
-        (indicatorConstLp 2 (measurableSet_singleton s) (by simp) v)‖ ^ 2 : ℂ) := by
+        (indicatorConstLp 2 (nullMeasurableSet_singleton s) (by simp) v)‖ ^ 2 : ℂ) := by
   have h := inner_single_fourierCoeff α ρ hρ (star x * x) s s v v
   simp only [mul_inv_cancel] at h
   rw [← h, ← NonUnitalStarSubalgebraClass.coe_subtype,
@@ -99,7 +99,7 @@ theorem fourierCoeff_one_nonneg (x : regularAlgebra α ρ Measure.count) (hx : 0
     refine ⟨(hsa.map ρ).isSymmetric, fun v => ?_⟩
     rw [ContinuousLinearMap.reApplyInnerSelf_apply, inner_re_symm]
     have h := (ContinuousLinearMap.nonneg_iff_isPositive.mp hx').re_inner_nonneg_right
-      (indicatorConstLp 2 (measurableSet_singleton (1 : G)) (by simp) v)
+      (indicatorConstLp 2 (nullMeasurableSet_singleton (1 : G)) (by simp) v)
     simpa only [inner_single_fourierCoeff α ρ hρ, one_mul, inv_one, one_apply] using h
   exact (NonUnitalStarAlgHom.map_le_map_iff ρ hρ).mp
     (by simpa only [map_zero] using ContinuousLinearMap.nonneg_iff_isPositive.mpr hpos)

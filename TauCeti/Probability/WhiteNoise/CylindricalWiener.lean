@@ -90,7 +90,7 @@ theorem cylindricalWiener_def (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) →
 noncomputable def martingaleMeasure
     (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ) (t₀ : ℝ) (r : ℝ≥0) {A : Set E}
     (hA : MeasurableSet A) (hνA : ν A ≠ ∞) : Ω → ℝ :=
-  W (indicatorConstLp 2 ((measurableSet_Ioc (a := t₀) (b := t₀ + r)).prod hA)
+  W (indicatorConstLp 2 ((measurableSet_Ioc (a := t₀) (b := t₀ + r)).prod hA).nullMeasurableSet
     (Measure.prod_prod_ne_top (by finiteness) hνA) 1)
 
 /-- The defining formula of the martingale measure. -/
@@ -98,7 +98,7 @@ theorem martingaleMeasure_def
     (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ) (t₀ : ℝ) (r : ℝ≥0) {A : Set E}
     (hA : MeasurableSet A) (hνA : ν A ≠ ∞) :
     martingaleMeasure W t₀ r hA hνA =
-      W (indicatorConstLp 2 ((measurableSet_Ioc (a := t₀) (b := t₀ + r)).prod hA)
+      W (indicatorConstLp 2 ((measurableSet_Ioc (a := t₀) (b := t₀ + r)).prod hA).nullMeasurableSet
         (Measure.prod_prod_ne_top (by finiteness) hνA) 1) :=
   (rfl)
 
@@ -106,8 +106,9 @@ theorem martingaleMeasure_def
 theorem martingaleMeasure_eq_cylindricalWiener
     (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ) (t₀ : ℝ) (r : ℝ≥0) {A : Set E}
     (hA : MeasurableSet A) (hνA : ν A ≠ ∞) :
-    martingaleMeasure W t₀ r hA hνA = cylindricalWiener W t₀ r (indicatorConstLp 2 hA hνA 1) := by
-  rw [martingaleMeasure, cylindricalWiener, timeTensor_indicatorConstLp]
+    martingaleMeasure W t₀ r hA hνA =
+      cylindricalWiener W t₀ r (indicatorConstLp 2 hA.nullMeasurableSet hνA 1) := by
+  rw [martingaleMeasure, cylindricalWiener, timeTensor_indicatorConstLp (hA := hA)]
 
 /-- The cylindrical Wiener process of the noise restricted to `ℝ × s` is that of the noise on
 `ℝ × E` at the extension by zero. -/
@@ -157,7 +158,7 @@ theorem martingaleMeasure_union (hW : IsIsonormal W P) (t₀ : ℝ) (r : ℝ≥0
     martingaleMeasure W t₀ r (hA.union hB) (measure_union_ne_top hνA hνB) =ᵐ[P]
       martingaleMeasure W t₀ r hA hνA + martingaleMeasure W t₀ r hB hνB := by
   simp only [martingaleMeasure_eq_cylindricalWiener]
-  rw [indicatorConstLp_disjoint_union hA hB hνA hνB hAB]
+  rw [indicatorConstLp_disjoint_union hA.nullMeasurableSet hB.nullMeasurableSet hνA hνB hAB]
   exact (hW.isLinearRandomField_cylindricalWiener t₀ r).apply_add _ _
 
 /-- **Orthogonal vectors give independent processes.** For pairwise orthogonal vectors `v i` the
@@ -209,9 +210,10 @@ theorem hasLaw_martingaleMeasure (hW : IsIsonormal W P) (t₀ : ℝ) (r : ℝ≥
     (hA : MeasurableSet A) (hνA : ν A ≠ ∞) :
     HasLaw (martingaleMeasure W t₀ r hA hνA) (gaussianReal 0 (r * (ν A).toNNReal)) P := by
   rw [martingaleMeasure_eq_cylindricalWiener]
-  convert hW.hasLaw_cylindricalWiener t₀ r (indicatorConstLp 2 hA hνA 1) using 3
+  convert hW.hasLaw_cylindricalWiener t₀ r (indicatorConstLp 2 hA.nullMeasurableSet hνA 1) using 3
   ext
-  have h := L2.real_inner_indicatorConstLp_one_indicatorConstLp_one hA hA hνA hνA
+  have h := L2.real_inner_indicatorConstLp_one_indicatorConstLp_one hA.nullMeasurableSet
+    hA.nullMeasurableSet hνA hνA
   rw [real_inner_self_eq_norm_sq, inter_self] at h
   simp [h, Measure.real, ENNReal.coe_toNNReal_eq_toReal]
 

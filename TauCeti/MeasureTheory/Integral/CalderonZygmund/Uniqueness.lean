@@ -83,14 +83,15 @@ private theorem integrableOn_of_isCompact (h : HasStandardKernel T K C δ) {x : 
 integrating the kernel over the ball. -/
 private theorem ae_apply_indicatorConstLp_eq [CompleteSpace F] (h : HasStandardKernel T K C δ)
     (y₀ : V) (r : ℝ) (e : F) :
-    ∀ᵐ x, x ∉ closedBall y₀ r → T (indicatorConstLp 2 (measurableSet_ball (x := y₀) (ε := r))
+    ∀ᵐ x, x ∉ closedBall y₀ r → T (indicatorConstLp 2
+      (measurableSet_ball (x := y₀) (ε := r)).nullMeasurableSet
       (measure_ball_lt_top (μ := volume)).ne e) x = (∫ y in ball y₀ r, K x y) • e := by
-  have hf : ⇑(indicatorConstLp 2 (measurableSet_ball (x := y₀) (ε := r))
+  have hf : ⇑(indicatorConstLp 2 (measurableSet_ball (x := y₀) (ε := r)).nullMeasurableSet
       (measure_ball_lt_top (μ := volume)).ne e) =ᵐ[volume] (ball y₀ r).indicator fun _ ↦ e :=
     indicatorConstLp_coeFn
   have hsupp : ∀ᵐ y, y ∉ closedBall y₀ r → (indicatorConstLp 2
-      (measurableSet_ball (x := y₀) (ε := r)) (measure_ball_lt_top (μ := volume)).ne e :
-        V → F) y = 0 := by
+      (measurableSet_ball (x := y₀) (ε := r)).nullMeasurableSet
+      (measure_ball_lt_top (μ := volume)).ne e : V → F) y = 0 := by
     filter_upwards [hf] with y hy hyr
     rw [hy, indicator_of_notMem fun hyb ↦ hyr (ball_subset_closedBall hyb)]
   filter_upwards [h.ae_apply_eq_integral _ _ (isCompact_closedBall y₀ r) hsupp] with x hx hxr

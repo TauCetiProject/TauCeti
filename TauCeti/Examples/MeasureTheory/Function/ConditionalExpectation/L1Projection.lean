@@ -29,12 +29,14 @@ namespace TauCeti.Examples
 sends the indicator of `[0, 1]` to `0`. -/
 theorem condExpL1Proj_bot_indicator_Icc :
     condExpL1Proj ℝ bot_le volume
-      (indicatorConstLp 1 (measurableSet_Icc : MeasurableSet (Icc (0 : ℝ) 1)) (by simp) 1) = 0 := by
+      (indicatorConstLp 1 (measurableSet_Icc : MeasurableSet (Icc (0 : ℝ) 1)).nullMeasurableSet
+        (by simp) 1) = 0 := by
   rw [condExpL1Proj_bot Real.volume_univ, zero_apply]
 
 /-- The integral over `ℝ` of the class of the indicator of `[0, 1]` is `1`. -/
 theorem integral_indicatorConstLp_Icc :
-    ∫ x, indicatorConstLp 1 (μ := volume) (measurableSet_Icc : MeasurableSet (Icc (0 : ℝ) 1))
+    ∫ x, indicatorConstLp 1 (μ := volume)
+      (measurableSet_Icc : MeasurableSet (Icc (0 : ℝ) 1)).nullMeasurableSet
       (by simp) (1 : ℝ) x = 1 := by
   rw [integral_indicatorConstLp]
   simp [Measure.real]

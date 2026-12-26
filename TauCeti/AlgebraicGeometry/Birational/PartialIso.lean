@@ -187,7 +187,9 @@ theorem transSourceRestrict_iso_hom (φ : X.PartialIso Y) (ψ : Y.PartialIso Z) 
       (Opens.isoOfLE inf_le_right).inv ≫ (ψ.source.ι ⁻¹ᵁ (φ.target ⊓ ψ.source)).ι := by
     rw [← cancel_mono ψ.source.ι]
     simp
-  simp [transSourceRestrict, this]
+  -- Mathlib's `Opens.isoOfLE_inv_ι_preimage` rewrites `this` back, so simp would loop.
+  simp [transSourceRestrict, this, -Opens.isoOfLE_inv_ι_preimage,
+    -Opens.isoOfLE_inv_ι_preimage_assoc]
 
 end Trans
 

@@ -196,25 +196,25 @@ theorem bot_lt_multiplicationAlgebra {μ : Measure α} {s t : Set α}
       (⊥ : VonNeumannAlgebra (Lp ℂ 2 μ)) :=
     hbot ▸ indicatorMultiplication_mem_multiplicationAlgebra μ hs
   obtain ⟨c, hc⟩ := mem_bot.mp hmem
-  have hfs := congr($hc (indicatorConstLp 2 hs hμs (1 : ℂ)))
-  have hft := congr($hc (indicatorConstLp 2 ht hμt (1 : ℂ)))
+  have hfs := congr($hc (indicatorConstLp 2 hs.nullMeasurableSet hμs (1 : ℂ)))
+  have hft := congr($hc (indicatorConstLp 2 ht.nullMeasurableSet hμt (1 : ℂ)))
   rw [Lp.indicatorMultiplication_indicatorConstLp_self hs hμs (1 : ℂ)] at hfs
   rw [Lp.indicatorMultiplication_indicatorConstLp hs ht hμt (1 : ℂ)] at hft
-  have hfs0 : indicatorConstLp 2 hs hμs (1 : ℂ) ≠ 0 := by
+  have hfs0 : indicatorConstLp 2 hs.nullMeasurableSet hμs (1 : ℂ) ≠ 0 := by
     simp [TauCeti.indicatorConstLp_eq_zero_iff, hμs0]
-  have hft0 : indicatorConstLp 2 ht hμt (1 : ℂ) ≠ 0 := by
+  have hft0 : indicatorConstLp 2 ht.nullMeasurableSet hμt (1 : ℂ) ≠ 0 := by
     simp [TauCeti.indicatorConstLp_eq_zero_iff, hμt0]
   have hc1 : c = 1 := by
-    have h1 : (c - 1) • indicatorConstLp 2 hs hμs (1 : ℂ) = 0 := by
+    have h1 : (c - 1) • indicatorConstLp 2 hs.nullMeasurableSet hμs (1 : ℂ) = 0 := by
       rw [sub_smul, one_smul, sub_eq_zero]
       simpa [Algebra.algebraMap_eq_smul_one] using hfs
     exact sub_eq_zero.mp ((smul_eq_zero.mp h1).resolve_right hfs0)
-  have hzero : indicatorConstLp 2 (hs.inter ht)
+  have hzero : indicatorConstLp 2 (hs.inter ht).nullMeasurableSet
       (measure_ne_top_of_subset Set.inter_subset_right hμt) (1 : ℂ) = 0 := by
     rw [TauCeti.indicatorConstLp_eq_zero_iff]
     exact Or.inl hst
   have hc0 : c = 0 := by
-    have h0 : c • indicatorConstLp 2 ht hμt (1 : ℂ) = 0 := by
+    have h0 : c • indicatorConstLp 2 ht.nullMeasurableSet hμt (1 : ℂ) = 0 := by
       simpa [Algebra.algebraMap_eq_smul_one, hzero] using hft
     exact (smul_eq_zero.mp h0).resolve_right hft0
   exact one_ne_zero (hc1.symm.trans hc0)
@@ -542,8 +542,8 @@ private theorem apply_indicatorConstLp_eq_zero_of_mul_linftyIndicator_eq_zero
     {μ : Measure α} {E : Set α} (hE : MeasurableSet E) (hμE : μ E ≠ ∞)
     {P : multiplicationAlgebra μ}
     (hPE : P * multiplicationStarAlgHom μ (TauCeti.linftyIndicator μ ℂ E hE) = 0) (c : ℂ) :
-    (P : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) (indicatorConstLp 2 hE hμE c) = 0 := by
-  have h := congr($(congrArg Subtype.val hPE) (indicatorConstLp 2 hE hμE c))
+    (P : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) (indicatorConstLp 2 hE.nullMeasurableSet hμE c) = 0 := by
+  have h := congr($(congrArg Subtype.val hPE) (indicatorConstLp 2 hE.nullMeasurableSet hμE c))
   rw [MulMemClass.coe_mul, mul_apply_eq_comp,
     coe_multiplicationStarAlgHom_linftyIndicator,
     Lp.indicatorMultiplication_indicatorConstLp_self, ZeroMemClass.coe_zero, zero_apply] at h
@@ -560,7 +560,7 @@ private theorem exists_measurableSet_subset_and_mul_linftyIndicator_eq {μ : Mea
         multiplicationStarAlgHom μ (TauCeti.linftyIndicator μ ℂ s hs) := by
   have ⟨E, hE, hμE, c, hPEc⟩ :
       ∃ (E : Set α) (hE : MeasurableSet E) (hμE : μ E ≠ ∞) (c : ℂ),
-        (P : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) (indicatorConstLp 2 hE hμE c) ≠ 0 := by
+        (P : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) (indicatorConstLp 2 hE.nullMeasurableSet hμE c) ≠ 0 := by
     by_contra! hall
     exact hP0 (Subtype.ext (ContinuousLinearMap.eq_zero_of_apply_indicatorConstLp
       ENNReal.ofNat_ne_top (P : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) hall))

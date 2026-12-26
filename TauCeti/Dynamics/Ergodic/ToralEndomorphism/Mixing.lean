@@ -185,15 +185,15 @@ theorem mixingAlong_iterateMulAct_toralEndomorphism (h : Ergodic (toralEndomorph
   rw [UnitAddTorus.volume_eq_pi_haarAddCircle] at hT
   have key := tendsto_inner_compMeasurePreserving_iterate_toralEndomorphism hT
     (ergodic_toralEndomorphism_iff.1 h)
-    (indicatorConstLp 2 hs (measure_ne_top _ s) (1 : ℂ))
-    (indicatorConstLp 2 ht (measure_ne_top _ t) (1 : ℂ))
+    (indicatorConstLp 2 hs.nullMeasurableSet (measure_ne_top _ s) (1 : ℂ))
+    (indicatorConstLp 2 ht.nullMeasurableSet (measure_ne_top _ t) (1 : ℂ))
   -- `UnitAddTorus.mFourierLp_zero` is stated for the volume of `instMeasureSpaceUnitAddCircle`,
   -- which is by definition `Measure.pi fun _ ↦ AddCircle.haarAddCircle`. The global volume used
   -- in this file only equals that measure propositionally (`volume_eq_pi_haarAddCircle`, used
   -- above to restate the goal), so the lemma is applied directly at the product measure.
   have hone : mFourierLp (d := ι) 2 0 =
-      indicatorConstLp (μ := Measure.pi fun _ : ι ↦ AddCircle.haarAddCircle) 2 MeasurableSet.univ
-        (measure_ne_top _ _) (1 : ℂ) :=
+      indicatorConstLp (μ := Measure.pi fun _ : ι ↦ AddCircle.haarAddCircle) 2
+        nullMeasurableSet_univ (measure_ne_top _ _) (1 : ℂ) :=
     UnitAddTorus.mFourierLp_zero 2
   simp only [Lp.indicatorConstLp_compMeasurePreserving, hone,
     L2.inner_indicatorConstLp_indicatorConstLp, inter_univ, univ_inter] at key

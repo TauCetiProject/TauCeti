@@ -98,7 +98,7 @@ theorem reindex_exponentMulSub_iterate (N : ℕ) (c : FormalDistribution M) :
       (FormalDistribution.mulSub ^ N) (reindex c) := by
   have h : Function.Semiconj (reindex (M := M)) exponentMulSub
       FormalDistribution.mulSub := reindex_exponentMulSub
-  simpa only [AddMonoid.End.coe_pow] using h.iterate_right N c
+  simpa only [FunLike.coe_pow_eq_iterate] using h.iterate_right N c
 
 end AddCommGroup
 

@@ -104,7 +104,7 @@ theorem exists_strongDual_apply_indicatorConstLp_eq
     (m : VectorMeasure S (StrongDual 𝕜 X)) {s : Set S} (hs : MeasurableSet s) (hμs : μ s ≠ ∞)
     {C : ℝ≥0} (hC : ∀ t, MeasurableSet t → ‖m (t ∩ s)‖ₑ ≤ C * μ (t ∩ s)) :
     ∃ Φ : StrongDual 𝕜 (Lp X p μ), ∀ (t : Set S) (ht : MeasurableSet t) (hμt : μ t ≠ ∞) (x : X),
-      Φ (indicatorConstLp p ht hμt x) = m (t ∩ s) x := by
+      Φ (indicatorConstLp p ht.nullMeasurableSet hμt x) = m (t ∩ s) x := by
   -- `MeasureTheory.L1.setToL1'` extends real-linear set functions, so view `X` as a real space.
   let _ : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs
@@ -126,8 +126,8 @@ theorem exists_strongDual_apply_indicatorConstLp_eq
     (LpToLpRestrictCLM S X 𝕜 μ p s)), fun t ht hμt x ↦ ?_⟩
   have hμt' : μ.restrict s t ≠ ∞ := measure_ne_top _ _
   have hind : Lp.ofExponentLEL 𝕜 X (Fact.out : 1 ≤ p)
-      (LpToLpRestrictCLM S X 𝕜 μ p s (indicatorConstLp p ht hμt x)) =
-      indicatorConstLp 1 ht hμt' x := by
+      (LpToLpRestrictCLM S X 𝕜 μ p s (indicatorConstLp p ht.nullMeasurableSet hμt x)) =
+      indicatorConstLp 1 ht.nullMeasurableSet hμt' x := by
     refine Lp.ext ?_
     rw [Lp.coeFn_ofExponentLEL]
     exact ((LpToLpRestrictCLM_coeFn 𝕜 s _).trans (ae_restrict_of_ae indicatorConstLp_coeFn)).trans
@@ -149,7 +149,7 @@ private theorem restrict_eq_withDensityᵥ_of_bochnerDualMap_apply_indicatorCons
     (m : VectorMeasure S (StrongDual 𝕜 X)) {s : Set S} (hs : MeasurableSet s) (hμs : μ s ≠ ∞)
     (g : Lp (StrongDual 𝕜 X) q μ)
     (hg : ∀ (t : Set S) (ht : MeasurableSet t) (hμt : μ t ≠ ∞) (x : X),
-      bochnerDualMap 𝕜 X μ p q g (indicatorConstLp p ht hμt x) = m (t ∩ s) x) :
+      bochnerDualMap 𝕜 X μ p q g (indicatorConstLp p ht.nullMeasurableSet hμt x) = m (t ∩ s) x) :
     m.restrict s = (μ.restrict s).withDensityᵥ g := by
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs
   have hgi : IntegrableOn g s μ := ((Lp.memLp g).restrict s).integrable Fact.out
@@ -191,7 +191,7 @@ theorem hasRNPWith_strongDual_of_bochnerDualMap_surjective [SigmaFinite μ]
   -- Each `g n` is a density of `m` on `U n`, and these densities glue.
   exact VectorMeasure.exists_integrable_eq_withDensityᵥ_of_restrict hU hcover fun n ↦
     restrict_eq_withDensityᵥ_of_bochnerDualMap_apply_indicatorConstLp m (hU n) (hμU n).ne (g n)
-      fun t ht hμt x ↦ by rw [hg n, hΦ n]
+      fun t ht hμt x ↦ by rw [hg n, hΦ n t ht]
 
 /-! ### Duality of Bochner spaces -/
 

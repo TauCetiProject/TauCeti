@@ -228,7 +228,7 @@ theorem isSeparable [IsSeparable μ]
   · rintro _ ⟨a, ⟨ha, hμa⟩, rfl⟩
     exact hθ.measurableSet (h𝒜.measurable a ha) hμa
   obtain ⟨s, hs, hμs, hst⟩ := hsurj t ht hνt
-  obtain ⟨a, ha, hμa, hsa⟩ := h𝒜.fin_meas_approx hs hμs ε hε
+  obtain ⟨a, ha, hμa, hsa⟩ := h𝒜.fin_meas_approx hs.nullMeasurableSet hμs ε hε
   refine ⟨θ a, mem_image_of_mem θ ⟨ha, hμa⟩, ?_⟩
   rwa [← measure_congr (hst.symmDiff EventuallyEqSet.rfl),
     hθ.measure_symmDiff hs hμs (h𝒜.measurable a ha) hμa]

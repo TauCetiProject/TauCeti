@@ -36,7 +36,7 @@ theorem posSemidef_convolution_inv (F : Finset G) :
     (Matrix.of fun g h : G ↦ (F.convolution F⁻¹ (g⁻¹ * h) : 𝕜)).PosSemidef := by
   let : MeasurableSpace G := ⊤
   let v (g : G) : Lp 𝕜 2 (Measure.count : Measure G) :=
-    indicatorConstLp 2 (g • F).measurableSet (by simp) (1 : 𝕜)
+    indicatorConstLp 2 (g • F).measurableSet.nullMeasurableSet (by simp) (1 : 𝕜)
   convert Matrix.posSemidef_gram 𝕜 v using 1
   ext g h
   rw [Matrix.of_apply, Matrix.gram_apply,

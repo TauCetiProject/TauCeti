@@ -113,6 +113,7 @@ theorem multinomialWeight_ne_top (w : ι → NNReal) (k : ι → ℕ) :
     multinomialWeight w k ≠ ∞ :=
   ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) (ENNReal.prod_ne_top fun _ _ ↦ by simp)
 
+open Classical in
 /-- The real multinomial weights on a fixed antidiagonal satisfy the multinomial theorem. -/
 theorem sum_multinomialWeightReal [DecidableEq ι] (n : ℕ) (w : ι → NNReal) :
     ∑ k ∈ Finset.piAntidiag Finset.univ n, multinomialWeightReal w k =
@@ -120,6 +121,7 @@ theorem sum_multinomialWeightReal [DecidableEq ι] (n : ℕ) (w : ι → NNReal)
   simpa [multinomialWeightReal] using
     (Finset.sum_pow_eq_sum_piAntidiag Finset.univ (fun i ↦ (w i : ℝ)) n).symm
 
+open Classical in
 /-- The real multinomial weights of a probability vector sum to one. -/
 @[simp]
 theorem sum_multinomialWeightReal_eq_one [DecidableEq ι] (n : ℕ) (p : StdSimplex NNReal ι) :
@@ -128,6 +130,7 @@ theorem sum_multinomialWeightReal_eq_one [DecidableEq ι] (n : ℕ) (p : StdSimp
   norm_cast
   simp
 
+open Classical in
 /-- The `ℝ≥0∞`-valued multinomial weights satisfy the multinomial theorem. -/
 theorem sum_multinomialWeight [DecidableEq ι] (n : ℕ) (w : ι → NNReal) :
     ∑ k ∈ Finset.piAntidiag Finset.univ n, multinomialWeight w k =
@@ -135,6 +138,7 @@ theorem sum_multinomialWeight [DecidableEq ι] (n : ℕ) (w : ι → NNReal) :
   simpa [multinomialWeight] using
     (Finset.sum_pow_eq_sum_piAntidiag Finset.univ (fun i ↦ (w i : ℝ≥0∞)) n).symm
 
+open Classical in
 /-- The `ℝ≥0∞`-valued multinomial weights of a probability vector sum to one. -/
 @[simp]
 theorem sum_multinomialWeight_eq_one [DecidableEq ι] (n : ℕ) (p : StdSimplex NNReal ι) :
@@ -236,6 +240,7 @@ theorem integrable_multinomialMeasure {E : Type*} [SeminormedAddGroup E]
   exact integrable_finsetSum_measure.mpr fun k _ ↦
     (integrable_dirac (by simp)).smul_measure (multinomialWeight_ne_top p.weights k)
 
+open Classical in
 /-- Integration against a multinomial law is the corresponding finite weighted sum. -/
 theorem integral_multinomialMeasure [DecidableEq ι] {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] (f : (ι → ℕ) → E) (n : ℕ) (p : StdSimplex NNReal ι) :

@@ -125,10 +125,11 @@ theorem smul_indicatorConst {𝕜 : Type*} [TopologicalSpace E] [Zero E] [SMulZe
 @[simp]
 theorem ofLp_indicatorConstLp [NormedAddCommGroup E] {p : ℝ≥0∞} {s : Set Ω}
     (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (c : E) :
-    ofLp (indicatorConstLp p hs hμs c) = indicatorConst hs.nullMeasurableSet c := by
+    ofLp (indicatorConstLp p hs.nullMeasurableSet hμs c) =
+      indicatorConst hs.nullMeasurableSet c := by
   refine ext ?_
   rw [coeFn_ofLp]
-  exact (indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs) (c := c)).trans
+  exact (indicatorConstLp_coeFn (p := p) (hμs := hμs) (c := c)).trans
     (coeFn_indicatorConst hs.nullMeasurableSet c).symm
 
 /-- Closed-form `L⁰` distance from an indicator-constant class `indicatorConst hs c` to `0`:

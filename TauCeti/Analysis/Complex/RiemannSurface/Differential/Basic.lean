@@ -529,7 +529,7 @@ theorem order_add (hω : ω.MeromorphicAt x) (hη : η.MeromorphicAt x) :
 /-- Negation does not change the order. -/
 @[simp]
 theorem order_neg : (-ω).order x = ω.order x :=
-  (_root_.meromorphicOrderAt_neg).symm
+  _root_.meromorphicOrderAt_neg
 
 /-- Multiplying by a nonzero constant does not change the order. -/
 theorem order_const_smul {c : ℂ} (hc : c ≠ 0) : (c • ω).order x = ω.order x :=

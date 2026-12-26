@@ -113,7 +113,7 @@ namespace MeasureTheory.Measure.IsAtom
 almost everywhere off an atom `A` of finite measure is the indicator class of a constant on `A`. -/
 theorem exists_eq_indicatorConstLp {A : Set S} (hA : μ.IsAtom A) (hfin : μ A ≠ ∞)
     {f : Lp X p μ} (hf : ∀ᵐ x ∂μ, x ∉ A → f x = 0) :
-    ∃ c : X, f = indicatorConstLp p hA.measurableSet hfin c := by
+    ∃ c : X, f = indicatorConstLp p hA.measurableSet.nullMeasurableSet hfin c := by
   obtain ⟨c, hc⟩ :=
     (Lp.aestronglyMeasurable f).restrict.exists_ae_eq_const_restrict_of_atom hfin hA
   refine ⟨c, ?_⟩
@@ -131,9 +131,10 @@ theorem exists_eq_indicatorConstLp {A : Set S} (hA : μ.IsAtom A) (hfin : μ A �
 theorem finiteDimensional_vanishingOn_compl [NormedField 𝕜] {A : Set S}
     (hA : μ.IsAtom A) (hfin : μ A ≠ ∞) : FiniteDimensional 𝕜 (Lp.vanishingOn 𝕜 𝕜 p μ Aᶜ) :=
   Submodule.finiteDimensional_of_le
-    (S₂ := 𝕜 ∙ indicatorConstLp p hA.measurableSet hfin (1 : 𝕜)) fun g hg ↦ by
+    (S₂ := 𝕜 ∙ indicatorConstLp p hA.measurableSet.nullMeasurableSet hfin (1 : 𝕜)) fun g hg ↦ by
       obtain ⟨c, rfl⟩ := hA.exists_eq_indicatorConstLp hfin (Lp.mem_vanishingOn_iff.1 hg)
-      exact Submodule.mem_span_singleton.2 ⟨c, (TauCeti.indicatorConstLp_eq_smul_one _ hfin c).symm⟩
+      exact Submodule.mem_span_singleton.2
+        ⟨c, (TauCeti.indicatorConstLp_eq_smul_one hA.measurableSet hfin c).symm⟩
 
 end MeasureTheory.Measure.IsAtom
 
@@ -447,11 +448,12 @@ theorem exists_density_comp_of_finite (Φ : StrongDual 𝕜 (Lp X p μ)) {t : S 
   -- A function of `t` is the sum of its indicator classes on the fibres, where `c` reproduces `Φ`.
   have hrep (φ : K → X) (F : Lp X p μ) (hF : F =ᵐ[μ] fun s ↦ φ (t s)) :
       Φ F = ∫ s, c (t s) (φ (t s)) ∂μ := by
-    have hsum : F = ∑ k, indicatorConstLp p (hA k) (measure_ne_top μ _) (φ k) := by
+    have hsum :
+        F = ∑ k, indicatorConstLp p (hA k).nullMeasurableSet (measure_ne_top μ _) (φ k) := by
       refine Lp.ext ?_
       filter_upwards [hF, Lp.coeFn_fun_finsetSum Finset.univ
-          fun k ↦ indicatorConstLp p (hA k) (measure_ne_top μ _) (φ k),
-        ae_all_iff.2 fun k ↦ indicatorConstLp_coeFn (p := p) (hs := hA k)
+          fun k ↦ indicatorConstLp p (hA k).nullMeasurableSet (measure_ne_top μ _) (φ k),
+        ae_all_iff.2 fun k ↦ indicatorConstLp_coeFn (p := p) (hs := (hA k).nullMeasurableSet)
           (hμs := measure_ne_top μ _) (c := φ k)] with s h₀ h₁ h₂
       simp only [h₀, h₁, h₂]
       rw [Finset.sum_eq_single (t s) (fun k _ hk ↦ by simp [Ne.symm hk]) (by simp)]

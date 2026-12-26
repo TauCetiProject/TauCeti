@@ -90,7 +90,7 @@ theorem eigenspace_one_id_count_ne_span_const :
       (MeasurePreserving.id Measure.count)).toLinearMap 1 ≠
       Submodule.span ℂ {Lp.const p (Measure.count : Measure Bool) (1 : ℂ)} := by
   intro h
-  set e := indicatorConstLp p (measurableSet_singleton true)
+  set e := indicatorConstLp p (measurableSet_singleton true).nullMeasurableSet
     (measure_ne_top (Measure.count : Measure Bool) _) (1 : ℂ)
   have he : e ∈ eigenspace (Lp.compMeasurePreservingₗᵢ (E := ℂ) (p := p) ℂ id
       (MeasurePreserving.id Measure.count)).toLinearMap 1 :=

@@ -92,11 +92,17 @@ theorem lpOneTensorExtension_toSpanSingleton_compLp (T : Lp 𝕜 1 μ →L[𝕜]
 /-- The extension sends the indicator class `𝟙_A x` to the class of `t ↦ (T 𝟙_A)(t) x`. -/
 @[simp]
 theorem lpOneTensorExtension_indicatorConstLp (T : Lp 𝕜 1 μ →L[𝕜] Lp 𝕜 q ν) {A : Set S}
-    (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (x : X) :
+    (hA : NullMeasurableSet A μ) (hμA : μ A ≠ ∞) (x : X) :
     T.lpOneTensorExtension X (indicatorConstLp 1 hA hμA x) =
       (toSpanSingleton 𝕜 x).compLp (T (indicatorConstLp 1 hA hμA (1 : 𝕜))) := by
-  rw [← lpOneTensorExtension_toSpanSingleton_compLp, compLp_indicatorConstLp,
-    toSpanSingleton_apply, one_smul]
+  rw [← lpOneTensorExtension_toSpanSingleton_compLp]
+  congr 1
+  refine Lp.ext ?_
+  filter_upwards [(toSpanSingleton 𝕜 x).coeFn_compLp (indicatorConstLp 1 hA hμA (1 : 𝕜)),
+    indicatorConstLp_coeFn (p := 1) (hs := hA) (hμs := hμA) (c := x),
+    indicatorConstLp_coeFn (p := 1) (hs := hA) (hμs := hμA) (c := (1 : 𝕜))] with y h₁ h₂ h₃
+  rw [h₁, h₂, h₃]
+  by_cases hy : y ∈ A <;> simp [hy]
 
 /-- **Uniqueness.** A bounded operator `U : L¹(μ; X) → L^q(ν; X)` is the extension of `T` exactly
 when it sends the class of `s ↦ φ(s) x` to the class of `t ↦ (T φ)(t) x` for all `φ` and `x`. -/
@@ -107,8 +113,8 @@ theorem eq_lpOneTensorExtension_iff (T : Lp 𝕜 1 μ →L[𝕜] Lp 𝕜 q ν)
         U ((toSpanSingleton 𝕜 x).compLp φ) = (toSpanSingleton 𝕜 x).compLp (T φ) := by
   refine ⟨fun h φ x ↦ by rw [h, lpOneTensorExtension_toSpanSingleton_compLp], fun h ↦ ?_⟩
   refine ext_indicatorConstLp ENNReal.one_ne_top fun A hA hμA x ↦ ?_
-  rw [lpOneTensorExtension_indicatorConstLp, ← h, compLp_indicatorConstLp, toSpanSingleton_apply,
-    one_smul]
+  rw [lpOneTensorExtension_indicatorConstLp, ← h, compLp_indicatorConstLp (toSpanSingleton 𝕜 x) hA,
+    toSpanSingleton_apply, one_smul]
 
 /-- The extension of `T` has norm at most `‖T‖`. -/
 theorem norm_lpOneTensorExtension_le (T : Lp 𝕜 1 μ →L[𝕜] Lp 𝕜 q ν) :
@@ -135,7 +141,7 @@ acting pointwise. -/
 theorem compLpL_comp_lpOneTensorExtension (T : Lp 𝕜 1 μ →L[𝕜] Lp 𝕜 q ν) (L : X →L[𝕜] Y) :
     L.compLpL q ν ∘L T.lpOneTensorExtension X = T.lpOneTensorExtension Y ∘L L.compLpL 1 μ := by
   refine ext_indicatorConstLp ENNReal.one_ne_top fun A hA hμA x ↦ ?_
-  simp only [comp_apply, compLpL_apply, compLp_indicatorConstLp,
+  simp only [comp_apply, compLpL_apply, compLp_indicatorConstLp _ hA,
     lpOneTensorExtension_indicatorConstLp, compLp_compLp, comp_toSpanSingleton]
 
 omit [Fact (1 ≤ q)] in

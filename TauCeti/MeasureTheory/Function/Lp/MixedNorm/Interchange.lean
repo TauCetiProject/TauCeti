@@ -245,11 +245,13 @@ private theorem ae_ae_linearCombination_indicatorConstLp {ι : Type*} {A : ι �
     {B : ι → Set T} (x : ι → X) (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞)
     (hB : ∀ i, MeasurableSet (B i)) (hνB : ∀ i, ν (B i) ≠ ∞) (c : ι →₀ 𝕜) :
     ∀ᵐ s ∂μ, ⇑(Finsupp.linearCombination 𝕜
-        (fun i ↦ indicatorConstLp p (hA i) (hμA i) (indicatorConstLp q (hB i) (hνB i) (x i))) c
+        (fun i ↦ indicatorConstLp p (hA i).nullMeasurableSet (hμA i)
+          (indicatorConstLp q (hB i).nullMeasurableSet (hνB i) (x i))) c
           s) =ᵐ[ν] fun t ↦
         Finsupp.linearCombination 𝕜 (fun i ↦ (A i ×ˢ B i).indicator fun _ ↦ x i) c (s, t) := by
   set v : ι → Lp (Lp X q ν) p μ :=
-    fun i ↦ indicatorConstLp p (hA i) (hμA i) (indicatorConstLp q (hB i) (hνB i) (x i))
+    fun i ↦ indicatorConstLp p (hA i).nullMeasurableSet (hμA i)
+      (indicatorConstLp q (hB i).nullMeasurableSet (hνB i) (x i))
   induction c using Finsupp.induction_linear with
   | zero =>
     filter_upwards [Lp.coeFn_zero (Lp X q ν) p μ] with s hs
@@ -266,13 +268,15 @@ private theorem ae_ae_linearCombination_indicatorConstLp {ι : Type*} {A : ι �
     rw [ht, Pi.add_apply, ht₁, ht₂, Pi.add_apply]
   | single i a =>
     simp only [Finsupp.linearCombination_single, v]
-    filter_upwards [Lp.coeFn_smul a (v i), indicatorConstLp_coeFn (p := p) (hs := hA i)
-      (hμs := hμA i) (c := indicatorConstLp q (hB i) (hνB i) (x i))] with s h₁ h₂
+    filter_upwards [Lp.coeFn_smul a (v i),
+      indicatorConstLp_coeFn (p := p) (hs := (hA i).nullMeasurableSet) (hμs := hμA i)
+        (c := indicatorConstLp q (hB i).nullMeasurableSet (hνB i) (x i))] with s h₁ h₂
     rw [h₁, Pi.smul_apply, h₂]
     by_cases hs : s ∈ A i
     · rw [indicator_of_mem hs]
-      filter_upwards [Lp.coeFn_smul a (indicatorConstLp q (hB i) (hνB i) (x i)),
-        indicatorConstLp_coeFn (p := q) (hs := hB i) (hμs := hνB i) (c := x i)] with t h₃ h₄
+      filter_upwards [Lp.coeFn_smul a (indicatorConstLp q (hB i).nullMeasurableSet (hνB i) (x i)),
+        indicatorConstLp_coeFn (p := q) (hs := (hB i).nullMeasurableSet) (hμs := hνB i)
+          (c := x i)] with t h₃ h₄
       rw [h₃, Pi.smul_apply, h₄]
       by_cases ht : t ∈ B i <;> simp [hs, ht]
     · rw [indicator_of_notMem hs, smul_zero]
@@ -286,11 +290,13 @@ private theorem eNorm_linearCombination_indicatorConstLp {ι : Type*} {A : ι �
     {B : ι → Set T} (x : ι → X) (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞)
     (hB : ∀ i, MeasurableSet (B i)) (hνB : ∀ i, ν (B i) ≠ ∞) (c : ι →₀ 𝕜) :
     ‖Finsupp.linearCombination 𝕜
-        (fun i ↦ indicatorConstLp p (hA i) (hμA i) (indicatorConstLp q (hB i) (hνB i) (x i))) c‖ₑ =
+        (fun i ↦ indicatorConstLp p (hA i).nullMeasurableSet (hμA i)
+          (indicatorConstLp q (hB i).nullMeasurableSet (hνB i) (x i))) c‖ₑ =
       eLpNorm (fun s ↦ eLpNorm (fun t ↦ Finsupp.linearCombination 𝕜
         (fun i ↦ (A i ×ˢ B i).indicator fun _ ↦ x i) c (s, t)) q ν) p μ := by
   set Φ : Lp (Lp X q ν) p μ := Finsupp.linearCombination 𝕜
-    (fun i ↦ indicatorConstLp p (hA i) (hμA i) (indicatorConstLp q (hB i) (hνB i) (x i))) c
+    (fun i ↦ indicatorConstLp p (hA i).nullMeasurableSet (hμA i)
+      (indicatorConstLp q (hB i).nullMeasurableSet (hνB i) (x i))) c
   have h : (fun s ↦ ‖Φ s‖ₑ) =ᵐ[μ] fun s ↦ eLpNorm (fun t ↦ Finsupp.linearCombination 𝕜
       (fun i ↦ (A i ×ˢ B i).indicator fun _ ↦ x i) c (s, t)) q ν := by
     filter_upwards [ae_ae_linearCombination_indicatorConstLp (p := p) (q := q) x hA hμA hB hνB c]
@@ -332,9 +338,11 @@ private theorem norm_linearCombination_indicatorConstLp_swap_le {ι : Type*} {A 
     (hB : ∀ i, MeasurableSet (B i)) (hνB : ∀ i, ν (B i) ≠ ∞) (hpq : p ≤ q) (hq : q ≠ ∞)
     (c : ι →₀ 𝕜) :
     ‖Finsupp.linearCombination 𝕜
-        (fun i ↦ indicatorConstLp q (hB i) (hνB i) (indicatorConstLp p (hA i) (hμA i) (x i))) c‖ ≤
+        (fun i ↦ indicatorConstLp q (hB i).nullMeasurableSet (hνB i)
+          (indicatorConstLp p (hA i).nullMeasurableSet (hμA i) (x i))) c‖ ≤
       ‖Finsupp.linearCombination 𝕜
-        (fun i ↦ indicatorConstLp p (hA i) (hμA i) (indicatorConstLp q (hB i) (hνB i) (x i)))
+        (fun i ↦ indicatorConstLp p (hA i).nullMeasurableSet (hμA i)
+          (indicatorConstLp q (hB i).nullMeasurableSet (hνB i) (x i)))
           c‖ := by
   set F := Finsupp.linearCombination 𝕜 (fun i ↦ (A i ×ˢ B i).indicator fun _ ↦ x i) c
   have hswap (t : T) (s : S) : Finsupp.linearCombination 𝕜
@@ -347,9 +355,11 @@ private theorem norm_linearCombination_indicatorConstLp_swap_le {ι : Type*} {A 
   have : IsFiniteMeasure (μ.restrict A') := isFiniteMeasure_restrict.2 hA'
   have : IsFiniteMeasure (ν.restrict B') := isFiniteMeasure_restrict.2 hB'
   have key : ‖Finsupp.linearCombination 𝕜
-        (fun i ↦ indicatorConstLp q (hB i) (hνB i) (indicatorConstLp p (hA i) (hμA i) (x i))) c‖ₑ ≤
+        (fun i ↦ indicatorConstLp q (hB i).nullMeasurableSet (hνB i)
+          (indicatorConstLp p (hA i).nullMeasurableSet (hμA i) (x i))) c‖ₑ ≤
       ‖Finsupp.linearCombination 𝕜
-        (fun i ↦ indicatorConstLp p (hA i) (hμA i) (indicatorConstLp q (hB i) (hνB i) (x i))) c‖ₑ
+        (fun i ↦ indicatorConstLp p (hA i).nullMeasurableSet (hμA i)
+          (indicatorConstLp q (hB i).nullMeasurableSet (hνB i) (x i))) c‖ₑ
       := by
     rw [eNorm_linearCombination_indicatorConstLp (p := q) (q := p) x hB hνB hA hμA c,
       eNorm_linearCombination_indicatorConstLp (p := p) (q := q) x hA hμA hB hνB c]
@@ -374,23 +384,27 @@ private structure Rectangle (μ : Measure S) (ν : Measure T) (X : Type*) where
 /-- The rectangle tensor `𝟙_A (𝟙_B x)` in `Lᵖ(μ; L^q(ν; X))`. -/
 private def rectangleLeft (p q : ℝ≥0∞) [Fact (1 ≤ q)] (r : Rectangle μ ν X) :
     Lp (Lp X q ν) p μ :=
-  indicatorConstLp p r.hA r.hμA (indicatorConstLp q r.hB r.hνB r.x)
+  indicatorConstLp p r.hA.nullMeasurableSet r.hμA
+    (indicatorConstLp q r.hB.nullMeasurableSet r.hνB r.x)
 
 /-- The interchanged rectangle tensor `𝟙_B (𝟙_A x)` in `L^q(ν; Lᵖ(μ; X))`. -/
 private def rectangleRight (p q : ℝ≥0∞) [Fact (1 ≤ p)] (r : Rectangle μ ν X) :
     Lp (Lp X p μ) q ν :=
-  indicatorConstLp q r.hB r.hνB (indicatorConstLp p r.hA r.hμA r.x)
+  indicatorConstLp q r.hB.nullMeasurableSet r.hνB
+    (indicatorConstLp p r.hA.nullMeasurableSet r.hμA r.x)
 
 /-- For finite exponents the rectangle tensors `𝟙_A (𝟙_B x)`, for measurable sets `A ⊆ S` and
 `B ⊆ T` of finite measure and `x : X`, span a dense subspace of `Lᵖ(μ; L^q(ν; X))`. -/
 theorem dense_span_indicatorConstLp_indicatorConstLp (hp : p ≠ ∞) (hq : q ≠ ∞) :
     Dense (Submodule.span 𝕜 {Φ : Lp (Lp X q ν) p μ | ∃ (A : Set S) (B : Set T)
       (hA : MeasurableSet A) (hB : MeasurableSet B) (hμA : μ A ≠ ∞) (hνB : ν B ≠ ∞) (x : X),
-        indicatorConstLp p hA hμA (indicatorConstLp q hB hνB x) = Φ} :
+        indicatorConstLp p hA.nullMeasurableSet hμA
+          (indicatorConstLp q hB.nullMeasurableSet hνB x) = Φ} :
       Set (Lp (Lp X q ν) p μ)) := by
   set K := (Submodule.span 𝕜 {Φ : Lp (Lp X q ν) p μ | ∃ (A : Set S) (B : Set T)
     (hA : MeasurableSet A) (hB : MeasurableSet B) (hμA : μ A ≠ ∞) (hνB : ν B ≠ ∞) (x : X),
-      indicatorConstLp p hA hμA (indicatorConstLp q hB hνB x) = Φ}).topologicalClosure
+      indicatorConstLp p hA.nullMeasurableSet hμA
+        (indicatorConstLp q hB.nullMeasurableSet hνB x) = Φ}).topologicalClosure
   rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.eq_top_iff']
   have hK : IsClosed (K : Set (Lp (Lp X q ν) p μ)) := Submodule.isClosed_topologicalClosure _
   refine Lp.induction hp (motive := (· ∈ K)) ?_ (fun _ _ _ _ _ h₁ h₂ ↦ K.add_mem h₁ h₂) hK
@@ -398,7 +412,8 @@ theorem dense_span_indicatorConstLp_indicatorConstLp (hp : p ≠ ∞) (hq : q �
   rw [Lp.simpleFunc.coe_indicatorConst]
   -- For a fixed outer set `A`, the constants `c` with `𝟙_A c ∈ K` form a closed subspace
   -- containing the indicator classes `𝟙_B x`.
-  refine Lp.induction hq (motive := fun c ↦ indicatorConstLp p hA hμA.ne c ∈ K) ?_ ?_ ?_ c
+  refine Lp.induction hq
+    (motive := fun c ↦ indicatorConstLp p hA.nullMeasurableSet hμA.ne c ∈ K) ?_ ?_ ?_ c
   · intro x B hB hνB
     rw [Lp.simpleFunc.coe_indicatorConst]
     exact Submodule.le_topologicalClosure _
@@ -416,8 +431,10 @@ theorem continuousLinearMap_ext_indicatorConstLp_indicatorConstLp {F : Type*}
     {f g : Lp (Lp X q ν) p μ →L[𝕜] F}
     (h : ∀ (A : Set S) (B : Set T) (hA : MeasurableSet A) (hB : MeasurableSet B)
       (hμA : μ A ≠ ∞) (hνB : ν B ≠ ∞) (x : X),
-      f (indicatorConstLp p hA hμA (indicatorConstLp q hB hνB x)) =
-        g (indicatorConstLp p hA hμA (indicatorConstLp q hB hνB x))) :
+      f (indicatorConstLp p hA.nullMeasurableSet hμA
+          (indicatorConstLp q hB.nullMeasurableSet hνB x)) =
+        g (indicatorConstLp p hA.nullMeasurableSet hμA
+          (indicatorConstLp q hB.nullMeasurableSet hνB x))) :
     f = g :=
   ContinuousLinearMap.ext_on (dense_span_indicatorConstLp_indicatorConstLp hp hq) <| by
     rintro _ ⟨A, B, hA, hB, hμA, hνB, x, rfl⟩
@@ -451,12 +468,13 @@ def minkowskiContraction : Lp (Lp X q ν) p μ →L[𝕜] Lp (Lp X p μ) q ν :=
   (Finsupp.linearCombination 𝕜 (rectangleRight (μ := μ) (ν := ν) (X := X) p q)).extendOfNorm
     (Finsupp.linearCombination 𝕜 (rectangleLeft p q))
 
-/-- Minkowski's contraction sends the rectangle tensor `𝟙_A (𝟙_B x)` to `𝟙_B (𝟙_A x)`. -/
-@[simp]
-theorem minkowskiContraction_indicatorConstLp (hpq : p ≤ q) (hq : q ≠ ∞) {A : Set S} {B : Set T}
-    (hA : MeasurableSet A) (hB : MeasurableSet B) (hμA : μ A ≠ ∞) (hνB : ν B ≠ ∞) (x : X) :
-    minkowskiContraction 𝕜 X μ ν p q (indicatorConstLp p hA hμA (indicatorConstLp q hB hνB x)) =
-      indicatorConstLp q hB hνB (indicatorConstLp p hA hμA x) := by
+private theorem minkowskiContraction_indicatorConstLp_of_measurableSet (hpq : p ≤ q)
+    (hq : q ≠ ∞) {A : Set S} {B : Set T} (hA : MeasurableSet A) (hB : MeasurableSet B)
+    (hμA : μ A ≠ ∞) (hνB : ν B ≠ ∞) (x : X) :
+    minkowskiContraction 𝕜 X μ ν p q (indicatorConstLp p hA.nullMeasurableSet hμA
+        (indicatorConstLp q hB.nullMeasurableSet hνB x)) =
+      indicatorConstLp q hB.nullMeasurableSet hνB
+        (indicatorConstLp p hA.nullMeasurableSet hμA x) := by
   have h := LinearMap.extendOfNorm_eq
     (f := Finsupp.linearCombination 𝕜 (rectangleRight (μ := μ) (ν := ν) (X := X) p q))
     (e := Finsupp.linearCombination 𝕜 (rectangleLeft (μ := μ) (ν := ν) (X := X) p q))
@@ -466,6 +484,26 @@ theorem minkowskiContraction_indicatorConstLp (hpq : p ≤ q) (hq : q ≠ ∞) {
   rw [Finsupp.linearCombination_single, Finsupp.linearCombination_single, one_smul,
     one_smul] at h
   exact h
+
+/-- An indicator class does not change when its set is replaced by its measurable hull. -/
+private theorem indicatorConstLp_eq_toMeasurable {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {m : Measure α} {r : ℝ≥0∞} {s : Set α} (hs : NullMeasurableSet s m)
+    (hms : m s ≠ ∞) (c : E) :
+    indicatorConstLp r hs hms c =
+      indicatorConstLp r (measurableSet_toMeasurable m s).nullMeasurableSet
+        (by rwa [measure_toMeasurable]) c :=
+  MemLp.toLp_congr _ _ (indicator_ae_eq_of_ae_eq_set hs.toMeasurable_ae_eq.symm)
+
+/-- Minkowski's contraction sends the rectangle tensor `𝟙_A (𝟙_B x)` to `𝟙_B (𝟙_A x)`. -/
+@[simp]
+theorem minkowskiContraction_indicatorConstLp (hpq : p ≤ q) (hq : q ≠ ∞) {A : Set S} {B : Set T}
+    (hA : NullMeasurableSet A μ) (hB : NullMeasurableSet B ν) (hμA : μ A ≠ ∞) (hνB : ν B ≠ ∞)
+    (x : X) :
+    minkowskiContraction 𝕜 X μ ν p q (indicatorConstLp p hA hμA (indicatorConstLp q hB hνB x)) =
+      indicatorConstLp q hB hνB (indicatorConstLp p hA hμA x) := by
+  simp only [indicatorConstLp_eq_toMeasurable hA, indicatorConstLp_eq_toMeasurable hB]
+  exact minkowskiContraction_indicatorConstLp_of_measurableSet hpq hq
+    (measurableSet_toMeasurable μ A) (measurableSet_toMeasurable ν B) _ _ x
 
 /-- Minkowski's contraction does not increase norms. -/
 theorem norm_minkowskiContraction_apply_le (hpq : p ≤ q) (hq : q ≠ ∞)
@@ -495,7 +533,9 @@ theorem minkowskiContraction_comp_compLpL {Y : Type*} [NormedAddCommGroup Y] [No
       ((L.compLpL p μ).compLpL q ν).comp (minkowskiContraction 𝕜 X μ ν p q) := by
   refine continuousLinearMap_ext_indicatorConstLp_indicatorConstLp
     (ne_top_of_le_ne_top hq hpq) hq fun A B hA hB hμA hνB x ↦ ?_
-  simp [minkowskiContraction_indicatorConstLp hpq hq]
+  simp [minkowskiContraction_indicatorConstLp hpq hq,
+    ContinuousLinearMap.compLp_indicatorConstLp _ hA,
+    ContinuousLinearMap.compLp_indicatorConstLp _ hB]
 
 /-- For equal finite exponents, interchanging the variables twice is the identity. -/
 theorem minkowskiContraction_comp_minkowskiContraction (hp : p ≠ ∞) :
@@ -529,13 +569,16 @@ theorem minkowskiContraction_toSpanSingleton_compLp [CompleteSpace 𝕜] (hpq : 
     simpa [hBμ, hBν] using congr($(h x) φ)
   intro x
   refine ContinuousLinearMap.ext_indicatorConstLp hp fun A hA hμA c ↦ ?_
-  suffices h : (minkowskiContraction 𝕜 𝕜 μ ν p q).comp (Bμ.flip (indicatorConstLp p hA hμA c)) =
-      Bν (indicatorConstLp p hA hμA c) by
+  suffices h : (minkowskiContraction 𝕜 𝕜 μ ν p q).comp
+      (Bμ.flip (indicatorConstLp p hA.nullMeasurableSet hμA c)) =
+        Bν (indicatorConstLp p hA.nullMeasurableSet hμA c) by
     simpa using congr($h x)
   refine ContinuousLinearMap.ext_indicatorConstLp hq fun B hB hνB d ↦ ?_
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply, hBμ, hBν,
-    ContinuousLinearMap.compLp_indicatorConstLp, ContinuousLinearMap.toSpanSingleton_apply,
-    ← indicatorConstLp_smul, minkowskiContraction_indicatorConstLp hpq hq, smul_eq_mul, mul_comm]
+    ContinuousLinearMap.compLp_indicatorConstLp _ hA,
+    ContinuousLinearMap.compLp_indicatorConstLp _ hB, ContinuousLinearMap.toSpanSingleton_apply,
+    ← indicatorConstLp_smul hA, ← indicatorConstLp_smul hB,
+    minkowskiContraction_indicatorConstLp hpq hq, smul_eq_mul, mul_comm]
 
 section RectangleIntegrals
 
@@ -543,24 +586,23 @@ variable [NormedSpace ℝ X]
 
 omit [Fact (1 ≤ p)] in
 /-- The iterated integral of the rectangle tensor `𝟙_{A'} (𝟙_{B'} x) ∈ Lᵖ(μ; L^q(ν; X))` over
-measurable sets `A` and `B` is `μ(A' ∩ A) ν(B' ∩ B) x`. -/
+sets `A` and `B` is `μ(A' ∩ A) ν(B' ∩ B) x`. -/
 theorem setIntegral_setIntegral_indicatorConstLp_indicatorConstLp
-    {A A' : Set S} {B B' : Set T} (hA : MeasurableSet A) (hB : MeasurableSet B)
-    (hA' : MeasurableSet A') (hB' : MeasurableSet B') (hμA' : μ A' ≠ ∞) (hνB' : ν B' ≠ ∞)
-    (x : X) :
-    ∫ t in B, (∫ s in A, indicatorConstLp p hA' hμA' (indicatorConstLp q hB' hνB' x) s ∂μ) t ∂ν =
+    {A A' : Set S} {B B' : Set T} (hA' : MeasurableSet A') (hB' : MeasurableSet B')
+    (hμA' : μ A' ≠ ∞) (hνB' : ν B' ≠ ∞) (x : X) :
+    ∫ t in B, (∫ s in A, indicatorConstLp p hA'.nullMeasurableSet hμA'
+        (indicatorConstLp q hB'.nullMeasurableSet hνB' x) s ∂μ) t ∂ν =
       μ.real (A' ∩ A) • ν.real (B' ∩ B) • x := by
-  rw [setIntegral_indicatorConstLp hA, ← indicatorConstLp_smul, setIntegral_indicatorConstLp hB]
+  rw [setIntegral_indicatorConstLp, ← indicatorConstLp_smul hB', setIntegral_indicatorConstLp]
   exact smul_comm _ _ _
 
 /-- **Minkowski's contraction preserves rectangle integrals.** Let `1 ≤ p ≤ q < ∞` and let the
 Banach space `X` also carry a real normed-space structure, so that the Bochner integrals below are
-defined. For measurable sets `A ⊆ S` and `B ⊆ T` of finite measure, integrating
+defined. For sets `A ⊆ S` and `B ⊆ T` of finite measure, integrating
 `Φ ∈ Lᵖ(μ; L^q(ν; X))` over `A` and the result over `B` gives the same vector as integrating its
 interchange over `B` and the result over `A`. -/
 theorem setIntegral_setIntegral_minkowskiContraction (hpq : p ≤ q) (hq : q ≠ ∞)
-    (Φ : Lp (Lp X q ν) p μ) {A : Set S} {B : Set T} (hA : MeasurableSet A) (hB : MeasurableSet B)
-    (hμA : μ A ≠ ∞) (hνB : ν B ≠ ∞) :
+    (Φ : Lp (Lp X q ν) p μ) {A : Set S} {B : Set T} (hμA : μ A ≠ ∞) (hνB : ν B ≠ ∞) :
     ∫ s in A, (∫ t in B, minkowskiContraction 𝕜 X μ ν p q Φ t ∂ν) s ∂μ =
       ∫ t in B, (∫ s in A, Φ s ∂μ) t ∂ν := by
   -- Both sides are continuous and real-linear in `Φ`, and they agree on rectangle tensors.
@@ -580,8 +622,8 @@ theorem setIntegral_setIntegral_minkowskiContraction (hpq : p ≤ q) (hq : q ≠
     refine continuousLinearMap_ext_indicatorConstLp_indicatorConstLp
       (ne_top_of_le_ne_top hq hpq) hq fun A' B' hA' hB' hμA' hνB' x ↦ ?_
     rw [hL, hR, minkowskiContraction_indicatorConstLp hpq hq,
-      setIntegral_setIntegral_indicatorConstLp_indicatorConstLp hA hB hA' hB' hμA' hνB',
-      setIntegral_setIntegral_indicatorConstLp_indicatorConstLp hB hA hB' hA' hνB' hμA']
+      setIntegral_setIntegral_indicatorConstLp_indicatorConstLp hA' hB' hμA' hνB',
+      setIntegral_setIntegral_indicatorConstLp_indicatorConstLp hB' hA' hνB' hμA']
     exact smul_comm _ _ _
   rw [← hL, h, hR]
 
@@ -597,10 +639,10 @@ theorem minkowskiContraction_injective [NormedAlgebra ℝ 𝕜] (hpq : p ≤ q) 
   refine (injective_iff_map_eq_zero (minkowskiContraction 𝕜 X μ ν p q)).2 fun Φ hΦ ↦ ?_
   -- For each finite-measure `A`, the integral of `Φ` over `A` has vanishing set integrals, so it
   -- vanishes; then `Φ` itself has vanishing set integrals.
-  have hA (A : Set S) (hA : MeasurableSet A) (hμA : μ A < ∞) : ∫ s in A, Φ s ∂μ = 0 := by
+  have hA (A : Set S) (_ : MeasurableSet A) (hμA : μ A < ∞) : ∫ s in A, Φ s ∂μ = 0 := by
     refine (Lp.eq_zero_iff_ae_eq_zero).2 <| Lp.ae_eq_zero_of_forall_setIntegral_eq_zero _ hq
-      (fun _ _ hνB ↦ integrableOn_Lp_of_measure_ne_top _ Fact.out hνB.ne) fun B hB hνB ↦ ?_
-    rw [← setIntegral_setIntegral_minkowskiContraction (𝕜 := 𝕜) hpq hq Φ hA hB hμA.ne hνB.ne, hΦ,
+      (fun _ _ hνB ↦ integrableOn_Lp_of_measure_ne_top _ Fact.out hνB.ne) fun B _ hνB ↦ ?_
+    rw [← setIntegral_setIntegral_minkowskiContraction (𝕜 := 𝕜) hpq hq Φ hμA.ne hνB.ne, hΦ,
       ← setIntegralLp_apply (𝕜 := ℝ) B hνB, map_zero, ← setIntegralLp_apply (𝕜 := ℝ) A hμA,
       map_zero]
   exact (Lp.eq_zero_iff_ae_eq_zero).2 <| Lp.ae_eq_zero_of_forall_setIntegral_eq_zero _ hp

@@ -53,7 +53,7 @@ theorem bochnerToPiLpComplexMethod_piLpToBochnerComplexMethod
   rw [C.toSum_bochnerToPiLpComplexMethod]
   have hv : (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed
       (ComplexMethodSpace.toSum (C.piLpToBochnerComplexMethod p₀ p₁ hA hμA v)) =
-      L1AddLinfty.ofLp (∑ i, indicatorConstLp 1 (hA i) (hμA i)
+      L1AddLinfty.ofLp (∑ i, indicatorConstLp 1 (hA i).nullMeasurableSet (hμA i)
         (((μ.real (A i) ^ (-((1 - θ) * p₀.toReal⁻¹ + θ * p₁.toReal⁻¹)) : ℝ) : ℂ) •
           C.sumProj p₀ p₁ i (ComplexMethodSpace.toSum v))) := by
     simp only [toSum_piLpToBochnerComplexMethod, map_sum,

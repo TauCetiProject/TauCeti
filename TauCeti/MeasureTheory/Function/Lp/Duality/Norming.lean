@@ -865,9 +865,9 @@ theorem toDual_apply [SigmaFinite μ] (g : Lp 𝕜 q μ) (f : Lp 𝕜 q' μ) :
 -- High priority, so that `simp` uses this lemma before unfolding the pairing by `toDual_apply`.
 @[simp high]
 theorem toDual_indicatorConstLp [SigmaFinite μ] (g : Lp 𝕜 q μ) {s : Set α}
-    (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (c : 𝕜) :
+    (hs : NullMeasurableSet s μ) (hμs : μ s ≠ ∞) (c : 𝕜) :
     toDual 𝕜 μ q q' g (indicatorConstLp q' hs hμs c) = (∫ x in s, g x ∂μ) * c := by
-  rw [toDual_apply, ← integral_mul_const, ← integral_indicator hs]
+  rw [toDual_apply, ← integral_mul_const, ← integral_indicator₀ hs]
   refine integral_congr_ae ?_
   filter_upwards [indicatorConstLp_coeFn (p := q') (hs := hs) (hμs := hμs) (c := c)] with x hx
   by_cases hxs : x ∈ s <;> simp [hx, hxs]

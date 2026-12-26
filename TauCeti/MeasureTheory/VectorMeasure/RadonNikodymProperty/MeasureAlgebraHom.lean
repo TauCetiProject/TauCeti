@@ -85,8 +85,9 @@ theorem representableOperatorMap_comp_transportL1_eq_iff {g : Lp X ∞ μ} {g' :
       ∀ s, MeasurableSet s → μ s ≠ ∞ → ∫ t in θ s, g' t ∂ν = ∫ a in s, g a ∂μ := by
   refine ⟨fun h s hs hμs ↦ ?_,
     fun h ↦ ContinuousLinearMap.ext_indicatorConstLp ENNReal.one_ne_top fun s hs hμs c ↦ ?_⟩
-  · simpa using congr($h (indicatorConstLp 1 hs hμs (1 : 𝕜)))
-  · simp [h s hs hμs]
+  · simpa [hθ.transportL1_indicatorConstLp (𝕜 := 𝕜) hs] using
+      congr($h (indicatorConstLp 1 hs.nullMeasurableSet hμs (1 : 𝕜)))
+  · simp [hθ.transportL1_indicatorConstLp (𝕜 := 𝕜) hs, h s hs hμs]
 
 /-- On a finite measure space, the transport `θ g ∈ L∞(ν; X)` of a density `g ∈ L∞(μ; X)`
 represents the operator represented by `g`, read through the transport of `L¹`:

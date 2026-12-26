@@ -189,15 +189,16 @@ theorem kostantElementarySteinberg_iterate (k : ℕ) :
   apply MonoidHom.ext
   intro g
   -- Extensionality hides the endomorphism coercion under the reducible `Monoid.End` definition;
-  -- this exposes its documented `Monoid.End.coe_pow` definitional equality as a function iterate.
+  -- this exposes its documented `FunLike.coe_pow_eq_iterate` definitional equality as a function
+  -- iterate.
   change (⇑(kostantElementarySteinberg e h ρ M hM hnil σ θ hθM hθe hσ p n A))^[k] g = _
   have hcomm : Function.Commute
       (⇑(kostantElementaryNumberedSymmetryAut e h ρ M hM hnil σ θ hθM hθe hσ A))
       (⇑(kostantElementaryFrobenius e h ρ M hM hnil p n A)) := fun x =>
     (kostantElementaryFrobenius_kostantElementaryNumberedSymmetryAut
       e h ρ M hM hnil σ θ hθM hθe hσ p n A x).symm
-  -- `Monoid.End.coe_pow` is `rfl`, so applying `kostantElementaryFrobenius_mul` at a point is the
-  -- pointwise iterate statement.
+  -- `FunLike.coe_pow_eq_iterate` is `rfl`, so applying `kostantElementaryFrobenius_mul` at a
+  -- point is the pointwise iterate statement.
   have hFrob (x : kostantElementarySubgroup e h ρ M hM hnil A) :
       (⇑(kostantElementaryFrobenius e h ρ M hM hnil p n A))^[k] x =
         kostantElementaryFrobenius e h ρ M hM hnil p (n * k) A x :=

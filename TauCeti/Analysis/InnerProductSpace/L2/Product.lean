@@ -159,7 +159,8 @@ theorem setIntegral_prod_eq_zero_of_forall_inner {h : Lp 𝕜 2 (μ.prod ν)}
     {B : Set β} (hB : MeasurableSet B) (hνB : ν B ≠ ⊤) :
     ∫ p in A ×ˢ B, h p ∂(μ.prod ν) = 0 := by
   -- The product of the two indicator vectors is the indicator of the rectangle.
-  have := hz (indicatorConstLp 2 hA hμA (1 : 𝕜)) (indicatorConstLp 2 hB hνB (1 : 𝕜))
+  have := hz (indicatorConstLp 2 hA.nullMeasurableSet hμA (1 : 𝕜))
+    (indicatorConstLp 2 hB.nullMeasurableSet hνB (1 : 𝕜))
   rwa [prodMul_indicatorConstLp, mul_one, L2.inner_indicatorConstLp_one] at this
 
 /-- **Orthogonality kills the part of a measurable set inside a finite-measure box.** -/
@@ -221,12 +222,13 @@ vanishes. -/
 theorem Lp.eq_zero_of_forall_inner_indicatorConstLp_prod {X Y : Type*} [MeasurableSpace X]
     [MeasurableSpace Y] {ρ : Measure (X × Y)} [IsFiniteMeasure ρ] (w : Lp 𝕜 2 ρ)
     (h : ∀ (A : Set X) (B : Set Y) (hA : MeasurableSet A) (hB : MeasurableSet B),
-      inner 𝕜 (indicatorConstLp 2 (hA.prod hB) (measure_ne_top ρ _) (1 : 𝕜)) w = 0) :
+      inner 𝕜
+        (indicatorConstLp 2 (hA.prod hB).nullMeasurableSet (measure_ne_top ρ _) (1 : 𝕜)) w = 0) :
     w = 0 := by
   have hint : Integrable w ρ := (Lp.memLp w).integrable one_le_two
   have hrect : ∀ A, MeasurableSet A → ∀ B, MeasurableSet B → ∫ z in A ×ˢ B, w z ∂ρ = 0 :=
     fun A hA B hB => by
-      rw [← L2.inner_indicatorConstLp_one (hA.prod hB) (measure_ne_top _ _)]
+      rw [← L2.inner_indicatorConstLp_one (hA.prod hB).nullMeasurableSet (measure_ne_top _ _)]
       exact h A B hA hB
   have hset := TauCeti.setIntegral_eq_zero_of_forall_prod hint hrect
   refine Lp.ext ?_

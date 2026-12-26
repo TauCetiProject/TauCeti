@@ -60,16 +60,16 @@ private theorem metProjection_indicator_prod [IsProbabilityMeasure μ] [IsProbab
         ∑ n ∈ Finset.range N, |μ.real (A ∩ T^[n] ⁻¹' B) - μ.real A * μ.real B|) atTop (𝓝 0))
     (hS : Ergodic S ν) {A : Set X} {B : Set Y} (hA : MeasurableSet A) (hB : MeasurableSet B) :
     TauCeti.Probability.metProjection (𝕜 := ℝ) (Prod.map T S) (hT.prod hS.toMeasurePreserving)
-        (indicatorConstLp 2 (hA.prod hB) (measure_ne_top (μ.prod ν) _) (1 : ℝ)) =
+        (indicatorConstLp 2 (hA.prod hB).nullMeasurableSet (measure_ne_top (μ.prod ν) _) (1 : ℝ)) =
       Lp.const 2 (μ.prod ν) (μ.real A * ν.real B) := by
   set R := hT.prod hS.toMeasurePreserving
   rw [← sub_eq_zero]
   refine Lp.eq_zero_of_forall_inner_indicatorConstLp_prod (𝕜 := ℝ) _ fun C D hC' hD ↦ ?_
   -- The averaged correlations converge to the inner product with the projection.
-  have h₁ := (tendsto_const_nhds (x := indicatorConstLp 2 (hC'.prod hD)
+  have h₁ := (tendsto_const_nhds (x := indicatorConstLp 2 (hC'.prod hD).nullMeasurableSet
     (measure_ne_top (μ.prod ν) _) (1 : ℝ))).inner (𝕜 := ℝ)
       (TauCeti.Probability.birkhoffAverage_tendsto_metProjection (𝕜 := ℝ) _ R
-        (indicatorConstLp 2 (hA.prod hB) (measure_ne_top (μ.prod ν) _) (1 : ℝ)))
+        (indicatorConstLp 2 (hA.prod hB).nullMeasurableSet (measure_ne_top (μ.prod ν) _) (1 : ℝ)))
   have h₂ := TauCeti.tendsto_cesaro_mul_of_tendsto_cesaro_abs_sub (C := 1)
     (b := fun n ↦ ν.real (D ∩ S^[n] ⁻¹' B))
     (fun n ↦ (abs_of_nonneg measureReal_nonneg).trans_le measureReal_le_one) (hC C A hC' hA)
@@ -100,7 +100,8 @@ theorem MeasurePreserving.ergodic_prodMap_of_tendsto_cesaro [IsProbabilityMeasur
     (hS : Ergodic S ν) : Ergodic (Prod.map T S) (μ.prod ν) := by
   set R := hT.prod hS.toMeasurePreserving
   refine .of_preimage_eq R fun E hE hinv ↦ ?_
-  set F : Lp ℝ 2 (μ.prod ν) := indicatorConstLp 2 hE (measure_ne_top _ _) 1 with hF
+  set F : Lp ℝ 2 (μ.prod ν) :=
+    indicatorConstLp 2 hE.nullMeasurableSet (measure_ne_top _ _) 1 with hF
   have hfix : F ∈ TauCeti.Probability.fixedSpace (𝕜 := ℝ) (p := 2) (Prod.map T S) R := by
     rw [TauCeti.Probability.mem_fixedSpace_iff, hF, Lp.indicatorConstLp_compMeasurePreserving]
     simp only [hinv]
@@ -110,11 +111,11 @@ theorem MeasurePreserving.ergodic_prodMap_of_tendsto_cesaro [IsProbabilityMeasur
     refine Lp.eq_zero_of_forall_inner_indicatorConstLp_prod (𝕜 := ℝ) _ fun A B hA hB ↦ ?_
     have horth := Submodule.inner_left_of_mem_orthogonal hfix
       (TauCeti.Probability.sub_metProjection_mem_orthogonal (𝕜 := ℝ) _ R
-        (indicatorConstLp 2 (hA.prod hB) (measure_ne_top (μ.prod ν) _) (1 : ℝ)))
+        (indicatorConstLp 2 (hA.prod hB).nullMeasurableSet (measure_ne_top (μ.prod ν) _) (1 : ℝ)))
     rw [metProjection_indicator_prod hT hC hS hA hB, inner_sub_left, L2.inner_const_left,
       sub_eq_zero] at horth
     rw [inner_sub_right, horth, L2.inner_const_right,
-      integral_indicatorConstLp (hA.prod hB),
+      integral_indicatorConstLp (hA.prod hB).nullMeasurableSet,
       measureReal_prod_prod]
     simp [mul_comm]
   have hae : (F : X × Y → ℝ) =ᵐ[μ.prod ν] Function.const _ (∫ z, F z ∂(μ.prod ν)) := by

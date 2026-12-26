@@ -159,15 +159,16 @@ theorem exists_nonneg_integral_eq_one_norm_eq_one [TopologicalSpace α] [OpensMe
   have hVpos : 0 < μ.real V :=
     ENNReal.toReal_pos (isOpen_interior.measure_ne_zero μ
       ⟨x₀, mem_interior_iff_mem_nhds.2 (inter_mem hU hW)⟩) hVμ
-  refine ⟨indicatorConstLp 1 isOpen_interior.measurableSet hVμ (μ.real V)⁻¹, ?_, ?_, ?_, ?_⟩
+  have hVm : NullMeasurableSet V μ := isOpen_interior.measurableSet.nullMeasurableSet
+  refine ⟨indicatorConstLp 1 hVm hVμ (μ.real V)⁻¹, ?_, ?_, ?_, ?_⟩
   · rw [← Lp.coeFn_nonneg]
-    filter_upwards [indicatorConstLp_coeFn (p := 1) (hs := isOpen_interior.measurableSet)
+    filter_upwards [indicatorConstLp_coeFn (p := 1) (hs := hVm)
       (hμs := hVμ) (c := (μ.real V)⁻¹)] with x hx
     exact hx.symm ▸ indicator_nonneg (fun _ _ ↦ inv_nonneg.2 hVpos.le) x
   · rw [integral_indicatorConstLp, smul_eq_mul, mul_inv_cancel₀ hVpos.ne']
   · rw [norm_indicatorConstLp one_ne_zero ENNReal.one_ne_top, ENNReal.toReal_one, div_one,
       Real.rpow_one, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hVpos), inv_mul_cancel₀ hVpos.ne']
-  · filter_upwards [indicatorConstLp_coeFn_notMem (p := 1) (hs := isOpen_interior.measurableSet)
+  · filter_upwards [indicatorConstLp_coeFn_notMem (p := 1) (hs := hVm)
       (hμs := hVμ) (c := (μ.real V)⁻¹)] with x hx hxU
     exact hx fun hxV ↦ hxU (interior_subset hxV).1
 

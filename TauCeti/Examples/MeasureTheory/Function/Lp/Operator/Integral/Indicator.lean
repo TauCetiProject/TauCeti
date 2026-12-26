@@ -89,8 +89,8 @@ variable {hK : AEStronglyMeasurable (uncurry (curry ((Icc (0 : ℝ) 1 ×ˢ Icc (
 theorem integralOperatorLp_twoSmulId_indicatorConstLp :
     integralOperatorLp (curry ((Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1).indicator
         fun _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ)) p hK hA hB
-        (indicatorConstLp (s := Icc (0 : ℝ) 1) p measurableSet_Icc (by simp) (1 : ℝ)) =
-      indicatorConstLp (s := Icc (0 : ℝ) 1) p measurableSet_Icc (by simp) (2 : ℝ) := by
+        (indicatorConstLp (s := Icc (0 : ℝ) 1) p nullMeasurableSet_Icc (by simp) (1 : ℝ)) =
+      indicatorConstLp (s := Icc (0 : ℝ) 1) p nullMeasurableSet_Icc (by simp) (2 : ℝ) := by
   rw [integralOperatorLp_curry_indicator_prod_indicatorConstLp measurableSet_Icc
     measurableSet_Icc (by simp) (by simp)]
   simp
@@ -207,8 +207,8 @@ variable {hK : AEStronglyMeasurable (uncurry (curry ((Icc (0 : ℝ) 1 ×ˢ Icc (
 theorem integralOperatorLp_diagTwoThree_indicatorConstLp :
     integralOperatorLp (curry ((Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1).indicator
         fun _ ↦ diagTwoThree)) p hK hA hB
-        (indicatorConstLp (s := Icc (0 : ℝ) 1) p measurableSet_Icc (by simp) ![0, 1]) =
-      indicatorConstLp (s := Icc (0 : ℝ) 1) p measurableSet_Icc (by simp) ![0, 3] := by
+        (indicatorConstLp (s := Icc (0 : ℝ) 1) p nullMeasurableSet_Icc (by simp) ![0, 1]) =
+      indicatorConstLp (s := Icc (0 : ℝ) 1) p nullMeasurableSet_Icc (by simp) ![0, 3] := by
   rw [integralOperatorLp_curry_indicator_prod_indicatorConstLp measurableSet_Icc
     measurableSet_Icc (by simp) (by simp)]
   simp
@@ -283,8 +283,8 @@ variable {hK : AEStronglyMeasurable (uncurry (curry ((Icc (0 : ℝ) 2 ×ˢ Icc (
 theorem integralOperatorLp_rect_indicatorConstLp :
     integralOperatorLp (curry ((Icc (0 : ℝ) 2 ×ˢ Icc (0 : ℝ) 1).indicator
         fun _ ↦ ContinuousLinearMap.id ℝ ℝ)) p hK hA hB
-        (indicatorConstLp (s := Icc (0 : ℝ) 1) p measurableSet_Icc (by simp) (1 : ℝ)) =
-      indicatorConstLp (s := Icc (0 : ℝ) 2) p measurableSet_Icc (by simp) (1 : ℝ) := by
+        (indicatorConstLp (s := Icc (0 : ℝ) 1) p nullMeasurableSet_Icc (by simp) (1 : ℝ)) =
+      indicatorConstLp (s := Icc (0 : ℝ) 2) p nullMeasurableSet_Icc (by simp) (1 : ℝ) := by
   rw [integralOperatorLp_curry_indicator_prod_indicatorConstLp measurableSet_Icc
     measurableSet_Icc (by simp) (by simp)]
   simp

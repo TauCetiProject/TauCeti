@@ -102,15 +102,15 @@ private theorem norm_sum_sum_mul_measureReal_mul_mul_le {ι : Type*} [Fintype ι
     (hd : Pairwise (Function.onFun Disjoint A)) (c : ι → κ → 𝕜) {s : ι → 𝕜} {t : κ → 𝕜}
     (hs : ∀ i, ‖s i‖ ≤ 1) (ht : ∀ j, ‖t j‖ ≤ 1) :
     ‖∑ i, ∑ j, c i j * μ.real (A j) * s i * t j‖ ≤ TauCeti.weakLpNorm (𝕜 := 𝕜) 1
-      (fun i ↦ ∑ j, c i j • indicatorConstLp 1 (hA j) (hAμ j) (1 : 𝕜)) := by
+      (fun i ↦ ∑ j, c i j • indicatorConstLp 1 (hA j).nullMeasurableSet (hAμ j) (1 : 𝕜)) := by
   refine le_trans ?_ (TauCeti.norm_sum_smul_le_weakLpNorm_one _ hs)
   -- Regroup `∑ i, s i • y i` along the atoms and use the weighted `ℓ¹` norm.
-  have hsy : ∑ i, s i • ∑ j, c i j • indicatorConstLp 1 (hA j) (hAμ j) (1 : 𝕜) =
-      ∑ j, (∑ i, s i * c i j) • indicatorConstLp 1 (hA j) (hAμ j) (1 : 𝕜) := by
+  have hsy : ∑ i, s i • ∑ j, c i j • indicatorConstLp 1 (hA j).nullMeasurableSet (hAμ j) (1 : 𝕜) =
+      ∑ j, (∑ i, s i * c i j) • indicatorConstLp 1 (hA j).nullMeasurableSet (hAμ j) (1 : 𝕜) := by
     simp only [Finset.smul_sum, smul_smul, Finset.sum_smul]
     exact Finset.sum_comm
   rw [hsy]
-  simp only [← TauCeti.indicatorConstLp_smul, smul_eq_mul, mul_one]
+  simp only [← TauCeti.indicatorConstLp_smul (hA _), smul_eq_mul, mul_one]
   rw [TauCeti.norm_sum_indicatorConstLp_one hA hAμ hd, Finset.sum_comm]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
   have hj : ∑ i, c i j * μ.real (A j) * s i * t j = μ.real (A j) * (∑ i, s i * c i j) * t j := by
@@ -127,10 +127,10 @@ finite measure satisfy the defining inequality of `1`-summing operators with con
 private theorem sum_norm_apply_sum_smul_indicatorConstLp_le {ι : Type*} [Fintype ι] {K : ℝ}
     (hK : MatrixInequality 𝕜 H ι κ K)
     (hd : Pairwise (Function.onFun Disjoint A)) (T : Lp 𝕜 1 μ →L[𝕜] H) (c : ι → κ → 𝕜) :
-    ∑ i, ‖T (∑ j, c i j • indicatorConstLp 1 (hA j) (hAμ j) (1 : 𝕜))‖ ≤
+    ∑ i, ‖T (∑ j, c i j • indicatorConstLp 1 (hA j).nullMeasurableSet (hAμ j) (1 : 𝕜))‖ ≤
       K * ‖T‖ * TauCeti.weakLpNorm (𝕜 := 𝕜) 1
-        (fun i ↦ ∑ j, c i j • indicatorConstLp 1 (hA j) (hAμ j) (1 : 𝕜)) := by
-  set e : κ → Lp 𝕜 1 μ := fun j ↦ indicatorConstLp 1 (hA j) (hAμ j) (1 : 𝕜)
+        (fun i ↦ ∑ j, c i j • indicatorConstLp 1 (hA j).nullMeasurableSet (hAμ j) (1 : 𝕜)) := by
+  set e : κ → Lp 𝕜 1 μ := fun j ↦ indicatorConstLp 1 (hA j).nullMeasurableSet (hAμ j) (1 : 𝕜)
   set y : ι → Lp 𝕜 1 μ := fun i ↦ ∑ j, c i j • e j with hy_def
   rcases (norm_nonneg T).eq_or_lt with hT | hT
   · simp [norm_eq_zero.1 hT.symm]
@@ -194,10 +194,11 @@ private theorem sum_norm_apply_le_of_simpleFunc {ι : Type*} [Fintype ι] {K : �
     (Set.disjoint_singleton.2 (Subtype.coe_injective.ne hww')).preimage G
   -- Each `x i` is the combination of the indicator functions of the fibres with coefficients
   -- the `i`-th coordinates of the values.
-  have hrepr (i : ι) : x i = ∑ w : S, w.val i • indicatorConstLp 1 (hA w) (hAμ w) (1 : 𝕜) := by
+  have hrepr (i : ι) :
+      x i = ∑ w : S, w.val i • indicatorConstLp 1 (hA w).nullMeasurableSet (hAμ w) (1 : 𝕜) := by
     rw [TauCeti.eq_sum_indicatorConstLp_fiber (φ := fun w ↦ w i)
       (fun a ha ↦ by simp [S, G.mem_range_self a] at ha; simp [ha]) hAμ (hx i)]
-    simp only [← TauCeti.indicatorConstLp_smul, smul_eq_mul, mul_one]
+    simp only [← TauCeti.indicatorConstLp_smul (hA _), smul_eq_mul, mul_one]
   obtain rfl : x = _ := funext hrepr
   exact sum_norm_apply_sum_smul_indicatorConstLp_le hA hAμ (hK S) hd T fun i w ↦ w.val i
 

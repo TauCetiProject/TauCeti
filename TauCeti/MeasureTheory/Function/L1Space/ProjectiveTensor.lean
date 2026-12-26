@@ -67,10 +67,12 @@ variable {𝕜 S S' X Y : Type*} [RCLike 𝕜] [MeasurableSpace S] [MeasurableSp
 /-- A pure tensor whose `L¹` factor is an indicator `𝟙_A c` equals `𝟙_A ⊗ (c • x)`. -/
 private theorem tmul_indicatorConstLp {A : Set S} (hA : MeasurableSet A) (hμA : μ A ≠ ∞)
     (c : 𝕜) (x : X) :
-    CompletedProjectiveTensor.tmulL (𝕜 := 𝕜) (indicatorConstLp 1 hA hμA c) x =
-      CompletedProjectiveTensor.tmulL (𝕜 := 𝕜) (indicatorConstLp 1 hA hμA (1 : 𝕜)) (c • x) := by
-  have : indicatorConstLp 1 hA hμA c = c • indicatorConstLp 1 hA hμA (1 : 𝕜) := by
-    rw [← indicatorConstLp_smul, smul_eq_mul, mul_one]
+    CompletedProjectiveTensor.tmulL (𝕜 := 𝕜) (indicatorConstLp 1 hA.nullMeasurableSet hμA c) x =
+      CompletedProjectiveTensor.tmulL (𝕜 := 𝕜)
+        (indicatorConstLp 1 hA.nullMeasurableSet hμA (1 : 𝕜)) (c • x) := by
+  have : indicatorConstLp 1 hA.nullMeasurableSet hμA c =
+      c • indicatorConstLp 1 hA.nullMeasurableSet hμA (1 : 𝕜) := by
+    rw [← indicatorConstLp_smul hA, smul_eq_mul, mul_one]
   rw [this, map_smul, smul_apply, map_smul]
 
 section SetFunction
@@ -83,14 +85,16 @@ to zero on sets that are not measurable of finite measure. -/
 private def tensorSetFunction (ℓ : StrongDual 𝕜 (CompletedProjectiveTensor 𝕜 (Lp 𝕜 1 μ) X))
     (A : Set S) : X →L[ℝ] 𝕜 :=
   if h : MeasurableSet A ∧ μ A ≠ ∞ then
-    (ℓ ∘L CompletedProjectiveTensor.tmulL (indicatorConstLp 1 h.1 h.2 (1 : 𝕜))).restrictScalars ℝ
+    (ℓ ∘L CompletedProjectiveTensor.tmulL
+      (indicatorConstLp 1 h.1.nullMeasurableSet h.2 (1 : 𝕜))).restrictScalars ℝ
   else 0
 
 private theorem tensorSetFunction_apply
     (ℓ : StrongDual 𝕜 (CompletedProjectiveTensor 𝕜 (Lp 𝕜 1 μ) X)) {A : Set S}
     (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (x : X) :
     tensorSetFunction ℓ A x =
-      ℓ (CompletedProjectiveTensor.tmulL (indicatorConstLp 1 hA hμA (1 : 𝕜)) x) := by
+      ℓ (CompletedProjectiveTensor.tmulL
+        (indicatorConstLp 1 hA.nullMeasurableSet hμA (1 : 𝕜)) x) := by
   simp [tensorSetFunction, hA, hμA]
 
 private theorem tensorSetFunction_smul
@@ -108,11 +112,13 @@ private theorem dominatedFinMeasAdditive_tensorSetFunction
     have hμAB : μ (A ∪ B) ≠ ∞ := (measure_union_lt_top hμA.lt_top hμB.lt_top).ne
     simp only [add_apply, tensorSetFunction_apply ℓ (hA.union hB) hμAB,
       tensorSetFunction_apply ℓ hA hμA, tensorSetFunction_apply ℓ hB hμB,
-      indicatorConstLp_disjoint_union hA hB hμA hμB hAB, map_add]
+      indicatorConstLp_disjoint_union hA.nullMeasurableSet hB.nullMeasurableSet hμA hμB hAB,
+      map_add]
   · refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
     rw [tensorSetFunction_apply ℓ hA hμA.ne]
-    calc ‖ℓ (CompletedProjectiveTensor.tmulL (indicatorConstLp 1 hA hμA.ne (1 : 𝕜)) x)‖
-        ≤ ‖ℓ‖ * (‖indicatorConstLp 1 hA hμA.ne (1 : 𝕜)‖ * ‖x‖) := by
+    calc ‖ℓ (CompletedProjectiveTensor.tmulL
+            (indicatorConstLp 1 hA.nullMeasurableSet hμA.ne (1 : 𝕜)) x)‖
+        ≤ ‖ℓ‖ * (‖indicatorConstLp 1 hA.nullMeasurableSet hμA.ne (1 : 𝕜)‖ * ‖x‖) := by
           rw [CompletedProjectiveTensor.tmulL_apply]
           exact ℓ.le_opNorm_of_le (CompletedProjectiveTensor.norm_coe_tmul_le _ _)
       _ = ‖ℓ‖ * μ.real A * ‖x‖ := by
@@ -134,10 +140,11 @@ private theorem norm_tensorFunctional_apply_le
 private theorem tensorFunctional_indicatorConstLp
     (ℓ : StrongDual 𝕜 (CompletedProjectiveTensor 𝕜 (Lp 𝕜 1 μ) X)) {A : Set S}
     (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (x : X) :
-    tensorFunctional ℓ (indicatorConstLp 1 hA hμA x) =
-      ℓ (CompletedProjectiveTensor.tmulL (indicatorConstLp 1 hA hμA (1 : 𝕜)) x) := by
-  rw [tensorFunctional, ← L1.setToL1_eq_setToL1', L1.setToL1_indicatorConstLp,
-    tensorSetFunction_apply]
+    tensorFunctional ℓ (indicatorConstLp 1 hA.nullMeasurableSet hμA x) =
+      ℓ (CompletedProjectiveTensor.tmulL
+        (indicatorConstLp 1 hA.nullMeasurableSet hμA (1 : 𝕜)) x) := by
+  rw [tensorFunctional, ← L1.setToL1_eq_setToL1', L1.setToL1_indicatorConstLp _ hA,
+    tensorSetFunction_apply ℓ hA]
 
 end SetFunction
 
@@ -158,10 +165,11 @@ private theorem lpOneTensorL_coe_tmul (φ : Lp 𝕜 1 μ) (x : X) :
 
 private theorem lpOneTensorL_tmulL_indicatorConstLp {A : Set S} (hA : MeasurableSet A)
     (hμA : μ A ≠ ∞) (x : X) :
-    lpOneTensorL 𝕜 X μ (CompletedProjectiveTensor.tmulL (indicatorConstLp 1 hA hμA (1 : 𝕜)) x) =
-      indicatorConstLp 1 hA hμA x := by
+    lpOneTensorL 𝕜 X μ
+        (CompletedProjectiveTensor.tmulL (indicatorConstLp 1 hA.nullMeasurableSet hμA (1 : 𝕜)) x) =
+      indicatorConstLp 1 hA.nullMeasurableSet hμA x := by
   rw [CompletedProjectiveTensor.tmulL_apply, lpOneTensorL_coe_tmul,
-    ContinuousLinearMap.compLp_indicatorConstLp, ContinuousLinearMap.toSpanSingleton_apply,
+    ContinuousLinearMap.compLp_indicatorConstLp _ hA, ContinuousLinearMap.toSpanSingleton_apply,
     one_smul]
 
 private theorem norm_lpOneTensorL_le (u : CompletedProjectiveTensor 𝕜 (Lp 𝕜 1 μ) X) :
@@ -197,8 +205,8 @@ private theorem tensorFunctional_lpOneTensorL
   rw [ContinuousLinearMap.comp_apply, ← CompletedProjectiveTensor.tmulL_apply]
   induction φ using Lp.induction ENNReal.one_ne_top with
   | indicatorConst c hA hμA =>
-    rw [Lp.simpleFunc.coe_indicatorConst, tmul_indicatorConstLp,
-      lpOneTensorL_tmulL_indicatorConstLp, tensorFunctional_indicatorConstLp]
+    rw [Lp.simpleFunc.coe_indicatorConst, tmul_indicatorConstLp hA,
+      lpOneTensorL_tmulL_indicatorConstLp hA, tensorFunctional_indicatorConstLp _ hA]
   | add _ _ _ hf hg => simp only [map_add, add_apply, hf, hg]
   | isClosed => exact isClosed_eq (by fun_prop) (by fun_prop)
 
@@ -237,18 +245,23 @@ theorem coeFn_lpOneTensorEquiv_coe_tmul (φ : Lp 𝕜 1 μ) (x : X) :
   rw [hs, ContinuousLinearMap.toSpanSingleton_apply]
 
 /-- The isometry `L¹(μ) ⊗̂π X ≃ L¹(μ; X)` sends `𝟙_A c ⊗ x` to `𝟙_A (c • x)`. -/
-theorem lpOneTensorEquiv_coe_tmul_indicatorConstLp {A : Set S} (hA : MeasurableSet A)
+theorem lpOneTensorEquiv_coe_tmul_indicatorConstLp {A : Set S} (hA : NullMeasurableSet A μ)
     (hμA : μ A ≠ ∞) (c : 𝕜) (x : X) :
-    lpOneTensorEquiv 𝕜 X μ
-        (⟨indicatorConstLp 1 hA hμA c ⊗ₜ x⟩ : ProjectiveTensor 𝕜 (Lp 𝕜 1 μ) X) =
+    lpOneTensorEquiv 𝕜 X μ (⟨indicatorConstLp 1 hA hμA c ⊗ₜ x⟩ : ProjectiveTensor 𝕜 (Lp 𝕜 1 μ) X) =
       indicatorConstLp 1 hA hμA (c • x) := by
-  rw [lpOneTensorEquiv_coe_tmul, ContinuousLinearMap.compLp_indicatorConstLp,
-    ContinuousLinearMap.toSpanSingleton_apply]
+  rw [lpOneTensorEquiv_coe_tmul]
+  refine Lp.ext ?_
+  filter_upwards [ContinuousLinearMap.coeFn_compLp (ContinuousLinearMap.toSpanSingleton 𝕜 x)
+      (indicatorConstLp 1 hA hμA c),
+    indicatorConstLp_coeFn (p := 1) (hs := hA) (hμs := hμA) (c := c),
+    indicatorConstLp_coeFn (p := 1) (hs := hA) (hμs := hμA) (c := c • x)] with s h₁ h₂ h₃
+  rw [h₁, h₂, h₃, ContinuousLinearMap.toSpanSingleton_apply]
+  by_cases hs : s ∈ A <;> simp [hs]
 
 /-- The inverse of the isometry `L¹(μ) ⊗̂π X ≃ L¹(μ; X)` sends the indicator `𝟙_A x` of a set of
 finite measure to the pure tensor `𝟙_A ⊗ x`. -/
 @[simp]
-theorem lpOneTensorEquiv_symm_indicatorConstLp {A : Set S} (hA : MeasurableSet A)
+theorem lpOneTensorEquiv_symm_indicatorConstLp {A : Set S} (hA : NullMeasurableSet A μ)
     (hμA : μ A ≠ ∞) (x : X) :
     (lpOneTensorEquiv 𝕜 X μ).symm (indicatorConstLp 1 hA hμA x) =
       (⟨indicatorConstLp 1 hA hμA (1 : 𝕜) ⊗ₜ x⟩ : ProjectiveTensor 𝕜 (Lp 𝕜 1 μ) X) := by

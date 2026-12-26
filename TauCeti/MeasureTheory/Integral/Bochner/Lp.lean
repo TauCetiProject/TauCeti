@@ -208,13 +208,13 @@ private theorem Integrable.coeFn_integral_Lp_of_isFiniteMeasure [IsFiniteMeasure
     ((Lp.memLp _).integrable Fact.out) hi.integral_prod_right fun s hs _ ↦ ?_
   let q := ENNReal.conjExponent p
   have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
-  let c := indicatorConstLp q hs (measure_ne_top P s) (1 : ℝ)
+  let c := indicatorConstLp q hs.nullMeasurableSet (measure_ne_top P s) (1 : ℝ)
   let L := ((ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] E →L[ℝ] E).flip.lpPairing P p q).flip c
   have hL (f : Lp E p P) : L f = ∫ ω in s, f ω ∂P := by
     rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lpPairing_eq_integral,
       ← integral_indicator hs]
     apply integral_congr_ae
-    filter_upwards [indicatorConstLp_coeFn (p := q) (hs := hs)
+    filter_upwards [indicatorConstLp_coeFn (p := q) (hs := hs.nullMeasurableSet)
       (hμs := measure_ne_top P s) (c := (1 : ℝ))] with ω hω
     by_cases hmem : ω ∈ s <;> simp [c, hω, hmem]
   rw [← hL, ← L.integral_comp_comm hF]
