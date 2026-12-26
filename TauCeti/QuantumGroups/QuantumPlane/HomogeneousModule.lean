@@ -411,7 +411,7 @@ def ofIrreducibleIntegrable :
     (fun μ => by rw [homogeneousModule_smul, homogeneousAction_k_basis]; simp)
     (fun l => by rw [homogeneousModule_smul, homogeneousAction_e_basis]; simp)
     (fun l => by
-      rw [Subsingleton.elim l i, D.coweight_nsmul, hω, nsmul_one, Int.toNat_natCast,
+      rw [Subsingleton.elim l i, D.coweight_nsmul_of_coweight_eq_one hω, Int.toNat_natCast,
         homogeneousModule_smul]
       exact homogeneousAction_f_pow_basis_of_lt hq hω i (by simp))
 
@@ -452,7 +452,7 @@ theorem ofIrreducibleIntegrable_bijective (hn : quantumFactorial (q ^ D.symmetri
     (N := homogeneousSubmodule (q ^ D.symmetrizer i) n) hne
   -- `V(nω)` has dimension at most `n + 1`, since the vectors `F^j u` with `0 ≤ j ≤ n` span it.
   have hspan := span_f_pow_smul_highestVector_eq_top_of_subsingleton (D := D) (q := q)
-    (show D.coweight (n • ω) i = n by rw [D.coweight_nsmul, hω, nsmul_one])
+    (D.coweight_nsmul_of_coweight_eq_one hω n)
   have : Module.Finite K (IrreducibleIntegrable D q (n • ω)) :=
     .of_fg_top (hspan ▸ Submodule.fg_span (Set.finite_range _))
   have hle : finrank K (IrreducibleIntegrable D q (n • ω)) ≤ n + 1 := by

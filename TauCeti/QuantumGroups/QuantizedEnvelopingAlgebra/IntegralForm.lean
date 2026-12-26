@@ -122,25 +122,15 @@ theorem laurentQuantumBinomialAt_two_one (i : ι) :
   have h := laurentQuantumInteger_natCast_eq_sum 2
   rw [Nat.cast_ofNat] at h
   have hinv : ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit⁻¹ : ℤ[T;T⁻¹]ˣ) =
-      (T (-D.symmetrizer i) : ℤ[T;T⁻¹]) :=
-    Units.inv_eq_of_mul_eq_one_right (by rw [IsUnit.unit_spec, ← T_add, add_neg_cancel, T_zero])
+      (T (-D.symmetrizer i) : ℤ[T;T⁻¹]) := by
+    simpa using val_isUnit_T_unit_inv_pow (R := ℤ) (D.symmetrizer i) 1
   simp [laurentQuantumBinomialAt_def, h, sum_range_succ, laurentEval_T, hinv, add_comm]
 
 /-- The Gaussian binomial `[n choose r]` in `vᵢ` is a unit of `ℤ[v, v⁻¹]` exactly when `r = 0` or
 `r = n`: at `v = 1` it is the binomial coefficient `n.choose r`. -/
 theorem isUnit_laurentQuantumBinomialAt_iff (i : ι) {n r : ℕ} :
     IsUnit (laurentQuantumBinomialAt D i n r) ↔ r = 0 ∨ r = n := by
-  refine ⟨fun hu => ?_, ?_⟩
-  · have h1 : laurentEval (1 : ℤˣ) (laurentQuantumBinomialAt D i n r) = n.choose r := by
-      rw [laurentQuantumBinomialAt_def, ← AlgHom.coe_toRingHom, RingHom.map_laurentEval,
-        ← laurentEval_one_laurentQuantumBinomial]
-      congr 2
-      ext
-      simp
-    have h2 := hu.map (laurentEval (1 : ℤˣ))
-    rw [h1, Int.isUnit_iff_natAbs_eq, Int.natAbs_natCast, Nat.choose_eq_one_iff] at h2
-    omega
-  · rintro (rfl | rfl) <;> simp
+  rw [laurentQuantumBinomialAt_def, isUnit_laurentEval_laurentQuantumBinomial_iff]
 
 /-- In a field, `[n choose r]` in `vᵢ` is the quantum binomial at `v^(dᵢ)`. -/
 @[simp]

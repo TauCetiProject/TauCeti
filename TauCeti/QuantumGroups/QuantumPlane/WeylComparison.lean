@@ -64,30 +64,9 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] [
 
 local notation "v" => laurentParameter K
 
-omit [DecidableEq ι] [Subsingleton ι] in
-/-- If `⟨ω, hᵢ⟩ = 1`, then `⟨nω, hᵢ⟩ = n`. -/
-theorem coweight_nsmul_eq_natCast (hω : D.coweight ω i = 1) (n : ℕ) :
-    D.coweight (n • ω) i = n := by
-  rw [D.coweight_nsmul, hω, nsmul_one]
-
 variable [FaithfulSMul ℤ[T;T⁻¹] K] (hω : D.coweight ω i = 1) {n : ℕ}
 
 /-! ### The comparison map in the two bases -/
-
-variable (K n) in
-/-- The basis `Fᵢ^(j) v_(nω)` of the Weyl lattice, for its structure of `ℤ[v, v⁻¹]`-module as a
-module over `U_A`. -/
-private def weylBasis : Basis (Fin (n + 1)) ℤ[T;T⁻¹] (weylLattice D K (n • ω)) :=
-  (weylLatticeBasisOfSubsingleton i (coweight_nsmul_eq_natCast hω n)).map
-    ((Submodule.restrictScalarsEquiv ℤ[T;T⁻¹] _ _ (weylLattice D K (n • ω))).restrictScalars
-      ℤ[T;T⁻¹])
-
-private theorem coe_weylBasis (j : Fin (n + 1)) :
-    (weylBasis K hω n j : IrreducibleIntegrable D v (n • ω)) =
-      quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v (n • ω) := by
-  rw [weylBasis, Basis.map_apply, LinearEquiv.restrictScalars_apply]
-  -- `Submodule.restrictScalarsEquiv` does not change the underlying vector.
-  exact coe_weylLatticeBasisOfSubsingleton_apply i _ j
 
 variable (K n) in
 /-- The basis `w_j` of the monomial lattice, for its structure of `ℤ[v, v⁻¹]`-module as a module
@@ -113,27 +92,29 @@ private theorem coe_monomialBasis (j : Fin (n + 1)) :
   exact coe_monomialLatticeBasis_apply hω j
 
 /-- The coordinates in `monomialBasis` are those in `monomialLatticeBasis`. -/
-private theorem monomialBasis_repr_mk :
+private theorem monomialBasis_repr :
     let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
     have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
-    ∀ w : (monomialLattice K hω n).restrictScalars ℤ[T;T⁻¹],
-      (monomialBasis K hω n).repr ⟨w, w.property⟩ = (monomialLatticeBasis K hω n).repr w := by
+    ∀ w : monomialLattice K hω n,
+      (monomialBasis K hω n).repr w = (monomialLatticeBasis K hω n).repr ⟨w, w.property⟩ := by
   intro _ _ w
   rw [monomialBasis, Basis.map_repr, LinearEquiv.trans_apply]
   -- `Submodule.restrictScalarsEquiv` does not change the underlying vector.
   rfl
 
 /-- `C_n b_j = [n choose j]_(vᵢ) w_j`. -/
-private theorem weylLatticeToMonomialLattice_weylBasis (j : Fin (n + 1)) :
+private theorem weylLatticeToMonomialLattice_basis (j : Fin (n + 1)) :
     let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
     have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
-    (weylLatticeToMonomialLattice K hω n).restrictScalars ℤ[T;T⁻¹] (weylBasis K hω n j) =
+    (weylLatticeToMonomialLattice K hω n).restrictScalars ℤ[T;T⁻¹]
+        (weylLatticeModuleBasisOfSubsingleton i (D.coweight_nsmul_of_coweight_eq_one hω n) j) =
       laurentQuantumBinomialAt D i n j • monomialBasis K hω n j := by
   intro _ _
   refine Subtype.ext ?_
   have hj := quantumFactorial_ne_zero
     ((isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)) j
-  rw [LinearMap.restrictScalars_apply, coe_weylLatticeToMonomialLattice_apply, coe_weylBasis,
+  rw [LinearMap.restrictScalars_apply, coe_weylLatticeToMonomialLattice_apply,
+    coe_weylLatticeModuleBasisOfSubsingleton_apply,
     ofIrreducibleIntegrable_quantumDividedPower_f_smul_highestVector _ hω i hj,
     Submodule.coe_smul_of_tower, coe_monomialBasis, ← algebraMap_laurentQuantumBinomialAt,
     algebraMap_smul]
@@ -168,18 +149,14 @@ theorem baseChange_weylLatticeToMonomialLattice_basis (j : Fin (n + 1)) :
     let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
     have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
     ((weylLatticeToMonomialLattice K hω n).restrictScalars ℤ[T;T⁻¹]).baseChange R
-        (baseChangeWeylLatticeBasisOfSubsingleton R i (coweight_nsmul_eq_natCast hω n) j) =
+        (baseChangeWeylLatticeBasisOfSubsingleton R i
+          (D.coweight_nsmul_of_coweight_eq_one hω n) j) =
       algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i n j) •
         baseChangeMonomialLatticeBasis K hω n R j := by
   intro _ _
-  have h : baseChangeWeylLatticeBasisOfSubsingleton (K := K) R i
-      (coweight_nsmul_eq_natCast hω n) j = (1 : R) ⊗ₜ[ℤ[T;T⁻¹]] weylBasis K hω n j := by
-    rw [baseChangeWeylLatticeBasisOfSubsingleton_apply]
-    refine congrArg _ (Subtype.ext ?_)
-    rw [coe_weylBasis, Submodule.coe_smul, coe_weylLatticeHighestVector, Subalgebra.smul_def]
-  rw [h, LinearMap.baseChange_tmul, weylLatticeToMonomialLattice_weylBasis,
-    TensorProduct.tmul_smul, baseChangeMonomialLatticeBasis, Algebra.TensorProduct.basis_apply,
-    algebraMap_smul]
+  rw [baseChangeWeylLatticeBasisOfSubsingleton_eq_one_tmul, LinearMap.baseChange_tmul,
+    weylLatticeToMonomialLattice_basis, TensorProduct.tmul_smul, baseChangeMonomialLatticeBasis,
+    Algebra.TensorProduct.basis_apply, algebraMap_smul]
 
 /-! ### Image, bijectivity and cokernel over `ℤ[v, v⁻¹]` -/
 
@@ -188,13 +165,15 @@ coefficient at `w_j`, for every `j`. -/
 theorem mem_range_weylLatticeToMonomialLattice_iff :
     let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
     have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
-    ∀ w : (monomialLattice K hω n).restrictScalars ℤ[T;T⁻¹],
-      ⟨w, w.property⟩ ∈ LinearMap.range (weylLatticeToMonomialLattice K hω n) ↔
+    ∀ w : monomialLattice K hω n,
+      w ∈ LinearMap.range (weylLatticeToMonomialLattice K hω n) ↔
         ∀ j : Fin (n + 1),
-          laurentQuantumBinomialAt D i n j ∣ (monomialLatticeBasis K hω n).repr w j := by
+          laurentQuantumBinomialAt D i n j ∣
+            (monomialLatticeBasis K hω n).repr ⟨w, w.property⟩ j := by
   intro _ _ w
-  rw [← monomialBasis_repr_mk hω w, ← (weylBasis K hω n).mem_range_iff_of_apply_eq_smul
-    (monomialBasis K hω n) (weylLatticeToMonomialLattice_weylBasis hω),
+  rw [← monomialBasis_repr hω w, ← (weylLatticeModuleBasisOfSubsingleton (K := K) i
+    (D.coweight_nsmul_of_coweight_eq_one hω n)).mem_range_iff_of_apply_eq_smul
+    (monomialBasis K hω n) (weylLatticeToMonomialLattice_basis hω),
     LinearMap.range_restrictScalars, Submodule.restrictScalars_mem]
 
 /-- For `n = 2`, an element of `M_A(2)` is in the image of `C_2` exactly when `vᵢ + vᵢ⁻¹` divides
@@ -202,10 +181,10 @@ its coefficient at `w_1 = yx`. -/
 theorem mem_range_weylLatticeToMonomialLattice_two_iff :
     let _ := homogeneousModule (laurentParameter_ne_zero K) hω 2
     have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := 2)
-    ∀ w : (monomialLattice K hω 2).restrictScalars ℤ[T;T⁻¹],
-      ⟨w, w.property⟩ ∈ LinearMap.range (weylLatticeToMonomialLattice K hω 2) ↔
+    ∀ w : monomialLattice K hω 2,
+      w ∈ LinearMap.range (weylLatticeToMonomialLattice K hω 2) ↔
         (T (D.symmetrizer i) + T (-D.symmetrizer i) : ℤ[T;T⁻¹]) ∣
-          (monomialLatticeBasis K hω 2).repr w 1 := by
+          (monomialLatticeBasis K hω 2).repr ⟨w, w.property⟩ 1 := by
   intro _ _ w
   rw [mem_range_weylLatticeToMonomialLattice_iff, Fin.forall_fin_succ, Fin.forall_fin_two]
   simp [← laurentQuantumBinomialAt_two_one]
@@ -219,8 +198,9 @@ theorem weylLatticeToMonomialLattice_bijective_iff :
   have hinj := weylLatticeToMonomialLattice_injective (K := K) hω (n := n)
     (quantumFactorial_ne_zero
       ((isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)) n)
-  have hsurj := (weylBasis K hω n).surjective_iff_forall_isUnit_of_apply_eq_smul
-    (monomialBasis K hω n) (weylLatticeToMonomialLattice_weylBasis hω)
+  have hsurj := (weylLatticeModuleBasisOfSubsingleton (K := K) i
+    (D.coweight_nsmul_of_coweight_eq_one hω n)).surjective_iff_forall_isUnit_of_apply_eq_smul
+    (monomialBasis K hω n) (weylLatticeToMonomialLattice_basis hω)
   rw [LinearMap.coe_restrictScalars] at hsurj
   rw [Function.Bijective, and_iff_right hinj, hsurj]
   simp_rw [isUnit_laurentQuantumBinomialAt_iff]
@@ -243,23 +223,23 @@ def weylLatticeToMonomialLatticeCokernelEquiv :
   have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
   (Submodule.Quotient.restrictScalarsEquiv ℤ[T;T⁻¹] _).symm.trans <|
     (Submodule.quotEquivOfEq _ _ (LinearMap.range_restrictScalars _).symm).trans <|
-      (weylBasis K hω n).quotientRangeEquivPiSpan (monomialBasis K hω n)
-        (weylLatticeToMonomialLattice_weylBasis hω)
+      (weylLatticeModuleBasisOfSubsingleton (K := K) i
+        (D.coweight_nsmul_of_coweight_eq_one hω n)).quotientRangeEquivPiSpan (monomialBasis K hω n)
+        (weylLatticeToMonomialLattice_basis hω)
 
 /-- The `j`-th component of the class of `w` is the class of its coefficient at `w_j`. -/
 @[simp]
 theorem weylLatticeToMonomialLatticeCokernelEquiv_mk :
     let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
     have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
-    ∀ (w : (monomialLattice K hω n).restrictScalars ℤ[T;T⁻¹]) (j : Fin (n + 1)),
-      weylLatticeToMonomialLatticeCokernelEquiv K hω n
-          (Submodule.Quotient.mk ⟨w, w.property⟩) j =
+    ∀ (w : monomialLattice K hω n) (j : Fin (n + 1)),
+      weylLatticeToMonomialLatticeCokernelEquiv K hω n (Submodule.Quotient.mk w) j =
         Ideal.Quotient.mk (Ideal.span {laurentQuantumBinomialAt D i n j})
-          ((monomialLatticeBasis K hω n).repr w j) := by
+          ((monomialLatticeBasis K hω n).repr ⟨w, w.property⟩ j) := by
   intro _ _ w j
   rw [weylLatticeToMonomialLatticeCokernelEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.quotEquivOfEq_mk,
-    Basis.quotientRangeEquivPiSpan_mk_apply, monomialBasis_repr_mk]
+    Basis.quotientRangeEquivPiSpan_mk_apply, monomialBasis_repr]
 
 /-! ### Kernel and image after a specialization -/
 
@@ -271,7 +251,7 @@ theorem ker_baseChange_weylLatticeToMonomialLattice [NoZeroDivisors R] :
     LinearMap.ker
         (((weylLatticeToMonomialLattice K hω n).restrictScalars ℤ[T;T⁻¹]).baseChange R) =
       Submodule.span R
-        (baseChangeWeylLatticeBasisOfSubsingleton R i (coweight_nsmul_eq_natCast hω n) ''
+        (baseChangeWeylLatticeBasisOfSubsingleton R i (D.coweight_nsmul_of_coweight_eq_one hω n) ''
           {j | algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i n j) = 0}) := by
   intro _ _
   exact Basis.ker_eq_span_image_of_apply_eq_smul _ (baseChangeMonomialLatticeBasis K hω n R)
@@ -289,7 +269,7 @@ theorem range_baseChange_weylLatticeToMonomialLattice (k : Type*) [Field k]
       Submodule.span k (baseChangeMonomialLatticeBasis K hω n k ''
         {j | algebraMap ℤ[T;T⁻¹] k (laurentQuantumBinomialAt D i n j) ≠ 0}) := by
   intro _ _
-  exact Basis.range_eq_span_image_of_apply_eq_smul _ (baseChangeMonomialLatticeBasis K hω n k)
+  exact Basis.range_eq_span_image_of_apply_eq_smul _
     (baseChange_weylLatticeToMonomialLattice_basis hω k) fun _ => Ne.isUnit
 
 end TauCeti.QuantumPlane
