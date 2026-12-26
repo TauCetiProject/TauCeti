@@ -256,38 +256,37 @@ end Periodic
 
 section Functoriality
 
-variable {A B S' G' : Type*} [CommSemiring A] [Algebra R A] [CommSemiring B] [Algebra R B]
-  [CommSemiring S'] [Algebra R S'] [Monoid G'] [MulSemiringAction G' S'] [SMulCommClass G' R S']
+variable {A B S' : Type*} [CommSemiring A] [Algebra R A] [CommSemiring B] [Algebra R B]
+  [CommSemiring S'] [Algebra R S']
 
 /-- **Functoriality of the inner twists.** Let `φ : A → B` be any homomorphism of `R`-algebras and
-let `ψ : S → S'` intertwine `σ` and `σ'`. Then `G₀(A ⊗[R] S) → G₀(B ⊗[R] S')` intertwines the inner
-twist of `σ` by `δ` with the inner twist of `σ'` by the image of `δ`. By
+let `ψ : S → S'` intertwine the endomorphisms `σ` and `σ'`. Then `G₀(A ⊗[R] S) → G₀(B ⊗[R] S')`
+intertwines the inner twist of `σ` by `δ` with the inner twist of `σ'` by the image of `δ`. By
 `MonoidHom.fixedSubgroupMap` it restricts to the twisted centralizers. -/
-theorem _root_.AlgHom.mapValue_map_comp_conj_comp (φ : A →ₐ[R] B) {ψ : S →ₐ[R] S'} {σ : G}
-    {σ' : G'} (hψ : ∀ s, ψ (σ • s) = σ' • ψ s) (δ : WithConv (H →ₐ[R] S)) :
+theorem _root_.AlgHom.mapValue_map_comp_conj_comp (φ : A →ₐ[R] B) {ψ : S →ₐ[R] S'}
+    {σ : S →ₐ[R] S} {σ' : S' →ₐ[R] S'} (hψ : ψ.comp σ = σ'.comp ψ) (δ : WithConv (H →ₐ[R] S)) :
     (mapValue (H := H) (map φ ψ)).comp
-        ((MulAut.conj (incl[R, S, A] δ) : _ →* _).comp act[R, S, A, σ]) =
-      ((MulAut.conj (incl[R, S', B] (mapValue ψ δ)) : _ →* _).comp act[R, S', B, σ']).comp
-        (mapValue (map φ ψ)) := by
-  have h : (map φ ψ).comp (map (.id R A) (MulSemiringAction.toAlgHom R S σ)) =
-      (map (.id R B) (MulSemiringAction.toAlgHom R S' σ')).comp (map φ ψ) := by
-    ext <;> simp [hψ]
+        ((MulAut.conj (incl[R, S, A] δ) : _ →* _).comp (mapValue (H := H) (map (.id R A) σ))) =
+      ((MulAut.conj (incl[R, S', B] (mapValue ψ δ)) : _ →* _).comp
+        (mapValue (H := H) (map (.id R B) σ'))).comp (mapValue (map φ ψ)) := by
   have hδ : mapValue (map φ ψ) (incl[R, S, A] δ) = incl[R, S', B] (mapValue ψ δ) := by
     rw [mapValue_mapValue, mapValue_mapValue, map_comp_includeRight]
   rw [← hδ]
   refine MonoidHom.comp_conj_comp_of_comp_eq _ ?_ _
-  rw [← AlgHom.mapValue_comp, h, AlgHom.mapValue_comp]
+  rw [← AlgHom.mapValue_comp, ← AlgHom.mapValue_comp, ← map_comp, ← map_comp, hψ, AlgHom.comp_id,
+    AlgHom.id_comp]
 
 /-- **Functoriality of the inner twist in the value algebra.** For every homomorphism `φ : A → B` of
 `R`-algebras, `G₀(A ⊗[R] S) → G₀(B ⊗[R] S)` commutes with the inner twists of `σ` by `δ`. -/
-theorem _root_.AlgHom.mapValue_map_id_comp_conj_comp (φ : A →ₐ[R] B) (σ : G)
+theorem _root_.AlgHom.mapValue_map_id_comp_conj_comp (φ : A →ₐ[R] B) (σ : S →ₐ[R] S)
     (δ : WithConv (H →ₐ[R] S)) :
     (mapValue (H := H) (map φ (.id R S))).comp
-        ((MulAut.conj (incl[R, S, A] δ) : _ →* _).comp act[R, S, A, σ]) =
-      ((MulAut.conj (incl[R, S, B] δ) : _ →* _).comp act[R, S, B, σ]).comp
+        ((MulAut.conj (incl[R, S, A] δ) : _ →* _).comp (mapValue (H := H) (map (.id R A) σ))) =
+      ((MulAut.conj (incl[R, S, B] δ) : _ →* _).comp (mapValue (H := H) (map (.id R B) σ))).comp
         (mapValue (map φ (.id R S))) := by
   simpa only [AlgHom.mapValue_id, MonoidHom.id_apply] using
-    AlgHom.mapValue_map_comp_conj_comp φ (ψ := .id R S) (σ := σ) (σ' := σ) (fun _ ↦ by simp) δ
+    AlgHom.mapValue_map_comp_conj_comp φ (ψ := .id R S) (σ := σ) (σ' := σ)
+      ((AlgHom.id_comp σ).trans (AlgHom.comp_id σ).symm) δ
 
 end Functoriality
 
@@ -377,7 +376,8 @@ theorem _root_.AlgHom.mapValue_tensorFixedSubgroupEquivCentralizer {B : Type*} [
     mapValue (φ.restrictScalars R) (tensorFixedSubgroupEquivCentralizer A hσ δ x) =
       (tensorFixedSubgroupEquivCentralizer B hσ δ
         (MonoidHom.fixedSubgroupMap _
-          (AlgHom.mapValue_map_id_comp_conj_comp (φ.restrictScalars R) σ δ) x) :
+          (AlgHom.mapValue_map_id_comp_conj_comp (φ.restrictScalars R)
+            (MulSemiringAction.toAlgHom R S σ) δ) x) :
         WithConv (H →ₐ[R] B)) := by
   rw [coe_tensorFixedSubgroupEquivCentralizer_apply,
     coe_tensorFixedSubgroupEquivCentralizer_apply,
@@ -444,7 +444,8 @@ theorem tensorFixedSubgroupEquivCentralizerPow_fixedSubgroupMap [Group G]
     (x : fixedSubgroup ((MulAut.conj (incl[R, S, A] δ) : _ →* _).comp act[R, S, A, σ])) :
     (tensorFixedSubgroupEquivCentralizerPow A hσ' hσσ' (pow_orderOf_eq_one σ) hn δ
         (MonoidHom.fixedSubgroupMap _
-          (AlgHom.mapValue_map_comp_conj_comp (.id R A) (fun s ↦ by simpa using hσσ' s) δ) x) :
+          (AlgHom.mapValue_map_comp_conj_comp (.id R A)
+            (AlgHom.ext fun s ↦ by simpa using hσσ' s) δ) x) :
         WithConv (H →ₐ[R] A)) =
       tensorFixedSubgroupEquivCentralizer A hσ δ x := by
   rw [coe_tensorFixedSubgroupEquivCentralizerPow_apply,

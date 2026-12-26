@@ -402,6 +402,14 @@ theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
     hsurjL σL (fun _ hz ↦ hcardL ▸ frobenius_pow_congr n hz) x
 
 variable (E) in
+/-- The set of fixed points of `σ^n` on `Breve E`, for `n ≠ 0`, is the image of
+`unramifiedExtensionEmbedding E n`. -/
+theorem fixedPoints_frobenius_pow_eq_range {n : ℕ} (hn : n ≠ 0) :
+    {x : Breve E | (frobenius E ^ n) x = x} = Set.range (unramifiedExtensionEmbedding E n) :=
+  (fixedPoints_frobenius_pow hn).trans <|
+    congrArg Set.range (funext fun x ↦ (unramifiedExtensionEmbedding_apply (E := E) n x).symm)
+
+variable (E) in
 /-- **The periodic points of Frobenius on `Breve E` are the elements of `E^{ur}`.** -/
 theorem periodicPts_frobenius :
     Function.periodicPts (frobenius E) = Set.range ((↑) : Unramified E → Breve E) := by
