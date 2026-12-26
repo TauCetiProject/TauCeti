@@ -73,6 +73,16 @@ theorem baseChangeCocharacter_comp {H' : Type*} [Semiring H'] [Bialgebra R H']
         (_root_.Bialgebra.TensorProduct.map (BialgHom.id S S) f) :=
   coe_toAlgHom_injective (Algebra.TensorProduct.ext' fun s h ↦ by simp)
 
+/-- The trivial cocharacter remains trivial after extending scalars. -/
+@[simp]
+theorem baseChangeCocharacter_unitBialgHom_comp_counitBialgHom :
+    ((Bialgebra.unitBialgHom R (LaurentPolynomial R)).comp
+      (Bialgebra.counitBialgHom R H)).baseChangeCocharacter S =
+    (Bialgebra.unitBialgHom S (LaurentPolynomial S)).comp
+      (Bialgebra.counitBialgHom S (S ⊗[R] H)) := by
+  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
+  simp [Bialgebra.unitBialgHom, Algebra.algebraMap_eq_smul_one]
+
 /-- After relabelling the exponents by `Multiplicative ℤ`, the coefficients of the base-changed
 cocharacter at `1 ⊗ h` are the images in `S` of the coefficients of the cocharacter at `h`. -/
 theorem coeff_toMultiplicativeBialgEquiv_baseChangeCocharacter_one_tmul
