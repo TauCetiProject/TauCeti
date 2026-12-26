@@ -80,12 +80,9 @@ theorem coe_scalarFiniteIdeleDivConj (y : (FiniteAdeleRing (𝓞 E) E)ˣ) :
 
 /-- `scalarFiniteIdeleDivConj` is continuous. -/
 @[fun_prop]
-theorem continuous_scalarFiniteIdeleDivConj : Continuous (scalarFiniteIdeleDivConj E ι) := by
-  have hstar : Continuous fun y : (FiniteAdeleRing (𝓞 E) E)ˣ ↦ star y :=
-    Units.continuous_iff.2 ⟨continuous_star.comp Units.continuous_val,
-      continuous_star.comp Units.continuous_coe_inv⟩
-  exact continuous_induced_rng.2 ((GeneralLinearGroup.continuous_scalar.comp
-    (continuous_id.div' hstar)).congr fun y ↦ (coe_scalarFiniteIdeleDivConj y).symm)
+theorem continuous_scalarFiniteIdeleDivConj : Continuous (scalarFiniteIdeleDivConj E ι) :=
+  continuous_induced_rng.2 ((GeneralLinearGroup.continuous_scalar.comp
+    (continuous_id.div' continuous_star)).congr fun y ↦ (coe_scalarFiniteIdeleDivConj y).symm)
 
 /-- At a split place `w`, `scalarFiniteIdeleDivConj` of the local idele `u` placed at `w` is
 `ι_w(u)`. -/
