@@ -8,8 +8,10 @@ module
 public import TauCeti.RepresentationTheory.Continuous.BaireDescent
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Framed
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Hom
+public import TauCeti.Topology.Algebra.IntermediateField
 
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Descend.Topology
 
 /-!
 # Descent of representations and their morphisms to a finite coefficient field
@@ -18,7 +20,9 @@ Let `Γ` be a compact group. `TauCeti.ContinuousRep.exists_finiteDimensional_le_
 puts the matrix entries of one continuous representation over `PadicAlgCl ℓ` in a finite extension
 of `ℚ_[ℓ]`. Here we descend a finite diagram: finitely many representations `V i` and finitely many
 morphisms `φ k : V (s k) → V (t k)` come from representations and morphisms over one finite
-extension `E`, which may be chosen to contain a given one.
+extension `E`, which may be chosen to contain a given one. The argument holds for each algebraic
+extension `L / K` with `L` a topological ring, if the matrix entries of each `V i` in a basis
+generate a finite extension of `K`; the compactness of `Γ` gives this for `PadicAlgCl ℓ / ℚ_[ℓ]`.
 
 The proof has two steps. For an injective ring homomorphism `f : A → B` that induces the topology of
 `A`, a continuous `Γ → GL_n(B)` with entries in the image of `f` is the coefficient change of a
@@ -31,6 +35,8 @@ morphisms over `E` that agree over `PadicAlgCl ℓ` are equal, without an enlarg
 * `TauCeti.ContinuousRep.exists_framedMap_eq`: descent of a framed representation along an
   inducing injective ring homomorphism.
 * `TauCeti.ContinuousRep.existsUnique_hom_framedMap`: descent of a morphism.
+* `TauCeti.ContinuousRep.exists_finiteDimensional_descent_of_basis`: descent of a finite diagram of
+  representations over an algebraic extension `L / K` to a finite extension of `K`.
 * `TauCeti.ContinuousRep.exists_finiteDimensional_descent`: descent of a finite diagram of
   representations over `PadicAlgCl ℓ` to a finite extension of `ℚ_[ℓ]`.
 
@@ -50,52 +56,38 @@ namespace TauCeti.ContinuousRep
 
 section Ring
 
-variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {n m : Type*} [Fintype n] [DecidableEq n]
+variable {Γ : Type*} [TopologicalSpace Γ] {n m : Type*} [Fintype n] [DecidableEq n]
   [Fintype m] [DecidableEq m] {A B : Type*} [CommRing A] [TopologicalSpace A]
-  [IsTopologicalRing A] [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] {f : A →+* B}
+  [CommRing B] [TopologicalSpace B] {f : A →+* B}
 
-omit [IsTopologicalRing A] [IsTopologicalRing B] in
 /-- **Descent of a framed representation.** Let `f : A → B` be an injective ring homomorphism such
 that `A` has the topology induced by `f`. A continuous `ρ : Γ → GL_n(B)` with entries in the image
 of `f` is the coefficient change of a continuous `Γ → GL_n(A)`. -/
-theorem exists_framedMap_eq [ContinuousInv Γ] (hf : Topology.IsInducing f)
-    (hf' : Function.Injective f) (ρ : Γ →ₜ* GL n B)
-    (hρ : entries (ρ : Γ →* GL n B) ⊆ Set.range f) :
+theorem exists_framedMap_eq [Group Γ] (hf : Topology.IsInducing f) (hf' : Function.Injective f)
+    (ρ : Γ →ₜ* GL n B) (hρ : entries (ρ : Γ →* GL n B) ⊆ Set.range f) :
     ∃ σ : Γ →ₜ* GL n A, framedMap f hf.continuous σ = ρ :=
-  ⟨⟨descend hf' hρ, (MonoidHom.continuous_iff_continuous_matrix_elem _).2 fun i j ↦
-      hf.continuous_iff.2 <| by
-        simpa only [Function.comp_def, map_descend_apply] using
-          (MonoidHom.continuous_iff_continuous_matrix_elem (ρ : Γ →* GL n B)).1
-            (map_continuous ρ) i j⟩,
+  ⟨⟨descend hf' hρ, continuous_descend hf hf' ρ.continuous hρ⟩,
     ContinuousMonoidHom.ext fun g ↦ Units.ext <|
       (coe_framedMap_apply f hf.continuous _ g).trans (map_coe_descend hf' hρ g)⟩
-
-omit [TopologicalSpace A] [IsTopologicalRing A] [TopologicalSpace B] [IsTopologicalRing B]
-  [Fintype m] [DecidableEq m] [DecidableEq n] in
-/-- `RingHom.map_mulVec` as an equation of vectors. -/
-private theorem map_mulVec_comp (M : Matrix m n A) (v : n → A) :
-    M.map f *ᵥ (f ∘ v) = f ∘ (M *ᵥ v) :=
-  funext fun i ↦ (RingHom.map_mulVec f M v i).symm
 
 /-- **Descent of a morphism.** Let `f : A → B` be a continuous injective ring homomorphism, and let
 `φ` be a morphism between the coefficient changes to `B` of two framed representations over `A`. If
 the entries of the matrix of `φ` are in the image of `f`, then `φ` comes from exactly one morphism
 over `A`. -/
-theorem existsUnique_hom_framedMap (hf : Continuous f) (hf' : Function.Injective f)
+theorem existsUnique_hom_framedMap [Monoid Γ] [IsTopologicalRing A] [IsTopologicalRing B]
+    (hf : Continuous f) (hf' : Function.Injective f)
     {ρ : Γ →ₜ* GL n A} {σ : Γ →ₜ* GL m A}
     (φ : Hom (ofFramed (framedMap f hf ρ)) (ofFramed (framedMap f hf σ)))
     (hφ : ∀ i j, φ (Pi.single j 1) i ∈ Set.range f) :
     ∃! ψ : Hom (ofFramed ρ) (ofFramed σ), ∀ v, φ (f ∘ v) = f ∘ ψ v := by
   choose T hT using hφ
   -- `T` is the matrix of `φ`, with entries in `A`.
+  have hM : (Matrix.of T).map f = LinearMap.toMatrix' φ.toLinearMap := by
+    ext i j
+    exact hT i j
   have key (v : n → A) : φ (f ∘ v) = f ∘ (Matrix.of T *ᵥ v) := by
-    have hv : f ∘ v = ∑ j, f (v j) • Pi.single j (1 : B) := by
-      ext i
-      simp [Finset.sum_apply, Pi.single_apply]
-    ext i
-    rw [hv, map_sum, Finset.sum_apply, Function.comp_apply, Matrix.mulVec, dotProduct, map_sum]
-    exact Finset.sum_congr rfl fun j _ ↦ by
-      rw [map_smul, Pi.smul_apply, ← hT, smul_eq_mul, ← map_mul, mul_comm, Matrix.of_apply]
+    rw [← map_mulVec_comp, hM, LinearMap.toMatrix'_mulVec]
+    rfl
   let L : (n → A) →L[A] (m → A) :=
     ⟨(Matrix.of T).mulVecLin, continuous_const.matrix_mulVec continuous_id⟩
   have hL (v : n → A) : L v = Matrix.of T *ᵥ v := rfl
@@ -112,13 +104,72 @@ theorem existsUnique_hom_framedMap (hf : Continuous f) (hf' : Function.Injective
 
 end Ring
 
-/-- **Descent of a finite diagram to a finite coefficient field.** Let `Γ` be a compact group,
+/-- **Descent of a finite diagram to a finite coefficient field.** Let `L / K` be an algebraic
+extension, with `L` a topological ring, `V i` finitely many continuous representations of `Γ` over
+`L` with finite bases `b i`, and `φ k : V (s k) → V (t k)` finitely many morphisms. If the matrix
+entries of each `V i` in the basis `b i` generate a finite extension of `K`, then every finite
+`K₀ / K` in `L` is contained in a finite `E / K` such that all `V i` and all `φ k` are extensions of
+scalars of continuous representations and of morphisms over `E`. -/
+theorem exists_finiteDimensional_descent_of_basis {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
+    [ContinuousInv Γ] {K L : Type*} [Field K] [Field L] [Algebra K L] [Algebra.IsAlgebraic K L]
+    [TopologicalSpace L] [IsTopologicalRing L] {ι κ : Type*} [Finite ι] [Finite κ] {n : ι → Type*}
+    [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)] {V : ι → Type*} [∀ i, AddCommGroup (V i)]
+    [∀ i, Module L (V i)] [∀ i, TopologicalSpace (V i)] [∀ i, IsModuleTopology L (V i)]
+    (b : ∀ i, Basis (n i) L (V i)) (ρ : ∀ i, ContinuousRep Γ L (V i))
+    [∀ i, FiniteDimensional K (entryField K (frame (b i) (ρ i) : Γ →* GL (n i) L))]
+    {s t : κ → ι} (φ : ∀ k, Hom (ρ (s k)) (ρ (t k))) (K₀ : IntermediateField K L)
+    [FiniteDimensional K K₀] :
+    ∃ E : IntermediateField K L, K₀ ≤ E ∧ FiniteDimensional K E ∧
+      ∃ (σ : ∀ i, Γ →ₜ* GL (n i) E)
+        (e : ∀ i, Iso (ofFramed (framedMap (algebraMap E L) continuous_subtypeVal (σ i))) (ρ i))
+        (ψ : ∀ k, Hom (ofFramed (σ (s k))) (ofFramed (σ (t k)))),
+        ∀ k v, φ k (e (s k) (algebraMap E L ∘ v)) = e (t k) (algebraMap E L ∘ ψ k v) := by
+  let r (i : ι) : Γ →* GL (n i) L := frame (b i) (ρ i)
+  -- The matrix of `φ k` in the bases `b`.
+  let T (k : κ) := LinearMap.toMatrix (b (s k)) (b (t k)) (φ k).toLinearMap
+  let S : Set L := ⋃ k, ⋃ i, Set.range (T k i)
+  have hS : S.Finite := Set.finite_iUnion fun k ↦ Set.finite_iUnion fun i ↦ Set.finite_range _
+  have (i : ι) : FiniteDimensional K (entryField K (r i)) :=
+    inferInstanceAs (FiniteDimensional K (entryField K (frame (b i) (ρ i) : Γ →* GL (n i) L)))
+  have : FiniteDimensional K (IntermediateField.adjoin K S) :=
+    have := hS.to_subtype
+    IntermediateField.finiteDimensional_adjoin fun x _ ↦
+      (Algebra.IsAlgebraic.isAlgebraic x).isIntegral
+  let E := K₀ ⊔ (⨆ i, entryField K (r i)) ⊔ IntermediateField.adjoin K S
+  have hE (i : ι) : entryField K (r i) ≤ E :=
+    (le_iSup (fun i ↦ entryField K (r i)) i).trans (le_sup_right.trans le_sup_left)
+  have hTE (k i j) : T k i j ∈ E :=
+    le_sup_right (a := K₀ ⊔ ⨆ i, entryField K (r i))
+      (IntermediateField.subset_adjoin _ _ (Set.mem_iUnion₂.2 ⟨k, i, j, rfl⟩))
+  have hinj : Function.Injective (algebraMap E L) := Subtype.val_injective
+  -- The representations: `σ i` is the frame of `ρ i`, and `e i` is given by the basis `b i`.
+  have hσ (i : ι) : ∃ (σ : Γ →ₜ* GL (n i) E)
+      (e : Iso (ofFramed (framedMap (algebraMap E L) continuous_subtypeVal σ)) (ρ i)),
+      (∀ v, e v = (b i).equivFun.symm v) ∧ ∀ x, e.symm x = (b i).equivFun x := by
+    obtain ⟨σ, hσ⟩ := exists_framedMap_eq (f := algebraMap E L) .subtypeVal hinj
+      (frame (b i) (ρ i)) (entries_subset_range_of_le K (hE i))
+    refine ⟨σ, ?_⟩
+    rw [hσ]
+    exact ⟨ofFramedFrameIso (b i) (ρ i), ofFramedFrameIso_apply (b i) (ρ i),
+      ofFramedFrameIso_symm_apply (b i) (ρ i)⟩
+  choose σ e he he' using hσ
+  -- The morphisms: `φ k` in the coordinates of the bases has the matrix `T k`.
+  have hψ (k : κ) := existsUnique_hom_framedMap (f := algebraMap E L)
+    continuous_subtypeVal hinj (((e (t k)).symm.toHom.comp (φ k)).comp (e (s k)).toHom)
+    fun i j ↦ ⟨⟨T k i j, hTE k i j⟩, by
+      simp [T, LinearMap.toMatrix_apply, he, he', Pi.single_apply]⟩
+  choose ψ hψ using fun k ↦ (hψ k).exists
+  refine ⟨E, le_sup_left.trans le_sup_left, inferInstance, σ, e, ψ, fun k v ↦ ?_⟩
+  rw [← hψ k v]
+  simp
+
+/-- **Descent of a finite diagram from `PadicAlgCl ℓ`.** Let `Γ` be a compact group,
 `V i` finitely many continuous finite-dimensional representations of `Γ` over `PadicAlgCl ℓ`, and
 `φ k : V (s k) → V (t k)` finitely many morphisms. Every finite `K₀ / ℚ_[ℓ]` is contained in a
 finite `E / ℚ_[ℓ]` such that all `V i` and all `φ k` are extensions of scalars of continuous
 representations and of morphisms over `E`. -/
 theorem exists_finiteDimensional_descent {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
-    [IsTopologicalGroup Γ] [CompactSpace Γ] (ℓ : ℕ) [Fact ℓ.Prime] {ι κ : Type*} [Finite ι]
+    [ContinuousInv Γ] [CompactSpace Γ] (ℓ : ℕ) [Fact ℓ.Prime] {ι κ : Type*} [Finite ι]
     [Finite κ] {V : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module (PadicAlgCl ℓ) (V i)]
     [∀ i, FiniteDimensional (PadicAlgCl ℓ) (V i)] [∀ i, TopologicalSpace (V i)]
     [∀ i, IsModuleTopology (PadicAlgCl ℓ) (V i)] (ρ : ∀ i, ContinuousRep Γ (PadicAlgCl ℓ) (V i))
@@ -131,47 +182,8 @@ theorem exists_finiteDimensional_descent {Γ : Type*} [Group Γ] [TopologicalSpa
         (ψ : ∀ k, Hom (ofFramed (σ (s k))) (ofFramed (σ (t k)))),
         ∀ k v, φ k (e (s k) (algebraMap E (PadicAlgCl ℓ) ∘ v)) =
           e (t k) (algebraMap E (PadicAlgCl ℓ) ∘ ψ k v) := by
-  let b (i : ι) := finBasis (PadicAlgCl ℓ) (V i)
-  let r (i : ι) : Γ →* GL (Fin (finrank (PadicAlgCl ℓ) (V i))) (PadicAlgCl ℓ) := frame (b i) (ρ i)
-  -- The matrix of `φ k` in the bases `b`.
-  let T (k : κ) := LinearMap.toMatrix (b (s k)) (b (t k)) (φ k).toLinearMap
-  let S : Set (PadicAlgCl ℓ) := ⋃ k, ⋃ i, Set.range (T k i)
-  have hS : S.Finite := Set.finite_iUnion fun k ↦ Set.finite_iUnion fun i ↦ Set.finite_range _
-  have (i : ι) : FiniteDimensional ℚ_[ℓ] (entryField ℚ_[ℓ] (r i)) :=
-    finiteDimensional_entryField_padicAlgCl ℓ (ρ := r i) (map_continuous (frame (b i) (ρ i)))
-  have : FiniteDimensional ℚ_[ℓ] (IntermediateField.adjoin ℚ_[ℓ] S) :=
-    have := hS.to_subtype
-    IntermediateField.finiteDimensional_adjoin fun x _ ↦
-      (Algebra.IsAlgebraic.isAlgebraic x).isIntegral
-  let E := K₀ ⊔ (⨆ i, entryField ℚ_[ℓ] (r i)) ⊔
-    IntermediateField.adjoin ℚ_[ℓ] S
-  have hE (i : ι) : entryField ℚ_[ℓ] (r i) ≤ E :=
-    (le_iSup (fun i ↦ entryField ℚ_[ℓ] (r i)) i).trans
-      (le_sup_right.trans le_sup_left)
-  have hTE (k i j) : T k i j ∈ E :=
-    le_sup_right (a := K₀ ⊔ ⨆ i, entryField ℚ_[ℓ] (r i))
-      (IntermediateField.subset_adjoin _ _ (Set.mem_iUnion₂.2 ⟨k, i, j, rfl⟩))
-  have hinj : Function.Injective (algebraMap E (PadicAlgCl ℓ)) := Subtype.val_injective
-  -- The representations: `σ i` is the frame of `ρ i`, and `e i` is given by the basis `b i`.
-  have hσ (i : ι) : ∃ (σ : Γ →ₜ* GL (Fin (finrank (PadicAlgCl ℓ) (V i))) E)
-      (e : Iso (ofFramed (framedMap (algebraMap E (PadicAlgCl ℓ)) continuous_subtypeVal σ))
-        (ρ i)), ∀ v, e v = (b i).equivFun.symm v := by
-    obtain ⟨σ, hσ⟩ := exists_framedMap_eq (f := algebraMap E (PadicAlgCl ℓ)) .subtypeVal hinj
-      (frame (b i) (ρ i)) (entries_subset_range_of_le ℚ_[ℓ] (hE i))
-    refine ⟨σ, ?_⟩
-    rw [hσ]
-    exact ⟨ofFramedFrameIso (b i) (ρ i), ofFramedFrameIso_apply (b i) (ρ i)⟩
-  choose σ e he using hσ
-  -- The morphisms: `φ k` in the coordinates of the bases has the matrix `T k`.
-  have hψ (k : κ) := existsUnique_hom_framedMap (f := algebraMap E (PadicAlgCl ℓ))
-    continuous_subtypeVal hinj (((e (t k)).symm.toHom.comp (φ k)).comp (e (s k)).toHom)
-    fun i j ↦ ⟨⟨T k i j, hTE k i j⟩, by
-      have hsymm (x : V (t k)) : (e (t k)).symm x = (b (t k)).equivFun x := by
-        rw [← (b (t k)).equivFun.apply_symm_apply ((e (t k)).symm x), ← he, Iso.apply_symm_apply]
-      simp [T, LinearMap.toMatrix_apply, he, hsymm, Pi.single_apply]⟩
-  choose ψ hψ using fun k ↦ (hψ k).exists
-  refine ⟨E, le_sup_left.trans le_sup_left, inferInstance, σ, e, ψ, fun k v ↦ ?_⟩
-  rw [← hψ k v]
-  simp
+  have (i : ι) := finiteDimensional_entryField_padicAlgCl ℓ
+    (map_continuous (frame (finBasis (PadicAlgCl ℓ) (V i)) (ρ i)))
+  exact exists_finiteDimensional_descent_of_basis (fun i ↦ finBasis (PadicAlgCl ℓ) (V i)) ρ φ K₀
 
 end TauCeti.ContinuousRep

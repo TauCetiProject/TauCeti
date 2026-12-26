@@ -146,6 +146,7 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.map_mul_map_eq_one`: a left inverse stays one after an entrywise ring homomorphism.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
+* `Matrix.map_mulVec_comp`: `M.map f *ᵥ (f ∘ v) = f ∘ (M *ᵥ v)` for a ring homomorphism `f`.
 * `Matrix.map_mulVec_map_mulVec_of_mul_eq_one`: if `B * A = 1`, then
   `B.map f *ᵥ (A.map f *ᵥ z) = z` for a ring homomorphism `f`.
 * `Matrix.map_smul_mul_map_smul`: matrices of multiples of `a` and of `b` multiply to the matrix
@@ -666,6 +667,13 @@ theorem transpose_map_mul_transpose_map_eq_one_of_mul_eq_one {R S : Type*} [Comm
     Vᵀ.map f * Uᵀ.map f = 1 := by
   rw [← Matrix.map_mul, ← transpose_mul, h, transpose_one,
     Matrix.map_one _ (map_zero f) (map_one f)]
+
+omit [DecidableEq n] in
+/-- Matrix-vector multiplication commutes with entrywise ring homomorphisms. This is
+`RingHom.map_mulVec` as an equation of vectors. -/
+theorem map_mulVec_comp {R S m : Type*} [NonAssocSemiring R] [NonAssocSemiring S] (f : R →+* S)
+    (M : Matrix m n R) (v : n → R) : M.map f *ᵥ (f ∘ v) = f ∘ (M *ᵥ v) :=
+  funext fun i ↦ (f.map_mulVec M v i).symm
 
 /-- If `B * A = 1`, then the entrywise images of `B` and `A` under a ring homomorphism `f` still
 cancel on vectors: `B.map f *ᵥ (A.map f *ᵥ z) = z`. -/

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 -- `Matrix.GeneralLinearGroup.innerAut` describes the stabilizer of a coefficient lattice.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
@@ -109,7 +110,7 @@ theorem coefficientLattice_mul (M : GL n K) (γ : GL n R) :
   have commute (x : n → R) :
       ((algebraMap R K).mapMatrix (γ : Matrix n n R)) *ᵥ (algebraMap R K ∘ x) =
         algebraMap R K ∘ ((γ : Matrix n n R) *ᵥ x) :=
-    funext fun i ↦ ((algebraMap R K).map_mulVec (γ : Matrix n n R) x i).symm
+    map_mulVec_comp _ _ x
   ext v
   simp only [mem_coefficientLattice_iff, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass,
     ← Matrix.mulVec_mulVec, commute]

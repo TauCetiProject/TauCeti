@@ -9,7 +9,10 @@ public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.Topology.Algebra.Field
 
 /-!
-# The topological closure of an intermediate field
+# Intermediate fields of a topological field
+
+An intermediate field of `L / K`, where `L` is a topological ring, is a topological ring for the
+subspace topology.
 
 For a field extension `L / K` where `L` is a topological field, the closure of an intermediate
 field `F` is again an intermediate field, `IntermediateField.topologicalClosure F`. This is the
@@ -19,6 +22,7 @@ fields on which perturbation results for valued field extensions act.
 
 ## Main declarations
 
+* `IntermediateField.instIsTopologicalRing`: an intermediate field is a topological ring.
 * `IntermediateField.topologicalClosure F`: the closure of `F`, as an intermediate field.
 * `IntermediateField.topologicalClosure_minimal`: it is the least closed intermediate field
   containing `F`.
@@ -30,6 +34,11 @@ fields on which perturbation results for valued field extensions act.
 public section
 
 namespace IntermediateField
+
+/-- An intermediate field of a topological ring is a topological ring. -/
+instance instIsTopologicalRing {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [TopologicalSpace L] [IsTopologicalRing L] (E : IntermediateField K L) : IsTopologicalRing E :=
+  inferInstanceAs (IsTopologicalRing E.toSubfield.toSubring)
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [TopologicalSpace L]
   [IsTopologicalDivisionRing L] (F : IntermediateField K L) {E : IntermediateField K L}
