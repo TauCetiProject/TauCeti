@@ -64,7 +64,7 @@ theorem shortExact_universalQuotient (E : S.Modules) [E.IsQuasicoherent] :
 /-- The kernel of the universal quotient of a vector bundle is a vector bundle. -/
 theorem isFiniteLocallyFree_kernel_universalQuotient (F : FiniteLocallyFreeSheaf S) :
     Scheme.Modules.isFiniteLocallyFree _ (kernel (universalQuotient S F.obj)) :=
-  Scheme.Modules.isFiniteLocallyFree_X₁_of_shortExact (shortExact_universalQuotient F.obj)
+  (shortExact_universalQuotient F.obj).isFiniteLocallyFree_X₁
     (Scheme.Modules.isFiniteLocallyFree_pullback _ F.property)
     ((InvertibleSheaf.toFiniteLocallyFree _).obj (twistingSheaf S F.obj 1)).property
 

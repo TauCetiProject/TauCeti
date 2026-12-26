@@ -236,7 +236,7 @@ theorem mul_norm_sq_le_integral_norm_sq_add_integral_norm_deriv_sq {v : ℝ → 
       2 * (b - a) ^ 2 * (∫ u in Icc a b, ‖deriv v u‖ ^ 2) := by
   have hlen : 0 ≤ b - a := sub_nonneg.mpr (ht.1.trans ht.2)
   have hv₀ := (hv.continuousOn.norm.pow 2).integrableOn_Icc (μ := volume)
-  have hv₁ := hv.integrableOn_Icc_comp_deriv le_rfl (continuous_norm.pow 2)
+  have hv₁ := hv.integrableOn_Icc_comp_deriv le_rfl (continuous_norm.pow 2) (μ := volume)
   have hconv {w : ℝ → V} (hw : IntegrableOn (fun u ↦ ‖w u‖ ^ 2) (Icc a b)) :
       (∫⁻ u in Icc a b, ‖w u‖ₑ ^ 2) = ENNReal.ofReal (∫ u in Icc a b, ‖w u‖ ^ 2) := by
     simpa only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm] using

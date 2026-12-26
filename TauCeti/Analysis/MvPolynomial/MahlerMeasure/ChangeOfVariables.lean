@@ -27,8 +27,9 @@ replaces a variable by `1`.
 
 * `MvPolynomial.logMahlerMeasure_eq_integral_unitAddTorus`: `m(P)` is the integral of `log ‖P‖` over
   the torus `(ℝ / ℤ)^σ`, where `P` is evaluated at the points `e^{2πi uᵢ}`.
-* `MvPolynomial.logMahlerMeasure_rename`: `m` is unchanged under an injective renaming of the
-  variables; in particular it does not depend on variables that do not occur.
+* `MvPolynomial.logMahlerMeasure_rename`, `MvPolynomial.mahlerMeasure_rename`: `m` and the Mahler
+  measure `M` are unchanged under an injective renaming of the variables; in particular they do not
+  depend on variables that do not occur.
 * `MvPolynomial.logMahlerMeasure_aeval_X_pow`: `m` is unchanged under `xᵢ ↦ xᵢ^{aᵢ}`, `aᵢ ≥ 1`.
 
 ## References
@@ -80,12 +81,23 @@ private theorem integral_log_norm_eval_toCircle_comp {φ : UnitAddTorus τ → U
 /-- **Renaming variables**: an injective renaming of the variables does not change the logarithmic
 Mahler measure. In particular, adjoining variables that do not occur in `P` does not change
 `m(P)`. -/
+@[simp]
 theorem logMahlerMeasure_rename {f : σ → τ} (hf : Function.Injective f) (P : MvPolynomial σ ℂ) :
     logMahlerMeasure (rename f P) = logMahlerMeasure P := by
   have hφ : MeasurePreserving (fun (u : UnitAddTorus τ) i ↦ u (f i)) :=
     TauCeti.measurePreserving_pi_comp_embedding (fun _ ↦ (volume : Measure UnitAddCircle)) ⟨f, hf⟩
   rw [logMahlerMeasure_eq_integral_unitAddTorus, ← integral_log_norm_eval_toCircle_comp hφ P]
   simp only [eval_rename, Function.comp_def]
+
+/-- The Mahler measure does not change when the variables of `P` are renamed by an injective
+map. -/
+@[simp]
+theorem mahlerMeasure_rename {f : σ → τ} (hf : Function.Injective f) (P : MvPolynomial σ ℂ) :
+    mahlerMeasure (rename f P) = mahlerMeasure P := by
+  rcases eq_or_ne P 0 with rfl | hP
+  · simp
+  rw [mahlerMeasure_of_ne_zero hP, mahlerMeasure_of_ne_zero ((map_ne_zero_iff _
+    (rename_injective f hf)).2 hP), logMahlerMeasure_rename hf]
 
 /-- **Powers of the variables** (Brunault–Zudilin, p. 35): the substitution `xᵢ ↦ xᵢ^{aᵢ}` with
 every `aᵢ ≥ 1` does not change the logarithmic Mahler measure. -/

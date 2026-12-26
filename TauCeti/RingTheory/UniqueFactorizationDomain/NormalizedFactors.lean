@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.IsPrimePow
+public import Mathlib.RingTheory.Radical.Basic
 public import Mathlib.RingTheory.UniqueFactorizationDomain.NormalizedFactors
+import TauCeti.RingTheory.UniqueFactorizationDomain.SubsetProduct
 
 /-!
 # Complements on normalized factors
@@ -23,6 +26,11 @@ an element, with their multiplicities, to those of its image. Mathlib's
 
 * `UniqueFactorizationMonoid.card_normalizedFactors_eq_one_iff`: `a` has exactly one normalized
   factor, counted with multiplicity, if and only if `a` is irreducible.
+* `UniqueFactorizationMonoid.isPrimePow_iff_card_primeFactors_eq_one`: a normalized
+  element is a prime power if and only if it has exactly one distinct normalized factor.
+* `UniqueFactorizationMonoid.normalizedFactors_map_of_forall_mem`: a monoid homomorphism
+  preserves the factor multiset of a nonzero element if each factor maps to a normalized
+  irreducible.
 * `UniqueFactorizationMonoid.normalizedFactors_map_mulEquiv`: normalized factors are compatible
   with multiplicative equivalences that commute with the normalizations.
 -/
@@ -46,6 +54,41 @@ theorem card_normalizedFactors_eq_one_iff {a : α} :
   exact hprod.irreducible
     (irreducible_of_normalized_factor q (hq ▸ Multiset.mem_singleton_self q))
 
+/-- A normalized element is a positive power of a prime exactly when it has one distinct
+normalized factor. Normalization rules out an extra unit multiplying the power. -/
+theorem isPrimePow_iff_card_primeFactors_eq_one {α : Type*}
+    [CommMonoidWithZero α] [StrongNormalizationMonoid α] [UniqueFactorizationMonoid α]
+    {a : α} (ha : normalize a = a) :
+    IsPrimePow a ↔ (primeFactors a).card = 1 := by
+  classical
+  constructor
+  · rintro ⟨p, n, hp, hn, rfl⟩
+    rw [primeFactors_pow _ hn.ne', ← toFinset_normalizedFactors,
+      normalizedFactors_irreducible hp.irreducible, Multiset.toFinset_singleton,
+      Finset.card_singleton]
+  · intro h
+    rw [← toFinset_normalizedFactors] at h
+    obtain ⟨p, hp⟩ := Finset.card_eq_one.mp h
+    have hm : p ∈ normalizedFactors a := Multiset.mem_toFinset.mp (by simp [hp])
+    have ha₀ : a ≠ 0 := by rintro rfl; simp at hm
+    refine ⟨p, _, prime_of_normalized_factor _ hm, Multiset.count_pos.mpr hm, ?_⟩
+    simpa only [Finset.prod_singleton] using
+      TauCeti.finset_prod_pow_count_normalizedFactors ha₀ ha hp.subset
+
+/- Adapted from the proof of `UniqueFactorizationMonoid.normalizedFactors_map_mulEquiv`
+in this module at commit `ace39dcd22ec4338d336f87187ccb7ba22c67cd4`. -/
+/-- A monoid homomorphism maps the normalized factors of a nonzero element to those of its
+image, with multiplicities, if it sends each such factor to a normalized irreducible. -/
+theorem normalizedFactors_map_of_forall_mem {β F : Type*} [CommMonoidWithZero β]
+    [NormalizationMonoid β] [UniqueFactorizationMonoid β] [FunLike F α β] [MonoidHomClass F α β]
+    (f : F) {a : α} (ha : a ≠ 0)
+    (hf : ∀ x ∈ normalizedFactors a, Irreducible (f x) ∧ normalize (f x) = f x) :
+    normalizedFactors (f a) = (normalizedFactors a).map f := by
+  rw [← ((prod_normalizedFactors ha).map f).normalizedFactors_eq, map_multiset_prod,
+    normalizedFactors_prod_eq _ (Multiset.forall_mem_map_iff.mpr fun x hx ↦ (hf x hx).1),
+    Multiset.map_map]
+  exact Multiset.map_congr rfl fun x hx ↦ (hf x hx).2
+
 /-- A multiplicative equivalence `f` that commutes with `normalize` maps the multiset of
 normalized factors of `a` to that of `f a`. -/
 theorem normalizedFactors_map_mulEquiv {β F : Type*} [CommMonoidWithZero β]
@@ -54,10 +97,8 @@ theorem normalizedFactors_map_mulEquiv {β F : Type*} [CommMonoidWithZero β]
     normalizedFactors (f a) = (normalizedFactors a).map f := by
   rcases eq_or_ne a 0 with rfl | ha
   · simp
-  rw [← ((prod_normalizedFactors ha).map f).normalizedFactors_eq, map_multiset_prod,
-    normalizedFactors_prod_eq _ (Multiset.forall_mem_map_iff.mpr fun x hx ↦
-      (MulEquiv.irreducible_iff f).mpr (irreducible_of_normalized_factor x hx)), Multiset.map_map]
-  exact Multiset.map_congr rfl fun x hx ↦ by
-    rw [Function.comp_apply, hf, normalize_normalized_factor x hx]
+  refine normalizedFactors_map_of_forall_mem f ha fun x hx ↦
+    ⟨(MulEquiv.irreducible_iff f).mpr (irreducible_of_normalized_factor x hx), ?_⟩
+  rw [hf, normalize_normalized_factor x hx]
 
 end UniqueFactorizationMonoid

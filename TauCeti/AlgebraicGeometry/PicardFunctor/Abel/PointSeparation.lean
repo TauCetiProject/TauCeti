@@ -68,7 +68,7 @@ open _root_.AlgebraicGeometry
 variable {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimension 1 f]
   [GeometricallyConnected f] {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S)
 
-open scoped FieldValuedPullback in
+open scoped PullbackFirstProjection FieldValuedPullback in
 /-- **The Abel–Jacobi map separates the points of a field-valued fibre of positive genus.** Let
 `f : X ⟶ S` be a smooth proper geometrically connected morphism of relative dimension one with a
 section `x₀`, and let `ξ : Spec K ⟶ S` be a point with values in a field. If the first cohomology

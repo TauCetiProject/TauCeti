@@ -10,24 +10,32 @@ public import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Matrix.Transpose
 
 /-!
-# The projection onto a one-dimensional eigenspace as a polynomial
+# Eigenspace projections as polynomials
 
-A real symmetric matrix `M` is annihilated by `∏ (X - θ)` over its distinct eigenvalues `θ`, so
-for an eigenvalue `μ` the Lagrange basis polynomial `p = ∏_{θ ≠ μ} (X - θ)/(μ - θ)`
-(`Lagrange.basis`) maps `M` to a matrix
-whose columns lie in the eigenspace of `μ`. The matrix `p(M)` is symmetric and fixes that
-eigenspace pointwise, since `p(μ) = 1`; it is therefore the orthogonal projection onto it. When
-the eigenspace is the line spanned by `u`, this projection is the rank-one matrix
-`u uᵀ / (u ⬝ u)`.
+For an eigenvalue `μ` of a Hermitian matrix `M` over `ℝ` or `ℂ`, let
+`p = ∏_{θ ≠ μ} (X - θ)/(μ - θ)` be the Lagrange basis polynomial (`Lagrange.basis`) on the distinct
+eigenvalues `θ` of `M`. In an orthonormal eigenvector basis `p(M)` is diagonal, with entry `1` at
+the eigenvectors for `μ` and `0` at the others, so it is the orthogonal projection onto the
+eigenspace of `μ`: a nonzero positive semidefinite matrix with `M p(M) = μ p(M)`.
+
+When `M` is real symmetric and the eigenspace is the line spanned by `u`, this projection is the
+rank-one matrix `u uᵀ / (u ⬝ u)`.
 
 This is how Hoffman's polynomial of a connected regular graph is obtained: there the eigenspace
 of the degree is spanned by the all-ones vector `𝟙`, and `𝟙 𝟙ᵀ` is the all-ones matrix.
 
 ## Main results
 
+* `Matrix.IsHermitian.aeval_lagrangeBasis_eq_conjStarAlgAut_diagonal`: `p(M)` in the orthonormal
+  eigenvector basis.
+* `Matrix.IsHermitian.posSemidef_aeval_lagrangeBasis`,
+  `Matrix.IsHermitian.mul_aeval_lagrangeBasis`,
+  `Matrix.IsHermitian.aeval_lagrangeBasis_eq_zero_iff`: `p(M)` is positive semidefinite, satisfies
+  `M p(M) = μ p(M)`, and vanishes exactly when `μ` is not an eigenvalue of `M`.
 * `Matrix.IsHermitian.dotProduct_self_smul_aeval_lagrangeBasis_eq_vecMulVec`: if the eigenspace
   of a real symmetric `M` at `μ` is the line through `u`, then
   `(u ⬝ u) ∏_{θ ≠ μ} (M - θ)/(μ - θ) = u uᵀ`.
@@ -40,11 +48,60 @@ of the degree is spanned by the all-ones vector `𝟙`, and `𝟙 𝟙ᵀ` is th
 
 public section
 
-open Polynomial
+open Polynomial Unitary
 
 namespace Matrix.IsHermitian
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+section RCLike
+
+variable {𝕜 : Type*} [RCLike 𝕜] {M : Matrix ι ι 𝕜}
+
+/-- In the orthonormal eigenvector basis of a Hermitian matrix `M`, the Lagrange basis polynomial
+`∏_{θ ≠ μ} (X - θ)/(μ - θ)` at `μ`, over the distinct eigenvalues `θ` of `M`, maps `M` to the
+diagonal matrix with entry `1` at the eigenvectors for `μ` and `0` at the others. -/
+theorem aeval_lagrangeBasis_eq_conjStarAlgAut_diagonal (hM : M.IsHermitian) (μ : 𝕜) :
+    aeval M (Lagrange.basis M.charpoly.roots.toFinset id μ) =
+      conjStarAlgAut 𝕜 (Matrix ι ι 𝕜) hM.eigenvectorUnitary
+        (diagonal fun i ↦ if (hM.eigenvalues i : 𝕜) = μ then 1 else 0) := by
+  rw [hM.aeval_eq_conjStarAlgAut_diagonal]
+  congr 2
+  funext i
+  exact Lagrange.eval_basis_id_of_mem (by simp [hM.roots_charpoly_eq_eigenvalues])
+
+open scoped ComplexOrder in
+/-- The value at a Hermitian matrix `M` of a Lagrange basis polynomial on the distinct eigenvalues
+of `M` is positive semidefinite. -/
+theorem posSemidef_aeval_lagrangeBasis (hM : M.IsHermitian) (μ : 𝕜) :
+    (aeval M (Lagrange.basis M.charpoly.roots.toFinset id μ)).PosSemidef := by
+  rw [hM.aeval_lagrangeBasis_eq_conjStarAlgAut_diagonal μ, conjStarAlgAut_apply,
+    star_eq_conjTranspose]
+  refine (PosSemidef.diagonal fun i ↦ ?_).mul_mul_conjTranspose_same _
+  split_ifs <;> simp
+
+/-- The columns of the value at a Hermitian matrix `M` of the Lagrange basis polynomial at `μ` on
+the distinct eigenvalues of `M` lie in the eigenspace of `μ`. If `μ` is not an eigenvalue, both
+sides vanish. -/
+theorem mul_aeval_lagrangeBasis (hM : M.IsHermitian) (μ : 𝕜) :
+    M * aeval M (Lagrange.basis M.charpoly.roots.toFinset id μ) =
+      μ • aeval M (Lagrange.basis M.charpoly.roots.toFinset id μ) := by
+  rw [hM.aeval_lagrangeBasis_eq_conjStarAlgAut_diagonal μ]
+  conv_lhs => enter [1]; rw [hM.spectral_theorem]
+  rw [← map_mul, diagonal_mul_diagonal, ← map_smul, ← diagonal_smul]
+  congr 2
+  funext i
+  by_cases h : (hM.eigenvalues i : 𝕜) = μ <;> simp [h]
+
+/-- The value at a Hermitian matrix `M` of the Lagrange basis polynomial at `μ` on the distinct
+eigenvalues of `M` vanishes exactly when `μ` is not an eigenvalue of `M`. -/
+theorem aeval_lagrangeBasis_eq_zero_iff (hM : M.IsHermitian) {μ : 𝕜} :
+    aeval M (Lagrange.basis M.charpoly.roots.toFinset id μ) = 0 ↔ μ ∉ spectrum 𝕜 M := by
+  rw [hM.aeval_lagrangeBasis_eq_conjStarAlgAut_diagonal μ,
+    EmbeddingLike.map_eq_zero_iff, diagonal_eq_zero, hM.spectrum_eq_image_range]
+  simp [funext_iff]
+
+end RCLike
 
 /-- **The projection onto a simple eigenline as a polynomial.** Let `M` be a real symmetric
 matrix whose eigenspace at `μ` is the line spanned by `u`. Then the Lagrange basis polynomial
@@ -63,19 +120,10 @@ theorem dotProduct_self_smul_aeval_lagrangeBasis_eq_vecMulVec {M : Matrix ι ι 
       ← Matrix.mem_spectrum_iff_isRoot_charpoly, ← Matrix.spectrum_mulVecLin,
       ← Module.End.hasEigenvalue_iff_mem_spectrum]
     exact Module.End.hasEigenvalue_of_hasEigenvector ⟨hmem, hu0⟩
-  -- `(X - μ) p` is a scalar multiple of the nodal polynomial `∏ (X - θ)` over all distinct
-  -- eigenvalues, which annihilates `M`, so `p(M)` maps every vector into the eigenspace of `μ`
+  -- `p(M)` maps every vector into the eigenspace of `μ`
   have hker (v : ι → ℝ) : aeval M p *ᵥ v ∈ ℝ ∙ u := by
-    have h0 : aeval M ((X - C μ) * p) = 0 := by
-      have hnodal := Lagrange.nodal_eq_mul_nodal_erase (v := id) hroot
-      rw [id_eq] at hnodal
-      rw [hp, Lagrange.basis_eq_prod_sub_inv_mul_nodal_div hroot, ←
-        Lagrange.nodal_erase_eq_nodal_div hroot, mul_left_comm, ← hnodal, map_mul,
-        Lagrange.nodal_eq]
-      simp [hM.aeval_prod_X_sub_C_roots_toFinset_charpoly_eq_zero]
-    rw [← hu, Module.End.mem_eigenspace_iff, mulVecLin_apply, mulVec_mulVec, ← sub_eq_zero]
-    simpa [Algebra.algebraMap_eq_smul_one, sub_mul, sub_mulVec, smul_mulVec] using
-      congrArg (· *ᵥ v) h0
+    rw [← hu, Module.End.mem_eigenspace_iff, mulVecLin_apply, mulVec_mulVec, hp,
+      hM.mul_aeval_lagrangeBasis, smul_mulVec]
   -- `p(M)` is symmetric and fixes `u`, since `p(μ) = 1`
   have hsymm : (aeval M p)ᵀ = aeval M p := by rw [← aeval_transpose, hM.isSymm.eq]
   have heval : p.eval μ = 1 := Lagrange.eval_basis_self (v := id) (Set.injOn_id _) hroot

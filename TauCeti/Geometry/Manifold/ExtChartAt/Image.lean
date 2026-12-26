@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
+import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Geometry.Manifold.ExtChartAt
 
@@ -27,7 +28,10 @@ chart target at `x₀` that `u` sends into the chart source at `y₀`
 (`TauCeti.isOpen_chartPreimageDomain`). For any model, in a Hausdorff manifold
 the image under the inverse chart of a compact subset of the chart target is closed
 (`IsCompact.isClosed_extChartAt_symm_image`), and so is the set of points of the chart source with
-coordinates in it (`IsCompact.isClosed_extChartAt_source_inter_preimage`). A continuous map on
+coordinates in it (`IsCompact.isClosed_extChartAt_source_inter_preimage`). For any model, the
+points of a compact subset of the chart target which the inverse chart maps into an open set have
+closed balls of a common radius, intersected with the range of the model, with the same property
+(`IsCompact.exists_pos_forall_closedBall_inter_range_subset`). A continuous map on
 `M` is uniformly continuous in the chart coordinates of the points whose coordinates lie in a
 closed ball inside the chart target
 (`Continuous.exists_pos_forall_norm_extChartAt_sub_lt_dist_lt`).
@@ -82,6 +86,28 @@ theorem IsCompact.isClosed_extChartAt_source_inter_preimage [T2Space M] {K : Set
     IsClosed ((extChartAt I x).source ∩ extChartAt I x ⁻¹' K) := by
   rw [← (extChartAt I x).symm_image_eq_source_inter_preimage hKt]
   exact hK.isClosed_extChartAt_symm_image x hKt
+
+omit [I.Boundaryless] in
+/-- **Uniform balls in a chart, relative to the range of the model.** Let `U` be open in `M` and
+`K` a compact subset of the target of the extended chart at `x` which the inverse chart maps into
+`U`. There is `R > 0` such that, for every `z ∈ K`, the part of `closedBall z R` in the range of
+the model lies in the chart target and is mapped into `U` by the inverse chart. -/
+theorem IsCompact.exists_pos_forall_closedBall_inter_range_subset {K : Set E} (hK : IsCompact K)
+    {U : Set M} (hU : IsOpen U) (x : M)
+    (hKU : K ⊆ (extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U) :
+    ∃ R > 0, ∀ z ∈ K, Metric.closedBall z R ∩ range I ⊆
+      (extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U := by
+  -- The set is the trace on `range I` of an open set `W`, which contains a thickening of `K`.
+  set W := I.symm ⁻¹' ((chartAt H x).target ∩ (chartAt H x).symm ⁻¹' U)
+  have hW : IsOpen W := ((chartAt H x).isOpen_inter_preimage_symm hU).preimage I.continuous_symm
+  have hWt : W ∩ range I = (extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U := by
+    ext y
+    simp only [W, extChartAt_target, extChartAt_coe_symm, mem_inter_iff, mem_preimage,
+      Function.comp_apply]
+    tauto
+  obtain ⟨R, hR, hRW⟩ := hK.exists_cthickening_subset_open hW fun z hz => (hWt ▸ hKU hz).1
+  exact ⟨R, hR, fun z hz => hWt ▸ inter_subset_inter_left _
+    ((Metric.closedBall_subset_cthickening hz R).trans hRW)⟩
 
 omit [I.Boundaryless] in
 /-- **Uniform continuity in a chart on a closed ball.** Let `g : M → Y` be continuous into a

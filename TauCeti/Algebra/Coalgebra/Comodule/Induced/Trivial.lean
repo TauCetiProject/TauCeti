@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Induced.TensorIdentity
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Inverse
 import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
+import TauCeti.Algebra.Coalgebra.Comodule.Regular
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Contraction
 
 /-!
@@ -36,6 +37,7 @@ then `O(G/H)` is the regular representation of `G`.
 
 * `TauCeti.Comodule.inducedTrivial`: the comodule `O(G/H)`.
 * `TauCeti.Comodule.inducedTrivialEval`: evaluation at the identity, as a functional on `O(G/H)`.
+* `TauCeti.Comodule.trivialToInducedTrivial`: the inclusion of the constant functions into `O(G/H)`.
 * `TauCeti.Comodule.tensorInducedTrivialLift`: the morphism `W → M ⊗ O(G/H)`.
 * `TauCeti.Comodule.tensorDualInducedTrivialDesc`: the morphism `W ⊗ O(G/H)^∨ → M`.
 * `TauCeti.Comodule.selfToInducedTrivial`: the morphism from the regular comodule to the comodule
@@ -45,6 +47,8 @@ then `O(G/H)` is the regular representation of `G`.
 
 * `TauCeti.Comodule.eq_tensorInducedTrivialLift_iff`: the morphism `W → M ⊗ O(G/H)` is the unique
   one which recovers `p` on evaluation at the identity of `G`.
+* `TauCeti.Comodule.tensorInducedTrivialLift_id_apply`: the lift `M → M ⊗ O(G/H)` of the identity
+  sends `m` to `m ⊗ 1`.
 * `TauCeti.Comodule.tensorDualInducedTrivialDesc_surjective`: the morphism `W ⊗ O(G/H)^∨ → M` is
   surjective if `p` is.
 * `TauCeti.Comodule.fixedSubcomodule_corestrict_inducedTrivial_eq_top`: a criterion for `H` to act
@@ -96,6 +100,27 @@ theorem one_tmul_mem_inducedTrivial_iff {c : C} :
   -- The trivial coaction is by definition the one attached to the group-like element `1`.
   (one_tmul_mem_induced_groupLike_iff f.toCoalgHom (1 : GroupLike R D)).trans
     (GroupLike.mem_leftWeightSubcomodule.trans (by rw [GroupLike.val_one]))
+
+/-- The inclusion `r ↦ r ⊗ 1` of the constant functions, as a morphism from the trivial comodule to
+the comodule `O(G/H)` induced from the trivial one. -/
+def trivialToInducedTrivial :
+    letI : Comodule R C R := trivial
+    Hom R C R (inducedTrivial f) :=
+  letI : Comodule R C R := trivial
+  (inducedGroupLikeInv f.toCoalgHom 1).comp
+    (Hom.trivialToRegular.codRestrict _ fun r ↦ by
+      rw [Hom.trivialToRegular_apply, Algebra.algebraMap_eq_smul_one]
+      exact SMulMemClass.smul_mem r (GroupLike.one_mem_leftWeightSubcomodule f))
+
+/-- The inclusion of the constant functions sends `r` to `r ⊗ 1`. -/
+@[simp]
+theorem coe_trivialToInducedTrivial_apply (r : R) :
+    letI : Comodule R C R := trivial
+    (trivialToInducedTrivial f r : R ⊗[R] C) = r ⊗ₜ[R] 1 := by
+  let : Comodule R C R := trivial
+  simp [trivialToInducedTrivial, Hom.comp_apply, coe_inducedGroupLikeInv_apply,
+    Hom.codRestrict_apply, Hom.trivialToRegular_apply, Algebra.algebraMap_eq_smul_one,
+    TensorProduct.smul_tmul']
 
 /-- Suppose that every function on the group which is invariant under left translation by the
 subgroup is also invariant under right translation, as is the case for a normal subgroup. Then the
@@ -238,6 +263,32 @@ theorem eq_tensorInducedTrivialLift_iff
     exact (TensorProduct.rid R M).injective
       ((h w).trans (rid_lTensor_tensorInducedTrivialLift f p w).symm)
   exact Hom.ext fun w ↦ (tensorInducedHom_bijective f).injective (DFunLike.congr_fun hcomp w)
+
+/-- The morphism `M → M ⊗ O(G/H)` which corresponds to the identity of `M` sends `m` to `m ⊗ 1`,
+where `1` is the constant function. -/
+-- Simplify before `ComoduleCat.ofHom_id` rewrites the identity in categorical form.
+@[simp↓]
+theorem tensorInducedTrivialLift_id_apply (m : M) :
+    letI := Corestrict (M := M) f.toCoalgHom
+    letI : Comodule R C R := trivial
+    tensorInducedTrivialLift f (Hom.id R D M) m = m ⊗ₜ[R] trivialToInducedTrivial f 1 := by
+  let := Corestrict (M := M) f.toCoalgHom
+  let : Comodule R C R := trivial
+  let g : Hom R C M (M ⊗[R] inducedTrivial f) :=
+    (Hom.tensorMap (Hom.id R C M) (trivialToInducedTrivial f)).comp (Hom.ridSymm R C M)
+  have hg (m : M) : g m = m ⊗ₜ[R] trivialToInducedTrivial f 1 := by
+    rw [Hom.comp_apply, Hom.ridSymm_apply, Hom.tensorMap_tmul, Hom.id_apply]
+  rw [← (eq_tensorInducedTrivialLift_iff f (Hom.id R D M) g).mpr fun m ↦ by
+    rw [hg, Hom.id_apply]; simp, hg]
+
+/-- The morphism `M → M ⊗ O(G/H)`, `m ↦ m ⊗ 1`, is injective: evaluation at the identity on the
+second factor recovers `m`. -/
+theorem tensorInducedTrivialLift_id_injective :
+    letI := Corestrict (M := M) f.toCoalgHom
+    Function.Injective (tensorInducedTrivialLift f (Hom.id R D M)) := by
+  let := Corestrict (M := M) f.toCoalgHom
+  exact Function.LeftInverse.injective (g := TensorProduct.rid R M ∘
+    (inducedTrivialEval f).lTensor M) (rid_lTensor_tensorInducedTrivialLift f (Hom.id R D M))
 
 end Hopf
 

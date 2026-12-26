@@ -22,9 +22,11 @@ import Mathlib.Algebra.Module.SpanRankOperations
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.LinearAlgebra.Pi.Map
+import TauCeti.LinearAlgebra.Span.Pi
 import TauCeti.RingTheory.Ideal.IsPrincipal
 import TauCeti.RingTheory.Ideal.Operations
-import TauCeti.RingTheory.LocalRing.ResidueField.Pi
+import TauCeti.RingTheory.Jacobson.MulOpposite
 
 /-!
 # Generators of modules over a local ring
@@ -64,6 +66,8 @@ Splitting off these summands one at a time shows that `M` is free.
 * `TauCeti.IsLocalRing.exists_basis_of_linearIndependent_residue_coord`: a family of `n`
   elements of a free module of rank `n` whose coordinates have linearly independent residues is a
   basis.
+* `RingHom.span_range_eq_top_of_span_range_comp_eq_top`: for a surjective ring homomorphism `R → S`
+  that reflects units, vectors of `R ^ κ`, `κ` finite, span if their images span `S ^ κ`.
 * `TauCeti.IsLocalRing.span_eq_top_iff_span_image_residue_eq_top`: a set of vectors of `R ^ ι`,
   `ι` finite, spans exactly when its reduction spans over the residue field.
 * `TauCeti.IsLocalRing.exists_surjective_ker_le_maximalIdeal_smul`: a finite module over a local
@@ -79,6 +83,9 @@ Splitting off these summands one at a time shows that `M` is free.
 * `Module.isUnimodular_iff_notMem_maximalIdeal_smul_top`: over a commutative local semiring with
   maximal ideal `𝔪`, an element of a projective module `M` is unimodular exactly when it lies
   outside `𝔪 • M`.
+* `Module.Projective.exists_dual_apply_eq_one_of_isLocalRing`: a nontrivial projective module,
+  not necessarily finitely generated, over a possibly noncommutative local ring has a unimodular
+  element.
 * `TauCeti.IsLocalRing.free_ker_of_apply_eq_one` and
   `TauCeti.IsLocalRing.finrank_ker_add_one_of_apply_eq_one`: the kernel of a linear form taking the
   value `1` on a finite projective module is free of rank one less.
@@ -93,6 +100,9 @@ Splitting off these summands one at a time shows that `M` is free.
 
 ## References
 
+* H. Bass, *Finitistic dimension and a homological generalization of semi-primary rings*,
+  Trans. Amer. Math. Soc. 95 (1960), 466–488, for the unimodular element of a projective module
+  that need not be finitely generated.
 * The Stacks Project, Lemma 10.20.1 (00DV), for Nakayama's lemma in the form used here.
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
   Mathematics 145 (2013), Chapter I, Lemma 2.2: finitely generated projective modules over a
@@ -102,6 +112,28 @@ Splitting off these summands one at a time shows that `M` is free.
 public section
 
 open scoped TensorProduct
+
+/-- Let `f : R → S` be a surjective homomorphism of commutative rings that reflects units, for
+instance a surjection between local rings. If the images of vectors `U i` of `R^κ`, for a finite
+type `κ`, span `S^κ`, then the `U i` span `R^κ`. -/
+theorem RingHom.span_range_eq_top_of_span_range_comp_eq_top {R S ι κ : Type*} [CommRing R]
+    [CommRing S] [_root_.Finite κ] (f : R →+* S) [IsLocalHom f] (hf : Function.Surjective f)
+    {U : ι → κ → R} (h : Submodule.span S (Set.range fun i ↦ f ∘ U i) = ⊤) :
+    Submodule.span R (Set.range U) = ⊤ := by
+  have : RingHomSurjective f := ⟨hf⟩
+  let F := f.toSemilinearMap.compLeftSemilinear κ
+  have hFv (v : κ → R) : F v = f ∘ v := by ext; simp [F]
+  have hF : (Submodule.span R (Set.range U)).map F = ⊤ := by
+    rw [Submodule.map_span, ← Set.range_comp, ← h]
+    simp only [Function.comp_def F, hFv]
+  -- Nakayama: every `x` agrees with a vector `v` of the span up to coordinates in the kernel of `f`
+  refine top_le_iff.1 (Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top
+    f.ker_le_jacobson_of_isLocalHom fun x _ ↦ ?_)
+  obtain ⟨v, hv, hvx⟩ := Submodule.mem_map.1 (hF ▸ Submodule.mem_top : F x ∈ _)
+  rw [← add_sub_cancel v x]
+  refine Submodule.add_mem_sup hv ((Pi.basisFun R κ).mem_smul_top_iff.2 fun j ↦ ?_)
+  rw [Pi.basisFun_repr, RingHom.mem_ker, Pi.sub_apply, map_sub, sub_eq_zero]
+  simpa only [hFv, Function.comp_apply] using (congr_fun hvx j).symm
 
 namespace TauCeti.IsLocalRing
 
@@ -168,36 +200,16 @@ theorem exists_basis_of_linearIndependent_residue_coord {ι κ : Type*} [Fintype
 /-- **Spanning in `R ^ ι` is detected on the residue field.** Over a local ring `R` with residue
 field `k` and a finite index type `ι`, a set `s` of vectors of `ι → R` spans `ι → R` if and only
 if the reductions `residue R ∘ v`, `v ∈ s`, span `ι → k` over `k`. The analogue for families of
-square matrices is `IsLocalRing.span_range_eq_top_of_span_range_map_residue_eq_top`. -/
+square matrices is `IsLocalRing.span_range_eq_top_of_span_range_map_residue_eq_top`, and
+`RingHom.span_range_eq_top_of_span_range_comp_eq_top` treats every surjection that reflects
+units. -/
 theorem span_eq_top_iff_span_image_residue_eq_top {ι : Type*} [Finite ι] {s : Set (ι → R)} :
     Submodule.span R s = ⊤ ↔ Submodule.span (_root_.IsLocalRing.ResidueField R)
       ((_root_.IsLocalRing.residue R ∘ ·) '' s) = ⊤ := by
-  classical
-  have := Fintype.ofFinite ι
-  -- Coordinatewise reduction is semilinear and onto, and carries `span R s` onto the span of the
-  -- reductions (`Submodule.map_span`).
-  let F := _root_.IsLocalRing.residuePi R ι
-  have hF : (Submodule.span R s).map F = Submodule.span (_root_.IsLocalRing.ResidueField R)
-      ((_root_.IsLocalRing.residue R ∘ ·) '' s) := by
-    rw [Submodule.map_span, _root_.IsLocalRing.coe_residuePi]
-  refine ⟨fun hs ↦ ?_, fun hs ↦ ?_⟩
-  · rw [← hF, hs, Submodule.map_top, LinearMap.range_eq_top]
-    exact _root_.IsLocalRing.residuePi_surjective
-  -- Nakayama (`IsLocalRing.map_mkQ_eq_top`): it suffices to span modulo `𝔪 • (ι → R)`, and a
-  -- vector with the same reduction as one of `span R s` differs from it by a vector with
-  -- coordinates in `𝔪`.
-  rw [← _root_.IsLocalRing.map_mkQ_eq_top, Submodule.eq_top_iff']
-  intro z
-  obtain ⟨u, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-  obtain ⟨v, hv, huv⟩ : F u ∈ (Submodule.span R s).map F := by
-    rw [hF, hs]
-    exact Submodule.mem_top
-  refine ⟨v, hv, ?_⟩
-  rw [Submodule.mkQ_apply, Submodule.Quotient.eq, (Pi.basisFun R ι).mem_smul_top_iff]
-  intro i
-  rw [Pi.basisFun_repr, ← _root_.IsLocalRing.residue_eq_zero_iff, Pi.sub_apply, map_sub,
-    sub_eq_zero]
-  simpa only [F, _root_.IsLocalRing.residuePi_apply] using congrFun huv i
+  rw [← Subtype.range_coe (s := s), ← Set.range_comp]
+  exact ⟨Submodule.span_range_comp_eq_top (_root_.IsLocalRing.residue R),
+    (_root_.IsLocalRing.residue R).span_range_eq_top_of_span_range_comp_eq_top
+      _root_.IsLocalRing.residue_surjective⟩
 
 variable (R M) in
 /-- **Minimal generators of a finite module over a local ring.** If `M` is a finite module over a
@@ -421,6 +433,40 @@ theorem free_of_projective_of_isLocalRing {M : Type*} [AddCommMonoid M] [Module 
   let _ := Module.addCommMonoidToAddCommGroup R (M := M)
   let ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := M)
   free_of_span_finset_eq_top s.card s le_rfl hs
+
+/-- A nontrivial projective module `M`, not necessarily finitely generated, over a possibly
+noncommutative local ring `R` has an element `x` and a linear form `d` with `d x = 1`. Over a
+semifield, any nonzero `x` works (`Module.Projective.exists_dual_eq_one`). This would follow from
+Kaplansky's theorem that projective modules over a local ring are free; the proof is instead
+Bass's Nakayama argument (Bass 1960). -/
+theorem Projective.exists_dual_apply_eq_one_of_isLocalRing {M : Type*} [AddCommMonoid M]
+    [Module R M] [Projective R M] [Nontrivial M] : ∃ (x : M) (d : Dual R M), d x = 1 := by
+  by_contra! h
+  -- otherwise every value of a linear form lies in the Jacobson radical `J`
+  have hJ (x : M) (d : Dual R M) : d x ∈ Ring.jacobson R :=
+    (forall_dual_apply_mem_iff _ x).2 (not_not.1 fun hx ↦
+      (isUnimodular_iff.1 (isUnimodular_iff_notMem_jacobson_smul_top.2 hx)).elim (h x)) d
+  obtain ⟨s, hs⟩ := Projective.out (R := R) (P := M)
+  obtain ⟨x, hx⟩ := exists_ne (0 : M)
+  refine hx (hs x ▸ ?_)
+  set c := s x
+  -- the coefficients of `c` generate a right ideal `I` with `I ≤ I * J`, so `I = ⊥` by Nakayama
+  -- over `Rᵐᵒᵖ`
+  let I : Submodule Rᵐᵒᵖ R := .span Rᵐᵒᵖ (c '' c.support)
+  have hc (j : M) : c j ∈ Ring.jacobson Rᵐᵒᵖ • I := by
+    have : c = s (Finsupp.linearCombination R _root_.id c) := by rw [hs x]
+    rw [this, Finsupp.linearCombination_apply, map_finsuppSum, Finsupp.sum_apply]
+    refine Submodule.sum_mem _ fun i hi ↦ ?_
+    simp only [id_eq, map_smul, _root_.smul_apply, smul_eq_mul, ← op_smul_eq_mul]
+    exact Submodule.smul_mem_smul
+      (TauCeti.Ring.op_mem_jacobson_mulOpposite_iff.2
+        (hJ i (FunLike.evalLinearMap R (M →₀ R) j ∘ₗ s)))
+      (Submodule.subset_span ⟨i, hi, rfl⟩)
+  have hI : I = ⊥ := Submodule.FG.eq_bot_of_le_jacobson_smul
+    (Submodule.fg_span (c.support.finite_toSet.image c))
+    (Submodule.span_le.2 fun _ ⟨j, _, hj⟩ ↦ hj ▸ hc j)
+  have : c = 0 := Finsupp.ext fun j ↦ by simpa [hI] using hc j
+  simp [this]
 
 end Noncommutative
 
