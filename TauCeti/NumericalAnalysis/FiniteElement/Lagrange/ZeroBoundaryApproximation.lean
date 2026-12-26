@@ -59,8 +59,8 @@ theorem exists_mem_lagrangeSubmoduleW1p0_norm_gradient_sub_le (hp : p ≠ ∞)
         Wkp.firstOrder 1 w = z → ∃ v ∈ M.lagrangeSubmoduleW1p0 k M.domainOpens p,
           ‖W1p.gradient ((z : W1p volume M.domainOpens p) - (v : W1p volume M.domainOpens p))‖ ≤
             C * M.meshSize * Wkp.seminorm 2 2 le_rfl w := by
-  obtain ⟨C, hC, hCM⟩ := exists_globalInterpolation_error_le (d := d) (p := p) σ
-    (k := k) (r := 2) (m := 1) hk (by omega) one_le_two (.inl (by exact_mod_cast hdp))
+  obtain ⟨C, hC, hCM⟩ := exists_globalInterpolation_norm_value_add_mul_norm_gradient_le (d := d)
+    (p := p) σ (s := 1) hk hk (.inl (by exact_mod_cast hdp))
   refine ⟨C, hC, fun M hM E _ _ hΩ w z hz ↦ ?_⟩
   -- The representative of `w` that is continuous up to the boundary and vanishes there.
   obtain ⟨f, hf, hwf, hf0⟩ :=
@@ -77,25 +77,16 @@ theorem exists_mem_lagrangeSubmoduleW1p0_norm_gradient_sub_le (hp : p ≠ ∞)
   obtain ⟨v, hv, -⟩ := M.exists_W1p0_of_mem_lagrangeSpace hp hg hg0
   refine ⟨v, M.mem_lagrangeSubmoduleW1p0_iff.2 (M.mem_lagrangeSubmoduleW1p_iff.2 ⟨g, hg, hv⟩),
     M.norm_gradient_le_mul_seminorm_of_forall_cell le_rfl _ w fun i ↦ ?_⟩
-  obtain ⟨e, he, heb⟩ := hCM M w f g hf hwf hg hgf i (hM i)
-  -- On each cell, the first-order part of the local interpolation error is the error itself.
-  have hle := M.cellOpen_le_domainOpens i
-  have hae : ae (volume.restrict ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d)))) ≤
-      ae (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))) :=
-    ae_mono (Measure.restrict_mono_set _ (SetLike.coe_subset_coe.2 hle))
-  have hfirst : W1p.restrictL hle
-      ((z : W1p volume M.domainOpens p) - (v : W1p volume M.domainOpens p)) =
-      Wkp.firstOrder 1 e := by
-    refine W1p.ext_value_ae ?_
-    rw [Wkp.value_firstOrder]
-    filter_upwards [W1p.value_restrictL_ae hle
-        ((z : W1p volume M.domainOpens p) - (v : W1p volume M.domainOpens p)), he,
-      hae (W1p.value_sub_ae (z : W1p volume M.domainOpens p) v), hae hwf, hae hv]
-      with x h₁ h₂ h₃ h₄ h₅
-    rw [h₁, h₂, h₃, Pi.sub_apply, Pi.sub_apply, h₅, ← h₄, ← hz, Wkp.value_firstOrder]
-  rw [hfirst, ← Wkp.seminorm_one_apply 1 one_le_two e]
-  refine heb.trans (mul_le_mul_of_nonneg_right ?_ (apply_nonneg _ _))
-  rw [show 2 - 1 = 1 from rfl, pow_one, Affine.Simplex.cellDiam_def]
-  exact mul_le_mul_of_nonneg_left (M.diam_le_meshSize i) hC
+  -- On each cell this is the interpolation estimate in the scaled `W^{1,p}` norm, divided by the
+  -- cell diameter.
+  have hcell := hCM M w hf hwf ⟨g, hg⟩ hgf i (hM i)
+  rw [hz, (M.coe_lagrangeEquivW1p_eq_iff ⟨g, hg⟩ _).2 hv] at hcell
+  have hpos := (M.cell i).cellDiam_pos
+  have hdiam : (M.cell i).cellDiam ≤ M.meshSize := by
+    simpa only [Affine.Simplex.cellDiam_def] using M.diam_le_meshSize i
+  refine (le_of_mul_le_mul_left ?_ hpos).trans (mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_left hdiam hC) (apply_nonneg _ _))
+  refine ((le_add_of_nonneg_left (norm_nonneg _)).trans hcell).trans_eq ?_
+  ring
 
 end TauCeti

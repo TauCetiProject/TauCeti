@@ -13,7 +13,7 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 # The approximation property from a duality estimate
 
 At a Galerkin level of a multigrid hierarchy, with fine matrix `A`, coarse matrix `A_c = pᴴ A p`
-and restriction `r = pᴴ`, the vectors `y` with `pᴴ A y = 0` are the errors left by an exact
+and restriction `r = pᴴ`, the vectors `y` with `r A y = 0` are the errors left by an exact
 coarse-grid correction. If their Euclidean norm is at most `δ` times their energy norm, then
 
 `‖A⁻¹ - p A_c⁻¹ r‖ ≤ δ²` and `‖(I - p A_c⁻¹ r A) x‖_A ≤ δ ‖A x‖`
@@ -39,18 +39,18 @@ namespace TauCeti.LevelHierarchy
 variable {𝕜 : Type*} [RCLike 𝕜] {H : LevelHierarchy 𝕜}
 
 /-- **The inverse defect in the energy norm.** At a Galerkin level, if every fine vector `y` with
-`pᴴ A y = 0` satisfies `‖y‖ ≤ δ ‖y‖_A` for some `δ ≥ 0`, then
+`r A y = 0` satisfies `‖y‖ ≤ δ ‖y‖_A` for some `δ ≥ 0`, then
 `‖(A⁻¹ - p A_c⁻¹ r) x‖_A ≤ δ ‖x‖` for every `x`. -/
 theorem IsGalerkinLevel.energyNorm_inv_sub_coarse_mulVec_le {ℓ : ℕ} {δ : ℝ}
     (hG : H.IsGalerkinLevel ℓ) (hδ : 0 ≤ δ)
-    (h : ∀ y, (H.prol ℓ)ᴴ *ᵥ (H.A (ℓ + 1) *ᵥ y) = 0 →
+    (h : ∀ y, H.restr ℓ *ᵥ (H.A (ℓ + 1) *ᵥ y) = 0 →
       ‖WithLp.toLp 2 y‖ ≤ δ * energyNorm (H.A (ℓ + 1)) y)
     (x : Fin (H.size (ℓ + 1)) → 𝕜) :
     energyNorm (H.A (ℓ + 1))
         (((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) *ᵥ x) ≤ δ * ‖WithLp.toLp 2 x‖ := by
   have hpd := hG.posDef_fine
   have hQ := (posSemidef_inv_sub_coarse hG).isHermitian
-  have horth := hG.conjTranspose_prol_mul_mul_inv_sub_coarse
+  have horth := hG.toIsGalerkinProduct.restr_mul_mul_inv_sub_coarse hpd.isUnit
   have hQAQ := hG.toIsGalerkinProduct.inv_sub_coarse_mul_mul_self hpd.isUnit
   set Q := (H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ
   -- As `Q A Q = Q`, `‖Q x‖_A² = (Q x)* x ≤ ‖Q x‖ ‖x‖ ≤ δ ‖Q x‖_A ‖x‖`.
@@ -71,30 +71,31 @@ theorem IsGalerkinLevel.energyNorm_inv_sub_coarse_mulVec_le {ℓ : ℕ} {δ : �
     nlinarith [mul_le_mul_of_nonneg_right hy (norm_nonneg (WithLp.toLp 2 x))]
 
 /-- **The approximation property from a duality estimate.** At a Galerkin level, if every fine
-vector `y` with `pᴴ A y = 0` satisfies `‖y‖ ≤ δ ‖y‖_A`, then `‖A⁻¹ - p A_c⁻¹ r‖ ≤ δ²` in the `ℓ²`
+vector `y` with `r A y = 0` satisfies `‖y‖ ≤ δ ‖y‖_A`, then `‖A⁻¹ - p A_c⁻¹ r‖ ≤ δ²` in the `ℓ²`
 operator norm. -/
 theorem IsGalerkinLevel.l2_opNorm_inv_sub_coarse_le {ℓ : ℕ} {δ : ℝ} (hG : H.IsGalerkinLevel ℓ)
-    (h : ∀ y, (H.prol ℓ)ᴴ *ᵥ (H.A (ℓ + 1) *ᵥ y) = 0 →
+    (h : ∀ y, H.restr ℓ *ᵥ (H.A (ℓ + 1) *ᵥ y) = 0 →
       ‖WithLp.toLp 2 y‖ ≤ δ * energyNorm (H.A (ℓ + 1)) y) :
     ‖(H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ‖ ≤ δ ^ 2 := by
-  have h' (y) (hy : (H.prol ℓ)ᴴ *ᵥ (H.A (ℓ + 1) *ᵥ y) = 0) :
+  have h' (y) (hy : H.restr ℓ *ᵥ (H.A (ℓ + 1) *ᵥ y) = 0) :
       ‖WithLp.toLp 2 y‖ ≤ |δ| * energyNorm (H.A (ℓ + 1)) y :=
     (h y hy).trans (mul_le_mul_of_nonneg_right (le_abs_self δ) (energyNorm_nonneg _ _))
   refine l2_opNorm_le_of_forall_norm_mulVec_le _ (sq_nonneg δ) fun x ↦ ?_
   refine (h' _ ?_).trans ?_
-  · rw [mulVec_mulVec, mulVec_mulVec, hG.conjTranspose_prol_mul_mul_inv_sub_coarse, zero_mulVec]
+  · rw [mulVec_mulVec, mulVec_mulVec,
+      hG.toIsGalerkinProduct.restr_mul_mul_inv_sub_coarse hG.posDef_fine.isUnit, zero_mulVec]
   · rw [← sq_abs, sq, mul_assoc]
     refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg δ)
     simpa only [WithLp.toLp_ofLp] using
       hG.energyNorm_inv_sub_coarse_mulVec_le (abs_nonneg δ) h' (WithLp.ofLp x)
 
 /-- **The approximation property in the energy norm** (Brenner–Scott, Corollary 6.4.4). At a
-Galerkin level, if every fine vector `y` with `pᴴ A y = 0` satisfies `‖y‖ ≤ δ ‖y‖_A` for some
+Galerkin level, if every fine vector `y` with `r A y = 0` satisfies `‖y‖ ≤ δ ‖y‖_A` for some
 `δ ≥ 0`, then the coarse-grid correction, which is the energy projection onto the complement of
 the coarse space, satisfies `‖(I - p A_c⁻¹ r A) x‖_A ≤ δ ‖A x‖`. -/
 theorem IsGalerkinLevel.energyNorm_coarseCorrection_mulVec_le {ℓ : ℕ} {δ : ℝ}
     (hG : H.IsGalerkinLevel ℓ) (hδ : 0 ≤ δ)
-    (h : ∀ y, (H.prol ℓ)ᴴ *ᵥ (H.A (ℓ + 1) *ᵥ y) = 0 →
+    (h : ∀ y, H.restr ℓ *ᵥ (H.A (ℓ + 1) *ᵥ y) = 0 →
       ‖WithLp.toLp 2 y‖ ≤ δ * energyNorm (H.A (ℓ + 1)) y)
     (x : Fin (H.size (ℓ + 1)) → 𝕜) :
     energyNorm (H.A (ℓ + 1)) (H.coarseCorrection ℓ *ᵥ x) ≤

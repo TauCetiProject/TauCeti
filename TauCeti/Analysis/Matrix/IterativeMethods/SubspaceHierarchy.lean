@@ -37,8 +37,8 @@ the levels `ℓ` and `ℓ + 1` are in the Galerkin setting.
 * `TauCeti.LevelHierarchy.isGalerkinLevel_ofSubmodules`: the Galerkin setting.
 * `TauCeti.LevelHierarchy.energyNorm_ofSubmodules_A`: the energy norm of `x` is `√a(v, v)` for
   `v = ∑ xᵢ bᵢ`.
-* `TauCeti.LevelHierarchy.conjTranspose_prol_mulVec_ofSubmodules_eq_zero_iff`: `pᴴ A y = 0` if and
-  only if `∑ yᵢ bᵢ` is `a`-orthogonal to the coarse space.
+* `TauCeti.LevelHierarchy.ofSubmodules_restr_mulVec_eq_zero_iff`: `r A y = 0` if and only if
+  `∑ yᵢ bᵢ` is `a`-orthogonal to the coarse space.
 * `TauCeti.LevelHierarchy.l2_opNorm_ofSubmodules_A_le`,
   `TauCeti.LevelHierarchy.norm_le_mul_energyNorm_ofSubmodules_A`: an inverse estimate bounds the
   norm of the level matrix, and a duality estimate for functions orthogonal to the coarse space
@@ -125,6 +125,22 @@ theorem ofSubmodules_A_eq : (ofSubmodules a hV b N).A ℓ =
   simp only [LinearMap.BilinForm.toMatrix_apply, LinearMap.BilinForm.comp_apply,
     LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply, Submodule.coe_inclusion]
 
+/-- A fine coordinate vector `y` satisfies `r A y = 0` if and only if the function `∑ yᵢ bᵢ` is
+`a`-orthogonal to the coarse space `V ℓ`. -/
+theorem ofSubmodules_restr_mulVec_eq_zero_iff (y : Fin (size (ℓ + 1)) → R) :
+    (ofSubmodules a hV b N).restr ℓ *ᵥ ((ofSubmodules a hV b N).A (ℓ + 1) *ᵥ y) = 0 ↔
+      ∀ v ∈ V ℓ, a v ((b (ℓ + 1)).equivFun.symm y : V (ℓ + 1)) = 0 := by
+  have key (x : Fin (size ℓ) → R) :
+      x ⬝ᵥ ((ofSubmodules a hV b N).restr ℓ *ᵥ ((ofSubmodules a hV b N).A (ℓ + 1) *ᵥ y)) =
+        a ((b ℓ).equivFun.symm x : V ℓ) ((b (ℓ + 1)).equivFun.symm y : V (ℓ + 1)) := by
+    rw [ofSubmodules_restr, dotProduct_mulVec, vecMul_transpose,
+      dotProduct_ofSubmodules_A_mulVec, equivFun_symm_ofSubmodules_prol_mulVec]
+  refine ⟨fun h v hv ↦ ?_, fun h ↦ dotProduct_eq_zero _ fun x ↦ ?_⟩
+  · have := key ((b ℓ).equivFun ⟨v, hv⟩)
+    rwa [h, dotProduct_zero, LinearEquiv.symm_apply_apply, eq_comm] at this
+  · rw [dotProduct_comm, key]
+    exact h _ (Subtype.property _)
+
 end CommSemiring
 
 section Real
@@ -174,33 +190,17 @@ theorem energyNorm_ofSubmodules_A (x : Fin (size ℓ) → ℝ) :
       √(a ((b ℓ).equivFun.symm x : V ℓ) ((b ℓ).equivFun.symm x : V ℓ)) := by
   rw [energyNorm_def, star_trivial, dotProduct_ofSubmodules_A_mulVec, RCLike.re_to_real]
 
-/-- A fine coordinate vector `y` satisfies `pᴴ A y = 0` if and only if the function `∑ yᵢ bᵢ` is
-`a`-orthogonal to the coarse space `V ℓ`. -/
-theorem conjTranspose_prol_mulVec_ofSubmodules_eq_zero_iff (y : Fin (size (ℓ + 1)) → ℝ) :
-    ((ofSubmodules a hV b N).prol ℓ)ᴴ *ᵥ ((ofSubmodules a hV b N).A (ℓ + 1) *ᵥ y) = 0 ↔
-      ∀ v ∈ V ℓ, a v ((b (ℓ + 1)).equivFun.symm y : V (ℓ + 1)) = 0 := by
-  have key (x : Fin (size ℓ) → ℝ) :
-      x ⬝ᵥ (((ofSubmodules a hV b N).prol ℓ)ᴴ *ᵥ ((ofSubmodules a hV b N).A (ℓ + 1) *ᵥ y)) =
-        a ((b ℓ).equivFun.symm x : V ℓ) ((b (ℓ + 1)).equivFun.symm y : V (ℓ + 1)) := by
-    rw [conjTranspose_eq_transpose_of_trivial, dotProduct_mulVec, vecMul_transpose,
-      dotProduct_ofSubmodules_A_mulVec, equivFun_symm_ofSubmodules_prol_mulVec]
-  refine ⟨fun h v hv ↦ ?_, fun h ↦ dotProduct_eq_zero _ fun x ↦ ?_⟩
-  · have := key ((b ℓ).equivFun ⟨v, hv⟩)
-    rwa [h, dotProduct_zero, LinearEquiv.symm_apply_apply, eq_comm] at this
-  · rw [dotProduct_comm, key]
-    exact h _ (Subtype.property _)
-
 section Bounds
 
 open scoped Matrix.Norms.L2Operator
 
 variable {F : Type*} [SeminormedAddCommGroup F] (T : E → F) {c δ : ℝ}
 
-/-- **The spectral bound from an inverse estimate.** Let `T` be a function, not necessarily linear,
-from `E` to a seminormed group. If `√a(v, v) ≤ δ ‖T v‖` on `V ℓ` and the basis satisfies
-`‖T (∑ xᵢ bᵢ)‖ ≤ c ‖x‖`, then `‖A_ℓ‖ ≤ (δ c)²`. For finite elements `T v` is the value of `v` in
-`L²` and the hypothesis on `a` is the inverse estimate, with `δ` proportional to the inverse mesh
-size. -/
+/-- **The spectral bound from an inverse estimate.** Let `a` be symmetric and nonnegative on `V ℓ`,
+and let `T` be a function, not necessarily linear, from `E` to a seminormed group. If
+`√a(v, v) ≤ δ ‖T v‖` on `V ℓ` and the basis satisfies `‖T (∑ xᵢ bᵢ)‖ ≤ c ‖x‖`, then
+`‖A_ℓ‖ ≤ (δ c)²`. For finite elements `T v` is the value of `v` in `L²` and the estimate of
+`√a(v, v)` is the inverse estimate, with `δ` proportional to the inverse mesh size. -/
 theorem l2_opNorm_ofSubmodules_A_le (hsymm : (a.restrict (V ℓ)).IsSymm)
     (hnonneg : ∀ v ∈ V ℓ, 0 ≤ a v v)
     (hinv : ∀ v ∈ V ℓ, √(a v v) ≤ δ * ‖T v‖)
@@ -219,18 +219,18 @@ theorem l2_opNorm_ofSubmodules_A_le (hsymm : (a.restrict (V ℓ)).IsSymm)
 /-- **The duality estimate in coordinates.** Let `T` be a function, not necessarily linear, from
 `E` to a seminormed group. If `‖T e‖ ≤ δ √a(e, e)` for every `e ∈ V (ℓ + 1)` that is
 `a`-orthogonal to `V ℓ`, and the fine basis satisfies `‖x‖ ≤ c ‖T (∑ xᵢ bᵢ)‖`, then every fine
-coordinate vector `y` with `pᴴ A y = 0` satisfies `‖y‖ ≤ c δ ‖y‖_A`. This is the hypothesis of
+coordinate vector `y` with `r A y = 0` satisfies `‖y‖ ≤ c δ ‖y‖_A`. This is the hypothesis of
 `TauCeti.LevelHierarchy.IsGalerkinLevel.l2_opNorm_inv_sub_coarse_le`. -/
 theorem norm_le_mul_energyNorm_ofSubmodules_A
     (hdual : ∀ e ∈ V (ℓ + 1), (∀ v ∈ V ℓ, a v e = 0) → ‖T e‖ ≤ δ * √(a e e))
     (hb : ∀ x, ‖WithLp.toLp 2 x‖ ≤ c * ‖T ((b (ℓ + 1)).equivFun.symm x : V (ℓ + 1))‖)
     (y : Fin (size (ℓ + 1)) → ℝ)
-    (hy : ((ofSubmodules a hV b N).prol ℓ)ᴴ *ᵥ ((ofSubmodules a hV b N).A (ℓ + 1) *ᵥ y) = 0) :
+    (hy : (ofSubmodules a hV b N).restr ℓ *ᵥ ((ofSubmodules a hV b N).A (ℓ + 1) *ᵥ y) = 0) :
     ‖WithLp.toLp 2 y‖ ≤ c * δ * energyNorm ((ofSubmodules a hV b N).A (ℓ + 1)) y := by
   rcases le_total 0 c with hc | hc
   · rw [energyNorm_ofSubmodules_A, mul_assoc]
     exact (hb y).trans (mul_le_mul_of_nonneg_left (hdual _ (Subtype.property _)
-      ((conjTranspose_prol_mulVec_ofSubmodules_eq_zero_iff hV b N y).1 hy)) hc)
+      ((ofSubmodules_restr_mulVec_eq_zero_iff a hV b N ℓ y).1 hy)) hc)
   · -- For `c ≤ 0` the hypothesis on the basis forces `y = 0`.
     have h0 : y = 0 := by
       simpa using (hb y).trans (mul_nonpos_of_nonpos_of_nonneg hc (norm_nonneg _))

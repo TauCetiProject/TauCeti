@@ -29,12 +29,12 @@ This is the positivity needed in the energy-norm analysis of symmetric multigrid
   annihilates the range of prolongation and is idempotent.
 * `TauCeti.LevelHierarchy.IsGalerkinProduct.inv_sub_coarse_mul_mul_self`: the inverse defect
   `Q = A⁻¹ - p A_c⁻¹ r` satisfies `Q A Q = Q`.
+* `TauCeti.LevelHierarchy.IsGalerkinProduct.restr_mul_mul_inv_sub_coarse`: the inverse defect
+  satisfies `r A Q = 0`.
 * `TauCeti.LevelHierarchy.IsGalerkinLevel`: the symmetric Galerkin setting at a single fine level.
 * `TauCeti.LevelHierarchy.IsGalerkinLevel.posDef_coarse`: the coarse matrix is positive definite.
 * `TauCeti.LevelHierarchy.posSemidef_inv_sub_coarse`: the Galerkin inverse defect is positive
   semidefinite.
-* `TauCeti.LevelHierarchy.IsGalerkinLevel.conjTranspose_prol_mul_mul_inv_sub_coarse`: the inverse
-  defect maps into the vectors that are `A`-orthogonal to the range of prolongation.
 * `TauCeti.LevelHierarchy.IsGalerkinLevel.posSemidef_mul_coarseCorrection`: the correction
   multiplied on the left by the fine matrix is positive semidefinite.
 * `TauCeti.LevelHierarchy.IsGalerkinLevel.mul_coarseCorrection_eq_sub`: the same product written as
@@ -114,6 +114,17 @@ theorem IsGalerkinProduct.inv_sub_coarse_mul_mul_self {ℓ : ℕ} (hG : H.IsGale
   rw [Matrix.mul_assoc _ _ (H.A (ℓ + 1)), ← H.coarseCorrection_eq_sub_mul ℓ hA,
     hG.coarseCorrection_mul_self]
 
+/-- If the fine matrix `A` of a Galerkin level is invertible, then `r A (A⁻¹ - p A_c⁻¹ r) = 0`: the
+restricted residual of every vector in the range of the inverse defect is zero. If `r = pᴴ`, this
+range is `A`-orthogonal to the range of the prolongation. -/
+theorem IsGalerkinProduct.restr_mul_mul_inv_sub_coarse {ℓ : ℕ} (hG : H.IsGalerkinProduct ℓ)
+    (hA : IsUnit (H.A (ℓ + 1))) :
+    H.restr ℓ * H.A (ℓ + 1) *
+      ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) = 0 := by
+  rw [Matrix.mul_sub, mul_nonsing_inv_cancel_right _ _ ((isUnit_iff_isUnit_det _).1 hA),
+    ← Matrix.mul_assoc, ← Matrix.mul_assoc, ← hG.coarse_eq,
+    mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hG.isUnit_coarse), Matrix.one_mul, sub_self]
+
 end CommRing
 
 variable {K : Type*} [Field K] [PartialOrder K] [StarRing K] {H : LevelHierarchy K}
@@ -140,17 +151,6 @@ theorem posSemidef_inv_sub_coarse {ℓ : ℕ} (hG : H.IsGalerkinLevel ℓ) :
   rw [hG.coarse_eq, hG.restr_eq]
   exact hG.posDef_fine.posSemidef.inv_sub_mul_inv_conjTranspose_mul_mul_mul_conjTranspose
     hG.posDef_fine.isUnit _
-
-/-- At a Galerkin level, `pᴴ A (A⁻¹ - p A_c⁻¹ r) = 0`: the inverse defect maps into the fine
-vectors that are `A`-orthogonal to the range of the prolongation. -/
-theorem IsGalerkinLevel.conjTranspose_prol_mul_mul_inv_sub_coarse {ℓ : ℕ}
-    (hG : H.IsGalerkinLevel ℓ) :
-    (H.prol ℓ)ᴴ * H.A (ℓ + 1) * ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) = 0 := by
-  -- This is the adjoint of `(A⁻¹ - p A_c⁻¹ r) A p = 0`.
-  have h := congrArg Matrix.conjTranspose hG.toIsGalerkinProduct.coarseCorrection_mul_prol
-  rwa [H.coarseCorrection_eq_sub_mul ℓ hG.posDef_fine.isUnit, Matrix.conjTranspose_mul,
-    Matrix.conjTranspose_mul, (posSemidef_inv_sub_coarse hG).isHermitian.eq,
-    hG.posDef_fine.isHermitian.eq, Matrix.conjTranspose_zero, ← Matrix.mul_assoc] at h
 
 /-- Multiplying the Galerkin coarse correction on the left by the fine matrix gives a positive
 semidefinite matrix; in particular the product is Hermitian. -/

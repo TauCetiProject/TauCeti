@@ -53,7 +53,7 @@ independent of the level if `‖A_ℓ‖ ≤ Λ_ℓ ≤ κ h_ℓ ^ (d - 2)`.
 * `TauCeti.exists_l2_opNorm_lagrangeHierarchy_A_le`,
   `TauCeti.exists_l2_opNorm_lagrangeHierarchy_lagrangeNodalBasis_A_le`: the spectral bound, for a
   general basis and for the nodal basis.
-* `TauCeti.exists_approximationProperty_lagrangeHierarchy`: the approximation property.
+* `TauCeti.exists_l2_opNorm_inv_sub_coarse_lagrangeHierarchy_le`: the approximation property.
 * `TauCeti.exists_energyOpNorm_twoGridMatrix_lagrangeHierarchy_le`,
   `TauCeti.exists_energyOpNorm_twoGridMatrix_lagrangeNodalBasis_le`: two-grid convergence, for a
   general basis and for the nodal basis.
@@ -130,9 +130,10 @@ variable [NeZero d]
 
 /-- **The spectral bound of the stiffness matrices** (Brenner–Scott, Lemma 6.2.8). On shape-regular
 and quasi-uniform families of nested meshes there is `C ≥ 0`, independent of the family and of the
-level `ℓ`, such that a basis of the finite element space on `T ℓ` with `‖∑ xᵢ bᵢ‖_{L²} ≤ c ‖x‖` has
-a stiffness matrix with `‖A_ℓ‖ ≤ (C c h_ℓ⁻¹)²`, where `h_ℓ` is the mesh size. For bases that are
-orthonormal in `L²` this is `λ_max(A_ℓ) ≤ C² h_ℓ⁻²`. -/
+level `ℓ`, such that a basis of the finite element space in `H¹₀(Ω)` on `T ℓ`, where `Ω` is the open
+domain of `T ℓ`, with `‖∑ xᵢ bᵢ‖_{L²} ≤ c ‖x‖` has a stiffness matrix with `‖A_ℓ‖ ≤ (C c h_ℓ⁻¹)²`.
+Here `h_ℓ` is the mesh size. For bases that are orthonormal in `L²` this is
+`λ_max(A_ℓ) ≤ C² h_ℓ⁻²`. -/
 theorem exists_l2_opNorm_lagrangeHierarchy_A_le (σ τ : ℝ) (k : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ T : ℕ → SimplicialMesh d, IsShapeRegular T σ → IsQuasiUniform T τ →
       ∀ (hT : ∀ ℓ, (T (ℓ + 1)).IsRefinement (T ℓ)) {Ω : Opens (EuclideanSpace ℝ (Fin d))}
@@ -166,7 +167,8 @@ basis of the fine space with `‖x‖ ≤ c ‖∑ xᵢ bᵢ‖_{L²}`,
 
 where `A` is the stiffness matrix at level `ℓ + 1`, `A_c` the one at level `ℓ`, and `h_ℓ` is the
 coarse mesh size. -/
-theorem exists_approximationProperty_lagrangeHierarchy (hd : d ≤ 3) (σ Creg : ℝ) (hk : 0 < k) :
+theorem exists_l2_opNorm_inv_sub_coarse_lagrangeHierarchy_le (hd : d ≤ 3) (σ Creg : ℝ)
+    (hk : 0 < k) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ T : ℕ → SimplicialMesh d, IsShapeRegular T σ →
       ∀ (hT : ∀ ℓ, (T (ℓ + 1)).IsRefinement (T ℓ)) {Ω : Opens (EuclideanSpace ℝ (Fin d))}
         {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E],
@@ -185,7 +187,7 @@ theorem exists_approximationProperty_lagrangeHierarchy (hd : d ≤ 3) (σ Creg :
   subst hΩ
   intro H
   have hG : H.IsGalerkinLevel ℓ := isGalerkinLevel_lagrangeHierarchy hT b Λ ℓ
-  have hdual (y) (hy : (H.prol ℓ)ᴴ *ᵥ (H.A (ℓ + 1) *ᵥ y) = 0) :
+  have hdual (y) (hy : H.restr ℓ *ᵥ (H.A (ℓ + 1) *ᵥ y) = 0) :
       ‖WithLp.toLp 2 y‖ ≤ C * (c * (T ℓ).meshSize) * energyNorm (H.A (ℓ + 1)) y := by
     refine (LevelHierarchy.norm_le_mul_energyNorm_ofSubmodules_A _ b _
       (fun v ↦ W1p.value (v : W1p volume (T ℓ).domainOpens 2))
@@ -232,7 +234,7 @@ theorem exists_energyOpNorm_twoGridMatrix_lagrangeHierarchy_le (hd : d ≤ 3) (�
           energyOpNorm (H.A (ℓ + 1)) (H.twoGridMatrix ν₁ ν₂ ℓ) ≤
               C / √((2 * ν₁ + 1) * (2 * ν₂ + 1)) ∧
             energyOpNorm (H.A (ℓ + 1)) (H.twoGridMatrix ν₁ 0 ℓ) ≤ C / √(2 * ν₁ + 1) := by
-  obtain ⟨C, _, h⟩ := exists_approximationProperty_lagrangeHierarchy hd σ Creg hk
+  obtain ⟨C, _, h⟩ := exists_l2_opNorm_inv_sub_coarse_lagrangeHierarchy_le hd σ Creg hk
   set C_A := (C * ρ) ^ 2 * |κ|
   have hC_A : 0 ≤ C_A := by positivity
   refine ⟨max C_A √C_A, hC_A.trans (le_max_left _ _),
