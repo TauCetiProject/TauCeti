@@ -100,6 +100,8 @@ algebra, or neither.
 * `TauCeti.BaseChangeModule.algEquivEnd` and `TauCeti.Algebra.isSplittingField_of_finrank_eq_deg`:
   **a subfield of degree `deg K A` splits `A`**, through the identification
   `L ⊗[K] A ≃ₐ[L] Module.End L (BaseChangeModule f)`.
+* `TauCeti.Algebra.nonempty_algHom_of_finrank_eq`: a commutative algebra that acts `A`-linearly on
+  an `A`-module of the dimension of `A` maps to `A`.
 * `TauCeti.Algebra.IsSplittingField.nonempty_algHom_of_finrank_eq_deg`: **a splitting field of
   degree `deg K A` embeds in `A`**.
 * `TauCeti.Algebra.isSplittingField_iff_nonempty_algHom`: a field of degree `deg K A` splits `A`
@@ -344,6 +346,21 @@ end BaseChangeModule
 
 namespace Algebra
 
+/-- **An algebra acting on a module as large as `A` maps to `A`.** Let `A` be a finite-dimensional
+simple `K`-algebra, and let a commutative `K`-algebra `C` act on an `A`-module `V` by `A`-linear
+maps. If `V` and `A` have the same dimension over `K`, then `V` is the regular `A`-module, so there
+is a `K`-algebra homomorphism `C →ₐ[K] A`. -/
+theorem nonempty_algHom_of_finrank_eq [IsSimpleRing A] [FiniteDimensional K A] {C : Type*}
+    [CommRing C] [Algebra K C] (V : Type*) [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+    [Module A V] [IsScalarTower K A V] [Module C V] [IsScalarTower K C V] [SMulCommClass C A V]
+    (h : Module.finrank K V = Module.finrank K A) : Nonempty (C →ₐ[K] A) := by
+  -- `C` maps to `End_A(V) ≃ End_A(A) ≃ Aᵐᵒᵖ`.
+  obtain ⟨φ⟩ := IsSimpleRing.nonempty_linearEquiv_of_finrank_eq (R := A) K h
+  let g : C →ₐ[K] Aᵐᵒᵖ :=
+    ((φ.conjAlgEquiv K).trans (AlgEquiv.moduleEndSelf K).symm).toAlgHom.comp
+      (_root_.Algebra.lsmul K A V)
+  exact ⟨(AlgHom.opComm g).comp (AlgEquiv.toOpposite K C).toAlgHom⟩
+
 /-- **A splitting field of degree `deg K A` embeds in `A`.** Central simplicity and
 finite-dimensionality of `A` need not be assumed, because they follow from the splitting. -/
 theorem IsSplittingField.nonempty_algHom_of_finrank_eq_deg [Nontrivial A]
@@ -363,12 +380,7 @@ theorem IsSplittingField.nonempty_algHom_of_finrank_eq_deg [Nontrivial A]
   have hdim : Module.finrank K V = Module.finrank K A := by
     rw [← Module.finrank_mul_finrank K L V, Module.finrank_fin_fun, hL,
       finrank_eq_sq_of_algEquiv_matrix K A L e, sq]
-  -- So `V` is the regular `A`-module, and `L` maps to `End_A(V) ≃ End_A(A) ≃ Aᵐᵒᵖ`.
-  obtain ⟨φ⟩ := IsSimpleRing.nonempty_linearEquiv_of_finrank_eq (R := A) K hdim
-  let g : L →ₐ[K] Aᵐᵒᵖ :=
-    ((φ.conjAlgEquiv K).trans (AlgEquiv.moduleEndSelf K).symm).toAlgHom.comp
-      (_root_.Algebra.lsmul K A V)
-  exact ⟨(AlgHom.opComm g).comp (AlgEquiv.toOpposite K L).toAlgHom⟩
+  exact nonempty_algHom_of_finrank_eq V hdim
 
 variable [Algebra.IsCentral K A] [IsSimpleRing A] [FiniteDimensional K A]
 
