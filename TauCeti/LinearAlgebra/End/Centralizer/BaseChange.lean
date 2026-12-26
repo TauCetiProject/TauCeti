@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.RepresentationTheory.AsAlgebraHom
+import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -67,50 +68,23 @@ theorem coe_centralizerBaseChange_tmul (r : R) (f : centralizer F S) :
       r • (f : Module.End F V).baseChange R := by
   simp [centralizerBaseChange]
 
-/-- To commute with a representation of a free monoid is to commute with the generators. -/
-private theorem centralizer_range_asAlgebraHom {A W ι : Type*} [CommRing A] [AddCommGroup W]
-    [Module A W] (τ : Representation A (FreeMonoid ι) W) {T : Set (Module.End A W)}
-    (hT : Set.range (fun i ↦ τ (.of i)) = T) :
-    centralizer A (Set.range τ.asAlgebraHom) = centralizer A T := by
-  subst hT
-  ext x
-  rw [τ.mem_centralizer_range_asAlgebraHom_iff, mem_centralizer_iff, Set.forall_mem_range]
-  refine ⟨fun h i ↦ (h _).symm, fun h g ↦ ?_⟩
-  induction g using FreeMonoid.inductionOn with
-  | one => simp
-  | of i => exact (h i).symm
-  | mul a b ha hb => simpa using ha.mul_right hb
-
-/-- A subset of `V` that lies in no proper `S`-stable submodule generates `V` over the free monoid
-on `S`. -/
-private theorem finite_asModule_lift {s : Set V} (hs : s.Finite)
-    (h : ∀ P : Submodule F V, s ⊆ P → (∀ a ∈ S, ∀ x ∈ P, a x ∈ P) → P = ⊤) :
-    Module.Finite F[FreeMonoid S]
-      (Representation.asModule (FreeMonoid.lift ((↑) : S → Module.End F V))) := by
-  let ρ : Representation F (FreeMonoid S) V := FreeMonoid.lift (↑)
-  let N := Submodule.span F[FreeMonoid S] (ρ.asModuleEquiv.symm '' s)
-  have hN := h ((N.restrictScalars F).comap ρ.asModuleEquiv.symm.toLinearMap)
-    (fun v hv ↦ show ρ.asModuleEquiv.symm v ∈ N from Submodule.subset_span ⟨v, hv, rfl⟩)
-    fun a ha x hx ↦ by
-      have hax : ρ (.of ⟨a, ha⟩) x = a x := by simp [ρ]
-      change ρ.asModuleEquiv.symm (a x) ∈ N
-      rw [← hax, ρ.asModuleEquiv_symm_map_rho]
-      exact N.smul_mem _ hx
-  exact ⟨Submodule.fg_def.2 ⟨_, hs.image _, Submodule.eq_top_iff'.2 fun x ↦
-    (hN ▸ Submodule.mem_top : ρ.asModuleEquiv x ∈ _)⟩⟩
-
 variable [Module.Free F R]
 
 private theorem centralizerBaseChange_bijective {s : Set V} (hs : s.Finite)
     (h : ∀ P : Submodule F V, s ⊆ P → (∀ a ∈ S, ∀ x ∈ P, a x ∈ P) → P = ⊤) :
     Function.Bijective (centralizerBaseChange R S) := by
   let ρ : Representation F (FreeMonoid S) V := FreeMonoid.lift (↑)
-  have : Module.Finite F[FreeMonoid S] ρ.asModule := finite_asModule_lift hs h
+  have : Module.Finite F[FreeMonoid S] ρ.asModule :=
+    Representation.finite_asModule_lift _ hs fun P hP hS ↦ h P hP fun a ha ↦ hS ⟨a, ha⟩
+  have h₁ : Set.range (fun a : S ↦ ρ (.of a)) = S := by simp [ρ]
+  have h₂ : Set.range (fun a : S ↦ ρ.baseChange R (.of a)) = LinearMap.baseChange R '' S := by
+    ext
+    simp [ρ]
   let e₁ := ρ.intertwiningMapEquivCentralizer.trans
-    (equivOfEq _ _ (centralizer_range_asAlgebraHom ρ (T := S) (by simp [ρ])))
+    (equivOfEq _ _ (ρ.centralizer_range_asAlgebraHom.trans (congrArg (centralizer F) h₁)))
   let e₂ := (ρ.baseChange R).intertwiningMapEquivCentralizer.trans
-    (equivOfEq _ _ (centralizer_range_asAlgebraHom (ρ.baseChange R)
-      (T := LinearMap.baseChange R '' S) (by ext; simp [ρ])))
+    (equivOfEq _ _
+      ((ρ.baseChange R).centralizer_range_asAlgebraHom.trans (congrArg (centralizer R) h₂)))
   let e := (e₁.symm.toLinearEquiv.baseChange F R _ _).trans
     ((ρ.intertwiningMapBaseChangeEquivOfFree ρ).trans e₂.toLinearEquiv)
   have he : (centralizerBaseChange R S).toLinearMap = e.toLinearMap := by
@@ -133,5 +107,13 @@ theorem centralizerBaseChangeEquiv_apply {s : Set V} (hs : s.Finite)
     (t : R ⊗[F] centralizer F S) :
     centralizerBaseChangeEquiv hs h t = centralizerBaseChange R S t :=
   (rfl)
+
+@[simp]
+theorem centralizerBaseChangeEquiv_symm_baseChange {s : Set V} (hs : s.Finite)
+    (h : ∀ P : Submodule F V, s ⊆ P → (∀ a ∈ S, ∀ x ∈ P, a x ∈ P) → P = ⊤) (f : centralizer F S)
+    (hf : (f : Module.End F V).baseChange R ∈ centralizer R (LinearMap.baseChange R '' S)) :
+    (centralizerBaseChangeEquiv (R := R) hs h).symm ⟨(f : Module.End F V).baseChange R, hf⟩ =
+      1 ⊗ₜ f :=
+  (centralizerBaseChangeEquiv hs h).symm_apply_eq.2 (Subtype.ext (by simp))
 
 end Subalgebra

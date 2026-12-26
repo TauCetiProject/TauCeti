@@ -7,8 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.End.Centralizer.BaseChange
 public import TauCeti.RingTheory.Isocrystal.PhiNGModule
-import TauCeti.Algebra.Algebra.SMulDistribClass
-import TauCeti.Algebra.Module.LinearMap.CompHom
+public import TauCeti.Algebra.Module.LinearMap.CompHom
 
 /-!
 # Endomorphisms and automorphisms of a `(φ, N, G)`-module over an algebra
@@ -22,8 +21,6 @@ field. So the group of automorphisms over `R` is the group of units of `R ⊗[F]
 
 ## Main definitions
 
-* `TauCeti.PhiNGModule.operators M`: the operators of `D`, as `F`-linear maps.
-* `TauCeti.PhiNGModule.endSubalgebraEquivCentralizer M`: `End(D)` is their centralizer.
 * `TauCeti.PhiNGModule.endSubalgebraBaseChangeEquiv R M`: the isomorphism from `R ⊗[F] End(D)` to
   the endomorphisms of `R ⊗[F] D` that commute with the operators.
 * `TauCeti.PhiNGModule.autBaseChangeEquiv R M`: the same for the groups of units.
@@ -44,60 +41,40 @@ variable {F L : Type*} [CommRing F] [Field L] [Algebra F L] {σ : L ≃ₐ[F] L}
   [DistribMulAction G D] [SMulDistribClass G L D] [Module F D] [IsScalarTower F L D]
   (M : PhiNGModule σ c G D)
 
-/-- The operators of a `(φ, N, G)`-module as `F`-linear maps: the scalars from `L`, the Frobenius,
-the monodromy and the elements of `G`. -/
-def operators : Set (Module.End F D) :=
-  {T | (∃ a : L, ∀ x, T x = a • x) ∨ (∀ x, T x = M.frobenius x) ∨ (∀ x, T x = M.monodromy x) ∨
-    ∃ g : G, ∀ x, T x = g • x}
+variable (R : Type*) [CommRing R] [Algebra F R]
 
-omit [SMulCommClass G F L] [IsScalarTower F L D] in
-theorem mem_operators_iff {T : Module.End F D} :
-    T ∈ M.operators ↔ (∃ a : L, ∀ x, T x = a • x) ∨ (∀ x, T x = M.frobenius x) ∨
-      (∀ x, T x = M.monodromy x) ∨ ∃ g : G, ∀ x, T x = g • x :=
-  Iff.rfl
-
-/-- An `F`-linear map commutes with the operators exactly when it is `L`-linear and commutes with
-the Frobenius, the monodromy and the action of `G`. -/
-theorem mem_centralizer_operators_iff {f : Module.End F D} :
-    f ∈ Subalgebra.centralizer F M.operators ↔ (∀ (a : L) x, f (a • x) = a • f x) ∧
-      (∀ x, f (M.frobenius x) = M.frobenius (f x)) ∧
-      (∀ x, f (M.monodromy x) = M.monodromy (f x)) ∧ ∀ (g : G) x, f (g • x) = g • f x := by
-  rw [Subalgebra.mem_centralizer_iff]
+omit [SMulCommClass G F L] in
+/-- An `R`-linear endomorphism of `R ⊗[F] D` commutes with the base changes of the operators of `D`
+exactly when it commutes with those of the scalars from `L`, the Frobenius, the monodromy and the
+elements of `G`. -/
+theorem mem_centralizer_baseChange_operators_iff [SMulCommClass G F D]
+    {T : Module.End R (R ⊗[F] D)} :
+    T ∈ Subalgebra.centralizer R (LinearMap.baseChange R '' M.operators) ↔
+      (∀ a : L, Commute T ((Algebra.lsmul F F D a).baseChange R)) ∧
+      Commute T
+        ((M.frobenius.toLinearMapOfMapAlgebraMap (F := F) (by simp)).baseChange R) ∧
+      Commute T ((M.monodromy.restrictScalars F).baseChange R) ∧
+      ∀ g : G, Commute T ((DistribSMul.toLinearMap F D g).baseChange R) := by
+  rw [Subalgebra.mem_centralizer_iff, Set.forall_mem_image]
   constructor
   · intro h
-    have key {T : Module.End F D} (hT : T ∈ M.operators) (x : D) : f (T x) = T (f x) :=
-      (LinearMap.congr_fun (h T hT) x).symm
-    have := MulSemiringAction.smulCommClass_of_smulDistribClass F L G D
-    exact ⟨fun a ↦ key (T := Algebra.lsmul F F D a) (.inl ⟨a, fun _ ↦ rfl⟩),
-      fun x ↦ by
-        simpa using key (T := M.frobenius.toLinearMapOfMapAlgebraMap (F := F) (by simp))
-          (.inr (.inl fun _ ↦ by simp)) x,
-      key (T := M.monodromy.restrictScalars F) (.inr (.inr (.inl fun _ ↦ rfl))),
-      fun g ↦ key (T := DistribSMul.toLinearMap F D g) (.inr (.inr (.inr ⟨g, fun _ ↦ rfl⟩)))⟩
-  · rintro ⟨hL, hφ, hN, hG⟩ T hT
-    ext x
-    obtain ⟨a, h⟩ | h | h | ⟨g, h⟩ := M.mem_operators_iff.1 hT <;> simp [h, hL, hφ, hN, hG]
+    exact ⟨fun a ↦ (h (M.mem_operators_iff.2 (.inl ⟨a, fun _ ↦ rfl⟩))).symm,
+      (h (M.mem_operators_iff.2 (.inr (.inl fun _ ↦ by simp)))).symm,
+      (h (M.mem_operators_iff.2 (.inr (.inr (.inl fun _ ↦ rfl))))).symm,
+      fun g ↦ (h (M.mem_operators_iff.2 (.inr (.inr (.inr ⟨g, fun _ ↦ rfl⟩))))).symm⟩
+  · rintro ⟨hL, hφ, hN, hG⟩ X hX
+    obtain ⟨a, h⟩ | h | h | ⟨g, h⟩ := M.mem_operators_iff.1 hX
+    · obtain rfl : X = Algebra.lsmul F F D a := LinearMap.ext h
+      exact (hL a).symm
+    · obtain rfl : X = M.frobenius.toLinearMapOfMapAlgebraMap (F := F) (by simp) :=
+        LinearMap.ext fun x ↦ (h x).trans (by simp)
+      exact hφ.symm
+    · obtain rfl : X = M.monodromy.restrictScalars F := LinearMap.ext h
+      exact hN.symm
+    · obtain rfl : X = DistribSMul.toLinearMap F D g := LinearMap.ext h
+      exact (hG g).symm
 
-/-- The endomorphism algebra of a `(φ, N, G)`-module is the centralizer of its operators. -/
-def endSubalgebraEquivCentralizer :
-    M.endSubalgebra ≃ₐ[F] Subalgebra.centralizer F M.operators where
-  toFun f := ⟨f.val.restrictScalars F, M.mem_centralizer_operators_iff.2
-    ⟨f.val.map_smul, mem_endSubalgebra_iff.1 f.property⟩⟩
-  invFun f :=
-    ⟨{ f.val with map_smul' := (M.mem_centralizer_operators_iff.1 f.property).1 },
-      mem_endSubalgebra_iff.2 (M.mem_centralizer_operators_iff.1 f.property).2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-@[simp]
-theorem coe_endSubalgebraEquivCentralizer (f : M.endSubalgebra) :
-    (M.endSubalgebraEquivCentralizer f : Module.End F D) = f.val.restrictScalars F :=
-  (rfl)
-
-variable (R : Type*) [CommRing R] [Algebra F R] [Module.Free F R] [Module.Finite L D]
+variable [Module.Free F R] [Module.Finite L D]
 
 /-- **Endomorphisms over an algebra.** If `D` is finite-dimensional over `L` and `R` is free over
 `F`, then `r ⊗ f ↦ r • (1 ⊗ f)` identifies `R ⊗[F] End(D)` with the algebra of the `R`-linear
@@ -111,7 +88,8 @@ noncomputable def endSubalgebraBaseChangeEquiv :
       (Finset.finite_toSet (Module.Finite.fg_top (R := L) (M := D)).choose) fun P hP hS ↦ by
         let Q : Submodule L D :=
           { P with
-            smul_mem' := fun a x hx ↦ hS (Algebra.lsmul F F D a) (.inl ⟨a, fun _ ↦ rfl⟩) x hx }
+            smul_mem' := fun a x hx ↦
+              hS (Algebra.lsmul F F D a) (M.mem_operators_iff.2 (.inl ⟨a, fun _ ↦ rfl⟩)) x hx }
         have hQ : Q = ⊤ := top_unique <|
           (Module.Finite.fg_top (R := L) (M := D)).choose_spec.ge.trans (Submodule.span_le.2 hP)
         exact Submodule.eq_top_iff'.2 fun x ↦ (hQ ▸ Submodule.mem_top : x ∈ Q))
@@ -121,6 +99,14 @@ theorem coe_endSubalgebraBaseChangeEquiv_tmul (r : R) (f : M.endSubalgebra) :
     (M.endSubalgebraBaseChangeEquiv R (r ⊗ₜ f) : Module.End R (R ⊗[F] D)) =
       r • (f.val.restrictScalars F).baseChange R := by
   simp [endSubalgebraBaseChangeEquiv]
+
+@[simp]
+theorem endSubalgebraBaseChangeEquiv_symm_baseChange (f : M.endSubalgebra)
+    (hf : (f.val.restrictScalars F).baseChange R ∈
+      Subalgebra.centralizer R (LinearMap.baseChange R '' M.operators)) :
+    (M.endSubalgebraBaseChangeEquiv R).symm ⟨(f.val.restrictScalars F).baseChange R, hf⟩ =
+      1 ⊗ₜ f :=
+  (M.endSubalgebraBaseChangeEquiv R).symm_apply_eq.2 (Subtype.ext (by simp))
 
 /-- **Automorphisms over an algebra.** The units of `R ⊗[F] End(D)` are the `R`-linear automorphisms
 of `R ⊗[F] D` that commute with the operators of `D`. -/
@@ -132,6 +118,12 @@ noncomputable def autBaseChangeEquiv :
 @[simp]
 theorem val_autBaseChangeEquiv (u : (R ⊗[F] M.endSubalgebra)ˣ) :
     (M.autBaseChangeEquiv R u).val = M.endSubalgebraBaseChangeEquiv R u.val :=
+  (rfl)
+
+@[simp]
+theorem val_autBaseChangeEquiv_symm
+    (u : (Subalgebra.centralizer R (LinearMap.baseChange R '' M.operators))ˣ) :
+    ((M.autBaseChangeEquiv R).symm u).val = (M.endSubalgebraBaseChangeEquiv R).symm u.val :=
   (rfl)
 
 end TauCeti.PhiNGModule
