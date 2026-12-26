@@ -16,6 +16,8 @@ public import TauCeti.Topology.MetricSpace.Holder
 -- bounds and the `Lᵖ` postcomposition bounds are used only inside the proofs below.
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Complex.Inner
+-- Private: the inner product of a projection with a vector of the subspace is used in one proof.
+import TauCeti.Analysis.InnerProductSpace.Projection.Inner
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
@@ -49,6 +51,8 @@ chain rule for the gradient of a real profile composed with a real function.
 ## Main declarations
 
 * `TauCeti.norm_gradient_eq_norm_fderiv`: `‖∇ f x‖ = ‖fderiv 𝕜 f x‖`.
+* `Submodule.norm_fderiv_apply_le_of_mem`: the absolute derivative along a projected
+  vector is bounded by the product of its length and the norm of the projected gradient.
 * `TauCeti.gradient_eq_of_iteratedFDeriv_one`: equal first iterated derivatives give equal
   gradients, including at different points.
 * `TauCeti.gradient_add`: additivity of the gradient at a point of differentiability.
@@ -818,3 +822,18 @@ theorem eLpNorm_gradient_piLp_apply_le_eLpNorm_fderiv {ι : Type*} [Fintype ι] 
     _ = MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := one_mul _
 
 end TauCeti
+
+namespace Submodule
+
+open scoped Gradient InnerProductSpace
+
+/-- The derivative in a direction belonging to a subspace is bounded by the norm of the
+projected gradient times the norm of the direction. -/
+theorem norm_fderiv_apply_le_of_mem {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [CompleteSpace E] (S : Submodule 𝕜 E) [S.HasOrthogonalProjection]
+    (f : E → 𝕜) (x : E) {w : E} (hw : w ∈ S) :
+    ‖fderiv 𝕜 f x w‖ ≤ ‖S.starProjection (∇ f x)‖ * ‖w‖ := by
+  rw [← inner_gradient_left, ← inner_starProjection_left_of_mem hw (∇ f x)]
+  exact norm_inner_le_norm _ _
+
+end Submodule
