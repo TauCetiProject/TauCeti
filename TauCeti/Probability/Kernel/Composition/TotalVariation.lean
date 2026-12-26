@@ -9,6 +9,7 @@ public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 import Mathlib.Probability.Kernel.Composition.MapComap
+import Mathlib.Probability.Kernel.Integral
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
@@ -169,11 +170,8 @@ theorem tvDist_comp_le_mul (κ : Kernel α β) [IsFiniteKernel κ] {μ ν : Meas
   let G : α → ℝ := fun x ↦ (κ x).real tᶜ - (κ x).real t
   have hG (ρ : Measure α) [IsFiniteMeasure ρ] :
       ∫ x, G x ∂ρ = (κ ∘ₘ ρ).real tᶜ - (κ ∘ₘ ρ).real t := by
-    have hi {A : Set β} (hA : MeasurableSet A) : Integrable (fun x ↦ (κ x).real A) ρ :=
-      .of_bound (hm hA).aestronglyMeasurable κ.bound.toReal (.of_forall fun x ↦ by
-        rw [Real.norm_of_nonneg measureReal_nonneg]
-        exact ENNReal.toReal_mono κ.bound_ne_top (κ.measure_le_bound x A))
-    rw [integral_sub (hi ht.measurableSet.compl) (hi ht.measurableSet),
+    rw [integral_sub (Kernel.IsFiniteKernel.integrable ρ κ ht.measurableSet.compl)
+        (Kernel.IsFiniteKernel.integrable ρ κ ht.measurableSet),
       bind_apply_real κ.aemeasurable ht.measurableSet (.of_forall fun _ ↦ measure_ne_top _ _),
       bind_apply_real κ.aemeasurable ht.measurableSet.compl
         (.of_forall fun _ ↦ measure_ne_top _ _)]
