@@ -76,7 +76,8 @@ variable {P} {P' P'' : HomologicalComplex C c}
 /-- A morphism of complexes `φ : P ⟶ P'` induces maps `N ⊗ P ⟶ N ⊗ P'`, natural in `N`. -/
 def tensorCoefficientsMap (φ : P ⟶ P') : P.tensorCoefficients ⟶ P'.tensorCoefficients where
   app N := (((tensoringLeft C).obj N).mapHomologicalComplex c).map φ
-  naturality _ _ f := ((NatTrans.mapHomologicalComplex ((tensoringLeft C).map f) c).naturality φ).symm
+  naturality _ _ f :=
+    ((NatTrans.mapHomologicalComplex ((tensoringLeft C).map f) c).naturality φ).symm
 
 /-- In each degree, `tensorCoefficientsMap φ` is `φ` tensored with the coefficients. -/
 @[simp]
