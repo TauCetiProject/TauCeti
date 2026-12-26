@@ -47,10 +47,10 @@ Names without a prefix are in `TauCeti.sectionClassicalPseudodifferentialOperato
 * `continuous_sectionChartCompressionSymbol`: it depends continuously on the operator.
 * `continuous_sectionChartQuantization`: the quantization in a chart and frames is continuous in the
   symbol.
-* `continuous_smul_comp_smul_complexCutoffPullback`: the localizations of a family of operators to a
-  chart are continuous if their chart symbols are.
-* `continuous_chartCompressionSymbol_entry`: so are then the scalar chart symbols of their matrix
-  entries, in all trivializations.
+* `continuous_smul_comp_smul_of_continuous_sectionChartCompressionSymbol`: the localizations of a
+  family of operators to a chart are continuous if their chart symbols are.
+* `continuous_chartCompressionSymbol_entry_of_continuous_sectionChartCompressionSymbol`: so are
+  then the scalar chart symbols of their matrix entries, in all trivializations.
 
 ## References
 
@@ -231,7 +231,7 @@ theorem continuous_sectionChartQuantization {e : OpenPartialHomeomorph M (Coordi
 /-- **Localized pieces depend continuously on their symbols.** If the matrix-valued symbols of the
 compressions of the operators `P(y)` to a chart, by cutoffs `φ` and `ψ`, are a continuous family of
 classical symbols, then `φ P(y) ψ` is a continuous family of operators between the bundles. -/
-theorem continuous_smul_comp_smul_complexCutoffPullback
+theorem continuous_smul_comp_smul_of_continuous_sectionChartCompressionSymbol
     {e : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     (t : Trivialization V (π V E)) [MemTrivializationAtlas t] (hE : e.source ⊆ t.baseSet)
@@ -256,8 +256,9 @@ theorem continuous_smul_comp_smul_complexCutoffPullback
 /-- **The scalar chart symbols of the entries.** If the matrix-valued symbols of a family of
 operators in a trivializing chart are continuous, so are the scalar symbols in that chart of all its
 matrix entries, in arbitrary trivializations. -/
-theorem continuous_chartCompressionSymbol_entry {c : OpenPartialHomeomorph M
-      (CoordinateSpace n)} (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+theorem continuous_chartCompressionSymbol_entry_of_continuous_sectionChartCompressionSymbol
+    {c : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     (T : Trivialization V (π V E)) [MemTrivializationAtlas T] (hcE : c.source ⊆ T.baseSet)
     (T' : Trivialization W (π W F)) [MemTrivializationAtlas T'] (hcF : c.source ⊆ T'.baseSet)
     (φ ψ : 𝓓(⟨c.target, c.open_target⟩, ℝ))
@@ -274,7 +275,8 @@ theorem continuous_chartCompressionSymbol_entry {c : OpenPartialHomeomorph M
   obtain ⟨θ, hθ⟩ := φ.exists_eventually_eq_one_nhdsSet_tsupport_union (n := ⊤) ψ
   refine ((classicalPseudodifferentialOperators.continuous_chartCompressionSymbol hc θ θ).comp
     ((continuous_entry t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ).comp
-      (continuous_smul_comp_smul_complexCutoffPullback hc T hcE T' hcF φ ψ hP))).congr fun y ↦ ?_
+      (continuous_smul_comp_smul_of_continuous_sectionChartCompressionSymbol hc T hcE T' hcF φ ψ
+        hP))).congr fun y ↦ ?_
   refine (c.chartCompressionSymbol_eq_iff hc θ θ).2 fun u x ↦ ?_
   rw [c.quantizeSchwartzValue_chartCompressionSymbol, Function.comp_apply, coe_entry_apply,
     coe_entry_apply, sectionEntry_smul_comp_smul,

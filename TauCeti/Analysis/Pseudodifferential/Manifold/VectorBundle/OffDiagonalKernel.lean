@@ -529,8 +529,8 @@ theorem continuous_iff_atlas_offDiagonalKernel (hcover : ∀ x : M, ∃ i, x ∈
     (A := range e) (range_subset_iff.2 he) fun x ↦
       (hcover x).elim fun i hi ↦ ⟨_, mem_range_self i, hi⟩).2 ⟨?_, fun f g hf hg hfg ↦ ?_⟩
   · rintro _ ⟨i, rfl⟩ φ ψ
-    exact continuous_chartCompressionSymbol_entry (he i) (t i) (hE i) (t' i) (hF i) φ ψ
-      (hsymb i φ ψ) t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ
+    exact continuous_chartCompressionSymbol_entry_of_continuous_sectionChartCompressionSymbol
+      (he i) (t i) (hE i) (t' i) (hF i) φ ψ (hsymb i φ ψ) t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ
   · obtain ⟨f₁, g₁, hf₁, hg₁, hc⟩ :=
       continuous_smul_comp_smul_of_forall_continuous_offDiagonalKernel t hE t' hF hμ hcover hker
         hf.isCompact hg.isCompact hfg
