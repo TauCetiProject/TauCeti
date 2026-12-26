@@ -8,8 +8,11 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Bruhat
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.FiniteWeyl
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import TauCeti.Algebra.BigOperators.Finset.Involution
 import TauCeti.Data.Set.Card
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # Length and Bruhat order on the Iwahori–Weyl group of a root datum
@@ -44,6 +47,9 @@ the length is the dimension of the Iwahori orbit in the affine flag variety inde
 * `RootPairing.Base.iwahoriWeylLength_eq_sum_toNat` and
   `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation`: **the Iwahori–Matsumoto length
   formula** and the length of a translation.
+* `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation_of_mem_dominantChamber` and
+  `iwahoriWeylLength_cocharacterTranslation_eq_toLinearMap_dominantRepresentative`: the length of a
+  translation as a value of the sum `2ρ` of the positive roots.
 * `RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation`: the
   length of `w tₓ` as a sum over the positive roots.
 * `RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine`: the length restricts to the
@@ -318,6 +324,22 @@ theorem iwahoriWeylLength_cocharacterTranslation_eq_sum_natAbs (x : N) :
   have hi : b.IsPos i := by simpa using hi
   simp [hi]
 
+/-- **The length of the translation by a dominant cocharacter `x`** is `⟨2ρ, x⟩`, for the sum `2ρ`
+of the positive roots. -/
+theorem iwahoriWeylLength_cocharacterTranslation_of_mem_dominantChamber {x : N}
+    (hx : x ∈ dominantChamber P.flip b.flip) :
+    (b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) : ℤ) =
+      P.toLinearMap (twoWeylVector P b) x := by
+  rw [iwahoriWeylLength_cocharacterTranslation_eq_sum_natAbs, twoWeylVector_def, map_sum,
+    LinearMap.sum_apply, Nat.cast_sum]
+  have := P.flip_isReduced
+  have := P.flip.flip_isReduced
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have h := coroot'_nonneg_of_mem_posRoots P.flip b.flip hx (i := i) (by
+    simpa [isPos_flip_iff] using hi)
+  -- The coroot functionals of `P.flip` are the root functionals of `P`, by definition.
+  exact Int.natAbs_of_nonneg h
+
 /-- **The length restricts to the length on the Weyl group**, the number of inversions. -/
 @[simp]
 theorem iwahoriWeylLength_weylGroupToExtendedAffine (w : P.weylGroup) :
@@ -377,6 +399,20 @@ theorem iwahoriWeylLength_cocharacterTranslation_of_mem_orbit {x y : N}
   | one => simp
   | mul w w' _ _ h h' => rw [mul_apply_eq_comp, h, h']
   | inv w _ h => rw [← h, ← mul_apply_eq_comp, mul_inv_cancel, one_apply_eq_self]
+
+/-- **The length of the translation by `x`** is `⟨2ρ, x⁺⟩`, for the dominant element `x⁺` of the
+Weyl orbit of `x` and the sum `2ρ` of the positive roots. -/
+theorem iwahoriWeylLength_cocharacterTranslation_eq_toLinearMap_dominantRepresentative
+    [P.flip.IsReduced] (x : N) :
+    (b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) : ℤ) =
+      P.toLinearMap (twoWeylVector P b) (P.flip.dominantRepresentative b.flip x) := by
+  rw [← b.iwahoriWeylLength_cocharacterTranslation_of_mem_dominantChamber
+    (P.flip.dominantRepresentative_mem_dominantChamber b.flip x)]
+  obtain ⟨w, hw⟩ := P.flip.dominantRepresentative_mem_orbit b.flip x
+  refine congrArg Nat.cast (b.iwahoriWeylLength_cocharacterTranslation_of_mem_orbit ?_).symm
+  refine ⟨⟨Equiv.weightHom P.flip w, ?_⟩, hw⟩
+  rw [funext P.coreflection_eq_flip_reflection, ← P.flip.range_weylGroup_weightHom]
+  exact ⟨w, rfl⟩
 
 /-- The Weyl group preserves the length of a translation. -/
 @[simp]
