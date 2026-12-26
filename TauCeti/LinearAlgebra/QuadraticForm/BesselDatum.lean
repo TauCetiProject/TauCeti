@@ -380,6 +380,18 @@ theorem spanFlag_map_e {Q' : QuadraticForm R N} (φ : Q →qᵢ Q') (j : ℕ) :
   rw [map_spanFlag]
   exact congrArg (spanFlag R · j) (funext (D.map_e φ))
 
+/-- Transporting a Bessel datum along an isometric equivalence `φ` carries its Bessel space onto
+the Bessel space of the transported datum. -/
+theorem besselSpace_map_isometryEquiv {Q' : QuadraticForm R N} (φ : Q.IsometryEquiv Q') :
+    (D.map φ.toIsometry).besselSpace = D.besselSpace.map φ.toLinearEquiv.toLinearMap := by
+  ext x
+  obtain ⟨y, rfl⟩ := φ.toLinearEquiv.surjective x
+  have h (a b : M) : associated Q' (φ.toIsometry a) (φ b) = associated Q a b :=
+    φ.toIsometry.associated_apply a b
+  rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
+  simp only [mem_besselSpace_iff, mem_middleSpace_iff, map_e, map_f, map_w,
+    IsometryEquiv.coe_toLinearEquiv, h]
+
 /-! ### Extension of scalars -/
 
 /-- Extending scalars along a faithful algebra carries a Bessel datum of index `ℓ` for `Q` to a
@@ -418,6 +430,32 @@ theorem spanFlag_baseChange_e (j : ℕ) :
     spanFlag A (D.baseChange A).e j = (spanFlag R D.e j).baseChange A := by
   simp only [spanFlag_def, Submodule.baseChange_span, Set.image_image, baseChange_e,
     TensorProduct.mk_apply]
+
+/-- When `Q w` is a unit, the Bessel space of the base-changed datum is the base change of the
+Bessel space. -/
+theorem besselSpace_baseChange (hw : IsUnit (Q D.w)) :
+    (D.baseChange A).besselSpace = D.besselSpace.baseChange A := by
+  set S := Submodule.span R (Set.range D.e ∪ Set.range D.f ∪ {D.w})
+  have hS : Submodule.span A (Set.range (D.baseChange A).e ∪ Set.range (D.baseChange A).f ∪
+      {(D.baseChange A).w}) = S.baseChange A := by
+    simp only [S, Submodule.baseChange_span, Set.image_union, Set.image_singleton,
+      ← Set.range_comp]
+    rfl
+  -- Both Bessel spaces are complements of `S.baseChange A`, and one contains the other.
+  have hc := (D.baseChange A).isCompl_span_besselSpace
+    (by rw [baseChange_w, QuadraticForm.baseChange_one_tmul]; exact hw.map (algebraMap R A))
+  rw [hS] at hc
+  have hle : D.besselSpace.baseChange A ≤ (D.baseChange A).besselSpace := by
+    rw [Submodule.baseChange_eq_span, Submodule.span_le]
+    rintro _ ⟨x, hx, rfl⟩
+    simp only [SetLike.mem_coe, mem_besselSpace_iff, mem_middleSpace_iff] at hx
+    simp [mem_besselSpace_iff, mem_middleSpace_iff, QuadraticForm.associated_baseChange,
+      hx.1.1, hx.1.2, hx.2]
+  refine (eq_of_le_of_inf_le_of_sup_le (z := S.baseChange A) hle ?_ ?_).symm
+  · rw [hc.symm.inf_eq_bot]
+    exact bot_le
+  · rw [hc.symm.sup_eq_top, ← Submodule.baseChange_sup,
+      (D.isCompl_span_besselSpace hw).symm.sup_eq_top, Submodule.baseChange_top]
 
 end BaseChange
 
