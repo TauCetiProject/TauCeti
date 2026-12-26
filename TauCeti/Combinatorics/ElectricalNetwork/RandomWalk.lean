@@ -274,6 +274,12 @@ theorem IsLocallyFiniteNetwork.isIrreducible_walk {N : ElectricalNetwork V}
     Kernel.IsIrreducible Measure.count N.walk :=
   N.isIrreducible_walk hN hlf.tsum_ofReal_cond_ne_top
 
+/-- The walk stays at a vertex of weight zero, so a potential keeps its value there. -/
+theorem integral_walk_of_weight_eq_zero [Finite V] (f : V → ℝ) {x : V}
+    (hx : N.weight x = 0) :
+    ∫ y, f y ∂N.walk x = f x := by
+  simp [N.walk_apply_of_weight_eq_zero hx]
+
 /-- **Detailed balance** for the weights: at a vertex `x` with finitely many nonzero conductances
 (automatic on a finite vertex type), the flow `c x * P(x, y)` from `x` to `y` is the conductance
 `c x y`. -/
@@ -298,15 +304,19 @@ theorem IsLocallyFiniteNetwork.isReversible_walk [Countable V] {N : ElectricalNe
 
 variable [Fintype V]
 
+/-- The mean of a potential after one step of the walk from a vertex of positive weight. -/
+theorem integral_walk (f : V → ℝ) {x : V} (hx : 0 < N.weight x) :
+    ∫ y, f y ∂N.walk x = (∑ y, N.cond x y * f y) / N.weight x := by
+  rw [integral_fintype (Integrable.of_finite (f := f)), Finset.sum_div]
+  simp_rw [smul_eq_mul, measureReal_def, N.toReal_walk_apply_singleton hx, div_mul_eq_mul_div]
+
 /-- A potential is harmonic at a vertex exactly when it equals its mean after one step of the
 walk. At a vertex of weight zero the walk stays put, so this also holds there. -/
 theorem harmonicAt_iff_integral_walk {f : V → ℝ} {x : V} :
     N.HarmonicAt f x ↔ ∫ y, f y ∂N.walk x = f x := by
   rcases (N.weight_nonneg x).eq_or_lt with hx | hx
-  · simp [N.walk_apply_of_weight_eq_zero hx.symm, hx.symm]
-  rw [N.harmonicAt_iff, integral_fintype (Integrable.of_finite (f := f))]
-  simp_rw [smul_eq_mul, measureReal_def, N.toReal_walk_apply_singleton hx, div_mul_eq_mul_div]
-  rw [← Finset.sum_div, div_eq_iff hx.ne', mul_comm (f x)]
+  · simp [N.integral_walk_of_weight_eq_zero f hx.symm, hx.symm]
+  rw [N.harmonicAt_iff, N.integral_walk f hx, div_eq_iff hx.ne', mul_comm (f x)]
 
 /-- The stationary measure of the walk, `π {x} = c x / c_G`. It is a probability measure when the
 total weight is positive (`TauCeti.ElectricalNetwork.isProbabilityMeasure_stationaryMeasure`),
