@@ -102,25 +102,13 @@ theorem x_zero_zpow_apply_notMem_Ioo {n : ℤ} (hn : n ≠ 0) {t : ℝ}
 
 variable {b : ThompsonF}
 
-/-- An element of `F` with support in `[1/4, 1/2]` is the identity outside `(1/4, 1/2)`. -/
-private theorem apply_eq_self_of_notMem_Ioo
-    (hb : ∀ t ∉ Icc (1 / 4 : ℝ) (1 / 2), (b : ℝ ≃o ℝ) t = t) {t : ℝ}
-    (ht : t ∉ Ioo (1 / 4 : ℝ) (1 / 2)) : (b : ℝ ≃o ℝ) t = t := by
-  by_cases h : t ∈ Icc (1 / 4 : ℝ) (1 / 2)
-  · rcases eq_or_ne t (1 / 4) with rfl | h₁
-    · exact OrderIso.apply_eq_self_of_isLeast hb (isLeast_Icc (by norm_num))
-    rcases eq_or_ne t (1 / 2) with rfl | h₂
-    · exact OrderIso.apply_eq_self_of_isGreatest hb (isGreatest_Icc (by norm_num))
-    exact absurd ⟨lt_of_le_of_ne h.1 h₁.symm, lt_of_le_of_ne h.2 h₂⟩ ht
-  · exact hb t h
-
 /-- The action of `F` on the real line, in the form of the ping-pong criterion: `b` is the identity
 outside `(1/4, 1/2)`. -/
 private theorem smul_eq_self_of_notMem_Ioo
     (hb : ∀ t ∉ Icc (1 / 4 : ℝ) (1 / 2), (b : ℝ ≃o ℝ) t = t) :
     ∀ t ∉ Ioo (1 / 4 : ℝ) (1 / 2), b • t = t := fun _ ht ↦ by
   rw [Subgroup.smul_def, RelIso.smul_def]
-  exact apply_eq_self_of_notMem_Ioo hb ht
+  exact OrderIso.apply_eq_self_of_notMem_Ioo hb ht
 
 /-- If `b ∈ F` has support in `[1/4, 1/2]`, then the conjugates of `b` by distinct powers of `x 0`
 have disjoint supports. -/

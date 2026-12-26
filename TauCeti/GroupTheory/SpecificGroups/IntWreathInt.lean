@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Group.Commute.Pairwise
 public import TauCeti.Algebra.Group.FreeAbelianCharacter
 public import TauCeti.GroupTheory.GroupAction.DisjointTranslates
 public import TauCeti.GroupTheory.SemidirectProduct.RestrictedWreath
-import Mathlib.Data.Finsupp.SMul
 import Mathlib.Tactic.Group
 
 /-!
@@ -142,25 +141,16 @@ section lift
 
 variable {G : Type*} [Group G] {g b : G}
 
-/-- The homomorphism from the base of `ℤ ≀ ℤ` sending the generator indexed by `n` to
-`g ^ n * b * (g ^ n)⁻¹`. -/
-private def liftBase (g b : G) (h : ∀ n : ℤ, Commute b (g ^ n * b * (g ^ n)⁻¹)) :
-    Multiplicative (ℤ →₀ ℤ) →* G :=
-  freeAbelianLift (fun n ↦ g ^ n * b * (g ^ n)⁻¹) (commute_zpow_mul_mul_inv_zpow_mul_mul_inv h)
-
-private theorem liftBase_ofAdd_single (h : ∀ n : ℤ, Commute b (g ^ n * b * (g ^ n)⁻¹))
-    (n a : ℤ) :
-    liftBase g b h (.ofAdd (Finsupp.single n a)) = (g ^ n * b * (g ^ n)⁻¹) ^ a := by
-  rw [← Finsupp.smul_single_one, ofAdd_zsmul, map_zpow, liftBase, freeAbelianLift_ofAdd_single]
-
 /-- The homomorphism from `ℤ ≀ ℤ` to `G` sending the shift to `g` and the lamp to `b`, for `b`
 commuting with all its conjugates by powers of `g`. It sends the generator of the base indexed by
 `n` to `g ^ n * b * (g ^ n)⁻¹`. -/
 def lift (g b : G) (h : ∀ n : ℤ, Commute b (g ^ n * b * (g ^ n)⁻¹)) : IntWreathInt →* G :=
-  SemidirectProduct.lift (liftBase g b h) (zpowersHom G g) fun k ↦ by
+  SemidirectProduct.lift
+    (freeAbelianLift (fun n ↦ g ^ n * b * (g ^ n)⁻¹) (commute_zpow_mul_mul_inv_zpow_mul_mul_inv h))
+    (zpowersHom G g) fun k ↦ by
     refine MonoidHom.ext_finsupp_mint fun n ↦ ?_
     simp only [MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom, Function.comp_apply,
-      RestrictedWreathProduct.translate_ofAdd_single, liftBase_ofAdd_single, zpow_one,
+      RestrictedWreathProduct.translate_ofAdd_single, freeAbelianLift_ofAdd_single, zpow_one,
       MulAut.conj_apply, zpowersHom_apply, zpow_add]
     group
 
@@ -174,7 +164,7 @@ theorem lift_shift : lift g b h shift = g := by
 /-- `lift g b h` sends the lamp to `b`. -/
 @[simp]
 theorem lift_lamp : lift g b h lamp = b := by
-  simp [lift, lamp, liftBase_ofAdd_single]
+  simp [lift, lamp]
 
 /-- `lift g b h` sends `n` in the copy of `ℤ` to `g ^ n`. -/
 @[simp]
@@ -190,9 +180,8 @@ theorem lift_comp_inl :
         (commute_zpow_mul_mul_inv_zpow_mul_mul_inv h) :=
   SemidirectProduct.lift_comp_inl _ _ _
 
-/-- The value of `lift g b h` on an element `v` of the base. This is not a `simp` lemma, so that
-`simp` evaluates `lift g b h` on multiples of a generator by
-`TauCeti.IntWreathInt.lift_inl_ofAdd_single`. -/
+/-- The value of `lift g b h` on an element `v` of the base. -/
+@[simp]
 theorem lift_inl (v : Multiplicative (ℤ →₀ ℤ)) :
     lift g b h (inl v) =
       freeAbelianLift (fun n ↦ g ^ n * b * (g ^ n)⁻¹)
@@ -201,10 +190,9 @@ theorem lift_inl (v : Multiplicative (ℤ →₀ ℤ)) :
 
 /-- `lift g b h` sends `a` times the generator of the base indexed by `n` to
 `(g ^ n * b * (g ^ n)⁻¹) ^ a`. -/
-@[simp]
 theorem lift_inl_ofAdd_single (n a : ℤ) :
     lift g b h (inl (.ofAdd (Finsupp.single n a))) = (g ^ n * b * (g ^ n)⁻¹) ^ a := by
-  simp [lift, liftBase_ofAdd_single]
+  simp
 
 /-- A homomorphism out of `ℤ ≀ ℤ` is the lift of the images of the shift and the lamp. -/
 theorem lift_unique (f : IntWreathInt →* G) (hs : f shift = g) (hl : f lamp = b) :
