@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Algebra.Hom
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.PointAction
 
 /-!
 # Integral points of a Hopf algebra
@@ -120,9 +121,7 @@ convolution, injective by `IntegralModel.pointsMap_injective`; its image consist
 `G` with values in `B` on the image of `A` (`IntegralModel.mem_mrange_pointsMap_iff`). -/
 noncomputable def pointsMap (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L) :
     WithConv (A →ₐ[O] B) →* WithConv (H →ₐ[K] L) :=
-  (BialgEquiv.mapDomainMulEquiv (A := L) e).symm.toMonoidHom.comp
-    ((AlgHom.baseChangePointsMulEquiv (k := O) (K := K) (A := A) (R := L)).toMonoidHom.comp
-      (AlgHom.mapValue B.val))
+  (e.restrictPointsMulEquiv L).symm.toMonoidHom.comp (AlgHom.mapValue B.val)
 
 /-- A point of the model, mapped to the generic fibre, takes the value `x a` at the image of
 `1 ⊗ a`. -/
@@ -132,33 +131,11 @@ theorem pointsMap_apply_one_tmul (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O
     pointsMap e B x (e (1 ⊗ₜ[O] a)) = x.ofConv a := by
   simp [pointsMap]
 
-/-- The pullback of a point `g` of `G(L)` along `e` and `a ↦ 1 ⊗ a`, as an `O`-algebra map on the
-coordinate ring `A` of the model. -/
-private noncomputable def restrictCoord (e : K ⊗[O] A ≃ₐc[K] H) (g : WithConv (H →ₐ[K] L)) :
-    A →ₐ[O] L :=
-  (((AlgHom.baseChangePointsMulEquiv (k := O) (K := K) (A := A) (R := L)).symm
-    (BialgEquiv.mapDomainMulEquiv (A := L) e g)).ofConv)
-
-private theorem restrictCoord_apply (e : K ⊗[O] A ≃ₐc[K] H) (g : WithConv (H →ₐ[K] L)) (a : A) :
-    restrictCoord e g a = g (e (1 ⊗ₜ[O] a)) := by
-  simp [restrictCoord]
-
-/-- `IntegralModel.pointsMap` inverts `restrictCoord`: a point `x` of the model whose values in `L`
-are those of `restrictCoord e g` is sent to `g`. -/
-private theorem pointsMap_eq_of_mapValue_eq (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L)
-    {x : WithConv (A →ₐ[O] B)} {g : WithConv (H →ₐ[K] L)}
-    (hx : AlgHom.mapValue B.val x = WithConv.toConv (restrictCoord e g)) :
-    pointsMap e B x = g :=
-  (MulEquiv.symm_apply_eq _).2 <|
-    (MulEquiv.eq_symm_apply (AlgHom.baseChangePointsMulEquiv (k := O) (K := K))).1 hx
-
 /-- The points of an integral model with values in a subalgebra `B` of `L` map injectively to
 the points of its generic fibre with values in `L`. -/
 theorem pointsMap_injective (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L) :
     Function.Injective (pointsMap e B) :=
-  (BialgEquiv.mapDomainMulEquiv (A := L) e).symm.injective.comp <|
-    (AlgHom.baseChangePointsMulEquiv (k := O) (K := K) (A := A) (R := L)).injective.comp <|
-      AlgHom.mapValue_injective Subtype.val_injective
+  (e.restrictPointsMulEquiv L).symm.injective.comp (AlgHom.mapValue_injective Subtype.val_injective)
 
 /-- A point `g` of the generic fibre comes from a point of the model with values in `B` exactly
 when its values on the image of a generating family of the coordinate ring `A` lie in `B`. -/
@@ -168,12 +145,14 @@ theorem mem_mrange_pointsMap_iff_of_adjoin_eq_top (e : K ⊗[O] A ≃ₐc[K] H) 
   refine ⟨?_, fun hg ↦ ?_⟩
   · rintro ⟨x, rfl⟩ a _
     simp
-  have hlift : restrictCoord e g ∈ Set.range fun x : A →ₐ[O] B ↦ B.val.comp x := by
+  have hlift : (e.restrictPointsMulEquiv L g).ofConv ∈
+      Set.range fun x : A →ₐ[O] B ↦ B.val.comp x := by
     rw [AlgHom.range_comp_left_eq_of_adjoin_eq_top B.val Subtype.val_injective
       (a := ((↑) : s → A)) (by simpa using hs)]
-    exact fun a ↦ by simpa [restrictCoord_apply] using hg a a.property
+    exact fun a ↦ by simpa using hg a a.property
   obtain ⟨x, hx⟩ := hlift
-  exact ⟨WithConv.toConv x, pointsMap_eq_of_mapValue_eq e B (by simp [hx])⟩
+  refine ⟨WithConv.toConv x, (e.restrictPointsMulEquiv L).symm_apply_eq.mpr ?_⟩
+  simp [hx]
 
 /-- A point `g` of the generic fibre comes from a point of the model with values in `B` exactly
 when its values on the image of the coordinate ring `A` of the model lie in `B`. -/

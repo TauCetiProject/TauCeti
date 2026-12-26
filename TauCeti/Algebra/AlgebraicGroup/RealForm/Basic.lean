@@ -90,29 +90,23 @@ variable {H : Type v} [CommRing H] [HopfAlgebra ℂ H] (F G : RealForm H)
 real coordinate ring. -/
 noncomputable def pointsEquiv :
     WithConv (H →ₐ[ℂ] ℂ) ≃ₜ* WithConv (F.coordinateRing →ₐ[ℝ] ℂ) :=
-  F.equiv.mapDomainContinuousMulEquiv.trans
-    { (AlgHom.baseChangePointsMulEquiv (k := ℝ) (K := ℂ) (A := F.coordinateRing)
-        (R := ℂ)).symm with
-      continuous_toFun := by
-        refine (PointTopology.baseChangeConvHomeomorph ℝ ℂ F.coordinateRing ℂ).continuous.congr
-          fun x ↦ ?_
-        exact (PointTopology.baseChangeConvHomeomorph ℝ ℂ F.coordinateRing ℂ).eq_symm_apply.mp
-          (by rw [PointTopology.coe_baseChangeConvHomeomorph_symm]; simp)
-      continuous_invFun := by
-        have h := (PointTopology.baseChangeConvHomeomorph ℝ ℂ F.coordinateRing ℂ).symm.continuous
-        rwa [PointTopology.coe_baseChangeConvHomeomorph_symm] at h }
+  let h := (F.equiv.mapDomainContinuousMulEquiv (R := ℂ)).toHomeomorph.trans
+    (PointTopology.baseChangeConvHomeomorph ℝ ℂ F.coordinateRing ℂ)
+  have hh (x) : h x = F.equiv.restrictPointsMulEquiv ℂ x := by
+    ext a
+    simp [h]
+  { F.equiv.restrictPointsMulEquiv ℂ with
+    continuous_toFun := h.continuous.congr hh
+    continuous_invFun := h.symm.continuous.congr fun x ↦ by
+      refine (F.equiv.restrictPointsMulEquiv ℂ).eq_symm_apply.mpr ?_
+      rw [← hh, Homeomorph.apply_symm_apply] }
 
 /-- The restriction of a complex point to the real coordinate ring evaluates it on the elements
 `1 ⊗ a` of the complexification. -/
 @[simp]
 theorem pointsEquiv_apply (x : WithConv (H →ₐ[ℂ] ℂ)) (a : F.coordinateRing) :
-    (F.pointsEquiv x).ofConv a = x.ofConv (F.equiv (1 ⊗ₜ a)) := by
-  -- `pointsEquiv` is a composite whose second factor is an anonymous structure built from
-  -- `baseChangePointsMulEquiv.symm`; `simp` does not see through that structure, so unfold it here.
-  change ((AlgHom.baseChangePointsMulEquiv (k := ℝ) (K := ℂ) (A := F.coordinateRing)
-    (R := ℂ)).symm (F.equiv.mapDomainContinuousMulEquiv x)).ofConv a = _
-  rw [AlgHom.baseChangePointsMulEquiv_symm_apply, BialgEquiv.mapDomainContinuousMulEquiv_apply]
-  simp
+    (F.pointsEquiv x).ofConv a = x.ofConv (F.equiv (1 ⊗ₜ a)) :=
+  F.equiv.restrictPointsMulEquiv_apply x a
 
 /-- The extension of a complex point of the real coordinate ring to `H` evaluates on the elements
 `1 ⊗ a` of the complexification as the point does on `a`. -/
@@ -125,7 +119,7 @@ theorem pointsEquiv_symm_apply_equiv_one_tmul (y : WithConv (F.coordinateRing �
 theorem point_ext {x y : WithConv (H →ₐ[ℂ] ℂ)}
     (h : ∀ a : F.coordinateRing, x.ofConv (F.equiv (1 ⊗ₜ a)) = y.ofConv (F.equiv (1 ⊗ₜ a))) :
     x = y :=
-  F.pointsEquiv.injective <| WithConv.ext <| AlgHom.ext fun a ↦ by simpa using h a
+  F.equiv.point_ext h
 
 /-- The **conjugation** of a real form: complex conjugation on the complex points of the real
 group, carried to the group `H(ℂ)`. It is an automorphism of the topological group `H(ℂ)`. -/
@@ -139,6 +133,14 @@ theorem conjugation_apply_equiv_one_tmul (x : WithConv (H →ₐ[ℂ] ℂ)) (a :
     (F.conjugation x).ofConv (F.equiv (1 ⊗ₜ a)) = conj (x.ofConv (F.equiv (1 ⊗ₜ a))) := by
   rw [← pointsEquiv_apply]
   simp [conjugation]
+
+/-- The topological conjugation of a real form agrees with the action on points
+of complex conjugation on the value algebra. -/
+theorem conjugation_eq_scalarActionOnPoints (x : WithConv (H →ₐ[ℂ] ℂ)) :
+    F.conjugation x = F.equiv.scalarActionOnPoints ℂ Complex.conjAe x :=
+  F.point_ext fun a ↦ by
+    rw [conjugation_apply_equiv_one_tmul, BialgEquiv.scalarActionOnPoints_apply_one_tmul,
+      Complex.conjAe_coe]
 
 /-- The conjugation of a real form is an involution. -/
 @[simp]
@@ -425,15 +427,6 @@ section Complexification
 noncomputable abbrev complexification (A : CommHopfAlgCat.{v} ℝ) : RealForm (ℂ ⊗[ℝ] A) where
   coordinateRing := A
   equiv := BialgEquiv.refl ℂ _
-
-/-- The conjugation on the complex points of a real group is the automorphism of the points
-induced by the standard semilinear automorphism over `Complex.conjAe`. -/
-theorem conjugation_complexification (A : CommHopfAlgCat.{0} ℝ) (x : WithConv (ℂ ⊗[ℝ] A →ₐ[ℂ] ℂ)) :
-    (complexification A).conjugation x =
-      (SemilinearAut.standard A Complex.conjAe).toPointsAut x :=
-  (complexification A).point_ext fun a ↦ by
-    rw [conjugation_apply_equiv_one_tmul, complexification_equiv, BialgEquiv.refl_apply,
-      SemilinearAut.toPointsAut_standard_one_tmul, Complex.conjAe_coe]
 
 end Complexification
 
