@@ -9,6 +9,8 @@ public import TauCeti.CategoryTheory.AlmostSplit.Uniqueness
 public import TauCeti.CategoryTheory.Exact.Opposite
 public import TauCeti.CategoryTheory.Exact.YonedaExt.Basic
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Basic
+import TauCeti.CategoryTheory.Exact.YonedaExt.Minimal
+import TauCeti.CategoryTheory.Preadditive.Radical.Minimal
 
 /-!
 # Almost-split conflations
@@ -103,25 +105,10 @@ theorem isRightAlmostSplit_g_of_isLeftAlmostSplit_f [IsLocalRing (End Z)] (e : E
     (hf : IsLeftAlmostSplit e.f) : IsRightAlmostSplit e.g := by
   have hg : ¬ IsSplitEpi e.g := fun hg ↦ hf.not_isSplitMono <|
     (Ext1.mk_eq_zero_iff_isSplitMono e).mp ((Ext1.mk_eq_zero_iff_isSplitEpi e).mpr hg)
-  refine isRightAlmostSplit_iff.mpr ⟨hg, fun W u hu ↦ ?_⟩
-  refine (Ext1.mk_pullback_eq_zero_iff e u).mp ?_
-  rw [Ext1.pullback_mk, Ext1.mk_eq_zero_iff_isSplitMono]
-  by_contra hs
-  -- The inflation of the base change factors through `e.f`, which decomposes `𝟙 Z`.
-  obtain ⟨t, ht⟩ := hf.factors _ (e.pullback u).f hs
-  have h₁ : e.f ≫ (𝟙 e.obj - t ≫ e.pullbackFst u) = 0 := by
-    simp [comp_sub, reassoc_of% ht]
-  have h₂ : e.f ≫ t ≫ (e.pullback u).g = 0 := by
-    simp [reassoc_of% ht]
-  have hK := e.isKernelCokernelPair
-  have hepi := hK.epi_g
-  have hid : hK.desc _ h₁ ≫ e.g + hK.desc _ h₂ ≫ u = 𝟙 Z := by
-    rw [← cancel_epi e.g]
-    have h₃ := hK.g_desc _ h₁
-    have h₄ := hK.g_desc _ h₂
-    dsimp only [Extension.shortComplex] at h₃ h₄
-    simp [comp_add, reassoc_of% h₃, reassoc_of% h₄, sub_comp, Extension.pullbackFst_g]
-  exact (isSplitEpi_or_isSplitEpi_of_add_eq_id hid).elim hg hu
+  have hm : IsLeftMinimal e.f :=
+    IsLeftMinimal.mk (e.isKernelCokernelPair.gIsCokernel.left_minimal_iff_mem_jacobsonRadical.mpr
+      ((mem_jacobsonRadical_iff_not_isSplitEpi (f := e.g)).mpr hg))
+  exact (E.isAlmostSplit_of_isLeftAlmostSplit e.conflation hf hm).isRightAlmostSplit_g
 
 /-- **A conflation with right almost split deflation and local left-hand endomorphism ring has left
 almost split inflation.** -/
@@ -129,25 +116,10 @@ theorem isLeftAlmostSplit_f_of_isRightAlmostSplit_g [IsLocalRing (End X)] (e : E
     (hg : IsRightAlmostSplit e.g) : IsLeftAlmostSplit e.f := by
   have hf : ¬ IsSplitMono e.f := fun hf ↦ hg.not_isSplitEpi <|
     (Ext1.mk_eq_zero_iff_isSplitEpi e).mp ((Ext1.mk_eq_zero_iff_isSplitMono e).mpr hf)
-  refine isLeftAlmostSplit_iff.mpr ⟨hf, fun W v hv ↦ ?_⟩
-  refine (Ext1.mk_pushout_eq_zero_iff e v).mp ?_
-  rw [Ext1.pushout_mk, Ext1.mk_eq_zero_iff_isSplitEpi]
-  by_contra hs
-  -- The deflation of the cobase change factors through `e.g`, which decomposes `𝟙 X`.
-  obtain ⟨t, ht⟩ := hg.factors _ (e.pushout v).g hs
-  have h₁ : (𝟙 e.obj - e.pushoutInl v ≫ t) ≫ e.g = 0 := by
-    simp [sub_comp, ht]
-  have h₂ : ((e.pushout v).f ≫ t) ≫ e.g = 0 := by
-    simp [ht]
-  have hK := e.isKernelCokernelPair
-  have hmono := hK.mono_f
-  have hid : e.f ≫ hK.lift _ h₁ + v ≫ hK.lift _ h₂ = 𝟙 X := by
-    rw [← cancel_mono e.f]
-    have h₃ := hK.lift_f _ h₁
-    have h₄ := hK.lift_f _ h₂
-    dsimp only [Extension.shortComplex] at h₃ h₄
-    simp [add_comp, h₃, h₄, comp_sub, Extension.f_pushoutInl_assoc]
-  exact (isSplitMono_or_isSplitMono_of_add_eq_id hid).elim hf hv
+  have hm : IsRightMinimal e.g :=
+    IsRightMinimal.mk (e.isKernelCokernelPair.fIsKernel.right_minimal_iff_mem_jacobsonRadical.mpr
+      ((mem_jacobsonRadical_iff_not_isSplitMono (f := e.f)).mpr hf))
+  exact (E.isAlmostSplit_of_isRightAlmostSplit e.conflation hg hm).isLeftAlmostSplit_f
 
 /-- A conflation with local right-hand endomorphism ring is almost split exactly when its inflation
 is left almost split. -/
