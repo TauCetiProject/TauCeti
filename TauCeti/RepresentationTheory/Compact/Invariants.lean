@@ -295,10 +295,10 @@ variable {𝕜 G ι : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTop
   [CompactSpace G] [MeasurableSpace G] [BorelSpace G] [Fintype ι] [DecidableEq ι]
 
 /-- **The Haar integral of the trace of a continuous matrix representation is a natural number.**
-A continuous homomorphism `ρ : G →* Matrix ι ι 𝕜` of a compact group acts on the Euclidean space
-`𝕜^ι` by a continuous representation whose character is `g ↦ tr (ρ g)`, so by
-`ContRepresentation.integral_character_eq_finrank_invariants` the integral
-`∫ g, tr (ρ g) ∂(haarProb G)` is the dimension of the subspace of vectors fixed by every `ρ g`. -/
+For a continuous homomorphism `ρ : G →* Matrix ι ι 𝕜` from a compact group, the Haar integral
+`∫ g, tr (ρ g) ∂(haarProb G)` is a natural number. For the identification of the integral of a
+character with the dimension of the invariants, see
+`ContRepresentation.integral_character_eq_finrank_invariants`. -/
 theorem exists_nat_integral_trace (ρ : G →* Matrix ι ι 𝕜) (hρ : Continuous ρ) :
     ∃ n : ℕ, ∫ g, (ρ g).trace ∂haarProb G = n := by
   let π : ContRepresentation 𝕜 G (EuclideanSpace 𝕜 ι) :=

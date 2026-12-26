@@ -28,12 +28,13 @@ Whole-group moments are always integers, for every closed subgroup, and more gen
 continuous homomorphism `φ : K → U(d)` from a compact group. Since `a_i = (-1)^i tr (⋀^i g)`, the
 monomial `∏ᵢ a_i^(nᵢ)` is `± tr ρ`, where `ρ = ⊗ᵢ (⋀^i)^(⊗ nᵢ)` is the tensor product of exterior
 powers of the standard representation, realized as a Kronecker product of compound matrices. The
-Haar integral of the character of a continuous representation of a compact group is the dimension
-of its invariants (`MonoidHom.exists_nat_integral_trace`). So the content of rationality is
-integrality on the components other than the identity component: on `G⁰` the component measure is
-Haar measure of the compact group `G⁰`, and its moments are integers again. In particular,
-connected groups are rational, and a finite group is rational exactly when the characteristic
-polynomials of its elements have integer coefficients.
+Haar integral of the trace of a continuous matrix representation of a compact group is a natural
+number (`MonoidHom.exists_nat_integral_trace`), because the Haar integral of a character is the
+dimension of the invariants (`ContRepresentation.integral_character_eq_finrank_invariants`). So the
+content of rationality is integrality on the components other than the identity component: on `G⁰`
+the component measure is Haar measure of the compact group `G⁰`, and its moments are integers
+again. In particular, connected groups are rational, and a finite group is rational exactly when
+the characteristic polynomials of its elements have integer coefficients.
 
 ## Main definitions
 
@@ -128,8 +129,7 @@ private theorem prod_coeff_pow_eq (n : Fin (d + 1) → ℕ) (g : U d) :
 
 /-- **Moments over a compact group are integers.** For a continuous homomorphism `φ : K →* U(d)`
 from a compact group, the Haar average over `K` of every monomial `∏ᵢ a_i(φ k)^(nᵢ)` in the
-coefficients of `det (1 - T φ(k))` is an integer: up to sign it is the dimension of the invariants
-of `K` in `⊗ᵢ (⋀^i ℂ^d)^(⊗ nᵢ)`. -/
+coefficients of `det (1 - T φ(k))` is an integer. -/
 theorem exists_int_integral_prod_coeff_of_continuous {K : Type*} [Group K] [TopologicalSpace K]
     [IsTopologicalGroup K] [CompactSpace K] [MeasurableSpace K] [BorelSpace K] (φ : K →* U d)
     (hφ : Continuous φ) (n : Fin (d + 1) → ℕ) :
