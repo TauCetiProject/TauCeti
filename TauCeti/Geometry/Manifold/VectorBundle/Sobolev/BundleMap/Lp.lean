@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
@@ -22,7 +23,7 @@ Bessel-potential space `H^{s,p}(V)` continuously into `H^{s,p}(W)` for every rea
 density bundle, which does not depend on the partition up to isomorphism. For `p = 2` this is the
 action on the Hilbert spaces `H^s` (`TauCeti.SquareChartPartition.sobolevMapCLM`). The integer-order
 action on the finite-atlas Sobolev spaces `W^{k,p}` is `TauCeti.SobolevSection.bundleMapL`, in
-`TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap`.
+`TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Basic`.
 
 This is the case of dual density tests of a more general statement. A smooth bundle map `ϕ` from
 `V₁` to `V₂` acts on bundle tests (`TauCeti.BundleTest.mapCLM`), and its transpose `T ↦ T ∘ ϕ`
@@ -65,7 +66,8 @@ the spaces of two partitions (`TauCeti.SquareChartPartition.besselPotentialSpace
 * `TauCeti.SquareChartPartition.besselPotentialMapCLM`: its action `H^{s,p}(V) →L[ℝ] H^{s,p}(W)`,
   with `TauCeti.SquareChartPartition.besselPotentialToDistribution_besselPotentialMapCLM`.
 * `TauCeti.SquareChartPartition.sobolevMapCLM`: its action `H^s(V) →L[ℝ] H^s(W)` on the Hilbert
-  spaces, with `TauCeti.SquareChartPartition.toDistribution_sobolevMapCLM`.
+  spaces, with `TauCeti.SquareChartPartition.toDistribution_sobolevMapCLM` and, on smooth
+  sections, `TauCeti.SquareChartPartition.sobolevMapCLM_ofContMDiffSection`.
 
 ## References
 
@@ -324,6 +326,19 @@ theorem toDistribution_sobolevMapCLM (u : A.sobolevSpace s) :
     B.toDistribution s (A.sobolevMapCLM B hΦ s u) =
       BundleDistribution.mapCLM hΦ (A.toDistribution s u) := by
   simp [sobolevMapCLM]
+
+/-- On smooth sections, the action of `Φ` on the Sobolev spaces `H^s` is `Φ` applied pointwise. -/
+@[simp]
+theorem sobolevMapCLM_ofContMDiffSection [SigmaCompactSpace M] (σ : Cₛ^∞⟮I; F, V⟯) :
+    A.sobolevMapCLM B hΦ s (A.ofContMDiffSection s σ) =
+      B.ofContMDiffSection s (ContMDiffSection.clmApply ⟨Φ, hΦ⟩ σ) := by
+  refine B.toDistribution_injective s ?_
+  rw [toDistribution_sobolevMapCLM, toDistribution_ofContMDiffSection,
+    BundleDistribution.mapCLM_ofSection _ (σ.contMDiff.continuous.locallyIntegrableSection I),
+    toDistribution_ofContMDiffSection]
+  congr 1
+  ext x
+  simp
 
 end SquareChartPartition
 

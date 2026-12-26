@@ -47,6 +47,8 @@ projection `f_n` and of the interpolant `p_n` in the Chebyshev points `cos (jπ/
   at most `2 V / (π ν n (n - 1) ⋯ (n - ν + 1))` for `n ≥ ν ≥ 1`.
 * `TauCeti.norm_sub_chebyshevProj_le_of_boundedVariation`,
   `TauCeti.norm_sub_chebyshevInterp_le_of_boundedVariation`: the two error bounds.
+* `TauCeti.tsum_norm_chebyshevCoeff_add_two_mul_add_two_le_of_boundedVariation`: the sum of
+  `‖a_k‖` over `k = m + 2, m + 4, …` is at most `V / (π ν m (m - 1) ⋯ (m - ν + 1))` for `m ≥ ν ≥ 1`.
 
 ## References
 
@@ -297,6 +299,30 @@ theorem norm_sub_chebyshevInterp_le_of_boundedVariation (hν : ν ≠ 0) {n : �
   have h := hf.norm_sub_chebyshevInterp_le_two_mul_tsum
     (summable_norm_chebyshevCoeff_of_boundedVariation hE hac hg hV hν) n hx
   linear_combination h + 2 * tsum_norm_chebyshevCoeff_add_le_div_pow hE hac hg hV hν hn
+
+/-- Let `ν ≥ 1`, let `f` take values in a real normed space with the Radon–Nikodým property, let
+`f, f', …, f^(ν-1)` be absolutely continuous on `[-1, 1]`, and let `f^(ν)` agree almost everywhere
+on `[-1, 1]` with a function of finite variation `V` there. Then for `m ≥ ν` the sum of `‖a_k‖` over
+`k = m + 2, m + 4, …` is at most `V / (π ν m (m - 1) ⋯ (m - ν + 1))`. -/
+theorem tsum_norm_chebyshevCoeff_add_two_mul_add_two_le_of_boundedVariation (hν : ν ≠ 0)
+    {m : ℕ} (hm : ν ≤ m) :
+    ∑' i, ‖chebyshevCoeff f (m + 2 * i + 2)‖ ≤
+      (eVariationOn g (Icc (-1) 1)).toReal / π * (1 / (ν * m.descFactorial ν)) := by
+  have h := summable_and_tsum_le_sub_of_add_le (m := 0)
+    (e := fun i ↦ (eVariationOn g (Icc (-1) 1)).toReal / π *
+      (1 / (ν * (m + 2 * i).descFactorial ν)))
+    (fun i ↦ norm_nonneg (chebyshevCoeff f (m + 2 * i + 2))) (fun i ↦ ?_) fun _ ↦ by positivity
+  · simpa only [mul_zero, add_zero, sub_zero] using h.2
+  -- The bound for `a_k` is at most the mean of the bounds for `k - 1` and `k`, which telescope.
+  · have h1 := Nat.one_div_descFactorial_succ_succ (K := ℝ) hν (by omega : ν ≤ m + 2 * i)
+    have h2 := Nat.one_div_descFactorial_succ_succ (K := ℝ) hν (by omega : ν ≤ m + 2 * i + 1)
+    have h3 : 1 / ((m + 2 * i + 1 + 1).descFactorial (ν + 1) : ℝ) ≤
+        1 / (m + 2 * i + 1).descFactorial (ν + 1) :=
+      one_div_le_one_div_of_le (by exact_mod_cast Nat.descFactorial_pos.2 (by omega))
+        (by exact_mod_cast Nat.descFactorial_le _ (Nat.le_succ _))
+    rw [show m + 2 * (i + 1) = m + 2 * i + 1 + 1 by ring]
+    linear_combination (eVariationOn g (Icc (-1) 1)).toReal / π * (h1 + h2 + h3) +
+      norm_chebyshevCoeff_le_of_boundedVariation hE hac hg hV (by omega : ν < m + 2 * i + 1 + 1)
 
 end Coefficients
 

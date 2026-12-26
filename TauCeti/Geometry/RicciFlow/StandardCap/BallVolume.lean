@@ -11,7 +11,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Cone.RadiusDomain
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.BallVolume
 import TauCeti.Geometry.Manifold.Riemannian.Prod.BallVolume
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmallBalls
-import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Prod
+import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Prod.Basic
 import TauCeti.Geometry.RicciFlow.StandardCap.Complete
 
 /-!
