@@ -112,11 +112,11 @@ theorem scalarFunctionFieldHom_one_genericX [Finite Φ]
   obtain ⟨r, hr, hP, -⟩ := exists_representatives Φ hΦ
   apply L.functionFieldEquiv.injective
   rw [functionFieldEquiv_scalarFunctionFieldHom_genericX, veluX_def]
-  refine (functionFieldEquiv_sum_translation_sub Φ hr L.isEllipticFunction_weierstrassP _
-    (by simp) _ fun z ↦ ?_).symm
-  have hx (P : Φ) : Point.xCoord (P : (L.weierstrassCurve⁄ℂ).toAffine.Point) = ℘[L] (r P) := by
-    rw [← hr P, Point.xCoord_equivBaseChangeSelf, xCoord_weierstrassPoint]
-  simp only [Units.val_one, one_mul, hP, hx, Finset.sum_sub_distrib]
+  simp only [← hr]
+  refine (functionFieldEquiv_sum_translation_sub Finset.univ r
+    L.isEllipticFunction_weierstrassP _ (by simp) _ fun z ↦ ?_).symm
+  simp only [Units.val_one, one_mul, hP, Point.xCoord_equivBaseChangeSelf,
+    xCoord_weierstrassPoint, Finset.sum_sub_distrib]
 
 /-- **The lattice isogeny in Vélu's coordinates**: if `Λ_M` is the inverse image of `Φ` under
 uniformization, then the isogeny `E_Λ → E_{Λ_M}` induced by `Λ ⊆ Λ_M` pulls the `y`-coordinate back
@@ -127,8 +127,6 @@ theorem scalarFunctionFieldHom_one_genericY [Finite Φ]
     scalarFunctionFieldHom 1 h M.weierstrassCurve.toAffine.genericY =
       veluY L.weierstrassCurve.toAffine Φ := by
   obtain ⟨r, hr, -, hP⟩ := exists_representatives Φ hΦ
-  have hy (P : Φ) : Point.yCoord (P : (L.weierstrassCurve⁄ℂ).toAffine.Point) = ℘'[L] (r P) / 2 := by
-    rw [← hr P, Point.yCoord_equivBaseChangeSelf, yCoord_weierstrassPoint]
   -- The subtracted constant is `℘'_{Λ_M}(0) / 2 = 0`.
   have h0 : ∑ P, ℘'[L] (r P) = 0 := by simpa using (hP 0).symm
   have h2 : L.IsEllipticFunction fun _ ↦ 2 := .const L 2
@@ -137,11 +135,12 @@ theorem scalarFunctionFieldHom_one_genericY [Finite Φ]
   apply L.functionFieldEquiv.injective
   rw [functionFieldEquiv_scalarFunctionFieldHom_genericY, veluY_def, ← h2',
     ← IsEllipticFunction.toMeromorphicFunction_div]
-  refine (functionFieldEquiv_sum_translation_sub Φ hr
+  simp only [← hr]
+  refine (functionFieldEquiv_sum_translation_sub Finset.univ r
     (L.isEllipticFunction_derivWeierstrassP.div h2) _ (by
       rw [L.isEllipticFunction_derivWeierstrassP.toMeromorphicFunction_div h2, h2',
         functionFieldEquiv_genericY, toMeromorphicFunction_derivWeierstrassP]) _ fun z ↦ ?_).symm
-  simp [hP, hy, ← Finset.sum_div, h0]
+  simp [hP, Point.yCoord_equivBaseChangeSelf, yCoord_weierstrassPoint, ← Finset.sum_div, h0]
 
 /-- **Vélu's quotient of a lattice curve is the curve of the overlattice.** If `Λ_M` is the inverse
 image of the finite subgroup `Φ` under uniformization, then Vélu's quotient of `E_Λ` by `Φ` and

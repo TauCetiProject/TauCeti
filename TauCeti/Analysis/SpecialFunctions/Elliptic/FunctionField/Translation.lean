@@ -29,7 +29,7 @@ the automorphism moves the place at `P(z + s)` to the place at `P(z)`.
 
 public section
 
-open TauCeti TauCeti.RiemannSurface WeierstrassCurve WeierstrassCurve.Affine
+open TauCeti TauCeti.RiemannSurface WeierstrassCurve.Affine
 
 namespace PeriodPair
 
@@ -66,23 +66,24 @@ theorem functionFieldEquiv_translation (s : ℂ) (f : L.weierstrassCurve.toAffin
   rw [AlgEquiv.symm_apply_apply, ← valuation_pointEquivDegreeOnePlace_weierstrassPoint,
     ← valuation_pointEquivDegreeOnePlace_weierstrassPoint, hv]
 
-/-- If `r` represents the points of `Φ` under uniformization and `g` corresponds to `f`, then
-summing the translates of `g` by `Φ` and subtracting `c` corresponds to the elliptic function
-`F` obtained by summing the translates of `f` by the representatives and subtracting `c`. -/
-theorem functionFieldEquiv_sum_translation_sub {L : PeriodPair}
-    (Φ : AddSubgroup (L.weierstrassCurve⁄ℂ).toAffine.Point) [Fintype Φ] {r : Φ → ℂ}
-    (hr : ∀ P, Point.equivBaseChangeSelf _ (L.weierstrassPoint (r P)) = P) {f F : ℂ → ℂ}
+/-- Under uniformization, summing the translates of `g` by the points of `r i` for `i ∈ s`
+and subtracting `c` corresponds to summing the translates of `f` by `r i` and subtracting `c`.
+The translation parameters may repeat. -/
+theorem functionFieldEquiv_sum_translation_sub {L : PeriodPair} {ι : Type*}
+    (s : Finset ι) (r : ι → ℂ) {f F : ℂ → ℂ}
     (hf : L.IsEllipticFunction f) (hF : L.IsEllipticFunction F)
     {g : L.weierstrassCurve.toAffine.FunctionField}
     (hg : L.functionFieldEquiv g = hf.toMeromorphicFunction) (c : ℂ)
-    (h : ∀ z, F z = ∑ P, f (z + r P) - c) :
-    L.functionFieldEquiv ((∑ P : Φ, translation L.weierstrassCurve.toAffine P g) -
+    (h : ∀ z, F z = ∑ i ∈ s, f (z + r i) - c) :
+    L.functionFieldEquiv ((∑ i ∈ s, translation L.weierstrassCurve.toAffine
+      (Point.equivBaseChangeSelf _ (L.weierstrassPoint (r i))) g) -
       algebraMap ℂ _ c) = hF.toMeromorphicFunction := by
-  have ht (P : Φ) : L.functionFieldEquiv (translation L.weierstrassCurve.toAffine P g) =
-      L.toMeromorphicFunctionAlgHom ⟨_, mem_ellipticSubalgebra.mpr (hf.comp_add_const (r P))⟩ := by
-    rw [← hr P, functionFieldEquiv_translation, hg, hf.translateAlgEquiv_toMeromorphicFunction,
+  have ht (i : ι) : L.functionFieldEquiv (translation L.weierstrassCurve.toAffine
+      (Point.equivBaseChangeSelf _ (L.weierstrassPoint (r i))) g) =
+      L.toMeromorphicFunctionAlgHom ⟨_, mem_ellipticSubalgebra.mpr (hf.comp_add_const (r i))⟩ := by
+    rw [functionFieldEquiv_translation, hg, hf.translateAlgEquiv_toMeromorphicFunction,
       toMeromorphicFunctionAlgHom_apply]
-  rw [map_sub, map_sum, AlgEquiv.commutes, Finset.sum_congr rfl fun P _ ↦ ht P, ← map_sum,
+  rw [map_sub, map_sum, AlgEquiv.commutes, Finset.sum_congr rfl fun i _ ↦ ht i, ← map_sum,
     ← AlgHom.commutes L.toMeromorphicFunctionAlgHom c, ← map_sub,
     ← L.toMeromorphicFunctionAlgHom_apply ⟨F, mem_ellipticSubalgebra.mpr hF⟩]
   congr 1
