@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Pullback
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Relative
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Functoriality
 import TauCeti.Algebra.Homology.HomologySequenceLemmas
@@ -36,6 +37,8 @@ makes a morphism between the short exact cochain sequences of the two pairs
 The maps respect identities and composites, up to the canonical identifications of pulled-back
 coefficient systems, and changes of coefficients. A map of pairs whose ambient map lands in `B`
 induces zero (`TopPair.directCohomologyMap_eq_zero_of_fac`).
+The map `TopPair.directCochainComplexPullbackMap` combines pullback along a map of pairs
+with a change of coefficients.
 
 The cellular cochains with values in a local system (`TauCeti.directCellularCochainComplex`) are
 relative cohomology groups of skeletal pairs `(Xⁿ, Xⁿ⁻¹)`; the characteristic maps of the cells are
@@ -43,6 +46,8 @@ maps of pairs `(Dⁿ, Sⁿ⁻¹) ⟶ (Xⁿ, Xⁿ⁻¹)`, and these are the maps 
 groups are compared with the cohomology of the cells.
 
 ## Main declarations
+
+* `TopPair.directCochainComplexPullbackMap` pulls back relative cochains and changes coefficients.
 
 * `TopPair.directCochainComplexMap`: the map of relative cochains induced by a map of pairs.
 * `TopPair.directCohomologyMap`: the induced map `Hⁿ(Y, B; L) ⟶ Hⁿ(X, A; f*L)`.
@@ -62,7 +67,8 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits TauCeti TauCeti.LocalCoefficientSystem
+open CategoryTheory TauCeti TauCeti.LocalCoefficientSystem
+open CategoryTheory.Limits hiding pullback
 universe u v w
 
 namespace TopPair
@@ -93,15 +99,12 @@ lemma cochainComplexPullback_comp_directSubspaceCochainComplexMap :
     cochainComplexPullback Q.map L ≫ directSubspaceCochainComplexMap f L =
       cochainComplexPullback (Hom.fst f) L ≫
         cochainComplexPullback P.map ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj L) := by
-  ext n c : 3
-  refine cochainComplex_ext _ fun σ ↦ ?_
-  simp only [directSubspaceCochainComplexMap_def, HomologicalComplex.comp_f, ModuleCat.comp_apply,
-    cochainComplexCoefficientMap_eval, cochainComplexPullback_eval,
-    subspaceSystemPullbackIso_inv_app]
-  have h : (TopCat.toSSet.map Q.map).app _ ((TopCat.toSSet.map (Hom.snd f)).app _ σ) =
-      (TopCat.toSSet.map (Hom.fst f)).app _ ((TopCat.toSSet.map P.map).app _ σ) := by
-    simp only [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, ← Functor.map_comp, Hom.w f]
-  exact eqToHom_cochainComplexEval L h _ c
+  have h := cochainComplexPullback_comp_cochainComplexPullbackMap_pullbackSquareMap
+    (Hom.w f) (𝟙 ((pullback (Hom.fst f).hom).obj L))
+  rw [pullbackSquareMap_id, cochainComplexPullbackMap_id_right,
+    cochainComplexPullbackMap_def] at h
+  rw [directSubspaceCochainComplexMap_def, subspaceSystemPullbackIso_def]
+  exact h
 
 /-- The map on relative cochains with values in a local system induced by a map of pairs
 `f : (X, A) ⟶ (Y, B)`: a cochain of `Y` with values in `L` vanishing on `B` pulls back to a cochain
@@ -338,5 +341,135 @@ theorem directCohomologyMap_eq_zero_of_fac (g : P.fst ⟶ Q.snd) (hg : g ≫ Q.m
     (n : ℕ) : directCohomologyMap f L n = 0 := by
   rw [directCohomologyMap, directCochainComplexMap_eq_zero_of_fac f L g hg,
     HomologicalComplex.homologyMap_zero]
+
+end TopPair
+
+namespace TopPair
+
+
+variable {R : Type u} [Ring R] {P Q : TopPair.{v}} (f : P ⟶ Q)
+  {K : LocalCoefficientSystem.{u, v, max v w} R P.fst}
+  {L : LocalCoefficientSystem.{u, v, max v w} R Q.fst}
+
+/-- The map `C*(Y, B; L) ⟶ C*(X, A; K)` of relative cochains with local coefficients induced by a
+map of pairs `f : (X, A) ⟶ (Y, B)` and a morphism `η : f*L ⟶ K` of local systems on `X`. -/
+def directCochainComplexPullbackMap (η : (pullback (Hom.fst f).hom).obj L ⟶ K) :
+    Q.directCochainComplex L ⟶ P.directCochainComplex K :=
+  directCochainComplexMap f L ≫ P.directCochainComplexCoefficientMap η
+
+/-- The map of relative cochains over `f` and `η` is `TopPair.directCochainComplexMap` followed by
+the change of coefficients along `η`. -/
+lemma directCochainComplexPullbackMap_def (η : (pullback (Hom.fst f).hom).obj L ⟶ K) :
+    directCochainComplexPullbackMap f η =
+      directCochainComplexMap f L ≫ P.directCochainComplexCoefficientMap η :=
+  (rfl)
+
+/-- Changing coefficients after pullback composes the maps of local systems. -/
+@[reassoc]
+lemma directCochainComplexPullbackMap_comp_directCochainComplexCoefficientMap
+    {J : LocalCoefficientSystem.{u, v, max v w} R P.fst}
+    (η : (pullback (Hom.fst f).hom).obj L ⟶ K) (θ : K ⟶ J) :
+    directCochainComplexPullbackMap f η ≫ P.directCochainComplexCoefficientMap θ =
+      directCochainComplexPullbackMap f (η ≫ θ) := by
+  rw [directCochainComplexPullbackMap_def, directCochainComplexPullbackMap_def,
+    Category.assoc, directCochainComplexCoefficientMap_comp]
+
+/-- Changing coefficients before relative pullback pulls back the coefficient map. -/
+@[reassoc]
+lemma directCochainComplexCoefficientMap_comp_directCochainComplexPullbackMap
+    {N : LocalCoefficientSystem.{u, v, max v w} R Q.fst}
+    (θ : N ⟶ L) (η : (pullback (Hom.fst f).hom).obj L ⟶ K) :
+    Q.directCochainComplexCoefficientMap θ ≫ directCochainComplexPullbackMap f η =
+      directCochainComplexPullbackMap f ((pullback (Hom.fst f).hom).map θ ≫ η) := by
+  rw [directCochainComplexPullbackMap_def, directCochainComplexPullbackMap_def,
+    directCochainComplexMap_naturality_assoc, directCochainComplexCoefficientMap_comp]
+
+/-- Relative pullback is natural in a commuting square of coefficient maps. -/
+@[reassoc]
+lemma directCochainComplexPullbackMap_naturality
+    {J : LocalCoefficientSystem.{u, v, max v w} R P.fst}
+    {N : LocalCoefficientSystem.{u, v, max v w} R Q.fst} {θ : N ⟶ L} {θ' : J ⟶ K}
+    {η : (pullback (Hom.fst f).hom).obj L ⟶ K} {ζ : (pullback (Hom.fst f).hom).obj N ⟶ J}
+    (h : (pullback (Hom.fst f).hom).map θ ≫ η = ζ ≫ θ') :
+    Q.directCochainComplexCoefficientMap θ ≫ directCochainComplexPullbackMap f η =
+      directCochainComplexPullbackMap f ζ ≫ P.directCochainComplexCoefficientMap θ' := by
+  rw [directCochainComplexCoefficientMap_comp_directCochainComplexPullbackMap,
+    directCochainComplexPullbackMap_comp_directCochainComplexCoefficientMap, h]
+
+variable {f} in
+/-- Equal maps of pairs give the same relative pullback with coefficients restricted along
+the corresponding commuting squares. -/
+lemma directCochainComplexPullbackMap_congr {f' : P ⟶ Q} (e : f = f')
+    {Y Y' : TopCat.{v}} {i : P.fst ⟶ Y} {i' : Q.fst ⟶ Y'} {g : Y ⟶ Y'}
+    {J : LocalCoefficientSystem.{u, v, max v w} R Y}
+    {N : LocalCoefficientSystem.{u, v, max v w} R Y'}
+    (w : Hom.fst f ≫ i' = i ≫ g) (w' : Hom.fst f' ≫ i' = i ≫ g)
+    (η : (pullback g.hom).obj N ⟶ J) :
+    directCochainComplexPullbackMap f (pullbackSquareMap w η) =
+      directCochainComplexPullbackMap f' (pullbackSquareMap w' η) := by
+  subst f'
+  rfl
+
+/-- The map of relative cochains is the restriction of the map of cochains of the ambient
+spaces. -/
+@[reassoc (attr := simp)]
+lemma directCochainComplexPullbackMap_comp_directCochainComplexι
+    (η : (pullback (Hom.fst f).hom).obj L ⟶ K) :
+    directCochainComplexPullbackMap f η ≫ P.directCochainComplexι K =
+      Q.directCochainComplexι L ≫ cochainComplexPullbackMap (Hom.fst f) η := by
+  simp [directCochainComplexPullbackMap_def, cochainComplexPullbackMap_def]
+
+/-- If pullback of relative cochains along `f` is a quasi-isomorphism and `η` is an isomorphism, the
+map of relative cochains over `f` and `η` is a quasi-isomorphism. -/
+instance [QuasiIso (directCochainComplexMap f L)] (η : (pullback (Hom.fst f).hom).obj L ⟶ K)
+    [IsIso η] : QuasiIso (directCochainComplexPullbackMap f η) := by
+  rw [directCochainComplexPullbackMap_def]
+  infer_instance
+
+
+/-- The identity coefficient map gives the relative pullback. -/
+@[simp]
+lemma directCochainComplexPullbackMap_id_right :
+    directCochainComplexPullbackMap f (𝟙 ((pullback (Hom.fst f).hom).obj L)) =
+      directCochainComplexMap f L := by
+  apply (cancel_mono (P.directCochainComplexι _)).mp
+  simp
+
+/-- Over the identity of pairs the map is the change of coefficients. -/
+@[simp]
+lemma directCochainComplexPullbackMap_id_left
+    {J : LocalCoefficientSystem.{u, v, max v w} R P.fst} (η : K ⟶ J) :
+    directCochainComplexPullbackMap (𝟙 P) ((pullbackIdIso P.fst).hom.app K ≫ η) =
+      P.directCochainComplexCoefficientMap η := by
+  apply (cancel_mono (P.directCochainComplexι _)).mp
+  simp only [Functor.id_obj, directCochainComplexPullbackMap_comp_directCochainComplexι,
+    directCochainComplexCoefficientMap_comp_directCochainComplexι]
+  -- The pullback over Hom.fst (𝟙 P) reduces to that over 𝟙 P.fst in the type of η.
+  exact congrArg (P.directCochainComplexι K ≫ ·) (cochainComplexPullbackMap_id_left η)
+
+/-- The identity of pairs with its canonical coefficient identification acts as the identity. -/
+@[simp]
+lemma directCochainComplexPullbackMap_id :
+    directCochainComplexPullbackMap (𝟙 P) ((pullbackIdIso P.fst).hom.app K) = 𝟙 _ := by
+  have h := directCochainComplexPullbackMap_id_left (P := P) (𝟙 K)
+  -- The target of the pullback identification reduces to K.
+  erw [Category.comp_id, directCochainComplexCoefficientMap_id] at h
+  exact h
+
+/-- Pullback along a composite uses the coefficient map given by `pullbackCompIso`, then
+`f*θ`, then `η`. -/
+@[reassoc]
+lemma directCochainComplexPullbackMap_comp {S : TopPair.{v}} (g : Q ⟶ S)
+    {M : LocalCoefficientSystem.{u, v, max v w} R S.fst}
+    (θ : (pullback (Hom.fst g).hom).obj M ⟶ L) (η : (pullback (Hom.fst f).hom).obj L ⟶ K) :
+    directCochainComplexPullbackMap g θ ≫ directCochainComplexPullbackMap f η =
+      directCochainComplexPullbackMap (f ≫ g)
+        ((pullbackCompIso (Hom.fst f).hom (Hom.fst g).hom).hom.app M ≫
+          (pullback (Hom.fst f).hom).map θ ≫ η) := by
+  apply (cancel_mono (P.directCochainComplexι _)).mp
+  -- The dependent coefficient map lies over Hom.fst (f ≫ g), definitionally the composite
+  -- Hom.fst f ≫ Hom.fst g. Rewriting just the base map would change its type.
+  simp [cochainComplexPullbackMap_comp]
+  rfl
 
 end TopPair

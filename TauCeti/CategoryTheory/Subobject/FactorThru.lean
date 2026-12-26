@@ -45,6 +45,13 @@ theorem factors_comp_iff_of_isSplitEpi (P : Subobject Z) (g : X ⟶ Y) [IsSplitE
     (f : Y ⟶ Z) : P.Factors (g ≫ f) ↔ P.Factors f :=
   ⟨fun h ↦ by simpa using factors_of_factors_right (section_ g) h, factors_of_factors_right g⟩
 
+/-- A commuting square sends the subobject represented by its source mono into the target. -/
+theorem factors_mk_of_comm {A B : C} {i : A ⟶ X} {j : B ⟶ Y} [Mono i] [Mono j]
+    {φ : X ⟶ Y} {ψ : A ⟶ B} (h : i ≫ φ = ψ ≫ j) :
+    (mk j).Factors ((mk i).arrow ≫ φ) := by
+  rw [← underlyingIso_hom_comp_eq_mk, Category.assoc, h, ← Category.assoc]
+  exact factors_of_factors_right _ (mk_factors_self _)
+
 /-- If `f` carries the subobject `P` into `Q` and `g` carries `Q` into `R`, then `f ≫ g` carries
 `P` into `R`. -/
 theorem factors_comp_of_factors {P : Subobject X} {Q : Subobject Y} {R : Subobject Z}

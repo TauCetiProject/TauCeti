@@ -66,6 +66,9 @@ over `ℤ`.
   cohomology of a map of pairs which is a weak homotopy equivalence on the ambient spaces and on
   the subspaces.
 
+* `TauCeti.LocalCoefficientSystem.quasiIso_cochainComplexPullbackMap`: a weak homotopy
+  equivalence and an isomorphism of coefficients give a quasi-isomorphism of cochains.
+
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Proposition 4.21 and
@@ -262,3 +265,21 @@ theorem isIso_directCohomologyMap_of_isWeakHomotopyEquivalence
   (quasiIsoAt_iff_isIso_homologyMap _ n).1 inferInstance
 
 end TopPair
+
+open CategoryTheory HomologicalComplex
+
+
+namespace TauCeti.LocalCoefficientSystem
+
+variable {R : Type u} [Ring R] {Y Y' : TopCat.{v}}
+  (g : Y ⟶ Y') {K : LocalCoefficientSystem.{u, v, v} R Y}
+  {L : LocalCoefficientSystem.{u, v, v} R Y'} (η : (pullback g.hom).obj L ⟶ K) [IsIso η]
+
+/-- **The total complexes.** A weak homotopy equivalence `g : Y ⟶ Y'` and an isomorphism `g*L ≅ K`
+induce a quasi-isomorphism `C*(Y'; L) ⟶ C*(Y; K)` of cochain complexes. -/
+theorem quasiIso_cochainComplexPullbackMap (hgw : g.hom.IsWeakHomotopyEquivalence) :
+    QuasiIso (cochainComplexPullbackMap g η) := by
+  have := hgw.quasiIso_cochainComplexPullback L
+  infer_instance
+
+end TauCeti.LocalCoefficientSystem

@@ -160,6 +160,10 @@ def singularCochainFiltration (q : ℤ) :
     Subobject ((Y.singularCochainComplex R k M).extend ComplexShape.embeddingUpNat) :=
   Subobject.mk (singularCochainFiltrationι R k M X q)
 
+lemma singularCochainFiltration_def (q : ℤ) :
+    singularCochainFiltration R k M X q =
+      Subobject.mk (singularCochainFiltrationι R k M X q) := (rfl)
+
 /-- The stage of the filtration at `q` is the reindexed relative singular cochain complex of the
 pair `(Y, X q)`. -/
 def singularCochainFiltrationIso (q : ℤ) :
@@ -257,12 +261,11 @@ def singularCochainFiltrationCokernelIso {a b : ℤ} (hab : X a ⊆ X b) :
     cokernel (Subobject.ofLE _ _ (singularCochainFiltration_anti R k M hab)) ≅
       ((TopPair.ofInclusion hab).singularCochainComplex R k M).extend
         ComplexShape.embeddingUpNat :=
-  have hS := ((TopTriple.ofSubset hab).shortExact_singularCochainComplexShortComplex R k M).extend
-    ComplexShape.embeddingUpNat
-  cokernel.mapIso _ _ (singularCochainFiltrationIso R k M X b)
-      (singularCochainFiltrationIso R k M X a)
-      (ofLE_comp_singularCochainFiltrationIso_hom R k M hab) ≪≫
-    (colimit.isColimit _).coconePointUniqueUpToIso hS.gIsCokernel
+  Subobject.cokernelOfLEMkIso (singularCochainFiltrationι R k M X b)
+    (singularCochainFiltrationι R k M X a) _
+    (extendMap_comp_singularCochainFiltrationι R k M hab)
+    (((TopTriple.ofSubset hab).shortExact_singularCochainComplexShortComplex R k M).extend
+      ComplexShape.embeddingUpNat).gIsCokernel
 
 /-- The identification of `F_a / F_b` with relative singular cochains is induced by the
 restriction from the cochains of `Y` relative to `X a` to the cochains of the pair `(X b, X a)`. -/
@@ -272,10 +275,11 @@ lemma π_singularCochainFiltrationCokernelIso_hom {a b : ℤ} (hab : X a ⊆ X b
       (singularCochainFiltrationIso R k M X a).hom ≫
         extendMap (TopPair.singularCochainComplexMap
           (TopTriple.innerToTotal.app (TopTriple.ofSubset hab))) ComplexShape.embeddingUpNat :=
-  -- The cokernel of the triple's cochain sequence is stated for the pairs of the triple, so the
-  -- colimit equations are composed directly rather than through `simp`.
-  (cokernel.π_desc_assoc _ _ _ _).trans <| (Category.assoc _ _ _).trans <|
-    congrArg (_ ≫ ·) (IsColimit.comp_coconePointUniqueUpToIso_hom _ _ WalkingParallelPair.one)
+  Subobject.π_cokernelOfLEMkIso_hom (singularCochainFiltrationι R k M X b)
+    (singularCochainFiltrationι R k M X a) _
+    (extendMap_comp_singularCochainFiltrationι R k M hab)
+    (((TopTriple.ofSubset hab).shortExact_singularCochainComplexShortComplex R k M).extend
+      ComplexShape.embeddingUpNat).gIsCokernel
 
 /-- For `X a ⊆ X b`, the quotient of the cochains relative to `X a` by those relative to `X b` has
 vanishing cohomology in degree `m` when the relative singular cohomology `Hⁿ(X b, X a)` vanishes
@@ -821,6 +825,17 @@ def filteredSpaceCohomologySpectralSequenceMap :
   CochainComplex.decreasingFiltrationSpectralSequenceMap _ _
     (extendMap (TopCat.singularCochainComplexMap g) ComplexShape.embeddingUpNat)
     fun p ↦ factors_singularCochainFiltration R k M g hg (p - 1)
+
+/-- The morphism of cohomology spectral sequences induced by `g` is that of the pullback of cochains
+along `g`, which respects the filtrations. -/
+lemma filteredSpaceCohomologySpectralSequenceMap_def :
+    filteredSpaceCohomologySpectralSequenceMap R k M g hg hX hX' =
+      CochainComplex.decreasingFiltrationSpectralSequenceMap
+        (antitone_singularCochainFiltration_sub_one R k M hX')
+        (antitone_singularCochainFiltration_sub_one R k M hX)
+        (extendMap (TopCat.singularCochainComplexMap g) ComplexShape.embeddingUpNat)
+        fun p ↦ factors_singularCochainFiltration R k M g hg (p - 1) :=
+  (rfl)
 
 /-- The identity of a filtered space induces the identity of its cohomology spectral sequence. -/
 @[simp]

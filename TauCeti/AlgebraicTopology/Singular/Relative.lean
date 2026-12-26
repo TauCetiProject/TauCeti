@@ -169,24 +169,22 @@ variable {X Y : TopCat.{w}} (f : X ⟶ Y) {A₁ C₁ : Set X} {A₂ C₂ : Set Y
 /-- On the singular simplicial sets of the subspaces, the map of pairs `(A₁, C₁) ⟶ (A₂, C₂)`
 induced by the restriction of `f` is the map induced by the restriction of `f` to `C₁`. -/
 lemma toSSetPair_map_ofInclusionMap_restrict_left :
-    (toSSetPair.map (ofInclusionMap h₁ h₂ ⟨hfA.restrict, f.hom.continuous.restrict hfA⟩
-        fun _ hx ↦ hfC hx)).left =
+    (toSSetPair.map (ofInclusionRestrictMap h₁ h₂ f hfC hfA)).left =
       TopCat.toSSet.map (TopCat.ofHom ⟨hfC.restrict, f.hom.continuous.restrict hfC⟩) := by
   rw [toSSetPair_map_left]
   congr 1
   ext x
-  exact Subtype.ext (ofInclusionMap_snd_apply _ _ x)
+  exact Subtype.ext (ofInclusionRestrictMap_snd_apply h₁ h₂ f hfC hfA x)
 
 /-- On the ambient singular simplicial sets, the map of pairs `(A₁, C₁) ⟶ (A₂, C₂)` induced by
 the restriction of `f` is the map induced by that restriction. -/
 lemma toSSetPair_map_ofInclusionMap_restrict_right :
-    (toSSetPair.map (ofInclusionMap h₁ h₂ ⟨hfA.restrict, f.hom.continuous.restrict hfA⟩
-        fun _ hx ↦ hfC hx)).right =
+    (toSSetPair.map (ofInclusionRestrictMap h₁ h₂ f hfC hfA)).right =
       TopCat.toSSet.map (TopCat.ofHom ⟨hfA.restrict, f.hom.continuous.restrict hfA⟩) := by
   rw [toSSetPair_map_right]
   congr 1
   ext x
-  exact ofInclusionMap_fst_apply _ _ x
+  exact Subtype.ext (ofInclusionRestrictMap_fst_apply h₁ h₂ f hfC hfA x)
 
 end ofInclusionMapRestrict
 

@@ -28,6 +28,8 @@ and transport along a path identifies
 the monodromy at its endpoints.  Homotopic maps have canonically isomorphic pullback functors,
 with components given by transport along the pointwise paths of the homotopy; on a system pulled
 back along a map which is constant along these paths, the comparison is the identity.
+The map `TauCeti.LocalCoefficientSystem.pullbackSquareMap` restricts a morphism of coefficient
+systems along a commutative square of spaces.
 
 The functorial definition and the monodromy interpretation follow Hatcher, *Algebraic Topology*,
 Section 3.H.
@@ -855,3 +857,83 @@ end FiberRightAction
 end LocalCoefficientSystem
 
 end TauCeti
+
+open CategoryTheory
+
+
+namespace TauCeti.LocalCoefficientSystem
+
+variable {R : Type u} [Ring R] {Y Y' Y'' : TopCat.{v}} (g : Y ⟶ Y') (g' : Y' ⟶ Y'')
+  {K J : LocalCoefficientSystem.{u, v, w} R Y} {L N : LocalCoefficientSystem.{u, v, w} R Y'}
+  {P : LocalCoefficientSystem.{u, v, w} R Y''}
+
+section Square
+
+variable {g} {A A' : TopCat.{v}} {i : A ⟶ Y} {i' : A' ⟶ Y'} {r : A ⟶ A'}
+
+/-- The two iterated pullbacks around a commuting square are canonically isomorphic. -/
+def pullbackSquareIso (w : r ≫ i' = i ≫ g) (L : LocalCoefficientSystem.{u, v, w} R Y') :
+    (pullback i.hom).obj ((pullback g.hom).obj L) ≅
+      (pullback r.hom).obj ((pullback i'.hom).obj L) :=
+  ((pullbackCompIso i.hom g.hom).app L).symm ≪≫
+    eqToIso (congrArg (fun g : A ⟶ Y' ↦
+      (pullback g.hom).obj L) w.symm) ≪≫
+    (pullbackCompIso r.hom i'.hom).app L
+
+lemma pullbackSquareIso_def (w : r ≫ i' = i ≫ g) (L : LocalCoefficientSystem.{u, v, w} R Y') :
+    pullbackSquareIso w L =
+      ((pullbackCompIso i.hom g.hom).app L).symm ≪≫
+        eqToIso (congrArg (fun g : A ⟶ Y' ↦
+          (pullback g.hom).obj L) w.symm) ≪≫
+        (pullbackCompIso r.hom i'.hom).app L := (rfl)
+
+/-- For a commutative square `r ≫ i' = i ≫ g` of spaces, a map of coefficients `η : g*L ⟶ K`
+restricts to a map `r*(i'*L) ⟶ i*K` of the pulled back systems. -/
+def pullbackSquareMap (w : r ≫ i' = i ≫ g) (η : (pullback g.hom).obj L ⟶ K) :
+    (pullback r.hom).obj ((pullback i'.hom).obj L) ⟶ (pullback i.hom).obj K :=
+  (pullbackSquareIso w L).inv ≫ (pullback i.hom).map η
+
+@[simp]
+lemma pullbackSquareMap_id (w : r ≫ i' = i ≫ g) (L : LocalCoefficientSystem.{u, v, w} R Y') :
+    pullbackSquareMap w (𝟙 ((pullback g.hom).obj L)) = (pullbackSquareIso w L).inv := by
+  rw [pullbackSquareMap, CategoryTheory.Functor.map_id, Category.comp_id]
+
+/-- The restriction of `η` along a square is its pullback along `i`, after the identification of the
+two iterated pullbacks of `L` given by the square. -/
+lemma pullbackSquareMap_def (w : r ≫ i' = i ≫ g) (η : (pullback g.hom).obj L ⟶ K) :
+    pullbackSquareMap w η =
+      eqToHom ((pullback_obj_comp r.hom i'.hom L).symm.trans
+          (congrArg (fun h : A ⟶ Y' ↦ (pullback h.hom).obj L) w)) ≫
+        (pullbackCompIso i.hom g.hom).hom.app L ≫ (pullback i.hom).map η :=
+  by
+    rw [pullbackSquareMap, pullbackSquareIso, Iso.trans_inv, Iso.trans_inv,
+      Iso.symm_inv, eqToIso.inv, Category.assoc, Category.assoc,
+      ← cancel_epi ((pullbackCompIso r.hom i'.hom).hom.app L), Iso.app_inv,
+      Iso.hom_inv_id_app_assoc, pullbackCompIso_hom_app_eq_eqToHom, eqToHom_trans_assoc]
+    -- Both transports use the equality of composites supplied by the square.
+    rfl
+
+/-- On a fibre, restriction transports along the square and then applies the coefficient map. -/
+@[simp]
+lemma pullbackSquareMap_app (w : r ≫ i' = i ≫ g) (η : (pullback g.hom).obj L ⟶ K)
+    (a : FundamentalGroupoid A) :
+    (pullbackSquareMap w η).app a =
+      eqToHom (congrArg (fun F ↦ F.obj a)
+        ((pullback_obj_comp r.hom i'.hom L).symm.trans
+          (congrArg (fun h : A ⟶ Y' ↦ (pullback h.hom).obj L) w))) ≫
+        η.app ((FundamentalGroupoid.map i.hom).obj a) := by
+  simp only [pullbackSquareMap_def, NatTrans.comp_app, eqToHom_app, pullbackCompIso_hom_app_app,
+    pullback_map_app]
+  -- The two iterated pullbacks have definitionally equal fibres at a.
+  exact congrArg (_ ≫ ·) (Category.id_comp _)
+
+/-- The restriction of an isomorphism `g*L ⟶ K` along a square is an isomorphism. -/
+instance (w : r ≫ i' = i ≫ g) (η : (pullback g.hom).obj L ⟶ K) [IsIso η] :
+    IsIso (pullbackSquareMap w η) := by
+  rw [pullbackSquareMap]
+  infer_instance
+
+
+end Square
+
+end TauCeti.LocalCoefficientSystem

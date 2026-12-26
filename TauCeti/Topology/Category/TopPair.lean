@@ -28,6 +28,8 @@ time induces a homotopy of maps of pairs `TopPair.ofInclusionHomotopy`.  The pai
 isomorphic to the pair `TopPair.ofSubset` of `t` and the preimage of `s` in `t`
 (`TopPair.ofSubsetPreimageValIso`). When `t` contains every point of `X`, the pair `(t, s)` is the
 pair `(X, s)` (`TopPair.ofInclusionIsoOfSubset`).
+When the map `t → t'` restricts a map `X ⟶ Y` preserving both levels, the induced map is
+`TopPair.ofInclusionRestrictMap`, compatible with identities and composition.
 
 A map of pairs which is an isomorphism of the ambient spaces and is surjective on the subspaces is
 an isomorphism of pairs (`TopPair.isIso_of_isIso_fst_of_surjective_snd`): the inverse on the
@@ -276,6 +278,49 @@ lemma ofInclusionMap_fst (g : C(t, t')) (hg : ∀ x : t, (x : X) ∈ s → (g x 
 lemma ofInclusionMap_snd_apply (g : C(t, t')) (hg : ∀ x : t, (x : X) ∈ s → (g x : Y) ∈ s')
     (x : s) : (Hom.snd (ofInclusionMap hst hst' g hg) x).val = (g ⟨x.val, hst x.property⟩).val :=
         (rfl)
+
+section Restrict
+
+variable (hst hst')
+
+variable (g : X ⟶ Y) (hs : Set.MapsTo g s s') (ht : Set.MapsTo g t t')
+
+/-- Restrict a map carrying `s` into `s'` and `t` into `t'` to a map of the nested pairs. -/
+def ofInclusionRestrictMap : ofInclusion hst ⟶ ofInclusion hst' :=
+  ofInclusionMap _ _ ⟨ht.restrict, g.hom.continuous.restrict ht⟩ fun _ hx ↦ hs hx
+
+lemma ofInclusionRestrictMap_def :
+    ofInclusionRestrictMap hst hst' g hs ht =
+      ofInclusionMap hst hst' ⟨ht.restrict, g.hom.continuous.restrict ht⟩
+        (fun _ hx ↦ hs hx) := (rfl)
+
+@[simp]
+lemma ofInclusionRestrictMap_fst_apply (x : (ofInclusion hst).fst) :
+    (Hom.fst (ofInclusionRestrictMap hst hst' g hs ht) x).val = g x.val := (rfl)
+
+@[simp]
+lemma ofInclusionRestrictMap_snd_apply (x : (ofInclusion hst).snd) :
+    (Hom.snd (ofInclusionRestrictMap hst hst' g hs ht) x).val = g x.val := (rfl)
+
+/-- The ambient restriction commutes with the inclusions into the ambient spaces. -/
+@[reassoc]
+lemma ofInclusionRestrictMap_fst_comp_ofSubset_map :
+    Hom.fst (ofInclusionRestrictMap hst hst' g hs ht) ≫ (ofSubset t').map =
+      (ofSubset t).map ≫ g := (rfl)
+
+@[simp]
+lemma ofInclusionRestrictMap_id :
+    ofInclusionRestrictMap hst hst (𝟙 X) (Set.mapsTo_id s) (Set.mapsTo_id t) = 𝟙 _ := by
+  ext : 2 <;> rfl
+
+@[reassoc]
+lemma ofInclusionRestrictMap_comp (k : Y ⟶ Z) (hs' : Set.MapsTo k s' s'')
+    (ht' : Set.MapsTo k t' t'') :
+    ofInclusionRestrictMap hst hst'' (g ≫ k) (hs'.comp hs) (ht'.comp ht) =
+      ofInclusionRestrictMap hst hst' g hs ht ≫ ofInclusionRestrictMap hst' hst'' k hs' ht' := by
+  ext : 2 <;> rfl
+
+end Restrict
 
 @[simp]
 lemma ofInclusionMap_id :
