@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Hankel
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Bessel.HalfOrder
@@ -189,17 +190,11 @@ theorem fderiv_helmholtzKernel_apply {k : ℝ} (hk : 0 < k) {x : V} (hx : x ≠ 
     smul_apply, coe_innerSL_apply, smul_eq_mul, real_smul]
 
 /-- The outward radial derivative of the fundamental solution depends only on `|x|`:
-`∂_r Φ_k(x) = ∂_r Φ_k(y)` whenever `|x| = |y|`. The reflection exchanging `x` and `y` preserves
-`Φ_k`, since `Φ_k` is radial (`TauCeti.helmholtzKernel_eq_of_norm_eq`). -/
+`∂_r Φ_k(x) = ∂_r Φ_k(y)` whenever `|x| = |y|`, for every real `k`. -/
 theorem fderiv_helmholtzKernel_norm_inv_smul_eq_of_norm_eq (k : ℝ) {x y : V} (h : ‖x‖ = ‖y‖) :
     fderiv ℝ (helmholtzKernel V k) x (‖x‖⁻¹ • x) =
-      fderiv ℝ (helmholtzKernel V k) y (‖y‖⁻¹ • y) := by
-  set R := (ℝ ∙ (x - y))ᗮ.reflection.toContinuousLinearEquiv
-  have hRx : R x = y := Submodule.reflection_sub h
-  have hR : helmholtzKernel V k ∘ R = helmholtzKernel V k :=
-    funext fun z ↦ helmholtzKernel_eq_of_norm_eq k (LinearIsometryEquiv.norm_map _ z)
-  conv_lhs => rw [← hR, R.comp_right_fderiv]
-  simp [hRx, h]
+      fderiv ℝ (helmholtzKernel V k) y (‖y‖⁻¹ • y) :=
+  fderiv_norm_inv_smul_eq_of_norm_eq (fun _ _ ↦ helmholtzKernel_eq_of_norm_eq k) h
 
 variable [FiniteDimensional ℝ V]
 

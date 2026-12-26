@@ -32,12 +32,13 @@ that is, `(Δ + k²)Φ_k = -δ₀` in the sense of distributions
 
 Choose `R` with the support of `φ` inside the ball `B_R`. On the shell `ε < |x| < R`, Green's
 second identity (`TauCeti.setIntegral_ball_sdiff_closedBall_mul_laplacian_sub_mul_laplacian`)
-and `ΔΦ_k = -k²Φ_k` turn the integral of `Φ_k (Δφ + k²φ)` into the flux
-`-∫_{|x| = ε} (Φ_k ∂_r φ - φ ∂_r Φ_k) dS`; the outer sphere contributes nothing. Both `Φ_k` and
+and `ΔΦ_k = -k²Φ_k` turn the integral of `Φ_k (Δφ + k²φ)` into minus the flux
+`∫_{|x| = ε} (Φ_k ∂_r φ - φ ∂_r Φ_k) dS`; the outer sphere contributes nothing. Both `Φ_k` and
 `∂_r Φ_k` are constant on spheres, and the sphere of radius `ε` has area `ε^{d-1} |S^{d-1}|`.
 As `ε → 0`, the limits at the source `ε^{d-1} Φ_k → 0` and `ε^{d-1} ∂_r Φ_k → -1/|S^{d-1}|`
-(`TauCeti.tendsto_helmholtzKernel_nhds_zero`) make the flux tend to `φ(0)`. The shell integrals
-tend to the whole integral by dominated convergence, since `Φ_k` is locally integrable.
+(`TauCeti.tendsto_helmholtzKernel_nhds_zero`) make the flux tend to `φ(0)`, so the shell integrals
+tend to `-φ(0)`. They also tend to the whole integral, by dominated convergence, since `Φ_k` is
+locally integrable.
 
 ## References
 
@@ -138,9 +139,9 @@ private theorem tendsto_integral_sphere_flux (hd : 2 ≤ finrank ℝ V) (hk : 0 
   filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
   rw [integral_sphere_flux_eq hφ hθ₀ hε, Function.comp_apply, Function.comp_apply]
 
-/-- On the shell `ε < |x| < R` outside which `φ` vanishes, Green's second identity and
-`ΔΦ_k = -k²Φ_k` turn the integral of `Φ_k (Δφ + k²φ)` into minus the flux through the inner
-sphere. -/
+/-- If `φ` is supported in the ball of radius `R` and `0 < ε < R`, the integral of
+`Φ_k (Δφ + k²φ)` over the shell `ε < |x| < R` is minus the flux
+`∫_{|x| = ε} (Φ_k ∂_r φ - φ ∂_r Φ_k) dS` through the inner sphere. -/
 private theorem setIntegral_shell_eq_neg_flux (hk : 0 < k) {φ : V → ℂ} (hφ : ContDiff ℝ 2 φ)
     {R ε : ℝ} (hRφ : tsupport φ ⊆ ball 0 R) (hε : ε ∈ Ioo 0 R) :
     ∫ x in ball 0 R \ closedBall 0 ε, helmholtzKernel V k x * (Δ φ x + (k : ℂ) ^ 2 * φ x) =

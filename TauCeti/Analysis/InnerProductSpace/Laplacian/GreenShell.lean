@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Geometry.Euclidean.Volume.Sphere
+import TauCeti.Topology.MetricSpace.EBall
 
 /-!
 # Green's second identity on spherical shells
@@ -98,17 +99,6 @@ private theorem trace_fderiv_reField {x : E} (hu : ContDiffAt ℝ 2 u x)
     Complex.mul_re]
   ring
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-private theorem sphere_subset_shell_left (hr : r₁ ≤ r₂) :
-    sphere c r₁ ⊆ closedBall c r₂ \ ball c r₁ :=
-  subset_sdiff.2 ⟨sphere_subset_closedBall.trans (closedBall_subset_closedBall hr),
-    sphere_disjoint_ball⟩
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-private theorem sphere_subset_shell_right (hr : r₁ ≤ r₂) :
-    sphere c r₂ ⊆ closedBall c r₂ \ ball c r₁ :=
-  subset_sdiff.2 ⟨sphere_subset_closedBall, sphere_disjoint_ball.mono_right (ball_subset_ball hr)⟩
-
 /-- The real part of Green's second identity on a shell. -/
 private theorem integral_re_mul_laplacian_sub_mul_laplacian [MeasurableSpace E] [BorelSpace E]
     (hr₁ : 0 ≤ r₁) (hr : r₁ ≤ r₂)
@@ -133,7 +123,8 @@ private theorem integral_re_mul_laplacian_sub_mul_laplacian [MeasurableSpace E] 
     rw [div_eq_inv_mul, ← real_inner_smul_right, Pi.sub_apply, inner_sub_left,
       inner_reField ((hw x (hs hx)).differentiableAt (by simp)),
       inner_reField ((hu x (hs hx)).differentiableAt (by simp)), Complex.sub_re]
-  rw [hflux r₂ (sphere_subset_shell_right hr), hflux r₁ (sphere_subset_shell_left hr)] at he
+  rw [hflux r₂ (sphere_subset_closedBall_sdiff_ball hr le_rfl),
+    hflux r₁ (sphere_subset_closedBall_sdiff_ball le_rfl hr)] at he
   rw [← he]
   refine setIntegral_congr_fun (measurableSet_ball.diff measurableSet_closedBall) fun x hx ↦ ?_
   rw [Pi.sub_def, fderiv_fun_sub ((contDiffAt_reField (hu x (hshell hx)) (hw x (hshell hx))
@@ -144,8 +135,7 @@ private theorem integral_re_mul_laplacian_sub_mul_laplacian [MeasurableSpace E] 
       (∇ (Complex.reCLM ∘ w) x), real_inner_comm (∇ (Complex.imCLM ∘ w) x), Complex.sub_re]
   ring
 
-/-- The imaginary part of Green's second identity on a shell: the real part for `u` and
-`-i w`. -/
+/-- The imaginary part of Green's second identity on a shell. -/
 private theorem integral_im_mul_laplacian_sub_mul_laplacian [MeasurableSpace E] [BorelSpace E]
     (hr₁ : 0 ≤ r₁) (hr : r₁ ≤ r₂)
     (hu : ∀ x ∈ closedBall c r₂ \ ball c r₁, ContDiffAt ℝ 2 u x)
@@ -155,6 +145,7 @@ private theorem integral_im_mul_laplacian_sub_mul_laplacian [MeasurableSpace E] 
           w x * fderiv ℝ u x (‖x - c‖⁻¹ • (x - c))).im ∂μHE[finrank ℝ E - 1]) -
         ∫ x in sphere c r₁, (u x * fderiv ℝ w x (‖x - c‖⁻¹ • (x - c)) -
           w x * fderiv ℝ u x (‖x - c‖⁻¹ • (x - c))).im ∂μHE[finrank ℝ E - 1] := by
+  -- Apply the real part of the identity to `u` and `-i w`.
   have hw' : ∀ x ∈ closedBall c r₂ \ ball c r₁, ContDiffAt ℝ 2 (-Complex.I • w) x :=
     fun x hx ↦ (hw x hx).const_smul (-Complex.I)
   have h := integral_re_mul_laplacian_sub_mul_laplacian hr₁ hr hu hw'
@@ -223,8 +214,8 @@ theorem setIntegral_ball_sdiff_closedBall_mul_laplacian_sub_mul_laplacian [Measu
   have hflux {s : ℝ} (hs : 0 ≤ s) (hsK : sphere c s ⊆ closedBall c r₂ \ ball c r₁) :=
     integrableOn_sphere_flux hs (fun x hx ↦ (hu x (hsK hx)).of_le one_le_two)
       fun x hx ↦ (hw x (hsK hx)).of_le one_le_two
-  have h₂ := hflux (hr₁.trans hr) (sphere_subset_shell_right hr)
-  have h₁ := hflux hr₁ (sphere_subset_shell_left hr)
+  have h₂ := hflux (hr₁.trans hr) (sphere_subset_closedBall_sdiff_ball hr le_rfl)
+  have h₁ := hflux hr₁ (sphere_subset_closedBall_sdiff_ball le_rfl hr)
   apply Complex.ext
   · rw [← Complex.reCLM_apply, ← Complex.reCLM.integral_comp_comm hint, Complex.sub_re,
       ← Complex.reCLM_apply, ← Complex.reCLM.integral_comp_comm h₂, ← Complex.reCLM_apply,
