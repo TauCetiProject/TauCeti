@@ -192,8 +192,7 @@ def sectionAlgebraBaseChangeIso (H : IsPullback g' f' f g) [Flat g] (L : Inverti
   (GradedQuasicoherentAlgebra.pushforwardBaseChangeIso H).app _ ≪≫
     (GradedQuasicoherentAlgebra.pushforward f').mapIso
       (pullbackGradedSymmetricAlgebraIso g' _ ≪≫ (gradedSymmetricAlgebra X').mapIso
-        (ObjectProperty.isoMk _ (eqToIso ((QuasicoherentSheaf.pullback_obj_obj g' _).trans
-          (pullback_obj_obj g' L).symm))))
+        ((pullbackToQuasicoherentIso g').app L).symm)
 
 /-- The flat base change isomorphism of section algebras is the base change morphism of graded
 pushforwards (`GradedQuasicoherentAlgebra.pushforwardBaseChange`), followed by the pushforward of
@@ -205,12 +204,9 @@ theorem sectionAlgebraBaseChangeIso_hom (H : IsPullback g' f' f g) [Flat g]
       (GradedQuasicoherentAlgebra.pushforwardBaseChange H.toCommSq).app _ ≫
         (GradedQuasicoherentAlgebra.pushforward f').map
           ((pullbackGradedSymmetricAlgebraIso g' ((toQuasicoherent X).obj L)).hom ≫
-            (gradedSymmetricAlgebra X').map (ObjectProperty.homMk
-              (Y := (toQuasicoherent X').obj ((pullback g').obj L)) (eqToHom
-              ((QuasicoherentSheaf.pullback_obj_obj g' ((toQuasicoherent X).obj L)).trans
-              (pullback_obj_obj g' L).symm)))) := by
+            (gradedSymmetricAlgebra X').map ((pullbackToQuasicoherentIso g').inv.app L)) := by
   rw [← GradedQuasicoherentAlgebra.pushforwardBaseChangeIso_hom]
-  -- The remaining steps unfold `Iso.trans`, `Functor.mapIso` and `ObjectProperty.isoMk`.
+  -- The remaining steps unfold `Iso.trans`, `Iso.app`, `Iso.symm` and `Functor.mapIso`.
   rfl
 
 /-- Flat base change of section algebras is natural in the invertible sheaf, as an isomorphism
@@ -234,18 +230,10 @@ theorem sectionAlgebraBaseChangeNatIso_hom_app (H : IsPullback g' f' f g) [Flat 
     (sectionAlgebraBaseChangeNatIso H).hom.app L = (sectionAlgebraBaseChangeIso H L).hom := by
   dsimp only [sectionAlgebra, sectionAlgebraBaseChangeNatIso, Iso.trans_hom, NatTrans.comp_app,
     Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom, Functor.whiskerLeft_app,
-    Functor.whiskerRight_app,
-    Functor.comp_obj, pullbackGradedSymmetricAlgebraNatIso_hom_app,
-    GradedQuasicoherentAlgebra.pushforwardBaseChangeIso_hom]
-  rw [sectionAlgebraBaseChangeIso_hom, Functor.map_comp]
-  -- The remaining components are typed through the inclusion of invertible sheaves into
-  -- quasicoherent sheaves, so their characteristic laws apply only up to unfolding.
-  erw [GradedQuasicoherentAlgebra.pushforwardBaseChangeIso_hom,
+    Functor.whiskerRight_app, Functor.comp_obj, Iso.symm_hom]
+  rw [sectionAlgebraBaseChangeIso_hom, Functor.map_comp,
+    GradedQuasicoherentAlgebra.pushforwardBaseChangeIso_hom,
     pullbackGradedSymmetricAlgebraNatIso_hom_app]
-  -- The two sides differ only in the identification `g'^* L ≅ g'^* L` of quasicoherent sheaves.
-  rw [Iso.symm_hom]
-  congr 4
-  exact ObjectProperty.hom_ext _ (pullbackToQuasicoherentIso_inv_app_hom g' L)
 
 /-- The inverse components of the natural flat base change comparison are the inverses of the
 canonical objectwise comparisons. -/
