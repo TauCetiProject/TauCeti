@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Huber.LocalizationTopology.Completion
+public import TauCeti.RingTheory.Huber.LocalizationTopology.Plus
 public import Mathlib.Topology.Algebra.Algebra
 
 /-!
@@ -30,6 +30,9 @@ localisation uniformity applies to it unchanged; for instance
 
 * `TauCeti.Huber.ratLoc P T s hden`: the completed rational localisation `A⟨T/s⟩`.
 * `TauCeti.Huber.ratLocCommRing`: its ring structure, that of the completion.
+* `TauCeti.Huber.ratLocEquiv`: the isomorphism `A⟨T/s⟩ ≃+* C` given by a ring homomorphism
+  `A[1/s] → C` with dense image to a complete Hausdorff topological ring, if the localisation
+  topology is induced from `C`.
 
 ## Main results
 
@@ -39,6 +42,10 @@ localisation uniformity applies to it unchanged; for instance
 * `TauCeti.Huber.isUnit_algebraMap_ratLoc`: the denominator `s` becomes a unit in `A⟨T/s⟩`.
 * The instances: `A⟨T/s⟩` is a complete Hausdorff uniform topological ring, a topological
   `A`-algebra and a Huber ring, and it is Tate when `A` is.
+* `TauCeti.Huber.continuous_ratLocEquiv`, `TauCeti.Huber.continuous_ratLocEquiv_symm`: the
+  isomorphism `ratLocEquiv` is a homeomorphism.
+* `TauCeti.Huber.map_completedPlusSubring_ratLocEquiv`: it carries the plus ring of `A⟨T/s⟩` onto
+  the closure of the image of the integral closure of `A⁺[T/s]`.
 
 ## References
 
@@ -49,6 +56,8 @@ localisation uniformity applies to it unchanged; for instance
 public noncomputable section
 
 namespace TauCeti.Huber
+
+open TauCeti.Localization
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   (P : PairOfDefinition A) (T : Finset A) (s : A)
@@ -134,5 +143,100 @@ theorem isUnit_algebraMap_ratLoc : IsUnit (algebraMap A (ratLoc P T s hden) s) :
   have _ := P.isTopologicalRing_locUniformSpace T s (Localization.Away s) hden
   rw [algebraMap_ratLoc, PairOfDefinition.toCompletionLoc_apply]
   exact (IsLocalization.Away.algebraMap_isUnit s).map UniformSpace.Completion.coeRingHom
+
+/-! ### Recognising a completed rational localisation -/
+
+section Recognition
+
+variable {P T s hden}
+
+/-- A ring homomorphism inducing the localisation topology also induces the localisation
+uniformity. -/
+private theorem isUniformInducing_locUniformSpace {C : Type*} [Ring C] [UniformSpace C]
+    [IsUniformAddGroup C] {ψ : Localization.Away s →+* C}
+    (hψ : @Topology.IsInducing _ _ (P.locTopology T s (Localization.Away s) hden) _ ψ) :
+    @IsUniformInducing _ _ (P.locUniformSpace T s (Localization.Away s) hden) _ ψ := by
+  let _ := P.locUniformSpace T s (Localization.Away s) hden
+  have _ := P.isUniformAddGroup_locUniformSpace T s (Localization.Away s) hden
+  rw [← P.locUniformSpace_toTopologicalSpace] at hψ
+  exact AddMonoidHom.isUniformInducing_of_isInducing hψ
+
+variable {C : Type*} [Ring C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C]
+  [CompleteSpace C] [T2Space C] {ψ : Localization.Away s →+* C}
+
+/-- **Recognition of `A⟨T/s⟩`.** Let `ψ : A[1/s] → C` be a ring homomorphism with dense image to a
+complete Hausdorff topological ring, such that the localisation topology is induced from `C`. Then
+`ψ` extends to an isomorphism `A⟨T/s⟩ ≃ C`, which is a homeomorphism (`continuous_ratLocEquiv` and
+`continuous_ratLocEquiv_symm`). See `PairOfDefinition.isInducing_locTopology_of_preimage_subset`
+for a criterion for the hypothesis on the topology. -/
+def ratLocEquiv (hψ : @Topology.IsInducing _ _ (P.locTopology T s (Localization.Away s) hden) _ ψ)
+    (hd : DenseRange ψ) : ratLoc P T s hden ≃+* C :=
+  letI := P.locUniformSpace T s (Localization.Away s) hden
+  haveI := P.isUniformAddGroup_locUniformSpace T s (Localization.Away s) hden
+  haveI := P.isTopologicalRing_locUniformSpace T s (Localization.Away s) hden
+  have hψ' := isUniformInducing_locUniformSpace hψ
+  { UniformSpace.Completion.cPkg.compareEquiv
+      ⟨C, ψ, inferInstance, inferInstance, inferInstance, hψ', hd⟩,
+    UniformSpace.Completion.extensionHom ψ hψ'.uniformContinuous.continuous with }
+
+variable (hψ : @Topology.IsInducing _ _ (P.locTopology T s (Localization.Away s) hden) _ ψ)
+    (hd : DenseRange ψ)
+
+/-- The isomorphism `A⟨T/s⟩ ≃ C` extends `ψ`. -/
+@[simp]
+theorem ratLocEquiv_coe (x : Localization.Away s) :
+    letI := P.locUniformSpace T s (Localization.Away s) hden
+    ratLocEquiv hψ hd (x : UniformSpace.Completion (Localization.Away s)) = ψ x := by
+  let _ := P.locUniformSpace T s (Localization.Away s) hden
+  have _ := P.isUniformAddGroup_locUniformSpace T s (Localization.Away s) hden
+  have _ := P.isTopologicalRing_locUniformSpace T s (Localization.Away s) hden
+  exact UniformSpace.Completion.extensionHom_coe ψ
+    (isUniformInducing_locUniformSpace hψ).uniformContinuous.continuous x
+
+/-- The isomorphism `A⟨T/s⟩ ≃ C` is continuous. -/
+@[fun_prop]
+theorem continuous_ratLocEquiv : Continuous (ratLocEquiv hψ hd) :=
+  @UniformSpace.Completion.continuous_extension _ (P.locUniformSpace T s _ hden) _ _ ψ _
+
+/-- The inverse of the isomorphism `A⟨T/s⟩ ≃ C` is continuous. -/
+@[fun_prop]
+theorem continuous_ratLocEquiv_symm : Continuous (ratLocEquiv hψ hd).symm :=
+  let _ := P.locUniformSpace T s (Localization.Away s) hden
+  let pkg : AbstractCompletion (Localization.Away s) :=
+    ⟨C, ψ, inferInstance, inferInstance, inferInstance, isUniformInducing_locUniformSpace hψ, hd⟩
+  UniformContinuous.continuous (X := C) (Y := UniformSpace.Completion _)
+    (pkg.uniformContinuous_compare UniformSpace.Completion.cPkg)
+
+/-- The isomorphism `A⟨T/s⟩ ≃ C` is compatible with the maps from `A`. -/
+@[simp]
+theorem ratLocEquiv_algebraMap (a : A) :
+    ratLocEquiv hψ hd (algebraMap A _ a) = ψ (algebraMap A _ a) := by
+  rw [algebraMap_ratLoc, PairOfDefinition.toCompletionLoc_apply]
+  exact ratLocEquiv_coe hψ hd _
+
+/-- **The plus ring of `A⟨T/s⟩` in terms of `C`.** For a subring `A⁺` of `A`, the isomorphism
+`A⟨T/s⟩ ≃ C` carries the plus ring `A_U⁺` of the rational localisation onto the closure of the image
+of the integral closure of `A⁺[T/s]`. -/
+theorem map_completedPlusSubring_ratLocEquiv (Aplus : Subring A) :
+    (P.completedPlusSubring Aplus T s (Localization.Away s) hden).map
+        (ratLocEquiv hψ hd : ratLoc P T s hden →+* C) =
+      ((integralClosure (Algebra.adjoin Aplus (Set.range fun t : T ↦
+        (divBy (t : A) s : Localization.Away s))) (Localization.Away s)).toSubring.map
+          ψ).topologicalClosure := by
+  let _ := P.locUniformSpace T s (Localization.Away s) hden
+  have _ := P.isUniformAddGroup_locUniformSpace T s (Localization.Away s) hden
+  have _ := P.isTopologicalRing_locUniformSpace T s (Localization.Away s) hden
+  let h : ratLoc P T s hden ≃ₜ C :=
+    { (ratLocEquiv hψ hd).toEquiv with
+      continuous_toFun := continuous_ratLocEquiv hψ hd
+      continuous_invFun := continuous_ratLocEquiv_symm hψ hd }
+  refine SetLike.coe_injective ?_
+  rw [Subring.coe_map, PairOfDefinition.coe_completedPlusSubring, Subring.coe_topologicalClosure,
+    Subring.coe_map]
+  refine (h.image_closure _).trans ?_
+  rw [Set.image_image]
+  exact congrArg closure (Set.image_congr fun x _ ↦ ratLocEquiv_coe hψ hd x)
+
+end Recognition
 
 end TauCeti.Huber

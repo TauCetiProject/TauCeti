@@ -60,7 +60,9 @@ formula `V u * y = V (u * F y)` for the Verschiebung `V u = (0, u₀, u₁, …)
 * `TauCeti.RamifiedWittVector.exists_gaussTerm_eq_gaussNorm`: a Gauss norm whose terms tend to zero
   is attained.
 * `TauCeti.RamifiedWittVector.gaussNorm_teichmuller`: `|[a]|_ρ = f(a) ^ ρ`.
-* `TauCeti.RamifiedWittVector.gaussNorm_verschiebung`: `|V x|_ρ = c |x|_{ρ / q}`.
+* `TauCeti.RamifiedWittVector.gaussNorm_verschiebung`,
+  `TauCeti.RamifiedWittVector.gaussNorm_verschiebung_pow`: `|V x|_ρ = c |x|_{ρ / q}` and
+  `|V ^ n x|_ρ = c ^ n |x|_{ρ / q ^ n}`.
 * `TauCeti.RamifiedWittVector.gaussNorm_algebraMap_self_mul_le`,
   `TauCeti.RamifiedWittVector.gaussNorm_frobenius_le`: `|π x|_ρ ≤ c |x|_ρ` and
   `|F x|_ρ ≤ |x|_{q ρ}`.
@@ -465,6 +467,16 @@ theorem gaussNorm_verschiebung (hc : 0 ≤ c) (hρ : 0 < ρ) (x : W A) :
       exact (h.verschiebung hc.le).gaussTerm_le (n + 1)
   · rw [gaussNorm_of_not_hasGaussNorm h,
       gaussNorm_of_not_hasGaussNorm ((hasGaussNorm_verschiebung_iff hc).not.2 h), mul_zero]
+
+/-- The `n`-fold Verschiebung multiplies the Gauss norm by `cⁿ` and divides the exponent by `qⁿ`. -/
+theorem gaussNorm_verschiebung_pow (hc : 0 ≤ c) (hρ : 0 < ρ) (n : ℕ) (x : W A) :
+    gaussNorm f c ρ ((verschiebung ^ n) x) = c ^ n * gaussNorm f c (ρ / (q : ℝ) ^ n) x := by
+  have hq : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
+  induction n generalizing ρ with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', mul_apply_eq_comp, gaussNorm_verschiebung hc hρ, ih (by positivity), div_div,
+      ← pow_succ', pow_succ' c, mul_assoc]
 
 /-- For power-multiplicative `f`, multiplication by `π` shifts the terms of the Gauss norm and
 multiplies them by `c`. -/
