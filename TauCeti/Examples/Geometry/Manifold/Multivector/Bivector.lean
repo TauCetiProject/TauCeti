@@ -19,8 +19,9 @@ public import TauCeti.Geometry.Manifold.VectorField.Constant
   (`TauCeti.MultivectorField.isPoisson_sum_smul_constWedge`).
 * On the plane `ℝ × ℝ` with coordinates `(x, p)`, the bivector field `∂_x ∧ ∂_p` has `{x, p} = 1`,
   and its sharp map takes `dx` to `∂_p`, so the derivation `{x, ·}` is `∂_p`. Like every bivector
-  field on a surface, it is Poisson (`TauCeti.MultivectorField.isPoisson_planeBivector`), and in its
-  Poisson algebra `⁅x, p⁆ = 1`. So is `x ∂_x ∧ ∂_p`, with a non-constant coefficient.
+  field on a surface, it is Poisson (`TauCeti.MultivectorField.isPoisson_planeBivector`), and in the
+  Lie algebra of smooth functions under its bracket `⁅x, p⁆ = 1`. So is `x ∂_x ∧ ∂_p`, with a
+  non-constant coefficient.
 * On `ℝ³` with coordinates `(x, y, z)`, the bivector field `∂_x ∧ ∂_y + y ∂_y ∧ ∂_z` has
   `{x, y} = 1`, `{y, z} = y` and `{x, z} = 0`. Its bracket violates the Jacobi identity:
   `{x, {y, z}} + {y, {z, x}} + {z, {x, y}} = 1`, so it is not a Poisson bivector field
@@ -121,11 +122,10 @@ theorem isPoisson_planeBivector : planeBivector.IsPoisson :=
 abbrev planePoissonBracket : PoissonBracket ℝ C^∞⟮𝓘(ℝ, ℝ × ℝ), ℝ × ℝ; ℝ⟯ :=
   isPoisson_planeBivector.toPoissonBracket
 
-/-- In the Poisson algebra of `∂_x ∧ ∂_p`, the bracket of `x` and `p` is `1`. -/
-example : ⁅planePoissonBracket.toPoissonAlgebra planeX,
-    planePoissonBracket.toPoissonAlgebra planeP⁆ = 1 := by
-  rw [PoissonBracket.toPoissonAlgebra_lie_toPoissonAlgebra,
-    ← map_one planePoissonBracket.toPoissonAlgebra]
+/-- In the Lie algebra of smooth functions of `∂_x ∧ ∂_p`, the bracket of `x` and `p` is `1`. -/
+example : ⁅planePoissonBracket.toLie planeX, planePoissonBracket.toLie planeP⁆ =
+    planePoissonBracket.toLie 1 := by
+  rw [PoissonBracket.toLie_lie_toLie]
   congr 1
   ext z
   rw [IsPoisson.toPoissonBracket_apply, constWedge_poissonBracket_apply]
