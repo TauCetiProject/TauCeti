@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Polynomial
-import TauCeti.Algebra.Regular.NatCast
 import TauCeti.Algebra.Ring.Divisibility
 import TauCeti.Order.Filter.Cofinite.Basic
 
@@ -35,8 +34,9 @@ When `p` is invertible in a field `𝕜` acting on `E`, the derivative `d/dx` of
 `TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Derivative` is defined, and the stage
 primitives show that it is surjective on the locally analytic functions `LA(ℤ_p, E)`
 (`TauCeti.LocallyAnalytic.derivative_surjective`). Its kernel is the locally polynomial functions
-of degree `0` (`TauCeti.LocallyAnalytic.ker_derivative`), that is, the locally analytic functions
-that are locally constant (`TauCeti.LocallyAnalytic.derivative_eq_zero_iff_isLocallyConstant`).
+of degree `0`, that is, the locally analytic functions that are locally constant
+(`TauCeti.LocallyAnalytic.derivative_eq_zero_iff_isLocallyConstant`, in
+`TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Polynomial`).
 Thus a primitive of a locally analytic function is unique up to a locally constant function, and
 the stage primitives, normalised to vanish at the centres of the discs of level `h + 1`, depend on
 the level at which the function is represented.
@@ -53,9 +53,6 @@ the level at which the function is represented.
 * `TauCeti.AnalyticStage.norm_primitive_le`: it has norm at most `‖p‖ʰ⁺¹ ‖c‖`.
 * `TauCeti.LocallyAnalytic.derivative_surjective`: every locally analytic function has a locally
   analytic primitive.
-* `TauCeti.LocallyAnalytic.ker_derivative` and
-  `TauCeti.LocallyAnalytic.derivative_eq_zero_iff_isLocallyConstant`: the kernel of `d/dx` is the
-  locally constant functions.
 
 ## References
 
@@ -216,9 +213,7 @@ theorem norm_primitive_le (c : AnalyticStage p h E) :
 /-- The primitive vanishes at the natural centre of each disc of level `h + 1`. -/
 theorem eval_primitive_natCast_val (c : AnalyticStage p h E) (a' : ZMod (p ^ (h + 1))) :
     eval S (primitive S c) (a'.val : ℤ_[p]) = 0 := by
-  have hcentre : (a'.val : ℤ_[p]) = (a'.val : ℤ_[p]) + (p : ℤ_[p]) ^ (h + 1) * 0 := by simp
-  rw [hcentre, eval_natCast_val_add_mul, tsum_eq_single 0 fun n hn ↦ by simp [zero_pow hn]]
-  simp
+  rw [eval_natCast_val, primitive_apply_zero]
 
 /-- **The stage primitive is a primitive.** When `p` is invertible in a field `𝕜` acting on `E`,
 the derivative `d/dx` of the primitive of `c ∈ LA_h(E)` is the re-expansion of `c` to level
@@ -255,34 +250,6 @@ theorem derivative_surjective : Function.Surjective (derivative (p := p) (E := E
   intro f
   obtain ⟨h, c, rfl⟩ := exists_ofStage 𝕜 f
   exact ⟨_, derivative_ofStage_primitive 𝕜 h c⟩
-
-/-- **The kernel of the derivative is the locally polynomial functions of degree `0`.** -/
-theorem ker_derivative :
-    LinearMap.ker (derivative (p := p) (E := E) 𝕜) = locallyPolynomial p E 𝕜 0 := by
-  have hpE := PadicInt.isSMulRegular_natCast_p_of_module (p := p) 𝕜 (M := E)
-  refine le_antisymm (fun f hf ↦ ?_) fun f hf ↦ ?_
-  · obtain ⟨h, c, rfl⟩ := exists_ofStage 𝕜 f
-    rw [LinearMap.mem_ker, derivative_ofStage, ← map_zero (ofStage 𝕜 h)] at hf
-    have hc := ofStage_injective 𝕜 hpE h hf
-    refine ofStage_mem_locallyPolynomial le_rfl ((mem_polynomialSubmodule 𝕜 c).mpr ?_)
-    intro a n hn
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-    -- The coefficient of degree `j` of the derivative is `p⁻ʰ (j + 1) c(a, j + 1)`.
-    have hj := DFunLike.congr_fun hc (a, j)
-    rw [AnalyticStage.derivative_apply, zero_apply,
-      smul_eq_zero_iff_right (inv_ne_zero (pow_ne_zero _ (NeZero.ne _))),
-      ← Nat.cast_smul_eq_nsmul ℤ_[p]] at hj
-    exact hpE.natCast_of_coprime_isUnit (fun _ ↦ PadicInt.isUnit_natCast_of_coprime)
-      j.succ_ne_zero (hj.trans (smul_zero _).symm)
-  · rw [LinearMap.mem_ker]
-    simpa using iterate_derivative_apply_eq_zero (n := 1) (by simp) hf
-
-/-- **The kernel of the derivative is the locally constant functions.** A locally analytic
-function has derivative zero exactly when it is locally constant. -/
-theorem derivative_eq_zero_iff_isLocallyConstant {f : LocallyAnalytic p 𝕜 E} :
-    derivative 𝕜 f = 0 ↔ IsLocallyConstant (eval 𝕜 f) := by
-  rw [← LinearMap.mem_ker, ker_derivative,
-    mem_locallyPolynomial_zero_iff (PadicInt.isSMulRegular_natCast_p_of_module 𝕜)]
 
 end LocallyAnalytic
 
