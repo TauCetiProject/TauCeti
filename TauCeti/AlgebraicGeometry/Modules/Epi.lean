@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
 
 /-!
-# Factoring morphisms of module sheaves through an epimorphism
+# Epimorphisms of module sheaves
 
 Let `p : M ⟶ N` be an epimorphism of `𝒪_X`-modules on a scheme `X`. A morphism `f : M ⟶ P`
 factors through `p` exactly when `f` kills the kernel of `p` on sections over the members of a
@@ -17,6 +17,11 @@ basis of opens, for example over the affine opens
 (`AlgebraicGeometry.Scheme.Modules.Hom.exists_comp_eq_iff_ker_appₗ_le_of_isBasis`). None of the
 modules need be quasi-coherent. The dual criterion for a monomorphism is
 `AlgebraicGeometry.Scheme.Modules.Hom.exists_comp_eq_iff_range_subset`.
+
+The category `X.Modules` is by definition the category of sheaves of modules over `X.ringCatSheaf`,
+but instance search does not unfold this definition.
+`AlgebraicGeometry.Scheme.Modules.Hom.epi_sheafOfModules` carries `Epi p` from the first category to
+the second.
 -/
 
 public section
@@ -26,6 +31,13 @@ universe u
 open CategoryTheory Limits
 
 namespace AlgebraicGeometry.Scheme.Modules.Hom
+
+/-- An epimorphism of `𝒪_X`-modules is an epimorphism in the category of sheaves of modules over
+`X.ringCatSheaf`. -/
+theorem epi_sheafOfModules {X : Scheme.{u}} {M N : X.Modules} (p : M ⟶ N) [Epi p] :
+    Epi (C := SheafOfModules X.ringCatSheaf) p :=
+  -- `X.Modules` is defined as `SheafOfModules X.ringCatSheaf`, with the same morphisms.
+  ‹Epi p›
 
 /-- A morphism `f` factors through an epimorphism `p` with the same source if and only if, on
 sections over every member of a basis of opens, the kernel of `p` lies in the kernel of `f`. -/

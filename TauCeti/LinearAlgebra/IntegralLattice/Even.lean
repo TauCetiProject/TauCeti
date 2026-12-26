@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Parity
+public import Mathlib.Algebra.Squarefree.Basic
+public import TauCeti.Algebra.Module.Primitive.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Norm
 
 /-!
@@ -98,6 +100,11 @@ theorem even_integralNorm_add (L : IntegralLattice V) {x y : L}
   rw [L.integralNorm_add]
   exact (hx.add hy).add (even_two_mul _)
 
+/-- A lattice containing a vector of odd integral norm is not even. -/
+theorem not_isEven_of_odd_integralNorm (L : IntegralLattice V) {x : L}
+    (hx : Odd (L.integralNorm x)) : ¬L.IsEven :=
+  fun hE ↦ Int.not_even_iff_odd.mpr hx (hE x)
+
 /-- Every integer multiple of a vector with even integral norm has even integral norm. -/
 theorem even_integralNorm_zsmul (L : IntegralLattice V) {x : L}
     (hx : Even (L.integralNorm x)) (a : ℤ) : Even (L.integralNorm (a • x)) := by
@@ -183,6 +190,23 @@ theorem IsEven.vectorsOfNorm_eq_empty_of_not_exists_two_mul (L : IntegralLattice
   simp only [mem_vectorsOfNorm, Set.mem_empty_iff_false, iff_false]
   intro hx
   exact hn (hL.exists_eq_two_mul_of_mem_vectorsOfNorm (mem_vectorsOfNorm.mpr hx))
+
+/-- A vector with norm twice a squarefree integer in an even lattice is primitive. -/
+theorem IsEven.isPrimitive_of_squarefree_of_integralNorm_eq_two_mul {L : IntegralLattice V}
+    (hL : L.IsEven) {x : L} {m : ℤ}
+    (hm : Squarefree m) (hx : L.integralNorm x = 2 * m) : IsPrimitive x := by
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    apply hm.ne_zero
+    simpa using hx
+  obtain ⟨d, y, hd, hy, rfl⟩ := exists_eq_zsmul_isPrimitive hx0
+  rw [integralNorm_zsmul] at hx
+  obtain ⟨z, hz⟩ := (L.even_integralNorm_iff y).mpr (hL.exists_norm_eq_two_mul y)
+  have hdiv : d * d ∣ m := ⟨z, by rw [hz] at hx; nlinarith [hx]⟩
+  have hu : IsUnit d := hm d hdiv
+  have hd1 : d = 1 := by
+    rcases Int.isUnit_iff.mp hu with h | h <;> omega
+  simpa [hd1] using hy
 
 end IntegralLattice
 

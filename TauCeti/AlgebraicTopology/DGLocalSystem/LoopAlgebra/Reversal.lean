@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.LoopAlgebra
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Reverse
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
-import TauCeti.Algebra.MonoidAlgebra.Antipode
 
 /-!
 # Reversal of loops on the chain algebra of the Moore loop space
@@ -41,7 +40,7 @@ of a loop to its inverse (`TauCeti.loopChainToGroupAlgebra_unop_loopChainReversa
 reverses products, so a chain is a unit in the group ring exactly when its reversal is
 (`TauCeti.HopfAlgebra.isUnit_antipode_iff_of_isCocomm`): the diagonal entries of a continuation
 cocycle stay units of the group ring when the cocycle is transposed and carried back along the
-reversal. The antipode keeps the sum of the coefficients, so reversal preserves the augmentation
+reversal. Reversal also preserves the augmentation
 (`TauCeti.loopChainAugmentation_unop_loopChainReversal`).
 
 ## Main definitions
@@ -49,6 +48,8 @@ reversal. The antipode keeps the sum of the coefficients, so reversal preserves 
 * `TauCeti.loopChainReversal B b R`: the morphism of DG algebras
   `C_*(Ω_b B; R) → C_*(Ω_b B; R)ᵒᵖ` induced by the reversal of loops.
 * `TauCeti.loopChainOpReversal B b R`: the inverse morphism `C_*(Ω_b B; R)ᵒᵖ → C_*(Ω_b B; R)`.
+* `TauCeti.loopChainReversalLinearMap B b R`: the reversal of loops as a linear endomorphism of
+  `C_*(Ω_b B; R)`.
 
 ## Main results
 
@@ -56,11 +57,18 @@ reversal. The antipode keeps the sum of the coefficients, so reversal preserves 
 * `TauCeti.loopChainReversal_cubicalChainPoint`: it sends `[γ]` to `op [γ.symm]`.
 * `TauCeti.unop_loopChainReversal_unop_loopChainReversal`: it is an involution.
 * `TauCeti.loopChainReversal_loopChainMap`: it is natural in based maps.
+* `TauCeti.loopChainReversalLinearMap_apply`,
+  `TauCeti.loopChainReversalLinearMap_loopChainReversalLinearMap`,
+  `TauCeti.loopChainAugmentation_loopChainReversalLinearMap`: the linear reversal of loops is the
+  reversal read out of the graded opposite, it is an involution, and it preserves the augmentation.
+* `TauCeti.loopChainReversalLinearMap_cubicalChainPoint`,
+  `TauCeti.loopChainReversalLinearMap_loopChainMap`: the linear reversal of loops sends `[γ]` to
+  `[γ.symm]`, and it is natural in based maps.
 * `TauCeti.loopChainOpReversal_loopChainReversal`, `TauCeti.loopChainReversal_loopChainOpReversal`:
   the two morphisms are mutually inverse.
+* `TauCeti.loopChainAugmentation_unop_loopChainReversal`: reversal preserves the augmentation.
 * `TauCeti.loopChainToGroupAlgebra_unop_loopChainReversal`: in the group ring, reversal is the
   antipode.
-* `TauCeti.loopChainAugmentation_unop_loopChainReversal`: reversal preserves the augmentation.
 
 ## References
 
@@ -168,6 +176,89 @@ theorem loopChainReversal_loopChainMap {B' : Type*} [TopologicalSpace B'] {b' : 
   rw [loopChainMap_def, loopChainReversal, loopChainReversal]
   exact cubicalChainReverseDGAlgHom_cubicalChainDGAlgHom (ContinuousMap.ext fun γ ↦ by simp) a
 
+variable (B b R) in
+/-- **The reversal of loops as a linear endomorphism** of `C_*(Ω_b B; R)`: the morphism
+`TauCeti.loopChainReversal` read out of the graded opposite. -/
+def loopChainReversalLinearMap : loopChainAlgebra B b R →ₗ[R] loopChainAlgebra B b R :=
+  cubicalChainSumMap R MooreLoopSpace.symmHom.unopContinuousMap ∘ₗ
+    cubicalChainSumReverse (MooreLoopSpace B b) R
+
+/-- The linear reversal of loops on a chain of dimension `n`: the signed reversal of the
+coordinates, followed by the push-forward along the reversal of loops. -/
+@[simp]
+theorem loopChainReversalLinearMap_lof (n : ℕ)
+    (c : NormalizedCubicalChain (MooreLoopSpace B b) R n) :
+    loopChainReversalLinearMap B b R (cubicalChainLof (MooreLoopSpace B b) R n c) =
+      cubicalChainLof (MooreLoopSpace B b) R n
+        (map R MooreLoopSpace.symmHom.unopContinuousMap n
+          (reverse (MooreLoopSpace B b) R n c)) := by
+  rw [loopChainReversalLinearMap, LinearMap.comp_apply, cubicalChainSumReverse_lof,
+    cubicalChainSumMap_lof]
+
+/-- The linear reversal of loops is `TauCeti.loopChainReversal`, read out of the graded opposite. -/
+theorem loopChainReversalLinearMap_apply (x : loopChainAlgebra B b R) :
+    loopChainReversalLinearMap B b R x =
+      GradedOpposite.unop (cubicalChainInternalGrading (MooreLoopSpace B b) R)
+        (loopChainReversal B b R x) := by
+  rw [loopChainReversal, unop_cubicalChainReverseDGAlgHom, loopChainReversalLinearMap,
+    LinearMap.comp_apply]
+
+/-- The linear reversal of loops sends the point chain `[γ]` to `[γ.symm]`. -/
+@[simp]
+theorem loopChainReversalLinearMap_cubicalChainPoint (γ : MooreLoopSpace B b) :
+    loopChainReversalLinearMap B b R (cubicalChainPoint (MooreLoopSpace B b) R γ) =
+      cubicalChainPoint (MooreLoopSpace B b) R γ.symm := by
+  rw [loopChainReversalLinearMap_apply, loopChainReversal_cubicalChainPoint,
+    GradedOpposite.unop_op]
+
+/-- **The linear reversal of loops is natural** in based maps `f : (B, b) → (B', b')`: it commutes
+with `C_*(Ωf)`. -/
+theorem loopChainReversalLinearMap_loopChainMap {B' : Type*} [TopologicalSpace B'] {b' : B'}
+    (f : C(B, B')) (hf : f b = b') (x : loopChainAlgebra B b R) :
+    loopChainReversalLinearMap B' b' R (loopChainMap R f hf x) =
+      loopChainMap R f hf (loopChainReversalLinearMap B b R x) := by
+  rw [loopChainReversalLinearMap_apply, loopChainReversal_loopChainMap, GradedOpposite.unop_op,
+    loopChainReversalLinearMap_apply]
+
+/-- The linear reversal of loops is an involution. -/
+@[simp]
+theorem loopChainReversalLinearMap_loopChainReversalLinearMap (x : loopChainAlgebra B b R) :
+    loopChainReversalLinearMap B b R (loopChainReversalLinearMap B b R x) = x := by
+  rw [loopChainReversalLinearMap_apply, loopChainReversalLinearMap_apply,
+    unop_loopChainReversal_unop_loopChainReversal]
+
+/-- The linear reversal of loops preserves degrees. -/
+theorem loopChainReversalLinearMap_mem {p : ℤ} {x : loopChainAlgebra B b R}
+    (hx : x ∈ cubicalChainGrading (MooreLoopSpace B b) R p) :
+    loopChainReversalLinearMap B b R x ∈ cubicalChainGrading (MooreLoopSpace B b) R p :=
+  cubicalChainSumMap_mem _ (cubicalChainSumReverse_mem hx)
+
+/-- **The linear reversal of loops preserves the augmentation.** -/
+@[simp]
+theorem loopChainAugmentation_loopChainReversalLinearMap (x : loopChainAlgebra B b R) :
+    loopChainAugmentation B b R (loopChainReversalLinearMap B b R x) =
+      loopChainAugmentation B b R x := by
+  induction x using DirectSum.induction_on with
+  | zero => simp
+  | of n c =>
+    rw [← DirectSum.lof_eq_of R, loopChainReversalLinearMap_lof]
+    cases n with
+    | zero =>
+      rw [loopChainAugmentation_lof_zero, loopChainAugmentation_lof_zero, reverse_zero,
+        LinearMap.id_apply, ← LinearMap.comp_apply, augment_map]
+    | succ k => rw [loopChainAugmentation_lof_succ, loopChainAugmentation_lof_succ]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- **Reversal of loops preserves the augmentation**: a chain and its reversal have the same
+augmentation. This is `TauCeti.loopChainAugmentation_loopChainReversalLinearMap`, read through
+`TauCeti.loopChainReversalLinearMap_apply`. -/
+@[simp]
+theorem loopChainAugmentation_unop_loopChainReversal (a : loopChainAlgebra B b R) :
+    loopChainAugmentation B b R (GradedOpposite.unop
+        (cubicalChainInternalGrading (MooreLoopSpace B b) R) (loopChainReversal B b R a)) =
+      loopChainAugmentation B b R a := by
+  rw [← loopChainReversalLinearMap_apply, loopChainAugmentation_loopChainReversalLinearMap]
+
 /-! ### Reversal in degree zero -/
 
 section DegreeZero
@@ -201,17 +292,6 @@ theorem loopChainToGroupAlgebra_unop_loopChainReversal (a : loopChainAlgebra B b
   | zero => simp
   | add x y _ _ hx hy => simp [hx, hy]
   | smul r x _ hx => simp [hx]
-
-/-- **Reversal of loops preserves the augmentation**: a chain and its reversal have the same
-augmentation. In the group ring this is `MonoidAlgebra.augmentation_antipode`: the antipode
-preserves the augmentation. -/
-@[simp]
-theorem loopChainAugmentation_unop_loopChainReversal (a : loopChainAlgebra B b R) :
-    loopChainAugmentation B b R (GradedOpposite.unop
-        (cubicalChainInternalGrading (MooreLoopSpace B b) R) (loopChainReversal B b R a)) =
-      loopChainAugmentation B b R a := by
-  rw [← augmentation_loopChainToGroupAlgebra, loopChainToGroupAlgebra_unop_loopChainReversal,
-    MonoidAlgebra.augmentation_antipode, augmentation_loopChainToGroupAlgebra]
 
 end DegreeZero
 

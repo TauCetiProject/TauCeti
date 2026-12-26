@@ -29,11 +29,15 @@ proper subsets, and explicit hitting-time distributions and Laplace transforms d
 filtration or completeness hypotheses). For `B` a real Brownian motion, `x : ℝ`, and
 `τ_a := (fun ω ↦ Function.hittingAfter (fun t ↦ x + B t ω) {a} 0)`:
 * `ProbabilityTheory.IsBrownianReal.hittingAfter_Ioi_ae_eq_Ici` and `hittingAfter_Iio_ae_eq_Iic`
-  identify open and closed half-line hitting times almost surely.
+  identify open and closed half-line hitting times almost surely; for a multiple `σ B`, unless
+  `σ = a = 0`, this is `hittingAfter_const_mul_Ioi_ae_eq_Ici`, and
+  `hittingAfter_const_mul_Ioi_ae_eq_singleton` identifies the hitting time of `(a, ∞)` by `σ B` with
+  that of `{a / σ}` by `B`, for `σ ≠ 0` and `a ≥ 0`.
 * `ProbabilityTheory.IsBrownianReal.measure_hittingAfter_singleton_le` gives
   `P {ω | τ_a ω ≤ t} = 2 * P {ω | |a - x| ≤ B t ω}` for `x ≠ a`, while
   `measureReal_hittingAfter_singleton_le` gives `erfc (|a - x| / √(2 * t))` for all `x, a : ℝ` and
-  `t ≠ 0`; this yields `τ_a ω ≠ ⊤` a.s. (`ae_hittingAfter_singleton_ne_top`) and finite exit from
+  `t ≠ 0`; this yields `τ_a ω ≠ ⊤` a.s. (`ae_hittingAfter_singleton_ne_top`),
+  `τ_a ω ≠ t` a.s. for `t ≠ 0` (`ae_hittingAfter_singleton_ne_coe`), and finite exit from
   any `A ≠ univ` (`ae_hittingAfter_compl_ne_top`).
 * `ProbabilityTheory.IsBrownianReal.hasLaw_hittingAfter_singleton` establishes the Lévy law
   `levyMeasure 0 ((a - x) ^ 2)` for `x ≠ a` (`Measure.dirac 0` at `x = a` via
@@ -158,6 +162,39 @@ theorem hittingAfter_singleton_ae_eq_Iic (hB : IsBrownianReal B P) {x a : ℝ} (
   simpa only [hittingAfter_neg_const_add_neg, Set.neg_preimage, Set.neg_singleton,
     Set.neg_Ici, neg_neg] using hB.neg.hittingAfter_singleton_ae_eq_Ici (neg_le_neg hax)
 
+/-- **Immediate upward level crossing for a multiple of Brownian motion**: `σ B` enters `(a, ∞)` at
+the same time it enters `[a, ∞)` almost surely. The case `σ = a = 0` is excluded: the zero path
+enters `[0, ∞)` at time `0` and never enters `(0, ∞)`. -/
+theorem hittingAfter_const_mul_Ioi_ae_eq_Ici (hB : IsBrownianReal B P) {σ a : ℝ}
+    (h : σ ≠ 0 ∨ a ≠ 0) :
+    (fun ω ↦ Function.hittingAfter (fun t ↦ σ * B t ω) (Ioi a) 0) =ᵐ[P]
+      fun ω ↦ Function.hittingAfter (fun t ↦ σ * B t ω) (Ici a) 0 := by
+  rw [hittingAfter_comp B (σ * ·), hittingAfter_comp B (σ * ·)]
+  rcases lt_trichotomy σ 0 with hσ | rfl | hσ
+  · simpa only [preimage_const_mul_Ioi_of_neg _ hσ, preimage_const_mul_Ici_of_neg _ hσ] using
+      hB.hittingAfter_Iio_ae_eq_Iic (a / σ)
+  · have hset : (fun x : ℝ ↦ 0 * x) ⁻¹' Ioi a = (fun x : ℝ ↦ 0 * x) ⁻¹' Ici a := by
+      ext x
+      simp [(h.resolve_left (by simp)).le_iff_lt]
+    rw [hset]
+  · simpa only [preimage_const_mul_Ioi₀ _ hσ, preimage_const_mul_Ici₀ _ hσ] using
+      hB.hittingAfter_Ioi_ae_eq_Ici (a / σ)
+
+/-- For `σ ≠ 0` and `a ≥ 0`, the hitting time of `(a, ∞)` by `σ B` agrees almost surely with the
+hitting time of the point `a / σ` by `B`. For `a < 0` the first time is `0` and the second is not,
+since `B` starts at `0`. -/
+theorem hittingAfter_const_mul_Ioi_ae_eq_singleton (hB : IsBrownianReal B P) {σ a : ℝ}
+    (hσ : σ ≠ 0) (ha : 0 ≤ a) :
+    (fun ω ↦ Function.hittingAfter (fun t ↦ σ * B t ω) (Ioi a) 0) =ᵐ[P]
+      fun ω ↦ Function.hittingAfter (B · ω) {a / σ} 0 := by
+  refine (hB.hittingAfter_const_mul_Ioi_ae_eq_Ici (.inl hσ)).trans ?_
+  rw [hittingAfter_comp B (σ * ·)]
+  rcases hσ.lt_or_gt with hσ | hσ
+  · simpa only [preimage_const_mul_Ici_of_neg _ hσ, zero_add] using
+      (hB.hittingAfter_singleton_ae_eq_Iic (x := 0) (div_nonpos_of_nonneg_of_nonpos ha hσ.le)).symm
+  · simpa only [preimage_const_mul_Ici₀ _ hσ, zero_add] using
+      (hB.hittingAfter_singleton_ae_eq_Ici (x := 0) (div_nonneg ha hσ.le)).symm
+
 private theorem measure_hittingAfter_singleton_le_of_lt (hB : IsBrownianReal B P) {x a : ℝ}
     (hxa : x < a) (t : ℝ≥0) :
     P {ω | Function.hittingAfter (fun s ↦ x + B s ω) {a} 0 ≤ t} = 2 * P {ω | |a - x| ≤ B t ω} := by
@@ -241,6 +278,22 @@ theorem ae_hittingAfter_compl_ne_top (hB : IsBrownianReal B P) (x : ℝ) {A : Se
   let ⟨y, hy⟩ := nonempty_compl.mpr hA
   (hB.ae_hittingAfter_singleton_ne_top x y).mono fun _ hω ↦
     ne_top_of_le_ne_top hω (Function.hittingAfter_set_antitone _ 0 (singleton_subset_iff.mpr hy))
+
+/-- At a time `t ≠ 0`, the hitting time of `{a}` by `x + B` is almost surely not equal to `t`. At
+`t = 0` it is, when `x = a`. -/
+theorem ae_hittingAfter_singleton_ne_coe (hB : IsBrownianReal B P) (x a : ℝ) {t : ℝ≥0}
+    (ht : t ≠ 0) :
+    ∀ᵐ ω ∂P, Function.hittingAfter (fun s ↦ x + B s ω) {a} 0 ≠ t := by
+  have := nullSingletonClass_gaussianReal (μ := 0) ht
+  have hBt : ∀ᵐ ω ∂P, B t ω ≠ a - x :=
+    ((hB.hasLaw_eval t).ae_iff (by fun_prop)).2 (Measure.ae_ne _ _)
+  filter_upwards [hBt, hB.cont] with ω hne hc heq
+  -- At its hitting time the path is at `a`, and `B t` does not charge the point `a - x`.
+  have hmem := isClosed_singleton.hittingAfter_mem_set_of_isRightContinuous_of_ne_top
+    (X := fun s ω ↦ x + B s ω) ((continuous_const_add x).comp hc).isRightContinuous
+    (heq.trans_ne WithTop.coe_ne_top)
+  rw [heq, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe] at hmem
+  exact hne (eq_sub_of_add_eq' hmem)
 
 /-- When `x ≠ a`, the level-hitting time `(Function.hittingAfter (fun t ↦ x + B t ω) {a} 0).untopA`
 of `x + B` has the Lévy law `levyMeasure 0 ((a - x) ^ 2)`. -/

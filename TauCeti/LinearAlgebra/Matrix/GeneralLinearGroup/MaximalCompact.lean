@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Units
+public import TauCeti.Algebra.Star.Unitary.Basic
 public import TauCeti.Analysis.Matrix.Compact
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Analysis.Matrix.Polar
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InvariantMatrices
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Positive
 public import TauCeti.RepresentationTheory.Compact.UnitaryModel
 public import TauCeti.Topology.Algebra.Group.Subgroup
@@ -58,8 +60,14 @@ spectrum is the identity. In particular a compact subgroup `K` meets the positiv
 group `A N` trivially. The triangular intersection is the uniqueness condition in the Iwasawa
 decomposition `K A N`.
 
+A group with a proper homomorphism to `GL ι 𝕜` has a maximal compact subgroup containing any
+given compact subgroup. This applies in particular to closed matrix groups, including the
+groups of real and complex points used at infinite places of number fields.
+
 ## Main results
 
+* `MonoidHom.exists_le_maximal_isCompact`: containment in a maximal compact subgroup via a
+  proper homomorphism to a real or complex general linear group.
 * `Matrix.GeneralLinearGroup.mem_unitarySubgroup_of_isCompact_of_polarUnitary_mem`: an element of
   a compact subgroup that also contains its unitary polar factor is unitary.
 * `Matrix.GeneralLinearGroup.eq_unitarySubgroup_of_isCompact_of_le`: a compact subgroup containing
@@ -291,5 +299,43 @@ theorem maximal_isCompact_unitarySubgroup_subgroupOf {G : Subgroup (GL ι 𝕜)}
   exact hgmem.2
 
 end PolarStable
+
+section Proper
+
+open Topology
+open scoped MatrixGroups
+
+variable {G : Type*} [Group G] [TopologicalSpace G] (f : G →* GL ι 𝕜)
+
+/-- Every compact subgroup lies in a maximal compact subgroup if the group
+admits a proper homomorphism into a real or complex general linear group. -/
+theorem _root_.MonoidHom.exists_le_maximal_isCompact (hf : IsProperMap f)
+    {K : Subgroup G} (hK : IsCompact (K : Set G)) :
+    ∃ L : Subgroup G, K ≤ L ∧ Maximal (fun U : Subgroup G ↦ IsCompact (U : Set G)) L := by
+  let P (U : Subgroup G) := IsCompact (U : Set G) ∧ K ≤ U
+  obtain ⟨U, hU, hmin⟩ :=
+    exists_minimalFor_of_wellFoundedLT P f.invariantMatrices ⟨K, hK, le_rfl⟩
+  have hc : IsCompact ((U.map f : Subgroup (GL ι 𝕜)) : Set (GL ι 𝕜)) :=
+    Subgroup.isCompact_map hU.1 f hf.continuous
+  obtain ⟨c, hc⟩ := exists_conj_smul_le_unitarySubgroup hc
+  let L := (unitarySubgroup (GL ι 𝕜)).comap ((MulAut.conj c).toMonoidHom.comp f)
+  have hUL : U ≤ L := fun g hg ↦ hc <|
+    (Subgroup.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨f g, ⟨g, hg, rfl⟩, rfl⟩
+  have hL : IsCompact (L : Set G) := by
+    have h : IsProperMap (fun g ↦ c * f g * c⁻¹) :=
+      ((Homeomorph.mulRight c⁻¹).isProperMap.comp (Homeomorph.mulLeft c).isProperMap).comp hf
+    exact h.isCompact_preimage isCompact_unitarySubgroup
+  refine ⟨L, hU.2.trans hUL, hL, ?_⟩
+  intro V hV hLV
+  have hUV := hUL.trans hLV
+  have hsub := f.antitone_invariantMatrices hUV
+  have hinv : star c.val * c.val ∈ f.invariantMatrices U :=
+    f.mem_invariantMatrices_iff.mpr fun g hg ↦
+      (Units.conj_mem_unitarySubgroup_iff c (f g)).mp (hUL hg)
+  have hfix := hmin ⟨hV, hU.2.trans hUV⟩ hsub hinv
+  exact fun g hg ↦ (Units.conj_mem_unitarySubgroup_iff c (f g)).mpr
+    (f.mem_invariantMatrices_iff.mp hfix g hg)
+
+end Proper
 
 end Matrix.GeneralLinearGroup

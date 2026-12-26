@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Corners.CornerBall
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Equations
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Breaks
 
@@ -29,7 +30,10 @@ its coordinate there vanishes
 topological manifold with corners of dimension `ind p - ind r - 1`, whose strata are given by the
 breaks. The broken trajectories near `w` are the faces of the corner ball, which have a collar in
 it, so `∂L(p, r)` has a local collar in `L(p, r)` at each of its points
-(`IsMorseSmale.isLocallyCollared_morseBrokenTrajectorySpaceBoundary`).
+(`IsMorseSmale.isLocallyCollared_morseBrokenTrajectorySpaceBoundary`). The faces of a corner are
+straightened by the projection along its diagonal, so `∂L(p, r)` is itself a topological manifold,
+of dimension `ind p - ind r - 2`, also at the trajectories that break more than once
+(`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`).
 
 The proof takes a point `m i` on each of the `k + 1` pieces of `w` and Morse boxes at the critical
 points through which `w` runs (`TauCeti.MorseBoxChain`), and reads a trajectory by its points
@@ -57,6 +61,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   critical points, the trajectory space is a corner ball of codimension `k`.
 * `isLocallyCollared_morseBrokenTrajectorySpaceBoundary`: the boundary of a trajectory space is
   locally collared.
+* `nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`: the boundary of a trajectory space is
+  a topological manifold of one dimension less, in every index difference.
 
 ## References
 
@@ -462,6 +468,28 @@ theorem exists_homeomorph_cornerBall_morseBrokenTrajectorySpace (h : hX.IsMorseS
   rw [hχ, comp_apply, hσ]
   exact (hprop w' (hON w'.property)).2.2 q _ (by rw [he, e.apply_symm_apply])
 
+include hc hdense in
+/-- In the chart of `exists_homeomorph_cornerBall_morseBrokenTrajectorySpace` at `w`, the broken
+trajectories are the faces of the corner ball. -/
+private theorem mem_boundary_iff_exists_eq_zero {w : hX.morseBrokenTrajectorySpace c p r}
+    {O : Set (hX.morseBrokenTrajectorySpace c p r)} {F : Type*} {g : O →
+      ({q : criticalPoints 𝓘(ℝ, E) f //
+        w ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r)} → ℝ) × F}
+    (hsub : ∀ w' ∈ O, ∀ q : criticalPoints 𝓘(ℝ, E) f,
+      w' ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r) →
+        w ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r))
+    (hg : ∀ (w' : O) (q : {q : criticalPoints 𝓘(ℝ, E) f //
+        w ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r)}),
+      w'.val ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r) ↔ (g w').1 q = 0) (w' : O) :
+    w'.val ∈ hX.morseBrokenTrajectorySpaceBoundary c p r ↔ ∃ q, (g w').1 q = 0 := by
+  refine ⟨fun hw' ↦ ?_, fun ⟨q, hq⟩ ↦ ?_⟩
+  · obtain ⟨q, a, b, -, hab⟩ :=
+      hX.exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary hc hw'
+    exact ⟨⟨q, hsub w' w'.property q ⟨_, hab⟩⟩, (hg w' _).1 ⟨_, hab⟩⟩
+  · obtain ⟨ab, hab⟩ := (hg w' q).2 hq
+    exact hab ▸ hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc
+      hdense p q r ab
+
 include hf hc hdense in
 /-- **The boundary of a trajectory space is locally collared**, in every index difference: each
 broken trajectory has an open neighbourhood `U` in `∂L(p, r)` with a collar, an open embedding
@@ -475,20 +503,41 @@ theorem isLocallyCollared_morseBrokenTrajectorySpaceBoundary (h : hX.IsMorseSmal
   have := hf.finite_criticalPoints.to_subtype
   obtain ⟨m, O, δ, χ, -, hO, hwO, -, hsub, hχ⟩ :=
     h.exists_homeomorph_cornerBall_morseBrokenTrajectorySpace hf hc hdense w.val
-  -- The faces of the corner ball are the broken trajectories.
-  have hB (w' : O) : w'.val ∈ hX.morseBrokenTrajectorySpaceBoundary c p r ↔
-      ∃ q, (χ w').val.1 q = 0 := by
-    refine ⟨fun hw' ↦ ?_, fun ⟨q, hq⟩ ↦ ?_⟩
-    · obtain ⟨q, a, b, -, hab⟩ :=
-        hX.exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary hc hw'
-      exact ⟨⟨q, hsub w' w'.property q ⟨_, hab⟩⟩, (hχ w' _).1 ⟨_, hab⟩⟩
-    · obtain ⟨ab, hab⟩ := (hχ w' q).2 hq
-      exact hab ▸ hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc
-        hdense p q r ab
   have : Finite {q : criticalPoints 𝓘(ℝ, E) f //
     w.val ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r)} := inferInstance
   exact ⟨_, hO.preimage continuous_subtypeVal, hwO,
-    hO.exists_isCollar_of_homeomorph_cornerBall χ hB⟩
+    hO.exists_isCollar_of_homeomorph_cornerBall χ
+      (mem_boundary_iff_exists_eq_zero hc hdense hsub hχ)⟩
+
+include hf hc hdense in
+/-- **The boundary of a trajectory space is a manifold of dimension `ind p - ind r - 2`**, in every
+index difference. For countably many levels that avoid the critical values and are dense between
+them, the boundary `∂L(p, r)` of the compactified trajectory space, the trajectories that break, is
+a topological manifold modelled on `ℝᵈ` with `d + ind r + 2 = ind p`, also at the trajectories that
+break more than once: in a corner chart, `∂L(p, r)` consists of the faces of the corner ball, and
+projecting the corner along its diagonal straightens them. When `ind p ≤ ind r + 1` the boundary is
+empty, and every `d` serves. -/
+theorem nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary (h : hX.IsMorseSmale)
+    [Countable ι] {d : ℕ}
+    (hd : manifoldMorseIndex 𝓘(ℝ, E) f r + 1 < manifoldMorseIndex 𝓘(ℝ, E) f p →
+      d + manifoldMorseIndex 𝓘(ℝ, E) f r + 2 = manifoldMorseIndex 𝓘(ℝ, E) f p) :
+    Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin d))
+      (hX.morseBrokenTrajectorySpaceBoundary c p r)) := by
+  have := hf.finite_criticalPoints.to_subtype
+  refine nonempty_chartedSpace_of_forall_exists_mem_source fun w ↦ ?_
+  obtain ⟨m, O, δ, χ, hm, hO, hwO, -, hsub, hχ⟩ :=
+    h.exists_homeomorph_cornerBall_morseBrokenTrajectorySpace hf hc hdense w.val
+  have hB := mem_boundary_iff_exists_eq_zero hc hdense hsub hχ
+  have : Finite {q : criticalPoints 𝓘(ℝ, E) f //
+    w.val ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r)} := inferInstance
+  -- `w` breaks somewhere, so the corner has positive codimension.
+  have : Nonempty {q : criticalPoints 𝓘(ℝ, E) f //
+    w.val ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r)} :=
+    ((hB ⟨w, hwO⟩).1 w.property).nonempty
+  have hk := Nat.card_pos (α := {q : criticalPoints 𝓘(ℝ, E) f //
+    w.val ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r)})
+  exact hO.exists_openPartialHomeomorph_of_homeomorph_cornerBall χ hB
+    (by rw [finrank_euclideanSpace_fin]; omega) hwO
 
 end IsMorseSmale
 

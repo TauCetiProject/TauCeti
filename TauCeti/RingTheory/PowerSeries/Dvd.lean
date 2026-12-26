@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.PowerSeries.CoeffProd
@@ -34,7 +35,8 @@ The linear factor `X - C a` divides `X ^ n` exactly when the principal ideals of
 and `a ^ (n + 1)` coincide. In the Jacobson radical this reduces to `a ^ n = 0`.
 
 A power series is `X` times a unit exactly when its constant coefficient vanishes and its
-coefficient of `X` is a unit.
+coefficient of `X` is a unit. A power series is coprime to `X` exactly when its constant coefficient
+is a unit.
 
 This file also records basic unit facts for polynomial factors of formal power series with
 constant term `1`: any polynomial factor `Q` of such a power series has unit constant term, and over
@@ -53,10 +55,16 @@ a field it has unit leading coefficient.
   semiring, `C r` and a natural number `n` are regular in `R⟦X⟧` exactly when they are in `R`.
 * `PowerSeries.associated_X_iff`: `f` is `X` times a unit if and only if `constantCoeff f = 0`
   and `coeff 1 f` is a unit.
+* `PowerSeries.isCoprime_X_iff`: over a commutative ring, `f` is coprime to `X` if and only if
+  `constantCoeff f` is a unit.
 * `PowerSeries.isUnit_coeff_zero_of_eq_coe_mul`: a polynomial factor of a power series with
   constant term `1` has unit constant term.
 * `PowerSeries.isUnit_leadingCoeff_of_eq_coe_mul`: over a field, a polynomial factor of a power
   series with constant term `1` has unit leading coefficient.
+* `PowerSeries.dvd_of_forall_eq_mul_add_mul`: divisibility by `u` of a family of power series that
+  reproduces itself, up to multiples of `u`, after a factor with nilpotent constant
+  coefficient is removed.
+* `PowerSeries.sub_dvd_subst_sub_subst`: `a - b` divides `f (a) - f (b)`.
 -/
 
 public section
@@ -136,6 +144,16 @@ theorem associated_X_iff {f : R⟦X⟧} :
 
 end AssociatedX
 
+/-- A power series over a commutative ring is coprime to `X` exactly when its constant coefficient
+is a unit. -/
+@[simp]
+theorem isCoprime_X_iff {R : Type*} [CommRing R] {f : R⟦X⟧} :
+    IsCoprime X f ↔ IsUnit (constantCoeff f) := by
+  refine ⟨fun ⟨p, q, h⟩ ↦ .of_mul_eq_one_right (constantCoeff q) ?_,
+    fun h ↦ isCoprime_one_right.of_isCoprime_of_dvd_right <|
+      isUnit_iff_dvd_one.mp (isUnit_iff_constantCoeff.mpr h)⟩
+  simpa using congrArg constantCoeff h
+
 section PolynomialFactor
 
 /-- If a power series with constant term `1` factors as `Q * S` with `Q` a polynomial, then `Q`
@@ -204,5 +222,71 @@ theorem X_sub_C_dvd_X_pow_iff_of_mem_jacobson {a : R} (ha : a ∈ Ring.jacobson 
     exact dvd_zero _
 
 end LinearFactor
+
+section Iterate
+
+section CommSemiring
+
+variable {R σ : Type*} [CommSemiring R] {u b : R⟦X⟧} {val c : σ → R⟦X⟧} {next : σ → σ}
+
+/-- Iterating the relation `val s = u * c s + b * val (next s)` `k` times. -/
+private theorem eq_mul_sum_add_pow_mul (h : ∀ s, val s = u * c s + b * val (next s)) (k : ℕ)
+    (s : σ) :
+    val s = u * ∑ i ∈ Finset.range k, b ^ i * c (next^[i] s) + b ^ k * val (next^[k] s) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', Finset.sum_range_succ]
+    conv_lhs => rw [ih, h (next^[k] s)]
+    ring
+
+/-- The case of `dvd_of_forall_eq_mul_add_mul` in which `b` has zero constant coefficient. -/
+private theorem dvd_of_forall_eq_mul_add_mul_of_X_dvd (hb : X ∣ b)
+    (h : ∀ s, val s = u * c s + b * val (next s)) (s : σ) : u ∣ val s := by
+  -- The coefficient of `X ^ n` in the quotient is that of the partial sum `S (n + 1)`.
+  let S (k : ℕ) : R⟦X⟧ := ∑ i ∈ Finset.range k, b ^ i * c (next^[i] s)
+  have hb' {n i : ℕ} (hi : n < i) (g : R⟦X⟧) : coeff n (b ^ i * g) = 0 :=
+    X_pow_dvd_iff.1 ((pow_dvd_pow_of_dvd hb i).mul_right g) n hi
+  have hS {n k : ℕ} (hn : n < k) : coeff n (S k) = coeff n (S (n + 1)) := by
+    simp only [S]
+    rw [← Finset.sum_range_add_sum_Ico _ hn, map_add, map_sum (coeff n) _ (Finset.Ico _ _),
+      Finset.sum_eq_zero fun i hi ↦ hb' (Finset.mem_Ico.1 hi).1 _, add_zero]
+  refine ⟨mk fun n ↦ coeff n (S (n + 1)), ext fun n ↦ ?_⟩
+  rw [eq_mul_sum_add_pow_mul h (n + 1) s, map_add, hb' n.lt_succ_self, add_zero, coeff_mul,
+    coeff_mul]
+  refine Finset.sum_congr rfl fun ij hij ↦ ?_
+  have hle : ij.2 < n + 1 := by have := Finset.mem_antidiagonal.1 hij; omega
+  rw [coeff_mk, ← hS hle]
+
+/-- **Divisibility by iteration.** Let `b` have nilpotent constant coefficient. If a family of power
+series `val s` satisfies `val s = u * c s + b * val (next s)` for a self-map `next` of the index
+type, then `u` divides every `val s`: the quotient is the convergent sum
+`∑ i, b ^ i * c (next^[i] s)`. -/
+theorem dvd_of_forall_eq_mul_add_mul (hb : IsNilpotent (constantCoeff b))
+    (h : ∀ s, val s = u * c s + b * val (next s)) (s : σ) : u ∣ val s := by
+  obtain ⟨m, hm⟩ := hb
+  exact dvd_of_forall_eq_mul_add_mul_of_X_dvd (X_dvd_iff.2 (by rw [map_pow, hm]))
+    (eq_mul_sum_add_pow_mul h m) s
+
+end CommSemiring
+
+/-- Two series substituted into a power series `f` give values which differ by a multiple of
+their difference: `a - b` divides `f (a) - f (b)`. This is the power series form of
+`Polynomial.sub_dvd_eval_sub`. -/
+theorem sub_dvd_subst_sub_subst {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    {a b : S⟦X⟧} (ha : HasSubst a) (hb : HasSubst b) (f : R⟦X⟧) :
+    a - b ∣ f.subst a - f.subst b := by
+  refine dvd_of_forall_eq_mul_add_mul hb
+    (val := fun f : R⟦X⟧ ↦ f.subst a - f.subst b)
+    (next := fun f ↦ mk fun n ↦ coeff (n + 1) f)
+    (c := fun f ↦ (mk fun n ↦ coeff (n + 1) f).subst a) (fun f ↦ ?_) f
+  have h := eq_X_mul_shift_add_const f
+  have hfa := congrArg (substAlgHom ha) h
+  have hfb := congrArg (substAlgHom hb) h
+  simp only [map_add, map_mul, substAlgHom_X, ← algebraMap_eq, AlgHom.commutes] at hfa hfb
+  simp only [coe_substAlgHom] at hfa hfb
+  linear_combination hfa - hfb
+
+end Iterate
 
 end PowerSeries

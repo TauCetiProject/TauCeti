@@ -40,6 +40,8 @@ on `ℤ → E` is determined by the masses of the events above.
 * `TauCeti.IsStationaryMarkovChain.isProbabilityMeasure`,
   `TauCeti.IsStationaryMarkovChain.measurePreserving_shift`: a stationary Markov chain is a
   shift-invariant probability measure.
+* `TauCeti.measure_cylinder_Icc_of_forall_setOf_add_eq`: cylinder mass on an interval `Icc c d`
+  for a measure with Markov window masses.
 * `TauCeti.exists_isProbabilityMeasure_forall_setOf_add_eq`: every stationary probability vector
   of a stochastic matrix is the vector of a stationary Markov chain.
 * `TauCeti.existsUnique_isStationaryMarkovChain_of_isIrreducible`: an irreducible stochastic
@@ -60,7 +62,41 @@ open scoped ENNReal NNReal Matrix
 
 namespace TauCeti
 
-variable {E : Type*} [Fintype E] [MeasurableSpace E]
+variable {E : Type*} [MeasurableSpace E]
+
+/-- On an interval `Icc c d`, the cylinder probability under a measure with Markov window masses
+given by `α` and `P` is `α (y c) ∏_{i ∈ Ico c d} P (y i) (y (i + 1))`. -/
+theorem measure_cylinder_Icc_of_forall_setOf_add_eq {P : Matrix E E ℝ} {α : E → ℝ}
+    {ν : Measure (ℤ → E)}
+    (hν : ∀ (i : ℤ) (n : ℕ) (x : Fin (n + 1) → E),
+      ν {ω | ∀ k : Fin (n + 1), ω (i + k) = x k} =
+        ENNReal.ofReal (α (x 0) * ∏ k : Fin n, P (x k.castSucc) (x k.succ)))
+    {c d : ℤ} (hcd : c ≤ d) (y : ℤ → E) :
+    ν (SymbolicDynamics.FullShift.cylinder (Finset.Icc c d) y) =
+      ENNReal.ofReal (α (y c) * ∏ i ∈ Finset.Ico c d, P (y i) (y (i + 1))) := by
+  let n : ℕ := (d - c).toNat
+  have hcyl : SymbolicDynamics.FullShift.cylinder (Finset.Icc c d) y =
+      {ω | ∀ k : Fin (n + 1), ω (c + k) = y (c + k)} := by
+    ext ω
+    simp only [SymbolicDynamics.FullShift.mem_cylinder, Finset.mem_Icc, Set.mem_ofPred_eq]
+    refine ⟨fun h k ↦ h (c + k) ⟨by omega, by omega⟩, fun h j hj ↦ ?_⟩
+    have hjc : c + ((j - c).toNat : ℤ) = j := by omega
+    simpa only [Fin.val_mk, hjc] using h ⟨(j - c).toNat, by omega⟩
+  rw [hcyl, hν c n (fun k ↦ y (c + k))]
+  congr 2
+  · simp
+  · refine Finset.prod_nbij (fun k : Fin n ↦ c + (k : ℤ)) (fun k _ ↦ ?_) (fun k₁ _ k₂ _ h ↦ ?_)
+      (fun j hj ↦ ?_) (fun k _ ↦ ?_)
+    · rw [Finset.mem_Ico]; omega
+    · dsimp only at h
+      exact Fin.ext (by omega)
+    · rw [Finset.mem_coe, Finset.mem_Ico] at hj
+      refine ⟨⟨(j - c).toNat, by omega⟩, Finset.mem_coe.2 (Finset.mem_univ _), ?_⟩
+      dsimp only
+      omega
+    · simp only [Fin.val_castSucc, Fin.val_succ, Nat.cast_add, Nat.cast_one, add_assoc]
+
+variable [Fintype E]
 
 /-- A measure `μ` on `ℤ → E` is a **stationary Markov chain** with transition matrix `P` if there
 is a stationary probability vector `α` of `P` such that every event prescribing the states

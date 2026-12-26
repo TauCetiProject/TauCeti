@@ -11,7 +11,6 @@ public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.SetTheory.Cardinal.NatCard
-import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 import TauCeti.Combinatorics.Enumerative.WeightedWords
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
 import TauCeti.Combinatorics.Tree.Plane.ForgetOrder
@@ -68,6 +67,12 @@ noncomputable def weight {α : Type*} (w : ℕ → ℝ≥0∞) (t : PlaneTree α
 /-- The product weight is the product of the mapped depth-first degree word. -/
 theorem weight_def {α : Type*} (w : ℕ → ℝ≥0∞) (t : PlaneTree α) :
     t.weight w = (t.degrees.map w).prod := (rfl)
+
+/-- The product weight is the product of the weights of the degrees over the vertices. -/
+theorem weight_eq_prod_degreeAt {α : Type*} (w : ℕ → ℝ≥0∞) (t : PlaneTree α) :
+    t.weight w = ∏ u : TreeVertex t, w (t.degreeAt u.val) := by
+  rw [weight_def, degrees_eq_map_degreeAt, List.map_map, ← List.prod_toFinset _ t.nodup_vertices]
+  exact Finset.prod_subtype _ (fun _ ↦ List.mem_toFinset) _
 
 private theorem prod_map_forest_degrees {α : Type*} (w : ℕ → ℝ≥0∞)
     (ts : PlaneForest α) :
@@ -167,9 +172,6 @@ trees of size `n`, namely `catalan (n - 1)`. The hypothesis excludes `n = 0`, wh
 vanishes but `catalan (0 - 1) = 1`. -/
 theorem partitionFunction_one {n : ℕ} (hn : 1 ≤ n) :
     partitionFunction (fun _ ↦ 1) n = catalan (n - 1) := by
-  let _ : Finite {t : PlaneTree Unit // t.size = n} := Nat.finite_of_card_ne_zero (by
-    rw [card_planeTree_size hn]
-    exact (Nat.catalan_pos _).ne')
   rw [partitionFunction_def]
   calc
     (∑' t : {t : PlaneTree Unit // t.size = n}, t.val.weight (fun _ ↦ 1)) =
@@ -238,16 +240,12 @@ theorem mul_partitionFunction_eq_tsum_prod (w : ℕ → ℝ≥0∞) (n : ℕ) :
     (n : ℝ≥0∞) * partitionFunction w n =
       ∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, ∏ i, w (x.val i) := by
   -- A tree is a forest of one tree.
-  let g (t : {t : PlaneTree Unit // t.size = n}) :
-      {f : PlaneForest Unit // f.length = 1 ∧ f.size = n} := ⟨[t.val], by simp [t.property]⟩
-  have hg : Function.Bijective g := by
-    refine ⟨fun s t h ↦ Subtype.ext (by simpa [g] using h), ?_⟩
-    rintro ⟨f, hf, hn⟩
-    obtain ⟨t, rfl⟩ := List.length_eq_one_iff.1 hf
-    exact ⟨⟨t, by simpa using hn⟩, rfl⟩
+  let e : {t : PlaneTree Unit // t.size = n} ≃
+      {f : PlaneForest Unit // f.length = 1 ∧ f.size = n} :=
+    (PlaneForest.bijOn_singleton n).equiv _
+  have he (t) : (e t).val = [t.val] := rfl
   have h := PlaneForest.mul_tsum_prod_degrees_eq_mul_tsum_prod w 1 n
-  rw [Nat.cast_one, one_mul, ← (Equiv.ofBijective g hg).tsum_eq] at h
-  simpa only [Equiv.ofBijective_apply, g, PlaneForest.degrees_singleton, partitionFunction_def,
-    weight_def] using h
+  rw [Nat.cast_one, one_mul, ← e.tsum_eq] at h
+  simpa only [he, PlaneForest.degrees_singleton, partitionFunction_def, weight_def] using h
 
 end TauCeti.PlaneTree
