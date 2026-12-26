@@ -78,15 +78,16 @@ theorem exists_map_genericTuple_eq {R : CommAlgCat.{a} k} {s : ι → Q}
     ∃ f : .of k (Shrink.{a} (⨂[k] _ : ι, H)) ⟶ R,
       (points (pointsFunctor (H := H)) φ hφ).map f ∘ genericTuple φ hφ s = x := by
   have := Fintype.ofFinite ι
-  refine ⟨CommAlgCat.ofHom ((tupleEval fun i ↦ (x i).left).comp
-    (Shrink.algEquiv k _).toAlgHom), funext fun i ↦ SemidirectProduct.ext ?_ ?_⟩
-  swap
-  · exact (points_map_right (pointsFunctor (H := H)) φ hφ
-      (CommAlgCat.ofHom ((tupleEval fun i ↦ (x i).left).comp (Shrink.algEquiv k _).toAlgHom))
-      (genericTuple φ hφ s i)).trans ((genericTuple_right s i).trans (hx i).symm)
+  let f : .of k (Shrink.{a} (⨂[k] _ : ι, H)) ⟶ R :=
+    CommAlgCat.ofHom ((tupleEval fun i ↦ (x i).left).comp (Shrink.algEquiv k _).toAlgHom)
+  have hr (i : ι) :
+      ((points (pointsFunctor (H := H)) φ hφ).map f (genericTuple φ hφ s i)).right = (x i).right :=
+    (points_map_right _ _ _ f _).trans ((genericTuple_right s i).trans (hx i).symm)
+  refine ⟨f, funext fun i ↦ SemidirectProduct.ext ?_ (hr i)⟩
   refine (points_map_left _ _ _ _ _).trans <|
     (HopfAlgebra.pointsFunctor_map_eq_mapValue _ _).trans <|
       (AlgHom.mapValue_mapValue _ _ _).trans ?_
+  dsimp only [f]
   rw [CommAlgCat.hom_ofHom, AlgHom.comp_assoc, AlgEquiv.comp_symm, AlgHom.comp_id]
   exact mapValue_tupleEval_univTuple _ i
 
