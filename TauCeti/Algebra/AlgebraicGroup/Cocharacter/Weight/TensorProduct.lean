@@ -19,7 +19,8 @@ be right `H`-comodules. Weights add on tensor products, so the decreasing weight
 
 Here the image of `P ⊗ Q` in `V ⊗ W`, for submodules `P` of `V` and `Q` of `W`, is written
 `Submodule.map₂ (TensorProduct.mk R V W) P Q`, so no flatness is needed. The weight spaces satisfy
-the same formula (`BialgHom.cocharacterWeightSpace_tensor_eq_iSup`).
+the same formula (`BialgHom.cocharacterWeightSpace_tensor_eq_iSup`). In particular upper bounds for
+the weights add up (`BialgHom.weightFiltration_tensor_eq_bot`).
 
 For `v ∈ Fⁱ V` and `w ∈ Fʲ W`, the component of `v ⊗ w` of weight `i + j` is the tensor product of
 the component of `v` of weight `i` and the component of `w` of weight `j`
@@ -98,6 +99,17 @@ theorem weightFiltration_tensor_eq_iSup (a : ℤ) :
       (l.cocharacterWeightSpace_le_weightFiltration W (sub_le_sub_right hn i))
   · refine iSup_le fun i ↦ Submodule.map₂_le.mpr fun v hv w hw ↦ ?_
     simpa only [TensorProduct.mk_apply, add_sub_cancel] using l.tmul_mem_weightFiltration hv hw
+
+/-- If every weight of `V` is at most `a` and every weight of `W` is less than `b`, then every
+weight of `V ⊗ W` is less than `a + b`. -/
+theorem weightFiltration_tensor_eq_bot {a b : ℤ} (hV : l.weightFiltration V (a + 1) = ⊥)
+    (hW : l.weightFiltration W b = ⊥) : l.weightFiltration (V ⊗[R] W) (a + b) = ⊥ := by
+  rw [weightFiltration_tensor_eq_iSup, iSup_eq_bot]
+  intro i
+  rcases le_or_gt (a + 1) i with hi | hi
+  · rw [eq_bot_iff.mpr ((l.weightFiltration_antitone V hi).trans hV.le), Submodule.map₂_bot_left]
+  · rw [eq_bot_iff.mpr ((l.weightFiltration_antitone W (by omega)).trans hW.le),
+      Submodule.map₂_bot_right]
 
 /-- For `v` in the step `i` and `w` in the step `j`, the weight-`i + j` component of `v ⊗ w` is the
 tensor product of the weight-`i` component of `v` and the weight-`j` component of `w`. -/

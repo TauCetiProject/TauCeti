@@ -17,12 +17,15 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 Let `k` be a field. Each cocharacter of `GL_n` over `k` is conjugate, by a rational point, to a
 weight cocharacter `t ↦ diag(t ^ w 0, …, t ^ w (n - 1))`. Over every commutative ring, this file
 also gives the matrix description of the dynamic parabolic and Levi subgroups of a conjugate of a
-weight cocharacter. So over a field it describes these subgroups for each cocharacter.
+weight cocharacter, so over a field it describes these subgroups for each cocharacter, and it shows
+that conjugation by permutation matrices permutes the weights.
 
 ## Main results
 
 * `BialgHom.exists_eq_conjCocharacter_weightCocharacter`: each cocharacter of `GL_n` over a field is
   conjugate to a weight cocharacter.
+* `TauCeti.GeneralLinear.conjCocharacter_weightCocharacter_permutationGL`: conjugation by a
+  permutation matrix permutes the weights.
 * `TauCeti.GeneralLinear.Dynamic.mem_parabolic_conjCocharacter_weightCocharacter_iff` and
   `TauCeti.GeneralLinear.Dynamic.mem_levi_conjCocharacter_weightCocharacter_iff`: the matrices in
   `P(gλg⁻¹)` and in `Z(gλg⁻¹)` for a weight cocharacter `λ`.
@@ -74,6 +77,21 @@ theorem _root_.BialgHom.exists_eq_conjCocharacter_weightCocharacter
   exact h
 
 end Field
+
+/-- **Permutation matrices permute the weights of a weight cocharacter.** The conjugate of
+`t ↦ diag(t ^ w i)` by the permutation matrix of `σ` is `t ↦ diag(t ^ w (σ⁻¹ i))`. -/
+theorem conjCocharacter_weightCocharacter_permutationGL {R : Type u} [CommRing R] {n : ℕ}
+    (w : Fin n → ℤ) (σ : Equiv.Perm (Fin n)) :
+    (weightCocharacter (R := R) w).conjCocharacter
+      ((pointsMulEquiv (R := R) (A := R) n).symm (permutationGL σ)) =
+        weightCocharacter (w ∘ ⇑σ⁻¹) := by
+  apply genericPoint_injective
+  apply (pointsMulEquiv (R := R) (A := LaurentPolynomial R) n).injective
+  rw [genericPoint_conjCocharacter]
+  simp only [map_mul, map_inv, pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply,
+    genericPoint_eq_pointsHom, pointsMulEquiv_pointsHom_weightCocharacter]
+  rw [map_permutationGL, permutationGL_mul_diagGL_mul_inv]
+  exact congrArg _ (funext fun i ↦ by simp only [weightDiagonalUnits_apply, Function.comp_apply])
 
 namespace Dynamic
 

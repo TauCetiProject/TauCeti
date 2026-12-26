@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import Mathlib.RingTheory.Bialgebra.Hom
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
-public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Adjunction
 public import TauCeti.Algebra.Coalgebra.Comodule.Inverse
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
@@ -64,6 +64,8 @@ monoid of matrices. For Hopf algebras the antipode turns these functions into th
 * `TauCeti.Comodule.inducedGroupLikeHom` and `TauCeti.Comodule.inducedGroupLikeInv`: the mutually
   inverse comodule morphisms between the comodule induced from `χ` and
   `GroupLike.leftWeightSubcomodule`, given by `r ⊗ c ↦ r • c` and `c ↦ 1 ⊗ c`.
+* `TauCeti.Comodule.inducedFunctorObjGroupLikeIso`: these morphisms as an isomorphism in the
+  category of comodules.
 * `TauCeti.Comodule.counit_inducedGroupLikeHom`: evaluation at the identity is the counit.
 * `GroupLike.mul_mem_leftWeightSubcomodule` and `GroupLike.pow_mem_leftWeightSubcomodule`: weights
   add under multiplication of functions.
@@ -369,5 +371,36 @@ theorem counit_inducedGroupLikeHom
   induction s using TensorProduct.inductionOn with
   | tmul r c => simp [mul_comm]
   | add x y hx hy => simp only [map_add, hx, hy]
+
+section
+
+variable {R : Type u} [CommRing R] {C : Type max u v} [AddCommMonoid C] [Module R C]
+  [Coalgebra R C] [Module.Flat R C] {D : Type w} [AddCommMonoid D] [Module R D] [Coalgebra R D]
+  (f : C →ₗc[R] D) (χ : GroupLike R D)
+
+/-- **Induction of a character, as an isomorphism of comodules.** The induction functor sends the
+base ring, on which `D` coacts through the group-like element `χ`, to the comodule of functions of
+left weight `χ`. -/
+noncomputable def inducedFunctorObjGroupLikeIso :
+    letI := groupLike (R := R) (C := D) (M := R) χ
+    (ComoduleCat.inducedFunctor f).obj (.of R D R) ≅ .of R C (χ.leftWeightSubcomodule f) :=
+  letI := groupLike (R := R) (C := D) (M := R) χ
+  { hom := inducedGroupLikeHom f χ
+    inv := inducedGroupLikeInv f χ
+    hom_inv_id := Hom.comp_inverse (inducedGroupLikeInv f χ) (inducedGroupLikeInv_bijective f χ)
+    inv_hom_id :=
+      Hom.inverse_comp_self (inducedGroupLikeInv f χ) (inducedGroupLikeInv_bijective f χ) }
+
+/-- The isomorphism `inducedFunctorObjGroupLikeIso` is the morphism `inducedGroupLikeHom`. -/
+@[simp]
+theorem inducedFunctorObjGroupLikeIso_hom :
+    (inducedFunctorObjGroupLikeIso.{u, v, w} f χ).hom = inducedGroupLikeHom f χ := (rfl)
+
+/-- The inverse of `inducedFunctorObjGroupLikeIso` is the morphism `inducedGroupLikeInv`. -/
+@[simp]
+theorem inducedFunctorObjGroupLikeIso_inv :
+    (inducedFunctorObjGroupLikeIso.{u, v, w} f χ).inv = inducedGroupLikeInv f χ := (rfl)
+
+end
 
 end TauCeti.Comodule

@@ -13,7 +13,9 @@ import Mathlib.CategoryTheory.Abelian.Exact
 # Left tensoring of comodules
 
 For comodules over a flat bialgebra, left tensoring by a comodule with flat underlying module
-is exact. Over a field with a commutative Hopf algebra, it also preserves injective comodules.
+is exact. Over a commutative bialgebra, the tensor products `M ⊗ N` and `N ⊗ M` are isomorphic
+(`TauCeti.ComoduleCat.tensorLeftFunctorObjComm`). Over a field with a commutative Hopf algebra, left
+tensoring also preserves injective comodules.
 -/
 
 public section
@@ -58,6 +60,37 @@ theorem tensorLeftFunctor_map (M : ComoduleCat.{u, v, w} R C)
     (tensorLeftFunctor M).map g = Comodule.Hom.tensorMap (𝟙 M) g := (rfl)
 
 end Semiring
+
+section CommSemiring
+
+variable {R : Type u} [CommSemiring R] {C : Type v} [CommSemiring C] [Bialgebra R C]
+
+attribute [local instance] Comodule.tensor
+
+/-- Over a commutative bialgebra, the swap `m ⊗ n ↦ n ⊗ m` is an isomorphism of comodules
+`M ⊗ N ≅ N ⊗ M`. -/
+noncomputable def tensorLeftFunctorObjComm (M N : ComoduleCat.{u, v, w} R C) :
+    (tensorLeftFunctor M).obj N ≅ (tensorLeftFunctor N).obj M :=
+  isoOfLinearEquiv R C (M := .of R C (M ⊗[R] N)) (N := .of R C (N ⊗[R] M))
+    (TensorProduct.comm R M N) <| TensorProduct.ext' fun m n ↦ by
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul,
+        Comodule.tensor_coact, Comodule.tensorCoact_tmul]
+      exact Comodule.tensorCombine_comm _ _
+
+/-- The isomorphism `M ⊗ N ≅ N ⊗ M` sends `m ⊗ n` to `n ⊗ m`. -/
+theorem tensorLeftFunctorObjComm_hom_apply (M N : ComoduleCat.{u, v, w} R C) (m : M) (n : N) :
+    (tensorLeftFunctorObjComm M N).hom (m ⊗ₜ[R] n) = n ⊗ₜ[R] m := by
+  rw [tensorLeftFunctorObjComm]
+  exact TensorProduct.comm_tmul R M N m n
+
+/-- The inverse of the swap `M ⊗ N ≅ N ⊗ M` is the swap `N ⊗ M ≅ M ⊗ N`. -/
+@[simp]
+theorem tensorLeftFunctorObjComm_symm (M N : ComoduleCat.{u, v, w} R C) :
+    (tensorLeftFunctorObjComm M N).symm = tensorLeftFunctorObjComm N M := by
+  rw [tensorLeftFunctorObjComm, tensorLeftFunctorObjComm]
+  rfl
+
+end CommSemiring
 
 variable {R : Type u} [CommRing R] {C : Type v} [Semiring C] [Bialgebra R C]
 
