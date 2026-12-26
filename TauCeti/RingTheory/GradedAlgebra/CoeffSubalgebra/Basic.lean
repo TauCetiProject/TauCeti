@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Inductions
+public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Span
 import TauCeti.Algebra.Polynomial.AlgHom
@@ -45,6 +46,8 @@ projective models of a curve are built as `Proj`.
 * `TauCeti.coeffSubalgebra.evalOne M`: evaluation at `X = 1`, `∑ bₙ Xⁿ ↦ ∑ bₙ`.
 * `TauCeti.coeffSubalgebra.map`, `TauCeti.coeffSubalgebra.mapPolynomialAlgHom`: functoriality in
   filtered `R`-algebra homomorphisms, over `R` and (when `X` belongs to both algebras) over `R[X]`.
+* `TauCeti.coeffSubalgebra.gradedMap`: `TauCeti.coeffSubalgebra.map` as a homomorphism of graded
+  algebras.
 
 ## Main results
 
@@ -597,6 +600,29 @@ variable {M} {N}
 theorem coe_map (φ : B →ₐ[R] C) (hφ : ∀ n, ∀ b ∈ M n, φ b ∈ N n) (g : coeffSubalgebra M) :
     (map M N φ hφ g : C[X]) = (g : B[X]).map φ := by
   simp [map]
+
+/-- The map induced by `φ : B →ₐ[R] C` preserves degrees. -/
+theorem map_mem_grade (φ : B →ₐ[R] C) (hφ : ∀ n, ∀ b ∈ M n, φ b ∈ N n) {n : ℕ}
+    {g : coeffSubalgebra M} (hg : g ∈ grade M n) : map M N φ hφ g ∈ grade N n := by
+  obtain ⟨b, hb, hbg⟩ := mem_grade_iff.mp hg
+  exact mem_grade_iff.mpr ⟨φ b, hφ n b hb, by simp [← hbg]⟩
+
+variable (M N) in
+/-- The map induced by `φ : B →ₐ[R] C` as a homomorphism of graded `R`-algebras. -/
+noncomputable def gradedMap (φ : B →ₐ[R] C) (hφ : ∀ n, ∀ b ∈ M n, φ b ∈ N n) :
+    grade M →ₐᵍ[R] grade N where
+  toAlgHom := map M N φ hφ
+  map_mem := map_mem_grade φ hφ
+
+@[simp]
+theorem toAlgHom_gradedMap (φ : B →ₐ[R] C) (hφ : ∀ n, ∀ b ∈ M n, φ b ∈ N n) :
+    (gradedMap M N φ hφ).toAlgHom = map M N φ hφ :=
+  (rfl)
+
+@[simp]
+theorem coe_gradedMap (φ : B →ₐ[R] C) (hφ : ∀ n, ∀ b ∈ M n, φ b ∈ N n) :
+    ⇑(gradedMap M N φ hφ) = map M N φ hφ :=
+  (rfl)
 
 theorem map_injective {φ : B →ₐ[R] C} (hφ : ∀ n, ∀ b ∈ M n, φ b ∈ N n)
     (hinj : Function.Injective φ) : Function.Injective (map M N φ hφ) := by

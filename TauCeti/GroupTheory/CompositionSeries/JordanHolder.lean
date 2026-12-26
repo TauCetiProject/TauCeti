@@ -56,6 +56,8 @@ series of `G`; hence the composition factors of `G` are those of `N` together wi
 * `TauCeti.compositionLength_quotient_add`: `ℓ(G ⧸ N) + ℓ(N) = ℓ(G)`.
 * `TauCeti.compositionFactors_quotient_subgroupOf_add`: the same additivity for a subgroup `A`
   normal in a larger subgroup `B`.
+* `TauCeti.compositionFactors_quotient_le_of_le`: the composition factors of `G ⧸ M` occur among
+  those of `G ⧸ N` for `N ≤ M`.
 * `TauCeti.compositionFactors_congr`, `TauCeti.compositionLength_congr`: composition factors and
   composition length are isomorphism invariants.
 * `TauCeti.compositionLength_eq_zero_iff`, `TauCeti.compositionLength_eq_one_iff`: a finite group
@@ -420,6 +422,15 @@ theorem compositionFactors_quotient_subgroupOf_add {A B : Subgroup G} (h : A ≤
     [(A.subgroupOf B).Normal] :
     compositionFactors (B ⧸ A.subgroupOf B) + compositionFactors A = compositionFactors B := by
   rw [← compositionFactors_congr (Subgroup.subgroupOfEquivOfLe h), compositionFactors_quotient_add]
+
+/-- The composition factors of a quotient `G ⧸ M` of a finite group occur among those of every
+larger quotient `G ⧸ N` with `N ≤ M`: by the third isomorphism theorem, `G ⧸ M` is the quotient of
+`G ⧸ N` by `M ⧸ N`. -/
+theorem compositionFactors_quotient_le_of_le {N M : Subgroup G} [N.Normal] [M.Normal]
+    (h : N ≤ M) : compositionFactors (G ⧸ M) ≤ compositionFactors (G ⧸ N) := by
+  rw [← compositionFactors_quotient_add (M.map (QuotientGroup.mk' N)),
+    compositionFactors_congr (QuotientGroup.quotientQuotientEquivQuotient N M h)]
+  exact Multiset.le_add_right _ _
 
 /-- A finite group has composition length `0` exactly when it is trivial. -/
 theorem compositionLength_eq_zero_iff : compositionLength G = 0 ↔ Subsingleton G := by

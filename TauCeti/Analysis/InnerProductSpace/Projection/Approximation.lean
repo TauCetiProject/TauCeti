@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 public import Mathlib.Analysis.InnerProductSpace.Subspace
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Analysis.Normed.Module.FiniteDimension.Separable
 
 /-!
@@ -44,6 +45,8 @@ to the Wiener chaoses.
 * `OrthogonalFamily.sum_norm_sq_starProjection_le` and
   `OrthogonalFamily.summable_norm_sq_starProjection`: Bessel's inequality for the projections of
   any vector onto an orthogonal family of subspaces.
+* `Orthonormal.hasSum_inner_smul_of_mem_topologicalClosure`: every vector in the closed span of an
+  orthonormal family `v` is the sum of `⟪v i, x⟫ • v i`.
 * `TauCeti.tendsto_starProjection_span_finset_atTop`: the projections onto the spans of finite
   sets of vectors, directed by inclusion, converge strongly to the identity.
 
@@ -181,6 +184,16 @@ theorem _root_.OrthogonalFamily.summable_norm_sq_starProjection {V : ι → Subm
     (hV : OrthogonalFamily 𝕜 (fun i ↦ V i) fun i ↦ (V i).subtypeₗᵢ) (x : E) :
     Summable fun i ↦ ‖(V i).starProjection x‖ ^ 2 :=
   summable_of_sum_le (fun _ ↦ sq_nonneg _) (hV.sum_norm_sq_starProjection_le x)
+
+/-- **Orthonormal expansion on the closed span.** Every vector `x` in the closure of the span of an
+orthonormal family `v` is the unconditional sum `∑ i, ⟪v i, x⟫ • v i`. No completeness of `E` is
+needed. -/
+theorem _root_.Orthonormal.hasSum_inner_smul_of_mem_topologicalClosure {v : ι → E}
+    (hv : Orthonormal 𝕜 v) {x : E} (hx : x ∈ (span 𝕜 (Set.range v)).topologicalClosure) :
+    HasSum (fun i ↦ ⟪v i, x⟫_𝕜 • v i) x := by
+  have hV := TauCeti.orthogonalFamily_span_singleton_iff.2 hv.2
+  rw [span_range_eq_iSup] at hx
+  simpa only [starProjection_unit_singleton 𝕜 (hv.1 _)] using hV.hasSum_starProjection hx
 
 end Submodule
 

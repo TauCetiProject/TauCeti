@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.MinimalResolution
 public import TauCeti.Algebra.Category.GradedModuleCat.Concentrated
-public import TauCeti.Algebra.Category.GradedModuleCat.DegreeQuotient
+public import TauCeti.Algebra.Category.GradedModuleCat.Degree.Quotient
 public import TauCeti.Algebra.Module.GradedModule.Linearity
 public import TauCeti.Algebra.Category.GradedModuleCat.FiniteLength
 public import TauCeti.Algebra.Category.GradedModuleCat.Shift
@@ -75,9 +75,6 @@ private lemma IsMinimal.piece_le_positive_smul_top_of_subsingleton_ext_simple_au
         ((r.termObj n).degreeQuotient_piece_eq_bot hq)
     have hHom := (hr.subsingleton_ext_iff
       (N.positive_smul_top_eq_bot_of_concentrated p hN) n).mp (hExt N hNfinite hsN hN)
-    have : Epi ((r.termObj n).degreeQuotientπ p) :=
-      (GradedModuleCat.epi_iff_surjective _).mpr
-        ((r.termObj n).degreeQuotientπ_surjective p)
     exact Simple.not_isZero N (IsZero.of_epi_eq_zero
       ((r.termObj n).degreeQuotientπ p ≫ f) (hHom.elim _ 0))
   exact (r.termObj n).piece_le_positive_smul_top_of_subsingleton_hom hneg p
@@ -94,7 +91,7 @@ theorem IsMinimal.piece_le_positive_smul_top_of_subsingleton_ext_simple (hr : r.
     (r.grading n).piece p ≤ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k (r.X n)) := by
   have : Module.Finite k ((r.termObj n).degreeQuotient p) := Module.Finite.of_surjective
     (((r.termObj n).degreeQuotientπ p).hom.restrictScalars k)
-    ((r.termObj n).degreeQuotientπ_surjective p)
+    ((r.termObj n).degreeSpanQuotientπ_surjective _)
   exact hr.piece_le_positive_smul_top_of_subsingleton_ext_simple_aux hneg n p hExt
 
 /-- Over a graded algebra with finite-dimensional degree-zero part `𝒜 0`, simple targets detect
@@ -108,7 +105,7 @@ theorem IsMinimal.piece_le_positive_smul_top_of_subsingleton_ext_simple_of_modul
     (r.grading n).piece p ≤ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k (r.X n)) := by
   let Q := (r.termObj n).degreeQuotient p
   have : Module.Finite A Q := Module.Finite.of_surjective
-    ((r.termObj n).degreeQuotientπ p).hom ((r.termObj n).degreeQuotientπ_surjective p)
+    ((r.termObj n).degreeQuotientπ p).hom ((r.termObj n).degreeSpanQuotientπ_surjective _)
   have : Module.Finite k Q :=
     GradedModuleCat.finite_of_concentrated fun _ hq ↦ (r.termObj n).degreeQuotient_piece_eq_bot hq
   exact hr.piece_le_positive_smul_top_of_subsingleton_ext_simple_aux hneg n p hExt

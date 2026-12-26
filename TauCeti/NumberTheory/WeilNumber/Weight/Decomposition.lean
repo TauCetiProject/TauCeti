@@ -358,12 +358,9 @@ the weight-`n` part of `F` into the weight-`n` part of `G`. -/
 theorem _root_.LinearMap.map_weightPart_le (u : V →ₗ[K] W) {F : End K V} {G : End K W}
     (hu : G ∘ₗ u = u ∘ₗ F) : (weightPart q n F).map u ≤ weightPart q n G := by
   obtain ⟨B, hB, -⟩ := exists_charpoly_eq_weightFactor_mul (q := q) (n := n) (F := G)
-  rw [Submodule.map_le_iff_le_comap]
-  intro x hx
-  refine Module.End.ker_aeval_le_ker_aeval_of_isCoprime (hB ▸ LinearMap.aeval_self_charpoly G)
-    (isCoprime_weightFactor_of_eq_mul G.charpoly_monic.ne_zero hB F.charpoly) ?_
-  rw [LinearMap.mem_ker, ← LinearMap.comp_apply, Module.End.aeval_comp_of_comp_eq hu,
-    LinearMap.comp_apply, (mem_weightPart.1 hx), map_zero]
+  exact Module.End.map_ker_aeval_le_ker_aeval_of_isCoprime hu
+    (hB ▸ LinearMap.aeval_self_charpoly G)
+    (isCoprime_weightFactor_of_eq_mul G.charpoly_monic.ne_zero hB F.charpoly)
 
 /-- **Exactness of the weight decomposition.** A surjective linear map intertwining `F` and `G`
 carries the weight-`n` part of `F` onto the weight-`n` part of `G`. -/
@@ -384,6 +381,18 @@ theorem _root_.LinearMap.map_weightPart_of_surjective (u : V →ₗ[K] W) {F : E
     ← Module.End.range_aeval_mul_eq_ker_aeval hst (hB ▸ F.aeval_self_charpoly),
     ← LinearMap.range_comp, ← Module.End.aeval_comp_of_comp_eq hu,
     LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 hsurj)]
+
+/-- An endomorphism `G` is pure of weight `n` if the images of linear maps `uᵢ : Vᵢ → W`,
+intertwining endomorphisms `Fᵢ` pure of weight `n` with `G`, span `W`. The family may be infinite,
+and the sum of the images need not be direct. -/
+theorem isPure_of_iSup_range_eq_top {ι : Type*} {V : ι → Type*} [∀ i, AddCommGroup (V i)]
+    [∀ i, Module K (V i)] [∀ i, FiniteDimensional K (V i)] {F : ∀ i, End K (V i)}
+    (hF : ∀ i, IsPure q n (F i)) (u : ∀ i, V i →ₗ[K] W) (hu : ∀ i, G ∘ₗ u i = u i ∘ₗ F i)
+    (htop : ⨆ i, LinearMap.range (u i) = ⊤) : IsPure q n G := by
+  rw [← weightPart_eq_top_iff, eq_top_iff, ← htop]
+  refine iSup_le fun i ↦ ?_
+  rw [LinearMap.range_eq_map, ← weightPart_eq_top_iff.2 (hF i)]
+  exact (u i).map_weightPart_le (hu i)
 
 /-- There is no nonzero linear map intertwining an endomorphism pure of weight `n` with one pure
 of a different weight `m`. -/
@@ -418,6 +427,15 @@ theorem le_weightPart_of_isPure {U : Submodule K V} (hU : U ≤ U.comap F)
   have := U.subtype.map_weightPart_le (q := q) (n := n) (F := F.restrict hU) (G := F)
     (by ext; simp)
   rwa [weightPart_eq_top_iff.2 h, Submodule.map_top, Submodule.range_subtype] at this
+
+/-- An eigenvector of `F` whose eigenvalue is a Weil `q`-number of weight `n` lies in the weight-`n`
+part of `F`. -/
+theorem mem_weightPart_of_apply_eq_smul {α : K} (hα : IsWeilNumber q n α) {x : V}
+    (hx : F x = α • x) : x ∈ weightPart q n F := by
+  have h := (LinearMap.toSpanSingleton K V x).map_weightPart_le (q := q) (n := n)
+    (F := α • (1 : End K K)) (G := F) (by ext; simp [hx])
+  rw [weightPart_eq_top_iff.2 (isPure_smul_one hα)] at h
+  exact h ⟨1, Submodule.mem_top, by simp⟩
 
 /-- Let `U` be an `F`-stable subspace on which `F` is pure of weight `n`, such that `F` is pure of
 a different weight `m` on `V ⧸ U`. Then `U` has a unique `F`-stable complement, the weight-`m`
