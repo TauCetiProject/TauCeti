@@ -75,29 +75,24 @@ theorem exists_pos_forall_homotopic_of_norm_sub_lt :
   · rw [Function.comp_apply, H.apply_one]
     exact G.matrixNearestPoint_coe (g x).property
 
-/-- **Homotopy classes are locally constant under uniform convergence.** If continuous maps `W j`
-with values in `G` converge uniformly to `f`, then `f` is a continuous map into `G`, and its
-homotopy class is eventually that of `W j`. The class of `W j` is given as `c j`. -/
+/-- **Homotopy classes are locally constant under uniform convergence.** If continuous maps
+`W j : X → G` converge uniformly, as matrix-valued maps, to `f`, then `f` is a continuous map into
+`G`, and its homotopy class is eventually that of `W j`. -/
 theorem exists_eventually_mk_eq_of_tendstoUniformly {X ι : Type*} [TopologicalSpace X]
-    {l : Filter ι} [l.NeBot] {W : ι → X → Matrix n n 𝕜} {f : X → Matrix n n 𝕜}
-    {c : ι → HomotopyClassGroup X G} (hW : ∀ j, Continuous (W j))
-    (hWG : ∀ j x, W j x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G)
-    (hf : TendstoUniformly W f l)
-    (hc : ∀ j (h : C(X, G)), (∀ x, ((h x : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜) = W j x) →
-      HomotopyClassGroup.mk X G h = c j) :
+    {l : Filter ι} [l.NeBot] {W : ι → C(X, G)} {f : X → Matrix n n 𝕜}
+    (hf : TendstoUniformly (fun j x ↦ ((W j x : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) f l) :
     ∃ g : C(X, G), (∀ x, ((g x : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜) = f x) ∧
-      ∀ᶠ j in l, c j = HomotopyClassGroup.mk X G g := by
+      ∀ᶠ j in l, HomotopyClassGroup.mk X G (W j) = HomotopyClassGroup.mk X G g := by
   obtain ⟨ε, hε, hεG⟩ := G.exists_pos_forall_homotopic_of_norm_sub_lt
   obtain ⟨g, hg⟩ := exists_continuousMap_coe_eq (G := G)
-    (hf.continuous (Eventually.of_forall hW).frequently) fun x ↦
+    (hf.continuous (Eventually.of_forall fun j ↦ continuous_subtypeVal.comp
+      (continuous_subtypeVal.comp (map_continuous (W j)))).frequently) fun x ↦
       G.isCompact_image_coe_matrix.isClosed.mem_of_tendsto (hf.tendsto_at x)
-        (Eventually.of_forall fun j ↦ hWG j x)
+        (Eventually.of_forall fun j ↦ mem_image_of_mem _ (W j x).property)
   refine ⟨g, hg, ?_⟩
   filter_upwards [Metric.tendstoUniformly_iff.1 hf ε hε] with j hj
-  obtain ⟨h, hh⟩ := exists_continuousMap_coe_eq (G := G) (hW j) (hWG j)
-  rw [← hc j h hh]
   refine HomotopyClassGroup.mk_eq_mk_iff.2 (hεG _ _ fun x ↦ ?_)
-  rw [hg, hh, ← dist_eq_norm, dist_comm]
+  rw [hg, ← dist_eq_norm, dist_comm]
   exact hj x
 
 end ClosedSubgroup

@@ -200,22 +200,21 @@ theorem MemWkpLoc.of_succ_of_inv_sub_inv_le (hu : MemWkpLoc q Ω (k + 1) u) (hq 
     exact memWkpLoc_succ_iff_of_isOpen.2
       ⟨(hu.of_le (by omega)).memLpLoc_of_inv_sub_inv_le hq hgap, D, hD, ih hDk⟩
 
-/-- With no order to spend, the Sobolev embedding does not change the exponent: for `1 ≤ q ≤ s`
-and `1/q - 1/s ≤ 0`, the exponents agree. -/
-private theorem eq_of_inv_sub_inv_le_zero (hq : 1 ≤ q) (hqs : q ≤ s)
-    (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ 0) : s = q := by
+/-- With no order to spend, the Sobolev embedding does not raise the exponent: for `1 ≤ q` and
+`1/q - 1/s ≤ 0`, the exponent `s` is at most `q`. -/
+private theorem le_of_inv_sub_inv_le_zero (hq : 1 ≤ q) (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ 0) :
+    s ≤ q := by
   have hq0 : (0 : ℝ) < q := zero_lt_one.trans_le (by exact_mod_cast hq)
-  have hs0 : (0 : ℝ) < s := hq0.trans_le (by exact_mod_cast hqs)
-  have hsq : (s : ℝ) ≤ q := (inv_le_inv₀ hq0 hs0).1 (by linarith)
-  exact le_antisymm (by exact_mod_cast hsq) hqs
+  rcases s.eq_zero_or_pos with rfl | hs
+  · exact zero_le
+  exact_mod_cast (inv_le_inv₀ hq0 (by exact_mod_cast hs)).1 (sub_nonpos.1 hgap)
 
 /-- One step of the Sobolev embedding at higher order. For `1 ≤ q ≤ s` and
-`1/q - 1/s ≤ (k + 1)/2`, the exponent `q₁` with `1/q₁ = max (1/q - 1/2) (1/s)` lies between `q`
-and `s`, is reached from `q` by lowering the order once, and reaches `s` by lowering it `k` more
-times. -/
+`1/q - 1/s ≤ (k + 1)/2`, the exponent `q₁` with `1/q₁ = max (1/q - 1/2) (1/s)` is at least `q`,
+is reached from `q` by lowering the order once, and reaches `s` by lowering it `k` more times. -/
 private theorem exists_inv_sub_inv_le_half_and_le_div_two (hq : 1 ≤ q) (hqs : q ≤ s)
     (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ ((k + 1 : ℕ) : ℝ) / 2) :
-    ∃ q₁ : ℝ≥0, q ≤ q₁ ∧ q₁ ≤ s ∧ (q : ℝ)⁻¹ - (q₁ : ℝ)⁻¹ ≤ 2⁻¹ ∧
+    ∃ q₁ : ℝ≥0, q ≤ q₁ ∧ (q : ℝ)⁻¹ - (q₁ : ℝ)⁻¹ ≤ 2⁻¹ ∧
       (q₁ : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ k / 2 := by
   have hq0 : (0 : ℝ) < q := zero_lt_one.trans_le (by exact_mod_cast hq)
   have hs0 : (0 : ℝ) < s := hq0.trans_le (by exact_mod_cast hqs)
@@ -226,11 +225,9 @@ private theorem exists_inv_sub_inv_le_half_and_le_div_two (hq : 1 ≤ q) (hqs : 
   let q₁ : ℝ≥0 := ⟨r⁻¹, (inv_pos.2 hr0).le⟩
   have hq₁ : (q₁ : ℝ)⁻¹ = r := inv_inv r
   have hq₁0 : (0 : ℝ) < q₁ := inv_pos.2 hr0
-  refine ⟨q₁, ?_, ?_, ?_, ?_⟩
+  refine ⟨q₁, ?_, ?_, ?_⟩
   · rw [← NNReal.coe_le_coe, ← inv_le_inv₀ hq₁0 hq0, hq₁]
     exact hrq
-  · rw [← NNReal.coe_le_coe, ← inv_le_inv₀ hs0 hq₁0, hq₁]
-    exact le_max_right _ _
   · rw [hq₁]
     linarith [le_max_left ((q : ℝ)⁻¹ - 2⁻¹) (s : ℝ)⁻¹]
   · rw [hq₁]
@@ -243,31 +240,34 @@ private theorem exists_inv_sub_inv_le_half_and_le_div_two (hq : 1 ≤ q) (hqs : 
 
 /-- The Sobolev embedding at every order, with the order of the source written as `k + m`. -/
 private theorem MemWkpLoc.of_add_of_inv_sub_inv_le {m : ℕ} (hu : MemWkpLoc q Ω (k + m) u)
-    (hq : 1 ≤ q) (hqs : q ≤ s) (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ k / 2) : MemWkpLoc s Ω m u := by
-  -- Each step lowers the order by one and replaces `1/q` by `max (1/q - 1/2) (1/s)`.
+    (hq : 1 ≤ q) (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ k / 2) : MemWkpLoc s Ω m u := by
+  -- While `q < s`, each step lowers the order by one and replaces `1/q` by
+  -- `max (1/q - 1/2) (1/s)`. For `s ≤ q` it is enough to lower the exponent.
   induction k generalizing q with
   | zero =>
-    obtain rfl := eq_of_inv_sub_inv_le_zero hq hqs (by simpa using hgap)
-    simpa using hu
+    have hsq := le_of_inv_sub_inv_le_zero hq (by simpa using hgap)
+    simpa using hu.mono_exponent (ENNReal.coe_le_coe.2 hsq)
   | succ k ih =>
-    obtain ⟨q₁, hqq₁, hq₁s, hgap₁, hgap₂⟩ := exists_inv_sub_inv_le_half_and_le_div_two hq hqs hgap
+    rcases le_total s q with hsq | hqs
+    · exact (hu.of_le (by omega)).mono_exponent (ENNReal.coe_le_coe.2 hsq)
+    obtain ⟨q₁, hqq₁, hgap₁, hgap₂⟩ := exists_inv_sub_inv_le_half_and_le_div_two hq hqs hgap
     have hu' : MemWkpLoc q Ω (k + m + 1) u := by rwa [show k + m + 1 = k + 1 + m by omega]
-    exact ih (hu'.of_succ_of_inv_sub_inv_le hq hgap₁) (hq.trans hqq₁) hq₁s hgap₂
+    exact ih (hu'.of_succ_of_inv_sub_inv_le hq hgap₁) (hq.trans hqq₁) hgap₂
 
-/-- **The Sobolev embedding at every order.** If `m ≤ k`, `1 ≤ q ≤ s < ∞` and
+/-- **The Sobolev embedding at every order.** If `m ≤ k`, `1 ≤ q < ∞`, `s < ∞` and
 `1/q - 1/s ≤ (k - m)/2`, then `W^{k,q}_loc(Ω, F) ⊂ W^{m,s}_loc(Ω, F)`. -/
 theorem MemWkpLoc.of_le_of_inv_sub_inv_le {m : ℕ} (hu : MemWkpLoc q Ω k u) (hmk : m ≤ k)
-    (hq : 1 ≤ q) (hqs : q ≤ s) (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ ((k - m : ℕ) : ℝ) / 2) :
+    (hq : 1 ≤ q) (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ ((k - m : ℕ) : ℝ) / 2) :
     MemWkpLoc s Ω m u := by
   obtain ⟨j, rfl⟩ : ∃ j, k = j + m := ⟨k - m, by omega⟩
   rw [Nat.add_sub_cancel] at hgap
-  exact hu.of_add_of_inv_sub_inv_le hq hqs hgap
+  exact hu.of_add_of_inv_sub_inv_le hq hgap
 
-/-- **The local Sobolev embedding at every order.** If `1 ≤ q ≤ s < ∞` and
+/-- **The local Sobolev embedding at every order.** If `1 ≤ q < ∞`, `s < ∞` and
 `1/q - 1/s ≤ k/2`, every `u ∈ W^{k,q}_loc(Ω, F)` is locally `L^s` on `Ω`. -/
 theorem MemWkpLoc.memLpLoc_of_inv_sub_inv_le_div_two (hu : MemWkpLoc q Ω k u) (hq : 1 ≤ q)
-    (hqs : q ≤ s) (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ k / 2) : MemLpLoc s Ω u :=
-  memWkpLoc_zero_iff.1 (hu.of_le_of_inv_sub_inv_le k.zero_le hq hqs (by simpa using hgap))
+    (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ k / 2) : MemLpLoc s Ω u :=
+  memWkpLoc_zero_iff.1 (hu.of_le_of_inv_sub_inv_le k.zero_le hq (by simpa using hgap))
 
 /-- **The estimate for order lowering.** Let `1 ≤ q < ∞` and `s < ∞` with `1/q - 1/s ≤ 1/2`, and let
 `V` have compact closure inside the open set `W ⊆ ℂ`. There is a constant `C` such that every
@@ -308,27 +308,32 @@ theorem exists_eLpNormWkp_le_mul_eLpNormWkp_succ (hq : 1 ≤ q)
       _ ≤ (C₀ + C₁ + 1 : ℝ≥0) * eLpNormWkp q W (k + 1 + 1) u :=
           mul_le_mul_left (ENNReal.coe_le_coe.2 le_self_add) _
 
-/-- **The estimate for the Sobolev embedding at every order.** Let `1 ≤ q ≤ s < ∞` with
+/-- **The estimate for the Sobolev embedding at every order.** Let `1 ≤ q < ∞` and `s < ∞` with
 `1/q - 1/s ≤ k/2`, and let `V` have compact closure inside the open set `W ⊆ ℂ`. There is a
 constant `C` such that every `u : ℂ → F` satisfies `‖u‖_{W^{m,s}(V)} ≤ C ‖u‖_{W^{k+m,q}(W)}`.
 This is the estimate for `TauCeti.MemWkpLoc.of_le_of_inv_sub_inv_le`. -/
-theorem exists_eLpNormWkp_le_mul_eLpNormWkp_add {m : ℕ} (hq : 1 ≤ q) (hqs : q ≤ s)
+theorem exists_eLpNormWkp_le_mul_eLpNormWkp_add {m : ℕ} (hq : 1 ≤ q)
     (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ k / 2) (hVc : IsCompact (closure V)) (hVW : closure V ⊆ W) :
     ∃ C : ℝ≥0, ∀ u : ℂ → F, eLpNormWkp s V m u ≤ C * eLpNormWkp q W (k + m) u := by
-  -- Each step lowers the order once on an intermediate open set, as in
-  -- `TauCeti.MemWkpLoc.of_le_of_inv_sub_inv_le`.
+  -- While `q < s`, each step lowers the order once on an intermediate open set, as in
+  -- `TauCeti.MemWkpLoc.of_le_of_inv_sub_inv_le`. For `s ≤ q` this is Hölder's inequality on `V`.
+  have holder {q : ℝ≥0} {W : Opens ℂ} (hVW : closure V ⊆ W) (hsq : s ≤ q) :
+      ∃ C : ℝ≥0, ∀ u : ℂ → F, eLpNormWkp s V m u ≤ C * eLpNormWkp q W m u :=
+    exists_eLpNormWkp_le_mul_eLpNormWkp_of_exponent_le
+      (measure_ne_top_of_subset subset_closure hVc.measure_ne_top) (subset_closure.trans hVW)
+      (ENNReal.coe_le_coe.2 hsq)
   induction k generalizing q W with
   | zero =>
-    obtain rfl := eq_of_inv_sub_inv_le_zero hq hqs (by simpa using hgap)
-    refine ⟨1, fun u => ?_⟩
-    rw [ENNReal.coe_one, one_mul, zero_add]
-    exact eLpNormWkp_mono_set (subset_closure.trans hVW)
+    simpa only [zero_add] using holder hVW (le_of_inv_sub_inv_le_zero hq (by simpa using hgap))
   | succ k ih =>
-    obtain ⟨q₁, hqq₁, hq₁s, hgap₁, hgap₂⟩ := exists_inv_sub_inv_le_half_and_le_div_two hq hqs hgap
+    rcases le_total s q with hsq | hqs
+    · obtain ⟨C, hC⟩ := holder hVW hsq
+      exact ⟨C, fun u => (hC u).trans (by gcongr; exact eLpNormWkp_mono_order (by omega))⟩
+    obtain ⟨q₁, hqq₁, hgap₁, hgap₂⟩ := exists_inv_sub_inv_le_half_and_le_div_two hq hqs hgap
     obtain ⟨W', hVW', hW'W, hW'c⟩ := Opens.exists_between_and_isCompact_closure hVc hVW
     obtain ⟨C₁, hC₁⟩ := exists_eLpNormWkp_le_mul_eLpNormWkp_succ (F := F) (k := k + m) hq
       hgap₁ hW'c hW'W
-    obtain ⟨C₂, hC₂⟩ := ih (hq.trans hqq₁) hq₁s hgap₂ hVW'
+    obtain ⟨C₂, hC₂⟩ := ih (hq.trans hqq₁) hgap₂ hVW'
     refine ⟨C₂ * C₁, fun u => ?_⟩
     calc eLpNormWkp s V m u ≤ C₂ * eLpNormWkp q₁ W' (k + m) u := hC₂ u
       _ ≤ C₂ * (C₁ * eLpNormWkp q W (k + m + 1) u) := by gcongr; exact hC₁ u
@@ -337,14 +342,14 @@ theorem exists_eLpNormWkp_le_mul_eLpNormWkp_add {m : ℕ} (hq : 1 ≤ q) (hqs : 
         push_cast
         ring
 
-/-- **The local Sobolev inequality at every order.** Let `1 ≤ q ≤ s < ∞` with
+/-- **The local Sobolev inequality at every order.** Let `1 ≤ q < ∞` and `s < ∞` with
 `1/q - 1/s ≤ k/2`, and let `V` have compact closure inside the open set `W ⊆ ℂ`. There is a
 constant `C` such that every `u : ℂ → F` satisfies `‖u‖_{L^s(V)} ≤ C ‖u‖_{W^{k,q}(W)}`. This is
 the estimate for `TauCeti.MemWkpLoc.memLpLoc_of_inv_sub_inv_le_div_two`. -/
-theorem exists_eLpNorm_le_mul_eLpNormWkp_of_inv_sub_inv_le_div_two (hq : 1 ≤ q) (hqs : q ≤ s)
+theorem exists_eLpNorm_le_mul_eLpNormWkp_of_inv_sub_inv_le_div_two (hq : 1 ≤ q)
     (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ k / 2) (hVc : IsCompact (closure V)) (hVW : closure V ⊆ W) :
     ∃ C : ℝ≥0, ∀ u : ℂ → F, eLpNorm u s (volume.restrict V) ≤ C * eLpNormWkp q W k u := by
-  obtain ⟨C, hC⟩ := exists_eLpNormWkp_le_mul_eLpNormWkp_add (F := F) (m := 0) hq hqs hgap hVc hVW
+  obtain ⟨C, hC⟩ := exists_eLpNormWkp_le_mul_eLpNormWkp_add (F := F) (m := 0) hq hgap hVc hVW
   exact ⟨C, fun u => by simpa only [eLpNormWkp_zero, add_zero] using hC u⟩
 
 /-- **Order one with exponent above two from `kp > 2`.** If `1 ≤ p ≤ ∞` and `2 < k p`, every

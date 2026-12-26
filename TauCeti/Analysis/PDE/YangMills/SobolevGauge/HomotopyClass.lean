@@ -437,11 +437,14 @@ theorem exists_hasSphereClass_of_tendsto_eLpNorm {p : ℝ≥0} (hp : (finrank �
         ∀ᶠ j in atTop, c (ψ (φ j)) = HomotopyClassGroup.mk _ G g := by
       filter_upwards [hae, ae_restrict_mem measurableSet_Ioo] with r ⟨f, hOf, hf⟩ hr
       have hrA := norm_smul_mem_Ioo_of_mem_sphere (E := E) ha hr
-      obtain ⟨g, hg, hgc⟩ := exists_eventually_mk_eq_of_tendstoUniformly (G := G)
-        (fun j ↦ ((hV (ψ (φ j))).continuousOn.mono hU).comp_continuous
+      choose W hW using fun j ↦ exists_continuousMap_coe_eq (G := G)
+        (((hV (ψ (φ j))).continuousOn.mono hU).comp_continuous
           (f := fun θ : sphere (0 : E) 1 ↦ r • (θ : E)) (by fun_prop) hrA)
-        (fun j θ ↦ hVG _ _ (hU (hrA θ))) hf (fun j ↦ hcr (ψ (φ j)) r hr)
-      exact ⟨g, hOf.mono fun θ h ↦ h.trans (hg θ).symm, hgc⟩
+        fun θ ↦ hVG _ _ (hU (hrA θ))
+      obtain ⟨g, hg, hgc⟩ := exists_eventually_mk_eq_of_tendstoUniformly (W := W) (f := f)
+        (by simpa only [hW] using hf)
+      exact ⟨g, hOf.mono fun θ h ↦ h.trans (hg θ).symm,
+        hgc.mono fun j hj ↦ (hcr (ψ (φ j)) r hr (W j) (hW j)).symm.trans hj⟩
     have : (ae (volume.restrict (Ioo a b))).NeBot := by
       rw [ae_restrict_neBot]
       simpa using hab
