@@ -41,9 +41,8 @@ that evaluate each closed circle to `δ`.
 
 At the empty boundary `of 0`, the endomorphism `R`-algebra is canonically isomorphic to `R`
 (`TauCeti.TLCat.endZeroAlgEquiv`), and the closed circle in `TLDiagCat` maps to `δ • 𝟙 (of 0)`. The
-cup `of 0 ⟶ of 2` is always a monomorphism and the cap `of 2 ⟶ of 0` is always an epimorphism, for
-every `R` and `δ`, whereas `cup ≫ cap = δ • 𝟙 (of 0)` is a monomorphism (or epimorphism) if and
-only if `δ ∈ nonZeroDivisors R`, and an isomorphism if and only if `IsUnit δ`.
+composite `cup ≫ cap = δ • 𝟙 (of 0)` is a monomorphism (or epimorphism) if and only if
+`δ ∈ nonZeroDivisors R`, and an isomorphism if and only if `IsUnit δ`.
 
 ## Main definitions
 
@@ -67,13 +66,9 @@ only if `δ ∈ nonZeroDivisors R`, and an isomorphism if and only if `IsUnit δ
 * `TauCeti.TLCat.hom_eq_zero_of_not_even`, `TauCeti.TLCat.finrank_hom_of_odd`: when
   `X.as + Y.as` is odd, `X ⟶ Y` vanishes and has rank `0`.
 * `TauCeti.TLCat.cup_comp_cap`: `cup ≫ cap = δ • 𝟙 (of 0)`.
-* `TauCeti.TLCat.mono_diagBasis_zero_left`, `TauCeti.TLCat.epi_diagBasis_zero_right`: every basis
-  morphism out of `of 0` is a monomorphism and every basis morphism into `of 0` is an epimorphism
-  (in particular `Mono cup` and `Epi cap` for every `R` and `δ`), whereas `cap` is never a
-  monomorphism (`TauCeti.TLCat.not_mono_cap`) and `cup` is never an epimorphism
-  (`TauCeti.TLCat.not_epi_cup`) over a nontrivial ring.
-* `TauCeti.TLCat.mono_smul_id_zero_iff`, `TauCeti.TLCat.epi_smul_id_zero_iff`,
-  `TauCeti.TLCat.isIso_smul_id_zero_iff`: `r • 𝟙 (of 0)` is a monomorphism (or epimorphism) iff
+* `TauCeti.TLCat.mono_smul_iff`, `TauCeti.TLCat.epi_smul_iff`: `r • f` is a monomorphism
+  (epimorphism) iff `f` is one and `r ∈ nonZeroDivisors R`.
+* `TauCeti.TLCat.isIso_smul_id_zero_iff`: `r • 𝟙 (of 0)` is a monomorphism (or epimorphism) iff
   `r ∈ nonZeroDivisors R`, and an isomorphism iff `IsUnit r`.
 
 ## Implementation notes
@@ -800,125 +795,43 @@ theorem endZeroAlgEquiv_linearize_map (f : (TLDiagCat.of 0 : TLDiagCat) ⟶ .of 
 
 /-! ### Monomorphisms, epimorphisms, and non-generic `δ` -/
 
-/-- Postcomposing a morphism `f : X ⟶ of 0` with a basis morphism `diagBasis (of 0) Y y`
-pushes forward its planar-matching coefficients along `x ↦ glueMiddle 0 (x.append y)`. -/
-theorem coeff_comp_diagBasis_zero (f : X ⟶ of 0) (y : PlanarMatching (0 + Y.as)) :
-    (f ≫ diagBasis (of 0) Y y).coeff =
-      Finsupp.mapDomain (fun x : PlanarMatching (X.as + 0) =>
-        PlanarMatching.glueMiddle 0 (x.append y)) f.coeff := by
-  rw [coeff_comp, coeff_diagBasis]
-  induction f.coeff using Finsupp.induction_linear with
-  | zero => simp
-  | add u₁ u₂ ih₁ ih₂ => simp [Finsupp.mapDomain_add, ih₁, ih₂]
-  | single x a =>
-    rw [compCoeff_single_single]
-    simp
+/-- A scalar multiple of an identity morphism vanishes only if the scalar does. -/
+@[simp]
+theorem smul_id_eq_zero_iff {r : R} : r • 𝟙 X = 0 ↔ r = 0 := by
+  refine ⟨fun h => ?_, fun h => by rw [h, zero_smul]⟩
+  simpa using DFunLike.congr_fun (congrArg Hom.coeff h) (PlanarMatching.nested X.as)
 
-/-- Precomposing a morphism `g : of 0 ⟶ Z` with a basis morphism `diagBasis X (of 0) x`
-pushes forward its planar-matching coefficients along `z ↦ glueMiddle 0 (x.append z)`. -/
-theorem coeff_diagBasis_zero_comp (x : PlanarMatching (X.as + 0)) (g : of 0 ⟶ Z) :
-    (diagBasis X (of 0) x ≫ g).coeff =
-      Finsupp.mapDomain (fun z : PlanarMatching (0 + Z.as) =>
-        PlanarMatching.glueMiddle 0 (x.append z)) g.coeff := by
-  rw [coeff_comp, coeff_diagBasis]
-  induction g.coeff using Finsupp.induction_linear with
-  | zero => simp
-  | add v₁ v₂ ih₁ ih₂ => simp [Finsupp.mapDomain_add, ih₁, ih₂]
-  | single z b =>
-    rw [compCoeff_single_single]
-    simp
-
-private theorem glueMiddle_zero_append_left_injective {n m : ℕ} (y : PlanarMatching (0 + m)) :
-    Function.Injective (fun x : PlanarMatching (n + 0) =>
-      PlanarMatching.glueMiddle 0 (x.append y)) := by
-  intro x₁ x₂ hx
-  simp only [PlanarMatching.glueMiddle_zero, EmbeddingLike.apply_eq_iff_eq] at hx
-  refine PlanarMatching.ext fun i => Fin.castAdd_injective (n + 0) (0 + m) ?_
-  have hi := congrFun (congrArg (fun z : PlanarMatching _ => ⇑z.val.val) hx)
-    (Fin.castAdd (0 + m) i)
-  simpa only [PlanarMatching.append_val_castAdd] using hi
-
-private theorem glueMiddle_zero_append_right_injective {n m : ℕ} (x : PlanarMatching (n + 0)) :
-    Function.Injective (fun z : PlanarMatching (0 + m) =>
-      PlanarMatching.glueMiddle 0 (x.append z)) := by
-  intro z₁ z₂ hz
-  simp only [PlanarMatching.glueMiddle_zero, EmbeddingLike.apply_eq_iff_eq] at hz
-  refine PlanarMatching.ext fun j => Fin.natAdd_injective (0 + m) (n + 0) ?_
-  have hj := congrFun (congrArg (fun w : PlanarMatching _ => ⇑w.val.val) hz)
-    (Fin.natAdd (n + 0) j)
-  simpa only [PlanarMatching.append_val_natAdd] using hj
-
-/-- Every planar-matching basis morphism out of the empty boundary `of 0` is a monomorphism, for
-every commutative ring `R` and every loop value `δ : R`: gluing along `0` points closes no circle
-and appends `y` injectively to each matching on `X.as + 0`. -/
-theorem mono_diagBasis_zero_left {Y : TLCat R δ} (y : PlanarMatching (0 + Y.as)) :
-    Mono (diagBasis (of 0) Y y) :=
-  ⟨fun f₁ f₂ h => hom_ext <|
-    Finsupp.mapDomain_injective (glueMiddle_zero_append_left_injective y) <| by
-      rw [← coeff_comp_diagBasis_zero, ← coeff_comp_diagBasis_zero, h]⟩
-
-/-- Every planar-matching basis morphism into the empty boundary `of 0` is an epimorphism, for
-every commutative ring `R` and every loop value `δ : R`. -/
-theorem epi_diagBasis_zero_right {X : TLCat R δ} (x : PlanarMatching (X.as + 0)) :
-    Epi (diagBasis X (of 0) x) :=
-  ⟨fun g₁ g₂ h => hom_ext <|
-    Finsupp.mapDomain_injective (glueMiddle_zero_append_right_injective x) <| by
-      rw [← coeff_diagBasis_zero_comp, ← coeff_diagBasis_zero_comp, h]⟩
-
-/-- `cup` is unconditionally a monomorphism for every `R` and `δ`. -/
-instance : Mono (cup : (of 0 : TLCat R δ) ⟶ of 2) :=
-  mono_diagBasis_zero_left _
-
-/-- `cap` is unconditionally an epimorphism for every `R` and `δ`. -/
-instance : Epi (cap : (of 2 : TLCat R δ) ⟶ of 0) :=
-  epi_diagBasis_zero_right _
-
-/-- Over a nontrivial ring, `cap` is never a monomorphism (for any `δ : R`), since the nonzero
-endomorphism `cap ≫ cup - δ • 𝟙 (of 2)` satisfies `(cap ≫ cup - δ • 𝟙 (of 2)) ≫ cap = 0`. -/
-theorem not_mono_cap [Nontrivial R] : ¬ Mono (cap : (of 2 : TLCat R δ) ⟶ of 0) := by
-  intro hmono
-  have hkill :
-      (cap ≫ cup - δ • 𝟙 (of 2 : TLCat R δ)) ≫ (cap : (of 2 : TLCat R δ) ⟶ of 0) = 0 ≫ cap := by
-    simp [Preadditive.sub_comp]
-  exact cap_comp_cup_ne_smul_id δ (sub_eq_zero.mp ((cancel_mono cap).mp hkill))
-
-/-- Over a nontrivial ring, `cup` is never an epimorphism (for any `δ : R`), since
-`cup ≫ (cap ≫ cup - δ • 𝟙 (of 2)) = 0`. -/
-theorem not_epi_cup [Nontrivial R] : ¬ Epi (cup : (of 0 : TLCat R δ) ⟶ of 2) := by
-  intro hepi
-  have hkill :
-      (cup : (of 0 : TLCat R δ) ⟶ of 2) ≫ (cap ≫ cup - δ • 𝟙 (of 2 : TLCat R δ)) = cup ≫ 0 := by
-    simp [Preadditive.comp_sub]
-  exact cap_comp_cup_ne_smul_id δ (sub_eq_zero.mp ((cancel_epi cup).mp hkill))
-
-private theorem eq_zero_of_smul_id_zero_eq_zero {s : R}
-    (h : s • 𝟙 (of 0 : TLCat R δ) = 0) : s = 0 := by
-  simpa using congrArg (fun f : (of 0 : TLCat R δ) ⟶ of 0 => f.coeff (PlanarMatching.nested 0)) h
-
-private theorem smul_injective_of_mem_nonZeroDivisors {r : R} (hr : r ∈ nonZeroDivisors R)
-    {X Y : TLCat R δ} : Function.Injective (fun f : X ⟶ Y => r • f) := by
+/-- Multiplication by a non-zero-divisor is injective on morphisms. -/
+theorem smul_injective_of_mem_nonZeroDivisors {r : R} (hr : r ∈ nonZeroDivisors R) :
+    Function.Injective (fun f : X ⟶ Y => r • f) := by
   intro f₁ f₂ h
   refine hom_ext (Finsupp.ext fun x => sub_eq_zero.mp (mem_nonZeroDivisors_iff_left.mp hr _ ?_))
   have hx := DFunLike.congr_fun (congrArg Hom.coeff h) x
   simpa [mul_sub, sub_eq_zero] using hx
 
-/-- A scalar endomorphism `r • 𝟙 (of 0)` of the empty boundary is a monomorphism if and only if
-`r` is a non-zero-divisor in `R`. -/
-theorem mono_smul_id_zero_iff (r : R) :
-    Mono (r • 𝟙 (of 0 : TLCat R δ)) ↔ r ∈ nonZeroDivisors R :=
-  ⟨fun _ => mem_nonZeroDivisors_iff_left.mpr fun s hsr =>
-    eq_zero_of_smul_id_zero_eq_zero ((cancel_mono (r • 𝟙 (of 0 : TLCat R δ))).mp <| by
-      simp [smul_smul, hsr]),
-    fun hr => ⟨fun f₁ f₂ h => smul_injective_of_mem_nonZeroDivisors hr (by simpa using h)⟩⟩
+/-- A scalar multiple `r • f` of a morphism of the Temperley–Lieb category is a monomorphism if and
+only if `r` is a non-zero-divisor and `f` is a monomorphism. -/
+theorem mono_smul_iff {r : R} {f : X ⟶ Y} :
+    Mono (r • f) ↔ r ∈ nonZeroDivisors R ∧ Mono f := by
+  refine ⟨fun h => ⟨mem_nonZeroDivisors_iff_left.mpr fun s hs => ?_, ?_⟩, fun ⟨hr, h⟩ => ?_⟩
+  · refine (smul_id_eq_zero_iff (X := X)).mp (Limits.zero_of_comp_mono (r • f) ?_)
+    rw [Linear.smul_comp, Category.id_comp, smul_smul, mul_comm, hs, zero_smul]
+  · refine Preadditive.mono_of_cancel_zero _ fun g hg => Limits.zero_of_comp_mono (r • f) ?_
+    rw [Linear.comp_smul, hg, smul_zero]
+  · refine ⟨fun g₁ g₂ hg => (cancel_mono f).mp ?_⟩
+    exact smul_injective_of_mem_nonZeroDivisors hr (by simpa only [Linear.comp_smul] using hg)
 
-/-- A scalar endomorphism `r • 𝟙 (of 0)` of the empty boundary is an epimorphism if and only if
-`r` is a non-zero-divisor in `R`. -/
-theorem epi_smul_id_zero_iff (r : R) :
-    Epi (r • 𝟙 (of 0 : TLCat R δ)) ↔ r ∈ nonZeroDivisors R :=
-  ⟨fun _ => mem_nonZeroDivisors_iff_right.mpr fun s hsr =>
-    eq_zero_of_smul_id_zero_eq_zero ((cancel_epi (r • 𝟙 (of 0 : TLCat R δ))).mp <| by
-      simp [smul_smul, hsr]),
-    fun hr => ⟨fun g₁ g₂ h => smul_injective_of_mem_nonZeroDivisors hr (by simpa using h)⟩⟩
+/-- A scalar multiple `r • f` of a morphism of the Temperley–Lieb category is an epimorphism if and
+only if `r` is a non-zero-divisor and `f` is an epimorphism. -/
+theorem epi_smul_iff {r : R} {f : X ⟶ Y} :
+    Epi (r • f) ↔ r ∈ nonZeroDivisors R ∧ Epi f := by
+  refine ⟨fun h => ⟨mem_nonZeroDivisors_iff_left.mpr fun s hs => ?_, ?_⟩, fun ⟨hr, h⟩ => ?_⟩
+  · refine (smul_id_eq_zero_iff (X := Y)).mp (Limits.zero_of_epi_comp (r • f) ?_)
+    rw [Linear.comp_smul, Category.comp_id, smul_smul, mul_comm, hs, zero_smul]
+  · refine Preadditive.epi_of_cancel_zero _ fun g hg => Limits.zero_of_epi_comp (r • f) ?_
+    rw [Linear.smul_comp, hg, smul_zero]
+  · refine ⟨fun g₁ g₂ hg => (cancel_epi f).mp ?_⟩
+    exact smul_injective_of_mem_nonZeroDivisors hr (by simpa only [Linear.smul_comp] using hg)
 
 /-- A scalar endomorphism `r • 𝟙 (of 0)` of the empty boundary is an isomorphism if and only if
 `r` is a unit in `R`. -/
@@ -934,13 +847,15 @@ theorem isIso_smul_id_zero_iff (r : R) :
 `δ ∈ nonZeroDivisors R`. -/
 theorem mono_linearize_map_circle_iff :
     Mono ((linearize R δ).map TLDiagCat.circle) ↔ δ ∈ nonZeroDivisors R := by
-  rw [linearize_map_circle, mono_smul_id_zero_iff]
+  rw [linearize_map_circle]
+  exact (mono_smul_iff (f := 𝟙 (of 0))).trans (and_iff_left inferInstance)
 
 /-- The image of `TLDiagCat.circle` in `TLCat R δ` is an epimorphism if and only if
 `δ ∈ nonZeroDivisors R`. -/
 theorem epi_linearize_map_circle_iff :
     Epi ((linearize R δ).map TLDiagCat.circle) ↔ δ ∈ nonZeroDivisors R := by
-  rw [linearize_map_circle, epi_smul_id_zero_iff]
+  rw [linearize_map_circle]
+  exact (epi_smul_iff (f := 𝟙 (of 0))).trans (and_iff_left inferInstance)
 
 /-- The image of `TLDiagCat.circle` in `TLCat R δ` is an isomorphism if and only if `IsUnit δ`. -/
 theorem isIso_linearize_map_circle_iff :
@@ -961,14 +876,6 @@ namespace TauCeti.TLCat
 
 open CategoryTheory
 
--- At `δ = 0` over any nontrivial commutative ring, the closed circle vanishes while `cup` remains
--- a monomorphism and `cap` is not a monomorphism.
-example {R : Type*} [CommRing R] [Nontrivial R] :
-    (linearize R (0 : R)).map TLDiagCat.circle = 0 ∧
-      Mono (cup : (of 0 : TLCat R (0 : R)) ⟶ of 2) ∧
-      ¬ Mono (cap : (of 2 : TLCat R (0 : R)) ⟶ of 0) :=
-  ⟨by simp, inferInstance, not_mono_cap⟩
-
 -- At the zero-divisor `δ = 2` in `ZMod 6`, `cup ≫ cap` is nonzero yet fails to be a monomorphism,
 -- annihilated by `3 • 𝟙 (of 0) ≠ 0`.
 example :
@@ -979,9 +886,8 @@ example :
       simpa [cup_comp_cap] using congrArg
         (fun f : (of 0 : TLCat (ZMod 6) 2) ⟶ of 0 => f.coeff (PlanarMatching.nested 0)) h
     exact absurd h0 (by decide)
-  · rw [cup_comp_cap, mono_smul_id_zero_iff, mem_nonZeroDivisors_iff_right]
-    push Not
-    exact ⟨3, by decide, by decide⟩
+  · rw [cup_comp_cap, mono_smul_iff, mem_nonZeroDivisors_iff_right]
+    exact fun h => absurd (h.1 3 (by decide)) (by decide)
 
 -- Over `ℤ`, the `Linear ℤ (TLCat ℤ δ)` instance agrees definitionally with
 -- `CategoryTheory.Linear.preadditiveIntLinear`.
