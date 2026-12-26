@@ -114,6 +114,11 @@ theorem weilLift_add (q : R) (g : ℕ) (h₁ h₂ : R[X]) :
     weilLift q g (h₁ + h₂) = weilLift q g h₁ + weilLift q g h₂ := by
   simp only [weilLift_def, coeff_add, C_add, add_mul, sum_add_distrib]
 
+/-- The Weil lift of `0` is `0`. -/
+@[simp]
+theorem weilLift_zero (q : R) (g : ℕ) : weilLift q g 0 = 0 := by
+  simp [weilLift_def]
+
 /-- **The Weil lift of a monomial**: for `m ≤ g`, the Weil lift of `c T ^ m` is
 `c (X ^ 2 + q) ^ m X ^ (g - m)`. -/
 theorem weilLift_C_mul_X_pow (q c : R) {g m : ℕ} (hm : m ≤ g) :
@@ -122,6 +127,11 @@ theorem weilLift_C_mul_X_pow (q c : R) {g m : ℕ} (hm : m ≤ g) :
   · simp
   · intro i _ hi
     simp [hi]
+
+/-- **The Weil lift of a constant** `c` is `c X ^ g`. -/
+@[simp]
+theorem weilLift_C (q c : R) (g : ℕ) : weilLift q g (C c) = C c * X ^ g := by
+  simpa using weilLift_C_mul_X_pow q c g.zero_le
 
 /-- **The Weil lift through homogenization**: the Weil lift of `h` is the value at `(X ^ 2 + q, X)`
 of the homogeneous bivariate polynomial `Polynomial.homogenize h g` of degree `g`. (Both sides
@@ -152,7 +162,7 @@ theorem weilLift_mul (q : R) {g₁ g₂ : ℕ} {h₁ h₂ : R[X]} (hg₁ : h₁.
 
 /-- **The Weil lift commutes with a change of coefficients.** -/
 @[simp]
-theorem weilLift_map {S : Type*} [CommSemiring S] (f : R →+* S) (q : R) (g : ℕ) (h : R[X]) :
+theorem map_weilLift {S : Type*} [CommSemiring S] (f : R →+* S) (q : R) (g : ℕ) (h : R[X]) :
     (weilLift q g h).map f = weilLift (f q) g (h.map f) := by
   simp [weilLift_def, Polynomial.map_sum, coeff_map]
 
@@ -161,7 +171,7 @@ section CommRing
 variable {R : Type*} [CommRing R]
 
 /-- **The Weil lift of a linear factor**: the Weil lift of `T - u` at `g = 1` is the quadratic
-`X ^ 2 - u X + q`, whose roots `x`, `y` satisfy `x + y = u` and `x * y = q`. -/
+`X ^ 2 - u X + q`. -/
 @[simp]
 theorem weilLift_X_sub_C (q u : R) : weilLift q 1 (X - C u) = X ^ 2 - C u * X + C q := by
   simp only [weilLift_def, sum_range_succ, range_zero, sum_empty, coeff_sub, coeff_X_zero,
@@ -176,10 +186,10 @@ theorem weilLift_multiset_prod_X_sub_C (q : R) (s : Multiset R) :
       (s.map fun u ↦ X ^ 2 - C u * X + C q).prod := by
   nontriviality R
   induction s using Multiset.induction_on with
-  | empty => simp [weilLift_def]
+  | empty => simpa using weilLift_C q 1 0
   | cons u s ih =>
-    rw [Multiset.card_cons, add_comm, Multiset.map_cons, Multiset.prod_cons, Multiset.map_cons,
-      Multiset.prod_cons, weilLift_mul q (natDegree_X_sub_C_le u)
+    rw [Multiset.card_cons, add_comm (Multiset.card s) 1, Multiset.map_cons, Multiset.prod_cons,
+      Multiset.map_cons, Multiset.prod_cons, weilLift_mul q (natDegree_X_sub_C_le u)
         (natDegree_multiset_prod_X_sub_C_eq_card s).le, weilLift_X_sub_C, ih]
 
 end CommRing
