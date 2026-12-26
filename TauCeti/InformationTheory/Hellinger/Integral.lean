@@ -40,6 +40,8 @@ hypotheses on `α` it uses. At order `1/2` it is the Hellinger affinity
 
 * `TauCeti.hellingerIntegral_eq_lintegral`: for σ-finite `P` and `Q`, the Hellinger integral may
   be computed from the densities with respect to any σ-finite measure dominating both.
+* `TauCeti.lintegral_rnDeriv_rpow_mul_rpow_mul`: the same for the integral of `p^α q^(1-α) f`, with
+  any function `f : X → ℝ≥0∞`.
 * `TauCeti.hellingerIntegral_eq_lintegral_of_eq_withDensity`: for σ-finite `P` and `Q` with
   densities `f`, `g` relative to a σ-finite measure `μ`, both almost everywhere measurable with
   respect to `μ`, it is `∫⁻ f^α g^(1-α) dμ`.
@@ -112,26 +114,40 @@ private lemma measurable_rnDeriv_rpow_mul_rpow (α : ℝ) (P Q μ : Measure X) :
     Measurable fun x ↦ P.rnDeriv μ x ^ α * Q.rnDeriv μ x ^ (1 - α) :=
   ((P.measurable_rnDeriv μ).pow_const α).mul ((Q.measurable_rnDeriv μ).pow_const (1 - α))
 
-/-- The Hellinger integral of σ-finite `P` and `Q` does not depend on the dominating measure: for
-every σ-finite `μ` with `P ≪ μ` and `Q ≪ μ`, it is `∫⁻ (dP/dμ)^α (dQ/dμ)^(1-α) dμ`. -/
-theorem hellingerIntegral_eq_lintegral {P Q μ : Measure X} [SigmaFinite P] [SigmaFinite Q]
-    [SigmaFinite μ] (hP : P ≪ μ) (hQ : Q ≪ μ) (α : ℝ) :
-    hellingerIntegral α P Q = ∫⁻ x, P.rnDeriv μ x ^ α * Q.rnDeriv μ x ^ (1 - α) ∂μ := by
-  rw [hellingerIntegral_def, ← lintegral_rnDeriv_mul (hP.add_left hQ)
-    (measurable_rnDeriv_rpow_mul_rpow α P Q (P + Q)).aemeasurable]
-  refine lintegral_congr_ae ?_
+/-- Change of the dominating measure in a weighted Hellinger integral: for σ-finite `P`, `Q` and `μ`
+with `P ≪ μ` and `Q ≪ μ`, every real `α` and every function `f` with values in `[0, ∞]`,
+`∫⁻ p^α q^(1-α) f d(P + Q) = ∫⁻ (dP/dμ)^α (dQ/dμ)^(1-α) f dμ`, where `p` and `q` are the densities
+of `P` and `Q` with respect to `P + Q`. -/
+theorem lintegral_rnDeriv_rpow_mul_rpow_mul {P Q μ : Measure X} [SigmaFinite P] [SigmaFinite Q]
+    [SigmaFinite μ] (hP : P ≪ μ) (hQ : Q ≪ μ) (α : ℝ) (f : X → ℝ≥0∞) :
+    ∫⁻ x, P.rnDeriv (P + Q) x ^ α * Q.rnDeriv (P + Q) x ^ (1 - α) * f x ∂(P + Q) =
+      ∫⁻ x, P.rnDeriv μ x ^ α * Q.rnDeriv μ x ^ (1 - α) * f x ∂μ := by
+  have h := lintegral_withDensity_eq_lintegral_mul_non_measurable μ
+    ((P + Q).measurable_rnDeriv μ) ((P + Q).rnDeriv_lt_top μ)
+    fun x ↦ P.rnDeriv (P + Q) x ^ α * Q.rnDeriv (P + Q) x ^ (1 - α) * f x
+  rw [Measure.withDensity_rnDeriv_eq _ _ (hP.add_left hQ)] at h
+  refine h.trans (lintegral_congr_ae ?_)
   -- With `r = d(P + Q)/dμ`, `dP/dμ = p r` and `dQ/dμ = q r`, and
   -- `(p r)^α (q r)^(1-α) = r p^α q^(1-α)` where `0 < r < ∞`; where `r = 0` both sides vanish.
   filter_upwards [Measure.rnDeriv_mul_rnDeriv (κ := μ) (Measure.absolutelyContinuous_self_add P Q),
     Measure.rnDeriv_mul_rnDeriv (κ := μ) (Measure.absolutelyContinuous_add_self P Q),
     (P + Q).rnDeriv_lt_top μ] with x hPx hQx hr
-  rw [← hPx, ← hQx, Pi.mul_apply, Pi.mul_apply]
+  rw [← hPx, ← hQx, Pi.mul_apply, Pi.mul_apply, Pi.mul_apply, ← mul_assoc]
+  congr 1
   set r := (P + Q).rnDeriv μ x
   by_cases hr0 : r = 0
   · rw [hr0, mul_zero, mul_zero, zero_mul, ENNReal.zero_rpow_mul_zero_rpow_one_sub]
   rw [ENNReal.mul_rpow_of_ne_zero_of_ne_top _ hr0 hr.ne,
     ENNReal.mul_rpow_of_ne_zero_of_ne_top _ hr0 hr.ne, mul_mul_mul_comm,
     ← ENNReal.rpow_add _ _ hr0 hr.ne, add_sub_cancel, ENNReal.rpow_one, mul_comm]
+
+/-- The Hellinger integral of σ-finite `P` and `Q` does not depend on the dominating measure: for
+every σ-finite `μ` with `P ≪ μ` and `Q ≪ μ`, it is `∫⁻ (dP/dμ)^α (dQ/dμ)^(1-α) dμ`. -/
+theorem hellingerIntegral_eq_lintegral {P Q μ : Measure X} [SigmaFinite P] [SigmaFinite Q]
+    [SigmaFinite μ] (hP : P ≪ μ) (hQ : Q ≪ μ) (α : ℝ) :
+    hellingerIntegral α P Q = ∫⁻ x, P.rnDeriv μ x ^ α * Q.rnDeriv μ x ^ (1 - α) ∂μ := by
+  simpa only [hellingerIntegral_def, mul_one] using
+    lintegral_rnDeriv_rpow_mul_rpow_mul hP hQ α fun _ ↦ 1
 
 /-- The Hellinger integral of σ-finite measures with densities `f` and `g` relative to a
 σ-finite measure `μ`, both almost everywhere measurable with respect to `μ`, is
