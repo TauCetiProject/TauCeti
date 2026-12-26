@@ -357,10 +357,9 @@ private theorem exists_stableCurves {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I (n
     A.exists_lipschitzWith_eventuallyEq_stableCurves P hs hu hα hP hAP hn hUn
       (extChartAt_target_mem_nhds p) hU0 hUA
   -- On a small ball around `0` the model `W` is the coordinate field of `V`.
-  have hcont : Tendsto (fun z : E ↦ extChartAt I p p + z) (𝓝 0) (𝓝 (extChartAt I p p)) := by
-    simpa using (continuous_const_add (extChartAt I p p)).tendsto (0 : E)
   obtain ⟨r, hr, hball⟩ := eventually_nhds_iff_ball.1
-    (hWU.and (hcont.eventually (extChartAt_target_mem_nhds (I := I) p)))
+    (hWU.and (eventually_extChartAt_add_mem_target (I := I) (p := p)
+      (BoundarylessManifold.isInteriorPoint' p)))
   refine ⟨P, hP, hPA, W, L, hW, r, S, hWn, ?_, hr, fun z hz ↦ (hball z hz).1,
     fun z hz ↦ (hball z hz).2, hSn, hS, hS0, hSP, hPS, hSz⟩
   simpa only [add_zero, hU0] using hWU.self_of_nhds

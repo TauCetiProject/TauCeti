@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow
 public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 
@@ -61,8 +62,9 @@ For `β = σ` this says that stable sets are isotropic
   form `β` with `L_Z β = β` only along the trajectory from `x` to `φₜ x`.
 * `TauCeti.apply_mfderiv_eq_zero_of_tendsto_flowOf`: a form `β` with `L_Z β = β` along the forward
   trajectory of `f x` vanishes on the image of the derivative of `f` at `x`, if the trajectory
-  converges and the derivatives of the flow along `f` at `x` stay bounded; `TauCeti.IsLiouvilleVectorField.apply_mfderiv_mfderiv_eq_zero_of_tendsto_flowOf` is
-  the case of `σ`.
+  converges and the derivatives of the flow along `f` at `x` stay bounded;
+  `TauCeti.IsLiouvilleVectorField.apply_mfderiv_mfderiv_eq_zero_of_tendsto_flowOf` is the case
+  `β = σ`.
 
 ## References
 
@@ -137,8 +139,8 @@ theorem mpullback_flowOf_apply_eq_exp_smul_of_interior_eq {α : RoughForm I M �
 `φ`, let `f` be a map from a normed space, and let `β` be a differentiable `k`-form with
 `L_Z β = β` at the points `φₛ (f x)`, `s ≥ 0`. If `φₜ (f x)` is defined for large `t` and converges
 to a point `p` as `t → ∞`, and the derivatives of `φₜ ∘ f` at `x`, read in the chart at `p`, stay
-bounded, then `β` vanishes on the image of the derivative of `f` at `x`. Indeed `e^t β (df v₁, …, df vₖ)` is the value of `β` on the
-vectors `d(φₜ ∘ f) vᵢ`, which is bounded. -/
+bounded, then `β` vanishes on the image of the derivative of `f` at `x`. Indeed
+`e^t β (df v₁, …, df vₖ)` is the value of `β` on the vectors `d(φₜ ∘ f) vᵢ`, which is bounded. -/
 theorem apply_mfderiv_eq_zero_of_tendsto_flowOf {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] {k : ℕ} {β : RoughForm I M F k}
     (hβ : MDifferentiable I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F))
@@ -181,10 +183,8 @@ theorem apply_mfderiv_eq_zero_of_tendsto_flowOf {F : Type*} [NormedAddCommGroup 
     exact (ContinuousAlternatingMap.le_of_opNorm_le (hbound _ htr) _).trans
       (mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _)
         fun i _ ↦ ContinuousLinearMap.le_of_opNorm_le _ htC (v i)) hB)
-  by_contra hne
-  obtain ⟨t, ht, ht'⟩ := (hle.and ((Real.tendsto_exp_atTop.atTop_mul_const
-    (norm_pos_iff.2 hne)).eventually_gt_atTop _)).exists
-  exact ht'.not_ge ht
+  exact norm_eq_zero.1 (eq_zero_of_eventually_abs_exp_mul_le one_pos (hle.mono fun t ht ↦ by
+    rwa [mul_one, abs_of_nonneg (by positivity)]))
 
 /-- **The Liouville flow forces isotropy of a stable set.** Let `Z` be a `C¹` Liouville field of a
 differentiable two-form `σ`, `L_Z σ = σ`, with flow `φ`, and let `f` be a map from a normed space.
