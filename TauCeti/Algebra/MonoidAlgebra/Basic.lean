@@ -60,6 +60,10 @@ none of the further theory built on it.
   a coefficient homomorphism by the image membership of every coefficient.
 * `MonoidAlgebra.mapRingHom_injective` and `MonoidAlgebra.ker_mapRingHom` (with their additive
   forms): injectivity and extended-ideal kernel characterization for coefficientwise `mapRingHom`.
+  `MonoidAlgebra.mapAlgHom_injective` is the injectivity for `mapAlgHom`.
+* `MonoidAlgebra.mapAlgHom_ofId_apply` and its additive form: applying the structure map of an
+  algebra to the coefficients, as `mapAlgHom` along `Algebra.ofId R A` or as `mapRingHom` along
+  `algebraMap R A`.
 * The `IsAddTorsionFree (MonoidAlgebra R M)` and `HasUniqueDiv (MonoidAlgebra R M)` instances:
   `R[M]` inherits the absence of additive torsion from its coefficients, as `M →₀ R` does in
   Mathlib.
@@ -324,6 +328,27 @@ theorem _root_.MonoidAlgebra.mapRingHom_injective {R : Type*} [Semiring R] {M S 
     Function.Injective (MonoidAlgebra.mapRingHom M f) := by
   rw [MonoidAlgebra.coe_mapRingHom]
   exact MonoidAlgebra.map_injective _ hf
+
+/-- Applying the structure map of an algebra `A` to the coefficients is the same through
+`MonoidAlgebra.mapAlgHom` and through `MonoidAlgebra.mapRingHom`. -/
+@[to_additive (dont_translate := R A)
+/-- Applying the structure map of an algebra `A` to the coefficients is the same through
+`AddMonoidAlgebra.mapAlgHom` and through `AddMonoidAlgebra.mapRingHom`. -/]
+theorem _root_.MonoidAlgebra.mapAlgHom_ofId_apply {R A M : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Monoid M] (x : MonoidAlgebra R M) :
+    MonoidAlgebra.mapAlgHom M (Algebra.ofId R A) x =
+      MonoidAlgebra.mapRingHom M (algebraMap R A) x := by
+  ext m
+  simp [Algebra.ofId_apply]
+
+/-- Mapping the coefficients along an injective algebra homomorphism is injective. -/
+@[to_additive (dont_translate := R A B)
+/-- Mapping the coefficients along an injective algebra homomorphism is injective. -/]
+theorem _root_.MonoidAlgebra.mapAlgHom_injective {R A B M : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Semiring B] [Algebra R B] [Monoid M] {f : A →ₐ[R] B}
+    (hf : Function.Injective f) : Function.Injective (MonoidAlgebra.mapAlgHom M f) := by
+  rw [← AlgHom.coe_toRingHom, MonoidAlgebra.toRingHom_mapAlgHom]
+  exact MonoidAlgebra.mapRingHom_injective hf
 
 /-- The kernel of the coefficient map `R[M] →+* S[M]` along `f : R →+* S` is the extension of
 `ker f` to `R[M]`. -/

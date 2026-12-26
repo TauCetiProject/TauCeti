@@ -18,6 +18,7 @@ public import TauCeti.RepresentationTheory.RestrictScalars
 -- of finite products (`TensorProduct.piRight`) are used only to construct the invariant and
 -- intertwiner comparisons.
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.GroupTheory.GroupAction.Closure
 -- Non-public: the finite-product tensor criterion is used only in the fixed-vector proof, and the
 -- splitting of a module over a finite product of rings (`TensorProduct.equivPiOfBijective`) only
@@ -369,8 +370,7 @@ change of `ρ` as the base change of its action on `V`. -/
 theorem asAlgebraHom_baseChange_mapRingHom (ρ : Representation R G V) (a : MonoidAlgebra R G) :
     (baseChange A ρ).asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap R A) a) =
       (ρ.asAlgebraHom a).baseChange A := by
-  rw [← Algebra.toRingHom_ofId, ← AlgHom.toRingHom_eq_coe, ← MonoidAlgebra.toRingHom_mapAlgHom]
-  exact asAlgebraHom_baseChange_mapAlgHom ρ a
+  rw [← MonoidAlgebra.mapAlgHom_ofId_apply, asAlgebraHom_baseChange_mapAlgHom]
 
 /-- An element of `R[G]` which acts nontrivially on a representation `σ` over `A` also acts
 nontrivially on every representation over `R` whose base change is equivalent to `σ`. -/
