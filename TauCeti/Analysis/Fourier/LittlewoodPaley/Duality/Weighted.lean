@@ -31,8 +31,9 @@ The pairing is complex bilinear, so the dual weight is reflected without conjuga
 No reflexivity or representation of the full Bochner dual is needed. The argument uses
 `MeasureTheory.Integrable.integral_bilin_fourierInv_smul_eq` for the weighted pairing and
 `MeasureTheory.AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_fourierInv_le`
-to norm the bounded sum in the double dual. Thus only the unweighted inverse transforms
-need to be known to lie in `Lᵖ` in advance.
+to norm the bounded sum in the double dual. The Steinhaus moment form assumes that each
+unweighted inverse transform lies in `Lᵖ`. The product-space form deduces this from finiteness
+of the randomized sum's joint `Lᵖ` seminorm over space and independent circle phases.
 
 ## References
 
@@ -151,9 +152,13 @@ theorem eLpNorm_sum_fourierInv_smul_le_of_dual_randomized_bound
     exact enorm_pairing_sum_weighted_fourierInv_le hpq hw ha hap hbound hv hvi hvq
       (hdual v hv hvi hvq)
 
-/-- Weighted synthesis with independent circle phases on the product space. Finiteness of
-the joint seminorm suffices for the inverse transforms of the unweighted pieces. The
-finite index type is arbitrary and the dual test uses the same phases as the synthesis bound. -/
+/-- **Weighted synthesis on the product space.** Suppose the reflected weights `wᵢ(-ξ)`
+satisfy a joint estimate over space and phases with constant `C` on dual tests at the
+exponent `q` conjugate to `p`.
+For essentially bounded weights `wᵢ` and integrable pieces `aᵢ` indexed by any finite type,
+`‖∑ᵢ 𝓕⁻(wᵢ aᵢ)‖ₚ` is at most `C` times the joint `Lᵖ` seminorm of `∑ᵢ zᵢ 𝓕⁻ aᵢ` over space
+and independent circle phases `zᵢ`. Finiteness of this seminorm implies `𝓕⁻ aᵢ ∈ Lᵖ` for
+each `i`. -/
 theorem eLpNorm_sum_fourierInv_smul_le_of_dual_prod_bound
     {p q : ℝ} (hpq : p.HolderConjugate q) {ι : Type*} [Fintype ι]
     {ν : Measure Circle} [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant]
