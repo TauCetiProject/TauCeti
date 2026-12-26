@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
 
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph.Orientation
 
 /-!
 # The line graph of a cycle
@@ -22,29 +23,26 @@ public section
 
 namespace SimpleGraph
 
-open TauCeti
+open TauCeti TauCeti.DoubledQuiver.Orientation
 
 /-- Identify a cycle with its line graph by sending each vertex to the edge from it to its
 cyclic successor. -/
 noncomputable def cycleGraphIsoLineGraph (n : ℕ) :
     cycleGraph (n + 3) ≃g (cycleGraph (n + 3)).lineGraph := by
-  let edge (i : Fin (n + 3)) : (cycleGraph (n + 3)).edgeSet :=
-    ⟨s(i, i + 1), cycleGraph_adj_add_one (by omega) i⟩
-  have hinj : Function.Injective edge := by
-    intro i j h
-    rcases Sym2.eq_iff.mp (congrArg Subtype.val h) with ⟨hij, _⟩ | ⟨hij, hji⟩
-    · exact hij
-    · -- Reversing the endpoints would make two successor steps return to the start.
-      exact (add_one_add_one_ne_self (by omega) i (by rw [hji, ← hij])).elim
-  have hsurj : Function.Surjective edge := by
-    rintro ⟨⟨i, j⟩, hij⟩
-    have hadj : (cycleGraph (n + 3)).Adj i j := hij
-    rcases eq_add_one_or_eq_add_one_of_cycleGraph_adj hadj with rfl | rfl
-    · exact ⟨i, rfl⟩
-    · exact ⟨j, Subtype.ext Sym2.eq_swap⟩
-  refine { Equiv.ofBijective edge ⟨hinj, hsurj⟩ with map_rel_iff' := ?_ }
+  -- Each vertex is the tail of exactly one dart of the cyclic orientation.
+  let toDart : Fin (n + 3) ≃ (cyclicOrientation n).carrier :=
+    { toFun i := ⟨⟨(i, i + 1), cycleGraph_adj_add_one (by omega) i⟩,
+        mem_cyclicOrientation_iff.mpr rfl⟩
+      invFun d := d.val.fst
+      left_inv _ := rfl
+      right_inv d := Subtype.ext <| Dart.ext _ _ <|
+        Prod.ext rfl (mem_cyclicOrientation_iff.mp d.property).symm }
+  let edge := toDart.trans (cyclicOrientation n).edgeEquiv
+  have hedge (i : Fin (n + 3)) : (edge i : Sym2 (Fin (n + 3))) = s(i, i + 1) :=
+    (cyclicOrientation n).coe_edgeEquiv_apply (toDart i)
+  refine { edge with map_rel_iff' := ?_ }
   intro i j
-  rw [lineGraph_adj_iff_exists]
+  rw [lineGraph_adj_iff_exists, hedge, hedge]
   constructor
   · rintro ⟨hne, x, hx, hy⟩
     have hij : i ≠ j := fun h ↦ hne (congrArg edge h)
@@ -56,7 +54,7 @@ noncomputable def cycleGraphIsoLineGraph (n : ℕ) :
       exact cycleGraph_adj_add_one (by omega) i
     · exact (hij (add_right_cancel h)).elim
   · intro h
-    refine ⟨hinj.ne h.ne, ?_⟩
+    refine ⟨edge.injective.ne h.ne, ?_⟩
     rcases eq_add_one_or_eq_add_one_of_cycleGraph_adj h with rfl | rfl
     · exact ⟨i + 1, Sym2.mem_mk_right _ _, Sym2.mem_mk_left _ _⟩
     · exact ⟨j + 1, Sym2.mem_mk_left _ _, Sym2.mem_mk_right _ _⟩
@@ -66,6 +64,6 @@ as endpoints. -/
 @[simp]
 theorem coe_cycleGraphIsoLineGraph_apply (n : ℕ) (i : Fin (n + 3)) :
     (cycleGraphIsoLineGraph n i : Sym2 (Fin (n + 3))) = s(i, i + 1) :=
-  (rfl)
+  (cyclicOrientation n).coe_edgeEquiv_apply _
 
 end SimpleGraph
