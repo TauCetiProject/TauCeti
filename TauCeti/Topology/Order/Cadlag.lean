@@ -48,7 +48,8 @@ A function is càdlàg iff it is right-continuous and has a left limit at every 
 the function on some lower ray `(-∞, k]`
 (`TauCeti.exists_forall_eqOn_Iic_continuousWithinAt_and_tendsto_nhdsLT`). It can be tested after
 composing with a map of closed range that induces the topology of its domain, for instance a closed
-embedding (`Topology.IsInducing.isCadlag_comp_iff`).
+embedding (`Topology.IsInducing.isCadlag_comp_iff`). For functions into a product, it can be tested
+on each coordinate (`TauCeti.isCadlag_pi_iff`).
 
 A càdlàg function into a preregular (R₁) space is continuous at `t` exactly when its left limit
 there is inseparable from its value (`IsCadlag.inseparable_leftLim_iff`).
@@ -145,6 +146,15 @@ theorem isCadlag_iff_forall {X Y : Type*} [Preorder X] [TopologicalSpace X] [Top
     IsCadlag f ↔ ∀ a, ContinuousWithinAt f (Ioi a) a ∧ ∃ l, Tendsto f (𝓝[<] a) (𝓝 l) :=
   ⟨fun hf a ↦ ⟨hf.isRightContinuous a, hf.tendsto_nhdsLT a⟩,
     fun hf ↦ ⟨fun a ↦ (hf a).1, fun a ↦ (hf a).2⟩⟩
+
+/-- A function into a product, of any number of factors, is càdlàg iff all its coordinates are. -/
+theorem isCadlag_pi_iff {X ι : Type*} {Y : ι → Type*} [Preorder X] [TopologicalSpace X]
+    [∀ i, TopologicalSpace (Y i)] {f : X → ∀ i, Y i} :
+    IsCadlag f ↔ ∀ i, IsCadlag fun a ↦ f a i := by
+  refine ⟨fun h i ↦ h.continuous_comp (continuous_apply i), fun h ↦
+    ⟨fun a ↦ continuousWithinAt_pi.2 fun i ↦ (h i).isRightContinuous a, fun a ↦ ?_⟩⟩
+  choose l hl using fun i ↦ (h i).tendsto_nhdsLT a
+  exact ⟨l, tendsto_pi_nhds.2 hl⟩
 
 /-- Right continuity and the existence of a left limit at `a` only depend on the values of the
 function on some lower ray `(-∞, k]`, which does not depend on the function. -/
