@@ -125,6 +125,18 @@ theorem endChart_add_eq_realChart_plumbingMap (q : Puncture) (L : ℝ) (y : ℝ 
   rw [endChart_apply, endChart_apply, realChart_apply, ContinuousLinearEquiv.symm_apply_apply, h,
     cylindricalEndLift_add_ofReal]
 
+/-- **The plumbing law read in the inserted pair of pants.** The end chart of an input `q`, read
+through the inverse `z ↦ (z - c_q) / ψ'` of the plumbing map of neck length `L`, is the end chart of
+`∞` translated by the neck length. -/
+theorem inv_re_plumbingFactor_smul_positiveEndChart_add {q : Puncture} (hq : q ≠ inf) (L : ℝ)
+    (ζ : ℝ × ℝ) :
+    (q.plumbingFactor L).re⁻¹ • positiveEndChart q ζ +
+      -((q.plumbingFactor L).re⁻¹ • Complex.equivRealProdCLM q.endCenter) =
+        endChart inf (ζ - (L, 0)) := by
+  rw [inv_re_plumbingFactor_smul_add, positiveEndChart_of_endSign_eq_one (endSign_eq_one hq),
+    ← sub_add_cancel ζ (L, 0), endChart_add_eq_realChart_plumbingMap,
+    leftInverse_realChart_plumbingMap, sub_add_cancel]
+
 variable {q : Puncture} {x : ℝ → V} {u u' : ℝ × ℝ → V} {R : ℝ} {z w : ℝ × ℝ}
 
 /-- **The pre-glued composition of two pairs of pants.** The pre-glued pair of pants of `u` and of
