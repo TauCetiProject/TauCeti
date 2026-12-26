@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Basic
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 
 /-!
@@ -26,6 +27,10 @@ map on cotangent spaces via `Ideal.mapCotangent`. Pullback of functions induces 
 maps on these quotients, corresponding to precomposition of covectors with the differential.
 In particular, open restriction is an isomorphism. These constructions parallel the real
 cotangent pullback in `TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Basic`.
+
+A derivation of the complex-valued smooth functions into the smooth sections of a complex vector
+bundle vanishes at `x` on the square ideal
+(`Derivation.apply_apply_eq_zero_of_mem_complexSmoothVanishingIdeal_sq`), by the Leibniz rule.
 
 ## References
 
@@ -109,6 +114,22 @@ theorem smoothCotangentOfReal_toCotangent (x : M) (f : smoothVanishingIdeal I x)
       (complexSmoothVanishingIdeal I x).toCotangent
         ⟨ContMDiffMap.ofReal f, by simp [mem_smoothVanishingIdeal_iff.mp f.property]⟩ :=
   Ideal.mapCotangent_toCotangent _ _ _ _ f
+
+open Bundle in
+/-- A derivation of the complex-valued smooth functions into the smooth sections of a complex
+vector bundle vanishes at `x` on the square of the ideal of functions vanishing at `x`. -/
+theorem _root_.Derivation.apply_apply_eq_zero_of_mem_complexSmoothVanishingIdeal_sq
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+    {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
+    [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
+    [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+    (δ : Derivation ℂ C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮I; W, F⟯) {x : M} {h : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hh : h ∈ complexSmoothVanishingIdeal I x ^ 2) : δ h x = 0 := by
+  rw [sq] at hh
+  refine Submodule.mul_induction_on hh (fun a ha b hb ↦ ?_) fun a b ha hb ↦ ?_
+  · rw [mem_complexSmoothVanishingIdeal_iff] at ha hb
+    simp [ha, hb]
+  · simp [ha, hb]
 
 section Pullback
 

@@ -108,7 +108,9 @@ two consecutive such orders, and the complex interpolation of operators on the S
 `A_y^{-θ} - A_{y₀}^{-θ}` there by its norms at those two orders.
 
 Smooth families of differential operators satisfy the continuity assumption at every order
-(`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.DifferentialOperator`).
+(`TauCeti.continuous_sectionChartSobolevExtension_of_mem_differentialOperators`), and the combined
+result for their powers is in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.DifferentialOperator`.
 Families in which the density varies with `y` reduce to this case by a change of density
 (`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.Density`). Families
 conjugated by invertible operators of order `0` are

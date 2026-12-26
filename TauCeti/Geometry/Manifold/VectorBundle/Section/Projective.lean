@@ -64,13 +64,13 @@ private theorem exists_comp_eq_id :
 
 /-- **Smooth sections are finitely generated.** The smooth sections of a complex vector bundle over
 a compact manifold are a finite module over the complex-valued smooth functions. -/
-theorem finite_of_compactSpace : Module.Finite C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮I; W, F⟯ :=
+instance finite_of_compactSpace : Module.Finite C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮I; W, F⟯ :=
   let ⟨_, _, _, p, h⟩ := exists_comp_eq_id (I := I) (F := F)
   .of_surjective p (LinearMap.surjective_of_comp_eq_id _ _ h)
 
 /-- **Smooth sections are projective.** The smooth sections of a complex vector bundle over a
 compact manifold are a projective module over the complex-valued smooth functions. -/
-theorem projective_of_compactSpace : Module.Projective C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮I; W, F⟯ :=
+instance projective_of_compactSpace : Module.Projective C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮I; W, F⟯ :=
   let ⟨_, _, s, p, h⟩ := exists_comp_eq_id (I := I) (F := F)
   .of_split s p h
 

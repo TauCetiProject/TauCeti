@@ -15,9 +15,9 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.Differe
 Let `M` be a compact manifold modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive
 density, and `E` a smooth complex vector bundle over `M` with finite-dimensional model fibre whose
 fibres carry Hermitian inner products with continuous norms. Let `P p : Γ(E) → Γ(E)` be differential
-operators of order `m > 0` depending smoothly on a parameter `p` of a real normed space, in the
+operators of order `m > 0` depending smoothly on a parameter `p` of a real normed space `Q`, in the
 sense that the sections `P p u` are jointly smooth in `p` and the point of `M` for every smooth
-section `u`: these are the operators whose coefficients are jointly smooth. Let `c : Y → P` be a
+section `u`: these are the operators whose coefficients are jointly smooth. Let `c : Y → Q` be a
 continuous family of parameters, for instance the inclusion of a compact set of parameters, such
 that each `P (c y)` is elliptic and its realization `A y` in `L²(E, μ)`, with domain `H^m(M; E)`
 (`TauCeti.sectionChartSobolevRealization`), is self-adjoint with compact resolvent and strictly

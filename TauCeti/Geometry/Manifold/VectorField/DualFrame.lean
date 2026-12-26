@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
 public import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
+import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Complex
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Geometry.Manifold.VectorField.ComplexDerivation
 
 /-!
 # Global coordinate frames on a compact manifold
@@ -20,6 +23,10 @@ which the covectors are exact. Near each point the coordinate functions and the 
 a chart, cut off away from the point, have this property
 (`TauCeti.Manifold.exists_eventually_sum_smul_mvfderiv_eq`), and a partition of unity multiplying
 the fields adds these up. The manifold may have boundary and corners.
+
+Without boundary, it follows that every derivation `δ` of the complex-valued smooth functions into
+the smooth sections of a complex vector bundle is determined by its values at the `uₖ`:
+`δ g = ∑ₖ Xₖ(g) δ(uₖ)` (`TauCeti.Manifold.exists_fin_forall_derivation_apply_eq_sum`).
 
 ## References
 
@@ -71,5 +78,46 @@ theorem exists_fin_sum_mvfderiv_smul_eq :
   rw [← Equiv.sum_comp q]
   simp only [Equiv.symm_apply_apply, Fintype.sum_prod_type, key]
   rw [← Finset.sum_smul, ← finsum_eq_sum_of_fintype, ρ.sum_eq_one (mem_univ x), one_smul]
+
+variable (I M) in
+/-- **Derivations are determined by finitely many values.** On a compact manifold without boundary
+there are finitely many complex-valued smooth functions `u k` and derivations `X k` such that
+`δ g = ∑ k, X k g • δ (u k)` for every derivation `δ` into the smooth sections of a complex vector
+bundle: at a point `x`, the function `g - g(x) - ∑ k, X k g x • (u k - u k x)` vanishes with its
+differential, so `δ` vanishes on it at `x`. -/
+theorem exists_fin_forall_derivation_apply_eq_sum [BoundarylessManifold I M] (W : Type*)
+    [NormedAddCommGroup W] [NormedSpace ℂ W] (F : M → Type*) [TopologicalSpace (TotalSpace W F)]
+    [∀ x, AddCommGroup (F x)] [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)]
+    [∀ x, TopologicalSpace (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F] :
+    ∃ (m : ℕ) (u : Fin m → C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯)
+      (X : Fin m → Derivation ℂ C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯),
+      ∀ (δ : Derivation ℂ C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮I; W, F⟯) (g : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯),
+        δ g = ∑ k, X k g • δ (u k) := by
+  obtain ⟨m, u, X, hX⟩ := exists_fin_sum_mvfderiv_smul_eq I M
+  let Y (k : Fin m) := Derivation.complexify (vectorFieldDerivation (X k))
+  have hY (k : Fin m) (g : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) : Y k g x = mvfderiv I g x (X k x) :=
+    ContMDiffSection.complexify_vectorFieldDerivation_apply_apply _ _ _
+  refine ⟨m, fun k ↦ ContMDiffMap.ofReal (u k), Y, fun δ g ↦ ContMDiffSection.ext fun x ↦ ?_⟩
+  -- Subtract from `g` its first-order part at `x` in the functions `u k`.
+  set h₀ := g - ∑ k, Y k g x • ContMDiffMap.ofReal (u k) with hh₀
+  set h := h₀ - algebraMap ℂ _ (h₀ x) with hh
+  have hYu (j k : Fin m) : Y j (ContMDiffMap.ofReal (u k)) x = mvfderiv I (u k) x (X j x) := by
+    simp [Y]
+  have hYh (j : Fin m) : Y j h x = 0 := by
+    have h₁ : Y j g x = ∑ k, Y k g x * mvfderiv I (u k) x (X j x) := by
+      rw [hY]
+      conv_lhs => rw [← hX x (X j x), map_sum]
+      exact Finset.sum_congr rfl fun k _ ↦ by rw [map_smul, Complex.real_smul, mul_comm, hY]
+    simp only [hh, hh₀, map_sub, Derivation.map_algebraMap, sub_zero, map_sum, Derivation.map_smul]
+    simp [hYu, ← h₁]
+  have hmem : h ∈ complexSmoothVanishingIdeal I x ^ 2 := by
+    refine (mem_complexSmoothVanishingIdeal_sq_iff x h).2 ⟨by simp [hh], ?_⟩
+    ext v
+    conv_lhs => rw [← hX x v, map_sum]
+    exact Finset.sum_eq_zero fun k _ ↦ by rw [map_smul, ← hY, hYh, smul_zero]
+  have h₂ := δ.apply_apply_eq_zero_of_mem_complexSmoothVanishingIdeal_sq hmem
+  simp only [hh, hh₀, map_sub, Derivation.map_algebraMap, sub_zero, map_sum,
+    Derivation.map_smul] at h₂
+  simpa [sub_eq_zero] using h₂
 
 end TauCeti.Manifold

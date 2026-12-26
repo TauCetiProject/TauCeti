@@ -79,35 +79,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {b' : Module.Basis μ ℂ W}
   {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
 
-/-- **Smooth multiples of a fixed operator are continuous on the Sobolev scale.** Let
-`Q : Γ(E) → Γ(F)` be a classical pseudodifferential operator of order `m` on a compact manifold and
-`g p` complex-valued smooth functions jointly smooth in a parameter `p` of a real normed space and
-the point of `M`. Then the extensions `H^s(M; E) → H^q(M; F)`, `q ≤ s - m`, of the operators
-`u ↦ g p • Q u` depend continuously on `p` in the operator norm. -/
-theorem continuous_sectionChartSobolevExtension_smul
-    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m : ℝ}
-    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
-    {g : P → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hg : ContMDiff (𝓘(ℝ, P).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
-      fun q : P × M ↦ g q.1 q.2)
-    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) {s q : ℝ} (hq : q ≤ s - m) :
-    Continuous fun p ↦
-      sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (g p • Q) s q := by
-  have := compactSpace_of_forall_sum_cutoffPullback_eq_one he ψ hψ
-  -- Factor through `H^q(M; F)`, read in chart and frame data whose cutoffs add up to `1`.
-  obtain ⟨N, c, ϑ, σ, hϑ, hσ, hσϑ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
-      (F := W) (V := F)
-  have hcomp (p : P) := sectionChartSobolevExtension_comp_of_mem (he'' := he') (ϑ := φ)
-    (t'' := t') (hσ := hχ) (b'' := b') (t := t) (hρ := hρ) (b := b)
-    (t' := fun j ↦ trivializationAt W F (c j)) (hχ := hσ) (b' := Module.finBasis ℂ W) hQ
-    (smul_mem_sectionClassicalPseudodifferentialOperators
-      id_mem_sectionClassicalPseudodifferentialOperators (g p)) hψ hρψ hϑ hσϑ hq (sub_zero q).ge
-  simp only [LinearMap.smul_comp, LinearMap.id_comp] at hcomp
-  simp_rw [← hcomp]
-  exact (continuous_sectionChartSobolevExtension_smul_id hg hϑ hσϑ le_rfl).clm_comp continuous_const
-
 /-- **Smooth families of differential operators are continuous on the Sobolev scale.** Let
 `A p : Γ(E) → Γ(F)` be differential operators of order at most `m` between the smooth sections of
 complex vector bundles, in Grothendieck's sense for commutators with multiplication by
