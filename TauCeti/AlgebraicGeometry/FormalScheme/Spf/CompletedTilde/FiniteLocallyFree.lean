@@ -82,6 +82,7 @@ variable {M} in
 /-- A submodule `N` of `M` which generates all the modules `𝒪_{Spf A, 𝔮} ⊗_A M` is equal to `M`. -/
 private theorem eq_top_of_forall_baseChange_stalk_eq_top [IsNoetherianRing A] (N : Submodule A M)
     (h : ∀ q : carrier A, N.baseChange ((ofSpf A).presheaf.stalk q) = ⊤) : N = ⊤ :=
+  -- the stalks of `ofSpf A`, with their `A`-algebra structures, are by definition those of `Spf A`
   Submodule.Quotient.subsingleton_iff.mp <|
     (subsingleton_iff_forall_subsingleton_stalk_tensorProduct (A := A)).mpr fun q ↦
       (N.baseChange_eq_top_iff_subsingleton _).mp (h q)
@@ -109,7 +110,9 @@ private theorem finite_of_isFiniteType [IsNoetherianRing A]
     have : Finite G.I :=
       (SheafOfModules.LocalGeneratorsData.IsFiniteType.isFiniteType (p := σ) i).finite
     obtain ⟨f, hpf, hfU⟩ := exists_basicOpen_le (g.le hpU)
-    -- the generators, as sections over `D(f)`, come from a finitely generated submodule `N`
+    -- The generators, as sections over `D(f)`, come from a finitely generated submodule `N`. The
+    -- functor `basicOpenSectionsFunctor` only restricts scalars to `A_{f}`, so its values are by
+    -- definition the sections over `D(f)`. This is used for `s` and for `germ_res` at the end.
     let s (k : G.I) : (basicOpenSectionsFunctor A f).obj ((pullbackTilde A).obj M) :=
       SheafOfModules.res ((pullbackTilde A).obj M) hfU ((G.s k).val (op (Over.mk (𝟙 (σ.X i)))))
     choose t ht using fun k ↦ (basicOpenComparison_bijective M f).2 (s k)
@@ -133,6 +136,8 @@ finite locally free. The ring `A` need not be noetherian. -/
 theorem isFiniteLocallyFree_pullbackTilde_obj [Module.Finite A M] [Module.Projective A M] :
     SheafOfModules.isFiniteLocallyFree (ofSpf A).ringCatSheaf ((pullbackTilde A).obj M) := by
   rw [pullbackTilde_obj]
+  -- the equivalence of modules on the scheme `Spec A` with modules on it as a formal scheme is the
+  -- identity by definition, so finite local freeness of `M~` on the former is that on the latter
   exact Modules.isFiniteLocallyFree_pullback (ofSpfToSpec A)
     (AlgebraicGeometry.isFiniteLocallyFree_tilde (R := .of A) M)
 
@@ -170,6 +175,7 @@ theorem isFiniteLocallyFree_pullbackTilde_obj_iff :
         ((Modules.stalkFunctor (ofSpf A) p).obj ((pullbackTilde A).obj M)) :=
       _root_.SheafOfModules.free_stalk_of_isFiniteLocallyFree (R := (ofSpf A).sheaf) h p
     exact .of_linearEquiv (stalkEquiv p M)
+  -- the stalks of `ofSpf A`, with their `A`-algebra structures, are by definition those of `Spf A`
   have : Module.Flat A M := flat_iff_forall_flat_stalk_tensorProduct.mpr hp
   exact ⟨hM, Module.Flat.projective_of_finitePresentation⟩
 

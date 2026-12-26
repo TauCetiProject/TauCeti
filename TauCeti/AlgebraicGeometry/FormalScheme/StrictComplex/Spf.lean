@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedTilde.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.Basic
-import TauCeti.Algebra.Homology.HomologicalComplex.Acyclic
 import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Functor
 import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedTilde.FiniteLocallyFree
 

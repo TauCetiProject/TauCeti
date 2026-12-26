@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Category.FGModuleCat.Projective
 public import TauCeti.Algebra.Homology.TotallyAcyclic.Abelian
 public import TauCeti.Algebra.Homology.TotallyAcyclic.Projective
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
-import TauCeti.Algebra.Homology.HomologicalComplex.Acyclic
 
 /-!
 # Gorenstein-projective modules as Gorenstein-projective objects of `mod-A`
