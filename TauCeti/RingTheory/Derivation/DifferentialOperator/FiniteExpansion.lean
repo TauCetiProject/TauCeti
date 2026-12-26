@@ -153,14 +153,9 @@ variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
 /-- The map `P ↦ (u ↦ D(u) P(w))` on the linear maps `P : M → N`, for `D : M → A` and `w : M`. -/
 private def valueExpansion (D : M →ₗ[R] A) (w : M) : Module.End R (M →ₗ[R] N) where
-  toFun P := (LinearMap.toSpanSingleton A N (P w)).restrictScalars R ∘ₗ D
+  toFun P := D.smulRight (P w)
   map_add' P Q := by ext; simp
   map_smul' r P := by ext; simp [smul_comm r]
-
-omit [Module A M] [IsScalarTower R A M] in
-private theorem valueExpansion_apply_apply (D : M →ₗ[R] A) (w : M) (P : M →ₗ[R] N) (u : M) :
-    valueExpansion D w P u = D u • P w := by
-  simp [valueExpansion]
 
 variable (R A M N) in
 /-- The span of the maps `P ↦ (u ↦ D(u) P(w))` for `w : M` and `D : M → A` a differential operator
@@ -197,7 +192,7 @@ private theorem mul_smulCommutator_mem_valueExpansions {m : ℕ} {T : Module.End
   have h : valueExpansion D w * smulCommutator R a =
       valueExpansion D (a • w) - valueExpansion (N := N) (a • D) w := by
     ext P u
-    simp [valueExpansion_apply_apply, smul_sub, smul_smul, mul_comm a]
+    simp [valueExpansion, smul_sub, smul_smul, mul_comm a]
   rw [LinearMap.mulRight_apply, h]
   exact sub_mem (valueExpansion_mem hD _)
     (valueExpansion_mem (smul_mem_differentialOperators a hD) _)
@@ -210,7 +205,7 @@ private theorem mul_lcomp_mem_valueExpansions {m : ℕ} {T : Module.End R (M →
     (fun D hD w ↦ ?_) hT
   have h : valueExpansion D w * LinearMap.lcomp R N nabla = valueExpansion D (nabla w) := by
     ext P u
-    simp [valueExpansion_apply_apply]
+    simp [valueExpansion]
   rw [LinearMap.mulRight_apply, h]
   exact valueExpansion_mem hD _
 
@@ -223,7 +218,7 @@ private theorem lcomp_mul_mem_valueExpansions {m : ℕ} {T : Module.End R (M →
     (fun D hD w ↦ ?_) hT
   have h : LinearMap.lcomp R N nabla * valueExpansion D w = valueExpansion (D ∘ₗ nabla) w := by
     ext P u
-    simp [valueExpansion_apply_apply]
+    simp [valueExpansion]
   rw [LinearMap.mulLeft_apply, h]
   exact valueExpansion_mem (comp_mem_differentialOperators hD hnabla) _
 
@@ -247,7 +242,7 @@ private theorem exists_mem_valueExpansions_forall_apply_eq [Algebra ℚ R] [Modu
         pi_eq_sum_univ' (s u), map_sum]
       simp
     conv_rhs => rw [hu, map_sum]
-    simp [valueExpansion_apply_apply, mem_differentialOperators_zero_iff.1 hP]
+    simp [valueExpansion, mem_differentialOperators_zero_iff.1 hP]
   | succ m ih =>
     obtain ⟨T, hT, hTP⟩ := ih
     -- Connections `∇ᵢ` along the `Xᵢ`, as maps `M → M`.
@@ -299,7 +294,7 @@ theorem exists_forall_mem_differentialOperators_apply_eq_sum [Algebra ℚ R] [Mo
   choose D hD w hS using fun j ↦ (S j).property
   refine ⟨k, fun j ↦ r j • ⟨D j, hD j⟩, w, fun P hP u ↦ ?_⟩
   conv_lhs => rw [← hTP P hP]
-  simp [← hS, valueExpansion_apply_apply]
+  simp [← hS, valueExpansion]
 
 end Projective
 

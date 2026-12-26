@@ -83,8 +83,7 @@ variable (I M) in
 /-- **Derivations are determined by finitely many values.** On a compact manifold without boundary
 there are finitely many complex-valued smooth functions `u k` and derivations `X k` such that
 `δ g = ∑ k, X k g • δ (u k)` for every derivation `δ` into the smooth sections of a complex vector
-bundle: at a point `x`, the function `g - g(x) - ∑ k, X k g x • (u k - u k x)` vanishes with its
-differential, so `δ` vanishes on it at `x`. -/
+bundle. -/
 theorem exists_fin_forall_derivation_apply_eq_sum [BoundarylessManifold I M] (W : Type*)
     [NormedAddCommGroup W] [NormedSpace ℂ W] (F : M → Type*) [TopologicalSpace (TotalSpace W F)]
     [∀ x, AddCommGroup (F x)] [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)]
@@ -98,7 +97,9 @@ theorem exists_fin_forall_derivation_apply_eq_sum [BoundarylessManifold I M] (W 
   have hY (k : Fin m) (g : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) : Y k g x = mvfderiv I g x (X k x) :=
     ContMDiffSection.complexify_vectorFieldDerivation_apply_apply _ _ _
   refine ⟨m, fun k ↦ ContMDiffMap.ofReal (u k), Y, fun δ g ↦ ContMDiffSection.ext fun x ↦ ?_⟩
-  -- Subtract from `g` its first-order part at `x` in the functions `u k`.
+  -- Subtract from `g` its first-order part at `x` in the functions `u k`. The difference
+  -- `h = g - g(x) - ∑ k, X k g x • (u k - u k x)` vanishes at `x` with its differential, so `δ h`
+  -- vanishes at `x`.
   set h₀ := g - ∑ k, Y k g x • ContMDiffMap.ofReal (u k) with hh₀
   set h := h₀ - algebraMap ℂ _ (h₀ x) with hh
   have hYu (j k : Fin m) : Y j (ContMDiffMap.ofReal (u k)) x = mvfderiv I (u k) x (X j x) := by
