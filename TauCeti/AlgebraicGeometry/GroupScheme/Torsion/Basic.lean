@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 import TauCeti.Algebra.Group.Coprime
 import TauCeti.CategoryTheory.Linear.CoprimeKernels
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
 import TauCeti.CategoryTheory.Preadditive.NSMul
 
 /-!
@@ -417,12 +418,7 @@ theorem isPullback_pullback_map_zpow {T : Scheme.{u}} (f : T ⟶ S) {A B : Over 
     {i : A ⟶ B} {n : ℤ} (hi : IsPullback i (toUnit A) (𝟙 B ^ n) η[B]) :
     IsPullback ((Over.pullback f).map i) (toUnit ((Over.pullback f).obj A))
       (𝟙 ((Over.pullback f).obj B) ^ n) η[(Over.pullback f).obj B] := by
-  refine (hi.map (Over.pullback f)).of_iso (Iso.refl _) (Iso.refl _)
-    (Functor.Monoidal.εIso (Over.pullback f)).symm (Iso.refl _) ?_ ?_ ?_ ?_
-  · simp
-  · exact toUnit_unique _ _
-  · simp
-  · simp
+  simpa using Over.isPullback_pullback_map_one f hi
 
 /-- Base change along `s : T ⟶ S` takes multiplication by `n` on `G` to multiplication by `n` on
 the base change of `G`. -/

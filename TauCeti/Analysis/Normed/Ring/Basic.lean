@@ -197,6 +197,18 @@ theorem norm_mul_pow_le {R : Type*} [SeminormedRing R] (x y : R) (n : ℕ) :
   · exact (norm_mul_le _ _).trans
       (mul_le_mul_of_nonneg_left (norm_pow_le' y n.succ_pos) (norm_nonneg x))
 
+/-- A coefficient bound at a positive scale `s` gives a geometric bound for the monomial
+`a * t ^ k` throughout the closed ball of radius `r` about zero. -/
+theorem norm_mul_pow_le_mul_div_pow {R : Type*} [SeminormedRing R] {a t : R} {B r s : ℝ}
+    {k : ℕ} (hs : 0 < s) (ha : ‖a‖ * s ^ k ≤ B) (ht : ‖t‖ ≤ r) :
+    ‖a * t ^ k‖ ≤ B * (r / s) ^ k := by
+  calc ‖a * t ^ k‖ ≤ ‖a‖ * ‖t‖ ^ k := norm_mul_pow_le a t k
+    _ ≤ ‖a‖ * r ^ k := by gcongr
+    _ = ‖a‖ * s ^ k * (r / s) ^ k := by rw [mul_assoc, ← mul_pow, mul_div_cancel₀ _ hs.ne']
+    _ ≤ B * (r / s) ^ k := by
+      have : 0 ≤ r := (norm_nonneg t).trans ht
+      gcongr
+
 /-- Without the normalisation `‖1‖ = 1`, multiplying on the right by a power of an element of norm
 at most `1` does not increase the norm. -/
 theorem norm_mul_pow_le_of_norm_le_one {R : Type*} [SeminormedRing R] {y : R} (x : R)

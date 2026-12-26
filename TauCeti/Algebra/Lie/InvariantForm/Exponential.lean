@@ -85,3 +85,19 @@ theorem exists_lieEquiv_apply_eq_cos_smul_add_sin_smul (B : LinearMap.BilinForm 
     exact D.exp_apply_eq_cos_smul_add_sin_smul (by rw [hD, hp]) (by rw [hD, hq, smul_neg])
 
 end LinearMap.BilinForm
+
+namespace LieEquiv
+
+/-- An automorphism fixing the centralizer of `X` and negating `p` sends `v` to
+`v - (2 * c) • p` whenever `⁅X, v⁆ = c • ⁅X, p⁆`. In particular, this computes the action of a
+half-turn on a vector modulo the centralizer of its rotation axis. -/
+theorem apply_eq_sub_two_smul_of_lie_eq_smul
+    {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    (θ : L ≃ₗ⁅R⁆ L) {X p v : L} {c : R}
+    (hfix : ∀ w, ⁅X, w⁆ = 0 → θ w = w) (hp : θ p = -p)
+    (hv : ⁅X, v⁆ = c • ⁅X, p⁆) : θ v = v - (2 * c) • p := by
+  have hker : ⁅X, v - c • p⁆ = 0 := by rw [lie_sub, lie_smul, hv, sub_self]
+  calc θ v = θ ((v - c • p) + c • p) := by rw [sub_add_cancel]
+    _ = v - (2 * c) • p := by rw [map_add, hfix _ hker, map_smul, hp]; module
+
+end LieEquiv

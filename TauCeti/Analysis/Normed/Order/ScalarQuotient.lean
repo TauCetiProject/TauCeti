@@ -13,7 +13,9 @@ import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 /-!
 # The scalar quotient of an order-unit space
 
-The norm modulo the scalar line is half the oscillation of the evaluation function on the weak-*
+Two continuous functionals that agree at `e` differ at `a` by at most the norm of their
+difference times the quotient norm of `a` modulo the scalar line. For an order-unit norm, the norm
+modulo the scalar line is half the oscillation of the evaluation function on the weak-*
 state space. Subtracting the midpoint of the extreme evaluations gives a norm-minimizing
 representative.
 
@@ -34,10 +36,40 @@ open scoped Pointwise
 
 namespace TauCeti
 
+section Functionals
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {e : E}
+
+/-- The values at `a` of two continuous functionals that agree at `e` differ by at most the norm of
+their difference times the quotient norm of `a` modulo the scalar line. -/
+theorem abs_apply_sub_apply_le_norm_mul_norm_quotient_mk {φ ψ : WeakDual ℝ E} (h : φ e = ψ e)
+    (a : E) :
+    |φ a - ψ a| ≤ ‖toStrongDual (φ - ψ)‖ * ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ := by
+  simpa using (ℝ ∙ e).norm_apply_le_norm_mul_norm_quotientMk _
+    (span_singleton_le_ker_toStrongDual_sub h) a
+
+end Functionals
+
 namespace IsOrderUnitNorm
 
-variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [PartialOrder E]
-  [IsOrderedAddMonoid E] {e : E}
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [PartialOrder E] {e : E}
+
+/-- The values of two states at `a` differ by at most twice the quotient norm of `a` modulo the
+order unit. -/
+theorem abs_apply_sub_apply_le_two_mul_norm_quotient_mk (h : IsOrderUnitNorm e)
+    {φ ψ : WeakDual ℝ E} (hφ : φ ∈ OrderUnit.stateSpace e) (hψ : ψ ∈ OrderUnit.stateSpace e)
+    (a : E) : |φ a - ψ a| ≤ 2 * ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ := by
+  -- The difference `φ - ψ` vanishes on the order unit and has norm at most two.
+  have hnorm : ‖toStrongDual (φ - ψ)‖ ≤ 2 := by
+    rw [map_sub]
+    refine (norm_sub_le _ _).trans_eq ?_
+    rw [h.norm_toStrongDual_of_mem_stateSpace hφ, h.norm_toStrongDual_of_mem_stateSpace hψ]
+    norm_num
+  refine (abs_apply_sub_apply_le_norm_mul_norm_quotient_mk ?_ a).trans
+    (mul_le_mul_of_nonneg_right hnorm (norm_nonneg _))
+  rw [OrderUnit.apply_eq_one_of_mem_stateSpace hφ, OrderUnit.apply_eq_one_of_mem_stateSpace hψ]
+
+variable [IsOrderedAddMonoid E]
 
 private theorem quotient_norm_at_extrema (h : IsOrderUnitNorm e) (a : E)
     {φ ψ : OrderUnit.stateSpace e}
@@ -117,20 +149,6 @@ theorem exists_apply_sub_apply_eq_two_mul_norm_quotient_mk (h : IsOrderUnitNorm 
   rw [(h.quotient_norm_at_extrema a (φ := ⟨φ, hφ⟩) (ψ := ⟨ψ, hψ⟩)
     (fun θ => hmax θ.property) (fun θ => hmin θ.property)).1]
   ring
-
-/-- The values of two states at `a` differ by at most twice the quotient norm of `a` modulo the
-order unit. -/
-theorem abs_apply_sub_apply_le_two_mul_norm_quotient_mk (h : IsOrderUnitNorm e)
-    {φ ψ : WeakDual ℝ E} (hφ : φ ∈ OrderUnit.stateSpace e) (hψ : ψ ∈ OrderUnit.stateSpace e)
-    (a : E) : |φ a - ψ a| ≤ 2 * ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ := by
-  set b := a - (((⨆ θ : OrderUnit.stateSpace e, θ.val a) +
-    (⨅ θ : OrderUnit.stateSpace e, θ.val a)) / 2) • e
-  have hab : φ a - ψ a = φ b - ψ b := by
-    simp [b, OrderUnit.apply_eq_one_of_mem_stateSpace hφ,
-      OrderUnit.apply_eq_one_of_mem_stateSpace hψ]
-  rw [hab, ← h.norm_sub_midpoint_smul_eq_norm_quotient_mk a]
-  linarith [abs_sub (φ b) (ψ b), h.abs_apply_le_of_mem_stateSpace hφ b,
-    h.abs_apply_le_of_mem_stateSpace hψ b]
 
 /-- The line spanned by the order unit is closed in the order-unit norm. -/
 theorem isClosed_span_singleton (h : IsOrderUnitNorm e) :
