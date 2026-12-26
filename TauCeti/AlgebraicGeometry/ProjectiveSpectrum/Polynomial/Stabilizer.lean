@@ -24,6 +24,11 @@ of the graded substitutions `Matrix.polynomialActionGraded` by the matrix and it
 criterion concerns the underlying closed subset; stabilizers of nonreduced closed subschemes
 require their scheme structure as well.
 
+A coordinate homeomorphism fixes a point exactly when pulling back along the matrix preserves the
+homogeneous prime of the point (`Matrix.GeneralLinearGroup.polynomialProjHomeomorph_eq_self_iff`).
+Since projective space is a `T0` space, this also describes the stabilizer of the closure of a
+point, such as the closure of the generic point of an integral projective variety.
+
 This criterion permits the setwise stabilizer of a projective variety to be constructed as
 a subspace stabilizer in the representation on forms.
 
@@ -128,6 +133,18 @@ theorem polynomialProjHomeomorph_inv (g : GL σ R) :
   ext p
   simp only [HomogeneousIdeal.mem_iff, mem_polynomialProjHomeomorph_asHomogeneousIdeal,
     mem_polynomialProjHomeomorph_symm_asHomogeneousIdeal]
+
+/-- A projective coordinate homeomorphism fixes a point exactly when pulling back polynomials
+along the matrix carries the homogeneous prime of the point onto itself. -/
+theorem polynomialProjHomeomorph_eq_self_iff (g : GL σ R)
+    (x : ProjectiveSpectrum (homogeneousSubmodule σ R)) :
+    polynomialProjHomeomorph g x = x ↔
+      x.asHomogeneousIdeal.toIdeal.comap (polynomialAction (g : Matrix σ σ R)) =
+        x.asHomogeneousIdeal.toIdeal := by
+  rw [ProjectiveSpectrum.ext_iff, ← HomogeneousIdeal.toIdeal_injective.eq_iff]
+  refine Eq.congr_left (Ideal.ext fun p ↦ ?_)
+  rw [HomogeneousIdeal.mem_iff, mem_polynomialProjHomeomorph_asHomogeneousIdeal, Ideal.mem_comap,
+    HomogeneousIdeal.mem_iff, RingHom.coe_coe]
 
 /-- A polynomial vanishes on the image of a set exactly when its pullback vanishes on the set. -/
 @[simp]
