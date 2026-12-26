@@ -458,9 +458,10 @@ theorem bijective_smul_smul_add_smul_smul_sectionSymbolPolarFactor {x : M}
     ext v
     simp [T, ← toContinuousLinearMap_sectionSymbolPolarFactor (V := V) (W := W) hξ,
       -Complex.coe_smul]
-  exact LinearMap.bijective_smul_smul_add_smul_smul_of_forall_mem_Icc h hτ hr.le hc.le
-    (mem_Ioi.1 (convex_Ioi (0 : ℝ) (mem_Ioi.2 hr) (mem_Ioi.2 hc) (sub_nonneg.2 hτ.2) hτ.1
-      (sub_add_cancel 1 τ)))
+  refine LinearMap.bijective_smul_smul_add_smul_smul_of_forall_mem_Icc h hτ hr.le hc.le ?_
+  rcases hτ.2.eq_or_lt with rfl | hτ₁
+  · simpa using hc
+  · exact add_pos_of_pos_of_nonneg (mul_pos (sub_pos.2 hτ₁) hr) (mul_nonneg hτ.1 hc.le)
 
 
 /-! ### Normalizing an elliptic operator keeps its index -/
