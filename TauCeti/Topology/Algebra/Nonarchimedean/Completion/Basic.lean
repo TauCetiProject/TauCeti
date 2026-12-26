@@ -255,8 +255,8 @@ variable {A : Type*} [Ring A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologi
 /-- Completion preserves the uniform embedding of a subring into its ambient ring. -/
 theorem isUniformEmbedding_mapRingHom_subtype (G : Subring A) :
     IsUniformEmbedding (Completion.mapRingHom G.subtype (by fun_prop)) := by
-  exact (IsUniformInducing.isUniformInducing_mapRingHom (f := G.subtype)
-    isUniformEmbedding_subtypeVal.isUniformInducing).isUniformEmbedding
+  exact IsUniformInducing.isUniformEmbedding_mapRingHom (f := G.subtype)
+    isUniformEmbedding_subtypeVal.isUniformInducing
 
 /-- The image of the completion of a subring is the closure of its image in the ambient
 completion. No openness or separation assumption on the original ring is needed. -/

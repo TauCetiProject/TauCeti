@@ -61,8 +61,8 @@ The uniform-continuity and completion-transport arguments are extracted and gene
   approximates every element to any precision `w r` with `r ≠ 0` has dense range.
 * `Valuation.isUniformInducing_withValMap`: a map of valued division rings with compatible
   valuations and coinitial values is uniformly inducing.
-* `Valuation.isEquiv_comap_completionMapRingHom`: a continuous map of valued fields with compatible
-  valuations induces a map of completions compatible with the extended valuations.
+* `Valuation.IsEquiv.isEquiv_comap_completionMapRingHom`: a continuous map of valued fields with
+  compatible valuations induces a map of completions compatible with the extended valuations.
 * `Valuation.Completion.congr_refl`, `Valuation.Completion.congr_trans` and
   `Valuation.Completion.congr_symm`: functoriality.
 * `Valuation.Completion.valued_eq_extension`: the completed valuation is the extension
@@ -157,16 +157,14 @@ namespace Valuation
 /-- If every nonzero `r : L` is approximated by some `ι a` with `w (ι a - r) < w r`, then every
 nonzero `r` bounds the value of `ι a` from above for some nonzero `a`. This is the coinitiality
 hypothesis of `Valuation.isUniformInducing_withValMap`. -/
-theorem exists_ne_zero_le_of_dense {K L Λ₀ : Type*} [NonAssocSemiring K] [DivisionRing L]
-    [LinearOrderedCommGroupWithZero Λ₀] (w : Valuation L Λ₀) (ι : K →+* L)
+theorem exists_ne_zero_le_of_dense {K L Λ₀ : Type*} [NonAssocSemiring K] [Ring L]
+    [LinearOrderedCommMonoidWithZero Λ₀] (w : Valuation L Λ₀) (ι : K →+* L)
     (hd : ∀ r : L, r ≠ 0 → ∃ a, w (ι a - r) < w r) (r : L) (hr : r ≠ 0) :
     ∃ a, a ≠ 0 ∧ w (ι a) ≤ w r := by
   obtain ⟨a, ha⟩ := hd r hr
-  have hwa : w (ι a) = w r := Valuation.map_eq_of_sub_lt _ ha
-  refine ⟨a, ?_, hwa.le⟩
+  refine ⟨a, ?_, (Valuation.map_eq_of_sub_lt _ ha).le⟩
   rintro rfl
-  rw [map_zero, map_zero] at hwa
-  exact (w.ne_zero_iff.mpr hr) hwa.symm
+  simp at ha
 
 variable {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedCommGroupWithZero Γ₀]
 
@@ -350,7 +348,7 @@ variable {K L : Type*} [Field K] [Field L] {Γ₀ Λ₀ : Type*}
 
 /-- A continuous map of valued fields with compatible valuations induces a map of completions
 that is compatible with the extended valuations. -/
-theorem isEquiv_comap_completionMapRingHom (h : (w.comap ι).IsEquiv v)
+theorem IsEquiv.isEquiv_comap_completionMapRingHom (h : (w.comap ι).IsEquiv v)
     (hι : Continuous (WithVal.map v w ι)) :
     ((Valued.v : Valuation w.Completion Λ₀).comap
       (Completion.mapRingHom (WithVal.map v w ι) hι)).IsEquiv
@@ -358,9 +356,12 @@ theorem isEquiv_comap_completionMapRingHom (h : (w.comap ι).IsEquiv v)
   refine Valuation.isEquiv_of_val_le_one fun z ↦ ?_
   have hS : IsClopen {z : v.Completion | Valued.v z ≤ 1} := Valued.isClopen_integer _
   have hT : IsClopen {z : w.Completion | Valued.v z ≤ 1} := Valued.isClopen_integer _
+  have hc : Continuous (Completion.mapRingHom (WithVal.map v w ι) hι) := by
+    rw [Completion.coe_mapRingHom]
+    exact Completion.continuous_map
   have hcl : IsClosed {z : v.Completion |
       Valued.v (Completion.mapRingHom (WithVal.map v w ι) hι z) ≤ 1 ↔ Valued.v z ≤ 1} :=
-    (Homeomorph.refl _).isClosed_setOfPred_iff (hT.preimage Completion.continuous_map) hS
+    (Homeomorph.refl _).isClosed_setOfPred_iff (hT.preimage hc) hS
   refine UniformSpace.Completion.induction_on z hcl fun a ↦ ?_
   rw [Valuation.comap_apply, Completion.mapRingHom_coe hι, Valued.valuedCompletion_apply,
     Valued.valuedCompletion_apply]

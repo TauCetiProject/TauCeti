@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.UniformRing
-public import Mathlib.Topology.Algebra.Valued.WithVal
 public import TauCeti.Topology.Algebra.Valued.WithVal
-import TauCeti.Topology.Algebra.UniformRing
 
 /-!
 # Completion of a valued division ring along a dense division subring
@@ -23,8 +20,8 @@ precision `w r` with `r ≠ 0`. Then `ι` induces an isomorphism of the completi
 
 ## Main results
 
-* `Valuation.isEquiv_comap_completionRingEquivOfDense`: for fields `K` and `L`, the isomorphism of
-  completions is compatible with the extended valuations.
+* `Valuation.IsEquiv.isEquiv_comap_completionRingEquivOfDense`: for fields `K` and `L`, the
+  isomorphism of completions is compatible with the extended valuations.
 -/
 
 public section
@@ -53,20 +50,20 @@ variable {v w ι}
 
 /-- The isomorphism of completions extends `ι`. -/
 @[simp]
-theorem completionRingEquivOfDense_coe (h : (w.comap ι).IsEquiv v)
+theorem IsEquiv.completionRingEquivOfDense_coe (h : (w.comap ι).IsEquiv v)
     (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) (a : WithVal v) :
     completionRingEquivOfDense v w ι h hd a = (WithVal.map v w ι a : w.Completion) := by
   rw [completionRingEquivOfDense, IsUniformInducing.completionRingEquiv_coe]
 
 /-- The isomorphism of completions is continuous. -/
-theorem continuous_completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)
+theorem IsEquiv.continuous_completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)
     (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) :
     Continuous (completionRingEquivOfDense v w ι h hd) := by
   rw [completionRingEquivOfDense]
   exact (IsUniformInducing.isUniformInducing_completionRingEquiv _ _).uniformContinuous.continuous
 
 /-- The inverse of the isomorphism of completions is continuous. -/
-theorem continuous_completionRingEquivOfDense_symm (h : (w.comap ι).IsEquiv v)
+theorem IsEquiv.continuous_completionRingEquivOfDense_symm (h : (w.comap ι).IsEquiv v)
     (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) :
     Continuous (completionRingEquivOfDense v w ι h hd).symm := by
   have hΦ : IsUniformInducing (completionRingEquivOfDense v w ι h hd) := by
@@ -83,7 +80,7 @@ variable {K L : Type*} [Field K] [Field L] {Γ₀ Λ₀ : Type*}
   {v : Valuation K Γ₀} {w : Valuation L Λ₀} {ι : K →+* L}
 
 /-- The isomorphism of completions of valued fields is compatible with the extended valuations. -/
-theorem isEquiv_comap_completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)
+theorem IsEquiv.isEquiv_comap_completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)
     (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) :
     ((Valued.v : Valuation w.Completion Λ₀).comap
       (completionRingEquivOfDense v w ι h hd).toRingHom).IsEquiv
@@ -93,12 +90,11 @@ theorem isEquiv_comap_completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)
       (exists_ne_zero_le_of_dense w ι fun r ↦ hd r r)).uniformContinuous.continuous
   have he : (completionRingEquivOfDense v w ι h hd).toRingHom =
       Completion.mapRingHom (WithVal.map v w ι) hι := by
-    refine Completion.ringHom_ext_of_continuous (continuous_completionRingEquivOfDense h hd)
-      (by rw [Completion.coe_mapRingHom]; exact Completion.continuous_map)
-      (RingHom.ext fun a ↦ ?_)
-    exact (completionRingEquivOfDense_coe h hd a).trans (Completion.mapRingHom_coe hι a).symm
+    apply DFunLike.ext'
+    rw [RingEquiv.coe_toRingHom, completionRingEquivOfDense,
+      IsUniformInducing.coe_completionRingEquiv, Completion.coe_mapRingHom]
   rw [he]
-  exact isEquiv_comap_completionMapRingHom h hι
+  exact h.isEquiv_comap_completionMapRingHom hι
 
 end Valuation
 

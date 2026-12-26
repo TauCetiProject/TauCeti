@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.RingHom.Flat
 public import Mathlib.Topology.Algebra.UniformRing
 public import TauCeti.Topology.Algebra.Star.Completion
-import Mathlib.Topology.UniformSpace.CompleteSeparated
+import TauCeti.Topology.Algebra.GroupCompletion
 
 /-!
 # Completions of uniform topological rings
@@ -43,8 +43,8 @@ what `UniformSpace.Completion.algebra` requires.
 
 ## Uniformly inducing ring maps
 
-`IsUniformInducing.isUniformInducing_mapRingHom`: the map of completions induced by a uniformly
-inducing ring map is uniformly inducing. `IsUniformInducing.completionRingEquiv`: when the ring map
+`IsUniformInducing.isUniformEmbedding_mapRingHom`: the map of completions induced by a uniformly
+inducing ring map is a uniform embedding. `IsUniformInducing.completionRingEquiv`: when the ring map
 also has dense range, this map is a ring isomorphism of the completions.
 
 ## Completions of nonunital rings and star structures
@@ -531,25 +531,28 @@ open UniformSpace
 variable {R S : Type*} [Ring R] [UniformSpace R] [IsTopologicalRing R] [IsUniformAddGroup R]
   [Ring S] [UniformSpace S] [IsTopologicalRing S] [IsUniformAddGroup S] {f : R →+* S}
 
-/-- A uniformly inducing ring map induces a uniformly inducing map of completions. -/
-theorem isUniformInducing_mapRingHom (hf : IsUniformInducing f) :
-    IsUniformInducing (Completion.mapRingHom f hf.uniformContinuous.continuous) := by
-  rw [Completion.coe_mapRingHom]
-  exact Completion.isUniformInducing_extension ((Completion.isUniformInducing_coe _).comp hf)
+/-- A uniformly inducing ring map induces a uniform embedding of completions. -/
+theorem isUniformEmbedding_mapRingHom (hf : IsUniformInducing f) :
+    IsUniformEmbedding (Completion.mapRingHom f hf.uniformContinuous.continuous) :=
+  -- both completions of `f` are the continuous extension of `f`, by definition
+  f.toAddMonoidHom.isUniformEmbedding_completion hf.isInducing
 
 /-- A uniformly inducing ring map with dense range induces an isomorphism of completions. -/
 noncomputable def completionRingEquiv (hf : IsUniformInducing f) (hd : DenseRange f) :
     Completion R ≃+* Completion S :=
-  have hc := hf.uniformContinuous.continuous
-  RingEquiv.ofBijective (Completion.mapRingHom f hc) <| by
-    have hΦ : IsUniformInducing (Completion.mapRingHom f hc) := isUniformInducing_mapRingHom hf
-    have hdense : DenseRange (Completion.mapRingHom f hc) := by
-      refine DenseRange.of_comp (g := ((↑) : R → Completion R)) ?_
-      simpa only [Function.comp_def, Completion.mapRingHom_coe hc] using
-        Completion.denseRange_coe.comp hd (Completion.continuous_coe _)
-    refine ⟨hΦ.injective, ?_⟩
-    rw [← Set.range_eq_univ, ← hdense.closure_range]
-    exact (IsComplete.isClosed hΦ.isComplete_range).closure_eq.symm
+  RingEquiv.ofBijective (Completion.mapRingHom f hf.uniformContinuous.continuous) <| by
+    -- `Completion S` is a completion of `R` along `f`
+    let pkg : AbstractCompletion R :=
+      { space := Completion S
+        coe := (↑) ∘ f
+        uniformStruct := inferInstance
+        complete := inferInstance
+        separation := inferInstance
+        isUniformInducing := (Completion.isUniformInducing_coe S).comp hf
+        dense := Completion.denseRange_coe.comp hd (Completion.continuous_coe S) }
+    -- the comparison map and `Completion.map f` are the extension of `(↑) ∘ f`, by definition
+    let e : Completion R ≃ᵤ Completion S := Completion.cPkg.compareEquiv pkg
+    exact e.bijective
 
 /-- The underlying function of `completionRingEquiv` is `Completion.map f`. -/
 theorem coe_completionRingEquiv (hf : IsUniformInducing f) (hd : DenseRange f) :
@@ -561,7 +564,7 @@ theorem coe_completionRingEquiv (hf : IsUniformInducing f) (hd : DenseRange f) :
 theorem isUniformInducing_completionRingEquiv (hf : IsUniformInducing f) (hd : DenseRange f) :
     IsUniformInducing (hf.completionRingEquiv hd) := by
   rw [coe_completionRingEquiv, ← Completion.coe_mapRingHom f hf.uniformContinuous.continuous]
-  exact isUniformInducing_mapRingHom hf
+  exact hf.isUniformEmbedding_mapRingHom.isUniformInducing
 
 /-- The isomorphism of completions extends `f`. -/
 @[simp]
