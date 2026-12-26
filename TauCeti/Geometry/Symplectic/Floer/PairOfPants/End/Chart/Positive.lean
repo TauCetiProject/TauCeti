@@ -42,9 +42,10 @@ apply to all three ends.
   `TauCeti.Floer.periodic_apply_of_forall_positiveEndChart_add_eq`), as smooth as the data they are
   read off (`TauCeti.Floer.contDiff_uncurry_of_forall_positiveEndChart_eq`). In particular end
   structures `J_e(t, x)` read off almost complex structures `J(z, x)` are as smooth as `J`, and
-  tamed by `ω` on `ℝ × B` if `J` is on `S × B`
+  tamed by `ω`, or compatible with it, on `ℝ × B` if `J` is on `S × B`
   (`TauCeti.Floer.contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq`,
-  `TauCeti.SymplecticForm.tames_of_forall_positiveEndChart_eq`).
+  `TauCeti.SymplecticForm.tames_of_forall_positiveEndChart_eq`,
+  `TauCeti.SymplecticForm.compatible_of_forall_positiveEndChart_eq`).
 * `TauCeti.Floer.positiveEndChart_eq_realChart`: the positive end chart is the real chart of
   `w ↦ φ_q(ε_q w)`, where `ε_q` is the sign of the end.
 * `TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_ne_endCenter`,
@@ -501,6 +502,20 @@ theorem _root_.TauCeti.SymplecticForm.tames_of_forall_positiveEndChart_eq {ω : 
     (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2) :
     ∀ t, ∀ x ∈ B, ω.Tames (Je t x) := fun t x hx ↦ by
   have h := hJt _ (positiveEndChart_mem_thricePuncturedSphereReal (q := q) (z := (max T₀ 1, t))
+    (zero_lt_one.trans_le (le_max_right _ _))) x hx
+  rwa [hJeq (max T₀ 1, t) (le_max_left _ _)] at h
+
+/-- **End structures read off compatible structures are compatible.** If the almost complex
+structures `J(z, x)` are compatible with `ω` for `z ∈ S` and `x ∈ B`, and beyond `T₀` their readings
+in the positive end chart `φ'_q` are `J_e(t, x)`, then `J_e(t, x)` is compatible with `ω` for every
+`t` and every `x ∈ B`. -/
+theorem _root_.TauCeti.SymplecticForm.compatible_of_forall_positiveEndChart_eq
+    {ω : SymplecticForm V} {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : ℝ → V → AlmostComplexStructure V} {B : Set V} {q : Puncture}
+    (hJc : ∀ z ∈ thricePuncturedSphereReal, ∀ x ∈ B, ω.Compatible (J z x))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2) :
+    ∀ t, ∀ x ∈ B, ω.Compatible (Je t x) := fun t x hx ↦ by
+  have h := hJc _ (positiveEndChart_mem_thricePuncturedSphereReal (q := q) (z := (max T₀ 1, t))
     (zero_lt_one.trans_le (le_max_right _ _))) x hx
   rwa [hJeq (max T₀ 1, t) (le_max_left _ _)] at h
 

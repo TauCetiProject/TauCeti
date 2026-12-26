@@ -57,7 +57,8 @@ The solutions are considered as maps on `S`: their values at the two punctures a
 All of them are under the standing assumptions above, in particular for nondegenerate end orbits.
 The first one does not need the bounds on `J`, `J'` and `G'`.
 
-* `TauCeti.SymplecticForm.exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub`: solutions
+* In the same namespace,
+  `exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants`: solutions
   with fixed actions that converge in `C¹`, locally uniformly on `S`, converge in `W^{1,p}` for
   every `1 ≤ p < ∞`.
 * `TauCeti.SymplecticForm.eventually_eqOn_of_mem_floerPairsOfPants_of_injective`: regular rigid
@@ -96,10 +97,18 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : Puncture → ℝ → V → AlmostComplexStructure V}
   {B : Set V}
 
-/-- Floer pairs of pants `w_k` with the same actions as a Floer pair of pants `v`, converging to it
-in `C¹` locally uniformly on `S`, converge to it in `W^{1,p}` for every `1 ≤ p < ∞`; and `v` has
-bounded derivative in the cylindrical metric. -/
-theorem exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub
+/-- **Convergence of Floer pairs of pants in `W^{1,p}`.** Let `K` be equal to `H_q(t) dt` beyond
+`T₀` on each end `q`, for `1`-periodic Hamiltonians `H_q`, and let the perturbation and `J(z, x)` be
+smooth on `S × V`, for `S = ℂ ∖ {0, 1}`. Suppose that beyond `T₀` the structures `J(z, x)` read in
+the positive end chart `φ'_r` of every end are `J_r(t, x)`, tamed by `ω` for `x` in the compact set
+`B`. Suppose that the suspended Hamiltonian vector field of every end Hamiltonian `H'_r`
+(`TauCeti.Floer.positiveEndHamiltonian`) is globally Lipschitz, so that its evolution is defined,
+and that every `1`-periodic orbit in `B` of every `H'_r` is nondegenerate.
+
+Then Floer pairs of pants `w_k` in `B` with the same energy bound and the same actions at the ends
+as a Floer pair of pants `v` in `B`, converging to it in `C¹` locally uniformly on `S`, converge to
+it in `W^{1,p}` for every `1 ≤ p < ∞`; and `v` has bounded derivative in the cylindrical metric. -/
+theorem exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
@@ -241,8 +250,9 @@ theorem eventually_eqOn_of_mem_floerPairsOfPants_of_injective
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hS := isOpen_thricePuncturedSphereReal
   -- No energy is lost at the ends, so `w_k → v` in `W^{1,p}`, and `v` has bounded derivative.
-  obtain ⟨⟨C, hC⟩, hjet, hlim⟩ := exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub hKH
-    hH hB hJet hJeq hL hnd hKs hKt hJ hv hw hwv hdwv p hpt
+  obtain ⟨⟨C, hC⟩, hjet, hlim⟩ :=
+    exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants hKH hH hB
+      hJet hJeq hL hnd hKs hKt hJ hv hw hwv hdwv p hpt
   have hvs := contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hv
   have hws (k : ι) := contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp))
     (hKt.of_le (by simp)) hJ (hw k)

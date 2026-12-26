@@ -9,7 +9,6 @@ public import Mathlib.Logic.Relation
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
-import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Subsequence
 import TauCeti.Geometry.Symplectic.Floer.CylindricalEnd
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Basic
@@ -18,6 +17,7 @@ import TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.Order.Filter.AtTopBot
+import TauCeti.Topology.MetricSpace.DiagonalHeights
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 
@@ -26,10 +26,12 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 
 Let `H` be a smooth one-periodic Hamiltonian on a symplectic vector space `(V, ω)` and `J` a smooth
 one-periodic family of almost complex structures, tamed by `ω` on a compact set `K` in which all
-one-periodic orbits of `H` are nondegenerate. Let `u_n` be solutions of the Floer equation on the
-half-cylinder `(a, ∞) × ℝ`, with values in `K`, of energy at most `E`, all converging to the same
-orbit `x` at `s → ∞` (`TauCeti.SymplecticForm.IsFloerHalfCylinder`). These are the ends of a
-sequence of solutions on a punctured surface, such as a pair of pants, read in a cylindrical chart.
+one-periodic orbits of `H` are nondegenerate. Suppose also that the suspended Hamiltonian vector
+field of `H` is globally Lipschitz, so that its evolution is defined on all of `V`. Let `u_n` be
+solutions of the Floer equation on the half-cylinder `(a, ∞) × ℝ`, with values in `K`, of energy at
+most `E`, all converging to the same orbit `x` at `s → ∞`
+(`TauCeti.SymplecticForm.IsFloerHalfCylinder`). These are the ends of a sequence of solutions on a
+punctured surface, such as a pair of pants, read in a cylindrical chart.
 
 If the `u_n` converge on the half-cylinder to a solution `v`, the end `y` of `v` need not be `x`.
 This file proves that the difference is made up of Floer trajectories: `y` and `x` are joined by a
@@ -57,11 +59,12 @@ The chain is found one link at a time. The `u_n` pass near `y` at heights `τ_n 
 
 ## Main results
 
+* `TauCeti.SymplecticForm.IsFloerHalfCylinder.end_periodic` and
+  `TauCeti.SymplecticForm.IsFloerHalfCylinder.end_hasDerivAt`: the end of a half-cylinder is a
+  one-periodic orbit.
 * `TauCeti.SymplecticForm.IsFloerHalfCylinder.tendsto_hamiltonianAction` and
   `TauCeti.SymplecticForm.IsFloerHalfCylinder.hamiltonianAction_le`: the actions of the loops of a
   half-cylinder increase to the action of its end.
-* `TauCeti.SymplecticForm.exists_isConnectingTrajectory_of_lintegral_ne_top`: Floer cylinders of
-  finite energy are connecting trajectories.
 * `TauCeti.SymplecticForm.reflTransGen_isConnectingTrajectory_of_tendsto`: the chain of connecting
   trajectories from the end of the limit to the common end of the sequence.
 
@@ -108,9 +111,11 @@ structure IsFloerHalfCylinder {V : Type*} [NormedAddCommGroup V] [NormedSpace �
 
 namespace IsFloerHalfCylinder
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+section NormedSpace
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V} {K : Set V}
-  {E a c : ℝ} {x y : ℝ → V} {u : ℝ × ℝ → V}
+  {E a : ℝ} {x : ℝ → V} {u : ℝ × ℝ → V}
 
 /-- A half-cylinder is of class `C^n` for every natural number `n`. -/
 theorem contDiffOn_nat (h : ω.IsFloerHalfCylinder H J K E a x u) (n : ℕ) :
@@ -121,6 +126,12 @@ theorem contDiffOn_nat (h : ω.IsFloerHalfCylinder H J K E a x u) (n : ℕ) :
 theorem end_mem (h : ω.IsFloerHalfCylinder H J K E a x u) (hK : IsClosed K) (t : ℝ) : x t ∈ K :=
   hK.mem_of_tendsto (h.tendstoUniformly.tendsto_at t)
     ((eventually_gt_atTop a).mono fun s hs ↦ h.mem s hs t)
+
+/-- The end of a half-cylinder has period one. -/
+theorem end_periodic (h : ω.IsFloerHalfCylinder H J K E a x u) : Periodic x 1 := fun t ↦
+  tendsto_nhds_unique (h.tendstoUniformly.tendsto_at (t + 1))
+    ((h.tendstoUniformly.tendsto_at t).congr' ((eventually_gt_atTop a).mono
+      fun s hs ↦ (h.periodic s hs t).symm))
 
 /-- **Translates of half-cylinders are half-cylinders**, with the same end. -/
 theorem comp_add_right (h : ω.IsFloerHalfCylinder H J K E a x u) (c : ℝ) :
@@ -178,9 +189,22 @@ private theorem setLIntegral_le_mul (h : ω.IsFloerHalfCylinder H J K E a x u)
     gcongr
     exact h.setLIntegral_floerEnergyDensity_le
 
+/-- The action increases along a half-cylinder. -/
+theorem monotoneOn_hamiltonianAction (h : ω.IsFloerHalfCylinder H J K E a x u)
+    (hH : ContDiff ℝ 1 (uncurry H)) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x)) :
+    MonotoneOn (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) (Ioi a) :=
+  ω.monotoneOn_hamiltonianAction_of_floer (J := fun z ↦ J z.2 (u z)) isOpen_Ioi hH
+    (h.contDiffOn_nat 2) h.periodic (fun z hz ↦ hJt _ _ (h.mem z.1 hz.1 z.2))
+    fun z hz ↦ h.isComplexLinearMap z ⟨hz.1, mem_univ _⟩
+
+end NormedSpace
+
 section Data
 
-variable {L : ℝ≥0} (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V} {K : Set V}
+  {E a : ℝ} {x : ℝ → V} {u : ℝ × ℝ → V}
+  (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
   (hJ : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
   (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
 include hH hHper hJ hK hJt
@@ -262,17 +286,6 @@ private theorem exists_subseq_forall_tendstoLocallyUniformlyOn_fderiv {w : ℕ �
   exact ⟨φ, hφ, fun j ↦ (hP j).imp fun v ⟨h₁, h₂, h₃, h₄, h₅⟩ ↦ ⟨h₁, h₂, h₃,
     tendstoLocallyUniformlyOn_map_iff.1 h₄, tendstoLocallyUniformlyOn_map_iff.1 h₅⟩⟩
 
-omit [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] hH hHper hJ hK hJt in
-/-- An integral over the strip `ℝ × [0, 1]` is bounded by a common bound of the integrals over the
-half-strips `(-j, ∞) × [0, 1]`. -/
-private theorem setLIntegral_univ_prod_Icc_le {f : ℝ × ℝ → ℝ≥0∞} {C : ℝ≥0∞}
-    (h : ∀ j : ℕ, ∫⁻ z in Ioi (-(j : ℝ)) ×ˢ Icc 0 1, f z ≤ C) :
-    ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1, f z ≤ C := by
-  refine le_of_tendsto' (tendsto_setLIntegral_Icc_neg_prod _ _ f) fun j ↦
-    (lintegral_mono_set (prod_mono (fun s hs ↦ ?_) subset_rfl)).trans (h (j + 1))
-  rw [mem_Ioi, Nat.cast_succ]
-  linarith [hs.1]
-
 /-- **Translates of half-cylinders converge to a cylinder.** Half-cylinders with energy at most `E`
 in a compact set, read at heights `σ_n → ∞`, have a subsequence converging in `C¹`, locally
 uniformly on the plane, to a smooth Floer cylinder with energy at most `E`. -/
@@ -324,18 +337,21 @@ private theorem exists_subseq_tendstoLocallyUniformly_comp_add {u : ℕ → ℝ 
   · obtain ⟨j, hj⟩ := hcov z
     rw [ω.perturbedFDeriv_congr_of_eventuallyEq _ _ (hgv j z hj), hg j hj]
     exact hvfl j z hj
-  · refine setLIntegral_univ_prod_Icc_le fun j ↦ (lintegral_congr_ae ?_).trans_le (hvE j)
+  · refine setLIntegral_univ_prod_le_of_forall_Ioi_neg_prod_le fun j ↦
+      (lintegral_congr_ae ?_).trans_le (hvE j)
     filter_upwards [ae_restrict_mem (measurableSet_Ioi.prod measurableSet_Icc)] with z hz
     rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hgv j z ⟨hz.1, mem_univ _⟩)]
 
-/-- The actions of the loops of a half-cylinder tend to the action of its end. -/
-theorem tendsto_hamiltonianAction (hJper : Periodic J 1)
+/-- The end of a half-cylinder is an orbit, and the actions of its loops tend to the action of the
+end. -/
+private theorem hasDerivAt_and_tendsto_hamiltonianAction (hJper : Periodic J 1)
     (h : ω.IsFloerHalfCylinder H J K E a x u) :
-    Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atTop
-      (𝓝 (ω.hamiltonianAction H x)) := by
+    (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧
+      Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atTop
+        (𝓝 (ω.hamiltonianAction H x)) := by
   obtain ⟨c, hc, M, hcM⟩ :=
     exists_pos_forall_mul_norm_sq_le_and_norm_le hK hJ.continuous.continuousOn hJper hJt
-  obtain ⟨x', -, -, ⟨σ, -, hσ, hσx⟩, hA⟩ :=
+  obtain ⟨x', -, hx', ⟨σ, -, hσ, hσx⟩, hA⟩ :=
     exists_periodic_hasDerivAt_tendsto_hamiltonianAction_of_floer (J := fun z ↦ J z.2 (u z))
       (hH.of_le (by simp)) hHper (h.contDiffOn_nat 2) h.periodic hK h.mem hc
       (fun z hz v ↦ (hcM z.2 _ (h.mem z.1 hz.1 z.2) v).1)
@@ -344,16 +360,20 @@ theorem tendsto_hamiltonianAction (hJper : Periodic J 1)
       (ne_top_of_le_ne_top ENNReal.ofReal_ne_top h.setLIntegral_floerEnergyDensity_le)
   obtain rfl : x = x' := funext fun t ↦
     tendsto_nhds_unique ((h.tendstoUniformly.tendsto_at t).comp hσ) (hσx.tendsto_at t)
-  exact hA
+  exact ⟨hx', hA⟩
 
-omit [FiniteDimensional ℝ V] hHper hJ hK in
-/-- The action increases along a half-cylinder. -/
-theorem monotoneOn_hamiltonianAction [FiniteDimensional ℝ V]
+/-- **The end of a half-cylinder is an orbit**: it solves Hamilton's equation. It has period one by
+`TauCeti.SymplecticForm.IsFloerHalfCylinder.end_periodic`. -/
+theorem end_hasDerivAt (hJper : Periodic J 1) (h : ω.IsFloerHalfCylinder H J K E a x u) (t : ℝ) :
+    HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t :=
+  (h.hasDerivAt_and_tendsto_hamiltonianAction hH hHper hJ hK hJt hJper).1 t
+
+/-- The actions of the loops of a half-cylinder tend to the action of its end. -/
+theorem tendsto_hamiltonianAction (hJper : Periodic J 1)
     (h : ω.IsFloerHalfCylinder H J K E a x u) :
-    MonotoneOn (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) (Ioi a) :=
-  ω.monotoneOn_hamiltonianAction_of_floer (J := fun z ↦ J z.2 (u z)) isOpen_Ioi
-    (hH.of_le (by simp)) (h.contDiffOn_nat 2) h.periodic
-    (fun z hz ↦ hJt _ _ (h.mem z.1 hz.1 z.2)) fun z hz ↦ h.isComplexLinearMap z ⟨hz.1, mem_univ _⟩
+    Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atTop
+      (𝓝 (ω.hamiltonianAction H x)) :=
+  (h.hasDerivAt_and_tendsto_hamiltonianAction hH hHper hJ hK hJt hJper).2
 
 /-- The actions of the loops of a half-cylinder are at most the action of its end. -/
 theorem hamiltonianAction_le (hJper : Periodic J 1) (h : ω.IsFloerHalfCylinder H J K E a x u)
@@ -361,7 +381,7 @@ theorem hamiltonianAction_le (hJper : Periodic J 1) (h : ω.IsFloerHalfCylinder 
     ω.hamiltonianAction H (fun t ↦ u (s, t)) ≤ ω.hamiltonianAction H x :=
   ge_of_tendsto (h.tendsto_hamiltonianAction hH hHper hJ hK hJt hJper)
     ((eventually_ge_atTop s).mono fun _ hs' ↦
-      h.monotoneOn_hamiltonianAction hH hJt hs (hs.trans_le hs') hs')
+      h.monotoneOn_hamiltonianAction (hH.of_le (by simp)) hJt hs (hs.trans_le hs') hs')
 
 /-- A half-cylinder takes every action between that of one of its loops and that of its end. -/
 private theorem exists_hamiltonianAction_eq (hJper : Periodic J 1)
@@ -387,58 +407,6 @@ private theorem exists_hamiltonianAction_eq (hJper : Periodic J 1)
 
 end Data
 
-/-- **Heights escaping along a limit.** If monotone functions `α_n` converge pointwise to `β` and
-maps `p_n` to `q`, at all large heights, and `β` tends to `A` and `q` to `x₀` at infinity, then
-along suitable heights `ρ_n → ∞` the points `p_n(ρ_n)` tend to `x₀` and `α_n(ρ_n + r)` to `A` for
-every `r`. -/
-private theorem exists_tendsto_atTop_of_tendsto {X : Type*} [PseudoMetricSpace X]
-    {p : ℕ → ℝ → X} {q : ℝ → X} {α : ℕ → ℝ → ℝ} {β : ℝ → ℝ} {x₀ : X} {A b : ℝ}
-    (hp : ∀ s, b < s → Tendsto (fun n ↦ p n s) atTop (𝓝 (q s)))
-    (hα : ∀ s, b < s → Tendsto (fun n ↦ α n s) atTop (𝓝 (β s)))
-    (hmono : ∀ᶠ n in atTop, MonotoneOn (α n) (Ioi b)) (hq : Tendsto q atTop (𝓝 x₀))
-    (hβ : Tendsto β atTop (𝓝 A)) :
-    ∃ ρ : ℕ → ℝ, Tendsto ρ atTop atTop ∧ Tendsto (fun n ↦ p n (ρ n)) atTop (𝓝 x₀) ∧
-      ∀ r, Tendsto (fun n ↦ α n (ρ n + r)) atTop (𝓝 A) := by
-  -- Compare with the limits at the heights `|b| + 1 + m`, `+ 2 m` and `+ 3 m`.
-  set h : ℕ → ℕ → ℝ := fun i m ↦ |b| + 1 + i * m
-  have hh (i m : ℕ) : b < h i m := by
-    have : (0 : ℝ) ≤ i * m := by positivity
-    linarith [le_abs_self b]
-  have hht (i : ℕ) (hi : 0 < i) : Tendsto (h i) atTop atTop :=
-    tendsto_atTop_add_const_left _ _
-      (tendsto_natCast_atTop_atTop.const_mul_atTop (by positivity : (0 : ℝ) < i))
-  have hε : Tendsto (fun m : ℕ ↦ 1 / ((m : ℝ) + 1)) atTop (𝓝 0) :=
-    tendsto_one_div_add_atTop_nhds_zero_nat
-  have hpos (m : ℕ) : 0 < 1 / ((m : ℝ) + 1) := Nat.one_div_pos_of_nat
-  obtain ⟨κ, hκ, hκP⟩ := exists_tendsto_atTop_of_forall_eventually
-    (P := fun m n ↦ dist (p n (h 2 m)) (q (h 2 m)) < 1 / ((m : ℝ) + 1) ∧
-      dist (α n (h 1 m)) (β (h 1 m)) < 1 / ((m : ℝ) + 1) ∧
-      dist (α n (h 3 m)) (β (h 3 m)) < 1 / ((m : ℝ) + 1)) fun m ↦
-    ((hp _ (hh 2 m)).eventually (Metric.ball_mem_nhds _ (hpos m))).and
-      (((hα _ (hh 1 m)).eventually (Metric.ball_mem_nhds _ (hpos m))).and
-        ((hα _ (hh 3 m)).eventually (Metric.ball_mem_nhds _ (hpos m))))
-  have hεκ := hε.comp hκ
-  have hlim (i : ℕ) (hi : 0 < i)
-      (hd : ∀ᶠ n in atTop, dist (α n (h i (κ n))) (β (h i (κ n))) < 1 / ((κ n : ℝ) + 1)) :
-      Tendsto (fun n ↦ α n (h i (κ n))) atTop (𝓝 A) :=
-    (hβ.comp ((hht i hi).comp hκ)).congr_dist
-      (squeeze_zero' (.of_forall fun _ ↦ dist_nonneg)
-        (hd.mono fun n hn ↦ by simpa [dist_comm] using hn.le) hεκ)
-  refine ⟨fun n ↦ h 2 (κ n), (hht 2 two_pos).comp hκ,
-    (hq.comp ((hht 2 two_pos).comp hκ)).congr_dist
-      (squeeze_zero' (.of_forall fun _ ↦ dist_nonneg)
-        (hκP.mono fun n hn ↦ by simpa [dist_comm] using hn.1.le) hεκ), fun r ↦ ?_⟩
-  have hκr : ∀ᶠ n in atTop, |r| ≤ κ n :=
-    (tendsto_natCast_atTop_atTop.comp hκ).eventually_ge_atTop |r|
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (hlim 1 one_pos (hκP.mono fun _ h ↦ h.2.1))
-    (hlim 3 three_pos (hκP.mono fun _ h ↦ h.2.2)) ?_ ?_
-  all_goals
-    filter_upwards [hmono, hκr] with n hn hr
-    have hr' := abs_le.1 hr
-    have h₁ := hh 1 (κ n)
-    simp only [h, Nat.cast_one, Nat.cast_ofNat] at h₁ ⊢
-    exact hn (mem_Ioi.2 (by linarith)) (mem_Ioi.2 (by linarith)) (by linarith)
-
 end IsFloerHalfCylinder
 
 section Chain
@@ -454,40 +422,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
     (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ K) →
     IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
 include hH hHper hJ hJper hK hJt hL hnd
-
-/-- **Finite-energy Floer cylinders are connecting trajectories.** A smooth solution of the Floer
-equation on the plane, of period one in `t`, with values in a compact set `K` in which all
-one-periodic orbits are nondegenerate, and of finite energy, is a connecting trajectory between two
-one-periodic orbits. -/
-theorem exists_isConnectingTrajectory_of_lintegral_ne_top {g : ℝ × ℝ → V}
-    (hg : ContDiff ℝ (⊤ : ℕ∞) g) (hgper : ∀ s, Periodic (fun t ↦ g (s, t)) 1) (hgK : ∀ z, g z ∈ K)
-    (hgfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (g z))
-      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) g z : ℝ × ℝ →ₗ[ℝ] V))
-    (hgE : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1, ENNReal.ofReal
-      (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) g z) ≠ ⊤) :
-    ∃ y₀ y₁ : ℝ → V, (∀ t, HasDerivAt y₀ (ω.hamiltonianVectorField (H t) (y₀ t)) t) ∧
-      (∀ t, HasDerivAt y₁ (ω.hamiltonianVectorField (H t) (y₁ t)) t) ∧
-      ω.IsConnectingTrajectory H J K y₀ y₁ g := by
-  obtain ⟨C, hC⟩ := ω.exists_forall_norm_fderiv_le_of_setLIntegral_floerEnergyDensity_le
-    (hH.of_le (by simp)) hHper (hJ.of_le (by simp)) hK hJt (∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
-      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) g z)).toReal
-  replace hC := hC hg (fun s t ↦ hgper s t) hgfl hgK (ENNReal.ofReal_toReal hgE).ge
-  obtain ⟨c, hc, M, hcM⟩ :=
-    exists_pos_forall_mul_norm_sq_le_and_norm_le hK hJ.continuous.continuousOn hJper hJt
-  have hg1 : ContDiff ℝ 1 g := hg.of_le (by simp)
-  obtain ⟨y₁, -, hy₁, hlim₁⟩ := ω.exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_floer
-    (a := 0) (J := fun z ↦ J z.2 (g z)) (hH.of_le (by simp)) hHper hg1.contDiffOn
-    (fun s _ ↦ hgper s) hK (fun _ _ _ ↦ hgK _) hc (fun z _ v ↦ (hcM z.2 _ (hgK z) v).1)
-    (fun z _ v ↦ (hcM z.2 _ (hgK z) v).2) (fun z _ ↦ hgfl z)
-    (ne_top_of_le_ne_top hgE (lintegral_mono_set (prod_mono (subset_univ _) subset_rfl)))
-    (fun z _ ↦ hC z) hL hnd
-  obtain ⟨y₀, -, hy₀, hlim₀⟩ := ω.exists_periodic_hasDerivAt_tendstoUniformly_atBot_of_floer
-    (a := 0) (J := fun z ↦ J z.2 (g z)) (hH.of_le (by simp)) hHper hg1.contDiffOn
-    (fun s _ ↦ hgper s) hK (fun _ _ _ ↦ hgK _) hc (fun z _ v ↦ (hcM z.2 _ (hgK z) v).1)
-    (fun z _ v ↦ (hcM z.2 _ (hgK z) v).2) (fun z _ ↦ hgfl z)
-    (ne_top_of_le_ne_top hgE (lintegral_mono_set (prod_mono (subset_univ _) subset_rfl)))
-    (fun z _ ↦ hC z) hL hnd
-  exact ⟨y₀, y₁, hy₀, hy₁, hg, hgper, hgK, hgfl, hgE, hlim₀, hlim₁⟩
 
 /-- **A neck of vanishing action runs along one orbit.** Suppose that the half-cylinders `u_n` pass
 near the orbit `y` at the heights `τ_n → ∞`, with actions near `A_H(y)` in every bounded window
@@ -559,7 +493,7 @@ private theorem exists_eventually_hamiltonianAction_eq {u : ℕ → ℝ × ℝ �
   filter_upwards [hσ, (hA r).eventually (gt_mem_nhds hAc), hτ.eventually_gt_atTop (a - r)]
     with n hn hAn hτn
   by_contra! h
-  exact (hn.2.ge.trans ((hu n).monotoneOn_hamiltonianAction hH hJt hn.1
+  exact (hn.2.ge.trans ((hu n).monotoneOn_hamiltonianAction (hH.of_le (by simp)) hJt hn.1
     (mem_Ioi.2 (by linarith)) h)).not_gt hAn
 
 /-- **Translates of half-cylinders converge to a connecting trajectory.** Read at heights
@@ -576,8 +510,9 @@ private theorem exists_subseq_isConnectingTrajectory {u : ℕ → ℝ × ℝ →
         (𝓝 (ω.hamiltonianAction H (fun t ↦ g (s, t)))) := by
   obtain ⟨φ, hφ, g, hg, hgper, hgK, hgfl, hgE, hconv, hdconv⟩ :=
     IsFloerHalfCylinder.exists_subseq_tendstoLocallyUniformly_comp_add hH hHper hJ hK hJt hu hσ
-  obtain ⟨y₀, y₁, hy₀, hy₁, hgc⟩ := exists_isConnectingTrajectory_of_lintegral_ne_top hH hHper hJ
-    hJper hK hJt hL hnd hg hgper hgK hgfl (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hgE)
+  obtain ⟨y₀, y₁, hy₀, hy₁, hgc⟩ := exists_isConnectingTrajectory_of_lintegral_ne_top
+    (hH.of_le (by simp)) hHper (hJ.of_le (by simp)) hJper hK hJt hL hnd hg hgper hgK hgfl
+    (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hgE)
   refine ⟨φ, hφ, y₀, y₁, g, hy₀, hy₁, hgc, fun s ↦ by simpa using hconv.tendsto_at (s, 0),
     fun s ↦ ?_⟩
   exact ω.tendsto_hamiltonianAction_comp_add hH.continuous
@@ -618,28 +553,12 @@ private theorem eq_of_tendsto_comp_add {u : ℕ → ℝ × ℝ → V}
   refine ⟨by linarith, h₂, ?_⟩
   rwa [show s + σ n - ρ = s + -ρ + σ n by ring]
 
-omit hJper hL hnd in
-/-- The actions of the loops of a connecting trajectory lie between those of its two ends. -/
-private theorem hamiltonianAction_mem_Icc_of_isConnectingTrajectory {y₀ y₁ : ℝ → V}
-    {g : ℝ × ℝ → V} (hy₀ : ∀ t, HasDerivAt y₀ (ω.hamiltonianVectorField (H t) (y₀ t)) t)
-    (hy₁ : ∀ t, HasDerivAt y₁ (ω.hamiltonianVectorField (H t) (y₁ t)) t)
-    (hg : ω.IsConnectingTrajectory H J K y₀ y₁ g) (s : ℝ) :
-    ω.hamiltonianAction H (fun t ↦ g (s, t)) ∈
-      Icc (ω.hamiltonianAction H y₀) (ω.hamiltonianAction H y₁) := by
-  have hmono := ω.monotone_hamiltonianAction_of_floer (J := fun z ↦ J z.2 (g z))
-    (hH.of_le (by simp)) (hg.contDiff.of_le (by simp)) hg.periodic
-    (fun z _ ↦ hJt _ _ (hg.mem z)) fun z _ ↦ hg.isComplexLinearMap z
-  exact ⟨hmono.le_of_tendsto (hg.tendsto_hamiltonianAction_atBot (hH.of_le (by simp)) hHper
-    (hJ.of_le (by simp)) hK hJt hy₀) s, hmono.ge_of_tendsto (hg.tendsto_hamiltonianAction_atTop
-    (hH.of_le (by simp)) hHper (hJ.of_le (by simp)) hK hJt hy₁) s⟩
-
 /-- **One link of the chain.** Suppose that the half-cylinders `u_n` with end `x` pass near the
 orbit `y` at the heights `τ_n → ∞`, with actions near `A_H(y)` in every bounded window there. If
 `A_H(y) < A_H(x)`, a nonstationary connecting trajectory from `y` to an orbit `y₁` breaks off, and
 along a subsequence the half-cylinders pass near `y₁` in the same sense. -/
 private theorem exists_isConnectingTrajectory_of_lt {u : ℕ → ℝ × ℝ → V}
-    (hu : ∀ n, ω.IsFloerHalfCylinder H J K E a x (u n)) (hxper : Periodic x 1)
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hu : ∀ n, ω.IsFloerHalfCylinder H J K E a x (u n))
     (hyper : Periodic y 1) (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t)
     (hyK : ∀ t, y t ∈ K) {τ : ℕ → ℝ} (hτ : Tendsto τ atTop atTop)
     (huy : Tendsto (fun n ↦ u n (τ n, 0)) atTop (𝓝 (y 0)))
@@ -654,12 +573,13 @@ private theorem exists_isConnectingTrajectory_of_lt {u : ℕ → ℝ × ℝ → 
         Tendsto (fun n ↦ u (φ n) (τ' n, 0)) atTop (𝓝 (y₁ 0)) ∧
         ∀ r, Tendsto (fun n ↦ ω.hamiltonianAction H (fun t ↦ u (φ n) (τ' n + r, t))) atTop
           (𝓝 (ω.hamiltonianAction H y₁)) := by
-  have hmono (n : ℕ) := (hu n).monotoneOn_hamiltonianAction hH hJt
+  have hmono (n : ℕ) := (hu n).monotoneOn_hamiltonianAction (hH.of_le (by simp)) hJt
   have hle (n : ℕ) {s : ℝ} (hs : a < s) := (hu n).hamiltonianAction_le hH hHper hJ hK hJt hJper hs
   obtain ⟨c, hyc, hreg⟩ := exists_lt_forall_lt_hamiltonianAction hK hL hnd y
   -- The half-cylinders have action `c` at heights `σ_n`, infinitely far above `τ_n`.
   obtain ⟨σ, hσ, hτσ⟩ := exists_eventually_hamiltonianAction_eq hH hHper hJ hJper hK hJt hu hτ hAy
-    hyc (hreg x hxper hx ((hu 0).end_mem hK.isClosed) hlt)
+    hyc (hreg x (hu 0).end_periodic ((hu 0).end_hasDerivAt hH hHper hJ hK hJt hJper)
+      ((hu 0).end_mem hK.isClosed) hlt)
   have hσt : Tendsto σ atTop atTop :=
     tendsto_atTop_mono' _ ((hτσ 0).mono fun n hn ↦ by simpa using hn.le) hτ
   obtain ⟨φ, hφ, y₀, y₁, g, hy₀, hy₁, hgc, hgu, hAg⟩ :=
@@ -672,8 +592,8 @@ private theorem exists_isConnectingTrajectory_of_lt {u : ℕ → ℝ × ℝ → 
   have hgc₀ : ω.hamiltonianAction H (fun t ↦ g (0, t)) = c :=
     tendsto_nhds_unique (hAg 0) (tendsto_const_nhds.congr' ((hφt.eventually hσ).mono fun n hn ↦ by
       simpa using hn.symm))
-  obtain ⟨hle₀, hle₁⟩ := hgc₀ ▸
-    hamiltonianAction_mem_Icc_of_isConnectingTrajectory hH hHper hJ hK hJt hy₀ hy₁ hgc 0
+  obtain ⟨hle₀, hle₁⟩ := hgc₀ ▸ hgc.hamiltonianAction_mem_Icc (hH.of_le (by simp)) hHper
+    (hJ.of_le (by simp)) hK hJt hy₀ hy₁ 0
   -- The action of `g` is at least that of `y` and at most that of `x`.
   have hyg (s : ℝ) : ω.hamiltonianAction H y ≤ ω.hamiltonianAction H (fun t ↦ g (s, t)) := by
     refine le_of_tendsto_of_tendsto ((hAy 0).comp hφt) (hAg s) ?_
@@ -690,7 +610,7 @@ private theorem exists_isConnectingTrajectory_of_lt {u : ℕ → ℝ × ℝ → 
     (fun n ↦ hu (φ n)) hyper hy hyK (hτ.comp hφt) (huy.comp hφt) (fun r ↦ (hAy r).comp hφt)
     (fun r ↦ hφt.eventually (hτσ r)) hy₀ hgc hgu hAg hy₀A
   -- New heights, at which the half-cylinders pass near `y₁`.
-  obtain ⟨ρ, hρ, hρy, hρA⟩ := IsFloerHalfCylinder.exists_tendsto_atTop_of_tendsto (b := a)
+  obtain ⟨ρ, hρ, hρy, hρA⟩ := exists_tendsto_atTop_tendsto_apply_and_tendsto_apply_add (b := a)
     (p := fun n s ↦ u (φ n) (s + σ (φ n), 0)) (q := fun s ↦ g (s, 0))
     (α := fun n s ↦ ω.hamiltonianAction H (fun t ↦ u (φ n) (s + σ (φ n), t)))
     (fun s _ ↦ hgu s) (fun s _ ↦ hAg s)
@@ -699,11 +619,10 @@ private theorem exists_isConnectingTrajectory_of_lt {u : ℕ → ℝ × ℝ → 
         (mem_Ioi.2 (by simp only [comp_apply] at hn; linarith [mem_Ioi.1 hs'])) (by linarith))
     (hgc.tendstoUniformly_atTop.tendsto_at 0) hA₁
   refine ⟨y₁, hy₁, ⟨g, hgc⟩, hyc.trans hy₁c, ?_, φ, fun n ↦ ρ n + σ (φ n),
-    hρ.atTop_add_atTop (hσt.comp hφt), hρy, fun r ↦ ?_⟩
-  · refine le_of_tendsto' hA₁ fun s ↦ le_of_tendsto (hAg s) ?_
-    exact ((hσt.comp hφt).eventually_gt_atTop (a - s)).mono fun n hn ↦
-      hle (φ n) (by simp only [comp_apply] at hn; linarith)
-  · exact (hρA r).congr fun n ↦ by rw [add_right_comm]
+    hρ.atTop_add_atTop (hσt.comp hφt), hρy, fun r ↦ (hρA r).congr fun n ↦ by rw [add_right_comm]⟩
+  refine le_of_tendsto' hA₁ fun s ↦ le_of_tendsto (hAg s) ?_
+  exact ((hσt.comp hφt).eventually_gt_atTop (a - s)).mono fun n hn ↦
+    hle (φ n) (by simp only [comp_apply] at hn; linarith)
 
 /-- **Chains of Floer trajectories broken off half-cylinders.** Let `H` be smooth and one-periodic,
 with globally Lipschitz suspended Hamiltonian vector field, so that its evolution is defined, and
@@ -711,15 +630,14 @@ let `J` be smooth, one-periodic and tamed by `ω` on the compact set `K`, in whi
 orbits of `H` are nondegenerate.
 
 Let `u_n` be Floer half-cylinders on `(a, ∞) × ℝ` in `K`, of energy at most `E`, all converging to
-the same one-periodic orbit `x` at `s → ∞`. Suppose that at every height `s > a` the points
-`u_n(s, 0)` and the actions of the loops `u_n(s, ·)` converge to those of a map `v`, and that as
-`s → ∞` the points `v(s, 0)` and the actions of the loops `v(s, ·)` tend to those of a one-periodic
-orbit `y` in `K`. Then `y` and `x` are joined by a finite, possibly empty, chain of connecting
-trajectories in `K` between one-periodic orbits, along each of which the action increases
-strictly. -/
+the same loop `x` at `s → ∞`, which is then a one-periodic orbit. Suppose that at every height
+`s > a` the points `u_n(s, 0)` and the actions of the loops `u_n(s, ·)` converge to those of a map
+`v`, and that as `s → ∞` the points `v(s, 0)` and the actions of the loops `v(s, ·)` tend to those
+of a one-periodic orbit `y` in `K`. Then `y` and `x` are joined by a finite, possibly empty, chain
+of connecting trajectories in `K` between one-periodic orbits, along each of which the action
+increases strictly. -/
 theorem reflTransGen_isConnectingTrajectory_of_tendsto {u : ℕ → ℝ × ℝ → V}
-    (hu : ∀ n, ω.IsFloerHalfCylinder H J K E a x (u n)) (hxper : Periodic x 1)
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) {v : ℝ × ℝ → V}
+    (hu : ∀ n, ω.IsFloerHalfCylinder H J K E a x (u n)) {v : ℝ × ℝ → V}
     (hyper : Periodic y 1) (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t)
     (hyK : ∀ t, y t ∈ K)
     (huv : ∀ s, a < s → Tendsto (fun n ↦ u n (s, 0)) atTop (𝓝 (v (s, 0))))
@@ -734,9 +652,9 @@ theorem reflTransGen_isConnectingTrajectory_of_tendsto {u : ℕ → ℝ × ℝ �
       ω.hamiltonianAction H y₀ < ω.hamiltonianAction H y₁ ∧
       ∃ w, ω.IsConnectingTrajectory H J K y₀ y₁ w) y x := by
   -- The half-cylinders pass near `y` at heights tending to infinity.
-  obtain ⟨τ, hτ, huy, hAy⟩ := IsFloerHalfCylinder.exists_tendsto_atTop_of_tendsto (b := a)
+  obtain ⟨τ, hτ, huy, hAy⟩ := exists_tendsto_atTop_tendsto_apply_and_tendsto_apply_add (b := a)
     (p := fun n s ↦ u n (s, 0)) (α := fun n s ↦ ω.hamiltonianAction H (fun t ↦ u n (s, t))) huv
-    hAuv (.of_forall fun n ↦ (hu n).monotoneOn_hamiltonianAction hH hJt) hvy hAvy
+    hAuv (.of_forall fun n ↦ (hu n).monotoneOn_hamiltonianAction (hH.of_le (by simp)) hJt) hvy hAvy
   clear huv hAuv hvy hAvy
   have hfin := (ω.finite_setOf_periodic_hasDerivAt_of_isNondegenerateFixedPt hL hK hnd).image
     (ω.hamiltonianAction H)
@@ -753,8 +671,8 @@ theorem reflTransGen_isConnectingTrajectory_of_tendsto {u : ℕ → ℝ × ℝ �
   rcases hyx.eq_or_lt with heq | hlt
   · -- No action is left, so the end is `y`.
     suffices x = y by rw [this]
-    refine eq_of_neck hH hHper hJ hJper hK hJt hL hnd hu hyper hy hyK hτ huy hAy hxper hx
-      fun ε hε ρ hρ ↦ ?_
+    refine eq_of_neck hH hHper hJ hJper hK hJt hL hnd hu hyper hy hyK hτ huy hAy (hu 0).end_periodic
+      ((hu 0).end_hasDerivAt hH hHper hJ hK hJt hJper) fun ε hε ρ hρ ↦ ?_
     have hex (n : ℕ) : ∃ b, a < b - ρ ∧ τ n ≤ b - ρ ∧ dist (u n (b - ρ, 0)) (x 0) < ε := by
       obtain ⟨s, hs⟩ := ((eventually_gt_atTop a).and ((eventually_ge_atTop (τ n)).and
         (((hu n).tendstoUniformly.tendsto_at 0).eventually (Metric.ball_mem_nhds _ hε)))).exists
@@ -763,8 +681,8 @@ theorem reflTransGen_isConnectingTrajectory_of_tendsto {u : ℕ → ℝ × ℝ �
     refine ⟨b, .of_forall fun n ↦ ⟨hτb n, ?_, hbx n⟩⟩
     linarith [(hu n).hamiltonianAction_le hH hHper hJ hK hJt hJper (s := b n) (by linarith [hab n])]
   · obtain ⟨y₁, hy₁, ⟨w, hw⟩, hyy₁, hy₁x, φ, τ', hτ', huy₁, hAy₁⟩ :=
-      exists_isConnectingTrajectory_of_lt hH hHper hJ hJper hK hJt hL hnd hu hxper hx hyper hy hyK
-        hτ huy hAy hlt
+      exists_isConnectingTrajectory_of_lt hH hHper hJ hJper hK hJt hL hnd hu hyper hy hyK hτ huy hAy
+        hlt
     refine .head ⟨hy, hy₁, hyy₁, w, hw⟩ (ih _ ?_ (fun n ↦ hu (φ n)) hw.right_periodic hy₁
       (hw.right_mem hK.isClosed) _ hτ' huy₁ hAy₁ rfl)
     rw [← hm]

@@ -26,16 +26,20 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 On the pair of pants `S = ℂ ∖ {0, 1}`, in the real coordinates `ℝ × ℝ ≃ ℂ`, fix a perturbation `K`
 which is `H_q(t) dt` far out on every end `q`, and almost complex structures `J(z, x)` which far out
 on every end depend only on `t` and `x` and are tamed by `ω` on a compact set `B`. Suppose that all
-one-periodic orbits in `B` of the end Hamiltonians are nondegenerate. This file proves that a
+one-periodic orbits in `B` of the end Hamiltonians are nondegenerate, and that the suspended
+Hamiltonian vector fields of the end Hamiltonians are globally Lipschitz, so that their evolutions
+are defined. This file proves that a
 solution `v` in `B` of the Floer equation `(du - X_K)^{0,1} = 0` whose linearized operator
 `D_v : W^{1,2}_0(S) → L²(S)` is injective with closed range is isolated: solutions with the same
 actions at the ends that converge to `v` in `C¹`, locally uniformly on `S`, are eventually equal to
 `v` on `S`.
 
 `TauCeti.SymplecticForm.eventually_eqOn_of_mem_floerPairsOfPants_of_injective` proves this on
-`W^{1,p}` for `p > 2`, under bounds on `J` and `K` and their derivatives over all of `S × V`. The
-index of `D_v` is computed on `W^{1,2}`, and there no such bounds are needed: the error of the
-linearization is quadratic, uniformly on `S`, for solutions in `B`
+`W^{1,p}` for `p > 2`, under the same assumptions and, in addition, bounds over all of `S × V` on
+`J`, on its derivative in the target point and on that of the zeroth-order term of the equation. The
+index of `D_v` is computed on `W^{1,2}`, and there these additional bounds are not needed, only the
+Lipschitz condition on the end Hamiltonian fields: the error of the linearization is quadratic,
+uniformly on `S`, for solutions in `B`
 (`TauCeti.SymplecticForm.exists_pos_forall_mem_floerPairsOfPants_norm_floerLinearization_le`). The
 uniform convergence that this uses follows from convergence in `W^{1,3}` by Morrey's estimate.
 
@@ -214,7 +218,7 @@ theorem memLp_floerConformalJetCoeff_of_mem_floerPairsOfPants
       (hJ.of_le (hle (n := 1))) (hJeq r))
     (fun r ζ hζ ↦ hJeq r ζ ((le_max_left _ _).trans hζ))
     (fun r z _ hz ↦ by
-      rw [perturbation_eq_pairOfPantsPerturbation (hKH r) hz]
+      rw [eq_pairOfPantsPerturbation_of_forall_eq_smul_endAngularForm (hKH r) hz]
       exact ⟨rfl, rfl⟩)
     (fun z hz ↦ (hJ.of_le (hle (n := 1))).contDiffAt (hnhds hz _))
     (fun z hz ↦ (hKs.of_le (hle (n := 2))).contDiffAt (hnhds hz _))
@@ -281,8 +285,8 @@ theorem eventually_eqOn_of_mem_floerPairsOfPants_of_injective_floerConformalSobo
     (contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hf).of_le
       (hle (n := 2))
   have hsob (p : ℝ≥0∞) [Fact (1 ≤ p)] (hpt : p ≠ ∞) :=
-    exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub hKH hH hB hJet hJeq hL hnd hKs hKt
-      hJ hv hw hwv hdwv p hpt
+    exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants hKH hH hB
+      hJet hJeq hL hnd hKs hKt hJ hv hw hwv hdwv p hpt
   obtain ⟨⟨C, hC⟩, hjet, -⟩ := hsob 2 ENNReal.ofNat_ne_top
   -- Convergence in `W^{1,3}` is uniform convergence, by Morrey's estimate.
   have : Fact ((1 : ℝ≥0∞) ≤ ((3 : ℝ≥0) : ℝ≥0∞)) := ⟨by norm_num⟩
@@ -304,7 +308,7 @@ theorem eventually_eqOn_of_mem_floerPairsOfPants_of_injective_floerConformalSobo
     (memLp_floerConformalJetCoeff_of_mem_floerPairsOfPants hKH hH hB hJet hJeq hL hnd hKs hKt hJ hv)
     hinj hclosed (fun k ↦ hs (hw k)) hunif hjet (A := A) ?_
   filter_upwards [Metric.tendstoUniformlyOn_iff.1 hunif δ hδ] with k hk z hz
-  refine hA (w k) (hw k) z hz ?_
+  refine hA E a (w k) (hw k) z hz ?_
   rw [Pi.sub_apply, ← dist_eq_norm, dist_comm]
   exact (hk z hz).le
 

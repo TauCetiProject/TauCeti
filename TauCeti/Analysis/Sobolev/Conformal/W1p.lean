@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.MeasureTheory.Function.MemLpLoc
 import Mathlib.Topology.ContinuousMap.CompactlySupported
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
@@ -215,21 +214,14 @@ theorem norm_orthonormalJet_le (ρ : ℝ × ℝ → ℝ) (ξ : ℝ × ℝ → V)
     (h (0, 1) (by simp)))
 
 /-- The differential of a map at a point where `ρ` is positive is bounded by `2 √ρ` times its
-orthonormal jet: each of its two components is `√ρ` times a component of the jet. -/
+orthonormal jet: it is bounded by twice its conformal jet, which is `√ρ` times the orthonormal
+one. -/
 theorem norm_fderiv_le_two_mul_sqrt_mul_norm_orthonormalJet {z : ℝ × ℝ} (hz : 0 < ρ z) :
     ‖fderiv ℝ ξ z‖ ≤ 2 * √(ρ z) * ‖orthonormalJet ρ ξ z‖ := by
   have hs : 0 < √(ρ z) := Real.sqrt_pos.2 hz
-  -- Each component of the differential is `√ρ` times a component of the jet.
-  have key {v : V} (hv : ‖(√(ρ z))⁻¹ • v‖ ≤ ‖orthonormalJet ρ ξ z‖) :
-      ‖v‖ ≤ √(ρ z) * ‖orthonormalJet ρ ξ z‖ := by
-    rwa [norm_smul, norm_inv, Real.norm_of_nonneg hs.le, inv_mul_le_iff₀ hs] at hv
-  have h₁ := key (v := fderiv ℝ ξ z (1, 0)) <| by
-    simpa only [orthonormalJet_apply] using
-      (norm_fst_le _).trans (norm_snd_le (orthonormalJet ρ ξ z))
-  have h₂ := key (v := fderiv ℝ ξ z (0, 1)) <| by
-    simpa only [orthonormalJet_apply] using
-      (norm_snd_le _).trans (norm_snd_le (orthonormalJet ρ ξ z))
-  linarith [(fderiv ℝ ξ z).opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one]
+  rw [orthonormalJet_eq_inv_sqrt_smul_jet hz, norm_smul, norm_inv, Real.norm_of_nonneg hs.le,
+    mul_assoc, mul_inv_cancel_left₀ hs.ne']
+  exact norm_fderiv_le_two_mul_norm_jet ρ ξ z
 
 /-! ### Orthonormal jets of test sections -/
 

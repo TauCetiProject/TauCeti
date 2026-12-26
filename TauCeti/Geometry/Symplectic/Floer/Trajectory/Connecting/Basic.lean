@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
+public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
+import TauCeti.Geometry.Symplectic.Floer.CylindricalEnd
+import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Basic
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 
@@ -37,7 +41,14 @@ ends
 (`TauCeti.SymplecticForm.IsConnectingTrajectory.tendsto_hamiltonianAction_atBot` and
 `TauCeti.SymplecticForm.IsConnectingTrajectory.tendsto_hamiltonianAction_atTop`), since the
 derivative of `u` is bounded: the symplectic form of a vector space is exact, so no sphere bubbles
-off.
+off. The action increases along `u`, so every loop has action between those of the two ends
+(`TauCeti.SymplecticForm.IsConnectingTrajectory.hamiltonianAction_mem_Icc`).
+
+Conversely, suppose that all one-periodic orbits of `H` in the compact set `K` are nondegenerate and
+that the suspended Hamiltonian vector field is globally Lipschitz, so that its evolution is defined.
+Then every smooth finite-energy solution of period one in `t` with values in `K` is a connecting
+trajectory between two one-periodic orbits
+(`TauCeti.SymplecticForm.exists_isConnectingTrajectory_of_lintegral_ne_top`).
 
 ## References
 
@@ -48,7 +59,7 @@ off.
 public section
 
 open Filter Function MeasureTheory Set Topology
-open scoped NNReal
+open scoped NNReal Manifold
 
 namespace TauCeti.SymplecticForm
 
@@ -211,6 +222,22 @@ theorem tendsto_hamiltonianAction_atTop (h : ω.IsConnectingTrajectory H J K x�
     (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH.of_le one_le_two) hx₁)
     (by simpa using h.right_periodic 0) h.tendstoUniformly_atTop
 
+/-- The actions of the loops of a connecting trajectory between orbits `x₀` and `x₁` of `H`, in a
+compact set `K` on which `ω` tames `J`, lie between those of its two ends. -/
+theorem hamiltonianAction_mem_Icc (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
+    (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t) (s : ℝ) :
+    ω.hamiltonianAction H (fun t ↦ u (s, t)) ∈
+      Icc (ω.hamiltonianAction H x₀) (ω.hamiltonianAction H x₁) := by
+  have hmono := ω.monotone_hamiltonianAction_of_floer (J := fun z ↦ J z.2 (u z))
+    (hH.of_le one_le_two) (h.contDiff_nat 2) h.periodic (fun z _ ↦ hJt _ _ (h.mem z))
+    fun z _ ↦ h.isComplexLinearMap z
+  exact ⟨hmono.le_of_tendsto (h.tendsto_hamiltonianAction_atBot hH hHper hJ hK hJt hx₀) s,
+    hmono.ge_of_tendsto (h.tendsto_hamiltonianAction_atTop hH hHper hJ hK hJt hx₁) s⟩
+
 /-- **The energy of a connecting trajectory** between orbits `x₀` and `x₁` of `H`, in a compact set
 `K` on which `ω` tames `J`, is the difference of the actions of its ends. -/
 theorem lintegral_floerEnergyDensity_eq (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
@@ -231,5 +258,51 @@ theorem lintegral_floerEnergyDensity_eq (h : ω.IsConnectingTrajectory H J K x�
     (h.tendsto_hamiltonianAction_atTop hH hHper hJ hK hJt hx₁)
 
 end IsConnectingTrajectory
+
+/-- **Finite-energy Floer cylinders are connecting trajectories.** Let the Hamiltonian `H` and the
+almost complex structures `J_t(x)` be `C²` and one-periodic in `t`, with `J` tamed by `ω` on the
+compact set `K`. Suppose that the suspended Hamiltonian vector field of `H` is globally Lipschitz,
+so that its evolution is defined, and that all one-periodic orbits of `H` in `K` are nondegenerate.
+Then a smooth solution `g` of the Floer equation on the plane, of period one in `t`, with values in
+`K` and of finite energy, is a connecting trajectory between two one-periodic orbits. -/
+theorem exists_isConnectingTrajectory_of_lintegral_ne_top {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {ω : SymplecticForm V} {H : ℝ → V → ℝ}
+    {J : ℝ → V → AlmostComplexStructure V} {K : Set V} {L : ℝ≥0}
+    (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ K) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    {g : ℝ × ℝ → V}
+    (hg : ContDiff ℝ (⊤ : ℕ∞) g) (hgper : ∀ s, Periodic (fun t ↦ g (s, t)) 1) (hgK : ∀ z, g z ∈ K)
+    (hgfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (g z))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) g z : ℝ × ℝ →ₗ[ℝ] V))
+    (hgE : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1, ENNReal.ofReal
+      (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) g z) ≠ ⊤) :
+    ∃ y₀ y₁ : ℝ → V, (∀ t, HasDerivAt y₀ (ω.hamiltonianVectorField (H t) (y₀ t)) t) ∧
+      (∀ t, HasDerivAt y₁ (ω.hamiltonianVectorField (H t) (y₁ t)) t) ∧
+      ω.IsConnectingTrajectory H J K y₀ y₁ g := by
+  obtain ⟨C, hC⟩ := ω.exists_forall_norm_fderiv_le_of_setLIntegral_floerEnergyDensity_le
+    hH hHper hJ hK hJt (∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) g z)).toReal
+  replace hC := hC hg (fun s t ↦ hgper s t) hgfl hgK (ENNReal.ofReal_toReal hgE).ge
+  obtain ⟨c, hc, M, hcM⟩ :=
+    exists_pos_forall_mul_norm_sq_le_and_norm_le hK hJ.continuous.continuousOn hJper hJt
+  have hg1 : ContDiff ℝ 1 g := hg.of_le (by simp)
+  obtain ⟨y₁, -, hy₁, hlim₁⟩ := ω.exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_floer
+    (a := 0) (J := fun z ↦ J z.2 (g z)) (hH.of_le one_le_two) hHper hg1.contDiffOn
+    (fun s _ ↦ hgper s) hK (fun _ _ _ ↦ hgK _) hc (fun z _ v ↦ (hcM z.2 _ (hgK z) v).1)
+    (fun z _ v ↦ (hcM z.2 _ (hgK z) v).2) (fun z _ ↦ hgfl z)
+    (ne_top_of_le_ne_top hgE (lintegral_mono_set (prod_mono (subset_univ _) subset_rfl)))
+    (fun z _ ↦ hC z) hL hnd
+  obtain ⟨y₀, -, hy₀, hlim₀⟩ := ω.exists_periodic_hasDerivAt_tendstoUniformly_atBot_of_floer
+    (a := 0) (J := fun z ↦ J z.2 (g z)) (hH.of_le one_le_two) hHper hg1.contDiffOn
+    (fun s _ ↦ hgper s) hK (fun _ _ _ ↦ hgK _) hc (fun z _ v ↦ (hcM z.2 _ (hgK z) v).1)
+    (fun z _ v ↦ (hcM z.2 _ (hgK z) v).2) (fun z _ ↦ hgfl z)
+    (ne_top_of_le_ne_top hgE (lintegral_mono_set (prod_mono (subset_univ _) subset_rfl)))
+    (fun z _ ↦ hC z) hL hnd
+  exact ⟨y₀, y₁, hy₀, hy₁, hg, hgper, hgK, hgfl, hgE, hlim₀, hlim₁⟩
 
 end TauCeti.SymplecticForm

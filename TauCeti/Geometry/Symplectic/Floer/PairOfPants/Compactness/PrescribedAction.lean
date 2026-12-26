@@ -168,6 +168,14 @@ theorem floerPairsOfPants_mono {B' : Set V} {E E' : ℝ} {a : Puncture → ℝ} 
     (setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants hu).trans
       (ENNReal.ofReal_le_ofReal hE), tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu⟩
 
+/-- A negative energy bound for Floer pairs of pants amounts to the bound zero, as the energy is
+measured in `ℝ≥0∞`. -/
+theorem floerPairsOfPants_max_zero {E : ℝ} {a : Puncture → ℝ} :
+    ω.floerPairsOfPants K J H B (max E 0) a = ω.floerPairsOfPants K J H B E a := by
+  ext u
+  rw [mem_floerPairsOfPants, mem_floerPairsOfPants, ENNReal.ofReal_max, ENNReal.ofReal_zero,
+    max_eq_left zero_le]
+
 /-- **Floer pairs of pants are maps on `S`.** Membership in the set of Floer pairs of pants only
 depends on the values on `S = ℂ ∖ {0, 1}`. -/
 theorem mem_floerPairsOfPants_congr {E : ℝ} {a : Puncture → ℝ} {u v : ℝ × ℝ → V}

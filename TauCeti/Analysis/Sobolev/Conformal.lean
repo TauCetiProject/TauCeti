@@ -164,6 +164,22 @@ theorem jet_apply (ρ : ℝ × ℝ → ℝ) (ξ : ℝ × ℝ → V) (z : ℝ × 
     jet ρ ξ z = (√(ρ z) • ξ z, fderiv ℝ ξ z (1, 0), fderiv ℝ ξ z (0, 1)) :=
   (rfl)
 
+/-- Where the weight is positive, the value of a map is bounded by `ρ^(-1/2)` times its jet. -/
+theorem norm_le_inv_sqrt_mul_norm_jet {ρ : ℝ × ℝ → ℝ} {z : ℝ × ℝ} (hz : 0 < ρ z) (ξ : ℝ × ℝ → V) :
+    ‖ξ z‖ ≤ (√(ρ z))⁻¹ * ‖jet ρ ξ z‖ := by
+  have hs : 0 < √(ρ z) := Real.sqrt_pos.2 hz
+  rw [inv_mul_eq_div, le_div_iff₀' hs, ← Real.norm_of_nonneg hs.le, ← norm_smul]
+  exact norm_fst_le (jet ρ ξ z)
+
+/-- The differential of a map is bounded by twice its jet, which contains both partial
+derivatives. -/
+theorem norm_fderiv_le_two_mul_norm_jet (ρ : ℝ × ℝ → ℝ) (ξ : ℝ × ℝ → V) (z : ℝ × ℝ) :
+    ‖fderiv ℝ ξ z‖ ≤ 2 * ‖jet ρ ξ z‖ := by
+  have h := norm_snd_le (jet ρ ξ z)
+  have h₁ : ‖fderiv ℝ ξ z (1, 0)‖ ≤ ‖jet ρ ξ z‖ := (norm_fst_le (jet ρ ξ z).2).trans h
+  have h₂ : ‖fderiv ℝ ξ z (0, 1)‖ ≤ ‖jet ρ ξ z‖ := (norm_snd_le (jet ρ ξ z).2).trans h
+  linarith [(fderiv ℝ ξ z).opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one]
+
 variable {ξ η : ℝ × ℝ → V}
 
 /-- The jet is additive on differentiable maps. -/
@@ -704,14 +720,7 @@ private theorem cutoff_estimates {χ : ℝ × ℝ → ℝ} {A : ℝ} (hχ : Cont
     calc c z * ‖ξ z‖ ≤ A * √(ρ z) * ‖ξ z‖ := by gcongr; exact hc z
       _ = A * ‖√(ρ z) • ξ z‖ := by rw [norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _)]; ring
       _ ≤ A * ‖jet ρ ξ z‖ := by gcongr; exact norm_fst_le (jet ρ ξ z)
-  have hd : ∀ z, ‖fderiv ℝ ξ z‖ ≤ 2 * ‖jet ρ ξ z‖ := fun z ↦ by
-    have h₁ : ‖fderiv ℝ ξ z (1, 0)‖ ≤ ‖jet ρ ξ z‖ :=
-      (norm_fst_le ((fderiv ℝ ξ z (1, 0), fderiv ℝ ξ z (0, 1)) : V × V)).trans
-        (norm_snd_le (jet ρ ξ z))
-    have h₂ : ‖fderiv ℝ ξ z (0, 1)‖ ≤ ‖jet ρ ξ z‖ :=
-      (norm_snd_le ((fderiv ℝ ξ z (1, 0), fderiv ℝ ξ z (0, 1)) : V × V)).trans
-        (norm_snd_le (jet ρ ξ z))
-    linarith [(fderiv ℝ ξ z).opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one]
+  have hd := norm_fderiv_le_two_mul_norm_jet ρ ξ
   refine ⟨hf, ?_, ?_⟩
   · rw [← eLpNorm_restrict_eq_of_support_subset hf.continuous.aestronglyMeasurable
       ((subset_tsupport _).trans hts)]

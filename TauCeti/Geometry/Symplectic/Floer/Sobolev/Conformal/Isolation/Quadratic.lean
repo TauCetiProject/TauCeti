@@ -63,12 +63,8 @@ private theorem norm_fderiv_add_norm_le_mul_norm_jet (ξ : ℝ × ℝ → V) {z 
   have h₁ : ‖fderiv ℝ ξ z stdComplexLineImag‖ ≤ ‖jet ρ ξ z‖ := by
     simpa only [jet_apply, stdComplexLineImag_eq] using
       (norm_snd_le (jet ρ ξ z).2).trans (norm_snd_le (jet ρ ξ z))
-  have h₂ : √(ρ z) * ‖ξ z‖ ≤ ‖jet ρ ξ z‖ := by
-    simpa only [jet_apply, norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg (ρ z))] using
-      norm_fst_le (jet ρ ξ z)
-  have h₃ : ‖ξ z‖ ≤ (√a)⁻¹ * ‖jet ρ ξ z‖ := by
-    rw [inv_mul_eq_div, le_div_iff₀' (Real.sqrt_pos.2 ha)]
-    exact (mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hz) (norm_nonneg _)).trans h₂
+  have h₂ : ‖ξ z‖ ≤ (√a)⁻¹ * ‖jet ρ ξ z‖ :=
+    (norm_le_inv_sqrt_mul_norm_jet (ha.trans_le hz) ξ).trans (by gcongr)
   linarith
 
 /-- **The quadratic estimate on a compact set.** Let `J(z, x)` be `C²` and `K_s`, `K_t` be `C³` on
@@ -145,11 +141,9 @@ private theorem eqOn_zero_of_norm_floerLinearization_le (hρ : IsWeight U ρ)
     have h := Lp.coeFn_zero (V × V × V) 2 (volume.restrict U)
     rw [hx0] at hxz
     exact hxz.symm.trans h
-  refine Measure.eqOn_open_of_ae_eq (μ := volume) ?_ hρ.isOpen hξ continuousOn_const
+  refine eqOn_zero_of_ae_orthonormalJet_eq_zero hρ hξ (areaMeasure_absolutelyContinuous.ae_le ?_)
   filter_upwards [h0, ae_restrict_mem hU] with z hz hzU
-  have h := congrArg Prod.fst hz
-  rw [jet_apply] at h
-  exact (smul_eq_zero.1 h).resolve_left (Real.sqrt_pos.2 (hρ.pos z hzU)).ne'
+  rw [orthonormalJet_eq_inv_sqrt_smul_jet (hρ.pos z hzU), hz, Pi.zero_apply, smul_zero]
 
 /-- **Regular rigid Floer solutions are isolated in `W^{1,2}` under uniform convergence.** Let `ρ`
 be a conformal weight on the open set `U` such that every `C²` map on `U` with orthonormal jet in

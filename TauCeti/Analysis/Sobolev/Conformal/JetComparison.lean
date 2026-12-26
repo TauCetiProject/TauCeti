@@ -75,9 +75,9 @@ theorem memLp_jet_of_memLp_orthonormalJet (hρ : IsWeight U ρ)
     eLpNorm_jet_eq_eLpNorm_orthonormalJet hρ hξ.aestronglyMeasurable]
   exact hξ.eLpNorm_lt_top
 
-/-- **The two realizations of `W^{1,2}_0(U, V)` agree on maps.** If the class of the orthonormal jet
-of a map lies in the closure `TauCeti.ConformalSobolev.W1p` of the jets of test sections in
-`L²(U, ρ ds dt)`, then the class of its conformal jet lies in the closure
+/-- **Maps in the orthonormal realization of `W^{1,2}_0(U, V)` lie in the conformal one.** If the
+class of the orthonormal jet of a map lies in the closure `TauCeti.ConformalSobolev.W1p` of the jets
+of test sections in `L²(U, ρ ds dt)`, then the class of its conformal jet lies in the closure
 `TauCeti.ConformalSobolev.H1` of the jets of test sections in `L²(U)`. -/
 theorem toLp_jet_mem_H1_of_toLp_orthonormalJet_mem_W1p (hρ : IsWeight U ρ)
     (hξ : MemLp (orthonormalJet ρ ξ) 2 (areaMeasure U ρ))

@@ -16,8 +16,8 @@ public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Chain
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.EndStructure
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Isolation
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Quadratic
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
@@ -28,10 +28,11 @@ Let `F` be a finite-dimensional complex inner product space with the symplectic 
 `ω = Im ⟪·, ·⟫`. On the pair of pants `S = ℂ ∖ {0, 1}`, in the real coordinates `ℝ × ℝ ≃ ℂ`, fix a
 smooth perturbation `K` which is `H_q(t) dt` far out on every end `q`, and smooth almost complex
 structures `J(z, x)`, compatible with `ω`, which far out on every end depend only on `t` and `x`.
-Let `B` be a compact set in which all one-periodic orbits of the end Hamiltonians are nondegenerate.
-All three ends are read in positive end charts, with the end Hamiltonians
-`TauCeti.Floer.positiveEndHamiltonian`: `H_q` at the two inputs, and `(t, x) ↦ -H_∞(-t, x)` at the
-output.
+Let `B` be a compact set in which all one-periodic orbits of the end Hamiltonians are nondegenerate,
+and suppose that the suspended Hamiltonian vector fields of the end Hamiltonians are globally
+Lipschitz, so that their evolutions are defined. All three ends are read in positive end charts,
+with the end Hamiltonians `TauCeti.Floer.positiveEndHamiltonian`: `H_q` at the two inputs, and
+`(t, x) ↦ -H_∞(-t, x)` at the output.
 
 Let `x_r` be one-periodic orbits of the end Hamiltonians with `∑ r, CZ(x_r) = dim_ℂ F`. This is the
 condition that the solutions of the Floer equation `(du - X_K)^{0,1} = 0` with ends `x_r` have
@@ -54,8 +55,10 @@ product.
   to it.
 
 In `TauCeti/Geometry/Symplectic/Floer/PairOfPants/Rigid/Finite.lean` breaking is excluded by a gap
-in the action instead of by the index, and isolation is proved under bounds on `J` and `K` and their
-derivatives over all of `S × F`. Neither is assumed here.
+in the action instead of by the index, and isolation is proved under bounds over all of `S × F` on
+`J`, on its derivative in the target point and on that of the zeroth-order term of the equation.
+Neither is assumed here. Of the global bounds there, only the Lipschitz condition on the end
+Hamiltonian fields is kept.
 
 ## Main results
 
@@ -100,10 +103,11 @@ suspended Hamiltonian vector field of the end Hamiltonian `H'_r`
 and that every `1`-periodic orbit in `B` of `H'_r` is nondegenerate.
 
 Let `u_n` be Floer pairs of pants in `B`, of energy at most `E`, whose loops along the end `r`
-converge uniformly to the same orbit `x` of `H'_r`. If they converge in `C¹`, locally uniformly on
-`S`, to a Floer pair of pants `v` whose loops along the end `r` converge uniformly to an orbit `y`,
-then `y` and `x` are joined by a finite, possibly empty, chain of connecting trajectories in `B` for
-`(H'_r, J_r)`, along each of which the action increases strictly. -/
+converge uniformly to the same loop `x`. If they converge in `C¹`, locally uniformly on `S`, to a
+Floer pair of pants `v` whose loops along the end `r` converge uniformly to a loop `y`, then `x` and
+`y` are `1`-periodic orbits of `H'_r`, and `y` and `x` are joined by a finite, possibly empty, chain
+of connecting trajectories in `B` for `(H'_r, J_r)`, along each of which the action increases
+strictly. -/
 theorem reflTransGen_isConnectingTrajectory_of_mem_floerPairsOfPants {r : Puncture}
     {Je : ℝ → V → AlmostComplexStructure V}
     (hKH : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
@@ -128,9 +132,7 @@ theorem reflTransGen_isConnectingTrajectory_of_mem_floerPairsOfPants {r : Punctu
     (huv : TendstoLocallyUniformlyOn u v atTop thricePuncturedSphereReal)
     (hduv : TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (u n)) (fderiv ℝ v) atTop
       thricePuncturedSphereReal)
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (x t)) t)
     (hux : ∀ n, TendstoUniformly (fun s t ↦ (u n ∘ positiveEndChart r) (s, t)) x atTop)
-    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y t)) t)
     (hvy : TendstoUniformly (fun s t ↦ (v ∘ positiveEndChart r) (s, t)) y atTop) :
     Relation.ReflTransGen (fun y₀ y₁ : ℝ → V ↦
       (∀ t, HasDerivAt y₀ (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y₀ t)) t) ∧
@@ -159,12 +161,6 @@ theorem reflTransGen_isConnectingTrajectory_of_mem_floerPairsOfPants {r : Punctu
   have hJe := contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq hJ hJeq
   have hJeper := periodic_of_forall_positiveEndChart_eq r hJeq
   have hHper := periodic_positiveEndHamiltonian (q := r) hH
-  have hper {f : ℝ × ℝ → V} {z : ℝ → V}
-      (h : ω.IsFloerHalfCylinder (positiveEndHamiltonian H r) Je B E (max T₀ 0) z f) :
-      Periodic z 1 := fun t ↦
-    tendsto_nhds_unique (h.tendstoUniformly.tendsto_at (t + 1))
-      ((h.tendstoUniformly.tendsto_at t).congr' ((eventually_gt_atTop (max T₀ 0)).mono
-        fun s hs ↦ (h.periodic s hs t).symm))
   have hvc := hcyl hv hvy
   have hlim {s : ℝ} (hs : max T₀ 0 < s) :=
     ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn hHe.continuous
@@ -173,8 +169,9 @@ theorem reflTransGen_isConnectingTrajectory_of_mem_floerPairsOfPants {r : Punctu
       (contDiff_positiveEndChart r 1) (fun z hz ↦ positiveEndChart_mem_thricePuncturedSphereReal
         ((le_max_right _ _).trans_lt hz.1)) hs
   exact reflTransGen_isConnectingTrajectory_of_tendsto hHe hHper hJe hJeper hB hJet hL hnd
-    (fun n ↦ hcyl (hu n) (hux n)) (hper (hcyl (hu 0) (hux 0))) hx (hper hvc) hy
-    (hvc.end_mem hB.isClosed) (fun s hs ↦ (hlim hs).1) (fun s hs ↦ (hlim hs).2) (hvy.tendsto_at 0)
+    (fun n ↦ hcyl (hu n) (hux n)) hvc.end_periodic
+    (hvc.end_hasDerivAt hHe hHper hJe hB hJet hJeper) (hvc.end_mem hB.isClosed)
+    (fun s hs ↦ (hlim hs).1) (fun s hs ↦ (hlim hs).2) (hvy.tendsto_at 0)
     (hvc.tendsto_hamiltonianAction hHe hHper hJe hB hJet hJeper)
 
 end Chain
@@ -187,17 +184,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {B : Set F}
 
 attribute [local instance] InnerProductSpace.complexToReal
-
-/-- If at every index `y` agrees with `x` or the weight drops by at least one from `x` to `y`, and
-the total weight does not drop, then `y = x`. -/
-private theorem eq_of_forall_eq_or_add_one_le_of_sum_le {ι α : Type*} [Fintype ι] {x y : ι → α}
-    {f g : ι → ℝ} (hfg : ∀ r, y r = x r → f r = g r) (h : ∀ r, y r = x r ∨ f r + 1 ≤ g r)
-    (hsum : ∑ r, g r ≤ ∑ r, f r) : y = x := by
-  by_contra hne
-  obtain ⟨r, hr⟩ := Function.ne_iff.1 hne
-  exact hsum.not_gt (Finset.sum_lt_sum
-    (fun r _ ↦ (h r).elim (fun h ↦ (hfg r h).le) (le_add_of_nonneg_right zero_le_one).trans)
-    ⟨r, Finset.mem_univ r, (lt_add_one _).trans_le ((h r).resolve_left hr)⟩)
 
 /-- **Breaking lowers the Conley–Zehnder index.** Two orbits joined by a chain of connecting
 trajectories with surjective linearized operators, along each of which the action increases
@@ -214,38 +200,46 @@ private theorem eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen {H : �
     (hreg : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H J B y₀ y₁ v → (∃ s t, v (s, t) ≠ v (0, t)) →
       Surjective (ω.floerSobolevOperator 2
         (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v))
-    {x y : ℝ → F} (hx : Continuous x) (hy : Continuous y)
+    {x y : ℝ → F} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t)
     (h : Relation.ReflTransGen (fun y₀ y₁ : ℝ → F ↦
       (∀ t, HasDerivAt y₀ (ω.hamiltonianVectorField (H t) (y₀ t)) t) ∧
       (∀ t, HasDerivAt y₁ (ω.hamiltonianVectorField (H t) (y₁ t)) t) ∧
       ω.hamiltonianAction H y₀ < ω.hamiltonianAction H y₁ ∧
       ∃ w, ω.IsConnectingTrajectory H J B y₀ y₁ w) y x) :
-    y = x ∨ ω.orbitConleyZehnderIndex (hH.of_le (by norm_num)) hy + 1 ≤
-      ω.orbitConleyZehnderIndex (hH.of_le (by norm_num)) hx := by
+    y = x ∨ ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
+        (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) + 1 ≤
+      ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
+        (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) := by
   induction h with
   | refl => exact .inl rfl
   | @tail y₀ y₁ _ hstep ih =>
     obtain ⟨hy₀, hy₁, hA, w, hw⟩ := hstep
-    have hy₀c : Continuous y₀ := continuous_iff_continuousAt.2 fun t ↦ (hy₀ t).continuousAt
     have hne : y₀ ≠ y₁ := fun h ↦ hA.ne (by rw [h])
     have hns := hw.exists_apply_ne_apply_zero hne
     have h₁ := hw.orbitConleyZehnderIndex_add_one_le hns hω hH hHper hJ hJper hB hJc hL hy₀
       (hnd _ hw.left_periodic hy₀ (hw.left_mem hB.isClosed)) hy₁
       (hnd _ hw.right_periodic hy₁ (hw.right_mem hB.isClosed)) (hreg _ _ w hw hns)
     refine .inr ?_
-    rcases ih hy₀c with rfl | h₂
+    rcases ih hy₀ with rfl | h₂
     · exact h₁
     · linarith
 
-omit [FiniteDimensional ℂ F] in
-/-- The end structures of a structure compatible with `ω` over `S` are compatible with `ω`. -/
-private theorem compatible_of_forall_positiveEndChart_eq {r : Puncture}
-    {Je : ℝ → F → AlmostComplexStructure F}
-    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je ζ.2)
-    (hJc : ∀ z ∈ thricePuncturedSphereReal, ∀ x, ω.Compatible (J z x)) (t : ℝ) (x : F) :
-    ω.Compatible (Je t x) :=
-  hJeq (max T₀ 1, t) (le_max_left _ _) ▸ hJc _ (positiveEndChart_mem_thricePuncturedSphereReal
-    (zero_lt_one.trans_le (le_max_right _ _))) x
+/-- **No end has broken if the total index has not dropped.** If at every end `r` the orbit `y_r` is
+`x_r` or has Conley–Zehnder index lower by at least one, and the sum of the indices of the `y_r` is
+at least that of the `x_r`, then `y = x`. -/
+private theorem eq_of_forall_eq_or_orbitConleyZehnderIndex_add_one_le {H : Puncture → ℝ → F → ℝ}
+    (hH : ∀ r, ContDiff ℝ 2 (uncurry (H r))) {x y : Puncture → ℝ → F}
+    (hx : ∀ r, Continuous (x r)) (hy : ∀ r, Continuous (y r))
+    (h : ∀ r, y r = x r ∨ ω.orbitConleyZehnderIndex (hH r) (hy r) + 1 ≤
+      ω.orbitConleyZehnderIndex (hH r) (hx r))
+    (hsum : ∑ r, ω.orbitConleyZehnderIndex (hH r) (hx r) ≤
+      ∑ r, ω.orbitConleyZehnderIndex (hH r) (hy r)) : y = x := by
+  by_contra hne
+  obtain ⟨r, hr⟩ := Function.ne_iff.1 hne
+  exact hsum.not_gt (Finset.sum_lt_sum
+    (fun r _ ↦ (h r).elim (fun h ↦ by simp only [h, le_refl]) (lt_add_one _).le.trans)
+    ⟨r, Finset.mem_univ r, (lt_add_one _).trans_le ((h r).resolve_left hr)⟩)
 
 /-- A structure compatible with `ω` over `S` agrees over `S` with one compatible with `ω` over the
 whole plane: only its values at the punctures have to be changed. -/
@@ -335,7 +329,8 @@ theorem isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_mem_floerPair
   have hnhds {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (x : F) :
       thricePuncturedSphereReal ×ˢ univ ∈ 𝓝 (z, x) :=
     (isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds ⟨hz, mem_univ x⟩
-  have hJec (r : Puncture) := compatible_of_forall_positiveEndChart_eq (hJeq r) hJc
+  have hJec (r : Puncture) (t : ℝ) (x : F) := compatible_of_forall_positiveEndChart_eq (B := univ)
+    (fun z hz x _ ↦ hJc z hz x) (hJeq r) t x (mem_univ x)
   have hJe (r : Puncture) := contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq
     (hJ.of_le (hle (n := 2))) (hJeq r)
   -- The orbit at each end is the one given by the actions.
@@ -369,7 +364,7 @@ theorem isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_mem_floerPair
     (fun z hz x ↦ (hKs.of_le (hle (n := 2))).contDiffAt (hnhds hz x))
     (fun z hz x ↦ (hKt.of_le (hle (n := 2))).contDiffAt (hnhds hz x))
     (fun r z _ hz ↦ by
-      rw [perturbation_eq_pairOfPantsPerturbation (hKH r) hz]
+      rw [eq_pairOfPantsPerturbation_of_forall_eq_smul_endAngularForm (hKH r) hz]
       exact ⟨rfl, rfl⟩)
     (fun _ z hz _ ↦ (hJJ' hz).symm ▸ isComplexLinearMap_of_mem_floerPairsOfPants hv hz)
     (C := fun _ ↦ C)
@@ -416,7 +411,7 @@ theorem finite_image_domRestrict_floerPairsOfPants_of_sum_orbitConleyZehnderInde
     (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
       (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
       (thricePuncturedSphereReal ×ˢ univ))
-    (hJc : ∀ z ∈ thricePuncturedSphereReal, ∀ x, ω.Compatible (J z x)) {E : ℝ} (hE₀ : 0 ≤ E)
+    (hJc : ∀ z ∈ thricePuncturedSphereReal, ∀ x, ω.Compatible (J z x)) {E : ℝ}
     (hreg : ∀ b, ∀ u ∈ ω.floerPairsOfPants K J H B E b, Surjective
       (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
@@ -437,7 +432,8 @@ theorem finite_image_domRestrict_floerPairsOfPants_of_sum_orbitConleyZehnderInde
           fun r ↦ ω.hamiltonianAction (positiveEndHamiltonian H r) (x r) |
         ∀ r, TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) (x r) atTop}).Finite := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hJec (r : Puncture) := compatible_of_forall_positiveEndChart_eq (hJeq r) hJc
+  have hJec (r : Puncture) (t : ℝ) (x : F) := compatible_of_forall_positiveEndChart_eq (B := univ)
+    (fun z hz x _ ↦ hJc z hz x) (hJeq r) t x (mem_univ x)
   have hJet (r : Puncture) (t : ℝ) (x : F) (_ : x ∈ B) : ω.Tames (Je r t x) := (hJec r t x).tames
   by_contra hinf
   -- Infinitely many of them would contain a convergent sequence of distinct ones.
@@ -445,33 +441,31 @@ theorem finite_image_domRestrict_floerPairsOfPants_of_sum_orbitConleyZehnderInde
   choose w hw hwg using fun n ↦ (g n).property
   obtain ⟨φ, b, hφ, -, v, hv, -, hconv, hdconv⟩ :=
     exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants hKH hH hB hJeq hL hnd
-      hKs hKt hJ (fun z hz x _ ↦ (hJc z hz x).tames) hE₀ fun n ↦ (hw n).1
+      hKs hKt hJ (fun z hz x _ ↦ (hJc z hz x).tames) (le_max_right E 0)
+      fun n ↦ floerPairsOfPants_max_zero.superset (hw n).1
+  rw [floerPairsOfPants_max_zero] at hv
   choose y _ hy _ hvy hA using fun r ↦
     (exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants (hKH r) (hH r) hB
       (hJet r) (hJeq r) (hL r) (hnd r) hKs hKt hJ hv).1
-  have hcont {r : Puncture} {z : ℝ → F}
-      (hz : ∀ t, HasDerivAt z (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (z t)) t) :
-      Continuous z := continuous_iff_continuousAt.2 fun t ↦ (hz t).continuousAt
   -- At every end, the limit has the prescribed orbit or an orbit of smaller index.
   have hbreak (r : Puncture) := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω
     ((contDiff_uncurry_positiveEndHamiltonian (contDiff_uncurry_of_forall_eq_smul_endAngularForm
       (hKH r) (hH r) hKs hKt)).of_le (hle (n := 3))) (periodic_positiveEndHamiltonian (hH r))
     (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (hJ.of_le (hle (n := 2)))
       (hJeq r)) (periodic_of_forall_positiveEndChart_eq r (hJeq r)) hB (hJec r) (hL r) (hnd r)
-    (hregEnd r) (hcont (hx r)) (hcont (hy r))
+    (hregEnd r) (hx r) (hy r)
     (reflTransGen_isConnectingTrajectory_of_mem_floerPairsOfPants (hKH r) (hH r) hB (hJet r)
-      (hJeq r) (hL r) (hnd r) hKs hKt hJ (fun n ↦ (hw (φ n)).1) hv hconv hdconv (hx r)
-      (fun n ↦ (hw (φ n)).2 r) (hy r) (hvy r))
+      (hJeq r) (hL r) (hnd r) hKs hKt hJ (fun n ↦ (hw (φ n)).1) hv hconv hdconv
+      (fun n ↦ (hw (φ n)).2 r) (hvy r))
   obtain ⟨hfred, hind⟩ :=
     isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_mem_floerPairsOfPants hω hKH hH hHs
       hB hJeq hL hnd hKs hKt hJ hJc hv hy hvy
   -- The limit is regular, so its index is nonnegative, and no end can have broken.
   have hsurj := hreg b v hv
   obtain rfl : y = x := by
-    refine eq_of_forall_eq_or_add_one_le_of_sum_le (fun r h ↦ by simp only [h]) hbreak ?_
     rw [ContinuousLinearMap.index_of_surjective _ hsurj, Int.cast_natCast] at hind
-    rw [hindex, ← sub_nonneg, ← hind]
-    exact Nat.cast_nonneg _
+    exact eq_of_forall_eq_or_orbitConleyZehnderIndex_add_one_le _ _ _ hbreak
+      (hindex.trans_le (sub_nonneg.1 (hind ▸ Nat.cast_nonneg _)))
   obtain rfl : b = fun r ↦ ω.hamiltonianAction (positiveEndHamiltonian H r) (y r) :=
     funext fun r ↦ (hA r).symm
   -- So the limit is a rigid solution of the same kind, and it is isolated.
