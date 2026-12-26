@@ -217,7 +217,6 @@ theorem halfDividedReverse_halfDividedGenerator (i : ι) (n : ℕ) :
 
 variable {D K} in
 /-- The word reversal of the integral half preserves the multidegree. -/
-@[simp]
 theorem halfDividedReverse_mem_halfDividedPiece_iff {ν : ι →₀ ℕ} {x : halfDividedForm D K} :
     halfDividedReverse D K x ∈ halfDividedPiece D K ν ↔ x ∈ halfDividedPiece D K ν := by
   rw [mem_halfDividedPiece_iff, mem_halfDividedPiece_iff, coe_halfDividedReverse,
