@@ -13,7 +13,7 @@ import TauCeti.NumberTheory.QuadraticForm.Global.AnisotropicPlaces
 /-!
 # The Hasse–Minkowski induction step in rank at least five
 
-Let `Q` be a regular quadratic form over a number field `K` of rank `n ≥ 5` which is isotropic at
+Let `Q` be a quadratic form of rank `n ≥ 5` over a number field `K` which is isotropic at
 every finite and real place. This file shows that `Q` is isotropic over `K` as soon as every
 locally isotropic regular form of rank `n - 1` is isotropic over `K`. Together with the cases of
 rank two, three and four, this is the inductive structure of the Hasse–Minkowski theorem.
@@ -21,7 +21,7 @@ rank two, three and four, this is the inductive structure of the Hasse–Minkows
 ## Main results
 
 * `QuadraticForm.not_anisotropic_prod_of_isLocallyIsotropic`: if `U ⊥ W` is locally isotropic,
-  with `U` regular on a nonzero space and `W` regular of rank at least three, and every locally
+  with `U` on a nonzero space and `W` of rank at least three, and every locally
   isotropic form `⟨c⟩ ⊥ W` is isotropic over `K`, then `U ⊥ W` is isotropic over `K`.
 * `QuadraticForm.not_anisotropic_of_isLocallyIsotropic_of_five_le_finrank`: the induction step
   from rank `n - 1` to rank `n ≥ 5`, with the induction hypothesis stated for diagonal forms.
@@ -40,7 +40,7 @@ local isotropy of `Q` gives vectors `x_v` of `U` and `y_v` of `W` with
 with `b := U(x) ≠ 0` such that `-b` is represented by `W` at every finite and real place.
 Thus `⟨b⟩ ⊥ W` is locally isotropic; the induction hypothesis makes it isotropic over `K`,
 hence `W` represents `-b` over `K`, and the two global vectors give an isotropic vector of
-`U ⊥ W`. The summand `U` need not be binary for this argument: any regular form on a nonzero
+`U ⊥ W`. The summand `U` need not be binary for this argument: any form on a nonzero
 space works, as in `QuadraticForm.not_anisotropic_prod_of_isLocallyIsotropic`. -/
 
 public section
@@ -53,46 +53,50 @@ namespace QuadraticForm
 variable {K : Type*} [Field K] [NumberField K]
   {X Y : Type*} [AddCommGroup X] [Module K X] [AddCommGroup Y] [Module K Y]
 
-variable [FiniteDimensional K X] [FiniteDimensional K Y]
-
-omit [FiniteDimensional K Y] in
-/-- Let `U` be a regular quadratic form on a nonzero space and `W` a regular quadratic form of rank
-at least three over a number field, such that `U ⊥ W` is isotropic at every finite and real place.
-If every form `⟨c⟩ ⊥ W` with `c ≠ 0` that is isotropic at every finite and real place is isotropic
-over `K`, then `U ⊥ W` is isotropic over `K`. -/
-theorem not_anisotropic_prod_of_isLocallyIsotropic [Nontrivial X]
-    {U : QuadraticForm K X} {W : QuadraticForm K Y} (hU : U.Nondegenerate)
-    (hW : W.Nondegenerate) (hY : 3 ≤ Module.finrank K Y)
+/-- Let `U` be a quadratic form on a nonzero space and `W` a quadratic form of rank at least three
+over a number field, such that `U ⊥ W` is isotropic at every finite and real place. If every form
+`⟨c⟩ ⊥ W` with `c ≠ 0` that is isotropic at every finite and real place is isotropic over `K`, then
+`U ⊥ W` is isotropic over `K`. Regularity is not assumed: if `U` or `W` is not regular, then it is
+isotropic, and so is `U ⊥ W`. -/
+theorem not_anisotropic_prod_of_isLocallyIsotropic [FiniteDimensional K X] [Nontrivial X]
+    {U : QuadraticForm K X} {W : QuadraticForm K Y} (hY : 3 ≤ Module.finrank K Y)
     (hUW : QuadraticForm.IsLocallyIsotropic (U.prod W))
     (ih : ∀ c : K, c ≠ 0 →
       QuadraticForm.IsLocallyIsotropic ((c • (sq : QuadraticForm K K)).prod W) →
       ¬((c • (sq : QuadraticForm K K)).prod W).Anisotropic) :
     ¬(U.prod W).Anisotropic := by
   have : Nontrivial Y := Module.nontrivial_of_finrank_pos (R := K) (by omega)
+  let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
+  intro hA
+  have hU := (anisotropic_of_prod hA).1.nondegenerate
+  have hW := (anisotropic_of_prod hA).2.nondegenerate
   rw [QuadraticForm.isLocallyIsotropic_iff] at hUW
   refine U.not_anisotropic_prod_of_forall_represents W hU.ne_zero hW
     (W.finite_setOfPred_anisotropic_atFinitePlace hY)
     (fun v hv => QuadraticForm.exists_atFinitePlace_ne_zero_eq_neg (hUW.1 v) hU hv)
     (fun w hw => QuadraticForm.exists_atRealPlace_ne_zero_eq_neg (hUW.2 w) hU hw)
-    fun b hb hloc => ?_
+    (fun b hb hloc => ?_) hA
   -- `⟨-b⟩ ⊥ W` is locally isotropic, hence isotropic, so `W` represents `b` over `K`.
   have hiso := ih (-b) (neg_ne_zero.mpr hb) hloc.isLocallyIsotropic_smul_sq_prod
   rw [Equivalent.anisotropic_iff ⟨IsometryEquiv.prodComm _ W⟩] at hiso
   exact mem_unitValueSet.mp
     ((mem_unitValueSet_iff_not_anisotropic_prod W hW (Units.mk0 b hb)).mpr hiso)
 
-/-- **The Hasse–Minkowski induction step in rank at least five.** Let `Q` be a regular quadratic
-form of rank `n ≥ 5` over a number field that is isotropic at every finite and real place. If every
-diagonal regular form of rank `n - 1` that is isotropic at every finite and real place is isotropic
-over `K`, then `Q` is isotropic over `K`. -/
+/-- **The Hasse–Minkowski induction step in rank at least five.** Let `Q` be a quadratic form on
+a space of dimension `n ≥ 5` over a number field that is isotropic at every finite and real place.
+If every diagonal regular form of rank `n - 1` that is isotropic at every finite and real place is
+isotropic over `K`, then `Q` is isotropic over `K`. Regularity is not assumed: a form that is not
+regular is isotropic. -/
 theorem not_anisotropic_of_isLocallyIsotropic_of_five_le_finrank
-    {Q : QuadraticForm K X} (hQ : Q.Nondegenerate) (hX : 5 ≤ Module.finrank K X)
+    {Q : QuadraticForm K X} (hX : 5 ≤ Module.finrank K X)
     (hloc : Q.IsLocallyIsotropic)
     (ih : ∀ p : RegularFormPresentation K, p.1 + 1 = Module.finrank K X →
       (presentedForm p).IsLocallyIsotropic → ¬(presentedForm p).Anisotropic) :
     ¬Q.Anisotropic := by
+  have : FiniteDimensional K X := Module.finite_of_finrank_pos (by omega)
   let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-  obtain ⟨⟨n, w⟩, hQw⟩ := exists_presentedForm_equivalent Q hQ
+  intro hA
+  obtain ⟨⟨n, w⟩, hQw⟩ := exists_presentedForm_equivalent Q hA.nondegenerate
   have hn : n = Module.finrank K X := by
     obtain ⟨e⟩ := hQw
     simpa using e.toLinearEquiv.finrank_eq.symm
@@ -102,11 +106,10 @@ theorem not_anisotropic_of_isLocallyIsotropic_of_five_le_finrank
   let W := presentedForm ⟨m, fun j => w (Fin.natAdd 2 j)⟩
   have hsplit : Q.Equivalent (U.prod W) :=
     hQw.trans (equivalent_presentedForm_prod_castAdd_natAdd (m := 2) (n := m) w)
-  rw [hsplit.anisotropic_iff]
-  refine QuadraticForm.not_anisotropic_prod_of_isLocallyIsotropic (nondegenerate_presentedForm _)
-    (nondegenerate_presentedForm _) (by rw [Module.finrank_fin_fun]; dsimp only; omega)
+  refine QuadraticForm.not_anisotropic_prod_of_isLocallyIsotropic
+    (by rw [Module.finrank_fin_fun]; dsimp only; omega)
     ((QuadraticForm.QuadraticMap.Equivalent.isLocallyIsotropic_iff hsplit).mp hloc)
-    fun c hc hcW => ?_
+    (fun c hc hcW => ?_) (hsplit.anisotropic_iff.mp hA)
   -- `⟨c⟩ ⊥ W` is the diagonal form of rank `m + 1` obtained by prepending the weight `c`.
   have hcons : ((c • (sq : QuadraticForm K K)).prod W).Equivalent
       (presentedForm ⟨m + 1, Fin.cons (Units.mk0 c hc) fun j => w (Fin.natAdd 2 j)⟩) :=
