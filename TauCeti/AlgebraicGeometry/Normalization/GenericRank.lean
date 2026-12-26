@@ -6,41 +6,32 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Normalization.SpecIntegralClosure
-public import TauCeti.AlgebraicGeometry.Normalization.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
-public import TauCeti.RingTheory.IntegralClosure.GenericRank
+public import TauCeti.RingTheory.Localization.GenericRank
 
-/-! # Comparison of a finite normal algebra with the normalization via generic rank -/
+/-!
+# Recognizing a normalization by generic rank
+
+Let `A` be a domain over `R` and `B` a nonzero finite normal `R`-algebra embedded in its
+generic fibre. A map `Spec B ⟶ Spec A` over `Spec R` identifies `Spec B` with the normalization
+of `Spec A` if the generic rank of `B` is at most that of `A`. The comparison proves both
+that `B` is a domain and that the map is birational.
+-/
 
 public section
 
-open CategoryTheory AlgebraicGeometry
-open scoped TensorProduct nonZeroDivisors
+open CategoryTheory AlgebraicGeometry TauCeti TauCeti.AlgebraicGeometry
+open scoped TensorProduct
 
-namespace TauCeti.AlgebraicGeometry
+namespace AlgebraicGeometry.Scheme.Hom
 
 universe u
 
-private theorem exists_normalizationIso_of_isFractionRing (A B : Type u)
-    [CommRing A] [CommRing B] [IsIntegrallyClosed B]
-    [Algebra A B] [Algebra.IsIntegral A B] [IsFractionRing A (FractionRing B)]
-    (F : Type u) [CommRing F] [Algebra A F] [IsFractionRing A F]
-    (g : Spec (.of F) ⟶ Spec (.of A)) [QuasiCompact g] [QuasiSeparated g]
-    (hg : g = Spec.algebraMap A F) :
-    ∃ e : Spec (.of B) ≅ g.normalization, e.hom ≫ g.fromNormalization = Spec.algebraMap A B := by
-  let e : FractionRing B ≃ₐ[A] F := IsLocalization.algEquiv A⁰ _ _
-  let _ : Algebra B F := (e.toRingHom.comp (algebraMap B (FractionRing B))).toAlgebra
-  have : IsScalarTower A B F := .of_algebraMap_eq fun a ↦ by
-    change algebraMap A F a = e (algebraMap B (FractionRing B) (algebraMap A B a))
-    rw [← IsScalarTower.algebraMap_apply, e.commutes]
-  have : IsIntegralClosure B A F := IsIntegralClosure.of_algEquiv B e fun _ ↦ rfl
-  let i := overNormalizationSpecIso A F B hg
-  exact ⟨(Over.forget _).mapIso i.symm, Over.w i.inv⟩
-
-/-- A morphism `f : Spec B ⟶ Spec A` over `Spec R`, with `A` a domain and `B` normal and finite
-over `R`, is the normalization of `Spec A` in its function field when `B` embeds into its generic
-fibre over `R` and its generic rank is at most that of `A`. -/
+/-- Let `K` be the fraction field of `R`, `A` a domain and `B` nonzero, normal and finite over
+`R`. A morphism `f : Spec B ⟶ Spec A` over `Spec R` exhibits the normalization of `Spec A` in
+its function field if `B` embeds in `K ⊗[R] B` and the generic rank of `B` is at most that of
+`A`. -/
 theorem exists_normalizationIso_of_genericFiber_finrank_le
     {R K A B : Type u} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K]
     [CommRing A] [IsDomain A] [Algebra R A]
@@ -64,6 +55,7 @@ theorem exists_normalizationIso_of_genericFiber_finrank_le
   have H := exists_normalizationIso_of_isFractionRing A B F
   exact H
     ((Spec (.of A)).fromSpecStalk (genericPoint (Spec (.of A))))
+    -- At the generic point the stalk map defines the algebra map into the function field.
     ((Spec.fromSpecStalk_eq' _ _).trans rfl)
 
-end TauCeti.AlgebraicGeometry
+end AlgebraicGeometry.Scheme.Hom
