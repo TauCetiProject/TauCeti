@@ -56,7 +56,9 @@ Real values:
 
 * `MeasureTheory.Submartingale.integrable_stoppedValue_of_countable_range` and
   `MeasureTheory.Submartingale.integral_abs_stoppedValue_le_of_countable_range`: if `r ≤ τ ≤ T`
-  almost surely, then `X_τ` is integrable and `E|X_τ| ≤ 2 E[X_T⁺] - E[X_r]`.
+  almost surely, then `X_τ` is integrable and `E|X_τ| ≤ 2 E[X_T⁺] - E[X_r]`;
+  `MeasureTheory.Submartingale.lintegral_eNorm_stoppedValue_le_of_countable_range` is the bound for
+  the lower Lebesgue integral.
 * `MeasureTheory.Submartingale.lintegral_ofReal_stoppedValue_le_of_countable_range`:
   `E[X_τ⁺] ≤ E[X_T⁺]`, with a version over the events known at `τ`.
 * `MeasureTheory.Submartingale.uniformIntegrable_stoppedValue_of_countable_range`: if `X` is bounded
@@ -482,6 +484,19 @@ theorem Submartingale.integral_abs_stoppedValue_le_of_countable_range (hX : Subm
     ∫ ω, |stoppedValue X τ ω| ∂μ ≤ 2 * ∫ ω, (X T ω)⁺ ∂μ - ∫ ω, X r ω ∂μ :=
   hX.integral_abs_stoppedValue_le_of_integrable hτ hc hr hb
     (hX.integrable_stoppedValue_of_countable_range hτ hc hr hb)
+
+/-- The bound `E|X_τ| ≤ 2 E[X_T⁺] - E[X_r]` of
+`MeasureTheory.Submartingale.integral_abs_stoppedValue_le_of_countable_range`, for the lower
+Lebesgue integral of `‖X_τ‖ₑ`. -/
+theorem Submartingale.lintegral_eNorm_stoppedValue_le_of_countable_range (hX : Submartingale X ℱ μ)
+    (hτ : IsStoppingTime ℱ τ) (hc : (range τ).Countable) {r T : ι} (hr : ∀ᵐ ω ∂μ, r ≤ τ ω)
+    (hb : ∀ᵐ ω ∂μ, τ ω ≤ T) :
+    ∫⁻ ω, ‖stoppedValue X τ ω‖ₑ ∂μ ≤
+      ENNReal.ofReal (2 * ∫ ω, (X T ω)⁺ ∂μ - ∫ ω, X r ω ∂μ) := by
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm
+    (hX.integrable_stoppedValue_of_countable_range hτ hc hr hb)]
+  exact ENNReal.ofReal_le_ofReal
+    (hX.integral_abs_stoppedValue_le_of_countable_range hτ hc hr hb)
 
 /-- **Uniform integrability of a submartingale at stopping times.** Let `X` be a real submartingale
 which up to time `T` is bounded below by an integrable function `Z`, for instance by a constant
