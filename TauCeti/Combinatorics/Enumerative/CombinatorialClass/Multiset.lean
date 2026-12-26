@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.PowerSeries.DilationSum
 import TauCeti.Data.Finset.Finsupp
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.PowerSeries.ColoredEuler
+import TauCeti.RingTheory.PowerSeries.Log.Basic
 
 /-!
 # The multiset construction
@@ -156,13 +157,8 @@ theorem ogf_mset (R : Type*) [CommRing R] [Algebra ℚ R] (hA : A.FiniteSizes)
     ext n
     simp
   rw [← hP, map_ogf] at hQ
-  -- Mathlib's `PowerSeries.map_subst` is stated with `MvPowerSeries.map`, which agrees with
-  -- `PowerSeries.map` by definition.
-  have hm : map (algebraMap ℚ R) ((exp ℚ).subst (polyaExponent (A.ogf ℚ))) =
-      (map (algebraMap ℚ R) (exp ℚ)).subst (map (algebraMap ℚ R) (polyaExponent (A.ogf ℚ))) :=
-    map_subst (hasSubst_polyaExponent _) _
-  rw [← A.mset.map_ogf (algebraMap ℚ R), ← hQ, hm]
-  simp
+  rw [← A.mset.map_ogf (algebraMap ℚ R), ← hQ, map_subst_exp _ (hasSubst_polyaExponent _),
+    map_polyaExponent, map_ogf]
 
 end CombinatorialClass
 
