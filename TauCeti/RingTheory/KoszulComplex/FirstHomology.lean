@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.RingTheory.KoszulComplex.Presentation
-import TauCeti.LinearAlgebra.LinearMap.Ker
+public import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # First Koszul homology on representatives
@@ -81,16 +81,12 @@ theorem classOne_eq_zero_iff (x : LinearMap.ker φ) :
 every relation on the functional. -/
 theorem exactAt_one_iff :
     (koszulComplex φ).ExactAt 1 ↔ LinearMap.ker φ = koszulRelations φ := by
-  rw [exactAt_iff_isZero_homology, ModuleCat.isZero_iff_subsingleton]
-  constructor
-  · intro h
-    exact le_antisymm (fun x hx ↦ (classOne_eq_zero_iff φ ⟨x, hx⟩).mp (h.elim _ _))
-      (koszulRelations_le_ker φ)
-  · intro h
-    have hz (z : (koszulComplex φ).homology 1) : z = 0 := by
-      obtain ⟨x, rfl⟩ := classOne_surjective φ z
-      exact (classOne_eq_zero_iff φ x).mpr (h ▸ x.property)
-    exact ⟨fun x y ↦ (hz x).trans (hz y).symm⟩
+  rw [exactAt_succ_iff φ 0, koszulRelations_def, ← LinearMap.exact_iff]
+  symm
+  apply Function.Exact.iff_of_ladder_linearEquiv (e₁ := LinearEquiv.refl R _)
+    (e₂ := exteriorPower.oneEquiv R M) (e₃ := exteriorPower.zeroEquiv R M)
+  · simp
+  · exact (zeroEquiv_comp_koszulDifferential_zero φ).symm
 
 section Map
 
@@ -98,15 +94,13 @@ variable {φ} {P : Type v} [AddCommGroup P] [Module R P] {ψ : Module.Dual R P}
 
 /-- A compatible change of generators acts on first homology by applying the given
 linear map to a vector representative. -/
+@[simp]
 theorem homologyMap_classOne (f : M →ₗ[R] P) (h : ψ ∘ₗ f = φ) (x : LinearMap.ker φ) :
     homologyMap (koszulComplex.map f h) 1 (classOne φ x) =
-      classOne ψ ⟨f x.val, by
-        rw [LinearMap.mem_ker, ← LinearMap.comp_apply, h]
-        exact x.property⟩ := by
-  have hk : ∀ y ∈ LinearMap.ker φ, f y ∈ LinearMap.ker ψ := by
-    intro y hy
-    rw [LinearMap.mem_ker, ← LinearMap.comp_apply, h]
-    exact hy
+      classOne ψ ⟨f x.val,
+        LinearMap.map_mem_ker_of_comp_eq f (f' := LinearMap.id) h.symm x.property⟩ := by
+  have hk : ∀ y ∈ LinearMap.ker φ, f y ∈ LinearMap.ker ψ :=
+    fun _ hy ↦ LinearMap.map_mem_ker_of_comp_eq f (f' := LinearMap.id) h.symm hy
   refine homologyMap_moduleCatHomologyClass (n := 1) (m := 0) (by simp)
     ((exteriorPower.oneEquiv R M).symm.toLinearMap ∘ₗ (LinearMap.ker φ).subtype)
     (d_one_oneEquiv_symm φ) (koszulComplex.map f h)

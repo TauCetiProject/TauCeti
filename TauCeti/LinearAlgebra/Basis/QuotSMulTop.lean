@@ -6,12 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Defs
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import TauCeti.RingTheory.QuotSMulTop
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
-# Testing bijectivity modulo an ideal with a basis
+# Reducing modules with a basis modulo an ideal
+
+For a basis over the original ring, reducing each coordinate gives an equivalence
+from the reduced module to finitely supported families of residue classes. These
+equivalences commute with reduction along an inclusion of ideals.
 
 If a linear map sends generators of its source to lifts of a basis modulo `I`, then it
 induces an isomorphism modulo `I`. In particular the linear combination map for lifts of
@@ -27,6 +33,47 @@ variable {R M N ι : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] {I : Ideal R} {r : R}
 
 namespace Module.Basis
+
+section QuotSMulEquiv
+
+/-- Reduce the coordinates of a free module modulo an ideal. This identifies the
+quotient by the ideal times the module with finitely supported residue coordinates. -/
+noncomputable def quotSMulEquiv (b : Basis ι R N) (J : Ideal R) :
+    (N ⧸ J • (⊤ : Submodule R N)) ≃ₗ[R] (ι →₀ R ⧸ J) :=
+  (TensorProduct.quotTensorEquivQuotSMul N J).symm ≪≫ₗ
+    (b.baseChange (R ⧸ J)).repr.restrictScalars R
+
+@[simp]
+theorem quotSMulEquiv_mk (b : Basis ι R N) (J : Ideal R) (x : N) (i : ι) :
+    b.quotSMulEquiv J (Submodule.Quotient.mk x) i = Ideal.Quotient.mk J (b.repr x i) := by
+  rw [quotSMulEquiv, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
+    TensorProduct.quotTensorEquivQuotSMul_symm_mk, baseChange_repr_tmul]
+  simp [Algebra.smul_def]
+
+/-- The coordinate vector with a single residue coefficient lifts to a multiple of a
+basis vector modulo the ideal. -/
+@[simp↓]
+theorem quotSMulEquiv_symm_single_mk (b : Basis ι R N) (J : Ideal R) (i : ι) (r : R) :
+    (b.quotSMulEquiv J).symm (Finsupp.single i (Ideal.Quotient.mk J r)) =
+      Submodule.Quotient.mk (r • b i) := by
+  classical
+  apply (b.quotSMulEquiv J).injective
+  ext j
+  rw [LinearEquiv.apply_symm_apply, quotSMulEquiv_mk]
+  by_cases h : i = j <;> simp [h]
+
+/-- The quotient map for an inclusion of ideals reduces each coordinate by the
+corresponding scalar quotient map. -/
+@[simp]
+theorem quotSMulEquiv_factor (b : Basis ι R N) {J K : Ideal R} (h : J ≤ K)
+    (x : N ⧸ J • (⊤ : Submodule R N)) (i : ι) :
+    b.quotSMulEquiv K (Submodule.factor (Submodule.smul_mono_left h) x) i =
+      Ideal.Quotient.factor h (b.quotSMulEquiv J x i) := by
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  rw [← Submodule.mkQ_apply, Submodule.factor_mk, Submodule.mkQ_apply,
+    Submodule.mkQ_apply, quotSMulEquiv_mk, quotSMulEquiv_mk, Ideal.Quotient.factor_mk]
+
+end QuotSMulEquiv
 
 variable (b : Module.Basis ι (R ⧸ I) (M ⧸ (I • ⊤ : Submodule R M)))
 

@@ -7,12 +7,11 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-public import Mathlib.LinearAlgebra.TensorProduct.Basis
-public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 public import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Nakayama
+public import TauCeti.LinearAlgebra.Basis.QuotSMulTop
 public import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Submodule.Quotient
@@ -47,7 +46,6 @@ determinant of an `A`-valued matrix coordinatewise.
 
 ## Main definitions
 
-* `Module.Basis.quotSMulEquiv`: coordinates of a module modulo its multiples by an ideal.
 * `Module.Basis.quotientEquiv`: coordinates modulo an extended ideal in an algebra that may
   be noncommutative, as a linear equivalence over the original scalar ring.
 * `Module.Basis.quotient`: the basis of `A ⧸ J A` over `R ⧸ J` given by the classes of a basis of
@@ -129,26 +127,6 @@ end Coordinates
 end LinearMap
 
 namespace Module.Basis
-
-section QuotSMulEquiv
-
-variable [CommRing R] {N : Type*} [AddCommGroup N] [Module R N]
-
-/-- Reduce the coordinates of a free module modulo an ideal. This identifies the
-quotient by the ideal times the module with finitely supported residue coordinates. -/
-noncomputable def quotSMulEquiv (b : Basis ι R N) (J : Ideal R) :
-    (N ⧸ J • (⊤ : Submodule R N)) ≃ₗ[R] (ι →₀ R ⧸ J) :=
-  (TensorProduct.quotTensorEquivQuotSMul N J).symm ≪≫ₗ
-    (b.baseChange (R ⧸ J)).repr.restrictScalars R
-
-@[simp]
-theorem quotSMulEquiv_mk (b : Basis ι R N) (J : Ideal R) (x : N) (i : ι) :
-    b.quotSMulEquiv J (Submodule.Quotient.mk x) i = Ideal.Quotient.mk J (b.repr x i) := by
-  rw [quotSMulEquiv, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
-    TensorProduct.quotTensorEquivQuotSMul_symm_mk, baseChange_repr_tmul]
-  simp [Algebra.smul_def]
-
-end QuotSMulEquiv
 
 section QuotientEquiv
 

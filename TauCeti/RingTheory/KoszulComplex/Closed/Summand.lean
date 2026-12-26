@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.LinearMap.Coprod
 public import TauCeti.RingTheory.KoszulComplex.FirstHomology
 
 /-!
@@ -27,21 +28,16 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] (φ : Module.D
 
 namespace koszulComplex
 
-private theorem fst_mem_ker (z : LinearMap.ker (φ.coprod (0 : Module.Dual R N))) :
-    z.val.1 ∈ LinearMap.ker φ := by
-  simpa only [LinearMap.mem_ker, LinearMap.coprod_apply, LinearMap.zero_apply, add_zero]
-    using z.property
-
 private def splitClass : LinearMap.ker (φ.coprod (0 : Module.Dual R N)) →ₗ[R]
     (koszulComplex φ).homology 1 × (N ⧸ (LinearMap.range φ • (⊤ : Submodule R N))) :=
   let f := (LinearMap.ker (φ.coprod (0 : Module.Dual R N))).subtype
-  let g := ((LinearMap.fst R M N) ∘ₗ f).codRestrict (LinearMap.ker φ) (fst_mem_ker φ N)
+  let g := ((LinearMap.fst R M N) ∘ₗ f).codRestrict (LinearMap.ker φ) (φ.fst_mem_ker_coprod_zero N)
   (classOne φ ∘ₗ g).prod
     ((LinearMap.range φ • (⊤ : Submodule R N)).mkQ ∘ₗ (LinearMap.snd R M N) ∘ₗ f)
 
 private theorem splitClass_apply (z : LinearMap.ker (φ.coprod (0 : Module.Dual R N))) :
     splitClass φ N z =
-      (classOne φ ⟨z.val.1, fst_mem_ker φ N z⟩, Submodule.Quotient.mk z.val.2) :=
+      (classOne φ ⟨z.val.1, φ.fst_mem_ker_coprod_zero N z⟩, Submodule.Quotient.mk z.val.2) :=
   rfl
 
 private theorem splitClass_surjective : Function.Surjective (splitClass φ N) := by
@@ -66,9 +62,7 @@ def homologyOneCoprodZeroEquiv :
 @[simp] theorem homologyOneCoprodZeroEquiv_classOne
     (z : LinearMap.ker (φ.coprod (0 : Module.Dual R N))) :
     homologyOneCoprodZeroEquiv φ N (classOne _ z) =
-      (classOne φ ⟨z.val.1, by
-        simpa only [LinearMap.mem_ker, LinearMap.coprod_apply, LinearMap.zero_apply, add_zero]
-          using z.property⟩, Submodule.Quotient.mk z.val.2) := by
+      (classOne φ ⟨z.val.1, φ.fst_mem_ker_coprod_zero N z⟩, Submodule.Quotient.mk z.val.2) := by
   rw [homologyOneCoprodZeroEquiv, homologyOneEquivOfSurjective_classOne, splitClass_apply]
 
 end koszulComplex
