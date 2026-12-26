@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Comparison
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.RepresentationTheory.BrauerNesbitt
 public import TauCeti.RepresentationTheory.OfGL
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Points
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Charpoly
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Semisimplification
@@ -205,20 +206,13 @@ private theorem linearCombinationCharpolyCoeff_mem (c : Fin m → O) (i : ℕ) :
   refine mem_invariants.mpr ⟨fun {R S} f x ↦ ?_, fun R g x ↦ ?_⟩
   · have hx (j : Fin m) :
         pointsMulEquiv n ((InvariantWordAlgebra.points _ (fun _ ↦ 1) _).map f (x j)).left =
-          Matrix.GeneralLinearGroup.map (f.hom : R →+* S) (pointsMulEquiv n (x j).left) := by
-      have hl : ((InvariantWordAlgebra.points _ (fun _ ↦ 1) _).map f (x j)).left =
-          (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)).map f (x j).left :=
-        congrArg SemidirectProduct.left (GrpCat.semidirectProductFunctor_map_apply ..)
-      exact (congrArg (pointsMulEquiv n) hl).trans
-        (pointsMulEquiv_pointsFunctor_map n f (x j).left)
+          Matrix.GeneralLinearGroup.map (f.hom : R →+* S) (pointsMulEquiv n (x j).left) :=
+      pointsMulEquiv_points_map_left f (x j)
     exact ((congrArg (fun M : Fin m → GL (Fin n) S ↦ (∑ j, c j • (M j).val).charpoly.coeff i)
       (funext hx)).trans (coeff_charpoly_sum_smul_map f.hom c _ i)).symm
   · have hx (j : Fin m) : pointsMulEquiv n (MulAut.conj (SemidirectProduct.inl g) (x j)).left =
-        pointsMulEquiv n g * pointsMulEquiv n (x j).left * (pointsMulEquiv n g)⁻¹ := by
-      have hl : (MulAut.conj (SemidirectProduct.inl g) (x j)).left = g * (x j).left * g⁻¹ := by simp
-      rw [hl]
-      exact ((pointsMulEquiv n).map_mul _ _).trans
-        (congrArg₂ (· * ·) ((pointsMulEquiv n).map_mul _ _) (map_inv (pointsMulEquiv n) _))
+        pointsMulEquiv n g * pointsMulEquiv n (x j).left * (pointsMulEquiv n g)⁻¹ :=
+      pointsMulEquiv_conj_inl_left g (x j)
     exact (congrArg (fun M : Fin m → GL (Fin n) R ↦ (∑ j, c j • (M j).val).charpoly.coeff i)
       (funext hx)).trans
         (congrArg (fun p : Polynomial R ↦ p.coeff i) (charpoly_sum_smul_conj _ c _))
