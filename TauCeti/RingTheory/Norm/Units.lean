@@ -101,6 +101,12 @@ theorem normGroup_def :
     normGroup K L = (Algebra.normUnits K : Lˣ →* Kˣ).range :=
   (rfl)
 
+/-- The `ℤ`-module structure of the additive group `Kˣ / N(Lˣ)`. Instance search does not find it by
+itself, because it does not unify the two forms of the group structure on `Kˣ`. -/
+noncomputable instance instModuleIntAdditiveUnitsQuotientNormGroup :
+    Module ℤ (Additive (Kˣ ⧸ normGroup K L)) :=
+  AddCommGroup.toIntModule (Additive (Kˣ ⧸ normGroup K L))
+
 variable {K L} in
 /-- The norm group is the whole unit group exactly when the norm on units is surjective. -/
 theorem normGroup_eq_top_iff :

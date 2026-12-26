@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.CyclicAutomorphism
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
-public import TauCeti.RepresentationTheory.Rep.TrivialTensor
+public import TauCeti.RepresentationTheory.Rep.Trivial.Tensor
 public import TauCeti.RingTheory.Norm.Quadratic
 import TauCeti.Algebra.Group.Units.Basic
 
@@ -223,13 +223,8 @@ theorem unitsInvTorusRep_ρ_ofAdd_one_tmul (l : Λ) (x : Additive Eˣ) :
   have h : σ.unitsInvRep.ρ (.ofAdd 1) x =
       -MulEquiv.toAdditive (Units.mapEquiv (σ : E ≃* E)) x :=
     AddEquiv.cyclicRepresentation_ofAdd_one_apply σ.unitsInvAddEquiv _ x
-  rw [TensorProduct.neg_tmul, ← TensorProduct.tmul_neg, ← h]
-  rfl
-
-/-- The `ℤ`-module structure of the additive group `Fˣ / N_{E/F}(Eˣ)`. Instance search does not
-find it by itself, because it does not unify the two forms of the group structure on `Fˣ`. -/
-local instance : Module ℤ (Additive (Fˣ ⧸ normGroup F E)) :=
-  AddCommGroup.toIntModule (Additive (Fˣ ⧸ normGroup F E))
+  rw [TensorProduct.neg_tmul, ← TensorProduct.tmul_neg, ← h, Rep.tensor_ρ,
+    Representation.tprod_apply, TensorProduct.map_tmul, Rep.trivial_ρ_apply]
 
 variable [Module.Finite ℤ Λ] [Module.Free ℤ Λ]
 
@@ -252,8 +247,9 @@ private theorem unitsInvTorusNormQuotientEquiv_tmul_eq (hσ : σ ≠ 1) (i : ℕ
     (y : Additive (Fˣ ⧸ normGroup F E)) :
     σ.unitsInvTorusNormQuotientEquiv Λ hσ i hi (l ⊗ₜ y) =
       groupCohomology.map (MonoidHom.id _) (Rep.trivialTensorMk Λ σ.unitsInvRep l) i
-        (σ.unitsInvNormQuotientEquiv hσ i hi y) :=
-  (Rep.trivialTensorEquiv_apply _ _).trans (Rep.trivialTensorComparison_tmul _ l _)
+        (σ.unitsInvNormQuotientEquiv hσ i hi y) := by
+  rw [← groupCohomology.functor_map, unitsInvTorusNormQuotientEquiv]
+  exact (Rep.trivialTensorEquiv_apply _ _).trans (Rep.trivialTensorComparison_tmul _ l _)
 
 /-- `unitsInvTorusNormQuotientEquiv` sends `l ⊗ a` to the image of the class of `a` under the map
 `Eˣ → Λ ⊗ Eˣ` of the cocharacter `l`. -/
@@ -281,7 +277,8 @@ theorem unitsInvTorusNormQuotientEquiv_naturality {Λ' : Type} [AddCommGroup Λ'
     have h := Rep.trivialTensorComparison_naturality_left (groupCohomology.functor ℤ _ i) f
       (l ⊗ₜ σ.unitsInvNormQuotientEquiv hσ i hi a)
     rw [LinearMap.rTensor_tmul, Rep.trivialTensorComparison_tmul,
-      Rep.trivialTensorComparison_tmul] at h
+      Rep.trivialTensorComparison_tmul, groupCohomology.functor_map, groupCohomology.functor_map,
+      groupCohomology.functor_map] at h
     rw [LinearMap.rTensor_tmul, unitsInvTorusNormQuotientEquiv_tmul_eq,
       unitsInvTorusNormQuotientEquiv_tmul_eq]
     exact h
