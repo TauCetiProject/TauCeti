@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Quiver.Covering
 public import TauCeti.Combinatorics.Quiver.Prefunctor
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Grading
 
@@ -12,8 +13,9 @@ public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Grading
 # Path algebras are functorial in the quiver
 
 A prefunctor `φ : Q ⥤q R` pushes a path of `Q` to a path of `R`, hence a basis element of `kQ` to a
-basis element of `kR`. This file extends that assignment to an algebra homomorphism
-`TauCeti.PathAlgebra.mapAlgHom`, and shows that it is an isomorphism when `φ` is one.
+basis element of `kR`. Vertex injectivity gives a non-unital algebra homomorphism.
+For a bijection on vertices this extends to an algebra homomorphism
+`TauCeti.PathAlgebra.mapAlgHom`. An isomorphism of quivers induces an algebra isomorphism.
 
 A uniform condition sufficient for this construction is that `φ` be bijective on vertices. The
 unit of `kQ` is the sum of *all* the vertex idempotents, so surjectivity ensures that their images
@@ -27,6 +29,7 @@ algebra homomorphism, just not an injective one.
 
 * `Prefunctor.mapTotalPath`: the indexed path obtained by pushing an indexed path along a
   prefunctor.
+* `TauCeti.PathAlgebra.mapNonUnitalAlgHom` pushes paths along a vertex injection.
 * `TauCeti.PathAlgebra.mapAlgHom`: the algebra homomorphism `kQ →ₐ[k] kR` induced by a prefunctor
   bijective on vertices.
 * `TauCeti.PathAlgebra.mapAlgEquiv`: the algebra isomorphism induced by a pair of mutually inverse
@@ -34,6 +37,8 @@ algebra homomorphism, just not an injective one.
 
 ## Main results
 
+* `TauCeti.PathAlgebra.repr_mapNonUnitalAlgHom` gives the coefficient at an image path
+  when the map on paths is injective.
 * `TauCeti.PathAlgebra.mapAlgHom_ofPath`, `TauCeti.PathAlgebra.mapAlgHom_vertexIdempotent` and
   `TauCeti.PathAlgebra.mapAlgHom_ofArrow`: the homomorphism on paths, vertex idempotents and
   arrows.
@@ -89,6 +94,11 @@ theorem length_mapTotalPath (φ : Q ⥤q R) (x : TauCeti.Quiver.TotalPath Q) :
     (φ.mapTotalPath x).2.2.length = x.2.2.length :=
   φ.length_mapPath x.2.2
 
+/-- Injectivity on vertices and on each outgoing star gives injectivity on indexed paths. -/
+theorem mapTotalPath_injective (φ : Q ⥤q R) (hv : Function.Injective φ.obj)
+    (hs : ∀ i, Function.Injective (φ.star i)) : Function.Injective φ.mapTotalPath :=
+  hv.sigma_map (f₂ := φ.pathStar) (φ.pathStar_injective hs)
+
 /-- The identity prefunctor leaves an indexed path unchanged. -/
 @[simp]
 theorem mapTotalPath_id (x : TauCeti.Quiver.TotalPath Q) :
@@ -121,9 +131,9 @@ variable {Q : Type u} {R : Type u'} {S : Type u''} [Quiver.{v} Q] [Quiver.{v'} R
 variable (k : Type w) [CommSemiring k] [Finite Q] [Finite R] [Finite S]
 
 omit [Finite Q] [Finite R] in
-/-- Pushing paths along a prefunctor turns concatenation into concatenation. This is the `hcomp`
-hypothesis of `TauCeti.PathAlgebra.liftAlgHom` for `TauCeti.PathAlgebra.mapAlgHom`. -/
-private theorem mapAlgHom_hcomp (φ : Q ⥤q R) {a b c : Q} (p : Quiver.Path a b)
+/-- Pushing paths along a prefunctor turns concatenation into concatenation. -/
+private theorem ofPath_mapTotalPath_mul_ofPath_mapTotalPath_of_comp (φ : Q ⥤q R)
+    {a b c : Q} (p : Quiver.Path a b)
     (q : Quiver.Path c a) :
     (ofPath (mapTotalPath φ ⟨a, b, p⟩) : pathAlgebra k R) * ofPath (mapTotalPath φ ⟨c, a, q⟩) =
       ofPath (mapTotalPath φ ⟨c, b, q.comp p⟩) := by
@@ -131,14 +141,70 @@ private theorem mapAlgHom_hcomp (φ : Q ⥤q R) {a b c : Q} (p : Quiver.Path a b
     Prefunctor.mapPath_comp]
 
 omit [Finite Q] in
-/-- Paths that do not meet stay apart after being pushed along a prefunctor injective on vertices.
-This is the `hzero` hypothesis of `TauCeti.PathAlgebra.liftAlgHom` for
-`TauCeti.PathAlgebra.mapAlgHom`. -/
-private theorem mapAlgHom_hzero (φ : Q ⥤q R) (hφ : Function.Injective φ.obj)
+/-- A prefunctor injective on vertices preserves noncomposability. -/
+private theorem ofPath_mapTotalPath_mul_ofPath_mapTotalPath_of_not_composable (φ : Q ⥤q R)
+    (hφ : Function.Injective φ.obj)
     {x y : Quiver.TotalPath Q} (h : y.2.1 ≠ x.1) :
     (ofPath (mapTotalPath φ x) : pathAlgebra k R) * ofPath (mapTotalPath φ y) = 0 :=
   ofPath_mul_ofPath_of_not_composable fun hc ↦ h (hφ (by
     simpa only [Prefunctor.mapTotalPath_snd_fst, Prefunctor.mapTotalPath_fst] using hc))
+
+section
+omit [Finite Q]
+
+/-- A prefunctor injective on vertices induces a multiplicative linear path map.
+The image may omit vertices, so the map need not preserve the unit. -/
+noncomputable def mapNonUnitalAlgHom (φ : Q ⥤q R) (hφ : Function.Injective φ.obj) :
+    pathAlgebra k Q →ₙₐ[k] pathAlgebra k R :=
+  liftNonUnitalAlgHom k (fun x ↦ ofPath (mapTotalPath φ x))
+    (ofPath_mapTotalPath_mul_ofPath_mapTotalPath_of_comp k φ)
+    (ofPath_mapTotalPath_mul_ofPath_mapTotalPath_of_not_composable k φ hφ)
+
+/-- The induced non-unital map sends each path to its image. -/
+@[simp]
+theorem mapNonUnitalAlgHom_ofPath (φ : Q ⥤q R) (hφ : Function.Injective φ.obj)
+    (p : Quiver.TotalPath Q) :
+    mapNonUnitalAlgHom k φ hφ (ofPath p) = ofPath (φ.mapTotalPath p) :=
+  liftNonUnitalAlgHom_ofPath k _
+    (ofPath_mapTotalPath_mul_ofPath_mapTotalPath_of_comp k φ)
+    (ofPath_mapTotalPath_mul_ofPath_mapTotalPath_of_not_composable k φ hφ) p
+
+/-- Pushing a single path preserves its coefficient. -/
+@[simp]
+theorem mapNonUnitalAlgHom_single (φ : Q ⥤q R) (hφ : Function.Injective φ.obj)
+    (x : Quiver.TotalPath Q) (c : k) :
+    mapNonUnitalAlgHom k φ hφ (single x c) = single (mapTotalPath φ x) c := by
+  rw [single_eq_smul_ofPath, map_smul, mapNonUnitalAlgHom_ofPath, single_eq_smul_ofPath]
+
+/-- A vertex idempotent maps to the idempotent of its image. -/
+@[simp]
+theorem mapNonUnitalAlgHom_vertexIdempotent (φ : Q ⥤q R) (hφ : Function.Injective φ.obj)
+    (v : Q) :
+    mapNonUnitalAlgHom k φ hφ (vertexIdempotent k v) = vertexIdempotent k (φ.obj v) := by
+  rw [vertexIdempotent_eq_ofPath, mapNonUnitalAlgHom_ofPath, mapTotalPath_mk,
+    Prefunctor.mapPath_nil, vertexIdempotent_eq_ofPath]
+
+/-- An arrow maps to its image under the prefunctor. -/
+theorem mapNonUnitalAlgHom_ofArrow (φ : Q ⥤q R) (hφ : Function.Injective φ.obj)
+    {a b : Q} (e : a ⟶ b) :
+    mapNonUnitalAlgHom k φ hφ (ofArrow e) = ofArrow (φ.map e) := by
+  rw [ofArrow_eq_ofPath, mapNonUnitalAlgHom_ofPath, mapTotalPath_mk, Prefunctor.mapPath_toPath,
+    ofArrow_eq_ofPath]
+
+/-- An injective map of total paths preserves each coefficient at its image. -/
+theorem repr_mapNonUnitalAlgHom (φ : Q ⥤q R) (hφ : Function.Injective φ.obj)
+    (hp : Function.Injective φ.mapTotalPath) (x : pathAlgebra k Q) (p : Quiver.TotalPath Q) :
+    (pathAlgebraBasis k R).repr (mapNonUnitalAlgHom k φ hφ x) (φ.mapTotalPath p) =
+      (pathAlgebraBasis k Q).repr x p := by
+  classical
+  induction x using PathAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, add_apply, hx, hy]
+  | single q c =>
+    simp only [mapNonUnitalAlgHom_single,
+      pathAlgebraBasis_repr_single, Finsupp.single_apply, hp.eq_iff]
+
+end
 
 /-- The images of the trivial paths under a prefunctor bijective on vertices enumerate the vertex
 idempotents of the target without repetition, so their sum is its unit. This is the `hone`
@@ -157,8 +223,16 @@ private theorem mapAlgHom_hone (φ : Q ⥤q R) (hφ : Function.Bijective φ.obj)
 sends the basis element of a path to the basis element of the image path. -/
 noncomputable def mapAlgHom (φ : Q ⥤q R) (hφ : Function.Bijective φ.obj) :
     pathAlgebra k Q →ₐ[k] pathAlgebra k R :=
-  liftAlgHom k (fun x ↦ ofPath (mapTotalPath φ x)) (mapAlgHom_hcomp k φ)
-    (mapAlgHom_hzero k φ hφ.1) (mapAlgHom_hone k φ hφ)
+  liftAlgHom k (fun x ↦ ofPath (mapTotalPath φ x))
+    (ofPath_mapTotalPath_mul_ofPath_mapTotalPath_of_comp k φ)
+    (ofPath_mapTotalPath_mul_ofPath_mapTotalPath_of_not_composable k φ hφ.1) (mapAlgHom_hone k φ hφ)
+
+/-- Forgetting preservation of the unit gives the map for the underlying vertex injection. -/
+@[simp]
+theorem coe_mapAlgHom (φ : Q ⥤q R) (hφ : Function.Bijective φ.obj) :
+    (mapAlgHom k φ hφ : pathAlgebra k Q →ₙₐ[k] pathAlgebra k R) =
+      mapNonUnitalAlgHom k φ hφ.1 := by
+  rw [mapAlgHom, coe_liftAlgHom, mapNonUnitalAlgHom]
 
 /-- The induced homomorphism sends the basis element of an indexed path to the basis element of the
 pushed-forward path. -/
@@ -166,7 +240,10 @@ pushed-forward path. -/
 theorem mapAlgHom_ofPath (φ : Q ⥤q R) (hφ : Function.Bijective φ.obj)
     (x : Quiver.TotalPath Q) :
     mapAlgHom k φ hφ (ofPath x) = ofPath (mapTotalPath φ x) :=
-  liftAlgHom_ofPath k _ (mapAlgHom_hcomp k φ) (mapAlgHom_hzero k φ hφ.1) (mapAlgHom_hone k φ hφ) x
+  liftAlgHom_ofPath k _
+    (ofPath_mapTotalPath_mul_ofPath_mapTotalPath_of_comp k φ)
+    (ofPath_mapTotalPath_mul_ofPath_mapTotalPath_of_not_composable k φ hφ.1)
+    (mapAlgHom_hone k φ hφ) x
 
 /-- The induced homomorphism sends a scalar multiple of a basis path to the same scalar multiple of
 the pushed-forward basis path. -/
@@ -174,7 +251,9 @@ the pushed-forward basis path. -/
 theorem mapAlgHom_single (φ : Q ⥤q R) (hφ : Function.Bijective φ.obj)
     (x : Quiver.TotalPath Q) (c : k) :
     mapAlgHom k φ hφ (single x c) = single (mapTotalPath φ x) c :=
-  (liftAlgHom_single k _ (mapAlgHom_hcomp k φ) (mapAlgHom_hzero k φ hφ.1)
+  (liftAlgHom_single k _
+    (ofPath_mapTotalPath_mul_ofPath_mapTotalPath_of_comp k φ)
+    (ofPath_mapTotalPath_mul_ofPath_mapTotalPath_of_not_composable k φ hφ.1)
     (mapAlgHom_hone k φ hφ) x c).trans (by
       rw [ofPath_eq_single, smul_single, mul_one])
 
