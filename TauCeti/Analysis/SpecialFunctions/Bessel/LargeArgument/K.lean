@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
 public import TauCeti.Analysis.SpecialFunctions.SchlafliIntegral.Amplitude
 import TauCeti.Analysis.Complex.Sector.Bounds
-import TauCeti.Analysis.LaplaceTransform.BinomialKernel
+import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Laplace
 
 /-!
