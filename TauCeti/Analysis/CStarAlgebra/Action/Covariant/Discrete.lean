@@ -39,19 +39,19 @@ variable {G A H : Type*} [Group G] [TopologicalSpace G] [DiscreteTopology G]
 /-- The matrix entry between singleton-supported vectors in a discrete regular representation.
 The singleton indicators have exactly the norms of `w` and `v`, respectively. -/
 theorem inner_integratedOperator_regular_single (f : C_c(G, A)) (r s : G) (w v : H) :
-    ⟪indicatorConstLp 2 (measurableSet_singleton r) (by simp) w,
+    ⟪indicatorConstLp 2 (nullMeasurableSet_singleton r) (by simp) w,
       (regular α ρ Measure.count).integratedOperator Measure.count f
-        (indicatorConstLp 2 (measurableSet_singleton s) (by simp) v)⟫_ℂ =
+        (indicatorConstLp 2 (nullMeasurableSet_singleton s) (by simp) v)⟫_ℂ =
       ⟪w, ρ (α r⁻¹ (f (r * s⁻¹))) v⟫_ℂ := by
   classical
   let ξ : Lp H 2 (Measure.count : Measure G) :=
-    indicatorConstLp 2 (measurableSet_singleton s) (by simp) v
+    indicatorConstLp 2 (nullMeasurableSet_singleton s) (by simp) v
   have hξ (x : G) : ξ x = if x = s then v else 0 := by
     simpa only [Set.indicator_apply, Set.mem_singleton_iff] using
       (Measure.ae_count_iff.mp (indicatorConstLp_coeFn (μ := Measure.count)
-        (p := 2) (hs := measurableSet_singleton s) (hμs := by simp) (c := v)) x)
+        (p := 2) (hs := nullMeasurableSet_singleton s) (hμs := by simp) (c := v)) x)
   have hentry (t : G) :
-      ⟪indicatorConstLp 2 (measurableSet_singleton r) (by simp) w,
+      ⟪indicatorConstLp 2 (nullMeasurableSet_singleton r) (by simp) w,
         (regular α ρ Measure.count).coefficient (f t)
           ((regular α ρ Measure.count).group t ξ)⟫_ℂ =
         ({r * s⁻¹} : Set G).indicator (fun _ => ⟪w, ρ (α r⁻¹ (f (r * s⁻¹))) v⟫_ℂ) t := by
@@ -82,7 +82,7 @@ theorem norm_coefficient_le_norm_integratedOperator_regular (f : C_c(G, A)) (g :
   have h := inner_integratedOperator_regular_single α ρ f 1 g⁻¹ w v
   simp only [one_mul, inv_inv, inv_one, one_apply] at h
   have hnorm (s : G) (z : H) :
-      ‖(indicatorConstLp 2 (measurableSet_singleton s) (by simp) z :
+      ‖(indicatorConstLp 2 (nullMeasurableSet_singleton s) (by simp) z :
         Lp H 2 (Measure.count : Measure G))‖ = ‖z‖ := by
     rw [norm_indicatorConstLp (by norm_num) (by norm_num)]
     simp only [count_real_singleton, Real.one_rpow, mul_one]
@@ -95,8 +95,8 @@ theorem norm_coefficient_le_norm_integratedOperator_regular (f : C_c(G, A)) (g :
         simpa only [hnorm, hv, hw, mul_one, one_mul] using
           mul_le_mul_of_nonneg_left
             (((regular α ρ Measure.count).integratedOperator Measure.count f).le_opNorm
-              (indicatorConstLp 2 (measurableSet_singleton g⁻¹) (by simp) v))
-            (norm_nonneg (indicatorConstLp 2 (measurableSet_singleton (1 : G))
+              (indicatorConstLp 2 (nullMeasurableSet_singleton g⁻¹) (by simp) v))
+            (norm_nonneg (indicatorConstLp 2 (nullMeasurableSet_singleton (1 : G))
               (μ := Measure.count) (by simp) w)))
 
 /-- For a faithful inducing representation, coefficient evaluation is contractive for the

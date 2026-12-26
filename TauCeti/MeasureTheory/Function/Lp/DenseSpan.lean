@@ -79,8 +79,8 @@ variable {V : Set (Lp E p μ)} {c : E}
 omit [Fact (1 ≤ p)] in
 /-- Membership of an indicator class in a set of `Lᵖ` classes depends only on the underlying set,
 not on the proofs of its measurability and finiteness of measure. -/
-private theorem indicatorConstLp_mem_of_eq {s t : Set α} (hst : s = t) {hs : MeasurableSet s}
-    {ht : MeasurableSet t} {hμs : μ s ≠ ∞} {hμt : μ t ≠ ∞}
+private theorem indicatorConstLp_mem_of_eq {s t : Set α} (hst : s = t) {hs : NullMeasurableSet s μ}
+    {ht : NullMeasurableSet t μ} {hμs : μ s ≠ ∞} {hμt : μ t ≠ ∞}
     (h : indicatorConstLp p hs hμs c ∈ V) : indicatorConstLp p ht hμt c ∈ V := by
   subst hst
   exact h
@@ -92,12 +92,14 @@ set `t`. -/
 private theorem indicatorConstLp_inter_mem {V : AddSubgroup (Lp E p μ)}
     (hV : IsClosed (V : Set (Lp E p μ))) (hp : p ≠ ∞) {𝒞 : Set (Set α)} (h𝒞 : IsPiSystem 𝒞)
     (hgen : m = MeasurableSpace.generateFrom 𝒞) {c : E}
-    (hgenP : ∀ s ∈ 𝒞, ∀ (hs : MeasurableSet s) (hμs : μ s ≠ ∞), indicatorConstLp p hs hμs c ∈ V)
+    (hgenP : ∀ s ∈ 𝒞, ∀ (hs : MeasurableSet s) (hμs : μ s ≠ ∞),
+      indicatorConstLp p hs.nullMeasurableSet hμs c ∈ V)
     {B : Set α} (hB : B ∈ 𝒞) (hBμ : μ B ≠ ∞) {t : Set α} (ht : MeasurableSet t)
-    (htB : MeasurableSet (t ∩ B)) (hμ : μ (t ∩ B) ≠ ∞) : indicatorConstLp p htB hμ c ∈ V := by
+    (htB : MeasurableSet (t ∩ B)) (hμ : μ (t ∩ B) ≠ ∞) :
+    indicatorConstLp p htB.nullMeasurableSet hμ c ∈ V := by
   -- `P u` says that the indicator class of `u` lies in `V`
   let P : Set α → Prop := fun u ↦
-    ∀ (hu : MeasurableSet u) (hμu : μ u ≠ ∞), indicatorConstLp p hu hμu c ∈ V
+    ∀ (hu : MeasurableSet u) (hμu : μ u ≠ ∞), indicatorConstLp p hu.nullMeasurableSet hμu c ∈ V
   have hemptyP : P ∅ := fun _ _ ↦ by simp
   have hBm : MeasurableSet B := hgen ▸ MeasurableSpace.measurableSet_generateFrom hB
   have hsub : ∀ u ⊆ B, μ u ≠ ∞ := fun u hu ↦ measure_ne_top_of_subset hu hBμ
@@ -111,9 +113,10 @@ private theorem indicatorConstLp_inter_mem {V : AddSubgroup (Lp E p μ)}
     intro u hum hu huc hμu
     have hunion : (uᶜ ∩ B) ∪ (u ∩ B) = B := by
       rw [← union_inter_distrib_right, compl_union_self, univ_inter]
-    have hsum := indicatorConstLp_disjoint_union (p := p) huc (hum.inter hBm) hμu
+    have hsum := indicatorConstLp_disjoint_union (p := p) huc.nullMeasurableSet
+      (hum.inter hBm).nullMeasurableSet hμu
       (hsub _ inter_subset_right) (disjoint_compl_left.mono inter_subset_left inter_subset_left) c
-    have hB' : indicatorConstLp p (huc.union (hum.inter hBm))
+    have hB' : indicatorConstLp p (huc.union (hum.inter hBm)).nullMeasurableSet
         (hsub _ (union_subset inter_subset_right inter_subset_right)) c ∈ V :=
       indicatorConstLp_mem_of_eq hunion.symm (hgenP _ hB hBm hBμ)
     rw [hsum] at hB'
@@ -136,11 +139,12 @@ whole space. -/
 theorem Lp.eq_top_of_forall_indicatorConstLp_mem (hp : p ≠ ∞) {D : Set E}
     (hD : (Submodule.span 𝕜 D).topologicalClosure = ⊤) {V : Submodule 𝕜 (Lp E p μ)}
     (hV : IsClosed (V : Set (Lp E p μ)))
-    (h : ∀ s (hs : MeasurableSet s) (hμs : μ s ≠ ∞), ∀ c ∈ D, indicatorConstLp p hs hμs c ∈ V) :
+    (h : ∀ s (hs : MeasurableSet s) (hμs : μ s ≠ ∞), ∀ c ∈ D,
+      indicatorConstLp p hs.nullMeasurableSet hμs c ∈ V) :
     V = ⊤ := by
   -- for a fixed set, the constants whose indicator classes lie in `V` form a closed submodule
   have hall : ∀ s (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (c : E),
-      indicatorConstLp p hs hμs c ∈ V := by
+      indicatorConstLp p hs.nullMeasurableSet hμs c ∈ V := by
     intro s hs hμs c
     let L := TauCeti.indicatorConstLpL 𝕜 p hs hμs (E := E)
     have hle : (Submodule.span 𝕜 D).topologicalClosure ≤ V.comap (L : E →ₗ[𝕜] Lp E p μ) :=
@@ -165,12 +169,13 @@ theorem Measure.MeasureDense.topologicalClosure_span_indicatorConstLp_eq_top
     {𝒜 : Set (Set α)} (h𝒜 : μ.MeasureDense 𝒜) (hp : p ≠ ∞) {D : Set E}
     (hD : (Submodule.span 𝕜 D).topologicalClosure = ⊤) :
     (Submodule.span 𝕜 {f : Lp E p μ | ∃ s ∈ 𝒜, ∃ (hs : MeasurableSet s) (hμs : μ s ≠ ∞),
-      ∃ c ∈ D, indicatorConstLp p hs hμs c = f}).topologicalClosure = ⊤ := by
+      ∃ c ∈ D, indicatorConstLp p hs.nullMeasurableSet hμs c = f}).topologicalClosure = ⊤ := by
   have : Fact (p ≠ ∞) := ⟨hp⟩
   refine Lp.eq_top_of_forall_indicatorConstLp_mem hp hD
     (Submodule.isClosed_topologicalClosure _) fun s hs hμs c hc ↦ ?_
   rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe]
-  refine closure_mono ?_ (h𝒜.indicatorConstLp_subset_closure p c ⟨s, hs, hμs, rfl⟩)
+  refine closure_mono ?_
+    (h𝒜.indicatorConstLp_subset_closure p c ⟨s, hs.nullMeasurableSet, hμs, rfl⟩)
   rintro _ ⟨t, ht, hμt, rfl⟩
   exact Submodule.subset_span ⟨t, ht, h𝒜.measurable t ht, hμt, c, hc, rfl⟩
 
@@ -183,16 +188,16 @@ theorem _root_.IsPiSystem.topologicalClosure_span_indicatorConstLp_eq_top {𝒞 
     (S : μ.FiniteSpanningSetsIn 𝒞) (hp : p ≠ ∞) {D : Set E}
     (hD : (Submodule.span 𝕜 D).topologicalClosure = ⊤) :
     (Submodule.span 𝕜 {f : Lp E p μ | ∃ s ∈ 𝒞, ∃ (hs : MeasurableSet s) (hμs : μ s ≠ ∞),
-      ∃ c ∈ D, indicatorConstLp p hs hμs c = f}).topologicalClosure = ⊤ := by
+      ∃ c ∈ D, indicatorConstLp p hs.nullMeasurableSet hμs c = f}).topologicalClosure = ⊤ := by
   set V := (Submodule.span 𝕜 {f : Lp E p μ | ∃ s ∈ 𝒞, ∃ (hs : MeasurableSet s)
-    (hμs : μ s ≠ ∞), ∃ c ∈ D, indicatorConstLp p hs hμs c = f}).topologicalClosure
+    (hμs : μ s ≠ ∞), ∃ c ∈ D, indicatorConstLp p hs.nullMeasurableSet hμs c = f}).topologicalClosure
   have hV : IsClosed (V : Set (Lp E p μ)) := Submodule.isClosed_topologicalClosure _
   have h𝒞m : ∀ s ∈ 𝒞, MeasurableSet s := fun s hs ↦
     hgen ▸ MeasurableSpace.measurableSet_generateFrom hs
   have hSm : ∀ n, MeasurableSet (S.set n) := fun n ↦ h𝒞m _ (S.set_mem n)
   refine Lp.eq_top_of_forall_indicatorConstLp_mem hp hD hV fun t ht hμt c hc ↦ ?_
   have hgenP : ∀ s ∈ 𝒞, ∀ (hs : MeasurableSet s) (hμs : μ s ≠ ∞),
-      indicatorConstLp p hs hμs c ∈ V.toAddSubgroup := fun s hs hsm hμs ↦
+      indicatorConstLp p hs.nullMeasurableSet hμs c ∈ V.toAddSubgroup := fun s hs hsm hμs ↦
     Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨s, hs, hsm, hμs, c, hc, rfl⟩)
   -- `t` is the disjoint union of its traces on the members of the cover with the earlier members
   -- removed, and each trace is handled by the Dynkin step
@@ -205,7 +210,7 @@ theorem _root_.IsPiSystem.topologicalClosure_span_indicatorConstLp_eq_top {𝒞 
     ((disjoint_disjointed S.set).mono fun i j h ↦ h.mono
       (inter_subset_left.trans inter_subset_right) (inter_subset_left.trans inter_subset_right))
     (ht' ▸ hμt) fun n ↦ indicatorConstLp_inter_mem hV hp h𝒞 hgen hgenP (S.set_mem n)
-      (S.finite n).ne (hm n) _
+      (S.finite n).ne (hm n) ((hm n).inter (hSm n))
   exact indicatorConstLp_mem_of_eq ht'.symm key
 
 /-- Let `1 ≤ p < ∞` and let `ν` be a locally finite measure on `ℝ`. The indicator classes
@@ -213,7 +218,8 @@ theorem _root_.IsPiSystem.topologicalClosure_span_indicatorConstLp_eq_top {𝒞 
 theorem Lp.topologicalClosure_span_indicatorConstLp_Ioc_eq_top {ν : Measure ℝ}
     [IsLocallyFiniteMeasure ν] (hp : p ≠ ∞) :
     (Submodule.span 𝕜 {f : Lp E p ν | ∃ (a b : ℝ) (c : E),
-      indicatorConstLp p measurableSet_Ioc (measure_Ioc_lt_top (a := a) (b := b)).ne c = f}
+      indicatorConstLp p measurableSet_Ioc.nullMeasurableSet
+        (measure_Ioc_lt_top (a := a) (b := b)).ne c = f}
       ).topologicalClosure = ⊤ := by
   have hcover : ν.FiniteSpanningSetsIn {A : Set ℝ | ∃ a b, a < b ∧ Ioc a b = A} :=
     { set := fun n ↦ Ioc (-(n + 1 : ℝ)) (n + 1)
@@ -244,9 +250,9 @@ theorem Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top [NontriviallyNo
   refine Lp.eq_top_of_forall_indicatorConstLp_mem hp (D := univ)
     (by rw [Submodule.span_univ]; exact eq_top_iff.2 (Submodule.le_topologicalClosure _))
     (Submodule.isClosed_topologicalClosure _) fun s hs hμs c _ ↦ ?_
-  refine Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨indicatorConstLp p hs hμs 1, c,
-    ?_⟩)
-  rw [ContinuousLinearMap.compLp_indicatorConstLp, ContinuousLinearMap.toSpanSingleton_apply,
+  refine Submodule.le_topologicalClosure _
+    (Submodule.subset_span ⟨indicatorConstLp p hs.nullMeasurableSet hμs 1, c, ?_⟩)
+  rw [ContinuousLinearMap.compLp_indicatorConstLp _ hs, ContinuousLinearMap.toSpanSingleton_apply,
     one_smul]
 
 end MeasureTheory
@@ -267,10 +273,10 @@ theorem denseRange_compLpL (L : E →SL[σ] F) (hL : DenseRange L) (hp : p ≠ �
   intro f
   refine Lp.induction hp (· ∈ closure (range (L.compLpL p μ))) (fun c s hs hμs ↦ ?_)
     (fun _ _ _ _ _ hf hg ↦ ?_) isClosed_closure f
-  · rw [Lp.simpleFunc.coe_indicatorConst, ← TauCeti.indicatorConstLpL_apply (𝕜 := 𝕜')]
+  · rw [Lp.simpleFunc.coe_indicatorConst, ← TauCeti.indicatorConstLpL_apply (𝕜 := 𝕜') hs]
     refine map_mem_closure (TauCeti.indicatorConstLpL 𝕜' p hs hμs.ne).continuous (hL c) ?_
     rintro _ ⟨e, rfl⟩
-    exact ⟨indicatorConstLp p hs hμs.ne e, by simp [compLp_indicatorConstLp]⟩
+    exact ⟨indicatorConstLp p hs.nullMeasurableSet hμs.ne e, by simp [compLp_indicatorConstLp _ hs]⟩
   · refine map_mem_closure₂ continuous_add hf hg ?_
     rintro _ ⟨g₁, rfl⟩ _ ⟨g₂, rfl⟩
     exact ⟨g₁ + g₂, map_add _ _ _⟩

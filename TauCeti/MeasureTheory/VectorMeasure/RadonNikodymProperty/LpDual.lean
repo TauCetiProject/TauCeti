@@ -104,7 +104,7 @@ set `A`. -/
 private theorem lpDualVectorMeasure_apply (hp : p ≠ ∞) (Φ : StrongDual 𝕜 (Lp X p μ))
     {T : Set S} (hT : MeasurableSet T) (hμT : μ T ≠ ∞) {A : Set S} (hA : MeasurableSet A)
     (x : X) :
-    lpDualVectorMeasure μ hp Φ hT hμT A x = Φ (indicatorConstLp p (hA.inter hT)
+    lpDualVectorMeasure μ hp Φ hT hμT A x = Φ (indicatorConstLp p (hA.inter hT).nullMeasurableSet
       (ne_top_of_le_ne_top hμT (measure_mono inter_subset_right)) x) := by
   simp [lpDualVectorMeasure, VectorMeasure.coe_mk, hA]
 
@@ -113,8 +113,8 @@ private theorem lpDualVectorMeasure_apply (hp : p ≠ ∞) (Φ : StrongDual 𝕜
 private theorem lpDualVectorMeasure_apply_of_subset (hp : p ≠ ∞) (Φ : StrongDual 𝕜 (Lp X p μ))
     {T : Set S} (hT : MeasurableSet T) (hμT : μ T ≠ ∞) {A : Set S} (hA : MeasurableSet A)
     (hμA : μ A ≠ ∞) (hAT : A ⊆ T) (x : X) :
-    lpDualVectorMeasure μ hp Φ hT hμT A x = Φ (indicatorConstLp p hA hμA x) := by
-  rw [lpDualVectorMeasure_apply hp Φ hT hμT hA, ← indicatorConstLpL_apply (𝕜 := 𝕜),
+    lpDualVectorMeasure μ hp Φ hT hμT A x = Φ (indicatorConstLp p hA.nullMeasurableSet hμA x) := by
+  rw [lpDualVectorMeasure_apply hp Φ hT hμT hA, ← indicatorConstLpL_apply (𝕜 := 𝕜) (hA.inter hT),
     indicatorConstLpL_congr (inter_eq_left.2 hAT) _ hA _ hμA, indicatorConstLpL_apply]
 
 /-- Testing a functional on `∑ᵢ 𝟙_{Aᵢ ∩ T} xᵢ` bounds the sum of the norms of its localized vector
@@ -132,14 +132,17 @@ private theorem sum_norm_lpDualVectorMeasure_le (hp : p ≠ ∞) (Φ : StrongDua
     (m A).exists_norm_le_one_lt_re_apply (by linarith)
   choose x hx1 hx2 using hsel
   let v : Lp X p μ :=
-    ∑ A ∈ P.attach, indicatorConstLp p ((hPm A A.property).inter hT) (hμAT A) (x A)
+    ∑ A ∈ P.attach,
+      indicatorConstLp p ((hPm A A.property).inter hT).nullMeasurableSet (hμAT A) (x A)
   -- The test function `v` is bounded in norm by the indicator of `T`.
-  have hv : ∀ᵐ s ∂μ, ‖v s‖ ≤ ‖indicatorConstLp p hT hμT (1 : ℝ) s‖ := by
+  have hv : ∀ᵐ s ∂μ, ‖v s‖ ≤ ‖indicatorConstLp p hT.nullMeasurableSet hμT (1 : ℝ) s‖ := by
     filter_upwards [Lp.coeFn_fun_finsetSum P.attach
-        fun A ↦ indicatorConstLp p ((hPm A A.property).inter hT) (hμAT A) (x A),
+        fun A ↦
+          indicatorConstLp p ((hPm A A.property).inter hT).nullMeasurableSet (hμAT A) (x A),
       ae_all_iff.2 fun A : P ↦ indicatorConstLp_coeFn (p := p)
-        (hs := (hPm A A.property).inter hT) (hμs := hμAT A) (c := x A),
-      indicatorConstLp_coeFn (p := p) (hs := hT) (hμs := hμT) (c := (1 : ℝ))] with s h₁ h₂ h₃
+        (hs := ((hPm A A.property).inter hT).nullMeasurableSet) (hμs := hμAT A) (c := x A),
+      indicatorConstLp_coeFn (p := p) (hs := hT.nullMeasurableSet) (hμs := hμT)
+        (c := (1 : ℝ))] with s h₁ h₂ h₃
     rw [h₁, h₃]
     simp only [h₂]
     by_cases hs : ∃ A ∈ P, s ∈ A ∩ T
@@ -208,7 +211,7 @@ private theorem HasRNPWith.exists_integrable_apply_indicatorConstLp_eq
     (h : HasRNPWith (StrongDual 𝕜 X) μ) (hp : p ≠ ∞) (Φ : StrongDual 𝕜 (Lp X p μ)) {T : Set S}
     (hT : MeasurableSet T) (hμT : μ T ≠ ∞) :
     ∃ G : S → StrongDual 𝕜 X, Integrable G μ ∧ ∀ A (hA : MeasurableSet A) (hμA : μ A ≠ ∞),
-      A ⊆ T → ∀ x, Φ (indicatorConstLp p hA hμA x) = ∫ s in A, G s x ∂μ := by
+      A ⊆ T → ∀ x, Φ (indicatorConstLp p hA.nullMeasurableSet hμA x) = ∫ s in A, G s x ∂μ := by
   have := isFiniteMeasure_variation_lpDualVectorMeasure hp Φ hT hμT
   obtain ⟨G, hG, hFG⟩ := h.exists_density (lpDualVectorMeasure μ hp Φ hT hμT)
     (variation_lpDualVectorMeasure_absolutelyContinuous hp Φ hT hμT)
@@ -221,7 +224,7 @@ private theorem HasRNPWith.exists_integrable_apply_indicatorConstLp_eq
 private theorem apply_toLp_simpleFunc_eq_integral {Φ : StrongDual 𝕜 (Lp X p μ)}
     {G : S → StrongDual 𝕜 X} (hG : Integrable G μ) {T : Set S}
     (hΦG : ∀ A (hA : MeasurableSet A) (hμA : μ A ≠ ∞), A ⊆ T → ∀ x,
-      Φ (indicatorConstLp p hA hμA x) = ∫ s in A, G s x ∂μ)
+      Φ (indicatorConstLp p hA.nullMeasurableSet hμA x) = ∫ s in A, G s x ∂μ)
     (hμT : μ T ≠ ∞) (f : SimpleFunc S X) (hfT : ∀ s ∉ T, f s = 0) (hf : MemLp f p μ) :
     Φ (hf.toLp f) = ∫ s, G s (f s) ∂μ := by
   classical
@@ -261,7 +264,7 @@ off `T` and every simple function `u` of norm at most one. -/
 private theorem integral_mul_re_apply_le {Φ : StrongDual 𝕜 (Lp X p μ)}
     {G : S → StrongDual 𝕜 X} (hG : Integrable G μ) {T : Set S} (hμT : μ T ≠ ∞)
     (hΦG : ∀ A (hA : MeasurableSet A) (hμA : μ A ≠ ∞), A ⊆ T → ∀ x,
-      Φ (indicatorConstLp p hA hμA x) = ∫ s in A, G s x ∂μ)
+      Φ (indicatorConstLp p hA.nullMeasurableSet hμA x) = ∫ s in A, G s x ∂μ)
     (φ : SimpleFunc S ℝ) (hφ : ∀ s, 0 ≤ φ s) (hφT : ∀ s ∉ T, φ s = 0) (u : SimpleFunc S X)
     (hu : ∀ s, ‖u s‖ ≤ 1) :
     ∫ s, φ s * re (G s (u s)) ∂μ ≤ ‖Φ‖ * (eLpNorm φ p μ).toReal := by
@@ -294,7 +297,7 @@ then `∫ φ ‖G‖ dμ ≤ ‖Φ‖ ‖φ‖_p` for every nonnegative simple f
 private theorem integral_mul_norm_le {Φ : StrongDual 𝕜 (Lp X p μ)} {G : S → StrongDual 𝕜 X}
     (hG : Integrable G μ) {T : Set S} (hμT : μ T ≠ ∞)
     (hΦG : ∀ A (hA : MeasurableSet A) (hμA : μ A ≠ ∞), A ⊆ T → ∀ x,
-      Φ (indicatorConstLp p hA hμA x) = ∫ s in A, G s x ∂μ)
+      Φ (indicatorConstLp p hA.nullMeasurableSet hμA x) = ∫ s in A, G s x ∂μ)
     (φ : SimpleFunc S ℝ) (hφ : ∀ s, 0 ≤ φ s) (hφT : ∀ s ∉ T, φ s = 0) :
     ∫ s, φ s * ‖G s‖ ∂μ ≤ ‖Φ‖ * (eLpNorm φ p μ).toReal := by
   obtain ⟨Gn, hGn⟩ := hG.aestronglyMeasurable.exists_simpleFunc_norm_le
@@ -327,9 +330,9 @@ private theorem ae_eq_restrict_inter_of_apply_indicatorConstLp_eq {Φ : StrongDu
     {G G' : S → StrongDual 𝕜 X} (hG : Integrable G μ) (hG' : Integrable G' μ) {T T' : Set S}
     (hT : MeasurableSet T) (hT' : MeasurableSet T') (hμT : μ T ≠ ∞)
     (hΦG : ∀ A (hA : MeasurableSet A) (hμA : μ A ≠ ∞), A ⊆ T → ∀ x,
-      Φ (indicatorConstLp p hA hμA x) = ∫ s in A, G s x ∂μ)
+      Φ (indicatorConstLp p hA.nullMeasurableSet hμA x) = ∫ s in A, G s x ∂μ)
     (hΦG' : ∀ A (hA : MeasurableSet A) (hμA : μ A ≠ ∞), A ⊆ T' → ∀ x,
-      Φ (indicatorConstLp p hA hμA x) = ∫ s in A, G' s x ∂μ) :
+      Φ (indicatorConstLp p hA.nullMeasurableSet hμA x) = ∫ s in A, G' s x ∂μ) :
     G =ᵐ[μ.restrict (T ∩ T')] G' := by
   refine hG.restrict.ae_eq_of_forall_setIntegral_eq _ _ hG'.restrict fun B hB _ ↦ ?_
   have hBT : MeasurableSet (B ∩ (T ∩ T')) := hB.inter (hT.inter hT')
@@ -351,7 +354,7 @@ private theorem HasRNPWith.exists_aestronglyMeasurable_density [SigmaFinite μ]
     ∃ G : S → StrongDual 𝕜 X, AEStronglyMeasurable G μ ∧
       ∀ T, MeasurableSet T → μ T ≠ ∞ → ∃ G' : S → StrongDual 𝕜 X, Integrable G' μ ∧
         G =ᵐ[μ.restrict T] G' ∧ ∀ A (hA : MeasurableSet A) (hμA : μ A ≠ ∞), A ⊆ T → ∀ x,
-          Φ (indicatorConstLp p hA hμA x) = ∫ s in A, G' s x ∂μ := by
+          Φ (indicatorConstLp p hA.nullMeasurableSet hμA x) = ∫ s in A, G' s x ∂μ := by
   have H (T : Set S) (hT : MeasurableSet T) (hμT : μ T ≠ ∞) :=
     h.exists_integrable_apply_indicatorConstLp_eq hp Φ hT hμT
   choose D hD hΦD using H
@@ -378,7 +381,7 @@ private theorem eLpNorm_le_of_forall_ae_eq [SigmaFinite μ] [p.HolderConjugate q
     {Φ : StrongDual 𝕜 (Lp X p μ)} {G : S → StrongDual 𝕜 X} (hGm : AEStronglyMeasurable G μ)
     (hG : ∀ T, MeasurableSet T → μ T ≠ ∞ → ∃ G' : S → StrongDual 𝕜 X, Integrable G' μ ∧
       G =ᵐ[μ.restrict T] G' ∧ ∀ A (hA : MeasurableSet A) (hμA : μ A ≠ ∞), A ⊆ T → ∀ x,
-        Φ (indicatorConstLp p hA hμA x) = ∫ s in A, G' s x ∂μ) :
+        Φ (indicatorConstLp p hA.nullMeasurableSet hμA x) = ∫ s in A, G' s x ∂μ) :
     eLpNorm G q μ ≤ ‖Φ‖ₑ := by
   have hkey (g : SimpleFunc S ℝ) (hg : Integrable g μ) :
       ‖∫ s, ‖G s‖ * g s ∂μ‖ₑ ≤ ‖Φ‖ₑ * eLpNorm g p μ := by
@@ -431,7 +434,7 @@ theorem HasRNPWith.exists_bochnerDualMap_eq [SigmaFinite μ] (h : HasRNPWith (St
     (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne').2
       (hle.trans_lt eNorm_lt_top)
   have hΦG (A : Set S) (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (x : X) :
-      Φ (indicatorConstLp p hA hμA x) = ∫ s in A, G s x ∂μ := by
+      Φ (indicatorConstLp p hA.nullMeasurableSet hμA x) = ∫ s in A, G s x ∂μ := by
     obtain ⟨G', -, hGG', hΦG'⟩ := hG A hA hμA
     rw [hΦG' A hA hμA subset_rfl x]
     exact integral_congr_ae (hGG'.mono fun s hs ↦ by simp only [hs])

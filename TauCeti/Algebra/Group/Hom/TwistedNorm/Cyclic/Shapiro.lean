@@ -144,14 +144,14 @@ private theorem coordEquiv_comp {n : ℕ} {τ : Monoid.End Q}
     rw [lastFamily_last, Fin.last_add_one, Fin.val_zero, Function.iterate_zero_apply, Fin.val_last,
       Nat.succ_eq_add_one, hF]
   | cast i =>
-    rw [lastFamily_castSucc, Fin.coeSucc_eq_succ, Fin.val_succ, Monoid.End.coe_one, id_eq,
+    rw [lastFamily_castSucc, Fin.coeSucc_eq_succ, Fin.val_succ, FunLike.coe_one_eq_id, id_eq,
       Fin.val_castSucc]
 
 private theorem familyTwistedProd_coordEquiv {n : ℕ} (τ : Monoid.End Q)
     (he : Function.Bijective fun (g : G) (i : Fin (n + 1)) ↦ e ((⇑F)^[i] g)) (b : G) :
     familyTwistedProd (lastFamily n τ) (coordEquiv he b) = e (F.twistedNorm (n + 1) b) := by
   have h (i : Fin (n + 1)) (x : Q) : Fin.partialProd (lastFamily n τ) i.castSucc x = x := by
-    rw [partialProd_lastFamily_castSucc, Monoid.End.coe_one, id_eq]
+    rw [partialProd_lastFamily_castSucc, FunLike.coe_one_eq_id, id_eq]
   simp only [coordEquiv_apply, familyTwistedProd_def, h, twistedNorm_eq_list_prod_iterate,
     map_list_prod, List.map_map, List.ofFn_eq_map, ← List.map_coe_finRange_eq_range,
     Function.comp_def]

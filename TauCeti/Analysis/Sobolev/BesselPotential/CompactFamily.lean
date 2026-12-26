@@ -62,12 +62,13 @@ private theorem isSmoothFamilyAt_zero_of_forall_le_norm {F : X → E → ℂ}
   have hB : volume (closedBall (0 : E) R') ≠ ⊤ := (isCompact_closedBall _ _).measure_lt_top.ne
   set M : (E →ᵇ ℂ) →L[ℂ] Lp ℂ 2 (volume : Measure E) :=
     (BoundedContinuousFunction.mulLpL volume 2).flip
-      (indicatorConstLp 2 measurableSet_closedBall hB (1 : ℂ))
+      (indicatorConstLp 2 measurableSet_closedBall.nullMeasurableSet hB (1 : ℂ))
   refine .of_contDiff_Lp (g := fun c ↦ M (Ψ c)) ((M.restrictScalars ℝ).contDiff.comp hΨc)
     fun c ↦ ?_
   filter_upwards [BoundedContinuousFunction.coeFn_mulLpL (E := ℂ) volume 2 (Ψ c)
-    (indicatorConstLp 2 measurableSet_closedBall hB (1 : ℂ)),
-    indicatorConstLp_coeFn (p := 2) (hs := measurableSet_closedBall) (hμs := hB) (c := (1 : ℂ))]
+    (indicatorConstLp 2 measurableSet_closedBall.nullMeasurableSet hB (1 : ℂ)),
+    indicatorConstLp_coeFn (p := 2) (hs := measurableSet_closedBall.nullMeasurableSet) (hμs := hB)
+      (c := (1 : ℂ))]
     with x h₁ h₂
   rw [ContinuousLinearMap.flip_apply, h₁, h₂]
   by_cases hxB : x ∈ closedBall (0 : E) R'

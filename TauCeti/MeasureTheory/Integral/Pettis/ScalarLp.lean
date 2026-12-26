@@ -102,7 +102,7 @@ private theorem dunfordLpCLM_indicatorConstLp_one_mem_of_bounded [CompleteSpace 
     (hf : AEStronglyMeasurable f μ) (hfp : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' (f s)) p μ)
     {A : Set S} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) {M : ℝ}
     (hM : ∀ᵐ s ∂μ.restrict A, ‖f s‖ ≤ M) :
-    dunfordLpCLM f hfp (indicatorConstLp q hA hμA (1 : 𝕜)) ∈
+    dunfordLpCLM f hfp (indicatorConstLp q hA.nullMeasurableSet hμA (1 : 𝕜)) ∈
       range (NormedSpace.inclusionInDoubleDual 𝕜 X) := by
   let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
   have hfA : IntegrableOn f A μ := Measure.integrableOn_of_bounded hμA hf hM
@@ -116,7 +116,7 @@ private theorem dunfordLpCLM_indicatorConstLp_one_mem_of_bounded [CompleteSpace 
 private theorem dunfordLpCLM_indicatorConstLp_one_mem [CompleteSpace X] {f : S → X}
     (hf : AEStronglyMeasurable f μ) (hfp : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' (f s)) p μ)
     (hq : q ≠ ∞) {A : Set S} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) :
-    dunfordLpCLM f hfp (indicatorConstLp q hA hμA (1 : 𝕜)) ∈
+    dunfordLpCLM f hfp (indicatorConstLp q hA.nullMeasurableSet hμA (1 : 𝕜)) ∈
       range (NormedSpace.inclusionInDoubleDual 𝕜 X) := by
   set g := hf.mk f
   -- The truncations `A ∩ {‖g‖ ≤ n}` of `A`, on which `f` is essentially bounded by `n`, increase
@@ -219,7 +219,8 @@ theorem strongDual_apply_pettisLpCLM_toLp_indicator {φ : S → 𝕜} {A : Set S
 measurable set `A` of finite measure are the set integrals `∫ s in A, x' (f s) ∂μ`. -/
 theorem strongDual_apply_pettisLpCLM_indicatorConstLp {A : Set S} (hA : MeasurableSet A)
     (hμA : μ A ≠ ∞) (x' : StrongDual 𝕜 X) :
-    x' (pettisLpCLM f hf hfp hq (indicatorConstLp q hA hμA 1)) = ∫ s in A, x' (f s) ∂μ := by
+    x' (pettisLpCLM f hf hfp hq (indicatorConstLp q hA.nullMeasurableSet hμA 1)) =
+      ∫ s in A, x' (f s) ∂μ := by
   rw [strongDual_apply_pettisLpCLM]
   simpa only [smul_eq_mul] using
     integral_indicatorConstLp_one_smul (𝕜 := 𝕜) (p := q) (f := fun s ↦ x' (f s)) hA hμA
@@ -361,11 +362,12 @@ theorem pettisLpCLM_toLp_indicator {φ : S → 𝕜} {A : Set S} (hA : NullMeasu
 /-- The value of the Pettis integration operator at the indicator of a measurable set `A` of
 finite measure is the Pettis integral of `f` over `A`. -/
 theorem pettisLpCLM_indicatorConstLp {A : Set S} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) :
-    pettisLpCLM f hf hfp hq (indicatorConstLp q hA hμA 1) = pettisIntegral 𝕜 (μ.restrict A) f := by
+    pettisLpCLM f hf hfp hq (indicatorConstLp q hA.nullMeasurableSet hμA 1) =
+      pettisIntegral 𝕜 (μ.restrict A) f := by
   have : IsFiniteMeasure (μ.restrict A) := isFiniteMeasure_restrict.2 hμA
   have h1 : MemLp (fun _ ↦ (1 : 𝕜)) q (μ.restrict A) := memLp_const 1
   -- Identify the indicator with the class of `𝟙_A • 1` through their a.e. representatives.
-  have hind : indicatorConstLp q hA hμA (1 : 𝕜) =
+  have hind : indicatorConstLp q hA.nullMeasurableSet hμA (1 : 𝕜) =
       ((memLp_indicator_iff_restrict hA.nullMeasurableSet).2 h1).toLp _ :=
     Lp.ext (indicatorConstLp_coeFn.trans (MemLp.coeFn_toLp _).symm)
   rw [hind, pettisLpCLM_toLp_indicator hA.nullMeasurableSet h1, ← Pi.one_def, one_smul]

@@ -78,7 +78,7 @@ theorem exists_ne_zero_zsmul_eq_of_ker_le (f g : A →+ ℤ)
   refine ⟨f a, g a, ha, ?_⟩
   ext x
   have hx : f a • x - f x • a ∈ f.ker := (zsmul_sub_zsmul_mem_ker_iff f f a x).mpr rfl
-  simpa only [_root_.smul_apply, Int.zsmul_eq_mul] using
+  simpa only [smul_apply, smul_eq_mul] using
     (zsmul_sub_zsmul_mem_ker_iff f g a x).mp (hker hx)
 
 /-- Integer characters with the same kernel have equal nonzero integer multiples. -/
@@ -107,7 +107,7 @@ theorem ker_zsmul_sub_zsmul_le_of_inf_ker_le (f g m : A →+ ℤ) (v : A)
     (f v • g - g v • f).ker ≤ m.ker := by
   have hcontract (f g : A →+ ℤ) (x : A) :
       x ∈ (f v • g - g v • f).ker ↔ f v * g x = g v * f x := by
-    simp only [mem_ker, sub_apply, _root_.smul_apply, Int.zsmul_eq_mul, sub_eq_zero]
+    simp only [mem_ker, sub_apply, smul_apply, smul_eq_mul, sub_eq_zero]
   have step (f g : A →+ ℤ) (hf : f v ≠ 0) (hm : f.ker ⊓ g.ker ≤ m.ker) :
       (f v • g - g v • f).ker ≤ m.ker := by
     intro x hx

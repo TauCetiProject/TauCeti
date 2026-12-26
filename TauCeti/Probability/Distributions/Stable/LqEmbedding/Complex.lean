@@ -64,14 +64,14 @@ private theorem norm_sum_smul_toLp_eq {S : Type*} [MeasurableSpace S] {ν : Meas
     (hWmem : ∀ i, MemLp (W i) p P) (s : Finset ι) (t : ι → ℂ) :
     ‖∑ i ∈ s, t i • (hWmem i).toLp (W i)‖ =
       (eLpNorm id p (isotropicComplexStableMeasure q.toReal)).toReal *
-      ‖∑ i ∈ s, t i • indicatorConstLp q (hB i) (hfin i) (1 : ℂ)‖ := by
+      ‖∑ i ∈ s, t i • indicatorConstLp q (hB i).nullMeasurableSet (hfin i) (1 : ℂ)‖ := by
   have h := hW s t
   have hv : eLpNorm (fun x ↦ ∑ i ∈ s, t i * (B i).indicator 1 x) q ν =
-      ‖∑ i ∈ s, t i • indicatorConstLp q (hB i) (hfin i) (1 : ℂ)‖ₑ := by
+      ‖∑ i ∈ s, t i • indicatorConstLp q (hB i).nullMeasurableSet (hfin i) (1 : ℂ)‖ₑ := by
     rw [Lp.eNorm_sum_smul_eq_eLpNorm]
     refine eLpNorm_congr_ae ?_
     filter_upwards [(Filter.eventually_all_finset s).2 fun i _ ↦ indicatorConstLp_coeFn (p := q)
-      (hs := hB i) (hμs := hfin i) (c := (1 : ℂ))] with x hx
+      (hs := (hB i).nullMeasurableSet) (hμs := hfin i) (c := (1 : ℂ))] with x hx
     refine Finset.sum_congr rfl fun i hi ↦ ?_
     simp only [hx i hi, smul_eq_mul, Pi.one_def]
   have hw : (fun ω ↦ ∑ i ∈ s, t i • (hWmem i).toLp (W i) ω) =ᵐ[P]
@@ -89,8 +89,8 @@ probability space `(Ω, P)`. -/
 theorem exists_linearIsometry_Lp_Lp_complex_of_dense_span {S : Type*} [MeasurableSpace S]
     (ν : Measure S) {ι : Type*} [Countable ι] {B : ι → Set S} (hB : ∀ i, MeasurableSet (B i))
     (hfin : ∀ i, ν (B i) ≠ ∞)
-    (hdense : Dense (Submodule.span ℂ (Set.range fun i ↦ indicatorConstLp q (hB i) (hfin i)
-      (1 : ℂ)) : Set (Lp ℂ q ν)))
+    (hdense : Dense (Submodule.span ℂ (Set.range fun i ↦
+      indicatorConstLp q (hB i).nullMeasurableSet (hfin i) (1 : ℂ)) : Set (Lp ℂ q ν)))
     (hpq : p < q) (hq : q < 2) :
     Nonempty (Lp ℂ q ν →ₗᵢ[ℂ] Lp ℂ p P) := by
   have hq_top : q ≠ ∞ := ne_top_of_lt hq
@@ -114,7 +114,7 @@ theorem exists_linearIsometry_Lp_Lp_complex_of_dense_span {S : Type*} [Measurabl
     exact h.memLp (hmem _)
   -- `1_{B i} ↦ c⁻¹ W i` preserves the norms of finite combinations.
   let e : (ι →₀ ℂ) →ₗ[ℂ] Lp ℂ q ν :=
-    Finsupp.linearCombination ℂ fun i ↦ indicatorConstLp q (hB i) (hfin i) 1
+    Finsupp.linearCombination ℂ fun i ↦ indicatorConstLp q (hB i).nullMeasurableSet (hfin i) 1
   let f : (ι →₀ ℂ) →ₗ[ℂ] Lp ℂ p P :=
     (c⁻¹ : ℂ) • Finsupp.linearCombination ℂ fun i ↦ (hWmem i).toLp (W i)
   have he : DenseRange e := by

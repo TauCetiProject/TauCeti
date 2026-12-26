@@ -53,8 +53,8 @@ measure-preserving map `T` is the measure of `A ∩ T⁻¹ B`. -/
 theorem inner_indicatorConstLp_compMeasurePreserving {Y : Type*} [MeasurableSpace Y]
     {ν : Measure Y} {T : X → Y} (hT : MeasurePreserving T μ ν) {A : Set X} {B : Set Y}
     (hA : MeasurableSet A) (hB : MeasurableSet B) (hμA : μ A ≠ ∞) (hνB : ν B ≠ ∞) :
-    ⟪indicatorConstLp 2 hA hμA (1 : 𝕜),
-        Lp.compMeasurePreserving T hT (indicatorConstLp 2 hB hνB 1)⟫_𝕜 =
+    ⟪indicatorConstLp 2 hA.nullMeasurableSet hμA (1 : 𝕜),
+        Lp.compMeasurePreserving T hT (indicatorConstLp 2 hB.nullMeasurableSet hνB 1)⟫_𝕜 =
       (μ.real (A ∩ T ⁻¹' B) : 𝕜) := by
   rw [Lp.indicatorConstLp_compMeasurePreserving, L2.inner_indicatorConstLp_indicatorConstLp
     (hμt := by rwa [hT.measure_preimage hB.nullMeasurableSet])]

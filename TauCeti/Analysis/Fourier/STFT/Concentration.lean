@@ -126,7 +126,8 @@ theorem concentration_le_one (hg : ‖g‖ ≤ 1) (hΩ : MeasurableSet Ω) :
 /-- On a finite-volume region the mask also gives a trace-norm integral. -/
 theorem concentration_eq_localizationL1 (g : H) (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞) :
     concentration g hΩ =
-      (localizationL1 g g (indicatorConstLp 1 hΩ hfin (1 : ℂ))).toContinuousLinearMap := by
+      (localizationL1 g g
+        (indicatorConstLp 1 hΩ.nullMeasurableSet hfin (1 : ℂ))).toContinuousLinearMap := by
   rw [concentration_def]
   exact (localizationL1_eq_localization g g _ _
     (indicatorConstLp_coeFn.trans (coeFn_linftyIndicator hΩ).symm)).symm

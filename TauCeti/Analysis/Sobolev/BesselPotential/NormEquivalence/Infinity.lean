@@ -84,11 +84,11 @@ namespace TauCeti
 
 /-- The indicator of `[0, 1]` as an element of `L²(ℝ, ℂ)`. -/
 private abbrev indicatorIcc₂ : Lp ℂ 2 (volume : Measure ℝ) :=
-  indicatorConstLp 2 (s := Icc (0 : ℝ) 1) measurableSet_Icc measure_Icc_lt_top.ne 1
+  indicatorConstLp 2 (s := Icc (0 : ℝ) 1) nullMeasurableSet_Icc measure_Icc_lt_top.ne 1
 
 /-- The indicator of `[0, 1]` as an element of `L^∞(ℝ, ℂ)`. -/
 private abbrev indicatorIccTop : Lp ℂ ∞ (volume : Measure ℝ) :=
-  indicatorConstLp ∞ (s := Icc (0 : ℝ) 1) measurableSet_Icc measure_Icc_lt_top.ne 1
+  indicatorConstLp ∞ (s := Icc (0 : ℝ) 1) nullMeasurableSet_Icc measure_Icc_lt_top.ne 1
 
 /-! ### The symbols -/
 
@@ -139,8 +139,8 @@ private theorem exists_ofRealCLM_compLp_eq_besselPotential_indicatorIccTop :
   set L : ℂ →L⋆[ℂ] ℂ := (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap
   have hind : conjPostcompCLM L (indicatorIccTop : 𝓢'(ℝ, ℂ)) = indicatorIccTop := by
     refine (conjPostcompCLM_toTemperedDistribution_eq_self_iff L _).2 ?_
-    filter_upwards [indicatorConstLp_coeFn (p := ∞) (s := Icc (0 : ℝ) 1) (hs := measurableSet_Icc)
-      (hμs := measure_Icc_lt_top.ne) (c := (1 : ℂ))] with x hx
+    filter_upwards [indicatorConstLp_coeFn (p := ∞) (s := Icc (0 : ℝ) 1)
+      (hs := nullMeasurableSet_Icc) (hμs := measure_Icc_lt_top.ne) (c := (1 : ℂ))] with x hx
     by_cases h : x ∈ Icc (0 : ℝ) 1 <;> simp [L, hx, h]
   have hreal : ∀ᵐ x ∂volume, L (g x) = g x :=
     (conjPostcompCLM_toTemperedDistribution_eq_self_iff L g).1 <| by
@@ -294,8 +294,8 @@ private theorem ae_hasDerivAt_trapezoid :
 
 /-- The derivative `1_{[0, 1]} - 1_{[2, 3]}` of the trapezoid as an element of `L²(ℝ)`. -/
 private abbrev trapezoidDeriv₂ : Lp ℝ 2 (volume : Measure ℝ) :=
-  indicatorConstLp 2 (s := Icc (0 : ℝ) 1) measurableSet_Icc measure_Icc_lt_top.ne 1 -
-    indicatorConstLp 2 (s := Icc (2 : ℝ) 3) measurableSet_Icc measure_Icc_lt_top.ne 1
+  indicatorConstLp 2 (s := Icc (0 : ℝ) 1) nullMeasurableSet_Icc measure_Icc_lt_top.ne 1 -
+    indicatorConstLp 2 (s := Icc (2 : ℝ) 3) nullMeasurableSet_Icc measure_Icc_lt_top.ne 1
 
 private theorem trapezoidDeriv₂_ae_eq : ⇑trapezoidDeriv₂ =ᵐ[volume] trapezoidDeriv :=
   (Lp.coeFn_sub _ _).trans
@@ -304,7 +304,7 @@ private theorem trapezoidDeriv₂_ae_eq : ⇑trapezoidDeriv₂ =ᵐ[volume] trap
 
 /-- The indicator of `[2, 3]` as an element of `L²(ℝ, ℂ)`. -/
 private abbrev indicatorIcc₂₃ : Lp ℂ 2 (volume : Measure ℝ) :=
-  indicatorConstLp 2 (s := Icc (2 : ℝ) 3) measurableSet_Icc measure_Icc_lt_top.ne 1
+  indicatorConstLp 2 (s := Icc (2 : ℝ) 3) nullMeasurableSet_Icc measure_Icc_lt_top.ne 1
 
 /-- The complexification of `trapezoidDeriv₂` is the difference of the complex indicators. -/
 private theorem ofRealCLM_compLp_trapezoidDeriv₂ :

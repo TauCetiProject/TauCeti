@@ -90,10 +90,10 @@ theorem norm_lpPullback_apply (m : Mᵐᵒᵖ) (f : Lp E p μ) : ‖lpPullback �
 /-- `C_m` sends the indicator of a measurable set `A` to the indicator of `(m • ·)⁻¹' A`. -/
 theorem lpPullback_indicatorConstLp {A : Set X} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (c : E)
     (m : Mᵐᵒᵖ) :
-    lpPullback 𝕜 E p μ hμ m (indicatorConstLp p hA hμA c) =
-      indicatorConstLp p (hA.preimage (hμ m.unop).measurable)
+    lpPullback 𝕜 E p μ hμ m (indicatorConstLp p hA.nullMeasurableSet hμA c) =
+      indicatorConstLp p (hA.preimage (hμ m.unop).measurable).nullMeasurableSet
         (by rwa [(hμ m.unop).measure_preimage hA.nullMeasurableSet]) c :=
-  Lp.indicatorConstLp_compMeasurePreserving hA hμA c (hμ m.unop)
+  Lp.indicatorConstLp_compMeasurePreserving hA.nullMeasurableSet hμA c (hμ m.unop)
 
 /-- **The invariants of the pullback representation.** A class `f ∈ Lᵖ` is fixed by every `C_m`
 exactly when `f (m • x) = f x` for almost every `x`, for every `m`. -/

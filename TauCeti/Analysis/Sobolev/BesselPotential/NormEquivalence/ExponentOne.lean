@@ -383,8 +383,8 @@ private theorem ae_hasDerivAt_rampTrapezoid {ε : ℝ} (hε : 0 < ε) :
 
 /-- The derivative of `rampTrapezoid ε` as an element of `L²(ℝ)`. -/
 private abbrev rampTrapezoidDeriv₂ (ε : ℝ) : Lp ℝ 2 (volume : Measure ℝ) :=
-  indicatorConstLp 2 (s := Icc (-ε) 0) measurableSet_Icc measure_Icc_lt_top.ne ε⁻¹ -
-    indicatorConstLp 2 (s := Icc (1 : ℝ) 2) measurableSet_Icc measure_Icc_lt_top.ne 1
+  indicatorConstLp 2 (s := Icc (-ε) 0) nullMeasurableSet_Icc measure_Icc_lt_top.ne ε⁻¹ -
+    indicatorConstLp 2 (s := Icc (1 : ℝ) 2) nullMeasurableSet_Icc measure_Icc_lt_top.ne 1
 
 private theorem rampTrapezoidDeriv₂_ae_eq (ε : ℝ) :
     ⇑(rampTrapezoidDeriv₂ ε) =ᵐ[volume] rampTrapezoidDeriv ε :=
@@ -394,11 +394,11 @@ private theorem rampTrapezoidDeriv₂_ae_eq (ε : ℝ) :
 
 /-- `ε⁻¹` times the indicator of `[-ε, 0]` as an element of `L²(ℝ, ℂ)`. -/
 private abbrev rampIndicator (ε : ℝ) : Lp ℂ 2 (volume : Measure ℝ) :=
-  indicatorConstLp 2 (s := Icc (-ε) 0) measurableSet_Icc measure_Icc_lt_top.ne (ε : ℂ)⁻¹
+  indicatorConstLp 2 (s := Icc (-ε) 0) nullMeasurableSet_Icc measure_Icc_lt_top.ne (ε : ℂ)⁻¹
 
 /-- The indicator of `[1, 2]` as an element of `L²(ℝ, ℂ)`. -/
 private abbrev indicatorIcc₁₂ : Lp ℂ 2 (volume : Measure ℝ) :=
-  indicatorConstLp 2 (s := Icc (1 : ℝ) 2) measurableSet_Icc measure_Icc_lt_top.ne 1
+  indicatorConstLp 2 (s := Icc (1 : ℝ) 2) nullMeasurableSet_Icc measure_Icc_lt_top.ne 1
 
 /-- The complexification of `rampTrapezoidDeriv₂ ε` is the difference of complex indicators. -/
 private theorem ofRealCLM_compLp_rampTrapezoidDeriv₂ (ε : ℝ) :

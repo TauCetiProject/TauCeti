@@ -82,7 +82,8 @@ theorem separableSpace_of_separableSpace_Lp [Fact (1 ≤ p)] [SeparableSpace (Lp
     rw [← isSeparable_univ_iff, ← preimage_univ (f := f)]
     exact (Dilation.isUniformInducing f).isInducing.isSeparable_preimage (.of_separableSpace univ)
   · obtain ⟨-, s, hs, hμs0, hμs⟩ := (nontrivial_Lp_iff (E := ℝ) (μ := μ) hp).1 inferInstance
-    rw [← isSeparable_univ_iff, ← preimage_univ (f := indicatorConstLp (μ := μ) p hs hμs)]
+    rw [← isSeparable_univ_iff,
+      ← preimage_univ (f := indicatorConstLp (μ := μ) p hs.nullMeasurableSet hμs)]
     exact (isUniformEmbedding_indicatorConstLp hs hμs0
       hμs).isUniformInducing.isInducing.isSeparable_preimage (.of_separableSpace univ)
 
@@ -94,7 +95,7 @@ theorem isSeparable_of_separableSpace_Lp [Fact (1 ≤ p)] [Nontrivial E]
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   obtain ⟨x, hx⟩ := exists_ne (0 : E)
   let F : {s : MeasuredSets μ // μ s ≠ ∞} → Lp E p μ :=
-    fun s ↦ indicatorConstLp p s.val.property s.property x
+    fun s ↦ indicatorConstLp p s.val.property.nullMeasurableSet s.property x
   obtain ⟨D, hDF, hDc, hFD⟩ :=
     (IsSeparable.of_separableSpace (range F)).exists_countable_dense_subset
   obtain ⟨U, -, hUi, hUD⟩ :=
@@ -106,7 +107,7 @@ theorem isSeparable_of_separableSpace_Lp [Fact (1 ≤ p)] [Nontrivial E]
   obtain ⟨d, hdD, hd⟩ := Metric.mem_closure_iff.1 (hFD ⟨s, rfl⟩) δ hδ
   rw [← hUD] at hdD
   obtain ⟨t, htU, rfl⟩ := hdD
-  exact ⟨t, htU, hδε _ _ _ _ hd⟩
+  exact ⟨t, htU, hδε s.val.property _ t.val.property _ hd⟩
 
 /-- **Separability of Bochner spaces.** For `1 ≤ p < ∞`, a nonzero Bochner space `Lᵖ(μ; E)` is
 separable exactly when `E` is separable and the measure `μ` is separable. -/

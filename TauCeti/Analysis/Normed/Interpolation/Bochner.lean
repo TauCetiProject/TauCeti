@@ -142,12 +142,15 @@ instance [CompleteSpace X] [Fact (1 ≤ p)] : CompleteSpace (bochnerUpperEndpoin
 /-- An indicator class of a set of finite measure lies in the upper endpoint of the Bochner
 couple. -/
 theorem indicatorConstLp_mem_bochnerUpperEndpoint {s : Set α} (hs : MeasurableSet s)
-    (hμs : μ s ≠ ∞) (x : X) : indicatorConstLp p hs hμs x ∈ bochnerUpperEndpoint 𝕜 X p μ := by
+    (hμs : μ s ≠ ∞) (x : X) :
+    indicatorConstLp p hs.nullMeasurableSet hμs x ∈ bochnerUpperEndpoint 𝕜 X p μ := by
   rintro rfl
   have : Fact (μ s < ∞) := ⟨hμs.lt_top⟩
-  have h := (mem_linftySigma_iff_exists_sigmaFinite (𝕜 := 𝕜) (f := indicatorConstLp ∞ hs hμs x)).2
+  have h := (mem_linftySigma_iff_exists_sigmaFinite (𝕜 := 𝕜)
+    (f := indicatorConstLp ∞ hs.nullMeasurableSet hμs x)).2
     ⟨s, hs, inferInstance, by
-      filter_upwards [indicatorConstLp_coeFn (p := ∞) (hs := hs) (hμs := hμs) (c := x)] with a ha
+      filter_upwards [indicatorConstLp_coeFn (p := ∞) (hs := hs.nullMeasurableSet) (hμs := hμs)
+        (c := x)] with a ha
       intro has
       rw [ha, Set.indicator_of_notMem has]⟩
   exact (mem_linftySigma_iff (𝕜 := 𝕜)).1 h
@@ -164,7 +167,8 @@ def bochnerUpperIndicatorL [Fact (1 ≤ p)] {s : Set α} (hs : MeasurableSet s) 
 @[simp]
 theorem coe_bochnerUpperIndicatorL_apply [Fact (1 ≤ p)] {s : Set α} (hs : MeasurableSet s)
     (hμs : μ s ≠ ∞) (x : X) :
-    (bochnerUpperIndicatorL 𝕜 p hs hμs x : Lp X p μ) = indicatorConstLp p hs hμs x := by
+    (bochnerUpperIndicatorL 𝕜 p hs hμs x : Lp X p μ) =
+      indicatorConstLp p hs.nullMeasurableSet hμs x := by
   simp [bochnerUpperIndicatorL]
 
 end UpperEndpoint
@@ -236,8 +240,10 @@ theorem bochnerCouple_fstToSum_indicatorConstLpL_interFst {A : Set α} (hA : Mea
   refine sumSpace_ext _ ?_
   rw [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, bochnerCouple_embed₀_eq_embed₁_iff,
     indicatorConstLpL_apply, coe_bochnerUpperIndicatorL_apply]
-  filter_upwards [indicatorConstLp_coeFn (p := p₀) (hs := hA) (hμs := hμA) (c := C.interFst x),
-    indicatorConstLp_coeFn (p := p₁) (hs := hA) (hμs := hμA) (c := C.interSnd x)] with a h₀ h₁
+  filter_upwards [indicatorConstLp_coeFn (p := p₀) (hs := hA.nullMeasurableSet) (hμs := hμA)
+      (c := C.interFst x),
+    indicatorConstLp_coeFn (p := p₁) (hs := hA.nullMeasurableSet) (hμs := hμA)
+      (c := C.interSnd x)] with a h₀ h₁
   simp only [h₀, h₁]
   by_cases ha : a ∈ A
   · simp only [ha, Set.indicator_of_mem]
@@ -268,7 +274,7 @@ theorem bochnerIndicator_eq_sumLift {A : Set α} (hA : MeasurableSet A) (hμA : 
 @[simp]
 theorem bochnerIndicator_fstToSum {A : Set α} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (x : X₀) :
     C.bochnerIndicator p₀ p₁ hA hμA (C.fstToSum x) =
-      (C.bochnerCouple p₀ p₁ μ).fstToSum (indicatorConstLp p₀ hA hμA x) := by
+      (C.bochnerCouple p₀ p₁ μ).fstToSum (indicatorConstLp p₀ hA.nullMeasurableSet hμA x) := by
   simp [bochnerIndicator]
 
 @[simp]
@@ -283,15 +289,16 @@ in any `Lq`. -/
 theorem sumSpaceEmbed_bochnerIndicator (q : ℝ≥0∞) [Fact (1 ≤ q)] {A : Set α}
     (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (u : C.SumSpace) :
     (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed (C.bochnerIndicator p₀ p₁ hA hμA u) =
-      L1AddLinfty.ofLp (indicatorConstLp q hA hμA u) := by
+      L1AddLinfty.ofLp (indicatorConstLp q hA.nullMeasurableSet hμA u) := by
   obtain ⟨x₀, x₁, rfl⟩ := C.exists_fstToSum_add_sndToSum_eq u
   have h (r : ℝ≥0∞) [Fact (1 ≤ r)] (y : C.SumSpace) :
-      (L1AddLinfty.ofLp (indicatorConstLp r hA hμA y) : L1AddLinfty 𝕜 C.SumSpace μ) =
-        L1AddLinfty.ofLp (indicatorConstLp q hA hμA y) :=
+      (L1AddLinfty.ofLp (indicatorConstLp r hA.nullMeasurableSet hμA y) :
+          L1AddLinfty 𝕜 C.SumSpace μ) =
+        L1AddLinfty.ofLp (indicatorConstLp q hA.nullMeasurableSet hμA y) :=
     L1AddLinfty.ofLp_eq_ofLp_iff.2 (indicatorConstLp_coeFn.trans indicatorConstLp_coeFn.symm)
   simp only [map_add, bochnerIndicator_fstToSum, bochnerIndicator_sndToSum, sumSpaceEmbed_fstToSum,
     sumSpaceEmbed_sndToSum, bochnerCouple_embed₀_apply, bochnerCouple_embed₁_apply,
-    coe_bochnerUpperIndicatorL_apply, ContinuousLinearMap.compLp_indicatorConstLp, h]
+    coe_bochnerUpperIndicatorL_apply, ContinuousLinearMap.compLp_indicatorConstLp _ hA, h]
   rw [← map_add, indicatorConstLp_add]
 
 variable (p₀ p₁) in
@@ -315,7 +322,7 @@ theorem bochnerInterIndicator_eq_interMap {A : Set α} (hA : MeasurableSet A) (h
 theorem coe_bochnerInterIndicator_fst {A : Set α} (hA : MeasurableSet A) (hμA : μ A ≠ ∞)
     (x : C.inter) :
     (C.bochnerInterIndicator p₀ p₁ hA hμA x : Lp X₀ p₀ μ × bochnerUpperEndpoint 𝕜 X₁ p₁ μ).1 =
-      indicatorConstLp p₀ hA hμA (x : X₀ × X₁).1 := by
+      indicatorConstLp p₀ hA.nullMeasurableSet hμA (x : X₀ × X₁).1 := by
   simp [bochnerInterIndicator, indicatorConstLpL_apply]
 
 @[simp]
@@ -582,14 +589,15 @@ theorem bochnerSetIntegral_eq_measureReal_smul (hA : ∀ i, MeasurableSet (A i))
     (hd : Pairwise (Function.onFun Disjoint A)) (x : ι → C.SumSpace)
     {u : (C.bochnerCouple p₀ p₁ μ).SumSpace}
     (hu : (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed u =
-      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i) (hμA i) (x i))) (i : ι) :
+      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i).nullMeasurableSet (hμA i) (x i))) (i : ι) :
     C.bochnerSetIntegral p₀ p₁ (hμA i) u = μ.real (A i) • x i := by
   classical
   rw [C.bochnerSetIntegral_eq_setIntegral (hμA i) hu, ← Set.setIntegralLp_apply (𝕜 := 𝕜) _
     (hμA i).lt_top, map_sum, Finset.sum_eq_single i]
-  · rw [Set.setIntegralLp_apply, setIntegral_indicatorConstLp (hA i), Set.inter_self]
+  · rw [Set.setIntegralLp_apply, setIntegral_indicatorConstLp (hA i).nullMeasurableSet,
+      Set.inter_self]
   · intro j _ hj
-    rw [Set.setIntegralLp_apply, setIntegral_indicatorConstLp (hA i),
+    rw [Set.setIntegralLp_apply, setIntegral_indicatorConstLp (hA j).nullMeasurableSet,
       Disjoint.inter_eq (hd hj), measureReal_empty, zero_smul]
   · simp
 

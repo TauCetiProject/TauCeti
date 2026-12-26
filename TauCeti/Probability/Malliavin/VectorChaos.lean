@@ -116,7 +116,7 @@ theorem IsIsonormal.closure_iSup_vectorChaos [NormedAddCommGroup H] [InnerProduc
     F (mem_lpMeas_iff_aestronglyMeasurable.1 hF)
   intro x s hs hPs
   rw [Lp.simpleFunc.coe_indicatorConst, indicatorConstLp_eq_toSpanSingleton_compLp, ← compLpL_apply]
-  have hi : indicatorConstLp 2 (hm s hs) hPs.ne (1 : ℝ) ∈ gaussianL2 W P :=
+  have hi : indicatorConstLp 2 (hm s hs).nullMeasurableSet hPs.ne (1 : ℝ) ∈ gaussianL2 W P :=
     mem_gaussianL2_iff.2 (mem_lpMeas_iff_aestronglyMeasurable.1
       (mem_lpMeas_indicatorConstLp (𝕜 := ℝ) hm hs hPs.ne))
   exact ((hW.hasSum_chaosProj hi).mapL ((toSpanSingleton ℝ x).compLpL 2 P)).mem

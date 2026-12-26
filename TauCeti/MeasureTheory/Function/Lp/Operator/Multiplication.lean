@@ -268,10 +268,11 @@ theorem continuous_strongOperatorMultiplication_apply {Z : Type*} [TopologicalSp
   filter_upwards [hsmall] with z hz
   rw [_root_.dist_eq_norm]
   calc
-    ‖M z u - M z₀ u‖ ≤ ‖indicatorConstLp p hKm hKμ δ‖ := by
+    ‖M z u - M z₀ u‖ ≤ ‖indicatorConstLp p hKm.nullMeasurableSet hKμ δ‖ := by
       refine Lp.norm_le_norm_of_ae_le ?_
       filter_upwards [Lp.coeFn_sub (M z u) (M z₀ u), hM z u, hM z₀ u, hu,
-        indicatorConstLp_coeFn (p := p) (hs := hKm) (hμs := hKμ) (c := δ)] with x hs hz' hz₀' hx hi
+        indicatorConstLp_coeFn (p := p) (hs := hKm.nullMeasurableSet) (hμs := hKμ) (c := δ)]
+        with x hs hz' hz₀' hx hi
       rw [hs, Pi.sub_apply, hz', hz₀', hx, hi]
       by_cases hxK : x ∈ K
       · simpa [Set.indicator_of_mem hxK, Real.norm_of_nonneg hδ.le] using (hz x hxK).le

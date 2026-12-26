@@ -81,7 +81,7 @@ private theorem succMap_pow_apply_eq_zero {j n : ℕ} {x : ∀ n, V n} (hx : x (
   induction j generalizing n x with
   | zero => simpa using hx
   | succ j ih =>
-    rw [pow_succ, AddMonoid.End.coe_mul, Function.comp_apply]
+    rw [pow_succ, FunLike.coe_mul_eq_comp, Function.comp_apply]
     refine ih ?_
     rw [succMap_apply]
     -- `n + j + 1` and `n + (j + 1)` are the same index
@@ -96,7 +96,7 @@ private theorem succMap_pow_apply_eq_single (j n : ℕ) (x : ∀ n, V n) :
 
 private theorem continuous_succMap_pow (hcont : ∀ n, Continuous (t n)) (j : ℕ) :
     Continuous (succMap t ^ j) := by
-  rw [AddMonoid.End.coe_pow]
+  rw [FunLike.coe_pow_eq_iterate]
   exact (continuous_pi fun n ↦ (hcont n).comp (continuous_apply (n + 1))).iterate j
 
 /-- For every `k`, the elements `v` of `Vₖ` for which `(Sᵏ⁻ⁿ v)ₙ` has norm less than `2⁻⁽ᵏ⁻ⁿ⁾` for
@@ -147,7 +147,7 @@ private theorem exists_shift_eq [∀ n, CompleteSpace (V n)] (hcont : ∀ n, Con
   -- `∑ⱼ (Sʲ e)ₙ - tₙ(∑ⱼ (Sʲ e)ₙ₊₁) = ∑ⱼ (Sʲ e)ₙ - ∑ⱼ (Sʲ⁺¹ e)ₙ = e n`.
   have hmap : t n (∑' j, (succMap t ^ j) e (n + 1)) = ∑' j, (succMap t ^ (j + 1)) e n := by
     rw [(hsum (n + 1)).map_tsum (t n) (hcont n)]
-    simp only [pow_succ', AddMonoid.End.coe_mul, Function.comp_apply, succMap_apply]
+    simp only [pow_succ', FunLike.coe_mul_eq_comp, Function.comp_apply, succMap_apply]
   rw [shift_mk_apply, succMap_apply, hmap, (hsum n).tsum_eq_zero_add]
   simp
 

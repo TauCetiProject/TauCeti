@@ -98,7 +98,7 @@ under the spectral isometry. The squared norm of the limit is the spectral mass 
 (`TauCeti.IsInnerStationary.norm_spectralIsometry_indicatorConstLp_sq`). -/
 theorem tendsto_average_exp_smul (hX : IsInnerStationary ℂ X) (hc : ContinuousAt X 0) (ν : ℝ) :
     Tendsto (fun T : ℝ ↦ T⁻¹ • ∫ t in (0 : ℝ)..T, cexp (-(2 * π * ν * t * I)) • X t) atTop
-      (𝓝 (hX.spectralIsometry hc (indicatorConstLp 2 (measurableSet_singleton ν)
+      (𝓝 (hX.spectralIsometry hc (indicatorConstLp 2 (measurableSet_singleton ν).nullMeasurableSet
         (measure_ne_top _ _) 1))) := by
   -- In the spectral representation the average has the phase `2π(η - ν)t`, zero only at `η = ν`.
   have h := (tendsto_integral_norm_sq_average_cexp_sub_indicator (spectralMeasure X)
@@ -122,7 +122,7 @@ product with `X t` is `exp (2πiνt) μ({ν})`. Hence, when `ν` is an atom, the
 of `X t` onto the line of `Z` is `exp (2πiνt) • Z`. -/
 theorem inner_spectralIsometry_indicatorConstLp_singleton (hX : IsInnerStationary ℂ X)
     (hc : ContinuousAt X 0) (ν t : ℝ) :
-    ⟪hX.spectralIsometry hc (indicatorConstLp 2 (measurableSet_singleton ν)
+    ⟪hX.spectralIsometry hc (indicatorConstLp 2 (measurableSet_singleton ν).nullMeasurableSet
       (measure_ne_top _ _) 1), X t⟫_ℂ =
         cexp (2 * π * ν * t * I) * (spectralMeasure X).real {ν} := by
   rw [← hX.spectralIsometry_expLp hc t, LinearIsometry.inner_map_map,

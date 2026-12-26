@@ -51,7 +51,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {B : ℝ≥0 → Ω 
 
 /-- The indicator class of the initial interval `(0, u]` on the horizon `a`. -/
 private def initialIndicator (a u : ℝ≥0) : Lp ℝ 2 (timeMeasure a) :=
-  indicatorConstLp 2 (measurableSet_Iic (a := u)) (measure_ne_top _ _) 1
+  indicatorConstLp 2 (measurableSet_Iic (a := u)).nullMeasurableSet (measure_ne_top _ _) 1
 
 private theorem coeFn_initialIndicator (a u : ℝ≥0) :
     ⇑(initialIndicator a u) =ᵐ[timeMeasure a] (Iic u).indicator 1 :=

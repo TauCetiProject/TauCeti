@@ -160,7 +160,7 @@ theorem hodgeLaplacian_apply (u : (hodgeLaplacian d₀ d₁).domain) :
     hodgeLaplacian d₀ d₁ u =
       d₀†.adjointComp ⟨u, hodgeLaplacian_domain_le_adjointComp_adjoint_domain u.property⟩ +
         d₁.adjointComp ⟨u, hodgeLaplacian_domain_le_adjointComp_domain u.property⟩ :=
-  add_apply _ _ u
+  LinearPMap.add_apply _ _ u
 
 /-- `(x, z)` lies on the graph of the Laplacian exactly when `z = b + w` for `a = d₀† x`,
 `b = d₀†† a`, `v = d₁ x` and `w = d₁† v`. -/

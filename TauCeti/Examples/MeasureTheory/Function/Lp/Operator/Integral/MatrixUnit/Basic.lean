@@ -37,7 +37,7 @@ exponent `p`: for `p = 2` the kernel of the matrix unit `E_{ij}`, for `p = ∞` 
 symbol. -/
 def matrixUnitKernel (i j : Fin 2) :
     Lp 𝕜 p ((Measure.count : Measure (Fin 2)).prod (Measure.count : Measure (Fin 2))) :=
-  indicatorConstLp p (measurableSet_singleton (i, j)) (by simp) 1
+  indicatorConstLp p (nullMeasurableSet_singleton (i, j)) (by simp) 1
 
 /-- The matrix unit kernel `1_{(i, j)}` is `1` at `(i, j)` and `0` elsewhere. -/
 @[simp]
@@ -58,7 +58,7 @@ theorem smul_matrixUnitKernel_apply (c : 𝕜) (i j : Fin 2) (z : Fin 2 × Fin 2
 @[simp]
 theorem star_matrixUnitKernel (i j : Fin 2) :
     star (matrixUnitKernel 𝕜 i j : Lp 𝕜 p _) = matrixUnitKernel 𝕜 i j := by
-  rw [matrixUnitKernel, star_indicatorConstLp, star_one]
+  rw [matrixUnitKernel, star_indicatorConstLp (measurableSet_singleton _), star_one]
 
 /-- **Check: the matrix unit.** On `Fin 2` with counting measure, the kernel `1_{(0, 1)}` has the
 matrix coefficients `⟪δ_i, T δ_j⟫ = 1` for `(i, j) = (0, 1)` and `0` otherwise: it gives the

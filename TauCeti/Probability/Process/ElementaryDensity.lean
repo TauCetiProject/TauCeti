@@ -84,7 +84,8 @@ theorem topologicalClosure_span_indicatorConstLp_elementarySets_eq_top
     (hfin : ∀ u ∈ ℱ.elementarySets, μ u ≠ ∞) :
     letI : MeasurableSpace (ι × Ω) := ℱ.predictable
     (Submodule.span ℝ {g : Lp ℝ 2 μ | ∃ (u : Set (ι × Ω)) (hu : u ∈ ℱ.elementarySets),
-      g = indicatorConstLp 2 (ℱ.measurableSet_predictable_of_mem_elementarySets hu)
+      g = indicatorConstLp 2
+        (ℱ.measurableSet_predictable_of_mem_elementarySets hu).nullMeasurableSet
         (hfin u hu) 1}).topologicalClosure = ⊤ := by
   let : MeasurableSpace (ι × Ω) := ℱ.predictable
   exact TauCeti.topologicalClosure_span_indicatorConstLp_eq_top_of_isPiSystem
@@ -100,7 +101,7 @@ theorem topologicalClosure_span_indicatorConstLp_Ioc_prod_eq_top
     letI : MeasurableSpace (ι × Ω) := ℱ.predictable
     (Submodule.span ℝ {g : Lp ℝ 2 μ | ∃ (s t : ι) (A : Set Ω)
       (hA : MeasurableSet[ℱ s] A),
-      g = indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA)
+      g = indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet
         (hfin s t A hA) 1}).topologicalClosure = ⊤ := by
   let : MeasurableSpace (ι × Ω) := ℱ.predictable
   have helem : ∀ u ∈ ℱ.elementarySets, μ u ≠ ∞ := by
@@ -116,7 +117,7 @@ theorem topologicalClosure_span_indicatorConstLp_Ioc_prod_eq_top
   rintro g ⟨u, hu, rfl⟩
   rcases (ℱ.mem_elementarySets_iff.mp hu) with ⟨A, hA, rfl⟩ | ⟨s, t, A, hA, rfl⟩
   · have hz : indicatorConstLp (μ := μ) 2
-        (measurableSet_predictable_singleton_bot_prod hA)
+        (measurableSet_predictable_singleton_bot_prod hA).nullMeasurableSet
         (helem _ (ℱ.singleton_bot_prod_mem_elementarySets hA)) (1 : ℝ) = 0 := by
       apply norm_eq_zero.mp
       simp [norm_indicatorConstLp, ℱ.measure_singleton_bot_prod_eq_zero μ hzero A,
@@ -142,8 +143,10 @@ theorem ext_indicatorConstLp_Ioc_prod
     (hzero : μ ({⊥} ×ˢ (univ : Set Ω)) = 0)
     {J K : Lp ℝ 2 μ →L[ℝ] E}
     (h : ∀ ⦃s t : ι⦄ (hst : s < t) ⦃A : Set Ω⦄ (hA : MeasurableSet[ℱ s] A),
-      J (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA) (hfin hst hA) 1) =
-      K (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA) (hfin hst hA) 1)) :
+      J (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet
+        (hfin hst hA) 1) =
+      K (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet
+        (hfin hst hA) 1)) :
     J = K := by
   let : MeasurableSpace (ι × Ω) := ℱ.predictable
   have hfin' : ∀ s t A, MeasurableSet[ℱ s] A → μ (Ioc s t ×ˢ A) ≠ ∞ := by
@@ -167,17 +170,19 @@ theorem ext_indicatorConstLp_Ioc_prod_of_measure_Ioi_prod_eq_zero
     (horizon : μ (Ioi T ×ˢ (univ : Set Ω)) = 0)
     {J K : Lp ℝ 2 μ →L[ℝ] E}
     (h : ∀ ⦃s t : ι⦄, s < t → t ≤ T → ∀ ⦃A : Set Ω⦄ (hA : MeasurableSet[ℱ s] A),
-      J (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA) (measure_ne_top _ _) 1) =
-      K (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA) (measure_ne_top _ _) 1)) :
+      J (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet
+        (measure_ne_top _ _) 1) =
+      K (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet
+        (measure_ne_top _ _) 1)) :
     J = K := by
   apply ext_indicatorConstLp_Ioc_prod μ (fun _ _ _ _ _ ↦ measure_ne_top _ _) hzero
   intro s t _ A hA
   have hb : ∀ᵐ p ∂μ, p.1 ≤ T := by
     filter_upwards [measure_eq_zero_iff_ae_notMem.mp horizon] with p hp
     simpa only [mem_prod, mem_Ioi, mem_univ, and_true, not_lt] using hp
-  have heq : indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA)
+  have heq : indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet
       (measure_ne_top μ _) (1 : ℝ) =
-      indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s (min t T) hA)
+      indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s (min t T) hA).nullMeasurableSet
         (measure_ne_top _ _) 1 := by
     apply (indicatorConstLp_inj _ _ _ _ one_ne_zero).mpr
     filter_upwards [hb] with p hp
@@ -195,8 +200,10 @@ theorem ext_indicatorConstLp_Ioc_prod_predictableMeasure
     {ℱ : Filtration ℝ≥0 m} {P : Measure Ω} [IsFiniteMeasure P] (T : ℝ≥0)
     {J K : Lp ℝ 2 (ℱ.predictableMeasure P T) →L[ℝ] E}
     (h : ∀ ⦃s t : ℝ≥0⦄, s < t → t ≤ T → ∀ ⦃A : Set Ω⦄ (hA : MeasurableSet[ℱ s] A),
-      J (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA) (measure_ne_top _ _) 1) =
-      K (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA) (measure_ne_top _ _) 1)) :
+      J (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet
+        (measure_ne_top _ _) 1) =
+      K (indicatorConstLp 2 (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet
+        (measure_ne_top _ _) 1)) :
     J = K := by
   apply ext_indicatorConstLp_Ioc_prod_of_measure_Ioi_prod_eq_zero
     (ℱ.predictableMeasure P T) T

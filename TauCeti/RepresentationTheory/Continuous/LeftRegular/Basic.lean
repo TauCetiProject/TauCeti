@@ -118,12 +118,12 @@ theorem continuous_leftRegular_apply [TopologicalSpace G] [IsTopologicalGroup G]
 `g * h`. -/
 @[simp]
 theorem leftRegular_indicatorConstLp_singleton (g h : G)
-    (hs : MeasurableSet ({h} : Set G)) (hμ : μ {h} ≠ ∞) (c : E) :
+    (hs : NullMeasurableSet ({h} : Set G) μ) (hμ : μ {h} ≠ ∞) (c : E) :
     μ.leftRegular 𝕜 E p g (indicatorConstLp p hs hμ c) =
       indicatorConstLp (s := ({g * h} : Set G)) p
-        (by simpa using hs.preimage (measurable_const_mul g⁻¹))
+        (by simpa using hs.preimage (measurePreserving_mul_left μ g⁻¹).quasiMeasurePreserving)
         (by simpa using
-          ((measurePreserving_mul_left μ g⁻¹).measure_preimage hs.nullMeasurableSet).trans_ne hμ)
+          ((measurePreserving_mul_left μ g⁻¹).measure_preimage hs).trans_ne hμ)
         c := by
   rw [leftRegular_apply, Lp.indicatorConstLp_compMeasurePreserving]
   congr! 1

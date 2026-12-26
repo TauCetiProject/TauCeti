@@ -160,7 +160,7 @@ private theorem apply_eq_setIntegral_of_integralL1CLM_eq {m : VectorMeasure S X}
     (ht : MeasurableSet t) (hμt : μ t ≠ ∞) :
     m t = ∫ x in t, g x ∂μ := by
   rw [← integral_indicatorConstLp_one_smul (𝕜 := 𝕜) (p := 1) ht hμt, ← hg,
-    VectorMeasure.integralL1CLM_indicatorConstLp, one_smul]
+    VectorMeasure.integralL1CLM_indicatorConstLp (hs := ht), one_smul]
 
 /-- A vector measure `m` of finite variation with `|m| ≪ μ` has a density with respect to a
 σ-finite measure `μ` if every bounded operator on scalar `L¹(μ)` is represented by an essentially

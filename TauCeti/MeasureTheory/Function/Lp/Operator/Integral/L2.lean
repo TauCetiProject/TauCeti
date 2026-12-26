@@ -319,10 +319,10 @@ finite measure, `⟪1_s, T_K 1_t⟫ = ∫_{s × t} K`. -/
 theorem inner_indicatorConstLp_integralOperatorL2 [SFinite μ] (K : Lp 𝕜 2 (μ.prod ν))
     {s : Set α} {t : Set β} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (ht : MeasurableSet t)
     (hνt : ν t ≠ ∞) :
-    ⟪indicatorConstLp 2 hs hμs (1 : 𝕜),
-        integralOperatorL2 μ ν K (indicatorConstLp 2 ht hνt (1 : 𝕜))⟫_𝕜 =
+    ⟪indicatorConstLp 2 hs.nullMeasurableSet hμs (1 : 𝕜),
+        integralOperatorL2 μ ν K (indicatorConstLp 2 ht.nullMeasurableSet hνt (1 : 𝕜))⟫_𝕜 =
       ∫ z in s ×ˢ t, K z ∂μ.prod ν := by
-  rw [inner_integralOperatorL2, star_indicatorConstLp, star_one, prodMul_indicatorConstLp,
+  rw [inner_integralOperatorL2, star_indicatorConstLp ht, star_one, prodMul_indicatorConstLp,
     mul_one, L2.inner_indicatorConstLp_one]
 
 /-- **Matrix coefficients for counting measures.** For a kernel `K` in `L²` of the product of
@@ -336,7 +336,8 @@ theorem inner_countHilbertBasis_integralOperatorL2 {ι κ : Type*} [MeasurableSp
         integralOperatorL2 Measure.count Measure.count K (L2.countHilbertBasis 𝕜 κ j)⟫_𝕜 =
       K (i, j) := by
   rw [L2.countHilbertBasis_apply, L2.countHilbertBasis_apply,
-    inner_indicatorConstLp_integralOperatorL2, Set.singleton_prod_singleton, integral_singleton,
+    inner_indicatorConstLp_integralOperatorL2 K (measurableSet_singleton i) _
+      (measurableSet_singleton j), Set.singleton_prod_singleton, integral_singleton,
     Measure.count_prod_count_real_singleton, one_smul]
 
 /-- **Rank-one kernels.** The kernel `(x, y) ↦ w x * conj (u y)` gives the rank-one operator

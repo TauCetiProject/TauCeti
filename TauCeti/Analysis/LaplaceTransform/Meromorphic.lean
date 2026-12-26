@@ -285,7 +285,7 @@ theorem hasLaplace_toMeromorphicNFOn_of_ae_abs_le_exp
     (hg.mono fun u hu ↦ (neg_le_abs _).trans hu) hF.neg hL' with
     ⟨hn, -⟩ | ⟨b', -, -, hp', hc', -, hno', -⟩
   · exact ((hn b (by simpa using hb)).not_gt (meromorphicOrderAt_neg (f := F) ▸ hp)).elim
-  simp only [← meromorphicOrderAt_neg] at hp' hno'
+  simp only [meromorphicOrderAt_neg] at hp' hno'
   have hbb' : b = b' := le_antisymm
     (not_lt.mp fun h ↦ (hno' b (by simpa using h)).not_gt hp)
     (not_lt.mp fun h ↦ (hno b' (by simpa using h)).not_gt hp')

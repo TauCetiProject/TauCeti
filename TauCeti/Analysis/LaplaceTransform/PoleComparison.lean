@@ -42,7 +42,7 @@ theorem meromorphicOrderAt_nonneg_of_hasLaplace_sub_of_ae_le_exp
       meromorphicOrderAt (F - G) z = meromorphicOrderAt F z := by
     rw [sub_eq_add_neg]
     apply meromorphicOrderAt_add_eq_left_of_lt (hG z hz).neg
-    simpa only [← meromorphicOrderAt_neg] using hp.trans_le hGz
+    simpa only [meromorphicOrderAt_neg] using hp.trans_le hGz
   have hsign' (b : ℝ) (hb : b ∈ Ioc θ A) (hp : meromorphicOrderAt (F - G) (b : ℂ) < 0) :
       0 ≤ (meromorphicTrailingCoeffAt (F - G) (b : ℂ)).re := by
     have hb' : θ < (b : ℂ).re := by simpa using hb.1
@@ -50,7 +50,7 @@ theorem meromorphicOrderAt_nonneg_of_hasLaplace_sub_of_ae_le_exp
       contrapose! hp
       rw [sub_eq_add_neg]
       refine (le_min hp ?_).trans (meromorphicOrderAt_add (hF b hb') (hG b hb').neg)
-      simpa only [← meromorphicOrderAt_neg] using hGreal b hb
+      simpa only [meromorphicOrderAt_neg] using hGreal b hb
     rw [(hG b hb').meromorphicTrailingCoeffAt_sub_eq_left_of_lt
       (hFb.trans_le (hGreal b hb))]
     exact hsign b hb hFb

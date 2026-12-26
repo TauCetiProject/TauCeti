@@ -339,7 +339,7 @@ the spectral mass of `s`. In the classical notation it is the value `Z(s)` of th
 measure, and this is `‖Z(s)‖² = μ(s)`. -/
 theorem IsInnerStationary.norm_spectralIsometry_indicatorConstLp_sq (hX : IsInnerStationary ℂ X)
     (hc : ContinuousAt X 0) {s : Set ℝ} (hs : MeasurableSet s) :
-    ‖hX.spectralIsometry hc (indicatorConstLp 2 hs (measure_ne_top _ _) 1)‖ ^ 2 =
+    ‖hX.spectralIsometry hc (indicatorConstLp 2 hs.nullMeasurableSet (measure_ne_top _ _) 1)‖ ^ 2 =
       (spectralMeasure X).real s := by
   rw [LinearIsometry.norm_map, norm_indicatorConstLp two_ne_zero ENNReal.ofNat_ne_top,
     norm_one, one_mul, ENNReal.toReal_ofNat, ← Real.sqrt_eq_rpow, Real.sq_sqrt measureReal_nonneg]

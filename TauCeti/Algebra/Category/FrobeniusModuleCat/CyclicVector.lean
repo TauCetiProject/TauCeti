@@ -75,7 +75,7 @@ public theorem simple_iff_det_iterate_ne_zero (hM : ¬ Limits.IsZero M)
     let D : AddMonoid.End M.carrier := M.frobenius.toAddMonoidHom
     have hD : ⇑D = ⇑M.frobenius := LinearMap.toAddMonoidHom_coe M.frobenius
     have h := (isCyclicVector_iff_isUnit_det (D := D) (v := x) b).trans isUnit_iff_ne_zero
-    simp only [AddMonoid.End.coe_pow, hD] at h
+    simp only [FunLike.coe_pow_eq_iterate (F := AddMonoid.End _), hD] at h
     exact h
   exact ⟨fun _ x hx => (he x).mp (hr ▸ isCyclicVector_of_simple M x hx),
     fun h => simple_of_forall_isCyclicVector M hM (fun x hx => ⟨_, (he x).mpr (h x hx)⟩)⟩

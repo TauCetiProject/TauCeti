@@ -43,10 +43,10 @@ measurable sets `s`, `t` of finite measure, `⟪1_s, A 1_t⟫ = ∫_{s × t} k_A
 theorem SchattenClass.inner_indicatorConstLp_apply [SigmaFinite μ] [SigmaFinite ν]
     (A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) {s : Set α} {t : Set β}
     (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (ht : MeasurableSet t) (hνt : ν t ≠ ∞) :
-    ⟪indicatorConstLp 2 hs hμs (1 : 𝕜),
-        A.toContinuousLinearMap (indicatorConstLp 2 ht hνt (1 : 𝕜))⟫_𝕜 =
+    ⟪indicatorConstLp 2 hs.nullMeasurableSet hμs (1 : 𝕜),
+        A.toContinuousLinearMap (indicatorConstLp 2 ht.nullMeasurableSet hνt (1 : 𝕜))⟫_𝕜 =
       ∫ z in s ×ˢ t, kernel A z ∂μ.prod ν := by
-  rw [← integralOperatorL2_kernel, inner_indicatorConstLp_integralOperatorL2]
+  rw [← integralOperatorL2_kernel, inner_indicatorConstLp_integralOperatorL2 _ hs hμs ht hνt]
 
 /-- **The kernel of a Hilbert–Schmidt operator between counting measures is its matrix.**
 `k_A(i, j) = ⟪δ_i, A δ_j⟫`. -/

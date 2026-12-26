@@ -192,7 +192,7 @@ theorem range_castZMod_nsmul {d m : ℕ} (hf : Function.Surjective (f.castZMod (
     rw [nsmul_eq_mul] at hd
     push_cast at ht
     refine ⟨x, ?_⟩
-    rw [castZMod_apply, _root_.smul_apply, nsmul_eq_mul]
+    rw [castZMod_apply, smul_apply, nsmul_eq_mul]
     push_cast
     linear_combination (-(d : ZMod m)) * ht - (t : ZMod m) * hd
 

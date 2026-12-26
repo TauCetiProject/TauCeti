@@ -256,7 +256,7 @@ theorem commute_of_forall_commute_indicatorMultiplication (hp : p ≠ ∞)
     Commute S T := by
   refine (commute_iff_eq _ _).mpr
     (ContinuousLinearMap.ext_indicatorConstLp hp fun s hs hμs c ↦ ?_)
-  set u := indicatorConstLp p hs hμs c
+  set u := indicatorConstLp p hs.nullMeasurableSet hμs c
   set P : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 p μ := indicatorMultiplication 𝕜 p hs
   have hPu : P u = u := indicatorMultiplication_indicatorConstLp_self hs hμs c
   obtain ⟨a, -, ha⟩ := exists_norm_le_and_comp_indicatorMultiplication_eq hp hs

@@ -70,11 +70,11 @@ variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] 
 /-- The value of a bounded operator on `L¹(a, b)` on `𝟙_(s, t]`, for `s ≤ t`, is the increment of
 its primitive `t ↦ T 𝟙_(a, t]`. -/
 theorem apply_indicatorConstLp_Ioc_eq_sub {s t : ℝ} (hst : s ≤ t) :
-    T (indicatorConstLp 1 measurableSet_Ioc
+    T (indicatorConstLp 1 measurableSet_Ioc.nullMeasurableSet
         (measure_ne_top (volume.restrict (Ioc a b)) (Ioc s t)) (1 : 𝕜)) =
-      T (indicatorConstLp 1 measurableSet_Ioc
+      T (indicatorConstLp 1 measurableSet_Ioc.nullMeasurableSet
           (measure_ne_top (volume.restrict (Ioc a b)) (Ioc a t)) (1 : 𝕜)) -
-        T (indicatorConstLp 1 measurableSet_Ioc
+        T (indicatorConstLp 1 measurableSet_Ioc.nullMeasurableSet
           (measure_ne_top (volume.restrict (Ioc a b)) (Ioc a s)) (1 : 𝕜)) := by
   rw [← T.toVectorMeasure_apply measurableSet_Ioc, ← T.toVectorMeasure_apply measurableSet_Ioc,
     ← T.toVectorMeasure_apply measurableSet_Ioc]
@@ -95,7 +95,7 @@ theorem apply_indicatorConstLp_Ioc_eq_sub {s t : ℝ} (hst : s ≤ t) :
 /-- The primitive `t ↦ T 𝟙_(a, t]` of a bounded operator `T` on `L¹(a, b)` is Lipschitz on the
 whole line, with constant `‖T‖`. -/
 theorem lipschitzWith_apply_indicatorConstLp_Ioc :
-    LipschitzWith ‖T‖₊ fun t ↦ T (indicatorConstLp 1 measurableSet_Ioc
+    LipschitzWith ‖T‖₊ fun t ↦ T (indicatorConstLp 1 measurableSet_Ioc.nullMeasurableSet
       (measure_ne_top (volume.restrict (Ioc a b)) (Ioc a t)) (1 : 𝕜)) := by
   intro t s
   wlog hst : s ≤ t generalizing s t
@@ -147,10 +147,10 @@ def incrementCLM (hf : LipschitzOnWith K f (Icc a b)) (hab : a ≤ b) :
 @[simp]
 theorem incrementCLM_indicatorConstLp_Ioc (hf : LipschitzOnWith K f (Icc a b)) (hab : a ≤ b)
     {s t : ℝ} (hs : s ∈ Icc a b) (ht : t ∈ Icc s b) :
-    hf.incrementCLM 𝕜 hab (indicatorConstLp 1 measurableSet_Ioc
+    hf.incrementCLM 𝕜 hab (indicatorConstLp 1 measurableSet_Ioc.nullMeasurableSet
       (measure_ne_top (volume.restrict (Ioc a b)) (Ioc s t)) 1) = f t - f s := by
   have ht' : t ∈ Icc a b := ⟨hs.1.trans ht.1, ht.2⟩
-  rw [incrementCLM, VectorMeasure.integralL1CLM_indicatorConstLp, one_smul,
+  rw [incrementCLM, VectorMeasure.integralL1CLM_indicatorConstLp _ measurableSet_Ioc, one_smul,
     BoundedVariationOn.vectorMeasureIcc_Ioc _ hab (hf.continuousWithinAt_Icc_right hs)
       (hf.continuousWithinAt_Icc_right ht') hs ht' ht.1]
 
@@ -166,7 +166,7 @@ the indicator of `(s, t]` to `f t - f s` whenever `a ≤ s ≤ t ≤ b`. -/
 theorem eq_incrementCLM_iff (hf : LipschitzOnWith K f (Icc a b)) (hab : a ≤ b)
     {T : Lp 𝕜 1 (volume.restrict (Ioc a b)) →L[𝕜] X} :
     T = hf.incrementCLM 𝕜 hab ↔ ∀ s ∈ Icc a b, ∀ t ∈ Icc s b,
-      T (indicatorConstLp 1 measurableSet_Ioc
+      T (indicatorConstLp 1 measurableSet_Ioc.nullMeasurableSet
         (measure_ne_top (volume.restrict (Ioc a b)) (Ioc s t)) 1) = f t - f s := by
   refine ⟨fun h s hs t ht ↦ h ▸ hf.incrementCLM_indicatorConstLp_Ioc hab hs ht, fun h ↦ ?_⟩
   -- Both operators have the finite-horizon Stieltjes measure of `f` as their vector measure.

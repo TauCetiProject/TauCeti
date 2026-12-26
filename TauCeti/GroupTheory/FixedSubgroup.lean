@@ -85,7 +85,7 @@ Suzuki and Ree groups), the fixed group of the Steinberg endomorphism lies insid
 that Frobenius map. -/
 theorem fixedSubgroup_le_fixedSubgroup_pow (F : Monoid.End G) (n : ℕ) :
     fixedSubgroup (F : G →* G) ≤ fixedSubgroup ((F ^ n : Monoid.End G) : G →* G) := fun x hx =>
-  mem_fixedSubgroup.mpr <| (congrFun (Monoid.End.coe_pow _ F n) x).trans
+  mem_fixedSubgroup.mpr <| (congrFun (FunLike.coe_pow_eq_iterate F n) x).trans
     (Function.iterate_fixed (mem_fixedSubgroup.mp hx) n)
 
 /-- A point fixed by each of two endomorphisms is fixed by their composite.
@@ -136,7 +136,8 @@ def fixedSubgroupPowEnd : Monoid.End (fixedSubgroup (F ^ n)) :=
     induction k with
     | zero => simp
     | succ k ih =>
-      simp only [pow_succ', coe_mul, Function.comp_apply, coe_fixedSubgroupPowEnd_apply, ih]
+      simp only [pow_succ', FunLike.coe_mul_eq_comp, Function.comp_apply,
+        coe_fixedSubgroupPowEnd_apply, ih]
   ext a
   exact (h n a).trans a.property
 

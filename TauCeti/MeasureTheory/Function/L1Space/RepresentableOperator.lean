@@ -90,9 +90,9 @@ theorem representableOperatorMap_apply (g : Lp X ∞ μ) (φ : Lp 𝕜 1 μ) :
 /-- The operator represented by `g` sends the indicator `c 𝟙_A` to `c • ∫_A g`. -/
 @[simp]
 theorem representableOperatorMap_indicatorConstLp (g : Lp X ∞ μ) {A : Set S}
-    (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (c : 𝕜) :
+    (hA : NullMeasurableSet A μ) (hμA : μ A ≠ ∞) (c : 𝕜) :
     representableOperatorMap 𝕜 g (indicatorConstLp 1 hA hμA c) = c • ∫ s in A, g s ∂μ := by
-  rw [representableOperatorMap_apply, ← integral_smul, ← integral_indicator hA]
+  rw [representableOperatorMap_apply, ← integral_smul, ← integral_indicator₀ hA]
   refine integral_congr_ae ?_
   filter_upwards [indicatorConstLp_coeFn (p := 1) (hs := hA) (hμs := hμA) (c := c)] with s hs
   by_cases hsA : s ∈ A <;> simp [hs, hsA]
@@ -114,7 +114,7 @@ theorem norm_setIntegral_le_norm_representableOperatorMap_mul (g : Lp X ∞ μ) 
     (hA : MeasurableSet A) (hμA : μ A ≠ ∞) :
     ‖∫ s in A, g s ∂μ‖ ≤ ‖representableOperatorMap 𝕜 g‖ * μ.real A := by
   simpa [norm_indicatorConstLp one_ne_zero ENNReal.one_ne_top] using
-    (representableOperatorMap 𝕜 g).le_opNorm (indicatorConstLp 1 hA hμA (1 : 𝕜))
+    (representableOperatorMap 𝕜 g).le_opNorm (indicatorConstLp 1 hA.nullMeasurableSet hμA (1 : 𝕜))
 
 variable (𝕜) in
 /-- **Relative compactness of the indicator images of a representable operator.** If the density
@@ -123,7 +123,7 @@ indicators of measurable sets `A` of finite measure form a relatively compact se
 theorem isCompact_closure_representableOperatorMap_indicatorConstLp (g : Lp X ∞ μ)
     (hg : Integrable g μ) :
     IsCompact (closure {x | ∃ (A : Set S) (hA : MeasurableSet A) (hμA : μ A ≠ ∞),
-      representableOperatorMap 𝕜 g (indicatorConstLp 1 hA hμA (1 : 𝕜)) = x}) := by
+      representableOperatorMap 𝕜 g (indicatorConstLp 1 hA.nullMeasurableSet hμA (1 : 𝕜)) = x}) := by
   refine hg.isCompact_closure_range_setIntegral.of_isClosed_subset isClosed_closure
     (closure_mono ?_)
   rintro - ⟨A, hA, hμA, rfl⟩

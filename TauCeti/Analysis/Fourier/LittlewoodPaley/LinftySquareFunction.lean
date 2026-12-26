@@ -229,7 +229,7 @@ theorem
   · -- On the zero space the square function of `f ≠ 0` is `0`.
     rintro ⟨C, hC⟩
     set f : Lp F 2 (volume : Measure V) := indicatorConstLp 2
-      (Metric.isOpen_ball (x := (0 : V)) (ε := 1)).measurableSet measure_ball_lt_top.ne v
+      (Metric.isOpen_ball (x := (0 : V)) (ε := 1)).nullMeasurableSet measure_ball_lt_top.ne v
     have hf : f ≠ 0 := fun h ↦ (TauCeti.indicatorConstLp_eq_zero_iff.1 h).elim
       (Metric.measure_ball_pos volume (0 : V) one_pos).ne' hv
     have h := hC f

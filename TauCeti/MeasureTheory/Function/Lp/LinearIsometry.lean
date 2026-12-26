@@ -120,7 +120,7 @@ theorem compLpₗᵢ_comp [RingHomCompTriple σ τ ρ] (g : F →ₛₗᵢ[τ] G
 
 /-- Postcomposition with a linear isometry commutes with `indicatorConstLp`. -/
 @[simp]
-theorem compLpₗᵢ_indicatorConstLp (f : E →ₛₗᵢ[σ] F) {s : Set α} (hs : MeasurableSet s)
+theorem compLpₗᵢ_indicatorConstLp (f : E →ₛₗᵢ[σ] F) {s : Set α} (hs : NullMeasurableSet s μ)
     (hμs : μ s ≠ ∞) (c : E) :
     f.compLpₗᵢ p μ (indicatorConstLp p hs hμs c) = indicatorConstLp p hs hμs (f c) := by
   refine Lp.ext ?_
@@ -144,7 +144,7 @@ theorem continuous_compLpₗᵢ {X : Type*} [TopologicalSpace X] (hp : p ≠ ∞
   | indicatorConst c hs hμs =>
     simp_rw [Lp.simpleFunc.coe_indicatorConst, compLpₗᵢ_indicatorConstLp]
     have hlip : LipschitzWith (Real.toNNReal (μ.real _ ^ (1 / p.toReal)))
-        (fun d : F => indicatorConstLp p hs hμs.ne d) :=
+        (fun d : F => indicatorConstLp p hs.nullMeasurableSet hμs.ne d) :=
       LipschitzWith.of_dist_le_mul fun d₁ d₂ => by
         rw [dist_eq_norm, dist_eq_norm, indicatorConstLp_sub]
         exact norm_indicatorConstLp_le.trans
@@ -225,7 +225,7 @@ theorem compLpₗᵢ_trans [RingHomCompTriple σ τ ρ] [RingHomCompTriple τ' �
 
 /-- Postcomposition with a linear isometric equivalence commutes with `indicatorConstLp`. -/
 @[simp]
-theorem compLpₗᵢ_indicatorConstLp (e : E ≃ₛₗᵢ[σ] F) {s : Set α} (hs : MeasurableSet s)
+theorem compLpₗᵢ_indicatorConstLp (e : E ≃ₛₗᵢ[σ] F) {s : Set α} (hs : NullMeasurableSet s μ)
     (hμs : μ s ≠ ∞) (c : E) :
     e.compLpₗᵢ p μ (indicatorConstLp p hs hμs c) = indicatorConstLp p hs hμs (e c) :=
   e.toLinearIsometry.compLpₗᵢ_indicatorConstLp hs hμs c

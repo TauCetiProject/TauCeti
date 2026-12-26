@@ -62,9 +62,10 @@ theorem l2Integral_compMeasurePreserving_fst (hW : IsFilteredPreBrownianReal ℱ
     apply hW.toIsPreBrownianReal.eq_wienerIntegral T
     intro t ht
     have hstep : Lp.compMeasurePreservingₗᵢ ℝ Prod.fst hf
-        (indicatorConstLp 2 (measurableSet_Iic (a := t)) (measure_ne_top _ _) (1 : ℝ)) =
+        (indicatorConstLp 2 (measurableSet_Iic (a := t)).nullMeasurableSet (measure_ne_top _ _)
+          (1 : ℝ)) =
         indicatorConstLp 2
-          (measurableSet_predictable_Ioc_prod 0 t (𝓕 := ℱ) MeasurableSet.univ)
+          (measurableSet_predictable_Ioc_prod 0 t (𝓕 := ℱ) MeasurableSet.univ).nullMeasurableSet
           (measure_ne_top _ _) 1 := by
       rw [Lp.compMeasurePreservingₗᵢ_apply, Lp.indicatorConstLp_compMeasurePreserving,
         indicatorConstLp_inj _ _ _ _ one_ne_zero]

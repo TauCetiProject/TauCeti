@@ -74,13 +74,14 @@ theorem ergodicVAdd_of_forall_koopmanGroup_eq [VAddInvariantMeasure ℝ X μ] [I
     ErgodicVAdd ℝ X μ where
   aeconst_of_forall_preimage_vadd_ae_eq {s} hs hinv := by
     -- the indicator of `s` is a Koopman-fixed vector, hence almost everywhere constant
-    have hcoe := indicatorConstLp_coeFn (p := 2) (μ := μ) (c := (1 : ℂ)) (hs := hs)
-      (hμs := measure_ne_top μ s)
-    obtain ⟨c, hc⟩ := h (indicatorConstLp 2 hs (measure_ne_top μ s) 1) fun t => by
-      rw [koopmanGroup_indicatorConstLp]
+    have hcoe := indicatorConstLp_coeFn (p := 2) (μ := μ) (c := (1 : ℂ))
+      (hs := hs.nullMeasurableSet) (hμs := measure_ne_top μ s)
+    obtain ⟨c, hc⟩ := h (indicatorConstLp 2 hs.nullMeasurableSet
+        (measure_ne_top μ s) 1) fun t => by
+      rw [koopmanGroup_indicatorConstLp μ ℂ 2 _ hs]
       refine Lp.ext ?_
       filter_upwards [indicatorConstLp_coeFn (p := 2) (μ := μ) (c := (1 : ℂ))
-          (hs := hs.preimage (measurable_const_vadd t)) (hμs := by
+          (hs := (hs.preimage (measurable_const_vadd t)).nullMeasurableSet) (hμs := by
             rw [(measurePreserving_vadd t μ).measure_preimage hs.nullMeasurableSet]
             exact measure_ne_top μ s), hcoe,
         indicator_ae_eq_of_ae_eq_set (f := fun _ : X => (1 : ℂ)) (hinv t)] with x h₁ h₂ h₃

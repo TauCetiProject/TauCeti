@@ -103,7 +103,8 @@ variable (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞)
 
 /-- The cell averaging operator replaces `f` by its average on each cell. -/
 theorem cellAverageLp_apply (f : Lp E p μ) :
-    cellAverageLp 𝕜 p μ hs hμs f = ∑ i, indicatorConstLp p (hs i) (hμs i) (⨍ x in s i, f x ∂μ) := by
+    cellAverageLp 𝕜 p μ hs hμs f =
+      ∑ i, indicatorConstLp p (hs i).nullMeasurableSet (hμs i) (⨍ x in s i, f x ∂μ) := by
   simp [cellAverageLp]
 
 /-- A representative of the cell average of `f` is `∑ i, 𝟙_{s i} ⨍_{s i} f`. -/
@@ -112,8 +113,9 @@ theorem coeFn_cellAverageLp (f : Lp E p μ) :
       fun x ↦ ∑ i, (s i).indicator (fun _ ↦ ⨍ y in s i, f y ∂μ) x := by
   rw [cellAverageLp_apply]
   filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
-      fun i ↦ indicatorConstLp p (hs i) (hμs i) (⨍ y in s i, f y ∂μ),
-    ae_all_iff.2 fun i ↦ indicatorConstLp_coeFn (p := p) (hs := hs i) (hμs := hμs i)
+      fun i ↦ indicatorConstLp p (hs i).nullMeasurableSet (hμs i) (⨍ y in s i, f y ∂μ),
+    ae_all_iff.2 fun i ↦ indicatorConstLp_coeFn (p := p) (hs := (hs i).nullMeasurableSet)
+      (hμs := hμs i)
       (c := ⨍ y in s i, f y ∂μ)] with x h₁ h₂
   simp only [h₁, h₂]
 
@@ -176,7 +178,8 @@ theorem eLpNorm_sum_indicator_eLpNorm_mul_enorm_setAverage_le {β : Type*} [Meas
     eLpNorm (fun a ↦ ∑ i, (s i).indicator
         (fun _ ↦ eLpNorm (fun t ↦ w t * ‖⨍ x in s i, V t x ∂μ‖ₑ) p ν) a) p μ ≤
       eLpNorm (fun t ↦ w t * ‖V t‖ₑ) p ν := by
-  have hP (t : β) : ∑ i, indicatorConstLp p (hs i) (hμs i) (⨍ x in s i, V t x ∂μ) =
+  have hP (t : β) :
+      ∑ i, indicatorConstLp p (hs i).nullMeasurableSet (hμs i) (⨍ x in s i, V t x ∂μ) =
       cellAverageLp ℝ p μ hs hμs (V t) :=
     (cellAverageLp_apply hs hμs (V t)).symm
   rw [← eLpNorm_mul_eNorm_sum_indicatorConstLp hs hμs hd hw fun i ↦ by
@@ -194,10 +197,11 @@ omit [Fintype ι] [Fact (1 ≤ p)] in
 `c` if `i = j` and the cell has positive measure, and zero otherwise. -/
 private theorem setAverage_indicatorConstLp [DecidableEq ι]
     (hd : Pairwise (Function.onFun Disjoint s)) (i j : ι) (c : E) :
-    indicatorConstLp p (hs i) (hμs i) (⨍ x in s i, indicatorConstLp p (hs j) (hμs j) c x ∂μ) =
-      if i = j then indicatorConstLp p (hs j) (hμs j) c else 0 := by
+    indicatorConstLp p (hs i).nullMeasurableSet (hμs i)
+        (⨍ x in s i, indicatorConstLp p (hs j).nullMeasurableSet (hμs j) c x ∂μ) =
+      if i = j then indicatorConstLp p (hs j).nullMeasurableSet (hμs j) c else 0 := by
   have hae : ∀ᵐ x ∂μ.restrict (s i),
-      indicatorConstLp p (hs j) (hμs j) c x = (s j).indicator (fun _ ↦ c) x :=
+      indicatorConstLp p (hs j).nullMeasurableSet (hμs j) c x = (s j).indicator (fun _ ↦ c) x :=
     ae_restrict_of_ae indicatorConstLp_coeFn
   rw [average_congr hae]
   split_ifs with hij
@@ -215,10 +219,10 @@ disjoint cells, `P (𝟙_{s j} c) = 𝟙_{s j} c`. -/
 @[simp]
 theorem cellAverageLp_indicatorConstLp (hd : Pairwise (Function.onFun Disjoint s)) (j : ι)
     (c : E) :
-    cellAverageLp 𝕜 p μ hs hμs (indicatorConstLp p (hs j) (hμs j) c) =
-      indicatorConstLp p (hs j) (hμs j) c := by
+    cellAverageLp 𝕜 p μ hs hμs (indicatorConstLp p (hs j).nullMeasurableSet (hμs j) c) =
+      indicatorConstLp p (hs j).nullMeasurableSet (hμs j) c := by
   classical
-  simp [cellAverageLp_apply, setAverage_indicatorConstLp hd]
+  simp [cellAverageLp_apply, setAverage_indicatorConstLp (hs := hs) hd]
 
 /-- **The cell averaging operator is idempotent** for pairwise disjoint cells. -/
 @[simp]
@@ -281,7 +285,8 @@ theorem compLp_cellAverageLp (L : E →L[ℝ] F) (f : Lp E p μ) :
   have hint : Integrable f (μ.restrict (s i)) := by
     have := isFiniteMeasure_restrict.2 (hμs i)
     exact (Lp.memLp f).restrict (s i) |>.integrable Fact.out
-  rw [compLpₗ_apply, compLp_indicatorConstLp, average_congr (ae_restrict_of_ae (L.coeFn_compLp f)),
-    setAverage_eq, setAverage_eq, map_smul, L.integral_comp_comm hint]
+  rw [compLpₗ_apply, compLp_indicatorConstLp _ (hs i),
+    average_congr (ae_restrict_of_ae (L.coeFn_compLp f)), setAverage_eq, setAverage_eq,
+    map_smul, L.integral_comp_comm hint]
 
 end ContinuousLinearMap

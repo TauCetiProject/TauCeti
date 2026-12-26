@@ -83,9 +83,10 @@ theorem inner_eq_zero_of_mem_timeSlab (hIJ : Disjoint I J) (hφ : φ ∈ timeSla
 /-- The indicator of a set of space-time points with times in `I` is supported in the times `I`. -/
 theorem indicatorConstLp_mem_timeSlab {s : Set (ℝ × E)} (hs : MeasurableSet s)
     (hμs : (volume : Measure ℝ).prod ν s ≠ ∞) (h : s ⊆ Prod.fst ⁻¹' I) (c : ℝ) :
-    indicatorConstLp 2 hs hμs c ∈ timeSlab ν I := by
+    indicatorConstLp 2 hs.nullMeasurableSet hμs c ∈ timeSlab ν I := by
   rw [mem_timeSlab_iff]
-  filter_upwards [indicatorConstLp_coeFn_notMem (p := 2) (hs := hs) (hμs := hμs) (c := c)]
+  filter_upwards
+    [indicatorConstLp_coeFn_notMem (p := 2) (hs := hs.nullMeasurableSet) (hμs := hμs) (c := c)]
     with z hz hzI using hz fun hzs ↦ hzI (h hzs)
 
 /-- The functions supported in the times after `a` are limits of functions supported in the bounded
@@ -117,12 +118,15 @@ variable (ν) in
 /-- The map `φ ↦ 1_{(a, b]} ⊗ φ` from `L²(ν)` to the square-integrable functions on space-time. -/
 noncomputable def timeTensor (a b : ℝ) :
     Lp ℝ 2 ν →L[ℝ] Lp ℝ 2 ((volume : Measure ℝ).prod ν) :=
-  Lp.prodMulL ℝ (indicatorConstLp 2 (measurableSet_Ioc (a := a) (b := b)) (by finiteness) 1)
+  Lp.prodMulL ℝ
+    (indicatorConstLp 2 (measurableSet_Ioc (a := a) (b := b)).nullMeasurableSet (by finiteness) 1)
 
 /-- `timeTensor ν a b φ` is the product of the indicator of `(a, b]` and `φ`. -/
 theorem timeTensor_apply (a b : ℝ) (φ : Lp ℝ 2 ν) :
     timeTensor ν a b φ =
-      Lp.prodMul (indicatorConstLp 2 (measurableSet_Ioc (a := a) (b := b)) (by finiteness) 1) φ :=
+      Lp.prodMul
+        (indicatorConstLp 2 (measurableSet_Ioc (a := a) (b := b)).nullMeasurableSet
+          (by finiteness) 1) φ :=
   Lp.prodMulL_apply _ _
 
 /-- The values of `1_{(a, b]} ⊗ φ`. -/
@@ -130,9 +134,12 @@ theorem coeFn_timeTensor (a b : ℝ) (φ : Lp ℝ 2 ν) :
     timeTensor ν a b φ =ᵐ[(volume : Measure ℝ).prod ν]
       fun z ↦ (Ioc a b).indicator (fun _ ↦ φ z.2) z.1 := by
   rw [timeTensor_apply]
-  filter_upwards [Lp.coeFn_prodMul (indicatorConstLp 2 (measurableSet_Ioc (a := a) (b := b))
-      (by finiteness) 1) φ, Measure.quasiMeasurePreserving_fst.ae (indicatorConstLp_coeFn (p := 2)
-      (hs := measurableSet_Ioc (a := a) (b := b)) (hμs := by finiteness) (c := (1 : ℝ)))]
+  filter_upwards [Lp.coeFn_prodMul
+      (indicatorConstLp 2 (measurableSet_Ioc (a := a) (b := b)).nullMeasurableSet
+        (by finiteness) 1) φ,
+    Measure.quasiMeasurePreserving_fst.ae (indicatorConstLp_coeFn (p := 2)
+      (hs := (measurableSet_Ioc (a := a) (b := b)).nullMeasurableSet) (hμs := by finiteness)
+      (c := (1 : ℝ)))]
     with z hz hi
   rw [hz, hi]
   by_cases h : z.1 ∈ Ioc a b <;> simp [h]
@@ -147,8 +154,8 @@ theorem timeTensor_mem_timeSlab (a b : ℝ) (φ : Lp ℝ 2 ν) :
 /-- `1_{(a, b]} ⊗ 1_A` is the indicator of the rectangle `(a, b] × A`. -/
 theorem timeTensor_indicatorConstLp (a b : ℝ) {A : Set E} (hA : MeasurableSet A)
     (hνA : ν A ≠ ∞) :
-    timeTensor ν a b (indicatorConstLp 2 hA hνA 1) =
-      indicatorConstLp 2 ((measurableSet_Ioc (a := a) (b := b)).prod hA)
+    timeTensor ν a b (indicatorConstLp 2 hA.nullMeasurableSet hνA 1) =
+      indicatorConstLp 2 ((measurableSet_Ioc (a := a) (b := b)).prod hA).nullMeasurableSet
         (Measure.prod_prod_ne_top (by finiteness) hνA) 1 := by
   simp [timeTensor_apply, Lp.prodMul_indicatorConstLp]
 

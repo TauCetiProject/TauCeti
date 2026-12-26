@@ -118,8 +118,8 @@ theorem f4ShortRootComparison_iterate_eq_steinberg
       d.steinberg (f4ShortRootComparison valid_F4 d.val.Closure g) := by
   rw [steinberg_def]
   -- The Steinberg endomorphism is a power in `Monoid.End`, whose coercion is the iterate.
-  refine Eq.trans ?_ (congrFun (Monoid.End.coe_pow (f := d.halfFrobenius)
-    (n := d.val.fieldExponent)) _).symm
+  refine Eq.trans ?_ (congrFun (FunLike.coe_pow_eq_iterate (F := Monoid.End _) d.halfFrobenius
+    d.val.fieldExponent) _).symm
   rw [halfFrobenius_def]
   exact Function.Semiconj.iterate_right
     (f4ShortRootComparison_f4ChevalleySpecialIsogeny (ht := valid_F4)) _ g

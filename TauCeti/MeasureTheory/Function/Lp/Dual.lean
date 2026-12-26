@@ -280,7 +280,7 @@ private theorem exists_bochnerDualMap_eq_of_isFiniteMeasure {ν : Measure α} [I
   induction f using Lp.induction ENNReal.one_ne_top with
   | indicatorConst c hs hμs =>
     rw [Lp.simpleFunc.coe_indicatorConst, TauCeti.bochnerDualMap_apply,
-      hφ _ (indicatorConstLp 2 hs hμs.ne c)
+      hφ _ (indicatorConstLp 2 hs.nullMeasurableSet hμs.ne c)
         (indicatorConstLp_coeFn.trans indicatorConstLp_coeFn.symm)]
     exact integral_congr_ae (by filter_upwards [hG.coeFn_toLp] with x hx; simp [hx, G])
   | add _ _ _ hf hg => rw [map_add, map_add, hf, hg]
@@ -541,15 +541,17 @@ theorem ae_le_of_tendsto_integral_mul {ι : Type*} {l : Filter ι} [l.NeBot] {u 
     (hf.restrict s).integrable Fact.out
   -- Test against the indicator of a set `s` of finite measure.
   have hset {f : α → ℝ} {s : Set α} (hs : MeasurableSet s) (hμs : μ s < ∞) :
-      ∫ x, f x * indicatorConstLp q hs hμs.ne (1 : ℝ) x ∂μ = ∫ x in s, f x ∂μ := by
+      ∫ x, f x * indicatorConstLp q hs.nullMeasurableSet hμs.ne (1 : ℝ) x ∂μ =
+        ∫ x in s, f x ∂μ := by
     rw [← integral_indicator hs]
-    refine integral_congr_ae ((indicatorConstLp_coeFn (p := q) (hs := hs) (hμs := hμs.ne)
-      (c := (1 : ℝ))).mono fun x hx => ?_)
+    refine integral_congr_ae ((indicatorConstLp_coeFn (p := q) (hs := hs.nullMeasurableSet)
+      (hμs := hμs.ne) (c := (1 : ℝ))).mono fun x hx => ?_)
     simp only [hx]
     by_cases hxs : x ∈ s <;> simp [hxs]
   have hle : ∀ s, MeasurableSet s → μ s < ∞ → ∫ x in s, H x ∂μ ≤ μ.real s * b := by
     intro s hs hμs
-    refine le_of_tendsto' (by simpa only [hset hs hμs] using hlim (indicatorConstLp q hs hμs.ne 1))
+    refine le_of_tendsto' (by
+        simpa only [hset hs hμs] using hlim (indicatorConstLp q hs.nullMeasurableSet hμs.ne 1))
       fun n => ?_
     calc ∫ x in s, u n x ∂μ ≤ ∫ _ in s, b ∂μ :=
           integral_mono_ae (hint (hu n) hμs) (integrableOn_const hμs.ne)
