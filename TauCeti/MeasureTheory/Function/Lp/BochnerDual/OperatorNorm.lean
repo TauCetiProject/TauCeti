@@ -1,0 +1,69 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.BochnerDual
+
+/-!
+# Operator norms under the integral pairing of Bochner spaces
+
+Let `p` and `q` be Hölder conjugate exponents. The integral pairing
+`TauCeti.bochnerDualMap 𝕜 X μ p q` embeds `L^q(μ; X⋆)` isometrically into the dual of `Lᵖ(μ; X)`,
+and `L^q(μ; X⋆)` norms `Lᵖ(μ; X)`. Hence bounded operators `T : Lᵖ(μ; X) → Lᵖ(ν; Y)` and
+`T' : L^q(ν; Y⋆) → L^q(μ; X⋆)` that are transposes of each other under the pairings have the same
+operator norm (`TauCeti.norm_eq_of_bochnerDualMap_apply_eq`). Neither fibre needs to be reflexive,
+and the embeddings need not be onto.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
+  Springer, 2016, Proposition 1.3.1.
+-/
+
+public section
+
+open MeasureTheory
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {𝕜 R S X Y : Type*} [RCLike 𝕜] [MeasurableSpace S] {μ : Measure S} [MeasurableSpace R]
+  {ν : Measure R} [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y]
+  [NormedSpace 𝕜 Y] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [q.HolderConjugate p]
+
+/-- **Operators in duality have equal norms.** Let `p` and `q` be Hölder conjugate, and let
+`T : Lᵖ(μ; X) → Lᵖ(ν; Y)` and `T' : L^q(ν; Y⋆) → L^q(μ; X⋆)` be bounded operators with
+`∫ (T' g) f dμ = ∫ g (T f) dν` for all `g ∈ L^q(ν; Y⋆)` and `f ∈ Lᵖ(μ; X)`. Then `‖T'‖ = ‖T‖`.
+Thus the restriction of the Banach adjoint of `T` to the embedded space `L^q(ν; Y⋆)` has the norm
+of `T`, although `L^q(ν; Y⋆)` can be a proper subspace of the dual of `Lᵖ(ν; Y)`. The measures are
+arbitrary for `1 < p < ∞`. -/
+theorem norm_eq_of_bochnerDualMap_apply_eq (hμ : p ≠ 1 ∨ SigmaFinite μ)
+    (hν : p ≠ ∞ ∨ SigmaFinite ν) {T : Lp X p μ →L[𝕜] Lp Y p ν}
+    {T' : Lp (StrongDual 𝕜 Y) q ν →L[𝕜] Lp (StrongDual 𝕜 X) q μ}
+    (h : ∀ g f, bochnerDualMap 𝕜 X μ p q (T' g) f = bochnerDualMap 𝕜 Y ν p q g (T f)) :
+    ‖T'‖ = ‖T‖ := by
+  refine le_antisymm (T'.opNorm_le_bound (norm_nonneg T) fun g ↦ ?_)
+    (T.opNorm_le_bound (norm_nonneg T') fun f ↦ ?_)
+  · rw [← norm_bochnerDualMap_of_ne_one_or_sigmaFinite (p := p) hμ (T' g)]
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f ↦ ?_
+    calc ‖bochnerDualMap 𝕜 X μ p q (T' g) f‖ = ‖bochnerDualMap 𝕜 Y ν p q g (T f)‖ := by rw [h]
+      _ ≤ ‖g‖ * ‖T f‖ :=
+        ContinuousLinearMap.le_of_opNorm_le _ (norm_bochnerDualMap_apply_le g) (T f)
+      _ ≤ ‖g‖ * (‖T‖ * ‖f‖) := by gcongr; exact T.le_opNorm f
+      _ = ‖T‖ * ‖g‖ * ‖f‖ := by ring
+  · have hbound (g : Lp (StrongDual 𝕜 Y) q ν) :
+        ‖bochnerDualMap 𝕜 Y ν p q g (T f)‖ ≤ ‖T'‖ * ‖f‖ * ‖g‖ := by
+      calc ‖bochnerDualMap 𝕜 Y ν p q g (T f)‖ = ‖bochnerDualMap 𝕜 X μ p q (T' g) f‖ := by rw [h]
+        _ ≤ ‖T' g‖ * ‖f‖ :=
+          ContinuousLinearMap.le_of_opNorm_le _ (norm_bochnerDualMap_apply_le (T' g)) f
+        _ ≤ ‖T'‖ * ‖g‖ * ‖f‖ := by gcongr; exact T'.le_opNorm g
+        _ = ‖T'‖ * ‖f‖ * ‖g‖ := by ring
+    rcases hν with hp | _
+    · exact norm_le_of_dual_pairing_bound_of_ne_top hp (T f) (by positivity) hbound
+    · exact norm_le_of_dual_pairing_bound (T f) (by positivity) hbound
+
+end TauCeti

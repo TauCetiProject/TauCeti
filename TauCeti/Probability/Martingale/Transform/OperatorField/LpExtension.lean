@@ -500,15 +500,13 @@ theorem exists_Lp_extension_martingaleTransform_of_iSup_eq [SigmaFiniteFiltratio
           ∑ j ∈ Ioc t.1 t.2, v j ω (f j ω - f (j - 1) ω) - T u ω) p μ)
           (atBot ×ˢ atTop) (𝓝 0) := by
   obtain ⟨T, hagree, -, huniq, hnorm, hlim⟩ := exists_Lp_extension_martingaleTransform hp hp_top hK
-  refine ⟨T, hagree, fun S hS ↦ huniq S hS fun u w hw ↦ congrArg S (Lp.ext ?_), hnorm, hlim⟩
   -- Every `u ∈ Lᵖ` is measurable for `⨆ j, ℱ j = m`, so it is its own relative conditional
   -- expectation there.
   have : SigmaFinite (μ.trim (iSup_le ℱ.le)) := sigmaFiniteTrim_mono _ (le_iSup ℱ 0)
-  have hσ : SigmaIntegrable (⨆ j, ℱ j) u μ := (Lp.memLp u).sigmaIntegrable (iSup_le ℱ.le) hp.le
-  have hum : AEStronglyMeasurable[⨆ j, ℱ j] u μ := by
-    rw [hgen]
-    exact Lp.aestronglyMeasurable u
-  exact (hσ.isRelativeCondExp_self (hm := iSup_le ℱ.le) hum).ae_eq hw hσ
+  refine ⟨T, hagree, fun S hS ↦ huniq S hS fun u w hw ↦ congrArg S
+    (hw.eq_of_aestronglyMeasurable ?_).symm, hnorm, hlim⟩
+  rw [hgen]
+  exact Lp.aestronglyMeasurable u
 
 end Extension
 

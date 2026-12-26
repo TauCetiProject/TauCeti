@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpLp
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Linfty.Basic
+public import TauCeti.MeasureTheory.Function.ConditionalExpectation.LpOperator
 public import TauCeti.MeasureTheory.Function.Holder
 import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
@@ -25,6 +26,10 @@ transpose under the pairing between vector-valued and dual-valued Bochner spaces
 (`TauCeti.bochnerDualMap_condExpLpCLM`). This includes the endpoint exponents and does not require
 reflexivity of the fibre. Finite linear combinations of conditional differences can therefore be
 transposed without identifying the whole continuous dual of a Bochner space.
+
+On a measure space that is only σ-finite on the sub-σ-algebra the same transpose identity holds for
+the relative conditional expectations of the possibly nonintegrable functions in `Lᵖ` and `L^q`
+(`TauCeti.bochnerDualMap_relativeCondExpLpCLM`).
 
 At the endpoint `(1, ∞)` the measure need only be σ-finite on the sub-σ-algebra: the conditional
 expectation on `L∞(μ; X⋆)` is the transpose of the conditional expectation on `L¹(μ; X)`
@@ -97,6 +102,28 @@ theorem bochnerDualMap_condExpLpCLM [IsFiniteMeasure μ] {p q : ℝ≥0∞} [Fac
     ContinuousLinearMap.id_apply, ContinuousLinearMap.coe_restrictScalars'] using
     (integral_bilin_condExpLpCLM (𝕜 := 𝕜) (𝕜' := 𝕜)
       ((ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 X)).bilinearRestrictScalars ℝ ℝ) g f).symm
+
+/-- **Relative conditional expectation is its own transpose.** For a measure that is σ-finite on
+the sub-σ-algebra, relative conditional expectation on dual-valued `L^q` is the transpose of
+relative conditional expectation on vector-valued `Lᵖ`, including at the conjugate endpoints. The
+functions need not be integrable. -/
+theorem bochnerDualMap_relativeCondExpLpCLM (hm : m ≤ m0) [SigmaFinite (μ.trim hm)]
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [q.HolderConjugate p]
+    (g : Lp (StrongDual 𝕜 X) q μ) (f : Lp X p μ) :
+    bochnerDualMap 𝕜 X μ p q (relativeCondExpLpCLM 𝕜 q hm g) f =
+      bochnerDualMap 𝕜 X μ p q g (relativeCondExpLpCLM 𝕜 p hm f) := by
+  set u := relativeCondExpLpCLM 𝕜 p hm f
+  set w := relativeCondExpLpCLM 𝕜 q hm g
+  have hgu : Integrable (fun x ↦ g x (u x)) μ := (Lp.memLp g).integrable_apply (Lp.memLp u)
+  have hwf : Integrable (fun x ↦ w x (f x)) μ := (Lp.memLp w).integrable_apply (Lp.memLp f)
+  have h := IsRelativeCondExp.setIntegral_bilin_eq (s := Set.univ) (f := g) (u := w) (k := f)
+    (v := u) ((ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 X)).bilinearRestrictScalars ℝ ℝ)
+    (isRelativeCondExp_relativeCondExpLpCLM (𝕜 := 𝕜) hm g)
+    (isRelativeCondExp_relativeCondExpLpCLM (𝕜 := 𝕜) hm f)
+    ((Lp.memLp g).sigmaIntegrable hm Fact.out) ((Lp.memLp f).sigmaIntegrable hm Fact.out)
+    MeasurableSet.univ (by simpa using hgu) (by simpa using hwf)
+  rw [bochnerDualMap_apply, bochnerDualMap_apply]
+  simpa using h.2.2.trans h.2.1.symm
 
 /-- Conditional expectation on dual-valued `L∞` is the transpose of conditional expectation on
 vector-valued `L¹`, for a measure that is σ-finite on the sub-σ-algebra. -/
