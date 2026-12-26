@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Topology.Compactness.Injectivity
 
 /-!
 # Local injectivity from an injective derivative within a convex set
@@ -38,6 +39,8 @@ model with corners.
 * `HasFDerivAt.antilipschitzWith`: conversely, over any nontrivially normed field and without
   finite dimension, a map that is `K`-antilipschitz on a neighbourhood of `x` has a
   `K`-antilipschitz, in particular injective, derivative at `x`.
+* `TauCeti.eventually_injOn_of_hasStrictFDerivAt`: in a family of maps with injective derivatives,
+  strictly differentiable jointly with the parameter, injectivity on a compact set persists.
 
 ## References
 
@@ -132,3 +135,40 @@ theorem HasFDerivAt.antilipschitzWith (hf : HasFDerivAt f f' x)
     _ = K * (‖k ^ n‖ * ‖f (x + (k ^ n)⁻¹ • v) - f x‖) := by ring
 
 end Antilipschitz
+
+section Family
+
+variable {𝕜 P E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup P] [NormedSpace 𝕜 P] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [FiniteDimensional 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- **Injectivity on a compact set persists in a family of immersions.** Let `φ : P × E → F` have
+strict derivative `φ' x` at `(p₀, x)` for every point `x` of a compact set `s`, with `φ' x`
+injective in the `E` direction. If the slice `x ↦ φ (p₀, x)` is injective on `s`, so is
+`x ↦ φ (p, x)` for every `p` near `p₀`. -/
+theorem TauCeti.eventually_injOn_of_hasStrictFDerivAt {φ : P × E → F}
+    {φ' : E → P × E →L[𝕜] F} {p₀ : P} {s : Set E} (hs : IsCompact s)
+    (hφ : ∀ x ∈ s, HasStrictFDerivAt φ (φ' x) (p₀, x))
+    (hφ' : ∀ x ∈ s, Injective (φ' x ∘L ContinuousLinearMap.inr 𝕜 P E))
+    (hinj : InjOn (fun x ↦ φ (p₀, x)) s) : ∀ᶠ p in 𝓝 p₀, InjOn (fun x ↦ φ (p, x)) s := by
+  refine eventually_injOn_of_injOn_fst_prodMk hs (fun x hx ↦ (hφ x hx).continuousAt)
+    (fun x hx ↦ ?_) hinj
+  obtain ⟨K, hK, hL⟩ :=
+    ((φ' x ∘L ContinuousLinearMap.inr 𝕜 P E : E →L[𝕜] F) :
+      E →ₗ[𝕜] F).injective_iff_antilipschitz.1 (hφ' x hx)
+  -- Near `(p₀, x)`, the map `φ` differs from `φ' x` by a map with Lipschitz constant below `K⁻¹`.
+  have h := (hφ x hx).isLittleO.def (c := (2 * K : ℝ)⁻¹) (by positivity)
+  rw [nhds_prod_eq] at h
+  obtain ⟨t, ht, h⟩ := eventually_prod_self_iff'.1 h
+  refine ⟨t, ht, ?_⟩
+  rintro ⟨p, y⟩ hy ⟨q, z⟩ hz hyz
+  obtain ⟨rfl, hyz⟩ : p = q ∧ φ (p, y) = φ (q, z) := by simpa using hyz
+  have hle : ‖φ' x (0, y - z)‖ ≤ (2 * K : ℝ)⁻¹ * ‖y - z‖ := by simpa [hyz] using h _ hy _ hz
+  have hge : ‖y - z‖ ≤ K * ‖φ' x (0, y - z)‖ := by simpa using hL.le_mul_norm (map_zero _) (y - z)
+  have : (0 : ℝ) < K := hK
+  have hhalf : ‖y - z‖ ≤ ‖y - z‖ / 2 := by
+    calc ‖y - z‖ ≤ K * ((2 * K : ℝ)⁻¹ * ‖y - z‖) := hge.trans (by gcongr)
+      _ = ‖y - z‖ / 2 := by field_simp
+  rw [sub_eq_zero.1 (norm_le_zero_iff.1 (by linarith) : y - z = 0)]
+
+end Family

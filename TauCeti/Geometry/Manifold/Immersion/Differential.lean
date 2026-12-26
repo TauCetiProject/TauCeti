@@ -16,6 +16,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
@@ -157,18 +158,13 @@ theorem ContDiffOn.isImmersionAt_iff_injective_fderiv [FiniteDimensional 𝕜 F]
     (hf : ContDiffOn 𝕜 n f s) (hs : IsOpen s) (hx : x ∈ s) (hn : 1 ≤ n) :
     IsImmersionAt 𝓘(𝕜, E) 𝓘(𝕜, F) n f x ↔ Injective (fderiv 𝕜 f x) := by
   have hn0 : n ≠ 0 := by rintro rfl; simp at hn
-  refine ⟨fun h => ?_, fun hdf => ?_⟩
-  · intro u v huv
-    have h' := h.mfderiv_injective hn0 (a₁ := (NormedSpace.fromTangentSpace x).symm u)
-      (a₂ := (NormedSpace.fromTangentSpace x).symm v) (by
-      simp only [mfderiv_eq_fderiv, ContinuousLinearMap.comp_apply,
-        ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply, huv])
-    exact (NormedSpace.fromTangentSpace (𝕜 := 𝕜) x).symm.injective h'
-  · have : FiniteDimensional 𝕜 E :=
-      FiniteDimensional.of_injective (fderiv 𝕜 f x).toLinearMap hdf
-    have : CompleteSpace F := FiniteDimensional.completeSpace 𝕜 F
-    exact hf.isImmersionAt_of_hasLeftInverse hs hx hn
-      (ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional hdf)
+  refine ⟨fun h => TauCeti.injective_mfderiv_iff_injective_fderiv.1 (h.mfderiv_injective hn0),
+    fun hdf => ?_⟩
+  have : FiniteDimensional 𝕜 E :=
+    FiniteDimensional.of_injective (fderiv 𝕜 f x).toLinearMap hdf
+  have : CompleteSpace F := FiniteDimensional.completeSpace 𝕜 F
+  exact hf.isImmersionAt_of_hasLeftInverse hs hx hn
+    (ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional hdf)
 
 end Euclidean
 

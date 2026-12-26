@@ -44,6 +44,8 @@ used to push forward currents whose support is compact, see
   map pulls back by extension by zero.
 * `TestFunction.extDerivCLM_pullbackCLM`: `d (Φ^* ω) = Φ^* (d ω)`.
 * `ContinuousLinearMap.comp_pullbackCLM_comp_extDerivCLM`: `∂ (Φ_# T) = Φ_# (∂ T)`.
+* `Distribution.comp_pullbackCLM_apply_eq_integral`: if `T` integrates test forms over a map `f`,
+  then `Φ_# T` integrates them over `Φ ∘ f`.
 * `Distribution.mass_comp_pullbackCLM_le`: `M(Φ_# T) ≤ L ^ k M(T)` when `‖DΦ‖ ≤ L` on `Ω`.
 * `Distribution.HasLocallyFiniteMass.comp_pullbackCLM`: pushforward preserves locally finite
   mass.
@@ -639,6 +641,27 @@ theorem mass_comp_pullbackCLM_le (T : 𝓕) {L : ℝ≥0} (hL : ∀ x ∈ Ω, �
           exacts [hω _, hL x hx]
       _ = L ^ k := one_mul _
   · simp [hx]
+
+open MeasureTheory in
+/-- **The pushforward of a current given by integration.** If `T` integrates test forms over a map
+`f` from a measure space `X`, against the images by `Df` of a field `e` of `k`-tuples of vectors
+(for example the oriented current of a sheet), then its pushforward by `Φ` integrates them in the
+same way over `Φ ∘ f`. The map `f` has to be differentiable and to take values in `Ω` almost
+everywhere. -/
+theorem comp_pullbackCLM_apply_eq_integral {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [MeasurableSpace X] {μ : Measure X} {e : X → Fin k → X} {f : X → E}
+    (hf : ∀ᵐ x ∂μ, DifferentiableAt ℝ f x) (hfΩ : ∀ᵐ x ∂μ, f x ∈ Ω)
+    {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] F}
+    (hT : ∀ ω : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F), T ω = ∫ x, ω (f x) (fderiv ℝ f x ∘ e x) ∂μ)
+    (ω : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F)) :
+    (T ∘L pullbackCLM Φ hΦ hΦp) ω = ∫ x, ω ((Φ ∘ f) x) (fderiv ℝ (Φ ∘ f) x ∘ e x) ∂μ := by
+  rw [ContinuousLinearMap.comp_apply, hT]
+  refine integral_congr_ae ?_
+  filter_upwards [hf, hfΩ] with x hx hxΩ
+  rw [pullbackCLM_apply_of_mem _ hxΩ, fderiv_comp x
+    ((hΦ.contDiffAt (Ω.isOpen.mem_nhds hxΩ)).differentiableAt (by simp)) hx]
+  simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply,
+    ContinuousLinearMap.coe_comp, Function.comp_assoc, Function.comp_apply]
 
 omit [NormedSpace ℝ V] in
 /-- **Pushforward preserves locally finite mass.** If a map `T` on test `k`-forms on `Ω` has

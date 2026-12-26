@@ -40,6 +40,10 @@ of volume with the Grassmann-bundle varifold first variation, including multipli
   immersion and a source measure finite on compact sets, it is finite on compact sets.
 * `TauCeti.grassmannBundle.firstVariation_immersionMeasure`: its first variation is the
   multiplicity times the integral over the source of the tangential divergence at the lift.
+* `TauCeti.grassmannBundle.tangentialDivergence_immersionLift_eq_zero_of_eventuallyEq_zero`: the
+  tangential divergence at the lift vanishes for a field vanishing along the map near the point.
+* `TauCeti.grassmannBundle.tangentialDivergence_immersionLift_eq_zero_of_notMem`: it vanishes for
+  the velocity of a family at a point outside a closed set off which the family is stationary.
 * `hasDerivAt_relativeVolumeDensity_pullback_family_tangentialDivergence`, in
   `Bundle.ContMDiffRiemannianMetric`: the derivative of the relative volume density at an
   interior point equals the tangential divergence at the lift.
@@ -115,15 +119,6 @@ private theorem exists_basis_mfderiv_eq (hx : Injective (mfderiv I J f x))
     ((LinearEquiv.coe_ofEq_apply (range_snd_immersionLift I J hx).symm _).symm.trans
       (congrArg Subtype.val (e.apply_symm_apply (b i))))
 
-variable [IsManifold J 1 N]
-
-/-- The lift is continuous for a `C¹` immersion. -/
-theorem continuous_immersionLift [IsManifold I 1 M]
-    [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
-    (hf : ∀ x, Injective (mfderiv I J f x)) (hC : ContMDiff I J 1 f) :
-    Continuous fun x ↦ immersionLift I J (hf x) :=
-  (hC.starProjection_range_mfderiv (n := 0) (by norm_num) hf).continuous.subtype_mk _
-
 /-- If a field `W` along `f` agrees near `x` with an ambient field `X`, the tangential divergence
 of `X` at the lift is the sum of the diagonal covariant derivatives of `W` along a source basis
 whose image under the differential is orthonormal. -/
@@ -153,6 +148,51 @@ private theorem exists_basis_tangentialDivergence_immersionLift_eq_sum [IsManifo
   rw [ContinuousLinearMap.comp_apply, hab i, real_inner_comm]
   -- The lift has base point f x by definition, so both sides use the same tangent space.
   rfl
+
+/-- If an ambient field vanishes along a map near a point where the differential of the map is
+injective, its tangential divergence vanishes on the lifted tangent plane there. -/
+theorem tangentialDivergence_immersionLift_eq_zero_of_eventuallyEq_zero [IsManifold J 2 N]
+    [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
+    (hx : Injective (mfderiv I J f x)) {X : (y : N) → TangentSpace J y}
+    (hX : MDifferentiableAt J J.tangent (fun y ↦ (⟨y, X y⟩ : TangentBundle J N)) (f x))
+    (hzero : ∀ᶠ y in 𝓝 x, X (f y) = 0) :
+    tangentialDivergence J X (immersionLift I J hx) = 0 := by
+  by_cases hf : MDifferentiableAt I J f x
+  swap
+  · -- The differential is zero by convention, so the tangent plane is zero.
+    have h0 : (mfderiv I J f x).range.starProjection = 0 := by
+      rw [mfderiv_zero_of_not_mdifferentiableAt hf]
+      simp
+    have hP : (immersionLift I J hx).val.snd = 0 := (snd_immersionLift I J hx).trans h0
+    rw [tangentialDivergence_def, hP]
+    simp
+  obtain ⟨_, -, hsum⟩ := exists_basis_tangentialDivergence_immersionLift_eq_sum I J hx hf hX
+    (W := (0 : (y : M) → TangentSpace J (f y))) (hzero.mono fun _ h ↦ h.symm)
+  simpa only [CovariantDerivative.alongMap_zero, zero_apply, inner_zero_left,
+    Finset.sum_const_zero] using hsum
+
+/-- If the maps of a family near `t₀` all agree outside a closed set `K`, and an ambient field
+extends the velocity of the family at `t₀` near a point outside `K`, then the tangential divergence
+of the field vanishes on the lifted tangent plane at that point. -/
+theorem tangentialDivergence_immersionLift_eq_zero_of_notMem [IsManifold J 2 N]
+    [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] {Φ : ℝ → M → N} {t₀ : ℝ}
+    (hx : Injective (mfderiv I J (Φ t₀) x)) {X : (y : N) → TangentSpace J y}
+    (hX : MDifferentiableAt J J.tangent (fun y ↦ (⟨y, X y⟩ : TangentBundle J N)) (Φ t₀ x))
+    (hvel : ∀ᶠ y in 𝓝 x, familyVariationField J Φ t₀ y = X (Φ t₀ y)) {K : Set M}
+    (hK : IsClosed K) (hΦK : ∀ᶠ t in 𝓝 t₀, ∀ y ∉ K, Φ t y = Φ t₀ y) (hxK : x ∉ K) :
+    tangentialDivergence J X (immersionLift I J hx) = 0 := by
+  refine tangentialDivergence_immersionLift_eq_zero_of_eventuallyEq_zero I J hx hX ?_
+  filter_upwards [hvel, hK.isOpen_compl.mem_nhds hxK] with y hy hyK
+  rw [← hy, familyVariationField_eq_zero (hΦK.mono fun t ht ↦ ht y hyK)]
+
+variable [IsManifold J 1 N]
+
+/-- The lift is continuous for a `C¹` immersion. -/
+theorem continuous_immersionLift [IsManifold I 1 M]
+    [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
+    (hf : ∀ x, Injective (mfderiv I J f x)) (hC : ContMDiff I J 1 f) :
+    Continuous fun x ↦ immersionLift I J (hf x) :=
+  (hC.starProjection_range_mfderiv (n := 0) (by norm_num) hf).continuous.subtype_mk _
 
 variable [MeasurableSpace M]
 
@@ -309,23 +349,14 @@ theorem hasDerivAt_relativeVolume_pullback_firstVariation_immersionMeasure
       ((hX _).mdifferentiableAt one_ne_zero) (.of_forall (congrFun hvel))
       (hKint _ hz)).deriv.symm
   -- Off `K` the sheet does not move near `z`: the density is constant and the field vanishes.
-  have hU : Kᶜ ∈ 𝓝 z.ofWithMetric := hK.isClosed.isOpen_compl.mem_nhds hz
   have hconst : (fun s ↦ relativeVolumeDensity g₀
       (g.pullback (Φ s) (hΦ.curry_right (x := s)) (hi s)) z.ofWithMetric) =ᶠ[𝓝 t₀]
         fun _ ↦ 1 := by
     filter_upwards [g.eventually_forall_notMem_pullback_inner_eq hΦ hi hK.isClosed hΦK]
       with s hs
     rw [relativeVolumeDensity_congr _ _ rfl (hs _ hz), relativeVolumeDensity_self]
-  have hzero : ∀ᶠ y in 𝓝 z.ofWithMetric,
-      (0 : (y : M) → TangentSpace J (Φ t₀ y)) y = X (Φ t₀ y) := by
-    filter_upwards [hU] with y hy
-    rw [← congrFun hvel y]
-    exact (familyVariationField_eq_zero (hΦK.mono fun t ht ↦ ht y hy)).symm
-  obtain ⟨a, -, hsum⟩ := exists_basis_tangentialDivergence_immersionLift_eq_sum I J
-    (hi t₀ z.ofWithMetric) (hC.mdifferentiableAt one_ne_zero)
-    ((hX _).mdifferentiableAt one_ne_zero) hzero
-  refine hsum.trans (Eq.trans ?_ (hconst.deriv_eq.trans (deriv_const t₀ 1)).symm)
-  simp only [CovariantDerivative.alongMap_zero, zero_apply, inner_zero_left,
-    Finset.sum_const_zero]
+  exact (tangentialDivergence_immersionLift_eq_zero_of_notMem I J (hi t₀ z.ofWithMetric)
+    ((hX _).mdifferentiableAt one_ne_zero) (.of_forall (congrFun hvel)) hK.isClosed hΦK hz).trans
+    (hconst.deriv_eq.trans (deriv_const t₀ 1)).symm
 
 end Bundle.ContMDiffRiemannianMetric
