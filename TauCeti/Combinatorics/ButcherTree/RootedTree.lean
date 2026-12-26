@@ -1,0 +1,200 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.ButcherTree.Basic
+public import TauCeti.Order.Sigma
+public import TauCeti.Order.SuccPred.Tree
+public import Mathlib.Basic.Finite.Sigma
+public import Mathlib.Data.Fintype.WithTopBot
+public import Mathlib.SetTheory.Cardinal.NatCard
+
+/-!
+# Butcher trees as finite orders
+
+A vertex is below another vertex when it is an ancestor of that vertex. The root is the
+least element, and the vertices above each cover of the root form an immediate subtree.
+In this description the ordering of siblings disappears, but two isomorphic subtrees
+attached to the same root still give two distinct covers.
+
+`TauCeti.ButcherTree.equivFiniteRootedTree` identifies unordered trees with finite
+Mathlib rooted trees up to order isomorphism. The number of vertices is the order of the
+Butcher tree, and the children correspond bijectively to the immediate subtrees.
+
+## References
+
+* E. Hairer, S. P. Nørsett and G. Wanner, *Solving Ordinary Differential Equations I*,
+  2nd ed., Springer, 1993, Definitions II.2.4–2.5 and II.2.12.
+* E. Hairer, C. Lubich and G. Wanner, *Geometric Numerical Integration*, 2nd ed.,
+  Springer, 2006, Definition III.1.1.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti
+
+namespace OrderedTree
+
+open Classical in
+/-- The finite ancestry order of an ordered tree. At each node we adjoin a new least
+element to the disjoint sum of the orders of the children. -/
+def toFiniteRootedTree : OrderedTree → {T : RootedTree.{0} // Finite T}
+  | node m ch =>
+    let T := fun i ↦ toFiniteRootedTree (ch i)
+    letI (i : Fin m) : Finite (T i).val := (T i).property
+    ⟨{ α := WithBot (Σ i : Fin m, (T i).val) }, inferInstance⟩
+
+/-- Realizing a tree as an order preserves its number of vertices. -/
+@[simp] theorem card_toFiniteRootedTree (τ : OrderedTree) :
+    Nat.card τ.toFiniteRootedTree.val = τ.order := by
+  induction τ with
+  | node m ch ih =>
+    have : ∀ i, Finite (ch i).toFiniteRootedTree.val :=
+      fun i ↦ (ch i).toFiniteRootedTree.property
+    rw [toFiniteRootedTree, order_node]
+    -- The carrier of the new root and the disjoint sum is an option type.
+    exact (Finite.card_option (α := Σ i, (ch i).toFiniteRootedTree.val)).trans
+      (by simp [Nat.card_sigma, ih, add_comm])
+
+/-- An order isomorphism out of a node amounts to matching its children bijectively
+with the immediate subtrees of the target, up to order isomorphism. -/
+theorem nonempty_orderIso_toFiniteRootedTree_node_iff (m : ℕ) (ch : Fin m → OrderedTree)
+    (T : RootedTree) :
+    Nonempty ((node m ch).toFiniteRootedTree.val ≃o T) ↔
+      ∃ r : Fin m ≃ T.subtrees, ∀ i,
+        Nonempty ((ch i).toFiniteRootedTree.val ≃o SubRootedTree.coeTree (r i).val) := by
+  rw [toFiniteRootedTree]
+  exact RootedTree.nonempty_orderIso_withBotSigma_iff (α := fun i ↦ (ch i).toFiniteRootedTree.val)
+
+/-- The indices at a node enumerate the immediate subtrees of its ancestry order. -/
+theorem exists_equiv_subtrees_toFiniteRootedTree_node (m : ℕ) (ch : Fin m → OrderedTree) :
+    ∃ r : Fin m ≃ (node m ch).toFiniteRootedTree.val.subtrees, ∀ i,
+      Nonempty ((ch i).toFiniteRootedTree.val ≃o SubRootedTree.coeTree (r i).val) :=
+  (nonempty_orderIso_toFiniteRootedTree_node_iff m ch _).mp ⟨OrderIso.refl _⟩
+
+/-- A reordering at any vertex preserves the ancestry order up to isomorphism. -/
+theorem Swap.nonempty_orderIso_toFiniteRootedTree {τ υ : OrderedTree} (h : Swap τ υ) :
+    Nonempty (τ.toFiniteRootedTree.val ≃o υ.toFiniteRootedTree.val) := by
+  induction h with
+  | @perm m ch e =>
+    let T := (node m ch).toFiniteRootedTree.val
+    obtain ⟨r, hr⟩ := exists_equiv_subtrees_toFiniteRootedTree_node m ch
+    have h' := (nonempty_orderIso_toFiniteRootedTree_node_iff m (ch ∘ e) T).mpr
+      ⟨e.trans r, fun i ↦ hr (e i)⟩
+    exact ⟨h'.some.symm⟩
+  | @child m ch i υ _ ih =>
+    let T := (node m ch).toFiniteRootedTree.val
+    obtain ⟨r, hr⟩ := exists_equiv_subtrees_toFiniteRootedTree_node m ch
+    suffices Nonempty ((node m (Function.update ch i υ)).toFiniteRootedTree.val ≃o T) from
+      ⟨this.some.symm⟩
+    refine (nonempty_orderIso_toFiniteRootedTree_node_iff ..).mpr ⟨r, fun j ↦ ?_⟩
+    by_cases h : j = i
+    · subst j
+      rw [Function.update_self]
+      exact ⟨ih.some.symm.trans (hr i).some⟩
+    · rw [Function.update_of_ne h]
+      exact hr j
+
+private theorem mk_eq_of_nonempty_orderIso_toFiniteRootedTree {τ υ : OrderedTree}
+    (h : Nonempty (τ.toFiniteRootedTree.val ≃o υ.toFiniteRootedTree.val)) :
+    ButcherTree.mk τ = ButcherTree.mk υ := by
+  induction τ generalizing υ with
+  | node m ch ih =>
+    obtain ⟨n, d⟩ := υ
+    obtain ⟨r, hr⟩ := (nonempty_orderIso_toFiniteRootedTree_node_iff ..).mp h
+    obtain ⟨s, hs⟩ := exists_equiv_subtrees_toFiniteRootedTree_node n d
+    let e := r.trans s.symm
+    have he (i) : ButcherTree.mk (ch i) = ButcherTree.mk (d (e i)) := by
+      have hi := hs (e i)
+      rw [show s (e i) = r i from s.apply_symm_apply _] at hi
+      exact ih i ⟨(hr i).some.trans hi.some.symm⟩
+    simp only [ButcherTree.mk_node, ButcherTree.node_inj, ← Fin.univ_val_map]
+    rw [← Multiset.map_univ_val_equiv e, Multiset.map_map]
+    exact congrArg (fun f ↦ Finset.univ.val.map f) (funext he)
+
+/-- Every finite rooted tree is realized by an ordering of its children at each vertex. -/
+theorem exists_nonempty_orderIso_toFiniteRootedTree (T : RootedTree) [hT : Finite T] :
+    ∃ τ : OrderedTree, Nonempty (τ.toFiniteRootedTree.val ≃o T) := by
+  induction T using WellFounded.induction (measure (fun T : RootedTree ↦ Nat.card T)).wf
+      generalizing hT with
+  | h T ih =>
+    let r := (Finite.equivFin T.subtrees).symm
+    have h (i) := ih (SubRootedTree.coeTree (r i).val) (RootedTree.card_subtree_lt (r i))
+    choose ch hch using h
+    exact ⟨node _ ch, (nonempty_orderIso_toFiniteRootedTree_node_iff ..).mpr ⟨r, hch⟩⟩
+
+end OrderedTree
+
+namespace ButcherTree
+
+/-- Two finite rooted trees represent the same class when their ancestry orders are
+isomorphic. -/
+def finiteRootedTreeSetoid : Setoid {T : RootedTree.{0} // Finite T} where
+  r T U := Nonempty (T.val ≃o U.val)
+  iseqv := ⟨fun _ ↦ ⟨OrderIso.refl _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ⟨f⟩ ↦ ⟨e.trans f⟩⟩
+
+@[simp] theorem finiteRootedTreeSetoid_r {T U : {T : RootedTree.{0} // Finite T}} :
+    finiteRootedTreeSetoid.r T U ↔ Nonempty (T.val ≃o U.val) := (Iff.rfl)
+
+private theorem class_out_mk (τ : OrderedTree) :
+    Quotient.mk finiteRootedTreeSetoid (mk τ).out.toFiniteRootedTree =
+      Quotient.mk _ τ.toFiniteRootedTree :=
+  apply_out_mk_of_swap (fun t ↦ Quotient.mk finiteRootedTreeSetoid t.toFiniteRootedTree)
+    (fun _ _ h ↦
+      Quotient.sound (finiteRootedTreeSetoid_r.mpr h.nonempty_orderIso_toFiniteRootedTree)) τ
+
+/-- Unordered trees correspond to isomorphism classes of finite rooted ancestry orders. -/
+def equivFiniteRootedTree : ButcherTree ≃ Quotient finiteRootedTreeSetoid :=
+  Equiv.ofBijective (fun t ↦ Quotient.mk _ t.out.toFiniteRootedTree) (by
+    constructor
+    · intro t u h
+      have h' := OrderedTree.mk_eq_of_nonempty_orderIso_toFiniteRootedTree
+        (finiteRootedTreeSetoid_r.mp (Quotient.exact h))
+      simpa only [mk_out] using h'
+    · intro q
+      induction q using Quotient.inductionOn with
+      | _ T =>
+        have := T.property
+        obtain ⟨τ, hτ⟩ := OrderedTree.exists_nonempty_orderIso_toFiniteRootedTree T.val
+        exact ⟨mk τ, (class_out_mk τ).trans (Quotient.sound (finiteRootedTreeSetoid_r.mpr hτ))⟩)
+
+@[simp] theorem equivFiniteRootedTree_mk (τ : OrderedTree) :
+    equivFiniteRootedTree (mk τ) = Quotient.mk _ τ.toFiniteRootedTree :=
+  class_out_mk τ
+
+/-- The order of an unordered tree is the number of vertices in any representing order. -/
+theorem order_eq_card_of_equivFiniteRootedTree_eq {t : ButcherTree}
+    {T : {T : RootedTree.{0} // Finite T}} (h : equivFiniteRootedTree t = Quotient.mk _ T) :
+    t.order = Nat.card T.val := by
+  obtain ⟨τ, rfl⟩ := mk_surjective t
+  rw [equivFiniteRootedTree_mk, Quotient.eq, finiteRootedTreeSetoid_r] at h
+  rw [order_mk, ← OrderedTree.card_toFiniteRootedTree]
+  exact Nat.card_congr h.some.toEquiv
+
+/-- A finite rooted tree represents a node exactly when its immediate subtrees match
+the children of the node bijectively, with each child in the corresponding class. -/
+theorem equivFiniteRootedTree_mk_node_eq_iff (m : ℕ) (ch : Fin m → OrderedTree)
+    (T : {T : RootedTree.{0} // Finite T}) :
+    equivFiniteRootedTree (mk (.node m ch)) = Quotient.mk _ T ↔
+      ∃ r : Fin m ≃ T.val.subtrees, ∀ i, equivFiniteRootedTree (mk (ch i)) =
+        Quotient.mk _ ⟨SubRootedTree.coeTree (r i).val,
+          by have := T.property; exact Subtype.finite⟩ := by
+  simp only [equivFiniteRootedTree_mk, Quotient.eq, finiteRootedTreeSetoid_r]
+  exact OrderedTree.nonempty_orderIso_toFiniteRootedTree_node_iff m ch T.val
+
+end ButcherTree
+
+/-- The ancestry order forgets exactly the ordering of siblings. -/
+@[simp] theorem OrderedTree.nonempty_orderIso_toFiniteRootedTree_iff (τ υ : OrderedTree) :
+    Nonempty (τ.toFiniteRootedTree.val ≃o υ.toFiniteRootedTree.val) ↔
+      ButcherTree.mk τ = ButcherTree.mk υ := by
+  rw [← ButcherTree.equivFiniteRootedTree.apply_eq_iff_eq,
+    ButcherTree.equivFiniteRootedTree_mk, ButcherTree.equivFiniteRootedTree_mk,
+    Quotient.eq, ButcherTree.finiteRootedTreeSetoid_r]
+
+end TauCeti
