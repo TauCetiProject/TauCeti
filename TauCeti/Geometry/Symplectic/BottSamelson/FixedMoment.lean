@@ -11,7 +11,7 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 public import Mathlib.Topology.Algebra.Ring.Real
 
-import TauCeti.Analysis.Convex.Segment
+import TauCeti.Analysis.Convex.Segment.Basic
 import Mathlib.Data.Fintype.Perm
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
 

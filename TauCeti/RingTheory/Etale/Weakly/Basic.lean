@@ -8,12 +8,12 @@ module
 public import Mathlib.Algebra.Category.Ring.Constructions
 public import Mathlib.RingTheory.Etale.Weakly
 public import TauCeti.RingTheory.Etale.IndEtale
-import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.Algebra.Algebra.Epi
 import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
 import TauCeti.Algebra.Category.AlgCat.FilteredColimits
 import TauCeti.RingTheory.Flat.Colimit
 import TauCeti.RingTheory.Ideal.Pure
+import TauCeti.RingTheory.RingHom.Flat
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -58,16 +58,6 @@ theorem of_surjective (R S : Type*) [CommRing R] [CommRing S] [Algebra R S] [Mod
   have : Algebra.IsEpi R S := Algebra.isEpi_of_surjective_algebraMap R S h
   exact ⟨‹_›, RingHom.Flat.of_bijective ((Algebra.isEpi_iff_bijective_lift_mul R S).1 this)⟩
 
-/-- If the multiplication map of `S` over `R` is flat, then so is the multiplication map
-`S ⊗[R] T → T` of an `S`-algebra `T`. -/
-private theorem flat_lid_comp_mapOfCompatibleSMul {R S : Type u} [CommRing R] [CommRing S]
-    [Algebra R S] (h : (Algebra.TensorProduct.lmul' R (S := S)).Flat) (T : Type u) [CommRing T]
-    [Algebra R T] [Algebra S T] [IsScalarTower R S T] :
-    ((Algebra.TensorProduct.lid S T).toAlgHom.comp
-      (Algebra.TensorProduct.mapOfCompatibleSMul S R S S T)).toRingHom.Flat :=
-  .comp (RingHom.Flat.mapOfCompatibleSMul S T h)
-    (.of_bijective (Algebra.TensorProduct.lid S T).bijective)
-
 /-- An algebra over a weakly étale algebra is flat over the intermediate algebra exactly
 when it is flat over the original base. No finiteness hypothesis is needed. -/
 theorem flat_iff {R S T : Type u} [CommRing R] [CommRing S] [CommRing T]
@@ -76,7 +66,7 @@ theorem flat_iff {R S T : Type u} [CommRing R] [CommRing S] [CommRing T]
   refine ⟨fun _ ↦ Module.Flat.trans R S T, fun _ ↦ ?_⟩
   have h₁ : (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] T).Flat := by
     exact RingHom.flat_algebraMap_iff.mpr inferInstance
-  have h₂ := flat_lid_comp_mapOfCompatibleSMul (flat_lmul' R S) T
+  have h₂ := RingHom.Flat.lid_comp_mapOfCompatibleSMul (flat_lmul' R S) T
   have heq : ((Algebra.TensorProduct.lid S T).toAlgHom.comp
       (Algebra.TensorProduct.mapOfCompatibleSMul S R S S T)).toRingHom.comp
         (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] T).toRingHom = algebraMap S T := by
@@ -95,7 +85,7 @@ theorem of_restrictScalars (R S T : Type u) [CommRing R] [CommRing S] [CommRing 
     (Algebra.TensorProduct.mapOfCompatibleSMul S R S S T)
   let := m.toRingHom.toAlgebra
   have : IsScalarTower S (S ⊗[R] T) T := .of_algHom m
-  have : Module.Flat (S ⊗[R] T) T := flat_lid_comp_mapOfCompatibleSMul h T
+  have : Module.Flat (S ⊗[R] T) T := RingHom.Flat.lid_comp_mapOfCompatibleSMul h T
   have : WeaklyEtale (S ⊗[R] T) T := of_surjective _ _ fun t ↦
     ⟨1 ⊗ₜ t, by simp [RingHom.algebraMap_toAlgebra, m]⟩
   exact .trans S (S ⊗[R] T) T

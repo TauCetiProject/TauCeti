@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Charpoly.Quotient
 public import TauCeti.Probability.Kernel.Matrix.Transition
 public import TauCeti.Probability.Kernel.Reachability
+public import TauCeti.Probability.MarkovChain.DirichletForm
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 
 /-!
@@ -43,6 +44,8 @@ that, for every initial probability measure `ν`, the image path `n ↦ f (X n)`
   `ProbabilityTheory.Kernel.IsLumping.isIrreducible`: on a countable target space with measurable
   singletons, a lumping along a measurable map `f` preserves invariance, reversibility, and (when
   `f` is surjective) irreducibility.
+* `ProbabilityTheory.Kernel.IsLumping.dirichletForm_comp`: on finite spaces, a lumping of a finite
+  kernel along `g` preserves the Dirichlet form of the functions `f ∘ g`.
 * `ProbabilityTheory.Kernel.IsLumping.charpoly_dvd`: for a finite kernel lumped along a surjective
   map between finite spaces, the characteristic polynomial of the lumped transition matrix divides
   that of the original transition matrix.
@@ -192,6 +195,26 @@ theorem IsLumping.isIrreducible {κ : Kernel S S} {f : S → T} {κ' : Kernel T 
   hirr.count_map_of_map_apply hf (h.map_apply hf) hsurj
 
 end Inheritance
+
+/-- On finite spaces with measurable singletons, if `κ'` is a lumping of a finite kernel `κ` along
+`g`, the Dirichlet form of `f ∘ g` for `κ` and a finite measure `π` is that of `f` for `κ'` and the
+image of `π` under `g`. -/
+theorem IsLumping.dirichletForm_comp {S T : Type*} [Fintype S] [Fintype T] [MeasurableSpace S]
+    [MeasurableSpace T] [MeasurableSingletonClass S] [MeasurableSingletonClass T]
+    {κ : Kernel S S} [IsFiniteKernel κ] {g : S → T} {κ' : Kernel T T} (h : κ.IsLumping g κ')
+    (π : Measure S) [IsFiniteMeasure π] (f : T → ℝ) :
+    κ.dirichletForm π (fun x ↦ f (g x)) = κ'.dirichletForm (π.map g) f := by
+  have hg : Measurable g := .of_discrete
+  have hsum (μ : Measure S) [IsFiniteMeasure μ] (F : T → ℝ) :
+      ∑ x, μ.real {x} * F (g x) = ∑ t, (μ.map g).real {t} * F t := by
+    have hF := integral_map (μ := μ) hg.aemeasurable (f := F) .of_discrete
+    simpa only [integral_fintype Integrable.of_finite, smul_eq_mul] using hF.symm
+  have hrow (x : S) : ∑ y, (κ x).real {y} * (f (g x) - f (g y)) ^ 2 =
+      ∑ t, (κ' (g x)).real {t} * (f (g x) - f t) ^ 2 := by
+    rw [hsum (κ x) fun t ↦ (f (g x) - f t) ^ 2, h.map_apply hg]
+  refine mul_left_cancel₀ (two_ne_zero' ℝ) ?_
+  simp only [← sum_sum_mul_sub_sq_eq_two_mul_dirichletForm, mul_assoc, ← Finset.mul_sum, hrow]
+  exact hsum π fun s ↦ ∑ t, (κ' s).real {t} * (f s - f t) ^ 2
 
 section Spectrum
 

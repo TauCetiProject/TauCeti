@@ -39,6 +39,13 @@ this identification as a linear equivalence over a commutative semiring.
   property `isFG` contains zero; Mathlib's `ObjectProperty.ContainsZero` API then gives
   `HasZeroObject (FGComoduleCat R C)`.
 
+## Main results
+
+* `TauCeti.FGComoduleCat.isSplitMono_forget₂_map_iff`: the forgetful functor to semimodules sends a
+  morphism to a split monomorphism exactly when the morphism has a linear retraction. Then the
+  morphism stays injective after the tensor product with every module
+  (`TauCeti.FGComoduleCat.rTensor_injective_of_isSplitMono_forget₂_map`).
+
 ## References
 
 The construction follows Mathlib's `FGModuleCat` pattern: finite objects are a full subcategory
@@ -280,6 +287,26 @@ equal. -/
 theorem hom_ext_toLinearMap {M N : FGComoduleCat.{u, v, w} R C} {f g : M ⟶ N}
     (h : f.hom.toLinearMap = g.hom.toLinearMap) : f = g :=
   ObjectProperty.hom_ext _ (Comodule.Hom.toLinearMap_injective h)
+
+/-- The forgetful functor to semimodules sends a morphism of finitely generated comodules to a split
+monomorphism exactly when the morphism has a linear retraction. The retraction need not be a
+morphism of comodules. -/
+theorem isSplitMono_forget₂_map_iff {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) :
+    IsSplitMono ((forget₂ (FGComoduleCat.{u, v, w} R C) (SemimoduleCat.{w} R)).map f) ↔
+      ∃ r : N →ₗ[R] M, r ∘ₗ f.hom.toLinearMap = LinearMap.id :=
+  -- The linear map underlying the image of `f` is `f.hom.toLinearMap` by definition of `forget₂`.
+  ⟨fun ⟨⟨s⟩⟩ ↦ ⟨s.retraction.hom, congrArg SemimoduleCat.Hom.hom s.id⟩,
+    fun ⟨r, hr⟩ ↦ .mk' ⟨SemimoduleCat.ofHom r, SemimoduleCat.hom_ext hr⟩⟩
+
+/-- A morphism of finitely generated comodules with a linear retraction stays injective after the
+tensor product with an arbitrary module. -/
+theorem rTensor_injective_of_isSplitMono_forget₂_map {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N)
+    [h : IsSplitMono ((forget₂ (FGComoduleCat.{u, v, w} R C) (SemimoduleCat.{w} R)).map f)]
+    (Q : Type*) [AddCommMonoid Q] [Module R Q] :
+    Function.Injective (f.hom.toLinearMap.rTensor Q) := by
+  obtain ⟨r, hr⟩ := (isSplitMono_forget₂_map_iff f).mp h
+  refine Function.LeftInverse.injective (g := r.rTensor Q) fun x ↦ ?_
+  rw [← LinearMap.rTensor_comp_apply, hr, LinearMap.rTensor_id_apply]
 
 /-- The zero morphism acts as the zero function. -/
 @[simp]

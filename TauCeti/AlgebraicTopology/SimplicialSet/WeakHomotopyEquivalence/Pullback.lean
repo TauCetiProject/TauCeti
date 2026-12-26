@@ -81,7 +81,6 @@ theorem isWeakHomotopyEquivalence_of_isPullback_of_isPullback
     (hfst : f ≫ fst' = fst ≫ e) (hsnd : f ≫ snd' = snd ≫ y) : IsWeakHomotopyEquivalence f := by
   -- First replace `E` by the base change `E' ×_{X'} X`, a Kan fibration over the same base `X`.
   have sqX := IsPullback.of_hasPullback p' x
-  have : KanComplex E := isFibrant_of_fibration p
   have : KanComplex (pullback p' x) := isFibrant_of_fibration (pullback.snd p' x)
   have := isWeakHomotopyEquivalence_fst_of_isPullback sqX
   have : IsWeakHomotopyEquivalence (pullback.lift e p hp ≫ pullback.fst p' x) := by

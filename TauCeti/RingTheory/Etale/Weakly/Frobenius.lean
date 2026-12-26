@@ -68,11 +68,12 @@ theorem bijective_algebraMap_of_pow_mem_range {R S : Type*} [CommRing R] [CommRi
     exact ⟨p ^ n, by simpa using hz⟩
   -- Hence the multiplication map is injective, so `S` is an epimorphic `R`-algebra.
   have : Algebra.IsEpi R S := by
-    refine ⟨(injective_iff_map_eq_zero (Algebra.TensorProduct.lmul' R (S := S))).2 fun x hx ↦ ?_⟩
-    obtain ⟨y, hy, hxy⟩ := (AlgHom.flat_iff_forall_exists_eq_mul_of_surjective _
-      (fun s ↦ ⟨s ⊗ₜ 1, by simp⟩)).1 (WeaklyEtale.flat_lmul' R S) x hx
-    exact (mem_nilradical.1 (hmul (RingHom.mem_ker.2 hy))).isUnit_one_sub.mul_left_eq_zero.1
-      (by linear_combination hxy)
+    suffices h : Function.Injective (Algebra.TensorProduct.lmul' R (S := S)).toRingHom from ⟨h⟩
+    rw [RingHom.injective_iff_ker_eq_bot]
+    by_contra hne
+    exact RingHom.not_flat_of_surjective_of_ker_le_jacobson
+      (Algebra.TensorProduct.lmul' R (S := S)).toRingHom (fun s ↦ ⟨s ⊗ₜ 1, by simp⟩)
+      (hmul.trans (nilradical_le_jacobson _)) hne (WeaklyEtale.flat_lmul' R S)
   -- The map is a homeomorphism on spectra, hence faithfully flat.
   have : Module.FaithfullyFlat R S := .of_comap_surjective
     (PrimeSpectrum.isHomeomorph_comap (algebraMap R S)

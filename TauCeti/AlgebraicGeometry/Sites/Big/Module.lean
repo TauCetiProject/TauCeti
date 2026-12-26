@@ -148,6 +148,14 @@ lemma bigSectionsRestrict_comp {T T' T'' : Over S} (f : T ⟶ T') (g : T' ⟶ T'
       T.hom).symm.trans
         (by rw [← bigSectionsEquiv_bigSectionsRestrict, ← bigSectionsEquiv_bigSectionsRestrict])))
 
+/-- Restricting sections from a stage of a diagram of `S`-schemes to the point of a cone factors
+through the transition morphisms of the diagram. -/
+lemma bigSectionsRestrict_cone_w {J : Type*} [Category* J] {D : J ⥤ Over S} (c : Limits.Cone D)
+    {i j : J} (f : i ⟶ j) (s : Γ((pullback (D.obj j).hom).obj F, ⊤)) :
+    bigSectionsRestrict F (c.π.app i) (bigSectionsRestrict F (D.map f) s) =
+      bigSectionsRestrict F (c.π.app j) s := by
+  rw [← bigSectionsRestrict_comp, c.w]
+
 /-- The restriction map of local sections along a morphism `b : X' ⟶ X` of `S`-schemes, with
 structure morphisms `h` and `h' = b ≫ h`: a section of `h^* F` over `U ⊆ X` is pulled back along
 `b` to a section of `b^* h^* F` over `U' ⊆ b⁻¹ U` and then read in `h'^* F ≅ b^* h^* F`. On global
@@ -167,6 +175,18 @@ lemma bigSectionsRestrictLE_apply {X X' : Scheme.{u}} {h : X ⟶ S} {h' : X' ⟶
       ((pullbackComp b h).hom.app F ≫ (pullbackCongr w).hom.app F).app U'
         (b.pullbackSectionsLE ((pullback h).obj F) U U' hU s) :=
   (rfl)
+
+/-- The morphism `𝒪_{X'} ⟶ h'^* F` of the restriction along `b` of a global section `s` of `h^* F`
+is the pullback along `b` of the morphism `𝒪_X ⟶ h^* F` of `s`. -/
+lemma unitHomEquivTop_symm_bigSectionsRestrictLE {X X' : Scheme.{u}} {h : X ⟶ S} {h' : X' ⟶ S}
+    (b : X' ⟶ X) (w : b ≫ h = h') (s : Γ((pullback h).obj F, ⊤)) :
+    ((pullback h').obj F).unitHomEquivTop.symm
+        (bigSectionsRestrictLE F b w ⊤ ⊤ b.preimage_top.ge s) =
+      (pullbackObjUnitIso b).inv ≫
+        (pullback b).map (((pullback h).obj F).unitHomEquivTop.symm s) ≫
+          (pullbackComp b h).hom.app F ≫ (pullbackCongr w).hom.app F :=
+  (Equiv.symm_apply_eq _).mpr <| (congrArg _ (b.pullbackSectionsLE_top _ s)).trans
+    (app_pullbackSections_eq_unitHomEquivTop_comp b _ s _)
 
 /-- On global sections, the local restriction map is the restriction map of the big site. -/
 lemma bigSectionsRestrict_eq_bigSectionsRestrictLE {T T' : Over S} (f : T ⟶ T')
@@ -448,6 +468,20 @@ lemma bigSectionsRestrict_pullbackObjUnitIso_inv_one {T T' : Over S} (f : T ⟶ 
     (g.pullbackSectionsLE_self _ ⊤ _).trans (Hom.pullbackObjUnitIso_inv_app_one g).symm
   rw [← e, ← e]
   exact bigSectionsRestrict_pullbackSectionsLE _ f ⊤ le_top le_top _
+
+/-- Restricting the section `(h'^* 𝒪_S ≅ 𝒪_{T'})⁻¹ r` of a function `r` on `T'` along `f : T ⟶ T'`
+gives the section `(h^* 𝒪_S ≅ 𝒪_T)⁻¹ (f^♯ r)` of its pullback to `T`. -/
+lemma bigSectionsRestrict_pullbackObjUnitIso_inv {T T' : Over S} (f : T ⟶ T')
+    (r : Γ(T'.left, ⊤)) :
+    bigSectionsRestrict (𝟙_ S.Modules) f ((pullbackObjUnitIso T'.hom).inv.app ⊤ r) =
+      (pullbackObjUnitIso T.hom).inv.app ⊤ (f.left.appTop r) := by
+  have h (T : Over S) (r : Γ(T.left, ⊤)) : (pullbackObjUnitIso T.hom).inv.app ⊤ r =
+      r • (pullbackObjUnitIso T.hom).inv.app ⊤ (1 : Γ(T.left, ⊤)) := by
+    -- Functions act on the sections of the unit module by multiplication.
+    have hr : r • (show Γ(𝟙_ T.left.Modules, ⊤) from (1 : Γ(T.left, ⊤))) = r :=
+      (unit_smul_eq_mul T.left ⊤ r _).trans (mul_one r)
+    exact (congrArg _ hr).symm.trans (Hom.app_smul (pullbackObjUnitIso T.hom).inv r _)
+  rw [h T' r, h T (f.left.appTop r), map_smulₛₗ, bigSectionsRestrict_pullbackObjUnitIso_inv_one]
 
 /-- The presheaf of modules `(T, h) ↦ Γ(T, h^* F)` over the big structure sheaf of `S`, with
 restriction maps `bigSectionsRestrict`. For quasi-coherent `F` it is the module `F^a` on the big

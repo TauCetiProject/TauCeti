@@ -39,6 +39,9 @@ the product module is `TauCeti.flat_pi_iff_module`.
 A flat module over `A` on which `S` acts through a flat ring map `S →+* A` is flat over `S`
 (`Module.Flat.of_flat_of_smul_eq`), again without an `Algebra S A` instance.
 
+If the multiplication map `S ⊗[R] S → S` is flat, then so is the multiplication map
+`S ⊗[R] T → T` of every `S`-algebra `T` (`RingHom.Flat.lid_comp_mapOfCompatibleSMul`).
+
 ## References
 
 * [Stacks: Equational criterion for flatness](https://stacks.math.columbia.edu/tag/00HK)
@@ -168,3 +171,15 @@ theorem Module.Flat.of_flat_of_smul_eq {S A M : Type*} [CommRing S] [CommRing A]
   have : Module.Flat S A := hg
   have : IsScalarTower S A M := .of_algebraMap_smul fun r x ↦ (hM r x).symm
   exact .trans S A M
+
+universe u
+
+/-- If the multiplication map `S ⊗[R] S → S` is flat, then so is the multiplication map
+`S ⊗[R] T → T`, `s ⊗ t ↦ s • t`, of every `S`-algebra `T`. -/
+theorem RingHom.Flat.lid_comp_mapOfCompatibleSMul {R S : Type u} [CommRing R] [CommRing S]
+    [Algebra R S] (h : (Algebra.TensorProduct.lmul' R (S := S)).Flat) (T : Type u) [CommRing T]
+    [Algebra R T] [Algebra S T] [IsScalarTower R S T] :
+    ((Algebra.TensorProduct.lid S T).toAlgHom.comp
+      (Algebra.TensorProduct.mapOfCompatibleSMul S R S S T)).toRingHom.Flat :=
+  .comp (RingHom.Flat.mapOfCompatibleSMul S T h)
+    (.of_bijective (Algebra.TensorProduct.lid S T).bijective)
