@@ -8,16 +8,19 @@ module
 public import TauCeti.NumberTheory.Transcendental.Yu.FinalStage
 public import TauCeti.NumberTheory.Transcendental.Yu.InductiveStep
 
+import TauCeti.Data.Int.Digits
+
 /-!
 # Yu's main inductive argument
 
 In Yu's `p`-adic method for linear forms in logarithms, the auxiliary function of stage `J` on a
 support class `t` is
 
-`φ_J(y; τ₀, τ) = ∑_{i ∈ t} a_i Δ(q⁻ᴶ y + m_i; L₋₁ + 1, e_i, τ₀)`
+`φ_J(y; τ₀, τ) = ∑_{i ∈ t} a_i Δ(q⁻ᴶ y + m_i; L₁ + 1, e_i, τ₀)`
 `  ∏ j, Δ(b_n l^J_{i j} - b_j l^J_{i n}; τ_j) exp (y ∑ j, l^J_{i j} log α_j)`,
 
-where `l^J_i = l_i / q ^ J` (integer division), `α_j = β_j ^ N ζ ^ r_j` and `q` is an auxiliary
+where `L₁` is Yu's `L₋₁` (not the bound `L_j` of the index `j = 1`), `l^J_i = l_i / q ^ J`
+(integer division), `α_j = β_j ^ N ζ ^ r_j` and `q` is an auxiliary
 integer prime to `p`. At stage `0` the class is the whole support, and the support class of stage
 `J` collects the `i` whose exponents `l_i` have prescribed base-`q` digits
 `(l_{i j} / q ^ J') % q = v_{J' j}` in the places `J' < J`. Yu's main inductive argument shows
@@ -68,26 +71,12 @@ namespace TauCeti.Yu
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K]
   {ι κ : Type*} [Fintype ι]
 
-/-- An integer is determined by its quotient by `q ^ J` and its base-`q` digits in the places
-`J' < J`. -/
-private theorem eq_of_forall_ediv_pow_emod_eq {q : ℤ} (hq : 0 ≤ q) {x y : ℤ} :
-    ∀ {J : ℕ}, (∀ J' < J, x / q ^ J' % q = y / q ^ J' % q) → x / q ^ J = y / q ^ J → x = y
-  | 0, _, h => by simpa using h
-  | J + 1, hd, h => by
-    refine eq_of_forall_ediv_pow_emod_eq hq (J := J) (fun J' hJ' ↦ hd J' (by omega)) ?_
-    have hx := Int.mul_ediv_add_emod (x / q ^ J) q
-    have hy := Int.mul_ediv_add_emod (y / q ^ J) q
-    rw [Int.ediv_ediv_of_nonneg (pow_nonneg hq J), ← pow_succ] at hx hy
-    rw [← hx, ← hy, h, hd J (by omega)]
-
 /-- A `p`-adic integer `u` with `q ^ J u = 1` is the rational number `1 / q ^ J`. -/
 private theorem coe_eq_ratCast_one_div_pow {q J : ℕ} {u : ℤ_[p]} (hu : (q : ℤ_[p]) ^ J * u = 1) :
     (u : ℚ_[p]) = ((1 / q ^ J : ℚ) : ℚ_[p]) := by
   have h := congrArg (fun z : ℤ_[p] ↦ (z : ℚ_[p])) hu
   simp only [PadicInt.coe_mul, PadicInt.coe_pow, PadicInt.coe_natCast, PadicInt.coe_one] at h
-  rw [eq_one_div_of_mul_eq_one_right h]
-  push_cast
-  rfl
+  rw [eq_one_div_of_mul_eq_one_right h, Rat.cast_div, Rat.cast_one, Rat.cast_pow, Rat.cast_natCast]
 
 /-- If `q ^ J u = 1`, then `u s + m` is the rational number `s / q ^ J + m`. -/
 private theorem coe_mul_natCast_add_natCast_eq {q J : ℕ} {u : ℤ_[p]}
@@ -139,7 +128,8 @@ finite place `w` and an embedding `σ : F →+* K` into the complete `p`-adic fi
 exponential disc. Assume the Kummer condition: `σ(β_j) ^ N σ(ζ) ^ r_j` lies in a field `F₀` of
 coefficients of `K`, and for `q ∤ s` the monomials `∏ j, (σ(γ_j) ^ s) ^ v_j`, `0 ≤ v_j < q`, are
 linearly independent over `F₀`. Let `a_i` be integers with `‖a_i‖ ≤ C`, `0 ≤ l_{i j} ≤ L_j`,
-`e_i ≤ E` and `m_i` natural numbers.
+`e_i ≤ E` and `m_i` natural numbers, and let `L₁` be a natural number (Yu's `L₋₁`, not the bound
+`L_j` of the index `j = 1`).
 
 Suppose that the function of stage `0`,
 
@@ -266,10 +256,10 @@ theorem sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_pow_eq_zero_of_lt [Complete
 
 /-- **Yu's main inductive argument: every coefficient vanishes** (Yu 1990, §§2.4–2.5). Assume
 the hypotheses of `TauCeti.Yu.sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_pow_eq_zero_of_lt`,
-with `m_i ≤ L₋₁` and `1 ≤ e_i ≤ L₀ + 1` (so `E = L₀ + 1`), and the data `i ↦ (l_i, m_i, e_i)`
+with `m_i ≤ L₁` and `1 ≤ e_i ≤ L₀ + 1` (so `E = L₀ + 1`), and the data `i ↦ (l_i, m_i, e_i)`
 distinct on `t`. Suppose that the last stage `J₀` is so large that `L_n < q ^ J₀`, and that the
 counting inequality of the last stage holds:
-`(L₋₁ + 1) (L₀ + 1) < (T_{J₀} + 1 - ∑ j, L_j / q ^ J₀) · #{s < N'_{J₀} | q ∤ s}`. Then every
+`(L₁ + 1) (L₀ + 1) < (T_{J₀} + 1 - ∑ j, L_j / q ^ J₀) · #{s < N'_{J₀} | q ∤ s}`. Then every
 coefficient `a_i`, `i ∈ t`, is zero.
 
 In Yu's application the coefficients of stage `0` are not all zero (his Lemma 2.1), so the
@@ -329,7 +319,6 @@ theorem eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt [Comple
   have hq0 : q ≠ 0 := by
     rintro rfl
     exact (Fact.out : p.Prime).one_lt.ne' ((Nat.coprime_zero_right p).1 hq)
-  have hqZ : (0 : ℤ) ≤ q := Int.natCast_nonneg q
   -- the support class of `i₀` at the last stage, given by the base-`q` digits of `l_{i₀}`
   set v : ℕ → Option ι → ℤ := fun J' j ↦ l i₀ j / q ^ J' % q
   obtain ⟨z, hz⟩ :=
@@ -352,7 +341,7 @@ theorem eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt [Comple
       obtain ⟨hl', hm', he'⟩ := hii'
       refine hinj (mem_filter.1 hi).1 (mem_filter.1 hi').1 ?_
       simp only [Prod.mk.injEq]
-      refine ⟨funext fun j ↦ eq_of_forall_ediv_pow_emod_eq hqZ (fun J' hJ' ↦
+      refine ⟨funext fun j ↦ Int.eq_of_forall_ediv_pow_emod_eq (fun J' hJ' ↦
         ((mem_filter.1 hi).2 J' hJ' j).trans ((mem_filter.1 hi').2 J' hJ' j).symm)
           (congrFun hl' j), hm', he'⟩)
     hcount
