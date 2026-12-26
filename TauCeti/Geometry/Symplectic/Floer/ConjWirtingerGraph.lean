@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.CauchyRiemann.Weak
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Graph.Basic
+import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
@@ -135,9 +136,7 @@ theorem isWeakCauchyRiemannOn_graph_conjWirtingerGraphStructure {g : ℂ → ℂ
     (p : ENNReal) (hg : ContDiffOn ℝ 1 g Ω) :
     IsWeakCauchyRiemannOn p Ω (fun _ ↦ conjWirtingerGraphStructure g) (fun _ _ ↦ 0)
       (fun z ↦ WithLp.toLp 2 (z, g z)) :=
-  isWeakCauchyRiemannOn_of_contDiffOn
-    ((WithLp.prodContinuousLinearEquiv 2 ℝ ℂ ℂ).symm.contDiff.comp_contDiffOn
-      (contDiffOn_id.prodMk hg)) fun z hz ↦ by
+  isWeakCauchyRiemannOn_of_contDiffOn hg.graph fun z hz ↦ by
     rw [fderiv_graph_I_eq_conjWirtingerGraphStructure
       ((hg.contDiffAt (Ω.isOpen.mem_nhds hz)).differentiableAt one_ne_zero),
       conjWirtingerGraphStructure_apply_apply, add_neg_cancel]
