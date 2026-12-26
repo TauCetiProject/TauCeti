@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
-public import TauCeti.Geometry.Lie.InvariantVectorField.Commutation
-public import TauCeti.Geometry.Lie.Tangent.LeftInvariantDerivation
 public import TauCeti.Geometry.Lie.TestFunction.Topology
 
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Lie.InvariantVectorField.Commutation
 
 /-!
 # Right differentiation of test functions on a Lie group
@@ -76,6 +74,11 @@ theorem rightDeriv_apply (X : GroupLieAlgebra I G) (a : LieTestFunction I G) (g 
     rightDeriv X a g = mvfderiv I a g (mulInvariantVectorField X g) :=
   vectorFieldDeriv_apply _ _ a g
 
+/-- Right differentiation of test functions is the derivative along left-invariant vector fields. -/
+theorem coe_rightDeriv (X : GroupLieAlgebra I G) (a : LieTestFunction I G) :
+    ⇑(rightDeriv X a) = frameDeriv I mulInvariantVectorField X a :=
+  funext fun g ↦ by rw [rightDeriv_apply, frameDeriv_apply]
+
 /-- Right differentiation does not enlarge the topological support. -/
 theorem tsupport_rightDeriv_subset (X : GroupLieAlgebra I G) (a : LieTestFunction I G) :
     tsupport (rightDeriv X a) ⊆ tsupport a :=
@@ -107,37 +110,17 @@ theorem rightDeriv_leftTranslate (X : GroupLieAlgebra I G) (g : G) (a : LieTestF
       (mdifferentiableAt_mul_left (a := g⁻¹) (b := y)),
     mfderiv_mul_left_mulInvariantVectorField]
 
-/-- Left and right differentiation commute after any real linear functional on `ℂ`: the real
-statement `TauCeti.Lie.mvfderiv_mulRightInvariantVectorField_mulInvariantVectorField_commute`
-applied to `L ∘ a`. -/
-private theorem apply_leftDeriv_rightDeriv [CompleteSpace E] (L : ℂ →L[ℝ] ℝ)
-    (X Y : GroupLieAlgebra I G) (a : LieTestFunction I G) (g : G) :
-    L (leftDeriv X (rightDeriv Y a) g) = L (rightDeriv Y (leftDeriv X a) g) := by
-  let f : C^∞⟮I, G; ℝ⟯ := ⟨L ∘ a, L.contMDiff.comp a.contMDiff⟩
-  have hL (b : LieTestFunction I G) (V : (x : G) → TangentSpace I x) (x : G) :
-      mvfderiv I (L ∘ b) x (V x) = L (mvfderiv I b x (V x)) :=
-    L.mvfderiv_comp_apply (b.contMDiff.mdifferentiableAt (by simp)) _
-  have h1 : ⇑(tangentToLeftInvariantDerivation Y f) = L ∘ ⇑(rightDeriv Y a) :=
-    funext fun x ↦ by
-      rw [tangentToLeftInvariantDerivation_apply, comp_apply, rightDeriv_apply]
-      exact hL a (mulInvariantVectorField Y) x
-  have h2 : ⇑(rightInvariantDerivative X f) = L ∘ ⇑(leftDeriv X a) :=
-    funext fun x ↦ by
-      rw [rightInvariantDerivative_apply, comp_apply, leftDeriv_apply]
-      exact hL a (mulRightInvariantVectorField X) x
-  have h := Lie.mvfderiv_mulRightInvariantVectorField_mulInvariantVectorField_commute f g X Y
-  rw [h1, h2, hL (rightDeriv Y a) (mulRightInvariantVectorField X),
-    hL (leftDeriv X a) (mulInvariantVectorField Y)] at h
-  rwa [leftDeriv_apply, rightDeriv_apply]
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 /-- **Left and right differentiation commute**: `L_X (R(Y) a) = R(Y) (L_X a)`, since left- and
 right-invariant vector fields commute. -/
 theorem leftDeriv_rightDeriv [CompleteSpace E] (X Y : GroupLieAlgebra I G)
     (a : LieTestFunction I G) :
-    leftDeriv X (rightDeriv Y a) = rightDeriv Y (leftDeriv X a) := by
-  ext g
-  exact Complex.ext (apply_leftDeriv_rightDeriv Complex.reCLM X Y a g)
-    (apply_leftDeriv_rightDeriv Complex.imCLM X Y a g)
+    leftDeriv X (rightDeriv Y a) = rightDeriv Y (leftDeriv X a) :=
+  DFunLike.coe_injective <| by
+    rw [coe_leftDeriv, coe_rightDeriv, coe_rightDeriv, coe_leftDeriv,
+      frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm X Y
+        (a.contMDiff.of_le (by simp))]
 
 /-- Iterated left differentiation commutes with right differentiation:
 `L_w (R(X) a) = R(X) (L_w a)`. -/
@@ -153,8 +136,6 @@ theorem leftDerivWord_rightDeriv [CompleteSpace E] (w : List (GroupLieAlgebra I 
 section ExponentialLine
 
 variable [CompleteSpace E]
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 local instance instContMDiffMulOneLieTestFunctionRightDeriv : ContMDiffMul I 1 G :=
   ContMDiffMul.of_le (m := 1) (n := ∞) (by norm_num)
