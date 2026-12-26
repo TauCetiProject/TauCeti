@@ -13,7 +13,7 @@ import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.LaplaceTransform.Bromwich
-import TauCeti.Analysis.LaplaceTransform.Fourier
+import TauCeti.Analysis.LaplaceTransform.Fourier.Basic
 
 /-!
 # Haar's method for inverse Laplace transforms
