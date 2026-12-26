@@ -11,16 +11,49 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
-# Integrality from a dilation equation
+# Dilation equations for formal power series
 
-For `π` in the maximal ideal, `π ^ k • F - F(πX) = π ^ k • G` determines the
-coefficients of `F` above degree `k` by division by units congruent to `1` modulo `π`.
-This gives an integral lift of `F` when `G` is integral and the low coefficients vanish.
+A dilation equation relates `F(X)` and `F(a X)`.
+
+* `PowerSeries.eq_of_rescale_eq_mul`: the equation `F(a X) = D(X) F(X)`, with `D(0) = 1`, has at
+  most one solution with a given constant coefficient, when no `1 - a ^ n` with `n > 0` is a zero
+  divisor.
+* `PowerSeries.exists_map_eq_and_C_dvd_sub_of_smul_sub_rescale`: integrality. For `π` in the
+  maximal ideal, `π ^ k • F - F(πX) = π ^ k • G` determines the coefficients of `F` above degree
+  `k` by division by units congruent to `1` modulo `π`. This gives an integral lift of `F` when `G`
+  is integral and the low coefficients vanish.
 -/
 
 public section
 
 namespace PowerSeries
+
+/-- **Uniqueness for a homogeneous dilation equation.** Suppose that no `1 - a ^ n` with `n > 0` is
+a zero divisor. For a series `D` with constant coefficient one, two solutions `F` of
+`F(a X) = D(X) F(X)` with the same constant coefficient are equal. -/
+theorem eq_of_rescale_eq_mul {R : Type*} [CommRing R] {a : R}
+    (ha : ∀ n, IsLeftRegular (1 - a ^ (n + 1))) {D F G : R⟦X⟧} (hD : constantCoeff D = 1)
+    (hF : rescale a F = D * F) (hG : rescale a G = D * G)
+    (h : constantCoeff F = constantCoeff G) : F = G := by
+  rw [← sub_eq_zero]
+  have hE : rescale a (F - G) = D * (F - G) := by rw [map_sub, hF, hG, mul_sub]
+  ext n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    cases n with
+    | zero => simp [h]
+    | succ n =>
+      -- In degree `n + 1` only the constant coefficient of `D` meets a nonzero coefficient.
+      have hn := congrArg (coeff (n + 1)) hE
+      rw [coeff_rescale, coeff_mul, Finset.sum_eq_single (0, n + 1), coeff_zero_eq_constantCoeff,
+        hD, one_mul] at hn
+      · refine ha n ?_
+        rw [map_zero]
+        linear_combination -hn
+      · rintro ⟨i, j⟩ hij hne
+        rw [Finset.mem_antidiagonal] at hij
+        rw [ih j (by grind), map_zero, mul_zero]
+      · simp
 
 /-- Suppose the integral right-hand series `G` vanishes through degree `k`, and the degree `k`
 coefficient of a solution `F` of `π ^ k • F - F(πX) = π ^ k • G` vanishes. Then `F` is the
