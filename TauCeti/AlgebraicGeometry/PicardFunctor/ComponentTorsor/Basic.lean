@@ -325,6 +325,20 @@ theorem picardComponentZeroHomMulEquiv_toAdd {T : Over S} (φ : T ⟶ picardComp
     picardComponentZeroRepresentableBy_homEquiv]
   rfl
 
+/-- The product of two sections of `Pic⁰_{X/S}` represents, in the degree-zero Picard sheaf, the
+sum of the sections they represent: the group law of `Pic⁰_{X/S}` is tensor product of
+line-bundle classes. -/
+theorem picardComponentZeroRepresentableBy_homEquiv_mul {T : Over S}
+    (φ ψ : T ⟶ picardComponent f 0) :
+    (picardComponentZeroRepresentableBy f).homEquiv (φ * ψ) =
+      (picardComponentZeroRepresentableBy f).homEquiv φ +
+        (picardComponentZeroRepresentableBy f).homEquiv ψ := by
+  rw [← picardComponentZeroHomMulEquiv_toAdd, ← picardComponentZeroHomMulEquiv_toAdd,
+    ← picardComponentZeroHomMulEquiv_toAdd, map_mul]
+  -- `toAdd` of a product in the multiplicatively written sections is the sum, as `toAdd_mul`,
+  -- once the carrier `AddCommGrpCat.toCommGrp.obj _` is unfolded to `Multiplicative _`.
+  rfl
+
 -- The lemmas below about `(picardComponentRepresentableBy f d).homEquiv` are not `@[simp]`: `simp`
 -- rewrites the type of the sections of `Picᵈ_{X/S}` by `Subfunctor.toFunctor_obj` and
 -- `Functor.comp_obj`, after which their left-hand sides no longer match.

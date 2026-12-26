@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Basic
-public import TauCeti.AlgebraicGeometry.IntersectionNumber.NumericalSpace
+public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Space
 public import TauCeti.AlgebraicGeometry.Curves.Basic
 import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Finiteness
 import TauCeti.AlgebraicGeometry.Curves.Lift
@@ -22,9 +22,9 @@ On a separated scheme locally of finite type over a field, nefness can be tested
 morphisms from proper integral curves; on a proper scheme, so can numerical triviality. The
 degree on such a curve is zero when it is contracted and otherwise a multiple of the degree on
 its image. Nefness pulls back along any morphism. Numerical triviality pulls back to proper
-schemes, including those proper over a finite extension of the field. For a surjection from a scheme
-proper over the field, a closed point of the generic fibre lifts each test curve to a curve
-of positive degree, so pullback also detects nefness. Applying this argument on the fibres
+schemes over the same field. For a surjection from a scheme proper over the field, a closed
+point of the generic fibre lifts each test curve to a curve of positive degree, so pullback
+also detects nefness. Applying this argument on the fibres
 gives relative detection when the composite to the base is proper. Testing a line bundle
 and its inverse then gives detection of relative numerical triviality.
 
@@ -37,8 +37,6 @@ homomorphism is contravariantly functorial, and it is injective when `g` is surj
 
 * `LineBundleClass.IsNef.pullback` and `LineBundleClass.NumericallyTrivial.pullback`: over a field,
   nefness pulls back along any morphism and numerical triviality along maps from proper schemes.
-* `LineBundleClass.NumericallyTrivial.pullback_of_finiteDimensional`: numerical triviality is
-  preserved by finite extension of the ground field.
 * `LineBundleClass.isRelNef_pullback_iff_of_surjective`: surjective pullback
   detects relative nefness when the composite to the base is proper.
 * `LineBundleClass.RelNumericallyTrivial.pullback`: relative numerical triviality pulls back
@@ -130,21 +128,6 @@ theorem NumericallyTrivial.pullback [IsSeparated y] [LocallyOfFiniteType y]
     exact ha.intersectionNumber_eq_zero_of_isCurveOver (i ≫ f)
       (hi.trans (Category.assoc _ _ _).symm)
 
-/-- **Numerical triviality is preserved by finite extension of the ground field.** Let `K / k` be a
-finite field extension, `X` a proper scheme over `K` and `f : X ⟶ Y` a morphism over
-`Spec K ⟶ Spec k`, for instance the projection from the base change of `Y`. Then the pullback along
-`f` of a class numerically trivial over `k` is numerically trivial over `K`. -/
-theorem NumericallyTrivial.pullback_of_finiteDimensional [IsSeparated y] [LocallyOfFiniteType y]
-    (ha : NumericallyTrivial k y a) {K : Type u} [Field K] [Algebra k K] [FiniteDimensional k K]
-    {x : X ⟶ Spec (.of K)} [IsProper x] {f : X ⟶ Y}
-    (w : f ≫ y = x ≫ Spec.map (CommRingCat.ofHom (algebraMap k K))) :
-    NumericallyTrivial K x (LineBundleClass.pullback f a) := by
-  have : IsFinite (Spec.map (CommRingCat.ofHom (algebraMap k K))) :=
-    (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
-  have : IsProper (f ≫ y) := w ▸ inferInstance
-  rw [← numericallyTrivial_iff_of_finiteDimensional (k := k), ← w]
-  exact ha.pullback f
-
 /-- Pullback along a surjection from a proper scheme over a field to a separated scheme locally
 of finite type over the field detects nefness. -/
 theorem isNef_pullback_iff_of_surjective [IsSeparated y] [LocallyOfFiniteType y] (f : X ⟶ Y)
@@ -201,10 +184,6 @@ theorem IsRelNef.pullback {f : Y ⟶ S} [IsSeparated f] [LocallyOfFiniteType f] 
     IsRelNef (g ≫ f) (pullback g a) := by
   refine (isRelNef_comp_pullback_iff g f a).mpr fun s ↦ ?_
   have hs := (isRelNef_iff f a).mp ha s
-  have : IsSeparated (f.fiberToSpecResidueField s) :=
-    MorphismProperty.of_isPullback (.of_hasPullback _ _) ‹_›
-  have : LocallyOfFiniteType (f.fiberToSpecResidueField s) :=
-    MorphismProperty.of_isPullback (.of_hasPullback _ _) ‹_›
   exact hs.pullback (g.fiberCompMap f s)
 
 /-- Pullback along a surjection `g` with `g ≫ f` proper detects relative nefness for a separated

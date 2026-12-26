@@ -16,22 +16,25 @@ import TauCeti.Geometry.Manifold.PartitionOfUnity.Square
 Let `P → M` be a smooth principal circle bundle over a compact manifold. This file constructs a
 smooth map `Φ` from the total space of `P` to that of a Hopf bundle `S²ⁿ⁺¹ → CPⁿ`, equivariant for
 the right circle actions, covering a smooth map `f : M → CPⁿ`
-(`TauCeti.ComplexProjectiveSpace.exists_contMDiff_equivariant_hopf`). So `P` is the pullback of the
-Hopf bundle along `f`, a classifying map of `P`: a connection on the Hopf bundle pulls back along
-`Φ` to a connection on `P`, and characteristic classes of `P` are pulled back along `f`.
+(`TauCeti.ComplexProjectiveSpace.eventually_exists_contMDiff_equivariant_hopf`). So `P` is the
+pullback of the Hopf bundle along `f`, a classifying map of `P`: a connection on the Hopf bundle
+pulls back along `Φ` to a connection on `P`, and characteristic classes of `P` are pulled back
+along `f`.
 
 Choose finitely many trivializations of `P`, with fibre coordinates `tᵢ`, and smooth functions `gᵢ`
 on `M` supported in their base sets with `∑ gᵢ² = 1`. The functions `wᵢ = (gᵢ ∘ π) tᵢ` on the total
 space are smooth, satisfy `wᵢ(x · u) = u wᵢ(x)`, and are the coordinates of a unit vector, so they
-form an equivariant map to the unit sphere of a complex coordinate space. The dimension `n` may be
-taken positive, by adding zero coordinates.
+form an equivariant map to the unit sphere of a complex coordinate space. Adding zero coordinates,
+this works for every sufficiently large `n`, so that several bundles, over different compact bases,
+are pulled back from one and the same Hopf bundle.
 
 ## Main results
 
-* `TauCeti.ComplexProjectiveSpace.exists_contMDiff_equivariant_sphere`: a smooth equivariant map
-  from the total space to an odd-dimensional unit sphere.
-* `TauCeti.ComplexProjectiveSpace.exists_contMDiff_equivariant_hopf`: a smooth equivariant map to
-  the total space of a Hopf bundle, covering a smooth map of the bases.
+* `TauCeti.ComplexProjectiveSpace.eventually_exists_contMDiff_equivariant_sphere`: smooth
+  equivariant maps from the total space to all odd-dimensional unit spheres of large dimension.
+* `TauCeti.ComplexProjectiveSpace.eventually_exists_contMDiff_equivariant_hopf`: smooth
+  equivariant maps to the total spaces of all Hopf bundles of large dimension, covering smooth maps
+  of the bases.
 
 ## References
 
@@ -82,18 +85,18 @@ variable [T2Space M] [CompactSpace M] [∀ x, MulAction Circleᵐᵒᵖ (P x)] [
 
 variable (I P) in
 /-- **A smooth equivariant map to a sphere.** The total space of a smooth principal circle bundle
-over a compact manifold has a smooth map to the unit sphere of some `ℂⁿ⁺²` carrying the right
-circle action to scalar multiplication. -/
-theorem exists_contMDiff_equivariant_sphere :
-    ∃ (n : ℕ) (Ψ : ManifoldTotalSpace Circle P →
-        sphere (0 : EuclideanSpace ℂ (Fin (n + 1 + 1))) 1),
+over a compact manifold has, for every sufficiently large `n`, a smooth map to the unit sphere of
+`ℂⁿ⁺²` carrying the right circle action to scalar multiplication. -/
+theorem eventually_exists_contMDiff_equivariant_sphere :
+    ∀ᶠ n : ℕ in Filter.atTop, ∃ Ψ : ManifoldTotalSpace Circle P →
+        sphere (0 : EuclideanSpace ℂ (Fin (n + 1 + 1))) 1,
       ContMDiff (I.prod (𝓡 1)) (𝓡 (2 * (n + 1) + 1)) ∞ Ψ ∧
         ∀ (u : Circle) (x : ManifoldTotalSpace Circle P), Ψ (op u • x) = u • Ψ x := by
   -- A finite square partition of unity subordinate to base sets of trivializations.
   obtain ⟨ι, _, c, g, hg, hsum⟩ := isCompact_univ.exists_sum_sq_eq_one I
     (U := fun x : M ↦ (trivializationAt Circle P x).baseSet) fun x _ ↦
       (trivializationAt Circle P x).open_baseSet.mem_nhds (mem_baseSet_trivializationAt Circle P x)
-  let e := Fintype.equivFin ι
+  filter_upwards [Filter.eventually_ge_atTop (Fintype.card ι)] with n hn
   let w (i : ι) (x : ManifoldTotalSpace Circle P) : ℂ :=
     g i (proj Circle P x) • (fiberCoord Circle P (c i) x : ℂ)
   have hw (i : ι) : ContMDiff (I.prod (𝓡 1)) 𝓘(ℝ, ℂ) ∞ (w i) :=
@@ -105,49 +108,43 @@ theorem exists_contMDiff_equivariant_sphere :
     · rw [PrincipalBundle.fiberCoord_op_smul ((hg i).2 hx), Circle.coe_mul, mul_comm (u : ℂ),
         smul_mul_assoc]
     · simp [image_eq_zero_of_notMem_tsupport hx]
-  -- The coordinates of the map, with two zero coordinates added.
-  let W (x : ManifoldTotalSpace Circle P) : EuclideanSpace ℂ (Fin (Fintype.card ι + 1 + 1)) :=
-    WithLp.toLp 2 (Fin.snoc (Fin.snoc (fun j ↦ w (e.symm j) x) 0) 0)
-  have hWs : ContMDiff (I.prod (𝓡 1)) 𝓘(ℝ, EuclideanSpace ℂ (Fin (Fintype.card ι + 1 + 1))) ∞
-      W := by
-    refine (PiLp.contDiff_toLp (𝕜 := ℝ) (n := ∞) (p := 2)).contMDiff.comp
-      (contMDiff_pi_module_iff.2 fun k ↦ ?_)
-    induction k using Fin.lastCases with
-    | last => simpa using contMDiff_const
-    | cast k =>
-      induction k using Fin.lastCases with
-      | last => simpa using contMDiff_const
-      | cast k => simpa using hw (e.symm k)
+  -- The coordinates `w i`, extended by zero to all `n + 2` coordinates.
+  obtain ⟨e⟩ : Nonempty (ι ↪ Fin (n + 1 + 1)) :=
+    Function.Embedding.nonempty_of_card_le (by rw [Fintype.card_fin]; omega)
+  let L := LinearIsometry.piLpExtendByZero 2 ℂ ℂ e
+  let W (x : ManifoldTotalSpace Circle P) : EuclideanSpace ℂ (Fin (n + 1 + 1)) :=
+    L (WithLp.toLp 2 fun i ↦ w i x)
+  have hWs : ContMDiff (I.prod (𝓡 1)) 𝓘(ℝ, EuclideanSpace ℂ (Fin (n + 1 + 1))) ∞ W :=
+    ((L.contDiff.restrict_scalars ℝ).comp
+      (PiLp.contDiff_toLp (𝕜 := ℝ) (n := ∞) (p := 2))).contMDiff.comp (contMDiff_pi_module_iff.2 hw)
   have hW1 (x : ManifoldTotalSpace Circle P) : ‖W x‖ = 1 := by
     have h (i : ι) : ‖w i x‖ ^ 2 = g i (proj Circle P x) ^ 2 := by simp [w]
-    rw [EuclideanSpace.norm_eq, Real.sqrt_eq_one, Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
-    simp only [W, Fin.snoc_castSucc, Fin.snoc_last, h, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
-      not_false_eq_true, zero_pow, add_zero]
-    rw [e.symm.sum_comp fun i ↦ g i (proj Circle P x) ^ 2, hsum _ (mem_univ _)]
-  refine ⟨Fintype.card ι, fun x ↦ ⟨W x, mem_sphere_zero_iff_norm.2 (hW1 x)⟩,
+    rw [LinearIsometry.norm_map, EuclideanSpace.norm_eq, Real.sqrt_eq_one]
+    simp only [h]
+    exact hsum _ (mem_univ _)
+  refine ⟨fun x ↦ ⟨W x, mem_sphere_zero_iff_norm.2 (hW1 x)⟩,
     hWs.codRestrict_sphere fun x ↦ mem_sphere_zero_iff_norm.2 (hW1 x), fun u x ↦ ?_⟩
-  refine Subtype.ext (PiLp.ext fun k ↦ ?_)
+  refine Subtype.ext ?_
   rw [Circle.coe_smul_sphere]
-  induction k using Fin.lastCases with
-  | last => simp [W]
-  | cast k =>
-    induction k using Fin.lastCases with
-    | last => simp [W]
-    | cast k => simp [W, hwu]
+  refine (congrArg L ?_).trans (L.map_smul (u : ℂ) _)
+  ext i
+  simp [hwu]
 
 variable (I P) in
 /-- **A smooth principal circle bundle over a compact manifold is a pullback of a Hopf bundle.**
-There are a positive `n`, a smooth map `f : M → CPⁿ` and a smooth map `Φ` from the total space of
-`P` to that of the Hopf bundle `S²ⁿ⁺¹ → CPⁿ` which is equivariant for the right circle actions and
-covers `f`. -/
-theorem exists_contMDiff_equivariant_hopf :
-    ∃ (n : ℕ) (f : C^∞⟮I, M; 𝓘(ℝ, Fin (n + 1) → ℂ), ComplexProjectiveSpace (n + 1)⟯)
+For every sufficiently large `n` there are a smooth map `f : M → CPⁿ⁺¹` and a smooth map `Φ` from
+the total space of `P` to that of the Hopf bundle `S²ⁿ⁺³ → CPⁿ⁺¹` which is equivariant for the
+right circle actions and covers `f`. So finitely many circle bundles, over different bases, are
+pulled back from one Hopf bundle. -/
+theorem eventually_exists_contMDiff_equivariant_hopf :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      ∃ (f : C^∞⟮I, M; 𝓘(ℝ, Fin (n + 1) → ℂ), ComplexProjectiveSpace (n + 1)⟯)
       (Φ : ManifoldTotalSpace Circle P →
         ManifoldTotalSpace Circle (MapFiber (mk (n + 1)))),
       ContMDiff (I.prod (𝓡 1)) ((𝓘(ℝ, Fin (n + 1) → ℂ)).prod (𝓡 1)) ∞ Φ ∧
         (∀ (u : Circle) (x : ManifoldTotalSpace Circle P), Φ (op u • x) = op u • Φ x) ∧
         ∀ x, proj Circle (MapFiber (mk (n + 1))) (Φ x) = f (proj Circle P x) := by
-  obtain ⟨n, Ψ, hΨ, hu⟩ := exists_contMDiff_equivariant_sphere I P
+  filter_upwards [eventually_exists_contMDiff_equivariant_sphere I P] with n ⟨Ψ, hΨ, hu⟩
   let D := hopfTotalSpaceDiffeomorph (n + 1) ∞
   let Φ := D.symm ∘ Ψ
   have hΦ : ContMDiff (I.prod (𝓡 1)) ((𝓘(ℝ, Fin (n + 1) → ℂ)).prod (𝓡 1)) ∞ Φ :=
@@ -174,6 +171,6 @@ theorem exists_contMDiff_equivariant_hopf :
       |>.congr_of_eventuallyEq ?_
     filter_upwards [(trivializationAt Circle P b).open_baseSet.mem_nhds (hb b)] with b' hb'
     exact hπ ((hs b' b' (hb b')).trans (hs b b' hb').symm)
-  exact ⟨n, ⟨f, hf⟩, Φ, hΦ, hΦu, fun x ↦ hπ (hs _ _ (hb _)).symm⟩
+  exact ⟨⟨f, hf⟩, Φ, hΦ, hΦu, fun x ↦ hπ (hs _ _ (hb _)).symm⟩
 
 end TauCeti.ComplexProjectiveSpace

@@ -158,16 +158,9 @@ theorem lazyIntegerWalk_pow_apply_singleton (n k : ℕ) (x : ℤ) :
     ext j
     simp only [Set.mem_preimage, Set.mem_singleton_iff]
     omega
-  rw [hpre, binomial_singleton, unitInterval.coe_half]
-  rcases le_or_gt k (2 * n) with hk | hk
-  · -- The `2 * n` fair trials contribute `2⁻¹ ^ (2 * n) = (4 ^ n)⁻¹` whatever `k` is.
-    have hpow : (1 / 2 : ℝ) ^ k * (1 - 1 / 2) ^ (2 * n - k) = (4 ^ n)⁻¹ := by
-      have hq : (1 - 1 / 2 : ℝ) = 1 / 2 := by norm_num
-      rw [hq, ← pow_add, Nat.add_sub_cancel' hk, pow_mul]
-      norm_num [div_pow]
-    rw [mul_assoc, hpow]
-    simp [ENNReal.ofReal_mul, ENNReal.ofReal_inv_of_pos, ENNReal.ofReal_pow, div_eq_mul_inv]
-  · simp [Nat.choose_eq_zero_of_lt hk]
+  rw [hpre, ← ofReal_measureReal, binomial_half_real_singleton, pow_mul,
+    ENNReal.ofReal_div_of_pos (by positivity)]
+  norm_num [ENNReal.ofReal_pow]
 
 /-- A state not of the form `x + k - n`, with `0 ≤ k ≤ 2 * n`, has zero transition mass: in `n`
 steps the lazy walk moves by at most `n` in either direction. -/

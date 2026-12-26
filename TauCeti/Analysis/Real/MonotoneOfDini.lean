@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.Analysis.Real.DiniDeriv
 import Mathlib.Analysis.Real.Cardinality
 import TauCeti.Topology.Order.LocalMonotone
@@ -24,7 +25,9 @@ The theorem is the case `m = 0` of the mean value inequality
 dual statements for the lower right Dini derivative, `image_sub_le_mul_sub_of_lowerRightDini_le` and
 `antitoneOn_of_lowerRightDini_nonpos`. Mathlib's
 `image_le_of_liminf_slope_right_lt_deriv_boundary` is a comparison principle of the same kind,
-with a bound on the lower right difference quotients at every point.
+with a bound on the lower right difference quotients at every point. The two inequalities together
+give Lipschitz bounds, `lipschitzOnWith_of_rightDini` on an order-connected set and
+`lipschitzWith_of_rightDini` on the line.
 
 Without continuity, both one-sided derivatives must be controlled at every point:
 `monotoneOn_of_lowerDini_nonneg` shows that a function whose lower right Dini derivative is
@@ -62,7 +65,7 @@ proves `monotoneOn_of_lowerDini_nonneg`.
 public section
 
 open Filter Set
-open scoped Topology
+open scoped NNReal Topology
 
 namespace TauCeti.Real
 
@@ -133,6 +136,38 @@ theorem image_sub_le_mul_sub_of_lowerRightDini_le {f : ℝ → ℝ} {a b M : ℝ
       exact hf' x hx hxs
   simp only [Pi.neg_apply] at this
   linarith
+
+/-- **Lipschitz functions from right Dini derivatives, on a set.** A function continuous on an
+order-connected set `D` is `K`-Lipschitz on `D` as soon as, at every interior point of `D` outside a
+countable set, its upper right Dini derivative is at least `-K` and its lower right Dini derivative
+at most `K`. -/
+theorem lipschitzOnWith_of_rightDini {f : ℝ → ℝ} {D s : Set ℝ} {K : ℝ≥0} (hD : D.OrdConnected)
+    (hs : s.Countable) (hf : ContinuousOn f D)
+    (hlow : ∀ x ∈ interior D, x ∉ s → ((-K : ℝ) : EReal) ≤ upperRightDini f x)
+    (hup : ∀ x ∈ interior D, x ∉ s → lowerRightDini f x ≤ ((K : ℝ) : EReal)) :
+    LipschitzOnWith K f D := by
+  have hint {a b : ℝ} (ha : a ∈ D) (hb : b ∈ D) : Ioo a b ⊆ interior D :=
+    interior_Icc.symm.subset.trans (interior_mono (hD.out ha hb))
+  refine LipschitzOnWith.of_le_add_mul K fun x hx y hy ↦ ?_
+  rw [Real.dist_eq]
+  rcases le_total x y with hxy | hxy
+  · have := mul_sub_le_image_sub_of_le_upperRightDini hxy hs (hf.mono (hD.out hx hy))
+      fun z hz ↦ hlow z (hint hx hy hz)
+    rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 hxy)]
+    linarith
+  · have := image_sub_le_mul_sub_of_lowerRightDini_le hxy hs (hf.mono (hD.out hy hx))
+      fun z hz ↦ hup z (hint hy hx hz)
+    rw [abs_of_nonneg (sub_nonneg.2 hxy)]
+    linarith
+
+/-- **Lipschitz functions from right Dini derivatives.** A continuous function is `K`-Lipschitz as
+soon as its upper right Dini derivative is at least `-K` and its lower right Dini derivative at most
+`K` at every point. -/
+theorem lipschitzWith_of_rightDini {f : ℝ → ℝ} {K : ℝ≥0} (hf : Continuous f)
+    (hlow : ∀ x, ((-K : ℝ) : EReal) ≤ upperRightDini f x)
+    (hup : ∀ x, lowerRightDini f x ≤ ((K : ℝ) : EReal)) : LipschitzWith K f :=
+  lipschitzOnWith_univ.1 <| lipschitzOnWith_of_rightDini ordConnected_univ countable_empty
+    hf.continuousOn (fun x _ _ ↦ hlow x) fun x _ _ ↦ hup x
 
 /-- **Monotonicity off a countable set.** A function continuous on an order-connected set `D`
 whose upper right Dini derivative is nonnegative at every interior point of `D` outside a

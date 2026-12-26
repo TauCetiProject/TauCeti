@@ -27,8 +27,8 @@ A property of paths which holds for the zero path and is preserved when a path i
 deterministic positive time passes from each path of `X` to the same path of `stopIndicator τ X`
 (`MeasureTheory.prop_stopIndicator_of_prop`). So the processes whose every path has the property
 form a stable class (`ProbabilityTheory.isStable_forall_path`), and so do the processes whose almost
-every path has it (`ProbabilityTheory.isStable_ae_path`). Right continuity is preserved in this way
-on each path (`IsRightContinuous.stopIndicator`).
+every path has it (`ProbabilityTheory.isStable_ae_path`). Monotonicity and right continuity are
+preserved in this way on each path (`Monotone.stopIndicator`, `IsRightContinuous.stopIndicator`).
 
 If a pointwise map vanishing at `0` sends the processes with a property `p` to processes with a
 property `q`, it sends the processes which have `p` locally to processes which have `q` locally
@@ -308,6 +308,14 @@ theorem eNorm_stopIndicator_le_iSup (τ : Ω → WithTop ι) (X : ι → Ω → 
 end ENorm
 
 end MeasureTheory
+
+/-- If a path of `X` is monotone, so is the same path of `stopIndicator τ X`, for every random time
+`τ`. The values need not be comparable with `0`. -/
+protected theorem Monotone.stopIndicator {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
+    [Preorder E] [Zero E] {X : ι → Ω → E} {τ : Ω → WithTop ι} {ω : Ω} (hX : Monotone (X · ω)) :
+    Monotone (MeasureTheory.stopIndicator τ X · ω) := by
+  rw [MeasureTheory.stopIndicator_def]
+  exact hX.stoppedProcess_indicator _
 
 /-- If a path of `X` is right-continuous, so is the same path of `stopIndicator τ X`, for every
 random time `τ`. -/

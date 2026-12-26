@@ -93,6 +93,20 @@ noncomputable abbrev moduliSheafMap (J : GrothendieckTopology C) [HasWeakSheafif
     F.moduliSheaf J ⟶ G.moduliSheaf J :=
   (presheafToSheaf J _).map η.moduliFunctorMap
 
+/-- The map of moduli sheaves sends the sheafified class of an object to the sheafified class of its
+image. -/
+@[simp]
+lemma moduliSheafMap_hom_app_toSheafify_moduliClass [HasWeakSheafify J (Type u')] {U : Cᵒᵖ}
+    (x : F.obj (.mk U)) :
+    (η.moduliSheafMap J).hom.app U ((toSheafify J F.moduliFunctor).app U (F.moduliClass x)) =
+      (toSheafify J G.moduliFunctor).app U
+        (G.moduliClass ((η.app (.mk U)).toFunctor.obj x)) := by
+  have h := ConcreteCategory.congr_hom
+    (NatTrans.congr_app (toSheafify_naturality J η.moduliFunctorMap) U) (F.moduliClass x)
+  rw [NatTrans.comp_app, NatTrans.comp_app, types_comp_apply, types_comp_apply,
+    moduliFunctorMap_app_moduliClass] at h
+  exact h.symm
+
 end StrongTrans
 
 end CategoryTheory.Pseudofunctor

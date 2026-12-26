@@ -94,6 +94,12 @@ def spin (x : ι → Bool) (i : ι) : ℝ :=
 theorem bit_def (x : ι → Bool) (i : ι) : bit x i = if x i then 1 else 0 :=
   (rfl)
 
+/-- Encoding a Boolean input as a real vector commutes with fixing a set of bits. -/
+theorem _root_.Finset.bit_piecewise (S : Finset ι) [∀ i, Decidable (i ∈ S)] (a x : ι → Bool) :
+    bit (S.piecewise a x) = S.piecewise (bit a) (bit x) := by
+  simpa only [funext (bit_def _), Finset.piecewise_coe] using
+    ((S : Set ι).piecewise_op a x (fun _ b ↦ if b then (1 : ℝ) else 0)).symm
+
 theorem spin_eq_boolSign (x : ι → Bool) (i : ι) : spin x i = boolSign (x i) :=
   (rfl)
 
