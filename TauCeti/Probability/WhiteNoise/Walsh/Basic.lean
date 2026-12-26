@@ -121,7 +121,7 @@ theorem isPredictableField (hI : IsWalshIntegral ℱ t₀ W P T g I) : IsPredict
 
 /-- The integrand of a Walsh integral up to `T` has almost surely finite energy up to `T`. -/
 theorem ae_fieldEnergy_lt_top [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I) :
-    ∀ᵐ ω ∂P, fieldEnergy ν g T ω < ∞ := by
+    ∀ᵐ ω ∂P, ν.fieldEnergy g T ω < ∞ := by
   obtain ⟨-, p, hp, hpg, -⟩ := hI
   rw [ae_iff]
   refine le_antisymm (ge_of_tendsto' (tendstoInFieldEnergy_iff.1 hpg 1 one_pos) fun n ↦
@@ -129,7 +129,7 @@ theorem ae_fieldEnergy_lt_top [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T 
   rw [mem_ofPred_eq]
   by_contra h
   refine hω ?_
-  have hle := fieldEnergy_sub_le_two_mul (ν := ν) (h := (p n).1 - g) (T := T)
+  have hle := Measure.fieldEnergy_sub_le_two_mul (ν := ν) (h := (p n).1 - g) (T := T)
     ((elementaryWalsh.isPredictableField (hp n)).measurable_section ω)
   rw [sub_sub_cancel] at hle
   exact hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofNat_lt_top (ENNReal.add_lt_top.2
@@ -160,8 +160,8 @@ theorem congr (hI : IsWalshIntegral ℱ t₀ W P T g I) (hh : IsPredictableField
   refine ⟨hh, p, hp, tendstoInFieldEnergy_iff.2 fun ε hε ↦
     (tendstoInFieldEnergy_iff.1 hpg ε hε).congr fun n ↦ measure_congr ?_, hpI.congr_right hIJ⟩
   filter_upwards [hgh] with ω hω
-  have h : fieldEnergy ν ((p n).1 - g) T ω = fieldEnergy ν ((p n).1 - h) T ω :=
-    fieldEnergy_congr (hω.mono fun z hz ↦ by simp only [Pi.sub_apply, hz])
+  have h : ν.fieldEnergy ((p n).1 - g) T ω = ν.fieldEnergy ((p n).1 - h) T ω :=
+    Measure.fieldEnergy_congr (hω.mono fun z hz ↦ by simp only [Pi.sub_apply, hz])
   simp only [h]
 
 /-- The Walsh integral of zero is zero. -/
@@ -205,25 +205,25 @@ errors of an elementary approximation. -/
 private theorem measure_le_abs_le_of_mem_Ioo [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (δ : ℝ) {ε s : ℝ} (hs : s ∈ Ioo 0 ε) :
     P {ω | ε ≤ |I ω|} ≤ ENNReal.ofReal ((√δ + s) ^ 2 / (ε - s) ^ 2) +
-      P {ω | ENNReal.ofReal δ < fieldEnergy ν g T ω} := by
+      P {ω | ENNReal.ofReal δ < ν.fieldEnergy g T ω} := by
   obtain ⟨hg, p, hp, hpg, hpI⟩ := hI
   have hδ : ENNReal.ofReal δ = ENNReal.ofReal √δ ^ 2 := by
     simp [← ENNReal.ofReal_pow, Real.sq_sqrt']
   have hlim := ((tendstoInFieldEnergy_iff.1 hpg _ (ENNReal.ofReal_pos.2 (pow_pos hs.1 2))).add
     (tendstoInMeasure_iff_dist.1 hpI s hs.1)).const_add
-      (ENNReal.ofReal ((√δ + s) ^ 2 / (ε - s) ^ 2) + P {ω | ENNReal.ofReal δ < fieldEnergy ν g T ω})
+      (ENNReal.ofReal ((√δ + s) ^ 2 / (ε - s) ^ 2) + P {ω | ENNReal.ofReal δ < ν.fieldEnergy g T ω})
   rw [add_zero, add_zero] at hlim
   refine ge_of_tendsto' hlim fun n ↦ ?_
   have hI' : {ω | ε ≤ |I ω|} ⊆
       {ω | ε - s ≤ |(p n).2 T ω|} ∪ {ω | s ≤ dist ((p n).2 T ω) (I ω)} := fun ω hω ↦ by
     simp only [mem_union, mem_ofPred_eq, Real.dist_eq] at hω ⊢
     grind
-  have hg' : {ω | ENNReal.ofReal ((√δ + s) ^ 2) < fieldEnergy ν (p n).1 T ω} ⊆
-      {ω | ENNReal.ofReal δ < fieldEnergy ν g T ω} ∪
-        {ω | ENNReal.ofReal (s ^ 2) ≤ fieldEnergy ν ((p n).1 - g) T ω} := fun ω hω ↦ by
+  have hg' : {ω | ENNReal.ofReal ((√δ + s) ^ 2) < ν.fieldEnergy (p n).1 T ω} ⊆
+      {ω | ENNReal.ofReal δ < ν.fieldEnergy g T ω} ∪
+        {ω | ENNReal.ofReal (s ^ 2) ≤ ν.fieldEnergy ((p n).1 - g) T ω} := fun ω hω ↦ by
     by_contra hn
     simp only [mem_union, mem_ofPred_eq, not_or, not_lt, not_le] at hω hn
-    have h := fieldEnergy_add_le_sq (hg.measurable_section ω) (hn.1.trans_eq hδ)
+    have h := Measure.fieldEnergy_add_le_sq (hg.measurable_section ω) (hn.1.trans_eq hδ)
       (hn.2.le.trans_eq (ENNReal.ofReal_pow hs.1.le 2))
     rw [add_sub_cancel, ← ENNReal.ofReal_add (Real.sqrt_nonneg δ) hs.1.le,
       ← ENNReal.ofReal_pow (add_nonneg (Real.sqrt_nonneg δ) hs.1.le)] at h
@@ -232,8 +232,8 @@ private theorem measure_le_abs_le_of_mem_Ioo [SFinite ν] (hI : IsWalshIntegral 
       ≤ P {ω | ε - s ≤ |(p n).2 T ω|} + P {ω | s ≤ dist ((p n).2 T ω) (I ω)} :=
         (measure_mono hI').trans (measure_union_le _ _)
     _ ≤ ENNReal.ofReal ((√δ + s) ^ 2 / (ε - s) ^ 2) +
-          (P {ω | ENNReal.ofReal δ < fieldEnergy ν g T ω} +
-            P {ω | ENNReal.ofReal (s ^ 2) ≤ fieldEnergy ν ((p n).1 - g) T ω}) +
+          (P {ω | ENNReal.ofReal δ < ν.fieldEnergy g T ω} +
+            P {ω | ENNReal.ofReal (s ^ 2) ≤ ν.fieldEnergy ((p n).1 - g) T ω}) +
           P {ω | s ≤ dist ((p n).2 T ω) (I ω)} := by
         refine add_le_add_left ((elementaryWalsh.measure_le_abs_integral_le hW (hp n) T _
           (sub_pos.2 hs.2)).trans (add_le_add_right ?_ _)) _
@@ -245,11 +245,11 @@ is bounded by `δ / ε²` plus the probability that the energy of the integrand 
 theorem measure_le_abs_le [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (δ : ℝ) {ε : ℝ} (hε : 0 < ε) :
     P {ω | ε ≤ |I ω|} ≤
-      ENNReal.ofReal (δ / ε ^ 2) + P {ω | ENNReal.ofReal δ < fieldEnergy ν g T ω} := by
+      ENNReal.ofReal (δ / ε ^ 2) + P {ω | ENNReal.ofReal δ < ν.fieldEnergy g T ω} := by
   have hcont : ContinuousAt (fun s ↦ (√δ + s) ^ 2 / (ε - s) ^ 2) 0 := by
     fun_prop (disch := simp [hε.ne'])
   have hlim := ((ENNReal.tendsto_ofReal hcont.tendsto).add_const
-    (P {ω | ENNReal.ofReal δ < fieldEnergy ν g T ω})).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
+    (P {ω | ENNReal.ofReal δ < ν.fieldEnergy g T ω})).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
   refine (ge_of_tendsto hlim (mem_of_superset (Ioo_mem_nhdsGT hε) fun s hs ↦
     hI.measure_le_abs_le_of_mem_Ioo hW δ hs)).trans_eq ?_
   rcases le_total 0 δ with hδ | hδ
@@ -266,7 +266,7 @@ theorem tendstoInMeasure [SFinite ν] {ι : Type*} {l : Filter ι} {G : ι → �
     (hK : ∀ i, IsWalshIntegral ℱ t₀ W P T (G i) (K i)) (hG : TendstoInFieldEnergy P ν T G l g) :
     TendstoInMeasure P K l I := by
   refine tendstoInMeasure_iff_dist.2 fun ε hε ↦ tendsto_measure_of_le_ofReal_div_sq_add
-    (B := fun δ i ↦ P {ω | ENNReal.ofReal δ < fieldEnergy ν (G i - g) T ω}) (fun δ hδ ↦ ?_)
+    (B := fun δ i ↦ P {ω | ENNReal.ofReal δ < ν.fieldEnergy (G i - g) T ω}) (fun δ hδ ↦ ?_)
     fun δ _ i ↦ ((hK i).sub hI).measure_le_abs_le hW δ hε
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (tendstoInFieldEnergy_iff.1 hG _ (ENNReal.ofReal_pos.2 hδ)) (fun _ ↦ zero_le) fun i ↦
@@ -291,7 +291,7 @@ private theorem exists_elementary_seq {G : ℕ → ℝ≥0 → E → Ω → ℝ}
   have hr₀ : Tendsto (fun n : ℕ ↦ ((n : ℝ≥0∞) + 1)⁻¹) atTop (𝓝 0) := by
     simpa using ENNReal.tendsto_inv_natCast_add_nhds_zero 1
   have hex (n : ℕ) : ∃ q ∈ elementaryWalsh ℱ t₀ W,
-      P {ω | ((n : ℝ≥0∞) + 1)⁻¹ ≤ fieldEnergy ν (q.1 - G n) T ω} ≤ ((n : ℝ≥0∞) + 1)⁻¹ ∧
+      P {ω | ((n : ℝ≥0∞) + 1)⁻¹ ≤ ν.fieldEnergy (q.1 - G n) T ω} ≤ ((n : ℝ≥0∞) + 1)⁻¹ ∧
       P {ω | ((n : ℝ≥0∞) + 1)⁻¹ ≤ edist (q.2 T ω) (K n ω)} ≤ ((n : ℝ≥0∞) + 1)⁻¹ := by
     obtain ⟨-, p, hp, hpG, hpK⟩ := hK n
     obtain ⟨m, hm₁, hm₂⟩ := (((tendstoInFieldEnergy_iff.1 hpG _ (hr n)).eventually_le_const
@@ -374,7 +374,7 @@ theorem indicator_mul [SFinite ν] {u v : ℝ≥0}
     (tendstoInMeasure_of_tendsto_ae (fun n ↦ (hcut n).aestronglyMeasurable hW.toIsIsonormal)
       (.of_forall fun ω ↦ tendsto_const_nhds.congr' ((hev ω).mono fun n hn ↦ by simp [hn])))
   · exact (((hcut n).isPredictableField.sub hg).measurable_fieldEnergy T).mono (ℱ.le T) le_rfl
-  · simp [fieldEnergy_def, hn]
+  · simp [Measure.fieldEnergy_def, hn]
 
 /-- **Factors known at a time.** If `F` is known at the time `r` and `g` vanishes up to `r`, then
 `F` may be taken out of the Walsh integral of `F g`. -/

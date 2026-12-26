@@ -379,7 +379,7 @@ theorem eLpNorm_integral [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
 energy of the integrand. -/
 theorem lintegral_enorm_integral_sq [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) :
-    ∫⁻ ω, ‖p.2 T ω‖ₑ ^ 2 ∂P = ∫⁻ ω, fieldEnergy ν p.1 T ω ∂P := by
+    ∫⁻ ω, ‖p.2 T ω‖ₑ ^ 2 ∂P = ∫⁻ ω, ν.fieldEnergy p.1 T ω ∂P := by
   have := hW.isProbabilityMeasure
   rw [← eLpNorm_two_sq_eq_lintegral_fieldEnergy (isPredictableField hp).measurable,
     ← eLpNorm_integral hW hp,
@@ -424,9 +424,9 @@ private theorem exists_lintegral_section_le (hp : p ∈ elementaryWalsh ℱ t₀
 
 /-- Elementary integrands have finite energy at every sample point. -/
 theorem fieldEnergy_lt_top [SFinite ν] (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) (ω : Ω) :
-    fieldEnergy ν p.1 T ω < ∞ := by
+    ν.fieldEnergy p.1 T ω < ∞ := by
   obtain ⟨K, hK⟩ := exists_lintegral_section_le hp
-  refine (fieldEnergy_le_add_mul ((isPredictableField hp).measurable_section ω) (hK · ω)
+  refine (Measure.fieldEnergy_le_add_mul ((isPredictableField hp).measurable_section ω) (hK · ω)
     (zero_le (a := T))).trans_lt ?_
   simp [ENNReal.mul_lt_top]
 
@@ -437,10 +437,10 @@ of `q` exceeds `δ` by at most the energy `K κ` of one step. -/
 private theorem exists_mem_cutoff [SFinite ν] (hp : p ∈ elementaryWalsh ℱ t₀ W) {K : ℝ≥0}
     (hK : ∀ s ω, ∫⁻ y, ‖p.1 s y ω‖ₑ ^ 2 ∂ν ≤ K) (δ : ℝ≥0∞) (κ : ℝ≥0) (k : ℕ) :
     ∃ q ∈ elementaryWalsh ℱ t₀ W,
-      (∀ t ω, k * κ ≤ t → fieldEnergy ν p.1 (k * κ) ω ≤ δ → q.2 t ω = p.2 (k * κ) ω) ∧
+      (∀ t ω, k * κ ≤ t → ν.fieldEnergy p.1 (k * κ) ω ≤ δ → q.2 t ω = p.2 (k * κ) ω) ∧
       (∀ s y ω, k * κ < s → q.1 s y ω = 0) ∧
       ∀ ω, ∫⁻ z, ‖q.1 z.1 z.2 ω‖ₑ ^ 2 ∂nnvolume.prod ν ≤
-        min (fieldEnergy ν p.1 (k * κ) ω) (δ + K * κ) := by
+        min (ν.fieldEnergy p.1 (k * κ) ω) (δ + K * κ) := by
   induction k with
   | zero =>
     exact ⟨0, zero_mem _, fun t ω _ _ ↦ by simp [apply_zero hp], by simp, by simp⟩
@@ -451,20 +451,20 @@ private theorem exists_mem_cutoff [SFinite ν] (hp : p ∈ elementaryWalsh ℱ t
     set v := ((k + 1 : ℕ) : ℝ≥0) * κ
     have huv : u ≤ v := mul_le_mul_left (by exact_mod_cast k.le_succ) κ
     have hsub : v - u = κ := by simp [u, v, add_mul]
-    let F : Set Ω := {ω | fieldEnergy ν p.1 u ω ≤ δ}
+    let F : Set Ω := {ω | ν.fieldEnergy p.1 u ω ≤ δ}
     have hF : MeasurableSet[ℱ u] F := hpm.measurable_fieldEnergy u measurableSet_Iic
     have hr := indicator_mul_mem hp huv (ξ := F.indicator fun _ ↦ 1)
       ((measurable_const : Measurable[ℱ u] fun _ ↦ (1 : ℝ)).indicator hF)
       ⟨1, fun ω ↦ by by_cases h : ω ∈ F <;> simp [h]⟩
     refine ⟨_, add_mem hq hr, fun t ω hvt hω ↦ ?_, fun s y ω hs ↦ ?_, fun ω ↦ ?_⟩
-    · have hωF : fieldEnergy ν p.1 u ω ≤ δ := (monotone_fieldEnergy ν p.1 ω huv).trans hω
+    · have hωF : ν.fieldEnergy p.1 u ω ≤ δ := (ν.monotone_fieldEnergy p.1 ω huv).trans hω
       simp [hval t ω (huv.trans hvt) hωF, F, hωF, hvt, huv.trans hvt]
     · simp [hzero s y ω (huv.trans_lt hs), hs.not_ge]
     · by_cases hωF : ω ∈ F
       · have hle : ∫⁻ z, ‖q.1 z.1 z.2 ω + (Ioc u v).indicator 1 z.1 * F.indicator 1 ω *
             p.1 z.1 z.2 ω‖ₑ ^ 2 ∂nnvolume.prod ν ≤
-            fieldEnergy ν p.1 v ω := by
-          rw [← fieldEnergy_add_setLIntegral_prod p.1 huv]
+            ν.fieldEnergy p.1 v ω := by
+          rw [← Measure.fieldEnergy_add_setLIntegral_prod p.1 huv]
           refine le_trans ?_ (add_le_add_left ((hen ω).trans (min_le_left _ _)) _)
           rw [← lintegral_indicator (measurableSet_Ioc.prod .univ),
             ← lintegral_add_left (((isPredictableField hq).measurable_section
@@ -475,17 +475,17 @@ private theorem exists_mem_cutoff [SFinite ν] (hp : p ∈ elementaryWalsh ℱ t
           · simp [hz]
         refine hle.trans (le_min le_rfl ?_)
         rw [← hsub]
-        exact (fieldEnergy_le_add_mul (hpm.measurable_section ω) (hK · ω) huv).trans
+        exact (Measure.fieldEnergy_le_add_mul (hpm.measurable_section ω) (hK · ω) huv).trans
           (add_le_add_left hωF _)
       · simpa [hωF] using ⟨(hen ω).trans ((min_le_left _ _).trans
-          (monotone_fieldEnergy ν p.1 ω huv)), (hen ω).trans (min_le_right _ _)⟩
+          (ν.monotone_fieldEnergy p.1 ω huv)), (hen ω).trans (min_le_right _ _)⟩
 
 /-- **The energy estimate.** The probability that an elementary integral is at least `ε` in absolute
 value is bounded by `δ / ε²` plus the probability that the energy of the integrand exceeds `δ`. -/
 theorem measure_le_abs_integral_le [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) (δ : ℝ) {ε : ℝ} (hε : 0 < ε) :
     P {ω | ε ≤ |p.2 T ω|} ≤
-      ENNReal.ofReal (δ / ε ^ 2) + P {ω | ENNReal.ofReal δ < fieldEnergy ν p.1 T ω} := by
+      ENNReal.ofReal (δ / ε ^ 2) + P {ω | ENNReal.ofReal δ < ν.fieldEnergy p.1 T ω} := by
   have := hW.isProbabilityMeasure
   -- the bound for a negative `δ` is the bound for `δ = 0`
   wlog hδ : 0 ≤ δ generalizing δ
@@ -496,14 +496,14 @@ theorem measure_le_abs_integral_le [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ 
   obtain ⟨K, hK⟩ := exists_lintegral_section_le hp
   have hN (N : ℕ) : P {ω | ε ≤ |p.2 T ω|} ≤
       ENNReal.ofReal ((δ + K * (T / (N + 1))) / ε ^ 2) +
-        P {ω | ENNReal.ofReal δ < fieldEnergy ν p.1 T ω} := by
+        P {ω | ENNReal.ofReal δ < ν.fieldEnergy p.1 T ω} := by
     obtain ⟨q, hq, hval, -, hen⟩ := exists_mem_cutoff hp hK (ENNReal.ofReal δ) (T / (N + 1)) (N + 1)
     have hT : ((N + 1 : ℕ) : ℝ≥0) * (T / (N + 1)) = T := by
       push_cast; exact mul_div_cancel₀ T (by positivity)
     rw [hT] at hval hen
     have hsub : {ω | ε ≤ |p.2 T ω|} ⊆ {ω | ENNReal.ofReal (ε ^ 2) ≤ ‖q.2 T ω‖ₑ ^ 2} ∪
-        {ω | ENNReal.ofReal δ < fieldEnergy ν p.1 T ω} := fun ω hω ↦ by
-      by_cases h : fieldEnergy ν p.1 T ω ≤ ENNReal.ofReal δ
+        {ω | ENNReal.ofReal δ < ν.fieldEnergy p.1 T ω} := fun ω hω ↦ by
+      by_cases h : ν.fieldEnergy p.1 T ω ≤ ENNReal.ofReal δ
       · left
         rw [mem_ofPred_eq, hval T ω le_rfl h, Real.eNorm_eq_ofReal_abs,
           ← ENNReal.ofReal_pow (abs_nonneg _)]
@@ -517,7 +517,7 @@ theorem measure_le_abs_integral_le [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ 
     gcongr
     refine (lintegral_mono fun ω ↦ ?_).trans_eq
       ((lintegral_const (ENNReal.ofReal (δ + K * (T / (N + 1))))).trans (by simp))
-    rw [fieldEnergy_def]
+    rw [Measure.fieldEnergy_def]
     refine (lintegral_mono' ?_ le_rfl).trans ((hen ω).trans ((min_le_right _ _).trans_eq ?_))
     · rw [Probability.timeMeasure_eq_nnvolume_restrict]
       exact Measure.prod_mono Measure.restrict_le_self le_rfl

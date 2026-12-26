@@ -111,9 +111,9 @@ private theorem uncurryIntegrand_apply (p : (ℝ≥0 → E → Ω → ℝ) × (�
 approximated in mean energy by elementary integrands. -/
 theorem exists_mem_lintegral_fieldEnergy_sub_lt [IsFiniteMeasure P] [SigmaFinite ν]
     (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ) (t₀ : ℝ)
-    (hg : IsPredictableField ℱ g) (hfin : ∫⁻ ω, fieldEnergy ν g T ω ∂P ≠ ∞) {ε : ℝ≥0∞}
+    (hg : IsPredictableField ℱ g) (hfin : ∫⁻ ω, ν.fieldEnergy g T ω ∂P ≠ ∞) {ε : ℝ≥0∞}
     (hε : 0 < ε) :
-    ∃ p ∈ elementaryWalsh ℱ t₀ W, ∫⁻ ω, fieldEnergy ν (p.1 - g) T ω ∂P < ε := by
+    ∃ p ∈ elementaryWalsh ℱ t₀ W, ∫⁻ ω, ν.fieldEnergy (p.1 - g) T ω ∂P < ε := by
   set μ := ((Probability.timeMeasure T).prod P).prod ν
   let m : MeasurableSpace ((ℝ≥0 × Ω) × E) := ℱ.predictable.prod inferInstance
   have hm : m ≤ Prod.instMeasurableSpace :=
@@ -164,9 +164,9 @@ theorem exists_mem_lintegral_fieldEnergy_sub_lt [IsFiniteMeasure P] [SigmaFinite
 energy. -/
 theorem exists_seq_tendsto_lintegral_fieldEnergy_sub [IsFiniteMeasure P] [SigmaFinite ν]
     (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ) (t₀ : ℝ)
-    (hg : IsPredictableField ℱ g) (hfin : ∫⁻ ω, fieldEnergy ν g T ω ∂P ≠ ∞) :
+    (hg : IsPredictableField ℱ g) (hfin : ∫⁻ ω, ν.fieldEnergy g T ω ∂P ≠ ∞) :
     ∃ p : ℕ → (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ), (∀ n, p n ∈ elementaryWalsh ℱ t₀ W) ∧
-      Tendsto (fun n ↦ ∫⁻ ω, fieldEnergy ν ((p n).1 - g) T ω ∂P) atTop (𝓝 0) := by
+      Tendsto (fun n ↦ ∫⁻ ω, ν.fieldEnergy ((p n).1 - g) T ω ∂P) atTop (𝓝 0) := by
   have hr (n : ℕ) : 0 < ((n : ℝ≥0∞))⁻¹ := by simp
   choose p hp hpg using fun n ↦ exists_mem_lintegral_fieldEnergy_sub_lt W t₀ hg hfin (hr n)
   exact ⟨p, hp, tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
@@ -202,18 +202,18 @@ theorem IsWalshIntegral.exists_of_tendsto [SFinite ν] {ι : Type*} {l : Filter 
 /-- **Existence.** A predictable field whose energy up to `T` is almost surely finite has a Walsh
 integral up to `T` that is known at the time `T`. -/
 theorem exists_isWalshIntegral [SigmaFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
-    (hg : IsPredictableField ℱ g) (hfin : ∀ᵐ ω ∂P, fieldEnergy ν g T ω < ∞) :
+    (hg : IsPredictableField ℱ g) (hfin : ∀ᵐ ω ∂P, ν.fieldEnergy g T ω < ∞) :
     ∃ I : Ω → ℝ, StronglyMeasurable[ℱ T] I ∧ IsWalshIntegral ℱ t₀ W P T g I := by
   have := hW.isProbabilityMeasure
   have hr (n : ℕ) : 0 < ((n : ℝ≥0∞))⁻¹ := by simp
-  have hcut (n : ℕ) : ∫⁻ ω, fieldEnergy ν (fieldEnergyCutoff ν n g) T ω ∂P ≠ ∞ :=
+  have hcut (n : ℕ) : ∫⁻ ω, ν.fieldEnergy (ν.fieldEnergyCutoff n g) T ω ∂P ≠ ∞ :=
     ne_top_of_le_ne_top (ENNReal.natCast_ne_top n) ((lintegral_mono fun ω ↦
-      fieldEnergy_fieldEnergyCutoff_le (hg.measurable_section ω) n T).trans (by simp))
+      Measure.fieldEnergy_fieldEnergyCutoff_le (hg.measurable_section ω) n T).trans (by simp))
   choose p hp hpg using fun n : ℕ ↦
     exists_mem_lintegral_fieldEnergy_sub_lt W t₀ (hg.fieldEnergyCutoff n) (hcut n) (hr n)
   have hpm (n : ℕ) := elementaryWalsh.isPredictableField (hp n)
   -- the approximants converge to `g`, since almost surely the cutoffs are eventually inactive
-  have h₁ : TendstoInFieldEnergy P ν T (fun n ↦ (p n).1 - fieldEnergyCutoff ν n g) atTop 0 :=
+  have h₁ : TendstoInFieldEnergy P ν T (fun n ↦ (p n).1 - ν.fieldEnergyCutoff n g) atTop 0 :=
     tendstoInFieldEnergy_of_tendsto_lintegral (fun n ↦ ((((hpm n).sub
       (hg.fieldEnergyCutoff n)).sub .zero).measurable_fieldEnergy T).mono (ℱ.le T) le_rfl
         |>.aemeasurable)
@@ -229,7 +229,7 @@ theorem exists_isWalshIntegral [SigmaFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ 
 is almost surely finite. -/
 theorem exists_isWalshIntegral_iff [SigmaFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) :
     (∃ I, IsWalshIntegral ℱ t₀ W P T g I) ↔
-      IsPredictableField ℱ g ∧ ∀ᵐ ω ∂P, fieldEnergy ν g T ω < ∞ :=
+      IsPredictableField ℱ g ∧ ∀ᵐ ω ∂P, ν.fieldEnergy g T ω < ∞ :=
   ⟨fun ⟨_, hI⟩ ↦ ⟨hI.isPredictableField, hI.ae_fieldEnergy_lt_top⟩, fun ⟨hg, hfin⟩ ↦
     (exists_isWalshIntegral hW hg hfin).imp fun _ h ↦ h.2⟩
 
@@ -247,7 +247,7 @@ theorem exists_of_le [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
 private theorem tendsto_eLpNorm_sub_of_mem [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {p : ℕ → (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ)}
     (hp : ∀ n, p n ∈ elementaryWalsh ℱ t₀ W)
-    (h : Tendsto (fun n ↦ ∫⁻ ω, fieldEnergy ν ((p n).1 - g) T ω ∂P) atTop (𝓝 0)) :
+    (h : Tendsto (fun n ↦ ∫⁻ ω, ν.fieldEnergy ((p n).1 - g) T ω ∂P) atTop (𝓝 0)) :
     Tendsto (fun n ↦ eLpNorm ((p n).2 T - I) 2 P) atTop (𝓝 0) := by
   have := hW.isProbabilityMeasure
   have hpm (n : ℕ) := elementaryWalsh.isPredictableField (hp n)
@@ -278,7 +278,7 @@ private theorem tendsto_eLpNorm_sub_of_mem [SFinite ν] (hI : IsWalshIntegral �
 /-- **The Walsh isometry**, as an equality of `L²` norms: if the mean energy of `g` is finite, the
 norm of its Walsh integral in `L²(P)` is the norm of `g` in `L²((0, T] × Ω × E)`. -/
 theorem eLpNorm_two [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
-    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hfin : ∫⁻ ω, fieldEnergy ν g T ω ∂P ≠ ∞) :
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hfin : ∫⁻ ω, ν.fieldEnergy g T ω ∂P ≠ ∞) :
     eLpNorm I 2 P = eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ g z.1.1 z.2 z.1.2) 2
       (((Probability.timeMeasure T).prod P).prod ν) := by
   have := hW.isProbabilityMeasure
@@ -305,7 +305,7 @@ integrand that has a Walsh integral, then the integrals converge to it in `L²(P
 theorem tendsto_eLpNorm_sub [SigmaFinite ν] {ι : Type*} {l : Filter ι}
     {G : ι → ℝ≥0 → E → Ω → ℝ} {K : ι → Ω → ℝ} (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hK : ∀ i, IsWalshIntegral ℱ t₀ W P T (G i) (K i))
-    (h : Tendsto (fun i ↦ ∫⁻ ω, fieldEnergy ν (G i - g) T ω ∂P) l (𝓝 0)) :
+    (h : Tendsto (fun i ↦ ∫⁻ ω, ν.fieldEnergy (G i - g) T ω ∂P) l (𝓝 0)) :
     Tendsto (fun i ↦ eLpNorm (K i - I) 2 P) l (𝓝 0) := by
   have := hW.isProbabilityMeasure
   refine (tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy (fun i ↦
@@ -316,8 +316,8 @@ theorem tendsto_eLpNorm_sub [SigmaFinite ν] {ι : Type*} {l : Filter ι}
 /-- **The Walsh isometry.** If the mean energy of `g` is finite, it is the second moment of the
 Walsh integral of `g`. -/
 theorem lintegral_enorm_sq [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
-    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hfin : ∫⁻ ω, fieldEnergy ν g T ω ∂P ≠ ∞) :
-    ∫⁻ ω, ‖I ω‖ₑ ^ 2 ∂P = ∫⁻ ω, fieldEnergy ν g T ω ∂P := by
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hfin : ∫⁻ ω, ν.fieldEnergy g T ω ∂P ≠ ∞) :
+    ∫⁻ ω, ‖I ω‖ₑ ^ 2 ∂P = ∫⁻ ω, ν.fieldEnergy g T ω ∂P := by
   have := hW.isProbabilityMeasure
   rw [← eLpNorm_two_sq_eq_lintegral_fieldEnergy hI.isPredictableField.measurable,
     ← hI.eLpNorm_two hW hfin,
@@ -325,7 +325,7 @@ theorem lintegral_enorm_sq [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T
 
 /-- The Walsh integral of a field of finite mean energy is square integrable. -/
 theorem memLp_two [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
-    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hfin : ∫⁻ ω, fieldEnergy ν g T ω ∂P ≠ ∞) :
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hfin : ∫⁻ ω, ν.fieldEnergy g T ω ∂P ≠ ∞) :
     MemLp I 2 P := by
   have := hW.isProbabilityMeasure
   rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, hI.eLpNorm_two hW hfin]
@@ -334,7 +334,7 @@ theorem memLp_two [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
 
 /-- The Walsh integral of a field of finite mean energy has mean zero. -/
 theorem integral_eq_zero [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
-    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hfin : ∫⁻ ω, fieldEnergy ν g T ω ∂P ≠ ∞) :
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hfin : ∫⁻ ω, ν.fieldEnergy g T ω ∂P ≠ ∞) :
     ∫ ω, I ω ∂P = 0 := by
   have := hW.isProbabilityMeasure
   obtain ⟨p, hp, hpg⟩ :=
@@ -349,7 +349,7 @@ theorem integral_eq_zero [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g
 /-- **The Walsh isometry**, for Bochner integrals: the second moment of the Walsh integral of a
 field of finite mean energy is the integral of the squared field over `(0, T] × Ω × E`. -/
 theorem integral_sq [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
-    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hfin : ∫⁻ ω, fieldEnergy ν g T ω ∂P ≠ ∞) :
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hfin : ∫⁻ ω, ν.fieldEnergy g T ω ∂P ≠ ∞) :
     ∫ ω, I ω ^ 2 ∂P = ∫ z, g z.1.1 z.2 z.1.2 ^ 2
       ∂((Probability.timeMeasure T).prod P).prod ν := by
   have h₁ := integral_norm_sq_eq_toReal_eLpNorm_sq (hI.aestronglyMeasurable hW.toIsIsonormal)
@@ -363,7 +363,7 @@ theorem integral_sq [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
 finite mean energy is the scalar product of the fields in `L²((0, T] × Ω × E)`. -/
 theorem integral_mul [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hJ : IsWalshIntegral ℱ t₀ W P T h J) (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
-    (hg : ∫⁻ ω, fieldEnergy ν g T ω ∂P ≠ ∞) (hh : ∫⁻ ω, fieldEnergy ν h T ω ∂P ≠ ∞) :
+    (hg : ∫⁻ ω, ν.fieldEnergy g T ω ∂P ≠ ∞) (hh : ∫⁻ ω, ν.fieldEnergy h T ω ∂P ≠ ∞) :
     ∫ ω, I ω * J ω ∂P = ∫ z, g z.1.1 z.2 z.1.2 * h z.1.1 z.2 z.1.2
       ∂((Probability.timeMeasure T).prod P).prod ν := by
   have := hW.isProbabilityMeasure
