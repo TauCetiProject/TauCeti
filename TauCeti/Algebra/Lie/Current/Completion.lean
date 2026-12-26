@@ -97,8 +97,12 @@ completion of `U(ĝ_κ₀) / (K - k)`.
   the unit are the classes of `1`.
 * `TauCeti.CurrentAlgebra.limπ_toCompletedEnveloping`: the coordinates of the image of `b ∈ U` are
   the classes of `b`.
+* `TauCeti.CurrentAlgebra.exists_sub_toCompletedEnveloping_mem`: every element of `Û` agrees modulo
+  the kernel of a projection with the image of an element of `U`.
 * `TauCeti.CurrentAlgebra.exists_forall_mul_mem_completedOrderLeftIdeal`: the right-shift estimate
   in `Û`.
+* `TauCeti.CurrentAlgebra.mul_toCompletedEnveloping_envelopingι_mem_completedOrderLeftIdeal`: right
+  multiplication by a current without poles preserves the kernels of the projections `Û → U / I_n`.
 * `TauCeti.CurrentAlgebra.tendsto_toCompletedEnveloping_envelopingι_ofLoop_trunc`: in `Û`, a
   current is the limit of its truncations.
 * `TauCeti.CurrentAlgebra.toCompletedEnveloping_envelopingι_mem_of_isClosed`: a closed submodule
@@ -309,6 +313,20 @@ theorem toCompletedEnveloping_mem_completedOrderLeftIdeal_iff {n : ℕ} {b : UK}
   rw [coe_toCompletedEnveloping]
   exact ModuleTower.toLimQuotients_mem_limLeftIdeal_iff _
 
+variable (Φ hΦ hΦs a) in
+/-- The left ideals `ker (Û → U / I_n)` decrease as `n` grows. -/
+theorem completedOrderLeftIdeal_antitone : Antitone (completedOrderLeftIdeal Φ hΦ hΦs a) :=
+  fun _ _ h _ hx ↦ mem_completedOrderLeftIdeal.2 <| LinearMap.mem_ker.1 <|
+    (orderQuotientTower Φ hΦ hΦs a).ker_limπ_antitone h <|
+      LinearMap.mem_ker.2 (mem_completedOrderLeftIdeal.1 hx)
+
+/-- Every element of `Û` agrees modulo `ker (Û → U / I_n)` with the image of an element of `U`. -/
+theorem exists_sub_toCompletedEnveloping_mem (y : CompletedEnveloping Φ hΦ hΦs a) (n : ℕ) :
+    ∃ b, y - toCompletedEnveloping Φ hΦ hΦs a b ∈ completedOrderLeftIdeal Φ hΦ hΦs a n := by
+  obtain ⟨b, hb⟩ := ModuleTower.quotientsπ_surjective _
+    (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) n ((orderQuotientTower Φ hΦ hΦs a).limπ n y)
+  exact ⟨b, by rw [mem_completedOrderLeftIdeal, map_sub, limπ_toCompletedEnveloping, hb, sub_self]⟩
+
 /-- **The right-shift estimate in the completed enveloping algebra.** For every `y ∈ Û` and every
 `n` there is `m` such that `x y` lies in the kernel of the projection to `U / I_n` whenever `x` lies
 in that of the projection to `U / I_m`. -/
@@ -316,6 +334,27 @@ theorem exists_forall_mul_mem_completedOrderLeftIdeal (y : CompletedEnveloping �
     (n : ℕ) : ∃ m, ∀ x ∈ completedOrderLeftIdeal Φ hΦ hΦs a m,
       x * y ∈ completedOrderLeftIdeal Φ hΦ hΦs a n :=
   ModuleTower.exists_forall_mul_mem_limLeftIdeal _ y n
+
+/-- **Right multiplication by a current without poles preserves the left ideals
+`ker (Û → U / I_n)`.** This is the completed counterpart of
+`TauCeti.CurrentAlgebra.mul_envelopingι_mem_orderLeftIdeal`. -/
+theorem mul_toCompletedEnveloping_envelopingι_mem_completedOrderLeftIdeal {n : ℕ}
+    {x : currentAlgebra R L} (hx : x ∈ orderSubmodule R L 0) {y : CompletedEnveloping Φ hΦ hΦs a}
+    (hy : y ∈ completedOrderLeftIdeal Φ hΦ hΦs a n) :
+    y * toCompletedEnveloping Φ hΦ hΦs a
+        (envelopingι (twoCocycleOfBilinear R L Φ hΦ hΦs) a x) ∈
+      completedOrderLeftIdeal Φ hΦ hΦs a n := by
+  obtain ⟨m, hm⟩ := exists_forall_mul_mem_completedOrderLeftIdeal
+    (toCompletedEnveloping Φ hΦ hΦs a (envelopingι (twoCocycleOfBilinear R L Φ hΦ hΦs) a x)) n
+  -- approximate `y` by an element `b` of `U`, closely enough for the right-shift estimate
+  obtain ⟨b, hyb⟩ := exists_sub_toCompletedEnveloping_mem y (max m n)
+  have hbn := toCompletedEnveloping_mem_completedOrderLeftIdeal_iff.1
+    ((Submodule.sub_mem_iff_right _ hy).1
+      (completedOrderLeftIdeal_antitone Φ hΦ hΦs a (le_max_right m n) hyb))
+  rw [← sub_add_cancel y (toCompletedEnveloping Φ hΦ hΦs a b), add_mul, ← map_mul]
+  exact add_mem (hm _ (completedOrderLeftIdeal_antitone Φ hΦ hΦs a (le_max_left m n) hyb))
+    (toCompletedEnveloping_mem_completedOrderLeftIdeal_iff.2
+      (mul_envelopingι_mem_orderLeftIdeal hx hbn))
 
 variable (Φ hΦ hΦs a)
 

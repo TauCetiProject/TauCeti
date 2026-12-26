@@ -28,6 +28,8 @@ diagonal Cartan, the Killing form identifies `h` with the weight `8`, so in the 
 
 * `TauCeti.killingForm_slFinTwo_apply`: `κ(x, y) = 4 tr(x y)`.
 * `TauCeti.killingForm_slFinTwoBasis`: the values of the Killing form on the standard basis.
+* `TauCeti.neZero_two_of_isKilling_slFinTwo`: a nondegenerate Killing form excludes characteristic
+  two.
 * `TauCeti.killingDualBasis_slFinTwoBasis`: the Killing-dual of the standard basis.
 * `TauCeti.cartanEquivDual_slTwoCartanGenerator`: the Killing form identifies `h` with the
   weight `8`.
@@ -69,12 +71,24 @@ end CommRing
 
 section Field
 
-variable {K : Type*} [Field K] [CharZero K]
+variable {K : Type*} [Field K]
+
+variable (K) in
+/-- If the Killing form of `sl₂` over a field is nondegenerate, the characteristic is not two. -/
+theorem neZero_two_of_isKilling_slFinTwo [IsKilling K (SpecialLinear.sl (Fin 2) K)] :
+    NeZero (2 : K) := by
+  refine ⟨fun h2 ↦ (slFinTwoBasis K).ne_zero 0 ?_⟩
+  have h4 : (4 : K) = 0 := by linear_combination 2 * h2
+  exact (LieAlgebra.IsKilling.killingForm_nondegenerate K _).1 _ fun y ↦ by
+    rw [killingForm_slFinTwo_apply, h4, zero_mul]
 
 /-- The Killing-dual of the standard basis `(e, f, h)` of `sl₂` is `(f / 4, e / 4, h / 8)`. -/
-theorem killingDualBasis_slFinTwoBasis :
+theorem killingDualBasis_slFinTwoBasis [IsKilling K (SpecialLinear.sl (Fin 2) K)] :
     ⇑(killingDualBasis (slFinTwoBasis K)) = ![(4 : K)⁻¹ • slFinTwoBasis K 1,
       (4 : K)⁻¹ • slFinTwoBasis K 0, (8 : K)⁻¹ • slFinTwoBasis K 2] := by
+  have h2 := (neZero_two_of_isKilling_slFinTwo K).ne
+  have h8 : (8 : K) ≠ 0 := by simpa using (show (2 : K) ^ 3 = 8 by norm_num) ▸ pow_ne_zero 3 h2
+  have h4 : (4 : K) ≠ 0 := by grind
   have key (j : Fin 3) := LinearMap.BilinForm.sum_apply_smul_dualBasis
     (LieAlgebra.IsKilling.killingForm_nondegenerate K _) (slFinTwoBasis K) (slFinTwoBasis K j)
   simp only [Fin.sum_univ_three, killingForm_slFinTwoBasis] at key
@@ -85,9 +99,11 @@ theorem killingDualBasis_slFinTwoBasis :
     Matrix.cons_val, zero_smul, zero_add, add_zero] at h₀ h₁ h₂
   funext i
   fin_cases i
-  · simpa using (eq_inv_smul_iff₀ (OfNat.ofNat_ne_zero (R := K) 4)).mpr h₀
-  · simpa using (eq_inv_smul_iff₀ (OfNat.ofNat_ne_zero (R := K) 4)).mpr h₁
-  · simpa using (eq_inv_smul_iff₀ (OfNat.ofNat_ne_zero (R := K) 8)).mpr h₂
+  · simpa using (eq_inv_smul_iff₀ h4).mpr h₀
+  · simpa using (eq_inv_smul_iff₀ h4).mpr h₁
+  · simpa using (eq_inv_smul_iff₀ h8).mpr h₂
+
+variable [CharZero K]
 
 /-! ### The invariant form on the weights of the diagonal Cartan -/
 
