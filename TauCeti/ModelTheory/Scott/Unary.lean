@@ -74,6 +74,14 @@ theorem selfStabilizesCompletely_zero_of_unary :
   selfStabilizesCompletely_of_exists_equiv M fun _ _ _ h =>
     exists_equiv_comp_eq_of_sameAtomicType_of_unary (BFEquiv.zero.mp h)
 
+/-- Every structure in a relational language of arity at most one has internal Scott rank one,
+even when the different unary profiles occur with different multiplicities. -/
+theorem internalScottRank_eq_one_of_unary : internalScottRank (L := L) M = 1 := by
+  refine le_antisymm (internalScottRank_le_succ_selfStabilizationOrdinal.trans ?_)
+    one_le_internalScottRank
+  have h := selfStabilizationOrdinal_le M (selfStabilizesCompletely_zero_of_unary (L := L) M)
+  rw [le_antisymm h bot_le, zero_add]
+
 /-- **Scott height in a unary language.** A structure in a language whose relation symbols have
 arity at most one has Scott height at most `ω`, whatever its cardinality. -/
 theorem scottHeight_le_omega0_of_unary : scottHeight (L := L) M ≤ ω :=
