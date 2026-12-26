@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
+public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
+import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 
 /-!
 # The pointwise Hilbert–Schmidt norm of an `Lᵖ` operator field
@@ -15,11 +17,17 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 On a finite-dimensional source the Hilbert–Schmidt norm is continuous for the operator norm and
 bounded by a multiple of it. Hence the pointwise Hilbert–Schmidt norm of an operator field in
 `Lᵖ` is in `Lᵖ`. For `p = 2`, `MeasureTheory.MemLp.integrable_sq` then gives the integrability of
-`x ↦ ‖U x‖_HS²`.
+`x ↦ ‖U x‖_HS²`. The same holds for the Hilbert–Schmidt size of a field of bilinear maps whose
+two input spaces are finite-dimensional.
 
 ## Main statements
 
 * `MeasureTheory.MemLp.hilbertSchmidtNorm`: if `U ∈ Lᵖ`, then `x ↦ ‖U x‖_HS` is in `Lᵖ`.
+* `MeasureTheory.MemLp.sqrt_bilinearHilbertSchmidtEnergy`: if a field `T` of bilinear maps is in
+  `Lᵖ` for the operator norm, then its Hilbert–Schmidt size `x ↦ (∑_{i,j} ‖T x eᵢ e'ⱼ‖²)^{1/2}` is
+  in `Lᵖ`.
+* `MeasureTheory.MemLp.sqrt_half_bilinearHilbertSchmidtEnergy`: the same for the normalized size
+  `x ↦ (½ ∑_{i,j} ‖T x eᵢ e'ⱼ‖²)^{1/2}`.
 -/
 
 public section
@@ -44,5 +52,31 @@ theorem MemLp.hilbertSchmidtNorm (hU : MemLp U p μ) :
   rw [Real.norm_of_nonneg (U x).hilbertSchmidtNorm_nonneg, mul_comm]
   simpa only [ContinuousLinearMap.comp_id] using
     (U x).hilbertSchmidtNorm_comp_le_left_of_finiteDimensional (ContinuousLinearMap.id 𝕜 V)
+
+/-- If a field of bilinear maps with finite-dimensional inputs is in `Lᵖ` for the operator norm,
+then its pointwise Hilbert–Schmidt size, the square root of
+`ContinuousLinearMap.bilinearHilbertSchmidtEnergy`, is in `Lᵖ`. -/
+theorem MemLp.sqrt_bilinearHilbertSchmidtEnergy {V₂ : Type*} [NormedAddCommGroup V₂]
+    [InnerProductSpace 𝕜 V₂] [FiniteDimensional 𝕜 V₂] {T : α → V →L[𝕜] V₂ →L[𝕜] W}
+    (hT : MemLp T p μ) : MemLp (fun x ↦ √(T x).bilinearHilbertSchmidtEnergy) p μ := by
+  -- `hT` is stated for the topology of the space of continuous linear maps, which agrees with the
+  -- norm topology only up to unfolding; `by exact` lets the two instances unify.
+  refine MemLp.of_le_mul (F := V →L[𝕜] V₂ →L[𝕜] W) (by exact hT)
+    (c := √(Module.finrank 𝕜 V * Module.finrank 𝕜 V₂))
+    ((Real.continuous_sqrt.comp ContinuousLinearMap.continuous_bilinearHilbertSchmidtEnergy
+      ).comp_aestronglyMeasurable hT.aestronglyMeasurable) (ae_of_all _ fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (Real.sqrt_nonneg _), ← Real.sqrt_sq (norm_nonneg (T x)),
+    ← Real.sqrt_mul (by positivity)]
+  exact Real.sqrt_le_sqrt (T x).bilinearHilbertSchmidtEnergy_le_finrank_mul_finrank_mul_sq_norm
+
+/-- If a field of bilinear maps with finite-dimensional inputs is in `Lᵖ` for the operator norm,
+then its normalized Hilbert–Schmidt size, the square root of half of
+`ContinuousLinearMap.bilinearHilbertSchmidtEnergy`, is in `Lᵖ`. For a two-form this is the size
+`(∑_{j<k} ‖T x eⱼ eₖ‖²)^{1/2}`. -/
+theorem MemLp.sqrt_half_bilinearHilbertSchmidtEnergy {V₂ : Type*} [NormedAddCommGroup V₂]
+    [InnerProductSpace 𝕜 V₂] [FiniteDimensional 𝕜 V₂] {T : α → V →L[𝕜] V₂ →L[𝕜] W}
+    (hT : MemLp T p μ) : MemLp (fun x ↦ √(2⁻¹ * (T x).bilinearHilbertSchmidtEnergy)) p μ := by
+  simpa only [Real.sqrt_mul (inv_nonneg.2 zero_le_two)] using
+    hT.sqrt_bilinearHilbertSchmidtEnergy.const_mul √2⁻¹
 
 end MeasureTheory

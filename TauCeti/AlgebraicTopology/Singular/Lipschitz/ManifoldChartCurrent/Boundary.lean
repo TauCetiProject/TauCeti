@@ -165,7 +165,7 @@ namespace TauCeti.TopCat
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [LindelofSpace M]
+  [PseudoEMetricSpace M] [T2Space M] [LindelofSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun q : M ↦ TangentSpace I q)] [IsRiemannianManifold I M]
   [IsContinuousRiemannianBundle E (fun q : M ↦ TangentSpace I q)]
   {n : ℕ}

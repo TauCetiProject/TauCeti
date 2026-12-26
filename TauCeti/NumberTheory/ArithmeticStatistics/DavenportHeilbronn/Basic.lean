@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Algebra.Polynomial.Cubic.BinaryForm
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.RingTheory.ZMod.LocalRing
 import TauCeti.Algebra.Polynomial.Cubic.Basic
 import TauCeti.Algebra.Polynomial.Cubic.ZMod
+import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
@@ -25,6 +28,12 @@ The sieve is the pullback of `davenportHeilbronnResidues` modulo `p²`. Whenever
 matrix witnesses both coefficient vanishings, the reduction of a determinant-one integral
 matrix witnesses the same two vanishings. Thus allowing all invertible residue matrices
 does not exclude any more integral forms. The comparison holds for any natural number `p`.
+
+For a prime `p` and a form in normal position, nonzero modulo `p` with `p ∣ a` and `p ∣ b`, the
+test reduces to the single condition `p² ∤ a`
+(`TauCeti.Cubic.mem_davenportHeilbronnSet_iff_not_sq_dvd_a`, and
+`TauCeti.Cubic.mem_davenportHeilbronnResidues_iff_a_ne_zero` modulo `p²`): the translates that could
+witness a failure fix `(1 : 0)` modulo `p`.
 
 ## References
 
@@ -167,6 +176,11 @@ integral `GL₂` matrix. -/
   ext P
   simp only [Set.mem_smul_set_iff_inv_smul_mem, smul_mem_davenportHeilbronnSet_iff]
 
+/-- A form in the Davenport–Heilbronn set at `p` is nonzero modulo `p`. -/
+theorem map_ne_zero_of_mem_davenportHeilbronnSet {p : ℕ} {P : Cubic ℤ}
+    (hP : P ∈ davenportHeilbronnSet p) : P.map (Int.castRingHom (ZMod p)) ≠ 0 := fun h ↦
+  (mem_davenportHeilbronnSet_iff.mp hP).1 ((P.map_intCast_zmod_eq_zero_iff p).mp h)
+
 /-- The zero form is not in the Davenport–Heilbronn set at any `p`. -/
 @[simp]
 theorem zero_notMem_davenportHeilbronnSet (p : ℕ) : (0 : Cubic ℤ) ∉ davenportHeilbronnSet p :=
@@ -177,6 +191,59 @@ matrix is a witness. -/
 theorem notMem_davenportHeilbronnSet_of_sq_dvd_a_of_dvd_b {p : ℕ} {P : Cubic ℤ}
     (ha : (p : ℤ) ^ 2 ∣ P.a) (hb : (p : ℤ) ∣ P.b) : P ∉ davenportHeilbronnSet p := fun h ↦
   (mem_davenportHeilbronnSet_iff.mp h).2 1 (by rw [one_smul]; exact ⟨ha, hb⟩)
+
+section NormalPosition
+
+/-! ### Forms with a multiple zero at `(1 : 0)` -/
+
+variable [Fact p.Prime]
+
+/-- **The Davenport–Heilbronn test in normal position.** A class modulo `p²` whose reduction
+modulo `p` is nonzero with `a ≡ b ≡ 0 (mod p)` passes the test exactly when `a ≢ 0 (mod p²)`.
+The translates that could witness a failure fix `(1 : 0)` modulo `p`, and on those the condition
+`a ≡ 0 (mod p²)` does not change. -/
+theorem mem_davenportHeilbronnResidues_iff_a_ne_zero {P : Cubic (ZMod (p ^ 2))}
+    (hP : P.map (ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p)) ≠ 0)
+    (ha : (P.map (ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p))).a = 0)
+    (hb : (P.map (ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p))).b = 0) :
+    P ∈ davenportHeilbronnResidues p ↔ P.a ≠ 0 := by
+  set π := ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p)
+  have hπb : π P.b = 0 := by rwa [← Cubic.map_b]
+  have hsq : p * p = p ^ 2 := (sq p).symm
+  rw [mem_davenportHeilbronnResidues_iff]
+  refine ⟨fun h ha₀ ↦ h.2 1 ⟨by rwa [one_smul], by rw [one_smul, ← ZMod.castHom_apply]; exact hπb⟩,
+    fun ha₀ ↦ ⟨hP, fun g ⟨hga, hgb⟩ ↦ ha₀ ?_⟩⟩
+  -- Modulo `p` the translate keeps the multiple zero at `(1 : 0)`, so `g₀₁ ≡ 0 (mod p)`.
+  set gp := GeneralLinearGroup.map π g
+  have hgp : (gp • P.map π).a = 0 ∧ (gp • P.map π).b = 0 := by
+    simp only [gp, π, Cubic.smul_map, Cubic.map_a, Cubic.map_b, ZMod.castHom_apply, hga, hgb,
+      map_zero, and_self]
+  have h01 : π (g 0 1) = 0 := by
+    rw [← GeneralLinearGroup.map_apply]
+    exact (Cubic.smul_a_eq_zero_and_smul_b_eq_zero_iff gp hP ha hb).mp hgp
+  -- Then `g₀₀` is a unit, and `(g • P).a = det(g)⁻¹ g₀₀³ a` modulo `p²`.
+  have h00 : IsUnit (g 0 0) := by
+    refine IsUnit.of_map π _ (Ne.isUnit fun h00 ↦ gp.det_ne_zero ?_)
+    simp only [det_fin_two, gp, GeneralLinearGroup.map_apply, h00, h01, zero_mul, sub_zero]
+  have hb01 : P.b * g 0 1 = 0 := ZMod.mul_eq_zero_of_castHom_eq_zero p hsq dvd_rfl hπb h01
+  have h0101 : g 0 1 * g 0 1 = 0 := ZMod.mul_eq_zero_of_castHom_eq_zero p hsq dvd_rfl h01 h01
+  rw [Cubic.smul_a, Units.mul_right_eq_zero] at hga
+  have hga' : P.a * g 0 0 ^ 3 = 0 := by
+    linear_combination hga - g 0 0 ^ 2 * hb01 - (P.c * g 0 0 + P.d * g 0 1) * h0101
+  exact (h00.pow 3).mul_left_eq_zero.mp hga'
+
+/-- **The Davenport–Heilbronn set in normal position.** An integral binary cubic form that is
+nonzero modulo `p`, with `p ∣ a` and `p ∣ b`, lies in `U_p` exactly when `p² ∤ a`. -/
+theorem mem_davenportHeilbronnSet_iff_not_sq_dvd_a {P : Cubic ℤ}
+    (hP : P.map (Int.castRingHom (ZMod p)) ≠ 0) (ha : (p : ℤ) ∣ P.a) (hb : (p : ℤ) ∣ P.b) :
+    P ∈ davenportHeilbronnSet p ↔ ¬ (p : ℤ) ^ 2 ∣ P.a := by
+  rw [← map_intCast_mem_davenportHeilbronnResidues_iff,
+    mem_davenportHeilbronnResidues_iff_a_ne_zero (by rwa [Cubic.map_castHom_map_intCast])
+      (by simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using ha)
+      (by simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using hb),
+    Cubic.map_a, eq_intCast, ne_eq, ZMod.intCast_zmod_eq_zero_iff_dvd, Nat.cast_pow]
+
+end NormalPosition
 
 /-- An integral cubic `P` lies in `davenportHeilbronnSet p` if `p²` does not divide its
 discriminant. No primality assumption on `p` is needed. -/

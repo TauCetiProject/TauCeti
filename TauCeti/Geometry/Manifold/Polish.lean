@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.MetricSpace.Polish
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
 # The Lusin–Souslin theorem on charted spaces
@@ -63,10 +64,7 @@ theorem MeasurableSet.image_of_continuousOn_injOn_chartAt {Φ : M → N} {α : M
     rintro _ ⟨x, hx, rfl⟩
     rwa [e.left_inv (hsα hx)]
   have htarget : e '' s ⊆ e.target := (Set.image_mono hsα).trans e.image_source_eq_target.subset
-  have hes : MeasurableSet (e '' s) := by
-    rw [← Set.inter_eq_left.mpr hsα, ← Set.image_domRestrict]
-    exact e.isOpenEmbedding_restrict.measurableEmbedding.measurableSet_image'
-      (measurable_subtypeVal hs)
+  have hes : MeasurableSet (e '' s) := e.measurableSet_image_of_subset_source hs hsα
   have himage : g '' (e '' s) = e' '' (Φ '' s) := by
     simp only [g, Set.image_image]
     exact Set.image_congr fun x hx ↦ by simp only [Function.comp_apply, e.left_inv (hsα hx)]
@@ -78,9 +76,8 @@ theorem MeasurableSet.image_of_continuousOn_injOn_chartAt {Φ : M → N} {α : M
     (Set.image_mono hsβ.image_subset).trans e'.image_source_eq_target.subset
   have hback : e'.symm '' (e' '' (Φ '' s)) = Φ '' s :=
     e'.symm_image_image_of_subset_source hsβ.image_subset
-  rw [← hback, ← Set.inter_eq_left.mpr htarget', ← Set.image_domRestrict]
-  exact e'.symm.isOpenEmbedding_restrict.measurableEmbedding.measurableSet_image'
-    (measurable_subtypeVal hgs)
+  rw [← hback]
+  exact e'.symm.measurableSet_image_of_subset_source hgs htarget'
 
 variable (H H') in
 include H H' in

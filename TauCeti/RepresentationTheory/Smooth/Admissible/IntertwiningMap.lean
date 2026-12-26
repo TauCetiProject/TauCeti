@@ -39,6 +39,9 @@ representations.
   `Hom_G(ρ, σ)` is finite-dimensional for `ρ` irreducible and `σ` admissible; in particular
   the endomorphism algebra of an irreducible admissible representation is finite-dimensional
   (take `σ = ρ`).
+* `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible`: over an
+  algebraically closed field, the endomorphisms of an irreducible admissible representation are the
+  scalars.
 * `Representation.IsIrreducible.finite_intertwiningMap_of_isAdmissible`: over a finite field,
   there are finitely many intertwining maps from an irreducible to an admissible representation.
 * `Representation.IsIrreducible.isField_intertwiningMap_self_of_isAdmissible`: over a finite field,
@@ -121,6 +124,15 @@ theorem IsIrreducible.finiteDimensional_intertwiningMap_of_isAdmissible [ρ.IsIr
     [IsAdmissible σ] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) :
     FiniteDimensional k (IntertwiningMap ρ σ) :=
   (IsAdmissible.hasFiniteMultiplicities hG).finiteDimensional ρ
+
+/-- **Schur's lemma for irreducible admissible representations.** Over an algebraically closed
+field, for a group with a compact open subgroup, every intertwining endomorphism of an irreducible
+admissible representation is multiplication by a unique scalar. -/
+theorem IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible [IsAlgClosed k]
+    [ρ.IsIrreducible] [IsAdmissible ρ] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) :
+    Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)) :=
+  have := finiteDimensional_intertwiningMap_of_isAdmissible (ρ := ρ) (σ := ρ) hG
+  algebraMap_intertwiningMap_bijective_of_finiteDimensional_intertwiningMap
 
 /-- Over a finite field, for a group with a compact open subgroup, there are only finitely many
 intertwining maps from an irreducible representation to an admissible one. -/

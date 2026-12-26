@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Homology.DG.Module.Right.QuasiIso
+public import TauCeti.Algebra.Module.GradedModule.Truncation
+public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Submodule
 
 /-!
 # The canonical truncations of a DG right module
@@ -159,58 +161,30 @@ section Carrier
 /-- The elements of `M` whose components of degree above `m` vanish and whose component of degree
 `m` lies in `S`, as an `R`-submodule. With `S` the cycles these are the elements of `τ^{≤ m} M`,
 and with `S` the coboundaries the elements killed by `τ^{≥ m} M`. -/
-private def truncCarrier (m : ℤ) (S : Submodule R M) : Submodule R M where
-  carrier := {x | (∀ p, m < p → (decompose M.grading x p : M) = 0) ∧
-    (decompose M.grading x m : M) ∈ S}
-  add_mem' {x y} hx hy := by
-    refine ⟨fun p hp ↦ ?_, ?_⟩
-    · simp [decompose_add, hx.1 p hp, hy.1 p hp]
-    · simpa [decompose_add] using add_mem hx.2 hy.2
-  zero_mem' := ⟨fun _ _ ↦ by simp, by simp⟩
-  smul_mem' r x hx := by
-    refine ⟨fun p hp ↦ ?_, ?_⟩
-    · rw [decompose_smul, DirectSum.smul_apply, Submodule.coe_smul, hx.1 p hp, smul_zero]
-    · rw [decompose_smul, DirectSum.smul_apply, Submodule.coe_smul]
-      exact Submodule.smul_mem _ r hx.2
+private abbrev truncCarrier (m : ℤ) (S : Submodule R M) : Submodule R M :=
+  DirectSum.truncation M.grading (Set.Iic m) m S
 
 variable {M}
+
+/-- Membership in `truncCarrier M m S`: the components of degree above `m` vanish and the component
+of degree `m` lies in `S`. -/
+private theorem mem_truncCarrier {m : ℤ} {S : Submodule R M} {x : M} :
+    x ∈ truncCarrier M m S ↔ (∀ p, m < p → (decompose M.grading x p : M) = 0) ∧
+      (decompose M.grading x m : M) ∈ S := by
+  simp only [DirectSum.mem_truncation, Set.mem_Iic, not_le]
 
 /-- A homogeneous element of degree `p` lies in `truncCarrier M m S` exactly when it vanishes if
 `p > m` and lies in `S` if `p = m`. -/
 private theorem mem_truncCarrier_iff_of_mem {m p : ℤ} {S : Submodule R M} {y : M}
     (hy : y ∈ M.grading p) : y ∈ truncCarrier M m S ↔ (m < p → y = 0) ∧ (p = m → y ∈ S) := by
-  classical
-  constructor
-  · rintro ⟨h₁, h₂⟩
-    refine ⟨fun hp ↦ ?_, ?_⟩
-    · simpa [decompose_of_mem_same M.grading hy] using h₁ p hp
-    · rintro rfl
-      simpa [decompose_of_mem_same M.grading hy] using h₂
-  · rintro ⟨h₁, h₂⟩
-    refine ⟨fun q hq ↦ ?_, ?_⟩
-    · by_cases hqp : p = q
-      · subst hqp
-        simp [h₁ hq]
-      · exact decompose_of_mem_ne M.grading hy hqp
-    · by_cases hpm : p = m
-      · subst hpm
-        simpa [decompose_of_mem_same M.grading hy] using h₂ rfl
-      · simp [decompose_of_mem_ne M.grading hy hpm]
+  rw [DirectSum.mem_truncation_iff_of_mem hy, Set.mem_Iic, not_le]
 
 /-- `truncCarrier M m S` increases with `m`. -/
 private theorem truncCarrier_mono (S : Submodule R M) : Monotone (truncCarrier M · S) := by
-  intro m m' hmm' x hx
-  refine ⟨fun p hp ↦ hx.1 p (lt_of_le_of_lt hmm' hp), ?_⟩
-  rcases lt_or_eq_of_le hmm' with hlt | rfl
-  · rw [hx.1 m' hlt]
-    exact zero_mem S
-  · exact hx.2
-
-/-- The homogeneous components of an element of `truncCarrier M m S` lie in it. -/
-private theorem decompose_mem_truncCarrier {m : ℤ} {S : Submodule R M} {x : M}
-    (hx : x ∈ truncCarrier M m S) (q : ℤ) : (decompose M.grading x q : M) ∈ truncCarrier M m S := by
-  rw [mem_truncCarrier_iff_of_mem (SetLike.coe_mem _)]
-  exact ⟨hx.1 q, fun hq ↦ hq ▸ hx.2⟩
+  intro m m' hmm'
+  rcases hmm'.eq_or_lt with rfl | hlt
+  · exact le_rfl
+  · exact DirectSum.truncation_le_truncation (Set.Iic_subset_Iic.2 hmm') (by simpa using hlt)
 
 /-- `truncCarrier M m S` is stable under the differential when `S` lies between the coboundaries
 and the cycles. -/
@@ -220,7 +194,7 @@ private theorem differential_mem_truncCarrier {m : ℤ} {S : Submodule R M}
   classical
   rw [← sum_support_decompose M.grading x, map_sum]
   refine Submodule.sum_mem _ fun q _ ↦ ?_
-  have hq := decompose_mem_truncCarrier hx q
+  have hq := DirectSum.isHomogeneous_truncation _ _ _ _ q hx
   rw [mem_truncCarrier_iff_of_mem (SetLike.coe_mem _)] at hq
   rw [mem_truncCarrier_iff_of_mem
     (M.isDGRightModule.isHomogeneous.map_mem (SetLike.coe_mem (decompose M.grading x q)))]
@@ -228,32 +202,6 @@ private theorem differential_mem_truncCarrier {m : ℤ} {S : Submodule R M}
   rcases lt_or_eq_of_le (Int.le_of_lt_add_one hmq) with hlt | rfl
   · rw [hq.1 hlt, map_zero]
   · exact hSZ (hq.2 rfl)
-
-/-- `truncCarrier M m S` is stable under the right action of the algebra as soon as homogeneous
-algebra elements send its homogeneous elements into it. -/
-private theorem op_smul_mem_truncCarrier {m : ℤ} {S : Submodule R M}
-    (hS : ∀ {e p : ℤ} {a : A} {y : M}, a ∈ 𝒜 e → y ∈ M.grading p → y ∈ truncCarrier M m S →
-      op a • y ∈ truncCarrier M m S)
-    (a : A) {x : M} (hx : x ∈ truncCarrier M m S) : op a • x ∈ truncCarrier M m S := by
-  classical
-  rw [← sum_support_decompose 𝒜 a, ← sum_support_decompose M.grading x, Finset.op_sum,
-    Finset.sum_smul]
-  refine Submodule.sum_mem _ fun e _ ↦ ?_
-  rw [Finset.smul_sum]
-  refine Submodule.sum_mem _ fun q _ ↦ ?_
-  exact hS (SetLike.coe_mem _) (SetLike.coe_mem _) (decompose_mem_truncCarrier hx q)
-
-variable (M) in
-/-- `truncCarrier M m S` as a right submodule, when it is stable under the right action of
-homogeneous algebra elements on its homogeneous elements. -/
-private def truncSubmodule (m : ℤ) (S : Submodule R M)
-    (hS : ∀ {e p : ℤ} {a : A} {y : M}, a ∈ 𝒜 e → y ∈ M.grading p → y ∈ truncCarrier M m S →
-      op a • y ∈ truncCarrier M m S) : Submodule Aᵐᵒᵖ M :=
-  { (truncCarrier M m S).toAddSubmonoid with
-    smul_mem' := fun a _ hx ↦ by
-      have := op_smul_mem_truncCarrier hS a.unop hx
-      rw [op_unop] at this
-      exact this }
 
 variable (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)
 include h𝒜
@@ -291,8 +239,9 @@ end Carrier
 nonpositively graded DG algebra, as a right submodule: those whose components of degree above `m`
 vanish and whose component of degree `m` is a cycle. -/
 def truncLESubmodule (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) (m : ℤ) : Submodule Aᵐᵒᵖ M :=
-  truncSubmodule M m (LinearMap.ker M.differential) fun ha hy hyτ ↦
-    op_smul_mem_truncCarrier_ker_of_mem h𝒜 ha hy hyτ
+  (DirectSum.isHomogeneous_truncation M.grading (Set.Iic m) m
+    (LinearMap.ker M.differential)).toRightSubmodule 𝒜 fun _ _ ha _ _ hy hyτ ↦
+      op_smul_mem_truncCarrier_ker_of_mem h𝒜 ha hy hyτ
 
 variable {M} {h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥}
 
@@ -300,14 +249,16 @@ variable {M} {h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥}
 degree `m` is a cycle. -/
 theorem mem_truncLESubmodule {m : ℤ} {x : M} :
     x ∈ M.truncLESubmodule h𝒜 m ↔ (∀ p, m < p → (decompose M.grading x p : M) = 0) ∧
-      M.differential (decompose M.grading x m : M) = 0 :=
-  Iff.rfl
+      M.differential (decompose M.grading x m : M) = 0 := by
+  rw [truncLESubmodule, Submodule.IsHomogeneous.mem_toRightSubmodule, mem_truncCarrier,
+    LinearMap.mem_ker]
 
 /-- A homogeneous element of degree `p` lies in `τ^{≤ m} M` exactly when it vanishes if `m < p`
 and is a cycle if `p = m`. -/
 theorem mem_truncLESubmodule_iff_of_mem {m p : ℤ} {y : M} (hy : y ∈ M.grading p) :
-    y ∈ M.truncLESubmodule h𝒜 m ↔ (m < p → y = 0) ∧ (p = m → M.differential y = 0) :=
-  mem_truncCarrier_iff_of_mem hy
+    y ∈ M.truncLESubmodule h𝒜 m ↔ (m < p → y = 0) ∧ (p = m → M.differential y = 0) := by
+  rw [truncLESubmodule, Submodule.IsHomogeneous.mem_toRightSubmodule,
+    mem_truncCarrier_iff_of_mem hy, LinearMap.mem_ker]
 
 /-- Every homogeneous element of degree `p < m` lies in `τ^{≤ m} M`. -/
 theorem mem_truncLESubmodule_of_lt {m p : ℤ} {y : M} (hy : y ∈ M.grading p) (hpm : p < m) :
@@ -323,17 +274,21 @@ theorem mem_truncLESubmodule_of_differential_eq_zero {m : ℤ} {y : M} (hy : y �
 variable (M h𝒜) in
 /-- `τ^{≤ m} M` is homogeneous: the homogeneous components of its elements lie in it. -/
 theorem isHomogeneous_truncLESubmodule (m : ℤ) :
-    (M.truncLESubmodule h𝒜 m).IsHomogeneous M.grading :=
-  fun q _ hx ↦ decompose_mem_truncCarrier hx q
+    (M.truncLESubmodule h𝒜 m).IsHomogeneous M.grading := by
+  rw [truncLESubmodule]
+  exact Submodule.IsHomogeneous.isHomogeneous_toRightSubmodule _ _ _
 
 /-- The differential of an element of `τ^{≤ m} M` lies in `τ^{≤ m} M`. -/
 theorem differential_mem_truncLESubmodule {m : ℤ} {x : M} (hx : x ∈ M.truncLESubmodule h𝒜 m) :
-    M.differential x ∈ M.truncLESubmodule h𝒜 m :=
-  differential_mem_truncCarrier M.isDGRightModule.range_le_ker le_rfl hx
+    M.differential x ∈ M.truncLESubmodule h𝒜 m := by
+  rw [truncLESubmodule, Submodule.IsHomogeneous.mem_toRightSubmodule] at hx ⊢
+  exact differential_mem_truncCarrier M.isDGRightModule.range_le_ker le_rfl hx
 
 /-- The truncations increase with the truncation degree. -/
-theorem truncLESubmodule_mono : Monotone (M.truncLESubmodule h𝒜) :=
-  fun _ _ hmm' _ hx ↦ truncCarrier_mono _ hmm' hx
+theorem truncLESubmodule_mono : Monotone (M.truncLESubmodule h𝒜) := fun _ _ hmm' ↦ by
+  rw [truncLESubmodule, truncLESubmodule,
+    Submodule.IsHomogeneous.toRightSubmodule_le_toRightSubmodule]
+  exact truncCarrier_mono _ hmm'
 
 /-- Every element of `M` lies in some truncation `τ^{≤ m} M`. -/
 theorem exists_mem_truncLESubmodule (x : M) : ∃ m, x ∈ M.truncLESubmodule h𝒜 m := by
@@ -813,21 +768,22 @@ graded DG algebra, as a right submodule: the elements whose components of degree
 and whose component of degree `m` is a coboundary. It is `M^p` in degrees `p < m`, the coboundaries
 `B^m(M)` in degree `m` and `0` above. -/
 def truncGEKer (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) (m : ℤ) : Submodule Aᵐᵒᵖ M :=
-  truncSubmodule M m (LinearMap.range M.differential) fun ha hy hyK ↦
-    op_smul_mem_truncCarrier_range_of_mem h𝒜 ha hy hyK
+  (DirectSum.isHomogeneous_truncation M.grading (Set.Iic m) m
+    (LinearMap.range M.differential)).toRightSubmodule 𝒜 fun _ _ ha _ _ hy hyK ↦
+      op_smul_mem_truncCarrier_range_of_mem h𝒜 ha hy hyK
 
 /-- Membership in the kernel of `τ^{≥ m} M`: the components of degree above `m` vanish and the
 component of degree `m` is a coboundary. -/
 theorem mem_truncGEKer {m : ℤ} {x : M} :
     x ∈ M.truncGEKer h𝒜 m ↔ (∀ p, m < p → (decompose M.grading x p : M) = 0) ∧
-      (decompose M.grading x m : M) ∈ LinearMap.range M.differential :=
-  Iff.rfl
+      (decompose M.grading x m : M) ∈ LinearMap.range M.differential := by
+  rw [truncGEKer, Submodule.IsHomogeneous.mem_toRightSubmodule, mem_truncCarrier]
 
 /-- A homogeneous element of degree `p` lies in the kernel of `τ^{≥ m} M` exactly when it vanishes
 if `m < p` and is a coboundary if `p = m`. -/
 theorem mem_truncGEKer_iff_of_mem {m p : ℤ} {y : M} (hy : y ∈ M.grading p) :
-    y ∈ M.truncGEKer h𝒜 m ↔ (m < p → y = 0) ∧ (p = m → y ∈ LinearMap.range M.differential) :=
-  mem_truncCarrier_iff_of_mem hy
+    y ∈ M.truncGEKer h𝒜 m ↔ (m < p → y = 0) ∧ (p = m → y ∈ LinearMap.range M.differential) := by
+  rw [truncGEKer, Submodule.IsHomogeneous.mem_toRightSubmodule, mem_truncCarrier_iff_of_mem hy]
 
 /-- Every homogeneous element of degree `p < m` lies in the kernel of `τ^{≥ m} M`. -/
 theorem mem_truncGEKer_of_lt {m p : ℤ} {y : M} (hy : y ∈ M.grading p) (hpm : p < m) :
@@ -842,17 +798,20 @@ theorem mem_truncGEKer_of_mem_range {m : ℤ} {y : M} (hy : y ∈ M.grading m)
 variable (M h𝒜) in
 /-- The kernel of `τ^{≥ m} M` is homogeneous: the homogeneous components of its elements lie in
 it. -/
-theorem isHomogeneous_truncGEKer (m : ℤ) : (M.truncGEKer h𝒜 m).IsHomogeneous M.grading :=
-  fun q _ hx ↦ decompose_mem_truncCarrier hx q
+theorem isHomogeneous_truncGEKer (m : ℤ) : (M.truncGEKer h𝒜 m).IsHomogeneous M.grading := by
+  rw [truncGEKer]
+  exact Submodule.IsHomogeneous.isHomogeneous_toRightSubmodule _ _ _
 
 /-- The differential of an element of the kernel of `τ^{≥ m} M` lies in it. -/
 theorem differential_mem_truncGEKer {m : ℤ} {x : M} (hx : x ∈ M.truncGEKer h𝒜 m) :
-    M.differential x ∈ M.truncGEKer h𝒜 m :=
-  differential_mem_truncCarrier le_rfl M.isDGRightModule.range_le_ker hx
+    M.differential x ∈ M.truncGEKer h𝒜 m := by
+  rw [truncGEKer, Submodule.IsHomogeneous.mem_toRightSubmodule] at hx ⊢
+  exact differential_mem_truncCarrier le_rfl M.isDGRightModule.range_le_ker hx
 
 /-- The kernels of the quotient truncations increase with the truncation degree. -/
-theorem truncGEKer_mono : Monotone (M.truncGEKer h𝒜) :=
-  fun _ _ hmm' _ hx ↦ truncCarrier_mono _ hmm' hx
+theorem truncGEKer_mono : Monotone (M.truncGEKer h𝒜) := fun _ _ hmm' ↦ by
+  rw [truncGEKer, truncGEKer, Submodule.IsHomogeneous.toRightSubmodule_le_toRightSubmodule]
+  exact truncCarrier_mono _ hmm'
 
 /-- **A cycle in the kernel of `τ^{≥ m} M` is the differential of an element of the kernel**, when
 the cohomology of `M` vanishes below `m`: its components of degree below `m` are cycles, hence

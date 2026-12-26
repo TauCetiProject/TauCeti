@@ -9,6 +9,8 @@ public import Mathlib.Topology.Connected.TotallyDisconnected
 public import Mathlib.Topology.Instances.CantorSet
 public import Mathlib.Topology.Metrizable.Basic
 public import Mathlib.Topology.Perfect
+import TauCeti.Topology.Frontier
+import TauCeti.Topology.Instances.CantorSet
 import TauCeti.Topology.Instances.CantorSpace.Characterization
 import TauCeti.Topology.Perfect
 
@@ -36,7 +38,10 @@ file applies it to recognize copies of Cantor space among products and subspaces
 * The middle-thirds Cantor set is perfect and has empty interior (`TauCeti.perfect_cantorSet`,
   `TauCeti.interior_cantorSet`), as the characterization of the copies of Cantor space in the real
   line (`TauCeti.nonempty_homeomorph_cantor_iff_of_real`) reads off from Mathlib's homeomorphism
-  `cantorSetHomeomorphNatToBool`.
+  `cantorSetHomeomorphNatToBool`. The endpoints of the closed intervals of its construction,
+  `⋃ n, frontier (preCantorSet n)`, lie in the Cantor set
+  (`TauCeti.frontier_preCantorSet_subset_cantorSet`) and are dense in it
+  (`TauCeti.closure_iUnion_frontier_preCantorSet`).
 
 ## References
 
@@ -114,6 +119,22 @@ theorem perfect_cantorSet : Perfect cantorSet :=
 @[simp]
 theorem interior_cantorSet : interior cantorSet = ∅ :=
   ((nonempty_homeomorph_cantor_iff_of_real cantorSet).1 ⟨cantorSetHomeomorphNatToBool⟩).2.2.2
+
+/-- The endpoints of the intervals of the middle-thirds construction are dense in the Cantor set:
+the closure of their union is the Cantor set. -/
+theorem closure_iUnion_frontier_preCantorSet :
+    closure (⋃ n, frontier (preCantorSet n)) = cantorSet := by
+  refine (closure_minimal (iUnion_subset frontier_preCantorSet_subset_cantorSet)
+    isClosed_cantorSet).antisymm fun x hx ↦ Metric.mem_closure_iff.2 fun ε hε ↦ ?_
+  rw [cantorSet, mem_iInter] at hx
+  -- The Cantor set has empty interior, so the ball around `x` leaves some stage; being connected,
+  -- the ball then meets the frontier of that stage.
+  obtain ⟨y, hyB, hyC⟩ := not_subset.1 fun h : Metric.ball x ε ⊆ cantorSet ↦ by
+    simpa [interior_cantorSet] using interior_maximal h Metric.isOpen_ball (Metric.mem_ball_self hε)
+  obtain ⟨n, hyn⟩ : ∃ n, y ∉ preCantorSet n := by simpa [cantorSet] using hyC
+  obtain ⟨z, hzB, hzF⟩ := (Real.ball_eq_Ioo x ε ▸ isPreconnected_Ioo).inter_frontier_nonempty
+    ⟨x, Metric.mem_ball_self hε, hx n⟩ ⟨y, hyB, hyn⟩
+  exact ⟨z, mem_iUnion.2 ⟨n, hzF⟩, by rw [dist_comm]; exact hzB⟩
 
 end CantorSet
 

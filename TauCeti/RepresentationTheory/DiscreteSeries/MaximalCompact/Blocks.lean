@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
+import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
@@ -19,6 +21,10 @@ groups `U(p) × U(q) ≃ K_ε`. It carries the product of the normalized Haar me
 normalized Haar measure of `K_ε`, so integrals over `K_ε` are double integrals over the two unitary
 groups. Either block may be empty; its unitary group is then trivial.
 
+Numbering the indices of each sign `τ` by a bijection `e τ : Fin (N τ) ≃ {i // ε i = τ}` turns the
+inverse isomorphism into a homomorphism `K_ε → ∀ τ, U(N τ)` indexed by the signs, which is the form
+in which the irreducible representations of `K_ε` are pulled back from the unitary groups.
+
 The blocks are indexed by `{i // ε i = 1}` and `{i // ¬ε i = 1}` and put together along
 `Equiv.sumCompl (ε · = 1)`. These are not the index types of `TauCeti.Fock.posBlock` and
 `TauCeti.Fock.negBlock`, which are `{i // ε i ≠ -1}` and `{i // ε i = -1}`.
@@ -29,6 +35,10 @@ The blocks are indexed by `{i // ε i = 1}` and `{i // ¬ε i = 1}` and put toge
 * `TauCeti.Fock.measurePreserving_maxCompactBlocksEquiv`: it preserves normalized Haar measure.
 * `TauCeti.Fock.integral_haarProb_maxCompact`: an integral over `K_ε` is the double integral over
   `U(p)` and `U(q)`.
+* `TauCeti.Fock.signBlocksHom`: the homomorphism from `K_ε` onto the product of the unitary groups
+  of the sign blocks, in a given numbering of the blocks; it is bijective
+  (`TauCeti.Fock.signBlocksHom_surjective`, `TauCeti.Fock.signBlocksHom_injective`) and sends the
+  diagonal torus to the diagonal tori (`TauCeti.Fock.signBlocksHom_diagTorusK`).
 
 ## Provenance
 
@@ -38,7 +48,9 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 `New.coe_signBlocksHom`, `New.continuous_signBlocksHom`, `New.signBlocksHom_surjective`,
 `New.measurePreserving_signBlocksHom` and `New.integral_haarK_eq_integral_signBlocksHom`. Here the
 homomorphism is an isomorphism of topological groups, and the integral formula holds for integrable
-functions with values in a normed space.
+functions with values in a normed space. `TauCeti.Fock.signBlocksHom` corresponds to
+`New.signBlocksHom`, with the blocks indexed by the signs and renumbered by `e τ`; its surjectivity
+is deduced from `TauCeti.Fock.maxCompactBlocksEquiv`.
 -/
 
 public section
@@ -144,5 +156,100 @@ theorem integral_haarProb_maxCompact {E : Type*} [NormedAddCommGroup E] [NormedS
   have h_mp := measurePreserving_maxCompactBlocksEquiv ε
   rw [← h_mp.integral_comp h_emb]
   exact integral_prod _ ((h_mp.integrable_comp_emb h_emb).2 hφ)
+
+/-! ### The blocks of an element of `K_ε` in a numbering of the signs -/
+
+section SignBlocks
+
+variable {N : ℤˣ → ℕ} (e : ∀ τ, Fin (N τ) ≃ {i // ε i = τ})
+
+/-- An element of `K_ε` vanishes off the diagonal blocks. -/
+theorem maxCompact_apply_eq_zero_of_ne (k : maxCompact ε) {i j : ι} (hij : ε i ≠ ε j) :
+    ((k : GL ι ℂ) : Matrix ι ι ℂ) i j = 0 :=
+  mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1
+    (mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.1 k.property).2 i j hij
+
+private theorem toSquareBlock_mul_maxCompact (k k' : maxCompact ε) (τ : ℤˣ) :
+    (((k * k' : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε τ =
+      ((k : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε τ *
+        ((k' : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε τ := by
+  rw [Subgroup.coe_mul, Units.val_mul]
+  exact BlockTriangular.toSquareBlock_mul (A := ((k : GL ι ℂ) : Matrix ι ι ℂ))
+    (fun i j hij ↦ maxCompact_apply_eq_zero_of_ne k hij.ne')
+    (fun i j hij ↦ maxCompact_apply_eq_zero_of_ne k' hij.ne') τ
+
+private theorem toSquareBlock_mem_unitaryGroup (k : maxCompact ε) (τ : ℤˣ) :
+    ((k : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε τ ∈ Matrix.unitaryGroup {i // ε i = τ} ℂ := by
+  have hstar : star (((k : GL ι ℂ) : Matrix ι ι ℂ)) = ((k⁻¹ : maxCompact ε) : GL ι ℂ) := by
+    rw [Subgroup.coe_inv]
+    exact (TauCeti.coe_inv_eq_star_of_mem_unitarySubgroup
+      ((mem_maxCompact_iff ε).1 k.property).2).symm
+  have hblock : star (((k : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε τ) =
+      (star (((k : GL ι ℂ) : Matrix ι ι ℂ))).toSquareBlock ε τ :=
+    star_submatrix _ _
+  rw [Matrix.mem_unitaryGroup_iff', hblock, hstar, ← toSquareBlock_mul_maxCompact, inv_mul_cancel,
+    Subgroup.coe_one, Units.val_one, toSquareBlock_one]
+
+/-- The homomorphism from `K_ε` to the product over the signs `τ` of the unitary groups `U(N τ)`
+that reads off the diagonal blocks of a matrix, for a numbering `e τ` of the indices of sign
+`τ`. It is the inverse of `TauCeti.Fock.maxCompactBlocksEquiv` with the two blocks indexed by their
+signs and renumbered. -/
+noncomputable def signBlocksHom : maxCompact ε →* ∀ τ, Matrix.unitaryGroup (Fin (N τ)) ℂ where
+  toFun k τ := ⟨(((k : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε τ).submatrix (e τ) (e τ),
+    submatrix_equiv_mem_unitary.2 (toSquareBlock_mem_unitaryGroup k τ)⟩
+  map_one' := funext fun τ ↦ Subtype.ext <| by simp
+  map_mul' k k' := funext fun τ ↦ Subtype.ext <|
+    (congrArg (·.submatrix (e τ) (e τ)) (toSquareBlock_mul_maxCompact k k' τ)).trans
+      (submatrix_mul_equiv _ _ _ (e τ) _).symm
+
+@[simp]
+theorem coe_signBlocksHom (k : maxCompact ε) (τ : ℤˣ) :
+    (signBlocksHom e k τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ) =
+      (((k : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε τ).submatrix (e τ) (e τ) :=
+  (rfl)
+
+@[fun_prop]
+theorem continuous_signBlocksHom : Continuous (signBlocksHom e) := by
+  refine continuous_pi fun τ ↦ continuous_induced_rng.2 ?_
+  refine continuous_matrix fun a b ↦ ?_
+  exact (Units.continuous_val.comp continuous_subtypeVal).matrix_elem (e τ a).val (e τ b).val
+
+/-- Every family of unitary matrices is the family of diagonal blocks of an element of `K_ε`. -/
+theorem signBlocksHom_surjective : Function.Surjective (signBlocksHom e) := by
+  intro u
+  -- Transport the blocks along the numberings and put them together by `maxCompactBlocksEquiv`.
+  let f : Fin (N (-1)) ≃ {i // ¬ε i = 1} :=
+    (e (-1)).trans (Equiv.subtypeEquivRight fun _ ↦ Int.units_ne_iff_eq_neg.symm)
+  let p : Matrix.unitaryGroup {i // ε i = 1} ℂ × Matrix.unitaryGroup {i // ¬ε i = 1} ℂ :=
+    (⟨_, (submatrix_equiv_mem_unitary (e₁ := (e 1).symm) (e₂ := (e 1).symm)).2 (u 1).property⟩,
+      ⟨_, (submatrix_equiv_mem_unitary (e₁ := f.symm) (e₂ := f.symm)).2 (u (-1)).property⟩)
+  have h1 := coe_fst_maxCompactBlocksEquiv_symm_apply ε (maxCompactBlocksEquiv ε p)
+  have h2 := coe_snd_maxCompactBlocksEquiv_symm_apply ε (maxCompactBlocksEquiv ε p)
+  rw [ContinuousMulEquiv.symm_apply_apply] at h1 h2
+  refine ⟨maxCompactBlocksEquiv ε p, funext fun τ ↦ Subtype.ext (Matrix.ext fun a b ↦ ?_)⟩
+  rw [coe_signBlocksHom]
+  rcases Int.units_eq_one_or τ with rfl | rfl
+  · exact (congrFun₂ h1 (e 1 a) (e 1 b)).symm.trans (by simp [p])
+  · exact (congrFun₂ h2 (f a) (f b)).symm.trans (by simp [p])
+
+/-- An element of `K_ε` is determined by its diagonal blocks. -/
+theorem signBlocksHom_injective : Function.Injective (signBlocksHom e) := by
+  intro k k' h
+  refine Subtype.ext (Units.ext (Matrix.ext fun i j ↦ ?_))
+  by_cases hij : ε i = ε j
+  · exact Matrix.apply_eq_of_toSquareBlock_eq (fun τ ↦ submatrix_injective (e τ).surjective
+      (e τ).surjective (congrArg Subtype.val (congrFun h τ))) hij
+  · rw [maxCompact_apply_eq_zero_of_ne k hij, maxCompact_apply_eq_zero_of_ne k' hij]
+
+/-- The diagonal blocks of a diagonal matrix are the diagonal matrices of the parts of its
+entries. -/
+@[simp]
+theorem signBlocksHom_diagTorusK (x : ι → Circle) (τ : ℤˣ) :
+    signBlocksHom e (diagTorusK ε x) τ = unitaryTorusHom (Fin (N τ)) fun a ↦ x (e τ a) := by
+  refine Subtype.ext ?_
+  ext a b
+  simp [toSquareBlock_def, diagonal_apply, Subtype.val_inj]
+
+end SignBlocks
 
 end TauCeti.Fock

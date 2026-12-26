@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.BlockCoordinates
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.GenericLocus
 public import TauCeti.RepresentationTheory.Quiver.Multisegment.EndpointPoset
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Adjacent generic ranks of commuting lowering operators

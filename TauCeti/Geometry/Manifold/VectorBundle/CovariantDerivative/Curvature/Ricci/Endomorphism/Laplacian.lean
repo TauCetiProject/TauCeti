@@ -8,12 +8,15 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci.Endomorphism
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Endomorphism.TraceSquare
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Adjoint
 
 /-!
 # The rough Laplacian of raised Ricci curvature
 
 Raising a Ricci index gives a smooth endomorphism field, and its trace is scalar curvature.
 Consequently, the trace of its rough Laplacian is minus the scalar Laplacian.
+For a metric-compatible torsion-free connection, the rough Laplacian is fibrewise
+self-adjoint.
 
 ## References
 
@@ -59,5 +62,20 @@ theorem trace_roughLaplacian_ricciEndomorphism (x : M) :
     cov.contMDiff_ricciEndomorphism_ofRiemannianBundle x
   simp only [cov.trace_ricciEndomorphism_ofRiemannianBundle] at h
   linarith
+
+/-- The rough Laplacian of raised Ricci curvature is fibrewise self-adjoint when the
+connection inducing the endomorphism connection is metric-compatible and torsion-free. -/
+theorem IsMetricCompatible.inner_roughLaplacian_ricciEndomorphism_eq_inner
+    {cov : CovariantDerivative I E (TangentSpace I : M → Type _)}
+    [ContMDiffCovariantDerivative cov ∞]
+    (hcov : CovariantDerivative.IsMetricCompatible
+      (V := fun y : M ↦ TangentSpace I y) cov) (ht : cov.torsion = 0)
+    (covT : CovariantDerivative I E (TangentSpace I : M → Type _))
+    (x : M) (u v : TangentSpace I x) :
+    ⟪(cov.hom cov).roughLaplacian covT (cov.ricciEndomorphism g) x u, v⟫_ℝ =
+      ⟪u, (cov.hom cov).roughLaplacian covT (cov.ricciEndomorphism g) x v⟫_ℝ :=
+  hcov.inner_roughLaplacian_hom_eq_inner covT cov.contMDiff_ricciEndomorphism_ofRiemannianBundle
+    cov.contMDiff_ricciEndomorphism_ofRiemannianBundle
+      (.of_forall (hcov.inner_ricciEndomorphism_eq_inner ht)) u v
 
 end CovariantDerivative

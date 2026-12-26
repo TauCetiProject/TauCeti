@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Meromorphic.Ramification
+public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Dual
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.RestrictScalars
+import TauCeti.Logic.Equiv.Fin.Basic
 import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
 import TauCeti.RingTheory.TotallySplit
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
@@ -132,7 +134,47 @@ theorem pureNormalFormCarrierEquiv_symm_frobenius (q : 𝕜ˣ) (r : ℕ+) (p : �
     (congrArg (ramifiedRankOne r p a c).frobenius (e.apply_symm_apply y).symm).trans
       (pureNormalFormCarrierEquiv_frobenius q r p hp a c (e.symm y)).symm
 
+@[simp] theorem not_isZero_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
+    (hp : p ^ (r : ℕ) = q) (a : ℤ) (c : 𝕜ˣ) :
+    ¬ IsZero (pureNormalForm q r p hp a c) := by
+  intro h
+  have : Subsingleton (pureNormalForm q r p hp a c).carrier :=
+    ModuleCat.isZero_iff_subsingleton.mp ((FrobeniusModuleCat.forget _).map_isZero h)
+  exact zero_ne_one ((pureNormalFormCarrierEquiv q r p hp a c).surjective.subsingleton.elim 0 1)
+
 section CompleteBase
+section
+
+open scoped ModuleCat.Algebra
+variable (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q) (a : ℤ) (c : 𝕜ˣ)
+
+/-- Identify the underlying vector space with scalar germs in the ramified coordinate. -/
+def pureNormalFormGermEquiv : (pureNormalForm q r p hp a c).carrier ≃ₗ[𝕜] K where
+  toAddEquiv := (pureNormalFormCarrierEquiv q r p hp a c).toAddEquiv.trans
+    (Ramified.ringEquivGerm 𝕜 r).toAddEquiv
+  map_smul' t x := by
+    -- The structure field uses the underlying function of the composed additive equivalence.
+    change Ramified.ringEquivGerm 𝕜 r (pureNormalFormCarrierEquiv q r p hp a c (t • x)) =
+      t • Ramified.ringEquivGerm 𝕜 r (pureNormalFormCarrierEquiv q r p hp a c x)
+    rw [← IsScalarTower.algebraMap_smul K t x, map_smul,
+      Algebra.smul_def, Algebra.smul_def]
+    simp
+
+@[simp]
+theorem pureNormalFormGermEquiv_apply (x : (pureNormalForm q r p hp a c).carrier) :
+    pureNormalFormGermEquiv q r p hp a c x =
+      Ramified.ringEquivGerm 𝕜 r (pureNormalFormCarrierEquiv q r p hp a c x) := by rfl
+
+@[simp]
+theorem pureNormalFormGermEquiv_symm_apply (y : K) :
+    (pureNormalFormGermEquiv q r p hp a c).symm y =
+      (pureNormalFormCarrierEquiv q r p hp a c).symm (.ofGerm y) := by
+  apply (pureNormalFormGermEquiv q r p hp a c).injective
+  rw [LinearEquiv.apply_symm_apply, pureNormalFormGermEquiv_apply,
+    LinearEquiv.apply_symm_apply, Ramified.ringEquivGerm_ofGerm]
+
+end
+
 variable [CompleteSpace 𝕜]
 
 /-- The standard `K`-basis `1, u, ..., u^(r-1)` of `pureNormalForm q r p hp a c`. -/
@@ -173,13 +215,10 @@ theorem frobenius_pureNormalFormBasis (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp :
   have hu : Ramified.parameter 𝕜 r ^ (a + (j : ℤ)) =
       algebraMap K (Ramified 𝕜 r) (coordinate (0 : 𝕜) ^ ((a + (j : ℤ)) / (r : ℤ))) *
         Ramified.parameter 𝕜 r ^ (Equiv.addLeft (a : Fin r) j : ℕ) := by
-    have hrem : ((Equiv.addLeft (a : Fin r) j : ℕ) : ℤ) = (a + (j : ℤ)) % (r : ℤ) := by
-      have ha := Int.emod_nonneg a (Int.natCast_ne_zero.mpr r.ne_zero)
-      simp [Fin.val_add, Fin.val_intCast, Int.natCast_emod, Int.toNat_of_nonneg ha,
-        Int.emod_add_emod]
     have hdiv : a + (j : ℤ) = (r : ℤ) * ((a + (j : ℤ)) / (r : ℤ)) +
         ((Equiv.addLeft (a : Fin r) j : ℕ) : ℤ) := by
-      rw [hrem, Int.mul_ediv_add_emod]
+      simpa only [Equiv.coe_addLeft, add_comm (a : Fin r)] using
+        (Int.mul_ediv_add_val_add_intCast a j).symm
     conv_lhs => rw [hdiv]
     rw [zpow_add₀ (Ramified.parameter_ne_zero 𝕜 r), zpow_mul, zpow_natCast,
       Ramified.parameter_pow, ← map_zpow₀, zpow_natCast]

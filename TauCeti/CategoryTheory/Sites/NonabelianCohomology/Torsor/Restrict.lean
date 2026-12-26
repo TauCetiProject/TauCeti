@@ -102,6 +102,14 @@ lemma restrictMap_comp {P Q R : Torsor G} (f : P ⟶ Q) (g : Q ⟶ R) :
     restrictMap J u (f ≫ g) = restrictMap J u f ≫ restrictMap J u g :=
   hom_ext ((u.sheafPushforwardContinuous (Type w) J K).map_comp f.hom g.hom)
 
+/-- On sections over `U`, which are the sections over `u(U)`, the restriction of a morphism of
+torsors is the morphism itself. It is not a `simp` lemma: `simp` rewrites its left-hand side by
+`restrictMap_hom` first. -/
+lemma restrictMap_hom_hom_app {Q R : Torsor G} (f : Q ⟶ R) (U : Cᵒᵖ)
+    (q : Q.sheaf.obj.obj (u.op.obj U)) :
+    (restrictMap J u f).hom.hom.app U q = f.hom.hom.app (u.op.obj U) q :=
+  (rfl)
+
 variable (G) in
 /-- The restriction of torsors `Torsor.restrict` along a continuous and cocontinuous functor `u`,
 as a functor from `G`-torsors to torsors under the restriction `u_* G`. -/

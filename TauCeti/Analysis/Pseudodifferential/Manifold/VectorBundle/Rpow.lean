@@ -69,8 +69,9 @@ operators of `ℂʳ` (`ContinuousLinearMap.contDiffOn_rpow`), and every factor d
   covectors, and `s ^ z ∘ s ^ w = s ^ (z + w)`; at a single nonzero covector where `s(x, ξ)` is
   positive and injective, `TauCeti.sectionSymbolRpow_comp_sectionSymbolRpow_of_ne_zero`.
 * `TauCeti.sectionSymbolRpow_smul_covector`: the powers are positively homogeneous of degree `m z`.
-* `TauCeti.isPositive_sectionSymbolRpow`, `TauCeti.sectionSymbolRpow_injective`: the powers are
-  again positive and injective at nonzero covectors.
+* `TauCeti.isPositive_sectionSymbolRpow`, `TauCeti.sectionSymbolRpow_injective`,
+  `TauCeti.sectionSymbolRpow_bijective`: the powers are again positive, injective and bijective at
+  nonzero covectors.
 * `TauCeti.sectionSymbolRpow_apply_of_apply_eq_smul`, `TauCeti.eq_sectionSymbolRpow_iff`: at a
   nonzero covector `s(x, ξ) ^ z` acts by `μ ^ z` on the eigenvectors of `s(x, ξ)` with eigenvalue
   `μ`, and this determines it.
@@ -255,6 +256,14 @@ theorem sectionSymbolRpow_injective (z : ℝ) {x : M}
   have := VectorBundle.finiteDimensional ℂ V E x
   exact (LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.mp
     (isStrictlyPositive_toContinuousLinearMap_sectionSymbolRpow hpos z hξ)).2
+
+/-- The real powers of a positive injective symbol are bijective at nonzero covectors. -/
+theorem sectionSymbolRpow_bijective (z : ℝ) {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    Function.Bijective (sectionSymbolRpow V s z x ξ) := by
+  have := VectorBundle.finiteDimensional ℂ V E x
+  have hinj := sectionSymbolRpow_injective (V := V) hpos z hξ
+  exact ⟨hinj, LinearMap.injective_iff_surjective.1 hinj⟩
 
 omit hpos
 

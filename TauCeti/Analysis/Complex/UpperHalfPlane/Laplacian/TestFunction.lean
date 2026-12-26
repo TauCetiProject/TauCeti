@@ -8,10 +8,10 @@ module
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Basic
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 public import TauCeti.Analysis.Distribution.TestFunction.Integral
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 import TauCeti.Analysis.Distribution.TestFunction.Inner
 
 /-!
@@ -26,6 +26,8 @@ hyperbolic Laplacian `Δ φ = -y² (∂ₓ² + ∂ᵧ²) φ`. This file packages
 
 * `TauCeti.UpperHalfPlane.restrictTestFunction`: a test function on `ℍ` as a compactly supported
   continuous function on `ℍ`.
+* `TauCeti.UpperHalfPlane.exists_restrictTestFunction_eq`: every smooth function on `ℍ` with
+  compact support arises in this way.
 * `TauCeti.UpperHalfPlane.hyperbolicLaplacianTestFunction`: the hyperbolic Laplacian of a test
   function, as a compactly supported continuous function on `ℍ`.
 * `TauCeti.UpperHalfPlane.ae_eq_zero_of_forall_integral_mul_conj_testFunction_eq_zero`: a locally
@@ -86,6 +88,22 @@ theorem contDiffOn_two_restrictTestFunction_comp_ofComplex
     (φ : 𝓓(upperHalfPlaneOpens, ℂ)) :
     ContDiffOn ℝ 2 (restrictTestFunction φ ∘ ofComplex) upperHalfPlaneSet :=
   (contDiffOn_restrictTestFunction_comp_ofComplex φ).of_le (by simp)
+
+/-- **Every smooth function on `ℍ` with compact support is the restriction of a test function**:
+extend it by zero to `ℂ`. -/
+theorem exists_restrictTestFunction_eq {f : ℍ → ℂ} (hf : IsSmoothOnUpperHalfPlane f)
+    (hfc : HasCompactSupport f) :
+    ∃ φ : 𝓓(upperHalfPlaneOpens, ℂ), ⇑(restrictTestFunction φ) = f := by
+  obtain ⟨G, hG, hGc, hGK, hGf⟩ := exists_contDiff_hasCompactSupport_eventuallyEq_comp_ofComplex
+    ((isSmoothOnUpperHalfPlane_iff f).mp hf) hfc
+  have hGU : tsupport G ⊆ upperHalfPlaneOpens := by
+    rw [coe_upperHalfPlaneOpens]
+    rintro _ hw
+    obtain ⟨z, -, rfl⟩ := hGK hw
+    exact z.im_pos
+  refine ⟨⟨G, hG, hGc, hGU⟩, funext fun z ↦ ?_⟩
+  rw [restrictTestFunction_apply, TestFunction.coe_mk, (hGf z z.im_pos).self_of_nhds,
+    Function.comp_apply, ofComplex_apply]
 
 /-- **The hyperbolic Laplacian of a test function on `ℍ`**, as a compactly supported continuous
 function on `ℍ`: `Δ φ = -y² (∂ₓ² + ∂ᵧ²) φ` for a smooth `φ` with compact support in `ℍ`. -/

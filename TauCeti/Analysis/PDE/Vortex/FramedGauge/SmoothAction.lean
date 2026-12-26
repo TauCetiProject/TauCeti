@@ -171,13 +171,13 @@ theorem contMDiff_realSubRef_smul_ofRealSubRef :
       fun p : SobolevTopologicalGaugeGroup hs ×
           (Fin 4 → realSubmodule ℂ (k.cast_nonneg : (0 : ℝ) ≤ k)) ↦
         realSubRef k.cast_nonneg
-          (p.1 • ofRealSubRef (f := f) (m := m) (Nat.one_lt_cast.2 Fact.out) p.2) := by
+          (p.1 • ofRealSubRef (f := f) (m := m) p.2) := by
   -- The real coordinates are the real parts of the complex coordinates `subRef`, which are given
   -- by `smulCoord` (`subRef_smul`).
   have hfun : (fun p : SobolevTopologicalGaugeGroup hs ×
         (Fin 4 → realSubmodule ℂ (k.cast_nonneg : (0 : ℝ) ≤ k)) ↦
       realSubRef k.cast_nonneg
-        (p.1 • ofRealSubRef (f := f) (m := m) (Nat.one_lt_cast.2 Fact.out) p.2)) =
+        (p.1 • ofRealSubRef (f := f) (m := m) p.2)) =
       fun p ↦ realPartPi ℂ k.cast_nonneg
         (smulCoord f m (reSubOne p.1) (imPart p.1) (coordInclusion ℂ k.cast_nonneg p.2)) := by
     funext p j
@@ -192,8 +192,7 @@ theorem contMDiff_realSubRef_smul_ofRealSubRef :
 `u · x` are a smooth function of the real coordinates of `x`. -/
 theorem contDiff_realSubRef_smul_ofRealSubRef (u : SobolevTopologicalGaugeGroup hs) :
     ContDiff ℝ ∞ fun v : Fin 4 → realSubmodule ℂ (Nat.cast_nonneg k : (0 : ℝ) ≤ k) ↦
-      (u • ofRealSubRef (f := f) (m := m) (by exact_mod_cast (Fact.out : 1 < k)) v).realSubRef
-        (Nat.cast_nonneg k) :=
+      (u • ofRealSubRef (f := f) (m := m) v).realSubRef (Nat.cast_nonneg k) :=
   contMDiff_iff_contDiff.1 ((contMDiff_realSubRef_smul_ofRealSubRef f m hs).comp
     (contMDiff_const.prodMk contMDiff_id))
 
@@ -204,7 +203,7 @@ theorem contDiff_realSubRef_expGauge_smul_ofRealSubRef :
     ContDiff ℝ ∞ fun p : realSubmodule ℂ (zero_le_one.trans hs.le) ×
         (Fin 4 → realSubmodule ℂ (k.cast_nonneg : (0 : ℝ) ≤ k)) ↦
       realSubRef k.cast_nonneg
-        (expGauge hs p.1 • ofRealSubRef (f := f) (m := m) (Nat.one_lt_cast.2 Fact.out) p.2) :=
+        (expGauge hs p.1 • ofRealSubRef (f := f) (m := m) p.2) :=
   contMDiff_iff_contDiff.1 ((contMDiff_realSubRef_smul_ofRealSubRef f m hs).comp
     (((contMDiff_expGauge (hs := hs) ∞).comp contDiff_fst.contMDiff).prodMk
       contDiff_snd.contMDiff))

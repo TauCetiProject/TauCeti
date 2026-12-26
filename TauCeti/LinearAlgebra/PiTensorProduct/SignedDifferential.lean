@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.GradedModule.Internal
-public import TauCeti.LinearAlgebra.PiTensorProduct.SlotSum
+public import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Sum
 
 /-!
 # The signed differential on a finite tensor product

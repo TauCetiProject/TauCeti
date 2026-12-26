@@ -9,14 +9,20 @@ public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Span
 public import TauCeti.Algebra.Module.LinearMap.EndQuotient
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.RingTheory.Finiteness.Projective
+import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Idempotent
+import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Jacobson.TNilpotent
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Lifting projective modules from a reduction
@@ -47,6 +53,10 @@ lift to finite projective `R`-modules without a Noetherian hypothesis. The proof
 free presentation and lifts its splitting idempotent; its endomorphism ring is complete because
 it is finite free over `R`, by `IsAdicComplete.of_finite_projective`.
 
+When `I = (r)` is principal, such a lift recognizes finite projective modules by their reduction:
+an `(r)`-adically separated module `M` without `r`-torsion is finite projective as soon as `M ⧸ r M`
+is, because the lift of `M ⧸ r M` maps isomorphically onto `M`.
+
 ## Main results
 
 * `TauCeti.exists_isIdempotentElem_endMapQ_eq`: idempotent endomorphisms of `N ⧸ r • N` lift to
@@ -59,6 +69,10 @@ it is finite free over `R`, by `IsAdicComplete.of_finite_projective`.
   free modules over an adically complete commutative ring.
 * `TauCeti.exists_finite_projective_lift`: finite projective modules over `R ⧸ I` lift over an
   `I`-adically complete commutative ring.
+* `Module.finite_and_projective_of_quotient_smul_top`: over an `(r)`-adically complete ring, a
+  separated module without `r`-torsion is finite projective when its reduction is.
+* `LinearMap.bijective_of_baseChange_bijective`: a map to a flat module is bijective if its
+  base change along a surjective ring map with nilpotent kernel is bijective.
 
 ## References
 
@@ -237,3 +251,56 @@ theorem exists_finite_projective_lift {S : Type u} [CommRing S] (I : Ideal S)
   exact ⟨X, inferInstance, inferInstance, hfin, hproj, f, hf, hkerf⟩
 
 end TauCeti
+
+/-- **Finite projectivity from the reduction modulo `r`.** Let `R` be an `(r)`-adically complete
+commutative ring and `M` an `(r)`-adically separated `R`-module without `r`-torsion. If `M ⧸ r M`
+is finite projective over `R ⧸ (r)`, then `M` is finite projective over `R`. Neither `R` nor `M`
+is assumed Noetherian, and `r` may be a zero divisor in `R`. -/
+theorem Module.finite_and_projective_of_quotient_smul_top {R : Type*} [CommRing R] {r : R}
+    [IsAdicComplete (Ideal.span {r}) R] {M : Type*} [AddCommGroup M] [Module R M]
+    [IsHausdorff (Ideal.span {r}) M] (hr : IsSMulRegular M r)
+    [Module.Finite (R ⧸ Ideal.span {r}) (M ⧸ Ideal.span {r} • (⊤ : Submodule R M))]
+    [Module.Projective (R ⧸ Ideal.span {r}) (M ⧸ Ideal.span {r} • (⊤ : Submodule R M))] :
+    Module.Finite R M ∧ Module.Projective R M := by
+  -- Lift the reduction to a finite projective module `P`, and lift `P → M ⧸ r M` to `g : P → M`.
+  obtain ⟨P, _, _, _, _, f, hf, hker⟩ := TauCeti.exists_finite_projective_lift (Ideal.span {r})
+    (M ⧸ Ideal.span {r} • (⊤ : Submodule R M))
+  obtain ⟨g, hg⟩ := Module.projective_lifting_property
+    (Ideal.span {r} • ⊤ : Submodule R M).mkQ f (Submodule.mkQ_surjective _)
+  have : IsAdicComplete (Ideal.span {r}) P := .of_finite_projective _ _
+  have hsurj : Function.Surjective g := surjective_of_mkQ_comp_surjective (hg ▸ hf)
+  have hinj : Function.Injective g := by
+    refine hr.injective_of_injective_quotSMulTop_map
+      (QuotSMulTop.map_injective_iff_comap_smul_top_le.mpr fun x hx ↦ ?_)
+    rw [← Submodule.ideal_span_singleton_smul] at hx ⊢
+    rwa [← hker, LinearMap.mem_ker, ← hg, LinearMap.comp_apply, Submodule.mkQ_apply,
+      Submodule.Quotient.mk_eq_zero]
+  exact ⟨.of_surjective g hsurj, .of_equiv (LinearEquiv.ofBijective g ⟨hinj, hsurj⟩)⟩
+
+open TensorProduct in
+/-- **Isomorphisms are detected along a nilpotent reduction.** Let `R → S` be a surjective map of
+commutative rings with nilpotent kernel. A linear map to a flat `R`-module is bijective if its base
+change to `S` is. For projective targets over a noncommutative ring see
+`Ideal.bijective_of_mapQ_bijective`. -/
+theorem LinearMap.bijective_of_baseChange_bijective {R S M N : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    [Module.Flat R N] (hS : Function.Surjective (algebraMap R S))
+    (hker : IsNilpotent (RingHom.ker (algebraMap R S))) (f : M →ₗ[R] N)
+    (hf : Function.Bijective (f.baseChange S)) : Function.Bijective f := by
+  -- Surjectivity is Nakayama's lemma for the nilpotent kernel of `R → S`.
+  have hsurj : Function.Surjective f := by
+    have hsup : TauCeti.IsSuperfluous (LinearMap.ker (TensorProduct.mk R S N 1)) :=
+      TensorProduct.ker_mk_one_of_surjective (M := N) hS ▸
+        TauCeti.isSuperfluous_smul_top_of_isNilpotent hker
+    refine hsup.surjective_of_surjective_comp ?_
+    rw [← LinearMap.lTensor_comp_mk, LinearMap.coe_comp, ← LinearMap.baseChange_eq_lTensor]
+    exact hf.surjective.comp (TensorProduct.mk_surjective R M S hS)
+  -- Since `N` is flat, base change preserves the kernel of `f`, so Nakayama's lemma applies to it.
+  refine ⟨LinearMap.ker_eq_bot.mp <| Submodule.subsingleton_iff_eq_bot.mp <|
+    (TauCeti.IsLeftTNilpotent.of_isNilpotent hker).subsingleton_of_smul_top_eq_top <|
+      eq_top_iff.mpr fun x _ ↦ ?_, hsurj⟩
+  rw [← TensorProduct.ker_mk_one_of_surjective hS, LinearMap.mem_ker]
+  apply LinearMap.lTensor_injective_of_exact_of_flat f hsurj (LinearMap.ker f).subtype
+    (LinearMap.ker f).injective_subtype (LinearMap.exact_subtype_ker_map f) S
+  apply hf.injective
+  simp

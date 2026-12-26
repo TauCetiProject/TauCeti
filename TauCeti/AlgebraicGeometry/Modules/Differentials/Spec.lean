@@ -244,7 +244,7 @@ private def toTilde : (Spec A).relativeDifferentials R ⟶ tilde (.of A Ω[A⁄R
 
 private lemma toTilde_universalDerivation (U : (Spec A).Opensᵒᵖ) (s : (Spec A).presheaf.obj U) :
     (toTilde R A).val.app U (((Spec A).universalDerivation R).d s) = (tildeDerivation R A).d s :=
-  congr($(Scheme.relativeDifferentialsHomEquiv_symm_fac R (Spec A) (tildeDerivation R A)).d s)
+  (Spec A).relativeDifferentialsHomEquiv_symm_app_d R (tildeDerivation R A) s
 
 private lemma toTilde_liftKaehlerDifferential (ω : Ω[A⁄R]) :
     (toTilde R A).val.app (op ⊤)

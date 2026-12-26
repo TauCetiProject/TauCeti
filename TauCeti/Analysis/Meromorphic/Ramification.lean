@@ -46,6 +46,13 @@ theorem rescale_pullbackPow (p : 𝕜ˣ) (d : ℕ+) (f : meromorphicGerms 𝕜 0
   rw [laurentSeries_rescale, laurentSeries_pullbackPow, LaurentSeries.rescale_expand,
     laurentSeries_pullbackPow, laurentSeries_rescale]
 
+/-- The dilation commutes with power substitution when the multipliers are compatible. -/
+theorem pullbackPow_comp_rescale {q : 𝕜ˣ} (d : ℕ+) (p : 𝕜ˣ) (hp : p ^ (d : ℕ) = q) :
+    (pullbackPow (𝕜 := 𝕜) d).toRingHom.comp (rescale q).toRingEquiv.toRingHom =
+      (rescale p).toRingEquiv.toRingHom.comp (pullbackPow d).toRingHom := by
+  subst q
+  exact RingHom.ext fun x ↦ (rescale_pullbackPow p d x).symm
+
 section Complete
 
 variable [CompleteSpace 𝕜]

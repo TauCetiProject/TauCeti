@@ -81,6 +81,8 @@ is all of `ℤ_2ˣ`, so every subgroup of `ℤ_2ˣ` is pro-`2`.
 * `TauCeti.map_powMonoidHom_unitsPrincipal`: `(U^(f))^p = U^(f+1)`, the subgroup of `p`-th powers
   of `U^(f)`; `TauCeti.map_powMonoidHom_pow_unitsPrincipal`: `(U^(f))^(pⁿ) = U^(f+n)`;
   `TauCeti.relIndex_map_powMonoidHom_unitsPrincipal`: `(U^(f) : (U^(f))^p) = p`.
+* `MulEquiv.pow_dvd_toAdd_iff_mem_unitsPrincipal`: at any depth, every group
+  isomorphism to `ℤ_p` identifies the principal unit filtration with the shifted power filtration.
 * `TauCeti.exists_eq_unitsPrincipal_of_isClosed`: a nontrivial closed subgroup of `U^(f₀)` is
   some `U^(f)` with `f ≥ f₀`; `TauCeti.unitsPrincipal_inj`, `TauCeti.unitsPrincipal_injective`:
   the level is unique, at every level when `p` is odd;
@@ -563,6 +565,43 @@ theorem map_powMonoidHom_pow_unitsPrincipal {f : ℕ} (hf : 0 < f) (hf₂ : p = 
       simp [pow_succ, pow_mul]
     rw [h, ← Subgroup.map_map, ih, map_powMonoidHom_unitsPrincipal (by omega)
       (fun h ↦ (hf₂ h).trans (by omega)), add_assoc]
+
+/-- Every group isomorphism from principal units at depth `f` to additive `ℤ_p`
+identifies the principal unit filtration with the power filtration shifted by `f`. -/
+theorem _root_.MulEquiv.pow_dvd_toAdd_iff_mem_unitsPrincipal
+    {f : ℕ} (L : unitsPrincipal p f ≃* Multiplicative ℤ_[p])
+    (u : unitsPrincipal p f) (k : ℕ) :
+    (p : ℤ_[p]) ^ k ∣ (L u).toAdd ↔
+      (u : ℤ_[p]ˣ) ∈ unitsPrincipal p (f + k) := by
+  -- The target is torsion-free, so the source cannot contain the involution -1.
+  have hneg : (-1 : ℤ_[p]ˣ) ∉ unitsPrincipal p f := by
+    intro h
+    let v : unitsPrincipal p f := ⟨-1, h⟩
+    have hv : v ^ 2 = 1 := Subtype.ext (by simp [v])
+    have he : v = 1 := L.injective (by rw [map_one, ← sq_eq_one, ← map_pow, hv, map_one])
+    have : (-1 : ℤ_[p]) = 1 := congrArg (fun w : unitsPrincipal p f ↦ (w : ℤ_[p]ˣ).val) he
+    norm_num at this
+  have hf : 0 < f := Nat.pos_of_ne_zero fun h ↦ hneg (by rw [h, unitsPrincipal_zero]; simp)
+  have hf₂ : p = 2 → 2 ≤ f := by
+    rintro rfl
+    rw [neg_one_mem_unitsPrincipal_two_iff] at hneg
+    omega
+  constructor
+  · rintro ⟨x, hx⟩
+    let v := L.symm (.ofAdd x)
+    have hu : u = v ^ p ^ k := by
+      apply L.injective
+      apply Multiplicative.toAdd.injective
+      rw [hx, map_pow, toAdd_pow, nsmul_eq_mul, Nat.cast_pow]
+      simp [v]
+    rw [hu, Subgroup.coe_pow]
+    exact pow_pow_mem_unitsPrincipal hf v.property k
+  · rw [← map_powMonoidHom_pow_unitsPrincipal hf hf₂ k]
+    rintro ⟨v, hv, he⟩
+    let w : unitsPrincipal p f := ⟨v, hv⟩
+    have hu : u = w ^ p ^ k := Subtype.ext he.symm
+    rw [hu, map_pow, toAdd_pow, nsmul_eq_mul, Nat.cast_pow]
+    exact dvd_mul_right _ _
 
 /-- `(U^(f) : (U^(f))^p) = p`, for `f ≥ 1`, and `f ≥ 2` when `p = 2`. -/
 theorem relIndex_map_powMonoidHom_unitsPrincipal {f : ℕ} (hf : 0 < f) (hf₂ : p = 2 → 2 ≤ f) :

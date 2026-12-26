@@ -66,6 +66,11 @@ Hessian forms (`ModelWithCorners.hessianForm_congr_of_eventuallyEq`), hence equa
 when the gradient is differentiable at the point, and the Laplacian vanishes off the function's
 topological support without any regularity assumption.
 
+On an open set, the divergence of a `C^(n + 1)` vector field and the Laplace–Beltrami
+operator of a `C^(n + 2)` function are `C^n` when the manifold has regularity at least `n + 2`
+and the metric at least `n + 1` (`TauCeti.Manifold.contMDiffOn_divergence` and
+`TauCeti.Manifold.contMDiffOn_laplaceBeltrami`).
+
 The continuity of the Laplacian at a `C²` point is used in Busemann comparison and adapted
 from the [LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions) and the
 [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture).
@@ -475,6 +480,18 @@ theorem contMDiff_laplaceBeltrami {n m k : ℕ∞ω}
     ContMDiff I 𝓘(ℝ) n (laplaceBeltrami I f) :=
   contMDiffOn_univ.1 (contMDiffOn_laplaceBeltrami hm hk isOpen_univ hf.contMDiffOn)
 
+/-- On an open set, the Laplace–Beltrami operator of a `C²` function is continuous
+on a `C²` manifold with a `C¹` metric. -/
+theorem continuousOn_laplaceBeltrami
+    {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    [IsManifold I 2 M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    {f : M → ℝ} {U : Set M} (hU : IsOpen U) (hf : ContMDiffOn I 𝓘(ℝ) 2 f U) :
+    ContinuousOn (laplaceBeltrami I f) U :=
+  (contMDiffOn_laplaceBeltrami (n := 0) (m := 2) (k := 1) (by simp) (by simp) hU
+    (by simpa using hf)).continuousOn
+
 /-- For a `C¹` Riemannian metric, the Laplace--Beltrami operator of a `C²` function is
 continuous. -/
 theorem continuous_laplaceBeltrami
@@ -484,8 +501,7 @@ theorem continuous_laplaceBeltrami
     [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
     {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f) :
     Continuous (laplaceBeltrami I f) :=
-  (contMDiff_laplaceBeltrami (n := 0) (m := 2) (k := 1) (by simp) (by simp)
-    (by simpa using hf)).continuous
+  continuousOn_univ.1 (continuousOn_laplaceBeltrami isOpen_univ hf.contMDiffOn)
 
 /-- The Laplace–Beltrami operator is continuous at a point where the function is `C²`,
 on a `C²` manifold with a `C¹` metric. -/
@@ -498,8 +514,7 @@ theorem continuousAt_laplaceBeltrami
     ContinuousAt (laplaceBeltrami I f) x := by
   obtain ⟨s, hs, hfs⟩ := (contMDiffAt_iff_contMDiffOn_nhds (by simp)).1 hf
   obtain ⟨u, hus, hu, hxu⟩ := mem_nhds_iff.1 hs
-  exact ((contMDiffOn_laplaceBeltrami (n := 0) (m := 2) (k := 1) (by simp) (by simp) hu
-    (by simpa using hfs.mono hus)).contMDiffAt (hu.mem_nhds hxu)).continuousAt
+  exact (continuousOn_laplaceBeltrami hu (hfs.mono hus)).continuousAt (hu.mem_nhds hxu)
 
 section OperatorLaws
 
@@ -838,6 +853,21 @@ theorem laplaceBeltrami_add_of_contMDiffAt {f g : M → ℝ} {x : M}
   I.laplaceBeltrami_add_of_mdifferentiableAt_mgradient (hf.eventually_mdifferentiableAt two_ne_zero)
     (hg.eventually_mdifferentiableAt two_ne_zero) (mdifferentiableAt_mgradient hf)
     (mdifferentiableAt_mgradient hg)
+
+/-- The Laplace–Beltrami operator of a finite sum of functions which are `C²` at a point. -/
+theorem laplaceBeltrami_fun_sum_of_contMDiffAt {ι : Type*} (s : Finset ι) {f : ι → M → ℝ} {x : M}
+    (hf : ∀ i ∈ s, ContMDiffAt I 𝓘(ℝ) 2 (f i) x) :
+    laplaceBeltrami I (fun y ↦ ∑ i ∈ s, f i y) x = ∑ i ∈ s, laplaceBeltrami I (f i) x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    have hs : ∀ i ∈ s, ContMDiffAt I 𝓘(ℝ) 2 (f i) x := fun i hi ↦
+      hf i (Finset.mem_insert_of_mem hi)
+    have hsum : ContMDiffAt I 𝓘(ℝ) 2 (fun y ↦ ∑ i ∈ s, f i y) x := contMDiffAt_finsetSum hs
+    simp only [Finset.sum_insert ha]
+    rw [← ih hs, ← laplaceBeltrami_add_of_contMDiffAt I (hf a (Finset.mem_insert_self a s)) hsum,
+      ← Pi.add_def]
 
 /-- The Laplace–Beltrami operator is additive on `C²` functions. -/
 theorem laplaceBeltrami_add {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)

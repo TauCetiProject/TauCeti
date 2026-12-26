@@ -28,7 +28,9 @@ up to the lower integral over their union (`TauCeti.sum_setLIntegral_Ioc_adjacen
 
 Lower integrals over `(a, s]` are monotone in `s` (`TauCeti.monotone_setLIntegral_Ioc`), and
 right-continuous in `s` wherever they are finite somewhere to the right of `s`
-(`TauCeti.tendsto_setLIntegral_Ioc_nhdsGT`).
+(`TauCeti.tendsto_setLIntegral_Ioc_nhdsGT`). The lower integral over the points of a lower set `S`
+after `a`, for instance those strictly before a given time, is the supremum over `t ∈ S` of the
+lower integrals over `(a, t]` (`IsLowerSet.setLIntegral_inter_Ioi_eq_iSup`).
 -/
 
 public section
@@ -124,5 +126,31 @@ theorem tendsto_setLIntegral_Ioc_nhdsGT {ι : Type*} [LinearOrder ι] [Topologic
       withDensity_apply _ measurableSet_Ioc]
   simp only [← hν] at hf ⊢
   exact tendsto_measure_Iic_nhdsGT hf
+
+/-- The lower integral over the points after `a` of a lower set `S` is the supremum of the lower
+integrals over the intervals `(a, t]`, `t ∈ S`. Neither measurability of the integrand nor
+finiteness is required. -/
+theorem _root_.IsLowerSet.setLIntegral_inter_Ioi_eq_iSup {ι : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
+    {S : Set ι} (hS : IsLowerSet S) (μ : Measure ι) (f : ι → ℝ≥0∞) (a : ι) :
+    ∫⁻ x in S ∩ Ioi a, f x ∂μ = ⨆ t ∈ S, ∫⁻ x in Ioc a t, f x ∂μ := by
+  refine le_antisymm ?_
+    (iSup₂_le fun t ht ↦ lintegral_mono_set fun x hx ↦ ⟨hS hx.2 ht, hx.1⟩)
+  rcases S.eq_empty_or_nonempty with rfl | hne
+  · simp
+  have := hne.to_subtype
+  have := hS.ordConnected
+  -- a sequence `v` cofinal in `S`
+  obtain ⟨v, hv_mono, hv⟩ := exists_seq_monotone_tendsto_atTop_atTop S
+  have h_eq : S ∩ Ioi a = ⋃ n, Ioc a (v n : ι) := by
+    ext x
+    simp only [mem_inter_iff, mem_Ioi, mem_iUnion, mem_Ioc]
+    refine ⟨fun ⟨hx, hax⟩ ↦ ?_, fun ⟨n, hax, hx⟩ ↦ ⟨hS hx (v n).property, hax⟩⟩
+    obtain ⟨n, hn⟩ := (hv.eventually_ge_atTop ⟨x, hx⟩).exists
+    exact ⟨n, hax, hn⟩
+  have h_dir : Directed (· ⊆ ·) fun n ↦ Ioc a (v n : ι) :=
+    Monotone.directed_le fun _ _ h ↦ Ioc_subset_Ioc_right (hv_mono h)
+  rw [h_eq, setLIntegral_iUnion_of_directed f h_dir]
+  exact iSup_le fun n ↦ le_iSup₂_of_le (v n : ι) (v n).property le_rfl
 
 end TauCeti

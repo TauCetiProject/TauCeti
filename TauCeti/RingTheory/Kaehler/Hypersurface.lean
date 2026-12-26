@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.RingTheory.FittingIdeal.Content
 import TauCeti.RingTheory.FittingIdeal.Matrix
-import Mathlib.RingTheory.Kaehler.Polynomial
+import TauCeti.RingTheory.Kaehler.Polynomial
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -299,12 +299,10 @@ open Polynomial in
 theorem fittingIdeal_kaehlerDifferential_adjoinRoot {R : Type*} [CommRing R] (f : R[X]) :
     fittingIdeal (AdjoinRoot f) Ω[AdjoinRoot f⁄R] 0 =
       Ideal.span {AdjoinRoot.mk f (derivative f)} := by
-  let b : Module.Basis Unit R[X] Ω[R[X]⁄R] :=
-    (Module.Basis.singleton Unit R[X]).map (polynomialEquiv R).symm
-  have h := fittingIdeal_kaehlerDifferential_quotient_span_singleton (K := R) f b
+  have h := fittingIdeal_kaehlerDifferential_quotient_span_singleton (K := R) f
+    (polynomialBasis R)
   simp only [Fintype.card_unit, tsub_self, Ideal.map_span, Module.Basis.coord_apply,
-    Module.Basis.map_repr, LinearEquiv.symm_symm, LinearEquiv.trans_apply, polynomialEquiv_D,
-    Module.Basis.singleton_repr, Set.range_const, Set.image_singleton, b] at h
+    polynomialBasis_repr_apply, Set.range_const, Set.image_singleton] at h
   -- `AdjoinRoot f` is by definition the quotient `R[X] ⧸ (f)`, with quotient map `AdjoinRoot.mk f`.
   exact h
 

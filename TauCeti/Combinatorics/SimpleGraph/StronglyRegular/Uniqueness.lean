@@ -13,6 +13,7 @@ import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.TriangleFree
+import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Moore
 
 /-!
 # Uniqueness of the pentagon and the Petersen graph
@@ -27,6 +28,7 @@ says that these parameter sets determine their graphs up to isomorphism.
 
 * `SimpleGraph.IsSRGWith.nonempty_iso_cycleGraph_five`: a strongly regular graph with parameters
   `(5, 2, 0, 1)` is isomorphic to the pentagon.
+* `TauCeti.nonempty_iso_compl_cycleGraph_five`: the pentagon is isomorphic to its complement.
 * `SimpleGraph.IsSRGWith.nonempty_iso_petersenGraph`: a strongly regular graph with parameters
   `(10, 3, 0, 1)` is isomorphic to the Petersen graph.
 
@@ -134,6 +136,12 @@ theorem IsSRGWith.nonempty_iso_cycleGraph_five (h : G.IsSRGWith 5 2 0 1) :
       | exact Adj.symm (by assumption)
   exact (Hom.nonempty_iso_of_cliqueFree_three ⟨ψ, @hom⟩ h.cliqueFree_three (by simp [h.card])
     (by decide) (by decide)).map Iso.symm
+
+/-- The pentagon is isomorphic to its complement. -/
+theorem _root_.TauCeti.nonempty_iso_compl_cycleGraph_five :
+    Nonempty (cycleGraph 5 ≃g (cycleGraph 5)ᶜ) :=
+  -- The complement parameters reduce to the same four numerals, 5, 2, 0 and 1.
+  cycleGraph_five_isSRGWith.compl.nonempty_iso_cycleGraph_five.map Iso.symm
 
 /-- The labelling of the Petersen graph used to recognize it: `x = {3, 4}`, its neighbours
 `a₀ = {1, 2}`, `a₁ = {0, 2}`, `a₂ = {0, 1}`, the further neighbours `p = {0, 3}` and

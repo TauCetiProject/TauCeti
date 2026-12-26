@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Gerbe
+public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.LocalEquivalence
+public import TauCeti.CategoryTheory.Sites.GroupoidObject.ActionHom
 
 /-!
 # The classifying stack of a sheaf of groups
@@ -16,7 +17,8 @@ relative gerbe. A morphism of sheaves of groups `φ : H ⟶ G` induces a morphis
 always locally essentially surjective, because both classifying stacks are locally trivial. If
 `BH ⟶ BG` is a relative gerbe, then `φ` is locally surjective: an arrow of the trivial object of
 `BG` is a section of `G`, and lifting it locally to an arrow of the trivial object of `BH` is
-lifting the section locally along `φ`.
+lifting the section locally along `φ`. The morphism `BH ⟶ BG` is an equivalence on fibres if and
+only if `φ` is an isomorphism.
 
 Over every object `U`, the fibre of `BG` contains the trivial torsor, whose endomorphisms are the
 sections of `G` over `U`, because an endomorphism of the unique object of the action groupoid over
@@ -33,6 +35,8 @@ particular, this fibre is not a thin category if `G` has a nontrivial section ov
 * `TauCeti.Stack.classifying.isLocallyEssSurj_map`: `BH ⟶ BG` is locally essentially surjective.
 * `TauCeti.Stack.classifying.isLocallySurjective_of_isRelativeGerbe_map`: if `BH ⟶ BG` is a
   relative gerbe, then `φ` is locally surjective.
+* `TauCeti.Stack.classifying.isEquivalence_map_app_iff`: `BH ⟶ BG` is an equivalence on fibres if
+  and only if `φ` is an isomorphism.
 * `TauCeti.Stack.classifying.trivial J G U`: the trivial torsor over `U`, an object of the fibre of
   `BG`.
 * `TauCeti.Stack.classifying.endTrivialEquiv J G U`: the endomorphisms of the trivial torsor over
@@ -199,6 +203,23 @@ theorem isLocallySurjective_of_isRelativeGerbe_map (φ : H ⟶ G) [(map J φ).Is
     obtain ⟨r, hr, -⟩ := h f hf
     rw [pointHom_homR_app] at hr
     exact ⟨r.1, congrArg Prod.fst hr⟩
+
+/-- The morphism `BH ⟶ BG` induced by a morphism `φ : H ⟶ G` of sheaves of groups is an equivalence
+on fibres if and only if `φ` is an isomorphism. -/
+theorem isEquivalence_map_app_iff (φ : H ⟶ G) :
+    (∀ U : C, ((map J φ).app (.mk (op U))).toFunctor.IsEquivalence) ↔ IsIso φ := by
+  refine ⟨fun h ↦ (isLocalEquivalence_pointHom_iff φ J).1
+    (quotient.isLocalEquivalence_of_isEquivalence_map_app J h), fun h U ↦ ?_⟩
+  obtain ⟨hF⟩ := (quotient.nonempty_fullyFaithful_map_app_iff J (pointHom φ)).2
+    ((isLocalEquivalence_pointHom_iff φ J).2 h).isRestriction U
+  -- The morphism induced by the inverse of `φ` provides preimages.
+  let e : map J (inv φ) ≫ map J φ ≅ 𝟙 (classifying J G) :=
+    (mapComp J (inv φ) φ).symm ≪≫ eqToIso (congrArg (map J) (IsIso.inv_hom_id φ)) ≪≫ mapId J G
+  exact
+    { full := hF.full
+      faithful := hF.faithful
+      essSurj := ⟨fun A ↦ ⟨((map J (inv φ)).app _).toFunctor.obj A,
+        ⟨(Cat.Hom.toNatIso (StrongTrans.isoApp e (.mk (op U)))).app A⟩⟩⟩ }
 
 end classifying
 

@@ -1,0 +1,101 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Cohomology.Pullback
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
+public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+import TauCeti.AlgebraicGeometry.Cohomology.Pullback.IdealSheaf
+import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Slices
+import TauCeti.AlgebraicGeometry.IdealSheaf.MayerVietoris
+import TauCeti.AlgebraicGeometry.IdealSheaf.Slices
+import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Scheme.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import Mathlib.Algebra.Field.Equiv
+
+/-!
+# The ideal of the two slices of a product has no first cohomology
+
+Let `X` and `B` be proper and geometrically integral over a field `K`, with rational points `x₀`
+and `b₀`, and let `I` be the ideal sheaf on `P = X ×_K B` of the union of the two slices
+`X × {b₀}` and `{x₀} × B`. Then `H¹(P, I) = 0`
+(`CategoryTheory.IsPullback.subsingleton_cohomology_one_ker_inf_ker`).
+
+By the exact sequence `Γ(P, 𝒪) → Γ(V(I), 𝒪) → H¹(P, I) → H¹(P, 𝒪)` there are two points. All
+functions on the connected union `V(I)` are constants, so the first map is surjective. A class in
+the image of `H¹(P, I)` restricts to zero on both slices, and a class in `H¹(P, 𝒪)` with this
+property is zero
+(`CategoryTheory.IsPullback.eq_zero_of_cohomologyPullback_eq_zero_of_geometricallyIntegral`).
+
+This vanishing lets a trivialization on the two faces of a family of products extend to the whole
+family, which is the local step in the theorem of the cube.
+
+## References
+
+* D. Mumford, *Abelian Varieties*, §5, the Künneth formula for `H¹(X × Y, 𝒪)`, and §10, the
+  theorem of the cube.
+* [The Stacks Project, Tag 0BF4](https://stacks.math.columbia.edu/tag/0BF4).
+-/
+
+public section
+
+open CategoryTheory Limits TauCeti.AlgebraicGeometry.Scheme.Modules
+
+universe u
+
+namespace CategoryTheory.IsPullback
+
+open AlgebraicGeometry
+
+variable {K : Type u} [Field K] {X B P : Scheme.{u}} {pX : P ⟶ X} {π : P ⟶ B}
+  {f : X ⟶ Spec (.of K)} {b : B ⟶ Spec (.of K)}
+
+/-- **The ideal of the union of the two slices of a product has no first cohomology.** Let `X` and
+`B` be proper and geometrically integral over a field `K`, with rational points `x₀` and `b₀`, and
+`P = X ×_K B`. If `sX : x ↦ (x, b₀)` and `sB : b ↦ (x₀, b)` are the slices, then
+`H¹(P, I) = 0` for the ideal `I` of their union. -/
+theorem subsingleton_cohomology_one_ker_inf_ker
+    (H : IsPullback pX π f b) [IsSeparated f] [UniversallyClosed f] [GeometricallyIntegral f]
+    [IsSeparated b] [UniversallyClosed b] [GeometricallyIntegral b]
+    {sX : X ⟶ P} (hsX : sX ≫ pX = 𝟙 X)
+    {b₀ : Spec (.of K) ⟶ B} (hsXb : sX ≫ π = f ≫ b₀) {sB : B ⟶ P} (hsB : sB ≫ π = 𝟙 B)
+    {x₀ : Spec (.of K) ⟶ X} (hsBx : sB ≫ pX = b ≫ x₀) (hx₀ : x₀ ≫ f = 𝟙 _) (hb₀ : b₀ ≫ b = 𝟙 _) :
+    Subsingleton (Cohomology (sX.ker ⊓ sB.ker).sheaf 1) := by
+  have : Flat pX := MorphismProperty.of_isPullback H.flip inferInstance
+  have : IsSeparated pX := MorphismProperty.of_isPullback H.flip inferInstance
+  have : UniversallyClosed pX := MorphismProperty.of_isPullback H.flip inferInstance
+  have : GeometricallyIntegral pX := MorphismProperty.of_isPullback H.flip inferInstance
+  have : IsSeparated π := MorphismProperty.of_isPullback H inferInstance
+  have : IsClosedImmersion sX := sX.isClosedImmersion_of_comp_eq_id hsX
+  have : IsClosedImmersion sB := sB.isClosedImmersion_of_comp_eq_id hsB
+  have : IsIso f.appTop := f.isIso_app_of_universallyClosed_of_geometricallyIntegral ⊤
+  have : IsIso b.appTop := b.isIso_app_of_universallyClosed_of_geometricallyIntegral ⊤
+  have : IsIso pX.appTop :=
+    TauCeti.AlgebraicGeometry.isIso_app_of_isPullback_of_isIso_appTop H.flip ⊤
+  have : IsIso (pX ≫ f).appTop := by
+    rw [Scheme.Hom.comp_appTop]
+    infer_instance
+  have hP : IsField Γ(P, ⊤) := (asIso (pX ≫ f).appTop).commRingCatIsoToRingEquiv.symm.isField
+    ((Scheme.ΓSpecIso (.of K)).commRingCatIsoToRingEquiv.isField (Field.toIsField K))
+  have : Nonempty (sX.ker ⊔ sB.ker).subscheme :=
+    ⟨IsClosedImmersion.lift (sX.ker ⊔ sB.ker).subschemeι (x₀ ≫ sX)
+      ((sX.ker ⊔ sB.ker).ker_subschemeι.trans_le
+        (H.ker_sup_ker_le_ker_comp hsX hsXb hsB hsBx hx₀ hb₀)) (Classical.arbitrary _)⟩
+  have hs := Scheme.IdealSheafData.inf_subschemeι_appTop_surjective sX.ker sB.ker hP
+    (sX.ker_subschemeι_appTop_surjective (Scheme.Hom.appTop_surjective_of_comp_eq
+      (f := pX ≫ f) (by rw [reassoc_of% hsX]) (ConcreteCategory.bijective_of_isIso f.appTop).2))
+    (sB.ker_subschemeι_appTop_surjective (Scheme.Hom.appTop_surjective_of_comp_eq
+      (f := π ≫ b) (by rw [reassoc_of% hsB]) (ConcreteCategory.bijective_of_isIso b.appTop).2))
+  refine subsingleton_of_forall_eq 0 fun c ↦
+    Scheme.IdealSheafData.eq_zero_of_cohomologyMap_sheafι_eq_zero _ hs ?_
+  exact H.eq_zero_of_cohomologyPullback_eq_zero_of_geometricallyIntegral hsX hsXb hsB
+    (Scheme.IdealSheafData.cohomologyPullback_cohomologyMap_sheafι_eq_zero _ sX inf_le_left 1 c)
+    (Scheme.IdealSheafData.cohomologyPullback_cohomologyMap_sheafι_eq_zero _ sB inf_le_right 1 c)
+
+end CategoryTheory.IsPullback

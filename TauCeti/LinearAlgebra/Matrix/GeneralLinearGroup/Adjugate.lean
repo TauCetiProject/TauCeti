@@ -9,6 +9,9 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `Matrix.adjugate_eq_det_smul_of_mul_eq_one` and `Matrix.adjugate_mul_self_eq_one_iff_det_eq_one`.
 public import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+-- `Matrix.GeneralLinearGroup.inverseTranspose` occurs in
+-- `Matrix.GeneralLinearGroup.adjugateTranspose_eq_scalar_mul_inverseTranspose`.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 
 /-!
 # The adjugate of an invertible matrix
@@ -52,8 +55,12 @@ homomorphism `φ : (ℤ/Nℤ)² → E` with `φ (1, 0) = P` and `φ (0, 1) = Q` 
 * `Matrix.GeneralLinearGroup.adjugate_eq_scalar_mul_inv`: `adj(g) = (det g · I) * g⁻¹`.
 * `Matrix.GeneralLinearGroup.coe_adjugateTranspose`: the matrix of `adjugateTranspose g` is
   `adj(g)ᵀ`.
+* `Matrix.GeneralLinearGroup.adjugateTranspose_eq_scalar_mul_inverseTranspose`:
+  `adj(g)ᵀ = (det g · I) * (g⁻¹)ᵀ`, with `Matrix.GeneralLinearGroup.inverseTranspose`.
 * `Matrix.GeneralLinearGroup.adjugateTranspose_adjugateTranspose`: in size two the adjugate
   transpose is an involution.
+* `Matrix.GeneralLinearGroup.mapGL_S_mul_adjugateTranspose`: in size two the adjugate transpose
+  is conjugation by `S = !![0, -1; 1, 0]`, `S adj(g)ᵀ = g S`.
 * `Matrix.GeneralLinearGroup.map_adjugateTranspose`: the adjugate transpose commutes with change of
   coefficients along a ring homomorphism.
 
@@ -161,6 +168,15 @@ theorem coe_adjugateTranspose (g : GL n R) :
     (adjugateTranspose g : Matrix n n R) = (adjugate (g : Matrix n n R))ᵀ := by
   simp [adjugateTranspose]
 
+/-- **The adjugate transpose is the inverse transpose rescaled by the determinant**:
+`adj(g)ᵀ = (det g · I) * (g⁻¹)ᵀ`, in `GL n R`; the transpose of
+`Matrix.GeneralLinearGroup.adjugate_eq_scalar_mul_inv`. -/
+theorem adjugateTranspose_eq_scalar_mul_inverseTranspose (g : GL n R) :
+    adjugateTranspose g = scalar n (GeneralLinearGroup.det g) * inverseTranspose g := by
+  ext : 1
+  simpa [Matrix.scalar_apply, ← Matrix.smul_eq_diagonal_mul] using
+    congrArg (fun h : GL n R ↦ (h : Matrix n n R)ᵀ) (adjugate_eq_scalar_mul_inv g)
+
 /-- **In size two the adjugate transpose is an involution**: the adjugate commutes with the
 transpose, and in size two it is an involution (`Matrix.GeneralLinearGroup.adjugate_adjugate`). -/
 @[simp]
@@ -175,6 +191,16 @@ theorem map_adjugateTranspose {S : Type*} [CommRing S] (f : R →+* S) (g : GL n
     map f (adjugateTranspose g) = adjugateTranspose (map f g) := by
   ext : 1
   simpa [transpose_map] using RingHom.map_adjugate f (g : Matrix n n R)
+
+/-- **In size two the adjugate transpose is conjugation by `S`**: for the image
+`S = !![0, -1; 1, 0]` of `ModularGroup.S`, `S adj(g)ᵀ = g S`. Both sides are `!![b, -a; d, -c]` for
+`g = !![a, b; c, d]`. -/
+theorem mapGL_S_mul_adjugateTranspose (g : GL (Fin 2) R) :
+    SpecialLinearGroup.mapGL R ModularGroup.S * adjugateTranspose g =
+      g * SpecialLinearGroup.mapGL R ModularGroup.S := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [SpecialLinearGroup.mapGL_coe_matrix, adjugate_fin_two, Matrix.mul_apply, Fin.sum_univ_two]
 
 end GeneralLinearGroup
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.GroupTheory.Perm.WreathProduct.Monomial
-public import TauCeti.LinearAlgebra.PiTensorProduct.SlotSum
+public import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Sum
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
 
 /-!
@@ -38,6 +38,8 @@ the differential and the grading of the tensor induction of a complex.
 ## Main definitions
 
 * `Representation.wreathTensor`: the wreath-product representation on an indexed tensor power.
+* `Representation.IntertwiningMap.wreathTensor` and `Representation.Equiv.wreathTensor`: the
+  intertwining map, or the equivalence, acting in every tensor factor.
 * `Rep.wreathTensorFunctor`: its functorial form on representation categories.
 * `Subgroup.tensorInducedRepresentation`: tensor induction along a chosen transversal.
 * `Subgroup.tensorInductionFunctor`: tensor induction along a subgroup with a chosen transversal.
@@ -190,6 +192,47 @@ theorem IntertwiningMap.wreathTensor_comp {P : Type z} [AddCommMonoid P] [Module
     (g.comp f).wreathTensor ι = (g.wreathTensor ι).comp (f.wreathTensor ι) := by
   apply IntertwiningMap.ext
   exact PiTensorProduct.map_comp _ _
+
+/-- Applying an equivalence of representations in every tensor factor gives an equivalence of the
+corresponding wreath-product representations. -/
+noncomputable def Equiv.wreathTensor (e : ρ.Equiv τ) (ι : Type x) :
+    (ρ.wreathTensor ι).Equiv (τ.wreathTensor ι) :=
+  .mk (PiTensorProduct.congr fun _ ↦ e.toLinearEquiv)
+    (e.toIntertwiningMap.wreathTensor ι).isIntertwining'
+
+/-- The tensor of an equivalence acts factorwise on pure tensors. -/
+@[simp]
+theorem Equiv.wreathTensor_apply_tprod (e : ρ.Equiv τ) (ι : Type x) (m : ι → M) :
+    e.wreathTensor ι (PiTensorProduct.tprod R m) = PiTensorProduct.tprod R fun i ↦ e (m i) :=
+  PiTensorProduct.congr_tprod _ m
+
+/-- The intertwining map underlying the tensor of an equivalence is the tensor of the underlying
+intertwining map. -/
+@[simp]
+theorem Equiv.toIntertwiningMap_wreathTensor (e : ρ.Equiv τ) (ι : Type x) :
+    (e.wreathTensor ι).toIntertwiningMap = e.toIntertwiningMap.wreathTensor ι :=
+  (rfl)
+
+/-- Tensoring the identity equivalence gives the identity equivalence. -/
+@[simp]
+theorem Equiv.wreathTensor_refl (ι : Type x) :
+    (Equiv.refl ρ).wreathTensor ι = Equiv.refl (ρ.wreathTensor ι) := by
+  ext z
+  simp [← coe_toIntertwiningMap]
+
+/-- The inverse of the tensor of an equivalence is the tensor of the inverse. -/
+@[simp]
+theorem Equiv.wreathTensor_symm (e : ρ.Equiv τ) (ι : Type x) :
+    (e.wreathTensor ι).symm = e.symm.wreathTensor ι :=
+  (rfl)
+
+/-- Tensoring a composite of equivalences gives the composite of their tensors. -/
+@[simp]
+theorem Equiv.wreathTensor_trans {P : Type z} [AddCommMonoid P] [Module R P]
+    {υ : Representation R D P} (e : ρ.Equiv τ) (e' : τ.Equiv υ) (ι : Type x) :
+    (e.trans e').wreathTensor ι = (e.wreathTensor ι).trans (e'.wreathTensor ι) := by
+  ext z
+  simp [← coe_toIntertwiningMap]
 
 end Representation
 

@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Tensor.Pi.External
 import TauCeti.LinearAlgebra.PiTensorProduct.Dual
 import TauCeti.LinearAlgebra.PiTensorProduct.Map
+import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Basic
 
 /-!
 # Invariants of external tensor products
@@ -37,28 +38,9 @@ open scoped TensorProduct
 variable {ι : Type*} [Finite ι] {k : Type*} [Field k] {V : ι → Type*} [∀ i, AddCommGroup (V i)]
   [∀ i, Module k (V i)]
 
-namespace PiTensorProduct
+namespace TauCeti.PiTensorProduct
 
-/-- Contracting all slots of `x` but the slot `i` with functionals gives a vector of `V i`,
-compatibly with endomorphisms of `V i`. -/
-private theorem exists_slice [DecidableEq ι] (x : ⨂[k] i, V i) (φ : ∀ i, Module.Dual k (V i))
-    (i : ι) : ∃ v : V i, ∀ (f : Module.End k (V i)) (ψ : Module.Dual k (V i)),
-      dualDistrib (tprod k (Function.update φ i ψ))
-        (PiTensorProduct.map (Function.update (fun _ ↦ LinearMap.id) i f) x) = ψ (f v) := by
-  have := Fintype.ofFinite ι
-  induction x using PiTensorProduct.induction_on with
-  | smul_tprod r u =>
-    refine ⟨(r * ∏ j ∈ Finset.univ.erase i, φ j (u j)) • u i, fun f ψ ↦ ?_⟩
-    rw [map_smul, map_smul, map_tprod, dualDistrib_apply,
-      ← Finset.mul_prod_erase _ _ (Finset.mem_univ i), Finset.prod_congr rfl fun j hj ↦ by
-        rw [Function.update_of_ne (Finset.ne_of_mem_erase hj),
-          Function.update_of_ne (Finset.ne_of_mem_erase hj), LinearMap.id_apply]]
-    simp only [Function.update_self, map_smul, smul_eq_mul]
-    ring
-  | add x y hx hy =>
-    obtain ⟨v, hv⟩ := hx
-    obtain ⟨v', hv'⟩ := hy
-    exact ⟨v + v', fun f ψ ↦ by simp only [map_add, hv, hv']⟩
+open _root_.PiTensorProduct
 
 /-- A tensor fixed by a group acting in the slot `i` is fixed by every endomorphism of `V i` that is
 the identity on the invariants. -/
@@ -68,22 +50,17 @@ private theorem map_update_eq_self [DecidableEq ι] {x : ⨂[k] i, V i} {i : ι}
     {p : Module.End k (V i)} (hp : ∀ v ∈ ρ.invariants, p v = v) :
     PiTensorProduct.map (Function.update (fun _ ↦ LinearMap.id) i p) x = x := by
   refine eq_of_forall_dualDistrib_eq fun φ ↦ ?_
-  obtain ⟨v, hv⟩ := exists_slice x φ i
-  have hid (ψ : Module.Dual k (V i)) :
-      dualDistrib (tprod k (Function.update φ i ψ)) x = ψ v := by
-    simpa [Function.update_eq_self_iff.2, PiTensorProduct.map_id] using hv LinearMap.id ψ
-  have hvinv : v ∈ ρ.invariants := fun g ↦
-    sub_eq_zero.1 <| (Module.forall_dual_apply_eq_zero_iff k _).1 fun ψ ↦ by
-      rw [map_sub, ← hv, hx, hid, sub_self]
-  have := hv p (φ i)
-  rw [hp v hvinv, ← hid, Function.update_eq_self] at this
-  exact this
+  have := Fintype.ofFinite ι
+  have hv : contractExcept φ i x ∈ ρ.invariants := fun g ↦ by
+    rw [← contractExcept_map_update, hx]
+  rw [← Function.update_eq_self i φ, ← apply_contractExcept, ← apply_contractExcept,
+    contractExcept_map_update, hp _ hv]
 
-end PiTensorProduct
+end TauCeti.PiTensorProduct
 
 namespace Representation
 
-open PiTensorProduct
+open PiTensorProduct TauCeti.PiTensorProduct
 
 variable {G : ι → Type*} [∀ i, Group (G i)] (ρ : ∀ i, Representation k (G i) (V i))
 
@@ -99,31 +76,15 @@ theorem invariants_piExternalTensor : (piExternalTensor ρ).invariants =
     let p (i : ι) : Module.End k (V i) := (ρ i).invariants.subtype ∘ₗ q i
     have hp (i : ι) (v : V i) (hv : v ∈ (ρ i).invariants) : p i v = v :=
       congrArg Subtype.val (LinearMap.congr_fun (hq i) ⟨v, hv⟩)
-    -- Applying the projections `p i` in the slots of `s` does not change `x`.
-    have key (s : Finset ι) :
-        PiTensorProduct.map (fun i ↦ if i ∈ s then p i else LinearMap.id) x = x := by
-      induction s using Finset.induction_on with
-      | empty => simp
-      | insert i s hi ih =>
-        have hslot : PiTensorProduct.map (Function.update (fun _ ↦ LinearMap.id) i (p i)) x = x :=
-          map_update_eq_self (ρ i) (fun g ↦ by
-            have := hx (Pi.mulSingle i g)
-            rw [piExternalTensor_apply] at this
-            convert this using 3
-            funext j
-            obtain rfl | hj := eq_or_ne j i
-            · simp
-            · rw [Function.update_of_ne hj, Pi.mulSingle_eq_of_ne hj, map_one,
-                Module.End.one_eq_id]) (hp i)
-        conv_rhs => rw [← hslot, ← ih, ← LinearMap.comp_apply, ← PiTensorProduct.map_comp]
-        congr 2
-        funext j
-        obtain rfl | hj := eq_or_ne j i
-        · simp [hi]
-        · simp [hj]
+    -- Applying the projections `p i` in all the slots does not change `x`.
+    have key : PiTensorProduct.map p x = x :=
+      mapsTo_map_of_mapsTo_map_update (P := {x}) (fun i ↦ Set.mapsTo_singleton.2 <|
+        map_update_eq_self (ρ i) (fun g ↦ by
+          rw [← piExternalTensor_mulSingle]
+          exact hx (Pi.mulSingle i g)) (hp i)) rfl
     refine ⟨PiTensorProduct.map q x, ?_⟩
     rw [← LinearMap.comp_apply, ← PiTensorProduct.map_comp]
-    simpa using key Finset.univ
+    exact key
   · rintro _ ⟨y, rfl⟩ g
     rw [piExternalTensor_apply, ← LinearMap.comp_apply, ← PiTensorProduct.map_comp]
     congr 2

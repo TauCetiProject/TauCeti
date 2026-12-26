@@ -26,6 +26,8 @@ functors along an enriched functor that is an isomorphism on every hom object.
   enriched identities and composition with `eqToHom` transports on hom objects.
 * `CategoryTheory.EnrichedFunctor.map_comp_eqToHom`: compatibility of `F.map` with `eqToHom`
   transports on hom objects.
+* `CategoryTheory.EnrichedFunctor.forget_map_homOf`: the forgetful functor maps an underlying
+  enriched morphism by the enriched hom map.
 * `CategoryTheory.EnrichedFunctor.lift_obj`, `CategoryTheory.EnrichedFunctor.lift_map`:
   object and hom-map computation rules for `lift`.
 * `CategoryTheory.EnrichedFunctor.lift_comp`, `CategoryTheory.EnrichedFunctor.lift_unique`:
@@ -78,6 +80,14 @@ lemma map_comp_eqToHom (F : EnrichedFunctor V C D) {a a' b b' : C}
     F.map a b ≫ eqToHom (by rw [ha, hb]) = eqToHom (by rw [ha, hb]) ≫ F.map a' b' := by
   subst ha hb
   simp
+
+/-- The forgetful functor maps an underlying enriched morphism by the enriched hom map. -/
+theorem forget_map_homOf (F : EnrichedFunctor V C D) {X Y : C}
+    (f : 𝟙_ V ⟶ X ⟶[V] Y) :
+    F.forget.map (ForgetEnrichment.homOf V f) =
+      ForgetEnrichment.homOf V (f ≫ F.map X Y) := by
+  simp only [EnrichedFunctor.forget_map, ForgetEnrichment.to_of,
+    ForgetEnrichment.homTo_homOf]
 
 /-- Lift an enriched functor `G : EnrichedFunctor V A D` along `F : EnrichedFunctor V C D`
 inducing isomorphisms on all hom objects, with a prescribed object map `obj : A → C` satisfying

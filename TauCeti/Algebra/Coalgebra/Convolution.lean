@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RingTheory.Coalgebra.GroupLike
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
+import Mathlib.LinearAlgebra.LeftExact
 
 /-!
 # Comultiplication as a convolution product
@@ -61,6 +62,8 @@ injective.
   product of the values.
 * `IsGroupLikeElem.evalConv`: evaluation at a group-like element, as a homomorphism of
   convolution algebras into the coefficients.
+* `CoalgHom.mem_range_convPrecomp_iff_of_surjective`: the linear maps which factor through a
+  surjective coalgebra homomorphism are those vanishing on its kernel.
 * `TauCeti.Coalgebra.comul_eq_convMul_includeLeft_includeRight`: comultiplication as the
   convolution product of the two tensor inclusions.
 * `TauCeti.Bialgebra.comulPoint_eq_include_mul`: the corresponding identity for the
@@ -84,6 +87,9 @@ injective.
   (`WithConv.commute_mulTensor_one_mulTensor_one`).
 * `WithConv.mulTensorAlgHom`: the exterior product as an algebra map from the tensor product
   of convolution algebras.
+* `WithConv.ofConv_mul'_map_apply`: multiplying the legs of a tensor of convolution functionals
+  after precomposing them with linear maps evaluates its exterior product on the transformed
+  comultiplication.
 * `NonUnitalAlgHom.toConv_coe_comp_mul'`: a non-unital algebra map composed with
   multiplication is its own exterior square, with the algebra-map form
   `AlgHom.toConv_toLinearMap_comp_mul'`; conversely, `AlgHom.ofConvMul` builds an algebra map
@@ -191,6 +197,26 @@ theorem evalConv_apply (hm : IsGroupLikeElem R m) (f : WithConv (M →ₗ[R] C))
   (rfl)
 
 end IsGroupLikeElem
+
+/-- The range of precomposition with a surjective coalgebra homomorphism consists of the linear maps
+vanishing on its kernel. -/
+theorem CoalgHom.mem_range_convPrecomp_iff_of_surjective {R A C D : Type*} [CommRing R]
+    [Ring A] [Algebra R A] [AddCommGroup C] [Module R C] [Coalgebra R C]
+    [AddCommGroup D] [Module R D] [Coalgebra R D]
+    {f : C →ₗc[R] D} (hf : Function.Surjective f) {φ : WithConv (C →ₗ[R] A)} :
+    φ ∈ (f.convPrecomp (A := A)).range ↔
+      LinearMap.ker (f : C →ₗ[R] D) ≤ LinearMap.ker φ.ofConv := by
+  rw [LinearMap.le_ker_iff_comp_subtype_eq_zero, ← LinearMap.lcomp_apply' (S := R),
+    LinearMap.exact_lcomp_of_exact_of_surjective A
+      (LinearMap.exact_subtype_ker_map (f : C →ₗ[R] D)) hf,
+    AlgHom.mem_range, Set.mem_range]
+  constructor
+  · rintro ⟨ψ, rfl⟩
+    exact ⟨ψ.ofConv, by ext; simp⟩
+  · rintro ⟨ψ, hψ⟩
+    refine ⟨toConv ψ, ?_⟩
+    ext x
+    simp [← hψ]
 
 namespace TauCeti
 
@@ -592,6 +618,28 @@ theorem mulTensorAlgHom_apply_tmul (f : WithConv (M →ₗ[R] C)) (g : WithConv 
     mulTensorAlgHom (f ⊗ₜ[R] g) = mulTensor f g := by
   simp [mulTensorAlgHom, Algebra.TensorProduct.algHomOfLinearMapTensorProduct]
 
+/-- Let `f₁` and `f₂` be linear endomorphisms of a subalgebra `D` of the convolution algebra
+`WithConv (M →ₗ[R] C)` given by precomposition with linear endomorphisms `g₁` and `g₂` of `M`.
+Multiplying the legs of a tensor `t` of `D ⊗ D` after applying `f₁ ⊗ f₂` evaluates at `x` as the
+exterior product of `t` at `(g₁ ⊗ g₂) (Δ x)`. -/
+theorem ofConv_mul'_map_apply {D : Subalgebra R (WithConv (M →ₗ[R] C))} {f₁ f₂ : D →ₗ[R] D}
+    {g₁ g₂ : M →ₗ[R] M}
+    (hf₁ : ∀ d : D, ((f₁ d : D) : WithConv (M →ₗ[R] C)).ofConv =
+      (d : WithConv (M →ₗ[R] C)).ofConv ∘ₗ g₁)
+    (hf₂ : ∀ d : D, ((f₂ d : D) : WithConv (M →ₗ[R] C)).ofConv =
+      (d : WithConv (M →ₗ[R] C)).ofConv ∘ₗ g₂)
+    (t : D ⊗[R] D) (x : M) :
+    ((LinearMap.mul' R D (TensorProduct.map f₁ f₂ t) : D) : WithConv (M →ₗ[R] C)).ofConv x =
+      (mulTensorAlgHom (Algebra.TensorProduct.map D.val D.val t)).ofConv
+        (TensorProduct.map g₁ g₂ (Coalgebra.comul (R := R) x)) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul c d =>
+    simp only [TensorProduct.map_tmul, LinearMap.mul'_apply, Subalgebra.coe_mul,
+      LinearMap.convMul_apply, hf₁, hf₂, Algebra.TensorProduct.map_tmul, Subalgebra.coe_val,
+      mulTensorAlgHom_apply_tmul, mulTensor, ofConv_toConv, TensorProduct.map_comp,
+      LinearMap.comp_apply]
+  | add s t hs ht => simp_all
+
 end WithConv
 
 end ExteriorConvolutionUnit
@@ -715,6 +763,15 @@ variable {R C D E A : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C]
   [CoalgebraStruct R C] [AddCommMonoid D] [Module R D] [AddCommMonoid E] [Module R E]
   [Semiring A] [Algebra R A]
 
+/-- Pulling an exterior product back along two maps followed by comultiplication gives
+convolution of the two pullbacks. -/
+theorem mulTensor_comp_map_comp_comul (f : C →ₗ[R] D) (g : C →ₗ[R] E)
+    (x : WithConv (D →ₗ[R] A)) (y : WithConv (E →ₗ[R] A)) :
+    (mulTensor x y).ofConv ∘ₗ (TensorProduct.map f g ∘ₗ Coalgebra.comul) =
+      (toConv (x.ofConv ∘ₗ f) * toConv (y.ofConv ∘ₗ g)).ofConv := by
+  simp only [mulTensor, LinearMap.convMul_def, ofConv_toConv, TensorProduct.map_comp,
+    LinearMap.comp_assoc]
+
 /-- **Dominance of a product map, tested on a pair of points.** Let `f : C →ₗ[R] D` and
 `g : C →ₗ[R] E` be linear maps out of a module with a comultiplication, and `x : D →ₗ[R] A` and
 `y : E →ₗ[R] A` linear maps into an algebra. If the convolution product `(x ∘ f) * (y ∘ g)` is
@@ -728,13 +785,8 @@ theorem injective_map_comp_comul_of_injective_convMul (f : C →ₗ[R] D) (g : C
     (x : D →ₗ[R] A) (y : E →ₗ[R] A)
     (h : Function.Injective (toConv (x ∘ₗ f) * toConv (y ∘ₗ g) : WithConv (C →ₗ[R] A))) :
     Function.Injective (TensorProduct.map f g ∘ₗ Coalgebra.comul (R := R) (A := C)) := by
-  have hcomp : (toConv (x ∘ₗ f) * toConv (y ∘ₗ g) : WithConv (C →ₗ[R] A)).ofConv =
-      (LinearMap.mul' R A ∘ₗ TensorProduct.map x y) ∘ₗ
-        (TensorProduct.map f g ∘ₗ Coalgebra.comul) := by
-    rw [LinearMap.convMul_def, ofConv_toConv, ofConv_toConv, ofConv_toConv,
-      TensorProduct.map_comp, LinearMap.comp_assoc, LinearMap.comp_assoc]
-  refine Function.Injective.of_comp (f := LinearMap.mul' R A ∘ₗ TensorProduct.map x y) ?_
-  rw [← LinearMap.coe_comp, ← hcomp]
+  refine Function.Injective.of_comp (f := (mulTensor (toConv x) (toConv y)).ofConv) ?_
+  rw [← LinearMap.coe_comp, mulTensor_comp_map_comp_comul f g (toConv x) (toConv y)]
   exact h
 
 end LinearMap

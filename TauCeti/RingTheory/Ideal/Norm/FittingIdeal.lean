@@ -11,6 +11,7 @@ import Mathlib.RingTheory.Ideal.MonicSpan
 import TauCeti.RingTheory.FittingIdeal.Projective.Determinant
 import TauCeti.RingTheory.FittingIdeal.Prod
 import TauCeti.RingTheory.Norm.IntegralRestrict
+import TauCeti.RingTheory.RamificationInertia.Inertia
 
 /-!
 # Relative ideal norms as Fitting ideals
@@ -94,11 +95,8 @@ theorem relNorm_eq_pow_inertiaDeg (P : Ideal S) [hP : P.IsPrime] :
   rcases eq_or_ne P ⊥ with rfl | hp
   · rw [relNorm_bot, under_bot, bot_pow (inertiaDeg_pos (⊥ : Ideal S) R).ne']
   have : P.IsMaximal := hP.isMaximal hp
-  let := Quotient.field (P.under R)
-  have : Module.Finite (R ⧸ P.under R) (S ⧸ P) := .of_restrictScalars_finite R _ _
-  rw [relNorm_eq_fittingIdeal,
-    fittingIdeal_congr ((finBasis (R ⧸ P.under R) (S ⧸ P)).equivFun.restrictScalars R),
-    fittingIdeal_pi_zero, inertiaDeg_eq_of_isMaximal (P.under R) P]
+  obtain ⟨e⟩ := nonempty_quotient_linearEquiv_pi_inertiaDeg (P.under R) P
+  rw [relNorm_eq_fittingIdeal, fittingIdeal_congr e, fittingIdeal_pi_zero]
   simp [fittingIdeal_quotient_zero]
 
 open Polynomial in

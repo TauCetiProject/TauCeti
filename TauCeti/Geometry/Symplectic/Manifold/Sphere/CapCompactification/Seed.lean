@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Ambient
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pushforward
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.CapCompactification.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.ProductCurve
@@ -106,40 +106,33 @@ the canonical map of the gluing (`TauCeti.IsStandardEnd.capMap_apply`). -/
 def capMap :
     PartialDiffeomorph (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ))
       (OnePoint ℂ × OnePoint ℂ) (hφ.CapCompactification hr hR₀ hrR hRa) ∞ :=
-  (PartialDiffeomorph.subtypeVal _ ∞ _ inferInstance).symm.trans
-    (((hφ.capGlueMap hr hR₀ hrR hRa).isLocalDiffeomorph_glueInr.isLocalDiffeomorphOn
-      univ).partialDiffeomorphOfInjOn isOpen_univ
-        (Injective.injOn fun _ _ h ↦ OpenPartialHomeomorph.glueInr_inj.1 h))
+  (hφ.capGlueMap hr hR₀ hrR hRa).isLocalDiffeomorph_glueInr.ambientPartialDiffeomorph
+    inferInstance fun _ _ h ↦ OpenPartialHomeomorph.glueInr_inj.1 h
 
 /-- The source of the inclusion of the cap is the cap. -/
 @[simp]
 theorem capMap_source :
-    (hφ.capMap hr hR₀ hrR hRa).source = polydiscCap (hrR.trans hRa) := by
-  ext y
-  simp only [capMap, PartialDiffeomorph.trans_source, PartialDiffeomorph.symm_toPartialEquiv,
-    PartialEquiv.symm_source, PartialDiffeomorph.subtypeVal_target, mem_inter_iff, mem_preimage,
-    IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn_source, mem_univ, and_true]
+    (hφ.capMap hr hR₀ hrR hRa).source = polydiscCap (hrR.trans hRa) :=
+  IsLocalDiffeomorph.ambientPartialDiffeomorph_source _ _ _
 
 /-- The target of the inclusion of the cap is the image of the cap in the capped manifold. -/
 @[simp]
 theorem capMap_target :
     (hφ.capMap hr hR₀ hrR hRa).target =
-      range (hφ.capGlueMap hr hR₀ hrR hRa).toOpenPartialHomeomorph.glueInr := by
-  simp [capMap, image_univ]
+      range (hφ.capGlueMap hr hR₀ hrR hRa).toOpenPartialHomeomorph.glueInr :=
+  IsLocalDiffeomorph.ambientPartialDiffeomorph_target _ _ _
 
 /-- On the cap, the inclusion of the cap is the canonical map of the gluing. -/
 theorem capMap_apply {y : OnePoint ℂ × OnePoint ℂ} (hy : y ∈ polydiscCap (hrR.trans hRa)) :
     hφ.capMap hr hR₀ hrR hRa y =
-      (hφ.capGlueMap hr hR₀ hrR hRa).toOpenPartialHomeomorph.glueInr ⟨y, hy⟩ := by
-  simp only [capMap, PartialDiffeomorph.coe_trans, comp_apply,
-    PartialDiffeomorph.symm_toPartialEquiv, PartialDiffeomorph.subtypeVal_symm_apply _ _ hy]
-  exact congrFun (IsLocalDiffeomorphOn.coe_partialDiffeomorphOfInjOn _ _ _) _
+      (hφ.capGlueMap hr hR₀ hrR hRa).toOpenPartialHomeomorph.glueInr ⟨y, hy⟩ :=
+  IsLocalDiffeomorph.ambientPartialDiffeomorph_apply _ _ _ hy
 
 /-- The inclusion of the cap restricts to the canonical map of the gluing. -/
 theorem capMap_comp_subtypeVal :
     hφ.capMap hr hR₀ hrR hRa ∘ (Subtype.val : polydiscCap (hrR.trans hRa) → _) =
       (hφ.capGlueMap hr hR₀ hrR hRa).toOpenPartialHomeomorph.glueInr :=
-  funext fun y ↦ hφ.capMap_apply hr hR₀ hrR hRa y.property
+  IsLocalDiffeomorph.ambientPartialDiffeomorph_comp_subtypeVal _ _ _
 
 /-- The inclusion of the cap is injective on the cap. -/
 theorem injOn_capMap :
@@ -160,18 +153,13 @@ theorem eval₂_capCompactificationForm_capMap {y : OnePoint ℂ × OnePoint ℂ
     (hφ.capCompactificationForm hr hR₀ hrR hRa hσ).eval₂ (hφ.capMap hr hR₀ hrR hRa y)
         (mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (hφ.capMap hr hR₀ hrR hRa) y v)
         (mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (hφ.capMap hr hR₀ hrR hRa) y w) =
-      ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)).eval₂ y v w := by
-  have h := SmoothBundleForm.ext_eval₂_iff.1
-    (hφ.mpullback_glueInr_capCompactificationForm hr hR₀ hrR hRa hσ) ⟨y, hy⟩ v w
-  have hg : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞
-      (hφ.capMap hr hR₀ hrR hRa ∘ (Subtype.val : polydiscCap (hrR.trans hRa) → _)) := by
-    rw [capMap_comp_subtypeVal]
-    exact (hφ.capGlueMap hr hR₀ hrR hRa).isLocalDiffeomorph_glueInr.contMDiff
-  refine (SmoothTwoForm.eval₂_mpullback_comp_subtype_val hg _ ⟨y, hy⟩ v w).symm.trans ?_
-  rw [SmoothForm.mpullback_congr hg
+      ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)).eval₂ y v w :=
+  (SmoothTwoForm.eval₂_mfderiv_of_comp_subtype_val_eq
     (hφ.capGlueMap hr hR₀ hrR hRa).isLocalDiffeomorph_glueInr.contMDiff
-    (hφ.capMap_comp_subtypeVal hr hR₀ hrR hRa)]
-  exact h.trans (SmoothTwoForm.eval₂_mpullback_subtype_val _ _ _)
+    (hφ.capMap_comp_subtypeVal hr hR₀ hrR hRa) _ ⟨y, hy⟩ v w).trans
+    ((SmoothBundleForm.ext_eval₂_iff.1
+      (hφ.mpullback_glueInr_capCompactificationForm hr hR₀ hrR hRa hσ) ⟨y, hy⟩ v w).trans
+      (SmoothTwoForm.eval₂_mpullback_subtype_val _ _ _))
 
 section Comp
 

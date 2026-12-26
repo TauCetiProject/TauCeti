@@ -58,7 +58,7 @@ out of the middle term by local conditions, as in `WeierstrassCurve.selmerGroup`
 * `TauCeti.Isogeny.kummerClassMap`: the induced map on `E₂(K) ⧸ φ(E₁(K))`.
 * `TauCeti.Isogeny.quotientRangeEquivRangeKummerMap`: the identification of `E₂(K) ⧸ φ(E₁(K))`
   with the image of the Kummer map.
-* `TauCeti.Isogeny.kerCoeffInclH1`: the map `H¹(G_K, E₁[φ]) → H¹(G_K, E₁)[φ]`.
+* `TauCeti.Isogeny.kerSubtypeH1`: the map `H¹(G_K, E₁[φ]) → H¹(G_K, E₁)[φ]`.
 
 ## Main results
 
@@ -69,8 +69,8 @@ out of the middle term by local conditions, as in `WeierstrassCurve.selmerGroup`
 * `TauCeti.Isogeny.natCard_range_kummerMap`: the image of the Kummer map has order
   `[E₂(K) : φ(E₁(K))]`; it is trivial over a separably closed field
   (`TauCeti.Isogeny.natCard_range_kummerMap_of_isSepClosed`).
-* `TauCeti.Isogeny.kummerClassMap_injective`, `TauCeti.Isogeny.exact_kummerClassMap_kerCoeffInclH1`
-  and `TauCeti.Isogeny.kerCoeffInclH1_surjective`: the `φ`-descent sequence.
+* `TauCeti.Isogeny.kummerClassMap_injective`, `TauCeti.Isogeny.exact_kummerClassMap_kerSubtypeH1`
+  and `TauCeti.Isogeny.kerSubtypeH1_surjective`: the `φ`-descent sequence.
 
 ## References
 
@@ -155,33 +155,10 @@ theorem pointCoeffMap_basePointCoeff [DecidableEq K] (f : Hom W₁.toAffine W₂
 
 /-- **The kernel `E₁(Kˢ)[f]`** of the action of a morphism `f : W₁ → W₂` over `K` on the points
 over `Kˢ`, as a coefficient module of the Galois cohomology of `W₁`. Its topology is the subspace
-topology, which is discrete. -/
+topology, which is discrete, and `G_K` acts continuously by restriction, since `f` is equivariant
+(`DistribMulActionHom.instDistribMulActionKer`). -/
 abbrev KerCoeff (f : Hom W₁.toAffine W₂.toAffine) : Type _ :=
   (f.pointCoeffMap : W₁.PointCoeff →+ W₂.PointCoeff).ker
-
-variable {f : Hom W₁.toAffine W₂.toAffine}
-
-/-- The Galois action commutes with `f`, so it preserves `E₁(Kˢ)[f]`. -/
-theorem smul_mem_kerCoeff (σ : AbsoluteGaloisGroup K) {P : W₁.PointCoeff}
-    (hP : P ∈ (f.pointCoeffMap : W₁.PointCoeff →+ W₂.PointCoeff).ker) :
-    σ • P ∈ (f.pointCoeffMap : W₁.PointCoeff →+ W₂.PointCoeff).ker := by
-  rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass] at hP ⊢
-  rw [map_smul, hP, smul_zero]
-
-instance : DistribMulAction (AbsoluteGaloisGroup K) f.KerCoeff :=
-  (f.pointCoeffMap : W₁.PointCoeff →+ W₂.PointCoeff).ker.restrictDistribMulAction
-    fun σ _ ↦ smul_mem_kerCoeff σ
-
-/-- The Galois action on `E₁(Kˢ)[f]` is the action on `E₁(Kˢ)`. -/
-@[simp]
-theorem coe_smul_kerCoeff (σ : AbsoluteGaloisGroup K) (P : f.KerCoeff) :
-    ((σ • P : f.KerCoeff) : W₁.PointCoeff) = σ • (P : W₁.PointCoeff) :=
-  AddSubgroup.restrictDistribMulAction_coe_smul _ (fun σ _ ↦ smul_mem_kerCoeff σ) σ P
-
-/-- **`E₁(Kˢ)[f]` is a discrete `G_K`-module**: the restriction of the continuous action on
-`E₁(Kˢ)` to a stable subgroup is continuous. -/
-instance KerCoeff.instContinuousSMul : ContinuousSMul (AbsoluteGaloisGroup K) f.KerCoeff :=
-  AddSubgroup.restrictDistribMulAction_continuousSMul _ fun σ _ ↦ smul_mem_kerCoeff σ
 
 /-- Rational kernel points are exactly the Galois invariants of the separable-closure kernel
 `E₁(Kˢ)[f]`. -/
@@ -219,22 +196,9 @@ theorem coe_kerPointMapEquivInvariants [DecidableEq K] (f : Hom W₁.toAffine W�
     (P : f.pointMapHom.ker) :
     ((f.kerPointMapEquivInvariants P).val : W₁.PointCoeff) = W₁.basePointCoeff P := (rfl)
 
-variable (f) in
-/-- The inclusion `E₁(Kˢ)[f] → E₁(Kˢ)`, as a `G_K`-equivariant homomorphism. -/
-def kerCoeffIncl : f.KerCoeff →+[AbsoluteGaloisGroup K] W₁.PointCoeff where
-  toFun := Subtype.val
-  map_smul' _ _ := (rfl)
-  map_zero' := (rfl)
-  map_add' _ _ := (rfl)
-
-/-- The inclusion `E₁(Kˢ)[f] → E₁(Kˢ)` forgets membership in the kernel. -/
-@[simp]
-theorem kerCoeffIncl_apply (P : f.KerCoeff) : f.kerCoeffIncl P = (P : W₁.PointCoeff) :=
-  (rfl)
-
 /-! ### The Kummer cocycle -/
 
-variable [DecidableEq K]
+variable [DecidableEq K] {f : Hom W₁.toAffine W₂.toAffine}
 
 /-- **The Kummer difference lies in the kernel**: if `f Q` is the image of a point of `E₂(K)`,
 then `σ Q - Q` is killed by `f`, because `G_K` fixes `f Q`. -/
@@ -279,12 +243,13 @@ variable {K : Type*} [Field K] {W₁ W₂ : WeierstrassCurve K} [W₁.IsElliptic
 /-- The local Kummer condition is the kernel of `H¹(G_K, E₁[φ]) → H¹(G_K, E₁)` induced by
 coefficient inclusion. For a separable isogeny it is the image of the Kummer map. -/
 def localKummerCondition : AddSubgroup (H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff) :=
-  (explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology).ker
+  (explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype continuous_of_discreteTopology).ker
 
 /-- The local Kummer condition is computed using the inclusion of the isogeny kernel. -/
 theorem localKummerCondition_def :
     φ.localKummerCondition =
-      (explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology).ker := by
+      (explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology).ker := by
   simp only [localKummerCondition]
 
 /-- A kernel cohomology class satisfies the local Kummer condition exactly when its image
@@ -293,7 +258,8 @@ under coefficient inclusion vanishes. -/
 theorem mem_localKummerCondition_iff
     (c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff) :
     c ∈ φ.localKummerCondition ↔
-      explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology c = 0 := by
+      explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology c = 0 := by
   simp [localKummerCondition_def]
 
 variable [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.toAffine.FunctionField]
@@ -339,13 +305,14 @@ theorem kummerShortExact_proj :
     φ.kummerShortExact.proj = ((ofIsogeny φ).pointCoeffMap : W₁.PointCoeff →+ W₂.PointCoeff) :=
   (rfl)
 
-/-- The equivariant inclusion of the Kummer sequence is `TauCeti.Isogeny.Hom.kerCoeffIncl`. -/
+/-- The equivariant inclusion of the Kummer sequence is the inclusion of the kernel of `φ` on
+`E₁(Kˢ)`. -/
 @[simp]
 theorem kummerShortExact_inclDistribMulActionHom :
-    φ.kummerShortExact.inclDistribMulActionHom = (ofIsogeny φ).kerCoeffIncl := by
+    φ.kummerShortExact.inclDistribMulActionHom = (ofIsogeny φ).pointCoeffMap.kerSubtype := by
   ext P
   rw [DiscreteShortExact.inclDistribMulActionHom_apply, Isogeny.kummerShortExact_incl,
-    kerCoeffIncl_apply, AddSubgroup.coe_subtype]
+    DistribMulActionHom.kerSubtype_apply, AddSubgroup.coe_subtype]
 
 /-- The equivariant projection of the Kummer sequence is `TauCeti.Isogeny.Hom.pointCoeffMap`. -/
 @[simp]
@@ -477,9 +444,9 @@ omit [DecidableEq K] in
 /-- **The image of `H¹(G_K, E₁[φ]) → H¹(G_K, E₁)` is the kernel of the map
 `H¹(G_K, E₁) → H¹(G_K, E₂)` induced by `φ`**, the last exactness statement of the `φ`-descent
 sequence. -/
-theorem range_explicitCoeff1_kerCoeffIncl :
-    (explicitCoeff1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff (ofIsogeny φ).kerCoeffIncl
-        continuous_of_discreteTopology).range =
+theorem range_explicitCoeff1_kerSubtype :
+    (explicitCoeff1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff
+        (ofIsogeny φ).pointCoeffMap.kerSubtype continuous_of_discreteTopology).range =
       (explicitCoeff1 (AbsoluteGaloisGroup K) W₁.PointCoeff (ofIsogeny φ).pointCoeffMap
         continuous_of_discreteTopology).ker := by
   have := φ.kummerShortExact.explicitLongExact_H1B
@@ -489,42 +456,43 @@ theorem range_explicitCoeff1_kerCoeffIncl :
 omit [DecidableEq K] in
 /-- **The map `H¹(G_K, E₁[φ]) → H¹(G_K, E₁)[φ]`**, the last map of the `φ`-descent sequence: the
 map induced by the inclusion `E₁(Kˢ)[φ] → E₁(Kˢ)`, with values in the kernel `H¹(G_K, E₁)[φ]` of
-the map induced by `φ`. It is surjective (`TauCeti.Isogeny.kerCoeffInclH1_surjective`), with
-kernel the image of the Kummer map (`TauCeti.Isogeny.exact_kummerClassMap_kerCoeffInclH1`). -/
-def kerCoeffInclH1 :
+the map induced by `φ`. It is surjective (`TauCeti.Isogeny.kerSubtypeH1_surjective`), with
+kernel the image of the Kummer map (`TauCeti.Isogeny.exact_kummerClassMap_kerSubtypeH1`). -/
+def kerSubtypeH1 :
     H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff →+
       (explicitCoeff1 (AbsoluteGaloisGroup K) W₁.PointCoeff (ofIsogeny φ).pointCoeffMap
         continuous_of_discreteTopology).ker :=
-  (explicitCoeff1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff (ofIsogeny φ).kerCoeffIncl
+  (explicitCoeff1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff
+      (ofIsogeny φ).pointCoeffMap.kerSubtype
       continuous_of_discreteTopology).codRestrict _ fun c ↦ by
-    rw [← range_explicitCoeff1_kerCoeffIncl φ]
+    rw [← range_explicitCoeff1_kerSubtype φ]
     exact ⟨c, rfl⟩
 
 omit [DecidableEq K] in
 /-- `H¹(G_K, E₁[φ]) → H¹(G_K, E₁)[φ]` is the map induced by the inclusion `E₁(Kˢ)[φ] → E₁(Kˢ)`. -/
 @[simp]
-theorem coe_kerCoeffInclH1 (c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff) :
-    (φ.kerCoeffInclH1 c : H1 (AbsoluteGaloisGroup K) W₁.PointCoeff) =
-      explicitCoeff1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff (ofIsogeny φ).kerCoeffIncl
-        continuous_of_discreteTopology c :=
+theorem coe_kerSubtypeH1 (c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff) :
+    (φ.kerSubtypeH1 c : H1 (AbsoluteGaloisGroup K) W₁.PointCoeff) =
+      explicitCoeff1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff
+        (ofIsogeny φ).pointCoeffMap.kerSubtype continuous_of_discreteTopology c :=
   (rfl)
 
 omit [DecidableEq K] in
 /-- **`H¹(G_K, E₁[φ]) → H¹(G_K, E₁)[φ]` is surjective**, the right end of the `φ`-descent
 sequence. -/
-theorem kerCoeffInclH1_surjective : Function.Surjective φ.kerCoeffInclH1 :=
+theorem kerSubtypeH1_surjective : Function.Surjective φ.kerSubtypeH1 :=
   fun ⟨_, hc⟩ ↦ by
-    obtain ⟨d, rfl⟩ := (range_explicitCoeff1_kerCoeffIncl φ).ge hc
+    obtain ⟨d, rfl⟩ := (range_explicitCoeff1_kerSubtype φ).ge hc
     exact ⟨d, rfl⟩
 
 /-- **The `φ`-descent sequence is exact at `H¹(G_K, E₁[φ])`**: the kernel of
 `H¹(G_K, E₁[φ]) → H¹(G_K, E₁)[φ]` is the image of `E₂(K) ⧸ φ(E₁(K))` under the Kummer map.
 Together with `TauCeti.Isogeny.kummerClassMap_injective` and
-`TauCeti.Isogeny.kerCoeffInclH1_surjective` this is the short exact sequence
+`TauCeti.Isogeny.kerSubtypeH1_surjective` this is the short exact sequence
 `0 → E₂(K) ⧸ φ(E₁(K)) → H¹(G_K, E₁[φ]) → H¹(G_K, E₁)[φ] → 0`. -/
-theorem exact_kummerClassMap_kerCoeffInclH1 :
-    Function.Exact φ.kummerClassMap φ.kerCoeffInclH1 := by
-  rw [AddMonoidHom.exact_iff, kerCoeffInclH1, AddMonoidHom.ker_codRestrict,
+theorem exact_kummerClassMap_kerSubtypeH1 :
+    Function.Exact φ.kummerClassMap φ.kerSubtypeH1 := by
+  rw [AddMonoidHom.exact_iff, kerSubtypeH1, AddMonoidHom.ker_codRestrict,
     ← AddMonoidHom.exact_iff]
   have := φ.kummerShortExact.exact_lift_explicitDelta0_comp
     W₂.basePointEquivInvariants.surjective φ.ker_kummerMap.ge

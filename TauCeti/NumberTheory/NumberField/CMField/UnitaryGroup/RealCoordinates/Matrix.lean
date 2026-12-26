@@ -43,6 +43,8 @@ that move integrals over the real coordinates to the coordinates of a unitary fr
   `κ(Φ(M) y) = M κ(y)`, and the same for real vectors.
 * `TauCeti.WeilData.of_realCoord_symm_vec_transpose`: the real
   coordinates of the entries of a matrix.
+* `TauCeti.WeilData.det_inv_realScale_smul_map`, `TauCeti.WeilData.isUnit_inv_realScale_smul_map`:
+  the determinant of the real coordinates of a square matrix, and their invertibility.
 * `TauCeti.WeilData.realVec_eq_adelicMulVec_of_mul_conjTranspose_eq_one`: for `M_∞ M_∞ᴴ = 1`, a
   real vector is `M` applied to the real vectors of its block coordinates `Φ(M_l)ᴴ y`, `Φ(M_k)ᴴ y`,
   `Φ(M_ι)ᴴ y`.
@@ -239,6 +241,26 @@ theorem of_realCoord_symm_vec_transpose {a b : Type*} (Z : Matrix a b (InfiniteA
       (W.realScale w : ℂ)⁻¹ • Z.map (Φ.infiniteAdeleToComplex w) := by
   ext i j
   simp [vec]
+
+omit [DecidableEq (InfinitePlace E)] in
+/-- The determinant of the real coordinates `r_w⁻¹ Φ_w(B_w)` of a square matrix `B` over `E_∞` is
+`r_w^{-|b|} Φ_w(det B)_w`. -/
+theorem det_inv_realScale_smul_map {b : Type*} [Fintype b] [DecidableEq b]
+    (B : Matrix b b (InfiniteAdeleRing E)) (w : InfinitePlace E) :
+    ((W.realScale w : ℂ)⁻¹ • B.map (Φ.infiniteAdeleToComplex w)).det =
+      (W.realScale w : ℂ)⁻¹ ^ Fintype.card b * Φ.infiniteAdeleToComplex w B.det := by
+  rw [det_smul, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
+
+omit [DecidableEq (InfinitePlace E)] in
+/-- The real coordinates `r_w⁻¹ Φ_w(B_w)` of an invertible matrix `B` over `E_∞` are
+invertible. -/
+theorem isUnit_inv_realScale_smul_map {b : Type*} [Fintype b] [DecidableEq b]
+    (B : GL b (InfiniteAdeleRing E)) (w : InfinitePlace E) :
+    IsUnit ((W.realScale w : ℂ)⁻¹ •
+      (B : Matrix b b (InfiniteAdeleRing E)).map (Φ.infiniteAdeleToComplex w)) := by
+  have h : ((W.realScale w : ℂ))⁻¹ ≠ 0 := inv_ne_zero (W.ofReal_realScale_ne_zero w)
+  simpa only [Units.smul_def, Units.val_mk0, RingHom.mapMatrix_apply] using
+    (B.isUnit.map (Φ.infiniteAdeleToComplex w).mapMatrix).smul (Units.mk0 _ h)
 
 /-- The real vector of `realMatrix(M) y` is the adelic matrix pair `(M, M_f)` applied to the
 real vector of `y`, for any finite part `M_f`. -/

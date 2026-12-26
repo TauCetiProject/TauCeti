@@ -24,7 +24,7 @@ characteristic, so the canonical line has degree `-χ`.
 public noncomputable section
 
 open Bundle CategoryTheory Module
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold TauCeti.ComplexManifold
 
 namespace TauCeti.CanonicalBundle
 
@@ -55,8 +55,6 @@ theorem lineFirstChernClass_eq_neg_lineFirstChernClass_tangentSpace :
   let : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars_of_ne_zero ∞ one_ne_zero ‹_›
   let : VectorBundle ℝ ℂ E := VectorBundle.restrictScalars ℝ ℂ ℂ E
   let : ∀ x : M, ContinuousSMul ℝ (E x) := VectorBundle.continuousSMul ℝ ℂ E
-  let : ContMDiffVectorBundle ∞ ℂ E 𝓘(ℝ, ℂ) :=
-    (inferInstance : ContMDiffVectorBundle ∞ ℂ E 𝓘(ℂ)).restrictScalars_modelWithCornersSelf ℝ
   obtain ⟨g, hI⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
     (IB := 𝓘(ℝ, ℂ)) (n := ⊤) (F := ℂ) (V := E)
   let : RiemannianBundle E := ⟨g.toRiemannianMetric⟩

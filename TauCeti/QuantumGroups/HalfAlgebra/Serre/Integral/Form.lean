@@ -10,12 +10,15 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Serre.CoefficientRing
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
+import Mathlib.LinearAlgebra.DirectSum.Basis
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.Dimension.BaseChange
-import TauCeti.QuantumGroups.HalfAlgebra.WordPairing
+import TauCeti.QuantumGroups.HalfAlgebra.Grading
 
 /-!
 # The localized integral form of Lusztig's half algebra
@@ -60,12 +63,7 @@ parameter. -/
 @[simp]
 theorem map_braiding {K : Type*} [Field K] (f : 𝓡 →+* K) (i j : I) :
     f (braiding D i j) = cartanBraiding D (f parameter) i j := by
-  calc
-    _ = ↑(Units.map (f : 𝓡 →* K) parameter ^ ((D.symmetrizer i : ℤ) * D.cartan i j)) := by
-      simp only [braiding_apply, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
-    _ = (f parameter) ^ ((D.symmetrizer i : ℤ) * D.cartan i j) := by
-      simp only [Units.val_zpow_eq_zpow_val, Units.coe_map, MonoidHom.coe_ofClass]
-    _ = _ := by rw [cartanBraiding_apply, zpow_mul, zpow_natCast]
+  rw [braiding_apply, map_units_zpow, cartanBraiding_apply, zpow_mul, zpow_natCast]
 
 variable [DecidableEq I]
 
@@ -264,40 +262,11 @@ private theorem halfIntegralPiece_le (ν : I →₀ ℕ) :
   rw [halfIntegralPiece, GradedAlgebra.wordSpan_def, GradedAlgebra.wordSpan_def]
   exact Submodule.span_le_restrictScalars _ _ _
 
-private theorem disjoint_halfIntegralPiece_iSup_ne (ν : I →₀ ℕ) :
-    Disjoint ((GradedAlgebra.wordSpan 𝓕 θ deg ν).restrictScalars 𝓡)
-      (⨆ μ, ⨆ _ : μ ≠ ν, halfIntegralPiece D μ) := by
-  let G := GradedAlgebra.wordSpan 𝓕 θ deg
-  have hdisjoint : Disjoint (G ν) (⨆ μ, ⨆ _ : μ ≠ ν, G μ) := by
-    rw [Submodule.disjoint_def]
-    intro x hx hrest
-    apply (halfPairing_nondegenerate χF hF).1
-    intro y
-    have htop : (⨆ μ, G μ) = ⊤ := by
-      dsimp only [G]
-      rw [GradedAlgebra.iSup_wordSpan, adjoin_range_halfGenerator, Algebra.top_toSubmodule]
-    suffices h : (⨆ μ, G μ) ≤ LinearMap.ker (halfPairing χF hF x) from
-      LinearMap.mem_ker.mp (h (htop.symm ▸ Submodule.mem_top))
-    refine iSup_le fun μ => (GradedAlgebra.wordSpan_le_iff _ _).mpr fun w hw => ?_
-    let f := LinearMap.flip (halfPairing χF hF) (w.map θ).prod
-    have hker (η : I →₀ ℕ) (hη : η ≠ μ) : G η ≤ LinearMap.ker f := by
-      refine (GradedAlgebra.wordSpan_le_iff _ _).mpr fun u hu => ?_
-      rw [LinearMap.mem_ker]
-      dsimp only [f]
-      rw [LinearMap.flip_apply, halfPairing_list_prod_map_halfGenerator]
-      exact freePairing_list_prod_map_ι_eq_zero_of_multidegree_ne χF
-        (fun he => hη (hu.symm.trans (he.trans hw)))
-    rw [LinearMap.mem_ker, ← LinearMap.flip_apply]
-    by_cases hμ : ν = μ
-    · exact LinearMap.mem_ker.mp ((iSup₂_le fun η hη => hker η (hμ ▸ hη)) hrest)
-    · exact LinearMap.mem_ker.mp (hker ν hμ hx)
-  apply (Submodule.disjoint_restrictScalars_iff 𝓡).mpr hdisjoint |>.mono_right
-  simp_rw [Submodule.restrictScalars_iSup]
-  exact iSup_mono fun μ => iSup_mono fun _ => halfIntegralPiece_le D μ
-
 /-- The integral word spans of distinct multidegrees form an independent family. -/
 theorem iSupIndep_halfIntegralPiece : iSupIndep (halfIntegralPiece D) :=
-  fun ν => (disjoint_halfIntegralPiece_iSup_ne D ν).mono_left (halfIntegralPiece_le D ν)
+  ((Submodule.iSupIndep_restrictScalars_iff 𝓡).mpr
+    (DirectSum.Decomposition.isInternal (halfGradedPiece χF hF)).submodule_iSupIndep).mono
+      fun ν => by simpa only [halfGradedPiece_eq_wordSpan] using halfIntegralPiece_le D ν
 
 /-- The degree-ν component of the localized integral form as a submodule of that algebra. -/
 abbrev halfIntegralGradedPiece (ν : I →₀ ℕ) : Submodule 𝓡 (halfIntegralForm D) :=
@@ -310,6 +279,32 @@ theorem map_halfIntegralGradedPiece (ν : I →₀ ℕ) :
       halfIntegralPiece D ν := by
   rw [halfIntegralGradedPiece, (halfIntegralForm D).val.map_wordSpan]
   simp only [Function.comp_def, Subalgebra.val_apply, coe_halfIntegralGenerator, halfIntegralPiece]
+
+/-- The group structure on a graded component of the integral form. Instance search does not find it
+from that of the integral form. -/
+instance instAddCommGroupHalfIntegralGradedPiece (ν : I →₀ ℕ) :
+    AddCommGroup (halfIntegralGradedPiece D ν) :=
+  Submodule.addCommGroup (R := 𝓡) (M := halfIntegralForm D) (halfIntegralGradedPiece D ν)
+
+/-- The integral multidegree pieces are finite modules over the coefficient ring. -/
+instance (ν : I →₀ ℕ) : Module.Finite 𝓡 (halfIntegralGradedPiece D ν) :=
+  GradedAlgebra.finite_wordSpan_single 𝓡 (halfIntegralGenerator D) ν
+
+/-- The multidegree pieces of the integral form, inside the form and inside the generic half. -/
+def halfIntegralGradedPieceEquiv (ν : I →₀ ℕ) :
+    halfIntegralGradedPiece D ν ≃ₗ[𝓡] halfIntegralPiece D ν :=
+  ((halfIntegralGradedPiece D ν).equivMapOfInjective (halfIntegralForm D).val.toLinearMap
+    Subtype.val_injective).trans (LinearEquiv.ofEq _ _ (map_halfIntegralGradedPiece D ν))
+
+/-- The two descriptions of an integral multidegree piece have the same underlying elements. -/
+@[simp]
+theorem coe_halfIntegralGradedPieceEquiv (ν : I →₀ ℕ) (x : halfIntegralGradedPiece D ν) :
+    (halfIntegralGradedPieceEquiv D ν x : GenericHalf D) = (x : halfIntegralForm D) :=
+  (rfl)
+
+/-- The integral multidegree pieces are free modules over the coefficient ring. -/
+instance (ν : I →₀ ℕ) : Module.Free 𝓡 (halfIntegralGradedPiece D ν) :=
+  .of_equiv (halfIntegralGradedPieceEquiv D ν).symm
 
 /-- The integral graded components form an internal direct sum. -/
 theorem isInternal_halfIntegralGradedPiece : DirectSum.IsInternal (halfIntegralGradedPiece D) := by
@@ -326,19 +321,26 @@ theorem isInternal_halfIntegralGradedPiece : DirectSum.IsInternal (halfIntegralG
 instance : _root_.GradedAlgebra (halfIntegralGradedPiece D) :=
   (isInternal_halfIntegralGradedPiece D).gradedAlgebra
 
+/-- The localized integral form `f_R` of Lusztig's half algebra is a free `R`-module. -/
+instance : Module.Free 𝓡 (halfIntegralForm D) := by
+  have (ν : I →₀ ℕ) : Module.Free 𝓡 (halfIntegralGradedPiece D ν) :=
+    .of_equiv (((Submodule.equivMapOfInjective (halfIntegralForm D).val.toLinearMap
+      Subtype.val_injective _).trans
+        (LinearEquiv.ofEq _ _ (map_halfIntegralGradedPiece D ν))).symm)
+  exact .of_equiv (DirectSum.decomposeLinearEquiv (halfIntegralGradedPiece D)).symm
+
+/-- The half algebra over the localized coefficient ring is a free module. -/
+instance : Module.Free 𝓡 (Half χ₀ h₀) :=
+  .of_equiv (halfIntegralFormEquiv D).symm.toLinearEquiv
+
 /-- Each integral word span is the intersection of the integral form with the generic span
 of the same multidegree. -/
 theorem halfIntegralPiece_eq_inf (ν : I →₀ ℕ) :
     halfIntegralPiece D ν = (halfIntegralForm D).toSubmodule ⊓
       (GradedAlgebra.wordSpan 𝓕 θ deg ν).restrictScalars 𝓡 := by
-  rw [← iSup_halfIntegralPiece D, iSup_split_single _ ν]
-  refine le_antisymm (le_inf le_sup_left (halfIntegralPiece_le D ν)) ?_
-  rintro x ⟨hx, hxν⟩
-  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp hx
-  have hbν := Submodule.sub_mem _ hxν (halfIntegralPiece_le D ν ha)
-  rw [add_sub_cancel_left] at hbν
-  have hb0 := Submodule.disjoint_def.mp (disjoint_halfIntegralPiece_iSup_ne D ν) b hbν hb
-  simpa only [hb0, add_zero] using ha
+  rw [← halfGradedPiece_eq_wordSpan, halfIntegralForm_def]
+  exact (GradedAlgebra.adjoin_inf_restrictScalars_eq_wordSpan (R := 𝓡) (halfGradedPiece χF hF)
+    (halfGenerator_mem_halfGradedPiece χF hF) ν).symm
 
 /-- The inclusion of an integral word span in the corresponding fraction-field word span. -/
 def halfIntegralPieceInclusion (ν : I →₀ ℕ) :

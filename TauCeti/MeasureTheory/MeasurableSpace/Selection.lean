@@ -12,7 +12,7 @@ import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
 
 /-!
-# Measurable selections of closed-valued maps
+# Measurable selections of closed-valued and open-valued maps
 
 Let `M` assign to each point `z` of a measurable space a nonempty closed subset `M z` of a Polish
 space `X`. The **Kuratowski–Ryll-Nardzewski theorem** says that if `M` is *weakly measurable*,
@@ -36,10 +36,17 @@ to a continuous open surjective homomorphism of a Polish group onto a T1 group, 
 Borel sections of extensions and of homogeneous spaces are obtained in Mackey's theory of induced
 representations.
 
+Open values are much easier: if every `M z` is open and nonempty in a separable space, some term of
+a dense sequence lies in it, and the first such term is a measurable selection as soon as the
+sets `{z | x ∈ M z}` are measurable. This applies to approximation problems with a strict bound.
+
 ## Main statements
 
 * `TauCeti.exists_measurable_forall_mem` — the Kuratowski–Ryll-Nardzewski measurable selection
   theorem for weakly measurable maps with nonempty closed values in a Polish space;
+* `DenseRange.exists_measurable_forall_mem_of_isOpen` and
+  `TauCeti.exists_measurable_forall_mem_of_isOpen` — measurable selections of maps with nonempty
+  open values, along a given dense sequence and in a separable space;
 * `IsOpenQuotientMap.exists_measurable_rightInverse` — an open quotient map from a Polish space
   onto a T1 space has a Borel section;
 * `IsOpenQuotientMap.exists_measurable_rightInverse_apply_eq` — that section can be chosen to
@@ -63,7 +70,7 @@ public section
 
 noncomputable section
 
-open Filter Metric Set Topology
+open Filter Metric Set Topology TopologicalSpace
 
 namespace TauCeti
 
@@ -192,6 +199,36 @@ theorem exists_measurable_forall_mem [MeasurableSpace Z] [TopologicalSpace X] [P
       exact (infDist_le_dist_of_mem hyM).trans (mem_ball'.1 hy).le
     exact le_of_tendsto_of_tendsto' ((continuous_infDist_pt _).tendsto _ |>.comp (hlim z))
       (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)) hle
+
+/-- **Measurable selections of open-valued maps from a dense sequence.** Let `u` be a dense sequence
+in `X`, and let `M` assign to each point `z` of a measurable space a nonempty open subset of `X`. If
+`{z | u n ∈ M z}` is measurable for every `n`, then there is a measurable `T` with values in the
+range of `u` and `T z ∈ M z` for every `z`. No compatibility between the σ-algebra and the topology
+of `X` is needed. -/
+theorem _root_.DenseRange.exists_measurable_forall_mem_of_isOpen [MeasurableSpace Z]
+    [TopologicalSpace X] [MeasurableSpace X] {u : ℕ → X} (hu : DenseRange u) {M : Z → Set X}
+    (hM : ∀ z, IsOpen (M z)) (hne : ∀ z, (M z).Nonempty)
+    (hmeas : ∀ n, MeasurableSet {z | u n ∈ M z}) :
+    ∃ T : Z → X, Measurable T ∧ (∀ z, T z ∈ range u) ∧ ∀ z, T z ∈ M z := by
+  classical
+  have h (z : Z) : ∃ n, u n ∈ M z := hu.exists_mem_open (hM z) (hne z)
+  exact ⟨fun z ↦ u (Nat.find (h z)), Measurable.of_discrete.comp (measurable_find h hmeas),
+    fun _ ↦ mem_range_self _, fun z ↦ Nat.find_spec (h z)⟩
+
+/-- **Measurable selections of open-valued maps.** Let `M` assign to each point `z` of a measurable
+space a nonempty open subset of a separable space `X`. If `{z | x ∈ M z}` is measurable for every
+`x`, then there is a measurable `T` with `T z ∈ M z` for every `z`. No compatibility between the
+σ-algebra and the topology of `X` is needed. -/
+theorem exists_measurable_forall_mem_of_isOpen [MeasurableSpace Z] [TopologicalSpace X]
+    [SeparableSpace X] [MeasurableSpace X] {M : Z → Set X} (hM : ∀ z, IsOpen (M z))
+    (hne : ∀ z, (M z).Nonempty) (hmeas : ∀ x, MeasurableSet {z | x ∈ M z}) :
+    ∃ T : Z → X, Measurable T ∧ ∀ z, T z ∈ M z := by
+  rcases isEmpty_or_nonempty Z with hZ | ⟨⟨z⟩⟩
+  · exact ⟨isEmptyElim, measurable_of_empty _, isEmptyElim⟩
+  have : Nonempty X := (hne z).to_type
+  obtain ⟨T, hT, -, hTM⟩ := (denseRange_denseSeq X).exists_measurable_forall_mem_of_isOpen hM hne
+    fun n ↦ hmeas (denseSeq X n)
+  exact ⟨T, hT, hTM⟩
 
 /-- **Measurable selections of closed relations.** Let `S` be a closed subset of a product
 `Z × X`, where the open subsets of `Z` are measurable and `X` is a σ-compact Polish space. If every

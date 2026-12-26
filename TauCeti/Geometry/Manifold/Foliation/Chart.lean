@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.Foliation.LeafwisePath
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 public import TauCeti.Logic.Equiv.PartialEquiv
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
-import Mathlib.Analysis.Calculus.Deriv.AffineMap
 import TauCeti.Geometry.Manifold.Distribution.FlatChart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -51,6 +50,10 @@ through every point do have a ball, centred at the image of the point, as target
 * `TauCeti.Foliation.IsFoliationChart.snd_eq_of_mdifferentiableOn_of_tangent`: a curve tangent to
   `F` which stays in the domain of a foliation chart keeps a constant transverse coordinate, so it
   stays in one plaque (`TauCeti.Foliation.IsFoliationChart.mapsTo_plaque_of_tangent`).
+* `TauCeti.Foliation.IsFoliationChart.curveVelocityWithin_symm_comp_mk_mem`: conversely, a curve
+  with constant transverse coordinate in a foliation chart is tangent to `F`, and it is leafwise
+  where its horizontal coordinate is `C¹`
+  (`TauCeti.Foliation.IsFoliationChart.isLeafwiseAt_symm_comp_mk`).
 * `TauCeti.Foliation.exists_isFoliationChart_of_map_mfderiv_eq_ker_snd`: a chart flattening `F`
   onto the horizontal subspace restricts to a foliation chart about any point of its domain.
 * `TauCeti.Foliation.exists_isFoliationChart`: on a finite-dimensional manifold with
@@ -128,27 +131,6 @@ theorem mem_distribution_iff (hφ : F.IsFoliationChart φ) (hm : m ≠ 0) {y : M
   have hker (x : P × Q) : x ∈ LinearMap.ker (LinearMap.snd ℝ P Q) ↔ x.2 = 0 := LinearMap.mem_ker
   exact hmem.symm.trans (hker _)
 
-/-- The inverse image of a horizontal segment contained in the chart target is a leafwise path.
-The segment can be taken in a smaller convex region of the target, for example to keep the path
-in the overlap with a second chart. -/
-theorem isLeafwisePath_symm_comp_lineMap (hφ : F.IsFoliationChart φ) (hm : 1 ≤ m)
-    {a b : P × Q} (hsnd : a.2 = b.2)
-    (hseg : segment ℝ a b ⊆ φ.target) :
-    F.IsLeafwisePath (φ.symm ∘ AffineMap.lineMap a b) := by
-  have hm0 : m ≠ 0 := (zero_lt_one.trans_le hm).ne'
-  have hmaps : MapsTo (AffineMap.lineMap a b) (Icc (0 : ℝ) 1) φ.symm.source :=
-    fun _ ht ↦ hseg (lineMap_mem_segment ℝ a b ht)
-  have hc : ContDiff ℝ 1 (AffineMap.lineMap a b) := AffineMap.contDiff_lineMap a b
-  refine .of_contMDiffOn ((φ.symm.contMDiffOn.of_le hm).comp hc.contMDiff.contMDiffOn hmaps)
-    fun t ht ↦ ?_
-  have hud := uniqueDiffOn_Icc zero_lt_one t ht
-  have hd : HasDerivAt (AffineMap.lineMap a b) (b - a) t := AffineMap.hasDerivAt_lineMap
-  rw [curveVelocityWithin_map (φ.symm.mdifferentiableAt hm0 (hmaps ht)) hud
-    (hc.contMDiff.mdifferentiable one_ne_zero t).mdifferentiableWithinAt,
-    curveVelocityWithin_eq_derivWithin,
-    hd.hasDerivWithinAt.derivWithin hud]
-  exact hφ.mfderiv_symm_apply_mem hm0 (hmaps ht) (sub_eq_zero.mpr hsnd.symm)
-
 /-- A horizontal segment between points of a foliation chart's target stays in the target. -/
 theorem segment_subset_target_of_snd_eq (hφ : F.IsFoliationChart φ) {a b : P × Q}
     (ha : a ∈ φ.target) (hb : b ∈ φ.target) (h : a.2 = b.2) :
@@ -159,6 +141,48 @@ theorem segment_subset_target_of_snd_eq (hφ : F.IsFoliationChart φ) {a b : P �
     (hA.prod (convex_singleton _)).segment_subset
       ⟨ha.1, rfl⟩ ⟨hb.1, mem_singleton_iff.2 h.symm⟩
   exact hseg.trans (prod_mono subset_rfl (singleton_subset_iff.2 ha.2))
+
+/-- A curve `u ↦ φ.symm (p u, w)` that is horizontal in a foliation chart has velocity tangent to
+the foliation wherever its horizontal coordinate `p` is differentiable. -/
+theorem curveVelocityWithin_symm_comp_mk_mem (hφ : F.IsFoliationChart φ) (hm : m ≠ 0)
+    {p : ℝ → P} {w : Q} {s : Set ℝ} {t : ℝ} (hp : DifferentiableWithinAt ℝ p s t)
+    (hs : UniqueDiffWithinAt ℝ s t) (ht : (p t, w) ∈ φ.target) :
+    curveVelocityWithin I (fun u ↦ φ.symm (p u, w)) s t ∈ F.distribution (φ.symm (p t, w)) := by
+  have hd : HasDerivWithinAt (fun u ↦ (p u, w)) (derivWithin p s t, 0) s t :=
+    hp.hasDerivWithinAt.prodMk (hasDerivWithinAt_const t s w)
+  have hc : (fun u ↦ φ.symm (p u, w)) = φ.symm ∘ fun u ↦ (p u, w) := rfl
+  rw [hc, curveVelocityWithin_map (φ.symm.mdifferentiableAt hm ht) hs
+    hd.differentiableWithinAt.mdifferentiableWithinAt, curveVelocityWithin_eq_derivWithin,
+    hd.derivWithin hs]
+  exact hφ.mfderiv_symm_apply_mem hm ht rfl
+
+/-- A curve `u ↦ φ.symm (p u, w)` with constant transverse coordinate in a foliation chart, whose
+horizontal coordinate `p` is `C¹` within `[0, 1]` at `t`, is leafwise at `t`. -/
+theorem isLeafwiseAt_symm_comp_mk (hφ : F.IsFoliationChart φ) (hm : 1 ≤ m) {p : ℝ → P} {w : Q}
+    {t : ℝ} (hp : ContDiffWithinAt ℝ 1 p (Icc 0 1) t) (ht : t ∈ Icc (0 : ℝ) 1)
+    (hpt : (p t, w) ∈ φ.target) :
+    F.IsLeafwiseAt (fun u ↦ φ.symm (p u, w)) t :=
+  isLeafwiseAt_iff.2
+    ⟨((φ.symm.contMDiffOn.contMDiffAt (φ.open_target.mem_nhds hpt)).of_le hm).comp_contMDiffWithinAt
+        t (hp.prodMk contDiffWithinAt_const).contMDiffWithinAt,
+      hφ.curveVelocityWithin_symm_comp_mk_mem (zero_lt_one.trans_le hm).ne'
+        (hp.differentiableWithinAt one_ne_zero) (uniqueDiffOn_Icc zero_lt_one t ht) hpt⟩
+
+/-- The inverse image of a horizontal segment contained in the chart target is a leafwise path.
+The segment can be taken in a smaller convex region of the target, for example to keep the path
+in the overlap with a second chart. -/
+theorem isLeafwisePath_symm_comp_lineMap (hφ : F.IsFoliationChart φ) (hm : 1 ≤ m)
+    {a b : P × Q} (hsnd : a.2 = b.2)
+    (hseg : segment ℝ a b ⊆ φ.target) :
+    F.IsLeafwisePath (φ.symm ∘ AffineMap.lineMap a b) := by
+  have hl (u : ℝ) : AffineMap.lineMap a b u = (AffineMap.lineMap a.1 b.1 u, a.2) := by
+    simp [Prod.ext_iff, AffineMap.fst_lineMap, AffineMap.snd_lineMap, hsnd]
+  have hc : φ.symm ∘ AffineMap.lineMap a b = fun u ↦ φ.symm (AffineMap.lineMap a.1 b.1 u, a.2) :=
+    funext fun u ↦ congrArg φ.symm (hl u)
+  rw [hc]
+  exact isLeafwisePath_iff_forall_isLeafwiseAt.2 fun t ht ↦
+    hφ.isLeafwiseAt_symm_comp_mk hm (AffineMap.contDiff_lineMap _ _).contDiffWithinAt ht
+      (hl t ▸ hseg (lineMap_mem_segment ℝ a b ht))
 
 /-- **Plaques lie in leaves.** Two points of the domain of a foliation chart with the same
 transverse coordinate lie on the same leaf. -/

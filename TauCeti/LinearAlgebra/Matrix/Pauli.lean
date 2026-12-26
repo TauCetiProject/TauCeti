@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.Complex.Module
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
+import Mathlib.Algebra.Ring.Semiconj
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import Mathlib.Tactic.LinearCombination
@@ -49,6 +50,12 @@ unitary matrix act on `ℝ³` by a rotation (`TauCeti.RepresentationTheory.SU2.A
 * `TauCeti.pauli_mul_pauli`: the product formula above.
 * `TauCeti.trace_pauli_mul_pauli`: `tr (pauli x * pauli y) = 2 (x ⬝ᵥ y)`.
 * `TauCeti.pauli_mul_sub_mul_pauli`: `[pauli x, pauli y] = 2 i • pauli (x ⨯₃ y)`.
+* `TauCeti.pauli_mul_add_mul_pauli`: the anticommutator of `pauli x` and `pauli y` is
+  `2 (x ⬝ᵥ y)` times the identity.
+* `TauCeti.mul_pauli_cross_eq_of_intertwine`: an intertwiner of two pairs of values of the Pauli
+  map also intertwines the values at their cross products.
+* `TauCeti.pauli_mul_pauli_mul_pauli_self`: `pauli x * pauli y * pauli x` is the Pauli map of the
+  half-turn of `y` around the axis `x`, scaled by `x ⬝ᵥ x`.
 * `TauCeti.det_pauli`: `det (pauli x) = -(x ⬝ᵥ x)`.
 * `TauCeti.isDiag_of_commute_pauli_single_two`: a matrix commuting with `σ₃` is diagonal.
 
@@ -182,6 +189,32 @@ theorem pauli_mul_sub_mul_pauli (x y : Fin 3 → ℝ) :
     pauli x * pauli y - pauli y * pauli x = (2 * I) • pauli (x ⨯₃ y) := by
   rw [pauli_mul_pauli, pauli_mul_pauli, dotProduct_comm y x, ← cross_anticomm, map_neg]
   module
+
+/-- The anticommutator of two values of the Pauli map is `2 (x ⬝ᵥ y)` times the identity. -/
+theorem pauli_mul_add_mul_pauli (x y : Fin 3 → ℝ) :
+    pauli x * pauli y + pauli y * pauli x =
+      (2 * ((x ⬝ᵥ y : ℝ) : ℂ)) • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
+  rw [pauli_mul_pauli, pauli_mul_pauli, dotProduct_comm y x, ← cross_anticomm, map_neg]
+  module
+
+/-- An intertwiner of two pairs of values of the Pauli map also intertwines the values at their
+cross products. No invertibility or unitarity is required. -/
+theorem mul_pauli_cross_eq_of_intertwine {A : Matrix (Fin 2) (Fin 2) ℂ}
+    {x y u v : Fin 3 → ℝ} (hx : A * pauli x = pauli u * A)
+    (hy : A * pauli y = pauli v * A) :
+    A * pauli (x ⨯₃ y) = pauli (u ⨯₃ v) * A := by
+  replace hx : SemiconjBy A (pauli x) (pauli u) := hx
+  replace hy : SemiconjBy A (pauli y) (pauli v) := hy
+  apply (SemiconjBy.smul_right_iff₀ (mul_ne_zero two_ne_zero I_ne_zero)).mp
+  rw [← pauli_mul_sub_mul_pauli, ← pauli_mul_sub_mul_pauli]
+  exact SemiconjBy.sub_right (hx.mul_right hy) (hy.mul_right hx)
+
+/-- Sandwiching by a value of the Pauli map gives the half-turn around its axis, scaled by the
+squared length of the axis vector. -/
+theorem pauli_mul_pauli_mul_pauli_self (x y : Fin 3 → ℝ) :
+    pauli x * pauli y * pauli x = pauli ((2 * (x ⬝ᵥ y)) • x - (x ⬝ᵥ x) • y) := by
+  rw [eq_sub_iff_add_eq.mpr (pauli_mul_add_mul_pauli x y), sub_mul, mul_assoc, pauli_mul_self]
+  simp [← Complex.coe_smul]
 
 /-- The determinant of `pauli x` is `-(x ⬝ᵥ x)`. -/
 theorem det_pauli (x : Fin 3 → ℝ) : (pauli x).det = -((x ⬝ᵥ x : ℝ) : ℂ) := by

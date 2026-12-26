@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.GradedAlgebra.TensorProduct
 public import TauCeti.Algebra.Homology.DG.Algebra.Defs
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 /-!
 # Base change of differential graded algebras
@@ -44,12 +45,8 @@ variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (S : Type*) [CommRing
 base-changed pieces `S ⊗[R] Aᵖ`. -/
 theorem map_mem_baseChange_of_map_mem (hd : ∀ {p : ℤ} {a : A}, a ∈ 𝒜 p → d a ∈ 𝒜 (p + 1))
     {p : ℤ} {x : S ⊗[R] A} (hx : x ∈ (𝒜 p).baseChange S) :
-    d.baseChange S x ∈ (𝒜 (p + 1)).baseChange S := by
-  obtain ⟨x, rfl⟩ := Submodule.toBaseChange_surjective' _ _ hx
-  clear hx
-  induction x with
-  | tmul s a => simpa using Submodule.tmul_mem_baseChange_of_mem s (hd a.property)
-  | add x y hx hy => simpa using add_mem hx hy
+    d.baseChange S x ∈ (𝒜 (p + 1)).baseChange S :=
+  Submodule.baseChange_apply_mem_baseChange (fun _ ha ↦ hd ha) hx
 
 /-- The base change `1 ⊗ d` of a linear map `d` satisfying the graded Leibniz rule on a
 homogeneous left factor satisfies it for the base-changed pieces `S ⊗[R] Aᵖ`. -/

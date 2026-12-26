@@ -35,6 +35,9 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
 * `Convex.apply_ne_bot_of_lowerSemicontinuousAt` — a function with convex real epigraph that is
   finite and lower semicontinuous at one point is nowhere `⊥`;
 * `TauCeti.convex_setOf_ne_top` — the effective domain is convex;
+* `TauCeti.setOf_iInf_add_comp_add_ne_top` — the effective domain of the value function
+  `y ↦ ⨅ x, f x + g (A x + y)` is `dom g - A '' dom f` when neither `f` nor `g` takes the
+  value `⊥`;
 * `TauCeti.convexOn_toReal` and `TauCeti.convexOn_univ_toReal` — the real representative is
   convex on the effective domain, hence on all of `E` when `f` is finite;
 * `TauCeti.convex_epigraph_coe_mul_iff` — scaling by a positive real preserves convexity of the
@@ -156,6 +159,24 @@ closed under convex combinations. -/
 theorem convex_setOf_ne_top (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) :
     Convex ℝ {x | f x ≠ ⊤} := fun _ hx _ hy _ _ ha hb hab =>
   ne_top_of_le_ne_top (EReal.coe_ne_top _) (le_coe_of_convex_epigraph hf hx hy ha hb hab)
+
+open scoped Pointwise in
+omit [AddCommMonoid E] [SMul ℝ E] in
+/-- **The effective domain of a value function.** If neither `f : E → EReal` nor `g : F → EReal`
+takes the value `⊥`, then for every map `A : E → F` the effective domain of the value function
+`y ↦ ⨅ x, f x + g (A x + y)` is `{z | g z ≠ ⊤} - A '' {x | f x ≠ ⊤}`. -/
+theorem setOf_iInf_add_comp_add_ne_top {F : Type*} [AddCommGroup F] {g : F → EReal} (A : E → F)
+    (hbf : ∀ x, f x ≠ ⊥) (hbg : ∀ z, g z ≠ ⊥) :
+    {y | ⨅ x, f x + g (A x + y) ≠ ⊤} = {z | g z ≠ ⊤} - A '' {x | f x ≠ ⊤} := by
+  ext y
+  simp only [ne_eq, iInf_eq_top, not_forall, mem_ofPred_eq, Set.mem_sub, mem_image]
+  constructor
+  · rintro ⟨x, hx⟩
+    obtain ⟨hfx, hgx⟩ := (EReal.add_ne_top_iff_ne_top₂ (hbf x) (hbg _)).1 hx
+    exact ⟨A x + y, hgx, A x, ⟨x, hfx, rfl⟩, add_sub_cancel_left _ _⟩
+  · rintro ⟨z, hz, _, ⟨x, hx, rfl⟩, rfl⟩
+    refine ⟨x, (EReal.add_ne_top_iff_ne_top₂ (hbf x) (hbg _)).2 ⟨hx, ?_⟩⟩
+    rwa [add_sub_cancel]
 
 /-- **The real representative of a convex function.** If `f : E → EReal` has convex real epigraph
 and never takes the value `⊥`, then `x ↦ (f x).toReal` is convex on the effective domain
