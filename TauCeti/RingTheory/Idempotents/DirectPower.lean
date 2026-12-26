@@ -63,7 +63,7 @@ theorem isIdempotentElem_of_sum_mul_eq : IsIdempotentElem e := by
   rw [IsIdempotentElem, ← hgt, Finset.sum_mul_sum]
   simp [hab]
 
-variable (ht : ∀ a, t a * e = t a) (hf : IsIdempotentElem f)
+variable (ht : ∀ a, t a * e = t a)
 
 include htg hgt ht in
 /-- Each `tₐ` lies in `fA`. -/
@@ -77,42 +77,35 @@ theorem mul_eq_self_of_sum_mul_eq (a : ι) : e * g a = g a := by
   rw [← hgt, Finset.sum_mul]
   simp only [mul_assoc, htg, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true, hg]
 
-include hg htg hgt ht hf in
+include hg htg hgt ht in
 /-- **Splitting `Ae` as `(Af)^ι`.** Given `gₐ ∈ Af` and `tₐ ∈ Ae` with `tₐ g_b = δ_(ab) f` and
 `∑ₐ gₐ tₐ = e`, the map `x ↦ (x gₐ)ₐ` is an isomorphism of left modules `Ae ≃ (Af)^ι`, with
 inverse `(hₐ)ₐ ↦ ∑ₐ hₐ tₐ`. -/
 def piSpanSingletonLinearEquiv :
-    (Ideal.span {e} : Ideal A) ≃ₗ[A] (ι → (Ideal.span {f} : Ideal A)) where
-  toFun x a := ⟨x * g a, (mem_span_singleton_iff_mul_eq_self hf).2 (by rw [mul_assoc, hg])⟩
-  map_add' x x' := funext fun a => Subtype.ext (by simp [add_mul])
-  map_smul' c x := funext fun a => Subtype.ext (by simp [mul_assoc])
-  invFun h := ⟨∑ a, h a * t a, Submodule.sum_mem _ fun a _ =>
-    Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton'.2 ⟨t a, ht a⟩)⟩
-  left_inv x := by
-    have hx := (mem_span_singleton_iff_mul_eq_self
-      (isIdempotentElem_of_sum_mul_eq hg htg hgt)).1 x.property
-    ext
-    simp [mul_assoc, ← Finset.mul_sum, hgt, hx]
-  right_inv h := by
-    funext a
-    ext
-    simp only [Finset.sum_mul, mul_assoc, htg, mul_ite, mul_zero, Finset.sum_ite_eq',
-      Finset.mem_univ, ite_true]
-    exact (mem_span_singleton_iff_mul_eq_self hf).1 (h a).property
+    (Ideal.span {e} : Ideal A) ≃ₗ[A] (ι → (Ideal.span {f} : Ideal A)) :=
+  (LinearEquiv.funUnique Unit A _).symm.trans <|
+    piSpanSingletonLinearEquivOfMatrix (e := fun _ : Unit => e) (f := fun _ => f)
+      (u := fun _ a => g a) (v := fun a _ => t a) (fun _ => hg) (fun a _ => ht a)
+      (fun _ _ => by simpa using hgt) (fun a b => by simpa using htg a b)
 
 @[simp]
 theorem coe_piSpanSingletonLinearEquiv_apply (x : (Ideal.span {e} : Ideal A)) (a : ι) :
-    (piSpanSingletonLinearEquiv hg htg hgt ht hf x a : A) = (x : A) * g a :=
-  (rfl)
+    (piSpanSingletonLinearEquiv hg htg hgt ht x a : A) = (x : A) * g a := by
+  rw [piSpanSingletonLinearEquiv, LinearEquiv.trans_apply]
+  exact (coe_piSpanSingletonLinearEquivOfMatrix_apply _ _ _ _ _ a).trans (by simp)
 
 @[simp]
 theorem coe_piSpanSingletonLinearEquiv_symm_apply (h : ι → (Ideal.span {f} : Ideal A)) :
-    ((piSpanSingletonLinearEquiv hg htg hgt ht hf).symm h : A) = ∑ a, (h a : A) * t a :=
-  (rfl)
+    ((piSpanSingletonLinearEquiv hg htg hgt ht).symm h : A) = ∑ a, (h a : A) * t a := by
+  rw [piSpanSingletonLinearEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    LinearEquiv.symm_symm, LinearEquiv.funUnique_apply]
+  exact coe_piSpanSingletonLinearEquivOfMatrix_symm_apply _ _ _ _ h _
 
 section Module
 
 open scoped Pointwise
+
+variable (hf : IsIdempotentElem f)
 
 variable {S M : Type*} [Semiring S] [AddCommMonoid M] [Module A M] [Module S M]
   [SMulCommClass A S M]

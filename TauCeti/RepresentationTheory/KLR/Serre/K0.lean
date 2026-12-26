@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Serre.Grading
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Induction
 
-import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.BigOperators.AlternatingSum
 
 /-!
 # The Serre relation on graded projective classes
@@ -99,8 +99,10 @@ theorem sum_neg_one_pow_laurentK0_serreIdempotent (ha : A.cartan i j = 1 - m) :
       LaurentK0.of.{max u v} (gradedFiniteProjectiveModulesExactStructure (gradedPiece P (m + 1)))
         (gradedIdempotentProjective (isIdempotentElem_serreIdempotent (P := P) (m := m) i j l)
           (serreIdempotent_mem_gradedPiece i j l)) = 0 := by
-  rw [Finset.sum_neg_one_pow_mul_smul_eq_sub (m + 1) (fun l => T (serreShift A m i l)) fun l =>
-    LaurentK0.of.{max u v} (gradedFiniteProjectiveModulesExactStructure (gradedPiece P (m + 1)))
+  simp only [mul_smul]
+  rw [sum_range_neg_one_pow_smul_eq_sub (m + 1) fun l =>
+    (T (serreShift A m i l) : LaurentPolynomial ℤ) • LaurentK0.of.{max u v}
+      (gradedFiniteProjectiveModulesExactStructure (gradedPiece P (m + 1)))
       (gradedIdempotentProjective (isIdempotentElem_serreIdempotent (P := P) (m := m) i j l)
         (serreIdempotent_mem_gradedPiece i j l)), sum_even_eq_sum_odd P ha, sub_self]
 

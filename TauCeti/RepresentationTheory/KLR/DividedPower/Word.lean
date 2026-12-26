@@ -137,6 +137,9 @@ theorem blockMap_dividedPowerWordIdempotent_cons (a N : ℕ) (c : I) (m : ℕ) (
         blockMap P (a + m) (dividedPowerWordLength w) N
           (by rw [dividedPowerWordLength_cons] at h; omega) (dividedPowerWordIdempotent P w) := by
   rw [dividedPowerWordIdempotent_cons, concat_tmul]
+  -- The strand count of `(c, m) :: w` reduces to `m + dividedPowerWordLength w`, and the initial
+  -- position `a + 0` of the first block to `a`. The first reduction happens inside the type of the
+  -- algebra and of `h`, where `rw` cannot change it, so `map_mul` is applied as a term.
   exact (map_mul (blockMap P a (m + dividedPowerWordLength w) N h) _ _).trans
     (congrArg₂ (· * ·) (blockMap_blockMap _ _ _ _) (blockMap_blockMap _ _ _ _))
 
@@ -298,8 +301,7 @@ theorem exists_linearEquiv_pi_span_dividedPowerWordIdempotent (w : List (I × �
           Ideal (QuiverHeckeAlgebra P (dividedPowerWordLength w))))) := by
   obtain ⟨ι, _, _, hcard, g, t, hg, ht, htg, hgt⟩ :=
     exists_mul_eq_ite_and_sum_mul_eq_e_dividedPowerWordSequence P w
-  exact ⟨ι, inferInstance, hcard, ⟨piSpanSingletonLinearEquiv hg htg hgt ht
-    (isIdempotentElem_dividedPowerWordIdempotent P w)⟩⟩
+  exact ⟨ι, inferInstance, hcard, ⟨piSpanSingletonLinearEquiv hg htg hgt ht⟩⟩
 
 /-! ### Induction products -/
 

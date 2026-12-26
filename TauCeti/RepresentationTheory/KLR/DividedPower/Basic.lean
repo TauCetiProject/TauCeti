@@ -262,7 +262,7 @@ theorem exists_linearEquiv_pi_span_map_dividedPowerIdempotent :
         (Φ ⟨(x : B) * b, hx⟩ a : B) = (Φ x a : B) * b := by
   obtain ⟨g, t, hg, ht, htg, hgt⟩ := exists_map_mul_eq_ite_and_sum_mul_eq_e P n c φ
   refine ⟨piSpanSingletonLinearEquiv (g := fun a => φ (g a)) (t := fun a => φ (t a))
-    hg htg hgt ht ((isIdempotentElem_dividedPowerIdempotent P n c).map φ), fun b hb x hx a => ?_⟩
+    hg htg hgt ht, fun b hb x hx a => ?_⟩
   simp only [coe_piSpanSingletonLinearEquiv_apply, mul_assoc, (hb (g a)).eq]
 
 /-- **`e(cⁿ)M ≅ (e(c^(n))M)^(n!)` along a ring homomorphism.** For every ring homomorphism

@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.KLR.Concatenation.Basic
 public import TauCeti.RepresentationTheory.KLR.DividedPower.Word
 public import TauCeti.RepresentationTheory.KLR.Serre.Crossings
 public import TauCeti.RingTheory.Idempotents.SplitComplex
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # The Serre decomposition
@@ -593,10 +594,6 @@ private theorem serreHomotopy_mul_serreDifferential_eq {l : ℕ} (h : l < m) :
 
 section Homotopy
 
-private theorem smul_neg_one_pow_mul (c : k) (n : ℕ) (x : QuiverHeckeAlgebra P (m + 1)) :
-    c • ((-1) ^ n * x) = ((-1) ^ n * c) • x := by
-  rcases Nat.even_or_odd n with h | h <;> simp [h.neg_one_pow]
-
 /-- Sandwiching the ordered evaluation of a polynomial between two elements, as a linear map. -/
 private def evalBetween {N : ℕ} (x z : QuiverHeckeAlgebra P (m + 1))
     (v : Fin N → QuiverHeckeAlgebra P (m + 1)) :
@@ -651,10 +648,11 @@ theorem serreDifferential_zero_mul_serreHomotopy_zero (hij : i ≠ j)
   have hc : Commute (dotAt P m 0) (ascendingProd (crossingAt P m) m 1) :=
     commute_ascendingProd fun s hs h₁ => commute_dotAt_crossingAt 0 s hs (by omega) (by omega)
   rw [serreDifferential_mul_serreHomotopy_eq i j hm,
-    (isSerreCrossings P i j).descendingProd_ascendingProd_zero hm, hQ,
+    (isSerreCrossings P i j).mul_descendingProd_mul_ascendingProd_zero hm, hQ,
     serreIdempotent_mul_orderedProdEval_mul_e, mul_orderedProdEval_Q_mul_of_commute hij ha hc
       (fun a hab => serreIdempotent_mul_dotAt_ascendingProd i j hm hab),
-    smul_mul_assoc, mul_assoc, (isIdempotentElem_serreIdempotent i j 0).eq, smul_neg_one_pow_mul]
+    smul_mul_assoc, mul_assoc, (isIdempotentElem_serreIdempotent i j 0).eq,
+    neg_one_pow_mul_eq_neg_one_pow_smul k, smul_smul, mul_comm]
 
 /-- At the right end of the Serre complex, `η_(m-1) d_(m-1) = t_ij E_m`. -/
 theorem serreHomotopy_mul_serreDifferential_last {n : ℕ} (hij : i ≠ j)
@@ -677,7 +675,7 @@ theorem serreHomotopy_mul_serreDifferential_last {n : ℕ} (hij : i ≠ j)
     commute_descendingProd fun s hs =>
       commute_dotAt_crossingAt _ s (by omega) (by omega) (by omega)
   rw [serreHomotopy_mul_serreDifferential_eq i j hn,
-    (isSerreCrossings P i j).ascendingProd_descendingProd_last rfl, hQ,
+    (isSerreCrossings P i j).mul_ascendingProd_mul_descendingProd_last rfl, hQ,
     serreIdempotent_mul_orderedProdEval_mul_e, mul_orderedProdEval_Q_mul_of_commute hij ha hc,
     smul_mul_assoc, (isIdempotentElem_serreIdempotent i j _).eq]
   intro a hab
@@ -739,12 +737,13 @@ theorem serreDifferential_mul_serreHomotopy_sub {l : ℕ} (hij : i ≠ j)
         ← mul_assoc _ _ (dotAt P m (l + 1) ^ q), mul_assoc _ (dotAt P m (l + 1) ^ q),
         (hc.pow_left q).eq, ← mul_assoc, ← mul_assoc (serreIdempotent P m i j (l + 1)), hd, ite_mul,
         zero_mul]
-  have hX := (isSerreCrossings P i j).descendingProd_ascendingProd_sub hl
+  have hX := (isSerreCrossings P i j).mul_descendingProd_mul_ascendingProd_sub hl
   rw [braid_mul_e_serreSequence hl, serreIdempotent_mul_orderedProdEval_mul_e, ← evalBetween_apply,
     hΦ, pow_zero, mul_one] at hX
   rw [serreDifferential_mul_serreHomotopy_eq i j hl,
     serreHomotopy_mul_serreDifferential_eq i j (by omega), ← sub_mul, hX,
-    smul_mul_assoc, mul_assoc, (isIdempotentElem_serreIdempotent i j _).eq, smul_neg_one_pow_mul]
+    smul_mul_assoc, mul_assoc, (isIdempotentElem_serreIdempotent i j _).eq,
+    neg_one_pow_mul_eq_neg_one_pow_smul k, smul_smul, mul_comm]
 
 variable (P m) in
 /-- The normalized contracting homotopy `(-1)^(l+m+1) t_ij⁻¹ η_l` of the Serre complex. -/

@@ -27,6 +27,7 @@ alternating face map differentials. It also provides finite Euler sums for expli
 Finally, it relates the alternating sums `xₙ - xₙ₋₁ + ⋯ ± x₀`, which appear in the strong Morse
 inequalities, to the Euler sums `x₀ - x₁ + ⋯ ± xₙ` and to each other, and computes an alternating
 sum of a finitely supported sequence shifted up by `r` as `(-1)ʳ` times its alternating `finsum`.
+An alternating sum is also the difference of the sums over the even and the odd positions.
 The four signs `(-1)^((x + a) (y + b))` with `a, b ∈ {0, 1}` sum to `2`.
 -/
 
@@ -191,6 +192,22 @@ theorem sum_neg_one_pow_add_mul_add {R : Type*} [Ring R] (x y : ℕ) :
   rcases Nat.even_or_odd x with hx | hx <;> rcases Nat.even_or_odd y with hy | hy <;>
     simp [pow_mul, hx.neg_one_pow, hy.neg_one_pow, hx.add_one.neg_one_pow,
       hy.add_one.neg_one_pow, one_add_one_eq_two]
+
+/-! ### Even and odd positions -/
+
+/-- An alternating sum over `0, …, n - 1` is the difference of the sums over the even and the odd
+positions. -/
+theorem sum_range_neg_one_pow_smul_eq_sub {R : Type*} [Ring R] [Module R G] (n : ℕ) (x : ℕ → G) :
+    ∑ l ∈ Finset.range n, (-1 : R) ^ l • x l =
+      ∑ a : {a : Fin n // Even (a : ℕ)}, x a - ∑ b : {b : Fin n // Odd (b : ℕ)}, x b := by
+  rw [← Fin.sum_univ_eq_sum_range (fun l => (-1 : R) ^ l • x l),
+    ← Finset.sum_filter_add_sum_filter_not _ fun l : Fin n => Even (l : ℕ),
+    Finset.sum_subtype (p := fun l : Fin n => Even (l : ℕ)) _ (by simp),
+    Finset.sum_subtype (p := fun l : Fin n => Odd (l : ℕ)) _ (by simp),
+    sub_eq_add_neg, ← Finset.sum_neg_distrib]
+  exact congrArg₂ (· + ·)
+    (Finset.sum_congr rfl fun a _ => by rw [a.property.neg_one_pow, one_smul])
+    (Finset.sum_congr rfl fun b _ => by rw [b.property.neg_one_pow, neg_one_smul])
 
 /-! ### Alternating sums ending in degree `n` -/
 

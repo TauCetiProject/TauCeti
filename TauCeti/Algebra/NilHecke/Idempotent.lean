@@ -154,7 +154,8 @@ vanishing on that right ideal takes the same value at `eₙ` and at `1`. -/
 theorem map_dividedPowerIdempotent_eq_map_one {M : Type*} [AddCommGroup M]
     (Z : NilHeckeAlgebra R n →+ M) (hZ : ∀ r a, Z (d r * a) = 0) :
     Z (dividedPowerIdempotent R n) = Z 1 := by
-  have hinv : (Fin.revPerm : Equiv.Perm (Fin n))⁻¹ = Fin.revPerm := Fin.revPerm_symm
+  have hinv : (Fin.revPerm : Equiv.Perm (Fin n))⁻¹ = Fin.revPerm := by
+    rw [Equiv.Perm.inv_def, Fin.revPerm_symm]
   simpa [dividedPowerIdempotent_def, hinv, demazurePerm_revPerm_staircase] using
     map_polynomialMap_mul_dPerm_mul Z hZ Fin.revPerm (∏ i : Fin n, X i ^ (n - (i.val + 1))) 1
 

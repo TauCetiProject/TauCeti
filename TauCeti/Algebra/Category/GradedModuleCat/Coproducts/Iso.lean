@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Coproducts.Basic
+import TauCeti.Algebra.DirectSum.Module
 
 /-!
 # Isomorphisms between finite direct sums of graded modules
@@ -38,7 +39,9 @@ def directSumIsoMk : directSumObj M ≅ directSumObj N := by
   let e := (((DirectSum.linearEquivFunOnFintype A J fun j ↦ M j).trans Φ).trans
     (DirectSum.linearEquivFunOnFintype A J' fun j ↦ N j).symm)
   refine isoMk e fun p x ↦ ?_
-  have he (j' : J') : (e x) j' = Φ (fun j ↦ x j) j' := rfl
+  have he (j' : J') : (e x) j' = Φ (fun j ↦ x j) j' := by
+    simp only [e, LinearEquiv.trans_apply]
+    exact DirectSum.linearEquivFunOnFintype_symm_apply (M := fun j ↦ N j) A J' _ j'
   rw [InternalGrading.directSum_piece, InternalGrading.directSum_piece,
     InternalGrading.mem_directSumPiece_iff, InternalGrading.mem_directSumPiece_iff]
   simpa only [he] using hΦ p (fun j ↦ x j)

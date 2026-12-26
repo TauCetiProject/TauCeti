@@ -30,7 +30,7 @@ relations are symmetric under reading the strands from right to left
 * `TauCeti.KLR.IsSerreCrossings.mul_descendingProd_mul_descendingProd` and
   `TauCeti.KLR.IsSerreCrossings.mul_ascendingProd_mul_ascendingProd`: two consecutive such products
   compose to zero.
-* `TauCeti.KLR.IsSerreCrossings.descendingProd_ascendingProd_sub`: the two composites of a
+* `TauCeti.KLR.IsSerreCrossings.mul_descendingProd_mul_ascendingProd_sub`: the two composites of a
   descending and an ascending product at an interior position differ by the failure of the
   braid relation.
 * `TauCeti.KLR.mul_pow_mul_descendingProd`, `TauCeti.KLR.mul_pow_mul_ascendingProd` and
@@ -46,26 +46,51 @@ public section
 
 namespace TauCeti.KLR
 
-variable {R : Type*} [Ring R]
+section Monoid
+
+variable {M : Type*} [Monoid M]
 
 /-- The descending product `p (t - 1) * ⋯ * p 1 * p 0`. -/
-def descendingProd (p : ℕ → R) (t : ℕ) : R := ((List.range t).reverse.map p).prod
+def descendingProd (p : ℕ → M) (t : ℕ) : M := ((List.range t).reverse.map p).prod
 
-theorem descendingProd_def (p : ℕ → R) (t : ℕ) :
+theorem descendingProd_def (p : ℕ → M) (t : ℕ) :
     descendingProd p t = ((List.range t).reverse.map p).prod := (rfl)
 
 @[simp]
-theorem descendingProd_zero (p : ℕ → R) : descendingProd p 0 = 1 := by
+theorem descendingProd_zero (p : ℕ → M) : descendingProd p 0 = 1 := by
   simp [descendingProd]
 
-theorem descendingProd_succ (p : ℕ → R) (t : ℕ) :
+theorem descendingProd_succ (p : ℕ → M) (t : ℕ) :
     descendingProd p (t + 1) = p t * descendingProd p t := by
   simp [descendingProd, List.range_succ]
 
-theorem commute_descendingProd {p : ℕ → R} {t : ℕ} {c : R} (h : ∀ s < t, Commute c (p s)) :
+theorem commute_descendingProd {p : ℕ → M} {t : ℕ} {c : M} (h : ∀ s < t, Commute c (p s)) :
     Commute c (descendingProd p t) := by
   rw [descendingProd]
   exact Commute.list_prod_right _ _ (by simpa using h)
+
+/-- The ascending product `p k * p (k + 1) * ⋯ * p (m - 1)`. -/
+def ascendingProd (p : ℕ → M) (m k : ℕ) : M := descendingProd (fun s => p (m - 1 - s)) (m - k)
+
+theorem ascendingProd_def (p : ℕ → M) (m k : ℕ) :
+    ascendingProd p m k = descendingProd (fun s => p (m - 1 - s)) (m - k) := (rfl)
+
+@[simp]
+theorem ascendingProd_self (p : ℕ → M) (m : ℕ) : ascendingProd p m m = 1 := by
+  simp [ascendingProd]
+
+theorem ascendingProd_of_lt (p : ℕ → M) {m k : ℕ} (hk : k < m) :
+    ascendingProd p m k = p k * ascendingProd p m (k + 1) := by
+  rw [ascendingProd, ascendingProd, show m - k = m - (k + 1) + 1 by omega, descendingProd_succ,
+    show m - 1 - (m - (k + 1)) = k by omega]
+
+theorem commute_ascendingProd {p : ℕ → M} {m k : ℕ} {c : M}
+    (h : ∀ s < m, k ≤ s → Commute c (p s)) : Commute c (ascendingProd p m k) :=
+  commute_descendingProd fun s hs => h _ (by omega) (by omega)
+
+end Monoid
+
+variable {R : Type*} [Ring R]
 
 /-- **Dots through a descending product of crossings.** Suppose `q (s + 1) * p s` and
 `p s * q s` differ by `σ * κ s` as in the nilHecke relation, and `D` is killed by the `p s` and
@@ -270,32 +295,6 @@ theorem mul_descendingProd_mul_descendingProd {k : ℕ} (hk : k + 2 ≤ m) :
         simp only [mul_assoc, h.left]
     _ = 0 := by rw [hz, mul_zero, zero_mul]
 
-end IsSerreCrossings
-
-/-- The ascending product `p k * p (k + 1) * ⋯ * p (m - 1)`. -/
-def ascendingProd (p : ℕ → R) (m k : ℕ) : R := descendingProd (fun s => p (m - 1 - s)) (m - k)
-
-theorem ascendingProd_def (p : ℕ → R) (m k : ℕ) :
-    ascendingProd p m k = descendingProd (fun s => p (m - 1 - s)) (m - k) := (rfl)
-
-@[simp]
-theorem ascendingProd_self (p : ℕ → R) (m : ℕ) : ascendingProd p m m = 1 := by
-  simp [ascendingProd]
-
-theorem ascendingProd_of_lt (p : ℕ → R) {m k : ℕ} (hk : k < m) :
-    ascendingProd p m k = p k * ascendingProd p m (k + 1) := by
-  rw [ascendingProd, ascendingProd, show m - k = m - (k + 1) + 1 by omega, descendingProd_succ,
-    show m - 1 - (m - (k + 1)) = k by omega]
-
-theorem commute_ascendingProd {p : ℕ → R} {m k : ℕ} {c : R}
-    (h : ∀ s < m, k ≤ s → Commute c (p s)) : Commute c (ascendingProd p m k) :=
-  commute_descendingProd fun s hs => h _ (by omega) (by omega)
-
-namespace IsSerreCrossings
-
-variable {m : ℕ} {p ε E : ℕ → R} (h : IsSerreCrossings m p ε E)
-include h
-
 /-- The element `E (k + 1) * (p k ⋯ p (m - 1))` absorbs `E k` on the right. -/
 theorem mul_ascendingProd_mul {k : ℕ} (hk : k < m) :
     E (k + 1) * ascendingProd p m k * E k = E (k + 1) * ascendingProd p m k := by
@@ -322,7 +321,7 @@ private theorem commute_descendingProd_ascendingProd {t r : ℕ} (hr : t < r) :
 
 /-- At an interior position the two composites of a descending and an ascending product differ by
 the failure of the braid relation at the distinguished strand. -/
-theorem descendingProd_ascendingProd_sub {k : ℕ} (hk : k + 1 < m) :
+theorem mul_descendingProd_mul_ascendingProd_sub {k : ℕ} (hk : k + 1 < m) :
     E (k + 1) * descendingProd p (k + 2) * ascendingProd p m (k + 1) -
       E (k + 1) * ascendingProd p m k * descendingProd p (k + 1) =
     E (k + 1) * ((p (k + 1) * p k * p (k + 1) - p k * p (k + 1) * p k) * ε (k + 1)) *
@@ -349,7 +348,7 @@ theorem descendingProd_ascendingProd_sub {k : ℕ} (hk : k + 1 < m) :
   simp only [mul_assoc, hd.left_comm, hu.left_comm, hdu.eq]
 
 /-- At the left end only one composite of a descending and an ascending product occurs. -/
-theorem descendingProd_ascendingProd_zero (hm : 0 < m) :
+theorem mul_descendingProd_mul_ascendingProd_zero (hm : 0 < m) :
     E 0 * descendingProd p 1 * ascendingProd p m 0 =
       E 0 * (p 0 * p 0 * ε 0) * ascendingProd p m 1 := by
   rw [ascendingProd_of_lt p hm, mul_assoc (p 0), ← h.shift' hm, ← mul_assoc (p 0), ← h.shift hm]
@@ -357,7 +356,7 @@ theorem descendingProd_ascendingProd_zero (hm : 0 < m) :
     mul_one]
 
 /-- At the right end only one composite of a descending and an ascending product occurs. -/
-theorem ascendingProd_descendingProd_last {n : ℕ} (hm : m = n + 1) :
+theorem mul_ascendingProd_mul_descendingProd_last {n : ℕ} (hm : m = n + 1) :
     E (n + 1) * ascendingProd p m n * descendingProd p (n + 1) =
       E (n + 1) * (p n * p n * ε (n + 1)) * descendingProd p n := by
   subst hm
