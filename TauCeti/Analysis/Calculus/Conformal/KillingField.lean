@@ -152,18 +152,10 @@ theorem conformalKillingOperator_eq_zero_iff :
   · have := inner_conformalKillingOperator_apply X x u v
     rw [h, zero_apply, inner_zero_left] at this
     linear_combination -this
-  · have hL : conformalKillingOperator X x = (2 * c - 2 / (finrank ℝ E : ℝ) *
-        LinearMap.trace ℝ E (fderiv ℝ X x).toLinearMap) • ContinuousLinearMap.id ℝ E := by
-      refine ContinuousLinearMap.ext fun u ↦ ext_inner_right ℝ fun v ↦ ?_
-      rw [inner_conformalKillingOperator_apply, hc, smul_apply, id_apply, real_inner_smul_left]
-      ring
-    have ht := trace_conformalKillingOperator X x
-    rw [hL, toLinearMap_smul, map_smul, coe_id, LinearMap.trace_id, smul_eq_mul,
-      mul_eq_zero] at ht
-    rcases ht with ht | ht
-    · rw [hL, ht, zero_smul]
-    · have : Subsingleton E := finrank_zero_iff.mp (by exact_mod_cast ht)
-      exact Subsingleton.elim _ _
+  · have h : fderiv ℝ X x + adjoint (fderiv ℝ X x) = (2 * c) • ContinuousLinearMap.id ℝ E :=
+      ContinuousLinearMap.ext fun u ↦ ext_inner_right ℝ fun v ↦ by
+        simpa [inner_add_left, adjoint_inner_left, real_inner_smul_left] using hc u v
+    rw [conformalKillingOperator_eq_traceFreePart, h, map_smul, traceFreePart_id, smul_zero]
 
 /-- The conformal Killing operator at `x` depends only on the germ of the field at `x`. -/
 theorem conformalKillingOperator_congr (h : X =ᶠ[𝓝 x] Y) :
@@ -587,8 +579,7 @@ theorem finrank_conformalKillingFields (hn : 3 ≤ finrank ℝ E) :
   generalize finrank ℝ E = n
   -- `n + (n.choose 2 + (1 + n)) = (n + 1) (n + 2) / 2`
   refine (Nat.div_eq_of_eq_mul_left two_pos ?_).symm
-  have h2 : n.choose 2 * 2 = n * (n - 1) := by
-    rw [Nat.choose_two_right, Nat.div_mul_cancel (Nat.even_mul_pred_self n).two_dvd]
+  have h2 := Nat.two_mul_choose_two n
   rcases n with _ | n
   · simp
   · rw [Nat.add_sub_cancel] at h2
