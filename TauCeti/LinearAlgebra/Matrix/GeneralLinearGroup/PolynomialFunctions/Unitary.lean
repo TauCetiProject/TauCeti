@@ -8,10 +8,9 @@ module
 public import Mathlib.Algebra.MvPolynomial.Funext
 public import Mathlib.Algebra.MvPolynomial.Monad
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-public import Mathlib.Topology.Separation.Connected
-public import Mathlib.Analysis.Normed.Module.Connected
 public import TauCeti.Analysis.Matrix.SingularValues
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Basic
+import TauCeti.Analysis.Normed.Module.Sphere
 
 /-!
 # The unitary group is Zariski dense in the complex matrices
@@ -93,11 +92,8 @@ theorem eq_of_eval_eq_on_pi_unitaryGroup {Φ : Type*} {p q : MvPolynomial (Φ ×
     rw [Matrix.mul_apply]
     simp only [F, map_sum, map_mul, eval_C, eval_X, Matrix.mul_diagonal]
     exact Finset.sum_congr rfl fun k _ => by ring
-  -- The unit circle is infinite, being connected with more than one point.
   have hS : (Metric.sphere (0 : ℂ) 1).Infinite :=
-    IsPreconnected.infinite_of_nontrivial
-      (isConnected_sphere (E := ℂ) (by rw [Complex.rank_real_complex]; norm_num) 0
-        zero_le_one).isPreconnected ⟨1, by simp, -1, by simp, by norm_num⟩
+    Metric.infinite_sphere (by rw [Complex.rank_real_complex]; norm_num) 0 one_pos
   have hpq : aeval F p = aeval F q := by
     refine MvPolynomial.funext_set (fun _ => Metric.sphere (0 : ℂ) 1) (fun _ => hS)
       fun z hz => ?_

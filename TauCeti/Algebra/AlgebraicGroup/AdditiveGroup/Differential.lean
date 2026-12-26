@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Comodule
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Translation
 
 /-!
 # Differentials of additive one-parameter subgroups
@@ -18,6 +21,11 @@ space is finite projective, scalar extension gives the differential with the sam
 These statements
 allow a root-space trivialization to be compared with its root-subgroup parametrization without
 repeating matrix calculations after scalar extension.
+
+More generally, let `φ` be a homomorphism from a vector group to an affine group `G`. The
+differential of `φ` takes values in tangent vectors that act nilpotently on every finitely generated
+representation of `G`, over any commutative ring
+(`TauCeti.AdditiveGroup.isNilpotent_comoduleDifferential_derivationComp`).
 
 The tangent normalization is `TauCeti.AdditiveGroup.gaTangentLinearEquiv`. The application to
 root subgroups follows `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Adjoint`. The
@@ -130,6 +138,21 @@ theorem range_derivationCompLieHom_eq_span (B : Type v) [CommRing B] [Algebra R 
     exact ⟨(gaTangentLinearEquiv (R := R) (B := B)).symm c,
       by rw [gaTangentLinearEquiv_symm_eq_smul_symm_one, map_smul,
         derivationCompLieHom_apply]⟩
+
+/-- The image of a tangent vector under the differential of a homomorphism from a vector group acts
+nilpotently on every representation on a finitely generated module. -/
+theorem isNilpotent_comoduleDifferential_derivationComp {M : Type*} [AddCommMonoid M] [Module R M]
+    (φ : H →ₐc[R] SymmetricAlgebra R M) (d : Derivation R (SymmetricAlgebra R M)
+      (Bialgebra.CounitAlgebra R (SymmetricAlgebra R M) R))
+    (V : Type*) [AddCommGroup V] [Module R V] [Comodule R H V] [Module.Finite R V] :
+    IsNilpotent (Comodule.differential (R := R) (H := H) (M := V)
+      (derivationComp (B := R) φ d)) := by
+  let _ : Comodule R (SymmetricAlgebra R M) V := Comodule.Corestrict φ.toCoalgHom
+  rw [← LinearMap.ext (Comodule.differential_corestrict V φ d)]
+  open Comodule in
+  exact isNilpotent_differential_of_finite_of_forall_exists_iterate_leftInvariantDerivation_eq_zero
+    fun p ↦ leftInvariantDerivation_eq_pderiv d ▸
+      SymmetricAlgebra.exists_iterate_pderiv_eq_zero _ p
 
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]

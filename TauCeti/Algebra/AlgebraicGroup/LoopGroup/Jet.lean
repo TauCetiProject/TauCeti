@@ -212,7 +212,7 @@ private theorem jetPointsMulEquiv_comp_jetTruncationAlgHom
       ((AdjoinRoot.algHomOfDvd T (Polynomial.X ^ (N + 1) : T[X]) (Polynomial.X ^ N)
         (pow_dvd_pow Polynomial.X N.le_succ)).restrictScalars k).comp
         (AdjoinRoot.mapAlgHom f (Polynomial.X ^ (N + 1)) (Polynomial.X ^ (N + 1)) (by simp)) :=
-    AdjoinRoot.algHom_ext' (AlgHom.ext fun x ↦ by simp [AdjoinRoot.algHomOfDvd]) (by simp)
+    AlgHom.ext fun x ↦ (PowerSeries.algHomOfDvd_jetMap f.toRingHom N.le_succ x).symm
   rw [hf, jetPointsMulEquiv_naturality, jetTruncationAlgHom, toConv_ofConv,
     MulEquiv.apply_symm_apply, ← MonoidHom.comp_apply, ← AlgHom.mapValue_comp, hsq,
     AlgHom.mapValue_comp, MonoidHom.comp_apply, ← jetPointsMulEquiv_naturality, ← hf,
@@ -348,7 +348,7 @@ theorem jetProjection_naturality {S : Type*} [CommRing S] [Algebra k S] (φ : R 
     ← MonoidHom.comp_apply, ← AlgHom.mapValue_comp]
   congr 2
   refine AlgHom.ext fun f ↦ ?_
-  simpa [PowerSeries.mapAlgHom_apply] using (PowerSeries.map_jet (N := N) φ.toRingHom f).symm
+  simp [PowerSeries.mapAlgHom_apply]
 
 variable (k H R)
 
