@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.Split
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 
 /-!
@@ -122,6 +123,17 @@ theorem mem_detKernelPointsSubgroup_iff_det_eq_one (g : GL (Fin n) A) :
     g ∈ detKernelPointsSubgroup R n q A ↔
       g ∈ pointsSubgroup R n q A ∧ Matrix.GeneralLinearGroup.det g = 1 := by
   rw [detKernelPointsSubgroup, Subgroup.mem_inf, MonoidHom.mem_ker]
+
+variable {R A} in
+/-- A matrix lies in `ker(det) ⊆ O(q_l)` over an `R`-algebra `A` when it preserves `q_l` over `A`
+and has determinant one. -/
+theorem mem_detKernelPointsSubgroup_splitForm_iff {l : ℕ} (g : GL (Fin l) A) :
+    g ∈ detKernelPointsSubgroup R l (QuadraticForm.splitForm R l) A ↔
+      (∀ x, QuadraticForm.splitForm A l ((g : Matrix (Fin l) (Fin l) A) *ᵥ x) =
+          QuadraticForm.splitForm A l x) ∧
+        (g : Matrix (Fin l) (Fin l) A).det = 1 := by
+  rw [mem_detKernelPointsSubgroup_iff, mem_pointsSubgroup_iff,
+    QuadraticForm.baseChangeForm_splitForm]
 
 /-- **In rank one, `ker(det) ⊆ O(q)` is trivial**: a `1 × 1` matrix of determinant one is the
 identity. -/
