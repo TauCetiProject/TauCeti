@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.InnerProductSpace.BasisSpan
 import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 
 /-!
@@ -22,6 +22,8 @@ linear map into a space of dimension at most `l`
 (`TauCeti.exists_orthonormalBasis_fin_apply_castLE_eq`). In the same way an orthonormal `k`-frame
 in the span of an orthonormal `n`-frame `v` consists of the first `k` vectors of an orthonormal
 `n`-frame with the span of `v` (`Orthonormal.exists_orthonormal_span_eq_apply_castLE_eq`).
+Every subspace is the span of the vectors of some orthonormal basis whose indices lie in a given set
+of the right size (`Submodule.exists_orthonormalBasis_spanIndices_eq`).
 -/
 
 public section
@@ -124,3 +126,32 @@ theorem exists_orthonormal_span_eq_apply_castLE_eq {n : ℕ} {v : Fin n → E} (
       Submodule.map_top, W.range_subtype]
 
 end Orthonormal
+
+namespace Submodule
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- **An orthonormal basis adapted to a subspace.** For a finite set `s` of indices with as many
+elements as the dimension of `L`, some orthonormal basis `b` indexed by `ι` has `L` as the span of
+the vectors `b i` with `i ∈ s`. By `OrthonormalBasis.mem_spanIndices_iff`, these are the vectors
+whose coordinates outside `s` vanish. -/
+theorem exists_orthonormalBasis_spanIndices_eq {ι : Type*} [Fintype ι]
+    [FiniteDimensional 𝕜 E] (hι : Module.finrank 𝕜 E = Fintype.card ι) (L : Submodule 𝕜 E)
+    {s : Finset ι} (hs : s.card = Module.finrank 𝕜 L) :
+    ∃ b : OrthonormalBasis ι 𝕜 E, b.spanIndices ↑s = L := by
+  classical
+  let u := stdOrthonormalBasis 𝕜 L
+  let e : s ≃ Fin (Module.finrank 𝕜 L) := s.equivFinOfCardEq hs
+  let v : ι → E := fun i ↦ if h : i ∈ s then u (e ⟨i, h⟩) else 0
+  have hv : Orthonormal 𝕜 ((s : Set ι).domRestrict v) := by
+    convert (u.orthonormal.comp_linearIsometry L.subtypeₗᵢ).comp e e.injective using 1
+    ext ⟨i, hi⟩
+    simp [v, Finset.mem_coe.1 hi]
+  obtain ⟨b, hb⟩ := hv.exists_orthonormalBasis_extension_of_card_eq hι
+  refine ⟨b, Submodule.eq_of_le_of_finrank_eq ?_ ((b.finrank_spanIndices s).trans hs)⟩
+  rw [b.spanIndices_eq_span, Submodule.span_le]
+  rintro _ ⟨i, hi, rfl⟩
+  rw [hb i hi]
+  simp [v, Finset.mem_coe.1 hi]
+
+end Submodule

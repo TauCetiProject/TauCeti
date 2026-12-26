@@ -19,7 +19,8 @@ Truncating two reals to `[-r, r]` does not increase the positive part of their s
 by truncation to `[-n, n]` as `n → ∞` (`Real.eventually_max_neg_min_eq`).
 
 The closed-interval cutoff `Real.truncate c` is `x` on `[-c, c]` and `0` outside. Its branch
-simp lemmas, absolute-value bounds, measurability and continuity away from `|x| = c` support
+simp lemmas, absolute-value bounds, behaviour under reflection and dilation
+(`Real.truncate_neg`, `Real.truncate_mul`), measurability and continuity away from `|x| = c` support
 truncated moments, the three-series theorem and (at level one) Lévy–Khintchine triplets. On
 `[0, ∞)` it is the indicator of `(0, c]` (`Real.truncate_eq_indicator_Ioc_of_nonneg`), the form
 used for measures without negative jumps. At level one it differs by at most `min 1 (x ^ 2)` both
@@ -94,6 +95,25 @@ theorem truncate_eq_indicator_Ioc_of_nonneg (c : ℝ) {x : ℝ} (hx : 0 ≤ x) :
 @[simp] theorem truncate_zero : truncate 0 = 0 := by
   ext x
   simp [truncate_apply]
+
+/-- Truncation is an odd function of the observation. -/
+@[simp] theorem truncate_neg (c x : ℝ) : truncate c (-x) = -truncate c x := by
+  simp only [truncate_apply, abs_neg]
+  split_ifs <;> simp
+
+/-- Truncating a multiple `a x` at level `c` is the multiple by `a` of truncating `x` at level
+`c / |a|`. For `a = 0` both sides are `0`. -/
+theorem truncate_mul (c a x : ℝ) : truncate c (a * x) = a * truncate (c / |a|) x := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  · simp only [truncate_apply, abs_mul, le_div_iff₀' (abs_pos.2 ha), mul_ite, mul_zero]
+
+/-- The difference of the truncations at two levels, as the product of `x` with a difference of
+indicators. -/
+theorem truncate_sub_truncate (c d x : ℝ) : truncate c x - truncate d x =
+    x * ((Icc (-c) c).indicator 1 x - (Icc (-d) d).indicator 1 x) := by
+  simp only [truncate_def, indicator_apply, id_eq, Pi.one_apply]
+  split_ifs <;> ring
 
 /-- Truncation at a nonnegative level bounds the absolute value by that level. -/
 @[simp]

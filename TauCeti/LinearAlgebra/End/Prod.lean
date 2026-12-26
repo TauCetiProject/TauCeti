@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.Semisimple
+public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 public import TauCeti.RingTheory.Nilpotent.Log
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Prod
@@ -29,9 +30,13 @@ bijective, it also identifies the two summands of the Fitting decomposition of a
 ## Main declarations
 
 * `Module.End.prodMap_pow`: a power of `f.prodMap g` is the product of the powers.
+* `Module.End.aeval_prodMap`: a polynomial in `f.prodMap g` is the product of the same polynomial in
+  `f` and in `g`.
 * `IsNilpotent.prodMap`: a product of nilpotent endomorphisms is nilpotent.
 * `Module.End.isNilpotent_prodMap_iff`: a product of endomorphisms is nilpotent exactly when both
   factors are.
+* `Module.End.wordKer_prodMap`: the vectors killed by all composites of length `d` of the family
+  `(f i).prodMap (g i)` are the product of those for `f` and those for `g`.
 * `Module.End.prodMap_sub_one`: `f.prodMap g - 1` is `(f - 1).prodMap (g - 1)`.
 * `IsNilpotent.exp_prodMap`, `IsNilpotent.log_prodMap`: the exponential of a product of nilpotent
   endomorphisms, and the finite logarithm of a product of unipotent ones, are computed
@@ -92,6 +97,20 @@ theorem _root_.Module.End.isNilpotent_prodMap_iff {f : Module.End K V} {g : Modu
   refine ⟨fun ⟨n, hn⟩ ↦ ?_, fun ⟨hf, hg⟩ ↦ hf.prodMap hg⟩
   rw [Module.End.prodMap_pow, ← LinearMap.prodMap_zero, LinearMap.prodMap_inj] at hn
   exact ⟨⟨n, hn.1⟩, ⟨n, hn.2⟩⟩
+
+/-- The word kernel of the product family `i ↦ (f i).prodMap (g i)` is the product of the word
+kernels of `f` and `g`. -/
+@[simp]
+theorem _root_.Module.End.wordKer_prodMap {ι : Type*} (f : ι → Module.End K V)
+    (g : ι → Module.End K W) (d : ℕ) :
+    Module.End.wordKer (fun i ↦ (f i).prodMap (g i)) d =
+      (Module.End.wordKer f d).prod (Module.End.wordKer g d) := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    ext ⟨x, y⟩
+    simp only [Module.End.mem_wordKer_succ, ih, Submodule.mem_prod, LinearMap.prodMap_apply,
+      forall_and]
 
 end Semiring
 
@@ -187,8 +206,7 @@ theorem _root_.LinearEquiv.apply_mem_iInf_range_pow_conj_prodMap_iff {M : Type*}
 
 /-- Evaluating a polynomial at a componentwise product of endomorphisms is the componentwise
 product of the evaluations. -/
-private theorem _root_.Module.End.aeval_prodMap (f : Module.End K V) (g : Module.End K W)
-    (p : K[X]) :
+theorem _root_.Module.End.aeval_prodMap (f : Module.End K V) (g : Module.End K W) (p : K[X]) :
     aeval (f.prodMap g) p = (aeval f p).prodMap (aeval g p) := by
   have h : aeval (f.prodMap g) =
       (LinearMap.prodMapAlgHom K V W).comp ((aeval f).prod (aeval g)) := by

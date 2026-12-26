@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import Mathlib.Topology.MetricSpace.Isometry
 import Mathlib.Topology.EMetricSpace.Weak
+import Mathlib.Topology.MetricSpace.Pseudo.Real
 
 /-!
 # Topology and continuous homomorphisms in `ℝ≥0`
@@ -15,6 +16,8 @@ import Mathlib.Topology.EMetricSpace.Weak
 The real half-line `[0, ∞)` is isometric to `ℝ≥0`
 (`NNReal.isometryEquivFromIciZero`).
 Multiplication by `t` on `ℝ≥0` multiplies distances by `t` (`NNReal.edist_mul_left`).
+Two points of the interval between `p` and `q` are at most `dist p q` apart
+(`NNReal.dist_le_of_mem_uIcc`).
 
 For `0 < c`, the maps `t ↦ (c + t)⁻¹` and `t ↦ t * (c + t)⁻¹` are continuous on `ℝ≥0`
 (`NNReal.continuous_inv_add`, `NNReal.continuous_mul_inv_add`).
@@ -59,6 +62,14 @@ def isometryEquivFromIciZero : Set.Ici (0 : ℝ) ≃ᵢ ℝ≥0 where
 @[simp] theorem coe_isometryEquivFromIciZero_symm (t : ℝ≥0) :
     (isometryEquivFromIciZero.symm t : ℝ) = (t : ℝ) :=
   (rfl)
+
+/-- Two points of the interval between `p` and `q` are at most `dist p q` apart. -/
+theorem dist_le_of_mem_uIcc {x y p q : ℝ≥0} (hx : x ∈ Set.uIcc p q) (hy : y ∈ Set.uIcc p q) :
+    dist x y ≤ dist p q := by
+  rw [Set.mem_uIcc] at hx hy
+  rw [NNReal.dist_eq, NNReal.dist_eq, ← Real.dist_eq, ← Real.dist_eq]
+  exact Real.dist_le_of_mem_uIcc (Set.mem_uIcc.2 (by exact_mod_cast hx))
+    (Set.mem_uIcc.2 (by exact_mod_cast hy))
 
 /-- Multiplication by `t` on `ℝ≥0` multiplies distances by `t`. -/
 protected theorem edist_mul_left (t a b : ℝ≥0) :

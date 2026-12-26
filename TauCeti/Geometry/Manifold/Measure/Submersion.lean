@@ -48,6 +48,10 @@ constant map `ℝ → ℝ` has the non-null preimage `ℝ` of a point.
 * `IsLocalDiffeomorph.tendsto_ae`, `IsLocalDiffeomorph.map_ae`: a `C¹` local diffeomorphism with
   boundaryless finite-dimensional source pulls back the almost-everywhere filter, and a surjective
   one carries it to that of the target.
+* `TauCeti.isNullSet_preimage_snd_iff`: for `M` nonempty, a subset of `N` is null exactly when its
+  preimage under the projection `M × N → N` is null.
+* `TauCeti.IsNullSet.preimage_of_isLocalDiffeomorph_smul`: a null set invariant under a group
+  action is null in a family of slices of the action.
 
 ## References
 
@@ -119,6 +123,36 @@ theorem _root_.Manifold.IsSubmersion.tendsto_ae (hf : Manifold.IsSubmersion I J 
     (hn : 1 ≤ n) : Tendsto f (TauCeti.Manifold.ae I M) (TauCeti.Manifold.ae J N) := fun _ ht ↦
   TauCeti.Manifold.mem_ae_iff.2 <| hf.isNullSet_preimage hn (TauCeti.Manifold.mem_ae_iff.1 ht)
 
+omit [IsManifold J 1 N] in
+/-- **Null sets and projections.** If `M` is nonempty, a set `s ⊆ N` is null exactly when its
+preimage `M × s` under the second projection is null in `M × N`. -/
+theorem isNullSet_preimage_snd_iff [Nonempty M] [FiniteDimensional ℝ E'] :
+    IsNullSet (I.prod J) ((Prod.snd : M × N → N) ⁻¹' s) ↔ IsNullSet J s := by
+  let μ : Measure E := (Module.finBasis ℝ E).addHaar
+  let ν : Measure E' := (Module.finBasis ℝ E').addHaar
+  rw [isNullSet_iff_of_isAddHaarMeasure (μ.prod ν), isNullSet_iff_of_isAddHaarMeasure ν]
+  -- In a product chart, the image of `M × s` is the product of the chart target of `M` with the
+  -- chart image of `s`.
+  have himage (x : M) (y : N) : extChartAt (I.prod J) (x, y) ''
+      (Prod.snd ⁻¹' s ∩ (extChartAt (I.prod J) (x, y)).source) =
+      (extChartAt I x '' (extChartAt I x).source) ×ˢ
+        (extChartAt J y '' (s ∩ (extChartAt J y).source)) := by
+    rw [extChartAt_prod, PartialEquiv.prod_source, PartialEquiv.prod_coe, prod_image_image_eq]
+    congr 1
+    ext p
+    simp only [mem_inter_iff, mem_preimage, mem_prod]
+    tauto
+  -- The chart target of `M` is not null, since the chart source has nonempty interior.
+  have hne (x : M) : μ (extChartAt I x '' (extChartAt I x).source) ≠ 0 := fun h ↦ by
+    have hx : IsNullSet I (chartAt H x).source :=
+      isNullSet_of_measure_extend_image_eq_zero subset_rfl (IsManifold.chart_mem_maximalAtlas x) μ
+        (by rwa [← extChartAt_source I x])
+    have := hx.interior_eq_empty
+    rw [(chartAt H x).open_source.interior_eq] at this
+    exact this.subset (mem_chart_source H x)
+  simp only [Prod.forall, himage, Measure.prod_prod, mul_eq_zero, hne, false_or]
+  exact ⟨fun h y ↦ h (Classical.arbitrary M) y, fun h _ y ↦ h y⟩
+
 /-- Let `f` be `C¹` on an open set `U` of a manifold with boundaryless finite-dimensional model,
 and let `s` be null. If the differential of `f` is surjective at each point of `U` mapped into
 `s`, then these points form a null set. -/
@@ -183,5 +217,36 @@ theorem _root_.IsLocalDiffeomorph.map_ae [I.Boundaryless] (hf : IsLocalDiffeomor
   rintro _ ⟨hzt, z, hz, rfl⟩
   exact ⟨extChartAt I x z, mem_image_of_mem _ ⟨hzt, hz⟩,
     congrArg f ((extChartAt I x).left_inv hz)⟩
+
+section Slice
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [IsManifold I 1 G] [Group G]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [MeasurableSpace E']
+  [BorelSpace E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' 1 M] [MulAction G M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F]
+  {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K} [J.Boundaryless]
+  {X : Type*} [TopologicalSpace X] [ChartedSpace K X] [IsManifold J 1 X]
+
+/-- **Invariant null sets are null in slices.** Let `σ : X → M` be a family of slices of an action
+of `G` on `M`: its slice map `(g, x) ↦ g • σ x` is a local diffeomorphism `G × X → M`. If `s ⊆ M`
+is null and invariant under `G`, then `σ ⁻¹' s` is null in `X`, although the image of `σ` may
+itself be null in `M`. -/
+theorem IsNullSet.preimage_of_isLocalDiffeomorph_smul {s : Set M} (hs : IsNullSet I' s)
+    (hsG : ∀ (g : G) (y : M), g • y ∈ s ↔ y ∈ s) {σ : X → M} {n : ℕ∞ω} (hn : 1 ≤ n)
+    (hσ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2) :
+    IsNullSet J (σ ⁻¹' s) := by
+  let : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  -- The preimage of `s` under the slice map is `G × σ ⁻¹' s`.
+  refine (isNullSet_preimage_snd_iff (I := I) (M := G)).1 ?_
+  convert hσ.isNullSet_preimage hn hs using 1
+  ext p
+  exact (hsG p.1 (σ p.2)).symm
+
+end Slice
 
 end TauCeti

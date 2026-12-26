@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
+import TauCeti.AlgebraicTopology.Quasicategory.Limit.Leg
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.IteratedSlice
 
 /-!
@@ -22,7 +23,10 @@ initial exactly when `f` is an equivalence. Under the identification of iterated
 (`SSet.coslice.iteratedIso`), this says that an edge `f : x ⟶ y` is an equivalence exactly when the
 restriction of cocones `C_{f/} ⟶ C_{x/}` is a trivial fibration
 (`SSet.Edge.isEquivalence_iff_rlp_coslice_map`, in
-`TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian`).
+`TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian`). In particular the identity vertex
+of `C_{x/}` is initial (`SSet.coslice.isInitialVertex_idVertex`). If the edges of a cone over a
+diagram in a quasicategory at the two ends of an edge of the diagram are equivalences, then the
+diagram sends that edge to an equivalence (`SSet.slice.isEquivalence_map_of_isEquivalence_edge`).
 
 ## References
 
@@ -104,6 +108,13 @@ lemma exists_isColimit_const [Quasicategory C] (x : C _⦋0⦌) :
   exact ⟨c, (isColimit_iff_isEquivalence_edge c _).2
     ((Edge.isEquivalence_iff_of_edge_eq hc).2 (Edge.isEquivalence_id x))⟩
 
+/-- The identity vertex is initial in the coslice of a quasicategory. -/
+lemma isInitialVertex_idVertex [Quasicategory C] (x : C _⦋0⦌) :
+    (coslice (const x : Δ[0] ⟶ C)).IsInitialVertex (idVertex x) := by
+  rw [← isColimit_iff, isColimit_iff_isEquivalence_edge _ (stdSimplex.obj₀Equiv.symm 0)]
+  refine (Edge.isEquivalence_iff_of_edge_eq ?_).1 (Edge.isEquivalence_id x)
+  rw [edge_edge, objEquiv_idVertex_coe, comp_const, comp_const, Edge.id_edge,
+    σ_zero_eq_yonedaEquiv_const]
 
 end coslice
 
@@ -176,6 +187,15 @@ lemma exists_isLimit_const [Quasicategory C] (x : C _⦋0⦌) :
   exact ⟨c, (isLimit_iff_isEquivalence_edge c _).2
     ((Edge.isEquivalence_iff_of_edge_eq hc).2 (Edge.isEquivalence_id x))⟩
 
+/-- If the edges of a cone over a diagram in a quasicategory at the two ends of an edge `e` of the
+diagram are equivalences, then the diagram sends `e` to an equivalence. -/
+lemma isEquivalence_map_of_isEquivalence_edge [Quasicategory C] {p : K ⟶ C}
+    (c : (slice p) _⦋0⦌) {x y : K _⦋0⦌} (e : K.Edge x y) (hx : (edge c x).IsEquivalence)
+    (hy : (edge c y).IsEquivalence) : (e.map p).IsEquivalence := by
+  have h (k : K _⦋0⦌) : (edge c k).edge = (leg c k).edge := by
+    rw [edge_edge, leg_edge, yonedaEquiv_symm_zero]
+  exact (legMapCompStruct c e).isEquivalence₁₂ ((Edge.isEquivalence_iff_of_edge_eq (h x)).1 hx)
+    ((Edge.isEquivalence_iff_of_edge_eq (h y)).1 hy)
 
 end slice
 

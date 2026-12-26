@@ -28,6 +28,10 @@ degree and nonnegative from it on give at most one sign variation
 `Polynomial.signVariations_le_one_of_coeff_pos_imp_nonneg` is adapted from B. Braams, `lean-POLY`,
 <https://github.com/bjbraams/lean-POLY>, file `POLY/RealRoots/Normal.lean`.
 
+A nonzero polynomial has fewer sign variations than nonzero coefficients
+(`Polynomial.signVariations_lt_card_support`). By Descartes' rule of signs the same bound holds
+for positive roots counted with multiplicity (`Polynomial.roots_countP_pos_lt_card_support`).
+
 The first and last nonzero entries of `Polynomial.coeffList` have the signs of the leading
 and trailing coefficients (`Polynomial.firstSign_coeffList`, `Polynomial.lastSign_coeffList`).
 Thus the number of sign variations is even exactly when those coefficient signs agree
@@ -167,6 +171,18 @@ theorem even_signVariations_iff_sign_trailingCoeff_eq_sign_leadingCoeff (f : R[X
   rw [signVariations, List.even_signVariations_iff_firstSign_eq_lastSign, firstSign_coeffList,
     lastSign_coeffList, eq_comm]
 
+/-- A nonzero polynomial has fewer sign variations than monomials. -/
+theorem signVariations_lt_card_support {p : R[X]}
+    (hp : p ≠ 0) : p.signVariations < p.support.card := by
+  induction h : p.support.card generalizing p with
+  | zero => exact absurd (card_support_eq_zero.1 h) hp
+  | succ n ih =>
+    rcases eq_or_ne p.eraseLead 0 with h0 | h0
+    · rw [← p.eraseLead_add_monomial_natDegree_leadingCoeff, h0, zero_add]
+      simp
+    · have hcard := card_support_eraseLead' h
+      exact p.signVariations_le_eraseLead_succ.trans_lt (Nat.succ_lt_succ (ih h0 hcard))
+
 end Semiring
 
 section Ring
@@ -198,5 +214,17 @@ theorem signVariations_le_one_of_coeff_nonpos_of_coeff_nonneg {p : R[X]} {m : �
   split_ifs <;> simp
 
 end Ring
+
+section CommRing
+
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+
+/-- A nonzero polynomial over a linearly ordered domain has fewer positive roots, counted with
+multiplicity, than monomials. -/
+theorem roots_countP_pos_lt_card_support {p : R[X]} (hp : p ≠ 0) :
+    p.roots.countP (0 < ·) < p.support.card :=
+  p.roots_countP_pos_le_signVariations.trans_lt (signVariations_lt_card_support hp)
+
+end CommRing
 
 end Polynomial
