@@ -303,10 +303,9 @@ theorem prodQuotientAlgEquiv_single_mk (g : (⊤ : Submonoid (G × G'))) (a : R)
 class of `g'` in the image of `F` is the value of `F` at `(g, g')`. -/
 @[simp]
 theorem coeff_prodQuotientAlgEquiv_apply_mk (F : 𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R)
-    (g : (⊤ : Submonoid (G × G'))) :
-    (prodQuotientAlgEquiv R F).coeff (g.val.2 : G' ⧸ H')
-        (HeckeCoset.mk H H ⟨g.val.1, Submonoid.mem_top _⟩) =
-      F (HeckeCoset.mk (H.prod H') (H.prod H') g) := by
+    (g : (⊤ : Submonoid G)) (g' : G') :
+    (prodQuotientAlgEquiv R F).coeff (g' : G' ⧸ H') (HeckeCoset.mk H H g) =
+      F (HeckeCoset.mk (H.prod H') (H.prod H') ⟨(g, g'), Submonoid.mem_top _⟩) := by
   obtain ⟨t, rfl⟩ := (tensorTopAlgEquiv (H := H) (H' := H') R).surjective F
   induction t using TensorProduct.inductionOn with
   | add _ _ ih₁ ih₂ =>
@@ -356,10 +355,9 @@ theorem prodLaurentAlgEquiv_single_mk (hv : Function.Surjective v) (hH' : v.ker 
 image of `F` is the value of `F` at `(g, g')`. -/
 @[simp]
 theorem coeff_prodLaurentAlgEquiv_apply_mk (hv : Function.Surjective v) (hH' : v.ker = H')
-    (F : 𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R) (g : (⊤ : Submonoid (G × G'))) :
-    (prodLaurentAlgEquiv R hv hH' F).coeff (v g.val.2).toAdd
-        (HeckeCoset.mk H H ⟨g.val.1, Submonoid.mem_top _⟩) =
-      F (HeckeCoset.mk (H.prod H') (H.prod H') g) := by
+    (F : 𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R) (g : (⊤ : Submonoid G)) (g' : G') :
+    (prodLaurentAlgEquiv R hv hH' F).coeff (v g').toAdd (HeckeCoset.mk H H g) =
+      F (HeckeCoset.mk (H.prod H') (H.prod H') ⟨(g, g'), Submonoid.mem_top _⟩) := by
   have : H'.Normal := hH' ▸ inferInstance
   rw [prodLaurentAlgEquiv, AlgEquiv.trans_apply,
     TauCeti.coeff_monoidAlgebraAlgEquivLaurentPolynomial, ofAdd_toAdd,

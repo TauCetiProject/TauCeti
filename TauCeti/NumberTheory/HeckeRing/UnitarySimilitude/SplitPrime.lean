@@ -44,8 +44,9 @@ coefficients in a commutative semiring `R`.
   `G⁰`, and sends `U_q` to `U_q⁻¹`.
 
 Restriction of functions to `G⁰(ℚ_q)` sends `U_q` and `U_q⁻¹` to `0`
-(`similitudeUnit_apply_mk_one`, `similitudeUnit_inv_apply_mk_one`), and their product `1` to `1`. So
-it is not multiplicative on the whole Hecke ring of `G` when `R` is nontrivial.
+(`similitudeUnit_apply_mk_one`, `similitudeUnit_inv_apply_mk_one`), like every `U_q ^ n` with
+`n ≠ 0` (`similitudeUnit_zpow_apply_mk_one`), and the product of `U_q` and `U_q⁻¹`, which is `1`, to
+`1`. So it is not multiplicative on the whole Hecke ring of `G` when `R` is nontrivial.
 
 For `W` empty or `m = 0` the group `G⁰(ℚ_q)` is trivial, its Hecke ring is `R`
 (`HeckeCosetModule.algEquivOfSubsingleton`), and the Hecke ring of `G` is the Laurent polynomial
@@ -69,8 +70,11 @@ algebra over `R`.
 * `HeckeRing.UnitarySimilitude.mem_unitSimilitudeSubalgebra_iff`: the subalgebra is
   characterized by support.
 * `HeckeRing.UnitarySimilitude.laurentAlgEquiv_coe_unitSimilitudeSubalgebra`,
-  `HeckeRing.UnitarySimilitude.laurentAlgEquiv_similitudeUnit`: the Laurent presentation on the
-  subalgebra and on `U_q`.
+  `HeckeRing.UnitarySimilitude.laurentAlgEquiv_similitudeUnit_zpow`: the Laurent presentation on the
+  subalgebra and on the powers of `U_q`.
+* `HeckeRing.UnitarySimilitude.laurentAlgEquiv_symm_C`,
+  `HeckeRing.UnitarySimilitude.laurentAlgEquiv_symm_T`: its inverse on constants and on powers of
+  the variable.
 * `HeckeRing.UnitarySimilitude.coeff_laurentAlgEquiv_apply_mk`: the coefficients of the Laurent
   presentation are the values of functions on `G(ℚ_q)`.
 * `HeckeRing.UnitarySimilitude.heckeLinearEquiv_inv_similitudeUnit`: inversion sends `U_q` to
@@ -243,6 +247,15 @@ theorem val_inv_similitudeUnit :
   exact congrArg (HeckeCosetModule.single R · 1)
     (HeckeCoset.mk_congr_val (by rw [Prod.inv_mk, inv_one]))
 
+/-- The underlying element of `U_q ^ n`, for an integer `n`, is the double coset of `(1, q ^ n)`. -/
+theorem val_similitudeUnit_zpow (n : ℤ) :
+    (↑(similitudeUnit W m q R ^ n) : SimilitudeHeckeRing W m q R) =
+      HeckeCosetModule.single R (HeckeCoset.mk (similitudeInt W m q) (similitudeInt W m q)
+        ⟨(1, padicPrimeUnit q ^ n), Submonoid.mem_top _⟩) 1 := by
+  rw [similitudeUnit, HeckeCosetModule.val_unitOfMemNormalizer_zpow R _ _ _ n (Submonoid.mem_top _)]
+  exact congrArg (HeckeCosetModule.single R · 1)
+    (HeckeCoset.mk_congr_val (by rw [Prod.pow_mk, _root_.one_zpow]))
+
 /-- **The involution induced by inversion sends `U_q` to `U_q⁻¹`.** -/
 @[simp]
 theorem heckeLinearEquiv_inv_similitudeUnit :
@@ -254,6 +267,13 @@ theorem heckeLinearEquiv_inv_similitudeUnit :
     HeckeCosetModule.val_inv_unitOfMemNormalizer]
   exact congrArg (HeckeCosetModule.single R · 1)
     (HeckeCoset.mk_congr_val (HeckeAntiInvolution.inv_bar _ _))
+
+omit [Finite W] in
+/-- The valuation of `q ^ n` in `ℚ_q` is `n`. -/
+private theorem valuation_padicPrimeUnit_zpow (n : ℤ) :
+    ((padicPrimeUnit q ^ n : ℚ_[q]ˣ) : ℚ_[q]).valuation = n := by
+  rw [← Padic.toAdd_normalizedValuation_eq_valuation, map_zpow, normalizedValuation_padicPrimeUnit,
+    toAdd_zpow, toAdd_ofAdd, smul_eq_mul, mul_one]
 
 /-- **The Laurent presentation**: the spherical Hecke ring of the similitude group at a split prime
 is the Laurent polynomial algebra over that of the unitary group. The variable is `U_q`
@@ -279,25 +299,72 @@ theorem laurentAlgEquiv_single_mk (g : (⊤ : Submonoid (Similitude W m q))) (a 
 
 /-- **The coefficients of the Laurent presentation**: for `v` the `q`-adic valuation, the
 coefficient of `T ^ v(x)` in the image of `F`, evaluated at `g`, is the value of `F` at `(g, x)`. -/
-@[simp]
-theorem coeff_laurentAlgEquiv_apply_mk (F : SimilitudeHeckeRing W m q R)
-    (g : (⊤ : Submonoid (Similitude W m q))) :
-    (laurentAlgEquiv W m q R F).coeff (g.val.2 : ℚ_[q]).valuation
-        (HeckeCoset.mk (unitaryInt W m q) (unitaryInt W m q) ⟨g.val.1, Submonoid.mem_top _⟩) =
-      F (HeckeCoset.mk (similitudeInt W m q) (similitudeInt W m q) g) := by
+theorem coeff_laurentAlgEquiv_valuation_apply_mk (F : SimilitudeHeckeRing W m q R)
+    (g : (⊤ : Submonoid (Unitary W m q))) (x : ℚ_[q]ˣ) :
+    (laurentAlgEquiv W m q R F).coeff (x : ℚ_[q]).valuation
+        (HeckeCoset.mk (unitaryInt W m q) (unitaryInt W m q) g) =
+      F (HeckeCoset.mk (similitudeInt W m q) (similitudeInt W m q)
+        ⟨(g, x), Submonoid.mem_top _⟩) := by
   rw [← Padic.toAdd_normalizedValuation_eq_valuation]
-  exact HeckeCosetModule.coeff_prodLaurentAlgEquiv_apply_mk R _ _ F g
+  exact HeckeCosetModule.coeff_prodLaurentAlgEquiv_apply_mk R _ _ F g x
+
+/-- **The coefficients of the Laurent presentation**: the coefficient of `T ^ n` in the image of
+`F`, evaluated at `g`, is the value of `F` at `(g, q ^ n)`. -/
+@[simp]
+theorem coeff_laurentAlgEquiv_apply_mk (F : SimilitudeHeckeRing W m q R) (n : ℤ)
+    (g : (⊤ : Submonoid (Unitary W m q))) :
+    (laurentAlgEquiv W m q R F).coeff n
+        (HeckeCoset.mk (unitaryInt W m q) (unitaryInt W m q) g) =
+      F (HeckeCoset.mk (similitudeInt W m q) (similitudeInt W m q)
+        ⟨(g, padicPrimeUnit q ^ n), Submonoid.mem_top _⟩) := by
+  rw [← coeff_laurentAlgEquiv_valuation_apply_mk, valuation_padicPrimeUnit_zpow]
+
+/-- **`laurentAlgEquiv` sends `U_q ^ n` to `T ^ n`**, for every integer `n`. -/
+@[simp]
+theorem laurentAlgEquiv_similitudeUnit_zpow (n : ℤ) :
+    laurentAlgEquiv W m q R (↑(similitudeUnit W m q R ^ n) : SimilitudeHeckeRing W m q R) =
+      LaurentPolynomial.T n := by
+  have h : HeckeCosetModule.single R (HeckeCoset.mk (unitaryInt W m q) (unitaryInt W m q)
+      ⟨1, Submonoid.mem_top _⟩) 1 = 1 := by
+    rw [HeckeCosetModule.one_def, HeckeCoset.one_def]
+  rw [val_similitudeUnit_zpow, laurentAlgEquiv_single_mk, valuation_padicPrimeUnit_zpow, h,
+    map_one, one_mul]
 
 /-- **`laurentAlgEquiv` sends `U_q` to the variable `T`.** -/
 @[simp]
 theorem laurentAlgEquiv_similitudeUnit :
     laurentAlgEquiv W m q R (similitudeUnit W m q R : SimilitudeHeckeRing W m q R) =
       LaurentPolynomial.T 1 := by
-  have h : HeckeCosetModule.single R (HeckeCoset.mk (unitaryInt W m q) (unitaryInt W m q)
-      ⟨1, Submonoid.mem_top _⟩) 1 = 1 := by
-    rw [HeckeCosetModule.one_def, HeckeCoset.one_def]
-  rw [val_similitudeUnit, laurentAlgEquiv_single_mk, coe_padicPrimeUnit, Padic.valuation_p, h,
-    map_one, one_mul]
+  simpa only [zpow_one] using laurentAlgEquiv_similitudeUnit_zpow W m q R 1
+
+/-- **`laurentAlgEquiv` sends `U_q⁻¹` to `T⁻¹`.** -/
+@[simp]
+theorem laurentAlgEquiv_similitudeUnit_inv :
+    laurentAlgEquiv W m q R (↑(similitudeUnit W m q R)⁻¹ : SimilitudeHeckeRing W m q R) =
+      LaurentPolynomial.T (-1) := by
+  simpa only [_root_.zpow_neg_one] using laurentAlgEquiv_similitudeUnit_zpow W m q R (-1)
+
+/-- The inverse of `laurentAlgEquiv` sends `T ^ n` to `U_q ^ n`, for every integer `n`. -/
+@[simp]
+theorem laurentAlgEquiv_symm_T (n : ℤ) :
+    (laurentAlgEquiv W m q R).symm (LaurentPolynomial.T n) =
+      (↑(similitudeUnit W m q R ^ n) : SimilitudeHeckeRing W m q R) :=
+  (laurentAlgEquiv W m q R).symm_apply_eq.mpr (laurentAlgEquiv_similitudeUnit_zpow W m q R n).symm
+
+/-- `laurentAlgEquiv` sends the image of the Hecke ring of `G⁰` to the constants. -/
+@[simp]
+theorem laurentAlgEquiv_inlAlgHom (f : UnitaryHeckeRing W m q R) :
+    laurentAlgEquiv W m q R (HeckeCosetModule.inlAlgHom (unitFiltration ℚ_[q] 0) R f) =
+      LaurentPolynomial.C f :=
+  HeckeCosetModule.prodLaurentAlgEquiv_inlAlgHom R _ _ f
+
+/-- The inverse of `laurentAlgEquiv` sends the constant `f` to its image in the Hecke ring of `G`,
+the function supported on unit similitudes that restricts to `f`. -/
+@[simp]
+theorem laurentAlgEquiv_symm_C (f : UnitaryHeckeRing W m q R) :
+    (laurentAlgEquiv W m q R).symm (LaurentPolynomial.C f) =
+      HeckeCosetModule.inlAlgHom (unitFiltration ℚ_[q] 0) R f :=
+  (laurentAlgEquiv W m q R).symm_apply_eq.mpr (laurentAlgEquiv_inlAlgHom W m q R f).symm
 
 /-- **`laurentAlgEquiv` sends a function supported on unit similitudes to the constant given by its
 restriction to `G⁰(ℚ_q)`.** -/
@@ -305,9 +372,21 @@ restriction to `G⁰(ℚ_q)`.** -/
 theorem laurentAlgEquiv_coe_unitSimilitudeSubalgebra (F : unitSimilitudeSubalgebra W m q R) :
     laurentAlgEquiv W m q R F = LaurentPolynomial.C (restrictAlgEquiv W m q R F) := by
   conv_lhs => rw [← HeckeCosetModule.inlAlgHom_leftFactorAlgEquiv R F]
-  exact HeckeCosetModule.prodLaurentAlgEquiv_inlAlgHom R _ _ _
+  exact laurentAlgEquiv_inlAlgHom W m q R _
 
 /-! ### Restriction of `U_q` and `U_q⁻¹` to the unitary group -/
+
+/-- **`U_q ^ n` restricts to `0` on `G⁰(ℚ_q)`** for every integer `n ≠ 0`, although it is a
+unit. -/
+@[simp]
+theorem similitudeUnit_zpow_apply_mk_one {n : ℤ} (hn : n ≠ 0)
+    (g : (⊤ : Submonoid (Unitary W m q))) :
+    (↑(similitudeUnit W m q R ^ n) : SimilitudeHeckeRing W m q R)
+      (HeckeCoset.mk (similitudeInt W m q) (similitudeInt W m q)
+        ⟨(g, 1), Submonoid.mem_top _⟩) = 0 := by
+  rw [val_similitudeUnit_zpow]
+  exact HeckeCosetModule.single_mk_apply_mk_of_notMem_of_mem R
+    (Padic.padicPrimeUnit_zpow_mem_unitFiltration_zero_iff.not.mpr hn) (one_mem _) 1
 
 /-- **`U_q` restricts to `0` on `G⁰(ℚ_q)`**, although it is a unit. -/
 @[simp]
@@ -315,9 +394,7 @@ theorem similitudeUnit_apply_mk_one (g : (⊤ : Submonoid (Unitary W m q))) :
     (similitudeUnit W m q R : SimilitudeHeckeRing W m q R)
       (HeckeCoset.mk (similitudeInt W m q) (similitudeInt W m q)
         ⟨(g, 1), Submonoid.mem_top _⟩) = 0 := by
-  rw [val_similitudeUnit]
-  exact HeckeCosetModule.single_mk_apply_mk_of_notMem_of_mem R
-    (Padic.padicPrimeUnit_notMem_unitFiltration_zero q) (one_mem _) 1
+  simpa only [zpow_one] using similitudeUnit_zpow_apply_mk_one W m q R one_ne_zero g
 
 /-- **`U_q⁻¹` restricts to `0` on `G⁰(ℚ_q)`.** So restriction of functions sends `U_q` and `U_q⁻¹`
 to `0` but their product `1` to `1`: when `R` is nontrivial, it is not multiplicative on the whole
@@ -327,10 +404,8 @@ theorem similitudeUnit_inv_apply_mk_one (g : (⊤ : Submonoid (Unitary W m q))) 
     (↑(similitudeUnit W m q R)⁻¹ : SimilitudeHeckeRing W m q R)
       (HeckeCoset.mk (similitudeInt W m q) (similitudeInt W m q)
         ⟨(g, 1), Submonoid.mem_top _⟩) = 0 := by
-  rw [val_inv_similitudeUnit]
-  exact HeckeCosetModule.single_mk_apply_mk_of_notMem_of_mem R
-    (fun h ↦ Padic.padicPrimeUnit_notMem_unitFiltration_zero q (inv_mem_iff.mp h))
-    (one_mem _) 1
+  simpa only [_root_.zpow_neg_one] using
+    similitudeUnit_zpow_apply_mk_one W m q R (neg_ne_zero.mpr one_ne_zero) g
 
 /-- `U_q` is not supported on unit similitudes. -/
 theorem similitudeUnit_notMem_unitSimilitudeSubalgebra [Nontrivial R] :

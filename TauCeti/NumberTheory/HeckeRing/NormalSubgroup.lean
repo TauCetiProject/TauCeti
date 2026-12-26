@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.HeckeRing.Algebra
 public import TauCeti.NumberTheory.HeckeRing.Commensurated
 
 import TauCeti.Algebra.Polynomial.Laurent.MonoidAlgebra
+import TauCeti.NumberTheory.HeckeRing.LinearExtension
 import TauCeti.NumberTheory.HeckeRing.Normalizer
 
 /-!
@@ -114,22 +115,13 @@ private theorem quotientLinearEquiv_single_mk (g : (⊤ : Submonoid G)) (a : R) 
 
 private theorem quotientLinearEquiv_mul (f g : 𝕋 (⊤ : Submonoid G) N R) :
     quotientLinearEquiv N R (f * g) = quotientLinearEquiv N R f * quotientLinearEquiv N R g := by
-  induction f using HeckeCosetModule.induction_linear with
-  | h0 => simp only [MulZeroClass.zero_mul, map_zero]
-  | hadd _ _ ih₁ ih₂ => simp only [_root_.add_mul, map_add, ih₁, ih₂]
-  | hsingle D a =>
-  induction g using HeckeCosetModule.induction_linear with
-  | h0 => simp only [MulZeroClass.mul_zero, map_zero]
-  | hadd _ _ ih₁ ih₂ => simp only [_root_.mul_add, map_add, ih₁, ih₂]
-  | hsingle E b =>
+  refine LinearMap.map_mul_of_basis (quotientLinearEquiv N R).toLinearMap (fun D E ↦ ?_) f g
   induction D using HeckeCoset.induction with | h x =>
   induction E using HeckeCoset.induction with | h y =>
-  rw [← smul_single_one R (HeckeCoset.mk N N x) a, ← smul_single_one R (HeckeCoset.mk N N y) b,
-    smul_mul_smul_comm,
-    single_mul_single_of_mem_normalizer R (N.normalizer_eq_top.ge (mem_top _)),
-    smul_single_one, smul_single_one, smul_single_one, quotientLinearEquiv_single_mk,
-    quotientLinearEquiv_single_mk, quotientLinearEquiv_single_mk, MonoidAlgebra.single_mul_single,
-    Submonoid.coe_mul, QuotientGroup.mk_mul]
+  simp only [LinearEquiv.coe_toLinearMap]
+  rw [single_mul_single_of_mem_normalizer R (N.normalizer_eq_top.ge (mem_top _)),
+    quotientLinearEquiv_single_mk, quotientLinearEquiv_single_mk, quotientLinearEquiv_single_mk,
+    MonoidAlgebra.single_mul_single, _root_.mul_one, Submonoid.coe_mul, QuotientGroup.mk_mul]
 
 /-- **The Hecke ring of a normal subgroup `N` in the whole group `G` is the group algebra of
 `G ⧸ N`**, the double coset `N g N` corresponding to the class of `g`. -/
@@ -210,8 +202,9 @@ theorem laurentAlgEquiv_single_mk (hv : Function.Surjective v) (hN : v.ker = N)
 the double coset of `g`. -/
 @[simp]
 theorem coeff_laurentAlgEquiv_apply (hv : Function.Surjective v) (hN : v.ker = N)
-    (f : 𝕋 (⊤ : Submonoid G) N R) (g : (⊤ : Submonoid G)) :
-    (laurentAlgEquiv R hv hN f).coeff (v g).toAdd = f (HeckeCoset.mk N N g) := by
+    (f : 𝕋 (⊤ : Submonoid G) N R) (g : G) :
+    (laurentAlgEquiv R hv hN f).coeff (v g).toAdd =
+      f (HeckeCoset.mk N N ⟨g, Submonoid.mem_top g⟩) := by
   have : N.Normal := hN ▸ inferInstance
   rw [laurentAlgEquiv, AlgEquiv.trans_apply, TauCeti.coeff_monoidAlgebraAlgEquivLaurentPolynomial,
     ofAdd_toAdd, ← QuotientGroup.liftEquiv_coe N hv hN.symm, MulEquiv.symm_apply_apply,
