@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Bochner
+public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Bochner.Basic
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.ToLp
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
@@ -30,8 +30,12 @@ Their complex interpolation spaces are therefore isometric
 case of a single fibre `X₀ = X₁ = X`, for the Bochner couple used for general fibre couples. Its
 inverse lies over the embedding of `Lᵖ(μ; X + X)` into `L¹ + L^∞`, and for `p < ∞` it is the
 contractive inclusion `TauCeti.CompatibleCouple.lpToBochnerComplexMethod` available for every
-couple (`TauCeti.CompatibleCouple.reflBochnerComplexMethodEquiv_symm_apply`). In particular that
-inclusion is an isometry onto the interpolation space when the fibre is fixed.
+couple (`TauCeti.CompatibleCouple.reflBochnerComplexMethodEquiv_symm_apply`). Hence for `p < ∞`,
+`reflBochnerComplexMethodEquiv` itself is the isometry
+`TauCeti.CompatibleCouple.bochnerComplexMethodEquiv` of the couple `(X, X)`, which needs no
+σ-finiteness
+(`TauCeti.CompatibleCouple.reflBochnerComplexMethodEquiv_eq_bochnerComplexMethodEquiv`). The
+fixed-fibre isometry also covers `p = ∞`.
 
 ## References
 
@@ -250,14 +254,13 @@ theorem reflBochnerComplexMethodEquiv_symm_apply (hp_top : p ≠ ∞)
     (by rw [sumSpaceEmbed_toSum_reflBochnerComplexMethodEquiv_symm_apply,
       sumSpaceEmbed_toSum_lpToBochnerComplexMethod])
 
-/-- For a fixed fibre on a σ-finite measure space, `0 < θ < 1` and `p < ∞`, the contractive
-inclusion `lpToBochnerComplexMethod` of `Lᵖ(μ; [X, X]_θ)` into
-`[L^{p₀}(μ; X), L^{p₁}(μ; X)]_θ` preserves norms. -/
-@[simp]
-theorem norm_lpToBochnerComplexMethod_refl (hp_top : p ≠ ∞)
-    (f : Lp ((refl ℂ X).ComplexMethodSpace θ) p μ) :
-    ‖(refl ℂ X).lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top f‖ = ‖f‖ := by
-  rw [← reflBochnerComplexMethodEquiv_symm_apply hθ hp hp_top, LinearIsometryEquiv.norm_map]
+/-- For `p < ∞`, `reflBochnerComplexMethodEquiv` is the isometry `bochnerComplexMethodEquiv`
+available for every couple, applied to the couple `(X, X)`. -/
+theorem reflBochnerComplexMethodEquiv_eq_bochnerComplexMethodEquiv (hp_top : p ≠ ∞) :
+    reflBochnerComplexMethodEquiv X μ hθ hp =
+      (refl ℂ X).bochnerComplexMethodEquiv (p₀ := p₀) (p₁ := p₁) hθ hp hp_top :=
+  LinearIsometryEquiv.symm_bijective.injective <| LinearIsometryEquiv.ext fun f => by
+    rw [reflBochnerComplexMethodEquiv_symm_apply hθ hp hp_top, bochnerComplexMethodEquiv_symm_apply]
 
 end Equiv
 

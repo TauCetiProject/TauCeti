@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.TensorPow.SelfDual
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.SelfDual.Basic
 
 /-!
 # Words in cups and caps between the tensor powers of a self-dual object

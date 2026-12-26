@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.TensorPow.SelfDual
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.SelfDual.Basic
 public import TauCeti.Combinatorics.PlanarMatching.Generator
 public import TauCeti.Combinatorics.PlanarMatching.Presentation
 import Mathlib.Algebra.MonoidAlgebra.Basic

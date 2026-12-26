@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.ContractedProduct
+public import Mathlib.CategoryTheory.Sites.CartesianMonoidal
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf
 
 /-!
 # Groupoid objects in presheaves and sheaves of sets
@@ -238,6 +239,14 @@ lemma functor_ext {D : Type*} [Category* D] {F F' : D ⥤ Fiber.{w'} G U}
 
 end Fiber
 
+/-- An arrow from `x` to `x` which is equal to its square is the identity arrow of `x`. -/
+lemma eq_e_of_c_self (G : GroupoidObject.{w} C) {U : Cᵒᵖ} {r : G.R.obj U} {x : G.X.obj U}
+    (hs : G.s.app U r = x) (ht : G.t.app U r = x) (h : G.c r r (ht.trans hs.symm) = r) :
+    r = G.e.app U x := by
+  let φ : (⟨x⟩ : Fiber.{w} G U) ⟶ ⟨x⟩ := ⟨r, hs, ht⟩
+  have hφ : φ ≫ φ = φ ≫ 𝟙 _ := (Fiber.hom_ext h).trans (Category.comp_id φ).symm
+  exact congrArg Fiber.Hom.arr ((cancel_epi φ).1 hφ)
+
 section Hom
 
 variable (G) (G' : GroupoidObject.{w} C)
@@ -266,14 +275,9 @@ variable {G G'} {G'' : GroupoidObject.{w} C} (F : Hom G G')
 /-- A morphism of groupoid objects is compatible with identities. -/
 @[simp]
 lemma homR_e {U : Cᵒᵖ} (x : G.X.obj U) :
-    F.homR.app U (G.e.app U x) = G'.e.app U (F.homX.app U x) := by
-  let φ : (⟨F.homX.app U x⟩ : Fiber.{w} G' U) ⟶ ⟨F.homX.app U x⟩ :=
-    ⟨F.homR.app U (G.e.app U x), by rw [F.s_homR, G.s_e], by rw [F.t_homR, G.t_e]⟩
-  have hφ : φ ≫ φ = φ ≫ 𝟙 _ := by
-    rw [Category.comp_id]
-    refine Fiber.hom_ext ((F.homR_c _ _ (by rw [G.s_e, G.t_e])).symm.trans ?_)
-    exact congrArg (F.homR.app U) (G.e_c' x _ (by rw [G.s_e, G.t_e]))
-  exact congrArg Fiber.Hom.arr ((cancel_epi φ).1 hφ)
+    F.homR.app U (G.e.app U x) = G'.e.app U (F.homX.app U x) :=
+  G'.eq_e_of_c_self (by rw [F.s_homR, G.s_e]) (by rw [F.t_homR, G.t_e])
+    (by rw [← F.homR_c _ _ (by rw [G.s_e, G.t_e]), G.e_c'])
 
 variable (G) in
 /-- The identity morphism of a groupoid object. -/
