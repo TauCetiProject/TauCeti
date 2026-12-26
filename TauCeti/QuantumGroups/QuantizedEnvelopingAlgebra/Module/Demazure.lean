@@ -38,6 +38,8 @@ form for generic `v`.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_smul_mem_integralFormPositiveSpan`: if
   `m` is a weight vector with `Fᵢ m = 0`, then `U_A^+ m` is stable under the `Fᵢ^(n)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.smul_mem_integralFormPositiveSpan_of_mem_integralForm`: if
+  `m` is a weight vector killed by every `Fᵢ`, then `U_A^+ m` is stable under `U_A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositiveSpan_quantumDividedPower_f_smul`: the
   recursion.
 
@@ -232,6 +234,25 @@ theorem quantumDividedPower_f_smul_mem_integralFormPositiveSpan
     exact self_mem_integralFormPositiveSpan D K m
   · rw [quantumDividedPower_smul_eq_zero_of_le (N := 1) (by rwa [pow_one]) hn]
     exact zero_mem _
+
+/-- If `m` is a weight vector killed by every `Fᵢ`, then `U_A^+ m` is stable under `U_A`. So
+`U_A m = U_A^+ m`. -/
+theorem smul_mem_integralFormPositiveSpan_of_mem_integralForm
+    (hm : m ∈ weightSpace D v M lam) (hf : ∀ i, f D v i • m = 0) {x : U}
+    (hx : x ∈ integralForm D K) {z : M} (hz : z ∈ integralFormPositiveSpan D K m) :
+    x • z ∈ integralFormPositiveSpan D K m := by
+  refine smul_mem_of_mem_integralForm _ ((integralFormGenerators_subset_iff D K).2
+    ⟨fun i n z hz => ?_, fun i n z hz => ?_, fun y z hz => ?_, fun i n z hz => ?_,
+      fun y c n z hz => ?_⟩) hx hz
+  · exact quantumDividedPower_e_smul_mem_integralFormPositiveSpan i n hz
+  · exact quantumDividedPower_f_smul_mem_integralFormPositiveSpan hm (hf i) n hz
+  · exact smul_mem_integralFormPositiveSpan_of_mem_integralFormTorus hm
+      (k_mem_integralFormTorus D y) hz
+  · rw [simpleToralBinomial_def]
+    exact smul_mem_integralFormPositiveSpan_of_forall_weight hm
+      (fun hy => exists_toralBinomial_simpleTorus_smul_eq hy i 0 n) hz
+  · exact smul_mem_integralFormPositiveSpan_of_mem_integralFormTorus hm
+      (toralBinomial_mem_integralFormTorus D y c n) hz
 
 /-! ### The recursion -/
 

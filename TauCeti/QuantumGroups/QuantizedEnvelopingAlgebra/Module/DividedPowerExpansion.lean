@@ -65,15 +65,6 @@ local notation "E^(" i ", " n ")" => quantumDividedPower (laurentParameter K ^ D
 local notation "F^(" i ", " n ")" => quantumDividedPower (laurentParameter K ^ D.symmetrizer i)
   (f D (laurentParameter K) i) n
 
-/-- The Gaussian binomials in `v ^ d` are in the image of `ℤ[v, v⁻¹]`. -/
-private theorem exists_algebraMap_eq_quantumBinomial (d n r : ℕ) :
-    ∃ a : ℤ[T;T⁻¹], algebraMap ℤ[T;T⁻¹] K a = quantumBinomial (v ^ d) n r := by
-  refine ⟨AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight (d : ℤ))
-    (laurentQuantumBinomial n r), ?_⟩
-  rw [algebraMap_eq_laurentEval_laurentParameter,
-    laurentEval_mapDomainAlgHom_mulRight_laurentQuantumBinomial, zpow_natCast,
-    val_laurentParameterUnit]
-
 variable {M : Type*} [AddCommGroup M] [Module K M]
   [Module (QuantizedEnvelopingAlgebra D (laurentParameter K)) M]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D (laurentParameter K)) M] {m : M}
@@ -117,8 +108,8 @@ theorem exists_negativeHalf_smul_eq_sum_quantumDividedPower_f_smul
         ((-1) ^ (k - n₀) * quantumBinomial (v ^ D.symmetrizer i) (k - 1) (k - n₀)) •
           E^(i, k) • negativeHalf D v y • m) := by
     by_cases hk : k ≤ γ i
-    · obtain ⟨a, ha⟩ := exists_algebraMap_eq_quantumBinomial (K := K) (D.symmetrizer i) (k - 1)
-        (k - n₀)
+    · let a := laurentQuantumBinomialAt D i (k - 1) (k - n₀)
+      have ha : algebraMap _ K a = _ := algebraMap_laurentQuantumBinomialAt D K i _ _
       have hx : (((-1) ^ (k - n₀) * a) • (E^(i, k) * negativeHalf D v y)) • m =
           ((-1) ^ (k - n₀) * quantumBinomial (v ^ D.symmetrizer i) (k - 1) (k - n₀)) •
             E^(i, k) • negativeHalf D v y • m := by
