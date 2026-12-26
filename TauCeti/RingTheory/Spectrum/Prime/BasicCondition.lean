@@ -121,6 +121,11 @@ theorem coefficientMap_apply (x : A) :
       algebraMap (A ⧸ c.equations) c.coordinateRing (Ideal.Quotient.mk c.equations x) := by
   rw [coefficientMap_def, RingHom.comp_apply]
 
+/-- The algebra map from the parameter ring to the coordinate ring is the coefficient map. -/
+theorem algebraMap_eq_coefficientMap : algebraMap A c.coordinateRing = c.coefficientMap := by
+  rw [coefficientMap_def, IsScalarTower.algebraMap_eq A (A ⧸ c.equations) c.coordinateRing,
+    Ideal.Quotient.algebraMap_eq]
+
 /-- The coefficient map kills the equations. -/
 @[simp]
 theorem coefficientMap_eq_zero_of_mem {x : A} (hx : x ∈ c.equations) :
