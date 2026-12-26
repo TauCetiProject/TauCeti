@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 
 /-!
 # Borel subgroups are self-normalizing
@@ -102,19 +103,18 @@ private theorem exists_comp_eq_self_of_forall_parabolicDefiningHopfIdeal_eq
         lt_of_le_of_ne ((hsign i).mpr h) (hreg i α hα).symm) hne).ne'
     · exact (Finset.sum_neg (fun i _ ↦ not_le.mp (mt (hsign i).mp h)) hne).ne
   · -- Composing with `w` permutes the factors cyclically.
-    have hshift := (Finset.prod_range_succ' (fun i ↦ ψ.comp (w ^ i).toMonoidHom)
-      (orderOf w)).symm.trans (Finset.prod_range_succ _ _)
-    rw [pow_orderOf_eq_one, pow_zero, mul_left_inj] at hshift
-    refine Eq.trans ?_ hshift
-    ext x : 1
-    simp only [MonoidHom.comp_apply, prod_apply, pow_succ, MulEquiv.coe_toMonoidHom,
-      MulAut.mul_apply]
+    exact Finset.map_prod_range_eq_self_of_periodic (MonoidHom.compHom' w.toMonoidHom)
+      (fun i ↦ ψ.comp (w ^ i).toMonoidHom) (by rw [pow_orderOf_eq_one, pow_zero])
+      (fun i ↦ by
+        change ψ.comp (w ^ (i + 1)).toMonoidHom = (ψ.comp (w ^ i).toMonoidHom).comp w.toMonoidHom
+        ext x : 1
+        simp only [MonoidHom.comp_apply, pow_succ, MulEquiv.coe_toMonoidHom, MulAut.mul_apply])
 
 variable [IsAlgClosed k] [CharZero k]
 
 /-- **A rational point normalizing a maximal torus and a Borel subgroup containing it lies in the
-torus.** In other words, the Weyl group of a reductive group acts freely on the Borel subgroups
-containing a maximal torus. -/
+torus.** For a reductive group over an algebraically closed field of characteristic zero,
+the Weyl group acts freely on the Borel subgroups containing a maximal torus. -/
 theorem mem_quotientPointsSubgroup_definingIdeal_of_conjugate_eq_self
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (T : SplitMaximalTorus k H r) {B : HopfIdeal k H}
@@ -133,11 +133,7 @@ theorem mem_quotientPointsSubgroup_definingIdeal_of_conjugate_eq_self
     have := isOfFinOrder_of_finite (⟨w, pow_one w ▸ hwW 1⟩ : BialgHom.weylGroup _ T.surjective)
     exact Submonoid.isOfFinOrder_coe.mpr this
   obtain ⟨μ, hμ, hμw⟩ := T.exists_comp_eq_self_of_forall_parabolicDefiningHopfIdeal_eq (ψ := ψ) hw
-    (fun i α hα ↦ by
-      have h := hψ _ ((BialgHom.mem_nontrivialAdjointWeights_apply_iff_of_mem_weylGroup _
-        T.surjective (hwW i) α).mpr hα)
-      rw [DiagonalizableGroup.pairing_def] at h ⊢
-      exact h)
+    (fun i ↦ BialgHom.pairing_comp_ne_zero_of_mem_weylGroup _ T.surjective (hwW i) hψ)
     (fun i ↦ by
       have h := BialgHom.conjugate_parabolicDefiningHopfIdeal_cocharacter _ T.surjective (g ^ i) ψ
       rw [← inv_pow, map_pow] at h

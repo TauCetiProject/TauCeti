@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.UnipotentRadical
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
-import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
@@ -19,7 +18,6 @@ import TauCeti.Algebra.AlgebraicGroup.Solvable.Extension
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Diagonalizable.Basic
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Solvable
 
 /-!
@@ -37,7 +35,7 @@ and suppose that `B` has a positive root `α` with `⟨α, ψ⟩ < 0`. Then `-α
 hence for `B`. But a connected solvable subgroup has no pair of opposite positive roots: both root
 spaces would lie in the Lie algebra of its unipotent radical, and so would the bracket of two
 suitable root vectors, which is a nonzero vector of `Lie T`
-(`TauCeti.SplitMaximalTorus.exists_mem_adjointWeightSpace_neg_lie_ne_zero`). Thus `B` and `P(ψ)`
+(`TauCeti.SplitMaximalTorus.IsPositiveRoot.not_neg`). Thus `B` and `P(ψ)`
 have the same Lie algebra, and they are equal.
 
 Conversely a regular cocharacter exists, and the normalizer of `T` permutes transitively the Borel
@@ -50,8 +48,6 @@ contains `T`.
 
 * `TauCeti.SplitMaximalTorus.isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff`: the
   positive roots of `P(ψ)` are the roots `α` with `⟨α, ψ⟩ ≥ 0`.
-* `TauCeti.SplitMaximalTorus.IsPositiveRoot.not_neg`: a connected solvable subgroup containing `T`
-  has no pair of opposite positive roots.
 * `TauCeti.SplitMaximalTorus.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: `Z(ψ) = T` for
   regular `ψ`.
 * `TauCeti.SplitMaximalTorus.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter`: `P(ψ)`
@@ -109,34 +105,6 @@ theorem isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff (T : SplitMaxi
 
 variable [IsAlgClosed k] [CharZero k]
 
-/-- **A connected solvable subgroup containing the maximal torus has no pair of opposite positive
-roots.** Both root spaces would lie in the Lie algebra of the unipotent radical, which would then
-meet the Lie algebra of the torus. -/
-theorem IsPositiveRoot.not_neg
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    {T : SplitMaximalTorus k H r} {B : HopfIdeal k H} (hBT : B ≤ T.definingIdeal)
-    [ConnectedSpace (PrimeSpectrum
-      (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B))]
-    [Group.IsSolvable (WithConv
-      (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B →ₐ[k] k))]
-    {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsPositiveRoot B α) : ¬ T.IsPositiveRoot B (-α) := by
-  intro hα'
-  have hw := (Derivation.mem_nontrivialAdjointWeights ..).mp ((T.isPositiveRoot_iff B α).mp hα).1
-  obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hw.2
-  obtain ⟨y, hy, hxy⟩ := T.exists_mem_adjointWeightSpace_neg_lie_ne_zero hH
-    (fun h ↦ hw.1 (ofAdd_eq_one.mpr h)) hx hx₀
-  have h₁ : ⁅x, y⁆ ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
-    have h := Derivation.lie_mem_adjointWeightSpace_mul (β := (Multiplicative.ofAdd α)⁻¹) hx hy
-    rwa [mul_inv_cancel] at h
-  have hU := LieSubalgebra.lie_mem _
-    (hα.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical hBT hx)
-    (hα'.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical hBT hy)
-  rw [← Derivation.cotangentLinearEquiv_bracket] at hU
-  exact hxy ((map_eq_zero_iff _ (LinearEquiv.injective _)).mp (Submodule.disjoint_def.mp
-    (HopfIdeal.disjoint_lieSubalgebra_unipotentRadical (G := FiniteTypeCommHopfAlgCat.of k H) B
-      (splitTorusCommHopfAlgProperty.groupLikeSpanned k _ T.splitTorus_quotient)) _ hU
-    ((T.mem_adjointWeightSpace_one_iff hH).mp h₁)))
-
 section Regular
 
 variable (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
@@ -147,7 +115,8 @@ variable (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
 include hH hψ
 
 /-- **The centralizer of a regular cocharacter is the maximal torus.** If `⟨α, ψ⟩ ≠ 0` for every
-root `α` of a reductive group, then `Z(ψ) = T`. -/
+root `α` of a reductive group over an algebraically closed field of characteristic zero,
+then `Z(ψ) = T`. -/
 theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal :
     leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) = T.definingIdeal := by
   have := hH.smooth
@@ -189,7 +158,8 @@ private theorem isBorelCandidate_parabolicDefiningHopfIdeal_cocharacter :
     exact ((geometricallyUnipotentPointsCommHopfAlgProperty_iff ..).mpr hU.2).geometricallySolvable
 
 /-- **The dynamic parabolic subgroup of a regular cocharacter is a Borel subgroup.** If
-`⟨α, ψ⟩ ≠ 0` for every root `α` of a reductive group, then `P(ψ)` is a Borel subgroup. -/
+`⟨α, ψ⟩ ≠ 0` for every root `α` of a reductive group over an algebraically closed field of
+characteristic zero, then `P(ψ)` is a Borel subgroup. -/
 theorem isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter :
     HopfIdeal.IsBorelOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H)
       (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) := by
@@ -249,11 +219,9 @@ theorem HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal_coch
   let g : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective :=
     ⟨n, (BialgHom.mem_normalizerPoints _ T.surjective n).mpr
       (T.definingIdeal_eq_kerOfSurjective ▸ MulAction.mem_stabilizer_iff.mp hn)⟩
-  refine ⟨φ.comp (BialgHom.normalizerCharacterHom _ T.surjective g⁻¹).toMonoidHom, fun α hα ↦ ?_,
+  refine ⟨φ.comp (BialgHom.normalizerCharacterHom _ T.surjective g⁻¹).toMonoidHom, ?_,
     BialgHom.conjugate_parabolicDefiningHopfIdeal_cocharacter _ T.surjective g φ⟩
-  have h := hφ _ ((BialgHom.mem_nontrivialAdjointWeights_apply_iff_of_mem_weylGroup _ T.surjective
-    ((BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq ..).mpr ⟨g⁻¹, rfl⟩) α).mpr hα)
-  rw [DiagonalizableGroup.pairing_def] at h ⊢
-  exact h
+  exact BialgHom.pairing_comp_ne_zero_of_mem_weylGroup _ T.surjective
+    ((BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq ..).mpr ⟨g⁻¹, rfl⟩) hφ
 
 end TauCeti

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
@@ -19,8 +18,9 @@ import TauCeti.Algebra.Lie.Reductive.Basic
 Let `T` be a split maximal torus of a reductive group `G` over a field of characteristic zero. The
 Killing form of `Lie G` is invariant under `T`, so it pairs the weight space of a character `α`
 with that of a character `β` to zero unless `β = -α`. Its radical is the centre of `Lie G`, which
-contains no root vector. Hence the negative of a root is a root and, over an algebraically closed
-field, no root vector commutes with the whole opposite root space.
+contains no root vector. Over an algebraic closure this shows that no nonzero root vector
+commutes with the whole opposite root space. The conclusion descends because the Lie bracket and
+root spaces commute with scalar extension. In particular, the negative of a root is a root.
 
 ## Main declarations
 
@@ -38,6 +38,7 @@ field, no root vector commutes with the whole opposite root space.
 public section
 
 open Module
+open scoped TensorProduct
 
 namespace TauCeti.SplitMaximalTorus
 
@@ -46,10 +47,7 @@ universe u
 variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] {r : ℕ}
 
-/-- **The Killing form pairs opposite root spaces.** Let `x` be a nonzero vector of the weight
-space of a nonzero character `α` of a split maximal torus of a reductive group. Then `x` has a
-nonzero bracket with some vector of the weight space of `-α`. -/
-theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero [IsAlgClosed k]
+private theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero_of_isAlgClosed [IsAlgClosed k]
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (T : SplitMaximalTorus k H r) {α : ULift.{u} (Fin r) →₀ ℤ} (hα : α ≠ 0)
     {x : Dual k (Bialgebra.CotangentSpace k H)}
@@ -98,6 +96,52 @@ theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero [IsAlgClosed k]
   have h' : κ ⁅t i, x⁆ y = κ (t i) ⁅x, y⁆ := LieModule.traceForm_apply_lie_apply _ _ _ (t i) x y
   rwa [ht i hx, h, map_zero, map_smul, LinearMap.smul_apply, LieModule.traceForm_comm] at h'
 
+/-- In a reductive group over a field of characteristic zero, a nonzero vector of the weight
+space of a nonzero character of a split maximal torus has a nonzero bracket with some vector of
+the opposite weight space. -/
+theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) {α : ULift.{u} (Fin r) →₀ ℤ} (hα : α ≠ 0)
+    {x : Dual k (Bialgebra.CotangentSpace k H)}
+    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α))
+    (hx₀ : x ≠ 0) :
+    ∃ y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (-α)),
+      ⁅x, y⁆ ≠ 0 := by
+  let K := AlgebraicClosure k
+  let e := Derivation.cotangentDualBaseChangeEquiv k K H
+  let xK := e (1 ⊗ₜ[k] x)
+  have hxK : xK ∈
+      Derivation.adjointWeightSpace (T.baseChange K).coordinateMap.hom
+        (Multiplicative.ofAdd α) := by
+    exact (T.adjointWeightSpace_baseChange K (Multiplicative.ofAdd α)).symm ▸
+      Submodule.mem_map_of_mem (Submodule.tmul_mem_baseChange_of_mem 1 hx)
+  have hxK₀ : xK ≠ 0 := by
+    intro h
+    apply hx₀
+    apply Module.Flat.tensorProduct_mk_injective k _ K
+    change (1 : K) ⊗ₜ[k] x = 1 ⊗ₜ[k] 0
+    rw [TensorProduct.tmul_zero]
+    exact e.injective (h.trans e.map_zero.symm)
+  obtain ⟨y, hy, hxy⟩ :=
+    (T.baseChange K).exists_mem_adjointWeightSpace_neg_lie_ne_zero_of_isAlgClosed
+      (hH.baseChange (K := K)) hα hxK hxK₀
+  by_contra! h
+  obtain ⟨z, hz, rfl⟩ := Submodule.mem_map.mp
+    ((T.adjointWeightSpace_baseChange K (Multiplicative.ofAdd (-α))) ▸ hy)
+  apply hxy
+  let bracket := LieAlgebra.ad K _ xK ∘ₗ e.toLinearMap
+  have hker : (Derivation.adjointWeightSpace T.coordinateMap.hom
+      (Multiplicative.ofAdd (-α))).baseChange K ≤ LinearMap.ker bracket := by
+    rw [Submodule.baseChange_le_iff_le_comap]
+    intro v hv
+    change ⁅xK, e (1 ⊗ₜ[k] v)⁆ = 0
+    apply (Derivation.cotangentLinearEquiv (B := K)).injective
+    simp only [map_zero, Derivation.cotangentLinearEquiv_bracket, xK, e,
+      Derivation.cotangentLinearEquiv_cotangentDualBaseChangeEquiv, ← LieEquiv.map_lie,
+      ← Derivation.tangentScalarExtensionEquiv_bracket, LieAlgebra.ExtendScalars.bracket_tmul,
+      h v hv, TensorProduct.tmul_zero]
+  exact hker hz
+
 /-- **The negative of a root of a reductive group is a root**, for a split maximal torus over a
 field of characteristic zero. -/
 theorem ofAdd_neg_mem_nontrivialAdjointWeights_iff
@@ -105,20 +149,15 @@ theorem ofAdd_neg_mem_nontrivialAdjointWeights_iff
     (T : SplitMaximalTorus k H r) {α : ULift.{u} (Fin r) →₀ ℤ} :
     Multiplicative.ofAdd (-α) ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom ↔
       Multiplicative.ofAdd α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom := by
-  let K := AlgebraicClosure k
   suffices h : ∀ β : ULift.{u} (Fin r) →₀ ℤ,
-      Multiplicative.ofAdd β ∈
-        Derivation.nontrivialAdjointWeights (T.baseChange K).coordinateMap.hom →
-      Multiplicative.ofAdd (-β) ∈
-        Derivation.nontrivialAdjointWeights (T.baseChange K).coordinateMap.hom by
-    rw [T.nontrivialAdjointWeights_baseChange K] at h
-    exact ⟨fun hα ↦ neg_neg α ▸ h _ hα, h α⟩
+      Multiplicative.ofAdd β ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom →
+      Multiplicative.ofAdd (-β) ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom from
+    ⟨fun hα ↦ neg_neg α ▸ h _ hα, h α⟩
   intro β hβ
   rw [Derivation.mem_nontrivialAdjointWeights] at hβ ⊢
   have hβ₀ : β ≠ 0 := fun h ↦ hβ.1 (ofAdd_eq_one.mpr h)
   obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hβ.2
-  obtain ⟨y, hy, hxy⟩ := (T.baseChange K).exists_mem_adjointWeightSpace_neg_lie_ne_zero
-    (hH.baseChange (K := K)) hβ₀ hx hx₀
+  obtain ⟨y, hy, hxy⟩ := T.exists_mem_adjointWeightSpace_neg_lie_ne_zero hH hβ₀ hx hx₀
   exact ⟨fun h ↦ neg_ne_zero.mpr hβ₀ (ofAdd_eq_one.mp h), (Submodule.ne_bot_iff _).mpr
     ⟨y, hy, fun h ↦ hxy (by rw [h, lie_zero])⟩⟩
 

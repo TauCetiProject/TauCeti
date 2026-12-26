@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Lattice
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Basic
 public import Mathlib.Algebra.Group.Equiv.TypeTags
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+import TauCeti.Algebra.Module.Submodule.Union
 
 /-!
 # The character–cocharacter perfect pairing of a split torus
@@ -304,26 +305,20 @@ theorem exists_forall_pairing_ne_zero {s : Set (Multiplicative (σ →₀ ℤ))}
     (hs : s.Finite) (h₁ : 1 ∉ s) :
     ∃ ψ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ,
       ∀ χ ∈ s, DiagonalizableGroup.pairing χ ψ ≠ 0 := by
-  induction s, hs using Set.Finite.induction_on with
-  | empty => exact ⟨1, by simp⟩
-  | @insert a s _ hs ih =>
-    rw [Set.mem_insert_iff, not_or] at h₁
-    obtain ⟨ψ, hψ⟩ := ih h₁.2
-    by_cases ha : DiagonalizableGroup.pairing a ψ = 0
-    · obtain ⟨φ, hφ⟩ : ∃ φ, DiagonalizableGroup.pairing a φ ≠ 0 := by
-        by_contra! h
-        exact h₁.1 (Multiplicative.toAdd.injective (eq_zero_of_forall_pairing_eq_zero h)).symm
-      -- For each `χ ∈ s` at most one integer `n` makes `ψ ^ n * φ` vanish on `χ`.
-      obtain ⟨n, hn⟩ := (hs.biUnion (t := fun χ ↦ {n : ℤ |
-        n * DiagonalizableGroup.pairing χ ψ + DiagonalizableGroup.pairing χ φ = 0})
-        fun χ hχ ↦ Set.Subsingleton.finite fun m hm n hn ↦
-          mul_right_cancel₀ (hψ χ hχ) (add_right_cancel (hm.trans hn.symm))).infinite_compl.nonempty
-      simp only [Set.mem_compl_iff, Set.mem_iUnion, Set.mem_ofPred_eq, not_exists] at hn
-      refine ⟨ψ ^ n * φ, ?_⟩
-      simp only [DiagonalizableGroup.pairing_def, mul_apply, pow_apply,
-        toAdd_mul, toAdd_zpow, smul_eq_mul, Set.mem_insert_iff, forall_eq_or_imp] at ha hφ hn ⊢
-      exact ⟨by rwa [ha, mul_zero, zero_add], hn⟩
-    · exact ⟨ψ, fun χ hχ ↦ hχ.elim (· ▸ ha) (hψ χ)⟩
+  let := hs.to_subtype
+  let f (χ : s) : Additive (Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ) →+ ℤ := {
+    toFun ψ := DiagonalizableGroup.pairing (χ : Multiplicative (σ →₀ ℤ)) ψ.toMul
+    map_zero' := DiagonalizableGroup.pairing_one_right (χ : Multiplicative (σ →₀ ℤ))
+    map_add' ψ φ :=
+      DiagonalizableGroup.pairing_mul_right (χ : Multiplicative (σ →₀ ℤ)) ψ.toMul φ.toMul }
+  have hf (χ : s) : f χ ≠ 0 := by
+    intro h
+    have hχ : (χ : Multiplicative (σ →₀ ℤ)) = 1 :=
+      Multiplicative.toAdd.injective (eq_zero_of_forall_pairing_eq_zero fun φ ↦
+        DFunLike.congr_fun h (Additive.ofMul φ))
+    exact h₁ (hχ ▸ χ.property)
+  obtain ⟨ψ, hψ⟩ := AddMonoidHom.exists_forall_apply_ne_zero f hf
+  exact ⟨ψ.toMul, fun χ hχ ↦ hψ ⟨χ, hχ⟩⟩
 
 /-- **Right non-degeneracy of the split-torus pairing.** A cocharacter `ψ` pairing to `0`
 against every character is trivial: `ψ = 1`. This holds for arbitrary `σ`; for finite `σ` the
