@@ -111,11 +111,11 @@ theorem lTensor_inducedHom_typeABoxTensorEquivBalancedTensor [DecidableEq X] {X'
       N'.typeABoxTensorEquivBalancedTensor hP hidem
         (typeABoxTensorMap N N' _ (hP.isStrictlyUnital_toUngradedAInfinityRightModule ι) hι
           (mul_idMorphism hF) φ) := by
-  rw [← LinearEquiv.symm_apply_eq, typeABoxTensorEquivBalancedTensor_apply]
-  refine Subtype.ext (funext fun y => ?_)
+  refine (balancedTensorEquiv N' P hidem).injective (Subtype.ext ?_)
+  rw [coe_balancedTensorEquiv_map_inducedHom]
+  simp only [typeABoxTensorEquivBalancedTensor, LinearEquiv.trans_apply,
+    LinearEquiv.apply_symm_apply, LinearEquiv.coe_ofEq_apply]
   rw [coe_typeABoxTensorMap_apply, typeABoxMap_toUngradedAInfinityRightModule]
-  refine Eq.trans ?_ (continuationMap_apply (R := R) (M := P) F φ y).symm
-  simp [coe_inducedHom_generator, -coe_inducedHom_apply]
 
 end TypeDStructure
 

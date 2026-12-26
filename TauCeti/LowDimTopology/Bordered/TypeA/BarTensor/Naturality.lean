@@ -72,9 +72,12 @@ theorem rTensor_normalizedBarMap_comp_barTensorDifferential :
     BalancedTensorProduct.rTensor R N.inducedModule (f.normalizedBarMap hf) ∘ₗ
         N.barTensorDifferential Mm hd hι =
       N.barTensorDifferential Mm' hd hι ∘ₗ
-        BalancedTensorProduct.rTensor R N.inducedModule (f.normalizedBarMap hf) :=
-  BalancedTensorProduct.hom_ext fun x ψ => by
-    simp [UngradedAInfinityRightModuleHom.normalizedBarMap_normalizedBarDifferential]
+        BalancedTensorProduct.rTensor R N.inducedModule (f.normalizedBarMap hf) := by
+  rw [barTensorDifferential_def, barTensorDifferential_def, BalancedTensorProduct.rTensor_eq_map]
+  symm
+  exact BalancedTensorProduct.ungradedDifferential_comp_map _ _ _ _ _ _ _ _
+    (LinearMap.ext fun x =>
+      (UngradedAInfinityRightModuleHom.normalizedBarMap_normalizedBarDifferential hf hd x).symm) rfl
 
 variable [DecidableEq X] (hMm : Mm.IsStrictlyUnital ι) (hMm' : Mm'.IsStrictlyUnital ι)
   (hN : N.IsBounded)
@@ -130,7 +133,6 @@ section TypeD
 
 variable (hF : F ∈ morphisms N N')
 
-include hidem in
 /-- The map `1 ⊗ F` of bar tensor products induced by a homomorphism of type `D` structures is a
 chain map. -/
 theorem lTensor_inducedHom_comp_barTensorDifferential (hF' : morphismDifferential N N' F = 0) :
@@ -138,10 +140,10 @@ theorem lTensor_inducedHom_comp_barTensorDifferential (hF' : morphismDifferentia
         N.barTensorDifferential Mm hd hι =
       N'.barTensorDifferential Mm hd hι ∘ₗ
         BalancedTensorProduct.lTensor R (Mm.NormalizedBarCarrier ι) (inducedHom N N' ⟨F, hF⟩) := by
-  have h (ψ : N.inducedModule) : inducedHom N N' ⟨F, hF⟩ (N.inducedDifferential hd hι ψ) =
-      N'.inducedDifferential hd hι (inducedHom N N' ⟨F, hF⟩ ψ) :=
-    ((morphismDifferential_eq_zero_iff hd hidem hι ⟨F, hF⟩).mp hF' ψ).symm
-  exact BalancedTensorProduct.hom_ext fun x ψ => by simp [h]
+  rw [barTensorDifferential_def, barTensorDifferential_def, BalancedTensorProduct.lTensor_eq_map]
+  symm
+  exact BalancedTensorProduct.ungradedDifferential_comp_map _ _ _ _ _ _ _ _ rfl
+    (inducedHom_comp_inducedDifferential hd hι (F := ⟨F, hF⟩) hF').symm
 
 variable [DecidableEq X] [DecidableEq X'] (hMm : Mm.IsStrictlyUnital ι) (hN : N.IsBounded)
   (hN' : N'.IsBounded) (hF' : morphismDifferential N N' F = 0)
@@ -194,7 +196,7 @@ theorem typeABoxTensorHomologyEquivBarTensor_homologyMap_typeABoxTensorMap
       LinearMap.homologyMap
         (BalancedTensorProduct.lTensor R (Mm.NormalizedBarCarrier ι) (inducedHom N N' ⟨F, hF⟩))
         (barTensorDifferential_comp_self hd hι) (barTensorDifferential_comp_self hd hι)
-        (lTensor_inducedHom_comp_barTensorDifferential hd hidem hι hF hF')
+        (lTensor_inducedHom_comp_barTensorDifferential hd hι hF hF')
         (N.typeABoxTensorHomologyEquivBarTensor hd hidem hι hMm hN hu hone c) := by
   rw [coe_typeABoxTensorHomologyEquivBarTensor, coe_typeABoxTensorHomologyEquivBarTensor,
     LinearMap.homologyMap_homologyMap, LinearMap.homologyMap_homologyMap]

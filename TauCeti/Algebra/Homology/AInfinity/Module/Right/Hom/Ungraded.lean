@@ -1004,10 +1004,8 @@ theorem ofLinearMap_comp_ofLinearMap [CharP R 2] (L : M →ₗ[R] M') (L' : M' �
     (ofLinearMap Mm' Mm'' L' hL').comp (ofLinearMap Mm Mm' L hL) =
       ofLinearMap Mm Mm'' (L' ∘ₗ L) fun n a m => by simp only [LinearMap.comp_apply, hL, hL'] := by
   ext n a m
-  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
-  refine (segOp_comp _ _ b 0 n m).trans ?_
-  rw [sum_range_succ', sum_eq_zero fun k _ => by simp [segOp], zero_add]
-  cases n <;> simp [segOp]
+  rw [ofLinearMap_comp_map_apply]
+  cases n <;> simp
 
 /-- Composition of morphisms is associative. -/
 @[simp]
