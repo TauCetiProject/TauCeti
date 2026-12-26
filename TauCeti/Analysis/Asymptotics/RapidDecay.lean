@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Asymptotics.ModerateGrowth
+public import Mathlib.Topology.Algebra.Support
+import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Topology.Algebra.Order.Field
 
 /-!
@@ -26,6 +28,8 @@ group with a height (`TauCeti.GroupHeight.rapidlyDecreasing`) and on an adelic u
   function of rapid decay times a function of moderate growth has rapid decay.
 * `TauCeti.HasRapidDecay.comp_of_le`: composition with a map along which the height is polynomially
   bounded. The case of the identity is a change of the height.
+* `TauCeti.HasRapidDecay.of_hasCompactSupport`: continuous functions with compact support have rapid
+  decay if the height is bounded on compact sets.
 * `TauCeti.HasRapidDecay.tendsto_zero`: a function of rapid decay tends to zero along every filter
   along which the height tends to infinity.
 * `TauCeti.hasRapidDecay_const_iff`: if the height is unbounded, the only constant function of rapid
@@ -131,15 +135,48 @@ theorem sub (hf : HasRapidDecay H f) (hg : HasRapidDecay H g) (hH : ∀ x, 0 ≤
     HasRapidDecay H (f - g) := by
   simpa only [sub_eq_add_neg] using hf.add hg.neg hH
 
+/-- **Continuous functions with compact support have rapid decay** if the height is bounded on
+compact sets. -/
+theorem of_hasCompactSupport [TopologicalSpace X] (hH0 : ∀ x, 0 ≤ H x)
+    (hH : ∀ K : Set X, IsCompact K → BddAbove (H '' K)) (hf : Continuous f)
+    (hc : HasCompactSupport f) : HasRapidDecay H f := fun r ↦ by
+  obtain ⟨B, hB⟩ := hH _ hc.isCompact
+  obtain ⟨M, hM⟩ := hc.isCompact.exists_bound_of_continuousOn hf.norm.continuousOn
+  refine ⟨max B 0 ^ r * max M 0, fun x ↦ ?_⟩
+  by_cases hx : x ∈ tsupport f
+  · exact mul_le_mul (pow_le_pow_left₀ (hH0 x)
+      ((hB (Set.mem_image_of_mem H hx)).trans (le_max_left _ _)) r)
+      ((by simpa using hM x hx : ‖f x‖ ≤ M).trans (le_max_left _ _)) (norm_nonneg _) (by positivity)
+  · rw [image_eq_zero_of_notMem_tsupport hx, norm_zero, mul_zero]
+    positivity
+
+section SMul
+
+variable {R : Type*} [SeminormedAddGroup R] [SMulZeroClass R V] [IsBoundedSMul R V] {a : X → R}
+
+/-- A scalar function of rapid decay times a function of moderate growth has rapid decay, for a
+height at least one. -/
+theorem smul (ha : HasRapidDecay H a) (hf : HasModerateGrowth H f) (hH : ∀ x, 1 ≤ H x) :
+    HasRapidDecay H (a • f) :=
+  ha.of_norm_le_mul hf hH fun x ↦ norm_smul_le (a x) (f x)
+
+/-- A scalar function of moderate growth times a function of rapid decay has rapid decay, for a
+height at least one. -/
+theorem _root_.TauCeti.HasModerateGrowth.smul_hasRapidDecay (ha : HasModerateGrowth H a)
+    (hf : HasRapidDecay H f) (hH : ∀ x, 1 ≤ H x) : HasRapidDecay H (a • f) :=
+  hf.of_norm_le_mul ha hH fun x ↦ (norm_smul_le (a x) (f x)).trans_eq (mul_comm _ _)
+
 /-- Scalar multiples of functions of rapid decay have rapid decay. -/
-theorem const_smul {R : Type*} [SeminormedAddGroup R] [SMulZeroClass R V] [IsBoundedSMul R V]
-    (hf : HasRapidDecay H f) (hH : ∀ x, 0 ≤ H x) (c : R) : HasRapidDecay H (c • f) := fun r ↦ by
+theorem const_smul (hf : HasRapidDecay H f) (hH : ∀ x, 0 ≤ H x) (c : R) :
+    HasRapidDecay H (c • f) := fun r ↦ by
   obtain ⟨C, hC⟩ := hf r
   refine ⟨‖c‖ * C, fun x ↦ ?_⟩
   calc H x ^ r * ‖(c • f) x‖ ≤ H x ^ r * (‖c‖ * ‖f x‖) :=
         mul_le_mul_of_nonneg_left (norm_smul_le c (f x)) (pow_nonneg (hH x) r)
     _ = ‖c‖ * (H x ^ r * ‖f x‖) := mul_left_comm _ _ _
     _ ≤ ‖c‖ * C := mul_le_mul_of_nonneg_left (hC x) (norm_nonneg c)
+
+end SMul
 
 /-- A function of rapid decay tends to zero along every filter along which the height tends to
 infinity. -/
@@ -154,6 +191,24 @@ theorem tendsto_zero (hf : HasRapidDecay H f) {l : Filter X} (hl : Tendsto H l a
 end HasRapidDecay
 
 end SeminormedAddGroup
+
+section Mul
+
+variable {R : Type*} [NonUnitalSeminormedRing R] {a b : X → R}
+
+/-- A function of rapid decay times a function of moderate growth has rapid decay, for a height at
+least one. -/
+theorem HasRapidDecay.mul (ha : HasRapidDecay H a) (hb : HasModerateGrowth H b)
+    (hH : ∀ x, 1 ≤ H x) : HasRapidDecay H (a * b) :=
+  ha.of_norm_le_mul hb hH fun x ↦ norm_mul_le (a x) (b x)
+
+/-- A function of moderate growth times a function of rapid decay has rapid decay, for a height at
+least one. -/
+theorem HasModerateGrowth.mul_hasRapidDecay (ha : HasModerateGrowth H a) (hb : HasRapidDecay H b)
+    (hH : ∀ x, 1 ≤ H x) : HasRapidDecay H (a * b) :=
+  hb.of_norm_le_mul ha hH fun x ↦ (norm_mul_le (a x) (b x)).trans_eq (mul_comm _ _)
+
+end Mul
 
 /-- **Nonzero constants do not have rapid decay** with respect to an unbounded height. -/
 theorem hasRapidDecay_const_iff [NormedAddGroup V] (hH : ¬ BddAbove (Set.range H)) {c : V} :

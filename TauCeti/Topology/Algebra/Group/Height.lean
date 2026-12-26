@@ -193,6 +193,11 @@ theorem const_mem_rapidlyDecreasing_iff {F : Type*} [NormedAddCommGroup F] [Norm
     (fun _ ↦ c) ∈ H.rapidlyDecreasing 𝕜 F ↔ c = 0 :=
   mem_rapidlyDecreasing_iff_hasRapidDecay.trans (hasRapidDecay_const_iff hH)
 
+/-- Continuous functions with compact support are rapidly decreasing. -/
+theorem mem_rapidlyDecreasing_of_hasCompactSupport {f : G → F} (hf : Continuous f)
+    (hc : HasCompactSupport f) : f ∈ H.rapidlyDecreasing 𝕜 F :=
+  HasRapidDecay.of_hasCompactSupport H.nonneg (fun _ hK ↦ (hK.image H.continuous).bddAbove) hf hc
+
 /-- Right translates of rapidly decreasing functions are rapidly decreasing. -/
 theorem comp_mul_right_mem_rapidlyDecreasing {f : G → F} (hf : f ∈ H.rapidlyDecreasing 𝕜 F)
     (y : G) : (fun x ↦ f (x * y)) ∈ H.rapidlyDecreasing 𝕜 F := by
