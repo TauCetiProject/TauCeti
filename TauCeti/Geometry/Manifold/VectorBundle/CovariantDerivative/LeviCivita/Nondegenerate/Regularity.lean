@@ -48,6 +48,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `IsLeviCivitaConnection.contMDiffOn`: regularity of the hom-bundle section `∇Y`.
 * `IsLeviCivitaConnection.contMDiffCovariantDerivative`: the same regularity in the native class
   form.
+* `exists_isLeviCivitaConnection_of_forall_apply_eq`: a smooth Levi-Civita connection of a metric
+  with the values of a smooth one, in any regularity class.
 
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetricFamily`:
 
@@ -251,6 +253,17 @@ theorem IsLeviCivitaConnection.contMDiffCovariantDerivative
     (h : g.IsLeviCivitaConnection cov) (hn : n ≤ ∞) (hnk : n + 1 ≤ k) :
     ContMDiffCovariantDerivative cov n where
   contMDiff := ⟨fun hY ↦ h.contMDiffOn hn hnk isOpen_univ hY⟩
+
+/-- A nondegenerate metric with the same values as a smooth metric `g'`, but regarded as a metric of
+class `C^k`, has a smooth Levi-Civita connection. -/
+theorem exists_isLeviCivitaConnection_of_forall_apply_eq
+    {g' : ContMDiffNondegenerateMetric (I := I) (M := M)}
+    (h : ∀ x (v w : TangentSpace I x), g x v w = g' x v w) :
+    ∃ D : CovariantDerivative I E (fun x : M ↦ TangentSpace I x),
+      g.IsLeviCivitaConnection D ∧ ContMDiffCovariantDerivative D ∞ :=
+  have h' := g'.isLeviCivitaConnection_leviCivitaConnection
+  ⟨_, (isLeviCivitaConnection_iff_of_forall_apply_eq h).mpr h',
+    h'.contMDiffCovariantDerivative le_rfl (by simp)⟩
 
 end ContMDiffNondegenerateMetric
 
