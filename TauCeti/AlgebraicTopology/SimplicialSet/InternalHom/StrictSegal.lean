@@ -22,6 +22,13 @@ universe u
 
 namespace SSet
 
+/-- A function complex with strict Segal target is strict Segal, since the essential
+image of the nerve is an exponential ideal. -/
+public instance (priority := low) isStrictSegal_ihom (K Q : SSet.{u}) [Q.IsStrictSegal] :
+    ((ihom K).obj Q).IsStrictSegal :=
+  mem_essImage_nerveFunctor_iff.1
+    (ExponentialIdeal.exp_closed ((mem_essImage_nerveFunctor_iff (X := Q)).2 inferInstance) K)
+
 variable {A B : SSet.{u}} (f : A ⟶ B) [IsIso (hoFunctor.map f)]
 
 private lemma isIso_pre_app_nerveFunctor (C : Cat.{u, u}) :
