@@ -132,25 +132,26 @@ section Tower
 open Ideal
 
 variable {F : ℕ ⥤ CommRingCat.{u}} {c : Cocone F} {π : ∀ m, F.obj m} {ϖ : c.pt} {m₀ : ℕ}
-  {w : ∀ m, F.obj (m + 1) ⧸ span {π (m + 1)} →+* F.obj m ⧸ span {π m ^ p}}
+  {w : ∀ m, m₀ ≤ m → (F.obj (m + 1) ⧸ span {π (m + 1)} →+* F.obj m ⧸ span {π m ^ p})}
   {hI : ∀ m, span {π m} ≤ (span {π (m + 1)}).comap (F.map (homOfLE m.le_succ)).hom}
   {hJ : ∀ m, span {π m ^ p} ≤ (span {π (m + 1) ^ p}).comap (F.map (homOfLE m.le_succ)).hom}
   {h : ∀ m, π m ^ p ∣ (p : F.obj m)}
 
 /-- Let `F 0 → F 1 → ⋯` be a tower of rings whose transition maps `t m` preserve the elements
-`π m`, with ring homomorphisms `w m : F (m + 1) ⧸ π (m + 1) → F m ⧸ π m ^ p`. Suppose that, for
-`m ≥ m₀`, the map `w m` is injective, `t m ∘ w m` is the relative Frobenius of `F (m + 1)`, and
-`w (m + 1) ∘ t (m + 1) = t m ∘ w m`. Then the relative Frobenius `A ⧸ ϖ → A ⧸ ϖ ^ p` of the
-colimit `A` is injective. -/
+`π m`. Suppose that, for `m ≥ m₀`, there are injective ring homomorphisms
+`w m : F (m + 1) ⧸ π (m + 1) → F m ⧸ π m ^ p` such that `t m ∘ w m` is the relative Frobenius of
+`F (m + 1)` and `w (m + 1) ∘ t (m + 1) = t m ∘ w m`. Then the relative Frobenius
+`A ⧸ ϖ → A ⧸ ϖ ^ p` of the colimit `A` is injective. -/
 theorem frobeniusModPow_injective_of_isColimit_tower (hc : IsColimit c)
     (hπ : ∀ ⦃i j⦄ (a : i ⟶ j), F.map a (π i) = π j) (hϖ : ∀ j, c.ι.app j (π j) = ϖ)
-    (hw : ∀ m, m₀ ≤ m → Function.Injective (w m))
-    (hfrob : ∀ m, m₀ ≤ m →
-      (quotientMap _ (F.map (homOfLE m.le_succ)).hom (hJ m)).comp (w m) =
+    (hw : ∀ m (hm : m₀ ≤ m), Function.Injective (w m hm))
+    (hfrob : ∀ m (hm : m₀ ≤ m),
+      (quotientMap _ (F.map (homOfLE m.le_succ)).hom (hJ m)).comp (w m hm) =
         frobeniusModPow p (h (m + 1)))
-    (hcomm : ∀ m, m₀ ≤ m →
-      (w (m + 1)).comp (quotientMap _ (F.map (homOfLE (m + 1).le_succ)).hom (hI (m + 1))) =
-        (quotientMap _ (F.map (homOfLE m.le_succ)).hom (hJ m)).comp (w m))
+    (hcomm : ∀ m (hm : m₀ ≤ m),
+      (w (m + 1) (hm.trans m.le_succ)).comp
+          (quotientMap _ (F.map (homOfLE (m + 1).le_succ)).hom (hI (m + 1))) =
+        (quotientMap _ (F.map (homOfLE m.le_succ)).hom (hJ m)).comp (w m hm))
     (hdvd : ϖ ^ p ∣ (p : c.pt)) : Function.Injective (frobeniusModPow p hdvd) := by
   have := preservesFilteredColimitsOfSize_shrink.{0, u, 0, u} (forget CommRingCat.{u})
   refine frobeniusModPow_injective_of_isColimit_of_exists_dvd hc hπ hϖ (fun i x hx ↦ ?_) hdvd
@@ -170,14 +171,14 @@ theorem frobeniusModPow_injective_of_isColimit_tower (hc : IsColimit c)
   rwa [F.map_comp, CommRingCat.comp_apply]
 
 /-- Let `F 0 → F 1 → ⋯` be a tower of rings with elements `π m`, with common image `ϖ` in the
-colimit `A`, and ring homomorphisms `w m : F (m + 1) ⧸ π (m + 1) → F m ⧸ π m ^ p`. Suppose that,
-for `m ≥ m₀`, the map `w m` is surjective and its composite with the transition map
+colimit `A`. Suppose that, for `m ≥ m₀`, there are surjective ring homomorphisms
+`w m : F (m + 1) ⧸ π (m + 1) → F m ⧸ π m ^ p` whose composite with the transition map
 `F m ⧸ π m ^ p → F (m + 1) ⧸ π (m + 1) ^ p` is the relative Frobenius of `F (m + 1)`. Then the
 relative Frobenius `A ⧸ ϖ → A ⧸ ϖ ^ p` is surjective. -/
 theorem frobeniusModPow_surjective_of_isColimit_tower (hc : IsColimit c)
-    (hϖ : ∀ j, c.ι.app j (π j) = ϖ) (hw : ∀ m, m₀ ≤ m → Function.Surjective (w m))
-    (hfrob : ∀ m, m₀ ≤ m →
-      (quotientMap _ (F.map (homOfLE m.le_succ)).hom (hJ m)).comp (w m) =
+    (hϖ : ∀ j, c.ι.app j (π j) = ϖ) (hw : ∀ m (hm : m₀ ≤ m), Function.Surjective (w m hm))
+    (hfrob : ∀ m (hm : m₀ ≤ m),
+      (quotientMap _ (F.map (homOfLE m.le_succ)).hom (hJ m)).comp (w m hm) =
         frobeniusModPow p (h (m + 1)))
     (hdvd : ϖ ^ p ∣ (p : c.pt)) : Function.Surjective (frobeniusModPow p hdvd) := by
   have := preservesFilteredColimitsOfSize_shrink.{0, u, 0, u} (forget CommRingCat.{u})
@@ -194,21 +195,22 @@ theorem frobeniusModPow_surjective_of_isColimit_tower (hc : IsColimit c)
   rwa [F.map_comp, CommRingCat.comp_apply]
 
 /-- **Relative Frobenius of a Frobenius-controlled tower.** Let `F 0 → F 1 → ⋯` be a tower of
-rings whose transition maps `t m` preserve the elements `π m`, with ring homomorphisms
-`w m : F (m + 1) ⧸ π (m + 1) → F m ⧸ π m ^ p`. Suppose that, for `m ≥ m₀`, the map `w m` is
-bijective, `t m ∘ w m` is the relative Frobenius of `F (m + 1)`, and
+rings whose transition maps `t m` preserve the elements `π m`. Suppose that, for `m ≥ m₀`, there
+are bijective ring homomorphisms `w m : F (m + 1) ⧸ π (m + 1) → F m ⧸ π m ^ p` such that
+`t m ∘ w m` is the relative Frobenius of `F (m + 1)` and
 `w (m + 1) ∘ t (m + 1) = t m ∘ w m`. Then the relative Frobenius `A ⧸ ϖ → A ⧸ ϖ ^ p` of the
 colimit `A` is bijective. The relative Frobenius of the single rings `F m` need not be
 bijective. -/
 theorem frobeniusModPow_bijective_of_isColimit_tower (hc : IsColimit c)
     (hπ : ∀ ⦃i j⦄ (a : i ⟶ j), F.map a (π i) = π j) (hϖ : ∀ j, c.ι.app j (π j) = ϖ)
-    (hw : ∀ m, m₀ ≤ m → Function.Bijective (w m))
-    (hfrob : ∀ m, m₀ ≤ m →
-      (quotientMap _ (F.map (homOfLE m.le_succ)).hom (hJ m)).comp (w m) =
+    (hw : ∀ m (hm : m₀ ≤ m), Function.Bijective (w m hm))
+    (hfrob : ∀ m (hm : m₀ ≤ m),
+      (quotientMap _ (F.map (homOfLE m.le_succ)).hom (hJ m)).comp (w m hm) =
         frobeniusModPow p (h (m + 1)))
-    (hcomm : ∀ m, m₀ ≤ m →
-      (w (m + 1)).comp (quotientMap _ (F.map (homOfLE (m + 1).le_succ)).hom (hI (m + 1))) =
-        (quotientMap _ (F.map (homOfLE m.le_succ)).hom (hJ m)).comp (w m))
+    (hcomm : ∀ m (hm : m₀ ≤ m),
+      (w (m + 1) (hm.trans m.le_succ)).comp
+          (quotientMap _ (F.map (homOfLE (m + 1).le_succ)).hom (hI (m + 1))) =
+        (quotientMap _ (F.map (homOfLE m.le_succ)).hom (hJ m)).comp (w m hm))
     (hdvd : ϖ ^ p ∣ (p : c.pt)) : Function.Bijective (frobeniusModPow p hdvd) :=
   ⟨frobeniusModPow_injective_of_isColimit_tower hc hπ hϖ (fun m hm ↦ (hw m hm).injective) hfrob
       hcomm hdvd,

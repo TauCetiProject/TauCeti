@@ -85,7 +85,7 @@ theorem isPerfectoidTateRing_adicCompletion_of_bijective_frobeniusModPow {A₀ :
       ((frobeniusModPow_adicCompletion_bijective_iff hdvd hdvd').mpr hbij)⟩
 
 variable {F : ℕ ⥤ CommRingCat.{u}} {c : Cocone F} {π : ∀ m, F.obj m} {ϖ : c.pt} {m₀ : ℕ}
-  {w : ∀ m, F.obj (m + 1) ⧸ span {π (m + 1)} →+* F.obj m ⧸ span {π m ^ p}}
+  {w : ∀ m, m₀ ≤ m → (F.obj (m + 1) ⧸ span {π (m + 1)} →+* F.obj m ⧸ span {π m ^ p})}
   {hI : ∀ m, span {π m} ≤ (span {π (m + 1)}).comap (F.map (homOfLE m.le_succ)).hom}
   {hJ : ∀ m, span {π m ^ p} ≤ (span {π (m + 1) ^ p}).comap (F.map (homOfLE m.le_succ)).hom}
   {h : ∀ m, π m ^ p ∣ (p : F.obj m)}
@@ -98,13 +98,14 @@ Suppose that, for `m ≥ m₀`, there are bijective ring homomorphisms
 for `ϖ` the common image of the `π m`, is integral perfectoid. -/
 theorem isIntegralPerfectoid_adicCompletion_of_isColimit_tower (hc : IsColimit c)
     (hπ : ∀ ⦃i j⦄ (a : i ⟶ j), F.map a (π i) = π j) (hϖ : ∀ j, c.ι.app j (π j) = ϖ)
-    (hreg : ∀ m, π m ∈ (F.obj m)⁰) (hw : ∀ m, m₀ ≤ m → Function.Bijective (w m))
-    (hfrob : ∀ m, m₀ ≤ m →
-      (quotientMap _ (F.map (homOfLE m.le_succ)).hom (hJ m)).comp (w m) =
+    (hreg : ∀ m, π m ∈ (F.obj m)⁰) (hw : ∀ m (hm : m₀ ≤ m), Function.Bijective (w m hm))
+    (hfrob : ∀ m (hm : m₀ ≤ m),
+      (quotientMap _ (F.map (homOfLE m.le_succ)).hom (hJ m)).comp (w m hm) =
         frobeniusModPow p (h (m + 1)))
-    (hcomm : ∀ m, m₀ ≤ m →
-      (w (m + 1)).comp (quotientMap _ (F.map (homOfLE (m + 1).le_succ)).hom (hI (m + 1))) =
-        (quotientMap _ (F.map (homOfLE m.le_succ)).hom (hJ m)).comp (w m)) :
+    (hcomm : ∀ m (hm : m₀ ≤ m),
+      (w (m + 1) (hm.trans m.le_succ)).comp
+          (quotientMap _ (F.map (homOfLE (m + 1).le_succ)).hom (hI (m + 1))) =
+        (quotientMap _ (F.map (homOfLE m.le_succ)).hom (hJ m)).comp (w m hm)) :
     IsIntegralPerfectoid p (AdicCompletion (span {ϖ}) c.pt) := by
   have := preservesFilteredColimitsOfSize_shrink.{0, u, 0, u} (forget CommRingCat.{u})
   have hdvd : ϖ ^ p ∣ (p : c.pt) := by
@@ -122,13 +123,14 @@ colimit, for `ϖ` the common image of the `π m`. Then `R = Â[1/ϖ]` with its `
 complete Hausdorff Tate ring and a perfectoid Tate ring. -/
 theorem isPerfectoidTateRing_adicCompletion_of_isColimit_tower (hc : IsColimit c)
     (hπ : ∀ ⦃i j⦄ (a : i ⟶ j), F.map a (π i) = π j) (hϖ : ∀ j, c.ι.app j (π j) = ϖ)
-    (hreg : ∀ m, π m ∈ (F.obj m)⁰) (hw : ∀ m, m₀ ≤ m → Function.Bijective (w m))
-    (hfrob : ∀ m, m₀ ≤ m →
-      (quotientMap _ (F.map (homOfLE m.le_succ)).hom (hJ m)).comp (w m) =
+    (hreg : ∀ m, π m ∈ (F.obj m)⁰) (hw : ∀ m (hm : m₀ ≤ m), Function.Bijective (w m hm))
+    (hfrob : ∀ m (hm : m₀ ≤ m),
+      (quotientMap _ (F.map (homOfLE m.le_succ)).hom (hJ m)).comp (w m hm) =
         frobeniusModPow p (h (m + 1)))
-    (hcomm : ∀ m, m₀ ≤ m →
-      (w (m + 1)).comp (quotientMap _ (F.map (homOfLE (m + 1).le_succ)).hom (hI (m + 1))) =
-        (quotientMap _ (F.map (homOfLE m.le_succ)).hom (hJ m)).comp (w m))
+    (hcomm : ∀ m (hm : m₀ ≤ m),
+      (w (m + 1) (hm.trans m.le_succ)).comp
+          (quotientMap _ (F.map (homOfLE (m + 1).le_succ)).hom (hI (m + 1))) =
+        (quotientMap _ (F.map (homOfLE m.le_succ)).hom (hJ m)).comp (w m hm))
     {R : Type*} [CommRing R] [Algebra (AdicCompletion (span {ϖ}) c.pt) R]
     [IsLocalization.Away (algebraMap c.pt (AdicCompletion (span {ϖ}) c.pt) ϖ) R]
     [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R]
