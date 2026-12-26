@@ -46,7 +46,8 @@ need not be so by definition.
 * `TauCeti.stiefelWhitneyClass_two_eq_of_finrank_eq_one`: `w₂(L_ℝ) = c₁(L) mod 2` for a complex line
   bundle `L`, with the first Chern class defined as an Euler class.
 * `TauCeti.stiefelWhitneyClass_two_ne_zero_of_tautologicalBundle`: `w₂ ≠ 0` for the tautological
-  complex line bundle of a projectivization, such as that of the complex projective line.
+  complex line bundle of the projectivization of a bundle of rank at least two over a nonempty base,
+  such as that of the complex projective line.
 
 ## References
 
@@ -113,8 +114,8 @@ private theorem sum_chernClass_mul_modTwoLineClass_pow_eq_zero :
   · rw [← TopCat.singularCohomologyAlgHom_evenSingularCohomologyInclusion,
       TopCat.singularCohomologyRingCoefficientHom_singularCohomologyAlgHom,
       TopCat.evenSingularCohomologyInclusion_of,
-      TopCat.singularCohomologyRingCoefficientHom_of, ← hq, TopCat.singularCohomologyAlgHom_comp]
-    rfl
+      TopCat.singularCohomologyRingCoefficientHom_of, ← hq, TopCat.singularCohomologyAlgHom_comp,
+      AlgHom.comp_apply]
   · rw [← Nat.mul_sub, pow_mul]
     refine congrArg (· ^ (finrank ℂ F - i)) ?_
     refine (TopCat.of_singularCohomologyPow (modTwoLineClass F E W) 2 (mul_one 2)).symm.trans ?_

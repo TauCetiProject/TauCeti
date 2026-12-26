@@ -9,8 +9,6 @@ public import TauCeti.AlgebraicTopology.Cohomology.BaseChange
 public import TauCeti.Topology.VectorBundle.Projectivization.ComplexLineClass
 public import TauCeti.Topology.VectorBundle.Projectivization.LineClass
 public import TauCeti.Topology.VectorBundle.Projectivization.Realification.Basic
-import TauCeti.AlgebraicTopology.Cohomology.BaseChange.Cup
-import TauCeti.AlgebraicTopology.Cohomology.Point
 import TauCeti.Topology.FiberBundle.Trivial
 import TauCeti.Topology.VectorBundle.RestrictScalars
 import TauCeti.Topology.VectorBundle.Subbundle.Orthogonal
@@ -32,23 +30,20 @@ line bundle. This file proves that the complex span
 
 By naturality it is enough to treat a bundle over a point, of rank at least two: a bundle over a
 compact Hausdorff space embeds in a trivial one, whose projectivizations map to those of the fibre.
-Over a point `x²` is the only nonzero class of degree two, so the statement says that `q^*(a mod 2)`
-does not vanish. This has two parts.
+Over a point `x²` is the only nonzero class of degree two
+(`TauCeti.ProjectiveBundle.eq_singularCohomologyPow_modTwoLineClass_of_ne_zero`), so the statement
+says that `q^*(a mod 2)` does not vanish. This has two parts.
 
-* The class `a mod 2` is not zero: otherwise `a` would be divisible by `2`, but by the
-  Leray–Hirsch theorem it is an element of a basis.
+* The class `a mod 2` is not zero
+  (`TauCeti.ProjectiveBundle.singularCohomologyRingCoefficientMap_complexLineClass_ne_zero`).
 * The map `q^*` is injective on mod `2` cohomology. The real projectivization of the tautological
   complex line bundle `H → P(E)` projects to `P(E)`, and this projection is injective on mod `2`
   cohomology. It factors through `q`, since a real line of a fibre of `H` is a real line of `E`.
 
 ## Main results
 
-* `TauCeti.ProjectiveBundle.singularCohomologyRingCoefficientMap_complexLineClass_ne_zero`: the
-  class `a mod 2` is not zero for bundles of rank at least two.
 * `TauCeti.ProjectiveBundle.singularCohomologyInjective_spanComplex`: the complex span is injective
   on mod `2` cohomology.
-* `TauCeti.ProjectiveBundle.eq_singularCohomologyPow_modTwoLineClass_of_ne_zero`: over a compact
-  contractible base every nonzero class of the real projectivization is a power of `x`.
 * `TauCeti.ProjectiveBundle.singularCohomologyMap_spanComplex_complexLineClass`:
   `q^*(a mod 2) = x²`.
 
@@ -82,47 +77,11 @@ variable {B : Type} [TopologicalSpace B]
   {W : Type} [NormedAddCommGroup W] [InnerProductSpace ℝ W] [CompleteSpace W]
   [FiniteDimensional ℝ W] [Fact (finrank ℝ W = finrank ℝ F)]
 
-omit [NormedSpace ℝ F] [∀ x, InnerProductSpace ℝ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
-  [VectorBundle ℝ F E] [FiniteDimensional ℝ F] in
-/-- The reduction mod `2` of the line class of a complex projective bundle is not zero, for a bundle
-of rank at least two over a nonempty compact base. -/
-theorem singularCohomologyRingCoefficientMap_complexLineClass_ne_zero [CompactSpace B]
-    [Nonempty B] (h : 1 < finrank ℂ F) :
-    (TopCat.of _).singularCohomologyRingCoefficientMap (Int.castRingHom (ZMod 2)) 2
-      (complexLineClass F E V) ≠ 0 := by
-  intro h0
-  obtain ⟨b, hb⟩ := ((TopCat.of _).singularCohomologyRingCoefficientMap_eq_zero_iff
-    (Int.castRingHom (ZMod 2)) (ZMod.ringHom_surjective _) (r := 2)
-    (mem_nonZeroDivisors_of_ne_zero two_ne_zero) (ZMod.ker_intCastRingHom 2)).1 h0
-  obtain ⟨N, hN⟩ := Nat.exists_eq_add_one_of_ne_zero (by omega : finrank ℂ F ≠ 0)
-  have hLH := lerayHirsch_singularCohomologyPow_complexLineClass_bijective (E := E) (V := V) hN 2
-  obtain ⟨ξ, hξ⟩ := hLH.2 b
-  let j : Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = 2}, {i : ℕ // i ≤ N ∧ 2 * i = pq.val.1} :=
-    ⟨⟨(2, 0), rfl⟩, ⟨1, by omega, rfl⟩⟩
-  have hj := TopCat.lerayHirsch_lof (projHom ℂ F E V) 2
-    (fun d (i : {i : ℕ // i ≤ N ∧ 2 * i = d}) ↦
-        TopCat.singularCohomologyPow (complexLineClass F E V) i.val
-          ((mul_comm _ _).trans i.property.2)) 2 0 rfl ⟨1, by omega, rfl⟩
-    (TopCat.of B).singularCohomologyZeroOne
-  rw [singularCohomologyMap_singularCohomologyZeroOne,
-    TopCat.singularCup_singularCohomologyZeroOne_left, TopCat.singularCohomologyPow_one] at hj
-  -- `a = b + b`, so the coordinate `1` of `a` at `a¹` is twice the coordinate of `b`.
-  have hj' := congrArg (fun x ↦ x j) (hLH.1 (hj.trans ((hb.trans (two_smul ℤ b)).trans
-    ((congrArg₂ (· + ·) hξ hξ).symm.trans (map_add _ ξ ξ).symm))))
-  simp only [DirectSum.lof_eq_of] at hj'
-  have h1 := congrArg (singularCohomologyZeroEval (Classical.arbitrary B))
-    ((DirectSum.of_eq_same j _).symm.trans (hj'.trans (DirectSum.add_apply ξ ξ j)))
-  rw [singularCohomologyZeroEval_singularCohomologyZeroOne, map_add] at h1
-  generalize singularCohomologyZeroEval (Classical.arbitrary B) (ξ j) = m at h1
-  replace h1 : (1 : ℤ) = m + m := h1
-  omega
-
 variable (V W) in
 /-- Let `L` be a complex vector bundle of positive rank over a compact space `Q`, with injective
 maps into the fibres of `E` over a map `g : Q → P(E)` that take their values in the tautological
 lines. Then a mod `2` class of `P(E)` that vanishes on the real projectivization of `E` has pullback
-`0` along `g`: the projection of the real projectivization of `L` to `Q`, followed by `g`, factors
-through the complex span. -/
+`0` along `g`. -/
 private theorem singularCohomologyMap_eq_zero_of_spanComplex
     {Q : Type} [TopologicalSpace Q] [CompactSpace Q]
     {G : Type} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
@@ -145,6 +104,7 @@ private theorem singularCohomologyMap_eq_zero_of_spanComplex
   have : Fact (finrank ℝ U = finrank ℝ G) := ⟨by simp [U]⟩
   obtain ⟨t, ht⟩ := exists_spanComplex_eq_comp_proj (U := U) W g
     (fun x ↦ (ψ x).restrictScalars ℝ) hψ hmem hc
+  -- The projection `P(L) → Q` followed by `g` factors through the complex span.
   have hG' : 0 < finrank ℝ G := by
     rw [finrank_real_of_complex]
     omega
@@ -159,9 +119,8 @@ private theorem singularCohomologyMap_eq_zero_of_spanComplex
   have h₂ := (congrArg (TopCat.singularCohomologyMap (TopCat.ofHom t) n) h).trans (map_zero _)
   exact h₁.symm.trans (h₂.trans (map_zero _).symm)
 
-/-- **The complex span is injective on mod `2` cohomology.** The projection of the real
-projectivization of the tautological line bundle of `P(E)` is injective on mod `2` cohomology, and
-it factors through the complex span. -/
+/-- **The complex span is injective on mod `2` cohomology.** For a complex vector bundle `E` over a
+compact base, `q^* : Hⁿ(P(E); 𝔽₂) → Hⁿ(P(E_ℝ); 𝔽₂)` is injective for every `n`. -/
 theorem singularCohomologyInjective_spanComplex [CompactSpace B] :
     TopCat.singularCohomologyInjective (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
       (𝟙_ (ModuleCat.{0} (ZMod 2)))
@@ -177,69 +136,10 @@ theorem singularCohomologyInjective_spanComplex [CompactSpace B] :
     continuous_tautologicalBundle_inclusion hc
   exact (ConcreteCategory.congr_hom (TopCat.singularCohomologyMap_id _ n) c).symm.trans h
 
-omit [NormedSpace ℂ F] [∀ x, InnerProductSpace ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
-  [VectorBundle ℂ F E] [FiniteDimensional ℂ F] in
-/-- Over a compact contractible base, every nonzero mod `2` class of degree `n` of a real projective
-bundle is the `n`-th power of the line class. -/
-theorem eq_singularCohomologyPow_modTwoLineClass_of_ne_zero [CompactSpace B] [ContractibleSpace B]
-    {n : ℕ} {c : (TopCat.of (TotalSpace (ℙ ℝ W) (ProjectiveBundle ℝ F E W))).singularCohomology
-      (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) n} (hc : c ≠ 0) :
-    c = TopCat.singularCohomologyPow (modTwoLineClass F E W) n (mul_one n) := by
-  have hF : finrank ℝ F ≠ 0 := by
-    intro h
-    have := isEmpty_totalSpace_of_finrank_eq_zero (E := E) (V := W) h
-    exact hc ((ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_isEmpty
-      (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) _ n)).elim _ _)
-  obtain ⟨N, hN⟩ := Nat.exists_eq_add_one_of_ne_zero hF
-  have hLH := lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective (E := E) (V := W) hN n
-  obtain ⟨ξ, rfl⟩ := hLH.2 c
-  have hq (q : ℕ) (hq : q ≠ 0) : Subsingleton ((TopCat.of B).singularCohomology
-      (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) q) :=
-    ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_contractibleSpace _ _ _ _ hq)
-  have hle : n ≤ N := by
-    by_contra hlt
-    refine hc ((congrArg _ (DFinsupp.ext (g := 0) fun j ↦ ?_)).trans (map_zero _))
-    obtain ⟨⟨⟨p, q⟩, h⟩, u, hu⟩ := j
-    exact (hq q (by simp only at h hu; omega)).elim _ _
-  let j : Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = n}, {_u : Unit // pq.val.1 ≤ N} :=
-    ⟨⟨(n, 0), rfl⟩, ⟨(), hle⟩⟩
-  let x₀ := Classical.arbitrary B
-  set s := singularCohomologyZeroEval (X := TopCat.of B) x₀ (ξ j) with hs
-  have hξ : ξ = DirectSum.lof (ZMod 2) _ (fun j : Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = n},
-      {_u : Unit // pq.val.1 ≤ N} ↦ (TopCat.of B).singularCohomology
-        (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) j.1.val.2) j
-        (s • (TopCat.of B).singularCohomologyZeroOne) := by
-    refine DFinsupp.ext fun i ↦ ?_
-    by_cases hi : i = j
-    · subst hi
-      rw [DirectSum.lof_eq_of]
-      have h' := DirectSum.of_eq_same (β := fun j : Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = n},
-        {_u : Unit // pq.val.1 ≤ N} ↦ (TopCat.of B).singularCohomology
-        (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) j.1.val.2) j
-        (s • (TopCat.of B).singularCohomologyZeroOne)
-      exact (eq_singularCohomologyZeroEval_smul_singularCohomologyZeroOne x₀ (ξ j)).trans h'.symm
-    · obtain ⟨⟨⟨p, q⟩, h⟩, u, hu⟩ := i
-      refine (hq q ?_).elim _ _
-      rintro rfl
-      obtain rfl : p = n := h
-      exact hi rfl
-  have hj := TopCat.lerayHirsch_lof (projHom ℝ F E W) n
-    (fun d (_ : {_u : Unit // d ≤ N}) ↦
-        TopCat.singularCohomologyPow (modTwoLineClass F E W) d (mul_one d)) n 0 rfl ⟨(), hle⟩
-    (TopCat.of B).singularCohomologyZeroOne
-  rw [singularCohomologyMap_singularCohomologyZeroOne,
-    TopCat.singularCup_singularCohomologyZeroOne_left] at hj
-  have hs1 : s = 1 := by
-    have h01 : s = 0 ∨ s = 1 := by generalize s = u; revert u; decide
-    refine h01.resolve_left fun h0 ↦ hc ?_
-    rw [hξ, h0, zero_smul, map_zero, map_zero]
-  rw [hξ, hs1, one_smul]
-  exact hj
-
 /-- The case of `TauCeti.ProjectiveBundle.singularCohomologyMap_spanComplex_complexLineClass` of a
-bundle of rank at least two over a compact contractible base. -/
-private theorem singularCohomologyMap_spanComplex_complexLineClass_of_contractibleSpace
-    [CompactSpace B] [ContractibleSpace B] (h : 1 < finrank ℂ F) :
+bundle of rank at least two over a point. -/
+private theorem singularCohomologyMap_spanComplex_complexLineClass_of_unique
+    [Unique B] (h : 1 < finrank ℂ F) :
     TopCat.singularCohomologyMap
         (TopCat.ofHom ⟨spanComplex (F := F) (E := E) (W := W) V, continuous_spanComplex⟩) 2
         ((TopCat.of _).singularCohomologyRingCoefficientMap (Int.castRingHom (ZMod 2)) 2
@@ -319,7 +219,7 @@ theorem singularCohomologyMap_spanComplex_complexLineClass [CompactSpace B] [T2S
     refine (ConcreteCategory.congr_hom (TopCat.singularCohomologyMap_comp _ _ 1) _).trans
       ((congrArg _ (singularCohomologyMap_map_modTwoLineClass hΦ)).trans ?_)
     exact singularCohomologyMap_mapOfInjective_modTwoLineClass hψc
-  have h₀ := singularCohomologyMap_spanComplex_complexLineClass_of_contractibleSpace
+  have h₀ := singularCohomologyMap_spanComplex_complexLineClass_of_unique
     (F := G) (E := Trivial Unit G) (V := G) (W := G) (by simp [G])
   rw [← hC, ← hR, TopCat.singularCohomologyRingCoefficientMap_naturality,
     ← TopCat.singularCohomologyMap_singularCohomologyPow, ← h₀]

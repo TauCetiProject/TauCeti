@@ -34,6 +34,9 @@ injectively into the complex lines of a map `g : Q → P(E)`, then the composite
 * `TauCeti.ProjectiveBundle.spanComplex`: the complex span of a real line.
 * `TauCeti.ProjectiveBundle.spanComplex_lineOf`: the span of the real line of `v` is the complex
   line of `v`.
+* `TauCeti.ProjectiveBundle.tautologicalLine_spanComplex`,
+  `TauCeti.ProjectiveBundle.mem_tautologicalLine_spanComplex`: the tautological line of the span of
+  `y` is the complex span of the tautological line of `y`, and contains it.
 * `TauCeti.ProjectiveBundle.continuous_spanComplex`: the span is continuous.
 * `TauCeti.ProjectiveBundle.spanComplex_map`, `TauCeti.ProjectiveBundle.spanComplex_mapOfInjective`:
   naturality.
@@ -98,6 +101,24 @@ theorem spanComplex_lineOf (v : TotalSpace F E) (hv : v.snd ≠ 0) :
     spanComplex V (lineOf (𝕜 := ℝ) W v hv) = lineOf V v hv :=
   spanComplex_eq_lineOf (by
     rw [tautologicalLine_lineOf]; exact Submodule.mem_span_singleton_self _) hv
+
+/-- **The tautological line of the complex span.** The tautological line of the span of `y` is the
+complex span of the tautological line of `y`.
+
+Not `@[simp]`: `spanComplex` is reducible, so simp already rewrites the left-hand side to the span
+of a representative by `TauCeti.ProjectiveBundle.tautologicalLine_fiberHomeomorph_symm`. -/
+theorem tautologicalLine_spanComplex (y : TotalSpace (ℙ ℝ W) (ProjectiveBundle ℝ F E W)) :
+    tautologicalLine (spanComplex V y) =
+      Submodule.span ℂ (tautologicalLine y : Set (E y.proj)) := by
+  rw [tautologicalLine_eq_span_rep y, Submodule.span_span_of_tower]
+  exact tautologicalLine_lineOf _ _
+
+/-- The vectors of the tautological line of `y` lie on the tautological line of its complex
+span. -/
+theorem mem_tautologicalLine_spanComplex {y : TotalSpace (ℙ ℝ W) (ProjectiveBundle ℝ F E W)}
+    {w : E y.proj} (hw : w ∈ tautologicalLine y) : w ∈ tautologicalLine (spanComplex V y) := by
+  rw [tautologicalLine_spanComplex]
+  exact Submodule.subset_span hw
 
 /-- The complex span is continuous. -/
 theorem continuous_spanComplex :
