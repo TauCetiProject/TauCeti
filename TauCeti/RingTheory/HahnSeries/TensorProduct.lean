@@ -32,7 +32,7 @@ In particular, for a finite-dimensional vector space `V` over a field `K`, this 
 action of scalar Laurent series. This supplies the scalar-extension interpretation of
 module-valued Laurent series used in residue duality.
 
-In arbitrary dimension the comparison is injective for free coefficients. Its image consists
+In arbitrary dimension the comparison is injective for projective coefficients. Its image consists
 exactly of the series whose coefficients lie in a single finitely generated submodule. For integer
 exponents and free coefficients over a commutative ring, it is surjective if and only if the
 coefficient module is finitely generated (equivalently, finite-dimensional over a field): a series
@@ -224,16 +224,23 @@ theorem coeff_equivFinsuppOfBasisRight {ι : Type*} [DecidableEq ι]
   | tmul f v => simp [mul_comm]
   | add z w hz hw => simp [hz, hw]
 
-/-- The scalar-extension comparison is injective for free coefficient modules, without any
-finiteness assumption on a basis. -/
-theorem tensorProductToHahnModule_injective [Module.Free R V] :
+/-- The scalar-extension comparison is injective for projective coefficient modules, without any
+finiteness assumption. -/
+theorem tensorProductToHahnModule_injective [Module.Projective R V] :
     Function.Injective (tensorProductToHahnModule Γ R V) := by
   classical
-  let b := Module.Free.chooseBasis R V
+  -- A section `s` of `(V →₀ R) → V` reduces the statement to the free module `V →₀ R`.
+  obtain ⟨s, hs⟩ := Module.projective_def'.1 ‹Module.Projective R V›
+  have hs' (z : HahnSeries Γ R ⊗[R] V) :
+      (Finsupp.linearCombination R id).lTensor _ (s.lTensor _ z) = z := by
+    rw [← LinearMap.lTensor_comp_apply, hs, LinearMap.lTensor_id_apply]
   intro z w h
-  apply (TensorProduct.equivFinsuppOfBasisRight b).injective
+  rw [← hs' z, ← hs' w]
+  congr 1
+  apply (TensorProduct.equivFinsuppOfBasisRight Finsupp.basisSingleOne).injective
   ext i g
-  simp only [coeff_equivFinsuppOfBasisRight, h]
+  simp only [coeff_equivFinsuppOfBasisRight, LinearMap.lTensor_def,
+    coeff_tensorProductToHahnModule_map, h]
 
 /-- All coefficients of a tensor current lie in one finitely generated submodule. This is the
 finite-rank obstruction to representing arbitrary vector-valued series by tensor currents. -/
