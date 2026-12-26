@@ -71,6 +71,11 @@ open LogKaehlerDifferential
 variable (R : Type*) {A : Type*} [CommRing R] [CommRing A] [IsDomain A]
   [_root_.IsDiscreteValuationRing A] [Algebra R A]
 
+/-- The normalized valuation, as a natural number, is additive on nonzero elements. -/
+private theorem toNat_addVal_mul {a b : A} (ha : a ≠ 0) (hb : b ≠ 0) :
+    (addVal A (a * b)).toNat = (addVal A a).toNat + (addVal A b).toNat := by
+  rw [addVal_mul, ENat.toNat_add (addVal_eq_top_iff.not.mpr ha) (addVal_eq_top_iff.not.mpr hb)]
+
 /-- The logarithmic derivation `(0, b ↦ v(b))` with values in the residue field. It satisfies
 `d b = b • dlog b` because `b • v(b) = 0` in `k`: either `b` is a unit and `v(b) = 0`, or `b`
 lies in the maximal ideal. -/
@@ -78,9 +83,8 @@ private def logResidueDerivation :
     LogDerivation R (nonZeroDivisors A).subtype ⊥ (ResidueField A) where
   toDerivation := 0
   dlog := AddMonoidHom.mk' (fun b ↦ ((addVal A b.toMul).toNat : ResidueField A)) fun a b ↦ by
-    rw [toMul_add, Submonoid.coe_mul, addVal_mul,
-      ENat.toNat_add (addVal_eq_top_iff.not.mpr (nonZeroDivisors.coe_ne_zero a.toMul))
-        (addVal_eq_top_iff.not.mpr (nonZeroDivisors.coe_ne_zero b.toMul)), Nat.cast_add]
+    rw [toMul_add, Submonoid.coe_mul, toNat_addVal_mul (nonZeroDivisors.coe_ne_zero a.toMul)
+      (nonZeroDivisors.coe_ne_zero b.toMul), Nat.cast_add]
   apply_eq_smul_dlog b := by
     rw [zero_apply, Submonoid.coe_subtype, AddMonoidHom.mk'_apply, toMul_ofMul, Algebra.smul_def,
       ResidueField.algebraMap_eq]
@@ -215,13 +219,10 @@ private def modelLogDerivation (hπ : Irreducible π) :
   toDerivation := modelDerivation R π
   dlog := AddMonoidHom.mk'
     (fun b ↦ modelDlogOf R π (addVal A b.toMul).toNat (unitPart hπ b.toMul)) fun a b ↦ by
-      obtain ⟨m, u, ha⟩ := eq_unit_mul_pow_irreducible (nonZeroDivisors.coe_ne_zero a.toMul) hπ
-      obtain ⟨n, v, hb⟩ := eq_unit_mul_pow_irreducible (nonZeroDivisors.coe_ne_zero b.toMul) hπ
-      have hab : ((a + b).toMul : A) = ↑(u * v) * π ^ (m + n) := by
-        rw [toMul_add, Submonoid.coe_mul, ha, hb, Units.val_mul, pow_add]
-        ring
-      rw [modelDlogOf_addVal_unitPart R hπ hab, modelDlogOf_addVal_unitPart R hπ ha,
-        modelDlogOf_addVal_unitPart R hπ hb, modelDlogOf_mul]
+      have ha := nonZeroDivisors.coe_ne_zero a.toMul
+      have hb := nonZeroDivisors.coe_ne_zero b.toMul
+      rw [toMul_add, Submonoid.coe_mul, unitPart_mul hπ ha hb, toNat_addVal_mul ha hb,
+        modelDlogOf_mul]
   apply_eq_smul_dlog b := by
     obtain ⟨n, u, hb⟩ := eq_unit_mul_pow_irreducible (nonZeroDivisors.coe_ne_zero b) hπ
     rw [AddMonoidHom.mk'_apply, toMul_ofMul, modelDlogOf_addVal_unitPart R hπ hb,

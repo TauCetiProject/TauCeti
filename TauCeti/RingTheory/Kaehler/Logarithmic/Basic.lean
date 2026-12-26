@@ -131,7 +131,7 @@ namespace LogKaehlerDifferential
 /-- The relations presenting the logarithmic Kähler differentials as a quotient of
 `Ω[S⁄R] × (N →₀ S)`, where `single n 1` stands for `dlog n`: the relations
 `dlog (a * b) = dlog a + dlog b`, `d (β n) = β n • dlog n`, and `dlog t = 0` for `t ∈ T`. -/
-def relations : Submodule S (Ω[S⁄R] × (N →₀ S)) :=
+private def relations : Submodule S (Ω[S⁄R] × (N →₀ S)) :=
   Submodule.span S
     (Set.range (fun ab : N × N ↦
         ((0 : Ω[S⁄R]), single (ab.1 * ab.2) (1 : S) - single ab.1 1 - single ab.2 1)) ∪
@@ -148,12 +148,15 @@ def LogKaehlerDifferential : Type _ :=
 
 namespace LogKaehlerDifferential
 
+@[no_expose]
 instance : AddCommGroup (LogKaehlerDifferential R β T) :=
   inferInstanceAs (AddCommGroup (_ ⧸ relations R β T))
 
+@[no_expose]
 instance : Module S (LogKaehlerDifferential R β T) :=
   inferInstanceAs (Module S (_ ⧸ relations R β T))
 
+@[no_expose]
 instance : Module R (LogKaehlerDifferential R β T) :=
   inferInstanceAs (Module R (_ ⧸ relations R β T))
 
