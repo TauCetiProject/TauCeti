@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Matrix.ContDiff
+import TauCeti.Analysis.PDE.SymmetricHyperbolic.Symbol
 import TauCeti.Data.Set.Function
 
 /-!
@@ -198,20 +199,21 @@ theorem contDiffOn_principalPart :
 /-- The principal symbol evaluated at a continuous spacetime covector. -/
 noncomputable def symbol (U : EuclideanSpace ℝ (Fin N))
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) : Matrix (Fin N) (Fin N) ℝ :=
-  ζ (1, 0) • Q.timeCoefficient U + ∑ i, ζ (0, EuclideanSpace.single i 1) • Q.spaceCoefficient i U
+  firstOrderSymbol (Q.timeCoefficient U) (fun i ↦ Q.spaceCoefficient i U) ζ
 
 /-- Evaluate the principal symbol using the time and spatial components of its covector. -/
 theorem symbol_apply (U : EuclideanSpace ℝ (Fin N))
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     Q.symbol U ζ =
       ζ (1, 0) • Q.timeCoefficient U +
-        ∑ i, ζ (0, EuclideanSpace.single i 1) • Q.spaceCoefficient i U := (rfl)
+        ∑ i, ζ (0, EuclideanSpace.single i 1) • Q.spaceCoefficient i U :=
+  firstOrderSymbol_def _ _ ζ
 
 /-- The symbol of the time covector is the time coefficient. -/
 @[simp]
 theorem symbol_fst (U : EuclideanSpace ℝ (Fin N)) :
     Q.symbol U (fst ℝ ℝ (EuclideanSpace ℝ (Fin n))) = Q.timeCoefficient U := by
-  simp [symbol]
+  simp [symbol_apply]
 
 /-- At an admissible state the time symbol is positive definite. -/
 theorem posDef_symbol_fst {U : EuclideanSpace ℝ (Fin N)} (hU : U ∈ Q.domain) :
@@ -223,23 +225,22 @@ theorem posDef_symbol_fst {U : EuclideanSpace ℝ (Fin N)} (hU : U ∈ Q.domain)
 @[simp]
 theorem symbol_add (U : EuclideanSpace ℝ (Fin N))
     (ζ η : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
-    Q.symbol U (ζ + η) = Q.symbol U ζ + Q.symbol U η := by
-  simp only [symbol, add_apply, add_smul, Finset.sum_add_distrib]
-  abel
+    Q.symbol U (ζ + η) = Q.symbol U ζ + Q.symbol U η :=
+  firstOrderSymbol_add _ _ ζ η
 
 /-- The symbol commutes with scalar multiplication of covectors. -/
 @[simp]
 theorem symbol_smul (U : EuclideanSpace ℝ (Fin N)) (r : ℝ)
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
-    Q.symbol U (r • ζ) = r • Q.symbol U ζ := by
-  simp only [symbol, smul_apply, smul_eq_mul, mul_smul, smul_add, Finset.smul_sum]
+    Q.symbol U (r • ζ) = r • Q.symbol U ζ :=
+  firstOrderSymbol_smul _ _ r ζ
 
 /-- The symbol of a negated covector is the negated symbol. -/
 @[simp]
 theorem symbol_neg (U : EuclideanSpace ℝ (Fin N))
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
-    Q.symbol U (-ζ) = -Q.symbol U ζ := by
-  rw [← neg_one_smul ℝ ζ, symbol_smul, neg_one_smul]
+    Q.symbol U (-ζ) = -Q.symbol U ζ :=
+  firstOrderSymbol_neg _ _ ζ
 
 /-- The symbol is symmetric at every state: the coefficients are symmetric at admissible states
 and vanish elsewhere. -/
@@ -249,6 +250,7 @@ theorem isHermitian_symbol (U : EuclideanSpace ℝ (Fin N))
   · have hi (i : Fin n) :
         (ζ (0, EuclideanSpace.single i 1) • Q.spaceCoefficient i U).IsHermitian :=
       (Q.isHermitian_spaceCoefficient i U hU).smul (IsSelfAdjoint.all _)
+    rw [symbol_apply]
     exact ((Q.posDef_timeCoefficient U hU).isHermitian.smul (IsSelfAdjoint.all _)).add
       (isSelfAdjoint_sum Finset.univ fun i _ ↦ hi i)
   · simp [symbol_apply, Q.timeCoefficient_of_notMem U hU, Q.spaceCoefficient_of_notMem _ U hU]
@@ -258,14 +260,13 @@ coefficients. -/
 theorem dotProduct_symbol_mulVec (U : EuclideanSpace ℝ (Fin N))
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) (x : Fin N → ℝ) :
     x ⬝ᵥ Q.symbol U ζ *ᵥ x = ζ (1, 0) * (x ⬝ᵥ Q.timeCoefficient U *ᵥ x) +
-      ∑ i, ζ (0, EuclideanSpace.single i 1) * (x ⬝ᵥ Q.spaceCoefficient i U *ᵥ x) := by
-  simp [symbol_apply, add_mulVec, smul_mulVec, Matrix.sum_mulVec, dotProduct_add,
-    dotProduct_sum, dotProduct_smul]
+      ∑ i, ζ (0, EuclideanSpace.single i 1) * (x ⬝ᵥ Q.spaceCoefficient i U *ᵥ x) :=
+  dotProduct_firstOrderSymbol_mulVec _ _ ζ x
 
 /-- The symbol is continuous in the state within the constitutive domain. -/
 theorem continuousOn_symbol (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     ContinuousOn (fun U ↦ Q.symbol U ζ) Q.domain := by
-  unfold symbol
+  simp only [symbol_apply]
   exact (Q.continuousOn_timeCoefficient.const_smul (ζ (1, 0))).add
     (continuousOn_finsetSum Finset.univ fun i _ ↦
       (Q.continuousOn_spaceCoefficient i).const_smul (ζ (0, EuclideanSpace.single i 1)))

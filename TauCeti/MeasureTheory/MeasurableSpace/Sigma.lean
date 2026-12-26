@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
+import Mathlib.MeasureTheory.MeasurableSpace.Prod
 
 /-!
 # Measurable dependent sums
@@ -16,6 +17,8 @@ Sets and functions are measurable precisely when their restrictions to each summ
 These characterizations allow measurable tuples of varying lengths to be treated together.
 
 Each summand inclusion is a measurable embedding (`TauCeti.measurableEmbedding_sigmaMk`).
+Functions on the product with a countable dependent sum are jointly measurable precisely when their
+restrictions to each summand are (`TauCeti.measurable_prod_sigma_iff`).
 
 The index of a point is a measurable function of it for every σ-algebra on the index type
 (`TauCeti.measurable_sigmaFst`). A point `⟨i, a⟩` can also be read as an instruction to overwrite
@@ -85,6 +88,24 @@ theorem measurableEmbedding_sigmaMk [∀ i, MeasurableSpace (X i)] (i : ι) :
   injective := sigma_mk_injective
   measurable := measurable_sigmaMk i
   measurableSet_image' _ hs := hs.sigmaMk_image
+
+/-- A function on the product of a measurable space with a countable dependent sum is jointly
+measurable exactly when its restriction to the product with each summand is. -/
+theorem measurable_prod_sigma_iff [Countable ι] [∀ i, MeasurableSpace (X i)] {α : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] {f : α × (Σ i, X i) → β} :
+    Measurable f ↔ ∀ i, Measurable fun p : α × X i ↦ f (p.1, ⟨i, p.2⟩) := by
+  have he (i : ι) : MeasurableEmbedding (Prod.map id (Sigma.mk i) : α × X i → α × Σ i, X i) :=
+    MeasurableEmbedding.id.prodMap (measurableEmbedding_sigmaMk i)
+  refine ⟨fun hf i ↦ hf.comp (he i).measurable, fun hf s hs ↦ ?_⟩
+  have hunion : f ⁻¹' s =
+      ⋃ i, Prod.map id (Sigma.mk i) '' ((fun p : α × X i ↦ f (p.1, ⟨i, p.2⟩)) ⁻¹' s) := by
+    ext ⟨a, i, x⟩
+    simp only [Set.mem_preimage, Set.mem_iUnion, Set.mem_image, Prod.exists, Prod.map_apply, id]
+    refine ⟨fun h ↦ ⟨i, a, x, h, rfl⟩, ?_⟩
+    rintro ⟨j, b, y, h, heq⟩
+    rwa [← heq]
+  rw [hunion]
+  exact .iUnion fun i ↦ (he i).measurableSet_image.2 (hf i hs)
 
 /-- **Overwriting a coordinate named by the data.** The map that overwrites the coordinate `i` of
 a family `x` by `a` is jointly measurable in `x` and the point `⟨i, a⟩` of the dependent sum. For

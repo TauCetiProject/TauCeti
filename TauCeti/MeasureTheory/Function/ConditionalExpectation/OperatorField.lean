@@ -37,7 +37,9 @@ conditional expectation of `x ↦ B (a x) (f x)`
 `m`-measurable set on which both mixed pairings `B f v` and `B u k` of two σ-integrable functions
 and their relative conditional expectations are integrable, the twice-conditioned pairing `B u v`
 is integrable and all three pairings have the same integral
-(`TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`). For Hilbert-valued `f`, the integral of the
+(`TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`). On the whole space this makes Mathlib's
+conditional expectation its own transpose, `∫ B f μ[k | m] = ∫ B μ[f | m] k`
+(`TauCeti.integral_bilin_condExp_right_eq_left`). For Hilbert-valued `f`, the integral of the
 pairing of the error `f - g` with any `m`-measurable function vanishes; when the pairing is
 integrable, this is the orthogonality of the error to that function
 (`TauCeti.IsRelativeCondExp.integral_inner_sub_eq_zero`).
@@ -65,6 +67,8 @@ An operator field that is only strongly measurable admits no approximation by si
   factor out of a bilinear map.
 * `TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`: the two mixed pairings and the twice-conditioned
   pairing have equal integrals.
+* `TauCeti.integral_bilin_condExp_right_eq_left`: Mathlib's conditional expectation is its own
+  transpose under integral pairings.
 * `TauCeti.IsRelativeCondExp.integral_inner_sub_eq_zero`: the conditioning error is orthogonal
   to `m`-measurable functions whenever the pairing is integrable.
 
@@ -434,6 +438,27 @@ theorem setIntegral_bilin_eq [CompleteSpace F] (B : E →L[ℝ] F →L[ℝ] G)
     hf).integrableOn hs (hι.2 hfv))
 
 end IsRelativeCondExp
+
+/-- **Conditional expectation is its own transpose** under integral pairings: for a continuous
+bilinear map `B` and integrable `f` and `k` for which both mixed pairings are integrable,
+`∫ B f μ[k | m] = ∫ B μ[f | m] k`. No σ-finiteness is assumed. This is the case of the whole space
+in `TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`. -/
+theorem integral_bilin_condExp_right_eq_left [CompleteSpace F] (B : E →L[ℝ] F →L[ℝ] G)
+    {k : α → F} (hf : Integrable f μ) (hk : Integrable k μ)
+    (hfk : Integrable (fun x ↦ B (f x) (μ[k | m] x)) μ)
+    (hkf : Integrable (fun x ↦ B (μ[f | m] x) (k x)) μ) :
+    ∫ x, B (f x) (μ[k | m] x) ∂μ = ∫ x, B (μ[f | m] x) (k x) ∂μ := by
+  -- Without a σ-finite sub-σ-algebra both conditional expectations are zero.
+  by_cases hm : m ≤ m0
+  swap
+  · simp [condExp_of_not_le hm]
+  by_cases hσ : SigmaFinite (μ.trim hm)
+  swap
+  · simp [condExp_of_not_sigmaFinite hm hσ]
+  have h := (hf.isRelativeCondExp_condExp (hm := hm)).setIntegral_bilin_eq B
+    (hk.isRelativeCondExp_condExp (hm := hm)) hf.sigmaIntegrable hk.sigmaIntegrable
+    MeasurableSet.univ hfk.integrableOn hkf.integrableOn
+  simpa only [Measure.restrict_univ] using h.2.1.trans h.2.2.symm
 
 end Bilinear
 
