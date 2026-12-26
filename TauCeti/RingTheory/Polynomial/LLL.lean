@@ -99,18 +99,8 @@ theorem factorLattice_eq_span {u : ℤ[X]} (hu : u.Monic) (m : ℤ) {j : ℕ}
       rw [← degree_C_mul (a := m) hm, ← hs, ← degree_eq_natDegree hu.ne_zero]
       exact degree_modByMonic_lt b hu
     -- The quotient `q` of `b` by `u` has degree `< j - deg u`.
-    have hq : (b /ₘ u).degree < (j - u.natDegree : ℕ) := by
-      rcases eq_or_ne (b /ₘ u) 0 with h0 | h0
-      · rw [h0, degree_zero]; exact WithBot.bot_lt_coe _
-      have hlt : (u * (b /ₘ u)).degree < j := by
-        rw [show u * (b /ₘ u) = b - b %ₘ u by rw [modByMonic_eq_sub_mul_div b u]; ring]
-        refine (degree_sub_le _ _).trans_lt (max_lt hbj ?_)
-        exact (degree_modByMonic_lt b hu).trans_le (by
-          rw [degree_eq_natDegree hu.ne_zero]; exact_mod_cast hj)
-      rw [degree_eq_natDegree (mul_ne_zero hu.ne_zero h0), Nat.cast_lt,
-        hu.natDegree_mul' h0] at hlt
-      rw [degree_eq_natDegree h0, Nat.cast_lt]
-      omega
+    have hq : (b /ₘ u).degree < (j - u.natDegree : ℕ) :=
+      degree_divByMonic_lt_of_degree_lt hu (by rwa [Nat.add_sub_cancel' hj])
     rw [← modByMonic_add_div b u, hrs]
     exact add_mem (span_mono Set.subset_union_right (mul_mem_span_mul_X_pow _ (mem_degreeLT.2 hs)))
       (span_mono Set.subset_union_left (mul_mem_span_mul_X_pow _ (mem_degreeLT.2 hq)))
@@ -249,7 +239,7 @@ theorem associated_of_isLLLReduced_factorLattice {u g : ℤ[X]} {m : ℤ} (hu : 
   rw [Fin.mk_zero'] at hc
   -- `b₀ ≠ 0`, and `deg b₀ ≤ deg g`, so the cofactor `c` is a constant `C c₀`.
   have hb₀ : b 0 ≠ 0 := fun h ↦ hred.linearIndependent.ne_zero 0 (by simp [h])
-  have hc0 : c ≠ 0 := by rintro rfl; simp_all
+  have hc0 : c ≠ 0 := right_ne_zero_of_mul (hc ▸ hb₀)
   have hdeg : (b 0).natDegree ≤ g.natDegree := by
     have hb₀L : b 0 ∈ factorLattice u m (g.natDegree + 1) := hspan ▸ subset_span ⟨_, rfl⟩
     have := (natDegree_lt_iff_degree_lt hb₀).2 (mem_factorLattice.1 hb₀L).1
