@@ -14,13 +14,13 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ScalarOneForm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.MaximumPrinciple
+import TauCeti.Analysis.InnerProductSpace.AlternatingForm.SkewEndomorphism
+import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.SkewEndomorphism
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
-import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.DensityBarrier
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Geometry.Manifold.ContMDiff.Sqrt
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Bochner
@@ -44,11 +44,11 @@ nevertheless controlled by the same quantity as `F⁺`, up to a constant indepen
 
 `|F⁻| ≤ (r / (4 √2)) (1 - |χ|²) + C`
 
-(`TauCeti.SeibergWitten.exists_forall_sqrt_antiSelfDualPart_le`). In particular `|F⁻|` is bounded
-where `|χ|` is close to `1`, and near the zeros of the component `α = P χ` on the canonical line,
-where the right side has size `r`, the coefficient `1 / (4 √2)` is the one of the vortex on the
-plane. The convergence of the zero sets of `α` to pseudo-holomorphic curves depends on this
-coefficient.
+(`TauCeti.SeibergWitten.exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le`). In
+particular `|F⁻|` is bounded where `|χ|` is close to `1`, and near the zeros of the component
+`α = P χ` on the canonical line, where the right side has size `r`, the coefficient `1 / (4 √2)` is
+the one of the vortex on the plane. The convergence of the zero sets of `α` to pseudo-holomorphic
+curves depends on this coefficient.
 
 ## The argument
 
@@ -87,7 +87,7 @@ application, are hypotheses here.
 
 ## Main results
 
-* `TauCeti.SeibergWitten.mextDerivₗ_codifferential_apply_eq_of_diracOperator_eq_zero`: the formula
+* `TauCeti.SeibergWitten.mextDerivₗ_codifferential_apply_eq_of_add_hodgeStar_eq`: the formula
   for `d d* F`.
 * `TauCeti.SeibergWitten.alternatingFormInner_mextDerivₗ_codifferential_antiSelfDualPart_le`: the
   bound on its pairing with `F⁻`.
@@ -95,7 +95,8 @@ application, are hypotheses here.
   by `|χ|²`, `ζ` and `|F⁻|`.
 * `TauCeti.SeibergWitten.neg_laplaceBeltrami_add_mul_le_of_diracOperator_eq_zero`: the differential
   inequality for the excess `q`.
-* `TauCeti.SeibergWitten.exists_forall_sqrt_antiSelfDualPart_le`: the uniform bound on `|F⁻|`.
+* `TauCeti.SeibergWitten.exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le`: the uniform
+  bound on `|F⁻|`.
 
 ## References
 
@@ -112,46 +113,11 @@ open scoped ContDiff Manifold RealInnerProductSpace
 
 namespace TauCeti.SeibergWitten
 
-section Pointwise
-
-variable {W U : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W] [NormedAddCommGroup U]
-  [InnerProductSpace ℝ U] {j : U →L[ℝ] U}
-
-/-- For a skew-adjoint `j`, the bilinear form `(a, b) ↦ ⟪j (A a), A b⟫` is a two-form. -/
-private theorem exists_twoForm_apply_eq (hj : ∀ s t, ⟪j s, t⟫ = -⟪s, j t⟫) (A : W →L[ℝ] U) :
-    ∃ φ : W [⋀^Fin 2]→L[ℝ] ℝ, ∀ a b, φ ![a, b] = ⟪j (A a), A b⟫ := by
-  let B : W →L[ℝ] W →L[ℝ] ℝ :=
-    (ContinuousLinearMap.compL ℝ W U ℝ).flip A ∘L innerSL ℝ ∘L j ∘L A
-  have hB (a b : W) : B a b = ⟪j (A a), A b⟫ := by
-    simp only [B, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply,
-      ContinuousLinearMap.compL_apply]
-    exact innerSL_apply_apply ℝ _ _
-  refine ⟨(2⁻¹ : ℝ) • ContinuousAlternatingMap.alternatizeBilinCLM ℝ W ℝ B, fun a b ↦ ?_⟩
-  have h : ⟪j (A b), A a⟫ = -⟪j (A a), A b⟫ := by rw [hj, real_inner_comm]
-  rw [smul_apply, ContinuousAlternatingMap.alternatizeBilinCLM_apply]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, hB, h, smul_eq_mul]
-  ring
-
-end Pointwise
-
 section Regularity
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- The regularized norm of a smooth two-form is of class `C²`. -/
-private theorem contMDiff_sqrt_alternatingFormInner_add_one [FiniteDimensional ℝ E]
-    [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] (φ : SmoothForm I M ℝ 2) :
-    ContMDiff I 𝓘(ℝ) 2 fun y ↦
-      √(alternatingFormInner (TangentSpace I y) 2 (φ.val y) (φ.val y) + 1) := by
-  have h : ContMDiff I 𝓘(ℝ) 2 fun y ↦
-      alternatingFormInner (TangentSpace I y) 2 (φ.val y) (φ.val y) + 1 := by
-    simpa only [Pi.add_def] using
-      ((φ.isSmoothForm.contMDiff_alternatingFormInner φ.isSmoothForm).of_le (by simp)).add
-        (contMDiff_const (c := (1 : ℝ)))
-  exact h.sqrt fun y ↦ (add_pos_of_nonneg_of_pos (alternatingFormInner_self_nonneg _) one_pos).ne'
 
 /-- A multiple of the squared norm of a smooth section is of class `C²`. -/
 private theorem contMDiff_const_smul_norm_sq {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -178,7 +144,7 @@ private theorem contMDiff_excess [FiniteDimensional ℝ E] [IsManifold I ∞ M]
     ContMDiff I 𝓘(ℝ) 2 fun y ↦
       √(alternatingFormInner (TangentSpace I y) 2 (φ.val y) (φ.val y) + 1) -
         u * (1 - ‖χ y‖ ^ 2) := by
-  have h := ((contMDiff_sqrt_alternatingFormInner_add_one φ).add
+  have h := (((φ.isSmoothForm.contMDiff_sqrt_alternatingFormInner_add one_pos).of_le (by simp)).add
     (contMDiff_const_smul_norm_sq hχ u)).add (contMDiff_const (c := -u))
   convert h using 1
   funext y
@@ -226,7 +192,7 @@ include hcov hcomp hcd hskew hcl hJskew hJc hJs hJp hχ hD hG hr hF
 `∇`, with curvature `R`, and let the closed two-form `G` satisfy the curvature equation
 `G + ⋆G = (r / 4) σ_χ + ζ`. Then
 `(d d* G)(a, b) = -r ⟪J ∇_a χ, ∇_b χ⟫ - (r / 2) ⟪J χ, R(a, b) χ⟫ + (d d* ζ)(a, b)`. -/
-theorem mextDerivₗ_codifferential_apply_eq_of_diracOperator_eq_zero (x : M)
+theorem mextDerivₗ_codifferential_apply_eq_of_add_hodgeStar_eq (x : M)
     (a b : TangentSpace I x) :
     (mextDerivₗ I 1 (SmoothForm.codifferential o rfl G)).val x ![a, b] =
       -r * ⟪J x (cov χ x a), cov χ x b⟫ -
@@ -243,8 +209,8 @@ theorem mextDerivₗ_codifferential_apply_eq_of_diracOperator_eq_zero (x : M)
   have hsum : G + SmoothForm.hodgeStar o rfl G = (r / 4) • S + ζ := by
     simp only [S, smul_smul]
     rw [show r / 4 * (4 / r) = 1 by field_simp, one_smul, sub_add_cancel]
-  have h := SmoothForm.mextDerivₗ_codifferential_apply_eq_of_diracOperator_eq_zero hcov hcomp hcd
-    hskew hcl hJskew hJc hJs hJp hχ hD o rfl hS x a b
+  have h := SmoothForm.mextDerivₗ_codifferential_cliffordTwoForm_apply_eq_of_diracOperator_eq_zero
+    hcov hcomp hcd hskew hcl hJskew hJc hJs hJp hχ hD o rfl hS x a b
   rw [SmoothForm.codifferential_eq_of_add_hodgeStar_eq o rfl hG hsum]
   simp only [map_add, map_smul, Submodule.coe_add, SetLike.val_smul, Pi.add_apply, Pi.smul_apply,
     _root_.add_apply, smul_apply, smul_eq_mul]
@@ -269,7 +235,7 @@ private theorem abs_mextDerivₗ_codifferential_add_le (x : M) {Cᵥ Z : ℝ}
         r * ⟪J x (cov χ x u), cov χ x w⟫ + r / 2 * ‖χ x‖ ^ 2 * G.val x ![u, w] =
       (mextDerivₗ I 1 (SmoothForm.codifferential o rfl ζ)).val x ![u, w] -
         r / 2 * ⟪J x (χ x), cov.curvatureTensor x u w (χ x) - G.val x ![u, w] • J x (χ x)⟫ := by
-    rw [mextDerivₗ_codifferential_apply_eq_of_diracOperator_eq_zero hcov hcomp hcd hskew hcl hJskew
+    rw [mextDerivₗ_codifferential_apply_eq_of_add_hodgeStar_eq hcov hcomp hcd hskew hcl hJskew
       hJc hJs hJp hχ hD o hG hr hF x u w, inner_sub_right, real_inner_smul_right,
       real_inner_self_eq_norm_sq, hJn]
     ring
@@ -304,7 +270,8 @@ theorem alternatingFormInner_mextDerivₗ_codifferential_antiSelfDualPart_le (x 
             ((SmoothForm.antiSelfDualPart o G).val x)) := by
   have hdim : finrank ℝ (TangentSpace I x) = 4 := (o.fact_finrank_tangentSpace x).out
   have : Fact (finrank ℝ (TangentSpace I x) = 4) := ⟨hdim⟩
-  obtain ⟨φ, hφ⟩ := exists_twoForm_apply_eq (hJskew x) (cov χ x)
+  obtain ⟨φ, hφ⟩ := ContinuousAlternatingMap.exists_apply_vecCons_eq_inner_apply_apply (hJskew x)
+    (cov χ x)
   set D := (mextDerivₗ I 1 (SmoothForm.codifferential o rfl G)).val x
   have hGψ := (RoughForm.alternatingFormInner_antiSelfDualPart_of_mem_antiSelfDualForms o G.val
     ((RoughForm.isProj_antiSelfDualPart o even_two).map_mem G.val) x).symm
@@ -452,13 +419,16 @@ theorem neg_laplaceBeltrami_add_mul_le_of_diracOperator_eq_zero {C_R Cᵥ Λ : �
         16 * √6 * C_R * q x := by
   have hpair := alternatingFormInner_mextDerivₗ_codifferential_antiSelfDualPart_le hcov hcomp hcd
     hskew hcl hJskew hJJ hJc hJs hJp hχ hD o hG hr hF x hCᵥ (by positivity) hR hdζ
-  have hlap := SmoothForm.neg_laplaceBeltrami_sqrt_antiSelfDualPart_le o G hG one_pos x hC_R hRT
+  have hlap := SmoothForm.neg_laplaceBeltrami_sqrt_alternatingFormInner_antiSelfDualPart_add_le
+    o G hG one_pos x hC_R hRT
   have hGn := sqrt_alternatingFormInner_self_le_add_antiSelfDualPart hskew hcl hJskew hJJ o hr hF x
     (by positivity) hζ
   set N : M → ℝ := fun y ↦ alternatingFormInner (TangentSpace I y) 2
     ((SmoothForm.antiSelfDualPart o G).val y) ((SmoothForm.antiSelfDualPart o G).val y)
   have hN (y : M) : 0 ≤ N y := alternatingFormInner_self_nonneg _
-  have hfs := contMDiff_sqrt_alternatingFormInner_add_one (SmoothForm.antiSelfDualPart o G)
+  have hfs : ContMDiff I 𝓘(ℝ) 2 fun y ↦ √(N y + 1) :=
+    ((SmoothForm.antiSelfDualPart o G).isSmoothForm.contMDiff_sqrt_alternatingFormInner_add
+      one_pos).of_le (by simp)
   have hχs := contMDiff_const_smul_norm_sq hχ 1
   simp only [one_smul] at hχs
   -- `q` is `f + u |χ|²` up to a constant, with `f = √(|F⁻|² + 1)` and `u = r / (4 √2)`.
@@ -543,7 +513,8 @@ measure `μ` gives mass at least `a / r` to the balls of radius `c₀ / √r` ab
 
 The constants do not depend on `r`, `θ`, `ζ`, `χ` and `μ`, so the bound is uniform along sequences
 of solutions with `r → ∞`. -/
-theorem exists_forall_sqrt_antiSelfDualPart_le (o : Manifold.Orientation I M (Fin (2 + 2)))
+theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le
+    (o : Manifold.Orientation I M (Fin (2 + 2)))
     (hcov : cov.IsMetricCompatible)
     (hcomp : ∀ x, cov.IsCliffordCompatibleAt (leviCivitaConnection I M) c x)
     (hcd : ∀ {x : M} {Y : Π y : M, TangentSpace I y} {s : Π y : M, V y}, MDiffAt (T% Y) x →

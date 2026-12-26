@@ -30,9 +30,9 @@ with real curvature form `f`, so that `R(a, b) = f(a, b) J` and `i F_∇ = -f`
 (`CovariantDerivative.IsHermitianLine.`
 `mextDeriv_apply_eq_two_mul_inner_add_lineCurvatureForm_mul`). This is the formula for a parallel
 skew-adjoint `J` on a bundle with a metric connection,
-`CovariantDerivative.IsMetricCompatible.mextDeriv_apply_eq_two_mul_inner_add_inner_curvature`, with
-`R = f J`. On an open set where `|α| = 1`, `∇α` is a multiple of `J α`, so the first term vanishes
-and `f = dθ` there
+`CovariantDerivative.IsMetricCompatible.`
+`mextDeriv_apply_eq_two_mul_inner_add_inner_curvatureTensor`, with `R = f J`. On an open set
+where `|α| = 1`, `∇α` is a multiple of `J α`, so the first term vanishes and `f = dθ` there
 (`CovariantDerivative.IsHermitianLine.lineCurvatureForm_eq_mextDeriv`).
 
 Now let `M` carry a Riemannian metric and an orthogonal almost complex structure `j`, with Kähler
@@ -116,9 +116,10 @@ theorem mextDeriv_apply_eq_two_mul_inner_add_lineCurvatureForm_mul (hL : cov.IsH
     (x : M) (a b : TangentSpace I x) :
     mextDeriv θ.val x ![a, b] =
       2 * ⟪J x (cov α x a), cov α x b⟫ + cov.lineCurvatureForm J x ![a, b] * ‖α x‖ ^ 2 := by
-  rw [hL.isMetricCompatible.mextDeriv_apply_eq_two_mul_inner_add_inner_curvature hL.contMDiff
-    hL.inner_apply_left hL.hom_eq_zero hα θ hθ, hL.curvatureTensor_eq_lineCurvatureForm_smul,
-    inner_smul_right, real_inner_self_eq_norm_sq, hL.norm_apply]
+  rw [hL.isMetricCompatible.mextDeriv_apply_eq_two_mul_inner_add_inner_curvatureTensor
+    hL.contMDiff hL.inner_apply_left hL.hom_eq_zero hα θ hθ,
+    hL.curvatureTensor_eq_lineCurvatureForm_smul, inner_smul_right, real_inner_self_eq_norm_sq,
+    hL.norm_apply]
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]

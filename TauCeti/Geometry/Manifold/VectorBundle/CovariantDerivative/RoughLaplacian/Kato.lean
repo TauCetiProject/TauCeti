@@ -29,7 +29,8 @@ rough-harmonic section is subharmonic. No differentiability of `|σ|` at its zer
 The same inequality holds for a section `A` of `Hom(TM, V)`, measured by the pointwise
 Hilbert–Schmidt pairing (`neg_hilbertSchmidtInner_roughLaplacian_div_sqrt_le`). It is stated
 separately because the fibres of that bundle carry the operator norm, which is not smooth, so the
-bundle is not a Riemannian bundle. For `V = TM` it applies to the skew endomorphism of a two-form.
+bundle is not a Riemannian bundle. For `V = TM` it applies to the skew endomorphism of a two-form
+(`TauCeti.SmoothForm.neg_alternatingFormInner_roughLaplacian_div_sqrt_le`).
 
 The proof combines the native norm-square Bochner identity with the scalar Laplacian product
 rule and the gradient estimate in `CovariantDerivative.IsMetricCompatible`.
@@ -124,21 +125,8 @@ section HilbertSchmidt
 
 variable {A : Π x : M, TangentSpace I x →L[ℝ] V x}
 
-/-- The Cauchy–Schwarz inequality for the Hilbert–Schmidt pairing. -/
-private theorem sq_hilbertSchmidtInner_le {W U : Type*} [NormedAddCommGroup W]
-    [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] [NormedAddCommGroup U] [InnerProductSpace ℝ U]
-    (A B : W →L[ℝ] U) :
-    A.hilbertSchmidtInner B ^ 2 ≤ A.hilbertSchmidtInner A * B.hilbertSchmidtInner B := by
-  let b := stdOrthonormalBasis ℝ W
-  simp only [ContinuousLinearMap.hilbertSchmidtInner_eq_sum _ _ b, real_inner_self_eq_norm_sq]
-  refine le_trans ?_ (Finset.sum_mul_sq_le_sq_mul_sq _ _ _)
-  rw [← sq_abs]
-  gcongr
-  exact (Finset.abs_sum_le_sum_abs _ _).trans
-    (Finset.sum_le_sum fun i _ ↦ abs_real_inner_le_norm _ _)
-
 omit [T2Space M] [ContMDiffCovariantDerivative cov ∞] in
-/-- **The gradient of the regularized Hilbert–Schmidt norm.** For a differentiable section `A` of
+/-- **The gradient of the regularized Hilbert–Schmidt norm.** For a smooth section `A` of
 `Hom(TM, V)` and an orthonormal basis `eᵢ` of the tangent space at `x`,
 `‖grad √(|A|² + ε)‖² ≤ ∑ᵢ |∇_{eᵢ} A|²` for the Hilbert–Schmidt norm. -/
 theorem norm_sq_mgradient_sqrt_hilbertSchmidtInner_add_le (hcov : cov.IsMetricCompatible)
@@ -176,7 +164,7 @@ theorem norm_sq_mgradient_sqrt_hilbertSchmidtInner_add_le (hcov : cov.IsMetricCo
   simp only [TauCeti.Manifold.inner_mgradient, hd]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   rw [div_pow, Real.sq_sqrt hNpos.le, div_le_iff₀ hNpos]
-  have h := sq_hilbertSchmidtInner_le (D (b i)) (A x)
+  have h := (D (b i)).sq_hilbertSchmidtInner_le (A x)
   nlinarith [mul_nonneg (D (b i)).hilbertSchmidtInner_self_nonneg hε.le]
 
 /-- **Regularized Kato inequality for the Hilbert–Schmidt norm.** For a metric connection `∇` on

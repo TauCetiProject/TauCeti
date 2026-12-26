@@ -35,8 +35,8 @@ codifferential of its Clifford two-form.
 
 ## Main results
 
-* `CovariantDerivative.IsMetricCompatible.mextDeriv_apply_eq_two_mul_inner_add_inner_curvature`:
-  the formula for `dθ`.
+* `CovariantDerivative.IsMetricCompatible.`
+  `mextDeriv_apply_eq_two_mul_inner_add_inner_curvatureTensor`: the formula for `dθ`.
 
 ## References
 
@@ -66,7 +66,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 `J` a smooth parallel field of skew-adjoint endomorphisms. If the smooth one-form `θ` is the phase
 form `⟪J α, ∇α⟫` of a smooth section `α`, then
 `dθ(a, b) = 2 ⟪J ∇_a α, ∇_b α⟫ + ⟪J α, R(a, b) α⟫`, with `R` the curvature of `∇`. -/
-theorem mextDeriv_apply_eq_two_mul_inner_add_inner_curvature (hcov : cov.IsMetricCompatible)
+theorem mextDeriv_apply_eq_two_mul_inner_add_inner_curvatureTensor
+    (hcov : cov.IsMetricCompatible)
     (hJs : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (J x)))
     (hJskew : ∀ x (s t : V x), ⟪J x s, t⟫ = -⟪s, J x t⟫) (hJp : ∀ x, cov.hom cov J x = 0)
@@ -84,18 +85,14 @@ theorem mextDeriv_apply_eq_two_mul_inner_add_inner_curvature (hcov : cov.IsMetri
   have hαd (y : M) : MDiffAt (T% α) y := hα.mdifferentiableAt (by simp)
   have hJd (y : M) := (hJs y).mdifferentiableAt (n := ∞) (by simp)
   have hJα (y : M) : MDiffAt (T% fun y ↦ J y (α y)) y := (hJd y).clm_bundle_apply (hαd y)
-  have hcomm (v : TangentSpace I x) :
-      cov (fun y ↦ J y (α y)) x v = J x (cov α x v) := by
-    have h := hom_apply cov cov (hJd x) (hαd x) v
-    rw [hJp x] at h
-    exact sub_eq_zero.1 h.symm
   have hXα : CMDiff ∞ (T% fun y ↦ cov α y (X y)) := cov.contMDiff_apply hX hα
   have hYα : CMDiff ∞ (T% fun y ↦ cov α y (Y y)) := cov.contMDiff_apply hY hα
   -- Differentiate `⟪J α, ∇_Y α⟫` along `X` and `⟪J α, ∇_X α⟫` along `Y`.
   have h₁ := hcov.mvfderiv_inner_eq X (hJα x) (hYα.mdifferentiableAt (by simp))
   have h₂ := hcov.mvfderiv_inner_eq Y (hJα x) (hXα.mdifferentiableAt (by simp))
   simp only at h₁ h₂
-  rw [h₁, h₂, hcomm, hcomm]
+  rw [h₁, h₂, covariantDerivative_clm_apply_of_hom_eq_zero cov cov (hJd x) (hαd x) (hJp x),
+    covariantDerivative_clm_apply_of_hom_eq_zero cov cov (hJd x) (hαd x) (hJp x)]
   -- The second derivatives combine into `⟪J α, R(X, Y) α⟫`.
   have hR := cov.curvatureTensor_apply x hX hY hα
   rw [curvatureOperator_apply] at hR

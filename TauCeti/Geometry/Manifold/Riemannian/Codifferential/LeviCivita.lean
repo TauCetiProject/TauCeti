@@ -8,12 +8,15 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Divergence
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ExteriorDerivative
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Symbol
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Dual
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # The codifferential through the Levi-Civita connection
@@ -73,6 +76,8 @@ term of the Witten Laplacian.
   of a one-form is `dσ(u, w) = ⟪∇_u σ♯, w⟫ - ⟪∇_w σ♯, u⟫`.
 * `TauCeti.SmoothForm.codifferential_apply_eq_neg_sum_leviCivitaConnection`: the codifferential
   of a form of any positive degree is `(d*β)(v) = -∑ᵢ (∇_{eᵢ} β)(eᵢ, v)`.
+* `TauCeti.SmoothForm.codifferential_apply_eq_neg_divergenceBilinearTensor`: the codifferential of a
+  two-form is minus its divergence as a field of bilinear forms.
 * `TauCeti.SmoothForm.codifferential_apply_eq_neg_sum_curryLeft_leviCivitaConnection`,
   `TauCeti.SmoothForm.mextDerivₗ_apply_eq_sum_wedgeCovector_leviCivitaConnection`: the frame
   expressions `d* = -∑ᵢ ι_{eᵢ} ∇_{eᵢ}` and `d = ∑ᵢ eⁱ ∧ ∇_{eᵢ}` at a point.
@@ -226,6 +231,43 @@ theorem codifferential_apply_eq_neg_sum_leviCivitaConnection [T2Space M] {k l m 
     rw [← Finset.sum_neg_distrib]
     exact Finset.sum_congr rfl fun i _ ↦
       ContinuousAlternatingMap.apply_vecCons_vecCons_swap _ _ _ _
+
+/-- **The codifferential of a two-form is minus its divergence as a bilinear form.** If the smooth
+two-form `S` is read as the field `b` of bilinear forms, then `(d*S)(a) = -∑ᵢ (∇_{eᵢ} b)(eᵢ, a)`
+for the Levi-Civita connection. -/
+theorem codifferential_apply_eq_neg_divergenceBilinearTensor [T2Space M] {m l : ℕ}
+    (o : Manifold.Orientation I M (Fin m)) (hkl : 1 + 1 + l = m) (S : SmoothForm I M ℝ 2)
+    {b : Π y : M, TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ}
+    (hb : ∀ y (u w : TangentSpace I y), S.val y ![u, w] = b y u w)
+    (x : M) (a : TangentSpace I x) :
+    (codifferential o hkl S).val x ![a] =
+      -(leviCivitaConnection I M).divergenceBilinearTensor b x a := by
+  classical
+  have hS := S.isSmoothForm.contMDiff.mdifferentiableAt (n := ∞) (by simp) (x := x)
+  let e := stdOrthonormalBasis ℝ (TangentSpace I x)
+  rw [codifferential_apply_eq_neg_sum_leviCivitaConnection o hkl S x e,
+    divergenceBilinearTensor_apply_eq_sum _ _ e]
+  refine congrArg Neg.neg (Finset.sum_congr rfl fun i _ ↦ ?_)
+  obtain ⟨X, hX, hXx⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ (e i)
+  obtain ⟨Y, hY, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ a
+  rw [← hXx]
+  have hXd : MDiffAt (T% X) x := hX.mdifferentiableAt (by simp)
+  have hYd : MDiffAt (T% Y) x := hY.mdifferentiableAt (by simp)
+  have happ {Z W : Π y : M, TangentSpace I y} (hZ : MDiffAt (T% Z) x) (hW : MDiffAt (T% W) x) :
+      ∀ j, MDiffAt (T% ((![Z, W] : Fin 2 → Π y : M, TangentSpace I y) j)) x := fun j ↦ by
+    fin_cases j
+    exacts [hZ, hW]
+  rw [derivBilinearTensor_apply _ (fun Z W hZ hW ↦ ?_) hXd hYd]
+  · -- Both sides are the Leibniz rule for the function `S(X, Y)`.
+    have h := covariantDerivative_continuousAlternatingMap_apply (leviCivitaConnection I M)
+      (trivial ℝ) hS (happ hXd hYd) (X x)
+    simp only [Matrix.vec2_apply_apply, trivial_apply, Fin.sum_univ_two, Fin.isValue,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.update_vec2_zero,
+      Matrix.update_vec2_one, hb] at h
+    rw [h]
+    abel
+  · have h := hS.continuousAlternatingMap_bundle_apply (happ hZ hW)
+    simpa only [Matrix.vec2_apply_apply, hb] using Trivial.mdifferentiableAt_section_iff.1 h
 
 /-- **The codifferential in an orthonormal frame**: `d*β = -∑ᵢ ι_{eᵢ} ∇_{eᵢ} β` at `x`. This is
 `TauCeti.SmoothForm.codifferential_apply_eq_neg_sum_leviCivitaConnection` as an identity of

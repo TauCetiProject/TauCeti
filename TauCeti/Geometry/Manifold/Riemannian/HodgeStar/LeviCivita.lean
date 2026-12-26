@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Isometry
 
 /-!
@@ -131,9 +132,9 @@ private theorem leviCivitaConnection_hodgeStar_zero [T2Space M] {m l : ℕ}
     ext v w
     rw [continuousAlternatingMap_apply_eq_extend _ _
       ((ofFunction (ContMDiffMap.const 1 : C^∞⟮I, M; ℝ⟯)).mdifferentiableAt x)]
-    have hconst : (fun y : M ↦ (ContMDiffMap.const 1 : C^∞⟮I, M; ℝ⟯) y) = fun _ ↦ 1 := rfl
     rw [trivial_apply]
-    simp only [coe_ofFunction, RoughForm.ofFunction_apply, hconst, mvfderiv_const]
+    simp only [coe_ofFunction, RoughForm.ofFunction_apply, ContMDiffMap.const_apply,
+      mvfderiv_const]
     simp
   have hL {j : ℕ} (γ : SmoothForm I M ℝ j)
       (hγ : (leviCivitaConnection I M).continuousAlternatingMap (Fin j) (trivial ℝ) γ.val x = 0) :
@@ -142,29 +143,11 @@ private theorem leviCivitaConnection_hodgeStar_zero [T2Space M] {m l : ℕ}
     have hf : MDiffAt f x := f.contMDiff.mdifferentiableAt (by simp)
     have := ((leviCivitaConnection I M).continuousAlternatingMap (Fin j)
       (trivial ℝ)).isCovariantDerivativeOnUniv.leibniz (γ.mdifferentiableAt x) hf
-    rw [coe_funSMulₗ]
-    -- `funSMulₗ` multiplies by `f` pointwise.
-    change (leviCivitaConnection I M).continuousAlternatingMap (Fin j) (trivial ℝ)
-      (⇑f • γ.val) x u = _
-    rw [this, hγ]
+    rw [coe_funSMulₗ, ← Pi.smul_def', this, hγ]
     simp
   rw [hβf, hodgeStar_funSMulₗ, hL _ (by
     rw [coe_hodgeStar_ofFunction_one, leviCivitaConnection_riemannianVolumeForm]),
     hL _ hone, map_smul, coe_hodgeStar, RoughForm.hodgeStar_eq_formHodgeStarCLM]
-
-omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- At every point the Hodge star carries the contraction with `w` to the exterior product with
-the covector of `w`, up to the sign `(-1) ^ k`. -/
-private theorem formHodgeStarCLM_curryLeft {m k l : ℕ} (o : Manifold.Orientation I M (Fin m))
-    (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (y : M) (w : TangentSpace I y)
-    (α : TangentSpace I y [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
-    formHodgeStarCLM o hkl' y (α.curryLeft w) =
-      (-1 : ℝ) ^ k • wedgeCovector w l (formHodgeStarCLM o hkl y α) := by
-  let := o.fact_finrank_tangentSpace y
-  have h := (o.orientationAt y).formHodgeStar_curryLeftFlipL w
-    (hkl.trans (o.fact_finrank_tangentSpace y).out.symm)
-    (hkl'.trans (o.fact_finrank_tangentSpace y).out.symm) α
-  simpa [formHodgeStarCLM_apply] using h
 
 /-- **The Levi-Civita connection commutes with the Hodge star.** On an oriented Riemannian
 manifold, `∇_u (⋆β) = ⋆(∇_u β)` for every smooth form `β` and every tangent vector `u`. -/

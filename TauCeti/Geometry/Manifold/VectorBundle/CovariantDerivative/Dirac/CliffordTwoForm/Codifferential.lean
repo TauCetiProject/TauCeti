@@ -9,10 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.CliffordTwoForm
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.UnitSection
-import TauCeti.Data.Fin.VecNotation
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.PhaseForm
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
-import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # The codifferential of the Clifford two-form of a harmonic spinor
@@ -36,12 +33,11 @@ with `R` the curvature of `∇`. The right side contains no second derivatives o
 
 ## Main results
 
-* `TauCeti.SmoothForm.codifferential_apply_eq_neg_divergenceBilinearTensor`: the codifferential of a
-  two-form is minus its divergence as a field of bilinear forms.
 * `TauCeti.SmoothForm.codifferential_apply_eq_neg_two_mul_phaseForm`: `d* σ_χ = -2 ⟪J χ, ∇χ⟫` for a
   harmonic spinor.
-* `TauCeti.SmoothForm.mextDerivₗ_codifferential_apply_eq_of_diracOperator_eq_zero`: the formula for
-  `d d* σ_χ`.
+* `TauCeti.SmoothForm.`
+  `mextDerivₗ_codifferential_cliffordTwoForm_apply_eq_of_diracOperator_eq_zero`: the
+  formula for `d d* σ_χ`.
 
 ## References
 
@@ -63,44 +59,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-
-local notation "∇ᵀ" => CovariantDerivative.leviCivitaConnection I M
-
-/-- **The codifferential of a two-form is minus its divergence as a bilinear form.** If the smooth
-two-form `S` is read as the field `b` of bilinear forms, then `(d*S)(a) = -∑ᵢ (∇_{eᵢ} b)(eᵢ, a)`
-for the Levi-Civita connection. -/
-theorem SmoothForm.codifferential_apply_eq_neg_divergenceBilinearTensor {m l : ℕ}
-    (o : Manifold.Orientation I M (Fin m)) (hkl : 1 + 1 + l = m) (S : SmoothForm I M ℝ 2)
-    {b : Π y : M, TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ}
-    (hb : ∀ y (u w : TangentSpace I y), S.val y ![u, w] = b y u w)
-    (x : M) (a : TangentSpace I x) :
-    (codifferential o hkl S).val x ![a] = -(∇ᵀ).divergenceBilinearTensor b x a := by
-  classical
-  have hS := S.isSmoothForm.contMDiff.mdifferentiableAt (n := ∞) (by simp) (x := x)
-  let e := stdOrthonormalBasis ℝ (TangentSpace I x)
-  rw [codifferential_apply_eq_neg_sum_leviCivitaConnection o hkl S x e,
-    divergenceBilinearTensor_apply_eq_sum _ _ e]
-  refine congrArg Neg.neg (Finset.sum_congr rfl fun i _ ↦ ?_)
-  obtain ⟨X, hX, hXx⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ (e i)
-  obtain ⟨Y, hY, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ a
-  rw [← hXx]
-  have hXd : MDiffAt (T% X) x := hX.mdifferentiableAt (by simp)
-  have hYd : MDiffAt (T% Y) x := hY.mdifferentiableAt (by simp)
-  have happ {Z W : Π y : M, TangentSpace I y} (hZ : MDiffAt (T% Z) x) (hW : MDiffAt (T% W) x) :
-      ∀ j, MDiffAt (T% ((![Z, W] : Fin 2 → Π y : M, TangentSpace I y) j)) x := fun j ↦ by
-    fin_cases j
-    exacts [hZ, hW]
-  rw [derivBilinearTensor_apply _ (fun Z W hZ hW ↦ ?_) hXd hYd]
-  · -- Both sides are the Leibniz rule for the function `S(X, Y)`.
-    have h := covariantDerivative_continuousAlternatingMap_apply ∇ᵀ (trivial ℝ) hS (happ hXd hYd)
-      (X x)
-    simp only [Matrix.vec2_apply_apply, trivial_apply, Fin.sum_univ_two, Fin.isValue,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.update_vec2_zero,
-      Matrix.update_vec2_one, hb] at h
-    rw [h]
-    abel
-  · have h := hS.continuousAlternatingMap_bundle_apply (happ hZ hW)
-    simpa only [Matrix.vec2_apply_apply, hb] using Trivial.mdifferentiableAt_section_iff.1 h
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
@@ -141,11 +99,11 @@ theorem SmoothForm.codifferential_apply_eq_neg_two_mul_phaseForm (x : M) (a : Ta
 /-- **The Hodge Laplacian of the Clifford two-form of a harmonic spinor.** Under the hypotheses of
 `TauCeti.SmoothForm.codifferential_apply_eq_neg_two_mul_phaseForm`, for a smooth connection `∇` with
 curvature `R`, `(d d* S)(a, b) = -4 ⟪J ∇_a χ, ∇_b χ⟫ - 2 ⟪J χ, R(a, b) χ⟫`. -/
-theorem SmoothForm.mextDerivₗ_codifferential_apply_eq_of_diracOperator_eq_zero
+theorem SmoothForm.mextDerivₗ_codifferential_cliffordTwoForm_apply_eq_of_diracOperator_eq_zero
     [ContMDiffCovariantDerivative cov ∞] (x : M) (a b : TangentSpace I x) :
     (mextDerivₗ I 1 (codifferential o hkl S)).val x ![a, b] =
       -4 * ⟪J x (cov χ x a), cov χ x b⟫ - 2 * ⟪J x (χ x), cov.curvatureTensor x a b (χ x)⟫ := by
-  have h := hcov.mextDeriv_apply_eq_two_mul_inner_add_inner_curvature hJs hJskew hJp hχ
+  have h := hcov.mextDeriv_apply_eq_two_mul_inner_add_inner_curvatureTensor hJs hJskew hJp hχ
     ((-2⁻¹ : ℝ) • codifferential o hkl S) (fun y v ↦ by
       have := SmoothForm.codifferential_apply_eq_neg_two_mul_phaseForm hcov hcomp hcd hskew hcl
         hJskew hJc hJs hJp hχ hD o hkl hS y v
