@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.StrictInitial
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import TauCeti.CategoryTheory.EffectiveEpi.Types
+import TauCeti.CategoryTheory.EffectiveEpi.Colimit
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Connected
 import Mathlib.CategoryTheory.Filtered.Connected
@@ -152,17 +153,6 @@ theorem isQuasiseparated_of_isInitial [HasStrictInitialObjects C] {X : C} (hX : 
   -- A fibre product over `X` maps to `X`, so it is initial too.
   fun _ _ _ f _ fst _ _ _ _ ↦ isQuasicompact_of_isInitial (IsInitial.ofStrict (fst ≫ f) hX)
 
-/-- The coprojections of a colimit cocone form an effective epimorphic family. -/
-private theorem effectiveEpiFamily_of_isColimit {K : Type*} [Category* K] {F : K ⥤ C}
-    {c : Cocone F} (hc : IsColimit c) : EffectiveEpiFamily F.obj c.ι.app :=
-  -- A compatible family of maps out of the objects `F.obj k` is a cocone on `F`.
-  ⟨⟨{ desc := fun {W} e he ↦ hc.desc (Cocone.mk W
-        { app := e
-          naturality := fun i j u ↦ by
-            simpa using he j i (F.map u) (𝟙 _) (by simp) })
-      fac := fun _ _ k ↦ hc.fac _ k
-      uniq := fun e he m hm ↦ hc.uniq (Cocone.mk _ { app := e, naturality := _ }) m hm }⟩⟩
-
 /-- A morphism from a quasicompact object to the colimit of a filtered diagram, all of whose
 coprojections are monomorphisms, factors through one of the coprojections, provided that colimits
 of this shape are exact. -/
@@ -182,7 +172,7 @@ theorem IsQuasicompact.exists_comp_ι_app_eq {X : C} (hX : IsQuasicompact X) [Ha
   have hp {i j : K} (u : i ⟶ j) : P.map u ≫ p j = p i := (Cocone.mk X π).w u
   -- The pullbacks of the coprojections along `f` form a colimit cocone on `X`.
   have hπ : IsColimit (Cocone.mk X π) := hc.pullbackOfHasExactColimitsOfShape f
-  have hfamily : EffectiveEpiFamily P.obj p := effectiveEpiFamily_of_isColimit hπ
+  have hfamily : EffectiveEpiFamily P.obj p := hπ.effectiveEpiFamily
   obtain ⟨s, hs⟩ := hX _ _ hfamily
   obtain ⟨k, hk⟩ := IsFiltered.sup_objs_exists s
   let a (i : s) : i.val ⟶ k := (hk i.property).some
