@@ -38,7 +38,7 @@ theorem derivative_creationExponential (h : H) :
 theorem coeff_derivative_creationExponent (h : H) (n : ℕ) :
     coeff n (derivative (creationExponent (R := R) h)) =
       ι R (ℕ →₀ H) (Finsupp.single n h) := by
-  rw [TauCeti.HeisenbergFockSpace.creationExponent,
-    PowerSeries.derivative_mk_inv_smul, PowerSeries.coeff_mk, Nat.add_sub_cancel]
+  unfold TauCeti.HeisenbergFockSpace.creationExponent
+  rw [PowerSeries.derivative_mk_inv_smul, PowerSeries.coeff_mk, Nat.add_sub_cancel]
 
 end TauCeti.HeisenbergFockSpace
