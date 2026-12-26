@@ -13,8 +13,10 @@ import TauCeti.Geometry.Manifold.Riemannian.Distance.Length
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 import TauCeti.Geometry.Manifold.Riemannian.IndexForm.RicciIntegral
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
+import TauCeti.Geometry.Manifold.Riemannian.RicciFlow.MetricComparison
 import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
 import TauCeti.Geometry.RicciFlow.Curve.Length
+import TauCeti.Geometry.RicciFlow.MetricComparison.Completeness
 
 /-!
 # Additive distance distortion under Ricci flow
@@ -194,5 +196,42 @@ theorem IsRicciFlowOn.toReal_riemannianEDist_le_add_of_ricciTensor_le_on_balls
     exact hcont.add hC.continuousOn
   exact le_on_closure hbefore continuousOn_const hcont'
     (hclosed ▸ right_mem_Icc.mpr hab.le)
+
+/-- On a convex time set with a uniform absolute Ricci bound and one complete slice, distance
+loss between two included times is at most the stated multiple of elapsed time. -/
+theorem IsRicciFlowOn.toReal_riemannianEDist_le_add_of_abs_ricciTensor_le
+    (hflow : IsRicciFlowOn g S) (hS : Convex ℝ S) (ha : a ∈ S) (hb : b ∈ S)
+    (hab : a ≤ b) (hK : 0 ≤ K) (hscale : 0 < scale) {c : ℝ} (hc : c ∈ S)
+    (hcomplete : letI : MetricSpace (WithMetric (g c)) := TauCeti.MetricSpace.ofRiemannianMetric I _
+      CompleteSpace (WithMetric (g c)))
+    (hRic : ∀ t ∈ S, ∀ x (v : TangentSpace I x),
+      |(g t).ricciTensor x v v| ≤ K * (g t).inner x v v)
+    (x y : M) :
+    (Manifold.riemannianEDist I (toWithMetric (g a) x) (toWithMetric (g a) y)).toReal ≤
+      (Manifold.riemannianEDist I (toWithMetric (g b) x) (toWithMetric (g b) y)).toReal +
+        (2 * (Module.finrank ℝ E : ℝ) * scale + 4 * K / scale) * (b - a) := by
+  have hsub : Icc a b ⊆ S := hS.ordConnected.out ha hb
+  have hdist := Manifold.continuousOn_riemannianEDist_of_ricci_bound g hS
+    (fun t ht x v ↦ by simpa only [(g t).ricciTensor_def] using hflow.hasDerivWithinAt t ht x v v)
+    K (fun t ht x v ↦ by simpa only [(g t).ricciTensor_def] using hRic t ht x v)
+  have hcompleteAt (t : ℝ) (ht : t ∈ Ioo a b) :
+      letI : MetricSpace (WithMetric (g t)) := TauCeti.MetricSpace.ofRiemannianMetric I _
+      CompleteSpace (WithMetric (g t)) :=
+    hflow.completeSpace_withMetric_of_ricci_bound_on_balls hS hc
+      (hsub (Ioo_subset_Icc_self ht)) hcomplete one_pos fun _ ↦ ⟨K, fun u hu z _ v ↦ hRic u hu z v⟩
+  have hcont : ContinuousOn (fun t ↦
+      Manifold.riemannianEDist I (toWithMetric (g t) x) (toWithMetric (g t) y)) (Icc a b) :=
+    hdist.comp (f := fun t ↦ (t, x, y))
+      (continuous_id.prodMk continuous_const).continuousOn (fun _ ht ↦ ⟨hsub ht, mem_univ _⟩)
+  have hcont' : ContinuousOn (fun t ↦
+      (Manifold.riemannianEDist I (toWithMetric (g t) x) (toWithMetric (g t) y)).toReal)
+      (Icc a b) :=
+    ENNReal.continuousOn_toReal.comp hcont fun _ _ ↦ Manifold.riemannianEDist_ne_top I _ _
+  refine hflow.toReal_riemannianEDist_le_add_of_ricciTensor_le_on_balls hab
+    (interior_maximal (Ioo_subset_Icc_self.trans hsub) isOpen_Ioo) hK hscale x y hcont'
+    hcompleteAt ?_
+  intro t ht
+  exact ⟨_, lt_add_one _, fun z _ v ↦
+    (le_abs_self _).trans (hRic t (hsub (Ioo_subset_Icc_self ht)) z v)⟩
 
 end TauCeti
