@@ -52,6 +52,6 @@ theorem isIso_of_reduction (f : X ⟶ W.projModel) (hf : f ≫ W.projModelOver =
   exact MorphismProperty.pullback_snd_pullback_fst_of_isPullback
     (P := MorphismProperty.isomorphisms _) (specLocalResidueFieldIso (.of R)).inv
     ((Iso.inv_comp_eq _).mpr (specLocalResidueFieldIso_hom_fromSpecResidueField (.of R)).symm) H
-    (W.isPullback_projModelBaseChange ρ) hf hl hlq (show IsIso l by infer_instance)
+    (W.isPullback_projModelBaseChange ρ) hf hl hlq (MorphismProperty.isomorphisms.infer_property l)
 
 end WeierstrassCurve

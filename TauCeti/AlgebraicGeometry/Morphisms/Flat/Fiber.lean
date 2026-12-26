@@ -152,23 +152,22 @@ theorem Scheme.Hom.flat_pullback_fromSpecStalk_of_flat_pullback_fiberι
     have hc : Flat ((pullback.snd f v ≫ p) ≫ t) := by
       rw [Category.assoc, he, ← Category.assoc, ← pullback.condition, Category.assoc]
       exact Flat.comp _ _
-    exact MorphismProperty.of_isPullback (P := @Flat)
-      (IsPullback.of_horiz_isIso_mono (fst := 𝟙 _) (g := t) ⟨Category.id_comp _⟩) hc
+    exact (MorphismProperty.IsStableUnderBaseChange.hasOfPostcompProperty_monomorphisms
+      (P := @Flat)).of_postcomp _ t (inferInstanceAs (Mono t)) hc
   apply flat_of_flat_closedFiber_local _ p
   -- The fibre over the local base maps to the original fibre through y.
-  let z := p (IsLocalRing.closedPoint (Y.presheaf.stalk y))
-  have hz : t z = g y := by
-    change (p ≫ t) _ = _
-    rw [he]
+  let c : Spec (Y.presheaf.stalk y) := IsLocalRing.closedPoint (Y.presheaf.stalk y)
+  have hz : t (p c) = g y := by
+    rw [← Scheme.Hom.comp_apply p t, he, Scheme.Hom.comp_apply v g]
     exact congrArg g (Scheme.fromSpecStalk_closedPoint (x := y))
-  have ht : Flat (pullback.snd f (g.fiberι (t z))) := by rw [hz]; exact h
+  have ht : Flat (pullback.snd f (g.fiberι (t (p c)))) := by rw [hz]; exact h
   unfold Scheme.Hom.fiberι at ht ⊢
   have hb := MorphismProperty.pullback_snd_pullback_fst_of_baseChange
     (P := @Flat) f g v _ ht
   rw [← he] at hb
   refine MorphismProperty.pullback_snd_of_comp_eq (P := @Flat) _ _ (pullback.lift
-    (pullback.fst p ((Spec _).fromSpecResidueField z))
-    (pullback.snd _ _ ≫ Spec.map (t.residueFieldMap z)) ?_) (pullback.lift_fst _ _ _) hb
+    (pullback.fst p ((Spec _).fromSpecResidueField (p c)))
+    (pullback.snd _ _ ≫ Spec.map (t.residueFieldMap (p c))) ?_) (pullback.lift_fst _ _ _) hb
   rw [Category.assoc, Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField,
     ← Category.assoc, pullback.condition, Category.assoc]
 
@@ -208,7 +207,8 @@ theorem Scheme.Hom.flat_of_flat_pullback_closedFiber {R : Type u} [CommRing R] [
   refine f.flat_of_specializes_flat_pullback_fiberι g fun x ↦ ?_
   obtain ⟨x', hxx', hx'⟩ :=
     (f ≫ g).isClosedMap.specializingMap (IsLocalRing.specializes_closedPoint ((f ≫ g) x))
-  have hy : g (f x') = IsLocalRing.closedPoint R := hx'
+  have hy : g (f x') = IsLocalRing.closedPoint R :=
+    (Scheme.Hom.comp_apply f g x').symm.trans hx'
   exact ⟨f x', hxx'.map f.continuous, hy ▸ h⟩
 
 end AlgebraicGeometry

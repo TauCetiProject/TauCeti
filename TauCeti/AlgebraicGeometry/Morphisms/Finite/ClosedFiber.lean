@@ -35,7 +35,8 @@ theorem isFinite_of_isFinite_pullback_closedFiber (f : X ⟶ Y) (g : Y ⟶ Spec 
     (h : IsFinite (pullback.snd f (g.fiberι (IsLocalRing.closedPoint R)))) : IsFinite f := by
   have : LocallyQuasiFinite f := f.quasiFiniteLocus_eq_top_iff.mp <|
     (f ≫ g).eq_top_of_closedFiber_subset f.quasiFiniteLocus fun x hx ↦ by
-      have hy : g (f x) = IsLocalRing.closedPoint R := hx
+      have hy : g (f x) = IsLocalRing.closedPoint R :=
+        (Scheme.Hom.comp_apply f g x).symm.trans hx
       have hf := f.fiberToSpecResidueField_mem_of_pullback_fiberι (P := @IsFinite) g (f x)
         (hy ▸ h)
       exact f.quasiFiniteAt_of_isFinite_fiberToSpecResidueField (x := x)
