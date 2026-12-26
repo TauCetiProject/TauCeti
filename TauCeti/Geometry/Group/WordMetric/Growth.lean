@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.Subadditive
 public import Mathlib.Geometry.Group.WordMetric
+import Mathlib.Data.Fintype.BigOperators
 import TauCeti.Geometry.Group.WordMetric.Basic
 
 /-!
@@ -23,8 +24,9 @@ A word of length at most `m + n` splits into a prefix of length at most `m` and 
 length at most `n`, so `B(m + n) ⊆ B(m) B(n)` and the growth function is submultiplicative. By
 Fekete's lemma, `log |B(n)| / n` converges to `v`. The exponent `v` measures the exponential
 rate of growth of the group: it is `log (2k - 1)` for a free basis of rank `k ≥ 1` and `0` for
-groups of polynomial growth. Through the limit, every `log |B(n)|` is at most `(v + ε) n` up to
-an additive constant, which is what bounds the entropy of a measure on `G` by its mean word length
+groups of polynomial growth, in particular for finitely generated commutative groups. Through the
+limit, every `log |B(n)|` is at most `(v + ε) n` up to an additive constant, which is what bounds
+the entropy of a measure on `G` by its mean word length
 (`Group.Generators.exists_countablePartitionEntropy_le_mul_lintegral_wordLength_add`).
 
 ## Main definitions and results
@@ -37,6 +39,12 @@ an additive constant, which is what bounds the entropy of a measure on `G` by it
 * `Group.Generators.tendsto_log_growth_div`: `log |B(n)| / n` tends to the growth exponent.
 * `Group.Generators.exists_log_growth_le_mul_add`: for every `ε > 0` there is `C` with
   `log |B(n)| ≤ (v + ε) n + C` for every `n`.
+* `Group.Generators.growthExponent_le_log_of_growth_le`: if `|B(n)| ≤ C (n + 1)ᵈ rⁿ` for every `n`,
+  then `v ≤ log r`; in particular `v = 0` for polynomial growth
+  (`Group.Generators.growthExponent_eq_zero_of_growth_le`).
+* `Group.Generators.growth_le_two_mul_add_one_pow_card` and
+  `Group.Generators.growthExponent_eq_zero`: a commutative group with a generating family of `d`
+  elements has `|B(n)| ≤ (2n + 1)ᵈ`, so its growth exponent is `0`.
 
 ## References
 
@@ -160,6 +168,15 @@ theorem growthExponent_le_div {n : ℕ} (hn : n ≠ 0) :
   exact ciInf_le ⟨0, by
     rintro _ ⟨k, rfl⟩; exact div_nonneg (Real.log_natCast_nonneg _) (by positivity)⟩ m
 
+/-- A real number is at most the growth exponent exactly when it is at most `log |B(n)| / n` for
+every `n ≥ 1`. -/
+@[to_additive /-- A real number is at most the growth exponent exactly when it is at most
+`log |B(n)| / n` for every `n ≥ 1`. -/]
+theorem le_growthExponent_iff {c : ℝ} :
+    c ≤ P.growthExponent ↔ ∀ n : ℕ, n ≠ 0 → c ≤ Real.log (P.growth n) / n :=
+  ⟨fun h _ hn ↦ h.trans (P.growthExponent_le_div hn),
+    fun h ↦ le_ciInf fun n ↦ by simpa only [Nat.cast_succ] using h (n + 1) n.succ_ne_zero⟩
+
 /-- **The volume growth exponent is a limit**: `log |B(n)| / n` tends to
 `v = inf_{n ≥ 1} log |B(n)| / n`. -/
 @[to_additive tendsto_log_growth_div /-- **The volume growth exponent is a limit**:
@@ -196,5 +213,113 @@ theorem exists_log_growth_le_mul_add {ε : ℝ} (hε : 0 < ε) :
     have hpos' : (0 : ℝ) < n := Nat.cast_pos.2 hpos
     rw [div_lt_iff₀ hpos'] at hlt
     linarith
+
+/-- If the growth function is at most `C (n + 1)ᵈ rⁿ`, with `r ≥ 1`, then the growth exponent is at
+most `log r`. -/
+@[to_additive /-- If the growth function is at most `C (n + 1)ᵈ rⁿ`, with `r ≥ 1`, then the growth
+exponent is at most `log r`. -/]
+theorem growthExponent_le_log_of_growth_le {C r : ℝ} {d : ℕ} (hr : 1 ≤ r)
+    (h : ∀ n : ℕ, (P.growth n : ℝ) ≤ C * (n + 1) ^ d * r ^ n) :
+    P.growthExponent ≤ Real.log r := by
+  have hC : 1 ≤ C := by simpa using h 0
+  -- `log (n + 1) / n → 0`, so the logarithm of the bound divided by `n` tends to `log r`.
+  have hlog : Tendsto (fun n : ℕ ↦ Real.log ((n : ℝ) + 1) / n) atTop (𝓝 0) := by
+    simpa [Function.comp_def] using
+      (Real.tendsto_pow_log_div_mul_add_atTop 1 (-1) 1 one_ne_zero).comp
+        (tendsto_atTop_add_const_right _ (1 : ℝ) tendsto_natCast_atTop_atTop)
+  have hlim : Tendsto (fun n : ℕ ↦ Real.log C / n + d * (Real.log ((n : ℝ) + 1) / n) + Real.log r)
+      atTop (𝓝 (Real.log r)) := by
+    simpa using ((tendsto_const_div_atTop_nhds_zero_nat (Real.log C)).add
+      (hlog.const_mul (d : ℝ))).add_const (Real.log r)
+  refine le_of_tendsto_of_tendsto P.tendsto_log_growth_div hlim ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have hbound : Real.log (P.growth n) ≤ Real.log (C * (n + 1) ^ d * r ^ n) := by
+    rcases (P.growth n).eq_zero_or_pos with h0 | h0
+    · rw [h0, Nat.cast_zero, Real.log_zero]
+      exact Real.log_nonneg (one_le_mul_of_one_le_of_one_le (one_le_mul_of_one_le_of_one_le hC
+        (one_le_pow₀ (by linarith))) (one_le_pow₀ hr))
+    · exact Real.log_le_log (Nat.cast_pos.2 h0) (h n)
+  rw [Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
+    Real.log_pow, Real.log_pow] at hbound
+  calc Real.log (P.growth n) / n
+      ≤ (Real.log C + d * Real.log (n + 1) + n * Real.log r) / n := by gcongr
+    _ = Real.log C / n + d * (Real.log (n + 1) / n) + Real.log r := by field_simp
+
+/-- **Polynomial growth has growth exponent zero**: if the growth function is at most
+`C (n + 1)ᵈ`, then the growth exponent is `0`. -/
+@[to_additive /-- **Polynomial growth has growth exponent zero**: if the growth function is at most
+`C (n + 1)ᵈ`, then the growth exponent is `0`. -/]
+theorem growthExponent_eq_zero_of_growth_le {C : ℝ} {d : ℕ}
+    (h : ∀ n : ℕ, (P.growth n : ℝ) ≤ C * (n + 1) ^ d) : P.growthExponent = 0 :=
+  (by simpa using P.growthExponent_le_log_of_growth_le (d := d) le_rfl (by simpa using h) :
+    P.growthExponent ≤ 0).antisymm P.growthExponent_nonneg
+
+section CommGroup
+
+variable {A : Type*} [CommGroup A] (Q : Group.Generators A ι)
+
+/-- In a commutative group, the product of a word of length `m` over a finite family is a product
+of powers of the generators with exponents of absolute value at most `m`. -/
+@[to_additive]
+private theorem exists_wordProd_eq_prod_zpow [Fintype ι] (l : List (ι × Bool)) :
+    ∃ c : ι → ℤ, (∀ i, |c i| ≤ l.length) ∧ ∏ i, Q.val i ^ c i = Q.wordProd l := by
+  classical
+  induction l with
+  | nil => exact ⟨0, by simp, by simp⟩
+  | cons x l ih =>
+    obtain ⟨c, hc, hl⟩ := ih
+    obtain ⟨i, b⟩ := x
+    refine ⟨fun j ↦ Pi.single (M := fun _ ↦ ℤ) i (cond b 1 (-1)) j + c j, fun j ↦ ?_, ?_⟩
+    · have hsingle : |Pi.single (M := fun _ ↦ ℤ) i (cond b 1 (-1)) j| ≤ 1 := by
+        rcases eq_or_ne j i with rfl | hj
+        · cases b <;> simp
+        · simp [hj]
+      have := (abs_add_le _ _).trans (add_le_add hsingle (hc j))
+      simpa [add_comm] using this
+    · simp only [zpow_add, Finset.prod_mul_distrib, hl, wordProd_cons]
+      congr 1
+      rw [Fintype.prod_eq_single i fun j hj ↦ by simp [hj]]
+      cases b <;> simp
+
+/-- **Growth of a commutative group is polynomial**: for a finite family of `d` generators the ball
+of radius `n` has at most `(2n + 1)ᵈ` elements, one for each choice of exponents between `-n`
+and `n`. -/
+@[to_additive /-- **Growth of a commutative additive group is polynomial**: for a finite family of
+`d` generators the ball of radius `n` has at most `(2n + 1)ᵈ` elements, one for each choice of
+coefficients between `-n` and `n`. -/]
+theorem growth_le_two_mul_add_one_pow_card [Finite ι] (n : ℕ) :
+    Q.growth n ≤ (2 * n + 1) ^ Nat.card ι := by
+  classical
+  have := Fintype.ofFinite ι
+  set box : Finset (ι → ℤ) := Fintype.piFinset fun _ ↦ Finset.Icc (-n : ℤ) n
+  have hsub : {g : A | Q.wordLength g ≤ n} ⊆
+      (box.image fun c ↦ ∏ i, Q.val i ^ c i : Finset A) := by
+    intro g hg
+    obtain ⟨l, hl, rfl⟩ := (Q.wordLength_le_iff g).1 hg
+    obtain ⟨c, hc, hprod⟩ := Q.exists_wordProd_eq_prod_zpow l
+    refine Finset.mem_coe.2 (Finset.mem_image.2 ⟨c, Fintype.mem_piFinset.2 fun i ↦ ?_, hprod⟩)
+    exact Finset.mem_Icc.2 (abs_le.1 ((hc i).trans (by exact_mod_cast hl)))
+  calc Q.growth n ≤ (box.image fun c ↦ ∏ i, Q.val i ^ c i).card := by
+        rw [growth_def, ← Set.ncard_coe_finset]
+        exact Set.ncard_le_ncard hsub (Finset.finite_toSet _)
+    _ ≤ box.card := Finset.card_image_le
+    _ = (2 * n + 1) ^ Nat.card ι := by
+        rw [Fintype.card_piFinset, Finset.prod_const, Finset.card_univ, Int.card_Icc,
+          Nat.card_eq_fintype_card]
+        congr 1
+        omega
+
+/-- **A finitely generated commutative group has growth exponent zero.** -/
+@[to_additive /-- **A finitely generated commutative additive group has growth exponent
+zero.** -/]
+theorem growthExponent_eq_zero [Finite ι] : Q.growthExponent = 0 := by
+  refine Q.growthExponent_eq_zero_of_growth_le (C := 2 ^ Nat.card ι) (d := Nat.card ι) fun n ↦ ?_
+  rw [← mul_pow]
+  calc (Q.growth n : ℝ) ≤ (2 * n + 1) ^ Nat.card ι := by
+        exact_mod_cast Q.growth_le_two_mul_add_one_pow_card n
+    _ ≤ (2 * (n + 1)) ^ Nat.card ι := by gcongr; linarith
+
+end CommGroup
 
 end Group.Generators
