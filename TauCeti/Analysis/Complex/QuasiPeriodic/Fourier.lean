@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.Complex.ExpSeries
 import TauCeti.Analysis.Complex.Laurent.Periodic
 import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.RiemannLebesgue
 import Mathlib.Analysis.Analytic.IsolatedZeros
@@ -229,6 +230,23 @@ theorem fourierCoeffOn_tsum_mul_cexp {T : ℝ} (hT : 0 < T) {c : ℤ → ℂ}
   rw [hf, ← congrFun (AddCircle.fourierCoeff_tsum_fourier_smul (T := T - 0) hc) m,
     AddCircle.fourierCoeffOn_eq_integral,
     AddCircle.fourierCoeff_eq_intervalIntegral _ _ 0, add_sub_cancel]
+
+/-- If an exponential series with absolutely summable coefficients and frequency step
+`2πi/T` agrees with an entire function on the real axis, its coefficients decay faster than
+every geometric sequence. -/
+theorem superGeometricDecay_of_forall_ofReal_eq_tsum {T : ℝ} (hT : 0 < T) {μ : ℂ}
+    {c : ℤ → ℂ} (hc : Summable fun n ↦ ‖c n‖) {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+    (h : ∀ x : ℝ, f x = ∑' n, c n * cexp ((μ + n * (2 * π * I / T)) * x)) :
+    SuperGeometricDecay c := by
+  have hper : (fun z ↦ f (z + T)) = fun z ↦ cexp (μ * T) * f z := by
+    refine Differentiable.eq_of_ofReal_eq (by fun_prop) (by fun_prop) fun x ↦ ?_
+    have hx := h (x + T)
+    rw [ofReal_add] at hx
+    rw [hx, h, tsum_mul_cexp_add_ofReal]
+  have hdecay := superGeometricDecay_fourierCoeffOn hT hf (congrFun hper)
+  simp only [h] at hdecay
+  convert hdecay using 1
+  exact funext fun n ↦ (fourierCoeffOn_tsum_mul_cexp hT hc μ n).symm
 
 /-- `twistedFourierCoeff α s` are the Fourier coefficients on `[0, 1]` of `t ↦ exp (-μt) * s t`
 for `μ = 2πiα`. -/

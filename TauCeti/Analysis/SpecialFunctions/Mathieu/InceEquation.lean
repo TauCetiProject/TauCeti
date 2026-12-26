@@ -235,7 +235,9 @@ private theorem norm_le_of_ince_step {n : ℤ} {x y z : ℂ} {r : ℝ} (hr : 0 <
       rw [Nat.cast_add_one]
       gcongr
       exact Nat.le_ceil _
-    linarith only [h1, two_mul_natAbs_le_norm_add ν n, Nat.cast_nonneg (α := ℝ) n.natAbs]
+    have hfreq := norm_mul_natAbs_le_norm_add ν 2 n
+    rw [Complex.norm_two] at hfreq
+    linarith only [h1, hfreq, Nat.cast_nonneg (α := ℝ) n.natAbs]
   have hm2 : m ^ 2 - ‖η‖ ≤ ‖η - (ν + 2 * n) ^ 2‖ := by
     rw [norm_sub_rev, ← norm_pow]
     exact norm_sub_norm_le _ _
@@ -304,23 +306,20 @@ private theorem hasSum_inceOperator (hc : SuperGeometricDecay c) (ξ η p ν z :
       cexp ((I * ν + n * (2 * I)) * z))) * hsin -
       (p * ξ / 2 * ∑' n, c n * cexp ((I * ν + n * (2 * I)) * z)) * hcos
 
-private theorem norm_le_tsum_norm {ι : Type*} {f : ι → ℂ} (hf : Summable fun i => ‖f i‖) (i : ι) :
-    ‖f i‖ ≤ ∑' j, ‖f j‖ :=
-  hf.le_tsum i fun _ _ => norm_nonneg _
-
 /-- **Solutions of Ince's equation and the recurrence.** If `∑ ‖c_n‖ < ∞`, then
 `∑ c_n e^{i(ν+2n)z}` is an entire solution of Ince's equation if and only if `c` solves the
 recurrence. In both cases the `c_n` decay faster than every geometric sequence, so the series
-converges on all of `ℂ`: see `superGeometricDecay_of_forall_ofReal_eq_tsum` for a solution of the
-equation and `IsInceRecurrence.superGeometricDecay` for a solution of the recurrence. -/
+converges on all of `ℂ`: see `superGeometricDecay_of_forall_ofReal_eq_tsum_I_mul` for a solution
+of the equation and `IsInceRecurrence.superGeometricDecay` for a solution of the recurrence. -/
 theorem isInceSolution_tsum_iff (hs : Summable fun n => ‖c n‖) :
     IsInceSolution ξ η p (fun z => ∑' n, c n * cexp (I * (ν + 2 * n) * z)) ↔
       IsInceRecurrence ξ η p ν c := by
   by_cases hc : SuperGeometricDecay c
   swap
   · exact iff_of_false
-      (fun h => hc (superGeometricDecay_of_forall_ofReal_eq_tsum hs h.differentiable fun _ => rfl))
-      fun h => hc (h.superGeometricDecay (norm_le_tsum_norm hs))
+      (fun h => hc (superGeometricDecay_of_forall_ofReal_eq_tsum_I_mul hs h.differentiable
+        fun _ => rfl))
+      fun h => hc (h.superGeometricDecay (fun i => hs.le_tsum i fun _ _ => norm_nonneg _))
   have hfreq (n : ℤ) : I * (ν + 2 * n) = I * ν + n * (2 * I) := by ring
   have hdiff : Differentiable ℂ fun z => ∑' n, c n * cexp (I * (ν + 2 * n) * z) := by
     simpa only [hfreq] using hc.differentiable_tsum_mul_cexp (I * ν) (2 * I)
@@ -512,7 +511,7 @@ private theorem superGeometricDecay_of_eq_tsum_reflectExt (hs : Summable fun ℓ
       f x = ∑' n, reflectExt m ε a n * cexp (I * ((m : ℂ) + 2 * n) * x)) :
     SuperGeometricDecay (fun n => a n.natAbs) := by
   have hs' := summable_norm_reflectExt (m := m) (ε := ε) hs
-  have hdecay := superGeometricDecay_of_forall_ofReal_eq_tsum hs' hf fun x => h x <|
+  have hdecay := superGeometricDecay_of_forall_ofReal_eq_tsum_I_mul hs' hf fun x => h x <|
     .of_norm <| hs'.congr fun n => by
       rw [norm_mul, show I * ((m : ℂ) + 2 * n) * x = ((m + 2 * n) * x : ℝ) * I by push_cast; ring,
         norm_exp_ofReal_mul_I, mul_one]
@@ -545,7 +544,8 @@ private theorem isInceSolution_tsum_odd_iff (hε : ε * ε = 1) (hs : Summable f
   swap
   · exact iff_of_false (fun h => ha (superGeometricDecay_of_eq_tsum_reflectExt (m := 1) hs
       h.differentiable fun x hx => (hasSum_reflectExt_one hx).tsum_eq))
-      fun h => ha (superGeometricDecay_of_ince_odd (norm_le_tsum_norm hs) h.2)
+      fun h => ha (superGeometricDecay_of_ince_odd
+        (fun i => hs.le_tsum i fun _ _ => norm_nonneg _) h.2)
   have hsymm : ∀ n ≤ 0, reflectExt 1 ε a n = ε * reflectExt 1 ε a (-1 - n) :=
     fun n ↦ reflectExt_of_nonpos le_rfl (by
       rw [reflectExt_of_neg (n := -1) le_rfl (by norm_num), show (-1 : ℤ) - -1 = 0 by norm_num,
@@ -603,7 +603,7 @@ private theorem isInceSolution_tsum_even_iff (ha0 : ε * a 0 = a 0)
       hs h.differentiable fun x hx => ?_)) fun h => ha ?_
     · rw [(hasSum_reflectExt_zero hx).tsum_eq, add_sub_cancel]
     · refine superGeometricDecay_of_ince_recurrence (ν := 0) (η := η) (ξ := ξ) (p := p) (N := 0)
-        (norm_le_tsum_norm hs) fun ℓ _ => ?_
+        (fun i => hs.le_tsum i fun _ _ => norm_nonneg _) fun ℓ _ => ?_
       linear_combination -h.2 ℓ
   have hc0 : reflectExt 0 ε a 0 = a 0 := mod_cast reflectExt_natCast 0 ε a 0
   have hsymm : ∀ n ≤ 0, reflectExt 0 ε a n = ε * reflectExt 0 ε a (-0 - n) :=

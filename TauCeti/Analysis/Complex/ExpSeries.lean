@@ -153,6 +153,13 @@ theorem SuperGeometricDecay.of_norm_succ_le_mul_norm_add_norm {a : ℕ → ℂ} 
   · rwa [show (n - 1).natAbs = ℓ by omega, show (n + 1).natAbs = ℓ + 2 by omega]
   · rwa [show (n - 1).natAbs = ℓ + 2 by omega, show (n + 1).natAbs = ℓ by omega, add_comm ‖_‖]
 
+/-- A lower bound on the growth of the frequencies of an exponential series. -/
+lemma norm_mul_natAbs_le_norm_add (α β : ℂ) (n : ℤ) :
+    ‖β‖ * n.natAbs ≤ ‖α + β * n‖ + ‖α‖ := by
+  have h := norm_sub_le (α + β * n) α
+  rw [Nat.cast_natAbs, Int.cast_abs]
+  rwa [add_sub_cancel_left, norm_mul, norm_intCast] at h
+
 private lemma norm_add_intCast_mul_le (α β : ℂ) (n : ℤ) :
     ‖α + n * β‖ ≤ ‖α‖ + n.natAbs * ‖β‖ :=
   (norm_add_le _ _).trans_eq (by rw [norm_mul, norm_intCast, Nat.cast_natAbs, Int.cast_abs])
