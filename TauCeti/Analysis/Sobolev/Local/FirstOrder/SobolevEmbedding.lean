@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 import TauCeti.Analysis.Sobolev.W1p.SobolevEmbedding
+import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 import TauCeti.Topology.Sets.Opens
 
 /-!
@@ -32,6 +33,9 @@ terms of the norm `TauCeti.eLpNormWkp`, also for the classes of higher order.
 * `TauCeti.exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm`: the inequality behind the embedding,
   `‖u‖_{L^q(V)} ≤ C (‖u‖_{L^p(Ω)} + ‖Du‖_{L^p(Ω)})` for `V` relatively compact in `Ω`.
 * `TauCeti.exists_eLpNorm_finrank_le_mul_eLpNorm_add_eLpNorm`: its case `p = d/2`, `q = d`.
+* `TauCeti.exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p`: a local `L^t` estimate for the values
+  of `TauCeti.W1p`, `1 ≤ t ≤ ∞`, gives the same estimate for vector-valued functions with a weak
+  derivative.
 
 ## References
 
@@ -85,7 +89,7 @@ private theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_real_of_w1p {p t : ℝ
 `V ⊆ Ω` and `1 ≤ t ≤ ∞`. If the values of the real Sobolev space `W1p μ Ω p` are bounded in `L^t(V)`
 by a multiple of their norm, then `‖u‖_{L^t(V)} ≤ C (‖u‖_{L^p(Ω)} + ‖D‖_{L^p(Ω)})` for every
 `u : E → F` with weak derivative `D` on `Ω`. -/
-private theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p [FiniteDimensional ℝ F]
+theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p [FiniteDimensional ℝ F]
     {p t : ℝ≥0∞} [Fact (1 ≤ p)] (ht : 1 ≤ t) {V : Set E} (hVΩ : V ⊆ Ω)
     (hW1p : ∃ C : ℝ≥0, ∀ v : W1p μ Ω p, eLpNorm (W1p.value v) t (μ.restrict V) ≤ C * ‖v‖ₑ) :
     ∃ C : ℝ≥0, ∀ {u : E → F} {D : E → E →L[ℝ] F}, HasWeakFDerivOn μ Ω u D →
@@ -94,12 +98,10 @@ private theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p [FiniteDimensio
   obtain ⟨C, hC⟩ := exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_real_of_w1p hVΩ hW1p
   let b := Module.finBasis ℝ F
   let ℓ : Fin (finrank ℝ F) → F →L[ℝ] ℝ := fun i => (b.coord i).toContinuousLinearMap
-  let A : Fin (finrank ℝ F) → ℝ →L[ℝ] F := fun i => (ContinuousLinearMap.id ℝ ℝ).smulRight (b i)
-  refine ⟨∑ i, ‖A i‖₊ * C * ‖ℓ i‖₊, fun {u D} h => ?_⟩
+  refine ⟨∑ i, ‖b i‖₊ * C * ‖ℓ i‖₊, fun {u D} h => ?_⟩
   set N := eLpNorm u p (μ.restrict Ω) + eLpNorm D p (μ.restrict Ω)
-  have hsum : u = ∑ i, fun x => A i (ℓ i (u x)) := by
-    funext x
-    simp [A, ℓ]
+  have hu : AEStronglyMeasurable u (μ.restrict V) :=
+    h.locallyIntegrableOn.aestronglyMeasurable.mono_measure (Measure.restrict_mono hVΩ le_rfl)
   have hℓ (i) : eLpNorm (fun x => ℓ i (u x)) p (μ.restrict Ω) +
       eLpNorm (fun x => (ℓ i).comp (D x)) p (μ.restrict Ω) ≤ ‖ℓ i‖ₑ * N := by
     rw [mul_add]
@@ -109,15 +111,14 @@ private theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p [FiniteDimensio
     rw [eNorm_le_iff_norm_le]
     exact ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun T =>
       ContinuousLinearMap.opNorm_comp_le _ _
+  have : Fact (1 ≤ t) := ⟨ht⟩
   calc eLpNorm u t (μ.restrict V)
-      = eLpNorm (∑ i, fun x => A i (ℓ i (u x))) t (μ.restrict V) := by rw [← hsum]
-    _ ≤ ∑ i, eLpNorm (fun x => A i (ℓ i (u x))) t (μ.restrict V) :=
-        eLpNorm_sum_le ht
-    _ ≤ ∑ i, ‖A i‖ₑ * (C * (‖ℓ i‖ₑ * N)) := by
+      ≤ ∑ i, ‖b i‖ₑ * eLpNorm (fun x => ℓ i (u x)) t (μ.restrict V) :=
+        b.eLpNorm_le_sum_enorm_mul_eLpNorm_coord hu
+    _ ≤ ∑ i, ‖b i‖ₑ * (C * (‖ℓ i‖ₑ * N)) := by
         gcongr with i
-        exact (A i).eLpNorm_comp_le.trans
-          (by gcongr; exact (hC (h.clm_comp (ℓ i))).trans (by gcongr; exact hℓ i))
-    _ = (∑ i, ‖A i‖₊ * C * ‖ℓ i‖₊ : ℝ≥0) * N := by
+        exact (hC (h.clm_comp (ℓ i))).trans (by gcongr; exact hℓ i)
+    _ = (∑ i, ‖b i‖₊ * C * ‖ℓ i‖₊ : ℝ≥0) * N := by
         push_cast
         rw [Finset.sum_mul]
         refine Finset.sum_congr rfl fun i _ => ?_

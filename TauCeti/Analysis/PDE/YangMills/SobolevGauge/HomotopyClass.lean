@@ -486,8 +486,21 @@ private theorem MemWkpLoc.exists_hasSphereClass_and_approx {p : ℝ≥0}
   have : IsFiniteMeasure (μ.restrict (shell E a b)) := isFiniteMeasure_restrict.2
     (measure_ne_top_of_subset subset_closure isCompact_closure_preimage_norm_Ioo.measure_ne_top)
   rw [← ENNReal.coe_natCast] at hVO hVD
-  replace hVO := tendsto_eLpNorm_zero_of_exponent_le (ENNReal.coe_le_coe.2 hpd) hVO
-  replace hVD := tendsto_eLpNorm_zero_of_exponent_le (ENNReal.coe_le_coe.2 hpd) hVD
+  -- On the shell, which has finite measure, the `Lᵖ` norms are bounded by the `Lᵈ` norms.
+  obtain ⟨C₀, hC₀⟩ := MeasureTheory.exists_eLpNorm_le_mul_eLpNorm_of_le
+    (μ := μ.restrict (shell E a b)) (E := Matrix n n 𝕜) (ENNReal.coe_le_coe.2 hpd)
+  -- The matrices carry the topology of the norm, as in the comment at the head of this section.
+  obtain ⟨C₁, hC₁⟩ := MeasureTheory.exists_eLpNorm_le_mul_eLpNorm_of_le
+    (μ := μ.restrict (shell E a b))
+    (E := @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) E _ _ (Matrix n n 𝕜)
+      PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ _ _) (ENNReal.coe_le_coe.2 hpd)
+  have hzero {C : ℝ≥0} {s t : ℕ → ℝ≥0∞} (hs : Tendsto s atTop (𝓝 0)) (hts : ∀ j, t j ≤ C * s j) :
+      Tendsto t atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using ENNReal.Tendsto.const_mul hs (.inr (ENNReal.coe_ne_top (r := C))))
+      (fun _ ↦ zero_le) hts
+  replace hVO := hzero hVO fun j ↦ hC₀ _
+  replace hVD := hzero hVD fun j ↦ hC₁ _
   obtain ⟨c, hOc, hVc⟩ :=
     exists_hasSphereClass_of_tendsto_eLpNorm hp ha Subset.rfl hV1 hDV hVG hVO hVD
   refine ⟨c, hOc, fun ε hε ↦ ?_⟩

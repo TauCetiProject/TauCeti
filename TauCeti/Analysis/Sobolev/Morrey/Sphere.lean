@@ -23,7 +23,7 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Constructions.HaarToSphere.Shell
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
-import TauCeti.Topology.ContinuousMap.Compact
+import TauCeti.Topology.ContinuousMap.CompactConvergence.Cauchy
 import TauCeti.Topology.EMetricSpace.Rpow
 import TauCeti.Topology.MetricSpace.Annulus
 

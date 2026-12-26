@@ -9,8 +9,6 @@ import Mathlib.Topology.UniformSpace.CompactConvergence
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Topology.ContinuousMap.Ordered
-public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
 /-!
 # Uniform positivity of continuous functions
@@ -60,8 +58,6 @@ norm.
   `|f x| ≤ ‖f‖`.
 * `ContinuousMap.exists_norm_coe_eq_norm`: a continuous map on a nonempty compact space attains
   its supremum norm.
-* `ContinuousMap.cauchySeq_of_edist_rpow_le`: a sequence of continuous maps is Cauchy if a positive
-  power of the pointwise distances is bounded by `C (I j + I k)` with `I → 0`.
 * `Homeomorph.compLinearIsometryEquiv`: precomposition with a homeomorphism `X ≃ₜ Y` of compact
   spaces, as a linear isometry equivalence `C(Y, E) ≃ₗᵢ[𝕜] C(X, E)`.
 * `TauCeti.instIsBoundedSMulContinuousMap`: on a compact domain, pointwise scalar multiplication
@@ -76,7 +72,6 @@ norm.
 public section
 
 open Metric
-open scoped ENNReal
 
 variable {X : Type*} [TopologicalSpace X]
 
@@ -171,26 +166,6 @@ theorem norm_evalCLM {K 𝕜 E : Type*} [TopologicalSpace K] [CompactSpace K]
     ((norm_le _ (norm_nonneg v)).2 fun _ ↦ le_rfl).antisymm ((const K v).norm_coe_le_norm x)
   simpa only [evalCLM_apply, const_apply, hc, div_self hv] using
     (evalCLM 𝕜 (M := E) x).ratio_le_opNorm (const K v)
-
-open Filter Topology in
-/-- A sequence of continuous maps is Cauchy for uniform convergence on compact sets if the `p`-th
-powers, `p > 0`, of the pointwise distances of its terms are at most `C (I j + I k)`, where `C` is
-finite and `I` tends to zero. On a compact space this is the uniform distance. -/
-theorem cauchySeq_of_edist_rpow_le {Y : Type*} [PseudoEMetricSpace Y] {p : ℝ} (hp : 0 < p)
-    {g : ℕ → C(X, Y)} {C : ℝ≥0∞} (hC : C ≠ ∞) {I : ℕ → ℝ≥0∞} (hI : Tendsto I atTop (𝓝 0))
-    (hg : ∀ j k x, edist (g j x) (g k x) ^ p ≤ C * (I j + I k)) : CauchySeq g := by
-  have h0 : Tendsto (fun q : ℕ × ℕ ↦ (C * (I q.1 + I q.2)) ^ p⁻¹) atTop (𝓝 0) := by
-    rw [← prod_atTop_atTop_eq]
-    have h := ENNReal.Tendsto.const_mul ((hI.comp tendsto_fst).add (hI.comp tendsto_snd))
-      (Or.inr hC)
-    rw [add_zero, mul_zero] at h
-    simpa [hp, Function.comp_def] using
-      ((ENNReal.continuous_rpow_const (y := p⁻¹)).tendsto 0).comp h
-  refine cauchySeq_iff_tendsto.2
-    (hasBasis_compactConvergenceUniformity.tendsto_right_iff.2 fun V hV ↦ ?_)
-  obtain ⟨ε, hε, hεV⟩ := mem_uniformity_edist.1 hV.2
-  filter_upwards [h0.eventually_lt_const hε] with q hq x _
-  exact hεV (((ENNReal.le_rpow_inv_iff hp).2 (hg q.1 q.2 x)).trans_lt hq)
 
 /-- A continuous function on a compact space in the closure of the span of a set `S` of continuous
 functions is a uniform limit of linear combinations of any set of functions containing those of
