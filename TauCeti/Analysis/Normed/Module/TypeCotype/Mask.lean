@@ -485,8 +485,8 @@ end MomentChange
 
 section MomentBound
 
-variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {ν : Measure 𝕜} [IsProbabilityMeasure ν] {M : Mask} {p q : ℝ≥0∞} {K L : ℝ≥0}
+variable {𝕜 E : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] [SeminormedAddCommGroup E]
+  [NormedSpace 𝕜 E] {ν : Measure 𝕜} [IsProbabilityMeasure ν] {M : Mask} {p q : ℝ≥0∞} {K L : ℝ≥0}
 
 /-- **Change of moments for mask constants.** For a unimodular probability law, single-sum moment
 multipliers in both directions transport the full or triangular mask constant with the square of
