@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Etale
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Cohomology
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Etale
 import TauCeti.RepresentationTheory.Homological.ContCohomology.DeltaNaturality
 
 /-!
@@ -78,8 +77,7 @@ open scoped Hom
 universe u
 
 variable {K : Type u} [Field K] {A B C A' B' : AbelianVariety K}
-
-variable (L : Type u) [Field L] [Algebra K L]
+  (L : Type u) [Field L] [Algebra K L]
 
 /-! ### The local Kummer condition -/
 
