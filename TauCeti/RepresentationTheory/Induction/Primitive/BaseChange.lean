@@ -126,7 +126,7 @@ theorem IsWeaklyPrimitive.baseChange (K : Type*) [Field K] [Algebra k K]
   have : (ind H.subtype σ).IsSemisimpleRepresentation := e.isSemisimpleRepresentation_iff.mp ‹_›
   have : σ.IsSemisimpleRepresentation := isSemisimpleRepresentation_of_ind H.subtype_injective σ
   have : FiniteDimensional K W := .of_injective (e.symm.toLinearMap ∘ₗ IndV.mk H.subtype σ 1)
-    (e.symm.injective.comp (IndV.mk_one_injective H.subtype_injective σ))
+    (e.symm.injective.comp (IndV.mk_injective H.subtype_injective σ 1))
   obtain ⟨n, σ₀, ⟨f⟩⟩ := exists_equiv_baseChange_of_isSemisimpleRepresentation (hsplit H) σ
   -- `K ⊗[k] ρ ≅ Ind σ ≅ Ind (K ⊗[k] σ₀) ≅ K ⊗[k] Ind σ₀`, so `ρ ≅ Ind σ₀` by Noether–Deuring.
   let e₂ : (ρ.baseChange K).Equiv ((ind H.subtype σ₀).baseChange K) :=

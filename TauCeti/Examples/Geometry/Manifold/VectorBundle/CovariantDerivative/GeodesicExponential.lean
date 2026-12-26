@@ -200,9 +200,9 @@ example {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
         {q | q.2 ∈ cov.geodesicInterval q.1.proj q.1.snd}) ∧
       ContMDiffOn I.tangent I ∞ (fun z : TangentBundle I M ↦ cov.exp z.proj z.snd)
         {z | z.snd ∈ cov.expDomain z.proj} := by
-  have h1 : ContMDiffCovariantDerivative cov 1 := h.contMDiffCovariantDerivative (by simp)
+  have h1 : ContMDiffCovariantDerivative cov 1 := h.contMDiffCovariantDerivative (by simp) (by simp)
   have : ContMDiffCovariantDerivative cov ((⊤ : ℕ∞) : ℕ∞ω) :=
-    h.contMDiffCovariantDerivative le_rfl
+    h.contMDiffCovariantDerivative le_rfl (by simp)
   exact ⟨⟨cov.isOpen_setOfPred_mem_geodesicInterval,
     cov.contMDiffOn_maximalGeodesic (n := ⊤) le_top⟩,
     cov.contMDiffOn_exp_tangentBundle (n := ⊤) le_top⟩

@@ -228,13 +228,7 @@ theorem normalizedCauchyRiemannLinearization_writtenInExtChartAt_eq_tangentCoord
     simp only [Function.comp_apply, Ψ, Φ, w, η, writtenInExtChartAt,
       (extChartAt 𝓘(ℝ, ℂ) b).left_inv hzb, fderiv_extChartAt_comp_extChartAt_symm (I := I)]
     exact hz
-  rw [heη.normalizedCauchyRiemannLinearization_eq, ← ContinuousLinearMap.comp_assoc, ← hs]
-  -- The base-map germ: the coordinate linearization reads the map only through its value and
-  -- derivative at `a`.
-  ext v
-  simp only [normalizedCauchyRiemannLinearization_apply, cauchyRiemannLinearization_apply,
-    hew.self_of_nhds, hew.fderiv_eq]
-  rfl
+  rw [heη.normalizedCauchyRiemannLinearization_eq hew, ← ContinuousLinearMap.comp_assoc, ← hs]
 
 end Covariance
 
@@ -293,7 +287,7 @@ theorem _root_.Filter.EventuallyEq.normalizedManifoldCauchyRiemannLinearization_
   have hsym : Tendsto (extChartAt 𝓘(ℝ, ℂ) x).symm (𝓝 (extChartAt 𝓘(ℝ, ℂ) x x)) (𝓝 x) := by
     simpa only [extChartAt_to_inv] using (continuousAt_extChartAt_symm (I := 𝓘(ℝ, ℂ)) x).tendsto
   rw [normalizedManifoldCauchyRiemannLinearization, normalizedManifoldCauchyRiemannLinearization,
-    (hsec.comp_tendsto hsym).normalizedCauchyRiemannLinearization_eq]
+    (hsec.comp_tendsto hsym).normalizedCauchyRiemannLinearization_eq .rfl]
 
 /-- The linearization respects real scaling of the ambient section. -/
 @[simp]

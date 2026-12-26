@@ -54,9 +54,9 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   `AdjoinRoot p → AdjoinRoot (p.map f)` is the extension of the kernel of `f`, so that
   `AdjoinRoot (p.map f)` is the reduction of `AdjoinRoot p` modulo `ker f`.
 * `AdjoinRoot.algHomOfDvd_mk`: for `g ∣ f`, the reduction `AdjoinRoot f →ₐ[R] AdjoinRoot g` sends
-  the class of `p` to the class of `p`; `AdjoinRoot.algHomOfDvd_algHomOfDvd` and
-  `AdjoinRoot.algHomOfDvd_self`: these reductions compose, and reduction modulo `f` itself is the
-  identity.
+  the class of `p` to the class of `p`; `AdjoinRoot.algHomOfDvd_surjective`: it is surjective;
+  `AdjoinRoot.algHomOfDvd_algHomOfDvd` and `AdjoinRoot.algHomOfDvd_self`: these reductions compose,
+  and reduction modulo `f` itself is the identity.
 * `AdjoinRoot.algHom_mk`: an algebra map out of `AdjoinRoot g` sends the class of `p` to the
   evaluation of `p` at the image of the root.
 * `AdjoinRoot.algHomEquiv`: over any commutative ring, the algebra maps out of `AdjoinRoot f`
@@ -81,6 +81,8 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   coefficient of `f` is a unit.
 * `Polynomial.dvd_X_pow_sub_C_iff_root_pow_eq`: for any `f`, `f ∣ X ^ n - C c` exactly when
   `root f ^ n = of f c`.
+* `AdjoinRoot.root_pow_eq_sum`: for `g` monic of degree `n`, the relation expressing `root ^ n`
+  through the lower powers of the root.
 * `AdjoinRoot.rootPowBasis`: for `g` monic with `natDegree g = n`, the basis
   `1, root, …, root ^ (n - 1)` of `AdjoinRoot g` indexed by `Fin n`, Mathlib's
   `AdjoinRoot.powerBasis'` reindexed along `natDegree g = n`; `AdjoinRoot.rootPowBasis_apply`
@@ -308,6 +310,14 @@ lemma algHomOfDvd_mk [Algebra R S] {f g : S[X]} (h : g ∣ f) (p : S[X]) :
     algHomOfDvd R f g h (mk f p) = mk g p := by
   simp [algHomOfDvd]
 
+variable (R) in
+/-- The reduction map `AdjoinRoot.algHomOfDvd` to the quotient by a divisor `g ∣ f` is
+surjective. -/
+lemma algHomOfDvd_surjective [Algebra R S] {f g : S[X]} (h : g ∣ f) :
+    Function.Surjective (algHomOfDvd R f g h) := by
+  simpa only [algHomOfDvd, coe_mapAlgHom] using
+    map_surjective Function.surjective_id (by simpa using h)
+
 /-- Reducing modulo `g ∣ f` and then modulo `k ∣ g` is reducing modulo `k`. -/
 @[simp]
 lemma algHomOfDvd_algHomOfDvd [Algebra R S] {f g k : S[X]} (hgf : g ∣ f) (hkg : k ∣ g)
@@ -489,6 +499,15 @@ theorem isUnit_root_of_isUnit_coeff_zero {f : R[X]} (hf : IsUnit (f.coeff 0)) :
   have h_root : root f * -mk f f.divX = of f (f.coeff 0) := by
     rw [mul_neg, neg_eq_iff_add_eq_zero, h_eq]
   exact isUnit_of_mul_isUnit_left (h_root ▸ hf.map _)
+
+/-- For `g` monic of degree `n`, the relation `g = 0` in `AdjoinRoot g` expresses the `n`-th power
+of the root through the lower ones. -/
+theorem root_pow_eq_sum {g : R[X]} (hg : g.Monic) {n : ℕ} (hn : g.natDegree = n) :
+    root g ^ n = ∑ i : Fin n, (-g.coeff i) • root g ^ (i : ℕ) := by
+  have h := congrArg (mk g) hg.as_sum
+  rw [mk_self, map_add, map_pow, mk_X, map_sum, eq_comm, add_eq_zero_iff_eq_neg, hn,
+    Finset.sum_range] at h
+  simpa [Algebra.smul_def] using h
 
 /-- The basis `1, root, …, root ^ (n - 1)` of `AdjoinRoot g` for `g` monic of degree `n`, indexed
 by `Fin n`: Mathlib's power basis `AdjoinRoot.powerBasis'`, reindexed along `natDegree g = n`.
@@ -765,9 +784,7 @@ theorem finrank_quotient_span_root_X_pow_pow [Nontrivial R] {n p : ℕ} (hp : p 
     obtain ⟨r, rfl⟩ := mk_surjective d
     rw [← map_mul, mk_eq_mk] at hd
     simpa using dvd_add ((pow_dvd_pow X hp).trans hd) (dvd_mul_right (X ^ p) r)
-  have hsurj : Function.Surjective φ := by
-    simp only [φ, algHomOfDvd, coe_mapAlgHom]
-    exact map_surjective Function.surjective_id (by simpa using pow_dvd_pow X hp)
+  have hsurj : Function.Surjective φ := algHomOfDvd_surjective R _
   rw [← (Ideal.quotientEquivAlgOfEq R hker).toLinearEquiv.finrank_eq,
     (Ideal.quotientKerAlgEquivOfSurjective hsurj).toLinearEquiv.finrank_eq,
     (powerBasis' (monic_X_pow p)).finrank, powerBasis'_dim, natDegree_X_pow]

@@ -44,7 +44,10 @@ CW homotopy models and whole-space CW structures:
   (`ContinuousMap.HomotopyEquiv.projective_singularHomology_of_isEmpty_cell_succ`,
   `ContinuousMap.HomotopyEquiv.free_singularHomology_of_isEmpty_cell_succ`,
   `ContinuousMap.HomotopyEquiv.isZero_singularHomology_of_isEmpty_cell_gt`,
-  `ContinuousMap.HomotopyEquiv.isZero_singularCohomology_of_isEmpty_cell_gt`).
+  `ContinuousMap.HomotopyEquiv.isZero_singularCohomology_of_isEmpty_cell_gt`). Conversely, such a
+  model has a cell in every degree `n` with `Hₙ(Y; R) ≠ 0`, so its dimension is at least `n`
+  (`ContinuousMap.HomotopyEquiv.nonempty_cell_of_not_isZero_singularHomology`,
+  `ContinuousMap.HomotopyEquiv.le_of_not_isZero_singularHomology`).
 * When `(C, D)` has **no cells in dimensions strictly above `d`**
   (`∀ m, d < m → IsEmpty (cell C m)`), it is finite-dimensional
   (`Topology.RelCWComplex.finiteDimensional_of_isEmpty_cell_gt`), and both relative singular
@@ -190,6 +193,33 @@ theorem isZero_singularCohomology_of_isEmpty_cell_gt {k : Type u} [CommRing k]
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by lia⟩
   have := h (m + 1) hn
   exact e.isZero_singularCohomology_succ_of_isEmpty_cell R M m
+
+/-- **A CW model has a cell in every degree of nonzero homology.** If `Y` is homotopy equivalent
+to a CW complex `C` and `Hₙ(Y; R) ≠ 0`, then `C` has an `n`-cell, whenever the `(n + 1)`-skeleton
+comparison map is an isomorphism on `Hₙ` (in particular for modules over any ring). -/
+theorem nonempty_cell_of_not_isZero_singularHomology {A : Type u} [Category.{v} A]
+    [HasCoproducts.{w} A] [Abelian A]
+    [∀ m, HasExactColimitsOfShape (Discrete (cell C m)) A] (R : A) (n : ℕ)
+    [IsIso ((TauCeti.skeletonBasePair C (n + 1)).singularHomologyMap
+      (TauCeti.skeletonBasePairToComplex C (n + 1)) R n)]
+    (h : ¬ IsZero (((AlgebraicTopology.singularHomologyFunctor.{w} A n).obj R).obj
+      (TopCat.of Y))) :
+    Nonempty (cell C n) := by
+  by_contra hc
+  have := not_nonempty_iff.1 hc
+  exact h (e.isZero_singularHomology_of_isEmpty_cell R n)
+
+/-- **A CW model is at least as high-dimensional as the nonzero homology.** If `Y` is homotopy
+equivalent to a CW complex `C` with no cells in dimensions strictly above `d` and `Hₙ(Y; R) ≠ 0`,
+then `n ≤ d`. -/
+theorem le_of_not_isZero_singularHomology {A : Type u} [Category.{v} A] [HasCoproducts.{w} A]
+    [Abelian A] [∀ m, HasExactColimitsOfShape (Discrete (cell C m)) A] (R : A) {d n : ℕ}
+    (h : ¬ IsZero (((AlgebraicTopology.singularHomologyFunctor.{w} A n).obj R).obj
+      (TopCat.of Y)))
+    (hd : ∀ m, d < m → IsEmpty (cell C m)) :
+    n ≤ d := by
+  by_contra! hlt
+  exact h (e.isZero_singularHomology_of_isEmpty_cell_gt R hd hlt)
 
 end ContinuousMap.HomotopyEquiv
 

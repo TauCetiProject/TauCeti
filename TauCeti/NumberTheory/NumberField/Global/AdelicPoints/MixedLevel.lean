@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ProductLevel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Mixed
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CongruenceLevel
 import TauCeti.Topology.Algebra.Algebra.Basic
 
 /-!
@@ -31,12 +32,12 @@ open FiniteAdeleRing
 
 variable {K} {d : ℕ} {S : Set (HeightOneSpectrum R)}
 
-open scoped Classical in
 /-- Extension by identity of a local matrix gives the single-place element of the restricted
 product of GLₙ-points, for any integral model away from finitely many places.
 Here `generalLinearToPoint` is the simp normal form of `pointsMulEquiv.symm`. -/
 @[simp]
 theorem restrictedProductContinuousMulEquiv_ofAdicCompletionGL
+    [DecidableEq (HeightOneSpectrum R)]
     (M : SIntegerModel R K (coordinateHopfAlgebra K d) S) (hS : S.Finite)
     (v : HeightOneSpectrum R) (g : GL (Fin d) (v.adicCompletion K)) :
     M.restrictedProductContinuousMulEquiv hS
@@ -68,9 +69,6 @@ theorem comap_mixedLevel_pointsMulEquiv :
         ((mixedLevelFactor K n T v).map
           (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype)).comap
             (pointsMulEquiv (R := K) 2).toMonoidHom := by
-  ext x
-  simp only [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom,
-    mem_mixedLevel_iff_forall_map, mem_productLevel, finiteLocalProjection_def,
-    pointsMulEquiv_mapValue, ContinuousAlgHom.toAlgHom_toRingHom]
+  rw [mixedLevel_eq_iInf, comap_pointsMulEquiv_iInf]
 
 end IsDedekindDomain.FiniteAdeleRing

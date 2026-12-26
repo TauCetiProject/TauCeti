@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ProjectiveLattice.AwayNatCast
+public import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
 public import TauCeti.RingTheory.FittingIdeal.Basic
 
 import TauCeti.Algebra.Regular.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.FittingIdeal.Determinant
 
@@ -33,6 +35,8 @@ that `W(k)^ι ⧸ Λ` has length `N`, so these are the points of the bounded pie
 * `TauCeti.ProjectiveLattice.integral`: the vectors of `B^ι` whose image in `K^ι` lies in `Λ`.
 * `TauCeti.ProjectiveLattice.toPi`: the inclusion `Λ → B^ι` of a lattice contained in the standard
   lattice.
+* `TauCeti.ProjectiveLattice.quotientIntegralEquiv`: the quotient of `B^ι` by the integral vectors
+  of `Λ` is the quotient of the standard lattice by `Λ`.
 * `TauCeti.ProjectiveLattice.HasDeterminant d`: `Λ ⊆ B^ι`, and the maximal minors of `Λ` generate
   the ideal `(d)`.
 
@@ -42,6 +46,8 @@ that `W(k)^ι ⧸ Λ` has length `N`, so these are the points of the bounded pie
   zeroth Fitting ideal of `B^ι ⧸ Λ`.
 * `TauCeti.ProjectiveLattice.hasDeterminant_GL_smul_standard_iff`: `g • B^ι` has determinant `d`
   exactly when `g` is the image of a matrix over `B` with determinant associated to `d`.
+* `TauCeti.ProjectiveLattice.HasDeterminant.eq_of_le`: nested lattices of the same determinant are
+  equal.
 * `TauCeti.ProjectiveLattice.HasDeterminant.isBoundedBy`: a lattice of determinant `d` is bounded
   by `d`.
 * `TauCeti.ProjectiveLattice.HasDeterminant.baseChange`: base change preserves determinants.
@@ -55,6 +61,7 @@ that `W(k)^ι ⧸ Λ` has length `N`, so these are the points of the bounded pie
 public section
 
 open Matrix
+open scoped Pointwise
 
 namespace TauCeti.ProjectiveLattice
 
@@ -113,6 +120,21 @@ theorem range_toPi {Λ : ProjectiveLattice B K (ι → K)} (h : Λ ≤ standard 
   le_antisymm (LinearMap.range_le_iff_comap.mpr <| Submodule.eq_top_iff'.mpr (toPi_mem_integral h))
     fun _ hv ↦ ⟨⟨_, mem_integral.mp hv⟩, toPi_eq h rfl⟩
 
+/-- The quotient of `B^ι` by the integral vectors of `Λ` is the quotient of the standard lattice by
+`Λ`, through the isomorphism of `B^ι` with the standard lattice. -/
+noncomputable def quotientIntegralEquiv (Λ : ProjectiveLattice B K (ι → K)) :
+    ((ι → B) ⧸ Λ.integral) ≃ₗ[B] RelQuotient (standard B K ι) Λ :=
+  Submodule.Quotient.equiv _ _ (standardEquiv B K ι) <| by
+    ext x
+    obtain ⟨v, rfl⟩ := (standardEquiv B K ι).surjective x
+    simp [Submodule.mem_map_equiv, mem_integral, Function.comp_def]
+
+@[simp]
+theorem quotientIntegralEquiv_mk (Λ : ProjectiveLattice B K (ι → K)) (v : ι → B) :
+    Λ.quotientIntegralEquiv (Submodule.Quotient.mk v) =
+      Submodule.Quotient.mk (standardEquiv B K ι v) :=
+  (rfl)
+
 end Integral
 
 variable [Fintype ι] [FaithfulSMul B K]
@@ -168,6 +190,38 @@ theorem HasDeterminant.of_associated (h : Λ.HasDeterminant d) {d' : B} (hd : As
   obtain ⟨u, rfl⟩ := hd
   exact ⟨h.1, h.2.trans (Ideal.span_singleton_mul_right_unit u.isUnit d).symm⟩
 
+/-- The determinant of a lattice is invertible in `K`, since the lattice spans `K^ι`. -/
+theorem HasDeterminant.isUnit_algebraMap (h : Λ.HasDeterminant d) : IsUnit (algebraMap B K d) := by
+  have hs : Submodule.span K ((Algebra.linearMap B K).compLeft ι '' Λ.integral) = ⊤ := by
+    rw [← Submodule.map_coe, map_integral h.le_standard, coe_toSubmodule, span_coe_eq_top]
+  rw [← Ideal.span_singleton_eq_top, ← Set.image_singleton, ← Ideal.map_span, ← h.2,
+    ← (IsBaseChange.finitePow ι (IsBaseChange.linearMap B K)).minorsIdeal_span_image, hs]
+  nontriviality K
+  exact Submodule.minorsIdeal_top_eq_top_of_le_finrank (Module.finrank_fintype_fun_eq_card K).ge
+
+/-- **Nested lattices of the same determinant are equal.** If `Λ ⊆ Λ'` and both lattices have
+determinant `d`, they agree. -/
+theorem HasDeterminant.eq_of_le {Λ' : ProjectiveLattice B K (ι → K)} (h : Λ.HasDeterminant d)
+    (h' : Λ'.HasDeterminant d) (hle : Λ ≤ Λ') : Λ = Λ' := by
+  rcases subsingleton_or_nontrivial B with _ | _
+  · have := Module.subsingleton B K
+    exact Subsingleton.elim _ _
+  refine le_antisymm hle fun x hx ↦ ?_
+  choose v hv using mem_standard.mp (h'.le_standard hx)
+  obtain rfl : algebraMap B K ∘ v = x := funext hv
+  -- By Cramer's rule `d • v` lies in `d • Λ`, and `d` is a nonzerodivisor.
+  have hdv : d • v ∈ Ideal.span {d} • Λ.integral := by
+    have := Submodule.minorsIdeal_finrank_smul_le
+      (show Λ.integral ≤ Λ'.integral from fun _ hw ↦ hle hw)
+    rw [Module.finrank_fintype_fun_eq_card, h.2, h'.2] at this
+    exact this (Submodule.smul_mem_smul (Ideal.mem_span_singleton_self d) hx)
+  rw [Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists] at hdv
+  obtain ⟨w, hw, hwv⟩ := hdv
+  have hd : d ∈ nonZeroDivisors B := mem_nonZeroDivisors_of_injective
+    (FaithfulSMul.algebraMap_injective B K) h.isUnit_algebraMap.mem_nonZeroDivisors
+  obtain rfl : w = v := funext fun i ↦ (mul_cancel_left_mem_nonZeroDivisors hd).mp (congrFun hwv i)
+  exact hw
+
 section GeneralLinearGroup
 
 variable [DecidableEq ι] {A : Matrix ι ι B} {g : GL ι K}
@@ -203,11 +257,8 @@ theorem hasDeterminant_GL_smul_standard_iff : (g • standard B K ι).HasDetermi
     obtain ⟨A, hA⟩ := smul_standard_le_standard_iff.mp hle
     refine ⟨A, hA, ?_⟩
     rw [key hA] at hd
-    -- `det A` is a nonzerodivisor, as its image `det g` in `K` is a unit.
-    have hdet : A.det ∈ nonZeroDivisors B := by
-      refine mem_nonZeroDivisors_of_injective (FaithfulSMul.algebraMap_injective B K) ?_
-      rw [RingHom.map_det, RingHom.mapMatrix_apply, hA]
-      exact (isUnits_det_units g).mem_nonZeroDivisors
+    have hdet : A.det ∈ nonZeroDivisors B := det_mem_nonZeroDivisors_of_isUnit_map
+      (FaithfulSMul.algebraMap_injective B K) (hA ▸ g.isUnit)
     exact ((isRegular_iff_mem_nonZeroDivisors.mpr hdet).left.associated_of_dvd_dvd
       (Ideal.span_singleton_le_span_singleton.mp hd.ge)
       (Ideal.span_singleton_le_span_singleton.mp hd.le)).symm

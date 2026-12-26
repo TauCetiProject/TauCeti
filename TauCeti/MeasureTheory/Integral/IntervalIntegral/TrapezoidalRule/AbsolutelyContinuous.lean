@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.TrapezoidalRule
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.TrapezoidalRule.Basic
 
 /-!
@@ -83,12 +84,9 @@ theorem abs_trapezoidal_error_le (hf : AbsolutelyContinuousOnInterval f a b) {N 
   rw [hb, ← sum_trapezoidal_error_adjacent_intervals hN hfi]
   refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum hcell).trans_eq ?_)
   rw [← Finset.mul_sum]
-  congr 1
-  have := sum_integral_adjacent_intervals (a := fun i : ℕ ↦ a + i * h) (n := N)
-    (f := fun t ↦ |deriv f t|) (μ := volume) fun i hi ↦ hVi.mono_set
-      (uIcc_subset_uIcc (Icc_subset_uIcc (by simpa [← hb] using hp i hi.le))
-        (Icc_subset_uIcc (by simpa [← hb] using hp (i + 1) hi)))
-  simpa using this
+  exact congrArg _ <| TauCeti.intervalIntegral.sum_integral_adjacent_intervals_add_mul
+    fun i hi ↦ hVi.mono_set (uIcc_subset_uIcc (Icc_subset_uIcc (by simpa [← hb] using hp i hi.le))
+      (Icc_subset_uIcc (hb ▸ hp' i hi)))
 
 /-- **The trapezoidal rule through its nodes.** For a function absolutely continuous between `p₀`
 and `p₀ + K h`, the composite trapezoidal rule with step `h` and `K` cells, written as `h` times

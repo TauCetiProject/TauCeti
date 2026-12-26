@@ -248,6 +248,25 @@ theorem restrictAlgHom_comp {U V W : Opens X} (h₂ : W ≤ V) (h₁ : V ≤ U) 
     ((restrictAlgHom_apply h₁ s (Opens.inclusion h₂ x)).trans
       (congrArg s (Set.inclusion_inclusion h₂ h₁ x)))
 
+open Filter Set Topology in
+variable (I) in
+/-- On a `C^ω` manifold modelled without boundary, restricting holomorphic sections from a
+preconnected open set `U` to a nonempty open subset `V ≤ U` is injective by the analytic identity
+theorem. -/
+theorem restrictAlgHom_injective_of_isPreconnected [I.Boundaryless] [IsManifold I ω X]
+    {U V : Opens X} (h : V ≤ U) (hU : IsPreconnected (U : Set X)) (hV : (V : Set X).Nonempty) :
+    Function.Injective (restrictAlgHom I h) := by
+  obtain ⟨x₀, hx₀⟩ := hV
+  intro s₁ s₂ hs
+  have : PreconnectedSpace U := isPreconnected_iff_preconnectedSpace.mp hU
+  have hev : toFun I X (op U) s₁ =ᶠ[𝓝 (⟨x₀, h hx₀⟩ : U)] toFun I X (op U) s₂ := by
+    filter_upwards [(V.isOpen.preimage continuous_subtypeVal).mem_nhds hx₀] with y hy
+    have hyV := congrArg (fun t : (holomorphicStructureSheaf I X).obj.obj (op V) ↦
+      t ⟨y.val, hy⟩) hs
+    rw [restrictAlgHom_apply, restrictAlgHom_apply] at hyV
+    exact hyV
+  exact ext fun x ↦ congrFun ((contMDiff s₁).eq_of_eventuallyEq (contMDiff s₂) hev) x
+
 /-- A section of the structure sheaf is holomorphic on its domain. -/
 theorem mdifferentiable {U : (Opens (TopCat.of X))ᵒᵖ}
     (f : (holomorphicStructureSheaf I X).obj.obj U) : MDifferentiable I 𝓘(ℂ) f :=
@@ -961,6 +980,39 @@ theorem globalSectionsEquiv_symm_apply
     (globalSectionsEquiv I X).symm f = f x := by
   obtain ⟨c, rfl⟩ := (globalSectionsEquiv I X).surjective f
   rw [AlgEquiv.symm_apply_apply, globalSectionsEquiv_apply, algebraMap_apply]
+
+section CompactAlgHom
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
+  {H' : Type*} [TopologicalSpace H'] (J : ModelWithCorners ℂ E' H')
+  (Y : Type) [TopologicalSpace Y] [ChartedSpace H' Y]
+
+/-- On a compact connected boundaryless complex manifold `Y`, every unital `ℂ`-algebra homomorphism
+out of `𝒪_Y(⊤)` evaluates a global section `s` at any point `y : Y` and maps that constant into
+`A`. -/
+theorem algHom_apply_of_compactSpace [J.Boundaryless] [IsManifold J 1 Y] [CompactSpace Y]
+    [PreconnectedSpace Y] {A : Type*} [Semiring A] [Algebra ℂ A]
+    (φ : (holomorphicStructureSheaf J Y).obj.obj (op ⊤) →ₐ[ℂ] A)
+    (s : (holomorphicStructureSheaf J Y).obj.obj (op ⊤)) (y : Y) :
+    φ s = algebraMap ℂ A (s ⟨y, trivial⟩) := by
+  have : Nonempty Y := ⟨y⟩
+  obtain ⟨c, rfl⟩ := (globalSectionsEquiv J Y).surjective s
+  rw [globalSectionsEquiv_apply, φ.commutes, algebraMap_apply]
+
+/-- When `Y` is a nonempty compact connected boundaryless complex manifold, there is a unique
+unital `ℂ`-algebra homomorphism from `𝒪_Y(⊤)` to any `ℂ`-algebra `A`, sending each constant section
+to the corresponding scalar in `A`. -/
+@[instance_reducible]
+def uniqueAlgHomOfCompactSpace [J.Boundaryless] [IsManifold J 1 Y] [CompactSpace Y]
+    [PreconnectedSpace Y] [Nonempty Y] (A : Type*) [Semiring A] [Algebra ℂ A] :
+    Unique ((holomorphicStructureSheaf J Y).obj.obj (op ⊤) →ₐ[ℂ] A) where
+  default := (Algebra.ofId ℂ A).comp (globalSectionsEquiv J Y).symm.toAlgHom
+  uniq φ := AlgHom.ext fun s ↦ by
+    let y : Y := Classical.arbitrary Y
+    exact (algHom_apply_of_compactSpace J Y φ s y).trans
+      (algHom_apply_of_compactSpace J Y _ s y).symm
+
+end CompactAlgHom
 
 instance : FiniteDimensional ℂ ((holomorphicStructureSheaf I X).obj.obj (op ⊤)) :=
   (globalSectionsEquiv I X).toLinearEquiv.finiteDimensional

@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.Analysis.InnerProductSpace.OfNorm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Topology.MetricSpace.Reach
 
 /-!
 # Best constants for square mean oscillation in inner product spaces
@@ -33,6 +34,8 @@ among the constants `(c, 0)` the best one is the first coordinate of the average
   `TauCeti.setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sub_sq`: in an inner product
   space the square mean oscillation about a constant splits orthogonally, so the average is the
   best constant, with no loss.
+* `MeasureTheory.MemLp.integral_norm_sub_sq_le_iff_dist_average_eq_infDist` characterizes the
+  best constants in a set as its nearest points to the average for a nonzero finite measure.
 * `TauCeti.setIntegral_norm_sub_setAverage_sq_le_add_of_subset`: the decay of the square mean
   oscillation from `t` to `s ⊆ t` passes from a comparison function `H` to `f`.
 * `TauCeti.setIntegral_norm_sub_starProjection_setAverage_sq_le`: for `f` almost everywhere
@@ -251,3 +254,36 @@ theorem setIntegral_norm_sub_toLp_fst_setAverage_sq_le (hs : μ s ≠ ⊤)
 end NormalConstant
 
 end TauCeti
+
+namespace MeasureTheory.MemLp
+
+open TauCeti Metric
+
+variable {Ω F : Type*} [MeasurableSpace Ω] {P : Measure Ω} [NormedAddCommGroup F]
+  [InnerProductSpace ℝ F] [CompleteSpace F] {X : Ω → F} {S : Set F} {p : F}
+
+/-- For a nonzero finite measure and a square-integrable `X`, a point `p` of a set `S` minimizes
+`q ↦ ∫ ‖X - q‖²` over `S` exactly when it is a nearest point of `S` to the average `⨍ X`.
+Adapted from B. Braams, `lean-CKSD`, `CKSD/Geometry/GeometricStatistics.lean`,
+`extrinsic_mean_iff_nearest_expectation`. -/
+theorem integral_norm_sub_sq_le_iff_dist_average_eq_infDist [IsFiniteMeasure P] [NeZero P]
+    (hX : MemLp X 2 P) (hp : p ∈ S) :
+    (∀ q ∈ S, ∫ ω, ‖X ω - p‖ ^ 2 ∂P ≤ ∫ ω, ‖X ω - q‖ ^ 2 ∂P) ↔
+      dist (⨍ ω, X ω ∂P) p = infDist (⨍ ω, X ω ∂P) S := by
+  have hsplit (c : F) : ∫ ω, ‖X ω - c‖ ^ 2 ∂P =
+      ∫ ω, ‖X ω - ⨍ ω', X ω' ∂P‖ ^ 2 ∂P + P.real Set.univ * dist (⨍ ω, X ω ∂P) c ^ 2 := by
+    have hc : Integrable (fun ω ↦ ‖X ω - c‖ ^ 2) P :=
+      (hX.sub (memLp_const c)).integrable_norm_pow two_ne_zero
+    simpa only [Measure.restrict_univ, dist_eq_norm] using
+      setIntegral_norm_sub_sq_eq_setIntegral_norm_sub_setAverage_sq_add (measure_ne_top P Set.univ)
+        (hX.integrable one_le_two).integrableOn hc.integrableOn
+  have hP : 0 < P.real Set.univ := measureReal_univ_pos
+  have hle (q : F) : ∫ ω, ‖X ω - p‖ ^ 2 ∂P ≤ ∫ ω, ‖X ω - q‖ ^ 2 ∂P ↔
+      dist (⨍ ω, X ω ∂P) p ≤ dist (⨍ ω, X ω ∂P) q := by
+    rw [hsplit p, hsplit q, add_le_add_iff_left, mul_le_mul_iff_right₀ hP,
+      pow_le_pow_iff_left₀ dist_nonneg dist_nonneg two_ne_zero]
+  simp only [hle]
+  simpa only [mem_nearestPoints_iff, and_iff_right hp] using
+    (mem_nearestPoints_iff_forall_dist_le (K := S) (x := ⨍ ω, X ω ∂P) (y := p)).symm
+
+end MeasureTheory.MemLp

@@ -263,6 +263,11 @@ theorem point_apply {x : A.carrier} {y : V} (hy : y ∈ ball (0 : V) (A.radius x
     (A.point x y).val i = A.param x i y := by
   simp only [point, hy, ↓reduceDIte]
 
+/-- The representative of a chart point is given by the approximating parametrizations. -/
+theorem point_val {x : A.carrier} {y : V} (hy : y ∈ ball (0 : V) (A.radius x)) :
+    (A.point x y).val = fun i ↦ A.param x i y :=
+  funext (point_apply hy)
+
 @[simp]
 theorem limitParam_zero (x : A.carrier) : A.limitParam x 0 = A.proj x := by
   rw [limitParam_eq_proj, proj_eq_proj]
@@ -339,36 +344,37 @@ theorem chart_symm_trans_chart_source (x x' : A.carrier) :
     ((A.chart x).symm.trans (A.chart x')).source =
       ball 0 (A.radius x) ∩ A.limitParam x ⁻¹' (A.limitParam x' '' ball 0 (A.radius x')) := by rfl
 
-variable [ProperSpace V]
-
-omit [ProperSpace V] in
-private theorem exists_eventually_param_eq (x : A.carrier) {y₀ : V} {δ δ' : ℝ}
-    (hδ : ‖y₀‖ + A.const x * δ ≤ A.radius x) (hδ' : δ' ≤ δ) (z : A.carrier)
-    (hz : ∀ᶠ i in 𝒰, dist (z.val i) (A.param x i y₀) < δ') :
-    ∃ w : ι → V, ∀ᶠ i in 𝒰,
-      w i ∈ closedBall y₀ (A.const x * δ') ∧ A.param x i (w i) = z.val i := by
+/-- A family eventually within distance `δ` of the chart points with parameter `y₀` eventually has
+chart coordinates within `C δ` of `y₀`, provided the ball of radius `C δ` about `y₀` fits in the
+chart ball. -/
+theorem eventually_mem_image_param (x : A.carrier) {y₀ : V} {δ : ℝ}
+    (hδ : ‖y₀‖ + A.const x * δ ≤ A.radius x) (z : ∀ i, M i)
+    (hz : ∀ᶠ i in 𝒰, dist (z i) (A.param x i y₀) < δ) :
+    ∀ᶠ i in 𝒰, z i ∈ A.param x i '' closedBall y₀ (A.const x * δ) := by
   have hC := A.const_pos x
-  have hδ'₀ : 0 < δ' := by
+  have hδ₀ : 0 < δ := by
     obtain ⟨i, hi⟩ := hz.exists
     exact dist_nonneg.trans_lt hi
   have hy₀ : y₀ ∈ ball (0 : V) (A.radius x) := by
     rw [mem_ball_zero_iff]
-    nlinarith [mul_pos hC (hδ'₀.trans_le hδ')]
-  classical
-  let w (i : ι) : V := if h : ∃ y ∈ ball (0 : V) (A.radius x), A.param x i y = z.val i
-    then h.choose else y₀
-  refine ⟨w, ?_⟩
+    linarith [mul_pos hC hδ₀]
   filter_upwards [A.eventually_isBiLipschitzChartOnBall x, hz] with i hi hzi
-  have hex : ∃ y ∈ ball (0 : V) (A.radius x), A.param x i y = z.val i :=
-    hi.ball_subset hδ (mem_ball.2 (hzi.trans_le hδ'))
-  have hwi : w i = hex.choose := by simp only [w, hex, ↓reduceDIte]
-  obtain ⟨hmem, heq⟩ := hex.choose_spec
-  rw [← hwi] at hmem heq
-  refine ⟨?_, heq⟩
+  obtain ⟨w, hw, heq⟩ := hi.ball_subset hδ (mem_ball.2 hzi)
+  refine ⟨w, ?_, heq⟩
   rw [mem_closedBall, dist_eq_norm]
-  refine (hi.norm_sub_le hmem hy₀).trans (mul_le_mul_of_nonneg_left ?_ hC.le)
-  rw [heq]
-  exact hzi.le
+  have hnorm := hi.norm_sub_le hw hy₀
+  rw [heq] at hnorm
+  exact hnorm.trans (mul_le_mul_of_nonneg_left hzi.le hC.le)
+
+/-- The approximating parametrizations satisfy the common Lipschitz bound on every subset
+of the parameter ball, for almost every index. -/
+theorem eventually_dist_param_le {x : A.carrier} {u : Set V} (hu : u ⊆ ball 0 (A.radius x)) :
+    ∀ᶠ i in 𝒰, ∀ b ∈ u, ∀ c ∈ u, dist (A.param x i b) (A.param x i c) ≤ A.const x * dist b c :=
+  (A.eventually_isBiLipschitzChartOnBall x).mono fun _ hi b hb c hc ↦ by
+    rw [dist_eq_norm b c]
+    exact hi.dist_le (hu hb) (hu hc)
+
+variable [ProperSpace V]
 
 /-- **A family of points eventually close to a point of a chart lies in the chart.** If the
 points of an admissible family `z` are, for almost every index, within `δ'` of the points with
@@ -378,24 +384,17 @@ theorem exists_proj_eq_limitParam (x : A.carrier) {y₀ : V} {δ δ' : ℝ}
     (hδ : ‖y₀‖ + A.const x * δ ≤ A.radius x) (hδ' : δ' < δ) (z : A.carrier)
     (hz : ∀ᶠ i in 𝒰, dist (z.val i) (A.param x i y₀) < δ') :
     ∃ y ∈ closedBall y₀ (A.const x * δ'), A.proj z = A.limitParam x y := by
-  have hC := A.const_pos x
+  have hfit : ‖y₀‖ + A.const x * δ' < A.radius x := by
+    linarith [mul_lt_mul_of_pos_left hδ' (A.const_pos x)]
   have hsub : closedBall y₀ (A.const x * δ') ⊆ ball 0 (A.radius x) := by
     apply closedBall_subset_ball'
-    rw [dist_zero_right]
-    nlinarith [mul_lt_mul_of_pos_left hδ' hC]
-  obtain ⟨w, hw⟩ := exists_eventually_param_eq x hδ hδ'.le z hz
-  obtain ⟨y, hy, hlim⟩ := (isCompact_closedBall y₀ (A.const x * δ')).ultrafilter_le_nhds'
-    (𝒰.map w) (hw.mono fun i hi ↦ hi.1)
+    rwa [dist_zero_right, add_comm]
+  have hcompact := isCompact_closedBall y₀ (A.const x * δ')
+  obtain ⟨y, hy, hasym⟩ := hcompact.exists_tendstoDistZero_of_eventually_mem_image
+    (A.eventually_dist_param_le hsub) (A.eventually_mem_image_param x hfit.le z.val hz)
   refine ⟨y, hy, ?_⟩
-  rw [limitParam_eq_proj, proj_eq_proj, tendstoDistZero_def]
-  have hlim' : Tendsto (fun i ↦ A.const x * ‖w i - y‖) 𝒰 (𝓝 0) := by
-    have hwlim : Tendsto w 𝒰 (𝓝 y) := by rwa [Ultrafilter.coe_map] at hlim
-    have h := (tendsto_iff_norm_sub_tendsto_zero.1 hwlim).const_mul (A.const x)
-    rwa [mul_zero] at h
-  refine squeeze_zero' (Eventually.of_forall fun _ ↦ dist_nonneg) ?_ hlim'
-  filter_upwards [A.eventually_isBiLipschitzChartOnBall x, hw] with i hi hwi
-  rw [point_apply (hsub hy), ← hwi.2]
-  exact hi.dist_le (hsub hwi.1) (hsub hy)
+  rw [limitParam_eq_proj, proj_eq_proj, point_val (hsub hy)]
+  exact hasym
 
 private theorem isOpen_chart_symm_trans_chart_source (x x' : A.carrier) :
     IsOpen (ball (0 : V) (A.radius x) ∩

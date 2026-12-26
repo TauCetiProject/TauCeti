@@ -1,0 +1,65 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
+public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Push.BaseChange
+public import TauCeti.Algebra.Category.ModuleCat.Basic
+
+/-!
+# Comparing the coefficient functors of a scalar extension
+
+Let `S` be an `R`-algebra and `F` a functor to `R`-modules. The coefficient functors `F ⊗_R S` and
+`F` with scalars extended to `S` have naturally isomorphic underlying abelian groups
+(`CategoryTheory.Functor.scalarExtensionForgetIso`). Hence a comparison map of
+`Ext` groups along a functor `φ` is bijective for the extended coefficients exactly when it is
+bijective for the tensored coefficients. The primitive period comparison uses this to pass
+between the two descriptions of rational period coefficients.
+
+* `CategoryTheory.Functor.isExtComparisonBijective_extendScalars_iff_tensorLeft`: the comparison
+  is bijective for one description exactly when it is for the other.
+
+## Provenance
+
+The transfer of bijectivity along a natural isomorphism of coefficient functors follows
+`New.Variety.CoeffCompBijective.of_iso` in
+`src/Lib/PadicComparison/Primitive/PeriodCoefficients.lean` of
+`leanprover-community/riemann-hypothesis` at `bc0e48a9c6` (Apache 2.0, descended from
+`lsernau/grh-lean`).
+-/
+
+public section
+
+universe u v v' t t'
+
+open CategoryTheory CategoryTheory.Functor CategoryTheory.MonoidalCategory
+open scoped ChangeOfRings
+
+namespace CategoryTheory.Functor
+
+variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
+  {C : Type v} [Category C] {D : Type v'} [Category D]
+
+variable [HasExt.{t} (C ⥤ AddCommGrpCat.{u})] [HasExt.{t'} (D ⥤ AddCommGrpCat.{u})]
+  {φ : D ⥤ C} {N : C ⥤ AddCommGrpCat.{u}} {N' : D ⥤ AddCommGrpCat.{u}}
+  {F : C ⥤ ModuleCat.{u} R} {F' : D ⥤ ModuleCat.{u} R} {α : N' ⟶ φ ⋙ N}
+
+/-- The `Ext` comparison for the coefficients with scalars extended to `S` is bijective in every
+degree exactly when the comparison for the coefficients tensored with `S` is. -/
+theorem isExtComparisonBijective_extendScalars_iff_tensorLeft
+    (S : Type u) [CommRing S] [Algebra R S] {β : φ ⋙ F ⟶ F'} :
+    IsExtComparisonBijective.{t, t'} φ
+        (whiskerModuleCoeff (ModuleCat.extendScalars (algebraMap R S)) β) α ↔
+      IsExtComparisonBijective.{t, t'} φ
+        (whiskerModuleCoeff (MonoidalCategory.tensorLeft (ModuleCat.of R S)) β) α := by
+  -- `scalarExtensionForgetIso` identifies the extended coefficients with the tensored ones,
+  -- naturally in the coefficient functor.
+  exact isExtComparisonBijective_iff_of_coeff_iso (scalarExtensionForgetIso F S)
+    (scalarExtensionForgetIso F' S)
+    (whiskerModuleCoeff_extendScalars_comp_scalarExtensionForgetIso S β)
+
+end CategoryTheory.Functor

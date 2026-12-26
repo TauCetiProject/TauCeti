@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import TauCeti.CategoryTheory.Yoneda
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -112,7 +113,7 @@ theorem isProperOver_uliftCoyoneda_of_isIntegral {D B : CommRingCat.{u}} (φ : D
     (hφ : φ.hom.IsIntegral) :
     (uliftCoyoneda.{w}.obj (op B)).IsProperOver (uliftCoyoneda.{w}.map φ.op) where
   isSeparated :=
-    ((CorepresentableBy.equivUliftCoyonedaIso _ B).symm (Iso.refl _)).isSeparated
+    (CorepresentableBy.uliftCoyoneda (op B)).isSeparated
   exists_universal_valuative_lift := by
     refine ⟨B, ⟨𝟙 B⟩, fun K _ _ O z hz ↦ ?_⟩
     obtain ⟨ψ : B ⟶ CommRingCat.of K⟩ := z
@@ -171,7 +172,7 @@ theorem of_isPullback {V Y W : CommRingCat.{u} ⥤ Type (max w u)} {T : CommRing
         (congrArg (fun α ↦ NatTrans.app α (CommRingCat.of K)) hpb.w) z
     have hW_O : W.map f (u.app P a) = W.map l (p.app Q c) :=
       hW.map_injective_of_injective (CommRingCat.ofHom O.subtype) Subtype.val_injective hW_K
-    obtain ⟨k, hφP_k, hφQ_k⟩ := hfactor f l hW_O
+    obtain ⟨k, hφP_k, hφQ_k⟩ := (hfactor f l hW_O).exists
     refine ⟨k, Limits.Types.ext_of_isPullback (hpb.app (CommRingCat.of K)) ?_ ?_⟩
     · rw [NatTrans.naturality_apply, hqx, ← Functor.map_comp_apply, ← Category.assoc, hφP_k, hf]
     · rw [NatTrans.naturality_apply, hvx, ← Functor.map_comp_apply, ← Category.assoc, hφQ_k, hl]
@@ -187,7 +188,7 @@ theorem baseChange {V : CommRingCat.{u} ⥤ Type (max w u)} {T : CommRingCat.{u}
     simpa using isProperOver_uliftCoyoneda_of_isIntegral.{w} (𝟙 T)
       (RingHom.isIntegral_of_surjective _ Function.surjective_id)
   have hD : (uliftCoyoneda.{w}.obj (op D)).IsSeparated (𝟭 CommRingCat.{u}) :=
-    ((CorepresentableBy.equivUliftCoyonedaIso _ D).symm (Iso.refl _)).isSeparated
+    (CorepresentableBy.uliftCoyoneda (op D)).isSeparated
   simpa using hT.of_isPullback hD hZ hpb.flip φ (by simpa using hpb.w)
 
 end IsProperOver

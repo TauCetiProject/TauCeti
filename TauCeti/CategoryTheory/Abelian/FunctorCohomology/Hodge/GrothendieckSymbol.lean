@@ -78,6 +78,9 @@ transformation law of these pull-backs: they are compared with the *generalized 
   the values of the definitions above.
 * `TauCeti.CommAlgCat.HodgePair.symbolPullback_eq_comp_toExt_symbolClass`: `[f_ι / f_A]` is the
   pull-back of the symbol `symbolClass d` along `tupleMap e f`.
+* `TauCeti.CommAlgCat.HodgePair.toExt_hodgeCohomologyPullback_symbolClass`: for a map `Φ` to `𝔸^d`
+  whose restriction to Hodge pairs is `tupleMap e f`, the pull-back of `symbolClass d` along
+  `relativeFreeMap` of `Φ` is `[f_ι / f_A]`.
 * `TauCeti.CommAlgCat.HodgePair.symbolPullback_comp_exteriorAction`: if `f_A = M g_A`, then
   `a • [g_ι / g_A] = [a det M · g_ι / f_A]`, the action of `a ∈ k` being composition with
   `exteriorAction a`.
@@ -603,6 +606,35 @@ lemma symbolPullback_eq_comp_toExt_symbolClass
         (ExtWithAction.toExt _ (symbolClass.{t} (k := k) d)) (zero_add d) := by
   rw [toExt_symbolClass, ← Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀,
     Category.assoc, Iso.inv_hom_id, Category.comp_id, symbolPullback_def]
+
+/-- Pulling Grothendieck's symbol back along `relativeFreeMap` of a map `Φ` whose restriction to
+Hodge pairs is `tupleMap e f` is `symbolPullback e f`, up to `whiskerLeftCokernelFreeIso`. -/
+lemma toExt_hodgeCohomologyPullback_symbolClass {S : _root_.CommAlgCat.{u} k ⥤ Type u}
+    {c : HodgePair.{u} k} (e : (sqZeroExt ⋙ S).CorepresentableBy c)
+    (Φ : S ⟶ opOp _ ⋙ affineSpaceFunctor k (Fin d))
+    (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    (hΦ : Functor.whiskerLeft sqZeroExt Φ = tupleMap e f) {V : Subfunctor S}
+    (hV : V ≤ (unimodular.{u, 0, u} k (Fin d)).preimage Φ)
+    (hf : V.whiskerLeft sqZeroExt ≤
+      ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e f)) :
+    ExtWithAction.toExt _ (NatTrans.hodgeCohomologyPullback
+        (V.relativeFreeMap (unimodular.{u, 0, u} k (Fin d)) Φ hV) d (symbolClass.{t} d)) =
+      (Ext.mk₀ (V.whiskerLeftCokernelFreeIso sqZeroExt).hom).comp (symbolPullback e f hf)
+        (zero_add d) := by
+  have hw :=
+    Subfunctor.whiskerLeft_relativeFreeMap_comp_whiskerLeftCokernelFreeIso_hom sqZeroExt V _ Φ hV
+  rw [← Iso.eq_comp_inv] at hw
+  have key : ∀ (ψ : sqZeroExt ⋙ S ⟶ sqZeroExt ⋙ opOp _ ⋙ affineSpaceFunctor k (Fin d))
+      (_ : ψ = tupleMap e f) h₁ h₂,
+      (V.whiskerLeft sqZeroExt).relativeFreeMap
+          ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt) ψ h₁ =
+        (V.whiskerLeft sqZeroExt).relativeFreeMap
+          ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt) (tupleMap e f) h₂ := by
+    rintro _ rfl _ _
+    -- the same map of pairs, with two proofs of the same inequality
+    rfl
+  rw [NatTrans.toExt_hodgeCohomologyPullback, symbolPullback_eq_comp_toExt_symbolClass,
+    ← Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀, hw, key _ hΦ, Category.assoc]
 
 /-- Let `f` and `g` be `d`-tuples in `A ⊕ A^ι`, unimodular on `U`, whose components in `A`
 satisfy `f_A = M g_A` for a matrix `M` over `A`. Then `a • [g_ι / g_A] = [a det M · g_ι / f_A]` for

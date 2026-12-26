@@ -8,7 +8,9 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.HyperbolicBasis
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Quadric
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Quadric
+public import TauCeti.MeasureTheory.Measure.HermitianPlace.Quadric.Finite
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Quadric measures of the floors
@@ -27,6 +29,11 @@ by the quadric of floor `b` with norm `δ⁻¹β` (`TauCeti.floorQuadric`).
 
 ## Main results
 
+* `TauCeti.HyperbolicBasis.star_floorBasis_mulVec_quadricChart_dotProduct_splitGram_mulVec`: the
+  points of the quadric of floor `b` whose first parameter is a unit have `h(y, y) = δ⁻¹β`.
+* `TauCeti.HyperbolicBasis.floorBasis_mulVec_quadricChart_mem`: at a finite place, the point with
+  integral parameters, the first of them a unit of `O`, is integral, for an integral basis and an
+  integral `β`.
 * `TauCeti.HyperbolicBasis.ae_floorQuadricMeasure`: the quadric measure of floor `b` is carried
   by its quadric.
 * `TauCeti.HyperbolicBasis.floorQuadricMeasure_ne_zero`: it is nonzero.
@@ -69,6 +76,31 @@ theorem floorQuadricMeasure_def (β : skewAdjoint A) :
     F.floorQuadricMeasure P ϱ b β =
       (P.quadricMeasure (hyperbolicGram (FloorPairs ϱ b m) (1 : Matrix ι ι A)) β).map
         (F.floorBasis ϱ b *ᵥ ·) := (rfl)
+
+/-- The point `v` of the quadric of floor `b` with parameters `p` has `h(v, v) = δ⁻¹ β`, when the
+first coordinate of `p` is a unit. -/
+theorem star_floorBasis_mulVec_quadricChart_dotProduct_splitGram_mulVec
+    (β : skewAdjoint A) {p : A × (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m → A) × skewAdjoint A}
+    (hp : IsUnit p.1) :
+    star (F.floorBasis ϱ b *ᵥ P.quadricChart (hyperbolicGram _ (1 : Matrix ι ι A)) β p) ⬝ᵥ
+      splitGram ϱ T *ᵥ
+        (F.floorBasis ϱ b *ᵥ P.quadricChart (hyperbolicGram _ (1 : Matrix ι ι A)) β p) =
+      ↑P.δ⁻¹ * β := by
+  rw [← P.star_quadricChart_dotProduct_splitGram_mulVec β
+    (isHermitian_hyperbolicGram isHermitian_one) hp, ← F.gram_floorBasis b,
+    star_dotProduct_conjTranspose_mul_mul_mulVec]
+
+variable {P} in
+/-- At a finite place, the point of the quadric of floor `b` with integral parameters, the first of
+them a unit of `O`, is integral, for an integral hyperbolic basis and an integral `β`. -/
+theorem floorBasis_mulVec_quadricChart_mem {O : Subring A} (hP : P.IsFinitePlace O)
+    (hF : ∀ i j, F.basisMatrix i j ∈ O) {β : skewAdjoint A} (hβ : (β : A) ∈ O)
+    {p : A × (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m → A) × skewAdjoint A} (ht : p.1 ∈ O)
+    (ht' : Ring.inverse p.1 ∈ O) (hw : ∀ i, p.2.1 i ∈ O) (ha : (p.2.2 : A) ∈ O)
+    (i : SplitIndex ϱ μ) :
+    (F.floorBasis ϱ b *ᵥ P.quadricChart (hyperbolicGram _ (1 : Matrix ι ι A)) β p) i ∈ O :=
+  Matrix.mulVec_apply_mem (F.floorBasis_mem hF b)
+    (hP.quadricChart_mem (hyperbolicGram_mem_matrix (one_mem _)) hβ ht ht' hw ha) i
 
 /-- The quadric measure of floor `b` with parameter `β` is carried by the quadric
 `h(y, y) = δ⁻¹β` of the split form. -/

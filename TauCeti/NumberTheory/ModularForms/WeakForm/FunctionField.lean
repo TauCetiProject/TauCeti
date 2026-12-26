@@ -5,10 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Bivariate
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Holomorphic
 public import TauCeti.NumberTheory.ModularForms.QExpansion.FunctionField
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
+import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.BivariatePolynomial
+import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.PointSeparation
+import TauCeti.FieldTheory.FunctionField.Basic
+import TauCeti.FieldTheory.IsAlgClosed.Factor
+import TauCeti.FieldTheory.RatFunc.Polynomial.Relation
 
 /-!
 # Weight-zero weak forms as meromorphic functions on `X_H`
@@ -34,6 +40,8 @@ and its cusp function is meromorphic at `q = 0`, so it grows at most exponential
   (`TauCeti.IsWeakForm.laurentQExpansion_meromorphicFunction`).
 * `TauCeti.IsWeakForm.meromorphicFunction_mem_holomorphicSubalgebra`: this function has no pole on
   the image of `ℍ`.
+* `TauCeti.IsWeakForm.exists_isPrimitive_aevalAeval_eq_zero`: a weight-zero weak form satisfies a
+  polynomial relation with every nonconstant one on the same group.
 * `TauCeti.isWeakForm_finitePart_ofQuotient_mk`: a function on `X_H` without poles on the image
   of `ℍ` pulls back to a weight-zero weak form on `H`.
 * `TauCeti.meromorphicFunction_isWeakForm_finitePart_ofQuotient_mk`: extending that weak form to
@@ -42,9 +50,9 @@ and its cusp function is meromorphic at `q = 0`, so it grows at most exponential
 
 public noncomputable section
 
-open UpperHalfPlane OnePoint
+open UpperHalfPlane OnePoint Polynomial
 open Subgroup.CompactifiedQuotient TauCeti.RiemannSurface TauCeti.RiemannSurface.MeromorphicFunction
-open scoped MatrixGroups ModularForm
+open scoped IntermediateField MatrixGroups ModularForm Polynomial.Bivariate
 
 namespace TauCeti
 
@@ -90,6 +98,26 @@ theorem IsWeakForm.laurentQExpansion_meromorphicFunction {F : ℍ → ℂ} (hF :
     laurentQExpansion D hF.meromorphicFunction =
       TauCeti.UpperHalfPlane.laurentQExpansion D.width fun τ ↦ F (D.scaling⁻¹ • τ) := by
   simp [laurentQExpansion_apply]
+
+/-- **A weight-zero weak form is algebraic over every nonconstant one.** Let `F` and `G` be weak
+forms of weight `0` on a finite-index subgroup of `SL(2, ℤ)`, with `G` not constant. Then
+`P(G, F) = 0` on `ℍ` for a primitive polynomial `P` in two variables, primitive meaning that no
+specialization `P(c, Y)` is the zero polynomial. -/
+theorem IsWeakForm.exists_isPrimitive_aevalAeval_eq_zero {F G : ℍ → ℂ} (hF : IsWeakForm H 0 F)
+    (hG : IsWeakForm H 0 G) (hG' : ∀ c : ℂ, G ≠ fun _ ↦ c) :
+    ∃ P : ℂ[X][Y], P.IsPrimitive ∧ ∀ τ, aevalAeval (G τ) (F τ) P = 0 := by
+  -- both are functions on `X_H`, whose function field is finite over `ℂ(G)`
+  have htr : Transcendental ℂ hG.meromorphicFunction := fun halg ↦ by
+    obtain ⟨c, hc⟩ := IsAlgClosed.isIntegral_iff_mem_range.mp halg.isIntegral
+    refine hG' c (funext fun τ ↦ OnePoint.coe_injective ?_)
+    rw [← hG.meromorphicFunction_ofQuotient_mk τ, ← hc, coe_algebraMap]
+  have := (MeromorphicFunction.isFunctionField
+    (X := (H.map sl2zToPSL2R).CompactifiedQuotient)).finiteDimensional_adjoin htr
+  obtain ⟨P, hP, hPF⟩ := (IsAlgebraic.of_finite ℂ⟮hG.meromorphicFunction⟯
+    hF.meromorphicFunction).exists_isPrimitive_aevalAeval_eq_zero
+  refine ⟨P, hP, fun τ ↦ OnePoint.coe_injective ?_⟩
+  rw [← aevalAeval_apply_of_eq_coe (hG.meromorphicFunction_ofQuotient_mk τ)
+    (hF.meromorphicFunction_ofQuotient_mk τ), hPF, MeromorphicFunction.coe_zero]
 
 /-- **Functions on `X_H` without poles on `ℍ` are weak forms.** The pullback to `ℍ` of a
 meromorphic function on `X_H` without poles on the image of `ℍ` is a weak form of weight `0` on

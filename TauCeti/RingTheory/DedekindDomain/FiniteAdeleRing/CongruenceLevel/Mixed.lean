@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Product
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Local.Factor
 import TauCeti.Topology.Algebra.Algebra.Basic
 
 /-!
@@ -99,15 +100,27 @@ theorem mem_mixedLevelFactor_iff {g : GL (Fin 2) (v.adicCompletionIntegers K)} :
       (v ∈ T → g 1 1 - 1 ∈ IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v) := by
   by_cases hv : v ∈ T <;> simp [hv]
 
+variable (K n T) in
+/-- The mixed level is the intersection of the preimages of its integral factors
+viewed in the local matrix groups. -/
+theorem mixedLevel_eq_iInf :
+    mixedLevel K n T = ⨅ v : HeightOneSpectrum R,
+      ((mixedLevelFactor K n T v).map
+        (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype)).comap
+          (GeneralLinearGroup.map (proj K v : 𝔸ᶠ[R, K] →+* v.adicCompletion K)) := by
+  classical
+  rw [mixedLevel_def]
+  refine iInf_congr fun v ↦ ?_
+  split_ifs with hv
+  · rw [map_mixedLevelFactor_eq_localLevel1 K hv]
+  · rw [map_mixedLevelFactor_eq_localLevel0 K hv]
+
 /-- Membership in the adelic level is tested in the images of the integral factors. -/
 theorem mem_mixedLevel_iff_forall_map {g : GL (Fin 2) 𝔸ᶠ[R, K]} :
     g ∈ mixedLevel K n T ↔ ∀ v : HeightOneSpectrum R,
       GeneralLinearGroup.map (proj K v) g ∈ (mixedLevelFactor K n T v).map
         (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype) := by
-  classical
-  simp only [mixedLevel_def, Subgroup.mem_iInf, Subgroup.mem_comap, mixedLevelFactor_def,
-    localLevel0_def, localLevel1_def]
-  exact forall_congr' fun v ↦ by split_ifs <;> rfl
+  simp only [mixedLevel_eq_iInf, Subgroup.mem_iInf, Subgroup.mem_comap]
 
 /-- An integral matrix lies in the mixed level exactly when its integral projections
 belong to the prescribed factors. -/
@@ -129,9 +142,8 @@ theorem map_proj_mixedLevel (v : HeightOneSpectrum R) :
         (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype) := by
   refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr fun g hg ↦
     mem_mixedLevel_iff_forall_map.mp hg v) fun g hg ↦ ?_
-  refine ⟨ofAdicCompletionGL K v g, mem_mixedLevel_iff_forall_map.mpr ?_,
-    map_proj_ofAdicCompletionGL_self v g⟩
-  rwa [forall_map_proj_ofAdicCompletionGL_mem_iff]
+  refine Subgroup.mem_map.mpr ⟨ofAdicCompletionGL K v g, ?_, map_proj_ofAdicCompletionGL_self v g⟩
+  rwa [← Subgroup.mem_comap, mixedLevel_eq_iInf, comap_ofAdicCompletionGL_iInf]
 
 variable {n T} {m : HeightOneSpectrum R →₀ ℕ} {U : Set (HeightOneSpectrum R)}
 
@@ -181,7 +193,7 @@ theorem ofAdicCompletionGL_map_mem_mixedLevel_iff
     {g : GL (Fin 2) (v.adicCompletionIntegers K)} :
     ofAdicCompletionGL K v (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype g) ∈
       mixedLevel K n T ↔ g ∈ mixedLevelFactor K n T v := by
-  rw [mem_mixedLevel_iff_forall_map, forall_map_proj_ofAdicCompletionGL_mem_iff,
+  rw [← Subgroup.mem_comap, mixedLevel_eq_iInf, comap_ofAdicCompletionGL_iInf,
     Subgroup.mem_map_iff_mem (GeneralLinearGroup.map_injective Subtype.val_injective)]
 
 /-! ### Elementary matrices and scalar units -/

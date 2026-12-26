@@ -21,6 +21,8 @@ type on the group.
 
 * `TauCeti.UnitarilyInvariantSeminorm.trace_adjoint_comp_eq_sq_frobenius_adjoint_comp`: the
   identity `tr ((X X†)† (Y Y†)) = ‖X† Y‖²`.
+* `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_sum_comp_adjoint`: for `Q = ∑ A_i A_i†`,
+  `‖Q‖² = ∑_i ∑_j ‖A_i† A_j‖²`.
 * `TauCeti.UnitarilyInvariantSeminorm.exists_inner_eq_sq_frobenius_adjoint_comp`: vectors `u i`
   with `⟪u i, u j⟫ = ‖(A i)† A j‖²`.
 
@@ -60,6 +62,17 @@ theorem trace_adjoint_comp_eq_sq_frobenius_adjoint_comp (X : R →ₗ[𝕜] T) (
     _ = trace 𝕜 S (Y.adjoint ∘ₗ (X ∘ₗ X.adjoint) ∘ₗ Y) := trace_comp_comm' _ _
     _ = trace 𝕜 S ((X.adjoint ∘ₗ Y).adjoint ∘ₗ X.adjoint ∘ₗ Y) := by
         simp only [adjoint_comp, adjoint_adjoint, comp_assoc]
+
+/-- For `Q = ∑ i ∈ s, A i ∘ₗ (A i)†`, the squared Frobenius seminorm of `Q` is the sum of the
+squared Frobenius seminorms of all `(A i)† ∘ₗ A j` with `i, j ∈ s`. -/
+theorem sq_frobenius_sum_comp_adjoint {ι : Type*} {V : ι → Type*} [∀ i, NormedAddCommGroup (V i)]
+    [∀ i, InnerProductSpace 𝕜 (V i)] [∀ i, FiniteDimensional 𝕜 (V i)] (A : ∀ i, V i →ₗ[𝕜] T)
+    (s : Finset ι) :
+    frobenius 𝕜 T T (∑ i ∈ s, A i ∘ₗ (A i).adjoint) ^ 2 =
+      ∑ i ∈ s, ∑ j ∈ s, frobenius 𝕜 (V j) (V i) ((A i).adjoint ∘ₗ A j) ^ 2 := by
+  rw [sq_frobenius_eq_re_trace, map_sum, ← Module.End.mul_eq_comp, Finset.sum_mul_sum]
+  simp only [map_sum, Module.End.mul_eq_comp, trace_adjoint_comp_eq_sq_frobenius_adjoint_comp,
+    RCLike.ofReal_re]
 
 /-- For a family of linear maps `A i : S → T`, there are matrices `u i` whose
 Frobenius inner products are the squared Frobenius seminorms `‖(A i)† A j‖²`. -/

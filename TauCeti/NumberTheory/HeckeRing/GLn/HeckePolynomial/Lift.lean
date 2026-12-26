@@ -25,8 +25,10 @@ with `α x q ^ i = 1` for some `i < r`, a zero of the factor `1 - α x q ^ i` of
 the evaluated operator kills the entire range of the lift, not just images of eigenvectors
 (`LinearMap.range_le_ker_glnHeckePolynomialOperator_of_qPochhammer_dvd`). Over a ring with zero
 divisors the common factor can vanish at other points, which this does not cover. No injectivity
-of the lift is needed. Evaluated Hecke polynomials of two families `T` and `S` commute if every
-`T i` commutes with every `S j` (`TauCeti.commute_glnHeckePolynomialOperator`). Over a field,
+of the lift is needed. An operator commuting with every `T i` commutes with the evaluated Hecke
+polynomials of `T` (`TauCeti.commute_glnHeckePolynomialOperator_right`), so those of two families
+`T` and `S` commute if every `T i` commutes with every `S j`
+(`TauCeti.commute_glnHeckePolynomialOperator`). Over a field,
 with `q ≠ 0`, the operators `T i` are recovered from the evaluated Hecke polynomials: a subspace
 containing `H(x) v` at `n + 1` distinct points `x` contains every `T i v`
 (`TauCeti.apply_mem_of_glnHeckePolynomialOperator_apply_mem`, by
@@ -82,17 +84,22 @@ theorem glnHeckePolynomialOperator_apply {n : ℕ} (q : R) (T : Fin (n + 1) → 
   congr 1
   ring
 
+/-- An operator commuting with every `T i` commutes with the evaluated Hecke polynomials of the
+family `T`. -/
+theorem commute_glnHeckePolynomialOperator_right {n : ℕ} (q : R) {A : Module.End R V}
+    {T : Fin (n + 1) → Module.End R V} (h : ∀ i, Commute A (T i)) (x : R) :
+    Commute A (glnHeckePolynomialOperator q T x) := by
+  refine LinearMap.ext fun v ↦ ?_
+  simp only [mul_apply_eq_comp, glnHeckePolynomialOperator_apply, map_sum, map_smul]
+  exact Finset.sum_congr rfl fun i _ ↦ congrArg _ (LinearMap.congr_fun (h i) v)
+
 /-- Evaluated Hecke polynomials of two families `T` and `S` of operators commute if every `T i`
 commutes with every `S j`. -/
 theorem commute_glnHeckePolynomialOperator {n m : ℕ} (q q' : R) {T : Fin (n + 1) → Module.End R V}
     {S : Fin (m + 1) → Module.End R V} (h : ∀ i j, Commute (T i) (S j)) (x y : R) :
-    Commute (glnHeckePolynomialOperator q T x) (glnHeckePolynomialOperator q' S y) := by
-  refine LinearMap.ext fun v ↦ ?_
-  simp only [mul_apply_eq_comp, glnHeckePolynomialOperator_apply, map_sum, map_smul,
-    Finset.smul_sum, smul_smul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [mul_comm, ← mul_apply_eq_comp (T i), (h i j).eq, mul_apply_eq_comp]
+    Commute (glnHeckePolynomialOperator q T x) (glnHeckePolynomialOperator q' S y) :=
+  commute_glnHeckePolynomialOperator_right q' (fun j ↦
+    (commute_glnHeckePolynomialOperator_right q (fun i ↦ (h i j).symm) x).symm) y
 
 /-- On a simultaneous eigenvector the evaluated operator acts by the scalar reciprocal
 polynomial of its eigenvalues. The formula also holds on the zero vector. -/

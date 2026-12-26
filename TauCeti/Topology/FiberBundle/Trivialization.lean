@@ -61,6 +61,8 @@ fibre is a bijection onto the base.
   `Bundle.Trivialization.transFiberHomeomorph_symm_apply`: changing the fibre of a trivialization
   along a homeomorphism `h` keeps its base set, and its inverse applies `h.symm` to the fibre
   coordinate first.
+* `Bundle.Trivialization.piecewiseLe_apply_of_le`: over a linearly ordered base, the
+  trivialization `e.piecewiseLe e' a He He'` glued at `a` agrees with `e` over `Iic a`.
 * `Bundle.Trivialization.op_smul_symm`, `Bundle.Trivialization.op_smul_symm_one`,
   `Bundle.Trivialization.op_snd_smul_symm_one`, and `Bundle.Trivialization.op_inv_mul_smul`: for a
   right-equivariant trivialization, the inverse turns right multiplication into the right action,
@@ -216,6 +218,12 @@ theorem transFiberHomeomorph_symm_apply {F' : Type*} [TopologicalSpace F']
     (e.transFiberHomeomorph h).toOpenPartialHomeomorph.symm x =
       e.toOpenPartialHomeomorph.symm (x.1, h.symm x.2) :=
   (rfl)
+
+/-- The trivialization `e.piecewiseLe e' a He He'` agrees with `e` over the points `proj z ≤ a`. -/
+theorem piecewiseLe_apply_of_le [LinearOrder B] [OrderTopology B] (e e' : Trivialization F proj)
+    {a : B} (He : a ∈ e.baseSet) (He' : a ∈ e'.baseSet) {z : Z} (hz : proj z ≤ a) :
+    e.piecewiseLe e' a He He' z = e z := by
+  simp [piecewiseLe, piecewiseLeOfEq, Trivialization.piecewise, hz]
 
 /-- For a trivialization `e` of `proj`, the preimage of an open subset of `e.baseSet` is open. -/
 theorem isOpen_preimage (e : Trivialization F proj) {s : Set B} (hs : IsOpen s)

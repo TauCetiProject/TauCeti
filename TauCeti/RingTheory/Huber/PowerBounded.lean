@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.Topology.Algebra.Ring.Ideal
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
 # Power-bounded and topologically nilpotent elements
@@ -71,6 +72,8 @@ a prior formalisation of this theory; its proofs were not used.
   `TauCeti.Huber.isIntegrallyClosedIn_powerBoundedSubring` (Wedhorn Proposition 5.30(4)): `A°` is
   integrally closed in `A`, elementwise and as a Mathlib instance.
 * `TauCeti.Huber.IsPowerBounded.of_isTopologicallyNilpotent`: `A°° ⊆ A°`.
+* `Subring.not_isUnit_of_isTopologicallyNilpotent`: a topologically nilpotent element of a subring
+  consisting of power-bounded elements, such as `A°`, is not invertible in that subring.
 * `TauCeti.Huber.IsPowerBounded.of_sub_pow`: an approximate root with power-bounded input
   and power-bounded error is power-bounded.
 * `TauCeti.Huber.isPowerBounded_iff_mem_of_isReduced_quotient` and
@@ -234,6 +237,18 @@ theorem IsPowerBounded.isTopologicallyNilpotent_mul {a b : R} (ha : IsPowerBound
   ha.isTopologicallyNilpotent_mul_of_commute (Commute.all ..) hb
 
 end CommMonoidWithZero
+
+/-- A topologically nilpotent element of a subring `S` consisting of power-bounded elements, for
+instance of `A°` or of a bounded subring, is not a unit of `S`, unless the topology of `A` is
+indiscrete: the product with an inverse in `S` would be topologically nilpotent. -/
+theorem _root_.Subring.not_isUnit_of_isTopologicallyNilpotent {A : Type*} [Ring A]
+    [TopologicalSpace A] [SeparatelyContinuousAdd A] [SeparatelyContinuousMul A]
+    [NontrivialTopology A] (S : Subring A) (hS : ∀ x ∈ S, IsPowerBounded x) {a : S}
+    (ha : IsTopologicallyNilpotent (a : A)) : ¬IsUnit a := by
+  rintro ⟨u, rfl⟩
+  have h := (hS _ (u⁻¹).val.property).isTopologicallyNilpotent_mul_of_commute
+    (congrArg Subtype.val (Commute.refl u).inv_left.units_val) ha
+  exact not_isTopologicallyNilpotent_one A (by simpa [← Subring.coe_mul] using h)
 
 section ContinuousConstSMul
 

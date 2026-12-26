@@ -38,7 +38,7 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   `TauCeti.DiscreteSeries.isBlockRule_iff_isMatching`: one- and two-parameter gap validity,
   block-insertion and signed-matching predicates, and their equivalence on arbitrary finite index
   types.
-* `TauCeti.DiscreteSeries.HasGap.neg`, `.neg_signs`, `.shift`, `.mono`,
+* `TauCeti.DiscreteSeries.HasGap.neg`, `.neg_signs`, `.shift`, `.mono`, `.comp_equiv`,
   `TauCeti.DiscreteSeries.IsBlockRule.symm`, `.neg`, `.neg_signs`, `.shift`,
   `.shiftedEntry_ne_zero`, `TauCeti.DiscreteSeries.isBlockRule_iff_of_offsets`,
   `TauCeti.DiscreteSeries.isBlockRule_iff_of_floor`, and
@@ -51,8 +51,13 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   `.right_eq_of_isMatchedPair`: matched partners are unique.
 * `TauCeti.DiscreteSeries.IsMatching.lt_or_exists_isMatchedPair`: the matched pairs next to a given
   pair of entries.
+* `TauCeti.DiscreteSeries.IsMatching.lt_neg_shiftedEntry_or_lt_shiftedEntry`: for matching
+  parameters and `l b ≤ l a`, the shifted entry of `b` is below `card ι₁ - card ι₂` or that of `a`
+  is above `card ι₂ - card ι₁`.
 * `TauCeti.DiscreteSeries.IsMatching.sum_le_sum`: comparison of a sum over the first space with a
   sum over the second along a matching.
+* `TauCeti.DiscreteSeries.IsMatching.le_div_two_add`: the second weight of a matching is at most
+  `l c / 2 + card ι₁ / 2` when the sign of `c` agrees with every sign on the second space.
 
 ## References
 
@@ -73,11 +78,20 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
 * `TauCeti.DiscreteSeries.IsMatching.lt_or_exists_isMatchedPair` is adapted from grh-lean (same
   commit, license and copyright), file `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`,
   declaration `New.IsMatch.lt_or_exists_isMatchedPair`.
+* `TauCeti.DiscreteSeries.IsMatching.lt_neg_shiftedEntry_or_lt_shiftedEntry` is adapted from
+  `New.IsMatch.centeredParam_lt_or_lt` in `src/Lib/DiscreteSeries/Theta/LocalCorrespondence.lean`
+  of https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0).
 * `TauCeti.DiscreteSeries.IsMatching.sum_le_sum` is adapted from grh-lean (same commit, license and
   copyright), file `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`, declaration
   `New.IsMatch.sum_cols_le_sum_rows`. It and `TauCeti.DiscreteSeries.shiftedEntry_sub_shiftedEntry`
   are also adapted from the closed Tau Ceti pull request
   [#56122](https://github.com/TauCetiProject/TauCeti/pull/56122) by tauceti-ai-for-science.
+* `TauCeti.DiscreteSeries.IsMatching.le_div_two_add` is adapted from
+  `New.Exchange.le_div_two_add_of_paramsCorrespond` in
+  `src/New/Determinant/AuxiliaryForms/LastPath.lean` of
+  <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
+  which descends from grh-lean (Copyright 2026 Anthropic, PBC). Here it is stated for a single
+  matching with any gap, and the ranks are not compared.
 -/
 
 public section
@@ -305,6 +319,12 @@ theorem hasGap_comp_equiv_iff {ι κ : Type*} [Fintype ι] [Fintype κ]
   · simpa using h.gap_le (e.symm i) (e.symm j) (by simpa using hij)
   · simpa [card_congr e] using h.parity (e i)
 
+/-- Reindexing a parameter along an equivalence `e : κ ≃ ι` preserves `HasGap`. -/
+theorem HasGap.comp_equiv {ι κ : Type*} [Fintype ι] [Fintype κ] {gap : ℕ} {s : ι → ℤˣ}
+    {l : ι → ℤ} (h : HasGap gap s l) (e : κ ≃ ι) : HasGap gap (s ∘ e) (l ∘ e) :=
+  ⟨h.injective.comp e.injective, fun i ↦ by simpa [Fintype.card_congr e] using h.parity (e i),
+    fun i j hne ↦ h.gap_le (e i) (e j) hne⟩
+
 /-- Two-sided parameter validity with separation `gap` between entries carrying different signs
 `s`/`t`: both `(s, l)` and `(t, l')` satisfy `HasGap`. -/
 structure IsValidParams {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂]
@@ -396,6 +416,19 @@ theorem IsMatching.exists_right_of_le (h : IsMatching gap s t γ γ' l l') (hle 
     (c : ι₁) : ∃ r : ι₂, IsMatchedPair s t γ γ' l l' c r :=
   (h.left_matched_or_central c).resolve_right ((by omega : (card ι₁ : ℤ) - card ι₂ ≤ 0).trans
     (abs_nonneg _)).not_gt
+
+/-- If `l`, `l'` match for the weights `γ`, `γ'` and the sign of the entry `c` of `l` agrees with
+every sign on the second space, then the second weight satisfies
+`γ' ≤ l c / 2 + card ι₁ / 2` (in integer division). The bound involves neither `l'` nor the rank
+`card ι₂`. -/
+theorem IsMatching.le_div_two_add (h : IsMatching gap s t γ γ' l l') (c : ι₁)
+    (hst : ∀ r, t r = s c) : γ' ≤ l c / 2 + card ι₁ / 2 := by
+  rcases h.left_matched_or_central c with ⟨r, hr⟩ | hc
+  · obtain ⟨heq, hlt⟩ := isMatchedPair_iff.1 hr
+    rw [hst r, Int.units_mul_self, Units.val_one, one_mul, heq, shiftedEntry_def, abs_lt] at hlt
+    omega
+  · rw [shiftedEntry_def, abs_lt] at hc
+    omega
 
 private theorem isBlockRule_iff_isMatching_of_le (hle : card ι₁ ≤ card ι₂) :
     IsBlockRule gap s t γ γ' l l' ↔ IsMatching gap s t γ γ' l l' := by
@@ -635,6 +668,30 @@ theorem IsMatching.sum_le_sum {gap : ℕ} (hm : IsMatching gap s t γ γ' l l') 
         · rw [Finset.sum_eq_zero fun c _ ↦ ite_eq_right fun h ↦
             (hr.trans_le ((le_abs_self _).trans h.abs_lt.le)).false]
           exact h_right r hr
+
+/-- Let the parameters match and let `l b ≤ l a` for entries of the first space. Then the shifted
+entry of `b` is below `card ι₁ - card ι₂`, or that of `a` is above `card ι₂ - card ι₁`. -/
+theorem IsMatching.lt_neg_shiftedEntry_or_lt_shiftedEntry {gap : ℕ}
+    (h : IsMatching gap s t γ γ' l l') {a b : ι₁} (hle : l b ≤ l a) :
+    (card ι₂ : ℤ) - card ι₁ < -shiftedEntry γ' (card ι₂) l b ∨
+      (card ι₂ : ℤ) - card ι₁ < shiftedEntry γ' (card ι₂) l a := by
+  have hsh : shiftedEntry γ' (card ι₂) l b ≤ shiftedEntry γ' (card ι₂) l a := by
+    simp only [shiftedEntry_def]
+    omega
+  have hx := le_abs_self ((card ι₂ : ℤ) - card ι₁)
+  rcases h.left_matched_or_central a with ⟨c, hc⟩ | hcen
+  · obtain ⟨heq, hlt⟩ := isMatchedPair_iff.1 hc
+    rw [heq] at hlt
+    rcases Int.units_eq_one_or (t c * s a) with hu | hu <;> rw [hu] at hlt
+    · right
+      simp only [Units.val_one, one_mul] at hlt
+      omega
+    · left
+      simp only [Units.val_neg, Units.val_one, neg_mul, one_mul] at hlt
+      omega
+  · right
+    have := (abs_lt.1 hcen).1
+    omega
 
 end Matched
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.DualNumber
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import TauCeti.Algebra.DualNumber.Basic
 
 /-!
@@ -27,6 +27,9 @@ matrix `Q` over `A`. This file sets up this description of `GL n A[ε]`.
 
 ## Main results
 
+* `TauCeti.dualNumberMatrix_eq_zero_iff`: `P + εQ = 0` exactly when `P = 0` and `Q = 0`.
+* `TauCeti.firstOrderMatrix_upperRightHom_sub_one_sq_eq_zero_iff`: for `U = [[1, 1], [0, 1]]`,
+  `((1 + εQ) U - 1) ^ 2 = 0` exactly when `Q` is upper triangular of trace zero.
 * `TauCeti.firstOrderMatrix_mul`: the multiplication rule for the matrices `(1 + εQ) P`.
 * `TauCeti.eq_firstOrderMatrix`: every invertible matrix over `A[ε]` is of the form `(1 + εQ) P`.
 * `TauCeti.mem_glDualNumberKernel_iff`: the kernel of the reduction consists of the `1 + εY`.
@@ -79,6 +82,19 @@ theorem snd_dualNumberMatrix_apply (P Q : Matrix n n A) (i j : n) :
     snd_inr, zero_add]
   exact snd_mk _ _
 
+/-- The dual-number matrix `P + εQ` is zero exactly when `P` and `Q` are. -/
+@[simp]
+theorem dualNumberMatrix_eq_zero_iff (P Q : Matrix n n A) :
+    dualNumberMatrix P Q = 0 ↔ P = 0 ∧ Q = 0 := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hP, hQ⟩ ↦ ?_⟩
+  · ext i j
+    simpa using congrArg fst (congrFun₂ h i j)
+  · ext i j
+    simpa using congrArg snd (congrFun₂ h i j)
+  · ext i j : 2
+    · simp [hP]
+    · simp [hQ]
+
 theorem dualNumberMatrix_mul (P Q P' Q' : Matrix n n A) :
     dualNumberMatrix P Q * dualNumberMatrix P' Q' =
       dualNumberMatrix (P * P') (P * Q' + Q * P') := by
@@ -113,6 +129,27 @@ theorem dualNumberEquiv_firstOrderMatrix (P : GL n A) (Q : Matrix n n A) :
     dualNumberEquiv (firstOrderMatrix P Q : Matrix n n (DualNumber A)) =
       inl (P : Matrix n n A) + inr (Q * P) := by
   rw [coe_firstOrderMatrix, dualNumberEquiv_dualNumberMatrix]
+
+/-- **The square-zero condition at a first-order transvection.** For `U = [[1, 1], [0, 1]]` and a
+matrix `Q` over `A`, the matrix `(1 + εQ) U` over the dual numbers satisfies
+`((1 + εQ) U - 1) ^ 2 = 0` exactly when `Q` is upper triangular of trace zero. -/
+theorem firstOrderMatrix_upperRightHom_sub_one_sq_eq_zero_iff (Q : Matrix (Fin 2) (Fin 2) A) :
+    ((firstOrderMatrix (GeneralLinearGroup.upperRightHom (1 : A)) Q :
+      Matrix (Fin 2) (Fin 2) A[ε]) - 1) ^ 2 = 0 ↔ Q 1 0 = 0 ∧ trace Q = 0 := by
+  -- `(1 + εQ) U - 1 = (U - 1) + ε Q U`, and `(U - 1) ^ 2 = 0`.
+  have h : (firstOrderMatrix (GeneralLinearGroup.upperRightHom (1 : A)) Q :
+      Matrix (Fin 2) (Fin 2) A[ε]) - 1 =
+      dualNumberMatrix !![0, 1; 0, 0] (Q * !![1, 1; 0, 1]) := by
+    ext i j : 2 <;> fin_cases i <;> fin_cases j <;> simp
+  rw [h, sq, dualNumberMatrix_mul, dualNumberMatrix_eq_zero_iff, eta_fin_two Q]
+  suffices (Q 1 0 = 0 ∧ Q 1 0 + Q 1 1 + Q 0 0 = 0) ∧ Q 1 0 = 0 ↔
+      Q 1 0 = 0 ∧ Q 0 0 + Q 1 1 = 0 by
+    simpa [← Matrix.ext_iff, Fin.forall_fin_two, trace_fin_two] using this
+  constructor
+  · rintro ⟨⟨h10, htr⟩, -⟩
+    exact ⟨h10, by linear_combination htr - h10⟩
+  · rintro ⟨h10, htr⟩
+    exact ⟨⟨h10, by linear_combination htr + h10⟩, h10⟩
 
 /-- The product `(1 + εQ) P · (1 + εQ') P'` is `(1 + ε(Q + P Q' P⁻¹)) P P'`. -/
 theorem firstOrderMatrix_mul (P P' : GL n A) (Q Q' : Matrix n n A) :

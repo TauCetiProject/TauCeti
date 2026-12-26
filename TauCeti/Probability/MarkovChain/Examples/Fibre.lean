@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.VectorPartition.MarkovBasis
-public import TauCeti.Probability.Kernel.MetropolisHastings
+public import TauCeti.Probability.Kernel.Metropolis.Hastings
 public import TauCeti.Probability.MarkovChain.Invariant
 import TauCeti.Probability.Kernel.Invariance
 

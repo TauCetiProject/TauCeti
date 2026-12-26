@@ -5,17 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.BigOperators.Fin
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Bounds
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E7.Coefficient
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Certificate
 
 /-!
-# Support bounds for the E₇ adjoint root profile
+# Support bounds and injectivity of the E₇ adjoint root profile
 
 The highest-root coefficients `(2, 2, 3, 4, 3, 2, 1)` bound the absolute values of every root
 coefficient. Consequently a diagram with labels `0, 1, 2` has its adjoint profile supported
 between `−34` and `34`. Its nonnegative-degree multiplicity inequalities need only be
 checked from `0` through `34`. These are necessary tests for characteristics of sl₂ triples;
 no assertion that every diagram passing them is realized is made here.
+
+The adjoint root profile separates all `2187` diagrams labelled by `0`, `1`, `2`, with no
+opposition condition (opposition is trivial in type E₇) and without the multiplicity
+inequalities. This holds in particular on the candidate characteristics. The proof is the finite
+certificate of `TauCeti.DynkinType.adjointRootProfile_injective_of_setBits?_isSome`, evaluated by
+the kernel on the positive coroot table.
 
 ## References
 
@@ -54,5 +62,26 @@ theorem forall_adjointRootProfile_E7_add_two_le_iff (ht : E7.Valid)
         E7.adjointRootProfile ht (fun i ↦ (a i : ℤ)) (m : ℤ) :=
   E7.forall_adjointRootProfile_add_two_le_iff ht _
     (fun _ hm ↦ adjointRootProfile_E7_eq_zero_of_34_lt_abs ht a hm)
+
+/-- In E₇ the adjoint root profile separates all diagrams with labels `0`, `1`, `2`, without
+needing the inequalities satisfied by characteristics of triples. -/
+theorem adjointRootProfile_E7_injective (ht : E7.Valid) :
+    Function.Injective fun a : Fin 7 → Fin 3 ↦
+      E7.adjointRootProfile ht (fun i ↦ (a i : ℤ)) := by
+  -- The modulus `208123` comes from a search; the kernel checks that the remainders modulo it of
+  -- the profile codes of the `2187` label vectors are pairwise distinct.
+  have hpos (k : Fin 63) :
+      (e7Coroot (Fin.castAdd 63 k) : Fin E7.rank → ℤ) = e7PositiveCoroot k := by
+    simp [e7Coroot_apply]
+  have hneg (k : Fin 63) :
+      (e7Coroot (Fin.natAdd 63 k) : Fin E7.rank → ℤ) = -e7PositiveCoroot k := by
+    simp [e7Coroot_apply]
+  refine E7.adjointRootProfile_injective_of_setBits?_isSome ht e7PositiveCoroot
+    (fun k i ↦ hpos k ▸ e7Coroot_nonneg k i) (fun f ↦ ?_) (by decide +kernel) (M := 208123)
+    (by decide +kernel)
+  -- The roots are listed with the positive ones first, followed by their negatives.
+  calc ∑ k, f (E7.simpleRootCoefficients ht k) = ∑ k : Fin (63 + 63), f (e7Coroot k) :=
+        Finset.sum_congr rfl fun k _ ↦ congrArg f (simpleRootCoefficients_E7 ht k)
+    _ = _ := Fin.sum_comp_eq_sum_add_sum_neg hpos hneg f
 
 end TauCeti.DynkinType

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Commutative
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Trace.Basic
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Functional
-public import TauCeti.Analysis.CStarAlgebra.MinTensor.Matrix
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.Matrix.Basic
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Scalar
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Unital
 public import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Gram
