@@ -30,7 +30,7 @@ constant term along `N` vanishes on the real points: `∫_{Γ \ N} F(g v (y, 1))
 The mean `Ψ(x) = ∫_{Γ \ N} F(g v (x, 1)) dv` is bounded and continuous on `G_∞(s)`. It is fixed by
 convolution with `e`, since `F` is, after exchanging the two integrals. It is left invariant under
 the real points of the radical, which lie in `N`
-(`TauCeti.adelicUnitaryGroup.ofInfinite_mem_adelicUnipotentRadical`), since `N` is unimodular
+(`TauCeti.ofInfinite_mem_adelicUnipotentRadical`), since `N` is unimodular
 (`Subgroup.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure`) and the integral over `Γ \ N` is
 right invariant. Such functions are killed by `e`
 (`TauCeti.IsIdempotentKernel.integral_mul_eq_zero_of_adelicUnipotentRadical`).
