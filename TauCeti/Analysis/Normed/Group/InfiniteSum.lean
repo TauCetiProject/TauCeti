@@ -46,6 +46,10 @@ If the norms of the functions `u i` are bounded on a set `K` by the terms `g i` 
 series, then the series of suprema over `K` of these norms is summable
 (`TauCeti.summable_iSup_norm_of_le`). This is the comparison test behind normal convergence.
 
+If `r (x, y) = O(‖y - x‖ ^ 2)` uniformly on a set `K`, then `r` is absolutely summable along every
+family of pairs of points of `K` whose differences are square-summable
+(`TauCeti.summable_norm_of_forall_norm_le_mul_sq`).
+
 A family whose finite partial sums are not Cauchy, for instance a non-summable family in a complete
 space, has pairwise disjoint finite blocks whose sums all have norm at least some fixed `ε > 0`
 (`TauCeti.exists_pairwise_disjoint_le_norm_sum_of_not_cauchySeq`). Each block is chosen disjoint
@@ -243,6 +247,19 @@ theorem summable_iSup_norm_of_le {ι α E : Type*} [SeminormedAddGroup E] {u : �
   · simp
   exact hg.of_nonneg_of_le (fun _ ↦ Real.iSup_nonneg fun _ ↦ norm_nonneg _)
     fun i ↦ Real.iSup_le (fun x ↦ hu i x x.property) ((norm_nonneg _).trans (hu i w hw))
+
+/-- Let `r (x, y) = O(‖y - x‖ ^ 2)` as `‖y - x‖ → 0`, uniformly on a set `K`. Then `r` is absolutely
+summable along every family of pairs of points of `K` whose differences are square-summable. -/
+theorem summable_norm_of_forall_norm_le_mul_sq {ι E G : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup G] {r : E × E → G} {K : Set E}
+    (hr : ∃ δ > 0, ∃ c, ∀ x ∈ K, ∀ y ∈ K, ‖y - x‖ < δ → ‖r (x, y)‖ ≤ c * ‖y - x‖ ^ 2)
+    {x y : ι → E} (hx : ∀ i, x i ∈ K) (hy : ∀ i, y i ∈ K)
+    (hxy : Summable fun i ↦ ‖y i - x i‖ ^ 2) :
+    Summable fun i ↦ ‖r (x i, y i)‖ := by
+  obtain ⟨δ, hδ, c, h⟩ := hr
+  refine .of_norm_bounded_eventually (hxy.mul_left c) ?_
+  filter_upwards [hxy.tendsto_cofinite_zero.eventually_lt_const (sq_pos_of_pos hδ)] with i hi
+  simpa using h _ (hx i) _ (hy i) (lt_of_pow_lt_pow_left₀ 2 hδ.le hi)
 
 open Function in
 /-- A family whose finite partial sums are not Cauchy has pairwise disjoint finite blocks whose
