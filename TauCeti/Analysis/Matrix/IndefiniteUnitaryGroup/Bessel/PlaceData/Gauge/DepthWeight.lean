@@ -93,7 +93,7 @@ theorem inv_level_smul_mul_inv_sub_one_mem_matsOfSize_of_mem_closePositions (hg 
     rw [smul_smul, Units.mul_inv, one_smul] at h₁
     simpa using Γ.add_mem_matsOfSize h₁ (Γ.one_mem_matsOfSize 2)
   have h_inv : ⟪(g * y)⁻¹⟫ ∈ Γ.matsOfSize 9 := by
-    refine Γ.inv_mem_matsOfSize_of_mem_unitaryGroupOf (isUnit_splitGram ϱ F.isUnit_gram)
+    refine Γ.inv_mem_matsOfSize_of_mem_unitaryGroupOf (isUnit_splitGram ϱ F.isUnit)
       (g * y).property (i := 5) ?_
     simpa using Γ.mul_mem_matsOfSize hg' hy_size
   have h := Γ.mul_mem_matsOfSize (Γ.mul_mem_matsOfSize hg' (Γ.sub_mem_matsOfSize hx' hy')) h_inv
@@ -362,7 +362,7 @@ theorem lintegral_depthWeight_le (hj : j ≤ ϱ) (hg : IsFloorNear F.box j g)
   calc ∫⁻ ν, f (g⁻¹ * (ν * y)) ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j
     _ = ∫⁻ ν, f (g⁻¹ * (n⁻¹ * (γ⁻¹ * ν * γ) * 1 * y))
           ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j :=
-      (P.lintegral_ascConv_floorHeisenbergMeasureAt_mul_conj_mul hT F.isUnit_gram j hγ
+      (P.lintegral_ascConv_floorHeisenbergMeasureAt_mul_conj_mul hT F.isUnit j hγ
         (inv_mem hn) (one_mem _) (f := fun ν ↦ f (g⁻¹ * (ν * y))) (hf.comp (by fun_prop))).symm
     _ = ∫⁻ ν, Γ.closePositions.indicator (F.depthWeight j (γ * n * g))
           ((γ * n * g)⁻¹ * (ν * (γ * y))) ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j := by

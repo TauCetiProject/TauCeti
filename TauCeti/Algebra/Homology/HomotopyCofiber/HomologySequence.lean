@@ -61,6 +61,9 @@ target of some relation; this holds for `ComplexShape.down ℕ`, `ComplexShape.u
   `HomologicalComplex.homotopyCofiber.epi_homologyMap_of_isZero`,
   `HomologicalComplex.homotopyCofiber.isZero_homology_of_epi_of_mono`: vanishing of the homology
   of the cone against injectivity and surjectivity of `homologyMap φ`.
+* `CategoryTheory.ShortComplex.ShortExact.homologyMap_homotopyCofiberDesc_comp_δ`: for a short
+  exact sequence `X₁ ⟶ X₂ ⟶ X₃`, the comparison `cone (X₁ ⟶ X₂) ⟶ X₃` identifies the connecting
+  map of the sequence with the negative of `HomologicalComplex.homotopyCofiber.homologyδ`.
 
 ## References
 
@@ -328,3 +331,46 @@ theorem isZero_homology_of_epi (i : ι) (hi : ¬ c.Rel i (c.next i)) [Epi (homol
 end Cone
 
 end HomologicalComplex.homotopyCofiber
+
+/-! ### Comparison with the homology sequence of a short exact sequence -/
+
+namespace CategoryTheory.ShortComplex.ShortExact
+
+open HomologicalComplex HomologicalComplex.homotopyCofiber
+
+variable {C ι : Type*} [Category* C] [Abelian C] {c : ComplexShape ι} [DecidableRel c.Rel]
+  {S : ShortComplex (HomologicalComplex C c)} (hS : S.ShortExact) (hc : ∀ j, ∃ i, c.Rel i j)
+
+/-- For a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` of complexes, the comparison
+`cone (X₁ ⟶ X₂) ⟶ X₃` carries the connecting map of the short exact sequence to the negative of
+the connecting map `homologyδ` of the mapping cone: a cycle `(x, y)` of the cone has
+`d y = - S.f x`, so `- x` is the boundary of the lift `y` of its image in `X₃`. -/
+@[reassoc]
+theorem homologyMap_homotopyCofiberDesc_comp_δ (i j : ι) (hij : c.Rel i j) :
+    HomologicalComplex.homologyMap (desc S.f S.g (_root_.Homotopy.ofEq S.zero)) i ≫ hS.δ i j hij =
+      -homologyδ S.f hc i j hij := by
+  rw [← cancel_epi ((homotopyCofiber S.f).homologyπ i), Preadditive.comp_neg,
+    homologyπ_homologyδ, HomologicalComplex.homologyπ_naturality_assoc]
+  have hd : (homotopyCofiber S.f).iCycles i ≫ fstX S.f i j hij ≫ S.f.f j +
+      (homotopyCofiber S.f).iCycles i ≫ sndX S.f i ≫ S.X₂.d i j = 0 := by
+    simpa [d_sndX S.f i j hij] using (homotopyCofiber S.f).iCycles_d i j =≫ sndX S.f j
+  have h := hS.δ_eq i j hij
+    ((homotopyCofiber S.f).iCycles i ≫ (desc S.f S.g (_root_.Homotopy.ofEq S.zero)).f i)
+    (by rw [assoc, Hom.comm, iCycles_d_assoc, zero_comp])
+    ((homotopyCofiber S.f).iCycles i ≫ sndX S.f i) (by simp)
+    (-((homotopyCofiber S.f).iCycles i ≫ fstX S.f i j hij))
+    (by simpa using neg_eq_of_add_eq_zero_right hd) (c.next j) rfl
+  have hz : S.X₃.liftCycles
+      ((homotopyCofiber S.f).iCycles i ≫ (desc S.f S.g (_root_.Homotopy.ofEq S.zero)).f i) j
+      (c.next_eq' hij) (by rw [assoc, Hom.comm, iCycles_d_assoc, zero_comp]) =
+      HomologicalComplex.cyclesMap (desc S.f S.g (_root_.Homotopy.ofEq S.zero)) i := by
+    rw [← cancel_mono (S.X₃.iCycles i), HomologicalComplex.liftCycles_i,
+      HomologicalComplex.cyclesMap_i]
+  have hx : S.X₁.liftCycles (-((homotopyCofiber S.f).iCycles i ≫ fstX S.f i j hij)) (c.next j) rfl
+      (by simp) = -S.X₁.liftCycles ((homotopyCofiber S.f).iCycles i ≫ fstX S.f i j hij)
+        (c.next j) rfl (by simp) := by
+    rw [← cancel_mono (S.X₁.iCycles j)]
+    simp
+  rw [← hz, h, hx, Preadditive.neg_comp]
+
+end CategoryTheory.ShortComplex.ShortExact

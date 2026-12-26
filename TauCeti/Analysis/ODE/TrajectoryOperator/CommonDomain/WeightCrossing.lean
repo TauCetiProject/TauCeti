@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.ShiftPath
+public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.Shift.Path
 import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Shift
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 
 /-!
 # The index of the trajectory operator as a weight crosses an eigenvalue, on a common domain
@@ -196,17 +197,6 @@ private theorem exists_ae_eq_sub_smul {A : ℝ → D →L[ℝ] H} {lam mu : ℝ 
   rw [h₁, Pi.sub_apply, h₂, h₃, sub_smul]
   abel
 
-omit [CompleteSpace D] in
-/-- A path of shifts `B - μ(s) • ι` of a fixed operator, with `μ` continuous with limits at `±∞`,
-has an `L∞` class. -/
-private theorem exists_ae_eq_const_sub_smul (B : D →L[ℝ] H) {mu : ℝ → ℝ} (hmu : Continuous mu)
-    {a b : ℝ} (hbot : Tendsto mu atBot (𝓝 a)) (htop : Tendsto mu atTop (𝓝 b)) :
-    ∃ AL : Lp (D →L[ℝ] H) ∞ μ₀, AL =ᵐ[μ₀] fun s ↦ B - mu s • ι :=
-  exists_ae_eq_sub_smul (A := fun _ ↦ B) (lam := fun _ ↦ 0)
-    (AL := (memLp_top_const (μ := μ₀) B).toLp _)
-    ((memLp_top_const (μ := μ₀) B).coeFn_toLp.mono fun s hs ↦ by rw [hs]; simp)
-    (hmu.sub continuous_const) (hbot.sub_const 0) (htop.sub_const 0)
-
 variable [CompleteSpace H]
 
 /-- **The path of shifts of a symmetric operator is Fredholm.** Let `ι : D → H` be a compact
@@ -325,19 +315,19 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_add_finsum_sub_finsum_a
     simpa [mu] using (hlbot'.sub hlbot).add_const ctop
   have hmutop : Tendsto mu atTop (𝓝 ctop') := by
     simpa [mu] using (hltop'.sub hltop).add_const ctop
-  obtain ⟨PL, hPL⟩ := exists_ae_eq_const_sub_smul (ι := ι) Btop hmu hmubot hmutop
+  have hP := (hmu.memLp_top_of_tendsto hmubot hmutop μ₀).const_sub_smul_const Btop ι
   rw [index_familyDomainTrajectoryOperator_eq_add hι (inner_sub_smul_apply_comm hSymmbot cbot)
       hBbot (inner_sub_smul_apply_comm hSymmtop ctop) hBtop
       (inner_sub_smul_apply_comm hSymmtop ctop') hBtop'
       (exists_norm_sub_smul_sub_sub_smul_apply_le ctop ctop') hAL
       (hbot.sub (hlbot.smul_const ι)) (htop.sub (hltop.smul_const ι))
-      (exists_forall_ae_norm_sub_smul_sub_sub_smul_apply_le hc hlam ctop) hPL
+      (exists_forall_ae_norm_sub_smul_sub_sub_smul_apply_le hc hlam ctop) hP.coeFn_toLp
       (tendsto_const_nhds.sub (hmubot.smul_const ι)) (tendsto_const_nhds.sub (hmutop.smul_const ι))
       (exists_forall_ae_norm_const_sub_smul_sub_sub_smul_apply_le hmu ctop') hAL'
       (hbot.sub (hlbot'.smul_const ι)) (htop.sub (hltop'.smul_const ι))
       (exists_forall_ae_norm_sub_smul_sub_sub_smul_apply_le hc hlam' ctop'),
     index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum hι hSymmtop hmu hmubot
-      hmutop hBtop hBtop' PL hPL]
+      hmutop hBtop hBtop' _ hP.coeFn_toLp]
 
 /-- **Moving the weight at `-∞` for a family of operators.** Let `ι : D → H` be a compact operator
 from a Banach space into a real Hilbert space, and let `A(s)` converge to operators `B₋` at `-∞`
@@ -374,13 +364,13 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_add_finsum_sub_finsum_a
     simpa [mu] using (hlbot'.sub hlbot).add_const cbot
   have hmutop : Tendsto mu atTop (𝓝 cbot) := by
     simpa [mu] using (hltop'.sub hltop).add_const cbot
-  obtain ⟨PL, hPL⟩ := exists_ae_eq_const_sub_smul (ι := ι) Bbot hmu hmubot hmutop
+  have hP := (hmu.memLp_top_of_tendsto hmubot hmutop μ₀).const_sub_smul_const Bbot ι
   obtain ⟨C, hC⟩ := hB
   have h₁₂ : ∃ C, ∀ x, ‖((Bbot - cbot • ι) - (Btop - ctop • ι)) x‖ ≤ C * ‖ι x‖ :=
     ⟨_, norm_sub_smul_sub_sub_smul_apply_le hC cbot ctop⟩
   rw [index_familyDomainTrajectoryOperator_eq_add hι (inner_sub_smul_apply_comm hSymmbot cbot')
       hBbot' (inner_sub_smul_apply_comm hSymmbot cbot) hBbot
-      (inner_sub_smul_apply_comm hSymmtop ctop) hBtop h₁₂ hPL
+      (inner_sub_smul_apply_comm hSymmtop ctop) hBtop h₁₂ hP.coeFn_toLp
       (tendsto_const_nhds.sub (hmubot.smul_const ι)) (tendsto_const_nhds.sub (hmutop.smul_const ι))
       (exists_forall_ae_norm_const_sub_smul_sub_sub_smul_apply_le hmu cbot) hAL
       (hbot.sub (hlbot.smul_const ι)) (htop.sub (hltop.smul_const ι))
@@ -388,7 +378,7 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_add_finsum_sub_finsum_a
       (hbot.sub (hlbot'.smul_const ι)) (htop.sub (hltop'.smul_const ι))
       (exists_forall_ae_norm_sub_smul_sub_sub_smul_apply_le hc hlam' ctop),
     index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum hι hSymmbot hmu hmubot
-      hmutop hBbot' hBbot PL hPL]
+      hmutop hBbot' hBbot _ hP.coeFn_toLp]
   ring
 
 /-- **Moving the weights at both ends for a family of operators.** Let `ι : D → H` be a compact

@@ -26,6 +26,10 @@ these subcomplexes have identities and an associative and unital composition
 (`SSet.ihomOver.fixedRestriction.coCartesianFunctors.id`,
 `SSet.ihomOver.fixedRestriction.coCartesianFunctors.comp`), which forget to the identities and
 composites of `SSet.coCartesianFunctors`.
+On vertices these are
+`SSet.ihomOver.fixedRestriction.coCartesianFunctors.idVertex` and
+`SSet.ihomOver.fixedRestriction.coCartesianFunctors.compVertex`, which satisfy the unit and
+associativity laws.
 
 ## References
 
@@ -221,6 +225,20 @@ lemma obj₀EquivCoCartesianFunctor_coe (v : (coCartesianFunctors i a : SSet) _�
     -- `toCoCartesianFunctors` only forgets the membership proof of the prescribed restriction.
     rfl)
 
+/-- On vertices, evaluation on the fibres over `b` is the map of fibres induced by the coCartesian
+functor of the vertex. -/
+lemma ihomObj₀Equiv_toCoCartesianFunctors_evalFiber_app (b : B _⦋0⦌)
+    (v : (coCartesianFunctors i a : SSet) _⦋0⦌) :
+    ihomObj₀Equiv _ _ ((toCoCartesianFunctors i a ≫ (SSet.coCartesianFunctors p q).ι ≫
+        ihomOver.evalFiber p q b).app _ v) =
+      (obj₀EquivCoCartesianFunctor i a v).val.fiberMap b := by
+  rw [obj₀EquivCoCartesianFunctor_coe, NatTrans.comp_app, NatTrans.comp_app,
+    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ihomOver.ihomObj₀Equiv_evalFiber_app]
+  simp only [CoCartesianFunctor.fiberMap,
+    SSet.coCartesianFunctors.obj₀EquivCoCartesianFunctor_apply_hom, Subfunctor.ι_app]
+  -- The inclusion of a subcomplex evaluates a simplex to its underlying simplex.
+  rfl
+
 /-- A vertex is determined by its coCartesian functor. -/
 @[simp]
 lemma obj₀EquivCoCartesianFunctor_symm_apply
@@ -353,6 +371,84 @@ lemma assoc :
     (comp_ι i a ⟨c.val, c.property.trans b.property⟩) (fixedRestriction.assoc i a b c)
 
 end Composition
+
+/-! ### Identities and composites on vertices -/
+
+section Vertices
+
+variable {W : SSet.{u}} {r : Z ⟶ B} {s : W ⟶ B} {i : A ⟶ X} {j : A ⟶ Y} {k : A ⟶ Z} {l : A ⟶ W}
+
+/-- Two coCartesian functors with prescribed restriction are equal when their underlying maps of
+total spaces are. -/
+lemma vertex_ext {h : j ≫ q = i ≫ p} {F F' : (coCartesianFunctors i ⟨j, h⟩ : SSet) _⦋0⦌}
+    (hF : (obj₀EquivCoCartesianFunctor i ⟨j, h⟩ F).val.hom =
+      (obj₀EquivCoCartesianFunctor i ⟨j, h⟩ F').val.hom) : F = F' :=
+  (obj₀EquivCoCartesianFunctor i ⟨j, h⟩).injective (Subtype.ext (CoCartesianFunctor.ext hF))
+
+variable (p i) in
+/-- The identity of `p`, as a vertex of the coCartesian functors from `p` to `p` restricting along
+`i` to `i`. -/
+noncomputable def idVertex : (coCartesianFunctors (p := p) (q := p) i ⟨i, rfl⟩ : SSet) _⦋0⦌ :=
+  unitHomEquiv _ (id i)
+
+variable (p i) in
+/-- The identity vertex is the value of the simplicial identity at the point. -/
+lemma idVertex_def : idVertex p i = unitHomEquiv _ (id i) :=
+  (rfl)
+
+/-- The coCartesian functor of the identity vertex is the identity. -/
+@[simp]
+lemma obj₀EquivCoCartesianFunctor_idVertex :
+    dsimp% (obj₀EquivCoCartesianFunctor i ⟨i, rfl⟩ (idVertex p i)).val = CoCartesianFunctor.id p :=
+  obj₀EquivCoCartesianFunctor_id_app i _
+
+/-- The composite of a vertex `F` of the coCartesian functors from `p` to `q` and a vertex `G` of
+those from `q` to `r`, as a vertex of the coCartesian functors from `p` to `r`. -/
+noncomputable def compVertex {hj : j ≫ q = i ≫ p} {hk : k ≫ r = j ≫ q}
+    (F : (coCartesianFunctors i ⟨j, hj⟩ : SSet) _⦋0⦌)
+    (G : (coCartesianFunctors j ⟨k, hk⟩ : SSet) _⦋0⦌) :
+    (coCartesianFunctors i ⟨k, hk.trans hj⟩ : SSet) _⦋0⦌ :=
+  (comp i ⟨j, hj⟩ ⟨k, hk⟩).app _ (F, G)
+
+/-- The composite of two vertices is the value of the simplicial composition at their pair. -/
+lemma compVertex_def {hj : j ≫ q = i ≫ p} {hk : k ≫ r = j ≫ q}
+    (F : (coCartesianFunctors i ⟨j, hj⟩ : SSet) _⦋0⦌)
+    (G : (coCartesianFunctors j ⟨k, hk⟩ : SSet) _⦋0⦌) :
+    compVertex F G = (comp i ⟨j, hj⟩ ⟨k, hk⟩).app _ (F, G) :=
+  (rfl)
+
+/-- The coCartesian functor of a composite of vertices is the composite of their coCartesian
+functors. -/
+@[simp]
+lemma obj₀EquivCoCartesianFunctor_compVertex {hj : j ≫ q = i ≫ p} {hk : k ≫ r = j ≫ q}
+    (F : (coCartesianFunctors i ⟨j, hj⟩ : SSet) _⦋0⦌)
+    (G : (coCartesianFunctors j ⟨k, hk⟩ : SSet) _⦋0⦌) :
+    dsimp% (obj₀EquivCoCartesianFunctor i ⟨k, hk.trans hj⟩ (compVertex F G)).val =
+      (obj₀EquivCoCartesianFunctor i ⟨j, hj⟩ F).val.comp
+        (obj₀EquivCoCartesianFunctor j ⟨k, hk⟩ G).val :=
+  obj₀EquivCoCartesianFunctor_comp_app i ⟨j, hj⟩ ⟨k, hk⟩ F G
+
+/-- The identity vertex is a left unit for the composition of vertices. -/
+@[simp]
+lemma idVertex_compVertex {h : j ≫ q = i ≫ p}
+    (F : (coCartesianFunctors i ⟨j, h⟩ : SSet) _⦋0⦌) : compVertex (idVertex p i) F = F :=
+  vertex_ext (by simp)
+
+/-- The identity vertex is a right unit for the composition of vertices. -/
+@[simp]
+lemma compVertex_idVertex {h : j ≫ q = i ≫ p}
+    (F : (coCartesianFunctors i ⟨j, h⟩ : SSet) _⦋0⦌) : compVertex F (idVertex q j) = F :=
+  vertex_ext (by simp)
+
+/-- The composition of vertices is associative. -/
+lemma compVertex_assoc {hj : j ≫ q = i ≫ p} {hk : k ≫ r = j ≫ q} {hl : l ≫ s = k ≫ r}
+    (F : (coCartesianFunctors i ⟨j, hj⟩ : SSet) _⦋0⦌)
+    (G : (coCartesianFunctors j ⟨k, hk⟩ : SSet) _⦋0⦌)
+    (H : (coCartesianFunctors k ⟨l, hl⟩ : SSet) _⦋0⦌) :
+    compVertex (compVertex F G) H = compVertex F (compVertex G H) :=
+  vertex_ext (by simp)
+
+end Vertices
 
 end coCartesianFunctors
 

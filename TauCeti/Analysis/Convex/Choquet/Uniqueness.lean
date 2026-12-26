@@ -5,17 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Convex.Choquet.Order
 public import TauCeti.Analysis.Convex.Choquet.Simplex
 public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Analysis.Convex.Approximation
+import Mathlib.MeasureTheory.Measure.Sub
 import TauCeti.Analysis.Convex.Choquet.Barycenter
 import TauCeti.Analysis.Convex.KreinMilman
 import TauCeti.MeasureTheory.Function.MeasurableSelection
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.MeasureTheory.Measure.FiniteMeasure.Ext
 
 /-!
 # Uniqueness of representing measures and Choquet simplices
@@ -34,8 +35,9 @@ measures carried by the extreme points of `K`.
   Choquet simplex. Neither local convexity nor metrizability is assumed.
 
 That every point of a metrizable compact convex set is represented by some probability measure
-carried by the extreme points is Choquet's theorem. It is not proved here, and the first statement
-does not assert it.
+carried by the extreme points is Choquet's theorem,
+`IsCompact.exists_probabilityMeasure_barycenter_extremePoints`. It is not used here, and the first
+statement does not assert it.
 
 A measure `μ` on `K` is carried by the extreme points if
 `μ {y : K | y.val ∉ K.extremePoints ℝ} = 0`.
@@ -47,11 +49,11 @@ A measure `μ` on `K` is carried by the extreme points if
   points with the same mass and the same integrals of continuous linear functionals are equal.
 * `TauCeti.isChoquetSimplex_of_forall_existsUnique`: existence and uniqueness of the representing
   measures carried by the extreme points imply that `K` is a Choquet simplex.
-* `TauCeti.IsChoquetSimplex.integral_le_integral_of_convexOn`: on a compact convex Choquet simplex
+* `TauCeti.IsChoquetSimplex.choquetLE_of_forall_integral_eq`: on a compact convex Choquet simplex
   in a locally convex Hausdorff space, a finite measure that is carried by the extreme points and
-  inner regular for compact sets gives a continuous convex function at least the integral that any
-  other finite measure with the same mass and the same integrals of continuous linear functionals
-  gives it. The inner regularity is automatic when `K` is metrizable with its Borel σ-algebra.
+  inner regular for compact sets is above every finite measure with the same mass and the same
+  integrals of continuous linear functionals in the Choquet order `TauCeti.ChoquetLE`. The inner
+  regularity is automatic when `K` is metrizable with its Borel σ-algebra.
 * `IsCompact.exists_mk_mem_coneOver_forall_apply_eq_integral`: a finite measure on a nonempty
   compact convex set is represented by a point of the cone over the set.
 
@@ -259,7 +261,7 @@ private theorem exists_majorant_selection_integral_le (hK : IsCompact K) (hKc : 
   obtain ⟨n, a, q, C, hq, ha, hC, hCε, haq⟩ := exists_majorant_selection hK hKc hfc
     (fun x hx ↦ (le_abs_self _).trans (hM x hx)) μ hμ hε
   refine ⟨n, a, q, hq, ha, ?_⟩
-  have hfμ := hK.integrable_of_continuousOn hfc μ
+  have hfμ := hfc.integrable_subtype_of_isCompact (μ := μ) hK
   have hint : Integrable (Cᶜ.indicator fun _ ↦ 2 * M) μ :=
     (integrable_const (2 * M)).indicator hC.compl
   have hpt (y : K) :
@@ -284,20 +286,20 @@ private theorem exists_majorant_selection_integral_le (hK : IsCompact K) (hKc : 
 /-- **Measures carried by the extreme points dominate on a simplex.** Let `K` be a compact convex
 set that is a Choquet simplex, and let `μ` and `ν` be finite measures on `K` with the same mass and
 the same integral of every continuous linear functional. If `μ` is carried by the extreme points and
-is inner regular for compact sets, then `∫ f dν ≤ ∫ f dμ` for every function `f` that is convex and
-continuous on `K`. In other words, `μ` is the largest of these measures in the Choquet order. The
-inner regularity is automatic when `K` is metrizable with its Borel σ-algebra. -/
-theorem IsChoquetSimplex.integral_le_integral_of_convexOn (h : IsChoquetSimplex K)
+is inner regular for compact sets, then `ν` precedes `μ` in the Choquet order: `∫ f dν ≤ ∫ f dμ` for
+every function `f` that is convex and continuous on `K`. The inner regularity is automatic when `K`
+is metrizable with its Borel σ-algebra. -/
+theorem IsChoquetSimplex.choquetLE_of_forall_integral_eq (h : IsChoquetSimplex K)
     (hK : IsCompact K) (hKc : Convex ℝ K) {μ ν : Measure K} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     [μ.InnerRegularCompactLTTop] (huniv : ν univ = μ univ)
     (hνμ : ∀ φ : StrongDual ℝ V, ∫ y, φ y ∂ν = ∫ y, φ y ∂μ)
-    (hμ : μ {y : K | y.val ∉ K.extremePoints ℝ} = 0) (hf : ConvexOn ℝ K f)
-    (hfc : ContinuousOn f K) : ∫ y, f y ∂ν ≤ ∫ y, f y ∂μ := by
+    (hμ : μ {y : K | y.val ∉ K.extremePoints ℝ} = 0) : ChoquetLE ν μ := by
+  refine choquetLE_iff.2 fun f hf hfc ↦ ?_
   rcases K.eq_empty_or_nonempty with rfl | hne
   · simp [Subsingleton.elim ν μ]
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hfc
   have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hM _ hne.some_mem)
-  have hfν := hK.integrable_of_continuousOn hfc ν
+  have hfν := hfc.integrable_subtype_of_isCompact (μ := ν) hK
   set D : ℝ := ν.real univ + (μ.real univ + 2 * M)
   have hD : 0 ≤ D := by positivity
   -- The inequality holds up to `ε * D` for every `ε > 0`.
@@ -333,28 +335,8 @@ theorem IsChoquetSimplex.eq_of_forall_integral_eq [BorelSpace K] (h : IsChoquetS
     (hμ : μ {y : K | y.val ∉ K.extremePoints ℝ} = 0)
     (hν : ν {y : K | y.val ∉ K.extremePoints ℝ} = 0) : μ = ν := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  -- The functions `exp ∘ φ` are convex, separate points and are closed under multiplication.
-  let S : Submonoid (BoundedContinuousFunction K ℝ) :=
-    { carrier := {g | ∃ φ : StrongDual ℝ V, ∀ y : K, g y = Real.exp (φ y)}
-      one_mem' := ⟨0, fun y ↦ by simp⟩
-      mul_mem' := by
-        rintro g₁ g₂ ⟨φ₁, h₁⟩ ⟨φ₂, h₂⟩
-        exact ⟨φ₁ + φ₂, fun y ↦ by simp [h₁, h₂, Real.exp_add]⟩ }
-  refine MeasureTheory.ext_of_forall_mem_submonoid_integral_eq_of_innerRegular (S := S) ?_ ?_
-  · intro x y hxy
-    obtain ⟨φ, hφ⟩ := SeparatingDual.exists_separating_of_ne (R := ℝ) (Subtype.coe_ne_coe.2 hxy)
-    let g : BoundedContinuousFunction K ℝ := .mkOfCompact
-      ⟨fun y ↦ Real.exp (φ y), Real.continuous_exp.comp (φ.continuous.comp continuous_subtypeVal)⟩
-    exact ⟨g, ⟨φ, fun _ ↦ rfl⟩, fun h ↦ hφ (Real.exp_injective h)⟩
-  · rintro g ⟨φ, hg⟩
-    have hconv : ConvexOn ℝ K fun x ↦ Real.exp (φ x) :=
-      (convexOn_exp.comp_linearMap φ.toLinearMap).subset (subset_univ _) hKc
-    have hcont : ContinuousOn (fun x ↦ Real.exp (φ x)) K :=
-      (Real.continuous_exp.comp φ.continuous).continuousOn
-    simp only [hg]
-    exact le_antisymm
-      (h.integral_le_integral_of_convexOn hK hKc huniv hμν hν hconv hcont)
-      (h.integral_le_integral_of_convexOn hK hKc huniv.symm (fun φ ↦ (hμν φ).symm) hμ hconv hcont)
+  exact (h.choquetLE_of_forall_integral_eq hK hKc huniv hμν hν).antisymm
+    (h.choquetLE_of_forall_integral_eq hK hKc huniv.symm (fun φ ↦ (hμν φ).symm) hμ) hK hKc
 
 end Comparison
 

@@ -105,7 +105,7 @@ automorphism classes is the transfer. -/
 theorem bassK1Equiv_bassK1Map_restrictScalars (x : BassK1 (FiniteProjectiveRight S)) :
     FiniteProjectiveRight.bassK1Equiv R
         (BassK1.map ((RingHom.op f).finiteProjectiveModulesRestrictScalars hfin hproj) x) =
-      .ofMul (f.algebraicK1Transfer hfin hproj (FiniteProjectiveRight.bassK1Equiv S x).toMul) := by
+      (f.algebraicK1Transfer hfin hproj).toAdditive (FiniteProjectiveRight.bassK1Equiv S x) := by
   simp [algebraicK1Transfer]
 
 /-- The transfer sends the class of an automorphism `a` to the class of `a` with scalars
@@ -115,7 +115,8 @@ theorem algebraicK1Transfer_toMul_bassK1Equiv_of {X : FiniteProjectiveRight S} (
     f.algebraicK1Transfer hfin hproj (FiniteProjectiveRight.bassK1Equiv S (BassK1.of a)).toMul =
       (FiniteProjectiveRight.bassK1Equiv R (BassK1.of
         (((RingHom.op f).finiteProjectiveModulesRestrictScalars hfin hproj).mapIso a))).toMul := by
-  rw [← BassK1.map_of, bassK1Equiv_bassK1Map_restrictScalars, toMul_ofMul]
+  rw [← BassK1.map_of, bassK1Equiv_bassK1Map_restrictScalars,
+    MonoidHom.toAdditive_apply_apply, toMul_ofMul]
 
 /-- Two functors that agree after the inclusion into all modules induce the same map on Bass's
 `K₁`. -/

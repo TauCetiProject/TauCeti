@@ -87,7 +87,9 @@ no homotopy as input.
   maps in homology are independent of the cocycle and functorial.
 * `TauCeti.BrownModel.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom_of_augmentation_eq`:
   under this condition, the direct map of a commutative square is the map of total spaces under
-  the isomorphisms of Brown's theorem.
+  the isomorphisms of Brown's theorem, and
+  `TauCeti.BrownModel.homologyMap_directMap_fibrationHomologyIsoOfCocycleEq_hom_of_augmentation_eq`
+  for cocycles equal to those of the models.
 * `TauCeti.BrownModel.nonempty_rowFiniteParametrizedCocycle_of_augmentation_eq`,
   `TauCeti.BrownModel.nonempty_homotopy_directMap_of_augmentation_eq`: continuation cocycles with
   the same augmentations are joined by a parametrized cocycle, and have homotopic direct maps.
@@ -133,24 +135,6 @@ private theorem linearCombination_comparison_ν_mem (N : BrownModel B' b' H R Q 
       cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x) :=
   linearCombination_mem_of_mem_rowFiniteTotalGrading N.comparison_mem
     (ν.ν_mem_rowFiniteTotalGrading x)
-
-/-- Two chains on the based path space of the degree `-ind x` of a generator `x` have the same
-image under the augmentation `pathFromChainAugmentationHom` as soon as they have the same
-augmentation when `x` has index zero: in every other degree both images vanish. -/
-private theorem pathFromChainAugmentationHom_eq_of_augmentation_eq {x : P}
-    {c₀ c₁ : cubicalChainModule (MoorePathFrom B' b') H R}
-    (hc₀ : c₀ ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x))
-    (hc₁ : c₁ ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x))
-    (hε : ind x = 0 → cubicalChainModuleAugmentation (MoorePathFrom B' b') H R c₀ =
-      cubicalChainModuleAugmentation (MoorePathFrom B' b') H R c₁) :
-    pathFromChainAugmentationHom B' b' H R c₀ = pathFromChainAugmentationHom B' b' H R c₁ := by
-  refine (Bimodule.of _).symm.injective ?_
-  rw [bimoduleOf_symm_pathFromChainAugmentationHom, bimoduleOf_symm_pathFromChainAugmentationHom]
-  by_cases hx : ind x = 0
-  · exact hε hx
-  · have hx' : -ind x ≠ 0 := neg_ne_zero.2 hx
-    rw [cubicalChainModuleAugmentation_eq_zero_of_mem hx' hc₀,
-      cubicalChainModuleAugmentation_eq_zero_of_mem hx' hc₁]
 
 /-- The images `g_N(ν x)` of the generators under a continuation cocycle followed by the
 comparison of `N` form a chain map, by the continuation equation of `ν`. -/
@@ -233,7 +217,7 @@ theorem exists_homotopy_of_augmentation_eq (M : BrownModel B b H R P ind)
       pathFromChainAugmentationHom_eq_of_augmentation_eq (linearCombination_comparison_ν_mem N ν x)
         (cubicalChainModuleLinearMap_mem _ (M.comparison_mem x)) fun hx ↦ by
           rw [cubicalChainModuleAugmentation_linearMap]
-          exact (hε x hx).symm
+          exact (hε x (neg_eq_zero.1 hx)).symm
 
 /-- **A lift of a based map preserves augmentations.** Let `M` and `N` be Brown models at `b` and
 `b'`, where no generator of `M` has index `-1`, as when the indices are nonnegative, for the cells
@@ -302,7 +286,7 @@ theorem nonempty_rowFiniteParametrizedCocycle_of_augmentation_eq (M : BrownModel
     (linearCombination_comparison_ν_m N ν₀) (linearCombination_comparison_ν_m N ν₁) fun x ↦
       pathFromChainAugmentationHom_eq_of_augmentation_eq
         (linearCombination_comparison_ν_mem N ν₀ x) (linearCombination_comparison_ν_mem N ν₁ x)
-        (hε x)
+        fun hx ↦ hε x (neg_eq_zero.1 hx)
   -- The homotopy from `g_N ∘ ν₀` to `g_N ∘ ν₁` joins the two cocycles, `g_N` being a
   -- quasi-isomorphism out of the semi-free `K_{m_N}`.
   exact RowFiniteContinuationCocycle.nonempty_rowFiniteParametrizedCocycle_of_homotopy
@@ -623,6 +607,41 @@ theorem homologyMap_fibrationDirectMap_fibrationHomologyIso_hom_of_augmentation_
         homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom h)) n := by
   obtain ⟨k, hk_mem, hk⟩ := M.exists_homotopy_of_augmentation_eq N ν hε
   exact M.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom N ν hk_mem hk h hsq n
+
+/-- **Direct maps preserving augmentations are maps of total spaces**, for cocycles equal to those
+of the models: for a continuation cocycle `ν` over `φ : (B, b) → (B', b')` preserving the
+augmentations of the generators of index zero, the map induced by a commutative square
+`p' ∘ h = φ ∘ p` on the coefficients, followed by the direct map of `ν`, is `h_*` under Brown's
+isomorphisms. This is
+`TauCeti.BrownModel.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom_of_augmentation_eq`
+for cocycles `m = M.cocycle` and `m' = N.cocycle` given up to equations, as the Barraud–Cornea
+cocycles of Morse functions are. -/
+theorem homologyMap_directMap_fibrationHomologyIsoOfCocycleEq_hom_of_augmentation_eq
+    {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+      (cubicalChainGrading (MooreLoopSpace B b) R)
+      (cubicalChainDifferential (MooreLoopSpace B b) R) P ind}
+    {m' : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B' b' R)
+      (cubicalChainGrading (MooreLoopSpace B' b') R)
+      (cubicalChainDifferential (MooreLoopSpace B' b') R) Q indQ}
+    {M : BrownModel B b H R P ind} (hm : M.cocycle = m) {N : BrownModel B' b' H R Q indQ}
+    (hm' : N.cocycle = m')
+    (ν : RowFiniteContinuationCocycle (m.map (loopChainMap R φ hb)) m')
+    (hε : ∀ x, ind x = 0 →
+      cubicalChainModuleAugmentation (MoorePathFrom B b) H R (M.comparison x) =
+        cubicalChainModuleAugmentation (MoorePathFrom B' b') H R
+          (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x)))
+    (h : C(E, E')) (hsq : p'.comp h = φ.comp p)
+    [QuasiIso (M.projFibrationComparisonCochainMap p)]
+    [QuasiIso (N.projFibrationComparisonCochainMap p')] (n : ℕ) :
+    homologyMap (m.coefficientCochainComplexMap _ _ (fibrationLocalSystemSquareMap R h φ hsq hb) ≫
+        ν.directMap (fibrationLocalSystem R p' b')) (-n) ≫
+        (fibrationHomologyIsoOfCocycleEq hm' p' n).hom =
+      (fibrationHomologyIsoOfCocycleEq hm p n).hom ≫
+        homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom h)) n := by
+  subst hm hm'
+  rw [fibrationHomologyIsoOfCocycleEq_rfl, fibrationHomologyIsoOfCocycleEq_rfl,
+    ← RowFiniteContinuationCocycle.fibrationDirectMap_eq_comp_directMap]
+  exact M.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom_of_augmentation_eq N ν hε h hsq n
 
 end TotalSpace
 

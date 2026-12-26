@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Algebra.MulAction
+public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import Mathlib.Topology.FiberBundle.Trivialization
 public import TauCeti.Topology.Algebra.Group.Quotient.LocalSection
 public import TauCeti.Topology.Homotopy.SerreFibration.FiberBundle
+import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.Topology.Algebra.ProperAction.Orbit
 
 /-!
 # Trivializations of orbit projections from equivariant maps
@@ -39,6 +42,10 @@ fibre `p⁻¹ {x₀}`, by `e ↦ (p e, s (p e)⁻¹ • e)` with inverse `(z, e)
 chart of `Subgroup.localSectionTrivializationOfCosetFibers` from right multiplication on a group
 to an action on `E`.
 
+For a free proper action, a continuous section `σ` of the whole orbit projection trivializes the
+action globally: `(g, q) ↦ g • σ q` is a homeomorphism `G × X ⧸ G ≃ₜ X`. Its inverse is continuous
+because `(g, x) ↦ (g • x, x)` is an embedding (`ProperSMul.isClosedEmbedding_smul_pair`).
+
 ## Main definitions and results
 
 * `TauCeti.orbitTrivialization`: the trivialization of the orbit projection over `W` determined
@@ -60,6 +67,8 @@ to an action on `E`.
 * `TauCeti.equivariantLocalSectionTrivialization`: the trivialization of a continuous equivariant
   map over an open set, with fibre the preimage of `x₀`, determined by a continuous local section
   of the orbit map of `x₀`.
+* `ContinuousMap.smulSectionHomeomorph`: the homeomorphism `G × X ⧸ G ≃ₜ X` determined by a
+  continuous section of the orbit projection of a free proper action.
 -/
 
 public section
@@ -382,3 +391,80 @@ theorem equivariantLocalSectionTrivialization_symm_apply (q : X × {e : E // p e
   (rfl)
 
 end TauCeti
+
+/-! ### Free proper actions with a global section -/
+
+namespace ContinuousMap
+
+variable {G S : Type*} [Group G] [MulAction G S] [TopologicalSpace S] [IsCancelSMul G S]
+  (σ : C(orbitRel.Quotient G S, S)) (hσ : ∀ q, Quotient.mk (orbitRel G S) (σ q) = q)
+
+/-- The bijection underlying `ContinuousMap.smulSectionHomeomorph`. -/
+private noncomputable def smulSectionEquiv : G × orbitRel.Quotient G S ≃ S :=
+  (Equiv.prodComm _ _).trans
+    (selfEquivOrbitsQuotientProd' (φ := σ) hσ IsCancelSMul.stabilizer_eq_bot).symm
+
+private theorem smulSectionEquiv_apply (p : G × orbitRel.Quotient G S) :
+    σ.smulSectionEquiv hσ p = p.1 • σ p.2 :=
+  selfEquivOrbitsQuotientProd'_symm_apply hσ IsCancelSMul.stabilizer_eq_bot p.2 p.1
+
+private theorem smulSectionEquiv_symm_snd (x : S) :
+    ((σ.smulSectionEquiv hσ).symm x).2 = Quotient.mk (orbitRel G S) x := by
+  conv_rhs => rw [← (σ.smulSectionEquiv hσ).apply_symm_apply x, smulSectionEquiv_apply,
+    orbitRel.Quotient.quotient_smul_eq, hσ]
+
+variable [TopologicalSpace G] [ProperSMul G S]
+
+/-- A continuous section `σ` of the orbit projection of a free proper action of `G` on `S`
+trivializes the action: `(g, q) ↦ g • σ q` is a homeomorphism from `G × (S / G)` to `S`. -/
+noncomputable def smulSectionHomeomorph : G × orbitRel.Quotient G S ≃ₜ S where
+  toEquiv := σ.smulSectionEquiv hσ
+  continuous_toFun := (continuous_fst.smul (σ.continuous.comp continuous_snd)).congr fun p ↦
+    (smulSectionEquiv_apply σ hσ p).symm
+  continuous_invFun := by
+    have hσmk : Continuous fun x : S ↦ σ (Quotient.mk (orbitRel G S) x) :=
+      σ.continuous.comp continuous_quot_mk
+    -- the embedding `(g, x) ↦ (g • x, x)` sends `(g, σ [x])` to `(x, σ [x])`, where `g` is the
+    -- first coordinate of the inverse at `x`
+    have hpair : Continuous fun x : S ↦
+        (((σ.smulSectionEquiv hσ).symm x).1, σ (Quotient.mk (orbitRel G S) x)) := by
+      refine (ProperSMul.isClosedEmbedding_smul_pair G S).isInducing.continuous_iff.mpr
+        ((continuous_id.prodMk hσmk).congr fun x ↦ ?_)
+      simp only [Function.comp_apply, id_eq, ← smulSectionEquiv_symm_snd σ hσ,
+        ← smulSectionEquiv_apply σ hσ, Equiv.apply_symm_apply]
+    exact (hpair.fst.prodMk continuous_quot_mk).congr fun x ↦
+      Prod.ext rfl (smulSectionEquiv_symm_snd σ hσ x).symm
+
+@[simp]
+theorem smulSectionHomeomorph_apply (p : G × orbitRel.Quotient G S) :
+    σ.smulSectionHomeomorph hσ p = p.1 • σ p.2 :=
+  smulSectionEquiv_apply σ hσ p
+
+/-- The second coordinate of the inverse is the orbit. -/
+@[simp]
+theorem smulSectionHomeomorph_symm_snd (x : S) :
+    ((σ.smulSectionHomeomorph hσ).symm x).2 = Quotient.mk (orbitRel G S) x :=
+  smulSectionEquiv_symm_snd σ hσ x
+
+/-- The first coordinate of the inverse moves the chosen point of the orbit of `x` to `x`. -/
+@[simp]
+theorem smulSectionHomeomorph_symm_fst_smul (x : S) :
+    ((σ.smulSectionHomeomorph hσ).symm x).1 • σ (Quotient.mk (orbitRel G S) x) = x := by
+  rw [← smulSectionHomeomorph_symm_snd σ hσ, ← smulSectionHomeomorph_apply σ hσ,
+    Homeomorph.apply_symm_apply]
+
+/-- The inverse of the trivialization sends the chosen point of an orbit to the identity and that
+orbit. -/
+@[simp]
+theorem smulSectionHomeomorph_symm_section (q : orbitRel.Quotient G S) :
+    (σ.smulSectionHomeomorph hσ).symm (σ q) = (1, q) := by
+  rw [Homeomorph.symm_apply_eq, smulSectionHomeomorph_apply, one_smul]
+
+/-- The inverse of the trivialization is equivariant for left multiplication on the first factor. -/
+@[simp]
+theorem smulSectionHomeomorph_symm_smul (g : G) (x : S) :
+    (σ.smulSectionHomeomorph hσ).symm (g • x) =
+      (g * ((σ.smulSectionHomeomorph hσ).symm x).1, ((σ.smulSectionHomeomorph hσ).symm x).2) := by
+  simp [Homeomorph.symm_apply_eq, mul_smul]
+
+end ContinuousMap

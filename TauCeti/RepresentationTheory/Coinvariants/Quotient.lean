@@ -15,11 +15,33 @@ For a subrepresentation `U` of `V`, the kernel of `V_G → (V/U)_G` is the image
 `V_G`. The surjection `Subrepresentation.toCoinvariantsKer` allows one to push multiplicities
 on `U` directly to this kernel. Its own kernel measures the relations from the ambient
 representation, which can be larger than the relations within `U`.
+
+More generally, for a surjective intertwining map `f : V → W` the kernel of the composite
+`V → W → W_G` is the kernel of `f` plus the augmentation submodule of `V`
+(`Representation.IntertwiningMap.ker_coinvariantsMk_comp_of_surjective`).
 -/
 
 public section
 
 open Representation
+
+namespace Representation.IntertwiningMap
+
+variable {k G V W : Type*} [CommRing k] [Monoid G] [AddCommGroup V] [Module k V]
+  [AddCommGroup W] [Module k W] {ρ : Representation k G V} {σ : Representation k G W}
+
+/-- For a surjective intertwining map `f`, an element has a trivial image in the coinvariants of the
+target exactly when it is the sum of an element of the kernel of `f` and of an element of the
+augmentation submodule of the source. -/
+theorem ker_coinvariantsMk_comp_of_surjective (f : IntertwiningMap ρ σ)
+    (hf : Function.Surjective f) :
+    LinearMap.ker (Coinvariants.mk σ ∘ₗ f.toLinearMap) =
+      LinearMap.ker f.toLinearMap ⊔ Coinvariants.ker ρ := by
+  rw [sup_comm, ← Submodule.comap_map_eq, f.map_coinvariantsKer_of_surjective hf]
+  ext x
+  rw [LinearMap.mem_ker, LinearMap.comp_apply, Coinvariants.mk_eq_zero, Submodule.mem_comap]
+
+end Representation.IntertwiningMap
 
 namespace Subrepresentation
 
@@ -64,9 +86,6 @@ theorem toCoinvariantsKer_eq_iff {x y : U.toSubmodule} :
 /-- The relations on the subrepresentation are cut out by the ambient augmentation submodule. -/
 theorem ker_toCoinvariantsKer :
     LinearMap.ker U.toCoinvariantsKer = (Coinvariants.ker ρ).submoduleOf U.toSubmodule := by
-  -- Coinvariants.mk is the quotient map by the ambient augmentation submodule.
-  have h : LinearMap.ker (Coinvariants.mk ρ) = Coinvariants.ker ρ :=
-    Submodule.ker_mkQ (Coinvariants.ker ρ)
-  rw [toCoinvariantsKer, LinearMap.ker_restrict, h, Submodule.submoduleOf]
+  rw [toCoinvariantsKer, LinearMap.ker_restrict, Coinvariants.ker_mk, Submodule.submoduleOf]
 
 end Subrepresentation

@@ -43,9 +43,7 @@ private lemma exists_isMatching_verts_eq_gallaiEdmondsC_of_eq_empty
   obtain ⟨M, hM⟩ := G.exists_isMaximumMatching hfin
   refine ⟨M.induce G.gallaiEdmondsC, hM.isMatching.induce ?_ ?_, Subgraph.induce_verts ..⟩
   · exact fun _ hvC ↦ hM.mem_verts_of_notMem_gallaiEdmondsD (mem_gallaiEdmondsC_iff.mp hvC).1
-  · intro v w hvC hvw
-    refine mem_gallaiEdmondsC_iff.mpr ⟨?_, by simp [hA]⟩
-    exact fun hwD ↦ not_adj_of_mem_gallaiEdmondsC_of_mem_gallaiEdmondsD hvC hwD hvw.adj_sub
+  · exact fun v w hvC hvw ↦ mem_gallaiEdmondsC_of_adj hvC hvw.adj_sub (by simp [hA])
 
 /-- The Gallai–Edmonds set `C(G)` of a finite graph is the vertex set of a matching of `G`.
 Thus all vertices in `C(G)` can be matched internally, even when `G` has no perfect matching. -/

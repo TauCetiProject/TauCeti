@@ -270,6 +270,16 @@ lemma d_neg_one_zero (t : P.left.obj (op (.mk 1))) :
   rw [Fin.sum_univ_two, sub_eq_add_neg]
   simp
 
+/-- The differential into degree `-1` is the alternating sum of the maps induced by the three faces
+from degree two to degree one. -/
+lemma d_neg_two_neg_one (t : P.left.obj (op (.mk 2))) :
+    (P.differentialsComplex.d (-2) (-1)).hom (D P 2 t) =
+      D P 1 ((P.left.δ (n := 1) 0).hom t) - D P 1 ((P.left.δ (n := 1) 1).hom t) +
+        D P 1 ((P.left.δ (n := 1) 2).hom t) := by
+  refine (d_D 1 t).trans ?_
+  rw [Fin.sum_univ_three]
+  simp [sub_eq_add_neg]
+
 end differentialsComplex
 
 /-- The complex of differentials has no terms in positive degrees. -/

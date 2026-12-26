@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Polynomial.SymmetricPower
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Enumeration
 import TauCeti.MeasureTheory.MeasurableSpace.Selection
 import TauCeti.Topology.Sym.Basic

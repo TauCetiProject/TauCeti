@@ -183,7 +183,9 @@ private theorem match_mul_translate_eq {χ : MulChar O ℂ} {Φ : Matrix a (b �
     exact hu _ _
   -- the right translation by `g` of the matched `Ψ` multiplies it by `χ⁻¹ (det g)`
   let U : GL b O := GeneralLinearGroup.mk'' g hdet
-  have hcol := h.col_mul_right (k * j) U
+  have hcol :=
+    h.col_mul_right U ((k * j : GL (b ⊕ a) O).val.toCols₁.map Subtype.val)
+  rw [← map_val_mul] at hcol
   have hkj : ((k * j : GL (b ⊕ a) O) : Matrix (b ⊕ a) (b ⊕ a) O).toCols₁ =
       (k : Matrix (b ⊕ a) (b ⊕ a) O) * x := by
     rw [← hj, Units.val_mul, Matrix.toCols₁_mul]

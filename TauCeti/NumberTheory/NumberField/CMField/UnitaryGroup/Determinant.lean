@@ -47,6 +47,8 @@ determinant.
 * `TauCeti.adelicUnitaryGroup.coe_det_ofFinite`, `TauCeti.adelicUnitaryGroup.coe_det_ofInfinite`:
   on `G_f` the determinant is `detNormOne`, and on `G_∞(s)` it is `det g_∞` at the infinite places.
 * `TauCeti.adelicUnitaryGroup.det_ofFinite`: on `G_f` the determinant is `detNormOneIdele`.
+* `TauCeti.finiteAdelicUnitaryGroup.det_mul_mem_integralUnits`: if `g k` is integral, for `g ∈ G_f`
+  and `k ∈ GL_n(Ô)`, then `det (g k)` is an integral unit.
 * `TauCeti.adelicUnitaryGroup.continuous_det`: the determinant of `G(s)` is continuous.
 * `TauCeti.adelicUnitaryGroup.det_negEquiv`: `g ↦ g⁻ ∈ G(-s)` keeps the determinant.
 
@@ -112,17 +114,31 @@ theorem valued_det_proj_conjPlace_mul_valued_det_proj_eq_one (w : HeightOneSpect
     (g : finiteAdelicUnitaryGroup E ι) :
     Valued.v (GeneralLinearGroup.det (proj E ι w.conjPlace g) : w.conjPlace.adicCompletion E) *
       Valued.v (GeneralLinearGroup.det (proj E ι w g) : w.adicCompletion E) = 1 := by
-  have hdet (v : HeightOneSpectrum (𝓞 E)) :
-      (GeneralLinearGroup.det (proj E ι v g) : v.adicCompletion E) =
-        (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) v := by
-    rw [proj_eq_map, GeneralLinearGroup.val_det_map, RingHom.coe_coe, FiniteAdeleRing.proj_apply]
   have h : star (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) *
       (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) = 1 := by
     rw [GeneralLinearGroup.val_det_apply]
     exact Unitary.star_mul_self_of_mem
       (det_of_mem_unitary (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 g.property))
-  rw [hdet, hdet, ← FiniteAdeleRing.valued_star_apply, ← map_mul, ← FiniteAdeleRing.mul_apply, h,
-    FiniteAdeleRing.one_apply, map_one]
+  rw [val_det_proj, val_det_proj, ← FiniteAdeleRing.valued_star_apply, ← map_mul,
+    ← FiniteAdeleRing.mul_apply, h, FiniteAdeleRing.one_apply, map_one]
+
+open FiniteAdeleRing in
+/-- If `g k` is integral, for `g` unitary and `k ∈ GL_ι(Ô)`, then `det (g k)` is an integral
+unit. -/
+theorem det_mul_mem_integralUnits (g : finiteAdelicUnitaryGroup E ι)
+    {k : GL ι (FiniteAdeleRing (𝓞 E) E)}
+    (hk : k ∈ (FiniteAdeleRing.integralGL E ι (R := 𝓞 E)).range)
+    (hX : ∀ i j, (((g : GL ι (FiniteAdeleRing (𝓞 E) E)) * k : GL ι (FiniteAdeleRing (𝓞 E) E)) :
+      Matrix ι ι (FiniteAdeleRing (𝓞 E) E)) i j ∈ integralAdeles (𝓞 E) E) :
+    GeneralLinearGroup.det ((g : GL ι (FiniteAdeleRing (𝓞 E) E)) * k) ∈
+      integralUnits (𝓞 E) E := by
+  have hg : g ∈ integralAdelicUnitaryGroup E ι := mem_integralAdelicUnitaryGroup_iff.2 <|
+    (FiniteAdeleRing.forall_mul_mem_integralAdeles_iff hk).1
+      (by simpa only [Units.val_mul] using hX)
+  obtain ⟨k', rfl⟩ := hk
+  rw [map_mul, FiniteAdeleRing.integralGL_def]
+  exact mul_mem (integralAdelicUnitaryGroup.det_mem_integralUnits ⟨g, hg⟩)
+    (FiniteAdeleRing.det_map_mem_integralUnits k')
 
 section RankOne
 
