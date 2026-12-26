@@ -142,14 +142,15 @@ theorem comap_apply (ψ : P ⟶ Q) (F : Q.weaklyHolomorphicForms k) (X : EllObj 
 theorem comap_id : comap (k := k) (𝟙 P) = LinearMap.id :=
   (rfl)
 
-theorem comap_comp (ψ : P ⟶ Q) (χ : Q ⟶ Q') :
-    comap (k := k) (ψ ≫ χ) = comap ψ ∘ₗ comap χ :=
+@[simp]
+theorem comap_comap (ψ : P ⟶ Q) (χ : Q ⟶ Q') (F : Q'.weaklyHolomorphicForms k) :
+    comap ψ (comap χ F) = comap (ψ ≫ χ) F :=
   (rfl)
 
 /-- Isomorphic moduli problems have the same forms. -/
 def congr (e : P ≅ Q) : P.weaklyHolomorphicForms k ≃ₗ[R] Q.weaklyHolomorphicForms k :=
   LinearEquiv.ofLinearMap (comap e.inv) (comap e.hom)
-    (by rw [← comap_comp, e.inv_hom_id, comap_id]) (by rw [← comap_comp, e.hom_inv_id, comap_id])
+    (LinearMap.ext fun F ↦ by simp) (LinearMap.ext fun F ↦ by simp)
 
 @[simp]
 theorem congr_apply (e : P ≅ Q) (F : P.weaklyHolomorphicForms k) : congr e F = comap e.inv F :=
@@ -197,7 +198,8 @@ theorem universalEquiv_apply (h : P.RepresentableBy U) (F : P.weaklyHolomorphicF
     universalEquiv k h F = F U (h.homEquiv (𝟙 U)) :=
   (rfl)
 
-@[simp]
+/-- The inverse of `universalEquiv` is `ofSection`. This is not a `simp` lemma, so that
+`LinearEquiv.apply_symm_apply` and `LinearEquiv.symm_apply_apply` apply to `universalEquiv`. -/
 theorem universalEquiv_symm_apply (h : P.RepresentableBy U) (s : Γ(U.differentialPower k, ⊤)) :
     (universalEquiv k h).symm s = ofSection h s :=
   (rfl)

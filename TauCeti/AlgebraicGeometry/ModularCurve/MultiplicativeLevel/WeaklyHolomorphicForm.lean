@@ -109,18 +109,6 @@ theorem coefficient_multiplicativeLevelBaseChange
   rw [← h, Equiv.symm_apply_apply, multiplicativeLevelBaseChange_def, congr_apply,
     coefficient_comap, coefficient_baseChange]
 
-/-- Replacing the structure morphism of `S` by an equal one does not change the closed immersion
-`μ_N ↪ E[N]` of a level structure on `E/S`. -/
-private theorem map_eqToHom_multiplicativeLevelEquiv_symm {B : Scheme.{u}} (X : EllObj B)
-    {s : X.base ⟶ B} (hs : s = X.structureMap)
-    (a : {a : (GroupScheme.mu X.base N).X ⟶ (X.curve.torsion N).X //
-      IsMonHom a ∧ IsClosedImmersion a.left}) :
-    (multiplicativeLevel B N).map (eqToHom (by rw [hs])).op
-        ((multiplicativeLevelEquiv X).symm a) =
-      (multiplicativeLevelEquiv ⟨X.base, s, X.curve⟩).symm a := by
-  subst hs
-  simp
-
 /-- Extension of scalars along the identity of `R` is the identity. -/
 @[simp]
 theorem multiplicativeLevelBaseChange_id :

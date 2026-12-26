@@ -240,6 +240,18 @@ theorem multiplicativeLevelEquiv_map {X Y : EllObj B} (φ : X ⟶ Y)
         (multiplicativeLevelEquiv Y α).val :=
   (rfl)
 
+/-- Replacing the structure morphism of `S` by an equal one does not change the closed immersion
+`μ_N ↪ E[N]` of a level structure on `E/S`. -/
+theorem map_eqToHom_multiplicativeLevelEquiv_symm (X : EllObj B)
+    {s : X.base ⟶ B} (hs : s = X.structureMap)
+    (a : {a : (GroupScheme.mu X.base N).X ⟶ (X.curve.torsion N).X //
+      IsMonHom a ∧ IsClosedImmersion a.left}) :
+    (multiplicativeLevel B N).map (eqToHom (by rw [hs])).op
+        ((multiplicativeLevelEquiv X).symm a) =
+      (multiplicativeLevelEquiv ⟨X.base, s, X.curve⟩).symm a := by
+  subst hs
+  simp
+
 /-- Two morphisms into the multiplicative level problem agree if they agree on every level
 structure. -/
 @[ext]

@@ -94,7 +94,8 @@ noncomputable def smulTensorPowSectionEquiv {U : X.Opens} {e : Γ(M, U)}
     -- `LinearMap.toSpanSingleton _ _ s` is the function `r ↦ r • s` by definition
     exact h
 
-@[simp]
+/-- The equivalence `smulTensorPowSectionEquiv` sends `r` to `r • eⁿ`. This is not a `simp` lemma, so
+that `LinearEquiv.apply_symm_apply` and `LinearEquiv.symm_apply_apply` apply to the equivalence. -/
 theorem smulTensorPowSectionEquiv_apply {U : X.Opens} {e : Γ(M, U)}
     (he : M.nonvanishingLocus e = U) (n : ℕ) (r : Γ(X, U)) :
     smulTensorPowSectionEquiv he n r = r • tensorPowSection e n :=
