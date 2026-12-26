@@ -26,6 +26,8 @@ For an integral scheme `X` and finite locally free sheaf `E`, `stalkToGenericFib
 `localLattice E x`. Generic-fiber morphisms and isomorphisms extend uniquely iff they map local
 lattices into/onto target ones (codimension-one points suffice in dimension `≤ 1`), and dominant
 pullbacks push local lattices forward (isomorphisms preserve them).
+Given an identification `e` of the generic fiber with `V`, `modelLattice E e x` transports
+`localLattice E x` along `e` so that different bundles can be compared inside `V`.
 -/
 
 public section
@@ -212,12 +214,6 @@ section
 
 variable (E : FiniteLocallyFreeSheaf X)
 
-/-- The stalk at the generic point is a module over its local ring, the function field. -/
-instance genericStalkModule :
-    Module X.functionField (E.obj.presheaf.stalk (genericPoint X)) :=
-  inferInstanceAs (Module (X.presheaf.stalk (genericPoint X))
-    (E.obj.presheaf.stalk (genericPoint X)))
-
 /-- At the generic point the stalk map gives a linear equivalence over the function field. -/
 def genericStalkEquiv :
     E.obj.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] ((genericFiber X).obj E).obj := by
@@ -238,6 +234,14 @@ def genericStalkEquiv :
 @[simp]
 theorem genericStalkEquiv_apply (m : E.obj.presheaf.stalk (genericPoint X)) :
     E.genericStalkEquiv m = E.stalkToGenericFiber (genericPoint X) m := by rfl
+
+/-- Every generic vector is represented by a section on some nonempty open. -/
+theorem exists_sectionsToGenericFiber (v : ((genericFiber X).obj E).obj) :
+    ∃ (U : X.Opens) (_ : Nonempty U) (s : Γ(E.obj, U)), E.sectionsToGenericFiber U s = v := by
+  obtain ⟨m, rfl⟩ := E.genericStalkEquiv.surjective v
+  obtain ⟨U, hx, s, rfl⟩ := E.obj.presheaf.exists_germ_eq m
+  have hU : Nonempty U := ⟨⟨_, hx⟩⟩
+  exact ⟨U, hU, s, by rw [genericStalkEquiv_apply, stalkToGenericFiber_germ]⟩
 
 end
 
@@ -462,17 +466,20 @@ theorem mem_localLattice_pullback_iff_of_iso {Y : Scheme.{u}} [IsIntegral Y] (e 
   simp only [localLattice_pullback_of_iso, Submodule.mem_map,
     pullbackGenericSemilinearStalkOfIso_apply]
 
+/-! ### Local lattices in chosen rational coordinates -/
+
 variable (E : FiniteLocallyFreeSheaf X)
-variable {V : Type u} [AddCommGroup V] [Module X.functionField V]
+variable {V : Type*} [AddCommGroup V] [Module X.functionField V]
   (e : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] V)
 
-/-- The local lattice of a model in the chosen rational coordinates. -/
+/-- For a bundle `E` with generic fiber identified with `V` by `e`, the image of
+`E.localLattice x` in `V` as an `X.stalkSubring x`-submodule. -/
 @[expose] def modelLattice (x : X) : Submodule (X.stalkSubring x) V :=
   (E.localLattice x).map (e.restrictScalars (X.stalkSubring x)).toLinearMap
 
 /-- A second change of rational coordinates transports the model lattice by its
 restriction to the local ring. -/
-theorem modelLattice_trans {W : Type u} [AddCommGroup W] [Module X.functionField W]
+theorem modelLattice_trans {W : Type*} [AddCommGroup W] [Module X.functionField W]
     (g : V ≃ₗ[X.functionField] W) (x : X) :
     modelLattice E (e.trans g) x =
       (modelLattice E e x).map (g.restrictScalars (X.stalkSubring x)).toLinearMap := by

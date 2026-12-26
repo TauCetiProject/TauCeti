@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.Algebra.Category.ModuleCat.Stalk
 public import Mathlib.Topology.Sheaves.CommRingCat
@@ -55,6 +56,11 @@ instance stalkModule : Module (X.presheaf.stalk x) (M.presheaf.stalk x) :=
   let Q : _root_.PresheafOfModules.{u} (X.presheaf ⋙ forget₂ CommRingCat RingCat.{u}) := M.val
   inferInstanceAs (Module (X.presheaf.stalk x)
     (TopCat.Presheaf.stalk (C := AddCommGrpCat.{u}) (X := X.toTopCat) Q.presheaf x))
+
+/-- The generic stalk of a module sheaf is a module over the function field. -/
+instance genericStalkModule [IrreducibleSpace X] :
+    Module X.functionField (M.presheaf.stalk (genericPoint X)) :=
+  M.stalkModule (genericPoint X)
 
 /-- The module germ of a scalar multiple is the local-ring germ acting on the module germ. -/
 theorem germ_smul (U : X.Opens) (hx : x ∈ U) (r : Γ(X, U)) (m : Γ(M, U)) :

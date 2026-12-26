@@ -17,7 +17,8 @@ lattice on an open set containing the generic point. A finite generating family 
 fiber spans the local lattice on such an open as well. If the space is Noetherian, the
 exceptional sets in codimension one are finite. Freeness of each local lattice gives
 a pointwise choice of adapted bases agreeing with a given basis at all but finitely many
-codimension-one points.
+codimension-one points. In dimension at most one, a finite spanning set of the generic
+fiber in any rational coordinates generates the lattice at all but finitely many points of `X`.
 -/
 
 public section
@@ -164,7 +165,7 @@ theorem exists_basis_localLattice_eq_span_and_finite_setOfPred_ne
 
 section
 
-variable {V : Type u} [AddCommGroup V] [Module X.functionField V]
+variable {V : Type*} [AddCommGroup V] [Module X.functionField V]
   (e : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] V)
 
 /-- On an integral scheme with Noetherian underlying space of dimension at most one,

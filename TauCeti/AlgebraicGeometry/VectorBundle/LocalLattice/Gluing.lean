@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Skyscraper
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.RegularLocus
@@ -66,6 +65,7 @@ def latticeSections (U : X.Opens) : Submodule Γ(X, U) Γ(genericSkyscraper (X :
   add_mem' ha hb x hx p := (L x).add_mem (ha x hx p) (hb x hx p)
   smul_mem' r s h x hx p := by
     have : Nonempty U := ⟨⟨x, hx⟩⟩
+    -- The skyscraper action evaluates r at the generic germ, acting via the stalk subring.
     exact (L x).smul_mem ⟨_, X.germToFunctionField_mem_stalkSubring hx r⟩ (h x hx p)
 
 @[simp]
@@ -87,6 +87,11 @@ def latticeSubmodule : (genericSkyscraper (X := X) V).Submodule where
 theorem latticeSubmodule_obj (U : (Opens X)ᵒᵖ) :
     (latticeSubmodule L).obj U = latticeSections L U.unop := by rfl
 
+-- The inclusion of the subsheaf forgets the proof of the lattice conditions.
+private theorem latticeSubmodule_ι_app (U : X.Opens)
+    (s : Γ((latticeSubmodule L).toSheafOfModules, U)) :
+    (latticeSubmodule L).ι.val.app (op U) s = s.val := rfl
+
 /-- Equal lattice conditions on an open give the same sheaf there. -/
 private def latticeRestrictIso (L' : ∀ x : X, Submodule (X.stalkSubring x) V) (U : X.Opens)
     (h : ∀ x ∈ U, L x = L' x) :
@@ -105,9 +110,53 @@ end FiniteLocallyFreeSheaf
 
 end
 
-variable {X : Scheme.{u}} [IsIntegral X] {V : Type u} [AddCommGroup V] [Module X.functionField V]
+variable {X : Scheme.{u}} [IsIntegral X]
 
 namespace FiniteLocallyFreeSheaf
+
+open Filter
+
+section Curve
+
+variable [NoetherianSpace X]
+  {V : Type*} [AddCommGroup V] [Module X.functionField V]
+  (L : ∀ x : X, Submodule (X.stalkSubring x) V) (E : FiniteLocallyFreeSheaf X)
+  (e : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] V)
+
+/-- On an integral scheme with Noetherian underlying space of dimension at most one,
+a finite modification of the model lattices is locally realized around `x` if the new
+lattice there is free and full and the generic lattice is full. -/
+theorem exists_open_forall_eq_modelLattice (hX : topologicalKrullDim X ≤ 1) (x : X)
+    [Module.Free (X.stalkSubring x) (L x)] [(L x).IsFullLattice X.functionField]
+    [(L (genericPoint X)).IsFullLattice X.functionField]
+    (hfin : ∀ᶠ y in cofinite, L y = modelLattice E e y) :
+    ∃ U : X.Opens, x ∈ U ∧ ∃ f : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] V,
+      ∀ y ∈ U, L y = modelLattice E f y := by
+  obtain ⟨f, hf⟩ := exists_modelLattice_eq E e x (L x)
+  have he : ∀ᶠ y in cofinite, L y = modelLattice E f y := by
+    have := Module.Finite.equiv e
+    let b := Module.Free.chooseBasis X.functionField V
+    have hb := Set.finite_range b
+    filter_upwards [hfin, E.eventually_modelLattice_eq_span e hX hb b.span_eq,
+      E.eventually_modelLattice_eq_span f hX hb b.span_eq] with y hy h₁ h₂
+    exact hy.trans (h₁.trans h₂.symm)
+  let S := {y | L y ≠ modelLattice E f y}
+  have hs : S.Finite := Filter.eventually_cofinite.mp he
+  have hc : IsClosed S := by
+    rw [← Set.biUnion_of_singleton S]
+    refine hs.isClosed_biUnion fun y hy ↦ Scheme.isClosed_singleton_of_ne_genericPoint hX ?_
+    rintro rfl
+    exact hy ((X.fullLattice_eq_top_of_coheight_eq_zero
+      (Order.coheight_eq_zero.mpr Scheme.isMax_genericPoint) (L (genericPoint X))).trans
+        (E.modelLattice_genericPoint f).symm)
+  refine ⟨⟨Sᶜ, hc.isOpen_compl⟩, ?_, f, ?_⟩
+  · simpa [S] using hf.symm
+  · intro y hy
+    simpa [S] using hy
+
+end Curve
+
+variable {V : Type u} [AddCommGroup V] [Module X.functionField V]
 
 variable (L : ∀ x : X, Submodule (X.stalkSubring x) V)
 variable (E : FiniteLocallyFreeSheaf X)
@@ -128,6 +177,8 @@ def modelHom : E.obj ⟶ genericSkyscraper (X := X) V where
           map_smul' := fun r s ↦ by
             funext p
             have : Nonempty U.unop := ⟨⟨_, p.down⟩⟩
+            -- At p the skyscraper action is scalar multiplication by the generic germ
+            -- of r, the same scalar used by sectionsToGenericFiber.
             exact (congrArg e ((E.sectionsToGenericFiber U.unop).map_smulₛₗ r s)).trans
               (map_smul e _ _) }
       naturality := by
@@ -200,44 +251,6 @@ theorem isFiniteLocallyFree_latticeSubmodule
       (latticeRestrictIso L _ U hf).symm) ?_⟩
   exact Scheme.Modules.isFiniteLocallyFree_restrict U.ι F.property
 
-open Filter
-section Curve
-
-variable [NoetherianSpace X]
-
-/-- On an integral scheme with Noetherian underlying space of dimension at most one,
-a finite modification of the model lattices is locally realized around `x` if the new
-lattice there is free and full and the generic lattice is full. -/
-theorem exists_open_forall_eq_modelLattice (hX : topologicalKrullDim X ≤ 1) (x : X)
-    [Module.Free (X.stalkSubring x) (L x)] [(L x).IsFullLattice X.functionField]
-    [(L (genericPoint X)).IsFullLattice X.functionField]
-    (hfin : ∀ᶠ y in cofinite, L y = modelLattice E e y) :
-    ∃ U : X.Opens, x ∈ U ∧ ∃ f : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] V,
-      ∀ y ∈ U, L y = modelLattice E f y := by
-  obtain ⟨f, hf⟩ := exists_modelLattice_eq E e x (L x)
-  have he : ∀ᶠ y in cofinite, L y = modelLattice E f y := by
-    have := Module.Finite.equiv e
-    let b := Module.Free.chooseBasis X.functionField V
-    have hb := Set.finite_range b
-    filter_upwards [hfin, E.eventually_modelLattice_eq_span e hX hb b.span_eq,
-      E.eventually_modelLattice_eq_span f hX hb b.span_eq] with y hy h₁ h₂
-    exact hy.trans (h₁.trans h₂.symm)
-  let S := {y | L y ≠ modelLattice E f y}
-  have hs : S.Finite := Filter.eventually_cofinite.mp he
-  have hc : IsClosed S := by
-    rw [← Set.biUnion_of_singleton S]
-    refine hs.isClosed_biUnion fun y hy ↦ Scheme.isClosed_singleton_of_ne_genericPoint hX ?_
-    rintro rfl
-    exact hy ((X.fullLattice_eq_top_of_coheight_eq_zero
-      (Order.coheight_eq_zero.mpr Scheme.isMax_genericPoint) (L (genericPoint X))).trans
-        (E.modelLattice_genericPoint f).symm)
-  refine ⟨⟨Sᶜ, hc.isOpen_compl⟩, ?_, f, ?_⟩
-  · simpa [S] using hf.symm
-  · intro y hy
-    simpa [S] using hy
-
-end Curve
-
 section Recovery
 
 -- Both scalar actions use the stalk of the structure sheaf at the generic point.
@@ -291,13 +304,6 @@ theorem mem_genericFiberDesc_image_localLattice_iff (x : X) (v : V) :
     exact ⟨_, E.sectionsToGenericFiber_mem_localLattice hx s,
       E.genericFiberDesc_sectionsToGenericFiber φ U s⟩
 
-private theorem exists_sectionsToGenericFiber (v : ((genericFiber X).obj E).obj) :
-    ∃ (U : X.Opens) (_ : Nonempty U) (s : Γ(E.obj, U)), E.sectionsToGenericFiber U s = v := by
-  obtain ⟨m, rfl⟩ := E.genericStalkEquiv.surjective v
-  obtain ⟨U, hx, s, rfl⟩ := E.obj.presheaf.exists_germ_eq m
-  have hU : Nonempty U := ⟨⟨_, hx⟩⟩
-  exact ⟨U, hU, s, by rw [genericStalkEquiv_apply, stalkToGenericFiber_germ]⟩
-
 /-- Passing to the generic fiber of the model embedding recovers its rational coordinates. -/
 @[simp]
 theorem genericFiberDesc_modelHom : E.genericFiberDesc (modelHom E e) = e.toLinearMap := by
@@ -347,11 +353,14 @@ private theorem image_localLattice_ofLocalLattices (x : X) :
   rw [F.mem_genericFiberDesc_image_localLattice_iff φ]
   constructor
   · rintro ⟨U, hx, s, p, rfl⟩
+    rw [show φ.app U s = s.val from latticeSubmodule_ι_app L U s]
     exact s.property x hx p
   · intro hv
     obtain ⟨U, hx, hU⟩ := exists_open_forall_mem_of_mem L h x v hv
     have : Nonempty U := ⟨⟨x, hx⟩⟩
-    exact ⟨U, hx, ⟨fun _ ↦ v, fun y hy _ ↦ hU y hy⟩, ⟨Scheme.genericPoint_mem U⟩, rfl⟩
+    let s : Γ(F.obj, U) := ⟨fun _ ↦ v, fun y hy _ ↦ hU y hy⟩
+    refine ⟨U, hx, s, ⟨Scheme.genericPoint_mem U⟩, ?_⟩
+    rw [show φ.app U s = s.val from latticeSubmodule_ι_app L U s]
 
 /-- The generic identification of the glued bundle induced by its inclusion into the
 sheaf of rational vectors. -/
@@ -359,7 +368,9 @@ def ofLocalLatticesEquiv :
     ((genericFiber X).obj (ofLocalLattices L h)).obj ≃ₗ[X.functionField] V := by
   let F := ofLocalLattices L h
   let φ : F.obj ⟶ genericSkyscraper (X := X) V := (latticeSubmodule L).ι
-  have hi := F.genericFiberDesc_injective φ (fun _ _ _ h ↦ Subtype.ext h)
+  have hi := F.genericFiberDesc_injective φ (fun U s t he ↦ by
+    apply Subtype.ext
+    exact (latticeSubmodule_ι_app L U s).symm.trans (he.trans (latticeSubmodule_ι_app L U t)))
   have hs : Function.Surjective (F.genericFiberDesc φ) := by
     obtain ⟨U, hx, E, f, hf⟩ := h (genericPoint X)
     have ht := image_localLattice_ofLocalLattices L h (genericPoint X)
