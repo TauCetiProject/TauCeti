@@ -215,10 +215,8 @@ theorem laurentEval_qWeylNumerator_baseChange (u : Aˣ) (lam : M) :
         ((1 : S) ⊗ₜ[ℤ] lam + weylVector (P.baseChange S) (b.baseChange S)) := by
   have hn (i : ι) : (P.baseChange S).coroot' i
       ((1 : S) ⊗ₜ[ℤ] lam + weylVector (P.baseChange S) (b.baseChange S)) =
-        ((P.coroot' i lam + b.flip.height i : ℤ) : S) := by
-    rw [map_add, weylVector_def, map_smul, twoWeylVector_baseChange, baseChange_coroot'_tmul,
-      baseChange_coroot'_tmul, coroot'_twoWeylVector_eq_two_mul_height_flip]
-    simp
+        ((P.coroot' i lam + b.flip.height i : ℤ) : S) :=
+    P.coroot'_baseChange_one_tmul_add_weylVector S b i lam
   rw [quantumWeylProduct_eq _ d u hn, posRootsFinset_baseChange, qWeylNumerator_def, map_prod]
   simp only [shiftedPairing_def]
 
