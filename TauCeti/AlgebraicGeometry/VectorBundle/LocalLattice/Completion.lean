@@ -7,17 +7,18 @@ module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Completion
-public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.RingTheory.AdicCompletion.Flat.Basic
 public import TauCeti.RingTheory.AdicCompletion.Submodule
 
 /-!
 # Completed local lattices of vector bundles
 
-We extend the generic fiber by scalars to the completed local ring. Its distinguished
-submodule is the completion of the local lattice. Faithful flatness detects regularity.
-The comparison needs only a Noetherian stalk at the chosen point. The image tests
-use only faithful flatness of its completion, automatic on a locally Noetherian scheme.
+On an integral scheme, extend the generic fiber by scalars to the completed local ring.
+At a Noetherian stalk the span of the local lattice identifies with its adic completion.
+At any point where completion is faithfully flat, the completed lattice detects inclusion
+and equality of lattice images. In dimension at most one, faithfully flat completions at
+codimension-one points detect whether generic maps and isomorphisms extend. The flatness
+hypothesis holds in particular on locally Noetherian schemes.
 -/
 
 public section
@@ -54,7 +55,8 @@ section Comparison
 
 variable [IsNoetherianRing (X.stalkSubring x)]
 
-/-- The completed lattice is canonically the adic completion of the original lattice. -/
+/-- At a Noetherian stalk, the completed lattice is canonically the adic completion of
+the original lattice. -/
 noncomputable def completedLocalLatticeEquiv :
     AdicCompletion (IsLocalRing.maximalIdeal (X.stalkSubring x)) (E.localLattice x) ≃ₗ[
       X.completedStalkSubring x] E.completedLocalLattice x := by
@@ -87,8 +89,8 @@ end Comparison
 variable {E} {F : FiniteLocallyFreeSheaf X}
   [Module.FaithfullyFlat (X.stalkSubring x) (X.completedStalkSubring x)]
 
-/-- A generic map carries one completed lattice into the other exactly when it preserves
-the original lattices. -/
+/-- When completion is faithfully flat at `x`, a generic map carries one completed lattice
+into the other exactly when it preserves the original lattices. -/
 theorem map_completedLocalLattice_le_iff
     (f : (genericFiber X).obj E ⟶ (genericFiber X).obj F) :
     (E.completedLocalLattice x).map
@@ -98,7 +100,8 @@ theorem map_completedLocalLattice_le_iff
   rw [← Submodule.baseChange_map, Submodule.baseChange_le_iff, Submodule.map_le_iff_le_comap]
   rfl
 
-/-- Equality of the image with the target lattice can also be tested after completion. -/
+/-- When completion is faithfully flat at `x`, equality of the image with the target lattice
+can be tested after completion. -/
 theorem map_completedLocalLattice_eq_iff
     (f : (genericFiber X).obj E ⟶ (genericFiber X).obj F) :
     (E.completedLocalLattice x).map
@@ -116,8 +119,9 @@ variable [∀ p : CodimensionOnePoint X,
 
 include hX
 
-/-- A generic map of vector bundles extends uniquely exactly when its scalar extensions
-preserve the completed lattices at all codimension-one points. -/
+/-- On an integral scheme of dimension at most one with faithfully flat completions at
+codimension-one points, a generic map extends uniquely iff it carries the completed
+source lattice into the completed target lattice at every such point. -/
 theorem existsUnique_genericFiber_map_eq_iff_map_completedLocalLattice_le
     (f : (genericFiber X).obj E ⟶ (genericFiber X).obj F) :
     (∃! φ : E ⟶ F, (genericFiber X).map φ = f) ↔
@@ -128,8 +132,9 @@ theorem existsUnique_genericFiber_map_eq_iff_map_completedLocalLattice_le
   rw [existsUnique_genericFiber_map_eq_iff_forall_codimensionOnePoint hX]
   exact forall_congr' fun p ↦ (map_completedLocalLattice_le_iff p f).symm
 
-/-- A generic isomorphism of vector bundles extends uniquely exactly when it identifies
-the completed lattices at all codimension-one points. -/
+/-- On an integral scheme of dimension at most one with faithfully flat completions at
+codimension-one points, a generic isomorphism extends uniquely iff it identifies
+the completed lattices at all such points. -/
 theorem existsUnique_genericFiber_mapIso_eq_iff_map_completedLocalLattice_eq
     (e : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
     (∃! φ : E ≅ F, (genericFiber X).mapIso φ = e) ↔
