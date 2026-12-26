@@ -41,12 +41,12 @@ where
   is the density of `stableMeasure α 0 s 0`.
 
 The location `β s tan (π α / 2)` is the one for which the stable law is strictly stable: in Nolan's
-`S₁` parametrization its location is zero. Laws with `α = 1` that are not symmetric need a
-different centering and are not treated in this file: see
-`ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tails_one` in
-`TauCeti.Probability.LocalLimit.Stable.TailAttraction`. That file also has a version for every
-`α ∈ (0, 2)`, `ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tails`, with the centering
-expressed through truncated means.
+`S₁` parametrization its location is zero. For `α = 1` this file
+treats symmetric laws only. The other laws of index one are treated in
+`TauCeti.Probability.LocalLimit.Stable.TailAttraction`, with the centering expressed through
+truncated means: see `ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tails_one`, and
+`ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tails` for every `α ∈ (0, 2)`. When the
+two tails are not balanced, `β ≠ 0`, the centering at index one is of order `n log n`.
 
 By `TauCeti.isLittleO_charFun_sub_of_tendsto_tails_of_lt_one` and its companions, the
 characteristic function of `X 0` agrees with that of the stable law up to `o(|t| ^ α)`, because the

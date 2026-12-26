@@ -11,11 +11,8 @@ public import TauCeti.Probability.Distributions.Stable.Tails
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import TauCeti.Data.Real.Truncation
-import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.Distributions.Stable.TailAttraction
-import TauCeti.Probability.LocalLimit.CharFun
-import TauCeti.Probability.LocalLimit.Norming
-import TauCeti.Probability.LocalLimit.Stable.CharFun
+import TauCeti.Probability.LocalLimit.Stable.Lattice
 
 /-!
 # The lattice local limit theorem for power tails
@@ -43,13 +40,11 @@ For `α ≠ 1`, and for symmetric laws of any index, explicit centering constant
 
 ## Proof
 
-This is the general lattice theorem
-`ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendstoInDistribution` with
-`a n = n ^ (1 / α)`. The convergence in distribution is
-`ProbabilityTheory.iIndepFun.tendstoInDistribution_stableMeasure_of_tendsto_tails`. The integrable
-bound for the characteristic functions on `|t| ≤ π a n / d` is given by
-`ProbabilityTheory.iIndepFun.exists_integrable_norm_charFun_pow_le`: the characteristic function of
-a law of maximal span `d` has modulus less than one at every `u` with `0 < |u| ≤ π / d`.
+This is Gnedenko's theorem in a stable domain of attraction,
+`ProbabilityTheory.iIndepFun.localLimit_stable_lattice`, with `a n = n ^ (1 / α)`. The convergence
+in distribution is
+`ProbabilityTheory.iIndepFun.tendstoInDistribution_stableMeasure_of_tendsto_tails`, and the limit is
+not a point mass because `s > 0`.
 
 ## Main results
 
@@ -107,21 +102,11 @@ theorem iIndepFun.localLimit_lattice_of_tendsto_tails
     (hident i).comp hcast
   have hconv := hindep'.tendstoInDistribution_stableMeasure_of_tendsto_tails hident' hα hs.ne'
     hright hleft hb
-  have hX0 := (hident 0).aemeasurable_fst
-  have := (Measure.isProbabilityMeasure_map_iff hX0).2 inferInstance
-  have hd : (0 : ℝ) < d := Nat.cast_pos.2 hspan.pos
-  have hφ : ∀ u ≠ 0, |u| ≤ π / d → ‖charFun (P.map fun ω ↦ (X 0 ω : ℝ)) u‖ < 1 := by
-    intro u hu0 hu
-    have h := hspan.norm_charFun_lt_one_of_abs_lt hu0
-      (hu.trans_lt (by gcongr; linarith [pi_pos]))
-    rwa [AEMeasurable.map_map_of_aemeasurable hcast.aemeasurable hX0] at h
-  obtain ⟨G, hG, hdom⟩ := hindep'.exists_integrable_norm_charFun_pow_le hident'
-    (isStableLawWithIndex_stableMeasure hα' hβ hs m).isStableLaw hconv hφ
   simp only [stablePDFReal_def]
-  refine hindep.localLimit_lattice_of_tendstoInDistribution hident hspan
-    ((tendsto_rpow_atTop (inv_pos.2 hα.1)).comp tendsto_natCast_atTop_atTop) hconv
-    (div_pos pi_pos hd) hG (hdom.mono fun n hn t ht ↦ hn t ?_)
-  rwa [abs_of_nonneg (by positivity : 0 ≤ (n : ℝ) ^ α⁻¹)]
+  refine hindep.localLimit_stable_lattice hident hspan ?_
+    (not_isDegenerate_stableMeasure hs m) hconv
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  positivity
 
 /-- **The lattice local limit theorem for power tails of index one.** Let `X 0, X 1, …` be
 independent identically distributed integer random variables whose law has maximal span `d` on

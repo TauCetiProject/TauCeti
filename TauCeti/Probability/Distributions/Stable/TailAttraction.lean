@@ -12,7 +12,7 @@ import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.PowSubExp
 import TauCeti.MeasureTheory.Group.Convolution.Tail
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Moments
-import TauCeti.Probability.Independence.CharacteristicFunction
+import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 import TauCeti.Probability.InfinitelyDivisible.Existence
 import TauCeti.Probability.InfinitelyDivisible.Poisson
 import TauCeti.Probability.InfinitelyDivisible.TailConvergence
@@ -250,9 +250,7 @@ private theorem tendstoInDistribution_of_tendsto_tails [IsProbabilityMeasure ν�
       (∑ i ∈ Finset.range n, X i ω - b n) / (n : ℝ) ^ α⁻¹) atTop id (fun _ ↦ P) ν₀ := by
   have hX (i : ℕ) : AEMeasurable (X i) P := (hident i).aemeasurable_fst
   have := (Measure.isProbabilityMeasure_map_iff (hX 0)).2 inferInstance
-  refine (tendstoInDistribution_iff_tendsto_charFun (fun n ↦ by fun_prop) aemeasurable_id).2
-    fun t ↦ ?_
-  simp only [Measure.map_id, hindep.charFun_map_sum_range_sub_div hident]
+  refine (hindep.tendstoInDistribution_sum_range_sub_div_iff hident).2 fun t ↦ ?_
   refine tendsto_charFun_pow_of_tendsto_tails hα hT₀ hg hR hL ?_ ?_ ?_ t
   · simpa only [map_measureReal_apply_of_aemeasurable (hX 0) measurableSet_Ioi, preimage,
       mem_Ioi] using hright
