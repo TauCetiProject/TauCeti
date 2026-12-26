@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Algebra.Homology.SingleHomology
 public import Mathlib.AlgebraicTopology.ExtraDegeneracy
-public import Mathlib.CategoryTheory.Adjunction.Evaluation
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Basic
+public import TauCeti.CategoryTheory.Adjunction.Evaluation
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
-import TauCeti.CategoryTheory.Adjunction.Evaluation
 
 /-!
 # Category homology with free corepresentable coefficients
@@ -57,22 +56,6 @@ namespace TauCeti
 variable {C : Type u} [Category.{v} C] {A : Type u'} [Category.{v'} A]
   [∀ a b : C, HasCoproductsOfShape (a ⟶ b) A]
 
-section Coefficients
-
-variable (X : C) (V : A)
-
-/-- A morphism out of `((evaluationLeftAdjoint A X).obj V).obj c`, given on each summand. -/
-private def descCoeff {c : C} {T : A} (φ : (X ⟶ c) → (V ⟶ T)) :
-    ((evaluationLeftAdjoint A X).obj V).obj c ⟶ T :=
-  Sigma.desc φ
-
-@[reassoc] private lemma ιCoeff_descCoeff {c : C} {T : A} (φ : (X ⟶ c) → (V ⟶ T))
-    (f : X ⟶ c) : ιEvaluationLeftAdjoint V f ≫ descCoeff X V φ = φ f := by
-  rw [ιEvaluationLeftAdjoint_eq]
-  exact Sigma.ι_comp_desc _ _
-
-end Coefficients
-
 variable [HasCoproducts.{max u v} A]
 
 /-! The summands below are typed only up to unfolding `ComposableArrows.precomp`,
@@ -86,20 +69,19 @@ definitional unfolding. -/
 every coefficient summand to `V` by the identity. -/
 private def augmented (X : C) (V : A) : SimplicialObject.Augmented A :=
   SimplicialObject.augment (categorySimplicialObject ((evaluationLeftAdjoint A X).obj V)) V
-    (descCategorySimplicial _ fun _ ↦ descCoeff X V fun _ ↦ 𝟙 V) fun i g₁ g₂ ↦ by
+    (descCategorySimplicial _ fun _ ↦ evaluationLeftAdjointDesc fun _ ↦ 𝟙 V) fun i g₁ g₂ ↦ by
       induction i using SimplexCategory.rec
-      ext σ
-      refine evaluationLeftAdjoint_hom_ext fun f ↦ ?_
+      ext σ f
       -- Every summand is sent to `V` by the identity, whichever vertex `g` selects.
       have h (g : ⦋0⦌ ⟶ ⦋_⦌) : ιEvaluationLeftAdjoint V f ≫ ιCategorySimplicial _ σ ≫
           (categorySimplicialObject ((evaluationLeftAdjoint A X).obj V)).map g.op ≫
-            descCategorySimplicial _ (fun _ ↦ descCoeff X V fun _ ↦ 𝟙 V) = 𝟙 V :=
+            descCategorySimplicial _ (fun _ ↦ evaluationLeftAdjointDesc fun _ ↦ 𝟙 V) = 𝟙 V :=
         (congrArg (ιEvaluationLeftAdjoint V f ≫ ·) ((ιCategorySimplicial_map_assoc _ g σ _).trans
           (assoc _ _ _))).trans <|
           (ιEvaluationLeftAdjoint_map_assoc V _ _ _).trans <|
             (congrArg (ιEvaluationLeftAdjoint V (f ≫ σ.map (homOfLE (Fin.zero_le _))) ≫ ·)
               (ιCategorySimplicial_desc _ _ ((nerve C).map g.op σ))).trans
-              (ιCoeff_descCoeff X V _ _)
+              (ιEvaluationLeftAdjoint_desc _ _)
       exact (h g₁).trans (h g₂).symm
 
 /-- The summand inclusion at `σ.precomp f` and the identity of `X`. -/
@@ -113,13 +95,13 @@ coefficient to the summand of the identity of `X`. -/
 private def extraDegeneracyS (X : C) (V : A) (n : ℕ) :
     (categorySimplicialObject ((evaluationLeftAdjoint A X).obj V)) _⦋n⦌ ⟶
       (categorySimplicialObject ((evaluationLeftAdjoint A X).obj V)) _⦋n + 1⦌ :=
-  descCategorySimplicial _ fun σ ↦ descCoeff X V fun f ↦ ιPrecomp X V σ f
+  descCategorySimplicial _ fun σ ↦ evaluationLeftAdjointDesc fun f ↦ ιPrecomp X V σ f
 
 @[reassoc] private lemma ι_extraDegeneracyS (X : C) (V : A) {n : ℕ}
     (σ : ComposableArrows C n) (f : X ⟶ σ.obj 0) :
     ιEvaluationLeftAdjoint V f ≫ ιCategorySimplicial ((evaluationLeftAdjoint A X).obj V) σ ≫
       extraDegeneracyS X V n = ιPrecomp X V σ f := by
-  rw [extraDegeneracyS, ιCategorySimplicial_desc, ιCoeff_descCoeff]
+  rw [extraDegeneracyS, ιCategorySimplicial_desc, ιEvaluationLeftAdjoint_desc]
 
 private lemma ιPrecomp_δ_zero (X : C) (V : A) {n : ℕ} (σ : ComposableArrows C n)
     (f : X ⟶ σ.obj 0) :
@@ -152,7 +134,7 @@ private lemma ιPrecomp_σ_succ (X : C) (V : A) {n : ℕ} (i : Fin (n + 1))
 
 private lemma augmented_hom_app_zero (X : C) (V : A) :
     (augmented X V).hom.app (op ⦋0⦌) =
-      descCategorySimplicial _ fun _ ↦ descCoeff X V fun _ ↦ 𝟙 V :=
+      descCategorySimplicial _ fun _ ↦ evaluationLeftAdjointDesc fun _ ↦ 𝟙 V :=
   SimplicialObject.augment_hom_zero _ _ _ _
 
 private lemma ι_ιCategorySimplicial_augmented_hom_app_zero (X : C) (V : A) {c : C}
@@ -163,7 +145,7 @@ private lemma ι_ιCategorySimplicial_augmented_hom_app_zero (X : C) (V : A) {c 
       ιCategorySimplicial ((evaluationLeftAdjoint A X).obj V) (.mk₀ c) ≫ ·)
     (augmented_hom_app_zero X V)).trans <|
       (congrArg (ιEvaluationLeftAdjoint V f ≫ ·) (ιCategorySimplicial_desc _ _ (.mk₀ c))).trans
-        (ιCoeff_descCoeff X V _ _)
+        (ιEvaluationLeftAdjoint_desc _ _)
 
 /-- Prepending the coefficient arrow is an extra degeneracy of the augmented simplicial object of
 `(evaluationLeftAdjoint A X).obj V`. -/
@@ -236,23 +218,24 @@ identity. -/
 @[simp] lemma categoryChainComplexHomotopyEquivSingle₀EvaluationLeftAdjoint_hom_f_zero (X : C)
     (V : A) :
     (categoryChainComplexHomotopyEquivSingle₀EvaluationLeftAdjoint X V).hom.f 0 =
-      descCategoryChainComplex₀ _ fun c ↦ Sigma.desc fun _ : X ⟶ c ↦ 𝟙 V := by
+      descCategoryChainComplex₀ _ fun c ↦ evaluationLeftAdjointDesc fun _ : X ⟶ c ↦ 𝟙 V := by
   refine (AlgebraicTopology.AlternatingFaceMapComplex.ε_app_f_zero (augmented X V)).trans <|
     (augmented_hom_app_zero X V).trans ?_
   refine categorySimplicialObject_hom_ext (M := (evaluationLeftAdjoint A X).obj V) fun σ ↦ ?_
   obtain ⟨c, rfl⟩ := ComposableArrows.mk₀_surjective σ
   exact (ιCategorySimplicial_desc _ _ _).trans <| (ιCategoryChainComplex₀_desc₀
-    ((evaluationLeftAdjoint A X).obj V) (fun c ↦ Sigma.desc fun _ : X ⟶ c ↦ 𝟙 V) c).symm.trans
+    ((evaluationLeftAdjoint A X).obj V) (fun c ↦ evaluationLeftAdjointDesc fun _ : X ⟶ c ↦ 𝟙 V)
+      c).symm.trans
       (congrArg (· ≫ _) (ιCategoryChainComplex_eq _ _))
 
 /-- In degree zero, the homotopy inverse is the summand inclusion of `V` at the identity of `X`. -/
 @[simp] lemma categoryChainComplexHomotopyEquivSingle₀EvaluationLeftAdjoint_inv_f_zero (X : C)
     (V : A) :
     dsimp% (categoryChainComplexHomotopyEquivSingle₀EvaluationLeftAdjoint X V).inv.f 0 =
-      Sigma.ι (fun _ : X ⟶ X ↦ V) (𝟙 X) ≫
+      ιEvaluationLeftAdjoint V (𝟙 X) ≫
         ιCategoryChainComplex₀ ((evaluationLeftAdjoint A X).obj V) X := by
   rw [categoryChainComplexHomotopyEquivSingle₀EvaluationLeftAdjoint,
-    SimplicialObject.Augmented.ExtraDegeneracy.homotopyEquiv, ← ιEvaluationLeftAdjoint_eq V (𝟙 X)]
+    SimplicialObject.Augmented.ExtraDegeneracy.homotopyEquiv]
   exact (ChainComplex.fromSingle₀Equiv_symm_apply_f_zero _).trans
     (congrArg (ιEvaluationLeftAdjoint V (𝟙 X) ≫ ·) (ιCategoryChainComplex_eq _ _).symm)
 
