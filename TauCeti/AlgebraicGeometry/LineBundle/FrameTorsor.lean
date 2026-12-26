@@ -206,6 +206,14 @@ lemma frameSheafObjEquiv_GmGrpObjEquiv_smul (T : Over S) (u : Γ(T.left, ⊤)ˣ)
         frameSheafObjEquiv M T e := by
   simp only [frameSheafObjEquiv_smul M (op T), unop_op, MulEquiv.symm_apply_apply]
 
+/-- The morphism underlying a frame scaled by a unit is precomposition by its inverse scalar. -/
+lemma frameSheafObjEquiv_GmGrpObjEquiv_smul_hom (T : Over S) (u : Γ(T.left, ⊤)ˣ)
+    (e : (frameSheaf M hJ).obj.obj (op T)) :
+    (frameSheafObjEquiv M T (GmGrpObjEquiv (hJ := hJ) T u • e)).hom =
+      globalSectionsSmul ((pullback T.hom).obj (𝟙_ S.Modules)) ↑u⁻¹ ≫
+        (frameSheafObjEquiv M T e).hom := by
+  rw [frameSheafObjEquiv_GmGrpObjEquiv_smul, Iso.trans_hom, asIso_hom]
+
 /-- The restriction maps of the sheaf of frames, read on isomorphisms. -/
 @[simp]
 lemma frameSheafObjEquiv_map_hom {T T' : Over S} (f : T ⟶ T')
@@ -233,8 +241,8 @@ lemma frameSheaf_map_smul {T T' : Over S} (f : T ⟶ T') (g : (GmGrp S J hJ).obj
   obtain ⟨u, rfl⟩ := (GmGrpObjEquiv T').surjective g
   refine (frameSheafObjEquiv M T).injective (Iso.ext ?_)
   rw [GmGrp_map_GmGrpObjEquiv]
-  simp only [frameSheafObjEquiv_GmGrpObjEquiv_smul, frameSheafObjEquiv_map_hom, Iso.trans_hom,
-    asIso_hom, Units.coe_map_inv]
+  simp only [frameSheafObjEquiv_GmGrpObjEquiv_smul_hom, frameSheafObjEquiv_map_hom,
+    Units.coe_map_inv]
   -- The substantive step: restriction commutes with multiplication by a unit.
   exact pullHom_globalSectionsSmul_comp _ _ _ _ _ _ _
 
@@ -251,12 +259,12 @@ lemma existsUnique_smul_eq (T : Over S) (e e' : (frameSheaf M hJ).obj.obj (op T)
     rw [globalSectionsSmul_unitsGlobalSectionsMulEquivAut_symm]
     rfl
   refine ⟨GmGrpObjEquiv T v⁻¹, (frameSheafObjEquiv M T).injective (Iso.ext ?_), fun g hg ↦ ?_⟩
-  · rw [frameSheafObjEquiv_GmGrpObjEquiv_smul]
+  · rw [frameSheafObjEquiv_GmGrpObjEquiv_smul_hom]
     simpa using hv =≫ (frameSheafObjEquiv M T e).hom
   · obtain ⟨w, rfl⟩ := (GmGrpObjEquiv T).surjective g
     have hw : globalSectionsSmul A ↑w⁻¹ =
         (frameSheafObjEquiv M T e').hom ≫ (frameSheafObjEquiv M T e).inv := by
-      rw [Iso.eq_comp_inv, ← hg, frameSheafObjEquiv_GmGrpObjEquiv_smul, Iso.trans_hom, asIso_hom]
+      rw [Iso.eq_comp_inv, ← hg, frameSheafObjEquiv_GmGrpObjEquiv_smul_hom]
     refine congrArg _ (inv_eq_iff_eq_inv.mp (Units.ext (globalSectionsAction_injective A ?_)))
     rw [globalSectionsAction_apply, globalSectionsAction_apply, hw, hv]
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Basic
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
+public import TauCeti.CategoryTheory.Sites.Descent.PullHomMapObj
 
 /-!
 # Restricting morphisms of pullbacks of modules
@@ -24,6 +25,8 @@ of restrictions act on sections.
 
 * `AlgebraicGeometry.Scheme.Modules.pullHom_globalSectionsSmul`: restricting multiplication by
   `r` along `g` gives multiplication by `g^♯ r`.
+* `AlgebraicGeometry.Scheme.Modules.pullHomMapObj_globalSectionsSmul`: the corresponding rule
+  when the restriction also changes the pulled-back module.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_globalSectionsSmul_comp`: the same, composed with a
   morphism `φ`.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_comp_pullback_map`: restricting `φ ≫ f'^* ψ` gives the
@@ -62,7 +65,7 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-open Pseudofunctor.LocallyDiscreteOpToCat TauCeti.AlgebraicGeometry.Descent
+open Pseudofunctor Pseudofunctor.LocallyDiscreteOpToCat TauCeti.AlgebraicGeometry.Descent
 
 /-- Multiplication by a global function commutes with the restriction maps `pullHom` of the
 presheaves of morphisms of the pullback pseudofunctor of modules: restricting multiplication by
@@ -78,6 +81,25 @@ lemma pullHom_globalSectionsSmul {X Y Y' : Scheme.{u}} {M : X.Modules} (f : Y �
     rw [globalSectionsSmul_naturality_assoc, globalSectionsSmul_naturality, Iso.inv_hom_id_assoc,
       Iso.inv_hom_id_assoc]
   exact key ((pullbackComp g f).app M) ((pullbackCongr hgf).app M) _
+
+/-- Restricting multiplication by `r` and changing the pulled-back module transports the
+scalar action to multiplication by the image of `r` under `s`. -/
+lemma pullHomMapObj_globalSectionsSmul {W X Y Z : Scheme.{u}} (i : X ⟶ Y)
+    {f : W ⟶ Y} (M : Y.Modules) (r : Γ(W, ⊤)) (s : Z ⟶ W) (a : Z ⟶ X)
+    (h : s ≫ f = a ≫ i) :
+    pullHomMapObj (F := modulesPseudofunctor) i (f₁ := f) (f₂ := f)
+        (globalSectionsSmul ((pullback f).obj M) r) s a a h h =
+      globalSectionsSmul ((pullback a).obj ((pullback i).obj M)) (s.appTop r) := by
+  -- `pullHomMapObj_def` writes the middle term via the descent pseudofunctor;
+  -- unfold its module-valued objects to match the scalar action on `(pullback f).obj M`.
+  erw [pullHomMapObj_def, pullHom_globalSectionsSmul]
+  rw [modulesPseudofunctor_mapComp'_inv_toNatTrans_app i a _ rfl M,
+    modulesPseudofunctor_mapComp'_hom_toNatTrans_app i a _ rfl M]
+  simp only [pullbackCongr_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
+    Category.comp_id, Category.id_comp]
+  let e := (pullbackComp a i).app M
+  exact (globalSectionsSmul_naturality_assoc e.hom (s.appTop r) e.inv).symm.trans
+    (by simp only [e.hom_inv_id, Category.comp_id, Functor.comp_obj])
 
 /-- Restricting a morphism `φ` composed with multiplication by a global function `r` gives the
 restriction of `φ` composed with multiplication by the pullback of `r`. -/

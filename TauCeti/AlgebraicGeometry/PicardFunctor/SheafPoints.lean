@@ -223,15 +223,9 @@ def relativePicardFppfSheafObjMulEquivOfSection :
       LineBundleClass (pullback g f) :=
   have : Subsingleton (LineBundleClass (op (Over.mk g)).unop.left) :=
     inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of k))))
-  -- The sheafification map at `g`, read on `Pic(X_k) / Pic(Spec k)` written additively, is
-  -- bijective; invert it and identify `Pic(X_k) / Pic(Spec k)` with `Pic(X_k)`.
-  let e : Additive ((relativePicardPresheaf f).obj (op (Over.mk g))) ≃+
-      (relativePicardFppfSheaf f).obj.obj (op (Over.mk g)) :=
-    ((eqToIso (relativePicardAddPresheaf_eq f).symm).app _).addCommGroupIsoToAddEquiv.trans
-      (AddEquiv.ofBijective ((relativePicardToFppfSheaf f).app (op (Over.mk g))).hom
-        (relativePicardToFppfSheaf_app_bijective_of_section f g σ hσ))
-  e.toMultiplicative.symm.trans ((MulEquiv.multiplicativeAdditive _).trans
-    (relativePicardPresheafObjMulEquiv f (op (Over.mk g))))
+  let e := lineBundleClassPicardFppfAddEquivOfBijective f (Over.mk g)
+    (relativePicardToFppfSheaf_app_bijective_of_section f g σ hσ)
+  e.toMultiplicative.symm.trans (MulEquiv.multiplicativeAdditive _)
 
 /-- The inverse of `relativePicardFppfSheafObjMulEquivOfSection` sends a line-bundle class on
 `X_k` to the image of the section it represents under the canonical map to the sheafification. -/
@@ -242,11 +236,10 @@ lemma relativePicardFppfSheafObjMulEquivOfSection_symm_apply (a : LineBundleClas
         (relativePicardAddPresheafMk f (op (Over.mk g)) a)) := by
   have : Subsingleton (LineBundleClass (op (Over.mk g)).unop.left) :=
     inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of k))))
-  rw [relativePicardAddPresheafMk_eq]
-  simp only [relativePicardFppfSheafObjMulEquivOfSection, MulEquiv.symm_trans_apply]
-  rw [relativePicardPresheafObjMulEquiv_symm_apply]
-  -- Both sides apply the same additive maps to the class of `a`.
-  rfl
+  rw [relativePicardFppfSheafObjMulEquivOfSection, MulEquiv.symm_trans_apply, MulEquiv.symm_symm]
+  -- The inverse type-tag comparison sends `a` to `Additive.ofMul a` with a multiplicative tag.
+  exact congrArg Multiplicative.ofAdd (lineBundleClassPicardFppfAddEquivOfBijective_apply f
+    (Over.mk g) (relativePicardToFppfSheaf_app_bijective_of_section f g σ hσ) (.ofMul a))
 
 /-- `relativePicardFppfSheafObjMulEquivOfSection` sends a section of the relative Picard sheaf
 over `g` to a line-bundle class on `X_k` whose image under the canonical map to the sheafification

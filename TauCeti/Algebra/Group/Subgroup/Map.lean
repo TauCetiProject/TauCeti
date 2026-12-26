@@ -27,6 +27,8 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
 
 * `TauCeti.Subgroup.congrOfMapEq`: the isomorphism of subgroups restricted from an isomorphism of
   groups carrying the one onto the other.
+* `MulEquiv.kerEquivOfComp`, `AddEquiv.kerEquivOfComp`: the corresponding kernel equivalences
+  for the vertical maps of a commuting square.
 * `MulEquiv.commutatorCongr`: its instance for the derived subgroup.
 * `MonoidHom.subgroupCongr`: a homomorphism of subgroups transported along equalities of its
   domain and codomain, for reading a construction through two presentations of the subgroups it
@@ -264,17 +266,19 @@ theorem _root_.Subgroup.eq_bot_iff_eq_bot_of_forall_mem_iff {A : Subgroup G} {B 
 
 /-- The isomorphism of subgroups restricted from an isomorphism of groups carrying the one onto the
 other. -/
+@[to_additive AddSubgroup.congrOfMapEq
+  /-- Restrict an isomorphism of additive groups to subgroups it carries onto each other. -/]
 def Subgroup.congrOfMapEq (e : G ≃* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map (e : G →* H) = B) : ↥A ≃* ↥B :=
   (e.subgroupMap A).trans (MulEquiv.subgroupCongr h)
 
-@[simp]
+@[to_additive (attr := simp) AddSubgroup.coe_congrOfMapEq_apply]
 theorem Subgroup.coe_congrOfMapEq_apply (e : G ≃* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map (e : G →* H) = B) (x : ↥A) : (Subgroup.congrOfMapEq e h x : H) = e (x : G) := by
   simp only [Subgroup.congrOfMapEq, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
     MulEquiv.coe_subgroupMap_apply]
 
-@[simp]
+@[to_additive (attr := simp) AddSubgroup.coe_congrOfMapEq_symm_apply]
 theorem Subgroup.coe_congrOfMapEq_symm_apply (e : G ≃* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map (e : G →* H) = B) (y : ↥B) :
     ((Subgroup.congrOfMapEq e h).symm y : G) = e.symm (y : H) := by
@@ -283,13 +287,13 @@ theorem Subgroup.coe_congrOfMapEq_symm_apply (e : G ≃* H) {A : Subgroup G} {B 
 
 /-- The identity isomorphism restricts to the identity of a subgroup. The map equality is always
 true, so it is supplied by `Subgroup.map_id` rather than taken as an argument. -/
-@[simp]
+@[to_additive (attr := simp) AddSubgroup.congrOfMapEq_refl]
 theorem Subgroup.congrOfMapEq_refl {A : Subgroup G} :
     Subgroup.congrOfMapEq (MulEquiv.refl G) (_root_.Subgroup.map_id A) = MulEquiv.refl ↥A :=
   MulEquiv.ext fun x =>
     Subtype.ext (Subgroup.coe_congrOfMapEq_apply (MulEquiv.refl G) _ x)
 
-@[simp]
+@[to_additive (attr := simp) AddSubgroup.congrOfMapEq_trans]
 theorem Subgroup.congrOfMapEq_trans (e : G ≃* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map (e : G →* H) = B) (f : H ≃* K) {C : Subgroup K}
     (h' : B.map (f : H →* K) = C) :
@@ -300,7 +304,7 @@ theorem Subgroup.congrOfMapEq_trans (e : G ≃* H) {A : Subgroup G} {B : Subgrou
 
 /-- Restricting an isomorphism to subgroups commutes with the inclusions of the subgroups. This is
 the homomorphism form of the pointwise `Subgroup.coe_congrOfMapEq_apply`. -/
-@[simp]
+@[to_additive (attr := simp) AddSubgroup.subtype_comp_congrOfMapEq]
 theorem Subgroup.subtype_comp_congrOfMapEq (e : G ≃* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map (e : G →* H) = B) :
     B.subtype.comp (Subgroup.congrOfMapEq e h : A →* B) = (e : G →* H).comp A.subtype :=
@@ -308,11 +312,42 @@ theorem Subgroup.subtype_comp_congrOfMapEq (e : G ≃* H) {A : Subgroup G} {B : 
 
 -- Not `@[simp]`: with this in the simp set, `Subgroup.coe_congrOfMapEq_symm_apply` above is
 -- provable by `simp`, which the `simpNF` linter rejects.
+@[to_additive AddSubgroup.congrOfMapEq_symm]
 theorem Subgroup.congrOfMapEq_symm (e : G ≃* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map (e : G →* H) = B) :
     (Subgroup.congrOfMapEq e h).symm =
       Subgroup.congrOfMapEq e.symm ((_root_.Subgroup.map_symm_eq_iff_map_eq A).mpr h) :=
   MulEquiv.ext fun _ => Subtype.ext (by simp)
+
+section KernelEquiv
+
+variable {A A' B B' : Type*} [Group A] [Group A'] [MulOneClass B] [MulOneClass B']
+
+/-- A commuting square of group homomorphisms with horizontal equivalences induces
+an equivalence between the kernels of the vertical maps. -/
+@[nospecialize, to_additive
+  /-- A commuting square of additive group homomorphisms with horizontal equivalences induces
+  an equivalence between the kernels of the vertical maps. -/]
+def _root_.MulEquiv.kerEquivOfComp (e : A ≃* A') (e' : B ≃* B')
+    {φ : A →* B} {ψ : A' →* B'} (h : ∀ a, ψ (e a) = e' (φ a)) : φ.ker ≃* ψ.ker :=
+  Subgroup.congrOfMapEq e (_root_.Subgroup.map_equiv_eq_of_forall_mem_iff e fun a ↦ by
+    rw [MonoidHom.mem_ker, MonoidHom.mem_ker, h, e'.map_eq_one_iff])
+
+/-- The kernel equivalence acts by the forward map of the domain equivalence. -/
+@[to_additive (attr := simp)]
+theorem _root_.MulEquiv.coe_kerEquivOfComp_apply (e : A ≃* A') (e' : B ≃* B')
+    {φ : A →* B} {ψ : A' →* B'} (h : ∀ a, ψ (e a) = e' (φ a)) (a : φ.ker) :
+    (e.kerEquivOfComp e' h a : A') = e a :=
+  Subgroup.coe_congrOfMapEq_apply e _ a
+
+/-- The inverse kernel equivalence acts by the inverse map of the domain equivalence. -/
+@[to_additive (attr := simp)]
+theorem _root_.MulEquiv.coe_kerEquivOfComp_symm_apply (e : A ≃* A') (e' : B ≃* B')
+    {φ : A →* B} {ψ : A' →* B'} (h : ∀ a, ψ (e a) = e' (φ a)) (b : ψ.ker) :
+    ((e.kerEquivOfComp e' h).symm b : A) = e.symm b :=
+  Subgroup.coe_congrOfMapEq_symm_apply e _ b
+
+end KernelEquiv
 
 /-- The homomorphism of subgroups obtained from a homomorphism between two other subgroups by
 transporting along equalities of the domain and of the codomain. -/
