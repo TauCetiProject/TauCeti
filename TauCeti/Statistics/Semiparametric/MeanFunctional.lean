@@ -25,6 +25,10 @@ directions `g`. Its derivative along `g` is `⟪f - P f, g⟫`, and its canonica
 * `MeasureTheory.Measure.hasDerivAt_integral_tiltPath`: for a finite measure `P`, an integrable
   `f` and an essentially bounded direction `g` with `∫ g dP = 0`, the tilted mean
   `t ↦ ∫ f dP_t` has derivative `∫ (f - P f) g dP` at `0`.
+* `MeasureTheory.Measure.efficientInfluence_eq_of_hasDerivWithinAt_tiltPath`: a real functional of
+  measures whose right derivative along every bounded tilt in a direction `g` is `∫ φ g dP`, for
+  some `φ ∈ L²₀(P)`, is pathwise differentiable along the bounded tilts with canonical gradient
+  `φ`.
 * `MeasureTheory.Measure.efficientInfluence_integral_tiltPath`: for a probability measure `P`
   and `f ∈ L²(P)`, the bounded tilts in all bounded measurable mean-zero directions form a path
   family along which the mean of `f` is pathwise differentiable, with canonical gradient
@@ -71,6 +75,54 @@ theorem hasDerivAt_integral_tiltPath (P : Measure X) [IsFiniteMeasure P] (f g : 
   refine HasDerivAt.congr_of_eventuallyEq ?_ hev
   exact (hasDerivAt_mul_const (∫ x, f x * g x ∂P)).const_add (∫ x, f x ∂P)
 
+/-- **Canonical gradients along the bounded tilts.** Let `T` be a real functional of measures
+and `φ ∈ L²₀(P)` for a probability measure `P`. Suppose that along every bounded tilt
+`dP_t = (1 + t g) dP`, in a bounded measurable direction `g` with `|g| ≤ C` and `∫ g dP = 0`, the
+value `T P_t` has right derivative `∫ φ g dP` at `t = 0`. Then the bounded tilts in all such
+directions form a path family in the nonparametric model along which `T` is pathwise
+differentiable, and the canonical gradient of every pathwise derivative is `φ`. -/
+theorem efficientInfluence_eq_of_hasDerivWithinAt_tiltPath (P : Measure X)
+    [IsProbabilityMeasure P] (T : Measure X → ℝ) {φ : Lp ℝ 2 P} (hφ : φ ∈ P.meanZeroL2 ℝ)
+    (hT : ∀ (g : X → ℝ) (C : ℝ), Measurable g → (∀ x, |g x| ≤ C) → ∫ x, g x ∂P = 0 →
+      HasDerivWithinAt (fun t ↦ T (tiltPath P g C t)) (∫ x, φ x * g x ∂P) (Ici 0) 0) :
+    ∃ F : PathFamily univ P P
+        {p : (X → ℝ) × ℝ // Measurable p.1 ∧ (∀ x, |p.1 x| ≤ p.2) ∧ ∫ x, p.1 x ∂P = 0},
+      (∀ i t, F.path i t = tiltPath P i.val.1 i.val.2 t) ∧
+      (∃ ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ (Fin 1), HasPathwiseDerivative F
+        (fun i t ↦ WithLp.toLp 2 fun _ ↦ T (F.path i t)) ψ') ∧
+      ∀ ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ (Fin 1), HasPathwiseDerivative F
+          (fun i t ↦ WithLp.toLp 2 fun _ ↦ T (F.path i t)) ψ' →
+        efficientInfluence F ψ' 0 = φ := by
+  let F := PathFamily.nonparametricTilts P
+  have hφmem : φ ∈ F.tangentSpace := by
+    rw [← ClosedSubmodule.mem_toSubmodule_iff,
+      PathFamily.toSubmodule_tangentSpace_nonparametricTilts]
+    exact hφ
+  -- the embedding `r ↦ (r)` of `ℝ` into `ℝ¹`
+  let L : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1) :=
+    (PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin 1 ↦ ℝ).symm.toContinuousLinearMap ∘L
+      ContinuousLinearMap.pi fun _ ↦ ContinuousLinearMap.id ℝ ℝ
+  have hL r : L r = WithLp.toLp 2 fun _ ↦ r := by simp [L]
+  let ψ₀ : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ (Fin 1) := L ∘L innerSL ℝ φ
+  have hder : HasPathwiseDerivative F
+      (fun i t ↦ WithLp.toLp 2 fun _ ↦ T (F.path i t)) ψ₀ := by
+    refine hasPathwiseDerivative_iff.mpr fun i ↦ ?_
+    have hs := hT i.val.1 i.val.2 i.property.1 i.property.2.1 i.property.2.2
+    have hin : ⟪φ, F.score i⟫_ℝ = ∫ x, φ x * i.val.1 x ∂P := by
+      rw [L2.inner_def]
+      refine integral_congr_ae ?_
+      filter_upwards [PathFamily.nonparametricTilts_score P i] with x hx
+      rw [hx, Real.inner_apply]
+    simp_rw [F, PathFamily.nonparametricTilts_path]
+    rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply, hin]
+    simpa only [Function.comp_def, hL] using L.hasFDerivAt.comp_hasDerivWithinAt 0 hs
+  have heff : efficientInfluence F ψ₀ = fun _ ↦ φ :=
+    (IsInfluenceFunction.eq_efficientInfluence (isInfluenceFunction_iff.mpr fun _ _ ↦ by
+      rw [ContinuousLinearMap.comp_apply, hL, innerSL_apply_apply, PiLp.toLp_apply])
+      fun _ ↦ hφmem).symm
+  refine ⟨F, PathFamily.nonparametricTilts_path P, ⟨ψ₀, hder⟩, fun ψ' hψ' ↦ ?_⟩
+  rw [hψ'.efficientInfluence_eq hder, heff]
+
 /-- **The canonical gradient of the mean** (van der Vaart, Example 25.24). For a probability
 measure `P` and `f ∈ L²(P)`, the bounded tilts `dP_t = (1 + t g) dP`, indexed by the bounded
 measurable directions `g` of mean zero together with a bound `C` of `|g|`, form a path family in
@@ -86,43 +138,20 @@ theorem efficientInfluence_integral_tiltPath (P : Measure X) [IsProbabilityMeasu
       ∀ ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ (Fin 1), HasPathwiseDerivative F
           (fun i t ↦ WithLp.toLp 2 fun _ ↦ ∫ x, f x ∂F.path i t) ψ' →
         (efficientInfluence F ψ' 0 : X → ℝ) =ᵐ[P] fun x ↦ f x - ∫ y, f y ∂P := by
-  let F := PathFamily.nonparametricTilts P
-  have hT : F.tangentSpace.toSubmodule = P.meanZeroL2 ℝ :=
-    PathFamily.toSubmodule_tangentSpace_nonparametricTilts P
-  -- the centred function `f - P f` in `L²₀(P)` and the functional `⟪f - P f, ·⟫`
+  -- the centred function `f - P f` in `L²₀(P)`
   set φ : Lp ℝ 2 P := hf.toLp f - Lp.const 2 P (∫ x, hf.toLp f x ∂P)
   have hφ : (φ : X → ℝ) =ᵐ[P] fun x ↦ f x - ∫ y, f y ∂P := by
     filter_upwards [Lp.coeFn_sub_const (hf.toLp f) (∫ x, hf.toLp f x ∂P), hf.coeFn_toLp]
       with x h₁ h₂
     rw [h₁, h₂, integral_congr_ae hf.coeFn_toLp]
-  have hφmem : φ ∈ F.tangentSpace := by
-    rw [← ClosedSubmodule.mem_toSubmodule_iff, hT]
-    exact sub_const_integral_mem_meanZeroL2 _
-  -- the embedding `r ↦ (r)` of `ℝ` into `ℝ¹`
-  let L : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1) :=
-    (PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin 1 ↦ ℝ).symm.toContinuousLinearMap ∘L
-      ContinuousLinearMap.pi fun _ ↦ ContinuousLinearMap.id ℝ ℝ
-  have hL r : L r = WithLp.toLp 2 fun _ ↦ r := by simp [L]
-  let ψ₀ : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ (Fin 1) := L ∘L innerSL ℝ φ
-  have hder : HasPathwiseDerivative F
-      (fun i t ↦ WithLp.toLp 2 fun _ ↦ ∫ x, f x ∂F.path i t) ψ₀ := by
-    refine hasPathwiseDerivative_iff.mpr fun i ↦ HasDerivAt.hasDerivWithinAt ?_
-    have hs := hasDerivAt_integral_tiltPath P f i.val.1 (hf.integrable one_le_two)
-      i.property.1.aestronglyMeasurable i.val.2 (ae_of_all _ i.property.2.1) i.property.2.2
-    have hin : ⟪φ, F.score i⟫_ℝ = ∫ x, (f x - ∫ y, f y ∂P) * i.val.1 x ∂P := by
-      rw [L2.inner_def]
-      refine integral_congr_ae ?_
-      filter_upwards [hφ, PathFamily.nonparametricTilts_score P i] with x h₁ h₂
-      rw [h₁, h₂, Real.inner_apply]
-    simp_rw [F, PathFamily.nonparametricTilts_path]
-    rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply, hin]
-    simpa only [Function.comp_def, hL] using L.hasFDerivAt.comp_hasDerivAt 0 hs
-  have heff : efficientInfluence F ψ₀ = fun _ ↦ φ :=
-    (IsInfluenceFunction.eq_efficientInfluence (isInfluenceFunction_iff.mpr fun _ _ ↦ by
-      rw [ContinuousLinearMap.comp_apply, hL, innerSL_apply_apply, PiLp.toLp_apply])
-      fun _ ↦ hφmem).symm
-  refine ⟨F, PathFamily.nonparametricTilts_path P, ⟨ψ₀, hder⟩, fun ψ' hψ' ↦ ?_⟩
-  rw [hψ'.efficientInfluence_eq hder, heff]
-  exact hφ
+  obtain ⟨F, hpath, hder, heff⟩ := efficientInfluence_eq_of_hasDerivWithinAt_tiltPath P
+    (fun Q ↦ ∫ x, f x ∂Q) (sub_const_integral_mem_meanZeroL2 (hf.toLp f))
+    fun g C hg hC hmean ↦ by
+      have hD : ∫ x, φ x * g x ∂P = ∫ x, (f x - ∫ y, f y ∂P) * g x ∂P :=
+        integral_congr_ae (hφ.mono fun x hx ↦ by simp only [hx])
+      rw [hD]
+      exact (hasDerivAt_integral_tiltPath P f g (hf.integrable one_le_two)
+        hg.aestronglyMeasurable C (ae_of_all _ hC) hmean).hasDerivWithinAt
+  exact ⟨F, hpath, hder, fun ψ' hψ' ↦ (heff ψ' hψ').symm ▸ hφ⟩
 
 end MeasureTheory.Measure
