@@ -92,6 +92,7 @@ theorem singularHomologyTensorRightIso_hom_app_naturality {M N : ModuleCat.{w} R
     simp only [← NatTrans.comp_app, ← Functor.map_comp, leftUnitor_naturality]
   rw [singularHomologyTensorRightIso_hom_app, singularHomologyTensorRightIso_hom_app,
     Category.assoc, ← h]
+  -- The tensoringRight component is _ ◁ φ and the tensor unit is ModuleCat.of R R by definition.
   exact NatTrans.app_comp_singularHomologyFunctorObjCompIso_hom_app_assoc
     ((tensoringRight (ModuleCat.{w} R)).map φ) (𝟙_ (ModuleCat.{w} R)) n X _
 

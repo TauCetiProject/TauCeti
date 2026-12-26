@@ -390,14 +390,10 @@ theorem isoConstantOfIsTrivial_hom_app (L : LocalCoefficientSystem.{u, v, w} R X
   have h : L.map q ≫ L.map (inv q) = 𝟙 _ := by
     rw [← L.map_comp, IsIso.hom_inv_id, L.map_id]
   refine Eq.trans ?_ h.symm
+  -- The constant fibre is definitionally the base fibre, so use congrArg across that equality.
   exact (congrArg (fun f ↦ f ≫ (isoConstantOfIsTrivial x L).hom.app y)
       (isoConstantOfIsTrivial_inv_app x L q).symm).trans
         ((isoConstantOfIsTrivial x L).app y).inv_hom_id
-
-/-- Every loop acts by the identity on the fibre of a constant local system. -/
-instance isTrivial_monodromyRepresentation_constantFunctor (M : ModuleCat.{w} R) :
-    (monodromyRepresentation ((constantFunctor X).obj M) x).IsTrivial where
-  out _ := rfl
 
 /-- Transport to the basepoint in a constant local system is the identity. -/
 theorem isoConstantOfIsTrivial_constantFunctor_hom (M : ModuleCat.{w} R) :

@@ -681,6 +681,12 @@ theorem constant_monodromyRepresentation (X : TopCat.{v}) (M : ModuleCat.{w} R) 
   ext g a
   rfl
 
+/-- Every loop acts by the identity on the fibre of a constant local system. -/
+instance isTrivial_monodromyRepresentation_constantFunctor {X : TopCat.{v}} (x : X)
+    (M : ModuleCat.{w} R) :
+    (monodromyRepresentation ((constantFunctor X).obj M) x).IsTrivial where
+  out _ := rfl
+
 /-- The monodromy representation of a pullback is the monodromy representation at the image
 point, restricted along the induced map of fundamental groups. -/
 @[simp]

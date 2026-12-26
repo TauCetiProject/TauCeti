@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.AlgebraicTopology.FundamentalGroupoid.Basic
 public import TauCeti.AlgebraicTopology.LocalCoefficient.Representation
 public import TauCeti.AlgebraicTopology.Singular.Fibration.SerreLocalSystem
 -- Lets instance search find the trivial-monodromy hypotheses below when `π₁(B, b)` is trivial.
@@ -85,11 +86,9 @@ theorem serreFiberLocalSystemIsoConstantOfIsTrivial_hom_app
       (serreFiberLocalSystemObjIso hp N q (FundamentalGroupoid.mk b')).hom ≫
         fiberHomologyTransport hp N q γ.symm := by
   rw [serreFiberLocalSystemIsoConstantOfIsTrivial, Iso.trans_hom, NatTrans.comp_app,
-    LocalCoefficientSystem.isoConstantOfIsTrivial_hom_app b _ (Path.Homotopic.Quotient.mk γ)]
-  rw [← Groupoid.inv_eq_inv]
-  change (serreFiberLocalSystem hp N q).map
-    (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk γ.symm)) ≫ _ = _
-  rw [serreFiberLocalSystem_map_mk]
+    LocalCoefficientSystem.isoConstantOfIsTrivial_hom_app b _
+      (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk γ)),
+    FundamentalGroupoid.inv_fromPath_mk, serreFiberLocalSystem_map_mk]
   simp
 
 /-- A map `f` over `B` between Serre fibrations with trivial monodromy in degree `q` corresponds,
