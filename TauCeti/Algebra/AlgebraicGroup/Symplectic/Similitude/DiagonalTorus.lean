@@ -260,16 +260,6 @@ private theorem pointsMulEquiv_diagonalTorusCoordinateMap :
   rw [← pointsMulEquiv_diagonalTorusPoints, ← mapPointsFunctor_diagonalTorusCoordinateMap_app,
     CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ofConv_toConv, AlgHom.id_comp]
 
-/-- The universal character of `X_g` with values in `R[X_g]` sends `w` to the monomial at `w`. -/
-private theorem coe_pointsMulEquiv_id (w : Multiplicative (Weight g)) :
-    ((DiagonalizableGroup.pointsMulEquiv
-        (toConv (AlgHom.id R (MonoidAlgebra R (Multiplicative (Weight g))))) w :
-          (MonoidAlgebra R (Multiplicative (Weight g)))ˣ) :
-        MonoidAlgebra R (Multiplicative (Weight g))) =
-      MonoidAlgebra.single w 1 := by
-  rw [DiagonalizableGroup.pointsMulEquiv_apply, DiagonalizableGroup.charOfPoint_apply_coe,
-    ofConv_toConv, AlgHom.id_apply]
-
 /-- **The diagonal torus on the generic matrix**: the coordinate morphism sends the generic
 matrix of `GSp₂g` to `diag(z₁, …, z_g, t/z₁, …, t/z_g)`, the diagonal matrix of the monomials at
 the letters `eᵢ` and `e_t - eᵢ`. -/
@@ -288,7 +278,7 @@ theorem diagonalTorusCoordinateMap_matrixCoord :
   rw [pointsMulEquiv_diagonalTorusCoordinateMap, coe_diagonalSimilitude,
     GeneralLinearGroup.coe_diagonal_apply] at h
   refine h.symm.trans (congrArg diagonal (funext fun k ↦ ?_))
-  rw [diagonalTorusEntries_apply, coe_pointsMulEquiv_id]
+  rw [diagonalTorusEntries_apply, DiagonalizableGroup.pointsMulEquiv_toConv_id_apply_coe]
 
 /-- The `i`-th diagonal entry of the generic matrix restricts to the monomial `zᵢ`. -/
 @[simp]
@@ -334,7 +324,7 @@ theorem diagonalTorusCoordinateMap_multiplier :
   -- `SymplecticSimilitude.pointsMulEquiv` abbreviates the constant-form points equivalence.
   change (((pointsMulEquiv R g K _ : GL (Fin (g + g)) K × Kˣ).2 : Kˣ) : K) = _ at h
   rw [pointsMulEquiv_diagonalTorusCoordinateMap, coe_diagonalSimilitude,
-    coe_pointsMulEquiv_id] at h
+    DiagonalizableGroup.pointsMulEquiv_toConv_id_apply_coe] at h
   exact h.symm
 
 /-- **The inverse multiplier coordinate restricts to the monomial `t⁻¹`** on the diagonal
