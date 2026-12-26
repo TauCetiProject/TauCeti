@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Independence.Centered
 import TauCeti.Analysis.Normed.Operator.RangeClosure.Synthesis
-import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.Probability.RandomSums.Coordinates
 
 /-!
 # Existence of independent coefficient expansions
@@ -23,8 +23,8 @@ Finite-subsum contraction bounds the finite truncations, and each nonzero coordi
 `x ↦ a i ⊗ x` is bounded below, hence has complete range. The general bounded-synthesis
 principle extends coordinate synthesis continuously and then passes convergence
 of finite truncations from the dense finite sums to their closure. The result uses
-Mathlib's elementary tensors and `HasSum`, without choosing representatives of an
-uncountable family on one common conull set.
+`MeasureTheory.Lp.elementaryTensor` and Mathlib's `HasSum`, without choosing representatives
+of an uncountable family on one common conull set.
 
 ## References
 
@@ -57,44 +57,35 @@ theorem mem_closure_range_compLp_toSpanSingleton_iff
         HasSum (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)) F := by
   classical
   refine ⟨fun hF ↦ ?_, fun ⟨x, hx⟩ ↦ Lp.mem_closure_range_compLp_toSpanSingleton_of_hasSum hx⟩
-  let T (i : ι) : E →L[𝕜] Lp E p μ :=
-    ((ContinuousLinearMap.lsmul 𝕜 𝕜).flip.compLpL₂ p μ).flip (a i)
-  have hT (i : ι) (x : E) :
-      T i x = (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp (a i) := by
-    dsimp only [T]
-    rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.compLpL₂_apply_apply,
-      ContinuousLinearMap.lsmul_flip_apply]
-  let R := Finsupp.lsum 𝕜 (fun i ↦ (T i).toLinearMap)
+  let R := Finsupp.lsum 𝕜 fun i ↦ (Lp.elementaryTensor (E := E) (a i)).toLinearMap
   have hR : (fun b : ι →₀ E ↦
       b.sum fun i x ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp (a i)) = R := by
     funext b
-    simp only [R, Finsupp.lsum_apply, ContinuousLinearMap.coe_coe, Finsupp.sum, hT]
+    simp only [R, Finsupp.lsum_apply, ContinuousLinearMap.coe_coe, Finsupp.sum,
+      Lp.elementaryTensor_apply]
   rw [hR] at hF
-  have := hi.isProbabilityMeasure
-  have htrunc (s : Finset ι) (b : ι →₀ E) : ‖∑ i ∈ s, T i (b i)‖ ≤ ‖R b‖ := by
-    have hRb : R b = ∑ i ∈ s ∪ b.support, T i (b i) := by
+  have htrunc (s : Finset ι) (b : ι →₀ E) :
+      ‖∑ i ∈ s, Lp.elementaryTensor (a i) (b i)‖ ≤ ‖R b‖ := by
+    have hRb : R b = ∑ i ∈ s ∪ b.support, Lp.elementaryTensor (a i) (b i) := by
       simp only [R, Finsupp.lsum_apply, ContinuousLinearMap.coe_coe]
-      exact b.sum_of_support_subset Finset.subset_union_right _ fun i _ ↦ map_zero (T i)
-    rw [hRb, ← eNorm_le_iff_norm_le]
-    simp only [hT, Lp.eNorm_def,
-      eLpNorm_congr_ae (Lp.coeFn_sum_toSpanSingleton_compLp s a b),
-      eLpNorm_congr_ae (Lp.coeFn_sum_toSpanSingleton_compLp (s ∪ b.support) a b)]
-    exact eLpNorm_finsetSum_smul_le_eLpNorm_finsetSum_smul_of_integral_eq_zero
-      (hi.restrict (s ∪ b.support)) (fun i _ ↦ (Lp.memLp (a i)).integrable Fact.out)
-      b (fun i _ _ ↦ hmean i)
-      Finset.subset_union_left Fact.out
-  have hcoord (i : ι) : IsComplete (Set.range (T i)) := by
+      exact b.sum_of_support_subset Finset.subset_union_right _ fun i _ ↦
+        map_zero (Lp.elementaryTensor (a i))
+    rw [hRb]
+    simp only [Lp.elementaryTensor_apply]
+    exact hi.monotone_norm_sum_compLp_toSpanSingleton hmean b Finset.subset_union_left
+  have hcoord (i : ι) : IsComplete (Set.range (Lp.elementaryTensor (E := E) (a i))) := by
     by_cases hai : a i = 0
-    · have hTi : T i = 0 := by
+    · have hTi : Lp.elementaryTensor (E := E) (a i) = 0 := by
         ext x
-        simp [hT, hai]
+        simp [Lp.elementaryTensor_apply, hai]
       simpa [hTi] using (isCompact_singleton (x := (0 : Lp E p μ))).isComplete
-    refine ((T i).antilipschitz_of_bound (K := ‖a i‖₊⁻¹) fun x ↦ ?_).isComplete_range
-      (T i).uniformContinuous
-    rw [hT, Lp.norm_toSpanSingleton_compLp, NNReal.coe_inv, coe_nnNorm,
+    refine ((Lp.elementaryTensor (a i)).antilipschitz_of_bound
+      (K := ‖a i‖₊⁻¹) fun x ↦ ?_).isComplete_range (Lp.elementaryTensor (a i)).uniformContinuous
+    rw [Lp.norm_elementaryTensor, NNReal.coe_inv, coe_nnNorm,
       inv_mul_cancel_left₀ (norm_ne_zero_iff.2 hai)]
-  simpa only [ContinuousLinearMap.coe_coe, hT] using
-    (LinearMap.mem_closure_range_lsum_iff (fun i ↦ (T i).toLinearMap) hcoord (K := 1)
+  simpa only [ContinuousLinearMap.coe_coe, Lp.elementaryTensor_apply] using
+    (LinearMap.mem_closure_range_lsum_iff
+      (fun i ↦ (Lp.elementaryTensor (E := E) (a i)).toLinearMap) hcoord (K := 1)
       (by simpa only [one_mul, ContinuousLinearMap.coe_coe] using htrunc) (y := F)).1 hF
 
 end ProbabilityTheory.iIndepFun

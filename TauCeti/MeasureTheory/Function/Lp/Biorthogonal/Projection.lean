@@ -24,7 +24,7 @@ and `(∞, 1)` are included. No representation theorem for the dual of the Banac
 needed: scalar biorthogonality suffices.
 
 The construction uses Mathlib's `ContinuousLinearMap.lpPairing` for the vector moments
-and `ContinuousLinearMap.compLpL₂` for multiplication of a scalar coordinate by a vector.
+and `MeasureTheory.Lp.elementaryTensor` for multiplication of a scalar coordinate by a vector.
 
 ## References
 
@@ -51,9 +51,8 @@ tests. It is a projection when `∫ aᵢ conj(bⱼ) = δᵢⱼ`. -/
 def finiteBiorthogonalProjection (a : ι → Lp 𝕜 p μ) (b : ι → Lp 𝕜 q μ) :
     Lp E p μ →L[𝕜] Lp E p μ := by
   have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
-  exact ∑ i, (((ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] E →L[𝕜] E).flip.compLpL₂ p μ).flip
-    (a i)).comp ((ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] E →L[𝕜] E).lpPairing μ q p
-      (star (b i)))
+  exact ∑ i, (Lp.elementaryTensor (a i)).comp
+    ((ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] E →L[𝕜] E).lpPairing μ q p (star (b i)))
 
 variable (a : ι → Lp 𝕜 p μ) (b : ι → Lp 𝕜 q μ)
 
@@ -64,8 +63,7 @@ theorem finiteBiorthogonalProjection_apply (F : Lp E p μ) :
         (∫ ω, conj (b i ω) • F ω ∂μ)).compLp (a i) := by
   have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
   simp only [finiteBiorthogonalProjection, sum_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply,
-    ContinuousLinearMap.compLpL₂_apply_apply, ContinuousLinearMap.lsmul_flip_apply,
+    ContinuousLinearMap.comp_apply, Lp.elementaryTensor_apply,
     ContinuousLinearMap.lpPairing_eq_integral, ContinuousLinearMap.lsmul_apply]
   apply Finset.sum_congr rfl
   intro i _
@@ -89,13 +87,8 @@ theorem norm_finiteBiorthogonalProjection_le :
   intro i _
   refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
   gcongr
-  · have h : ‖((ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] E →L[𝕜] E).flip.compLpL₂
-        p μ).flip‖ ≤ 1 := by
-      rw [ContinuousLinearMap.opNorm_flip]
-      exact (ContinuousLinearMap.norm_compLpL₂_le _).trans (by
-        rw [ContinuousLinearMap.opNorm_flip]
-        exact ContinuousLinearMap.opNorm_lsmul_le)
-    simpa only [one_mul] using ContinuousLinearMap.le_of_opNorm_le _ h (a i)
+  · exact (Lp.elementaryTensor (E := E) (a i)).opNorm_le_bound (norm_nonneg (a i)) fun x ↦
+      (Lp.norm_elementaryTensor (a i) x).le
   · simpa only [one_mul, norm_star] using
       ((ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] E →L[𝕜] E).lpPairing μ q p).le_of_opNorm_le
         ((ContinuousLinearMap.norm_lpPairing_le _).trans ContinuousLinearMap.opNorm_lsmul_le)

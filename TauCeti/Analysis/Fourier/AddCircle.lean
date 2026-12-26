@@ -1015,25 +1015,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 /-- The `n`-th vector-valued Fourier mode, as a bounded map from the fibre to `Lᵖ`. -/
 def fourierModeLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (n : ℤ) :
     E →L[ℂ] Lp E p (haarAddCircle (T := T)) :=
-  ((ContinuousLinearMap.lsmul ℂ ℂ : ℂ →L[ℂ] E →L[ℂ] E).flip.compLpL₂
-    p haarAddCircle).flip (AddCircle.fourierLp p n)
+  Lp.elementaryTensor (AddCircle.fourierLp p n)
 
 /-- A vector-valued Fourier mode is the scalar mode tensored with its amplitude. -/
 theorem fourierModeLp_apply (n : ℤ) (x : E) :
     fourierModeLp (T := T) p n x =
       (ContinuousLinearMap.toSpanSingleton ℂ x).compLp (AddCircle.fourierLp p n) := by
-  rw [fourierModeLp, ContinuousLinearMap.flip_apply,
-    ContinuousLinearMap.compLpL₂_apply_apply, ContinuousLinearMap.lsmul_flip_apply]
+  rw [fourierModeLp, Lp.elementaryTensor_apply]
 
 /-- The representative of a vector-valued Fourier mode. -/
 theorem coeFn_fourierModeLp (n : ℤ) (x : E) :
     (fourierModeLp p n x : AddCircle T → E) =ᵐ[haarAddCircle]
       fun t ↦ AddCircle.fourier n t • x := by
-  rw [fourierModeLp_apply]
-  filter_upwards [(ContinuousLinearMap.toSpanSingleton ℂ x).coeFn_compLp
-    (AddCircle.fourierLp (T := T) p n), AddCircle.coeFn_fourierLp (T := T) p n]
-    with t ht hn
-  simpa only [ContinuousLinearMap.toSpanSingleton_apply, hn] using ht
+  rw [fourierModeLp]
+  exact (Lp.coeFn_elementaryTensor _ x).trans
+    ((AddCircle.coeFn_fourierLp (T := T) p n).fun_comp (· • x))
 
 /-- The scalar Fourier mode of amplitude `c` is the multiple `c • e_n` of the `Lᵖ` monomial. -/
 theorem fourierModeLp_eq_smul_fourierLp (n : ℤ) (c : ℂ) :
@@ -1057,7 +1053,7 @@ theorem coeFn_sum_fourierModeLp {ι : Type*} (s : Finset ι) (n : ι → ℤ) (c
 @[simp]
 theorem norm_fourierModeLp (n : ℤ) (x : E) :
     ‖fourierModeLp (T := T) p n x‖ = ‖x‖ := by
-  rw [fourierModeLp_apply, Lp.norm_toSpanSingleton_compLp, norm_fourierLp, one_mul]
+  rw [fourierModeLp, Lp.norm_elementaryTensor, norm_fourierLp, one_mul]
 
 /-- Vector-valued Fourier modes span a dense subspace of Bochner `Lᵖ` for finite `p`. -/
 theorem dense_span_fourierModeLp (hp : p ≠ ∞) :
