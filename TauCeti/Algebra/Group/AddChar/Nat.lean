@@ -22,7 +22,10 @@ bicharacter `AddChar.finsuppBichar χ`. Two bicharacters whose values on simple 
 mutually inverse after transposition are mutually inverse after transposition on all
 multidegrees (`AddChar.apply_swap_mul_apply_eq_one_of_single`); in particular this holds for
 bicharacters with values a symmetric matrix and its pointwise inverse
-(`AddChar.apply_swap_mul_apply_eq_one_of_mul_eq_one`).
+(`AddChar.apply_swap_mul_apply_eq_one_of_mul_eq_one`). In the same way, two bicharacters whose
+values on simple degrees are transposes of each other are transposes of each other
+(`AddChar.apply_swap_of_single`); in particular a bicharacter with symmetric values on simple
+degrees is symmetric.
 -/
 
 public section
@@ -62,6 +65,20 @@ theorem finsuppBichar_single_single {I : Type*} (χ : I → I → M) (i j : I) :
     finsuppBichar χ (Finsupp.single i 1) (Finsupp.single j 1) = χ i j := by
   simp only [finsuppBichar, toMonoidHomEquiv_symm_apply,
     ← TauCeti.freeCommMonoidCharEquiv_apply, MulEquiv.apply_symm_apply]
+
+/-- Two bicharacters on multidegrees whose values on simple degrees are transposes of each other are
+transposes of each other on all multidegrees: `ψ' n m = ψ m n`. For `ψ' = ψ` this says that a
+bicharacter that is symmetric on simple degrees is symmetric. -/
+theorem apply_swap_of_single {I : Type*} {ψ ψ' : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) M)}
+    (h : ∀ i j, ψ' (Finsupp.single j 1) (Finsupp.single i 1) =
+      ψ (Finsupp.single i 1) (Finsupp.single j 1)) (m n : I →₀ ℕ) : ψ' n m = ψ m n := by
+  have hs (i : I) (n : I →₀ ℕ) : ψ' n (Finsupp.single i 1) = ψ (Finsupp.single i 1) n := by
+    induction n using Finsupp.induction_add_single_one with
+    | zero => simp [map_zero_eq_one]
+    | add_single_one j n hn => simp only [map_add_eq_mul, _root_.mul_apply, hn, h i j]
+  induction m using Finsupp.induction_add_single_one with
+  | zero => simp [map_zero_eq_one]
+  | add_single_one i m hm => simp only [map_add_eq_mul, _root_.mul_apply, hm, hs]
 
 /-- Two bicharacters on multidegrees whose values on simple degrees are mutually inverse, after
 transposition, are mutually inverse on all multidegrees: `ψ' n m * ψ m n = 1`. -/
