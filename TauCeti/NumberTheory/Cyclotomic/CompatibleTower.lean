@@ -90,7 +90,8 @@ fields commute with the norms between levels.
   Along the algebra `TauCeti.CompatibleCyclotomicTower.realFieldAlgebra` the real fields form scalar
   towers over `K` (`TauCeti.CompatibleCyclotomicTower.isScalarTower_realFieldAlgebra`) and along
   divisibility chains
-  (`TauCeti.CompatibleCyclotomicTower.isScalarTower_realFieldAlgebra_realFieldAlgebra`). With
+  (`TauCeti.CompatibleCyclotomicTower.isScalarTower_realFieldAlgebra_realFieldAlgebra`), and are
+  finite over each other (`TauCeti.CompatibleCyclotomicTower.finite_realFieldAlgebra`). With
   `K(ζ_n)` an algebra over `K(ζ_m + ζ_m⁻¹)` by
   `TauCeti.CompatibleCyclotomicTower.realFieldFieldAlgebra`, the square of real and full fields at
   levels `m ∣ n` consists of scalar towers
@@ -545,6 +546,15 @@ theorem isScalarTower_realFieldAlgebra {n : ℕ} [NeZero n] (h : m ∣ n) :
     IsScalarTower K (T.realField K m) (T.realField K n) :=
   letI := T.realFieldAlgebra K h
   IsScalarTower.of_algebraMap_eq' rfl
+
+variable (T K) in
+/-- For `m ∣ n`, `K(ζ_n + ζ_n⁻¹)` is finite over `K(ζ_m + ζ_m⁻¹)`. -/
+theorem finite_realFieldAlgebra {n : ℕ} [NeZero n] (h : m ∣ n) :
+    letI := T.realFieldAlgebra K h
+    Module.Finite (T.realField K m) (T.realField K n) :=
+  letI := T.realFieldAlgebra K h
+  haveI := T.isScalarTower_realFieldAlgebra K h
+  Module.Finite.of_restrictScalars_finite K _ _
 
 variable (T K) in
 /-- For `l ∣ m ∣ n`, the inclusions of real fields
