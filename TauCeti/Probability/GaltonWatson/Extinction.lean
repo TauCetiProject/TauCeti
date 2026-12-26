@@ -44,6 +44,8 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
   `extinctionProb_le_one`, `pgf_extinctionProb`).
 * `MeasureTheory.Measure.eq_extinctionProb_of_pgf_eq_self`: unless `ν {1} = 1`, any fixed point
   of `f` in `[0, 1)` equals `q`; in particular there is none when `q = 1`.
+* `MeasureTheory.Measure.eq_extinctionProb_or_eq_one_of_le_pgf`: unless `ν {1} = 1`, the only
+  points `s` of `[q, 1]` with `s ≤ f s` are `q` and `1`.
 * `MeasureTheory.Measure.deriv_pgf_extinctionProb_lt_one`: unless `ν {1} = 1`, if `q < 1` then
   `f' q < 1`.
 * `MeasureTheory.Measure.extinctionProb_eq_one_iff`: `q = 1` if and only if `m ≤ 1` and
@@ -169,6 +171,20 @@ theorem eq_extinctionProb_of_pgf_eq_self (h1 : ν {1} ≠ 1) {s : ℝ} (hs0 : 0 
   have hmem : s ∈ {s : ℝ | 0 ≤ s ∧ s ≤ 1 ∧ pgf id ν s = s} := ⟨hs0, hs1.le, hfs⟩
   rw [setOf_pgf_eq_self_eq_pair ν h1 isLeast_extinctionProb] at hmem
   exact hmem.resolve_right hs1.ne
+
+/-- Unless `ν` is the point mass at `1`, the only points `s` of `[q, 1]` with `s ≤ f s`, where `q`
+is the extinction probability and `f` the offspring generating function, are `q` and `1`. -/
+theorem eq_extinctionProb_or_eq_one_of_le_pgf (h1 : ν {1} ≠ 1) {s : ℝ}
+    (hqs : ν.extinctionProb ≤ s) (hs1 : s ≤ 1) (hfs : s ≤ pgf id ν s) :
+    s = ν.extinctionProb ∨ s = 1 := by
+  rcases (ν.measure_singleton_add_measure_singleton_le zero_ne_one).lt_or_eq with h | h
+  · -- strictly between the fixed points `q` and `1`, the graph of `f` lies below the diagonal
+    by_contra! hs
+    exact (pgf_lt_self_of_add_lt_one ν h extinctionProb_nonneg le_rfl pgf_extinctionProb
+      (by simp) (hqs.lt_of_ne' hs.1) (hs1.lt_of_ne hs.2)).not_ge hfs
+  · -- here `q = 1`
+    have hq := eq_one_of_pgf_eq_self_of_add_eq_one ν h h1 pgf_extinctionProb
+    exact .inr (le_antisymm hs1 (hq ▸ hqs))
 
 /-- **The dual mean is subcritical.** Unless `ν` is the point mass at `1`, if the process survives
 with positive probability, then the offspring generating function `f` has slope `f' q < 1` at the
