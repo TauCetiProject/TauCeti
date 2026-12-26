@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
@@ -37,6 +38,8 @@ Euclidean norm `(n + 1) / 2`.
 * `TauCeti.tridiagonalToeplitz_mulVec_of_zero_boundary`: the matrix acts on the interior values
   of a sequence with zero boundary values by the three-point stencil
   `a w_i + b w_{i-1} + b w_{i+1}`.
+* `TauCeti.norm_sq_tridiagonalToeplitz_neg_two_one_le`: `‖T x‖² ≤ -4 ⟪T x, x⟫` for
+  `T = tridiag(1, -2, 1)`.
 * `TauCeti.sum_tridiagonalToeplitz_apply`: the row sums.
 * `TauCeti.tridiagonalToeplitz_mulVec_sineVector`: the sine vectors are nonzero eigenvectors of
   every `tridiagonalToeplitz n a b`, with eigenvalue `a + 2 b cos (π (j + 1) / (n + 1))`; for the
@@ -188,6 +191,28 @@ theorem sum_tridiagonalToeplitz_apply (n : ℕ) (a b : R) (i : Fin n) :
   simpa [mulVec, dotProduct, Nat.succ_le_iff, i.isLt.le] using h
 
 end Ring
+
+open scoped InnerProductSpace Matrix.Norms.L2Operator in
+/-- The second-difference matrix `T = tridiag(1, -2, 1)` satisfies `‖T x‖² ≤ -4 ⟪T x, x⟫`. Since
+`T` is symmetric, this says that its eigenvalues lie in `[-4, 0]`. -/
+theorem norm_sq_tridiagonalToeplitz_neg_two_one_le (m : ℕ) (x : EuclideanSpace ℝ (Fin m)) :
+    ‖toEuclideanCLM (𝕜 := ℝ) (tridiagonalToeplitz m (-2) 1) x‖ ^ 2 ≤
+      -4 * ⟪toEuclideanCLM (𝕜 := ℝ) (tridiagonalToeplitz m (-2) 1) x, x⟫_ℝ := by
+  set J : Matrix (Fin m) (Fin m) ℝ := (SimpleGraph.pathGraph m).adjMatrix ℝ with hJ
+  have hJx : ‖toEuclideanCLM (𝕜 := ℝ) J x‖ ≤ 2 * ‖x‖ := by
+    refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
+    rw [l2_opNorm_toEuclideanCLM]
+    gcongr
+    exact SimpleGraph.l2_opNorm_adjMatrix_pathGraph_le_two ℝ m
+  have hT : toEuclideanCLM (𝕜 := ℝ) (tridiagonalToeplitz m (-2) 1) x =
+      toEuclideanCLM (𝕜 := ℝ) J x - (2 : ℝ) • x := by
+    rw [tridiagonalToeplitz_eq_smul_one_add_smul_adjMatrix, ← hJ]
+    simp only [map_add, map_smul, map_one, one_smul, _root_.add_apply, _root_.smul_apply,
+      one_apply_eq_self]
+    module
+  simp only [hT, norm_sub_sq_real, inner_sub_left, real_inner_smul_left, real_inner_smul_right,
+    real_inner_self_eq_norm_sq, norm_smul, Real.norm_two]
+  nlinarith [pow_le_pow_left₀ (norm_nonneg _) hJx 2]
 
 /-- The discrete sine vector of frequency `j + 1` on `n` interior points:
 `ℓ ↦ sin (π (j + 1) (ℓ + 1) / (n + 1))`. -/

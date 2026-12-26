@@ -5,10 +5,12 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import Mathlib.NumberTheory.Real.GoldenRatio
+import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.NumberTheory.Real.GoldenRatio
@@ -36,6 +38,8 @@ exhaust the spectrum.
 - `SimpleGraph.adjMatrix_pathGraph_mulVec_pathSinVec` : the sine vectors are eigenvectors.
 - `SimpleGraph.adjSpectrum_pathGraph` :
   `A(Pₙ)` has spectrum `{2 cos (π (j + 1) / (n + 1)) | j < n}`.
+- `SimpleGraph.l2_opNorm_adjMatrix_pathGraph_le_two` : the adjacency matrix has spectral norm
+  at most `2`.
 - `SimpleGraph.largestEigenvalue_pathGraph` : the largest eigenvalue of `Pₙ` is
   `2 cos (π / (n + 1))`.
 - `SimpleGraph.largestEigenvalue_pathGraph_four` : the largest eigenvalue of `P₄` is the golden
@@ -224,5 +228,19 @@ theorem two_mul_cos_two_pi_div_mem_adjSpectrum_pathGraph {N : ℕ} (hN : 2 ≤ N
     push_cast
     ring
   rw [e]
+
+open scoped Matrix.Norms.L2Operator in
+/-- The adjacency matrix of a path has spectral norm at most `2`, a bound for the degrees. -/
+theorem l2_opNorm_adjMatrix_pathGraph_le_two (𝕜 : Type*) [RCLike 𝕜] (m : ℕ) :
+    ‖(pathGraph m).adjMatrix 𝕜‖ ≤ 2 := by
+  classical
+  refine mod_cast IsHermitian.l2_opNorm_le_of_card_row_support_le (N := 2)
+    (isHermitian_adjMatrix _ _) (fun i j ↦ ?_) fun i ↦ ?_
+  · rw [adjMatrix_apply]
+    split_ifs <;> simp
+  · simp only [adjMatrix_apply, ne_eq, ite_eq_right_iff, one_ne_zero, imp_false,
+      not_not, ← neighborFinset_eq_filter, card_neighborFinset_eq_degree]
+    rw [degree_pathGraph]
+    split_ifs <;> norm_num
 
 end SimpleGraph
