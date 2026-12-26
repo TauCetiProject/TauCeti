@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.QuadraticTwoForm
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Circle
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Contraction.Volume
-public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Energy.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Curvature.Determinant
@@ -32,7 +31,8 @@ satisfies
 
 (`TauCeti.SpinCStructure.two_mul_integral_norm_covariantDerivative_sq_add_eq_zero`). So if
 `∫_X F ∧ F ≥ 0`, then `ι_T F = 0` and `∫_X F ∧ F = 0`
-(`TauCeti.SpinCStructure.interior_circleCurvature_eq_zero_of_halfSpinorDiracOperator_eq_zero`).
+(`TauCeti.SpinCStructure.`
+`interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_halfSpinorDiracOperator_eq_zero`).
 
 **The proof.** On the spinor bundle of a `Spinᶜ` structure a parallel field has
 `R(T, v) ψ = (F(T, v) / 2) i ψ`, since the Riemannian part of the curvature vanishes along `T`
@@ -44,15 +44,20 @@ One integration by parts for the chiral Dirac operators turns `D_A⁺ ψ = 0` in
 and the curvature equation turns the right side into `-2 ∫ ∑ᵢ F(T, eᵢ) ⟨T♭ ∧ eᵢ♭, F⁺⟩ dV`, which is
 `-∫ |ι_T F|² dV - (1 / 2) ∫_X F ∧ F`.
 
-The self-dual part `F⁺` is taken for any orientation `oX` of `X`. The Seiberg–Witten equations of
-`s` are the case in which `oX` is the orientation of `X` induced by `s`
-(`TauCeti.SpinCStructure.selfDualPart_eq_alternatingFormEquiv_iff`).
+The self-dual part `F⁺` is taken for any orientation `oX` of `X`. The bundle `W⁺` and the quadratic
+form `q` depend on an orientation `o` of the four-dimensional model space `V` of the Clifford
+module, which is read on `ℝ⁴` through the orthonormal basis `b` of `V`. The equations above are the
+Seiberg–Witten equations of `s` when `oX` is the orientation which `s` induces on `X` from this
+orientation of `ℝ⁴` (`TauCeti.SpinCStructure.selfDualPart_eq_alternatingFormEquiv_iff`). For the
+opposite orientation `F⁺` is the anti-self-dual part for `s`. The results do not need the two
+orientations to agree.
 
 ## Main results
 
 * `TauCeti.SpinCStructure.two_mul_integral_norm_covariantDerivative_sq_add_eq_zero`: the integral
   identity of a solution.
-* `TauCeti.SpinCStructure.interior_circleCurvature_eq_zero_of_halfSpinorDiracOperator_eq_zero`: if
+* `TauCeti.SpinCStructure.`
+  `interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_halfSpinorDiracOperator_eq_zero`: if
   `∫_X F ∧ F ≥ 0`, the curvature of a solution has no component along `T`, and `∫_X F ∧ F = 0`.
 
 ## References
@@ -219,7 +224,7 @@ field.** Let `(A', ψ)` be a solution as in
 `TauCeti.SpinCStructure.two_mul_integral_norm_covariantDerivative_sq_add_eq_zero`, with
 `F_{A'} = i F`. If `∫_X F ∧ F ≥ 0`, then `ι_T F = 0` and `∫_X F ∧ F = 0`. Reducible solutions, with
 `ψ = 0`, are included. -/
-theorem interior_circleCurvature_eq_zero_of_halfSpinorDiracOperator_eq_zero
+theorem interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_halfSpinorDiracOperator_eq_zero
     (hA' : IsConnectionForm A')
     {T : Π x : B, TangentSpace IB x} (hT : CMDiff ∞ (T% T))
     (hTpar : ∀ x, leviCivitaConnection IB B T x = 0) (hT1 : ∀ x, ‖T x‖ = 1)
@@ -244,27 +249,5 @@ theorem interior_circleCurvature_eq_zero_of_halfSpinorDiracOperator_eq_zero
   have hn : 0 ≤ ∫ x, ‖(∇⁺) ψ x (T x)‖ ^ 2 ∂riemannianVolume IB B :=
     integral_nonneg fun _ ↦ sq_nonneg _
   linarith
-
-omit [IB.Boundaryless] [T2Space B] [SigmaCompactSpace B] [MeasurableSpace B] [BorelSpace B]
-  [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
-  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)]
-  [ContMDiffFiberBundle ∞ SpinC s.P IB IC] in
-/-- **The curvature equation for the orientation of a `Spinᶜ` structure.** Let `oX` be the
-orientation of `X` which `s` induces at `x` from an orientation `o'` of the model `ℝ⁴`. For a
-two-form `η` and a two-vector `α` at `x`, the equation `η⁺ = α` for the self-dual part of `oX` is
-the equation `(η♯ + ⋆η♯) / 2 = α` for the Hodge star of the orientation induced by `s`. With
-`α = q(ψ)` this is the Seiberg–Witten curvature equation of `s`. -/
-theorem selfDualPart_eq_alternatingFormEquiv_iff (oX : Manifold.Orientation IB B (Fin (2 + 2)))
-    {x : B} [Fact (finrank ℝ (TangentSpace IB x) = 4)]
-    {o' : Orientation ℝ (EuclideanSpace ℝ (Fin 4)) (Fin 4)}
-    (ho : oX.orientationAt x = s.fiberOrientation o' x)
-    (η : SmoothForm IB B ℝ 2) (α : ⋀[ℝ]^2 (TangentSpace IB x)) :
-    (SmoothForm.selfDualPart oX η).val x = alternatingFormEquiv (TangentSpace IB x) 2 α ↔
-      (2 : ℝ)⁻¹ • ((alternatingFormEquiv (TangentSpace IB x) 2).symm (η.val x) +
-        (s.fiberOrientation o' x).hodgeStar
-          (Eq.symm (Fact.out : finrank ℝ (TangentSpace IB x) = 4) :
-            2 + 2 = finrank ℝ (TangentSpace IB x))
-          ((alternatingFormEquiv (TangentSpace IB x) 2).symm (η.val x))) = α := by
-  rw [← LinearEquiv.symm_apply_eq, SmoothForm.alternatingFormEquiv_symm_selfDualPart, ho]
 
 end TauCeti.SpinCStructure

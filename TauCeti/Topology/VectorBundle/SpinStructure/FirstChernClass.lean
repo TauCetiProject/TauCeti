@@ -10,6 +10,7 @@ public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 public import TauCeti.Topology.VectorBundle.SpinStructure.IsoClass
 public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
 import TauCeti.Topology.VectorBundle.Associated.Equiv
+import TauCeti.Topology.VectorBundle.Associated.EulerClass
 import TauCeti.Topology.VectorBundle.Associated.Pullback
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
 

@@ -79,8 +79,7 @@ theorem uliftIntegralCohomologyEquiv_characterFirstChernClass_mem_range_snd_of_i
     (𝓘(ℝ).prod I) := contMDiffVectorBundle IG
   have := contMDiffCovariantDerivative_covariantDerivative (F := CharacterLine χ) hA ⊤
   -- Multiplication by `i` on `P ×_χ ℂ` is induced by multiplication by `i` on the model `ℂ`.
-  have hJ₀ (g : G) (w : CharacterLine χ) : ContinuousLinearMap.lsmul ℝ ℂ Complex.I (g • w) =
-      g • ContinuousLinearMap.lsmul ℝ ℂ Complex.I w := (smul_comm g Complex.I w).symm
+  have hJ₀ := lsmul_apply_smul (G := G) (F₁ := CharacterLine χ) ℝ Complex.I
   have hsq (a : CharacterLine χ) : ContinuousLinearMap.lsmul ℝ ℂ Complex.I
       (ContinuousLinearMap.lsmul ℝ ℂ Complex.I a) = -a := by simp [smul_smul]
   have hL := isHermitianLine_covariantDerivative hJ₀ (CharacterLine.finrank_real_eq_two χ)
@@ -95,8 +94,6 @@ theorem uliftIntegralCohomologyEquiv_characterFirstChernClass_mem_range_snd_of_i
       hL _ (fun x ↦ ?_) (hf ▸ hι)
   obtain ⟨b, hb, hb'⟩ := exists_orthonormalBasis_orientation_eq_complex_characterLine (P := P)
     (χ := χ) (by rw [CharacterLine.finrank_eq_one]) x
-  refine ⟨b, hb, ?_⟩
-  obtain ⟨q, v, hv⟩ := exists_mk (b 0)
-  rw [hb', ← hv, continuousLinearMap_mk, ContinuousLinearMap.lsmul_apply, mk_smul_scalar]
+  exact ⟨b, hb, by rw [hb', continuousLinearMap_lsmul]⟩
 
 end TauCeti.AssociatedBundle

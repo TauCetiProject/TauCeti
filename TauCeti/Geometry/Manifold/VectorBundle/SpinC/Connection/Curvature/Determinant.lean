@@ -107,23 +107,16 @@ theorem curvatureTensor_determinantLine_eq_circleCurvature_smul (hA : IsConnecti
         (s.connectionForm hs A A')).curvatureTensor x a b l =
       ((hA'.circleCurvature.val x ![a, b] : ℂ) * Complex.I) • l := by
   have hβ := GroupLieAlgebra.bracketCLM_apply IC(n) (spinCGroup (realCliffordForm n 0) hQ)
-  have hJ₀ (g : spinCGroup (realCliffordForm n 0) hQ) (w : DeterminantModel n) :
-      ContinuousLinearMap.lsmul ℝ ℂ Complex.I (g • w) =
-        g • ContinuousLinearMap.lsmul ℝ ℂ Complex.I w := (smul_comm g Complex.I w).symm
   -- `Spinᶜ(n)` acts on the determinant model through the determinant character.
-  have h := AssociatedBundle.curvatureTensor_covariantDerivative_eq_smul hJ₀ hβ
+  have h := AssociatedBundle.curvatureTensor_covariantDerivative_eq_smul
+    (AssociatedBundle.lsmul_apply_smul ℝ Complex.I) hβ
     (s.isConnectionForm_connectionForm hs A A' hA hA')
     ((detContinuousMonoidHom (realCliffordForm n 0)
       hQ).groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IC(n)))
-    (fun ξ w ↦ (detContinuousMonoidHom (realCliffordForm n 0)
-      hQ).fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul
-        (fun g u ↦ (DeterminantModel.smul_eq_det_smul g u).trans
-          (by rw [detContinuousMonoidHom_apply])) ξ w) x a b l
-  rw [h, s.curvaturePairing_connectionForm_det hs hβ hA hA']
-  obtain ⟨q, w, rfl⟩ := AssociatedBundle.exists_mk l
-  rw [AssociatedBundle.continuousLinearMap_mk, ContinuousLinearMap.lsmul_apply,
-    AssociatedBundle.mk_smul_scalar, mul_smul, Complex.coe_smul]
-  rfl
+    (fun ξ w ↦ fundamentalLinearMap_determinantModel_apply ξ w) x a b l
+  rw [h, s.curvaturePairing_connectionForm_det hs hβ hA hA',
+    AssociatedBundle.continuousLinearMap_lsmul, mul_smul, ← Complex.coe_algebraMap,
+    algebraMap_smul]
 
 end DeterminantLine
 

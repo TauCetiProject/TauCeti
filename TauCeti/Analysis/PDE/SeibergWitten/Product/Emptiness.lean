@@ -10,8 +10,8 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Product.HalfSpinor
 public import TauCeti.Analysis.PDE.SeibergWitten.Product.Torsor
 public import TauCeti.Topology.VectorBundle.SpinStructure.FirstChernClass
 import TauCeti.Analysis.PDE.SeibergWitten.Product.Label
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.HermitianLine.AddCircleProd
 import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Curvature
+import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Curvature.AddCircleProd
 import TauCeti.Geometry.Manifold.VectorField.AddCircle
 
 /-!
@@ -35,13 +35,23 @@ is any smooth connection on the determinant circle bundle of `s`, `ψ` is a sect
 half-spinor bundle of `s`, and `D_A⁺` is the Dirac operator of `A` and the Levi-Civita connection.
 No assumption is made on the curvature of the spinor bundle.
 
+**Orientations.** The self-dual part `F⁺` is taken for the product orientation of `X`, the circle
+direction followed by the orientation of `Y`. The equations are the Seiberg–Witten equations of `s`
+when `s` induces the product orientation from the orientation `o` of the model space that defines
+`W⁺` and `q`, read on `ℝ⁴` through the orthonormal basis `b`
+(`TauCeti.SpinCStructure.selfDualPart_eq_alternatingFormEquiv_iff`). The theorems hold without this
+condition.
+
 **The proof.** Since `d(e) ≥ 0`, Chern–Weil theory gives `∫_X F ∧ F = 16 π² d(e) ≥ 0`
 (`TauCeti.SeibergWitten.integralTopForm_wedge_self_curvaturePairing_nonneg_addCircle_prod`), so the
 energy identity of a solution along `∂ₛ` gives `ι_{∂ₛ} F = 0`
-(`TauCeti.SpinCStructure.interior_circleCurvature_eq_zero_of_halfSpinorDiracOperator_eq_zero`). The
+(`TauCeti.SpinCStructure.`
+`interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_halfSpinorDiracOperator_eq_zero`). The
 determinant line then has a connection without circle curvature, so `c₁(s) = 2e - κ` is pulled back
-from `Y` as an integral class, and so is `e`, because `H¹(Y; ℤ)` is torsion-free. The connection `A`
-itself need not descend to `Y`: its holonomy along the circles can be nontrivial.
+from `Y` as an integral class
+(`TauCeti.SpinCStructure.firstChernClass_mem_range_snd_of_interior_eq_zero`), and so is `e`, because
+`H¹(Y; ℤ)` is torsion-free. The connection `A` itself need not descend to `Y`: its holonomy along
+the circles can be nontrivial.
 
 ## Main results
 
@@ -124,33 +134,6 @@ local macro "range_pr₂^*[" p:term ", " Y:term "]" : term =>
       (TopCat.of $Y)) 2).hom)
 
 attribute [local instance 1100] ModuleCat.instLinear in
-include hs in
-/-- **A `Spinᶜ` structure whose determinant connection has no circle curvature has a pulled-back
-Chern class.** Let `s` be a smooth `Spinᶜ` structure on the tangent bundle of `(ℝ / pℤ) × Y`, with
-`Y` closed and path-connected, and `A'` a connection form on its determinant circle bundle with
-curvature `F_{A'} = i F`. If `ι_{∂ₛ} F = 0` for the unit field `∂ₛ = (1, 0)` of the circle factor,
-then `c₁(s)` is pulled back from `Y`, two-torsion included. -/
-theorem firstChernClass_mem_range_snd_of_interior_eq_zero
-    (hA' : IsConnectionForm A')
-    (hι : RoughForm.interior (I := 𝓘(ℝ).prod I) (M := AddCircle p × Y) (F := ℝ)
-      (fun _ ↦ ((1 : ℝ), (0 : E))) hA'.circleCurvature.val = 0) :
-    (TopCat.of (AddCircle p × Y)).uliftIntegralCohomologyEquiv 2 s.firstChernClass ∈
-      range_pr₂^*[p, Y] := by
-  have hω := s.isConnectionForm_connectionForm hs _ A'
-    ((leviCivitaConnection (𝓘(ℝ).prod I)
-      (AddCircle p × Y)).isConnectionForm_orthonormalFrameConnectionForm
-        (isMetricCompatible_leviCivitaConnection _)) hA'
-  have hβ := GroupLieAlgebra.bracketCLM_apply IC SpinC
-  rw [s.firstChernClass_eq_characterFirstChernClass]
-  open AssociatedBundle in
-  refine uliftIntegralCohomologyEquiv_characterFirstChernClass_mem_range_snd_of_interior_eq_zero
-    hβ hω _ ?_
-  rwa [s.curvaturePairing_connectionForm_det hs hβ
-    ((leviCivitaConnection (𝓘(ℝ).prod I)
-      (AddCircle p × Y)).isConnectionForm_orthonormalFrameConnectionForm
-        (isMetricCompatible_leviCivitaConnection _)) hA']
-
-attribute [local instance 1100] ModuleCat.instLinear in
 /-- **The `Spinᶜ` structure of an unperturbed Seiberg–Witten solution has a pulled-back Chern
 class.** Let `Y` be closed and path-connected, with a Riemannian metric on the four-manifold
 `X = (ℝ / pℤ) × Y` for which the unit field `∂ₛ = (1, 0)` of the circle factor is parallel, and let
@@ -178,13 +161,14 @@ theorem firstChernClass_mem_range_snd_of_halfSpinorDiracOperator_eq_zero
     (TopCat.of (AddCircle p × Y)).uliftIntegralCohomologyEquiv 2 s.firstChernClass ∈
       range_pr₂^*[p, Y] := by
   borelize (AddCircle p × Y)
-  refine s.firstChernClass_mem_range_snd_of_interior_eq_zero hs hA' ?_
+  refine s.firstChernClass_mem_range_snd_of_interior_eq_zero hA' ?_
   have hTs : ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I).tangent ∞ (T% T) :=
     (AddCircle.contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero p).congr fun x ↦
       congrArg (TotalSpace.mk x) ((hT x).trans (tangentSpaceProdEquiv_symm_apply x _).symm)
-  exact funext hT ▸ (s.interior_circleCurvature_eq_zero_of_halfSpinorDiracOperator_eq_zero hs hA'
-    hTs hTpar hT1 oX (by simp [compactlySupportedForms_eq_top]) hψ isClosed_closure.isCompact hD hF
-    hnonneg).1
+  exact funext hT ▸
+    (interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_halfSpinorDiracOperator_eq_zero s hs hA'
+      hTs hTpar hT1 oX (by simp [compactlySupportedForms_eq_top]) hψ isClosed_closure.isCompact hD
+      hF hnonneg).1
 
 section Label
 

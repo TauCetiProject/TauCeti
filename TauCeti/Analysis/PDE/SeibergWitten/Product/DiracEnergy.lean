@@ -153,7 +153,8 @@ private theorem integral_inner_clifford_sum_curvatureTensor_eq {ι : Type*} [Fin
   let ℓ (x : M) : TangentSpace I x →ₗ[ℝ] ℝ := (4 : ℝ)⁻¹ •
     (innerSL ℝ (σ x) ∘L c x (T x) ∘L (c x).flip (J x (σ x))).toLinearMap
   have hℓ (x : M) (v : TangentSpace I x) :
-      ℓ x v = 4⁻¹ * ⟪σ x, c x (T x) (c x v (J x (σ x)))⟫ := rfl
+      ℓ x v = 4⁻¹ * ⟪σ x, c x (T x) (c x v (J x (σ x)))⟫ := by
+    simp [ℓ]
   rw [← SmoothForm.two_mul_integral_sum_apply_mul_eq o hT1 hTs hF (ℓ := ℓ)
     (fun x v hv ↦ by rw [hℓ, hq x v hv, inv_mul_cancel_left₀ four_ne_zero]) b, ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)

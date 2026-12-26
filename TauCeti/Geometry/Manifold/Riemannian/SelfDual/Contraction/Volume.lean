@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Contraction
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Alternating
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
+import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 
 /-!
 # The energy identity of a two-form split along a unit vector field, in an orthonormal basis
@@ -60,8 +61,9 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 /-- **Contraction with `ι_T F` in an orthonormal basis.** Let `F` be a two-form, `G` a two-form at
 `x`, and `ℓ` a functional on the tangent space at `x` with `ℓ(v) = ⟨T♭ ∧ v♭, G⟩` for `v ⊥ T`. Then
 `∑ᵢ F(T, eᵢ) ℓ(eᵢ) = ⟨T♭ ∧ ι_T F, G⟩` for every orthonormal basis `(eᵢ)` of the tangent space. -/
-theorem RoughForm.sum_apply_mul_eq_alternatingFormInner_wedge_interior {x : M} {ι : Type*}
-    [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (F : RoughForm I M ℝ 2)
+theorem RoughForm.sum_apply_mul_eq_alternatingFormInner_wedge_interior [IsManifold I 1 M]
+    {x : M} {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x))
+    (F : RoughForm I M ℝ 2)
     {G : TangentSpace I x [⋀^Fin 2]→L[ℝ] ℝ} {ℓ : TangentSpace I x →ₗ[ℝ] ℝ}
     (hℓ : ∀ v : TangentSpace I x, ⟪v, T x⟫ = 0 → ℓ v = alternatingFormInner (TangentSpace I x) 2
       ((ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)
@@ -71,25 +73,16 @@ theorem RoughForm.sum_apply_mul_eq_alternatingFormInner_wedge_interior {x : M} {
     ∑ i, F x ![T x, b i] * ℓ (b i) = alternatingFormInner (TangentSpace I x) 2
       ((ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)
         (innerSL ℝ (T x))).wedge (F.interior T x)) G := by
-  set v := ∑ i, F x ![T x, b i] • b i with hv_def
-  -- The contraction `ι_T F` at `x` is the metric dual of `v`.
-  have hv (u : TangentSpace I x) : F x ![T x, u] = ⟪v, u⟫ := by
-    simpa only [ContinuousAlternatingMap.coe_toAlternatingMap, conj_trivial] using
-      (F x).toAlternatingMap.apply_vecCons_eq_inner_sum b (T x) u
+  -- The vector `∑ᵢ F(T, eᵢ) eᵢ` is the metric dual `v` of `ι_T F`, which is orthogonal to `T`.
+  set v := (F.interior T).metricDual x
+  have hv (u : TangentSpace I x) : ⟪v, u⟫ = F x ![T x, u] := by
+    rw [RoughForm.inner_metricDual, RoughForm.interior_apply]
   have hvT : ⟪v, T x⟫ = 0 := by
-    rw [← hv]
+    rw [hv]
     exact (F x).map_eq_zero_of_eq ![T x, T x] (i := 0) (j := 1) rfl (by decide)
-  have hflat : ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)
-      (innerSL ℝ v) = F.interior T x := by
-    rw [RoughForm.interior_apply_eq_curryLeft]
-    ext w
-    have hw : (Fin.cons (T x) w : Fin 2 → TangentSpace I x) = ![T x, w 0] := by
-      ext j
-      fin_cases j <;> rfl
-    rw [ContinuousAlternatingMap.ofSubsingleton_apply_apply, innerSL_apply_apply]
-    exact (hv (w 0)).symm.trans (congrArg (F x) hw.symm)
-  rw [← hflat, ← hℓ v hvT, hv_def, map_sum]
-  simp only [map_smul, smul_eq_mul]
+  rw [RoughForm.apply_eq_ofSubsingleton_innerSL_metricDual (α := F.interior T), ← hℓ v hvT,
+    ← b.sum_repr v, map_sum]
+  simp only [map_smul, smul_eq_mul, b.repr_apply_apply, real_inner_comm, hv]
 
 namespace SmoothForm
 
@@ -106,23 +99,6 @@ local instance contractionVolumeIsManifoldTopAddOne : IsManifold I (∞ + 1) M :
   simpa using (inferInstance : IsManifold I ∞ M)
 
 omit [T2Space M] in
-/-- The energy `∫ |ι_T F|² dV` for the Riemannian volume is the integral of the top form
-`|ι_T F|² vol`, for a compactly supported two-form `F`. -/
-private theorem integralTopForm_interior_smul_riemannianVolumeForm
-    (o : Manifold.Orientation I M (Fin (2 + 2)))
-    (hTs : ContMDiff I I.tangent ∞ fun x ↦ (T x : TangentBundle I M))
-    {F : SmoothForm I M ℝ 2} (hF : F ∈ compactlySupportedForms I M 2) :
-    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) 1
-        (RoughForm.interior T F.val x) (RoughForm.interior T F.val x) • riemannianVolumeForm o x) =
-      ∫ x, alternatingFormInner (TangentSpace I x) 1 (RoughForm.interior T F.val x)
-        (RoughForm.interior T F.val x) ∂riemannianVolume I M := by
-  have hι : IsSmoothForm I ∞ (RoughForm.interior T F.val) := F.isSmoothForm.interior hTs
-  refine integralTopForm_smul_riemannianVolumeForm o
-    (hι.contMDiff_alternatingFormInner hι).continuous ?_
-  simpa only [formMetric_inner] using (formMetric I M 1).hasCompactSupport_inner
-    (.inl (RoughForm.isCompact_tsupport_interior T ((mem_compactlySupportedForms I).mp hF)))
-
-omit [T2Space M] in
 /-- **Vanishing from the energy `∫ |ι_T F|² dV + (∫_M F ∧ F) / 2`.** On an oriented Riemannian
 four-manifold, let `T` be a smooth unit vector field and `F` a compactly supported two-form with
 `∫ |ι_T F|² dV + (∫_M F ∧ F) / 2 ≤ 0` for the Riemannian volume. If `∫_M F ∧ F ≥ 0`, then
@@ -137,7 +113,11 @@ theorem interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_integral_add_nonpo
     (hpos : 0 ≤ integralTopForm o (RoughForm.wedge F.val F.val)) :
     RoughForm.interior T F.val = 0 ∧ integralTopForm o (RoughForm.wedge F.val F.val) = 0 := by
   have h := two_mul_integralTopForm_inner_wedge_interior_selfDualPart o hT hTs (fun _ ↦ rfl) hF
-  rw [integralTopForm_interior_smul_riemannianVolumeForm o hTs hF] at h
+  let ιF : SmoothForm I M ℝ 1 :=
+    ⟨RoughForm.interior T F.val, (F.isSmoothForm.interior hTs).mem_smoothBundleForms⟩
+  rw [integralTopForm_inner_self_smul_riemannianVolumeForm o (φ := ιF)
+    ((mem_compactlySupportedForms I).mpr
+      (RoughForm.isCompact_tsupport_interior T ((mem_compactlySupportedForms I).mp hF)))] at h
   exact interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_integralTopForm_nonpos o hT hTs
     (fun _ ↦ rfl) hF (by linarith) hpos
 
@@ -174,16 +154,8 @@ theorem two_mul_integral_sum_apply_mul_eq (o : Manifold.Orientation I M (Fin (2 
     rw [RoughForm.sum_apply_mul_eq_alternatingFormInner_wedge_interior (b x) F.val (hℓ x),
       RoughForm.wedge_def, RoughForm.wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def]
   -- The one-form `ds = ⟪T, ·⟫` is smooth, so the integrands are continuous.
-  have hds : IsSmoothForm I ∞ ds := by
-    let g := ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
-      (IB := I) (n := ∞) (F := E) (V := fun y : M ↦ TangentSpace I y)
-    have hg (x : M) : g.inner x (T x) = innerSL ℝ (T x) := by
-      ext w
-      simp only [g, ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner]
-      -- `RiemannianBundle` installs `RiemannianBundle.g.inner` as the fibre `Inner.inner`.
-      rfl
-    simp only [ds, ← hg]
-    exact isSmoothForm_ofSubsingleton_iff.2 (g.contMDiff.clm_bundle_apply hTs)
+  have hds : IsSmoothForm I ∞ ds := isSmoothForm_ofSubsingleton_iff.2
+    (IsContMDiffRiemannianBundle.contMDiff_innerSL.clm_bundle_apply hTs)
   have hιs : IsSmoothForm I ∞ (RoughForm.interior T F.val) := F.isSmoothForm.interior hTs
   let dsF : SmoothForm I M ℝ 1 := ⟨ds, hds.mem_smoothBundleForms⟩
   let ιF : SmoothForm I M ℝ 1 := ⟨RoughForm.interior T F.val, hιs.mem_smoothBundleForms⟩
@@ -197,7 +169,9 @@ theorem two_mul_integral_sum_apply_mul_eq (o : Manifold.Orientation I M (Fin (2 
           (ξ := RoughForm.wedge dsF.val ιF.val) (.inr ((mem_compactlySupportedForms I).mp
             (selfDualPart_mem_compactlySupportedForms o hF)))),
     two_mul_integralTopForm_inner_wedge_interior_selfDualPart o hT hTs (fun _ ↦ rfl) hF,
-    integralTopForm_interior_smul_riemannianVolumeForm o hTs hF]
+    integralTopForm_inner_self_smul_riemannianVolumeForm o (φ := ιF)
+      ((mem_compactlySupportedForms I).mpr
+        (RoughForm.isCompact_tsupport_interior T ((mem_compactlySupportedForms I).mp hF)))]
 
 end SmoothForm
 
