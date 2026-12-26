@@ -47,13 +47,12 @@ the orbit tori of a symplectic suspension enter Taubes's count.
   on the orbit torus, so the model operator of the connection of such a frame carries the signs
   of `P` (`TauCeti.exists_unitary_frame_forall_torusTwistSign_eq_orbitTorusTwistSign`).
 
-These are statements about the model operator of the connection, not yet about the normal operator
-of the orbit torus itself. The frame lives on the cover `(ℝ × ℝ) × M` of the suspension. Reading
-the normal operator of the embedded orbit torus of the suspension in a frame of its normal line, as
-Taubes's count does, needs the frame to descend to the torus, which is not done here. Moreover, the
-slice formula is a pointwise identity for classical sections over the cover, and its identification
-with the Sobolev realization of the model operator used by `TauCeti.torusTwistSign` is not done
-here either.
+These are statements about the model operator of the connection. The frame lives on the cover
+`(ℝ × ℝ) × M` of the suspension. When the vertical family of the block structure does not depend on
+`s` along the orbit, the frame descends to a frame of the normal line of the embedded orbit torus,
+in which the normal operator of the torus is this model operator, so that the label of the torus is
+that of `P`: see `TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorus.Label`. For other block
+structures this identification is not done.
 
 ## Main results
 
@@ -171,15 +170,10 @@ theorem torusWeightSeries_torusTwistSign_eq_of_frame [Module.Free ℤ Λ] [Modul
   -- Read `P` in the basis of `V` that `Φ(0)` carries from `(1, i)`.
   obtain ⟨E, -⟩ := hΦ 0
   set b := basisOneI.map E.toLinearEquiv
-  set M := LinearMap.toMatrix b b (P : V →ₗ[ℝ] V)
-  obtain ⟨h₀, hlabel⟩ := apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign hrank
+  obtain ⟨h₀, hlabel⟩ := apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign_toMatrix hrank b
     (torusTwistSign_eq_orbitTorusTwistSign_of_frame A b hp hp_top hℓ hd he₁ he₂ hΦ1 hΦ hσΦ hseam
       hν hμ hνμ)
-  have hsub : (1 - M).det = LinearMap.det (LinearMap.id - (P : V →ₗ[ℝ] V)) := by
-    rw [← LinearMap.det_toMatrix b, map_sub, LinearMap.toMatrix_id]
-  have hadd : (1 + M).det = LinearMap.det (LinearMap.id + (P : V →ₗ[ℝ] V)) := by
-    rw [← LinearMap.det_toMatrix b, map_add, LinearMap.toMatrix_id]
-  rw [hlabel, h₀, twistLabel_orbitTorusTwistSign, orbitTorusTwistSign_zero, hsub, hadd]
+  rw [hlabel, h₀]
   simp only [sign_eq_one_iff]
 
 /-- **A smooth unitary frame, whose connection's model operator carries the signs of `P`.**

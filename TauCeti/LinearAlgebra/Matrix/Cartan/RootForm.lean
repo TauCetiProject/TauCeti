@@ -33,6 +33,12 @@ variable {I : Type*} (A : SymmetrizableDatum I)
 
 local notation "B" => A.symmetrizedMatrix.finsuppBilinForm
 
+/-- The square norm of `n αᵢ` is `2 dᵢ n²`. -/
+theorem finsuppBilinForm_symmetrizedMatrix_single_self (i : I) (n : ℤ) :
+    B (Finsupp.single i n) (Finsupp.single i n) = 2 * A.symmetrizer i * n ^ 2 := by
+  rw [Matrix.finsuppBilinForm_single_single, A.symmetrizedMatrix_apply_self]
+  ring
+
 /-- The square norm of every root-lattice element is even. -/
 theorem two_dvd_finsuppBilinForm_symmetrizedMatrix_self (ν : I →₀ ℤ) : 2 ∣ B ν ν := by
   induction ν using Finsupp.induction_linear with
@@ -45,9 +51,17 @@ theorem two_dvd_finsuppBilinForm_symmetrizedMatrix_self (ν : I →₀ ℤ) : 2 
     simp only [map_add, LinearMap.add_apply, ← hsymm.eq μ ν, hm, hn]
     omega
   | single i n =>
-    refine ⟨n * n * A.symmetrizer i, ?_⟩
-    rw [Matrix.finsuppBilinForm_single_single, A.symmetrizedMatrix_apply_self]
-    ring
+    rw [A.finsuppBilinForm_symmetrizedMatrix_single_self, mul_assoc]
+    exact dvd_mul_right _ _
+
+/-- Half the square norm of a sum: `(μ + ν, μ + ν) / 2 = (μ, μ) / 2 + (μ, ν) + (ν, ν) / 2`. -/
+theorem finsuppBilinForm_symmetrizedMatrix_add_self_div_two (μ ν : I →₀ ℤ) :
+    B (μ + ν) (μ + ν) / 2 = B μ μ / 2 + B μ ν + B ν ν / 2 := by
+  have hμ := A.two_dvd_finsuppBilinForm_symmetrizedMatrix_self μ
+  have hν := A.two_dvd_finsuppBilinForm_symmetrizedMatrix_self ν
+  have hsymm := A.isSymm_symmetrizedMatrix.finsuppBilinForm.eq μ ν
+  simp only [map_add, LinearMap.add_apply, ← hsymm]
+  omega
 
 local notation "toRootLattice" => Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ)
 

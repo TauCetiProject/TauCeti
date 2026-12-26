@@ -11,13 +11,15 @@ public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Topology.Algebra.Module.Cardinality
 import Mathlib.Topology.Metrizable.Uniformity
 import TauCeti.Topology.Order.Cadlag.Jumps
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # Càdlàg paths on the half-line
 
 We bundle paths on `ℝ≥0` satisfying `IsCadlag` as `TauCeti.Cadlag` and define their
-jump size using `Function.leftLim`. The rules `TauCeti.Cadlag.const_apply` and
-`TauCeti.Cadlag.jumpSize_const` compute the values and jump sizes of constant paths.
+jump size using `Function.leftLim`. The rules `TauCeti.Cadlag.coe_const`,
+`TauCeti.Cadlag.const_apply` and `TauCeti.Cadlag.jumpSize_const` compute the underlying functions,
+values and jump sizes of constant paths.
 
 `TauCeti.Cadlag.ofFun` turns an arbitrary function into a path, returning the function itself when
 it is càdlàg and the constant path at its initial value otherwise.
@@ -85,9 +87,17 @@ protected theorem isCadlag [TopologicalSpace E] (x : Cadlag E) : IsCadlag ⇑x :
 def const [TopologicalSpace E] (e : E) : Cadlag E :=
   ⟨fun _ ↦ e, IsCadlag.const⟩
 
+/-- The function underlying the constant path at `e` is the constant function with value `e`. -/
+@[simp] theorem coe_const [TopologicalSpace E] (e : E) : ⇑(const e) = fun _ ↦ e := by
+  rfl
+
 /-- The constant path at `e` takes the value `e` at each time. -/
 @[simp] theorem const_apply [TopologicalSpace E] (e : E) (t : ℝ≥0) : const e t = e := by
   rfl
+
+/-- Every càdlàg path is continuous at time `0`, where right-continuity is continuity. -/
+@[simp] theorem continuousAt_zero [TopologicalSpace E] (x : Cadlag E) : ContinuousAt x 0 :=
+  (x.isCadlag.isRightContinuous 0).continuousAt_of_isBot isBot_zero
 
 section OfFun
 
@@ -129,6 +139,12 @@ theorem jumpSize_eq_dist [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
     x.jumpSize t = dist (Function.leftLim x t) (x t) := by
   rfl
 
+/-- The jump size at `t > 0` is the distance to the value at `t` from any limit from the left. -/
+theorem jumpSize_eq_dist_of_tendsto [PseudoMetricSpace E] {x : Cadlag E} {t : ℝ≥0} {e : E}
+    (ht : 0 < t) (h : Tendsto x (𝓝[<] t) (𝓝 e)) : x.jumpSize t = dist e (x t) := by
+  have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, ht⟩
+  rw [jumpSize_eq_dist, dist_congr_right h.inseparable_leftLim.dist_eq_zero]
+
 /-- The jump size of a càdlàg path is nonnegative. -/
 @[simp] theorem jumpSize_nonneg [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
     0 ≤ x.jumpSize t := by
@@ -153,13 +169,7 @@ theorem jumpSize_eq_zero_of_continuousWithinAt [PseudoMetricSpace E] {x : Cadlag
 /-- A càdlàg path has zero jump size at `t` if and only if it is continuous there. -/
 @[simp low] theorem jumpSize_eq_zero_iff [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
     x.jumpSize t = 0 ↔ ContinuousAt x t := by
-  refine ⟨fun h ↦ ?_, fun h ↦ jumpSize_eq_zero_of_continuousWithinAt h.continuousWithinAt⟩
-  have hnhds : 𝓝 (Function.leftLim x t) = 𝓝 (x t) :=
-    Metric.inseparable_iff.mpr ((x.jumpSize_eq_dist t).symm.trans h)
-  have hleft : Tendsto x (𝓝[<] t) (𝓝 (x t)) := by
-    rw [← hnhds]
-    exact x.isCadlag.tendsto_nhdsLT_leftLim t
-  exact continuousAt_iff_continuous_left'_right'.mpr ⟨hleft, x.isCadlag.isRightContinuous t⟩
+  rw [jumpSize_eq_dist, ← Metric.inseparable_iff, x.isCadlag.inseparable_leftLim_iff]
 
 /-- A càdlàg path has positive jump size at `t` if and only if it is discontinuous there. -/
 @[simp low] theorem jumpSize_pos_iff [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :

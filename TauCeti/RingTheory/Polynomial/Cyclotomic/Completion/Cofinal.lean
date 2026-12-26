@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Basic
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Basic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.RingTheory.AdjoinRoot.Basic
@@ -26,12 +27,17 @@ For finite `S` the powers of `∏_{n ∈ S} Φ_n` form such a family, which pres
 `CycloCompletion R S` as the inverse limit of the quotients `R[q]/((∏_{n ∈ S} Φ_n) ^ k)`; for
 `S = {1}` these are the quotients `R[q]/((q - 1) ^ k)`.
 
+For the set of all positive orders the factorial polynomials `P_N = (1 - q) ⋯ (1 - q ^ N)` form such
+a family, which presents the full completion as the inverse limit of the quotients `R[q]/(P_N)`.
+
 ## Main definitions
 
 * `TauCeti.CycloCompletion.cofinalEquiv`: for a directed family `h` mutually cofinal with
   `cycloIndex R S`, the isomorphism `CycloCompletion R S ≃A[R] PolyFamilyLimit h`.
 * `TauCeti.CycloCompletion.cycloProdPowEquiv`: for finite `S`, the isomorphism of
   `CycloCompletion R S` with the limit of the quotients by the powers of `cycloProd R hS`.
+* `TauCeti.CycloCompletion.factorialEquiv`: the isomorphism of the full completion
+  `CycloCompletion R {n | 0 < n}` with the limit of the quotients by the factorial polynomials.
 
 ## Main results
 
@@ -43,6 +49,8 @@ For finite `S` the powers of `∏_{n ∈ S} Φ_n` form such a family, which pres
 * `TauCeti.CycloCompletion.proj_cycloProdPowEquiv`,
   `TauCeti.CycloCompletion.proj_cycloProdPowEquiv_symm`: the coordinates of the finite
   presentation are the projections to the powers of `cycloProd R hS`.
+* `TauCeti.CycloCompletion.proj_factorialEquiv`, `TauCeti.CycloCompletion.proj_factorialEquiv_symm`:
+  the coordinate equations of the factorial presentation.
 
 ## References
 
@@ -161,6 +169,67 @@ theorem cycloProdPowEquiv_symm_fromPoly (p : R[X]) :
   cofinalEquiv_symm_fromPoly _ _ _ p
 
 end Finite
+
+/-! ### The factorial presentation -/
+
+section Factorial
+
+variable (R) in
+/-- The full cyclotomic completion is the limit of the quotients of `R[q]` by the factorial
+polynomials `P_N = (1 - q) ⋯ (1 - q ^ N)`. -/
+noncomputable def factorialEquiv :
+    CycloCompletion R {n | 0 < n} ≃A[R] PolyFamilyLimit (factorialPoly R) :=
+  cofinalEquiv (directed_dvd_factorialPoly R)
+    (fun N ↦ ⟨_, (factorialIndex R N).property, dvd_factorialIndex_iff.2 dvd_rfl⟩)
+    (fun _ hf ↦ exists_dvd_factorialPoly hf)
+
+/-- The coordinate of `factorialEquiv` at `N` reduces the projection to any cyclotomic index
+divisible by `P_N`. -/
+theorem proj_factorialEquiv {N : ℕ} {f : cycloIndex R {n | 0 < n}} (hf : factorialPoly R N ∣ f)
+    (x : CycloCompletion R {n | 0 < n}) :
+    PolyFamilyLimit.proj N (factorialEquiv R x) =
+      AdjoinRoot.algHomOfDvd R (f : R[X]) (factorialPoly R N) hf (PolyFamilyLimit.proj f x) :=
+  proj_cofinalEquiv _ _ _ hf x
+
+/-- The projection of `(factorialEquiv R).symm y` to an index `f` reduces the coordinate of `y` at
+any `N` with `f ∣ P_N`. -/
+theorem proj_factorialEquiv_symm {N : ℕ} {f : cycloIndex R {n | 0 < n}}
+    (hf : (f : R[X]) ∣ factorialPoly R N) (y : PolyFamilyLimit (factorialPoly R)) :
+    PolyFamilyLimit.proj f ((factorialEquiv R).symm y) =
+      AdjoinRoot.algHomOfDvd R (factorialPoly R N) (f : R[X]) hf (PolyFamilyLimit.proj N y) :=
+  proj_cofinalEquiv_symm _ _ _ hf y
+
+/-- The factorial presentation sends the image of a polynomial `p` in the full completion to its
+image in the limit along the factorial polynomials. -/
+@[simp]
+theorem factorialEquiv_fromPoly (p : R[X]) :
+    factorialEquiv R (fromPoly R {n | 0 < n} p) = PolyFamilyLimit.fromPoly (factorialPoly R) p :=
+  cofinalEquiv_fromPoly _ _ _ p
+
+/-- The inverse of the factorial presentation sends the image of a polynomial `p` in the limit along
+the factorial polynomials to its image in the full completion. -/
+@[simp]
+theorem factorialEquiv_symm_fromPoly (p : R[X]) :
+    (factorialEquiv R).symm (PolyFamilyLimit.fromPoly (factorialPoly R) p) =
+      fromPoly R {n | 0 < n} p :=
+  cofinalEquiv_symm_fromPoly _ _ _ p
+
+/-- The two directions of `factorialEquiv` are mutually inverse ring homomorphisms. This and the
+next instance allow equivalences that are semilinear over `(factorialEquiv R).symm`. -/
+instance : RingHomInvPair
+    ((factorialEquiv R).symm : PolyFamilyLimit (factorialPoly R) →+* CycloCompletion R {n | 0 < n})
+    (factorialEquiv R : CycloCompletion R {n | 0 < n} →+* PolyFamilyLimit (factorialPoly R)) :=
+  ⟨RingHom.ext (factorialEquiv R).apply_symm_apply, RingHom.ext (factorialEquiv R).symm_apply_apply⟩
+
+/-- The two directions of `factorialEquiv` are mutually inverse ring homomorphisms, in the other
+order. -/
+instance : RingHomInvPair
+    (factorialEquiv R : CycloCompletion R {n | 0 < n} →+* PolyFamilyLimit (factorialPoly R))
+    ((factorialEquiv R).symm :
+      PolyFamilyLimit (factorialPoly R) →+* CycloCompletion R {n | 0 < n}) :=
+  .symm _ _
+
+end Factorial
 
 end CycloCompletion
 

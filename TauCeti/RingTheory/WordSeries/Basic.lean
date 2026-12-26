@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.LinearAlgebra.Pi
+import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Noncommutative formal power series on words
@@ -79,8 +80,15 @@ def mk (f : FreeMonoid ι → R) : WordSeries ι R := f
 @[simp] theorem coeff_neg [AddCommGroup R] (w : FreeMonoid ι) (f : WordSeries ι R) :
     coeff w (-f) = -coeff w f := (rfl)
 
+@[simp] theorem coeff_sub [AddCommGroup R] (w : FreeMonoid ι) (f g : WordSeries ι R) :
+    coeff w (f - g) = coeff w f - coeff w g := (rfl)
+
 @[simp] theorem coeff_smul {S : Type*} [Semiring S] [AddCommMonoid R] [Module S R]
     (w : FreeMonoid ι) (r : S) (f : WordSeries ι R) : coeff w (r • f) = r • coeff w f := (rfl)
+
+@[simp] theorem coeff_sum [AddCommMonoid R] {α : Type*} (w : FreeMonoid ι) (s : Finset α)
+    (f : α → WordSeries ι R) : coeff w (∑ a ∈ s, f a) = ∑ a ∈ s, coeff w (f a) :=
+  Finset.sum_apply w s f
 
 /-- A series supported on one word. -/
 def monomial [Zero R] (w : FreeMonoid ι) (r : R) : WordSeries ι R := by
@@ -236,6 +244,21 @@ on the right. -/
     simp [this]
   · simp
 
+/-- Scalars acting on the left of the coefficients can be moved out of the left factor of a
+product. -/
+instance {S : Type*} [Semiring S] [Module S R] [IsScalarTower S R R] :
+    IsScalarTower S (WordSeries ι R) (WordSeries ι R) where
+  smul_assoc r f g := by
+    ext w
+    simp [coeff_mul, Finset.smul_sum, smul_mul_assoc]
+
+/-- A series is in the left span of a finite family exactly when its coefficients are a left linear
+combination of those of the family. -/
+theorem mem_span_range_iff_exists_coeff {κ : Type*} [Fintype κ] {F : κ → WordSeries ι R}
+    {f : WordSeries ι R} : f ∈ Submodule.span R (Set.range F) ↔
+      ∃ a : κ → R, ∀ w, coeff w f = ∑ k, a k * coeff w (F k) := by
+  simp [Submodule.mem_span_range_iff_exists_fun, WordSeries.ext_iff, eq_comm]
+
 /-- Constant series, supported on the empty word. -/
 def C : R →+* WordSeries ι R where
   toFun := monomial 1
@@ -256,8 +279,13 @@ open Classical in
     coeff w (f * C r) = coeff w f * r := by
   simpa [C] using coeff_mul_monomial w 1 f r
 
+/-- A series supported on the empty word is constant. -/
+@[simp] theorem monomial_one_eq_C (r : R) : (monomial 1 r : WordSeries ι R) = C r := (rfl)
+
 /-- The series consisting of a single letter with coefficient one. -/
 def X (i : ι) : WordSeries ι R := monomial (FreeMonoid.of i) 1
+
+theorem X_def (i : ι) : (X i : WordSeries ι R) = monomial (FreeMonoid.of i) 1 := (rfl)
 
 open Classical in
 @[simp] theorem coeff_X (w : FreeMonoid ι) (i : ι) :

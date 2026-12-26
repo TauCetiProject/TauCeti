@@ -66,17 +66,14 @@ private lemma exists_mem_ratEquiv_forall_height_lt [CompactSpace E] [IsLocallyNo
   let ι := p.fiberι (p v)
   let z := p.asFiber v
   have hz : ι z = v := p.fiberι_asFiber v
-  have hfin (x : X) : height x ≠ ⊤ := by
-    rw [height_eq_toNat_trdeg_residueField k]
-    exact ENat.natCast_ne_top _
-  obtain ⟨d, hd⟩ := ENat.ne_top_iff_exists.mp (hfin (p v))
+  obtain ⟨d, hd⟩ := ENat.ne_top_iff_exists.mp (height_ne_top k (p v))
   have hι (u : p.fiber (p v)) : height (ι u) = height u + d := by
     rw [height_fiberι_eq_height_add_height k p u, hd, add_comm]
   obtain ⟨e, he, hel⟩ := mem_pointsOfDimension.mp hvl
   have hlt : height z < n := by
     have := height_lt_height_add_of_not_isFiberGenericPoint k p n hv
     rw [height_eq_height_add_height_asFiber k p v] at this
-    exact (ENat.add_lt_add_iff_left (hfin (p v))).mp this
+    exact (ENat.add_lt_add_iff_left (height_ne_top k (p v))).mp this
   obtain ⟨j, hj⟩ := ENat.ne_top_iff_exists.mp hlt.ne_top
   have hjn : j < n := by exact_mod_cast hj.trans_lt hlt
   have hje : j + d = e := by
@@ -110,7 +107,7 @@ private lemma exists_mem_ratEquiv_forall_height_lt [CompactSpace E] [IsLocallyNo
     exact closure_mono (Set.image_preimage_subset p _) (image_closure_subset_closure_image
       p.continuous (Set.mem_image_of_mem p hxc))
   exact height_strictMono (lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hpx) fun hle ↦
-    hxι (((Scheme.le_iff_specializes.mp hle).antisymm hpx).eq)) (hfin _).lt_top
+    hxι (((Scheme.le_iff_specializes.mp hle).antisymm hpx).eq)) (height_ne_top k _).lt_top
 
 variable [∀ y, IsIntegral (p.fiber y)]
 

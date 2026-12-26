@@ -53,15 +53,7 @@ theorem finite_setOf_mem_lattice_vectorLength_le (R : ℝ) :
   let B : Set (ι → InfiniteAdeleRing E) :=
     Set.pi univ fun _ ↦ Set.pi univ fun w : InfinitePlace E ↦
       Metric.closedBall (0 : w.Completion) R
-  have hB : IsCompact B := by
-    apply isCompact_univ_pi
-    intro _
-    apply isCompact_univ_pi
-    intro w
-    rw [← (InfinitePlace.Completion.isometry_extensionEmbedding w).preimage_closedBall
-      (0 : w.Completion) R, map_zero]
-    exact (InfinitePlace.Completion.isometry_extensionEmbedding w).isClosedEmbedding
-      |>.isCompact_preimage (isCompact_closedBall (0 : ℂ) R)
+  have hB : IsCompact B := isCompact_univ_pi fun _ ↦ isCompact_univ_pi_closedBall E R
   let C : Set (ι → 𝔸ᶠ[E]) := Set.pi univ fun _ ↦ FiniteAdeleRing.integralAdeles (𝓞 E) E
   have hC : IsCompact C := isCompact_univ_pi fun _ ↦ FiniteAdeleRing.isCompact_integralAdeles
   apply (TauCeti.GlobalNumberFields.finite_setOf_comp_mem_of_isCompact
@@ -389,11 +381,7 @@ theorem height_rationalEmbedding_mul (γ : unitaryGroupOf V.gram) (g : adelicUni
     V.height (V.rationalEmbedding γ * g) = V.height g := by
   -- in the moved space `W = V·g` the point `γ` embeds as `g⁻¹ (x⁻¹ γ x) g`
   set W := MulOpposite.op g • V
-  have hW : MulOpposite.op (W.rationalEmbedding γ) • W =
-      MulOpposite.op (V.rationalEmbedding γ * g) • V := by
-    rw [smul_smul, ← MulOpposite.op_mul, rationalEmbedding_smul, MulOpposite.unop_op,
-      MulAut.conj_apply, inv_inv, ← mul_assoc, ← mul_assoc, mul_inv_cancel, one_mul]
-  rw [height_def, height_def, ← hW]
+  rw [height_def, height_def, ← V.op_rationalEmbedding_smul_op_smul g γ]
   exact congrArg (·⁻¹) (W.firstMinimum_smul_rationalEmbedding γ)
 
 

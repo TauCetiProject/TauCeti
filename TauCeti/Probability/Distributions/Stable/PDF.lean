@@ -12,6 +12,7 @@ public import TauCeti.Probability.Distributions.Stable.Basic
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.MeasureTheory.Integral.Gamma
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.Probability.Distributions.Stable.Operations
 
 /-!
 # The density of a scalar stable law
@@ -41,6 +42,9 @@ is a Dirac mass, which has no density; its characteristic function is not integr
   exponent.
 * `TauCeti.Probability.stablePDFReal_of_invalid` and `TauCeti.Probability.stablePDFReal_zero_scale`:
   the density vanishes for invalid shapes and at scale zero.
+* `TauCeti.Probability.stablePDFReal_neg_skew` and `TauCeti.Probability.stablePDF_neg_skew`:
+  reflection of the density.
+* `TauCeti.Probability.stablePDFReal_add_location`: changing the location translates the density.
 * `TauCeti.Probability.integrable_charFun_stableMeasure`: positive-scale stable characteristic
   functions are integrable.
 * `TauCeti.Probability.stableMeasure_eq_withDensity`: for positive scale the law is
@@ -49,6 +53,7 @@ is a Dirac mass, which has no density; its characteristic function is not integr
   parameter value.
 * `TauCeti.Probability.stablePDFReal_nonneg`, `TauCeti.Probability.continuous_stablePDFReal` and
   `TauCeti.Probability.stablePDFReal_le`: nonnegativity, continuity and the uniform bound.
+* `TauCeti.Probability.stablePDFReal_affine`: the density of an affine image of a stable law.
 * `TauCeti.Probability.norm_stablePDFReal_le_integral`: the bound `(2π)⁻¹ ∫ ‖φ‖` (Bochner
   integral) for every parameter value.
 * `TauCeti.Probability.mutuallySingular_stableMeasure_zero_scale`: a zero-scale stable law is
@@ -137,6 +142,14 @@ theorem stablePDFReal_of_invalid (h : α ≤ 0 ∨ 2 < α ∨ 1 < |β|) (s : ℝ
   simp [stablePDFReal_def, Measure.charFunDensity_def, stableMeasure_of_invalid h,
     charFun_zero_measure]
 
+/-- Changing the location translates the stable density. -/
+theorem stablePDFReal_add_location (α β : ℝ) (s : ℝ≥0) (m a x : ℝ) :
+    stablePDFReal α β s (m + a) x = stablePDFReal α β s m (x - a) := by
+  have hmap : stableMeasure α β s (m + a) = (stableMeasure α β s m).map (· + a) := by
+    simpa [add_comm] using (stableMeasure_map_affine (α := α) (β := β) (s := s) (m := m) (a := a)
+      (b := 1) (.inl one_ne_zero)).symm
+  rw [stablePDFReal_def, hmap, Measure.charFunDensity_map_add_const, stablePDFReal_def]
+
 /-- At scale zero the stable density vanishes. For a valid shape the law is a Dirac mass, whose
 characteristic function has modulus one and is not integrable; for an invalid shape the law is
 zero. -/
@@ -162,6 +175,24 @@ theorem stablePDF_of_invalid (h : α ≤ 0 ∨ 2 < α ∨ 1 < |β|) (s : ℝ≥0
   ext x
   simp [stablePDF_eq_ofReal, stablePDFReal_of_invalid h]
 
+/-- Reflection of the sample point and of the location negates the skewness in the stable density.
+This holds for all parameters. -/
+theorem stablePDFReal_neg_skew (α β : ℝ) (s : ℝ≥0) (m x : ℝ) :
+    stablePDFReal α (-β) s m x = stablePDFReal α β s (-m) (-x) := by
+  have hchar (t : ℝ) :
+      charFun (stableMeasure α (-β) s m) (-t) = charFun (stableMeasure α β s (-m)) t := by
+    rw [← neg_neg m, ← stableMeasure_map_neg, neg_neg]
+    simpa using charFun_map_mul (μ := stableMeasure α β s (-m)) (-1) (-t)
+  rw [stablePDFReal_def, stablePDFReal_def, Measure.charFunDensity_def, Measure.charFunDensity_def,
+    ← integral_neg_eq_self]
+  simp only [hchar, Complex.ofReal_neg, neg_mul, mul_neg]
+
+/-- Reflection of the sample point and of the location negates the skewness in the `ℝ≥0∞`-valued
+stable density. This holds for all parameters. -/
+theorem stablePDF_neg_skew (α β : ℝ) (s : ℝ≥0) (m x : ℝ) :
+    stablePDF α (-β) s m x = stablePDF α β s (-m) (-x) := by
+  rw [stablePDF_eq_ofReal, stablePDFReal_neg_skew, stablePDF_eq_ofReal]
+
 /-- The stable density is nonnegative. -/
 theorem stablePDFReal_nonneg (α β : ℝ) (s : ℝ≥0) (m x : ℝ) : 0 ≤ stablePDFReal α β s m x :=
   Measure.charFunDensity_nonneg x
@@ -170,6 +201,18 @@ theorem stablePDFReal_nonneg (α β : ℝ) (s : ℝ≥0) (m x : ℝ) : 0 ≤ sta
 theorem toReal_stablePDF (α β : ℝ) (s : ℝ≥0) (m x : ℝ) :
     (stablePDF α β s m x).toReal = stablePDFReal α β s m x :=
   ENNReal.toReal_ofReal (stablePDFReal_nonneg α β s m x)
+
+/-- The density of the affine image `x ↦ a + b * x` of a stable law, whose parameters are those of
+`TauCeti.Probability.stableMeasure_map_affine`: it is `|b|⁻¹ * f((x - a) / b)`, where `f` is the
+density of the original law. This holds for all shapes and scales. For `b = 0` both sides are `0`:
+the image is a point mass or zero. -/
+theorem stablePDFReal_affine (α β : ℝ) (s : ℝ≥0) (m a b x : ℝ) :
+    stablePDFReal α (Real.sign b * β) (‖b‖₊ * s) (a + b * m) x =
+      |b|⁻¹ * stablePDFReal α β s m ((x - a) / b) := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · simp
+  rw [stablePDFReal_def, stablePDFReal_def, ← stableMeasure_map_affine (.inl hb),
+    Measure.charFunDensity_map_affine]
 
 /-- The stable density is continuous for all parameters. -/
 @[fun_prop]

@@ -8,7 +8,9 @@ module
 public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.Galois.Infinite
+public import Mathlib.FieldTheory.SeparableDegree
 public import Mathlib.GroupTheory.IsPerfect
+public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.GroupAction.AlgHom
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.FieldTheory.Galois.Basic
@@ -80,6 +82,7 @@ restriction, and conjugation transport properties.
   `TauCeti.autCongr_equivFixedFieldEmbeddingSubgroup_comp_restrictNormalHom`,
   `TauCeti.embeddingSubgroup_intermediateField`, `TauCeti.fixedField_embeddingSubgroup`,
   `TauCeti.natCard_embeddingSubgroup`, `TauCeti.index_embeddingSubgroup`,
+  `TauCeti.index_embeddingSubgroup_eq_finSepDegree`, `TauCeti.finiteIndex_embeddingSubgroup`,
   `TauCeti.comap_restrictNormalHom_embeddingSubgroup`, and
   `TauCeti.map_autCongr_embeddingSubgroup`.
 * `InfiniteGalois.normalAutEquivQuotient_eq_isGalois`: for any closed normal subgroup of a finite
@@ -90,6 +93,11 @@ restriction, and conjugation transport properties.
 * `AlgEquiv.mem_range_restrictScalarsHom_iff_restrictNormal_eq_one` and
   `AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom`: the restriction kernel is
   the image of restriction of scalars.
+* `AlgEquiv.restrictScalarsHom_algAutCongr`: for a normal intermediate field, conjugation by an
+  automorphism `c` of the top field restricts to conjugation by `c`.
+* `AlgEquiv.isOpen_range_restrictScalarsHom`, `AlgEquiv.isOpenEmbedding_restrictScalarsHom`: in a
+  tower `K ⊆ L ⊆ M` with `L/K` finite, the image of `Gal(M/L)` in `Gal(M/K)` is open and
+  restriction of scalars is an open embedding.
 * `AlgEquiv.index_range_restrictScalarsHom`: in a tower `K ⊆ L ⊆ M` with `M/K` normal and `L/K`
   separable, `Subgroup.index` of the image of `Gal(M/L)` in `Gal(M/K)` equals `Module.finrank K L`
   (both return `0` when `L/K` is infinite).
@@ -115,6 +123,12 @@ restriction, and conjugation transport properties.
   extension of `K`.
 * `IntermediateField.subsingleton_algEquiv_of_eq_bot`: an intermediate field equal to the base
   field has only the trivial automorphism.
+
+`AlgEquiv.isOpenEmbedding_restrictScalarsHom` is adapted from `New.Selmer.isOpenEmbedding_toGalPlus`
+in `src/New/Congruences/FirstOrder/KummerMaps.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), where the tower is that of a CM field over its
+maximal real subfield inside the algebraic closure of `ℚ`.
 -/
 
 public section
@@ -449,16 +463,33 @@ theorem natCard_embeddingSubgroup [IsGalois L M] :
     ← Subgroup.finrank_fixedField_eq_card (⊤ : Subgroup (M ≃ₐ[L] M)),
     InfiniteGalois.fixedField_bot, IntermediateField.finrank_bot']
 
+/-- In a tower `M/L/K` with `M/K` normal, the index of `embeddingSubgroup K L M` is the separable
+degree of `L/K`: its cosets are the embeddings of `L` into `M` over `K`. Both sides are `0` when
+there are infinitely many embeddings. -/
+theorem index_embeddingSubgroup_eq_finSepDegree [Normal K M] :
+    (embeddingSubgroup K L M).index = Field.finSepDegree K L := by
+  have : Algebra.IsAlgebraic K L := .tower_bot K L M
+  let φ := IsScalarTower.toAlgHom K L M
+  rw [Field.finSepDegree_eq_of_adjoin_splits K L M (IntermediateField.adjoin_univ K L) fun x _ ↦
+      ⟨Algebra.IsIntegral.isIntegral x, φ.splits_map_minpoly x⟩,
+    ← Nat.card_congr (FieldTheory.fixingSubgroupQuotientEquivAlgHom φ), embeddingSubgroup_def,
+    Subgroup.index_eq_card]
+
 /-- In a tower `M/L/K` with `M/K` normal and `L/K` separable,
 `Subgroup.index (embeddingSubgroup K L M)` equals `Module.finrank K L`; both return `0` when
 `L/K` is infinite. -/
 @[simp]
 theorem index_embeddingSubgroup [Normal K M] [Algebra.IsSeparable K L] :
     (embeddingSubgroup K L M).index = Module.finrank K L := by
-  have : Algebra.IsSeparable K (IsScalarTower.toAlgHom K L M).fieldRange :=
-    AlgEquiv.Algebra.isSeparable (IsScalarTower.toAlgHom K L M).equivFieldRange
-  rw [embeddingSubgroup_def, ← IntermediateField.finrank_eq_fixingSubgroup_index_of_normal,
-    ← (IsScalarTower.toAlgHom K L M).equivFieldRange.toLinearEquiv.finrank_eq]
+  rw [index_embeddingSubgroup_eq_finSepDegree, Field.finSepDegree_eq_finrank_of_isSeparable]
+
+/-- For `L/K` finite, `embeddingSubgroup K L M` has finite index in `Gal(M/K)`, with no hypothesis
+on `M/K`. -/
+instance finiteIndex_embeddingSubgroup [FiniteDimensional K L] :
+    (embeddingSubgroup K L M).FiniteIndex := by
+  have := (IsScalarTower.toAlgHom K L M).equivFieldRange.toLinearEquiv.finiteDimensional
+  rw [embeddingSubgroup_def]
+  infer_instance
 
 /-- In a tower `M' / M / L / K` with `M/K` normal, pulling `embeddingSubgroup K L M` back along
 restriction `Gal(M'/K) →* Gal(M/K)` recovers `embeddingSubgroup K L M'`. -/
@@ -599,6 +630,20 @@ theorem AlgEquiv.index_range_restrictScalarsHom [Normal K M] [Algebra.IsSeparabl
       Module.finrank K L := by
   rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup, TauCeti.index_embeddingSubgroup]
 
+/-- In a tower `K ⊆ L ⊆ M` with `L/K` finite, the image of `Gal(M/L)` in `Gal(M/K)` is open. -/
+theorem AlgEquiv.isOpen_range_restrictScalarsHom [FiniteDimensional K L] :
+    IsOpen ((AlgEquiv.restrictScalarsHom K : Gal(M/L) →* Gal(M/K)).range : Set Gal(M/K)) := by
+  rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup,
+    ← TauCeti.stabilizer_toAlgHom_eq_embeddingSubgroup]
+  exact AlgHom.stabilizer_isOpen _
+
+/-- In a tower `K ⊆ L ⊆ M` with `L/K` finite, restriction of scalars is an open embedding of
+`Gal(M/L)` in `Gal(M/K)`; `M` may be transcendental over `L`. -/
+theorem AlgEquiv.isOpenEmbedding_restrictScalarsHom [FiniteDimensional K L] :
+    Topology.IsOpenEmbedding (AlgEquiv.restrictScalarsHom K : Gal(M/L) →* Gal(M/K)) :=
+  ⟨isEmbedding_restrictScalarsHom K L M, by
+    simpa [← MonoidHom.coe_range] using isOpen_range_restrictScalarsHom K L M⟩
+
 variable [Normal K L]
 
 /-- **`σ` restricts to the identity on `L` exactly when it fixes `L` pointwise.** Mathlib's
@@ -631,6 +676,17 @@ theorem AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom :
       (AlgEquiv.restrictNormalHom (F := K) (K₁ := M) L).ker := by
   rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup, TauCeti.embeddingSubgroup_def,
     AlgEquiv.ker_restrictNormalHom]
+
+variable {K L M} in
+/-- **Conjugation on `Gal(M/L)` restricts to conjugation in `Gal(M/K)`**, for `L/K` normal: the
+conjugate of `τ` by `c ∈ Gal(M/K)`, that is `RingEquiv.algAutCongr` along `c` and its restriction to
+`L`, restricts to `c τ c⁻¹`. -/
+theorem AlgEquiv.restrictScalarsHom_algAutCongr (c : Gal(M/K)) (τ : Gal(M/L)) :
+    restrictScalarsHom K ((c.restrictNormal L).toRingEquiv.algAutCongr c.toRingEquiv
+        (fun x ↦ (c.restrictNormal_commutes L x).symm) τ) =
+      c * restrictScalarsHom K τ * c⁻¹ := by
+  ext x
+  simp [RingEquiv.algAutCongr_apply]
 
 /-- Multiplying by an automorphism of `M/L` does not change the restriction to `L`. -/
 @[simp]

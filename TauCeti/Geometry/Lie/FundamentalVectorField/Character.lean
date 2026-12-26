@@ -46,6 +46,8 @@ connection under `L`.
   `ContinuousMonoidHom.groupLieAlgebraWeight_apply_eq_lieWeight`: on a Lie group, the real weight
   `ξ ↦ Im (ι_* (dχ ξ))` of a character `χ` is its weight `ContinuousMonoidHom.lieWeight χ`, read on
   `T₁G`.
+* `ContinuousMonoidHom.groupLieAlgebraWeight_id_apply`: the weight of the identity character of the
+  circle is `ξ ↦ Im (ι_* ξ)`.
 * `ContinuousMonoidHom.groupLieAlgebraWeight_id_circleExpGenerator`: the weight of the identity
   character of the circle is one at the generator of `Circle.exp`.
 * `ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap`: the real weight
@@ -109,6 +111,13 @@ theorem groupLieAlgebraWeight_apply_eq_lieWeight (χ : G →ₜ* Circle)
       (I := IG) (G := G) BoundarylessManifold.isInteriorPoint).symm ξ) := by
   rw [← groupLieAlgebraWeight_leftInvariantDerivationEquivGroupLieAlgebra,
     LinearEquiv.apply_symm_apply]
+
+/-- The real weight of the identity character of the circle is `ξ ↦ Im (ι_* ξ)`. -/
+@[simp]
+theorem groupLieAlgebraWeight_id_apply (ξ : GroupLieAlgebra (𝓡 1) Circle) :
+    (ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1) ξ = imCircleLieAlgebra ξ :=
+  (groupLieAlgebraWeight_apply _ ξ).trans (congrArg imCircleLieAlgebra
+    (DFunLike.congr_fun (MonoidHom.groupLieAlgebraMap_id (I := 𝓡 1) (G := Circle)) ξ))
 
 /-- **The weight of the identity character of the circle is one at the generator**: the real
 weight of `ContinuousMonoidHom.id Circle` takes the value `1` at the generator `circleExpGenerator`

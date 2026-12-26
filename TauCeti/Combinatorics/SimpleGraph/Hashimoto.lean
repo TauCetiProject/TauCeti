@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.Combinatorics.SimpleGraph.Backtracking
 public import TauCeti.Combinatorics.SimpleGraph.Dart.Matrix
 import Mathlib.Data.Set.Finite.List
+import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
 # The Hashimoto matrix of a simple graph
@@ -51,6 +52,14 @@ the determinant formula `ζ(u) = det(1 - u B)⁻¹`.
   reverse.
 * `SimpleGraph.trace_hashimotoMatrix_pow`: for `m ≠ 0`, `tr Bᵐ = N_m`. For `m = 0` the trace is
   the number of darts, while `N₀` is the number of vertices (`closedNonBacktrackingCount_zero`).
+
+* `SimpleGraph.hashimotoMatrix_cycleGraph_pow_apply` computes each entry of a Hashimoto power
+  over any semiring for a cycle on `n ≥ 3` vertices. Each step advances the starting vertex by
+  the same amount, either `1` or `-1` modulo `n`.
+* `SimpleGraph.trace_hashimotoMatrix_cycleGraph_pow` gives trace `2n` when `n ∣ m` and zero
+  otherwise for the `m`-th power on this cycle, including `m = 0`.
+* `SimpleGraph.closedNonBacktrackingCount_cycleGraph` gives the same formula for the number of
+  closed non-backtracking walks without tail at positive lengths.
 
 ## References
 
@@ -146,6 +155,8 @@ theorem isAcyclic_iff_closedNonBacktrackingCount_eq_zero (G : SimpleGraph V) [Fi
     have hpos := (G.closedNonBacktrackingCount_pos_iff hlen).mpr
       ⟨u, p, rfl, hp.isNonBacktrackingCycle⟩
     exact hpos.ne' (h p.length hlen)
+
+section Matrix
 
 variable [DecidableEq V] (R : Type*) (G)
 
@@ -360,5 +371,60 @@ theorem trace_hashimotoMatrix_pow [Semiring R] {m : ℕ} (hm : m ≠ 0) :
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
   simp only [trace, diag_apply, hashimotoMatrix_pow_apply]
   rw [← Nat.cast_sum, ← Nat.card_sigma, Nat.succ_eq_add_one, closedNonBacktrackingCount_add_one]
+
+end Matrix
+
+section Cycle
+
+open scoped Fin.NatCast
+
+variable {n : ℕ} {R : Type*} [Semiring R]
+
+/-- On a cycle of size `n + 3`, the entry of the `m`-th Hashimoto power over any semiring is
+one if the target dart has the same direction and starts `m` steps along it, and zero otherwise. -/
+theorem hashimotoMatrix_cycleGraph_pow_apply (m : ℕ)
+    (a b : (cycleGraph (n + 3)).Dart) :
+    ((cycleGraph (n + 3)).hashimotoMatrix R ^ m) a b =
+      if a.fst + m • (a.snd - a.fst) = b.fst ∧ a.snd - a.fst = b.snd - b.fst then 1 else 0 := by
+  induction m generalizing a with
+  | zero =>
+    by_cases h : a.fst = b.fst <;> simp [Matrix.one_apply, Dart.ext_iff, Prod.ext_iff, h]
+  | succ m ih =>
+    have hrow : ∑ c, (cycleGraph (n + 3)).hashimotoMatrix R a c = 1 := by
+      rw [sum_row_hashimotoMatrix, cycleGraph_degree_three_le]
+      norm_num
+    rw [pow_succ', Matrix.mul_apply]
+    -- Every admissible successor gives the same entry of the remaining power.
+    refine Eq.trans ?_ (TauCeti.sum_mul_const_of_sum_eq_one hrow _)
+    refine Fintype.sum_congr _ _ fun c ↦ ?_
+    rw [hashimotoMatrix_apply]
+    split
+    next h =>
+      rw [ih, NonBacktrackingDartAdj.snd_sub_fst_eq_of_cycleGraph h, ← h.1]
+      rw [succ_nsmul', ← add_assoc, add_sub_cancel]
+    next => simp
+
+/-- For a cycle on `n ≥ 3` vertices, the trace of the `m`-th power of the Hashimoto matrix
+is `2n` in the coefficient semiring when `n ∣ m`, and zero otherwise. This includes `m = 0`. -/
+theorem trace_hashimotoMatrix_cycleGraph_pow (hn : 3 ≤ n) (m : ℕ) :
+    ((cycleGraph n).hashimotoMatrix R ^ m).trace = if n ∣ m then 2 * (n : R) else 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  rw [Matrix.trace, Finset.sum_eq_card_nsmul (b := if k + 3 ∣ m then (1 : R) else 0)]
+  · split <;> simp [dart_card_eq_sum_degrees, cycleGraph_degree_three_le, mul_comm]
+  · intro a _
+    rw [Matrix.diag_apply, hashimotoMatrix_cycleGraph_pow_apply]
+    rcases cycleGraph_adj.mp a.adj with h | h
+    · rw [← neg_sub a.fst, h]
+      simp [nsmul_one, Fin.natCast_eq_zero]
+    · simp [h, nsmul_one, Fin.natCast_eq_zero]
+
+/-- At positive length `m`, the cycle on `n ≥ 3` vertices has `2n` closed non-backtracking
+walks without tail if `n ∣ m`, and none otherwise. -/
+theorem closedNonBacktrackingCount_cycleGraph {m : ℕ} (hn : 3 ≤ n) (hm : m ≠ 0) :
+    (cycleGraph n).closedNonBacktrackingCount m = if n ∣ m then 2 * n else 0 := by
+  simpa only [trace_hashimotoMatrix_pow hm, Nat.cast_id] using
+    trace_hashimotoMatrix_cycleGraph_pow (R := ℕ) hn m
+
+end Cycle
 
 end SimpleGraph

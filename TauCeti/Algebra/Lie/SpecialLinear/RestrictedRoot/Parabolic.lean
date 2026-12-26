@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Parabolic.Overalgebra
 public import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.Positive
 public import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.RootPairing
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # Standard parabolic subalgebras of `𝔰𝔩_n(ℝ)` are block upper triangular
@@ -27,7 +28,9 @@ the entry `X i j` with `j < i` vanishes unless every `k` with `j ≤ k < i` lies
 
 ## Main results
 
-* `TauCeti.mem_specialLinearStandardParabolic_iff`: `𝔮_J` is block upper triangular.
+* `TauCeti.mem_specialLinearStandardParabolic_iff` and
+  `TauCeti.mem_specialLinearStandardParabolic_iff_blockTriangular`: `𝔮_J` is block upper triangular,
+  in terms of matrix entries and of `Matrix.BlockTriangular`.
 * `TauCeti.toSubmodule_specialLinearStandardParabolic_eq_nonnegEigenspaces`: the dynamical
   description of `𝔮_J` by a diagonal matrix with weakly decreasing entries.
 * `TauCeti.mem_range_specialLinearStandardParabolic_iff`: a subalgebra of `𝔰𝔩_{r+1}(ℝ)` is some
@@ -125,6 +128,16 @@ theorem mem_specialLinearStandardParabolic_iff {J : Set (Fin r)} {X : sl (Fin (r
     exact hij.ne (hconst i (hanti.reflect_lt hij).le le_rfl)
   exact ⟨fun hX i j k hjk hki hk ↦ hX i j ((key i j).mpr ⟨k, hjk, hki, hk⟩),
     fun hX i j hij ↦ let ⟨k, hjk, hki, hk⟩ := (key i j).mp hij; hX i j k hjk hki hk⟩
+
+/-- **The standard parabolic subalgebras of `𝔰𝔩_{r+1}(ℝ)` are block upper triangular**: the matrix
+`X` lies in `𝔮_J` exactly when it is block upper triangular for each of the partitions `{i ≤ k}`,
+`{k < i}` with `k ∉ J`. -/
+theorem mem_specialLinearStandardParabolic_iff_blockTriangular {J : Set (Fin r)}
+    {X : sl (Fin (r + 1)) ℝ} :
+    X ∈ specialLinearStandardParabolic r J ↔
+      ∀ k ∉ J, (X : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ).BlockTriangular
+        fun i ↦ decide (k.castSucc < i) :=
+  mem_specialLinearStandardParabolic_iff.trans Matrix.forall_blockTriangular_castSucc_lt_iff.symm
 
 /-- **The subalgebras of `𝔰𝔩_{r+1}(ℝ)` containing the upper triangular matrices** are the standard
 parabolic subalgebras `𝔮_J`, the block upper triangular matrices of

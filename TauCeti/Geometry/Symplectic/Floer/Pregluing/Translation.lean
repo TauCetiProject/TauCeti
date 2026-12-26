@@ -63,8 +63,10 @@ domain-dependent data.
 
 For a broken trajectory the two spanning vectors come from the translations of the two pieces
 separately. Their sum and difference are the directions expected to correspond to the translation
-of the glued solutions and to their gluing parameter `R`. That identification needs the dependence
-of the glued solutions on `R`, and is not treated here.
+of the glued solutions and to their gluing parameter `R`. The solutions themselves are normalized by
+one condition on each side of the neck, which leaves one solution for each `R`, in
+`TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter`; the derivative of that family in `R` is not
+treated.
 
 ## References
 

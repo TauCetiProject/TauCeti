@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.RingTheory.Polynomial.Quotient
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Ring.TruncatedBinomial
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # The prime `p` divides `(x - 1) ^ p ^ k` when `x ^ p ^ k = 1`
@@ -152,9 +153,7 @@ theorem exists_one_add_pow_eq_one_of_natCast_eq_zero {A : Type*} [Ring A] {p : �
   obtain ⟨m, hm⟩ := hN
   -- The identity holds in `ℤ[X] ⧸ (p)`, which maps to `A` by sending `X` to `N`.
   let I : Ideal (Polynomial ℤ) := Ideal.span {(p : Polynomial ℤ)}
-  have hpI : (p : Polynomial ℤ ⧸ I) = 0 := by
-    rw [← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.subset_span rfl
+  have hpI : (p : Polynomial ℤ ⧸ I) = 0 := Ideal.Quotient.natCast_singleton_self p
   obtain ⟨y, hy⟩ := exists_one_add_pow_pow_eq hpI (Ideal.Quotient.mk I Polynomial.X) m
   let Φ : (Polynomial ℤ ⧸ I) →ₐ[ℤ] A := Ideal.Quotient.liftₐ I (Polynomial.aeval N) (by
     intro f hf

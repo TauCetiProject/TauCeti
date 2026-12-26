@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 
 /-!
-# Evaluating `ModuleCat.ofHom` on tensor products and the tensor unit
+# Evaluating morphisms of the closed monoidal structure on modules
 
 A linear map out of a tensor product `M ⊗[R] N`, viewed through `ModuleCat.ofHom` as a morphism
 out of the monoidal tensor `ModuleCat.of R M ⊗ ModuleCat.of R N`, evaluates as the original map;
 likewise a linear map out of `R`, viewed as a morphism out of the tensor unit, evaluates at any
-scalar as the original map. These record the carrier identifications so that callers can rewrite
-instead of restating goals.
+scalar as the original map. Restriction of internal Homs along a map `f` sends `g` to `f ≫ g`.
+These record the carrier identifications so that callers can rewrite instead of restating goals.
 -/
 
 public section
@@ -40,3 +40,16 @@ theorem ofHom_apply_tensorUnit {M : Type u} [AddCommGroup M] [Module R M] (φ : 
   rfl
 
 end ModuleCat.MonoidalCategory
+
+namespace ModuleCat
+
+variable {R : Type u} [CommRing R]
+
+/-- For modules, `MonoidalClosed.pre f` is precomposition with `f`. Like Mathlib's
+`ModuleCat.ihom_map_apply`, this holds by definition of the closed structure on modules. -/
+@[simp]
+theorem monoidalClosed_pre_app_apply {M N : ModuleCat.{u} R} (P : ModuleCat.{u} R) (f : N ⟶ M)
+    (g : (ihom M).obj P) : (MonoidalClosed.pre f).app P g = f ≫ g :=
+  rfl
+
+end ModuleCat

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.EntriesAndInv
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.Topology.Algebra.Group.Units
@@ -24,6 +26,9 @@ with continuous inversion into `GL n A` is continuous exactly when its matrix en
 continuous: by `MonoidHom.continuous_iff_continuous_val` the inverse matrices `ρ(g)⁻¹ = ρ(g⁻¹)`
 come for free, and a matrix-valued map is continuous exactly when its entries are. Assembling an
 invertible matrix over a product `A × B` from its two components is continuous as well.
+
+Entrywise application of a continuous ring homomorphism `f : R →+* S` is continuous
+`GL n R → GL n S`, and it is inducing when `f` is. Neither needs commutative rings.
 
 Entrywise application of a ring homomorphism `f : R →+* S` that is an open embedding, such as the
 inclusion of an open subring, is an open embedding `GL n R → GL n S`: its range consists of the
@@ -43,6 +48,10 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
   isomorphism of topological groups.
 * `Matrix.GeneralLinearGroup.transposeContinuousMulEquiv`: transpose `GL n A ≃ₜ* (GL n A)ᵐᵒᵖ` as an
   isomorphism of topological groups.
+* `Matrix.GeneralLinearGroup.piContinuousMulEquiv`: a continuous `K`-algebra splitting
+  `e : A ≃A[K] (∀ i, R i)` induces `GL n A ≃ₜ* (∀ i, GL n (R i))`,
+  `Matrix.GeneralLinearGroup.mapEquiv` followed by `Matrix.GeneralLinearGroup.piEquiv` as an
+  isomorphism of topological groups.
 
 ## Main results
 
@@ -54,13 +63,25 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
   nonvanishing determinant is a continuous family in `GL n K`.
 * `Matrix.GeneralLinearGroup.continuous_of_mul_eq_one_of_mul_eq_mul`: a retract `r` of a
   continuous family `R` of invertible matrices (`Q * P = 1`, `R x * P = P * r x`) is continuous.
+* `Matrix.GeneralLinearGroup.continuous_entriesAndInv`: the entries of an invertible matrix and of
+  its inverse depend continuously on the matrix.
+* `Continuous.units_map_mapMatrix`, `Topology.IsInducing.units_map_mapMatrix`: for a ring
+  homomorphism `f` between rings which need not be commutative, `GL n R → GL n S` is continuous,
+  or inducing, when `f` is.
 * `Topology.IsOpenEmbedding.generalLinearGroup_map`: `GL n R → GL n S` is an open embedding when
   `f` is.
+* `IsOpen.generalLinearGroup_ker_map_quotientMk`: the kernel of reduction modulo an open
+  ideal is open in `GL n R`.
 * `TauCeti.continuous_prodEquivGL`, `TauCeti.continuous_prodEquivGL_symm`: the isomorphism
   `GL n (A × B) ≃* GL n A × GL n B` and its inverse are continuous.
 * `Matrix.GeneralLinearGroup.continuous_prodEquiv`,
   `Matrix.GeneralLinearGroup.continuous_prodEquiv_symm`: over commutative rings, Mathlib's
   isomorphism `GL n (R × S) ≃* GL n R × GL n S` and its inverse are continuous.
+* `Matrix.GeneralLinearGroup.continuous_piEquiv`,
+  `Matrix.GeneralLinearGroup.continuous_piEquiv_symm`: likewise for Mathlib's isomorphism
+  `GL n (Π i, R i) ≃* Π i, GL n (R i)` and its inverse.
+* `Matrix.GeneralLinearGroup.continuous_mapEquiv`: change of scalars along a continuous ring
+  isomorphism is continuous.
 * `Matrix.GeneralLinearGroup.eventually_eq_one_of_retract`: a matrix representation that is a
   retract of one that is eventually trivial on a neighborhood of `1` in `H'` is eventually trivial
   on a neighborhood of `1` in `H`.
@@ -98,6 +119,23 @@ theorem Continuous.generalLinearGroup_mkOfDetNeZero {X n K : Type*} [Topological
   simp only [Matrix.coe_units_inv, Matrix.inv_def, Ring.inverse_eq_inv']
   exact (hA.matrix_det.inv₀ hdet).smul hA.matrix_adjugate
 
+/-- **Change of scalars along a continuous ring homomorphism is continuous** `GL n R → GL n S`. This
+is `Continuous.generalLinearGroup_map` without commutativity of `R` and `S`. -/
+theorem Continuous.units_map_mapMatrix {n R S : Type*} [Fintype n] [DecidableEq n] [Semiring R]
+    [TopologicalSpace R] [Semiring S] [TopologicalSpace S] {f : R →+* S} (hf : Continuous f) :
+    Continuous (Units.map (f.mapMatrix (m := n)).toMonoidHom) :=
+  Continuous.units_map _ ((continuous_id.matrix_map hf).congr fun M ↦ by simp)
+
+/-- **Change of scalars along an inducing ring homomorphism is inducing** `GL n R → GL n S`. This is
+`Topology.IsInducing.generalLinearGroup_map` without commutativity of `R` and `S`. -/
+theorem Topology.IsInducing.units_map_mapMatrix {n R S : Type*} [Fintype n] [DecidableEq n]
+    [Semiring R] [TopologicalSpace R] [Semiring S] [TopologicalSpace S] {f : R →+* S}
+    (hf : IsInducing f) : IsInducing (Units.map (f.mapMatrix (m := n)).toMonoidHom) := by
+  have hcoe : ⇑(f.mapMatrix (m := n)).toMonoidHom = fun M ↦ M.map f := funext fun M ↦ by simp
+  refine IsInducing.units_map ?_
+  rw [hcoe]
+  exact hf.matrix_map
+
 /-- **Change of scalars along an open embedding is an open embedding** `GL n R → GL n S`, for a
 ring homomorphism `f : R →+* S` that is an open embedding. It is an embedding as `f` is one, and its
 range, the invertible matrices whose entries and inverse entries lie in the range of `f`
@@ -119,6 +157,23 @@ theorem Topology.IsOpenEmbedding.generalLinearGroup_map {n R S : Type*} [Fintype
   exact (hf.isOpen_range.matrix.preimage Units.continuous_val).inter
     (hf.isOpen_range.matrix.preimage Units.continuous_coe_inv)
 
+/-- The kernel of reduction `GL n R → GL n (R ⧸ I)` modulo an open ideal `I` is open when
+translations of `R` are continuous: it consists of the `g` with all entries of `g - 1` in `I`. -/
+theorem IsOpen.generalLinearGroup_ker_map_quotientMk {n R : Type*} [Fintype n]
+    [DecidableEq n] [CommRing R] [TopologicalSpace R] [SeparatelyContinuousAdd R]
+    {I : Ideal R} (hI : IsOpen (I : Set R)) :
+    IsOpen ((Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker :
+      Set (GL n R)) := by
+  have h : ((Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker : Set (GL n R)) =
+      (fun g : GL n R ↦ (g : Matrix n n R) - 1) ⁻¹' (I : Set R).matrix := by
+    ext g
+    simp only [SetLike.mem_coe, Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff,
+      Set.mem_preimage, Set.mem_matrix, Matrix.sub_apply]
+  rw [h]
+  refine hI.matrix.preimage <| continuous_matrix fun i j ↦ ?_
+  simp only [Matrix.sub_apply, sub_eq_add_neg]
+  exact (Units.continuous_val.matrix_elem i j).add_const _
+
 /-- Assembling an invertible matrix over `A × B` from its components, the inverse of
 `TauCeti.prodEquivGL`, is continuous for the units topologies. -/
 theorem TauCeti.continuous_prodEquivGL_symm {n A B : Type*} [Fintype n] [DecidableEq n]
@@ -138,10 +193,8 @@ continuous for the units topologies. -/
 theorem TauCeti.continuous_prodEquivGL {n A B : Type*} [Fintype n] [DecidableEq n]
     [Semiring A] [TopologicalSpace A] [Semiring B] [TopologicalSpace B] :
     Continuous (prodEquivGL n A B) :=
-  ((Units.continuous_map (f := (RingHom.mapMatrix (m := n) (RingHom.fst A B)).toMonoidHom)
-      (continuous_id.matrix_map continuous_fst)).prodMk
-    (Units.continuous_map (f := (RingHom.mapMatrix (m := n) (RingHom.snd A B)).toMonoidHom)
-      (continuous_id.matrix_map continuous_snd))).congr fun w ↦
+  ((Continuous.units_map_mapMatrix (f := RingHom.fst A B) continuous_fst).prodMk
+    (Continuous.units_map_mapMatrix (f := RingHom.snd A B) continuous_snd)).congr fun w ↦
     Prod.ext (prodEquivGL_apply_fst w).symm (prodEquivGL_apply_snd w).symm
 
 /-- Taking the two components of an invertible matrix over a product `R × S` of commutative rings,
@@ -161,6 +214,79 @@ theorem Matrix.GeneralLinearGroup.continuous_prodEquiv_symm {n R S : Type*} [Fin
     Continuous (prodEquiv n R S).symm :=
   TauCeti.continuous_prodEquivGL_symm.congr fun p ↦ Units.ext <| by
     ext i j <;> simp
+
+/-- Taking the components of an invertible matrix over a product `Π i, R i` of commutative rings,
+`Matrix.GeneralLinearGroup.piEquiv`, is continuous for the units topologies. -/
+theorem Matrix.GeneralLinearGroup.continuous_piEquiv {n ι : Type*} [Fintype n] [DecidableEq n]
+    (R : ι → Type*) [∀ i, CommRing (R i)] [∀ i, TopologicalSpace (R i)] :
+    Continuous (piEquiv (n := n) R) :=
+  (continuous_pi fun i ↦ Continuous.generalLinearGroup_map (_root_.continuous_apply i)).congr
+    fun g ↦ funext fun i ↦ (piEquiv_apply_eq_map_eval R g i).symm
+
+/-- Assembling an invertible matrix over a product `Π i, R i` of commutative rings from its
+components, the inverse of `Matrix.GeneralLinearGroup.piEquiv`, is continuous for the units
+topologies. -/
+theorem Matrix.GeneralLinearGroup.continuous_piEquiv_symm {n ι : Type*} [Fintype n]
+    [DecidableEq n] (R : ι → Type*) [∀ i, CommRing (R i)] [∀ i, TopologicalSpace (R i)] :
+    Continuous (piEquiv (n := n) R).symm := by
+  refine Units.continuous_iff.2 ⟨continuous_matrix fun j k ↦ continuous_pi fun i ↦ ?_,
+    continuous_matrix fun j k ↦ continuous_pi fun i ↦ ?_⟩
+  · simpa using (Units.continuous_val.comp (_root_.continuous_apply i)).matrix_elem j k
+  · simpa [← map_inv] using (Units.continuous_coe_inv.comp
+      (_root_.continuous_apply (A := fun i ↦ GL n (R i)) i)).matrix_elem j k
+
+namespace Matrix.GeneralLinearGroup
+
+variable {K A ι n : Type*} {R : ι → Type*} [CommSemiring K] [CommRing A] [TopologicalSpace A]
+  [Algebra K A] [∀ i, CommRing (R i)] [∀ i, TopologicalSpace (R i)] [∀ i, Algebra K (R i)]
+  [Fintype n] [DecidableEq n]
+
+/-- Change of scalars along a ring isomorphism `f` that is continuous,
+`Matrix.GeneralLinearGroup.mapEquiv n f`, is continuous for the units topologies. -/
+theorem continuous_mapEquiv {R S : Type*} [CommRing R] [TopologicalSpace R] [CommRing S]
+    [TopologicalSpace S] (f : R ≃+* S) (hf : Continuous f) : Continuous (mapEquiv n f) :=
+  (Continuous.generalLinearGroup_map (n := n) hf).congr fun g ↦
+    (DFunLike.congr_fun (toMonoidHom_mapEquiv n f) g).symm
+
+/-- **A splitting of the coefficients splits the general linear group topologically.** A
+continuous `K`-algebra isomorphism `e : A ≃A[K] (∀ i, R i)` induces an isomorphism of topological
+groups `GL n A ≃ₜ* (∀ i, GL n (R i))`, whose coordinate `i` changes scalars along the coordinate
+`i` of `e`. -/
+noncomputable def piContinuousMulEquiv (e : A ≃A[K] (∀ i, R i)) :
+    GL n A ≃ₜ* (∀ i, GL n (R i)) where
+  toMulEquiv := (mapEquiv n (e : A ≃ₐ[K] (∀ i, R i)).toRingEquiv).trans (piEquiv R)
+  continuous_toFun := (continuous_piEquiv _).comp (continuous_mapEquiv _ e.continuous)
+  continuous_invFun := (continuous_mapEquiv _ e.symm.continuous).comp (continuous_piEquiv_symm R)
+
+/-- As a group isomorphism, `piContinuousMulEquiv` is `mapEquiv` followed by `piEquiv`. -/
+@[simp]
+theorem toMulEquiv_piContinuousMulEquiv (e : A ≃A[K] (∀ i, R i)) :
+    (piContinuousMulEquiv (n := n) e : GL n A ≃* (∀ i, GL n (R i))) =
+      (mapEquiv n (e : A ≃ₐ[K] (∀ i, R i)).toRingEquiv).trans (piEquiv R) :=
+  (rfl)
+
+/-- The coordinate `i` of `piContinuousMulEquiv e g` is `g` with scalars changed along the
+coordinate `i` of `e`. -/
+@[simp]
+theorem piContinuousMulEquiv_apply (e : A ≃A[K] (∀ i, R i)) (g : GL n A) (i : ι) :
+    piContinuousMulEquiv e g i = map ((Pi.evalRingHom R i).comp (e : A →+* (∀ i, R i))) g :=
+  piEquiv_mapEquiv_apply_eq_map _ _ g i
+
+/-- The determinant of the coordinate `i` of `piContinuousMulEquiv e g` is the coordinate `i` of
+`e (det g)`. -/
+theorem val_det_piContinuousMulEquiv_apply (e : A ≃A[K] (∀ i, R i)) (g : GL n A) (i : ι) :
+    (det (piContinuousMulEquiv e g i) : R i) = e (det g : A) i := by
+  simp [Matrix.GeneralLinearGroup.map_det]
+
+/-- The inverse of `piContinuousMulEquiv e` reassembles a family over `∀ i, R i` and changes
+scalars back along `e.symm`. -/
+@[simp]
+theorem piContinuousMulEquiv_symm_apply (e : A ≃A[K] (∀ i, R i)) (g : ∀ i, GL n (R i)) :
+    (piContinuousMulEquiv e).symm g =
+      mapEquiv n (e : A ≃ₐ[K] (∀ i, R i)).toRingEquiv.symm ((piEquiv R).symm g) :=
+  (rfl)
+
+end Matrix.GeneralLinearGroup
 
 /-- **Retracts of continuous families of invertible matrices are continuous.** If `Q * P = 1` and
 `R x * P = P * r x` for every `x`, then `r x = Q * R x * P` and, multiplying by the inverses,
@@ -187,6 +313,17 @@ theorem Matrix.GeneralLinearGroup.continuous_of_mul_eq_one_of_mul_eq_mul {X m n 
           rw [← hRP, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
   exact Units.continuous_iff.2
     ⟨key hRP (Units.continuous_val.comp hR), key hinv (Units.continuous_coe_inv.comp hR)⟩
+
+/-- The tuple of the entries of an invertible matrix and of its inverse,
+`Matrix.GeneralLinearGroup.entriesAndInv`, is continuous for the units topology. -/
+@[fun_prop]
+theorem Matrix.GeneralLinearGroup.continuous_entriesAndInv {n A : Type*} [Fintype n]
+    [DecidableEq n] [Semiring A] [TopologicalSpace A] :
+    Continuous (entriesAndInv : GL n A → (n × n) ⊕ (n × n) → A) := by
+  refine continuous_pi ?_
+  rintro (p | p)
+  · simpa only [entriesAndInv_inl] using Units.continuous_val.matrix_elem p.1 p.2
+  · simpa only [entriesAndInv_inr] using Units.continuous_coe_inv.matrix_elem p.1 p.2
 
 namespace Matrix.GeneralLinearGroup
 

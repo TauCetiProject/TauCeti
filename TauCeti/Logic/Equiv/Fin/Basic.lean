@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Ring.Defs
+public import Mathlib.Data.ZMod.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Tactic.Ring
@@ -28,10 +29,10 @@ splits `Fin n` as `Fin (n - r) ⊕ Fin r` with the initial block of `r` indices 
 index `finProdFinEquiv (i, c)` of `Fin (l * n)` lies among the first `k * n` exactly when `i < k`,
 and is then the index `finProdFinEquiv (i, c)` of `Fin (k * n)`.
 
-It also concatenates two finite blocks with the second block read in reverse order. For two
-blocks of equal length, laid out as the bottom and the top row of a rectangle and read
-counterclockwise around it, exchanging the two blocks reverses the concatenated order, and
-reversing each block is reversing the concatenated order followed by a rotation by one block.
+The concatenation of two blocks with the second one reversed reads the bottom and the top row of a
+rectangle counterclockwise around it. Exchanging the two blocks reverses the concatenated order, and
+reversing each block is reversing the concatenated order followed by a rotation by the length of the
+first block.
 Finally, `TauCeti.apply_comp_finCycle` iterates a single-step rotation rule (`Fin.cons` to
 `Fin.snoc`) along `finCycle`, and `TauCeti.apply_comp_finCycle_of_anticyclic` specializes it to
 anticyclic functions.
@@ -201,9 +202,10 @@ theorem mk_finProdFinEquiv {k l n : ℕ} {i : Fin l} (c : Fin n) (hi : (i : ℕ)
       finProdFinEquiv (⟨i, hi⟩, c) :=
   Fin.ext (by simp [finProdFinEquiv_apply_val])
 
-/-- For two blocks of equal length, exchanging the blocks reverses the concatenated order. -/
-theorem finSumFinRevEquiv_swap {k n : ℕ} (h : k + k = n) (x : Fin k ⊕ Fin k) :
-    finSumFinRevEquiv k k n h x.swap = (finSumFinRevEquiv k k n h x).rev := by
+/-- Exchanging the two blocks reverses the concatenated order. -/
+theorem finSumFinRevEquiv_swap {p q n : ℕ} (h : q + p = n) (x : Fin p ⊕ Fin q) :
+    finSumFinRevEquiv q p n h x.swap =
+      (finSumFinRevEquiv p q n ((Nat.add_comm p q).trans h) x).rev := by
   subst h
   rcases x with i | j <;>
   · ext
@@ -211,17 +213,17 @@ theorem finSumFinRevEquiv_swap {k n : ℕ} (h : k + k = n) (x : Fin k ⊕ Fin k)
       Fin.val_rev]
     omega
 
-/-- For two blocks of equal length, reversing each block is reversing the concatenated order and
-then rotating by the length of one block. -/
-theorem finSumFinRevEquiv_map_rev {k n : ℕ} (h : k + k = n) (x : Fin k ⊕ Fin k) :
-    finSumFinRevEquiv k k n h (Sum.map Fin.rev Fin.rev x) =
-      (finRotate n ^ k) (finSumFinRevEquiv k k n h x).rev := by
+/-- Reversing each block is reversing the concatenated order and then rotating by the length of the
+first block. -/
+theorem finSumFinRevEquiv_map_rev {p q n : ℕ} (h : p + q = n) (x : Fin p ⊕ Fin q) :
+    finSumFinRevEquiv p q n h (Sum.map Fin.rev Fin.rev x) =
+      (finRotate n ^ p) (finSumFinRevEquiv p q n h x).rev := by
   subst h
   ext
   rcases x with i | j
   · have := i.isLt
     simp only [Sum.map_inl, finSumFinRevEquiv_inl_val, Fin.coe_finRotate_pow, Fin.val_rev]
-    rw [show k + k - (i + 1) + k = (k - (i + 1)) + (k + k) by omega, Nat.add_mod_right,
+    rw [show p + q - (i + 1) + p = (p - (i + 1)) + (p + q) by omega, Nat.add_mod_right,
       Nat.mod_eq_of_lt (by omega)]
   · have := j.isLt
     simp only [Sum.map_inr, finSumFinRevEquiv_inr_val, Fin.coe_finRotate_pow, Fin.val_rev]
@@ -502,5 +504,19 @@ theorem addFinMod_addFinDiv_injective (a : ℤ) :
   have hk := addFinDiv_mul_add_addFinMod a k
   rw [hmod, hdiv, addFinDiv_mul_add_addFinMod] at hk
   exact Fin.ext (by omega)
+
+open scoped Fin.CommRing
+
+/-- Translating an index and taking the remainder is addition in the finite ring. -/
+theorem addFinMod_eq_add_intCast (a : ℤ) (i : Fin d) : addFinMod a i = i + (a : Fin d) := by
+  have hc : i + (a : Fin d) = ((a + (i : ℤ) : ℤ) : Fin d) := by simp [add_comm]
+  rw [hc]
+  apply Fin.ext
+  rw [Fin.val_intCast, ← coe_addFinMod, Int.toNat_natCast]
+
+/-- The carry and cyclic index recover the translated integer, also for negative shifts. -/
+theorem mul_ediv_add_val_add_intCast (a : ℤ) (i : Fin d) :
+    (d : ℤ) * ((a + (i : ℤ)) / d) + ((i + (a : Fin d) : Fin d) : ℤ) = a + (i : ℤ) := by
+  rw [← addFinMod_eq_add_intCast, ← addFinDiv_eq, mul_comm, addFinDiv_mul_add_addFinMod]
 
 end Int

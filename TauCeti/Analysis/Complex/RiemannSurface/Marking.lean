@@ -25,6 +25,7 @@ equivalence of marked surfaces if the transported marking is smoothly isotopic t
 marking. For two diffeomorphisms, the ambient isotopy of their underlying smooth maps gives
 a family of diffeomorphisms by composing the time slices with the initial map. Biholomorphisms
 are represented by diffeomorphisms over `ℂ`, whose maps and inverses are both holomorphic.
+Biholomorphisms that intertwine the markings transport equivalence between target universes.
 Precomposing with an orientation-preserving self-diffeomorphism gives an equivalent marking
 exactly when its conjugate on the complex curve is smoothly ambient isotopic to a biholomorphism.
 Changing the reference surface by an orientation-preserving diffeomorphism gives a contravariant
@@ -39,6 +40,8 @@ smoothly isotopic to the identity.
 * `TauCeti.MarkedRiemannSurface.instIsManifoldTop`: smoothness of the carrier's holomorphic atlas.
 * `TauCeti.MarkedRiemannSurface.Equivalent` and `TauCeti.MarkedRiemannSurface.setoid`: smooth
   equivalence of marked surfaces, related by `TauCeti.MarkedRiemannSurface.setoid_r_iff`.
+* `TauCeti.MarkedRiemannSurface.Equivalent.of_marking_intertwining` transports smooth marked
+  equivalence along biholomorphisms that intertwine the markings.
 * `Diffeomorph.changeReference` gives contravariant change of reference surface on the quotient by
   smooth marked equivalence.
 * `Diffeomorph.changeReference_eq_of_smoothAmbientIsotopic` identifies the equivalences induced by
@@ -74,7 +77,7 @@ open scoped Manifold ContDiff TauCeti.ComplexManifold
 
 namespace TauCeti
 
-universe v uE uH uS
+universe v w uE uH uS
 
 variable {E : Type uE} {H : Type uH} {S : Type uS}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -157,6 +160,27 @@ theorem Equivalent.trans {X Y Z : MarkedRiemannSurface.{v} o} (hXY : X.Equivalen
       (Y.marking.trans (g.restrictScalars ℝ)).toContMDiffMap := by
     simpa only [Diffeomorph.toContMDiffMap_trans] using hf.postcomp (g.restrictScalars ℝ)
   simpa only [Diffeomorph.trans_assoc, Diffeomorph.restrictScalars_trans] using hi.trans hg
+
+/-- Biholomorphisms that intertwine the markings transport smooth marked equivalence, including
+when the new targets are in a different universe. -/
+theorem Equivalent.of_marking_intertwining
+    {X Y : MarkedRiemannSurface.{v} o} {X' Y' : MarkedRiemannSurface.{w} o}
+    (h : X.Equivalent Y) (e : X'.carrier ≃ₘ⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ X.carrier)
+    (d : Y.carrier ≃ₘ⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ Y'.carrier)
+    (he : ∀ x, e (X'.marking x) = X.marking x) (hd : ∀ x, d (Y.marking x) = Y'.marking x) :
+    X'.Equivalent Y' := by
+  obtain ⟨f, hf⟩ := h
+  refine ⟨(e.trans f).trans d, ?_⟩
+  have hX : X'.marking.trans (e.restrictScalars ℝ) = X.marking := by
+    apply Diffeomorph.ext
+    simpa only [Diffeomorph.coe_trans, Function.comp_apply, Diffeomorph.coe_restrictScalars]
+      using he
+  have hY : Y.marking.trans (d.restrictScalars ℝ) = Y'.marking := by
+    apply Diffeomorph.ext
+    simpa only [Diffeomorph.coe_trans, Function.comp_apply, Diffeomorph.coe_restrictScalars]
+      using hd
+  simpa only [← Diffeomorph.toContMDiffMap_trans, Diffeomorph.restrictScalars_trans,
+    ← Diffeomorph.trans_assoc, hX, hY] using hf.postcomp (d.restrictScalars ℝ)
 
 /-- Smooth equivalence defines a setoid of marked Riemann surfaces with fixed reference surface. -/
 def setoid (o : Manifold.Orientation I S (Fin 2)) : Setoid (MarkedRiemannSurface.{v} o) where
