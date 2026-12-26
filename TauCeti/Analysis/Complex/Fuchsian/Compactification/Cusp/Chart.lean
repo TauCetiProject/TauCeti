@@ -328,10 +328,11 @@ theorem cuspChart_symm_of_ne_zero {q : ℂ} (hq0 : q ≠ 0) :
       ofQuotient (Quotient.mk _ (D.scaling⁻¹ • ofComplex (Periodic.invQParam D.width q))) :=
   cuspChartInv_of_ne_zero D hq0
 
-/-- A nonzero point of the cusp disc is the cusp coordinate of a point of the horodisc, whose orbit
-is the point of the chart. -/
-theorem exists_coordinate_eq {q : ℂ} (hq : ‖q‖ < cuspRadius D A) (hq0 : q ≠ 0) :
-    ∃ τ : ℍ, coordinate D τ = q ∧ τ ∈ horodisc D A ∧
+/-- The explicit logarithmic lift of a nonzero point of the cusp disc lies in the horodisc,
+has the prescribed coordinate, and represents its inverse chart image. -/
+theorem coordinate_inv_smul_invQParam_eq_and_mem_horodisc {q : ℂ} (hq : ‖q‖ < cuspRadius D A) (hq0 : q ≠ 0) :
+    let τ := D.scaling⁻¹ • ofComplex (Periodic.invQParam D.width q)
+    coordinate D τ = q ∧ τ ∈ horodisc D A ∧
       (cuspChart D hA).symm q = ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) := by
   have hw := D.width_pos
   have him := Periodic.im_invQParam_pos_of_norm_lt_one hw
@@ -340,8 +341,15 @@ theorem exists_coordinate_eq {q : ℂ} (hq : ‖q‖ < cuspRadius D A) (hq0 : q 
     congrArg UpperHalfPlane.coe (ofComplex_apply_of_im_pos him)
   have hqτ : coordinate D (D.scaling⁻¹ • ofComplex (Periodic.invQParam D.width q)) = q := by
     rw [coordinate_inv_smul, hz, Periodic.qParam_right_inv hw.ne' hq0]
-  refine ⟨_, hqτ, (norm_coordinate_lt_cuspRadius_iff D A _).mp ?_,
+  refine ⟨hqτ, (norm_coordinate_lt_cuspRadius_iff D A _).mp ?_,
     cuspChart_symm_of_ne_zero D hA hq0⟩
   rwa [hqτ]
+
+/-- A nonzero point of the cusp disc is the cusp coordinate of a point of the horodisc, whose orbit
+is the point of the chart. -/
+theorem exists_coordinate_eq {q : ℂ} (hq : ‖q‖ < cuspRadius D A) (hq0 : q ≠ 0) :
+    ∃ τ : ℍ, coordinate D τ = q ∧ τ ∈ horodisc D A ∧
+      (cuspChart D hA).symm q = ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) :=
+  ⟨_, coordinate_inv_smul_invQParam_eq_and_mem_horodisc D hA hq hq0⟩
 
 end Subgroup.CompactifiedQuotient

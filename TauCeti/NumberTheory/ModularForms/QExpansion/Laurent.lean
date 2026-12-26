@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Contour.Residue.Basic
 public import Mathlib.Analysis.Meromorphic.NormalForm
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Laurent
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
@@ -102,7 +104,7 @@ expansion here of the function read in the scaling coordinate of the cusp.
 public noncomputable section
 
 open UpperHalfPlane Filter Topology Function
-open scoped Manifold MatrixGroups
+open scoped Manifold Matrix MatrixGroups
 
 namespace TauCeti.UpperHalfPlane
 
@@ -478,6 +480,21 @@ theorem laurentQExpansion_pow (hf : MeromorphicAt (cuspFunction h f) 0) (n : ℕ
   | succ n ih =>
     rw [pow_succ, laurentQExpansion_mul (meromorphicAt_cuspFunction_pow hf n) hf, ih, pow_succ]
 
+
+/-- The Laurent expansion commutes with finite sums of functions meromorphic at the cusp. -/
+theorem laurentQExpansion_sum {ι : Type*} {width : ℝ} {s : Finset ι}
+    {F : ι → ℍ → ℂ}
+    (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction width (F i)) 0) :
+    laurentQExpansion width (∑ i ∈ s, F i) = ∑ i ∈ s, laurentQExpansion width (F i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    have hs : ∀ k ∈ s, MeromorphicAt (cuspFunction width (F k)) 0 :=
+      fun k hk ↦ hF k (Finset.mem_insert_of_mem hk)
+    rw [Finset.sum_insert hi, Finset.sum_insert hi, laurentQExpansion_add
+      (hF i (Finset.mem_insert_self i s)) (meromorphicAt_cuspFunction_sum hs), ih hs]
+
 /-- The Laurent `q`-expansion commutes with finite products. -/
 theorem laurentQExpansion_prod {ι : Type*} {s : Finset ι} {F : ι → ℍ → ℂ}
     (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction h (F i)) 0) :
@@ -847,6 +864,54 @@ theorem laurentQExpansion_qParam_zpow_mul_pnat_mul {w : ℝ} (hw : 0 < w)
         LaurentSeries.expand ℂ t (UpperHalfPlane.laurentQExpansion w g) := by
   rw [laurentQExpansion_qParam_zpow_mul (mul_pos (by exact_mod_cast t.pos) hw)
     (meromorphicAt_cuspFunction_pnat_mul hw hgper hg t), laurentQExpansion_pnat_mul hgper hg]
+
+/-- The full Laurent expansion of a finite dot product is the sum of component products. -/
+theorem laurentQExpansion_dotProduct
+    {ι : Type*} [Fintype ι] (width : ℝ) (F G : ℍ → ι → ℂ)
+    (hF : ∀ i, MeromorphicAt (UpperHalfPlane.cuspFunction width (fun z ↦ F z i)) 0)
+    (hG : ∀ i, MeromorphicAt (UpperHalfPlane.cuspFunction width (fun z ↦ G z i)) 0) :
+    UpperHalfPlane.laurentQExpansion width (fun y ↦ F y ⬝ᵥ G y) =
+      ∑ i, UpperHalfPlane.laurentQExpansion width (fun z ↦ F z i) *
+        UpperHalfPlane.laurentQExpansion width (fun z ↦ G z i) := by
+  have hpair : (fun y ↦ F y ⬝ᵥ G y) = ∑ i, (fun z ↦ F z i) * (fun z ↦ G z i) := by
+    simpa only [_root_.dotProduct, Pi.mul_apply] using
+      (Finset.sum_fn Finset.univ (fun i ↦ (fun z ↦ F z i) * (fun z ↦ G z i))).symm
+  rw [hpair, UpperHalfPlane.laurentQExpansion_sum
+    (fun i _ ↦ UpperHalfPlane.meromorphicAt_cuspFunction_mul (hF i) (hG i))]
+  simp_rw [UpperHalfPlane.laurentQExpansion_mul (hF _) (hG _)]
+
+
+/-- The residue of `H(q) dq/q` is coeff₀ of `H`, including when `H` has a pole. -/
+theorem residue_cuspFunction_div_eq_laurentQExpansion_coeff_zero
+    (width : ℝ) (hwidth : 0 < width) (F : ℍ → ℂ)
+    (hF : MeromorphicAt (UpperHalfPlane.cuspFunction width F) 0) :
+    Contour.residue (fun q ↦ UpperHalfPlane.cuspFunction width F q / q) 0 =
+      (UpperHalfPlane.laurentQExpansion width F).coeff 0 := by
+  obtain ⟨k, hk⟩ := UpperHalfPlane.exists_neg_le_meromorphicOrderAt_cuspFunction width F
+  let ψ := UpperHalfPlane.cuspFunction width
+    (fun τ ↦ Function.Periodic.qParam width τ ^ k * F τ)
+  have hψ : AnalyticAt ℂ ψ 0 :=
+    UpperHalfPlane.analyticAt_cuspFunction_qParam_pow_mul hF hk
+  have heq : (fun q ↦ UpperHalfPlane.cuspFunction width F q / q) =ᶠ[𝓝[≠] 0]
+      fun q ↦ ψ q / (q - 0) ^ (k + 1) := by
+    filter_upwards [UpperHalfPlane.cuspFunction_qParam_pow_mul_eventuallyEq
+      hwidth k F, self_mem_nhdsWithin] with z hz hz0
+    dsimp only [ψ]
+    rw [hz, sub_zero, pow_succ]
+    field_simp [Set.mem_compl_singleton_iff.mp hz0]
+  rw [Contour.residue_congr_nhdsNE heq,
+    Contour.residue_div_sub_pow_of_analyticAt hψ k]
+  calc
+    iteratedDeriv k ψ 0 / (k.factorial : ℂ) =
+        (UpperHalfPlane.qExpansion width
+          (fun τ ↦ Function.Periodic.qParam width τ ^ k * F τ)).coeff k := by
+      rw [UpperHalfPlane.qExpansion_coeff]
+      simp [ψ, div_eq_mul_inv, mul_comm]
+    _ = (UpperHalfPlane.laurentQExpansion width F).coeff 0 := by
+      rw [← UpperHalfPlane.laurentQExpansion_coeff_natCast_sub hwidth hF hk]
+      congr 1
+      omega
+
 
 end TauCeti.UpperHalfPlane
 

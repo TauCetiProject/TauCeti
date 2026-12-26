@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Roots
@@ -471,6 +472,45 @@ theorem dotProduct_self_eq_zero_of_transpose_eq_neg_of_mulVec_eq_smul {R : Type*
   rw [hv, dotProduct_smul, smul_eq_mul] at h
   exact (mul_eq_zero.1 h).resolve_left hc
 
+
+section Contragredient
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+section Frame
+
+variable {R : Type*} [CommRing R]
+
+/-- Simultaneous coefficient and contragredient frame changes preserve the pairing. -/
+theorem dotProduct_mulVec_invTranspose_mulVec (P : Matrix ι ι R) (hP : IsUnit P.det)
+    (a b : ι → R) :
+    (P *ᵥ a) ⬝ᵥ ((P⁻¹)ᵀ *ᵥ b) = a ⬝ᵥ b := by
+  calc
+    (P *ᵥ a) ⬝ᵥ ((P⁻¹)ᵀ *ᵥ b) =
+        a ⬝ᵥ ((Pᵀ * 1 * (P⁻¹)ᵀ) *ᵥ b) := by
+      simpa only [Matrix.one_mulVec] using
+        (Matrix.dotProduct_transpose_mul_mul_mulVec P 1 (P⁻¹)ᵀ a b).symm
+    _ = a ⬝ᵥ b := by
+      rw [Matrix.mul_one, ← Matrix.transpose_mul, Matrix.nonsing_inv_mul P hP,
+        Matrix.transpose_one, Matrix.one_mulVec]
+end Frame
+
+section Weight
+
+variable {R : Type*} [Field R]
+
+/-- Scalar powers multiply under an invertible matrix and inverse-transpose frame change. -/
+theorem zpow_smul_mulVec_dotProduct_zpow_smul_invTranspose_mulVec
+    (P : Matrix ι ι R) (hP : IsUnit P.det) (j : R) (hj : j ≠ 0)
+    (k l : ℤ) (a b : ι → R) :
+    ((j ^ k) • (P *ᵥ a)) ⬝ᵥ ((j ^ l) • ((P⁻¹)ᵀ *ᵥ b)) =
+      j ^ (k + l) * (a ⬝ᵥ b) := by
+  rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul,
+    dotProduct_mulVec_invTranspose_mulVec P hP, ← mul_assoc, ← zpow_add₀ hj]
+
+end Weight
+
+end Contragredient
 /-- The dot product of `l` with `Fin.snoc v a` splits off the last entry: it is the dot product of
 `Fin.init l` with `v`, plus `l (Fin.last d) * a`. -/
 @[simp]

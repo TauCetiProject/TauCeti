@@ -278,4 +278,5 @@ theorem meromorphicOrderAt_descendPow_mul [CompleteSpace E] {f : ℂ → E} (hfm
     at hcomp
   simpa using hcomp.symm
 
+
 end TauCeti

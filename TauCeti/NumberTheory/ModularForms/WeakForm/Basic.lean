@@ -374,6 +374,18 @@ theorem isWeakForm_iff_meromorphicAt_cuspFunction [Γ.FiniteIndex] :
   exact UpperHalfPlane.exists_isBigO_exp_of_meromorphicAt_cuspFunction (by exact_mod_cast hh)
     hper hm
 
+/-- Package a holomorphic scalar with full-group slash invariance and a meromorphic cusp. -/
+theorem isWeakForm_top_of_meromorphicAt_cuspFunction {k : ℤ} {H : ℍ → ℂ} (hhol : MDiff H)
+    (hinv : ∀ γ : SL(2, ℤ), H ∣[k] γ = H)
+    (hmero : MeromorphicAt (UpperHalfPlane.cuspFunction 1 H) 0) :
+    IsWeakForm (⊤ : Subgroup SL(2, ℤ)) k H := by
+  apply TauCeti.isWeakForm_iff_meromorphicAt_cuspFunction.mpr
+  refine ⟨hhol, fun γ _ ↦ hinv γ, fun γ ↦ ?_⟩
+  refine ⟨1, by omega, ?_, ?_⟩
+  · simpa only [Subgroup.strictLevel_top, Nat.cast_one] using
+      TauCeti.periodic_slash_comp_ofComplex (Γ := ⊤) (fun g _ ↦ hinv g) γ
+  · simpa only [hinv γ, Nat.cast_one] using hmero
+
 /-! ### Inverses and quotients -/
 
 namespace IsWeakForm

@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Order.Field.OrbifoldDeficit
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.EulerCharacteristic
 public import TauCeti.Analysis.Complex.Fuchsian.DirichletDomain.Cofinite
-import TauCeti.Analysis.Complex.Fuchsian.Compactification.LevelOne
+import TauCeti.Analysis.Complex.Fuchsian.Compactification.LevelOne.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Finite
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.VertexCycle
 import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Cofinite
