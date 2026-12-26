@@ -23,9 +23,9 @@ every open `U`, the kernel of every map `Rⁿ ⟶ R` is of finite type
 and only if it is of finite type and the kernels of all maps `Rⁿ ⟶ M` over open subsets are of
 finite type, that is, if and only if it is a coherent module. The sheaves of modules of finite
 presentation are closed under cokernels and extensions over any `R`
-(`SheafOfModules.isClosedUnderCokernels_isFinitePresentation`,
-`SheafOfModules.isClosedUnderExtensions_isFinitePresentation`), and over a coherent `R` also under
-kernels.
+(`TauCeti.SheafOfModules.isClosedUnderCokernels_isFinitePresentation`,
+`TauCeti.SheafOfModules.isClosedUnderExtensions_isFinitePresentation`), and over a coherent `R` also
+under kernels.
 
 The proofs work with germs, through the submodules `TauCeti.SheafOfModules.germRelations`. The main
 step is that over a coherent sheaf of rings the common relations of finitely many finite families of
@@ -36,8 +36,8 @@ induction on the number of families.
 
 * `SheafOfModules.isFinitePresentation_iff_of_isCoherentRing`: finite presentation over a coherent
   sheaf of rings.
-* `SheafOfModules.isClosedUnderKernels_isFinitePresentation`: closure under kernels over a coherent
-  sheaf of rings.
+* `TauCeti.SheafOfModules.isClosedUnderKernels_isFinitePresentation`: closure under kernels over a
+  coherent sheaf of rings.
 * `CategoryTheory.Sheaf.IsCoherentRing.of_flat`: `R` is coherent if `X` has a basis of open sets `V`
   for which `R(V)` is a coherent ring and the stalks of `R` at the points of `V` are flat over
   `R(V)`.
@@ -185,7 +185,8 @@ theorem isFinitePresentation_iff_of_isCoherentRing [R.IsCoherentRing] :
 variable (R) in
 /-- Over a coherent sheaf of rings, the kernel of a map of sheaves of modules of finite presentation
 is of finite presentation. -/
-instance isClosedUnderKernels_isFinitePresentation [R.IsCoherentRing] :
+instance _root_.TauCeti.SheafOfModules.isClosedUnderKernels_isFinitePresentation
+    [R.IsCoherentRing] :
     (isFinitePresentation (TauCeti.SheafOfModules.ringCatSheaf R)).IsClosedUnderKernels where
   kernels_le := by
     rintro _ (@⟨M, N, f, k, hk, hM, hN⟩)

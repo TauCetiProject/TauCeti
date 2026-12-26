@@ -37,7 +37,7 @@ coherent (`CategoryTheory.Sheaf.IsCoherentRing.of_flat`).
   type for which the kernel of every map from a finite free module over an open is of finite type.
 * `TauCeti.FormalScheme.Coh.closedUnderKernels`, `TauCeti.FormalScheme.Coh.closedUnderCokernels`:
   closure properties of coherent modules. Closure under extensions and finite products are
-  `SheafOfModules.isClosedUnderExtensions_isFinitePresentation` and
+  `TauCeti.SheafOfModules.isClosedUnderExtensions_isFinitePresentation` and
   `TauCeti.FormalScheme.Coh.closedUnderFiniteProducts`. Only closure under kernels uses that `X` is
   locally noetherian.
 * `TauCeti.FormalScheme.Coh.ker_mem`, `TauCeti.FormalScheme.Coh.coker_mem`,
@@ -64,13 +64,15 @@ namespace TauCeti.FormalScheme
 
 variable (X : FormalScheme.{u})
 
-/-- The cokernel of a map of coherent `𝒪_X`-modules is coherent. -/
-instance Coh.closedUnderCokernels : (isFinitePresentation X.ringCatSheaf).IsClosedUnderCokernels :=
-  isClosedUnderCokernels_isFinitePresentation X.sheaf
+/-- The cokernel of a map of coherent `𝒪_X`-modules is coherent. Instance search finds this as
+`TauCeti.SheafOfModules.isClosedUnderCokernels_isFinitePresentation`. -/
+theorem Coh.closedUnderCokernels : (isFinitePresentation X.ringCatSheaf).IsClosedUnderCokernels :=
+  TauCeti.SheafOfModules.isClosedUnderCokernels_isFinitePresentation X.sheaf
 
 /-- The cokernel of a map from an `𝒪_X`-module of finite type to a coherent one, formed in all
-`𝒪_X`-modules, is coherent. In particular cokernels of maps of coherent modules are coherent. -/
-instance Coh.coker_mem {X : FormalScheme.{u}} {F G : X.Modules} [F.IsFiniteType]
+`𝒪_X`-modules, is coherent. In particular cokernels of maps of coherent modules are coherent.
+Instance search finds this as `SheafOfModules.isFinitePresentation_cokernel`. -/
+theorem Coh.coker_mem {X : FormalScheme.{u}} {F G : X.Modules} [F.IsFiniteType]
     [G.IsFinitePresentation] (f : F ⟶ G) : (cokernel f).IsFinitePresentation :=
   isFinitePresentation_cokernel (R := X.sheaf) f
 
@@ -106,9 +108,10 @@ namespace Coh
 
 variable (X)
 
-/-- The kernel of a map of coherent `𝒪_X`-modules is coherent. -/
-instance closedUnderKernels : (isFinitePresentation X.ringCatSheaf).IsClosedUnderKernels :=
-  isClosedUnderKernels_isFinitePresentation X.sheaf
+/-- The kernel of a map of coherent `𝒪_X`-modules is coherent. Instance search finds this as
+`TauCeti.SheafOfModules.isClosedUnderKernels_isFinitePresentation`. -/
+theorem closedUnderKernels : (isFinitePresentation X.ringCatSheaf).IsClosedUnderKernels :=
+  TauCeti.SheafOfModules.isClosedUnderKernels_isFinitePresentation X.sheaf
 
 variable {X} {F G : X.Modules}
 

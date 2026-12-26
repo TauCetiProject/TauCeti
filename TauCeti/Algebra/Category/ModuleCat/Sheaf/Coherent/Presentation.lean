@@ -42,9 +42,9 @@ sequences follows by linear algebra in the stalks.
   of finite presentation by the image of one of finite type is of finite presentation, and so is an
   extension of sheaves of modules of finite presentation.
 * `SheafOfModules.isFinitePresentation_cokernel`,
-  `SheafOfModules.isClosedUnderCokernels_isFinitePresentation`,
-  `SheafOfModules.isClosedUnderExtensions_isFinitePresentation`: the same statements as instances
-  for cokernels and as closure properties.
+  `TauCeti.SheafOfModules.isClosedUnderCokernels_isFinitePresentation`,
+  `TauCeti.SheafOfModules.isClosedUnderExtensions_isFinitePresentation`: the same statements as
+  instances for cokernels and as closure properties.
 
 ## References
 
@@ -484,7 +484,7 @@ instance isFinitePresentation_cokernel
 variable (R)
 
 /-- The cokernel of a map of sheaves of modules of finite presentation is of finite presentation. -/
-instance isClosedUnderCokernels_isFinitePresentation :
+instance _root_.TauCeti.SheafOfModules.isClosedUnderCokernels_isFinitePresentation :
     (isFinitePresentation (TauCeti.SheafOfModules.ringCatSheaf R)).IsClosedUnderCokernels where
   cokernels_le := by
     rintro _ (@⟨M, N, f, k, hk, hM, hN⟩)
@@ -495,7 +495,7 @@ instance isClosedUnderCokernels_isFinitePresentation :
       (.mk f k.π k.condition) (hk.ofIsoColimit (isoOfπ k)))
 
 /-- An extension of sheaves of modules of finite presentation is of finite presentation. -/
-instance isClosedUnderExtensions_isFinitePresentation :
+instance _root_.TauCeti.SheafOfModules.isClosedUnderExtensions_isFinitePresentation :
     (isFinitePresentation (TauCeti.SheafOfModules.ringCatSheaf R)).IsClosedUnderExtensions where
   prop_X₂_of_shortExact {S} hS h₁ h₃ := by
     have : S.X₁.IsFinitePresentation := h₁

@@ -35,8 +35,8 @@ the kernel and the cokernel of a morphism, holds for its source exactly when it 
 target (`Scheme.Modules.Hom.iff_of_kernel_of_cokernel`).
 
 On any scheme, finitely presented sheaves are closed under cokernels and extensions, as over any
-sheaf of commutative rings (`SheafOfModules.isClosedUnderCokernels_isFinitePresentation`,
-`SheafOfModules.isClosedUnderExtensions_isFinitePresentation`). On a locally Noetherian
+sheaf of commutative rings (`TauCeti.SheafOfModules.isClosedUnderCokernels_isFinitePresentation`,
+`TauCeti.SheafOfModules.isClosedUnderExtensions_isFinitePresentation`). On a locally Noetherian
 scheme, coherent sheaves therefore form a weak Serre subcategory of all `𝒪_X`-modules. These closure
 properties are recorded for `Scheme.Modules.isFinitePresentation`, finite presentation as a
 property of objects of `X.Modules`, for use in the derived category of `𝒪_X`-modules.
