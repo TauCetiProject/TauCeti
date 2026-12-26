@@ -8,9 +8,9 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Localization.BaseChange
 public import TauCeti.RingTheory.TensorProduct.AlgEquiv
-import Mathlib.RingTheory.Flat.Domain
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.RingTheory.Flat.Domain
 
 /-!
 # Tensor squares and base change of a subalgebra over a subring
@@ -119,26 +119,21 @@ variable {R K H : Type*} [CommRing R] [IsDomain R] [CommRing K] [Algebra R K] [R
 `A ⊗[R] A → H ⊗[K] H` is injective as soon as `K`-balanced and `R`-balanced tensors in `H ⊗ H`
 agree, for instance when `K` is the fraction field of `R`
 (`IsLocalization.tensorProduct_compatibleSMul`). -/
--- Composed with the isomorphism `H ⊗[K] H ≅ H ⊗[R] H` of a localization, it is the tensor square
--- of the inclusion of `A`, which is injective since `A` is flat over the domain `R`.
 theorem tensorSquareMap_injective [TensorProduct.CompatibleSMul R K H H] (A : Subalgebra R H)
     [Module.Flat R A] : Function.Injective (tensorSquareMap K A) := by
-  have hcomp : (TensorProduct.mapOfCompatibleSMul R K R H H : H ⊗[K] H →ₗ[R] H ⊗[R] H) ∘ₗ
-      (tensorSquareMap K A).toLinearMap =
-        TensorProduct.map A.val.toLinearMap A.val.toLinearMap :=
+  have h : (tensorSquareMap K A).toLinearMap = TensorProduct.mapOfCompatibleSMul K R R H H ∘ₗ
+      TensorProduct.map A.val.toLinearMap A.val.toLinearMap :=
     TensorProduct.ext' fun x y ↦ by simp
-  refine .of_comp (f := TensorProduct.mapOfCompatibleSMul R K R H H) ?_
-  rw [← AlgHom.coe_toLinearMap, ← LinearMap.coe_comp, hcomp]
-  exact TensorProduct.map_injective_of_flat_flat_of_isDomain _ _
+  rw [← AlgHom.coe_toLinearMap, h]
+  exact TensorProduct.mapOfCompatibleSMul_comp_map_injective_of_isDomain
     Subtype.val_injective Subtype.val_injective
 
 /-- For a flat `R`-subalgebra `A` of a `K`-algebra `H` over the domain `R`, the canonical map
 `A ⊗[R] (A ⊗[R] A) → H ⊗[K] (H ⊗[K] H)` is injective when `K`-balanced and `R`-balanced tensors
 agree in `H ⊗ H`, for instance when `K` is the fraction field of `R`. -/
 theorem tensorCubeMap_injective [TensorProduct.CompatibleSMul R K H H] (A : Subalgebra R H)
-    [Module.Flat R A] : Function.Injective (tensorCubeMap K A) := by
-  refine (TensorProduct.equivOfCompatibleSMul R K R H (H ⊗[K] H)).symm.injective.comp ?_
-  exact TensorProduct.map_injective_of_flat_flat_of_isDomain _ _
+    [Module.Flat R A] : Function.Injective (tensorCubeMap K A) :=
+  TensorProduct.mapOfCompatibleSMul_comp_map_injective_of_isDomain
     Subtype.val_injective (tensorSquareMap_injective A)
 
 end Subalgebra
