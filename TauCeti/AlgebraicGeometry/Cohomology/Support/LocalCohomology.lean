@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.Ext.Map.InjectiveResolution
 public import TauCeti.Algebra.Homology.LocalCohomology.RightDerived
 public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.AlgebraicGeometry.Cohomology.Support
@@ -72,6 +73,11 @@ The Noetherian hypothesis cannot be dropped: for the non-Noetherian ring
 * `TauCeti.AlgebraicGeometry.localCohomologyIsoSupportedModuleH`: for Noetherian `A`,
   `H^q_I(M) ≅ H^q_{V(I)}(Spec A, M~)`, naturally in `M`; its components are described by
   `TauCeti.AlgebraicGeometry.localCohomologyIsoSupportedModuleH_hom_app`.
+* `TauCeti.AlgebraicGeometry.localCohomologyIsoSupportedModuleH_hom_app_ιApp`: in terms of `Ext`
+  classes, the comparison sends the class of `e ∈ Ext^q(A ⧸ Iⁿ, M)` to the image `e~` of `e` under
+  `M ↦ M~`, precomposed with the morphism
+  `TauCeti.AlgebraicGeometry.supportedFreeModuleSheafToTildeQuotientPow`
+  `Q_{V(I)}(Spec A) ⟶ (A ⧸ Iⁿ)~` given by the global section `1`.
 * `TauCeti.AlgebraicGeometry.cohomologyWithSupportTildeAddEquiv`: the same comparison for the
   cohomology with supports of the `𝒪_{Spec A}`-module `M~`, natural in `M`
   (`TauCeti.AlgebraicGeometry.cohomologyWithSupportTildeAddEquiv_cohomologyWithSupportMap`) and
@@ -228,6 +234,57 @@ lemma coe_torsionFunctorIsoSupportedSections_hom_app_apply (hI : I.FG)
     ((torsionFunctorIsoSupportedSections I Z hI hZ).hom.app M m :
       ((tildeSheafFunctor A).obj M).supportedSubmodule Z ⊤).val = tilde.toOpen M ⊤ m :=
   (rfl)
+
+/-- The class of `1` in `A ⧸ Iⁿ` is killed by `Iⁿ`. -/
+lemma one_mem_primaryComponent_quotient_pow (n : ℕ) :
+    (1 : A ⧸ I ^ n) ∈ I.primaryComponent (A ⧸ I ^ n) :=
+  (Ideal.primaryComponent_mem _ _ _).mpr ⟨n, (Submodule.mem_torsionBySet_iff _ _).mpr fun a ↦ by
+    rw [Algebra.smul_def, mul_one, Ideal.Quotient.algebraMap_eq,
+      Ideal.Quotient.eq_zero_iff_mem]
+    exact a.property⟩
+
+/-- The morphism `Q_Z(Spec A) ⟶ (A ⧸ Iⁿ)~` of sheaves of `A`-modules on `Spec A`, from the
+relative free module sheaf `Q_Z(Spec A)` representing global sections supported in `Z = V(I)`
+(`TopologicalSpace.Closeds.supportedFreeModuleSheafHomEquiv`), corresponding to the global section
+`1` of `(A ⧸ Iⁿ)~`, which is supported in `Z` because `Iⁿ` kills it. -/
+def supportedFreeModuleSheafToTildeQuotientPow (hI : I.FG)
+    (hZ : (Z : Set (Spec A)) = PrimeSpectrum.zeroLocus I) (n : ℕ) :
+    (Z.supportedFreeModuleSheafFunctor A).obj ⊤ ⟶
+      (tildeSheafFunctor A).obj (ModuleCat.of A (A ⧸ I ^ n)) :=
+  (Z.supportedFreeModuleSheafHomEquiv A ⊤ _).symm
+    (torsionLinearEquivSupportedSubmodule I Z hI hZ _
+      ⟨1, one_mem_primaryComponent_quotient_pow I n⟩)
+
+/-- The morphism `supportedFreeModuleSheafToTildeQuotientPow` corresponds to the global section of
+`(A ⧸ Iⁿ)~` defined by `1`. -/
+-- Not `@[simp]`: `simp` first unfolds `Closeds.coe_supportedFreeModuleSheafHomEquiv_apply`.
+lemma coe_supportedFreeModuleSheafHomEquiv_supportedFreeModuleSheafToTildeQuotientPow
+    (hI : I.FG) (hZ : (Z : Set (Spec A)) = PrimeSpectrum.zeroLocus I) (n : ℕ) :
+    (Z.supportedFreeModuleSheafHomEquiv A ⊤ _
+        (supportedFreeModuleSheafToTildeQuotientPow I Z hI hZ n) :
+        ((tildeSheafFunctor A).obj (ModuleCat.of A (A ⧸ I ^ n))).obj.obj (op ⊤)) =
+      tilde.toOpen (ModuleCat.of A (A ⧸ I ^ n)) ⊤ 1 := by
+  rw [supportedFreeModuleSheafToTildeQuotientPow, LinearEquiv.apply_symm_apply]
+  exact coe_torsionLinearEquivSupportedSubmodule_apply I Z hI hZ _ _
+
+/-- Composed with the image `u~ : (A ⧸ Iⁿ)~ ⟶ N~` of a map `u : A ⧸ Iⁿ ⟶ N`, the morphism
+`supportedFreeModuleSheafToTildeQuotientPow` corresponds to the global section of `N~` defined by
+the `I`-power torsion element `u(1)` of `N`. -/
+lemma supportedFreeModuleSheafHomEquiv_supportedFreeModuleSheafToTildeQuotientPow_comp
+    (hI : I.FG) (hZ : (Z : Set (Spec A)) = PrimeSpectrum.zeroLocus I) (n : ℕ)
+    {N : ModuleCat.{u} A} (u : ModuleCat.of A (A ⧸ I ^ n) ⟶ N) :
+    Z.supportedFreeModuleSheafHomEquiv A ⊤ _
+        (supportedFreeModuleSheafToTildeQuotientPow I Z hI hZ n ≫ (tildeSheafFunctor A).map u) =
+      (torsionFunctorIsoSupportedSections I Z hI hZ).hom.app N
+        ((localCohomology.homToTorsionFunctor I n).app N u) := by
+  apply Subtype.ext
+  rw [Closeds.coe_supportedFreeModuleSheafHomEquiv_comp,
+    coe_supportedFreeModuleSheafHomEquiv_supportedFreeModuleSheafToTildeQuotientPow]
+  -- `erw`: the sections of `(A ⧸ Iⁿ)~` occur both as sections of `tildeSheafFunctor A` and of
+  -- `modulesSpecToSheaf.obj (tilde _)`, so plain `rw` cannot typecheck the motive.
+  erw [coe_torsionFunctorIsoSupportedSections_hom_app_apply,
+    localCohomology.coe_homToTorsionFunctor_app_apply]
+  exact congr($(tilde.toOpen_map_app u ⊤) 1)
 
 /-! The data making flasque sheaves on `Spec A` a class adapted to sections supported in `Z`
 (`Functor.rightDerivedObjIsoOfResolution`), and sending injective modules into it under `M ↦ M~`
@@ -386,6 +443,85 @@ theorem cohomologyWithSupportTildeAddEquiv_smul
     CategoryTheory.Functor.map_id]
   -- the morphism `a • 𝟙` of `A`-modules is multiplication by `a`
   rfl
+
+/-- `HomologicalComplex.homologyMap_moduleCatKerHomologyClass` for a chain map out of the image of
+a complex under a composite `F ⋙ G`, written as the image under `G` of its image under `F`. -/
+private lemma homologyMap_moduleCatKerHomologyClass_comp {C D : Type*} [Category* C]
+    [Category* D] [Preadditive C] [Preadditive D] {R : Type*} [Ring R] (F : C ⥤ D)
+    (G : D ⥤ ModuleCat R) [F.Additive] [G.Additive] {K : CochainComplex C ℕ}
+    {L : CochainComplex (ModuleCat R) ℕ}
+    (φ : (G.mapHomologicalComplex _).obj ((F.mapHomologicalComplex _).obj K) ⟶ L) (q : ℕ)
+    (z : LinearMap.ker ((((F ⋙ G).mapHomologicalComplex _).obj K).d q (q + 1)).hom) :
+    HomologicalComplex.homologyMap φ q
+        ((((F ⋙ G).mapHomologicalComplex _).obj K).moduleCatKerHomologyClass (by simp) z) =
+      L.moduleCatKerHomologyClass (by simp)
+        ⟨φ.f q z.val, φ.d_apply_eq_zero_of_d_apply_eq_zero q (q + 1) z.val z.property⟩ :=
+  HomologicalComplex.homologyMap_moduleCatKerHomologyClass _ φ z
+
+/-- **The comparison on the terms of the colimit.** For a Noetherian ring `A`, an ideal `I` and
+`Z = V(I)`, the comparison `H^q_I(M) ≅ H^q_Z(Spec A, M~)` of `localCohomologyIsoSupportedModuleH`
+sends the class of `e ∈ Ext^q(A ⧸ Iⁿ, M)` to the class `Q_Z(Spec A) ⟶ (A ⧸ Iⁿ)~ ⟶ M~[q]` in
+`Ext^q(Q_Z(Spec A), M~)`: the image `e~` of `e` under the exact functor `M ↦ M~`, precomposed with
+the morphism `supportedFreeModuleSheafToTildeQuotientPow` given by the global section `1` of
+`(A ⧸ Iⁿ)~`. -/
+theorem localCohomologyIsoSupportedModuleH_hom_app_ιApp
+    (hZ : (Z : Set (Spec A)) = PrimeSpectrum.zeroLocus I) (q n : ℕ) (M : ModuleCat.{u} A)
+    (e : Abelian.Ext (ModuleCat.of A (A ⧸ I ^ n)) M q) :
+    (localCohomologyIsoSupportedModuleH I Z hZ q).hom.app M
+        (localCohomology.ιApp I q (op (op n)) M e) =
+      (Abelian.Ext.mk₀ (supportedFreeModuleSheafToTildeQuotientPow I Z
+        (IsNoetherian.noetherian I) hZ n)).comp (e.mapExactFunctor (tildeSheafFunctor A))
+          (zero_add q) := by
+  let J := injectiveResolution M
+  let J' := injectiveResolution ((tildeSheafFunctor A).obj M)
+  obtain ⟨u, hu, rfl⟩ := J.extMk_surjective e (q + 1) rfl
+  -- a chain map from the flasque resolution `J~` of `M~` to the injective resolution `J'`
+  let ψ := InjectiveResolution.descOfQuasiIso (𝟙 _) J' ((tildeSheafFunctor A).mapResolutionι J)
+  have hι : (tildeSheafFunctor A).mapResolutionι J ≫ ψ = J'.ι := by
+    rw [InjectiveResolution.ι_comp_descOfQuasiIso, CategoryTheory.Functor.map_id,
+      Category.id_comp]
+  have hψ : (tildeSheafFunctor A).map (J.ι.f 0) ≫ ψ.f 0 = J'.ι.f 0 := by
+    simpa only [HomologicalComplex.comp_f, Functor.mapResolutionι_f_zero,
+      CochainComplex.single₀_map_f_zero] using congrArg (fun f ↦ f.f 0) hι
+  rw [J.mapExactFunctor_extMk _ J' ψ hψ, J'.mk₀_comp_extMk,
+    localCohomologyIsoSupportedModuleH_hom_app, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply]
+  -- `Φ₁`: `erw`, since `Ext^q(A ⧸ Iⁿ, M)` is the term `((diagram _ q).obj _).obj M` of the colimit
+  -- that `ιApp` is applied to only up to unfolding `localCohomology.diagram`
+  erw [localCohomology.isoRightDerivedTorsionFunctor_hom_app_ιApp_extMk I q n M u hu]
+  -- `Φ₂`: computing `R^q Γ_I(M) ≅ R^q Γ_Z(Spec A, M~)` through `J` and the flasque resolution `J~`
+  have hK (k : ℕ) : TopCat.Presheaf.IsFlasque
+      (((tildeSheafFunctor A).mapHomologicalComplex _).obj J.cocomplex |>.X k).obj :=
+    have := J.injective k
+    have : Module.Injective A (J.cocomplex.X k) := Module.injective_module_of_injective_object A _
+    isFlasque_modulesSpecToSheaf (F := tilde (J.cocomplex.X k))
+  have hA := rightDerivedTorsionFunctorIsoSupportedSections_hom_app_comp I Z hZ q J
+  -- the flasque computation through `J~`, compared with the injective resolution `J'`
+  have hB := Sheaf.rightDerivedSupportedSubmoduleSectionsObjIsoOfIsFlasque_hom_comp_homologyMap
+    Z ((tildeSheafFunctor A).mapResolutionι J) hK ⊤ q J' ψ hι
+  -- `Φ₃` sends the result to the `Ext` class of a cocycle of `Hom(Q_Z(Spec A), J')`
+  rw [Sheaf.rightDerivedSupportedSubmoduleSectionsIso_hom_app_apply,
+    ← ConcreteCategory.comp_apply _ (J'.isoRightDerivedObj _ q).hom, ← hB,
+    ← Category.assoc, hA, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+    Iso.inv_hom_id_apply]
+  simp only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+  rw [HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
+    HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
+    homologyMap_moduleCatKerHomologyClass_comp,
+    HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
+    J'.homologyLinearCoyonedaEquiv_moduleCatKerHomologyClass]
+  -- the two cocycles `Q_Z(Spec A) ⟶ J'^q` correspond to the same supported section
+  congr 1
+  apply (Z.supportedFreeModuleSheafHomEquiv A ⊤ _).injective
+  apply Subtype.ext
+  rw [← Category.assoc, Closeds.coe_supportedFreeModuleSheafHomEquiv_comp]
+  simp only [NatTrans.mapHomologicalComplex_app_f, Functor.mapHomologicalComplex_map_f]
+  -- `erw`: the supported sections of `J'^q` occur both as elements of the evaluated
+  -- `supportedSubmoduleSectionsFunctor` and of the subtype `supportedSubmodule`, and the cocycle
+  -- as an element of the evaluated `linearCoyoneda` and of the sheaf Hom module
+  erw [supportedFreeModuleSheafHomEquiv_supportedFreeModuleSheafToTildeQuotientPow_comp,
+    Sheaf.supportedSubmoduleSectionsRepresentableIso_inv_app_apply,
+    LinearEquiv.apply_symm_apply, Sheaf.coe_supportedSubmoduleFunctor_map_hom_app_apply]
 
 end
 

@@ -30,7 +30,9 @@ identify `Extⁿ(X, Y)` with the cohomology of the complex `Hom(X, I)` in every 
 native homology. It sends the homology class of a cocycle to Mathlib's `extMk` class.
 The equivalence commutes with morphisms of resolutions and with precomposition in the
 first argument. It gives `CategoryTheory.rightDerivedLinearCoyonedaIsoExt`, the
-identification of derived covariant Hom with derived-category Ext, natural in both arguments.
+identification of derived covariant Hom with derived-category Ext, natural in both arguments; on
+a derived class computed by the chosen injective resolution it is `homologyLinearCoyonedaEquiv`
+(`CategoryTheory.rightDerivedLinearCoyonedaIsoExt_hom_app_isoRightDerivedObj_inv_apply`).
 
 Dually, for an injective object `E` the contravariant linear Hom functor `Hom(-, E)` preserves
 homology (`TauCeti.preservesHomology_linearYoneda_obj`), and so does its universe-lifted variant
@@ -233,6 +235,24 @@ lemma rightDerivedLinearCoyonedaIsoExt_hom_app (n : ℕ) (Y : C) :
         ModuleCat.ofHom ((injectiveResolution Y).homologyLinearCoyonedaEquiv
           (k := k) (X := X) n).toLinearMap :=
   (rfl)
+
+/-- The derived Hom comparison sends the derived class of a homology class `y` of `Hom(X, I)`, for
+the chosen injective resolution `I` of `Y`, to the `Ext` class of `y`. -/
+lemma rightDerivedLinearCoyonedaIsoExt_hom_app_isoRightDerivedObj_inv_apply (n : ℕ) (Y : C)
+    (y : ((((linearCoyoneda k C).obj (Opposite.op X)).mapHomologicalComplex _).obj
+      (injectiveResolution Y).cocomplex).homology n) :
+    (rightDerivedLinearCoyonedaIsoExt k X n).hom.app Y
+        (((injectiveResolution Y).isoRightDerivedObj
+          ((linearCoyoneda k C).obj (Opposite.op X)) n).inv y) =
+      (injectiveResolution Y).homologyLinearCoyonedaEquiv n y := by
+  rw [rightDerivedLinearCoyonedaIsoExt_hom_app]
+  -- Unbundle the composite with `ModuleCat.ofHom` of the linear equivalence: its intermediate
+  -- homology object is presented both natively and as `ModuleCat.of` of its carrier.
+  change (injectiveResolution Y).homologyLinearCoyonedaEquiv n
+    (((injectiveResolution Y).isoRightDerivedObj ((linearCoyoneda k C).obj (Opposite.op X)) n).hom
+      (((injectiveResolution Y).isoRightDerivedObj
+        ((linearCoyoneda k C).obj (Opposite.op X)) n).inv y)) = _
+  rw [Iso.inv_hom_id_apply]
 
 /-- The derived Hom-to-Ext comparison is natural in the contravariant Hom argument. -/
 @[reassoc]
