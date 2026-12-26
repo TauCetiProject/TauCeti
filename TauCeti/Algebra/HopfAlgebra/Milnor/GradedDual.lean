@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.HopfAlgebra.Milnor.FiniteChain
 import Mathlib.Algebra.Algebra.Subalgebra.Directed
-import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Data.Finsupp.Choose
 import TauCeti.Data.Finsupp.Interval
 import TauCeti.LinearAlgebra.Basis.Basic
@@ -406,8 +405,23 @@ theorem coe_profileSubalgebraBasis (hp : p ≠ 1)
     (c : {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)}) :
     (profileSubalgebraBasis R p hh hp c : gradedDual R p) = gradedDualBasis R p hp c := by
   rw [profileSubalgebraBasis, Module.Basis.map_apply, LinearEquiv.coe_ofEq_apply,
-    Module.Basis.coe_span_apply]
-  rfl
+    Module.Basis.coe_span_apply, Function.comp_apply]
+
+/-- The coordinates of an element of the subalgebra of `h` in Milnor's basis are its values on the
+monomials in which each `ξₛ` has exponent less than `p ^ h s`. -/
+@[simp]
+theorem profileSubalgebraBasis_repr (hp : p ≠ 1) (φ : profileSubalgebra R p hh)
+    (c : {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)}) :
+    (profileSubalgebraBasis R p hh hp).repr φ c =
+      ((φ : gradedDual R p) : ConvolutionDual R (MilnorHopfAlgebra R p)).ofConv
+        (c.val.prod fun s k ↦ xi (s + 1) ^ k) := by
+  classical
+  have H : (profileSubalgebraBasis R p hh hp).coord c =
+      (gradedDualBasis R p hp).coord c ∘ₗ (profileSubalgebra R p hh).val.toLinearMap :=
+    (profileSubalgebraBasis R p hh hp).ext fun d ↦ by
+      simp [Finsupp.single_apply, Subtype.ext_iff, -gradedDualBasis_repr]
+  rw [← gradedDualBasis_repr hp]
+  exact LinearMap.congr_fun H φ
 
 /-- If `p = 1`, then the subalgebra of every profile function is the whole graded dual. -/
 theorem profileSubalgebra_one_eq_top [ExpChar R 1] : profileSubalgebra R 1 hh = ⊤ := by
@@ -474,6 +488,13 @@ noncomputable def chainSubalgebraEquiv (N : ℕ) : chainSubalgebra R p N ≃ₐ[
 theorem coe_chainSubalgebraEquiv {N : ℕ} (φ : chainSubalgebra R p N) :
     (chainSubalgebraEquiv R p N φ : ConvolutionDual R (MilnorHopfAlgebra R p)) =
       (φ : gradedDual R p) := (rfl)
+
+@[simp]
+theorem coe_chainSubalgebraEquiv_symm {N : ℕ}
+    (φ : ((chainHopfIdeal R p N).toIdeal.restrictScalars R).dualAnnihilatorSubalgebra) :
+    (((chainSubalgebraEquiv R p N).symm φ : gradedDual R p) :
+      ConvolutionDual R (MilnorHopfAlgebra R p)) = φ := by
+  rw [← coe_chainSubalgebraEquiv, AlgEquiv.apply_symm_apply]
 
 /-- The subalgebra `chainSubalgebra R p N` is free over `R`, of rank `p ^ N.choose 2`
 (`TauCeti.MilnorHopfAlgebra.finrank_chainSubalgebra`). -/

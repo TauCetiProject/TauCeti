@@ -90,14 +90,6 @@ private noncomputable def entrywise (f : ℕ → ℕ → ℕ) (hf : ∀ n, f 0 n
   onFinset α.support (fun i ↦ f (α i) (s i)) fun i h ↦
     mem_support_iff.mpr fun h0 ↦ h (by simp [h0, hf])
 
-/-- Every exponent `α` is `s • μ + ν` with `ν i < s i` for all `i`, for the entrywise quotients
-`μ i = α i / s i` and remainders `ν i = α i % s i`. -/
-theorem exists_pointwise_smul_add_eq (hs : ∀ i, s i ≠ 0) (α : σ →₀ ℕ) :
-    ∃ μ ν : σ →₀ ℕ, (∀ i, ν i < s i) ∧ s • μ + ν = α :=
-  ⟨entrywise (· / ·) Nat.zero_div s α, entrywise (· % ·) Nat.zero_mod s α,
-    fun i ↦ by simpa [entrywise] using Nat.mod_lt _ (Nat.pos_of_ne_zero (hs i)),
-    Finsupp.ext fun i ↦ by simp [entrywise, Nat.div_add_mod]⟩
-
 /-- An exponent `α` with `s i ∣ α i` for all `i` is `s • μ` for its entrywise quotients `μ`. -/
 theorem exists_pointwise_smul_eq_of_forall_dvd {α : σ →₀ ℕ} (h : ∀ i, s i ∣ α i) :
     ∃ μ : σ →₀ ℕ, s • μ = α :=
@@ -105,22 +97,45 @@ theorem exists_pointwise_smul_eq_of_forall_dvd {α : σ →₀ ℕ} (h : ∀ i, 
     Finsupp.ext fun i ↦ by simp [entrywise, Nat.mul_div_cancel' (h i)]⟩
 
 /-- For `s i ≠ 0`, every exponent is `s • μ + ν` for a unique exponent `μ` and a unique `ν` with
-`ν i < s i` for all `i`. -/
+`ν i < s i` for all `i`: the entrywise quotients and remainders by `s`. -/
 noncomputable def pointwiseSMulAddEquiv (hs : ∀ i, s i ≠ 0) :
-    (σ →₀ ℕ) × {ν : σ →₀ ℕ // ∀ i, ν i < s i} ≃ (σ →₀ ℕ) :=
-  .ofBijective (fun μν ↦ s • μν.1 + μν.2)
-    ⟨fun μν μν' h ↦ by
-      have hi (i : σ) := (Nat.mul_add_eq_mul_add_iff_of_lt (μν.2.property i) (μν'.2.property i)).1
-        (by simpa using DFunLike.congr_fun h i)
-      exact Prod.ext (Finsupp.ext fun i ↦ (hi i).1) (Subtype.ext (Finsupp.ext fun i ↦ (hi i).2)),
-    fun α ↦ by
-      obtain ⟨μ, ν, hν, rfl⟩ := exists_pointwise_smul_add_eq hs α
-      exact ⟨(μ, ⟨ν, hν⟩), rfl⟩⟩
+    (σ →₀ ℕ) × {ν : σ →₀ ℕ // ∀ i, ν i < s i} ≃ (σ →₀ ℕ) where
+  toFun μν := s • μν.1 + μν.2
+  invFun α := (entrywise (· / ·) Nat.zero_div s α, ⟨entrywise (· % ·) Nat.zero_mod s α,
+    fun i ↦ by simpa [entrywise] using Nat.mod_lt _ (Nat.pos_of_ne_zero (hs i))⟩)
+  left_inv μν := by
+    ext i
+    · simp [entrywise, Nat.mul_add_div (Nat.pos_of_ne_zero (hs i)),
+        Nat.div_eq_of_lt (μν.2.property i)]
+    · simp [entrywise, Nat.mod_eq_of_lt (μν.2.property i)]
+  right_inv α := by
+    ext i
+    simp [entrywise, Nat.div_add_mod]
 
 @[simp]
 theorem pointwiseSMulAddEquiv_apply (hs : ∀ i, s i ≠ 0)
     (μν : (σ →₀ ℕ) × {ν : σ →₀ ℕ // ∀ i, ν i < s i}) :
     pointwiseSMulAddEquiv hs μν = s • μν.1 + μν.2 := (rfl)
+
+/-- The first component of `(pointwiseSMulAddEquiv hs).symm α` is the vector of quotients of `α` by
+`s`. -/
+@[simp]
+theorem pointwiseSMulAddEquiv_symm_apply_fst (hs : ∀ i, s i ≠ 0) (α : σ →₀ ℕ) (i : σ) :
+    ((pointwiseSMulAddEquiv hs).symm α).1 i = α i / s i := (rfl)
+
+/-- The second component of `(pointwiseSMulAddEquiv hs).symm α` is the vector of remainders of `α`
+by `s`. -/
+@[simp]
+theorem pointwiseSMulAddEquiv_symm_apply_snd (hs : ∀ i, s i ≠ 0) (α : σ →₀ ℕ) (i : σ) :
+    ((pointwiseSMulAddEquiv hs).symm α).2.val i = α i % s i := (rfl)
+
+/-- Every exponent `α` is `s • μ + ν` with `ν i < s i` for all `i`, for the entrywise quotients
+`μ i = α i / s i` and remainders `ν i = α i % s i`. -/
+theorem exists_pointwise_smul_add_eq (hs : ∀ i, s i ≠ 0) (α : σ →₀ ℕ) :
+    ∃ μ ν : σ →₀ ℕ, (∀ i, ν i < s i) ∧ s • μ + ν = α :=
+  ⟨((pointwiseSMulAddEquiv hs).symm α).1, ((pointwiseSMulAddEquiv hs).symm α).2,
+    ((pointwiseSMulAddEquiv hs).symm α).2.property,
+    by rw [← pointwiseSMulAddEquiv_apply, Equiv.apply_symm_apply]⟩
 
 end PointwiseSMul
 
