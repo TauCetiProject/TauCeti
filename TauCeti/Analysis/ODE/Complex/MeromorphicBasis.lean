@@ -74,8 +74,8 @@ theorem sum_ofPolynomial_mul_iterate_derivation_mk_eq_zero_iff {f : ℂ → ℂ}
       ∀ᶠ z in 𝓝[≠] α, ∑ i, aeval z (p i) * iteratedDeriv i f z = 0 := by
   have hP (P : k[X]) : MeromorphicAt (fun z ↦ aeval z P) α :=
     ((Polynomial.differentiable_aeval P).analyticAt α).meromorphicAt
-  have hd (i : ℕ) : MeromorphicAt (iteratedDeriv i f) α :=
-    iteratedDeriv_eq_iterate (f := f) ▸ hf.iterated_deriv
+  have hd (i : ℕ) : MeromorphicAt (iteratedDeriv i f) α := by
+    simpa only [iteratedDeriv_eq_iterate] using hf.iterated_deriv
   simp only [ofPolynomial_eq_mk, iterate_derivation_mk, ← mk_mul]
   rw [← mk_sum _ fun i ↦ (hP (p i)).mul (hd i), ← mk_zero, mk_eq_mk_iff]
   simp only [EventuallyEq, Pi.mul_apply]

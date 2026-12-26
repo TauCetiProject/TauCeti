@@ -97,6 +97,13 @@ theorem IsSystemSolution.smul {M : Matrix ι ι A} {Y : Matrix ι τ B}
   intro i t
   simp [mul_assoc, hY, Finset.mul_sum]
 
+/-- Multiplying both sides of a system by an element of `A` preserves its solutions, with the new
+factor of the denominator on the right. -/
+theorem IsSystemSolution.smul_right {M : Matrix ι ι A} {Y : Matrix ι τ B}
+    (hY : IsSystemSolution D φ q M Y) (r : A) : IsSystemSolution D φ (q * r) (r • M) Y := by
+  rw [mul_comm q r]
+  exact hY.smul r
+
 variable {M : Matrix ι ι A} {N : Matrix κ κ A}
 
 /-- Solutions of two systems, stacked, solve the direct sum of the systems. -/
@@ -125,7 +132,8 @@ theorem IsSystemSolution.kronecker [DecidableEq ι] [DecidableEq κ] {Y : Matrix
   rw [hsplit, Matrix.add_mul, ← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul, ← hY, ← hZ,
     Matrix.one_mul, Matrix.one_mul]
   ext ⟨i, j⟩ ⟨t, s⟩
-  simp
+  simp only [Matrix.smul_apply, map_apply, kroneckerMap_apply, leibniz, smul_eq_mul,
+    Matrix.add_apply]
   ring
 
 end System
@@ -364,7 +372,7 @@ theorem exists_equation_linearForm (δ : Derivation R A A) {q : A} (hq : q ≠ 0
       (Y := (φ b)⁻¹ • Y) (by simpa [Matrix.det_smul, hφb] using hdet) fun i t ↦ by
         rw [← mul_right_inj' hφb, mul_iterate_eq hD (hsol t) (hu t), Finset.mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [Matrix.smul_apply, smul_eq_mul, mul_left_comm, mul_inv_cancel_left₀ hφb]
+        rw [Matrix.smul_apply, smul_eq_mul, mul_left_comm (φ b), mul_inv_cancel_left₀ hφb]
     exact ⟨_, he, fun i ↦ sum_clearedCoeff_mul_eq_zero hD (mem_nonZeroDivisors_of_ne_zero hφb)
       (hsol (e i)) (hu (e i)) hrel⟩
 

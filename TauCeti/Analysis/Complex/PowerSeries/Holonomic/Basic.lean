@@ -123,7 +123,7 @@ theorem IsHolonomicOn.of_isSystemSolution {ι : Type*} [Fintype ι] [DecidableEq
       rw [Polynomial.mkDerivation_one_eq_derivative, derivative_algebraMap_polynomial]
     have hreg : algebraMap k[X] K⟦X⟧ b ∈ nonZeroDivisors K⟦X⟧ :=
       mem_nonZeroDivisors_iff_right.2 fun x hx ↦ by
-        rwa [mul_comm, ← Algebra.smul_def, smul_eq_zero_iff_right hb] at hx
+        rwa [mul_comm x, ← Algebra.smul_def, smul_eq_zero_iff_right hb] at hx
     exact h₁ K⟦X⟧ K d⁄dX _ hD hreg hy hf
   · obtain ⟨Y, hY, hdet⟩ := hU α hα
     refine hasMeromorphicSolutionBasisAt_def.2 <|
@@ -159,16 +159,16 @@ theorem IsHolonomicOn.add (hf : IsHolonomicOn k U f) (hg : IsHolonomicOn k U g) 
   obtain ⟨m, q, M, c, y, hq, hy, hfy, hU⟩ := hf.exists_isSystemSolution
   obtain ⟨n, r, N, d, z, hr, hz, hgz, hV⟩ := hg.exists_isSystemSolution
   refine .of_isSystemSolution (mul_ne_zero hr hq) (mul_ne_zero hr hq)
-    ((hy.smul r).fromRows (mul_comm q r ▸ hz.smul q)) (fun α hα ↦ ?_)
+    ((hy.smul r).fromRows (hz.smul_right q)) (fun α hα ↦ ?_)
     (c := Sum.elim (r • c) (q • d)) ?_
   · obtain ⟨Y, hY, hYu⟩ := hU α hα
     obtain ⟨Z, hZ, hZu⟩ := hV α hα
-    exact ⟨_, (hY.smul r).fromBlocks (mul_comm q r ▸ hZ.smul q), by
+    exact ⟨_, (hY.smul r).fromBlocks (hZ.smul_right q), by
       rw [Matrix.det_fromBlocks_zero₂₁]
       exact hYu.mul hZu⟩
   · simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, fromRows_apply_inl,
       fromRows_apply_inr, Pi.smul_apply, smul_assoc, ← Finset.smul_sum, ← hfy, ← hgz]
-    rw [smul_add, mul_smul, mul_comm, mul_smul]
+    rw [smul_add, mul_smul r q f, mul_comm r q, mul_smul q r g]
 
 /-- The product of two series that are holonomic on `U` is holonomic on `U`. -/
 theorem IsHolonomicOn.mul (hf : IsHolonomicOn k U f) (hg : IsHolonomicOn k U g) :
@@ -181,10 +181,10 @@ theorem IsHolonomicOn.mul (hf : IsHolonomicOn k U f) (hg : IsHolonomicOn k U g) 
     (y := (y ⊗ₖ z).submatrix id fun _ ↦ ((), ())) (c := fun i ↦ c i.1 * d i.2)
     ?_ (fun α hα ↦ ?_) ?_
   · exact Derivation.isSystemSolution_iff.2 fun i _ ↦ Derivation.isSystemSolution_iff.1
-      ((hy.smul r).kronecker (mul_comm q r ▸ hz.smul q)) i ((), ())
+      ((hy.smul r).kronecker (hz.smul_right q)) i ((), ())
   · obtain ⟨Y, hY, hYu⟩ := hU α hα
     obtain ⟨Z, hZ, hZu⟩ := hV α hα
-    refine ⟨_, (hY.smul r).kronecker (mul_comm q r ▸ hZ.smul q), ?_⟩
+    refine ⟨_, (hY.smul r).kronecker (hZ.smul_right q), ?_⟩
     rw [Matrix.det_kronecker]
     exact (hYu.pow _).mul (hZu.pow _)
   · rw [Fintype.sum_prod_type]
@@ -200,7 +200,7 @@ theorem IsHolonomicOn.of_smul_eq_smul (hf : IsHolonomicOn k U f) {a b : k[X]} (h
   obtain ⟨m, q, M, c, y, hq, hy, hfy, hU⟩ := hf.exists_isSystemSolution
   refine .of_isSystemSolution hq (mul_ne_zero hq hb) hy hU (c := a • c) ?_
   simp only [Pi.smul_apply, smul_assoc, ← Finset.smul_sum, ← hfy]
-  rw [mul_smul, h, smul_comm]
+  rw [mul_smul q b g, h, smul_comm q a f]
 
 /-- Multiplication by a nonzero polynomial preserves and reflects being holonomic on `U`. -/
 theorem isHolonomicOn_polynomial_smul_iff {p : k[X]} (hp : p ≠ 0) :

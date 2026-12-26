@@ -112,7 +112,8 @@ theorem derivation_coordinate :
 functions. -/
 theorem iterate_derivation_mk {f : 𝕜 → 𝕜} (hf : MeromorphicAt f a) (n : ℕ) :
     derivation^[n] (mk f hf) =
-      mk (iteratedDeriv n f) (iteratedDeriv_eq_iterate (f := f) ▸ hf.iterated_deriv) := by
+      mk (iteratedDeriv n f)
+        (by simpa only [iteratedDeriv_eq_iterate] using hf.iterated_deriv) := by
   induction n with
   | zero => simp
   | succ n ih => simp only [Function.iterate_succ_apply', ih, derivation_mk, iteratedDeriv_succ]

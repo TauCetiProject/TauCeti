@@ -47,7 +47,7 @@ private theorem coeff_map_smul (l : L →ₗ[k] k) (P : L[X]) (g : k⟦X⟧) (N 
   refine Finset.sum_congr rfl fun ij _ ↦ ?_
   simp only [coeff_map, Polynomial.coeff_coe, AddMonoidAlgebra.coeff_map, Finsupp.mapRange_apply,
     AddMonoidHom.coe_ofClass, Algebra.algebraMap_self_apply]
-  rw [mul_comm (P.coeff _), ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm]
+  rw [mul_comm (P.coeff _), ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm (coeff _ g)]
 
 /-- **Coefficient descent.** If a power series over `k` satisfies a linear differential equation of
 order `n` with polynomial coefficients over an extension `L` that is projective over `k`, for

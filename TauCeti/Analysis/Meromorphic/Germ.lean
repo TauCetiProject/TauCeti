@@ -126,6 +126,7 @@ theorem mk_mul {f g : 𝕜 → 𝕜} (hf : MeromorphicAt f a) (hg : MeromorphicA
   Subtype.ext (Germ.coe_mul f g)
 
 /-- The germ of a finite sum of meromorphic functions is the sum of their germs. -/
+@[simp]
 theorem mk_sum {ι : Type*} (s : Finset ι) {f : ι → 𝕜 → 𝕜} (hf : ∀ i, MeromorphicAt (f i) a) :
     mk (fun z ↦ ∑ i ∈ s, f i z) (.fun_sum fun i _ ↦ hf i) = ∑ i ∈ s, mk (f i) (hf i) := by
   apply Subtype.ext
