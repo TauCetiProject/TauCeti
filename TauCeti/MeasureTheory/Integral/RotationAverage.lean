@@ -175,7 +175,6 @@ theorem _root_.Function.Periodic.tendstoUniformly_rotationAverage [CompleteSpace
   have h := (F.continuous.continuousOn (s := Icc 0 1)).tendsto_sum_tagged_sub_smul
     (l := atTop) (n := fun k ↦ k + 1) (τ := fun k i ↦ i / (k + 1 : ℝ))
     (ξ := fun k i ↦ i / (k + 1 : ℝ)) (δ := fun k ↦ 1 / (k + 1 : ℝ))
-    (fun k i _ j _ hij ↦ div_le_div_of_nonneg_right (by exact_mod_cast hij) (by positivity))
     (fun k ↦ by simp) (fun k ↦ by push_cast; exact div_self (Nat.cast_add_one_ne_zero k))
     (fun k i _ ↦ ⟨le_rfl, by gcongr; simp⟩) (fun k i _ ↦ by rw [← sub_div]; simp)
     tendsto_one_div_add_atTop_nhds_zero_nat
