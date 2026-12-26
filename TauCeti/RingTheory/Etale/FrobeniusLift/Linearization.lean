@@ -15,6 +15,7 @@ import TauCeti.RingTheory.Etale.Twist
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.RingHom.Etale
+import TauCeti.RingTheory.RingHom.Quotient
 
 /-!
 # The linearization of the completed étale Frobenius
@@ -103,16 +104,8 @@ private noncomputable abbrev twistStr :
   quotientMap _ (algebraMap A _) span_natCast_le_comap
 
 /-- The reduction modulo `p` of the twist of an étale algebra is étale over `A ⧸ p`. -/
-private theorem etale_twistStr [Algebra.Etale A S] : (twistStr p S θ).Etale := by
-  have h : Algebra.Etale (A ⧸ span {(p : A)})
-      (AlgebraTwist θ S ⧸ (span {(p : A)}).map (algebraMap A (AlgebraTwist θ S))) :=
-    .of_equiv (Algebra.TensorProduct.quotIdealMapEquivQuotTensor (AlgebraTwist θ S) _).symm
-  rw [← RingHom.etale_algebraMap] at h
-  let e := quotEquivOfEq (map_span_natCast (algebraMap A (AlgebraTwist θ S)) p)
-  have he := (RingHom.Etale.of_bijective (f := e.toRingHom) e.bijective).comp h
-  convert he using 1
-  exact Ideal.Quotient.ringHom_ext (RingHom.ext fun a ↦
-    (quotEquivOfEq_mk (map_span_natCast (algebraMap A (AlgebraTwist θ S)) p) _).symm)
+private theorem etale_twistStr [Algebra.Etale A S] : (twistStr p S θ).Etale :=
+  RingHom.Etale.quotientMap (RingHom.etale_algebraMap.mpr inferInstance) (map_span_natCast _ p).symm
 
 /-- The reduction modulo `p` of the twist of the `p`-adic completion of an étale algebra is étale
 over `A ⧸ p`: it is the reduction of the twist of the algebra itself. -/
@@ -124,67 +117,78 @@ private theorem etale_twistStr_adicCompletion [Algebra.Etale A R] :
     (etale_twistStr (p := p) (S := R) (θ := θ)) using 1
   exact Ideal.Quotient.ringHom_ext (RingHom.ext fun a ↦ by simp [twistStr])
 
+/-- For a Frobenius lift `ψ` of `A`, the map `a ⊗ x ↦ a ^ p ⊗ x` from the twist along `θ` to that
+along `θ ∘ ψ` is a well-defined ring homomorphism modulo `p`. -/
+private theorem exists_twist_pow (hψ : IsFrobeniusLift p ψ) (hτ : τ = θ.comp ψ) :
+    ∃ v : AlgebraTwist θ S ⧸ span {(p : AlgebraTwist θ S)} →+*
+        AlgebraTwist τ S ⧸ span {(p : AlgebraTwist τ S)},
+      (∀ a, v (red p _ (algebraMap A _ a)) = red p _ (algebraMap A _ a) ^ p) ∧
+      ∀ x, v (red p _ (AlgebraTwist.mk θ S x)) = red p _ (AlgebraTwist.mk τ S x) := by
+  subst hτ
+  let i := (red p _).comp (algebraMap A (AlgebraTwist (θ.comp ψ) S))
+  have hi (f : A →+* A) (a : A) : i (f (ψ a)) = i (f a) ^ p :=
+    hψ.map_apply_eq_pow (Ideal.Quotient.natCast_singleton_self p) (i.comp f) a
+  let v₀ := liftRingHom θ S (i.comp ψ) (fun _ _ ↦ .all _ _) ((red p _).comp (AlgebraTwist.mk _ S))
+    fun a ↦ by
+      rw [RingHom.comp_apply, mk_algebraMap]
+      exact (hi θ a).trans (hi (RingHom.id A) (θ a)).symm
+  have hv₀ : ∀ x ∈ span {(p : AlgebraTwist θ S)}, v₀ x = 0 := fun x hx ↦ by
+    obtain ⟨y, rfl⟩ := mem_span_singleton.mp hx
+    rw [map_mul, map_natCast, Ideal.Quotient.natCast_singleton_self, zero_mul]
+  exact ⟨Ideal.Quotient.lift _ v₀ hv₀,
+    fun a ↦ (Ideal.Quotient.lift_mk _ _ _).trans
+      ((liftRingHom_algebraMap ..).trans (hi (RingHom.id A) a)),
+    fun x ↦ (Ideal.Quotient.lift_mk _ _ _).trans (liftRingHom_mk ..)⟩
+
+variable [Fact p.Prime]
+
+/-- An endomorphism of the reduction modulo `p` of a twist is the Frobenius if it is the `p`-th power
+map on the scalars and on the elements `1 ⊗ x`. -/
+private theorem eq_powRingHom
+    {g : AlgebraTwist θ S ⧸ span {(p : AlgebraTwist θ S)} →+*
+      AlgebraTwist θ S ⧸ span {(p : AlgebraTwist θ S)}}
+    (hA : ∀ a, g (red p _ (algebraMap A _ a)) = red p _ (algebraMap A _ a) ^ p)
+    (hS : ∀ x, g (red p _ (AlgebraTwist.mk θ S x)) = red p _ (AlgebraTwist.mk θ S x) ^ p) :
+    g = powRingHom _ p (Ideal.Quotient.natCast_singleton_self p) :=
+  Ideal.Quotient.ringHom_ext <| AlgebraTwist.ringHom_ext _ _
+    (fun a ↦ by simpa only [RingHom.comp_apply, powRingHom_apply] using hA a)
+    fun x ↦ by simpa only [RingHom.comp_apply, powRingHom_apply] using hS x
+
 end Reduction
 
 variable [Fact p.Prime] [Algebra.FormallyEtale A R] (hψ : IsFrobeniusLift p ψ)
 
-/-- The iterates of the completed étale Frobenius extend those of `ψ`. -/
-private theorem completedEtaleFrobenius_pow_algebraMap (n : ℕ) (a : A) :
-    (hψ.completedEtaleFrobenius R ^ n) (algebraMap A _ a) = algebraMap A _ ((ψ ^ n) a) := by
-  simp
-
 /-- For the completed étale Frobenius `φ` of `R̂`, the homomorphism of twists of `R̂` given by
 `a ⊗ x ↦ a ⊗ φ x` is `p`-radical modulo `p`. -/
-private theorem isPRadical_quotientMap_mapSemilinear (hτ : τ = θ.comp (ψ ^ 1)) :
+private theorem isPRadical_quotientMap_mapSemilinear (hτ : τ = θ.comp ψ) :
     IsPRadical (quotientMap (span {(p : AlgebraTwist θ (AdicCompletion (span {(p : R)}) R))})
-      (mapSemilinear hτ (hψ.completedEtaleFrobenius R ^ 1)
-        (hψ.completedEtaleFrobenius_pow_algebraMap 1)).toRingHom span_natCast_le_comap) p := by
-  let S := AdicCompletion (span {(p : R)}) R
-  -- The argument uses only that `ψ` and `φ` are compatible Frobenius lifts.
-  suffices ∀ (ψ : A →+* A) (_ : IsFrobeniusLift p ψ) (hτ : τ = θ.comp ψ) (φ : S →+* S)
-      (_ : IsFrobeniusLift p φ) (hφA : ∀ a, φ (algebraMap A S a) = algebraMap A S (ψ a)),
-      IsPRadical (quotientMap (span {(p : AlgebraTwist θ S)})
-        (mapSemilinear hτ φ hφA).toRingHom span_natCast_le_comap) p from
-    this _ (by rwa [pow_one]) hτ _
-      (by simpa only [pow_one] using hψ.isFrobeniusLift_completedEtaleFrobenius R) _
-  intro ψ hψ hτ φ hφ hφA
-  have hA (a : A) : red p _ (algebraMap A (AlgebraTwist τ S) (τ a)) =
-      red p _ (algebraMap A _ (θ a)) ^ p := by
-    simpa [hτ] using hψ.map_apply_eq_pow (Ideal.Quotient.natCast_singleton_self p)
-      ((red p _).comp ((algebraMap A (AlgebraTwist τ S)).comp θ)) a
-  -- The Frobenius factors through this map: `a ⊗ x ↦ a ^ p ⊗ x` is well defined modulo `p`.
-  let v₀ : AlgebraTwist θ S →+* AlgebraTwist τ S ⧸ span {(p : AlgebraTwist τ S)} :=
-    liftRingHom θ S
-      ((powRingHom _ p (Ideal.Quotient.natCast_singleton_self p)).comp
-        ((red p _).comp (algebraMap A _)))
-      (fun _ _ ↦ .all _ _) ((red p _).comp (AlgebraTwist.mk τ S)) fun a ↦ by simp [hA]
-  let v := Ideal.Quotient.lift (span {(p : AlgebraTwist θ S)}) v₀ fun x hx ↦ by
-    obtain ⟨y, rfl⟩ := mem_span_singleton.mp hx
-    rw [map_mul, map_natCast, Ideal.Quotient.natCast_singleton_self, zero_mul]
-  have hvA (a : A) : v (Ideal.Quotient.mk _ (algebraMap A _ a)) =
-      Ideal.Quotient.mk _ (algebraMap A _ a) ^ p :=
-    (Ideal.Quotient.lift_mk _ _ _).trans (by simp [v₀])
-  have hvS (x : S) : v (Ideal.Quotient.mk _ (AlgebraTwist.mk θ S x)) =
-      Ideal.Quotient.mk _ (AlgebraTwist.mk τ S x) := by simp [v, v₀]
+      (mapSemilinear hτ (hψ.completedEtaleFrobenius R)
+        hψ.completedEtaleFrobenius_algebraMap).toRingHom span_natCast_le_comap) p := by
+  set S := AdicCompletion (span {(p : R)}) R
+  let L := quotientMap (span {(p : AlgebraTwist θ S)}) (mapSemilinear hτ
+    (hψ.completedEtaleFrobenius R) hψ.completedEtaleFrobenius_algebraMap).toRingHom
+    (span_natCast_le_comap (n := p))
+  have hLA (a : A) : L (red p _ (algebraMap A _ a)) = red p _ (algebraMap A _ a) :=
+    quotientMap_mk.trans (congrArg _ (AlgHom.commutes _ a))
+  have hLS (x : S) : L (red p _ (AlgebraTwist.mk τ S x)) =
+      red p _ (AlgebraTwist.mk θ S (hψ.completedEtaleFrobenius R x)) :=
+    quotientMap_mk.trans (congrArg _ (mapSemilinear_mk hτ _ _ x))
+  have hφ (σ : A →+* A) (x : S) : red p _ (AlgebraTwist.mk σ S (hψ.completedEtaleFrobenius R x)) =
+      red p _ (AlgebraTwist.mk σ S x) ^ p :=
+    (hψ.isFrobeniusLift_completedEtaleFrobenius R).map_apply_eq_pow
+      (Ideal.Quotient.natCast_singleton_self p) ((red p _).comp (AlgebraTwist.mk σ S)) x
+  -- The Frobenius of either side factors through `L`, by means of `a ⊗ x ↦ a ^ p ⊗ x`.
+  obtain ⟨v, hvA, hvS⟩ := exists_twist_pow (S := S) hψ hτ
+  have hLv : L.comp v = powRingHom _ p (Ideal.Quotient.natCast_singleton_self p) :=
+    eq_powRingHom (fun a ↦ by rw [RingHom.comp_apply, hvA, map_pow, hLA])
+      fun x ↦ by rw [RingHom.comp_apply, hvS, hLS, hφ]
+  have hvL : v.comp L = powRingHom _ p (Ideal.Quotient.natCast_singleton_self p) :=
+    eq_powRingHom (fun a ↦ by rw [RingHom.comp_apply, hLA, hvA])
+      fun x ↦ by rw [RingHom.comp_apply, hLS, hvS, hφ]
+  suffices IsPRadical L p from this
   refine ⟨fun x ↦ ⟨1, v x, ?_⟩, fun x hx ↦ mem_pNilradical.mpr ⟨1, ?_⟩⟩
-  · rw [pow_one]
-    suffices (quotientMap (span {(p : AlgebraTwist θ S)})
-        (mapSemilinear hτ φ hφA).toRingHom span_natCast_le_comap).comp v =
-          powRingHom _ p (Ideal.Quotient.natCast_singleton_self p) by
-      simpa only [RingHom.comp_apply, powRingHom_apply] using congr($this x)
-    refine Ideal.Quotient.ringHom_ext (AlgebraTwist.ringHom_ext _ _ (fun a ↦ ?_) fun x ↦ ?_)
-    · simp [hvA, -Ideal.Quotient.mk_algebraMap]
-    · simpa [hvS] using hφ.map_apply_eq_pow (Ideal.Quotient.natCast_singleton_self p)
-        ((red p _).comp (AlgebraTwist.mk θ S)) x
-  · suffices v.comp (quotientMap (span {(p : AlgebraTwist θ S)})
-        (mapSemilinear hτ φ hφA).toRingHom span_natCast_le_comap) =
-          powRingHom _ p (Ideal.Quotient.natCast_singleton_self p) by
-      rw [pow_one, ← powRingHom_apply (Ideal.Quotient.natCast_singleton_self p), ← this,
-        RingHom.comp_apply, RingHom.mem_ker.mp hx, map_zero]
-    refine Ideal.Quotient.ringHom_ext (AlgebraTwist.ringHom_ext _ _ (fun a ↦ ?_) fun x ↦ ?_)
-    · simp [hvA, -Ideal.Quotient.mk_algebraMap]
-    · simpa [hvS] using hφ.map_apply_eq_pow (Ideal.Quotient.natCast_singleton_self p)
-        ((red p _).comp (AlgebraTwist.mk τ S)) x
+  · simpa using congr($hLv x)
+  · simpa [RingHom.mem_ker.mp hx] using congr($hvL x).symm
 
 variable (R) in
 /-- For the completed étale Frobenius `φ` of the `p`-adic completion `R̂` of `R` and an endomorphism
@@ -194,8 +198,8 @@ variable, so that composites and reindexings need no casts. -/
 noncomputable def completedEtaleFrobeniusTwist (n : ℕ) (hτ : τ = θ.comp (ψ ^ n)) :
     Completion (AdicCompletion (span {(p : R)}) R) τ p →ₐ[A]
       Completion (AdicCompletion (span {(p : R)}) R) θ p :=
-  AdicCompletion.mapₐ (mapSemilinear hτ (hψ.completedEtaleFrobenius R ^ n)
-    (hψ.completedEtaleFrobenius_pow_algebraMap n)) span_natCast_le_comap
+  AdicCompletion.mapₐ (mapSemilinear hτ (hψ.completedEtaleFrobenius R ^ n) fun a ↦ by simp)
+    span_natCast_le_comap
 
 /-- On the uncompleted twist, the homomorphism of completed twists is
 `TauCeti.AlgebraTwist.mapSemilinear` for `φⁿ`. -/
@@ -263,10 +267,10 @@ variable {R : Type*} [CommRing R] [Algebra A R] [Algebra.Etale A R]
 
 /-- For étale `R`, the homomorphism of twists of `R̂` given by `a ⊗ x ↦ a ⊗ φ x` is bijective
 modulo `p`: it is `p`-radical, and étale because both sides are étale over `A ⧸ p`. -/
-private theorem quotientMap_mapSemilinear_bijective (hτ : τ = θ.comp (ψ ^ 1)) :
+private theorem quotientMap_mapSemilinear_bijective (hτ : τ = θ.comp ψ) :
     Bijective (quotientMap (span {(p : AlgebraTwist θ (AdicCompletion (span {(p : R)}) R))})
-      (mapSemilinear hτ (hψ.completedEtaleFrobenius R ^ 1)
-        (hψ.completedEtaleFrobenius_pow_algebraMap 1)).toRingHom span_natCast_le_comap) := by
+      (mapSemilinear hτ (hψ.completedEtaleFrobenius R)
+        hψ.completedEtaleFrobenius_algebraMap).toRingHom span_natCast_le_comap) := by
   have h := etale_twistStr_adicCompletion (p := p) (R := R) (θ := τ)
   have := hψ.isPRadical_quotientMap_mapSemilinear (R := R) hτ
   refine RingHom.Etale.bijective_of_isPRadical (p := p) (.of_comp h.formallyUnramified
@@ -287,36 +291,35 @@ private theorem exists_inverse_mod (hτ : τ = θ.comp (ψ ^ 1)) :
         red p _ (completionMk _ τ p x)) ∧
       ∀ y z, red p _ z = g y →
         red p _ (hψ.completedEtaleFrobeniusTwist R 1 hτ z) = red p _ (algebraMap _ _ y) := by
-  let L := mapSemilinear hτ (hψ.completedEtaleFrobenius R ^ 1)
-    (hψ.completedEtaleFrobenius_pow_algebraMap 1)
-  have hL := hψ.quotientMap_mapSemilinear_bijective (R := R) hτ
-  let e := RingEquiv.ofBijective _ hL
+  have hτ' : τ = θ.comp ψ := by rwa [pow_one] at hτ
+  let L := mapSemilinear hτ' (hψ.completedEtaleFrobenius R) hψ.completedEtaleFrobenius_algebraMap
+  let e := RingEquiv.ofBijective _ (hψ.quotientMap_mapSemilinear_bijective (R := R) hτ')
   have he (y : AlgebraTwist τ (AdicCompletion (span {(p : R)}) R)) :
-      e.symm (red p _ (L y)) = red p _ y := by
-    rw [RingEquiv.symm_apply_eq, RingEquiv.ofBijective_apply, quotientMap_mk,
-      AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+      e (red p _ y) = red p _ (L y) := by simp [e, L]
   let ρ := quotientMap (span {(p : Completion (AdicCompletion (span {(p : R)}) R) τ p)})
     (algebraMap (AlgebraTwist τ (AdicCompletion (span {(p : R)}) R)) _)
     (span_natCast_le_comap (n := p))
   have hρ (y : AlgebraTwist τ (AdicCompletion (span {(p : R)}) R)) :
-      ρ (e.symm (red p _ (L y))) = red p _ (algebraMap _ _ y) := by rw [he, quotientMap_mk]
+      ρ (e.symm (red p _ (L y))) = red p _ (algebraMap _ _ y) := by
+    rw [← he, e.symm_apply_apply, quotientMap_mk]
   refine ⟨(ρ.comp e.symm.toRingHom).comp (red p _), fun a ↦ ?_, fun x ↦ ?_, fun y z h ↦ ?_⟩
   · have := hρ (algebraMap A _ a)
     rwa [L.commutes, ← IsScalarTower.algebraMap_apply, Ideal.Quotient.mk_algebraMap] at this
   · have := hρ (AlgebraTwist.mk τ _ x)
-    rwa [mapSemilinear_mk, algebraMap_mk_eq_completionMk, pow_one] at this
+    rwa [mapSemilinear_mk, algebraMap_mk_eq_completionMk] at this
   · obtain ⟨w, hw⟩ := Ideal.Quotient.mk_surjective (e.symm (red p _ y))
-    have hw' : red p _ (L w) = red p _ y := by
-      rw [← he, EmbeddingLike.apply_eq_iff_eq] at hw
-      exact hw
+    have hw' : red p _ (L w) = red p _ y := by rw [← he, hw, e.apply_symm_apply]
     have h : red p _ z = red p _ (algebraMap _ _ w) := by
-      rw [h, ← hρ, hw', RingHom.comp_apply, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-        RingHom.coe_coe]
-    refine (Ideal.Quotient.mk_span_natCast_map_congr
-      (hψ.completedEtaleFrobeniusTwist R 1 hτ).toRingHom h).trans ?_
-    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      completedEtaleFrobeniusTwist_algebraMap_algebraTwist]
-    exact Ideal.Quotient.mk_span_natCast_map_congr (algebraMap _ _) hw'
+      rw [← hρ, hw']
+      simpa using h
+    -- The homomorphisms of completed twists and to the completion preserve congruences modulo `p`.
+    let q := span {(p : Completion (AdicCompletion (span {(p : R)}) R) θ p)}
+    have h₁ := congr(quotientMap q (hψ.completedEtaleFrobeniusTwist R 1 hτ).toRingHom
+      span_natCast_le_comap $h)
+    have h₂ := congr(quotientMap q (algebraMap _ _) span_natCast_le_comap $hw')
+    simp only [quotientMap_mk] at h₁ h₂
+    refine h₁.trans (Eq.trans ?_ h₂)
+    simp [L]
 
 /-- The case of exponent one of `completedEtaleFrobeniusTwist_bijective`. -/
 private theorem completedEtaleFrobeniusTwist_one_bijective (hτ : τ = θ.comp (ψ ^ 1)) :
@@ -383,6 +386,20 @@ theorem completedEtaleFrobeniusTwistEquiv_symm_completionMk_iterate (n : ℕ)
         (completionMk _ θ p ((hψ.completedEtaleFrobenius R)^[n] x)) = completionMk _ τ p x :=
   (AlgEquiv.symm_apply_eq _).mpr (by simp)
 
+/-- The case of exponent one: the inverse sends `1 ⊗ φ x` to `1 ⊗ x`. -/
+@[simp]
+theorem completedEtaleFrobeniusTwistEquiv_one_symm_completionMk_completedEtaleFrobenius
+    (hτ : τ = θ.comp (ψ ^ 1)) (x : AdicCompletion (span {(p : R)}) R) :
+    (hψ.completedEtaleFrobeniusTwistEquiv R 1 hτ).symm
+        (completionMk _ θ p (hψ.completedEtaleFrobenius R x)) = completionMk _ τ p x :=
+  hψ.completedEtaleFrobeniusTwistEquiv_symm_completionMk_iterate 1 hτ x
+
+/-- With exponent zero, the isomorphism of completed twists is the identity. -/
+@[simp]
+theorem completedEtaleFrobeniusTwistEquiv_zero (hθ : θ = θ.comp (ψ ^ 0)) :
+    hψ.completedEtaleFrobeniusTwistEquiv R 0 hθ = AlgEquiv.refl :=
+  AlgEquiv.ext fun x ↦ by simp
+
 variable (R) in
 /-- **The linearization of the completed étale Frobenius is an isomorphism.** For an étale
 `A`-algebra `R` with `p`-adic completion `R̂` and completed étale Frobenius `φ`, the `A`-algebra
@@ -409,6 +426,14 @@ theorem completedEtaleFrobeniusLinearization_symm_apply_iterate (n : ℕ) (hτ :
         ((hψ.completedEtaleFrobenius R)^[n] x) = completionMk _ τ p x :=
   (AlgEquiv.symm_apply_eq _).mpr (by simp)
 
+/-- The case of exponent one: the inverse of the linearization of `φ` sends `φ x` to `1 ⊗ x`. -/
+@[simp]
+theorem completedEtaleFrobeniusLinearization_one_symm_completedEtaleFrobenius (hτ : τ = ψ ^ 1)
+    (x : AdicCompletion (span {(p : R)}) R) :
+    (hψ.completedEtaleFrobeniusLinearization R 1 hτ).symm (hψ.completedEtaleFrobenius R x) =
+      completionMk _ τ p x :=
+  hψ.completedEtaleFrobeniusLinearization_symm_apply_iterate 1 hτ x
+
 /-- With exponent zero, the linearization is the isomorphism `a ⊗ x ↦ a * x` of
 `TauCeti.AlgebraTwist.completionIdEquiv`. -/
 @[simp]
@@ -430,12 +455,9 @@ theorem completedEtaleFrobeniusLinearization_completedEtaleFrobeniusTwist (m n :
     hψ.completedEtaleFrobeniusLinearization R m hθ (hψ.completedEtaleFrobeniusTwist R n hτ x) =
       hψ.completedEtaleFrobeniusLinearization R (m + n)
         (by rw [hτ, hθ, pow_add, RingHom.mul_def]) x := by
-  have key : (hψ.completedEtaleFrobeniusLinearization R m hθ).toAlgHom.comp
-        (hψ.completedEtaleFrobeniusTwist R n hτ) =
-      (hψ.completedEtaleFrobeniusLinearization R (m + n)
-        (by rw [hτ, hθ, pow_add, RingHom.mul_def])).toAlgHom :=
-    completion_algHom_ext fun x ↦ by simp [iterate_add_apply]
-  exact congr($key x)
+  simp only [completedEtaleFrobeniusLinearization, AlgEquiv.trans_apply,
+    completedEtaleFrobeniusTwistEquiv_apply]
+  exact congr(completionIdEquiv A _ p ($(hψ.completedEtaleFrobeniusTwist_comp m n _ hτ) x))
 
 /-- **Naturality of the linearization.** Let `f : A →+* A'` intertwine `ψ` with `ψ'`, and let
 `g : R̂ →+* R̂'` be a ring homomorphism over `f`. The linearizations for `(A, R)` and `(A', R')`
@@ -450,14 +472,10 @@ theorem map_completedEtaleFrobeniusLinearization {A' R' : Type*} [CommRing A'] [
       hψ'.completedEtaleFrobeniusLinearization R' n hτ'
         (completionMapRingHom p f (fun a ↦ by simp [hτ, hτ', (hf.iterate_right n).eq a])
           g hg x) := by
-  have hfτ (a : A) : f (τ a) = τ' (f a) := by simp [hτ, hτ', (hf.iterate_right n).eq a]
-  have hgφ :=
-    (hψ.semiconj_completedEtaleFrobenius_of_semiconj hψ' hf (RingHom.ext hg)).iterate_right n
-  have key : g.comp (hψ.completedEtaleFrobeniusLinearization R n hτ).toRingEquiv.toRingHom =
-      (hψ'.completedEtaleFrobeniusLinearization R' n hτ').toRingEquiv.toRingHom.comp
-        (completionMapRingHom p f hfτ g hg) :=
-    completion_ringHom_ext (fun a ↦ by simp [hg]) fun x ↦ by simp [hgφ.eq x]
-  exact congr($key x)
+  simp only [completedEtaleFrobeniusLinearization, AlgEquiv.trans_apply,
+    completedEtaleFrobeniusTwistEquiv_apply]
+  rw [← completionIdEquiv_completionMapRingHom f g hg,
+    hψ.completionMapRingHom_completedEtaleFrobeniusTwist hψ' hf (fun _ ↦ rfl) hg]
 
 end Etale
 

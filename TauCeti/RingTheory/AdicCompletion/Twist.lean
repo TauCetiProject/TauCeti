@@ -229,6 +229,19 @@ theorem completionMapRingHom_id :
       (fun _ ↦ rfl) = RingHom.id (Completion S θ n) :=
   completion_ringHom_ext (fun a ↦ by simp) fun s ↦ by simp
 
+/-- For complete algebras, the isomorphism `completionIdEquiv` is natural in the pair of the scalars
+and the algebra. -/
+theorem completionIdEquiv_completionMapRingHom [IsAdicComplete (span {(n : S)}) S]
+    [IsAdicComplete (span {(n : B')}) B'] (f : A →+* A') (g : S →+* B')
+    (hg : ∀ a, g (algebraMap A S a) = algebraMap A' B' (f a)) (x : Completion S (RingHom.id A) n) :
+    completionIdEquiv A' B' n (completionMapRingHom n f (fun _ ↦ rfl) g hg x) =
+      g (completionIdEquiv A S n x) := by
+  have key : (completionIdEquiv A' B' n).toRingEquiv.toRingHom.comp
+        (completionMapRingHom n f (θ := RingHom.id A) (fun _ ↦ rfl) g hg) =
+      g.comp (completionIdEquiv A S n).toRingEquiv.toRingHom :=
+    completion_ringHom_ext (fun a ↦ by simp [hg]) fun s ↦ by simp
+  exact congr($key x)
+
 /-- The homomorphisms of completed twists induced by maps of pairs compose. -/
 theorem completionMapRingHom_comp {A'' : Type*} [CommRing A''] {θ'' : A'' →+* A''} {B'' : Type*}
     [CommRing B''] [Algebra A'' B''] (f : A →+* A') (hf : ∀ a, f (θ a) = θ' (f a)) (g : S →+* B')
