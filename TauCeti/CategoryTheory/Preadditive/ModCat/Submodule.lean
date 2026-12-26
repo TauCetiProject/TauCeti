@@ -239,6 +239,13 @@ instance : CompleteLattice (Submodule F) :=
     (fun s ↦ funext fun X ↦ by simp [iSup_apply]) (fun s ↦ funext fun X ↦ by simp [iInf_apply])
     rfl rfl
 
+/-- Two submodules are disjoint exactly when the only point they share is zero. -/
+theorem disjoint_def {S T : Submodule F} :
+    Disjoint S T ↔ ∀ ⦃X : Cᵒᵖ⦄ (x : F.obj.obj X), x ∈ S.carrier X → x ∈ T.carrier X → x = 0 := by
+  rw [disjoint_iff, eq_bot_iff, le_def]
+  refine forall_congr' fun X ↦ ?_
+  rw [carrier_inf, carrier_bot, ← disjoint_iff_inf_le, AddSubgroup.disjoint_def]
+
 /-- A nonzero submodule has a nonzero element at some object. -/
 theorem exists_ne_zero_of_ne_bot (S : Submodule F) (hS : S ≠ ⊥) :
     ∃ (X : Cᵒᵖ) (x : S.carrier X), x.val ≠ 0 := by
@@ -610,22 +617,6 @@ theorem ker_le_ker_comp {G H : ModCat.{w} C} (φ : F ⟶ G) (ψ : G ⟶ H) :
     AddCommGrpCat.hom_comp]
   exact AddMonoidHom.ker_le_comap (φ.hom.app X).hom (ψ.hom.app X).hom.ker
 
-/-- The range and the kernel of an idempotent endomorphism are complementary submodules. -/
-theorem isCompl_range_ker {p : F ⟶ F} (hp : p ≫ p = p) : IsCompl (range p) (ker p) := by
-  have hpp (X : Cᵒᵖ) (x : F.obj.obj X) : p.hom.app X (p.hom.app X x) = p.hom.app X x := by
-    rw [← CategoryTheory.comp_apply, ← NatTrans.comp_app,
-      ← ObjectProperty.FullSubcategory.comp_hom, hp]
-  constructor
-  · rw [disjoint_iff, eq_bot_iff]
-    intro X x hx
-    obtain ⟨⟨y, rfl⟩, hx⟩ := AddSubgroup.mem_inf.1 hx
-    rw [mem_ker, hpp] at hx
-    exact (AddSubgroup.mem_bot).2 hx
-  · rw [codisjoint_iff, eq_top_iff]
-    intro X x _
-    refine mem_sup.2 ⟨p.hom.app X x, ⟨x, rfl⟩, x - p.hom.app X x, ?_, add_sub_cancel _ _⟩
-    rw [mem_ker, map_sub, hpp, sub_self]
-
 /-- Precomposing `ψ` with `φ` keeps its range exactly when the range of `φ` and the kernel of `ψ`
 together generate the whole module. -/
 theorem range_comp_eq_range_iff {A B : ModCat.{w} C} (φ : A ⟶ B) (ψ : B ⟶ F) :
@@ -647,6 +638,10 @@ theorem ker_comp_eq_ker_iff {G H : ModCat.{w} C} (φ : F ⟶ G) (ψ : G ⟶ H) :
   simp only [carrier_inf, carrier_bot, ← disjoint_iff, carrier_range, carrier_ker,
     ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, AddCommGrpCat.hom_comp]
   exact (AddMonoidHom.comap_ker _ _).symm.congr_left.trans AddSubgroup.comap_eq_ker
+
+/-- The range and the kernel of an idempotent endomorphism are complementary submodules. -/
+theorem isCompl_range_ker {p : F ⟶ F} (hp : p ≫ p = p) : IsCompl (range p) (ker p) :=
+  ⟨((ker_comp_eq_ker_iff p p).1 (by rw [hp])).symm, (range_comp_eq_range_iff p p).1 (by rw [hp])⟩
 
 /-- The pointwise kernel represents the categorical kernel subobject. -/
 theorem orderIsoSubobject_ker {G : ModCat.{w} C} (φ : F ⟶ G) :
