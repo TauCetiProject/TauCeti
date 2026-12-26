@@ -65,7 +65,8 @@ theorem Orientation.exists_toCrystalline_gen_eq (d : P.Orientation) :
   let e : (Q).Orientation :=
     ⟨P.toCrystalline d.gen, by
       rw [← P.toCrystalline.map_ideal_eq,
-        congrArg (Ideal.map P.toCrystalline.toRingHom) d.ideal_eq, Ideal.map_span, Set.image_singleton]
+        congrArg (Ideal.map P.toCrystalline.toRingHom) d.ideal_eq, Ideal.map_span,
+        Set.image_singleton]
       rfl⟩
   obtain ⟨u, hu⟩ := (Orientation.crystalline
     (Completion.isCrystalline_prism p P.ideal)).exists_unit_mul_eq e
