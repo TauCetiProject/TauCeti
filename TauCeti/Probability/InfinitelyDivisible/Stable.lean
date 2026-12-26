@@ -348,8 +348,7 @@ theorem isStableLawWithIndex_two_gaussianReal (m : ℝ) {v : ℝ≥0} (hv : v �
       rw [← Real.rpow_mul_natCast (Nat.cast_nonneg n)]
       norm_num
     simp_rw [add_comm ((n : ℝ) ^ (2 : ℝ)⁻¹ * _)]
-    rw [iidSumLaw_eq_convolutionPower, Probability.gaussianReal_convolutionPower,
-      Probability.gaussianReal_map_const_add_const_mul]
+    rw [Probability.iidSumLaw_gaussianReal, Probability.gaussianReal_map_const_add_const_mul]
     congr 1
     · ring
     · ext
