@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Automorphism.Rigidity
-public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
+public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Automorphism
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.RatFunc
-public import TauCeti.FieldTheory.RatFunc.Mobius
+import TauCeti.FieldTheory.FunctionField.Belyi.BranchPoints
 
 /-!
 # Fixed rational places of automorphisms of the rational function field
@@ -20,20 +20,16 @@ two rational places (`TauCeti.encard_setOf_degree_eq_one_inter_fixedBy_le`). Eve
 `k(x) / k` is a Möbius transformation (`RatFunc.pglEquivAlgEquiv`), so this says that a Möbius
 transformation fixing `0`, `1` and `∞` is the identity.
 
-The bound two is attained. An automorphism `σ` with `σ x = 1 / x` exchanges the places `0` and
-`∞` and carries the place `x = a` to the place `x = 1 / a` for `a ≠ 0`. Its fixed rational places
-are therefore the places `x = a` with `a² = 1`, that is `x = 1` and `x = -1`. These are two
-distinct places when the characteristic is not `2`, and the single place `x = 1` in
+The bound two is attained. An automorphism `σ` with `σ x = 1 / x` is the substitution
+`TauCeti.RatFunc.branchPointAut k (swap 0 2)`, so it exchanges the places `0` and `∞`
+(`TauCeti.Place.map_branchPointAut_markedPlace`), and it carries the place `x = a` to the place
+`x = 1 / a` for `a ≠ 0` (`TauCeti.smul_adicOfIrreducible_X_sub_C_of_apply_X_eq_inv`). Its fixed
+rational places are therefore the places `x = a` with `a² = 1`, that is `x = 1` and `x = -1`.
+These are two distinct places when the characteristic is not `2`, and the single place `x = 1` in
 characteristic `2`.
-
-The places of `k(x)` moved by an automorphism are read off from its inverse: `σ` carries a place
-`P` to the place `x = b` exactly when `σ⁻¹ (x - b)` vanishes at `P`, and to the place at infinity
-exactly when `σ⁻¹ x` has a pole at `P`.
 
 ## Main results
 
-* `TauCeti.Place.smul_eq_adicOfIrreducible_X_sub_C_iff` and `TauCeti.Place.smul_eq_infty_iff`:
-  where an automorphism of `k(x)` carries a place.
 * `TauCeti.eq_one_of_smul_zero_eq_of_smul_one_eq_of_smul_infty_eq`: an automorphism
   of `k(x) / k` fixing the places `0`, `1` and `∞` is the identity.
 * `TauCeti.ne_one_of_apply_X_eq_inv`: an automorphism with `σ x = 1 / x` is not the identity.
@@ -56,26 +52,6 @@ public section
 open Polynomial
 
 namespace TauCeti
-
-namespace Place
-
-variable {k : Type*} [Field k]
-
-/-- **Where an automorphism of `k(x)` sends a place, finite case**: `σ • P` is the place `x = b`
-exactly when `σ⁻¹ (x - b)` vanishes at `P`. -/
-theorem smul_eq_adicOfIrreducible_X_sub_C_iff (σ : RatFunc k ≃ₐ[k] RatFunc k)
-    (P : Place k (RatFunc k)) (b : k) :
-    σ • P = adicOfIrreducible (irreducible_X_sub_C b) ↔
-      0 < P.ord (σ.symm (RatFunc.X - RatFunc.C b)) := by
-  rw [← ord_X_sub_C_pos_iff, ord_smul]
-
-/-- **Where an automorphism of `k(x)` sends a place, infinite case**: `σ • P` is the place at
-infinity exactly when `σ⁻¹ x` has a pole at `P`. -/
-theorem smul_eq_infty_iff (σ : RatFunc k ≃ₐ[k] RatFunc k) (P : Place k (RatFunc k)) :
-    σ • P = infty k ↔ P.ord (σ.symm RatFunc.X) < 0 := by
-  rw [← X_notMem_integers_iff_eq_infty, mem_integers_iff_ord_nonneg, ord_smul, not_le]
-
-end Place
 
 open Place
 
@@ -112,48 +88,14 @@ section Inv
 
 variable {σ : RatFunc k ≃ₐ[k] RatFunc k}
 
-/-- An automorphism with `σ x = 1 / x` carries the place `x = a` to the place `x = 1 / a`, for
-`a ≠ 0`. -/
-theorem smul_adicOfIrreducible_X_sub_C_of_apply_X_eq_inv (hσ : σ RatFunc.X = RatFunc.X⁻¹)
-    {a : k} (ha : a ≠ 0) :
-    σ • adicOfIrreducible (irreducible_X_sub_C a) =
-      adicOfIrreducible (irreducible_X_sub_C a⁻¹) := by
-  have hX : (RatFunc.X : RatFunc k) ≠ 0 := RatFunc.X_ne_zero
-  have hCa : RatFunc.C a ≠ 0 := by simpa using ha
-  have hC : σ.symm (RatFunc.C a⁻¹) = RatFunc.C a⁻¹ := by
-    simpa [RatFunc.algebraMap_eq_C] using σ.symm.commutes a⁻¹
-  -- `1 / x - 1 / a = (x - a) · (-1 / (a x))`, and `-1 / (a x)` is a unit at `x = a`.
-  have hfac : RatFunc.X⁻¹ - RatFunc.C a⁻¹ =
-      (RatFunc.X - RatFunc.C a) * (RatFunc.C (-a⁻¹) * RatFunc.X⁻¹) := by
-    rw [map_neg, map_inv₀]
-    field_simp
-    ring
-  have h0 : (adicOfIrreducible (irreducible_X_sub_C a)).ord (RatFunc.X : RatFunc k) = 0 := by
-    simpa using ord_adicOfIrreducible_X_sub_C_X_sub_C_eq_zero_of_ne (b := a) (a := 0)
-      (Ne.symm ha)
-  rw [smul_eq_adicOfIrreducible_X_sub_C_iff, map_sub, RatFunc.symm_apply_X_of_apply_X_eq_inv hσ,
-    hC, hfac, ord_mul _ (RatFunc.X_sub_C_ne_zero a) (by simp [ha, hX]),
-    ord_mul _ (by simp [ha]) (inv_ne_zero hX), ord_inv, ord_C, h0,
-    ord_adicOfIrreducible_X_sub_C_self]
-  norm_num
-
-/-- An automorphism with `σ x = 1 / x` carries the place `x = 0` to the place at infinity. -/
-theorem smul_adicOfIrreducible_X_of_apply_X_eq_inv (hσ : σ RatFunc.X = RatFunc.X⁻¹) :
-    σ • adicOfIrreducible (irreducible_X (R := k)) = infty k := by
-  rw [smul_eq_infty_iff, RatFunc.symm_apply_X_of_apply_X_eq_inv hσ, ord_inv,
-    ord_adicOfIrreducible_X_self]
-  norm_num
-
-/-- An automorphism with `σ x = 1 / x` carries the place at infinity to the place `x = 0`. -/
-theorem smul_infty_of_apply_X_eq_inv (hσ : σ RatFunc.X = RatFunc.X⁻¹) :
-    σ • infty k = adicOfIrreducible (irreducible_X (R := k)) := by
-  rw [← ord_X_pos_iff, ord_smul, RatFunc.symm_apply_X_of_apply_X_eq_inv hσ, ord_infty_inv_X]
-  exact one_pos
-
 /-- An automorphism with `σ x = 1 / x` is not the identity: it moves the place at infinity. -/
 theorem ne_one_of_apply_X_eq_inv (hσ : σ RatFunc.X = RatFunc.X⁻¹) : σ ≠ 1 := by
-  rintro rfl
-  exact adicOfIrreducible_ne_infty _ ((smul_infty_of_apply_X_eq_inv hσ).symm.trans (one_smul _ _))
+  obtain rfl : σ = RatFunc.branchPointAut k (Equiv.swap 0 2) :=
+    RatFunc.algEquiv_ext (hσ.trans RatFunc.branchPointAut_swap_zero_two_X.symm)
+  intro h
+  have h2 := map_branchPointAut_markedPlace (k := k) (Equiv.swap 0 2) 2
+  rw [h, AlgEquiv.aut_one, map_refl] at h2
+  exact adicOfIrreducible_ne_infty (irreducible_X (R := k)) (by simpa using h2.symm)
 
 /-- **The fixed rational places of `x ↦ 1 / x`**: the rational places of `k(x)` fixed by an
 automorphism with `σ x = 1 / x` are the places `x = 1` and `x = -1`. -/
@@ -162,17 +104,22 @@ theorem setOf_degree_eq_one_inter_fixedBy_eq_of_apply_X_eq_inv
     {P : Place k (RatFunc k) | P.degree = 1} ∩ MulAction.fixedBy (Place k (RatFunc k)) σ =
       {adicOfIrreducible (irreducible_X_sub_C 1),
         adicOfIrreducible (irreducible_X_sub_C (-1))} := by
+  obtain rfl : σ = RatFunc.branchPointAut k (Equiv.swap 0 2) :=
+    RatFunc.algEquiv_ext (hσ.trans RatFunc.branchPointAut_swap_zero_two_X.symm)
+  -- The substitution `x ↦ 1 / x` exchanges the places `0` and `∞`.
+  have h0 := map_branchPointAut_markedPlace (k := k) (Equiv.swap 0 2) 0
+  have hinf := map_branchPointAut_markedPlace (k := k) (Equiv.swap 0 2) 2
+  simp only [Equiv.swap_apply_left, Equiv.swap_apply_right, markedPlace_zero, markedPlace_two,
+    ← smul_eq_map_self] at h0 hinf
   ext P
   simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, MulAction.mem_fixedBy, Set.mem_insert_iff,
     Set.mem_singleton_iff]
   constructor
   · rintro ⟨hP, hfix⟩
     rcases eq_infty_or_exists_eq_adicOfIrreducible_X_sub_C hP with rfl | ⟨a, rfl⟩
-    · exact absurd (hfix.symm.trans (smul_infty_of_apply_X_eq_inv hσ))
-        (adicOfIrreducible_ne_infty _).symm
+    · exact absurd (hfix.symm.trans hinf) (adicOfIrreducible_ne_infty _).symm
     · rcases eq_or_ne a 0 with rfl | ha
-      · have h0 := smul_adicOfIrreducible_X_of_apply_X_eq_inv hσ (k := k)
-        simp only [map_zero, sub_zero] at hfix
+      · simp only [map_zero, sub_zero] at hfix
         exact absurd (hfix.symm.trans h0) (adicOfIrreducible_ne_infty _)
       · rw [smul_adicOfIrreducible_X_sub_C_of_apply_X_eq_inv hσ ha] at hfix
         have haa : a * a = 1 := by

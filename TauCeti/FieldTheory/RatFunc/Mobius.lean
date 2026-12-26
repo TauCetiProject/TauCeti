@@ -657,11 +657,6 @@ theorem branchPointAut_swap_zero_two_X : branchPointAut K (swap 0 2) X = X⁻¹ 
   rw [branchPointAut_X, branchPointMatrix_swap_zero_two]
   simp [mobiusOf_def]
 
-/-- An automorphism with `σ X = 1 / X` is an involution on `X`: `σ⁻¹ X = 1 / X`. -/
-theorem symm_apply_X_of_apply_X_eq_inv {σ : RatFunc K ≃ₐ[K] RatFunc K} (hσ : σ X = X⁻¹) :
-    σ.symm X = X⁻¹ := by
-  rw [AlgEquiv.symm_apply_eq, map_inv₀, hσ, inv_inv]
-
 /-- The substitution `t ↦ 1 / t` is its own inverse. -/
 @[simp]
 theorem branchPointAut_swap_zero_two_symm :
