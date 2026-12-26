@@ -47,8 +47,8 @@ for every Serre fibration, then give
 * `E²_{0,q} ≅ H_0(B; H_q(F))`
   (`TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXZeroIsoTwistedHomology`).
 
-These two hold in every universe and need no connectedness of `B`. For a Serre fibration over
-any base in the lowest universe, path connected or not, every column and every row satisfies
+These two need no connectedness of `B`. For a Serre fibration over any base, path connected or
+not, every column and every row satisfies
 `E²_{n,q} ≅ H_n(B; H_q(F))`
 (`TauCeti.TopCat.nonempty_arbitraryBaseSerreSpectralSequenceSecondPageX_iso_twistedHomology` in
 `TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.ArbitraryBase`, which

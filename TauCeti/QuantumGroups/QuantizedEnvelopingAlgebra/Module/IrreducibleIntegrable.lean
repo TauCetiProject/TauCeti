@@ -73,6 +73,7 @@ particular `u_λ ≠ 0`.
   `q`, a nonzero quotient of `V(λ)` determines `λ`, and for `λ` dominant `V(λ) ≅ V(μ)` if and only
   if `λ = μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.finrank_irreducibleIntegrable_zero`: `V(0) = K` for `q ≠ 0`,
+  `finrank_weightSpace_irreducibleIntegrable_zero`: for generic `q` its only weight is `0`,
   and `smul_highestVector_zero_eq_counitAlgHom_smul`: `U` acts on its highest vector by the counit,
   for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_quantumDividedPower_f_succ_smul_highestVector`:
@@ -471,6 +472,24 @@ theorem finrank_irreducibleIntegrable_zero (hq : q ≠ 0) :
           (D.coweight_zero j)
       simp [mul_smul, h0]
   rw [← finrank_top, ← hspan, finrank_span_singleton (highestVector_ne_zero hq D.isDominant_zero)]
+
+/-- For generic `q`, the only weight of the one-dimensional module `V(0)` is `0`. -/
+theorem finrank_weightSpace_irreducibleIntegrable_zero [DecidableEq X]
+    (hq : IsGenericQuantumParameter q) (nu : X) :
+    finrank K (weightSpace D q (IrreducibleIntegrable D q 0) nu) = if nu = 0 then 1 else 0 := by
+  have h0 : finrank K (weightSpace D q (IrreducibleIntegrable D q 0) 0) = 1 := by
+    rw [weightSpace_irreducibleIntegrable_self hq,
+      finrank_span_singleton (highestVector_ne_zero hq.ne_zero D.isDominant_zero)]
+  split_ifs with hnu
+  · rw [hnu, h0]
+  · have h1 := finrank_irreducibleIntegrable_zero (D := D) hq.ne_zero
+    have := Module.finite_of_finrank_pos (h1 ▸ Nat.one_pos)
+    have htop : weightSpace D q (IrreducibleIntegrable D q 0) 0 = ⊤ :=
+      Submodule.eq_top_of_finrank_eq (h0.trans h1.symm)
+    have hdisj := (iSupIndep_weightSpace (D := D) (M := IrreducibleIntegrable D q 0)
+      hq).pairwiseDisjoint hnu
+    rw [Function.onFun, htop, disjoint_top] at hdisj
+    rw [hdisj, finrank_bot]
 
 /-! ### Homomorphisms between the modules `V(λ)` -/
 

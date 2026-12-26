@@ -49,6 +49,8 @@ coordinates are images of units too. These preimages define an inverse of `φ`.
 * `ChevalleyDatum.mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp`: over every
   commutative ring, a point lies in the big cell exactly when its leading weight-block minors are
   units.
+* `ChevalleyDatum.bigCellMulEquiv`: over every commutative ring, multiplication is a bijection from
+  `U⁻(A) × T(A) × U(A)` onto these points, so the factorization is unique.
 
 ## References
 
@@ -69,18 +71,14 @@ local notation "ρ" => orderedWeightBlockEquiv (t.weightDegree ht) D.weight
 
 /-- The parametrization of the integral big cell is injective. -/
 theorem bigCellParametrization_injective : Function.Injective D.bigCellParametrization := by
-  rw [injective_iff_map_eq_zero]
-  intro x hx
-  obtain ⟨⟨a, s⟩, rfl⟩ := IsLocalization.mk'_surjective
-    (S := D.BlockBigCellCoordinateAlgebra ρ) (Submonoid.powers (D.blockBigCellDenominator ρ)) x
-  dsimp only at hx ⊢
-  have ha : D.bigCellParametrization (algebraMap _ _ a) = 0 := by
-    rw [← IsLocalization.mk'_spec (D.BlockBigCellCoordinateAlgebra ρ) a s, map_mul, hx, zero_mul]
+  refine IsLocalization.injective_of_map_algebraMap_zero
+    (M := Submonoid.powers (D.blockBigCellDenominator ρ)) _ D.bigCellParametrization.toRingHom
+    fun a ha => ?_
   have ha' : a = 0 := by
     apply D.ofConv_symm_genericBigCellPoint_injective
     rw [map_zero, ← bigCellParametrization_comp_toAlgHom]
     exact ha
-  rw [ha', IsLocalization.mk'_zero]
+  rw [ha', map_zero]
 
 /-- The block LDU factors of the universal matrix of the integral open specialize under the
 parametrization to the three factors of the generic big-cell point. -/
@@ -170,7 +168,6 @@ private theorem exists_units_map_bigCellParametrization_eq (i : Fin t.rank) :
       Units.map (D.bigCellParametrization :
         D.BlockBigCellCoordinateAlgebra ρ →* t.BigCellCoordinateRing) τ =
         t.bigCellTorusCoordinate i := by
-  classical
   obtain ⟨v, u, hgen⟩ := D.exists_genericBigCellPoint_eq_bigCellMul
   obtain ⟨-, M, -, hdet, -, hM, -⟩ :=
     D.exists_map_bigCellParametrization_eq v.property u.property (by rw [hgen, bigCellMul_apply])
@@ -191,18 +188,8 @@ private theorem exists_units_map_bigCellParametrization_eq (i : Fin t.rank) :
         have h := congrFun (congrFun hM a) a
         rwa [Matrix.map_apply, Matrix.diagonal_apply_eq] at h⟩
       ⟨M⁻¹ a a, (Units.inv_eq_of_mul_eq_one_right haa).symm⟩
-  have hchar (μ : Fin t.rank → ℤ) : torusCharacter s μ ∈ H := by
-    have hμ : μ ∈ Submodule.span ℤ (Set.range D.coordinateWeight) :=
-      D.span_range_coordinateWeight_eq_top ▸ Submodule.mem_top
-    induction hμ using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨a, rfl⟩ := hx
-      exact hweight a
-    | zero => simpa only [torusCharacter_zero] using H.one_mem
-    | add x y _ _ hx hy => simpa only [torusCharacter_add] using H.mul_mem hx hy
-    | smul z x _ hx => simpa only [torusCharacter_zsmul] using H.zpow_mem hx z
-  exact MonoidHom.mem_range.mp
-    (by simpa only [torusCharacter_single, zpow_one] using hchar (Pi.single i 1))
+  exact MonoidHom.mem_range.mp (apply_mem_of_span_eq_top_of_torusCharacter_mem
+    D.span_range_coordinateWeight_eq_top hweight i)
 
 /-- The inverse of the parametrization of the integral big cell: the regular functions on the
 open `Ω_D` with the values of the root and torus coordinates of `U⁻ × T × U`. -/
@@ -312,5 +299,38 @@ theorem mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp {A : Type*}
   have hf := (D.existsUnique_comp_bigCellParametrization_iff f).mp
     ⟨_, hcomp, fun _ h => D.comp_bigCellParametrization_injective (h.trans hcomp.symm)⟩
   rwa [Equiv.apply_symm_apply] at hf
+
+/-- **The points of the big cell.** Over every commutative ring, multiplication is a bijection from
+`U⁻(A) × T(A) × U(A)` onto the points with unit leading weight-block minors. -/
+noncomputable def bigCellMulEquiv (A : Type*) [CommRing A] :
+    D.negativePoints A × ((Fin t.rank → Aˣ) × D.positivePoints A) ≃
+      {g : D.points A // ∀ a : Fin (Nat.card (Set.range D.weight)),
+        IsUnit (((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
+          Matrix (Fin D.dim) (Fin D.dim) A).toBlock
+            (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)
+            (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det} :=
+  (Equiv.ofInjective _ (D.bigCellMul_injective A)).trans
+    (Equiv.subtypeEquivRight fun _ =>
+      D.mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp)
+
+/-- The bijection onto the points of the big cell is multiplication of the three factors. -/
+-- Rewrite before simp normalizes the cardinality in the codomain.
+@[simp↓]
+theorem coe_bigCellMulEquiv_apply {A : Type*} [CommRing A]
+    (x : D.negativePoints A × ((Fin t.rank → Aˣ) × D.positivePoints A)) :
+    (D.bigCellMulEquiv A x : D.points A) = D.bigCellMul A x :=
+  (rfl)
+
+/-- The factors of a point of the big cell given by the inverse bijection multiply to the point. -/
+-- Rewrite before simp normalizes the cardinality in the domain of the inverse.
+@[simp↓]
+theorem bigCellMul_bigCellMulEquiv_symm {A : Type*} [CommRing A]
+    (g : {g : D.points A // ∀ a : Fin (Nat.card (Set.range D.weight)),
+      IsUnit (((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
+        Matrix (Fin D.dim) (Fin D.dim) A).toBlock
+          (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)
+          (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det}) :
+    D.bigCellMul A ((D.bigCellMulEquiv A).symm g) = g := by
+  rw [← coe_bigCellMulEquiv_apply, Equiv.apply_symm_apply]
 
 end TauCeti.DynkinType.ChevalleyDatum
