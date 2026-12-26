@@ -68,9 +68,9 @@ theorem tendstoInDistribution_markovChainLaw_euclidean (hπ : κ.Invariant π) (
   -- The limit law of the inner product with `t`.
   have ht : HasLaw (fun ω ↦ ⟪Z ω, t⟫)
       (gaussianReal 0 (κ.asymptoticVariance π fun x ↦ ⟪f x, t⟫).toNNReal) μ' := by
-    have h := (measurePreserving_inner_multivariateGaussian (μ := 0) hS t).hasLaw.comp hZ
+    have h := hZ.inner_multivariateGaussian hS t
     rw [inner_zero_right, dotProduct_asymptoticCovariance_mulVec] at h
-    simpa only [Function.comp_def, real_inner_comm t] using h
+    simpa only [real_inner_comm t] using h
   convert hπ.tendstoInDistribution_markovChainLaw ν (fun x ↦ ⟪f x, t⟫) ht using 3 with n ω
   rw [real_inner_smul_left, sum_inner]
   simp only [real_inner_comm t, inner_sub_right, integral_inner .of_finite]
