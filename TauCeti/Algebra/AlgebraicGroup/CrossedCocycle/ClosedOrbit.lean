@@ -37,6 +37,12 @@ closed. For example, let `σ` act on `𝔾ₘ` by inversion and `τ` trivially, 
 gauge transform by `h` multiplies `c σ` by `h ^ 2` and does not change `c τ`. Over `ℚ`, an orbit is
 not the set of rational zeros of functions, but over an algebraic closure it is closed.
 
+Finite image on inertia is the condition under which a crossed cocycle extends to the Weil group. By
+`TauCeti.ClassFieldTheory.WeilDiscretization.exists_isLocallyConstant_comap_toWeil_eq_iff`, for an
+action with open kernel, a crossed cocycle on the discretized Weil group is the restriction of a
+locally constant crossed cocycle on the Weil group exactly when it is trivial near `1` on wild
+inertia and has finite image on inertia.
+
 ## Main results
 
 * `TauCeti.crossedCocycleFunctor.exists_pos_apply_pow_eq_one_of_orbit_eq_zeroLocus`: the cocycle
@@ -142,7 +148,7 @@ include hn hs ht hv
 `r`, and let the conjugate of `τ` be `b * t ^ n r`. Then the conjugates of `c` by `s r` are the
 values at `n r` of one crossed cocycle over `k[X]`. -/
 private theorem exists_forall_map_eq_smul {B : Subgroup W} {σ τ b : W} {β : B → B}
-    (hgen : Subgroup.closure ((B : Set W) ∪ {τ, σ}) = ⊤)
+    (hgen : B ⊔ Subgroup.closure {σ, τ} = ⊤)
     (hB : ∀ r, ∀ x : B, s r * x * (s r)⁻¹ = β x) (hσ : ∀ r, s r * σ * (s r)⁻¹ = σ)
     (hτ : ∀ r, s r * τ * (s r)⁻¹ = b * t ^ n r) :
     ∃ C : CrossedCocycle ((φ (.of k k[X])).comp η), ∀ r,
@@ -152,11 +158,13 @@ private theorem exists_forall_map_eq_smul {B : Subgroup W} {σ τ b : W} {β : B
   let E (x : (𝒢).obj (.of k k)) : (𝒢).obj (.of k k[X]) := extendPoint H (.of k k[X]) x
   have hconst (a : k) (x : (𝒢).obj (.of k k)) : ((𝒢).map (ev a)).hom (E x) = x :=
     (mapPoints_extendPoint (ev a) x).trans (extendPoint_self H x)
-  have h₀ : ∀ w ∈ (B : Set W) ∪ {τ, σ}, ∃ z : (𝒢).obj (.of k k[X]),
+  have h₀ : ∀ w ∈ (B : Set W) ∪ {σ, τ}, ∃ z : (𝒢).obj (.of k k[X]),
       ∀ r, ((𝒢).map (ev (n r : k))).hom z = (c (s r) • c) w := by
     simp only [c.apply_smul_apply_of_eq_one (hα (hs _))]
     rintro w (hw | rfl | rfl)
-    swap
+    · refine ⟨E (c (β ⟨w, hw⟩)), fun r ↦ ?_⟩
+      rw [hconst, ← hB r ⟨w, hw⟩]
+    · exact ⟨E (c w), fun r ↦ by rw [hconst, hσ]⟩
     · refine ⟨E (c b) * φ (.of k k[X]) (η b) v, fun r ↦ ?_⟩
       have h1 : ((𝒢).map (ev (n r : k))).hom (φ (.of k k[X]) (η b) v) =
           φ _ (η b) (((𝒢).map (ev (n r : k))).hom v) := hφ _ _ _
@@ -164,10 +172,6 @@ private theorem exists_forall_map_eq_smul {B : Subgroup W} {σ τ b : W} {β : B
         (pointsFunctor_map_eq_mapValue (ev (n r : k)) v).trans (hv (n r))
       rw [map_mul ((𝒢).map (ev (n r : k))).hom, hconst, h1, h2, hτ, c.apply_mul,
         MonoidHom.comp_apply, c.apply_pow_of_eq_one (hα ht)]
-    swap
-    · exact ⟨E (c w), fun r ↦ by rw [hconst, hσ]⟩
-    refine ⟨E (c (β ⟨w, hw⟩)), fun r ↦ ?_⟩
-    rw [hconst, ← hB r ⟨w, hw⟩]
   have hmap (a : k) (γ : W) (z : WithConv (H →ₐ[k] k[X])) :
       AlgHom.mapValue (aeval a) ((φ (.of k k[X])).comp η γ z) =
         (φ (.of k k)).comp η γ (AlgHom.mapValue (aeval a) z) :=
@@ -177,9 +181,11 @@ private theorem exists_forall_map_eq_smul {B : Subgroup W} {σ τ b : W} {β : B
   -- The same two actions, on the points as algebra homomorphisms.
   let α₁ : W →* MulAut (WithConv (H →ₐ[k] k[X])) := (φ (.of k k[X])).comp η
   let α₀ : W →* MulAut (WithConv (H →ₐ[k] k)) := (φ (.of k k)).comp η
+  have hS : Subgroup.closure ((B : Set W) ∪ {σ, τ}) = ⊤ := by
+    rw [Subgroup.closure_union, Subgroup.closure_eq, hgen]
   obtain ⟨C₁, hC₁⟩ := CrossedCocycle.exists_forall_map_eq (α := α₁) (β := α₀) hn
     (fun r ↦ hmap (n r : k))
-    (fun r ↦ c (s r) • c) hgen fun w hw ↦ (h₀ w hw).imp fun z hz r ↦
+    (fun r ↦ c (s r) • c) hS fun w hw ↦ (h₀ w hw).imp fun z hz r ↦
       (pointsFunctor_map_eq_mapValue (ev (n r : k)) z).symm.trans (hz r)
   let C : CrossedCocycle ((φ (.of k k[X])).comp η) := C₁
   refine ⟨C, fun r ↦ CrossedCocycle.ext fun γ ↦ ?_⟩
@@ -230,7 +236,7 @@ variable {φ hφ η e} [Algebra.FiniteType k H]
       ∀ a ∈ s, ((e.homEquiv (Y := .of k k)).symm d).hom a = 0)
   (B : Subgroup W) [B.Normal] [Finite B] {σ τ : W} {N : ℕ} (hN : 1 < N)
   (hrel : σ * τ * σ⁻¹ / τ ^ N ∈ B)
-  (hgen : Subgroup.closure ((B : Set W) ∪ {τ, σ}) = ⊤) (hσ : IsOfFinOrder (η σ))
+  (hgen : B ⊔ Subgroup.closure {σ, τ} = ⊤) (hσ : IsOfFinOrder (η σ))
 
 include hc hN hrel hgen hσ
 

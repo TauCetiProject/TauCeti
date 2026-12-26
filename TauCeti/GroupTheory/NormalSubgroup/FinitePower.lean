@@ -191,7 +191,7 @@ has finite image on `N` and sends `τ` to an element of finite order, then it ha
 normal closure of `N` and `τ`. -/
 theorem finite_map_normalClosure_of_isOfFinOrder {L : Type*} [Group L] (f : G →* L)
     [Finite (N.map f)] {σ τ : G} {q : ℕ} (h : σ * τ * σ⁻¹ / τ ^ q ∈ N)
-    (hgen : closure ((N : Set G) ∪ {τ, σ}) = ⊤) (hτ : IsOfFinOrder (f τ)) :
+    (hgen : N ⊔ closure {σ, τ} = ⊤) (hτ : IsOfFinOrder (f τ)) :
     Finite ((normalClosure ((N : Set G) ∪ {τ})).map f) := by
   let S := N ⊔ zpowers τ
   let F := S.map f
@@ -213,11 +213,9 @@ theorem finite_map_normalClosure_of_isOfFinOrder {L : Type*} [Group L] (f : G �
     rintro _ ⟨x, hx, rfl⟩
     exact ⟨σ * x * σ⁻¹, hS hx, by simp⟩
   have hall : (⊤ : Subgroup G) ≤ (normalizer (F : Set L)).comap f := by
-    rw [← hgen, closure_le]
-    rintro w (hw | rfl | rfl)
-    · exact le_normalizer (mem_map_of_mem f (hNS hw))
-    · exact le_normalizer (mem_map_of_mem f hτS)
-    · exact nσ
+    rw [← hgen, sup_le_iff, closure_le]
+    exact ⟨fun w hw ↦ mem_comap.2 (le_normalizer (mem_map_of_mem f (hNS hw))),
+      Set.pair_subset (mem_comap.2 nσ) (mem_comap.2 (le_normalizer (mem_map_of_mem f hτS)))⟩
   have hM : (F.comap f).Normal :=
     normalizer_eq_top_iff.mp (eq_top_iff.mpr (hall.trans (le_normalizer_comap f)))
   have le : (normalClosure ((N : Set G) ∪ {τ})).map f ≤ F := by

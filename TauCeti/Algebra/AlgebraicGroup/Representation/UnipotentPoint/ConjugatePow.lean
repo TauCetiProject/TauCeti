@@ -21,6 +21,12 @@ application `s` is the image of a Frobenius element and `g` is the image of a ge
 inertia. This is the algebraic step of the local monodromy theorem of Grothendieck, for affine
 groups in place of `GLₙ`.
 
+The criterion `TauCeti.HopfAlgebra.isQuasiUnipotentPoint_of_mul_mapDomain_eq_pow_mul_of_finiteType`
+treats points with values in a commutative `ℚ`-algebra, reduced or not, and a relation that is
+twisted by an endomorphism of the group. Here the domain can have positive characteristic, the
+exponent is prime to `q`, and the conclusion is `TauCeti.HopfAlgebra.IsUnipotentPoint`, which is a
+condition on all finite-dimensional representations.
+
 ## Main results
 
 * `TauCeti.HopfAlgebra.exists_pos_isUnipotentPoint_pow_of_mul_mul_inv_eq_pow`: a positive power of
