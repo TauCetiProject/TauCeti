@@ -78,7 +78,7 @@ theorem existsUnique_map_comp_eq_app {S : ShortComplex C} (hS : S.ShortExact)
     ∃! φ : T.obj S.X₃ ⟶ S.X₁, T.map S.g ≫ φ ≫ S.f = μ.app S.X₂ := by
   have := hS.epi_g
   have := hS.mono_f
-  have := T.additive_of_preservesFiniteColimits
+  have : T.Additive := preservesFiniteColimits_le_additiveFunctor _ _ T ‹_›
   have hT : (S.map T).Exact := hS.exact.map_of_epi_of_preservesCokernel T ‹_› inferInstance
   have : Epi (S.map T).g := inferInstanceAs (Epi (T.map S.g))
   have hf : T.map S.f ≫ μ.app S.X₂ = 0 := by simp [h₁]

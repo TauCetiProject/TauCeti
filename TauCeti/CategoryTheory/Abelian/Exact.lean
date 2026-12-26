@@ -15,8 +15,8 @@ public import Mathlib.CategoryTheory.Abelian.Exact
 ## Right exact functors
 
 A functor between abelian categories which preserves finite colimits preserves cokernels and
-binary biproducts, hence is additive (`Functor.additive_of_preservesFiniteColimits`). If it kills
-the first morphism of an exact sequence `X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`, it sends the second one to an
+binary biproducts, hence is additive (Mathlib's `preservesFiniteColimits_le_additiveFunctor`). If it
+kills the first morphism of an exact sequence `X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`, it sends the second one to an
 isomorphism (`ShortComplex.Exact.isIso_map_g_of_map_f_eq_zero`).
 
 Such a functor preserves homology as soon as it preserves monomorphisms (Mathlib's
@@ -41,19 +41,12 @@ open CategoryTheory Limits
 
 namespace CategoryTheory.Functor
 
-/-- A right exact functor between abelian categories is additive. -/
-theorem additive_of_preservesFiniteColimits {C D : Type*} [Category* C] [Category* D]
-    [Abelian C] [Abelian D] (F : C ⥤ D) [PreservesFiniteColimits F] : F.Additive :=
-  -- Preserving binary coproducts, `F` preserves binary biproducts.
-  have := preservesBinaryBiproducts_of_preservesBinaryCoproducts F
-  F.additive_of_preservesBinaryBiproducts
-
 /-- A functor between abelian categories which preserves finite colimits and monomorphisms
 preserves finite limits: being right exact, preserving monomorphisms makes it exact. -/
 lemma preservesFiniteLimits_of_preservesMonomorphisms {C D : Type*} [Category* C] [Category* D]
     [Abelian C] [Abelian D] (F : C ⥤ D) [PreservesFiniteColimits F] [F.PreservesMonomorphisms] :
     PreservesFiniteLimits F := by
-  have := F.additive_of_preservesFiniteColimits
+  have : F.Additive := preservesFiniteColimits_le_additiveFunctor _ _ F ‹_›
   have := F.preservesHomology_of_preservesMonos_and_cokernels
   exact F.preservesFiniteLimits_of_preservesHomology
 
@@ -105,7 +98,7 @@ variable {C D : Type*} [Category* C] [Category* D] [Abelian D]
 theorem Exact.isIso_map_g_of_map_f_eq_zero [Abelian C] {S : ShortComplex C} (hS : S.Exact)
     [Epi S.g] (F : C ⥤ D) [PreservesFiniteColimits F] (hf : F.map S.f = 0) :
     IsIso (F.map S.g) := by
-  have := F.additive_of_preservesFiniteColimits
+  have : F.Additive := preservesFiniteColimits_le_additiveFunctor _ _ F ‹_›
   have : Mono (F.map S.g) := (ShortComplex.exact_iff_mono _ hf).1
     (hS.map_of_epi_of_preservesCokernel F ‹_› inferInstance)
   exact isIso_of_mono_of_epi _

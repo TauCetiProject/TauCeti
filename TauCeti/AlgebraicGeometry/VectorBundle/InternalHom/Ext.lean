@@ -59,15 +59,13 @@ section Connecting
 variable {S : ShortComplex X.Modules} (hS : S.ShortExact)
 
 /-- The connecting map `Hom(E, S.X₃) → Ext¹(E, S.X₁)`, as an additive map. -/
-private def extδ : (E ⟶ S.X₃) →+ Ext.{w} E S.X₁ 1 where
-  toFun a := (Ext.mk₀ a).comp hS.extClass (zero_add 1)
-  map_zero' := by rw [Ext.mk₀_zero, Ext.zero_comp]
-  map_add' a b := by rw [Ext.mk₀_add, Ext.add_comp]
+private def extδ : (E ⟶ S.X₃) →+ Ext.{w} E S.X₁ 1 :=
+  (hS.extClass.postcomp E (zero_add 1)).comp Ext.addEquiv₀.symm.toAddMonoidHom
 
 omit [E.IsLocallyFree] [E.IsFiniteType] in
 private theorem extδ_apply (a : E ⟶ S.X₃) :
-    extδ.{w} E hS a = (Ext.mk₀ a).comp hS.extClass (zero_add 1) :=
-  rfl
+    extδ.{w} E hS a = (Ext.mk₀ a).comp hS.extClass (zero_add 1) := by
+  simp [extδ]
 
 omit [HasExt.{w} X.Modules] in
 /-- The connecting map `Hom(E, S.X₃) ≃ H⁰(X, 𝓗om(E, S.X₃)) → H¹(X, 𝓗om(E, S.X₁))`. -/
@@ -93,7 +91,7 @@ private theorem ker_extδ_eq_ker_ihomδ : (extδ.{w} E hS).ker = (ihomδ E hS).k
 omit [E.IsLocallyFree] [E.IsFiniteType] in
 private theorem extδ_surjective [Injective S.X₂] : Function.Surjective (extδ.{w} E hS) :=
   have := Ext.subsingleton_of_injective.{w} E S.X₂ 0
-  hS.exists_mk₀_comp_extClass_eq
+  fun x ↦ (hS.exists_mk₀_comp_extClass_eq x).imp fun a ha ↦ (extδ_apply E hS a).trans ha
 
 omit [HasExt.{w} X.Modules] in
 private theorem ihomδ_surjective [Injective S.X₂] : Function.Surjective (ihomδ E hS) := by
