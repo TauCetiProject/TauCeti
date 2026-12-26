@@ -474,7 +474,9 @@ theorem exists_norm_value_sub_add_mul_norm_gradient_sub_le_cellDiam_pow (hn : 1 
     exists_norm_value_sub_add_mul_norm_gradient_sub_le_of_isScottZhangNodeFunctional
       (n := n) hp hk hs σ
   set e : ℝ := (n + 1) * (1 / p).toReal
-  set κ : ℝ := max (σ ^ (⌊(1 + 2 * σ) ^ (n + 1)⌋₊ - 1)) 1
+  -- Neighbouring cells have comparable diameters.
+  obtain ⟨κ, hκ, hcmp⟩ := exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (d := n + 1)
+    (by omega) σ
   refine ⟨C * κ ^ e * κ ^ (s + 1), by positivity, fun M hσ hM L hL u v hv i ↦ ?_⟩
   refine (happrox M hM L hL u v hv i fun j _ ↦ hσ j).trans ?_
   simp only [Finset.mul_sum]
@@ -482,17 +484,11 @@ theorem exists_norm_value_sub_add_mul_norm_gradient_sub_le_cellDiam_pow (hn : 1 
   have hij := (Finset.mem_filter.1 hj).right
   have hh := (M.cell i).cellDiam_nonneg
   have hhj := (M.cell j).cellDiam_nonneg
-  -- Neighbouring cells have comparable diameters.
-  have hcmp {a b : Fin M.numCells}
-      (hab : ((M.cell a).closedInterior ∩ (M.cell b).closedInterior).Nonempty) :
-      (M.cell a).cellDiam ≤ κ * (M.cell b).cellDiam :=
-    (M.cellDiam_le_pow_mul_cellDiam_of_inter_nonempty (by omega) hσ hM hab).trans
-      (mul_le_mul_of_nonneg_right (le_max_left _ _) (M.cell b).cellDiam_nonneg)
   have hratio : (M.cell i).cellDiam / (M.cell j).cellDiam ≤ κ :=
-    (div_le_iff₀ (M.cell j).cellDiam_pos).2 (hcmp hij)
+    (div_le_iff₀ (M.cell j).cellDiam_pos).2 (hcmp M hσ hM hij)
   have hpow : (M.cell j).cellDiam ^ (s + 1) ≤ κ ^ (s + 1) * (M.cell i).cellDiam ^ (s + 1) := by
     rw [← mul_pow]
-    exact pow_le_pow_left₀ hhj (hcmp (by rwa [inter_comm])) _
+    exact pow_le_pow_left₀ hhj (hcmp M hσ hM (by rwa [inter_comm])) _
   calc _ ≤ C * (κ ^ e * (κ ^ (s + 1) * (M.cell i).cellDiam ^ (s + 1)) *
         Wkp.seminorm (s + 1) (s + 1) le_rfl
           (Wkp.restrictL (M.cellOpen_le_domainOpens j) (s + 1) u)) := by

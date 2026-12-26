@@ -34,6 +34,8 @@ patches of cells into global estimates.
   `d ≥ 2`, and every edge of `K` is at least `ρ_K` long, so `h_K ≤ σ h_{K'}`
   (`TauCeti.SimplicialMesh.SharesFacet.cellDiam_le_mul_cellDiam`); a path of cells through a
   common point visits each cell of its star at most once, which bounds its length by the overlap.
+  The constant `κ ≥ 1` of the comparison `h_K ≤ κ h_{K'}` can be chosen before the mesh
+  (`TauCeti.SimplicialMesh.exists_cellDiam_le_mul_cellDiam_of_inter_nonempty`).
 
 In dimension one the comparison of neighbouring cells fails: every mesh of intervals satisfies
 `h_K = ρ_K`, while the adjacent cells `[0, 1]` and `[1, 1 + ε]` have diameters in ratio `1 / ε`.
@@ -181,5 +183,19 @@ theorem cellDiam_le_pow_mul_cellDiam_of_inter_nonempty (hd : 2 ≤ d)
       exacts [h.cellDiam_le_mul_cellDiam hd (hσ a),
         h.symm.cellDiam_le_mul_cellDiam hd (hσ a)]) p
   exact hstep.trans (by gcongr; exact Simplex.cellDiam_nonneg _)
+
+/-- **Neighbouring cells, uniformly.** In dimension `d ≥ 2`, for every `σ` there is `κ ≥ 1` such
+that on every mesh with connected stars whose cells satisfy `h_K ≤ σ ρ_K`, two cells that meet have
+`h_{K_i} ≤ κ h_{K_j}`. The constant `κ = max (σ ^ (⌊(1 + 2σ) ^ d⌋₊ - 1)) 1` of
+`TauCeti.SimplicialMesh.cellDiam_le_pow_mul_cellDiam_of_inter_nonempty` is chosen before the mesh,
+and `1 ≤ κ` lets its powers bound all lower powers. -/
+theorem exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (hd : 2 ≤ d) (σ : ℝ) :
+    ∃ κ : ℝ, 1 ≤ κ ∧ ∀ M : SimplicialMesh d,
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
+      ∀ {i j : Fin M.numCells}, ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
+        (M.cell i).cellDiam ≤ κ * (M.cell j).cellDiam :=
+  ⟨max (σ ^ (⌊(1 + 2 * σ) ^ d⌋₊ - 1)) 1, le_max_right _ _, fun M hσ hM _ j hij ↦
+    (M.cellDiam_le_pow_mul_cellDiam_of_inter_nonempty hd hσ hM hij).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) (M.cell j).cellDiam_nonneg)⟩
 
 end TauCeti.SimplicialMesh

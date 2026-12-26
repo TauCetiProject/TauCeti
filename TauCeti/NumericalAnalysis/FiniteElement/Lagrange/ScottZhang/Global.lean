@@ -29,8 +29,9 @@ norm.
 The local estimate on a cell `K` bounds the error on `K` by `C h_K^(s+1)` times the sum of the
 seminorms `|u|_{s+1,p,K'}` over the patch of cells `K'` meeting `K`
 (`TauCeti.SimplicialMesh.exists_norm_value_sub_add_mul_norm_gradient_sub_le_cellDiam_pow`). In
-dimension at least two, neighbouring cells have comparable diameters, so `h_K ≤ κ h_K'` on the
-patch. A shape-regular mesh has bounded patches, each with at most `N` cells
+dimension at least two, neighbouring cells have comparable diameters, so `h_K ≤ κ h_K'` on the patch
+(`TauCeti.SimplicialMesh.exists_cellDiam_le_mul_cellDiam_of_inter_nonempty`). A shape-regular mesh
+has bounded patches, each with at most `N` cells
 (`TauCeti.SimplicialMesh.ncard_cells_inter_nonempty_le`), and the relation of meeting is symmetric,
 so every cell lies in at most `N` patches. Raising the local bounds to the power `p` and summing
 over the cells then counts each term at most `N` times
@@ -57,26 +58,6 @@ open scoped ENNReal
 namespace TauCeti.SimplicialMesh
 
 variable {n k s : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- In dimension at least two, the powers `h ^ m`, `m ≤ s + 1`, of the diameters of two cells that
-meet are comparable on every mesh with connected stars whose cells satisfy `h ≤ σ ρ`. -/
-private theorem exists_cellDiam_pow_le_mul_cellDiam_pow (hn : 1 ≤ n) (σ : ℝ) (s : ℕ) :
-    ∃ κ : ℝ, 0 ≤ κ ∧ ∀ M : SimplicialMesh (n + 1),
-      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
-      ∀ {i j : Fin M.numCells}, ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
-        ∀ m ≤ s + 1, (M.cell i).cellDiam ^ m ≤ κ * (M.cell j).cellDiam ^ m := by
-  set κ : ℝ := max (σ ^ (⌊(1 + 2 * σ) ^ (n + 1)⌋₊ - 1)) 1
-  have hκ : 1 ≤ κ := le_max_right _ _
-  refine ⟨κ ^ (s + 1), by positivity, fun M hσ hM i j hij m hm ↦ ?_⟩
-  have h : (M.cell i).cellDiam ≤ κ * (M.cell j).cellDiam :=
-    (M.cellDiam_le_pow_mul_cellDiam_of_inter_nonempty (by omega) hσ hM hij).trans
-      (mul_le_mul_of_nonneg_right (le_max_left _ _) (M.cell j).cellDiam_nonneg)
-  calc (M.cell i).cellDiam ^ m ≤ (κ * (M.cell j).cellDiam) ^ m :=
-        pow_le_pow_left₀ (M.cell i).cellDiam_nonneg h m
-    _ ≤ κ ^ (s + 1) * (M.cell j).cellDiam ^ m := by
-        rw [mul_pow]
-        gcongr
-        exact pow_nonneg (M.cell j).cellDiam_nonneg m
 
 /-- **Global approximation by Scott–Zhang interpolation.** Let `1 ≤ p < ∞`, `0 < k`, `s ≤ k` and
 `σ` be given and `d = n + 1 ≥ 2`. There is `C ≥ 0` such that on every mesh of `ℝᵈ` with connected
@@ -105,10 +86,12 @@ theorem exists_sum_rpow_le_of_isScottZhangNodeFunctional (hn : 1 ≤ n) (hp : p 
     exists_norm_value_sub_add_mul_norm_gradient_sub_le_cellDiam_pow (n := n) hn hp hk hs σ
   have hp₁ : 1 ≤ p.toReal := by
     simpa using ENNReal.toReal_mono hp (Fact.out : 1 ≤ p)
-  obtain ⟨κ, hκ, hcmp⟩ := exists_cellDiam_pow_le_mul_cellDiam_pow hn σ s
+  -- Neighbouring cells have comparable diameters, `h_K ≤ κ h_K'`.
+  obtain ⟨κ, hκ, hcmp⟩ := exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (d := n + 1)
+    (by omega) σ
   set N : ℕ := (n + 1 + 1) * ⌊(1 + 2 * σ) ^ (n + 1)⌋₊
-  set D : ℝ := C₀ * κ
-  have hD : 0 ≤ D := mul_nonneg hC₀ hκ
+  set D : ℝ := C₀ * κ ^ (s + 1)
+  have hD : 0 ≤ D := mul_nonneg hC₀ (pow_nonneg (zero_le_one.trans hκ) _)
   refine ⟨(N : ℝ) ^ p.toReal * D ^ p.toReal, by positivity, fun M hσ hM L hL u v hv ↦ ?_⟩
   intro w
   set U : Fin M.numCells → ℝ := fun j ↦ Wkp.seminorm (s + 1) (s + 1) le_rfl
@@ -122,18 +105,41 @@ theorem exists_sum_rpow_le_of_isScottZhangNodeFunctional (hn : 1 ≤ n) (hp : p 
           D * ((M.cell j).cellDiam ^ m * U j) := by
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun j hj ↦ ?_
-    calc C₀ * (M.cell i).cellDiam ^ m * U j ≤ C₀ * (κ * (M.cell j).cellDiam ^ m) * U j := by
+    have hhj := (M.cell j).cellDiam_nonneg
+    calc C₀ * (M.cell i).cellDiam ^ m * U j ≤ C₀ * (κ * (M.cell j).cellDiam) ^ m * U j := by
           gcongr
-          exact hcmp M hσ hM (Finset.mem_filter.1 hj).2 m hm
+          exacts [(M.cell i).cellDiam_nonneg, hcmp M hσ hM (Finset.mem_filter.1 hj).2]
+      _ ≤ C₀ * (κ ^ (s + 1) * (M.cell j).cellDiam ^ m) * U j := by
+          rw [mul_pow]
+          gcongr
       _ = D * ((M.cell j).cellDiam ^ m * U j) := by ring
-  have h (i : Fin M.numCells) := happrox M hσ hM L hL u v hv i
-  have hval (i : Fin M.numCells) := (le_add_of_nonneg_right (mul_nonneg
-    (M.cell i).cellDiam_nonneg (norm_nonneg (W1p.gradient (w i))))).trans
-    ((h i).trans (hpatch i le_rfl))
-  -- Dividing the local estimate by `h_K` bounds the gradient.
-  have hgrad (i : Fin M.numCells) := le_trans (le_of_mul_le_mul_left (a := (M.cell i).cellDiam)
-    (((le_add_of_nonneg_left (norm_nonneg (W1p.value (w i)))).trans (h i)).trans_eq
-      (by ring)) (M.cell i).cellDiam_pos) (hpatch i (Nat.le_succ s))
+  have h (i : Fin M.numCells) :
+      ‖W1p.value (w i)‖ + (M.cell i).cellDiam * ‖W1p.gradient (w i)‖ ≤
+        C₀ * (M.cell i).cellDiam ^ (s + 1) *
+          ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty, U j :=
+    happrox M hσ hM L hL u v hv i
+  -- Dropping the gradient term of the local estimate bounds the value.
+  have hval (i : Fin M.numCells) :
+      ‖W1p.value (w i)‖ ≤
+        ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty,
+          D * ((M.cell j).cellDiam ^ (s + 1) * U j) := by
+    refine le_trans ?_ ((h i).trans (hpatch i le_rfl))
+    exact le_add_of_nonneg_right (mul_nonneg (M.cell i).cellDiam_nonneg (norm_nonneg _))
+  -- Dropping the value term and dividing the local estimate by `h_K` bounds the gradient.
+  have hgrad (i : Fin M.numCells) :
+      ‖W1p.gradient (w i)‖ ≤
+        ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty,
+          D * ((M.cell j).cellDiam ^ s * U j) := by
+    refine le_trans ?_ (hpatch i (Nat.le_succ s))
+    refine le_of_mul_le_mul_left ?_ (M.cell i).cellDiam_pos
+    calc (M.cell i).cellDiam * ‖W1p.gradient (w i)‖
+        ≤ ‖W1p.value (w i)‖ + (M.cell i).cellDiam * ‖W1p.gradient (w i)‖ :=
+          le_add_of_nonneg_left (norm_nonneg _)
+      _ ≤ C₀ * (M.cell i).cellDiam ^ (s + 1) *
+          ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty, U j := h i
+      _ = (M.cell i).cellDiam * (C₀ * (M.cell i).cellDiam ^ s *
+          ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty, U j) := by
+          ring
   -- Summing the `p`-th powers over the cells counts each patch term at most `N` times.
   have hsum {a : Fin M.numCells → ℝ} {m : ℕ} (ha : ∀ i, 0 ≤ a i)
       (hab : ∀ i, a i ≤ ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty,
