@@ -20,6 +20,7 @@ import TauCeti.NumberTheory.Padics.PadicVal.Rat
 import TauCeti.NumberTheory.RamificationInertia.Galois
 import TauCeti.NumberTheory.RamificationInertia.SquareRoot
 import TauCeti.NumberTheory.RamificationInertia.Tower
+import TauCeti.NumberTheory.Redei.ConicField.GaloisGroup
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Inertia
 import TauCeti.RingTheory.Ideal.LiesOver
 
@@ -27,10 +28,11 @@ import TauCeti.RingTheory.Ideal.LiesOver
 # Ramification of conic fields at odd primes
 
 Let `F` be the conic field of `(a, b)` at a point `(x, y, z)` of `x² - a y² - b z² = 0` over `ℚ`, so
-`F = ℚ(√a, √b, √β)` with `β = x + y √a` (`TauCeti.IsConicFieldOf`). It is cyclic of degree four
-over `ℚ(√(ab))`. The Rédei symbol is defined by conic fields that are as little ramified as
-possible over `ℚ(√(ab))`, and these are found by twisting: replacing `(x, y, z)` by
-`(t x, t y, t z)` for a rational number `t` replaces `β` by `t β`. This file treats the odd primes.
+`F = ℚ(√a, √b, √β)` with `β = x + y √a` (`TauCeti.IsConicFieldOf`). If `a` and `b` are not
+squares, it is cyclic of degree four over `ℚ(√(ab))`. The Rédei symbol is defined by conic fields
+that are as little ramified as possible over `ℚ(√(ab))`, and these are found by twisting: replacing
+`(x, y, z)` by `(t x, t y, t z)` for a rational number `t ≠ 0` replaces `β` by `t β`. This file
+treats the odd primes.
 
 * If `p` is odd and `v_p(ab)` is odd, then `ℚ(√(ab)) ⊆ F` is unramified over `p` for every point
   (here `a` is not a square).
@@ -52,9 +54,9 @@ possible over `ℚ(√(ab))`, and these are found by twisting: replacing `(x, y,
 * `TauCeti.IsConicFieldOf.isUnramifiedOverQuadAt_twist_iff`: the effect of a twist.
 * `TauCeti.IsConicFieldOf.isUnramifiedOverQuadAt_of_dvd` and
   `TauCeti.IsConicFieldOf.isUnramifiedOverQuadAt_iff_not_twist_oddPrimeDiscriminant`: for integers
-  `a`, `b` and an odd prime `p ∤ b`, the prime `p` is unramified if `a` is squarefree and `p ∣ a`;
-  if `a` is not a square and `p ∤ a`, it is unramified for exactly one of a point and its twist by
-  `p* = ±p ≡ 1 mod 4`.
+  `a`, `b` and an odd prime `p ∤ b`, the extension `ℚ(√(ab)) ⊆ F` is unramified over `p` if `a` is
+  squarefree and `p ∣ a`; if `a` is not a square and `p ∤ a`, it is unramified over `p` for exactly
+  one of a point and its twist by `p* = ±p ≡ 1 mod 4`.
 
 The proofs compute inertia groups. An inertia element at an odd prime cannot change the sign of a
 unit, so it fixes a square root as soon as it fixes an element of the same valuation.
@@ -305,7 +307,10 @@ theorem ramificationIdxIn_eq_one_iff_even_log (h : IsConicFieldOf a b x y z F) (
       Even (log (v.valuation L (algebraMap ℚ L x + algebraMap ℚ L y * s))) := by
   have := h.isGalois
   have hz : z ≠ 0 := h.z_ne_zero ha'
-  obtain ⟨-, hpt, sa, sb, r, hsa, hsb, hr, htop⟩ := isConicFieldOf_iff.mp h
+  obtain ⟨-, hpt, -, sb, -, -, hsb, -, -⟩ := isConicFieldOf_iff.mp h
+  have hsa : algebraMap L F s ^ 2 = algebraMap ℚ F a := by
+    rw [← map_pow, hs, ← IsScalarTower.algebraMap_apply]
+  obtain ⟨r, hr, htop⟩ := h.exists_sq_eq_and_adjoin_eq_top ha' hsa hsb
   obtain ⟨⟨P, hP, hPv⟩⟩ := (inferInstance : Nonempty (v.asIdeal.primesOver (𝓞 F)))
   have hP0 : P ≠ ⊥ := Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot P
   have hPp : P.LiesOver (Ideal.span {(p : ℤ)}) := .trans P v.asIdeal _
@@ -313,33 +318,8 @@ theorem ramificationIdxIn_eq_one_iff_even_log (h : IsConicFieldOf a b x y z F) (
   have : w.asIdeal.LiesOver v.asIdeal := hPv
   have : w.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) := hPp
   rw [Ideal.ramificationIdxIn_eq_ramificationIdx (Ideal.span {(p : ℤ)}) P (F ≃ₐ[ℚ] F)]
-  have hsF : algebraMap L F s ^ 2 = sa ^ 2 := by
-    rw [hsa, ← map_pow, hs, ← IsScalarTower.algebraMap_apply]
   have hβ := algebraMap_add_algebraMap_mul_ne_zero_of_sq_eq hs ha' hb0 hz hpt
-  rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsF with rfl | hneg
-  · exact ramificationIdx_eq_one_iff w v hp2 hs hL hsb hr htop ha hb hβ
-  -- If `s` is the other square root of `a`, compare with `x - y s`: the product
-  -- `(x + y s) (x - y s) = b z²` has even valuation.
-  obtain rfl : sa = algebraMap L F (-s) := by rw [map_neg, hneg, neg_neg]
-  have hs' : (-s) ^ 2 = algebraMap ℚ L a := by rw [neg_sq, hs]
-  have hβ' := algebraMap_add_algebraMap_mul_ne_zero_of_sq_eq hs' ha' hb0 hz hpt
-  have hL' : adjoin ℚ {-s} = ⊤ := by
-    rw [eq_top_iff, ← hL, adjoin_simple_le_iff]
-    simpa using neg_mem (mem_adjoin_simple_self ℚ (-s))
-  refine (ramificationIdx_eq_one_iff w v hp2 hs' hL' hsb hr htop ha hb hβ').trans ?_
-  have hprod : (algebraMap ℚ L x + algebraMap ℚ L y * s) *
-      (algebraMap ℚ L x + algebraMap ℚ L y * -s) = algebraMap ℚ L (b * z ^ 2) := by
-    have hpt' := congrArg (algebraMap ℚ L) hpt
-    simp only [map_sub, map_mul, map_pow, map_zero] at hpt' ⊢
-    linear_combination hpt' - algebraMap ℚ L y ^ 2 * hs
-  have heven : Even (log (v.valuation L (algebraMap ℚ L x + algebraMap ℚ L y * s)) +
-      log (v.valuation L (algebraMap ℚ L x + algebraMap ℚ L y * -s))) := by
-    rw [← log_mul ((Valuation.ne_zero_iff _).mpr hβ) ((Valuation.ne_zero_iff _).mpr hβ'),
-      ← map_mul, hprod,
-      v.valuation_algebraMap_rat (p := p) (mul_ne_zero hb0 (pow_ne_zero 2 hz)), log_exp,
-      padicValRat.mul hb0 (pow_ne_zero 2 hz), padicValRat.pow, even_neg]
-    exact (hb.add (even_two.mul_right _)).mul_left _
-  exact (Int.even_add.mp heven).symm
+  exact ramificationIdx_eq_one_iff w v hp2 hs hL hsb hr htop ha hb hβ
 
 /-- **Conic fields at the primes dividing one of `a`, `b`.** Let `a`, `b` be rational numbers such
 that `a` is not a square, and let `p` be an odd prime at which `ab` has odd valuation. Then every
