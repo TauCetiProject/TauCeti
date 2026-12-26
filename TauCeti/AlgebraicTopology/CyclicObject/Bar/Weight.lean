@@ -43,8 +43,8 @@ words which is used for coordinate axes.
 
 * `TauCeti.reducedCyclicBar.traceWeight_map`: the structure maps preserve the trace weight of
   the simplices which they do not send to the basepoint.
-* `TauCeti.reducedCyclicBar.exists_eq_mk_of_ne_point`: the simplices of a part other than the
-  basepoint are tuples of nonzero elements.
+* `TauCeti.reducedCyclicBar.exists_traceWeightPartι_app_eq_mk_of_ne_point`: the simplices of
+  a part other than the basepoint are tuples of nonzero elements.
 * `TauCeti.reducedCyclicBar.exists_traceWeightPart_map_σ_eq`: a tuple in a part with an entry `1`
   after the first entry is degenerate in that part.
 * `TauCeti.reducedCyclicBar.isColimitTraceWeightPart`,
@@ -168,7 +168,7 @@ lemma mk_mem_range_traceWeightPartι_iff (w : PointedMonoidWeight P W) {t : W �
 
 /-- Every simplex of the part of trace weight `l` other than the basepoint is a tuple of nonzero
 elements of trace weight `l`. -/
-lemma exists_eq_mk_of_ne_point {w : PointedMonoidWeight P W} {t : W → T}
+lemma exists_traceWeightPartι_app_eq_mk_of_ne_point {w : PointedMonoidWeight P W} {t : W → T}
     {ht : ∀ a b, t (a + b) = t (b + a)} {l : T} {a : CyclicCategory}
     {z : (traceWeightPart w ht l).obj (op a)}
     (hz : z ≠ ((traceWeightPart w ht l).obj (op a)).point) :
@@ -248,7 +248,7 @@ private lemma eq_oneSimplex (hl : t 0 = l)
       t (List.ofFn fun i ↦ w (x i)).sum = l → x = 1)
     {a : CyclicCategory} {z : (traceWeightPart w ht l).obj (op a)}
     (hz : z ≠ ((traceWeightPart w ht l).obj (op a)).point) : z = oneSimplex w ht hl a := by
-  obtain ⟨x, hx, hxl, hzx⟩ := exists_eq_mk_of_ne_point hz
+  obtain ⟨x, hx, hxl, hzx⟩ := exists_traceWeightPartι_app_eq_mk_of_ne_point hz
   rw [h hx hxl, Pointed.wedgeSummandι_app_toFun] at hzx
   exact Subtype.ext (hzx.trans (oneSimplex_val w ht hl a).symm)
 

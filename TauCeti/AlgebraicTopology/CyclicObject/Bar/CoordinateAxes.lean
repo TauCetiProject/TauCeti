@@ -46,9 +46,10 @@ So for such a word the nondegenerate simplices of `B(ω)` other than the basepoi
   of a tuple which they do not send to the basepoint.
 * `TauCeti.CoordinateAxesMonoid.isColimitWordPart`: `B^cy(Π_ι)` is the wedge of the `B(ω)`.
 * `TauCeti.CoordinateAxesMonoid.subsingleton_wordPart_obj`,
-  `TauCeti.CoordinateAxesMonoid.ne_point_iff_exists_eq_mk_X`: the simplices of `B(ω)` in degrees at
-  most `m - 1`, for a word `ω` of length `m` without cyclic repetitions.
-* `TauCeti.CoordinateAxesMonoid.exists_map_σ_eq`: above degree `m` every simplex is degenerate.
+  `TauCeti.CoordinateAxesMonoid.wordPart_ne_point_iff_exists_eq_mk_X`: the simplices of `B(ω)` in
+  degrees at most `m - 1`, for a word `ω` of length `m` without cyclic repetitions.
+* `TauCeti.CoordinateAxesMonoid.exists_wordPart_map_σ_eq`: above degree `m` every simplex is
+  degenerate.
 
 ## References
 
@@ -200,11 +201,11 @@ theorem mk_mem_range_wordPartι_iff {a : CyclicCategory}
 
 /-- Every simplex of `B(ω)` other than the basepoint is a tuple of nonzero elements with cyclic word
 `ω`. -/
-theorem exists_eq_mk_of_ne_point {a : CyclicCategory} {z : (wordPart ω).obj (op a)}
+theorem exists_wordPartι_app_eq_mk_of_ne_point {a : CyclicCategory} {z : (wordPart ω).obj (op a)}
     (hz : z ≠ ((wordPart ω).obj (op a)).point) :
     ∃ x : Fin (a.len + 1) → CoordinateAxesMonoid ι, (∀ i, x i ≠ 0) ∧
       (tupleWord x : Cycle ι) = ω ∧ ((wordPartι ω).app (op a)).toFun z = mk x := by
-  obtain ⟨x, hx, hω, hzx⟩ := reducedCyclicBar.exists_eq_mk_of_ne_point hz
+  obtain ⟨x, hx, hω, hzx⟩ := exists_traceWeightPartι_app_eq_mk_of_ne_point hz
   exact ⟨x, hx, by rwa [toList_sum_ofFn_word] at hω, hzx⟩
 
 /-- **Low degrees.** If `ω` has length `m` and no cyclic repetitions, then `B(ω)` consists of the
@@ -212,7 +213,7 @@ basepoint in degrees `n < m - 1`. -/
 theorem subsingleton_wordPart_obj (hω : ω.Chain (· ≠ ·)) {a : CyclicCategory}
     (ha : a.len + 1 < ω.length) : Subsingleton ((wordPart ω).obj (op a)) := by
   refine subsingleton_of_forall_eq (Pointed.point _) fun z ↦ by_contra fun hz ↦ ?_
-  obtain ⟨x, hx, rfl, -⟩ := exists_eq_mk_of_ne_point hz
+  obtain ⟨x, hx, rfl, -⟩ := exists_wordPartι_app_eq_mk_of_ne_point hz
   rw [Cycle.length_coe,
     length_tupleWord_eq_card hx (List.isChain_append_self_iff.2 hω).left_of_append] at ha
   exact ha.not_ge ((Finset.card_filter_le _ _).trans_eq (Finset.card_fin _))
@@ -220,12 +221,12 @@ theorem subsingleton_wordPart_obj (hω : ω.Chain (· ≠ ·)) {a : CyclicCatego
 /-- **The bottom simplices.** If `ω` has length `m` and no cyclic repetitions, then the simplices of
 `B(ω)` in degree `m - 1` other than the basepoint are the tuples `(x_{v 0}, x_{v 1}, …)` for the
 words `v` of length `m` which represent `ω`. -/
-theorem ne_point_iff_exists_eq_mk_X (hω : ω.Chain (· ≠ ·)) {a : CyclicCategory}
+theorem wordPart_ne_point_iff_exists_eq_mk_X (hω : ω.Chain (· ≠ ·)) {a : CyclicCategory}
     (ha : a.len + 1 = ω.length) {z : (wordPart ω).obj (op a)} :
     z ≠ ((wordPart ω).obj (op a)).point ↔ ∃ v : Fin (a.len + 1) → ι,
       (List.ofFn v : Cycle ι) = ω ∧ ((wordPartι ω).app (op a)).toFun z = mk fun i ↦ X (v i) := by
   refine ⟨fun hz ↦ ?_, ?_⟩
-  · obtain ⟨x, hx, rfl, hzx⟩ := exists_eq_mk_of_ne_point hz
+  · obtain ⟨x, hx, rfl, hzx⟩ := exists_wordPartι_app_eq_mk_of_ne_point hz
     have hx' := (List.isChain_append_self_iff.2 hω).left_of_append
     rw [Cycle.length_coe, length_tupleWord_eq_card hx hx'] at ha
     have h (i : Fin (a.len + 1)) : ∃ j, x i = X j :=
@@ -240,13 +241,13 @@ theorem ne_point_iff_exists_eq_mk_X (hω : ω.Chain (· ≠ ·)) {a : CyclicCate
 
 /-- **High degrees.** If `ω` has length `m`, then every simplex of `B(ω)` in a degree greater than
 `m` is degenerate. -/
-theorem exists_map_σ_eq {n : ℕ} (hn : ω.length ≤ n)
+theorem exists_wordPart_map_σ_eq {n : ℕ} (hn : ω.length ≤ n)
     (z : (wordPart ω).obj (op (.mk (n + 1)))) :
     ∃ (i : Fin (n + 1)) (y : (wordPart ω).obj (op (.mk n))),
       ((wordPart ω).map (CyclicCategory.fromSimplex.map (SimplexCategory.σ i)).op).toFun y = z := by
   by_cases hz : z = ((wordPart ω).obj (op (.mk (n + 1)))).point
   · exact ⟨0, Pointed.point _, (Pointed.Hom.map_point _).trans hz.symm⟩
-  obtain ⟨x, hx, rfl, hzx⟩ := exists_eq_mk_of_ne_point hz
+  obtain ⟨x, hx, rfl, hzx⟩ := exists_wordPartι_app_eq_mk_of_ne_point hz
   rw [Cycle.length_coe] at hn
   obtain ⟨i, hi⟩ := exists_succ_eq_one hx hn
   exact ⟨i, exists_traceWeightPart_map_σ_eq hzx hi⟩

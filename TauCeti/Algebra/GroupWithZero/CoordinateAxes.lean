@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.FreeMonoid.Basic
 public import TauCeti.Algebra.GroupWithZero.Weight
-import Mathlib.Tactic.Ring
 
 /-!
 # The pointed monoid of the coordinate axes
@@ -122,13 +121,13 @@ instance : CommMonoidWithZero (CoordinateAxesMonoid ι) where
   mul_comm a b := by
     rcases a with _ | _ | ⟨i, m⟩ <;> rcases b with _ | _ | ⟨j, n⟩ <;>
       simp only [zero_eq, one_eq, zero_mul, mul_zero, one_mul, mul_one, powSucc_mul_powSucc]
-    grind
+    case powSucc.powSucc => grind
   mul_assoc a b c := by
     rcases a with _ | _ | ⟨i, l⟩ <;> rcases b with _ | _ | ⟨j, m⟩ <;>
       rcases c with _ | _ | ⟨k, n⟩ <;>
       simp only [zero_eq, one_eq, zero_mul, mul_zero, one_mul, mul_one, powSucc_mul_powSucc]
-    split_ifs <;> simp_all [powSucc_mul_powSucc]
-    ring
+    case powSucc.powSucc.powSucc =>
+      split_ifs <;> grind [powSucc_mul_powSucc, zero_mul, mul_zero]
 
 private theorem X_pow_succ (i : ι) (n : ℕ) : X i ^ (n + 1) = powSucc i n := by
   induction n with
@@ -200,13 +199,14 @@ def lift (f : ι → M₀) (h : ∀ i j, i ≠ j → f i * f j = 0) : Coordinate
     have h₁ : liftFun f 1 = 1 := rfl
     rcases a with _ | _ | ⟨i, m⟩ <;> rcases b with _ | _ | ⟨j, n⟩ <;>
       simp only [zero_eq, one_eq, h₀, h₁, zero_mul, mul_zero, one_mul, mul_one, powSucc_mul_powSucc]
-    split_ifs with hij
-    · subst hij
-      simp only [liftFun, ← pow_add]
-      congr 1
-      ring
-    · rw [h₀, liftFun, liftFun, pow_succ, pow_succ', mul_assoc, ← mul_assoc (f i), h i j hij,
-        zero_mul, mul_zero]
+    case powSucc.powSucc =>
+      split_ifs with hij
+      · subst hij
+        simp only [liftFun, ← pow_add]
+        congr 1
+        omega
+      · rw [h₀, liftFun, liftFun, pow_succ, pow_succ', mul_assoc, ← mul_assoc (f i), h i j hij,
+          zero_mul, mul_zero]
 
 @[simp]
 theorem lift_X (f : ι → M₀) (h : ∀ i j, i ≠ j → f i * f j = 0) (i : ι) :
@@ -234,12 +234,13 @@ def word : PointedMonoidWeight (CoordinateAxesMonoid ι) (FreeAddMonoid ι) wher
     rcases a with _ | _ | ⟨i, m⟩ <;> rcases b with _ | _ | ⟨j, n⟩ <;>
       simp only [zero_eq, one_eq, h₁, zero_mul, mul_zero, one_mul, mul_one, zero_add, add_zero,
         ne_eq, not_true_eq_false, powSucc_mul_powSucc] at hab ⊢
-    split_ifs with hij
-    · subst hij
-      simp only [wordFun, ← add_nsmul]
-      congr 1
-      ring
-    · exact absurd (ite_eq_right hij) hab
+    case powSucc.powSucc =>
+      split_ifs with hij
+      · subst hij
+        simp only [wordFun, ← add_nsmul]
+        congr 1
+        omega
+      · exact absurd (ite_eq_right hij) hab
 
 /-- The word of a power of a coordinate. -/
 @[simp]
