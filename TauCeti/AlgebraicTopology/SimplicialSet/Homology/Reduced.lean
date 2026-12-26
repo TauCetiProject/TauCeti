@@ -27,7 +27,7 @@ homology in degree `-1`, which vanishes unless `X` is empty, and is `R` when `X`
 ## Main declarations
 
 * `SSet.augmentedChainComplexFunctor`, `SSet.augmentedChainComplex`: the augmented chain complex,
-  functorial in the coefficients and in the simplicial set.
+  functorial in the coefficients and in the simplicial set, and additive in the coefficients.
 * `SSet.augmentedChainComplexIsoAugment`: the augmented chain complex is the chain complex of `X`
   augmented by `SSet.constCochain` in the sense of `ChainComplex.augment`.
 * `SSet.ιAugmentedChainComplex`, `SSet.descAugmentedChainComplex`: the inclusion of the summand of a
@@ -266,6 +266,16 @@ lemma augmentedChainComplexXZeroIso_inv_augmentedChainComplexFunctor_map_app_f (
         (((augmentedChainComplexFunctor C).map φ).app X).f 0 =
       φ ≫ (X.augmentedChainComplexXZeroIso R').inv := by
   simp [augmentedChainComplexXZeroIso, augmentedChainComplex, augmentedChainComplexFunctor]
+
+/-- The augmented chain complex is additive in the coefficients. -/
+instance : (augmentedChainComplexFunctor.{w} C).Additive where
+  map_add {R R' φ ψ} := by
+    ext X n : 3
+    obtain _ | n := n
+    · rw [← cancel_epi (X.augmentedChainComplexXZeroIso R).inv]
+      simp
+    · ext x
+      simp
 
 /-! ### Homology of the augmented complex -/
 

@@ -292,6 +292,25 @@ theorem flag_eq_span_range_castLE (b : Basis (Fin n) R M) {j : ℕ} (hj : j ≤ 
     b.flag ⟨j, Nat.lt_succ_of_le hj⟩ = span R (Set.range fun i : Fin j ↦ b (i.castLE hj)) := by
   simp [flag, Set.range_comp' b, Fin.range_castLE, Fin.lt_def]
 
+/-- If `x` lies in the span of basis vectors `b (e j)` whose indices `e j` are all below `k`, then
+every index in the support of `b.repr x` is below `k`. -/
+theorem lt_of_mem_support_repr_of_mem_span_range {k : ℕ} (b : Basis (Fin n) R M)
+    (e : Fin k → Fin n) (he : ∀ j, (e j).val < k) {x : M}
+    (hx : x ∈ Submodule.span R (Set.range fun j ↦ b (e j))) {i : Fin n}
+    (hi : i ∈ (b.repr x).support) : i.val < k := by
+  have hsupp := b.repr_support_subset_of_mem_span (Set.range e)
+    (by simpa only [← Set.range_comp, Function.comp_def] using hx)
+  rcases hsupp hi with ⟨i', hi'⟩
+  rw [← hi']
+  exact he i'
+
+/-- The flag of a reindexed basis: for `e : ι ≃ Fin n`, `(b.reindex e).flag k` is spanned by the
+vectors `b i` with `e i < k`. -/
+theorem flag_reindex {ι : Type*} (b : Basis ι R M) (e : ι ≃ Fin n) (k : Fin (n + 1)) :
+    (b.reindex e).flag k = span R (b '' {i | (e i).castSucc < k}) := by
+  rw [flag, coe_reindex, Set.image_comp, e.symm.image_eq_preimage_symm, Equiv.symm_symm,
+    Set.preimage_ofPred_eq]
+
 /-- The flag of a basis depends only on the lines spanned by the basis vectors. -/
 theorem flag_eq_of_span_singleton_eq {b b' : Basis (Fin n) R M} (h : ∀ i, R ∙ b i = R ∙ b' i) :
     b.flag = b'.flag := by
@@ -304,10 +323,8 @@ theorem flag_eq_of_span_singleton_eq {b b' : Basis (Fin n) R M} (h : ∀ i, R �
 span of the first `k` basis vectors. -/
 theorem flag_reindex_eq (b : Basis (Fin n) R M) {k : Fin (n + 1)} {e : Equiv.Perm (Fin n)}
     (he : ∀ i, (e i).castSucc < k ↔ i.castSucc < k) : (b.reindex e).flag k = b.flag k := by
-  have h : e.symm '' {i | i.castSucc < k} = {i | i.castSucc < k} := by
-    ext i
-    simp [Equiv.image_symm_eq_preimage, he]
-  rw [flag, coe_reindex, Set.image_comp, h, flag]
+  rw [b.flag_reindex e k]
+  simp only [he, flag]
 
 /-- Permuting a basis changes its flag, unless the permutation is trivial. -/
 @[simp]
@@ -370,25 +387,6 @@ lemma properFlag_eq_properFlag_iff [Nontrivial R] {b b' : Basis (Fin (n + 1)) R 
 lemma properFlag_strictMono [Nontrivial R] (b : Basis (Fin (n + 1)) R M) :
     StrictMono b.properFlag :=
   fun _ _ h ↦ b.flag_strictMono (Fin.succ_lt_succ_iff.2 (Fin.castSucc_lt_castSucc_iff.2 h))
-
-/-- If `x` lies in the span of basis vectors `b (e j)` whose indices `e j` are all below `k`, then
-every index in the support of `b.repr x` is below `k`. -/
-theorem lt_of_mem_support_repr_of_mem_span_range {k : ℕ} (b : Basis (Fin n) R M)
-    (e : Fin k → Fin n) (he : ∀ j, (e j).val < k) {x : M}
-    (hx : x ∈ Submodule.span R (Set.range fun j ↦ b (e j))) {i : Fin n}
-    (hi : i ∈ (b.repr x).support) : i.val < k := by
-  have hsupp := b.repr_support_subset_of_mem_span (Set.range e)
-    (by simpa only [← Set.range_comp, Function.comp_def] using hx)
-  rcases hsupp hi with ⟨i', hi'⟩
-  rw [← hi']
-  exact he i'
-
-/-- The flag of a reindexed basis: for `e : ι ≃ Fin n`, `(b.reindex e).flag k` is spanned by the
-vectors `b i` with `e i < k`. -/
-theorem flag_reindex {ι : Type*} (b : Basis ι R M) (e : ι ≃ Fin n) (k : Fin (n + 1)) :
-    (b.reindex e).flag k = span R (b '' {i | (e i).castSucc < k}) := by
-  rw [flag, coe_reindex, Set.image_comp, e.symm.image_eq_preimage_symm, Equiv.symm_symm,
-    Set.preimage_ofPred_eq]
 
 /-- A larger subspace has more pivots. -/
 theorem flagPivots_mono : Monotone b.flagPivots := fun _ _ h _ hi ↦

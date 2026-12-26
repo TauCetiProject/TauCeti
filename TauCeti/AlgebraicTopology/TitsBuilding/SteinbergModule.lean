@@ -35,7 +35,8 @@ If `V` is infinite-dimensional, `finrank K V = 0` and the definition gives the h
   homology.
 * `TauCeti.steinbergModule`: the Steinberg module of `V` with coefficients in an object `R`.
 * `TauCeti.steinbergModule.congr`: the isomorphism given by a semilinear equivalence.
-* `TauCeti.steinbergModule.coefficientMap`: the map induced by a morphism of coefficients.
+* `TauCeti.steinbergModule.coefficientMap`: the map induced by a morphism of coefficients, which is
+  additive in the morphism.
 * `TauCeti.steinbergModule.autHom`: the action of the linear automorphisms of `V`.
 * `TauCeti.steinbergModule.representation`: the action as a representation, for coefficients in a
   module over a ring.
@@ -157,6 +158,28 @@ lemma coefficientMap_comp (φ : R ⟶ R') (φ' : R' ⟶ R'') :
     coefficientMap K V (φ ≫ φ') = coefficientMap K V φ ≫ coefficientMap K V φ' := by
   rw [← cancel_mono (homologyIso R'' rfl).hom, coefficientMap_homologyIso_hom]
   simp [HomologicalComplex.homologyMap_comp]
+
+/-- The map of Steinberg modules is additive in the morphism of coefficients. -/
+@[simp]
+lemma coefficientMap_add (φ ψ : R ⟶ R') :
+    coefficientMap K V (φ + ψ) = coefficientMap K V φ + coefficientMap K V ψ := by
+  rw [← cancel_mono (homologyIso R' rfl).hom, coefficientMap_homologyIso_hom]
+  simp [HomologicalComplex.homologyMap_add]
+
+/-- The zero morphism of coefficients induces the zero map of Steinberg modules. -/
+@[simp]
+lemma coefficientMap_zero : coefficientMap K V (0 : R ⟶ R') = 0 := by
+  rw [← cancel_mono (homologyIso R' rfl).hom, coefficientMap_homologyIso_hom]
+  simp
+
+/-- An integer multiple of a morphism of coefficients induces the same multiple of the map of
+Steinberg modules. -/
+@[simp]
+lemma coefficientMap_zsmul (m : ℤ) (φ : R ⟶ R') :
+    coefficientMap K V (m • φ) = m • coefficientMap K V φ := by
+  rw [← cancel_mono (homologyIso R' rfl).hom, coefficientMap_homologyIso_hom, Functor.map_zsmul,
+    NatTrans.app_zsmul, ← HomologicalComplex.homologyFunctor_map, Functor.map_zsmul]
+  simp
 
 end CoefficientMap
 
