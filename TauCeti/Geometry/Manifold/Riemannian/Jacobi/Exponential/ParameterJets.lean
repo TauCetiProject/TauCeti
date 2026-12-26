@@ -5,12 +5,14 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Parallel
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Parallel.Curvature
 public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Basic
 public import TauCeti.Analysis.ODE.SecondOrder.ParameterJets
 public import TauCeti.Analysis.Normed.Operator.NormedSpace
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Analysis.Calculus.LineDeriv.Basic
+import TauCeti.Analysis.InnerProductSpace.LinearMap
+import TauCeti.Analysis.Normed.MulAction
 import Mathlib.Analysis.Calculus.Deriv.Mul
 
 /-!
@@ -24,6 +26,8 @@ Levi-Civita curvature tensor transported to the initial tangent space.
 This gives the geometric equation used in normal-coordinate parameter estimates.
 The norm of the transported curvature coefficient at each time is controlled by the
 Riemann curvature norm there and the squared length of the initial radial vector.
+Bounds on curvature, its first covariant derivative and the exponential differential also
+control the first parameter derivative of the coefficient.
 
 ## References
 
@@ -477,6 +481,177 @@ theorem hasDerivAt_radialJacobiVelocity (h : IsNormalDomain I M p U)
     HasDerivAt.fun_sum fun i (_ : i ∈ Finset.univ) ↦
       (h.hasDerivAt_radialJacobiVelocity_apply_basis b v hlr hseg h0 ht i).const_smul
         ⟪b i, x⟫_ℝ
+
+local notation "V" => TangentSpace I p
+local notation "∇" => leviCivitaConnection I M
+
+variable (h : IsNormalDomain I M p U) (b : OrthonormalBasis ι ℝ (TangentSpace I p))
+
+/-- The Jacobi coefficient consists of the transported curvature components with the same
+initial velocity in both of its radial slots. -/
+theorem inner_radialJacobiCurvature_eq_radialCurvatureComponent (x a u : V)
+    {l r : ℝ} (hlr : l < r) (h0 : 0 ∈ Icc l r) (hs : ∀ t ∈ Icc l r, t • x ∈ U)
+    {t : ℝ} (ht : t ∈ Icc l r) :
+    ⟪h.radialJacobiCurvature b x hlr.le hs t u, a⟫_ℝ =
+      h.radialCurvatureComponent b a u x x (t • x) := by
+  let P := h.radialParallelIsometry b x hlr hs h0 ht
+  rw [radialJacobiCurvature_apply, h.radialFrameCoordinates_eq_symm b x hlr hs h0 ht,
+    P.symm.inner_map_eq_flip, ← h.radialParallelLinearMap_radial b x hlr hs h0 ht,
+    radialCurvatureComponent_apply, real_inner_comm]
+  simp only [P, LinearIsometryEquiv.symm_symm, h.radialParallelIsometry_apply,
+    ← h.radialParallelEndpoint_smul b x hs h0 ht]
+
+private theorem hasDerivAt_radialJacobiCurvatureComponent {t : ℝ} {x : V} (hx : t • x ∈ U)
+    (a u w : V) :
+    HasDerivAt (fun s : ℝ ↦ h.radialCurvatureComponent b a u (x + s • w) (x + s • w)
+      (t • (x + s • w)))
+      (fderiv ℝ (h.radialCurvatureComponent b a u x x) (t • x) (t • w) +
+        h.radialCurvatureComponent b a u x w (t • x) +
+        h.radialCurvatureComponent b a u w x (t • x)) 0 := by
+  let F (v z : V) (s : ℝ) := h.radialCurvatureComponent b a u v z (t • (x + s • w))
+  have hpath : HasDerivAt (fun s : ℝ ↦ t • (x + s • w)) (t • w) 0 :=
+    (by simpa using (hasFDerivAt_id (𝕜 := ℝ) x).hasDerivAt_add_smul_zero w :
+      HasDerivAt (fun s : ℝ ↦ x + s • w) w 0).const_smul t
+  have hzero : t • (x + (0 : ℝ) • w) = t • x := by simp
+  have hF (v z : V) : HasDerivAt (F v z)
+      (fderiv ℝ (h.radialCurvatureComponent b a u v z) (t • x) (t • w)) 0 := by
+    have hf := (h.contDiffOn_radialCurvatureComponent b a u v z).contDiffAt (h.isOpen.mem_nhds hx)
+    have hg := hf.differentiableAt (by simp) |>.hasFDerivAt
+    exact hg.comp_hasDerivAt_of_eq 0 hpath hzero.symm
+  have hlinear (v z : V) : HasDerivAt (fun s : ℝ ↦ s * F v z s) (F v z 0) 0 := by
+    simpa using (hasDerivAt_id' (0 : ℝ)).fun_mul (hF v z)
+  have hquadratic : HasDerivAt (fun s : ℝ ↦ s * (s * F w w s)) 0 0 := by
+    simpa using (hasDerivAt_id' (0 : ℝ)).fun_mul (hlinear w w)
+  convert (((hF x x).add (hlinear x w)).add (hlinear w x)).add hquadratic using 1
+  · ext s
+    simp only [F, Pi.add_apply, radialCurvatureComponent_add_v, radialCurvatureComponent_add_z,
+      radialCurvatureComponent_smul_v, radialCurvatureComponent_smul_z]
+    ring
+  · simp only [F, zero_smul, add_zero]
+
+private theorem hasDerivAt_inner_radialJacobiCurvatureFamily
+    {l r : ℝ} (hlr : l < r) (h0 : 0 ∈ Icc l r) {t : ℝ} (ht : t ∈ Icc l r)
+    {x : V} (hs : ∀ᶠ y in 𝓝 x, ∀ s ∈ Icc l r, s • y ∈ U) (a u w : V) :
+    HasDerivAt (fun s : ℝ ↦
+      ⟪h.radialJacobiCurvatureFamily b hlr.le (t, x + s • w) u, a⟫_ℝ)
+      (fderiv ℝ (h.radialCurvatureComponent b a u x x) (t • x) (t • w) +
+        h.radialCurvatureComponent b a u x w (t • x) +
+        h.radialCurvatureComponent b a u w x (t • x)) 0 := by
+  have hx : t • x ∈ U := mem_of_mem_nhds hs t ht
+  apply (h.hasDerivAt_radialJacobiCurvatureComponent b hx a u w).congr_of_eventuallyEq
+  have hf : Tendsto (fun s : ℝ ↦ x + s • w) (𝓝 0) (𝓝 x) := by
+    have hh : Tendsto (fun s : ℝ ↦ x + s • w) (𝓝 0) (𝓝 (x + (0 : ℝ) • w)) :=
+      continuousAt_const.add (continuousAt_id.smul continuousAt_const)
+    simpa only [zero_smul, add_zero] using hh
+  filter_upwards [hf.eventually hs] with s hs'
+  rw [h.radialJacobiCurvatureFamily_eq b hlr.le hs',
+    h.inner_radialJacobiCurvature_eq_radialCurvatureComponent b _ _ _ hlr h0 hs' ht]
+
+private theorem inner_fderiv_radialJacobiCurvatureFamily_apply
+    {l r : ℝ} (hlr : l < r) (h0 : 0 ∈ Icc l r) {t : ℝ} (ht : t ∈ Icc l r)
+    {x : V} (hs : ∀ᶠ y in 𝓝 x, ∀ s ∈ Icc l r, s • y ∈ U)
+    (hd : DifferentiableAt ℝ (fun y ↦ h.radialJacobiCurvatureFamily b hlr.le (t, y)) x)
+    (a u w : V) :
+    ⟪fderiv ℝ (fun y ↦ h.radialJacobiCurvatureFamily b hlr.le (t, y)) x w u, a⟫_ℝ =
+      fderiv ℝ (h.radialCurvatureComponent b a u x x) (t • x) (t • w) +
+        h.radialCurvatureComponent b a u x w (t • x) +
+        h.radialCurvatureComponent b a u w x (t • x) := by
+  let F := fun y : V ↦ h.radialJacobiCurvatureFamily b hlr.le (t, y)
+  let L : (V →L[ℝ] V) →L[ℝ] ℝ := (innerSL ℝ a).comp (ContinuousLinearMap.apply ℝ V u)
+  have hL : HasFDerivAt (L ∘ F) (L.comp (fderiv ℝ F x)) x :=
+    L.hasFDerivAt.comp x hd.hasFDerivAt
+  have heq := hL.apply_eq_of_hasDerivAt_add_smul (v := w)
+    (h.hasDerivAt_inner_radialJacobiCurvatureFamily b hlr h0 ht hs a u w)
+    (by simp [L, F, real_inner_comm a])
+  simpa only [L, F, ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
+    innerSL_apply_apply, real_inner_comm a] using heq
+
+private theorem abs_radialJacobiVariation_le {x : V} {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1)
+    (hx : t • x ∈ U) (a u w : V)
+    {K A D : ℝ}
+    (hK : ∀ s ∈ Icc (0 : ℝ) 1, ∇.riemannCurvatureNorm
+      (riemannianExp I M p (s • x)) ≤ K)
+    (hA : ∀ s ∈ Icc (0 : ℝ) 1, ∀ w : V,
+      ‖mfderiv 𝓘(ℝ, V) I (riemannianExp I M p) (s • x) w‖ ≤ A * ‖w‖)
+    (hD : ∀ d a₁ a₂ a₃ : TangentSpace I (riemannianExp I M p (t • x)),
+      ‖∇.derivCurvatureTensor ∇ (riemannianExp I M p (t • x)) d a₁ a₂ a₃‖ ≤
+        D * ‖d‖ * ‖a₁‖ * ‖a₂‖ * ‖a₃‖) :
+    |fderiv ℝ (h.radialCurvatureComponent b a u x x) (t • x) (t • w) +
+      h.radialCurvatureComponent b a u x w (t • x) +
+      h.radialCurvatureComponent b a u w x (t • x)| ≤
+      ((D * A + 2 * K ^ 2 * A * ‖x‖) * ‖x‖ ^ 2 + 2 * K * ‖x‖) * ‖w‖ * ‖u‖ * ‖a‖ := by
+  by_cases hw : w = 0
+  · simp [hw]
+  let : Nontrivial V := nontrivial_of_ne _ _ hw
+  have hD₀ := ∇.nonneg_of_norm_derivCurvatureTensor_le (p := p) ∇ hD
+  have hA₀ := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hA t ht w)) (norm_pos_iff.mpr hw)
+  have hKt : ∀ s ∈ Icc (0 : ℝ) 1, ∇.riemannCurvatureNorm
+      (riemannianExp I M p (s • (t • x))) ≤ K := fun s hs ↦ by
+    rw [smul_smul]
+    exact hK (s * t) (unitInterval.mul_mem hs ht)
+  have hAt : ∀ s ∈ Icc (0 : ℝ) 1,
+      ‖mfderiv 𝓘(ℝ, V) I (riemannianExp I M p) (s • (t • x)) (t • w)‖ ≤ A * ‖t • w‖ :=
+    fun s hs ↦ by
+    exact (congrArg (fun q : V ↦ ‖mfderiv 𝓘(ℝ, V) I (riemannianExp I M p) q (t • w)‖)
+      (smul_smul s t x)).trans_le (hA (s * t) (unitInterval.mul_mem hs ht) (t • w))
+  have hsmul (v : V) : ‖t • v‖ ≤ ‖v‖ :=
+    norm_smul_le_of_norm_le_one ((Real.norm_of_nonneg ht.1).trans_le ht.2) v
+  have hb₁ := h.abs_fderiv_radialCurvatureComponent_le b hx (t • w) a u x x hKt hAt hD
+  have hb₂ := h.abs_radialCurvatureComponent_le b hx (hK t ht) a u x w
+  have hb₃ := h.abs_radialCurvatureComponent_le b hx (hK t ht) a u w x
+  calc
+    _ ≤ (D * A + 2 * K ^ 2 * A * ‖t • x‖) * ‖t • w‖ * ‖a‖ * ‖u‖ * ‖x‖ * ‖x‖ +
+        K * ‖a‖ * ‖u‖ * ‖x‖ * ‖w‖ + K * ‖a‖ * ‖u‖ * ‖w‖ * ‖x‖ :=
+      (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add hb₁ hb₂)) hb₃)
+    _ ≤ (D * A + 2 * K ^ 2 * A * ‖x‖) * ‖w‖ * ‖a‖ * ‖u‖ * ‖x‖ * ‖x‖ +
+        K * ‖a‖ * ‖u‖ * ‖x‖ * ‖w‖ + K * ‖a‖ * ‖u‖ * ‖w‖ * ‖x‖ := by gcongr <;> apply hsmul
+    _ = _ := by ring
+
+/-- Bounds on curvature, its first covariant derivative, and the exponential differential
+along the ray control the derivative of the Jacobi coefficient with respect to initial
+velocity. The two velocity slots contribute the term linear in `‖x‖`. -/
+theorem norm_fderiv_radialJacobiCurvatureFamily_le {l r : ℝ} (hlr : l < r)
+    (h0 : 0 ∈ Icc l r) {x : V} {t : ℝ} (htlr : t ∈ Icc l r) (ht : t ∈ Icc (0 : ℝ) 1)
+    (hseg : ∀ s ∈ Icc l r, s • x ∈ U)
+    {K A D : ℝ}
+    (hK : ∀ s ∈ Icc (0 : ℝ) 1, ∇.riemannCurvatureNorm
+      (riemannianExp I M p (s • x)) ≤ K)
+    (hA : ∀ s ∈ Icc (0 : ℝ) 1, ∀ w : V,
+      ‖mfderiv 𝓘(ℝ, V) I (riemannianExp I M p) (s • x) w‖ ≤ A * ‖w‖)
+    (hD : ∀ d a₁ a₂ a₃ : TangentSpace I (riemannianExp I M p (t • x)),
+      ‖∇.derivCurvatureTensor ∇ (riemannianExp I M p (t • x)) d a₁ a₂ a₃‖ ≤
+        D * ‖d‖ * ‖a₁‖ * ‖a₂‖ * ‖a₃‖) :
+    @Norm.norm _ ContinuousLinearMap.hasOpNorm
+      (fderiv ℝ (fun y : V ↦ h.radialJacobiCurvatureFamily b hlr.le (t, y)) x) ≤
+      (D * A + 2 * K ^ 2 * A * ‖x‖) * ‖x‖ ^ 2 + 2 * K * ‖x‖ := by
+  let F := fun y : V ↦ h.radialJacobiCurvatureFamily b hlr.le (t, y)
+  let B := (D * A + 2 * K ^ 2 * A * ‖x‖) * ‖x‖ ^ 2 + 2 * K * ‖x‖
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · have hx : x = 0 := Subsingleton.elim _ _
+    simp only [hx, norm_zero, zero_pow (by decide : 2 ≠ 0), mul_zero, add_zero]
+    exact ContinuousLinearMap.opNorm_le_bound _ le_rfl fun w ↦ by simp [Subsingleton.elim w 0]
+  obtain ⟨z, hz⟩ := exists_ne (0 : V)
+  have hx : t • x ∈ U := hseg t htlr
+  have hD₀ := ∇.nonneg_of_norm_derivCurvatureTensor_le (p := p) ∇ hD
+  have hA₀ := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hA t ht z)) (norm_pos_iff.mpr hz)
+  have hK₀ : 0 ≤ K := (∇.riemannCurvatureNorm_nonneg _).trans (hK t ht)
+  have hB : 0 ≤ B := by dsimp only [B]; positivity
+  -- The operator in the norm is the fixed-time slice of the Jacobi coefficient.
+  change @Norm.norm _ ContinuousLinearMap.hasOpNorm (fderiv ℝ F x) ≤ B
+  by_cases hd : DifferentiableAt ℝ F x
+  swap
+  · rw [fderiv_zero_of_not_differentiableAt hd, norm_zero]
+    exact hB
+  have hseg' : ∀ᶠ y in 𝓝 x, ∀ s ∈ Icc l r, s • y ∈ U :=
+    isCompact_Icc.eventually_forall_of_forall_eventually fun s hs ↦
+      (continuous_snd.smul continuous_fst).continuousAt.preimage_mem_nhds
+        (h.isOpen.mem_nhds (hseg s hs))
+  refine ContinuousLinearMap.opNorm_le_bound _ hB fun w ↦ ?_
+  refine ContinuousLinearMap.opNorm_le_of_norm_inner_le (mul_nonneg hB (norm_nonneg w))
+    fun u a ↦ ?_
+  rw [real_inner_comm, Real.norm_eq_abs,
+    h.inner_fderiv_radialJacobiCurvatureFamily_apply b hlr h0 htlr hseg' hd a u w]
+  exact h.abs_radialJacobiVariation_le b ht hx a u w hK hA hD
 
 end IsNormalDomain
 
