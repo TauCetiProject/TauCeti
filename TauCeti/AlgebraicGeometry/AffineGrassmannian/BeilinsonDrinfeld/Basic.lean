@@ -185,8 +185,8 @@ theorem Point.exists_mk_eq (a : Point f p n T) :
   obtain ⟨C, rfl⟩ := Quotient.exists_rep c
   exact ⟨x, C, rfl⟩
 
-/-- A function of legs and framed chains which takes equal values on isomorphic framed chains with the
-same legs defines a function on the points of the Beilinson–Drinfeld Grassmannian. -/
+/-- A function of legs and framed chains which takes equal values on isomorphic framed chains with
+the same legs defines a function on the points of the Beilinson–Drinfeld Grassmannian. -/
 def Point.lift {β : Sort*}
     (F : ∀ x : I → (T ⟶ Over.mk f), FramedModificationChain n (legsCompl p x) → β)
     (hF : ∀ x C D, Nonempty (C ≅ D) → F x C = F x D) (a : Point f p n T) : β :=
