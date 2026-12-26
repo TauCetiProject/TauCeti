@@ -259,7 +259,9 @@ theorem norm_sum_range_smul_le_of_antitoneOn {E : Type*} [SeminormedAddCommGroup
     ring
   simpa only [htotal] using norm_sum_range_smul_le_of_bounded_prefix (w := w) ha
 
-/-- Decreasing weights in `[0, 1]` preserve a uniform bound on the norms of the prefix sums. -/
+/-- **Abel's inequality** for a finite tuple. If every prefix sum `∑ j ∈ Iic k, x j` has norm at
+most `B`, where `0 ≤ B`, and the weights `a i ∈ [0, 1]` are decreasing, then the full weighted sum
+`∑ i, a i • x i` has norm at most `B`. -/
 theorem norm_sum_fin_smul_le_of_antitone {E : Type*} [SeminormedAddCommGroup E] [Module ℝ E]
     [IsBoundedSMul ℝ E] {n : ℕ} {x : Fin n → E} {a : Fin n → ℝ} {B : ℝ} (hB : 0 ≤ B)
     (hx : ∀ k, ‖∑ j ∈ Iic k, x j‖ ≤ B) (ha : Antitone a)

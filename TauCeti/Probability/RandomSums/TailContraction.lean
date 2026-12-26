@@ -115,7 +115,9 @@ variable {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω] [Fintype ι] [RCLike 𝕜]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace E] [OpensMeasurableSpace E]
   {μ : Measure Ω} {Z : ι → Ω → E}
 
-/-- Rotate away the phases and apply the sign-invariant comparison to the moduli. -/
+/-- The tail comparison with factor two for independent field-symmetric summands and scalars with
+`‖a i‖ ≤ 1`. Addition need not be measurable: it is enough that the sum and the sum weighted by
+the moduli `‖a i‖` are a.e. measurable under the joint law. -/
 private theorem measure_lt_norm_sum_smul_le_of_aemeasurable_sum [MeasurableConstSMul 𝕜 E]
     (hind : iIndepFun Z μ) (hsym : ∀ i, SymmetricLaw 𝕜 (Z i) μ)
     {a : ι → 𝕜} (ha : ∀ i, ‖a i‖ ≤ 1)
@@ -130,6 +132,7 @@ private theorem measure_lt_norm_sum_smul_le_of_aemeasurable_sum [MeasurableConst
     simpa only [RCLike.real_smul_eq_coe_smul (K := 𝕜)] using hweighted
   have : MeasurableNeg E :=
     ⟨by simpa only [neg_smul, one_smul] using measurable_const_smul (α := E) (-1 : 𝕜)⟩
+  -- Rotate away the phases, then apply the sign-invariant comparison to the moduli.
   choose u hu hau using fun i ↦ RCLike.exists_norm_mul_eq_self (a i)
   have hd := hind.identDistrib_smul_of_symmetricLaw hsym u hu
   have heq := (hd.symm.comp_of_aemeasurable hreal).symm.comp
