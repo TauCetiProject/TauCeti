@@ -290,7 +290,7 @@ theorem logTranslationQuotientFundamentalGroupEquiv_map_torusFamilyPuncturedLoop
       continuous_subtypeVal.smul <| (hcont μ).comp (ballRotationLoop t₀ k).continuous⟩
     (fun s ↦ ?_) (coe_torusFamilyPuncturedLoop_apply P hy₀ μ (hcont μ) k) ?_ ?_
   · rw [ContinuousMap.coe_mk, Complex.exp_add, exp_log ht₀]
-    exact (coe_ballRotationLoop_apply t₀ k s).symm
+    simp
   · simp only [ContinuousMap.coe_mk, Set.Icc.coe_zero, Set.Icc.coe_one]
     push_cast
     ring
