@@ -46,8 +46,6 @@ and the determinant is surjective on both (`TauCeti.map_det_diagonalTorus`,
   as elements of the monomial subgroup, and the identification of the monomial subgroup modulo the
   diagonal torus with the symmetric group over a nontrivial semiring.
 * `TauCeti.natCard_monomialGL`, `TauCeti.relIndex_diagonalTorus_monomialGL`.
-* `TauCeti.relIndex_diagonalTorus_normalizer` gives the same index `n!` in the normalizer when
-  `k` is a commutative semiring with cancellation by nonzero elements and `kˣ` is nontrivial.
 * `TauCeti.index_diagonalTorus_two`, `TauCeti.two_mul_index_monomialGL_two`,
   `TauCeti.neg_one_mem_monomialGL`,
   `TauCeti.map_det_monomialGL`.
@@ -254,13 +252,6 @@ theorem normalizer_diagonalTorus_eq_monomialGL :
     Subgroup.normalizer (diagonalTorus k n : Set (GL (Fin n) k)) = monomialGL k n := by
   ext g
   exact mem_normalizer_diagonalTorus_iff_exists
-
-variable (k n) in
-/-- The diagonal torus has index `n!` in its normalizer when the unit group is nontrivial. -/
-theorem relIndex_diagonalTorus_normalizer :
-    (diagonalTorus k n).relIndex (Subgroup.normalizer (diagonalTorus k n)) = n.factorial := by
-  let _ : Nontrivial k := Units.val_injective.nontrivial
-  rw [normalizer_diagonalTorus_eq_monomialGL, relIndex_diagonalTorus_monomialGL]
 
 end Normalizer
 

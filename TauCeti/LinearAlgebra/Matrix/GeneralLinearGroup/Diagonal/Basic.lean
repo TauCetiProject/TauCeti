@@ -18,6 +18,8 @@ public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.SetTheory.Cardinal.Finite
 -- `Nat.card_units`, the number of units of a `GroupWithZero`.
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Algebra.Ring.Card
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
@@ -318,6 +320,16 @@ theorem centralizer_diagonalTorus_eq_top :
 end Subsingleton
 
 end Semiring
+
+/-- A split Cartan over a field of order at least four contains an
+element with nonscalar square, already in the first coordinate half-Cartan. -/
+theorem exists_diagGL_sq_notMem_center {K : Type*} [Field K] (hq : 4 ≤ ENat.card K) :
+    ∃ a : Kˣ, GeneralLinearGroup.diagonal ![a, 1] ^ 2 ∉ Subgroup.center (GL (Fin 2) K) := by
+  obtain ⟨a, ha0, ha⟩ := exists_ne_zero_sq_ne_one_of_four_le_enatCard hq
+  refine ⟨Units.mk0 a ha0, ?_⟩
+  rw [← map_pow, GeneralLinearGroup.mem_center_iff_val_mem_range_scalar]
+  apply notMem_range_scalar_diagGL (i := 0) (j := 1)
+  simpa [Units.ext_iff] using ha
 
 /-- A diagonal matrix of powers of `π`, with nonnegative exponents, is the image of the diagonal
 matrix of the same powers of `ϖ`. -/

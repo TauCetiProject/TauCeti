@@ -18,6 +18,7 @@ public import TauCeti.RingTheory.Norm.Units
 -- `Algebra.norm_ne_zero_iff`, `Module.natCard_eq_pow_finrank` and `Nat.card_units` are used only
 -- inside proofs, so downstream importers do not pay for them.
 import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.GroupTheory.Index.Basic
 -- Non-public: conjugation invariance of the shifted determinant is used only inside a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
@@ -28,6 +29,7 @@ import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 -- Non-public: `Algebra.leftMulMatrix_algebraMap` is used only inside a proof.
 import TauCeti.LinearAlgebra.Matrix.ToLin
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import Mathlib.RingTheory.Norm.Basic
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
@@ -258,6 +260,31 @@ theorem notMem_range_scalar_gl2NonSplitTorusHom {x : Eˣ}
   refine hx ⟨c, Algebra.leftMulMatrix_injective (nonSplitTorusBasis F E) ?_⟩
   rw [Algebra.leftMulMatrix_algebraMap, ← coe_gl2NonSplitTorusHom]
   exact hc
+
+/-- A separable quadratic extension gives a non-split Cartan containing an element
+with nonscalar square, even over the field of two elements. -/
+theorem exists_sq_notMem_center [Algebra.IsSeparable F E] :
+    ∃ x ∈ GL2NonSplitTorus F E, x ^ 2 ∉ Subgroup.center (GL (Fin 2) F) := by
+  obtain ⟨σ, hσ⟩ := Algebra.IsQuadraticExtension.exists_algEquiv_ne_one F E
+  -- An automorphism fixing all squares fixes both x² and (x + 1)², hence x.
+  obtain ⟨x, hx⟩ : ∃ x : E, σ (x ^ 2) ≠ x ^ 2 := by
+    by_contra! h
+    apply hσ
+    ext x
+    have h₁ := h x
+    have h₂ := h (x + 1)
+    rw [map_pow, sq_eq_sq_iff_eq_or_eq_neg] at h₁
+    rw [map_pow, map_add, map_one, sq_eq_sq_iff_eq_or_eq_neg] at h₂
+    rw [AlgEquiv.one_apply]
+    grind
+  have hx0 : x ≠ 0 := by rintro rfl; simp at hx
+  let u := Units.mk0 x hx0
+  refine ⟨GL2NonSplitTorusHom F E u, GL2NonSplitTorus.mem_iff.mpr ⟨u, rfl⟩, ?_⟩
+  rw [← map_pow, GeneralLinearGroup.mem_center_iff_val_mem_range_scalar]
+  apply GL2NonSplitTorus.notMem_range_scalar_gl2NonSplitTorusHom
+  rw [Units.val_pow_eq_pow_val, Units.val_mk0]
+  rintro ⟨a, ha⟩
+  exact hx (ha ▸ σ.commutes a)
 
 /-- The key computation behind non-splitness: for `x : E` outside `F`, the matrix of multiplication
 by `x` has no eigenvalue `a : F`. -/

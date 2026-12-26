@@ -5,6 +5,9 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.GroupTheory.Index
+import Mathlib.Data.Finite.Perm
+
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
@@ -66,6 +69,8 @@ Weyl group of the corresponding coordinate root datum with the same permutation 
   diagonal coordinates by its coordinate permutation.
 * `TauCeti.diagonalNormalizerQuotientMulEquivPerm`: the normalizer quotient is the symmetric
   group.
+* `TauCeti.relIndex_diagonalTorus_normalizer` gives index `n!` in the normalizer when
+  `k` is a commutative semiring with cancellation by nonzero elements and `kˣ` is nontrivial.
 
 ## References
 
@@ -641,6 +646,14 @@ theorem diagonalNormalizerQuotientMulEquivPerm_symm_apply (σ : Equiv.Perm (Fin 
         ⟨permutationGL (k := k) σ, permutationGL_mem_normalizer σ⟩ := by
   apply (diagonalNormalizerQuotientMulEquivPerm (k := k) (n := n)).injective
   simp
+
+variable (k n) in
+/-- The diagonal torus has index `n!` in its normalizer when the unit group is nontrivial. -/
+theorem relIndex_diagonalTorus_normalizer :
+    (diagonalTorus k n).relIndex (Subgroup.normalizer (diagonalTorus k n)) = n.factorial := by
+  rw [Subgroup.relIndex, Subgroup.index_eq_card]
+  exact (Nat.card_congr (diagonalNormalizerQuotientMulEquivPerm (k := k) (n := n)).toEquiv).trans
+    (by rw [Nat.card_perm, Nat.card_fin])
 
 end IsCancelMulZero
 

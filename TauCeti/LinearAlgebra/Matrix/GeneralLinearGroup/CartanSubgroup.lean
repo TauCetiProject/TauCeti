@@ -7,8 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonSplitTorus.Basic
-import TauCeti.Algebra.Ring.Card
-import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.GroupTheory.Index.Two
 import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer
@@ -116,57 +114,7 @@ theorem smul_eq_of_smul_mem_normalizer_of_sq_notMem_center_GL_fin_two
   apply TauCeti.eq_of_mem_normalizer_of_sq_notMem_center_GL_fin_two hC hi hc
     (smul_mem_pointwise_smul _ _ _ hx) h
   rw [← smul_pow']
-  intro hs
-  apply hne
-  apply characteristic_iff_comap_le.mp centerCharacteristic e
-  rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom]
-  rwa [MulAut.smul_def] at hs
-
-end MulAut
-
-namespace TauCeti
-
-variable {K E : Type*} [Field K] [Field E] [Algebra K E]
-  [Algebra.IsQuadraticExtension K E]
-
-/-- A split Cartan over a field of order at least four contains an
-element with nonscalar square, already in the first coordinate half-Cartan. -/
-theorem exists_diagGL_sq_notMem_center (hq : 4 ≤ ENat.card K) :
-    ∃ a : Kˣ, GeneralLinearGroup.diagonal ![a, 1] ^ 2 ∉ center (GL (Fin 2) K) := by
-  obtain ⟨a, ha0, ha⟩ := exists_ne_zero_sq_ne_one_of_four_le_enatCard hq
-  refine ⟨Units.mk0 a ha0, ?_⟩
-  rw [← map_pow, GeneralLinearGroup.mem_center_iff_val_mem_range_scalar]
-  apply notMem_range_scalar_diagGL (i := 0) (j := 1)
-  simpa [Units.ext_iff] using ha
-
-/-- A separable quadratic extension gives a non-split Cartan containing an element
-with nonscalar square, even over the field of two elements. -/
-theorem GL2NonSplitTorus.exists_sq_notMem_center [Algebra.IsSeparable K E] :
-    ∃ x ∈ GL2NonSplitTorus K E, x ^ 2 ∉ center (GL (Fin 2) K) := by
-  obtain ⟨σ, hσ⟩ := Algebra.IsQuadraticExtension.exists_algEquiv_ne_one K E
-  -- An automorphism fixing all squares fixes both x² and (x + 1)², hence x.
-  obtain ⟨x, hx⟩ : ∃ x : E, σ (x ^ 2) ≠ x ^ 2 := by
-    by_contra! h
-    apply hσ
-    ext x
-    have h₁ := h x
-    have h₂ := h (x + 1)
-    rw [map_pow, sq_eq_sq_iff_eq_or_eq_neg] at h₁
-    rw [map_pow, map_add, map_one, sq_eq_sq_iff_eq_or_eq_neg] at h₂
-    rw [AlgEquiv.one_apply]
-    grind
-  have hx0 : x ≠ 0 := by rintro rfl; simp at hx
-  let u := Units.mk0 x hx0
-  refine ⟨GL2NonSplitTorusHom K E u, GL2NonSplitTorus.mem_iff.mpr ⟨u, rfl⟩, ?_⟩
-  rw [← map_pow, GeneralLinearGroup.mem_center_iff_val_mem_range_scalar]
-  apply GL2NonSplitTorus.notMem_range_scalar_gl2NonSplitTorusHom
-  rw [Units.val_pow_eq_pow_val, Units.val_mk0]
-  rintro ⟨a, ha⟩
-  exact hx (ha ▸ σ.commutes a)
-
-end TauCeti
-
-namespace MulAut
+  exact mt (MulEquivClass.apply_mem_center_iff e).mp hne
 
 open TauCeti
 
@@ -198,7 +146,7 @@ theorem smul_gl2NonSplitTorus_eq_of_le_normalizer [Algebra.IsSeparable K E]
     (hC : centralizer (C : Set (GL (Fin 2) K)) = C)
     (hi : C.relIndex (normalizer C) = 2)
     (h : e • GL2NonSplitTorus K E ≤ normalizer C) : e • GL2NonSplitTorus K E = C := by
-  obtain ⟨x, hx, hn⟩ := GL2NonSplitTorus.exists_sq_notMem_center (K := K) (E := E)
+  obtain ⟨x, hx, hn⟩ := GL2NonSplitTorus.exists_sq_notMem_center (F := K) (E := E)
   exact e.smul_eq_of_smul_mem_normalizer_of_sq_notMem_center_GL_fin_two hC hi
     GL2NonSplitTorus.centralizer_eq hx hn (h (smul_mem_pointwise_smul _ _ _ hx))
 

@@ -273,7 +273,7 @@ theorem centralizer_gl2NonSplitTorusHom (hx : (x : E) ∉ Set.range (algebraMap 
 open _root_.Subgroup in
 /-- The unit group of a quadratic extension `E/F`, acting by multiplication on `E`, is its own
 centralizer in `GL₂(F)`. When `E/F` is separable, this group is the non-split Cartan. -/
-theorem centralizer_eq :
+@[simp] theorem centralizer_eq :
     centralizer (GL2NonSplitTorus F E : Set (GL (Fin 2) F)) = GL2NonSplitTorus F E := by
   obtain ⟨x, hx⟩ := Algebra.IsQuadraticExtension.exists_notMem_range_algebraMap F E
   have hx0 : x ≠ 0 := fun h ↦ hx ⟨0, by rw [map_zero, h]⟩
