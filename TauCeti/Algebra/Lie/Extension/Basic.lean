@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Derivation.Basic
 public import Mathlib.Algebra.Lie.Extension
 public import Mathlib.Algebra.Lie.Prod
 public import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Extensions built from 2-cocycles
@@ -24,7 +25,9 @@ and comparisons with extensions whose kernels are themselves abelian Lie algebra
 * `LieAlgebra.ofProdLinearEquiv`: the identification `LieAlgebra.ofProd` with `L × M` as a linear
   equivalence, so that finiteness transfers to `LieAlgebra.ofTwoCocycle c`;
 * `LieAlgebra.ofTwoCocycle.proj`: the projection onto `L` as a surjective Lie algebra
-  homomorphism, whose kernel `0 × M` is an abelian ideal;
+  homomorphism, whose kernel `0 × M` is an abelian ideal, central for trivial coefficients
+  (`LieAlgebra.ofTwoCocycle.ker_proj_le_center`), so that `(x, m)` is ad-nilpotent exactly when
+  `x` is (`LieAlgebra.ofTwoCocycle.isNilpotent_ad_ofProd_iff`);
 * `LieAlgebra.ofTwoCocycle.map` and `LieAlgebra.ofTwoCocycle.mapEquiv`: for trivial coefficients,
   the morphisms and isomorphisms of central extensions `(x, m) ↦ (φ x, e m)` induced by a map `φ`
   of the quotients and a linear map `e` of the kernels carrying one cocycle to the other;
@@ -112,6 +115,21 @@ instance : IsLieAbelian (proj c).ker where
     have hb := (mem_ker_proj c).1 b.property
     refine Subtype.ext ((ofProd c).symm.injective ?_)
     simp [bracket_ofTwoCocycle, ha, hb]
+
+/-- For trivial coefficients the kernel `0 × M` of the projection is central. -/
+lemma ker_proj_le_center [LieModule.IsTrivial L M] : (proj c).ker ≤ center R (ofTwoCocycle c) :=
+  fun x hx ↦ (LieModule.mem_maxTrivSubmodule R _ _ _).2 fun y ↦ by
+    simp only [bracket_ofTwoCocycle, (mem_ker_proj c).1 hx, lie_zero, trivial_lie_zero, map_zero,
+      sub_zero, add_zero]
+    exact of_zero c
+
+/-- For trivial coefficients, an element `(x, m)` of the extension is ad-nilpotent if and only if
+its projection `x` is. -/
+@[simp]
+lemma isNilpotent_ad_ofProd_iff [LieModule.IsTrivial L M] {x : L} {m : M} :
+    IsNilpotent (ad R (ofTwoCocycle c) (ofProd c (x, m))) ↔ IsNilpotent (ad R L x) :=
+  ⟨fun h ↦ by simpa using (proj c).isNilpotent_ad_of_surjective (proj_surjective c) h,
+    fun h ↦ (proj c).isNilpotent_ad_of_ker_le_center (ker_proj_le_center c) (by simpa using h)⟩
 
 /-- The zero-coefficient Lie section over a subalgebra on which the cocycle vanishes.
 No triviality assumption on the coefficient action is needed. -/
@@ -546,10 +564,7 @@ theorem ofProd_symm_centralElement :
 
 /-- The element `K` is central. -/
 theorem centralElement_mem_center : centralElement c ∈ center R (ofTwoCocycle c) :=
-  (LieModule.mem_maxTrivSubmodule R _ _ _).2 fun v ↦ by
-    simp only [centralElement, bracket_ofTwoCocycle, Equiv.symm_apply_apply, lie_zero,
-      trivial_lie_zero, map_zero, sub_zero, add_zero]
-    exact of_zero c
+  ker_proj_le_center c ((mem_ker_proj c).2 (by rw [ofProd_symm_centralElement]))
 
 /-- The element `K` is nonzero over a nontrivial ring. -/
 theorem centralElement_ne_zero [Nontrivial R] : centralElement c ≠ 0 := by

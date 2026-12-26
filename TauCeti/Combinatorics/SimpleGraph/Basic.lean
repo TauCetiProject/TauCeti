@@ -13,7 +13,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Basic
 This file supplements `Mathlib.Combinatorics.SimpleGraph.Basic` with properties of
 `SimpleGraph.fromRel` and characterizations of adjacency and edge sets for the symmetric difference
 `G₁ ∆ G₂` of two simple graphs. It also identifies complete-graph edges with two-element
-finite sets.
+finite sets, and full support with the absence of isolated vertices.
 
 ## Main results
 
@@ -35,6 +35,11 @@ finite sets.
 * `SimpleGraph.neighborSet_ne_singleton_self` and
   `SimpleGraph.IsIsolated.neighborSet_ne_singleton`: no vertex is its own only neighbour, and no
   vertex has an isolated vertex as its only neighbour.
+* `SimpleGraph.incidenceSet_eq_image_neighborSet`: the edges at `u` are the pairs joining `u` to
+  its neighbours, and `SimpleGraph.edgeSet_inter_incidenceSet_of_le` cuts them out of the edges at
+  `u` of a supergraph.
+* `SimpleGraph.support_eq_univ_iff_forall_not_isIsolated`: the support is the whole vertex type
+  exactly when no vertex is isolated.
 * `SimpleGraph.neighborTraces G A`: the subsets `{a ∈ A | G.Adj b a}` of a finite set `A`, for `b`
   a vertex of the whole graph, with `SimpleGraph.mem_neighborTraces` and the restriction law
   `SimpleGraph.image_inter_neighborTraces`.
@@ -161,6 +166,30 @@ theorem neighborSet_ne_singleton_self (G : SimpleGraph V) (v : V) : G.neighborSe
 theorem IsIsolated.neighborSet_ne_singleton {G : SimpleGraph V} {v : V} (h : G.IsIsolated v)
     (w : V) : G.neighborSet w ≠ {v} := fun hw ↦
   h w ((G.mem_neighborSet w v).1 (by rw [hw]; exact Set.mem_singleton v)).symm
+
+/-- A graph has no isolated vertices exactly when its support is the whole vertex type. -/
+theorem support_eq_univ_iff_forall_not_isIsolated {G : SimpleGraph V} :
+    G.support = Set.univ ↔ ∀ v, ¬ G.IsIsolated v := by
+  simp [Set.eq_univ_iff_forall, mem_support_iff_not_isIsolated]
+
+/-! ### Incidence sets -/
+
+/-- The edges at `u` are the pairs joining `u` to its neighbours. -/
+theorem incidenceSet_eq_image_neighborSet (G : SimpleGraph V) (u : V) :
+    G.incidenceSet u = Sym2.mkEmbedding u '' G.neighborSet u := by
+  ext e
+  constructor
+  · rintro ⟨he, hue⟩
+    obtain ⟨x, rfl⟩ := Sym2.mem_iff_exists.1 hue
+    exact ⟨x, (mem_neighborSet G u x).2 ((mem_edgeSet G).1 he), rfl⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact (G.mem_incidenceSet u x).2 hx
+
+/-- For a subgraph `G ≤ H`, the edges of `G` among the edges of `H` at `u` are the edges of `G` at
+`u`. -/
+theorem edgeSet_inter_incidenceSet_of_le {G H : SimpleGraph V} (h : G ≤ H) (u : V) :
+    G.edgeSet ∩ H.incidenceSet u = G.incidenceSet u :=
+  Set.ext fun _ => ⟨fun he => ⟨he.1, he.2.2⟩, fun he => ⟨he.1, edgeSet_mono h he.1, he.2⟩⟩
 
 /-! ### Neighbourhood traces -/
 

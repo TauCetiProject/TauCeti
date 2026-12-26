@@ -179,9 +179,7 @@ private theorem exists_diffeomorph_transverse (hX : IsAdaptedPseudoGradient f X)
       rw [show (fun s ↦ Ψ s x) = fun s ↦ hX.flow (σ s 0)
         (hX.levelTwist ρ V (fun i ↦ σ s i.succ) x) from funext fun s ↦ hΨ s x]
       exact surjective_mfderiv_comp
-        (g := fun s ↦ hX.flow (s 0) (hX.levelTwist ρ V (fun i ↦ s i.succ) x))
-        ((hG.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiableAt (by simp))
-        ((hσ.differentiable (by simp)) s).mdifferentiableAt
+        (g := fun s : Fin (k + 1) → ℝ ↦ hX.flow (s 0) (hX.levelTwist ρ V (fun i ↦ s i.succ) x))
         (hsurj _ (hσrange.le (mem_range_self s)) x (ball_subset_closedBall hx))
         (by rw [mfderiv_eq_fderiv]; exact hσs s)
   obtain ⟨s, hs⟩ := hnull.dense_compl.nonempty
