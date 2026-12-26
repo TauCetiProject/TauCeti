@@ -192,14 +192,10 @@ theorem IsHomogeneous.finrank_quotient_eq_eval_one [Finite σ] {S : Type*} [Semi
   let V := TauCeti.GradedAlgebra.quotientPiece (homogeneousSubmodule σ k) I
   have hV (s : ℕ) : (Module.finrank k (V s) : S) = q.coeff s := by
     rw [← hq s, hilbertFunction_def]
-  have hfin : {s | V s ≠ ⊥}.Finite := by
-    refine q.support.finite_toSet.subset fun s hs ↦ Polynomial.mem_support_iff.mpr ?_
-    rw [← hV s, Nat.cast_ne_zero]
-    exact Submodule.finrank_eq_zero.not.mpr hs
   have hsupp : (Function.support fun s ↦ Module.finrank k (V s)) ⊆ q.support := fun s hs ↦
     Polynomial.mem_support_iff.mpr (hV s ▸ Nat.cast_ne_zero.mpr hs)
   rw [← TauCeti.finsum_finrank_eq_finrank_of_isInternal
-      (TauCeti.GradedAlgebra.isInternal_quotientPiece (homogeneousSubmodule σ k) I hI) hfin,
+      (TauCeti.GradedAlgebra.isInternal_quotientPiece (homogeneousSubmodule σ k) I hI),
     finsum_eq_sum_of_support_subset _ hsupp, Polynomial.eval_eq_sum, Polynomial.sum_def]
   push_cast
   exact Finset.sum_congr rfl fun s _ ↦ by rw [hV s, one_pow, mul_one]

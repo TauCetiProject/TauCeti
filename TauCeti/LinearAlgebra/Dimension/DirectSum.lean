@@ -26,15 +26,15 @@ dimension count for vector spaces.
 whose supremum need not be the whole module, and
 `TauCeti.finrank_biSup_eq_sum_finrank_of_iSupIndep` for the members of such a family indexed by a
 finite set. `TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep` is the count for an independent
-family indexed by an arbitrary type in which all but finitely many members vanish, written with
-`finsum`.
+family indexed by an arbitrary type, written with `finsum`. If infinitely many members are nonzero,
+then the supremum has infinite rank and the sum has infinite support, so both sides are zero.
 
 Conversely, over a division ring, subspaces that span a finite-dimensional space and whose
 dimensions add up to at most its dimension form an internal direct sum,
 `TauCeti.isInternal_of_iSup_eq_top_of_sum_finrank_le`.
 
 `TauCeti.finsum_finrank_eq_finrank_of_isInternal` is the same count for a decomposition indexed by
-an arbitrary type in which all but finitely many summands vanish, written with `finsum`. A graded
+an arbitrary type, written with `finsum`. A graded
 decomposition is usually indexed by `ℤ` even when only finitely many degrees occur, so this is the
 form such a decomposition meets.
 
@@ -97,26 +97,38 @@ theorem finrank_biSup_eq_sum_finrank_of_iSupIndep (h : iSupIndep V) (s : Finset 
     (h.comp Subtype.val_injective)
 
 /-- **The rank of the supremum of an independent family of submodules is the sum of their
-ranks**, for a family indexed by an arbitrary type in which only finitely many members are
-nonzero. -/
-theorem finrank_iSup_eq_finsum_finrank_of_iSupIndep (h : iSupIndep V)
-    (hV : {i | V i ≠ ⊥}.Finite) : finrank R ↥(⨆ i, V i) = ∑ᶠ i, finrank R (V i) := by
-  have := hV.fintype
-  have hsupport : (Function.support fun i ↦ finrank R (V i)) ⊆ hV.toFinset :=
-    Function.support_subset_iff'.2 fun i hi ↦
-      have := Submodule.subsingleton_iff_eq_bot.2 (by simpa using hi)
-      Module.finrank_zero_of_subsingleton
-  rw [finsum_eq_sum_of_support_subset _ hsupport, ← iSup_ne_bot_subtype,
-    finrank_iSup_eq_sum_finrank_of_iSupIndep (V := fun i : {i // V i ≠ ⊥} ↦ V i)
-      (h.comp Subtype.val_injective)]
-  exact (Finset.sum_subtype hV.toFinset (p := fun i ↦ V i ≠ ⊥) (by simp)
-    fun i ↦ finrank R (V i)).symm
+ranks**, for a family indexed by an arbitrary type. If infinitely many members are nonzero, then
+both sides are zero. -/
+theorem finrank_iSup_eq_finsum_finrank_of_iSupIndep (h : iSupIndep V) :
+    finrank R ↥(⨆ i, V i) = ∑ᶠ i, finrank R (V i) := by
+  have hsupport : (Function.support fun i ↦ finrank R (V i)) = {i | V i ≠ ⊥} := by
+    ext i
+    simp [Module.finrank_eq_zero_iff_of_free, Submodule.subsingleton_iff_eq_bot]
+  by_cases hV : (Function.support fun i ↦ finrank R (V i)).Finite
+  · have hsup : ⨆ i ∈ hV.toFinset, V i = ⨆ i, V i := by
+      simp only [Set.Finite.mem_toFinset, hsupport, Set.mem_ofPred_eq]
+      exact iSup_subtype'.trans (iSup_ne_bot_subtype V)
+    rw [finsum_eq_sum_of_support_subset _ hV.coe_toFinset.ge,
+      ← finrank_biSup_eq_sum_finrank_of_iSupIndep h, hsup]
+  rw [finsum_of_infinite_support hV]
+  -- The supremum of any `n` nonzero members has rank at least `n`, so the total rank is infinite.
+  refine Cardinal.toNat_apply_of_aleph0_le (Cardinal.aleph0_le.mpr fun n ↦ ?_)
+  obtain ⟨s, hs, rfl⟩ := Set.Infinite.exists_subset_card_eq hV n
+  have : Module.Finite R ↥(⨆ i ∈ s, V i) :=
+    Module.Finite.iff_fg.mpr <| Submodule.fg_biSup s V fun _ _ ↦
+      Module.Finite.iff_fg.mp inferInstance
+  calc (s.card : Cardinal) ≤ (∑ i ∈ s, finrank R (V i) : ℕ) := by
+        rw [Finset.card_eq_sum_ones]
+        exact_mod_cast Finset.sum_le_sum fun i hi ↦ Nat.one_le_iff_ne_zero.mpr (hs hi)
+    _ = Module.rank R ↥(⨆ i ∈ s, V i) := by
+        rw [← finrank_biSup_eq_sum_finrank_of_iSupIndep h, Module.finrank_eq_rank]
+    _ ≤ Module.rank R ↥(⨆ i, V i) := Submodule.rank_mono (iSup₂_le fun i _ ↦ le_iSup V i)
 
 /-- **The ranks of the summands of an internal direct sum add up**, for a decomposition indexed by
-an arbitrary type in which only finitely many summands are nonzero. -/
-theorem finsum_finrank_eq_finrank_of_isInternal [DecidableEq ι] (h : DirectSum.IsInternal V)
-    (hV : {i | V i ≠ ⊥}.Finite) : ∑ᶠ i, finrank R (V i) = finrank R M := by
-  rw [← finrank_iSup_eq_finsum_finrank_of_iSupIndep h.submodule_iSupIndep hV,
+an arbitrary type. If infinitely many summands are nonzero, then both sides are zero. -/
+theorem finsum_finrank_eq_finrank_of_isInternal [DecidableEq ι] (h : DirectSum.IsInternal V) :
+    ∑ᶠ i, finrank R (V i) = finrank R M := by
+  rw [← finrank_iSup_eq_finsum_finrank_of_iSupIndep h.submodule_iSupIndep,
     h.submodule_iSup_eq_top, finrank_top]
 
 end Ring
