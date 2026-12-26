@@ -15,6 +15,9 @@ public import TauCeti.Analysis.Normed.Lp.Propagation
 For Hilbert spaces the adjoint interchanges the two indices of each block and preserves
 propagation. Thus finite propagation defines a star-subalgebra.
 
+For scalar Hilbert sums, a propagation bound is equivalent to vanishing of matrix
+coefficients beyond the given radius.
+
 ## References
 
 * J. Špakula and R. Willett, *On rigidity of Roe algebras*, Definitions 1.3 and 2.1.
@@ -25,6 +28,19 @@ public section
 open scoped ENNReal
 
 namespace ContinuousLinearMap
+
+open Classical in
+open scoped InnerProductSpace in
+/-- A scalar operator has propagation at most a given radius exactly when its matrix
+coefficients vanish beyond that radius. The input index is the column index. -/
+theorem propagation_le_iff_inner_single_eq_zero {𝕜 : Type*} [RCLike 𝕜]
+    {X : Type*} [EDist X]
+    {T : lp (fun _ : X => 𝕜) 2 →L[𝕜] lp (fun _ : X => 𝕜) 2} {r : ℝ≥0∞} :
+    T.propagation ≤ r ↔ ∀ i j : X, r < edist j i →
+      ⟪lp.single 2 i (1 : 𝕜), T (lp.single 2 j 1)⟫_𝕜 = 0 := by
+  simp only [lp.inner_single_left, RCLike.inner_apply, map_one, mul_one]
+  rw [propagation_le_iff_single_one_eq_zero]
+  exact forall_comm
 
 variable {X 𝕜 : Type*} {E : X → Type*} [∀ x, NormedAddCommGroup (E x)]
 
