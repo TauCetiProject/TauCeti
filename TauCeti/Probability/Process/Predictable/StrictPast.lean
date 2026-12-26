@@ -28,8 +28,8 @@ is needed to condition a martingale or a jump on the strict past at a predictabl
 
 Comparison events also belong to the strict past if the time set is linearly ordered and its order
 topology is second countable: for a stopping time `σ` and an arbitrary random time `τ`, both
-`{σ < τ}` and `{τ ≤ σ}` are in `𝓕_{τ−}`. If `τ` is also a stopping time, a random variable known at
-time `σ` is `𝓕_{τ−}`-measurable once restricted to `{σ < τ}`.
+`{σ < τ}` and `{τ ≤ σ}` are in `𝓕_{τ−}`, and a random variable known at time `σ` is
+`𝓕_{τ−}`-measurable once restricted to `{σ < τ}`.
 
 ## References
 
@@ -280,18 +280,26 @@ theorem IsStoppingTime.measurableSet_leftMeasurableSpace_ge (hσ : IsStoppingTim
     (τ : Ω → WithTop ι) : MeasurableSet[𝓕.leftMeasurableSpace τ] {ω | τ ω ≤ σ ω} := by
   simpa only [compl_ofPred, not_lt] using (hσ.measurableSet_leftMeasurableSpace_lt τ).compl
 
-/-- For stopping times `σ` and `τ`, a random variable `ξ` known at `σ`, restricted to the event
-`{σ < τ}`, is strongly measurable for the strict past of `τ`. -/
+/-- For a stopping time `σ`, a random variable `ξ` known at `σ` and any random time `τ`, the
+restriction of `ξ` to the event `{σ < τ}` is strongly measurable for the strict past of `τ`. -/
 theorem IsStoppingTime.stronglyMeasurable_leftMeasurableSpace_indicator_lt {E : Type*}
-    [TopologicalSpace E] [Zero E] {ξ : Ω → E} (hσ : IsStoppingTime 𝓕 σ) (hτ : IsStoppingTime 𝓕 τ)
-    (hξ : StronglyMeasurable[hσ.measurableSpace] ξ) :
+    [TopologicalSpace E] [Zero E] {ξ : Ω → E} (hσ : IsStoppingTime 𝓕 σ)
+    (hξ : StronglyMeasurable[hσ.measurableSpace] ξ) (τ : Ω → WithTop ι) :
     StronglyMeasurable[𝓕.leftMeasurableSpace τ] ({ω | σ ω < τ ω}.indicator ξ) := by
-  have hlt : MeasurableSet[hσ.measurableSpace] {ω | σ ω < τ ω} := by
-    simpa only [compl_ofPred, not_le] using (hτ.measurableSet_stopping_time_le hσ).compl
-  refine (hξ.indicator hlt).stronglyMeasurable_of_measurableSpace_le_on hlt (fun A hA ↦ ?_)
-    fun ω hω ↦ indicator_of_notMem hω ξ
-  have h := hσ.measurableSet_leftMeasurableSpace_inter_lt hA τ
-  rwa [inter_right_comm, inter_self] at h
+  -- On `{σ < τ}` the σ-algebra of `σ` is contained in the strict past of `τ`.
+  have hle : hσ.measurableSpace.comap ((↑) : {ω | σ ω < τ ω} → Ω) ≤
+      (𝓕.leftMeasurableSpace τ).comap (↑) := by
+    rintro _ ⟨A, hA, rfl⟩
+    exact ⟨_, hσ.measurableSet_leftMeasurableSpace_inter_lt hA τ,
+      Subtype.preimage_coe_inter_self _ A⟩
+  refine stronglyMeasurable_of_restrict_of_restrict_compl
+    (hσ.measurableSet_leftMeasurableSpace_lt τ) ?_ ?_
+  · have he : {ω | σ ω < τ ω}.domRestrict ({ω | σ ω < τ ω}.indicator ξ) = ξ ∘ (↑) :=
+      funext fun ω ↦ indicator_of_mem ω.property ξ
+    rw [he]
+    exact (hξ.comp_measurable (comap_measurable _)).mono hle
+  · exact stronglyMeasurable_const' fun x y ↦
+      (indicator_of_notMem x.property ξ).trans (indicator_of_notMem y.property ξ).symm
 
 /-- For a stopping time `σ` and any random time `τ`, the event `{⊥ < σ, τ ≤ σ}` belongs to the
 strict past of `τ`. -/
