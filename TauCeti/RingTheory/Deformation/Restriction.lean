@@ -131,7 +131,7 @@ theorem framedRestrict_mul (ι : H →ₜ* G) (α β : A.strictKernel n) (ρ : L
 /-- Framed restriction commutes with pushforward along a morphism `f` of `C_Λ`, which carries the
 frame `α` to its image. -/
 theorem framedRestrict_map (ι : H →ₜ* G) (f : A ⟶ B) (ρ : Lift ρbar A) (α : A.strictKernel n) :
-    (ρ.map f).framedRestrict ι ⟨_, map_mem_strictKernel f α.property⟩ =
+    (ρ.map f).framedRestrict ι ⟨_, (map_mem_strictKernel_iff f).mpr α.property⟩ =
       (ρ.framedRestrict ι α).map f :=
   ext fun h ↦ by simp
 

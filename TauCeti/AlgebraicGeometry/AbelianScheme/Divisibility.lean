@@ -13,9 +13,8 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 # Torsion detects divisibility of homomorphisms of abelian schemes
 
 Let `A` and `B` be abelian schemes over an arbitrary base scheme `S`, and let `n` be an integer
-such that multiplication by `n` on `A` is flat and surjective. This holds when `n` is invertible
-on `S`, and more generally when at every point `s` of `S` either `n` is nonzero in the residue
-field `κ(s)` or the fibre of `A` over `s` has dimension zero
+such that multiplication by `n` on `A` is flat and surjective. This holds when `n ≠ 0`, in every
+residue characteristic, and for every `n` when the fibres of `A` have dimension zero
 (`TauCeti.AlgebraicGeometry.AbelianScheme.flat_mulBy_left` and
 `TauCeti.AlgebraicGeometry.AbelianScheme.surjective_mulBy_left`).
 
@@ -34,10 +33,7 @@ Both rest on the same two facts. Every homomorphism commutes with multiplication
 a homomorphism factors exactly when it kills its kernel
 (`TauCeti.AlgebraicGeometry.AbelianScheme.existsUnique_comp_eq_iff_kernel_ι_comp_eq_zero`).
 Over a field these are `TauCeti.AlgebraicGeometry.AbelianVariety.existsUnique_comp_mulBy_eq_iff`
-and `TauCeti.AlgebraicGeometry.AbelianVariety.Hom.eq_one_of_zpow_eq_one_of_isIsogeny`.
-
-Integers divisible by a residue characteristic are not covered on positive-dimensional fibres,
-where surjectivity of multiplication by `n` goes through the theorem of the cube.
+and `TauCeti.AlgebraicGeometry.AbelianVariety.Hom.hasUniqueRoots`.
 
 ## Main results
 
@@ -48,11 +44,11 @@ where surjectivity of multiplication by `n` goes through the theorem of the cube
 * `TauCeti.AlgebraicGeometry.AbelianScheme.zpow_left_inj` and
   `TauCeti.AlgebraicGeometry.AbelianScheme.eq_one_of_zpow_eq_one`: homomorphisms out of `A` have
   no `n`-torsion.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.existsUnique_comp_mulBy_eq_iff_of_isUnit`,
-  `AbelianScheme.existsUnique_comp_mulBy_eq_iff_torsionι_comp_eq_one_of_isUnit`,
-  `TauCeti.AlgebraicGeometry.AbelianScheme.zpow_left_inj_of_isUnit` and
-  `TauCeti.AlgebraicGeometry.AbelianScheme.eq_one_of_zpow_eq_one_of_isUnit`: the same results
-  for `n` invertible on `S`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.existsUnique_comp_mulBy_eq_iff_of_ne_zero`,
+  `AbelianScheme.existsUnique_comp_mulBy_eq_iff_torsionι_comp_eq_one_of_ne_zero`,
+  `TauCeti.AlgebraicGeometry.AbelianScheme.zpow_left_inj_of_ne_zero` and
+  `TauCeti.AlgebraicGeometry.AbelianScheme.eq_one_of_zpow_eq_one_of_ne_zero`: the same results
+  for every nonzero integer `n`, in every residue characteristic.
 
 ## References
 
@@ -138,52 +134,54 @@ theorem existsUnique_comp_mulBy_eq_iff_torsionι_comp_eq_one (f : A ⟶ B) :
 
 end Divisibility
 
-/-! ### Integers invertible on the base -/
+/-! ### Nonzero integers -/
 
-section IsUnit
+section NeZero
 
-/-- **Homomorphisms have no torsion invertible on the base.** If `n` is invertible on `S`, two
-morphisms `h, h' : A ⟶ B` over `S` preserving the group laws are equal when `h ^ n = h' ^ n`. -/
-theorem zpow_left_inj_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) {h h' : A.toOver ⟶ B.toOver}
-    [IsMonHom h] [IsMonHom h'] : h ^ n = h' ^ n ↔ h = h' :=
-  have := flat_mulBy_left_of_isUnit (A := A) hn
-  have := surjective_mulBy_left_of_isUnit (A := A) hn
+variable (hn : n ≠ 0)
+include hn
+
+/-- **Homomorphisms have no torsion.** If `n ≠ 0`, two morphisms `h, h' : A ⟶ B` over `S`
+preserving the group laws are equal when `h ^ n = h' ^ n`, in every residue characteristic. -/
+theorem zpow_left_inj_of_ne_zero {h h' : A.toOver ⟶ B.toOver} [IsMonHom h] [IsMonHom h'] :
+    h ^ n = h' ^ n ↔ h = h' :=
+  have := flat_mulBy_left (A := A) (.inl hn)
+  have := surjective_mulBy_left (A := A) (.inl hn)
   zpow_left_inj
 
-/-- **Homomorphisms have no torsion invertible on the base.** If `n` is invertible on `S` and a
-morphism `h : A ⟶ B` over `S` preserving the group laws satisfies `h ^ n = 1`, then `h` is the
-zero homomorphism `1`. -/
-theorem eq_one_of_zpow_eq_one_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) {h : A.toOver ⟶ B.toOver}
-    [IsMonHom h] (e : h ^ n = 1) : h = 1 :=
-  have := flat_mulBy_left_of_isUnit (A := A) hn
-  have := surjective_mulBy_left_of_isUnit (A := A) hn
+/-- **Homomorphisms have no torsion.** If `n ≠ 0` and a morphism `h : A ⟶ B` over `S` preserving
+the group laws satisfies `h ^ n = 1`, then `h` is the zero homomorphism `1`, in every residue
+characteristic. -/
+theorem eq_one_of_zpow_eq_one_of_ne_zero {h : A.toOver ⟶ B.toOver} [IsMonHom h]
+    (e : h ^ n = 1) : h = 1 :=
+  have := flat_mulBy_left (A := A) (.inl hn)
+  have := surjective_mulBy_left (A := A) (.inl hn)
   eq_one_of_zpow_eq_one e
 
 variable [IsCommMonObj A.toOver]
 
-/-- **Torsion detects divisibility by an integer invertible on the base, on points.** Let the
-group law of `A` be commutative and `n` be invertible on `S`. A homomorphism `f : A ⟶ B` is `n`
-times a unique homomorphism `h`, that is `f = h ≫ [n]`, if and only if for every scheme `T` over
-`S`, `f` sends each `T`-valued point `x` of `A` with `x ^ n = 1` to the unit. -/
-theorem existsUnique_comp_mulBy_eq_iff_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) (f : A ⟶ B) :
+/-- **Torsion detects divisibility by a nonzero integer, on points.** Let the group law of `A` be
+commutative and `n ≠ 0`. A homomorphism `f : A ⟶ B` is `n` times a unique homomorphism `h`, that
+is `f = h ≫ [n]`, if and only if for every scheme `T` over `S`, `f` sends each `T`-valued point
+`x` of `A` with `x ^ n = 1` to the unit. This holds in every residue characteristic. -/
+theorem existsUnique_comp_mulBy_eq_iff_of_ne_zero (f : A ⟶ B) :
     (∃! h : A ⟶ B, toOverHom h ≫ B.mulBy n = toOverHom f) ↔
       ∀ (T : Over S) (x : T ⟶ A.toOver), x ^ n = 1 → x ≫ toOverHom f = 1 :=
-  have := flat_mulBy_left_of_isUnit (A := A) hn
-  have := surjective_mulBy_left_of_isUnit (A := A) hn
+  have := flat_mulBy_left (A := A) (.inl hn)
+  have := surjective_mulBy_left (A := A) (.inl hn)
   existsUnique_comp_mulBy_eq_iff f
 
-/-- **Torsion detects divisibility by an integer invertible on the base.** Let the group law of
-`A` be commutative and `n` be invertible on `S`. A homomorphism `f : A ⟶ B` is `n` times a unique
-homomorphism `h`, that is `f = h ≫ [n]`, if and only if `f` vanishes on the scheme-theoretic
-`n`-torsion `A[n]` of `A`. -/
-theorem existsUnique_comp_mulBy_eq_iff_torsionι_comp_eq_one_of_isUnit
-    (hn : IsUnit (n : Γ(S, ⊤))) (f : A ⟶ B) :
+/-- **Torsion detects divisibility by a nonzero integer.** Let the group law of `A` be
+commutative and `n ≠ 0`. A homomorphism `f : A ⟶ B` is `n` times a unique homomorphism `h`, that
+is `f = h ≫ [n]`, if and only if `f` vanishes on the scheme-theoretic `n`-torsion `A[n]` of `A`.
+This holds in every residue characteristic. -/
+theorem existsUnique_comp_mulBy_eq_iff_torsionι_comp_eq_one_of_ne_zero (f : A ⟶ B) :
     (∃! h : A ⟶ B, toOverHom h ≫ B.mulBy n = toOverHom f) ↔
       GroupScheme.torsionι (CommGrp.mk A.toOver) n ≫ toOverHom f = 1 :=
-  have := flat_mulBy_left_of_isUnit (A := A) hn
-  have := surjective_mulBy_left_of_isUnit (A := A) hn
+  have := flat_mulBy_left (A := A) (.inl hn)
+  have := surjective_mulBy_left (A := A) (.inl hn)
   existsUnique_comp_mulBy_eq_iff_torsionι_comp_eq_one f
 
-end IsUnit
+end NeZero
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

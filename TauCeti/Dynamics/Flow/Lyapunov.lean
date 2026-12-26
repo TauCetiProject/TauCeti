@@ -11,6 +11,7 @@ public import Mathlib.Topology.Compactness.Compact
 public import TauCeti.Dynamics.Flow.Stable
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Topology.OmegaLimit
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Convergence of the orbits of a flow with a Lyapunov function
@@ -115,14 +116,8 @@ antitone along the orbit of `y` and continuous at a cluster point `x` of the for
 `g x` is the greatest lower bound of the values of `g` along the orbit. -/
 theorem isGLB_of_mapClusterPt_of_antitone (hanti : Antitone fun t ↦ g (φ t y))
     (hg : ContinuousAt g x) (hx : MapClusterPt x atTop fun t ↦ φ t y) :
-    IsGLB (range fun t ↦ g (φ t y)) (g x) := by
-  -- `g x` is a cluster value of `g` along the orbit, hence lies in every closed set that eventually
-  -- contains these values.
-  have hcl : MapClusterPt (g x) atTop fun t ↦ g (φ t y) := hx.continuousAt_comp hg
-  refine ⟨?_, fun b hb ↦ ?_⟩
-  · rintro _ ⟨t, rfl⟩
-    exact isClosed_Iic.mem_of_mapClusterPt hcl ((eventually_ge_atTop t).mono fun s hs ↦ hanti hs)
-  · exact isClosed_Ici.mem_of_mapClusterPt hcl (.of_forall fun s ↦ hb ⟨s, rfl⟩)
+    IsGLB (range fun t ↦ g (φ t y)) (g x) :=
+  (hx.continuousAt_comp hg).isGLB_range_of_antitone hanti
 
 /-- **A Lyapunov function is constant along the orbit of a cluster point.** Let `g` be antitone
 along the orbit of `y`, and let `x` be a cluster point of the forward orbit of `y`. If `g` is

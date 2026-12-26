@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Basic
-public import TauCeti.AlgebraicGeometry.IntersectionNumber.NumericalSpace
+public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Space
 public import TauCeti.AlgebraicGeometry.Curves.Basic
 import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Finiteness
 import TauCeti.AlgebraicGeometry.Curves.Lift

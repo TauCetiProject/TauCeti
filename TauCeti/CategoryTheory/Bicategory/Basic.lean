@@ -269,6 +269,23 @@ lemma rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor {a b : B} (X : a �
         (λ_ (𝟙 a)).hom ▷ X := by
   simp
 
+/-- The isomorphisms `ρ_ ≪≫ (λ_).symm` are compatible with pastings of squares: if the
+`2`-morphisms `s₁` and `s₂` of two vertically adjacent squares paste to `s`, along `cl` and `cr`,
+then the same holds with `cl` and `cr` preceded by right unitors, and with `s` whiskered as in the
+naturality isomorphism of a composite with a strong transformation with identity components. -/
+lemma rightUnitor_trans_leftUnitor_symm_naturality_pasting {X₁ Y₁ X₂ Y₂ X₃ Y₃ : B}
+    {t : X₁ ⟶ Y₁} {l : X₁ ⟶ X₃} {r : Y₁ ⟶ Y₃} {l₁ : X₁ ⟶ X₂} {l₂ : X₂ ⟶ X₃} {r₁ : Y₁ ⟶ Y₂}
+    {r₂ : Y₂ ⟶ Y₃} {b : X₃ ⟶ Y₃} {m : X₂ ⟶ Y₂} (s : t ≫ r ⟶ l ≫ b) (s₁ : t ≫ r₁ ⟶ l₁ ≫ m)
+    (s₂ : m ≫ r₂ ⟶ l₂ ≫ b) (cl : l ⟶ l₁ ≫ l₂) (cr : r ⟶ r₁ ≫ r₂)
+    (hs : s ≫ cl ▷ b = t ◁ cr ≫ (α_ _ _ _).inv ≫ s₁ ▷ r₂ ≫
+      (α_ _ _ _).hom ≫ l₁ ◁ s₂ ≫ (α_ _ _ _).inv) :
+    t ◁ ((ρ_ r).hom ≫ cr) ≫ (α_ _ _ _).inv ≫ s₁ ▷ r₂ ≫ (α_ _ _ _).hom ≫
+        l₁ ◁ s₂ ≫ (α_ _ _ _).inv =
+      ((α_ _ _ _).inv ≫ s ▷ 𝟙 _ ≫ (α_ _ _ _).hom ≫ l ◁ (ρ_ b ≪≫ (λ_ b).symm).hom ≫
+        (α_ _ _ _).inv) ≫ ((ρ_ l).hom ≫ cl) ▷ b := by
+  simp only [whiskerLeft_comp, Category.assoc, ← hs]
+  simp
+
 /-- Left whiskering respects heterogeneous equality, including equal object boundaries. -/
 theorem whiskerLeft_heq {X : Type*} [Bicategory X]
     {a₁ a₂ b₁ b₂ c₁ c₂ : X} (ha : a₁ = a₂) (hb : b₁ = b₂) (hc : c₁ = c₂)

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Strongly measurable maps into `ℓ^∞` that are uniformly continuous along a totally bounded set
@@ -50,13 +51,9 @@ theorem stronglyMeasurable_lp_infty_of_forall_dist_lt {g : α → lp (fun _ : ι
   have hnet : ∀ n : ℕ, ∃ J : Finset ι, ∃ c : ι → J,
       ∀ i, dist (τ i) (τ (c i)) < 1 / ((n : ℝ) + 1) := by
     intro n
-    obtain ⟨t, hts, htf, hcov⟩ := finite_approx_of_totallyBounded hτ _ Nat.one_div_pos_of_nat
-    have := htf.fintype
-    choose k hk using fun y : t ↦ hts y.property
-    choose y hy using fun i ↦ (by simpa using hcov (mem_range_self i) :
-      ∃ y ∈ t, dist (τ i) y < 1 / ((n : ℝ) + 1))
-    exact ⟨Finset.univ.image k, fun i ↦ ⟨k ⟨y i, (hy i).1⟩, Finset.mem_image_of_mem _
-      (Finset.mem_univ _)⟩, fun i ↦ by simpa only [hk] using (hy i).2⟩
+    obtain ⟨t, htf, hcov⟩ := totallyBounded_range_iff.1 hτ _ Nat.one_div_pos_of_nat
+    choose c hct hc using hcov
+    exact ⟨htf.toFinset, fun i ↦ ⟨c i, htf.mem_toFinset.2 (hct i)⟩, hc⟩
   choose J c hc using hnet
   -- The approximants: the `i`-th coordinate of `G n x` is `g x (c n i)`.
   let A : ∀ n, (J n → W) → lp (fun _ : ι ↦ W) ∞ := fun n y ↦

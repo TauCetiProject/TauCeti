@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path.Convergence
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.JointConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
@@ -24,8 +25,11 @@ A Floer cylinder is a map `u : ℝ × ℝ → M`, `1`-periodic in `t`, solving
 `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` with the convention `ι_{X_H} ω = dH`, for almost complex
 structures tamed by `ω`. Over a rectangle `[a, b] × [0, 1]` its energy is the drop
 `A_H(u(a, ·)) - A_H(u(b, ·))` of the action
-(`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_sub_of_mextDeriv_eq`). This
-file passes to the whole cylinder.
+(`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_sub_of_mextDeriv_eq`); for a
+continuation cylinder the integral of the curvature `∂_s G` is subtracted, and the energy is also
+a lower Lebesgue integral
+(`IsNondegenerate.setLIntegral_floerEnergyDensity_Icc_eq_sub_sub_integral_of_mextDeriv_eq`). This
+file passes to the whole cylinder and to negative half-cylinders.
 
 * For a continuation cylinder, solving `∂_s u + J_z (∂_t u - X_{G_z}(u)) = 0` for a `C¹` family
   `G_z`, `z = (s, t)`, the perturbation `K = G_z dt` has curvature `∂_s G`. If `∂_s G` is
@@ -51,6 +55,13 @@ file passes to the whole cylinder.
   and the action of the output orbit is at most that of the input orbit
   (`TauCeti.SmoothTwoForm.IsNondegenerate.neg_pathIntegral_sub_integral_le_of_mextDeriv_eq`), the
   monotonicity behind the action filtration of the Floer complex.
+* For a half-cylinder `u : (-∞, b] × (ℝ ⧸ ℤ) → M`, the energy over the half-strip is the limit of
+  the actions at `s = -∞` minus the action of the boundary loop `u(b, ·)`
+  (`IsNondegenerate.setLIntegral_floerEnergyDensity_Iic_eq_of_tendsto_of_mextDeriv_eq`), minus the
+  integral of `∂_s G` for a continuation half-cylinder, by
+  `IsNondegenerate.setLIntegral_floerEnergyDensity_Iic_eq_of_tendsto_sub_integral_of_mextDeriv_eq`,
+  and the action of the boundary loop is at most that limit
+  (`IsNondegenerate.neg_pathIntegral_boundary_sub_integral_le_of_mextDeriv_eq`).
 
 For a weakly exact form the cap area replaces `-∫_γ α`, and its convergence along loops converging
 to a loop that is not constant needs a cylinder joining nearby loops; that case is not treated
@@ -60,6 +71,9 @@ here.
 
 * `TauCeti.tendsto_neg_pathIntegral_sub_integral`: the actions of loops converging in `C¹`
   converge to the action of the limit loop.
+* `IsNondegenerate.setLIntegral_floerEnergyDensity_Icc_eq_sub_sub_integral_of_mextDeriv_eq`,
+  `IsNondegenerate.neg_pathIntegral_sub_integral_le_sub_integral_Icc_of_mextDeriv_eq`: the energy
+  identity and the action estimate over a rectangle, for a continuation cylinder.
 * `IsNondegenerate.lintegral_floerEnergyDensity_eq_of_tendsto_sub_integral_of_mextDeriv_eq`: the
   energy of a continuation cylinder is the difference of the limits of the actions of its loops,
   minus the integral of the curvature.
@@ -74,6 +88,12 @@ here.
   the energy of a Floer cylinder is the difference of the actions of its asymptotic loops.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.neg_pathIntegral_sub_integral_le_of_mextDeriv_eq`: the
   action of the asymptotic loop at `s = ∞` is at most that at `s = -∞`.
+* `IsNondegenerate.setLIntegral_floerEnergyDensity_Iic_eq_of_tendsto_sub_integral_of_mextDeriv_eq`,
+  `IsNondegenerate.neg_pathIntegral_boundary_sub_integral_le_sub_integral_of_mextDeriv_eq`: the
+  energy and the action estimate of a continuation half-cylinder.
+* `IsNondegenerate.setLIntegral_floerEnergyDensity_Iic_eq_of_tendsto_of_mextDeriv_eq`,
+  `IsNondegenerate.neg_pathIntegral_boundary_sub_integral_le_of_mextDeriv_eq`: the energy and the
+  action estimate of a Floer half-cylinder.
 
 ## References
 
@@ -130,10 +150,39 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {H : ℝ → M → ℝ}
   {G : ℝ × ℝ → M → ℝ} {u : ℝ × ℝ → M}
 
-/-- The action estimate over a rectangle: along a continuation cylinder, the action of the loop at
-`s = b` for `G(b, ·)` is at most that of the loop at `s = a` for `G(a, ·)` minus the integral of
-`∂_s G`, since the energy is nonnegative. -/
-private theorem IsNondegenerate.neg_pathIntegral_sub_integral_le_sub_integral_Icc
+/-- **The energy of a continuation cylinder over a rectangle for an exact form.** Let `ω = dα` be a
+nondegenerate exact two-form on a finite-dimensional manifold, `G_z` a `C¹` family of Hamiltonians,
+and `u` a `C²` map, `1`-periodic in its second coordinate, solving the Floer equation
+`∂_s u + J_z (∂_t u - X_{G_z}(u)) = 0` on `[a, b] × [0, 1]` for almost complex structures `J z`
+tamed by `ω`. Then the energy of `u` over the rectangle is the action of the loop at `s = a` for
+`G(a, ·)`, minus that of the loop at `s = b` for `G(b, ·)`, minus the integral of `∂_s G`. -/
+theorem IsNondegenerate.setLIntegral_floerEnergyDensity_Icc_eq_sub_sub_integral_of_mextDeriv_eq
+    (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val)
+    (hG : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry G)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
+    (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z) {a b : ℝ} (hab : a ≤ b)
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Icc a b ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ Icc a b ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (G z) (u z)) = 0) :
+    ∫⁻ z in Icc a b ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) G u z) =
+      ENNReal.ofReal
+        ((-pathIntegral α.val (fun t ↦ u (a, t)) 0 1 - ∫ t in 0..1, G (a, t) (u (a, t))) -
+          (-pathIntegral α.val (fun t ↦ u (b, t)) 0 1 - ∫ t in 0..1, G (b, t) (u (b, t))) -
+          ∫ z in Icc a b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal) := by
+  -- The energy density is continuous and nonnegative, so its lower integral is its integral.
+  rw [← ofReal_integral_eq_lintegral_ofReal
+      ((hω.continuous_floerEnergyDensity_zero_left hG (hu.of_le one_le_two)).continuousOn
+        |>.integrableOn_compact (isCompact_Icc.prod isCompact_Icc))
+      (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc) fun z hz ↦
+        hω.floerEnergyDensity_zero_left_nonneg (hJ z hz) (hfloer z hz)),
+    hω.integral_floerEnergyDensity_eq_sub_sub_integral_of_mextDeriv_eq hα hG hu hper hab]
+
+/-- **The action estimate over a rectangle for an exact form.** Under the hypotheses of
+`IsNondegenerate.setLIntegral_floerEnergyDensity_Icc_eq_sub_sub_integral_of_mextDeriv_eq`, the
+action of the loop at `s = b` for `G(b, ·)` is at most that of the loop at `s = a` for `G(a, ·)`
+minus the integral of `∂_s G`, since the energy is nonnegative. -/
+theorem IsNondegenerate.neg_pathIntegral_sub_integral_le_sub_integral_Icc_of_mextDeriv_eq
     (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val)
     (hG : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry G)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
     (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z) {a b : ℝ} (hab : a ≤ b)
@@ -179,20 +228,15 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_of_tendsto_sub_integral_
         ∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal) := by
   set A : ℝ → ℝ := fun s ↦ -pathIntegral α.val (fun t ↦ u (s, t)) 0 1 -
     ∫ t in 0..1, G (s, t) (u (s, t))
-  have hcont := hω.continuous_floerEnergyDensity_zero_left hG (hu.of_le one_le_two)
-  -- On each rectangle `[-n, n] × [0, 1]` the energy identity holds, with nonnegative density.
+  -- On each rectangle `[-n, n] × [0, 1]` the energy identity holds.
   have hE (n : ℕ) : ∫⁻ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) G u z) =
       ENNReal.ofReal (-A n - -A (-n) - ∫ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1,
         fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal) := by
     have hsub : Icc (-(n : ℝ)) n ×ˢ Icc (0 : ℝ) 1 ⊆ (univ : Set ℝ) ×ˢ Icc 0 1 :=
       prod_mono (subset_univ _) le_rfl
-    rw [← ofReal_integral_eq_lintegral_ofReal
-        (hcont.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc))
-        (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc) fun z hz ↦
-          hω.floerEnergyDensity_zero_left_nonneg (hJ z (hsub hz)) (hfloer z (hsub hz))),
-      hω.integral_floerEnergyDensity_eq_sub_sub_integral_of_mextDeriv_eq hα hG hu hper
-        (neg_le_self n.cast_nonneg)]
+    rw [hω.setLIntegral_floerEnergyDensity_Icc_eq_sub_sub_integral_of_mextDeriv_eq hα hG hu hper
+      (neg_le_self n.cast_nonneg) J (fun z hz ↦ hJ z (hsub hz)) fun z hz ↦ hfloer z (hsub hz)]
     congr 1
     simp only [A]
     ring
@@ -231,7 +275,7 @@ theorem IsNondegenerate.le_sub_of_tendsto_of_mextDeriv_eq
       (tendsto_setIntegral_Icc_neg_prod measurableSet_Icc hint)) fun n ↦ ?_
   have hsub : Icc (-(n : ℝ)) n ×ˢ Icc (0 : ℝ) 1 ⊆ (univ : Set ℝ) ×ˢ Icc 0 1 :=
     prod_mono (subset_univ _) le_rfl
-  simpa using hω.neg_pathIntegral_sub_integral_le_sub_integral_Icc hα hG hu hper
+  simpa using hω.neg_pathIntegral_sub_integral_le_sub_integral_Icc_of_mextDeriv_eq hα hG hu hper
     (neg_le_self n.cast_nonneg) J (fun z hz ↦ hJ z (hsub hz)) fun z hz ↦ hfloer z (hsub hz)
 
 /-- **The energy of a Floer cylinder for an exact form, from the limits of the actions.** Let
@@ -357,6 +401,136 @@ theorem IsNondegenerate.neg_pathIntegral_sub_integral_le_of_mextDeriv_eq
       (.of_forall hloop) hlim₀)
     (tendsto_neg_pathIntegral_sub_integral (α.isSmoothForm.of_le (by simp)) hH.continuous
       (.of_forall hloop) hlim₁)
+
+/-! ### Negative half-cylinders -/
+
+section HalfCylinder
+
+variable {b : ℝ}
+
+/-- **The energy of a continuation half-cylinder for an exact form.** Let `ω = dα` be a
+nondegenerate exact two-form on a finite-dimensional manifold, `G_z` a `C¹` family of Hamiltonians,
+and `u` a `C²` map, `1`-periodic in its second coordinate, solving the Floer equation
+`∂_s u + J_z (∂_t u - X_{G_z}(u)) = 0` on `(-∞, b] × [0, 1]` for almost complex structures `J z`
+tamed by `ω`. If `∂_s G` is integrable along `u` over the half-strip and the actions
+`-∫_{u(s, ·)} α - ∫₀¹ G(s, t, u(s, t)) dt` tend to `A` as `s → -∞`, then the energy of `u` over the
+half-strip is `A` minus the action of the boundary loop `u(b, ·)` minus the integral of `∂_s G`
+along `u`. -/
+theorem
+    IsNondegenerate.setLIntegral_floerEnergyDensity_Iic_eq_of_tendsto_sub_integral_of_mextDeriv_eq
+    (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val)
+    (hG : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry G)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
+    (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Iic b ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ Iic b ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (G z) (u z)) = 0)
+    (hint : IntegrableOn (fun z ↦ fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal)
+      (Iic b ×ˢ Icc 0 1)) {A : ℝ}
+    (hbot : Tendsto (fun s ↦ -pathIntegral α.val (fun t ↦ u (s, t)) 0 1 -
+      ∫ t in 0..1, G (s, t) (u (s, t))) atBot (𝓝 A)) :
+    ∫⁻ z in Iic b ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) G u z) =
+      ENNReal.ofReal (A - (-pathIntegral α.val (fun t ↦ u (b, t)) 0 1 -
+          ∫ t in 0..1, G (b, t) (u (b, t))) -
+        ∫ z in Iic b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal) := by
+  set A' : ℝ → ℝ := fun s ↦ -pathIntegral α.val (fun t ↦ u (s, t)) 0 1 -
+    ∫ t in 0..1, G (s, t) (u (s, t))
+  -- On each rectangle `[b - n, b] × [0, 1]` the energy identity holds.
+  have hE (n : ℕ) : ∫⁻ z in Icc (b - n) b ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) G u z) =
+      ENNReal.ofReal (-A' b - -A' (b - n) - ∫ z in Icc (b - n) b ×ˢ Icc 0 1,
+        fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal) := by
+    have hsub : Icc (b - n) b ×ˢ Icc (0 : ℝ) 1 ⊆ Iic b ×ˢ Icc 0 1 :=
+      prod_mono Icc_subset_Iic_self le_rfl
+    rw [hω.setLIntegral_floerEnergyDensity_Icc_eq_sub_sub_integral_of_mextDeriv_eq hα hG hu hper
+      (sub_le_self b n.cast_nonneg) J (fun z hz ↦ hJ z (hsub hz)) fun z hz ↦ hfloer z (hsub hz)]
+    congr 1
+    simp only [A']
+    ring
+  rw [setLIntegral_Iic_prod_eq_ofReal_of_tendsto_sub_integral measurableSet_Icc hint hE hbot.neg]
+  congr 1
+  ring
+
+/-- **The action estimate along a continuation half-cylinder for an exact form.** Under the
+hypotheses of
+`IsNondegenerate.setLIntegral_floerEnergyDensity_Iic_eq_of_tendsto_sub_integral_of_mextDeriv_eq`,
+the action of the boundary loop `u(b, ·)` is at most the limit `A` of the actions at `s = -∞` minus
+the integral of `∂_s G` along `u`. -/
+theorem IsNondegenerate.neg_pathIntegral_boundary_sub_integral_le_sub_integral_of_mextDeriv_eq
+    (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val)
+    (hG : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry G)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
+    (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Iic b ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ Iic b ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (G z) (u z)) = 0)
+    (hint : IntegrableOn (fun z ↦ fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal)
+      (Iic b ×ˢ Icc 0 1)) {A : ℝ}
+    (hbot : Tendsto (fun s ↦ -pathIntegral α.val (fun t ↦ u (s, t)) 0 1 -
+      ∫ t in 0..1, G (s, t) (u (s, t))) atBot (𝓝 A)) :
+    -pathIntegral α.val (fun t ↦ u (b, t)) 0 1 - ∫ t in 0..1, G (b, t) (u (b, t)) ≤
+      A - ∫ z in Iic b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal := by
+  -- On each rectangle `[b - n, b] × [0, 1]` the action estimate holds; pass to the limit.
+  have hb : Tendsto (fun n : ℕ ↦ b - (n : ℝ)) atTop atBot :=
+    tendsto_atBot_add_const_left _ b (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)
+  refine ge_of_tendsto' ((hbot.comp hb).sub
+    (tendsto_setIntegral_Icc_prod_setIntegral_Iic_prod hb measurableSet_Icc hint)) fun n ↦ ?_
+  have hsub : Icc (b - n) b ×ˢ Icc (0 : ℝ) 1 ⊆ Iic b ×ˢ Icc 0 1 :=
+    prod_mono Icc_subset_Iic_self le_rfl
+  simpa [← sub_eq_add_neg] using
+    hω.neg_pathIntegral_sub_integral_le_sub_integral_Icc_of_mextDeriv_eq hα hG hu hper
+      (sub_le_self b n.cast_nonneg) J (fun z hz ↦ hJ z (hsub hz)) fun z hz ↦ hfloer z (hsub hz)
+
+/-- **The energy of a Floer half-cylinder for an exact form.** Let `ω = dα` be a nondegenerate exact
+two-form on a finite-dimensional manifold, `H` a `C¹` time-dependent Hamiltonian, and `u` a `C²`
+map, `1`-periodic in its second coordinate, solving the Floer equation
+`∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on `(-∞, b] × [0, 1]` for almost complex structures `J z` tamed
+by `ω`. If the actions of the loops `u(s, ·)` tend to `A` as `s → -∞`, then the energy of `u` over
+the half-strip is `A` minus the action of the boundary loop `u(b, ·)`. -/
+theorem IsNondegenerate.setLIntegral_floerEnergyDensity_Iic_eq_of_tendsto_of_mextDeriv_eq
+    (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
+    (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Iic b ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ Iic b ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0) {A : ℝ}
+    (hbot : Tendsto (fun s ↦ -pathIntegral α.val (fun t ↦ u (s, t)) 0 1 -
+      ∫ t in 0..1, H t (u (s, t))) atBot (𝓝 A)) :
+    ∫⁻ z in Iic b ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
+      ENNReal.ofReal (A - (-pathIntegral α.val (fun t ↦ u (b, t)) 0 1 -
+        ∫ t in 0..1, H t (u (b, t)))) := by
+  -- The curvature of the `s`-independent family `(s, t) ↦ H t` vanishes.
+  have h := hω.setLIntegral_floerEnergyDensity_Iic_eq_of_tendsto_sub_integral_of_mextDeriv_eq hα
+    (Floer.contMDiff_uncurry_comp_snd hH) hu hper J hJ hfloer
+    (by simp [fderiv_cylindrical_apply_stdComplexLineReal]) hbot
+  simpa [fderiv_cylindrical_apply_stdComplexLineReal] using h
+
+/-- **The action decreases along a Floer half-cylinder for an exact form.** Under the hypotheses of
+`IsNondegenerate.setLIntegral_floerEnergyDensity_Iic_eq_of_tendsto_of_mextDeriv_eq`, the action
+of the boundary loop `u(b, ·)` is at most the limit `A` of the actions at `s = -∞`. -/
+theorem IsNondegenerate.neg_pathIntegral_boundary_sub_integral_le_of_mextDeriv_eq
+    (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
+    (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Iic b ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ Iic b ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0) {A : ℝ}
+    (hbot : Tendsto (fun s ↦ -pathIntegral α.val (fun t ↦ u (s, t)) 0 1 -
+      ∫ t in 0..1, H t (u (s, t))) atBot (𝓝 A)) :
+    -pathIntegral α.val (fun t ↦ u (b, t)) 0 1 - ∫ t in 0..1, H t (u (b, t)) ≤ A := by
+  have h := hω.neg_pathIntegral_boundary_sub_integral_le_sub_integral_of_mextDeriv_eq hα
+    (Floer.contMDiff_uncurry_comp_snd hH) hu hper J hJ hfloer
+    (by simp [fderiv_cylindrical_apply_stdComplexLineReal]) hbot
+  simpa [fderiv_cylindrical_apply_stdComplexLineReal] using h
+
+end HalfCylinder
 
 end SmoothTwoForm
 
