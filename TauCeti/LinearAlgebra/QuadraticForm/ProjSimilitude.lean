@@ -65,7 +65,7 @@ open TauCeti.QuadraticMap (orthogonalGroup)
 
 section CommRing
 
-variable {R n N : Type*} [CommRing R] [Fintype n] [DecidableEq n] [AddCommGroup N] [Module R N]
+variable {R n N : Type*} [CommRing R] [Fintype n] [DecidableEq n] [AddCommMonoid N] [Module R N]
 
 /-- The similitudes of a quadratic map on coordinate vectors, as invertible matrices. -/
 noncomputable def similitudeToGeneralLinear (Q : QuadraticMap R (n → R) N) :
