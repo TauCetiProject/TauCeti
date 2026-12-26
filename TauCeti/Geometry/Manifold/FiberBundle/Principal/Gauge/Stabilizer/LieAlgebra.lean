@@ -102,7 +102,8 @@ theorem forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff
   refine ⟨fun h ↦ SmoothBundleForm.ext_eval₁ fun x v ↦ ?_, fun hd t ↦
     SmoothBundleForm.ext_eval₁ fun x v ↦ ?_⟩
   · -- The orbit through `A` is constant, so its velocity `d_A ξ` at `t = 0` vanishes.
-    have hv := hA.hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul hβ hξ x v 0
+    have hv := hA.hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul_of_isAdTensorialForm hβ hξ x v
+      0
     simp only [h] at hv
     exact hv.unique (hasDerivAt_const 0 _)
   · -- `A(v)` is a zero of the vector field `a ↦ dξ(v) + [a, ξ(x)]`, so its flow fixes `A(v)`.

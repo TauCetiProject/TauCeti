@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.Normed.Algebra.Exponential
 
 /-!
@@ -117,42 +118,49 @@ theorem oneSubExpNegDivSelf_mul (a : A) :
     oneSubExpNegDivSelf 𝕂 a * a = 1 - exp (-a) := by
   rw [← (commute_oneSubExpNegDivSelf a).eq, mul_oneSubExpNegDivSelf]
 
+/-- The coefficients of the Cauchy product of the exponential series with the series
+`∑ (n + 1)!⁻¹ (-x)ⁿ`: `∑_{i + j = n} (i!)⁻¹ ((j + 1)!)⁻¹ (-1)ʲ = ((n + 1)!)⁻¹`. -/
+private theorem sum_antidiagonal_inv_factorial_mul_inv_factorial_succ_mul_neg_one_pow
+    {𝕂 : Type*} [DivisionRing 𝕂] [CharZero 𝕂] (n : ℕ) :
+    ∑ p ∈ Finset.antidiagonal n,
+      (p.1.factorial : 𝕂)⁻¹ * (((p.2 + 1).factorial : 𝕂)⁻¹ * (-1) ^ p.2) =
+        ((n + 1).factorial : 𝕂)⁻¹ := by
+  -- All terms are rational, so it suffices to prove the identity in `ℚ`.
+  suffices hℚ : ∑ p ∈ Finset.antidiagonal n,
+      (p.1.factorial : ℚ)⁻¹ * (((p.2 + 1).factorial : ℚ)⁻¹ * (-1) ^ p.2) =
+        ((n + 1).factorial : ℚ)⁻¹ by
+    simpa using congrArg (Rat.cast : ℚ → 𝕂) hℚ
+  -- Multiplied by `(n + 1)!`, the term of index `(n - k, k)` is
+  -- `-(-1)^(k + 1) (n + 1).choose (k + 1)`, and the alternating sum of these binomial coefficients
+  -- is `1`, since the full alternating sum of binomial coefficients vanishes.
+  have h := congrArg (Int.cast : ℤ → ℚ) (Int.alternating_sum_range_choose_of_ne n.succ_ne_zero)
+  rw [Finset.sum_range_succ'] at h
+  push_cast at h
+  have hterm : ∀ k ∈ Finset.range (n + 1),
+      ((n - k).factorial : ℚ)⁻¹ * (((k + 1).factorial : ℚ)⁻¹ * (-1) ^ k) =
+        -(((n + 1).factorial : ℚ)⁻¹ * ((-1) ^ (k + 1) * ((n + 1).choose (k + 1) : ℚ))) := by
+    intro k hk
+    have hk' : k + 1 ≤ n + 1 := Nat.add_le_add_right (Finset.mem_range_succ_iff.1 hk) 1
+    rw [Nat.cast_choose ℚ hk', Nat.add_sub_add_right]
+    field_simp
+    ring
+  rw [← Finset.Nat.sum_antidiagonal_swap, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  refine (Finset.sum_congr rfl hterm).trans ?_
+  rw [Finset.sum_neg_distrib, ← Finset.mul_sum, eq_neg_of_add_eq_zero_left h]
+  simp
+
 /-- **Reflection formula.** For `φ a = (1 - exp (-a)) / a`, with the singularity at `a = 0` removed,
 `exp a * φ a = φ (-a)`. -/
 theorem exp_mul_oneSubExpNegDivSelf (a : A) :
     exp a * oneSubExpNegDivSelf 𝕂 a = oneSubExpNegDivSelf 𝕂 (-a) := by
-  -- The coefficient of `aⁿ` in the Cauchy product is `(n + 1)!⁻¹ ∑ᵢ (-1)ⁱ (n + 1).choose (i + 1)`,
-  -- and the alternating sum is `1`, since the full alternating sum of binomials vanishes.
-  have hcoeff (n : ℕ) : ∑ p ∈ Finset.antidiagonal n,
-      (p.1.factorial : 𝕂)⁻¹ * (((p.2 + 1).factorial : 𝕂)⁻¹ * (-1) ^ p.2) =
-        ((n + 1).factorial : 𝕂)⁻¹ := by
-    have h := congrArg (Int.cast : ℤ → 𝕂) (Int.alternating_sum_range_choose_of_ne n.succ_ne_zero)
-    rw [Finset.sum_range_succ'] at h
-    push_cast at h
-    have h0 (m : ℕ) : (m.factorial : 𝕂) ≠ 0 := Nat.cast_ne_zero.2 m.factorial_ne_zero
-    have hterm : ∀ k ∈ Finset.range n.succ,
-        ((n - k).factorial : 𝕂)⁻¹ * (((k + 1).factorial : 𝕂)⁻¹ * (-1) ^ k) =
-          -(((n + 1).factorial : 𝕂)⁻¹ * ((-1) ^ (k + 1) * ((n + 1).choose (k + 1) : 𝕂))) := by
-      intro k hk
-      have hc := congrArg (Nat.cast : ℕ → 𝕂) (Nat.choose_mul_factorial_mul_factorial
-        (Nat.succ_le_of_lt (Finset.mem_range.1 hk)))
-      rw [Nat.succ_eq_add_one, Nat.succ_eq_add_one, Nat.add_sub_add_right,
-        Nat.cast_mul, Nat.cast_mul] at hc
-      rw [← hc]
-      have := h0 (n - k)
-      have := h0 (k + 1)
-      have : ((n + 1).choose (k + 1) : 𝕂) ≠ 0 := fun h ↦ h0 (n + 1) (by rw [← hc, h]; simp)
-      field_simp
-      ring
-    rw [← Finset.Nat.sum_antidiagonal_swap, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    refine (Finset.sum_congr rfl hterm).trans ?_
-    rw [Finset.sum_neg_distrib, ← Finset.mul_sum, eq_neg_of_add_eq_zero_left h]
-    simp
+  -- Expand both sides as series in `a`; the Cauchy product has the coefficients of
+  -- `sum_antidiagonal_inv_factorial_mul_inv_factorial_succ_mul_neg_one_pow`.
   rw [← (exp_series_hasSum_exp' (𝕂 := 𝕂) a).tsum_eq, oneSubExpNegDivSelf_eq_tsum,
     oneSubExpNegDivSelf_eq_tsum, neg_neg, tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm
       (norm_expSeries_summable' (𝕂 := 𝕂) a) (summable_norm_oneSubExpNegDivSelf a)]
   refine tsum_congr fun n ↦ ?_
-  rw [← hcoeff n, Finset.sum_smul]
+  rw [← sum_antidiagonal_inv_factorial_mul_inv_factorial_succ_mul_neg_one_pow,
+    Finset.sum_smul]
   refine Finset.sum_congr rfl fun p hp ↦ ?_
   have hneg : (-a) ^ p.2 = (-1 : 𝕂) ^ p.2 • a ^ p.2 := by rw [← smul_pow, neg_one_smul]
   rw [hneg, smul_smul, smul_mul_smul_comm, ← pow_add, Finset.mem_antidiagonal.1 hp]

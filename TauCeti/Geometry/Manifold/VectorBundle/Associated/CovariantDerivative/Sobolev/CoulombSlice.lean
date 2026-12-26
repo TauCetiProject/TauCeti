@@ -137,6 +137,10 @@ private theorem inFrame_apply [∀ x, Nonempty (P x)] (x : M) (w : CoordinateSpa
     (X : TangentSpace I₀ x) :
     inFrame P IG x w X = mk G ((trivializationAt G P x).symm x 1)
       (AdjointModule.of (I := IG) (G := G) (w X)) :=
+  -- Mathlib has no evaluation lemma for `ContinuousLinearMap.postcomp`: by definition the left side
+  -- is the coercion of the composite `ContinuousLinearEquiv.trans` applied to `w X`, that is
+  -- `mkContinuousLinearEquiv ℝ G p (AdjointModule.of (w X))` for the point
+  -- `p = (trivializationAt G P x).symm x 1`.
   mkContinuousLinearEquiv_apply _ _
 
 /-- The one-form on `M` of a tensorial one-form `α` is `X ↦ [p, α(ds X)]` at `x`, for the preferred
@@ -218,9 +222,8 @@ private theorem smoothCovariantDerivative_eq_inFrame [∀ x, Nonempty (P x)]
     adTensorialOneFormsEquivSection_apply_eq, coe_adCovariantDeriv]
   congr 1
   ext1 X
-  rw [localPotential_apply_model, gaugeCovariantDeriv_val, add_apply, localPotential_apply_model,
-    mextDerivₗ_apply, ContinuousLinearMap.compL_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.flip_apply, localPotential_apply_model]
+  simp only [localPotential_apply_model, gaugeCovariantDeriv_val, add_apply, mextDerivₗ_apply,
+    ContinuousLinearMap.compL_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply]
 
 /-- In the frame `p`, the transform of `Θ + η` by `exp ξ` is the exponential of the affine vector
 field `a ↦ dξ + [a, ξ(p)]`. -/
@@ -249,8 +252,9 @@ private theorem localPotential_expGaugeTransform
   simp only [ContinuousLinearMap.apply_apply, add_apply, localPotential_apply_model,
     mextDerivₗ_apply] at hX
   rw [Submodule.coe_add, Pi.add_apply, add_apply] at h
-  rw [sub_apply, localPotential_apply_model, localPotential_apply_model, hX, ← h,
-    coe_expGaugeTransform, Submodule.coe_sub, Pi.sub_apply, sub_apply]
+  simp only [sub_apply, localPotential_apply_model, coe_expGaugeTransform, Submodule.coe_sub,
+    Pi.sub_apply]
+  rw [hX, ← h]
 
 omit [IG.Boundaryless] in
 /-- The power series of the exponential of the affine vector field `w ↦ b + [w, ξ(p)]`, carried to

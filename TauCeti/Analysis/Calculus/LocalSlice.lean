@@ -25,7 +25,7 @@ the velocity of `a₀` in the direction `ξ`. If the range of `T` has a closed c
 
 is a local `C^n` diffeomorphism at `(0, 0)`. If moreover `f (0, a₀) = a₀` and
 `f (-ξ, f (ξ, a)) = a` for `(ξ, a)` near `(0, a₀)`, then every `a` near `a₀` is moved into `a₀ + S`
-by a small `ξ(a) ∈ N`, which is unique and is a `C^n` function of `a`.
+by a small `ξ(a) ∈ N`, which is unique and of class `C^n` at `a₀`.
 
 If `f` is the action of a Lie group, read in the exponential chart, `T` is the infinitesimal action
 at `a₀` and its kernel the Lie algebra of the stabilizer of `a₀`. The map `f` is not required to

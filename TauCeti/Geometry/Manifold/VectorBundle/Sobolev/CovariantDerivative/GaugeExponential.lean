@@ -24,10 +24,12 @@ flow
 
 `CovariantDerivative.sobolevGaugeExp`. If `V = ad P` is the adjoint bundle of a principal bundle,
 `∇` is induced by a connection `Θ` and `Q(a, ξ) = [a, ξ]`, then `∇_a ξ` is the infinitesimal
-action of the gauge transformation `ξ` on the connection `Θ + a`, and `Θ + exp(ξ) · a` is the
-transform of `Θ + a` by the gauge transformation `exp ξ`. The present definition makes sense for `ξ`
-of class `H^(s + 1)` without a manifold structure on the group of gauge transformations of that
-class.
+action of the gauge transformation `ξ` on the connection `Θ + a`. For smooth `ξ` and `a`,
+`Θ + exp(ξ) · a` is the transform of `Θ + a` by the gauge transformation `exp ξ`
+(`TauCeti.AssociatedBundle.sobolevGaugeExp_ofContMDiffSection_eq_expGaugeTransform`). The present
+definition also makes sense for `ξ` of class `H^(s + 1)`, for which the library defines no gauge
+transformation `exp ξ`, and needs no manifold structure on the group of gauge transformations of
+that class.
 
 The map `(ξ, a) ↦ exp(ξ) · a` is analytic, has derivative `(ξ, b) ↦ ∇_{a₀} ξ + b` at `(0, a₀)`, and
 `exp(-ξ)` inverts `exp(ξ)`. For smooth `ξ` and `a` it is computed fibrewise by the same series
@@ -41,7 +43,9 @@ in `H^s` to `exp(ξ) · a` and pointwise to the fibrewise sum, and the two limit
 
 ## Main results
 
-* `CovariantDerivative.hasDerivAt_sobolevGaugeExp_smul`: the flow equation.
+* `CovariantDerivative.hasDerivAt_sobolevGaugeExp_smul`,
+  `CovariantDerivative.eq_sobolevGaugeExp_smul_of_hasDerivAt`: the flow equation and the uniqueness
+  of its solutions.
 * `CovariantDerivative.sobolevGaugeExp_add_smul`,
   `CovariantDerivative.sobolevGaugeExp_neg_sobolevGaugeExp`: the one-parameter group law and the
   inverse.
@@ -124,14 +128,16 @@ theorem sobolevGaugeExp_def (ξ : A.sobolevSpace (s + 1)) (a : B.sobolevSpace s)
 
 /-- `exp(0) · a = a`. -/
 @[simp]
-theorem sobolevGaugeExp_zero (a : B.sobolevSpace s) : cov.sobolevGaugeExp A B Q hs 0 a = a :=
-  ContinuousLinearMap.affineExp_map_zero _ (sobolevLinearPart A B Q hs) a
+theorem sobolevGaugeExp_zero (a : B.sobolevSpace s) : cov.sobolevGaugeExp A B Q hs 0 a = a := by
+  rw [sobolevGaugeExp, (sobolevLinearPart A B Q hs).map_zero, ContinuousLinearMap.map_zero,
+    ContinuousLinearMap.affineExp_zero, add_zero]
 
 /-- `exp(-ξ) · (exp(ξ) · a) = a`. -/
 @[simp]
 theorem sobolevGaugeExp_neg_sobolevGaugeExp (ξ : A.sobolevSpace (s + 1)) (a : B.sobolevSpace s) :
-    cov.sobolevGaugeExp A B Q hs (-ξ) (cov.sobolevGaugeExp A B Q hs ξ a) = a :=
-  ContinuousLinearMap.affineExp_map_neg_affineExp_map _ (sobolevLinearPart A B Q hs) ξ a
+    cov.sobolevGaugeExp A B Q hs (-ξ) (cov.sobolevGaugeExp A B Q hs ξ a) = a := by
+  rw [sobolevGaugeExp, sobolevGaugeExp, (sobolevLinearPart A B Q hs).map_neg,
+    ContinuousLinearMap.map_neg, ContinuousLinearMap.affineExp_neg_neg_affineExp]
 
 /-- `exp(ξ) · (exp(-ξ) · a) = a`. -/
 @[simp]
@@ -162,14 +168,25 @@ theorem hasDerivAt_sobolevGaugeExp_smul (ξ : A.sobolevSpace (s + 1)) (a : B.sob
       (cov.sobolevCovariantDerivativeAddCLM A B B Q (le_refl (s + 1)) hs (lt_add_one s).le le_rfl
         (cov.sobolevGaugeExp A B Q hs (t • ξ) a) ξ) t := by
   rw [← sobolevCovariantDerivativeCLM_add_linearPart]
-  exact ContinuousLinearMap.hasDerivAt_affineExp_map_smul _ (sobolevLinearPart A B Q hs) ξ a t
+  exact ContinuousLinearMap.hasDerivAt_affineExp_comp_smul _ (sobolevLinearPart A B Q hs) ξ a t
+
+/-- **Uniqueness of the flow.** A curve `y` with `y' = ∇_y ξ` is `t ↦ exp(t ξ) · y(0)`. -/
+theorem eq_sobolevGaugeExp_smul_of_hasDerivAt {ξ : A.sobolevSpace (s + 1)}
+    {y : ℝ → B.sobolevSpace s}
+    (hy : ∀ t, HasDerivAt y (cov.sobolevCovariantDerivativeAddCLM A B B Q (le_refl (s + 1)) hs
+      (lt_add_one s).le le_rfl (y t) ξ) t) (t : ℝ) :
+    y t = cov.sobolevGaugeExp A B Q hs (t • ξ) (y 0) := by
+  simp only [← sobolevCovariantDerivativeCLM_add_linearPart, add_apply,
+    ContinuousLinearMap.flip_apply] at hy
+  rw [sobolevGaugeExp, map_smul, map_smul]
+  exact ContinuousLinearMap.eq_affineExp_smul_of_hasDerivAt hy t
 
 /-- **Joint analyticity**: `(ξ, a) ↦ exp(ξ) · a` is analytic, and in particular smooth, from
 `H^(s + 1)(V) × H^s(T*M ⊗ V)` to `H^s(T*M ⊗ V)`. -/
 theorem contDiff_sobolevGaugeExp {n : ℕ∞ω} :
     ContDiff ℝ n fun p : A.sobolevSpace (s + 1) × B.sobolevSpace s ↦
       cov.sobolevGaugeExp A B Q hs p.1 p.2 :=
-  ContinuousLinearMap.contDiff_affineExp_map _ _
+  ContinuousLinearMap.contDiff_affineExp_comp _ _
 
 /-- **The infinitesimal action.** The derivative of `(ξ, a) ↦ exp(ξ) · a` at `(0, a₀)` is
 `(ξ, b) ↦ ∇_{a₀} ξ + b`. -/
@@ -179,7 +196,7 @@ theorem hasFDerivAt_sobolevGaugeExp_zero (a₀ : B.sobolevSpace s) :
       ((cov.sobolevCovariantDerivativeAddCLM A B B Q (le_refl (s + 1)) hs (lt_add_one s).le le_rfl
         a₀).coprod (.id ℝ (B.sobolevSpace s))) (0, a₀) := by
   rw [← sobolevCovariantDerivativeCLM_add_linearPart]
-  exact ContinuousLinearMap.hasFDerivAt_affineExp_map_zero _ (sobolevLinearPart A B Q hs) a₀
+  exact ContinuousLinearMap.hasFDerivAt_affineExp_comp_zero _ (sobolevLinearPart A B Q hs) a₀
 
 /-- **The series of the exponential**: `exp(ξ) · a - a = ∑ₙ (n + 1)!⁻¹ Q(·, ξ)ⁿ (∇_a ξ)`, with
 convergence in `H^s`. -/

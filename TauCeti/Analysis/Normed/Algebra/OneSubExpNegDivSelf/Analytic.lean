@@ -42,9 +42,11 @@ private theorem radius_ofScalars_inv_factorial_succ :
   have h : Tendsto (fun n : ℕ ↦ ‖((n + 2 : ℕ) : 𝕂)⁻¹‖) atTop (𝓝 0) := by
     simpa using ((tendsto_inv_atTop_nhds_zero_nat (𝕜 := 𝕂)).comp (tendsto_add_atTop_nat 2)).norm
   refine h.congr fun n ↦ ?_
-  have h0 : ((n + 1).factorial : 𝕂) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
-  rw [← norm_div, Nat.succ_eq_add_one, Nat.factorial_succ (n + 1), Nat.cast_mul, mul_inv,
-    mul_div_cancel_right₀ _ (inv_ne_zero h0)]
+  -- The ratio of consecutive coefficients is `(n + 1)! / (n + 2)! = (n + 2)⁻¹`.
+  rw [← norm_div]
+  congr 1
+  simp only [Nat.factorial_succ (n + 1), Nat.cast_mul]
+  field_simp
 
 variable [CompleteSpace A]
 

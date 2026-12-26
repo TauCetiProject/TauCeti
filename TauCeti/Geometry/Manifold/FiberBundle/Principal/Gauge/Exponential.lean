@@ -29,8 +29,8 @@ vector field. This needs no formula for the differential of the exponential map 
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.IsConnectionForm.hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul`:
-  the velocity of `t ↦ Φ_{exp(t ξ)}^* A` at every time.
+* `IsConnectionForm.hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul_of_isAdTensorialForm`: the
+  velocity of `t ↦ Φ_{exp(t ξ)}^* A` at every time.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_mulInvariantExp_smul_apply`,
   `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_mulInvariantExp_apply`: the closed
   formula for `Φ_{exp(t ξ)}^* A` and for `Φ_{exp ξ}^* A`.
@@ -102,7 +102,7 @@ private theorem expGaugeOrbit_add (hξ : IsAdTensorialForm ξ) (t s : ℝ) :
 /-- **The velocity of the gauge orbit along `exp(t ξ)` at every time**: the curve
 `t ↦ (Φ_{exp(t ξ)}^* A)(v)` has derivative `d_{A_t} ξ (v)` at `t`, for the connection form
 `A_t = Φ_{exp(t ξ)}^* A`. -/
-theorem hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul
+theorem hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul_of_isAdTensorialForm
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (hA : IsConnectionForm A) (hξ : IsAdTensorialForm ξ) (x : ManifoldTotalSpace G P)
     (v : TangentSpace (IB.prod IG) x) (t : ℝ) :
@@ -141,8 +141,8 @@ theorem mpullback_gaugeMap_mulInvariantExp_smul_apply
   have := FiniteDimensional.completeSpace ℝ EG
   have h := ContinuousLinearMap.eq_affineExp_smul_of_hasDerivAt (T := β.flip (ξ.val x 0))
     (b := mextDeriv ξ.val x ![v]) (y := fun r ↦ (expGaugeOrbit A ξ r).val x ![v])
-    (fun r ↦ (hA.hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul hβ hξ x v r).congr_deriv
-      (gaugeCovariantDeriv_val β _ ξ x ![v])) t
+    (fun r ↦ (hA.hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul_of_isAdTensorialForm hβ hξ x v
+      r).congr_deriv (gaugeCovariantDeriv_val β _ ξ x ![v])) t
   rw [expGaugeOrbit_zero] at h
   simpa only [expGaugeOrbit] using h
 

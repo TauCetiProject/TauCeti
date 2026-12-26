@@ -206,7 +206,9 @@ theorem hasFDerivAt_affineExp_zero (a₀ : Y) :
 
 /-! ### Families of affine vector fields
 
-Let the vector fields `a ↦ D ξ + L ξ a` depend linearly on a parameter `ξ` in a Banach space. -/
+Let the vector fields `a ↦ D ξ + L ξ a` depend linearly on a parameter `ξ` in a Banach space. The
+lemmas below are about the composite of `(T, b, a) ↦ affineExp T b a` with
+`(ξ, a) ↦ (L ξ, D ξ, a)`, hence the `comp` in their names. -/
 
 section Family
 
@@ -214,31 +216,21 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (D : X →L[ℝ]
   (L : X →L[ℝ] Y →L[ℝ] Y)
 
 /-- The point `affineExp (L ξ) (D ξ) a` is an analytic function of `ξ` and `a`. -/
-theorem contDiff_affineExp_map {n : ℕ∞ω} :
+theorem contDiff_affineExp_comp {n : ℕ∞ω} :
     ContDiff ℝ n fun p : X × Y ↦ affineExp (L p.1) (D p.1) p.2 :=
   contDiff_affineExp.comp ((L.contDiff.comp contDiff_fst).prodMk
     ((D.contDiff.comp contDiff_fst).prodMk contDiff_snd))
 
-omit [CompleteSpace Y] in
-/-- At the parameter `ξ = 0` the vector field vanishes, and its exponential is the identity. -/
-theorem affineExp_map_zero (a : Y) : affineExp (L 0) (D 0) a = a := by
-  simp
-
-/-- The exponentials of the parameters `ξ` and `-ξ` are inverse to each other. -/
-theorem affineExp_map_neg_affineExp_map (ξ : X) (a : Y) :
-    affineExp (L (-ξ)) (D (-ξ)) (affineExp (L ξ) (D ξ) a) = a := by
-  simp
-
 /-- Along the ray through `ξ`, the point `affineExp (L (t ξ)) (D (t ξ)) a` moves with velocity
 `D_x ξ = D ξ + L ξ x` at the point `x`. -/
-theorem hasDerivAt_affineExp_map_smul (ξ : X) (a : Y) (t : ℝ) :
+theorem hasDerivAt_affineExp_comp_smul (ξ : X) (a : Y) (t : ℝ) :
     HasDerivAt (fun t : ℝ ↦ affineExp (L (t • ξ)) (D (t • ξ)) a)
       ((D + L.flip (affineExp (L (t • ξ)) (D (t • ξ)) a)) ξ) t := by
   simpa using hasDerivAt_affineExp_smul (L ξ) (D ξ) a t
 
 /-- The derivative of `(ξ, a) ↦ affineExp (L ξ) (D ξ) a` at `(0, a₀)` is
 `(ξ, a) ↦ (D ξ + L ξ a₀) + a`. -/
-theorem hasFDerivAt_affineExp_map_zero (a₀ : Y) :
+theorem hasFDerivAt_affineExp_comp_zero (a₀ : Y) :
     HasFDerivAt (fun p : X × Y ↦ affineExp (L p.1) (D p.1) p.2)
       ((D + L.flip a₀).coprod (.id ℝ Y)) (0, a₀) := by
   have hf : HasFDerivAt (fun p : X × Y ↦ (L p.1, D p.1, p.2))
