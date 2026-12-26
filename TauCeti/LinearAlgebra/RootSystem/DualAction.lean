@@ -57,6 +57,8 @@ All statements hold for root pairings over an arbitrary commutative ring and an 
   describe it on roots and on weights, and its contragredience.
 * `RootPairing.dualGaloisRepresentation_coroot`: the coweight representation permutes the coroots as
   the action permutes the roots.
+* `RootPairing.Base.dualGaloisRepresentation_coroot_basedAutSupportPerm`: for an action by based
+  automorphisms, it permutes the simple coroots as the action permutes the simple roots.
 * `RootPairing.dualGaloisAction_preserves_dualBase`: the dual of a base-preserving action preserves
   the dual base.
 * `RootPairing.dualGaloisAction_finite`: the dual of an action with finite image has finite image.
@@ -194,6 +196,16 @@ theorem dualGaloisRepresentation_coroot (σ : Γ) (i : ι) :
   rw [dualGaloisRepresentation_apply, dualGaloisAction_apply, ← Equiv.indexEquiv_autFlip]
   -- The coroots of `P` are the roots of `P.flip` by definition.
   exact (Equiv.root_indexEquiv_eq_smul (P := P.flip) i _).symm
+
+variable {P} in
+/-- The coweight representation of an action by based automorphisms permutes the simple coroots as
+the action permutes the simple roots. -/
+theorem Base.dualGaloisRepresentation_coroot_basedAutSupportPerm (b : P.Base) (μ : Γ →* b.basedAut)
+    (σ : Γ) (j : b.support) :
+    P.dualGaloisRepresentation (b.basedAut.subtype.comp μ) σ (P.coroot j) =
+      P.coroot (b.basedAutSupportPerm (μ σ) j) := by
+  rw [dualGaloisRepresentation_coroot, coe_basedAutSupportPerm_apply, MonoidHom.comp_apply,
+    Subgroup.subtype_apply]
 
 /-- The coweight representation preserves the set of coroots. -/
 theorem mapsTo_dualGaloisRepresentation_range_coroot (σ : Γ) :

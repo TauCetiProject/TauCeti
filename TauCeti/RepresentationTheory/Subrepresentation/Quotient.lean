@@ -34,6 +34,8 @@ complement.
 
 * `Subrepresentation.mkQ`: the quotient map onto the quotient by a subrepresentation, as an
   intertwining map.
+* `Subrepresentation.liftQ`: the map on the quotient induced by an intertwining map that vanishes on
+  the subrepresentation.
 * `Subrepresentation.quotientEquivOfIsCompl`: the quotient by a subrepresentation is equivalent to
   any complementary subrepresentation.
 * `Representation.IntertwiningMap.equivOfSurjectiveOfKerEq`: two surjective intertwining maps with
@@ -84,6 +86,44 @@ quotient map is the subrepresentation. -/
 theorem exact_subtype_mkQ (ρ' : Subrepresentation ρ) : Function.Exact ρ'.subtype ρ'.mkQ := by
   rw [coe_subtype, coe_mkQ]
   exact LinearMap.exact_subtype_mkQ ρ'.toSubmodule
+
+section liftQ
+
+variable {W₂ : Type*} [AddCommGroup W₂] [Module A W₂] {σ : Representation A G W₂}
+  (ρ' : Subrepresentation ρ) (f : ρ.IntertwiningMap σ)
+  (h : ρ'.toSubmodule ≤ LinearMap.ker f.toLinearMap)
+
+/-- **The intertwining map on the quotient by a subrepresentation** `ρ'` induced by an intertwining
+map `f` that vanishes on `ρ'`: the analogue of `Submodule.liftQ`, which is the linear map underlying
+it. -/
+def liftQ : ρ'.quotient.IntertwiningMap σ where
+  toLinearMap := ρ'.toSubmodule.liftQ f.toLinearMap h
+  isIntertwining' g := Submodule.linearMap_qext _ <| LinearMap.ext fun w ↦ by
+    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, quotient_apply_quotientMk,
+      Submodule.liftQ_apply,
+      Representation.IntertwiningMap.toLinearMap_apply, f.isIntertwining]
+
+/-- The linear map underlying `Subrepresentation.liftQ` is `Submodule.liftQ`. -/
+@[simp]
+lemma toLinearMap_liftQ :
+    (ρ'.liftQ f h).toLinearMap = ρ'.toSubmodule.liftQ f.toLinearMap h := by
+  rfl
+
+/-- The induced map sends the class of a vector to the image of the vector. -/
+@[simp]
+lemma liftQ_mk (w : W) : ρ'.liftQ f h (Submodule.Quotient.mk w) = f w := by
+  rfl
+
+/-- The induced map composed with the quotient map is the original map. -/
+@[simp]
+lemma liftQ_comp_mkQ : (ρ'.liftQ f h).comp ρ'.mkQ = f :=
+  Representation.IntertwiningMap.ext <| LinearMap.ext fun w ↦ ρ'.liftQ_mk f h w
+
+/-- The map induced on the quotient by a surjective intertwining map is surjective. -/
+theorem liftQ_surjective (hf : Function.Surjective f) : Function.Surjective (ρ'.liftQ f h) :=
+  fun w ↦ (hf w).imp' Submodule.Quotient.mk fun v hv ↦ (ρ'.liftQ_mk f h v).trans hv
+
+end liftQ
 
 /-- **The quotient by a subrepresentation is equivalent to any complement of it.** If `ρ₁` and
 `ρ₂` are complementary subrepresentations of `ρ`, the representation `ρ₁.quotient` on `W ⧸ ρ₁` is
