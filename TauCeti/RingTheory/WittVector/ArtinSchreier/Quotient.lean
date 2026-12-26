@@ -469,7 +469,7 @@ theorem map_id (a : aswQuotient p R n) : map (RingHom.id R) a = a := by
 theorem map_map (f : R →+* S) (g : S →+* T) (a : aswQuotient p R n) :
     map g (map f a) = map (g.comp f) a := by
   induction a using QuotientAddGroup.induction_on
-  simp [_root_.WittVector.map_comp]
+  simp
 
 /-- The projections between Artin–Schreier–Witt groups commute with the induced maps. -/
 theorem truncate_map {m : ℕ} (h : m ≤ n) (f : R →+* S) (a : aswQuotient p R n) :

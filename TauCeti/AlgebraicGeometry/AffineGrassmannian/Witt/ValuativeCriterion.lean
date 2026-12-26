@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolut
 import TauCeti.Algebra.Module.ProjectiveLattice.ValuationRing
 import TauCeti.CategoryTheory.Subfunctor.Basic
 import TauCeti.RingTheory.Perfect.Localization
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 
 /-!
 # The valuative criterion for the Witt vector affine Grassmannian

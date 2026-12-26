@@ -14,7 +14,7 @@ import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Perfectoid.PreTilt.Lift
 import TauCeti.RingTheory.WittVector.Defs
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 import TauCeti.RingTheory.WittVector.Units
 
 /-!

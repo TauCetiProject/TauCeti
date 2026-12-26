@@ -237,7 +237,7 @@ theorem bijective_productMap :
   let j₂ : WittVector p B →ₐ[W] WittVector p (A ⊗[R] B) :=
     { WittVector.map (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B)).toRingHom with
       commutes' r := by
-        simp [W, RingHom.algebraMap_toAlgebra, ← RingHom.comp_apply, ← WittVector.map_comp] }
+        simp [W, RingHom.algebraMap_toAlgebra] }
   -- `W(A) ⊗ W(B) → W(A ⊗ B)` is bijective modulo `p`, hence modulo `p ^ n`
   have hreg : IsSMulRegular (WittVector p (A ⊗[R] B)) (p : W) :=
     WittVector.isSMulRegular_p_of_isReduced W

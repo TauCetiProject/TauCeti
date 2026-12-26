@@ -28,6 +28,7 @@ vector is a specialisation of the universal Witt vector over `ℤ[X₀, X₁, �
 ## Main results
 
 * `WittVector.map_comp`: `W(g ∘ f) = W(g) ∘ W(f)`.
+* `WittVector.map_map_apply`: the pointwise form `W(g) (W(f) w) = W(g ∘ f) w`.
 * `WittVector.map_map_algebraMap`: an `R`-algebra map `S → T` carries the Witt vectors coming
   from `R` over `S` to the same Witt vectors over `T`.
 * `WittVector.map_map_subtype_eq`: an endomorphism of `R` fixing a subring `T` pointwise fixes the
@@ -49,9 +50,17 @@ theorem map_comp {T : Type*} [CommRing T] (f : R →+* S) (g : S →+* T) :
     map (p := p) (g.comp f) = (map g).comp (map f) :=
   RingHom.ext fun _ ↦ ext fun _ ↦ by simp only [map_coeff, RingHom.comp_apply]
 
-/-- An `R`-algebra map `S → T` sends the Witt vectors coming from `R` over `S` to the same Witt
-vectors over `T`; in particular an `R`-algebra automorphism of `S` fixes them. -/
+/-- Applying `WittVector.map` twice is applying it to the composite:
+`W(g) (W(f) w) = W(g ∘ f) w`. -/
 @[simp]
+theorem map_map_apply {T : Type*} [CommRing T] (f : R →+* S) (g : S →+* T) (w : WittVector p R) :
+    map g (map f w) = map (g.comp f) w :=
+  ext fun _ ↦ by simp only [map_coeff, RingHom.comp_apply]
+
+/-- An `R`-algebra map `S → T` sends the Witt vectors coming from `R` over `S` to the same Witt
+vectors over `T`; in particular an `R`-algebra automorphism of `S` fixes them. As a `simp` lemma
+it takes precedence over the more general `WittVector.map_map_apply`. -/
+@[simp high]
 theorem map_map_algebraMap {T F : Type*} [CommRing T] [Algebra R S] [Algebra R T]
     [FunLike F S T] [AlgHomClass F R S T] (σ : F) (a : WittVector p R) :
     map (σ : S →+* T) (map (algebraMap R S) a) = map (algebraMap R T) a := by
@@ -112,8 +121,8 @@ theorem map_eval₂Hom_mk_X (x : WittVector p R) :
 noncomputable def mapEquiv (e : R ≃+* S) : WittVector p R ≃+* WittVector p S where
   __ := map (e : R →+* S)
   invFun := map (e.symm : S →+* R)
-  left_inv x := ext fun n ↦ by simp [map_coeff]
-  right_inv y := ext fun n ↦ by simp [map_coeff]
+  left_inv x := ext fun n ↦ by simp
+  right_inv y := ext fun n ↦ by simp
 
 @[simp]
 theorem mapEquiv_apply (e : R ≃+* S) (x : WittVector p R) :

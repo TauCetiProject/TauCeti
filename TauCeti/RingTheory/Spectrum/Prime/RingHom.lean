@@ -16,6 +16,9 @@ import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 `Ideal.primeSpectrumQuotientOrderIsoZeroLocus_apply_coe` specializes this rule to quotients.
 `Ideal.map_eq_top_iff_forall_comap_notMem_zeroLocus` characterizes when the extension of an ideal
 along a ring map is the unit ideal in terms of contracted primes.
+Surjectivity of contraction along the induced maps of quotients `R ⧸ I → B ⧸ IB` is preserved
+by composing with a map `B → D` whose contraction is surjective
+(`PrimeSpectrum.comap_quotientMap_comp_surjective`).
 `PrimeSpectrum.iUnion_range_comap_eq_univ` says that a family of ring maps is jointly surjective on
 spectra if every prime is the kernel of a member of the family.
 -/
@@ -64,3 +67,27 @@ theorem Ideal.map_eq_top_iff_forall_comap_notMem_zeroLocus {A B : Type*} [CommRi
   rw [← PrimeSpectrum.zeroLocus_empty_iff_eq_top, Ideal.map, PrimeSpectrum.zeroLocus_span,
     ← PrimeSpectrum.preimage_comap_zeroLocus, Set.eq_empty_iff_forall_notMem]
   rfl
+
+open PrimeSpectrum in
+/-- Let `i : R →+* B` and `j : B →+* D`, and let `I` be an ideal of `R`. If `comap j` is surjective
+on prime spectra, and so is `comap` of the induced map `R ⧸ I → B ⧸ IB`, then so is `comap` of the
+induced map `R ⧸ I → D ⧸ ID`. -/
+theorem PrimeSpectrum.comap_quotientMap_comp_surjective {R B D : Type*} [CommRing R]
+    [CommRing B] [CommRing D] (i : R →+* B) (j : B →+* D) (I : Ideal R)
+    (hj : Function.Surjective (comap j))
+    (hi : Function.Surjective (comap (Ideal.quotientMap (I.map i) i Ideal.le_comap_map))) :
+    Function.Surjective
+      (comap (Ideal.quotientMap (I.map (j.comp i)) (j.comp i) Ideal.le_comap_map)) := by
+  intro P
+  obtain ⟨Q, rfl⟩ := hi P
+  obtain ⟨T, hT⟩ := hj (comap (Ideal.Quotient.mk _) Q)
+  have he : T ∈ Set.range (comap (Ideal.Quotient.mk (I.map (j.comp i)))) := by
+    simp only [range_comap_of_surjective _ _ Ideal.Quotient.mk_surjective, Ideal.mk_ker,
+      mem_zeroLocus, SetLike.coe_subset_coe, ← Ideal.map_map, Ideal.map_le_iff_le_comap,
+      ← comap_asIdeal, hT]
+    intro x hx
+    simp [Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_map_of_mem i hx)]
+  obtain ⟨T, rfl⟩ := he
+  refine ⟨T, comap_injective_of_surjective _ Ideal.Quotient.mk_surjective ?_⟩
+  simp only [← comap_comp_apply, Ideal.quotientMap_comp_mk]
+  simp only [comap_comp_apply, hT]

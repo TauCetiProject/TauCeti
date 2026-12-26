@@ -8,9 +8,12 @@ module
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Perfection.MapEquiv
+import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 import TauCeti.RingTheory.Perfectoid.PreTilt.Lift
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Defs
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 
 /-!
 # Integral untilts from distinguished Witt vectors
@@ -27,6 +30,17 @@ is canonically `S`. The equivalence is natural for ring homomorphisms inducing m
 Witt-vector quotients, and its coordinates are computed by successive inverse Frobenius iterates.
 If the quotient is `p`-adically complete, Fontaine's map corresponds to the quotient map,
 and the sharp of each inverse Frobenius iterate is the corresponding Teichmüller class.
+
+Let `R` be integral perfectoid and let `ξ` generate the kernel of Fontaine's map `θ_R`. For a map
+`f : R♭ → S` to a perfect ring complete for `f(ξ₀)`, the ring `W(S) ⧸ (W(f) ξ)` is integral
+perfectoid (`TauCeti.Perfectoid.IsIntegralPerfectoid.isIntegralPerfectoid_quotient_map`) and
+receives a map from `R` compatible with Fontaine's map (`PreTilt.exists_map_untiltQuotient`).
+
+For a `p`-adically complete ring `T`, not necessarily perfectoid, each distinguished
+`ξ ∈ ker θ_T` gives an integral perfectoid ring `W(T♭) ⧸ (ξ)`
+(`PreTilt.isIntegralPerfectoid_untiltQuotient`) with a canonical map to `T`
+(`PreTilt.untiltQuotientMap`). If `T` is an algebra over an integral perfectoid ring `R`, one can
+take for `ξ` the image of a generator of `ker θ_R`.
 
 ## References
 
@@ -187,3 +201,71 @@ theorem isIntegralPerfectoid_quotient (hξ : ξ.IsDistinguished)
 end IsDistinguished
 
 end WittVector
+
+section BaseChange
+
+open TauCeti.Perfectoid
+
+variable {p : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
+  [IsIntegralPerfectoid p R] [Fact ¬IsUnit (p : R)]
+  {ξ : WittVector p (PreTilt R p)}
+
+/-- **Base change of an untilt.** Let `ξ` generate the kernel of Fontaine's map of an integral
+perfectoid ring `R`, and let `f : R♭ → S` be a map to a perfect ring complete for `f(ξ₀)`. The
+quotient of `W(S)` by the image of `ξ` is integral perfectoid. The ring `S` may be zero. -/
+theorem TauCeti.Perfectoid.IsIntegralPerfectoid.isIntegralPerfectoid_quotient_map
+    (hξ : RingHom.ker (fontaineTheta R p) = span {ξ}) (f : PreTilt R p →+* S) [PerfectRing S p]
+    [hS : IsAdicComplete (span {f (ξ.coeff 0)}) S] :
+    IsIntegralPerfectoid p (WittVector p S ⧸ span {WittVector.map f ξ}) := by
+  rcases subsingleton_or_nontrivial S with _ | _
+  · exact .of_subsingleton _ _
+  have : CharP S p := TauCeti.charP_of_ringHom_of_prime f p
+  rw [← map_coeff] at hS
+  exact ((isDistinguished_of_ker_fontaineTheta_eq_span hξ).map f).isIntegralPerfectoid_quotient
+
+/-- A map from the tilt of an integral perfectoid ring induces a map from the ring
+to the quotient of the new Witt vectors by the image of the Fontaine generator. -/
+theorem PreTilt.exists_map_untiltQuotient
+    (hξ : RingHom.ker (fontaineTheta R p) = span {ξ}) (f : PreTilt R p →+* S) :
+    ∃ a : R →+* WittVector p S ⧸ span {WittVector.map f ξ},
+      a.comp (fontaineTheta R p) = (Ideal.Quotient.mk _).comp (WittVector.map f) := by
+  let ψ := (Ideal.Quotient.mk (span {WittVector.map f ξ})).comp (WittVector.map f)
+  have hψ : RingHom.ker (fontaineTheta R p) ≤ RingHom.ker ψ := by
+    rw [hξ, span_singleton_le_iff_mem, RingHom.mem_ker, RingHom.comp_apply,
+      Ideal.Quotient.eq_zero_iff_mem]
+    exact mem_span_singleton_self _
+  have hs := IsIntegralPerfectoid.surjective_fontaineTheta (p := p) (A := R)
+  exact ⟨_, RingHom.liftOfSurjective_comp _ hs ⟨ψ, hψ⟩⟩
+
+end BaseChange
+
+namespace PreTilt
+
+variable {p : ℕ} [Fact p.Prime] {T : Type*} [CommRing T] [Fact ¬IsUnit (p : T)]
+  [IsAdicComplete (span {(p : T)}) T] {ξ : WittVector p (PreTilt T p)}
+  (hξ : ξ ∈ RingHom.ker (fontaineTheta T p))
+
+/-- Fontaine's map descends to the quotient by any element of its kernel. -/
+noncomputable def untiltQuotientMap : (WittVector p (PreTilt T p) ⧸ span {ξ}) →+* T :=
+  Ideal.Quotient.lift _ (fontaineTheta T p) fun _ hx ↦
+    RingHom.mem_ker.mp ((span_singleton_le_iff_mem _).mpr hξ hx)
+
+/-- The descended map sends the class of a Witt vector to its image under Fontaine's map. -/
+@[simp]
+theorem untiltQuotientMap_mk (w : WittVector p (PreTilt T p)) :
+    untiltQuotientMap hξ (Ideal.Quotient.mk _ w) = fontaineTheta T p w :=
+  Ideal.Quotient.lift_mk _ _ _
+
+include hξ in
+/-- A distinguished element of Fontaine's kernel defines an integral perfectoid untilt. -/
+theorem isIntegralPerfectoid_untiltQuotient (hd : ξ.IsDistinguished) :
+    TauCeti.Perfectoid.IsIntegralPerfectoid p (WittVector p (PreTilt T p) ⧸ span {ξ}) := by
+  -- The zeroth Witt coordinate of `ξ` has vanishing zeroth tilt coordinate, so the tilt is
+  -- complete for the ideal it generates.
+  have h₀ : coeff 0 (ξ.coeff 0) = 0 := by
+    rw [← mk_fontaineTheta, RingHom.mem_ker.mp hξ, map_zero]
+  have : IsAdicComplete (span {ξ.coeff 0}) (PreTilt T p) :=
+    Perfection.isAdicComplete_span_singleton_of_coeff_zero_eq_zero h₀
+  exact hd.isIntegralPerfectoid_quotient
+
+end PreTilt

@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.RingTheory.WittVector.Primitive.Basic
 import TauCeti.RingTheory.DeltaRing.Distinguished.Quotient
 import TauCeti.RingTheory.DeltaRing.WittVector
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 
 /-!
 # Nonzerodivisors and `p`-power torsion modulo a distinguished Witt vector

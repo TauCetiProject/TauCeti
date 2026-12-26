@@ -98,7 +98,7 @@ theorem mapTensor_comp {k' k'' : Type*} [CommRing k'] [CharP k' p] [CommRing k''
       (mapTensor p T g).comp (mapTensor p T f) := by
   apply Algebra.TensorProduct.ext'
   intro w t
-  simp [_root_.WittVector.map_comp]
+  simp
 
 /-- `frobeniusTensor` commutes with `mapTensor`. -/
 theorem frobeniusTensor_comp_mapTensor {k' : Type*} [CommRing k'] [CharP k' p]

@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Module.ProjectiveLattice.AwayNatCast
 public import TauCeti.RingTheory.WittVector.Units
 import TauCeti.Algebra.Module.ProjectiveLattice.Descent
 import TauCeti.RingTheory.WittVector.MapEquiv
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 
 /-!
 # The functor of Witt vector lattices
