@@ -52,8 +52,8 @@ Along the way we identify the counit with pairing against `1`.
   structure constants.
 * `TauCeti.PSHAlgebra.primitives`: the set of primitive basis elements, and
   `TauCeti.PSHAlgebra.primitivesLE`: the finite set of those of degree at most `n`.
-* `TauCeti.PSHAlgebra.adjoint_basis_left_eq_zero_of_repr_ne_zero`,
-  `TauCeti.PSHAlgebra.adjoint_basis_right_eq_zero_of_repr_ne_zero`: the absence of cancellation.
+* `TauCeti.PSHAlgebra.adjoint_basis_apply_eq_zero_of_repr_ne_zero`,
+  `TauCeti.PSHAlgebra.adjoint_apply_basis_eq_zero_of_repr_ne_zero`: the absence of cancellation.
 * `TauCeti.PSHAlgebra.adjoint_apply_mul`: the general Leibniz rule.
 * `TauCeti.PSHAlgebra.adjoint_mul_of_isPrimitiveElem`, `TauCeti.PSHAlgebra.derivation`: `p*` is
   a derivation for primitive `p`.
@@ -182,7 +182,7 @@ theorem repr_adjoint_nonneg {x y : H} (hx : ∀ α, 0 ≤ P.basis.repr x α)
 
 /-- There is no cancellation among nonnegative coordinates: if `x` and `y` have nonnegative
 coordinates and `x* y = 0`, then `x* α = 0` for every basis element `α` in the support of `y`. -/
-theorem adjoint_basis_right_eq_zero_of_repr_ne_zero {x y : H} (hx : ∀ α, 0 ≤ P.basis.repr x α)
+theorem adjoint_apply_basis_eq_zero_of_repr_ne_zero {x y : H} (hx : ∀ α, 0 ≤ P.basis.repr x α)
     (hy : ∀ α, 0 ≤ P.basis.repr y α) (h : P.adjoint x y = 0) {α : Ω}
     (hα : P.basis.repr y α ≠ 0) : P.adjoint x (P.basis α) = 0 := by
   refine P.basis.ext_elem fun γ => ?_
@@ -195,7 +195,7 @@ theorem adjoint_basis_right_eq_zero_of_repr_ne_zero {x y : H} (hx : ∀ α, 0 �
 
 /-- There is no cancellation among nonnegative coordinates: if `x` and `y` have nonnegative
 coordinates and `x* y = 0`, then `α* y = 0` for every basis element `α` in the support of `x`. -/
-theorem adjoint_basis_left_eq_zero_of_repr_ne_zero {x y : H} (hx : ∀ α, 0 ≤ P.basis.repr x α)
+theorem adjoint_basis_apply_eq_zero_of_repr_ne_zero {x y : H} (hx : ∀ α, 0 ≤ P.basis.repr x α)
     (hy : ∀ α, 0 ≤ P.basis.repr y α) (h : P.adjoint x y = 0) {α : Ω}
     (hα : P.basis.repr x α ≠ 0) : P.adjoint (P.basis α) y = 0 := by
   refine P.basis.ext_elem fun γ => ?_
@@ -209,13 +209,13 @@ theorem adjoint_basis_left_eq_zero_of_repr_ne_zero {x y : H} (hx : ∀ α, 0 ≤
 
 /-- If `x` and `y` have nonnegative coordinates and `x* y = 0`, then `x*` kills every basis element
 `α` with `α* y ≠ 0`, that is every `α` such that `y` pairs nontrivially with a multiple of `α`. -/
-theorem adjoint_basis_right_eq_zero_of_adjoint_basis_left_ne_zero {x y : H}
+theorem adjoint_apply_basis_eq_zero_of_adjoint_basis_apply_ne_zero {x y : H}
     (hx : ∀ α, 0 ≤ P.basis.repr x α) (hy : ∀ α, 0 ≤ P.basis.repr y α) (h : P.adjoint x y = 0)
     {α : Ω} (hα : P.adjoint (P.basis α) y ≠ 0) : P.adjoint x (P.basis α) = 0 := by
   contrapose! hα
   obtain ⟨γ, hγ⟩ := Finsupp.ne_iff.1 ((map_ne_zero_iff _ P.basis.repr.injective).2 hα)
   rw [zero_apply, repr_adjoint, inner_basis_left] at hγ
-  refine P.adjoint_basis_left_eq_zero_of_repr_ne_zero
+  refine P.adjoint_basis_apply_eq_zero_of_repr_ne_zero
     (P.basis.repr_mul_nonneg P.mul_repr_nonneg hx (P.basis.repr_self_nonneg γ)) hy ?_ hγ
   rw [adjoint_mul, LinearMap.comp_apply, h, map_zero]
 

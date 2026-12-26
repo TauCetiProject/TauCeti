@@ -339,7 +339,7 @@ theorem adjoint_basis_apply_eq_zero_of_ne (hρ : Bialgebra.IsPrimitiveElem ℤ (
   induction n with
   | zero => rw [hx.apply_zero, P.basis_one, adjoint_apply_one, hσ.counit_eq_zero, zero_smul]
   | succ n ih =>
-    refine P.adjoint_basis_right_eq_zero_of_repr_ne_zero (P.basis.repr_self_nonneg σ)
+    refine P.adjoint_apply_basis_eq_zero_of_repr_ne_zero (P.basis.repr_self_nonneg σ)
       (P.mul_repr_nonneg ρ (x n)) ?_
       (repr_mul_basis_of_adjoint_eq (hx.adjoint_succ n) ▸ one_ne_zero)
     rw [P.adjoint_basis_basis_mul_of_ne hσ hρ hne, ih, mul_zero]
@@ -397,7 +397,7 @@ theorem exists_eq_iff (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
   rw [zero_apply] at hδ
   have hkill {β : Ω} (hβ : P.adjoint (P.basis β) (P.basis α) = 0) :
       P.adjoint (P.basis β) (P.basis δ) = 0 :=
-    P.adjoint_basis_right_eq_zero_of_repr_ne_zero (P.basis.repr_self_nonneg β)
+    P.adjoint_apply_basis_eq_zero_of_repr_ne_zero (P.basis.repr_self_nonneg β)
       (P.repr_adjoint_basis_nonneg σ α) (by rw [adjoint_adjoint_comm, hβ, map_zero]) hδ
   rw [repr_adjoint_basis] at hδ
   have hdeg := not_imp_comm.1 P.mul_repr_eq_zero_of_deg_ne hδ
@@ -433,7 +433,7 @@ theorem exists_eq_of_adjoint_ne_zero (hρ : Bialgebra.IsPrimitiveElem ℤ (P.bas
   obtain ⟨y, hy, hxy⟩ := P.exists_isCanonicalSequence_ne hρ x
   have hkill {β : Ω} (hβ : P.adjoint (P.basis β) (P.basis (x n)) = 0) :
       P.adjoint (P.basis β) (P.basis α) = 0 :=
-    P.adjoint_basis_right_eq_zero_of_adjoint_basis_left_ne_zero (P.basis.repr_self_nonneg β)
+    P.adjoint_apply_basis_eq_zero_of_adjoint_basis_apply_ne_zero (P.basis.repr_self_nonneg β)
       (P.basis.repr_self_nonneg (x n)) hβ h
   exact (hx.exists_eq_iff hρ hy hxy).2 ⟨hkill (hx.adjoint_apply_two_eq_zero hρ hy hxy n),
     fun σ hσ hne => hkill (hx.adjoint_basis_apply_eq_zero_of_ne hρ hσ hne n)⟩
