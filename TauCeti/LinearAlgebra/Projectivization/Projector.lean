@@ -55,8 +55,7 @@ are in `TauCeti.Geometry.RealAlgebraic.ProjectorEmbedding`.
   vanishes).
 * `Projectivization.projector_apply_eq_one`: on a subsingleton coordinate type, every entry of the
   projector is `1`.
-* `Projectivization.mk_projector_row`: a line is recovered from any row of its projector with
-  nonzero diagonal entry.
+* `Projectivization.mk_projector_row`: a line is recovered from any nonzero row of its projector.
 * `Projectivization.projector_injective` and `Projectivization.range_projector`: the projector
   map is a bijection from `ℙ K (ι → K)` onto the projector locus.
 * `Projectivization.image_projector_affineOpen` and `Projectivization.affineChart_eq_projector_div`:
@@ -253,6 +252,15 @@ theorem projector_apply_eq_one [Subsingleton ι] (p : ℙ K (ι → K)) (i j : �
         (fun h ↦ (h (Finset.mem_univ i)).elim)
     rw [projector_mk, rankOneProjector_apply, dotProduct, hsum, div_self (mul_ne_zero hwi hwi)]
 
+/-- A line is recovered from any nonzero row of its projector. -/
+theorem mk_projector_row (p : ℙ K (ι → K)) {r : ι} (hv : projector p r ≠ 0) :
+    mk K (projector p r) hv = p := by
+  induction p using ind with
+  | h x hx =>
+    simp only [projector_mk] at hv ⊢
+    rw [mk_eq_mk_iff']
+    exact ⟨x r / (x ⬝ᵥ x), funext fun j ↦ by simp [rankOneProjector_apply, div_mul_eq_mul_div]⟩
+
 variable [LinearOrder K] [IsStrictOrderedRing K]
 
 /-- Over an ordered field the projector of every line lies in the projector locus. -/
@@ -268,15 +276,6 @@ theorem projector_injective : Function.Injective (projector : ℙ K (ι → K) �
   induction q using ind with | h y hy =>
   rw [mk_eq_mk_iff']
   exact (rankOneProjector_eq_rankOneProjector_iff (dotProduct_self_eq_zero.not.mpr hx)).mp h
-
-/-- Over an ordered field, a line is recovered from any row of its projector whose diagonal entry
-is nonzero. -/
-theorem mk_projector_row (p : ℙ K (ι → K)) {r : ι} (hr : projector p r r ≠ 0)
-    (hv : projector p r ≠ 0) :
-    mk K (projector p r) hv = p :=
-  projector_injective <| by
-    rw [projector_mk]
-    exact rankOneProjector_row_eq_self (projector_mem_projectorLocus p) hr
 
 /-- The image of the projector map is exactly the projector locus. -/
 theorem range_projector :
