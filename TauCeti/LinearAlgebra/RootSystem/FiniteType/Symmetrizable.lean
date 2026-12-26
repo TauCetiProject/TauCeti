@@ -9,6 +9,9 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classification
 public import TauCeti.LinearAlgebra.RootSystem.LacingNumber
 
+import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
+import TauCeti.LinearAlgebra.RootSystem.FiniteType.Irreducible
+
 /-!
 # Symmetrizers of indecomposable finite-type Cartan matrices
 
@@ -24,6 +27,12 @@ normalized symmetrizer of any nonempty indecomposable finite-type datum: its ent
 
 ## Main results
 
+* `TauCeti.SymmetrizableDatum.normalizeSymmetrizer_symmetrizer_eq_rootLength`: the normalized
+  symmetrizer of a datum of a given valid Dynkin type consists of its relative squared root lengths.
+* `TauCeti.SymmetrizableDatum.isFiniteType_of_dynkinType`,
+  `TauCeti.SymmetrizableDatum.isIndecomposable_of_dynkinType` and
+  `TauCeti.SymmetrizableDatum.exists_dynkinType_of_isFiniteType`: the nonempty indecomposable data
+  of finite type are those which have a valid Dynkin type.
 * `TauCeti.SymmetrizableDatum.connected_diagramGraph_iff`: on a finite index type, the diagram of
   `A.cartan` is connected if and only if the index type is nonempty and `A.cartan` is
   indecomposable.
@@ -57,53 +66,59 @@ theorem connected_diagramGraph_iff [Finite I] :
       · exact ih.trans (SimpleGraph.Adj.reachable
           (diagramGraph_adj.mpr ⟨hne, hkl, (A.isGeneralizedCartan.zero_comm k l).not.mp hkl⟩))
 
-/-- Explicit normalized symmetrizer of a datum reindexed from a valid `DynkinType`, given by
-`r / rootLength` where `r` is the lacing number. -/
-private theorem exists_symmetrizer_of_dynkinType (t : DynkinType) (ht : t.Valid)
-    (e : I ≃ Fin t.rank) (he : ∀ i j, A.cartan i j = t.cartanMatrix (e i) (e j)) :
-    ∃ (r : ℕ) (A₀ : SymmetrizableDatum I),
-      (r = 1 ∨ r = 2 ∨ r = 3) ∧ A₀.cartan = A.cartan ∧
-      (∃ i, A₀.symmetrizer i = 1) ∧ (∃ j, A₀.symmetrizer j = r) ∧
-      ∀ k, A₀.symmetrizer k = 1 ∨ A₀.symmetrizer k = r := by
-  let r : ℕ := t.lacingNumber.toNat
-  have hr : (r = 1 ∨ r = 2 ∨ r = 3) ∧ (r : ℤ) = t.lacingNumber := by
-    cases t <;> simp [r]
-  have hr_pos : 0 < r := by rcases hr.1 with h | h | h <;> omega
-  let p : I → ℕ := fun i ↦ if t.rootLength (e i) = 1 then r else 1
-  have hp_mul (i : I) : (p i : ℤ) * t.rootLength (e i) = t.lacingNumber := by
-    have hmem : t.rootLength (e i) = 1 ∨ t.rootLength (e i) = t.lacingNumber := by
-      have hrange : t.rootLength (e i) ∈ ({1, t.lacingNumber} : Set ℤ) := by
-        rw [← DynkinType.range_rootLength ht]; exact ⟨e i, rfl⟩
-      simpa using hrange
-    simp only [p]
-    split_ifs with h1
-    · simp [h1, hr.2]
-    · simp [hmem.resolve_left h1]
-  refine ⟨r, { A with
-    symmetrizer := p
-    symmetrizer_pos := fun i ↦ by simp only [p]; split_ifs <;> omega
-    symmetrizes := fun i j ↦ by
-      have hlen := t.cartanMatrix_mul_rootLength (e i) (e j)
-      rw [← he i j, ← he j i] at hlen
-      have hl_ne : t.lacingNumber ≠ 0 := by rw [← hr.2]; exact_mod_cast hr_pos.ne'
-      refine mul_right_cancel₀ hl_ne ?_
-      calc ((p i : ℤ) * A.cartan i j) * t.lacingNumber
-          = (p i : ℤ) * A.cartan i j * ((p j : ℤ) * t.rootLength (e j)) := by rw [hp_mul j]
-        _ = (p i : ℤ) * (p j : ℤ) * (A.cartan i j * t.rootLength (e j)) := by ring
-        _ = (p i : ℤ) * (p j : ℤ) * (A.cartan j i * t.rootLength (e i)) := by rw [hlen]
-        _ = (p j : ℤ) * A.cartan j i * ((p i : ℤ) * t.rootLength (e i)) := by ring
-        _ = ((p j : ℤ) * A.cartan j i) * t.lacingNumber := by rw [hp_mul i] },
-    hr.1, rfl, ?_, ?_, fun k ↦ by simp only [p]; split_ifs <;> simp⟩
-  · have hl_in : t.lacingNumber ∈ Set.range t.rootLength := by
-      rw [DynkinType.range_rootLength ht]; simp
-    obtain ⟨k, hk⟩ := hl_in
-    refine ⟨e.symm k, ?_⟩
-    simp only [p, Equiv.apply_symm_apply]
-    split_ifs with h1
-    · rw [hk] at h1; exact_mod_cast hr.2.trans h1
-    · rfl
-  · obtain ⟨k, hk⟩ := DynkinType.exists_rootLength_eq_one ht
-    exact ⟨e.symm k, by simp [p, hk]⟩
+/-- A datum whose matrix is the transpose of `t.cartanMatrix`, up to a numbering of the indices, is
+of finite type. -/
+theorem isFiniteType_of_dynkinType {t : DynkinType} (e : I ≃ Fin t.rank)
+    (he : ∀ i j, A.cartan i j = t.cartanMatrix (e j) (e i)) : IsFiniteType A.cartan := by
+  have h : A.cartan = t.cartanMatrix.transpose.submatrix e e := Matrix.ext he
+  rw [h]
+  exact (DynkinType.isFiniteType_cartanMatrix t).transpose.submatrix e.injective
+
+/-- A datum whose matrix is the transpose of `t.cartanMatrix`, up to a numbering of the indices, for
+a valid Dynkin type `t`, is indecomposable. -/
+theorem isIndecomposable_of_dynkinType {t : DynkinType} (ht : t.Valid) (e : I ≃ Fin t.rank)
+    (he : ∀ i j, A.cartan i j = t.cartanMatrix (e j) (e i)) : A.cartan.IsIndecomposable := by
+  have : Finite I := Finite.of_equiv _ e.symm
+  let f : diagramGraph A.cartan ≃g diagramGraph t.cartanMatrix :=
+    { toEquiv := e
+      map_rel_iff' := fun {i j} ↦ by
+        rw [diagramGraph_adj, diagramGraph_adj, he, he, e.injective.ne_iff, and_comm (a := _ ≠ 0)] }
+  exact (A.connected_diagramGraph_iff.mp
+    (f.connected_iff.mpr (DynkinType.connected_diagramGraph_cartanMatrix ht))).2
+
+/-- **The normalized symmetrizer of a datum of known type.** If, for a valid Dynkin type `t`, the
+matrix `A.cartan` is the transpose of `t.cartanMatrix` up to a numbering of the indices, then the
+entries of the normalized symmetrizer are the relative squared root lengths of `t`. The transpose
+occurs because `A.cartan i j` is the value of the root `j` on the coroot `i`, and `t.cartanMatrix i
+j` the value of the root `i` on the coroot `j`. -/
+theorem normalizeSymmetrizer_symmetrizer_eq_rootLength [Fintype I] {t : DynkinType}
+    (ht : t.Valid) (e : I ≃ Fin t.rank)
+    (he : ∀ i j, A.cartan i j = t.cartanMatrix (e j) (e i)) (i : I) :
+    (A.normalizeSymmetrizer.symmetrizer i : ℤ) = t.rootLength (e i) := by
+  have hA := A.isIndecomposable_of_dynkinType ht e he
+  let A₀ : SymmetrizableDatum I := t.toSymmetrizableDatumTranspose.restrict e.toEmbedding
+  have hA₀ : A₀.cartan = A.cartan := by
+    ext i j
+    simp [A₀, he]
+  obtain ⟨k, hk⟩ := DynkinType.exists_rootLength_eq_one ht
+  have hgcd : Finset.univ.gcd A₀.symmetrizer = 1 := by
+    refine Nat.dvd_one.mp ((A₀.gcd_symmetrizer_dvd (e.symm k)).trans (dvd_of_eq ?_))
+    simp [A₀, hk]
+  rw [← A.normalizeSymmetrizer_eq_of_isIndecomposable hA hA₀, normalizeSymmetrizer_symmetrizer,
+    hgcd, Nat.div_one]
+  simpa [A₀] using (t.rootLength_pos (e i)).le
+
+/-- A nonempty indecomposable datum of finite type has a valid Dynkin type `t`: its matrix is the
+transpose of `t.cartanMatrix` up to a numbering of the indices. -/
+theorem exists_dynkinType_of_isFiniteType [Finite I] [Nonempty I] (hft : IsFiniteType A.cartan)
+    (hA : A.cartan.IsIndecomposable) :
+    ∃ t : DynkinType, t.Valid ∧
+      ∃ e : I ≃ Fin t.rank, ∀ i j, A.cartan i j = t.cartanMatrix (e j) (e i) := by
+  have hconn : (diagramGraph A.cartan.transpose).Connected := by
+    rw [diagramGraph_transpose]
+    exact A.connected_diagramGraph_iff.mpr ⟨‹Nonempty I›, hA⟩
+  obtain ⟨t, ⟨ht, e, he⟩, -⟩ := hft.transpose.existsUnique_dynkinType hconn
+  exact ⟨t, ht, e, fun i j ↦ he j i⟩
 
 /-- **Normalized symmetrizer of an indecomposable finite-type datum.** On a nonempty index type, if
 `A.cartan` is indecomposable of finite type, there is a lacing number `r ∈ {1, 2, 3}` such that
@@ -114,19 +129,17 @@ theorem exists_lacing_normalizeSymmetrizer_of_isFiniteType [Fintype I] [Nonempty
       (∃ i, A.normalizeSymmetrizer.symmetrizer i = 1) ∧
       (∃ j, A.normalizeSymmetrizer.symmetrizer j = r) ∧
       ∀ k, A.normalizeSymmetrizer.symmetrizer k ∈ ({1, r} : Set ℕ) := by
-  have hconn : (diagramGraph A.cartan).Connected :=
-    A.connected_diagramGraph_iff.mpr ⟨‹Nonempty I›, hA⟩
-  obtain ⟨t, ⟨ht, e, he⟩, -⟩ := hft.existsUnique_dynkinType hconn
-  obtain ⟨r, A₀, hr, hcart, ⟨i₁, hi₁⟩, ⟨j₁, hj₁⟩, hp⟩ :=
-    A.exists_symmetrizer_of_dynkinType t ht e he
-  have hgcd : Finset.univ.gcd A₀.symmetrizer = 1 :=
-    Nat.dvd_one.mp (hi₁ ▸ Finset.gcd_dvd (Finset.mem_univ i₁))
-  have heq : A.normalizeSymmetrizer = A₀.normalizeSymmetrizer :=
-    (A.normalizeSymmetrizer_eq_of_isIndecomposable hA hcart).symm
-  have hval (k : I) : A.normalizeSymmetrizer.symmetrizer k = A₀.symmetrizer k := by
-    rw [heq, normalizeSymmetrizer_symmetrizer, hgcd, Nat.div_one]
-  refine ⟨r, by simpa using hr, ⟨i₁, by rw [hval, hi₁]⟩, ⟨j₁, by rw [hval, hj₁]⟩, fun k ↦ ?_⟩
-  rw [hval]
-  simpa using hp k
+  obtain ⟨t, ht, e, he⟩ := A.exists_dynkinType_of_isFiniteType hft hA
+  have hd := A.normalizeSymmetrizer_symmetrizer_eq_rootLength ht e he
+  obtain ⟨r, hr, hrt⟩ : ∃ r ∈ ({1, 2, 3} : Set ℕ), (r : ℤ) = t.lacingNumber := by
+    cases t <;> simp
+  have hrange := DynkinType.range_rootLength ht
+  have hmem (x : ℕ) : (∃ i, A.normalizeSymmetrizer.symmetrizer i = x) ↔ x = 1 ∨ x = r := by
+    have hx : (x : ℤ) ∈ Set.range t.rootLength ↔ x = 1 ∨ x = r := by
+      rw [hrange, ← hrt]
+      simp
+    rw [← hx, Set.mem_range, ← e.exists_congr_right]
+    exact exists_congr fun i ↦ by rw [← hd, Nat.cast_inj]
+  exact ⟨r, hr, (hmem 1).mpr (.inl rfl), (hmem r).mpr (.inr rfl), fun k ↦ (hmem _).mp ⟨k, rfl⟩⟩
 
 end TauCeti.SymmetrizableDatum
