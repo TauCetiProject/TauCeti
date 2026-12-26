@@ -8,6 +8,8 @@ module
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.Topology.Homotopy.Homotopic.Rel
 import Mathlib.Geometry.Manifold.Instances.Real
+import Mathlib.Topology.Homotopy.Path
+import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Geometry.Manifold.Diffeomorph.Extend.Basic
 
 /-!
@@ -50,6 +52,9 @@ The proof has two steps.
   to `x₀` and constant equal to `x₀` near `x₀`.
 * `Set.Finite.exists_homotopicRel_id_apply_eq`: a self-map homotopic to the identity relative to
   `x₀` sending a given finite set to `x₀`.
+* `ContinuousMap.exists_homotopicRel_compl_apply_eq_of_joined`,
+  `Set.Finite.exists_homotopic_apply_eq_of_joined`: a map `M → Y` whose values at one point, or at
+  finitely many points, are joined to `y₀` is homotopic to a map sending these points to `y₀`.
 
 ## References
 
@@ -248,6 +253,82 @@ theorem _root_.Set.Finite.exists_homotopicRel_id_apply_eq [PreconnectedSpace M] 
       · exact hψa
       · rw [ContinuousMap.comp_apply, hθS s hs]
         exact hψ.mapsTo_self rfl
+
+/-! ### Moving the values of a map at finitely many points -/
+
+variable (I) {Y : Type*} [TopologicalSpace Y]
+
+include I in
+/-- **Moving the value of a map at one point.** Let `θ : M → Y` be a continuous map on a Hausdorff
+manifold without boundary modelled on a finite-dimensional real normed space, `y` a point of `M`
+whose value `θ y` is joined to `y₀`, and `U` a neighbourhood of `y`. Then `θ` is homotopic, relative
+to the complement of `U`, to a map which sends `y` to `y₀`. -/
+theorem _root_.ContinuousMap.exists_homotopicRel_compl_apply_eq_of_joined (θ : C(M, Y)) {y : M}
+    {y₀ : Y} (h : Joined (θ y) y₀) {U : Set M} (hU : U ∈ 𝓝 y) :
+    ∃ θ' : C(M, Y), θ'.HomotopicRel θ Uᶜ ∧ θ' y = y₀ := by
+  classical
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  obtain ⟨γ⟩ := h
+  obtain ⟨σ, hσ, hσy⟩ := (eventually_exists_homotopicRel_id_eventually_eq I hU).self_of_nhds
+  -- A function `l` which is `1` at `y` and vanishes where `σ` does not take the value `y`.
+  obtain ⟨l, hl₁, hl₀, -, hl⟩ := exists_continuous_one_zero_of_isCompact
+    (isCompact_singleton (x := y))
+    (isClosed_compl_iff.2 (isOpen_interior (s := {w | σ w = y})))
+    (disjoint_singleton_left.2 (not_not_intro (mem_interior_iff_mem_nhds.2 hσy)))
+  have hl₀' {w : M} (hw : σ w ≠ y) : l w = 0 := hl₀ fun hw' ↦ hw (interior_subset hw')
+  -- Where `σ = y`, follow `γ` up to the time `l`; elsewhere use `θ ∘ σ`.
+  let G (p : unitInterval × M) : Y :=
+    if σ p.2 = y then γ (p.1 * ⟨l p.2, hl p.2⟩) else θ (σ p.2)
+  have hG : Continuous G := by
+    have hcover : {p : unitInterval × M | σ p.2 = y} ∪ {p | l p.2 = 0} = univ :=
+      eq_univ_of_forall fun p ↦ or_iff_not_imp_left.2 hl₀'
+    rw [← continuousOn_univ, ← hcover]
+    refine ContinuousOn.union_of_isClosed ?_ ?_
+      (isClosed_singleton.preimage (by fun_prop : Continuous fun p : unitInterval × M ↦ σ p.2))
+      (isClosed_singleton.preimage (by fun_prop : Continuous fun p : unitInterval × M ↦ l p.2))
+    · exact (by fun_prop : Continuous fun p : unitInterval × M ↦
+        γ (p.1 * ⟨l p.2, hl p.2⟩)).continuousOn.congr fun p hp ↦ ite_eq_left hp
+    · refine (by fun_prop : Continuous fun p : unitInterval × M ↦
+        θ (σ p.2)).continuousOn.congr fun p (hp : l p.2 = 0) ↦ ?_
+      by_cases hσp : σ p.2 = y
+      · simp [G, hσp, hp]
+      · exact ite_eq_right hσp
+  -- The homotopy `G` starts at `θ ∘ σ`, and `σ` is homotopic to the identity.
+  have hσθ : (θ.comp σ).HomotopicRel θ Uᶜ :=
+    (hσ.mono subset_union_left).comp_continuousMap θ
+  refine ⟨⟨fun w ↦ G (1, w), by fun_prop⟩, .trans ⟨ContinuousMap.HomotopyRel.symm
+    { toFun := G
+      continuous_toFun := hG
+      map_zero_left w := ?_
+      map_one_left _ := rfl
+      prop' t w hw := ?_ }⟩ hσθ, ?_⟩
+  · by_cases hw : σ w = y <;> simp [G, hw]
+  · -- Outside `U` the map `σ` is the identity, so it does not take the value `y`.
+    have hσw : σ w = w := hσ.fst_eq_snd (Or.inl hw)
+    exact ite_eq_right fun h ↦ hw (by rw [← hσw, h]; exact mem_of_mem_nhds hU)
+  · have hly : l y = 1 := hl₁ rfl
+    simp [G, hσy.self_of_nhds, hly]
+
+include I in
+/-- **Moving the values of a map at finitely many points.** Let `θ : M → Y` be a continuous map on a
+Hausdorff manifold without boundary modelled on a finite-dimensional real normed space, and `S` a
+finite set of points of `M` whose values are joined to `y₀`. Then `θ` is homotopic to a map which
+sends every point of `S` to `y₀`. The manifold need not be connected, and `Y` is any space. -/
+theorem _root_.Set.Finite.exists_homotopic_apply_eq_of_joined {S : Set M} (hS : S.Finite)
+    (θ : C(M, Y)) {y₀ : Y} (h : ∀ s ∈ S, Joined (θ s) y₀) :
+    ∃ θ' : C(M, Y), θ'.Homotopic θ ∧ ∀ s ∈ S, θ' s = y₀ := by
+  induction S, hS using Set.Finite.induction_on with
+  | empty => exact ⟨θ, .refl θ, by simp⟩
+  | @insert a S ha hS ih =>
+    obtain ⟨θ₁, hθ₁, hS₁⟩ := ih fun s hs ↦ h s (mem_insert_of_mem a hs)
+    -- The homotopy from `θ₁` to `θ` joins their values at `a`.
+    obtain ⟨F⟩ := hθ₁
+    obtain ⟨θ₂, hθ₂, ha₂⟩ := θ₁.exists_homotopicRel_compl_apply_eq_of_joined I
+      (Joined.trans ⟨F.evalAt a⟩ (h a (mem_insert a S))) (hS.isClosed.isOpen_compl.mem_nhds ha)
+    refine ⟨θ₂, hθ₂.homotopic.trans ⟨F⟩, ?_⟩
+    rintro s (rfl | hs)
+    · exact ha₂
+    · rw [hθ₂.fst_eq_snd (not_not_intro hs), hS₁ s hs]
 
 end Collapse
 
