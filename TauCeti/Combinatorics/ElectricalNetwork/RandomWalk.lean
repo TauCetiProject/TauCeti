@@ -45,6 +45,8 @@ hitting probabilities and hitting times of reversible chains.
 * `TauCeti.ElectricalNetwork.walk_apply_singleton`: `P(x, y) = c x y / c x` when `c x > 0`.
 * `TauCeti.ElectricalNetwork.isReversible_walk`: the walk is reversible with respect to
   `stationaryMeasure`, so (`TauCeti.ElectricalNetwork.invariant_walk`) this measure is invariant.
+* `TauCeti.ElectricalNetwork.integral_stationaryMeasure`: the integral of `f` under
+  `stationaryMeasure` is the weighted average `(∑ x, c x * f x) / c_G`.
 * `TauCeti.ElectricalNetwork.isClosedSet_walk_setOf_reachable`: the walk never leaves a connected
   component in one step.
 * `TauCeti.ElectricalNetwork.isIrreducible_walk`: on a connected network with finite
@@ -297,6 +299,25 @@ theorem isProbabilityMeasure_stationaryMeasure (h : 0 < N.totalWeight) :
   rw [← Finset.coe_univ, ← sum_measure_singleton]
   simp_rw [stationaryMeasure_singleton]
   exact ENNReal.sum_ofReal_div_eq_one (fun x _ => N.weight_nonneg x) N.totalWeight_def.symm h
+
+/-- The stationary measure of a finite network is finite, also when the total weight vanishes. -/
+instance isFiniteMeasure_stationaryMeasure : IsFiniteMeasure N.stationaryMeasure := by
+  refine ⟨?_⟩
+  rw [← Finset.coe_univ, ← sum_measure_singleton]
+  simp [ENNReal.sum_lt_top]
+
+/-- The real mass of the vertex `x` under the stationary measure is `c x / c_G`. -/
+@[simp]
+theorem measureReal_stationaryMeasure_singleton (x : V) :
+    N.stationaryMeasure.real {x} = N.weight x / N.totalWeight := by
+  rw [measureReal_def, stationaryMeasure_singleton,
+    ENNReal.toReal_ofReal (div_nonneg (N.weight_nonneg x) N.totalWeight_nonneg)]
+
+/-- The integral of `f` under the stationary measure is its weighted average
+`(∑ x, c x * f x) / c_G`. -/
+theorem integral_stationaryMeasure (f : V → ℝ) :
+    ∫ x, f x ∂N.stationaryMeasure = (∑ x, N.weight x * f x) / N.totalWeight := by
+  simp [integral_fintype Integrable.of_finite, Finset.sum_div, div_mul_eq_mul_div]
 
 /-- **Detailed balance**: under the stationary measure the flow `π {x} * P(x, y)` from `x` to `y`
 is `c x y / c_G`. -/
