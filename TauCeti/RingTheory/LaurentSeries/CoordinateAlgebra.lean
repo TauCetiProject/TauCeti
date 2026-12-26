@@ -530,6 +530,14 @@ theorem eval_eq_zero_of_proj_eq_zero {q : ι → LaurentSeries R} (hq : ∃ N, I
     eval (k := k) q hq x = 0 := by
   rw [eval_eq_comp hq hN, AlgHom.comp_apply, hx, map_zero]
 
+/-- The number `N` bounds the poles of `q` exactly when evaluation at `q` factors through the
+projection to the stage `N`, that is, when it kills the kernel of this projection. -/
+theorem isPoleBound_iff_eval_eq_zero {q : ι → LaurentSeries R} (hq : ∃ N, IsPoleBound q N) {N : ℕ} :
+    IsPoleBound q N ↔
+      ∀ x : LaurentCoordinateAlgebra ι k, proj N x = 0 → eval (k := k) q hq x = 0 :=
+  ⟨fun hN _ ↦ eval_eq_zero_of_proj_eq_zero hq hN, fun h ↦ isPoleBound_iff.2 fun i j hj ↦ by
+    rw [← eval_coord (k := k) hq, h _ (proj_coord_of_lt i hj)]⟩
+
 /-- Evaluation is natural in the coefficient algebra: evaluating at the image of `q` under a
 coefficientwise algebra map `f` is evaluating at `q` and then applying `f`. -/
 theorem eval_map {S : Type*} [CommRing S] [Algebra k S] {q : ι → LaurentSeries R}
