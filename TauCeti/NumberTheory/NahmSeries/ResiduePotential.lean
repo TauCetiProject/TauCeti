@@ -101,6 +101,16 @@ theorem constantCoeff_nahmResiduePotential (A : Matrix ι ι ℤ) :
   rw [nahmResiduePotential_def, map_sub, map_neg, map_sum, constantCoeff_smul]
   simp [hLi]
 
+/-- The logarithmic differential of the deformed Nahm equations in terms of `log (z i)`. -/
+private theorem X_mul_pderiv_deformedNahmSolution [DecidableEq ι] (A : Matrix ι ι ℤ) (j k : ι) :
+    X k * pderiv k (deformedNahmSolution R A j : MvPowerSeries ι R) =
+      -(1 - (deformedNahmSolution R A j : MvPowerSeries ι R)) *
+        ((if j = k then 1 else 0) + ∑ i, (A j i : MvPowerSeries ι R) *
+          (X k * pderiv k (logOf (deformedNahmSolution R A i : MvPowerSeries ι R)))) := by
+  have h := X_mul_pderiv_one_sub_deformedNahmSolution (R := R) A j k
+  simp only [logDeriv_smul_pderiv_ofMul _ (constantCoeff_deformedNahmSolution A _)] at h
+  rw [neg_mul, ← h, map_sub, Derivation.map_one_eq_zero, zero_sub, mul_neg, neg_neg]
+
 /-- The Euler derivatives of the dilogarithms `Li₂ (1 - z j)`. -/
 private theorem X_mul_pderiv_subst_polylog_two [DecidableEq ι] (A : Matrix ι ι ℤ) (j k : ι) :
     X k * pderiv k ((rationalPolylogSeries 2).subst
@@ -113,10 +123,8 @@ private theorem X_mul_pderiv_subst_polylog_two [DecidableEq ι] (A : Matrix ι �
   rw [← mul_cancel_left_mem_nonZeroDivisors hreg]
   have h := one_sub_mul_pderiv_subst_rationalPolylogSeries_two
     (constantCoeff_deformedNahmSolution (R := R) A j) k
-  have h' := X_mul_pderiv_one_sub_deformedNahmSolution (R := R) A j k
-  simp only [logDeriv_smul_pderiv_ofMul _ (constantCoeff_deformedNahmSolution A _)] at h'
-  rw [map_sub, Derivation.map_one_eq_zero, zero_sub] at h'
-  linear_combination X k * h - logOf (deformedNahmSolution R A j : MvPowerSeries ι R) * h'
+  linear_combination X k * h + logOf (deformedNahmSolution R A j : MvPowerSeries ι R) *
+    X_mul_pderiv_deformedNahmSolution (R := R) A j k
 
 omit [Algebra ℚ R] in
 /-- The Euler derivative of a quadratic form in power series `L i`. The second sum vanishes for
@@ -140,12 +148,12 @@ private theorem X_mul_pderiv_nahmResiduePotential_add (A : Matrix ι ι ℤ) (k 
       (A i j : MvPowerSeries ι R) * (L j * (X k * pderiv k (L i)) - L i * (X k * pderiv k (L j))) =
       L k := by
   classical
-  have h2 : (2 : MvPowerSeries ι R) = algebraMap ℚ _ 2 := (map_ofNat _ 2).symm
+  have h2 (S : MvPowerSeries ι R) : (2⁻¹ : ℚ) • (2 * S) = S := by
+    rw [two_mul, ← two_smul ℚ S, inv_smul_smul₀ two_ne_zero]
   rw [nahmResiduePotential_def]
   simp only [← hL]
   rw [map_sub, map_neg, map_sum, Derivation.map_smul_of_tower, mul_sub, mul_neg, Finset.mul_sum,
-    mul_smul_comm, X_mul_pderiv_sum_sum_mul, smul_add, h2, ← Algebra.smul_def, smul_smul,
-    inv_mul_cancel₀ two_ne_zero, one_smul]
+    mul_smul_comm, X_mul_pderiv_sum_sum_mul, smul_add, h2]
   simp only [X_mul_pderiv_subst_polylog_two, ← hL, mul_add, neg_mul, Finset.sum_add_distrib,
     Finset.sum_neg_distrib, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
     ite_true]
@@ -326,10 +334,8 @@ theorem hessian_nahmResiduePotential_mul {A : Matrix ι ι ℤ} (hA : A.IsSymm) 
       -diagonal fun j ↦ 1 - (deformedNahmSolution R A j : MvPowerSeries ι R) := by
   rw [Matrix.mul_add, ← Matrix.mul_assoc]
   ext1 k j
-  have h := X_mul_pderiv_one_sub_deformedNahmSolution (R := R) A j k
-  simp only [logDeriv_smul_pderiv_ofMul _ (constantCoeff_deformedNahmSolution A _)] at h
-  rw [map_sub, Derivation.map_one_eq_zero, zero_sub, ← pderiv_logOf_mul
-    (constantCoeff_deformedNahmSolution A j) k] at h
+  have h := X_mul_pderiv_deformedNahmSolution (R := R) A j k
+  rw [← pderiv_logOf_mul (constantCoeff_deformedNahmSolution A j) k] at h
   simp only [hA.apply _ j] at h
   rw [Matrix.add_apply, mul_diagonal, mul_diagonal, Matrix.neg_apply, diagonal_apply,
     Matrix.mul_apply]
@@ -337,9 +343,9 @@ theorem hessian_nahmResiduePotential_mul {A : Matrix ι ι ℤ} (hA : A.IsSymm) 
     mul_comm _ (A _ _ : MvPowerSeries ι R)]
   rcases eq_or_ne j k with rfl | hjk
   · simp only [ite_true] at h ⊢
-    linear_combination -h
+    linear_combination h
   · simp only [hjk, hjk.symm, ite_false] at h ⊢
-    linear_combination -h
+    linear_combination h
 
 /-- **The logarithmic Hessian.** After a ring homomorphism `f` that makes the series `1 - z j`
 invertible, for instance to the localization at the product of the variables, the matrix of the

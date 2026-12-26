@@ -47,8 +47,6 @@ domain, the `n`-th roots of unity are `1` together with the roots of `∑ k ∈ 
   `∏_{j ∈ s} Φ_{p ^ j}` exactly when `k ∈ s`.
 * `Polynomial.pow_eq_one_of_isRoot_cyclotomic`: in any commutative ring, a root of `Φ_n` is an
   `n`-th root of unity, for every `n`.
-* `Polynomial.isUnit_pow_sub_one_of_isRoot_cyclotomic`: in a commutative `ℚ`-algebra, `ζ ^ a - 1` is
-  a unit for a root `ζ` of `Φ_n` and `n ∤ a`.
 * `Polynomial.pow_choose_two_eq_neg_one_pow_of_isRoot_cyclotomic`: in any commutative ring, a root
   `ζ` of `Φ_n` satisfies `ζ ^ n.choose 2 = (-1) ^ (n + 1)`.
 * `Polynomial.natCast_eq_zero_of_isRoot_cyclotomic_mul`: if `ζ ^ d = 1` and `c ≠ 1`, a root `ζ` of
@@ -211,24 +209,6 @@ Mathlib's `Polynomial.isRoot_of_unity_of_root_cyclotomic`, and includes `n = 0`.
 theorem pow_eq_one_of_isRoot_cyclotomic {R : Type*} [CommRing R] {n : ℕ} {ζ : R}
     (hζ : (cyclotomic n R).IsRoot ζ) : ζ ^ n = 1 := by
   simpa [sub_eq_zero] using hζ.dvd (cyclotomic.dvd_X_pow_sub_one n R)
-
-/-- In a commutative `ℚ`-algebra, `ζ ^ a - 1` is a unit for every root `ζ` of the cyclotomic
-polynomial `Φ_n` and every `a` that `n` does not divide. -/
-theorem isUnit_pow_sub_one_of_isRoot_cyclotomic {R : Type*} [CommRing R] [Algebra ℚ R] {n a : ℕ}
-    {ζ : R} (hζ : (cyclotomic n R).IsRoot ζ) (h : ¬n ∣ a) : IsUnit (ζ ^ a - 1) := by
-  -- `Φ_n` is coprime over `ℚ` to `X ^ a - 1`, the product of the `Φ_d` for `d ∣ a`.
-  have hcop : IsCoprime (cyclotomic n ℚ) (X ^ a - 1) := by
-    have ha : a ≠ 0 := by
-      rintro rfl
-      exact h (dvd_zero n)
-    rw [← prod_cyclotomic_eq_X_pow_sub_one (Nat.pos_of_ne_zero ha)]
-    exact IsCoprime.prod_right fun d hd ↦ cyclotomic.isCoprime_rat
-      fun hnd ↦ h (hnd ▸ Nat.dvd_of_mem_divisors hd)
-  obtain ⟨u, v, huv⟩ := hcop
-  have h0 : aeval ζ (cyclotomic n ℚ) = 0 := by
-    rwa [aeval_def, ← eval_map, map_cyclotomic]
-  refine .of_mul_eq_one_right (aeval ζ v) ?_
-  simpa [h0] using congrArg (aeval ζ) huv
 
 /-- In any commutative ring, a root `ζ` of `Φ_n` satisfies `ζ ^ n.choose 2 = (-1) ^ (n + 1)`. The
 exponent is `0 + 1 + ⋯ + (n - 1)`, so this extends the product formula

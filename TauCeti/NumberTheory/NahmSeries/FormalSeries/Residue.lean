@@ -14,6 +14,7 @@ import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Expand
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 
 /-!
 # The poles of the logarithm of the formal Nahm series at roots of unity
@@ -99,7 +100,8 @@ private theorem exists_coeff_logOf_formalNahmSeries_eq {A : Matrix ι ι ℤ} (h
   have hunit {a : ℕ} (h : ¬m ∣ a) :
       IsUnit ((PowerSeries.C ζ + PowerSeries.X : PowerSeries R) ^ a - 1) :=
     PowerSeries.isUnit_iff_constantCoeff.2 (by
-      simpa using Polynomial.isUnit_pow_sub_one_of_isRoot_cyclotomic hζ h)
+      simpa using Polynomial.isUnit_pow_sub_one_of_isRoot_cyclotomic
+        (isUnit_natCast_of_ne_zero ℚ hm) hζ h)
   rcases eq_or_ne n 0 with rfl | hn
   · refine ⟨0, ?_⟩
     rw [coeff_zero_eq_constantCoeff_apply, coeff_zero_eq_constantCoeff_apply, constantCoeff_expand,
@@ -122,10 +124,14 @@ private theorem exists_coeff_logOf_formalNahmSeries_eq {A : Matrix ι ι ℤ} (h
         (isUnit_natCast_of_ne_zero ℚ k.succ_ne_zero) (hpow h)
     · exact (hunit h).map _
   -- The coefficient of `log R_{e_j}` at `q = ζ + x` is a power series in `x`.
-  have h := (congrArg (coeff n) (hA.logOf_nahmShiftRatio hq1 (Pi.single j 1))).symm
-  rw [map_sub, coeff_torusScale_single, ← sub_one_mul, ← hpq, ← hA.map_nahmShiftRatio,
-    ← map_logOf _ (hA.constantCoeff_nahmShiftRatio p _), coeff_map, hpq, hq, ← map_pow,
-    ← map_one (HahnSeries.ofPowerSeries ℤ R), ← map_sub] at h
+  have h : HahnSeries.ofPowerSeries ℤ R ((PowerSeries.C ζ + PowerSeries.X) ^ n j - 1) *
+      coeff n (logOf (formalNahmSeries A q)) =
+        HahnSeries.ofPowerSeries ℤ R
+          (coeff n (logOf (hA.nahmShiftRatio p (Pi.single j 1)))) := by
+    have hF := congrArg (coeff n) (hA.logOf_nahmShiftRatio hq1 (Pi.single j 1))
+    rw [map_sub, coeff_torusScale_single, ← sub_one_mul] at hF
+    rw [← coeff_map, map_logOf _ (hA.constantCoeff_nahmShiftRatio p _), hA.map_nahmShiftRatio, hpq,
+      hF, map_sub, map_pow, ← hq, map_one]
   by_cases hdvd : m ∣ n j
   · refine LaurentSeries.exists_eq_single_add_of_C_add_X_pow_sub_one_mul_eq
       (isUnit_natCast_of_ne_zero ℚ hj) (hpow hdvd) h ?_
