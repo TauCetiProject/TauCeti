@@ -250,6 +250,25 @@ instance isOpenImmersion_equalizer_ι_left {S : Scheme} {X Y : Over S} [Formally
   convert! (inferInstance : IsOpenImmersion (pullback.diagonal Y.hom))
   ext1 <;> simp [← Over.comp_left]
 
+/-- If the equalizer of two morphisms over `S` is open, they agree after precomposition
+exactly when the image of the test morphism lies in the equalizer. -/
+theorem comp_left_eq_iff_range_subset_equalizer {S : Scheme.{u}} {X Y : Over S}
+    (f g : X ⟶ Y) [IsOpenImmersion (equalizer.ι f g).left] {T : Scheme.{u}} (t : T ⟶ X.left) :
+    t ≫ f.left = t ≫ g.left ↔ Set.range t ⊆ Set.range (equalizer.ι f g).left := by
+  constructor
+  · intro h
+    let a : Over.mk (t ≫ X.hom) ⟶ X := Over.homMk t
+    have ha : a ≫ f = a ≫ g := Over.OverMorphism.ext h
+    have hl := congrArg Over.Hom.left (equalizer.lift_ι a ha)
+    intro x hx
+    obtain ⟨y, rfl⟩ := hx
+    exact ⟨(equalizer.lift a ha).left y, congr($hl y)⟩
+  · intro h
+    have he := congrArg Over.Hom.left (equalizer.condition f g)
+    simp only [Over.comp_left] at he
+    rw [← IsOpenImmersion.lift_fac (equalizer.ι f g).left t h, Category.assoc,
+      Category.assoc, he]
+
 /-- Morphisms into a separated unramified scheme agree if they agree after precomposition
 with a dominant morphism. The source may be nonreduced. -/
 theorem ext_of_isDominant_of_isSeparated_of_formallyUnramified {W Z : Scheme.{u}}
