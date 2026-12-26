@@ -68,6 +68,8 @@ convergence of the integrals of bounded continuous functions.
   of the limit eventually has positive mass.
 * `MeasureTheory.ProbabilityMeasure.measure_compl_eq_zero_of_tendsto` — if a weakly convergent
   family of probability measures is eventually carried by a closed set, so is its limit.
+* `MeasureTheory.ProbabilityMeasure.ae_nonneg_of_tendsto` — the same for the set of nonnegative
+  elements, stated with almost everywhere inequalities.
 * `MeasureTheory.ProbabilityMeasure.tendsto_nhdsWithin_closure_of_eventually_compl_eq_zero` — weak
   convergence of probability measures eventually carried by `K` yields convergence within the
   closed set of probability measures carried by `closure K`.
@@ -547,6 +549,14 @@ theorem measure_compl_eq_zero_of_tendsto [L.NeBot] {K : Set Ω} (hK : IsClosed K
     (μ : Measure Ω) Kᶜ = 0 :=
   FiniteMeasure.measure_compl_eq_zero_of_tendsto (μs := fun i ↦ (μs i).toFiniteMeasure)
     (μ := μ.toFiniteMeasure) hK hμs ((tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds L).1 hlim)
+
+/-- If a weakly convergent filter of probability measures is eventually carried by the nonnegative
+elements, then so is the limit measure. -/
+theorem ae_nonneg_of_tendsto [L.NeBot] [Zero Ω] [Preorder Ω] [ClosedIciTopology Ω]
+    (hμs : ∀ᶠ i in L, ∀ᵐ x ∂(μs i : Measure Ω), 0 ≤ x) (hlim : Tendsto μs L (𝓝 μ)) :
+    ∀ᵐ x ∂(μ : Measure Ω), 0 ≤ x := by
+  simp only [← mem_Ici, eventually_mem_set, mem_ae_iff] at hμs ⊢
+  exact measure_compl_eq_zero_of_tendsto isClosed_Ici hμs hlim
 
 /-- Weak convergence of probability measures eventually carried by `K` yields convergence within
 the closed set of probability measures carried by `closure K`. -/

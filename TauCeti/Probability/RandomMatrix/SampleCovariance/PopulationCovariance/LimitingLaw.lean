@@ -20,7 +20,7 @@ import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.WeakConvergence
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
-import TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein
+import TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein.Basic
 import TauCeti.Probability.RandomMatrix.SampleCovariance.PopulationCovariance.DeterministicEquivalent
 import Mathlib.MeasureTheory.Measure.Portmanteau
 

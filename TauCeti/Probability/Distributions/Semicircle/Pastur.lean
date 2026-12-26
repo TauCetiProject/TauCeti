@@ -40,7 +40,7 @@ two inequalities give `|Φ m₁ - Φ m₂|² Im m₁ Im m₂ ≤ c² |m₁ - m�
 `c = t ν(ℝ) / ((Im z)² + t ν(ℝ)) < 1`, so the iterates converge
 (`Complex.exists_tendsto_iterate_of_sq_norm_sub_mul_im_le`) and their limit is a fixed point. Both
 arguments follow those for Silverstein's equation of sample covariance matrices in
-`TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein`.
+`TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein.Basic`.
 
 ## Main definitions
 

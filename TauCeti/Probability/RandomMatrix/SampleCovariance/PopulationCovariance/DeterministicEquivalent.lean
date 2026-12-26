@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Resolvent.PopulationCovariance
-public import TauCeti.Probability.Distributions.MarchenkoPastur.Generalized
+public import TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein.Stability
 public import TauCeti.Probability.Moments.HansonWright
 import TauCeti.Analysis.Matrix.SpectralMeasure.TraceMoments
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -25,7 +25,8 @@ population covariances `Tₙ = Aₙ Aₙᴴ` tend to a probability measure `ν`.
 the solution of Silverstein's equation for `ν`, `y` and `z`. The resolvent `Rₙ` at `z` of the sample
 covariance of `Aₙ Xₙ` has the deterministic equivalent `Qₙ = (-z • (1 + s • Tₙ))⁻¹`: for each
 sequence of deterministic matrices `Bₙ` of bounded norm, almost surely
-`p(n)⁻¹ tr (Bₙ (Rₙ - Qₙ)) → 0`. The matrices `Tₙ` may be singular, and `ν` is arbitrary.
+`p(n)⁻¹ tr (Bₙ (Rₙ - Qₙ)) → 0`. The matrices `Tₙ` may be singular. The law `ν` may have atoms; since
+the `Tₙ` are bounded, it is supported in a compact subset of `[0, ∞)`.
 
 By `Matrix.norm_trace_mul_inv_sampleCovariance_sub_resolventDeterministicEquivalent_le`, the
 difference is controlled by column errors with test matrices `Qₙ(w)` for deterministic parameters
@@ -185,7 +186,7 @@ private lemma tendsto_companionTransform [∀ n, NeZero (p n)] (hz : 0 < z.im)
       (U.map fun n : ℕ ↦ companionTransform (Y n) z)
       (le_principal_iff.2 (mem_map.2 (univ_mem' fun n ↦ by
         simpa using norm_companionTransform_le (Y n) hz.ne')))
-    have hw : Tendsto (fun n : ℕ ↦ companionTransform (Y n) z) U (𝓝 w) := hw
+    rw [Ultrafilter.coe_map, map_le_iff_le_comap, ← tendsto_iff_comap] at hw
     have hwD : w ∈ closure D := hD
       ⟨ge_of_tendsto' ((Complex.continuous_im.tendsto w).comp hw) fun n ↦
         im_companionTransform_nonneg (Y n) hz,

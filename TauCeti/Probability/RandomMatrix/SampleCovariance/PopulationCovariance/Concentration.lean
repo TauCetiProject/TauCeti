@@ -26,6 +26,8 @@ bounded. So along a sequence of growing dimensions the largest error tends to ze
 
 ## Main results
 
+* `ProbabilityTheory.iIndepFun.measureReal_norm_populationCovarianceColumnError_gt_le`: the tail
+  bound for the error of one column, with moment assumptions on that column only.
 * `ProbabilityTheory.iIndepFun.measureReal_exists_norm_populationCovarianceColumnError_gt_le`: the
   tail bound for the largest column error.
 * `TauCeti.Probability.ae_tendsto_norm_populationCovarianceColumnError`: almost sure convergence of
@@ -64,13 +66,18 @@ private lemma norm_smul_conjTranspose_mul_mul_mul_le {A : Matrix p m ℂ} {R C :
         gcongr
     _ = _ := by ring
 
-/-- The tail bound for one column error of `Y = A X`. -/
-private lemma measureReal_norm_populationCovarianceColumnError_gt_le
-    (hind : iIndepFun (fun ij : m × n ↦ fun ω ↦ X ω ij.1 ij.2) P) (hm : AEMeasurable X P)
-    (hX : ∀ i j (u : ℂ), HasSubgaussianMGF (fun ω ↦ (star u * X ω i j).re) (‖u‖₊ ^ 2 * K) P)
-    (hunit : ∀ i j, ∫ ω, ‖X ω i j‖ ^ 2 ∂P = 1) (A : Matrix p m ℂ) (C : Matrix p p ℂ)
+/-- **Tail bound for one column error.** Let the entries of the `m × n` matrix `X` be independent,
+let those of the column `k` be of unit second moment and directionally sub-Gaussian with proxy `K`,
+and let `A` and `C` be deterministic. If `‖A‖² ‖C‖ / |Im z| ≤ b` and `m ≤ d`, then the probability
+that the error of the column `k` of `Y = A X`, for the population covariance `A Aᴴ` and the test
+matrix `C`, exceeds `t` is at most `2 exp (-c min (n² t² / (K² b² d)) (n t / (K b)))` with an
+absolute constant `c`. -/
+theorem measureReal_norm_populationCovarianceColumnError_gt_le
+    (hind : iIndepFun (fun ij : m × n ↦ fun ω ↦ X ω ij.1 ij.2) P) (hm : AEMeasurable X P) (k : n)
+    (hX : ∀ i (u : ℂ), HasSubgaussianMGF (fun ω ↦ (star u * X ω i k).re) (‖u‖₊ ^ 2 * K) P)
+    (hunit : ∀ i, ∫ ω, ‖X ω i k‖ ^ 2 ∂P = 1) (A : Matrix p m ℂ) (C : Matrix p p ℂ)
     {z : ℂ} (hz : z.im ≠ 0)
-    {b d : ℝ} (hb : ‖A‖ ^ 2 * ‖C‖ * |z.im|⁻¹ ≤ b) (hd : (Fintype.card m : ℝ) ≤ d) (k : n) {t : ℝ} :
+    {b d : ℝ} (hb : ‖A‖ ^ 2 * ‖C‖ * |z.im|⁻¹ ≤ b) (hd : (Fintype.card m : ℝ) ≤ d) {t : ℝ} :
     P.real {ω | t < ‖populationCovarianceColumnError (A * Aᴴ) (A * X ω) C z k‖} ≤
       2 * Real.exp (-(1 / 150528) * min (t ^ 2 / ((K : ℝ) ^ 2 *
         (d * ((Fintype.card n : ℝ)⁻¹ * b) ^ 2))) (t / (K * ((Fintype.card n : ℝ)⁻¹ * b)))) := by
@@ -94,7 +101,7 @@ private lemma measureReal_norm_populationCovarianceColumnError_gt_le
     split_ifs <;> fun_prop
   have hcol := hind.precomp (g := fun i : m ↦ (i, k)) fun i j h ↦ congrArg Prod.fst h
   have h := hcol.measureReal_norm_star_dotProduct_mulVec_sub_sum_diag_gt_le_of_ae_bound
-    (fun i ↦ hX i k) ((hM.comp hup).comp_aemeasurable hm)
+    hX ((hM.comp hup).comp_aemeasurable hm)
     ((hind.indepFun_updateCol_zero hm k).comp hM measurable_id)
     (.of_forall fun ω ↦ hF _) (.of_forall fun ω ↦ hop _) (t := t)
   -- The centered quadratic form is the column error.
@@ -124,8 +131,8 @@ theorem measureReal_exists_norm_populationCovarianceColumnError_gt_le
     (integrable_of_hasSubgaussianMGF_re_star_mul (hX i j)).aemeasurable
   rw [Set.ofPred_exists]
   refine (measureReal_iUnion_fintype_le _).trans ((Finset.sum_le_sum fun k _ ↦
-    hind.measureReal_norm_populationCovarianceColumnError_gt_le hm hX hunit A C hz hb hd k
-      (t := t)).trans_eq ?_)
+    hind.measureReal_norm_populationCovarianceColumnError_gt_le hm k (hX · k) (hunit · k) A C hz hb
+      hd (t := t)).trans_eq ?_)
   rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   ring
 

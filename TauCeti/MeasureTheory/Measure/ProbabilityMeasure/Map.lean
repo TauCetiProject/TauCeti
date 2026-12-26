@@ -185,12 +185,13 @@ lemma tendsto_map_of_ae_tendsto_id (μ : ProbabilityMeasure E) {f : ι → E →
     (tendstoInDistribution_of_ae_tendsto hf aemeasurable_id h).tendsto
   rwa [μ.map_id] at hlim
 
-/-- The truncations of a probability measure on `ℝ` at levels tending to infinity converge weakly
-to the measure. -/
+omit [l.IsCountablyGenerated] in
+/-- The truncations of a probability measure on `ℝ` at levels tending to infinity, along any filter,
+converge weakly to the measure. -/
 lemma tendsto_map_min (μ : ProbabilityMeasure ℝ) {c : ι → ℝ} (hc : Tendsto c l atTop) :
     Tendsto (fun i ↦ μ.map (fun x ↦ min x (c i))) l (𝓝 μ) :=
-  μ.tendsto_map_of_ae_tendsto_id (fun i ↦ by fun_prop)
-    (.of_forall fun _ ↦ tendsto_const_nhds.min_atTop hc)
+  (μ.tendsto_map_of_ae_tendsto_id (l := atTop) (f := fun r x ↦ min x r) (fun r ↦ by fun_prop)
+    (.of_forall fun _ ↦ tendsto_const_nhds.min_atTop tendsto_id)).comp hc
 
 end MeasureTheory.ProbabilityMeasure
 

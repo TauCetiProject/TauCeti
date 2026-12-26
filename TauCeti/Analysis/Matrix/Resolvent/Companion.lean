@@ -19,8 +19,10 @@ Their transforms differ by the exact dimension correction at zero. Expressing th
 correction in the field of scalars gives a single identity for both orders of the two
 dimensions. The companion of `XXᴴ/n` is `XᴴX/n`, with the same divisor.
 
-The normalized resolvent trace of the companion is the *companion transform* of the data. It is
-defined here from the `p × p` sample covariance, so that it makes sense for empty index types.
+The normalized resolvent trace of the companion, at a non-real point, is the *companion transform*
+of the data. The definition here uses the resolvent of the `p × p` sample covariance. The transform
+is also the resolvent transform of the spectral measure of the companion, but that description needs
+a nonempty index type, while the formula and the trace do not.
 
 ## Main definitions
 

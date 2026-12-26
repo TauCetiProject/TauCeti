@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.Portmanteau
 
 /-!
@@ -20,7 +20,7 @@ Let `Im z > 0`. For `t ≥ 0` the kernel `(1 + t s)⁻¹` is bounded by `|z| / I
 probability measure `ν` on `[0, ∞)` is jointly continuous in `s` and `ν`, for `s` in this region and
 for weak convergence of `ν`. No moment of `ν` is needed. The kernel is Lipschitz in `s` with a
 constant proportional to `t`, which is not bounded; it is combined with the uniform bound through
-the test functions `min 1 (δ t)`, whose integrals are small, uniformly along the filter, for
+the test functions `min 1 (δ |t|)`, whose integrals are small, uniformly along the filter, for
 small `δ`.
 
 These integrals appear in Silverstein's equation for the companion transform of a limiting
@@ -53,7 +53,7 @@ theorem tendsto_integral_inv_one_add_ofReal_mul_const {νs : ι → ProbabilityM
   rcases l.eq_or_neBot with rfl | hl
   · exact tendsto_bot
   have hν₀ : ∀ᵐ t ∂(ν : Measure ℝ), 0 ≤ t :=
-    ProbabilityMeasure.measure_compl_eq_zero_of_tendsto (K := Ici 0) isClosed_Ici hνs₀ hν
+    ProbabilityMeasure.ae_nonneg_of_tendsto hνs₀ hν
   -- The kernel agrees on `[0, ∞)` with a bounded continuous function on `ℝ`.
   let f : ℝ →ᵇ ℂ := BoundedContinuousFunction.ofNormedAddCommGroup
     (fun t ↦ (1 + ((max t 0 : ℝ) : ℂ) * s)⁻¹)
@@ -67,30 +67,21 @@ theorem tendsto_integral_inv_one_add_ofReal_mul_const {νs : ι → ProbabilityM
   rw [hf hν₀] at h
   exact h.congr' (hνs₀.mono fun i hi ↦ hf hi)
 
-/-- The function `min 1 (δ t⁺)` as a bounded continuous function. -/
+/-- The function `min 1 (δ |t|)` as a bounded continuous function. -/
 private def cutoff (δ : ℝ≥0) : ℝ →ᵇ ℝ :=
-  BoundedContinuousFunction.ofNormedAddCommGroup (fun t ↦ min 1 (δ * max t 0)) (by fun_prop) 1
+  BoundedContinuousFunction.ofNormedAddCommGroup (fun t ↦ min 1 (δ * |t|)) (by fun_prop) 1
     fun t ↦ by
       rw [Real.norm_of_nonneg (by positivity)]
       exact min_le_left _ _
 
-private lemma cutoff_apply (δ : ℝ≥0) (t : ℝ) : cutoff δ t = min 1 (δ * max t 0) := (rfl)
+private lemma cutoff_apply (δ : ℝ≥0) (t : ℝ) : cutoff δ t = min 1 (δ * |t|) := (rfl)
 
-/-- The integral of `min 1 (δ t⁺)` against a probability measure tends to zero as `δ → 0`. -/
+/-- The integral of `min 1 (δ |t|)` against a probability measure tends to zero as `δ → 0`. -/
 private lemma tendsto_integral_cutoff (ν : ProbabilityMeasure ℝ) :
     Tendsto (fun k : ℕ ↦ ∫ t, cutoff (k + 1 : ℝ≥0)⁻¹ t ∂(ν : Measure ℝ)) atTop (𝓝 0) := by
-  rw [← integral_zero ℝ ℝ (μ := (ν : Measure ℝ))]
-  refine tendsto_integral_of_dominated_convergence (fun _ ↦ 1)
-    (fun k ↦ (cutoff _).continuous.aestronglyMeasurable) (integrable_const _)
-    (fun k ↦ .of_forall fun t ↦ ?_) (.of_forall fun t ↦ ?_)
-  · rw [cutoff_apply, Real.norm_of_nonneg (by positivity)]
-    exact min_le_left _ _
-  · simp only [cutoff_apply]
-    have h : Tendsto (fun k : ℕ ↦ min 1 (((k + 1 : ℝ≥0)⁻¹ : ℝ≥0) * max t 0)) atTop
-        (𝓝 (min 1 (0 * max t 0))) := by
-      refine tendsto_const_nhds.min (Tendsto.mul_const _ ?_)
-      simpa [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
-    simpa using h
+  simpa [Function.comp_def, cutoff_apply, div_eq_inv_mul] using
+    (tendsto_integral_min_one_abs_div_mul_atTop (fun _ ↦ 1) (ν : Measure ℝ)).comp
+      (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
 
 /-- **Joint continuity of the kernel integral.** Let `Im z > 0`. If `νᵢ → ν` weakly, all measures
 being supported on `[0, ∞)`, and `sᵢ → s` within the region `0 ≤ Im (z s)`, then
@@ -123,7 +114,7 @@ theorem tendsto_integral_inv_one_add_ofReal_mul {νs : ι → ProbabilityMeasure
     rw [dist_eq_norm, ← integral_sub (hint hs₀ hνi) (hint hi hνi), ← integral_const_mul]
     refine norm_integral_le_of_norm_le (((cutoff δ).integrable _).const_mul _) ?_
     filter_upwards [hνi] with t ht
-    rw [cutoff_apply, max_eq_left ht, mul_min_of_nonneg _ _ (by positivity)]
+    rw [cutoff_apply, abs_of_nonneg ht, mul_min_of_nonneg _ _ (by positivity)]
     refine le_min ?_ ?_
     · have := norm_sub_le (1 + (t : ℂ) * s)⁻¹ (1 + (t : ℂ) * ss i)⁻¹
       have h₁ := norm_inv_one_add_ofReal_mul_le hz hs₀ ht

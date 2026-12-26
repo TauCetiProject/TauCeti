@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
 import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
+import TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein.Stability
 import TauCeti.Topology.Order.OrderClosed
 
 /-!
@@ -32,22 +33,12 @@ matrices `T^{1/2} X Xᴴ T^{1/2} / n` when the population covariances `T` have l
 `ν` and the dimension ratio tends to `y`. This file constructs it for every `ν` on `[0, ∞)`, without
 moment assumptions, and proves that it depends continuously on `ν` and `y`.
 
-The equation is used in the form `y ∫ (1 + t s)⁻¹ dν(t) = y - 1 - z s`. For `Im s ≥ 0` the two forms
-are equivalent (`TauCeti.Probability.isSilversteinSolution_iff_mul_integral_inv_one_add`), and a
-point `s` of the closed half-plane which satisfies the second one is automatically in the open
-half-plane. For `t ≥ 0` the kernel `(1 + t s)⁻¹` is bounded by `|z| / Im z` on the closed region
-`0 ≤ Im (z s)`, which contains all solutions, and there its integral is jointly continuous in `s`
-and `ν`. So cluster points of approximate solutions are solutions, and uniqueness gives convergence.
-This compactness argument proves
-
-* existence of a solution for every `ν` on `[0, ∞)`, by approximation with laws supported on
-  `[1 / k, k]`, which have finite second moment;
-* stability: approximate solutions for `νₙ → ν` and `yₙ → y` converge to the solution for `ν`, `y`.
-
-For the compactly supported approximating laws `νₖ`, the generalized Marchenko–Pastur law is the
-free multiplicative convolution `MP_y ⊠ νₖ`. The solution `s` for `ν` satisfies `z s(z) → -1` along
-the imaginary axis, so the laws `MP_y ⊠ νₖ` are tight, and their limit is the generalized
-Marchenko–Pastur law of `ν`.
+The solution `s(z)` exists for every such `ν` and depends continuously on `ν` and `y`
+(`TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein.Stability`). To construct the law,
+approximate `ν` by laws `νₖ` supported on `[1 / k, k]`. For the compactly supported laws `νₖ`, the
+generalized Marchenko–Pastur law is the free multiplicative convolution `MP_y ⊠ νₖ`. The solution
+`s` for `ν` satisfies `z s(z) → -1` along the imaginary axis, so the laws `MP_y ⊠ νₖ` are tight, and
+their limit is the generalized Marchenko–Pastur law of `ν`.
 
 ## Main definitions
 
@@ -55,10 +46,6 @@ Marchenko–Pastur law of `ν`.
 
 ## Main results
 
-* `TauCeti.Probability.IsSilversteinSolution.tendsto_of_tendsto_zero`: stability of the solution
-  under weak convergence of `ν`, convergence of `y` and vanishing errors.
-* `TauCeti.Probability.existsUnique_isSilversteinSolution_of_ae_nonneg`: existence and uniqueness
-  of the solution for every probability measure on `[0, ∞)`.
 * `TauCeti.Probability.isSilversteinSolution_generalizedMarchenkoPastur`: the companion transform
   of the generalized Marchenko–Pastur law solves Silverstein's equation, and
   `TauCeti.Probability.eq_generalizedMarchenkoPastur` characterizes the law by this property.
@@ -87,89 +74,7 @@ namespace TauCeti.Probability
 
 variable {ν : Measure ℝ} {y : ℝ≥0} {z s : ℂ}
 
-/-! ### Stability and existence of solutions -/
-
-section Stability
-
-variable {ι : Type*} {l : Filter ι} {νs : ι → ProbabilityMeasure ℝ} {ν : ProbabilityMeasure ℝ}
-  {ys : ι → ℝ≥0} {ss : ι → ℂ}
-
-/-- Cluster points of approximate solutions of Silverstein's equation are solutions. -/
-private lemma isSilversteinSolution_of_mapClusterPt (hz : 0 < z.im) (hν : Tendsto νs l (𝓝 ν))
-    (hy : Tendsto ys l (𝓝 y)) (hνs₀ : ∀ᶠ i in l, ∀ᵐ t ∂(νs i : Measure ℝ), 0 ≤ t)
-    (hss : ∀ᶠ i in l, 0 ≤ (ss i).im) (hzss : ∀ᶠ i in l, 0 ≤ (z * ss i).im)
-    (herr : Tendsto (fun i ↦ (ys i : ℂ) * ∫ t, (1 + (t : ℂ) * ss i)⁻¹ ∂(νs i : Measure ℝ) -
-      (ys i - 1 - z * ss i)) l (𝓝 0)) (hs : MapClusterPt s l ss) :
-    IsSilversteinSolution (ν : Measure ℝ) y z s := by
-  obtain ⟨U, hU, hsU⟩ := mapClusterPt_iff_ultrafilter.1 hs
-  have hs₀ : 0 ≤ s.im :=
-    ge_of_tendsto ((continuous_im.tendsto s).comp hsU) (hU hss)
-  refine (isSilversteinSolution_iff_mul_integral_inv_one_add hz hs₀).2 (sub_eq_zero.1 ?_)
-  have hyU : Tendsto (fun i ↦ ((ys i : ℝ) : ℂ)) U (𝓝 ((y : ℝ) : ℂ)) :=
-    ((continuous_ofReal.comp NNReal.continuous_coe).tendsto y).comp (hy.mono_left hU)
-  refine tendsto_nhds_unique (((hyU.mul (tendsto_integral_inv_one_add_ofReal_mul
-    (hν.mono_left hU) hsU hz (hU hzss) (hU hνs₀))).sub
-      ((hyU.sub_const 1).sub (hsU.const_mul z)))) (herr.mono_left hU)
-
-/-- Approximate solutions of Silverstein's equation are eventually bounded. -/
-private lemma exists_eventually_mem_closedBall (hz : 0 < z.im) (hy : Tendsto ys l (𝓝 y))
-    (hνs₀ : ∀ᶠ i in l, ∀ᵐ t ∂(νs i : Measure ℝ), 0 ≤ t) (hzss : ∀ᶠ i in l, 0 ≤ (z * ss i).im)
-    (herr : Tendsto (fun i ↦ (ys i : ℂ) * ∫ t, (1 + (t : ℂ) * ss i)⁻¹ ∂(νs i : Measure ℝ) -
-      (ys i - 1 - z * ss i)) l (𝓝 0)) :
-    ∃ C : ℝ, ∀ᶠ i in l, ss i ∈ Metric.closedBall (0 : ℂ) C := by
-  have hz0 : 0 < ‖z‖ := hz.trans_le (im_le_norm z)
-  refine ⟨(1 + (y + 1) * (‖z‖ / z.im) + (y + 1) + 1) / ‖z‖, ?_⟩
-  have hy' : ∀ᶠ i in l, (ys i : ℝ) < y + 1 :=
-    ((NNReal.continuous_coe.tendsto y).comp hy).eventually_lt_const (lt_add_one _)
-  have herr' := (tendsto_zero_iff_norm_tendsto_zero.1 herr).eventually_lt_const one_pos
-  filter_upwards [hy', herr', hνs₀, hzss] with i h₁ h₂ h₃ h₄
-  have hI : ‖∫ t, (1 + (t : ℂ) * ss i)⁻¹ ∂(νs i : Measure ℝ)‖ ≤ ‖z‖ / z.im := by
-    simpa using norm_integral_le_of_norm_le_const
-      (h₃.mono fun t ht ↦ norm_inv_one_add_ofReal_mul_le hz h₄ ht)
-  set I := ∫ t, (1 + (t : ℂ) * ss i)⁻¹ ∂(νs i : Measure ℝ)
-  rw [mem_closedBall_zero_iff, le_div_iff₀ hz0, mul_comm, ← norm_mul]
-  have he : z * ss i = ((ys i : ℂ) * I - (ys i - 1 - z * ss i)) - ys i * I + ys i - 1 := by ring
-  have hyn : ‖((ys i : ℝ) : ℂ)‖ = ys i := by simp
-  rw [he]
-  refine (norm_sub_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add
-    ((norm_sub_le _ _).trans (add_le_add h₂.le ?_)) ?_)) (by simp))
-  · rw [norm_mul, hyn]
-    exact mul_le_mul h₁.le hI (norm_nonneg _) (by positivity)
-  · rw [hyn]
-    exact h₁.le
-
-/-- **Stability of Silverstein's equation.** Let `Im z > 0`, let `νᵢ → ν` weakly, all of them
-probability measures on `[0, ∞)`, and let `yᵢ → y`. If points `sᵢ` with `0 ≤ Im sᵢ` and
-`0 ≤ Im (z sᵢ)` satisfy the equations `yᵢ ∫ (1 + t sᵢ)⁻¹ dνᵢ = yᵢ - 1 - z sᵢ` up to an error tending
-to zero, then `sᵢ` tends to the solution `s` of Silverstein's equation for `ν` and `y`. -/
-theorem IsSilversteinSolution.tendsto_of_tendsto_zero
-    (hs : IsSilversteinSolution (ν : Measure ℝ) y z s) (hz : 0 < z.im) (hν : Tendsto νs l (𝓝 ν))
-    (hy : Tendsto ys l (𝓝 y)) (hνs₀ : ∀ᶠ i in l, ∀ᵐ t ∂(νs i : Measure ℝ), 0 ≤ t)
-    (hss : ∀ᶠ i in l, 0 ≤ (ss i).im) (hzss : ∀ᶠ i in l, 0 ≤ (z * ss i).im)
-    (herr : Tendsto (fun i ↦ (ys i : ℂ) * ∫ t, (1 + (t : ℂ) * ss i)⁻¹ ∂(νs i : Measure ℝ) -
-      (ys i - 1 - z * ss i)) l (𝓝 0)) :
-    Tendsto ss l (𝓝 s) := by
-  obtain ⟨C, hC⟩ := exists_eventually_mem_closedBall hz hy hνs₀ hzss herr
-  exact (isCompact_closedBall (0 : ℂ) C).tendsto_nhds_of_unique_mapClusterPt hC fun w _ hw ↦
-    (isSilversteinSolution_of_mapClusterPt hz hν hy hνs₀ hss hzss herr hw).unique hs hz
-
-/-- The solutions of Silverstein's equation depend continuously on `ν` and `y`: if `νᵢ → ν` weakly,
-all of them probability measures on `[0, ∞)`, and `yᵢ → y`, then the solutions at a fixed `z` in the
-upper half-plane converge. -/
-theorem IsSilversteinSolution.tendsto (hs : IsSilversteinSolution (ν : Measure ℝ) y z s)
-    (hz : 0 < z.im) (hν : Tendsto νs l (𝓝 ν)) (hy : Tendsto ys l (𝓝 y))
-    (hνs₀ : ∀ᶠ i in l, ∀ᵐ t ∂(νs i : Measure ℝ), 0 ≤ t)
-    (hss : ∀ᶠ i in l, IsSilversteinSolution (νs i : Measure ℝ) (ys i) z (ss i)) :
-    Tendsto ss l (𝓝 s) := by
-  refine hs.tendsto_of_tendsto_zero hz hν hy hνs₀ (hss.mono fun i hi ↦ hi.im_pos.le) ?_
-    (tendsto_const_nhds.congr' (hss.mono fun i hi ↦ ?_))
-  · filter_upwards [hss, hνs₀] with i hi hνi using hi.im_mul_nonneg hνi
-  · exact (sub_eq_zero.2
-      ((isSilversteinSolution_iff_mul_integral_inv_one_add hz hi.im_pos.le).1 hi)).symm
-
-end Stability
-
-section Existence
+/-! ### The generalized Marchenko–Pastur law -/
 
 /-- The law of `max (k + 1)⁻¹ (min t (k + 1))` under `ν`: an approximation of a law on `[0, ∞)` by
 laws on compact intervals of `(0, ∞)`. -/
@@ -216,31 +121,6 @@ private lemma integral_clampLaw_ne_zero (ν : ProbabilityMeasure ℝ) (k : ℕ) 
     ((ae_mem_Icc_clampLaw ν k).mono fun t ht ↦ ht.1)
   rw [integral_const, probReal_univ, one_smul] at h
   exact ((by positivity : (0 : ℝ) < (k + 1 : ℝ)⁻¹).trans_le h).ne'
-
-/-- **Solvability of Silverstein's equation on `[0, ∞)`.** For every probability measure `ν` on
-`[0, ∞)`, every `y ≥ 0` and every `z` in the upper half-plane, Silverstein's equation has exactly
-one solution. No moment of `ν` need be finite. -/
-theorem existsUnique_isSilversteinSolution_of_ae_nonneg [IsProbabilityMeasure ν]
-    (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hz : 0 < z.im) : ∃! s, IsSilversteinSolution ν y z s := by
-  let ρ : ProbabilityMeasure ℝ := ⟨ν, inferInstance⟩
-  have hsol (k : ℕ) := isSilversteinSolution_marchenkoPastur_freeMulConv (y := y)
-    (isCompact_support_clampLaw ρ k) (integral_clampLaw_ne_zero ρ k) hz
-  have herr := (tendsto_const_nhds (f := atTop)).congr fun k ↦ (sub_eq_zero.2
-    ((isSilversteinSolution_iff_mul_integral_inv_one_add hz (hsol k).im_pos.le).1 (hsol k))).symm
-  have hzss := Eventually.of_forall (f := atTop) fun k ↦
-    (hsol k).im_mul_nonneg (ae_nonneg_clampLaw ρ k)
-  have h₀ := Eventually.of_forall (f := atTop) (ae_nonneg_clampLaw ρ)
-  obtain ⟨C, hC⟩ := exists_eventually_mem_closedBall hz tendsto_const_nhds h₀ hzss herr
-  obtain ⟨s, -, hs⟩ := (isCompact_closedBall (0 : ℂ) C).exists_mapClusterPt_of_frequently
-    hC.frequently
-  have hsν : IsSilversteinSolution ν y z s :=
-    isSilversteinSolution_of_mapClusterPt (ν := ρ) hz (tendsto_clampLaw hν) tendsto_const_nhds h₀
-      (.of_forall fun k ↦ (hsol k).im_pos.le) hzss herr hs
-  exact ⟨s, hsν, fun _ h ↦ h.unique hsν hz⟩
-
-end Existence
-
-/-! ### The generalized Marchenko–Pastur law -/
 
 /-- The *generalized Marchenko–Pastur law* with population spectral law `ν` and dimension ratio `y`:
 the probability measure `μ` whose companion transform `y m_μ(z) - (1 - y) z⁻¹` solves Silverstein's
@@ -340,11 +220,10 @@ private lemma exists_isSilversteinSolution_companion (hν : ∀ᵐ t ∂ν, 0 �
   obtain ⟨μ, hμ, -⟩ :=
     ProbabilityMeasure.existsUnique_tendsto_of_isTightMeasureSet_of_tendsto_resolventTransform
       (μs := μs) (f := g) htight (by simp) hacc fun z hz ↦ hconv hz
-  have h₀ (k : ℕ) : (μs k : Measure ℝ) (Ici 0)ᶜ = 0 := by
+  have h₀ (k : ℕ) : ∀ᵐ x ∂(μs k : Measure ℝ), 0 ≤ x := by
     rw [hμs]
-    exact mem_ae_iff.1 (Measure.ae_nonneg_freeMulConv (ae_nonneg_clampLaw ρ k))
-  refine ⟨μ, ProbabilityMeasure.measure_compl_eq_zero_of_tendsto isClosed_Ici (.of_forall h₀) hμ,
-    fun z hz ↦ ?_⟩
+    exact Measure.ae_nonneg_freeMulConv (ae_nonneg_clampLaw ρ k)
+  refine ⟨μ, ProbabilityMeasure.ae_nonneg_of_tendsto (.of_forall h₀) hμ, fun z hz ↦ ?_⟩
   have h := tendsto_nhds_unique (hconv hz)
     (ProbabilityMeasure.tendsto_resolventTransform_of_tendsto hμ hz.ne')
   have hSz : (y : ℂ) * resolventTransform (μ : Measure ℝ) z - (1 - (y : ℝ)) * z⁻¹ = S z := by
@@ -425,8 +304,7 @@ private lemma tendsto_generalizedMarchenkoPastur_of_isCountablyGenerated {ι : T
       (𝓝 (generalizedMarchenkoPastur y ν)) := by
   rcases l.eq_or_neBot with rfl | hl
   · exact tendsto_bot
-  have hν₀ : ∀ᵐ t ∂(ν : Measure ℝ), 0 ≤ t :=
-    ProbabilityMeasure.measure_compl_eq_zero_of_tendsto (K := Ici 0) isClosed_Ici hνs₀ hν
+  have hν₀ : ∀ᵐ t ∂(ν : Measure ℝ), 0 ≤ t := ProbabilityMeasure.ae_nonneg_of_tendsto hνs₀ hν
   refine ProbabilityMeasure.tendsto_iff_tendsto_resolventTransform.2 fun z hz ↦ ?_
   have hys₀ : ∀ᶠ i in l, ys i ≠ 0 := hy.eventually_ne hy₀
   have h := (isSilversteinSolution_generalizedMarchenkoPastur hν₀ hy₀ hz).tendsto hz hν hy hνs₀

@@ -246,19 +246,6 @@ end IsSilversteinSolution
 
 /-! ### An equivalent form of the equation -/
 
-/-- For `Im m > 0`, `(1 + t m)⁻¹` integrates to `1 - m ∫ t / (1 + t m) dν` against a probability
-measure `ν`. -/
-private lemma integral_inv_one_add_eq [IsProbabilityMeasure ν] (hm : 0 < m.im) :
-    ∫ t, (1 + (t : ℂ) * m)⁻¹ ∂ν = 1 - m * ∫ t, (t : ℂ) / (1 + t * m) ∂ν := by
-  have h (t : ℝ) : (1 + (t : ℂ) * m)⁻¹ = 1 - m * ((t : ℂ) / (1 + t * m)) := by
-    have := slitPlane_ne_zero (one_add_ofReal_mul_mem_slitPlane hm.ne' t)
-    field_simp
-    ring
-  simp_rw [h]
-  rw [integral_sub (integrable_const _)
-    ((integrable_ofReal_div_one_add_ofReal_mul hm.ne').const_mul _), integral_const_mul]
-  simp
-
 /-- For `Im z > 0` and `0 ≤ Im m`, Silverstein's equation is equivalent to
 `y ∫ (1 + t m)⁻¹ dν(t) = y - 1 - z m`. In particular, for `Im z > 0` the latter equation has no real
 solutions `m`. -/
@@ -266,7 +253,7 @@ theorem isSilversteinSolution_iff_mul_integral_inv_one_add [IsProbabilityMeasure
     (hz : 0 < z.im) (hm : 0 ≤ m.im) :
     IsSilversteinSolution ν y z m ↔ (y : ℂ) * ∫ t, (1 + (t : ℂ) * m)⁻¹ ∂ν = y - 1 - z * m := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [integral_inv_one_add_eq h.im_pos]
+  · rw [integral_inv_one_add_ofReal_mul h.im_pos.ne', probReal_univ, ofReal_one]
     linear_combination m * h.eq_neg_inv_add_mul_integral - mul_inv_cancel₀ h.ne_zero
   · have hm' : 0 < m.im := by
       refine hm.lt_of_ne' fun hm0 ↦ ?_
@@ -281,13 +268,13 @@ theorem isSilversteinSolution_iff_mul_integral_inv_one_add [IsProbabilityMeasure
       simp [hr, eq_sub_iff_add_eq] at h
     refine ⟨hm', ?_⟩
     have hm0 : m ≠ 0 := Complex.ne_zero_of_im_pos hm'
-    rw [integral_inv_one_add_eq hm'] at h
+    rw [integral_inv_one_add_ofReal_mul hm'.ne', probReal_univ, ofReal_one] at h
     apply mul_left_cancel₀ hm0
     linear_combination h + mul_inv_cancel₀ hm0
 
 /-- If `ν` lives on `[0, ∞)`, then every solution `m` of Silverstein's equation at `z` satisfies
 `0 ≤ Im (z m)`. -/
-theorem IsSilversteinSolution.im_mul_nonneg [IsProbabilityMeasure ν]
+theorem IsSilversteinSolution.im_mul_nonneg [IsFiniteMeasure ν]
     (h : IsSilversteinSolution ν y z m) (hν : ∀ᵐ t ∂ν, 0 ≤ t) : 0 ≤ (z * m).im := by
   have hint := integrable_ofReal_div_one_add_ofReal_mul (ν := ν) h.im_pos.ne'
   have hzm : z * m = -1 + y * ∫ t, m * ((t : ℂ) / (1 + t * m)) ∂ν := by

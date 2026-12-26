@@ -221,9 +221,6 @@ theorem populationCovarianceColumnError_mul_conjTranspose_mul {m : Type*} [Finty
   intro M
   have hY : (A * X).updateCol k 0 = A * X.updateCol k 0 := by
     rw [mul_updateCol, mulVec_zero]
-  have hy : (A * X).col k = A *ᵥ X.col k := by
-    ext i
-    simp [Matrix.mul_apply, mulVec, dotProduct]
   set R := (sampleCovariance (A * X.updateCol k 0) - z • 1)⁻¹
   have hq : star (A *ᵥ X.col k) ⬝ᵥ (R * C) *ᵥ (A *ᵥ X.col k) =
       star (X.col k) ⬝ᵥ (Aᴴ * R * C * A) *ᵥ X.col k := by
@@ -232,8 +229,8 @@ theorem populationCovarianceColumnError_mul_conjTranspose_mul {m : Type*} [Finty
   have ht : (A * Aᴴ * R * C).trace = (Aᴴ * R * C * A).trace := by
     rw [Matrix.trace_mul_comm _ A]
     simp only [Matrix.mul_assoc]
-  rw [populationCovarianceColumnError_def, hY, hy, hq, ht, smul_mulVec, dotProduct_smul,
-    trace_smul, smul_eq_mul, smul_eq_mul, mul_sub]
+  rw [populationCovarianceColumnError_def, hY, col_mul_eq_mulVec_col, hq, ht, smul_mulVec,
+    dotProduct_smul, trace_smul, smul_eq_mul, smul_eq_mul, mul_sub]
 
 /-- **Trace identity for a population covariance.** Let `S = Y Yᴴ / n`, `R = (S - z • 1)⁻¹`,
 `Q = (-z • (1 + s • T))⁻¹` and `C = B Q`. For every parameter `s`, the trace `tr (B (R - Q))` minus
