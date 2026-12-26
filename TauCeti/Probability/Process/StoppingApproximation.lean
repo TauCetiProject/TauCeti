@@ -11,6 +11,7 @@ public import TauCeti.Topology.Instances.NNReal.Dyadic.Grid
 import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
+import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.Topology.Order.LeftRightNhds
 import TauCeti.Probability.Process.Filtration.RightCont
 import TauCeti.Probability.Process.StoppedValue
@@ -26,8 +27,11 @@ are the least points above it of growing finite sets of times. If the stopping t
 `t`, they can be chosen bounded by `t`
 (`MeasureTheory.IsStoppingTime.exists_seq_antitone_finite_range_tendsto_of_le_const`). The values of
 an almost surely right-continuous process along times which tend to a finite time and are eventually
-above it converge almost surely (`TauCeti.ae_tendsto_stoppedValue_of_tendsto_of_le`). The rest of
-the file concerns the time index `ℝ≥0`, where the dyadic grids give an explicit approximation.
+above it converge almost surely (`TauCeti.ae_tendsto_stoppedValue_of_tendsto_of_le`). Hence, for an
+adapted process with almost surely right-continuous paths, a bound on `E‖X_ρ‖` common to all
+stopping times `ρ ≤ t` with finitely many values holds for every stopping time `ρ ≤ t`
+(`MeasureTheory.StronglyAdapted.lintegral_eNorm_stoppedValue_le_of_forall_finite_range`). The rest
+of the file concerns the time index `ℝ≥0`, where the dyadic grids give an explicit approximation.
 
 Round a nonnegative stopping time upwards to the grid of mesh `2⁻ⁿ`, leaving infinity unchanged. The
 resulting times have countable range, remain stopping times on the original filtration, decrease to
@@ -63,7 +67,7 @@ public section
 noncomputable section
 
 open Filter MeasureTheory Set
-open scoped NNReal Topology
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -335,6 +339,35 @@ theorem exists_seq_antitone_finite_range_tendsto_of_le_const {Ω ι : Type*} [Li
     exact (hfin n).image _
   · simpa only [min_eq_left (hb ω)] using
       (hlim ω).min (tendsto_const_nhds (x := (t : WithTop ι)))
+
+end MeasureTheory.IsStoppingTime
+
+/-- Let `X` be an adapted process with almost surely right-continuous paths. A bound on `E‖X_ρ‖`,
+common to all stopping times `ρ ≤ t` with finitely many values, holds for every stopping time
+`τ ≤ t`. -/
+theorem MeasureTheory.StronglyAdapted.lintegral_eNorm_stoppedValue_le_of_forall_finite_range
+    {Ω ι E : Type*} [LinearOrder ι] [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι]
+    [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} [NormedAddCommGroup E]
+    {ℱ : Filtration ι mΩ} {X : ι → Ω → E} (hX : StronglyAdapted ℱ X)
+    (hc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) {t : ι} {C : ℝ≥0∞}
+    (hC : ∀ ρ, IsStoppingTime ℱ ρ → (range ρ).Finite → (∀ ω, ρ ω ≤ t) →
+      ∫⁻ ω, ‖stoppedValue X ρ ω‖ₑ ∂P ≤ C)
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) (hb : ∀ ω, τ ω ≤ t) :
+    ∫⁻ ω, ‖stoppedValue X τ ω‖ₑ ∂P ≤ C := by
+  obtain ⟨ρ, hρ, hfin, -, hle, hρt, hlim⟩ :=
+    hτ.exists_seq_antitone_finite_range_tendsto_of_le_const hb
+  have hae := TauCeti.ae_tendsto_stoppedValue_of_tendsto_of_le (μ := P)
+    (.of_forall fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (hb ω)) (.of_forall hlim)
+    (.of_forall fun ω ↦ .of_forall fun n ↦ hle n ω) hc
+  have hmeas (n : ℕ) : AEStronglyMeasurable (stoppedValue X (ρ n)) P :=
+    ((hX.stronglyMeasurable_stoppedValue_of_countable_range (hρ n)
+      (hfin n).countable).mono (hρ n).measurableSpace_le).aestronglyMeasurable
+  exact lintegral_eNorm_le_eLpNorm_one.trans <| Lp.eLpNorm_le_of_ae_tendsto (u := atTop)
+    (.of_forall fun n ↦ (eLpNorm_one_eq_lintegral_eNorm (hmeas n)).trans_le
+      (hC _ (hρ n) (hfin n) (hρt n)))
+    hmeas (aestronglyMeasurable_of_tendsto_ae atTop hmeas hae) hae
+
+namespace MeasureTheory.IsStoppingTime
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {τ : Ω → WithTop ℝ≥0}
