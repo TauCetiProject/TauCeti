@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Analysis.Normed.Group.ENorm
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 
 /-!
@@ -22,10 +23,8 @@ segment in the chart, reparametrized so that it is defined and `C¹` on the whol
 
 ## Main results
 
-* `TauCeti.Manifold.hasDerivAt_extChartAt_comp_continuousLinearMapAt`: the derivative of the chart
-  reading of a curve is the coordinate of its velocity.
-* `TauCeti.Manifold.exists_forall_mem_of_pathELength_le`: short curves from `K` stay in `U`.
-* `TauCeti.Manifold.exists_forall_exists_contMDiff_pathELength_le`: nearby points are joined by
+* `IsCompact.exists_forall_mem_of_pathELength_le`: short curves from `K` stay in `U`.
+* `IsCompact.exists_forall_exists_contMDiff_pathELength_le`: nearby points are joined by
   short curves inside `U`.
 
 ## References
@@ -45,28 +44,11 @@ section General
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  {γ : ℝ → M} {p : M}
-
-/-- The derivative of the reading of a curve in the preferred chart at `p` is the coordinate of its
-velocity in the preferred trivialization of the tangent bundle at `p`. This is
-`HasMFDerivAt.hasDerivAt_extChartAt_comp` with the change of coordinates expressed through the
-trivialization, in which fibre norms are compared. -/
-theorem hasDerivAt_extChartAt_comp_continuousLinearMapAt {t : ℝ}
-    (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) (hp : γ t ∈ (chartAt H p).source) :
-    HasDerivAt (extChartAt I p ∘ γ)
-      ((trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ (γ t)
-        (mfderiv 𝓘(ℝ, ℝ) I γ t (1 : ℝ))) t := by
-  have h := hasDerivAt_comp_curve
-    (mdifferentiableAt_extChartAt (I := I) (x := p) hp) (hasMFDerivAt_curveVelocity hγ)
-  rw [TangentBundle.continuousLinearMapAt_trivializationAt (I := I) hp]
-  rw [curveVelocity_apply] at h
-  -- `mvfderiv` and `mfderiv` differ by the identification of `TangentSpace 𝓘(ℝ, E) _` with `E`.
-  exact h
 
 /-- **Short curves stay near where they start.** Let `U` be an open neighbourhood of a compact
 subset `K` of a manifold with a continuous Riemannian metric. There is `δ > 0` such that every `C¹`
 curve on `[0, 1]` that starts in `K` and has length at most `δ` stays in `U`. -/
-theorem exists_forall_mem_of_pathELength_le [RegularSpace M]
+theorem _root_.IsCompact.exists_forall_mem_of_pathELength_le [RegularSpace M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {K U : Set M}
     (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) :
@@ -104,19 +86,18 @@ private theorem pathELength_symm_comp_lineMap_le {p : M} {y z : E} {C : ℝ≥0}
     have ht' := Ioo_subset_Icc_self ht
     have hs : γ t ∈ φ.source := φ.map_target (hyz t ht')
     have hb : γ t ∈ e.baseSet := by simpa [e] using hs
-    have hread := hasDerivAt_extChartAt_comp_continuousLinearMapAt (p := p)
-      (((hγ t ht').contMDiffAt (Icc_mem_nhds ht.1 ht.2)).mdifferentiableAt one_ne_zero) hs
     have hline : HasDerivAt (extChartAt 𝓘(ℝ, E) p ∘ γ) (z - y) t := by
       refine AffineMap.hasDerivAt_lineMap.congr_of_eventuallyEq ?_
       filter_upwards [Icc_mem_nhds ht.1 ht.2] with u hu
       simp only [γ, Function.comp_apply, mfld_simps]
       exact φ.right_inv (hyz u hu)
-    have h : ‖e.symm (γ t)
-          (e.continuousLinearMapAt ℝ (γ t) (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, E) γ t (1 : ℝ)))‖ ≤
-        C * ‖e.continuousLinearMapAt ℝ (γ t) (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, E) γ t (1 : ℝ))‖ := hC t ht' _
-    rw [← e.symmL_apply (R := ℝ) hb, e.symmL_continuousLinearMapAt hb, hread.unique hline] at h
-    rw [edist_comm, eDist_eq_eNorm_sub]
-    exact ENNReal.coe_le_coe.2 h
+    -- The velocity of the curve has the constant coordinates `z - y`.
+    have hvel : mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, E) γ t (1 : ℝ) = e.symm (γ t) (z - y) := by
+      rw [← ((hγ t ht').continuousWithinAt.continuousAt
+          (Icc_mem_nhds ht.1 ht.2)).symmL_fderiv_extChartAt_comp_apply (by simpa using hs) (1 : ℝ),
+        fderiv_apply_one_eq_deriv, hline.deriv, e.symmL_apply hb]
+    rw [hvel, edist_comm, eDist_eq_eNorm_sub]
+    exact eNorm_le_coe_mul_eNorm (hC t ht' _)
   rw [pathELength_eq_lintegral_mfderiv_Ioo]
   refine (setLIntegral_mono' measurableSet_Ioo hspeed).trans ?_
   simp
@@ -125,7 +106,7 @@ private theorem pathELength_symm_comp_lineMap_le {p : M} {y z : E} {C : ℝ≥0}
 the source of the preferred chart at `p`. There are a constant `C` and `δ > 0` such that any `x ∈ K`
 and any `y` in the chart source, read at distance at most `δ`, are the endpoints of a `C¹` curve
 `ℝ → U` whose length on `[0, 1]` is at most `C` times the distance of the readings. -/
-theorem exists_forall_exists_contMDiff_pathELength_le [FiniteDimensional ℝ E]
+theorem _root_.IsCompact.exists_forall_exists_contMDiff_pathELength_le [FiniteDimensional ℝ E]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)] {p : M} {K U : Set M}
     (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) (hUp : U ⊆ (chartAt E p).source) :
     ∃ C : ℝ≥0, ∃ δ > (0 : ℝ), ∀ x ∈ K, ∀ y ∈ (chartAt E p).source,

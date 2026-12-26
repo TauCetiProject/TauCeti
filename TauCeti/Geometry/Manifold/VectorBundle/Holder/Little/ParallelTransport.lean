@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.ParallelTransport
 import TauCeti.Analysis.Holder.Little.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Characterization
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.CovariantDerivative
 import TauCeti.Topology.VectorBundle.Riemannian.OperatorNorm
@@ -25,8 +26,9 @@ shows that for `α < 1` a `C^{0,α}` section lies in the little Hölder space `h
 of the smooth sections, exactly when the difference is `o(ℓ ^ α)`.
 
 Applied to the covariant derivative of a section, regarded as a section of the bundle of `V`-valued
-one-forms, this characterizes the little Hölder space `h^{1,α}(V)`: a `C^{1,α}` section `u` lies in
-it exactly when `∇u` differs from its parallel transport by `o(ℓ ^ α)`.
+one-forms, this characterizes the little Hölder space `h^{1,α}(V)`: for a `C¹` covariant derivative
+`∇`, a `C^{1,α}` section `u` lies in it exactly when `∇u` differs from its parallel transport, for
+any continuous connection on the bundle of one-forms, by `o(ℓ ^ α)`.
 
 These conditions are stated without charts, while the little Hölder space is defined without a
 metric or a connection. So the vanishing of the small-scale modulus depends neither on the finite
@@ -44,9 +46,14 @@ atlas nor on the metrics and connections used to measure it.
 By `TauCeti.HolderSection.mem_littleHolder_zero_iff_forall_norm_coord_sub_le`, a section is little
 Hölder when the increments of its chart readings over distances `d` are `o(d ^ α)`. The comparison
 of these increments with parallel transport, in both directions, costs a term `O(ℓ)`
-(`TauCeti.FiniteBundleAtlas.exists_forall_norm_sub_le_of_coord`,
+(`TauCeti.FiniteBundleAtlas.exists_forall_isParallelAlong_norm_sub_le_of_norm_coord_sub_le`,
 `TauCeti.FiniteBundleAtlas.exists_forall_norm_coord_sub_le_of_hasParallelIncrementLE`), which is
 `o(ℓ ^ α)` as `α < 1`.
+
+For order one, `∇u` is little Hölder exactly when `u` is, by
+`IsCovariantDerivativeOn.holderL_mem_littleHolder_iff` for an atlas with convex chart images. Every
+atlas may be replaced by such an atlas
+(`TauCeti.HolderSection.atlasEquiv_mem_littleHolder_iff`).
 
 ## References
 
@@ -69,25 +76,11 @@ namespace TauCeti.HolderSection
 
 open CovariantDerivative
 
-/-- For `α < 1` and `ℓ` small, `K * ℓ` is at most `ε * ℓ ^ α`: the map `ℓ ↦ K * ℓ` is Lipschitz,
-so little `α`-Hölder. -/
-private lemma exists_forall_mul_le_mul_rpow {α : ℝ≥0} (hα : α < 1) (K : ℝ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ > (0 : ℝ), ∀ ℓ, 0 ≤ ℓ → ℓ ≤ δ → K * ℓ ≤ ε * ℓ ^ (α : ℝ) := by
-  obtain ⟨r, hr, h⟩ := memLittleHolder_iff.1
-    ((lipschitzWith_smul (β := ℝ) K).memLittleHolder hα) ε hε
-  refine ⟨r / 2, half_pos hr, fun ℓ hℓ0 hℓ ↦ ?_⟩
-  have hd : dist ℓ 0 = ℓ := by rw [Real.dist_0_eq_abs, abs_of_nonneg hℓ0]
-  have h' := h ℓ 0 (by rw [hd]; linarith)
-  rw [hd, smul_zero, Real.dist_0_eq_abs] at h'
-  exact (le_abs_self _).trans h'
-
 /-- The constant by which a prescribed `ε` is divided absorbs a factor `C`. -/
 private lemma mul_div_two_mul_add_one_le {C ε : ℝ} (hC : 0 ≤ C) (hε : 0 < ε) :
     C * (ε / (2 * (C + 1))) ≤ ε / 2 := by
   rw [mul_div_assoc', div_le_div_iff₀ (by positivity) two_pos]
   nlinarith
-
-section OrderZero
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
@@ -98,8 +91,7 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   [∀ x, NormedAddCommGroup (V x)] [∀ x, NormedSpace ℝ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContinuousFiberNorm F V]
   [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
-  {A : FiniteBundleAtlas E M F V} {cov : CovariantDerivative 𝓘(ℝ, E) F V}
-  [ContMDiffCovariantDerivative cov 0] {α : ℝ≥0}
+  {A : FiniteBundleAtlas E M F V} {α : ℝ≥0}
 
 /-- **Little Hölder sections through parallel transport.** For `α < 1`, a `C^{0,α}` section is a
 little Hölder section exactly when its difference from parallel transport along a curve of length
@@ -107,14 +99,15 @@ little Hölder section exactly when its difference from parallel transport along
 
 The right-hand side does not mention the finite atlas `A`, and the left-hand side mentions neither
 the connection nor the metrics, so the condition is independent of all these choices. -/
-theorem mem_littleHolder_zero_iff_forall_exists_hasParallelIncrementLE (hα : α < 1)
+theorem mem_littleHolder_zero_iff_forall_exists_hasParallelIncrementLE
+    {cov : CovariantDerivative 𝓘(ℝ, E) F V} [ContMDiffCovariantDerivative cov 0] (hα : α < 1)
     {w : HolderSection A 0 α} :
     w ∈ littleHolder A 0 α ↔
       ∀ ε > (0 : ℝ), ∃ δ > (0 : ℝ), cov.HasParallelIncrementLE α ε δ (toSection w) := by
   rw [mem_littleHolder_zero_iff_forall_norm_coord_sub_le hα]
   constructor
   · intro hw ε hε
-    obtain ⟨C, hC⟩ := A.exists_forall_norm_sub_le_of_coord cov
+    obtain ⟨C, hC⟩ := A.exists_forall_isParallelAlong_norm_sub_le_of_norm_coord_sub_le cov
     choose δ hδ h using fun i ↦ hw i (ε / (2 * (C + 1))) (by positivity)
     obtain ⟨⟨r, hr⟩, hrδ⟩ := Finite.exists_ge fun i ↦ (⟨δ i, hδ i⟩ : Ioi (0 : ℝ))
     obtain ⟨δ', hδ', h'⟩ := hC α hα.le (toSection w) ‖w‖ (ε / (2 * (C + 1))) r (by positivity) hr
@@ -143,30 +136,9 @@ theorem mem_littleHolder_zero_iff_forall_exists_hasParallelIncrementLE (hα : α
     have := mul_div_two_mul_add_one_le C.coe_nonneg hε
     nlinarith [mul_le_mul_of_nonneg_right this hpow, mul_le_mul_of_nonneg_left hw C.coe_nonneg]
 
-end OrderZero
-
-section OrderOne
-
-variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [IsContinuousRiemannianBundle F V]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
-  {A : FiniteBundleAtlas E M F V} {α : ℝ≥0}
-
-/-- **Little `C^{1,α}` sections through parallel transport of the covariant derivative.** Let `cov`
-be a `C¹` covariant derivative on a Riemannian bundle `V`, let `cov'` be any continuous connection
-on the bundle of `V`-valued one-forms with its operator norms, and let `α < 1`. A `C^{1,α}` section
-`u` is a little Hölder section exactly when the difference of `cov u` from its parallel transport
-along a curve of length `ℓ` is `o(ℓ ^ α)`, uniformly over all curves.
-
-The left-hand side mentions neither the connections nor the metrics, so the condition on the right
-is the same for all of them. -/
-theorem mem_littleHolder_one_iff_forall_exists_hasParallelIncrementLE (hα : α < 1)
+/-- The case of an atlas with convex chart images of
+`mem_littleHolder_one_iff_forall_exists_hasParallelIncrementLE`. -/
+private theorem mem_littleHolder_one_iff_of_convex (hα : α < 1)
     (hconv : ∀ i, Convex ℝ (A.image i : Set E))
     {cov : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x}
     (hcov : IsCovariantDerivativeOn F cov) (hs : ContMDiffCovariantDerivativeOn F 1 cov univ)
@@ -181,6 +153,30 @@ theorem mem_littleHolder_one_iff_forall_exists_hasParallelIncrementLE (hα : α 
     (cov := cov') hα).trans ?_
   rw [hcov.toSection_holderL]
 
-end OrderOne
+/-- **Little `C^{1,α}` sections through parallel transport of the covariant derivative.** Let `cov`
+be a `C¹` covariant derivative on a bundle `V` with a continuous fibre norm, let `cov'` be any
+continuous connection on the bundle of `V`-valued one-forms with its operator norms, and let
+`α < 1`. A `C^{1,α}` section `u` is a little Hölder section exactly when the difference of `cov u`
+from its parallel transport along a curve of length `ℓ` is `o(ℓ ^ α)`, uniformly over all curves.
+
+The right-hand side does not mention the finite atlas `A`, and the left-hand side mentions neither
+the connections nor the metrics, so the condition is independent of all these choices. -/
+theorem mem_littleHolder_one_iff_forall_exists_hasParallelIncrementLE (hα : α < 1)
+    {cov : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x}
+    (hcov : IsCovariantDerivativeOn F cov) (hs : ContMDiffCovariantDerivativeOn F 1 cov univ)
+    (cov' : CovariantDerivative 𝓘(ℝ, E) (E →L[ℝ] F) fun x ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x)
+    [ContMDiffCovariantDerivative cov' 0] {w : HolderSection A 1 α} :
+    w ∈ littleHolder A 1 α ↔
+      ∀ ε > (0 : ℝ), ∃ δ > (0 : ℝ), cov'.HasParallelIncrementLE α ε δ (cov (toSection w)) := by
+  -- Pass to an atlas whose chart images are balls, which leaves the underlying section unchanged.
+  have := A.compactSpace
+  have := FiniteDimensional.proper_real E
+  obtain ⟨B, hB⟩ := FiniteBundleAtlas.exists_image_eq_ball (E := E) (M := M) (F := F) (V := V)
+  have hconv (i : Fin B.n) : Convex ℝ (B.image i : Set E) := by
+    obtain ⟨r, hr⟩ := hB i
+    exact hr ▸ convex_ball _ _
+  have hn : ((1 : ℕ) : WithTop ℕ∞) + 1 ≤ (∞ : WithTop ℕ∞) := by simp
+  rw [← atlasEquiv_mem_littleHolder_iff (B := B) hα.le hn,
+    mem_littleHolder_one_iff_of_convex hα hconv hcov hs cov', toSection_atlasEquiv]
 
 end TauCeti.HolderSection

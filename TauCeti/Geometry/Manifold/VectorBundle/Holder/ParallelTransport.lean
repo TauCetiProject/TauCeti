@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Parallel.Estimate
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Basic
 import TauCeti.Analysis.Holder.OpenSet.Zero
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Geometry.Manifold.Riemannian.ShortCurve
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
@@ -31,7 +32,7 @@ none of these choices.
 
 ## Main results
 
-* `TauCeti.FiniteBundleAtlas.exists_forall_norm_sub_le_of_coord` and
+* `TauCeti.FiniteBundleAtlas.exists_forall_isParallelAlong_norm_sub_le_of_norm_coord_sub_le` and
   `TauCeti.FiniteBundleAtlas.exists_forall_norm_coord_sub_le_of_hasParallelIncrementLE`: the
   increments of the chart readings and the parallel increments bound each other at small scales, up
   to a term linear in the distance.
@@ -45,8 +46,8 @@ multiple of `ℓ`
 (`CovariantDerivative.exists_forall_isParallelAlong_norm_sectionCoord_sub_le`), and the endpoints of
 the curve are read at distance at most a multiple of `ℓ`. So a bound on the chart increments bounds
 the parallel increments. Conversely two nearby points of a chart are joined by a curve of comparable
-length (`TauCeti.Manifold.exists_forall_exists_contMDiff_pathELength_le`), along which the value of
-`u` at one point is transported to the other.
+length (`IsCompact.exists_forall_exists_contMDiff_pathELength_le`), along which the value of `u` at
+one point is transported to the other.
 
 ## References
 
@@ -65,51 +66,37 @@ noncomputable section
 
 universe u
 
-/-- The reading of a section in chart `i` at the chart point of `x ∈ A.dom i` is its coordinate in
-the trivialization of chart `i`. -/
-private theorem TauCeti.FiniteBundleAtlas.coord_chart_eq_continuousLinearMapAt {E : Type u}
-    [TopologicalSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M] {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-    [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
-    [FiberBundle F V] [VectorBundle ℝ F V] (A : FiniteBundleAtlas E M F V) {i : Fin A.n}
-    (u : ∀ x, V x) {x : M} (hx : x ∈ A.dom i) :
-    A.coord i u (A.chart i x) = (A.triv i).continuousLinearMapAt ℝ x (u x) := by
-  rw [A.coord_chart u hx, (A.triv i).continuousLinearMapAt_apply_of_mem
-    (R := ℝ) (A.dom_subset_baseSet i hx)]
-
-variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, NormedAddCommGroup (V x)] [∀ x, NormedSpace ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
-
 namespace CovariantDerivative
 
 section Defs
 
-variable [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)]
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, NormedSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I]
 
 /-- **Hölder bounds on parallel increments.** The section `u` of `V` has `α`-Hölder parallel
 increments with constant `κ` at scale `δ` if `‖W 1 - u (γ 1)‖ ≤ κ ℓ ^ α` for every `∇`-parallel
 section `W` along a curve `γ` on `[0, 1]` of length `ℓ ≤ δ` with `W 0 = u (γ 0)`: the value of `u`
 at the end of a short curve is compared with the parallel transport of its value at the start. The
 curve is `C¹`, as part of `CovariantDerivative.IsParallelAlong`. -/
-def HasParallelIncrementLE (cov : CovariantDerivative 𝓘(ℝ, E) F V) (α : ℝ≥0) (κ δ : ℝ)
+def HasParallelIncrementLE (cov : CovariantDerivative I F V) (α : ℝ≥0) (κ δ : ℝ)
     (u : ∀ x, V x) : Prop :=
   ∀ (γ : ℝ → M) (W : ∀ t, V (γ t)), cov.IsParallelAlong γ W 0 1 → W 0 = u (γ 0) →
-    pathELength 𝓘(ℝ, E) γ 0 1 ≤ ENNReal.ofReal δ →
-      ‖W 1 - u (γ 1)‖ ≤ κ * (pathELength 𝓘(ℝ, E) γ 0 1).toReal ^ (α : ℝ)
+    pathELength I γ 0 1 ≤ ENNReal.ofReal δ →
+      ‖W 1 - u (γ 1)‖ ≤ κ * (pathELength I γ 0 1).toReal ^ (α : ℝ)
 
-variable {cov : CovariantDerivative 𝓘(ℝ, E) F V} {α : ℝ≥0} {κ δ : ℝ} {u : ∀ x, V x}
+variable {cov : CovariantDerivative I F V} {α : ℝ≥0} {κ δ : ℝ} {u : ∀ x, V x}
 
 /-- The defining property of `CovariantDerivative.HasParallelIncrementLE`. -/
 theorem hasParallelIncrementLE_iff :
     cov.HasParallelIncrementLE α κ δ u ↔
       ∀ (γ : ℝ → M) (W : ∀ t, V (γ t)), cov.IsParallelAlong γ W 0 1 → W 0 = u (γ 0) →
-        pathELength 𝓘(ℝ, E) γ 0 1 ≤ ENNReal.ofReal δ →
-          ‖W 1 - u (γ 1)‖ ≤ κ * (pathELength 𝓘(ℝ, E) γ 0 1).toReal ^ (α : ℝ) :=
+        pathELength I γ 0 1 ≤ ENNReal.ofReal δ →
+          ‖W 1 - u (γ 1)‖ ≤ κ * (pathELength I γ 0 1).toReal ^ (α : ℝ) :=
   Iff.rfl
 
 /-- The bound on parallel increments weakens with a larger constant and a smaller scale. -/
@@ -125,21 +112,22 @@ namespace TauCeti.FiniteBundleAtlas
 
 open TauCeti.Manifold CovariantDerivative
 
-/-- For `α ≤ 1`, a factor `C + 1` leaves the power `α` at the cost of at most itself. -/
-private theorem add_one_mul_rpow_le (C : ℝ≥0) {d : ℝ} (hd : 0 ≤ d) {α : ℝ≥0} (hα : α ≤ 1) :
-    ((C + 1) * d) ^ (α : ℝ) ≤ (C + 1) * d ^ (α : ℝ) := by
-  rw [Real.mul_rpow (by positivity) hd]
-  gcongr
-  exact Real.rpow_le_self_of_one_le (le_add_of_nonneg_left C.coe_nonneg) (by exact_mod_cast hα)
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, NormedSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
 
 omit [NormedSpace ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
   [FiniteDimensional ℝ F] in
-/-- One chart in `exists_forall_norm_sub_le_of_coord`: a bound on the chart increment of `u` between
-the endpoints of a curve and on the variation of the coordinates of `W` gives a bound on
-`W 1 - u (γ 1)`. -/
+/-- One chart in `exists_forall_isParallelAlong_norm_sub_le_of_norm_coord_sub_le`: a bound on the
+chart increment of `u` between the endpoints of a curve and on the variation of the coordinates of
+`W` gives a bound on `W 1 - u (γ 1)`. -/
 private theorem norm_sub_le_of_norm_coord_sub_le (A : FiniteBundleAtlas E M F V) {i : Fin A.n}
     {u : ∀ x, V x} {γ : ℝ → M} {W : ∀ t, V (γ t)} {C₁ C₂ : ℝ≥0} {ℓ B P : ℝ} (hℓ : 0 ≤ ℓ)
-    (_ : 0 ≤ P) (hγ0 : γ 0 ∈ A.dom i) (hγ1 : γ 1 ∈ A.dom i)
+    (hγ0 : γ 0 ∈ A.dom i) (hγ1 : γ 1 ∈ A.dom i)
     (hvar : ‖(A.triv i).continuousLinearMapAt ℝ (γ 1) (W 1) - A.coord i u (A.chart i (γ 0))‖ ≤
       C₁ * ℓ * ‖A.coord i u (A.chart i (γ 0))‖)
     (hB : ∀ y ∈ A.image i, ‖A.coord i u y‖ ≤ B)
@@ -166,7 +154,7 @@ omit [NormedSpace ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ,
 of `u` between the endpoints of the curve. -/
 private theorem norm_coord_sub_le_of_norm_sub_le (A : FiniteBundleAtlas E M F V) {i : Fin A.n}
     {u : ∀ x, V x} {γ : ℝ → M} {W : ∀ t, V (γ t)} {C₁ C₂ C₃ : ℝ≥0} {d P : ℝ} (hd : 0 ≤ d)
-    (_ : 0 ≤ P) (hγ1 : γ 1 ∈ A.dom i)
+    (hP : 0 ≤ P) (hγ1 : γ 1 ∈ A.dom i)
     (hvar : ‖(A.triv i).continuousLinearMapAt ℝ (γ 1) (W 1) - A.coord i u (A.chart i (γ 0))‖ ≤
       C₁ * ((C₂ + 1) * d) * ‖A.coord i u (A.chart i (γ 0))‖)
     (hinc : ‖W 1 - u (γ 1)‖ ≤ (C₂ + 1) * P)
@@ -212,6 +200,7 @@ private theorem exists_forall_isParallelAlong_norm_coord_sub_le {K U : Fin A.n �
   obtain ⟨⟨δ', hδ'⟩, hδδ'⟩ := Finite.exists_ge fun i ↦ (⟨δ i, hδ i⟩ : Ioi (0 : ℝ))
   refine ⟨C', δ', hδ', fun i γ W hW h0 hL ↦ ?_⟩
   obtain ⟨h1, h2, h3⟩ := h i γ W hW h0 (hL.trans (ENNReal.ofReal_le_ofReal (hδδ' i)))
+  simp only [mfld_simps] at h2
   rw [sectionCoord_apply, sectionCoord_apply] at h3
   have := NNReal.coe_le_coe.2 (hC' i)
   exact ⟨h1, h2.trans (by gcongr), h3.trans (by gcongr)⟩
@@ -221,7 +210,7 @@ the atlas, the metrics and the connection only, such that a section whose chart 
 by `B` and satisfy `‖uᵢ y - uᵢ z‖ ≤ κ |y - z| ^ α` at a small scale satisfies
 `‖W 1 - u (γ 1)‖ ≤ C (κ ℓ ^ α + B ℓ)` for all parallel sections `W` with `W 0 = u (γ 0)` along
 curves `γ` of small length `ℓ`. -/
-theorem exists_forall_norm_sub_le_of_coord :
+theorem exists_forall_isParallelAlong_norm_sub_le_of_norm_coord_sub_le :
     ∃ C : ℝ≥0, ∀ (α : ℝ≥0), α ≤ 1 → ∀ (u : ∀ x, V x) (B κ δ : ℝ), 0 ≤ κ → 0 < δ →
       (∀ i, ∀ y ∈ A.image i, ‖A.coord i u y‖ ≤ B) →
       (∀ i, ∀ y ∈ A.image i, ∀ z ∈ A.image i, dist y z ≤ δ →
@@ -256,8 +245,9 @@ theorem exists_forall_norm_sub_le_of_coord :
   have hinc := hu i _ (A.mem_image.2 ⟨_, hγ1, rfl⟩) _ (A.mem_image.2 ⟨_, hγ0, rfl⟩)
     (hdist'.trans (by rwa [mul_comm, ← le_div_iff₀ (by positivity)]))
   have hpow : dist (A.chart i (γ 1)) (A.chart i (γ 0)) ^ (α : ℝ) ≤ (C₁ + 1) * ℓ ^ (α : ℝ) :=
-    (Real.rpow_le_rpow dist_nonneg hdist' α.coe_nonneg).trans (add_one_mul_rpow_le C₁ hℓ0 hα)
-  have h := A.norm_sub_le_of_norm_coord_sub_le hℓ0 (P := κ * ℓ ^ (α : ℝ)) (by positivity) hγ0 hγ1
+    (Real.rpow_le_rpow dist_nonneg hdist' α.coe_nonneg).trans (Real.mul_rpow_le_mul_rpow_of_one_le
+      (le_add_of_nonneg_left C₁.coe_nonneg) hℓ0 (NNReal.coe_le_one.2 hα))
+  have h := A.norm_sub_le_of_norm_coord_sub_le hℓ0 (P := κ * ℓ ^ (α : ℝ)) hγ0 hγ1
     hvar (hB i) (hinc.trans ((mul_le_mul_of_nonneg_left hpow hκ).trans_eq (mul_left_comm _ _ _)))
     fun v ↦ ((h₂ i _ (subset_closure hγ1) v).1).trans
       (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 (hC₂ i)) (norm_nonneg v))
@@ -280,8 +270,9 @@ theorem exists_forall_norm_coord_sub_le_of_hasParallelIncrementLE :
     subset_inter (A.closure_dom_subset_source i) (A.closure_dom_subset_baseSet i)
   obtain ⟨C₁, δ₁, hδ₁, h₁⟩ := A.exists_forall_isParallelAlong_norm_coord_sub_le cov
     A.isCompact_closure_dom hO hKO fun _ ↦ le_rfl
-  choose C₂ δ₂ hδ₂ h₂ using fun i ↦ exists_forall_exists_contMDiff_pathELength_le
-    (A.isCompact_closure_dom i) (hO i) (hKO i) inter_subset_left
+  choose C₂ δ₂ hδ₂ h₂ using fun i ↦
+    (A.isCompact_closure_dom i).exists_forall_exists_contMDiff_pathELength_le (hO i) (hKO i)
+      inter_subset_left
   choose C₃ h₃ using fun i ↦ (A.triv i).exists_norm_continuousLinearMapAt_le_of_isCompact
     (𝕜 := ℝ) (A.isCompact_closure_dom i) (A.closure_dom_subset_baseSet i)
   obtain ⟨C₂', hC₂⟩ := Finite.exists_le C₂
@@ -315,7 +306,8 @@ theorem exists_forall_norm_coord_sub_le_of_hasParallelIncrementLE :
     (hℓd.trans (ENNReal.ofReal_le_ofReal (hscale.trans (min_le_right _ _))))
   rw [hW0, ← A.coord_chart_eq_continuousLinearMapAt u hx] at hvar
   have hpow := (Real.rpow_le_rpow ENNReal.toReal_nonneg hℓ α.coe_nonneg).trans
-    (add_one_mul_rpow_le C₂' hd0 hα)
+    (Real.mul_rpow_le_mul_rpow_of_one_le (le_add_of_nonneg_left C₂'.coe_nonneg) hd0
+      (NNReal.coe_le_one.2 hα))
   have h := A.norm_coord_sub_le_of_norm_sub_le hd0 (P := κ * d ^ (α : ℝ)) (by positivity) hx'
     (hvar.trans (by gcongr))
     (hinc.trans ((mul_le_mul_of_nonneg_left hpow hκ).trans_eq (mul_left_comm _ _ _)))
@@ -325,16 +317,19 @@ theorem exists_forall_norm_coord_sub_le_of_hasParallelIncrementLE :
 
 /-- The readings of a section with `α`-Hölder parallel increments are bounded. -/
 theorem exists_norm_coord_le_of_hasParallelIncrementLE {α : ℝ≥0} (hα : α ≤ 1) {u : ∀ x, V x}
-    {κ δ : ℝ} (hκ : 0 ≤ κ) (hδ : 0 < δ) (hu : cov.HasParallelIncrementLE α κ δ u) (i : Fin A.n) :
+    {κ δ : ℝ} (hδ : 0 < δ) (hu : cov.HasParallelIncrementLE α κ δ u) (i : Fin A.n) :
     ∃ B, 0 ≤ B ∧ ∀ y ∈ A.image i, ‖A.coord i u y‖ ≤ B := by
   obtain ⟨C, hC⟩ := A.exists_forall_norm_coord_sub_le_of_hasParallelIncrementLE cov
-  obtain ⟨δ', hδ', h⟩ := hC α hα u κ δ hκ hδ hu
+  -- Enlarge `κ` to a nonnegative constant.
+  set κ' := max κ 0
+  have hκ : 0 ≤ κ' := le_max_right κ 0
+  obtain ⟨δ', hδ', h⟩ := hC α hα u κ' δ hκ hδ (hu.mono (le_max_left κ 0) le_rfl)
   -- Finitely many balls of radius `δ'` centred in the chart image cover it.
   have htb : TotallyBounded (A.image i : Set E) :=
     (A.isCompact_closure_image i).totallyBounded.subset subset_closure
   obtain ⟨t, htA, htf, ht⟩ := totallyBounded_iff_subset.1 htb _ (dist_mem_uniformity hδ')
   obtain ⟨B, hB⟩ := (htf.image fun y ↦ ‖A.coord i u y‖).bddAbove
-  refine ⟨max B 0 + C * (κ * δ' ^ (α : ℝ) + δ' * max B 0), by positivity, fun y hy ↦ ?_⟩
+  refine ⟨max B 0 + C * (κ' * δ' ^ (α : ℝ) + δ' * max B 0), by positivity, fun y hy ↦ ?_⟩
   obtain ⟨z, hz, hyz⟩ := mem_iUnion₂.1 (ht hy)
   have hzy : dist z y ≤ δ' := (dist_comm z y).trans_le (mem_ofPred.1 hyz).le
   have hzB : ‖A.coord i u z‖ ≤ max B 0 := (hB (mem_image_of_mem _ hz)).trans (le_max_left _ _)
@@ -346,32 +341,30 @@ theorem exists_norm_coord_le_of_hasParallelIncrementLE {α : ℝ≥0} (hα : α 
 /-- The readings of a section with `α`-Hölder parallel increments are `α`-Hölder on the chart
 images. -/
 theorem exists_holderOnWith_coord_of_hasParallelIncrementLE {α : ℝ≥0} (hα : α ≤ 1)
-    {u : ∀ x, V x} {κ δ : ℝ} (hκ : 0 ≤ κ) (hδ : 0 < δ) (hu : cov.HasParallelIncrementLE α κ δ u)
+    {u : ∀ x, V x} {κ δ : ℝ} (hδ : 0 < δ) (hu : cov.HasParallelIncrementLE α κ δ u)
     (i : Fin A.n) : ∃ K : ℝ≥0, HolderOnWith K α (A.coord i u) (A.image i) := by
   obtain ⟨C, hC⟩ := A.exists_forall_norm_coord_sub_le_of_hasParallelIncrementLE cov
-  obtain ⟨δ₁, hδ₁, h⟩ := hC α hα u κ δ hκ hδ hu
-  obtain ⟨B, hB0, hB⟩ := A.exists_norm_coord_le_of_hasParallelIncrementLE cov hα hκ hδ hu i
-  set r := min δ₁ 1
-  have hr : 0 < r := lt_min hδ₁ one_pos
-  have hK : 0 ≤ C * (κ + B) + 2 * B / r ^ (α : ℝ) := by positivity
-  refine ⟨(C * (κ + B) + 2 * B / r ^ (α : ℝ)).toNNReal, HolderOnWith.of_dist_le fun y hy z hz ↦ ?_⟩
-  rw [Real.coe_toNNReal _ hK, dist_eq_norm, add_mul]
-  rcases le_or_gt (dist y z) r with hyz | hyz
-  · -- At small scales the parallel increments control the chart increments.
-    have hpow := Real.rpow_le_rpow_of_exponent_ge' dist_nonneg (hyz.trans (min_le_right _ _))
+  -- Enlarge `κ` to a nonnegative constant.
+  set κ' := max κ 0
+  have hκ : 0 ≤ κ' := le_max_right κ 0
+  obtain ⟨δ₁, hδ₁, h⟩ := hC α hα u κ' δ hκ hδ (hu.mono (le_max_left κ 0) le_rfl)
+  obtain ⟨B, hB0, hB⟩ := A.exists_norm_coord_le_of_hasParallelIncrementLE cov hα hδ hu i
+  -- At small scales the parallel increments control the chart increments, and at large scales the
+  -- bound `B` suffices.
+  refine ⟨_, HolderOnWith.of_dist_lt_of_dist_le (K := (C * (κ' + B)).toNNReal)
+    (D := (2 * B).toNNReal) (δ := (min δ₁ 1).toNNReal)
+    (Real.toNNReal_pos.2 (lt_min hδ₁ one_pos)) (fun y hy z hz hyz ↦ ?_) fun y hy z hz ↦ ?_⟩
+  · rw [Real.coe_toNNReal _ (by positivity)] at hyz
+    have hpow := Real.rpow_le_rpow_of_exponent_ge' dist_nonneg (hyz.le.trans (min_le_right _ _))
       α.coe_nonneg (NNReal.coe_le_one.2 hα)
     rw [Real.rpow_one] at hpow
-    refine (h i y hy z hz (hyz.trans (min_le_left _ _))).trans
-      (le_add_of_le_of_nonneg ?_ (by positivity))
+    rw [Real.coe_toNNReal _ (by positivity), dist_eq_norm]
+    refine (h i y hy z hz (hyz.le.trans (min_le_left _ _))).trans ?_
     rw [mul_assoc, add_mul, mul_comm B]
     have := hB y hy
     gcongr
-  · -- At large scales the bound `B` suffices.
-    refine le_add_of_nonneg_of_le (by positivity) ?_
-    calc ‖A.coord i u y - A.coord i u z‖ ≤ 2 * B :=
-          (norm_sub_le _ _).trans (by linarith [hB y hy, hB z hz])
-      _ = 2 * B / r ^ (α : ℝ) * r ^ (α : ℝ) := by field_simp
-      _ ≤ _ := by gcongr
+  · rw [Real.coe_toNNReal _ (by positivity), dist_eq_norm]
+    exact (norm_sub_le _ _).trans (by linarith [hB y hy, hB z hz])
 
 variable {A cov}
 
@@ -392,7 +385,7 @@ theorem memHolderSection_zero_iff_exists_hasParallelIncrementLE {α : ℝ≥0} (
       Finset.single_le_sum (fun i _ ↦ norm_nonneg (f i)) (Finset.mem_univ i)
     set B := ∑ i, ‖f i‖
     have hB : 0 ≤ B := Finset.sum_nonneg fun i _ ↦ norm_nonneg (f i)
-    obtain ⟨C, hC⟩ := A.exists_forall_norm_sub_le_of_coord cov
+    obtain ⟨C, hC⟩ := A.exists_forall_isParallelAlong_norm_sub_le_of_norm_coord_sub_le cov
     obtain ⟨δ, hδ, h⟩ := hC α hα u B B 1 hB one_pos
       (fun i y hy ↦ by
         rw [← hf i ⟨y, hy⟩]
@@ -415,8 +408,7 @@ theorem memHolderSection_zero_iff_exists_hasParallelIncrementLE {α : ℝ≥0} (
     gcongr
   · rintro ⟨κ, δ, hδ, hu⟩
     refine memHolderSection_iff.2 fun i ↦ ?_
-    obtain ⟨K, hK⟩ := A.exists_holderOnWith_coord_of_hasParallelIncrementLE cov hα
-      (le_max_right κ 0) hδ (hu.mono (le_max_left κ 0) le_rfl) i
+    obtain ⟨K, hK⟩ := A.exists_holderOnWith_coord_of_hasParallelIncrementLE cov hα hδ hu i
     have hbdd : Bornology.IsBounded (A.image i : Set E) :=
       (A.isCompact_closure_image i).isBounded.subset subset_closure
     exact ⟨CkHolderSpaceOn.zeroEquivHolderSpace.symm (HolderSpace.ofHolderOnWith hα₀ hbdd hK),

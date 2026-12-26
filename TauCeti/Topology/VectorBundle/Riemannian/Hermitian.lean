@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.Normed.Module.Normalize
 public import Mathlib.Topology.VectorBundle.Hom
+public import TauCeti.Topology.VectorBundle.FiberNorm
 public import TauCeti.Topology.VectorBundle.Pullback
 public import TauCeti.Topology.VectorBundle.Riemannian.Basic
 import Mathlib.Analysis.Normed.Group.Bounded
@@ -68,6 +69,9 @@ vector bundle.
   supported function, is bounded by a constant times the fibre norm.
 * `Bundle.Trivialization.exists_eventually_norm_le_mul_norm_symm`: the local version of the lower
   bound, near each point of the base set, with no compactness assumption.
+* `TauCeti.ContinuousFiberNorm.isContinuousFiberNorm_norm`: for a finite-dimensional model fibre,
+  continuity on the total space makes the fibre norms a continuous fibre norm in the sense of
+  `TauCeti.IsContinuousFiberNorm`, which is uniform on the unit ball of the model fibre.
 * `TauCeti.continuous_bundleToDual`: for a finite-dimensional model fibre and a continuous fibre
   norm, the fibrewise Riesz isomorphism is continuous from the total space of `E` to that of its
   dual bundle.
@@ -270,12 +274,11 @@ theorem exists_norm_mul_norm_continuousLinearMapAt_le (e : Trivialization F (π 
     (hρe : tsupport ρ ⊆ e.baseSet) {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
     (ℓ : F →L[𝕜] G) :
     ∃ D : NNReal, ∀ (x : B) (v : E x), ‖ρ x‖ * ‖ℓ (e.continuousLinearMapAt 𝕜 x v)‖ ≤ D * ‖v‖ := by
-  obtain ⟨_, C', hC'⟩ := e.exists_norm_symm_le_and_norm_le_of_isCompact 𝕜 hρc hρe
+  obtain ⟨C', hC'⟩ := e.exists_norm_continuousLinearMapAt_le_of_isCompact (𝕜 := 𝕜) hρc hρe
   obtain ⟨A, hA⟩ := hρ.bounded_above_of_compact_support hρc
   refine ⟨A.toNNReal * ‖ℓ‖₊ * C', fun x v ↦ ?_⟩
   by_cases hx : x ∈ tsupport ρ
-  · have h1 := (hC' x hx (e.continuousLinearMapAt 𝕜 x v)).2
-    rw [← e.symmL_apply (R := 𝕜) (hρe hx), e.symmL_continuousLinearMapAt (hρe hx)] at h1
+  · have h1 := hC' x hx v
     calc ‖ρ x‖ * ‖ℓ (e.continuousLinearMapAt 𝕜 x v)‖
         ≤ A.toNNReal * (‖ℓ‖ * ‖e.continuousLinearMapAt 𝕜 x v‖) :=
           mul_le_mul ((hA x).trans A.le_coe_toNNReal) (ℓ.le_opNorm _) (norm_nonneg _)
@@ -332,6 +335,53 @@ theorem exists_eventually_norm_le_mul_norm_symm (e : Trivialization F (π F E)) 
 end Bundle.Trivialization
 
 end Compact
+
+section FiniteDimensional
+
+variable [NormedSpace ℝ F] [∀ x, NormedSpace ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
+
+variable (F E) in
+/-- With a finite-dimensional model fibre, fibre norms that are continuous on the total space form a
+continuous fibre norm: by compactness of the unit sphere of the model fibre, they vary continuously
+uniformly on its unit ball. -/
+theorem TauCeti.ContinuousFiberNorm.isContinuousFiberNorm_norm [FiniteDimensional ℝ F]
+    [ContinuousFiberNorm F E] : IsContinuousFiberNorm F E fun b ↦ normSeminorm ℝ (E b) where
+  exists_bounds b := by
+    set e := trivializationAt F E b
+    have hb : b ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' b
+    obtain ⟨C, C', h⟩ := e.exists_norm_symm_le_and_norm_le_of_isCompact ℝ isCompact_singleton
+      (singleton_subset_iff.2 hb)
+    refine ⟨(C' + 1 : ℝ)⁻¹, by positivity, C, fun v ↦ ?_⟩
+    rw [coe_normSeminorm, e.symmL_apply hb, inv_mul_le_iff₀ (by positivity)]
+    exact ⟨(h b rfl v).2.trans (by gcongr; exact le_add_of_nonneg_right zero_le_one), (h b rfl v).1⟩
+  eventually_abs_sub_le b₀ ε hε := by
+    have := FiniteDimensional.proper_real F
+    set e := trivializationAt F E b₀
+    have hb₀ : b₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' b₀
+    -- The bound holds near `b₀` uniformly on the compact unit sphere.
+    have hsphere : ∀ᶠ b in 𝓝 b₀, ∀ u ∈ Metric.sphere (0 : F) 1,
+        |‖e.symm b u‖ - ‖e.symm b₀ u‖| < ε := by
+      refine (isCompact_sphere (0 : F) 1).eventually_forall_of_forall_eventually fun u _ ↦ ?_
+      have hφ : ContinuousAt (fun z : B × F ↦ ‖e.symm z.1 z.2‖) (b₀, u) :=
+        e.continuousOn_symm.norm_bundle_of_continuousFiberNorm.continuousAt
+          (prod_mem_nhds (e.open_baseSet.mem_nhds hb₀) univ_mem)
+      have hφ₀ : ContinuousAt (fun z : B × F ↦ ‖e.symm b₀ z.2‖) (b₀, u) :=
+        ContinuousAt.comp (x := (b₀, u)) (f := fun z : B × F ↦ (b₀, z.2)) hφ
+          (continuousAt_const.prodMk continuousAt_snd)
+      exact (hφ.sub hφ₀).abs.eventually (gt_mem_nhds (by simpa using hε))
+    filter_upwards [hsphere, e.open_baseSet.mem_nhds hb₀] with b hb hbe v
+    simp only [coe_normSeminorm]
+    rcases eq_or_ne v 0 with rfl | hv
+    · simp
+    -- Writing `v = ‖v‖ • u` with `‖u‖ = 1` reduces the bound to `u`.
+    have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
+    have h := (hb (‖v‖⁻¹ • v) (by simp [norm_smul, hv'])).le
+    rw [← e.symmL_apply (R := ℝ) hbe, ← e.symmL_apply (R := ℝ) hb₀, map_smul, map_smul, norm_smul,
+      norm_smul, ← mul_sub, abs_mul, abs_norm, norm_inv, norm_norm,
+      inv_mul_le_iff₀ (norm_pos_iff.2 hv)] at h
+    rwa [mul_comm]
+
+end FiniteDimensional
 
 namespace Bundle.Trivialization
 

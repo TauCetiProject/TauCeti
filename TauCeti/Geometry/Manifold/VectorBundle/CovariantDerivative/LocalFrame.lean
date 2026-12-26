@@ -75,7 +75,8 @@ they give the classical coordinate formula for `∇ σ` along a frame direction.
   form transported to a continuous bilinear map on the model spaces (for a general vector bundle
   and for the tangent bundle), with `TauCeti.Manifold.bundleChristoffelMap_apply`,
   `TauCeti.Manifold.christoffelMap_apply`, `TauCeti.Manifold.contMDiffOn_bundleChristoffelMap`,
-  `CovariantDerivative.contMDiffOn_bundleChristoffelMap`, and
+  `CovariantDerivative.contMDiffOn_bundleChristoffelMap`,
+  `CovariantDerivative.continuousOn_bundleChristoffelMap` for a continuous connection, and
   `TauCeti.Manifold.contMDiffOn_christoffelMap`, and `TauCeti.Manifold.christoffelMap_congr`.
 * `TauCeti.Manifold.covariantDerivative_symm_eq_christoffelForm`,
   `TauCeti.Manifold.covariantDerivative_symm_apply_symm_bundle`, and
@@ -727,6 +728,31 @@ theorem _root_.CovariantDerivative.contMDiffOn_bundleChristoffelMap
     TangentBundle.contMDiffVectorBundle
   exact TauCeti.Manifold.contMDiffOn_bundleChristoffelMap (n := ∞) b eT
     (cov.isCovariantDerivativeOn (s := e.baseSet))
+
+/-- For a continuous connection `cov` on a `C¹` real vector bundle over a smooth manifold, the
+model-space Christoffel map
+`bundleChristoffelMap b eT (cov.isCovariantDerivativeOn (s := e.baseSet))` is continuous on
+`e.baseSet ∩ eT.baseSet`. -/
+theorem _root_.CovariantDerivative.continuousOn_bundleChristoffelMap
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+    [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+    [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
+    [∀ x, ContinuousSMul ℝ (V x)]
+    [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I]
+    (cov : _root_.CovariantDerivative I F V) [cov.ContMDiffCovariantDerivative 0]
+    {ι : Type*} [Fintype ι] (b : Basis ι ℝ F)
+    (e : Trivialization F (TotalSpace.proj : TotalSpace F V → M)) [MemTrivializationAtlas e]
+    (eT : Trivialization E (TotalSpace.proj : TangentBundle I M → M)) [MemTrivializationAtlas eT] :
+    ContinuousOn (bundleChristoffelMap b eT (cov.isCovariantDerivativeOn (s := e.baseSet)))
+      (e.baseSet ∩ eT.baseSet) := by
+  have : ContMDiffVectorBundle (0 + 1) F V I := by rwa [zero_add]
+  have := cov.contMDiffCovariantDerivativeOn_of_isOpen (n := 0) e.open_baseSet
+  exact (TauCeti.Manifold.contMDiffOn_bundleChristoffelMap (n := 0) b eT
+    (cov.isCovariantDerivativeOn (s := e.baseSet))).continuousOn
 
 /-! ### Christoffel symbols on the tangent bundle -/
 

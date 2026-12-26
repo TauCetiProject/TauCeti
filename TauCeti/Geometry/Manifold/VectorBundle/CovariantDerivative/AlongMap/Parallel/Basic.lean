@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
+import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Analysis.ODE.DysonSeries
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
 
 /-!
@@ -30,8 +32,12 @@ section along the curve.
 
 * `CovariantDerivative.alongMap_eq_zero_iff_deriv_sectionCoord`: the parallel transport equation in
   coordinates.
-* `CovariantDerivative.continuousOn_bundleChristoffelMap`: the Christoffel map of a continuous
-  connection is continuous.
+* `CovariantDerivative.IsParallelAlong.add`, `CovariantDerivative.IsParallelAlong.sub`,
+  `CovariantDerivative.IsParallelAlong.neg`, `CovariantDerivative.IsParallelAlong.const_smul` and
+  `CovariantDerivative.isParallelAlong_zero`: the parallel sections along a curve form a vector
+  space.
+* `CovariantDerivative.IsParallelAlong.congr`: being parallel on `[a, b]` depends only on the values
+  of the section on `[a, b]`.
 * `CovariantDerivative.exists_contMDiff_alongMap_eq_zero`: existence of parallel sections along a
   curve inside a chart.
 
@@ -95,6 +101,83 @@ theorem IsParallelAlong.contDiffOn_sectionCoord (h : cov.IsParallelAlong γ W a 
   contMDiffOn_iff_contDiffOn.1 fun t ht ↦ (contMDiffWithinAt_sectionCoord_iff γ W
     (h.contMDiffOn_curve t ht) (hγ t ht)).2 (h.contMDiffOn t ht)
 
+section Algebra
+
+variable {W' : ∀ t, V (γ t)}
+
+/-- The reading of a parallel section in the preferred trivialization at a point of the curve is
+`C¹` there within `[a, b]`. -/
+private theorem IsParallelAlong.contMDiffWithinAt_sectionCoord_self
+    (h : cov.IsParallelAlong γ W a b) {t : ℝ} (ht : t ∈ Icc a b) :
+    ContMDiffWithinAt 𝓘(ℝ, ℝ) 𝓘(ℝ, F) 1 (sectionCoord ℝ (F := F) γ W (γ t)) (Icc a b) t :=
+  (contMDiffWithinAt_sectionCoord_iff γ W (h.contMDiffOn_curve t ht)
+    (mem_baseSet_trivializationAt F V (γ t))).2 (h.contMDiffOn t ht)
+
+/-- The reading of a parallel section in the preferred trivialization at an interior point of the
+curve is differentiable there. -/
+private theorem IsParallelAlong.mdifferentiableAt_sectionCoord_self
+    (h : cov.IsParallelAlong γ W a b) {t : ℝ} (ht : t ∈ Ioo a b) :
+    MDifferentiableAt 𝓘(ℝ, ℝ) 𝓘(ℝ, F) (sectionCoord ℝ (F := F) γ W (γ t)) t :=
+  ((h.contMDiffWithinAt_sectionCoord_self (Ioo_subset_Icc_self ht)).contMDiffAt
+    (Icc_mem_nhds ht.1 ht.2)).mdifferentiableAt one_ne_zero
+
+omit [FiniteDimensional ℝ F] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
+/-- A section along a `C¹` curve is `C¹` on `[a, b]` if its readings in the preferred
+trivializations at the points of the curve are. -/
+private theorem contMDiffOn_of_sectionCoord_self (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ (Icc a b))
+    (hW : ∀ t ∈ Icc a b,
+      ContMDiffWithinAt 𝓘(ℝ, ℝ) 𝓘(ℝ, F) 1 (sectionCoord ℝ (F := F) γ W (γ t)) (Icc a b) t) :
+    ContMDiffOn 𝓘(ℝ, ℝ) (I.prod 𝓘(ℝ, F)) 1 (fun t ↦ TotalSpace.mk' F (γ t) (W t)) (Icc a b) :=
+  fun t ht ↦ (contMDiffWithinAt_sectionCoord_iff γ W (hγ t ht)
+    (mem_baseSet_trivializationAt F V (γ t))).1 (hW t ht)
+
+/-- The sum of two parallel sections along a curve is parallel. -/
+theorem IsParallelAlong.add (h : cov.IsParallelAlong γ W a b)
+    (h' : cov.IsParallelAlong γ W' a b) : cov.IsParallelAlong γ (W + W') a b where
+  contMDiffOn := contMDiffOn_of_sectionCoord_self h.contMDiffOn_curve fun t ht ↦ by
+    rw [map_add, Pi.add_apply]
+    exact (h.contMDiffWithinAt_sectionCoord_self ht).add (h'.contMDiffWithinAt_sectionCoord_self ht)
+  alongMap_eq_zero t ht := by
+    rw [cov.alongMap_add γ W W' (h.mdifferentiableAt_sectionCoord_self ht)
+      (h'.mdifferentiableAt_sectionCoord_self ht), h.alongMap_eq_zero t ht,
+      h'.alongMap_eq_zero t ht, add_zero]
+
+/-- A constant multiple of a parallel section along a curve is parallel. -/
+theorem IsParallelAlong.const_smul (h : cov.IsParallelAlong γ W a b) (c : ℝ) :
+    cov.IsParallelAlong γ (c • W) a b where
+  contMDiffOn := contMDiffOn_of_sectionCoord_self h.contMDiffOn_curve fun t ht ↦ by
+    rw [map_smul, Pi.smul_apply]
+    exact (contMDiffWithinAt_iff_contDiffWithinAt.1
+      (h.contMDiffWithinAt_sectionCoord_self ht)).const_smul c |>.contMDiffWithinAt
+  alongMap_eq_zero t ht := by
+    rw [cov.alongMap_const_smul, h.alongMap_eq_zero t ht, smul_zero]
+
+/-- The negative of a parallel section along a curve is parallel. -/
+theorem IsParallelAlong.neg (h : cov.IsParallelAlong γ W a b) :
+    cov.IsParallelAlong γ (-W) a b := by
+  simpa using h.const_smul (-1)
+
+/-- The difference of two parallel sections along a curve is parallel. -/
+theorem IsParallelAlong.sub (h : cov.IsParallelAlong γ W a b)
+    (h' : cov.IsParallelAlong γ W' a b) : cov.IsParallelAlong γ (W - W') a b := by
+  simpa only [sub_eq_add_neg] using h.add h'.neg
+
+variable (cov) in
+/-- The zero section along a curve that is `C¹` on `[a, b]` is parallel on `[a, b]`. -/
+theorem isParallelAlong_zero (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ (Icc a b)) :
+    cov.IsParallelAlong γ 0 a b :=
+  ⟨(contMDiff_zeroSection ℝ V).comp_contMDiffOn hγ, fun t _ ↦ cov.alongMap_zero γ t⟩
+
+/-- Being parallel on `[a, b]` depends only on the values of the section on `[a, b]`. -/
+theorem IsParallelAlong.congr (h : cov.IsParallelAlong γ W a b)
+    (hW : ∀ t ∈ Icc a b, W' t = W t) : cov.IsParallelAlong γ W' a b where
+  contMDiffOn := h.contMDiffOn.congr fun t ht ↦ by rw [hW t ht]
+  alongMap_eq_zero t ht := by
+    rw [cov.alongMap_congr γ W' (Filter.eventually_of_mem (Icc_mem_nhds ht.1 ht.2) hW),
+      h.alongMap_eq_zero t ht]
+
+end Algebra
+
 section Chart
 
 variable [IsManifold I 1 M]
@@ -114,21 +197,16 @@ theorem alongMap_eq_zero_iff_deriv_sectionCoord {t : ℝ}
           (cov.isCovariantDerivativeOn (s := (trivializationAt F V p).baseSet)) (γ t)
           (sectionCoord ℝ (F := F) γ W p t) (deriv (extChartAt I p ∘ γ) t) := by
   set e := trivializationAt F V p
+  -- `TangentSpace 𝓘(ℝ, ℝ) t` is `ℝ` by definition; `o` is its unit tangent vector.
   let o : TangentSpace 𝓘(ℝ, ℝ) t := (1 : ℝ)
-  have hderiv (g : ℝ → F) : mvfderiv 𝓘(ℝ, ℝ) g t o = deriv g t := by
-    rw [TauCeti.mvfderiv_eq_fderiv_apply]
-    exact fderiv_apply_one_eq_deriv
-  have hderiv' : mvfderiv 𝓘(ℝ, ℝ) (extChartAt I p ∘ γ) t o =
-      deriv (extChartAt I p ∘ γ) t := by
-    rw [TauCeti.mvfderiv_eq_fderiv_apply]
-    exact fderiv_apply_one_eq_deriv
   have key := cov.alongMap_apply_of_mem_baseSet hW hp hpT o
   dsimp only at key
-  rw [hderiv, hderiv'] at key
+  rw [TauCeti.mvfderiv_apply_one_eq_deriv, TauCeti.mvfderiv_apply_one_eq_deriv] at key
   have hinj : Function.Injective (e.symmL ℝ (γ t)) := fun u v huv ↦ by
     rw [← e.continuousLinearMapAt_symmL (R := ℝ) hp u, huv, e.continuousLinearMapAt_symmL hp]
   rw [← add_eq_zero_iff_eq_neg, ← map_eq_zero_iff _ hinj, ← key]
-  exact ⟨fun h ↦ by rw [h]; rfl, fun h ↦ ContinuousLinearMap.ext_ring h⟩
+  -- A linear map on this tangent space, which is `ℝ`, vanishes if it vanishes at `o`.
+  exact ⟨fun h ↦ by rw [h, zero_apply], fun h ↦ ContinuousLinearMap.ext_ring h⟩
 
 /-- The coordinate reading of a parallel section solves the parallel transport equation
 `w' = -Γ(w, φ')` at interior times. -/
@@ -152,27 +230,11 @@ section Existence
 
 variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
 
-variable (cov) in
-/-- The bundle Christoffel map of a continuous connection in the preferred trivializations at `p`
-is continuous on the intersection of their base sets. -/
-theorem continuousOn_bundleChristoffelMap [IsManifold I 1 M] [ContMDiffCovariantDerivative cov 0]
-    (p : M) :
-    ContinuousOn (bundleChristoffelMap (e := trivializationAt F V p) (Module.finBasis ℝ F)
-        (trivializationAt E (TangentSpace I) p)
-        (cov.isCovariantDerivativeOn (s := (trivializationAt F V p).baseSet)))
-      ((trivializationAt F V p).baseSet ∩ (trivializationAt E (TangentSpace I) p).baseSet) := by
-  have : ContMDiffVectorBundle (0 + 1) F V I := by rwa [zero_add]
-  have := cov.contMDiffCovariantDerivativeOn_of_isOpen (n := 0)
-    (trivializationAt F V p).open_baseSet
-  exact (TauCeti.Manifold.contMDiffOn_bundleChristoffelMap (n := 0) (Module.finBasis ℝ F)
-    (trivializationAt E (TangentSpace I) p)
-    (cov.isCovariantDerivativeOn (s := (trivializationAt F V p).baseSet))).continuousOn
-
 /-- **Existence of parallel sections along a curve in a chart.** Let `∇` be a continuous connection
 and `γ : ℝ → M` a `C¹` curve that stays in the base sets of the preferred trivializations of `V`
 and of the tangent bundle at a point `p`. Every vector of the fibre over `γ t₀` is the value at `t₀`
 of a `C¹` section along `γ` whose covariant derivative vanishes at all times. -/
-theorem exists_contMDiff_alongMap_eq_zero [IsManifold I 1 M] [ContMDiffCovariantDerivative cov 0]
+theorem exists_contMDiff_alongMap_eq_zero [ContMDiffCovariantDerivative cov 0]
     (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (hp : ∀ t, γ t ∈ (trivializationAt F V p).baseSet)
     (hpT : ∀ t, γ t ∈ (trivializationAt E (TangentSpace I) p).baseSet) (t₀ : ℝ) (v : V (γ t₀)) :
     ∃ W : ∀ t, V (γ t), W t₀ = v ∧
@@ -186,7 +248,8 @@ theorem exists_contMDiff_alongMap_eq_zero [IsManifold I 1 M] [ContMDiffCovariant
   -- The coefficient of the transport equation.
   let A : ℝ → F →L[ℝ] F := fun t ↦ -(Γ (γ t)).flip (deriv (extChartAt I p ∘ γ) t)
   have hΓ : Continuous fun t ↦ Γ (γ t) :=
-    (cov.continuousOn_bundleChristoffelMap p).comp_continuous hγ.continuous fun t ↦ ⟨hp t, hpT t⟩
+    (cov.continuousOn_bundleChristoffelMap (Module.finBasis ℝ F) e _).comp_continuous
+      hγ.continuous fun t ↦ ⟨hp t, hpT t⟩
   have hA : Continuous A := (((ContinuousLinearMap.flipₗᵢ ℝ F E F).continuous.comp hΓ).clm_apply
     (hφ.continuous_deriv le_rfl)).neg
   -- Its solution through the coordinates of `v`.
