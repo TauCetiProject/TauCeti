@@ -10,6 +10,8 @@ public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 public import TauCeti.LinearAlgebra.AffineSpace.BaseChange
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Hom
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Length
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parity
+import Mathlib.Data.ZMod.Basic
 import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
 
 /-!
@@ -50,6 +52,7 @@ then the codimension.
 * `RootPairing.Base.alcoveShift_reflectionPerm_self`: the shifts along opposite roots are opposite.
 * `RootPairing.Base.iwahoriWeylLength_eq_sum_toNat_alcoveShift` and
   `RootPairing.Base.iwahoriWeylLength_eq_sum_natAbs_alcoveShift`: the length as a sum of shifts.
+* `RootPairing.Base.natCast_iwahoriWeylLength`: the parity of the length.
 * `RootPairing.Base.iwahoriWeylLength_conjExtendedAffineWeylGroup`: an automorphism of `P`
   preserving the base preserves the length.
 * `RootPairing.Base.exists_diagramAut_eq_conj`: for a based automorphism `σ` and an element `ω` of
@@ -213,6 +216,37 @@ theorem iwahoriWeylLength_eq_sum_natAbs_alcoveShift (f : P.extendedAffineWeylGro
   have := Fintype.ofFinite ι
   rw [iwahoriWeylLength_eq_sum_toNat_alcoveShift,
     sum_toNat_eq_sum_posRootsFinset_natAbs P b (b.alcoveShift_reflectionPerm_self f)]
+
+/-- **The parity of the length** of an element `f` of `N ⋊ W` with finite part `w` is that of
+`⟨2ρ, f 0⟩ + ℓ(w)`, for the sum `2ρ` of the positive roots. -/
+theorem natCast_iwahoriWeylLength (f : P.extendedAffineWeylGroup) :
+    (b.iwahoriWeylLength f : ZMod 2) = P.coweightParity b (f.val 0) +
+      (inversions P b (P.extendedAffineWeylGroupToWeylGroup f)).ncard := by
+  classical
+  set u := P.extendedAffineWeylGroupToWeylGroup f with hu
+  have hinv : inversionsFinset P b u⁻¹ =
+      (posRootsFinset P b).filter fun j ↦ ¬ b.IsPos ((P.weylGroupToPerm u).symm j) := by
+    ext j
+    simp [mem_inversions, Equiv.Perm.inv_def]
+  have hsum : ∑ j ∈ posRootsFinset P b, b.alcoveShift f j =
+      P.toLinearMap (twoWeylVector P b) (f.val 0) - (inversions P b u).ncard := by
+    rw [← ncard_inversions_inv, ← card_inversionsFinset, hinv, Finset.card_filter,
+      twoWeylVector_def]
+    push_cast [map_sum, LinearMap.sum_apply]
+    rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun j hj ↦ ?_
+    have hj : b.IsPos j := by simpa using hj
+    rw [alcoveShift_def, ← hu]
+    simp only [hj, ite_true, root']
+    split_ifs <;> simp [sub_eq_add_neg]
+  have hZ : P.toLinearMap (twoWeylVector P b) (f.val 0) =
+      ∑ j ∈ posRootsFinset P b, b.alcoveShift f j + (inversions P b u).ncard := by
+    rw [hsum, sub_add_cancel]
+  -- A sum of absolute values has the parity of the sum, and the length of `w` occurs twice.
+  rw [iwahoriWeylLength_eq_sum_natAbs_alcoveShift, coweightParity_apply, hZ]
+  push_cast
+  rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
+  exact Finset.sum_congr rfl fun j _ ↦ ZMod.natAbs_mod_two _
 
 /-- The elements of length zero are those that do not shift the alcove along any root. -/
 theorem iwahoriWeylLength_eq_zero_iff_alcoveShift {f : P.extendedAffineWeylGroup} :

@@ -20,14 +20,14 @@ sequence on cubical chains of `E' → B`, on every page from the first one on
 **every** Brown model `M` at `b` (`TauCeti.BrownModel`) is isomorphic to that Serre spectral
 sequence from the second page `E₂` on, page `3` in Mathlib's numbering
 (`TauCeti.BrownModel.exists_forall_isIso_hom_cubicalSerreSpectralSequence`), whatever its
-generators in `Type`, such as the critical points of a Morse function. When `p` is a Serre
-fibration, the same holds for the Serre spectral sequence of `p` on singular chains
+generators in the universe of `B` and `R`, such as the critical points of a Morse function. When
+`p` is a Serre fibration, the same holds for the Serre spectral sequence of `p` on singular chains
 (`TauCeti.BrownModel.exists_forall_isIso_hom_serreSpectralSequence`).
 
-The spaces `E` and `B`, the ring `R` and the generators of `M` all live in `Type`: the Serre
-spectral sequences are spectral sequences in `ModuleCat.{0} R`, while the index spectral sequence
+The spaces `E` and `B`, the ring `R` and the generators of `M` live in one universe `u`: the Serre
+spectral sequences are spectral sequences in `ModuleCat.{u} R`, while the index spectral sequence
 of a model whose generators lie in a universe `v` is one in `ModuleCat.{v} R`, so the two can only
-be compared when `v = 0`.
+be compared when `v = u`.
 
 The comparison runs through Brown's model of `C`. Any two Brown models at `b` are homologous
 (`TauCeti.BrownModel.exists_rowFiniteHomologous_homotopy`), and over the chains on the Moore loops,
@@ -72,14 +72,16 @@ noncomputable section
 
 open CategoryTheory Set Topology Topology.RelCWComplex
 
+universe u
+
 namespace TauCeti
 
 open MooreReplacement
 
 namespace BrownModel
 
-variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
-  [CWComplex C] {H : Type*} {R : Type} [CommRing R] {P : Type} {ind : P → ℤ}
+variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
+  [CWComplex C] {H : Type*} {R : Type u} [CommRing R] {P : Type u} {ind : P → ℤ}
   (M : BrownModel B b H R P ind)
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (hC : pathComponent b ⊆ C)
 include τ hC
