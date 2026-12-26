@@ -153,6 +153,8 @@ def rescaleAction (q : 𝕜ˣ) : MulSemiringAction (Multiplicative ℤ) K :=
     letI := rescaleAction q
     a • f = rescale (q ^ a.toAdd) f := by
   let _ := rescaleAction q
+  -- Unfold compHom and the copied power map, whose value at the generator is
+  -- definitionally q. This exposes the conditional hidden by the local action.
   change rescale (if a = Multiplicative.ofAdd 1 then q else q ^ a.toAdd) f = _
   by_cases ha : a = Multiplicative.ofAdd 1 <;> simp [ha]
 
@@ -163,15 +165,15 @@ def orderValuation (q : 𝕜ˣ) :
   letI := rescaleAction q
   refine ⟨(LaurentSeries.realAddVal 𝕜).comap (laurentSeries 0).toRingHom, ?_⟩
   intro a z
-  rw [rescaleAction_smul]
-  change LaurentSeries.realAddVal 𝕜 (laurentSeries 0 (rescale (q ^ a.toAdd) z)) =
-    LaurentSeries.realAddVal 𝕜 (laurentSeries 0 z)
+  rw [rescaleAction_smul, AddValuation.comap_apply, AddValuation.comap_apply,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
   rw [LaurentSeries.realAddVal_apply, LaurentSeries.realAddVal_apply,
     orderTop_laurentSeries, orderTop_laurentSeries, order_rescale]
 
 @[simp] theorem orderValuation_apply (q : 𝕜ˣ) (z : K) :
     (orderValuation q).val z = (order z).map (fun k : ℤ ↦ (k : ℝ)) := by
-  change LaurentSeries.realAddVal 𝕜 (laurentSeries 0 z) = _
+  simp only [orderValuation, AddValuation.comap_apply, AlgHom.toRingHom_eq_coe,
+    AlgHom.coe_toRingHom]
   rw [LaurentSeries.realAddVal_apply, orderTop_laurentSeries]
 
 /-- The nonnegative part of the shift-invariant valuation consists of germs of

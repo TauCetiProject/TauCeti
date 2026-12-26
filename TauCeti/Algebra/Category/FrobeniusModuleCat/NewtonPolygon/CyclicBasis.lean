@@ -21,6 +21,18 @@ cyclic coefficients below the leading term.
 At slope zero the span of the cyclic basis over the valuation ring is invariant
 under Frobenius and its inverse. This gives the regular singularity criterion
 in the direction from slopes to lattices.
+
+## References
+
+* J.-P. Ramis, J. Sauloy and C. Zhang,
+  [Local analytic classification of q-difference equations](https://arxiv.org/abs/0903.0853),
+  §2.2.2 (slope zero and Fuchsian modules).
+* M. van der Put and M. Reversat,
+  [Galois theory of q-difference equations](https://arxiv.org/abs/math/0507098),
+  §1.2 (the invariant lattice characterization).
+
+Here the cyclic basis and determinant give the lattice directly, without passing
+to a constant system or requiring a contracting dilation.
 -/
 
 public section
@@ -165,7 +177,8 @@ theorem invariant_span_of_slopeMultiplicity_zero_eq
     (Matrix.GeneralLinearGroup.mem_range_map_val_iff_inv_det_mem S A⁻¹).mpr
       ⟨he, by rw [map_inv, inv_inv]; exact hR _ hd.ge⟩
   let ρ := RingEquiv.restrict σ S.toSubring S.toSubring
-    (v.val.mem_iff_map_mem_of_nonneg (S := S.toSubring) hR σ (v.prop (ofAdd (1 : ℤ))))
+    (fun z ↦ ⟨v.val.mem_of_mem_of_le (S := S.toSubring) hR (v.prop (ofAdd 1) z).ge,
+      v.val.mem_of_mem_of_le (S := S.toSubring) hR (v.prop (ofAdd 1) z).le⟩)
   have hs : Function.Surjective (algebraMap R S) := by
     rintro ⟨z, r, rfl⟩
     exact ⟨r, rfl⟩

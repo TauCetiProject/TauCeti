@@ -16,6 +16,18 @@ The order of a meromorphic germ defines a shift-invariant real additive valuatio
 If the Newton face at zero has full width, the cyclic basis spans a full invariant
 lattice over the holomorphic stalk. This proves regular singularity without a
 restriction on the absolute value of the dilation factor.
+
+## References
+
+* J.-P. Ramis, J. Sauloy and C. Zhang,
+  [Local analytic classification of q-difference equations](https://arxiv.org/abs/0903.0853),
+  §2.2.2 (slope zero and Fuchsian modules).
+* M. van der Put and M. Reversat,
+  [Galois theory of q-difference equations](https://arxiv.org/abs/math/0507098),
+  §1.2 (the invariant lattice characterization).
+
+Here the cyclic basis and determinant give the lattice directly, without passing
+to a constant system or requiring a contracting dilation.
 -/
 
 public noncomputable section
@@ -44,6 +56,7 @@ theorem isRegularSingular_of_slopeMultiplicity_zero_eq (q : ℂˣ) :
   let O := (holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ)
   have hr (z : K) (hz : 0 ≤ (meromorphicGerms.orderValuation q).val z) :
       z ∈ (algebraMap O K).range := by
+    rw [algebraMap_meromorphicGerms]
     apply mem_range_toMeromorphicGerms_iff_order_nonneg.mpr
     exact (meromorphicGerms.orderValuation_nonneg_iff q z).mp hz
   refine hasInvariantLattice_iff.mpr ⟨Submodule.span O (Set.range h.basis), inferInstance, ?_⟩
