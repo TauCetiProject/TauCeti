@@ -27,6 +27,8 @@ Kummer solution of the incomplete Gamma continued fraction (DLMF 8.9.1).
 
 ## Main results
 
+* `Complex.hasSum_Gamma_mul_regularizedHGFun_singleton` — the series for `Γ(b) 𝐌(a, b, z)` away
+  from the poles of `Γ(b)`.
 * `Complex.regularizedHGFun_zero_singleton` — `𝐌(0, b, z) = (Γ b)⁻¹`.
 * `Complex.hasDerivAt_regularizedHGFun_singleton`, `Complex.deriv_regularizedHGFun_singleton` —
   `∂𝐌(a, b, z)/∂z = a 𝐌(a + 1, b + 1, z)` (DLMF 13.3.15).
@@ -66,6 +68,18 @@ are `(a)ₙ / (n! Γ(b + n))`. -/
 theorem regularizedHGFunCoeff_singleton (a b : ℂ) (n : ℕ) :
     regularizedHGFunCoeff {a} {b} n = (ascPochhammer ℂ n).eval a / (n ! * Gamma (b + n)) := by
   simp [regularizedHGFunCoeff]
+
+/-- Kummer's series for `Γ(b) 𝐌(a, b, z)` when `b` is not a nonpositive integer. -/
+theorem hasSum_Gamma_mul_regularizedHGFun_singleton (a z : ℂ) {b : ℂ}
+    (hb : ∀ k : ℕ, b ≠ -k) :
+    HasSum (fun s : ℕ =>
+      (ascPochhammer ℂ s).eval a / ((ascPochhammer ℂ s).eval b * (s ! : ℂ)) * z ^ s)
+      (Gamma b * regularizedHGFun {a} {b} z) := by
+  refine ((hasSum_regularizedHGFun (a := {a}) (b := {b}) (by simp) z).mul_left
+    (Gamma b)).congr_fun fun s => ?_
+  rw [regularizedHGFunCoeff_singleton, ← Gamma_add_nat_div_Gamma_eq b hb]
+  simp only [div_eq_mul_inv, mul_inv, inv_inv]
+  ring
 
 /-- The constant term of the regularized Kummer series `𝐌(a, b, z)` is `(Γ b)⁻¹`. -/
 @[simp]

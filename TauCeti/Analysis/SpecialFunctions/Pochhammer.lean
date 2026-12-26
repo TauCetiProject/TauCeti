@@ -15,6 +15,9 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Analysis.Normed.Ring.ProdSubProd
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Norm bounds for Pochhammer polynomials
@@ -47,6 +50,11 @@ polynomial at a real point gives the cast of the real one.
   least one.
 * `TauCeti.pow_le_norm_ascPochhammer_eval`: in a ring with multiplicative norm, if every factor
   `x + k` of `(x)ₙ` has norm at least `d ≥ 0`, then `dⁿ ≤ ‖(ascPochhammer R n).eval x‖`.
+* `TauCeti.div_pow_mul_pow_le_norm_ascPochhammer_eval` shows that over `ℝ` or `ℂ`, if every
+  factor of `(c)ₘ` has norm at least `δ ≥ 0`, then `(δ / L) ^ (2L) Lᵐ ≤ ‖(c)ₘ‖` for every
+  natural `L ≥ δ`.
+* `TauCeti.norm_ascPochhammer_eval_div_sub_half_pow_mul_le`: a bound on the error in
+  approximating `(a)ₛ / (b)ₛ` by `2⁻ˢ` in terms of `‖2a - b‖` and `‖b‖`.
 * `TauCeti.mul_factorial_le_ascPochhammer_eval`: for real `a ≥ 1`,
   `a (n + 1)! ≤ (ascPochhammer ℝ (n + 1)).eval a`.
 * `TauCeti.mul_factorial_le_norm_ascPochhammer_eval`: the same lower bound for the norm after
@@ -58,9 +66,10 @@ polynomial at a real point gives the cast of the real one.
 * `Complex.ascPochhammer_eval_ofReal`: for real `x`,
   `((ascPochhammer ℝ n).eval x : ℂ) = (ascPochhammer ℂ n).eval (x : ℂ)`.
 
-The two norm lower bounds and their real-valued prerequisite are adapted from the Pochhammer
-bounds in the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
-`DLMF/Struve/RelativeBounds.lean`.
+`TauCeti.pow_le_norm_ascPochhammer_eval`, `TauCeti.mul_factorial_le_norm_ascPochhammer_eval` and
+the real-valued prerequisite `TauCeti.mul_factorial_le_ascPochhammer_eval` of the latter are
+adapted from the Pochhammer bounds in the lean-DLMF project
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Struve/RelativeBounds.lean`.
 -/
 
 public section
@@ -228,6 +237,104 @@ theorem pow_le_norm_ascPochhammer_eval {R : Type*} [SeminormedRing R] [NormOneCl
     rw [ascPochhammer_succ_eval, norm_mul, pow_succ]
     exact mul_le_mul (ih fun k hk => hx k (Nat.lt_succ_of_lt hk)) (hx n n.lt_succ_self) hd
       (norm_nonneg _)
+
+/-- If every factor `c + k`, `k < m`, of the rising factorial `(c)ₘ = c (c + 1) ⋯ (c + m - 1)`
+has norm at least `δ ≥ 0`, then `(δ / L) ^ (2L) Lᵐ ≤ ‖(c)ₘ‖` for every natural `L ≥ δ`: at most
+`2L` of the factors have norm below `L`. -/
+theorem div_pow_mul_pow_le_norm_ascPochhammer_eval {𝕜 : Type*} [RCLike 𝕜]
+    {c : 𝕜} {δ : ℝ} (hδ : 0 ≤ δ)
+    {m : ℕ} (hc : ∀ k < m, δ ≤ ‖c + k‖) {L : ℕ} (hL : δ ≤ L) :
+    (δ / L) ^ (2 * L) * (L : ℝ) ^ m ≤ ‖(ascPochhammer 𝕜 m).eval c‖ := by
+  classical
+  obtain rfl | hδ := hδ.eq_or_lt
+  · rcases L.eq_zero_or_pos with rfl | hL'
+    · rcases m.eq_zero_or_pos with rfl | hm
+      · simp
+      · simp [zero_pow hm.ne']
+    · simp [zero_pow (by omega : 2 * L ≠ 0)]
+  have hL0 : (0 : ℝ) < L := hδ.trans_le hL
+  set B := (Finset.range m).filter fun k : ℕ => ‖c + k‖ < L
+  -- Factors of norm below `L` have `|re c + k| < L`, so `k` lies in an interval of `2L` integers.
+  have hB : B.card ≤ 2 * L := by
+    have hcount := encard_setOf_intCast_mul_mem_Ioo_le (show (0 : ℝ) < 1 by exact one_pos)
+      (-RCLike.re c - L) (↑(2 * L : ℕ))
+    have hmaps : Set.MapsTo (fun k : ℕ => (k : ℤ)) B
+        {k : ℤ | (k : ℝ) * 1 ∈ Set.Ioo (-RCLike.re c - L) (-RCLike.re c - L + ↑(2 * L : ℕ))} := by
+      intro k hk
+      have h0 : |RCLike.re c + k| ≤ ‖c + k‖ := by simpa using RCLike.abs_re_le_norm (c + k)
+      have hk' := abs_lt.mp (h0.trans_lt (Finset.mem_filter.1 hk).2)
+      simp only [Set.mem_ofPred_eq, Set.mem_Ioo, mul_one]
+      push_cast
+      constructor <;> linarith
+    have h := (Set.encard_le_encard_of_injOn hmaps Int.ofNat_injective.injOn).trans hcount
+    rw [div_one, Nat.ceil_natCast] at h
+    rw [Set.encard_coe_eq_coe_finsetCard] at h
+    exact_mod_cast h
+  have hprod : δ ^ B.card * (L : ℝ) ^ ((Finset.range m).filter fun k : ℕ => ¬‖c + k‖ < L).card ≤
+      ‖(ascPochhammer 𝕜 m).eval c‖ := by
+    rw [TauCeti.ascPochhammer_eval_eq_prod_range, norm_prod, ← Finset.prod_const,
+      ← Finset.prod_const, ← Finset.prod_ite]
+    refine Finset.prod_le_prod₀ (fun k _ => by split_ifs <;> positivity) fun k hk => ?_
+    split_ifs with h
+    · exact hc k (Finset.mem_range.1 hk)
+    · exact not_lt.1 h
+  refine le_trans ?_ hprod
+  have hcard := Finset.card_filter_add_card_filter_not (s := Finset.range m)
+    (fun k : ℕ => ‖c + k‖ < L)
+  rw [Finset.card_range] at hcard
+  have hpow : (L : ℝ) ^ m = (L : ℝ) ^ B.card *
+      (L : ℝ) ^ ((Finset.range m).filter fun k : ℕ => ¬‖c + k‖ < L).card := by
+    rw [← pow_add, hcard]
+  calc (δ / L) ^ (2 * L) * (L : ℝ) ^ m ≤ (δ / L) ^ B.card * (L : ℝ) ^ m :=
+        mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one (by positivity)
+          ((div_le_one hL0).2 hL) hB) (by positivity)
+    _ = _ := by
+      rw [hpow, div_pow]
+      field_simp
+
+/-- If every factor `b + k` satisfies `‖b‖ ≤ ‖b + k‖` and `k + 1 ≤ ‖b + k‖`, the ratio
+`(a)ₛ / (b)ₛ` differs from `2⁻ˢ` by at most `s (s + K) (1 + K)ˢ / ‖b‖`, where `K = ‖2a - b‖`. -/
+theorem norm_ascPochhammer_eval_div_sub_half_pow_mul_le {𝕜 : Type*} [RCLike 𝕜]
+    {a b : 𝕜} (s : ℕ)
+    (hb : ∀ k < s, ‖b‖ ≤ ‖b + k‖ ∧ (k : ℝ) + 1 ≤ ‖b + k‖) :
+    ‖(ascPochhammer 𝕜 s).eval a / (ascPochhammer 𝕜 s).eval b - (1 / 2) ^ s‖ * ‖b‖ ≤
+      s * (s + ‖2 * a - b‖) * (1 + ‖2 * a - b‖) ^ s := by
+  set K := ‖2 * a - b‖
+  let x (k : ℕ) := (a + k) / (b + k)
+  have hK : 0 ≤ K := norm_nonneg _
+  have hhalf : ‖(1 / 2 : 𝕜)‖ = 1 / 2 := by rw [norm_div, norm_one, RCLike.norm_two]
+  have hfactor (k : ℕ) (hk : k ∈ Finset.range s) :
+      ‖x k‖ ≤ 1 + K ∧ ‖x k - 1 / 2‖ * ‖b‖ ≤ s + K := by
+    obtain ⟨hb₁, hb₂⟩ := hb k (Finset.mem_range.mp hk)
+    have hne : b + k ≠ 0 := norm_pos_iff.1 (by linarith)
+    have hnum : ‖2 * a - b + k‖ ≤ K + k := (norm_add_le _ _).trans_eq (by simp [K])
+    have hx : ‖x k - 1 / 2‖ = ‖2 * a - b + k‖ / (2 * ‖b + k‖) := by
+      have heq : x k - 1 / 2 = (2 * a - b + k) / (2 * (b + k)) := by
+        dsimp [x]
+        field_simp
+        ring
+      rw [heq, norm_div, norm_mul, RCLike.norm_two]
+    constructor
+    · have h : ‖x k - 1 / 2‖ ≤ (1 + K) / 2 := by
+        rw [hx, div_le_div_iff₀ (by positivity) two_pos]
+        nlinarith [mul_le_mul_of_nonneg_left hb₂ hK]
+      have ht := norm_add_le (x k - 1 / 2) (1 / 2)
+      rw [sub_add_cancel, hhalf] at ht
+      linarith
+    · rw [hx, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+      have hks : (k : ℝ) ≤ s := by exact_mod_cast (Finset.mem_range.mp hk).le
+      nlinarith [mul_le_mul hnum hb₁ (norm_nonneg b) (by positivity)]
+  have hp := norm_prod_sub_prod_le_pow_mul_sum_norm_sub (Finset.range s)
+    (a := x) (b := fun _ => 1 / 2) (c := 1 + K) (fun k hk => (hfactor k hk).1)
+    (fun _ _ => by rw [hhalf]; linarith)
+  rw [Finset.prod_const, Finset.card_range] at hp
+  rw [ascPochhammer_eval_eq_prod_range, ascPochhammer_eval_eq_prod_range,
+    ← Finset.prod_div_distrib]
+  refine (mul_le_mul_of_nonneg_right hp (norm_nonneg b)).trans ?_
+  rw [mul_assoc, Finset.sum_mul, mul_comm (s * _ : ℝ)]
+  apply mul_le_mul (pow_le_pow_right₀ (by linarith : 1 ≤ 1 + K) (Nat.sub_le s 1)) _
+    (Finset.sum_nonneg fun _ _ => by positivity) (by positivity)
+  simpa [mul_add] using Finset.sum_le_sum (s := Finset.range s) fun k hk => (hfactor k hk).2
 
 /-- For real `a ≥ 1`, the evaluated ascending Pochhammer polynomial
 `(a)ₙ₊₁ = a (a + 1) ⋯ (a + n)` satisfies `a (n + 1)! ≤ (a)ₙ₊₁`. -/
