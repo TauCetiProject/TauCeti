@@ -184,19 +184,18 @@ variable (F) in
 `x ∈ ℙ¹(F) ∖ {0, 1, ∞} = F ∖ {0, 1}`, modulo the alternating sums of the symbols of the cross-ratios
 of the faces of the quintuples of pairwise distinct points of `ℙ¹(F)`. It is isomorphic to the
 pre-Bloch group by `[x] ↦ [x]` (`TauCeti.genericPreBloch.equivPreBloch`). -/
-abbrev genericPreBloch : Type _ :=
+def genericPreBloch : Type _ :=
   FreeAddCommGroup (exceptionalUnits F) ⧸ configurationRelations F
+
+noncomputable instance : AddCommGroup (genericPreBloch F) :=
+  inferInstanceAs (AddCommGroup (FreeAddCommGroup (exceptionalUnits F) ⧸ configurationRelations F))
 
 namespace genericPreBloch
 
 variable (F) in
 /-- The quotient map onto the generic pre-Bloch group. -/
 noncomputable def mk : FreeAddCommGroup (exceptionalUnits F) →+ genericPreBloch F :=
-  QuotientAddGroup.mk' _
-
-theorem mk_apply (α : FreeAddCommGroup (exceptionalUnits F)) :
-    mk F α = (α : genericPreBloch F) :=
-  (rfl)
+  QuotientAddGroup.mk' (configurationRelations F)
 
 theorem mk_surjective : Surjective (mk F) :=
   QuotientAddGroup.mk'_surjective _
@@ -223,6 +222,7 @@ the generator `[x]` when `x ∉ {0, 1}`, and zero otherwise. -/
 noncomputable def genericPreBlochSymbol (x : F) : genericPreBloch F :=
   genericPreBloch.mk F (preBlochReducedRawSymbol x)
 
+@[simp]
 theorem genericPreBloch.mk_preBlochReducedRawSymbol (x : F) :
     mk F (preBlochReducedRawSymbol x) = genericPreBlochSymbol x :=
   (rfl)
@@ -273,7 +273,7 @@ namespace genericPreBloch
 
 /-- Two homomorphisms out of `G₂(F)` agreeing on the symbols of the elements of `F ∖ {0, 1}` are
 equal. -/
-@[ext high]
+@[ext]
 theorem hom_ext {G : Type*} [AddCommGroup G] {f g : genericPreBloch F →+ G}
     (h : ∀ x ∈ exceptionalUnits F, f (genericPreBlochSymbol x) = g (genericPreBlochSymbol x)) :
     f = g := by
@@ -308,6 +308,44 @@ theorem lift_genericPreBlochSymbol (g : F → G) (hg : ∀ x, x ∉ exceptionalU
     (x : F) : lift g hg h₅ (genericPreBlochSymbol x) = g x :=
   (QuotientAddGroup.lift_mk _ _ _).trans (lift_preBlochReducedRawSymbol hg x)
 
+/-- The universal property of `G₂(F)` for a function `g` on `F` whose alternating sum over the
+cross-ratios of the faces of every quintuple of pairwise distinct points of the projective line
+vanishes, but which need not vanish at `0` and `1`: the induced homomorphism sends `[x]` to `g x`
+for every `x ∈ F ∖ {0, 1}` (`TauCeti.genericPreBloch.liftOfFiveTerm_genericPreBlochSymbol`). The
+cross-ratios of the faces are never `0` or `1` (`Projectivization.crossRatio_mem_compl`). -/
+noncomputable def liftOfFiveTerm (g : F → G)
+    (h₅ : ∀ s : Fin 5 → ℙ F (Fin 2 → F), Injective s →
+      g ((s 1).crossRatio (s 2) (s 3) (s 4)) - g ((s 0).crossRatio (s 2) (s 3) (s 4)) +
+        g ((s 0).crossRatio (s 1) (s 3) (s 4)) - g ((s 0).crossRatio (s 1) (s 2) (s 4)) +
+        g ((s 0).crossRatio (s 1) (s 2) (s 3)) = 0) :
+    genericPreBloch F →+ G := by
+  classical
+  refine lift (fun x => if x ∈ exceptionalUnits F then g x else 0) (fun x hx => by simp [hx])
+    fun s hs => ?_
+  -- The cross-ratio of four of the five points is never `0` or `1`, so `g` is not changed there.
+  have hmem (e : Fin 4 ↪ Fin 5) :
+      (s (e 0)).crossRatio (s (e 1)) (s (e 2)) (s (e 3)) ∈ exceptionalUnits F :=
+    exceptionalUnits_eq_compl (K := F) ▸ crossRatio_mem_compl (e.trans ⟨s, hs⟩)
+  have h₀ : (s 1).crossRatio (s 2) (s 3) (s 4) ∈ exceptionalUnits F := hmem (Fin.succAboveEmb 0)
+  have h₁ : (s 0).crossRatio (s 2) (s 3) (s 4) ∈ exceptionalUnits F := hmem (Fin.succAboveEmb 1)
+  have h₂ : (s 0).crossRatio (s 1) (s 3) (s 4) ∈ exceptionalUnits F := hmem (Fin.succAboveEmb 2)
+  have h₃ : (s 0).crossRatio (s 1) (s 2) (s 4) ∈ exceptionalUnits F := hmem (Fin.succAboveEmb 3)
+  have h₄ : (s 0).crossRatio (s 1) (s 2) (s 3) ∈ exceptionalUnits F := hmem (Fin.succAboveEmb 4)
+  simp only [h₀, h₁, h₂, h₃, h₄, ↓reduceIte]
+  exact h₅ s hs
+
+@[simp]
+theorem liftOfFiveTerm_genericPreBlochSymbol (g : F → G)
+    (h₅ : ∀ s : Fin 5 → ℙ F (Fin 2 → F), Injective s →
+      g ((s 1).crossRatio (s 2) (s 3) (s 4)) - g ((s 0).crossRatio (s 2) (s 3) (s 4)) +
+        g ((s 0).crossRatio (s 1) (s 3) (s 4)) - g ((s 0).crossRatio (s 1) (s 2) (s 4)) +
+        g ((s 0).crossRatio (s 1) (s 2) (s 3)) = 0)
+    {x : F} (hx : x ∈ exceptionalUnits F) :
+    liftOfFiveTerm g h₅ (genericPreBlochSymbol x) = g x := by
+  classical
+  rw [liftOfFiveTerm, lift_genericPreBlochSymbol]
+  simp [hx]
+
 end lift
 
 /-! ### The isomorphism with the pre-Bloch group -/
@@ -328,7 +366,7 @@ theorem equivPreBloch_mk (α : FreeAddCommGroup (exceptionalUnits F)) :
   | of w =>
     -- `equivPreBloch` is the change of quotient followed by the inverse of the reduced
     -- presentation, which sends the class of a generator to its symbol.
-    rw [preBloch.reducedMk_of, equivPreBloch, AddEquiv.trans_apply]
+    rw [preBloch.reducedMk_of]
     exact preBlochEquivReduced_symm_of w
   | neg w hw => simp only [map_neg, hw]
   | add α β hα hβ => simp only [map_add, hα, hβ]
@@ -414,23 +452,26 @@ variable (F) in
 theorem ker_boundary :
     (boundary F).ker = (blochGroup F).comap (equivPreBloch F).toAddMonoidHom := by
   ext z
-  rw [AddMonoidHom.mem_ker, boundary_apply, neg_eq_zero, AddSubgroup.mem_comap, mem_blochGroup]
-  rfl
+  rw [AddMonoidHom.mem_ker, boundary_apply, neg_eq_zero, AddSubgroup.mem_comap,
+    AddEquiv.coe_toAddMonoidHom, mem_blochGroup]
 
 variable (F) in
 /-- The kernel of the boundary `δ` of the generic presentation is identified with the Bloch group
 `B(F)` by `G₂(F) ≃ P(F)`. -/
 noncomputable def kerBoundaryEquiv : (boundary F).ker ≃+ blochGroup F :=
   ((equivPreBloch F).addSubgroupMap _).trans <| AddEquiv.addSubgroupCongr <| by
-    rw [ker_boundary, AddSubgroup.map_equiv_eq_comap_symm, AddSubgroup.comap_comap]
-    convert AddSubgroup.comap_id (blochGroup F)
-    ext z
-    simp
+    rw [ker_boundary]
+    exact AddSubgroup.map_comap_eq_self_of_surjective (equivPreBloch F).surjective _
 
 @[simp]
 theorem coe_kerBoundaryEquiv (z : (boundary F).ker) :
     (kerBoundaryEquiv F z : preBloch F) = equivPreBloch F z :=
   (rfl)
+
+@[simp]
+theorem coe_kerBoundaryEquiv_symm_apply (z : blochGroup F) :
+    ((kerBoundaryEquiv F).symm z : genericPreBloch F) = (equivPreBloch F).symm z := by
+  rw [AddEquiv.eq_symm_apply, ← coe_kerBoundaryEquiv, AddEquiv.apply_symm_apply]
 
 variable (F) in
 /-- The kernel of the boundary of the generic presentation followed by the projection onto the
@@ -440,8 +481,8 @@ theorem ker_toExterior_comp_boundary :
       (exteriorBlochGroup F).comap (equivPreBloch F).toAddMonoidHom := by
   ext z
   rw [AddMonoidHom.mem_ker, AddMonoidHom.comp_apply, boundary_apply, LinearMap.toAddMonoidHom_coe,
-    map_neg, neg_eq_zero, AddSubgroup.mem_comap, mem_exteriorBlochGroup]
-  rfl
+    map_neg, neg_eq_zero, AddSubgroup.mem_comap, AddEquiv.coe_toAddMonoidHom,
+    mem_exteriorBlochGroup]
 
 variable (F) in
 /-- If the boundary of the generic presentation is followed by the projection onto the exterior
@@ -450,16 +491,19 @@ noncomputable def kerToExteriorBoundaryEquiv :
     ((antisymSquare.toExterior ℤ (Additive Fˣ)).toAddMonoidHom.comp (boundary F)).ker ≃+
       exteriorBlochGroup F :=
   ((equivPreBloch F).addSubgroupMap _).trans <| AddEquiv.addSubgroupCongr <| by
-    rw [ker_toExterior_comp_boundary, AddSubgroup.map_equiv_eq_comap_symm, AddSubgroup.comap_comap]
-    convert AddSubgroup.comap_id (exteriorBlochGroup F)
-    ext z
-    simp
+    rw [ker_toExterior_comp_boundary]
+    exact AddSubgroup.map_comap_eq_self_of_surjective (equivPreBloch F).surjective _
 
 @[simp]
 theorem coe_kerToExteriorBoundaryEquiv
     (z : ((antisymSquare.toExterior ℤ (Additive Fˣ)).toAddMonoidHom.comp (boundary F)).ker) :
     (kerToExteriorBoundaryEquiv F z : preBloch F) = equivPreBloch F z :=
   (rfl)
+
+@[simp]
+theorem coe_kerToExteriorBoundaryEquiv_symm_apply (z : exteriorBlochGroup F) :
+    ((kerToExteriorBoundaryEquiv F).symm z : genericPreBloch F) = (equivPreBloch F).symm z := by
+  rw [AddEquiv.eq_symm_apply, ← coe_kerToExteriorBoundaryEquiv, AddEquiv.apply_symm_apply]
 
 end genericPreBloch
 
