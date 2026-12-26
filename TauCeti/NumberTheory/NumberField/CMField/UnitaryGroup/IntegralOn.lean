@@ -468,6 +468,101 @@ theorem eventually_mem_range_mk_cosetRep_inter (A : Set (HeightOneSpectrum (𝓞
 
 end Subsets
 
+/-- For `B ⊆ A` and `q ∈ G_f / K_B`, `cosetRep q` and the representative of its coset modulo `K_A`
+differ on the right by an element of `K₀ ∩ G_f^A`. -/
+theorem inv_mul_cosetRep_mk_cosetRep_mem_of_subset {B : Set (HeightOneSpectrum (𝓞 E))}
+    (hBA : B ⊆ A) (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι B) :
+    (cosetRep q)⁻¹ * cosetRep ((cosetRep q : finiteAdelicUnitaryGroup E ι) :
+        finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) ∈
+      integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A) :=
+  inv_mul_cosetRep_mem (supportedOn_mono
+    (Set.union_subset_union hBA (Set.preimage_mono hBA)) (cosetRep_mem_supportedOn q))
+
+/-- **Summability over a subset of places.** For `B ⊆ A`, if `c` is right invariant under
+`K₀ ∩ G_f^A` on `G_f^A` and `‖c(r(q))‖` is summable over `G_f / K_A`, then it is summable over
+`G_f / K_B`. -/
+theorem summable_norm_cosetRep_of_subset {c : finiteAdelicUnitaryGroup E ι → ℂ}
+    {B : Set (HeightOneSpectrum (𝓞 E))} (hBA : B ⊆ A)
+    (hc_right : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (u * k) = c u)
+    (hc : Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦ ‖c (cosetRep q)‖) :
+    Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι B ↦ ‖c (cosetRep q)‖ := by
+  refine (hc.comp_injective (injective_mk_cosetRep_of_subset hBA)).congr fun q ↦ ?_
+  have hu : cosetRep q ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A) :=
+    supportedOn_mono (Set.union_subset_union hBA (Set.preimage_mono hBA))
+      (cosetRep_mem_supportedOn q)
+  have hk := inv_mul_cosetRep_mk_cosetRep_mem_of_subset hBA q
+  have h_eq : c (cosetRep ((cosetRep q : finiteAdelicUnitaryGroup E ι) :
+      finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A)) = c (cosetRep q) := by
+    rw [← mul_inv_cancel_left (cosetRep q) (cosetRep _), hc_right _ hk _ hu]
+  simp only [Function.comp_apply, h_eq]
+
+/-- Every coset `q ∈ G_f / K_A` is represented by the coset representative of its image modulo
+`K_{A ∩ S}` for all sufficiently large finite sets `S` of places. -/
+theorem exists_finset_mk_cosetRep_inter_eq
+    (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) :
+    ∃ S₀ : Finset (HeightOneSpectrum (𝓞 E)), ∀ S : Finset (HeightOneSpectrum (𝓞 E)),
+      S₀ ⊆ S →
+        ∃ qS : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι (A ∩ (S : Set _)),
+          ((cosetRep qS : finiteAdelicUnitaryGroup E ι) :
+            finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) = q := by
+  classical
+  -- The set of finite places where `cosetRep q` is not integral is finite.
+  have hfin : {w : HeightOneSpectrum (𝓞 E) |
+      proj E ι w (cosetRep q) ∉
+        (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range}.Finite := by
+    have h1 : ∀ i j : ι, {w : HeightOneSpectrum (𝓞 E) |
+        ((cosetRep q : GL ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) :
+          Matrix ι ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) i j w ∉
+          w.adicCompletionIntegers E}.Finite := fun i j ↦
+      (((cosetRep q : GL ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) :
+        Matrix ι ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) i j).property
+    have h2 : ∀ i j : ι, {w : HeightOneSpectrum (𝓞 E) |
+        (((cosetRep q)⁻¹ : GL ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) :
+          Matrix ι ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) i j w ∉
+          w.adicCompletionIntegers E}.Finite := fun i j ↦
+      ((((cosetRep q)⁻¹ : GL ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) :
+        Matrix ι ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) i j).property
+    refine ((Set.finite_iUnion fun i ↦ Set.finite_iUnion fun j ↦ (h1 i j).union (h2 i j))).subset
+      fun w hw ↦ ?_
+    by_contra hnot
+    simp only [Set.mem_iUnion, Set.mem_union, Set.mem_ofPred_eq, not_exists, not_or,
+      not_not] at hnot
+    apply hw
+    exact (GeneralLinearGroup.mem_range_map_subtype_iff (w.adicCompletionIntegers E).toSubring).2
+      ⟨fun i j ↦ by simpa [proj_apply] using (hnot i j).1,
+       fun i j ↦ by simpa [← map_inv, proj_apply] using (hnot i j).2⟩
+  -- Take `S₀` to be that finite bad set. For any `S ⊇ S₀`, the representative of `q`
+  -- itself, read modulo the finer level `K_{A ∩ S}`, serves as the required `qS`.
+  refine ⟨hfin.toFinset, fun S hS ↦ ?_⟩
+  let qS : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι (A ∩ (S : Set _)) :=
+    ((cosetRep q : finiteAdelicUnitaryGroup E ι) :
+      finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι (A ∩ (S : Set _)))
+  refine ⟨qS, ?_⟩
+  rw [← mk_cosetRep q]
+  refine QuotientGroup.eq.2 (mem_integralOn_iff.2 fun w hwA ↦ ?_)
+  -- Integrality at `w ∈ A` is checked by cases: if `w ∈ S` it is immediate from
+  -- `mk_cosetRep qS`; if `conjPlace w ∈ A ∩ S` it follows by conjugation symmetry;
+  -- otherwise `cosetRep qS` is trivial at `w` and `cosetRep q` is integral at `w`
+  -- because `w ∉ S₀ ⊆ S`.
+  by_cases hwS : w ∈ S
+  · have hmk : (cosetRep qS)⁻¹ * cosetRep q ∈ integralOn E ι (A ∩ (S : Set _)) :=
+      QuotientGroup.eq.1 (mk_cosetRep qS)
+    exact mem_integralOn_iff.1 hmk w ⟨hwA, hwS⟩
+  · by_cases hwC : conjPlace w ∈ A ∩ (S : Set _)
+    · have hmk : (cosetRep qS)⁻¹ * cosetRep q ∈ integralOn E ι (A ∩ (S : Set _)) :=
+        QuotientGroup.eq.1 (mk_cosetRep qS)
+      exact (proj_conjPlace_mem_range_iff _ w).1 (mem_integralOn_iff.1 hmk (conjPlace w) hwC)
+    · have hnot : w ∉ (A ∩ (S : Set _)) ∪ conjPlace ⁻¹' (A ∩ (S : Set _)) :=
+        fun hmem ↦ hmem.elim (fun h1 ↦ hwS h1.2) (fun h2 ↦ hwC h2)
+      have hqS1 : proj E ι w (cosetRep qS) = 1 := proj_cosetRep_of_notMem qS hnot
+      have hq_int : proj E ι w (cosetRep q) ∈
+          (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
+        by_contra hbad
+        exact hwS (hS (hfin.mem_toFinset.2 hbad))
+      simpa [map_mul, map_inv, hqS1] using hq_int
+
+
 /-! ### Cosets at two disjoint sets of places -/
 
 section Union
