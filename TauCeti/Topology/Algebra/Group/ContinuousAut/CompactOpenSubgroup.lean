@@ -10,6 +10,7 @@ public import Mathlib.Order.Filter.CountablyGenerated
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.Group.CompactOpens
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
+public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
@@ -230,3 +231,30 @@ end NormalBasis
 end CompactOpenSubgroup
 
 end TauCeti
+
+namespace TopologicalSpace.CompactOpens
+
+open TauCeti
+open scoped Pointwise
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G]
+  {H : Subgroup G} (hH : IsClosed (H : Set G))
+
+/-- For a compact open subgroup `K`, the set of the `h ∈ H` with `h⁻¹ g ∈ g K` is the trace of the
+conjugate `g K g⁻¹` on `H`. -/
+theorem subgroupTransporter_smul_toCompactOpens {K : OpenSubgroup G}
+    (hK : IsCompact (K : Set G)) (g : G) :
+    subgroupTransporter hH (g • K.toCompactOpens hK) g =
+      ((ContinuousAut.conj g • (⟨K, hK⟩ : CompactOpenSubgroup G)).toOpenSubgroup.comap
+        H.subtype continuous_subtypeVal).toCompactOpens
+          (OpenSubgroup.isCompact_comap_subtype
+          (ContinuousAut.conj g • (⟨K, hK⟩ : CompactOpenSubgroup G)).isCompact hH) :=
+  CompactOpens.ext <| Set.ext fun h ↦ by
+    rw [SetLike.mem_coe, SetLike.mem_coe, mem_subgroupTransporter_smul_toCompactOpens,
+      OpenSubgroup.mem_toCompactOpens]
+    have hm : (h : G) ∈ ContinuousAut.conj g • (⟨K, hK⟩ : CompactOpenSubgroup G) ↔
+        g⁻¹ * h * g ∈ K :=
+      ContinuousAut.mem_conj_smul_compactOpenSubgroup_iff
+    exact hm.symm
+
+end TopologicalSpace.CompactOpens

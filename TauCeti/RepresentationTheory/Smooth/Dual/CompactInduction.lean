@@ -122,9 +122,7 @@ private theorem normalized_mul_apply_avg (hKK' : K' ≤ K)
       compactInduction_apply_averageToCompactInduction]
   have hcard : (K' : Subgroup G).relIndex K =
       Fintype.card (K ⧸ (K' : Subgroup G).subgroupOf K) := by
-    rw [← Nat.card_eq_fintype_card, ← Subgroup.index_eq_card]
-    -- `relIndex` is by definition the index of `subgroupOf`
-    rfl
+    rw [← Nat.card_eq_fintype_card, ← Subgroup.index_eq_card, Subgroup.relIndex]
   rw [averageToCompactInduction_smul_toCompactOpens_eq_sum σ hH _ hK hK' hKK', map_sum,
     Finset.sum_congr rfl fun i _ ↦ hT i,
     Finset.sum_const, Finset.card_univ, apply_toCompactOpens_eq_relIndex_smul _ hK hK' hKK', hcard,
@@ -348,20 +346,6 @@ private noncomputable abbrev traceVol (g : G) : A :=
   normalized A (U₀.comap H.subtype continuous_subtypeVal)
     (OpenSubgroup.isCompact_comap_subtype hU₀ hH) (hA.comap_subtype hU₀ H) (trace hH hK g)
 
-private theorem isUnit_traceVol (hKA : HasUnitProOrder A K) (g : G) :
-    IsUnit (traceVol (A := A) hU₀ hA hH hK g) :=
-  by
-  have e : trace hH hK g = ((conjOpen hK g).comap H.subtype continuous_subtypeVal).toCompactOpens
-      (OpenSubgroup.isCompact_comap_subtype (isCompact_conjOpen hK g) hH) :=
-    CompactOpens.ext <| Set.ext fun h ↦ by
-      rw [SetLike.mem_coe, SetLike.mem_coe,
-        CompactOpens.mem_subgroupTransporter_smul_toCompactOpens, OpenSubgroup.mem_toCompactOpens]
-      exact (mem_conjOpen hK).symm
-  unfold traceVol
-  rw [e]
-  exact (isUnit_normalized_apply_toCompactOpens_iff _ _ _ _).2 <|
-    (hasUnitProOrder_conjOpen hK hKA g).comap_subtype (isCompact_conjOpen hK g) H
-
 variable {c : DoubleCoset.Quotient (H : Set G) (K : Subgroup G) → G}
   (hc : ∀ q, DoubleCoset.mk H (K : Subgroup G) (c q) = q)
 
@@ -428,7 +412,7 @@ private theorem levelPairing_avg
     Submodule.subtype_apply]
   exact unit_mul_inverse_mul_mul_eq
     ((isUnit_normalized_apply_toCompactOpens_iff hU₀ hA K hK).2 hKA)
-    (isUnit_traceVol hU₀ hA hH hK hKA (c q))
+    (isUnit_normalized_apply_subgroupTransporter (A := A) hU₀ hA hH hK hKA (c q))
 
 /-- A functional fixed by `K` is given on the `K`-fixed vectors by the pairing with its image. -/
 private theorem apply_eq_levelPairing
@@ -443,7 +427,7 @@ private theorem apply_eq_levelPairing
   have key : (l.val ∘ₗ Submodule.subtype _) ∘ₗ e.symm.toLinearMap =
       levelPairing σ hU₀ hA hH hK hc (dualMap σ hU₀ hA hH l).val ∘ₗ e.symm.toLinearMap := by
     refine DFinsupp.lhom_ext fun q w ↦ ?_
-    have hm := isUnit_traceVol (A := A) hU₀ hA hH hK hKA (c q)
+    have hm := isUnit_normalized_apply_subgroupTransporter (A := A) hU₀ hA hH hK hKA (c q)
     have hn := (isUnit_normalized_apply_toCompactOpens_iff hU₀ hA K hK).2 hKA
     have he : e.symm (DFinsupp.single q (traceVol (A := A) hU₀ hA hH hK (c q) • w)) =
         ⟨_, averageToCompactInduction_mem_invariants σ hH (measureH hU₀ hA hH) hK

@@ -206,6 +206,21 @@ theorem mem_subgroupTransporter {S : CompactOpens G} {x : G} {h : H} :
   rw [subgroupTransporter, mem_comap]
   simp
 
+/-- Left translation of the point by `h ∈ H` translates the transporter by `h`. -/
+@[simp]
+theorem subgroupTransporter_mul_left (S : CompactOpens G) (h : H) (x : G) :
+    subgroupTransporter hH S (h * x) = h • subgroupTransporter hH S x :=
+  CompactOpens.ext <| Set.ext fun y ↦ by
+    simp only [SetLike.mem_coe, mem_smul_iff_inv_smul_mem, smul_eq_mul, mem_subgroupTransporter,
+      Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_rev, inv_inv, mul_assoc]
+
+/-- Right translation of the point by `y` amounts to right translation of the set by `y⁻¹`. -/
+theorem subgroupTransporter_mul_right (S : CompactOpens G) (x y : G) :
+    subgroupTransporter hH S (x * y) = subgroupTransporter hH (MulOpposite.op y⁻¹ • S) x :=
+  CompactOpens.ext <| Set.ext fun h ↦ by
+    simp only [SetLike.mem_coe, mem_subgroupTransporter, mem_smul_iff_inv_smul_mem,
+      ← MulOpposite.op_inv, inv_inv, op_smul_eq_mul, mul_assoc]
+
 /-- For a compact open subgroup `K`, the `h ∈ H` with `h⁻¹ g ∈ g K` form the trace
 `H ∩ g K g⁻¹`. -/
 theorem mem_subgroupTransporter_smul_toCompactOpens {K : OpenSubgroup G}

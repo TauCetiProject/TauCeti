@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Separation.Connected
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Module
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
-public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactOpenSubgroup
 
 /-!
 # The relative modulus of a closed subgroup
@@ -32,6 +33,8 @@ unimodular it is the modular character of `H`, and then
 
 ## Main results
 
+* `TauCeti.HaarMeasureWithValues.isUnit_normalized_apply_subgroupTransporter`: the volume of
+  `H ∩ g K g⁻¹` is a unit if the pro-order of `K` is invertible.
 * `TauCeti.HaarMeasureWithValues.relativeModulus_eq`: it does not depend on `U₀`.
 * `TauCeti.HaarMeasureWithValues.relativeModulus_apply_of_mem`: it is trivial on `H ∩ U` for every
   compact open subgroup `U` of `G` of invertible pro-order.
@@ -48,7 +51,7 @@ unimodular it is the modular character of `H`, and then
 
 public section
 
-open Topology
+open Topology TopologicalSpace
 open scoped Pointwise
 
 namespace TauCeti
@@ -97,6 +100,20 @@ theorem relativeModulus_apply_of_mem {U₁ : OpenSubgroup G} (hU₁ : IsCompact 
     rightTranslationCharacter_apply_of_mem hU₁ h₁ hx,
     rightTranslationCharacter_apply_of_mem (OpenSubgroup.isCompact_comap_subtype hU₁ hH)
       (h₁.comap_subtype hU₁ H) (g := x) hx, inv_one, mul_one]
+
+open scoped Pointwise in
+/-- If the pro-order of the compact open subgroup `K` is invertible, then so is the volume of the
+set of the `h ∈ H` with `h⁻¹ g ∈ g K`, that is of `H ∩ g K g⁻¹`, for the Haar measure of `H`
+normalised on `U₀ ∩ H`. -/
+theorem isUnit_normalized_apply_subgroupTransporter {K : OpenSubgroup G}
+    (hK : IsCompact (K : Set G)) (hKA : HasUnitProOrder A K) (g : G) :
+    IsUnit (normalized A (U₀.comap H.subtype continuous_subtypeVal)
+      (OpenSubgroup.isCompact_comap_subtype hU₀ hH) (h.comap_subtype hU₀ H)
+      (CompactOpens.subgroupTransporter hH (g • K.toCompactOpens hK) g)) := by
+  rw [CompactOpens.subgroupTransporter_smul_toCompactOpens]
+  exact (isUnit_normalized_apply_toCompactOpens_iff _ _ _ _).2 <|
+    (HasUnitProOrder.smul_compactOpenSubgroup (U := ⟨K, hK⟩) hKA _).comap_subtype
+      (CompactOpenSubgroup.isCompact _) H
 
 /-- The relative modulus is a smooth character. -/
 theorem isSmoothCharacter_relativeModulus : IsSmoothCharacter (relativeModulus A hU₀ h hH) :=
