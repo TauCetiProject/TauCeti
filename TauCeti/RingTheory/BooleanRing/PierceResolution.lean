@@ -51,7 +51,8 @@ contradiction.
 Here all the `Pₙ` are submodules of the free module `Finset ι →₀ R` on the finite subsets of `ι`,
 with one differential `TauCeti.PierceResolution.differential` for all degrees. The differential,
 the wedge operators, the modules `Pₙ`, the restricted differentials `Pₙ₊₁ → Pₙ` and the
-augmentation are defined over any commutative semiring, and `d ∘ d = 0` holds whenever `2 = 0`.
+augmentation are defined over any commutative semiring, and `d ∘ d = 0` holds whenever `2 = 0`,
+as does the homotopy formula below with `e j e j` in place of `e j`.
 The span `P₀` of `x_∅` is a copy of `R`, and the degree zero component of `d` on `P₁` is the
 augmentation.
 Exactness comes from the operators `TauCeti.PierceResolution.wedge j`, which send `[s]` to
@@ -143,6 +144,40 @@ theorem differential_comp_differential (h₂ : (2 : R) = 0) :
 theorem differential_differential (h₂ : (2 : R) = 0) (x : Finset ι →₀ R) :
     differential e (differential e x) = 0 :=
   LinearMap.congr_fun (differential_comp_differential e h₂) x
+
+variable (e) in
+/-- **The homotopy formula** `d ∘ wedge j + wedge j ∘ d = e j e j` when `2 = 0` in `R`. -/
+theorem differential_comp_wedge_add_wedge_comp_differential_eq_mul_self_smul (h₂ : (2 : R) = 0)
+    (j : ι) :
+    differential e ∘ₗ wedge e j + wedge e j ∘ₗ differential e = (e j * e j) • LinearMap.id := by
+  refine lhom_ext fun s r ↦ ?_
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply,
+    wedge_single, differential_single, map_sum, smul_single, smul_eq_mul]
+  by_cases hj : j ∈ s
+  · -- Only the term removing `j` survives in `wedge j (d [s])`.
+    simp only [hj, ↓reduceIte, map_zero, zero_add]
+    rw [Finset.sum_eq_single j]
+    · simp only [Finset.notMem_erase, ↓reduceIte]
+      rw [Finset.insert_erase hj, mul_assoc, mul_comm]
+    · intro i _ hij
+      simp [Finset.mem_erase, Ne.symm hij, hj]
+    · exact fun h ↦ absurd hj h
+  · -- The term of `d (wedge j [s])` removing `j` is `e j e j r [s]`.
+    simp only [hj, ↓reduceIte, differential_single]
+    rw [Finset.sum_insert hj, Finset.erase_insert hj, add_assoc, ← Finset.sum_add_distrib,
+      Finset.sum_eq_zero, add_zero, mul_assoc, mul_comm]
+    -- The terms removing some `i ≠ j` cancel those of `wedge j (d [s])`.
+    intro i hi
+    have hij : j ≠ i := fun h ↦ hj (h ▸ hi)
+    simp only [Finset.mem_erase, hj, and_false, ↓reduceIte, Finset.erase_insert_of_ne hij]
+    rw [show r * e j * e i = r * e i * e j by ring, ← two_smul R, h₂, zero_smul]
+
+/-- The homotopy formula `d (wedge j x) + wedge j (d x) = e j e j • x` when `2 = 0` in `R`. -/
+theorem differential_wedge_add_wedge_differential_eq_mul_self_smul (h₂ : (2 : R) = 0) (j : ι)
+    (x : Finset ι →₀ R) :
+    differential e (wedge e j x) + wedge e j (differential e x) = (e j * e j) • x := by
+  simpa using LinearMap.congr_fun
+    (differential_comp_wedge_add_wedge_comp_differential_eq_mul_self_smul e h₂ j) x
 
 variable (e) in
 /-- Every coefficient of a boundary lies in the ideal spanned by `e`. -/
@@ -373,34 +408,14 @@ variable (e) in
 /-- **The homotopy formula** `d ∘ wedge j + wedge j ∘ d = e j`. -/
 theorem differential_comp_wedge_add_wedge_comp_differential (j : ι) :
     differential e ∘ₗ wedge e j + wedge e j ∘ₗ differential e = e j • LinearMap.id := by
-  refine lhom_ext fun s r ↦ ?_
-  simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply,
-    wedge_single, differential_single, map_sum, smul_single, smul_eq_mul]
-  by_cases hj : j ∈ s
-  · -- Only the term removing `j` survives in `wedge j (d [s])`.
-    simp only [hj, ↓reduceIte, map_zero, zero_add]
-    rw [Finset.sum_eq_single j]
-    · simp only [Finset.notMem_erase, ↓reduceIte]
-      rw [Finset.insert_erase hj, mul_assoc, BooleanRing.mul_self, mul_comm]
-    · intro i _ hij
-      simp [Finset.mem_erase, Ne.symm hij, hj]
-    · exact fun h ↦ absurd hj h
-  · -- The term of `d (wedge j [s])` removing `j` is `e j r [s]`.
-    simp only [hj, ↓reduceIte, differential_single]
-    have hlead : r * e j * e j = e j * r := by rw [mul_assoc, BooleanRing.mul_self, mul_comm]
-    rw [Finset.sum_insert hj, Finset.erase_insert hj, hlead, add_assoc, add_eq_left,
-      ← Finset.sum_add_distrib]
-    -- The terms removing some `i ≠ j` cancel those of `wedge j (d [s])`.
-    refine Finset.sum_eq_zero fun i hi ↦ ?_
-    have hij : j ≠ i := fun h ↦ hj (h ▸ hi)
-    simp only [Finset.mem_erase, hj, and_false, ↓reduceIte, Finset.erase_insert_of_ne hij]
-    rw [show r * e j * e i = r * e i * e j by ring, ← two_smul R, BooleanRing.two_eq_zero,
-      zero_smul]
+  rw [differential_comp_wedge_add_wedge_comp_differential_eq_mul_self_smul e
+    BooleanRing.two_eq_zero, BooleanRing.mul_self]
 
 /-- The homotopy formula `d (wedge j x) + wedge j (d x) = e j • x`. -/
 theorem differential_wedge_add_wedge_differential (j : ι) (x : Finset ι →₀ R) :
     differential e (wedge e j x) + wedge e j (differential e x) = e j • x := by
-  simpa using LinearMap.congr_fun (differential_comp_wedge_add_wedge_comp_differential e j) x
+  rw [differential_wedge_add_wedge_differential_eq_mul_self_smul BooleanRing.two_eq_zero,
+    BooleanRing.mul_self]
 
 /-- The differential on a generator: `d(x_s) = ∑_{i ∈ s} e i x_{s \ {i}}`. -/
 theorem differential_single_prod (s : Finset ι) :
