@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.MellinTransform
+import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -13,6 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 Absolute convergence at the two real endpoints implies absolute convergence throughout
 the strip and bounds the transform uniformly there, as needed for three-lines arguments.
+In particular absolute convergence at a point depends only on its real part.
 -/
 
 public section
@@ -27,6 +29,14 @@ private theorem norm_mellinIntegrand_le_on_strip {E : Type*} [NormedAddCommGroup
   refine mul_le_mul_of_nonneg_right (norm_ofReal_cpow_le_add_of_re_mem_Icc hu ?_) (norm_nonneg _)
   rw [sub_re, ofReal_re]
   exact ⟨sub_le_sub_right hs.1 1, sub_le_sub_right hs.2 1⟩
+
+/-- Absolute convergence of the Mellin transform at `s` depends only on `s.re`. -/
+theorem MellinConvergent.of_re_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℝ → E} {s t : ℂ} (hf : MellinConvergent f s) (h : t.re = s.re) :
+    MellinConvergent f t := by
+  have hm := hf.locallyIntegrableOn.aestronglyMeasurable
+  rw [MellinConvergent, mellin_convergent_iff_norm Subset.rfl measurableSet_Ioi hm] at hf ⊢
+  rwa [h]
 
 /-- Absolute convergence at both real edges gives absolute convergence at every point of the
 closed vertical strip. -/
