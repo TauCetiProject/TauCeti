@@ -27,7 +27,8 @@ A ring is von Neumann regular when each element `a` has an inner inverse `b`
 satisfying `a * b * a = a`. The categorical criterion applies to both
 `SingleObj A` and `SingleObj Aᵐᵒᵖ`, the latter being the source category
 for left modules. In particular, regularity is preserved by reversing
-multiplication, and regular rings have zero Jacobson radical.
+multiplication, and regular rings have zero Jacobson radical. Regularity is also preserved by
+lifting to a higher universe along `ULift`.
 
 See T. Y. Lam, *A First Course in Noncommutative Rings*, §4, (4.23)–(4.24).
 
@@ -102,6 +103,12 @@ variable {A : Type*} [Ring A]
 /-- Reversing multiplication preserves von Neumann regularity. -/
 instance mulOpposite [IsVonNeumannRegularRing A] : IsVonNeumannRegularRing Aᵐᵒᵖ :=
   mulOpposite_iff.mpr inferInstance
+
+/-- Lifting a von Neumann regular ring to a higher universe preserves regularity. -/
+instance ulift [IsVonNeumannRegularRing A] : IsVonNeumannRegularRing (ULift A) :=
+  ⟨fun a ↦
+    have ⟨b, hb⟩ := exists_mul_mul_eq_self a.down
+    ⟨ULift.up b, ULift.ext hb⟩⟩
 
 /-- The one-object category of a von Neumann regular ring is von Neumann regular. -/
 instance singleObj [IsVonNeumannRegularRing A] : IsVonNeumannRegularCategory (SingleObj A) :=
