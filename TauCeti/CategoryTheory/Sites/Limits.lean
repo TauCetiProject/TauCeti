@@ -25,7 +25,9 @@ If a functor `F : A ⥤ B` preserves limits of shape `K`, then so does the induc
 (`CategoryTheory.Sheaf.preservesLimitsOfShape_sheafCompose`), since limits of sheaves are computed
 on the underlying presheaves (Mathlib's `CategoryTheory.Sites.Limits`).
 Dually, `sheafCompose J F` preserves those colimits of shape `K` that are computed sectionwise
-and that `F` preserves (`CategoryTheory.Sheaf.preservesColimitsOfShape_sheafCompose`).
+and that `F` preserves (`CategoryTheory.Sheaf.preservesColimitsOfShape_sheafCompose`). If `F`
+preserves sheafification, it is enough that `F` preserves colimits of shape `K`
+(`CategoryTheory.Sheaf.preservesColimitsOfShape_sheafCompose_of_preservesSheafification`).
 
 Sheafifying sectionwise composition also preserves finite limits when the coefficient functor
 does (`CategoryTheory.Sheaf.preservesFiniteLimits_composeAndSheafify`), and so does the constant

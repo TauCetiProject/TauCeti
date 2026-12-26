@@ -152,6 +152,17 @@ theorem isQuasiseparated_of_isInitial [HasStrictInitialObjects C] {X : C} (hX : 
   -- A fibre product over `X` maps to `X`, so it is initial too.
   fun _ _ _ f _ fst _ _ _ _ ↦ isQuasicompact_of_isInitial (IsInitial.ofStrict (fst ≫ f) hX)
 
+/-- The coprojections of a colimit cocone form an effective epimorphic family. -/
+private theorem effectiveEpiFamily_of_isColimit {K : Type*} [Category* K] {F : K ⥤ C}
+    {c : Cocone F} (hc : IsColimit c) : EffectiveEpiFamily F.obj c.ι.app :=
+  -- A compatible family of maps out of the objects `F.obj k` is a cocone on `F`.
+  ⟨⟨{ desc := fun {W} e he ↦ hc.desc (Cocone.mk W
+        { app := e
+          naturality := fun i j u ↦ by
+            simpa using he j i (F.map u) (𝟙 _) (by simp) })
+      fac := fun _ _ k ↦ hc.fac _ k
+      uniq := fun e he m hm ↦ hc.uniq (Cocone.mk _ { app := e, naturality := _ }) m hm }⟩⟩
+
 /-- A morphism from a quasicompact object to the colimit of a filtered diagram, all of whose
 coprojections are monomorphisms, factors through one of the coprojections, provided that colimits
 of this shape are exact. -/
@@ -168,18 +179,10 @@ theorem IsQuasicompact.exists_comp_ι_app_eq {X : C} (hX : IsQuasicompact X) [Ha
   have : Mono π := inferInstanceAs (Mono (pullback.snd c.ι ((Functor.const K).map f)))
   let p (k : K) : P.obj k ⟶ X := π.app k
   have (k : K) : Mono (p k) := (NatTrans.mono_iff_mono_app π).mp this k
-  have hp {i j : K} (u : i ⟶ j) : P.map u ≫ p j = p i :=
-    (π.naturality u).trans (Category.comp_id _)
+  have hp {i j : K} (u : i ⟶ j) : P.map u ≫ p j = p i := (Cocone.mk X π).w u
   -- The pullbacks of the coprojections along `f` form a colimit cocone on `X`.
   have hπ : IsColimit (Cocone.mk X π) := hc.pullbackOfHasExactColimitsOfShape f
-  have hfamily : EffectiveEpiFamily P.obj p :=
-    ⟨⟨{ desc := fun {W} e he ↦ hπ.desc (Cocone.mk W
-          { app := e
-            naturality := fun i j u ↦
-              (he j i (P.map u) (𝟙 _) ((hp u).trans (Category.id_comp _).symm)).trans
-                ((Category.id_comp _).trans (Category.comp_id _).symm) })
-        fac := fun _ _ k ↦ hπ.fac _ k
-        uniq := fun e he m hm ↦ hπ.uniq (Cocone.mk _ { app := e, naturality := _ }) m hm }⟩⟩
+  have hfamily : EffectiveEpiFamily P.obj p := effectiveEpiFamily_of_isColimit hπ
   obtain ⟨s, hs⟩ := hX _ _ hfamily
   obtain ⟨k, hk⟩ := IsFiltered.sup_objs_exists s
   let a (i : s) : i.val ⟶ k := (hk i.property).some
@@ -194,7 +197,11 @@ theorem IsQuasicompact.exists_comp_ι_app_eq {X : C} (hX : IsQuasicompact X) [Ha
     EffectiveEpiFamily.hom_ext (fun i : s ↦ P.obj i.val) (fun i ↦ p i.val) _ _ fun i ↦ by
       rw [← Category.assoc, hr, hp, Category.comp_id]
   let q : P.obj k ⟶ F.obj k := (pullback.fst c.ι ((Functor.const K).map f)).app k
-  have w : q ≫ c.ι.app k = p k ≫ f := NatTrans.congr_app pullback.condition k
+  have w : q ≫ c.ι.app k = p k ≫ f := by
+    have h := NatTrans.congr_app
+      (pullback.condition (f := c.ι) (g := (Functor.const K).map f)) k
+    rw [NatTrans.comp_app, NatTrans.comp_app, Functor.const_map_app] at h
+    exact h
   exact ⟨k, r ≫ q, by rw [Category.assoc, w, ← Category.assoc, hrp, Category.id_comp]⟩
 
 /-- A subobject of a quasiseparated object is quasiseparated: a fibre product over the subobject
