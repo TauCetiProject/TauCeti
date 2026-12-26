@@ -14,8 +14,10 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 import Mathlib.CategoryTheory.Presentable.Directed
+import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 import TauCeti.AlgebraicGeometry.Limits.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
 import TauCeti.CategoryTheory.MorphismProperty.Limits
@@ -32,7 +34,11 @@ corresponding theorem for arbitrary small cofiltered diagrams
 (`CategoryTheory.Limits.IsLimit.exists_isFinite_baseChange`). For a single quasi-compact,
 quasi-separated, locally finite type morphism `q : Y ⟶ Dᵢ` to a quasi-compact member, the same
 says that if the base change `Y ×_{Dᵢ} S ⟶ S` is finite, then so is `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` for some
-`j ⟶ i` (`CategoryTheory.Limits.IsLimit.exists_isFinite_pullback_snd`).
+`j ⟶ i` (`CategoryTheory.Limits.IsLimit.exists_isFinite_pullback_snd`). Combined with the descent
+of morphisms, a finite morphism `A ×_{Dᵢ} S ⟶ B ×_{Dᵢ} S`, with `A` and `B` quasi-compact and
+quasi-separated over `Dᵢ`, `A` locally of finite type and `B` locally of finite presentation,
+descends to a finite morphism over a later member
+(`CategoryTheory.Limits.IsLimit.exists_isFinite_overPullback_map_comp_eq`).
 -/
 
 
@@ -271,6 +277,36 @@ theorem exists_isFinite_pullback_snd
     ∃ (j : I) (a : j ⟶ i), IsFinite (pullback.snd q (D.map a)) :=
   hc.exists_pullback_snd_of_overPullbackMap @IsFinite
     (fun _ _ _ hd _ _ _ v _ _ _ _ _ hv ↦ hd.exists_isFinite_baseChange v hv) q hq
+
+/-- Let `D` be a cofiltered diagram of quasi-compact quasi-separated schemes with affine
+transition maps. Let `A` and `B` be quasi-compact and quasi-separated over `Dᵢ`, with `A` locally
+of finite type and `B` locally of finite presentation over `Dᵢ`. A finite morphism between their
+base changes to the limit descends to a finite morphism over some `Dⱼ`. Its base change recovers
+the given morphism under the comparison isomorphisms. -/
+theorem exists_isFinite_overPullback_map_comp_eq
+    {I : Type u} [SmallCategory I] [IsCofiltered I]
+    {D : I ⥤ Scheme.{u}} [∀ {i j : I} (a : i ⟶ j), IsAffineHom (D.map a)]
+    [∀ i, CompactSpace (D.obj i)] [∀ i, QuasiSeparatedSpace (D.obj i)]
+    {c : Cone D} (hc : IsLimit c) {i : I} {A B : Over (D.obj i)}
+    [QuasiCompact A.hom] [QuasiSeparated A.hom] [LocallyOfFiniteType A.hom]
+    [QuasiCompact B.hom] [QuasiSeparated B.hom] [LocallyOfFinitePresentation B.hom]
+    (u : (Over.pullback (c.π.app i)).obj A ⟶ (Over.pullback (c.π.app i)).obj B)
+    (hu : IsFinite u.left) :
+    ∃ (j : I) (f : j ⟶ i)
+      (v : (Over.pullback (D.map f)).obj A ⟶ (Over.pullback (D.map f)).obj B),
+        IsFinite v.left ∧
+          (Over.pullback (c.π.app j)).map v ≫ (Over.pullbackCompIsoOfEq (c.w f)).hom.app B =
+            (Over.pullbackCompIsoOfEq (c.w f)).hom.app A ≫ u := by
+  have : MorphismProperty.RespectsIso (@IsFinite : MorphismProperty Scheme.{u}) :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
+  refine hc.exists_overPullback_map_comp_eq_with_property (@IsFinite) ?_ u hu
+  intro j f v hbase
+  -- A stage morphism into a scheme of finite type is itself of finite type.
+  have : LocallyOfFiniteType (v.left ≫ ((Over.pullback (D.map f)).obj B).hom) := by
+    rw [Over.w]
+    infer_instance
+  have := locallyOfFiniteType_of_comp v.left ((Over.pullback (D.map f)).obj B).hom
+  exact hc.exists_isFinite_baseChange v hbase
 
 end CategoryTheory.Limits.IsLimit
 end
