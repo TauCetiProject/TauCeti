@@ -684,10 +684,6 @@ theorem hom_ext_of_isStrictSegal {X : SSet.{u}} [X.IsStrictSegal] {n : ℕ}
 
 end cone
 
-private lemma yonedaEquiv_const_apply_eq (i t : Fin 2) :
-    yonedaEquiv (const (stdSimplex.const 1 i _) : (Δ[1] : SSet.{u}) ⟶ Δ[1]) t = i :=
-  rfl
-
 /-- An edge of a join from the first factor to the second is the join of its two end points. -/
 lemma exists_eq_map_const {X K : SSet.{u}} (y : Δ[1] ⟶ join X K)
     (h₀ : yonedaEquiv (y ≫ π X K) 0 = 0) (h₁ : yonedaEquiv (y ≫ π X K) 1 = 1) :
@@ -720,11 +716,8 @@ lemma hom_ext_of_edge {X K C : SSet.{u}} [C.IsStrictSegal] {f g : join X K ⟶ C
     stdSimplex.monotone_apply _ (Fin.zero_le _)
   -- The edge lies in the first factor, in the second factor, or goes from the first to the second.
   have hconst (i : Fin 2) (h₀ : yonedaEquiv (y ≫ π X K) 0 = i)
-      (h₁ : yonedaEquiv (y ≫ π X K) 1 = i) : y ≫ π X K = const (stdSimplex.const 1 i _) := by
-    apply yonedaEquiv.injective
-    refine stdSimplex.ext _ _ fun t ↦ Eq.trans ?_ (yonedaEquiv_const_apply_eq.{u} i t).symm
-    fin_cases t
-    exacts [h₀, h₁]
+      (h₁ : yonedaEquiv (y ≫ π X K) 1 = i) : y ≫ π X K = const (stdSimplex.const 1 i _) :=
+    stdSimplex.eq_const_of_forall_yonedaEquiv_apply (Fin.forall_fin_two.2 ⟨h₀, h₁⟩)
   by_cases h₁ : yonedaEquiv (y ≫ π X K) 1 = 0
   · obtain ⟨a, rfl⟩ := exists_comp_inl_eq_iff.2 (hconst 0 (Fin.le_zero_iff.1 (hm.trans h₁.le)) h₁)
     rw [Category.assoc, Category.assoc, hl]

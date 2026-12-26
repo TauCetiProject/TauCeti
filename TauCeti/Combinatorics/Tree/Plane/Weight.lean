@@ -234,16 +234,12 @@ theorem mul_partitionFunction_eq_tsum_prod (w : ℕ → ℝ≥0∞) (n : ℕ) :
     (n : ℝ≥0∞) * partitionFunction w n =
       ∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, ∏ i, w (x.val i) := by
   -- A tree is a forest of one tree.
-  let g (t : {t : PlaneTree Unit // t.size = n}) :
-      {f : PlaneForest Unit // f.length = 1 ∧ f.size = n} := ⟨[t.val], by simp [t.property]⟩
-  have hg : Function.Bijective g := by
-    refine ⟨fun s t h ↦ Subtype.ext (by simpa [g] using h), ?_⟩
-    rintro ⟨f, hf, hn⟩
-    obtain ⟨t, rfl⟩ := List.length_eq_one_iff.1 hf
-    exact ⟨⟨t, by simpa using hn⟩, rfl⟩
+  let e : {t : PlaneTree Unit // t.size = n} ≃
+      {f : PlaneForest Unit // f.length = 1 ∧ f.size = n} :=
+    (PlaneForest.bijOn_singleton n).equiv _
+  have he (t) : (e t).val = [t.val] := rfl
   have h := PlaneForest.mul_tsum_prod_degrees_eq_mul_tsum_prod w 1 n
-  rw [Nat.cast_one, one_mul, ← (Equiv.ofBijective g hg).tsum_eq] at h
-  simpa only [Equiv.ofBijective_apply, g, PlaneForest.degrees_singleton, partitionFunction_def,
-    weight_def] using h
+  rw [Nat.cast_one, one_mul, ← e.tsum_eq] at h
+  simpa only [he, PlaneForest.degrees_singleton, partitionFunction_def, weight_def] using h
 
 end TauCeti.PlaneTree

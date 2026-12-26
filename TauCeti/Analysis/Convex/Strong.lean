@@ -76,6 +76,8 @@ second derivative satisfies these bounds.
 * `Convex.uniformConcaveOn_const_zero`, `Convex.strongConcaveOn_const_zero`: the zero function
   admits any modulus nonpositive at distances in the set, in particular any nonpositive strong
   concavity parameter.
+* `Convex.strongConvexOn_div_two_mul_norm_sq`: on a convex subset of a real inner product space,
+  `x ↦ m / 2 * ‖x‖ ^ 2` is `m`-strongly convex.
 * `TauCeti.uniformConcaveOn_ciInf`: a pointwise infimum preserves a common concavity modulus
   wherever the family is bounded below on the domain.
 * `TauCeti.uniformConvexOn_ciSup`: a pointwise supremum preserves a common convexity modulus
@@ -150,6 +152,13 @@ theorem Convex.uniformConcaveOn_const_zero (hs : Convex ℝ s)
 theorem Convex.strongConcaveOn_const_zero (hs : Convex ℝ s) (hm : m ≤ 0) :
     StrongConcaveOn s m 0 :=
   StrongConcaveOn.mono hm (strongConcaveOn_zero.mpr (concaveOn_const 0 hs))
+
+/-- On a convex subset of a real inner product space, `x ↦ m / 2 * ‖x‖ ^ 2` is `m`-strongly
+convex. -/
+theorem Convex.strongConvexOn_div_two_mul_norm_sq {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] {s : Set H} (hs : Convex ℝ s) (m : ℝ) :
+    StrongConvexOn s m fun x : H ↦ m / 2 * ‖x‖ ^ 2 :=
+  strongConvexOn_iff_convex.2 (by simpa using convexOn_const (0 : ℝ) hs)
 
 /-- Adding a constant preserves a uniform concavity modulus. -/
 theorem UniformConcaveOn.const_add {f : E → ℝ}

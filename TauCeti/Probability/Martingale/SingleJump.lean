@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.Basic
-public import TauCeti.Probability.Process.SingleJump
+public import TauCeti.Probability.Process.SingleJump.Basic
 
 /-!
 # When a process with a single jump is a martingale

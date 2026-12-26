@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.Algebra.Ring.Regular
 public import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Algebra.Module.Rat
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 
@@ -55,6 +56,8 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
   ideal `I` into `I + (p)`.
 * `TauCeti.DeltaRing.map_frobenius_span_natCast_pair`: the Frobenius lift maps the ideal `(p, d)`
   onto `(p, d ^ p)`.
+* `TauCeti.DeltaRing.delta_inv_pow_smul`, `TauCeti.DeltaRing.IsDeltaMap.delta_inv_pow_smul_map`:
+  the value of `δ` on `p ^ (-a) x` in a `ℚ`-algebra.
 * `TauCeti.DeltaRing.IsDeltaMap.comp_frobenius`: `δ`-maps intertwine the Frobenius lifts.
 * `TauCeti.DeltaRing.IsDeltaMap.natCast_mem_map_sup`: a `δ`-map `A → B` carries an ideal `J` with
   `p ∈ J + φ(J) A` to an ideal `J B` with `p ∈ J B + φ(J B) B`.
@@ -550,6 +553,15 @@ theorem frobenius_sub_pow (x : A) : frobenius p A x - x ^ p = p * delta p x := b
   rw [frobenius_apply]
   ring
 
+/-- In a `δ`-ring that is a `ℚ`-algebra,
+`δ (p ^ (-a) x) = p ^ (-(a + 1)) φ x - p ^ (-(p a + 1)) x ^ p`. -/
+theorem delta_inv_pow_smul [Algebra ℚ A] (a : ℕ) (x : A) :
+    delta p (((p : ℚ) ^ a)⁻¹ • x) =
+      ((p : ℚ) ^ (a + 1))⁻¹ • frobenius p A x - ((p : ℚ) ^ (p * a + 1))⁻¹ • x ^ p := by
+  have hp : p ≠ 0 := (Fact.out : p.Prime).ne_zero
+  rw [← inv_natCast_smul_natCast_mul hp (delta p _), ← frobenius_sub_pow, map_rat_smul, smul_pow]
+  match_scalars <;> ring
+
 /-- The Frobenius of a `δ`-ring lifts the `p`-th power map modulo `p`. -/
 theorem natCast_dvd_frobenius_sub_pow (x : A) : (p : A) ∣ frobenius p A x - x ^ p :=
   ⟨delta p x, frobenius_sub_pow x⟩
@@ -614,6 +626,22 @@ theorem map_frobenius {B F : Type*} [CommRing B] [DeltaRing p B] [FunLike F A B]
 theorem IsDeltaMap.map_frobenius {B : Type*} [CommRing B] [DeltaRing p B] {f : A →+* B}
     (hf : IsDeltaMap p f) (x : A) : f (frobenius p A x) = frobenius p B (f x) :=
   DeltaRing.map_frobenius f hf.map_delta x
+
+/-- For a `δ`-map `f : A → B` into a `ℚ`-algebra, the value of `δ` on `p ^ (-a) f x` over the common
+denominator `p ^ (p a + 1)`: it is `p ^ (-(p a + 1)) f (p ^ ((p - 1) a) φ x - x ^ p)`. -/
+theorem IsDeltaMap.delta_inv_pow_smul_map {B : Type*} [CommRing B] [DeltaRing p B] [Algebra ℚ B]
+    {f : A →+* B} (hf : IsDeltaMap p f) (a : ℕ) (x : A) :
+    delta p (((p : ℚ) ^ a)⁻¹ • f x) = ((p : ℚ) ^ (p * a + 1))⁻¹ •
+      f (p ^ ((p - 1) * a) * frobenius p A x - x ^ p) := by
+  have hp : p.Prime := Fact.out
+  have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hp.ne_zero
+  have ha : p * a = (p - 1) * a + a := by
+    rw [← add_one_mul, Nat.sub_add_cancel hp.one_le]
+  have h : f (p ^ ((p - 1) * a) * frobenius p A x) =
+      (p : ℚ) ^ ((p - 1) * a) • f (frobenius p A x) := by simp [Algebra.smul_def]
+  rw [delta_inv_pow_smul, map_sub, h, map_pow, hf.map_frobenius, ha]
+  match_scalars <;> field_simp
+  ring
 
 /-- A `δ`-map intertwines the Frobenius lifts. -/
 theorem IsDeltaMap.comp_frobenius {B : Type*} [CommRing B] [DeltaRing p B] {f : A →+* B}

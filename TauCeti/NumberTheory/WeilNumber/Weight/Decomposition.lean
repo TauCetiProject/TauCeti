@@ -385,6 +385,18 @@ theorem _root_.LinearMap.map_weightPart_of_surjective (u : V →ₗ[K] W) {F : E
     ← LinearMap.range_comp, ← Module.End.aeval_comp_of_comp_eq hu,
     LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 hsurj)]
 
+/-- An endomorphism `G` is pure of weight `n` if the images of linear maps `uᵢ : Vᵢ → W`,
+intertwining endomorphisms `Fᵢ` pure of weight `n` with `G`, span `W`. The family may be infinite,
+and the sum of the images need not be direct. -/
+theorem isPure_of_iSup_range_eq_top {ι : Type*} {V : ι → Type*} [∀ i, AddCommGroup (V i)]
+    [∀ i, Module K (V i)] [∀ i, FiniteDimensional K (V i)] {F : ∀ i, End K (V i)}
+    (hF : ∀ i, IsPure q n (F i)) (u : ∀ i, V i →ₗ[K] W) (hu : ∀ i, G ∘ₗ u i = u i ∘ₗ F i)
+    (htop : ⨆ i, LinearMap.range (u i) = ⊤) : IsPure q n G := by
+  rw [← weightPart_eq_top_iff, eq_top_iff, ← htop]
+  refine iSup_le fun i ↦ ?_
+  rw [LinearMap.range_eq_map, ← weightPart_eq_top_iff.2 (hF i)]
+  exact (u i).map_weightPart_le (hu i)
+
 /-- There is no nonzero linear map intertwining an endomorphism pure of weight `n` with one pure
 of a different weight `m`. -/
 theorem eq_zero_of_comp_eq_of_isPure (hF : IsPure q n F) (hG : IsPure q m G) (hnm : n ≠ m)

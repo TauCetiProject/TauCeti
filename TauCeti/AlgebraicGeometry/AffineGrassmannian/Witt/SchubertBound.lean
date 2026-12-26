@@ -71,6 +71,8 @@ field, since `V[t] = p [t ^ (1 / p)]` there.
   the locus where a lattice between `p ^ m W(A)ⁿ` and `W(A)ⁿ` has quotient type at most `μ`.
 * `TauCeti.AffineGrassmannian.exists_ideal_map_mem_schubertWittLatticeSubfunctor_iff`: `Gr_{≤μ}` is
   closed.
+* `TauCeti.AffineGrassmannian.map_mem_schubertWittLatticeSubfunctor_iff`: membership in `Gr_{≤μ}` is
+  reflected along injective maps from a perfect ring.
 * `TauCeti.AffineGrassmannian.mem_schubertWittLatticeSubfunctor_iff_hasQuotientTypeLE`,
   `TauCeti.AffineGrassmannian.mem_schubertWittLatticeSubfunctor_iff_nonempty_demazureFiltration`:
   the points of `Gr_{≤μ}` over a perfect field.
@@ -150,25 +152,24 @@ theorem hasQuotientTypeLE_awayNatCastBaseChange_iff [DecidableEq ι] {μ : ι �
   rw [awayNatCastBaseChange_standard] at hΛK e₁
   rw [awayNatCastBaseChange_diagonal _ _ _ huK] at hmK e₂
   set ΛK := Λ.awayNatCastBaseChange (WittVector.map ψ)
-  -- The types of `W(K)^ι ⧸ Λ_K` and `Λ_K ⧸ p ^ m W(K)^ι`.
+  -- The type of `W(K)^ι ⧸ Λ_K` and the length of `Λ_K ⧸ p ^ m W(K)^ι`.
   obtain ⟨ν, ⟨f⟩⟩ := exists_linearEquiv_relQuotient_standard (Submonoid.powers (p : 𝕎 K)) ΛK
-  obtain ⟨ν', -, ⟨f'⟩⟩ := IsDiscreteValuationRing.exists_monotone_linearEquiv_pi_quotient_pow
-    (isFiniteLength_relQuotient (Submonoid.powers (p : 𝕎 K)) ΛK (diagonal (fun _ ↦ (m : ℤ)) huK))
-    le_rfl
-  -- Their lengths add up to that of `W(K)^ι ⧸ p ^ m W(K)^ι`.
-  have hsum : Fintype.card ι * m = ∑ l, ν' l + ∑ i, ν i := by
+  have hfin := isFiniteLength_relQuotient (Submonoid.powers (p : 𝕎 K)) ΛK
+    (diagonal (fun _ ↦ (m : ℤ)) huK)
+  obtain ⟨l, hl⟩ := ENat.ne_top_iff_exists.mp (length_ne_top_iff.mpr hfin)
+  -- The two lengths add up to that of `W(K)^ι ⧸ p ^ m W(K)^ι`.
+  have hsum : Fintype.card ι * m = l + ∑ i, ν i := by
     have h := length_relQuotient_eq_add hmK hΛK
     have hd : Module.length (𝕎 K) (RelQuotient (standard (𝕎 K) (Localization.Away (p : 𝕎 K)) ι)
         (diagonal (fun _ ↦ (m : ℤ)) huK)) = (Fintype.card ι * m : ℕ) := by
       simpa using (hasQuotientTypeLE_diagonal (WittVector.irreducible p) huK
         (fun _ : ι ↦ m)).length_relQuotient
-    rw [hd, f.length_eq, f'.length_eq, IsDiscreteValuationRing.length_pi_quotient_pow_maximalIdeal,
-      IsDiscreteValuationRing.length_pi_quotient_pow_maximalIdeal] at h
+    rw [hd, f.length_eq, ← hl, IsDiscreteValuationRing.length_pi_quotient_pow_maximalIdeal] at h
     exact_mod_cast h
   rw [hasQuotientTypeLE_iff_sum_min_le hΛK f, sup_le_iff,
-    wittTypeLeIdeal_le_ker_iff ψ rfl (e₁.trans f), wittTypeLeIdeal_le_ker_iff ψ rfl (e₂.trans f'),
-    and_comm]
-  simp only [Finset.univ_unique, Finset.sum_singleton, Finset.forall_min_le_sum_min_iff]
+    wittTypeLeIdeal_le_ker_iff ψ rfl (e₁.trans f),
+    wittTypeLeIdeal_unit_le_ker_iff ψ rfl, e₂.length_eq, ← hl,
+    Nat.cast_le, and_comm]
   refine and_congr_right fun h ↦ ?_
   have := Finset.sum_le_sum_of_forall_sum_min_le h
   omega
@@ -363,6 +364,29 @@ theorem exists_ideal_map_mem_schubertWittLatticeSubfunctor_iff
   refine IsNilpotent.eq_zero ⟨p ^ k, ?_⟩
   rw [← hgx, ha] at ha'
   exact (map_pow g.hom.hom x _).symm.trans ha'
+
+/-- **Membership in `Gr_{≤μ}` is reflected along injective maps** `A → A'` with `A` perfect. -/
+theorem map_mem_schubertWittLatticeSubfunctor_iff [PerfectRing A.obj p] (f : A ⟶ A')
+    (hf : Function.Injective f.hom.hom) {Λ : (wittLatticeFunctor p n).obj A} :
+    (wittLatticeFunctor p n).map f Λ ∈ (schubertWittLatticeSubfunctor p n μ).obj A' ↔
+      Λ ∈ (schubertWittLatticeSubfunctor p n μ).obj A := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (schubertWittLatticeSubfunctor p n μ).map f h⟩
+  -- The ideal `I` cutting out the locus in `Spec A` where `Λ` lies in `Gr_{≤μ}` maps to zero in
+  -- every perfect field over `A'`, hence in the reduced ring `A'`, so it is zero.
+  obtain ⟨I, hI⟩ := exists_ideal_map_mem_schubertWittLatticeSubfunctor_iff μ Λ
+  have hid := hI (𝟙 A)
+  rw [(wittLatticeFunctor p n).map_id] at hid
+  refine hid.mpr fun a ha ↦ hf ?_
+  have hA' := isReducedFpAlgebra_iff.mp A'.property
+  have := hA'.1
+  rw [map_zero]
+  refine eq_zero_of_forall_map_perfectField_eq_zero p hA'.2 fun K _ _ _ φ ↦ ?_
+  let g : A' ⟶ ⟨CommRingCat.of K, isReducedFpAlgebra_of_charP⟩ :=
+    ObjectProperty.homMk (CommRingCat.ofHom φ)
+  have : PerfectRing (CommRingCat.of K) p := ‹PerfectRing K p›
+  have hg := (schubertWittLatticeSubfunctor p n μ).map g h
+  rw [Set.mem_preimage, ← Functor.map_comp_apply] at hg
+  exact (hI (f ≫ g)).mp hg ha
 
 /-- **Lattices with a Demazure filtration lie in `Gr_{≤μ}`.** If `Λ ⊆ W(A)ⁿ` is a lattice and
 `W(A)ⁿ ⧸ Λ` carries a Demazure filtration of type `μ` for the ideal `(p)`, then `Λ` lies in
