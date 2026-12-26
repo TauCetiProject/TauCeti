@@ -17,7 +17,7 @@ monodromy filtration of `N` centred at `c`. The annihilators of the steps of `F`
 of the dual space, `a ↦ (F (-a - 1))^⊥`, and this is a monodromy filtration of the transpose `Nᵗ`
 centred at `-c`: its graded piece of degree `a` is the dual of the graded piece of `F` of degree
 `-a`, and the isomorphisms `Nʳ : gr_{c + r} ≅ gr_{c - r}` transpose to those of `Nᵗ`. So for
-nilpotent `N` on a finite-dimensional `V` the monodromy filtration of `Nᵗ` is
+nilpotent `N` the monodromy filtration of `Nᵗ` is
 `a ↦ (N.monodromyFiltration (-a - 1))^⊥`, and the same holds for `-Nᵗ`, the monodromy operator of
 a dual Weil–Deligne representation.
 
@@ -77,7 +77,7 @@ theorem IsMonodromyFiltration.dualAnnihilator {c : ℤ} {F : ℤ → Submodule K
 
 /-- **The monodromy filtration of a transpose.** For nilpotent `N`, the step `a` of the monodromy
 filtration of `Nᵗ` is the annihilator of the step `-a - 1` of the monodromy filtration of `N`. -/
-theorem monodromyFiltration_dualMap [FiniteDimensional K V] (hN : IsNilpotent N) (a : ℤ) :
+theorem monodromyFiltration_dualMap (hN : IsNilpotent N) (a : ℤ) :
     monodromyFiltration (N.dualMap : Module.End K (Module.Dual K V)) a =
       (N.monodromyFiltration (-a - 1)).dualAnnihilator := by
   have h := (isMonodromyFiltration_zero_monodromyFiltration hN).dualAnnihilator
