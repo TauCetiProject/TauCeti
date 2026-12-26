@@ -10,6 +10,7 @@ import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Basis.LinearMap
+import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.LinearMap.Semiconj
 import TauCeti.LinearAlgebra.Matrix.Valuation.TwistedDet
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Subquotient

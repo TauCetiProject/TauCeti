@@ -12,7 +12,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Comparison
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # The weight filtration of a conjugate cocharacter in a tower of scalar extensions
@@ -53,20 +52,9 @@ theorem towerWeightFiltration_conjCocharacter (g : WithConv (H →ₐ[E] L)) (i 
         (AlgHom.mapValue (IsScalarTower.toAlgHom E L K) g))).towerWeightFiltration L V i =
       (l.towerWeightFiltration L V i).comap
         ((Comodule.pointsAction V g).symm.baseChange L K _ _).toLinearMap := by
-  let c := TensorProduct.AlgebraTensorModule.cancelBaseChange E L K K V
   let g' := AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom E L K) g
-  -- Cancelling the base change carries the action of `g` to that of its image in `G(K)`.
-  have hc (y : K ⊗[L] (L ⊗[E] V)) :
-      c ((Comodule.endOfPoint V g.ofConv).baseChange K y) =
-        Comodule.endOfPoint V g'.ofConv (c y) := by
-    have h : c.toLinearMap ∘ₗ (Comodule.endOfPoint V g.ofConv).baseChange K =
-        Comodule.endOfPoint V g'.ofConv ∘ₗ c.toLinearMap := by
-      ext v
-      have := LinearMap.congr_fun (Comodule.rTensor_comp_endOfPoint V
-        (IsScalarTower.toAlgHom E L K) g.ofConv) (1 ⊗ₜ v)
-      simpa [c, g', TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor]
-        using this
-    exact LinearMap.congr_fun h y
+  have hg' : g'.ofConv = (IsScalarTower.toAlgHom E L K).comp g.ofConv := by
+    simp only [g', AlgHom.mapValue_apply, ofConv_toConv]
   ext x
   obtain ⟨y, rfl⟩ := ((Comodule.pointsAction V g).baseChange L K _ _).surjective x
   have hy : (Comodule.pointsAction V g).baseChange L K _ _ y =
@@ -76,10 +64,11 @@ theorem towerWeightFiltration_conjCocharacter (g : WithConv (H →ₐ[E] L)) (i 
   have hinj := (Representation.apply_bijective (Comodule.basePointsRepresentation
     (H := K ⊗[E] H) (K ⊗[E] V)) (AlgHom.baseChangePointsMulEquiv (K := K) g')).injective
   have hsymm : (Comodule.pointsAction V g).symm.baseChange L K _ _
-      ((Comodule.pointsAction V g).baseChange L K _ _ y) = y :=
-    ((Comodule.pointsAction V g).baseChange L K _ _).symm_apply_apply y
+      ((Comodule.pointsAction V g).baseChange L K _ _ y) = y := by
+    rw [LinearEquiv.baseChange_symm, LinearEquiv.symm_apply_apply]
   rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, hsymm, hy, mem_towerWeightFiltration,
-    mem_towerWeightFiltration, hc, ← map_weightFiltration_basePointsRepresentation,
+    mem_towerWeightFiltration, Comodule.cancelBaseChange_baseChange_endOfPoint, ← hg',
+    ← map_weightFiltration_basePointsRepresentation,
     ← Comodule.basePointsRepresentation_baseChangePointsMulEquiv]
   exact ⟨fun ⟨_, hz, h⟩ ↦ hinj h ▸ hz, fun hz ↦ ⟨_, hz, rfl⟩⟩
 

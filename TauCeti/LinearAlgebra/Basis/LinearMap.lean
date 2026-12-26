@@ -9,15 +9,9 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Module.Torsion.Field
 import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
-import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
-# Semilinear maps on bases and on spaces of linear maps
-
-If a semilinear map carries a basis to a basis, coordinates in the first basis determine coordinates
-in the second. This file compares such coordinates on two modules related by a linear map, and it
-shows that a `σ`-semilinear endomorphism of a vector space carries a basis to a basis if a positive
-iterate of it acts on this basis by nonzero scalars.
+# Semilinear maps on spaces of linear maps
 
 Let `Φ` and `Ψ` be `σ`-semilinear endomorphisms of `V` and `W`. A `σ`-semilinear endomorphism `H`
 of `V →ₗ W` is compatible with evaluation if `H f (Φ x) = Ψ (f x)` for all `f` and `x`; for
@@ -31,8 +25,6 @@ the elementary maps between them.
 
 * `LinearMap.exists_forall_apply_apply_eq`: if `Φ` maps a basis to a basis, there is a
   `σ`-semilinear `H` with `H f (Φ x) = Ψ (f x)`.
-* `LinearMap.repr_eq_repr_apply_of_forall_eq`: if coordinates on a space `U` with a map `U → V` are
-  coordinates on `V`, this remains true after applying compatible semilinear maps to both bases.
 * `LinearMap.exists_basis_apply_eq_of_iterate_eq_smul`: if a positive iterate of `Φ` acts on a
   basis by nonzero scalars, then `Φ` maps this basis to a basis;
   `LinearMap.exists_basis_iterate_apply_eq_of_iterate_eq_smul`: so do all iterates of `Φ`.
@@ -44,28 +36,6 @@ public section
 open Function Module
 
 namespace LinearMap
-
-section Semiring
-
-/-- Let the linear maps `f : U → V` and `f' : U' → V'` form a commutative square with the
-`σ`-semilinear maps `Ψ : U → U'` and `Φ : V → V'`, let `Φ` carry a basis `e` to a basis `e'`, and
-let `Ψ` carry a basis `b` to a basis `b'`. If the coordinates of `x` in `b` are the coordinates of
-`f x` in `e` at the indices `g j`, the same holds for `f'`, `b'` and `e'`. -/
-theorem repr_eq_repr_apply_of_forall_eq {R S U U' V V' ι κ : Type*} [Semiring R] [Semiring S]
-    {σ : R →+* S} [AddCommMonoid U] [Module R U] [AddCommMonoid U'] [Module S U'] [AddCommMonoid V]
-    [Module R V] [AddCommMonoid V'] [Module S V'] {Φ : V →ₛₗ[σ] V'} {Ψ : U →ₛₗ[σ] U'}
-    {f : U →ₗ[R] V} {f' : U' →ₗ[S] V'} (hf : ∀ x, f' (Ψ x) = Φ (f x)) {e : Basis ι R V}
-    {e' : Basis ι S V'} (he : ∀ i, e' i = Φ (e i)) {b : Basis κ R U} {b' : Basis κ S U'}
-    (hb : ∀ j, b' j = Ψ (b j)) {g : κ → ι} (h : ∀ x j, b.repr x j = e.repr (f x) (g j)) (x : U')
-    (j : κ) : b'.repr x j = e'.repr (f' x) (g j) := by
-  have hcoord : b'.coord j = e'.coord (g j) ∘ₗ f' := b'.ext fun k ↦ by
-    rw [comp_apply, Basis.coord_apply, Basis.coord_apply, hb, hf,
-      repr_apply_of_forall_apply_eq_smul (a := 1) (b := b) (b' := b') fun i ↦ by simp [hb],
-      repr_apply_of_forall_apply_eq_smul (a := 1) (b := e) (b' := e') fun i ↦ by simp [he], h,
-      Pi.one_apply, Pi.one_apply]
-  exact LinearMap.congr_fun hcoord x
-
-end Semiring
 
 section CommSemiring
 
