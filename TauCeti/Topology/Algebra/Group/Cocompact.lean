@@ -29,7 +29,7 @@ Let `Γ` be a discrete subgroup of a locally compact topological group `G` whose
 * **Finite generation.** If `G` is connected, then `Γ` is finitely generated
   (`Subgroup.fg_of_compactSpace_quotient`). The action of `Γ` on `G` by right translation is
   properly discontinuous, with compact orbit space `G ⧸ Γ`, so this is a case of
-  `ProperlyDiscontinuousSMul.groupFG_of_compactSpace`.
+  `ProperlyDiscontinuousSMul.fg_of_compactSpace`.
 * **Real cocycles.** Every homomorphism `χ : Γ → ℝ` is the coboundary of a continuous function:
   there is a continuous `f : G → ℝ` with `f (g γ) = f g + χ γ` for all `g ∈ G` and `γ ∈ Γ`
   (`Subgroup.exists_continuousMap_mul_eq_add`). It is `f = -(∑ᶠ γ, ψ(g γ) χ γ) / ∑ᶠ γ, ψ(g γ)`,
@@ -191,7 +191,7 @@ theorem fg_of_compactSpace_quotient [ConnectedSpace G] [DiscreteTopology Γ] : G
       (Γ.tendsto_coe_cofinite_of_isDiscrete (isDiscrete_iff_discreteTopology.mpr ‹_›))
   -- `G ⧸ Γ` is by definition the orbit space of the right action of `Γ` on `G`.
   have : CompactSpace (MulAction.orbitRel.Quotient Γ.op G) := ‹CompactSpace (G ⧸ Γ)›
-  have := ProperlyDiscontinuousSMul.groupFG_of_compactSpace Γ.op G
+  have := ProperlyDiscontinuousSMul.fg_of_compactSpace Γ.op G
   exact (isMulFG_congr ((MulEquiv.inv' Γ).trans Γ.mopMulEquivOp)).2 this
 
 /-- **Real homomorphisms on a discrete cocompact subgroup are coboundaries.** Let `Γ` be a

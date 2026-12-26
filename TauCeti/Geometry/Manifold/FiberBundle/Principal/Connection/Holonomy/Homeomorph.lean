@@ -443,8 +443,8 @@ theorem flatModuliHolonomy_flatModuliHolonomyHomeomorph_symm
 /-! ### The representation loci are open -/
 
 /-- **The framed representation locus is open** in the space of representations, over a compact
-base: if the flat bundle of `ρ₀` is isomorphic to `P`, so is that of every representation near
-`ρ₀`. -/
+base: if `P` has an isomorphism with the flat bundle of `ρ₀` sending `y₀` to `[e₀, 1]`, so does the
+flat bundle of every representation near `ρ₀`. -/
 theorem isOpen_framedRepresentationLocus {y₀ : ManifoldTotalSpace G P}
     (hy₀ : ManifoldTotalSpace.proj G P y₀ = b₀) :
     IsOpen (framedRepresentationLocus IB IG b₀ y₀) := by

@@ -15,7 +15,7 @@ import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 A group `Γ` acting properly discontinuously by homeomorphisms on a connected, weakly locally compact
 space `E` with compact orbit space is finitely generated
-(`ProperlyDiscontinuousSMul.groupFG_of_compactSpace`): some compact set `K` has an interior whose
+(`ProperlyDiscontinuousSMul.fg_of_compactSpace`): some compact set `K` has an interior whose
 translates cover `E`, and the elements `γ` for which `γ K` meets `K`, of which there are finitely
 many, generate `Γ` (`TauCeti.closure_macbeathGenerators_eq_top`). The action need not be free.
 
@@ -32,7 +32,7 @@ open scoped Pointwise
 
 /-- **A group acting properly discontinuously and cocompactly is finitely generated**, if the space
 it acts on is connected and weakly locally compact. -/
-theorem ProperlyDiscontinuousSMul.groupFG_of_compactSpace (Γ E : Type*) [Group Γ]
+theorem ProperlyDiscontinuousSMul.fg_of_compactSpace (Γ E : Type*) [Group Γ]
     [TopologicalSpace E] [MulAction Γ E] [ContinuousConstSMul Γ E] [ProperlyDiscontinuousSMul Γ E]
     [WeaklyLocallyCompactSpace E] [ConnectedSpace E]
     [CompactSpace (MulAction.orbitRel.Quotient Γ E)] : Group.FG Γ := by

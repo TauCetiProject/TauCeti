@@ -16,7 +16,7 @@ The fundamental group of a compact connected manifold, and more generally of eve
 Hausdorff space with a universal cover, is finitely generated
 (`TauCeti.UniversalCover.fg_fundamentalGroup_of_compactSpace`). It acts on the universal cover by a
 covering action whose quotient is the given space, so this is a case of
-`IsQuotientCoveringMap.groupFG_of_compactSpace`.
+`IsQuotientCoveringMap.fg_of_compactSpace`.
 -/
 
 public section
@@ -29,6 +29,6 @@ manifold. -/
 theorem fg_fundamentalGroup_of_compactSpace {X : Type*} [TopologicalSpace X] [T2Space X]
     [CompactSpace X] [PathConnectedSpace X] [LocallyPathConnectedSpace X]
     [SemilocallySimplyConnectedSpace X] (x₀ : X) : Group.FG (FundamentalGroup X x₀) :=
-  (isQuotientCoveringMap (x₀ := x₀)).groupFG_of_compactSpace
+  (isQuotientCoveringMap (x₀ := x₀)).fg_of_compactSpace
 
 end TauCeti.UniversalCover

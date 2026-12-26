@@ -18,13 +18,13 @@ import TauCeti.Topology.IsLocalHomeomorph.Basic
 Let `p : E → X` be the quotient of a space `E` by a covering action of a group `Γ`
 (`IsQuotientCoveringMap p Γ`), with `X` Hausdorff. Then the action is properly discontinuous
 (`IsQuotientCoveringMap.properlyDiscontinuousSMul`). If moreover `X` is compact and `E` is
-connected, then `Γ` is finitely generated (`IsQuotientCoveringMap.groupFG_of_compactSpace`), as is
+connected, then `Γ` is finitely generated (`IsQuotientCoveringMap.fg_of_compactSpace`), as is
 every group acting properly discontinuously with compact orbit space on a connected, weakly locally
-compact space (`ProperlyDiscontinuousSMul.groupFG_of_compactSpace`).
+compact space (`ProperlyDiscontinuousSMul.fg_of_compactSpace`).
 
 ## Main results
 
-* `IsQuotientCoveringMap.groupFG_of_compactSpace`: the group of a covering action with compact
+* `IsQuotientCoveringMap.fg_of_compactSpace`: the group of a covering action with compact
   Hausdorff quotient on a connected space is finitely generated.
 -/
 
@@ -37,7 +37,7 @@ variable {E X Γ : Type*} [TopologicalSpace E] [TopologicalSpace X] [Group Γ] [
 
 /-- **The group of a cocompact covering is finitely generated.** If `Γ` acts on a connected
 space `E` by a covering action with compact Hausdorff quotient, then `Γ` is finitely generated. -/
-theorem groupFG_of_compactSpace (hp : IsQuotientCoveringMap p Γ)
+theorem fg_of_compactSpace (hp : IsQuotientCoveringMap p Γ)
     [T2Space X] [CompactSpace X] [ConnectedSpace E] : Group.FG Γ := by
   have := hp.toContinuousConstSMul
   have := hp.properlyDiscontinuousSMul
@@ -53,6 +53,6 @@ theorem groupFG_of_compactSpace (hp : IsQuotientCoveringMap p Γ)
   have : CompactSpace (MulAction.orbitRel.Quotient Γ E) :=
     (hp.toIsQuotientMap.orbitRelQuotientHomeomorph fun _ _ ↦ hp.apply_eq_iff_mem_orbit).symm
       |>.compactSpace
-  exact ProperlyDiscontinuousSMul.groupFG_of_compactSpace Γ E
+  exact ProperlyDiscontinuousSMul.fg_of_compactSpace Γ E
 
 end IsQuotientCoveringMap
