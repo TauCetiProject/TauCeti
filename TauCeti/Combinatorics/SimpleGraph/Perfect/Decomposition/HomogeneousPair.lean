@@ -291,9 +291,10 @@ theorem exists_complete_anticomplete (h : G.IsHomogeneousPair A B)
   · exact (compl_adj .. |>.mp (hdual x hx)).2 ((h.left x hx v hv a ha).mp hvx.symm)
   · exact hvy ((h.right y hy b hb v hv).mp (hall y hy)).symm
 
-/-- The perfect auxiliary graph on the pair in the Chvátal–Sbihi lemma.
-The two extra vertices can be taken from the exterior, with their original
-adjacencies to the pair. Only their mutual edge may have to be added. -/
+/-- The perfect auxiliary graph in the Chvátal–Sbihi lemma. For a homogeneous pair `A`, `B`
+in a minimal imperfect graph, there are distinct vertices `x`, `y` outside `A ∪ B` such that
+`x` is complete to `A` and anticomplete to `B`, `y` is complete to `B` and anticomplete to `A`,
+and adding the edge `xy` and inducing on `A ∪ B ∪ {x, y}` gives a perfect graph. -/
 theorem exists_isPerfect_induce_sup_edge (h : G.IsHomogeneousPair A B)
     (hG : G.IsMinimalImperfect) :
     ∃ x ∉ A ∪ B, ∃ y ∉ A ∪ B, x ≠ y ∧

@@ -135,12 +135,13 @@ theorem preconnected_induce_compl_of_isClique {S : Set V} (hS : G.IsClique S) :
   by_contra h
   exact hG.not_isStarCutset S (isStarCutset_def.2 ⟨⟨s, hs, fun x hx hxs ↦ hS hs hx hxs.symm⟩, h⟩)
 
-/-- If a vertex `q` of a nontrivial set has an outside nonneighbour, then some outside
-nonneighbour of `q` has a neighbour in the set. Otherwise deleting `q` and its outside
-neighbours would separate the rest of the set from the remaining outside vertices. -/
+/-- In a minimal imperfect graph, if a vertex `q` of a nontrivial set `Q` has a nonneighbour
+outside `Q`, then some nonneighbour of `q` outside `Q` has a neighbour in `Q`. -/
 theorem exists_notMem_adj_and_not_adj_of_not_adj {Q : Set V} {q q' w : V}
     (hq : q ∈ Q) (hq' : q' ∈ Q) (hne : q' ≠ q) (hw : w ∉ Q) (hwq : ¬G.Adj w q) :
     ∃ y ∉ Q, ∃ x ∈ Q, G.Adj y x ∧ ¬G.Adj y q := by
+  -- Otherwise deleting `q` and its outside neighbours would separate the rest of `Q`
+  -- from the remaining outside vertices.
   let S := insert q {x | x ∉ Q ∧ G.Adj x q}
   have hcen : ∀ x ∈ S, x ≠ q → G.Adj q x := by
     rintro x (rfl | ⟨-, hx⟩) hxq
