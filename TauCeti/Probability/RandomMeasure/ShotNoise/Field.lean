@@ -103,8 +103,9 @@ theorem shotNoiseField_of_eq_sum_dirac {ι : Type*} {x : S} {ω : Ω}
 the point, for a jointly measurable kernel. -/
 @[fun_prop]
 theorem measurable_shotNoiseField_left {ω : Ω} [SFinite (Φ ω)] (hk : Measurable (uncurry k)) :
-    Measurable fun x ↦ shotNoiseField Φ k x ω :=
-  (by fun_prop : Measurable (uncurry fun (x : S) (p : S × ℝ≥0) ↦ (p.2 : ℝ≥0∞) * k p.1 x)
+    Measurable fun x ↦ shotNoiseField Φ k x ω := by
+  simp only [shotNoiseField_def]
+  exact (by fun_prop : Measurable (uncurry fun (x : S) (p : S × ℝ≥0) ↦ (p.2 : ℝ≥0∞) * k p.1 x)
     ).lintegral_prod_right'
 
 /-- For a sample `ω` at which `Φ ω` is s-finite and an s-finite measure `ν` on `S`, the
@@ -123,8 +124,9 @@ variable [MeasurableSpace Ω]
 random measure. -/
 @[fun_prop]
 theorem measurable_shotNoiseField (hΦ : Measurable Φ) {x : S} (hk : Measurable fun c ↦ k c x) :
-    Measurable (shotNoiseField Φ k x) :=
-  (Measure.measurable_lintegral
+    Measurable (shotNoiseField Φ k x) := by
+  rw [funext (shotNoiseField_def Φ k x)]
+  exact (Measure.measurable_lintegral
     (by fun_prop : Measurable fun p : S × ℝ≥0 ↦ (p.2 : ℝ≥0∞) * k p.1 x)).comp hΦ
 
 variable {P : Measure Ω}
@@ -160,8 +162,9 @@ theorem lintegral_lintegral_shotNoiseField [SigmaFinite (Measure.intensity P Φ)
   rw [lintegral_congr_ae (ae_lintegral_shotNoiseField_eq hΦ hk ν),
     ← Measure.lintegral_intensity hΦ (by fun_prop :
       Measurable fun p : S × ℝ≥0 ↦ (p.2 : ℝ≥0∞) * ∫⁻ x, k p.1 x ∂ν).aemeasurable]
-  exact (lintegral_shotNoiseField_eq (Φ := fun _ : Unit ↦ Measure.intensity P Φ)
-    (ω := ()) hk ν).symm
+  -- Apply Tonelli to the intensity viewed as a constant random measure.
+  simpa only [shotNoiseField_def] using
+    (lintegral_shotNoiseField_eq (Φ := fun _ : Unit ↦ Measure.intensity P Φ) (ω := ()) hk ν).symm
 
 /-- **Local integrability of the shot-noise field**: let `Φ` be a random measure with σ-finite
 intensity `ζ` on a weakly locally compact, σ-compact space of centres, and `μ` an s-finite measure.
