@@ -44,7 +44,7 @@ This file records that factorization and the truncation bound it yields.
 * `ProbabilityTheory.cond_pi_real_singleton`: the real mass of a point under a finite product
   measure conditioned on an event `s` is the product of the masses of the coordinates divided by
   the mass of `s` when the point is in `s`, and `0` otherwise.
-* `ProbabilityTheory.cond_univ_pi`: a finite product measure conditioned on a box is the product
+* `ProbabilityTheory.cond_pi_univ_pi`: a finite product measure conditioned on a box is the product
   of the conditioned factors.
 
 ## Implementation notes
@@ -307,7 +307,7 @@ theorem cond_pi_real_singleton {ι : Type*} [Fintype ι] {α : ι → Type*}
 /-- Conditioning a finite product of finite measures on a measurable box `univ.pi s` conditions
 each factor on its side: the conditional law is the product of the laws `(μ i)[|s i]`. If some side
 is null, both measures are zero. -/
-theorem cond_univ_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
+theorem cond_pi_univ_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
     [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, IsFiniteMeasure (μ i)]
     {s : ∀ i, Set (α i)} (hs : ∀ i, MeasurableSet (s i)) :
     (Measure.pi μ)[|univ.pi s] = Measure.pi fun i ↦ (μ i)[|s i] := by

@@ -51,8 +51,8 @@ probability that both are empty.
 
 ## References
 
-* Nathan Ross, *Fundamentals of Stein's method*, Probability Surveys 8 (2011), 210-293,
-  Example 4.15, pp. 53-54.
+* Nathan Ross, *Fundamentals of Stein's method*, Probability Surveys 8 (2011), 210-293;
+  arXiv:1109.1880, version 1. Example 4.15, pp. 53-54 of the arXiv version.
 * A. D. Barbour, Lars Holst and Svante Janson, *Poisson Approximation*, Oxford University Press,
   1992, Chapter 6.
 -/
@@ -130,7 +130,7 @@ private theorem exists_isCoupling_emptyIndicators (P : α → Measure β)
   have (a : α) : IsProbabilityMeasure (ρ a) := (hρ a).isProbabilityMeasure
   have (a : α) : IsProbabilityMeasure (P a)[|{c}ᶜ] := (hρ a).isProbabilityMeasure_right
   have h := (IsCoupling.pi hρ).map hE hE
-  rw [← cond_univ_pi P fun _ ↦ (MeasurableSet.singleton c).compl, ← preimage_emptyIndicators,
+  rw [← cond_pi_univ_pi P fun _ ↦ (MeasurableSet.singleton c).compl, ← preimage_emptyIndicators,
     map_cond_preimage hE.aemeasurable hm.nullMeasurableSet] at h
   refine ⟨_, h, ?_⟩
   rw [ae_map_iff (by fun_prop) (Set.toFinite _).measurableSet,
