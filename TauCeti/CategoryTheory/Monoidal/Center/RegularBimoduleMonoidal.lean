@@ -213,7 +213,8 @@ noncomputable def rightUnitor (F : RegularBimoduleFunctor C) : tensorObj F tenso
 
 /-- The data of the composition monoidal structure. -/
 @[reducible]
-noncomputable instance monoidalCategoryStruct : MonoidalCategoryStruct (RegularBimoduleFunctor C) where
+noncomputable instance monoidalCategoryStruct :
+    MonoidalCategoryStruct (RegularBimoduleFunctor C) where
   tensorObj := tensorObj
   whiskerLeft F _ _ g := tensorHom (𝟙 F) g
   whiskerRight f G := tensorHom f (𝟙 G)
