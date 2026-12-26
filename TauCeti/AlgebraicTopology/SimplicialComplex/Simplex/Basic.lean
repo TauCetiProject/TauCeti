@@ -130,6 +130,13 @@ theorem faces_simplexBoundary_pair [DecidableEq ι] {v w : ι} (hne : v ≠ w) :
       have hc := congrArg Finset.card he
       simp [Finset.card_pair hne] at hc
 
+/-- The vertices of the boundary of an edge are its two endpoints. -/
+theorem setOf_singleton_mem_simplexBoundary_pair [DecidableEq ι] {v w : ι} (hvw : v ≠ w) :
+    {x | ({x} : Finset ι) ∈ simplexBoundary {v, w}} = {v, w} := by
+  ext x
+  rw [Set.mem_ofPred_eq, ← mem_faces, faces_simplexBoundary_pair hvw]
+  simp
+
 /-- An abstract simplex has finitely many faces: they are subsets of the spanning set. -/
 theorem finite_faces_simplex (V : Finset ι) : (simplex V).faces.Finite :=
   V.powerset.finite_toSet.subset fun _ hσ => Finset.mem_powerset.mpr (mem_simplex.mp hσ).2
