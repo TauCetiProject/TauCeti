@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Coalgebra.Cobar
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
-import TauCeti.RingTheory.GradedAlgebra.SignedDerivation.Generators
 
 /-!
 # Twisting cochains and the cobar universal property
@@ -159,18 +158,6 @@ theorem isTwistingCochain_neg_ι :
     simp only [LinearMap.neg_apply, map_neg, cobarDifferential_ι]
     abel
 
-/-- A graded algebra map out of the cobar construction into a graded algebra with a linear map `dA`
-satisfying the Leibniz rule commutes with `cobarDifferential` and `dA` if and only if it does so on
-the desuspended generators. The map `dA` need not have degree one or square to zero. -/
-theorem map_cobarDifferential_iff
-    (hdA : ∀ {p : ℤ} {a : A}, a ∈ 𝒜 p → ∀ b, dA (a * b) = dA a * b + p.negOnePow • (a * dA b))
-    (φ : tensorAlgebraPiece (G.shift (-1)) →ₐᵍ[R] 𝒜) :
-    (∀ x, dA (φ x) = φ (cobarDifferential G Δ dC x)) ↔
-      ∀ c, dA (φ (ι R c)) = φ (cobarDifferential G Δ dC (ι R c)) :=
-  ⟨fun h _ ↦ h _, fun h ↦ apply_map_eq_map_apply_of_signedLeibniz_of_adjoin_eq_top
-    (𝒜 := tensorAlgebraPiece (G.shift (-1))) (cobarDifferential_mul G Δ dC) hdA φ
-    (GradedFunLike.map_mem φ) adjoin_range_ι (Set.forall_mem_range.2 h)⟩
-
 namespace IsNonCounitalDGCoalgebra
 
 variable (hC : IsNonCounitalDGCoalgebra G Δ dC) (hA : IsDGAlgebra 𝒜 dA)
@@ -183,7 +170,7 @@ noncomputable def cobarLift (τ : C →ₗ[R] A) (hτ : IsTwistingCochain G Δ d
     (LinearMap.isHomogeneous_def.mpr fun p c hc ↦ by
       rw [InternalGrading.shift_piece] at hc
       simpa [add_assoc] using hτ.isHomogeneous.neg.map_mem hc)
-  map_d' := (map_cobarDifferential_iff hA.leibniz _).2 fun c ↦ by
+  map_d' := (map_cobarDifferential_iff G Δ dC hA.leibniz _).2 fun c ↦ by
     rw [coe_tensorAlgebraGradedLift, lift_ι_apply, LinearMap.neg_apply, map_neg dA,
       cobarDifferential_ι, map_sub, map_cobar_quadratic]
     simp only [← AlgHom.toLinearMap_eq_coe, ι_comp_lift, quadratic_neg, lift_ι_apply,
