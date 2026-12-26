@@ -8,8 +8,10 @@ module
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Properties
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Prod
 public import TauCeti.Topology.Homotopy.Homotopic.Homotopy
+public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Finite
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.CWComplex
+import TauCeti.AlgebraicTopology.SimplicialSet.Realization.CompactlyGenerated
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Prod
 import TauCeti.CategoryTheory.Category.ULift
 import TauCeti.Topology.Category.TopCat.Monoidal
@@ -28,6 +30,10 @@ category `[1] = Fin 2` this gives the cylinder `B(C × [1]) ≃ₜ BC × I`
 (`TauCeti.CategoryTheory.classifyingSpace.prodFinTwoHomeomorph`). It sends the objects `(X, 0)` and
 `(X, 1)` to the two ends of the segment over the vertex of `X`, and its inverse restricts on the
 two ends to the maps induced by the inclusions `X ↦ (X, 0)` and `X ↦ (X, 1)` of `C` into `C × [1]`.
+
+Without any finiteness hypothesis, `prodMap C D` is a weak homotopy equivalence
+(`TauCeti.CategoryTheory.classifyingSpace.isWeakHomotopyEquivalence_prodMap`), so the homotopy
+groups of `B(C × D)` are the products of those of `BC` and of `BD`.
 
 For small categories `C` and `D` in a common universe, `prodMap C D` is the realization of the
 isomorphism `CategoryTheory.nerve.prodIso C D : N(C × D) ≅ N C ⊗ N D` followed by the comparison
@@ -106,6 +112,16 @@ private lemma isHomeomorph_prodMap_of_univ (C D : Type u) [Category.{u} C] [Cate
   exact (SSet.isHomeomorph_prodComparison_toTop _ _ h).comp
     (TopCat.homeoOfIso (SSet.toTop.mapIso (nerve.prodIso C D))).isHomeomorph
 
+/-- `isWeakHomotopyEquivalence_prodMap` for small categories in a common universe. -/
+private lemma isWeakHomotopyEquivalence_prodMap_of_univ (C D : Type u) [Category.{u} C]
+    [Category.{u} D] : (prodMap C D).IsWeakHomotopyEquivalence := by
+  have h : prodMap C D = (prodComparison SSet.toTop (nerve C) (nerve D)).hom.comp
+      (TopCat.homeoOfIso (SSet.toTop.mapIso (nerve.prodIso C D))).toContinuousMap :=
+    DFunLike.coe_injective (prodMap_eq_prodComparison_comp C D)
+  rw [h]
+  exact (SSet.isWeakHomotopyEquivalence_prodComparison_toTop _ _).comp
+    (Homeomorph.isWeakHomotopyEquivalence _)
+
 variable (C : Type u₁) [Category.{v₁} C] (D : Type u₂) [Category.{v₂} D]
 
 /-- Lifting both factors to the common universe `max u₁ v₁ u₂ v₂` with `AsSmall` turns
@@ -138,6 +154,20 @@ theorem prodMap_bijective : Function.Bijective (prodMap C D) := by
   rw [prodMap_eq_comp]
   exact (Homeomorph.bijective _).comp
     ((prodMap_bijective_of_univ _ _).comp (Homeomorph.bijective _))
+
+/-- **The classifying space of a product is weakly equivalent to the product.** The map
+`B(C × D) → BC × BD` induced by the two projections is a weak homotopy equivalence, for all
+categories `C` and `D`. -/
+theorem isWeakHomotopyEquivalence_prodMap : (prodMap C D).IsWeakHomotopyEquivalence := by
+  have h : prodMap C D =
+      ((asSmallHomeomorph.{max u₂ v₂} C).prodCongr
+          (asSmallHomeomorph.{max u₁ v₁} D)).symm.toContinuousMap.comp
+        ((prodMap (AsSmall.{max u₂ v₂} C) (AsSmall.{max u₁ v₁} D)).comp
+          (homeomorphOfStrictIso _ _ (AsSmall.prod_up_comp_prod_down C D)
+            (AsSmall.prod_down_comp_prod_up C D)).toContinuousMap) :=
+    DFunLike.coe_injective (prodMap_eq_comp C D)
+  rw [h, Homeomorph.isWeakHomotopyEquivalence_comp_comp_iff]
+  exact isWeakHomotopyEquivalence_prodMap_of_univ _ _
 
 /-- The map `B(C × D) → BC × BD` induced by the two projections is a homeomorphism onto the
 product when `BC` or `BD` is locally compact. -/

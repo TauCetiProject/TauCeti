@@ -7,8 +7,9 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.FrameMatrix
+public import TauCeti.NumberTheory.NumberField.TorsionPoints
+public import TauCeti.NumberTheory.NumberField.CMType.Trace
 import TauCeti.NumberTheory.NumberField.CMField.Basic
-import TauCeti.RingTheory.Trace.RingHom
 
 /-!
 # Relative trace pairing of a Weil lattice
@@ -54,13 +55,10 @@ theorem exists_apply_ringOfIntegers_eq_finsum_mul_star (W : WeilData Φ)
   let : FiniteDimensional K E := FiniteDimensional.right ℚ K E
   have hint := W.isIntegral_trace_mul_star_of_mem_weil_lattice hbase hx hy
   refine ⟨⟨Algebra.trace K E (x * star y), hint⟩, ?_⟩
-  rw [hΦ]
   calc
     ι (↑(⟨Algebra.trace K E (x * star y), hint⟩ : 𝓞 K)) =
         ι (Algebra.trace K E (x * star y)) := congrArg ι (RingOfIntegers.coe_mk hint)
-    _ = _ := by
-      simpa only [map_mul, star_eq_complexConj, complexEmbedding_complexConj, Complex.star_def]
-        using ι.apply_trace_eq_finsum (x * star y)
+    _ = _ := ι.apply_trace_mul_star_eq_finsum hΦ x y
 
 /-- **Periods of the frame forms.** Suppose the imaginary scalar generates the extended absolute
 inverse different of the base and the CM type consists of all extensions of `ι : K →+* ℂ`. Let
@@ -90,5 +88,30 @@ theorem frameMatrix_mulVec_realImage_star_smul_mem {n I : Type*} [Fintype n] [De
     ring
   rw [frameMatrix_mulVec_realImage, hsum, ← mul_assoc, mul_comm]
   exact hΛ a _ hb
+
+/-- **Torsion periods of the frame forms.** Suppose the CM type consists of all extensions of
+`ι : K →+* ℂ`, let `Λ ⊂ ℂ` be stable under the base integers, and let `b * ι c ∈ Λ` for some
+nonzero `c ∈ K`. Then, with no integrality condition on the frame vector or on the rational
+vector, row `i` of the frame matrix at scale `b` sends the real image of every rational vector
+`γ` to a torsion point of `Λ`: some positive multiple lands in `Λ`. -/
+theorem frameMatrix_mulVec_realImage_mem_torsionPoints {n I : Type*} [Fintype n] [DecidableEq n]
+    (W : WeilData Φ) (ι : K →+* ℂ)
+    (hΦ : (Φ : Set (E →+* ℂ)) = {φ | φ.comp (algebraMap K E) = ι})
+    {Λ : Submodule ℤ ℂ} (hΛ : ∀ a : 𝓞 K, ∀ l ∈ Λ, ι (a : K) * l ∈ Λ)
+    {b : ℂ} {c : K} (hc : c ≠ 0) (hb : b * ι c ∈ Λ) {w : I → E} {γ : n → E} (i : I × n) :
+    (W.frameMatrix n b w *ᵥ W.realImage γ) i ∈ Λ.torsionPoints := by
+  obtain ⟨j, k⟩ := i
+  set t : K := Algebra.trace K E (γ k * star (w j)) with ht
+  -- The Hermitian pairing in the complex coordinates is the image of the relative trace `t`.
+  have hsum : ∑ τ, Φ.embedding τ (γ k) * conj (Φ.embedding τ (w j)) = ι t := by
+    rw [ht, ι.apply_trace_mul_star_eq_finsum hΦ, Φ.finsum_mem_eq_sum_embedding]
+    refine Finset.sum_congr rfl fun τ _ ↦ ?_
+    rw [Complex.star_def]
+  rw [frameMatrix_mulVec_realImage, hsum]
+  -- Write `b * ι t` as `ι (t / c) · (b * ι c)` and apply the general torsion lemma.
+  have hιc : ι c ≠ 0 := by simpa using (map_ne_zero_iff ι ι.injective).2 hc
+  have hcancel : b * ι t = ι (t / c) * (b * ι c) := by rw [map_div₀]; field_simp
+  rw [hcancel]
+  exact ι.map_mul_mem_torsionPoints_of_ringOfIntegers_stable hΛ hb _
 
 end TauCeti.WeilData

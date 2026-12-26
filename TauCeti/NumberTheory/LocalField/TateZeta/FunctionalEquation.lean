@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LocalField.TateZeta.Nonarchimedean
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import TauCeti.Analysis.Complex.HalfPlaneIdentity
+import TauCeti.Analysis.Complex.HalfPlane.Identity
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.NumberTheory.LocalField.Haar.Character
 import TauCeti.NumberTheory.LocalField.NormedField

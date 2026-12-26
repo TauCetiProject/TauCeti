@@ -61,6 +61,8 @@ zero and one.
   ofReal (exp (a c) / a)` for `0 < a`, `∫⁻ s in Ioi c, ofReal (exp (a s)) =
   ofReal (-exp (a c) / a)` for `a < 0`, and `∫⁻ s in Ioi 0, ofReal (exp (-a s)) = ofReal a⁻¹`
   for `0 < a`.
+* `TauCeti.lintegral_Ioi_ofReal_mul_exp_neg_mul`: the exponential density has tails
+  `∫⁻ s in Ioi c, ofReal (a * exp (-(a * s))) = ofReal (exp (-(a * c)))` for `0 < a`.
 * `TauCeti.integral_Ioi_exp_neg_mul`: the Bochner integral `∫ s in Ioi 0, exp (-a s) = a⁻¹`
   for `0 ≤ a`.
 * `TauCeti.integrableOn_exp_neg_div_Ioi_iff` and `TauCeti.integrableOn_exp_div_Iic_iff`:
@@ -315,6 +317,17 @@ theorem lintegral_Ioi_ofReal_exp_neg_mul {a : ℝ} (ha : 0 < a) :
     ∫⁻ s in Ioi 0, ENNReal.ofReal (Real.exp (-a * s)) = ENNReal.ofReal a⁻¹ := by
   rw [lintegral_Ioi_ofReal_exp_mul (neg_neg_of_pos ha)]
   simp
+
+/-- `∫_c^∞ a e^{-a s} ds = e^{-a c}` for `0 < a`, as a Lebesgue integral: the exponential density
+gives the half-line `(c, ∞)` the mass `e^{-a c}`. -/
+theorem lintegral_Ioi_ofReal_mul_exp_neg_mul {a : ℝ} (ha : 0 < a) (c : ℝ) :
+    ∫⁻ s in Ioi c, ENNReal.ofReal (a * Real.exp (-(a * s))) =
+      ENNReal.ofReal (Real.exp (-(a * c))) := by
+  simp_rw [ENNReal.ofReal_mul ha.le, ← neg_mul]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    lintegral_Ioi_ofReal_exp_mul (neg_neg_of_pos ha), ← ENNReal.ofReal_mul ha.le]
+  congr 1
+  field_simp
 
 /-- `∫_0^∞ e^{-a s} ds = 1 / a` for `0 ≤ a`, as a Bochner integral. At `a = 0` both sides are `0`,
 the constant `1` not being integrable on `(0, ∞)`. -/

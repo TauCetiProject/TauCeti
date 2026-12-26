@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Matrix
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classical
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
+import TauCeti.LinearAlgebra.Matrix.Cartan.Chain
 
 /-!
 # The Coxeter matrix of a Dynkin type
@@ -224,14 +225,6 @@ private lemma coxeterMatrixD_apply_eq_ite {n : ℕ} (hn : 4 ≤ n) (a b : Fin n)
   simp only [CoxeterMatrix.D, Matrix.of_apply, Fin.ext_iff]
   split_ifs <;> first | rfl | (exfalso; omega)
 
-/-- The entries of `CartanMatrix.D n`, with the edge condition written as a single disjunction. -/
-private lemma cartanMatrixD_apply_eq_ite (n : ℕ) (i j : Fin n) :
-    CartanMatrix.D n i j = if i = j then 2 else
-      if ¬ n ≤ 2 ∧ ((i.val = 2 ∧ j.val < 2) ∨ (j.val = 2 ∧ i.val < 2) ∨
-        (i.val + 1 = j.val ∧ 2 ≤ i.val) ∨ (j.val + 1 = i.val ∧ 2 ≤ j.val)) then -1 else 0 := by
-  simp only [CartanMatrix.D, Matrix.of_apply]
-  split_ifs <;> omega
-
 /-- The entries of `CoxeterMatrix.D n`, for `4 ≤ n`, read with their indices reversed, are the
 ones the Cartan matrix of type `Dₙ` prescribes for a simply-laced diagram: Mathlib numbers
 `CoxeterMatrix.D n` in Bourbaki's order and `CartanMatrix.D n` in the reverse order. -/
@@ -242,7 +235,7 @@ private lemma coxeterMatrixD_eq_ite {n : ℕ} (hn : 4 ≤ n) (i j : Fin n) :
   have hj := j.isLt
   have hir : (i.rev : ℕ) = n - 1 - i := by rw [Fin.val_rev]; omega
   have hjr : (j.rev : ℕ) = n - 1 - j := by rw [Fin.val_rev]; omega
-  rw [coxeterMatrixD_apply_eq_ite hn, cartanMatrixD_apply_eq_ite]
+  rw [coxeterMatrixD_apply_eq_ite hn, cartanMatrix_D_apply]
   simp only [Fin.ext_iff]
   generalize (i.rev : ℕ) = a at hir ⊢
   generalize (j.rev : ℕ) = b at hjr ⊢

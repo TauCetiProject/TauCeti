@@ -40,6 +40,9 @@ components of the localizations, so `H^{s,p}(V)` is not a complex normed space.
   `H^{s,p}(V)`.
 * `TauCeti.SquareChartPartition.besselPotentialAlmostComplexStructure`: the same as an almost
   complex structure.
+* `TauCeti.SquareChartPartition.sobolevComplexStructureL`: the case `p = 2`, multiplication by `i`
+  on the spaces `H^s(V)` of distributional sections, with square `-1`
+  (`TauCeti.SquareChartPartition.sobolevComplexStructureL_sobolevComplexStructureL`).
 -/
 
 public section
@@ -107,7 +110,7 @@ theorem besselPotentialToDistribution_besselPotentialComplexStructureL_of_eq_ofS
     A.besselPotentialToDistribution s p (A.besselPotentialComplexStructureL s hp hp_top u) =
       BundleDistribution.ofSection I F fun x ↦ Complex.I • φ x := by
   rw [besselPotentialToDistribution_besselPotentialComplexStructureL, hu,
-    BundleDistribution.mapCLM_ofSection _ hφ]
+    BundleDistribution.mapCLM_ofSection _ (hφ.locallyIntegrableSection I)]
   simp
 
 /-- **`J ∘ J = -1`.** Multiplying an element of `H^{s,p}` twice by `i` negates it. -/
@@ -153,5 +156,74 @@ theorem besselPotentialSpaceCongr_besselPotentialComplexStructureL
       B.besselPotentialComplexStructureL s hp hp_top
         (A.besselPotentialSpaceCongr B s hp hp_top u) :=
   B.besselPotentialToDistribution_injective (by simp)
+
+/-! ### The case `p = 2` on the Sobolev spaces `H^s` -/
+
+section Sobolev
+
+open BundleDistribution
+
+variable (s) in
+/-- **Multiplication by `i` on Sobolev sections** of a complex vector bundle `V`, as a continuous
+real-linear map of `H^s(V)`: the case `p = 2` of
+`TauCeti.SquareChartPartition.besselPotentialComplexStructureL`, stated on the spaces `H^s` of
+distributional sections. -/
+def sobolevComplexStructureL : A.sobolevSpace s →L[ℝ] A.sobolevSpace s :=
+  A.sobolevMapCLM A (contMDiff_smulIEquiv_bundle (IB := I) (G := F) (n := ∞) (W := V)) s
+
+variable {A}
+
+/-- Multiplication by `i` on `H^s` represents the action of multiplication by `i` on distributional
+sections. -/
+@[simp]
+theorem toDistribution_sobolevComplexStructureL (ψ : A.sobolevSpace s) :
+    A.toDistribution s (A.sobolevComplexStructureL s ψ) =
+      mapCLM (contMDiff_smulIEquiv_bundle (IB := I) (n := ∞)) (A.toDistribution s ψ) :=
+  A.toDistribution_sobolevMapCLM A _ ψ
+
+/-- **`J ∘ J = -1`.** Multiplying an element of `H^s` twice by `i` negates it. -/
+@[simp]
+theorem sobolevComplexStructureL_sobolevComplexStructureL (ψ : A.sobolevSpace s) :
+    A.sobolevComplexStructureL s (A.sobolevComplexStructureL s ψ) = -ψ := by
+  -- It is the case `p = 2` of the complex structure of `H^{s,p}`, read through `H^{s,2} ≃ H^s`.
+  set ψ' := (A.besselPotentialSpaceTwoEquivSobolevSpace s).symm ψ
+  have h := congrArg (A.besselPotentialToDistribution s 2)
+    (A.besselPotentialComplexStructureL_besselPotentialComplexStructureL (s := s)
+      ENNReal.one_lt_two ENNReal.ofNat_ne_top ψ')
+  have hψ : A.toDistribution s ψ = A.besselPotentialToDistribution s 2 ψ' := by
+    simp [ψ']
+  simp only [besselPotentialToDistribution_besselPotentialComplexStructureL, map_neg] at h
+  refine A.toDistribution_injective s ?_
+  rw [toDistribution_sobolevComplexStructureL, toDistribution_sobolevComplexStructureL, map_neg,
+    hψ, h]
+
+/-- Multiplication by `i` is injective on `H^s(V)`. -/
+@[simp]
+theorem sobolevComplexStructureL_eq_zero_iff {ψ : A.sobolevSpace s} :
+    A.sobolevComplexStructureL s ψ = 0 ↔ ψ = 0 := by
+  refine ⟨fun h ↦ ?_, by rintro rfl; exact map_zero _⟩
+  rw [← neg_eq_zero, ← sobolevComplexStructureL_sobolevComplexStructureL, h, map_zero]
+
+variable [SigmaCompactSpace M]
+
+/-- If `ψ ∈ H^s(V)` is given by a locally integrable section `u`, then `i ψ` is given by
+`x ↦ i u(x)`. -/
+theorem toDistribution_sobolevComplexStructureL_of_eq_ofSection {ψ : A.sobolevSpace s}
+    {u : ∀ x, V x} (hu : LocallyIntegrableSection I F u)
+    (hψ : A.toDistribution s ψ = ofSection I F u) :
+    A.toDistribution s (A.sobolevComplexStructureL s ψ) =
+      ofSection I F fun x ↦ Complex.I • u x := by
+  rw [toDistribution_sobolevComplexStructureL, hψ, mapCLM_ofSection _ hu]
+  simp
+
+/-- On smooth sections, `TauCeti.SquareChartPartition.sobolevComplexStructureL` is multiplication
+by `i`. -/
+@[simp]
+theorem sobolevComplexStructureL_ofContMDiffSection (σ : Cₛ^∞⟮I; F, V⟯) :
+    A.sobolevComplexStructureL s (A.ofContMDiffSection s σ) = A.ofContMDiffSection s
+      (ContMDiffSection.clmApply ⟨_, contMDiff_smulIEquiv_bundle⟩ σ) :=
+  A.sobolevMapCLM_ofContMDiffSection A _ σ
+
+end Sobolev
 
 end TauCeti.SquareChartPartition

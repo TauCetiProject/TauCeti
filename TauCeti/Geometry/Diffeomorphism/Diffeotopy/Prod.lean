@@ -27,10 +27,18 @@ factors to the product.
 The product is compatible with the group operations on diffeotopies: the product of constant
 diffeotopies is constant, and products commute with pointwise composition and inversion.
 
+A diffeotopy of one factor can also be run for a time that depends on the other factor. For a
+`C^n` function `τ : N → [0, 1]`, the map `(x, y) ↦ (Φ (τ y, x), y)` is a `C^n` diffeomorphism of
+`M × N` (`TauCeti.Diffeotopy.sliceProdLeft`), with inverse `(x, y) ↦ (φ_{τ y}⁻¹ x, y)`. It is the
+identity over the zeros of `τ` and the final diffeomorphism of `Φ` where `τ` is one, so a cut-off
+function `τ` confines the motion of `Φ` to a neighbourhood of a subset of `N`.
+
 ## Main definitions
 
 * `TauCeti.Diffeotopy.prodCongr Φ Ψ`: the product diffeotopy
   `(t, (x, y)) ↦ (Φ (t, x), Ψ (t, y))`.
+* `TauCeti.Diffeotopy.sliceProdLeft Φ hτ`, `TauCeti.Diffeotopy.sliceProdRight Ψ hρ`: the
+  diffeomorphisms `(x, y) ↦ (Φ (τ y, x), y)` and `(x, y) ↦ (x, Ψ (ρ x, y))` of `M × N`.
 
 ## Main results
 
@@ -44,6 +52,11 @@ diffeotopies is constant, and products commute with pointwise composition and in
   composition and inversion.
 * `TauCeti.Diffeotopy.toAmbientIsotopy_prodCongr`: forgetting smoothness gives the product of
   ambient isotopies.
+* `TauCeti.Diffeotopy.sliceProdLeft_apply_of_eq_zero`,
+  `TauCeti.Diffeotopy.sliceProdLeft_apply_of_eq_one`,
+  `TauCeti.Diffeotopy.sliceProdLeft_apply_of_forall_eq` and their `sliceProdRight` counterparts:
+  the sliced motion is the identity where the time vanishes, the final diffeomorphism where it is
+  one, and fixes the points that the diffeotopy fixes at all times.
 
 ## References
 
@@ -158,6 +171,123 @@ theorem toAmbientIsotopy_prodCongr :
   AmbientIsotopy.ext fun p ↦ by
     rw [toAmbientIsotopy_apply, AmbientIsotopy.prodCongr_apply, toAmbientIsotopy_apply,
       toAmbientIsotopy_apply, prodCongr_apply]
+
+
+/-! ### Motions run for a time depending on the other factor -/
+
+section Slice
+
+variable {τ : N → I} (hτ : ContMDiff J' (𝓡∂ 1) n τ) {ρ : M → I} (hρ : ContMDiff J (𝓡∂ 1) n ρ)
+
+/-- **A motion of the first factor run for a time depending on the second.** For a `C^n` function
+`τ : N → [0, 1]`, the diffeomorphism `(x, y) ↦ (Φ (τ y, x), y)` of `M × N`: over each `y`, the
+time slice of `Φ` at time `τ y`. Its inverse is `(x, y) ↦ (φ_{τ y}⁻¹ x, y)`. -/
+def sliceProdLeft : (M × N) ≃ₘ^n⟮J.prod J', J.prod J'⟯ (M × N) where
+  toFun p := (Φ (τ p.2, p.1), p.2)
+  invFun p := (Φ.symm (τ p.2, p.1), p.2)
+  left_inv p := Prod.ext (Φ.symm_apply_mk_apply (τ p.2) p.1) rfl
+  right_inv p := Prod.ext (Φ.apply_mk_symm_apply (τ p.2) p.1) rfl
+  contMDiff_toFun :=
+    (Φ.contMDiff.comp ((hτ.comp contMDiff_snd).prodMk contMDiff_fst)).prodMk contMDiff_snd
+  contMDiff_invFun :=
+    (Φ.symm.contMDiff.comp ((hτ.comp contMDiff_snd).prodMk contMDiff_fst)).prodMk contMDiff_snd
+
+@[simp]
+theorem sliceProdLeft_apply (p : M × N) : Φ.sliceProdLeft hτ p = (Φ (τ p.2, p.1), p.2) :=
+  (rfl)
+
+theorem sliceProdLeft_symm_apply (p : M × N) :
+    (Φ.sliceProdLeft hτ).symm p = (Φ.symm (τ p.2, p.1), p.2) :=
+  (rfl)
+
+/-- The inverse of a sliced motion is the sliced inverse motion. -/
+@[simp]
+theorem sliceProdLeft_symm : (Φ.sliceProdLeft hτ).symm = Φ.symm.sliceProdLeft hτ :=
+  _root_.Diffeomorph.ext fun _ ↦ rfl
+
+/-- Slicing the constant diffeotopy gives the identity. -/
+@[simp]
+theorem refl_sliceProdLeft : (refl J n M).sliceProdLeft hτ = _root_.Diffeomorph.refl _ _ _ :=
+  _root_.Diffeomorph.ext fun _ ↦ by simp only [sliceProdLeft_apply, refl_apply,
+    _root_.Diffeomorph.coe_refl, id]
+
+/-- Slicing commutes with pointwise composition of diffeotopies. -/
+@[simp]
+theorem sliceProdLeft_trans (Φ' : Diffeotopy J n M) :
+    (Φ.sliceProdLeft hτ).trans (Φ'.sliceProdLeft hτ) = (Φ.trans Φ').sliceProdLeft hτ :=
+  _root_.Diffeomorph.ext fun _ ↦ by simp only [_root_.Diffeomorph.coe_trans, Function.comp_apply,
+    sliceProdLeft_apply, trans_apply]
+
+/-- `Φ.sliceProdLeft hτ` fixes the points over which `τ` vanishes. -/
+theorem sliceProdLeft_apply_of_eq_zero {p : M × N} (hp : τ p.2 = 0) :
+    Φ.sliceProdLeft hτ p = p := by
+  rw [sliceProdLeft_apply, hp, apply_zero]
+
+/-- Over the points where `τ` is one, `Φ.sliceProdLeft hτ` is the final diffeomorphism of `Φ`. -/
+theorem sliceProdLeft_apply_of_eq_one {p : M × N} (hp : τ p.2 = 1) :
+    Φ.sliceProdLeft hτ p = (Φ.final p.1, p.2) := by
+  rw [sliceProdLeft_apply, hp, final_apply]
+
+/-- `Φ.sliceProdLeft hτ` fixes the points whose first coordinate `Φ` fixes at all times. -/
+theorem sliceProdLeft_apply_of_forall_eq {p : M × N} (hp : ∀ t, Φ (t, p.1) = p.1) :
+    Φ.sliceProdLeft hτ p = p := by
+  rw [sliceProdLeft_apply, hp]
+
+/-- **A motion of the second factor run for a time depending on the first.** For a `C^n` function
+`ρ : M → [0, 1]`, the diffeomorphism `(x, y) ↦ (x, Ψ (ρ x, y))` of `M × N`: over each `x`, the
+time slice of `Ψ` at time `ρ x`. Its inverse is `(x, y) ↦ (x, ψ_{ρ x}⁻¹ y)`. -/
+def sliceProdRight : (M × N) ≃ₘ^n⟮J.prod J', J.prod J'⟯ (M × N) where
+  toFun p := (p.1, Ψ (ρ p.1, p.2))
+  invFun p := (p.1, Ψ.symm (ρ p.1, p.2))
+  left_inv p := Prod.ext rfl (Ψ.symm_apply_mk_apply (ρ p.1) p.2)
+  right_inv p := Prod.ext rfl (Ψ.apply_mk_symm_apply (ρ p.1) p.2)
+  contMDiff_toFun :=
+    contMDiff_fst.prodMk (Ψ.contMDiff.comp ((hρ.comp contMDiff_fst).prodMk contMDiff_snd))
+  contMDiff_invFun :=
+    contMDiff_fst.prodMk (Ψ.symm.contMDiff.comp ((hρ.comp contMDiff_fst).prodMk contMDiff_snd))
+
+@[simp]
+theorem sliceProdRight_apply (p : M × N) : Ψ.sliceProdRight hρ p = (p.1, Ψ (ρ p.1, p.2)) :=
+  (rfl)
+
+theorem sliceProdRight_symm_apply (p : M × N) :
+    (Ψ.sliceProdRight hρ).symm p = (p.1, Ψ.symm (ρ p.1, p.2)) :=
+  (rfl)
+
+/-- The inverse of a sliced motion is the sliced inverse motion. -/
+@[simp]
+theorem sliceProdRight_symm : (Ψ.sliceProdRight hρ).symm = Ψ.symm.sliceProdRight hρ :=
+  _root_.Diffeomorph.ext fun _ ↦ rfl
+
+/-- Slicing the constant diffeotopy gives the identity. -/
+@[simp]
+theorem refl_sliceProdRight : (refl J' n N).sliceProdRight hρ = _root_.Diffeomorph.refl _ _ _ :=
+  _root_.Diffeomorph.ext fun _ ↦ by simp only [sliceProdRight_apply, refl_apply,
+    _root_.Diffeomorph.coe_refl, id]
+
+/-- Slicing commutes with pointwise composition of diffeotopies. -/
+@[simp]
+theorem sliceProdRight_trans (Ψ' : Diffeotopy J' n N) :
+    (Ψ.sliceProdRight hρ).trans (Ψ'.sliceProdRight hρ) = (Ψ.trans Ψ').sliceProdRight hρ :=
+  _root_.Diffeomorph.ext fun _ ↦ by simp only [_root_.Diffeomorph.coe_trans, Function.comp_apply,
+    sliceProdRight_apply, trans_apply]
+
+/-- `Ψ.sliceProdRight hρ` fixes the points over which `ρ` vanishes. -/
+theorem sliceProdRight_apply_of_eq_zero {p : M × N} (hp : ρ p.1 = 0) :
+    Ψ.sliceProdRight hρ p = p := by
+  rw [sliceProdRight_apply, hp, apply_zero]
+
+/-- Over the points where `ρ` is one, `Ψ.sliceProdRight hρ` is the final diffeomorphism of `Ψ`. -/
+theorem sliceProdRight_apply_of_eq_one {p : M × N} (hp : ρ p.1 = 1) :
+    Ψ.sliceProdRight hρ p = (p.1, Ψ.final p.2) := by
+  rw [sliceProdRight_apply, hp, final_apply]
+
+/-- `Ψ.sliceProdRight hρ` fixes the points whose second coordinate `Ψ` fixes at all times. -/
+theorem sliceProdRight_apply_of_forall_eq {p : M × N} (hp : ∀ t, Ψ (t, p.2) = p.2) :
+    Ψ.sliceProdRight hρ p = p := by
+  rw [sliceProdRight_apply, hp]
+
+end Slice
 
 end Diffeotopy
 

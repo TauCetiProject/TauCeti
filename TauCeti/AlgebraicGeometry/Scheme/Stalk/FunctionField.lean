@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
+public import Mathlib.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 
@@ -19,7 +20,9 @@ Along a dominant morphism `p : Y ⟶ X` inducing an isomorphism on generic stalk
 `stalkSubringOver`. The map is injective for a domain stalk. The image subrings compare under
 composition and under lifts from the spectrum of a local subring of the function field.
 For integral `X`, every element of `K(X)` is a fraction of elements in the stalk image. If `Y`
-is also integral, stalk elements of `Y` are ratios of images from the stalk of `X` below.
+is also integral, stalk elements of `Y` are ratios of images from the stalk of `X` below. If some
+element of `κ(η)` is transcendental over `κ(p η)`, then some ratio of images from the stalk of `X`
+below has transcendental residue (`AlgebraicGeometry.Scheme.Hom.exists_ratio_of_transcendental`).
 Transporting sections gives finite generation bounds for locally finite type morphisms.
 These subrings let us compare successive center stalks in a blowup tower inside one field.
 -/
@@ -351,5 +354,64 @@ theorem exists_finset_range_le_closure_of_locallyOfFiniteType [LocallyOfFiniteTy
     · exact Or.inr (Finset.mem_coe.mpr (Finset.mem_image_of_mem ιW hy))
 
 end FiniteType
+
+section Ratio
+
+open Polynomial
+
+variable {X Y : Scheme.{u}} {V : CommRingCat.{u}} [IsLocalRing V]
+
+/-- Some ratio of images under the local homomorphism defined by `s : Spec V ⟶ X` has residue
+transcendental over the residue field of its centre, given a local homomorphism `ψ` out of the
+stalk at a point `x` that is the centre of `s`, when `ψ` is the homomorphism defined by `s` up to
+the identification of the stalks at `x` and at the centre, every element of `V` is a ratio of
+images under `ψ`, and some residue is transcendental over `κ(x)`. -/
+private theorem exists_ratio_of_stalkClosedPointTo_eq (s : Spec V ⟶ X) {x : X}
+    (hx : s (closedPoint V) = x) (ψ : X.presheaf.stalk x ⟶ V) [IsLocalHom ψ.hom]
+    (hψ : Scheme.stalkClosedPointTo s = (X.presheaf.stalkCongr (.of_eq hx)).hom ≫ ψ)
+    (hfrac : ∀ u : V, ∃ a b, ψ a = u * ψ b ∧ ψ b ≠ 0) {w : ResidueField V}
+    (hw : ∀ p : (ResidueField (X.presheaf.stalk x))[X],
+      p.eval₂ (ResidueField.map ψ.hom) w = 0 → p = 0) :
+    ∃ (a b : X.presheaf.stalk (s (closedPoint V))) (u : V),
+      (Scheme.stalkClosedPointTo s).hom a = u * (Scheme.stalkClosedPointTo s).hom b ∧
+      (Scheme.stalkClosedPointTo s).hom b ≠ 0 ∧
+      ∀ p : (ResidueField (X.presheaf.stalk (s (closedPoint V))))[X],
+        p.eval₂ (ResidueField.map (Scheme.stalkClosedPointTo s).hom)
+          (IsLocalRing.residue V u) = 0 → p = 0 := by
+  subst hx
+  rw [TopCat.Presheaf.stalkCongr_hom, TopCat.Presheaf.stalkSpecializes_refl,
+    Category.id_comp] at hψ
+  subst hψ
+  obtain ⟨u, rfl⟩ := IsLocalRing.residue_surjective w
+  obtain ⟨a, b, hab, hb⟩ := hfrac u
+  exact ⟨a, b, u, hab, hb, hw⟩
+
+/-- **Some ratio of images has transcendental residue.** Let `f : Y ⟶ X` be a dominant morphism of
+integral schemes inducing an isomorphism of function fields, and `η` a point of `Y` with some
+residue transcendental over `κ(f η)`. Then, for the local homomorphism defined by the canonical
+morphism `Spec 𝒪_{Y,η} ⟶ Y ⟶ X`, some ratio `u` of images of elements of the local ring at `f η`
+has residue transcendental over `κ(f η)`. When the local ring at `η` is a discrete valuation ring,
+this is the hypothesis under which point blowups at the successive centres separate its
+valuation. -/
+theorem exists_ratio_of_transcendental [IsIntegral X] [IsIntegral Y] (f : Y ⟶ X) [IsDominant f]
+    [IsIso f.functionFieldMap] (η : Y) {w : Y.residueField η}
+    (hw : ∀ p : (X.residueField (f η))[X], p.eval₂ (f.residueFieldMap η).hom w = 0 → p = 0) :
+    ∃ (a b : X.presheaf.stalk ((Y.fromSpecStalk η ≫ f) (closedPoint (Y.presheaf.stalk η))))
+      (u : Y.presheaf.stalk η),
+      (Scheme.stalkClosedPointTo (Y.fromSpecStalk η ≫ f)).hom a =
+        u * (Scheme.stalkClosedPointTo (Y.fromSpecStalk η ≫ f)).hom b ∧
+      (Scheme.stalkClosedPointTo (Y.fromSpecStalk η ≫ f)).hom b ≠ 0 ∧
+      ∀ p : (ResidueField
+          (X.presheaf.stalk ((Y.fromSpecStalk η ≫ f) (closedPoint (Y.presheaf.stalk η)))))[X],
+        p.eval₂ (ResidueField.map (Scheme.stalkClosedPointTo (Y.fromSpecStalk η ≫ f)).hom)
+          (IsLocalRing.residue _ u) = 0 → p = 0 := by
+  have hx : (Y.fromSpecStalk η ≫ f) (closedPoint (Y.presheaf.stalk η)) = f η :=
+    congrArg f Scheme.fromSpecStalk_closedPoint
+  refine exists_ratio_of_stalkClosedPointTo_eq _ hx (f.stalkMap η) ?_
+    (f.exists_stalkMap_eq_mul_of_isIso_functionFieldMap η) hw
+  rw [Scheme.stalkClosedPointTo_comp, Scheme.stalkClosedPointTo_fromSpecStalk]
+  exact f.stalkMap_congr f rfl _ η Scheme.fromSpecStalk_closedPoint
+
+end Ratio
 
 end AlgebraicGeometry.Scheme.Hom

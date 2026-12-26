@@ -12,7 +12,10 @@ import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
-# Large shifts of bounded operators
+# Spectrum and large shifts of bounded operators
+
+An eigenvalue belongs to the spectrum even without completeness
+(`ContinuousLinearMap.mem_spectrum_of_apply_eq_algebraMap_smul`).
 
 A bounded operator `A` on a normed space whose endomorphism algebra has summable geometric series,
 for instance a Banach space, has its spectrum in the closed ball of radius `‖A‖`. So every shift
@@ -26,6 +29,17 @@ for instance a Banach space, has its spectrum in the closed ball of radius `‖A
 public section
 
 namespace ContinuousLinearMap
+
+/-- If a nonzero vector has eigenvalue `algebraMap S R a` for an `R`-linear operator,
+then `a` belongs to the spectrum over `S`. In particular a real eigenvalue of a complex
+operator belongs to its real spectrum. -/
+theorem mem_spectrum_of_apply_eq_algebraMap_smul {R S M : Type*} [Ring R] [CommSemiring S]
+    [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M] [Module R M] [Module S M]
+    [Algebra S R] [IsScalarTower S R M] [ContinuousConstSMul S M]
+    (T : M →L[R] M) {x : M} (hx : x ≠ 0) {a : S} (he : T x = algebraMap S R a • x) :
+    a ∈ spectrum S T := by
+  refine spectrum.mem_iff.mpr fun h ↦ hx ((isInvertible_iff_isUnit.mpr h).injective ?_)
+  simp [he]
 
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [HasSummableGeomSeries (E →L[𝕜] E)]

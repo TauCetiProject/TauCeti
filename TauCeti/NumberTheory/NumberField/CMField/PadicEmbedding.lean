@@ -19,6 +19,8 @@ conjugation of finite adeles.
 ## Main results
 
 * `RingHom.padicPrime_comp_complexConj`: `v_{σ ∘ conj} = conj v_σ`.
+* `RingHom.padicPrime_comp_star`: for a complex embedding `τ` and `ι : ℂ →+* F`, the prime of
+  `ι ∘ conj ∘ τ` is the conjugate of the prime of `ι ∘ τ`.
 * `RingHom.finiteAdeleRingExtension_comp_complexConj_apply`: `(σ ∘ conj)_𝔸 a = σ_𝔸 (conj a)` for
   every finite adele `a`.
 
@@ -48,6 +50,16 @@ theorem padicPrime_comp_complexConj :
     (σ.comp (complexConj E : E →+* E)).padicPrime p = (σ.padicPrime p).conjPlace := by
   rw [← AlgEquiv.toRingEquiv_toRingHom, padicPrime_comp_ringEquiv, Equiv.symm_apply_eq,
     HeightOneSpectrum.coe_equivOfRingEquiv_complexConj, conjPlace_conjPlace]
+
+/-- **The prime of the conjugate complex embedding.** For a CM field `E`, a complex embedding `τ`
+and an embedding `ι` of `ℂ` into a normed division ring over `ℚ_[p]`, the prime of
+`ι ∘ conj ∘ τ` is the conjugate of the prime of `ι ∘ τ`. -/
+@[simp]
+theorem padicPrime_comp_star (ι : ℂ →+* F) (τ : E →+* ℂ) :
+    (ι.comp (star τ)).padicPrime p = ((ι.comp τ).padicPrime p).conjPlace := by
+  rw [← padicPrime_comp_complexConj, RingHom.comp_assoc]
+  -- on a CM field, `conj ∘ τ = τ ∘ conj`
+  exact congrArg (fun τ' ↦ (ι.comp τ').padicPrime p) (isConj_complexConj E τ)
 
 /-- **The adelic extension of the conjugate embedding.** For a CM field `E`, the extension of
 `σ ∘ conj` to the finite adeles is the extension of `σ` precomposed with the conjugation of finite

@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Cholesky.Basic
+import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Analysis.Matrix.LDL
 import TauCeti.Analysis.Matrix.Triangular
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Cholesky.Equiv
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -47,6 +50,9 @@ of the positive definite matrix `Aᴴ A`, and the reduced QR factorization is un
   with `S = diagonal s`, `‖s i‖ = 1`.
 * `TauCeti.eq_and_eq_of_mul_eq_mul_of_pos`: such factorizations with positive real diagonals of
   `R₁`, `R₂` coincide.
+* `TauCeti.exists_phase_tendsto_of_tendsto_mul`: the QR factorization is continuous up to phases:
+  if `P k * V k` tends to a nonsingular `U * T`, with `P k`, `U` unitary and `V k`, `T` upper
+  triangular, then `P k * S k → U` and `(S k)ᴴ * V k → T` for some phase matrices `S k`.
 * `Matrix.IsReducedQR.transpose_eq_cholesky`: for real `A` of rank `n`, the factor `R` with
   positive diagonal is the transpose of the Cholesky factor of `Aᵀ A`.
 
@@ -327,5 +333,102 @@ theorem eq_and_eq_of_mul_eq_mul_of_pos {Q₁ Q₂ R₁ R₂ : Matrix n n 𝕜}
   rw [hs1, diagonal_one, Matrix.mul_one] at hQ
   rw [hs1, diagonal_one, conjTranspose_one, Matrix.one_mul] at hR
   exact ⟨hQ.symm, hR.symm⟩
+
+section Continuity
+
+open Filter Topology
+
+variable {ι : Type*} {l : Filter ι}
+
+/-- The phase `star z / ‖z‖` that rotates `z` onto the positive half-line, and `1` at `z = 0`. -/
+private noncomputable def conjPhase (z : 𝕜) : 𝕜 := if z = 0 then 1 else star z / (‖z‖ : 𝕜)
+
+private theorem norm_conjPhase (z : 𝕜) : ‖conjPhase z‖ = 1 := by
+  by_cases hz : z = 0 <;> simp [conjPhase, hz]
+
+private theorem tendsto_conjPhase {z : 𝕜} (hz : ‖z‖ = 1) :
+    Tendsto (conjPhase (𝕜 := 𝕜)) (𝓝 z) (𝓝 (star z)) := by
+  have hz0 : z ≠ 0 := norm_ne_zero_iff.mp (hz ▸ one_ne_zero)
+  have h0 : ((‖z‖ : ℝ) : 𝕜) ≠ 0 := by simpa using hz0
+  have h : Tendsto (fun y : 𝕜 ↦ star y / (‖y‖ : 𝕜)) (𝓝 z) (𝓝 (star z / (‖z‖ : 𝕜))) :=
+    (continuous_star.tendsto z).div
+      ((RCLike.continuous_ofReal.comp continuous_norm).tendsto z) h0
+  rw [hz, RCLike.ofReal_one, div_one] at h
+  refine h.congr' ?_
+  filter_upwards [isOpen_ne.mem_nhds hz0] with y hy
+  exact (ite_eq_right hy).symm
+
+/-- If unitary matrices `W k` times upper triangular matrices `N k` tend to the identity, then the
+`W k` tend to the identity after multiplication by the phases of their diagonal entries. -/
+private theorem tendsto_mul_diagonal_conjPhase {W N : ι → Matrix n n 𝕜}
+    (hW : ∀ k, W k ∈ unitary (Matrix n n 𝕜)) (hN : ∀ k, (N k).IsUpperTriangular)
+    (h : Tendsto (fun k ↦ W k * N k) l (𝓝 1)) :
+    Tendsto (fun k ↦ W k * diagonal fun i ↦ conjPhase (W k i i)) l (𝓝 1) := by
+  -- By compactness of the unitary group it is enough to argue along an ultrafilter on which `W k`
+  -- converges, to a unitary matrix `W₀`.
+  refine (tendsto_iff_ultrafilter _ _ _).mpr fun g hg ↦ ?_
+  obtain ⟨W₀, hW₀, hle⟩ :=
+    Matrix.isCompact_unitary.ultrafilter_le_nhds' (g.map W)
+      (Ultrafilter.mem_map.mpr (Eventually.of_forall hW : ∀ᶠ k in (g : Filter ι), _))
+  have hlim : Tendsto W g (𝓝 W₀) := by
+    rwa [Ultrafilter.coe_map] at hle
+  -- The upper triangular matrices `N k = (W k)ᴴ * (W k * N k)` tend to `W₀ᴴ`.
+  have hNlim : Tendsto N g (𝓝 W₀ᴴ) := by
+    have hstar := hlim.star
+    simp only [star_eq_conjTranspose] at hstar
+    rw [← Matrix.mul_one W₀ᴴ]
+    refine (hstar.mul (h.mono_left hg)).congr fun k ↦ ?_
+    rw [← star_eq_conjTranspose, Matrix.mul_mul_of_mul_eq (Unitary.star_mul_self_of_mem (hW k)),
+      Matrix.one_mul]
+  have hW₀t : W₀ᴴ.IsUpperTriangular :=
+    (isClosed_setOfPred_blockTriangular (b := id)).mem_of_tendsto hNlim (.of_forall hN)
+  -- So `W₀` is a phase matrix, and in the limit its phases are undone.
+  obtain ⟨hd, hn⟩ := diagonal_diag_eq_and_norm_eq_one_of_mem_unitary_of_isUpperTriangular
+    (Unitary.star_mem hW₀) hW₀t
+  have hn' (i : n) : ‖W₀ i i‖ = 1 := by simpa using hn i
+  have hphase : Tendsto (fun k ↦ diagonal fun i ↦ conjPhase (W k i i)) g
+      (𝓝 (diagonal fun i ↦ star (W₀ i i))) := by
+    have hcont : Continuous fun v : n → 𝕜 ↦ diagonal v := by fun_prop
+    exact (hcont.tendsto _).comp <| tendsto_pi_nhds.2 fun i ↦
+      (tendsto_conjPhase (hn' i)).comp (tendsto_pi_nhds.1 (tendsto_pi_nhds.1 hlim i) i)
+  have hone : W₀ * diagonal (fun i ↦ star (W₀ i i)) = 1 := by
+    have hdiag : (fun i ↦ star (W₀ i i)) = (star W₀).diag :=
+      funext fun i ↦ by rw [diag_apply, star_apply]
+    rw [hdiag, hd, Unitary.mul_star_self_of_mem hW₀]
+  exact hone ▸ hlim.mul hphase
+
+/-- **The QR factorization is continuous up to phases.** Let `P k` be unitary and `V k` upper
+triangular, and suppose that `P k * V k` tends to a nonsingular matrix `U * T` with `U` unitary
+and `T` upper triangular. Then there are phase matrices `S k = diagonal (s k)`, `‖s k i‖ = 1`, with
+`P k * S k → U` and `(S k)ᴴ * V k → T`. -/
+theorem exists_phase_tendsto_of_tendsto_mul {P V : ι → Matrix n n 𝕜} {U T : Matrix n n 𝕜}
+    (hP : ∀ k, P k ∈ unitary (Matrix n n 𝕜)) (hV : ∀ k, (V k).IsUpperTriangular)
+    (hU : U ∈ unitary (Matrix n n 𝕜)) (hT : T.IsUpperTriangular) (hdet : T.det ≠ 0)
+    (h : Tendsto (fun k ↦ P k * V k) l (𝓝 (U * T))) :
+    ∃ s : ι → n → 𝕜, (∀ k i, ‖s k i‖ = 1) ∧
+      Tendsto (fun k ↦ P k * diagonal (s k)) l (𝓝 U) ∧
+      Tendsto (fun k ↦ (diagonal (s k))ᴴ * V k) l (𝓝 T) := by
+  have hUU : Uᴴ * U = 1 := Unitary.star_mul_self_of_mem hU
+  have hUU' : U * Uᴴ = 1 := Unitary.mul_star_self_of_mem hU
+  -- Apply the previous lemma to `W k = Uᴴ * P k` and `N k = V k * T⁻¹`.
+  have hW := tendsto_mul_diagonal_conjPhase (l := l)
+    (fun k ↦ mul_mem (Unitary.star_mem hU) (hP k))
+    (fun k ↦ (hV k).mul (BlockTriangular.inv hT)) (by
+      have hlim := (h.const_mul Uᴴ).mul_const T⁻¹
+      rw [Matrix.mul_mul_of_mul_eq hUU, Matrix.one_mul,
+        mul_nonsing_inv T (isUnit_iff_ne_zero.mpr hdet)] at hlim
+      simpa only [star_eq_conjTranspose, Matrix.mul_assoc] using hlim)
+  have hPs := hW.const_mul U
+  simp only [star_eq_conjTranspose, ← Matrix.mul_assoc, hUU', Matrix.one_mul,
+    Matrix.mul_one] at hPs
+  refine ⟨_, fun k i ↦ norm_conjPhase _, hPs, ?_⟩
+  have hlim := hPs.star.mul h
+  simp only [star_eq_conjTranspose] at hlim
+  rw [Matrix.mul_mul_of_mul_eq hUU, Matrix.one_mul] at hlim
+  refine hlim.congr fun k ↦ ?_
+  have hPP : (P k)ᴴ * P k = 1 := Unitary.star_mul_self_of_mem (hP k)
+  rw [conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_mul_of_mul_eq hPP, Matrix.one_mul]
+
+end Continuity
 
 end TauCeti
