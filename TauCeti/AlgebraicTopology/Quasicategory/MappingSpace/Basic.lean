@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.LeftMappingSpace
-public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.FixedRestriction
 public import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.JoinVertex
 import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Parametrized
 import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
@@ -94,10 +94,17 @@ variable (X : SSet.{u})
 
 /-- The (two-sided) mapping space `Hom_X(x, y)` between vertices `x` and `y` of a simplicial set
 `X`: the fibre over `(x, y)` of the restriction map `Fun(Δ[1], X) ⟶ Fun(∂Δ[1], X)` to the two
-endpoints. Its `n`-simplices are the maps `Δ[1] ⊗ Δ[n] ⟶ X` which are constant at `x` on
-`{0} × Δ[n]` and constant at `y` on `{1} × Δ[n]` (`SSet.mem_mappingSpace_iff`). -/
+endpoints, an instance of `SSet.fixedRestriction`. Its `n`-simplices are the maps
+`Δ[1] ⊗ Δ[n] ⟶ X` which are constant at `x` on `{0} × Δ[n]` and constant at `y` on
+`{1} × Δ[n]` (`SSet.mem_mappingSpace_iff`). -/
 noncomputable def mappingSpace (x y : X _⦋0⦌) : ((ihom Δ[1]).obj X).Subcomplex :=
-  fiber ((pre ∂Δ[1].ι).app X) ((ihomObj₀Equiv _ X).symm (boundary.descOne x y))
+  fixedRestriction ∂Δ[1].ι (boundary.descOne x y)
+
+/-- The mapping space `Hom_X(x, y)` is the mapping space of maps `Δ[1] ⟶ X` whose restriction to
+`∂Δ[1]` has the prescribed endpoints `x` and `y`. -/
+lemma mappingSpace_eq_fixedRestriction (x y : X _⦋0⦌) :
+    X.mappingSpace x y = fixedRestriction ∂Δ[1].ι (boundary.descOne x y) :=
+  (rfl)
 
 variable {X} {x y : X _⦋0⦌}
 
@@ -107,7 +114,7 @@ constant at `y` on `{1} × Z`. -/
 lemma range_le_mappingSpace_iff {Z : SSet.{u}} (g : Z ⟶ (ihom Δ[1]).obj X) :
     Subcomplex.range g ≤ X.mappingSpace x y ↔
       stdSimplex.δ 1 ▷ Z ≫ uncurry g = const x ∧ stdSimplex.δ 0 ▷ Z ≫ uncurry g = const y := by
-  rw [mappingSpace, range_le_fiber_iff, const_ihomObj₀Equiv_symm, eq_curry_iff, uncurry_pre_app]
+  rw [mappingSpace_eq_fixedRestriction, range_le_fixedRestriction_iff]
   -- Restricted to the face `ι i` of `∂Δ[1]`, the composite `fst ≫ boundary.descOne x y` is
   -- constant at the vertex `1 - i`.
   have key (i : Fin 2) :
@@ -198,7 +205,7 @@ lemma ι₁_braiding_uncurry_ι :
 /-- The mapping spaces of a quasicategory are quasicategories: `Hom_X(x, y)` is a fibre of the
 restriction `Fun(Δ[1], X) ⟶ Fun(∂Δ[1], X)`, which is an inner fibration. -/
 instance quasicategory [X.Quasicategory] : (X.mappingSpace x y : SSet.{u}).Quasicategory :=
-  fiber.quasicategory _ _
+  fixedRestriction.quasicategory _ _
 
 variable {x y}
 

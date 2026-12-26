@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import TauCeti.LinearAlgebra.Matrix.PosDef.CauchySchwarz
 
 /-!
 # Rank-one downdates of positive definite matrices
@@ -64,10 +65,7 @@ theorem sub_smul_vecMulVec_iff (hM : M.PosDef) (t : ℝ) (v : n → ℝ) :
     rw [hform]
     -- Cauchy–Schwarz in the inner product of `M`, applied to `x` and `M⁻¹ v`.
     have hCS : (v ⬝ᵥ x) ^ 2 ≤ (x ⬝ᵥ (M *ᵥ x)) * q := by
-      have h := hM.star_dotProduct_mulVec_mul_le x (M⁻¹ *ᵥ v)
-      simp only [star_trivial, mulVec_mulVec, hMu, one_mulVec] at h
-      rw [dotProduct_comm (M⁻¹ *ᵥ v) v, dotProduct_comm x v] at h
-      simpa [sq] using h
+      simpa only [q, dotProduct_comm x v] using hM.dotProduct_sq_le_mul_inv x v
     rcases le_or_gt t 0 with ht | ht
     · nlinarith [sq_nonneg (v ⬝ᵥ x)]
     · nlinarith

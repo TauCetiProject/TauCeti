@@ -25,10 +25,10 @@ product of the residue fields `∏_{v ∈ S} k_v`
 
 The subring `∏_{v ∈ S} 𝒪_v` is a valuation pair in `∏_{v ∈ S} K_v`.
 
-An element of `∏_{v ∈ S} 𝒪_v` is invertible as soon as its reduction is, since each `𝒪_v` is
-local. For a finite set `S` the reduction is locally constant, the maximal ideals of the `𝒪_v`
-being open, and a unit of `∏_{v ∈ S} 𝒪_v`, extended by `1` off `S`, is an everywhere-integral
-finite idele.
+The reduction is surjective, and an element of `∏_{v ∈ S} 𝒪_v` is invertible as soon as its
+reduction is, since each `𝒪_v` is local. For a finite set `S` the reduction is locally constant,
+the maximal ideals of the `𝒪_v` being open, so the units of `∏_{v ∈ S} 𝒪_v` form an open subset;
+and a unit of `∏_{v ∈ S} 𝒪_v`, extended by `1` off `S`, is an everywhere-integral finite idele.
 
 ## Main definitions
 
@@ -44,8 +44,11 @@ finite idele.
   pair in `∏_{v ∈ S} K_v`.
 * `IsDedekindDomain.FiniteAdeleRing.isUnit_of_isUnit_piIntegersResidue`: an element whose
   reduction is invertible is invertible.
+* `IsDedekindDomain.FiniteAdeleRing.piIntegersResidue_surjective`: the reduction is surjective.
 * `IsDedekindDomain.FiniteAdeleRing.isLocallyConstant_piIntegersResidue`: for finite `S` the
   reduction is locally constant.
+* `IsDedekindDomain.FiniteAdeleRing.isOpen_setOf_isUnit_piIntegers`: for finite `S`, the units of
+  `∏_{v ∈ S} 𝒪_v` form an open subset.
 * `IsDedekindDomain.FiniteAdeleRing.extendByOneUnits_map_mem_integralUnits`: a unit of
   `∏_{v ∈ S} 𝒪_v`, extended by `1` off `S`, is an everywhere-integral finite idele.
 
@@ -59,7 +62,9 @@ descended from https://github.com/lsernau/grh-lean); there it is read one place 
 The extension by zero is adapted from the section `sec` in the proof of
 `New.Exchange.exists_semilocalModReduction` in
 `src/New/Determinant/Exchange/TheoremForPartners.lean` of the same repository and commit, where `S`
-is finite.
+is finite. The openness of the units is one of the properties of the integers used with
+`New.sameSectionPairs.exists_linear_factor` in `New.Exchange.exists_linear_thetaLarge`
+(`src/New/Determinant/Exchange/EquivariantDifference.lean`, same repository and commit).
 -/
 
 public section
@@ -125,6 +130,14 @@ theorem isUnit_of_isUnit_piIntegersResidue {x : piIntegers K S}
 instance : IsLocalHom (piIntegersResidue K S) :=
   ⟨fun _ ↦ isUnit_of_isUnit_piIntegersResidue⟩
 
+/-- The reduction `∏_{v ∈ S} 𝒪_v → ∏_{v ∈ S} k_v` is surjective. -/
+theorem piIntegersResidue_surjective : Function.Surjective (piIntegersResidue K S) := by
+  intro y
+  choose x hx using fun v : S ↦ IsLocalRing.residue_surjective (y v)
+  refine ⟨⟨fun v ↦ x v, mem_piIntegers.2 fun v ↦ (x v).property⟩, funext fun v ↦ ?_⟩
+  rw [piIntegersResidue_apply, ← hx v]
+  exact congrArg _ (Subtype.ext (coe_piIntegersEval_apply _ _))
+
 /-- For a finite set `S` of places, the reduction `∏_{v ∈ S} 𝒪_v → ∏_{v ∈ S} k_v` is locally
 constant. -/
 theorem isLocallyConstant_piIntegersResidue (hS : S.Finite) :
@@ -141,6 +154,12 @@ theorem isLocallyConstant_piIntegersResidue (hS : S.Finite) :
   refine isOpen_iInter_of_finite fun v ↦ IsOpen.preimage ?_ ?_
   · exact Continuous.subtype_mk ((continuous_apply v).comp continuous_subtypeVal) _
   · simpa using v.val.isOpen_maximalIdeal_pow_adicCompletionIntegers (K := K) 1
+
+/-- For a finite set `S`, the units of `∏_{v ∈ S} 𝒪_v` form an open subset. -/
+theorem isOpen_setOf_isUnit_piIntegers (hS : S.Finite) :
+    IsOpen {x : piIntegers K S | IsUnit x} := by
+  simp_rw [← isUnit_map_iff (piIntegersResidue K S)]
+  exact isLocallyConstant_piIntegersResidue hS {y | IsUnit y}
 
 variable (K S) in
 open scoped Classical in

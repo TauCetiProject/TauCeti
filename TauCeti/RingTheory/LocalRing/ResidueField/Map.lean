@@ -27,6 +27,8 @@ directly over `IsLocalRing.ResidueField.map` and `IsLocalRing.ResidueField.mapEq
 * `IsLocalRing.ResidueField.ringHomCompTriple_map`,
   `IsLocalRing.ResidueField.ringHomCompTriple_mapEquiv`: low-priority composition-triple instances
   for induced residue-field maps and equivalences.
+* `IsLocalRing.map_maximalIdeal_le_of_residue_eq`: a homomorphism which induces a map of residue
+  fields maps the maximal ideal into the maximal ideal.
 * `IsLocalRing.isUnit_and_not_isUnit_of_transcendental`: if `φ a = u * φ b` for a local
   homomorphism `φ` and the residue of `u` is transcendental over the residue field of the source,
   then `u` is a unit and neither `a` nor `b` is.
@@ -69,6 +71,14 @@ section ResidueField
 
 variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
   [IsLocalRing R] [IsLocalRing S] [IsLocalRing T]
+
+/-- A homomorphism of local rings which induces a map of the residue fields maps the maximal ideal
+into the maximal ideal. -/
+theorem map_maximalIdeal_le_of_residue_eq {φ : R →+* S}
+    {τ : ResidueField R →+* ResidueField S} (hφ : ∀ x, residue S (φ x) = τ (residue R x)) :
+    (maximalIdeal R).map φ ≤ maximalIdeal S :=
+  Ideal.map_le_iff_le_comap.2 fun x hx => by
+    rw [Ideal.mem_comap, ← residue_eq_zero_iff, hφ, (residue_eq_zero_iff x).2 hx, map_zero]
 
 /-- `ResidueField.map (RingHom.id R)` is propositionally the identity ring homomorphism. -/
 instance ResidueField.ringHomId_map :

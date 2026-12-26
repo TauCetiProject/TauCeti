@@ -106,20 +106,16 @@ theorem evalTopEsymm_esymm_of_pos {k : ℕ} (hk : 0 < k) :
     evalTopEsymm σ R ⟨esymm σ R k, esymm_isSymmetric σ R k⟩ =
       if k = Fintype.card σ then (-1 : Polynomial R) ^ (Fintype.card σ - 1) * Polynomial.X
       else 0 := by
-  rcases le_or_gt k (Fintype.card σ) with hle | hgt
-  · let i : Fin (Fintype.card σ) := ⟨k - 1, by omega⟩
-    have hi : (i : ℕ) + 1 = k := by simp [i]; omega
-    have hsub : (⟨esymm σ R k, esymm_isSymmetric σ R k⟩ : symmetricSubalgebra σ R) =
-        ⟨esymm σ R ((i : ℕ) + 1), esymm_isSymmetric σ R _⟩ := Subtype.ext (by rw [hi])
-    rw [hsub, evalTopEsymm_apply, esymmAlgEquiv_symm_apply, aeval_X, hi]
-    split_ifs with hk' <;> simp [i, hk']
-  · have hzero : esymm σ R k = 0 := by
-      rw [esymm_eq_sum_subtype]
-      exact Finset.sum_eq_zero fun t _ ↦
-        absurd (t.property ▸ Finset.card_le_univ (t : Finset σ)) hgt.not_ge
-    have hsub : (⟨esymm σ R k, esymm_isSymmetric σ R k⟩ : symmetricSubalgebra σ R) = 0 :=
-        Subtype.ext hzero
-    simp [hsub, hgt.ne']
+  have he : (⟨esymm σ R k, esymm_isSymmetric σ R k⟩ : symmetricSubalgebra σ R) =
+      TauCeti.symmetricEsymm σ R k := Subtype.ext (TauCeti.coe_symmetricEsymm k).symm
+  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_one.mpr hk
+  rw [he]
+  rcases le_or_gt (r + 1) (Fintype.card σ) with hle | hgt
+  · rw [evalTopEsymm_apply, esymmAlgEquiv_symm_symmetricEsymm rfl ⟨r, hle⟩, aeval_X]
+    split_ifs with hr
+    · simp [← hr]
+    · rfl
+  · simp [TauCeti.symmetricEsymm_eq_zero_of_lt hgt, hgt.ne']
 
 /-- Any product in `symmetricSubalgebra σ R` containing `eₐ` with `0 < a` and `a ≠ Fintype.card σ`
 is killed by `evalTopEsymm`. -/

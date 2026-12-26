@@ -38,8 +38,8 @@ the convergence criterion for joint count laws (`TauCeti.IsJointCountLaw`) gives
 laws of the Airy kernel as limits of those of the rescaled eigenvalues.
 
 The limit identifies `F₂` as a distribution function (Anderson–Guionnet–Zeitouni, Theorem 3.1.5).
-Being a limit of distribution functions, `F₂` is nondecreasing with values in `[0, 1]`, and it is
-continuous with `F₂(s) → 1` as `s → ∞` (`TauCeti.continuous_tracyWidomTwo`,
+It is strictly increasing and continuous with `F₂(s) → 1` as `s → ∞`
+(`TauCeti.strictMono_tracyWidomTwo`, `TauCeti.continuous_tracyWidomTwo`,
 `TauCeti.tendsto_tracyWidomTwo_atTop`). For `F₂(s) → 0` as `s → -∞`, the counts of a
 determinantal process with an almost everywhere positive semidefinite kernel, such as the
 edge-rescaled GUE eigenvalues, are sub-Poissonian, so by Chebyshev's inequality a bounded window
@@ -72,8 +72,6 @@ upper tail bound `1 - F₂(s) ≤ ∫_s^∞ K_Ai(x, x) dx`.
   matrices in Gaussian coordinates (both in `TauCeti.Probability`).
 * `tendstoInDistribution_mul_iSup_eigenvalues_gaussianEnsemble_sub_tracyWidomTwoMeasure`: the
   rescaled largest eigenvalue converges in distribution to the Tracy–Widom law.
-* `TauCeti.monotone_tracyWidomTwo`, `TauCeti.tracyWidomTwo_nonneg`, `TauCeti.tracyWidomTwo_le_one`:
-  `F₂` is nondecreasing with values in `[0, 1]`.
 * `TauCeti.tracyWidomTwo_mul_setIntegral_airyKernel_self_le_one`: `F₂(s) ∫_B K_Ai(x, x) dx ≤ 1`
   for measurable `B ⊆ (s, ∞)`.
 * `TauCeti.tendsto_tracyWidomTwo_atBot`: `F₂(s) → 0` as `s → -∞`.
@@ -322,24 +320,6 @@ namespace TauCeti
 
 open TauCeti.Probability
 
-/-- The Tracy–Widom distribution function is nonnegative. -/
-theorem tracyWidomTwo_nonneg (s : ℝ) : 0 ≤ tracyWidomTwo s :=
-  ge_of_tendsto' (tendsto_measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_tracyWidomTwo
-    s) fun _ ↦ measureReal_nonneg
-
-/-- The Tracy–Widom distribution function is at most `1`. -/
-theorem tracyWidomTwo_le_one (s : ℝ) : tracyWidomTwo s ≤ 1 :=
-  le_of_tendsto' (tendsto_measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_tracyWidomTwo
-    s) fun _ ↦ measureReal_le_one
-
-/-- **The Tracy–Widom distribution function is nondecreasing**, as a pointwise limit of the
-distribution functions of the edge-rescaled largest GUE eigenvalues. -/
-theorem monotone_tracyWidomTwo : Monotone tracyWidomTwo := fun s t hst ↦
-  le_of_tendsto_of_tendsto'
-    (tendsto_measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_tracyWidomTwo s)
-    (tendsto_measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_tracyWidomTwo t)
-    fun _ ↦ measureReal_mono fun _ hH i ↦ (hH i).trans hst
-
 /-- `F₂(s) ∫_B K_Ai(x, x) dx ≤ 1` for a bounded measurable window `B ⊆ (s, ∞)`: the limit of the
 finite-`N` Chebyshev bounds. -/
 private theorem tracyWidomTwo_mul_setIntegral_le_one_of_isBounded {s : ℝ} {B : Set ℝ}
@@ -395,17 +375,17 @@ theorem tendsto_tracyWidomTwo_atBot : Tendsto tracyWidomTwo atBot (𝓝 0) := by
     have h := tracyWidomTwo_mul_setIntegral_airyKernel_self_le_one (B := Ioc s 0)
       measurableSet_Ioc Ioc_subset_Ioi_self
     rw [← one_div, le_div_iff₀ hpos]
-    exact (mul_le_mul_of_nonneg_left hint (tracyWidomTwo_nonneg s)).trans h
+    exact (mul_le_mul_of_nonneg_left hint (tracyWidomTwo_pos s).le).trans h
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
     (tendsto_inv_atTop_zero.comp (tendsto_neg_atBot_atTop.atTop_mul_const hK0))
-    (.of_forall tracyWidomTwo_nonneg) ((eventually_lt_atBot 0).mono hle)
+    (.of_forall fun s ↦ (tracyWidomTwo_pos s).le) ((eventually_lt_atBot 0).mono hle)
 
 /-- **The GUE Tracy–Widom law**: the probability measure on `ℝ` whose distribution function is the
 Tracy–Widom distribution function `F₂` (`TauCeti.cdf_tracyWidomTwoMeasure`). It is the limit in
 distribution of the edge-rescaled largest GUE eigenvalue `N^{2/3} (λ_max - 2)`. -/
 def tracyWidomTwoMeasure : Measure ℝ :=
-  (⟨tracyWidomTwo, monotone_tracyWidomTwo, fun _ ↦ continuous_tracyWidomTwo.continuousWithinAt⟩ :
-    StieltjesFunction ℝ).measure
+  (⟨tracyWidomTwo, strictMono_tracyWidomTwo.monotone,
+    fun _ ↦ continuous_tracyWidomTwo.continuousWithinAt⟩ : StieltjesFunction ℝ).measure
 
 /-- **The distribution function of the Tracy–Widom law is `F₂`.** -/
 @[simp]

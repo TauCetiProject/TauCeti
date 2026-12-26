@@ -47,6 +47,8 @@ At `a = 1` and `Φ = -κ` this is the center `Z(Û_κ)` of the completed envelop
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.mem_centerOrderIdeal_iff_coe_mem`: membership in `Z ∩ ker π_n` is
+  membership in the left ideal `ker π_n` of `Û`.
 * `TauCeti.CurrentAlgebra.hasBasis_nhds_zero_center`: the ideals `Z ∩ ker π_n` form a basis of
   neighbourhoods of zero in the center.
 * `TauCeti.CurrentAlgebra.mem_center_iff_forall_commute`: centrality is detected on the current
@@ -94,6 +96,13 @@ variable {Φ hΦ hΦs a} in
 theorem mem_centerOrderIdeal {n : ℕ} {z : Subalgebra.center R Û} :
     z ∈ centerOrderIdeal Φ hΦ hΦs a n ↔ (orderQuotientTower Φ hΦ hΦs a).limπ n z = 0 :=
   Ideal.mem_comap.trans mem_completedOrderLeftIdeal
+
+variable {Φ hΦ hΦs a} in
+/-- A central element lies in `Z ∩ ker (Û → U / I_n)` exactly when it lies in the left ideal
+`ker (Û → U / I_n)` of `Û`. -/
+theorem mem_centerOrderIdeal_iff_coe_mem {n : ℕ} {z : Subalgebra.center R Û} :
+    z ∈ centerOrderIdeal Φ hΦ hΦs a n ↔ (z : Û) ∈ completedOrderLeftIdeal Φ hΦ hΦs a n :=
+  Ideal.mem_comap
 
 /-- The ideals `Z ∩ ker (Û → U / I_n)` decrease as `n` grows. -/
 theorem centerOrderIdeal_antitone : Antitone (centerOrderIdeal Φ hΦ hΦs a) :=

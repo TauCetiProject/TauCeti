@@ -40,6 +40,8 @@ the current term in each sum gives the bound `2 C exp (2 K ∑ j < i, h j)` at `
 * `TauCeti.gronwallBound_add_δ`: `gronwallBound` is affine in `δ`, with slope `exp (K x)`.
 * `TauCeti.gronwallBound_eq_mul_exp_add_mul`: `gronwallBound δ K ε x` is
   `δ exp (K x) + ε gronwallBound 0 K 1 x`.
+* `TauCeti.gronwallBound_gronwallBound`: the flow property of `gronwallBound` in the time `x`.
+* `TauCeti.gronwallBound_pos`: `gronwallBound` is positive for `δ ≥ 0`, `ε > 0` and `x > 0`.
 * `TauCeti.gronwallBound_mono_δ`: `gronwallBound` is monotone in `δ`.
 * `TauCeti.one_add_mul_mul_gronwallBound_add_le`: one explicit Euler step of `G' = K G + ε` stays
   below `gronwallBound`.
@@ -51,6 +53,8 @@ the current term in each sum gives the bound `2 C exp (2 K ∑ j < i, h j)` at `
   recursion holding for the first `N` steps.
 * `TauCeti.discrete_gronwall_prod_mul_add_sum_range`: the product form with errors normalized by
   the product of the constants so far.
+* `TauCeti.discrete_gronwall_mul_add_pow_mul`: the bound `q ^ n u 0 + n q ^ (n - 1) τ` for a
+  recursion `u (k + 1) ≤ q u k + q ^ k τ` whose forcing carries the homogeneous factor `q ^ k`.
 * `TauCeti.le_mul_exp_of_le_add_mul_sum`: the discrete Grönwall inequality in sum form.
 * `TauCeti.le_mul_exp_of_le_add_mul_prefixSum`: the implicit sum form for finite sequences.
 -/
@@ -80,6 +84,30 @@ theorem gronwallBound_eq_mul_exp_add_mul (δ K ε x : ℝ) :
     ring
   · simp only [gronwallBound_of_K_ne_0 hK]
     ring
+
+/-- **Flow property of `gronwallBound`.** Solving `G' = K G + ε` for time `x` from `δ` and then
+for time `y` from the value reached is the same as solving it for time `x + y` from `δ`. -/
+theorem gronwallBound_gronwallBound (δ K ε x y : ℝ) :
+    gronwallBound (gronwallBound δ K ε x) K ε y = gronwallBound δ K ε (x + y) := by
+  rcases eq_or_ne K 0 with rfl | hK
+  · simp only [gronwallBound_K0]
+    ring
+  · simp only [gronwallBound_of_K_ne_0 hK, mul_add K, exp_add]
+    ring
+
+/-- With a nonnegative initial value and a positive forcing rate, `gronwallBound` is positive at
+every positive time, whatever the sign of the rate `K`. -/
+theorem gronwallBound_pos {δ K ε x : ℝ} (hδ : 0 ≤ δ) (hε : 0 < ε) (hx : 0 < x) :
+    0 < gronwallBound δ K ε x := by
+  rw [gronwallBound_eq_mul_exp_add_mul]
+  refine add_pos_of_nonneg_of_pos (by positivity) (mul_pos hε ?_)
+  rcases lt_trichotomy K 0 with hK | rfl | hK
+  · simp only [gronwallBound_of_K_ne_0 hK.ne, zero_mul, zero_add, one_div]
+    exact mul_pos_of_neg_of_neg (inv_lt_zero.2 hK)
+      (sub_neg.2 (exp_lt_one_iff.2 (mul_neg_of_neg_of_pos hK hx)))
+  · simpa [gronwallBound_K0] using hx
+  · simp only [gronwallBound_of_K_ne_0 hK.ne', zero_mul, zero_add]
+    exact mul_pos (by positivity) (sub_pos.2 (one_lt_exp_iff.2 (mul_pos hK hx)))
 
 /-- `gronwallBound` is monotone in the initial value `δ`. -/
 theorem gronwallBound_mono_δ (K ε x : ℝ) : Monotone fun δ ↦ gronwallBound δ K ε x := by
@@ -188,6 +216,32 @@ theorem discrete_gronwall_prod_mul_add_sum_range {R : Type*} [CommSemiring R] [P
     ring
   rw [sum_congr rfl hsum, ← mul_sum]
   ring
+
+/-- **Discrete Grönwall inequality with geometric forcing.** If
+`u (k + 1) ≤ q * u k + q ^ k * τ` with `0 ≤ q` for every `k < n`, then
+`u n ≤ q ^ n * u 0 + n * q ^ (n - 1) * τ`. The forcing carries the same geometric factor `q ^ k`
+as the homogeneous part, so each of the `n` steps contributes `q ^ (n - 1) * τ`; for `n = 0` the
+second term is zero. For a contraction rate `q < 1` both terms decay, but `q ≥ 1` is allowed.
+This is Lemma A.1 (ii) of Grazzi, Franceschi, Pontil and Salzo,
+[On the Iteration Complexity of Hypergradient Computation](https://arxiv.org/abs/2006.16218),
+written without division by `q`. -/
+theorem discrete_gronwall_mul_add_pow_mul {R : Type*} [Semiring R] [PartialOrder R]
+    [IsOrderedRing R] {u : ℕ → R} {q τ : R} {n : ℕ} (hq : 0 ≤ q)
+    (hu : ∀ k < n, u (k + 1) ≤ q * u k + q ^ k * τ) :
+    u n ≤ q ^ n * u 0 + n * q ^ (n - 1) * τ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have ih := ih fun k hk ↦ hu k (hk.trans n.lt_succ_self)
+    have hqn : q * (n * q ^ (n - 1)) = n * q ^ n := by
+      rcases n with _ | n
+      · simp
+      · rw [← mul_assoc, ← Nat.cast_comm, mul_assoc, Nat.add_sub_cancel, ← pow_succ']
+    calc u (n + 1) ≤ q * u n + q ^ n * τ := hu n n.lt_succ_self
+      _ ≤ q * (q ^ n * u 0 + n * q ^ (n - 1) * τ) + q ^ n * τ := by gcongr
+      _ = q ^ (n + 1) * u 0 + ↑(n + 1) * q ^ (n + 1 - 1) * τ := by
+        rw [mul_add, ← mul_assoc, ← pow_succ', ← mul_assoc, hqn, Nat.add_sub_cancel,
+          Nat.cast_succ, add_mul, add_mul, one_mul, add_assoc]
 
 /-- **Discrete Grönwall inequality in sum form.** Let `C, K ≥ 0` and let the first `n` steps
 `h k` be nonnegative. If `η k ≤ C + K ∑ j < k, h j η j` for every `k ≤ n`, then
