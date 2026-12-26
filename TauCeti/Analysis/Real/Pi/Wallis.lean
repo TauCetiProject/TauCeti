@@ -75,7 +75,7 @@ theorem centralBinom_mul_sqrt_pi_mul_le_four_pow (n : ℕ) :
     (n.centralBinom : ℝ) * √(π * n) ≤ 4 ^ n := by
   have h := centralBinom_sq_mul_sq_mul_pi_le n
   have h4 : (4 : ℝ) * n * (n + 1) ≤ (2 * n + 1) ^ 2 := by nlinarith
-  have h16 : (16 : ℝ) ^ n = (4 ^ n) ^ 2 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
+  have h16 : (16 : ℝ) ^ n = (4 ^ n) ^ 2 := by rw [pow_right_comm]; norm_num
   refine (sq_le_sq₀ (by positivity) (by positivity)).1 ?_
   rw [mul_pow, sq_sqrt (by positivity), ← h16]
   nlinarith [mul_le_mul_of_nonneg_left h4 (by positivity : (0 : ℝ) ≤ n.centralBinom ^ 2 * π)]
@@ -88,7 +88,7 @@ theorem tendsto_centralBinom_mul_sqrt_pi_mul_div_four_pow :
   have hsq (n : ℕ) : (n.centralBinom : ℝ) * √(π * n) / 4 ^ n =
       √((n : ℝ) / (2 * n + 1) * π / Wallis.W n) := by
     have hc : (0 : ℝ) < n.centralBinom := mod_cast n.centralBinom_pos
-    have h16 : (16 : ℝ) ^ n = (4 ^ n) ^ 2 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
+    have h16 : (16 : ℝ) ^ n = (4 ^ n) ^ 2 := by rw [pow_right_comm]; norm_num
     rw [Wallis.W_eq_div_centralBinom_sq, h16]
     symm
     rw [Real.sqrt_eq_iff_eq_sq (by positivity) (by positivity)]

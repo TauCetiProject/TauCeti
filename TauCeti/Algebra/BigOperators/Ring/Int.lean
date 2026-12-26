@@ -59,6 +59,22 @@ theorem sum_units_eq_card_sub_two_mul_card_filter {ι : Type*} (t : Finset ι) (
     Finset.sum_boole]
   simp
 
+/-- A finite sum of signs has the parity of the number of summands: it is the image of
+an integer of the form `t.card + 2 * j`. -/
+theorem _root_.Finset.exists_sum_eq_card_add_two_mul_of_sign {ι R : Type*}
+    [AddCommGroupWithOne R] (t : Finset ι) {x : ι → R} (hx : ∀ i ∈ t, x i = 1 ∨ x i = -1) :
+    ∃ j : ℤ, ∑ i ∈ t, x i = ((t.card + 2 * j : ℤ) : R) := by
+  classical
+  let s : ι → ℤˣ := fun i ↦ if x i = 1 then 1 else -1
+  have hs : ∀ i ∈ t, x i = ((s i : ℤ) : R) := by
+    intro i hi
+    by_cases h : x i = 1
+    · simp [s, h]
+    · simpa [s, h] using (hx i hi).resolve_left h
+  refine ⟨-((t.filter fun i ↦ s i = -1).card : ℤ), ?_⟩
+  rw [Finset.sum_congr rfl hs, ← Int.cast_sum, sum_units_eq_card_sub_two_mul_card_filter,
+    mul_neg, sub_eq_add_neg]
+
 /-- Every finite set carries a sign function whose sum over the set is the parity of its
 cardinality. -/
 theorem _root_.Finset.exists_sum_units_eq_card_mod_two {α : Type*} (s : Finset α) :

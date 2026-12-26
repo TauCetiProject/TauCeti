@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Cdf.KolmogorovDist
-public import TauCeti.Probability.Distributions.Rademacher.Basic
-import TauCeti.Analysis.Real.Pi.Wallis
+import TauCeti.Algebra.BigOperators.Ring.Int
 import TauCeti.Probability.Distributions.Gaussian.SmallBall
-import TauCeti.Probability.RandomWalk.Endpoints
 
 /-!
 # The rate `n^(-1/2)` in the central limit theorem is sharp
@@ -31,10 +29,6 @@ arbitrary variables with values `±1`.
 
 ## Main results
 
-* `TauCeti.Probability.measureReal_rademacher_sum_eq_zero`: `P(S₂ₖ = 0) = C(2k, k) / 4 ^ k` for
-  sums of independent real random signs.
-* `TauCeti.Probability.tendsto_sqrt_mul_measureReal_rademacher_sum_eq_zero`:
-  `√(2k) · P(S₂ₖ = 0) / 2 → 1 / √(2π)`.
 * `TauCeti.Probability.inv_sqrt_mul_exp_le_sqrt_mul_kolmogorovDist_sum`: for variables with values
   `±1` and `n ≥ 1`, `√n` times the distance is at least `exp (-2 / n) / √(2π)`.
 * `TauCeti.Probability.kolmogorovDist_rademacher_sum_ge`: for variables with values `±1`, the
@@ -56,52 +50,12 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → ℝ}
 
-/-- The sum of `2k` independent real random signs vanishes with probability `C(2k, k) / 4 ^ k`. -/
-theorem measureReal_rademacher_sum_eq_zero (hindep : iIndepFun X P)
-    (hX : ∀ i, HasLaw (X i) rademacherMeasure P) (k : ℕ) :
-    P.real {ω | ∑ i ∈ range (2 * k), X i ω = 0} = k.centralBinom / 4 ^ k := by
-  have hae : ∀ᵐ ω ∂P, ∀ i, (⌊X i ω⌋ : ℝ) = X i ω := ae_all_iff.2 fun i ↦
-    (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hX i).map_eq).mono fun ω h ↦ by
-      rcases h with h | h <;> norm_num [h]
-  have hset : {ω | ∑ i ∈ range (2 * k), X i ω = 0} =ᵐ[P]
-      {ω | partialSum (fun i ω ↦ ⌊X i ω⌋) (2 * k) ω = 0} := by
-    refine eventuallyEqSet_iff.2 (hae.mono fun ω hω ↦ ?_)
-    simp only [Set.mem_ofPred_eq, partialSum_apply, ← Int.cast_eq_zero (α := ℝ), Int.cast_sum, hω]
-  rw [measureReal_congr hset, measureReal_def,
-    (isSimpleRandomWalk_floor hindep hX).measure_partialSum_two_mul_eq_zero_eq_centralBinom_div]
-  simp
-
-/-- The return probability has order `k^(-1/2)`: `√(2k) · P(S₂ₖ = 0) / 2 → 1 / √(2π)` for the sums
-`S₂ₖ` of `2k` independent real random signs. -/
-theorem tendsto_sqrt_mul_measureReal_rademacher_sum_eq_zero (hindep : iIndepFun X P)
-    (hX : ∀ i, HasLaw (X i) rademacherMeasure P) :
-    Tendsto (fun k : ℕ ↦ √(2 * k) * (P.real {ω | ∑ i ∈ range (2 * k), X i ω = 0} / 2)) atTop
-      (𝓝 (√(2 * π))⁻¹) := by
-  have hk (k : ℕ) : √(2 * k) * (P.real {ω | ∑ i ∈ range (2 * k), X i ω = 0} / 2) =
-      (√(2 * π))⁻¹ * (k.centralBinom * √(π * k) / 4 ^ k) := by
-    have h : √(2 * k) * √(2 * π) = 2 * √(k * π) := by
-      rw [← Real.sqrt_mul (by positivity), show (2 * k * (2 * π) : ℝ) = 2 ^ 2 * (k * π) by ring,
-        Real.sqrt_mul (by positivity), Real.sqrt_sq zero_le_two]
-    rw [measureReal_rademacher_sum_eq_zero hindep hX, mul_comm π]
-    field_simp
-    linear_combination (k.centralBinom : ℝ) * h
-  simpa only [hk, mul_one] using
-    Nat.tendsto_centralBinom_mul_sqrt_pi_mul_div_four_pow.const_mul (√(2 * π))⁻¹
-
 /-- The sum of `n` signs has the parity of `n`, so it lies in no open interval of length `2` which
 starts at an integer of this parity; here this integer is `0` or `-1`. -/
 private theorem sum_range_notMem_Ioo_of_sign {x : ℕ → ℝ} (hx : ∀ i, x i = 1 ∨ x i = -1) (n : ℕ) :
     ∑ i ∈ range n, x i ∉ Set.Ioo (-(n % 2 : ℕ) : ℝ) (-(n % 2 : ℕ) + 2) := by
-  have hsum : ∃ j : ℤ, ∑ i ∈ range n, x i = ((n + 2 * j : ℤ) : ℝ) := by
-    induction n with
-    | zero => exact ⟨0, by simp⟩
-    | succ n ih =>
-      obtain ⟨j, hj⟩ := ih
-      rw [sum_range_succ, hj]
-      rcases hx n with h | h
-      · exact ⟨j, by rw [h]; push_cast; ring⟩
-      · exact ⟨j - 1, by rw [h]; push_cast; ring⟩
-  obtain ⟨j, hj⟩ := hsum
+  obtain ⟨j, hj⟩ := (range n).exists_sum_eq_card_add_two_mul_of_sign (fun i _ ↦ hx i)
+  rw [card_range] at hj
   rw [hj]
   rintro ⟨h₁, h₂⟩
   have h₁' : -((n % 2 : ℕ) : ℤ) < n + 2 * j := by exact_mod_cast h₁
@@ -151,7 +105,7 @@ theorem inv_sqrt_mul_exp_le_sqrt_mul_kolmogorovDist_sum [IsProbabilityMeasure P]
       (Set.mem_Ici.mpr (by positivity))
     rw [abs_of_nonneg (div_nonneg (sub_nonneg.mpr hc₁) hs.le), ← add_div]
     exact div_le_div_of_nonneg_right (by linarith) hs.le
-  simp only [gaussianPDFReal_def, NNReal.coe_one, mul_one, sub_zero, hexp] at hgauss
+  rw [gaussianPDFReal_zero_one, ← neg_div, hexp] at hgauss
   calc (√(2 * π))⁻¹ * Real.exp (-2 / n)
       = √n * (2 / √n * ((√(2 * π))⁻¹ * Real.exp (-2 / n)) / 2) := by field_simp
     _ ≤ _ := by gcongr; linarith
