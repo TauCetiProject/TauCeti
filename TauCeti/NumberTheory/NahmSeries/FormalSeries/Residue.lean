@@ -76,7 +76,8 @@ private theorem coeff_logOf_nahmShiftRatio_eq [DecidableEq ι] {A : Matrix ι ι
   -- `log (z j)` is the Euler derivative of the residue potential.
   have h := congrArg (coeff n) (X_mul_pderiv_expand m hm j (nahmResiduePotential R A))
   rw [coeff_X_mul_pderiv, X_mul_pderiv_nahmResiduePotential hA, ← map_natCast C, coeff_C_mul] at h
-  rw [hA.coeff_logOf_nahmShiftRatio_of_dvd hζ hm hn,
+  rw [hA.coeff_logOf_nahmShiftRatio_of_dvd hζ hm
+      (by rwa [single_one_dotProduct, Int.natCast_dvd_natCast]),
     Matrix.IsSymm.nahmShiftRatio_one_left_single R hA, h, ← nsmul_eq_mul,
     ← Nat.cast_smul_eq_nsmul ℚ, smul_smul]
   congr 1

@@ -103,16 +103,14 @@ the coefficients of `u⁻¹ u'` below `X⁻¹` vanish. -/
 theorem coeff_logDeriv_of_lt_neg_one [IsDomain R] (u : R⸨X⸩ˣ) {n : ℤ} (hn : n < -1) :
     ((laurentSeriesDerivation R).logDeriv (.ofMul u)).coeff n = 0 := by
   obtain ⟨v, hv⟩ := exists_logDeriv_eq_single_add u
-  rw [hv, coeff_add, coeff_single_of_ne (by omega), _root_.PowerSeries.coeff_coe]
-  simp [show n < 0 by omega]
+  exact (exists_eq_single_add_ofPowerSeries_iff.1 ⟨_, hv⟩).1 n hn
 
 /-- **The residue of `du / u` is the order of `u`**: over an integral domain, the coefficient of
 `X⁻¹` in the logarithmic derivative of a unit is its order. -/
 theorem coeff_neg_one_logDeriv [IsDomain R] (u : R⸨X⸩ˣ) :
     ((laurentSeriesDerivation R).logDeriv (.ofMul u)).coeff (-1) = ((u : R⸨X⸩).order : R) := by
   obtain ⟨v, hv⟩ := exists_logDeriv_eq_single_add u
-  rw [hv, coeff_add, coeff_single_same, _root_.PowerSeries.coeff_coe]
-  simp
+  exact (exists_eq_single_add_ofPowerSeries_iff.1 ⟨_, hv⟩).2
 
 /-- **The residue of a logarithmic derivative is the order.** Over a field, the coefficient of
 `X⁻¹` in `f' / f` is the order of `f`. -/

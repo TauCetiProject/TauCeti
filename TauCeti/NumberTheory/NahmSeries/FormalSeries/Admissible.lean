@@ -80,6 +80,7 @@ private theorem eval₂_coeff_logOf_sub_eq_zero {m : ℕ+} {ζ : Kˣ}
       (coeff n (logOf (hA.nahmShiftRatio (genericUnit ℚ) (Pi.single j 1))) -
         (m : ℚ)⁻¹ • coeff n (adamsExpand (expandMonoidHom ℚ) m
           (logOf (hA.nahmShiftRatio (genericUnit ℚ) (Pi.single j 1))))) = 0 := by
+  cases nonempty_fintype ι
   have hlog (u : Kˣ) : MvPowerSeries.map (LaurentPolynomial.eval₂ (algebraMap ℚ K) u)
       (logOf (hA.nahmShiftRatio (genericUnit ℚ) (Pi.single j 1))) =
         logOf (hA.nahmShiftRatio u (Pi.single j 1)) := by
@@ -91,7 +92,8 @@ private theorem eval₂_coeff_logOf_sub_eq_zero {m : ℕ+} {ζ : Kˣ}
   rw [map_sub, map_rat_smul, ← coeff_map, ← coeff_map, hlog, adamsExpand_apply, map_expand,
     ← RingHom.comp_apply (MvPowerSeries.map (LaurentPolynomial.eval₂ (algebraMap ℚ K) ζ)),
     ← map_comp, hcomp, hlog,
-    coeff_logOf_nahmShiftRatio_of_dvd hA (hζ.isRoot_cyclotomic m.pos) m.ne_zero hn, sub_self]
+    coeff_logOf_nahmShiftRatio_of_dvd hA (hζ.isRoot_cyclotomic m.pos) m.ne_zero
+      (by rwa [single_one_dotProduct, Int.natCast_dvd_natCast]), sub_self]
 
 /-- **Vanishing at roots of unity.** The coefficient of `t ^ n` in the plethystic logarithm of the
 shift ratio `R_{e_j}` vanishes at every root of unity `ζ ≠ 1` with `ζ ^ n_j = 1`. -/

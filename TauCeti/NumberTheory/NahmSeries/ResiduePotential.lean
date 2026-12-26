@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NahmSeries.DeformedSolution
 public import TauCeti.RingTheory.PowerSeries.Polylog
 import Mathlib.Algebra.Algebra.Hom.Rat
+import TauCeti.RingTheory.Derivation.Matrix.Basic
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 
@@ -26,11 +27,14 @@ derivatives are `t j * ∂V_A/∂t j = log (z j)`. In terms of the formal Nahm s
 it is the coefficient of `(q - 1)⁻¹` in `log F_A`; this is proved in
 `TauCeti.NumberTheory.NahmSeries.FormalSeries.Residue`, with the poles at the other roots of unity.
 
-The *logarithmic Hessian* of `V_A` is the matrix of its second Euler derivatives `t i * ∂/∂t i (t j
-* ∂V_A/∂t j)`, that is, its Hessian in the coordinates `log (t i)`. It is the inverse of `-A - diag
-(z / (1 - z))`, once the series `1 - z j` are inverted. The coefficients of degree at most two are
-given by the entries of `A`, so that `V_A` determines `A`. The duality `V_{1 - A} = -V_A` and the
-coefficients of the pure powers `t j` and `t j ^ 2` do not need the symmetry of `A`.
+The *logarithmic Hessian* of `V_A` is the matrix of its second Euler derivatives
+
+`t i * ∂/∂t i (t j * ∂V_A/∂t j)`,
+
+that is, its Hessian in the coordinates `log (t i)`. Once the series `1 - z j` are inverted, it is
+the inverse of `-A - diag (z / (1 - z))`. The coefficients of degree at most two are given by the
+entries of `A`, so that `V_A` determines `A`. The duality `V_{1 - A} = -V_A` and the coefficients of
+the pure powers `t j` and `t j ^ 2` do not need the symmetry of `A`.
 
 The logarithm of a power series with constant coefficient `1` is `MvPowerSeries.logOf`, and the
 dilogarithm of a power series without constant term is written as a composite with
@@ -127,19 +131,6 @@ private theorem X_mul_pderiv_subst_polylog_two [DecidableEq ι] (A : Matrix ι �
   linear_combination X k * h + logOf (deformedNahmSolution R A j : MvPowerSeries ι R) *
     X_mul_pderiv_deformedNahmSolution (R := R) A j k
 
-omit [Algebra ℚ R] in
-/-- The Euler derivative of a quadratic form in power series `L i`. The second sum vanishes for
-symmetric `A`. -/
-private theorem X_mul_pderiv_sum_sum_mul (A : Matrix ι ι ℤ) (k : ι) (L : ι → MvPowerSeries ι R) :
-    X k * pderiv k (∑ i, ∑ j, (A i j : MvPowerSeries ι R) * (L i * L j)) =
-      2 * ∑ j, L j * ∑ i, (A j i : MvPowerSeries ι R) * (X k * pderiv k (L i)) +
-        ∑ i, ∑ j, (A i j : MvPowerSeries ι R) *
-          (L j * (X k * pderiv k (L i)) - L i * (X k * pderiv k (L j))) := by
-  simp only [map_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [Derivation.leibniz, Derivation.map_intCast, smul_eq_mul]
-  ring
-
 /-- The Euler derivatives of the residue potential of an arbitrary matrix. The double sum vanishes
 for symmetric `A`. -/
 private theorem X_mul_pderiv_nahmResiduePotential_add (A : Matrix ι ι ℤ) (k : ι)
@@ -151,10 +142,13 @@ private theorem X_mul_pderiv_nahmResiduePotential_add (A : Matrix ι ι ℤ) (k 
   classical
   have h2 (S : MvPowerSeries ι R) : (2⁻¹ : ℚ) • (2 * S) = S := by
     rw [two_mul, ← two_smul ℚ S, inv_smul_smul₀ two_ne_zero]
+  have hQ := ((X k : MvPowerSeries ι R) • pderiv (R := R) k).map_sum_sum_mul_mul
+    (M := A.map ((↑) : ℤ → MvPowerSeries ι R)) (fun i j ↦ by simp) L
+  simp only [map_apply, smul_apply, smul_eq_mul] at hQ
   rw [nahmResiduePotential_def]
   simp only [← hL]
   rw [map_sub, map_neg, map_sum, Derivation.map_smul_of_tower, mul_sub, mul_neg, Finset.mul_sum,
-    mul_smul_comm, X_mul_pderiv_sum_sum_mul, smul_add, h2]
+    mul_smul_comm, hQ, smul_add, h2]
   simp only [X_mul_pderiv_subst_polylog_two, ← hL, mul_add, neg_mul, Finset.sum_add_distrib,
     Finset.sum_neg_distrib, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
     ite_true]

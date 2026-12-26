@@ -67,8 +67,8 @@ solution `z` (`TauCeti.deformedNahmSolution`).
 * `Matrix.IsSymm.sum_gaussianBinomial_mul_nahmShiftRatio`: the iterated `q`-difference equation.
 * `Matrix.IsSymm.nahmShiftRatio_nsmul_eq_expand`: `R_{m a}(t, ζ) = R_a(t ^ m, 1)` at a root `ζ` of
   `Φ_m`, for `m > 0`.
-* `Matrix.IsSymm.coeff_logOf_nahmShiftRatio_of_dvd`: the coefficients of `log R_{e_j}(t, ζ)` at the
-  exponents `n` with `m ∣ n j`.
+* `Matrix.IsSymm.coeff_logOf_nahmShiftRatio_of_dvd`: the coefficients of `log R_a(t, ζ)` at the
+  exponents `n` for which `m` divides `∑ i, a i * n i`.
 * `Matrix.IsSymm.one_sub_nahmShiftRatio_nsmul_single_eq_prod`: at a root of `Φ_m` the orbit
   products solve the deformed signed Nahm equations.
 * `Matrix.IsSymm.nahmShiftRatio_one_left_single`,
@@ -401,33 +401,6 @@ theorem nahmShiftRatio_nsmul_eq_expand {m : ℕ} (hq : (Polynomial.cyclotomic m 
   · rw [← map_one (expand m hm), ← map_sub, one_sub_nahmShiftRatio_single, map_mul, map_mul,
       expand_C, expand_X]
 
-variable {q} in
-/-- **The logarithm of the root orbit.** Let `ζ` be a root of the cyclotomic polynomial `Φ_m` with
-`m > 0`, for instance a primitive `m`-th root of unity in a domain. If `m` divides `n j`, then
-`log R_{e_j}(t, ζ)` and `log R_{e_j}(t ^ m, 1) / m` have the same coefficient at `t ^ n`. -/
-theorem coeff_logOf_nahmShiftRatio_of_dvd [Algebra ℚ R] [DecidableEq ι] {m : ℕ}
-    (hq : (Polynomial.cyclotomic m R).IsRoot (q : R)) (hm : m ≠ 0) {j : ι} {n : ι →₀ ℕ}
-    (hn : m ∣ n j) :
-    coeff n (logOf (hA.nahmShiftRatio q (Pi.single j 1))) =
-      (m : ℚ)⁻¹ • coeff n (expand m hm (logOf (hA.nahmShiftRatio (1 : Rˣ) (Pi.single j 1)))) := by
-  have h1 (q : Rˣ) := constantCoeff_nahmShiftRatio hA q (Pi.single j 1)
-  have hqn : (q : R) ^ n j = 1 := orderOf_dvd_iff_pow_eq_one.1
-    ((orderOf_dvd_of_pow_eq_one (Polynomial.pow_eq_one_of_isRoot_cyclotomic hq)).trans hn)
-  -- The shifts by `s e_j` multiply the coefficient of `t ^ n` by `ζ ^ (s n_j) = 1`.
-  have hshift (s : ℕ) (f : MvPowerSeries ι R) :
-      coeff n (torusScale q (s • Pi.single j 1) f) = coeff n f := by
-    induction s with
-    | zero => simp
-    | succ s ih =>
-      rw [succ_nsmul', ← torusScale_torusScale, coeff_torusScale_single, hqn,
-        one_mul, ih]
-  rw [← logOf_expand _ _ (h1 1), ← nahmShiftRatio_nsmul_eq_expand hA hq hm, nahmShiftRatio_nsmul,
-    logOf_prod fun s _ ↦ by rw [constantCoeff_torusScale, h1], map_sum,
-    Finset.sum_congr rfl fun s _ ↦ by
-      rw [torusScale_def, logOf_rescale _ (h1 q), ← torusScale_def, hshift],
-    Finset.sum_const, Finset.card_range, ← Nat.cast_smul_eq_nsmul ℚ,
-    inv_smul_smul₀ (Nat.cast_ne_zero.2 hm)]
-
 /-! ### The signed Nahm equations -/
 
 /-- The shift ratio `R_a` as a unit of the power series ring, with inverse `σ^a R_{-a}`. -/
@@ -490,6 +463,29 @@ theorem logOf_nahmShiftRatio [Algebra ℚ R] (hq : ∀ n, IsUnit (1 - (q : R) ^ 
   rw [eq_sub_iff_add_eq, ← logOf_mul (constantCoeff_nahmShiftRatio hA q a) hF,
     nahmShiftRatio_mul_formalNahmSeries hA hq, torusScale_def, logOf_rescale _ hF]
 
+/-- **The logarithm of the root orbit.** Let `ζ` be a root of the cyclotomic polynomial `Φ_m` with
+`m > 0`, for instance a primitive `m`-th root of unity in a domain. If `m` divides `∑ i, a i * n i`,
+then `log R_a(t, ζ)` and `log R_a(t ^ m, 1) / m` have the same coefficient at `t ^ n`. -/
+theorem coeff_logOf_nahmShiftRatio_of_dvd [Algebra ℚ R] {m : ℕ}
+    (hq : (Polynomial.cyclotomic m R).IsRoot (q : R)) (hm : m ≠ 0) {a : ι → ℤ} {n : ι →₀ ℕ}
+    (hn : (m : ℤ) ∣ a ⬝ᵥ fun i ↦ (n i : ℤ)) :
+    coeff n (logOf (hA.nahmShiftRatio q a)) =
+      (m : ℚ)⁻¹ • coeff n (expand m hm (logOf (hA.nahmShiftRatio (1 : Rˣ) a))) := by
+  have h1 (q : Rˣ) := constantCoeff_nahmShiftRatio hA q a
+  have hqm : q ^ m = 1 := Units.ext (by
+    simpa using Polynomial.pow_eq_one_of_isRoot_cyclotomic hq)
+  -- The shifts by `s a` multiply the coefficient of `t ^ n` by a power of `ζ ^ m = 1`.
+  have hshift (s : ℕ) (f : MvPowerSeries ι R) : coeff n (torusScale q (s • a) f) = coeff n f := by
+    obtain ⟨c, hc⟩ := hn
+    rw [coeff_torusScale_eq_zpow_dotProduct, smul_dotProduct, hc, ← mul_smul_comm, _root_.zpow_mul,
+      zpow_natCast, hqm, _root_.one_zpow, Units.val_one, one_mul]
+  rw [← logOf_expand _ _ (h1 1), ← nahmShiftRatio_nsmul_eq_expand hA hq hm, nahmShiftRatio_nsmul,
+    logOf_prod fun s _ ↦ by rw [constantCoeff_torusScale, h1], map_sum,
+    Finset.sum_congr rfl fun s _ ↦ by
+      rw [torusScale_def, logOf_rescale _ (h1 q), ← torusScale_def, hshift],
+    Finset.sum_const, Finset.card_range, ← Nat.cast_smul_eq_nsmul ℚ,
+    inv_smul_smul₀ (Nat.cast_ne_zero.2 hm)]
+
 /-- If `q ^ m = 1`, then `R_{m a}` is the product of the integer powers `R_{m e_i} ^ a i`. -/
 theorem nahmShiftRatioUnit_nsmul_eq_prod [DecidableEq ι] {m : ℕ} (hq : q ^ m = 1) (a : ι → ℤ) :
     hA.nahmShiftRatioUnit q (m • a) =
@@ -523,6 +519,7 @@ theorem one_sub_nahmShiftRatio_nsmul_single_eq_prod [DecidableEq ι] {m : ℕ}
 
 variable (R) in
 /-- At `q = 1` the shift ratios at the unit vectors are the deformed Nahm solution. -/
+@[simp]
 theorem nahmShiftRatio_one_left_single [DecidableEq ι] (j : ι) :
     hA.nahmShiftRatio (1 : Rˣ) (Pi.single j 1) = deformedNahmSolution R A j := by
   have h := one_sub_nahmShiftRatio_nsmul_single_eq_prod hA (q := (1 : Rˣ)) (m := 1) (by simp)

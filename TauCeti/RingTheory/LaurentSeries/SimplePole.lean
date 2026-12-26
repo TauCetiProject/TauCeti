@@ -66,11 +66,10 @@ theorem exists_eq_single_add_of_X_mul_mul_eq {R : Type*} [Semiring R] {f : R⸨X
   have hf : f = single (-1) 1 * ofPowerSeries ℤ R ((↑v⁻¹ : R⟦X⟧) * c) := by
     rw [map_mul, ← h, ← mul_assoc (ofPowerSeries ℤ R _), ← map_mul, hX, ofPowerSeries_X,
       ← mul_assoc, hs, one_mul]
-  refine ⟨PowerSeries.mk fun n ↦ coeff (n + 1) ((↑v⁻¹ : R⟦X⟧) * c), ?_⟩
-  rw [hf, eq_X_mul_shift_add_const ((↑v⁻¹ : R⟦X⟧) * c), hc, map_add, mul_add, map_mul,
-    ofPowerSeries_X, ← mul_assoc, hs, one_mul, ofPowerSeries_C, HahnSeries.C_apply,
-    single_mul_single, one_mul, add_zero, add_comm]
-  simp
+  refine exists_eq_single_add_ofPowerSeries_iff.2 ⟨fun n hn ↦ ?_, ?_⟩
+  · rw [hf, coeff_single_mul, one_mul, PowerSeries.coeff_coe, ite_eq_left (by omega)]
+  · rw [hf, coeff_single_mul, one_mul, PowerSeries.coeff_coe]
+    simpa using hc
 
 /-- If `ζ ^ a = 1` and `a` is a unit, then `(ζ + X) ^ a - 1` is a unit of the ring of Laurent
 series. -/
