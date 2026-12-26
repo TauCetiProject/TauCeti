@@ -54,6 +54,9 @@ nonzero integer `m`.
 
 ## Main results
 
+* `TauCeti.SchemePointTopology.IsUniformization.isAnalyticFamilyAt_toMul`,
+  `TauCeti.SchemePointTopology.IsUniformization.toMul_add_of_mem`: a uniformisation of the complex
+  points is holomorphic at every point, and the family of points is periodic under the kernel.
 * `TauCeti.SchemePointTopology.isUniformization_iff`,
   `TauCeti.SchemePointTopology.isUniformization_complex_iff`: the definition, unfolded, and its
   form for the complex points, where the family of complex points under `e` is `e` itself.
@@ -170,6 +173,20 @@ variable {e : V →+ Additive (Points (R := R) A.hom)}
 theorem isAnalyticFamilyAt (h : IsUniformization e) (z : V) :
     IsAnalyticFamilyAt (fun z ↦ mapAlgHom (IsScalarTower.toAlgHom k R ℂ) (e z).toMul) z :=
   (h.isAnalyticImmersionAt z).isAnalyticFamilyAt
+
+/-- A uniformisation of the complex points is a family of complex points holomorphic at every
+point. -/
+theorem isAnalyticFamilyAt_toMul {e : V →+ Additive (Points (R := ℂ) A.hom)}
+    (h : IsUniformization e) (z : V) : IsAnalyticFamilyAt (fun z ↦ (e z).toMul) z :=
+  ((isUniformization_complex_iff.1 h).2.2.2.1 z).isAnalyticFamilyAt
+
+omit [Algebra k ℂ] [Algebra R ℂ] [IsScalarTower k R ℂ] [NormedSpace ℂ V] in
+/-- The family of points under a homomorphism `e`, for instance a uniformisation, is periodic under
+the kernel of `e`. -/
+theorem toMul_add_of_mem {L : Submodule ℤ V} (hL : e.ker = L.toAddSubgroup) {l : V} (hl : l ∈ L)
+    (z : V) : (e (z + l)).toMul = (e z).toMul := by
+  have h : e l = 0 := by rwa [← AddMonoidHom.mem_ker, hL, Submodule.mem_toAddSubgroup]
+  rw [map_add, h, add_zero]
 
 /-- A `ℤ`-submodule that is the kernel of a uniformisation is discrete. -/
 theorem discreteTopology (h : IsUniformization e) {L : Submodule ℤ V}
@@ -450,9 +467,7 @@ end Map
 /-- A uniformisation of the complex points is continuous. -/
 theorem continuous_of_complex {e : V →+ Additive (Points (R := ℂ) A.hom)}
     (h : IsUniformization e) : Continuous e :=
-  continuous_iff_continuousAt.2 fun z ↦ by
-    obtain ⟨-, -, -, hz, -⟩ := isUniformization_complex_iff.1 h
-    exact (hz z).isAnalyticFamilyAt.continuousAt
+  continuous_iff_continuousAt.2 fun z ↦ (h.isAnalyticFamilyAt_toMul z).continuousAt
 
 /-- The quotient of the source of a uniformisation of the complex points by its kernel is
 compact. -/
