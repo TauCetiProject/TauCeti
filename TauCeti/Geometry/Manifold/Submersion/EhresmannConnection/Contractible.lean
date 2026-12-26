@@ -9,11 +9,13 @@ public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Equivaria
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 public import Mathlib.Topology.Homotopy.Contractible
 import TauCeti.Geometry.Manifold.FiberProduct.Submersion
+import TauCeti.Geometry.Manifold.GroupAction.Restrict
 import TauCeti.Geometry.Manifold.IntegralCurve.Prod
 import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
+import TauCeti.Topology.Homotopy.Contractible
 import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
@@ -271,11 +273,9 @@ theorem exists_equivariant_diffeomorph_prod_of_contractibleSpace [ContractibleSp
     (hi₀G : ∀ (g : G) p, i₀ (g • p) = g • i₀ p) (hi₀f : range i₀ = f ⁻¹' {b₀}) :
     ∃ Θ : (P₀ × B) ≃ₘ⟮I₀.prod J, I⟯ P, (∀ z, f (Θ z) = z.2) ∧ (∀ p, Θ (p, b₀) = i₀ p) ∧
       ∀ (g : G) p b, Θ (g • p, b) = g • Θ (p, b) := by
-  obtain ⟨b₁, hb₁⟩ := id_nullhomotopic B
-  have hh : (ContinuousMap.const B b₀).Homotopic (ContinuousMap.id B) :=
-    (ContinuousMap.homotopic_const_iff.2 (PathConnectedSpace.joined b₀ b₁)).trans hb₁.symm
   obtain ⟨k, hk, hk₀, hk₁⟩ := e.exists_contMDiff_homotopy (I := J) ⊤
-    (f₀ := ContinuousMap.const B b₀) (f₁ := ContinuousMap.id B) contMDiff_const contMDiff_id hh
+    (f₀ := ContinuousMap.const B b₀) (f₁ := ContinuousMap.id B) contMDiff_const contMDiff_id
+    (ContinuousMap.homotopic_of_contractibleSpace _ _)
   exact hf.exists_equivariant_diffeomorph_prod_of_contraction I' G hfp hfG hk hk₀ hk₁ hi₀ hi₀G hi₀f
 
 end Trivialization
@@ -330,8 +330,9 @@ theorem _root_.ContMDiff.exists_equivariant_diffeomorph_prod_preimage [Contracti
     { smul g x := ⟨g • (x : M), (congrArg (· ∈ U) (hfG g x)).mpr x.property⟩
       one_smul x := Subtype.ext (one_smul G (x : M))
       mul_smul g h x := Subtype.ext (mul_smul g h (x : M)) }
-  have : ContMDiffSMul I' I ∞ G W := ⟨(ContMDiff.subtypeVal_comp_iff _ _).1 <|
-    contMDiff_smul.comp (contMDiff_fst.prodMk (contMDiff_subtypeVal.comp contMDiff_snd))⟩
+  have : ContMDiffSMul I' I ∞ G W :=
+    (IsSmoothEmbedding.of_opens (I := I) (n := ∞) W).contMDiffSMul (I := I') contMDiff_id
+      fun _ _ ↦ rfl
   have hi₀W (p : P₀) : i₀ p ∈ W := by
     have h : f (i₀ p) = c₀ := hi₀f.subset (mem_range_self p)
     exact (congrArg (· ∈ U) h).mpr c₀.property

@@ -9,11 +9,11 @@ public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.DeRham.Subcomplex
 public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+public import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import TauCeti.Geometry.Lie.Interior
 import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Coadjoint
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
-import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 import TauCeti.LinearAlgebra.Alternating.Curry
 
 /-!
@@ -85,53 +85,6 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-/-! ### Pullbacks along equivariant maps -/
-
-section EquivariantPullback
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {H' : Type*} [TopologicalSpace H']
-  {I' : ModelWithCorners ℝ E' H'} {M : Type*} [TopologicalSpace M] [ChartedSpace H' M]
-  [IsManifold I' 1 M] [MulAction G M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {K : Type*} [TopologicalSpace K]
-  {J : ModelWithCorners ℝ F K} {N : Type*} [TopologicalSpace N] [ChartedSpace K N]
-  [IsManifold J 1 N] [MulAction G N] {f : M → N}
-
-/-- **Pullback of an equivariantly transforming form along an equivariant map.** If `g` acts on a
-form `A` on `N` through a coefficient map `L`, that is `(g • ·)^* A = L ∘ A`, and `f` commutes with
-`g`, then `g` acts on the pullback `f^* A` through `L` too. -/
-theorem mpullback_smul_mpullback_eq_mapCoeff_of_map_smul [ContMDiffSMul I I' ∞ G M]
-    [ContMDiffSMul I J ∞ G N] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {k : ℕ}
-    (hf : ContMDiff I' J ∞ f) {g : G} (hfG : ∀ x, f (g • x) = g • f x) {L : V →L[ℝ] V}
-    {A : SmoothForm J N V k}
-    (hAinv : SmoothForm.mpullback (fun y : N ↦ g • y)
-        (ContMDiffSMul.contMDiff_const_smul (I := I) g) A = SmoothForm.mapCoeff (G := V) L A) :
-    SmoothForm.mpullback (fun x : M ↦ g • x) (ContMDiffSMul.contMDiff_const_smul (I := I) g)
-        (SmoothForm.mpullback f hf A) =
-      SmoothForm.mapCoeff (G := V) L (SmoothForm.mpullback f hf A) := by
-  rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_congr _
-    ((ContMDiffSMul.contMDiff_const_smul (I := I) g).comp hf)
-    (show (f ∘ fun x : M ↦ g • x) = (fun y : N ↦ g • y) ∘ f from funext hfG),
-    ← SmoothForm.mpullback_mpullback f (fun y : N ↦ g • y) hf
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g), hAinv]
-  exact SmoothForm.mpullback_mapCoeff _ _ _ _
-
-/-- **Pullback of a connection form along an equivariant map, on fundamental vector fields.** An
-equivariant smooth map `f` sends `ξ_M` to `ξ_N`, so if `A(ξ_N) = -ξ` at `f x`, then
-`(f^* A)(ξ_M) = -ξ` at `x`. -/
-theorem mpullback_apply_fundamentalVectorField_of_map_smul [ContMDiffSMul I I' ∞ G M]
-    (hf : ContMDiff I' J ∞ f) (hfG : ∀ (g : G) x, f (g • x) = g • f x) {A : SmoothForm J N E 1}
-    {x : M} {ξ : GroupLieAlgebra I G} (hA : A.val (f x) ![fundamentalVectorField J ξ (f x)] = -ξ) :
-    (SmoothForm.mpullback f hf A).val x ![fundamentalVectorField I' ξ x] = -ξ := by
-  rw [SmoothForm.mpullback_apply_one, mfderiv_fundamentalVectorField_of_map_smul
-    (hf.mdifferentiableAt (by simp))
-    ((ContMDiffSMul.contMDiff_smul_const (n := 1) x).mdifferentiableAt one_ne_zero)
-    (fun g ↦ hfG g x) ξ, hA]
-
-end EquivariantPullback
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
@@ -728,7 +681,8 @@ theorem map_connectionPairing (hf : ContMDiff I' J ∞ f) (hfG : ∀ (g : G) x, 
     map contMDiff_id f hf hfG 2 (connectionPairing ν hν A hAinv hA) =
       connectionPairing ν hν (SmoothForm.mpullback f hf A)
         (fun g ↦ mpullback_smul_mpullback_eq_mapCoeff_of_map_smul (I := I) hf (hfG g) (hAinv g))
-        (fun x ξ ↦ mpullback_apply_fundamentalVectorField_of_map_smul hf hfG (hA (f x) ξ)) := by
+        (fun x ξ ↦ (mpullback_apply_fundamentalVectorField_of_map_smul hf hfG A x ξ).trans
+          (hA (f x) ξ)) := by
   rw [connectionPairing, map_mk, connectionPairing]
   congr 1
   rw [SmoothForm.mextDerivₗ_mpullback, SmoothForm.mpullback_mapCoeff]
