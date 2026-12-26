@@ -78,7 +78,6 @@ def map {f : C ⟶ D} (hf : IsGeometricSetupHom E F f) : corr C E ⟶ corr D F w
 @[simp]
 lemma map_id (E : Set (C _⦋1⦌)) : map (.id E) = 𝟙 (corr C E) := rfl
 
-@[simp]
 lemma map_comp {f : C ⟶ D} {g : D ⟶ B}
     (hf : IsGeometricSetupHom E F f) (hg : IsGeometricSetupHom F G g) :
     map (hf.comp hg) = map hf ≫ map hg := rfl

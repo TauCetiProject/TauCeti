@@ -131,7 +131,6 @@ lemma contravariant_naturality [Quasicategory D] (hE : IsGeometricSetup C E)
   exact (Category.assoc _ _ _).trans (congrArg (upper d.unop ≫ ·)
     (yonedaEquiv_symm_comp (opObjEquiv x) f))
 
-@[simp]
 lemma obj_covariant (x : (wideSubcategory C E : SSet) _⦋0⦌) :
     obj ((covariant E).app _ x) = x.val := by
   refine Eq.trans ?_ (yonedaEquiv.apply_symm_apply x.val)
@@ -145,7 +144,6 @@ lemma obj_contravariant (hE : IsGeometricSetup C E) (x : C.op _⦋0⦌) :
   apply congrArg ((yonedaEquiv.symm (opObjEquiv x)).app (op ⦋0⦌))
   exact stdSimplex.objEquiv.injective (Subsingleton.elim _ _)
 
-@[simp]
 lemma fstLeg_covariant (x : (wideSubcategory C E : SSet) _⦋1⦌) :
     fstLeg ((covariant E).app _ x) = C.σ 0 (C.δ 1 x.val) := by
   have h : left ≫ lower.{u} ⦋1⦌ = stdSimplex.σ 0 ≫ stdSimplex.δ 1 := by
@@ -156,7 +154,6 @@ lemma fstLeg_covariant (x : (wideSubcategory C E : SSet) _⦋1⦌) :
   rw [reassoc_of% h, stdSimplex.δ_comp_yonedaEquiv_symm,
     stdSimplex.σ_comp_yonedaEquiv_symm, Equiv.apply_symm_apply]
 
-@[simp]
 lemma sndLeg_covariant (x : (wideSubcategory C E : SSet) _⦋1⦌) :
     sndLeg ((covariant E).app _ x) = x.val := by
   have h : right ≫ lower.{u} ⦋1⦌ = 𝟙 _ :=
