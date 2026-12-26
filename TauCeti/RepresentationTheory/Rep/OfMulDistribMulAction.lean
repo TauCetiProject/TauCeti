@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Rep.Res
+public import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # Morphisms between representations of multiplicative actions
@@ -22,24 +23,21 @@ and the identity of `M` is a morphism between them.
 
 The construction is also functorial in `M`: an equivariant homomorphism `f : M →*[G] N` is a
 morphism `Rep.ofMulDistribMulAction G M ⟶ Rep.ofMulDistribMulAction G N`, acting by `f` on the
-elements of `M` read additively. Underlying it is an intertwining map of the representations
-`Representation.ofMulDistribMulAction`, which exists for any monoid `G` and in any universe.
+elements of `M` read additively. It is the intertwining map
+`MulDistribMulActionHom.toIntertwiningMap` as a morphism in the category of representations.
 
 ## Main definitions
 
 * `TauCeti.Rep.resOfMulDistribMulActionHom f hf`: the identity of `M` as a morphism
   `Rep.res f (Rep.ofMulDistribMulAction G M) ⟶ Rep.ofMulDistribMulAction G' M` of
   `G'`-representations.
-* `MulDistribMulActionHom.toIntertwiningMap f`: the intertwining map of representations given by
-  an equivariant homomorphism `f : M →*[G] N`, for a monoid `G` and in any universe.
-* `MulDistribMulActionHom.toRepHom f`: the same map, as a morphism in the category of
-  representations.
+* `MulDistribMulActionHom.toRepHom f`: the morphism of representations given by an equivariant
+  homomorphism `f : M →*[G] N`.
 
 ## Main results
 
-* `MulDistribMulActionHom.toIntertwiningMap_id`, `MulDistribMulActionHom.toIntertwiningMap_comp`,
-  `MulDistribMulActionHom.toRepHom_id`, `MulDistribMulActionHom.toRepHom_comp`: both constructions
-  preserve identities and composition.
+* `MulDistribMulActionHom.toRepHom_id`, `MulDistribMulActionHom.toRepHom_comp`: the construction
+  preserves identities and composition.
 * `MulDistribMulActionHom.toRepHom_hom`: the intertwining map underlying `toRepHom f` is
   `toIntertwiningMap f`.
 -/
@@ -69,49 +67,6 @@ end TauCeti.Rep
 
 namespace MulDistribMulActionHom
 
-section IntertwiningMap
-
-variable {G M N : Type*} [Monoid G] [CommGroup M] [CommGroup N] [MulDistribMulAction G M]
-  [MulDistribMulAction G N] (f : M →*[G] N)
-
-/-- An equivariant homomorphism `M →*[G] N` of `G`-modules, as an intertwining map between the
-representations `Representation.ofMulDistribMulAction G M` and
-`Representation.ofMulDistribMulAction G N`, acting by `f` on the elements of `M` read
-additively. -/
-def toIntertwiningMap :
-    Representation.IntertwiningMap (Representation.ofMulDistribMulAction G M)
-      (Representation.ofMulDistribMulAction G N) :=
-  ⟨(f : M →* N).toAdditive.toIntLinearMap,
-    fun g ↦ LinearMap.ext fun x ↦ congrArg Additive.ofMul (map_smul f g x.toMul)⟩
-
-/-- `f.toIntertwiningMap` acts by `f` on the elements of `M` read additively. -/
-@[simp]
-theorem toIntertwiningMap_apply (x : Additive M) :
-    f.toIntertwiningMap x = Additive.ofMul (f x.toMul) :=
-  (rfl)
-
-/-- The linear map underlying `f.toIntertwiningMap` is `f`, read additively, as a `ℤ`-linear
-map. -/
-@[simp]
-theorem toLinearMap_toIntertwiningMap :
-    f.toIntertwiningMap.toLinearMap = (f : M →* N).toAdditive.toIntLinearMap :=
-  (rfl)
-
-/-- The identity homomorphism gives the identity intertwining map. -/
-@[simp]
-theorem toIntertwiningMap_id :
-    (MulDistribMulActionHom.id G : M →*[G] M).toIntertwiningMap = .id _ :=
-  (rfl)
-
-/-- `MulDistribMulActionHom.toIntertwiningMap` preserves composition. -/
-@[simp]
-theorem toIntertwiningMap_comp {P : Type*} [CommGroup P] [MulDistribMulAction G P]
-    (g : N →*[G] P) :
-    (g.comp f).toIntertwiningMap = g.toIntertwiningMap.comp f.toIntertwiningMap :=
-  (rfl)
-
-end IntertwiningMap
-
 variable {G M N : Type} [Group G] [CommGroup M] [CommGroup N] [MulDistribMulAction G M]
   [MulDistribMulAction G N] (f : M →*[G] N)
 
@@ -128,16 +83,19 @@ theorem toRepHom_hom : f.toRepHom.hom = f.toIntertwiningMap :=
 
 @[simp]
 theorem toRepHom_hom_apply (x : Additive M) :
-    (toRepHom f).hom x = Additive.ofMul (f x.toMul) :=
-  (rfl)
+    (toRepHom f).hom x = Additive.ofMul (f x.toMul) := by
+  rw [toRepHom_hom]
+  exact f.toIntertwiningMap_apply x
 
 @[simp]
 theorem toRepHom_id : (MulDistribMulActionHom.id G : M →*[G] M).toRepHom = 𝟙 _ :=
-  Rep.hom_ext rfl
+  Rep.hom_ext <| (toRepHom_hom _).trans toIntertwiningMap_id
 
 @[simp]
 theorem toRepHom_comp {P : Type} [CommGroup P] [MulDistribMulAction G P] (g : N →*[G] P) :
     (g.comp f).toRepHom = f.toRepHom ≫ g.toRepHom :=
-  Rep.hom_ext rfl
+  Rep.hom_ext <| by
+    rw [toRepHom_hom, Rep.hom_comp, toRepHom_hom, toRepHom_hom]
+    exact f.toIntertwiningMap_comp g
 
 end MulDistribMulActionHom

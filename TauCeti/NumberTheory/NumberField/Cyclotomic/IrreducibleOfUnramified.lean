@@ -170,28 +170,10 @@ theorem finrank_eq_totient_of_unramified (p k : ℕ) [Fact p.Prime] (F : Type*) 
   have : NeZero (p ^ (k + 1)) := ⟨pow_ne_zero _ (Fact.out : p.Prime).ne_zero⟩
   le_antisymm (finrank_le_totient K F) (totient_le_finrank_of_unramified p k F hur)
 
-/-- **A prime above `p` takes up the whole degree.** If `p` is unramified in `K`, every prime `𝔔`
-of `𝓞 F` above `p` satisfies `e(𝔔 / 𝓞 K) f(𝔔 / 𝓞 K) = [F : K]`: by `ramificationIdx_eq_totient`
-the ramification index alone is already the degree, and `e f ≤ [F : K]` by the fundamental
-identity.
-
-Source: Sharifi, *Algebraic Number Theory*, Theorem 2.5.11. -/
-theorem ramificationIdx_mul_inertiaDeg_eq_finrank_of_unramified (p k : ℕ) [Fact p.Prime]
-    {F : Type*} [Field F] [Algebra K F] [IsCyclotomicExtension {p ^ (k + 1)} K F]
-    (hur : ∀ (𝔮 : Ideal (𝓞 K)) [𝔮.IsPrime] [𝔮.LiesOver (Ideal.span {(p : ℤ)})],
-    Algebra.IsUnramifiedAt ℤ 𝔮) (𝔔 : Ideal (𝓞 F)) [𝔔.IsPrime]
-    [𝔔.LiesOver (Ideal.span {(p : ℤ)})] :
-    𝔔.ramificationIdx (𝓞 K) * 𝔔.inertiaDeg (𝓞 K) = Module.finrank K F := by
-  have : FiniteDimensional K F := finiteDimensional {p ^ (k + 1)} K F
-  have : NumberField F := .of_module_finite K F
-  refine le_antisymm ?_ ?_
-  · rw [IsFractionRing.finrank_eq (𝓞 K) K (𝓞 F) F]
-    exact TauCeti.RamificationInertia.ramificationIdx_mul_inertiaDeg_le_finrank (𝓞 K) 𝔔
-  · rw [ramificationIdx_eq_totient p k hur 𝔔, ← finrank_eq_totient_of_unramified p k F hur]
-    exact Nat.le_mul_of_pos_right _ (Ideal.inertiaDeg_pos 𝔔 (𝓞 K))
-
 /-- **A cyclotomic extension has residue degree one above an unramified prime.** If `p` is
-unramified in `K`, every prime `𝔔` of `𝓞 F` above `p` has inertia degree `1` over `𝓞 K`.
+unramified in `K`, every prime `𝔔` of `𝓞 F` above `p` has inertia degree `1` over `𝓞 K`, as
+for every totally ramified prime
+(`TauCeti.RamificationInertia.inertiaDeg_eq_one_of_ramificationIdx_eq_finrank`).
 
 Source: Sharifi, *Algebraic Number Theory*, Theorem 2.5.11; Milne, *Algebraic Number Theory*,
 Proposition 6.2 for the base `ℚ`. -/
@@ -201,9 +183,25 @@ theorem inertiaDeg_eq_one_of_unramified (p k : ℕ) [Fact p.Prime] {F : Type*} [
     Algebra.IsUnramifiedAt ℤ 𝔮) (𝔔 : Ideal (𝓞 F)) [𝔔.IsPrime]
     [𝔔.LiesOver (Ideal.span {(p : ℤ)})] : 𝔔.inertiaDeg (𝓞 K) = 1 := by
   have : FiniteDimensional K F := finiteDimensional {p ^ (k + 1)} K F
-  have h := ramificationIdx_mul_inertiaDeg_eq_finrank_of_unramified p k hur 𝔔
-  rwa [ramificationIdx_eq_totient p k hur 𝔔, ← finrank_eq_totient_of_unramified p k F hur,
-    Nat.mul_eq_left Module.finrank_pos.ne'] at h
+  have : NumberField F := .of_module_finite K F
+  refine TauCeti.RamificationInertia.inertiaDeg_eq_one_of_ramificationIdx_eq_finrank 𝔔 ?_
+  rw [ramificationIdx_eq_totient p k hur 𝔔, ← finrank_eq_totient_of_unramified p k F hur,
+    IsFractionRing.finrank_eq (𝓞 K) K (𝓞 F) F]
+
+/-- **A prime above `p` takes up the whole degree.** If `p` is unramified in `K`, every prime `𝔔`
+of `𝓞 F` above `p` satisfies `e(𝔔 / 𝓞 K) f(𝔔 / 𝓞 K) = [F : K]`: by `ramificationIdx_eq_totient`
+the ramification index alone is already the degree, and the inertia degree is `1` by
+`inertiaDeg_eq_one_of_unramified`.
+
+Source: Sharifi, *Algebraic Number Theory*, Theorem 2.5.11. -/
+theorem ramificationIdx_mul_inertiaDeg_eq_finrank_of_unramified (p k : ℕ) [Fact p.Prime]
+    {F : Type*} [Field F] [Algebra K F] [IsCyclotomicExtension {p ^ (k + 1)} K F]
+    (hur : ∀ (𝔮 : Ideal (𝓞 K)) [𝔮.IsPrime] [𝔮.LiesOver (Ideal.span {(p : ℤ)})],
+    Algebra.IsUnramifiedAt ℤ 𝔮) (𝔔 : Ideal (𝓞 F)) [𝔔.IsPrime]
+    [𝔔.LiesOver (Ideal.span {(p : ℤ)})] :
+    𝔔.ramificationIdx (𝓞 K) * 𝔔.inertiaDeg (𝓞 K) = Module.finrank K F := by
+  rw [inertiaDeg_eq_one_of_unramified p k hur 𝔔, mul_one, ramificationIdx_eq_totient p k hur 𝔔,
+    finrank_eq_totient_of_unramified p k F hur]
 
 /-- **The Galois group fixes every prime above an unramified prime.** If `p` is unramified in `K`,
 every automorphism of a `p^(k+1)`-th cyclotomic extension `F / K` fixes every prime `𝔔` of `𝓞 F`
