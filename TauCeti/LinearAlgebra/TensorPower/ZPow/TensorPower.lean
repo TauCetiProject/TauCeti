@@ -59,7 +59,7 @@ def dualTensorPowerEquiv : ⨂[R]^h (Module.Dual R L) ≃ₗ[R] tensorZPow R L (
 variable {R L h}
 
 @[simp]
-theorem tensorPowerEquiv_tprod (x : Fin h → L) (e : R ≃ₗ[R] L) :
+theorem val_tensorPowerEquiv_tprod (x : Fin h → L) (e : R ≃ₗ[R] L) :
     (tensorPowerEquiv R L h (PiTensorProduct.tprod R x)).val e = ∏ i, e.symm (x i) := by
   -- both sides are elements of `L^{⊗h}`, so it suffices to compare them at the chosen
   -- trivialization
@@ -70,7 +70,7 @@ theorem tensorPowerEquiv_tprod (x : Fin h → L) (e : R ≃ₗ[R] L) :
   rw [hf]
 
 @[simp]
-theorem dualTensorPowerEquiv_tprod (φ : Fin h → Module.Dual R L) (e : R ≃ₗ[R] L) :
+theorem val_dualTensorPowerEquiv_tprod (φ : Fin h → Module.Dual R L) (e : R ≃ₗ[R] L) :
     (dualTensorPowerEquiv R L h (PiTensorProduct.tprod R φ)).val e = ∏ i, φ i (e 1) := by
   -- both sides are elements of `L^{⊗(-h)}`, so it suffices to compare them at the chosen
   -- trivialization
@@ -81,31 +81,31 @@ theorem dualTensorPowerEquiv_tprod (φ : Fin h → Module.Dual R L) (e : R ≃�
   rw [hf]
 
 /-- **The trivialization of `L^{⊗h}` induced by `e` sends `1` to `e 1 ⊗ ⋯ ⊗ e 1`.** -/
-theorem trivialization_natCast_one (e : R ≃ₗ[R] L) :
+theorem trivialization_natCast_apply_one (e : R ≃ₗ[R] L) :
     trivialization e h 1 = tensorPowerEquiv R L h (PiTensorProduct.tprod R fun _ ↦ e 1) :=
   (eq_trivialization_iff.2 (by simp)).symm
 
 /-- **The trivialization of `L^{⊗(-h)}` induced by `e` sends `1` to the tensor power
 `e⁻¹ ⊗ ⋯ ⊗ e⁻¹`** of the dual basis vector `e⁻¹ : L → R` of `e 1`. -/
-theorem trivialization_neg_natCast_one (e : R ≃ₗ[R] L) :
+theorem trivialization_neg_natCast_apply_one (e : R ≃ₗ[R] L) :
     trivialization e (-h) 1 =
       dualTensorPowerEquiv R L h (PiTensorProduct.tprod R fun _ ↦ e.symm.toLinearMap) :=
   (eq_trivialization_iff.2 (by simp)).symm
 
 /-- **The multiplication of integer tensor powers is the concatenation of tensors**, read in every
 trivialization `e` of `L`. -/
-theorem tensorPowerEquiv_mulEquiv {k : ℕ} (s : ⨂[R]^h L) (t : ⨂[R]^k L) (e : R ≃ₗ[R] L) :
+theorem val_tensorPowerEquiv_mulEquiv {k : ℕ} (s : ⨂[R]^h L) (t : ⨂[R]^k L) (e : R ≃ₗ[R] L) :
     (tensorPowerEquiv R L (h + k) (TensorPower.mulEquiv (s ⊗ₜ t))).val e =
       (tensorPowerEquiv R L h s).val e * (tensorPowerEquiv R L k t).val e := by
   simpa using TensorPower.apply_mulEquiv_eq_mul
     (F := (tensorPowerEquiv R L h ≪≫ₗ (trivialization e h).symm).toLinearMap)
     (G := (tensorPowerEquiv R L k ≪≫ₗ (trivialization e k).symm).toLinearMap)
     (H := (tensorPowerEquiv R L (h + k) ≪≫ₗ (trivialization e (h + k : ℕ)).symm).toLinearMap)
-    (fun x y ↦ by simpa [Fin.prod_univ_add] using tensorPowerEquiv_tprod (Fin.append x y) e) s t
+    (fun x y ↦ by simpa [Fin.prod_univ_add] using val_tensorPowerEquiv_tprod (Fin.append x y) e) s t
 
 /-- **The multiplication in negative weights is the concatenation of tensors of functionals**, read
 in every trivialization `e` of `L`. -/
-theorem dualTensorPowerEquiv_mulEquiv {k : ℕ} (s : ⨂[R]^h (Module.Dual R L))
+theorem val_dualTensorPowerEquiv_mulEquiv {k : ℕ} (s : ⨂[R]^h (Module.Dual R L))
     (t : ⨂[R]^k (Module.Dual R L)) (e : R ≃ₗ[R] L) :
     (dualTensorPowerEquiv R L (h + k) (TensorPower.mulEquiv (s ⊗ₜ t))).val e =
       (dualTensorPowerEquiv R L h s).val e * (dualTensorPowerEquiv R L k t).val e := by
@@ -115,7 +115,7 @@ theorem dualTensorPowerEquiv_mulEquiv {k : ℕ} (s : ⨂[R]^h (Module.Dual R L))
     (H := (dualTensorPowerEquiv R L (h + k) ≪≫ₗ
       (trivialization e (-(h + k : ℕ))).symm).toLinearMap)
     (fun x y ↦ by
-      simpa [Fin.prod_univ_add] using dualTensorPowerEquiv_tprod (Fin.append x y) e) s t
+      simpa [Fin.prod_univ_add] using val_dualTensorPowerEquiv_tprod (Fin.append x y) e) s t
 
 /-- The identification of `⨂[R]^h L` with `L^{⊗h}` is natural in linear equivalences. -/
 theorem map_tensorPowerEquiv {L' : Type*} [AddCommGroup L'] [Module R L']

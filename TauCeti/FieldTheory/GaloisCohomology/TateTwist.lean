@@ -63,8 +63,8 @@ action on every `ℤ/n(j)` is then trivial.
   `ℤ/n(j)` is the `j`-th power of the cyclotomic character, for `n` invertible in `K`.
 * `IsPrimitiveRoot.smul_finiteTateTwist_eq_self`: the action is trivial when `ζ ∈ K`.
 * `IsPrimitiveRoot.tateTwistTrivialization_zero`, `IsPrimitiveRoot.tateTwistTrivialization_one`,
-  `IsPrimitiveRoot.tateTwistTrivialization_natCast_one`,
-  `IsPrimitiveRoot.tateTwistTrivialization_neg_natCast_one`: the values of `τ_{ζ,j}`.
+  `IsPrimitiveRoot.tateTwistTrivialization_natCast_apply_one`,
+  `IsPrimitiveRoot.tateTwistTrivialization_neg_natCast_apply_one`: the values of `τ_{ζ,j}`.
 * `IsPrimitiveRoot.congr_tateTwistTrivialization_trans_mulEquiv`: `τ_{ζ,i} ⊗ τ_{ζ,j} = τ_{ζ,i+j}`.
 * `IsPrimitiveRoot.dualEquiv_tateTwistTrivialization`: the bases in weights `-j` and `j` are dual.
 * `IsPrimitiveRoot.tateTwistTrivialization_pow_apply`,
@@ -94,7 +94,8 @@ variable (K : Type*) [Field K] (n : ℕ)
 tensor power over `ℤ/n` of the `n`-th roots of unity of a separable closure of `K`.
 
 This is the intended object when `n` is invertible in `K`. If `n` is zero in `K`, then `μₙ` is not
-free of rank one over `ℤ/n`, and this is the zero module for every `j`. -/
+free of rank one over `ℤ/n` (`TauCeti.isEmpty_zmodLinearEquiv_kummerCoeff`), and this is the zero
+module for every `j`. -/
 abbrev FiniteTateTwist (j : ℤ) : Type _ := tensorZPow (ZMod n) (KummerCoeff K n) j
 
 variable {K n} {i j : ℤ}
@@ -119,7 +120,7 @@ trivialization `g⁻¹ ∘ e`. -/
 theorem val_smul_apply (g : AbsoluteGaloisGroup K) (x : FiniteTateTwist K n j)
     (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n) :
     (g • x).val e = x.val (e.trans (DistribMulAction.toLinearEquiv _ _ g).symm) := by
-  rw [smul_def, map_apply]
+  rw [smul_def, val_map_apply]
 
 /-- If `g` acts on `μₙ` as multiplication by the unit `u` of `ℤ/n`, then it acts on `ℤ/n(j)` as
 multiplication by `u ^ j`. -/
@@ -231,7 +232,7 @@ theorem _root_.IsPrimitiveRoot.tateTwistTrivialization_symm_apply (x : FiniteTat
 @[simp]
 theorem _root_.IsPrimitiveRoot.val_tateTwistTrivialization_apply_self (r : ZMod n) :
     (hζ.tateTwistTrivialization j r).val hζ.kummerCoeffTrivialization = r :=
-  trivialization_apply_self _ r
+  val_trivialization_apply_self _ r
 
 /-- **The weight-zero formula**: `τ_{ζ,0}` is the canonical identification `ℤ/n = ℤ/n(0)`, for
 every primitive root `ζ`. -/
@@ -290,21 +291,21 @@ theorem _root_.IsPrimitiveRoot.dualEquiv_tateTwistTrivialization (r s : ZMod n) 
   dualEquiv_trivialization _ r s
 
 /-- **In a natural weight `h`, `τ_{ζ,h}` sends `1` to the tensor power `ζ ⊗ ⋯ ⊗ ζ`.** -/
-theorem _root_.IsPrimitiveRoot.tateTwistTrivialization_natCast_one (h : ℕ) :
+theorem _root_.IsPrimitiveRoot.tateTwistTrivialization_natCast_apply_one (h : ℕ) :
     haveI := hζ.neZero'
     hζ.tateTwistTrivialization h 1 = tensorPowerEquiv (ZMod n) (KummerCoeff K n) h
       (PiTensorProduct.tprod (ZMod n) fun _ ↦ hζ.kummerCoeffTrivialization 1) :=
   haveI := hζ.neZero'
-  trivialization_natCast_one _
+  trivialization_natCast_apply_one _
 
 /-- **In a negative weight `-h`, `τ_{ζ,-h}` sends `1` to the tensor power `ζ^∨ ⊗ ⋯ ⊗ ζ^∨`** of the
 dual basis vector `ζ^∨ : μₙ → ℤ/n`, `ζ ^ i ↦ i`. -/
-theorem _root_.IsPrimitiveRoot.tateTwistTrivialization_neg_natCast_one (h : ℕ) :
+theorem _root_.IsPrimitiveRoot.tateTwistTrivialization_neg_natCast_apply_one (h : ℕ) :
     haveI := hζ.neZero'
     hζ.tateTwistTrivialization (-h) 1 = dualTensorPowerEquiv (ZMod n) (KummerCoeff K n) h
       (PiTensorProduct.tprod (ZMod n) fun _ ↦ hζ.kummerCoeffTrivialization.symm.toLinearMap) :=
   haveI := hζ.neZero'
-  trivialization_neg_natCast_one _
+  trivialization_neg_natCast_apply_one _
 
 /-! ### Changing the root -/
 
@@ -334,13 +335,12 @@ theorem _root_.IsPrimitiveRoot.tateTwistTrivialization_pow_symm_apply (x : Finit
 end RootChange
 
 /-- **All finite Tate twists are isomorphic Galois modules when `K` contains a primitive root
-`ζ`**: the isomorphism `ℤ/n(i) ≅ ℤ/n(j)` sends the basis vector `ζ^{⊗i}` to `ζ^{⊗j}`. -/
+`ζ`**: the `ℤ/n`-linear isomorphism `ℤ/n(i) ≅ ℤ/n(j)` sends the basis vector `ζ^{⊗i}` to
+`ζ^{⊗j}`. -/
 def _root_.IsPrimitiveRoot.tateTwistIso (i j : ℤ) :
-    ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (FiniteTateTwist K n i) ≅
-      ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (FiniteTateTwist K n j) :=
-  ofDiscreteModuleIso
-    ((hζ.tateTwistTrivialization i).symm ≪≫ₗ
-      hζ.tateTwistTrivialization j).toAddEquiv.toIntLinearEquiv
+    ofDiscreteModule (ZMod n) (AbsoluteGaloisGroup K) (FiniteTateTwist K n i) ≅
+      ofDiscreteModule (ZMod n) (AbsoluteGaloisGroup K) (FiniteTateTwist K n j) :=
+  ofDiscreteModuleIso ((hζ.tateTwistTrivialization i).symm ≪≫ₗ hζ.tateTwistTrivialization j)
     fun g x ↦ by rw [hζ.smul_finiteTateTwist_eq_self, hζ.smul_finiteTateTwist_eq_self]
 
 @[simp]
@@ -353,12 +353,8 @@ theorem _root_.IsPrimitiveRoot.tateTwistIso_hom_apply (x : FiniteTateTwist K n i
 @[simp]
 theorem _root_.IsPrimitiveRoot.tateTwistIso_inv (i j : ℤ) :
     (hζ.tateTwistIso i j).inv = (hζ.tateTwistIso j i).hom := by
-  have h : ((hζ.tateTwistTrivialization i).symm ≪≫ₗ
-        hζ.tateTwistTrivialization j).toAddEquiv.toIntLinearEquiv.symm.toLinearMap =
-      ((hζ.tateTwistTrivialization j).symm ≪≫ₗ
-        hζ.tateTwistTrivialization i).toAddEquiv.toIntLinearEquiv.toLinearMap :=
-    LinearMap.ext fun x ↦ by simp
-  simp only [IsPrimitiveRoot.tateTwistIso, ofDiscreteModuleIso_inv, ofDiscreteModuleIso_hom, h]
+  simp only [IsPrimitiveRoot.tateTwistIso, ofDiscreteModuleIso_inv, ofDiscreteModuleIso_hom,
+    LinearEquiv.trans_symm, LinearEquiv.symm_symm]
 
 end PrimitiveRoot
 
@@ -400,7 +396,7 @@ theorem tensorPowerToTateTwist_tprod (x : Fin h → KummerCoeff K n) :
 theorem val_tensorPowerToTateTwist_tprod (x : Fin h → KummerCoeff K n)
     (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n) :
     (tensorPowerToTateTwist K n h (DiagonalTensorPower.tprod x)).val e = ∏ i, e.symm (x i) := by
-  rw [tensorPowerToTateTwist_tprod, tensorPowerEquiv_tprod]
+  rw [tensorPowerToTateTwist_tprod, val_tensorPowerEquiv_tprod]
 
 /-- The map `μₙ^{⊗h} → ℤ/n(h)` is equivariant. -/
 @[simp]
@@ -425,7 +421,7 @@ theorem val_tensorPowerToTateTwist_mulPairing {k : ℕ}
   obtain ⟨s, rfl⟩ := (DiagonalTensorPower.equiv _ _ h).surjective s
   obtain ⟨t, rfl⟩ := (DiagonalTensorPower.equiv _ _ k).surjective t
   rw [mulPairing_equiv, tensorPowerToTateTwist_equiv, tensorPowerToTateTwist_equiv,
-    tensorPowerToTateTwist_equiv, TensorPower.changeScalars_mulEquiv, tensorPowerEquiv_mulEquiv]
+    tensorPowerToTateTwist_equiv, TensorPower.changeScalars_mulEquiv, val_tensorPowerEquiv_mulEquiv]
 
 variable (K n) in
 /-- **`μₙ^{⊗h} = ℤ/n(h)` for `h ≥ 1`** and `n` invertible in `K`: the coefficient module of the

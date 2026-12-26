@@ -94,7 +94,8 @@ are strictly larger than `Kˣ`.
 * `TauCeti.finrank_kummerCoeff`: `μ_ℓ` is a line over `ℤ/ℓℤ` for `ℓ` invertible in `K`, so over
   `𝔽_ℓ` for a prime `ℓ`.
 * `TauCeti.nonempty_zmodLinearEquiv_kummerCoeff`: `μₙ` is free of rank one over `ℤ/n`, for `n`
-  invertible in `K`; `TauCeti.isEmpty_zmodLinearEquiv_kummerCoeff_zero`: it is not for `n = 0`.
+  invertible in `K`; `TauCeti.isEmpty_zmodLinearEquiv_kummerCoeff`: it is not if `n` is zero in
+  `K`.
 * `IsPrimitiveRoot.coe_toMul_kummerCoeffTrivialization_intCast`,
   `IsPrimitiveRoot.kummerCoeffTrivialization_symm_apply_of_eq_zpow`: the trivialization of `μₙ` by
   `ζ` sends `k` to `ζ ^ k`, and its inverse sends `ζ ^ k` to `k`.
@@ -329,30 +330,42 @@ theorem unitsCoeffPow_surjective (hn : IsUnit (n : K)) :
   refine ⟨Additive.ofMul (Units.mk0 z hz0), Additive.toMul.injective (Units.ext ?_)⟩
   simpa using hz
 
-variable {K} in
-/-- The group `μ₀` of all units of the separable closure is not free of rank one over
-`ZMod 0 = ℤ`. Hence there is no trivialization of `μ₀`, and the finite Tate twists `ℤ/0(j)` are
-zero. -/
-instance isEmpty_zmodLinearEquiv_kummerCoeff_zero :
-    IsEmpty (ZMod 0 ≃ₗ[ZMod 0] KummerCoeff K 0) := by
+variable {K n} in
+/-- **`μₙ` is not free of rank one over `ℤ/n`** when `n` is zero in `K`. Hence there is no
+trivialization of `μₙ`, and the finite Tate twists `ℤ/n(j)` are zero. -/
+theorem isEmpty_zmodLinearEquiv_kummerCoeff (hn : (n : K) = 0) :
+    IsEmpty (ZMod n ≃ₗ[ZMod n] KummerCoeff K n) := by
   refine ⟨fun e ↦ ?_⟩
-  -- every unit is a square or every unit is a cube, but a generator of `ℤ` is no proper multiple
-  obtain ⟨m, hm, hm0⟩ : ∃ m : ℕ, 2 ≤ m ∧ (m : K) ≠ 0 := by
-    by_cases h2 : ((2 : ℕ) : K) = 0
-    · refine ⟨3, by norm_num, fun h3 ↦ one_ne_zero (α := K) ?_⟩
-      push_cast at h2 h3
-      linear_combination h3 - h2
-    · exact ⟨2, le_rfl, h2⟩
-  obtain ⟨z, hz⟩ := unitsCoeffPow_surjective K m hm0.isUnit (kummerCoeffIncl K 0 (e 1))
-  let y : KummerCoeff K 0 := Additive.ofMul ⟨z.toMul, by simp⟩
-  have hy : m • y = e 1 := kummerCoeffIncl_injective K 0 <| by
-    rw [map_nsmul, ← hz, unitsCoeffPow_eq_nsmul]
-    exact congrArg (m • ·) (Additive.toMul.injective (toMul_kummerCoeffIncl K 0 y))
-  have h1 : (m : ZMod 0) * e.symm y = 1 := by
-    rw [← nsmul_eq_mul]
-    exact (map_nsmul e.symm m y).symm.trans (by rw [hy, LinearEquiv.symm_apply_apply])
-  have := (Nat.coprime_zero_right m).1 ((ZMod.isUnit_iff_coprime m 0).1 (.of_mul_eq_one _ h1))
-  omega
+  obtain rfl | hn0 := eq_or_ne n 0
+  · -- every unit is a square or every unit is a cube, but a generator of `ℤ` is no proper multiple
+    obtain ⟨m, hm, hm0⟩ : ∃ m : ℕ, 2 ≤ m ∧ (m : K) ≠ 0 := by
+      by_cases h2 : ((2 : ℕ) : K) = 0
+      · refine ⟨3, by norm_num, fun h3 ↦ one_ne_zero (α := K) ?_⟩
+        push_cast at h2 h3
+        linear_combination h3 - h2
+      · exact ⟨2, le_rfl, h2⟩
+    obtain ⟨z, hz⟩ := unitsCoeffPow_surjective K m hm0.isUnit (kummerCoeffIncl K 0 (e 1))
+    let y : KummerCoeff K 0 := Additive.ofMul ⟨z.toMul, by simp⟩
+    have hy : m • y = e 1 := kummerCoeffIncl_injective K 0 <| by
+      rw [map_nsmul, ← hz, unitsCoeffPow_eq_nsmul]
+      exact congrArg (m • ·) (Additive.toMul.injective (toMul_kummerCoeffIncl K 0 y))
+    have h1 : (m : ZMod 0) * e.symm y = 1 := by
+      rw [← nsmul_eq_mul]
+      exact (map_nsmul e.symm m y).symm.trans (by rw [hy, LinearEquiv.symm_apply_apply])
+    have := (Nat.coprime_zero_right m).1 ((ZMod.isUnit_iff_coprime m 0).1 (.of_mul_eq_one _ h1))
+    omega
+  · -- a generator of `μₙ` is a primitive `n`-th root of unity, so `n` is not zero in `K`
+    have : NeZero n := ⟨hn0⟩
+    have ho : orderOf (((e 1).toMul : (SeparableClosure K)ˣ) : SeparableClosure K) = n := by
+      rw [orderOf_units, Subgroup.orderOf_coe, ← addOrderOf_ofMul_eq_orderOf, ofMul_toMul]
+      exact (addOrderOf_injective e.toAddMonoidHom e.injective 1).trans (ZMod.addOrderOf_one n)
+    have h : NeZero ((n : ℕ) : SeparableClosure K) := (IsPrimitiveRoot.iff_orderOf.2 ho).neZero'
+    exact h.out (by rw [← map_natCast (algebraMap K (SeparableClosure K)), hn, map_zero])
+
+variable {K} in
+instance isEmpty_zmodLinearEquiv_kummerCoeff_zero :
+    IsEmpty (ZMod 0 ≃ₗ[ZMod 0] KummerCoeff K 0) :=
+  isEmpty_zmodLinearEquiv_kummerCoeff Nat.cast_zero
 
 /-- **The Kummer sequence** `1 → μₙ → (Kˢ)ˣ → (Kˢ)ˣ → 1` of discrete `G_K`-modules, for `n`
 invertible in `K` (NSW (6.2.1)). It is the datum the long exact sequence of continuous cohomology
