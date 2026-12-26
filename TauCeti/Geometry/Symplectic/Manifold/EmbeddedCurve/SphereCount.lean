@@ -140,10 +140,12 @@ theorem taubesCount_embeddedCurveClass_eq_embeddedCurveWeight (hσ : SmoothTwoFo
     (hcard : BJ (embeddedCurveClass J S) (embeddedCurveClass J S) < Nat.card P) :
     J.taubesCount hE y (embeddedCurveClass J S) =
       embeddedCurveWeight J hE BJ (fun T ↦ J.pointIncidenceSign hE y T) S 1 := by
-  rw [taubesCount_def, pointConfigurationCount_def,
-    pointConfigurations_embeddedCurveClass_eq_singleton hσ hS hy hyS hcard, finsum_mem_singleton,
-    Finsupp.prod, Finsupp.support_single S one_ne_zero, Finset.prod_singleton,
-    Finsupp.single_eq_same]
+  have := Fintype.ofFinite P
+  obtain ⟨area, -, hpos⟩ := exists_addMonoidHom_forall_pos_embeddedCurveClass hσ
+  rw [taubesCount_def]
+  exact pointConfigurationCount_eq_of_lt_card (f := (BJ (embeddedCurveClass J S)).toAddMonoidHom)
+    hpos hS (by simpa using hyS) (by simpa [Nat.card_eq_fintype_card] using hcard)
+    fun T hT hTS ↦ card_toFinset_le_intersectionForm hS hy hyS hT hTS
 
 /-- **Taubes's count in the class of an embedded sphere is `1`.** On a closed four-manifold oriented
 by an almost complex structure `J` tamed by a closed two-form, let `C` be an embedded

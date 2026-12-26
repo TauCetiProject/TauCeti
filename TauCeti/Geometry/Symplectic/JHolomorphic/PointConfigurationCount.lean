@@ -149,7 +149,9 @@ theorem sum_card_eq_card_of_mem_pointConfigurations [Fintype P]
       hdisj c (hl'.1 hc) d (hl'.1 hd) (hl'.2.1 hc hd hcd),
     Finset.eq_univ_of_forall fun p ↦ Finset.mem_biUnion.2 (hl.2 p), Finset.card_univ]
 
-/-- The points are covered by the point sets of the components of a point configuration. -/
+/-- The number of points is at most the sum, over the components of a point configuration, of the
+numbers of points on them; no disjointness is assumed (compare
+`TauCeti.sum_card_eq_card_of_mem_pointConfigurations`). -/
 theorem card_le_sum_card_of_mem_pointConfigurations [Fintype P]
     (hl : l ∈ pointConfigurations r cls pts s A) :
     Fintype.card P ≤ ∑ c ∈ l.support, (pts c).card := by

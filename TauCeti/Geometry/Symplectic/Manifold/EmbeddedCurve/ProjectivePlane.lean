@@ -133,12 +133,6 @@ theorem intersectionForm_lineHomologyClass_self_eq_one_or_eq_neg_one
   obtain ⟨A, hA, -⟩ := exists_eq_map_coordinateLine (n := 1)
   simpa using intersectionForm_homologyClass_lineCurve_self_eq_one_or_eq_neg_one o hE hA
 
-/-- The Fubini–Study form tames the complex structure of `CP²`. -/
-private theorem tames_fubiniStudyClosedForm :
-    SmoothTwoForm.Tames (fubiniStudyClosedForm 2).val J₂ := by
-  rw [coe_fubiniStudyClosedForm]
-  exact compatible_fubiniStudyForm.tames
-
 /-- An additive area on `H₂(CP²; ℤ)` positive on the classes of all embedded curves, and so on
 the line class. -/
 private theorem exists_area :
