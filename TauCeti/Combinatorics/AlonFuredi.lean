@@ -19,7 +19,8 @@ solution sets of finitely many affine equations `a j ⬝ᵥ x = b j` cover every
 least `∑ i, (#(S i) - 1)` equations. This is the theorem of Alon and Füredi; for the
 cube `{0, 1}ⁿ` it says that `n` hyperplanes are needed to cover all of the cube but one vertex.
 
-The bound is attained by the equations `x i = s` with `s ∈ S i` different from `u i`.
+The bound is attained by the equations `x i = s` with `s ∈ S i` different from `u i`, so
+`∑ i, (#(S i) - 1)` is the least number of such equations.
 
 The proof is the polynomial method. If there were fewer equations, the polynomial
 `Q(u) * ∏ j, (a j ⬝ᵥ X - b j) - L(u) * ∏ i, ∏ s ∈ S i \ {u i}, (X i - s)`, where `L(u)` and
@@ -33,6 +34,9 @@ products vanish there.
 ## Main results
 
 * `TauCeti.sum_card_sub_one_le_card_of_covers`: the theorem of Alon and Füredi.
+* `TauCeti.isLeast_card_covers`: the bound is attained, so it is the least number of equations.
+* `TauCeti.card_le_card_of_covers_cube`, `TauCeti.isLeast_card_covers_cube`: the case of the
+  cube `{0, 1}ⁿ`, where at least, and at best, `n` equations are needed.
 
 ## References
 
@@ -106,5 +110,55 @@ theorem sum_card_sub_one_le_card_of_covers (S : σ → Finset F) (u : σ → F)
     prod_eq_zero (mem_univ j) (sub_eq_zero.2 hj),
     prod_eq_zero (mem_univ i) (prod_eq_zero (mem_erase.2 ⟨hi, hx i⟩) (sub_self _))]
   simp
+
+/-- The bound of `TauCeti.sum_card_sub_one_le_card_of_covers` is attained: the least number of
+affine equations `a j ⬝ᵥ x = b j` whose solution sets cover every point of the grid `∏ S i` except
+the point `u` of the grid, which satisfies none of them, is `∑ i, (#(S i) - 1)`. The equations
+`x i = s`, with `s ∈ S i` different from `u i`, attain it. -/
+theorem isLeast_card_covers (S : σ → Finset F) (u : σ → F) (hu : ∀ i, u i ∈ S i) :
+    IsLeast {k | ∃ (a : Fin k → σ → F) (b : Fin k → F),
+      (∀ x ∈ Fintype.piFinset S, x ≠ u → ∃ j, a j ⬝ᵥ x = b j) ∧ ∀ j, a j ⬝ᵥ u ≠ b j}
+      (∑ i, (#(S i) - 1)) := by
+  classical
+  refine ⟨?_, fun k ⟨a, b, hcover, hmiss⟩ ↦ by
+    simpa using sum_card_sub_one_le_card_of_covers S u hu a b hcover hmiss⟩
+  -- One equation `x i = s` for each `i` and each `s ∈ S i` other than `u i`.
+  have e : (Σ i, (S i).erase (u i)) ≃ Fin (∑ i, (#(S i) - 1)) :=
+    Fintype.equivFinOfCardEq (by simp [Fintype.card_sigma, card_erase_of_mem (hu _)])
+  refine ⟨fun j ↦ Pi.single (e.symm j).fst 1, fun j ↦ (e.symm j).snd, fun x hx hxu ↦ ?_, fun j ↦ ?_⟩
+  · obtain ⟨i, hi⟩ := Function.ne_iff.1 hxu
+    -- `rw`, not `simp`: the second component of `e.symm j` has a type depending on the first.
+    refine ⟨e ⟨i, x i, mem_erase.2 ⟨hi, Fintype.mem_piFinset.1 hx i⟩⟩, ?_⟩
+    dsimp only
+    rw [e.symm_apply_apply]
+    simp
+  · simpa using (ne_of_mem_erase (e.symm j).snd.property).symm
+
+omit [DecidableEq σ] in
+/-- **The theorem of Alon and Füredi for the cube**: if the solution sets of the affine equations
+`a j ⬝ᵥ x = b j`, `j : ι`, cover every vertex of the cube `{0, 1}^σ` except the vertex `u`, and
+`u` satisfies none of them, there are at least as many equations as coordinates. -/
+theorem card_le_card_of_covers_cube (u : σ → F) (hu : ∀ i, u i = 0 ∨ u i = 1)
+    (a : ι → σ → F) (b : ι → F)
+    (hcover : ∀ x : σ → F, (∀ i, x i = 0 ∨ x i = 1) → x ≠ u → ∃ j, a j ⬝ᵥ x = b j)
+    (hmiss : ∀ j, a j ⬝ᵥ u ≠ b j) :
+    Fintype.card σ ≤ Fintype.card ι := by
+  classical
+  simpa [card_pair zero_ne_one] using sum_card_sub_one_le_card_of_covers (fun _ ↦ {0, 1}) u
+    (by simpa using hu) a b (fun x hx ↦ hcover x (by simpa using hx)) hmiss
+
+omit [DecidableEq σ] in
+/-- The bound of `TauCeti.card_le_card_of_covers_cube` is attained: the least number of affine
+equations whose solution sets cover every vertex of the cube `{0, 1}^σ` except the vertex `u`,
+which satisfies none of them, is the number of coordinates. The equations `x i = 1 - u i` attain
+it. -/
+theorem isLeast_card_covers_cube (u : σ → F) (hu : ∀ i, u i = 0 ∨ u i = 1) :
+    IsLeast {k | ∃ (a : Fin k → σ → F) (b : Fin k → F),
+      (∀ x : σ → F, (∀ i, x i = 0 ∨ x i = 1) → x ≠ u → ∃ j, a j ⬝ᵥ x = b j) ∧
+        ∀ j, a j ⬝ᵥ u ≠ b j}
+      (Fintype.card σ) := by
+  classical
+  simpa [card_pair zero_ne_one] using
+    isLeast_card_covers (fun _ ↦ ({0, 1} : Finset F)) u (by simpa using hu)
 
 end TauCeti
