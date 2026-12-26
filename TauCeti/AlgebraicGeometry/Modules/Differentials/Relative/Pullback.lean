@@ -1,0 +1,245 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
+
+/-!
+# Pullback of the relative differentials of a morphism
+
+For a commutative square of schemes
+```
+X' --g'-→ X
+|         |
+f'        f
+↓         ↓
+Y' --g--→ Y
+```
+differentiating pulled-back functions gives a canonical morphism
+`g'^* Ω_{X/Y} ⟶ Ω_{X'/Y'}`, which sends the pullback of `d a` to `d (g'^♯ a)`. It is functorial in
+the square. It is an isomorphism if `g'` is an open immersion and `Ω_{Y'/Y}` vanishes.
+
+## Main declarations
+
+* `CategoryTheory.CommSq.relativeDifferentialsPullbackHom`: the canonical morphism
+  `g'^* Ω_{X/Y} ⟶ Ω_{X'/Y'}` of a commutative square.
+* `CategoryTheory.CommSq.relativeDifferentialsPullbackHom_comp`: its compatibility with
+  composition of squares.
+* `CategoryTheory.CommSq.isIso_relativeDifferentialsPullbackHom_of_isOpenImmersion`: it is an
+  isomorphism if `g'` is an open immersion and `Ω_{Y'/Y}` vanishes.
+
+## References
+
+* [The Stacks Project, Tag 01UV](https://stacks.math.columbia.edu/tag/01UV) (Morphisms,
+  Lemma 29.33.8, the morphism of a commutative square).
+-/
+
+public section
+
+open CategoryTheory Limits Opposite TopologicalSpace PresheafOfModulesOfCommRing
+open AlgebraicGeometry AlgebraicGeometry.Scheme
+
+universe u
+
+noncomputable section
+
+variable {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X} {g : Y' ⟶ Y}
+
+namespace CategoryTheory.CommSq
+
+/-- In a commutative square, a derivation of `𝒪_{X'}` over `Y'` into `M` induces a derivation of
+`𝒪_X` over `Y` into `g'_* M`, by differentiating pulled-back functions. -/
+def relativePushforwardDerivationOfCommSq (sq : CommSq g' f' f g) {M : X'.Modules}
+    (D : Derivation' (R := X'.presheaf) M.val f'.inverseImageStructurePresheafHom) :
+    Derivation' (R := X.presheaf) ((Modules.pushforward g').obj M).val
+      f.inverseImageStructurePresheafHom :=
+  f.relativePushforwardDerivation g' <|
+    (g' ≫ f).derivationMk D.d D.d_mul D.d_map fun V a ↦ by
+      have h := ConcreteCategory.congr_hom (sq.app_comp_app_eq_app_comp_appLE V) a
+      rw [← Scheme.Hom.comp_app, CommRingCat.comp_apply] at h
+      exact (congrArg D.d h).trans (D.d_hom_appLE _ _ _ _)
+
+/-- The induced derivation differentiates the pullback of each local function. -/
+@[simp]
+lemma relativePushforwardDerivationOfCommSq_d (sq : CommSq g' f' f g) {M : X'.Modules}
+    (D : Derivation' (R := X'.presheaf) M.val f'.inverseImageStructurePresheafHom)
+    (U : X.Opens) (a : Γ(X, U)) :
+    (sq.relativePushforwardDerivationOfCommSq D).d a = D.d (g'.app U a) := by
+  unfold relativePushforwardDerivationOfCommSq
+  exact (f.relativePushforwardDerivation_d g' _ U a).trans
+    ((g' ≫ f).derivationMk_d D.d D.d_mul D.d_map _ _)
+
+/-- The canonical morphism `g'^* Ω_{X/Y} ⟶ Ω_{X'/Y'}` of a commutative square, which sends the
+pullback of the differential of a function on `X` to the differential of its pullback. -/
+def relativeDifferentialsPullbackHom (sq : CommSq g' f' f g) :
+    (Modules.pullback g').obj f.relativeDifferentials ⟶ f'.relativeDifferentials :=
+  ((Modules.pullbackPushforwardAdjunction g').homEquiv _ _).symm
+    ((f.relativeDifferentialsHomEquiv _).symm
+      (sq.relativePushforwardDerivationOfCommSq f'.universalDerivation))
+
+/-- The adjunction transpose of the canonical morphism of a commutative square is the morphism
+induced by the derivation `a ↦ d (g'^♯ a)`. -/
+@[simp]
+lemma pullbackPushforwardAdjunction_homEquiv_relativeDifferentialsPullbackHom
+    (sq : CommSq g' f' f g) :
+    (Modules.pullbackPushforwardAdjunction g').homEquiv _ _ sq.relativeDifferentialsPullbackHom =
+      (f.relativeDifferentialsHomEquiv _).symm
+        (sq.relativePushforwardDerivationOfCommSq f'.universalDerivation) :=
+  Equiv.apply_symm_apply _ _
+
+/-- Over an open `V ≤ g'⁻¹ U`, the canonical morphism of a commutative square sends the pullback of
+`d a` to the differential of the pullback of `a` to `V`. -/
+@[simp]
+theorem relativeDifferentialsPullbackHom_app_pullbackSectionsLE_d (sq : CommSq g' f' f g)
+    (U : X.Opens) (V : X'.Opens) (hV : V ≤ g' ⁻¹ᵁ U) (a : Γ(X, U)) :
+    sq.relativeDifferentialsPullbackHom.app V
+        (g'.pullbackSectionsLE f.relativeDifferentials U V hV
+          (f.universalDerivation.d (X := .op U) a)) =
+      f'.universalDerivation.d (X := .op V) (g'.appLE U V hV a) := by
+  unfold relativeDifferentialsPullbackHom
+  refine (Modules.pullbackPushforwardAdjunction_homEquiv_symm_app_pullbackSectionsLE g' _ U V hV
+    _).trans ?_
+  refine (congrArg (f'.relativeDifferentials.presheaf.map (homOfLE hV).op)
+    ((Modules.Hom.app_apply _ U _).trans ((f.relativeDifferentialsHomEquiv_symm_app_d _ a).trans
+      (sq.relativePushforwardDerivationOfCommSq_d _ U a)))).trans ?_
+  rw [Scheme.Hom.appLE, CommRingCat.comp_apply]
+  -- Restriction in `f'.relativeDifferentials.presheaf` is by definition restriction in `.val`.
+  exact (f'.universalDerivation.d_map (homOfLE hV).op (g'.app U a)).symm
+
+/-- The canonical morphism of a commutative square sends the pullback of `d a` to `d (g'^♯ a)`. -/
+@[simp]
+theorem relativeDifferentialsPullbackHom_app_pullbackSections_d (sq : CommSq g' f' f g)
+    (U : X.Opens) (a : Γ(X, U)) :
+    sq.relativeDifferentialsPullbackHom.app (g' ⁻¹ᵁ U)
+        (g'.pullbackSections f.relativeDifferentials U (f.universalDerivation.d (X := .op U) a)) =
+      f'.universalDerivation.d (X := .op (g' ⁻¹ᵁ U)) (g'.app U a) := by
+  -- `simp` cannot use `pullbackSectionsLE_self`, since `d a` is typed as a section of `.val`.
+  simpa only [Scheme.Hom.appLE_eq_app] using
+    (congrArg (sq.relativeDifferentialsPullbackHom.app (g' ⁻¹ᵁ U))
+      (g'.pullbackSectionsLE_self f.relativeDifferentials U _)).symm.trans
+        (sq.relativeDifferentialsPullbackHom_app_pullbackSectionsLE_d U (g' ⁻¹ᵁ U) le_rfl a)
+
+/-- Two morphisms out of `g'^* Ω_{X/Y}` are equal if they agree on the pullbacks of the
+differentials of all local functions on `X`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.pullback_relativeDifferentials_hom_ext (f : X ⟶ Y)
+    {g' : X' ⟶ X} {M : X'.Modules}
+    {φ ψ : (Modules.pullback g').obj f.relativeDifferentials ⟶ M}
+    (h : ∀ (U : X.Opens) (a : Γ(X, U)),
+      φ.app (g' ⁻¹ᵁ U) (g'.pullbackSections f.relativeDifferentials U
+        (f.universalDerivation.d (X := .op U) a)) =
+      ψ.app (g' ⁻¹ᵁ U) (g'.pullbackSections f.relativeDifferentials U
+        (f.universalDerivation.d (X := .op U) a))) : φ = ψ := by
+  apply ((Modules.pullbackPushforwardAdjunction g').homEquiv _ _).injective
+  apply f.relativeDifferentials_hom_ext
+  intro U a
+  refine (Modules.Hom.app_apply _ U.unop _).symm.trans
+    (Eq.trans ?_ (Modules.Hom.app_apply _ U.unop _))
+  exact (Modules.pullbackPushforwardAdjunction_homEquiv_app_apply g' φ U.unop _).trans
+    ((h U.unop a).trans
+      (Modules.pullbackPushforwardAdjunction_homEquiv_app_apply g' ψ U.unop _).symm)
+
+/-- For a square whose upper side is the identity of `X` and whose vertical sides are both `f`,
+the canonical morphism is the identification `(𝟙 X)^* Ω_{X/Y} ≅ Ω_{X/Y}`. -/
+@[simp]
+theorem relativeDifferentialsPullbackHom_id {g : Y ⟶ Y} (sq : CommSq (𝟙 X) f f g) :
+    sq.relativeDifferentialsPullbackHom =
+      (Modules.pullbackId X).hom.app f.relativeDifferentials := by
+  apply f.pullback_relativeDifferentials_hom_ext
+  intro U a
+  refine (sq.relativeDifferentialsPullbackHom_app_pullbackSections_d U a).trans ?_
+  refine Eq.trans ?_ (Scheme.Hom.pullbackSections_id f.relativeDifferentials U _).symm
+  exact congrArg f.universalDerivation.d
+    ((congrArg (fun φ : Γ(X, U) ⟶ Γ(X, U) ↦ φ a) (Scheme.Hom.id_app U)).trans
+      (ConcreteCategory.id_apply a))
+
+/-- The canonical morphism of a commutative square depends only on its upper side: for squares with
+equal upper sides and the same vertical sides, the canonical morphisms correspond under the
+identification of the two pullbacks. -/
+@[reassoc]
+theorem relativeDifferentialsPullbackHom_congr {g₁' g₂' : X' ⟶ X} {g₁ g₂ : Y' ⟶ Y}
+    (sq₁ : CommSq g₁' f' f g₁) (sq₂ : CommSq g₂' f' f g₂) (h : g₁' = g₂') :
+    (Modules.pullbackCongr h).hom.app f.relativeDifferentials ≫
+        sq₂.relativeDifferentialsPullbackHom = sq₁.relativeDifferentialsPullbackHom := by
+  subst h
+  rw [Modules.pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app, Category.id_comp]
+  apply f.pullback_relativeDifferentials_hom_ext
+  intro U a
+  exact (sq₂.relativeDifferentialsPullbackHom_app_pullbackSections_d U a).trans
+    (sq₁.relativeDifferentialsPullbackHom_app_pullbackSections_d U a).symm
+
+/-- The canonical morphism of a composite of two commutative squares is the composite of the
+pullback of the canonical morphism of the second with that of the first. -/
+@[reassoc]
+theorem relativeDifferentialsPullbackHom_comp {X'' Y'' : Scheme.{u}} {f'' : X'' ⟶ Y''}
+    {h' : X'' ⟶ X'} {h : Y'' ⟶ Y'} (sq₁ : CommSq h' f'' f' h) (sq₂ : CommSq g' f' f g) :
+    (sq₁.horiz_comp sq₂).relativeDifferentialsPullbackHom =
+      (Modules.pullbackComp h' g').inv.app f.relativeDifferentials ≫
+        (Modules.pullback h').map sq₂.relativeDifferentialsPullbackHom ≫
+          sq₁.relativeDifferentialsPullbackHom := by
+  apply f.pullback_relativeDifferentials_hom_ext
+  intro U a
+  refine (relativeDifferentialsPullbackHom_app_pullbackSections_d _ U a).trans ?_
+  refine Eq.trans ?_ (Modules.pullbackComp_inv_comp_app_pullbackSections h' g'
+    sq₂.relativeDifferentialsPullbackHom sq₁.relativeDifferentialsPullbackHom U _).symm
+  refine Eq.trans ?_ (congrArg (fun x ↦ sq₁.relativeDifferentialsPullbackHom.app
+    (h' ⁻¹ᵁ (g' ⁻¹ᵁ U)) (h'.pullbackSections _ (g' ⁻¹ᵁ U) x))
+      (sq₂.relativeDifferentialsPullbackHom_app_pullbackSections_d U a)).symm
+  have happ : (h' ≫ g').app U a = h'.app (g' ⁻¹ᵁ U) (g'.app U a) :=
+    (congrArg (fun φ : Γ(X, U) ⟶ Γ(X'', h' ⁻¹ᵁ g' ⁻¹ᵁ U) ↦ φ a) (Scheme.Hom.comp_app h' g' U)).trans
+      (CommRingCat.comp_apply _ _ a)
+  exact (congrArg f''.universalDerivation.d happ).trans
+    (sq₁.relativeDifferentialsPullbackHom_app_pullbackSections_d (g' ⁻¹ᵁ U) (g'.app U a)).symm
+
+/-- If the upper side `g'` of a commutative square is an open immersion and `Ω_{Y'/Y}` vanishes,
+the canonical morphism is the composite of the restriction of differentials to an open subscheme of
+the source with the comparison of differentials over `Y` and over `Y'`. -/
+theorem relativeDifferentialsPullbackHom_of_isOpenImmersion [IsOpenImmersion g']
+    (sq : CommSq g' f' f g) (hg : IsZero g.relativeDifferentials) :
+    sq.relativeDifferentialsPullbackHom =
+      (Modules.restrictFunctorIsoPullback g').inv.app f.relativeDifferentials ≫
+        (f.relativeDifferentialsRestrictIso g').hom ≫
+          (eqToIso (congrArg Scheme.Hom.relativeDifferentials sq.w)).hom ≫
+            (f'.relativeDifferentialsCompIso g hg).hom := by
+  rw [← cancel_epi ((Modules.restrictFunctorIsoPullback g').hom.app f.relativeDifferentials),
+    Iso.hom_inv_id_app_assoc, ← cancel_epi (f.relativeDifferentialsRestrictIso g').inv,
+    Iso.inv_hom_id_assoc]
+  apply (g' ≫ f).relativeDifferentials_hom_ext
+  intro W a
+  let s : Γ(X, g' ''ᵁ W.unop) := (g'.appIso W.unop).inv a
+  have hs : g'.appLE (g' ''ᵁ W.unop) W.unop (g'.preimage_image_eq W.unop).ge s = a := by
+    rw [← Scheme.Hom.appIso_hom']
+    exact CommRingCat.hom_inv_apply (g'.appIso W.unop) a
+  have h : ((Modules.restrictFunctorIsoPullback g').hom.app f.relativeDifferentials).val.app
+      (.op W.unop) (f.universalDerivation.d s) =
+        g'.pullbackSectionsLE f.relativeDifferentials (g' ''ᵁ W.unop) W.unop
+          (g'.preimage_image_eq W.unop).ge (f.universalDerivation.d s) :=
+    (Modules.Hom.app_apply _ W.unop _).symm.trans <|
+      (congrArg (((Modules.restrictFunctorIsoPullback g').hom.app f.relativeDifferentials).app
+        W.unop) (Modules.restrictAppIso_inv_apply g' _ W.unop _).symm).trans <|
+      Modules.restrictFunctorIsoPullback_hom_app_restrictAppIso_inv f.relativeDifferentials g'
+        W.unop (f.universalDerivation.d s)
+  refine (Modules.Hom.comp_val_app_apply_of_eq W.unop
+    (f.relativeDifferentialsRestrictIso_inv_app_d g' W.unop a)
+    (Modules.Hom.comp_val_app_apply_of_eq W.unop h ((Modules.Hom.app_apply _ W.unop _).symm.trans
+      (sq.relativeDifferentialsPullbackHom_app_pullbackSectionsLE_d _ W.unop _ s)))).trans ?_
+  refine (congrArg f'.universalDerivation.d hs).trans ?_
+  exact (Modules.Hom.comp_val_app_apply_of_eq W.unop
+    (Scheme.Hom.relativeDifferentials_congr_hom_app_d _ sq.w a)
+    (f'.relativeDifferentialsCompIso_hom_app_d g _ a)).symm
+
+/-- The canonical morphism of a commutative square whose upper side is an open immersion is an
+isomorphism if the relative differentials of the lower side vanish. -/
+theorem isIso_relativeDifferentialsPullbackHom_of_isOpenImmersion [IsOpenImmersion g']
+    (sq : CommSq g' f' f g) (hg : IsZero g.relativeDifferentials) :
+    IsIso sq.relativeDifferentialsPullbackHom := by
+  rw [sq.relativeDifferentialsPullbackHom_of_isOpenImmersion hg]
+  infer_instance
+
+end CategoryTheory.CommSq
+
+end
