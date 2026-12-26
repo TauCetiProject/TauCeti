@@ -40,6 +40,8 @@ natural upper argument; comparing the resulting binomial coefficient with
   for every integer upper argument.
 * `TauCeti.laurentEval_signedLaurentQuantumBinomial_eq_zero_of_dvd_of_not_dvd`: if `l ∣ m` and
   `l ∤ r` then `[m choose r]_ζ = 0`, for every integer `m`.
+* `TauCeti.laurentEval_signedLaurentQuantumBinomial_mul_mul`: `[l c choose l s]` at `ζ` is
+  `[c choose s]` at `ζ^(l²)`.
 
 ## References
 
@@ -202,6 +204,26 @@ theorem laurentEval_signedLaurentQuantumBinomial_eq_zero_of_dvd_of_not_dvd {ζ :
     laurentEval_signedLaurentQuantumBinomial_mul_add_mul_add hζ m₁ (r / l) hl (Nat.mod_lt r hl),
     quantumBinomial_eq_zero_of_lt _ hr₀]
   simp
+
+/-- If `u²` has order `l ≥ 1`, then `[l c choose l s]` at `u` is `[c choose s]` at `u^(l²) = ±1`. -/
+theorem laurentEval_signedLaurentQuantumBinomial_mul_mul {u : Kˣ} {l : ℕ} (hl : 0 < l)
+    (hu : IsPrimitiveRoot ((u : K) ^ 2) l) (c : ℤ) (s : ℕ) :
+    laurentEval (R := ℤ) u (signedLaurentQuantumBinomial (l * c) (l * s)) =
+      laurentEval (R := ℤ) (u ^ l ^ 2) (signedLaurentQuantumBinomial c s) := by
+  have h1 := laurentEval_signedLaurentQuantumBinomial_mul_add_mul_add hu c s hl hl
+  have h2 : IsPrimitiveRoot (((u ^ l ^ 2 : Kˣ) : K) ^ 2) 1 := by
+    rw [IsPrimitiveRoot.one_right_iff, Units.val_pow_eq_pow_val, ← pow_mul, mul_comm, pow_mul,
+      pow_two l, pow_mul, hu.pow_eq_one, one_pow]
+  have h3 := laurentEval_signedLaurentQuantumBinomial_mul_add_mul_add h2 c s one_pos one_pos
+  simp only [Nat.cast_zero, Nat.cast_one, mul_one, add_zero, mul_zero, sub_zero,
+    zero_add, one_pow, quantumBinomial_zero_right] at h1 h3
+  rw [mul_comm _ c, mul_comm _ s, h1, h3]
+  congr 1
+  push_cast
+  rw [← zpow_natCast (u : K), ← zpow_mul]
+  congr 1
+  push_cast
+  ring
 
 /-- At a primitive cube root of unity `ζ`, so that `ζ²` has order `3`, the quantum Lucas theorem
 gives `[-3 choose 3]_ζ = ζ⁰ [0 choose 0]_ζ binom(-1, 1) = -1`; a Gaussian vanishing at negative
