@@ -205,6 +205,29 @@ def π₂ : TwoLegShtuka ha pole zero r ⥤ FiniteLocallyFreeSheaf (pullback S.h
   obj E := E.E₂
   map φ := φ.hom₂
 
+/-! The components of an isomorphism of shtukas are isomorphisms, with the expected inverses. -/
+
+section
+
+variable {E F : TwoLegShtuka ha pole zero r} (φ : E ⟶ F) [IsIso φ]
+
+instance : IsIso φ.hom₀ := (π₀ ha pole zero r).map_isIso φ
+
+instance : IsIso φ.hom₁ := (π₁ ha pole zero r).map_isIso φ
+
+instance : IsIso φ.hom₂ := (π₂ ha pole zero r).map_isIso φ
+
+@[simp]
+theorem inv_hom₀ : (inv φ).hom₀ = inv φ.hom₀ := (π₀ ha pole zero r).map_inv φ
+
+@[simp]
+theorem inv_hom₁ : (inv φ).hom₁ = inv φ.hom₁ := (π₁ ha pole zero r).map_inv φ
+
+@[simp]
+theorem inv_hom₂ : (inv φ).hom₂ = inv φ.hom₂ := (π₂ ha pole zero r).map_inv φ
+
+end
+
 /-- Isomorphisms of the three bundles of two shtukas that commute with the modifications and with
 the Frobenius isomorphisms give an isomorphism of shtukas. -/
 @[expose, simps]
@@ -232,7 +255,7 @@ the bundles `E₁`. It is then one on `E₀`, since `E₀ ⟶ E₁` is a modific
 immersion, and on `E₂` by the Frobenius isomorphisms. -/
 theorem isIso_iff [IsSeparated f] {E F : TwoLegShtuka ha pole zero r} (φ : E ⟶ F) :
     IsIso φ ↔ IsIso φ.hom₁ := by
-  refine ⟨fun _ ↦ inferInstanceAs (IsIso ((π₁ ha pole zero r).map φ)), fun _ ↦ ?_⟩
+  refine ⟨fun _ ↦ inferInstance, fun _ ↦ ?_⟩
   have := (graphSection pole).isClosedImmersion_of_comp_eq_id (graphSection_fst pole)
   have : IsIso φ.hom₀.hom := E.isElementaryModification_map₀₁.isIso_of_isIso
     F.isElementaryModification_map₀₁ ((ObjectProperty.ι _).congr_map φ.map₀₁_comm)
