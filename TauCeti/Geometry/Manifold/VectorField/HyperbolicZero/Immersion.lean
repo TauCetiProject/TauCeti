@@ -207,7 +207,8 @@ private theorem apply_map_eq_of_flowOf_eq {P : E → E} (hSP : ∀ v, S (P v) = 
 
 include hn hV hc hr hrt hS0 hSn hF in
 omit [IsManifold I n M] in
-/-- Near `F v` there is a differentiable map recovering the starting point of `S w` from `F w`. -/
+/-- There is a map, differentiable at `F v`, which recovers the starting point of `S w` from `F w`
+for `w` near `v`. -/
 private theorem exists_mdifferentiableAt_eventually_apply_eq (hWn : ContDiff ℝ n W)
     (hS : ∀ v (t : ℝ≥0), S v t = flowOfLipschitz W hW t (S v 0)) (v : E) :
     ∃ g : M → E, MDifferentiableAt I 𝓘(ℝ, E) g (F v) ∧ ∀ᶠ w in 𝓝 v, g (F w) = S w 0 := by

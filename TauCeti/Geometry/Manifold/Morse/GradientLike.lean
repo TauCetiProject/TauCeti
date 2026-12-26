@@ -159,8 +159,9 @@ private theorem exists_eventually_mul_norm_sq_fderiv_le {κ : ℝ} (hκ : 0 < κ
 /-- **The Hessian is a Lyapunov form of the derivative of a gradient-like field.** Let `p` be a
 nondegenerate critical point of `f` and `V` a vector field, differentiable at `p`, with
 `κ |df|² ≤ df(V)` near `p` for some `κ > 0`, where `|df|` is the dual norm of a continuous
-Riemannian metric. Then `V p = 0`, and if `A` is the derivative of `V` at `p`, then
-`Hess f (A v, v) > 0` for `v ≠ 0`. -/
+Riemannian metric. Then `Hess f (A v, v) > 0` for `v ≠ 0`, where `A` is the derivative of `V` at
+`p`. The field vanishes at `p` by
+`TauCeti.IsManifoldNondegenerateCriticalPoint.eq_zero_of_eventually_nonneg`. -/
 theorem IsManifoldNondegenerateCriticalPoint.criticalHessian_vectorFieldChartDerivative_pos
     [IsManifold I 2 M] (hf : IsManifoldNondegenerateCriticalPoint I f p)
     (hV : MDifferentiableAt I I.tangent (fun y ↦ (V y : TangentBundle I M)) p)
