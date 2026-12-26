@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.StandardWronskians
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Wronskian
+import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 
 /-!
 # Connection formulas for the reflected and rotated parabolic cylinder functions
@@ -75,14 +76,6 @@ namespace TauCeti
 
 /-! ### Reflection -/
 
--- The two square roots in the Wronskians of `U` with `V` and with its own reflection.
-private theorem parabolicCylinder_sqrt_two_mul_pi :
-    (Real.sqrt (2 * π) : ℂ) = Real.sqrt (2 / π) * π := by
-  rw [← ofReal_mul]
-  congr 1
-  rw [show 2 * π = 2 / π * π ^ 2 by field_simp, Real.sqrt_mul (by positivity),
-    Real.sqrt_sq Real.pi_pos.le]
-
 private theorem parabolicCylinder_sqrt_two_div_pi_ne_zero : (Real.sqrt (2 / π) : ℂ) ≠ 0 :=
   ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (by positivity))
 
@@ -96,7 +89,7 @@ theorem parabolicCylinderU_neg (a z : ℂ) :
   have h₂ := parabolicCylinderU_mul_deriv_parabolicCylinderU_neg_sub a z
   have h₃ := parabolicCylinderV_mul_deriv_parabolicCylinderU_neg_sub a z
   rw [deriv_comp_neg] at h₂ h₃
-  rw [parabolicCylinder_sqrt_two_mul_pi] at h₂
+  rw [ofReal_sqrt_two_mul_pi] at h₂
   refine mul_left_cancel₀ parabolicCylinder_sqrt_two_div_pi_ne_zero ?_
   -- The determinant identity for `U(a, −z)`, `U(a, z)`, `V(a, z)`.
   linear_combination parabolicCylinderV a z * h₂ - parabolicCylinderU a (-z) * h₁ -
