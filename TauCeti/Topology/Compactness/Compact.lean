@@ -644,6 +644,20 @@ theorem _root_.IsCompact.exists_forall_specializes {K : Set X} (hK : IsCompact K
   obtain ⟨y, hy⟩ := hK.elim_directed_family_closed _ (fun _ ↦ isClosed_closure) H hdir
   exact disjoint_left.1 hy y.property (subset_closure rfl)
 
+/-- A set is compact if one of its points is a specialization of every point of the set.
+No comparability among the other points is required. -/
+theorem _root_.IsCompact.of_forall_specializes {K : Set X} {y : X} (hy : y ∈ K)
+    (h : ∀ z ∈ K, z ⤳ y) : IsCompact K := by
+  intro f _ hf
+  have hfy : f ≤ 𝓝 y := hf.trans fun _ hs z hz ↦ mem_of_mem_nhds (h z hz hs)
+  exact ⟨y, hy, ClusterPt.of_le_nhds hfy⟩
+
+/-- A nonempty specialization chain is compact exactly when it has a last point. -/
+theorem isCompact_iff_exists_forall_specializes {K : Set X} (hne : K.Nonempty)
+    (hc : IsChain (· ⤳ ·) K) : IsCompact K ↔ ∃ y ∈ K, ∀ z ∈ K, z ⤳ y :=
+  ⟨fun h ↦ h.exists_forall_specializes hne hc,
+    fun ⟨_, hy, h⟩ ↦ IsCompact.of_forall_specializes hy h⟩
+
 /-- If maps `f i` converge to `g` continuously within a compact set `A` at every point of `A`,
 that is `f p.1 p.2 → g a` as `p → (l, a)` with the second coordinate in `A`, and `g` maps `A` into
 an open set `t`, then eventually along `l` the map `f i` maps `A` into `t`. -/

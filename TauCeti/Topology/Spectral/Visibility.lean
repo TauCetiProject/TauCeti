@@ -8,8 +8,6 @@ module
 public import TauCeti.Topology.Spectral.Thomason
 public import TauCeti.Topology.Compactness.Compact
 
-import Mathlib.Topology.Compactness.NhdsKer
-
 /-!
 # Visibility and specialization chains
 
@@ -38,8 +36,7 @@ namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X] (x : X)
 
-/-- Visibility is equivalent to quasi-compactness of the complement of the point closure.
-Indeed, a closed Thomason generator containing the point contains its entire closure. -/
+/-- Visibility is equivalent to quasi-compactness of the complement of the point closure. -/
 theorem isOpen_closure_singleton_inverseTopology_iff :
     IsOpen[inverseTopology X] (closure {x}) ↔ IsCompact (closure ({x} : Set X))ᶜ := by
   refine ⟨fun h ↦ ?_, isOpen_inverseTopology_of_isClosed isClosed_closure⟩
@@ -52,8 +49,8 @@ theorem isOpen_closure_singleton_inverseTopology_iff :
   rw [he]
   exact (hS t ht).2
 
-/-- A point is weakly visible precisely when one quasi-compact open avoids it while containing
-every other generalization of it. -/
+/-- In a prespectral space, a point is weakly visible precisely when a quasi-compact open
+avoids it and contains every other generalization of it. -/
 theorem isLocallyClosed_singleton_inverseTopology_iff [PrespectralSpace X] :
     @IsLocallyClosed X (inverseTopology X) {x} ↔
       ∃ U : Set X, IsOpen U ∧ IsCompact U ∧ x ∉ U ∧ ∀ y, y ⤳ x → y ≠ x → y ∈ U := by
@@ -80,8 +77,8 @@ theorem isLocallyClosed_singleton_inverseTopology_iff [PrespectralSpace X] :
     exact ⟨by rintro rfl; exact ⟨hx, specializes_refl _⟩,
       fun h ↦ Classical.byContradiction fun hne ↦ h.1 (hgen y h.2 hne)⟩
 
-/-- For a point comparable with every point under specialization, weak visibility and
-visibility coincide. Any open avoiding the point misses all its specializations. -/
+/-- In a T₀ prespectral space, a point comparable with every point under specialization
+is weakly visible if and only if it is visible. -/
 theorem isLocallyClosed_singleton_inverseTopology_iff_isOpen_closure [PrespectralSpace X]
     [T0Space X] (h : ∀ y, y ⤳ x ∨ x ⤳ y) :
     @IsLocallyClosed X (inverseTopology X) {x} ↔ IsOpen[inverseTopology X] (closure {x}) := by
@@ -104,13 +101,6 @@ theorem isOpen_closure_singleton_inverseTopology_iff_exists_forall_specializes
     IsOpen[inverseTopology X] (closure {x}) ↔
       ∃ y ∈ (closure ({x} : Set X))ᶜ, ∀ z ∈ (closure ({x} : Set X))ᶜ, z ⤳ y := by
   rw [isOpen_closure_singleton_inverseTopology_iff]
-  refine ⟨fun h ↦ h.exists_forall_specializes hne hc, ?_⟩
-  rintro ⟨y, hy, h⟩
-  have he : (closure ({x} : Set X))ᶜ = nhdsKer {y} := by
-    ext z
-    rw [mem_nhdsKer_singleton]
-    exact ⟨h z, fun hz ↦ hz.mem_open isClosed_closure.isOpen_compl hy⟩
-  rw [he]
-  exact isCompact_singleton.nhdsKer
+  exact isCompact_iff_exists_forall_specializes hne hc
 
 end TauCeti
