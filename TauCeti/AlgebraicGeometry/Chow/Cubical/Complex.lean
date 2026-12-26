@@ -46,8 +46,10 @@ contribution of the cubes `𝔸ⁿ_X` themselves in every degree.
   `Chow.cubicalCycleModuleMap_id` and `Chow.cubicalCycleModuleMap_comp`.
 * `Chow.cubicalCycleModulePullback_comp_cubicalCycleModuleMap`: base change.
 * `Chow.cubicalCycleComplexXZeroEquiv`: in degree zero the complex is the group of cycles on `X`.
-* `Chow.isZero_cubicalCycleComplex_X_succ`: in the top dimension grading the complex is concentrated
-  in degree zero.
+  By `Chow.coe_cubicalCycleComplexXZeroEquiv_pullback` and `Chow.cubicalCycleComplexXZeroEquiv_map`
+  the maps of complexes are there the pullback and the pushforward of cycles.
+* `Chow.isZero_cubicalCycleComplex_X_succ_of_dim_le`: in the top dimension grading the complex is
+  concentrated in degree zero.
 
 ## References
 
@@ -212,14 +214,13 @@ theorem cubicalCycleModuleMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) [IsProper f] [IsP
 variable {k} in
 /-- **Base change for cubical cycles.** For a cartesian square with `f : Y ⟶ X` flat of pure
 relative dimension `e` and `g : Z ⟶ X` proper, `f^* g_* = g'_* f'^*`, where `f'` and `g'` are the
-base changes of `f` and `g`. -/
+base changes of `f` and `g`. The proper morphisms need not be over `k`. -/
 @[reassoc]
 theorem cubicalCycleModulePullback_comp_cubicalCycleModuleMap {W : Scheme.{u}}
     [W.Over (Spec (.of k))] [LocallyOfFiniteType (W ↘ Spec (.of k))] {g' : W ⟶ Y} {f' : W ⟶ Z}
-    {f : Y ⟶ X} {g : Z ⟶ X} [f.IsOver (Spec (.of k))] [g.IsOver (Spec (.of k))]
-    [f'.IsOver (Spec (.of k))] [g'.IsOver (Spec (.of k))] [IsProper g] [IsProper g'] [Flat f]
-    [Flat f'] (H : IsPullback g' f' f g) (e : ℕ) [PureRelativeDimension e f]
-    [PureRelativeDimension e f'] (h : j + e = j') :
+    {f : Y ⟶ X} {g : Z ⟶ X} [f.IsOver (Spec (.of k))] [f'.IsOver (Spec (.of k))]
+    [IsProper g] [IsProper g'] [Flat f] [Flat f'] (H : IsPullback g' f' f g) (e : ℕ)
+    [PureRelativeDimension e f] [PureRelativeDimension e f'] (h : j + e = j') :
     cubicalCycleModulePullback k f' e h ≫ cubicalCycleModuleMap k g' j' =
       cubicalCycleModuleMap k g j ≫ cubicalCycleModulePullback k f e h := by
   subst h
@@ -243,9 +244,38 @@ theorem cubicalCycleComplexXZeroEquiv_apply (α : (cubicalCycleModule k X j).nor
     cubicalCycleComplexXZeroEquiv k X j α = cubicalCyclesZeroEquiv X j α.val :=
   (rfl)
 
+variable {k}
+
+/- The next two lemmas are not simp lemmas: `simp` rewrites their left-hand sides by
+`normalizedComplexFunctor_map_f_apply` and `cubicalCycleComplexXZeroEquiv_apply`. In the proofs, the
+`0`-cubes of `cubicalCycleModule` are cubical cycles by definition (`cubicalCycleModule_X`), so the
+statements about cubical cycles apply after unfolding. -/
+
+/-- In degree zero, the flat pullback of cubical cycle complexes is the pullback of cycles. -/
+theorem coe_cubicalCycleComplexXZeroEquiv_pullback (f : Y ⟶ X) [Flat f] [f.IsOver (Spec (.of k))]
+    (e : ℕ) [PureRelativeDimension e f] (h : j + e = j')
+    (α : (cubicalCycleModule k X j).normalized 0) :
+    (cubicalCycleComplexXZeroEquiv k Y j' ((CubicalModule.normalizedComplexFunctor.map
+      (cubicalCycleModulePullback k f e h)).f 0 α) : AlgebraicCycle Y ℤ) =
+      (cyclesPullback k f e (cubicalCycleComplexXZeroEquiv k X j α)).val := by
+  subst h
+  exact congr($(cubicalCyclesZeroEquiv_cubicalCyclesPullback f e α.val).val)
+
+/-- In degree zero, the proper pushforward of cubical cycle complexes is the pushforward of
+cycles. -/
+theorem cubicalCycleComplexXZeroEquiv_map (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsProper f]
+    (α : (cubicalCycleModule k X j).normalized 0) :
+    cubicalCycleComplexXZeroEquiv k Y j ((CubicalModule.normalizedComplexFunctor.map
+      (cubicalCycleModuleMap k f j)).f 0 α) =
+      cyclesMap k f (cubicalCycleComplexXZeroEquiv k X j α) :=
+  cubicalCyclesZeroEquiv_cubicalCyclesMap f α.val
+
+variable (k)
+
 /-- If `X` has dimension at most `d`, every cycle of positive cube degree in the grading `d` is
 degenerate. -/
-theorem degenerate_cubicalCycleModule_succ {d : ℕ} (hX : topologicalKrullDim X ≤ d) (n : ℕ) :
+theorem degenerate_cubicalCycleModule_succ_eq_top_of_dim_le {d : ℕ}
+    (hX : topologicalKrullDim X ≤ d) (n : ℕ) :
     (cubicalCycleModule k X d).degenerate (n + 1) = ⊤ := by
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   refine eq_top_iff.mpr fun α _ ↦ ?_
@@ -254,10 +284,10 @@ theorem degenerate_cubicalCycleModule_succ {d : ℕ} (hX : topologicalKrullDim X
 
 /-- If `X` has dimension at most `d`, the cubical cycle complex in the grading `d` is concentrated
 in degree zero. -/
-theorem isZero_cubicalCycleComplex_X_succ {d : ℕ} (hX : topologicalKrullDim X ≤ d) (n : ℕ) :
-    Limits.IsZero ((cubicalCycleComplex k X d).X (n + 1)) := by
+theorem isZero_cubicalCycleComplex_X_succ_of_dim_le {d : ℕ} (hX : topologicalKrullDim X ≤ d)
+    (n : ℕ) : Limits.IsZero ((cubicalCycleComplex k X d).X (n + 1)) := by
   have h := ((cubicalCycleModule k X d).isCompl_normalized_degenerate (n + 1)).disjoint
-  rw [degenerate_cubicalCycleModule_succ k hX, disjoint_top] at h
+  rw [degenerate_cubicalCycleModule_succ_eq_top_of_dim_le k hX, disjoint_top] at h
   exact ModuleCat.isZero_of_iff_subsingleton.mpr (Submodule.subsingleton_iff_eq_bot.mpr h)
 
 /-- The cubical cycle complex vanishes in dimension gradings above the dimension of `X`, that is, in
