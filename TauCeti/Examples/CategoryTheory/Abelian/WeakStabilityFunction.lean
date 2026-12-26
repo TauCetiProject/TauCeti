@@ -9,9 +9,11 @@ public import Mathlib.Algebra.Category.FGModuleCat.EssentiallySmall
 public import Mathlib.LinearAlgebra.Dimension.Localization
 public import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 public import TauCeti.Algebra.Category.FGModuleCat.Finrank
-public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.Basic
+public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.Torsion
 import TauCeti.Algebra.Category.FGModuleCat.Exact
+import TauCeti.Algebra.Category.FGModuleCat.Generator.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.Dual.DoubleDual
 
 /-!
 # Checks: weak stability functions
@@ -33,6 +35,8 @@ import TauCeti.Algebra.Module.Torsion.Basic
   above the slope `0` of the quotient (`slope_inr_sumModule`). Yet every quotient of `k[x] ⊕ k` has
   slope at least `0 = μ(k[x] ⊕ k)` (`slope_sumModule_le_slope_cokernel`), so semistability cannot be
   tested on quotients alone.
+* For a nonnegative cut, the slope classes are the torsion and torsion-free modules. For a
+  negative cut they are all modules and the zero modules, respectively.
 -/
 
 public section
@@ -279,6 +283,73 @@ theorem slope_sumModule_le_slope_cokernel {Y : FGModuleCat.{u} k[X]} (i : Y ⟶ 
     (rank k).slope (sumModule k) ≤ (rank k).slope (cokernel i) := by
   rw [slope_sumModule]
   exact zero_le_slope_rank k (cokernel i)
+
+/-! ### The torsion pair at a slope for `Z = i·rank` -/
+
+variable {b : ℝ} {M : FGModuleCat.{u} k[X]}
+
+/-- At a nonnegative cut, the torsion class consists of the torsion modules. -/
+theorem torsion_rank_iff_of_nonneg (hb : 0 ≤ b) :
+    (rank k).torsion b M ↔ Module.IsTorsion k[X] M := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (rank k).zeroCharge_le_torsion b M ((zeroCharge_rank_iff k).2 h)⟩
+  -- Apply the dual criterion for torsion quotients to M / 0.
+  let e := (⊥ : Submodule k[X] M).quotEquivOfEqBot rfl
+  refine Module.IsTorsion.of_surjective (f := e.toLinearMap) ?_ e.surjective
+  refine Submodule.isTorsion_quotient_of_forall_dual_eq_zero fun φ _ ↦ ?_
+  have hs : (rank k).slope (polynomialModule k) ≤ b := by
+    rw [slope_rank_of_finrank_ne_zero k (by simp)]
+    exact WithTop.coe_nonneg.mpr hb
+  have hz := ((rank k).torsion_def b).mp h
+    (FGModuleCat.ofHom φ : M ⟶ polynomialModule k)
+    (isStable_polynomial k).isSemistable hs
+  rw [FGModuleCat.hom_ext_iff, ObjectProperty.zero_hom, ModuleCat.hom_zero] at hz
+  exact (FGModuleCat.hom_hom_ofHom φ).symm.trans hz
+
+/-- At a nonnegative cut, the torsion-free class consists of the torsion-free modules. -/
+theorem torsionFree_rank_iff_of_nonneg (hb : 0 ≤ b) :
+    (rank k).torsionFree b M ↔ Module.IsTorsionFree k[X] M := by
+  constructor
+  · intro h
+    let T := Submodule.torsion k[X] M
+    let A := FGModuleCat.of k[X] T
+    have hA : (rank k).zeroCharge A := (zeroCharge_rank_iff k).2 Submodule.torsion_isTorsion
+    have hz : IsZero A := by
+      by_contra hn
+      have hs := (rank k).isSemistable_of_zeroCharge hn hA
+      let f : A ⟶ M := FGModuleCat.ofHom T.subtype
+      have : Mono f := (FGModuleCat.mono_iff_injective f).2 T.subtype_injective
+      have hle := hs.torsionFree_iff.mp (((rank k).torsionFree b).prop_of_mono f h)
+      rw [(rank k).slope_eq_top_of_zeroCharge hA] at hle
+      exact (WithTop.coe_lt_top b).not_ge hle
+    exact Submodule.isTorsionFree_iff_torsion_eq_bot.mpr
+      (Submodule.subsingleton_iff_eq_bot.mp (FGModuleCat.isZero_iff_subsingleton.mp hz))
+  · intro h
+    refine ((rank k).torsionFree_def b).2 fun N f _ hN ↦ ?_
+    have hr : Module.finrank k[X] N = 0 := by
+      by_contra hn
+      rw [slope_rank_of_finrank_ne_zero k hn] at hN
+      exact hN.not_ge (WithTop.coe_nonneg.mpr hb)
+    have ht : Module.IsTorsion k[X] N := Module.finrank_eq_zero_iff_isTorsion.mp hr
+    refine FGModuleCat.hom_ext ?_
+    rw [ObjectProperty.zero_hom, ModuleCat.hom_zero]
+    exact LinearMap.ext fun x ↦ f.hom.hom.torsion_le_ker (@ht x)
+
+/-- At a negative cut, every module lies in the torsion class. -/
+theorem torsion_rank_eq_top_of_neg (hb : b < 0) : (rank k).torsion b = ⊤ := by
+  refine top_unique fun M _ ↦ ((rank k).torsion_def b).2 fun N _ _ hN ↦ ?_
+  exact (hb.not_ge (WithTop.coe_nonneg.mp ((zero_le_slope_rank k N).trans hN))).elim
+
+/-- At a negative cut, only zero modules are torsion-free. -/
+theorem torsionFree_rank_iff_of_neg (hb : b < 0) :
+    (rank k).torsionFree b M ↔ IsZero M := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ((rank k).torsionFree b).prop_of_isZero h⟩
+  apply (IsZero.iff_id_eq_zero M).2
+  apply (Preadditive.isSeparator_iff _).1 (FGModuleCat.isSeparator k[X])
+  intro f
+  rw [Category.comp_id]
+  have hb' : (b : WithTop ℝ) < 0 := by exact_mod_cast hb
+  exact ((rank k).torsionFree_def b).mp h f (isStable_polynomial k).isSemistable
+    (hb'.trans_le (zero_le_slope_rank k _))
 
 end Rank
 

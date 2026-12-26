@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
 public import TauCeti.CategoryTheory.ObjectProperty.ContainsZero
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.ObjectProperty.Extensions
 
 /-!
 # Harder–Narasimhan filtrations in abelian categories
@@ -185,6 +188,51 @@ variable [LT T]
 /-- The `i`-th factor `Eᵢ₊₁ / Eᵢ` of a Harder–Narasimhan filtration. -/
 noncomputable abbrev factor (F : HNFiltration P φ E) (i : ℕ) : C :=
   cokernel (Subobject.ofLE (F.chain i) (F.chain (i + 1)) (F.monotone_chain i.le_succ))
+
+section Extensions
+
+variable (F : HNFiltration P φ E) (Q : ObjectProperty C) [Q.ContainsZero]
+  [Q.IsClosedUnderExtensions]
+
+/-- An extension-closed property containing zero holds for a step of a Harder–Narasimhan
+filtration if it holds for the factors before that step. -/
+lemma prop_chain_of_forall_factor {k : ℕ}
+    (h : ∀ i < k, Q (F.factor i)) : Q (F.chain k : C) := by
+  induction k with
+  | zero =>
+    have := Q.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
+    rw [F.chain_zero]
+    exact Q.prop_of_isZero ((isZero_zero C).of_iso Subobject.botCoeIsoZero)
+  | succ k ih =>
+    exact Q.prop_X₂_of_shortExact (TauCeti.cokernelSequence_shortExact
+      (Subobject.ofLE _ _ (F.monotone_chain k.le_succ)))
+      (ih fun i hi ↦ h i (by omega)) (h k k.lt_succ_self)
+
+/-- An extension-closed property containing zero holds for the quotient by a step if it
+holds for the remaining factors, starting with the factor at that step. -/
+lemma prop_cokernel_arrow_of_forall_factor {k : ℕ}
+    (h : ∀ i, k ≤ i → i < F.n → Q (F.factor i)) : Q (cokernel (F.chain k).arrow) := by
+  by_cases hk : F.n ≤ k
+  · have := Q.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
+    have : IsIso (F.chain k).arrow :=
+      (Subobject.isIso_arrow_iff_eq_top _).2 (F.chain_eq_top _ hk)
+    exact Q.prop_of_isZero (isZero_cokernel_of_epi _)
+  · have hQ := Q.prop_X₂_of_shortExact (TauCeti.cokernelCompSequence_shortExact
+      (Subobject.ofLE _ _ (F.monotone_chain k.le_succ)) (F.chain (k + 1)).arrow)
+      (h k le_rfl (not_le.mp hk))
+      (prop_cokernel_arrow_of_forall_factor (k := k + 1) fun i hi ↦ h i (by omega))
+    simpa only [TauCeti.cokernelCompSequence_X₂, Subobject.ofLE_arrow] using hQ
+termination_by F.n - k
+
+/-- An extension-closed property containing zero holds for an object if it holds for every
+factor of its Harder–Narasimhan filtration. -/
+lemma prop_of_forall_factor (h : ∀ i < F.n, Q (F.factor i)) : Q E := by
+  have := Q.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
+  have : IsIso (F.chain F.n).arrow :=
+    (Subobject.isIso_arrow_iff_eq_top _).2 (F.chain_eq_top _ le_rfl)
+  exact Q.prop_of_iso (asIso (F.chain F.n).arrow) (F.prop_chain_of_forall_factor Q h)
+
+end Extensions
 
 /-- The first factor embeds into the filtered object, since the initial step is zero. -/
 theorem exists_mono_factor_zero (F : HNFiltration P φ E) :
@@ -445,6 +493,18 @@ lemma phase_factor_le (F : HNFiltration P φ E) {i j : ℕ} (hij : i ≤ j) (hj 
 end Preorder
 
 section LinearOrder
+
+/-- Cutting at phase `b` separates the initial factors of phase above `b` from those of
+phase at most `b`, as in `TauCeti.HNFiltration.exists_castSucc_lt_iff_lt_phase` for slicings. -/
+theorem exists_lt_iff_lt_phase_factor [LinearOrder T] (F : HNFiltration P φ E) (b : T) :
+    ∃ k ≤ F.n, ∀ i < F.n, i < k ↔ b < φ (F.factor i) := by
+  classical
+  have hp : ∃ i, F.n ≤ i ∨ φ (F.factor i) ≤ b := ⟨F.n, Or.inl le_rfl⟩
+  refine ⟨Nat.find hp, Nat.find_min' hp (Or.inl le_rfl), fun i hi ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩⟩
+  · exact lt_of_not_ge fun hle ↦ Nat.find_min hp h (Or.inr hle)
+  · by_contra! hle
+    exact h.not_ge ((F.phase_factor_le hle hi).trans
+      ((Nat.find_spec hp).resolve_left (not_le.mpr (hle.trans_lt hi))))
 
 /-- A nonzero map forces the last phase of the source to be at most the first phase of the
 target. -/
