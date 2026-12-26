@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Basic
-public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.RegularLocus
+public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Basic
 
 /-!
 # Local lattices and regular extension for rational difference connections
@@ -18,9 +18,8 @@ every point `x : X`, and in dimension at most one it suffices to check codimensi
 local lattice conditions on `E.connectionIso` also translate directly to conditions on the
 semilinear operator `Φ = A⁻¹ ∘ σ_X` of `E.toFrobeniusModule`.
 
-On a Noetherian space, for all but finitely many codimension-one points `x`, Frobenius sends
-the lattice at `σ.hom x` onto the lattice at `x`. The exceptional codimension-one points are
-called singular points.
+The inverse image of the pullback lattice under the connection is the Frobenius image of
+the lattice at `σ.hom x` (`coe_modifiedLattice_connectionIso`).
 -/
 
 public section
