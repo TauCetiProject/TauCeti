@@ -21,7 +21,7 @@ isomorphism `α : R'_f ⊗[R'] M' ≃ R'_f ⊗[R_f] M₁`. Its module of section
 `M = {(x, y) | α (1 ⊗ x) = 1 ⊗ y}`. This file proves that every patching datum is *effective*:
 `M` is glueable (`TauCeti.IsGlueable`), the comparison maps `R' ⊗[R] M → M'` and
 `R_f ⊗[R] M → M₁` are bijective, and the difference map `M' × M₁ → R'_f ⊗[R_f] M₁` is surjective
-(Stacks, Theorem 15.92.16). Equivalently, the counit `Can (sections D) ⟶ D` of the adjunction
+(Stacks, Tag 0BP2). Equivalently, the counit `Can (sections D) ⟶ D` of the adjunction
 `Can ⊣ sections` is an isomorphism. Together with the recovery of glueable modules from their
 canonical data (`TauCeti.ExactSquare.isGlueable_iff_bijective_canUnit`) and the descent of
 morphisms (`TauCeti.ExactSquare.canHomEquiv`), this is the Beauville–Laszlo theorem: extension of
@@ -48,7 +48,7 @@ modules glue along a glueing pair.
   `R_f ⊗[R] M → M₁` is bijective.
 * `TauCeti.PatchingData.isGlueable_sections`: the sections are glueable.
 * `TauCeti.GlueingPair.bijective_compareLeft`: for a glueing pair, the first comparison map
-  `R' ⊗[R] M → M'` is bijective (Stacks, Theorem 15.92.16).
+  `R' ⊗[R] M → M'` is bijective (Stacks, Tag 0BP2).
 * `TauCeti.GlueingPair.isIso_compareHom`, `TauCeti.GlueingPair.isIso_counit`: for a glueing pair,
   every patching datum is isomorphic to the canonical datum of its sections.
 * `TauCeti.GlueingPair.universalPatching`, `TauCeti.GlueingPair.coversMaximal`: the square of a
@@ -70,8 +70,8 @@ square of a glueing pair, that torsion comes from the `f`-power torsion of `M`
 
 ## References
 
-* [The Stacks Project, Section 15.92](https://stacks.math.columbia.edu/tag/0BNI), Theorem 15.92.16
-  (Tag 0BP2) and its proof.
+* [The Stacks Project, Tag 0BNI](https://stacks.math.columbia.edu/tag/0BNI), the section on the
+  Beauville–Laszlo theorem, in particular Tag 0BP2 and its proof.
 * A. Beauville, Y. Laszlo, *Un lemme de descente*, C. R. Acad. Sci. Paris Sér. I Math. 320
   (1995), 335–340.
 * K. S. Kedlaya, R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
@@ -253,7 +253,7 @@ include h
 
 omit [Algebra R L] [Algebra R' L] [Algebra R₂ L] [IsScalarTower R R' L] [IsScalarTower R R₂ L] in
 /-- The corner spectra of the square of a glueing pair cover the maximal ideals of `R`: every
-prime of `R` comes from `R'` or from `R_f` (Stacks, Lemma 15.92.3). -/
+prime of `R` comes from `R'` or from `R_f` (Stacks, Tag 0BNM). -/
 theorem coversMaximal : ExactSquare.CoversMaximal R R' R₂ :=
   ExactSquare.coversMaximal_iff.mpr fun m hm ↦ by
     have := hm.isPrime
@@ -261,7 +261,7 @@ theorem coversMaximal : ExactSquare.CoversMaximal R R' R₂ :=
 
 variable [IsLocalization.Away (algebraMap R R' f) L]
 
-/-- **The Beauville–Laszlo theorem** (Stacks, Theorem 15.92.16). For a glueing pair
+/-- **The Beauville–Laszlo theorem** (Stacks, Tag 0BP2). For a glueing pair
 `(R → R', f)`, the first comparison map `R' ⊗[R] sections D → M'` of every patching datum over the
 square `R → R'`, `R_f → R'_f` is bijective. The second comparison map is bijective as well
 (`TauCeti.PatchingData.bijective_compareRight`), so every patching datum is the canonical datum of

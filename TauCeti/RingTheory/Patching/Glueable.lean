@@ -30,8 +30,8 @@ datum `Can M = (R' ⊗[R] M, R_f ⊗[R] M, can)`. Glueable modules are the sourc
 Beauville–Laszlo theorem, which identifies them with patching data over the square.
 
 Exactness in the middle also makes `M[f^∞] → (R' ⊗[R] M)[f^∞]` surjective, so for a glueing pair
-`M` is glueable exactly when this map of torsion submodules is bijective (Stacks, Lemma 15.92.10).
-Flat modules are glueable (Stacks, Remark 15.92.11), and so is every module without `f`-power
+`M` is glueable exactly when this map of torsion submodules is bijective (Stacks, Tag 0BNW).
+Flat modules are glueable (Stacks, Tag 0BNX), and so is every module without `f`-power
 torsion, for instance every module on which `f` acts injectively or every module over `R` when
 `f` is a unit.
 
@@ -44,16 +44,16 @@ torsion, for instance every module on which `f` acts injectively or every module
 * `TauCeti.isGlueable_iff_injective_patchingDiagonal`: `M` is glueable if and only if the diagonal
   `M → (R' ⊗[R] M) × (R_f ⊗[R] M)` is injective.
 * `TauCeti.GlueingPair.isGlueable_iff_bijOn`: for a glueing pair, `M` is glueable if and only if
-  `M[f^∞] → (R' ⊗[R] M)[f^∞]` is bijective (Stacks, Lemma 15.92.10).
+  `M[f^∞] → (R' ⊗[R] M)[f^∞]` is bijective (Stacks, Tag 0BNW).
 * `TauCeti.ExactSquare.isGlueable_iff_bijective_canUnit`: over an exact square with one side
   `R_f`, `M` is glueable if and only if it is recovered from its canonical patching datum.
-* `TauCeti.GlueingPair.isGlueable_of_flat`: flat modules are glueable (Stacks, Remark 15.92.11).
+* `TauCeti.GlueingPair.isGlueable_of_flat`: flat modules are glueable (Stacks, Tag 0BNX).
 * `TauCeti.isGlueable_of_isSMulRegular`: a module on which `f` acts injectively is glueable.
 
 ## References
 
-* [The Stacks Project, Section 15.92](https://stacks.math.columbia.edu/tag/0BNI), glueable
-  modules: Lemma 15.92.10 (Tag 0BNW) and Remark 15.92.11 (Tag 0BNX).
+* [The Stacks Project, Tag 0BNI](https://stacks.math.columbia.edu/tag/0BNI), glueable
+  modules: Tags 0BNW and 0BNX.
 -/
 
 public section
@@ -117,7 +117,7 @@ section GlueingPair
 variable {R : Type u} {R' : Type v} [CommRing R] [CommRing R'] [Algebra R R'] {f : R}
   {M : Type*} [AddCommGroup M] [Module R M]
 
-/-- **The torsion criterion for glueable modules** (Stacks, Lemma 15.92.10). For a glueing pair
+/-- **The torsion criterion for glueable modules** (Stacks, Tag 0BNW). For a glueing pair
 `(R → R', f)`, an `R`-module `M` is glueable if and only if `m ↦ 1 ⊗ m` restricts to a bijection
 from the `f`-power torsion of `M` onto the `f`-power torsion of `R' ⊗[R] M`. Surjectivity holds for
 every module (`TauCeti.ExactSquare.surjOn_torsion'`). -/
@@ -131,7 +131,7 @@ theorem GlueingPair.isGlueable_iff_bijOn (h : GlueingPair R' f) :
   rw [← LinearMap.map_smul, hs, map_zero]
 
 /-- For a glueing pair `(R → R', f)`, every flat `R`-module is glueable
-(Stacks, Remark 15.92.11). -/
+(Stacks, Tag 0BNX). -/
 theorem GlueingPair.isGlueable_of_flat (h : GlueingPair R' f) [Module.Flat R M] :
     IsGlueable R' f M := by
   obtain ⟨L, _, _, _, _, _, _, _, hsq⟩ := h.exists_exactSquare (Localization.Away f)

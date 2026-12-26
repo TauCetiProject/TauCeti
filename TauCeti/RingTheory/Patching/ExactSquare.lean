@@ -60,7 +60,7 @@ Neither `R → R₁` nor `R → R₂` is assumed to be flat.
 
 * K. S. Kedlaya, R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
   Definition 1.3.7 ([arXiv:1301.0792](https://arxiv.org/abs/1301.0792)).
-* [The Stacks Project, Section 15.92](https://stacks.math.columbia.edu/tag/0BNI), glueing pairs.
+* [The Stacks Project, Tag 0BNI](https://stacks.math.columbia.edu/tag/0BNI), glueing pairs.
 -/
 
 public section
@@ -274,7 +274,7 @@ variable {R R' R₂ L : Type*} [CommRing R] [CommRing R'] [CommRing R₂] [CommR
   {f : R} [IsLocalization.Away f R₂] (M : Type*) [AddCommGroup M] [Module R M]
 
 /-- Over an exact square `R → R'`, `R_f → L`, every `f`-power torsion element `t` of
-`R' ⊗[R] M` is `1 ⊗ m` for an `f`-power torsion element `m` of `M` (Stacks, Lemma 15.92.10).
+`R' ⊗[R] M` is `1 ⊗ m` for an `f`-power torsion element `m` of `M` (Stacks, Tag 0BNW).
 For a glueing pair the overlap `L` is a localization `R'_f`. -/
 theorem ExactSquare.surjOn_torsion' (h : ExactSquare R R' R₂ L) :
     Set.SurjOn (TensorProduct.mk R R' M 1) (Submodule.torsion' R M (Submonoid.powers f))
