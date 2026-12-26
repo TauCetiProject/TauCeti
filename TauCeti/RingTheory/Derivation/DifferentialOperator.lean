@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Derivation
 public import Mathlib.RingTheory.FilteredAlgebra.Basic
 import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.RingTheory.Derivation.Leibniz
 import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
@@ -271,23 +272,15 @@ theorem smulCommutator_comp (a : A) (P : N →ₗ[R] O) (Q : M →ₗ[R] N) :
   simp only [smulCommutator_apply_apply, LinearMap.comp_apply, LinearMap.add_apply, map_sub]
   abel
 
-/-- The general Leibniz rule for iterated commutators of a composition.
-
-Adapted from `LieModule.toEnd_pow_lie` and `LieAlgebra.ad_pow_lie` in Mathlib. -/
+/-- The general Leibniz rule for iterated commutators of a composition. This is
+`Module.End.pow_apply_bilinear_of_leibniz` with the composition as the biadditive map. -/
 theorem smulCommutator_pow_comp (a : A) (P : N →ₗ[R] O) (Q : M →ₗ[R] N) (n : ℕ) :
     (smulCommutator R a ^ n) (P ∘ₗ Q) =
       ∑ ij ∈ antidiagonal n,
-        n.choose ij.1 • ((smulCommutator R a ^ ij.1) P ∘ₗ (smulCommutator R a ^ ij.2) Q) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_antidiagonal_choose_succ_nsmul
-      (fun i j ↦ (smulCommutator R a ^ i) P ∘ₗ (smulCommutator R a ^ j) Q) n]
-    simp only [pow_succ', mul_apply_eq_comp, ih, map_sum, map_nsmul, smulCommutator_comp,
-      nsmul_add, sum_add_distrib]
-    congr 1
-    refine sum_congr rfl fun ij hij ↦ ?_
-    rw [Nat.choose_symm_of_eq_add (mem_antidiagonal.1 hij).symm]
+        n.choose ij.1 • ((smulCommutator R a ^ ij.1) P ∘ₗ (smulCommutator R a ^ ij.2) Q) :=
+  Module.End.pow_apply_bilinear_of_leibniz
+    (LinearMap.toAddMonoidHom'.comp (LinearMap.llcomp R M N O).toAddMonoidHom)
+    (fun P Q ↦ (smulCommutator_comp a P Q).trans (add_comm _ _)) n P Q
 
 /-! ### The order filtration -/
 

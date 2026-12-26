@@ -35,7 +35,8 @@ dual is the case `N = A` with the connection `d`, whose `p`-curvature vanishes.
 * `TauCeti.ModuleConnection.pCurvature_tensor_tmul`, `TauCeti.ModuleConnection.pCurvature_tensor`:
   the `p`-curvature of a tensor product.
 * `TauCeti.ModuleConnection.pCurvature_hom_apply`: the `p`-curvature of the Hom connection.
-* `TauCeti.ModuleConnection.pCurvature_dual_apply`: the `p`-curvature of the dual connection.
+* `TauCeti.ModuleConnection.pCurvature_dual_apply`, `TauCeti.ModuleConnection.pCurvature_dual`:
+  the `p`-curvature of the dual connection.
 
 ## References
 
@@ -50,8 +51,11 @@ open TensorProduct
 namespace TauCeti.ModuleConnection
 
 variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
-  [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
-  [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
+
+section AddCommMonoid
+
+variable [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
 
 /-- The covariant derivative of the tensor product connection along `D` obeys the Leibniz rule:
 `∇_D (m ⊗ n) = ∇_D m ⊗ n + m ⊗ ∇'_D n`. -/
@@ -62,6 +66,11 @@ theorem evalDerivation_tensor_tmul (c : ModuleConnection (KaehlerDifferential.D 
     (c.tensor c').evalDerivation D (m ⊗ₜ n) =
       c.evalDerivation D m ⊗ₜ n + m ⊗ₜ c'.evalDerivation D n := by
   simp only [evalDerivation_eq_contract, contract_tensor_tmul]
+
+end AddCommMonoid
+
+variable [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
 
 /-- **The `p`-curvature of a tensor product** on pure tensors:
 `ψ(D)(m ⊗ n) = ψ_M(D) m ⊗ n + m ⊗ ψ_N(D) n`. -/
@@ -86,6 +95,7 @@ theorem pCurvature_tensor_tmul (c : ModuleConnection (KaehlerDifferential.D R A)
   abel
 
 /-- **The `p`-curvature of a tensor product** is `ψ_M(D) ⊗ 1 + 1 ⊗ ψ_N(D)`. -/
+@[simp]
 theorem pCurvature_tensor (c : ModuleConnection (KaehlerDifferential.D R A) M)
     (c' : ModuleConnection (KaehlerDifferential.D R A) N) (p : ℕ) [ExpChar A p]
     (D : Derivation R A A) :
@@ -114,6 +124,13 @@ theorem pCurvature_dual_apply (c : ModuleConnection (KaehlerDifferential.D R A) 
     [ExpChar A p] (D : Derivation R A A) (f : Module.Dual A M) :
     c.dual.pCurvature p D f = -(f ∘ₗ c.pCurvature p D) := by
   rw [dual_def, pCurvature_hom_apply, pCurvature_moduleConnection, LinearMap.zero_comp, zero_sub]
+
+/-- **The `p`-curvature of the dual connection** is minus the transpose of `ψ_M(D)`. -/
+@[simp]
+theorem pCurvature_dual (c : ModuleConnection (KaehlerDifferential.D R A) M) (p : ℕ)
+    [ExpChar A p] (D : Derivation R A A) :
+    c.dual.pCurvature p D = -(c.pCurvature p D).dualMap :=
+  LinearMap.ext fun f ↦ pCurvature_dual_apply c p D f
 
 end Hom
 
