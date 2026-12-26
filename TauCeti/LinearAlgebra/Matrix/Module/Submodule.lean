@@ -55,8 +55,8 @@ over `ι` and `m` of submodules of `V` which do not depend on the index in `m`. 
 intersections of `N` with the axes at any fixed index `a₀` of `m`.
 
 The coefficients of `N` may be a larger algebra `A` than those of the matrices. -/
-theorem Submodule.eq_pi_pi_comap_single_of_forall_smul_mem {R A m ι V κ : Type*} [CommRing R]
-    [Ring A] [Algebra R A] [Fintype m] [DecidableEq m] [Finite ι] [DecidableEq ι]
+theorem Submodule.eq_pi_pi_comap_single_of_forall_smul_mem {R A m ι V κ : Type*} [Ring R]
+    [Semiring A] [SMul R A] [Fintype m] [DecidableEq m] [Finite ι] [DecidableEq ι]
     [AddCommGroup V] [Module A V] [Module R V] [IsScalarTower R A V] {ρ : κ → ι → Matrix m m R}
     (hρ : Submodule.span R (Set.range ρ) = ⊤) {N : Submodule A (ι → m → V)}
     (hN : ∀ k, ∀ x ∈ N, ρ k • x ∈ N) (a₀ : m) :

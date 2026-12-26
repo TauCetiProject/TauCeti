@@ -14,7 +14,8 @@ import TauCeti.AlgebraicGeometry.Scheme.AffinePoints
 # The generic fibre of a naive local model of EL type
 
 Let `D` be a naive local model datum without duality conditions, coming from an order `O` which acts
-on a periodic lattice chain. Over a field `K` which splits the algebra `O ⊗ ℚ`, two things happen.
+on a periodic lattice chain. Suppose that the algebra `O ⊗ ℚ` is simple. Over a field `K` which
+splits it, two things happen.
 
 * The algebra becomes a product `∏ i, M_m(K)` of matrix algebras, and the module of the chain
   becomes a sum over `i` of `m` copies of a vector space `W`.
@@ -25,6 +26,10 @@ on a periodic lattice chain. Over a field `K` which splits the algebra `O ⊗ �
 ring, together with the shape `∏ i, det (x i) ^ d i` of the prescribed determinant polynomial. This
 is the determinant on a quotient in which the `i`th matrix algebra acts on `m` copies of a space of
 dimension `d i`, so the integers `d i` are the type of the minuscule cocharacter.
+
+All the matrix algebras in `IsSplit` have the same size `m` and all their summands have the same
+multiplicity space `W`. So data for a semisimple algebra whose simple factors become matrix algebras
+of different sizes, or act with different multiplicities, are not covered.
 
 The naive local model of a split datum is a flag variety. By Morita equivalence a stable submodule
 of a step of the chain is a family of submodules of `W`; the determinant condition says that their
@@ -80,7 +85,8 @@ variable {R M W : Type u} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGro
 
 /-- **Split naive local model data.** In the coordinates `e i` of the `i`th step of the chain, the
 order acts through a family `ρ` which spans the product of matrix algebras `Fin s → Matrix m m R`,
-and the transitions are units of this product. The chain is connected, and the determinant
+and the transitions are units of this product. All the factors have the same size `m` and the same
+multiplicity space `W`. The chain is connected, and the determinant
 polynomial is that of a module on which the `j`th matrix algebra acts as on `m → R ^ d j`.
 
 No condition is imposed on the forms: the results below are for data without forms. -/

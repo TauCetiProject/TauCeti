@@ -97,22 +97,12 @@ theorem isotypicCoords_baseChange {M' : Type*} [AddCommGroup M'] [Module R M']
     ext i a
     simp [hf, tmul_sum, tmul_smul]
 
-variable {B : Type w} [CommRing B] [Algebra R B]
-
-/-- The coordinates on the base changes of `M` are natural in the algebra. -/
-theorem isotypicCoords_rTensor (f : A →ₐ[R] B) (x : A ⊗[R] M) (i : ι) (a : m) :
-    isotypicCoords e B (f.toLinearMap.rTensor M x) i a =
-      f.toLinearMap.rTensor W (isotypicCoords e A x i a) := by
-  induction x with
-  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
-  | tmul x v => simp
-
 variable {r : ℕ} {d : ι → ℕ} (hr : r = Fintype.card m * ∑ i, d i)
 
-private theorem mem_toSubmodule_cast_iff {k k' : ℕ} (h : k = k') (N : G(k, M; R)) (x : M) :
-    x ∈ (h ▸ N : G(k', M; R)).toSubmodule ↔ x ∈ N.toSubmodule := by
-  subst h
-  rfl
+omit [DecidableEq m] [DecidableEq ι] in
+include hr in
+private theorem sum_sum_eq : ∑ i, ∑ _ : m, d i = r := by
+  simp [hr, Finset.mul_sum]
 
 variable (e) in
 /-- **The isotypic point of a family.** In coordinates `M ≃ₗ[R] (ι → m → W)`, a family of points
@@ -121,41 +111,33 @@ variable (e) in
 (`Module.Grassmannian.mem_isotypicPoint_iff`). Its quotient is the direct sum over `i` of `m` copies
 of the quotients by the `P i`, so it has rank `|m| ∑ i, d i`. -/
 noncomputable def isotypicPoint (P : ∀ i, G(d i, A ⊗[R] W; A)) : G(r, A ⊗[R] M; A) :=
-  (show ∑ i, ∑ _ : m, d i = r by simp [hr, Finset.mul_sum]) ▸
-    (isotypicCoords e A).symm.grassmannianCongr (pi fun i ↦ pi fun _ : m ↦ P i)
+  cast (congrArg (fun k ↦ G(k, A ⊗[R] M; A)) (sum_sum_eq hr))
+    ((e.symm.baseChange R A _ _).grassmannianCongr
+      (piBaseChange fun i ↦ piBaseChange fun _ : m ↦ P i))
 
 @[simp]
 theorem mem_isotypicPoint_iff {P : ∀ i, G(d i, A ⊗[R] W; A)} {x : A ⊗[R] M} :
     x ∈ (isotypicPoint e hr P).toSubmodule ↔
       ∀ i a, isotypicCoords e A x i a ∈ (P i).toSubmodule := by
-  simp [isotypicPoint, mem_toSubmodule_cast_iff, Submodule.map_equiv_eq_comap_symm,
-    Submodule.mem_pi]
+  rw [isotypicPoint, toSubmodule_cast (sum_sum_eq hr),
+    LinearEquiv.toSubmodule_grassmannianCongr_apply, Submodule.mem_map_equiv]
+  simp [isotypicCoords, ← LinearEquiv.baseChange_symm, piRight_apply,
+    piRightHom_apply_eq_lTensor_proj]
 
 /-- A family is determined by its isotypic point. -/
 theorem isotypicPoint_injective [Nonempty m] :
     Function.Injective (isotypicPoint e hr (A := A) (d := d)) := by
   intro P P' h
-  ext i x
-  have h' := SetLike.ext_iff.1 (congrArg toSubmodule h)
-    ((isotypicCoords e A).symm (Pi.single i fun _ ↦ x))
-  have key (P : ∀ i, G(d i, A ⊗[R] W; A)) :
-      (∀ j a, (Pi.single i fun _ ↦ x : ι → m → A ⊗[R] W) j a ∈ (P j).toSubmodule) ↔
-        x ∈ (P i).toSubmodule := by
-    refine ⟨fun h ↦ by simpa using h i (Classical.arbitrary m), fun h j a ↦ ?_⟩
-    rcases eq_or_ne j i with rfl | hj <;> simp [*]
-  simpa only [mem_isotypicPoint_iff, LinearEquiv.apply_symm_apply, key] using h'
+  simpa [isotypicPoint, funext_iff] using h
 
 /-- The formation of the isotypic point commutes with base change. -/
 @[simp]
-theorem map_isotypicPoint (f : A →ₐ[R] B) (P : ∀ i, G(d i, A ⊗[R] W; A)) :
+theorem map_isotypicPoint {B : Type w} [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
+    (P : ∀ i, G(d i, A ⊗[R] W; A)) :
     map f (isotypicPoint e hr P) = isotypicPoint e hr fun i ↦ map f (P i) := by
-  refine eq_of_le ?_
-  rw [map_toSubmodule_eq_span, Submodule.span_le]
-  rintro _ ⟨x, hx, rfl⟩
-  rw [SetLike.mem_coe, mem_isotypicPoint_iff] at hx ⊢
-  intro i a
-  rw [isotypicCoords_rTensor]
-  exact rTensor_mem_map f (hx i a)
+  rw [isotypicPoint, map_cast f (sum_sum_eq hr), map_grassmannianCongr_baseChange,
+    map_piBaseChange]
+  simp only [map_piBaseChange, isotypicPoint]
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- The coordinatewise membership in a family of submodules is stable under matrices. -/
@@ -199,33 +181,6 @@ theorem map_toSubmodule_isotypicPoint_le_iff [Nonempty m] {M' : Type*} [AddCommG
   rw [Submodule.mem_comap, mem_isotypicPoint_iff, isotypicCoords_baseChange hf,
     LinearEquiv.apply_symm_apply, smul_smul, Units.mul_inv, one_smul] at h'
   simpa [y] using h' i (Classical.arbitrary m)
-
-omit [Fintype m] [DecidableEq m] [Fintype ι] [DecidableEq ι] in
-/-- If a submodule of `ι → m → V` with finite projective quotient consists of the vectors with
-entries at `(i, a)` in `P i`, then the `P i` have finite projective quotients. -/
-private theorem finite_and_projective_quotient_of_mem_iff {V : Type*} [AddCommGroup V] [Module A V]
-    {N : Submodule A (ι → m → V)} [Module.Finite A ((ι → m → V) ⧸ N)]
-    [Module.Projective A ((ι → m → V) ⧸ N)] {P : ι → Submodule A V}
-    (hN : ∀ x, x ∈ N ↔ ∀ i a, x i a ∈ P i) (a₀ : m) (i : ι) :
-    Module.Finite A (V ⧸ P i) ∧ Module.Projective A (V ⧸ P i) := by
-  classical
-  let N₁ := N.comap (LinearMap.single A (fun _ ↦ m → V) i)
-  have hN₁ (y : m → V) : y ∈ N₁ ↔ ∀ a, y a ∈ P i := by
-    rw [Submodule.mem_comap, hN]
-    refine ⟨fun h a ↦ by simpa using h i a, fun h j a ↦ ?_⟩
-    rcases eq_or_ne j i with rfl | hj <;> simp [*]
-  have h₁ (x) (hx : x ∈ N) : Pi.single i (x i) ∈ N :=
-    (hN₁ (x i)).2 ((hN x).1 hx i)
-  have hP (v : V) : Pi.single a₀ v ∈ N₁ ↔ v ∈ P i := by
-    rw [hN₁]
-    refine ⟨fun h ↦ by simpa using h a₀, fun h a ↦ ?_⟩
-    rcases eq_or_ne a a₀ with rfl | ha <;> simp [*]
-  have h₂ (y) (hy : y ∈ N₁) : Pi.single a₀ (y a₀) ∈ N₁ := (hP _).2 ((hN₁ y).1 hy a₀)
-  have hcomap : N₁.comap (LinearMap.single A (fun _ ↦ V) a₀) = P i := Submodule.ext hP
-  have _ := Submodule.finite_quotient_comap_single i h₁
-  have _ := Submodule.projective_quotient_comap_single i h₁
-  exact hcomap ▸ ⟨Submodule.finite_quotient_comap_single a₀ h₂,
-    Submodule.projective_quotient_comap_single a₀ h₂⟩
 
 section DetPoly
 
@@ -304,9 +259,19 @@ theorem exists_isotypicPoint_eq_iff [Nonempty m] (hρ : Submodule.span R (Set.ra
   have hmem (x) : x ∈ N'.toSubmodule ↔ ∀ i a, x i a ∈ P i := by
     rw [hpi]
     simp only [Submodule.mem_pi, Set.mem_univ, true_imp_iff, P]
-  have hfin (i : ι) := finite_and_projective_quotient_of_mem_iff hmem a₀ i
-  have _ (i : ι) := (hfin i).1
-  have _ (i : ι) := (hfin i).2
+  have _ (i : ι) : Module.Finite A ((A ⊗[R] W) ⧸ P i) := by
+    have hN'P := N'.finite_quotient
+    rw [hpi] at hN'P
+    have _ := Submodule.finite_quotient_of_finite_quotient_pi
+      (fun i ↦ Submodule.pi Set.univ fun _ : m ↦ P i) (Set.mem_univ i)
+    exact Submodule.finite_quotient_of_finite_quotient_pi (fun _ : m ↦ P i) (Set.mem_univ a₀)
+  have _ (i : ι) : Module.Projective A ((A ⊗[R] W) ⧸ P i) := by
+    have hN'P := N'.projective_quotient
+    rw [hpi] at hN'P
+    have _ := Submodule.projective_quotient_of_projective_quotient_pi
+      (fun i ↦ Submodule.pi Set.univ fun _ : m ↦ P i) (Set.mem_univ i)
+    exact Submodule.projective_quotient_of_projective_quotient_pi (fun _ : m ↦ P i)
+      (Set.mem_univ a₀)
   have hNP (x) : x ∈ N.toSubmodule ↔ ∀ i a, isotypicCoords e A x i a ∈ P i := by
     rw [← hmem, hN', LinearEquiv.symm_apply_apply]
   rw [quotientDetPoly_eq_of_mem_iff hφ (Q := fun i ↦ (A ⊗[R] W) ⧸ P i)

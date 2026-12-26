@@ -122,6 +122,7 @@ theorem quotientDetPoly_map (f : A →ₐ[R] B) (N : G(d, A ⊗[R] M; A)) (φ : 
 a point `N` of the Grassmannian of `R' ⊗[R] M` over an `R'`-algebra `A`, the determinant polynomial
 of `φ` on the quotient by the image of `N` in `G(d, A ⊗[R] M; A)` is that of the base change of `φ`
 to `R'` on the quotient by `N`. -/
+@[simp]
 theorem quotientDetPoly_baseChangeEquiv {R' : Type*} [CommRing R'] [Algebra R R'] [Algebra R' A]
     [IsScalarTower R R' A] (N : G(d, A ⊗[R'] (R' ⊗[R] M); A)) (φ : κ → Module.End R M)
     (hN : ∀ k, (baseChangeEquiv R' N).toSubmodule ∈ Module.End.invtSubmodule ((φ k).baseChange A)) :

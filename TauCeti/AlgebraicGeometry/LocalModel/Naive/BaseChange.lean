@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Grassmannian.BaseChange
 public import TauCeti.AlgebraicGeometry.LocalModel.Naive.Basic
 
+import TauCeti.Algebra.Algebra.Tower
+import TauCeti.AlgebraicGeometry.Scheme.LiftEquiv
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 
@@ -108,99 +110,75 @@ theorem isPoint_baseChange_iff {A : Type u} [CommRing A] [Algebra R A] [Algebra 
     refine h.form_eq_zero b _ ?_ _ ?_ <;> rw [toSubmodule_baseChangeEquiv]
     exacts [Submodule.mem_map_of_mem hx, Submodule.mem_map_of_mem hy]
 
-/-- An affine point of the naive local model of the base change defines one of the naive local model
-of `D`. -/
-private theorem exists_baseChangePoint {A : CommRingCat.{u}}
-    (a : Spec A ⟶ (D.baseChange K).scheme.left) :
-    ∃ b : Spec A ⟶ D.scheme.left,
-      b ≫ D.scheme.hom = a ≫ (D.baseChange K).scheme.hom ≫ Spec.algebraMap R K ∧
-      ∀ i, b ≫ D.schemeπ i =
-        a ≫ (D.baseChange K).schemeπ i ≫ Module.Grassmannian.baseChangeHom R K M D.rank := by
-  induction a using Scheme.affinePointOver_induction (D.baseChange K).scheme.hom with
-  | over A a ha =>
-    let _ : Algebra R A := ((algebraMap K A).comp (algebraMap R K)).toAlgebra
-    have : IsScalarTower R K A := .of_algebraMap_eq' rfl
-    let a' : Over.mk (Spec.algebraMap K A) ⟶ (D.baseChange K).scheme := Over.homMk a ha
-    refine ⟨(homEquiv.symm ⟨_, (D.isPoint_baseChange_iff K _).1 (homEquiv a').property⟩).left,
-      ?_, fun i ↦ ?_⟩
-    · rw [Over.w, ← Category.assoc, ha]
-      exact (Spec.algebraMap_comp_algebraMap R K A).symm
-    · rw [homEquiv_symm_apply_schemeπ, ← toSchemeHom_comp_baseChangeHom,
-        toSchemeHom_homEquiv_apply, Category.assoc]
-      simp only [a', Over.homMk_left]
+/-- The bijection of `isPoint_baseChange_iff` between the points of `D.baseChange K` and those of `D`
+over a `K`-algebra `A`. -/
+private noncomputable def pointsBaseChangeEquiv (A : Type u) [CommRing A] [Algebra R A]
+    [Algebra K A] [IsScalarTower R K A] :
+    {N : Fin n → G(D.rank, A ⊗[K] (K ⊗[R] M); A) // (D.baseChange K).IsPoint N} ≃
+      {N : Fin n → G(D.rank, A ⊗[R] M; A) // D.IsPoint N} :=
+  (Equiv.piCongrRight fun _ ↦ baseChangeEquiv K).subtypeEquiv (D.isPoint_baseChange_iff K)
 
-private theorem baseChangePoint_naturality {A B : CommRingCat.{u}} (g : Spec B ⟶ Spec A)
-    (a : Spec A ⟶ (D.baseChange K).scheme.left) :
-    (D.exists_baseChangePoint K (g ≫ a)).choose =
-      g ≫ (D.exists_baseChangePoint K a).choose := by
-  apply hom_ext
-  · rw [(D.exists_baseChangePoint K _).choose_spec.1, Category.assoc, Category.assoc,
-      (D.exists_baseChangePoint K _).choose_spec.1]
-  · intro i
-    rw [(D.exists_baseChangePoint K _).choose_spec.2, Category.assoc, Category.assoc,
-      (D.exists_baseChangePoint K _).choose_spec.2]
+private theorem pointsBaseChangeEquiv_apply_val {A : Type u} [CommRing A] [Algebra R A]
+    [Algebra K A] [IsScalarTower R K A]
+    (N : {N : Fin n → G(D.rank, A ⊗[K] (K ⊗[R] M); A) // (D.baseChange K).IsPoint N}) (i : Fin n) :
+    (D.pointsBaseChangeEquiv K A N).val i = baseChangeEquiv K (N.val i) :=
+  rfl
+
+/-- The affine points of the naive local model of `D.baseChange K` classify the affine points of the
+naive local model of `D` over `Spec K`: for a `K`-algebra `B`, both are families of submodules, of
+`B ⊗[K] (K ⊗[R] M)` and of `B ⊗[R] M`. -/
+private noncomputable def affineLiftEquiv :
+    AffineLiftEquiv (D.baseChange K).scheme D.scheme.hom (Spec.algebraMap R K) where
+  equiv B _ _ :=
+    letI : Algebra R B := Algebra.restrictScalars R K B
+    haveI : IsScalarTower R K B := IsScalarTower.restrictScalars R K B
+    homEquiv.trans <| (D.pointsBaseChangeEquiv K B).trans <| homEquiv.symm.trans
+      { toFun b := ⟨b.left, (Over.w b).trans (Spec.algebraMap_comp_algebraMap R K B).symm⟩
+        invFun b := Over.homMk b.val (b.property.trans (Spec.algebraMap_comp_algebraMap R K B))
+        left_inv b := by simp only [Over.homMk_eta]
+        right_inv b := by simp only [Over.homMk_left] }
+  naturality B C _ _ _ _ φ b c hc := by
+    let _ : Algebra R B := Algebra.restrictScalars R K B
+    let _ : Algebra R C := Algebra.restrictScalars R K C
+    have : IsScalarTower R K B := IsScalarTower.restrictScalars R K B
+    have : IsScalarTower R K C := IsScalarTower.restrictScalars R K C
+    refine hom_ext ?_ fun i ↦ ?_
+    · simp only [Equiv.trans_apply, Equiv.coe_fn_mk, Category.assoc, Over.w, Over.mk_hom]
+      exact (Spec.map_algHom_comp_map_algebraMap (φ.restrictScalars R)).symm
+    · simp only [Equiv.trans_apply, Equiv.coe_fn_mk, Category.assoc, homEquiv_symm_apply_schemeπ,
+        pointsBaseChangeEquiv_apply_val, homEquiv_apply_of_comp φ b c hc, baseChangeEquiv_map,
+        toSchemeHom_map, AlgHom.coe_restrictScalars]
 
 /-- **The projection from the naive local model of a base change** to the naive local model. It
 sends a family of submodules of `A ⊗[K] (K ⊗[R] M)` to its image in `A ⊗[R] M`
 (`baseChangeHom_schemeπ`). -/
 noncomputable def baseChangeHom : (D.baseChange K).scheme.left ⟶ D.scheme.left :=
-  Scheme.homOfAffinePoints (fun a ↦ (D.exists_baseChangePoint K a).choose)
-    (D.baseChangePoint_naturality K)
+  (D.affineLiftEquiv K).lift
 
 /-- The projection lies over `Spec K ⟶ Spec R`. -/
 @[reassoc (attr := simp)]
 theorem baseChangeHom_scheme_hom :
-    D.baseChangeHom K ≫ D.scheme.hom = (D.baseChange K).scheme.hom ≫ Spec.algebraMap R K := by
-  apply Scheme.hom_ext_of_forall_spec
-  intro A a
-  rw [← Category.assoc, baseChangeHom,
-    Scheme.comp_homOfAffinePoints _ (D.baseChangePoint_naturality K)]
-  exact (D.exists_baseChangePoint K a).choose_spec.1
+    D.baseChangeHom K ≫ D.scheme.hom = (D.baseChange K).scheme.hom ≫ Spec.algebraMap R K :=
+  (D.affineLiftEquiv K).lift_comp
 
 /-- On each step of the chain, the projection is the one of the Grassmannians. -/
 @[reassoc (attr := simp)]
 theorem baseChangeHom_schemeπ (i : Fin n) :
     D.baseChangeHom K ≫ D.schemeπ i =
       (D.baseChange K).schemeπ i ≫ Module.Grassmannian.baseChangeHom R K M D.rank := by
-  apply Scheme.hom_ext_of_forall_spec
-  intro A a
-  rw [← Category.assoc, baseChangeHom,
-    Scheme.comp_homOfAffinePoints _ (D.baseChangePoint_naturality K)]
-  exact (D.exists_baseChangePoint K a).choose_spec.2 i
+  refine Scheme.hom_ext_of_forall_spec_over (D.baseChange K).scheme.hom fun B _ _ b hb ↦ ?_
+  let _ : Algebra R B := Algebra.restrictScalars R K B
+  have : IsScalarTower R K B := IsScalarTower.restrictScalars R K B
+  rw [baseChangeHom, (D.affineLiftEquiv K).comp_lift_of_comp_hom_eq_assoc b hb]
+  simp only [affineLiftEquiv, Equiv.trans_apply, Equiv.coe_fn_mk, homEquiv_symm_apply_schemeπ,
+    pointsBaseChangeEquiv_apply_val, ← toSchemeHom_comp_baseChangeHom, toSchemeHom_homEquiv_apply,
+    Over.homMk_left, Category.assoc]
 
 /-- **Base change of the naive local model.** The naive local model of `D.baseChange K` is the fibre
 product of the naive local model of `D` with `Spec K` over `Spec R`. -/
 theorem isPullback_baseChangeHom :
     IsPullback (D.baseChangeHom K) (D.baseChange K).scheme.hom D.scheme.hom
-      (Spec.algebraMap R K) := by
-  refine Scheme.isPullback_of_forall_spec (D.baseChangeHom_scheme_hom K) fun B a b hab ↦ ?_
-  induction b using Scheme.affinePointOver_induction (𝟙 (Spec (.of K))) with
-  | over B b hb =>
-    rw [Category.comp_id] at hb
-    subst b
-    let _ : Algebra R B := ((algebraMap K B).comp (algebraMap R K)).toAlgebra
-    have : IsScalarTower R K B := .of_algebraMap_eq' rfl
-    let a' : Over.mk (Spec.algebraMap R B) ⟶ D.scheme :=
-      Over.homMk a (hab.trans (Spec.algebraMap_comp_algebraMap R K B))
-    -- lift the whole family, and check the equations on the base and on all projections
-    let N (i : Fin n) : G(D.rank, B ⊗[K] (K ⊗[R] M); B) :=
-      (baseChangeEquiv K).symm ((homEquiv a').val i)
-    have hN : (D.baseChange K).IsPoint N :=
-      (D.isPoint_baseChange_iff K N).2 (by simpa [N] using (homEquiv a').property)
-    let c := ((homEquiv (D := D.baseChange K)).symm ⟨N, hN⟩).left
-    have hc₂ : c ≫ (D.baseChange K).scheme.hom = Spec.algebraMap K B := Over.w _
-    have hc₁ : c ≫ D.baseChangeHom K = a := by
-      refine hom_ext ?_ fun i ↦ ?_
-      · rw [Category.assoc, baseChangeHom_scheme_hom, ← Category.assoc, hc₂, hab]
-      · rw [Category.assoc, baseChangeHom_schemeπ, ← Category.assoc, homEquiv_symm_apply_schemeπ]
-        exact (toSchemeHom_comp_baseChangeHom (N i)).trans (by simp [N, a'])
-    refine ⟨c, ⟨hc₁, hc₂⟩, ?_⟩
-    rintro d ⟨hd₁, hd₂⟩
-    refine hom_ext (hd₂.trans hc₂.symm) fun i ↦ ?_
-    apply (Module.Grassmannian.isPullback_baseChangeHom R K M D.rank).hom_ext
-    · have h := congrArg (· ≫ D.schemeπ i) (hd₁.trans hc₁.symm)
-      simpa only [Category.assoc, baseChangeHom_schemeπ] using h
-    · have h := hd₂.trans hc₂.symm
-      simpa only [Category.assoc, ← schemeπ_toSpec _ i] using h
+      (Spec.algebraMap R K) :=
+  (D.affineLiftEquiv K).isPullback_lift
 
 end TauCeti.AlgebraicGeometry.NaiveModelDatum
