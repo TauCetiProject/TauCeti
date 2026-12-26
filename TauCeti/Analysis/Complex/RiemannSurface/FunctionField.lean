@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Algebraic.Defs
 public import TauCeti.Analysis.Complex.RiemannSurface.SphereMap
 import Mathlib.Geometry.Manifold.Complex
 import TauCeti.Analysis.Complex.RiemannSurface.LocalNormalForm
@@ -65,6 +66,8 @@ neighbourhood and its inverse is a multiplicative inverse.
   operations.
 * `TauCeti.RiemannSurface.MeromorphicFunction.inv_apply_of_eq_infty`: the inverse of a meromorphic
   function vanishes at its poles.
+* `TauCeti.RiemannSurface.MeromorphicFunction.transcendental_of_exists_apply_ne`: a nonconstant
+  meromorphic function on a connected Riemann surface is transcendental over `ℂ`.
 * `TauCeti.RiemannSurface.MeromorphicFunction.finite_setOf_eq_infty`: on a compact preconnected
   Riemann surface, a meromorphic function has finitely many poles.
 * `TauCeti.RiemannSurface.MeromorphicFunction.finite_setOf_eq_zero`: on a compact connected Riemann
@@ -724,6 +727,25 @@ polynomial at `f.finitePart x`. -/
 theorem aeval_apply (hf : f x ≠ ∞) (p : Polynomial ℂ) :
     Polynomial.aeval f p x = ↑(p.eval (f.finitePart x)) :=
   aeval_apply_of_eq_coe (coe_finitePart hf).symm p
+
+/-- **A nonconstant meromorphic function is transcendental.** A meromorphic function on a
+connected Riemann surface which takes two distinct values is not a root of a nonzero polynomial
+over `ℂ`: otherwise it would take values in the finite set of roots together with `∞`, hence be
+constant. -/
+theorem transcendental_of_exists_apply_ne (hf : ∃ x₁ x₂, f x₁ ≠ f x₂) : Transcendental ℂ f := by
+  obtain ⟨x₁, x₂, hne⟩ := hf
+  refine fun ⟨p, hp, hpf⟩ ↦ hne ?_
+  let T : Set (OnePoint ℂ) := insert ∞ ((↑) '' (p.roots.toFinset : Set ℂ))
+  have hT : T.Finite := (p.roots.toFinset.finite_toSet.image _).insert ∞
+  have hmaps : MapsTo f univ T := fun x _ ↦ by
+    induction h : f x using OnePoint.rec with
+    | infty => exact mem_insert ∞ _
+    | coe c =>
+      have h' := congrArg (fun φ : MeromorphicFunction X ↦ φ x) hpf
+      simp only [aeval_apply_of_eq_coe h, coe_zero, OnePoint.coe_eq_coe] at h'
+      exact mem_insert_of_mem _ ⟨c, by simpa [Polynomial.mem_roots hp] using h', rfl⟩
+  exact isPreconnected_univ.constant_of_mapsTo hT.isDiscrete f.continuous.continuousOn hmaps
+    (mem_univ x₁) (mem_univ x₂)
 
 /-- **The inverse vanishes at the poles.** At a pole of `f`, the meromorphic function `f⁻¹`
 takes the value `0`. -/

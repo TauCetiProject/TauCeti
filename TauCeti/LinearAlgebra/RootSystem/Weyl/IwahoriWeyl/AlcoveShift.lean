@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.BaseChange
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Hom
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Length
-import TauCeti.Algebra.BigOperators.Finset.Involution
 
 /-!
 # The shift of the fundamental alcove along a root
@@ -207,17 +206,9 @@ theorem iwahoriWeylLength_eq_sum_toNat_alcoveShift [Fintype ι] (f : P.extendedA
 /-- **The length is the sum of the absolute values of the shifts** over the positive roots. -/
 theorem iwahoriWeylLength_eq_sum_natAbs_alcoveShift (f : P.extendedAffineWeylGroup) :
     b.iwahoriWeylLength f = ∑ j ∈ posRootsFinset P b, (b.alcoveShift f j).natAbs := by
-  classical
   have := Fintype.ofFinite ι
-  let := P.indexNeg
-  rw [iwahoriWeylLength_eq_sum_toNat_alcoveShift, posRootsFinset_eq_filter, Finset.sum_filter]
-  refine Finset.sum_eq_sum_of_involution _ (fun i ↦ -i) (by simp) (by simp)
-    (fun i _ hi ↦ ?_) fun i _ _ ↦ ?_
-  · exact absurd (IsPos.neg_iff_not b i) (by rw [hi]; tauto)
-  · have hneg : b.alcoveShift f (-i) = -b.alcoveShift f i := by
-      rw [P.indexNeg_neg, alcoveShift_reflectionPerm_self]
-    simp only [hneg, IsPos.neg_iff_not]
-    split_ifs <;> omega
+  rw [iwahoriWeylLength_eq_sum_toNat_alcoveShift,
+    sum_toNat_eq_sum_posRootsFinset_natAbs P b (b.alcoveShift_reflectionPerm_self f)]
 
 /-- The elements of length zero are those that do not shift the alcove along any root. -/
 theorem iwahoriWeylLength_eq_zero_iff_alcoveShift {f : P.extendedAffineWeylGroup} :

@@ -128,6 +128,8 @@ relations, for instance the rationalisation of a module over an integral group r
   `N ⊗[R] I M` in `N ⊗[R] M` lies in `J (N ⊗[R] M)` when `I S ≤ J`.
 * `Submodule.baseChange_eq_top_iff_subsingleton`: the extension of scalars of `p ≤ M` to `A` is
   all of `A ⊗[R] M` exactly when `A ⊗[R] (M ⧸ p) = 0`.
+* `Submodule.rTensor_mkQ_apply_eq_zero_iff`: an element of `M ⊗[R] Q` vanishes in
+  `(M ⧸ p) ⊗[R] Q` exactly when it comes from `p ⊗[R] Q`, for `Q` an additive commutative monoid.
 * `Submodule.lTensor_mkQ_smul_top_eq_zero_iff`: the kernel of `A ⊗[R] M → A ⊗[R] (M ⧸ J M)` is
   `(J A) (A ⊗[R] M)`, for an ideal `J` of `R`.
 * `Submodule.rTensor_mkQ_bijective`: if `p.subtype.rTensor N = 0`, then `p.mkQ.rTensor N` is
@@ -1129,6 +1131,15 @@ namespace Submodule
 
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N]
+
+/-- An element of `M ⊗[R] Q` maps to zero in `(M ⧸ p) ⊗[R] Q` if and only if it lies in the range
+of `p ⊗[R] Q → M ⊗[R] Q`. This is the elementwise form of `rTensor_mkQ`. -/
+theorem rTensor_mkQ_apply_eq_zero_iff {Q : Type*} [AddCommMonoid Q] [Module R Q]
+    (p : Submodule R M) (x : M ⊗[R] Q) :
+    p.mkQ.rTensor Q x = 0 ↔ x ∈ LinearMap.range (p.subtype.rTensor Q) := by
+  -- `Q` is a module over the ring `R`, so it has the negation that `rTensor_mkQ` asks for.
+  let _ : AddCommGroup Q := Module.addCommMonoidToAddCommGroup R
+  rw [← rTensor_mkQ, LinearMap.mem_ker]
 
 /-- If the inclusion `p → M` vanishes after tensoring with `N` over `R`, then the quotient map
 `M → M ⧸ p` induces a bijection `M ⊗[R] N → (M ⧸ p) ⊗[R] N`. -/

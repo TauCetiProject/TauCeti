@@ -53,6 +53,8 @@ fixed by that element.
 ## Main results
 
 * `RootPairing.exists_isNormTranslation`: some twisted norm of a periodic element is a translation.
+* `RootPairing.newtonPoint_map_eq_baseChange_coweightEquiv_symm`: the Newton point of `σ w`, for
+  conjugation `σ` by an automorphism of `P`.
 * `RootPairing.root'_newtonPoint` and `RootPairing.root'_indexEquiv_symm_newtonPoint`: the values of
   the roots on the Newton point, and their invariance under `w` followed by Frobenius.
 * `RootPairing.Base.dominantNewtonPoint_eq_tmul`: the dominant Newton point is `x⁺ / n`.
@@ -117,6 +119,21 @@ theorem twistedNorm_eq_cocharacterTranslation
     σ.twistedNorm n w = P.cocharacterTranslation (.ofAdd x) :=
   Subtype.ext (by simpa using h.map_twistedNorm_eq)
 
+variable (w) in
+/-- If `σ` is conjugation by the automorphism `δ`, the Newton point of `σ w` is the image under `δ`
+of that of `w`. -/
+theorem newtonPoint_map_eq_baseChange_coweightEquiv_symm {δ : P.Aut}
+    (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f) :
+    P.extendedAffineWeylGroup.subtype.newtonPoint σ (σ w) =
+      (δ.coweightEquiv.symm : N →ₗ[ℤ] N).baseChange ℚ
+        (P.extendedAffineWeylGroup.subtype.newtonPoint σ w) := by
+  have hinj : Injective σ := by
+    rw [funext hσ]
+    exact MulEquiv.injective _
+  refine MonoidHom.newtonPoint_map_of_injective _ σ w hinj (fun _ ↦ rfl) fun g y ↦ ?_
+  rw [Subgroup.subtype_apply, Subgroup.subtype_apply, hσ,
+    conjExtendedAffineWeylGroup_apply_coweightEquiv_symm]
+
 variable [Module.Free ℤ N] [Module.Finite ℤ N]
 
 /-- If the `n`-th twisted norm of `w` is the translation by `x`, the root `αⱼ` takes the value
@@ -138,14 +155,10 @@ theorem root'_indexEquiv_symm_newtonPoint {δ : P.Aut}
   by_cases hw : ∃ n x, P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x
   · obtain ⟨n, x, h⟩ := hw
     -- The Newton point of `σ w` is the image under `δ` of that of `w`, and `w` carries it back.
-    have hδ := MonoidHom.newtonPoint_map_of_injective P.extendedAffineWeylGroup.subtype σ w
-      (φ := σ) (by rw [funext hσ]; exact MulEquiv.injective _) (fun _ ↦ rfl)
-      (e := δ.coweightEquiv.symm) fun g y ↦ by
-        rw [Subgroup.subtype_apply, Subgroup.subtype_apply, hσ,
-          conjExtendedAffineWeylGroup_apply_coweightEquiv_symm]
     have hw := MonoidHom.baseChange_linear_newtonPoint_map P.extendedAffineWeylGroup.subtype
       h.mem_periodicPts
-    rw [hδ, Subgroup.subtype_apply, ← coweightEquiv_symm_extendedAffineWeylGroupToWeylGroup] at hw
+    rw [newtonPoint_map_eq_baseChange_coweightEquiv_symm w hσ, Subgroup.subtype_apply,
+      ← coweightEquiv_symm_extendedAffineWeylGroupToWeylGroup] at hw
     conv_rhs => rw [← hw, Equiv.root'_baseChange_coweightEquiv_symm_apply,
       Equiv.root'_baseChange_coweightEquiv_symm_apply]
     simp
@@ -414,15 +427,9 @@ theorem newtonPoint_map_of_eq_conjExtendedAffineWeylGroup
     P.extendedAffineWeylGroup.subtype.newtonPoint σ (σ w) =
       (P.dualGaloisRepresentation μ γ).baseChange ℚ
         (P.extendedAffineWeylGroup.subtype.newtonPoint σ w) := by
-  have hinj : Injective σ := by
-    rw [funext hσ]
-    exact MulEquiv.injective _
   have he : (μ γ).coweightEquiv.symm.toLinearMap = P.dualGaloisRepresentation μ γ :=
     LinearMap.ext fun x ↦ by simp
-  rw [← he]
-  refine MonoidHom.newtonPoint_map_of_injective _ σ w hinj (fun _ ↦ rfl) fun g y ↦ ?_
-  rw [Subgroup.subtype_apply, Subgroup.subtype_apply, hσ,
-    conjExtendedAffineWeylGroup_apply_coweightEquiv_symm]
+  rw [newtonPoint_map_eq_baseChange_coweightEquiv_symm w hσ, he]
 
 /-- **The dominant Newton point is fixed by Frobenius.** Let `σ` be the action on `N ⋊ W` of
 `γ : Γ`, which preserves the base `b`. The dominant Newton point of each `w : N ⋊ W` is fixed

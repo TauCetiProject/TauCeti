@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.FiniteWeyl
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
-import TauCeti.Algebra.BigOperators.Finset.Involution
 import TauCeti.Data.Set.Card
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
@@ -50,6 +49,8 @@ the length is the dimension of the Iwahori orbit in the affine flag variety inde
 * `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation_of_mem_dominantChamber` and
   `iwahoriWeylLength_cocharacterTranslation_eq_toLinearMap_dominantRepresentative`: the length of a
   translation as a value of the sum `2ρ` of the positive roots.
+* `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation_eq_zero_iff`: a translation has length
+  zero exactly when every root vanishes on its cocharacter.
 * `RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation`: the
   length of `w tₓ` as a sum over the positive roots.
 * `RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine`: the length restricts to the
@@ -283,6 +284,23 @@ theorem iwahoriWeylLength_cocharacterTranslation [Fintype ι] (x : N) :
   rw [b.iwahoriWeylLength_eq_sum_toNat _ (π := id) (by simp)]
   simp
 
+/-- A cocharacter translation has length zero exactly when every root vanishes on it. -/
+theorem iwahoriWeylLength_cocharacterTranslation_eq_zero_iff (x : N) :
+    b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) = 0 ↔
+      ∀ j, P.root' j x = 0 := by
+  classical
+  let := Fintype.ofFinite ι
+  rw [iwahoriWeylLength_cocharacterTranslation,
+    Finset.sum_eq_zero_iff_of_nonneg (fun _ _ ↦ Nat.zero_le _)]
+  simp only [Finset.mem_univ, true_implies, Int.toNat_eq_zero, neg_nonpos]
+  constructor
+  · intro h j
+    have hn := h (P.reflectionPerm j j)
+    simp only [P.root'_reflectionPerm_self, LinearMap.neg_apply] at hn
+    exact le_antisymm (by omega) (h j)
+  · intro h j
+    rw [h j]
+
 /-- **The Iwahori–Matsumoto formula for a product `w tₓ`**: a positive root `αᵢ` contributes
 `|αᵢ(x)|` if `w αᵢ` is positive, and `|αᵢ(x) + 1|` if `w αᵢ` is negative. -/
 theorem iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation
@@ -301,16 +319,15 @@ theorem iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation
   have hzero (j : ι) : P.root' (P.weylGroupToPerm w j) ((P.weylGroupToExtendedAffine w *
       P.cocharacterTranslation (.ofAdd x)).val 0) = P.root' j x := by
     simp [Equiv.root'_coweightEquiv_symm_apply]
-  -- Index the sum over all roots by `w αᵢ`, and group the terms of `αᵢ` and `-αᵢ`.
+  -- Index the sum over all roots by `w αᵢ`. The terms of `αᵢ` and `-αᵢ` are then opposite.
   rw [b.iwahoriWeylLength_eq_sum_toNat _ hlin, ← Equiv.sum_comp (P.weylGroupToPerm w),
-    posRootsFinset_eq_filter, Finset.sum_filter]
-  refine Finset.sum_eq_sum_of_involution _ (fun i ↦ -i) (by simp) (by simp)
-    (fun i _ hi ↦ ?_) fun i _ _ ↦ ?_
-  · exact absurd (IsPos.neg_iff_not b i) (by rw [hi]; tauto)
-  · have hneg : P.root' (-i) x = -P.root' i x := by
-      rw [P.indexNeg_neg, root'_reflectionPerm_self, LinearMap.neg_apply]
-    simp only [hzero, _root_.Equiv.symm_apply_apply, hneg]
-    simp only [P.weylGroupToPerm_neg, IsPos.neg_iff_not]
+    sum_toNat_eq_sum_posRootsFinset_natAbs P b fun i ↦ ?_]
+  · refine Finset.sum_congr rfl fun i hi ↦ ?_
+    have hi : b.IsPos i := by simpa using hi
+    simp only [hzero, _root_.Equiv.symm_apply_apply, hi]
+    split_ifs <;> omega
+  · simp only [hzero, _root_.Equiv.symm_apply_apply, root'_reflectionPerm_self, LinearMap.neg_apply]
+    simp only [← P.indexNeg_neg, P.weylGroupToPerm_neg, IsPos.neg_iff_not]
     split_ifs <;> omega
 
 /-- **The length of the translation by `x`** is the sum of `|αᵢ(x)|` over the positive roots. -/
@@ -400,6 +417,14 @@ theorem iwahoriWeylLength_cocharacterTranslation_of_mem_orbit {x y : N}
   | mul w w' _ _ h h' => rw [mul_apply_eq_comp, h, h']
   | inv w _ h => rw [← h, ← mul_apply_eq_comp, mul_inv_cancel, one_apply_eq_self]
 
+/-- The Weyl group preserves the length of a translation. -/
+@[simp]
+theorem iwahoriWeylLength_cocharacterTranslation_coweightEquiv_symm (w : P.weylGroup) (x : N) :
+    b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd ((w : P.Aut).coweightEquiv.symm x))) =
+      b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) :=
+  b.iwahoriWeylLength_cocharacterTranslation_of_mem_orbit
+    ⟨⟨_, P.mem_closure_range_coreflection_iff.mpr ⟨w, w.property, rfl⟩⟩, rfl⟩
+
 /-- **The length of the translation by `x`** is `⟨2ρ, x⁺⟩`, for the dominant element `x⁺` of the
 Weyl orbit of `x` and the sum `2ρ` of the positive roots. -/
 theorem iwahoriWeylLength_cocharacterTranslation_eq_toLinearMap_dominantRepresentative
@@ -409,21 +434,9 @@ theorem iwahoriWeylLength_cocharacterTranslation_eq_toLinearMap_dominantRepresen
   rw [← b.iwahoriWeylLength_cocharacterTranslation_of_mem_dominantChamber
     (P.flip.dominantRepresentative_mem_dominantChamber b.flip x)]
   obtain ⟨w, hw⟩ := MulAction.mem_orbit_iff.mp (P.flip.dominantRepresentative_mem_orbit b.flip x)
-  have hmem : Equiv.weightHom P.flip w ∈ Subgroup.closure (range P.coreflection) := by
-    rw [funext P.coreflection_eq_flip_reflection, ← P.flip.range_weylGroup_weightHom]
-    exact MonoidHom.mem_range.mpr ⟨w, rfl⟩
-  refine congrArg Nat.cast (b.iwahoriWeylLength_cocharacterTranslation_of_mem_orbit
-    (MulAction.mem_orbit_iff.mpr ⟨⟨_, hmem⟩, ?_⟩)).symm
-  rw [Subgroup.mk_smul, LinearEquiv.smul_def, Equiv.weightHom_apply_eq_smul, ← Subgroup.smul_def,
-    hw]
-
-/-- The Weyl group preserves the length of a translation. -/
-@[simp]
-theorem iwahoriWeylLength_cocharacterTranslation_coweightEquiv_symm (w : P.weylGroup) (x : N) :
-    b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd ((w : P.Aut).coweightEquiv.symm x))) =
-      b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) :=
-  b.iwahoriWeylLength_cocharacterTranslation_of_mem_orbit
-    ⟨⟨_, P.mem_closure_range_coreflection_iff.mpr ⟨w, w.property, rfl⟩⟩, rfl⟩
+  obtain ⟨v, rfl⟩ := (weylGroupFlipEquiv P).surjective w
+  rw [← hw, weylGroupFlipEquiv_smul,
+    iwahoriWeylLength_cocharacterTranslation_coweightEquiv_symm]
 
 /-- **The length is additive on the multiples of a translation**: `ℓ(tₙₓ) = n ℓ(tₓ)`. -/
 theorem iwahoriWeylLength_cocharacterTranslation_nsmul (n : ℕ) (x : N) :

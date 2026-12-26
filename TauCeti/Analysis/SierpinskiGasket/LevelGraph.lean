@@ -238,9 +238,7 @@ theorem not_isDiag_of_mem_edges {m : ℕ} {e : Sym2 Plane} (he : e ∈ edges m) 
     obtain ⟨i, rfl⟩ := mem_edges_zero.mp he
     rw [Sym2.mk_isDiag_iff]
     intro h
-    have h₀ := congrArg (fun x : Plane ↦ x 0) h
-    simp only [corner_apply_zero] at h₀
-    fin_cases i <;> norm_num at h₀
+    fin_cases i <;> exact absurd (corner_injective h) (by decide)
   | succ m ih =>
     obtain ⟨i, e, he₀, rfl⟩ := mem_edges_succ.mp he
     exact fun h ↦ ih he₀ ((Sym2.isDiag_map (cellMap_injective i)).mp h)

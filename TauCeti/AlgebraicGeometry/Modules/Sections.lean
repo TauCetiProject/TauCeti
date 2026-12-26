@@ -543,6 +543,40 @@ noncomputable abbrev globalSectionsBaseFunctor : X.Modules ⥤ ModuleCat.{u} R :
 instance : (globalSectionsBaseFunctor R X).Additive where
   map_add := rfl
 
+variable {R X} in
+/-- **Global sections of a pushforward**: for a morphism `f : X ⟶ Y` over `R`, the global
+sections of `f_* M` are those of `M`, as `R`-modules, naturally in `M`. It is the identity on
+sections (`pushforwardSectionsBaseLinearEquiv` over the whole space). -/
+noncomputable def pushforwardCompGlobalSectionsBaseIso {Y : Scheme.{u}} [Y.Over (Spec (.of R))]
+    (f : X ⟶ Y) [f.IsOver (Spec (.of R))] :
+    pushforward f ⋙ globalSectionsBaseFunctor R Y ≅ globalSectionsBaseFunctor R X :=
+  NatIso.ofComponents (fun M ↦ (pushforwardSectionsBaseLinearEquiv R f M ⊤).toModuleIso)
+    fun _ ↦ rfl
+
+variable {R X} in
+-- Normalize the section types before registering the simp rule, so that its left-hand side is in
+-- simp normal form.
+/-- The identification `Γ_R(Y, f_* M) ≅ Γ_R(X, M)` is the identity on sections. -/
+@[simp]
+lemma pushforwardCompGlobalSectionsBaseIso_hom_app_apply {Y : Scheme.{u}}
+    [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))] (M : X.Modules)
+    (s : (globalSectionsBaseFunctor R Y).obj ((pushforward f).obj M)) :
+    dsimp% only [Functor.comp_obj, evaluation_obj_obj]
+      (((pushforwardCompGlobalSectionsBaseIso f).hom.app M).hom s) = s :=
+  (rfl)
+
+variable {R X} in
+-- Normalize the section types before registering the simp rule, so that its left-hand side is in
+-- simp normal form.
+/-- The inverse identification `Γ_R(X, M) ≅ Γ_R(Y, f_* M)` is the identity on sections. -/
+@[simp]
+lemma pushforwardCompGlobalSectionsBaseIso_inv_app_apply {Y : Scheme.{u}}
+    [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))] (M : X.Modules)
+    (s : (globalSectionsBaseFunctor R X).obj M) :
+    dsimp% only [Functor.comp_obj, evaluation_obj_obj]
+      (((pushforwardCompGlobalSectionsBaseIso f).inv.app M).hom s) = s :=
+  (rfl)
+
 end GlobalSectionsBase
 
 section AffineExt

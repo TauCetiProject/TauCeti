@@ -44,6 +44,8 @@ complement of `p`, which has dimension `n - k`.
   `TauCeti.sum_submodule_apply_finrank_eq_sum_mul`.
 * `TauCeti.card_submodule_le_finrank_eq_gaussianBinomial`: the number of subspaces of dimension
   `dim U + k` containing a subspace `U` is `[dim V - dim U, k]_q`.
+* `TauCeti.card_submodule_Icc_finrank_eq_gaussianBinomial`: the number of `k`-dimensional
+  subspaces between `W` and `U` is `[dim U - dim W, k - dim W]_q`.
 * `Submodule.natCard_isCompl`: a subspace `p` of `E` has `q ^ (dim p (dim E - dim p))`
   complements.
 
@@ -166,6 +168,30 @@ theorem card_submodule_le_finrank_eq_gaussianBinomial (U : Submodule K V) (k : �
   have : Finite (V ⧸ U) := Finite.of_surjective _ U.mkQ_surjective
   rw [← Nat.card_congr e, card_submodule_finrank_eq_gaussianBinomial,
     ← finrank_quotient_add_finrank U, Nat.add_sub_cancel]
+
+omit [Fintype K] [Finite V] in
+/-- **The number of subspaces of a given dimension in an interval.** Between subspaces `W ≤ U` there
+are `[dim U - dim W, k - dim W]_q` subspaces of dimension `k ≥ dim W`. -/
+theorem card_submodule_Icc_finrank_eq_gaussianBinomial [Finite K]
+    {W U : Submodule K V} [FiniteDimensional K U] (hWU : W ≤ U) {k : ℕ} (hk : finrank K W ≤ k) :
+    Nat.card {Y : Submodule K V // W ≤ Y ∧ Y ≤ U ∧ finrank K Y = k} =
+      gaussianBinomial (Nat.card K) (finrank K U - finrank K W) (k - finrank K W) := by
+  have := Fintype.ofFinite K
+  have : Finite U := Module.finite_of_finite K
+  -- the subspaces of `V` contained in `U` are the subspaces of `U`
+  let e : {Y : Submodule K U // W.submoduleOf U ≤ Y ∧
+        finrank K Y = finrank K (W.submoduleOf U) + (k - finrank K W)} ≃
+      {Y : Submodule K V // W ≤ Y ∧ Y ≤ U ∧ finrank K Y = k} :=
+    (U.mapIic.toEquiv.subtypeEquiv
+      (q := fun Y : Set.Iic U ↦ W ≤ Y.val ∧ finrank K Y.val = k) fun Y ↦ by
+        rw [OrderIso.coe_toEquiv, coe_mapIic_apply, finrank_map_subtype_eq,
+          (submoduleOfEquivOfLe hWU).finrank_eq, Nat.add_sub_cancel' hk, submoduleOf,
+          ← map_le_map_iff_of_injective U.injective_subtype, map_comap_subtype,
+          inf_eq_right.2 hWU]).trans <|
+      (Equiv.subtypeSubtypeEquivSubtypeInter (· ≤ U) fun Y ↦ W ≤ Y ∧ finrank K Y = k).trans <|
+      Equiv.subtypeEquivRight fun _ ↦ and_left_comm
+  rw [← Nat.card_congr e, card_submodule_le_finrank_eq_gaussianBinomial, Nat.card_eq_fintype_card,
+    (submoduleOfEquivOfLe hWU).finrank_eq]
 
 end TauCeti
 

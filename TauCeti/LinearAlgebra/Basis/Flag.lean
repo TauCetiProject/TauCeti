@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.Recursion
 import TauCeti.LinearAlgebra.Span.Flag
 
 /-!
@@ -59,6 +60,9 @@ construct the Schubert cells or their closures as schemes.
   linear equivalences.
 * `Module.Basis.mem_flagPivots_span_image`: the pivots of the span of some basis vectors are their
   indices.
+* `Module.Basis.flag_eq_iff`: `b.flag = W` exactly when `b i ∈ W (i + 1) \ W i` for all `i`, for
+  subspaces `W 0 ≤ ⋯ ≤ W n` with `dim W i = i`.
+* `Module.Basis.exists_flag_eq`: vectors `v i ∈ W (i + 1) \ W i` form a basis with flag `W`.
 * `Module.Basis.finrank_inf_flag`: `dim (W ⊓ F_j)` is the number of pivots of `W` below `j`.
 * `Module.Basis.card_flagPivots`: `W` has `dim W` pivots.
 * `Module.Basis.flagPivots_span_image`: the span of the basis vectors `b i`, `i ∈ S`, has pivot
@@ -350,6 +354,28 @@ section DivisionRing
 
 variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] {n : ℕ}
   {b : Basis (Fin n) K V} {W : Submodule K V}
+
+/-- Let `W₀ ≤ W₁ ≤ ⋯ ≤ Wₙ` be subspaces with `dim Wᵢ = i`. A basis `b` has the flag `W` exactly when
+`bᵢ ∈ Wᵢ₊₁ \ Wᵢ` for every `i < n`. -/
+theorem flag_eq_iff (b : Basis (Fin n) K V) {W : Fin (n + 1) → Submodule K V} (hW : Monotone W)
+    (hdim : ∀ i, finrank K (W i) = i) :
+    b.flag = W ↔ ∀ i : Fin n, b i ∈ W i.succ ∧ b i ∉ W i.castSucc := by
+  refine ⟨fun h i ↦ by simp [← h], fun h ↦ funext fun k ↦ ?_⟩
+  have : FiniteDimensional K V := b.finiteDimensional_of_finite
+  refine eq_of_le_of_finrank_eq (b.flag_le_iff.2 fun i hi ↦ ?_) (by rw [finrank_flag, hdim])
+  exact hW (Fin.castSucc_lt_iff_succ_le.1 hi) (h i).1
+
+/-- Let `W₀ ≤ W₁ ≤ ⋯ ≤ Wₙ` be subspaces of an `n`-dimensional space with `dim Wᵢ = i`. Vectors
+`vᵢ ∈ Wᵢ₊₁ \ Wᵢ`, one for each `i < n`, form a basis, whose flag is `W`. -/
+theorem exists_flag_eq [FiniteDimensional K V] (hn : finrank K V = n)
+    {W : Fin (n + 1) → Submodule K V} (hW : Monotone W) (hdim : ∀ i, finrank K (W i) = i)
+    {v : Fin n → V} (hv : ∀ i : Fin n, v i ∈ W i.succ ∧ v i ∉ W i.castSucc) :
+    ∃ b : Basis (Fin n) K V, ⇑b = v ∧ b.flag = W := by
+  have hli : LinearIndependent K v := TauCeti.linearIndependent_of_notMem_span_Iio fun i hi ↦
+    (hv i).2 <| span_le.2 (Set.forall_mem_image.2 fun j hj ↦
+      hW (Fin.succ_le_castSucc_iff.2 hj) (hv j).1) hi
+  have hb : ⇑(basisOfLinearIndependentOfCardEqFinrank' v hli (by simp [hn])) = v := by simp
+  exact ⟨_, hb, (flag_eq_iff _ hW hdim).2 (by simpa only [hb] using hv)⟩
 
 /-- Passing from `b.flag i.castSucc` to `b.flag i.succ`, the dimension of `W ⊓ b.flag` grows by
 one at a pivot of `W` and stays constant otherwise. -/

@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Opposite
 public import TauCeti.GroupTheory.Coxeter.Hecke.Basis
 import Mathlib.Algebra.BigOperators.Group.List.Lemmas
-import TauCeti.GroupTheory.Coxeter.Basic
+import TauCeti.GroupTheory.Coxeter.Artin
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
@@ -58,26 +58,15 @@ namespace CoxeterMatrix.HeckeAlgebra
 
 variable {B : Type*} (M : CoxeterMatrix B) {R : Type*} [CommSemiring R] (c : R)
 
-/-- Reading an alternating word backwards does not change the product of the Hecke generators
-along the two sides of a braid relation: the reversed braid relation is again a braid relation. -/
-theorem prod_map_T_reverse_braidWord (i j : B) :
-    ((braidWord M i j).reverse.map (T M c)).prod =
-      ((braidWord M j i).reverse.map (T M c)).prod := by
-  rw [braidWord, braidWord, TauCeti.reverse_alternatingWord, TauCeti.reverse_alternatingWord,
-    M.symmetric j i]
-  have h := prod_map_T_braidWord M c j i
-  rw [braidWord, braidWord, M.symmetric j i] at h
-  split_ifs
-  · exact h
-  · exact h.symm
-
 /-- The reversal, as an algebra homomorphism to the opposite algebra: it sends each generator
 `T i` to `op (T i)`. -/
 def reverseOp : M.HeckeAlgebra c →ₐ[R] (M.HeckeAlgebra c)ᵐᵒᵖ :=
   lift (fun i ↦ op (T M c i))
     (fun i ↦ unop_injective <| by simp [T_mul_self])
     (fun i j ↦ unop_injective <| by
-      simpa [unop_list_prod, Function.comp_def] using prod_map_T_reverse_braidWord M c i j)
+      simpa [unop_list_prod, Function.comp_def] using
+        TauCeti.ArtinGroup.IsLiftable.prod_map_reverse_braidWord M
+          ((TauCeti.ArtinGroup.isLiftable_iff M (T M c)).mpr (prod_map_T_braidWord M c)) i j)
 
 /-- The reversal fixes every generator. -/
 @[simp]
