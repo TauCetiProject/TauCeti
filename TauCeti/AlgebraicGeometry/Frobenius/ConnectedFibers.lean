@@ -91,14 +91,10 @@ theorem isIso_app_of_universallyClosed_of_geometricallyConnected [IsReduced X] [
   refine f.isIso_app_of_isBasis Y.isBasis_range_affineOpens (fun U ↦ ?_) U
   have : IsAffine U.val := U.property
   have h := isIso_appTop_of_isAffine p (f ∣_ U)
-  rw [morphismRestrict_appTop] at h
-  have h' := (isIso_comp_right_iff _
-    (X.presheaf.map (eqToHom (image_morphismRestrict_preimage f U.val ⊤)).op)).mp h
-  -- Transport along `U.ι ''ᵁ ⊤ = U`, which changes the type of `f.app`.
-  have key : ∀ W, W = U.val → IsIso (f.app W) → IsIso (f.app U.val) := by
-    rintro _ rfl h
-    exact h
-  exact key _ U.val.ι_image_top h'
+  rw [← resLE_eq_morphismRestrict] at h
+  have h' := ((MorphismProperty.isomorphisms _).arrow_mk_iso_iff
+    (arrowResLEAppIso f U.val _ le_rfl)).mp h
+  rwa [appLE_eq_app] at h'
 
 /-- **Perfections of morphisms with connected fibres.** If `f : X ⟶ Y` is a universally closed
 morphism of schemes over `𝔽_p` with geometrically connected fibres, then its perfection satisfies

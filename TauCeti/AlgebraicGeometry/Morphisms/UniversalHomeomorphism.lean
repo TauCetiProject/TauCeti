@@ -12,7 +12,7 @@ public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
 public import TauCeti.Topology.Sheaves.Homeomorph
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
-import TauCeti.AlgebraicGeometry.Morphisms.Integral.ClosedPoints
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.RingTheory.Perfect.IsPRadical.Spectrum
 
 /-!
@@ -209,8 +209,8 @@ theorem isUniversalHomeomorphism_iff_isIntegralHom_geometricallyConnected (f : X
     intro x x' hx
     have : IsIntegralHom (g.fiberToSpecResidueField (g x)) :=
       inferInstanceAs (IsIntegralHom (pullback.snd _ _))
-    have := (g.fiberToSpecResidueField
-      (g x)).subsingleton_of_krullDimLE_zero_of_preconnectedSpace_of_isIntegralHom
+    have := (g.fiberToSpecResidueField (g x)).subsingleton_of_isAffine_of_universallyClosed
+      (K := Z.residueField (g x))
     exact congr($((g.fiberHomeo (g x)).symm.injective.subsingleton.elim ⟨x, rfl⟩ ⟨x', hx.symm⟩).val)
 
 /-- Being a universal homeomorphism is local on the target. -/
