@@ -15,10 +15,11 @@ import TauCeti.Topology.Covering.SimplyConnected
 Let `V` be a topological group which is simply connected and locally path-connected, such as a
 finite-dimensional real vector space, and let `E ⊆ V × Y` be a set whose projection `E → V` to the
 first factor is a covering map. This covering has a continuous section through every point of `E`
-(`IsCoveringMap.exists_rightInverse_of_simplyConnectedSpace`): every point of `E` lies on the graph of a continuous map `g : V → Y` whose graph is
-contained in `E` (`IsCoveringMap.exists_continuous_forall_prodMk_mem`), and two such maps that
-agree at one point are equal (`IsCoveringMap.eq_of_forall_prodMk_mem`). So `E` is the disjoint
-union of the graphs of these global sections, one through each point of a fibre.
+(`IsCoveringMap.exists_rightInverse_of_simplyConnectedSpace`): every point of `E` lies on the graph
+of a continuous map `g : V → Y` whose graph is contained in `E`
+(`IsCoveringMap.exists_continuous_forall_prodMk_mem`), and two such maps that agree at one point
+are equal (`IsCoveringMap.eq_of_forall_prodMk_mem`). So `E` is the disjoint union of the graphs of
+these global sections, one through each point of a fibre.
 
 Suppose that `E` is moreover invariant under the translations of the base by a subgroup `Λ ≤ V`,
 and that one fibre of `E` is finite. Translating a section by `ω ∈ Λ` gives another section, and
