@@ -175,7 +175,6 @@ theorem nontrivialAdjointWeights_eq_empty_iff (hH : reductiveCommHopfAlgProperty
     Derivation.nontrivialAdjointWeights
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l) = ∅ ↔
       parabolicDefiningHopfIdeal l = ⊥ := by
-  have := hH.smooth
   rw [← hH.leviDefiningHopfIdeal_eq_bot_iff,
     l.leviDefiningHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty
       hH.geometricallyConnected]
@@ -203,7 +202,6 @@ theorem nontrivialAdjointWeights_eq_empty_iff_forall_pos (hH : reductiveCommHopf
       ∀ n : ℤ, 0 < n → Derivation.adjointWeightSpace
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l)
         (Multiplicative.ofAdd n) = ⊥ := by
-  have := hH.smooth
   -- The opposite cocharacter has the same Levi subgroup and the opposite weights.
   rw [← l.leviDefiningHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty
       hH.geometricallyConnected, ← leviDefiningHopfIdeal_oppositeCocharacter,
@@ -296,7 +294,6 @@ theorem unipotentDefiningHopfIdeal_cocharacter_eq_augmentation_iff
     (ψ : X →* Multiplicative ℤ) :
     (π.cocharacter ψ).unipotentDefiningHopfIdeal = HopfIdeal.augmentation k H ↔
       ∀ χ ∈ Derivation.nontrivialAdjointWeights π, DiagonalizableGroup.pairing χ ψ = 0 := by
-  have := hH.smooth
   rw [hH.unipotentDefiningHopfIdeal_eq_augmentation_iff_leviDefiningHopfIdeal_eq_bot,
     BialgHom.leviDefiningHopfIdeal_cocharacter_eq_bot_iff hH.geometricallyConnected]
 

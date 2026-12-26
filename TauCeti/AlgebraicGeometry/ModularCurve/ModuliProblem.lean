@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
+import Mathlib.CategoryTheory.RepresentedBy
 
 /-!
 # Moduli problems over `Ell/B`
@@ -53,6 +54,9 @@ and every problem representable by an object of `Ell/B` is rigid (`isRigid_of_re
   over the representing scheme `𝒫_{E/S}`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.HasProperty`: a property of morphisms of
   schemes holds for every representing morphism.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.representableByBaseChange`: a criterion for a problem
+  with a morphism to a representable problem to be represented by a base change of the representing
+  object.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.IsRigid`: rigidity.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isoTensorUnitOfUnique`: a moduli problem with exactly
   one level structure on every object is the trivial problem `[Γ(1)]`.
@@ -275,6 +279,72 @@ theorem HasProperty.tensor {D : P.RelRepData} {D' : Q.RelRepData} {W : MorphismP
   fun X ↦ W.comp_mem _ _ (W.pullback_fst _ _ (h' X)) (h X)
 
 end RelRepData
+
+/-! ### Representability by a base change of a representing object -/
+
+section BaseChange
+
+variable {P Q} {U : EllObj B} {Z : Over U.base}
+
+private theorem isRepresentedBy_of_existsUnique (φ : P ⟶ Q) (R : Q.RepresentableBy U)
+    (ξ : P.obj (op (U.baseChangeFunctor.obj Z)))
+    (hξ : φ.app _ ξ = R.homEquiv (U.baseChangeFunctorHom Z))
+    (h : ∀ (T : Over U.base) (α : P.obj (op (U.baseChangeFunctor.obj T))),
+      φ.app _ α = R.homEquiv (U.baseChangeFunctorHom T) →
+        ∃! k : T ⟶ Z, P.map (U.baseChangeFunctor.map k).op ξ = α) :
+    P.IsRepresentedBy ξ := by
+  have hφ {Y : EllObj B} (f : Y ⟶ U.baseChangeFunctor.obj Z) :
+      φ.app _ (P.map f.op ξ) = R.homEquiv (f ≫ U.baseChangeFunctorHom Z) := by
+    rw [NatTrans.naturality_apply, hξ, R.homEquiv_comp]
+  refine ⟨fun {X} ↦ ⟨fun f f' hf ↦ ?_, fun α ↦ ?_⟩⟩
+  · -- `f` and `f'` lie over the same arrow to `U`, so they are given by morphisms `k` and `k'` over
+    -- the base of `U`, which pull `ξ` back to the same structure
+    have hg : f' ≫ U.baseChangeFunctorHom Z = f ≫ U.baseChangeFunctorHom Z :=
+      R.homEquiv.injective <| (hφ f').symm.trans <| (congrArg (φ.app _) hf.symm).trans (hφ f)
+    rw [← EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map f rfl,
+      ← EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map f' hg] at hf ⊢
+    simp only [op_comp, Functor.map_comp_apply] at hf
+    rw [(h _ _ (by rw [hφ, EllObj.baseChangeFunctor_map_baseChangeFunctorHom])).unique rfl
+      ((P.mapIso (EllObj.isoBaseChange _).op).toEquiv.injective hf).symm]
+  · let g := R.homEquiv.symm (φ.app _ α)
+    obtain ⟨k, hk, -⟩ := h (Over.mk g.base) (P.map (EllObj.isoBaseChange g).inv.op α) (by
+      rw [NatTrans.naturality_apply, ← EllObj.isoBaseChange_inv_comp, R.homEquiv_comp,
+        Equiv.apply_symm_apply])
+    refine ⟨(EllObj.isoBaseChange g).hom ≫ U.baseChangeFunctor.map k, ?_⟩
+    dsimp only
+    rw [op_comp, Functor.map_comp_apply, hk, ← Functor.map_comp_apply, ← op_comp,
+      Iso.hom_inv_id, op_id, Functor.map_id_apply]
+
+/-- **Representability by a base change of a representing object.** Let `φ : 𝒫 ⟶ 𝒬` be a morphism
+of moduli problems, let `𝒬` be represented by an object `U` of `Ell/B`, and let `Z` be a scheme over
+the base of `U`. A `𝒫`-structure `ξ` on the base change `U_Z`, lying over the pull-back of the
+universal `𝒬`-structure, exhibits `U_Z` as an object representing `𝒫` as soon as it is universal on
+the base changes of `U`: every `𝒫`-structure on some `U_T` lying over the pull-back of the universal
+`𝒬`-structure is the pull-back of `ξ` along a unique morphism `T ⟶ Z` over the base of `U`. This
+suffices because every arrow to `U` exhibits its source as a base change of `U`. -/
+noncomputable def representableByBaseChange (φ : P ⟶ Q) (R : Q.RepresentableBy U)
+    (ξ : P.obj (op (U.baseChangeFunctor.obj Z)))
+    (hξ : φ.app _ ξ = R.homEquiv (U.baseChangeFunctorHom Z))
+    (h : ∀ (T : Over U.base) (α : P.obj (op (U.baseChangeFunctor.obj T))),
+      φ.app _ α = R.homEquiv (U.baseChangeFunctorHom T) →
+        ∃! k : T ⟶ Z, P.map (U.baseChangeFunctor.map k).op ξ = α) :
+    P.RepresentableBy (U.baseChangeFunctor.obj Z) :=
+  (isRepresentedBy_of_existsUnique φ R ξ hξ h).representableBy
+
+/-- The bijection of `representableByBaseChange` sends an arrow to the pull-back of `ξ` along
+it. -/
+@[simp]
+theorem representableByBaseChange_homEquiv (φ : P ⟶ Q) (R : Q.RepresentableBy U)
+    (ξ : P.obj (op (U.baseChangeFunctor.obj Z)))
+    (hξ : φ.app _ ξ = R.homEquiv (U.baseChangeFunctorHom Z))
+    (h : ∀ (T : Over U.base) (α : P.obj (op (U.baseChangeFunctor.obj T))),
+      φ.app _ α = R.homEquiv (U.baseChangeFunctorHom T) →
+        ∃! k : T ⟶ Z, P.map (U.baseChangeFunctor.map k).op ξ = α)
+    {X : EllObj B} (f : X ⟶ U.baseChangeFunctor.obj Z) :
+    (representableByBaseChange φ R ξ hξ h).homEquiv f = P.map f.op ξ :=
+  Functor.IsRepresentedBy.representableBy_homEquiv_apply _ f
+
+end BaseChange
 
 /-- A moduli problem `𝒫` is **rigid** when, for every elliptic curve `E/S`, the automorphism group
 of `E/S` acts freely on `𝒫(E/S)`: an arrow `σ : X ⟶ X` of `Ell/B` over the identity of the base

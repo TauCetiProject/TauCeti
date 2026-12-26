@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
 public import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
-public import Mathlib.Geometry.Manifold.Submersion
 
 /-!
 # The submersion normal form of a scalar function at a regular point
@@ -28,8 +27,9 @@ derivative stays invertible, and followed by `L⁻¹`, gives the chart
 
 (`TauCeti.scalarSubmersionChartAt_extend_apply`), so that `f` reads as `v ↦ D v + f x` in these
 coordinates (`TauCeti.apply_scalarSubmersionChartAt_extend_symm`). With the chart `t ↦ t - f x` of
-`ℝ`, this is the projection `Prod.fst ∘ L`: if `f` is `C^n` near `x`, `1 ≤ n`, then `f` is a `C^n`
-submersion at `x` with complement `ker D` (`TauCeti.IsRegularPoint.isSubmersionAtOfComplement`).
+`ℝ`, this is the projection `Prod.fst ∘ L`. That `f` is a submersion at `x` with complement the
+kernel of its derivative, when it is `C^n` near `x` with `1 ≤ n`, is a case of the submersion
+theorem `ContMDiffOn.isSubmersionAtOfComplement_iff`; this file is about the explicit chart.
 
 On a regular level `f⁻¹(c)` the second coordinate is all that remains: the chart restricts on the
 level to the preferred level chart `TauCeti.regularLevelChartAt`, built from the same `D`,
@@ -46,8 +46,6 @@ comparison.
   `TauCeti.scalarSubmersionChartAt_extend_symm_apply` and
   `TauCeti.mem_scalarSubmersionChartAt_extend_target_iff`: the chart formulas.
 * `TauCeti.scalarSubmersionChartAt_mem_maximalAtlas`: the chart is a `C^n` chart of `M`.
-* `TauCeti.IsRegularPoint.isSubmersionAtOfComplement`: `f` is a `C^n` submersion at `x` with
-  complement `ker D`.
 * `TauCeti.scalarSubmersionChartAt_extend_coe` and
   `TauCeti.preimage_coe_scalarSubmersionChartAt_source`: on a regular level, the chart is the
   preferred level chart.
@@ -235,17 +233,6 @@ private theorem contMDiffAt_modelChart_symm {n : ℕ∞ω} [IsManifold I n M] {v
   rw [OpenPartialHomeomorph.coe_trans_symm]
   exact hchart.comp v hcoord
 
-/-- The submersion chart, restricted to an open set on which `f` is `C^n`, is a chart of the `C^n`
-maximal atlas of the self-modelled copy of `M`. -/
-private theorem restrOpen_modelChart_mem_maximalAtlas {n : ℕ∞ω} [IsManifold I n M]
-    {U : Set (BoundarylessModel I M)} (hU : IsOpen U)
-    (hfU : ∀ y ∈ U, ContMDiffAt I 𝓘(ℝ) n f ((BoundarylessModel.homeomorph I M).symm y)) :
-    (modelChart hf hx).restrOpen U hU ∈
-      IsManifold.maximalAtlas 𝓘(ℝ, E) n (BoundarylessModel I M) := by
-  refine OpenPartialHomeomorph.mem_maximalAtlas_of_contMDiffOn _ (fun y hy ↦ ?_) fun v hv ↦ ?_
-  · exact (contMDiffAt_modelChart hf hx hy.1 (hfU y hy.2)).contMDiffWithinAt
-  · exact (contMDiffAt_modelChart_symm hf hx hv.1 (hfU _ hv.2)).contMDiffWithinAt
-
 end ScalarSubmersion
 
 open ScalarSubmersion
@@ -377,41 +364,6 @@ theorem scalarSubmersionChartAt_mem_maximalAtlas {n : ℕ∞ω} [IsManifold I n 
   · exact (contMDiffAt_modelChart hf hx hy (hfy y hy)).contMDiffWithinAt
   · exact (contMDiffAt_modelChart_symm hf hx hv
       (hfy _ ((modelChart hf hx).map_target hv))).contMDiffWithinAt
-
-/-- **A regular point of a scalar function is a submersion point.** If `f` is `C^n` near a regular
-point `x`, with `1 ≤ n`, then `f` is a `C^n` submersion at `x` with complement the kernel of the
-derivative `D` of `f` in the preferred extended chart at `x`. In the submersion chart at `x`,
-restricted to where `f` is `C^n`, and the chart `t ↦ t - f x` of `ℝ`, the map `f` is the
-projection `Prod.fst ∘ L`, where `L v = (D v, P v)` for the chosen projection `P` onto `ker D`. -/
-theorem IsRegularPoint.isSubmersionAtOfComplement {n : ℕ∞ω} [IsManifold I n M]
-    (hx : IsRegularPoint I 𝓘(ℝ) f x) (hn : 1 ≤ n) (hfn : ∀ᶠ y in 𝓝 x, ContMDiffAt I 𝓘(ℝ) n f y) :
-    Manifold.IsSubmersionAtOfComplement
-      (fderiv ℝ (f ∘ (extChartAt I x).symm) (extChartAt I x x)).ker I 𝓘(ℝ) n f x := by
-  obtain ⟨U, hfU, hU, hxU⟩ := eventually_nhds_iff.1 hfn
-  have hf : ContMDiffAt I 𝓘(ℝ) 1 f x := (hfU x hxU).of_le hn
-  have hU' : IsOpen ((BoundarylessModel.homeomorph I M).symm ⁻¹' U) :=
-    hU.preimage (BoundarylessModel.homeomorph I M).symm.continuous
-  set φ := (modelChart hf hx).restrOpen _ hU'
-  -- The chart `t ↦ t - f x` of `ℝ`.
-  have hsub : (Homeomorph.subRight (f x)).toOpenPartialHomeomorph ∈
-      IsManifold.maximalAtlas 𝓘(ℝ) n ℝ :=
-    OpenPartialHomeomorph.mem_maximalAtlas_of_contMDiffOn _
-      (contMDiffOn_iff_contDiffOn.2 (contDiff_id.sub contDiff_const).contDiffOn)
-      (contMDiffOn_iff_contDiffOn.2 (contDiff_id.add contDiff_const).contDiffOn)
-  have hφ : ⇑φ.symm = (modelChart hf hx).symm := OpenPartialHomeomorph.coe_restrOpen_symm _ _
-  refine Manifold.IsSubmersionAtOfComplement.mk_of_charts (coordEquiv hx)
-    (BoundarylessModel.originalChart I φ) (Homeomorph.subRight (f x)).toOpenPartialHomeomorph
-    ?_ (mem_univ _) ?_ hsub (fun _ _ ↦ mem_univ _) fun v hv ↦ ?_
-  · rw [BoundarylessModel.originalChart_source, mem_preimage]
-    refine ⟨?_, by rwa [mem_preimage, Homeomorph.symm_apply_apply]⟩
-    have h := mem_scalarSubmersionChartAt_source hf hx
-    rwa [scalarSubmersionChartAt, BoundarylessModel.originalChart_source, mem_preimage] at h
-  · exact (BoundarylessModel.originalChart_mem_maximalAtlas_iff I φ n).2
-      (restrOpen_modelChart_mem_maximalAtlas hf hx hU' fun y hy ↦ hfU _ hy)
-  · rw [BoundarylessModel.originalChart_extend_target] at hv
-    rw [comp_apply, comp_apply, BoundarylessModel.originalChart_extend_symm_apply, hφ,
-      OpenPartialHomeomorph.extend_coe, modelWithCornersSelf_coe, id_comp]
-    exact apply_modelChart_symm hf hx hv.1
 
 end Chart
 

@@ -80,6 +80,10 @@ develops the algebraic carrier over an arbitrary coefficient algebra:
 * `TauCeti.ProjectiveLattice.baseChange_map` and `TauCeti.ProjectiveLattice.baseChange_GL_smul`:
   base change commutes with compatible linear equivalences, such as the action of the general
   linear group.
+* `TauCeti.ProjectiveLattice.exists_le_baseChange`: every lattice is contained in the base change of
+  a lattice.
+* `TauCeti.ProjectiveLattice.scalar_smul_le_iff`: `ξ^m Λ ⊆ Λ'` exactly when `ξ ^ m` multiplies `Λ`
+  into `Λ'`.
 * `TauCeti.ProjectiveLattice.smul_standard_le_standard_iff`: `g • standard` is contained in the
   standard lattice exactly when `g` has entries in `B`.
 * `TauCeti.ProjectiveLattice.piEquivGLSmulStandard`: multiplication by `g ∈ GL ι K` as an
@@ -569,6 +573,27 @@ theorem baseChange_map {f : V →ₗ[K] V'} (hf : IsBaseChange K' f) {g : W →�
 
 end Map
 
+/-- **Base changes of lattices are cofinal.** If `V` contains a lattice `Λ`, then every lattice in
+the base change `V'` of `V` is contained in the base change of a lattice in `V`, namely of `s⁻¹ • Λ`
+for some `s ∈ S`. -/
+theorem exists_le_baseChange {f : V →ₗ[K] V'} (hf : IsBaseChange K' f) (Λ : ProjectiveLattice B K V)
+    (Λ' : ProjectiveLattice B' K' V') :
+    ∃ Λ₁ : ProjectiveLattice B K V, Λ' ≤ Λ₁.baseChange B' S hf := by
+  obtain ⟨_, ⟨s, hs, rfl⟩, h⟩ :=
+    exists_smul_mem (Algebra.algebraMapSubmonoid B' S) Λ' (Λ.baseChange B' S hf)
+  obtain ⟨c, hc⟩ := IsLocalization.map_units K (⟨s, hs⟩ : S)
+  let e : V ≃ₗ[K] V := .smulOfUnit c
+  let e' : V' ≃ₗ[K'] V' := .smulOfUnit (Units.map (algebraMap K K').toMonoidHom c)
+  -- Both equivalences are multiplication by `s`.
+  have he (v : V) : e v = (c : K) • v := rfl
+  have he' (w : V') : e' w = algebraMap K K' c • w := rfl
+  have hee' (v : V) : f (e.symm v) = e'.symm (f v) := by
+    rw [LinearEquiv.eq_symm_apply, he', algebraMap_smul, ← map_smul, ← he, e.apply_symm_apply]
+  refine ⟨Λ.map e.symm, fun w hw ↦ ?_⟩
+  rw [baseChange_map S hf hf e.symm e'.symm hee', mem_map, LinearEquiv.symm_symm, he', hc,
+    ← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply B B' K', algebraMap_smul]
+  exact h w hw
+
 end BaseChange
 
 section GeneralLinearGroup
@@ -604,6 +629,20 @@ theorem toSubmodule_GL_smul (g : GL ι K) (Λ : ProjectiveLattice B K (ι → K)
 protected theorem smul_le_smul_iff (g : GL ι K) {Λ Λ' : ProjectiveLattice B K (ι → K)} :
     g • Λ ≤ g • Λ' ↔ Λ ≤ Λ' :=
   map_le_map_iff _
+
+/-- For a natural number `m`, the lattice `ξ^m Λ` lies in a lattice `Λ'` exactly when `ξ ^ m`
+multiplies `Λ` into `Λ'`. -/
+theorem scalar_smul_le_iff {ξ : B} (m : ℕ) (hξ : IsUnit (algebraMap B K ξ))
+    {Λ Λ' : ProjectiveLattice B K (ι → K)} :
+    GeneralLinearGroup.scalar ι (hξ.unit ^ (m : ℤ)) • Λ ≤ Λ' ↔ ∀ v ∈ Λ, ξ ^ m • v ∈ Λ' := by
+  have hsmul (v : ι → K) :
+      (GeneralLinearGroup.scalar ι (hξ.unit ^ (m : ℤ))).val *ᵥ v = ξ ^ m • v := by
+    ext i
+    simp [Algebra.smul_def, diagonal_pow, mulVec_diagonal]
+  rw [← toSubmodule_le_toSubmodule, toSubmodule_GL_smul, Submodule.map_le_iff_le_comap]
+  exact forall₂_congr fun v _ ↦ by
+    rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, mulVecLin_apply, hsmul,
+      mem_toSubmodule]
 
 variable [FaithfulSMul B K]
 

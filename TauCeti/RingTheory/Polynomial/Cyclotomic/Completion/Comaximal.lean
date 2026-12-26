@@ -68,6 +68,7 @@ are coprime. For instance over `ℤ` the orders `1` and `6` are, as `Φ₆ - q �
   `TauCeti.CycloCompletion.restrict_union_right_comaximalProdEquiv_symm`,
   `TauCeti.CycloCompletion.restrict_comaximalComponentEquiv_symm`: the inverses of the three
   decompositions have the prescribed restrictions.
+* `TauCeti.CycloCompletion.map_comaximalEquiv_symm`: naturality in the coefficient ring.
 * `TauCeti.CycloCompletion.orthogonalIdempotents_comaximalEquiv_symm_single`,
   `TauCeti.CycloCompletion.completeOrthogonalIdempotents_comaximalEquiv_symm_single`: the elements
   restricting to `1` on one part and to `0` on the others are orthogonal idempotents, complete
@@ -263,6 +264,19 @@ theorem restrict_comaximalEquiv_symm
     (hCS : ∀ i, C i ⊆ S) (hSC : S ⊆ ⋃ i, C i) (y : ∀ i, CycloCompletion R (C i)) (i : ι) :
     restrict R (hCS i) ((comaximalEquiv hC hCS hSC).symm y) = y i := by
   rw [← comaximalEquiv_apply hC hCS hSC, ContinuousAlgEquiv.apply_symm_apply]
+
+/-- Coefficient change acts on the comaximal decomposition part by part. -/
+@[simp]
+theorem map_comaximalEquiv_symm {R' : Type*} [CommRing R'] (φ : R →+* R')
+    (hC : ∀ i j, i ≠ j → ∀ m ∈ C i, ∀ n ∈ C j, IsCoprime (cyclotomic m R) (cyclotomic n R))
+    (hCS : ∀ i, C i ⊆ S) (hSC : S ⊆ ⋃ i, C i) (y : ∀ i, CycloCompletion R (C i)) :
+    map φ S ((comaximalEquiv hC hCS hSC).symm y) =
+      (comaximalEquiv (fun i j hij m hm n hn ↦ by
+        simpa using (hC i j hij m hm n hn).map (mapRingHom φ)) hCS hSC).symm
+          fun i ↦ map φ (C i) (y i) := by
+  rw [ContinuousAlgEquiv.eq_symm_apply]
+  ext1 i
+  rw [comaximalEquiv_apply, restrict_map, restrict_comaximalEquiv_symm]
 
 variable (R S) in
 /-- The **comaximal component decomposition** `R[q]^S ≃ ∏_C R[q]^C` over the classes of the

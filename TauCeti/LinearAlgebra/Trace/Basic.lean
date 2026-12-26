@@ -29,6 +29,8 @@ endomorphism mapping a basis into itself, as the number of basis vectors it fixe
 
 * `TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis`: the trace vanishes on a module with no
   finite basis.
+* `TauCeti.LinearMap.exists_basis_of_trace_ne_zero`: a module carrying an endomorphism of
+  nonzero trace has a finite basis.
 * `TauCeti.LinearMap.trace_eq_zero_of_not_finite`: the trace vanishes on a module that is not
   finite.
 * `LinearMap.trace_eq_zero_of_subsingleton`: the trace vanishes on a subsingleton module.
@@ -65,6 +67,13 @@ variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 theorem trace_eq_zero_of_not_exists_basis (h : ¬∃ s : Finset M, Nonempty (Module.Basis s R M)) :
     _root_.LinearMap.trace R M = 0 :=
   dite_eq_right fun hb ↦ (h hb).elim
+
+/-- A module carrying an endomorphism of nonzero trace has a finite basis. In particular it is
+free and finite. -/
+theorem exists_basis_of_trace_ne_zero {f : M →ₗ[R] M} (h : _root_.LinearMap.trace R M f ≠ 0) :
+    ∃ s : Finset M, Nonempty (Module.Basis s R M) := by
+  by_contra H
+  exact h (by rw [trace_eq_zero_of_not_exists_basis H, LinearMap.zero_apply])
 
 /-- The trace vanishes on a module that is not finite. -/
 theorem trace_eq_zero_of_not_finite (h : ¬Module.Finite R M) : _root_.LinearMap.trace R M = 0 :=
