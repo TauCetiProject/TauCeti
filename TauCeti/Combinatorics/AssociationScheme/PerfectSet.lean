@@ -98,6 +98,7 @@ theorem isPerfectSet_iff_vecMul_sum_adjMat [Fintype X] [DecidableEq X]
       ext y
       simp [Set.indicator]
     rw [hχ, Matrix.indicator_one_dotProduct]
+    simp only [Matrix.col_apply, Matrix.of_apply]
     exact sum_boole _ _
   simp only [isPerfectSet_iff, funext_iff, hentry, Pi.one_apply, Nat.cast_eq_one,
     card_eq_one_iff_existsUnique, mem_filter]

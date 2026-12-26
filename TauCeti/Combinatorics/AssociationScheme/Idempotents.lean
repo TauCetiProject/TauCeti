@@ -141,7 +141,9 @@ theorem one_vecMul_eq_zero (hE : IsPrimitiveIdempotents rel E) {i : Fin (d + 1)}
     1 ᵥ* E i = 0 := by
   obtain ⟨z⟩ := hE.nonempty
   have h := congrArg (fun M : Matrix X X ℝ ↦ M.row z) (hE.complete.ortho hi.symm)
-  rw [row_mul_eq_vecMul_row, hE.apply_zero, row_smul, Pi.smul_apply, smul_vecMul] at h
+  have hrow : (Matrix.of fun _ _ : X ↦ (1 : ℝ)).row z = 1 := by ext; simp
+  rw [row_mul_eq_vecMul_row, hE.apply_zero, row_smul, Pi.smul_apply, smul_vecMul,
+    hrow, row_zero, Pi.zero_apply] at h
   exact (smul_eq_zero.mp h).resolve_left (inv_ne_zero hE.natCast_card_ne_zero)
 
 /-- The row sums of every primitive idempotent other than `E 0 = J / |X|` are zero. -/
@@ -149,7 +151,9 @@ theorem mulVec_one_eq_zero (hE : IsPrimitiveIdempotents rel E) {i : Fin (d + 1)}
     E i *ᵥ 1 = 0 := by
   obtain ⟨z⟩ := hE.nonempty
   have h := congrArg (fun M : Matrix X X ℝ ↦ M.col z) (hE.complete.ortho hi)
-  rw [col_mul_eq_mulVec_col, hE.apply_zero, col_smul, Pi.smul_apply, mulVec_smul] at h
+  have hcol : (Matrix.of fun _ _ : X ↦ (1 : ℝ)).col z = 1 := by ext; simp
+  rw [col_mul_eq_mulVec_col, hE.apply_zero, col_smul, Pi.smul_apply, mulVec_smul,
+    hcol, col_zero, Pi.zero_apply] at h
   exact (smul_eq_zero.mp h).resolve_left (inv_ne_zero hE.natCast_card_ne_zero)
 
 /-- On a scheme, every primitive idempotent is symmetric. -/

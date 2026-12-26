@@ -358,6 +358,6 @@ theorem apply_eq_inv_card_mul_dualEigenmatrix {rel : X → X → Fin (d + 1)}
     E j x y = (Fintype.card X : ℝ)⁻¹ * dualEigenmatrix rel E (rel x y) j := by
   rw [eq_inv_card_smul_sum_dualEigenmatrix_smul_adjMat hEj,
     sum_smul_adjMat rel (fun i ↦ dualEigenmatrix rel E i j)]
-  rfl
+  simp only [Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
 
 end TauCeti
