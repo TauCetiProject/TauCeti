@@ -157,6 +157,35 @@ theorem monotone_ladderTime (weak : Bool) (w : ℕ → ℝ) :
     exact le_top
   · exact (ladderTime_lt_ladderTime_succ h).le
 
+/-- A finite epoch is earlier than every later epoch. -/
+theorem ladderTime_lt_ladderTime {l : ℕ} (h : ladderTime weak k w ≠ ⊤) (hkl : k < l) :
+    ladderTime weak k w < ladderTime weak l w :=
+  (ladderTime_lt_ladderTime_succ h).trans_le (monotone_ladderTime weak w hkl)
+
+/-- Two epochs at the same finite time are the same epoch. -/
+theorem ladderTime_inj {l : ℕ} (h : ladderTime weak k w ≠ ⊤) :
+    ladderTime weak k w = ladderTime weak l w ↔ k = l := by
+  refine ⟨fun hkl ↦ ?_, fun hkl ↦ hkl ▸ rfl⟩
+  rcases lt_trichotomy k l with hlt | heq | hgt
+  · exact absurd hkl (ladderTime_lt_ladderTime h hlt).ne
+  · exact heq
+  · exact absurd hkl (ladderTime_lt_ladderTime (hkl ▸ h) hgt).ne'
+
+/-- The `k`-th epoch is at time `k` or later. -/
+theorem natCast_le_ladderTime (weak : Bool) (k : ℕ) (w : ℕ → ℝ) :
+    (k : WithTop ℕ) ≤ ladderTime weak k w := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    by_cases h : ladderTime weak (k + 1) w = ⊤
+    · rw [h]
+      exact le_top
+    · obtain ⟨n, hn⟩ := WithTop.exists_eq_natCast h
+      have hlt := ih.trans_lt (hn ▸ ladderTime_lt_ladderTime_succ
+        (ne_top_of_le_ne_top h (monotone_ladderTime weak w k.le_succ)))
+      rw [hn]
+      exact_mod_cast Nat.succ_le_of_lt (by exact_mod_cast hlt)
+
 /-- **Restarting at an epoch.** After the finite epoch `m`, the next epoch is `m` plus the first
 epoch of the walk whose increments are those from time `m` on. Both sides are `⊤` if that walk has
 no finite first epoch. -/
@@ -203,6 +232,11 @@ theorem coe_ladderDepth_of_eq_natCast (h : ladderTime weak k w = m) :
     (ladderDepth weak k w : ℝ) = -position 0 m w := by
   rw [ladderDepth, h, WithTop.untop₀_natCast, Nat.cast_id,
     Real.coe_toNNReal _ (neg_nonneg.2 (position_nonpos_of_ladderTime_eq h))]
+
+/-- At a finite epoch `m` the depth is the positive part of minus the position of the walk. -/
+theorem ladderDepth_of_eq_natCast (h : ladderTime weak k w = m) :
+    ladderDepth weak k w = (-position 0 m w).toNNReal := by
+  rw [ladderDepth, h, WithTop.untop₀_natCast, Nat.cast_id]
 
 /-- Between the finite epoch `m` and the next one, also finite, the depth increases by the first
 depth of the walk whose increments are those from time `m` on. -/

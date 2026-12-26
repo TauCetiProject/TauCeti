@@ -163,6 +163,22 @@ theorem measurableSet_allowed (strict : Bool) : MeasurableSet (allowed strict) :
 theorem Ioi_subset_allowed (strict : Bool) : Ioi (0 : ℝ) ⊆ allowed strict := by
   cases strict <;> simp
 
+/-- The complement of the allowed half-line, `(-∞, 0)` or `(-∞, 0]`, is closed under addition. -/
+theorem add_notMem_allowed {strict : Bool} {a b : ℝ} (ha : a ∉ allowed strict)
+    (hb : b ∉ allowed strict) : a + b ∉ allowed strict := by
+  cases strict <;> simp_all <;> linarith
+
+/-- Subtracting an allowed value from a value outside the allowed half-line stays outside it. -/
+theorem sub_notMem_allowed {strict : Bool} {a b : ℝ} (ha : a ∉ allowed strict)
+    (hb : b ∈ allowed strict) : a - b ∉ allowed strict := by
+  cases strict <;> simp_all <;> linarith
+
+/-- Reflection exchanges the complement of one allowed half-line with the other half-line:
+`-a ∈ (0, ∞)` exactly when `a ∉ [0, ∞)`, and `-a ∈ [0, ∞)` exactly when `a ∉ (0, ∞)`. -/
+theorem neg_mem_allowed_not {strict : Bool} {a : ℝ} :
+    -a ∈ allowed (!strict) ↔ a ∉ allowed strict := by
+  cases strict <;> simp
+
 /-- The event that the walk started at `x` is in the allowed half-line at each of the times
 `1, …, n`. The start is not tested. -/
 def survives (strict : Bool) (x : ℝ) (n : ℕ) : Set (ℕ → ℝ) :=
