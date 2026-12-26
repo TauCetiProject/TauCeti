@@ -15,8 +15,11 @@ import TauCeti.Probability.MarkovChain.FundamentalMatrix
 Let `π` be a probability on a finite state space and `q` a proposal matrix. Many Markov chains
 reversible with respect to `π` propose a move from `x` to `y` with probability `q x y` and accept
 it with some probability, for example with the acceptance of Metropolis, `min 1 r`, or with that of
-Barker, `r / (1 + r)`, where `r = π y q y x / (π x q x y)`. Among them the Metropolis–Hastings chain
-has the smallest asymptotic variance, for every observable.
+Barker, `r / (1 + r)`, where `r = π y q y x / (π x q x y)`. Among those with `1 - P + Π` invertible,
+for instance the irreducible ones, the Metropolis–Hastings chain has the smallest asymptotic
+variance, for every observable. Here `P` is the transition matrix and `Π` the matrix with all rows
+`π`. If `1 - P + Π` is singular, `ProbabilityTheory.Kernel.asymptoticVariance` is a junk value and
+the inequality can fail.
 
 Indeed, let `κ` be reversible with respect to `π` with `κ x {y} ≤ q x y` for `x ≠ y`. By detailed
 balance `π x κ x {y} = π y κ y {x}` is at most `min (π x q x y) (π y q y x)`, which is the flux from
@@ -27,9 +30,11 @@ Peskun's theorem (`ProbabilityTheory.Kernel.asymptoticVariance_le_of_offDiag_le`
 ## Main results
 
 * `ProbabilityTheory.Kernel.IsReversible.asymptoticVariance_metropolisHastingsKernel_le`: the
-  asymptotic variances of the Metropolis–Hastings kernel are at most those of `κ`.
+  asymptotic variances of the Metropolis–Hastings kernel are at most those of `κ`, if `1 - P + Π`
+  is invertible for `κ`.
 * `TauCeti.asymptoticVariance_metropolisHastingsKernel_le_acceptRejectKernel`: the Metropolis
-  acceptance is optimal among all acceptances that give a chain reversible with respect to `π`.
+  acceptance is optimal among all acceptances that give a chain reversible with respect to `π`
+  with `1 - P + Π` invertible.
 
 ## References
 
@@ -50,9 +55,9 @@ variable {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [Measurable
 
 /-- **Optimality of the Metropolis acceptance.** Let `κ` be reversible with respect to the
 probability `π`, with `1 - P + Π` invertible (for instance `κ` irreducible). If `κ` moves off the
-diagonal at most as often as the proposal `q`, whose rows sum to at most `1`, then the
-Metropolis–Hastings kernel for `π` and `q` has at most the asymptotic variance of `κ`, for every
-function `f`. -/
+diagonal at most as often as the proposal `q`, whose diagonal entries are nonnegative and whose rows
+sum to at most `1`, then the Metropolis–Hastings kernel for `π` and `q` has at most the asymptotic
+variance of `κ`, for every function `f`. -/
 theorem IsReversible.asymptoticVariance_metropolisHastingsKernel_le (hκ : κ.IsReversible π)
     (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix))
     (hq : ∀ x, 0 ≤ q x x) (hq₁ : ∀ x, ∑ y, q x y ≤ 1)
