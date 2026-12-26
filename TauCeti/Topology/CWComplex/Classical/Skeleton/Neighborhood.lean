@@ -10,6 +10,10 @@ public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.Analysis.Normed.Module.Ball.Radial.Push
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.CellDeformation
 
+import TauCeti.Topology.Constructions.SumProd
+import TauCeti.Topology.Homeomorph.SetCongr
+import TauCeti.Topology.Homeomorph.Sigma
+
 /-!
 # The skeleton with the cores of its top cells removed
 
@@ -62,6 +66,8 @@ available for open subspaces.
   in `Xⁿ`.
 * `TauCeti.skeletonNeighborhoodHomotopy_mem_skeletonOpenNeighborhood`: the homotopy keeps
   `skeletonOpenNeighborhood C n` inside itself.
+* `TauCeti.openCellsAnnulusHomeomorph`: the intersection of `skeletonOpenNeighborhood C n` with
+  the open `n`-cells is homeomorphic to the disjoint union of open annuli `2⁻¹ < ‖y‖ < 1`.
 
 ## References
 
@@ -431,5 +437,68 @@ lemma skeletonNeighborhoodHomotopy_mem_skeletonOpenNeighborhood {n : ℕ} (t : I
     (skeletonNeighborhoodHomotopy C n (t, x) : X) ∈ skeletonOpenNeighborhood C n :=
   skeletonNeighborhoodHomotopy_mem_diff_iUnion_image (closedBall_subset_ball (by norm_num))
     (fun _ _ h hz ↦ mem_closedBall_zero_iff.2 (h.trans (mem_closedBall_zero_iff.1 hz))) t x hx
+
+variable (C) in
+/-- The intersection of `TauCeti.skeletonOpenNeighborhood C n` with the open `n`-cells is
+homeomorphic to the disjoint union of the open annuli `{y : Fin n → ℝ | ‖y‖ ∈ Set.Ioo 2⁻¹ 1}`, one
+for each `n`-cell. -/
+def openCellsAnnulusHomeomorph (n : ℕ) :
+    ((Subtype.val ⁻¹' skeletonOpenNeighborhood C n ∩
+        (Subtype.val ⁻¹' (skeletonLT C (n : ℕ∞) : Set X))ᶜ :
+      Set (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)) : Type u) ≃ₜ
+    Σ _ : cell C n, {y : Fin n → ℝ | ‖y‖ ∈ Set.Ioo (2⁻¹ : ℝ) 1} :=
+  let t : cell C n → Set (ball (0 : Fin n → ℝ) 1) := fun _ ↦ {y | (2 : ℝ)⁻¹ < ‖(y : Fin n → ℝ)‖}
+  have hiff (x : ((Subtype.val ⁻¹' (skeletonLT C (n : ℕ∞) : Set X))ᶜ :
+      Set (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X))) :
+      x ∈ Subtype.val ⁻¹' (Subtype.val ⁻¹' skeletonOpenNeighborhood C n) ↔
+        openCellsHomeomorph (C := C) n x ∈ univ.sigma t := by
+    have hx := (openCellsHomeomorph (C := C) n).symm_apply_apply x
+    have hmap : map n (openCellsHomeomorph (C := C) n x).1
+        (openCellsHomeomorph (C := C) n x).2 = (x.val : X) := by
+      rw [← openCellsHomeomorph_symm_apply_coe (C := C) n, hx]
+    simp only [mem_preimage, mem_sigma_iff, mem_univ, true_and, t, mem_ofPred_eq]
+    rw [← hmap, map_mem_skeletonOpenNeighborhood_iff (C := C) _
+      (mem_ball_zero_iff.1 (openCellsHomeomorph (C := C) n x).2.property).le]
+  have hA : {y : Fin n → ℝ | ‖y‖ ∈ Set.Ioo (2⁻¹ : ℝ) 1} ⊆ ball (0 : Fin n → ℝ) 1 :=
+    fun _ hy ↦ mem_ball_zero_iff.2 hy.2
+  (Homeomorph.Set.preimageVal inter_subset_right).symm.trans <|
+    (Homeomorph.setCongr (Subtype.preimage_coe_inter_self _ _)).trans <|
+      ((openCellsHomeomorph (C := C) n).subtype hiff).trans <|
+        (Homeomorph.Set.univSigma t).trans <|
+          Homeomorph.sigmaCongrRight fun _ ↦
+            (Homeomorph.setCongr (by ext ⟨y, hy⟩; simp [t, mem_ball_zero_iff.1 hy])).trans
+              (Homeomorph.Set.preimageVal hA)
+
+/-- The inverse of `TauCeti.openCellsAnnulusHomeomorph` sends a point in the `i`-th open annulus to
+its image under the characteristic map of `i`. -/
+@[simp]
+lemma openCellsAnnulusHomeomorph_symm_apply_coe (n : ℕ)
+    (p : Σ _ : cell C n, {y : Fin n → ℝ | ‖y‖ ∈ Set.Ioo (2⁻¹ : ℝ) 1}) :
+    (((openCellsAnnulusHomeomorph C n).symm p).val : X) = map n p.1 p.2 := by
+  simp only [openCellsAnnulusHomeomorph, Homeomorph.symm_trans_apply, Homeomorph.symm_symm,
+    Homeomorph.Set.preimageVal_apply, Homeomorph.setCongr_symm_apply,
+    Homeomorph.subtype_symm_apply_coe, Homeomorph.sigmaCongrRight_symm,
+    Homeomorph.sigmaCongrRight_apply, Homeomorph.Set.coe_univSigma_symm_apply,
+    openCellsHomeomorph_symm_apply_coe]
+  congr 1
+  exact congrArg (fun q : ball (0 : Fin n → ℝ) 1 ↦ (q : Fin n → ℝ))
+    (congrArg Subtype.val (Homeomorph.Set.preimageVal_symm_apply _ p.2))
+
+/-- A point lying in the open `n`-cell `i` and in `TauCeti.skeletonOpenNeighborhood C n` is sent by
+`TauCeti.openCellsAnnulusHomeomorph` to the summand indexed by `i`, with coordinate its image under
+the inverse characteristic map of `i`. -/
+lemma openCellsAnnulusHomeomorph_apply {n : ℕ} {i : cell C n}
+    {x : ((Subtype.val ⁻¹' skeletonOpenNeighborhood C n ∩
+        (Subtype.val ⁻¹' (skeletonLT C (n : ℕ∞) : Set X))ᶜ :
+      Set (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)) : Type u)}
+    (hx : (x.val : X) ∈ openCell (C := C) n i) :
+    openCellsAnnulusHomeomorph C n x = ⟨i, ⟨(map n i).symm x.val, by
+      have hy := map_symm_mem_ball n hx
+      have hopen : (x.val : X) ∈ skeletonOpenNeighborhood C n := x.property.1
+      rw [← map_map_symm n hx,
+        map_mem_skeletonOpenNeighborhood_iff (C := C) i (mem_ball_zero_iff.1 hy).le] at hopen
+      exact ⟨hopen, mem_ball_zero_iff.1 hy⟩⟩⟩ :=
+  (openCellsAnnulusHomeomorph C n).symm.injective <| Subtype.ext <| Subtype.ext <| by
+    rw [Homeomorph.symm_apply_apply, openCellsAnnulusHomeomorph_symm_apply_coe, map_map_symm n hx]
 
 end TauCeti

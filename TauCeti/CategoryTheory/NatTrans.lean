@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.NatIso
 
+import Mathlib.CategoryTheory.MorphismProperty.Basic
+
 /-!
 # Extending natural transformations along object presentations
 
@@ -17,7 +19,9 @@ When each such morphism lifts to a common stage, ordinary naturality there verif
 this condition. In particular, this extends compatible component maps in stage recovery.
 
 The file also shows that natural transformations which agree on an object agree on every isomorphic
-object (`CategoryTheory.NatTrans.app_eq_of_iso`).
+object (`CategoryTheory.NatTrans.app_eq_of_iso`), and provides
+`CategoryTheory.NatTrans.isIso_app_iff_of_isIso_map`, transferring isomorphism of natural
+transformation components along a morphism inverted by both functors.
 -/
 
 public noncomputable section
@@ -28,6 +32,15 @@ namespace CategoryTheory.NatTrans
 lemma app_eq_of_iso {C D : Type*} [Category* C] [Category* D] {F G : C ⥤ D} (τ τ' : F ⟶ G)
     {X Y : C} (e : X ≅ Y) (h : τ.app X = τ'.app X) : τ.app Y = τ'.app Y := by
   rw [← cancel_epi (F.map e.hom), τ.naturality, τ'.naturality, h]
+
+/-- If `F` and `G` both send `g : X ⟶ Y` to an isomorphism, then a natural transformation
+`α : F ⟶ G` has an isomorphism component at `X` if and only if it has an isomorphism component
+at `Y`. -/
+lemma isIso_app_iff_of_isIso_map {C D : Type*} [Category* C] [Category* D]
+    {F G : C ⥤ D} (α : F ⟶ G) {X Y : C} (g : X ⟶ Y) [IsIso (F.map g)] [IsIso (G.map g)] :
+    IsIso (α.app X) ↔ IsIso (α.app Y) :=
+  (MorphismProperty.isomorphisms D).arrow_mk_iso_iff
+    (Arrow.isoMk (asIso (F.map g)) (asIso (G.map g)) (α.naturality g))
 
 end CategoryTheory.NatTrans
 

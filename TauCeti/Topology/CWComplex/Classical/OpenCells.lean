@@ -11,6 +11,8 @@ public import Mathlib.Topology.PartialHomeomorph.Basic
 public import TauCeti.Analysis.Normed.Module.Ball.Retraction
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 
+import TauCeti.Topology.Homeomorph.SetCongr
+
 /-!
 # The open cells lying between two consecutive skeleta
 
@@ -50,6 +52,8 @@ difference of the two skeleta.
   `n`-skeleton with source the open cell and target the open unit ball.
 * `TauCeti.iUnionOpenCellHomeomorph`: that union is homeomorphic to the disjoint union of one
   open unit ball for each cell of the top dimension.
+* `TauCeti.openCellsHomeomorph`: the complement of the `(n - 1)`-skeleton in the `n`-skeleton is
+  homeomorphic to the disjoint union of one open unit ball for each `n`-cell.
 
 ## References
 
@@ -378,5 +382,36 @@ lemma iUnionOpenCellHomeomorph_symm_apply {i : cell C n}
     (iUnionOpenCellHomeomorph n).symm x = ⟨i, ⟨(map n i).symm x, map_symm_mem_ball n hx⟩⟩ := by
   rw [Homeomorph.symm_apply_eq]
   exact Subtype.ext (map_map_symm n hx).symm
+
+/-- **The complement of the `(n - 1)`-skeleton in the `n`-skeleton is homeomorphic to the disjoint
+union of one open unit ball for each `n`-cell.** Its inverse and forward maps are described by
+`TauCeti.openCellsHomeomorph_symm_apply_coe` and `TauCeti.openCellsHomeomorph_apply`. -/
+noncomputable def openCellsHomeomorph :
+    ((Subtype.val ⁻¹' (skeletonLT C (n : ℕ∞) : Set X))ᶜ :
+      Set (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)) ≃ₜ
+    Σ _ : cell C n, ball (0 : Fin n → ℝ) 1 :=
+  (Homeomorph.setCongr (by rw [sdiff_eq, Subtype.preimage_coe_self_inter, preimage_compl])).trans <|
+    (Homeomorph.Set.preimageVal sdiff_subset).trans <|
+      (Homeomorph.setCongr (skeletonLT_succ_diff_skeletonLT n)).trans
+        (iUnionOpenCellHomeomorph n).symm
+
+/-- The inverse of `TauCeti.openCellsHomeomorph` sends a point in the `i`-th open unit ball to its
+image under the characteristic map of `i`. -/
+@[simp]
+lemma openCellsHomeomorph_symm_apply_coe (p : Σ _ : cell C n, ball (0 : Fin n → ℝ) 1) :
+    (((openCellsHomeomorph (C := C) n).symm p).val : X) = map n p.1 p.2 := by
+  simp only [openCellsHomeomorph, Homeomorph.symm_trans_apply, Homeomorph.symm_symm,
+    Homeomorph.setCongr_symm_apply, Homeomorph.Set.preimageVal_symm_apply,
+    iUnionOpenCellHomeomorph_apply]
+
+/-- A point lying in the open `n`-cell `i` is sent by `TauCeti.openCellsHomeomorph` to the summand
+indexed by `i`, with coordinate its image under the inverse characteristic map of `i`. -/
+lemma openCellsHomeomorph_apply {i : cell C n}
+    {x : ((Subtype.val ⁻¹' (skeletonLT C (n : ℕ∞) : Set X))ᶜ :
+      Set (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X))}
+    (hx : (x.val : X) ∈ openCell (C := C) n i) :
+    openCellsHomeomorph n x = ⟨i, ⟨(map n i).symm x.val, map_symm_mem_ball n hx⟩⟩ :=
+  (openCellsHomeomorph n).symm.injective <| Subtype.ext <| Subtype.ext <| by
+    rw [Homeomorph.symm_apply_apply, openCellsHomeomorph_symm_apply_coe, map_map_symm n hx]
 
 end TauCeti
