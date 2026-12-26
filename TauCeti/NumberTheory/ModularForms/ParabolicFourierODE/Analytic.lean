@@ -101,8 +101,9 @@ private theorem contDiffOn_horizontalDerivative {g g' : ℝ × ℝ → ι → �
   intro p hp
   have hgAt := (hg.contDiffAt ((isOpen_Ioi.prod isOpen_univ).mem_nhds hp)).differentiableAt
     (by simp)
-  have hpath := hgAt.hasFDerivAt.comp_hasDerivAt p.2
-    ((hasDerivAt_const p.2 p.1).prodMk (hasDerivAt_id p.2))
+  have hinner : HasDerivAt (fun t : ℝ ↦ (p.1, t)) (0, 1) p.2 :=
+    (hasDerivAt_const p.2 p.1).prodMk (hasDerivAt_id p.2)
+  have hpath := hgAt.hasFDerivAt.comp_hasDerivAt p.2 hinner
   simpa only [Function.comp_def] using (hderiv p.1 hp.1 p.2).unique hpath
 
 /-- The first horizontal derivative of the gauge is jointly smooth at positive height. -/
