@@ -8,9 +8,8 @@ module
 public import TauCeti.Algebra.Group.Submonoid.NSMulSaturation
 public import TauCeti.Combinatorics.Enumerative.LatticePoint.Diophantine.Monoid
 public import TauCeti.Combinatorics.GraverBasis
-import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Data.Set.Card
+import TauCeti.Data.Nat.MinRatio
 
 /-!
 # Completely fundamental solutions of a linear homogeneous Diophantine system
@@ -26,9 +25,10 @@ meaningful.
 This file characterizes the completely fundamental elements of `E_Φ` without reference to the
 cone. They are the nonzero solutions of minimal support among the nonzero solutions that are not a
 proper multiple of a solution, and they are exactly the circuits of `Φ` (`Matrix.circuits`) with
-nonnegative entries. In particular there are only finitely many of them. Every nonzero solution
-`α` dominates, in its support, a completely fundamental solution `β`, and subtracting from a
-multiple of `α` the multiple of `β` that kills a coordinate leaves a solution of smaller support.
+nonnegative entries. In particular there are only finitely many of them. The support of every
+nonzero solution `α` contains the support of a completely fundamental solution `β`, and
+subtracting from a multiple of `α` the multiple of `β` that kills a coordinate leaves a solution of
+smaller support.
 Hence every solution has a positive multiple that is a sum of completely fundamental solutions:
 they generate `E_Φ` up to saturation.
 
@@ -43,8 +43,8 @@ they generate `E_Φ` up to saturation.
 * `Matrix.isCompletelyFundamental_solutionMonoid_iff_natCast_mem_circuits`: they are the circuits
   of `Φ` with nonnegative entries.
 * `Matrix.finite_setOf_isCompletelyFundamental_solutionMonoid`: there are finitely many of them.
-* `Matrix.exists_isCompletelyFundamental_support_subset`: every nonzero solution dominates, in its
-  support, a completely fundamental one.
+* `Matrix.exists_isCompletelyFundamental_support_subset`: every nonzero solution has support
+  containing that of a completely fundamental one.
 * `Matrix.nsmulSaturation_closure_setOf_isCompletelyFundamental`: every solution has a positive
   multiple that is a sum of completely fundamental solutions.
 
@@ -71,19 +71,17 @@ structure IsCompletelyFundamental {M : Type*} [AddMonoid M] (F : Set M) (β : M)
   exists_eq_nsmul ⦃n : ℕ⦄ (hn : 0 < n) ⦃a a' : M⦄ (ha : a ∈ F) (ha' : a' ∈ F)
     (h : n • β = a + a') : ∃ i ≤ n, a = i • β ∧ a' = (n - i) • β
 
-/-- A completely fundamental element of a submonoid of `ι → ℕ` is not a proper multiple of an
-element of the submonoid. -/
-theorem IsCompletelyFundamental.eq_one_of_eq_nsmul {ι : Type*} {S : AddSubmonoid (ι → ℕ)}
-    {β β' : ι → ℕ} {m : ℕ} (hβ : IsCompletelyFundamental (S : Set (ι → ℕ)) β) (hβ' : β' ∈ S)
-    (h : β = m • β') : m = 1 := by
-  obtain ⟨k, hk⟩ := Function.ne_iff.1 hβ.ne_zero
-  have hm : m ≠ 0 := by rintro rfl; exact hk (by simp [h])
+/-- In a cancellative torsion-free additive monoid, a completely fundamental element of a
+submonoid is not a proper multiple of an element of the submonoid. -/
+theorem IsCompletelyFundamental.eq_one_of_eq_nsmul {M : Type*} [AddCancelMonoid M]
+    [IsAddTorsionFree M] {S : AddSubmonoid M} {β β' : M} {m : ℕ}
+    (hβ : IsCompletelyFundamental (S : Set M) β) (hβ' : β' ∈ S) (h : β = m • β') : m = 1 := by
+  have hm : m ≠ 0 := by rintro rfl; exact hβ.ne_zero (by simp [h])
   -- Split `β = m • β'` as `β' + (m - 1) • β'`: then `β'` is a multiple `i • β` of `β`.
   obtain ⟨i, -, hi, -⟩ := hβ.exists_eq_nsmul one_pos hβ' (S.nsmul_mem hβ' (m - 1)) (by
     rw [one_nsmul, h, ← succ_nsmul', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hm)])
-  have hk' : m * i * β k = 1 * β k := by
-    simpa [hi, mul_assoc] using (congrFun h k).symm
-  exact Nat.eq_one_of_mul_eq_one_right (Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hk) hk')
+  have hmi : (m * i) • β = 1 • β := by rw [one_nsmul, mul_nsmul', ← hi, ← h]
+  exact Nat.eq_one_of_mul_eq_one_right (IsAddTorsionFree.nsmul_left_injective hβ.ne_zero hmi)
 
 end TauCeti
 
@@ -228,32 +226,13 @@ theorem finite_setOf_isCompletelyFundamental_solutionMonoid (Φ : Matrix κ ι �
   (Φ.circuits_finite.preimage (Nat.cast_injective.comp_left).injOn).subset fun _ h =>
     isCompletelyFundamental_solutionMonoid_iff_natCast_mem_circuits.1 h
 
-/-- Every nonzero solution dominates, in its support, a completely fundamental solution. -/
+/-- The support of every nonzero solution contains the support of a completely fundamental
+solution. -/
 theorem exists_isCompletelyFundamental_support_subset {α : ι → ℕ} (hα : α ∈ Φ.solutionMonoid)
     (hα0 : α ≠ 0) :
     ∃ β, IsCompletelyFundamental (Φ.solutionMonoid : Set (ι → ℕ)) β ∧ support β ⊆ support α :=
   let ⟨γ, hγ, hγα⟩ := exists_natCast_mem_circuits_support_subset hα hα0
   ⟨γ, isCompletelyFundamental_of_natCast_mem_circuits hγ, hγα⟩
-
-/-- The pivot of the elimination: for `b ≠ 0`, a coordinate `j` in the support of `b` at which the
-ratio `a i / b i` is least over the support of `b`, so that `a j • b ≤ b j • a`. -/
-private theorem exists_apply_ne_zero_smul_le_smul {ι : Type*} [Finite ι] (a b : ι → ℕ)
-    (hb : b ≠ 0) : ∃ j, b j ≠ 0 ∧ a j • b ≤ b j • a := by
-  classical
-  have := Fintype.ofFinite ι
-  obtain ⟨k, hk⟩ := Function.ne_iff.1 hb
-  obtain ⟨j, hj, hmin⟩ := (Finset.univ.filter fun i => b i ≠ 0).exists_min_image
-    (fun i => (a i : ℚ) / b i) ⟨k, by simpa using hk⟩
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj hmin
-  refine ⟨j, hj, fun i => ?_⟩
-  simp only [Pi.smul_apply, smul_eq_mul]
-  rcases eq_or_ne (b i) 0 with hi | hi
-  · simp [hi]
-  · have h := hmin i hi
-    rw [div_le_div_iff₀ (Nat.cast_pos.2 (Nat.pos_of_ne_zero hj))
-      (Nat.cast_pos.2 (Nat.pos_of_ne_zero hi))] at h
-    rw [mul_comm (b j)]
-    exact_mod_cast h
 
 /-- **The completely fundamental solutions generate the solution monoid up to saturation**: every
 solution has a positive multiple that is a sum of completely fundamental solutions. -/
