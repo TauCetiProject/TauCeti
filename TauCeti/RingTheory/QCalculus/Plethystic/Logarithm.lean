@@ -199,7 +199,8 @@ theorem adamsSum_torusScale {q : Rˣ} (hq : ∀ r : ℕ+, ψ r q = (q : R) ^ (r 
       rw [Finsupp.sum_smul_index (by simp), Finsupp.mul_sum]
       simp [mul_left_comm]
     rw [coeff_adamsExpand_nsmul, coeff_adamsExpand_nsmul, coeff_torusScale, map_mul, hsum,
-      _root_.zpow_mul, zpow_natCast, Units.map_val_zpow (v := q ^ (r.toPNat' : ℕ)) (hq _)]
+      _root_.zpow_mul, zpow_natCast, Units.map_val_zpow (v := q ^ (r.toPNat' : ℕ))
+        (by rw [hq, Units.val_pow_eq_pow_val])]
   · rw [h, h, mul_zero]
 
 /-- Weighted sums commute with the action of the positive integers. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.RingTheory.Polynomial.Primitive
 
 /-!
 # Cyclotomic factors of rational and integral polynomials
@@ -46,14 +47,9 @@ theorem prod_cyclotomic_dvd_of_aeval_eq_zero {K : Type*} [CommRing K] [IsDomain 
     (h : ∀ m ∈ s, ∃ ζ : K, IsPrimitiveRoot ζ m ∧ aeval ζ p = 0) :
     ∏ m ∈ s, cyclotomic m ℤ ∣ p := by
   refine Finset.prod_dvd_of_isRelPrime (fun m _ n _ hmn ↦ ?_) fun m hm ↦ ?_
-  · rcases m.eq_zero_or_pos with rfl | hm
-    · simpa [Function.onFun] using isRelPrime_one_left
-    rcases n.eq_zero_or_pos with rfl | hn
-    · simpa [Function.onFun] using isRelPrime_one_right
-    refine (cyclotomic.irreducible hm).isRelPrime_iff_not_dvd.2 fun hd ↦ hmn ?_
-    exact cyclotomic_injective (R := ℤ) <| eq_of_monic_of_associated (cyclotomic.monic _ _)
-      (cyclotomic.monic _ _) <| (cyclotomic.irreducible hm).associated_of_dvd
-        (cyclotomic.irreducible hn) hd
+  · exact (cyclotomic.isPrimitive m ℤ).isRelPrime_of_isCoprime_map (Int.castRingHom ℚ)
+      (by simp [(cyclotomic.monic m ℤ).leadingCoeff])
+      (by simpa only [map_cyclotomic_int] using cyclotomic.isCoprime_rat hmn)
   · obtain ⟨ζ, hζ, h0⟩ := h m hm
     rcases m.eq_zero_or_pos with rfl | hm
     · simp

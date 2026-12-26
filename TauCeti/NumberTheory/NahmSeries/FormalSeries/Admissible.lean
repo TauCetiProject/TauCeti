@@ -249,7 +249,7 @@ theorem isPlethysticAdmissible_formalNahmSeries (hA : A.IsSymm)
         ψ r (LaurentPolynomial.eval₂ (algebraMap ℚ R) q x) := by
     rw [eval₂_expandMonoidHom, LaurentPolynomial.hom_eval₂,
       Subsingleton.elim ((ψ r).comp (algebraMap ℚ R)) (algebraMap ℚ R),
-      Units.map_eq_of_val_eq (v := q ^ (r : ℕ)) (hψ r)]
+      Units.map_eq_of_val_eq (v := q ^ (r : ℕ)) (by rw [hψ, Units.val_pow_eq_pow_val])]
   have h := eval₂_logShiftRatio_eq hA q hp
   rw [map_mul, LaurentPolynomial.eval₂_toLaurent, logShiftRatio, ← coeff_map,
     map_plethysticLog hφ (constantCoeff_nahmShiftRatio hA _ _), map_nahmShiftRatio,

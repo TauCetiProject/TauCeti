@@ -233,8 +233,8 @@ theorem coeff_plethysticLog_mem_range_eval₂ {q : Rˣ}
       (LaurentPolynomial.eval₂ (Int.castRingHom R) q).range :=
     Subring.closure_le.2 <| Set.range_subset_iff.2 fun k ↦ ⟨T k, LaurentPolynomial.eval₂_T _ _ _⟩
   refine hle (coeff_plethysticLog_mem ψ (Set.forall_mem_range.2 fun k r ↦ ?_) hF (fun n ↦ ?_) n)
-  · rw [Units.map_val_zpow (v := q ^ (r : ℕ)) (hq r), ← zpow_natCast, zpow_comm, zpow_natCast,
-      Units.val_pow_eq_pow_val]
+  · rw [Units.map_val_zpow (v := q ^ (r : ℕ)) (by rw [hq, Units.val_pow_eq_pow_val]),
+      ← zpow_natCast, zpow_comm, zpow_natCast, Units.val_pow_eq_pow_val]
   · obtain ⟨p, hp⟩ := h n
     rw [← hp]
     clear hp
