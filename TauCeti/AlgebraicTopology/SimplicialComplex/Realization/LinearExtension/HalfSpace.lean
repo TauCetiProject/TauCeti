@@ -30,7 +30,7 @@ variable {ι E : Type*} [AddCommMonoid E] [Module ℝ E] {K : AbstractSimplicial
 /-- A linear extension of vertex data in a half-space meets its supporting hyperplane exactly
 on the faces all of whose vertices lie in the hyperplane. Only vertices of positive weight at
 the point in question are involved. -/
-theorem linearExtension_eq_iff (ℓ : E →ₗ[ℝ] ℝ) (p : ι → E) {c : ℝ}
+theorem apply_linearExtension_eq_iff_of_le (ℓ : E →ₗ[ℝ] ℝ) (p : ι → E) {c : ℝ}
     (x : Realization K) (hp : ∀ v ∈ x.val.support, c ≤ ℓ (p v)) :
     ℓ (K.linearExtension p x) = c ↔ ∀ v ∈ x.val.support, ℓ (p v) = c := by
   classical
@@ -55,7 +55,7 @@ variable {ι E : Type*} [AddCommGroup E] [Module ℝ E] {K : AbstractSimplicialC
 /-- Interpolating with a secant map preserves the inverse image of a supporting hyperplane
 when that inverse image is determined by the vertices of the carrier. The interpolation
 parameter may vary arbitrarily in the unit interval; no smoothness is needed. -/
-theorem lineMap_secantMap_eq_iff (ℓ : E →ₗ[ℝ] ℝ) (f : Realization K → E) {c : ℝ}
+theorem apply_lineMap_secantMap_eq_iff_of_le (ℓ : E →ₗ[ℝ] ℝ) (f : Realization K → E) {c : ℝ}
     (x : Realization K) (hx : c ≤ ℓ (f x))
     (hv : ∀ v ∈ x.val.support, c ≤ ℓ (f (vertex K v)))
     (hface : ℓ (f x) = c ↔ ∀ v ∈ x.val.support, ℓ (f (vertex K v)) = c)
@@ -63,7 +63,7 @@ theorem lineMap_secantMap_eq_iff (ℓ : E →ₗ[ℝ] ℝ) (f : Realization K �
     ℓ (AffineMap.lineMap (f x) (K.secantMap f x) t) = c ↔ ℓ (f x) = c := by
   have hsec : ℓ (K.secantMap f x) = c ↔ ℓ (f x) = c := by
     simpa only [linearExtension_apply, Finsupp.linearCombination_apply, secantMap_apply] using
-      (ℓ.linearExtension_eq_iff (fun v => f (vertex K v)) x hv).trans hface.symm
+      (ℓ.apply_linearExtension_eq_iff_of_le (fun v => f (vertex K v)) x hv).trans hface.symm
   have hbound : c ≤ ℓ (K.secantMap f x) :=
     (convex_halfSpace_ge ℓ.isLinear c).secantMap_mem hv
   rw [AffineMap.lineMap_apply_module, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
@@ -81,7 +81,7 @@ theorem lineMap_secantMap_eq_iff (ℓ : E →ₗ[ℝ] ℝ) (f : Realization K �
 /-- The hyperplane preservation property for secant interpolation also holds after a change
 of realization coordinates affine on every simplex, such as a subdivision map. The hypothesis
 on carriers is imposed on the original map, before changing coordinates. -/
-theorem lineMap_secantMap_comp_eq_iff {κ : Type*} {L : AbstractSimplicialComplex κ}
+theorem apply_lineMap_secantMap_comp_eq_iff_of_le {κ : Type*} {L : AbstractSimplicialComplex κ}
     (ℓ : E →ₗ[ℝ] ℝ) (f : Realization K → E) {c : ℝ} (hf : ∀ x, c ≤ ℓ (f x))
     (hface : ∀ x, ℓ (f x) = c ↔ ∀ v ∈ x.val.support, ℓ (f (vertex K v)) = c)
     (φ : Realization L → Realization K)
@@ -89,7 +89,7 @@ theorem lineMap_secantMap_comp_eq_iff {κ : Type*} {L : AbstractSimplicialComple
     (x : Realization L) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     ℓ (AffineMap.lineMap (f (φ x)) (L.secantMap (f ∘ φ) x) t) = c ↔ ℓ (f (φ x)) = c := by
   classical
-  apply ℓ.lineMap_secantMap_eq_iff (f ∘ φ) x (hf _) (fun v _ => hf _) _ ht
+  apply ℓ.apply_lineMap_secantMap_eq_iff_of_le (f ∘ φ) x (hf _) (fun v _ => hf _) _ ht
   rw [Function.comp_apply, hface, hφ, support_linearExtension]
   constructor
   · intro hy v hv
