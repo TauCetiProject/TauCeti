@@ -1240,9 +1240,9 @@ theorem existsUnique_circle_eq_zpow (χ : Circle →ₜ* Circle) :
       (χ.continuous.comp AddCircle.continuous_toCircle)
   obtain ⟨n, hn⟩ := AddChar.exists_fourierAddChar_eq ψ hψ
   have hn' (z : Circle) : χ z = z ^ n := by
-    obtain ⟨x, rfl⟩ := (AddCircle.homeomorphCircle (T := (1 : ℝ)) one_ne_zero).surjective z
+    obtain ⟨x, rfl⟩ := AddCircle.surjective_toCircle (T := (1 : ℝ)) one_ne_zero z
     apply Circle.ext
-    simpa only [AddCircle.homeomorphCircle_apply, TauCeti.fourierAddChar_apply,
+    simpa only [TauCeti.fourierAddChar_apply,
       AddCircle.fourier_apply, AddCircle.toCircle_zsmul, ψ, AddChar.coe_mk] using
       (DFunLike.congr_fun hn x).symm
   refine ⟨n, hn', fun m hm ↦ ?_⟩

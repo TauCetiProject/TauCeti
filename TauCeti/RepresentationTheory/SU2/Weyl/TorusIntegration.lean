@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.SU2.Weyl.Integration
 import TauCeti.RepresentationTheory.Compact.Circle
+import TauCeti.Topology.Circle.AddCircle
 public import Mathlib.MeasureTheory.Group.Circle
 public import Mathlib.Analysis.Fourier.AddCircle
 
@@ -111,9 +112,8 @@ theorem weyl_integration_formula_circle {f : SU2 → ℂ} (hf : Continuous f)
     AddCircle.continuous_toCircle
     (by
       intro z
-      obtain ⟨θ, hθ⟩ := (AddCircle.homeomorphCircle (T := 2 * Real.pi)
-        (by positivity)).surjective z
-      exact ⟨Multiplicative.ofAdd θ, (AddCircle.homeomorphCircle_apply _ θ).symm.trans hθ⟩)
+      obtain ⟨θ, hθ⟩ := AddCircle.surjective_toCircle (T := 2 * Real.pi) (by positivity) z
+      exact ⟨Multiplicative.ofAdd θ, hθ⟩)
     (by simp)
   have hmap := he.comp (measurePreserving_ofAdd_haarAddCircle (T := 2 * Real.pi))
   have hmeas : MeasurableEmbedding (fun θ : AddCircle (2 * Real.pi) ↦
