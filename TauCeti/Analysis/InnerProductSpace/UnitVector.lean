@@ -28,6 +28,7 @@ equality, by Pythagoras, when `e` is a unit vector.
 ## Main results
 
 * `TauCeti.norm_inner_sub_one_le`: `‖⟪ξ, x⟫ - 1‖ ≤ ‖x - ξ‖` for a unit vector `ξ`.
+* `TauCeti.inner_sub_inner_smul_self_eq_zero`: `⟪ξ, x - ⟪ξ, x⟫ ξ⟫ = 0` for a unit vector `ξ`.
 * `TauCeti.one_sub_inner_ne_zero`: `1 - ⟪b, w⟫ ≠ 0` for `‖b‖ ≤ 1` and `‖w‖ < 1`.
 * `TauCeti.one_sub_inner_ne_zero_of_ne`: `1 - ⟪b, w⟫ ≠ 0` for distinct vectors `b`, `w` of the
   closed unit ball.
@@ -54,6 +55,11 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 theorem norm_inner_sub_one_le {ξ : E} (hξ : ‖ξ‖ = 1) (x : E) : ‖⟪ξ, x⟫_𝕜 - 1‖ ≤ ‖x - ξ‖ := by
   rw [← inner_self_eq_one_of_norm_eq_one hξ, ← inner_sub_right]
   simpa [hξ] using norm_inner_le_norm (𝕜 := 𝕜) ξ (x - ξ)
+
+/-- For a unit vector `ξ`, the remainder `x - ⟪ξ, x⟫ ξ` of `x` is orthogonal to `ξ`. -/
+theorem inner_sub_inner_smul_self_eq_zero {ξ : E} (hξ : ‖ξ‖ = 1) (x : E) :
+    ⟪ξ, x - ⟪ξ, x⟫_𝕜 • ξ⟫_𝕜 = 0 := by
+  rw [inner_sub_right, inner_smul_right, inner_self_eq_one_of_norm_eq_one hξ, mul_one, sub_self]
 
 variable (𝕜) in
 /-- The coefficient of a point of the open unit ball against a vector of the closed unit ball is
