@@ -265,6 +265,40 @@ theorem LaurentConvergesAt.of_norm_le {S : Type*} [SeminormedAddGroup S] {ρ : �
     (fun n ↦ by simpa using mul_le_mul_of_nonneg_right (h n) (abs_nonneg (ρ ^ n)))
     (by simpa using (laurentConvergesAt_iff.1 ha).norm)
 
+/-- **The Gauss norm of a convergent series is attained**: if `∑ aₙ tⁿ` converges on the circle
+`|t| = ρ`, then some weighted coefficient norm `‖aₙ‖ ρⁿ` equals `|a|_ρ`. -/
+theorem LaurentConvergesAt.exists_norm_mul_zpow_eq_laurentGaussNorm {ρ : ℝ} {a : ℤ → R}
+    (ha : LaurentConvergesAt ρ a) : ∃ n, ‖a n‖ * ρ ^ n = laurentGaussNorm ρ a := by
+  rcases (laurentGaussNorm_nonneg ρ a).eq_or_lt with h0 | hM
+  · -- the weighted norm in degree `0` is `‖a 0‖ ≥ 0`
+    refine ⟨0, le_antisymm (h0 ▸ le_laurentGaussNorm ha.bddAbove 0) ?_⟩
+    rw [← h0, zpow_zero, mul_one]
+    exact norm_nonneg _
+  -- only finitely many weighted norms reach half the Gauss norm; the largest of them is attained
+  set S := {n | ¬‖a n‖ * ρ ^ n < laurentGaussNorm ρ a / 2}
+  have hS : S.Finite := eventually_cofinite.1 <| ha.eventually (gt_mem_nhds (half_pos hM))
+  have hne : S.Nonempty := by
+    by_contra h
+    have hle : laurentGaussNorm ρ a ≤ laurentGaussNorm ρ a / 2 :=
+      laurentGaussNorm_le fun n ↦ (not_not.1 fun hn ↦ h ⟨n, hn⟩).le
+    linarith
+  obtain ⟨m, hm, hmax⟩ := S.exists_max_image (fun n ↦ ‖a n‖ * ρ ^ n) hS hne
+  refine ⟨m, le_antisymm (le_laurentGaussNorm ha.bddAbove m) (laurentGaussNorm_le fun n ↦ ?_)⟩
+  by_cases hn : n ∈ S
+  · exact hmax n hn
+  · exact (not_not.1 hn).le.trans (not_lt.1 hm)
+
+/-- **The Gauss norm detects zero**: at a radius `ρ > 0`, a family whose weighted norms are bounded
+above has Gauss norm `0` exactly when it is zero. -/
+theorem laurentGaussNorm_eq_zero_iff {R : Type*} [NormedAddGroup R] {ρ : ℝ} (hρ : 0 < ρ)
+    {a : ℤ → R} (ha : BddAbove (Set.range fun n ↦ ‖a n‖ * ρ ^ n)) :
+    laurentGaussNorm ρ a = 0 ↔ a = 0 := by
+  refine ⟨fun h ↦ funext fun n ↦ norm_eq_zero.1 <| le_antisymm ?_ (norm_nonneg _), fun h ↦ by
+    simp [h]⟩
+  have hn := le_laurentGaussNorm ha n
+  rw [h] at hn
+  exact nonpos_of_mul_nonpos_left hn (zpow_pos hρ n)
+
 end SeminormedAddGroup
 
 theorem LaurentConvergesAt.smul [SeminormedRing R] {ρ : ℝ} {a : ℤ → R}
