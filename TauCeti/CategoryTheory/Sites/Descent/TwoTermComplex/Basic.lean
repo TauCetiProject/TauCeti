@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import Mathlib.CategoryTheory.Bicategory.Modification.Pseudo
 public import Mathlib.CategoryTheory.Sites.Descent.IsPrestack
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.TwoTermComplex.Basic
 public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
+public import TauCeti.CategoryTheory.Sites.Whiskering
 
 /-!
 # The prestack of quotient groupoids of a presheaf of two-term complexes
@@ -49,6 +51,7 @@ Mathlib's `LocallyDiscreteOpToCat.pullHom` on labels.
 
 ## Main declarations
 
+* `TauCeti.TwoTermComplex.ofHom`: the two-term complex given by a morphism of abelian presheaves.
 * `CategoryTheory.Pseudofunctor.quotientGroupoid`: the pseudofunctor of quotient groupoids of a
   presheaf of two-term complexes of abelian groups.
 * `CategoryTheory.Pseudofunctor.quotientGroupoid.objEquiv`,
@@ -105,10 +108,32 @@ lemma app_right_map_right (φ : K ⟶ K') (f : U ⟶ V) (x : (K.obj U).right) :
     (φ.app V).right.hom ((K.map f).right.hom x) = (K'.map f).right.hom ((φ.app U).right.hom x) :=
   congr($(congrArg Arrow.Hom.right (φ.naturality f)).hom x)
 
+/-- Restricting twice in degree zero is restricting along the composite. -/
+lemma map_left_map_left {X Y Z : Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) (a : (K.obj X).left) :
+    (K.map g).left.hom ((K.map f).left.hom a) = (K.map (f ≫ g)).left.hom a := by
+  simp
+
 /-- Restricting twice in degree one is restricting along the composite. -/
 lemma map_right_map_right {X Y Z : Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) (x : (K.obj X).right) :
     (K.map g).right.hom ((K.map f).right.hom x) = (K.map (f ≫ g)).right.hom x := by
   simp
+
+/-- The presheaf of two-term complexes given by a morphism `d : P ⟶ Q` of abelian presheaves. -/
+@[expose, simps]
+def ofHom {P Q : Cᵒᵖ ⥤ AddCommGrpCat.{w}} (d : P ⟶ Q) : Cᵒᵖ ⥤ Arrow AddCommGrpCat.{w} where
+  obj U := .mk (d.app U)
+  map f := Arrow.homMk (P.map f) (Q.map f) (d.naturality f)
+
+/-- The identification of degree one of the two-term complex given by `d : P ⟶ Q` with `Q`. -/
+def ofHomRight {P Q : Cᵒᵖ ⥤ AddCommGrpCat.{w}} (d : P ⟶ Q) : ofHom d ⋙ Arrow.rightFunc ⟶ Q where
+  app _ := 𝟙 _
+
+/-- The identification `ofHomRight d` sends a section of `Q` to itself. The domain is written as
+`Q.obj U`, the simp normal form of `(ofHom d ⋙ Arrow.rightFunc).obj U`. -/
+@[simp]
+lemma ofHomRight_app_hom_apply {P Q : Cᵒᵖ ⥤ AddCommGrpCat.{w}} (d : P ⟶ Q) (U : Cᵒᵖ)
+    (x : Q.obj U) : AddCommGrpCat.Hom.hom (X := Q.obj U) ((ofHomRight d).app U) x = x :=
+  (rfl)
 
 end TauCeti.TwoTermComplex
 
@@ -386,6 +411,14 @@ theorem isPrestack_quotientGroupoid (J : GrothendieckTopology C)
     · simpa [y] using ht g hg
     · refine hom_ext ((huniq _ fun Z g hg ↦ ?_).trans (label_homMk _ _).symm)
       simp [y, ← hφ g hg]
+
+/-- The quotient groupoids of a two-term complex of abelian sheaves form a prestack. -/
+instance isPrestack_quotientGroupoid_ofHom {J : GrothendieckTopology C}
+    {A B : Sheaf J AddCommGrpCat.{w}} (d : A ⟶ B) :
+    (quotientGroupoid (ofHom d.hom)).IsPrestack J :=
+  isPrestack_quotientGroupoid _ J
+    (A.isSheaf_obj_comp (forget AddCommGrpCat))
+    (B.isSheaf_obj_comp (forget AddCommGrpCat)).isSeparated
 
 section Map
 

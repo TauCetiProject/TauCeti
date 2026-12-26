@@ -82,8 +82,8 @@ example : Function.Injective
   have hadj (a : ℕ) : CycloAdjacent (ZMod 2) 1 (2 ^ a) := by
     rcases a with _ | a
     · exact cycloAdjacent_refl 1
-    · exact (cycloAdjacent_iff_of_charP Nat.prime_two (Nat.one_lt_two_pow a.succ_ne_zero).ne).2
-        ⟨a + 1, a.succ_pos, .inr (one_mul _).symm⟩
+    · exact (cycloAdjacent_iff_of_charP (R := ZMod 2) Nat.prime_two
+        (Nat.one_lt_two_pow a.succ_ne_zero).ne).2 ⟨a + 1, a.succ_pos, .inr (one_mul _).symm⟩
   refine universalValues_injective (n := 1) ?_ _ ⟨0, pow_zero 2⟩
     ((Set.infinite_range_of_injective (Nat.pow_right_injective le_rfl)).mono ?_)
   · refine Relation.isChainConnectedOn_iff_exists.2 ⟨1, ⟨0, pow_zero 2⟩, ?_⟩
@@ -103,7 +103,8 @@ example : Function.Injective (universalValues ℤ[X] (S := {n | 0 < n}) subset_r
 at all positive orders determine the elements of `(ZMod 2)[q]^{n > 0}`. -/
 example : ¬IsCycloAdjConnected (ZMod 2) {n | 0 < n} ∧
     Function.Injective (universalValues (ZMod 2) (S := {n | 0 < n}) subset_rfl) :=
-  ⟨fun h ↦ (isCycloAdjConnected_pos_iff.1 h 3 Nat.prime_three).not_isUnit_of_span_singleton
+  ⟨fun h ↦ (isCycloAdjConnected_pos_iff (R := ZMod 2).1 h 3
+    Nat.prime_three).not_isUnit_of_span_singleton
     (isUnit_iff_ne_zero.2 (by decide)), universalValues_pos_injective Nat.prime_two
       (isHausdorff_span_singleton_iff_not_isUnit.2 (by rw [isUnit_iff_ne_zero]; decide))⟩
 
@@ -113,8 +114,9 @@ example : ¬IsCycloAdjConnected (Localization.Away (2 : ℤ)) {n | 0 < n} ∧
     Function.Injective
       (universalValues (Localization.Away (2 : ℤ)) (S := {n | 0 < n}) subset_rfl) := by
   have : IsDomain (Localization.Away (2 : ℤ)) := Localization.Away.isDomain (by norm_num)
-  refine ⟨fun h ↦ (isCycloAdjConnected_pos_iff.1 h 2 Nat.prime_two).not_isUnit_of_span_singleton
-    ?_, by exact_mod_cast universalValues_pos_injective_of_isLocalizationAway 2⟩
+  refine ⟨fun h ↦ (isCycloAdjConnected_pos_iff (R := Localization.Away (2 : ℤ)).1 h 2
+    Nat.prime_two).not_isUnit_of_span_singleton ?_, by
+      exact_mod_cast universalValues_pos_injective_of_isLocalizationAway 2⟩
   simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (2 : ℤ)) (2 : ℤ)
 
 /-- Over `ℤ[1/Δ]`, an element of `ℤ[1/Δ][q]^{n > 0}` is determined by its universal values at all

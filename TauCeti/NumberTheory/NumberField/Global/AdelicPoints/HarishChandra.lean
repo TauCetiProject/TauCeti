@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
-public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace
+public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Log.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne
-
-import TauCeti.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # The Harish-Chandra map of an adelic group
@@ -22,7 +20,8 @@ H_G : G(𝔸_K) → a_G = Hom_ℤ(X*_K(G), ℝ),    ⟨H_G(x), χ⟩ = log ‖χ
 ```
 where `χ(x) ∈ 𝔸_K^×` is the value of the character `χ` at the adelic point `x`
 (`GroupLike.characterValue`) and `‖·‖` is the idele norm. Since `a_G` is written additively and
-`G(𝔸_K)` multiplicatively, `H_G` takes values in `Multiplicative a_G`.
+`G(𝔸_K)` multiplicatively, `H_G` takes values in `Multiplicative a_G`. It is the case of the idele
+norm of `TauCeti.RealCharacterSpace.logHom`.
 
 Its kernel is the norm-one subgroup `G(𝔸_K)^1` (`TauCeti.AdelicPoints.normOne`). So `H_G`
 vanishes on the rational points, by the product formula, and on every compact subgroup. It is
@@ -37,6 +36,8 @@ continuous.
 
 * `TauCeti.AdelicPoints.harishChandra`: the Harish-Chandra map `H_G`, with
   `TauCeti.AdelicPoints.harishChandra_apply`: `⟨H_G(x), χ⟩ = log ‖χ(x)‖`.
+* `TauCeti.AdelicPoints.harishChandra_eq_logHom`: it is
+  `TauCeti.RealCharacterSpace.logHom` for the idele norm.
 * `TauCeti.AdelicPoints.ker_harishChandra`: its kernel is the norm-one subgroup.
 * `TauCeti.AdelicPoints.harishChandra_diagonal`,
   `TauCeti.AdelicPoints.harishChandra_eq_one_of_isCompact`: it vanishes on rational points and on
@@ -68,17 +69,12 @@ variable (K H : Type*) [Field K] [NumberField K] [Semiring H] [HopfAlgebra K H]
 /-- The **Harish-Chandra map** `H_G : G(𝔸_K) → a_G` of `G = Spec H`, defined by
 `⟨H_G(x), χ⟩ = log ‖χ(x)‖` for every rational character `χ`, where `‖·‖` is the idele norm. As
 `a_G` is written additively, it is a homomorphism to `Multiplicative a_G`. -/
-def harishChandra : AdelicPoints (𝓞 K) K H →* Multiplicative (RealCharacterSpace K H) where
-  toFun x := .ofAdd <| RealCharacterSpace.mk
-    (fun χ ↦ Real.log (ideleNorm (χ.characterValue (AdeleRing (𝓞 K) K) x) : ℝ≥0)) fun χ ψ ↦ by
-      rw [GroupLike.characterValue_mul, map_mul, NNReal.log_units_mul]
-  map_one' := by
-    refine congrArg Multiplicative.ofAdd (RealCharacterSpace.ext fun χ ↦ ?_)
-    simp
-  map_mul' x y := by
-    refine congrArg Multiplicative.ofAdd (RealCharacterSpace.ext fun χ ↦ ?_)
-    simp only [RealCharacterSpace.mk_apply, toAdd_ofAdd,
-      RealCharacterSpace.add_apply, map_mul, NNReal.log_units_mul]
+def harishChandra : AdelicPoints (𝓞 K) K H →* Multiplicative (RealCharacterSpace K H) :=
+  RealCharacterSpace.logHom H ideleNorm
+
+/-- The Harish-Chandra map is the logarithm attached to the idele norm. -/
+theorem harishChandra_eq_logHom : harishChandra K H = RealCharacterSpace.logHom H ideleNorm :=
+  (rfl)
 
 variable {K H}
 
@@ -87,19 +83,13 @@ variable {K H}
 theorem harishChandra_apply (x : AdelicPoints (𝓞 K) K H) (χ : GroupLike K H) :
     (harishChandra K H x).toAdd χ =
       Real.log (ideleNorm (χ.characterValue (AdeleRing (𝓞 K) K) x) : ℝ≥0) :=
-  RealCharacterSpace.mk_apply _ _ χ
+  RealCharacterSpace.logHom_apply _ x χ
 
 /-- An adelic point lies in the kernel of the Harish-Chandra map exactly when every rational
 character has value of idele norm one there. -/
 theorem harishChandra_eq_one_iff {x : AdelicPoints (𝓞 K) K H} :
-    harishChandra K H x = 1 ↔ ∀ χ : GroupLike K H, ideleNorm (χ.characterValue _ x) = 1 := by
-  rw [← toAdd_eq_zero]
-  refine ⟨fun h χ ↦ ?_, fun h ↦ RealCharacterSpace.ext fun χ ↦ ?_⟩
-  · refine Units.ext <| NNReal.coe_injective <| Real.eq_one_of_pos_of_log_eq_zero
-      (NNReal.coe_pos.2 (pos_iff_ne_zero.2 (Units.ne_zero _))) ?_
-    rw [← harishChandra_apply, h, RealCharacterSpace.zero_apply]
-  · rw [harishChandra_apply, h χ, RealCharacterSpace.zero_apply]
-    simp
+    harishChandra K H x = 1 ↔ ∀ χ : GroupLike K H, ideleNorm (χ.characterValue _ x) = 1 :=
+  RealCharacterSpace.logHom_eq_one_iff _
 
 variable (K H) in
 /-- **The kernel of the Harish-Chandra map is the norm-one subgroup** `G(𝔸_K)^1`. -/
@@ -126,24 +116,15 @@ theorem harishChandra_eq_one_of_isCompact {U : Subgroup (AdelicPoints (𝓞 K) K
 theorem harishChandra_mapDomain {H' : Type*} [Semiring H'] [HopfAlgebra K H']
     (φ : H' →ₐc[K] H) (x : AdelicPoints (𝓞 K) K H) :
     harishChandra K H' (φ.mapDomain x) =
-      .ofAdd (RealCharacterSpace.map φ (harishChandra K H x).toAdd) := by
-  apply Multiplicative.toAdd.injective
-  ext χ'
-  rw [toAdd_ofAdd, RealCharacterSpace.map_apply, harishChandra_apply, harishChandra_apply,
-    GroupLike.characterValue_mapDomain]
+      .ofAdd (RealCharacterSpace.map φ (harishChandra K H x).toAdd) :=
+  RealCharacterSpace.logHom_mapDomain _ φ x
 
 variable (K H) in
 /-- **Continuity of the Harish-Chandra map.** When the rational characters of `G` are finitely
 generated, `H_G` is continuous for the vector space topology of `a_G`. -/
 @[fun_prop]
-theorem continuous_harishChandra [Group.FG (GroupLike K H)] : Continuous (harishChandra K H) := by
-  have h (χ : GroupLike K H) : Continuous fun x ↦ (harishChandra K H x).toAdd χ := by
-    simp only [harishChandra_apply]
-    refine Real.continuousOn_log.comp_continuous ?_ fun x ↦ by simp
-    exact NNReal.continuous_coe.comp <| Units.continuous_val.comp <|
-      continuous_ideleNorm.comp χ.continuous_characterValue
-  exact continuous_ofAdd.comp (f := fun x ↦ (harishChandra K H x).toAdd)
-    (RealCharacterSpace.continuous_iff.2 h)
+theorem continuous_harishChandra [Group.FG (GroupLike K H)] : Continuous (harishChandra K H) :=
+  RealCharacterSpace.continuous_logHom H continuous_ideleNorm
 
 /-- **The Harish-Chandra map of `𝔾ₘ`.** For the multiplicative group, whose adelic points are the
 ideles through `TauCeti.MultiplicativeGroup.pointsMulEquiv`, the pairing of `H_G(x)` with the

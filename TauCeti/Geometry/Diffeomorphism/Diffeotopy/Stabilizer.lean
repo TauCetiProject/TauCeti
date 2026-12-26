@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Path
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Prod
+public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
 public import TauCeti.Geometry.Diffeomorphism.Inversion
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 
+import TauCeti.Geometry.Diffeomorphism.Diffeotopy.PathClass
 import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
@@ -91,6 +93,8 @@ through the product diffeotopy `TauCeti.Diffeotopy.prodCongr`.
 * `TauCeti.SmoothForm.compactIsotopyStabilizer_le_isotopyStabilizer`,
   `TauCeti.SmoothForm.normal_compactIsotopyStabilizer_subgroupOf`: the compactly supported
   version is a smaller subgroup, also normal in the stabilizer.
+* `TauCeti.SmoothForm.timeSlice_mem_compactIsotopyStabilizer`: it contains all time slices of the
+  diffeotopies which define it.
 * `TauCeti.SmoothForm.prodCongr_mem_diffeomorphStabilizer`,
   `TauCeti.SmoothForm.timeSlice_prodCongr_mem_diffeomorphStabilizer`,
   `TauCeti.SmoothForm.prodCongr_mem_isotopyStabilizer`: products of form-preserving
@@ -266,6 +270,34 @@ theorem final_mem_compactIsotopyStabilizer {Φ : Diffeotopy J ∞ M} {K : Set M}
     (hΦ : ∀ t, Φ.timeSlice t ∈ diffeomorphStabilizer σ) :
     Φ.final ∈ compactIsotopyStabilizer σ :=
   ⟨Φ, ⟨K, hK, hΦK⟩, hΦ, rfl⟩
+
+/-- Every time slice of a diffeotopy `φ_t` which is the identity outside a compact set and
+preserves `σ` at every time lies in the compactly supported isotopy stabilizer of `σ`: the
+diffeotopy `s ↦ φ_{s t}` ends at `φ_t`. -/
+theorem timeSlice_mem_compactIsotopyStabilizer {Φ : Diffeotopy J ∞ M} {K : Set M}
+    (hK : IsCompact K) (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ)
+    (hΦ : ∀ t, Φ.timeSlice t ∈ diffeomorphStabilizer σ) (t : unitInterval) :
+    Φ.timeSlice t ∈ compactIsotopyStabilizer σ := by
+  let ρ : C^∞⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯ := ⟨fun s ↦ s * t, contMDiff_mul_right⟩
+  have h₀ : ρ 0 = 0 := zero_mul t
+  have h₁ : ρ 1 = t := one_mul t
+  refine ⟨Φ.reparam ρ, ⟨K, hK, Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.1 <|
+    Diffeotopy.reparam_mem_sliceSubgroup
+      (Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.2 hΦK) ρ⟩,
+    Diffeotopy.mem_sliceSubgroup.1 <|
+      Diffeotopy.reparam_mem_sliceSubgroup (Diffeotopy.mem_sliceSubgroup.2 hΦ) ρ, ?_⟩
+  rw [Diffeotopy.final_reparam, h₀, h₁, Diffeotopy.timeSlice_zero, Diffeomorph.symm_refl,
+    Diffeomorph.refl_trans]
+
+/-- An element of the compactly supported isotopy stabilizer of `σ` is the identity outside a
+compact set. -/
+theorem exists_isCompact_mem_fixingSubgroup_of_mem_compactIsotopyStabilizer {φ : M ≃ₘ⟮J, J⟯ M}
+    (hφ : φ ∈ compactIsotopyStabilizer σ) :
+    ∃ K, IsCompact K ∧ φ ∈ Diffeomorph.fixingSubgroup (I := J) (n := ∞) Kᶜ := by
+  obtain ⟨Φ, ⟨K, hK, hΦK⟩, -, rfl⟩ := hφ
+  exact ⟨K, hK, Diffeomorph.mem_fixingSubgroup_of_forall fun x hx ↦ by
+    rw [Diffeotopy.final_def, Diffeotopy.timeSlice_apply]
+    exact hΦK 1 hx⟩
 
 /-- Endpoints of compactly supported `σ`-preserving isotopies are endpoints of `σ`-preserving
 isotopies. -/

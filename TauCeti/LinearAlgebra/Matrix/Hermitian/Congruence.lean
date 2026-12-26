@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Complex.Module
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.Algebra.Star.SelfAdjoint.BaseChange
@@ -30,6 +31,8 @@ unitary group in `2 n` variables: the unipotent radical is a space of `n × n` h
 skew-hermitian) matrices, and the Levi factor acts on it by `Y ↦ λ • C * Y * Cᴴ`, with
 `F`-determinant `λ ^ (n ^ 2) * N_{E/F}(det C) ^ n` (`Matrix.det_smul_selfAdjointConjugate`).
 Over `ℂ / ℝ` the norm is `Complex.normSq` (`Matrix.det_selfAdjointConjugate_complex`).
+Over `ℝ` and `ℂ` the congruence multiplies the real determinant of a hermitian matrix by
+`‖det C‖ ^ 2` (`Matrix.re_det_coe_selfAdjointConjugate_apply`).
 A similitude `Dᴴ * U * A = c • U` of a hermitian unit `U` acts on the coordinates `U * M` by
 such a scaled congruence (`Matrix.mul_mul_mul_eq_smul_mul_mul_conjTranspose`).
 
@@ -188,5 +191,14 @@ theorem det_selfAdjointConjugate_complex [DecidableEq n] (C : Matrix n n ℂ) :
   rw [← Algebra.norm_complex_apply]
   exact det_selfAdjointConjugate Complex.mem_range_algebraMap_of_isSelfAdjoint
     Complex.val_mk0_I_mem_skewAdjoint C
+
+/-- Congruence by `C` multiplies the (real) determinant of a self-adjoint matrix by
+`‖det C‖ ^ 2`. -/
+theorem re_det_coe_selfAdjointConjugate_apply {𝕜 : Type*} [RCLike 𝕜] [DecidableEq n]
+    (C : Matrix n n 𝕜) (X : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
+    RCLike.re (selfAdjointConjugate ℝ C X : Matrix n n 𝕜).det =
+      ‖C.det‖ ^ 2 * RCLike.re (X : Matrix n n 𝕜).det := by
+  rw [coe_selfAdjointConjugate_apply, det_mul, det_mul, det_conjTranspose, mul_right_comm,
+    RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_pow, RCLike.re_ofReal_mul]
 
 end Matrix
