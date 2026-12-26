@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Complete
 public import TauCeti.Combinatorics.ElectricalNetwork.EdgeResistance
-public import TauCeti.Combinatorics.ElectricalNetwork.EscapeProbability
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.Flow
 
 /-!
@@ -56,14 +55,6 @@ theorem inv_add_inv_eq_effResistance_unitNetwork_top {x y : V} (hxy : x ≠ y) :
     weight_unitNetwork_top]
   simp [SimpleGraph.unitNetwork_cond, hxy]
   ring
-
-/-- On the complete graph with `n` vertices, unit conductances and no loops, the walk from `x`
-enters `y ≠ x` before it returns with probability `n / (2 (n - 1))`. -/
-theorem escapeProb_unitNetwork_top [MeasurableSpace V] [MeasurableSingletonClass V] {x y : V}
-    (hxy : x ≠ y) : (⊤ : SimpleGraph V).unitNetwork.escapeProb {x} {y} x =
-      Fintype.card V / (2 * (Fintype.card V - 1)) := by
-  rw [escapeProb_eq (by simp) hxy, weight_unitNetwork_top,
-    SimpleGraph.effResistance_unitNetwork_top hxy, ← mul_div_assoc, inv_div, mul_comm _ (2 : ℝ)]
 
 end Complete
 

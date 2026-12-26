@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.EscapeProbability
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
-import TauCeti.Combinatorics.ElectricalNetwork.Capacity
-import TauCeti.Combinatorics.ElectricalNetwork.HittingTime
+import TauCeti.Combinatorics.ElectricalNetwork.EquilibriumHittingTime
 
 /-!
 # Metastable points of a network and the mean time to reach them
@@ -19,18 +18,11 @@ points of `M` are rare: from `z ∉ M` the walk enters `M` before it returns to 
 at least `b`, and from `x ∈ M` it enters another point `y ∈ M` before it returns to `x` with
 probability at most `1 / a`, where the ratio of `1 / a` to `b` is at most a small number `ε`.
 
-The first condition alone bounds the mean time to reach `M` from every vertex by `|V \ M| / b`. If
-every vertex can reach `M`, then
-
-`E_z τ_M = ∑ y ∉ M, P_z(τ_y < τ_M) / P_y(τ_M < τ_y⁺)`,
-
-where `τ_y⁺` is the first time after time zero at which the walk is at `y`. Every probability in the
-numerators is at most `1`, which gives the bound. The formula is the expression of the mean hitting
-times through the Green function
-(`TauCeti.ElectricalNetwork.toReal_meanHittingTime_walk_eq_sum_dirichletGreen`), with the Green
-function written through capacities. The related formula
-`TauCeti.ElectricalNetwork.meanHittingTime_walk_eq_sum_hitBefore_div_capacity` sums over the
-starting points of `P_·(τ_z < τ_M)` instead. No connectedness is assumed.
+The first condition alone bounds the mean time to reach `M` from every vertex by `|V \ M| / b`,
+because `E_z τ_M = ∑ y ∉ M, P_z(τ_y < τ_M) / P_y(τ_M < τ_y⁺)`
+(`TauCeti.ElectricalNetwork.meanHittingTime_walk_eq_sum_hitBefore_div`), where `τ_y⁺` is the first
+time after time zero at which the walk is at `y`, and every numerator is at most `1`. No
+connectedness is assumed.
 
 ## Main definitions
 
@@ -39,8 +31,6 @@ starting points of `P_·(τ_z < τ_M)` instead. No connectedness is assumed.
 
 ## Main results
 
-* `TauCeti.ElectricalNetwork.meanHittingTime_walk_eq_sum_hitBefore_div`: the mean hitting time as
-  the sum of the quotients.
 * `TauCeti.ElectricalNetwork.meanHittingTime_le_card_div`: if every escape probability to `M` is at
   least `b > 0`, the mean hitting time of `M` is at most `|V \ M| / b`, and
   `TauCeti.ElectricalNetwork.IsMetastableSet.meanHittingTime_le`: this holds for metastable points.
@@ -82,30 +72,6 @@ structure IsMetastableSet (N : ElectricalNetwork V) (M : Finset V) (ε a b : ℝ
   /-- From a point of `M` the walk enters another given point of `M` before it returns with
   probability at most `1 / a`. -/
   rare : ∀ x ∈ M, ∀ y ∈ M, x ≠ y → N.escapeProb {x} {y} x ≤ a⁻¹
-
-/-- **The mean hitting time through escape probabilities.** If every vertex can reach `M`, then
-`E_z τ_M = ∑ y ∉ M, P_z(τ_y < τ_M) / P_y(τ_M < τ_y⁺)` for every vertex `z`. For `z ∈ M` both sides
-are `0`. -/
-theorem meanHittingTime_walk_eq_sum_hitBefore_div (hM : ∀ v, ∃ b ∈ M, N.graph.Reachable v b)
-    (z : V) :
-    N.walk.meanHittingTime (Measure.dirac z) (M : Set V) =
-      ENNReal.ofReal (∑ y ∈ Mᶜ, N.hitBefore {y} M z / N.escapeProb {y} M y) := by
-  by_cases hz : z ∈ M
-  · rw [Kernel.meanHittingTime_dirac_of_mem M.measurableSet (mem_coe.2 hz),
-      sum_eq_zero fun y _ => by rw [hitBefore_eq_zero_of_mem (mem_coe.2 hz), zero_div],
-      ENNReal.ofReal_zero]
-  rw [← ENNReal.ofReal_toReal (N.meanHittingTime_walk_ne_top_of_forall_reachable hM z)]
-  refine congrArg _ ((N.toReal_meanHittingTime_walk_eq_sum_dirichletGreen hM ⟨z, hz⟩).trans ?_)
-  rw [sum_subtype (Mᶜ : Finset V) (p := (· ∉ M)) (fun _ => mem_compl)
-    fun y => N.hitBefore {y} M z / N.escapeProb {y} M y]
-  refine sum_congr rfl fun y _ => ?_
-  -- `g_M z y = P_z(τ_y < τ_M) / cap({y}, M)`, and `cap({y}, M) = c y * P_y(τ_M < τ_y⁺)`.
-  obtain ⟨b, hb, hyb⟩ := hM y
-  have hcap := capacity_pos_of_reachable (disjoint_singleton_left.2 y.property)
-    (mem_singleton_self (y : V)) hb hyb
-  rw [capacity_singleton_left] at hcap
-  rw [dirichletGreen_apply_comm, dirichletGreen_apply hM, capacity_singleton_left,
-    div_mul_eq_mul_div, mul_comm (N.weight y), mul_div_mul_right _ _ (left_ne_zero_of_mul hcap.ne')]
 
 /-- **Metastable points are reached fast**: if `b > 0` and from every vertex `y ∉ M` the walk enters
 `M` before it returns to `y` with probability at least `b`, then from every vertex the mean hitting

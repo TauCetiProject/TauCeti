@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.MetastableSet
-public import TauCeti.Examples.Combinatorics.ElectricalNetwork.EdgeResistance
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.TwoWell
 import Mathlib.Tactic.FinCases
+import TauCeti.Combinatorics.ElectricalNetwork.EquilibriumHittingTime
+import TauCeti.Examples.Combinatorics.ElectricalNetwork.EscapeProbability
 
 /-!
 # Metastable points of the two-well network
@@ -187,7 +188,7 @@ theorem isMetastableSet_conditions_univ {V : Type*} [Fintype V] [MeasurableSpace
   ⟨by rw [one_div_mul_cancel hb.ne', inv_one], fun z hz => absurd (Finset.mem_univ z) hz,
     fun x _ y _ _ => by simpa using escapeProb_le_one _ _ _⟩
 
-open ElectricalNetworkEdgeResistance in
+open ElectricalNetworkEscapeProbability in
 /-- With `b ≤ 1`, the set of all vertices of a complete graph with at least two vertices is
 metastable only with ratio `ε ≥ 1/2`. -/
 theorem le_of_isMetastableSet_unitNetwork_top_univ {V : Type*} [Fintype V] [DecidableEq V]
