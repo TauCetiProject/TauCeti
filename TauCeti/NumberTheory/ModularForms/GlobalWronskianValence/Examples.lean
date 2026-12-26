@@ -83,7 +83,7 @@ theorem rankOne_invDiscriminant_cuspMass :
   have hΔ : MeromorphicAt (cuspFunction 1 ModularForm.discriminant) 0 :=
     (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
       one_mem_strictPeriods_SL).meromorphicAt
-  rw [rankOne_cuspMass_of_meromorphicAt _ _ (meromorphicAt_cuspFunction_inv hΔ)]
+  rw [rankOne_cuspMass_of_meromorphicAt _ _ (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_inv hΔ)]
   have hinv : (fun z : ℍ ↦ ModularForm.discriminant z ^ (-1 : ℤ)) =
       (ModularForm.discriminant⁻¹ : ℍ → ℂ) := by
     funext z

@@ -436,7 +436,7 @@ theorem rankOne_cuspMass_of_meromorphicAt (k : ℤ) (f : ℍ → ℂ)
     wronskianCuspMass k (fun _ : Fin 1 ↦ f) =
       ((meromorphicOrderAt (cuspFunction 1 f) 0).untop₀ : ℚ) := by
   rw [wronskianCuspMass_def, wronskianCuspOrder_def, modularWronskian_fin_one,
-    meromorphicOrderAt_congr (cuspFunction_map_eventuallyEq (· ^ (12 : ℕ)) f),
+    meromorphicOrderAt_congr (TauCeti.UpperHalfPlane.cuspFunction_map_eventuallyEq (· ^ (12 : ℕ)) f),
     fun_meromorphicOrderAt_pow hf, WithTop.untop₀_mul, WithTop.untop₀_natCast]
   push_cast
   ring
