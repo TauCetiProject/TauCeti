@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.CompleteLattice.Finset
-public import Mathlib.Order.SuccPred.WithBot
 public import Mathlib.Topology.Order.Basic
 import Mathlib.Order.PartialSups
 import Mathlib.Topology.Order.MonotoneConvergence
