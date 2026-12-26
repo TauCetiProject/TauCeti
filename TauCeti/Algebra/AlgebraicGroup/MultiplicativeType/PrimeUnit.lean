@@ -37,8 +37,9 @@ of such a group are `l`-units
 (`TauCeti.HopfAlgebra.IsPrimeWeilPoint.isPrimeUnit_of_groupLikeSetSpan`).
 The converse fails without a further condition on the torus: on the norm-one torus of `ℚ(√3)`,
 `2 + √3` is an `l`-unit for every `l`, but its conjugates have absolute values `2 ± √3`.
-It holds under the Serre condition, in the form that for a complex conjugation `c` of `ℚ^al`,
-every geometric character fixed by `c` is fixed by the whole Galois group
+It holds under a lattice form of the Serre condition, equivalent to the Serre condition for a
+torus: for a complex conjugation `c` of `ℚ^al`, every geometric character fixed by `c` is fixed
+by the whole Galois group
 (`TauCeti.HopfAlgebra.isPrimeWeilPoint_iff_isPrimeUnit_of_groupLikeSetSpan`). Indeed, for a
 character `χ` and `g` in the Galois group, the character `g χ · c (g χ)` is then defined over `ℚ`,
 so its value at an `l`-unit is a rational `l`-unit, and nonnegative since it is `|ι (g χ(γ))|²`
@@ -164,48 +165,6 @@ theorem isPrimeUnit_iff_forall_characterValue_of_multiplicativeType [Fact l.Prim
     ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
       ((multiplicativeTypeCommHopfAlgProperty_iff ℚ G).mp hG))
 
-section GaloisConjugation
-
-/-- Let a group act on a commutative group `X`, and let `c` be an involution whose fixed points
-are fixed by the whole group. Then every product `χ · c χ` is fixed by the whole group. -/
-private theorem smul_mul_smul_eq {G X : Type*} [Group G] [CommGroup X]
-    [MulDistribMulAction G X] {c : G} (hc : c * c = 1)
-    (hS : ∀ x : X, c • x = x → ∀ σ : G, σ • x = x) (χ : X) (σ : G) :
-    σ • (χ * c • χ) = χ * c • χ :=
-  hS _ (by rw [smul_mul', smul_smul, hc, one_smul, mul_comm]) σ
-
-/-- Let a group act on a commutative group `X` with finite orbits, and let `c` be an involution
-whose fixed points are fixed by the whole group. Then for every `χ` and `g`, the products
-`g χ · c (g χ)` and `χ · c χ` have a common power. -/
-private theorem exists_pow_smul_mul_eq_pow {G X : Type*} [Group G] [CommGroup X]
-    [MulDistribMulAction G X] {c : G} (hc : c * c = 1)
-    (hS : ∀ x : X, c • x = x → ∀ σ : G, σ • x = x) {χ : X} (hχ : (MulAction.orbit G χ).Finite)
-    (g : G) : ∃ m : ℕ, 0 < m ∧ (g • χ * c • g • χ) ^ m = (χ * c • χ) ^ m := by
-  have hfix (k σ : G) : σ • (k • χ * c • k • χ) = k • χ * c • k • χ :=
-    smul_mul_smul_eq hc hS _ σ
-  -- With `c' = g⁻¹ c g`, the fixed quotient `δ = c' χ / c χ` of the two products is `u χ / χ` for
-  -- `u = c c'`, so it is fixed by `u` and its `n`-th power is `uⁿ χ / χ`.
-  set u := c * (g⁻¹ * c * g)
-  have hδ : g • χ * c • g • χ / (χ * c • χ) = (g⁻¹ * c * g) • χ / c • χ := by
-    rw [← hfix g g⁻¹, smul_mul', smul_smul, smul_smul, smul_smul, inv_mul_cancel, one_smul,
-      mul_assoc, mul_div_mul_left_eq_div]
-  have hδfix (σ : G) : σ • ((g⁻¹ * c * g) • χ / c • χ) = (g⁻¹ * c * g) • χ / c • χ := by
-    rw [← hδ, smul_div', hfix, smul_mul_smul_eq hc hS]
-  have hδu : u • χ / χ = (g⁻¹ * c * g) • χ / c • χ := by
-    rw [← hδfix c, smul_div', smul_smul, smul_smul, hc, one_smul]
-  have hufix (n : ℕ) : u ^ n • (u • χ / χ) = u • χ / χ := by
-    rw [hδu, hδfix]
-  have hpow (n : ℕ) : u ^ n • χ / χ = (u • χ / χ) ^ n := by
-    induction n with
-    | zero => rw [pow_zero, one_smul, div_self', pow_zero]
-    | succ n ih =>
-      rw [pow_succ, mul_smul, ← div_mul_div_cancel _ (u ^ n • χ) χ, ← smul_div', hufix, ih,
-        pow_succ']
-  refine ⟨MulAction.period u χ, MulAction.period_pos_of_finite_orbit hχ u, ?_⟩
-  rw [← div_eq_one, ← div_pow, hδ, ← hδu, ← hpow, MulAction.pow_period_smul, div_self']
-
-end GaloisConjugation
-
 section WeilPoint
 
 variable {H : Type} [CommRing H] [_root_.HopfAlgebra ℚ H]
@@ -222,16 +181,6 @@ theorem IsPrimeWeilPoint.isPrimeUnit_of_groupLikeSetSpan [Fact l.Prime]
   obtain ⟨_, hw⟩ := hγ χ
   rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
   exact hw.exists_isIntegral
-
-/-- If `c` is the complex conjugation of an embedding `ι` of `ℚ^al` into `ℂ`, a rational number
-of the form `y · c y` is nonnegative: under `ι` it is `‖ι y‖ ^ 2`. -/
-private theorem ratCast_nonneg_of_mul_apply_eq {ι : AlgebraicClosure ℚ →+* ℂ}
-    {c : Gal(AlgebraicClosure ℚ/ℚ)} (hι : NumberField.ComplexEmbedding.IsConj ι c)
-    {y : AlgebraicClosure ℚ} {s : ℚ} (hs : y * c y = s) : 0 ≤ s := by
-  have h : ((s : ℝ) : ℂ) = ((‖ι y‖ ^ 2 : ℝ) : ℂ) := by
-    rw [Complex.ofReal_ratCast, ← map_ratCast ι, ← hs, map_mul, hι.eq, Complex.star_def,
-      Complex.mul_conj', Complex.ofReal_pow]
-  exact_mod_cast (Complex.ofReal_injective h).symm ▸ sq_nonneg _
 
 /-- Let `c` be a complex conjugation of `ℚ^al` such that every geometric character fixed by `c`
 is fixed by the whole Galois group. For a rational point `γ` and a geometric character `χ` with
@@ -261,13 +210,13 @@ private theorem exists_rat_forall_mul_apply_eq {c : Gal(AlgebraicClosure ℚ/ℚ
       ∃ r : ℚ, f ψ * c (f ψ) = r := by
     obtain ⟨r, hr⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed (f ψ * c (f ψ))).mpr
       fun σ ↦ by
-        rw [← hψval, ← hsmul, smul_mul_smul_eq
+        rw [← hψval, ← hsmul, MulDistribMulAction.smul_mul_smul_eq
           (X := GroupLike (AlgebraicClosure ℚ) (AlgebraicClosure ℚ ⊗[ℚ] H)) hc2 hS ψ σ]
     exact ⟨r, by rw [← hr, eq_ratCast]⟩
   obtain ⟨r, hr⟩ := hrat χ
-  refine ⟨r, ratCast_nonneg_of_mul_apply_eq hι hr, fun g ↦ ?_⟩
+  refine ⟨r, hι.nonneg_of_mul_apply_eq_ratCast hr, fun g ↦ ?_⟩
   -- Some power of `g χ · c (g χ)` is that of `χ · c χ`, and both values are nonnegative.
-  obtain ⟨m, hm, hpm⟩ := exists_pow_smul_mul_eq_pow
+  obtain ⟨m, hm, hpm⟩ := MulDistribMulAction.exists_pow_smul_mul_eq_pow
     (X := GroupLike (AlgebraicClosure ℚ) (AlgebraicClosure ℚ ⊗[ℚ] H)) hc2 hS
     (ScalarAut.finite_orbit_groupLike χ) g
   obtain ⟨s, hs⟩ := hrat (g • χ)
@@ -275,18 +224,14 @@ private theorem exists_rat_forall_mul_apply_eq {c : Gal(AlgebraicClosure ℚ/ℚ
     f ψ) hpm
   simp only [GroupLike.val_pow, map_pow] at h
   rw [hψval, hψval, hs, hr] at h
-  rw [← hsmul, hs, (pow_left_inj₀ (ratCast_nonneg_of_mul_apply_eq hι hs)
-    (ratCast_nonneg_of_mul_apply_eq hι hr) hm.ne').mp (by exact_mod_cast h)]
+  rw [← hsmul, hs, (pow_left_inj₀ (hι.nonneg_of_mul_apply_eq_ratCast hs)
+    (hι.nonneg_of_mul_apply_eq_ratCast hr) hm.ne').mp (by exact_mod_cast h)]
 
 /-- **Weil points from the Serre condition**, prime-unit direction. Let `l` be a prime and `H`
 a commutative Hopf algebra over `ℚ` whose geometric characters span `ℚ^al ⊗[ℚ] H`, such as the
 coordinate algebra of a torus. Let `c` be a complex conjugation of `ℚ^al`, and suppose that every
-geometric character fixed by `c` is fixed by the whole Galois group, which is the Serre condition
-on the character lattice. Then every `l`-unit is an `l`-Weil point.
-
-For a character `χ`, the characters `g χ · c (g χ)` are fixed by `c`, so their values at an
-`l`-unit are rational; they share a power and are nonnegative, so they are one positive rational
-`l`-unit, a power `l ^ w` of `l`. So `χ(γ)` is a Weil `l`-number of weight `w`. -/
+geometric character fixed by `c` is fixed by the whole Galois group, a lattice form of the Serre
+condition that is equivalent to it for a torus. Then every `l`-unit is an `l`-Weil point. -/
 theorem IsPrimeUnit.isPrimeWeilPoint_of_groupLikeSetSpan [Fact l.Prime]
     (hH : Subcoalgebra.groupLikeSetSpan (R := AlgebraicClosure ℚ)
       (C := AlgebraicClosure ℚ ⊗[ℚ] H) Set.univ = ⊤)
@@ -294,6 +239,9 @@ theorem IsPrimeUnit.isPrimeWeilPoint_of_groupLikeSetSpan [Fact l.Prime]
     (hS : ∀ χ : GroupLike (AlgebraicClosure ℚ) (AlgebraicClosure ℚ ⊗[ℚ] H), c • χ = χ →
       ∀ σ : Gal(AlgebraicClosure ℚ/ℚ), σ • χ = χ)
     {γ : WithConv (H →ₐ[ℚ] ℚ)} (hγ : IsPrimeUnit l γ) : IsPrimeWeilPoint l γ := by
+  -- For a character `χ`, the characters `g χ · c (g χ)` are fixed by `c`, so their values at an
+  -- `l`-unit are rational; they share a power and are nonnegative, so they are one positive
+  -- rational `l`-unit, a power `l ^ w` of `l`. So `χ(γ)` is a Weil `l`-number of weight `w`.
   have hl : l.Prime := Fact.out
   obtain ⟨ι, hι⟩ := NumberField.mem_complexConjugations_iff.mp hc
   have hunit := (isPrimeUnit_iff_forall_characterValue hH).mp hγ
@@ -325,7 +273,8 @@ theorem IsPrimeUnit.isPrimeWeilPoint_of_groupLikeSetSpan [Fact l.Prime]
 /-- **Weil points from the Serre condition.** Let `l` be a prime and `H` a commutative Hopf
 algebra over `ℚ` whose geometric characters span `ℚ^al ⊗[ℚ] H`, such as the coordinate algebra
 of a torus. If, for a complex conjugation `c` of `ℚ^al`, every geometric character fixed by `c`
-is fixed by the whole Galois group, then the `l`-Weil points are exactly the `l`-units. -/
+is fixed by the whole Galois group (a lattice form of the Serre condition, equivalent to it for a
+torus), then the `l`-Weil points are exactly the `l`-units. -/
 theorem isPrimeWeilPoint_iff_isPrimeUnit_of_groupLikeSetSpan [Fact l.Prime]
     (hH : Subcoalgebra.groupLikeSetSpan (R := AlgebraicClosure ℚ)
       (C := AlgebraicClosure ℚ ⊗[ℚ] H) Set.univ = ⊤)
@@ -338,10 +287,11 @@ theorem isPrimeWeilPoint_iff_isPrimeUnit_of_groupLikeSetSpan [Fact l.Prime]
 
 end WeilPoint
 
-/-- **Weil points of a group of multiplicative type with the Serre condition.** Let `l` be a
-prime and `G` a finite-type affine group of multiplicative type over `ℚ`, for instance a torus.
-If, for a complex conjugation `c` of `ℚ^al`, every geometric character of `G` fixed by `c` is
-fixed by the whole Galois group, then the `l`-Weil points of `G` are exactly its `l`-units. -/
+/-- **Weil points of a group of multiplicative type.** Let `l` be a prime and `G` a finite-type
+affine group of multiplicative type over `ℚ`, for instance a torus. If, for a complex conjugation
+`c` of `ℚ^al`, every geometric character of `G` fixed by `c` is fixed by the whole Galois group,
+then the `l`-Weil points of `G` are exactly its `l`-units. For a torus, the hypothesis is the
+Serre condition. -/
 theorem isPrimeWeilPoint_iff_isPrimeUnit_of_multiplicativeType [Fact l.Prime]
     {G : FiniteTypeCommHopfAlgCat.{0, 0} ℚ} (hG : multiplicativeTypeCommHopfAlgProperty ℚ G)
     {c : Gal(AlgebraicClosure ℚ/ℚ)} (hc : c ∈ NumberField.complexConjugations (AlgebraicClosure ℚ))

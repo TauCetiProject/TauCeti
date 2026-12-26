@@ -15,8 +15,8 @@ import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 Let `K` be a CM number field with complex conjugation `c`, and let `q > 1` and `w` be natural
 numbers. An element `x` of `K` is a Weil `q`-number of weight `w` exactly when `x * c x = q ^ w`.
-More generally, let `Ω` be a normal algebraic extension of `ℚ`, such as `ℚ^al`, and let `c` be
-the complex conjugation of an embedding `ι : Ω → ℂ`. Then `x ∈ Ω` is a Weil `q`-number of weight
+Similarly, let `Ω` be a normal algebraic extension of `ℚ`, such as `ℚ^al`, and let `c` be the
+complex conjugation of an embedding `ι : Ω → ℂ`. Then `x ∈ Ω` is a Weil `q`-number of weight
 `w` exactly when every Galois conjugate `y` of `x` satisfies `y * c y = q ^ w`.
 
 In a CM field, the ideal `I` of an integral Weil `q`-number `π` of weight `w` satisfies
@@ -51,6 +51,16 @@ namespace TauCeti
 
 variable {K : Type*} [Field K]
 
+/-- If an embedding `φ` sends `z` to `‖φ y‖ ^ 2`, then for a positive rational number `q`,
+`‖φ y‖ = q ^ (n / 2)` exactly when `z = q ^ n`. -/
+private theorem norm_eq_rpow_iff_of_apply_eq {F : Type*} [Field F] (φ : F →+* ℂ) {q : ℚ} {n : ℤ}
+    (hq : (0 : ℝ) < q) {y z : F} (h : φ z = (‖φ y‖ : ℂ) ^ 2) :
+    ‖φ y‖ = (q : ℝ) ^ ((n : ℝ) / 2) ↔ z = (q : F) ^ n := by
+  rw [← φ.injective.eq_iff, h, map_zpow₀, map_ratCast,
+    ← sq_eq_sq₀ (norm_nonneg _) (Real.rpow_nonneg hq.le _), Real.rpow_div_two_sq hq.le,
+    Real.rpow_intCast]
+  exact_mod_cast Iff.rfl
+
 /-- An element `x` of a CM field is a Weil `q`-number of weight `n`, for a rational number `q`, if
 and only if `1 < q` and the product of `x` and its complex conjugate is `q ^ n`. -/
 theorem isWeilNumber_iff_mul_complexConj_eq [CharZero K] [IsCMField K] [Algebra.IsIntegral ℚ K]
@@ -61,13 +71,8 @@ theorem isWeilNumber_iff_mul_complexConj_eq [CharZero K] [IsCMField K] [Algebra.
   have hq0 : (0 : ℝ) < q := by exact_mod_cast zero_lt_one.trans hq
   -- Under each embedding `φ`, both conditions say that `‖φ x‖ ^ 2 = q ^ n`.
   have key (φ : K →+* ℂ) :
-      ‖φ x‖ = (q : ℝ) ^ ((n : ℝ) / 2) ↔ x * complexConj K x = (q : K) ^ n := by
-    have hφ : φ (x * complexConj K x) = (‖φ x‖ : ℂ) ^ 2 := by
-      simp [Complex.mul_conj']
-    rw [← φ.injective.eq_iff, hφ, map_zpow₀, map_ratCast,
-      ← sq_eq_sq₀ (norm_nonneg _) (Real.rpow_nonneg hq0.le _), Real.rpow_div_two_sq hq0.le,
-      Real.rpow_intCast]
-    exact_mod_cast Iff.rfl
+      ‖φ x‖ = (q : ℝ) ^ ((n : ℝ) / 2) ↔ x * complexConj K x = (q : K) ^ n :=
+    norm_eq_rpow_iff_of_apply_eq φ hq0 (by simp [Complex.mul_conj'])
   exact ⟨fun h ↦ (key (Classical.arbitrary _)).1 (h _), fun h φ ↦ (key φ).2 h⟩
 
 /-- Let `Ω` be a normal algebraic extension of `ℚ` and `c` the complex conjugation of an embedding
@@ -80,13 +85,8 @@ theorem isWeilNumber_iff_forall_mul_apply_eq {Ω : Type*} [Field Ω] [CharZero �
   refine and_congr_right fun hq ↦ ?_
   have hq0 : (0 : ℝ) < q := by exact_mod_cast zero_lt_one.trans hq
   -- Under `ι`, `y * c y` is `‖ι y‖ ^ 2`, so both conditions say that `‖ι y‖ ^ 2 = q ^ n`.
-  have key (y : Ω) : ‖ι y‖ = (q : ℝ) ^ ((n : ℝ) / 2) ↔ y * c y = (q : Ω) ^ n := by
-    have hι : ι (y * c y) = (‖ι y‖ : ℂ) ^ 2 := by
-      rw [map_mul, hc.eq, Complex.star_def, Complex.mul_conj']
-    rw [← ι.injective.eq_iff, hι, map_zpow₀, map_ratCast,
-      ← sq_eq_sq₀ (norm_nonneg _) (Real.rpow_nonneg hq0.le _), Real.rpow_div_two_sq hq0.le,
-      Real.rpow_intCast]
-    exact_mod_cast Iff.rfl
+  have key (y : Ω) : ‖ι y‖ = (q : ℝ) ^ ((n : ℝ) / 2) ↔ y * c y = (q : Ω) ^ n :=
+    norm_eq_rpow_iff_of_apply_eq ι hq0 (hc.apply_mul_apply y)
   refine ⟨fun h g ↦ (key _).1 (h (ι.comp (g : Ω →+* Ω))), fun h φ ↦ ?_⟩
   -- Every embedding sends `x` to a root of its minimal polynomial, which is the image under `ι`
   -- of a Galois conjugate of `x`.

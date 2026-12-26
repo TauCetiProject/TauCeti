@@ -34,6 +34,12 @@ Every period is positive at a point with finite orbit (`MulAction.period_pos_of_
 power which acts trivially (`MulDistribMulAction.exists_forall_pow_smul_eq`). For such an action the
 iterates of the automorphism `MulDistribMulAction.toMulEquiv X g` are given by the powers of `g`
 (`MulDistribMulAction.iterate_toMulEquiv_apply`).
+
+Let `G` act by automorphisms on a commutative group, and let `c : G` be an involution whose fixed
+points are fixed by all of `G`. Then the products `χ * c • χ` are fixed by `G`
+(`MulDistribMulAction.smul_mul_smul_eq`), and at a point `χ` with finite orbit, the products
+`g • χ * c • g • χ` and `χ * c • χ` have a common positive power
+(`MulDistribMulAction.exists_pow_smul_mul_eq_pow`).
 -/
 
 public section
@@ -123,3 +129,41 @@ theorem MulDistribMulAction.exists_forall_pow_smul_eq {G X : Type*} [Group G] [G
       rw [toMonoidHom_apply, MonoidHom.id_apply,
         MulAction.pow_smul_eq_iff_period_dvd.mpr (hdvd x hx)]
   exact ⟨n, hn, fun x ↦ by rw [← toMonoidHom_apply, key, MonoidHom.id_apply]⟩
+
+/-- Let `G` act by automorphisms on a commutative group `X`, and let `c : G` be an involution whose
+fixed points are fixed by the whole of `G`. Then every product `χ * c • χ` is fixed by `G`. -/
+theorem MulDistribMulAction.smul_mul_smul_eq {G X : Type*} [Group G] [CommGroup X]
+    [MulDistribMulAction G X] {c : G} (hc : c * c = 1)
+    (hS : ∀ x : X, c • x = x → ∀ σ : G, σ • x = x) (χ : X) (σ : G) :
+    σ • (χ * c • χ) = χ * c • χ :=
+  hS _ (by rw [smul_mul', smul_smul, hc, one_smul, mul_comm]) σ
+
+/-- Let `G` act by automorphisms on a commutative group `X`, and let `c : G` be an involution whose
+fixed points are fixed by the whole of `G`. If `χ : X` has finite orbit, then for every `g : G` the
+products `g • χ * c • g • χ` and `χ * c • χ` have a common power with positive exponent. -/
+theorem MulDistribMulAction.exists_pow_smul_mul_eq_pow {G X : Type*} [Group G] [CommGroup X]
+    [MulDistribMulAction G X] {c : G} (hc : c * c = 1)
+    (hS : ∀ x : X, c • x = x → ∀ σ : G, σ • x = x) {χ : X} (hχ : (MulAction.orbit G χ).Finite)
+    (g : G) : ∃ m : ℕ, 0 < m ∧ (g • χ * c • g • χ) ^ m = (χ * c • χ) ^ m := by
+  have hfix (k σ : G) : σ • (k • χ * c • k • χ) = k • χ * c • k • χ :=
+    smul_mul_smul_eq hc hS _ σ
+  -- With `c' = g⁻¹ c g`, the fixed quotient `δ = c' χ / c χ` of the two products is `u χ / χ` for
+  -- `u = c c'`, so it is fixed by `u` and its `n`-th power is `uⁿ χ / χ`.
+  set u := c * (g⁻¹ * c * g)
+  have hδ : g • χ * c • g • χ / (χ * c • χ) = (g⁻¹ * c * g) • χ / c • χ := by
+    rw [← hfix g g⁻¹, smul_mul', smul_smul, smul_smul, smul_smul, inv_mul_cancel, one_smul,
+      mul_assoc, mul_div_mul_left_eq_div]
+  have hδfix (σ : G) : σ • ((g⁻¹ * c * g) • χ / c • χ) = (g⁻¹ * c * g) • χ / c • χ := by
+    rw [← hδ, smul_div', hfix, smul_mul_smul_eq hc hS]
+  have hδu : u • χ / χ = (g⁻¹ * c * g) • χ / c • χ := by
+    rw [← hδfix c, smul_div', smul_smul, smul_smul, hc, one_smul]
+  have hufix (n : ℕ) : u ^ n • (u • χ / χ) = u • χ / χ := by
+    rw [hδu, hδfix]
+  have hpow (n : ℕ) : u ^ n • χ / χ = (u • χ / χ) ^ n := by
+    induction n with
+    | zero => rw [pow_zero, one_smul, div_self', pow_zero]
+    | succ n ih =>
+      rw [pow_succ, mul_smul, ← div_mul_div_cancel _ (u ^ n • χ) χ, ← smul_div', hufix, ih,
+        pow_succ']
+  refine ⟨MulAction.period u χ, MulAction.period_pos_of_finite_orbit hχ u, ?_⟩
+  rw [← div_eq_one, ← div_pow, hδ, ← hδu, ← hpow, MulAction.pow_period_smul, div_self']
