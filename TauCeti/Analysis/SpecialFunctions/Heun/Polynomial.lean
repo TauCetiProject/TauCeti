@@ -82,6 +82,9 @@ have exponent `-(σ₀ + σ₁ + σ_a + n)` at `∞`, which must be `α` or `β`
   most `n`.
 * `TauCeti.isHeunSolutionOn_one_iff`: the constant `1` is a solution if and only if `q = 0` and
   `αβ = 0`.
+* `TauCeti.differentiable_heunLocal_of_eval_charpoly_eq_zero`,
+  `TauCeti.isHeunSolutionOn_heunLocal_of_eval_charpoly_eq_zero`: a Heun polynomial is entire and,
+  for `a ≠ 0`, solves Heun's equation on every set avoiding `0`, `1` and `a`.
 * `TauCeti.exists_isHeunSolutionOn_fHomotopicComp_eval_iff`: the eight classes, each the
   polynomial problem for the parameters of an F-homotopic transformation.
 * `TauCeti.eval_charpoly_heunPolyMatrix_eq_zero_iff_exists_isHeunSolutionOn_fHomotopicComp`: the
@@ -546,6 +549,65 @@ theorem isHeunSolutionOn_one_iff {U : Set ℂ} (hU : U.Infinite) (h₀ : 0 ∉ U
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hq, hαβ⟩ ↦ by simp [hq, hαβ]⟩
   · simpa using (congrArg (fun r : ℂ[X] ↦ r.coeff 0) h).symm
   · simpa using congrArg (fun r : ℂ[X] ↦ r.coeff 1) h
+
+/-- Under the hypotheses of `TauCeti.heunLocalCoeff_eq_zero_of_lt`, `Hl` is the polynomial function
+of `∑_{j ≤ n} cⱼ Xʲ`. -/
+private theorem heunLocal_eq_eval_sum {n : ℕ} (hγ : ∀ j ≤ n, γ ≠ -(j : ℂ))
+    (hαβ : α = -n ∨ β = -n) (hq : (heunPolyMatrix a α β γ δ n).charpoly.eval q = 0) :
+    heunLocal a q α β γ δ =
+      fun z ↦ (∑ j ∈ range (n + 1), C (heunLocalCoeff a q α β γ δ j) * X ^ j).eval z := by
+  funext z
+  simp [heunLocal_eq_sum_range hγ hαβ hq, eval_finsetSum]
+
+/-- Under the hypotheses of `TauCeti.heunLocalCoeff_eq_zero_of_lt` and `a ≠ 0`, the polynomial
+`p = ∑_{j ≤ n} cⱼ Xʲ` of `Hl` satisfies `D_z p = q p`: its coefficients are all the `cⱼ`, and the
+coefficients of `D_z p - q p` are the three-term recurrence. -/
+private theorem heunPolyOp_sum_heunLocalCoeff (ha : a ≠ 0) {n : ℕ} (hγ : ∀ j ≤ n, γ ≠ -(j : ℂ))
+    (hαβ : α = -n ∨ β = -n) (hq : (heunPolyMatrix a α β γ δ n).charpoly.eval q = 0) :
+    heunPolyOp a α β γ δ (∑ j ∈ range (n + 1), C (heunLocalCoeff a q α β γ δ j) * X ^ j) =
+      C q * ∑ j ∈ range (n + 1), C (heunLocalCoeff a q α β γ δ j) * X ^ j := by
+  have hc (j : ℕ) : (∑ i ∈ range (n + 1), C (heunLocalCoeff a q α β γ δ i) * X ^ i).coeff j =
+      heunLocalCoeff a q α β γ δ j := by
+    simp only [finsetSum_coeff, coeff_C_mul_X_pow, sum_ite_eq, mem_range]
+    split_ifs with h
+    · rfl
+    · exact (heunLocalCoeff_eq_zero_of_lt hγ hαβ hq (by omega)).symm
+  have hlt {j : ℕ} (hj : n < j) := heunLocalCoeff_eq_zero_of_lt hγ hαβ hq hj
+  ext (_ | i)
+  · rw [coeff_heunPolyOp_zero, coeff_C_mul, hc, hc, heunR_def]
+    linear_combination mul_heunLocalCoeff_one (q := q) (α := α) (β := β) (δ := δ) ha
+      (by simpa using hγ 0 (Nat.zero_le n))
+  rw [coeff_heunPolyOp_succ, coeff_C_mul, hc, hc, hc]
+  by_cases hi : i + 1 ≤ n
+  · linear_combination heunR_mul_heunLocalCoeff_add_two (q := q) (δ := δ) (α := α) (β := β)
+      (heunR_ne_zero ha (hγ (i + 1) hi))
+  -- Beyond the degree: `cᵢ₊₁ = cᵢ₊₂ = 0`, and `Pₙ₊₁ = 0` or `cᵢ = 0` kills the remaining term.
+  have hP : heunP α β (i + 1) * heunLocalCoeff a q α β γ δ i = 0 := by
+    rcases (show i = n ∨ n < i by omega) with rfl | hi'
+    · rw [(heunP_add_one_eq_zero_iff α β i).2 hαβ, zero_mul]
+    · rw [hlt hi', mul_zero]
+  rw [hlt (by omega : n < i + 1), hlt (by omega : n < i + 2), hP]
+  ring
+
+/-- A terminating `Hl` is entire: under the hypotheses of `TauCeti.heunLocalCoeff_eq_zero_of_lt` it
+is a polynomial function. -/
+theorem differentiable_heunLocal_of_eval_charpoly_eq_zero {n : ℕ} (hγ : ∀ j ≤ n, γ ≠ -(j : ℂ))
+    (hαβ : α = -n ∨ β = -n) (hq : (heunPolyMatrix a α β γ δ n).charpoly.eval q = 0) :
+    Differentiable ℂ (heunLocal a q α β γ δ) := by
+  rw [heunLocal_eq_eval_sum hγ hαβ hq]
+  exact Polynomial.differentiable _
+
+/-- **Heun polynomials solve Heun's equation off the singular points.** If `α = -n` or `β = -n`,
+`q` is an eigenvalue of `Mₙ`, `a ≠ 0` and `γ ∉ {0, -1, …, -n}`, then the polynomial
+`Hl(a, q; α, β, γ, δ; ·)` solves Heun's equation on every set avoiding `0`, `1` and `a`, not only on
+the punctured disc of `TauCeti.heunLocal_isHeunSolutionOn`. -/
+theorem isHeunSolutionOn_heunLocal_of_eval_charpoly_eq_zero (ha : a ≠ 0) {n : ℕ}
+    (hγ : ∀ j ≤ n, γ ≠ -(j : ℂ)) (hαβ : α = -n ∨ β = -n)
+    (hq : (heunPolyMatrix a α β γ δ n).charpoly.eval q = 0) {U : Set ℂ} (h₀ : 0 ∉ U)
+    (h₁ : 1 ∉ U) (haU : a ∉ U) : IsHeunSolutionOn a q α β γ δ (heunLocal a q α β γ δ) U := by
+  rw [heunLocal_eq_eval_sum hγ hαβ hq, isHeunSolutionOn_eval_iff_forall h₀ h₁ haU,
+    heunPolyOp_sum_heunLocalCoeff ha hγ hαβ hq, sub_self]
+  exact fun _ _ ↦ eval_zero
 
 /-- **The eight classes of polynomial-type solutions** (Ronveaux Part A, §3.6, (3.6.2) and the
 table (3.6.9)). Let `(q', α', β', γ', δ') = TauCeti.heunFHomotopicComp a b (q, α, β, γ, δ)` be the

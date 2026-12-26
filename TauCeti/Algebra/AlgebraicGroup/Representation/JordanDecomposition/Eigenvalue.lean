@@ -52,8 +52,8 @@ theorem maxGenEigenspace_basePointsRepresentation_semisimplePart :
     (Comodule.basePointsRepresentation (R := k) (H := H) M
       (Point.semisimplePart k H k g)).maxGenEigenspace μ =
       (Comodule.basePointsRepresentation (R := k) (H := H) M g).maxGenEigenspace μ := by
-  have hu : IsUnipotentPoint (Point.unipotentPart k H k g) := by
-    simpa using (Point.jordanDecomposition_spec k H k g).2.1
+  have hu : IsUnipotentPoint (Point.unipotentPart k H k g) :=
+    Point.isUnipotentPoint_unipotentPart k H k g
   have h := ((Point.commute_semisimplePart_unipotentPart k H k g).map
     (Comodule.basePointsRepresentation (R := k) (H := H) M)).maxGenEigenspace_mul
       (hu.maxGenEigenspace_basePointsRepresentation_one_eq_top M) μ

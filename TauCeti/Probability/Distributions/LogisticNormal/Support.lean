@@ -46,23 +46,19 @@ namespace TauCeti.Probability
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- A logistic-normal vector lies almost surely in the chart image of the affine range of
-its log-ratio covariance, including invalid-covariance Dirac fallbacks. -/
+its log-ratio covariance, for every matrix `S`. -/
 theorem ae_mem_chart_affineRange_logisticNormalMeasure (r : ι)
     (m : EuclideanSpace ℝ {i // i ≠ r}) {S : Matrix {i // i ≠ r} {i // i ≠ r} ℝ} :
     ∀ᵐ x ∂logisticNormalMeasure r m S,
       x ∈ logisticNormalChart r ''
         (AffineSubspace.mk' m (LinearMap.range S.toEuclideanLin) :
           Set (EuclideanSpace ℝ {i // i ≠ r})) := by
-  by_cases hS : S.PosSemidef
-  · have he := (continuous_logisticNormalChart r).measurableEmbedding
-      (logisticNormalChart_injective r)
-    rw [logisticNormalMeasure_def]
-    exact (ae_map_iff he.measurable.aemeasurable
-      (he.measurableSet_image' (AffineSubspace.isClosed_of_finiteDimensional _).measurableSet)).2 <|
-        (ae_mem_affineRange_multivariateGaussian hS m).mono fun _ hx ↦ mem_image_of_mem _ hx
-  · rw [logisticNormalMeasure_of_not_posSemidef r m hS, ae_dirac_eq,
-      Filter.eventually_pure]
-    exact mem_image_of_mem _ (AffineSubspace.self_mem_mk' _ _)
+  have he := (continuous_logisticNormalChart r).measurableEmbedding
+    (logisticNormalChart_injective r)
+  rw [logisticNormalMeasure_def]
+  exact (ae_map_iff he.measurable.aemeasurable
+    (he.measurableSet_image' (AffineSubspace.isClosed_of_finiteDimensional _).measurableSet)).2 <|
+      (ae_mem_affineRange_multivariateGaussian m S).mono fun _ hx ↦ mem_image_of_mem _ hx
 
 /-- The topological support is the ambient closure of the logistic image of the Gaussian
 affine support, including singular and zero covariances. -/
@@ -178,7 +174,7 @@ namespace ProbabilityTheory.HasLaw
 open TauCeti.Probability
 
 /-- A vector with logistic-normal law lies almost surely in the logistic image of the
-affine range of its log-ratio covariance, including invalid-covariance Dirac fallbacks. -/
+affine range of its log-ratio covariance, for every matrix `S`. -/
 theorem ae_mem_chart_affineRange_logisticNormalMeasure
     {ι Ω : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace Ω] {P : Measure Ω}
     {r : ι} {X : Ω → EuclideanSpace ℝ ι} {m : EuclideanSpace ℝ {i // i ≠ r}}
