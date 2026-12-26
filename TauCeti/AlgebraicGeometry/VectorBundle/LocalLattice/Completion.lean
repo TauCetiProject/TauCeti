@@ -14,7 +14,7 @@ public import TauCeti.RingTheory.AdicCompletion.Submodule
 # Completed local lattices of vector bundles
 
 On an integral scheme, extend the generic fiber by scalars to the completed local ring.
-At a Noetherian stalk the span of the local lattice identifies with its adic completion.
+When the stalk completion is flat the span of the local lattice identifies with its adic completion.
 At any point where completion is faithfully flat, the completed lattice detects inclusion
 and equality of lattice images. In dimension at most one, faithfully flat completions at
 codimension-one points detect whether generic maps and isomorphisms extend. The flatness
@@ -53,15 +53,16 @@ theorem tmul_mem_completedLocalLattice (a : X.completedStalkSubring x)
 
 section Comparison
 
-variable [IsNoetherianRing (X.stalkSubring x)]
+variable [Module.Flat (X.stalkSubring x) (X.completedStalkSubring x)]
 
-/-- At a Noetherian stalk, the completed lattice is canonically the adic completion of
+/-- When the stalk completion is flat, the completed lattice is canonically the adic completion of
 the original lattice. -/
 noncomputable def completedLocalLatticeEquiv :
     AdicCompletion (IsLocalRing.maximalIdeal (X.stalkSubring x)) (E.localLattice x) ≃ₗ[
       X.completedStalkSubring x] E.completedLocalLattice x := by
   have := Submodule.IsLattice.finite X.functionField (E.localLattice x)
   exact (E.localLattice x).adicCompletionEquivBaseChange _
+    (AdicCompletion.ofTensorProduct_bijective_of_finite_projective _ _)
 
 variable {E} {F : FiniteLocallyFreeSheaf X}
 
@@ -71,7 +72,8 @@ theorem coe_completedLocalLatticeEquiv_of (v : E.localLattice x) :
       X.completedStalkSubring x ⊗[X.stalkSubring x] ((genericFiber X).obj E).obj) =
         1 ⊗ₜ[X.stalkSubring x] v.val := by
   have := Submodule.IsLattice.finite X.functionField (E.localLattice x)
-  exact Submodule.coe_adicCompletionEquivBaseChange_of _ _ _
+  exact Submodule.coe_adicCompletionEquivBaseChange_of _ _
+    (AdicCompletion.ofTensorProduct_bijective_of_finite_projective _ _) v
 
 /-- The comparison intertwines completion of a lattice map with scalar extension. -/
 theorem coe_completedLocalLatticeEquiv_map
@@ -82,7 +84,9 @@ theorem coe_completedLocalLatticeEquiv_map
       f.baseChange (X.completedStalkSubring x) (E.completedLocalLatticeEquiv x z) := by
   have := Submodule.IsLattice.finite X.functionField (E.localLattice x)
   have := Submodule.IsLattice.finite X.functionField (F.localLattice x)
-  exact Submodule.coe_adicCompletionEquivBaseChange_map _ _ f h z
+  exact Submodule.coe_adicCompletionEquivBaseChange_map _ _
+    (AdicCompletion.ofTensorProduct_bijective_of_finite_projective _ _)
+    (AdicCompletion.ofTensorProduct_bijective_of_finite_projective _ _) f h z
 
 end Comparison
 
