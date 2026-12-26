@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.FirstChernClass
+public import TauCeti.Topology.LocallyFinsupp.Indicator
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.AlgebraicGeometry.AlgebraicCycle.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
@@ -49,6 +51,8 @@ lengths over the two-dimensional local ring `𝒪_z`
 * `Chow.principalIntersection`: the additive map `α ↦ f · α` on cycles;
 * `Chow.principalIntersection_single_apply`: the coefficients of `f · [W]` are the orders of
   vanishing of `f|_W`;
+* `Chow.principalIntersection_indicator_specializes_apply`: the coefficient of `f · α` at `x` only
+  depends on the points of `α` specializing to `x`;
 * `Chow.map_principalIntersection`: the projection formula `i_* (i^* f · α) = f · i_* α` for a
   closed immersion `i`;
 * `Chow.principalIntersection_mem_cyclesOfDimension`: over a field, `f · α` has dimension one less
@@ -145,6 +149,19 @@ theorem principalIntersection_single_apply_of_not_specializes [DecidableEq X] (f
   rw [principalIntersection, cartierIntersection_single, one_smul]
   exact AlgebraicCycle.map_apply_eq_zero_of_notMem_range _ _ _ _
     ((mem_range_subschemeι_vanishingIdeal_closure_singleton_iff v x).not.mpr h)
+
+/-- The coefficient of `f · α` at `x` only depends on the coefficients of `α` at the points
+specializing to `x`. -/
+theorem principalIntersection_indicator_specializes_apply (f : Γ(X, ⊤)) (α : AlgebraicCycle X ℤ)
+    (x : X) :
+    principalIntersection f (Function.locallyFinsupp.indicator α {v | v ⤳ x}) x =
+      principalIntersection f α x := by
+  classical
+  rw [principalIntersection_apply, principalIntersection_apply]
+  refine finsum_congr fun v ↦ ?_
+  by_cases hv : v ⤳ x
+  · rw [Function.locallyFinsupp.indicator_apply, Set.indicator_of_mem (by exact hv)]
+  · rw [principalIntersection_single_apply_of_not_specializes _ hv, mul_zero, mul_zero]
 
 /-- On an integral scheme, `f · [X]` is the divisor of `f`. -/
 @[simp]
@@ -455,12 +472,8 @@ private lemma principalIntersection_comm_single [DecidableEq X] {f g : Γ(X, ⊤
       ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme ↘ Spec (.of κ)) := by
     rw [over_eq_subschemeι_comp]
     infer_instance
-  have hs : (Function.locallyFinsuppWithin.single v 1 : AlgebraicCycle X ℤ) =
-      AlgebraicCycle.map i height height
-        (Function.locallyFinsuppWithin.single (genericPoint _) 1) := by
-    rw [AlgebraicCycle.map_height_single_of_isClosedImmersion,
-      subschemeι_genericPoint_vanishingIdeal_closure_singleton]
-  rw [hs, ← map_principalIntersection, ← map_principalIntersection, ← map_principalIntersection,
+  rw [← AlgebraicCycle.map_height_single_genericPoint_vanishingIdeal_closure_singleton v,
+    ← map_principalIntersection, ← map_principalIntersection, ← map_principalIntersection,
     ← map_principalIntersection]
   refine congrArg _ (principalIntersection_comm_genericPoint κ fun y hy hyg ↦ ?_)
   by_contra hyf
@@ -484,9 +497,8 @@ theorem principalIntersection_comm (f g : Γ(X, ⊤)) {α : AlgebraicCycle X ℤ
   classical
   ext z
   -- Only the part `β` of `α` formed by the finitely many points specializing to `z` matters.
-  have hfin : (α.support ∩ {v | v ⤳ z}).Finite := by
-    obtain ⟨t, ht, hfin⟩ := α.supportLocallyFiniteWithinDomain' z (Set.mem_univ z)
-    exact hfin.subset fun v ⟨hv, hvz⟩ ↦ ⟨mem_of_mem_nhds (hvz ht), hv⟩
+  have hfin : (α.support ∩ {v | v ⤳ z}).Finite :=
+    Function.locallyFinsupp.finite_support_inter_setOf_specializes α z
   let β : AlgebraicCycle X ℤ :=
     ∑ v ∈ hfin.toFinset, α v • Function.locallyFinsuppWithin.single v 1
   have hβ : principalIntersection f (principalIntersection g β) =
