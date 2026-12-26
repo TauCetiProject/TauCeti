@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 public import TauCeti.Geometry.Euclidean.Volume.Simplex
 import TauCeti.Analysis.Calculus.BumpFunction.AEEq
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
-import TauCeti.Analysis.Sobolev.W1p.Locality
 import TauCeti.MeasureTheory.Function.Lp.OfMeasureLE
 
 /-!
