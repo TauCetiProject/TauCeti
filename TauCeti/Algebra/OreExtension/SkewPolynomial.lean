@@ -230,6 +230,11 @@ namespace TauCeti.OreExtension
 
 variable {k R : Type*} [CommSemiring k] [Semiring R] [Algebra k R] {σ : R →ₐ[k] R}
 
+/- Mathlib has no lemma unfolding `SkewPolynomial.coeff` to the coefficients of the underlying
+skew monoid algebra, so this isolates the dependence on its definition. -/
+private theorem skewPolynomial_coeff_eq (p : SkewPolynomial R) (n : ℕ) :
+    SkewPolynomial.coeff p n = SkewMonoidAlgebra.coeff p (ofAdd n) := rfl
+
 /-- Without a skew derivation, the coefficients of a product are given by the twisted convolution
 `(p * q)ₙ = ∑_{i + j = n} pᵢ σⁱ(q_j)`. This is transported from Mathlib's
 `SkewMonoidAlgebra.coeff_mul_antidiagonal_of_finset` along `skewPolynomialEquiv`. -/
@@ -238,12 +243,12 @@ theorem coeff_mul (p q : OreExtension σ 0) (n : ℕ) :
       ∑ x ∈ Finset.antidiagonal n, coeff p x.1 * (σ : R → R)^[x.1] (coeff q x.2) := by
   let := (σ : R →+* R).powersMulSemiringAction
   have hσ : ∀ a, (ofAdd 1 : Multiplicative ℕ) • a = σ a := by simp
-  rw [← coeff_skewPolynomialEquiv hσ, map_mul, SkewPolynomial.coeff,
+  rw [← coeff_skewPolynomialEquiv hσ, map_mul, skewPolynomial_coeff_eq,
     SkewMonoidAlgebra.coeff_mul_antidiagonal_of_finset _ _ _
       ((Finset.antidiagonal n).map (Equiv.prodCongr ofAdd ofAdd).toEmbedding)
       (by simp [← ofAdd_add]),
     Finset.sum_map]
-  simp [← SkewPolynomial.coeff.eq_def, RingHom.powersMulSemiringAction_smul]
+  simp [← skewPolynomial_coeff_eq, RingHom.powersMulSemiringAction_smul]
 
 /-- Without a skew derivation, the coefficient in degree `1` of a product `p * q` is
 `p₀ q₁ + p₁ σ(q₀)`. -/
