@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.BundleMap
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 
 /-!
 # Surjectivity of a Cauchy–Riemann operator on a quotient bundle
@@ -18,8 +17,9 @@ that is onto on every fibre and intertwines the operators: `D₂ (φ σ) = φ �
 `(0,1)`-form is `D₂ τ` for a smooth section `τ`
 (`TauCeti.IsRealCauchyRiemannOperator.smoothL_surjective_of_bundleMap`).
 
-Indeed `φ` has a smooth real linear right inverse, so a `V₂`-valued `(0,1)`-form lifts to a
-`V₁`-valued one. For the operators `∂bar` of holomorphic bundles over a curve this is the right
+Indeed a `V₂`-valued `(0,1)`-form lifts to a `V₁`-valued one
+(`TauCeti.smoothZeroOneSectionsMap_surjective_of_surjective`), since `φ` has a smooth real linear
+right inverse. For the operators `∂bar` of holomorphic bundles over a curve this is the right
 exactness of `H¹`: the cokernel of `∂bar` on a quotient bundle is a quotient of the cokernel of
 `∂bar` on the bundle.
 -/
@@ -59,18 +59,6 @@ local instance instVectorBundleRealQuotient₂ : VectorBundle ℝ F₂ V₂ :=
 variable [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, ℂ)]
   (φ : Cₛ^∞⟮𝓘(ℝ, ℂ); F₁ →L[ℝ] F₂, fun x : M ↦ V₁ x →L[ℝ] V₂ x⟯)
   (hφ : ∀ x v, φ x (Complex.I • v) = Complex.I • φ x v)
-
-include hφ in
-/-- **Surjectivity on `(0,1)`-forms of a fibrewise surjection.** A smooth map of complex vector
-bundles that is complex linear and onto on every fibre is onto on smooth `(0,1)`-forms. -/
-theorem smoothZeroOneSectionsMap_surjective_of_surjective
-    (hsurj : ∀ x, Function.Surjective (φ x)) :
-    Function.Surjective (smoothZeroOneSectionsMap φ hφ) := by
-  have (x : M) : FiniteDimensional ℝ (V₂ x) := VectorBundle.finiteDimensional ℝ F₂ V₂ x
-  have (x : M) : T2Space (V₂ x) := FiberBundle.t2Space F₂ V₂ x
-  obtain ⟨s, hs, hφs⟩ := φ.contMDiff.exists_contMDiff_clm_bundle_rightInverse fun x ↦
-    ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional (hsurj x)
-  exact smoothZeroOneSectionsMap_surjective φ hφ ⟨s, hs⟩ fun x v ↦ DFunLike.congr_fun (hφs x) v
 
 namespace IsRealCauchyRiemannOperator
 
