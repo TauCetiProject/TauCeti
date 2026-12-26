@@ -22,8 +22,10 @@ Under the same assumptions this sigma algebra is the pullback of the product sig
 functions (`ContinuousMap.measurableSpace_eq_comap_coe`), or on functions restricted to a dense
 subset (`Dense.continuousMap_measurableSpace_eq_comap`).
 A random continuous map is a.e. measurable exactly when all its evaluations are a.e.
-measurable under the same topological assumptions. The evaluation criteria and measurable
-finite-dimensional restrictions are also available for based continuous maps.
+measurable under the same topological assumptions, and the evaluations at the points of a dense
+subset suffice (`ContinuousMap.aemeasurable_iff_eval_of_dense`). The evaluation criteria at all
+points and measurable finite-dimensional restrictions are also available for based continuous
+maps.
 
 A continuous map on an order interval extends to the ambient linearly ordered space by its
 endpoint values. Evaluation of this extension at a fixed point is measurable for the Borel
@@ -137,6 +139,21 @@ theorem aemeasurable_iff_eval {X Y Ω : Type*}
       simpa only [ae_iff, not_not, ofPred_mem_eq] using hS
     filter_upwards [hSae] with ω hω
     simp [g, hω]
+
+/-- For a second-countable locally compact domain and a second-countable regular Borel
+codomain, a random continuous map is a.e. measurable exactly when its evaluations at the points of a
+dense subset are. -/
+theorem aemeasurable_iff_eval_of_dense {X Y Ω : Type*}
+    [TopologicalSpace X] [SecondCountableTopology X] [LocallyCompactSpace X]
+    [TopologicalSpace Y] [SecondCountableTopology Y] [RegularSpace Y]
+    [MeasurableSpace Y] [BorelSpace Y] [MeasurableSpace Ω]
+    {μ : Measure Ω} {f : Ω → C(X, Y)} {D : Set X} (hD : Dense D) :
+    AEMeasurable f μ ↔ ∀ x ∈ D, AEMeasurable (fun ω ↦ f ω x) μ := by
+  refine ⟨fun hf x _ ↦ (measurable_eval x).comp_aemeasurable hf,
+    fun hf ↦ aemeasurable_iff_eval.2 fun x ↦ ?_⟩
+  obtain ⟨u, hu, hlim⟩ := mem_closure_iff_seq_limit.1 (hD x)
+  exact aemeasurable_of_tendsto_metrizable_ae' (fun n ↦ hf _ (hu n))
+    (.of_forall fun ω ↦ ((f ω).continuous.tendsto x).comp hlim)
 
 end ContinuousMap
 
