@@ -471,4 +471,17 @@ theorem log_log_two_le : log (log 2) ≤ -0.366512 := by
   norm_num at hb
   linarith
 
+/-- Calibrate a union bound for `k + 1` events. For `k ≥ 1` the exponential is `β / (2 k)`,
+and for `k = 0` it is `β / 2` since `log 0 = 0`. -/
+theorem add_one_mul_exp_neg_log_add_log_le {β : ℝ} (hβ : 0 < β) (k : ℕ) :
+    (k + 1) * exp (-(log k + log (2 / β))) ≤ β := by
+  rw [exp_neg, exp_add, exp_log (by positivity : 0 < 2 / β)]
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp [inv_div]
+    linarith
+  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  rw [exp_log (by positivity)]
+  field_simp
+  nlinarith
+
 end TauCeti
