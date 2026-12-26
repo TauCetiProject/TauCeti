@@ -214,9 +214,8 @@ theorem pairWeilRep_ofFinite_localDatum {k : finiteAdelicUnitaryGroup E n}
   rw [pairWeilRep_apply, ← ofFinite_finitePart_onHom_ofFinite,
     W.dataWeilRep_ofFinite_localDatum h₄ h₇ hc h
       (finitePart_onHom_ofFinite_mem_integralOn hk hk'),
-    coe_finitePart_onHom_ofFinite_eq_kroneckerHom, IsIdempotentElem.cutGL_kroneckerHom,
-    IsIdempotentElem.cutGL_inverseTranspose, det_kroneckerHom, map_kroneckerHom,
-    map_inverseTranspose, det_inverseTranspose, inv_pow, smul_smul]
+    det_cutGL_finitePart_onHom_ofFinite, coe_finitePart_onHom_ofFinite_eq_kroneckerHom,
+    map_kroneckerHom, map_inverseTranspose, smul_smul]
 
 /-- **Integral pairs act on local data through `π`**: for `k ∈ K₀(n)` and `k′ ∈ K₀(n′)`,
 `ω_{a,b}((1, k), (1, k′))(v ⊗ (Ψ ∘ π)·vac)` is `a(det k′) b(det k)⁻¹` times `v ⊗ (Ψ′ ∘ π)·vac`,

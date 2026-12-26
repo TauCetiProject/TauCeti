@@ -12,10 +12,9 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent.Kronecker
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel.WeightedSum
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.WeilAction
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.PairAction
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Determinant
 
 /-!
@@ -199,26 +198,6 @@ theorem indicator_integralBox_inv_onHom_smul (hw : w.conjPlace ≠ w)
       finiteAdelicUnitaryGroup.ofSplitPlace_apply_self, Prod.mk.eta]
   rw [hval]
 
-/-- The action `x ↦ ι_w(h) x ι_w(g)⁻¹` is supported at `w` and `conj w`. -/
-private theorem onHom_ofSplitPlace_mem_supportedOn (hw : w.conjPlace ≠ w)
-    (g : GL n (w.adicCompletion E)) (h : GL n' (w.adicCompletion E)) :
-    adelicUnitaryGroup.finitePart E (pairSigns s' s) (adelicUnitaryGroup.onHom E s s'
-        (adelicUnitaryGroup.ofFinite E s (finiteAdelicUnitaryGroup.ofSplitPlace E n w hw g),
-          adelicUnitaryGroup.ofFinite E s'
-            (finiteAdelicUnitaryGroup.ofSplitPlace E n' w hw h))) ∈
-      finiteAdelicUnitaryGroup.supportedOn E (n' × n)
-        ({w} ∪ conjPlace ⁻¹' {w} : Set (HeightOneSpectrum (𝓞 E))) := by
-  rw [Function.Involutive.singleton_union_preimage conjPlace_conjPlace w,
-    finiteAdelicUnitaryGroup.mem_supportedOn_iff]
-  intro u hu
-  have hg := finiteAdelicUnitaryGroup.mem_supportedOn_iff.1
-    (finiteAdelicUnitaryGroup.ofSplitPlace_mem_supportedOn hw g) u hu
-  have hh := finiteAdelicUnitaryGroup.mem_supportedOn_iff.1
-    (finiteAdelicUnitaryGroup.ofSplitPlace_mem_supportedOn hw h) u hu
-  rw [finiteAdelicUnitaryGroup.proj_eq_map] at hg hh ⊢
-  rw [adelicUnitaryGroup.coe_finitePart_onHom_ofFinite_eq_kroneckerHom, map_kroneckerHom,
-    map_inverseTranspose, hg, hh, map_one, Prod.mk_one_one, map_one]
-
 /-- The function `splitPlaceBoxIndicator w g h` names an operator on the space of data. -/
 theorem splitPlaceBoxIndicator_mem_range_schrodingerCombination (hw : w.conjPlace ≠ w)
     (g : GL n (w.adicCompletion E)) (h : GL n' (w.adicCompletion E)) :
@@ -262,19 +241,18 @@ theorem pairWeilRep_ofSplitPlace (hw : w.conjPlace ≠ w) (g : GL n (w.adicCompl
   have hf' : W.schrodingerOp (pairSigns s' s) hc ⟨_, W.mem_range_schrodingerCombination hc hB⟩ f =
       f := by
     rw [schrodingerOp_indicator, hf]
-  rw [pairWeilRep_apply, ← adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite]
+  have hT := Function.Involutive.singleton_union_preimage conjPlace_conjPlace w
   nth_rw 1 [← hf']
-  rw [W.dataWeilRep_ofFinite_schrodingerOp h₄ h₇ hc hB
-    (onHom_ofSplitPlace_mem_supportedOn hw g h), smul_smul]
+  rw [W.pairWeilRep_ofFinite_schrodingerOp a b h₄ h₇ hc hB
+    (hT ▸ finiteAdelicUnitaryGroup.ofSplitPlace_mem_supportedOn hw g)
+    (hT ▸ finiteAdelicUnitaryGroup.ofSplitPlace_mem_supportedOn hw h)]
   congr 1
-  · rw [adelicUnitaryGroup.coe_finitePart_onHom_ofFinite_eq_kroneckerHom,
-      IsIdempotentElem.cutGL_kroneckerHom, IsIdempotentElem.cutGL_inverseTranspose,
-      finiteAdelicUnitaryGroup.cutGL_indicatorOne_ofSplitPlace,
-      finiteAdelicUnitaryGroup.cutGL_indicatorOne_ofSplitPlace, det_kroneckerHom,
-      det_inverseTranspose, det_ofAdicCompletionGL, det_ofAdicCompletionGL, pairCharacter_apply,
-      adelicUnitaryGroup.det_ofFinite_ofSplitPlace, adelicUnitaryGroup.det_ofFinite_ofSplitPlace]
+  · rw [finiteAdelicUnitaryGroup.cutGL_indicatorOne_ofSplitPlace,
+      finiteAdelicUnitaryGroup.cutGL_indicatorOne_ofSplitPlace, det_ofAdicCompletionGL,
+      det_ofAdicCompletionGL, pairCharacter_apply, adelicUnitaryGroup.det_ofFinite_ofSplitPlace,
+      adelicUnitaryGroup.det_ofFinite_ofSplitPlace]
     simp only [Units.val_mul, Units.val_inv_eq_inv_val, splitPlaceCharacter_apply, map_mul, map_pow,
-      map_inv, map_inv₀, Units.val_pow_eq_pow_val, mul_inv, inv_pow]
+      map_inv, map_inv₀, Units.val_pow_eq_pow_val, mul_inv]
     ring
   · congr 2
     exact Subtype.ext (funext fun x ↦ indicator_integralBox_inv_onHom_smul hw g h x)
