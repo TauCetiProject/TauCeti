@@ -43,6 +43,9 @@ This file proves the following facts about submodules and localized modules:
   `R`-submodule spans exactly when every vector has a multiple by an element of `S` in it.
 * `Submodule.span_inf_restrictScalars_of_isLocalization`: over a localization `F` of `R`, taking
   `F`-spans of `R`-submodules commutes with intersecting with an `F`-submodule.
+* `Submodule.localized'_comap_of_commutes`: localization commutes with preimages in a
+  commuting square of linear maps. The case of a submodule inclusion is
+  `Submodule.localized'_comap_subtype`.
 * `Submodule.localized'_fg_iff`: the localization of a submodule `N` is finitely generated exactly
   when it is the localization of a finitely generated submodule of `N`.
 * `Submodule.isLocalizedModule_subtype_of_span_eq_top`: when `F` is the localization of `R` at
@@ -283,6 +286,36 @@ theorem mk'_mem_localized'_iff (N : Submodule R M) (p : Submonoid R)
     [IsLocalization p S] (f : M →ₗ[R] M') [IsLocalizedModule p f] (m : M) (s : p) :
     IsLocalizedModule.mk' f m s ∈ N.localized' S p f ↔ ∃ t : p, (t : R) • m ∈ N :=
   mk'_mem_localized₀_iff N p f m s
+
+section Comap
+
+variable {R : Type*} (A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A]
+  {M M' N N' : Type*} [AddCommMonoid M] [AddCommMonoid M'] [AddCommMonoid N]
+  [AddCommMonoid N'] [Module R M] [Module R M'] [Module R N] [Module R N']
+  [Module A M'] [Module A N'] [IsScalarTower R A M'] [IsScalarTower R A N']
+  (S : Submonoid R) [IsLocalization S A]
+  (f : M →ₗ[R] M') [IsLocalizedModule S f] (g : N →ₗ[R] N') [IsLocalizedModule S g]
+
+/-- Pulling a submodule back along a linear map commutes with localization, for any
+commuting square whose vertical arrows are localization maps. -/
+theorem localized'_comap_of_commutes (u : M →ₗ[R] N) (v : M' →ₗ[A] N')
+    (h : ∀ x, v (f x) = g (u x)) (Q : Submodule R N) :
+    (Q.comap u).localized' A S f = (Q.localized' A S g).comap v := by
+  ext x
+  obtain ⟨⟨m, s⟩, rfl⟩ := IsLocalizedModule.mk'_surjective S f x
+  have he : IsLocalizedModule.mk' g (u m) s = v (IsLocalizedModule.mk' f m s) := by
+    rw [IsLocalizedModule.mk'_eq_iff, ← h, Submonoid.smul_def, ← LinearMap.map_smul_of_tower,
+      ← Submonoid.smul_def, IsLocalizedModule.mk'_cancel']
+  rw [Function.uncurry_apply_pair, mem_comap, ← he, mk'_mem_localized'_iff, mk'_mem_localized'_iff]
+  simp only [mem_comap, map_smul]
+
+/-- Localization of the intersection, regarded as a submodule of the first factor. -/
+theorem localized'_comap_subtype (P Q : Submodule R M) :
+    (Q.comap P.subtype).localized' A S (P.toLocalized' A S f) =
+      (Q.localized' A S f).comap (P.localized' A S f).subtype :=
+  localized'_comap_of_commutes A S _ f _ _ (fun _ ↦ rfl) Q
+
+end Comap
 
 /-- The image of a numerator belongs to a localized submodule exactly when a denominator
 multiple belongs to the original submodule. -/
