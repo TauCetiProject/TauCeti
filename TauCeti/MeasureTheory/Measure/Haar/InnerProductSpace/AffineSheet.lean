@@ -100,14 +100,12 @@ theorem volume_le_map_restrict_preimage_orthogonalProjectionOnto_orthogonal_of_f
   obtain ⟨δ, hδ, hδD⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hx)
   obtain ⟨ε, hlower, hε, hεδ⟩ := (hlower.and_eventually (Ioo_mem_nhdsGT hδ)).exists
   have hεD : ball (q x) ε ⊆ D := (ball_subset_ball hεδ.le).trans hδD
-  have hproj (T : Submodule ℝ V) [T.HasOrthogonalProjection] (z : V) :
-      dist (T.orthogonalProjectionOnto z) (T.orthogonalProjectionOnto x) ≤ dist z x := by
+  have hproj (T : Submodule ℝ V) [T.HasOrthogonalProjection] :
+      MapsTo T.orthogonalProjectionOnto (ball x ε) (ball (T.orthogonalProjectionOnto x) ε) := by
     simpa only [NNReal.coe_one, one_mul] using
-      T.lipschitzWith_orthogonalProjectionOnto.dist_le_mul z x
-  have hsub : ball x ε ⊆ p ⁻¹' ball (p x) ε ∩ q ⁻¹' D := by
-    intro z hz
-    have hz' := mem_ball.mp hz
-    exact ⟨mem_ball.mpr ((hproj S z).trans_lt hz'), hεD (mem_ball.mpr ((hproj Sᗮ z).trans_lt hz'))⟩
+      T.lipschitzWith_orthogonalProjectionOnto.mapsTo_ball one_ne_zero x ε
+  have hsub : ball x ε ⊆ p ⁻¹' ball (p x) ε ∩ q ⁻¹' D :=
+    fun z hz ↦ ⟨hproj S hz, hεD (hproj Sᗮ hz)⟩
   have hv : (volume : Measure S) (ball (p x) ε) ≤ (c : ℝ≥0∞) * volume (ball (p x) ε) := by
     calc
       _ = volume (ball (0 : S) ε) := Measure.addHaar_ball_center volume _ _
