@@ -127,6 +127,25 @@ theorem map_comp (f : K ⟶ H) (g : H ⟶ G) (C : CocharacterClass G) :
     _ = ofHom (f ≫ g ≫ μ) := congrArg ofHom (Category.assoc f g μ)
     _ = map f (map g (ofHom μ)) := by simp only [map_ofHom]
 
+/-- An isomorphism of coordinate Hopf algebras identifies cocharacter conjugacy classes. -/
+noncomputable def mapEquiv (e : H ≅ G) : CocharacterClass H ≃ CocharacterClass G where
+  toFun := map e.inv
+  invFun := map e.hom
+  left_inv X := by rw [← map_comp, e.hom_inv_id, map_id]
+  right_inv X := by rw [← map_comp, e.inv_hom_id, map_id]
+
+/-- Transport of classes along an isomorphism uses its inverse on coordinates. -/
+@[simp]
+theorem mapEquiv_apply (e : H ≅ G) (X : CocharacterClass H) :
+    mapEquiv e X = map e.inv X :=
+  (rfl)
+
+/-- Inverse transport of classes uses the forward map on coordinates. -/
+@[simp]
+theorem mapEquiv_symm_apply (e : H ≅ G) (X : CocharacterClass G) :
+    (mapEquiv e).symm X = map e.hom X :=
+  (rfl)
+
 end CocharacterClass
 
 end TauCeti

@@ -17,9 +17,10 @@ representatives. Both statements hold over a commutative ring.
 
 For a product defined over the base, projection after scalar extension is equivariant for
 scalar automorphisms. Thus the stabilizer of a geometric class is the intersection of the
-stabilizers of its projections. Over a Galois extension, for groups of finite type, the reflex
-field of the product class is the compositum of the reflex fields of the factors. This gives
-the common field over which to take products of Schubert bounds and their local models.
+stabilizers of its projections. The reflex field of the product class is the compositum of the
+factor reflex fields when these stabilizers are open and the compositum is the fixed field of
+its fixing subgroup. This holds for groups of finite type over a Galois extension, giving the
+common field over which to take products of Schubert bounds and their local models.
 -/
 
 public section
@@ -100,12 +101,7 @@ The projections here are defined over the original base. -/
 noncomputable def baseChangeIteratedTensorProductEquiv :
     CocharacterClass (baseChange (K := K) (iteratedTensorProduct k H)) ≃
       (∀ i, CocharacterClass (baseChange (K := K) (H i))) :=
-  let e := baseChangeIteratedTensorProductIso K H
-  Equiv.trans
-    { toFun := map e.inv
-      invFun := map e.hom
-      left_inv := fun X ↦ by rw [← map_comp, e.hom_inv_id, map_id]
-      right_inv := fun X ↦ by rw [← map_comp, e.inv_hom_id, map_id] }
+  (mapEquiv (baseChangeIteratedTensorProductIso K H)).trans
     (iteratedTensorProductEquiv (fun i ↦ baseChange (K := K) (H i)))
 
 /-- Projection is induced by extending the original coordinate inclusion. -/
@@ -114,7 +110,7 @@ theorem baseChangeIteratedTensorProductEquiv_apply
     (X : CocharacterClass (baseChange (K := K) (iteratedTensorProduct k H))) (i : ι) :
     baseChangeIteratedTensorProductEquiv H X i =
       map (baseChangeMap (includeFactor k H i)) X := by
-  simp only [baseChangeIteratedTensorProductEquiv, Equiv.trans_apply, Equiv.coe_fn_mk,
+  simp only [baseChangeIteratedTensorProductEquiv, Equiv.trans_apply, mapEquiv_apply,
     iteratedTensorProductEquiv_apply, ← map_comp,
     includeFactor_comp_baseChangeIteratedTensorProductIso_inv]
 
@@ -125,6 +121,15 @@ theorem map_baseChangeMap_includeFactor_baseChangeIteratedTensorProductEquiv_sym
     map (baseChangeMap (includeFactor k H i))
       ((baseChangeIteratedTensorProductEquiv H).symm X) = X i := by
   rw [← baseChangeIteratedTensorProductEquiv_apply, Equiv.apply_symm_apply]
+
+/-- The scalar extension comparison assembles representatives over the extended ring. -/
+@[simp]
+theorem baseChangeIteratedTensorProductEquiv_symm_ofHom
+    (μ : ∀ i, baseChange (K := K) (H i) ⟶ CommHopfAlgCat.of K (LaurentPolynomial K)) :
+    (baseChangeIteratedTensorProductEquiv H).symm (fun i ↦ ofHom (μ i)) =
+      ofHom ((baseChangeIteratedTensorProductIso K H).hom ≫ iteratedTensorProductDesc K _ μ) := by
+  simp only [baseChangeIteratedTensorProductEquiv, Equiv.symm_trans_apply,
+    iteratedTensorProductEquiv_symm_ofHom, mapEquiv_symm_apply, map_ofHom]
 
 /-- Scalar automorphisms act on a product class coordinate by coordinate. -/
 theorem baseChangeIteratedTensorProductEquiv_smul (σ : K ≃ₐ[k] K)
@@ -150,27 +155,60 @@ end Scalar
 
 section Field
 
-variable {k K : Type u} [Field k] [Field K] [Algebra k K] [IsGalois k K]
-  (H : ι → CommHopfAlgCat.{u} k) [∀ i, Algebra.FiniteType k (H i)]
+variable {k K : Type u} [Field k] [Field K] [Algebra k K]
+  (H : ι → CommHopfAlgCat.{u} k)
+
+/-- If the projected classes have open stabilizers and the compositum of their fields of
+definition is the fixed field of its fixing subgroup, it is the field of the product class. -/
+theorem fieldOfDefinition_eq_iSup_map_includeFactor_of_isOpen
+    {X : CocharacterClass (baseChange (K := K) (iteratedTensorProduct k H))}
+    (hX : ∀ i, IsOpen (MulAction.stabilizer Gal(K/k)
+      (map (baseChangeMap (includeFactor k H i)) X) : Set Gal(K/k)))
+    [hF : let F := ⨆ i, (map (baseChangeMap (includeFactor k H i)) X).fieldOfDefinition
+          IsGaloisGroup Gal(K/F) F K] :
+    X.fieldOfDefinition =
+      ⨆ i, (map (baseChangeMap (includeFactor k H i)) X).fieldOfDefinition := by
+  rw [fieldOfDefinition_eq_fixedField, stabilizer_eq_iInf_map_includeFactor]
+  refine Eq.trans ?_ (IntermediateField.fixedField_fixingSubgroup _)
+  simp only [IntermediateField.fixingSubgroup_iSup,
+    fun i ↦ fixingSubgroup_fieldOfDefinition_of_isOpen (hX i)]
+
+/-- For prescribed classes with open stabilizers, the product has their compositum as
+reflex field if that compositum is the fixed field of its fixing subgroup. -/
+theorem fieldOfDefinition_baseChangeIteratedTensorProductEquiv_symm_of_isOpen
+    {X : ∀ i, CocharacterClass (baseChange (K := K) (H i))}
+    (hX : ∀ i, IsOpen (MulAction.stabilizer Gal(K/k) (X i) : Set Gal(K/k)))
+    [hF : let F := ⨆ i, (X i).fieldOfDefinition
+          IsGaloisGroup Gal(K/F) F K] :
+    ((baseChangeIteratedTensorProductEquiv H).symm X).fieldOfDefinition =
+      ⨆ i, (X i).fieldOfDefinition := by
+  have h : (⨆ i, (map (baseChangeMap (includeFactor k H i))
+      ((baseChangeIteratedTensorProductEquiv H).symm X)).fieldOfDefinition) =
+      ⨆ i, (X i).fieldOfDefinition := by
+    simp only [map_baseChangeMap_includeFactor_baseChangeIteratedTensorProductEquiv_symm]
+  refine (fieldOfDefinition_eq_iSup_map_includeFactor_of_isOpen H ?_ (hF := ?_)).trans h
+  · simpa only [map_baseChangeMap_includeFactor_baseChangeIteratedTensorProductEquiv_symm] using hX
+  · rw [h]
+    exact hF
+
+variable [IsGalois k K] [∀ i, Algebra.FiniteType k (H i)]
 
 /-- Over a Galois extension the field of definition of a cocharacter class of a finite
 product of affine groups of finite type is the compositum of the fields of its projections. -/
 theorem fieldOfDefinition_eq_iSup_map_includeFactor
     (X : CocharacterClass (baseChange (K := K) (iteratedTensorProduct k H))) :
     X.fieldOfDefinition =
-      ⨆ i, (map (baseChangeMap (includeFactor k H i)) X).fieldOfDefinition := by
-  rw [fieldOfDefinition_eq_fixedField, stabilizer_eq_iInf_map_includeFactor]
-  refine Eq.trans ?_ (IntermediateField.fixedField_fixingSubgroup _)
-  simp only [IntermediateField.fixingSubgroup_iSup, fixingSubgroup_fieldOfDefinition]
+      ⨆ i, (map (baseChangeMap (includeFactor k H i)) X).fieldOfDefinition :=
+  fieldOfDefinition_eq_iSup_map_includeFactor_of_isOpen H fun _ ↦ isOpen_stabilizer _
 
 /-- For prescribed factor classes the product has exactly their compositum as reflex field. -/
 @[simp]
 theorem fieldOfDefinition_baseChangeIteratedTensorProductEquiv_symm
     (X : ∀ i, CocharacterClass (baseChange (K := K) (H i))) :
     ((baseChangeIteratedTensorProductEquiv H).symm X).fieldOfDefinition =
-      ⨆ i, (X i).fieldOfDefinition := by
-  rw [fieldOfDefinition_eq_iSup_map_includeFactor]
-  simp only [map_baseChangeMap_includeFactor_baseChangeIteratedTensorProductEquiv_symm]
+      ⨆ i, (X i).fieldOfDefinition :=
+  fieldOfDefinition_baseChangeIteratedTensorProductEquiv_symm_of_isOpen H
+    fun i ↦ isOpen_stabilizer (X i)
 
 end Field
 
