@@ -54,6 +54,23 @@ theorem regularizesOn_def (s : Set X) :
 
 variable {e} {s t : Set X}
 
+/-- The identity regularizes exactly the sets where the connection is already regular
+and invertible. -/
+@[simp] theorem regularizesOn_refl_iff :
+    RegularizesOn (Iso.refl ((toWithRationalHom σ).obj A)) s ↔
+      ∀ x ∈ s, modifiedLattice A.connectionIso x = A.bundle.localLattice x := by
+  simp only [regularizesOn_def, WithRationalHom.fiberIso_refl, modifiedLattice_refl,
+    implies_true, true_and]
+
+/-- Regularity with regular inverse is unchanged if neither the point nor its successor
+belongs to the support of the regularization. -/
+theorem RegularizesOn.modifiedLattice_connectionIso_eq_iff_of_notMem
+    (he : RegularizesOn e s) {x : X} (hx : x ∉ s) (hn : σ.hom x ∉ s) :
+    modifiedLattice B.connectionIso x = B.bundle.localLattice x ↔
+      modifiedLattice A.connectionIso x = A.bundle.localLattice x := by
+  rw [modifiedLattice_connectionIso_eq_iff e, he.1 _ hn, he.1 _ hx,
+    image_frobenius_localLattice, SetLike.coe_set_eq]
+
 /-- A subsequent change preserves the first regularization if it leaves the
 successor of each point still relying on that regularization unchanged. -/
 theorem RegularizesOn.trans {f : (toWithRationalHom σ).obj B ≅ (toWithRationalHom σ).obj C}
@@ -67,8 +84,7 @@ theorem RegularizesOn.trans {f : (toWithRationalHom σ).obj B ≅ (toWithRationa
   by_cases ht : x ∈ t
   · exact hf.2 x ht
   have hs := hx.resolve_right ht
-  rw [modifiedLattice_connectionIso_eq_iff f, hf.1 _ (h x hs ht), hf.1 x ht,
-    image_frobenius_localLattice, he.2 x hs]
+  exact (hf.modifiedLattice_connectionIso_eq_iff_of_notMem ht (h x hs ht)).mpr (he.2 x hs)
 
 /-- If the successor is outside the support of the modification, the only
 possible lattice at a point of regularization is the inverse image under the
@@ -169,8 +185,7 @@ theorem exists_regularizesOn (A : RationalDifferenceConnection σ)
       exact hout hy.1)
     rw [Set.singleton_union, Set.insert_sdiff_singleton, Set.insert_eq_of_mem hx] at h
     exact ⟨C, e ≪≫ f, h⟩
-  refine ⟨A, Iso.refl _, fun x _ ↦ ?_, fun x hx ↦ (hn ⟨x, hx⟩).elim⟩
-  rw [WithRationalHom.fiberIso_refl, modifiedLattice_refl]
+  exact ⟨A, Iso.refl _, regularizesOn_refl_iff.mpr fun x hx ↦ (hn ⟨x, hx⟩).elim⟩
 termination_by s.ncard
 decreasing_by exact Set.ncard_sdiff_singleton_lt_of_mem hx hs
 
