@@ -66,7 +66,7 @@ degree-zero part of the Picard functor, are not treated here.
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Opposite
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -75,6 +75,25 @@ open _root_.AlgebraicGeometry
 universe u
 
 noncomputable section
+
+section RepresentingDivisor
+
+variable {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f] [RelativeDimensionLE 1 f]
+
+/-- Pulling back the Abel class of a universal divisor gives the Abel class of the
+divisor classified by the test morphism. -/
+theorem relativePicardPresheaf_map_abelMap_homEquiv_id {d : ℕ} {D T : Over S}
+    (rD : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy D)
+    (a : T ⟶ D) :
+    (relativePicardPresheaf f).map a.op
+      ((abelMap f).app (op D) (ULift.up (rD.homEquiv (𝟙 D)).val)) =
+        (abelMap f).app (op T) (ULift.up (rD.homEquiv a).val) := by
+  refine (relativePicardPresheaf_map_abelMap_app f a _).trans ?_
+  rw [rD.homEquiv_eq a]
+  -- Pullback by the degree subfunctor acts on the underlying divisor by the ambient pullback.
+  rfl
+
+end RepresentingDivisor
 
 variable {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f] [RelativeDimensionLE 1 f]
   [SmoothOfRelativeDimension 1 f] {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S)
