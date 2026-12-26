@@ -90,9 +90,9 @@ theorem isImmersion_of_closure_eq_top (g : X ⟶ projectiveBundle S E) {ι : Typ
   · -- a ratio on `g⁻¹ D₊(eᵢ)` is the pullback of the ratio `τ(e') / τ(eᵢ)` on `D₊(eᵢ)`
     let M := (twistingSheaf S E 1).obj
     let j : D ⟶ projection S E ⁻¹ᵁ (U i) := homOfLE (basicOpen_le S E _ (e i))
-    have hD : D ≤ M.nonvanishingLocus (M.presheaf.map j.op (tautologicalSection S E _ (e i))) := by
-      rw [Scheme.Modules.nonvanishingLocus_map]
-      exact le_inf le_rfl (basicOpen_def S E _ (e i)).le
+    have hD : D ≤ M.nonvanishingLocus (M.presheaf.map j.op (tautologicalSection S E _ (e i))) :=
+      (basicOpen_le_nonvanishingLocus_tautologicalSectionRes S E _ (e i)).trans_eq
+        (congrArg M.nonvanishingLocus (tautologicalSectionRes_def S E _ (e i) (e i)))
     obtain ⟨r, hr⟩ := Scheme.Modules.surjective_smul_of_le_nonvanishingLocus hD
       (M.presheaf.map j.op (tautologicalSection S E _ e'))
     refine ⟨r, Scheme.Modules.injective_smul_of_le_nonvanishingLocus ?_ (he'.trans ?_).symm⟩

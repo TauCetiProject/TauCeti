@@ -23,7 +23,9 @@ scalars, so constructions requiring an invertible factorial apply automatically 
 The file also records `Nat.sq_eq_descFactorial_two_add`, the expansion `n ^ 2 = (n)₂ + n` of a
 square into falling factorials, which converts second factorial moments into second moments;
 `Nat.pow_succ_le_descFactorial_succ_add`, `n ^ (k + 1) ≤ (n)_{k + 1} + ((k + 1).choose 2) * n ^ k`,
-the pairwise-collision upper bound on `n ^ (k + 1) - (n)_{k + 1}`;
+the pairwise-collision upper bound on `n ^ (k + 1) - (n)_{k + 1}`, and its consequence
+`Nat.pow_div_choose_eq_factorial`, `r ^ n / r.choose n = n !` when
+`n.choose 2 * (n ! + 1) < r`, which recovers factorials from large binomial coefficients;
 `Nat.six_pow_mul_factorial_le_factorial_two_mul_add_one`, `6 ^ n * n ! ≤ (2 * n + 1)!`, the
 termwise comparison of the power series of `x * exp (x ^ 2 / 6)` and `sinh x`;
 `Nat.factorial_succ_sq_le_four_pow_mul_factorial_two_mul`, `((n + 1)!)² ≤ 4 ^ n * (2 * n)!`, the
@@ -35,10 +37,8 @@ number of triples of `n` elements with the number of injective ones;
 `Nat.factorial_le_pow_sub_one`, `n ! ≤ n ^ (n - 1)`;
 `Nat.pow_dvd_factorial_of_mul_le`, the elementary divisibility `p ^ m ∣ j!` whenever `p * m ≤ j`
 and `0 < p`;
-`Nat.factorial_add_mul_factorial_add_le_factorial_mul_factorial_add`,
-`(a + d)! * (a + e)! ≤ a ! * (a + d + e)!`, the log-concavity of `k ↦ 1 / k !`, and its case
-`Nat.factorial_add_mul_factorial_add_le`, `(s + j)! * (s + j)! ≤ (2 * s + j)! * j !`, which bounds
-products of factorials in double hypergeometric series;
+`Nat.factorial_add_mul_factorial_add_le`, `(a + d)! * (a + e)! ≤ a ! * (a + d + e)!`, the
+log-concavity of `k ↦ 1 / k !`, which bounds products of factorials in double hypergeometric series;
 `Nat.factorial_add_le_two_pow_mul_factorial_mul_factorial`, `(k + n)! ≤ 2 ^ (k + n) * k ! * n !`,
 which splits the factorial of a sum at the cost of a geometric factor;
 `Nat.ascFactorial_two_mul_le_pow_add`, `n (n + 1) ⋯ (n + 2k - 1) ≤ (n + k) ^ (2k)`, the inequality
@@ -51,6 +51,11 @@ denominators in linear combinations of `ξ ^ n / n!`; and
 `Nat.le_three_of_factorial_le_mul_sub_one`, `n! ≤ n (n - 1) → n ≤ 3`, so that a ring of order `n`,
 which has at most `n (n - 1)` invertible affine maps when `n ≥ 2`, can realize all `n!` permutations
 only for `n ≤ 3`.
+
+## References
+
+* M. Davis, *Hilbert's tenth problem is unsolvable*, Amer. Math. Monthly 80 (1973), §4, for
+  `Nat.pow_div_choose_eq_factorial`.
 -/
 
 public section
@@ -90,6 +95,26 @@ theorem pow_succ_le_descFactorial_succ_add (n k : ℕ) :
       _ = n.descFactorial (k + 1 + 1) + (k + 1 + 1).choose 2 * n ^ (k + 1) := by
           rw [choose_succ_succ (k + 1) 1, choose_one_right, Nat.add_mul (k + 1), ← Nat.add_assoc]
 
+/-- **Factorials from binomial coefficients.** If `r` exceeds `n.choose 2 * (n ! + 1)`, then
+`n !` is the integer part of `r ^ n / r.choose n`. -/
+theorem pow_div_choose_eq_factorial {n r : ℕ} (h : n.choose 2 * (n ! + 1) < r) :
+    r ^ n / r.choose n = n ! := by
+  rcases n with _ | k
+  · simp
+  set c := (k + 1).choose 2
+  set F := (k + 1)!
+  have hd : r.descFactorial (k + 1) = F * r.choose (k + 1) :=
+    descFactorial_eq_factorial_mul_choose r (k + 1)
+  -- `r ^ (k + 1)` exceeds the falling factorial `F * C`, `C = r.choose (k + 1)`, by at most
+  -- `c * r ^ k`, while `c * (F + 1) * r ^ k < r ^ (k + 1)`; so `F * r ^ (k + 1) < F * (F + 1) * C`.
+  have hK := pow_succ_le_descFactorial_succ_add r k
+  have hr : c * (F + 1) * r ^ k < r ^ k * r :=
+    (Nat.mul_lt_mul_of_pos_right h (pow_pos (by omega) k)).trans_eq (Nat.mul_comm _ _)
+  rw [hd] at hK
+  rw [← pow_succ] at hr
+  have key : F * r ^ (k + 1) < F * ((F + 1) * r.choose (k + 1)) := by nlinarith
+  exact Nat.div_eq_of_lt_le (hd ▸ descFactorial_le_pow r (k + 1)) (Nat.lt_of_mul_lt_mul_left key)
+
 /-- `6 ^ n * n ! ≤ (2 * n + 1)!`, with equality at `n = 0` and `n = 1`. -/
 theorem six_pow_mul_factorial_le_factorial_two_mul_add_one (n : ℕ) :
     6 ^ n * n ! ≤ (2 * n + 1)! := by
@@ -119,26 +144,19 @@ theorem factorial_succ_sq_le_four_pow_mul_factorial_two_mul (n : ℕ) :
   rw [factorial_succ, Nat.mul_pow, Nat.pow_two n !]
   exact Nat.mul_le_mul hn hc
 
-/-- `(a + d)! * (a + e)! ≤ a ! * (a + d + e)!`: equivalently `C(a + d, d) ≤ C(a + d + e, d)`. This
-is the log-concavity of `k ↦ 1 / k !`. -/
-theorem factorial_add_mul_factorial_add_le_factorial_mul_factorial_add (a d e : ℕ) :
+/-- `(a + d)! * (a + e)! ≤ a ! * (a + d + e)!`, with equality at `d = 0` and at `e = 0`:
+equivalently, `C(a + d, d) ≤ C(a + e + d, d)`. This is the log-concavity of `k ↦ 1 / k !`. -/
+theorem factorial_add_mul_factorial_add_le (a d e : ℕ) :
     (a + d)! * (a + e)! ≤ a ! * (a + d + e)! := by
   have e₁ := add_choose_mul_factorial_mul_factorial a d
   have e₂ := add_choose_mul_factorial_mul_factorial (a + e) d
   have e₃ : (a + d).choose d ≤ (a + e + d).choose d := choose_le_choose d (by omega)
-  rw [show a + d + e = a + e + d by omega]
+  rw [Nat.add_right_comm a d e]
   calc (a + d)! * (a + e)! = (a + d).choose d * a ! * d ! * (a + e)! := by rw [e₁]
     _ ≤ (a + e + d).choose d * a ! * d ! * (a + e)! :=
         Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ e₃))
     _ = a ! * ((a + e + d).choose d * (a + e)! * d !) := by ac_rfl
     _ = a ! * (a + e + d)! := by rw [e₂]
-
-/-- `(s + j)! * (s + j)! ≤ (2 * s + j)! * j !`, with equality at `s = 0`: equivalently,
-`C(s + j, s) ≤ C(2 * s + j, s)`. -/
-theorem factorial_add_mul_factorial_add_le (s j : ℕ) :
-    (s + j)! * (s + j)! ≤ (2 * s + j)! * j ! := by
-  have h := factorial_add_mul_factorial_add_le_factorial_mul_factorial_add j s s
-  rwa [Nat.add_comm j s, show s + j + s = 2 * s + j by omega, Nat.mul_comm j !] at h
 
 /-- The factorial of a sum splits at the cost of a geometric factor:
 `(k + n)! ≤ 2 ^ (k + n) * k ! * n !`. -/

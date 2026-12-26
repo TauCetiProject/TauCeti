@@ -14,7 +14,6 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Topology.Order.LeftRight
 import Mathlib.Topology.Order.AtTopBotIxx
-import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Measures of intervals
@@ -56,9 +55,11 @@ longer windows linearly in their length, and so makes the measure locally finite
   real mass `0` by convention), also after weighting by `x ^ α` for `α ≤ 0`.
 * `MeasureTheory.Measure.map_neg_real_Ioi`: the right tail of a reflected measure is its left tail.
 * `MeasureTheory.Measure.measure_Iic_neg_eq_measure_Ici`, `measure_Iio_neg_eq_measure_Ioi`,
-  `measure_Iic_eq_measure_Ioi_neg`, `measureReal_Iic_eq_measureReal_Ioi_neg`: a negation-invariant
-  measure on an ordered additive group assigns equal measure to opposite half-lines (and to `Iic x`
-  and `Ioi (-x)` when `μ {-x} = 0`). For a negation-invariant probability measure on a linearly
+  `measureReal_Iio_neg_eq_measureReal_Ioi`, `measure_Iic_eq_measure_Ioi_neg`,
+  `measureReal_Iic_eq_measureReal_Ioi_neg`: a negation-invariant measure on an ordered additive
+  group assigns equal measure to opposite half-lines (and to `Iic x` and `Ioi (-x)` when
+  `μ {-x} = 0`). On a linearly ordered group, `{y | x ≤ |y|}` has twice the measure of `Ici x` for
+  `0 < x` (`measure_setOf_le_abs`). For a negation-invariant probability measure on a linearly
   ordered additive group, `Ici 0` and `Iic 0` have measure at least `2⁻¹`, `Ioi 0` and `Iio 0` have
   measure at most `2⁻¹`, and all four have measure `2⁻¹` when `μ {0} = 0`
   (`inv_two_le_measure_Ici_zero`, `inv_two_le_measure_Iic_zero`, `measure_Ioi_zero_le_inv_two`,
@@ -69,18 +70,10 @@ longer windows linearly in their length, and so makes the measure locally finite
   whose unit windows `[a, a + 1]` have mass at most `C` gives `[a, a + n]` mass at most
   `(n + 1) * C`, and is locally finite.
 * `MeasureTheory.Measure.measureReal_inter_Iio_add_one`,
-  `MeasureTheory.Measure.measureReal_Iio_add_one` (finite measures) and
-  `MeasureTheory.Measure.measure_Iio_add_one` (any measure): on `ℕ`, moving the cut from `k` to
-  `k + 1` adds the mass at `k`.
-* `MeasureTheory.Measure.measure_Ici_eq_measure_singleton_add`,
-  `MeasureTheory.Measure.measure_Ici_eq_tsum`: for a measure on `ℕ`, these split an upper
-  half-line `{n ≥ k}` into its first point and the rest, and into all of its points.
-* `MeasureTheory.Measure.tsum_mul_measure_Ici_add_one`: for a measure on `ℕ`, a weighted sum
-  `∑_k c k μ{n ≥ k + 1}` of the tails is the sum `∑_n (∑_{k < n} c k) μ{n}` over the points.
-* `MeasureTheory.Measure.map_sub_restrict_Ici_apply_Ici`,
-  `MeasureTheory.Measure.map_sub_restrict_Iio_apply_Ici`: the tails of the part of a measure on
-  `ℕ` above a threshold, shifted to start at `0`, and of the part below it, reflected to start
-  at `0`.
+  `MeasureTheory.Measure.measureReal_Iio_add_one`: for a finite measure on `ℕ`, moving the cut from
+  `k` to `k + 1` adds the mass at `k`.
+* `MeasureTheory.Measure.measure_Ici_eq_measure_singleton_add`: for a measure on `ℕ`, the upper
+  half-line `{n ≥ k}` splits into its first point and the rest.
 -/
 
 public section
@@ -109,6 +102,11 @@ same measure. -/
 theorem measure_Iio_neg_eq_measure_Ioi (x : α) : μ (Iio (-x)) = μ (Ioi x) := by
   simpa only [Set.neg_Ioi] using measure_neg μ (Ioi x)
 
+/-- A negation-invariant measure on an ordered additive group gives `Iio (-x)` and `Ioi x` the
+same mass. -/
+theorem measureReal_Iio_neg_eq_measureReal_Ioi (x : α) : μ.real (Iio (-x)) = μ.real (Ioi x) := by
+  rw [Measure.real, Measure.real, measure_Iio_neg_eq_measure_Ioi]
+
 /-- A negation-invariant measure on an ordered additive group gives the same measure to `Iic x` as
 to `Ioi (-x)`, provided the point `-x` is null. -/
 theorem measure_Iic_eq_measure_Ioi_neg {x : α} (hnull : μ {-x} = 0) : μ (Iic x) = μ (Ioi (-x)) := by
@@ -122,6 +120,17 @@ theorem measureReal_Iic_eq_measureReal_Ioi_neg {x : α} (hnull : μ {-x} = 0) :
   rw [Measure.real, Measure.real, measure_Iic_eq_measure_Ioi_neg μ hnull]
 
 end
+
+/-- A negation-invariant measure on a linearly ordered additive group gives the set of points of
+absolute value at least `x > 0` twice the measure of `Ici x`. -/
+theorem measure_setOf_le_abs [LinearOrder α] [IsOrderedAddMonoid α] [TopologicalSpace α]
+    [ClosedIciTopology α] [OpensMeasurableSpace α] (μ : Measure α) [μ.IsNegInvariant] {x : α}
+    (hx : 0 < x) : μ {y | x ≤ |y|} = 2 * μ (Ici x) := by
+  have hunion : {y | x ≤ |y|} = Iic (-x) ∪ Ici x := by
+    ext y
+    rw [mem_ofPred_eq, le_abs', mem_union, mem_Iic, mem_Ici]
+  rw [hunion, measure_union (Iic_disjoint_Ici.2 (neg_lt_self hx).not_ge) measurableSet_Ici,
+    measure_Iic_neg_eq_measure_Ici, two_mul]
 
 section
 variable [LinearOrder α] [IsOrderedAddMonoid α] (μ : Measure α) [IsProbabilityMeasure μ]
@@ -465,11 +474,6 @@ theorem measureReal_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (k : ℕ
     μ.real (Iio (k + 1)) = μ.real (Iio k) + μ.real {k} := by
   simpa using measureReal_inter_Iio_add_one μ univ k
 
-/-- For a measure on `ℕ`, moving the cut from `k` to `k + 1` adds the mass of `{k}`. -/
-theorem measure_Iio_add_one (μ : Measure ℕ) (k : ℕ) : μ (Iio (k + 1)) = μ (Iio k) + μ {k} := by
-  rw [show Iio (k + 1) = insert k (Iio k) from Order.Iio_succ_eq_insert k, ← union_singleton,
-    measure_union (disjoint_singleton_right.2 (by simp)) (measurableSet_singleton k)]
-
 /-- For a measure on `ℕ`, the upper half-line `{n ≥ k}` splits off its first point. -/
 theorem measure_Ici_eq_measure_singleton_add (μ : Measure ℕ) (k : ℕ) :
     μ (Ici k) = μ {k} + μ (Ici (k + 1)) := by
@@ -477,40 +481,6 @@ theorem measure_Ici_eq_measure_singleton_add (μ : Measure ℕ) (k : ℕ) :
   congr 1
   ext n
   simp only [mem_Ici, mem_union, mem_singleton_iff]
-  omega
-
-/-- For a measure on `ℕ`, the mass of the upper half-line `{n ≥ k}` is the sum of the masses of
-its points. -/
-theorem measure_Ici_eq_tsum (μ : Measure ℕ) (k : ℕ) : μ (Ici k) = ∑' e, μ {k + e} := by
-  rw [show Ici k = ⋃ e, {k + e} by ext n; simpa using ⟨fun h ↦ ⟨n - k, by omega⟩, by omega⟩,
-    measure_iUnion (fun i j hij ↦ by simpa using hij) fun _ ↦ measurableSet_singleton _]
-
-/-- For a measure on `ℕ`, a sum over the tails `μ{n ≥ k + 1}` against weights `c k` is the sum over
-the points of the masses against the partial sums `∑_{k < n} c k`. -/
-theorem tsum_mul_measure_Ici_add_one (μ : Measure ℕ) (c : ℕ → ℝ≥0∞) :
-    ∑' k, c k * μ (Ici (k + 1)) = ∑' n, (∑ k ∈ Finset.range n, c k) * μ {n} := by
-  rw [tsum_eq_zero_add' (f := fun n ↦ (∑ k ∈ Finset.range n, c k) * μ {n}) CompleteLattice.summable]
-  simpa [measure_Ici_eq_tsum, add_right_comm] using
-    ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul c fun m ↦ μ {m + 1}
-
-/-- The part of a measure on `ℕ` above a threshold `n`, shifted by `x ↦ x - n` to start at `0`,
-gives the tail `{x ≥ k}` the mass `μ{x ≥ n + k}`. -/
-theorem map_sub_restrict_Ici_apply_Ici (μ : Measure ℕ) (n k : ℕ) :
-    (μ.restrict (Ici n)).map (fun x ↦ x - n) (Ici k) = μ (Ici (n + k)) := by
-  rw [map_apply .of_discrete measurableSet_Ici, restrict_apply .of_discrete]
-  congr 1
-  ext x
-  simp only [mem_inter_iff, mem_preimage, mem_Ici]
-  omega
-
-/-- The part of a measure on `ℕ` below a threshold `n`, reflected by `x ↦ n - 1 - x` to start at
-`0`, gives the tail `{x ≥ k}` the mass `μ{x < n - k}`. -/
-theorem map_sub_restrict_Iio_apply_Ici (μ : Measure ℕ) (n k : ℕ) :
-    (μ.restrict (Iio n)).map (fun x ↦ n - 1 - x) (Ici k) = μ (Iio (n - k)) := by
-  rw [map_apply .of_discrete measurableSet_Ici, restrict_apply .of_discrete]
-  congr 1
-  ext x
-  simp only [mem_inter_iff, mem_preimage, mem_Ici, mem_Iio]
   omega
 
 end Measure

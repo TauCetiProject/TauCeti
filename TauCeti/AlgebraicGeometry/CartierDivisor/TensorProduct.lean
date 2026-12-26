@@ -279,13 +279,7 @@ private theorem isIso_sheafification_map_tensorPresheafHom :
       (𝟙 X.ringCatSheaf.obj)).map (tensorPresheafHom D E)) := by
   have := isLocallySurjective_tensorPresheafHom D E
   have := isLocallyInjective_tensorPresheafHom D E
-  -- Mathlib identifies local bijectivity with the inverse image of isomorphisms under
-  -- sheafification; the two sides have different categorical wrappers.
-  change ((MorphismProperty.isomorphisms _).inverseImage
-    (PresheafOfModules.sheafification (R := X.ringCatSheaf) (𝟙 X.ringCatSheaf.obj)))
-      (tensorPresheafHom D E)
-  rw [← PresheafOfModules.inverseImage_W_toPresheaf_eq_inverseImage_isomorphisms]
-  exact (Opens.grothendieckTopology X).W_of_isLocallyBijective _
+  exact PresheafOfModules.isIso_sheafification_map_of_isLocallyBijective _ _
 
 /-- The tensor product of the line bundles of two Cartier divisors is the line bundle of their
 sum. -/

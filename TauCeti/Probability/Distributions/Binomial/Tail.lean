@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteBeta.Basic
 public import Mathlib.Probability.Distributions.Binomial
+import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
 # The binomial tail: closed form, monotonicity, continuity and boundary values
@@ -78,15 +79,9 @@ variable {m n : ℕ}
 private lemma measureReal_Ici_binomial_succ (n m : ℕ) (p : unitInterval) :
     Bin(n, p).real (Ici (m + 1)) =
       Bin(n, p).real (Ici m) - (n.choose m : ℝ) * (p : ℝ) ^ m * (1 - p) ^ (n - m) := by
-  have hsplit : ({m} : Set ℕ) ∪ Ici (m + 1) = Ici m := by
-    ext k
-    simp only [mem_union, mem_singleton_iff, mem_Ici]
-    omega
-  have hdisj : Disjoint ({m} : Set ℕ) (Ici (m + 1)) :=
-    disjoint_singleton_left.2 (by simp)
-  have hadd := measureReal_union (μ := Bin(n, p)) hdisj (.of_discrete)
-  rw [hsplit, binomial_real_singleton] at hadd
-  linarith
+  rw [← binomial_real_singleton, measureReal_def (s := Ici m),
+    Measure.measure_Ici_eq_measure_singleton_add, ENNReal.toReal_add (by finiteness) (by finiteness)]
+  exact (add_sub_cancel_left _ _).symm
 
 /-- The tail identity, proved by induction on the left endpoint. -/
 private lemma measureReal_Ici_binomial (n : ℕ) (p : unitInterval) : ∀ m : ℕ, m ≤ n →
