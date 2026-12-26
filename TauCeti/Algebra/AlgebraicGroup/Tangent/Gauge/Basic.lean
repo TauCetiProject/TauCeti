@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import TauCeti.RingTheory.Derivation.Convolution
+import TauCeti.Algebra.Coalgebra.Convolution.Ideal
 
 /-!
 # Logarithmic derivatives of points and the gauge action
@@ -53,8 +54,12 @@ nonreduced ones included.
 ## Main results
 
 * `Derivation.pointRightLogDeriv_mul`: the crossed-homomorphism law.
-* `Derivation.pointRightLogDeriv_smul`: compatibility with rescaling the derivation.
+* `Derivation.pointRightLogDeriv_smul`, `Derivation.zero_pointRightLogDeriv`: compatibility with
+  rescaling the derivation, and vanishing for the zero derivation.
 * `Derivation.pointRightLogDeriv_eq_zero_iff`: `dlog g = 0` exactly when `D ∘ g = 0`.
+* `Derivation.pointRightLogDeriv_mapValue_ofId`: `dlog g = 0` for a constant point `g`.
+* `Derivation.algEquivSelf_pointRightLogDeriv_apply_mem`: if `D` maps the coordinates of `g` into
+  an ideal, then `dlog g` has its values in that ideal.
 * `Derivation.pointRightLogDeriv_mem_lieSubalgebra`: the logarithmic derivative of a point of a
   closed subgroup lies in the Lie algebra of the subgroup.
 * `Derivation.pointGauge_mem_lieSubalgebra`: the gauge action of a closed subgroup preserves the
@@ -64,6 +69,8 @@ nonreduced ones included.
 * `Derivation.derivationComp_pointRightLogDeriv`, `Derivation.derivationComp_pointGauge`:
   naturality in the group.
 * `Derivation.pointGauge_one`, `Derivation.pointGauge_mul`: the gauge action is a left action.
+* `Derivation.pointGauge_smul_smul`: compatibility with rescaling the derivation.
+* `Derivation.zero_pointGauge`: for the zero derivation the gauge action is the adjoint action.
 * `Derivation.pointGauge_eq_iff`: gauge transformations are the solutions of a linear
   differential equation.
 * `Derivation.mul_mul_inv_mem_pointGaugeStabilizer`: gauge transformations of two connections to
@@ -135,6 +142,15 @@ theorem algEquivSelf_pointRightLogDeriv_apply (g : WithConv (H →ₐ[R] B)) (a 
       (toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) *
         toConv (g⁻¹).ofConv.toLinearMap).ofConv a := by
   rw [pointRightLogDeriv_apply, AlgEquiv.apply_symm_apply]
+
+/-- If `D` maps all coordinates of the point `g` into an ideal `I`, then the logarithmic derivative
+`dlog g = (D ∘ g) ⋆ g⁻¹` has all its values in `I`. -/
+theorem algEquivSelf_pointRightLogDeriv_apply_mem {I : Ideal B} {g : WithConv (H →ₐ[R] B)}
+    (hg : ∀ a, D (g.ofConv a) ∈ I) (a : H) :
+    Bialgebra.CounitAlgebra.algEquivSelf R H B (D.pointRightLogDeriv g a) ∈ I := by
+  rw [algEquivSelf_pointRightLogDeriv_apply]
+  exact Ideal.mul_top I ▸ LinearMap.convMul_apply_mem_ideal_mul (I := I) (J := ⊤) hg
+    (fun _ ↦ Submodule.mem_top) a
 
 /-- The right logarithmic derivative, read in the coefficient algebra, is the convolution
 `(D ∘ g) ⋆ g⁻¹`. -/
@@ -241,6 +257,17 @@ theorem pointRightLogDeriv_eq_zero_iff (g : WithConv (H →ₐ[R] B)) :
     apply toConv_algEquivSelf_comp_inj.mp
     rw [toConv_algEquivSelf_comp_pointRightLogDeriv, h0, toConv_zero, zero_mul,
       Derivation.coe_zero_linearMap, LinearMap.comp_zero, toConv_zero]
+
+/-- The logarithmic derivative of a constant point, one with coordinates in `R`, vanishes. -/
+theorem pointRightLogDeriv_mapValue_ofId (g : WithConv (H →ₐ[R] R)) :
+    D.pointRightLogDeriv (AlgHom.mapValue (Algebra.ofId R B) g) = 0 :=
+  (D.pointRightLogDeriv_eq_zero_iff _).2 (LinearMap.ext fun x ↦ by simp)
+
+/-- The logarithmic derivative along the zero derivation vanishes. -/
+@[simp]
+theorem zero_pointRightLogDeriv (g : WithConv (H →ₐ[R] B)) :
+    (0 : Derivation R B B).pointRightLogDeriv g = 0 := by
+  rw [pointRightLogDeriv_eq_zero_iff, Derivation.coe_zero_linearMap, LinearMap.zero_comp]
 
 section Naturality
 
@@ -353,6 +380,23 @@ theorem pointGauge_add (g : WithConv (H →ₐ[R] B))
       adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) X := by
   simp only [pointGauge_def, ← adRepresentation_apply, map_add, add_sub_right_comm]
 
+/-- **The gauge action and rescaling**: multiplying both the derivation and the connection form by
+`b` multiplies the gauge transform by `b`. -/
+theorem pointGauge_smul_smul (b : B) (g : WithConv (H →ₐ[R] B))
+    (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    (b • D).pointGauge g (b • A) = b • D.pointGauge g A := by
+  rw [pointGauge_def, pointGauge_def, pointRightLogDeriv_smul, smul_sub,
+    ← adRepresentation_apply, ← adRepresentation_apply, LinearMap.map_smul]
+
+/-- For the zero derivation the gauge action is the adjoint action. -/
+@[simp]
+theorem zero_pointGauge (g : WithConv (H →ₐ[R] B))
+    (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    (0 : Derivation R B B).pointGauge g A =
+      adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) A := by
+  rw [pointGauge_def, (pointRightLogDeriv_eq_zero_iff _ g).2 (by
+    rw [Derivation.coe_zero_linearMap, LinearMap.zero_comp]), sub_zero]
+
 /-- The gauge action of a closed subgroup preserves its Lie algebra: if `g` is a point of the
 closed subgroup defined by the Hopf ideal `I` and the connection `D + A` has its connection form
 in the Lie algebra of that subgroup, then so does the gauge transform. -/
@@ -442,13 +486,9 @@ theorem derivationComp_pointGauge {H' : Type*} [CommRing H'] [HopfAlgebra R H']
     (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     derivationComp (B := B) φ (D.pointGauge g A) =
       D.pointGauge (BialgHom.mapDomain φ g) (derivationComp (B := B) φ A) := by
-  have hg : (Bialgebra.CounitAlgebra.pointsMulEquiv R H' B).symm (BialgHom.mapDomain φ g) =
-      BialgHom.mapDomain (A := Bialgebra.CounitAlgebra R H' B) φ
-        ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) := by
-    rw [MulEquiv.symm_apply_eq, Bialgebra.CounitAlgebra.pointsMulEquiv_mapDomain,
-      MulEquiv.apply_symm_apply]
   rw [pointGauge_def, pointGauge_def, map_sub, derivationComp_adDerivation,
-    derivationComp_pointRightLogDeriv, hg]
+    derivationComp_pointRightLogDeriv,
+    Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply]
 
 /-- The gauge action of `G(B)` on the connections `D + A`, packaged as a multiplicative action.
 It depends on the derivation `D`, so it is not an instance; install it locally to use the orbit

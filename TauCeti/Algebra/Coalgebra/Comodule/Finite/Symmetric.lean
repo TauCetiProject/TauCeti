@@ -58,8 +58,9 @@ the diagonal coactions because the coefficient bialgebra is commutative. -/
 noncomputable def tensorBraiding (M N : FGComoduleCat.{u, v, u} R C) :
     tensor R C M N ≅ tensor R C N M :=
   isoOfLinearEquiv (TensorProduct.comm R M N) <| by
-    -- As for the associator and unitors in `Finite.Monoidal`, cross the module boundary through
-    -- the exposed elementwise coaction API and the carrier-generic compatibility lemma.
+    -- As for `ComoduleCat.tensorAssociator` and `ComoduleCat.tensorLeftUnitor`, cross the module
+    -- boundary through the exposed elementwise coaction API and the carrier-generic compatibility
+    -- lemma.
     have h : TensorProduct.map (TensorProduct.comm R M N).toLinearMap
           (LinearMap.id : C →ₗ[R] C) ∘ₗ
           Comodule.coact (R := R) (C := C) (M := M ⊗[R] N) =

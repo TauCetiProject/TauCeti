@@ -356,7 +356,7 @@ theorem norm_mollifierSymbol_le (θ : 𝓢(E, ℂ)) {ε j C : ℝ} (hε₀ : 0 <
     ‖mollifierSymbol θ ε j ξ‖ ≤ C * ε ^ (-j) := by
   have hεj : 0 < ε ^ j := Real.rpow_pos_of_pos hε₀ j
   have hbracket :=
-    TauCeti.min_mul_one_add_norm_sq_rpow_le_one_add_norm_smul_sq_rpow hε₀.ne' j ξ
+    TauCeti.min_mul_one_add_norm_sq_rpow_le_one_add_norm_smul_sq_rpow ε j ξ
   rw [abs_of_pos hε₀, min_eq_right (Real.rpow_le_one hε₀.le hε₁ hj)] at hbracket
   rw [mollifierSymbol_apply, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity),
     Real.rpow_neg hε₀.le, ← div_eq_mul_inv, le_div_iff₀ hεj]

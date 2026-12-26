@@ -92,20 +92,6 @@ theorem map_counitAlgHom_genericMatrix :
   ext i j
   simp [Matrix.one_apply]
 
-variable {R ι} in
-/-- Pushing the comultiplication of the generic matrix through `φ ⊗ φ`, for an algebra morphism
-`φ` out of the coordinate bialgebra, gives the product of the images of `X.map φ` under the two
-tensor inclusions. -/
-theorem map_tensorMap_comp_comulAlgHom_genericMatrix {B : Type*} [CommSemiring B]
-    [Algebra R B] (φ : coordinateBialgebra R ι →ₐ[R] B) :
-    (genericMatrix R ι).map
-        ((Algebra.TensorProduct.map φ φ).comp (Bialgebra.comulAlgHom R _)) =
-      ((genericMatrix R ι).map φ).map (Algebra.TensorProduct.includeLeft (R := R) (S := R)) *
-        ((genericMatrix R ι).map φ).map (Algebra.TensorProduct.includeRight (R := R)) := by
-  rw [AlgHom.coe_comp, ← Matrix.map_map, map_comulAlgHom_genericMatrix]
-  ext i j
-  simp [Matrix.mul_apply, map_sum]
-
 section Points
 
 variable {R ι} {A : Type w} [CommSemiring A] [Algebra R A]

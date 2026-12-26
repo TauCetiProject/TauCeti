@@ -71,6 +71,8 @@ projection `diag(1, 0)` in a basis adapted to the two.
   is its rank.
 * `Matrix.IsIdempotentElem.rank_eq_of_trace_eq`: over a local ring of characteristic zero, an
   idempotent matrix of trace `k` has rank `k`.
+* `Matrix.IsIdempotentElem.trace_eq_finrank_range`: over a domain, the trace of an idempotent
+  matrix is the rank of its range cast into the domain.
 * `Matrix.IsIdempotentElem.trace_eq_zero_iff`: over a domain of characteristic zero, an
   idempotent matrix has trace zero if and only if it is zero.
 * `TauCeti.LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one`: for an involution `σ` of a finite
@@ -270,15 +272,27 @@ theorem trace_eq_finrank_range_of_isIdempotentElem {f : Module.End A N}
 
 end LocalRing
 
-open scoped TensorProduct in
-/-- On a finite free rank-two module over a nontrivial commutative ring, the range of an idempotent
-of trace one is an invertible module: after localizing at any maximal ideal the rank of the range
-is at most `2` and casts to `1`, so it is free of rank one. -/
-private theorem invertible_range_of_isIdempotentElem_of_trace_eq_one {R M : Type*} [CommRing R]
-    [Nontrivial R] [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
-    (hM : finrank R M = 2) {P : Module.End R M} (hP : IsIdempotentElem P)
+/-- A module of `finrank` two with an endomorphism of trace one is finite free over a nontrivial
+semiring. -/
+private theorem nontrivial_and_free_and_finite_of_trace_eq_one {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] (hM : finrank R M = 2) {P : Module.End R M}
     (htr : LinearMap.trace R M P = 1) :
+    Nontrivial R ∧ Module.Free R M ∧ Module.Finite R M := by
+  have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun _ ↦ by
+    simp [finrank_subsingleton] at hM
+  obtain ⟨_, ⟨b₀⟩⟩ := TauCeti.LinearMap.exists_basis_of_trace_ne_zero (R := R) (f := P)
+    (by rw [htr]; exact one_ne_zero)
+  exact ⟨this, .of_basis b₀, .of_basis b₀⟩
+
+open scoped TensorProduct in
+/-- On a module of `finrank` two over a commutative ring, the range of an idempotent of trace one
+is an invertible module: after localizing at any maximal ideal the rank of the range is at most `2`
+and casts to `1`, so it is free of rank one. -/
+private theorem invertible_range_of_isIdempotentElem_of_trace_eq_one {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] (hM : finrank R M = 2) {P : Module.End R M}
+    (hP : IsIdempotentElem P) (htr : LinearMap.trace R M P = 1) :
     Module.Invertible R (LinearMap.range P) := by
+  have ⟨_, _, _⟩ := nontrivial_and_free_and_finite_of_trace_eq_one hM htr
   refine Module.Invertible.of_isLocalized_maximal
     (fun m _ ↦ Localization.AtPrime m)
     (fun m _ ↦ Localization.AtPrime m ⊗[R] LinearMap.range P)
@@ -324,14 +338,7 @@ theorem isIdempotentElem_and_trace_eq_one_iff_exists_basis_toMatrix_eq {R M : Ty
     IsIdempotentElem P ∧ LinearMap.trace R M P = 1 ↔
       ∃ b : Basis (Fin 2) R M, LinearMap.toMatrix b b P = !![1, 0; 0, 0] := by
   refine ⟨fun ⟨hP, htr⟩ ↦ ?_, fun ⟨b, hb⟩ ↦ ⟨?_, ?_⟩⟩
-  · have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun _ ↦ by
-      simp [finrank_subsingleton] at hM
-    obtain ⟨s, ⟨b₀⟩⟩ : ∃ s : Finset M, Nonempty (Basis s R M) := by
-      by_contra H
-      rw [TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis H, LinearMap.zero_apply] at htr
-      exact zero_ne_one htr
-    have : Module.Free R M := .of_basis b₀
-    have : Module.Finite R M := .of_basis b₀
+  · have ⟨_, _, _⟩ := nontrivial_and_free_and_finite_of_trace_eq_one hM htr
     have htr' : LinearMap.trace R M (1 - P) = 1 := by
       rw [map_sub, LinearMap.trace_one, hM, htr]
       push_cast
@@ -389,18 +396,26 @@ theorem IsIdempotentElem.rank_eq_of_trace_eq {ι A : Type*} [Fintype ι] [CommRi
     (h : e.trace = k) : e.rank = k := by
   exact_mod_cast (IsIdempotentElem.trace_eq_rank he).symm.trans h
 
+/-- Over a domain `K`, the trace of an idempotent matrix is the rank of its range cast
+into `K`, even when the range is not free. In positive characteristic `p`, the trace determines
+the rank only modulo `p`. -/
+theorem IsIdempotentElem.trace_eq_finrank_range {X K : Type*} [Fintype X] [CommRing K]
+    [IsDomain K] {P : Matrix X X K} (hP : IsIdempotentElem P) :
+    P.trace = (Module.finrank K (LinearMap.range P.mulVecLin) : K) := by
+  have h := TauCeti.LinearMap.trace_eq_mul_finrank_range (f := P.mulVecLin) (a := 1) <| by
+    rw [one_smul, Module.End.mul_eq_comp, ← mulVecLin_mul, hP.eq]
+  rwa [trace_mulVecLin_eq, one_mul] at h
+
 /-- Over a domain of characteristic zero, an idempotent matrix has trace zero if and only if it
-is zero: its trace is the rank of its range, by `TauCeti.LinearMap.trace_eq_mul_finrank_range`.
+is zero, by `Matrix.IsIdempotentElem.trace_eq_finrank_range`.
 Compare `LinearMap.IsIdempotentElem.trace_eq_zero_iff`, which asks for the range and the kernel to
 be free. -/
 theorem IsIdempotentElem.trace_eq_zero_iff {ι R : Type*} [Fintype ι] [CommRing R] [IsDomain R]
     [CharZero R] {A : Matrix ι ι R} (hA : IsIdempotentElem A) : A.trace = 0 ↔ A = 0 := by
   classical
   refine ⟨fun htr ↦ mulVecLin_injective ?_, fun h ↦ h ▸ trace_zero ι R⟩
-  have h := TauCeti.LinearMap.trace_eq_mul_finrank_range (f := mulVecLin A) (a := 1) <| by
-    rw [one_smul, Module.End.mul_eq_comp, ← mulVecLin_mul, hA.eq]
-  rw [trace_mulVecLin_eq, htr, one_mul, eq_comm, Nat.cast_eq_zero, Submodule.finrank_eq_zero,
-    LinearMap.range_eq_bot] at h
+  have h := IsIdempotentElem.trace_eq_finrank_range hA
+  rw [htr, eq_comm, Nat.cast_eq_zero, Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at h
   rw [h, mulVecLin_zero]
 
 end Matrix

@@ -113,6 +113,16 @@ theorem finrank_genericFiber (E : FiniteLocallyFreeSheaf X) :
     finrank_moduleSpecΓ ((pullback j).obj E) x
   rw [← h, ← hfin, genericFiber_obj_obj E, pullback_obj_obj]
 
+/-- The generic fiber of a vector bundle of nonzero generic rank is nonzero. -/
+theorem nontrivial_genericFiber {E : FiniteLocallyFreeSheaf X} (hE : E.rank (genericPoint X) ≠ 0) :
+    Nontrivial ((genericFiber X).obj E).obj :=
+  Module.nontrivial_of_finrank_pos (R := X.functionField)
+    (by rw [finrank_genericFiber]; exact Nat.pos_of_ne_zero hE)
+
+/-- The generic fiber of a vector bundle of fixed nonzero rank is nonzero. -/
+instance {r : ℕ} [NeZero r] (E : FixedRank X r) : Nontrivial ((genericFiber X).obj E.obj).obj :=
+  nontrivial_genericFiber (by rw [FixedRank.rank_apply]; exact NeZero.ne r)
+
 variable (X) in
 /-- The generic fiber of the free sheaf on a finite type `I` is canonically isomorphic to
 `I →₀ k(X)`. -/
@@ -392,6 +402,56 @@ theorem pullbackGenericMap_map {E F : FiniteLocallyFreeSheaf X} (φ : E ⟶ F) :
     pullbackGenericMap g ((genericFiber X).map φ) =
       ((genericFiber Y).map ((pullback g).map φ)).hom := by
   rw [pullbackGenericMap, Iso.inv_comp_eq, genericFiberPullbackIso_naturality]
+
+/-- Pull back a rational bundle isomorphism along a dominant morphism. -/
+def pullbackGenericIso
+    {E F : FiniteLocallyFreeSheaf X} (e : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
+    (genericFiber Y).obj ((pullback g).obj E) ≅ (genericFiber Y).obj ((pullback g).obj F) :=
+  (finiteProjectiveModules Y.functionField).isoMk
+    ((genericFiberPullbackIso g E).symm ≪≫
+      (ModuleCat.extendScalars g.functionFieldMap.hom).mapIso
+        ((finiteProjectiveModules X.functionField).ι.mapIso e) ≪≫
+      genericFiberPullbackIso g F)
+
+variable {E F H : FiniteLocallyFreeSheaf X}
+
+@[simp] theorem pullbackGenericIso_hom_hom
+    (e : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
+    (pullbackGenericIso g e).hom.hom = pullbackGenericMap g e.hom := by
+  simp [pullbackGenericIso, pullbackGenericMap_eq]
+
+@[simp] theorem pullbackGenericIso_inv_hom
+    (e : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
+    (pullbackGenericIso g e).inv.hom = pullbackGenericMap g e.inv := by
+  simp [pullbackGenericIso, pullbackGenericMap_eq]
+
+@[simp] theorem pullbackGenericIso_refl (E : FiniteLocallyFreeSheaf X) :
+    pullbackGenericIso g (Iso.refl ((genericFiber X).obj E)) = Iso.refl _ := by
+  apply Iso.ext
+  apply ObjectProperty.hom_ext
+  simp
+
+@[simp] theorem pullbackGenericIso_trans
+    (e : (genericFiber X).obj E ≅ (genericFiber X).obj F)
+    (d : (genericFiber X).obj F ≅ (genericFiber X).obj H) :
+    pullbackGenericIso g (e ≪≫ d) = pullbackGenericIso g e ≪≫ pullbackGenericIso g d := by
+  apply Iso.ext
+  apply ObjectProperty.hom_ext
+  simp [pullbackGenericMap_comp]
+
+@[simp] theorem pullbackGenericIso_symm
+    (e : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
+    pullbackGenericIso g e.symm = (pullbackGenericIso g e).symm := by
+  apply Iso.ext
+  apply ObjectProperty.hom_ext
+  simp
+
+@[simp] theorem pullbackGenericIso_mapIso (φ : E ≅ F) :
+    pullbackGenericIso g ((genericFiber X).mapIso φ) =
+      (genericFiber Y).mapIso ((pullback g).mapIso φ) := by
+  apply Iso.ext
+  apply ObjectProperty.hom_ext
+  simp
 
 end DominantPullback
 
@@ -739,6 +799,14 @@ theorem genericFiber_map_injective {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F
     Function.Injective ((genericFiber X).map f).hom := by
   rw [← ModuleCat.mono_iff_injective, genericFiber_map_hom]
   infer_instance
+
+/-- The generic fiber sends a monomorphism between vector bundles of the same generic rank to a
+bijective map. -/
+theorem genericFiber_map_bijective {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) [Mono f.hom]
+    (h : E.rank (genericPoint X) = F.rank (genericPoint X)) :
+    Function.Bijective ((genericFiber X).map f).hom.hom :=
+  ⟨genericFiber_map_injective f, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (by rw [finrank_genericFiber, finrank_genericFiber, h])).mp (genericFiber_map_injective f)⟩
 
 /-- The generic fiber sends an epimorphism of sheaves to a surjective map. -/
 theorem genericFiber_map_surjective {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) [Epi f.hom] :

@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Conj
 public import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
+public import Mathlib.CategoryTheory.Monoidal.Discrete
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Closed
+public import TauCeti.CategoryTheory.Monoidal.Scalar
 public import TauCeti.CategoryTheory.Monoidal.Skeleton
 import Mathlib.CategoryTheory.Bicategory.SingleObj
 
@@ -64,8 +67,9 @@ equivalences of Mathlib's bicategories, applied to the one-object bicategory of 
 `TauCeti.ihomUnitIso` applied to the pairing `exactPairingOfIso e₂ e₁` identifies the internal hom
 `(X ⟶[C] 𝟙_ C)` with the inverse `Y` (`CategoryTheory.ihomUnitIsoOfIso`).
 
-In a braided monoidal category, the endomorphisms of `X ⊗ X` of an invertible object `X` are the
-scalars `𝟙_ C ⟶ 𝟙_ C` acting on it, so the self-braiding `β_ X X` is the action of a unique scalar
+The endomorphisms of an invertible object `X` are the scalars `𝟙_ C ⟶ 𝟙_ C` acting on it
+(`CategoryTheory.MonoidalCategory.endTensorUnitMulEquiv`). So in a braided monoidal category the
+self-braiding `β_ X X` is the action of a unique scalar on the invertible object `X ⊗ X`
 (`CategoryTheory.MonoidalCategory.selfBraidingScalar`). In a symmetric monoidal category this
 scalar squares to the identity. In a derived category of modules with the Koszul sign rule it is
 `-1` on the shift `𝟙[1]` of the unit; that computation is not part of this file.
@@ -82,6 +86,8 @@ scalar squares to the identity. In a derived category of modules with the Koszul
 * `CategoryTheory.exactPairingOfIso`: the exact pairing of an object with its tensor inverse.
 * `CategoryTheory.ihomUnitIsoOfIso`: in a closed monoidal category, `(X ⟶[C] 𝟙_ C) ≅ Y` for a
   tensor inverse `Y` of `X`.
+* `CategoryTheory.MonoidalCategory.endTensorUnitMulEquiv`: the isomorphism `End (𝟙_ C) ≃* End X`
+  for an invertible object `X`.
 * `CategoryTheory.MonoidalCategory.selfBraidingScalar`: the scalar by which the self-braiding of
   an invertible object acts.
 
@@ -319,6 +325,56 @@ instance isInvertible_obj {D : Type*} [Category* D] [MonoidalCategory D] (F : C 
   rw [isInvertible_iff_isUnit_toSkeleton, ← Skeleton.monoidHom_toSkeleton]
   exact ((isInvertible_iff_isUnit_toSkeleton X).mp ‹_›).map _
 
+/-- A monoidal functor `G` preserves the invertibility of a value of a functor `F`, which need not
+be monoidal. -/
+instance isInvertible_comp_obj {J D : Type*} [Category* J] [Category* D] [MonoidalCategory D]
+    (F : J ⥤ C) (G : C ⥤ D) [G.Monoidal] (j : J) [IsInvertible (F.obj j)] :
+    IsInvertible ((F ⋙ G).obj j) := by
+  rw [Functor.comp_obj]
+  infer_instance
+
+/-- Every object of the discrete monoidal category on a group is invertible. -/
+@[to_additive isInvertible_discrete_addGroup
+/-- Every object of the discrete monoidal category on an additive group is invertible. -/]
+instance isInvertible_discrete {G : Type*} [Group G] (X : Discrete G) : IsInvertible X :=
+  .of_tensorIso (Y := ⟨X.as⁻¹⟩) (Discrete.eqToIso (mul_inv_cancel X.as))
+    (Discrete.eqToIso (inv_mul_cancel X.as))
+
+/-! ### The endomorphisms of an invertible object -/
+
+/-- The endomorphisms of an invertible object `X` are the scalars `𝟙_ C ⟶ 𝟙_ C`, acting on `X` from
+the right (`TauCeti.scalarRightHom`): the monoid isomorphism
+`End (𝟙_ C) ≃* End (X ⊗ 𝟙_ C) ≃* End X`. -/
+noncomputable def endTensorUnitMulEquiv (X : C) [IsInvertible X] : End (𝟙_ C) ≃* End X :=
+  ((Functor.FullyFaithful.ofFullyFaithful (tensorLeft X)).mulEquivEnd (𝟙_ C)).trans (ρ_ X).conj
+
+/-- The isomorphism `CategoryTheory.MonoidalCategory.endTensorUnitMulEquiv` is the action of the
+scalars. The priority is low, so that `simp` cancels the isomorphism with its inverse first. -/
+@[simp low]
+theorem endTensorUnitMulEquiv_apply (X : C) [IsInvertible X] (r : End (𝟙_ C)) :
+    endTensorUnitMulEquiv X r = TauCeti.scalarRightHom X r := by
+  ext
+  rw [endTensorUnitMulEquiv, MulEquiv.trans_apply, Iso.conj_apply_asHom,
+    Functor.FullyFaithful.mulEquivEnd_apply_asHom, curriedTensor_obj_map,
+    TauCeti.scalarRightHom_apply_asHom]
+
+/-- The scalar given by an endomorphism `f` of an invertible object acts as `f`. -/
+@[simp]
+theorem scalarRightHom_endTensorUnitMulEquiv_symm (X : C) [IsInvertible X] (f : End X) :
+    TauCeti.scalarRightHom X ((endTensorUnitMulEquiv X).symm f) = f := by
+  rw [← endTensorUnitMulEquiv_apply, MulEquiv.apply_symm_apply]
+
+/-- The scalar given by the action of a scalar `r` on an invertible object is `r`. -/
+@[simp]
+theorem endTensorUnitMulEquiv_symm_scalarRightHom (X : C) [IsInvertible X] (r : End (𝟙_ C)) :
+    (endTensorUnitMulEquiv X).symm (TauCeti.scalarRightHom X r) = r := by
+  rw [← endTensorUnitMulEquiv_apply, MulEquiv.symm_apply_apply]
+
+/-- A scalar is determined by its action on an invertible object. -/
+theorem scalarRightHom_injective (X : C) [IsInvertible X] :
+    Function.Injective (TauCeti.scalarRightHom X) :=
+  Function.LeftInverse.injective (endTensorUnitMulEquiv_symm_scalarRightHom X)
+
 /-! ### The self-braiding of an invertible object -/
 
 section Braided
@@ -327,31 +383,32 @@ variable [BraidedCategory C] (X : C) [IsInvertible X]
 
 /-- The scalar by which the self-braiding `β_ X X` of an invertible object acts: the unique
 `ε : 𝟙_ C ⟶ 𝟙_ C` with `(β_ X X).hom = (ρ_ (X ⊗ X)).inv ≫ (X ⊗ X) ◁ ε ≫ (ρ_ (X ⊗ X)).hom`
-(`CategoryTheory.MonoidalCategory.eq_selfBraidingScalar_iff`). It exists and is unique because
-tensoring with the invertible object `X ⊗ X` is fully faithful. -/
+(`CategoryTheory.MonoidalCategory.eq_selfBraidingScalar_iff`). It exists and is unique because the
+endomorphisms of the invertible object `X ⊗ X` are the scalars
+(`CategoryTheory.MonoidalCategory.endTensorUnitMulEquiv`). -/
 noncomputable def selfBraidingScalar : 𝟙_ C ⟶ 𝟙_ C :=
-  (tensorLeft (X ⊗ X)).preimage ((ρ_ (X ⊗ X)).hom ≫ (β_ X X).hom ≫ (ρ_ (X ⊗ X)).inv)
-
-/-- The defining property of `selfBraidingScalar`, read through the right unitor. -/
-theorem whiskerLeft_selfBraidingScalar :
-    (X ⊗ X) ◁ selfBraidingScalar X = (ρ_ (X ⊗ X)).hom ≫ (β_ X X).hom ≫ (ρ_ (X ⊗ X)).inv :=
-  (tensorLeft (X ⊗ X)).map_preimage _
+  ((endTensorUnitMulEquiv (X ⊗ X)).symm (.of (β_ X X).hom)).asHom
 
 /-- The self-braiding of an invertible object is the action of `selfBraidingScalar`. -/
 theorem braiding_eq_selfBraidingScalar :
     (β_ X X).hom = (ρ_ (X ⊗ X)).inv ≫ (X ⊗ X) ◁ selfBraidingScalar X ≫ (ρ_ (X ⊗ X)).hom := by
-  rw [whiskerLeft_selfBraidingScalar]
-  simp
+  rw [selfBraidingScalar, ← TauCeti.scalarRightHom_apply_asHom,
+    scalarRightHom_endTensorUnitMulEquiv_symm]
+
+/-- The defining property of `selfBraidingScalar`, read through the right unitor. -/
+theorem whiskerLeft_selfBraidingScalar :
+    (X ⊗ X) ◁ selfBraidingScalar X = (ρ_ (X ⊗ X)).hom ≫ (β_ X X).hom ≫ (ρ_ (X ⊗ X)).inv := by
+  simp [braiding_eq_selfBraidingScalar]
 
 /-- `selfBraidingScalar X` is the only scalar acting on `X ⊗ X` as the self-braiding. -/
 theorem eq_selfBraidingScalar_iff (ε : 𝟙_ C ⟶ 𝟙_ C) :
     ε = selfBraidingScalar X ↔
       (β_ X X).hom = (ρ_ (X ⊗ X)).inv ≫ (X ⊗ X) ◁ ε ≫ (ρ_ (X ⊗ X)).hom := by
   refine ⟨fun h ↦ h ▸ braiding_eq_selfBraidingScalar X, fun h ↦ ?_⟩
-  apply (tensorLeft (X ⊗ X)).map_injective
-  dsimp
-  rw [whiskerLeft_selfBraidingScalar, h]
-  simp
+  refine congrArg End.asHom (a₁ := .of ε) (a₂ := .of (selfBraidingScalar X))
+    (scalarRightHom_injective (X ⊗ X) (End.ext ?_))
+  rw [TauCeti.scalarRightHom_apply_asHom, TauCeti.scalarRightHom_apply_asHom, ← h,
+    braiding_eq_selfBraidingScalar]
 
 /-- The self-braiding of the unit is the identity, so its scalar is the identity. -/
 @[simp]
