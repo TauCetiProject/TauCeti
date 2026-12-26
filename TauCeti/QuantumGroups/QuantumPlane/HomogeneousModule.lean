@@ -170,6 +170,30 @@ theorem homogeneousAction_k_basis (μ : Y) (j : Fin (n + 1)) :
     datumModuleAlgebra_k_basis, monomialWeight_def, smul_sub, add_sub, ← add_smul,
     Nat.sub_add_cancel j.is_le]
 
+/-- `Kᵢ w_j = t^(n - 2j) w_j`, for `t = q^(dᵢ)`. -/
+@[simp]
+theorem homogeneousAction_simpleK_basis (l : ι) (j : Fin (n + 1)) :
+    homogeneousAction hq hω n (simpleK D q l) (homogeneousBasis _ n j) =
+      (q ^ D.symmetrizer i) ^ ((n : ℤ) - 2 * (j : ℕ)) • homogeneousBasis _ n j := by
+  apply Subtype.ext
+  rw [coe_homogeneousAction_apply, Submodule.coe_smul, coe_homogeneousBasis_eq_basis,
+    datumModuleAlgebra_simpleK_basis]
+  congr 2
+  have := j.is_le
+  omega
+
+/-- `Kᵢ⁻¹ w_j = t^(2j - n) w_j`, for `t = q^(dᵢ)`. -/
+@[simp]
+theorem homogeneousAction_simpleKInv_basis (l : ι) (j : Fin (n + 1)) :
+    homogeneousAction hq hω n (simpleKInv D q l) (homogeneousBasis _ n j) =
+      (q ^ D.symmetrizer i) ^ (2 * (j : ℕ) - (n : ℤ)) • homogeneousBasis _ n j := by
+  apply Subtype.ext
+  rw [coe_homogeneousAction_apply, Submodule.coe_smul, coe_homogeneousBasis_eq_basis,
+    datumModuleAlgebra_simpleKInv_basis]
+  congr 2
+  have := j.is_le
+  omega
+
 /-- `E^r w_j = [r]! [j choose r] w_(j - r)`; this vanishes when `j < r`. -/
 theorem homogeneousAction_e_pow_basis (l : ι) (r : ℕ) (j : Fin (n + 1)) :
     homogeneousAction hq hω n (e D q l ^ r) (homogeneousBasis _ n j) =
