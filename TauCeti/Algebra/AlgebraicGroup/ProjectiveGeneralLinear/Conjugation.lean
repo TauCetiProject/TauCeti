@@ -49,7 +49,8 @@ by `g` has, in the matrix-unit basis, the matrix whose entry at `((p, q), (i, j)
   `Matrix.GeneralLinearGroup.innerAut`.
 * `TauCeti.ProjectiveGeneralLinear.pointOfMatrix`: the homomorphism `GLₙ(B) → PGLₙ(B)`, with
   `GLₙ(B)` the group of invertible matrices; its kernel is the centre
-  (`TauCeti.ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff`).
+  (`TauCeti.ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff`), and it is surjective over a local
+  ring (`TauCeti.ProjectiveGeneralLinear.pointOfMatrix_surjective`).
 * `TauCeti.ProjectiveGeneralLinear.mem_quotientPointsSubgroup_kernelHopfIdeal_conjugationMap_iff`
   and `TauCeti.ProjectiveGeneralLinear.kernelHopfIdeal_conjugationMap`: its kernel is the center.
 * `TauCeti.ProjectiveGeneralLinear.mapPointsFunctor_conjugationMap_app_surjective`: it is
@@ -358,6 +359,13 @@ theorem mapPointsFunctor_conjugationMap_app_surjective {R : Type u} [CommRing R]
   refine ⟨(GeneralLinear.pointsMulEquiv n).symm G, (pointsMulEquiv n R _).injective ?_⟩
   rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, pointsMulEquiv_conjugationMap,
     MulEquiv.apply_symm_apply, hG]
+
+/-- Over a local ring, every point of `PGLₙ` is given by an invertible matrix. -/
+theorem pointOfMatrix_surjective {R : Type u} [CommRing R] {B : Type v} [CommRing B]
+    [IsLocalRing B] [Algebra R B] :
+    Function.Surjective (pointOfMatrix (R := R) (B := B) n) := fun q ↦
+  (Matrix.GeneralLinearGroup.innerAut_surjective B (pointsMulEquiv n R (.of R B) q)).imp
+    fun g hg ↦ (pointsMulEquiv n R (.of R B)).injective <| by rw [pointsMulEquiv_pointOfMatrix, hg]
 
 end Kernel
 

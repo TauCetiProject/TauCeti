@@ -95,6 +95,14 @@ theorem lieEquivOfEtaleKernel_toLieHom (hf : IsIsogeny f)
   ext d a
   rfl
 
+/-- The differential of an isogeny with étale kernel, as a map of `B`-modules, is bijective. This is
+the hypothesis under which connections lift uniquely along the isogeny on the trivial torsor. -/
+theorem derivationComp_bijective_of_etaleKernel (hf : IsIsogeny f)
+    (hker : Algebra.Etale R (K ⧸ (kernelHopfIdeal f).toIdeal)) :
+    Function.Bijective (derivationComp (B := B) f.hom) := by
+  simpa only [Function.Bijective, Function.Injective, Function.Surjective,
+    derivationCompLieHom_apply] using hf.derivationCompLieHom_bijective_of_etaleKernel (B := B) hker
+
 /-- The Lie equivalence acts by precomposition of counit-valued derivations with the
 coordinate map. Use `rw` with this lemma: registering it for `simp` would prevent cancellation
 of the equivalence with its inverse. -/

@@ -19,6 +19,8 @@ algebra. Over a field, its scheme-theoretic kernel is the represented centre of 
 for positive `n` is `μₙ`. This identifies the whole kernel scheme, including its infinitesimal
 structure when the characteristic divides `n`.
 
+A class of invertible matrices over a commutative ring lifts to `SLₙ` exactly when its determinant
+is an `n`-th power (`TauCeti.SpecialLinear.pointOfMatrix_mem_range_mapDomain_conjugationMap_iff`).
 The morphism is surjective on algebraically closed field-valued points. That it is a central
 isogeny over a field is proved in `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.CentralIsogeny`.
 
@@ -107,6 +109,16 @@ theorem pointsMulEquiv_conjugationMap {R : Type u} [CommRing R]
   simpa only [conjugationMap_def, CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom,
     AlgHom.comp_assoc] using h
 
+/-- On `B`-points, `SLₙ → PGLₙ` sends a matrix to its class. -/
+theorem mapDomain_conjugationMap {R : Type u} [CommRing R] {B : Type w} [CommRing B] [Algebra R B]
+    (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] B)) :
+    BialgHom.mapDomain (conjugationMap n R).hom g =
+      ProjectiveGeneralLinear.pointOfMatrix n
+        (Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := B) n g)) := by
+  apply (ProjectiveGeneralLinear.pointsMulEquiv n R (CommAlgCat.of R B)).injective
+  rw [ProjectiveGeneralLinear.pointsMulEquiv_pointOfMatrix, BialgHom.mapDomain_apply]
+  exact pointsMulEquiv_conjugationMap n (CommAlgCat.of R B) g
+
 /-- The scheme-theoretic kernel on any commutative value algebra consists precisely of the
 central special-linear matrices. -/
 theorem mem_quotientPointsSubgroup_kernelHopfIdeal_conjugationMap_iff
@@ -191,6 +203,35 @@ theorem mapPointsFunctor_conjugationMap_app_surjective {R : Type u} [CommRing R]
   have hs' : Matrix.ProjectiveSpecialLinearGroup.toPGL (QuotientGroup.mk g) = p := by
     simpa using hs
   exact (congrArg Matrix.ProjGenLinGroup.innerAut hs').trans hp
+
+/-- **A class of invertible matrices lifts to `SLₙ` exactly when its determinant is an `n`-th
+power**, over every commutative ring. -/
+theorem pointOfMatrix_mem_range_mapDomain_conjugationMap_iff {R : Type u} [CommRing R]
+    {B : Type w} [CommRing B] [Algebra R B] {g : Matrix.GeneralLinearGroup (Fin n) B} :
+    ProjectiveGeneralLinear.pointOfMatrix n g ∈
+        (BialgHom.mapDomain (A := B) (conjugationMap n R).hom).range ↔
+      ∃ c : Bˣ, c ^ n = Matrix.GeneralLinearGroup.det g := by
+  have hscalar (c : Bˣ) : ProjectiveGeneralLinear.pointOfMatrix (R := R) n
+      (Matrix.GeneralLinearGroup.scalar (Fin n) c) = 1 := by
+    rw [ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff,
+      Matrix.GeneralLinearGroup.center_eq_range_scalar]
+    exact ⟨c, rfl⟩
+  constructor
+  · rintro ⟨s, hs⟩
+    rw [mapDomain_conjugationMap, eq_comm, ← mul_inv_eq_one, ← map_inv, ← map_mul,
+      ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff,
+      Matrix.GeneralLinearGroup.center_eq_range_scalar] at hs
+    obtain ⟨c, hc⟩ := hs
+    refine ⟨c, ?_⟩
+    simpa using congrArg Matrix.GeneralLinearGroup.det hc
+  · rintro ⟨c, hc⟩
+    have hdet : Matrix.GeneralLinearGroup.scalar (Fin n) c⁻¹ * g ∈
+        Matrix.SpecialLinearGroup.toGL.range := by
+      rw [Matrix.SpecialLinearGroup.range_toGL_eq_ker_det, MonoidHom.mem_ker, map_mul,
+        Matrix.GeneralLinearGroup.det_scalar, Fintype.card_fin, inv_pow, hc, inv_mul_cancel]
+    obtain ⟨s, hs⟩ := hdet
+    exact ⟨(pointsMulEquiv (R := R) (A := B) n).symm s, by
+      rw [mapDomain_conjugationMap, MulEquiv.apply_symm_apply, hs, map_mul, hscalar, one_mul]⟩
 
 end
 

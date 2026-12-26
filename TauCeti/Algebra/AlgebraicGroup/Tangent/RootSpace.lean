@@ -84,6 +84,8 @@ which `Φ` is read off.
 * `BialgHom.map_dualCotangentMap_adjointWeightSpace_of_bijective` and
   `BialgHom.adjointWeightSpaceEquivOfBijective`: a bijective differential identifies
   corresponding weight spaces over a commutative base ring.
+* `BialgHom.derivationComp_bijective_of_dualCotangentMap_bijective`: a bijective differential is
+  bijective on tangent vectors with values in every coefficient algebra.
 * `Derivation.map_dualCotangentMap_adjointWeightSpace` and `Derivation.adjointWeightSpaceEquiv`:
   the differential of an isomorphism carries each weight space onto the corresponding weight
   space for the transported diagonalizable subgroup.
@@ -629,6 +631,20 @@ theorem _root_.BialgHom.coe_adjointWeightSpaceEquivOfBijective_apply (φ : H →
         Module.Dual R (Bialgebra.CotangentSpace R H)) = dualCotangentMap φ y := by
   rw [BialgHom.adjointWeightSpaceEquivOfBijective, LinearEquiv.trans_apply,
     LinearEquiv.coe_ofEq_apply, LinearEquiv.submoduleMap_apply, LinearEquiv.ofBijective_apply]
+
+/-- If the differential of `φ` is bijective on `R`-valued tangent vectors, it is bijective on
+tangent vectors with values in every commutative `R`-algebra `B`. -/
+theorem _root_.BialgHom.derivationComp_bijective_of_dualCotangentMap_bijective {φ : H →ₐc[R] L}
+    (hφ : Function.Bijective (dualCotangentMap φ)) (B : Type*) [CommRing B] [Algebra R B] :
+    Function.Bijective (derivationComp (B := B) φ) := by
+  let e := (LinearEquiv.ofBijective (dualCotangentMap φ) hφ).lTensor B
+  have he : derivationComp (B := B) φ ∘ tangentScalarExtensionEquiv =
+      tangentScalarExtensionEquiv ∘ e := funext fun x ↦ by
+    rw [Function.comp_apply, ← tangentScalarExtensionEquiv_lTensor_dualCotangentMap,
+      ← ofBijective_dualCotangentMap_toLinearMap φ hφ, ← LinearEquiv.coe_lTensor,
+      LinearEquiv.coe_toLinearMap, Function.comp_apply]
+  rw [← Function.Bijective.of_comp_iff _ (tangentScalarExtensionEquiv (R := R)).bijective, he]
+  exact tangentScalarExtensionEquiv.bijective.comp e.bijective
 
 /-- The differential of a bialgebra equivalence carries each adjoint weight space onto the
 weight space of the same character for the transported diagonalizable subgroup. -/
