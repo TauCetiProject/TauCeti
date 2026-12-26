@@ -80,7 +80,8 @@ theorem exists_dotAction_eq_add_smul_sub_iff {ρ x μ : M}
       exact hj i m ((P.root'_levelPairing_eq_intCast_iff hd ℓ).mp h)) hw
   -- translate from the affine action at `x + ρ` to the dot action at `x`
   have hadd (v : M) : μ + ρ + v = μ + v + ρ := add_right_comm μ ρ v
-  simp only [add_sub_add_right_eq_sub, Equiv.weightHom_apply_eq_smul, ← Subgroup.smul_def, hadd,
+  rw [add_sub_add_right_eq_sub] at key
+  simp only [Equiv.weightHom_apply_eq_smul, ← Subgroup.smul_def, hadd,
     affineCoreflection_levelPairing, add_sub_right_comm x ρ, add_left_inj] at key
   simpa only [AffineEquiv.dotAction_apply, sub_eq_iff_eq_add] using key
 
