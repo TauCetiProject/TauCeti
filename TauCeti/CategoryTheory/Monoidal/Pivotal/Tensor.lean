@@ -216,7 +216,8 @@ theorem rightTrace_tensorObj {X Y : C} (h : X ⊗ Y ⟶ X ⊗ Y) :
 /-- **Closing `X` on the left and `Y` on the right can be done in either order.** On the left,
 `h` is first closed over `Y`, as in `rightTrace_tensorObj`, and then over `X`; on the right, it is
 first closed over `X`. -/
-theorem leftTrace_close_right_eq_rightTrace_leftPartialTrace {X Y : C} (h : X ⊗ Y ⟶ X ⊗ Y) :
+theorem leftTrace_rightPartialTrace_eq_rightTrace_leftPartialTrace {X Y : C}
+    (h : X ⊗ Y ⟶ X ⊗ Y) :
     leftTrace ((ρ_ X).inv ≫ X ◁ η_ Y Yᘁ ≫ (α_ X Y Yᘁ).inv ≫
       h ▷ Yᘁ ≫ (α_ X Y Yᘁ).hom ≫ X ◁ @evaluation C _ _ Yᘁ Y (pivotalExactPairing Y) ≫
         (ρ_ X).hom) = rightTrace (leftPartialTrace h) := by

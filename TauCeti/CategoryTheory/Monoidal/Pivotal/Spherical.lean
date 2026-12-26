@@ -103,7 +103,7 @@ theorem isSpherical_tensorUnit : isSpherical C (𝟙_ C) := fun f => by
 theorem isSpherical_tensorObj {X Y : C} (hX : isSpherical C X) (hY : isSpherical C Y) :
     isSpherical C (X ⊗ Y) := fun h => by
   rw [leftTrace_tensorObj, hY, rightTrace_tensorObj, ← hX,
-    leftTrace_close_right_eq_rightTrace_leftPartialTrace]
+    leftTrace_rightPartialTrace_eq_rightTrace_leftPartialTrace]
 
 /-- If the left and right traces agree on `X`, they agree on every retract of `X`. -/
 theorem isSpherical_of_retract {X Y : C} (r : Retract Y X) (hX : isSpherical C X) :
