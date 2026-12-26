@@ -11,11 +11,12 @@ import Mathlib.Tactic.Group
 /-!
 # Bijectivity of the twisted-product comparison for strict inclusions
 
-Let `F 0 ≥ F 1 ≥ ⋯` be a filtration of a subgroup `I = F 0` of a group `H`, let `M` be a subgroup
-and let `U` and `V` be subgroups normalized by `M`. Suppose that every element of `F r` is a product
-`u * a * v` of elements of `U ∩ F r`, `M ∩ F r` and `V ∩ F r`, and that products of this form have
-unique factors. For an Iwahori subgroup `I` with its filtration and a Levi subgroup `M`, the groups
-`U` and `V` are the unipotent radicals of two opposite parabolic subgroups with Levi subgroup `M`.
+Let `F 0 ≥ F 1 ≥ ⋯` be a filtration of a subgroup `I = F 0` of a group `H` by subgroups normalized
+by `I`, let `M` be a subgroup and let `U` and `V` be subgroups normalized by `M`. Suppose that every
+element of `F r` is a product `u * a * v` of elements of `U ∩ F r`, `M ∩ F r` and `V ∩ F r`, and
+that products of this form have unique factors. For an Iwahori subgroup `I` with its filtration and
+a Levi subgroup `M`, the groups `U` and `V` are the unipotent radicals of two opposite parabolic
+subgroups with Levi subgroup `M`.
 
 Let `σ` be an injective endomorphism of `H`, let `w : H` and put `φ(x) = w * σ x * w⁻¹`. This file
 shows that the comparison map
@@ -30,14 +31,15 @@ the notion are all strict, and Lang's theorem plays no role in it.
 Surjectivity uses that the filtration is separated and complete, that is, `⋂ F r = 1` and every
 product `g 0 * g 1 * ⋯` with `g k ∈ F k` converges, both expressed without a topology. In a complete
 Hausdorff group with closed subgroups `F r` that shrink to the identity, convergence is
-`Subgroup.exists_tendsto_prod_and_forall_inv_mul_mem`, and the factorizations are provided by
-`TauCeti.ADLV.IsIwahoriFiltration.exists_mul_mul_eq`. Continuity of `σ` is not needed.
+`Subgroup.exists_tendsto_prod_and_forall_inv_mul_mem`, and for closed `M`, `U` and `V` the
+factorizations are provided by `TauCeti.ADLV.IsIwahoriFiltration.exists_mul_mul_eq`. Continuity of
+`σ` is not needed.
 
 ## Main results
 
-* `TauCeti.ADLV.TwistedProduct.injective_toCell`: injectivity, which does not use completeness.
-* `TauCeti.ADLV.TwistedProduct.surjective_toCell`: surjectivity.
-* `TauCeti.ADLV.TwistedProduct.bijective_toCell`: the comparison map is a bijection.
+* `TauCeti.ADLV.TwistedProduct.toCell_injective`: injectivity, which does not use completeness.
+* `TauCeti.ADLV.TwistedProduct.toCell_surjective`: surjectivity.
+* `TauCeti.ADLV.TwistedProduct.toCell_bijective`: the comparison map is a bijection.
 
 ## References
 
@@ -221,7 +223,7 @@ subgroups normalized by `F 0`, and let `F 0` factor uniquely as `(U ⊓ F 0) (M 
 `φ(x) = w * σ x * w⁻¹` maps `M ⊓ F 0` into `M`, `V ⊓ F 0` into `V` and `U ⊓ F r` into
 `U ⊓ F (r + 1)`, and `V ⊓ F r` is contained in the image of `V ⊓ F (r + 1)` for every `r`, then the
 comparison map for `M ⊓ F 0 ≤ F 0` is injective. -/
-theorem injective_toCell (hconj : ∀ r, ∀ g ∈ F 0, ∀ x ∈ F r, g * x * g⁻¹ ∈ F r)
+theorem toCell_injective (hconj : ∀ r, ∀ g ∈ F 0, ∀ x ∈ F r, g * x * g⁻¹ ∈ F r)
     (hsep : ∀ x, (∀ r, x ∈ F r) → x = 1)
     (hinj : Function.Injective fun p : U × M × V ↦ (p.1 * p.2.1 * p.2.2 : H))
     (hMU : M ≤ normalizer U) (hMV : M ≤ normalizer V)
@@ -261,7 +263,7 @@ complete filtration by subgroups normalized by `F 0`, and let every `F r` factor
 `(U ⊓ F r) (M ⊓ F r) (V ⊓ F r)`. If `φ(x) = w * σ x * w⁻¹` maps `U ⊓ F r` into `F (r + 1)`, and
 `V ⊓ F r` is contained in the image of `V ⊓ F (r + 1)`, for every `r`, then the comparison map for
 `M ⊓ F 0 ≤ F 0` is surjective. The endomorphism need not preserve `M`. -/
-theorem surjective_toCell (hanti : Antitone F)
+theorem toCell_surjective (hanti : Antitone F)
     (hconj : ∀ r, ∀ g ∈ F 0, ∀ x ∈ F r, g * x * g⁻¹ ∈ F r) (hsep : ∀ x, (∀ r, x ∈ F r) → x = 1)
     (hcomplete : ∀ g : ℕ → H, (∀ k, g k ∈ F k) →
       ∃ x, ∀ k, ((List.range k).map g).prod⁻¹ * x ∈ F k)
@@ -272,8 +274,10 @@ theorem surjective_toCell (hanti : Antitone F)
     (hU : ∀ r, ∀ x ∈ U ⊓ F r, w * σ x * w⁻¹ ∈ F (r + 1))
     (hV : ∀ r, ∀ x ∈ V ⊓ F r, ∃ z ∈ V ⊓ F (r + 1), w * σ z * w⁻¹ = x) :
     Function.Surjective (toCell : TwistedProduct σ w (inf_le_right : M ⊓ F 0 ≤ F 0) → _) := by
-  refine surjective_toCell_iff.mpr fun y hy ↦ ?_
+  refine toCell_surjective_iff.mpr fun y hy ↦ ?_
   obtain ⟨a, ha, b, hb, rfl⟩ := mem_twistedCell_iff.mp hy
+  -- By definition `(MulAut.conj c).toMonoidHom.comp σ` maps `x` to `c * σ x * c⁻¹`, so hypotheses
+  -- about `x ↦ c * σ x * c⁻¹` apply to it as they stand.
   obtain ⟨u, hu, a', ha', v, hv, h⟩ := exists_inv_mul_mul_eq_mul hanti hconj hsep hcomplete hinj
     hMV hfac (φ := (MulAut.conj w).toMonoidHom.comp σ) hU (mul_mem hb ha)
   have hm : a' * w ∈ twistedCell σ (M ⊓ F 0) w :=
@@ -297,7 +301,7 @@ filtration by subgroups normalized by `F 0`, and let every `F r` factor uniquely
 `(U ⊓ F r) (M ⊓ F r) (V ⊓ F r)`. If `φ(x) = w * σ x * w⁻¹` maps `M ⊓ F 0` into `M`, `V ⊓ F 0` into
 `V` and `U ⊓ F r` into `U ⊓ F (r + 1)`, and `V ⊓ F r` is contained in the image of `V ⊓ F (r + 1)`,
 for every `r`, then the comparison map for `M ⊓ F 0 ≤ F 0` is bijective. -/
-theorem bijective_toCell (hanti : Antitone F)
+theorem toCell_bijective (hanti : Antitone F)
     (hconj : ∀ r, ∀ g ∈ F 0, ∀ x ∈ F r, g * x * g⁻¹ ∈ F r) (hsep : ∀ x, (∀ r, x ∈ F r) → x = 1)
     (hcomplete : ∀ g : ℕ → H, (∀ k, g k ∈ F k) →
       ∃ x, ∀ k, ((List.range k).map g).prod⁻¹ * x ∈ F k)
@@ -309,8 +313,8 @@ theorem bijective_toCell (hanti : Antitone F)
     (hU : ∀ r, ∀ x ∈ U ⊓ F r, w * σ x * w⁻¹ ∈ U ⊓ F (r + 1))
     (hV : ∀ r, ∀ x ∈ V ⊓ F r, ∃ z ∈ V ⊓ F (r + 1), w * σ z * w⁻¹ = x) :
     Function.Bijective (toCell : TwistedProduct σ w (inf_le_right : M ⊓ F 0 ≤ F 0) → _) :=
-  ⟨injective_toCell hconj hsep hinj hMU hMV (hfac 0) hσ hwM hwV hU hV,
-    surjective_toCell hanti hconj hsep hcomplete hinj hMV hfac hσ
+  ⟨toCell_injective hconj hsep hinj hMU hMV (hfac 0) hσ hwM hwV hU hV,
+    toCell_surjective hanti hconj hsep hcomplete hinj hMV hfac hσ
       (fun r x hx ↦ (hU r x hx).2) hV⟩
 
 end TwistedProduct

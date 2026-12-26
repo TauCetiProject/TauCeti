@@ -18,14 +18,16 @@ subgroup, for which `σ(I) = I`. A homomorphism `κ` on `H` that is compatible w
 `I` gives a necessary condition for `X_w(b)` to be nonempty: the values `κ b` and `κ w` are twisted
 conjugate (`TauCeti.ADLV.exists_twistedConjugate_eq_of_nonempty`).
 
-Suppose now that `L` is a subgroup stable under `σ` with a homomorphism `κ : L →* A`, and that
-`x⁻¹ * w * σ x ∈ L` for some `x`. Put `J = x L x⁻¹ ∩ I`. If the comparison map
-`I ×^J (J w σ(J)) → I w σ(I)` is surjective, for instance because `w` is a `P`-alcove element for a
-parabolic subgroup `P` with Levi subgroup `x L x⁻¹`, there is a finer condition: the `σ`-conjugacy
-class of `b` in `H` contains the image of a `σ`-conjugacy class `c` of `L` whose value under `κ` is
-that of `x⁻¹ * w * σ x`. A class of `H` can contain the images of several classes of `L`, as for
-`diag(ϖ, 1)` and `diag(1, ϖ)` in the diagonal torus of `GL₂`. So `X_w(b)` is shown to be empty only
-when *every* such `c` has a different value.
+Suppose now that `L` is a subgroup stable under `σ`, that `x⁻¹ * w * σ x ∈ L` for some `x`, and
+that `κ : L →* A` is a homomorphism compatible with `σ` and trivial on `L ∩ x⁻¹ I x`. Put
+`J = x L x⁻¹ ∩ I`. If the comparison map `I ×^J (J w σ(J)) → I w σ(I)` is surjective, for instance
+because `w` is a `P`-alcove element for a parabolic subgroup `P` with Levi subgroup `x L x⁻¹`, there
+is a finer condition: the `σ`-conjugacy class of `b` in `H` contains the image of a `σ`-conjugacy
+class `c` of `L` whose value under `κ` is that of `x⁻¹ * w * σ x`. A class of `H` can contain the
+images of several classes of `L`, as for `diag(ϖ, 1)` and `diag(1, ϖ)` in the diagonal torus of
+`GL₂`. So `X_w(b)` is shown to be empty only when *every* such `c` has a different value. Görtz, He
+and Nie point out this example in the erratum to their paper: only for a basic class of `H` do they
+get at most one class of `L`.
 
 ## Main results
 
@@ -39,6 +41,9 @@ when *every* such `c` has a different value.
 
 * U. Görtz, X. He and S. Nie, *P-alcoves and non-emptiness of affine Deligne–Lusztig varieties*,
   Ann. Sci. Éc. Norm. Supér. **48** (2015), 647–665, Theorem 3.3.1.
+* U. Görtz, X. He and S. Nie, *Erratum: P-alcoves and nonemptiness of affine Deligne–Lusztig
+  varieties*, [author's version](https://www.esaga.uni-due.de/f/ulrich.goertz/pdf/Erratum-GHN.pdf),
+  Proposition 0.0.2 and the example after it.
 * X. He, *Cordial elements and dimensions of affine Deligne–Lusztig varieties*, Forum Math. Pi **9**
   (2021), e9, Theorem 6.3.
 -/
@@ -60,7 +65,7 @@ theorem exists_mem_twistedCell_of_nonempty {J : Subgroup H} {hJ : J ≤ I} (hI :
     ∃ m ∈ twistedCell σ J w, TwistedConjClasses.mk σ m = TwistedConjClasses.mk σ b := by
   obtain ⟨_, hq⟩ := hX
   obtain ⟨g, hg, -⟩ := mem_affineDeligneLusztigPoints_iff.mp hq
-  obtain ⟨i, -, h⟩ := TwistedProduct.surjective_toCell_iff.mp hsurj _
+  obtain ⟨i, -, h⟩ := TwistedProduct.toCell_surjective_iff.mp hsurj _
     (doubleCoset_subset_twistedCell hI hg)
   exact ⟨_, h, by simp⟩
 

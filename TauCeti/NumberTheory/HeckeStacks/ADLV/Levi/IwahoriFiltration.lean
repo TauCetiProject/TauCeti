@@ -20,15 +20,16 @@ subgroups with Levi subgroup `M`. This file isolates what the comparison of `I`-
 `U ∩ F 0` and `V ∩ F 0` move `F r` into `F (r + 1)`; an element of `F r` is a product of elements of
 `U ∩ F r`, `M ∩ F r` and `V ∩ F r` up to an element of `F (r + 1)`; and `M` normalizes `U` and `V`.
 
-When `H` is complete and the `F r` are closed and shrink to the identity, the approximate
-factorizations give exact ones (`TauCeti.ADLV.IsIwahoriFiltration.exists_mul_mul_eq`).
+When `H` is complete and Hausdorff, the `F r` are closed and shrink to the identity, and `M`, `U`
+and `V` are closed, the approximate factorizations give exact ones
+(`TauCeti.ADLV.IsIwahoriFiltration.exists_mul_mul_eq`).
 
-The main result, `TauCeti.ADLV.IsIwahoriFiltration.exists_twistedConjugate_mem`, concerns a
-continuous endomorphism `σ` of `H` and a closed set `T` stable under left multiplication by
-`M ∩ F 0`. If Lang's theorem holds on `U ∩ F r` and on `V ∩ F r`, for arbitrarily deep `r` in an
-arithmetic progression and for all the endomorphisms `x ↦ m * σ x * m⁻¹` with `m ∈ T`
-(`TauCeti.ADLV.LangSurjOn`), then every element of `F 0 * T` is `σ`-conjugate by an element of `F 0`
-to an element of `T`.
+The main result, `TauCeti.ADLV.IsIwahoriFiltration.exists_twistedConjugate_mem`, is about a complete
+group `H` with closed `F r` that shrink to the identity, a continuous endomorphism `σ` of `H` and a
+closed set `T` stable under left multiplication by `M ∩ F 0`. If Lang's theorem holds on `U ∩ F r`
+and on `V ∩ F r`, for `r = 0` and for arbitrarily large `r`, and for all the endomorphisms
+`x ↦ m * σ x * m⁻¹` with `m ∈ T` (`TauCeti.ADLV.LangSurjOn`), then every element of `F 0 * T` is
+`σ`-conjugate by an element of `F 0` to an element of `T`.
 
 ## Main definitions
 
@@ -95,12 +96,17 @@ section
 
 variable {σ : H →* H} {T : Set H} {K : Subgroup H}
 
+/-- The definition of `LangSurjOn σ T K`, in terms of twisted conjugates. -/
+theorem langSurjOn_iff :
+    LangSurjOn σ T K ↔ ∀ m ∈ T, ∀ x ∈ K, ∃ g ∈ K, σ.twistedConjugate (x * m) g = m :=
+  (iff_of_eq rfl)
+
 /-- The condition `LangSurjOn σ T K` in terms of the Lang maps of the twisted endomorphisms
 `x ↦ m * σ x * m⁻¹`. -/
 theorem langSurjOn_iff_surjOn :
     LangSurjOn σ T K ↔ ∀ m ∈ T, Set.SurjOn (fun g ↦ g * (m * σ g * m⁻¹)⁻¹) (K : Set H) K := by
-  refine forall₂_congr fun m _ ↦ forall₂_congr fun x _ ↦ exists_congr fun g ↦
-    and_congr_right fun _ ↦ ?_
+  refine langSurjOn_iff.trans <| forall₂_congr fun m _ ↦ forall₂_congr fun x _ ↦
+    exists_congr fun g ↦ and_congr_right fun _ ↦ ?_
   rw [twistedConjugate_apply, ← eq_mul_inv_iff_mul_eq, inv_mul_eq_iff_eq_mul,
     ← eq_mul_inv_iff_mul_eq, eq_comm]
   simp only [mul_inv_rev, inv_inv, mul_assoc]
@@ -284,21 +290,23 @@ variable [UniformSpace H] [IsLeftUniformGroup H] [CompleteSpace H]
 closed subgroups shrinking to the identity, let `σ` be an endomorphism for which the images
 `σ (F r)` also shrink to the identity, for instance a continuous one, and let `T` be a closed set
 stable under left multiplication by `M ⊓ F 0`. If Lang's theorem holds on `U ⊓ F r` and on `V ⊓ F r`
-for the twists of `σ` by elements of `T` and all multiples `r` of some `e ≠ 0`, then every element
-of `F 0 * T` is `σ`-conjugate by an element of `F 0` to an element of `T`. -/
+for the twists of `σ` by elements of `T` and all terms `r` of a strictly increasing sequence that
+starts with `0`, then every element of `F 0 * T` is `σ`-conjugate by an element of `F 0` to an
+element of `T`. -/
 theorem exists_twistedConjugate_mem (hF : IsIwahoriFiltration F M U V)
     (hsmall : Tendsto (fun k ↦ (F k : Set H)) atTop (𝓝 1).smallSets)
     (hclosed : ∀ k, IsClosed (F k : Set H)) {σ : H →* H}
     (hσ : Tendsto (fun k ↦ σ '' F k) atTop (𝓝 1).smallSets) {T : Set H}
-    (hTc : IsClosed T) (hT : ∀ a ∈ M ⊓ F 0, ∀ m ∈ T, a * m ∈ T) {e : ℕ} (he : e ≠ 0)
-    (hU : ∀ k, LangSurjOn σ T (U ⊓ F (e * k))) (hV : ∀ k, LangSurjOn σ T (V ⊓ F (e * k)))
+    (hTc : IsClosed T) (hT : ∀ a ∈ M ⊓ F 0, ∀ m ∈ T, a * m ∈ T) {s : ℕ → ℕ} (hs : StrictMono s)
+    (hs₀ : s 0 = 0) (hU : ∀ k, LangSurjOn σ T (U ⊓ F (s k)))
+    (hV : ∀ k, LangSurjOn σ T (V ⊓ F (s k)))
     {y : H} (hy : y ∈ (F 0 : Set H) * T) : ∃ g ∈ F 0, σ.twistedConjugate y g ∈ T := by
-  have hmono : StrictMono (e * · : ℕ → ℕ) := fun a b hab ↦
-    Nat.mul_lt_mul_of_pos_left hab (Nat.pos_of_ne_zero he)
-  exact exists_twistedConjugate_mem_of_forall_step (F := fun k ↦ F (e * k))
-    (hF.antitone.comp_monotone hmono.monotone) (hsmall.comp hmono.tendsto_atTop)
-    (fun k ↦ hclosed _) (hσ.comp hmono.tendsto_atTop) hTc
-    (fun k y hy ↦ hF.exists_twistedConjugate_mem_mul hT (hU k) (hV k) hy _) (by simpa using hy)
+  have h := exists_twistedConjugate_mem_of_forall_step (F := fun k ↦ F (s k))
+    (hF.antitone.comp_monotone hs.monotone) (hsmall.comp hs.tendsto_atTop)
+    (fun k ↦ hclosed _) (hσ.comp hs.tendsto_atTop) hTc
+    (fun k y hy ↦ hF.exists_twistedConjugate_mem_mul hT (hU k) (hV k) hy _) (y := y)
+  simp only [hs₀] at h
+  exact h hy
 
 /-- **Exact Iwahori factorization.** Let `F` be an Iwahori filtration of a complete Hausdorff group
 by closed subgroups shrinking to the identity, for closed subgroups `M`, `U` and `V`. Then every

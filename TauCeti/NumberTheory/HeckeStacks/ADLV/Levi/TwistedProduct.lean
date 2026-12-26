@@ -32,8 +32,10 @@ subgroup `I` and a parabolic subgroup `P = M U`, the element `w` is a `P`-alcove
 opposite unipotent radical `V`. In this case the theorem of Görtz, Haines, Kottwitz and Reuman, in
 the twisted form of Görtz, He and Nie, says that the map is surjective. The results are:
 
-* the map is surjective when `φ(M ∩ I) ⊆ M` and Lang's theorem holds on the steps `U ∩ F r` and
-  `V ∩ F r`, for all `r` in an arithmetic progression;
+* for a complete group `H` with open `F r` that shrink to the identity, a closed `M` and a
+  continuous `σ`, the map is surjective when `φ(M ∩ I) ⊆ M` and Lang's theorem holds on the steps
+  `U ∩ F r` and `V ∩ F r`, for the twists of `σ` by the elements of the cell of `J`, for `r = 0` and
+  for arbitrarily large `r`;
 * when `φ` preserves `U`, `M` and `V`, and `I` factors uniquely along `U`, `M` and `V`, two classes
   `[i, m]` and `[i', m']` with the same image have second coordinates that are `σ`-conjugate under
   `J`.
@@ -45,12 +47,14 @@ The conditions are on `φ` and not on `σ`, which need not preserve `M`: for a L
 
 * `TauCeti.ADLV.twistedCell σ J w`: the set `J w σ(J)`.
 * `TauCeti.ADLV.TwistedProduct σ w hJ`: the twisted product `I ×^J (J w σ(J))`, for `hJ : J ≤ I`.
+* `TauCeti.ADLV.TwistedProduct.lift`: the map out of the twisted product induced by a balanced map.
 * `TauCeti.ADLV.TwistedProduct.toCell`: the comparison map `[i, m] ↦ i * m * (σ i)⁻¹`.
 
 ## Main results
 
 * `TauCeti.ADLV.TwistedProduct.mk_eq_mk_iff`: when two pairs define the same class.
-* `TauCeti.ADLV.IsIwahoriFiltration.surjective_toCell`: surjectivity of the comparison map.
+* `TauCeti.ADLV.TwistedProduct.eq_lift_iff`: the universal property of the twisted product.
+* `TauCeti.ADLV.IsIwahoriFiltration.toCell_surjective`: surjectivity of the comparison map.
 * `TauCeti.ADLV.TwistedProduct.exists_mul_mul_inv_eq_of_toCell_eq`: second coordinates in a fibre.
 
 ## References
@@ -88,8 +92,10 @@ theorem twistedCell_eq_doubleCoset (hJ : J.map σ = J) :
 
 /-- If `J ≤ σ(J)`, then the double coset `J w J` is contained in the twisted cell of `J`. -/
 theorem doubleCoset_subset_twistedCell (hJ : J ≤ J.map σ) :
-    DoubleCoset.doubleCoset w J J ⊆ twistedCell σ J w :=
-  Set.mul_subset_mul_left (SetLike.coe_subset_coe.mpr hJ)
+    DoubleCoset.doubleCoset w J J ⊆ twistedCell σ J w := fun x hx ↦ by
+  obtain ⟨a, ha, b, hb, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hx
+  obtain ⟨c, hc, rfl⟩ := hJ hb
+  exact mem_twistedCell_iff.mpr ⟨a, ha, c, hc, rfl⟩
 
 variable (σ J w) in
 /-- The element `w` lies in its twisted cell. -/
@@ -104,8 +110,8 @@ theorem twistedCell_mono (h : J ≤ I) : twistedCell σ J w ⊆ twistedCell σ I
 
 /-- A twisted cell of `J` is stable under left multiplication by `J`. -/
 theorem mul_mem_twistedCell_iff {a x : H} (ha : a ∈ J) :
-    a * x ∈ twistedCell σ J w ↔ x ∈ twistedCell σ J w :=
-  DoubleCoset.mul_mem_doubleCoset_iff ha
+    a * x ∈ twistedCell σ J w ↔ x ∈ twistedCell σ J w := by
+  rw [twistedCell, DoubleCoset.mul_mem_doubleCoset_iff ha]
 
 /-- A twisted cell of `J` is stable under twisted conjugation by `J`. -/
 theorem twistedConjugate_mem_twistedCell_iff {g x : H} (hg : g ∈ J) :
@@ -177,13 +183,27 @@ end Conj
 private abbrev rightAction (hJ : J ≤ I) : MulAction Jᵐᵒᵖ I :=
   MulAction.compHom I (MonoidHom.op (inclusion hJ))
 
+private theorem op_smul_eq_mul_inclusion (hJ : J ≤ I) (j : J) (i : I) :
+    letI := rightAction hJ
+    MulOpposite.op j • i = i * inclusion hJ j :=
+  rfl
+
+variable (σ J w) in
+/-- The operation `j • m = j * m * (σ j)⁻¹` of `J` on its twisted cell. -/
+private abbrev cellSMul : SMul J (twistedCell σ J w) where
+  smul j m := ⟨j * m * (σ j)⁻¹, mul_mul_inv_mem_twistedCell j.property m.property⟩
+
+private theorem cell_smul_eq (j : J) (m : twistedCell σ J w) :
+    letI := cellSMul σ J w
+    j • m = ⟨j * m * (σ j)⁻¹, mul_mul_inv_mem_twistedCell j.property m.property⟩ :=
+  rfl
+
 variable (σ J w) in
 /-- The action `j • m = j * m * (σ j)⁻¹` of `J` on its twisted cell. -/
 private abbrev cellAction : MulAction J (twistedCell σ J w) where
-  smul j m := ⟨j * m * (σ j)⁻¹, mul_mul_inv_mem_twistedCell j.property m.property⟩
-  one_smul m := Subtype.ext <| show (1 : H) * m * (σ 1)⁻¹ = m by simp
-  mul_smul j k m := Subtype.ext <|
-    show (j * k : H) * m * (σ (j * k))⁻¹ = j * (k * m * (σ k)⁻¹) * (σ j)⁻¹ by simp [mul_assoc]
+  toSMul := cellSMul σ J w
+  one_smul m := by simp [cell_smul_eq]
+  mul_smul j k m := by simp [cell_smul_eq, mul_assoc]
 
 variable (σ w) in
 /-- The **twisted product** `I ×^J (J w σ(J))` for `J ≤ I`: the quotient of `I × J w σ(J)` by the
@@ -195,6 +215,10 @@ def TwistedProduct (hJ : J ≤ I) : Type _ :=
   BisetProduct J I (twistedCell σ J w)
 
 namespace TwistedProduct
+
+/- The twisted product, its class map `mk` and `lift` are by definition those of `BisetProduct` for
+the two actions above. The proofs of `mk_eq_mk_iff`, `ind` and `lift_mk` use this and apply the
+lemma of `BisetProduct` of the same name. The later results only use these three. -/
 
 variable {hJ : J ≤ I}
 
@@ -211,11 +235,8 @@ theorem mk_eq_mk_iff {i i' : I} {m m' : twistedCell σ J w} :
     mk hJ i m = mk hJ i' m' ↔ ∃ j ∈ J, (i' * j : H) = i ∧ (m' : H) = j * m * (σ j)⁻¹ := by
   let := rightAction hJ
   let := cellAction σ J w
-  -- By definition `op j • i' = i' * j` in `I` and `j • m = j * m * (σ j)⁻¹` in the cell.
-  refine BisetProduct.mk_eq_mk_iff.trans ⟨fun ⟨j, h, h'⟩ ↦ ⟨j, j.property, ?_, ?_⟩,
-    fun ⟨j, hj, h, h'⟩ ↦ ⟨⟨j, hj⟩, Subtype.ext h, Subtype.ext h'⟩⟩
-  · exact congrArg Subtype.val h
-  · exact congrArg Subtype.val h'
+  refine BisetProduct.mk_eq_mk_iff.trans ?_
+  simp [op_smul_eq_mul_inclusion, cell_smul_eq, Subtype.ext_iff, and_left_comm]
 
 /-- A property of the twisted product holds everywhere once it holds for the class of every pair. -/
 @[elab_as_elim]
@@ -225,27 +246,54 @@ theorem ind {motive : TwistedProduct σ w hJ → Prop} (h : ∀ i m, motive (mk 
   letI := cellAction σ J w
   BisetProduct.ind h p
 
-/-- The **comparison map** `[i, m] ↦ i * m * (σ i)⁻¹` from the twisted product `I ×^J (J w σ(J))` to
-the twisted cell `I w σ(I)`. -/
-def toCell (p : TwistedProduct σ w hJ) : twistedCell σ I w :=
+/-- Every element of the twisted product is the class of a pair. -/
+theorem mk_surjective : Function.Surjective
+    (Function.uncurry (mk hJ) : I × twistedCell σ J w → TwistedProduct σ w hJ) := fun p ↦ by
+  induction p using ind with | h i m => exact ⟨(i, m), rfl⟩
+
+section Lift
+
+variable {X : Type*} (f : I → twistedCell σ J w → X)
+  (hf : ∀ (i : I) (j : J) (m : twistedCell σ J w), f (i * inclusion hJ j) m =
+    f i ⟨j * m * (σ j)⁻¹, mul_mul_inv_mem_twistedCell j.property m.property⟩)
+
+/-- A map `f` that is balanced, `f (i * j) m = f i (j * m * (σ j)⁻¹)` for `j ∈ J`, induces a map on
+the twisted product. -/
+def lift : TwistedProduct σ w hJ → X :=
   letI := rightAction hJ
   letI := cellAction σ J w
-  BisetProduct.lift (fun (i : I) (m : twistedCell σ J w) ↦ ⟨i * m * (σ i)⁻¹,
+  BisetProduct.lift f fun j i m ↦ by rw [op_smul_eq_mul_inclusion, cell_smul_eq, hf]
+
+@[simp]
+theorem lift_mk (i : I) (m : twistedCell σ J w) : lift f hf (mk hJ i m) = f i m :=
+  letI := rightAction hJ
+  letI := cellAction σ J w
+  BisetProduct.lift_mk _ _ i m
+
+/-- **The universal property**: a map out of the twisted product is the one induced by a balanced
+map `f` exactly when it sends the class of every pair `(i, m)` to `f i m`. -/
+theorem eq_lift_iff {g : TwistedProduct σ w hJ → X} :
+    g = lift f hf ↔ ∀ i m, g (mk hJ i m) = f i m := by
+  refine ⟨fun h i m ↦ by rw [h, lift_mk], fun h ↦ funext fun p ↦ ?_⟩
+  induction p using ind with | h i m => rw [h, lift_mk]
+
+end Lift
+
+/-- The **comparison map** `[i, m] ↦ i * m * (σ i)⁻¹` from the twisted product `I ×^J (J w σ(J))` to
+the twisted cell `I w σ(I)`. -/
+def toCell : TwistedProduct σ w hJ → twistedCell σ I w :=
+  lift (fun i m ↦ ⟨i * m * (σ i)⁻¹,
     mul_mul_inv_mem_twistedCell i.property (twistedCell_mono hJ m.property)⟩)
-    (fun (j : J) i m ↦ Subtype.ext <|
-      show ((i : H) * j) * m * (σ (i * j))⁻¹ = i * (j * m * (σ j)⁻¹) * (σ i)⁻¹ by
-        simp [mul_assoc]) p
+    fun i j m ↦ by simp [mul_assoc]
 
 @[simp]
 theorem coe_toCell_mk (i : I) (m : twistedCell σ J w) :
-    (toCell (mk hJ i m) : H) = i * m * (σ i)⁻¹ :=
-  letI := rightAction hJ
-  letI := cellAction σ J w
-  congrArg Subtype.val (BisetProduct.lift_mk (G := J) _ _ i m)
+    (toCell (mk hJ i m) : H) = i * m * (σ i)⁻¹ := by
+  rw [toCell, lift_mk]
 
 /-- The comparison map is surjective exactly when every element of the twisted cell of `I` is
 `σ`-conjugate by an element of `I` to an element of the twisted cell of `J`. -/
-theorem surjective_toCell_iff :
+theorem toCell_surjective_iff :
     Function.Surjective (toCell : TwistedProduct σ w hJ → _) ↔
       ∀ y ∈ twistedCell σ I w, ∃ g ∈ I, σ.twistedConjugate y g ∈ twistedCell σ J w := by
   refine ⟨fun h y hy ↦ ?_, fun h ⟨y, hy⟩ ↦ ?_⟩
@@ -271,9 +319,9 @@ theorem toCell_mk_eq_toCell_mk_iff {i i' : I} {m m' : twistedCell σ J w} :
 
 /-- For `J = I` the map `[i, m] ↦ i * m * (σ i)⁻¹` is a bijection from the twisted product to the
 twisted cell. -/
-theorem bijective_toCell_self :
+theorem toCell_bijective_self :
     Function.Bijective (toCell : TwistedProduct σ w (le_refl I) → twistedCell σ I w) := by
-  refine ⟨fun p q hpq ↦ ?_, surjective_toCell_iff.mpr fun y hy ↦ ⟨1, one_mem _, by simpa⟩⟩
+  refine ⟨fun p q hpq ↦ ?_, toCell_surjective_iff.mpr fun y hy ↦ ⟨1, one_mem _, by simpa⟩⟩
   induction p using ind with | h i m => ?_
   induction q using ind with | h i' m' => ?_
   exact mk_eq_mk_iff.mpr ⟨(i' : H)⁻¹ * i, mul_mem (inv_mem i'.property) i.property, by simp,
@@ -351,22 +399,24 @@ variable [UniformSpace H] [IsLeftUniformGroup H] [CompleteSpace H]
 open subgroups shrinking to the identity, let `σ` be a continuous endomorphism, let `M` be closed
 and suppose that `x ↦ w * σ x * w⁻¹` maps `M ⊓ F 0` into `M`. If Lang's theorem holds on `U ⊓ F r`
 and on `V ⊓ F r` for the twists of `σ` by the elements of the twisted cell of `M ⊓ F 0`, for all
-multiples `r` of some `e ≠ 0`, then the comparison map for `M ⊓ F 0 ≤ F 0` is surjective. -/
-theorem surjective_toCell (hF : IsIwahoriFiltration F M U V)
+terms `r` of a strictly increasing sequence that starts with `0`, then the comparison map for
+`M ⊓ F 0 ≤ F 0` is surjective. -/
+theorem toCell_surjective (hF : IsIwahoriFiltration F M U V)
     (hsmall : Tendsto (fun k ↦ (F k : Set H)) atTop (𝓝 1).smallSets)
     (hopen : ∀ k, IsOpen (F k : Set H)) (hσ : Continuous σ) (hMc : IsClosed (M : Set H))
-    (hwM : ∀ x ∈ M ⊓ F 0, w * σ x * w⁻¹ ∈ M) {e : ℕ} (he : e ≠ 0)
-    (hU : ∀ k, LangSurjOn σ (twistedCell σ (M ⊓ F 0) w) (U ⊓ F (e * k)))
-    (hV : ∀ k, LangSurjOn σ (twistedCell σ (M ⊓ F 0) w) (V ⊓ F (e * k))) :
+    (hwM : ∀ x ∈ M ⊓ F 0, w * σ x * w⁻¹ ∈ M) {s : ℕ → ℕ} (hs : StrictMono s)
+    (hs₀ : s 0 = 0)
+    (hU : ∀ k, LangSurjOn σ (twistedCell σ (M ⊓ F 0) w) (U ⊓ F (s k)))
+    (hV : ∀ k, LangSurjOn σ (twistedCell σ (M ⊓ F 0) w) (V ⊓ F (s k))) :
     Function.Surjective (TwistedProduct.toCell : TwistedProduct σ w (inf_le_right : M ⊓ F 0 ≤ F 0)
       → twistedCell σ (F 0) w) := by
-  refine TwistedProduct.surjective_toCell_iff.mpr fun y hy ↦ ?_
+  refine TwistedProduct.toCell_surjective_iff.mpr fun y hy ↦ ?_
   obtain ⟨a, ha, b, hb, rfl⟩ := mem_twistedCell_iff.mp hy
   obtain ⟨g, hg, h⟩ := hF.exists_twistedConjugate_mem hsmall
     (fun k ↦ (F k).isClosed_of_isOpen (hopen k))
     (by simpa [Function.comp_def] using (hσ.tendsto 1).image_smallSets.comp hsmall)
     (isClosed_twistedCell hMc (hopen 0) hwM)
-    (fun a ha m hm ↦ (mul_mem_twistedCell_iff ha).mpr hm) he hU hV
+    (fun a ha m hm ↦ (mul_mem_twistedCell_iff ha).mpr hm) hs hs₀ hU hV
     (Set.mul_mem_mul (mul_mem hb ha) (self_mem_twistedCell σ (M ⊓ F 0) w))
   exact ⟨b⁻¹ * g, mul_mem (inv_mem hb) hg, by simpa [mul_assoc] using h⟩
 
