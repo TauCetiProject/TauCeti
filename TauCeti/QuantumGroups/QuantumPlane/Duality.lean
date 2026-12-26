@@ -11,7 +11,6 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattic
 public import TauCeti.QuantumGroups.QuantumPlane.MonomialLattice
 import Mathlib.LinearAlgebra.Basis.Bilinear
 import Mathlib.LinearAlgebra.Dual.Basis
-import TauCeti.Data.Fin.Antidiagonal
 import TauCeti.QuantumGroups.QuantumPlane.InvariantForm
 import Mathlib.Tactic.Ring
 
@@ -140,8 +139,10 @@ private theorem dualityAux_basis (j m : Fin (n + 1)) :
     dualityAux K hω n (monomialLatticeBasis K hω n j) (weylBasis K hω n m) =
       if (j : ℕ) + m = n then (weylDualityScalar u n j : ℤ[T;T⁻¹]) else 0 := by
   intro _ _
-  simp [dualityAux, Basis.unitsSMul_apply, Units.smul_def, Finsupp.single_apply,
-    Fin.rev_eq_iff_val_add_val_eq]
+  have h : j.rev = m ↔ (j : ℕ) + m = n := by
+    rw [Fin.ext_iff, Fin.val_rev]
+    omega
+  simp [dualityAux, Basis.unitsSMul_apply, Units.smul_def, Finsupp.single_apply, h]
 
 /-- `T_n` is a multiple of the invariant form. -/
 private theorem algebraMap_dualityAux :
@@ -249,7 +250,8 @@ theorem monomialLatticeEquivDual_quantumDividedPower_f :
       (weylDualityScalar u n m.rev : ℤ[T;T⁻¹]) • (monomialLatticeBasis K hω n).coord m.rev := by
     refine (monomialLatticeBasis K hω n).ext fun j => ?_
     have hj : j = m.rev ↔ (j : ℕ) + m = n := by
-      rw [← Fin.rev_eq_iff, Fin.rev_eq_iff_val_add_val_eq]
+      rw [Fin.ext_iff, Fin.val_rev]
+      omega
     rw [LinearMap.flip_apply, LinearEquiv.coe_toLinearMap, dualityAux_basis, LinearMap.smul_apply,
       Basis.coord_apply, Basis.repr_self]
     by_cases hjm : j = m.rev
