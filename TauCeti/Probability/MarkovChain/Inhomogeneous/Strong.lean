@@ -15,30 +15,37 @@ import TauCeti.MeasureTheory.Measure.TotalVariation.Limit
 A time-inhomogeneous Markov chain with transition `P k` from time `k` to time `k + 1` is *strongly
 ergodic* with limit `π` (`TauCeti.IsStronglyErgodic`) if its law converges to the probability
 measure `π` in total variation, uniformly in the initial state, from every starting time. A
-strongly ergodic chain is weakly ergodic; the converse is false, since the law of a chain that
-forgets its initial state need not converge.
+strongly ergodic chain on a finite set is weakly ergodic; the converse is false, since the law of
+a chain that forgets its initial state need not converge.
 
-The **Isaacson–Madsen theorem** gives a converse for a chain whose transition `P k` has a
-stationary law `π k`: if the chain is weakly ergodic and the total variation distances between
-`π k` and `π (k + 1)` are summable, then the `π k` have a limit `π'`, and the chain is strongly
-ergodic with limit `π'`. For the proof, start the chain at time `j` with the law `π j`. Since each
-step leaves its own stationary law fixed and does not increase distances, the law at time `n` is
-within `∑_{j ≤ i < n} ‖π i - π (i + 1)‖` of `π n`
+The **Isaacson–Madsen theorem** gives a converse for a chain on a finite set whose transition
+`P k` has a stationary law `π k`: if the chain is weakly ergodic and the total variation distances
+between `π k` and `π (k + 1)` are summable, then the `π k` have a limit `π'`, and the chain is
+strongly ergodic with limit `π'`. For the proof, start the chain at time `j` with the law `π j`.
+Since each step leaves its own stationary law fixed and does not increase distances, the law at time
+`n` is within `∑_{j ≤ i < n} ‖π i - π (i + 1)‖` of `π n`
 (`TauCeti.tvDist_inhomProd_comp_le_sum_tvDist`). A chain started from any other state is close to
 this one by weak ergodicity.
+
+The definition, the uniqueness of the limit and the bound
+`TauCeti.tvDist_inhomProd_comp_le_sum_tvDist` are for a general measurable space. The implication to
+weak ergodicity, the convergence from every initial law and the Isaacson–Madsen theorem are proved
+for a finite state space.
 
 ## Main declarations
 
 * `TauCeti.IsStronglyErgodic`: strong ergodicity of a sequence of transition kernels.
 * `TauCeti.isStronglyErgodic_const_iff`: for a homogeneous chain it is the convergence of the
   worst-case distance to `π`.
-* `TauCeti.IsStronglyErgodic.isWeaklyErgodic`, `TauCeti.IsStronglyErgodic.unique`: a strongly
-  ergodic chain is weakly ergodic, and its limit is unique.
+* `TauCeti.IsStronglyErgodic.unique`: the limit of a strongly ergodic chain is unique.
+* `TauCeti.IsStronglyErgodic.isWeaklyErgodic`: a strongly ergodic chain on a finite set is weakly
+  ergodic.
 * `TauCeti.IsStronglyErgodic.tendsto_tvDist_comp`,
-  `TauCeti.IsStronglyErgodic.tendsto_measureReal_comp`: the convergence from every initial law.
+  `TauCeti.IsStronglyErgodic.tendsto_measureReal_comp`: on a finite set, the convergence from every
+  initial law.
 * `TauCeti.IsWeaklyErgodic.isStronglyErgodic`, `TauCeti.exists_isStronglyErgodic_of_summable`: the
-  Isaacson–Madsen theorem, with a given limit of the stationary laws and with the limit that
-  exists by summability.
+  Isaacson–Madsen theorem on a finite set, with a given limit of the stationary laws and with the
+  limit that exists by summability.
 
 ## References
 
