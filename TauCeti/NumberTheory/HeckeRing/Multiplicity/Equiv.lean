@@ -27,6 +27,8 @@ two factors and the outer subgroups exchanged.
 
 ## Main results
 
+* `DoubleCoset.multiplicity_eq_natCard_image`: the multiplicity as a count of left cosets,
+  independent of any choice of representatives.
 * `DoubleCoset.multiplicity_map_of_injective`, `DoubleCoset.multiplicity_map_equiv`: transport of
   Shimura's multiplicity along an injective group homomorphism and along a group equivalence.
 * `DoubleCoset.multiplicity_doubleCoset_congr_first` and
@@ -48,6 +50,18 @@ open scoped Pointwise
 namespace DoubleCoset
 
 variable {G K : Type*} [Group G] [Group K]
+
+/-- **The multiplicity counts left cosets**: `m(g, h; d)` is the number of left cosets `x Γ₂`
+contained in `Γ₁ g Γ₂` with `x⁻¹ d ∈ Γ₂ h Γ₃`. Unlike the definition, this involves no choice of
+representatives. -/
+theorem multiplicity_eq_natCard_image (Γ₁ Γ₂ Γ₃ : Subgroup G) (g h d : G) :
+    multiplicity Γ₁ Γ₂ Γ₃ g h d =
+      Nat.card (QuotientGroup.mk ''
+        (doubleCoset g Γ₁ Γ₂ ∩ {x | x⁻¹ * d ∈ doubleCoset h Γ₂ Γ₃}) : Set (G ⧸ Γ₂)) := by
+  rw [multiplicity_eq_card_filter]
+  refine (isCosetSystem_out_mul Γ₁ Γ₂ g).natCard_setOf_mem
+    (S := {x | x⁻¹ * d ∈ doubleCoset h Γ₂ Γ₃}) fun x hx k hk ↦ ?_
+  simpa [mul_assoc] using (mul_mem_doubleCoset_iff (inv_mem hk)).mpr hx
 
 /-- **Shimura's multiplicity is unchanged along an injective homomorphism** `φ : G →* K`, when all
 of its data are transported, without any finiteness hypothesis. -/
