@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.Topology.Constructions.ReducedSuspension
 public import TauCeti.Topology.Constructions.UnreducedSuspension.Basic
 public import TauCeti.Topology.Homotopy.Extension.Collapse
+import TauCeti.Topology.Constructions.UnreducedSuspension.Cones
 import TauCeti.Topology.Homotopy.Extension.Prod
 import TauCeti.Topology.UnitInterval.Contractible
 
@@ -33,6 +35,8 @@ cover in general.
 * `TauCeti.UnreducedSuspension.hasHomotopyExtensionProperty_baseArc`: the base arc has the homotopy
   extension property when the base point has it and is closed.
 * `TauCeti.UnreducedSuspension.reducedHomotopyEquiv`: the collapse is a homotopy equivalence.
+* `TauCeti.ReducedSuspension.simplyConnectedSpace`: so the reduced suspension of a path-connected
+  space is simply connected.
 
 ## References
 
@@ -178,3 +182,14 @@ theorem reducedHomotopyEquiv_toFun (h : HasHomotopyExtensionProperty ({x₀} : S
   ContinuousMap.ext fun z ↦ HasHomotopyExtensionProperty.collapseHomotopyEquiv_apply _ _ _ z
 
 end TauCeti.UnreducedSuspension
+
+namespace TauCeti.ReducedSuspension
+
+/-- **The reduced suspension of a path-connected space is simply connected** when the base point is
+closed and has the homotopy extension property. -/
+theorem simplyConnectedSpace {X : Type*} [TopologicalSpace X] [PathConnectedSpace X] {x₀ : X}
+    (h : HasHomotopyExtensionProperty ({x₀} : Set X)) (hx₀ : IsClosed ({x₀} : Set X)) :
+    SimplyConnectedSpace (ReducedSuspension X x₀) :=
+  (UnreducedSuspension.reducedHomotopyEquiv h hx₀).symm.simplyConnectedSpace
+
+end TauCeti.ReducedSuspension

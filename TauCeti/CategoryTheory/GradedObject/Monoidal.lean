@@ -127,6 +127,24 @@ lemma epi_mapMap {X Y : GradedObject I C} (φ : X ⟶ Y) (p : I → J) [X.HasMap
   left_cancellation g₁ g₂ h := mapObj_ext _ _ _ _ fun i hi ↦ by
     rw [← cancel_epi (φ i), ← ι_mapMap_assoc φ p i j hi, h, ι_mapMap_assoc]
 
+/-- A morphism of graded objects which is an isomorphism in the degrees of the fibre of `p : I → J`
+over `j` induces an isomorphism on the coproducts over that fibre. -/
+lemma isIso_mapMap {X Y : GradedObject I C} (φ : X ⟶ Y) (p : I → J) [X.HasMap p]
+    [Y.HasMap p] (j : J) (h : ∀ i, p i = j → IsIso (φ i)) : IsIso (mapMap φ p j) := by
+  refine ⟨Y.descMapObj p fun i hi ↦ have := h i hi; inv (φ i) ≫ X.ιMapObj p i j hi, ?_, ?_⟩ <;>
+  · ext i hi
+    simp
+
+/-- The map induced on `⨁_{r (i, j) = k} F(Xᵢ, Yⱼ)` by morphisms `f : X ⟶ X'` and `g : Y ⟶ Y'` of
+graded objects is an isomorphism when `F(fᵢ, gⱼ)` is one for all `i` and `j` with `r (i, j) = k`. -/
+lemma isIso_mapBifunctorMapMap {C₁ C₂ K : Type*} [Category* C₁] [Category* C₂]
+    (F : C₁ ⥤ C₂ ⥤ C) (r : I × J → K) {X X' : GradedObject I C₁} {Y Y' : GradedObject J C₂}
+    (f : X ⟶ X') (g : Y ⟶ Y') [(((mapBifunctor F I J).obj X).obj Y).HasMap r]
+    [(((mapBifunctor F I J).obj X').obj Y').HasMap r] (k : K)
+    (h : ∀ i j, r (i, j) = k → IsIso ((F.map (f i)).app (Y j) ≫ (F.obj (X' i)).map (g j))) :
+    IsIso (mapBifunctorMapMap F r f g k) :=
+  isIso_mapMap _ r k fun ⟨i, j⟩ hij ↦ h i j hij
+
 /-- A short complex of graded objects which is exact in each degree induces an exact sequence on
 the coproducts over the fibre of `p : I → J` over `j`, when coproducts of that shape are exact. -/
 lemma exact_mapMap [Abelian C] (S : ShortComplex (GradedObject I C)) (p : I → J)

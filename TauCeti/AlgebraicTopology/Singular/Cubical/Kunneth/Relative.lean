@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Homology.Monoidal.Homology.Connecting
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Excision
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth
 public import TauCeti.Topology.Category.TopPair
+import TauCeti.Algebra.Homology.DerivedCategory.KProjective
+import TauCeti.AlgebraicTopology.Singular.HomologyPretheory
 
 /-!
 # The relative cubical Eilenberg–Zilber and Künneth theorems
@@ -46,6 +48,16 @@ connecting morphism of the pair `X × (Y, B)` sends `x × y` to `(-1)ᵖ x × δ
 (`TauCeti.homologyCross_comp_homologyMap_cubicalCrossProductRel_comp_cubicalHomologyδ`): the
 boundary of a product with a relative class is the product with its boundary.
 
+By naturality, a map of spaces `g` and a map of pairs `f` which induce isomorphisms on homology have
+a product `g × f` which does too, over every commutative ring
+(`TopPair.isIso_singularHomologyMap_prodLeftMap`). Over a principal ideal domain only finitely many
+degrees matter for the homology of the product in degree `m + 1`
+(`TopPair.isIso_singularHomologyMap_prodLeftMap_succ`). In particular, for a path-connected space
+`X` and a map `g : A → B` inducing isomorphisms on homology in degrees at most `n`, the map
+`g × id_X` induces an isomorphism from the kernel of `Hₙ₊₁(A × X) ⟶ Hₙ₊₁(A)` to that of
+`Hₙ₊₁(B × X) ⟶ Hₙ₊₁(B)`
+(`ContinuousMap.bijOn_ker_singularHomologyMap_prodMap_id`), one degree above those where `g` does.
+
 ## Main definitions
 
 * `TauCeti.cubicalCrossProductRel k X P`: the relative cross product
@@ -62,6 +74,10 @@ boundary of a product with a relative class is the product with its boundary.
   with projective relative homology, over every commutative ring.
 * `TauCeti.homologyCross_comp_homologyMap_cubicalCrossProductRel_comp_cubicalHomologyδ`: the
   connecting morphism of `X × (Y, B)` on a relative cross product.
+* `TopPair.isIso_singularHomologyMap_prodLeftMap`,
+  `TopPair.isIso_singularHomologyMap_prodLeftMap_succ`: products of homology isomorphisms.
+* `ContinuousMap.bijOn_ker_singularHomologyMap_prodMap_id`: the product of a map with the identity
+  of a path-connected space, one degree above the range where the map is a homology isomorphism.
 
 ## References
 
@@ -364,3 +380,176 @@ theorem homologyCross_comp_homologyMap_cubicalCrossProductRel_comp_cubicalHomolo
   simp only [Category.assoc]
 
 end TauCeti
+
+namespace TopPair
+
+open TauCeti
+
+variable (k : Type u) [CommRing k] {X X' : TopCat.{u}} {P P' : TopPair.{u}} (g : X ⟶ X')
+  (f : P ⟶ P')
+
+/-- By the relative Eilenberg–Zilber theorem, a product of a map of spaces and a map of pairs
+induces an isomorphism on singular homology when the tensor product of the maps on normalized
+cubical chains does. -/
+private theorem isIso_singularHomologyMap_prodLeftMap_of_tensorHom {n : ℕ}
+    (h : IsIso (homologyMap ((normalizedCubicalChainComplex k).map g ⊗ₘ
+      TopPair.cubicalChainComplexMap k f) n)) :
+    IsIso (TopPair.singularHomologyMap (prodLeftMap f g) (ModuleCat.of k k) n) := by
+  have hn := congrArg (homologyMap · n) (cubicalCrossProductRel_naturality k X P g f)
+  simp only [homologyMap_comp] at hn
+  have : IsIso (homologyMap (cubicalChainComplexMap k (prodLeftMap f g)) n) :=
+    IsIso.of_isIso_fac_left hn.symm
+  rw [homologyMap_cubicalChainComplexMap_eq] at this
+  exact (isIso_comp_right_iff _ _).1 ((isIso_comp_left_iff _ _).1 this)
+
+/-- A map inducing an isomorphism on singular homology induces one on normalized cubical
+homology. -/
+private theorem isIso_homologyMap_normalizedCubicalChainComplex_map {n : ℕ}
+    (hg : IsIso (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj
+      (ModuleCat.of k k)).map g)) :
+    IsIso (homologyMap ((normalizedCubicalChainComplex k).map g) n) := by
+  -- `hg` is about the same map: `singularChains k` is the singular chain complex functor
+  have : IsIso (homologyMap ((singularChains k).map g) n) := hg
+  exact IsIso.of_isIso_fac_left
+    (TauCeti.singularCubicalHomologyIso_hom_naturality (k := k) g n).symm
+
+/-- A map of pairs inducing an isomorphism on relative singular homology induces one on relative
+cubical homology. -/
+private theorem isIso_homologyMap_cubicalChainComplexMap {n : ℕ}
+    (hf : IsIso (TopPair.singularHomologyMap f (ModuleCat.of k k) n)) :
+    IsIso (homologyMap (cubicalChainComplexMap k f) n) := by
+  rw [homologyMap_cubicalChainComplexMap_eq]
+  infer_instance
+
+/-- **Products of homology isomorphisms**: if a map of spaces `g : X ⟶ X'` and a map of pairs
+`f : (Y, B) ⟶ (Y', B')` induce isomorphisms on singular homology with coefficients in a commutative
+ring in every degree, then so does `g × f : X × (Y, B) ⟶ X' × (Y', B')`. -/
+theorem isIso_singularHomologyMap_prodLeftMap
+    (hg : ∀ n, IsIso (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj
+      (ModuleCat.of k k)).map g))
+    (hf : ∀ n, IsIso (TopPair.singularHomologyMap f (ModuleCat.of k k) n)) (n : ℕ) :
+    IsIso (TopPair.singularHomologyMap (prodLeftMap f g) (ModuleCat.of k k) n) := by
+  refine isIso_singularHomologyMap_prodLeftMap_of_tensorHom k g f ?_
+  -- Quasi-isomorphisms of the complexes of cubical chains, which are projective, are homotopy
+  -- equivalences, so their tensor product is one.
+  have : QuasiIso ((normalizedCubicalChainComplex k).map g) :=
+    (quasiIso_iff _).2 fun n ↦ (quasiIsoAt_iff_isIso_homologyMap _ _).2
+      (isIso_homologyMap_normalizedCubicalChainComplex_map k g (hg n))
+  have : QuasiIso (cubicalChainComplexMap k f) :=
+    (quasiIso_iff _).2 fun n ↦ (quasiIsoAt_iff_isIso_homologyMap _ _).2
+      (isIso_homologyMap_cubicalChainComplexMap k f (hf n))
+  have h := (HomotopyEquiv.mapBifunctor (curriedTensor (ModuleCat.{u} k)) (ComplexShape.down ℕ)
+    (.ofQuasiIsoOfProjective ((normalizedCubicalChainComplex k).map g))
+    (.ofQuasiIsoOfProjective (cubicalChainComplexMap k f))).quasiIso_hom
+  rw [HomotopyEquiv.mapBifunctor_hom, HomotopyEquiv.ofQuasiIsoOfProjective_hom,
+    HomotopyEquiv.ofQuasiIsoOfProjective_hom, ← tensorHom_eq_mapBifunctorMap] at h
+  exact (quasiIsoAt_iff_isIso_homologyMap _ _).1 (h.quasiIsoAt n)
+
+/-- **Products of homology isomorphisms in a range**, over a principal ideal domain: a product
+`g × f : X × (Y, B) ⟶ X' × (Y', B')` induces an isomorphism on `Hₘ₊₁` when, for all `p` and `q` with
+`p + q = m` or `p + q = m + 1`, either `Hₚ(g)` and `H_q(f)` are isomorphisms or `H_q(Y, B)` and
+`H_q(Y', B')` vanish. -/
+theorem isIso_singularHomologyMap_prodLeftMap_succ [IsDomain k] [IsPrincipalIdealRing k] {m : ℕ}
+    (h : ∀ p q, p + q = m ∨ p + q = m + 1 →
+      IsIso (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) p).obj
+        (ModuleCat.of k k)).map g) ∧
+      IsIso (TopPair.singularHomologyMap f (ModuleCat.of k k) q) ∨
+      IsZero (P.singularHomology (ModuleCat.of k k) q) ∧
+        IsZero (P'.singularHomology (ModuleCat.of k k) q)) :
+    IsIso (TopPair.singularHomologyMap (prodLeftMap f g) (ModuleCat.of k k) (m + 1)) := by
+  refine isIso_singularHomologyMap_prodLeftMap_of_tensorHom k g f ?_
+  have key := isIso_homologyMap_tensorHom_succ ((normalizedCubicalChainComplex k).map g)
+    (cubicalChainComplexMap k f) m fun p q hpq ↦ ?_
+  · exact key
+  exact (h p q hpq).imp
+    (fun h ↦ ⟨isIso_homologyMap_normalizedCubicalChainComplex_map k g h.1,
+      isIso_homologyMap_cubicalChainComplexMap k f h.2⟩)
+    fun h ↦ ⟨h.1.of_iso (singularCubicalHomologyIso k P q).symm,
+      h.2.of_iso (singularCubicalHomologyIso k P' q).symm⟩
+
+end TopPair
+
+namespace ContinuousMap
+
+open TauCeti
+
+variable (k : Type u) [CommRing k] {A B X : Type u} [TopologicalSpace A] [TopologicalSpace B]
+  [TopologicalSpace X]
+
+/-- The homology of `A × X` splits off that of `A`: for a point `x₀` of `X`, every class of
+`Hₙ(A × (X, x₀))` comes from a unique class of `Hₙ(A × X)` which vanishes in `Hₙ(A)`. -/
+private theorem existsUnique_singularHomologyπ_eq (x₀ : X) (n : ℕ)
+    (e : (((TopPair.ofSubset (X := .of X) {x₀}).prodLeft (.of A)).singularHomology
+      (ModuleCat.of k k) n : ModuleCat.{u} k)) :
+    ∃! c, singularHomologyMap k n (.fst : C(A × X, A)) c = 0 ∧
+      ((TopPair.ofSubset (X := .of X) {x₀}).prodLeft (.of A)).singularHomologyπ
+        (ModuleCat.of k k) n c = e := by
+  let Q := (TopPair.ofSubset (X := .of X) {x₀}).prodLeft (.of A)
+  -- the retraction of `A × X` onto `A × {x₀}` is the projection to `A` followed by the inverse of
+  -- the projection `A × {x₀} → A`
+  let s : C(A, A × ({x₀} : Set X)) := .prodMk (.id A) (.const A ⟨x₀, rfl⟩)
+  let r : Q.fst ⟶ Q.snd := TopCat.ofHom (s.comp .fst)
+  have hr : Q.map ≫ r = 𝟙 _ :=
+    TopCat.ext fun p ↦ Prod.ext rfl (Subsingleton.elim (α := ({x₀} : Set X)) _ _)
+  let σ := TopPair.singularHomologySplittingOfRetraction (ModuleCat.of k k) r hr n
+  have hσr (c) : σ.r c = singularHomologyMap k n (s.comp .fst) c :=
+    ConcreteCategory.congr_hom
+      (TopPair.singularHomologySplittingOfRetraction_r (ModuleCat.of k k) r hr n) c
+  have hσ (c) : σ.r c = singularHomologyMap k n s (singularHomologyMap k n .fst c) :=
+    (hσr c).trans (singularHomologyMap_comp s .fst c)
+  have hσ' (c) : singularHomologyMap k n .fst c = singularHomologyMap k n .fst (σ.r c) :=
+    (singularHomologyMap_comp (.fst : C(A × ({x₀} : Set X), A)) (s.comp .fst) c).trans
+      (congrArg _ (hσr c).symm)
+  refine ⟨σ.s e, ⟨?_, ConcreteCategory.congr_hom σ.s_g e⟩, fun c ⟨h₁, h₂⟩ ↦ ?_⟩
+  · exact (hσ' _).trans ((congrArg _ (ConcreteCategory.congr_hom σ.s_r e)).trans (map_zero _))
+  · -- `c` is the sum of its components `σ.r c = 0` and `σ.s e`
+    have h₀ : σ.r c = 0 := (hσ c).trans ((congrArg _ h₁).trans (map_zero _))
+    have h : ((AlgebraicTopology.singularHomologyFunctor _ n).obj (ModuleCat.of k k)).map Q.map
+        (σ.r c) +
+        σ.s (Q.singularHomologyπ (ModuleCat.of k k) n c) = c := ConcreteCategory.congr_hom σ.id c
+    rw [h₀, map_zero, zero_add] at h
+    exact h.symm.trans (congrArg σ.s h₂)
+
+/-- Let `X` be a path-connected space and let `g : A → B` be a continuous map inducing isomorphisms
+on `Hₚ` for `p ≤ n`, with coefficients in a principal ideal domain. Then `g × id_X` restricts to a
+bijection from the kernel of `Hₙ₊₁(A × X) ⟶ Hₙ₊₁(A)` to the kernel of `Hₙ₊₁(B × X) ⟶ Hₙ₊₁(B)`. -/
+theorem bijOn_ker_singularHomologyMap_prodMap_id [IsDomain k] [IsPrincipalIdealRing k]
+    [PathConnectedSpace X] (g : C(A, B)) {n : ℕ}
+    (hg : ∀ p ≤ n, Function.Bijective (singularHomologyMap k p g)) :
+    Set.BijOn (singularHomologyMap k (n + 1) (g.prodMap (.id X)))
+      (singularHomologyMap k (n + 1) (.fst : C(A × X, A))).ker
+      (singularHomologyMap k (n + 1) (.fst : C(B × X, B))).ker := by
+  obtain ⟨x₀⟩ : Nonempty X := inferInstance
+  let P : TopPair.{u} := .ofSubset (X := .of X) {x₀}
+  let G := TopPair.singularHomologyMap (TopPair.prodLeftMap (𝟙 P) (TopCat.ofHom g))
+    (ModuleCat.of k k) (n + 1)
+  have hG : Function.Bijective G := by
+    have : PathConnectedSpace P.fst := ‹PathConnectedSpace X›
+    have : Nonempty P.snd := ⟨(⟨x₀, rfl⟩ : ({x₀} : Set X))⟩
+    have h₀ := P.isZero_singularHomology_zero (ModuleCat.of k k)
+    refine (ConcreteCategory.isIso_iff_bijective _).1
+      (TopPair.isIso_singularHomologyMap_prodLeftMap_succ k (TopCat.ofHom g) (𝟙 P) fun p i hpi ↦ ?_)
+    obtain rfl | hi := eq_or_ne i 0
+    · exact .inr ⟨h₀, h₀⟩
+    · refine .inl ⟨(ConcreteCategory.isIso_iff_bijective _).2 (hg p (by omega)), ?_⟩
+      rw [TopPair.singularHomologyMap_id]
+      infer_instance
+  have hπ (c) : G ((P.prodLeft (.of A)).singularHomologyπ (ModuleCat.of k k) (n + 1) c) =
+      (P.prodLeft (.of B)).singularHomologyπ (ModuleCat.of k k) (n + 1)
+        (singularHomologyMap k (n + 1) (g.prodMap (.id X)) c) :=
+    (ConcreteCategory.congr_hom (TopPair.singularHomologyπ_naturality
+      (TopPair.prodLeftMap (𝟙 P) (TopCat.ofHom g)) (ModuleCat.of k k) (n + 1)) c).symm
+  have hfst (c) (hc : singularHomologyMap k (n + 1) (.fst : C(A × X, A)) c = 0) :
+      singularHomologyMap k (n + 1) .fst
+        (singularHomologyMap k (n + 1) (g.prodMap (.id X)) c) = 0 := by
+    rw [← singularHomologyMap_comp, show ContinuousMap.fst.comp (g.prodMap (.id X)) = g.comp .fst
+      from rfl, singularHomologyMap_comp, hc, map_zero]
+  refine ⟨hfst, fun c hc c' hc' h ↦ ?_, fun d hd ↦ ?_⟩
+  · refine (existsUnique_singularHomologyπ_eq k x₀ (n + 1) _).unique ⟨hc, rfl⟩ ⟨hc', hG.1 ?_⟩
+    exact (hπ c').trans ((congrArg _ h.symm).trans (hπ c).symm)
+  · obtain ⟨e, he⟩ := hG.2 ((P.prodLeft (.of B)).singularHomologyπ (ModuleCat.of k k) (n + 1) d)
+    obtain ⟨c, ⟨hc, rfl⟩, -⟩ := existsUnique_singularHomologyπ_eq k x₀ (n + 1) e
+    exact ⟨c, hc, (existsUnique_singularHomologyπ_eq k x₀ (n + 1) _).unique
+      ⟨hfst c hc, (hπ c).symm.trans he⟩ ⟨hd, rfl⟩⟩
+
+end ContinuousMap

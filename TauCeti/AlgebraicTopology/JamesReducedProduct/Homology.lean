@@ -232,6 +232,14 @@ def filtrationProdCounit (r : ℕ) :
       TopCat.of (filtration X x₀ (r + 1)) ⊗ TopCat.of X :=
   TopCat.ofHom (WithGeneratedByTopology.counit _ (filtration X x₀ (r + 1) × X))
 
+variable (X x₀) in
+/-- `filtrationProdCounit` is the identity from the compactly generated topology on `J_(r+1) X × X`
+to the product topology. -/
+theorem filtrationProdCounit_eq_ofHom (r : ℕ) :
+    filtrationProdCounit X x₀ r =
+      TopCat.ofHom (WithGeneratedByTopology.counit _ (filtration X x₀ (r + 1) × X)) :=
+  (rfl)
+
 @[simp]
 theorem filtrationProdCounit_apply {r : ℕ} (z : filtrationProdLetter X x₀ (r + 1)) :
     filtrationProdCounit X x₀ r z = WithGeneratedByTopology.equiv z :=
