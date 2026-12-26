@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.Regeneration
 public import Mathlib.Dynamics.HittingTime
 public import Mathlib.Order.Lattice.Nat
+import Mathlib.Data.Nat.Order.Lemmas
+import TauCeti.Data.Nat.Cast.WithTop
 
 /-!
 # Successive rises of the forest height
@@ -84,8 +86,8 @@ theorem monotone_forestRiseTime (m : ℕ) (x : ℕ → ℕ) : Monotone (forestRi
 at `0`. -/
 theorem forestRiseTime_lt_succ (h : forestRiseTime m x j ≠ ⊤) :
     forestRiseTime m x j < forestRiseTime m x (j + 1) := by
-  obtain ⟨i, hi⟩ := WithTop.ne_top_iff_exists.mp h
-  rw [forestRiseTime_succ_of_eq_natCast hi.symm, ← hi]
+  obtain ⟨i, hi⟩ := WithTop.exists_eq_natCast h
+  rw [forestRiseTime_succ_of_eq_natCast hi, hi]
   have hg : (1 : WithTop ℕ) ≤ hittingAfter (restartedForestHeight x i) (Set.Ioi m) 0 := by
     refine le_hittingAfter_iff.mpr fun s _ hs ↦ ?_
     rcases Nat.eq_zero_or_pos s with rfl | hs₀
@@ -101,8 +103,8 @@ theorem le_forestRiseTime (m : ℕ) (x : ℕ → ℕ) (j : ℕ) : (j : WithTop �
     by_cases h : forestRiseTime m x j = ⊤
     · simp [forestRiseTime_succ_of_eq_top h]
     have hlt := forestRiseTime_lt_succ h
-    obtain ⟨i, hi⟩ := WithTop.ne_top_iff_exists.mp h
-    rw [← hi] at ih hlt
+    obtain ⟨i, hi⟩ := WithTop.exists_eq_natCast h
+    rw [hi] at ih hlt
     have hji : j ≤ i := WithTop.coe_le_coe.mp ih
     cases hσ : forestRiseTime m x (j + 1) with
     | top => simp
@@ -120,13 +122,13 @@ theorem forestRiseTime_succ_le_iff {n : ℕ} :
   · intro h
     have hj := (forestRiseTime_le_succ m x j).trans h
     obtain ⟨i, hi⟩ :=
-      WithTop.ne_top_iff_exists.mp (ne_top_of_le_ne_top (WithTop.natCast_ne_top n) hj)
-    have hin : i ≤ n := WithTop.coe_le_coe.mp (hi ▸ hj)
-    rw [forestRiseTime_succ_of_eq_natCast hi.symm, ← Nat.add_sub_cancel' hin, Nat.cast_add,
+      WithTop.exists_eq_natCast (ne_top_of_le_ne_top (WithTop.natCast_ne_top n) hj)
+    have hin : i ≤ n := WithTop.coe_le_coe.mp (hi.ge.trans hj)
+    rw [forestRiseTime_succ_of_eq_natCast hi, ← Nat.add_sub_cancel' hin, Nat.cast_add,
       WithTop.add_le_add_iff_left (WithTop.natCast_ne_top i)] at h
     -- The cast `ℕ → WithTop ℕ` is `WithTop.some` by definition.
     obtain ⟨t, ht, hmem⟩ := (hittingAfter_le_iff (t := n - i)).mp h
-    exact ⟨i, t, hi.symm, by simp only [Set.mem_Icc] at ht; omega, hmem⟩
+    exact ⟨i, t, hi, by simp only [Set.mem_Icc] at ht; omega, hmem⟩
   · rintro ⟨i, t, hi, hn, ht⟩
     rw [forestRiseTime_succ_of_eq_natCast hi, ← Nat.add_sub_cancel' (Nat.le_of_add_right_le hn),
       Nat.cast_add, WithTop.add_le_add_iff_left (WithTop.natCast_ne_top i)]
@@ -166,17 +168,11 @@ theorem lt_restartedForestHeight_of_forestRiseTime_succ (h : forestRiseTime m x 
 /-- Every time `k` lies between two consecutive rise times: `σⱼ ≤ k < σⱼ₊₁`. -/
 theorem exists_forestRiseTime_le_and_lt_succ (m : ℕ) (x : ℕ → ℕ) (k : ℕ) :
     ∃ j, forestRiseTime m x j ≤ k ∧ (k : WithTop ℕ) < forestRiseTime m x (j + 1) := by
-  classical
   have hex : ∃ j, (k : WithTop ℕ) < forestRiseTime m x j :=
     ⟨k + 1, (WithTop.coe_lt_coe.mpr k.lt_succ_self).trans_le (le_forestRiseTime m x (k + 1))⟩
-  obtain ⟨j, hj⟩ : ∃ j, Nat.find hex = j + 1 := by
-    refine Nat.exists_eq_succ_of_ne_zero fun h ↦ ?_
-    have := Nat.find_spec hex
-    rw [h] at this
-    simp at this
-  refine ⟨j, not_lt.mp (Nat.find_min hex (by omega)), ?_⟩
-  rw [← hj]
-  exact Nat.find_spec hex
+  obtain ⟨j, hj, hj'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+    (p := fun j ↦ (k : WithTop ℕ) < forestRiseTime m x j) (by simp) hex
+  exact ⟨j, not_lt.mp hj, hj'⟩
 
 /-- If the height rises by more than `m` from time `k` to time `l`, both after a finite rise
 time `σⱼ`, then the next rise time comes no later than `l`. -/
@@ -212,15 +208,15 @@ theorem exists_lt_forestRiseTime_and_succ_le (hkl : k ≤ l)
     ∃ j, (k : WithTop ℕ) < forestRiseTime m x j ∧ forestRiseTime m x (j + 1) ≤ l := by
   obtain ⟨j, hjk, hkj⟩ := exists_forestRiseTime_le_and_lt_succ m x k
   obtain ⟨i, hi⟩ :=
-    WithTop.ne_top_iff_exists.mp (ne_top_of_le_ne_top (WithTop.natCast_ne_top k) hjk)
-  rw [← hi] at hjk
+    WithTop.exists_eq_natCast (ne_top_of_le_ne_top (WithTop.natCast_ne_top k) hjk)
+  rw [hi] at hjk
   have hik : i ≤ k := WithTop.coe_le_coe.mp hjk
-  have h₁ := forestRiseTime_succ_le_of_lt_forestHeight hi.symm hik hkl (by omega)
+  have h₁ := forestRiseTime_succ_le_of_lt_forestHeight hi hik hkl (by omega)
   obtain ⟨i', hi'⟩ :=
-    WithTop.ne_top_iff_exists.mp (ne_top_of_le_ne_top (WithTop.natCast_ne_top l) h₁)
-  rw [← hi'] at h₁
+    WithTop.exists_eq_natCast (ne_top_of_le_ne_top (WithTop.natCast_ne_top l) h₁)
+  rw [hi'] at h₁
   have hi'l : i' ≤ l := WithTop.coe_le_coe.mp h₁
-  have h₂ := forestHeight_le_of_forestRiseTime_succ_eq hi.symm hik hkj hi'.symm
-  exact ⟨j + 1, hkj, forestRiseTime_succ_le_of_lt_forestHeight hi'.symm le_rfl hi'l (by omega)⟩
+  have h₂ := forestHeight_le_of_forestRiseTime_succ_eq hi hik hkj hi'
+  exact ⟨j + 1, hkj, forestRiseTime_succ_le_of_lt_forestHeight hi' le_rfl hi'l (by omega)⟩
 
 end TauCeti

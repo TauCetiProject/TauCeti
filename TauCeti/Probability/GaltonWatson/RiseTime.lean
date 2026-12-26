@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.RiseTime
 public import TauCeti.Probability.GaltonWatson.Regeneration
+import TauCeti.Data.Nat.Cast.WithTop
 
 /-!
 # Regeneration at the rise times of the forest height
@@ -88,7 +89,7 @@ theorem measure_inter_forestRiseTime_succ_lt_add {m j : ℕ} {A : Set (ℕ → �
     simp only [mem_inter_iff, mem_ofPred_eq, mem_preimage, S, A']
     by_cases h : forestRiseTime m x j = ⊤
     · simp [forestRiseTime_succ_of_eq_top h, h]
-    obtain ⟨i, hi⟩ : ∃ i : ℕ, forestRiseTime m x j = i := ⟨_, (WithTop.coe_untop _ h).symm⟩
+    obtain ⟨i, hi⟩ := WithTop.exists_eq_natCast h
     rw [hi, forestRiseTime_succ_lt_add_iff hi]
     simp only [ne_eq, WithTop.natCast_ne_top, not_false_eq_true, and_true]
     -- `(i : WithTop ℕ).untopA` reduces to `i`.
