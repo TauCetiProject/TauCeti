@@ -9,9 +9,11 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Smooth.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.Henselian.Strict
+import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Smooth.Flat
+import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.RingTheory.Henselian.SmoothSection
 import TauCeti.RingTheory.Smooth.SeparablePoint
 import TauCeti.RingTheory.TensorProduct.Quotient
@@ -43,6 +45,9 @@ in `B`. This is the Bruhat–Tits extension principle for smooth affine schemes.
   in `𝔪_S`.
 * `TauCeti.IsStrictlyHenselianLocalRing.algebraMap_dvd_iff_forall_algHom`: over a discrete
   valuation ring, divisibility by a nonzero scalar is tested at `S`-points.
+* `TauCeti.IsStrictlyHenselianLocalRing.bijective_of_bijective_baseChange_of_forall_exists_comp_eq`:
+  a map from `A` to a torsion-free algebra that is bijective on generic fibers is bijective if all
+  `S`-points of `A` factor through it.
 * `TauCeti.IsStrictlyHenselianLocalRing.mem_range_includeRight_iff_forall_algHom`: the elements of
   the generic fiber that come from `A` are those with integral values at integral points.
 * `TauCeti.IsStrictlyHenselianLocalRing.existsUnique_map_eq_iff_forall_algHom`: a map of generic
@@ -134,6 +139,47 @@ theorem algebraMap_dvd_iff_forall_algHom (S : Type*) [CommRing S] [IsStrictlyHen
       (IsRegular.of_ne_zero hϖ.ne_zero).isSMulRegular
     apply hreg
     simpa [Algebra.smul_def, pow_succ', mul_assoc] using hs
+
+section Recovery
+
+variable (S : Type*) [CommRing S] [IsStrictlyHenselianLocalRing S] [Algebra O S]
+  [IsLocalHom (algebraMap O S)] [Module.IsTorsionFree O S] {C : Type*} [CommRing C] [Algebra O C]
+  [Module.IsTorsionFree O C] {f : A →ₐ[O] C}
+
+/-- **Surjectivity is tested at strictly henselian points.** Let `A` be a smooth algebra over a
+discrete valuation ring `O`, and `S` a torsion-free strictly henselian local `O`-algebra with
+`O → S` local. A map `f : A → C` to a torsion-free `O`-algebra is surjective if every element of `C`
+has a nonzero `O`-multiple in the range of `f` and every point `A → S` over `O` factors through
+`f`. -/
+theorem surjective_of_forall_exists_comp_eq
+    (hC : ∀ c : C, ∃ r : O, r ≠ 0 ∧ r • c ∈ f.range)
+    (h : ∀ x : A →ₐ[O] S, ∃ y : C →ₐ[O] S, y.comp f = x) : Function.Surjective f := by
+  intro c
+  obtain ⟨r, hr, a, ha⟩ := hC c
+  have ha' : f a = r • c := ha
+  -- The values of `a` at the points `A → S` are divisible by `r`, so `a` is divisible by `r`.
+  obtain ⟨b, rfl⟩ := (algebraMap_dvd_iff_forall_algHom S hr (a := a)).mpr fun x ↦ by
+    obtain ⟨y, rfl⟩ := h x
+    exact ⟨y c, by rw [AlgHom.comp_apply, ha', map_smul, Algebra.smul_def]⟩
+  refine ⟨b, smul_right_injective C hr ?_⟩
+  simpa [Algebra.smul_def] using ha'
+
+/-- **Integral recovery from strictly henselian points.** Let `A` be a smooth algebra over a
+discrete valuation ring `O` with fraction field `K`, and `S` a torsion-free strictly henselian local
+`O`-algebra with `O → S` local. A map `f : A → C` to a torsion-free `O`-algebra is bijective if it
+is bijective after base change to `K` and every point `A → S` over `O` factors through `f`. -/
+theorem bijective_of_bijective_baseChange_of_forall_exists_comp_eq (K : Type*) [Field K]
+    [Algebra O K] [IsFractionRing O K]
+    (hf : Function.Bijective (f.toLinearMap.baseChange K))
+    (h : ∀ x : A →ₐ[O] S, ∃ y : C →ₐ[O] S, y.comp f = x) : Function.Bijective f := by
+  obtain ⟨hinj, htors⟩ :=
+    (LinearMap.baseChange_bijective_iff_injective_and_isTorsion'_coker _ K le_rfl).mp hf
+  refine ⟨hinj, surjective_of_forall_exists_comp_eq S (fun c ↦ ?_) h⟩
+  obtain ⟨⟨r, hr⟩, hrc⟩ := @htors (Submodule.Quotient.mk c)
+  obtain ⟨a, ha⟩ := (Submodule.Quotient.mk_eq_zero _).mp hrc
+  exact ⟨r, nonZeroDivisors.ne_zero hr, a, ha⟩
+
+end Recovery
 
 variable {K L : Type*} [Field K] [Algebra O K] [IsFractionRing O K] [CommRing L] [Algebra K L]
   [Algebra O L] [IsScalarTower O K L] (B : Subalgebra O L) [IsStrictlyHenselianLocalRing B]
