@@ -47,8 +47,8 @@ the analytic argument. Its vertical line integrals against `(s - 1)⁻³` vanish
   same order at `1` as `Ψ G`.
 * `TauCeti.integral_goldfeldCompletion_div_sub_one_pow_three_eq_zero`: Oesterlé's identity: if an
   entire, even, suitably bounded `F` with a zero of order at least three at `1` agrees with the
-  completion on `Re s > 3/2`, then `∫ F(σ + iy) / (σ + iy - 1)³ dy = 0` for the completion on
-  every line `Re s = σ > 3/2`.
+  completion on a line `Re s = σ`, then the integral of the completion against `(s - 1)⁻³` along
+  that line vanishes.
 
 ## References
 
@@ -163,18 +163,16 @@ theorem analyticOrderAt_goldfeldCompletion (hd : 0 < d) (hM : M ≠ 0) :
 
 /-- **Oesterlé's identity `J = 0`.** Let `F` be entire, with `F(2 - s) = F(s)`, with a zero of
 order at least three at `s = 1`, bounded on the part `|Im s| ≥ 1` of the closed strip between the
-lines `Re s = 1` and `Re s = σ`, and agreeing with Goldfeld's completion on `Re s > 3/2`. Then
-for `σ > 3/2` the vertical integral of the completion against `(s - 1)⁻³` vanishes:
-`∫_ℝ F_{d,M,Ψ,G}(σ + iy) / (σ + iy - 1)³ dy = 0`. -/
+lines `Re s = 1` and `Re s = σ`, and agreeing with Goldfeld's completion on the line
+`Re s = σ`. Then the vertical integral of the completion against `(s - 1)⁻³` along that line
+vanishes: `∫_ℝ F_{d,M,Ψ,G}(σ + iy) / (σ + iy - 1)³ dy = 0`. -/
 theorem integral_goldfeldCompletion_div_sub_one_pow_three_eq_zero {F : ℂ → ℂ} {σ : ℝ}
-    (hσ : 3 / 2 < σ) (hF : Differentiable ℂ F)
-    (hFG : ∀ s : ℂ, 3 / 2 < s.re → F s = goldfeldCompletion d M Ψ G s)
+    (hF : Differentiable ℂ F)
+    (hFG : ∀ y : ℝ, F (σ + y * I) = goldfeldCompletion d M Ψ G (σ + y * I))
     (hrefl : ∀ s, F (2 - s) = F s) (horder : 3 ≤ analyticOrderAt F 1)
     (hbdd : ∃ C : ℝ, ∀ s : ℂ, s.re ∈ Set.uIcc 1 σ → 1 ≤ |s.im| → ‖F s‖ ≤ C) :
     ∫ y : ℝ, goldfeldCompletion d M Ψ G (σ + y * I) / (σ + y * I - 1) ^ 3 = 0 := by
   rw [← Contour.integral_vertical_div_sub_one_pow_three_eq_zero hF hrefl horder σ hbdd]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  dsimp only
-  rw [hFG _ (by simpa using hσ)]
+  exact integral_congr_ae (.of_forall fun y ↦ by simp only [hFG])
 
 end TauCeti
