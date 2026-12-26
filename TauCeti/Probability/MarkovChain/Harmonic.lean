@@ -30,7 +30,9 @@ of the shift.
   initial measure for which `f` is integrable, `𝔼_{X n} f → f` almost surely
   (`ProbabilityTheory.Kernel.ae_tendsto_integral_markovChainLaw_of_measurable_invariants`): by the
   Markov property `𝔼_{X n} f` is the conditional expectation of `f` given `X 0, …, X n`, so this is
-  Lévy's upward theorem.
+  Lévy's upward theorem. More generally, if for every `n` a tail function `f` is the function `F n`
+  of the path seen from time `n`, then `𝔼_{X n} (F n) → f` almost surely
+  (`ProbabilityTheory.Kernel.ae_tendsto_integral_markovChainLaw_of_comp_shift_iterate_eq`).
 * For a measurable harmonic `u`, the process `u (X n)` is a martingale as soon as it is integrable
   (`ProbabilityTheory.Kernel.IsHarmonic.martingale`). If `u` is bounded, it converges almost surely
   to `limsup u (X n)` (`ProbabilityTheory.Kernel.IsHarmonic.ae_tendsto_limsup`), an invariant
@@ -190,6 +192,34 @@ theorem isHarmonic_measureReal_of_measurableSet_invariants {A : Set (ℕ → α)
     isHarmonic_integral_of_measurable_invariants (κ := κ) (f := A.indicator 1)
       (measurable_const.indicator hA) fun x => (integrable_const 1).indicator hAm
 
+/-- **Lévy's upward theorem for tail functions.** Let `f` be a function on path space which for
+every `n` is a measurable function `F n` of the path seen from time `n`, and which is integrable
+for the chain with finite initial measure `ν`. Then the expectation `𝔼_{X n} (F n)` of `F n` for the
+chain restarted at the time-`n` state converges to `f` almost surely for the chain with initial
+measure `ν`. By `TauCeti.Probability.measurable_pathTail_iff_exists_comp_shift_iterate_eq` the
+functions `f` of this form are those measurable for the tail σ-algebra. -/
+theorem ae_tendsto_integral_markovChainLaw_of_comp_shift_iterate_eq {f : (ℕ → α) → ℝ}
+    {F : ℕ → (ℕ → α) → ℝ} (hF : ∀ n, Measurable (F n)) (hFf : ∀ n, F n ∘ (shift α)^[n] = f)
+    (ν : Measure α) [IsFiniteMeasure ν] (hfi : Integrable f (markovChainLaw ν κ)) :
+    ∀ᵐ ω ∂markovChainLaw ν κ, Tendsto
+      (fun n => ∫ ω', F n ω' ∂markovChainLaw (Measure.dirac (ω n)) κ) atTop (𝓝 (f ω)) := by
+  set P := markovChainLaw ν κ
+  have hfm : Measurable f := hFf 0 ▸ hF 0
+  -- By the Markov property `𝔼_{X n} (F n)` is the conditional expectation of
+  -- `F n ∘ shift^[n] = f` given `X 0, …, X n`.
+  have hce : ∀ n, P[f | Filtration.piLE n] =ᵐ[P]
+      fun ω => ∫ ω', F n ω' ∂markovChainLaw (Measure.dirac (ω n)) κ := fun n => by
+    have h := Measure.condExp_shift_iterate_markovChainLaw ν κ n (f := F n) (by
+      rw [← Measure.markovChainLaw_map_shift_iterate, integrable_map_measure
+        (hF n).aestronglyMeasurable (measurable_shift_iterate n).aemeasurable, hFf n]
+      exact hfi)
+    rwa [← Function.comp_def (F n), hFf n] at h
+  have hlevy := hfi.tendsto_ae_condExp (ℱ := Filtration.piLE) (by
+    rw [Filtration.iSup_piLE]
+    exact hfm.stronglyMeasurable)
+  filter_upwards [ae_all_iff.2 hce, hlevy] with ω hω htends
+  exact htends.congr hω
+
 /-- **Lévy's upward theorem for invariant functions.** For a function `f` on path space that is
 measurable for the shift-invariant σ-algebra and integrable for the chain with finite initial
 measure `ν`, the expectation `𝔼_{X n} f` of `f` for the chain restarted at the time-`n` state
@@ -198,25 +228,10 @@ theorem ae_tendsto_integral_markovChainLaw_of_measurable_invariants {f : (ℕ �
     (hf : Measurable[MeasurableSpace.invariants (shift α)] f) (ν : Measure α) [IsFiniteMeasure ν]
     (hfi : Integrable f (markovChainLaw ν κ)) :
     ∀ᵐ ω ∂markovChainLaw ν κ,
-      Tendsto (fun n => ∫ ω', f ω' ∂markovChainLaw (Measure.dirac (ω n)) κ) atTop (𝓝 (f ω)) := by
-  set P := markovChainLaw ν κ
-  have hfm : Measurable f := hf.mono (MeasurableSpace.invariants_le _) le_rfl
-  -- By the Markov property `𝔼_{X n} f` is the conditional expectation of `f ∘ shift^[n] = f`
-  -- given `X 0, …, X n`.
-  have hiter : ∀ n, f ∘ (shift α)^[n] = f :=
-    Function.iterate_invariant (MeasurableSpace.comp_eq_of_measurable_invariants hf)
-  have hce : ∀ n, P[f | Filtration.piLE n] =ᵐ[P]
-      fun ω => ∫ ω', f ω' ∂markovChainLaw (Measure.dirac (ω n)) κ := fun n => by
-    have h := Measure.condExp_shift_iterate_markovChainLaw ν κ n (f := f) (by
-      rw [← Measure.markovChainLaw_map_shift_iterate, integrable_map_measure
-        hfm.aestronglyMeasurable (measurable_shift_iterate n).aemeasurable, hiter n]
-      exact hfi)
-    rwa [← Function.comp_def f, hiter n] at h
-  have hlevy := hfi.tendsto_ae_condExp (ℱ := Filtration.piLE) (by
-    rw [Filtration.iSup_piLE]
-    exact hfm.stronglyMeasurable)
-  filter_upwards [ae_all_iff.2 hce, hlevy] with ω hω htends
-  exact htends.congr hω
+      Tendsto (fun n => ∫ ω', f ω' ∂markovChainLaw (Measure.dirac (ω n)) κ) atTop (𝓝 (f ω)) :=
+  ae_tendsto_integral_markovChainLaw_of_comp_shift_iterate_eq (F := fun _ => f)
+    (fun _ => hf.mono (MeasurableSpace.invariants_le _) le_rfl)
+    (Function.iterate_invariant (MeasurableSpace.comp_eq_of_measurable_invariants hf)) ν hfi
 
 namespace IsHarmonic
 
