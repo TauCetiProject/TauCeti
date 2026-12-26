@@ -49,6 +49,10 @@ circle.
   closer than the radius to the point at angle `θ` lies at an angle within `π / 2` of `θ`.
 * `TauCeti.one_sub_add_abs_le_mul_norm_one_sub_circleMap` — off the circle: for `r ≥ 0` and
   `|θ| ≤ π`, the distance from `1` to `r e^{iθ}` is at least `(1 - r + |θ|) / (1 + π)`.
+* `TauCeti.one_sub_le_norm_one_sub_ofReal_mul` and
+  `TauCeti.norm_one_sub_div_two_le_norm_one_sub_ofReal_mul` — dilation in the closed unit disc: for
+  `‖z‖ ≤ 1` and `0 ≤ r ≤ 1`, the distance from `1` to `r z` is at least `1 - r` and at least half
+  the distance from `1` to `z`.
 * `TauCeti.preimage_circleMap_ball_inter_Icc` — for `0 ≤ ρ` and `r ≤ 2ρ`, the angles within half
   a turn of `φ` that `circleMap c ρ` sends into the ball of radius `r` about its point at `φ` form
   the open interval of half-width `2 arcsin (r / (2ρ))` about `φ`, which is empty for `r ≤ 0`.
@@ -293,6 +297,26 @@ theorem one_sub_add_abs_le_mul_norm_one_sub_circleMap {r θ : ℝ} (hr : 0 ≤ r
       ≤ ‖1 - circleMap 0 r θ‖ + π / 2 * (2 * ‖1 - circleMap 0 r θ‖) :=
         add_le_add ((le_abs_self _).trans habs) (harc.trans (by gcongr))
     _ = (1 + π) * ‖1 - circleMap 0 r θ‖ := by ring
+
+/-- For `z` in the closed unit disc and `0 ≤ r`, the dilated point `r z` is at distance at least
+`1 - r` from `1`. -/
+theorem one_sub_le_norm_one_sub_ofReal_mul {z : ℂ} {r : ℝ} (hz : ‖z‖ ≤ 1) (hr : 0 ≤ r) :
+    1 - r ≤ ‖1 - r * z‖ := by
+  have h := norm_sub_norm_le (1 : ℂ) (r * z)
+  rw [norm_one, norm_mul, Complex.norm_of_nonneg hr] at h
+  linarith [mul_le_of_le_one_right hr hz]
+
+/-- For `z` in the closed unit disc and `0 ≤ r ≤ 1`, the dilated point `r z` is at least half as far
+from `1` as `z` is. -/
+theorem norm_one_sub_div_two_le_norm_one_sub_ofReal_mul {z : ℂ} {r : ℝ} (hz : ‖z‖ ≤ 1)
+    (hr : 0 ≤ r) (hr1 : r ≤ 1) : ‖1 - z‖ / 2 ≤ ‖1 - r * z‖ := by
+  have hle : ‖(r : ℂ) * z - z‖ ≤ 1 - r := by
+    rw [← sub_one_mul, norm_mul, norm_sub_rev, ← Complex.ofReal_one, ← Complex.ofReal_sub,
+      Complex.norm_of_nonneg (sub_nonneg.2 hr1)]
+    exact mul_le_of_le_one_right (sub_nonneg.2 hr1) hz
+  have h := norm_add_le (1 - r * z) (r * z - z)
+  rw [sub_add_sub_cancel] at h
+  linarith [one_sub_le_norm_one_sub_ofReal_mul hz hr]
 
 /-- **The circle chart is inverse-Lipschitz within half a turn.** On a set of angles any two of
 which are at most half a turn apart, `circleMap ζ ρ` with `ρ ≠ 0` is inverse-Lipschitz with
