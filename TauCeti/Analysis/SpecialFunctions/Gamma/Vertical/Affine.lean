@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
 public import Mathlib.Basic.Real.Sign
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
@@ -47,30 +48,23 @@ open Complex ComplexConjugate Real Filter Set Topology
 
 namespace TauCeti
 
-/-- For `y = c' + d t`, `1 + |y| ≤ (1 + |c'|) (1 + |d|) (1 + |t|)`. -/
-private theorem one_add_abs_add_mul_le (c' d t : ℝ) :
-    1 + |c' + d * t| ≤ (1 + |c'|) * (1 + |d|) * (1 + |t|) := by
-  have h := abs_add_le c' (d * t)
-  rw [abs_mul] at h
-  nlinarith [abs_nonneg c', abs_nonneg d, abs_nonneg t, mul_nonneg (abs_nonneg c') (abs_nonneg d),
-    mul_nonneg (mul_nonneg (abs_nonneg c') (abs_nonneg d)) (abs_nonneg t),
-    mul_nonneg (abs_nonneg c') (abs_nonneg t)]
-
-/-- For `y = c' + d t`, `|d| |t| - |c'| ≤ |y| ≤ |c'| + |d| |t|`. -/
-private theorem abs_add_mul_bounds (c' d t : ℝ) :
-    |d| * |t| - |c'| ≤ |c' + d * t| ∧ |c' + d * t| ≤ |c'| + |d| * |t| := by
-  rw [← abs_mul]
-  refine ⟨?_, abs_add_le _ _⟩
-  have := abs_sub_abs_le_abs_sub (d * t) (-c')
-  rw [abs_neg, sub_neg_eq_add, add_comm (d * t)] at this
-  exact this
-
-/-- The polynomial factor of the affine bounds: for `y = c' + d t` and `K : ℕ`,
-`(1 + |y|) ^ K ≤ ((1 + |c'|) (1 + |d|)) ^ K (1 + |t|) ^ K`. -/
-private theorem one_add_abs_add_mul_pow_le (c' d t : ℝ) (K : ℕ) :
-    (1 + |c' + d * t|) ^ K ≤ ((1 + |c'|) * (1 + |d|)) ^ K * (1 + |t|) ^ K := by
-  rw [← mul_pow]
-  exact pow_le_pow_left₀ (by positivity) (one_add_abs_add_mul_le c' d t) K
+/-- The weight `(1 + |y|) ^ K e^{r |y|}` at an affine height `y = a + d t`, compared with the weight
+`(1 + |t|) ^ K e^{r |d| |t|}`: the shift `a` is absorbed by `one_add_abs_add_rpow_mul_exp_le`, the
+slope `d` by `1 + |d t| ≤ (1 + |d|) (1 + |t|)`. -/
+private theorem one_add_abs_add_mul_pow_mul_exp_le (a d r t : ℝ) (K : ℕ) :
+    (1 + |a + d * t|) ^ K * Real.exp (r * |a + d * t|) ≤
+      ((1 + |a|) * (1 + |d|)) ^ K * Real.exp (|r| * |a|) * (1 + |t|) ^ K *
+        Real.exp (r * |d| * |t|) := by
+  have h := one_add_abs_add_rpow_mul_exp_le (le_refl |a|) K r (d * t)
+  simp only [Nat.abs_cast, Real.rpow_natCast, abs_mul, ← mul_assoc] at h
+  have hd : 1 + |d| * |t| ≤ (1 + |d|) * (1 + |t|) := by
+    nlinarith [abs_nonneg d, abs_nonneg t]
+  calc (1 + |a + d * t|) ^ K * Real.exp (r * |a + d * t|)
+      ≤ (1 + |a|) ^ K * Real.exp (|r| * |a|) * (1 + |d| * |t|) ^ K *
+          Real.exp (r * |d| * |t|) := h
+    _ ≤ (1 + |a|) ^ K * Real.exp (|r| * |a|) * ((1 + |d|) * (1 + |t|)) ^ K *
+          Real.exp (r * |d| * |t|) := by gcongr
+    _ = _ := by rw [mul_pow, mul_pow]; ring
 
 /-- The real part of `c + d s` lies within `|d| max |u| |v|` of `Re c` when `u ≤ Re s ≤ v`. -/
 private theorem re_add_mul_mem_Icc (c : ℂ) (d : ℝ) {u v : ℝ} {s : ℂ} (hu : u ≤ s.re)
@@ -100,17 +94,13 @@ theorem exists_norm_Gamma_add_mul_le (c : ℂ) (d : ℝ) {u v η : ℝ} (hη : 0
   rw [hz] at hbound
   have him : (c + d * s).im = c.im + d * s.im := by simp
   rw [him] at hbound
-  obtain ⟨hlow, -⟩ := abs_add_mul_bounds c.im d s.im
-  have hexp : Real.exp (-(π / 2) * |c.im + d * s.im|) ≤
-      Real.exp (π / 2 * |c.im|) * Real.exp (-(π / 2) * |d| * |s.im|) := by
-    rw [← Real.exp_add]
-    exact Real.exp_le_exp.2 (by nlinarith [Real.pi_pos])
+  have hw := one_add_abs_add_mul_pow_mul_exp_le c.im d (-(π / 2)) s.im K
+  rw [abs_neg, abs_of_pos Real.pi_div_two_pos] at hw
   calc ‖Gamma (c + d * s)‖
-      ≤ C * (1 + |c.im + d * s.im|) ^ K * Real.exp (-(π / 2) * |c.im + d * s.im|) := hbound
-    _ ≤ C * (((1 + |c.im|) * (1 + |d|)) ^ K * (1 + |s.im|) ^ K) *
-          (Real.exp (π / 2 * |c.im|) * Real.exp (-(π / 2) * |d| * |s.im|)) := by
-        gcongr
-        exact one_add_abs_add_mul_pow_le _ _ _ _
+      ≤ C * ((1 + |c.im + d * s.im|) ^ K * Real.exp (-(π / 2) * |c.im + d * s.im|)) := by
+        rwa [← mul_assoc]
+    _ ≤ C * (((1 + |c.im|) * (1 + |d|)) ^ K * Real.exp (π / 2 * |c.im|) * (1 + |s.im|) ^ K *
+          Real.exp (-(π / 2) * |d| * |s.im|)) := by gcongr
     _ = C * ((1 + |c.im|) * (1 + |d|)) ^ K * Real.exp (π / 2 * |c.im|) * (1 + |s.im|) ^ K *
           Real.exp (-(π / 2) * |d| * |s.im|) := by ring
 
@@ -129,23 +119,20 @@ theorem exists_norm_inv_Gamma_add_mul_le (c : ℂ) (d : ℝ) (u v : ℝ) :
   have hbound := h _ hx
   have him : (c + d * s).im = c.im + d * s.im := by simp
   rw [him] at hbound
-  obtain ⟨-, hup⟩ := abs_add_mul_bounds c.im d s.im
   have hpow : (1 + |c.im + d * s.im|) ^ (1 / 2 - (c + d * s).re) ≤
       (1 + |c.im + d * s.im|) ^ K := by
     rw [← Real.rpow_natCast]
     exact Real.rpow_le_rpow_of_exponent_le (by linarith [abs_nonneg (c.im + d * s.im)])
       (by linarith [hx.1, Nat.le_ceil (1 / 2 - (c.re - |d| * max |u| |v|))])
-  have hexp : Real.exp (π / 2 * |c.im + d * s.im|) ≤
-      Real.exp (π / 2 * |c.im|) * Real.exp (π / 2 * |d| * |s.im|) := by
-    rw [← Real.exp_add]
-    exact Real.exp_le_exp.2 (by nlinarith [Real.pi_pos])
+  have hw := one_add_abs_add_mul_pow_mul_exp_le c.im d (π / 2) s.im K
+  rw [abs_of_pos Real.pi_div_two_pos] at hw
   calc ‖(Gamma (c + d * s))⁻¹‖
       ≤ C * (1 + |c.im + d * s.im|) ^ (1 / 2 - (c + d * s).re) *
           Real.exp (π / 2 * |c.im + d * s.im|) := hbound
-    _ ≤ C * (((1 + |c.im|) * (1 + |d|)) ^ K * (1 + |s.im|) ^ K) *
-          (Real.exp (π / 2 * |c.im|) * Real.exp (π / 2 * |d| * |s.im|)) := by
-        gcongr
-        exact hpow.trans (one_add_abs_add_mul_pow_le _ _ _ _)
+    _ ≤ C * (1 + |c.im + d * s.im|) ^ K * Real.exp (π / 2 * |c.im + d * s.im|) := by gcongr
+    _ = C * ((1 + |c.im + d * s.im|) ^ K * Real.exp (π / 2 * |c.im + d * s.im|)) := by ring
+    _ ≤ C * (((1 + |c.im|) * (1 + |d|)) ^ K * Real.exp (π / 2 * |c.im|) * (1 + |s.im|) ^ K *
+          Real.exp (π / 2 * |d| * |s.im|)) := by gcongr
     _ = C * ((1 + |c.im|) * (1 + |d|)) ^ K * Real.exp (π / 2 * |c.im|) * (1 + |s.im|) ^ K *
           Real.exp (π / 2 * |d| * |s.im|) := by ring
 
