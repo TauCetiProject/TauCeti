@@ -162,11 +162,6 @@ end Subgroup
 variable {k F : Type*} [Field k] [Field F] [Algebra (RatFunc k) F] [Algebra k F]
   [IsScalarTower k (RatFunc k) F] {n : ℕ} {y : F}
 
-/-- The image of an `m`-th root of unity of `k` in a `k`-algebra is an `m`-th root of unity. -/
-private theorem algebraMap_pow_eq_one {A : Type*} [Semiring A] [Algebra k A] {m : ℕ} {c : k}
-    (hc : c ^ m = 1) : algebraMap k A c ^ m = 1 := by
-  rw [← map_pow, hc, map_one]
-
 section Model
 
 variable (hn : (2 * n : k) ≠ 0) (hgen : (RatFunc k)⟮y⟯ = ⊤)
@@ -222,7 +217,7 @@ private theorem rescale_X_pow_sub_one (ζ : rootsOfUnity (2 * n) k) :
       algebraMap k[X] (RatFunc k) (X ^ (2 * n) - 1) := by
   rw [algebraMap_X_pow_sub_one]
   simp [mul_pow, ← RatFunc.algebraMap_eq_C,
-    algebraMap_pow_eq_one ((mem_rootsOfUnity' _ _).mp ζ.property)]
+    ← map_pow (algebraMap k (RatFunc k)), (mem_rootsOfUnity' _ _).mp ζ.property]
 
 /-- The inversion `x ↦ ζ / x` of `k(x)` sends `x²ⁿ - 1` to `x⁻²ⁿ - 1`. -/
 private theorem ratFuncInversionAut_X_pow_sub_one (ζ : rootsOfUnity (2 * n) k) :
@@ -230,7 +225,7 @@ private theorem ratFuncInversionAut_X_pow_sub_one (ζ : rootsOfUnity (2 * n) k) 
       (RatFunc.X ^ (2 * n))⁻¹ - 1 := by
   rw [algebraMap_X_pow_sub_one]
   simp [div_pow, ← RatFunc.algebraMap_eq_C,
-    algebraMap_pow_eq_one ((mem_rootsOfUnity' _ _).mp ζ.property)]
+    ← map_pow (algebraMap k (RatFunc k)), (mem_rootsOfUnity' _ _).mp ζ.property]
 
 /-- **The rotations of `y² = x²ⁿ - 1`.** For a `2n`-th root of unity `ζ` and `ε` with `ε² = 1`,
 the `k`-automorphism of `F` with `x ↦ ζ x` and `y ↦ ε y`. -/
@@ -238,7 +233,8 @@ noncomputable def rotationAlgEquivOfSqEqXPowSubOne (ζ : rootsOfUnity (2 * n) k)
     (hε : ε ^ 2 = 1) : F ≃ₐ[k] F :=
   kummerExtend hy hgen (finrank_eq_two hn hgen hy) (RatFunc.rescale (ζ : kˣ))
     (algebraMap k F ε * y) (by
-      rw [rescale_X_pow_sub_one, mul_pow, algebraMap_pow_eq_one hε, one_mul, hy])
+      simp only [rescale_X_pow_sub_one, mul_pow, ← map_pow (algebraMap k F), hε, map_one,
+        one_mul, hy])
 
 /-- The rotation multiplies `x` by `ζ`. -/
 @[simp]
@@ -395,7 +391,7 @@ private theorem exists_param_eq_of_apply_X_eq_mul (σ : F ≃ₐ[k] F) {ζ : kˣ
   have hζ' : ((ζ : kˣ) : k) ^ (2 * n) = 1 := (mem_rootsOfUnity' _ _).mp hζ
   have hsq : σ y ^ 2 = y ^ 2 := by
     rw [hy']
-    simpa [hσx, mul_pow, algebraMap_pow_eq_one hζ'] using congr(σ $hy')
+    simpa [hσx, mul_pow, ← map_pow (algebraMap k F), hζ'] using congr(σ $hy')
   obtain ⟨ε, hε, hσy⟩ : ∃ ε : k, ε ^ 2 = 1 ∧ σ y = algebraMap k F ε * y := by
     rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with h | h
     · exact ⟨1, one_pow 2, by rw [h, map_one, one_mul]⟩
@@ -427,7 +423,7 @@ private theorem exists_param_eq_of_apply_X_mul_eq (σ : F ≃ₐ[k] F) {ζ : kˣ
   have hσx' : σ x = algebraMap k F ((ζ : kˣ) : k) / x := eq_div_of_mul_eq hX hσx
   have hsq : (σ y * x ^ n / y) ^ 2 = -1 := by
     have hpow : σ y ^ 2 = (x ^ (2 * n))⁻¹ - 1 := by
-      simpa [hσx', div_pow, algebraMap_pow_eq_one hζ'] using congr(σ $hy')
+      simpa [hσx', div_pow, ← map_pow (algebraMap k F), hζ'] using congr(σ $hy')
     have hden : x ^ (2 * n) - 1 ≠ 0 := hy' ▸ pow_ne_zero 2 hy0
     rw [div_pow, mul_pow, hpow, hy', ← pow_mul, mul_comm n 2]
     field_simp
@@ -449,7 +445,7 @@ private theorem exists_param_eq_of_apply_X_mul_eq (σ : F ≃ₐ[k] F) {ζ : kˣ
 
 /-- Every automorphism acting on `x` by `x ↦ ζ x` or `x ↦ ζ / x` is a rotation or a
 reflection. -/
-private theorem param_surjective (σ : F ≃ₐ[k] F)
+private theorem exists_param_eq_of_mem_algEquivSubgroupDihedralOn (σ : F ≃ₐ[k] F)
     (hσ : σ ∈ algEquivSubgroupDihedralOn k (algebraMap (RatFunc k) F RatFunc.X) (2 * n)) :
     ∃ p, param hn hgen hy p = σ := by
   obtain ⟨ζ, hζ, hσx | hσx⟩ := mem_algEquivSubgroupDihedralOn_iff.mp hσ
@@ -468,7 +464,7 @@ theorem mem_algEquivSubgroupDihedralOn_iff_of_sq_eq_X_pow_sub_one (σ : F ≃ₐ
       ∃ (ζ : rootsOfUnity (2 * n) k) (η : k) (hη : η ^ 2 = -1),
         σ = reflectionAlgEquivOfSqEqXPowSubOne hn hgen hy ζ hη := by
   refine ⟨fun hσ ↦ ?_, ?_⟩
-  · obtain ⟨⟨ζ, ε⟩, rfl⟩ := param_surjective hn hgen hy σ hσ
+  · obtain ⟨⟨ζ, ε⟩, rfl⟩ := exists_param_eq_of_mem_algEquivSubgroupDihedralOn hn hgen hy σ hσ
     unfold param
     split_ifs with h
     exacts [Or.inl ⟨ζ, _, h, rfl⟩, Or.inr ⟨ζ, _,
@@ -489,7 +485,7 @@ theorem natCard_algEquivSubgroupDihedralOn_of_sq_eq_X_pow_sub_one :
   refine (Nat.card_congr (Equiv.ofBijective
     (fun p ↦ ⟨param hn hgen hy p, param_mem hn hgen hy p⟩) ⟨fun p q h ↦ ?_, fun σ ↦ ?_⟩)).symm
   · exact param_injective hn hgen hy congr(($h : F ≃ₐ[k] F))
-  · obtain ⟨p, hp⟩ := param_surjective hn hgen hy σ σ.property
+  · obtain ⟨p, hp⟩ := exists_param_eq_of_mem_algEquivSubgroupDihedralOn hn hgen hy σ σ.property
     exact ⟨p, Subtype.ext hp⟩
 
 end Model

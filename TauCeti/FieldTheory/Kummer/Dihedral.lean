@@ -201,13 +201,11 @@ theorem kummerRotation_surjective {ζ : K} (hζ : IsPrimitiveRoot ζ m) :
 
 end Rotation
 
-section Extension
+section
 
-variable {F : Type*} [CommSemiring F] [Algebra F K] [Algebra F L] [IsScalarTower F K L]
-  (hy : y ^ m = algebraMap K L a) (hgen : K⟮y⟯ = ⊤) (hm : finrank K L = m)
-  (σ : K ≃ₐ[F] K) (w : L) (hw : w ^ m = algebraMap K L (σ a))
+variable (hy : y ^ m = algebraMap K L a) (hgen : K⟮y⟯ = ⊤) (hm : finrank K L = m)
+  (σ : K ≃+* K) (w : L) (hw : w ^ m = algebraMap K L (σ a))
 
-omit [Algebra F L] [IsScalarTower F K L] in
 include hy hgen hm hw in
 /-- **A root of the conjugate binomial generates the Kummer extension.** Let `y` generate `L` over
 `K` with `y ^ m = a` and `[L : K] = m ≠ 0`. A root `w` of `X ^ m - σ(a)` also generates `L` over
@@ -218,13 +216,21 @@ theorem adjoin_simple_eq_top_of_pow_eq_map : K⟮w⟯ = ⊤ := by
     minpoly_eq_X_pow_sub_C_of_finrank_eq hy hgen hm ▸
       minpoly.irreducible (isIntegral_of_pow_eq hy)
   have hirr' : Irreducible (X ^ m - C (σ a)) := by
-    simpa using hirr.map (mapEquiv (σ : K ≃+* K))
+    simpa using hirr.map (mapEquiv σ)
   have hmin : minpoly K w = X ^ m - C (σ a) :=
     (minpoly.eq_of_irreducible_of_monic hirr' (by simp [hw])
       (monic_X_pow_sub_C _ (NeZero.ne m))).symm
   have : FiniteDimensional K L := Module.finite_of_finrank_pos (hm ▸ NeZero.pos m)
   refine IntermediateField.eq_of_le_of_finrank_eq le_top ?_
   rw [adjoin.finrank (isIntegral_of_pow_eq hw), hmin, natDegree_X_pow_sub_C, finrank_top', hm]
+
+end
+
+section Extension
+
+variable {F : Type*} [CommSemiring F] [Algebra F K] [Algebra F L] [IsScalarTower F K L]
+  (hy : y ^ m = algebraMap K L a) (hgen : K⟮y⟯ = ⊤) (hm : finrank K L = m)
+  (σ : K ≃ₐ[F] K) (w : L) (hw : w ^ m = algebraMap K L (σ a))
 
 /-- The ring endomorphism of `L` extending `σ` with `y ↦ w`. -/
 private noncomputable def kummerExtendRingHom : L →+* L :=
@@ -253,7 +259,7 @@ private theorem kummerExtendRingHom_surjective :
         rw [kummerExtendRingHom_algebraMap, AlgEquiv.apply_symm_apply]⟩ }
   have hwE : w ∈ E := ⟨y, kummerExtendRingHom_gen hy hgen hm σ w hw⟩
   have htop : (⊤ : IntermediateField K L) ≤ E :=
-    adjoin_simple_eq_top_of_pow_eq_map hy hgen hm σ w hw ▸ adjoin_simple_le_iff.2 hwE
+    adjoin_simple_eq_top_of_pow_eq_map hy hgen hm σ.toRingEquiv w hw ▸ adjoin_simple_le_iff.2 hwE
   exact fun x ↦ htop mem_top
 
 /-- **Extending an automorphism of the base across a Kummer extension.** Let `y` generate `L`
