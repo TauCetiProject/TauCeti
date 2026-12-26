@@ -67,7 +67,9 @@ both sides, in order to apply the rule to `e.symm` as well.
 * `Manifold.IsImmersionAtOfComplement.mem_codChart_source_and_extend_eq`: in the charts of
   immersion data, a point `b` of the source chart is sent by `f` to the point read as
   `h.equiv (b, 0)` in the target chart. `Manifold.IsImmersionAtOfComplement.codChart_extend_apply`
-  is the same formula at a point `y` of the source of the source chart.
+  is the same formula at a point `y` of the source of the source chart, and
+  `Manifold.IsImmersionAtOfComplement.fst_equiv_symm_codChart_extend_apply` projects it back to
+  the source chart.
 * `Manifold.IsImmersionAtOfComplement.exists_mfderiv_apply_eq`: the derivative of an immersion of
   positive order is `v ↦ (v, 0)` followed by a continuous linear equivalence `E × F ≃L[𝕜] E'`.
 * `Manifold.IsImmersionAtOfComplement.exists_isTopCompl_range_mfderiv`: the complement of an
@@ -88,8 +90,9 @@ both sides, in order to apply the rule to `e.symm` as well.
   with an immersion, given continuity in the same sense.
 * `Manifold.IsImmersion.tangentMap_injective_iff`: for a `C^n` immersion (`n ≠ 0`),
   `tangentMap I J f` is injective if and only if `f` is injective.
-* `Manifold.IsImmersionAtOfComplement.completeSpace`, `Manifold.IsImmersionAt.completeSpace`:
-  completeness of the target model space transfers to the source model space of an immersion.
+* `Manifold.IsImmersionAtOfComplement.completeSpace`, `Manifold.IsImmersionAt.completeSpace`,
+  `Manifold.IsImmersion.completeSpace`: completeness of the target model space transfers to the
+  source model space of an immersion.
 * `Manifold.IsImmersionAtOfComplement.exists_contMDiffOn_leftInverse_domChart`: a `C^n` immersion at
   `x` (possibly with boundary) admits a `C^n` left inverse on a subset of the target containing
   `f '' h.domChart.source`, open whenever `(h.domChart.extend I).target` is open.
@@ -493,10 +496,11 @@ theorem _root_.Manifold.IsImmersionAtOfComplement.codChart_extend_apply {x y : M
   simpa only [(h.domChart.extend I).left_inv hy'] using
     (h.mem_codChart_source_and_extend_eq ((h.domChart.extend I).map_source hy')).2.1
 
-private theorem proj_codChart_extend_apply {x y : M}
+/-- On the source of its domain chart `φ`, applying `h.equiv.symm` to the target-chart expression
+of an immersion and projecting to the first factor recovers `φ`. -/
+theorem _root_.Manifold.IsImmersionAtOfComplement.fst_equiv_symm_codChart_extend_apply {x y : M}
     (h : IsImmersionAtOfComplement F I J n f x) (hy : y ∈ h.domChart.source) :
-    ((ContinuousLinearMap.fst 𝕜 E F).comp h.equiv.symm.toContinuousLinearMap)
-      (h.codChart.extend J (f y)) = h.domChart.extend I y := by
+    (h.equiv.symm (h.codChart.extend J (f y))).1 = h.domChart.extend I y := by
   rw [h.codChart_extend_apply hy]
   simp
 
@@ -718,9 +722,10 @@ theorem _root_.ContMDiffWithinAt.iff_comp_isImmersionAtOfComplement {φ : N → 
   let proj : E'' →L[𝕜] E' :=
     (ContinuousLinearMap.fst 𝕜 E' F).comp hφ.equiv.symm.toContinuousLinearMap
   have hproj := proj.contDiff.contDiffWithinAt.comp (extChartAt I x x) h'u.2 (Set.mapsTo_univ _ _)
-  refine hproj.congr (fun y hy ↦ (proj_codChart_extend_apply hφ hy.1.2).symm) ?_
+  refine hproj.congr
+    (fun y hy ↦ by simpa [proj] using (hφ.fst_equiv_symm_codChart_extend_apply hy.1.2).symm) ?_
   simpa [proj, (extChartAt I x).left_inv (mem_extChartAt_source x)] using
-    (proj_codChart_extend_apply hφ hφ.mem_domChart_source).symm
+    (hφ.fst_equiv_symm_codChart_extend_apply hφ.mem_domChart_source).symm
 
 /-- A function `f : M → N` is `C^n` within `s` at `x` if and only if it is continuous within `s` at
 `x` and its composite `φ ∘ f` with a `C^n` immersion `φ : N → N'` at `f x` is `C^n` within `s` at
@@ -767,6 +772,12 @@ theorem _root_.Manifold.IsImmersionAt.completeSpace [CompleteSpace E'] {x : M}
     (h : IsImmersionAt I J n f x) : CompleteSpace E :=
   h.isImmersionAtOfComplement_complement.completeSpace
 
+/-- If the target model space of an immersion is complete and the source is nonempty, then the
+source model space is complete. -/
+theorem _root_.Manifold.IsImmersion.completeSpace [CompleteSpace E']
+    (h : IsImmersion I J n f) (x : M) : CompleteSpace E :=
+  (h.isImmersionAt x).completeSpace
+
 /-- **Local left inverse of an immersion on its domain chart.** A `C^n` immersion `f : M → N` at
 `x` (with source possibly having boundary) admits a `C^n` left inverse `r : N → M` defined on a
 set `W ⊆ N` into which `f` maps `h.domChart.source`, satisfying `r (f z) = z` for all
@@ -783,8 +794,8 @@ theorem _root_.Manifold.IsImmersionAtOfComplement.exists_contMDiffOn_leftInverse
     h.codChart.source ∩ (h.codChart.extend J) ⁻¹' (proj ⁻¹' (h.domChart.extend I).target)
   let r : N → M := (h.domChart.extend I).symm ∘ proj ∘ h.codChart.extend J
   have hkey {z : M} (hz : z ∈ h.domChart.source) :
-      proj (h.codChart.extend J (f z)) = h.domChart.extend I z :=
-    proj_codChart_extend_apply h hz
+      proj (h.codChart.extend J (f z)) = h.domChart.extend I z := by
+    simpa [proj] using h.fst_equiv_symm_codChart_extend_apply hz
   have hsrc {z : M} (hz : z ∈ h.domChart.source) : z ∈ (h.domChart.extend I).source := by
     rwa [OpenPartialHomeomorph.extend_source]
   refine ⟨W, r, fun hT ↦

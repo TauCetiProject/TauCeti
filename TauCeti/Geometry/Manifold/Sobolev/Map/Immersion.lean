@@ -89,11 +89,6 @@ variable [NormedAddCommGroup E''] [NormedSpace ℝ E'']
   [TopologicalSpace P] [ChartedSpace H'' P] [IsManifold K 1 P]
   {ι : N → P}
 
-omit [J.Boundaryless] [IsManifold J 1 N] [K.Boundaryless] [IsManifold K 1 P] in
-private theorem continuous_comp_of_isImmersionAt (hf : Continuous f)
-    (hι : ∀ x, IsImmersionAt J K n ι (f x)) : Continuous (ι ∘ f) :=
-  continuous_iff_continuousAt.2 fun x ↦ (hι x).continuousAt.comp hf.continuousAt
-
 /-- If `ι` is a `C^n` split immersion (`1 ≤ n`) along the image of a continuous map `f : M → N`
 and `ι ∘ f` lies in `W^{1,p}_loc(M, P)`, then `f` lies in `W^{1,p}_loc(M, N)`. -/
 theorem IsSobolevMap.of_comp_of_isImmersionAt (h : IsSobolevMap I K p (ι ∘ f))
@@ -135,7 +130,8 @@ theorem HasWeakMFDerivMap.exists_of_comp_of_isImmersionAt
   · exact ⟨isEmptyElim, hasWeakMFDerivMap_iff.2 isEmptyElim, .of_forall isEmptyElim⟩
   have : CompleteSpace E'' := (hasWeakMFDerivMap_iff.1 h x₀).completeSpace
   have : CompleteSpace E' := (hι x₀).completeSpace
-  have hιf : Continuous (ι ∘ f) := continuous_comp_of_isImmersionAt hf hι
+  have hιf : Continuous (ι ∘ f) :=
+    continuous_iff_continuousAt.2 fun x ↦ (hι x).continuousAt.comp hf.continuousAt
   choose U W r hUo hxU hWo hUW hr hrι using fun x ↦ (hι x).exists_contMDiffOn_leftInverse
   let V : M → Opens M := fun x ↦ ⟨f ⁻¹' U x, (hUo x).preimage hf⟩
   have hV_top : iSup V = ⊤ := eq_top_iff.2 fun x _ ↦ Opens.mem_iSup.2 ⟨x, hxU x⟩
@@ -193,7 +189,9 @@ theorem isSobolevMap_iff_memW1pLocM_comp_immersion [CompleteSpace F]
     (hf : Continuous f) (hι : ∀ x, IsImmersionAt J 𝓘(ℝ, F) n ι (f x)) (hn : 1 ≤ n) :
     IsSobolevMap I J p f ↔ MemW1pLocM I p (ι ∘ f) :=
   (isSobolevMap_iff_comp_of_isImmersionAt hf hι hn).trans
-    (isSobolevMap_iff_memW1pLocM.trans (and_iff_right (continuous_comp_of_isImmersionAt hf hι)))
+    (isSobolevMap_iff_memW1pLocM.trans
+      (and_iff_right
+        (continuous_iff_continuousAt.2 fun x ↦ (hι x).continuousAt.comp hf.continuousAt)))
 
 /-- For a `C^n` split immersion `ι : N → F` (`1 ≤ n`) into a Banach space along the image of a
 continuous map `f : M → N`, `Df` is a weak differential of `f` if and only if `dι_f ∘ Df` is a weak
