@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Quotient
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Basic
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Descent
+import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Lifts
 
 /-!
 # Quotients of finite étale moduli problems by finite groups
@@ -116,6 +117,9 @@ theorem finiteEtaleAction_obj_obj (X : EllObj B) :
 theorem finiteEtaleAction_map_hom (X : EllObj B) (g : G) :
     ((D.finiteEtaleAction ρ X).map (X := SingleObj.star G) (Y := SingleObj.star G) g).hom =
       D.mapRep D (ρ g).asIso.hom X :=
+  -- The left side is `(D.repAction ρ X g).asIso.hom` by definition of `SingleObj.functor`, of
+  -- `Aut.toEnd`, and of the inverse of `mulEquivEnd`, which bundles a morphism of `Over X.base` as
+  -- one of the full subcategory. Its type depends on `finiteEtaleAction`, which blocks rewriting.
   D.repAction_asIso_hom ρ X g
 
 variable {ρ} {ψ : P ⟶ Q} [Finite G]
@@ -297,30 +301,16 @@ of a `𝒫`-structure after base change along a finite étale surjective morphis
 theorem exists_isFinite_etale_surjective_app_eq {X : EllObj B} (q : Q.obj (op X)) :
     ∃ (Y : EllObj B) (f : Y ⟶ X), IsFinite f.base ∧ Etale f.base ∧ Surjective f.base ∧
       ∃ p : P.obj (op Y), ψ.app _ p = Q.map f.op q := by
-  let R := (D.fppfQuotient h).representableBy X
-  let π := D.mapRep (D.fppfQuotient h) ψ X
-  -- `z` is the section of `𝒫_{E/S} / G` classifying `q`, and `T` is its preimage in `𝒫_{E/S}`
-  let z : Over.mk (𝟙 X.base) ⟶ (D.fppfQuotient h).rep X :=
-    R.homEquiv.symm (Q.map (X.baseChangeFunctorHom (Over.mk (𝟙 X.base))).op q)
-  let T : Over X.base := Over.mk (pullback.fst z.left π.left)
-  let a : T ⟶ Over.mk (𝟙 X.base) := Over.homMk (pullback.fst z.left π.left) (by simp [T])
-  have hz : z.left ≫ ((D.fppfQuotient h).rep X).hom = 𝟙 X.base := Over.w z
-  let b : T ⟶ D.rep X := Over.homMk (pullback.snd z.left π.left) (by
-    rw [← Over.w π, ← pullback.condition_assoc, hz]
-    simp [T])
-  have hab : b ≫ π = a ≫ z := Over.OverMorphism.ext pullback.condition.symm
-  have hb : (X.baseChangeFunctorHom T).base = pullback.fst z.left π.left :=
-    X.baseChangeFunctorHom_base T
-  refine ⟨X.baseChangeFunctor.obj T, X.baseChangeFunctorHom T, ?_, ?_, ?_,
-    (D.representableBy X).homEquiv b, ?_⟩
-  · exact hb ▸ (inferInstance : IsFinite (pullback.fst z.left π.left))
-  · exact hb ▸ (inferInstance : Etale (pullback.fst z.left π.left))
-  · exact hb ▸ (inferInstance : Surjective (pullback.fst z.left π.left))
-  · refine (RelRepData.homEquiv_comp_mapRep (D' := D.fppfQuotient h) ψ X b).symm.trans ?_
-    rw [hab, R.homEquiv_comp, fibre_map, ← X.baseChangeFunctor_map_baseChangeFunctorHom a, op_comp,
-      Functor.map_comp_apply]
-    -- `X.baseChangeFunctor.op.map a.op` is `(X.baseChangeFunctor.map a).op` by definition of `op`
-    exact congrArg (Q.map (X.baseChangeFunctor.map a).op) (R.homEquiv.apply_symm_apply _)
+  -- the covering is the scheme of lifts of `q`, a base change of `𝒫_{E/S} ⟶ 𝒬_{E/S}`
+  let D' := D.fppfQuotient h
+  refine ⟨_, X.baseChangeFunctorHom (D.lifts D' ψ q), ?_, ?_, ?_, D.universalLift D' ψ q,
+    D.app_universalLift D' ψ q⟩ <;> rw [EllObj.baseChangeFunctorHom_base]
+  · exact D.lifts_hom_mem_of_mapRep_left (W := @IsFinite) D' ψ q
+      (D.isFinite_mapRep_fppfQuotient_left h X)
+  · exact D.lifts_hom_mem_of_mapRep_left (W := @Etale) D' ψ q
+      (D.etale_mapRep_fppfQuotient_left h X)
+  · exact D.lifts_hom_mem_of_mapRep_left (W := @Surjective) D' ψ q
+      (D.surjective_mapRep_fppfQuotient_left h X)
 
 end IsFppfQuotient
 

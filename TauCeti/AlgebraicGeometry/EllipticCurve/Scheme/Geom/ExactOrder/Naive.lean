@@ -159,13 +159,14 @@ invertible in every residue field of `S`, let `P` have exact order `N`, and let 
 same subgroup, `[Q] + ⋯ + [NQ] = [P] + ⋯ + [NP]`. Then every point of `S` has an open neighbourhood
 on which `Q = aP` for a unit `a` of `ℤ/Nℤ`. The unit may depend on the neighbourhood if `S` is
 disconnected. Where `N` is not invertible this can fail over a nonreduced base, although it holds
-over every field (`IsOfExactOrder.multiplesDivisor_eq_iff`). -/
+over every field (`multiplesDivisor_eq_iff`). -/
 theorem IsOfExactOrder.exists_opens_ι_comp_eq_zpow
     {Q : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} (hP : E.IsOfExactOrder P N)
     (hN : ∀ s : S, (N : S.residueField s) ≠ 0)
     (h : E.multiplesDivisor Q N = E.multiplesDivisor P N) (s : S) :
     ∃ (U : S.Opens) (a : (ZMod N)ˣ), s ∈ U ∧
       U.ι ≫ Q.left = U.ι ≫ (P ^ (a.val.cast : ℤ)).left := by
+  have : NeZero N := ⟨fun h ↦ hN s (by simp [h])⟩
   -- on the fibre over `s` the two points are unit multiples of each other
   obtain ⟨a, ha⟩ : ∃ a : (ZMod N)ˣ, Q.left s = (P ^ (a.val.cast : ℤ)).left s := by
     let t := S.fromSpecAlgebraicClosure s
@@ -173,7 +174,7 @@ theorem IsOfExactOrder.exists_opens_ι_comp_eq_zpow
     have hg := E.isPullback_baseChange t
     have h0 : (E.baseChange t).zero ≫ (E.baseChangeIso t).hom ≫ pullback.fst _ _ =
         t ≫ E.zero := by simp
-    obtain ⟨a, ha⟩ := ((hP.pointsPullback hg h0).multiplesDivisor_eq_iff
+    obtain ⟨a, ha⟩ := (multiplesDivisor_eq_iff (hP.pointsPullback hg h0).pow_eq_one
       (Q := EllipticCurveGeom.pointsPullback hg h0 Q)).1
       (by simp only [multiplesDivisor_pointsPullback, h])
     refine ⟨a, ?_⟩

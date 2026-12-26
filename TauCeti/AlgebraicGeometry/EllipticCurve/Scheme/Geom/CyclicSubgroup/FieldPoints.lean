@@ -88,7 +88,7 @@ theorem natCard_isCyclicSubgroup_of_isAlgClosed (E : EllipticCurveGeom (Spec (.o
       simpa [Units.ext_iff] using h'
     · let I : {I : E.carrier.IdealSheafData // E.IsCyclicSubgroup I N} :=
         ⟨_, P.property.isCyclicSubgroup_multiplesDivisor⟩
-      obtain ⟨a, ha⟩ := (hgen I).multiplesDivisor_eq_iff.1 (hdiv I)
+      obtain ⟨a, ha⟩ := (multiplesDivisor_eq_iff (hgen I).pow_eq_one).1 (hdiv I)
       exact ⟨(I, a), Subtype.ext ha.symm⟩
   have h := E.natCard_isOfExactOrder hN
   rw [← Nat.card_congr (.ofBijective f hbij), Nat.card_prod,

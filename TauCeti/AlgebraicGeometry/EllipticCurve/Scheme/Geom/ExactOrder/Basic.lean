@@ -101,9 +101,8 @@ Following `EllipticCurveGeom.mulBy`, the group law on points of `E` is written m
   order one is the zero section.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isEmpty_of_isOfExactOrder_zero`: a point of exact
   order zero exists only over the empty scheme.
-* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfExactOrder.multiplesDivisor_eq_iff`: over a
-  field, the points generating the same subgroup as a point `P` of exact order `N` are the `aP` for
-  units `a` of `ℤ/Nℤ`.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_eq_iff`: over a field, the points
+  with the same multiples divisor as an `N`-torsion point `P` are the `aP` for units `a` of `ℤ/Nℤ`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_pointsPullback`: the divisor
   `[P] + ⋯ + [NP]` commutes with base change.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfExactOrder.pointsPullback`: points of exact
@@ -412,16 +411,16 @@ theorem IsOfExactOrder.zpow {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} {N :
     E.IsOfExactOrder (P ^ m) N :=
   h.of_multiplesDivisor_eq (multiplesDivisor_zpow h.pow_eq_one hm)
 
-/-- **Generators of the same subgroup over a field.** Over a field, a point `Q` generates the same
-subgroup as a point `P` of exact order `N`, that is `[Q] + ⋯ + [NQ] = [P] + ⋯ + [NP]`, exactly when
-`Q = aP` for a unit `a` of `ℤ/Nℤ`. The characteristic of the field may divide `N`. -/
-theorem IsOfExactOrder.multiplesDivisor_eq_iff {K : Type u} [Field K]
-    {E : EllipticCurveGeom (Spec (.of K))}
-    {P Q : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap} {N : ℕ} (hP : E.IsOfExactOrder P N) :
+/-- **Points with the same multiples divisor over a field.** Let `P` be a point over a field which is
+killed by `N ≠ 0`. A point `Q` satisfies `[Q] + ⋯ + [NQ] = [P] + ⋯ + [NP]` exactly when `Q = aP` for
+a unit `a` of `ℤ/Nℤ`. If `P` has exact order `N`, these are the points generating the same subgroup
+as `P`. The characteristic of the field may divide `N`. -/
+theorem multiplesDivisor_eq_iff {K : Type u} [Field K] {E : EllipticCurveGeom (Spec (.of K))}
+    {P Q : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap} {N : ℕ} [NeZero N]
+    (hP : P ^ N = 1) :
     E.multiplesDivisor Q N = E.multiplesDivisor P N ↔
       ∃ a : (ZMod N)ˣ, Q = P ^ (a.val.cast : ℤ) := by
   obtain ⟨p⟩ : Nonempty (Spec (.of K)) := inferInstance
-  have : NeZero N := ⟨fun h ↦ (isEmpty_of_isOfExactOrder_zero (h ▸ hP)).false p⟩
   -- a point on the divisor of `R` is a multiple of `R`
   have key {R R' : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap}
       (h : E.multiplesDivisor R' N = E.multiplesDivisor R N) :
@@ -430,10 +429,10 @@ theorem IsOfExactOrder.multiplesDivisor_eq_iff {K : Type u} [Field K]
       rw [← h, coe_support_multiplesDivisor]
       exact Set.mem_iUnion₂.2 ⟨0, NeZero.pos N, p, by simp⟩
     exact Subgroup.zpowers_le.2 (ha ▸ Subgroup.npow_mem_zpowers R (a + 1))
-  refine ⟨fun h ↦ (Subgroup.zpowers_eq_zpowers_iff_exists_units hP.pow_eq_one).1
+  refine ⟨fun h ↦ (Subgroup.zpowers_eq_zpowers_iff_exists_units hP).1
     (le_antisymm (key h) (key h.symm)), ?_⟩
   rintro ⟨a, rfl⟩
-  exact multiplesDivisor_zpow hP.pow_eq_one (by simp)
+  exact multiplesDivisor_zpow hP (by simp)
 
 /-! ### Exact order one -/
 

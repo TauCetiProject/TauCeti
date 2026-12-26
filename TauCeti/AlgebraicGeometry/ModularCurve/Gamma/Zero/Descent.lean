@@ -67,6 +67,8 @@ theorem isSeparated_fibre_gammaZero (X : EllObj B) :
   obtain ⟨U, k, hk, hRk, ht⟩ := Scheme.exists_flat_mem_range_of_mem_fpqcTopology
     ((GrothendieckTopology.mem_over_iff _ _).1 hR) t
   rw [Sieve.overEquiv_iff] at hRk
+  -- by definition of `fibre`, its values and restriction maps are those of `[Γ₀(N)]` on the base
+  -- changes of `X`, so `a` and `b` are `[Γ₀(N)]`-structures and `ha` and `hb` are about pull-backs
   exact ⟨_, X.baseChangeFunctor.map (Over.homMk k : Over.mk (k ≫ T.hom) ⟶ T),
     by rwa [EllObj.baseChangeFunctor_map_base], by rwa [EllObj.baseChangeFunctor_map_base],
     (ha _ hRk).trans (hb _ hRk).symm⟩
