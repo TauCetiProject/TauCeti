@@ -124,11 +124,15 @@ theorem tendsto_harmonicRemainder_natCast :
     Tendsto (fun n : ℕ ↦ harmonicRemainder n) atTop (𝓝 0) := by
   simpa using tendsto_sub_nhds_zero_iff.mpr tendsto_harmonic_sub_log
 
-/-- The decrement of the harmonic remainder between consecutive positive integers. -/
-private theorem harmonic_sub_log_sub_succ {n : ℕ} (hn : n ≠ 0) :
+/-- The decrement of the harmonic remainder between consecutive natural numbers. At `n = 0` both
+sides are `-1`, since `log 0 = 0` and `0⁻¹ = 0`. -/
+private theorem harmonic_sub_log_sub_succ (n : ℕ) :
     ((harmonic n : ℝ) - log n - eulerMascheroniConstant) -
         ((harmonic (n + 1) : ℝ) - log ↑(n + 1) - eulerMascheroniConstant) =
       log (1 + (n : ℝ)⁻¹) - ((n : ℝ) + 1)⁻¹ := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · norm_num [harmonic_succ]
+    ring
   have hn' : (0 : ℝ) < n := by positivity
   have h1 : 1 + (n : ℝ)⁻¹ = (n + 1) / n := by field_simp
   rw [harmonic_succ, h1, log_div (by positivity) hn'.ne']
@@ -146,7 +150,7 @@ theorem harmonic_sub_log_sub_eulerMascheroniConstant_le (n : ℕ) :
   · simp only [one_div]
     exact (tendsto_natCast_atTop_atTop.const_mul_atTop (two_pos : (0 : ℝ) < 2)).inv_tendsto_atTop
   · have hk' : (0 : ℝ) < k := by exact_mod_cast hn.bot_lt.trans_le hk
-    rw [harmonic_sub_log_sub_succ (by omega)]
+    rw [harmonic_sub_log_sub_succ]
     have h := log_one_add_inv_le hk'
     have he : 1 / (2 * (k : ℝ)) - 1 / (2 * ↑(k + 1)) =
         (2 * k + 1) / (2 * k * (k + 1)) - ((k : ℝ) + 1)⁻¹ := by
@@ -230,7 +234,7 @@ theorem one_div_two_mul_add_le_harmonic_sub_log_sub_eulerMascheroniConstant {n :
     exact ((tendsto_natCast_atTop_atTop.const_mul_atTop (two_pos : (0 : ℝ) < 2)).atTop_add
       tendsto_const_nhds).inv_tendsto_atTop
   · have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hn.bot_lt.trans_le hk
-    rw [harmonic_sub_log_sub_succ (by omega)]
+    rw [harmonic_sub_log_sub_succ]
     have h := two_div_add_two_div_le_log_one_add_inv (zero_lt_one.trans_le hk')
     refine le_trans ?_ (sub_le_sub_right h _)
     -- the difference of the two sides is
