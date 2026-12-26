@@ -12,30 +12,29 @@ public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.ConstantForms
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.LinearForms
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Pairing
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.ExactDual
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.Rigid
-import TauCeti.CategoryTheory.Filtration.FiniteFlag.Functor
-import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Biduality
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Filtration
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.RightRigid
 
 /-!
 # Tensor products and tensor powers filtered by binary forms and by their duals
 
-Let `k` be a field, let `R_d` be the representation of `SL₂` on the binary forms of degree `d` over
-`k`, and let `R_d*` be its dual. These are the costandard objects `∇(d)` and the standard objects
-`Δ(d)` of the finite-dimensional representations of `SL₂`. This file proves, in every
-characteristic, that the representations with a finite filtration by `R_d`'s are closed under tensor
-products, that so are those with a finite filtration by `R_d*`'s, and that the tensor powers of the
-standard representation `V` have filtrations of both kinds. So the tensor powers of `V` are tilting
-objects.
+Let `R` be a commutative Noetherian ring, let `R_d` be the representation of `SL₂` on the binary
+forms of degree `d` over `R`, and let `R_d*` be its dual. If `R` is a field, these are the
+costandard objects `∇(d)` and the standard objects `Δ(d)` of the finite-dimensional representations
+of `SL₂`. This file proves that the representations with a finite filtration by `R_d`'s are closed
+under tensor products, that so are those with a finite filtration by `R_d*`'s, and that the tensor
+powers of the standard representation `V` have filtrations of both kinds. So over a field of any
+characteristic the tensor powers of `V` are tilting objects.
 
 The filtration of `R_a ⊗ R_b` is `TauCeti.SpecialLinear.exists_finiteFlag_tensor_binaryForms`. The
-case of `R_a* ⊗ R_b*` follows from it, because this is the dual of `R_b ⊗ R_a` and duality is
-exact. For the tensor powers note that `V ≅ R_1` is self-dual.
+case of `R_a* ⊗ R_b*` follows from it, because this is the dual of `R_b ⊗ R_a`, and the dual of a
+filtered representation is filtered by the duals of the factors
+(`TauCeti.FGComoduleCat.hasFiniteFlag_dual`). For the tensor powers note that `V ≅ R_1` is
+self-dual.
 
 ## Main results
 
-* `TauCeti.SpecialLinear.hasFiniteFlag_dual_of_hasFiniteFlag_binaryForms`: duality turns
-  filtrations by `R_d`'s into filtrations by `R_d*`'s.
 * `TauCeti.SpecialLinear.hasFiniteFlag_binaryForms_tensor`,
   `TauCeti.SpecialLinear.hasFiniteFlag_dual_binaryForms_tensor`: tensor products.
 * `TauCeti.SpecialLinear.hasFiniteFlag_binaryForms_tensorPow`,
@@ -54,107 +53,99 @@ namespace TauCeti.SpecialLinear
 
 universe u
 
-variable {k : Type u} [Field k]
+variable {R : Type u} [CommRing R] [IsNoetherianRing R]
 
-attribute [local instance] standardComodule polynomialComodule Comodule.dual
+attribute [local instance] standardComodule polynomialComodule Comodule.dual Comodule.tensor
 
-/-- The dual of a finite-dimensional representation of `SL₂` with a finite filtration whose factors
-are binary forms has a finite filtration whose factors are duals of binary forms. -/
-theorem hasFiniteFlag_dual_of_hasFiniteFlag_binaryForms
-    {M : FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)}
-    (hM : (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj fun d : ℕ ↦
-      (FGComoduleCat.of (binaryForms k d) :
-        FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2))).isoClosure M) :
-    (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj fun d : ℕ ↦
-      (FGComoduleCat.of (Dual k (binaryForms k d)) :
-        FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2))).isoClosure
-      (FGComoduleCat.dual k _ M) := by
-  refine hM.unop_map_abelian (FGComoduleCat.dualFunctor k _) ?_
-  rintro X ⟨_, ⟨d⟩, ⟨e⟩⟩
-  exact ⟨_, ⟨d⟩, ⟨((FGComoduleCat.dualFunctor k _).mapIso e).unop.symm⟩⟩
+/-- The binary forms of degree `d` as an object of the category of finitely generated
+representations of `SL₂`. -/
+private noncomputable abbrev binaryFormsObj (R : Type u) [CommRing R] (d : ℕ) :
+    FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2) :=
+  FGComoduleCat.of (binaryForms R d)
 
-/-- **Tensor products of representations filtered by binary forms.** If two finite-dimensional
-representations `M` and `N` of `SL₂` over a field have finite filtrations whose factors are binary
-forms, then so does `M ⊗ N`. -/
+/-- **Tensor products of representations filtered by binary forms.** If two finitely generated
+representations `M` and `N` of `SL₂` over a commutative Noetherian ring have finite filtrations
+whose factors are binary forms, then so does `M ⊗ N`. -/
 theorem hasFiniteFlag_binaryForms_tensor
-    {M N : FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)}
+    {M N : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2)}
     (hM : (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj fun d : ℕ ↦
-      (FGComoduleCat.of (binaryForms k d) :
-        FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2))).isoClosure M)
+      (FGComoduleCat.of (binaryForms R d) :
+        FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))).isoClosure M)
     (hN : (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj fun d : ℕ ↦
-      (FGComoduleCat.of (binaryForms k d) :
-        FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2))).isoClosure N) :
+      (FGComoduleCat.of (binaryForms R d) :
+        FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))).isoClosure N) :
     (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj fun d : ℕ ↦
-      (FGComoduleCat.of (binaryForms k d) :
-        FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2))).isoClosure (M ⊗ N) := by
-  refine hM.tensor_abelian ?_ hN
-  rintro X Y ⟨_, ⟨a⟩, ⟨e⟩⟩ ⟨_, ⟨b⟩, ⟨f⟩⟩
-  obtain ⟨F, -⟩ := exists_finiteFlag_tensor_binaryForms k a b
-  exact ObjectProperty.prop_of_iso _ (e ⊗ᵢ f).symm F.hasFiniteFlag
+      (FGComoduleCat.of (binaryForms R d) :
+        FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))).isoClosure (M ⊗ N) := by
+  refine FGComoduleCat.hasFiniteFlag_tensor hM hN fun a b ↦ ?_
+  obtain ⟨F, -⟩ := exists_finiteFlag_tensor_binaryForms R a b
+  exact F.hasFiniteFlag
 
-/-- **Tensor products of representations filtered by duals of binary forms.** If two
-finite-dimensional representations `M` and `N` of `SL₂` over a field have finite filtrations whose
-factors are duals of binary forms, then so does `M ⊗ N`. -/
+/-- **Tensor products of representations filtered by duals of binary forms.** If two finitely
+generated representations `M` and `N` of `SL₂` over a commutative Noetherian ring have finite
+filtrations whose factors are duals of binary forms, then so does `M ⊗ N`. -/
 theorem hasFiniteFlag_dual_binaryForms_tensor
-    {M N : FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)}
+    {M N : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2)}
     (hM : (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj fun d : ℕ ↦
-      (FGComoduleCat.of (Dual k (binaryForms k d)) :
-        FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2))).isoClosure M)
+      (FGComoduleCat.of (Dual R (binaryForms R d)) :
+        FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))).isoClosure M)
     (hN : (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj fun d : ℕ ↦
-      (FGComoduleCat.of (Dual k (binaryForms k d)) :
-        FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2))).isoClosure N) :
+      (FGComoduleCat.of (Dual R (binaryForms R d)) :
+        FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))).isoClosure N) :
     (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj fun d : ℕ ↦
-      (FGComoduleCat.of (Dual k (binaryForms k d)) :
-        FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2))).isoClosure (M ⊗ N) := by
-  refine hM.tensor_abelian ?_ hN
-  rintro X Y ⟨_, ⟨a⟩, ⟨e⟩⟩ ⟨_, ⟨b⟩, ⟨f⟩⟩
-  obtain ⟨F, -⟩ := exists_finiteFlag_tensor_binaryForms k b a
-  -- `Δ(a) ⊗ Δ(b)` is the dual of `∇(b) ⊗ ∇(a)`.
-  let A (d : ℕ) : FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2) :=
-    FGComoduleCat.of (binaryForms k d)
-  let t : FGComoduleCat.dual k _ (A b ⊗ A a) ≅
-      FGComoduleCat.dual k _ (A a) ⊗ FGComoduleCat.dual k _ (A b) :=
-    letI := FGComoduleCat.instExactPairingDual k _ (A a)
-    letI := FGComoduleCat.instExactPairingDual k _ (A b)
-    rightDualIso (X := A b ⊗ A a) (FGComoduleCat.instExactPairingDual k _ _) ExactPairing.tensor
-  exact ObjectProperty.prop_of_iso _ (t ≪≫ (e ⊗ᵢ f).symm)
-    (hasFiniteFlag_dual_of_hasFiniteFlag_binaryForms F.hasFiniteFlag)
+      (FGComoduleCat.of (Dual R (binaryForms R d)) :
+        FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))).isoClosure (M ⊗ N) := by
+  refine FGComoduleCat.hasFiniteFlag_tensor hM hN fun a b ↦ ?_
+  obtain ⟨F, -⟩ := exists_finiteFlag_tensor_binaryForms R b a
+  -- `R_a* ⊗ R_b*` is the dual of `R_b ⊗ R_a`.
+  have : Module.Projective R (binaryFormsObj R b ⊗ binaryFormsObj R a :
+      FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2)) :=
+    inferInstanceAs (Module.Projective R (TensorProduct R (binaryForms R b) (binaryForms R a)))
+  let t : FGComoduleCat.dual R _ (binaryFormsObj R b ⊗ binaryFormsObj R a) ≅
+      FGComoduleCat.dual R _ (binaryFormsObj R a) ⊗ FGComoduleCat.dual R _ (binaryFormsObj R b) :=
+    rightDualTensorIso (binaryFormsObj R b) (binaryFormsObj R a)
+  exact ObjectProperty.prop_of_iso _ t
+    (FGComoduleCat.hasFiniteFlag_dual (Θ := binaryFormsObj R) F.hasFiniteFlag)
 
-variable (k) in
-/-- **The tensor powers of the standard representation** of `SL₂` over a field have finite
-filtrations whose factors are binary forms. -/
+variable (R) in
+/-- **The tensor powers of the standard representation** of `SL₂` over a commutative Noetherian ring
+have finite filtrations whose factors are binary forms. -/
 theorem hasFiniteFlag_binaryForms_tensorPow (n : ℕ) :
     (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj fun d : ℕ ↦
-      (FGComoduleCat.of (binaryForms k d) :
-        FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2))).isoClosure
-      (tensorPow (FGComoduleCat.of (Fin 2 → k)) n) := by
+      (FGComoduleCat.of (binaryForms R d) :
+        FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))).isoClosure
+      (tensorPow (FGComoduleCat.of (Fin 2 → R)) n) := by
   induction n with
-  | zero => exact ExactStructure.le_hasFiniteFlag _ _ _ ⟨_, ⟨0⟩, ⟨unitIsoConstantForms k⟩⟩
+  | zero => exact ExactStructure.le_hasFiniteFlag _ _ _ ⟨_, ⟨0⟩, ⟨unitIsoConstantForms R⟩⟩
   | succ n ih =>
     exact hasFiniteFlag_binaryForms_tensor
-      (ExactStructure.le_hasFiniteFlag _ _ _ ⟨_, ⟨1⟩, ⟨standardIsoLinearForms k⟩⟩) ih
+      (ExactStructure.le_hasFiniteFlag _ _ _ ⟨_, ⟨1⟩, ⟨standardIsoLinearForms R⟩⟩) ih
 
-variable (k) in
-/-- **The tensor powers of the standard representation** of `SL₂` over a field have finite
-filtrations whose factors are duals of binary forms. -/
+variable (R) in
+/-- **The tensor powers of the standard representation** of `SL₂` over a commutative Noetherian ring
+have finite filtrations whose factors are duals of binary forms. -/
 theorem hasFiniteFlag_dual_binaryForms_tensorPow (n : ℕ) :
     (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj fun d : ℕ ↦
-      (FGComoduleCat.of (Dual k (binaryForms k d)) :
-        FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2))).isoClosure
-      (tensorPow (FGComoduleCat.of (Fin 2 → k)) n) := by
-  let V : FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2) := FGComoduleCat.of (Fin 2 → k)
+      (FGComoduleCat.of (Dual R (binaryForms R d)) :
+        FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))).isoClosure
+      (tensorPow (FGComoduleCat.of (Fin 2 → R)) n) := by
   induction n with
   | zero =>
-    let t : FGComoduleCat.dual k _ (𝟙_ (FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2))) ≅
+    -- The unit is the trivial representation on `R`, so its module is free.
+    have : Module.Projective R (𝟙_ (FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))) :=
+      inferInstanceAs (Module.Projective R R)
+    let t : FGComoduleCat.dual R _ (𝟙_ (FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))) ≅
         𝟙_ _ :=
-      rightDualIso (X := 𝟙_ _) (FGComoduleCat.instExactPairingDual k _ _) inferInstance
+      rightDualIso (X := 𝟙_ _) (FGComoduleCat.instExactPairingDual R _ _) exactPairingUnit
     exact ExactStructure.le_hasFiniteFlag _ _ _ ⟨_, ⟨0⟩,
-      ⟨t.symm ≪≫ ((FGComoduleCat.dualFunctor k _).mapIso (unitIsoConstantForms k)).unop.symm⟩⟩
+      ⟨t.symm ≪≫ (FGComoduleCat.dualMapIso (unitIsoConstantForms R)).symm⟩⟩
   | succ n ih =>
     -- The standard representation is self-dual.
-    let t : FGComoduleCat.dual k _ V ≅ V :=
-      rightDualIso (X := V) (FGComoduleCat.instExactPairingDual k _ _) (standardPairing k)
+    let V : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2) := FGComoduleCat.of (Fin 2 → R)
+    have : Module.Projective R V := inferInstanceAs (Module.Projective R (Fin 2 → R))
+    let t : FGComoduleCat.dual R _ V ≅ V :=
+      rightDualIso (X := V) (FGComoduleCat.instExactPairingDual R _ _) (standardPairing R)
     exact hasFiniteFlag_dual_binaryForms_tensor (ExactStructure.le_hasFiniteFlag _ _ _ ⟨_, ⟨1⟩,
-      ⟨t.symm ≪≫ ((FGComoduleCat.dualFunctor k _).mapIso (standardIsoLinearForms k)).unop.symm⟩⟩) ih
+      ⟨t.symm ≪≫ (FGComoduleCat.dualMapIso (standardIsoLinearForms R)).symm⟩⟩) ih
 
 end TauCeti.SpecialLinear

@@ -59,12 +59,9 @@ theorem exists_finiteFlag_tensor_binaryForms (a b : ℕ) :
       ∃ F : (ExactStructure.abelian _).FiniteFlag (ObjectProperty.ofObj Θ).isoClosure
         (Θ a ⊗ Θ b) (min a b + 1), F.IsLabeling Θ fun c ↦ a + b - 2 * min a b + 2 * c := by
     have hmin : min a b = 0 := by omega
-    let e : Θ a ⊗ Θ b ≅ Θ (a + b) := FGComoduleCat.isoOfLinearEquiv
-      (LinearEquiv.ofBijective (binaryFormsMulHom R a b).toLinearMap
-        (binaryFormsMulHom_bijective h))
-      (binaryFormsMulHom R a b).map_coact
     rw [hmin]
-    refine ⟨(ExactStructure.FiniteFlag.single _ (hΘ (a + b))).ofIso e.symm, ?_⟩
+    refine ⟨(ExactStructure.FiniteFlag.single _ (hΘ (a + b))).ofIso
+      (binaryFormsMulIso R h).symm, ?_⟩
     rw [ExactStructure.FiniteFlag.isLabeling_ofIso, ExactStructure.FiniteFlag.isLabeling_single]
     exact ⟨Iso.refl _⟩
   induction a generalizing b with

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Product
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.LinearlyReductive.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Iso
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.LinearlyReductive
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
@@ -28,6 +29,8 @@ linearly reductive in characteristic zero. The rule follows by induction, starti
 
 ## Main definitions
 
+* `TauCeti.SpecialLinear.binaryFormsMulIso`: the isomorphism `R_a ⊗ R_b ≅ R_(a+b)` if `a = 0` or
+  `b = 0`, by multiplication.
 * `TauCeti.SpecialLinear.binaryFormsShortComplex`: the sequence above as a short complex.
 
 ## Main results
@@ -62,6 +65,21 @@ representations of `SL₂`. -/
 private noncomputable abbrev binaryFormsObj (d : ℕ) :
     FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2) :=
   FGComoduleCat.of (binaryForms R d)
+
+/-- If one of the degrees `a` and `b` is zero, then multiplication is an isomorphism
+`R_a ⊗ R_b ≅ R_(a+b)` of representations of `SL₂`, over every commutative ring. -/
+noncomputable def binaryFormsMulIso {a b : ℕ} (h : a = 0 ∨ b = 0) :
+    (FGComoduleCat.of (binaryForms R a) ⊗ FGComoduleCat.of (binaryForms R b) :
+      FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2)) ≅
+      FGComoduleCat.of (binaryForms R (a + b)) :=
+  FGComoduleCat.isoOfBijective (M := binaryFormsObj R a ⊗ binaryFormsObj R b)
+    (N := binaryFormsObj R (a + b)) (binaryFormsMulHom R a b) (binaryFormsMulHom_bijective h)
+
+/-- The isomorphism `TauCeti.SpecialLinear.binaryFormsMulIso` is multiplication of binary forms. -/
+@[simp]
+theorem binaryFormsMulIso_hom {a b : ℕ} (h : a = 0 ∨ b = 0) :
+    (binaryFormsMulIso R h).hom = FGComoduleCat.ofHom (binaryFormsMulHom R a b) :=
+  FGComoduleCat.isoOfBijective_hom _ _
 
 /-- The sequence `R_a ⊗ R_b ⟶ R_(a+1) ⊗ R_(b+1) ⟶ R_(a+b+2)` of representations of `SL₂`, given by
 the determinant and by multiplication. -/
@@ -129,10 +147,7 @@ theorem nonempty_tensor_binaryForms_iso_biproduct (a b : ℕ) :
     have hmin : min a b = 0 := by omega
     rw [hmin]
     let _ : Unique (Fin (0 + 1)) := inferInstanceAs (Unique (Fin 1))
-    exact ⟨FGComoduleCat.isoOfLinearEquiv (M := binaryFormsObj k a ⊗ binaryFormsObj k b)
-        (N := binaryFormsObj k (a + b))
-        (LinearEquiv.ofBijective (binaryFormsMulHom k a b).toLinearMap
-          (binaryFormsMulHom_bijective h)) (binaryFormsMulHom k a b).map_coact ≪≫
+    exact ⟨binaryFormsMulIso k h ≪≫
       eqToIso (congrArg (binaryFormsObj k) (by
         have := (default : Fin (0 + 1)).isLt
         omega)) ≪≫
