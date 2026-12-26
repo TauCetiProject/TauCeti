@@ -324,8 +324,9 @@ section ClosedRange
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- **The map pre-glued at an input end of the input-exchange family solves the Floer equation far
-out on every end.** Let `H` be period-one Hamiltonians differentiable in the target point,
-`0 ≤ c ≤ 1`, and `q ≠ ∞` an input end on which the structure is `J_q(t)` beyond the height `R₁`.
+out on every end.** Let `0 ≤ c ≤ 1`, and let `q ≠ ∞` be an input end on which the Hamiltonian `H_q`
+is of period one and differentiable in the target point, and the structure is `J_q(t)` beyond the
+height `R₁`.
 Let `u` be `C¹` on `S` and solve the Floer equation of the input-exchange datum
 `TauCeti.Floer.exchangePerturbation H c` beyond the height `R₁` on the input ends and on the output
 end recentred at `c`, and let `v` be a `C¹` Floer cylinder for `J_q(t)` and `H'_q(t) dt`, of period
@@ -333,8 +334,8 @@ one in `t` like the `C¹` loop `x`. Then for `R > 1` the map `w_R = preglueEnd q
 beyond the height `max (R₁ + 2) (R + 2)` on the input ends, where it is the translate of `v` on the
 end `q` and `u` on the other one, and on the recentred output end, where it is `u`. -/
 theorem isComplexLinearMap_perturbedFDeriv_exchangePerturbation_preglueEnd
-    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
-    (hHd : ∀ q t, Differentiable ℝ (H q t)) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (hq : q ≠ inf)
+    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : Periodic (H q) 1)
+    (hHd : ∀ t, Differentiable ℝ (H q t)) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (hq : q ≠ inf)
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
     (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2)
     {x : ℝ → V} (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
@@ -473,8 +474,8 @@ theorem memLp_floerConformalJetCoeff_exchangePerturbation_preglueEnd (ω : Sympl
   have hHd (p : Puncture) (t : ℝ) : Differentiable ℝ (H p t) :=
     ((hHs p).comp (contDiff_const.prodMk contDiff_id)).differentiable (by norm_num)
   have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
-  obtain ⟨hFw, hFw_inf⟩ := ω.isComplexLinearMap_perturbedFDeriv_exchangePerturbation_preglueEnd hH
-    hHd hc₀ hc₁ hq (hJeq q hq) hx hxp hu hF hF_inf hv hvp hvF hR
+  obtain ⟨hFw, hFw_inf⟩ := ω.isComplexLinearMap_perturbedFDeriv_exchangePerturbation_preglueEnd
+    (hH q) (hHd q) hc₀ hc₁ hq (hJeq q hq) hx hxp hu hF hF_inf hv hvp hvF hR
   have hR₁ {r : ℝ} (hr : max (R₁ + 2) (R + 2) ≤ r) : R₁ ≤ r := by
     linarith [le_max_left (R₁ + 2) (R + 2)]
   have h1 {r : ℝ} (hr : max (R₁ + 2) (R + 2) ≤ r) : 1 < r := by
@@ -576,8 +577,8 @@ theorem isClosed_range_floerConformalSobolevOperator_exchangePerturbation_preglu
   have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
   have hx₁ : ContDiff ℝ 1 (x q) := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 0)
     (contDiff_uncurry_positiveEndHamiltonian ((hHs q).of_le (by norm_num))) (hx q)
-  obtain ⟨hFw, hFw_inf⟩ := ω.isComplexLinearMap_perturbedFDeriv_exchangePerturbation_preglueEnd hH
-    hHd hc₀ hc₁ hq (hJeq q hq) hx₁ hxp hu hF hF_inf hv hvp hvF hR
+  obtain ⟨hFw, hFw_inf⟩ := ω.isComplexLinearMap_perturbedFDeriv_exchangePerturbation_preglueEnd
+    (hH q) (hHd q) hc₀ hc₁ hq (hJeq q hq) hx₁ hxp hu hF hF_inf hv hvp hvF hR
   have hR₁ {r : ℝ} (hr : max (R₁ + 2) (R + 2) ≤ r) : R₁ ≤ r := by
     linarith [le_max_left (R₁ + 2) (R + 2)]
   -- The orbits at the ends of `w_R` are those of `u` on the ends other than `q`, and `y` on `q`.
