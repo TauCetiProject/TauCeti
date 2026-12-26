@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.RiemannEquation
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-import TauCeti.Analysis.Contour.PolarPart.PartialFraction
 import TauCeti.Analysis.Normed.Field.AtInfinity
+import TauCeti.Analysis.ODE.Complex.Fuchsian
 import TauCeti.Analysis.ODE.Complex.Wronskian
 
 /-!
@@ -44,8 +44,6 @@ singular points: holomorphy off them and the existence of the limits suffice.
 
 ## Main results
 
-* `TauCeti.fuchsian_coeffs_eq_sum_div_sub`: finitely many finite singular points with given limits
-  of the coefficients there and at `∞` determine the coefficients.
 * `TauCeti.fuchsian_coeffs_eq_riemann`: three finite singular points and `∞` ordinary give
   Riemann's equation.
 * `TauCeti.fuchsian_iff_hypergeometricEquation`: the solutions in that case, by DLMF 15.11.7.
@@ -61,7 +59,8 @@ The partial fractions of `f`, and of `g` times the product of the `z - c`, are f
 at the singular points (`TauCeti.Contour.eqOn_sum_div_sub_of_tendsto_of_injective`), and the
 remaining constants by the limits at `∞`. Fuchs's relation comes out of the limit of `z f(z)`
 (`TauCeti.Contour.tendsto_mul_cobounded_of_eqOn_sum_div_sub`). This is done once, for any number
-of points, in `TauCeti.fuchsian_coeffs_eq_sum_div_sub`; the three cases specialize it.
+of points, in `TauCeti.fuchsian_coeffs_eq_sum_div_sub` (in
+`TauCeti.Analysis.ODE.Complex.Fuchsian`); the three cases specialize it.
 
 That the claimed functions solve Euler's equation is checked by a first integral: with
 `s = z - c`, the derivative of `s^{-ρ'} (s w' - ρ w)` is `s^{1 - ρ'}` times the left side of the
@@ -88,61 +87,6 @@ open scoped Topology
 namespace TauCeti
 
 /-! ### Identification of the coefficients -/
-
-/-- If `(z - s)² g(z) → L` as `z → s` and `φ(z) = (z - s)² g(z) q(z) + (z - s) r(z)` with `q` and
-`r` continuous at `s`, then `φ(z) → L q(s)`. -/
-private theorem tendsto_of_tendsto_sub_sq_mul {g q r φ : ℂ → ℂ} {s L M : ℂ}
-    (hg : Tendsto (fun z => (z - s) ^ 2 * g z) (𝓝[≠] s) (𝓝 L)) (hq : ContinuousAt q s)
-    (hr : ContinuousAt r s) (hφ : ∀ z, φ z = (z - s) ^ 2 * g z * q z + (z - s) * r z)
-    (hM : L * q s = M) : Tendsto φ (𝓝[≠] s) (𝓝 M) := by
-  have hlin : Tendsto (fun z : ℂ => z - s) (𝓝[≠] s) (𝓝 0) := by
-    simpa using ((continuous_sub_right s).tendsto s).mono_left nhdsWithin_le_nhds
-  have h := (hg.mul (hq.tendsto.mono_left nhdsWithin_le_nhds)).add
-    (hlin.mul (hr.tendsto.mono_left nhdsWithin_le_nhds))
-  rw [zero_mul, add_zero, hM] at h
-  exact h.congr fun z => (hφ z).symm
-
-/-- **The coefficients of `w'' + f w' + g w = 0` from their limits.** Let `f`, `g` be holomorphic
-off the distinct points `a i`, with `(z - a i) f(z) → F i` and `(z - a i)² g(z) → G i` as
-`z → a i`, and with `z f(z) → L` and `z^n g(z) → K` at infinity, where `n` is the number of
-points. Then `∑ i, F i = L` (Fuchs's relation), and off the points `f` is the partial-fraction sum
-`∑ i, F i / (z - a i)` and `∏ i, (z - a i)` times `g` is
-`K + ∑ i, (∏_{j ≠ i} (a i - a j)) G i / (z - a i)`. -/
-theorem fuchsian_coeffs_eq_sum_div_sub {ι : Type*} [Fintype ι] [DecidableEq ι] {a : ι → ℂ}
-    (ha : Function.Injective a) {f g : ℂ → ℂ} {F G : ι → ℂ} {L K : ℂ}
-    (hf : DifferentiableOn ℂ f (range a)ᶜ) (hg : DifferentiableOn ℂ g (range a)ᶜ)
-    (hF : ∀ i, Tendsto (fun z => (z - a i) * f z) (𝓝[≠] a i) (𝓝 (F i)))
-    (hG : ∀ i, Tendsto (fun z => (z - a i) ^ 2 * g z) (𝓝[≠] a i) (𝓝 (G i)))
-    (hL : Tendsto (fun z => z * f z) (cobounded ℂ) (𝓝 L))
-    (hK : Tendsto (fun z => z ^ Fintype.card ι * g z) (cobounded ℂ) (𝓝 K)) :
-    ∑ i, F i = L ∧ ∀ z ∉ range a, f z = ∑ i, F i / (z - a i) ∧
-      (∏ i, (z - a i)) * g z =
-        K + ∑ i, (∏ j ∈ Finset.univ.erase i, (a i - a j)) * G i / (z - a i) := by
-  have hf' := Contour.eqOn_sum_div_sub_of_tendsto_of_injective ha hf hF
-    (tendsto_zero_of_tendsto_mul_cobounded le_rfl hL)
-  -- `g` times the product of the `z - a i`, less its limit at infinity, has simple poles.
-  have hh := Contour.eqOn_sum_div_sub_of_tendsto_of_injective ha
-    (f := fun z => (∏ i, (z - a i)) * g z - K)
-    (c := fun i => (∏ j ∈ Finset.univ.erase i, (a i - a j)) * G i)
-    (((by fun_prop : Differentiable ℂ fun z => ∏ i, (z - a i)).differentiableOn.mul hg).sub_const K)
-    (fun i => tendsto_of_tendsto_sub_sq_mul (hG i)
-      (q := fun z => ∏ j ∈ Finset.univ.erase i, (z - a j)) (r := fun _ => -K)
-      (by fun_prop) (by fun_prop)
-      (fun z => by rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]; ring) (mul_comm _ _))
-    (by
-      have h := (hK.mul (by simpa [Finset.prod_image fun _ _ _ _ h => ha h] using
-        Finset.tendsto_prod_one_sub_mul_inv_pow (Finset.univ.image a) 1)).sub_const K
-      rw [mul_one, sub_self] at h
-      refine h.congr' ?_
-      filter_upwards [eventually_ne_cobounded 0] with z hz
-      rw [mul_right_comm, ← Finset.card_univ, ← Finset.prod_const, ← Finset.prod_mul_distrib]
-      congr 2
-      exact Finset.prod_congr rfl fun i _ => by field_simp)
-  refine ⟨tendsto_nhds_unique (Contour.tendsto_mul_cobounded_of_eqOn_sum_div_sub hf') hL,
-    fun z hz => ⟨hf' hz, ?_⟩⟩
-  have h := hh hz
-  dsimp only at h
-  linear_combination h
 
 /-- **Three finite singular points: Riemann's equation.** Let `f`, `g` be holomorphic off three
 distinct points `α, β, γ`, each a regular singular point of `w'' + f w' + g w = 0` with exponents
