@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
-public import TauCeti.Probability.Kernel.Composition.Power
-public import TauCeti.Probability.Kernel.Matrix.Transition
 
 /-!
 # The real linear system for mean hitting times
@@ -47,6 +45,8 @@ and the first-step equation there, `h x = 1 + h x`, has no real solution.
   that satisfies `1 + ∑ y, κ(x, y) h y ≤ h x` off `A` bounds the mean hitting times.
 * `ProbabilityTheory.Kernel.meanHittingTime_dirac_ne_top`: if `A` is reachable from every state,
   every `E_x τ_A` is finite.
+* `ProbabilityTheory.Kernel.Invariant.forall_meanHittingTime_ne_top_iff`: every `E_π τ_x` is finite
+  exactly when the chain is irreducible.
 * `ProbabilityTheory.Kernel.toReal_meanHittingTime_dirac_of_notMem`: the first-step equation for
   the real number `E_x τ_A`, when it is finite.
 * `ProbabilityTheory.Kernel.eq_toReal_meanHittingTime_iff`: the real mean hitting times are the
@@ -174,6 +174,29 @@ theorem meanHittingTime_dirac_ne_top [Finite S] (hA : ∀ x, ∃ n : ℕ, 0 < (�
         (pow_pos hq0 _).le)
       (fun y hy => one_add_sum_le_of_lt (fun y => Finset.le_sup (Finset.mem_univ y)) hq0
         (by linarith) (by linarith [hp y hy]) (hs y hy).2) x)
+
+omit [Fintype S] in
+/-- A Markov chain on a finite state space with stationary probability law `π` is irreducible
+exactly when every mean hitting time `E_π τ_x` from stationarity is finite. -/
+theorem Invariant.forall_meanHittingTime_ne_top_iff [Finite S] {π : Measure S}
+    [IsProbabilityMeasure π] (hπ : κ.Invariant π) :
+    (∀ x, κ.meanHittingTime π {x} ≠ ⊤) ↔ IsIrreducible Measure.count κ := by
+  classical
+  have := Fintype.ofFinite S
+  refine ⟨fun h => ?_, fun _ x => ?_⟩
+  · rw [isIrreducible_count_iff_forall_reaches]
+    by_contra! hred
+    obtain ⟨x, y, hxy⟩ := hred
+    by_cases hx : π {x} = 0
+    · exact h x (meanHittingTime_eq_top_of_forall_pow_comp_eq_zero
+        (IsProbabilityMeasure.ne_zero π) fun n => by rw [hπ.pow_comp, hx])
+    · refine h y ?_
+      rw [meanHittingTime_eq_sum, ENNReal.sum_eq_top]
+      exact ⟨x, Finset.mem_univ x, by
+        rw [meanHittingTime_dirac_eq_top_of_not_reaches hxy, ENNReal.mul_top hx]⟩
+  · rw [meanHittingTime_eq_sum]
+    exact ENNReal.sum_ne_top.2 fun y _ => ENNReal.mul_ne_top (measure_ne_top _ _)
+      (meanHittingTime_dirac_ne_top (fun z => exists_pos_pow_apply_singleton z x) y)
 
 /-- **The real first-step equation.** If the mean hitting time of `A` from a state `x ∉ A` is
 finite, then, read in `ℝ`, `E_x τ_A = 1 + ∑ y, κ(x, y) E_y τ_A`. -/

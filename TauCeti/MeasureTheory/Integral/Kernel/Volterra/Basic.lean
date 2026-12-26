@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
@@ -546,7 +545,9 @@ private theorem integral_mul_add_integral_eq {T : ℝ} {H R : ℝ → ℝ → �
         rw [uIcc_of_le ht.1] at hw
         simp only [← hRH (t, w) ⟨hw.1, hw.2, ht.2⟩]
 
-private theorem continuousOn_volterra_mul {T : ℝ} {y : ℝ → ℝ} {d : ℝ × ℝ → ℝ}
+/-- If `d` is continuous on the triangle `{(t, s) | 0 ≤ s ≤ t ≤ T}` and `y` is continuous on
+`[0, T]`, then `(v, s) ↦ d (v, s) * y s` is continuous on the triangle. -/
+theorem continuousOn_volterra_mul {T : ℝ} {y : ℝ → ℝ} {d : ℝ × ℝ → ℝ}
     (hd : ContinuousOn d (volterraTriangle T)) (hy : ContinuousOn y (Icc 0 T)) :
     ContinuousOn (Function.uncurry fun v s ↦ d (v, s) * y s) (volterraTriangle T) := by
   have hm : MapsTo Prod.snd (volterraTriangle T) (Icc 0 T) := by
@@ -724,23 +725,18 @@ theorem _root_.ContDiffOn.integral_volterra_mul {m : ℕ}
         (hdiag.mul hy).add (ih (K := fun v s ↦ D (v, s) (1, 0))
           (by simpa only [Function.uncurry_def] using hd.clm_apply (contDiffOn_const (c := (1, 0))))
           (hy.of_le (by exact_mod_cast Nat.sub_le n 1)))
-      have hder := (intervalIntegral.hasDerivWithinAt_and_contDiffOn_of_forall_eq_add_integral
-        hT (fun t ↦ ∫ s in (0 : ℝ)..t, K t s * y s) q hq.continuousOn fun t ht ↦ by
-          rw [intervalIntegral.integral_same, zero_add]
-          refine integral_volterra_eq_primitive (d := fun p ↦ D p (1, 0)) ?_ hK.continuousOn
-            (hd.continuousOn.clm_apply continuousOn_const) hy.continuousOn ht
-          intro s hs v hv
-          -- Near v the path r ↦ (r, s) stays in the triangle and has velocity (1, 0).
-          have hvs : (v, s) ∈ volterraTriangle T :=
-            mem_volterraTriangle.mpr ⟨hs.le, hv.1.le, hv.2.le⟩
-          simpa only [Function.comp_def, Function.uncurry_def] using
-            (hD (v, s) hvs).comp_hasDerivAt v
-              ((hasDerivAt_id' v).prodMk (hasDerivAt_const v s))
-              (Filter.mem_of_superset (Icc_mem_nhds hv.1 hv.2) fun _ hr ↦
-                mem_volterraTriangle.mpr ⟨hs.le, hr.1, hr.2⟩)).1
-      exact (contDiffOn_succ_iff_derivWithin (uniqueDiffOn_Icc hT)).mpr
-        ⟨fun v hv ↦ (hder v hv).differentiableWithinAt, by simp,
-          hq.congr fun v hv ↦ (hder v hv).derivWithin (uniqueDiffOn_Icc hT v hv)⟩
+      refine (hq.contDiffOn_primitive (n := n) ordConnected_Icc 0).congr fun t ht ↦ ?_
+      refine integral_volterra_eq_primitive (d := fun p ↦ D p (1, 0)) ?_ hK.continuousOn
+        (hd.continuousOn.clm_apply continuousOn_const) hy.continuousOn ht
+      intro s hs v hv
+      -- Near v the path r ↦ (r, s) stays in the triangle and has velocity (1, 0).
+      have hvs : (v, s) ∈ volterraTriangle T :=
+        mem_volterraTriangle.mpr ⟨hs.le, hv.1.le, hv.2.le⟩
+      simpa only [Function.comp_def, Function.uncurry_def] using
+        (hD (v, s) hvs).comp_hasDerivAt v
+          ((hasDerivAt_id' v).prodMk (hasDerivAt_const v s))
+          (Filter.mem_of_superset (Icc_mem_nhds hv.1 hv.2) fun _ hr ↦
+            mem_volterraTriangle.mpr ⟨hs.le, hr.1, hr.2⟩)
   · intro t ht
     exact contDiffWithinAt_singleton.mono fun s hs ↦ mem_singleton_iff.mpr (by grind)
 

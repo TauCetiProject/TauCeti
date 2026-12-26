@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Constructible
 public import Mathlib.Topology.GDelta.Basic
+import TauCeti.Topology.LocallyClosed
 
 /-!
 # The interior of a dense constructible set
@@ -25,12 +26,8 @@ variable {X : Type*} [TopologicalSpace X] {s : Set X}
 /-- The frontier of a constructible set is nowhere dense. -/
 theorem isNowhereDense_frontier (hs : IsConstructible s) : IsNowhereDense (frontier s) := by
   induction hs using IsConstructible.empty_union_induction with
-  | open_retrocompact U hU _ =>
-    rw [isClosed_frontier.isNowhereDense_iff, ← frontier_compl]
-    exact interior_frontier hU.isClosed_compl
-  | union s _ t _ hs ht =>
-    exact (hs.union ht).mono <| (frontier_union_subset s t).trans <|
-      Set.union_subset_union Set.inter_subset_left Set.inter_subset_right
+  | open_retrocompact U hU _ => exact hU.isNowhereDense_frontier
+  | union s _ t _ hs ht => exact hs.frontier_union ht
   | compl s _ hs => rwa [frontier_compl]
 
 /-- A dense constructible set has dense interior, with no separation hypothesis. -/

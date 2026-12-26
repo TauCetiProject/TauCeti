@@ -90,6 +90,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `morseParametrizedEvaluation_morseParametrizedSpaceSourceComp` and
   `morseParametrizedEvaluation_morseParametrizedSpaceTargetComp`: the evaluation into Moore loops
   is multiplicative along the composition maps.
+* `morseParametrizedCocycle_h_eq_zero_of_mapsTo`: along a homotopy of maps of sublevels, the
+  parametrized cocycle never runs from the sublevel to the critical points above the level.
 * `homologyMap_eqToHom_comp_dgMorseComplexContinuationHom_curry_eq`: the continuation maps along
   `Φ 1` and along `Φ 0` agree on DG Morse homology.
 * `homologyMap_dgMorseComplexContinuationHom_eq`, `homologyMap_dgMorseComplexDirectHom_eq`: on DG
@@ -344,6 +346,20 @@ theorem morseParametrizedCocycle_h
         (hX₀.morseParametrizedEvaluation Φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hΦ hψ hθ₁ x y)
         (η.chain x y) :=
   ParametrizedChainSystem.parametrizedCocycle_h ..
+
+/-- **The parametrized cocycle along a homotopy of maps of sublevels.** If every map `Φ t` of the
+homotopy sends `{f₀ ≤ a}` into `{f₁ ≤ b}`, the entry of the parametrized cocycle along `Φ` from a
+critical point `x` of `f₀` with `f₀ x ≤ a` to a critical point `z` of `f₁` with `b < f₁ z`
+vanishes: the parametrized space from `x` to `z` is empty. -/
+theorem morseParametrizedCocycle_h_eq_zero_of_mapsTo {a b : ℝ}
+    (hab : ∀ t, MapsTo (Φ.curry t) {m | f₀ m ≤ a} {m | f₁ m ≤ b})
+    {x : criticalPoints 𝓘(ℝ, E) f₀} {z : criticalPoints 𝓘(ℝ, E') f₁} (hx : f₀ x ≤ a)
+    (hz : b < f₁ z) :
+    (hX₀.morseParametrizedCocycle Φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hΦ hψ hθ₁ η).h x z =
+      0 := by
+  have := isEmpty_morseParametrizedSpace_of_mapsTo (hX₀ := hX₀) (hX₁ := hX₁) (hf₁ := hf₁)
+    (c₀ := c₀) (c₁ := c₁) hab hx hz
+  rw [morseParametrizedCocycle_h, Subsingleton.elim (η.chain x z) 0, map_zero]
 
 end Cocycle
 

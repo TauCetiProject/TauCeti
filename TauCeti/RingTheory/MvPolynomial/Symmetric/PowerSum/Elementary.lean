@@ -12,6 +12,7 @@ import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.RingTheory.MvPolynomial.Symmetric.NewtonIdentities
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Nat.Factorial.NatCast
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -244,10 +245,8 @@ theorem isWeightedHomogeneous_esymmPsumPoly (n : ℕ) :
 
 variable {R} in
 /-- Only the variables `X 0, …, X (n - 1)`, standing for `p₁, …, p_n`, occur in `E_n`. -/
-theorem lt_of_mem_vars_esymmPsumPoly {n r : ℕ} (hr : r ∈ (esymmPsumPoly R n).vars) : r < n := by
-  obtain ⟨d, hd, hrd⟩ := (mem_vars_iff_mem_support r).mp hr
-  rw [← isWeightedHomogeneous_esymmPsumPoly R n (mem_support_iff.mp hd)]
-  exact Finsupp.le_weight_of_ne_zero' (M := ℕ) (· + 1) (Finsupp.mem_support_iff.mp hrd)
+theorem lt_of_mem_vars_esymmPsumPoly {n r : ℕ} (hr : r ∈ (esymmPsumPoly R n).vars) : r < n :=
+  (isWeightedHomogeneous_esymmPsumPoly R n).le_of_mem_vars' hr
 
 end
 

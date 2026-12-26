@@ -88,7 +88,7 @@ omit [DecidableEq V] in
 private theorem pi_phi4Measure_zero_left (b : ℝ) :
     Measure.pi (fun _ : V ↦ phi4Measure 0 b) = volume.tilted fun φ ↦ ∑ x, b * φ x ^ 2 := by
   simp only [phi4Measure_def, neg_zero, zero_mul, zero_add]
-  rw [Measure.pi_tilted _ fun _ ↦ by fun_prop, volume_pi]
+  rw [Measure.pi_tilted, volume_pi]
 
 omit [DecidableEq V] in
 /-- The weight of the product of the Gaussian single-site measures is integrable. -/

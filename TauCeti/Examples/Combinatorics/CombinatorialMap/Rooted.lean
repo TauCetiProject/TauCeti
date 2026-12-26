@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.CombinatorialMap.Rooted
+public import TauCeti.Examples.Combinatorics.CombinatorialMap.SmallMaps
 import TauCeti.Combinatorics.CombinatorialMap.Enumeration
 
 /-!
@@ -32,7 +33,7 @@ public section
 
 namespace TauCeti.Examples.CombinatorialMap
 
-open TauCeti.CombinatorialMap
+open TauCeti.CombinatorialMap TauCeti.Examples.SmallMaps
 
 /-! ### Two darts -/
 
@@ -84,36 +85,22 @@ example : Nat.card (PointedRootedClass (fun M : CombinatorialMap (Fin 4) ↦ M.I
 
 /-! ### Symmetries -/
 
-/-- The loop: one vertex and one edge. -/
-def loop : CombinatorialMap (Fin 2) where
-  σ := swap 0 1
-  α := swap 0 1
-  α_involutive := by unfold Function.Involutive; decide
-  α_free := by decide
-
 -- The swap is a symmetry of the loop, and it fixes no dart.
 example : (swap 0 1 : Perm (Fin 2)) • loop = loop ∧ ∀ d : Fin 2, swap 0 1 d ≠ d := by
   refine ⟨CombinatorialMap.ext ?_ ?_, by decide⟩
-  · rw [smul_σ, loop]
+  · rw [smul_σ, loop, ofFinTwo]
     decide
-  · rw [smul_α, loop]
+  · rw [smul_α, loop, ofFinTwo]
     decide
 
-/-- Two disjoint edges, with darts `0`, `1` and `2`, `3`. -/
-def twoEdges : CombinatorialMap (Fin 4) where
-  σ := 1
-  α := swap 0 1 * swap 2 3
-  α_involutive := by unfold Function.Involutive; decide
-  α_free := by decide
-
--- Exchanging `2` and `3` is a symmetry of the two disjoint edges that fixes the dart `0`, so this
--- map is not connected.
-example : ¬ twoEdges.IsConnected := by
+/-- The map made of two disjoint edges is not connected: exchanging the darts `2` and `3` is a
+symmetry that fixes the dart `0`. -/
+theorem not_isConnected_twoEdges : ¬ twoEdges.IsConnected := by
   have h : (swap 2 3 : Perm (Fin 4)) • twoEdges = twoEdges := by
     refine CombinatorialMap.ext ?_ ?_
-    · rw [smul_σ, twoEdges]
+    · rw [smul_σ, twoEdges, ofFinFour]
       decide
-    · rw [smul_α, twoEdges]
+    · rw [smul_α, twoEdges, ofFinFour]
       decide
   intro hM
   exact absurd (hM.eq_one_of_smul_eq_of_apply_eq h (r := 0) (by decide)) (by decide)

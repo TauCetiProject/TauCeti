@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Field.ZMod
+public import TauCeti.FieldTheory.Place.HeightOneSpectrum
 public import TauCeti.FieldTheory.Place.Rat
 
 /-!
@@ -16,6 +17,8 @@ public import TauCeti.FieldTheory.Place.Rat
 * The real place of `ℚ` is archimedean and the `2`-adic place is not.
 * The `2`-adic and `3`-adic places of `ℚ` differ: `|2|_2 = 1/2 < 1` and `|2|_3 = 1`.
 * The finite field `ZMod 3` has no places.
+* The place of a height one prime of `ℤ` containing the prime number `p` is the `p`-adic place of
+  `ℚ`, and the real place of `ℚ` is the place of no height one prime of `ℤ`.
 -/
 
 public section
@@ -55,5 +58,19 @@ example : padicPlace 2 ≠ padicPlace 3 := by
 /-- **Check.** The finite field `ZMod 3` has no places. -/
 example : IsEmpty (Place (ZMod 3)) :=
   Place.isEmpty_of_finite
+
+/-- **Check.** The place of `ℚ` attached to a height one prime of `ℤ` that contains the prime
+number `p` is the `p`-adic place: it is less than `1` at `p`. -/
+example (p : ℕ) [Fact p.Prime] (v : IsDedekindDomain.HeightOneSpectrum ℤ)
+    (hv : (p : ℤ) ∈ v.asIdeal) : v.fieldPlace ℚ = padicPlace p :=
+  rep_prime_lt_one_iff.mp (by simpa using (v.rep_fieldPlace_algebraMap_lt_one_iff ℚ).mpr hv)
+
+/-- **Check.** The real place of `ℚ` is not the place of a height one prime of `ℤ`: it is
+archimedean. -/
+example : realPlace ∉ Set.range
+    (IsDedekindDomain.HeightOneSpectrum.fieldPlace ℚ :
+      IsDedekindDomain.HeightOneSpectrum ℤ → Place ℚ) := by
+  rintro ⟨v, hv⟩
+  exact v.not_isArchimedean_fieldPlace ℚ (hv ▸ isArchimedean_realPlace)
 
 end TauCeti.Examples.FieldPlace

@@ -13,9 +13,10 @@ import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.Int.Cast.Basic
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Pi
 
 /-!
-# Finite products and sums against `Pi.single`
+# Products of coordinates and sums against `Pi.single`
 
 A product `∏ j, f j ^ e j` whose exponent vector `e` is `Pi.single i a` is the single power
 `f i ^ a`. For exponent vectors `α : ι → ℕ` over a finite type, this file records how the total
@@ -26,6 +27,9 @@ coordinate `i` to another coordinate.
 
 ## Main results
 
+* `Fintype.prodMonoidHom` takes the product of the coordinates. It is surjective when the
+  index type is nonempty.
+
 * `Function.Injective.extend_zero_eq_sum_single`: extending by zero along an injection from a
   finite type is the sum of the one-hot vectors of the values.
 * `Finset.univ_prod_mulSingle_mulSingle`, `Finset.univ_sum_single_single`: double dependent product
@@ -34,6 +38,8 @@ coordinate `i` to another coordinate.
 * `Fintype.prod_pow_pi_single`: `∏ j, f j ^ Pi.single i a j = f i ^ a`.
 * `Fintype.sum_intCast_sub_pi_single_mul`: lowering the integer weight at `i` by `c` lowers
   `∑ j, χ j g j` by `c g i`.
+* `Nat.sum_sub_pi_single_one`: lowering a nonzero entry `f i` by `1` lowers the sum of `f` over a
+  finset containing `i` by `1`.
 * `Fintype.sum_add_pi_single_sq`: adding `a` at coordinate `j` changes `∑ i, f i ^ 2` by
   `2 a f j + a²`.
 * `Pi.exists_eq_add_single_one`: an exponent vector with a positive `i`-th entry is `γ + e_i`.
@@ -113,6 +119,15 @@ theorem Fintype.sum_intCast_sub_pi_single_mul [Fintype ι] [DecidableEq ι] {R :
     ∑ j, ((χ j - Pi.single (M := fun _ ↦ ℤ) i c j : ℤ) : R) * g j =
       ∑ j, (χ j : R) * g j - c * g i := by
   simp [sub_mul, Finset.sum_sub_distrib, Pi.single_apply]
+
+/-- Lowering a nonzero entry `f i` by `1` lowers the sum of `f` over a finset containing `i`
+by `1`. -/
+theorem Nat.sum_sub_pi_single_one [DecidableEq ι] {s : Finset ι} {f : ι → ℕ} {i : ι}
+    (his : i ∈ s) (hi : f i ≠ 0) :
+    ∑ j ∈ s, (f - Pi.single i 1 : ι → ℕ) j = ∑ j ∈ s, f j - 1 := by
+  simp only [Pi.sub_apply]
+  rw [Finset.sum_tsub_distrib _ fun j _ =>
+    Pi.single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hi) j, Finset.sum_pi_single', ite_eq_left his]
 
 /-- Adding `a` at coordinate `j` changes a sum of squares by `2 a f j + a²`. -/
 theorem Fintype.sum_add_pi_single_sq [Fintype ι] [DecidableEq ι] {R : Type*} [CommSemiring R]
@@ -300,3 +315,25 @@ theorem eq_sum_units_smul_single_of_support_subset {A M : Type*} [Monoid A] [Fin
     exact hx y.isUnit
 
 end TauCeti
+
+namespace Fintype
+
+variable {ι M : Type*} [Fintype ι] [CommMonoid M]
+
+/-- Multiplication of all coordinates as a monoid homomorphism. -/
+@[to_additive /-- Summation of all coordinates as an additive homomorphism. -/]
+def prodMonoidHom : (ι → M) →* M :=
+  ∏ i, Pi.evalMonoidHom (fun _ : ι ↦ M) i
+
+@[to_additive (attr := simp)]
+theorem prodMonoidHom_apply (u : ι → M) : prodMonoidHom u = ∏ i, u i := by
+  simp [prodMonoidHom]
+
+@[to_additive]
+theorem prodMonoidHom_surjective [Nonempty ι] :
+    Function.Surjective (prodMonoidHom (ι := ι) (M := M)) := by
+  classical
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  exact fun x ↦ ⟨Pi.mulSingle i x, by simp⟩
+
+end Fintype

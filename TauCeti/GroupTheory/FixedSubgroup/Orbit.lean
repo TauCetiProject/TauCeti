@@ -56,6 +56,11 @@ and `φ` both be the `q`-th power map. The action is transitive and the Lang map
 points are the nonzero elements of the field with `q` elements, on which the fixed subgroup acts
 through multiplication by squares, with two orbits: the squares and the non-squares.
 
+If a fixed point `x` has trivial stabilizer, the translate `g • x` is fixed exactly when `σ` fixes
+`g` (`MulActionHom.map_smul_eq_smul_iff_of_stabilizer_eq_bot`). For a transitive action, `x` is
+then the only fixed point exactly when `σ` fixes no element other than the identity
+(`MulActionHom.existsUnique_map_eq_self_iff_fixedSubgroup_eq_bot`).
+
 The intended application has `H` the group of points of a connected algebraic group over an
 algebraic closure of a finite field, acting on the points of a variety, with `σ` and `φ` the
 Frobenius maps. The Lang map is then surjective on `H` by the Lang–Steinberg theorem, and on each
@@ -76,6 +81,8 @@ of an orbit with connected stabilizers form a single orbit of the group of ratio
   `MulActionHom.isPretransitive_fixedPoints`: transitivity of the fixed subgroup on the fixed
   points of an orbit.
 * `MulActionHom.fixedPointsOrbitEquiv`: the bijection `H^σ \ X^φ ≃ (H \ X)^φ`.
+* `MulActionHom.existsUnique_map_eq_self_iff_fixedSubgroup_eq_bot`: a criterion for the fixed
+  point of an equivariant map of a regular action to be unique.
 
 ## References
 
@@ -208,6 +215,32 @@ theorem isPretransitive_fixedPoints [IsPretransitive H X] {x : X} (hx : φ x = x
   rw [← quotientMk_eq_quotientMk_iff_exists_smul_eq,
     φ.fixedPoints.quotientMk_eq_quotientMk_iff_exists_mem_smul_eq]
   exact φ.exists_mem_fixedSubgroup_smul_eq hx y.property (by simp [orbit_eq_univ]) hLang
+
+/-! ### Fixed points of a free action -/
+
+/-- For a `σ`-equivariant map `φ` and a point `x` fixed by `φ` with trivial stabilizer, the
+translate `g • x` is fixed by `φ` exactly when `σ` fixes `g`. -/
+theorem map_smul_eq_smul_iff_of_stabilizer_eq_bot {x : X} (hx : φ x = x)
+    (hstab : stabilizer H x = ⊥) (g : H) : φ (g • x) = g • x ↔ σ g = g := by
+  rw [φ.map_smul_eq_smul_iff_mem_stabilizer hx, hstab, Subgroup.mem_bot, inv_mul_eq_one, eq_comm]
+
+/-- **When the fixed point of a regular action is unique.** Let `H` act transitively on `X`, and
+let `x` be a point fixed by the `σ`-equivariant map `φ` whose stabilizer is trivial, so that
+`g ↦ g • x` identifies `H` with `X`. Then `x` is the only point fixed by `φ` exactly when the
+identity is the only element of `H` fixed by `σ`. -/
+theorem existsUnique_map_eq_self_iff_fixedSubgroup_eq_bot [IsPretransitive H X] {x : X}
+    (hx : φ x = x) (hstab : stabilizer H x = ⊥) : (∃! y, φ y = y) ↔ fixedSubgroup σ = ⊥ := by
+  rw [Subgroup.eq_bot_iff_forall]
+  constructor
+  · intro hu g hg
+    have hgx : g • x = x := hu.unique
+      ((φ.map_smul_eq_smul_iff_of_stabilizer_eq_bot hx hstab g).mpr (mem_fixedSubgroup.mp hg)) hx
+    simpa [hstab] using (mem_stabilizer_iff.mpr hgx : g ∈ stabilizer H x)
+  · intro h
+    refine ⟨x, hx, fun y hy ↦ ?_⟩
+    obtain ⟨g, rfl⟩ := exists_smul_eq H x y
+    have hg := (φ.map_smul_eq_smul_iff_of_stabilizer_eq_bot hx hstab g).mp hy
+    rw [h g (mem_fixedSubgroup.mpr hg), one_smul]
 
 /-! ### Fixed orbits and orbits of fixed points -/
 

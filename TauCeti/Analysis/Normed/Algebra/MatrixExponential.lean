@@ -20,6 +20,7 @@ import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Data.Matrix.Mul
 public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -41,7 +42,8 @@ The file also records the exponential identities that are specific to matrices: 
 laws `exp A * exp (-A) = 1` and `exp (-A) * exp A = 1`, together with their forms against an
 arbitrary factor, for an arbitrary matrix over any complete normed entry ring; the invariance of
 the trace under conjugation by the two exponential weights in either order, which needs
-commutative entries; the entrywise effect of conjugating by the exponential line of a real
+commutative entries, as does passing conjugation by an invertible matrix inside a product of
+exponentials; the entrywise effect of conjugating by the exponential line of a real
 diagonal matrix; the half-split identity `exp A = exp (A / 2) * exp (A / 2)`; and, for a
 Hermitian matrix `K`, the positivity of `Tr (exp K)` and of `x ↦ Tr (exp K * x)`, and the
 criterion `det (exp K) = 1 ↔ trace K = 0`.
@@ -72,7 +74,8 @@ exponential of its eigenvalue.
 
 * `Matrix.exp_series_hasSum_exp_apply`: the rational exponential series at a matrix entry.
 * `Matrix.exp_map`: applying a continuous ring homomorphism entrywise commutes with the
-  exponential.
+  exponential; `Matrix.exp_smul_map`: applying a continuous `𝕜`-algebra homomorphism entrywise
+  commutes with `M ↦ exp (c • M)` for `c : 𝕜`.
 * `Matrix.IsUpperTriangular.exp_submatrix`: restriction to order-connected index sets.
 * `Matrix.exp_apply_eq_of_forall_pow_apply_eq`: comparison of exponential entries through powers.
 * `Matrix.exp_mul_eq_mul_exp_of_mul_eq_mul`: a rectangular intertwiner also intertwines the
@@ -93,6 +96,8 @@ exponential of its eigenvalue.
 * `Matrix.IsUpperTriangular.exp_apply_diag`: diagonal entries of a triangular exponential.
 * `Matrix.IsUpperTriangular.exp_apply_diag_pos`: real diagonal entries exponentiate to positive
   real diagonal entries.
+* `Matrix.StrictBlockTriangular.isUpperUnitriangular_normedSpace_exp`: the exponential of a
+  strictly upper-triangular matrix is upper unitriangular.
 * `Matrix.StrictBlockTriangular.normedSpace_exp_apply_of_le` and
   `Matrix.StrictBlockTriangular.det_normedSpace_exp_eq_one`: the exponential of a strictly
   block-triangular matrix agrees with the identity wherever `b j ≤ b i` and has determinant one.
@@ -112,6 +117,9 @@ exponential of its eigenvalue.
   unitary.
 * `Matrix.trace_exp_neg_mul_mul_exp`, `Matrix.trace_exp_mul_mul_exp_neg`: conjugating by the two
   exponential weights preserves the trace, in both orientations.
+* `Matrix.list_prod_map_exp_conj`: conjugation by an invertible matrix passes inside a product of
+  matrix exponentials, `∏ exp (U A U⁻¹) = U (∏ exp A) U⁻¹`, extending Mathlib's `Matrix.exp_conj`
+  to lists.
 * `Matrix.exp_neg_smul_diagonal_mul_mul_exp_smul_diagonal_apply`: conjugating by the exponential
   line of a real diagonal matrix `diagonal d` multiplies entry `(i, j)` by `e^{t (d j - d i)}`.
 * `Matrix.exp_eq_mul_exp_half`: the exponential of a matrix is the square of its half.
@@ -305,6 +313,16 @@ theorem exp_reindex {p q : Type*} [Fintype p] [Fintype q] [DecidableEq p] [Decid
 
 end EntrySeries
 
+/-- Applying a continuous `𝕜`-algebra homomorphism to the entries of a matrix commutes with
+`M ↦ exp (c • M)`, for every scalar `c : 𝕜`. -/
+theorem exp_smul_map {𝕜 R S F l : Type*} [NormedField 𝕜] [NormedAlgebra ℚ 𝕜] [NormedRing R]
+    [NormedAlgebra 𝕜 R] [CompleteSpace R] [Ring S] [TopologicalSpace S] [IsTopologicalRing S]
+    [T2Space S] [Algebra 𝕜 S] [FunLike F R S] [AlgHomClass F 𝕜 R S] [Fintype l] [DecidableEq l]
+    (f : F) (hf : Continuous f) (c : 𝕜) (M : Matrix l l R) :
+    exp (c • M.map f) = (exp (c • M)).map f := by
+  let +nondep : NormedAlgebra ℚ R := .restrictScalars ℚ 𝕜 R
+  rw [← Matrix.map_smul _ _ fun a ↦ map_smul f c a, exp_map f hf]
+
 section StrictBlockTriangular
 
 variable {n R α : Type*} [Fintype n] [DecidableEq n] [LinearOrder α] {b : n → α}
@@ -318,6 +336,17 @@ theorem StrictBlockTriangular.normedSpace_exp_apply_of_le [Ring R] [Algebra ℚ 
     NormedSpace.exp M i j = (1 : Matrix n n R) i j := by
   rw [(isNilpotent_of_apply_eq_zero_of_le (M := M) fun _ _ h ↦ hM h).normedSpace_exp_eq_exp,
     hM.exp_apply_of_le hij]
+
+/-- The exponential of a strictly upper-triangular matrix is upper unitriangular, for any ring
+topology on the matrices. -/
+theorem StrictBlockTriangular.isUpperUnitriangular_normedSpace_exp [Ring R] [Algebra ℚ R]
+    [TopologicalSpace (Matrix n n R)] [IsTopologicalRing (Matrix n n R)] [LinearOrder n]
+    {M : Matrix n n R} (hM : M.StrictBlockTriangular id) :
+    (NormedSpace.exp M).IsUpperUnitriangular := by
+  rw [(isNilpotent_of_apply_eq_zero_of_le (M := M) fun _ _ h ↦ hM h).normedSpace_exp_eq_exp]
+  -- the finite statement uses the decidable equality of the linear order
+  obtain rfl : ‹DecidableEq n› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
+  exact IsUpperTriangular.isUpperUnitriangular_exp hM.blockTriangular fun _ ↦ hM le_rfl
 
 /-- The exponential of a strictly block-triangular matrix over a commutative `ℚ`-algebra has
 determinant one, for any ring topology on the matrices. -/
@@ -643,6 +672,18 @@ theorem trace_exp_neg_mul_mul_exp (A x : Matrix m m 𝔸) :
 theorem trace_exp_mul_mul_exp_neg (A x : Matrix m m 𝔸) :
     (NormedSpace.exp A * x * NormedSpace.exp (-A)).trace = x.trace := by
   rw [Matrix.trace_mul_comm (NormedSpace.exp A * x) (NormedSpace.exp (-A)), exp_neg_mul_exp_mul]
+
+/-- Conjugation by an invertible matrix passes inside a product of matrix exponentials. -/
+theorem list_prod_map_exp_conj {U : Matrix m m 𝔸} (hU : IsUnit U) (L : List (Matrix m m 𝔸)) :
+    ((L.map fun A ↦ U * A * U⁻¹).map NormedSpace.exp).prod =
+      U * (L.map NormedSpace.exp).prod * U⁻¹ := by
+  have hdet : IsUnit U.det := (isUnit_iff_isUnit_det U).mp hU
+  have hUU : U⁻¹ * U = 1 := nonsing_inv_mul U hdet
+  have h := list_prod_map_mul_eq_mul_list_prod_map L U
+    (fun A ↦ NormedSpace.exp (U * A * U⁻¹)) NormedSpace.exp
+    fun A _ ↦ by rw [exp_conj U A hU, Matrix.mul_assoc, hUU, Matrix.mul_one]
+  rw [List.map_map, Function.comp_def, ← h, Matrix.mul_assoc, mul_nonsing_inv U hdet,
+    Matrix.mul_one]
 
 end CommutativeEntries
 

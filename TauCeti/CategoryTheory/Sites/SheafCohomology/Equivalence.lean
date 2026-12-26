@@ -27,23 +27,33 @@ over `e.inverse.obj V`.
 
 ## Main declarations
 
-* `TauCeti.CategoryTheory.sheafCongrInverseFreeYonedaIso`: the transport back of the free abelian
-  sheaf on `V` is the free abelian sheaf on `e.inverse V`.
-* `TauCeti.CategoryTheory.cohomologyPresheafEvaluationIsoSheafCongr`: the comparison, natural in
-  the coefficient sheaf.
-* `TauCeti.CategoryTheory.cohomologyPresheafObjIsoSheafCongr`: the comparison
+* `CategoryTheory.GrothendieckTopology.sheafCongrInverseFreeYonedaIso`: the transport back of the
+  free abelian sheaf on `V` is the free abelian sheaf on `e.inverse V`.
+* `CategoryTheory.GrothendieckTopology.cohomologyPresheafFunctorIsoSheafCongr`: the comparison of
+  cohomology presheaves, natural in the coefficient sheaf.
+* `CategoryTheory.GrothendieckTopology.cohomologyPresheafEvaluationIsoSheafCongr`: its evaluation
+  at `V`.
+* `CategoryTheory.GrothendieckTopology.cohomologyPresheafObjIsoSheafCongr`: the comparison
   `Hⁿ(V, e_* F) ≅ Hⁿ(e.inverse V, F)` for a single sheaf `F`.
 
 Both directions of the site-equivalence comparison preserve resolution cocycle classes.
+
+## References
+
+* The proof that `cohomologyPresheafFunctorIsoSheafCongr` is natural follows that of
+  `CategoryTheory.GrothendieckTopology.cohomologyPresheafFunctorOverIso` for a localized site,
+  which comes from the
+  [lookahead development](https://github.com/roed-math/TauCeti-w2-fresh/tree/877ee6253118ae038b46aca137f48841db354fe9)
+  of the Leray and Čech spectral sequences.
 -/
 
 public section
 
-open CategoryTheory Limits Opposite
+open CategoryTheory Limits Opposite TauCeti.CategoryTheory
 
-namespace TauCeti.CategoryTheory
+namespace CategoryTheory.GrothendieckTopology
 
-universe v u₁ u₂
+universe w v u₁ u₂
 
 noncomputable section
 
@@ -74,17 +84,17 @@ def sheafCongrInverseFreeYonedaIso (V : D) :
   (sheafCongrInverseFreeYonedaCorepresentation J K e V).uniqueUpToIso
     (freeYonedaSheafCorepresentableBy J (e.inverse.obj V))
 
-variable [HasExt.{v} (Sheaf J AddCommGrpCat.{v})] [HasExt.{v} (Sheaf K AddCommGrpCat.{v})]
+variable [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] [HasExt.{w} (Sheaf K AddCommGrpCat.{v})]
 
 /-- Sheaf cohomology is invariant under an equivalence of sites: the cohomology at `V : D` of the
 sheaf transported along `e.sheafCongr J K` is the cohomology of the original sheaf at
 `e.inverse.obj V`, naturally in the coefficient sheaf. -/
 def cohomologyPresheafEvaluationIsoSheafCongr (n : ℕ) (V : D) :
     (e.sheafCongr J K AddCommGrpCat.{v}).functor ⋙
-        _root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor K n ⋙
-          (evaluation Dᵒᵖ AddCommGrpCat.{v}).obj (op V) ≅
-      _root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor J n ⋙
-        (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op (e.inverse.obj V)) := by
+        Sheaf.cohomologyPresheafFunctor K n ⋙
+          (evaluation Dᵒᵖ AddCommGrpCat.{w}).obj (op V) ≅
+      Sheaf.cohomologyPresheafFunctor J n ⋙
+        (evaluation Cᵒᵖ AddCommGrpCat.{w}).obj (op (e.inverse.obj V)) := by
   rw [cohomologyPresheafFunctor_eq, cohomologyPresheafFunctor_eq]
   -- These explicit functors expose Mathlib's generic Equivalence.inverse_additive instance.
   let adj : (e.sheafCongr J K AddCommGrpCat.{v}).inverse ⊣
@@ -101,15 +111,50 @@ def cohomologyPresheafEvaluationIsoSheafCongr (n : ℕ) (V : D) :
 sheaf transported along `e.sheafCongr J K` is the cohomology of the original sheaf at
 `e.inverse.obj V`. -/
 def cohomologyPresheafObjIsoSheafCongr (F : Sheaf J AddCommGrpCat.{v}) (n : ℕ) (V : D) :
-    _root_.CategoryTheory.Sheaf.H'.{v} ((e.sheafCongr J K AddCommGrpCat.{v}).functor.obj F) n V ≅
-      _root_.CategoryTheory.Sheaf.H'.{v} F n (e.inverse.obj V) :=
+    Sheaf.H'.{w} ((e.sheafCongr J K AddCommGrpCat.{v}).functor.obj F) n V ≅
+      Sheaf.H'.{w} F n (e.inverse.obj V) :=
   (cohomologyPresheafEvaluationIsoSheafCongr J K e n V).app F
+
+/-- The comparison for a single sheaf is the component of the evaluated comparison. -/
+lemma cohomologyPresheafObjIsoSheafCongr_def (F : Sheaf J AddCommGrpCat.{v}) (n : ℕ) (V : D) :
+    cohomologyPresheafObjIsoSheafCongr J K e F n V =
+      (cohomologyPresheafEvaluationIsoSheafCongr J K e n V).app F :=
+  (rfl)
+
+open CategoryTheory.Abelian in
+/-- On classes, the comparison transports an extension along the equivalence and then precomposes
+it with the comparison of free abelian sheaves. -/
+lemma cohomologyPresheafObjIsoSheafCongr_hom_apply (F : Sheaf J AddCommGrpCat.{v}) (n : ℕ)
+    (V : D) (x : Sheaf.H'.{w} ((e.sheafCongr J K AddCommGrpCat.{v}).functor.obj F) n V) :
+    F.H'AddEquivExt n (e.inverse.obj V)
+        ((cohomologyPresheafObjIsoSheafCongr J K e F n V).hom x) =
+      (Ext.mk₀ (sheafCongrInverseFreeYonedaIso J K e V).inv).comp
+        ((Adjunction.extEquiv (F := (e.sheafCongr J K AddCommGrpCat.{v}).inverse)
+            (G := (e.sheafCongr J K AddCommGrpCat.{v}).functor)
+            (e.sheafCongr J K AddCommGrpCat.{v}).symm.toAdjunction).symm
+          (((e.sheafCongr J K AddCommGrpCat.{v}).functor.obj F).H'AddEquivExt n V x))
+        (zero_add n) :=
+  (rfl)
+
+open CategoryTheory.Abelian in
+/-- On classes, the inverse comparison precomposes an extension with the comparison of free
+abelian sheaves and then transports it back along the equivalence. -/
+lemma cohomologyPresheafObjIsoSheafCongr_inv_apply (F : Sheaf J AddCommGrpCat.{v}) (n : ℕ)
+    (V : D) (y : Sheaf.H'.{w} F n (e.inverse.obj V)) :
+    ((e.sheafCongr J K AddCommGrpCat.{v}).functor.obj F).H'AddEquivExt n V
+        ((cohomologyPresheafObjIsoSheafCongr J K e F n V).inv y) =
+      Adjunction.extEquiv (F := (e.sheafCongr J K AddCommGrpCat.{v}).inverse)
+        (G := (e.sheafCongr J K AddCommGrpCat.{v}).functor)
+        (e.sheafCongr J K AddCommGrpCat.{v}).symm.toAdjunction
+        ((Ext.mk₀ (sheafCongrInverseFreeYonedaIso J K e V).hom).comp
+          (F.H'AddEquivExt n (e.inverse.obj V) y) (zero_add n)) :=
+  (rfl)
 
 /-! ### Resolution-class normalization under the native equivalence -/
 
 open CochainComplex CategoryTheory.Abelian
 
-omit [HasExt (Sheaf J AddCommGrpCat.{v})] [HasExt (Sheaf K AddCommGrpCat.{v})] in
+omit [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] [HasExt.{w} (Sheaf K AddCommGrpCat.{v})] in
 /-- The inverse free-Yoneda comparison preserves the represented section. -/
 lemma sheafCongrInverseFreeYonedaIso_evaluation (V : D)
     (F : Sheaf J AddCommGrpCat.{v})
@@ -198,7 +243,81 @@ lemma cohomologyPresheafEvaluationIsoSheafCongr_inv_resolutionClass
     (cohomologyPresheafEvaluationIsoSheafCongr_resolutionClass J K e L ι hι hι' hL V s hs)
   exact h.symm.trans (Iso.hom_inv_id_apply q _)
 
+/-! ### Naturality in the object of the site -/
+
+omit [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] [HasExt.{w} (Sheaf K AddCommGrpCat.{v})] in
+/-- The inverse free abelian sheaf comparison is natural in the object of the site. -/
+lemma sheafCongrInverseFreeYonedaIso_inv_naturality {V W : D} (g : V ⟶ W) :
+    (freeYonedaSheafFunctor J).map (e.inverse.map g) ≫
+        (sheafCongrInverseFreeYonedaIso J K e W).inv =
+      (sheafCongrInverseFreeYonedaIso J K e V).inv ≫
+        (e.sheafCongr J K AddCommGrpCat.{v}).inverse.map ((freeYonedaSheafFunctor K).map g) := by
+  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+  let adj : (e.sheafCongr J K AddCommGrpCat.{v}).inverse ⊣
+      (e.sheafCongr J K AddCommGrpCat.{v}).functor :=
+    (e.sheafCongr J K AddCommGrpCat.{v}).symm.toAdjunction
+  apply (adj.homEquiv _ _).injective
+  apply (freeYonedaSheafSectionsEquiv K V _).injective
+  -- Under sheafCongr, restriction along g is restriction along e.inverse.map g.
+  rw [adj.homEquiv_naturality_left, freeYonedaSheafSectionsEquiv_naturality_left]
+  refine (sheafCongrInverseFreeYonedaIso_evaluation J K e V _ _).trans ?_
+  let A := (freeYonedaSheafFunctor J).obj (e.inverse.obj W)
+  simpa only [Category.comp_id] using!
+    (freeYonedaSheafSectionsEquiv_naturality_left J (e.inverse.map g) A (𝟙 A)).trans
+      (congrArg (A.obj.map (e.inverse.map g).op)
+        (sheafCongrInverseFreeYonedaIso_evaluation J K e W A (𝟙 A)).symm)
+
+/-- Transport along an equivalence of sites identifies the cohomology presheaf with the
+original cohomology presheaf precomposed with the inverse equivalence. -/
+def cohomologyPresheafFunctorIsoSheafCongr (n : ℕ) :
+    (e.sheafCongr J K AddCommGrpCat.{v}).functor ⋙ Sheaf.cohomologyPresheafFunctor K n ≅
+      Sheaf.cohomologyPresheafFunctor J n ⋙
+        (Functor.whiskeringLeft _ _ AddCommGrpCat.{w}).obj e.inverse.op :=
+  NatIso.ofComponents
+    (fun F ↦ NatIso.ofComponents (fun V ↦ cohomologyPresheafObjIsoSheafCongr J K e F n V.unop)
+      (fun {V W} g ↦ by
+        ext x
+        let adj : (e.sheafCongr J K AddCommGrpCat.{v}).inverse ⊣
+            (e.sheafCongr J K AddCommGrpCat.{v}).functor :=
+          (e.sheafCongr J K AddCommGrpCat.{v}).symm.toAdjunction
+        have h := congrArg
+          (fun y ↦ (Ext.mk₀ (sheafCongrInverseFreeYonedaIso J K e W.unop).inv).comp y
+            (zero_add n))
+          (adj.extEquiv_symm_naturality_left₀ ((freeYonedaSheafFunctor K).map g.unop)
+            (((e.sheafCongr J K AddCommGrpCat.{v}).functor.obj F).H'AddEquivExt n V.unop x))
+        rw [Ext.mk₀_comp_mk₀_assoc, ← sheafCongrInverseFreeYonedaIso_inv_naturality,
+          ← Ext.mk₀_comp_mk₀_assoc] at h
+        -- Restriction precomposes Ext classes with the free sheaf map. The comparison
+        -- first applies inverse adjunction and then precomposes with the free sheaf iso.
+        exact h))
+    (fun {F G} f ↦ by
+      ext V : 2
+      exact (cohomologyPresheafEvaluationIsoSheafCongr J K e n V.unop).hom.naturality f)
+
+/-- The components of the presheaf comparison are the comparisons at a sheaf and an object. -/
+@[simp]
+lemma cohomologyPresheafFunctorIsoSheafCongr_app_app (F : Sheaf J AddCommGrpCat.{v}) (n : ℕ)
+    (V : D) :
+    ((cohomologyPresheafFunctorIsoSheafCongr J K e n).app F).app (op V) =
+      cohomologyPresheafObjIsoSheafCongr J K e F n V :=
+  (rfl)
+
+/-- The forward components of the presheaf comparison are those of the objectwise comparisons. -/
+@[simp]
+lemma cohomologyPresheafFunctorIsoSheafCongr_hom_app_app (F : Sheaf J AddCommGrpCat.{v}) (n : ℕ)
+    (V : D) :
+    ((cohomologyPresheafFunctorIsoSheafCongr J K e n).hom.app F).app (op V) =
+      (cohomologyPresheafObjIsoSheafCongr J K e F n V).hom :=
+  (rfl)
+
+/-- The inverse components of the presheaf comparison are those of the objectwise comparisons. -/
+@[simp]
+lemma cohomologyPresheafFunctorIsoSheafCongr_inv_app_app (F : Sheaf J AddCommGrpCat.{v}) (n : ℕ)
+    (V : D) :
+    ((cohomologyPresheafFunctorIsoSheafCongr J K e n).inv.app F).app (op V) =
+      (cohomologyPresheafObjIsoSheafCongr J K e F n V).inv :=
+  (rfl)
 
 end
 
-end TauCeti.CategoryTheory
+end CategoryTheory.GrothendieckTopology

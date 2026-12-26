@@ -20,10 +20,25 @@ and which has a centre adjacent to every other vertex of the set.
 imperfect graph. By `SimpleGraph.isStarCutset_singleton_iff`, deleting any single vertex of
 such a graph leaves a preconnected graph.
 
+The lemma has the following consequences for a minimal imperfect graph `G`, which are the forms in
+which it is used in the homogeneous pair lemma.
+
+* `SimpleGraph.IsMinimalImperfect.connected`, `SimpleGraph.IsMinimalImperfect.connected_compl`:
+  `G` and its complement are connected.
+* `SimpleGraph.IsMinimalImperfect.preconnected_induce_compl_of_isClique`: `G` has no clique
+  cutset.
+* `SimpleGraph.IsMinimalImperfect.exists_notMem_adj_and_not_adj_of_not_adj`: an outside
+  nonneighbour of a prescribed vertex in a nontrivial set can be chosen to see the set.
+* `SimpleGraph.IsMinimalImperfect.exists_notMem_adj_and_not_adj`: `G` has no homogeneous set, a
+  set of at least two vertices, missing some vertex, to which every other vertex is complete or
+  anticomplete.
+
 ## References
 
 * V. Chvátal, *Star-cutsets and perfect graphs* (1985), for the star cutset lemma.
 * N. Trotignon, *Perfect graphs: a survey*, Lemma 4.1 (p. 11), for the proof.
+* V. Chvátal and N. Sbihi, *Bull-free Berge graphs are perfect*, Graphs and Combinatorics **3**
+  (1987), 127–139, The Results, for the absence of homogeneous sets.
 -/
 
 public section
@@ -85,5 +100,86 @@ theorem IsMinimalImperfect.not_isStarCutset (hG : G.IsMinimalImperfect) (S : Set
   intro y hyK hyY
   have hne := ne_of_mem_of_not_mem hxX hyY.2
   exact hyY.2 (ConnectedComponent.mem_image_val_supp_of_adj hxX (hK.isClique hxK hyK hne) hyY.1)
+
+/-! ### Consequences of the star cutset lemma -/
+
+namespace IsMinimalImperfect
+
+variable (hG : G.IsMinimalImperfect)
+include hG
+
+/-- A minimal imperfect graph is connected. -/
+theorem connected : G.Connected := by
+  -- Two vertices `a`, `b` in different components give the star cutset `{a}`: the vertex `a` has
+  -- a neighbour `x`, since it is not dominated by `b`, and `x` is still separated from `b`.
+  have := hG.nonempty
+  refine ⟨fun a b ↦ by_contra fun hab ↦ ?_⟩
+  have hba : b ≠ a := by rintro rfl; exact hab .rfl
+  obtain ⟨x, hx, -⟩ := Set.not_subset.1 (hG.not_neighborSet_subset hba.symm)
+  refine hG.not_isStarCutset {a} (isStarCutset_singleton_iff.2 fun hp ↦ hab ?_)
+  have hr := (hp ⟨x, (G.ne_of_adj hx).symm⟩ ⟨b, hba⟩).map (Embedding.induce _).toHom
+  exact (Adj.reachable hx).trans hr
+
+/-- The complement of a minimal imperfect graph is connected. -/
+theorem connected_compl : Gᶜ.Connected :=
+  hG.compl.connected
+
+/-- A minimal imperfect graph has no clique cutset: deleting a clique leaves a preconnected graph.
+For the empty clique this is the preconnectedness of the graph itself. -/
+theorem preconnected_induce_compl_of_isClique {S : Set V} (hS : G.IsClique S) :
+    (G.induce Sᶜ).Preconnected := by
+  obtain rfl | ⟨s, hs⟩ := S.eq_empty_or_nonempty
+  · rw [Set.compl_empty, G.induceUnivIso.preconnected_iff]
+    exact hG.connected.preconnected
+  -- a nonempty clique is a star cutset with any of its vertices as centre
+  by_contra h
+  exact hG.not_isStarCutset S (isStarCutset_def.2 ⟨⟨s, hs, fun x hx hxs ↦ hS hs hx hxs.symm⟩, h⟩)
+
+/-- In a minimal imperfect graph, if a vertex `q` of a nontrivial set `Q` has a nonneighbour
+outside `Q`, then some nonneighbour of `q` outside `Q` has a neighbour in `Q`. -/
+theorem exists_notMem_adj_and_not_adj_of_not_adj {Q : Set V} {q q' w : V}
+    (hq : q ∈ Q) (hq' : q' ∈ Q) (hne : q' ≠ q) (hw : w ∉ Q) (hwq : ¬G.Adj w q) :
+    ∃ y ∉ Q, ∃ x ∈ Q, G.Adj y x ∧ ¬G.Adj y q := by
+  -- Otherwise deleting `q` and its outside neighbours would separate the rest of `Q`
+  -- from the remaining outside vertices.
+  let S := insert q {x | x ∉ Q ∧ G.Adj x q}
+  have hcen : ∀ x ∈ S, x ≠ q → G.Adj q x := by
+    rintro x (rfl | ⟨-, hx⟩) hxq
+    · exact (hxq rfl).elim
+    · exact hx.symm
+  have hp : (G.induce Sᶜ).Preconnected := by
+    by_contra h
+    exact hG.not_isStarCutset S (isStarCutset_def.2 ⟨⟨q, Set.mem_insert q _, hcen⟩, h⟩)
+  -- an edge of `G - S` would join `Q` to a vertex outside both `Q` and `S`
+  have hq'S : q' ∈ Sᶜ := by
+    rintro (h | ⟨h, -⟩)
+    exacts [hne h, h hq']
+  have hwS : w ∈ Sᶜ := by
+    rintro (rfl | ⟨-, h⟩)
+    exacts [hw hq, hwq h]
+  obtain ⟨x, hx, y, hy, hxy⟩ := hp.exists_adj_of_mem_of_notMem (s := {x : ↥Sᶜ | x.val ∈ Q})
+    (a := ⟨q', hq'S⟩) (b := ⟨w, hwS⟩) hq' hw
+  exact ⟨y, hy, x, hx, (induce_adj.mp hxy).symm, fun h ↦ y.property (.inr ⟨hy, h⟩)⟩
+
+/-- A minimal imperfect graph has no homogeneous set: if a set `Q` of vertices has at least two
+elements and misses some vertex, then some vertex outside `Q` has both a neighbour and a
+nonneighbour in `Q`. -/
+theorem exists_notMem_adj_and_not_adj {Q : Set V} (hQ : Q.Nontrivial) (hQc : Qᶜ.Nonempty) :
+    ∃ v ∉ Q, ∃ x ∈ Q, ∃ y ∈ Q, G.Adj v x ∧ ¬G.Adj v y := by
+  obtain ⟨v, hv⟩ := hQc
+  obtain ⟨q, hq, q', hq', hne⟩ := hQ
+  by_cases hvq : G.Adj v q
+  · obtain ⟨y, hy, x, hx, hyx, hyq⟩ :=
+      hG.compl.exists_notMem_adj_and_not_adj_of_not_adj hq hq' hne.symm hv
+        (fun h ↦ ((compl_adj G v q).mp h).2 hvq)
+    have hyq' : G.Adj y q := by
+      by_contra h
+      exact hyq ((compl_adj G y q).mpr ⟨(ne_of_mem_of_not_mem hq hy).symm, h⟩)
+    exact ⟨y, hy, q, hq, x, hx, hyq', ((compl_adj G y x).mp hyx).2⟩
+  · obtain ⟨y, hy, x, hx, hyx, hyq⟩ :=
+      hG.exists_notMem_adj_and_not_adj_of_not_adj hq hq' hne.symm hv hvq
+    exact ⟨y, hy, x, hx, q, hq, hyx, hyq⟩
+
+end IsMinimalImperfect
 
 end SimpleGraph

@@ -1,0 +1,105 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.SesquilinearForm.IntegralHermitianLattice.Invariants
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
+import TauCeti.LinearAlgebra.SesquilinearForm.Basic
+
+/-!
+# Integral hermitian lattices in the linear-first convention
+
+`TauCeti.IntegralHermitianLattice` uses a hermitian form `H` that is conjugate-linear in its first
+argument. The special homomorphism pairing `h(x, y) = λ_Ē⁻¹ ∘ y^∨ ∘ λ_X ∘ x` of Li and Zhang is
+instead linear in its first argument and conjugate-linear in its second. The two are exchanged by
+swapping the arguments, `H(x, y) = h(y, x)` (Mathlib's `LinearMap.flip`), and an `R`-lattice `L`
+for `h` is the integral hermitian lattice `L : IntegralHermitianLattice R h.flip`. This file
+checks that the lattice invariants read off in the linear-first convention are those of `L`:
+
+* a full lattice `L` is integral for `h.flip` exactly when `h(L, L) ⊆ R` and
+  `h(y, x) = conj h(x, y)`, so `TauCeti.IntegralHermitianLattice.ofCarrier` builds it from
+  linear-first data (see the first example below), and the norms `h(x, x) = h.flip x x` agree;
+* the dual `L^∨ = {x | h(x, L) ⊆ R}` of the linear-first convention is the dual of `L`: since
+  `h.flip y x = h x y` by definition, this is `TauCeti.IntegralHermitianLattice.mem_dual_iff_right`
+  for `h.flip`, and testing `h(L, x) ⊆ R` instead is
+  `TauCeti.IntegralHermitianLattice.mem_dual_iff`. So both conventions have the same discriminant
+  module `L^∨ / L`, hence the same fundamental invariants, valuation and type;
+* the valuation is the valuation of the linear-first Gram determinant `det (h(bᵢ, bⱼ))` of any basis
+  `b` of `L` (`TauCeti.IntegralHermitianLattice.valuation_eq_log_ordFrac_det_linearFirst`): this
+  Gram matrix is the transpose of the conjugate-first one (`LinearMap.toMatrix₂_flip`), which has
+  the same determinant.
+
+The representation counts of the two conventions are compared in
+`TauCeti/LinearAlgebra/Matrix/Hermitian/LinearFirst.lean`, and the underlying spaces in
+`TauCeti/LinearAlgebra/SesquilinearForm/SignedHermitianSpace/LinearFirst.lean`.
+
+## References
+
+* Chao Li and Wei Zhang, *Kudla–Rapoport cycles and derivatives of local densities*, J. Amer.
+  Math. Soc. 35 (2022), §§1.7 and 2.2.
+-/
+
+public section
+
+open Module
+
+namespace TauCeti
+
+namespace IntegralHermitianLattice
+
+section CommRing
+
+variable {K V : Type*} [CommRing K] [StarRing K] [AddCommGroup V] [Module K V] {R : Subring K}
+  {h : V →ₗ[K] V →ₛₗ[starRingEnd K] K}
+
+/-- A full lattice `M` on which a linear-first hermitian form `h` is `R`-valued is an integral
+hermitian lattice for `H(x, y) = h(y, x)`, by `TauCeti.IntegralHermitianLattice.ofCarrier`. -/
+example (M : Submodule R V) [M.IsFullLattice K] (hR : ∀ ⦃a : K⦄, a ∈ R → star a ∈ R)
+    (hh : ∀ x y, h y x = star (h x y)) (hM : ∀ x ∈ M, ∀ y ∈ M, h x y ∈ R) :
+    IntegralHermitianLattice R h.flip :=
+  ofCarrier M hR (LinearMap.isSymm_iff_eq_star.2 hh) fun x hx y hy ↦ hM y hy x hx
+
+end CommRing
+
+section DiscreteValuationRing
+
+variable {K V : Type*} [Field K] [StarRing K] [AddCommGroup V] [Module K V] {R : Subring K}
+  [IsDiscreteValuationRing R] {h : V →ₗ[K] V →ₛₗ[starRingEnd K] K}
+
+/-- **The valuation from the linear-first Gram matrix.** For a form `h` that is nondegenerate in
+its first argument and an `R`-basis `b` of `L`, `val(L) = v(det (h(bᵢ, bⱼ)))`, where
+`v = log ∘ Ring.ordFrac R` is the normalized valuation of `K`. The Gram matrix is that of `h` in the
+`K`-basis of `V` extended from `b`. -/
+theorem valuation_eq_log_ordFrac_det_linearFirst [IsFractionRing R K]
+    {L : IntegralHermitianLattice R h.flip} (hh : h.SeparatingLeft) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (b : Basis ι R L.carrier) :
+    (L.valuation : ℤ) = WithZero.log (Ring.ordFrac R
+      (LinearMap.toMatrix₂ (b.extendOfIsFullLattice K) (b.extendOfIsFullLattice K) h).det) := by
+  -- `h.flip` is nondegenerate in its first argument because it is hermitian.
+  have hH : h.flip.SeparatingLeft := by
+    rw [LinearMap.separatingLeft_iff_ker_eq_bot, ← L.isSymm.isRefl.ker_flip, LinearMap.flip_flip,
+      ← LinearMap.separatingLeft_iff_ker_eq_bot]
+    exact hh
+  rw [valuation_eq_log_ordFrac_det hH b, LinearMap.det_toMatrix₂_flip]
+
+/-- In rank one both conventions give the single invariant `a` of `h(e, e) = π ^ a`: the lattice
+`R e` with `h(e, e) = π ^ 3` has valuation `3` and type `1`, and its dual is `R (h(e, e))⁻¹ e`. -/
+example (L : IntegralHermitianLattice R h.flip) {e : V} (hL : L.carrier = R ∙ e)
+    (he : K ∙ e = ⊤) {ϖ : R} (hϖ : Irreducible ϖ) (hee : h e e = ((ϖ ^ 3 : R) : K)) :
+    L.valuation = 3 ∧ L.type = 1 ∧ L.dual = R ∙ (h e e)⁻¹ • e := by
+  have hee' : h.flip e e = ((1 * ϖ ^ 3 : R) : K) := by
+    rw [LinearMap.flip_apply, hee, one_mul]
+  have hinv := L.fundamentalInvariants_eq_singleton hL hϖ 1 3 hee'
+  refine ⟨by rw [valuation_def, hinv]; rfl, by rw [type_def, hinv]; decide, ?_⟩
+  rw [L.dual_eq_span_singleton hL he, LinearMap.flip_apply]
+  rw [LinearMap.flip_apply, hee]
+  exact_mod_cast pow_ne_zero 3 hϖ.ne_zero
+
+end DiscreteValuationRing
+
+end IntegralHermitianLattice
+
+end TauCeti

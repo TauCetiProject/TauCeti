@@ -111,15 +111,16 @@ private theorem eq_bot_of_isPExtension_of_adjoin_simple {M : Type*} [Field M] [A
 
 section IsPClosed
 
-/-- A `P`-closed field has no nontrivial finite extension of `P`-number degree. -/
+/-- A `P`-closed field has no nontrivial extension of `P`-number degree. Such an extension is
+finite, as `finrank` is `0` otherwise. -/
 theorem IsPClosed.finrank_eq_one (h : IsPClosed P K) (L : Type*) [Field L] [Algebra K L]
-    [FiniteDimensional K L] (hL : IsPNumber P (finrank K L)) : finrank K L = 1 :=
+    (hL : IsPNumber P (finrank K L)) : finrank K L = 1 :=
+  have : FiniteDimensional K L := finite_of_finrank_pos hL.pos
   finrank_eq_one_of_algHom (IsAlgClosed.lift : L →ₐ[K] AlgebraicClosure K) (h _) hL
 
-/-- Over a `P`-closed field, every finite subextension of `P`-number degree is trivial. -/
+/-- Over a `P`-closed field, every subextension of `P`-number degree is trivial. -/
 theorem IsPClosed.eq_bot (h : IsPClosed P K) {M : Type*} [Field M] [Algebra K M]
-    (E : IntermediateField K M) [FiniteDimensional K E] (hE : IsPNumber P (finrank K E)) :
-    E = ⊥ :=
+    (E : IntermediateField K M) (hE : IsPNumber P (finrank K E)) : E = ⊥ :=
   IntermediateField.finrank_eq_one_iff.1 (h.finrank_eq_one E hE)
 
 /-- Being `P`-closed may be tested in any algebraically closed extension `M` of `K`. -/
@@ -162,19 +163,19 @@ end IsPClosed
 
 section IsSeparablyPClosed
 
-/-- A separably `P`-closed field has no nontrivial finite separable extension of `P`-number
-degree. -/
+/-- A separably `P`-closed field has no nontrivial separable extension of `P`-number degree. -/
 theorem IsSeparablyPClosed.finrank_eq_one (h : IsSeparablyPClosed P K) (L : Type*) [Field L]
-    [Algebra K L] [FiniteDimensional K L] [Algebra.IsSeparable K L]
+    [Algebra K L] [Algebra.IsSeparable K L]
     (hL : IsPNumber P (finrank K L)) : finrank K L = 1 := by
+  have : FiniteDimensional K L := finite_of_finrank_pos hL.pos
   let f : L →ₐ[K] AlgebraicClosure K := IsAlgClosed.lift
   exact finrank_eq_one_of_algHom f
     (fun hfin ↦ h _ hfin (AlgEquiv.Algebra.isSeparable (f.equivFieldRange))) hL
 
-/-- Over a separably `P`-closed field, every finite separable subextension of `P`-number degree is
+/-- Over a separably `P`-closed field, every separable subextension of `P`-number degree is
 trivial. -/
 theorem IsSeparablyPClosed.eq_bot (h : IsSeparablyPClosed P K) {M : Type*} [Field M]
-    [Algebra K M] (E : IntermediateField K M) [FiniteDimensional K E] [Algebra.IsSeparable K E]
+    [Algebra K M] (E : IntermediateField K M) [Algebra.IsSeparable K E]
     (hE : IsPNumber P (finrank K E)) : E = ⊥ :=
   IntermediateField.finrank_eq_one_iff.1 (h.finrank_eq_one E hE)
 
@@ -250,20 +251,18 @@ section PurelyInseparable
 
 variable (L : Type*) [Field L] [Algebra K L] [IsPurelyInseparable K L]
 
-/-- Over a purely inseparable extension `L` of a separably `P`-closed field `K`, a finite separable
+/-- Over a purely inseparable extension `L` of a separably `P`-closed field `K`, a separable
 extension `F / L` of `P`-number degree is trivial: its separable part over `K` has degree `[F : L]`
 over `K`. -/
 private theorem IsSeparablyPClosed.finrank_eq_one_of_isPurelyInseparable
-    (h : IsSeparablyPClosed P K) (F : Type*) [Field F] [Algebra L F] [FiniteDimensional L F]
+    (h : IsSeparablyPClosed P K) (F : Type*) [Field F] [Algebra L F]
     [Algebra.IsSeparable L F] (hF : IsPNumber P (finrank L F)) : finrank L F = 1 := by
   let : Algebra K F := ((algebraMap L F).comp (algebraMap K L)).toAlgebra
   have : IsScalarTower K L F := .of_algebraMap_eq fun _ ↦ rfl
   have hrank : Module.rank K (separableClosure K F) = Module.rank L F :=
     Field.sepDegree_eq_of_isPurelyInseparable_of_isSeparable K L F
-  have : FiniteDimensional K (separableClosure K F) :=
-    Module.rank_lt_aleph0_iff.1 (hrank ▸ Module.rank_lt_aleph0 L F)
-  have hfinrank : finrank K (separableClosure K F) = finrank L F :=
-    finrank_eq_of_rank_eq (hrank.trans (finrank_eq_rank L F).symm)
+  have hfinrank : finrank K (separableClosure K F) = finrank L F := by
+    rw [finrank, hrank, finrank]
   rw [← hfinrank, IntermediateField.finrank_eq_one_iff]
   exact h.eq_bot _ (hfinrank ▸ hF)
 
@@ -277,7 +276,6 @@ private theorem IsSeparablyPClosed.of_isPurelyInseparable (h : IsSeparablyPClose
   let e := f.equivFieldRange
   let S := f.fieldRange
   have : Algebra.IsSeparable K S := AlgEquiv.Algebra.isSeparable e
-  have : FiniteDimensional K S := e.toLinearEquiv.finiteDimensional
   have hS : S ≤ separableClosure K (AlgebraicClosure L) :=
     (le_separableClosure_iff _ _ _).2 ‹_›
   let F := adjoin L (S : Set (AlgebraicClosure L))
@@ -286,9 +284,8 @@ private theorem IsSeparablyPClosed.of_isPurelyInseparable (h : IsSeparablyPClose
   have hrank : Module.rank L F = Module.rank K S := by
     rw [← Algebra.IsSeparable.sepDegree_eq, ← Algebra.IsSeparable.sepDegree_eq]
     exact sepDegree_adjoin_eq_of_isAlgebraic_of_isPurelyInseparable' L S
-  have : FiniteDimensional L F := Module.rank_lt_aleph0_iff.1 (hrank ▸ Module.rank_lt_aleph0 K S)
   have hfinrank : finrank L F = finrank K E :=
-    (finrank_eq_of_rank_eq (hrank.trans (finrank_eq_rank K S).symm)).trans
+    (by rw [finrank, hrank, finrank] : finrank L F = finrank K S).trans
       e.toLinearEquiv.finrank_eq.symm
   rw [← IntermediateField.finrank_eq_one_iff, ← hfinrank, IntermediateField.finrank_eq_one_iff]
   exact h.eq_bot F (hfinrank ▸ hE)

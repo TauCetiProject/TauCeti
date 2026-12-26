@@ -53,6 +53,8 @@ negation flips the polarity.
   `TauCeti.Propositional.not_satisfiable_of_empty_mem`: the empty clause is satisfied by no
   assignment, the empty clause set by every assignment, and a clause set containing the empty
   clause is unsatisfiable.
+* `TauCeti.Propositional.exists_clause_forall_satisfies_iff_ne`: over finitely many variables,
+  a single clause can exclude exactly one specified assignment.
 * `TauCeti.Propositional.Clause.isTautology_iff_forall_satisfies`: a clause is tautological
   exactly when every assignment satisfies it.
 * `TauCeti.Propositional.satisfies_congr`, `TauCeti.Propositional.models_congr`: satisfaction of a
@@ -246,6 +248,22 @@ satisfied. -/
 theorem Satisfies.mono (h : Satisfies τ C) (hCD : C ⊆ D) : Satisfies τ D :=
   let ⟨l, hl, hτ⟩ := h
   ⟨l, hCD hl, hτ⟩
+
+/-- Over finitely many variables a single clause can exclude exactly one specified
+assignment. For an empty variable type this is the empty clause. -/
+theorem exists_clause_forall_satisfies_iff_ne [Finite V] (τ : V → Bool) :
+    ∃ D : Clause V, ∀ σ, Satisfies σ D ↔ σ ≠ τ := by
+  -- Take all literals false under τ.
+  obtain ⟨D, hD⟩ := (Set.finite_range fun v ↦ (v, !τ v)).exists_finset
+  refine ⟨D, fun σ ↦ ?_⟩
+  rw [Function.ne_iff]
+  constructor
+  · intro h
+    obtain ⟨l, hl, ht⟩ := satisfies_iff.mp h
+    obtain ⟨v, rfl⟩ := Set.mem_range.mp ((hD l).mp hl)
+    exact ⟨v, Bool.eq_not_iff.mp ht⟩
+  · rintro ⟨v, hv⟩
+    exact satisfies_of_mem ((hD _).mpr (Set.mem_range_self v)) (Bool.eq_not_iff.mpr hv)
 
 /-! ### Tautologies -/
 

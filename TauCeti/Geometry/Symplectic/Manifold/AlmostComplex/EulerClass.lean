@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.EulerClass
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
 public import TauCeti.Topology.VectorBundle.Complex.EulerClass
+import TauCeti.Geometry.Manifold.Degree.Homological
 
 /-!
 # The first Chern number of a closed almost complex surface
@@ -36,7 +37,9 @@ its holomorphic tangent bundle the same identity is
 the homological orientation of the complex orientation of its almost complex structure is its
 canonical homological orientation
 (`TauCeti.toHomologicalOrientation_orientation_ofComplexManifold`), so both identities evaluate on
-the same fundamental class.
+the same fundamental class. A map between Riemann surfaces that is pseudoholomorphic with injective
+derivative at the only point of its fibre carries the canonical local orientation there to that of
+the target (`TauCeti.localHomologyMap_complexHomologicalOrientation_of_isPseudoholomorphicAt`).
 
 ## Main results
 
@@ -44,6 +47,9 @@ the same fundamental class.
   `c₁(TM, J)[M] = χ(M)` for a closed almost complex surface `M`.
 * `TauCeti.toHomologicalOrientation_orientation_ofComplexManifold`: on a Riemann surface, the
   complex orientation of its almost complex structure gives its canonical homological orientation.
+* `TauCeti.localHomologyMap_complexHomologicalOrientation_of_isPseudoholomorphicAt`: a map of
+  Riemann surfaces, pseudoholomorphic with injective derivative at the only point of its fibre,
+  carries local orientation to local orientation.
 
 ## References
 
@@ -101,6 +107,29 @@ theorem toHomologicalOrientation_orientation_ofComplexManifold :
   rw [complexHomologicalOrientation_def,
     ← SmoothAlmostComplexStructure.orientation_ofComplexManifold,
     SmoothAlmostComplexStructure.orientation_reindex_finCongr]
+
+variable {N : Type} [TopologicalSpace N] [T2Space N] [ChartedSpace ℂ N] [IsManifold 𝓘(ℂ) ∞ N]
+  [IsManifold 𝓘(ℝ, ℂ) ∞ N]
+
+open SmoothAlmostComplexStructure in
+/-- **Pseudoholomorphic maps preserve the local orientations of Riemann surfaces.** If a map
+`φ : M → N` of Riemann surfaces is pseudoholomorphic at `x` with injective derivative there, and
+`x` is the only point of `M` sent to `y = φ x`, then `φ` carries the canonical local orientation of
+`M` at `x` to that of `N` at `y`. Nothing is assumed about `φ` away from `x` but continuity. -/
+theorem localHomologyMap_complexHomologicalOrientation_of_isPseudoholomorphicAt (φ : C(M, N))
+    {x : M} {y : N} (hxy : φ x = y) (h : φ ⁻¹' {y} ⊆ {x})
+    (hφ : IsPseudoholomorphicAt (ofComplexManifold ℂ M) (ofComplexManifold ℂ N) φ x)
+    (hinj : Function.Injective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ x)) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) φ h (1 + 1)
+        (complexHomologicalOrientation M x).val =
+      (complexHomologicalOrientation N y).val := by
+  rw [← toHomologicalOrientation_orientation_ofComplexManifold,
+    ← toHomologicalOrientation_orientation_ofComplexManifold]
+  exact
+    Manifold.Orientation.localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt
+      Complex.finrank_real_complex Complex.finrank_real_complex _ _ φ hxy h
+      ((ofComplexManifold ℂ M).isOrientationPreservingAt_orientation Complex.finrank_real_complex
+        Complex.finrank_real_complex hφ.mfderiv_apply_commute hinj)
 
 end RiemannSurfaceOrientation
 
