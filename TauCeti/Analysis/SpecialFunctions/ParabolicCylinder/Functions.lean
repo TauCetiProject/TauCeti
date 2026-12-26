@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.WeberEquation
+public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Weber.Equation
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 

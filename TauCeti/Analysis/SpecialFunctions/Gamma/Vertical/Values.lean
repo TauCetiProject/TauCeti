@@ -21,6 +21,8 @@ conjugate of `z`, of `z + 1/2` and of `z + 1`, give closed forms in the hyperbol
 
 * `Complex.Gamma_quarter_add_mul_I`:
   `Γ(1/4 + i y) Γ(3/4 - i y) = π √2 / (cosh (π y) + i sinh (π y))`.
+* `Complex.Gamma_quarter_add_mul_I_div_Gamma_three_quarters_add_mul_I`:
+  `Γ(1/4 + i y) / Γ(3/4 + i y) = |Γ(1/4 + i y)|² / (π √2) · (cosh (π y) - i sinh (π y))`.
 * `Complex.im_digamma_mul_I`: `Im ψ(i y) = 1 / (2 y) + (π / 2) coth (π y)`.
 * `Complex.im_digamma_half_add_mul_I`: `Im ψ(1/2 + i y) = (π / 2) tanh (π y)`.
 * `Complex.im_digamma_one_add_mul_I`: `Im ψ(1 + i y) = -1 / (2 y) + (π / 2) coth (π y)`.
@@ -80,6 +82,35 @@ theorem Gamma_quarter_add_mul_I (y : ℝ) :
   congr 1
   field_simp
   linear_combination (-1 : ℂ) * hsqrt
+
+/-- **The Gamma quotient on the lines `Re z = 1/4` and `Re z = 3/4`**: for real `y`,
+`Γ(1/4 + i y) / Γ(3/4 + i y) = |Γ(1/4 + i y)|² / (π √2) · (cosh (π y) - i sinh (π y))`. -/
+theorem Gamma_quarter_add_mul_I_div_Gamma_three_quarters_add_mul_I (y : ℝ) :
+    Gamma (1 / 4 + I * y) / Gamma (3 / 4 + I * y) =
+      (normSq (Gamma (1 / 4 + I * y)) / (π * Real.sqrt 2) : ℝ) *
+        ((Real.cosh (π * y) : ℂ) - I * Real.sinh (π * y)) := by
+  have h₃ : Gamma (3 / 4 + I * y) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
+  have hc : conj (Gamma (1 / 4 + I * y)) = Gamma (1 / 4 + I * (-y : ℝ)) := by
+    rw [← Gamma_conj]
+    congr 1
+    simp [map_ofNat]
+  have hq := Gamma_quarter_add_mul_I (-y)
+  rw [← hc, show (3 / 4 - I * ((-y : ℝ) : ℂ)) = 3 / 4 + I * y by push_cast; ring, mul_neg,
+    Real.cosh_neg, Real.sinh_neg, ofReal_neg, mul_neg, ← sub_eq_add_neg] at hq
+  have hcs : (Real.cosh (π * y) : ℂ) - I * Real.sinh (π * y) ≠ 0 := fun h ↦ by
+    have := congrArg re h
+    simp only [sub_re, mul_re, I_re, I_im, ofReal_re, ofReal_im, zero_mul, mul_zero, sub_zero,
+      zero_re] at this
+    exact (Real.cosh_pos _).ne' this
+  have hs : (Real.sqrt 2 : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  rw [eq_div_iff hcs] at hq
+  rw [ofReal_mul] at hq
+  rw [ofReal_div, ← mul_conj, ofReal_mul, div_eq_iff h₃]
+  generalize Gamma (1 / 4 + I * y) = g at hq ⊢
+  generalize Gamma (3 / 4 + I * y) = g₃ at hq ⊢
+  field_simp
+  linear_combination (-g) * hq
 
 /-- **The digamma function on the imaginary axis** (DLMF 5.4.16): for real `y`,
 `Im ψ(i y) = 1 / (2 y) + (π / 2) coth (π y)`. At `y = 0` both sides are `0`. -/
