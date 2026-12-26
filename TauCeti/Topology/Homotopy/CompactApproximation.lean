@@ -88,6 +88,8 @@ below an energy bound approximate the free loop space as those with short edges 
   homotopies whose traces agree, which controls base points.
 * `CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.of_exists_comp_eq`: an approximation on
   compact sets by maps which agree strictly with the diagram is coherent.
+* `TauCeti.TopCat.isCoherentCompactApprox_of_isEmbedding`: a space whose compact subsets lie in the
+  stages of a directed diagram of subspaces is approximated coherently.
 * `TauCeti.TopCat.isCoherentCompactApprox_of_isColimit`: a sequential colimit of `T1` spaces whose
   maps from the stages to the colimit are embeddings approximates itself coherently.
 * `TauCeti.TopCat.map_homOfLE_apply_eq_of_succ`: points carried to one another by the one-step
@@ -302,6 +304,35 @@ namespace TauCeti.TopCat
 
 open Topology
 
+/-- **A space whose compact subsets lie in the stages of a directed diagram of subspaces is
+approximated coherently on compact sets**, with constant homotopies. The legs of the cocone `c` are
+embeddings, and every compact subset of the apex lies in the image of a leg, from where it is read
+back through the embedding. No topology on the apex is prescribed: it need not be the colimit. -/
+theorem isCoherentCompactApprox_of_isEmbedding {J : Type*} [Preorder J] [IsDirectedOrder J]
+    {F : J ⥤ TopCat.{w}} {c : Cocone F} (hι : ∀ j, IsEmbedding (c.ι.app j))
+    (hc : ∀ K : Set c.pt, IsCompact K → ∃ j, K ⊆ range (c.ι.app j)) :
+    c.IsCoherentCompactApprox := by
+  refine .of_exists_comp_eq fun j K K' _ hK' hKK' ↦ ?_
+  -- `K'` lies in the image of a stage `i`, hence of a stage `m` after `i` and `j`; read back in
+  -- the stage `m` it gives `e`, with `c.ι.app m ∘ e` the inclusion of `K'`.
+  obtain ⟨i, hi⟩ := hc K' hK'
+  obtain ⟨m, him, hjm⟩ := exists_ge_ge i j
+  have hm : K' ⊆ range (c.ι.app m) := by
+    refine hi.trans ?_
+    rw [← c.w (homOfLE him), TopCat.coe_comp]
+    exact range_comp_subset_range _ _
+  let e : C(K', F.obj m) :=
+    (hι m).toHomeomorph.symm.toContinuousMap.comp (ContinuousMap.inclusion hm)
+  have he : (c.ι.app m).hom.comp e = ContinuousMap.subtypeVal K' := ContinuousMap.ext fun x ↦
+    congrArg Subtype.val ((hι m).toHomeomorph.apply_symm_apply ⟨x.val, hm x.property⟩)
+  -- On `K`, reading back in `F m` is the map of the diagram, by injectivity of `c.ι.app m`.
+  have hH : e.comp ⟨hKK'.restrict, (c.ι.app j).hom.continuous.restrict hKK'⟩ =
+      (F.map (homOfLE hjm)).hom.comp (ContinuousMap.subtypeVal K) :=
+    ContinuousMap.ext fun x ↦ (hι _).injective <|
+      (ContinuousMap.congr_fun he _).trans
+        (ConcreteCategory.congr_hom (c.w (homOfLE hjm)) x.val).symm
+  exact ⟨m, homOfLE hjm, e, he, hH⟩
+
 variable {F : ℕ ⥤ TopCat.{w}} {c : Cocone F}
 
 /-- **Points carried along the one-step maps of a sequence are carried along all its maps.** If
@@ -322,18 +353,9 @@ embeddings approximates itself coherently on compact sets**, with constant homot
 compact subset of the colimit lies in the image of a single stage, and is read back there through
 the embedding from that stage. -/
 theorem isCoherentCompactApprox_of_isColimit [∀ n, T1Space (F.obj n)] (hc : IsColimit c)
-    (hι : ∀ n, IsEmbedding (c.ι.app n)) : c.IsCoherentCompactApprox := by
-  refine .of_exists_comp_eq fun j K K' _ hK' hKK' ↦ ?_
-  -- The inclusion of `K'` lifts to a stage `i`; pushed on to a stage `m` after `j`, this lift is
-  -- `e`, with `c.ι.app m ∘ e` the inclusion of `K'`.
-  have := isCompact_iff_compactSpace.1 hK'
-  obtain ⟨i, g, hg⟩ := exists_lift_of_compactSpace hc hι (ContinuousMap.subtypeVal K')
-  let e : C(K', F.obj (max i j)) := (F.map (homOfLE (le_max_left i j))).hom.comp g
-  have he : (c.ι.app (max i j)).hom.comp e = ContinuousMap.subtypeVal K' := by
-    rw [← hg, ← ContinuousMap.comp_assoc, ← TopCat.hom_comp, c.w]
-  -- On `K`, reading back in `F m` is the map of the diagram, by injectivity of `c.ι.app m`.
-  exact ⟨max i j, homOfLE (le_max_right i j), e, he, ContinuousMap.ext fun x ↦ (hι _).injective <|
-    (ContinuousMap.congr_fun he _).trans (ConcreteCategory.congr_hom (c.w _) x.val).symm⟩
+    (hι : ∀ n, IsEmbedding (c.ι.app n)) : c.IsCoherentCompactApprox :=
+  isCoherentCompactApprox_of_isEmbedding hι fun _ ↦ exists_subset_range_ι_of_isCompact
+    (fun _ _ hij ↦ injective_map_of_injective_ι_app (fun n ↦ (hι n).injective) (homOfLE hij)) hc
 
 end TauCeti.TopCat
 
