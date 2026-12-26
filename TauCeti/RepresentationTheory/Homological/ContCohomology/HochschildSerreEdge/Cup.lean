@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Product.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.HochschildSerreEdge.Basic
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Product.Comm
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Restriction
 
@@ -77,6 +78,7 @@ noncomputable def discreteH1PairingRight :
     (explicitCup10 N M A P μ hμ fun n => hequiv n)).comp (discreteH1Equiv N M).toAddMonoidHom
 
 /-- `discreteH1PairingRight` is the `(1, 0)` cup product over `N`. -/
+@[simp]
 theorem discreteH1PairingRight_apply (y : DiscreteH1 N M) (a : FixedPoints.addSubgroup N A) :
     discreteH1PairingRight N μ hμ hequiv y a = (discreteH1Equiv N P).symm
       (explicitCup10 N M A P μ hμ (fun n => hequiv n) (discreteH1Equiv N M y) a) :=
@@ -113,15 +115,14 @@ theorem discreteH1PairingRight_quotient_smul [SeparatelyContinuousMul G] [N.Norm
   simp only [cocyclesMap1_apply, DistribSMul.toAddMonoidHom_apply, ha', ha, hequiv]
 
 variable [IsTopologicalGroup G] [N.Normal] [IsTopologicalAddGroup A] [ContinuousSMul G A]
-  [ContinuousSMul (G ⧸ N) (FixedPoints.addSubgroup N A)]
 
 /-- The product `y ⌣ inf x` restricts to zero on `N`. -/
 theorem explicitCup11_explicitInfl1_mem_ker_explicitRes2 (y : H1 G M)
     (x : H1 (G ⧸ N) (FixedPoints.addSubgroup N A)) :
     explicitCup11 G M A P μ hμ hequiv y (explicitInfl1 G A N x) ∈ (explicitRes2 G P N).ker := by
   rw [AddMonoidHom.mem_ker, explicitRes2_explicitCup11,
-    show explicitRes1 G A N (explicitInfl1 G A N x) = 0 from
-      DFunLike.congr_fun (explicitRes1_comp_explicitInfl1 G A N) x, map_zero]
+    AddMonoidHom.mem_ker.1 ((AddMonoidHom.range_le_ker_iff _ _).2
+      (explicitRes1_comp_explicitInfl1 G A N) ⟨x, rfl⟩), map_zero]
 
 /-- **The edge map on `y ⌣ inf x`** is the cup product `res y ⌣ x` over `G ⧸ N`, for `y ∈ H¹(G, M)`
 and `x ∈ H¹(G ⧸ N, A ^ N)`. -/
@@ -135,7 +136,6 @@ theorem hochschildSerreEdge_explicitCup11_explicitInfl1 [CompactSpace N] [Discre
         (h1ConjInvariantsEquivH0 G M N (explicitResConj1 G M N y)) x := by
   induction y using QuotientAddGroup.induction_on with | _ y => ?_
   induction x using QuotientAddGroup.induction_on with | _ x => ?_
-  have hN (n : N) : ((n : G) : G ⧸ N) = 1 := (QuotientGroup.eq_one_iff _).2 n.property
   -- the inflation of `x` vanishes on `N`, so the cup product vanishes on `G × N`
   let x' := cocyclesMap1 (G ⧸ N) (FixedPoints.addSubgroup N A) G A (QuotientTopGroup.mk N)
     (FixedPoints.addSubgroup N A).subtype (continuous_fixedPoints_addSubgroup_subtype G A N)
@@ -146,7 +146,7 @@ theorem hochschildSerreEdge_explicitCup11_explicitInfl1 [CompactSpace N] [Discre
   have hx' (g : G) : (x' : G → A) g = (x : G ⧸ N → FixedPoints.addSubgroup N A) g :=
     cocyclesMap1_apply _ _ _ _ _ _ _ _ x g
   have hc0 (g : G) (n : N) : (c : G × G → P) (g, n) = 0 := by
-    simp [c, hx', hN, map_one_of_mem_Z1 x.property]
+    simp [c, hx', QuotientGroup.mk_coe_eq_one, map_one_of_mem_Z1 x.property]
   have hb : IsRestrictionPrimitive (c : G × G → P) (0 : N → P) := .of_apply_eq_zero fun n => hc0 n
   rw [hochschildSerreEdge_eq_mk_cocycle _ hc hb, explicitCup01_mk]
   refine congrArg (fun z : Z1 (G ⧸ N) (DiscreteH1 N P) => (z : H1 (G ⧸ N) (DiscreteH1 N P)))
@@ -176,6 +176,7 @@ noncomputable def discreteH1PairingLeft :
   (discreteH1PairingRight N μ.flip (μ.continuous_flip hμ) (μ.flip_map_smul hequiv)).flip
 
 /-- `discreteH1PairingLeft` is the `(0, 1)` cup product over `N`. -/
+@[simp]
 theorem discreteH1PairingLeft_apply (a : FixedPoints.addSubgroup N A) (y : DiscreteH1 N M) :
     discreteH1PairingLeft N μ hμ hequiv a y = (discreteH1Equiv N P).symm
       (explicitCup01 N A M P μ hμ (fun n => hequiv n) a (discreteH1Equiv N M y)) := by
@@ -198,7 +199,6 @@ theorem discreteH1PairingLeft_quotient_smul [SeparatelyContinuousMul G] [N.Norma
     q y a
 
 variable [IsTopologicalGroup G] [N.Normal] [IsTopologicalAddGroup A] [ContinuousSMul G A]
-  [ContinuousSMul (G ⧸ N) (FixedPoints.addSubgroup N A)]
 
 /-- The product `inf x ⌣ y` restricts to zero on `N`. -/
 theorem explicitCup11_explicitInfl1_left_mem_ker_explicitRes2
@@ -222,7 +222,9 @@ theorem hochschildSerreEdge_explicitCup11_explicitInfl1_left [CompactSpace N] [D
   rw [explicitCup01_eq_cup10_flip] at h
   refine Eq.trans ?_ (congrArg Neg.neg h)
   rw [← map_neg]
-  exact congrArg _ (Subtype.ext (explicitCup11_eq_neg_flip G A M P μ hμ hequiv _ y))
+  refine congrArg _ (Subtype.ext ?_)
+  rw [AddSubgroup.coe_neg]
+  exact explicitCup11_eq_neg_flip G A M P μ hμ hequiv _ y
 
 end Left
 

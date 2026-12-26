@@ -60,7 +60,8 @@ isomorphism of groups, and under translation:
   `F (a * q.out)` over `q ∈ G ⧸ H` equals that of `F q.out`.
   `QuotientGroup.sum_ite_out_inv_mul_mem` writes a function vanishing off finitely many cosets as
   the sum of its restrictions to them.
-* `QuotientGroup.mul_mk_eq_mk_out_mul`: in a quotient group, `q * a` is the class of `q.out * a`.
+* `QuotientGroup.mul_mk_eq_mk_out_mul`: in a quotient group, `q * a` is the class of `q.out * a`,
+  and `QuotientGroup.mk_coe_eq_one`: the class of an element of the subgroup is trivial.
 * `Subgroup.out_mul_mul_out_inv_mem_iff`: conjugating `g` by the chosen representative of a right
   coset `q` lands in `H` iff right multiplication by `g` fixes `q`.
 * `QuotientGroup.mk_out_smul` and `QuotientGroup.mk_mul_out_smul`: the representative of a
@@ -156,6 +157,13 @@ representative of `q`. -/]
 theorem mul_mk_eq_mk_out_mul {G : Type*} [Group G] {H : Subgroup G} [H.Normal] (q : G ⧸ H)
     (a : G) : q * (a : G ⧸ H) = ((q.out * a : G) : G ⧸ H) := by
   rw [mk_mul, out_eq']
+
+-- Not `@[simp]`: `simp` proves it with `QuotientGroup.eq_one_iff`.
+/-- The coset of an element of a normal subgroup is trivial. -/
+@[to_additive /-- The coset of an element of a normal additive subgroup is trivial. -/]
+theorem mk_coe_eq_one {G : Type*} [Group G] {H : Subgroup G} [H.Normal] (h : H) :
+    ((h : G) : G ⧸ H) = 1 :=
+  (eq_one_iff (h : G)).2 h.property
 
 end QuotientGroup
 

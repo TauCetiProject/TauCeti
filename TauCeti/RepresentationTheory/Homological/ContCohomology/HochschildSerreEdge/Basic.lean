@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Conjugation.Quotient
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # The Hochschild–Serre edge map in degree two
@@ -75,6 +76,7 @@ def edgeCochain (c : G × G → M) (b : N → M) (g : G) (n : N) : M :=
   g • b (inverseConjugationHom N g n) - b n - inverseConjugationHomotopy2 g c n
 
 /-- The formula for `edgeCochain`. -/
+@[simp]
 theorem edgeCochain_apply (c : G × G → M) (b : N → M) (g : G) (n : N) :
     edgeCochain c b g n =
       g • b (inverseConjugationHom N g n) - b n - (c (g, g⁻¹ * n * g) - c (n, g)) := by
@@ -87,15 +89,21 @@ theorem edgeCochain_add (c c' : G × G → M) (b b' : N → M) (g : G) :
   simp only [edgeCochain_apply, Pi.add_apply, smul_add]
   abel
 
+/-- `edgeCochain` is subtractive in the pair of `c` and `b`. -/
+theorem edgeCochain_sub (c c' : G × G → M) (b b' : N → M) (g : G) :
+    edgeCochain (c - c') (b - b') g = edgeCochain c b g - edgeCochain c' b' g := by
+  ext n
+  simp only [edgeCochain_apply, Pi.sub_apply, smul_sub]
+  abel
+
 /-- For a coboundary `d¹ a` on `G` and the restriction of `a` to `N`, `edgeCochain` is the
 coboundary of `a g`. -/
 theorem edgeCochain_d1 (a : G → M) (g : G) :
     edgeCochain (d1 G M a) (fun n : N => a n) g = d0 N M (a g) := by
   ext n
-  have h : g * (g⁻¹ * (n : G) * g) = n * g := by group
-  simp only [edgeCochain_apply, d1_apply, d0_apply, inverseConjugationHom_apply, h,
-    Subgroup.smul_def]
-  abel
+  have h := congrFun (inverseConjugationCochainHomotopy1 g a) (n : G)
+  rw [Pi.sub_apply, Pi.add_apply, ← sub_eq_iff_eq_add] at h
+  simpa [edgeCochain, cochainsMap1_apply, Subgroup.smul_def] using h
 
 /-- For a `2`-cocycle `c`, the cochains `ψ_g = edgeCochain c b g` satisfy the cocycle identity
 `ψ_{gh} = g · ψ_h + ψ_g` up to the coboundary of `c (g, h)`. -/
@@ -118,6 +126,30 @@ theorem edgeCochain_mul {c : G × G → M} (hc : groupCohomology.IsCocycle₂ c)
   abel
 
 end Cochain
+
+section Continuous
+
+variable {G : Type uG} [Group G] [TopologicalSpace G]
+  {M : Type uM} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [DistribMulAction G M] [ContinuousSMul G M] {N : Subgroup G} [N.Normal]
+
+/-- `edgeCochain c b g n` is jointly continuous in `g` and `n`. -/
+theorem continuous_edgeCochain [IsTopologicalGroup G] {c : G × G → M} {b : N → M}
+    (hc : Continuous c) (hb : Continuous b) :
+    Continuous fun p : G × N => edgeCochain c b p.1 p.2 := by
+  simp only [edgeCochain_apply]
+  exact ((continuous_fst.smul (hb.comp N.continuous_uncurry_inverseConjugationHom)).sub
+    (hb.comp continuous_snd)).sub (by fun_prop)
+
+/-- For a `1`-cocycle `ζ` on `N`, the cochain `edgeCochain 0 ζ g` represents `g • [ζ] - [ζ]`. -/
+theorem mk_eq_smul_sub_iff [SeparatelyContinuousMul G] {φ ζ : Z1 N M} {g : G} :
+    (φ : H1 N M) = g • (ζ : H1 N M) - ζ ↔
+      (φ : N → M) - edgeCochain (0 : G × G → M) ζ g ∈ B1 N M := by
+  rw [smul_mk, ← QuotientAddGroup.mk_sub, H1pi_eq_iff]
+  refine iff_of_eq (congrArg (· ∈ B1 N M) (funext fun n => ?_))
+  simp
+
+end Continuous
 
 section Primitive
 
@@ -206,33 +238,22 @@ theorem mk_edgeZ1_mul {c : Z2 G M} (hb : IsRestrictionPrimitive (c : G × G → 
     edgeCochain_mul (mem_Z2_iff.1 c.property).2]
   abel
 
-/-- For `n ∈ N` the cocycle `edgeZ1 n` is the coboundary of `b n`. -/
+/-- For `n ∈ N` the class of `edgeZ1 n` in `H¹(N, M)` is zero. -/
 theorem mk_edgeZ1_coe {c : Z2 G M} (hb : IsRestrictionPrimitive (c : G × G → M) b) (n : N) :
     (hb.edgeZ1 (n : G) : H1 N M) = 0 := by
   rw [H1pi_eq_zero_iff]
   convert d0_mem_B1 (G := N) (b n) using 1
   ext n'
-  have h₁ := hb.d1_eq n (inverseConjugationHom N (n : G) n')
-  have h₂ := hb.d1_eq n' n
-  have hn : n * inverseConjugationHom N (n : G) n' = n' * n :=
-    Subtype.ext (by simp [mul_assoc])
-  rw [d1_apply, hn] at h₁
-  rw [d1_apply] at h₂
-  rw [coe_edgeZ1, edgeCochain_apply, d0_apply, ← h₂]
-  rw [inverseConjugationHom_apply, Subgroup.coe_mk] at h₁
-  rw [← h₁, Subgroup.smul_def, Subgroup.smul_def, inverseConjugationHom_apply]
-  abel
+  have h := congrFun (inverseConjugationCochainHomotopy1 n b) n'
+  rw [Pi.sub_apply, Pi.add_apply, ← sub_eq_iff_eq_add, inverseConjugationHomotopy2_apply,
+    hb.d1_eq, hb.d1_eq] at h
+  have hn : inverseConjugationHom N (n : G) n' = n⁻¹ * n' * n := Subtype.ext (by simp)
+  rw [coe_edgeZ1, edgeCochain_apply, hn]
+  simpa [cochainsMap1_apply, Subgroup.smul_def] using h
 
 end EdgeZ1
 
 variable [IsTopologicalGroup G] [IsTopologicalAddGroup M] [ContinuousSMul G M] [N.Normal]
-
-/-- `edgeCochain c b g n` is jointly continuous in `g` and `n`. -/
-theorem continuous_edgeCochain (hc : Continuous c) (hb : Continuous b) :
-    Continuous fun p : G × N => edgeCochain c b p.1 p.2 := by
-  simp only [edgeCochain_apply]
-  exact ((continuous_smul_inverseConjugationHom N hb).sub (hb.comp continuous_snd)).sub
-    (by fun_prop)
 
 variable [CompactSpace N] [DiscreteTopology M]
 
@@ -268,7 +289,7 @@ theorem mk_cocycle_eq_mk_cocycle {c c' : Z2 G M}
     (hb' : IsRestrictionPrimitive (c' : G × G → M) b') (h : (c : H2 G M) = c') :
     (hb.cocycle : H1 (G ⧸ N) (DiscreteH1 N M)) = hb'.cocycle := by
   obtain ⟨a, ha, hac⟩ := mem_B2_iff.1 (H2pi_eq_iff.1 h)
-  -- `b - b' - a` is a cocycle on `N`, and its class is the primitive of the difference
+  -- `ζ = b - b' - a` is a cocycle on `N`, and its class is the primitive of the difference
   have haN : IsRestrictionPrimitive (d1 G M a) (fun n : N => a n) :=
     ⟨ha.comp continuous_subtypeVal, fun n n' => by simp [Subgroup.smul_def]⟩
   have hz : b - b' - (fun n : N => a n) ∈ Z1 N M := by
@@ -279,25 +300,12 @@ theorem mk_cocycle_eq_mk_cocycle {c c' : Z2 G M}
   refine ⟨(discreteH1Equiv N M).symm ((⟨_, hz⟩ : Z1 N M) : H1 N M), fun q => ?_⟩
   induction q using QuotientGroup.induction_on with | H g => ?_
   rw [Pi.sub_apply, cocycle_apply_mk, cocycle_apply_mk, ← discreteH1Equiv_symm_quotient_smul,
-    ← map_sub, ← map_sub, quotientMk_smul_H1, smul_mk, ← QuotientAddGroup.mk_sub,
-    ← QuotientAddGroup.mk_sub]
-  congr 1
-  rw [H1pi_eq_iff]
-  refine (neg_mem_iff (H := B1 N M)).1 ?_
-  convert d0_mem_B1 (G := N) (a g) using 1
-  have key : edgeCochain (c : G × G → M) b g - edgeCochain (c' : G × G → M) b' g -
-      d0 N M (a g) = edgeCochain (0 : G × G → M) (b - b' - fun n : N => a n) g := by
-    rw [← edgeCochain_d1 a g, hac]
-    ext n
-    simp only [edgeCochain_apply, Pi.sub_apply, Pi.zero_apply, smul_sub]
-    abel
-  ext n
-  have := congrFun key n
-  simp only [edgeCochain_apply (0 : G × G → M), Pi.zero_apply, sub_zero, Pi.sub_apply] at this
-  simp only [Pi.neg_apply, Pi.sub_apply, AddSubgroup.coe_sub, coe_edgeZ1, cocyclesMap1_apply,
-    DistribSMul.toAddMonoidHom_apply]
-  rw [← this]
-  abel
+    ← map_sub, ← map_sub, quotientMk_smul_H1, ← QuotientAddGroup.mk_sub]
+  refine congrArg _ (mk_eq_smul_sub_iff.2 ?_).symm
+  -- the difference of the edge cochains is that of `d¹ a` and the restriction of `a`
+  rw [AddSubgroup.coe_sub, coe_edgeZ1, coe_edgeZ1, ← edgeCochain_sub, ← edgeCochain_sub, ← hac,
+    sub_zero, sub_sub_cancel, edgeCochain_d1]
+  exact d0_mem_B1 _
 
 /-- `cocycle` is additive in the pair of `c` and `b`. -/
 theorem cocycle_add {c c' : Z2 G M} (hb : IsRestrictionPrimitive (c : G × G → M) b)
@@ -345,11 +353,6 @@ theorem exists_isRestrictionPrimitive (x : (explicitRes2 G M N).ker) :
   obtain ⟨b, hb⟩ := mk_mem_ker_explicitRes2_iff.1 (hc ▸ x.property)
   exact ⟨c, b, hc, hb⟩
 
-/-- Classes inflated from `G ⧸ N` restrict to zero on `N`. -/
-theorem explicitInfl2_mem_ker_explicitRes2 (x : H2 (G ⧸ N) (FixedPoints.addSubgroup N M)) :
-    explicitInfl2 G M N x ∈ (explicitRes2 G M N).ker :=
-  DFunLike.congr_fun (explicitRes2_comp_explicitInfl2 G M N) x
-
 variable [CompactSpace N] [DiscreteTopology M]
 
 /-- **The Hochschild–Serre edge map in degree two**, from the classes of `H²(G, M)` that restrict to
@@ -387,14 +390,13 @@ theorem hochschildSerreEdge_explicitInfl2 (x : H2 (G ⧸ N) (FixedPoints.addSubg
       N.fixedPoints_subtype_quotientMk_smul c : G × G → M) (n, n') =
         ((c : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N M) (n, n') : M) :=
     cocyclesMap2_apply _ _ _ _ _ _ _ _ c n n'
-  have hN (n : N) : ((n : G) : G ⧸ N) = 1 := (QuotientGroup.eq_one_iff _).2 n.property
   let m := (c : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N M) (1, 1)
   have hb : IsRestrictionPrimitive (cocyclesMap2 (G ⧸ N) (FixedPoints.addSubgroup N M) G M
       (QuotientTopGroup.mk N) (FixedPoints.addSubgroup N M).subtype
       (continuous_fixedPoints_addSubgroup_subtype G M N)
       N.fixedPoints_subtype_quotientMk_smul c : G × G → M) (fun _ : N => (m : M)) :=
     ⟨continuous_const, fun n n' => by
-      rw [d1_apply, hc, hN, hN,
+      rw [d1_apply, hc, QuotientGroup.mk_coe_eq_one, QuotientGroup.mk_coe_eq_one,
         (FixedPoints.mem_addSubgroup N M _).1 m.property n, sub_self, zero_add]⟩
   rw [hochschildSerreEdge_eq_mk_cocycle _ (explicitInfl2_mk G M N c).symm hb]
   refine congrArg _ (?_ : hb.cocycle = 0) |>.trans (QuotientAddGroup.mk_zero _)
@@ -403,11 +405,11 @@ theorem hochschildSerreEdge_explicitInfl2 (x : H2 (G ⧸ N) (FixedPoints.addSubg
   have h0 : hb.edgeZ1 g = 0 := by
     refine Subtype.ext (funext fun n => ?_)
     have hg : ((g⁻¹ * (n : G) * g : G) : G ⧸ N) = 1 := by simp
-    rw [hb.coe_edgeZ1, edgeCochain_apply, hc, hc, hN, hg,
+    rw [hb.coe_edgeZ1, edgeCochain_apply, hc, hc, QuotientGroup.mk_coe_eq_one, hg,
       map_one_snd_of_mem_Z2 c.property, map_one_fst_of_mem_Z2 c.property (g : G ⧸ N)]
     simp [m]
   rw [hb.cocycle_apply_mk, h0]
-  exact map_zero _
+  rw [QuotientAddGroup.mk_zero, map_zero, AddSubgroup.coe_zero, Pi.zero_apply]
 
 end Edge
 
