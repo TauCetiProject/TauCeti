@@ -35,6 +35,8 @@ modifications with disjoint supports commute up to this unique isomorphism.
 
 Given an identification `e` of the generic fiber with `V`, `modelLattice E e x` transports
 `localLattice E x` along `e` so that different bundles can be compared inside `V`.
+The uniqueness criteria for `modelLattice` specialize to those for `modifiedLattice` by
+taking the coordinates given by the inverse of the generic isomorphism.
 -/
 
 public section
@@ -475,116 +477,9 @@ theorem mem_localLattice_pullback_iff_of_iso {Y : Scheme.{u}} [IsIntegral Y] (e 
   simp only [localLattice_pullback_of_iso, Submodule.mem_map,
     pullbackGenericSemilinearStalkOfIso_apply]
 
-section Modification
-
-variable {E F H : FiniteLocallyFreeSheaf X}
-    (g : (genericFiber X).obj E ≅ (genericFiber X).obj F)
-
-/-- The target lattice `F.localLattice x` transported by `g.inv` to the source generic fiber.
-It consists of the vectors whose images under `g.hom` belong to `F.localLattice x`. -/
-def modifiedLattice (x : X) :
-    Submodule (X.stalkSubring x) ((genericFiber X).obj E).obj :=
-  (F.localLattice x).map (g.inv.hom.hom.restrictScalars (X.stalkSubring x))
-
-theorem modifiedLattice_def (x : X) :
-    modifiedLattice g x =
-      (F.localLattice x).map (g.inv.hom.hom.restrictScalars (X.stalkSubring x)) := (rfl)
-
-private theorem restrictScalars_inv_eq (x : X) :
-    g.inv.hom.hom.restrictScalars (X.stalkSubring x) =
-      (((finiteProjectiveModules _).ι.mapIso g.symm).toLinearEquiv.restrictScalars
-        (X.stalkSubring x)).toLinearMap := by
-  simp only [LinearEquiv.restrictScalars_toLinearMap, Iso.toLinearMap_toLinearEquiv,
-    Functor.mapIso_hom, Iso.symm_hom, ObjectProperty.ι_map]
-
-/-- The modified lattice remains full in the original generic fiber. -/
-instance isFullLattice_modifiedLattice (x : X) :
-    (modifiedLattice g x).IsFullLattice X.functionField := by
-  rw [modifiedLattice_def, restrictScalars_inv_eq, LinearEquiv.restrictScalars_toLinearMap]
-  exact Submodule.IsFullLattice.map _ _
-
-@[simp] theorem mem_modifiedLattice_iff (x : X) (v : ((genericFiber X).obj E).obj) :
-    v ∈ modifiedLattice g x ↔ g.hom.hom v ∈ F.localLattice x := by
-  rw [modifiedLattice_def, restrictScalars_inv_eq, Submodule.mem_map_equiv]
-  simp only [LinearEquiv.restrictScalars_symm_apply, Iso.toLinearEquiv_symm,
-    Iso.toLinearEquiv_apply, Iso.symm_hom, Functor.mapIso_inv, Iso.symm_inv,
-    ObjectProperty.ι_map]
-
-@[simp] theorem modifiedLattice_mapIso (φ : E ≅ F) (x : X) :
-    modifiedLattice ((genericFiber X).mapIso φ) x = E.localLattice x := by
-  rw [modifiedLattice_def, Functor.mapIso_inv]
-  exact map_localLattice_eq_of_iso φ.symm x
-
-theorem modifiedLattice_symm (x : X) :
-    modifiedLattice g.symm x =
-      (E.localLattice x).map (g.hom.hom.hom.restrictScalars (X.stalkSubring x)) := by
-  rw [modifiedLattice_def, Iso.symm_inv]
-
-@[simp] theorem modifiedLattice_refl (E : FiniteLocallyFreeSheaf X) (x : X) :
-    modifiedLattice (Iso.refl ((genericFiber X).obj E)) x = E.localLattice x := by
-  ext
-  simp
-
-variable (h : (genericFiber X).obj F ≅ (genericFiber X).obj H)
-
-theorem modifiedLattice_trans (x : X) :
-    modifiedLattice (g ≪≫ h) x =
-      (modifiedLattice h x).map (g.inv.hom.hom.restrictScalars (X.stalkSubring x)) := by
-  simp [modifiedLattice_def, LinearMap.restrictScalars_comp, Submodule.map_comp]
-
-variable (k : (genericFiber X).obj E ≅ (genericFiber X).obj H)
-
-theorem map_localLattice_eq_iff_modifiedLattice_eq (x : X) :
-    (F.localLattice x).map ((g.inv ≫ k.hom).hom.hom.restrictScalars (X.stalkSubring x)) =
-      H.localLattice x ↔ modifiedLattice g x = modifiedLattice k x := by
-  have hi : Function.Injective (k.inv.hom.hom.restrictScalars (X.stalkSubring x)) := by
-    rw [restrictScalars_inv_eq]
-    exact LinearEquiv.injective _
-  refine (Submodule.map_injective_of_injective hi).eq_iff.symm.trans ?_
-  have he := modifiedLattice_trans k (k.symm ≪≫ g) x
-  simp only [Iso.self_symm_id_assoc] at he
-  rw [he, modifiedLattice_def (k.symm ≪≫ g), Iso.trans_inv, Iso.symm_inv,
-    modifiedLattice_def k]
-
-/-- Two modifications are regularly isomorphic via the rational comparison exactly
-when they prescribe the same lattices in the source generic fiber. -/
-theorem existsUnique_genericFiber_mapIso_eq_iff_forall_modifiedLattice_eq :
-    (∃! φ : F ≅ H, (genericFiber X).mapIso φ = g.symm ≪≫ k) ↔
-      ∀ x : X, modifiedLattice g x = modifiedLattice k x := by
-  rw [existsUnique_genericFiber_mapIso_eq_iff_forall_point]
-  exact forall_congr' (map_localLattice_eq_iff_modifiedLattice_eq g k)
-
-/-- In dimension at most one the comparison extends uniquely if and only if the
-modified lattices agree at every codimension-one point. -/
-theorem existsUnique_genericFiber_mapIso_eq_iff_forall_codimensionOnePoint_modifiedLattice_eq
-    (hX : ∀ y : X, Order.coheight y ≤ 1) :
-    (∃! φ : F ≅ H, (genericFiber X).mapIso φ = g.symm ≪≫ k) ↔
-      ∀ p : CodimensionOnePoint X, modifiedLattice g p = modifiedLattice k p := by
-  rw [existsUnique_genericFiber_mapIso_eq_iff_forall_codimensionOnePoint hX]
-  exact forall_congr' fun p ↦ map_localLattice_eq_iff_modifiedLattice_eq g k p
-
-/-- Changes supported on disjoint sets commute up to the unique regular isomorphism
-inducing the rational comparison. The hypotheses describe the two orders of replacement
-in the fixed generic fiber, for any choices of bundles realizing those replacements. -/
-theorem existsUnique_genericFiber_mapIso_eq_of_disjoint
-    (h : (genericFiber X).obj E ≅ (genericFiber X).obj H)
-    {S T : Set X} [DecidablePred (· ∈ S)] [DecidablePred (· ∈ T)] (hd : Disjoint S T)
-    (L M : ∀ x : X, Submodule (X.stalkSubring x) ((genericFiber X).obj E).obj)
-    (hg : ∀ x, modifiedLattice g x =
-      if x ∈ T then M x else if x ∈ S then L x else E.localLattice x)
-    (hh : ∀ x, modifiedLattice h x =
-      if x ∈ S then L x else if x ∈ T then M x else E.localLattice x) :
-    ∃! φ : F ≅ H,
-      (genericFiber X).mapIso φ = g.symm ≪≫ h := by
-  apply (existsUnique_genericFiber_mapIso_eq_iff_forall_modifiedLattice_eq g h).mpr
-  intro x
-  rw [hg, hh]
-  apply ite_ite_comm
-  exact fun hx ↦ Set.disjoint_right.mp hd hx
-
-end Modification
-
 /-! ### Local lattices in chosen rational coordinates -/
+
+section Model
 
 variable (E : FiniteLocallyFreeSheaf X)
 variable {V : Type*} [AddCommGroup V] [Module X.functionField V]
@@ -613,7 +508,6 @@ theorem mem_modelLattice_iff (x : X) (v : V) :
     v ∈ modelLattice E e x ↔ e.symm v ∈ E.localLattice x := by
   exact Submodule.mem_map_equiv (E.localLattice x) (e := e.restrictScalars (X.stalkSubring x))
 
-
 instance isFullLattice_modelLattice (x : X) :
     (modelLattice E e x).IsFullLattice X.functionField :=
   Submodule.IsFullLattice.map (E.localLattice x) e
@@ -640,6 +534,148 @@ theorem exists_modelLattice_eq (x : X)
   refine ⟨e.trans (g.extendOfIsFullLattice (K := X.functionField)), ?_⟩
   rw [modelLattice_trans]
   exact g.extendOfIsFullLattice_map (K := X.functionField)
+
+end Model
+
+section Comparison
+
+variable {F H : FiniteLocallyFreeSheaf X} {V : Type*} [AddCommGroup V] [Module X.functionField V]
+    (f : ((genericFiber X).obj F).obj ≃ₗ[X.functionField] V)
+    (k : ((genericFiber X).obj H).obj ≃ₗ[X.functionField] V)
+
+/-- The rational comparison carries one local lattice onto the other exactly when their
+images in the common vector space agree. -/
+theorem map_localLattice_eq_iff_modelLattice_eq (x : X) :
+    (F.localLattice x).map ((f.trans k.symm).restrictScalars (X.stalkSubring x)).toLinearMap =
+      H.localLattice x ↔ modelLattice F f x = modelLattice H k x := by
+  refine (Submodule.map_injective_of_injective
+    (k.restrictScalars (X.stalkSubring x)).injective).eq_iff.symm.trans ?_
+  have he : (f.trans k.symm).trans k = f := by ext; simp
+  change (modelLattice F (f.trans k.symm) x).map
+    (k.restrictScalars (X.stalkSubring x)).toLinearMap = modelLattice H k x ↔ _
+  rw [← modelLattice_trans, he]
+
+/-- Two bundle models of the same rational vector space are uniquely isomorphic over
+that space exactly when they prescribe the same lattice at every point. -/
+theorem existsUnique_genericFiber_mapIso_eq_iff_forall_modelLattice_eq :
+    (∃! φ : F ≅ H, (genericFiber X).mapIso φ =
+      ObjectProperty.isoMk _ (f.trans k.symm).toModuleIso) ↔
+      ∀ x : X, modelLattice F f x = modelLattice H k x := by
+  rw [existsUnique_genericFiber_mapIso_eq_iff_forall_point]
+  exact forall_congr' (map_localLattice_eq_iff_modelLattice_eq f k)
+
+/-- In dimension at most one, equality of the model lattices in codimension one suffices. -/
+theorem existsUnique_genericFiber_mapIso_eq_iff_forall_codimensionOnePoint_modelLattice_eq
+    (hX : ∀ y : X, Order.coheight y ≤ 1) :
+    (∃! φ : F ≅ H, (genericFiber X).mapIso φ =
+      ObjectProperty.isoMk _ (f.trans k.symm).toModuleIso) ↔
+      ∀ p : CodimensionOnePoint X, modelLattice F f p = modelLattice H k p := by
+  rw [existsUnique_genericFiber_mapIso_eq_iff_forall_codimensionOnePoint hX]
+  exact forall_congr' fun p ↦ map_localLattice_eq_iff_modelLattice_eq f k p
+
+end Comparison
+
+section Modification
+
+variable {E F H : FiniteLocallyFreeSheaf X}
+    (g : (genericFiber X).obj E ≅ (genericFiber X).obj F)
+
+/-- The target lattice `F.localLattice x` transported by `g.inv` to the source generic fiber.
+It consists of the vectors whose images under `g.hom` belong to `F.localLattice x`. -/
+def modifiedLattice (x : X) :
+    Submodule (X.stalkSubring x) ((genericFiber X).obj E).obj :=
+  modelLattice F (((finiteProjectiveModules _).ι.mapIso g.symm).toLinearEquiv) x
+
+theorem modifiedLattice_eq_modelLattice (x : X) :
+    modifiedLattice g x =
+      modelLattice F (((finiteProjectiveModules _).ι.mapIso g.symm).toLinearEquiv) x := (rfl)
+
+theorem modifiedLattice_def (x : X) :
+    modifiedLattice g x =
+      (F.localLattice x).map (g.inv.hom.hom.restrictScalars (X.stalkSubring x)) := (rfl)
+
+/-- The modified lattice remains full in the original generic fiber. -/
+instance isFullLattice_modifiedLattice (x : X) :
+    (modifiedLattice g x).IsFullLattice X.functionField := by
+  rw [modifiedLattice_eq_modelLattice]
+  infer_instance
+
+@[simp] theorem mem_modifiedLattice_iff (x : X) (v : ((genericFiber X).obj E).obj) :
+    v ∈ modifiedLattice g x ↔ g.hom.hom v ∈ F.localLattice x := by
+  rw [modifiedLattice_eq_modelLattice, mem_modelLattice_iff]
+  rfl
+
+@[simp] theorem modifiedLattice_mapIso (φ : E ≅ F) (x : X) :
+    modifiedLattice ((genericFiber X).mapIso φ) x = E.localLattice x := by
+  rw [modifiedLattice_def, Functor.mapIso_inv]
+  exact map_localLattice_eq_of_iso φ.symm x
+
+theorem modifiedLattice_symm (x : X) :
+    modifiedLattice g.symm x =
+      (E.localLattice x).map (g.hom.hom.hom.restrictScalars (X.stalkSubring x)) := by
+  rw [modifiedLattice_def, Iso.symm_inv]
+
+@[simp] theorem modifiedLattice_refl (E : FiniteLocallyFreeSheaf X) (x : X) :
+    modifiedLattice (Iso.refl ((genericFiber X).obj E)) x = E.localLattice x := by
+  ext
+  simp
+
+variable (h : (genericFiber X).obj F ≅ (genericFiber X).obj H)
+
+theorem modifiedLattice_trans (x : X) :
+    modifiedLattice (g ≪≫ h) x =
+      (modifiedLattice h x).map (g.inv.hom.hom.restrictScalars (X.stalkSubring x)) := by
+  exact modelLattice_trans H (((finiteProjectiveModules _).ι.mapIso h.symm).toLinearEquiv)
+    (((finiteProjectiveModules _).ι.mapIso g.symm).toLinearEquiv) x
+
+variable (k : (genericFiber X).obj E ≅ (genericFiber X).obj H)
+
+theorem map_localLattice_eq_iff_modifiedLattice_eq (x : X) :
+    (F.localLattice x).map ((g.inv ≫ k.hom).hom.hom.restrictScalars (X.stalkSubring x)) =
+      H.localLattice x ↔ modifiedLattice g x = modifiedLattice k x := by
+  exact map_localLattice_eq_iff_modelLattice_eq
+    (((finiteProjectiveModules _).ι.mapIso g.symm).toLinearEquiv)
+    (((finiteProjectiveModules _).ι.mapIso k.symm).toLinearEquiv) x
+
+/-- Two modifications are regularly isomorphic via the rational comparison exactly
+when they prescribe the same lattices in the source generic fiber. -/
+theorem existsUnique_genericFiber_mapIso_eq_iff_forall_modifiedLattice_eq :
+    (∃! φ : F ≅ H, (genericFiber X).mapIso φ = g.symm ≪≫ k) ↔
+      ∀ x : X, modifiedLattice g x = modifiedLattice k x := by
+  exact existsUnique_genericFiber_mapIso_eq_iff_forall_modelLattice_eq
+    (((finiteProjectiveModules _).ι.mapIso g.symm).toLinearEquiv)
+    (((finiteProjectiveModules _).ι.mapIso k.symm).toLinearEquiv)
+
+/-- In dimension at most one the comparison extends uniquely if and only if the
+modified lattices agree at every codimension-one point. -/
+theorem existsUnique_genericFiber_mapIso_eq_iff_forall_codimensionOnePoint_modifiedLattice_eq
+    (hX : ∀ y : X, Order.coheight y ≤ 1) :
+    (∃! φ : F ≅ H, (genericFiber X).mapIso φ = g.symm ≪≫ k) ↔
+      ∀ p : CodimensionOnePoint X, modifiedLattice g p = modifiedLattice k p := by
+  exact existsUnique_genericFiber_mapIso_eq_iff_forall_codimensionOnePoint_modelLattice_eq
+    (((finiteProjectiveModules _).ι.mapIso g.symm).toLinearEquiv)
+    (((finiteProjectiveModules _).ι.mapIso k.symm).toLinearEquiv) hX
+
+/-- Changes supported on disjoint sets commute up to the unique regular isomorphism
+inducing the rational comparison. The hypotheses describe the two orders of replacement
+in the fixed generic fiber, for any choices of bundles realizing those replacements. -/
+theorem existsUnique_genericFiber_mapIso_eq_of_disjoint
+    (h : (genericFiber X).obj E ≅ (genericFiber X).obj H)
+    {S T : Set X} [DecidablePred (· ∈ S)] [DecidablePred (· ∈ T)] (hd : Disjoint S T)
+    (L M : ∀ x : X, Submodule (X.stalkSubring x) ((genericFiber X).obj E).obj)
+    (hg : ∀ x, modifiedLattice g x =
+      if x ∈ T then M x else if x ∈ S then L x else E.localLattice x)
+    (hh : ∀ x, modifiedLattice h x =
+      if x ∈ S then L x else if x ∈ T then M x else E.localLattice x) :
+    ∃! φ : F ≅ H,
+      (genericFiber X).mapIso φ = g.symm ≪≫ h := by
+  apply (existsUnique_genericFiber_mapIso_eq_iff_forall_modifiedLattice_eq g h).mpr
+  intro x
+  rw [hg, hh]
+  apply ite_ite_comm
+  exact fun hx ↦ Set.disjoint_right.mp hd hx
+
+end Modification
 
 end
 
