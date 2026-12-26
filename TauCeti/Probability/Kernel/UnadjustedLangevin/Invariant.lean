@@ -64,11 +64,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 verifies the hypotheses of the contraction theorem for Markov kernels. -/
 private theorem exists_wassersteinEDist_ulaKernel_apply_le (hU : StrongConvexOn univ m U)
     (hUg : ∀ x, HasFDerivAt U (innerSL ℝ (g x)) x) (hg : LipschitzWith L g) (hm : 0 < m)
-    (hh : 0 < h) (hhL : h * L < 2) {p : ℝ≥0∞} (hp₀ : p ≠ 0) (hp : p ≠ ∞) :
+    (hh : 0 < h) (hhL : h * L < 2) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     ∃ c : ℝ≥0, c < 1 ∧
       (∀ x y, wassersteinEDist p (ulaKernel g h x) (ulaKernel g h y) ≤ c * edist x y) ∧
       ∃ x, HasFiniteMoment p (ulaKernel g h x) := by
-  have := isMarkovKernel_ulaKernel hg.continuous.measurable h
   -- The potential is also `m'`-strongly convex, and `h * (m' + L) ≤ 2`.
   set m' := min m (2 / h - L)
   have hm' : 0 < m' := lt_min hm (sub_pos.2 ((lt_div_iff₀' hh).2 hhL))
@@ -76,9 +75,9 @@ private theorem exists_wassersteinEDist_ulaKernel_apply_le (hU : StrongConvexOn 
     (le_div_iff₀' hh).1 (le_sub_iff_add_le.1 (min_le_right m (2 / h - L)))
   refine ⟨(1 - h * m').toNNReal, Real.toNNReal_lt_one.2 (sub_lt_self _ (mul_pos hh hm')),
     fun x y ↦ ?_,
-    0, hasFiniteMoment_iff_memLp_id.2 (memLp_ulaKernel hg.continuous.measurable h 0 hp)⟩
+    0, hasFiniteMoment_iff_memLp_id.2 (memLp_ulaKernel g h 0 hp)⟩
   rw [ENNReal.ofNNReal_toNNReal]
-  exact wassersteinEDist_ulaKernel_apply_le (hU.mono (min_le_left _ _)) hUg hg hh.le hhmL hp₀ x y
+  exact wassersteinEDist_ulaKernel_apply_le (hU.mono (min_le_left _ _)) hUg hg hh.le hhmL p x y
 
 /-- **The invariant law of the unadjusted Langevin algorithm.** Let `g` be the `L`-Lipschitz
 gradient of an `m`-strongly convex function, with `0 < m`. For a step `0 < h` with `h * L < 2` the
@@ -90,7 +89,7 @@ theorem existsUnique_invariant_ulaKernel (hU : StrongConvexOn univ m U)
     ∃! π : Measure E, IsProbabilityMeasure π ∧ (ulaKernel g h).Invariant π := by
   have := isMarkovKernel_ulaKernel hg.continuous.measurable h
   obtain ⟨c, hc, hle, hfin⟩ := exists_wassersteinEDist_ulaKernel_apply_le hU hUg hg hm hh hhL
-    one_ne_zero ENNReal.one_ne_top
+    ENNReal.one_ne_top
   exact Kernel.existsUnique_invariant_of_wassersteinEDist_le le_rfl hc hle hfin
 
 /-- Under the hypotheses of `TauCeti.existsUnique_invariant_ulaKernel`, the invariant probability
@@ -103,9 +102,9 @@ theorem memLp_id_of_invariant_ulaKernel (hU : StrongConvexOn univ m U)
   -- The contraction theorem needs an exponent that is at least `1`.
   have hp' : max p 1 ≠ ∞ := max_ne_top hp ENNReal.one_ne_top
   obtain ⟨c, hc, hle, hfin⟩ := exists_wassersteinEDist_ulaKernel_apply_le hU hUg hg hm hh hhL
-    (zero_lt_one.trans_le (le_max_right p 1)).ne' hp'
+    hp'
   exact (hasFiniteMoment_iff_memLp_id.1 (hπ.hasFiniteMoment_of_wassersteinEDist_le
-    (le_max_right p 1) hp' hc hle hfin)).mono_exponent (le_max_left p 1)
+    (le_max_right p 1) hc hle hfin)).mono_exponent (le_max_left p 1)
 
 /-- **The second-moment identity.** Let `0 < h` and let `π` be an invariant probability measure of
 `ulaKernel g h` with a finite second moment. For every `c`,

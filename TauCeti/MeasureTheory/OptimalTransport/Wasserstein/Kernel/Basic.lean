@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Duality.Compact
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Duality
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.FiniteSupport
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
+import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Infinity.Basic
 import TauCeti.Probability.Kernel.Composition.Power
 
 /-!
@@ -52,6 +53,8 @@ for every exponent `1 ≤ p` on a standard Borel extended pseudometric space wit
   the `L^p (π)` seminorm of any almost-everywhere bound on the pointwise distances of the kernels;
 * `TauCeti.wassersteinEDist_comp_le_mul` — a Markov kernel with `W_p (κ x, κ y) ≤ L d(x, y)`
   satisfies `W_p (κ ∘ₘ μ, κ ∘ₘ ν) ≤ L W_p (μ, ν)`;
+* `TauCeti.wassersteinEDist_comp_le_mul_of_polishSpace` — the same between Polish spaces for every
+  exponent `1 ≤ p ≤ ∞`;
 * `ProbabilityTheory.Kernel.wassersteinEDist_pow_comp_le` — on a bounded space, iterating gives
   `W_p ((κ ^ t) ∘ₘ μ, (κ ^ t) ∘ₘ ν) ≤ L ^ t W_p (μ, ν)` for a Markov kernel `κ` on it.
 * `ProbabilityTheory.Kernel.wassersteinEDist_pow_comp_le_add` — the law after `k` steps is within
@@ -308,6 +311,37 @@ theorem wassersteinEDist_comp_le_mul [PseudoEMetricSpace X] (hp1 : 1 ≤ p) (hp 
       wassersteinEDist p (κ ∘ₘ μ) (κ ∘ₘ ν) := by
     simpa only [mul_comm] using ENNReal.mul_lt_of_lt_div hπlt
   exact (hcoupling π hπ).not_gt hobj
+
+/-- **Wasserstein-Lipschitz Markov kernels between Polish spaces**, for every exponent
+`1 ≤ p ≤ ∞`. If the laws of a Markov kernel `κ` satisfy `W_p (κ x, κ y) ≤ L d(x, y)`, then
+`W_p (κ ∘ₘ μ, κ ∘ₘ ν) ≤ L W_p (μ, ν)` for all probability measures `μ` and `ν` whose mixtures have
+finite `p`-moment. For `p < ∞` this is `TauCeti.wassersteinEDist_comp_le_mul`, and `W_∞` is the
+supremum of the distances for finite exponents. -/
+theorem wassersteinEDist_comp_le_mul_of_polishSpace [PseudoEMetricSpace X]
+    {Y : Type*} [PseudoMetricSpace Y] [PolishSpace Y] [MeasurableSpace Y] [BorelSpace Y]
+    (hp1 : 1 ≤ p) {μ ν : Measure X} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {κ : Kernel X Y} [IsMarkovKernel κ]
+    (hκμ : HasFiniteMoment p (κ ∘ₘ μ)) (hκν : HasFiniteMoment p (κ ∘ₘ ν)) {L : ℝ≥0}
+    (hκ : ∀ x y, wassersteinEDist p (κ x) (κ y) ≤ L * edist x y) :
+    wassersteinEDist p (κ ∘ₘ μ) (κ ∘ₘ ν) ≤ L * wassersteinEDist p μ ν := by
+  rcases eq_or_ne p ∞ with rfl | hp
+  · rw [wassersteinEDist_top_eq_iSup]
+    refine iSup_le fun q ↦ ?_
+    -- The bound for finite exponents applies to the exponent `max q 1`.
+    have hmom {ρ : Measure Y} [IsProbabilityMeasure ρ] (h : HasFiniteMoment ∞ ρ) :
+        HasFiniteMoment (max q 1 : ℝ≥0) ρ :=
+      hasFiniteMoment_def.2 ((hasFiniteMoment_def.1 h).imp fun _ h ↦ h.mono_exponent le_top)
+    calc wassersteinEDist q (κ ∘ₘ μ) (κ ∘ₘ ν)
+        ≤ wassersteinEDist (max q 1 : ℝ≥0) (κ ∘ₘ μ) (κ ∘ₘ ν) :=
+          wassersteinEDist_mono_exponent (ENNReal.coe_le_coe.2 (le_max_left q 1)) _ _
+      _ ≤ L * wassersteinEDist (max q 1 : ℝ≥0) μ ν :=
+          wassersteinEDist_comp_le_mul (ENNReal.one_le_coe_iff.2 (le_max_right q 1))
+            ENNReal.coe_ne_top (hmom hκμ) (hmom hκν)
+            fun x y ↦ (wassersteinEDist_mono_exponent le_top _ _).trans (hκ x y)
+      _ ≤ L * wassersteinEDist ∞ μ ν := by
+          gcongr
+          exact wassersteinEDist_mono_exponent le_top μ ν
+  · exact wassersteinEDist_comp_le_mul hp1 hp hκμ hκν hκ
 
 end TauCeti
 

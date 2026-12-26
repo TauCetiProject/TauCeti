@@ -17,7 +17,7 @@ import TauCeti.Probability.Kernel.Invariance
 # Invariant laws of contracting Markov kernels
 
 Let `κ` be a Markov kernel on a Polish metric space whose rows satisfy
-`W_p (κ x, κ y) ≤ c * d (x, y)` for a constant `c < 1` and an exponent `1 ≤ p < ∞`, and suppose that
+`W_p (κ x, κ y) ≤ c * d (x, y)` for a constant `c < 1` and an exponent `1 ≤ p ≤ ∞`, and suppose that
 some row has a finite `p`-moment. By Banach's fixed point theorem in the complete space of laws with
 finite `p`-moment, `κ` has an invariant law `π` in that space, and the laws `κ ^ n x` converge
 weakly to `π` from every state `x`.
@@ -25,8 +25,8 @@ weakly to `π` from every state `x`.
 The convergence from every state gives uniqueness among *all* probability measures, also among those
 at infinite Wasserstein distance from `π`: if `ν` is invariant and `f` is bounded and continuous,
 then `∫ f ∂ν = ∫ (∫ f ∂κ ^ n x) ∂ν(x)` for every `n`, and the right-hand side tends to `∫ f ∂π`. As
-the distances increase with the exponent, existence and uniqueness also hold for `p = ∞`, and they
-need a finite moment of order `1` only.
+the distances increase with the exponent, existence and uniqueness need a finite moment of order `1`
+only.
 
 ## Main results
 
@@ -54,10 +54,10 @@ variable {X : Type*} [MetricSpace X] [MeasurableSpace X] [BorelSpace X] [SecondC
   [CompleteSpace X] {p : ℝ≥0∞} {c : ℝ≥0} {κ : Kernel X X} [IsMarkovKernel κ]
 
 /-- **An invariant law of a contracting Markov kernel.** Let the rows of `κ` satisfy
-`W_p (κ x, κ y) ≤ c * edist x y` with `c < 1` and `1 ≤ p < ∞`, and let some row have a finite
+`W_p (κ x, κ y) ≤ c * edist x y` with `c < 1` and `1 ≤ p ≤ ∞`, and let some row have a finite
 `p`-moment. Then `κ` has an invariant probability measure `π` with finite `p`-moment, and the laws
 `(κ ^ n) x` converge weakly to `π` from every state `x`. -/
-theorem exists_invariant_of_wassersteinEDist_le (hp1 : 1 ≤ p) (hp : p ≠ ∞) (hc : c < 1)
+theorem exists_invariant_of_wassersteinEDist_le (hp1 : 1 ≤ p) (hc : c < 1)
     (hκ : ∀ x y, wassersteinEDist p (κ x) (κ y) ≤ c * edist x y)
     (hκ₀ : ∃ x, HasFiniteMoment p (κ x)) :
     ∃ π : ProbabilityMeasure X, κ.Invariant (π : Measure X) ∧
@@ -65,7 +65,7 @@ theorem exists_invariant_of_wassersteinEDist_le (hp1 : 1 ≤ p) (hp : p ≠ ∞)
         Tendsto (fun n : ℕ ↦ ∫ y, f y ∂(κ ^ n) x) atTop (𝓝 (∫ y, f y ∂π)) := by
   have : Fact (1 ≤ p) := ⟨hp1⟩
   let F : WassersteinSpace p X → WassersteinSpace p X := fun μ ↦ μ.comp κ hκ hκ₀
-  have hF : ContractingWith c F := ⟨hc, WassersteinSpace.lipschitzWith_comp hp hκ hκ₀⟩
+  have hF : ContractingWith c F := ⟨hc, WassersteinSpace.lipschitzWith_comp_of_polishSpace hκ hκ₀⟩
   obtain ⟨x₀, hx₀⟩ := hκ₀
   have : Nonempty (WassersteinSpace p X) := ⟨.mk ⟨κ x₀, inferInstance⟩ hx₀⟩
   set π := hF.fixedPoint F
@@ -96,7 +96,7 @@ theorem existsUnique_invariant_of_wassersteinEDist_le (hp1 : 1 ≤ p) (hc : c < 
     (hκ : ∀ x y, wassersteinEDist p (κ x) (κ y) ≤ c * edist x y)
     (hκ₀ : ∃ x, HasFiniteMoment 1 (κ x)) :
     ∃! π : Measure X, IsProbabilityMeasure π ∧ κ.Invariant π := by
-  obtain ⟨π, hπ, -, hlim⟩ := exists_invariant_of_wassersteinEDist_le le_rfl ENNReal.one_ne_top hc
+  obtain ⟨π, hπ, -, hlim⟩ := exists_invariant_of_wassersteinEDist_le le_rfl hc
     (fun x y ↦ (wassersteinEDist_mono_exponent hp1 _ _).trans (hκ x y)) hκ₀
   refine ⟨π, ⟨inferInstance, hπ⟩, fun ν ⟨hν, hνκ⟩ ↦ ?_⟩
   refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun f ↦ ?_
@@ -113,11 +113,11 @@ theorem existsUnique_invariant_of_wassersteinEDist_le (hp1 : 1 ≤ p) (hc : c < 
 /-- **Moments of the invariant law.** Under the hypotheses of
 `ProbabilityTheory.Kernel.exists_invariant_of_wassersteinEDist_le`, every invariant probability
 measure of `κ` has a finite `p`-moment. -/
-theorem Invariant.hasFiniteMoment_of_wassersteinEDist_le (hp1 : 1 ≤ p) (hp : p ≠ ∞) (hc : c < 1)
+theorem Invariant.hasFiniteMoment_of_wassersteinEDist_le (hp1 : 1 ≤ p) (hc : c < 1)
     (hκ : ∀ x y, wassersteinEDist p (κ x) (κ y) ≤ c * edist x y)
     (hκ₀ : ∃ x, HasFiniteMoment p (κ x)) {π : Measure X} [IsProbabilityMeasure π]
     (hπ : κ.Invariant π) : HasFiniteMoment p π := by
-  obtain ⟨π', hπ', hp', -⟩ := exists_invariant_of_wassersteinEDist_le hp1 hp hc hκ hκ₀
+  obtain ⟨π', hπ', hp', -⟩ := exists_invariant_of_wassersteinEDist_le hp1 hc hκ hκ₀
   have hκ₁ : ∃ x, HasFiniteMoment 1 (κ x) := hκ₀.imp fun x h ↦
     hasFiniteMoment_def.2 ((hasFiniteMoment_def.1 h).imp fun _ h ↦ h.mono_exponent hp1)
   rwa [(existsUnique_invariant_of_wassersteinEDist_le hp1 hc hκ hκ₁).unique

@@ -185,12 +185,6 @@ theorem ulaKernel_apply_eq_withDensity (hg : Measurable g) (hh : 0 < h) (x : E) 
 theorem isMarkovKernel_ulaKernel (hg : Measurable g) (h : ℝ) : IsMarkovKernel (ulaKernel g h) :=
   Kernel.IsMarkovKernel.map _ (by fun_prop)
 
-/-- The law of one step of the unadjusted Langevin algorithm has finite moments of all orders. -/
-theorem memLp_ulaKernel (hg : Measurable g) (h : ℝ) (x : E) {p : ℝ≥0∞} (hp : p ≠ ∞) :
-    MemLp id p (ulaKernel g h x) := by
-  rw [ulaKernel_apply hg, memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)]
-  exact (memLp_const _).add ((IsGaussian.memLp_id _ p hp).const_smul _)
-
 /-- **The mean of one step** is the gradient step `x - h • g x`. -/
 theorem integral_id_ulaKernel (hg : Measurable g) (h : ℝ) (x : E) :
     ∫ y, y ∂ulaKernel g h x = x - h • g x := by
@@ -235,6 +229,19 @@ theorem ulaKernel_of_not_measurable (hg : ¬ Measurable g) (hh : h ≠ 0) : ulaK
     rw [sub_sub_cancel, inv_smul_smul₀ hh]
   rw [h₂]
   exact (measurable_id.sub h₁).const_smul _
+
+/-- The law of one step of the unadjusted Langevin algorithm has finite moments of all orders, for
+every drift and every step size. -/
+theorem memLp_ulaKernel (g : E → E) (h : ℝ) (x : E) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp id p (ulaKernel g h x) := by
+  by_cases hg : Measurable g
+  · rw [ulaKernel_apply hg, memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)]
+    exact (memLp_const _).add ((IsGaussian.memLp_id _ p hp).const_smul _)
+  rcases eq_or_ne h 0 with rfl | hh
+  · rw [ulaKernel_zero_right, Kernel.id_apply]
+    exact (memLp_const x).ae_eq (ae_dirac_eq (a := x) ▸ rfl)
+  · rw [ulaKernel_of_not_measurable hg hh, _root_.zero_apply]
+    exact memLp_measure_zero
 
 /-- **The law after one step is a convolution.** For a measurable drift, the law after one step of
 the unadjusted Langevin algorithm from `μ` is the image of `μ` under the gradient step
@@ -294,17 +301,20 @@ theorem wassersteinEDist_ulaKernel_le {U : E → ℝ} {m : ℝ} {L : ℝ≥0}
   -- `ENNReal.ofReal r` is defined as the coercion of `r.toNNReal`, the Lipschitz constant here.
   wassersteinEDist_ulaKernel_le_mul (hU.lipschitzWith_sub_smul hUg hg hh hhmL) p μ ν
 
-/-- One step from two points `x` and `y`: the Wasserstein distances of the laws are at most
-`(1 - h * m) * edist x y`. -/
+/-- One step from two points `x` and `y`: the Wasserstein distances of the laws, for every exponent,
+are at most `(1 - h * m) * edist x y`. -/
 theorem wassersteinEDist_ulaKernel_apply_le {U : E → ℝ} {m : ℝ} {L : ℝ≥0}
     (hU : StrongConvexOn univ m U)
     (hUg : ∀ x, HasFDerivAt U (innerSL ℝ (g x)) x) (hg : LipschitzWith L g) (hh : 0 ≤ h)
-    (hhmL : h * (m + L) ≤ 2) {p : ℝ≥0∞} (hp : p ≠ 0) (x y : E) :
+    (hhmL : h * (m + L) ≤ 2) (p : ℝ≥0∞) (x y : E) :
     wassersteinEDist p (ulaKernel g h x) (ulaKernel g h y) ≤
       ENNReal.ofReal (1 - h * m) * edist x y := by
   have h := wassersteinEDist_ulaKernel_le hU hUg hg hh hhmL p (.dirac x) (.dirac y)
-  rwa [Measure.dirac_bind (Kernel.measurable _), Measure.dirac_bind (Kernel.measurable _),
-    wassersteinEDist_dirac_dirac hp] at h
+  rw [Measure.dirac_bind (Kernel.measurable _), Measure.dirac_bind (Kernel.measurable _)] at h
+  refine h.trans ?_
+  gcongr
+  exact (wassersteinEDist_mono_exponent le_top _ _).trans_eq
+    (wassersteinEDist_dirac_dirac ENNReal.top_ne_zero x y)
 
 omit [FiniteDimensional ℝ E] in
 /-- The degenerate case of the bounds below: if the factor `1 - h * m` of

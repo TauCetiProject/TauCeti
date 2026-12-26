@@ -12,7 +12,8 @@ public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Kernel.Moment
 
 A Markov kernel with a pointwise Wasserstein-Lipschitz bound induces a map between
 finite-moment Wasserstein spaces for every exponent `1 ≤ p`, provided one kernel law has finite
-moment; for a finite exponent `p < ∞` this map is Lipschitz. The underlying law is the usual mixture
+moment; for a finite exponent `p < ∞`, and between Polish spaces also for `p = ∞`, this map is
+Lipschitz. The underlying law is the usual mixture
 `κ ∘ₘ μ`. Deterministic kernels agree with pushforward, and constant kernels give
 constant maps. The construction depends only on the kernel, not the proofs or the
 chosen Lipschitz bound.
@@ -97,6 +98,20 @@ theorem lipschitzWith_comp {κ : Kernel X Y} [IsMarkovKernel κ] (hp : p ≠ ∞
     simpa only [toMeasure_comp] using (ν.comp κ hκ hκ₀).hasFiniteMoment
   simpa only [edist_def, toMeasure_comp] using
     wassersteinEDist_comp_le_mul Fact.out hp hμ hν hκ
+
+/-- For a Polish target, an `L`-Lipschitz Markov kernel acts `L`-Lipschitzly on finite-moment laws
+for every exponent `1 ≤ p ≤ ∞`. -/
+theorem lipschitzWith_comp_of_polishSpace {Y : Type*} [PseudoMetricSpace Y] [PolishSpace Y]
+    [MeasurableSpace Y] [BorelSpace Y] {κ : Kernel X Y} [IsMarkovKernel κ]
+    (hκ : ∀ x x', wassersteinEDist p (κ x) (κ x') ≤ L * edist x x')
+    (hκ₀ : ∃ x, HasFiniteMoment p (κ x)) :
+    LipschitzWith L (fun μ : WassersteinSpace p X ↦ μ.comp κ hκ hκ₀) := by
+  intro μ ν
+  have h (μ : WassersteinSpace p X) :
+      HasFiniteMoment p (κ ∘ₘ ((μ : ProbabilityMeasure X) : Measure X)) := by
+    simpa only [toMeasure_comp] using (μ.comp κ hκ hκ₀).hasFiniteMoment
+  simpa only [edist_def, toMeasure_comp] using
+    wassersteinEDist_comp_le_mul_of_polishSpace Fact.out (h μ) (h ν) hκ
 
 end Lipschitz
 
