@@ -248,12 +248,12 @@ private theorem braidOperator_symm_localizedNegativeHalf_mem_localizedFormNegati
 
 /-! ### The intersections -/
 
-variable {φ : Half (cartanBraiding D v) (cartanBraiding_symm D v) →ₐ[K] U} {ψ : H₀ →ₐ[𝓡] U}
-
 /-- If `ψ` is the restriction of `φ` to the half algebra over `R`, its range is contained in the
 range of `φ`. -/
-private theorem mem_range_of_mem_range (hψ : ∀ x, ψ x = φ (σ x)) {P : Subalgebra 𝓡 U}
-    (hP : ψ.range = P) {u : U} (hu : u ∈ P) : u ∈ φ.range := by
+private theorem mem_range_of_mem_range
+    {φ : Half (cartanBraiding D v) (cartanBraiding_symm D v) →ₐ[K] U} {ψ : H₀ →ₐ[𝓡] U}
+    (hψ : ∀ x, ψ x = φ (σ x)) {P : Subalgebra 𝓡 U} (hP : ψ.range = P) {u : U} (hu : u ∈ P) :
+    u ∈ φ.range := by
   obtain ⟨x, rfl⟩ := ψ.mem_range.1 (hP.ge hu)
   rw [hψ]
   exact φ.mem_range_self _
@@ -280,14 +280,16 @@ private theorem exists_mem_of_braidOperator_symm_localizedPositiveHalf_mem {x : 
     (h : (T i).symm (localizedPositiveHalf D K x) ∈ localizedFormPositive D K) :
     ∃ y ∈ halfRemoveRightKer χ₀ h₀ i, σ y = σ x := by
   refine exists_mem_halfRemoveRightKer
-    ((braidOperator_symm_positiveHalf_mem_range_positiveHalf_iff _).1 ?_)
+    ((braidOperator_symm_positiveHalf_mem_range_positiveHalf_iff
+      (isGenericQuantumParameter_algebraMap_parameter_pow_symmetrizer D K)).1 ?_)
   rw [← localizedPositiveHalf_apply]
   exact mem_range_of_mem_range (localizedPositiveHalf_apply D K) (range_localizedPositiveHalf D K) h
 
 private theorem exists_mem_of_braidOperator_localizedPositiveHalf_mem {x : H₀}
     (h : T i (localizedPositiveHalf D K x) ∈ localizedFormPositive D K) :
     ∃ y ∈ halfRemoveKer χ₀ h₀ i, σ y = σ x := by
-  refine exists_mem_halfRemoveKer ((braidOperator_positiveHalf_mem_range_positiveHalf_iff _).1 ?_)
+  refine exists_mem_halfRemoveKer ((braidOperator_positiveHalf_mem_range_positiveHalf_iff
+      (isGenericQuantumParameter_algebraMap_parameter_pow_symmetrizer D K)).1 ?_)
   rw [← localizedPositiveHalf_apply]
   exact mem_range_of_mem_range (localizedPositiveHalf_apply D K) (range_localizedPositiveHalf D K) h
 
@@ -295,14 +297,16 @@ private theorem exists_mem_of_braidOperator_symm_localizedNegativeHalf_mem {x : 
     (h : (T i).symm (localizedNegativeHalf D K x) ∈ localizedFormNegative D K) :
     ∃ y ∈ halfRemoveRightKer χ₀ h₀ i, σ y = σ x := by
   refine exists_mem_halfRemoveRightKer
-    ((braidOperator_symm_negativeHalf_mem_range_negativeHalf_iff _).1 ?_)
+    ((braidOperator_symm_negativeHalf_mem_range_negativeHalf_iff
+      (isGenericQuantumParameter_algebraMap_parameter_pow_symmetrizer D K)).1 ?_)
   rw [← localizedNegativeHalf_apply]
   exact mem_range_of_mem_range (localizedNegativeHalf_apply D K) (range_localizedNegativeHalf D K) h
 
 private theorem exists_mem_of_braidOperator_localizedNegativeHalf_mem {x : H₀}
     (h : T i (localizedNegativeHalf D K x) ∈ localizedFormNegative D K) :
     ∃ y ∈ halfRemoveKer χ₀ h₀ i, σ y = σ x := by
-  refine exists_mem_halfRemoveKer ((braidOperator_negativeHalf_mem_range_negativeHalf_iff _).1 ?_)
+  refine exists_mem_halfRemoveKer ((braidOperator_negativeHalf_mem_range_negativeHalf_iff
+      (isGenericQuantumParameter_algebraMap_parameter_pow_symmetrizer D K)).1 ?_)
   rw [← localizedNegativeHalf_apply]
   exact mem_range_of_mem_range (localizedNegativeHalf_apply D K) (range_localizedNegativeHalf D K) h
 
@@ -360,7 +364,9 @@ theorem braidOperator_localizedNegativeHalf_mem_localizedFormNegative_iff [Faith
 /-- Let `ψ` be the restriction of `φ` to the half algebra over `R`, with range `P`, and let `e` be
 an automorphism of `U`. If `e⁻¹(ψ x) ∈ P` for `x ∈ S`, and every `x` with `e⁻¹(ψ x) ∈ P` has the
 same image over `K` as an element of `S`, then `P ∩ e(P) = ψ(S)`. -/
-private theorem inf_map_eq_map (hψ : ∀ x, ψ x = φ (σ x)) {P : Subalgebra 𝓡 U} (hP : ψ.range = P)
+private theorem inf_map_eq_map
+    {φ : Half (cartanBraiding D v) (cartanBraiding_symm D v) →ₐ[K] U} {ψ : H₀ →ₐ[𝓡] U}
+    (hψ : ∀ x, ψ x = φ (σ x)) {P : Subalgebra 𝓡 U} (hP : ψ.range = P)
     {e : U ≃ₐ[K] U} {S : Subalgebra 𝓡 H₀} (h : ∀ x, e.symm (ψ x) ∈ P → ∃ y ∈ S, σ y = σ x)
     (h' : ∀ x ∈ S, e.symm (ψ x) ∈ P) :
     P ⊓ P.map ((e : U →ₐ[K] U).restrictScalars 𝓡) = S.map ψ := by
@@ -425,13 +431,16 @@ private theorem isLeftRegular_freePairing (i : ι) (n : ℕ) :
   (IsRegular.of_ne_zero (freePairing_ι_pow_ι_pow_ne_zero D
     (isGenericQuantumParameter_algebraMap_parameter_pow_symmetrizer D K i) n)).left
 
-private theorem transcendental_map_halfGenerator (hφ : Function.Injective φ) (i : ι) :
-    Transcendental K (φ (halfGenerator _ _ i)) := by
+private theorem transcendental_map_halfGenerator
+    {φ : Half (cartanBraiding D v) (cartanBraiding_symm D v) →ₐ[K] U} (hφ : Function.Injective φ)
+    (i : ι) : Transcendental K (φ (halfGenerator _ _ i)) := by
   rw [transcendental_iff_injective, Polynomial.aeval_algHom, AlgHom.coe_comp]
   exact hφ.comp (aeval_halfGenerator_injective _ _ i (isLeftRegular_freePairing i))
 
 /-- If a subalgebra `S` over `R` maps into a subalgebra `S'` over `K`, then `ψ(S) ⊆ φ(S')`. -/
-private theorem map_le_restrictScalars_map (hψ : ∀ x, ψ x = φ (σ x)) {S : Subalgebra 𝓡 H₀}
+private theorem map_le_restrictScalars_map
+    {φ : Half (cartanBraiding D v) (cartanBraiding_symm D v) →ₐ[K] U} {ψ : H₀ →ₐ[𝓡] U}
+    (hψ : ∀ x, ψ x = φ (σ x)) {S : Subalgebra 𝓡 H₀}
     {S' : Subalgebra K (Half (cartanBraiding D v) (cartanBraiding_symm D v))}
     (h : ∀ x ∈ S, σ x ∈ S') :
     S.map ψ ≤ (S'.map φ).restrictScalars 𝓡 := by
@@ -441,6 +450,7 @@ private theorem map_le_restrictScalars_map (hψ : ∀ x, ψ x = φ (σ x)) {S : 
 /-- An embedding of the half algebra over `K` in `U` sends the images of the kernel of `Rᵢ` and of
 `R[θᵢ]` over `R` to linearly disjoint subalgebras. -/
 private theorem linearDisjoint_map_halfRemoveRightKer
+    {φ : Half (cartanBraiding D v) (cartanBraiding_symm D v) →ₐ[K] U} {ψ : H₀ →ₐ[𝓡] U}
     (hφ : Function.Injective φ) (hψ : ∀ x, ψ x = φ (σ x)) (i : ι) :
     ((halfRemoveRightKer χ₀ h₀ i).map ψ).LinearDisjoint
       ((Algebra.adjoin 𝓡 {halfGenerator χ₀ h₀ i}).map ψ) := by
@@ -455,6 +465,7 @@ private theorem linearDisjoint_map_halfRemoveRightKer
 /-- An embedding of the half algebra over `K` in `U` sends the images of `R[θᵢ]` and of the kernel
 of `Lᵢ` over `R` to linearly disjoint subalgebras. -/
 private theorem linearDisjoint_map_halfRemoveKer
+    {φ : Half (cartanBraiding D v) (cartanBraiding_symm D v) →ₐ[K] U} {ψ : H₀ →ₐ[𝓡] U}
     (hφ : Function.Injective φ) (hψ : ∀ x, ψ x = φ (σ x)) (i : ι) :
     ((Algebra.adjoin 𝓡 {halfGenerator χ₀ h₀ i}).map ψ).LinearDisjoint
       ((halfRemoveKer χ₀ h₀ i).map ψ) := by
