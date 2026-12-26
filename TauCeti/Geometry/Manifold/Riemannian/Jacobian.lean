@@ -30,6 +30,9 @@ and `f x`: the factor by which `Df x` multiplies the Riemannian volume forms
 
 * `TauCeti.orientedJacobianAlong_neg_left`, `TauCeti.orientedJacobianAlong_neg_right`: reversing
   one orientation negates `J_f`.
+* `TauCeti.orientedJacobianAlong_smul`: multiplying `Df` by a function `c` multiplies `J_f` by
+  `cⁿ`, and `TauCeti.orientedJacobianAlong_eq_zero_of_eq_zero`: in positive dimension, `J_f x = 0`
+  where `Df x = 0`.
 * `TauCeti.orientedJacobianAlong_comp`: `J_{g ∘ f} = J_g(f) J_f`.
 * `TauCeti.abs_orientedJacobianAlong`: `|J_f|` is the unsigned volume factor `LinearMap.normDet` of
   `Df`, and `TauCeti.orientedJacobianAlong_eq_zero_iff`: `J_f x = 0` exactly when `Df x` is not
@@ -152,6 +155,33 @@ theorem orientedJacobianAlong_neg_right :
   let := oN.fact_finrank_tangentSpace (f x)
   simp only [orientedJacobianAlong_apply, Pi.neg_apply, Manifold.Orientation.orientationAt_neg,
     Orientation.orientedJacobian_neg_right]
+
+/-- **Homogeneity.** Multiplying the family `Df` by a function `c` multiplies the Jacobian by the
+`n`-th power of `c`. -/
+@[simp]
+theorem orientedJacobianAlong_smul (c : M → ℝ) (x : M) :
+    orientedJacobianAlong oM oN f (fun x ↦ c x • Df x) x =
+      c x ^ n * orientedJacobianAlong oM oN f Df x := by
+  let := oM.fact_finrank_tangentSpace x
+  let := oN.fact_finrank_tangentSpace (f x)
+  rw [orientedJacobianAlong_apply, orientedJacobianAlong_apply,
+    ContinuousLinearMap.toLinearMap_smul]
+  exact (oM.orientationAt x).orientedJacobian_smul (oN.orientationAt (f x)) (c x) (Df x).toLinearMap
+
+/-- Negating the family `Df` multiplies the Jacobian by `(-1) ^ n`. -/
+theorem orientedJacobianAlong_neg (x : M) :
+    orientedJacobianAlong oM oN f (fun x ↦ -Df x) x =
+      (-1) ^ n * orientedJacobianAlong oM oN f Df x := by
+  simpa only [neg_one_smul] using orientedJacobianAlong_smul (oM := oM) (oN := oN) (Df := Df)
+    (fun _ ↦ -1) x
+
+/-- In positive dimension, the Jacobian vanishes at each point where `Df` does. -/
+theorem orientedJacobianAlong_eq_zero_of_eq_zero (hn : 0 < n) {x : M} (h : Df x = 0) :
+    orientedJacobianAlong oM oN f Df x = 0 := by
+  let := oM.fact_finrank_tangentSpace x
+  let := oN.fact_finrank_tangentSpace (f x)
+  rw [orientedJacobianAlong_apply, h]
+  exact (oM.orientationAt x).orientedJacobian_zero_of_pos (oN.orientationAt (f x)) hn
 
 /-- The identity has Jacobian `1`, for one orientation on both sides. -/
 @[simp]

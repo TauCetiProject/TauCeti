@@ -411,6 +411,14 @@ theorem chartFrameVolume_def (o : Manifold.Orientation I M (Fin m))
       riemannianVolumeForm o x fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) x₀ (σ.symm i) x :=
   (rfl)
 
+/-- Reversing the orientation negates the volume of the coordinate frame of a chart. -/
+@[simp]
+theorem chartFrameVolume_neg (o : Manifold.Orientation I M (Fin m))
+    (σ : Fin (finrank ℝ E) ≃ Fin m) (x₀ x : M) :
+    chartFrameVolume (-o) σ x₀ x = -chartFrameVolume o σ x₀ x := by
+  rw [chartFrameVolume_def, chartFrameVolume_def, riemannianVolumeForm_neg, Pi.neg_apply,
+    neg_apply]
+
 /-- The volume form on the reindexed standard model basis, carried to the tangent space at `x` by
 the inverse of the tangent trivialization at `x₀`, is the volume of the coordinate frame of the
 chart at `x₀`. -/
