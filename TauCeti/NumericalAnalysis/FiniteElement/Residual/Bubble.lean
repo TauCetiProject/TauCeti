@@ -61,14 +61,11 @@ private theorem exists_sq_le_mul_setIntegral_fullSimplex (n k : ℕ) :
   have hR := (refSimplex n).affineSpan_eq_top finrank_euclideanSpace_fin
   set β : EuclideanSpace ℝ (Fin n) → ℝ := (refSimplex n).bubble hR
   have hβ : Continuous β := (refSimplex n).continuous_bubble hR
-  have hβ0 (y) (hy : y ∈ fullSimplex n) : 0 ≤ β y :=
-    ((refSimplex n).bubble_mem_Icc hR (by rwa [closedInterior_refSimplex])).1
   -- `β` is positive at an interior point, hence bounded below on an open subset of the simplex.
   obtain ⟨z, hz⟩ := nonempty_interior_fullSimplex n
   have hzpos : 0 < β z := by
-    rcases eq_or_ne n 0 with rfl | hn
+    obtain rfl | _ := eq_zero_or_neZero n
     · simp [β]
-    have : NeZero n := ⟨hn⟩
     refine (refSimplex n).bubble_pos hR ?_
     rwa [← (refSimplex n).interior_closedInterior hR, closedInterior_refSimplex]
   set δ := β z / 2
@@ -105,12 +102,12 @@ private theorem exists_sq_le_mul_setIntegral_fullSimplex (n k : ℕ) :
       hSo.measurableSet fun y hy ↦ ?_).trans (setIntegral_mono_set hint ?_ (ae_of_all _ hSsub))
     · exact mul_le_mul_of_nonneg_right hy.1.le (sq_nonneg _)
     · exact (ae_restrict_iff' (isClosed_fullSimplex n).measurableSet).2 <| ae_of_all _ fun y hy ↦
-        mul_nonneg (hβ0 y hy) (sq_nonneg _)
+        mul_nonneg ((refSimplex n).bubble_mem_Icc hR (by rwa [closedInterior_refSimplex])).1
+          (sq_nonneg _)
   calc f x ^ 2 = |f x| ^ 2 := (sq_abs _).symm
     _ ≤ (C * lpNorm f 2 (volume.restrict S)) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) hpoint 2
     _ = C ^ 2 * lpNorm f 2 (volume.restrict S) ^ 2 := mul_pow _ _ _
-    _ ≤ C ^ 2 * (δ⁻¹ * ∫ y in fullSimplex n, β y * f y ^ 2) := by gcongr
-    _ = _ := by rw [mul_assoc]
+    _ ≤ _ := by rw [mul_assoc]; gcongr
 
 /-- **The bubble estimate on a simplex.** Let `b` be the product of the barycentric coordinates
 of an `n`-simplex `K` of `ℝ^ι`. For `f` of degree at most `k`, `f(x)² Hⁿ(K) ≤ C ∫_K b f²` at every
