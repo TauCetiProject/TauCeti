@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicTopology.Singular.Fibration.Convergence
 public import TauCeti.AlgebraicTopology.Singular.Kunneth.Relative
 import TauCeti.AlgebraicTopology.Cellular.Projective
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.ModuleCoefficients
-import TauCeti.AlgebraicTopology.Singular.Fibration.Cells
 import TauCeti.AlgebraicTopology.Singular.FilteredSpace.PermanentCycle
 
 /-!
@@ -34,7 +33,8 @@ not be a tensor product. This relative formula is background for the degeneratio
 * **An arbitrary ring.** Over a general ring `R` the cellular cycles need not be a summand. But the
   last step only asks for the image of a map on homology with coefficients in `R` to be contained in
   that of another one, and this does not depend on the ring of scalars: relative homology commutes
-  with restriction of scalars along `ℤ →+* R` (`SSetPair.homologyFunctorObjCompIso`). So the case
+  with restriction of scalars along `ℤ →+* R`
+  (`CategoryTheory.Functor.relativeHomologyFunctorObjCompIso`). So the case
   `k = ℤ`, with `S` the abelian group `R`, suffices.
 
 For an absolute CW complex over a commutative ring with flat fibre homology in degree `q`,
@@ -102,7 +102,8 @@ theorem isIso_singularHomologyCrossRelOfInclusion_skeletonPair
   exact isIso_singularHomologyCrossRelOfInclusion_of_isZero M S _ _ _ _ m q n hn
     (ha := hf) fun p hp ↦ isZero_singularHomology_skeletonPair_of_ne C M hp
 
-/-- The cross product is an isomorphism for consecutive integer stages ending at `m ≥ 0`. -/
+/-- For a flat base coefficient module `M`, the cross product is an isomorphism for
+consecutive integer stages ending at `m ≥ 0`. -/
 theorem isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton
     (M : ModuleCat.{u} k) [Module.Flat k M] (a b : ℤ) (hb : b = a + 1)
     (m q n : ℕ) (hm : b = m) (hn : m + q = n) :
@@ -129,7 +130,7 @@ theorem isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton
 
 section PrincipalIdealRing
 
-variable [IsDomain k] [IsPrincipalIdealRing k]
+variable [NoZeroDivisors k] [IsPrincipalIdealRing k]
 
 
 /-- The key step of `singularHomologyMap_comp_singularHomologyδ_eq_zero`, for `q = c + 1`: through
@@ -180,7 +181,8 @@ private lemma singularHomologyMap_comp_inv_comp_whiskerRight_singularHomologyδ_
         show (q - 1 + 1).toNat = c + 1 by lia, show (q + 1).toNat = c + 1 + 1 by lia,
         show ((-1 : ℤ) + 1).toNat = 0 by decide]
     rw [ht, ← skeletonBasePairToSkeletonPair_succ]
-    have := isSplitMono_skeletonBasePairToSkeletonPair (k := k) (C := C) (c + 1)
+    have := isSplitMono_singularHomologyMap_skeletonBasePairToSkeletonPair (C := C)
+      (ModuleCat.of k k) (c + 1)
     let M := ((singularHomologyFunctor (ModuleCat.{u} k) b).obj S).obj F
     exact IsSplitMono.mono ((tensorRight M).map ((skeletonBasePair C (c + 1)).singularHomologyMap
       (skeletonBasePairToSkeletonPair C (c + 1)) (ModuleCat.of k k) (c + 1)))
@@ -297,7 +299,7 @@ theorem serreSpectralSequence_fst_page_d_eq_zero (r : ℤ) (hr : 3 ≤ r) (pq pq
   -- to `(E_{q+1}, E_{-1})`; images on homology do not depend on the ring of scalars.
   have : IsPrincipalIdealRing (ULift.{u} ℤ) :=
     .of_surjective ULift.ringEquiv.symm.toRingHom ULift.ringEquiv.symm.surjective
-  have hle := SSetPair.range_homologyMap_le_of_restrictScalars
+  have hle := RingHom.range_relativeHomologyMap_le_of_restrictScalars
     ((Int.castRingHom R).comp ULift.ringEquiv.toRingHom) (ModuleCat.of R R) (λ_ _)
     (c + 1 + b + 1) _ _
     (range_singularHomologyMap_totalToOuter_le (C := C) F _ q c b hc)

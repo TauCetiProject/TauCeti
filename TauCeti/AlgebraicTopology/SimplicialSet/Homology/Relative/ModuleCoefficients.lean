@@ -12,9 +12,10 @@ import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 /-!
 # Restriction of scalars for relative simplicial homology
 
-Restriction of scalars commutes with relative homology by `SSetPair.homologyFunctorObjCompIso`.
+Restriction of scalars commutes with relative homology by
+`CategoryTheory.Functor.relativeHomologyFunctorObjCompIso`.
 Thus an inclusion of images can be checked after restricting scalars, for instance to the integers
-(`SSetPair.range_homologyMap_le_of_restrictScalars`). The coefficient isomorphism lets a caller
+(`RingHom.range_relativeHomologyMap_le_of_restrictScalars`). The coefficient isomorphism lets a caller
 use the tensor product with the unit arising in a relative cross product.
 -/
 
@@ -26,7 +27,7 @@ open CategoryTheory
 
 universe u v w
 
-namespace SSetPair
+namespace RingHom
 
 variable {R : Type v} [Ring R]
 
@@ -34,14 +35,14 @@ variable {R : Type v} [Ring R]
 the image of `α` on relative homology is contained in that of `β` with coefficients in a
 `k`-module `N` isomorphic to the restriction of `M`, then so it is with coefficients
 in the `R`-module `M`. -/
-lemma range_homologyMap_le_of_restrictScalars {k : Type w} [Ring k] (f : k →+* R)
+lemma range_relativeHomologyMap_le_of_restrictScalars {k : Type w} [Ring k] (f : k →+* R)
     (M : ModuleCat.{u} R) {N : ModuleCat.{u} k} (i : N ≅ (ModuleCat.restrictScalars f).obj M)
     (n : ℕ) {P P' Q : SSetPair.{u}} (α : P ⟶ Q) (β : P' ⟶ Q)
     (h : LinearMap.range (SSetPair.homologyMap α N n).hom ≤
       LinearMap.range (SSetPair.homologyMap β N n).hom) :
     LinearMap.range (SSetPair.homologyMap α M n).hom ≤
       LinearMap.range (SSetPair.homologyMap β M n).hom := by
-  let e := homologyFunctorCoefficientIso i n ≪≫
+  let e := i.relativeHomologyFunctorCoefficientIso n ≪≫
     ((ModuleCat.restrictScalars.{u} f).relativeHomologyFunctorObjCompIso M n).symm
   -- Restriction of scalars leaves the underlying types and functions unchanged, so the
   -- witnesses and the equalities obtained from naturality also work over R.
@@ -54,4 +55,4 @@ lemma range_homologyMap_le_of_restrictScalars {k : Type w} [Ring k] (f : k →+*
   exact congrArg (SSetPair.homologyMap α M n)
     (ConcreteCategory.congr_hom (e.inv_hom_id_app P) x)
 
-end SSetPair
+end RingHom

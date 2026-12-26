@@ -114,7 +114,8 @@ def cokernelArbitraryBaseSerreSpectralObjectFstAbutmentFiltrationMapIso (k q : �
         ((singularHomologyFunctor _ q).obj (ModuleCat.of R R)).obj F :=
   serreGradedIsoPageThree
     (mem_serreFibrations_pullbackFst mem_serreFibrations_fst (sigmaCWApproximationMap B)) R
-    (arbitraryBaseSerreSpectralSequence_fst_degeneratesAt B F R) k q b m hb hm ≪≫
+    (subset_univ _) k q b m hb hm
+    ((arbitraryBaseSerreSpectralSequence_fst_degeneratesAt B F R).stabilisesAt _) ≪≫
     arbitraryBaseSerreSpectralSequenceFstSecondPageXIsoTensor B F R k q (m - b, b) hb
       (by dsimp only; lia)
 
@@ -127,7 +128,8 @@ lemma cokernelArbitraryBaseSerreSpectralObjectFstAbutmentFiltrationMapIso_hom (k
     (cokernelArbitraryBaseSerreSpectralObjectFstAbutmentFiltrationMapIso B F R k q b m hb hm).hom =
       (serreGradedIsoPageThree
         (mem_serreFibrations_pullbackFst mem_serreFibrations_fst (sigmaCWApproximationMap B)) R
-        (arbitraryBaseSerreSpectralSequence_fst_degeneratesAt B F R) k q b m hb hm).hom ≫
+        (subset_univ _) k q b m hb hm
+        ((arbitraryBaseSerreSpectralSequence_fst_degeneratesAt B F R).stabilisesAt _)).hom ≫
         (arbitraryBaseSerreSpectralSequenceFstSecondPageXIsoTensor B F R k q (m - b, b) hb
           (by dsimp only; lia)).hom :=
   (rfl)

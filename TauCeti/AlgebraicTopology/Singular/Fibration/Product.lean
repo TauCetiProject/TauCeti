@@ -9,8 +9,6 @@ public import TauCeti.Algebra.Category.ModuleCat.Flat.Homology
 public import TauCeti.Algebra.Homology.SpectralObject.Finrank
 public import TauCeti.AlgebraicTopology.Singular.Fibration.BaseRow
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Product.Collapse
-public import TauCeti.Topology.Category.TopCat.Pullback
-import TauCeti.AlgebraicTopology.Cellular.Projective
 
 /-!
 # The Serre spectral sequence of a product
@@ -679,32 +677,6 @@ end SecondPage
 
 /-! ### The abutment -/
 
-/-- For a Serre fibration over a CW complex degenerating at page three, the graded piece
-in total degree `-(q+k)` and filtration index `k-1` is already computed on that page. -/
-def serreGradedIsoPageThree {E B : TopCat.{u}} [T2Space B] [Topology.CWComplex (univ : Set B)]
-    {p : E ⟶ B} (hp : serreFibrations p) (R : Type u) [Ring R]
-    (hd : (serreSpectralSequence univ p R).DegeneratesAt 3) (k q : ℕ)
-    (b m : ℤ) (hb : b = k - 1) (hm : m = -(q + k : ℕ)) :
-    cokernel ((serreSpectralObject univ p R).abutmentFiltrationMap b m) ≅
-      ((serreSpectralSequence univ p R).page 3).X (m - b, b) :=
-  eqToIso (by dsimp only; rw [sub_add_cancel]) ≪≫
-    (serreSpectralSequencePageXIsoGraded hp R (subset_univ _) (k + q + 3)
-      (by lia) (m - b, b) (by dsimp only; lia) (by dsimp only; lia)).symm ≪≫
-    ((serreSpectralSequence univ p R).pageXIsoOfStabilises (m - b, b) 3 (by norm_num)
-      (hd.stabilisesAt (m - b, b)) (k + q + 3) (by lia)).symm
-
-lemma serreGradedIsoPageThree_hom {E B : TopCat.{u}} [T2Space B] [Topology.CWComplex (univ : Set B)]
-    {p : E ⟶ B} (hp : serreFibrations p) (R : Type u) [Ring R]
-    (hd : (serreSpectralSequence univ p R).DegeneratesAt 3) (k q : ℕ)
-    (b m : ℤ) (hb : b = k - 1) (hm : m = -(q + k : ℕ)) :
-    (serreGradedIsoPageThree hp R hd k q b m hb hm).hom =
-      eqToHom (by dsimp only; rw [sub_add_cancel]) ≫
-        (serreSpectralSequencePageXIsoGraded hp R (subset_univ _) (k + q + 3)
-          (by lia) (m - b, b) (by dsimp only; lia) (by dsimp only; lia)).inv ≫
-        ((serreSpectralSequence univ p R).pageXIsoOfStabilises (m - b, b) 3 (by norm_num)
-          (hd.stabilisesAt (m - b, b)) (k + q + 3) (by lia)).inv :=
-  (rfl)
-
 section Abutment
 
 variable {B : _root_.TopCat.{u}} [T2Space B] [Topology.CWComplex (univ : Set B)] (F : TopCat.{u})
@@ -728,7 +700,8 @@ def cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso (k q : ℕ)
       ((singularHomologyFunctor (ModuleCat.{u} R) k).obj (ModuleCat.of R R)).obj B ⊗
         ((singularHomologyFunctor _ q).obj (ModuleCat.of R R)).obj F :=
   serreGradedIsoPageThree mem_serreFibrations_fst R
-    (serreSpectralSequence_fst_degeneratesAt univ F R) k q b m hb hm ≪≫
+    (subset_univ _) k q b m hb hm
+    ((serreSpectralSequence_fst_degeneratesAt univ F R).stabilisesAt _) ≪≫
     serreSpectralSequenceFstSecondPageXIsoTensor B F R k q (m - b, b) hb (by dsimp only; lia)
 
 variable (B) in
@@ -740,7 +713,8 @@ lemma cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso_hom (k q : ℕ)
     (b m : ℤ) (hb : b = k - 1) (hm : m = -(q + k : ℕ)) :
     (cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso B F R k q b m hb hm).hom =
       (serreGradedIsoPageThree mem_serreFibrations_fst R
-        (serreSpectralSequence_fst_degeneratesAt univ F R) k q b m hb hm).hom ≫
+        (subset_univ _) k q b m hb hm
+        ((serreSpectralSequence_fst_degeneratesAt univ F R).stabilisesAt _)).hom ≫
         (serreSpectralSequenceFstSecondPageXIsoTensor B F R k q (m - b, b) hb
           (by dsimp only; lia)).hom :=
   (rfl)

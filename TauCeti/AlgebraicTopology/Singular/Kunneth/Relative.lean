@@ -55,9 +55,12 @@ is a split monomorphism (`TopCat.isSplitMono_singularHomologyKunnethRel`), so th
 product is injective (`TopCat.mono_singularHomologyCrossRel`).
 
 The chain-level constructions and the relative cross product are stated for coefficients in any
-abelian monoidal category with coproducts, as for the absolute Künneth map
-(`TopCat.singularHomologyKunneth`). The splitting results, flatness criteria and cross products for
-nested subspaces use modules over a commutative ring.
+monoidal preadditive abelian category with coproducts. Tensoring in each variable must preserve
+coproducts. For the cross product in bidegree `(p, q)`, tensoring on the left by
+`Hₚ(X, B; R)` and on the right by the cycles in degree `q` and chains in degree `q + 1` of
+`C(Y; S)` must preserve coequalizers, as for the absolute Künneth map
+(`TopCat.singularHomologyKunneth`). The splitting results, flatness criteria and cross products
+for nested subspaces use modules over a commutative ring.
 
 The pair is written with a subset rather than an arbitrary `TopPair` because relative homology
 modulo the complement of a fibre, which this cross product is used to compute, is stated for

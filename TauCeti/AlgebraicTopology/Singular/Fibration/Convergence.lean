@@ -186,6 +186,31 @@ def serreSpectralSequencePageXIsoGraded (hpK : range p ⊆ K) (r : ℤ) (hr : 2 
   preimageSkeletonSpectralSequencePageXIsoGraded (ModuleCat.of R R) p.hom.continuous hpK
     (fun i n hn ↦ isZero_singularHomology_preimageSkeleton_succ hp R i n hn) r hr pq hra hrb
 
+/-- For a Serre fibration over a CW subset with stabilization at the indicated
+position from page three, the graded piece
+in total degree `-(q+k)` and filtration index `k-1` is already computed on that page. -/
+def serreGradedIsoPageThree (hpK : range p ⊆ K) (k q : ℕ)
+    (b m : ℤ) (hb : b = k - 1) (hm : m = -(q + k : ℕ))
+    (hstab : (serreSpectralSequence K p R).StabilisesAt (m - b, b) 3 (by norm_num)) :
+    cokernel ((serreSpectralObject K p R).abutmentFiltrationMap b m) ≅
+      ((serreSpectralSequence K p R).page 3).X (m - b, b) :=
+  eqToIso (by dsimp only; rw [sub_add_cancel]) ≪≫
+    (serreSpectralSequencePageXIsoGraded hp R hpK (k + q + 3)
+      (by lia) (m - b, b) (by dsimp only; lia) (by dsimp only; lia)).symm ≪≫
+    ((serreSpectralSequence K p R).pageXIsoOfStabilises (m - b, b) 3 (by norm_num)
+      hstab (k + q + 3) (by lia)).symm
+
+lemma serreGradedIsoPageThree_hom (hpK : range p ⊆ K) (k q : ℕ)
+    (b m : ℤ) (hb : b = k - 1) (hm : m = -(q + k : ℕ))
+    (hstab : (serreSpectralSequence K p R).StabilisesAt (m - b, b) 3 (by norm_num)) :
+    (serreGradedIsoPageThree hp R hpK k q b m hb hm hstab).hom =
+      eqToHom (by dsimp only; rw [sub_add_cancel]) ≫
+        (serreSpectralSequencePageXIsoGraded hp R hpK (k + q + 3)
+          (by lia) (m - b, b) (by dsimp only; lia) (by dsimp only; lia)).inv ≫
+        ((serreSpectralSequence K p R).pageXIsoOfStabilises (m - b, b) 3 (by norm_num)
+          hstab (k + q + 3) (by lia)).inv :=
+  (rfl)
+
 end Absolute
 
 end TopCat

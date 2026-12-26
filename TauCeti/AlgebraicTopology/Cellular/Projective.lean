@@ -75,14 +75,16 @@ instance moduleProjective_cellularChainComplex_X [Module.Projective k M] (n : �
   rw [cellularChainComplex_X]
   infer_instance
 
-/-- The map from homology relative to the base to the cellular chains splits over a PID. -/
-lemma isSplitMono_skeletonBasePairToSkeletonPair {X : Type u} [TopologicalSpace X] [T2Space X]
-    {D C : Set X} [RelCWComplex C D] {k : Type u} [CommRing k] [IsDomain k]
-    [IsPrincipalIdealRing k] (n : ℕ) :
+/-- The map from homology relative to the base to the cellular chains splits
+for projective coefficients over a principal ideal ring without zero divisors. -/
+lemma isSplitMono_singularHomologyMap_skeletonBasePairToSkeletonPair
+    {X : Type w} [TopologicalSpace X] [T2Space X]
+    {D C : Set X} [RelCWComplex C D] {k : Type u} [CommRing k] [NoZeroDivisors k]
+    [IsPrincipalIdealRing k] (M : ModuleCat.{w} k) [Module.Projective k M] (n : ℕ) :
     IsSplitMono ((skeletonBasePair C n).singularHomologyMap (skeletonBasePairToSkeletonPair C n)
-      (ModuleCat.of k k) n) := by
-  have e := congrArg (fun f ↦ f ≫ eqToHom (cellularChainComplex_X C (ModuleCat.of k k) n))
-    (cellularCyclesIso_inv_comp_iCycles C (ModuleCat.of k k) n)
+      M n) := by
+  have e := congrArg (fun f ↦ f ≫ eqToHom (cellularChainComplex_X C M n))
+    (cellularCyclesIso_inv_comp_iCycles C M n)
   simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id] at e
   rw [← e]
   infer_instance
