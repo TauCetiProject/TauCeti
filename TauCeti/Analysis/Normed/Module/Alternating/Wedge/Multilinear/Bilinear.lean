@@ -1,0 +1,199 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
+public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Pow
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.TwoForm
+
+/-!
+# Characteristic forms of a skew bilinear map
+
+The curvature of a connection is often given at a point as a continuous bilinear map
+`T : E →L[ℝ] E →L[ℝ] V` with `T v w = -T w v`, rather than as an alternating map in two arguments.
+For a continuous `k`-linear map `f` on `V` this file defines the form `f(T ∧ ⋯ ∧ T)` of degree
+`2 * k` (`ContinuousMultilinearMap.bilinearWedgePow`). It is the wedge
+`ContinuousMultilinearMap.multilinearWedgePow` along `f` of `k` copies of the two-form
+`(v, w) ↦ ½ (T v w - T w v)`, the skew part of `T`, which is `(v, w) ↦ T v w` when `T` is skew.
+Taking the skew part makes the definition meaningful for every `T`, so it can be applied to a
+curvature that is skew only almost everywhere.
+
+For skew `T` the value on `(v₁, …, v_{2k})` is
+
+`2⁻ᵏ ∑_σ sign σ • f(T(v_{σ(1)}, v_{σ(2)}), …, T(v_{σ(2k-1)}, v_{σ(2k)}))`
+
+(`ContinuousMultilinearMap.bilinearWedgePow_apply`), and for `k = 2` and symmetric `f` it is
+`2 (f(T(a, b), T(c, d)) - f(T(a, c), T(b, d)) + f(T(a, d), T(b, c)))` on `(a, b, c, d)`
+(`ContinuousMultilinearMap.bilinearWedgePow_two_apply`).
+
+## Main definitions
+
+* `ContinuousMultilinearMap.bilinearWedgePow f T`: the form `f(T ∧ ⋯ ∧ T)`.
+
+## Main results
+
+* `ContinuousMultilinearMap.bilinearWedgePow_eq_multilinearWedgePow`: comparison with the wedge
+  power of a two-form.
+* `ContinuousMultilinearMap.norm_bilinearWedgePow_le`,
+  `ContinuousMultilinearMap.norm_bilinearWedgePow_sub_le`: size and dependence on `T`.
+* `ContinuousMultilinearMap.bilinearWedgePow_compL_comp`: a linear map applied to the values of `T`
+  moves onto the arguments of `f`.
+* `ContinuousMultilinearMap.multilinearWedgePow_two_apply`: the six-term formula for `f(φ ∧ φ)`.
+-/
+
+public section
+
+noncomputable section
+
+open Equiv
+
+namespace ContinuousMultilinearMap
+
+variable {k : ℕ} {E V V' W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup V'] [NormedSpace ℝ V']
+  [NormedAddCommGroup W] [NormedSpace ℝ W]
+
+/-- **The square of a two-form along a bilinear map**: `f(φ ∧ φ)` takes on `(a, b, c, d)` the
+sum, over the six ways to choose two of the four vectors for the first factor, of the signed
+values of `f`. -/
+theorem multilinearWedgePow_two_apply (f : V [×2]→L[ℝ] W) (φ : E [⋀^Fin 2]→L[ℝ] V)
+    (a b c d : E) :
+    f.multilinearWedgePow φ ![a, b, c, d] =
+      f ![φ ![a, b], φ ![c, d]] - f ![φ ![a, c], φ ![b, d]] + f ![φ ![a, d], φ ![b, c]] +
+        f ![φ ![b, c], φ ![a, d]] - f ![φ ![b, d], φ ![a, c]] + f ![φ ![c, d], φ ![a, b]] := by
+  let μ := TauCeti.continuousMultilinearCurryFin2 ℝ V W f
+  have hμ (x : Fin 2 → V) : f x = μ (x 0) (x 1) := by
+    simp [μ, show ![x 0, x 1] = x from FinVec.etaExpand_eq x]
+  rw [multilinearWedgePow_apply_eq_multilinearWedge f φ (by simp),
+    multilinearWedge_apply_eq_pairedWedge f μ hμ]
+  exact (ContinuousAlternatingMap.pairedWedge_apply_two_two μ μ.continuous₂ φ φ a b c d).trans
+    (by simp [μ])
+
+/-- **The characteristic form of a skew bilinear map**: the form `f(T ∧ ⋯ ∧ T)` of degree `2 * k`,
+the wedge along the `k`-linear map `f` of `k` copies of the two-form `(v, w) ↦ T v w`. For a `T`
+that is not skew, the skew part `(v, w) ↦ ½ (T v w - T w v)` is taken. -/
+def bilinearWedgePow (f : V [×k]→L[ℝ] W) (T : E →L[ℝ] E →L[ℝ] V) : E [⋀^Fin (2 * k)]→L[ℝ] W :=
+  f.multilinearWedgePow
+    ((2⁻¹ : ℝ) • TauCeti.ContinuousAlternatingMap.alternatizeBilinCLM ℝ E V T)
+
+variable {f : V [×k]→L[ℝ] W} {T T' : E →L[ℝ] E →L[ℝ] V}
+
+theorem bilinearWedgePow_def (f : V [×k]→L[ℝ] W) (T : E →L[ℝ] E →L[ℝ] V) :
+    f.bilinearWedgePow T = f.multilinearWedgePow
+      ((2⁻¹ : ℝ) • TauCeti.ContinuousAlternatingMap.alternatizeBilinCLM ℝ E V T) :=
+  (rfl)
+
+/-- If `T` is a two-form `φ` read as a bilinear map, then `f(T ∧ ⋯ ∧ T) = f(φ ∧ ⋯ ∧ φ)`. -/
+theorem bilinearWedgePow_eq_multilinearWedgePow (f : V [×k]→L[ℝ] W) {φ : E [⋀^Fin 2]→L[ℝ] V}
+    (h : ∀ v w, φ ![v, w] = T v w) : f.bilinearWedgePow T = f.multilinearWedgePow φ := by
+  rw [bilinearWedgePow_def]
+  congr 1
+  ext v
+  have hv : ![v 0, v 1] = v := FinVec.etaExpand_eq v
+  rw [_root_.smul_apply, TauCeti.ContinuousAlternatingMap.alternatizeBilinCLM_apply, ← h, ← h,
+    ContinuousAlternatingMap.apply_vecCons_swap φ (v 0) (v 1), hv]
+  module
+
+/-- **The form `f(T ∧ ⋯ ∧ T)` of a skew `T` as a sum over permutations.** The two arguments of the
+`i`-th factor are those with indices `2 i` and `2 i + 1`. -/
+theorem bilinearWedgePow_apply (f : V [×k]→L[ℝ] W) (hT : ∀ v w, T w v = -T v w)
+    (v : Fin (2 * k) → E) :
+    f.bilinearWedgePow T v = ((2 : ℝ) ^ k)⁻¹ •
+      ∑ σ : Perm (Fin (2 * k)), Perm.sign σ • f fun i ↦
+        T (v (σ (finCongr (mul_comm k 2) (finProdFinEquiv (i, 0)))))
+          (v (σ (finCongr (mul_comm k 2) (finProdFinEquiv (i, 1))))) := by
+  rw [bilinearWedgePow_def, multilinearWedgePow_apply, Nat.factorial_two, Nat.cast_ofNat]
+  congr! 6 with σ _ i
+  rw [_root_.smul_apply, TauCeti.ContinuousAlternatingMap.alternatizeBilinCLM_apply, hT]
+  module
+
+/-- **The square of a skew bilinear map along a symmetric bilinear map**: `f(T ∧ T)` takes on
+`(a, b, c, d)` the value `2 (f(T(a, b), T(c, d)) - f(T(a, c), T(b, d)) + f(T(a, d), T(b, c)))`. -/
+theorem bilinearWedgePow_two_apply {f : V [×2]→L[ℝ] W} (hf : ∀ x y, f ![y, x] = f ![x, y])
+    (hT : ∀ v w, T w v = -T v w) (a b c d : E) :
+    f.bilinearWedgePow T ![a, b, c, d] =
+      (2 : ℝ) • (f ![T a b, T c d] - f ![T a c, T b d] + f ![T a d, T b c]) := by
+  have h (v w : E) : ((2⁻¹ : ℝ) • TauCeti.ContinuousAlternatingMap.alternatizeBilinCLM ℝ E V T)
+      ![v, w] = T v w := by
+    rw [_root_.smul_apply, TauCeti.ContinuousAlternatingMap.alternatizeBilinCLM_apply]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+    rw [hT v w]
+    module
+  rw [bilinearWedgePow_def, multilinearWedgePow_two_apply]
+  simp only [h]
+  rw [hf (T a d) (T b c), hf (T a c) (T b d), hf (T a b) (T c d)]
+  module
+
+private theorem norm_half_alternatizeBilinCLM_le (T : E →L[ℝ] E →L[ℝ] V) :
+    ‖(2⁻¹ : ℝ) • TauCeti.ContinuousAlternatingMap.alternatizeBilinCLM ℝ E V T‖ ≤ ‖T‖ := by
+  rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+  linarith [TauCeti.ContinuousAlternatingMap.norm_alternatizeBilinCLM_apply_le T]
+
+/-- **Norm bound**: `‖f(T ∧ ⋯ ∧ T)‖ ≤ (2k)! / 2ᵏ ‖f‖ ‖T‖ᵏ`. -/
+theorem norm_bilinearWedgePow_le (f : V [×k]→L[ℝ] W) (T : E →L[ℝ] E →L[ℝ] V) :
+    ‖f.bilinearWedgePow T‖ ≤ (2 * k).factorial / 2 ^ k * ‖f‖ * ‖T‖ ^ k := by
+  refine (f.norm_multilinearWedgePow_le _).trans ?_
+  rw [Nat.factorial_two, Nat.cast_ofNat]
+  gcongr
+  exact norm_half_alternatizeBilinCLM_le T
+
+/-- **Lipschitz bound**: `‖f(T ∧ ⋯ ∧ T) - f(T' ∧ ⋯ ∧ T')‖` is at most
+`(2k)! / 2ᵏ ‖f‖ k max(‖T‖, ‖T'‖)ᵏ⁻¹ ‖T - T'‖`. -/
+theorem norm_bilinearWedgePow_sub_le (f : V [×k]→L[ℝ] W) (T T' : E →L[ℝ] E →L[ℝ] V) :
+    ‖f.bilinearWedgePow T - f.bilinearWedgePow T'‖ ≤
+      (2 * k).factorial / 2 ^ k * ‖f‖ * (k * max ‖T‖ ‖T'‖ ^ (k - 1) * ‖T - T'‖) := by
+  refine (f.norm_multilinearWedgePow_sub_le _ _).trans ?_
+  rw [Nat.factorial_two, Nat.cast_ofNat, ← smul_sub, ← map_sub]
+  gcongr
+  · exact norm_half_alternatizeBilinCLM_le T
+  · exact norm_half_alternatizeBilinCLM_le T'
+  · exact norm_half_alternatizeBilinCLM_le (T - T')
+
+/-- `f(T ∧ ⋯ ∧ T)` is continuous in `T`. -/
+@[fun_prop]
+theorem continuous_bilinearWedgePow (f : V [×k]→L[ℝ] W) :
+    Continuous fun T : E →L[ℝ] E →L[ℝ] V ↦ f.bilinearWedgePow T :=
+  f.continuous_multilinearWedgePow.comp
+    ((2⁻¹ : ℝ) • TauCeti.ContinuousAlternatingMap.alternatizeBilinCLM ℝ E V).continuous
+
+/-- `f(c T ∧ ⋯ ∧ c T) = cᵏ f(T ∧ ⋯ ∧ T)`. -/
+@[simp]
+theorem bilinearWedgePow_smul (f : V [×k]→L[ℝ] W) (c : ℝ) (T : E →L[ℝ] E →L[ℝ] V) :
+    f.bilinearWedgePow (c • T) = c ^ k • f.bilinearWedgePow T := by
+  rw [bilinearWedgePow_def, map_smul, smul_comm, multilinearWedgePow_smul, bilinearWedgePow_def]
+
+/-- `f(0 ∧ ⋯ ∧ 0) = 0` for `k ≠ 0`. -/
+theorem bilinearWedgePow_zero (f : V [×k]→L[ℝ] W) (hk : k ≠ 0) :
+    f.bilinearWedgePow (0 : E →L[ℝ] E →L[ℝ] V) = 0 :=
+  (f.bilinearWedgePow_eq_multilinearWedgePow (φ := 0) fun v w ↦ by simp).trans
+    (f.multilinearWedgePow_zero hk)
+
+/-- `f(T ∧ ⋯ ∧ T)` is additive in the multilinear map `f`. -/
+@[simp]
+theorem add_bilinearWedgePow (f f' : V [×k]→L[ℝ] W) (T : E →L[ℝ] E →L[ℝ] V) :
+    (f + f').bilinearWedgePow T = f.bilinearWedgePow T + f'.bilinearWedgePow T :=
+  add_multilinearWedgePow f f' _
+
+/-- `f(T ∧ ⋯ ∧ T)` is homogeneous in the multilinear map `f`. -/
+@[simp]
+theorem smul_bilinearWedgePow (c : ℝ) (f : V [×k]→L[ℝ] W) (T : E →L[ℝ] E →L[ℝ] V) :
+    (c • f).bilinearWedgePow T = c • f.bilinearWedgePow T :=
+  smul_multilinearWedgePow c f _
+
+/-- A continuous linear map `L` applied to the values of `T` moves onto the arguments of `f`:
+`f(L T ∧ ⋯ ∧ L T) = (f ∘ (L, …, L))(T ∧ ⋯ ∧ T)`. -/
+theorem bilinearWedgePow_compL_comp (f : V [×k]→L[ℝ] W) (L : V' →L[ℝ] V)
+    (T : E →L[ℝ] E →L[ℝ] V') :
+    f.bilinearWedgePow (ContinuousLinearMap.compL ℝ E V' V L ∘L T) =
+      (f.compContinuousLinearMap fun _ ↦ L).bilinearWedgePow T := by
+  rw [bilinearWedgePow_def, bilinearWedgePow_def,
+    ← multilinearWedgePow_compContinuousAlternatingMap]
+  congr 1
+  ext v
+  simp [smul_sub]
+
+end ContinuousMultilinearMap

@@ -44,6 +44,10 @@ smoothness and its exterior derivative for a form on a manifold, to the wedge of
   `ContinuousMultilinearMap.multilinearWedgePow_compContinuousMultilinearMap`,
   `ContinuousMultilinearMap.compContinuousLinearMap_multilinearWedgePow`: naturality in the
   coefficients and in the vectors.
+* `ContinuousMultilinearMap.norm_multilinearWedgePow_le`,
+  `ContinuousMultilinearMap.norm_multilinearWedgePow_sub_le`,
+  `ContinuousMultilinearMap.continuous_multilinearWedgePow`: the norm bound, the Lipschitz bound
+  and the continuity of `f(φ ∧ ⋯ ∧ φ)` in the form `φ`.
 
 ## References
 
@@ -278,6 +282,91 @@ theorem smul_multilinearWedgePow (c : ℝ) (f : V [×k]→L[ℝ] W) (φ : E [⋀
     (c • f).multilinearWedgePow φ = c • f.multilinearWedgePow φ :=
   ContinuousAlternatingMap.ext fun v ↦
     congrArg (· (v ∘ Fin.cast (sum_const_eq_mul k m))) (smul_multilinearWedge c f fun _ ↦ φ)
+
+/-! ### Size and dependence on the form -/
+
+/-- Reindexing the arguments along `Fin.cast` does not increase the norm. -/
+private theorem norm_multilinearWedgePow_le_of_forall {f : V [×k]→L[ℝ] W}
+    {φ : E [⋀^Fin m]→L[ℝ] V} {C : ℝ} (hC : 0 ≤ C)
+    (h : ‖f.multilinearWedge fun _ ↦ φ‖ ≤ C) : ‖f.multilinearWedgePow φ‖ ≤ C := by
+  refine ContinuousAlternatingMap.opNorm_le_bound _ hC fun v ↦ ?_
+  rw [multilinearWedgePow_apply_eq_multilinearWedge f φ (sum_const_eq_mul k m)]
+  refine (ContinuousAlternatingMap.le_opNorm _ _).trans ?_
+  have hv : ∏ i, ‖(v ∘ Fin.cast (sum_const_eq_mul k m)) i‖ = ∏ i, ‖v i‖ :=
+    (finCongr (sum_const_eq_mul k m)).prod_comp fun i ↦ ‖v i‖
+  rw [hv]
+  gcongr
+
+private theorem multinomial_const (k m : ℕ) :
+    (Nat.multinomial Finset.univ (fun _ : Fin k ↦ m) : ℝ) =
+      (m * k).factorial / (m.factorial : ℝ) ^ k := by
+  have h := Nat.multinomial_spec Finset.univ (fun _ : Fin k ↦ m)
+  rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, sum_const_eq_mul] at h
+  rw [eq_div_iff (by positivity), mul_comm]
+  exact_mod_cast h
+
+/-- **Norm bound**: `‖f(φ ∧ ⋯ ∧ φ)‖ ≤ (m k)! / (m!)ᵏ ‖f‖ ‖φ‖ᵏ` for a form `φ` of degree `m`. -/
+theorem norm_multilinearWedgePow_le (f : V [×k]→L[ℝ] W) (φ : E [⋀^Fin m]→L[ℝ] V) :
+    ‖f.multilinearWedgePow φ‖ ≤
+      (m * k).factorial / (m.factorial : ℝ) ^ k * ‖f‖ * ‖φ‖ ^ k := by
+  refine norm_multilinearWedgePow_le_of_forall (by positivity) ?_
+  simpa [multinomial_const] using f.norm_multilinearWedge_apply_le fun _ ↦ φ
+
+/-- **Lipschitz bound**: `‖f(φ ∧ ⋯ ∧ φ) - f(ψ ∧ ⋯ ∧ ψ)‖` is at most
+`(m k)! / (m!)ᵏ ‖f‖ k max(‖φ‖, ‖ψ‖)ᵏ⁻¹ ‖φ - ψ‖` for forms `φ` and `ψ` of degree `m`. -/
+theorem norm_multilinearWedgePow_sub_le (f : V [×k]→L[ℝ] W) (φ ψ : E [⋀^Fin m]→L[ℝ] V) :
+    ‖f.multilinearWedgePow φ - f.multilinearWedgePow ψ‖ ≤
+      (m * k).factorial / (m.factorial : ℝ) ^ k * ‖f‖ *
+        (k * max ‖φ‖ ‖ψ‖ ^ (k - 1) * ‖φ - ψ‖) := by
+  have h : ‖(f.multilinearWedge fun _ ↦ φ) - f.multilinearWedge fun _ ↦ ψ‖ ≤
+      (m * k).factorial / (m.factorial : ℝ) ^ k * ‖f‖ *
+        (k * max ‖φ‖ ‖ψ‖ ^ (k - 1) * ‖φ - ψ‖) := by
+    have hle := f.norm_multilinearWedge_le (E := E) (n := fun _ ↦ m)
+    rw [multinomial_const] at hle
+    refine ((multilinearWedge (E := E) (n := fun _ ↦ m) f).norm_image_sub_le
+      (fun _ ↦ φ) fun _ ↦ ψ).trans ?_
+    rw [Fintype.card_fin, mul_assoc, mul_assoc]
+    rcases k.eq_zero_or_pos with rfl | hk
+    · simp
+    have : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩
+    rw [show ((fun _ ↦ φ) - fun _ ↦ ψ : Fin k → E [⋀^Fin m]→L[ℝ] V) = fun _ ↦ φ - ψ from rfl,
+      pi_norm_const, pi_norm_const, pi_norm_const, ← mul_assoc (k : ℝ)]
+    gcongr
+  refine ContinuousAlternatingMap.opNorm_le_bound _ ((norm_nonneg _).trans h) fun v ↦ ?_
+  have hv : ∏ i, ‖(v ∘ Fin.cast (sum_const_eq_mul k m)) i‖ = ∏ i, ‖v i‖ :=
+    (finCongr (sum_const_eq_mul k m)).prod_comp fun i ↦ ‖v i‖
+  rw [_root_.sub_apply, multilinearWedgePow_apply_eq_multilinearWedge f φ (sum_const_eq_mul k m),
+    multilinearWedgePow_apply_eq_multilinearWedge f ψ (sum_const_eq_mul k m), ← _root_.sub_apply]
+  refine (ContinuousAlternatingMap.le_opNorm _ _).trans ?_
+  rw [hv]
+  gcongr
+
+/-- `f(φ ∧ ⋯ ∧ φ)` is continuous in the form `φ`. -/
+@[fun_prop]
+theorem continuous_multilinearWedgePow (f : V [×k]→L[ℝ] W) :
+    Continuous fun φ : E [⋀^Fin m]→L[ℝ] V ↦ f.multilinearWedgePow φ := by
+  refine continuous_iff_continuousAt.2 fun φ ↦ tendsto_iff_norm_sub_tendsto_zero.2 ?_
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun ψ ↦ f.norm_multilinearWedgePow_sub_le ψ φ) ?_
+  have : Continuous fun ψ : E [⋀^Fin m]→L[ℝ] V ↦
+      (m * k).factorial / (m.factorial : ℝ) ^ k * ‖f‖ *
+        (k * max ‖ψ‖ ‖φ‖ ^ (k - 1) * ‖ψ - φ‖) := by fun_prop
+  simpa using this.tendsto φ
+
+/-- `f(c φ ∧ ⋯ ∧ c φ) = cᵏ f(φ ∧ ⋯ ∧ φ)`. -/
+@[simp]
+theorem multilinearWedgePow_smul (f : V [×k]→L[ℝ] W) (c : ℝ) (φ : E [⋀^Fin m]→L[ℝ] V) :
+    f.multilinearWedgePow (c • φ) = c ^ k • f.multilinearWedgePow φ := by
+  ext v
+  rw [_root_.smul_apply, multilinearWedgePow_apply_eq_multilinearWedge _ _ (sum_const_eq_mul k m),
+    multilinearWedgePow_apply_eq_multilinearWedge _ _ (sum_const_eq_mul k m),
+    (multilinearWedge f).map_smul_univ (fun _ ↦ c) fun _ ↦ φ]
+  simp
+
+/-- `f(0 ∧ ⋯ ∧ 0) = 0` for `k ≠ 0`. -/
+theorem multilinearWedgePow_zero (f : V [×k]→L[ℝ] W) (hk : k ≠ 0) :
+    f.multilinearWedgePow (0 : E [⋀^Fin m]→L[ℝ] V) = 0 := by
+  have h := f.multilinearWedgePow_smul 0 (0 : E [⋀^Fin m]→L[ℝ] V)
+  rwa [smul_zero, zero_pow hk, zero_smul] at h
 
 end ContinuousMultilinearMap
 
