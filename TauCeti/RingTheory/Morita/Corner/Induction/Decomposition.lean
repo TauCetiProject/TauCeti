@@ -21,8 +21,8 @@ to induction along divided-power idempotents in quiver Hecke algebras.
 Similarly, a split complex `Be₀ → Be₁ → Be₂` of principal left ideals, given by right
 multiplication by elements `a₀`, `a₁` with contracting homotopy `b₀`, `b₁` intertwining the
 three maps `A → eₖBeₖ`, induces `Be₀ ⊗_A N × Be₂ ⊗_A N ≃ Be₁ ⊗_A N`
-(`IsIdempotentElem.Induction.prodEquiv`), the tensor form of
-`TauCeti.prodSpanSingletonLinearEquiv`. It applies to the Serre decomposition of quiver Hecke
+(`IsIdempotentElem.Induction.prodEquiv`). This is the tensor form of the three-term case of
+`TauCeti.evenOddSpanSingletonLinearEquiv` and applies to the Serre decomposition of quiver Hecke
 algebras.
 
 ## References

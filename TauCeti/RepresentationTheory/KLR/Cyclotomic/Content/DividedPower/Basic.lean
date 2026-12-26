@@ -738,15 +738,13 @@ section Splitting
 variable {β i m} {ι : Type*} [Fintype ι] [DecidableEq ι]
   {g t : ι → CyclotomicQuiverHeckeAlgebra P (β.degree + (Finsupp.single i m).degree) Λ}
   (hg : ∀ a, g a * dividedPowerConcatIdempotent P Λ β i m = g a)
-  (ht : ∀ a, t a *
-    concatIdempotent P Λ β.degree (Finsupp.single i m).degree β (Finsupp.single i m) = t a)
   (htg : ∀ a b, t a * g b = if a = b then dividedPowerConcatIdempotent P Λ β i m else 0)
   (hgt : ∑ a, g a * t a =
     concatIdempotent P Λ β.degree (Finsupp.single i m).degree β (Finsupp.single i m))
   (hcomm : ∀ a x, t a * (contentInitialBlockMap P Λ β.degree (Finsupp.single i m).degree β
     (Finsupp.single i m) x).val = (dividedPowerInitialBlockMap P Λ β i m x).val * t a)
 
-include hg ht htg hgt in
+include hg htg hgt in
 /-- The additive decomposition `e(β, mαᵢ)M ≅ (e(β, i^(m))M)^ι`, `x ↦ (tₐ x)ₐ` with inverse
 `(yₐ)ₐ ↦ ∑ₐ gₐ yₐ`: this is `TauCeti.smulTopPiLinearEquiv` transported along
 `gradedRestrictionObjAddEquivSmulTop`. -/
@@ -754,35 +752,32 @@ private def restrictionAddEquivPi :
     (gradedRestriction P Λ β (Finsupp.single i m)).obj M ≃+
       (ι → (gradedDividedPowerRestriction P Λ β i m).obj M) :=
   (gradedRestrictionObjAddEquivSmulTop P Λ β _ M).trans
-    (smulTopPiLinearEquiv (S := k) hg htg hgt ht
-      (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m)).toAddEquiv
+    (smulTopPiLinearEquiv (S := k) hg htg hgt).toAddEquiv
 
 private theorem gradedDividedPowerRestrictionInclusion_restrictionAddEquivPi_apply
     (x : (gradedRestriction P Λ β (Finsupp.single i m)).obj M) (a : ι) :
     gradedDividedPowerRestrictionInclusion P Λ β i m M
-        (restrictionAddEquivPi P Λ M hg ht htg hgt x a) =
+        (restrictionAddEquivPi P Λ M hg htg hgt x a) =
       (isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom
         k (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m)) (t a) •
         gradedRestrictionInclusion P Λ β _ M x := by
   -- `restrictionAddEquivPi` only typechecks after unfolding `gradedDividedPowerRestriction`
   -- to the idempotent image, so rewriting with `AddEquiv.trans_apply` produces an ill-typed
   -- motive; instead chain the two application lemmas, which hold up to that unfolding.
-  exact (coe_smulTopPiLinearEquiv_apply (S := k) hg htg hgt ht
-    (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m)
+  exact (coe_smulTopPiLinearEquiv_apply (S := k) hg htg hgt
     (gradedRestrictionObjAddEquivSmulTop P Λ β _ M x) a).trans
       (congrArg _ (coe_gradedRestrictionObjAddEquivSmulTop_apply P Λ β _ M x))
 
 private theorem gradedRestrictionInclusion_restrictionAddEquivPi_symm_apply
     (y : ι → (gradedDividedPowerRestriction P Λ β i m).obj M) :
-    gradedRestrictionInclusion P Λ β _ M ((restrictionAddEquivPi P Λ M hg ht htg hgt).symm y) =
+    gradedRestrictionInclusion P Λ β _ M ((restrictionAddEquivPi P Λ M hg htg hgt).symm y) =
       ∑ a, (isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom
         k (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m)) (g a) •
           gradedDividedPowerRestrictionInclusion P Λ β i m M (y a) := by
   -- As above, chain the application lemmas of the two composed equivalences rather than
   -- rewriting `AddEquiv.symm_trans_apply`, whose motive is ill-typed before unfolding.
   exact (gradedRestrictionInclusion_gradedRestrictionObjAddEquivSmulTop_symm_apply
-    P Λ β _ M _).trans (coe_smulTopPiLinearEquiv_symm_apply (S := k) hg htg hgt ht
-      (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m) y)
+    P Λ β _ M _).trans (coe_smulTopPiLinearEquiv_symm_apply (S := k) hg htg hgt y)
 
 include hcomm in
 /-- `restrictionAddEquivPi` is linear over `R^Λ(β)`, because each `tₐ` intertwines the two
@@ -791,7 +786,7 @@ private def restrictionLinearEquivPi :
     (gradedRestriction P Λ β (Finsupp.single i m)).obj M ≃ₗ[
       (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree) (Λ := Λ) β).Corner]
       (ι → (gradedDividedPowerRestriction P Λ β i m).obj M) :=
-  (restrictionAddEquivPi P Λ M hg ht htg hgt).toLinearEquiv fun z x ↦
+  (restrictionAddEquivPi P Λ M hg htg hgt).toLinearEquiv fun z x ↦
     funext fun a ↦ gradedDividedPowerRestriction_ext P Λ β i m M <| by
       simp only [Pi.smul_apply, gradedDividedPowerRestrictionInclusion_smul,
         gradedDividedPowerRestrictionInclusion_restrictionAddEquivPi_apply,
@@ -834,15 +829,15 @@ theorem exists_iso_directSumObj_gradedDividedPowerRestriction :
             (concat P Λ β.degree (Finsupp.single i m).degree
               (mkAlgHom (contentIdempotent β) ⊗ₜ[k] g a)) •
             gradedDividedPowerRestrictionInclusion P Λ β i m M (y a) := by
-  obtain ⟨g, t, hg, ht, htg, hgt, hcomm, hgdeg, htdeg⟩ :=
+  obtain ⟨g, t, hg, -, htg, hgt, hcomm, hgdeg, htdeg⟩ :=
     exists_concat_mul_eq_ite_and_sum_mul_eq_concatIdempotent P Λ β i m
-  refine ⟨g, t, fun M ↦ ⟨isoMk ((restrictionLinearEquivPi P Λ M hg ht htg hgt hcomm).trans
+  refine ⟨g, t, fun M ↦ ⟨isoMk ((restrictionLinearEquivPi P Λ M hg htg hgt hcomm).trans
     (DirectSum.linearEquivFunOnFintype _ _ (fun a : ArtinExponent (Finsupp.single i m).degree ↦
       ((gradedDividedPowerRestriction P Λ β i m).obj M).shiftObj
         ((A.symmetrizer i : ℤ) * (2 * ∑ r, (a r : ℤ) - m.choose 2)))).symm) fun p x ↦ ?_,
-    fun x a ↦ gradedDividedPowerRestrictionInclusion_restrictionAddEquivPi_apply P Λ M hg ht htg
+    fun x a ↦ gradedDividedPowerRestrictionInclusion_restrictionAddEquivPi_apply P Λ M hg htg
       hgt x a,
-    fun y ↦ gradedRestrictionInclusion_restrictionAddEquivPi_symm_apply P Λ M hg ht htg hgt _⟩⟩
+    fun y ↦ gradedRestrictionInclusion_restrictionAddEquivPi_symm_apply P Λ M hg htg hgt _⟩⟩
   -- Degree `p - s` in `e(β, mαᵢ)M` is detected by the components `tₐ x`, of degree
   -- `-σₐ + p - s` with `σₐ = dᵢ(2|a| - m(m-1))`; these are the degrees of the summands.
   have hcomp (a) := compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ
@@ -860,7 +855,7 @@ theorem exists_iso_directSumObj_gradedDividedPowerRestriction :
   convert Iff.rfl using 3
   · rw [hC]
     ring
-  · exact gradedDividedPowerRestrictionInclusion_restrictionAddEquivPi_apply P Λ M hg ht htg hgt x a
+  · exact gradedDividedPowerRestrictionInclusion_restrictionAddEquivPi_apply P Λ M hg htg hgt x a
 
 /-- Shifted block restriction splits into shifted divided-power restrictions compatibly
 with all graded module maps. The shifts enumerate the quantum factorial `[m]ᵢ!`. -/

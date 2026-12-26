@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.Dimension.DirectSum
 public import TauCeti.LinearAlgebra.Pi.Decomposition
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
+public import TauCeti.RingTheory.Idempotents.SpanSingletonMatrix
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Algebra.Ring.Idempotent.Basic
 
@@ -575,44 +576,34 @@ variable {A ι : Type*} [Semiring A] [Fintype ι] {e : ι → A}
 /-- The principal left ideal of a finite sum of orthogonal idempotents is the product
 of their principal left ideals. The components are right multiplication by the idempotents. -/
 noncomputable def spanSingletonSumEquivPi (he : OrthogonalIdempotents e) :
-    (Ideal.span {∑ i, e i} : Ideal A) ≃ₗ[A] ∀ i, (Ideal.span {e i} : Ideal A) where
-  toFun x i := ⟨x.val * e i, Ideal.mem_span_singleton'.mpr ⟨x.val, rfl⟩⟩
-  map_add' x y := funext fun i ↦ Subtype.ext (add_mul x.val y.val (e i))
-  map_smul' a x := funext fun i ↦ Subtype.ext (mul_assoc a x.val (e i))
-  invFun y := ⟨∑ i, (y i).val, by
-    apply (TauCeti.mem_span_singleton_iff_mul_eq_self he.isIdempotentElem_sum).mpr
-    rw [Finset.sum_mul]
-    apply Finset.sum_congr rfl
-    intro i _
-    have hy := (TauCeti.mem_span_singleton_iff_mul_eq_self (he.idem i)).mp (y i).property
-    rw [← hy, mul_assoc, he.mul_sum_of_mem (Finset.mem_univ i), hy]⟩
-  left_inv x := Subtype.ext <| by
-    dsimp only
-    rw [← Finset.mul_sum]
-    exact (TauCeti.mem_span_singleton_iff_mul_eq_self he.isIdempotentElem_sum).mp x.property
-  right_inv y := funext fun j ↦ Subtype.ext <| by
-    classical
-    dsimp only
-    rw [Finset.sum_mul, Finset.sum_eq_single j]
-    · exact (TauCeti.mem_span_singleton_iff_mul_eq_self (he.idem j)).mp (y j).property
-    · intro i _ hij
-      have hy := (TauCeti.mem_span_singleton_iff_mul_eq_self (he.idem i)).mp (y i).property
-      rw [← hy, mul_assoc, he.ortho hij, mul_zero]
-    · simp
+    (Ideal.span {∑ i, e i} : Ideal A) ≃ₗ[A] ∀ i, (Ideal.span {e i} : Ideal A) :=
+  letI := Classical.decEq ι
+  (LinearEquiv.funUnique Unit A _).symm.trans <|
+    TauCeti.piSpanSingletonLinearEquivOfMatrix (e := fun _ : Unit => ∑ i, e i) (f := e)
+      (u := fun _ i => e i) (v := fun i _ => e i) (fun _ => he.isIdempotentElem_sum) he.idem
+      (fun _ _ => by simp [(he.idem _).eq])
+      (fun i j => by simp [he.mul_eq])
 
 /-- The component of the finite ideal decomposition is right multiplication by `e i`. -/
 @[simp]
 theorem coe_spanSingletonSumEquivPi_apply (he : OrthogonalIdempotents e)
     (x : (Ideal.span {∑ i, e i} : Ideal A)) (i : ι) :
-    (he.spanSingletonSumEquivPi x i : A) = x.val * e i :=
-  (rfl)
+    (he.spanSingletonSumEquivPi x i : A) = x.val * e i := by
+  let := Classical.decEq ι
+  rw [spanSingletonSumEquivPi, LinearEquiv.trans_apply]
+  exact (TauCeti.coe_piSpanSingletonLinearEquivOfMatrix_apply _ _ _ _ _ i).trans (by simp)
 
 /-- The inverse finite ideal decomposition adds the components in the ambient ring. -/
 @[simp]
 theorem coe_spanSingletonSumEquivPi_symm_apply (he : OrthogonalIdempotents e)
     (y : ∀ i, (Ideal.span {e i} : Ideal A)) :
-    ((he.spanSingletonSumEquivPi).symm y : A) = ∑ i, (y i).val :=
-  (rfl)
+    ((he.spanSingletonSumEquivPi).symm y : A) = ∑ i, (y i).val := by
+  let := Classical.decEq ι
+  rw [spanSingletonSumEquivPi, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    LinearEquiv.symm_symm, LinearEquiv.funUnique_apply]
+  exact (TauCeti.coe_piSpanSingletonLinearEquivOfMatrix_symm_apply _ _ _ _ y _).trans <|
+    Finset.sum_congr rfl fun i _ =>
+      (TauCeti.mem_span_singleton_iff_mul_eq_self (he.idem i)).mp (y i).property
 
 end OrthogonalIdempotents
 

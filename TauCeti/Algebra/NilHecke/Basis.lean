@@ -9,6 +9,7 @@ public import TauCeti.Algebra.NilHecke.Spanning
 public import TauCeti.Algebra.NilHecke.Polynomial.Basic
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Independent
 public import Mathlib.RingTheory.AlgebraTower
+import TauCeti.RingTheory.MvPolynomial.Demazure.Staircase
 
 /-!
 # The nilHecke basis and faithful polynomial representation
@@ -16,7 +17,8 @@ public import Mathlib.RingTheory.AlgebraTower
 The presented nilHecke algebra is free as a left module over its dot-polynomial ring, with
 basis the reduced crossing products `dPerm w`. Combining this with the polynomial monomial
 basis gives the coefficient-ring basis `x^a dPerm w`. The polynomial representation is
-faithful over every commutative ring, including rings with zero divisors.
+faithful over every commutative ring, including rings with zero divisors. Consequently the
+crossing of the longest permutation is a left multiple of every crossing.
 
 The polynomial scalar action is left multiplication through `polynomialMap`. It is a module
 action: dot polynomials need not be central in the nilHecke algebra.
@@ -129,5 +131,14 @@ theorem polynomialRepresentation_injective : Function.Injective (polynomialRepre
   intro a b hab
   exact hinj (by simpa only [polynomialActionLinear, LinearMap.coe_mk, AddHom.coe_mk]
     using congrArg DFunLike.coe hab)
+
+/-- The crossing of the longest permutation is a left multiple of every crossing. -/
+theorem dPerm_revPerm_eq_mul (r : Fin (n - 1)) :
+    (dPerm Fin.revPerm : NilHeckeAlgebra R n) =
+      dPerm (Fin.revPerm * BraidGroup.transposition r) * d r := by
+  apply polynomialRepresentation_injective
+  rw [← dPerm_transposition, map_mul]
+  simp only [polynomialRepresentation_dPerm, demazurePerm_transposition]
+  exact demazurePerm_revPerm_eq_mul r
 
 end TauCeti.NilHeckeAlgebra

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.List.Basic
+public import TauCeti.Algebra.BigOperators.Finset.OrderedProd
 import TauCeti.Algebra.BigOperators.Group.List
 
 /-!
@@ -36,10 +36,10 @@ rightmost letter first, so there `δ_(p-1)` is the inverse of promotion, while `
 * `TauCeti.deltaWord_mul_gammaWord_mul_deltaWord`,
   `TauCeti.deltaWord_mul_gammaStarWord_mul_deltaWord`: `δ_j γ_j δ_j = γ_j` and
   `δ_j γ*_j δ_j = γ*_j`.
-* `TauCeti.deltaWord_mul_prod_map_reverse_range`,
-  `TauCeti.prod_map_reverse_range_mul_deltaWord`: the reversed word `τ_(j-1) ⋯ τ_1 τ_0` is a
+* `TauCeti.deltaWord_mul_descendingProd`,
+  `TauCeti.descendingProd_mul_deltaWord`: the reversed word `τ_(j-1) ⋯ τ_1 τ_0` is a
   two-sided inverse of `δ_j`.
-* `TauCeti.prod_map_reverse_range_eq_deltaWord`: `τ_(j-1) ⋯ τ_1 τ_0` is the word `δ_j` in the
+* `TauCeti.descendingProd_eq_deltaWord`: `τ_(j-1) ⋯ τ_1 τ_0` is the word `δ_j` in the
   reversed sequence `τ_(j-1), …, τ_0`.
 * `TauCeti.gammaStarWord_eq_gammaWord`: `γ*_j` is the word `γ_j` in the reversed sequence
   `τ_(j-1), …, τ_0`.
@@ -66,21 +66,21 @@ namespace TauCeti
 variable {M N : Type*} [Monoid M] [Monoid N] (τ : ℕ → M)
 
 /-- The word `δ_j = τ_0 τ_1 ⋯ τ_(j-1)`. -/
-def deltaWord (j : ℕ) : M := ((List.range j).map τ).prod
+def deltaWord (j : ℕ) : M := orderedProd τ (Finset.range j)
 
 /-- The word `γ_j = δ_j δ_(j-1) ⋯ δ_1`. -/
-def gammaWord (j : ℕ) : M := ((List.range j).reverse.map fun i => deltaWord τ (i + 1)).prod
+def gammaWord (j : ℕ) : M := descendingProd (fun i => deltaWord τ (i + 1)) j
 
 /-- The word `γ*_j`, the product over `k = 0, …, j - 1` of the words `τ_(j-1) τ_(j-2) ⋯ τ_k`. -/
 def gammaStarWord (j : ℕ) : M :=
   ((List.range j).map fun k => ((List.range' k (j - k)).reverse.map τ).prod).prod
 
 /-- The defining formula of `δ_j`. -/
-theorem deltaWord_def (j : ℕ) : deltaWord τ j = ((List.range j).map τ).prod := (rfl)
+theorem deltaWord_def (j : ℕ) : deltaWord τ j = orderedProd τ (Finset.range j) := (rfl)
 
 /-- The defining formula of `γ_j`. -/
 theorem gammaWord_def (j : ℕ) :
-    gammaWord τ j = ((List.range j).reverse.map fun i => deltaWord τ (i + 1)).prod := (rfl)
+    gammaWord τ j = descendingProd (fun i => deltaWord τ (i + 1)) j := (rfl)
 
 /-- The defining formula of `γ*_j`. -/
 theorem gammaStarWord_def (j : ℕ) :
@@ -91,27 +91,28 @@ theorem gammaStarWord_def (j : ℕ) :
 theorem deltaWord_zero : deltaWord τ 0 = 1 := by simp [deltaWord]
 
 /-- `δ_(j+1) = δ_j τ_j`. -/
-theorem deltaWord_succ (j : ℕ) : deltaWord τ (j + 1) = deltaWord τ j * τ j :=
-  List.prod_range_succ τ j
+theorem deltaWord_succ (j : ℕ) : deltaWord τ (j + 1) = deltaWord τ j * τ j := by
+  rw [deltaWord, Finset.range_add_one,
+    orderedProd_insert_of_forall_lt τ fun i hi => Finset.mem_range.1 hi, deltaWord]
 
 /-- The word `τ_(k+m-1) ⋯ τ_(k+1) τ_k` is the word `δ_m` in the reversed sequence
 `τ_(k+m-1), τ_(k+m-2), …`. -/
 theorem prod_map_reverse_range'_eq_deltaWord (k m : ℕ) :
     ((List.range' k m).reverse.map τ).prod = deltaWord (fun i => τ (k + m - 1 - i)) m := by
-  simp [deltaWord, List.reverse_range', Function.comp_def]
+  simp [deltaWord, orderedProd_range, List.reverse_range', Function.comp_def]
 
 /-- The reversed word `τ_(j-1) ⋯ τ_1 τ_0` is the word `δ_j` in the reversed sequence
 `τ_(j-1), …, τ_0`. -/
-theorem prod_map_reverse_range_eq_deltaWord (j : ℕ) :
-    ((List.range j).reverse.map τ).prod = deltaWord (fun i => τ (j - 1 - i)) j := by
-  simpa [List.range_eq_range'] using prod_map_reverse_range'_eq_deltaWord τ 0 j
+theorem descendingProd_eq_deltaWord (j : ℕ) :
+    descendingProd τ j = deltaWord (fun i => τ (j - 1 - i)) j :=
+  descendingProd_eq_orderedProd τ j
 
 @[simp]
 theorem gammaWord_zero : gammaWord τ 0 = 1 := by simp [gammaWord]
 
 /-- `γ_(j+1) = δ_(j+1) γ_j`. -/
-theorem gammaWord_succ (j : ℕ) : gammaWord τ (j + 1) = deltaWord τ (j + 1) * gammaWord τ j := by
-  simp [gammaWord, List.range_succ]
+theorem gammaWord_succ (j : ℕ) : gammaWord τ (j + 1) = deltaWord τ (j + 1) * gammaWord τ j :=
+  descendingProd_succ _ j
 
 @[simp]
 theorem gammaStarWord_zero : gammaStarWord τ 0 = 1 := by simp [gammaStarWord]
@@ -120,8 +121,9 @@ theorem gammaStarWord_zero : gammaStarWord τ 0 = 1 := by simp [gammaStarWord]
 `τ_1, τ_2, …`. -/
 theorem gammaStarWord_succ (j : ℕ) :
     gammaStarWord τ (j + 1) =
-      ((List.range (j + 1)).reverse.map τ).prod * gammaStarWord (fun i => τ (i + 1)) j := by
-  rw [gammaStarWord, List.prod_range_succ', gammaStarWord, Nat.sub_zero, ← List.range_eq_range']
+      descendingProd τ (j + 1) * gammaStarWord (fun i => τ (i + 1)) j := by
+  rw [gammaStarWord, List.prod_range_succ', gammaStarWord, Nat.sub_zero, ← List.range_eq_range',
+    ← descendingProd_def]
   have hshift (k n : ℕ) :
       (List.range' k n).map (fun i => τ (i + 1)) = (List.range' (k + 1) n).map τ := by
     simp [List.range'_succ_left, Function.comp_def]
@@ -130,7 +132,7 @@ theorem gammaStarWord_succ (j : ℕ) :
 /-- `γ*_j` is the word `γ_j` in the reversed sequence `τ_(j-1), …, τ_0`. -/
 theorem gammaStarWord_eq_gammaWord (j : ℕ) :
     gammaStarWord τ j = gammaWord (fun i => τ (j - 1 - i)) j := by
-  rw [gammaStarWord, gammaWord, prod_map_reverse_range_eq_deltaWord, deltaWord]
+  rw [gammaStarWord, gammaWord, descendingProd_eq_deltaWord, deltaWord, orderedProd_range]
   refine congrArg List.prod (List.map_congr_left fun k hk => ?_)
   have hk := List.mem_range.mp hk
   rw [prod_map_reverse_range'_eq_deltaWord, Nat.add_sub_cancel' hk.le,
@@ -143,12 +145,12 @@ variable {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (f : F)
 /-- A monoid homomorphism `f` sends the word `δ_j` in `τ` to the word `δ_j` in `f ∘ τ`. -/
 @[simp]
 theorem map_deltaWord (j : ℕ) : f (deltaWord τ j) = deltaWord (fun i => f (τ i)) j := by
-  simp [deltaWord, map_list_prod, Function.comp_def]
+  simp [deltaWord]
 
 /-- A monoid homomorphism `f` sends the word `γ_j` in `τ` to the word `γ_j` in `f ∘ τ`. -/
 @[simp]
 theorem map_gammaWord (j : ℕ) : f (gammaWord τ j) = gammaWord (fun i => f (τ i)) j := by
-  simp [gammaWord, map_list_prod, Function.comp_def]
+  simp [gammaWord]
 
 /-- A monoid homomorphism `f` sends the word `γ*_j` in `τ` to the word `γ*_j` in `f ∘ τ`. -/
 @[simp]
@@ -161,12 +163,11 @@ variable {τ} {σ : ℕ → M} {j : ℕ}
 
 /-- The word `δ_j` depends only on `τ_0, …, τ_(j-1)`. -/
 theorem deltaWord_congr (h : ∀ i < j, τ i = σ i) : deltaWord τ j = deltaWord σ j :=
-  congrArg List.prod (List.map_congr_left <| by simpa using h)
+  orderedProd_congr fun i hi => h i (Finset.mem_range.1 hi)
 
 /-- The word `γ_j` depends only on `τ_0, …, τ_(j-1)`. -/
 theorem gammaWord_congr (h : ∀ i < j, τ i = σ i) : gammaWord τ j = gammaWord σ j :=
-  congrArg List.prod <| List.map_congr_left <| by
-    simpa using fun i hi => deltaWord_congr fun k hk => h k (by omega)
+  descendingProd_congr fun _ hi => deltaWord_congr fun k hk => h k (by omega)
 
 /-- The word `γ*_j` depends only on `τ_0, …, τ_(j-1)`. -/
 theorem gammaStarWord_congr (h : ∀ i < j, τ i = σ i) : gammaStarWord τ j = gammaStarWord σ j := by
@@ -175,12 +176,11 @@ theorem gammaStarWord_congr (h : ∀ i < j, τ i = σ i) : gammaStarWord τ j = 
 
 /-- An element commuting with `τ_0, …, τ_(j-1)` commutes with `δ_j`. -/
 theorem commute_deltaWord {x : M} (h : ∀ i < j, Commute x (τ i)) : Commute x (deltaWord τ j) :=
-  Commute.list_prod_right _ _ <| by simpa using h
+  commute_orderedProd fun i hi => h i (Finset.mem_range.1 hi)
 
 /-- An element commuting with `τ_0, …, τ_(j-1)` commutes with `γ_j`. -/
 theorem commute_gammaWord {x : M} (h : ∀ i < j, Commute x (τ i)) : Commute x (gammaWord τ j) :=
-  Commute.list_prod_right _ _ <| by
-    simpa using fun i hi => commute_deltaWord fun k hk => h k (by omega)
+  commute_descendingProd fun _ hi => commute_deltaWord fun k hk => h k (by omega)
 
 /-- An element commuting with `τ_0, …, τ_(j-1)` commutes with `γ*_j`. -/
 theorem commute_gammaStarWord {x : M} (h : ∀ i < j, Commute x (τ i)) :
@@ -189,16 +189,17 @@ theorem commute_gammaStarWord {x : M} (h : ∀ i < j, Commute x (τ i)) :
   exact commute_gammaWord fun i hi => h _ (by omega)
 
 /-- If `τ_0, …, τ_(j-1)` square to `1`, then `δ_j (τ_(j-1) ⋯ τ_1 τ_0) = 1`. -/
-theorem deltaWord_mul_prod_map_reverse_range (hsq : ∀ i < j, τ i * τ i = 1) :
-    deltaWord τ j * ((List.range j).reverse.map τ).prod = 1 := by
-  simpa [deltaWord] using
+theorem deltaWord_mul_descendingProd (hsq : ∀ i < j, τ i * τ i = 1) :
+    deltaWord τ j * descendingProd τ j = 1 := by
+  simpa [deltaWord, orderedProd_range, descendingProd_def] using
     List.prod_map_reverse_mul_prod_map (f := τ) (g := τ) (l := (List.range j).reverse)
       (by simpa using hsq)
 
 /-- If `τ_0, …, τ_(j-1)` square to `1`, then `(τ_(j-1) ⋯ τ_1 τ_0) δ_j = 1`. -/
-theorem prod_map_reverse_range_mul_deltaWord (hsq : ∀ i < j, τ i * τ i = 1) :
-    ((List.range j).reverse.map τ).prod * deltaWord τ j = 1 :=
-  List.prod_map_reverse_mul_prod_map <| by simpa using hsq
+theorem descendingProd_mul_deltaWord (hsq : ∀ i < j, τ i * τ i = 1) :
+    descendingProd τ j * deltaWord τ j = 1 := by
+  rw [descendingProd_def, deltaWord, orderedProd_range]
+  exact List.prod_map_reverse_mul_prod_map <| by simpa using hsq
 
 /-- If `τ_0, …, τ_j` square to `1` and `τ_i`, `τ_k` commute for `|i - k| > 1`, then
 `γ_(j+1) δ_(j+1) = γ_j`, which in a group says `γ_(j+1) = γ_j δ_(j+1)⁻¹`. -/
@@ -260,7 +261,8 @@ theorem deltaWord_pow_succ_eq_gammaWord_mul_gammaStarWord (hsq : ∀ i < j, τ i
   have hw (k : ℕ) (hk : k ≤ j) : deltaWord τ j * w k = deltaWord τ k := by
     have hsplit : deltaWord τ j = deltaWord τ k * ((List.range' k (j - k)).map τ).prod := by
       obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hk
-      simp [deltaWord, List.prod_range_add, List.range'_eq_map_range, Function.comp_def]
+      simp [deltaWord, orderedProd_range, List.prod_range_add, List.range'_eq_map_range,
+        Function.comp_def]
     have hinv : ((List.range' k (j - k)).map τ).prod * w k = 1 := by
       simpa [w] using List.prod_map_reverse_mul_prod_map (f := τ) (g := τ)
         (l := (List.range' k (j - k)).reverse) fun i hi =>

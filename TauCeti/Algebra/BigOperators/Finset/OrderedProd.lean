@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.FreeMonoid.Basic
+public import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Finset.Union
+public import Mathlib.Order.Interval.Finset.Nat
+public import Mathlib.Order.SuccPred.Nat
 
 import TauCeti.Data.Multiset.Sort
 
@@ -26,9 +29,16 @@ on the left. Hence, for *ordered blocks* `D j`, meaning that every
 element of `D i` is less than every element of `D j` for `i < j`, the ordered product over a union
 of blocks is the ordered product of the products of the blocks.
 
+For a sequence `p : ℕ → M`, the product in decreasing order `p (t - 1) * ⋯ * p 1 * p 0` is
+`descendingProd p t`. It is the ordered product of the reflected sequence, and conversely the
+ordered product `p k * p (k + 1) * ⋯ * p (m - 1)` over an interval is the descending product of a
+reflected sequence.
+
 ## Main definitions
 
 * `TauCeti.orderedProd`, `TauCeti.orderedSum`: the ordered product and its additive form.
+* `TauCeti.descendingProd`, `TauCeti.descendingSum`: the product `p (t - 1) * ⋯ * p 1 * p 0` of a
+  sequence and its additive form.
 
 ## Main results
 
@@ -42,6 +52,10 @@ of blocks is the ordered product of the products of the blocks.
   index greater, respectively less, than all the others.
 * `TauCeti.orderedProd_freeMonoid_of`: in the free monoid the ordered product of the letters in `A`
   is the increasing list of `A`.
+* `TauCeti.commute_orderedProd`, `TauCeti.commute_descendingProd`: an element commuting with all
+  factors commutes with the product.
+* `TauCeti.descendingProd_eq_orderedProd`, `TauCeti.orderedProd_Ico_eq_descendingProd`: reflecting
+  a sequence exchanges the two orders.
 -/
 
 public section
@@ -164,6 +178,14 @@ theorem orderedProd_biUnion (a : ι → M) {D : κ → Finset ι} (J : Finset κ
     obtain ⟨i, hi, hx⟩ := mem_biUnion.1 hx
     exact hD i (mem_insert_of_mem hi) k (mem_insert_self k J) (hk i hi) x hx y hy
 
+/-- An element commuting with `a i` for every `i ∈ A` commutes with the ordered product over `A`. -/
+@[to_additive /-- An element commuting with `a i` for every `i ∈ A` commutes with the ordered sum
+over `A`. -/]
+theorem commute_orderedProd {a : ι → M} {A : Finset ι} {c : M} (h : ∀ i ∈ A, Commute c (a i)) :
+    Commute c (orderedProd a A) := by
+  rw [orderedProd_def]
+  exact Commute.list_prod_right _ _ (by simpa using h)
+
 /-- In the free monoid, the ordered product of the letters `i ∈ A` is the word listing `A` in
 increasing order. -/
 @[to_additive (attr := simp) /-- In the free additive monoid, the ordered sum of the letters
@@ -174,5 +196,85 @@ theorem orderedProd_freeMonoid_of (A : Finset ι) :
   simpa only [MonoidHom.coe_id, Function.id_comp, id_eq] using
     DFunLike.congr_fun (FreeMonoid.lift_restrict (MonoidHom.id (FreeMonoid ι)))
       (FreeMonoid.ofList A.sort)
+
+/-! ### Products along intervals of natural numbers -/
+
+section Nat
+
+/-- The ordered product over `range n` is the product `p 0 * p 1 * ⋯ * p (n - 1)` along
+`List.range n`. -/
+@[to_additive /-- The ordered sum over `range n` is the sum `p 0 + p 1 + ⋯ + p (n - 1)` along
+`List.range n`. -/]
+theorem orderedProd_range (p : ℕ → M) (n : ℕ) :
+    orderedProd p (range n) = ((List.range n).map p).prod := by
+  rw [orderedProd_def, sort_range]
+
+/-- The first factor of the ordered product over `Ico k m`. -/
+@[to_additive /-- The first summand of the ordered sum over `Ico k m`. -/]
+theorem orderedProd_Ico_of_lt (p : ℕ → M) {k m : ℕ} (hk : k < m) :
+    orderedProd p (Ico k m) = p k * orderedProd p (Ico (k + 1) m) := by
+  have h : ∀ i ∈ Ico (k + 1) m, k < i := fun i hi ↦ (mem_Ico.1 hi).1
+  rw [← insert_Ico_add_one_left_eq_Ico hk, orderedProd_insert_of_forall_gt p h]
+
+/-- The descending product `p (t - 1) * ⋯ * p 1 * p 0`. -/
+@[to_additive /-- The descending sum `p (t - 1) + ⋯ + p 1 + p 0`. -/]
+def descendingProd (p : ℕ → M) (t : ℕ) : M := ((List.range t).reverse.map p).prod
+
+/-- The descending product is the product along the reversed list `List.range t`. -/
+@[to_additive /-- The descending sum is the sum along the reversed list `List.range t`. -/]
+theorem descendingProd_def (p : ℕ → M) (t : ℕ) :
+    descendingProd p t = ((List.range t).reverse.map p).prod := by
+  rfl
+
+/-- The descending product with no factors is `1`. -/
+@[to_additive (attr := simp) /-- The descending sum with no summands is `0`. -/]
+theorem descendingProd_zero (p : ℕ → M) : descendingProd p 0 = 1 := by
+  simp [descendingProd_def]
+
+/-- The first factor of a descending product. -/
+@[to_additive /-- The first summand of a descending sum. -/]
+theorem descendingProd_succ (p : ℕ → M) (t : ℕ) :
+    descendingProd p (t + 1) = p t * descendingProd p t := by
+  simp [descendingProd_def, List.range_succ]
+
+/-- The descending product is the ordered product of the reflected sequence. -/
+@[to_additive /-- The descending sum is the ordered sum of the reflected sequence. -/]
+theorem descendingProd_eq_orderedProd (p : ℕ → M) (t : ℕ) :
+    descendingProd p t = orderedProd (fun s ↦ p (t - 1 - s)) (range t) := by
+  simp [descendingProd_def, orderedProd_range, List.range_eq_range', List.reverse_range',
+    Function.comp_def]
+
+/-- The ordered product over an interval is the descending product of the reflected sequence. -/
+@[to_additive /-- The ordered sum over an interval is the descending sum of the reflected
+sequence. -/]
+theorem orderedProd_Ico_eq_descendingProd (p : ℕ → M) (k m : ℕ) :
+    orderedProd p (Ico k m) = descendingProd (fun s ↦ p (m - 1 - s)) (m - k) := by
+  induction h : m - k generalizing k with
+  | zero => simp [Ico_eq_empty_of_le (Nat.sub_eq_zero_iff_le.1 h)]
+  | succ t ih =>
+    rw [orderedProd_Ico_of_lt p (by omega), ih (k + 1) (by omega), descendingProd_succ,
+      show m - 1 - t = k by omega]
+
+/-- Descending products of sequences that agree below `t` are equal. -/
+@[to_additive /-- Descending sums of sequences that agree below `t` are equal. -/]
+theorem descendingProd_congr {p q : ℕ → M} {t : ℕ} (h : ∀ s < t, p s = q s) :
+    descendingProd p t = descendingProd q t :=
+  congrArg List.prod (List.map_congr_left <| by simpa using h)
+
+/-- Monoid homomorphisms commute with descending products. -/
+@[to_additive (attr := simp) /-- Additive monoid homomorphisms commute with descending sums. -/]
+theorem map_descendingProd {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (f : F) (p : ℕ → M)
+    (t : ℕ) : f (descendingProd p t) = descendingProd (fun s ↦ f (p s)) t := by
+  simp [descendingProd_eq_orderedProd]
+
+/-- An element commuting with `p 0, …, p (t - 1)` commutes with their descending product. -/
+@[to_additive /-- An element commuting with `p 0, …, p (t - 1)` commutes with their descending
+sum. -/]
+theorem commute_descendingProd {p : ℕ → M} {t : ℕ} {c : M} (h : ∀ s < t, Commute c (p s)) :
+    Commute c (descendingProd p t) := by
+  rw [descendingProd_eq_orderedProd]
+  exact commute_orderedProd fun s hs ↦ h _ (by have := mem_range.1 hs; omega)
+
+end Nat
 
 end TauCeti

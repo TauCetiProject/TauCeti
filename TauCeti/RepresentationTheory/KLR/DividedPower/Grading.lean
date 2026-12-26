@@ -147,10 +147,9 @@ theorem nonempty_iso_directSumObj_dividedPowerModule :
         (dividedPowerModule P n c).shiftObj
           ((A.symmetrizer c : ℤ) * ((n.choose 2 : ℤ) - 2 * ∑ r : Fin n, (a r : ℤ))))) := by
   classical
-  obtain ⟨G, T, hG, hT, hTG, hGT, hGdeg, hTdeg⟩ :=
+  obtain ⟨G, T, hG, -, hTG, hGT, hGdeg, hTdeg⟩ :=
     exists_mul_eq_ite_and_sum_mul_eq_e_and_mem_gradedPiece P n c
-  let Ψ := (piSpanSingletonLinearEquiv hG hTG hGT hT
-    (isIdempotentElem_dividedPowerIdempotent P n c)).trans
+  let Ψ := (piSpanSingletonLinearEquiv hG hTG hGT).trans
       (DirectSum.linearEquivFunOnFintype (QuiverHeckeAlgebra P n) (ArtinExponent n)
         (fun a ↦ (dividedPowerModule P n c).shiftObj
           ((A.symmetrizer c : ℤ) * ((n.choose 2 : ℤ) - 2 * ∑ r : Fin n, (a r : ℤ))))).symm
@@ -162,14 +161,12 @@ theorem nonempty_iso_directSumObj_dividedPowerModule :
     GradedAlgebra.mem_iff_forall_mul_mem_of_sum_mul_eq (gradedPiece P n) hGdeg hTdeg hGT hx]
   refine forall_congr' fun a ↦ ?_
   have hΨ : (Ψ x a : QuiverHeckeAlgebra P n) = x * G a := by
-    rw [← coe_piSpanSingletonLinearEquiv_apply hG hTG hGT hT
-      (isIdempotentElem_dividedPowerIdempotent P n c) x a]
+    rw [← coe_piSpanSingletonLinearEquiv_apply hG hTG hGT x a]
     exact congrArg Subtype.val (DirectSum.linearEquivFunOnFintype_symm_apply
       (M := fun a ↦ (dividedPowerModule P n c).shiftObj
         ((A.symmetrizer c : ℤ) * ((n.choose 2 : ℤ) - 2 * ∑ r : Fin n, (a r : ℤ))))
       (QuiverHeckeAlgebra P n) (ArtinExponent n)
-      (piSpanSingletonLinearEquiv hG hTG hGT hT
-        (isIdempotentElem_dividedPowerIdempotent P n c) x) a)
+      (piSpanSingletonLinearEquiv hG hTG hGT x) a)
   rw [GradedModuleCat.mem_shiftObj_piece_iff, mem_dividedPowerModule_piece_iff, hΨ]
   congr! 2
   ring
