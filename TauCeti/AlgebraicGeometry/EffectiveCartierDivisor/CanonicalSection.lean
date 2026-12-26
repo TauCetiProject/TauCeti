@@ -20,7 +20,8 @@ import TauCeti.Algebra.Module.Equiv.SpanSingleton
 The inclusion of an ideal sheaf into the structure sheaf gives a global section of its dual.
 For an effective Cartier ideal, the section generates the dual at precisely the points outside
 the support of the ideal. This identifies an affine complement with the nonvanishing locus of
-a section of the associated line bundle.
+a section of the associated line bundle, or of any line bundle in its class
+(`IsEffectiveCartier.exists_nonvanishingLocus_eq_support_compl`).
 
 Twisting by the canonical section removes the divisor from nonvanishing loci. If `E` is the
 effective Cartier divisor cut out by an ideal `I`, a section `t` of a line bundle `L` gives, for
@@ -167,6 +168,21 @@ theorem IsEffectiveCartier.nonvanishingLocus_dualSheafSection {I : X.IdealSheafD
       (Scheme.Modules.unitStalkLinearEquiv_symm_germ x U hxU (I.sheafι.app U t))
   exact surjective_iff_stalkIdeal_eq_top hI x φ hφ
 
+/-- A line bundle of the class of the dual Cartier ideal has a section whose
+nonvanishing locus is the complement of the support of the ideal. -/
+theorem IsEffectiveCartier.exists_nonvanishingLocus_eq_support_compl {I : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) (L : InvertibleSheaf X)
+    (hL : LineBundleClass.mk hI.toInvertibleSheaf.dual = LineBundleClass.mk L) :
+    ∃ s : Γ(L.obj, ⊤), L.obj.nonvanishingLocus s = I.support.compl := by
+  obtain ⟨e⟩ := LineBundleClass.mk_eq_mk_iff.mp hL
+  have hobj : I.sheaf.dual = hI.toInvertibleSheaf.dual.obj := by
+    rw [InvertibleSheaf.dual_obj, IsEffectiveCartier.toInvertibleSheaf_obj]
+  let e' : (I.sheaf.dual : X.Modules) ≅ L.obj := eqToIso hobj ≪≫ e
+  have := hI.isInvertible_dual_sheaf
+  exact ⟨Scheme.Modules.Hom.app e'.hom ⊤ I.dualSheafSection,
+    (Scheme.Modules.nonvanishingLocus_hom_app e' I.dualSheafSection).trans
+      hI.nonvanishingLocus_dualSheafSection⟩
+
 /-- **Twisting sections away from an effective Cartier divisor.** Let `E` be the effective Cartier
 divisor cut out by `I`, so that `𝒪_X(E)` has the class `[I]⁻¹`. Let `t` be a section over `U` of a
 line bundle `L` and `n > 0`. Every line bundle `M` in the class of the twist
@@ -180,21 +196,17 @@ theorem IsEffectiveCartier.exists_nonvanishingLocus_eq_inf_support_compl {I : X.
     {U : X.Opens} (t : Γ(L.obj, U)) :
     ∃ s : Γ(M.obj, U), M.obj.nonvanishingLocus s = L.obj.nonvanishingLocus t ⊓ I.support.compl := by
   have hJ := TauCeti.isEffectiveCartier_pow hI n
-  -- The line bundle `𝒪_X(nE)`, whose underlying sheaf `D` has the canonical section.
-  let D : X.Modules := (I ^ n).sheaf.dual
-  have : SheafOfModules.isInvertible X D := hJ.isInvertible_dual_sheaf
-  let O : InvertibleSheaf X := ⟨D, this⟩
+  -- The line bundle `𝒪_X(nE)`, with a section whose nonvanishing locus is the complement of `E`.
+  let O : InvertibleSheaf X := hJ.toInvertibleSheaf.dual
   have hO : LineBundleClass.mk O = (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ ^ n := by
-    rw [inv_pow, ← LineBundleClass.mk_toInvertibleSheaf_pow hI n, LineBundleClass.inv_mk,
-      LineBundleClass.mk_eq_mk_iff]
-    exact ⟨CategoryTheory.eqToIso (by rw [InvertibleSheaf.dual_obj, hJ.toInvertibleSheaf_obj])⟩
+    rw [← LineBundleClass.inv_mk, LineBundleClass.mk_toInvertibleSheaf_pow, inv_pow]
+  obtain ⟨σ, hσ⟩ := hJ.exists_nonvanishingLocus_eq_support_compl O rfl
   obtain ⟨φ⟩ : Nonempty ((L.tensorProduct O).obj ≅ M.obj) := by
     rw [← LineBundleClass.mk_eq_mk_iff, LineBundleClass.mk_tensorProduct, hO, hM]
   refine ⟨φ.hom.app U ((L.tensorProductObjIso O).symm.hom.app U (Scheme.Modules.tmulRight L.obj
-    (D.presheaf.map (homOfLE le_top : U ⟶ ⊤).op (I ^ n).dualSheafSection) t)), ?_⟩
-  simp only [Scheme.Modules.nonvanishingLocus_hom_app]
-  refine (Scheme.Modules.nonvanishingLocus_tmulRight (N := D) t _).trans ?_
-  rw [Scheme.Modules.nonvanishingLocus_map, hJ.nonvanishingLocus_dualSheafSection,
-    support_pow _ n hn.ne', ← inf_assoc, inf_eq_left.mpr (Scheme.Modules.nonvanishingLocus_le t)]
+    (O.obj.presheaf.map (homOfLE le_top : U ⟶ ⊤).op σ) t)), ?_⟩
+  simp only [Scheme.Modules.nonvanishingLocus_hom_app, Scheme.Modules.nonvanishingLocus_tmulRight,
+    Scheme.Modules.nonvanishingLocus_map, hσ]
+  rw [support_pow _ n hn.ne', ← inf_assoc, inf_eq_left.mpr (Scheme.Modules.nonvanishingLocus_le t)]
 
 end AlgebraicGeometry.Scheme.IdealSheafData

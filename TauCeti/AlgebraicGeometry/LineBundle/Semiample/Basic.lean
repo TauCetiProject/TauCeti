@@ -238,10 +238,9 @@ theorem IsAmple.isSemiample {a : LineBundleClass X} (h : a.IsAmple) : a.IsSemiam
 /-- An ample class times a semiample class is ample. -/
 theorem IsAmple.mul_of_isSemiample {a b : LineBundleClass X} (ha : a.IsAmple)
     (hb : b.IsSemiample) : (a * b).IsAmple := by
-  obtain ⟨n, hn, hgen⟩ := hb
-  obtain ⟨L, hL, hgen⟩ := isGloballyGenerated_iff.mp hgen
-  exact ha.mul_of_forall_exists_nonvanishingLocus fun x ↦
-    ⟨n, hn, L, hL, InvertibleSheaf.isGloballyGenerated_iff.mp hgen x⟩
+  have := ha.compactSpace
+  exact ha.mul_of_forall_exists_nonvanishingLocus
+    (isSemiample_iff_forall_exists_nonvanishingLocus.mp hb)
 
 /-! ### Flat base change -/
 

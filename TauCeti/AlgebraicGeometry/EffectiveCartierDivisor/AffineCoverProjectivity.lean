@@ -29,27 +29,6 @@ open TauCeti.AlgebraicGeometry
 
 universe u v
 
-namespace AlgebraicGeometry.Scheme.IdealSheafData
-
-variable {X : Scheme.{u}} {I : X.IdealSheafData}
-
-/-- A line bundle of the class of the dual Cartier ideal has a section whose
-nonvanishing locus is the complement of the support of the ideal. -/
-theorem IsEffectiveCartier.exists_nonvanishingLocus_eq_support_compl
-    (hI : I.IsEffectiveCartier) (L : InvertibleSheaf X)
-    (hL : LineBundleClass.mk hI.toInvertibleSheaf.dual = LineBundleClass.mk L) :
-    ∃ s : Γ(L.obj, ⊤), L.obj.nonvanishingLocus s = I.support.compl := by
-  obtain ⟨e⟩ := LineBundleClass.mk_eq_mk_iff.mp hL
-  have hobj : I.sheaf.dual = hI.toInvertibleSheaf.dual.obj := by
-    rw [InvertibleSheaf.dual_obj, IsEffectiveCartier.toInvertibleSheaf_obj]
-  let e' : (I.sheaf.dual : X.Modules) ≅ L.obj := eqToIso hobj ≪≫ e
-  have := hI.isInvertible_dual_sheaf
-  exact ⟨Scheme.Modules.Hom.app e'.hom ⊤ I.dualSheafSection,
-    (Scheme.Modules.nonvanishingLocus_hom_app e' I.dualSheafSection).trans
-      hI.nonvanishingLocus_dualSheafSection⟩
-
-end AlgebraicGeometry.Scheme.IdealSheafData
-
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 open _root_.AlgebraicGeometry

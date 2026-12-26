@@ -167,7 +167,6 @@ theorem IdealSheafData.isNilpotent_of_support_eq_top (I : X.IdealSheafData) (hI 
 
 /-- **The nilradical of a Noetherian scheme is nilpotent.** -/
 theorem isNilpotent_nilradical : IsNilpotent X.nilradical :=
-  X.nilradical.isNilpotent_of_support_eq_top (by
-    rw [← IdealSheafData.radical_bot, IdealSheafData.support_radical, IdealSheafData.support_bot])
+  X.nilradical.isNilpotent_of_support_eq_top X.support_nilradical
 
 end AlgebraicGeometry.Scheme
