@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Order.Group.PiFinThree
+public import TauCeti.Algebra.Order.Group.Pi.FinThree
 public import TauCeti.Combinatorics.Hive.SimplicialInterpolation
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
@@ -495,6 +495,13 @@ variable {n m : ℕ} {R : Type*} [AddCommGroup R] [Preorder R] [IsOrderedAddMono
 
 theorem toHive_injective : Function.Injective (toHive (n := n) (R := R)) :=
   (Hive.honeycombAddEquiv n R).symm.injective
+
+@[simp] theorem toHive_zero : (0 : Honeycomb n R).toHive = 0 :=
+  map_zero (Hive.honeycombAddEquiv n R).symm
+
+@[simp] theorem toHive_add (c₁ c₂ : Honeycomb n R) :
+    (c₁ + c₂).toHive = c₁.toHive + c₂.toHive :=
+  map_add (Hive.honeycombAddEquiv n R).symm c₁ c₂
 
 /-- The triangle gradient of the hive of a honeycomb is the honeycomb. -/
 @[simp] theorem triangleGradient_toHive (c : Honeycomb n R) :
