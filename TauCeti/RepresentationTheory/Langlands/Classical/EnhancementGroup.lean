@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Irreducible
+public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import TauCeti.GroupTheory.WildInertialParameter.EnhancementGroup.Restriction
 public import TauCeti.RepresentationTheory.Langlands.Classical.Action
 import Mathlib.Algebra.Ring.Action.ConjAct
@@ -134,7 +135,7 @@ theorem sq_mem_connectedComponentOfOne (hα : ι.IsFixedInvertedAction α) (hι 
   have hsq : ι (h ^ 2) ∈ connectedComponentIn (C.map ι : Set Aˣ) (ι 1) := by
     rw [map_pow, map_one, ← Subgroup.coe_ambientConnectedComponentOfOne]
     exact (hα.isFixedInvertedUnitsUpToComponent_map_comap_centralizer hι.injective
-      S).sq_mem_ambientConnectedComponentOfOne ⟨h, hc, rfl⟩
+      S).sq_mem_ambientConnectedComponentOfOne ⟨h, hc, rfl⟩ (Algebra.IsIntegral.isIntegral _)
   -- Transport the identity component of `ι '' C` along `ι⁻¹` and the inclusion of `H`.
   rw [← hι.isInducing.image_connectedComponentIn_preimage
     ((connectedComponentIn_subset _ _).trans (Subgroup.map_le_range ι C)),

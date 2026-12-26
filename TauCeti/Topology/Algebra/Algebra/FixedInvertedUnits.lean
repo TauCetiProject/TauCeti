@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Algebra.Algebra.FixedInvertedUnits
 public import TauCeti.Topology.Algebra.Group.Connected
@@ -42,8 +42,7 @@ the remaining ones form a connected subset of `ℂ`. No decomposition of `A` is 
 * `TauCeti.sq_mem_ambientConnectedComponentOfOne_fixedInvertedUnits`: the square of an element of
   the group that is algebraic over `ℂ` lies in the identity component.
 * `Subgroup.IsFixedInvertedUnitsUpToComponent.sq_mem_ambientConnectedComponentOfOne`: the same for
-  groups of fixed and inverted units up to components, if `A` is algebraic over `ℂ`, for instance
-  finite-dimensional.
+  groups of fixed and inverted units up to components.
 -/
 
 public section
@@ -117,16 +116,15 @@ theorem _root_.Subgroup.isFixedInvertedUnitsUpToComponent_top :
     (⊤ : Subgroup Aˣ).IsFixedInvertedUnitsUpToComponent :=
   ⟨∅, ∅, fun _ _ ↦ by simp, le_top⟩
 
-/-- In a complex topological algebra all of whose elements are algebraic, for instance a
-finite-dimensional one, the square of every element of a group of fixed and inverted units up to
-components lies in the identity component of the group. -/
+/-- In a complex topological algebra, the square of an element of a group of fixed and inverted units
+up to components lies in the identity component of the group if the element is algebraic over `ℂ`. In
+a finite-dimensional algebra every element is. -/
 theorem _root_.Subgroup.IsFixedInvertedUnitsUpToComponent.sq_mem_ambientConnectedComponentOfOne
-    [ContinuousAdd A] [ContinuousSMul ℂ A] [Algebra.IsIntegral ℂ A] {G : Subgroup Aˣ}
-    (hG : G.IsFixedInvertedUnitsUpToComponent) (hu : u ∈ G) :
+    [ContinuousAdd A] [ContinuousSMul ℂ A] {G : Subgroup Aˣ}
+    (hG : G.IsFixedInvertedUnitsUpToComponent) (hu : u ∈ G) (hi : IsIntegral ℂ (u : A)) :
     u ^ 2 ∈ G.ambientConnectedComponentOfOne := by
   obtain ⟨Φ, Ψ, h, h'⟩ := hG
   exact Subgroup.le_ambientConnectedComponentOfOne h'
-    (sq_mem_ambientConnectedComponentOfOne_fixedInvertedUnits (h hu)
-      (Algebra.IsIntegral.isIntegral _))
+    (sq_mem_ambientConnectedComponentOfOne_fixedInvertedUnits (h hu) hi)
 
 end TauCeti
