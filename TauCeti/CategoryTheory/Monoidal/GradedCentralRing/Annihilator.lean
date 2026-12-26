@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Shift.CommShiftTwo
 public import TauCeti.CategoryTheory.Monoidal.GradedCentralRing.Basic
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.FactorThrough
+import TauCeti.CategoryTheory.Monoidal.Scalar.Shift
 
 /-!
 # Annihilators of objects in the graded central ring
@@ -159,12 +160,9 @@ variable [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive] [(curriedTe
 private lemma annihilator_le_annihilator_shift (X : C) {a : ℤ}
     (hI : I ≤ I.comap (shiftFunctor C a)) : annihilator φ I X ≤ annihilator φ I (X⟦a⟧) :=
   fun x hx ↦ mem_annihilator_iff.2 fun m ↦ by
-    have h := NatTrans.app_shift ((curriedTensor C).flip.map (x m)) a X
-    have h' := MorphismIdeal.le_def.1 hI _ (mem_annihilator_iff.1 hx m)
-    rw [MorphismIdeal.mem_comap_hom] at h'
-    simp only [Functor.flip_obj_obj, curriedTensor_obj_obj, Functor.flip_map_app,
-      curriedTensor_obj_map] at h
-    exact h ▸ I.comp_mem_left _ (I.comp_mem_right _ h')
+    rw [whiskerLeft_shift]
+    exact I.comp_mem_left _ (I.comp_mem_right _ ((MorphismIdeal.mem_comap_hom _ _).1
+      (MorphismIdeal.le_def.1 hI _ (mem_annihilator_iff.1 hx m))))
 
 /-- If the tensor product commutes with the shifts and the morphism ideal `I` is stable under the
 shifts, then an object and its shifts have the same annihilator modulo `I`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Triangulated.BalmerSpectrum.Comparison
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.GradedCentralRing
 public import TauCeti.RingTheory.Spectrum.Homogeneous.DegreeZero
+import TauCeti.CategoryTheory.Triangulated.ThickTensor.InvertibleCone
 
 /-!
 # The comparison map from the Balmer spectrum to a homogeneous spectrum
@@ -32,12 +33,13 @@ A homogeneous element is an isomorphism in `C` exactly when it lies in none of t
 image. It can then fail to be a unit of the graded central ring, if its degree is not invertible in
 `M`.
 
-The braiding of `C` does not have to be symmetric. Then the graded central ring is still commutative
-up to scalars, and the points in the image are two-sided ideals.
+The braiding of `C` does not have to be symmetric, and `M` does not have to be commutative. The
+points in the image are two-sided ideals.
 
 ## Main declarations
 
 * `TauCeti.Spc.gradedComparisonMap φ`: the graded comparison map;
+* `TauCeti.Spc.mem_gradedComparisonMap_iff`: membership in terms of the components;
 * `TauCeti.Spc.of_mem_gradedComparisonMap_iff_of_distTriang`: membership in terms of a cone;
 * `TauCeti.Spc.preimage_gradedComparisonMap_zeroLocus_singleton`: preimages of zero loci are
   supports;
@@ -67,20 +69,18 @@ open scoped IsMulCommutative
 variable {C : Type*} [Category* C] [HasZeroObject C] [Preadditive C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [MonoidalCategory C]
   [BraidedCategory C] [(curriedTensor C).CommShift₂Int] [∀ X : C, (tensorLeft X).IsTriangulated]
-  {M : Type*} [AddCommMonoid M] [DecidableEq M] (φ : Discrete M ⥤ C) [φ.Monoidal]
+  {M : Type*} [AddMonoid M] [DecidableEq M] (φ : Discrete M ⥤ C) [φ.Monoidal]
   [∀ m : M, IsInvertible (φ.obj ⟨m⟩)]
 
 /-- The morphisms `𝟙_ C ⟶ φ m` whose cone does not lie in a prime `P`. -/
 private def gradedComparisonComponent (P : Spc C) (m : M) : AddSubgroup (𝟙_ C ⟶ φ.obj ⟨m⟩) where
   carrier := {f | ¬ P.asIdeal.trW f}
   zero_mem' h := P.asIdeal.not_prop_unit <|
-    prop_of_pow_mem_annihilator (φ := φ) (n := 1) (P.asIdeal.trW_whiskerLeft (𝟙_ C) h) <| by
-      rw [map_zero, pow_one]
-      exact zero_mem _
+    (P.asIdeal.factorsThrough_iff_of_trW h).1 (.zero _ _ _)
   add_mem' {f g} hf hg h := by
     obtain ⟨X, a, b, hX⟩ := distinguished_cocone_triangle f
     obtain ⟨Y, a', b', hY⟩ := distinguished_cocone_triangle g
-    have := IsPrimeThickTensorIdeal.prop_or_prop (GradedCentralRing.prop_tensor_of_trW_add h hX hY)
+    have := IsPrimeThickTensorIdeal.prop_or_prop (prop_tensor_of_trW_add h hX hY)
     exact this.elim (fun h ↦ hf (trW.mk _ hX h)) (fun h ↦ hg (trW.mk _ hY h))
   neg_mem' {f} hf h := hf <| (P.asIdeal.smul_mem_trW_iff f (-1)).1 (by simpa using h)
 
@@ -108,6 +108,12 @@ def gradedComparisonMap (P : Spc C) : HomogeneousSpectrum (grading φ) where
       of_mem_homogeneousIdeal_iff.2 of_mem_homogeneousIdeal_iff.2
 
 variable {φ} {m : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩}
+
+/-- An element lies in the image of a prime under the graded comparison map exactly when the cones of
+its components do not lie in the prime. -/
+lemma mem_gradedComparisonMap_iff {P : Spc C} {x : GradedCentralRing φ} :
+    x ∈ (gradedComparisonMap φ P).asHomogeneousIdeal ↔ ∀ m, ¬ P.asIdeal.trW (x m) :=
+  mem_homogeneousIdeal_iff
 
 /-- A homogeneous element lies in the image of a prime under the graded comparison map exactly when
 its cone does not lie in the prime. -/

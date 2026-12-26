@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.CategoryTheory.Triangulated.BalmerSpectrum.Map
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Scalar
+import TauCeti.CategoryTheory.Triangulated.ThickTensor.InvertibleCone
 
 /-!
 # The comparison map from the Balmer spectrum to the spectrum of the central ring

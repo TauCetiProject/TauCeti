@@ -27,6 +27,9 @@ in `P₁` and `X₂` in `P₂`, is the smallest class `Q` closed under isomorphi
 * `CategoryTheory.ObjectProperty.prop_tensor_right`: absorption on the right in a braided category;
 * `CategoryTheory.ObjectProperty.eq_top_iff_prop_unit`: the criterion for the whole category;
 * `CategoryTheory.ObjectProperty.prop_tensorPow`: closure under nonzero tensor powers;
+* `CategoryTheory.ObjectProperty.prop_tensorPow_iff_of_prop_tensor_tensor` and
+  `CategoryTheory.ObjectProperty.prop_iff_exists_prop_tensorPow`: detection of an object by its
+  tensor powers;
 * `CategoryTheory.ObjectProperty.tensorLE_swap`: `TensorLE` is symmetric in a braided category;
 * `CategoryTheory.ObjectProperty.isZero_tensorObj_of_rightOrthogonal`: in a braided category, if `P`
   and its right orthogonal are tensor ideals, then `E ⊗ F = 0` for `E` in `P` and `F` in the right
@@ -64,6 +67,33 @@ lemma prop_tensorPow (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
     P (tensorPow X n) := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   exact P.prop_of_iso (tensorPowSuccIso X n) (prop_tensor_of_tensorLE_top _ hX)
+
+/-- Let `P` be closed under isomorphisms and arbitrary left tensoring, and suppose that `P` contains
+`X ⊗ Z` as soon as it contains `(X ⊗ Z) ⊗ Z`. For `n ≠ 0`, `P` contains the `n`-th tensor power of
+`Z` exactly when it contains `Z`. -/
+lemma prop_tensorPow_iff_of_prop_tensor_tensor (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
+    [TensorLE (⊤ : ObjectProperty C) P P] {Z : C} (h : ∀ X, P ((X ⊗ Z) ⊗ Z) → P (X ⊗ Z)) {n : ℕ}
+    (hn : n ≠ 0) : P (tensorPow Z n) ↔ P Z := by
+  refine ⟨fun hP ↦ ?_, fun hZ ↦ P.prop_tensorPow hZ hn⟩
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  clear hn
+  induction n with
+  | zero => exact P.prop_of_iso (ρ_ Z) hP
+  | succ n ih =>
+    let e := tensorPowSuccIso Z n
+    exact ih (P.prop_of_iso e (h _ (P.prop_of_iso
+      (whiskerRightIso e Z ≪≫ tensorPowSuccIso Z (n + 1)).symm hP)))
+
+/-- Let `P` be closed under isomorphisms and arbitrary left tensoring, and suppose that `P` contains
+`X ⊗ Z` as soon as it contains `(X ⊗ Z) ⊗ Z`. Then `P` contains `Z` exactly when it contains a
+tensor power of `Z`. -/
+lemma prop_iff_exists_prop_tensorPow (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
+    [TensorLE (⊤ : ObjectProperty C) P P] {Z : C} (h : ∀ X, P ((X ⊗ Z) ⊗ Z) → P (X ⊗ Z)) :
+    P Z ↔ ∃ n : ℕ, P (tensorPow Z n) := by
+  refine ⟨fun hZ ↦ ⟨1, P.prop_tensorPow hZ one_ne_zero⟩, fun ⟨n, hn⟩ ↦ ?_⟩
+  obtain rfl | hn₀ := eq_or_ne n 0
+  · exact (P.eq_top_of_prop_unit hn).ge Z trivial
+  · exact (P.prop_tensorPow_iff_of_prop_tensor_tensor h hn₀).1 hn
 
 /-- If left tensoring by objects of `P` carries `Q₁ i` into `Q₂ i` for each `i`, then it carries the
 intersection of the classes `Q₁ i` into that of the classes `Q₂ i`. -/

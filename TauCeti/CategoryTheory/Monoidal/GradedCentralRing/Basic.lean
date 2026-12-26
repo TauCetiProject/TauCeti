@@ -12,6 +12,8 @@ public import TauCeti.Algebra.DirectSum.Ring
 public import TauCeti.CategoryTheory.Monoidal.Functor.Discrete
 public import TauCeti.CategoryTheory.Monoidal.Scalar.Center
 public import TauCeti.RingTheory.GradedAlgebra.DirectSum
+import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 
 /-!
 # The graded central ring of a family of objects
@@ -331,28 +333,18 @@ group of morphisms `𝟙_ C ⟶ φ m` for each `m`, such that left multiplicatio
 def homogeneousIdeal (S : ∀ m : M, AddSubgroup (𝟙_ C ⟶ φ.obj ⟨m⟩))
     (hS : ∀ ⦃m n k : M⦄ (h : m + n = k) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) ⦃g : 𝟙_ C ⟶ φ.obj ⟨n⟩⦄,
       g ∈ S n → homMul φ h f g ∈ S k) : HomogeneousIdeal (grading φ) where
-  carrier := {x | ∀ m, x m ∈ S m}
-  zero_mem' m := (S m).zero_mem
-  add_mem' hx hy m := (S m).add_mem (hx m) (hy m)
+  toAddSubmonoid := (DirectSum.piSubmodule fun m ↦ (S m).toIntSubmodule).toAddSubmonoid
   smul_mem' r x hx := by
     classical
-    have key {m n : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) {g : 𝟙_ C ⟶ φ.obj ⟨n⟩} (hg : g ∈ S n) (k : M) :
-        (of φ m f * of φ n g) k ∈ S k := by
-      rw [of_mul_of' φ rfl]
-      obtain rfl | hk := eq_or_ne (m + n) k
-      · simpa using hS rfl f hg
-      · simp [DirectSum.of_eq_of_ne _ _ _ hk.symm]
-    intro k
+    replace hx := (DirectSum.mem_piSubmodule_iff _ x).1 hx
     rw [smul_eq_mul, ← DirectSum.sum_support_of r, ← DirectSum.sum_support_of x,
-      Finset.sum_mul_sum, DirectSum.sum_apply]
-    refine sum_mem fun m _ ↦ ?_
-    rw [DirectSum.sum_apply]
-    exact sum_mem fun n _ ↦ key _ (hx n) k
-  is_homogeneous' m x hx n := by
+      Finset.sum_mul_sum]
+    refine Submodule.sum_mem _ fun m _ ↦ Submodule.sum_mem _ fun n _ ↦ ?_
+    rw [of_mul_of' φ rfl]
+    exact DirectSum.lof_mem_piSubmodule _ _ ⟨_, hS rfl _ (hx n)⟩
+  is_homogeneous' m x hx := by
     rw [DirectSum.coe_decompose_summand]
-    obtain rfl | hn := eq_or_ne m n
-    · simpa using hx m
-    · simp [DirectSum.of_eq_of_ne _ _ _ hn.symm]
+    exact DirectSum.lof_mem_piSubmodule _ m ⟨_, (DirectSum.mem_piSubmodule_iff _ x).1 hx m⟩
 
 variable {hS : ∀ ⦃m n k : M⦄ (h : m + n = k) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) ⦃g : 𝟙_ C ⟶ φ.obj ⟨n⟩⦄,
   g ∈ S n → homMul φ h f g ∈ S k}
@@ -360,30 +352,26 @@ variable {hS : ∀ ⦃m n k : M⦄ (h : m + n = k) (f : 𝟙_ C ⟶ φ.obj ⟨m�
 /-- An element lies in `TauCeti.GradedCentralRing.homogeneousIdeal` exactly when its components lie
 in the given subgroups. -/
 lemma mem_homogeneousIdeal_iff {x : GradedCentralRing φ} :
-    x ∈ homogeneousIdeal S hS ↔ ∀ m, x m ∈ S m := Iff.rfl
+    x ∈ homogeneousIdeal S hS ↔ ∀ m, x m ∈ S m :=
+  DirectSum.mem_piSubmodule_iff (fun m ↦ (S m).toIntSubmodule) x
 
 /-- A morphism `𝟙_ C ⟶ φ m` lies in `TauCeti.GradedCentralRing.homogeneousIdeal` exactly when it
 lies in the given subgroup. -/
 @[simp]
 lemma of_mem_homogeneousIdeal_iff {m : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩} :
-    of φ m f ∈ homogeneousIdeal S hS ↔ f ∈ S m := by
-  rw [mem_homogeneousIdeal_iff]
-  refine ⟨fun h ↦ by simpa using h m, fun h n ↦ ?_⟩
-  obtain rfl | hn := eq_or_ne m n
-  · simpa using h
-  · simp [DirectSum.of_eq_of_ne _ _ _ hn.symm]
+    of φ m f ∈ homogeneousIdeal S hS ↔ f ∈ S m :=
+  ⟨fun h ↦ by simpa using mem_homogeneousIdeal_iff.1 h m,
+    fun h ↦ DirectSum.lof_mem_piSubmodule (fun m ↦ (S m).toIntSubmodule) m ⟨f, h⟩⟩
 
 /-- A homogeneous ideal of the graded central ring is two-sided if right multiplication by
 homogeneous elements preserves its homogeneous elements. -/
 lemma isTwoSided_of_forall_homMul_mem {I : HomogeneousIdeal (grading φ)}
     (h : ∀ {m n : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩} (g : 𝟙_ C ⟶ φ.obj ⟨n⟩),
-      of φ m f ∈ I → of φ (m + n) (homMul φ rfl f g) ∈ I) : I.toIdeal.IsTwoSided where
-  mul_mem_of_left {x} y hx := by
-    classical
-    rw [← DirectSum.sum_support_of x, ← DirectSum.sum_support_of y, Finset.sum_mul_sum]
-    refine sum_mem fun m _ ↦ sum_mem fun n _ ↦ ?_
-    rw [of_mul_of' φ rfl]
-    exact h _ (DirectSum.coe_decompose_summand (R := ℤ) x m ▸ I.isHomogeneous m hx)
+      of φ m f ∈ I → of φ (m + n) (homMul φ rfl f g) ∈ I) : I.toIdeal.IsTwoSided :=
+  I.isHomogeneous.isTwoSided_of_forall_homogeneous fun _ _ ⟨_, hx⟩ ⟨_, hy⟩ hxI ↦ by
+    obtain ⟨f, rfl⟩ := DirectSum.mem_summand.1 hx
+    obtain ⟨g, rfl⟩ := DirectSum.mem_summand.1 hy
+    exact of_mul_of' φ rfl f g ▸ h g hxI
 
 end HomogeneousIdeal
 
@@ -417,10 +405,7 @@ lemma coe_gradeZeroRingEquiv (r : End (𝟙_ C)) :
 /-- If the unit map `𝟙_ C ⟶ φ 0` is an isomorphism, the degree-zero part of the graded central ring
 is commutative, like the central ring. -/
 instance isMulCommutative_grading_zero : IsMulCommutative (grading φ 0) :=
-  ⟨⟨fun x y ↦ by
-    obtain ⟨r, rfl⟩ := (gradeZeroRingEquiv φ).surjective x
-    obtain ⟨s, rfl⟩ := (gradeZeroRingEquiv φ).surjective y
-    rw [← map_mul, mul_comm, map_mul]⟩⟩
+  (gradeZeroRingEquiv φ).surjective.isMulCommutative
 
 /-- The scalar of a morphism `f : 𝟙_ C ⟶ φ 0`, as an element of degree zero, is `f` followed by the
 inverse of the unit map. -/

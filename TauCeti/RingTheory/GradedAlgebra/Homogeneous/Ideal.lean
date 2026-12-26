@@ -42,6 +42,8 @@ ordered additive commutative grading monoid, the setting of Mathlib's
   asks the ideal to be two-sided, through `Ideal.IsTwoSided`.
 * `Ideal.IsHomogeneous.le_iff_forall_homogeneous`: containment of a homogeneous ideal in another
   ideal can be tested on homogeneous elements.
+* `Ideal.IsHomogeneous.isTwoSided_of_forall_homogeneous`: two-sidedness of a homogeneous left ideal
+  can be tested on homogeneous elements.
 * `Ideal.mem_or_mem_of_maximal_isHomogeneous_disjoint`: if homogeneous left ideals are two-sided, a
   homogeneous ideal maximal among those disjoint from a multiplicative set is prime with respect to
   homogeneous elements.
@@ -138,6 +140,17 @@ theorem IsHomogeneous.le_iff_forall_homogeneous (hI : I.IsHomogeneous 𝒜) {J :
   refine Ideal.span_le.2 ?_
   rintro _ ⟨⟨x, hx⟩, hxI, rfl⟩
   exact h x hx hxI
+
+variable {𝒜} in
+/-- **Two-sidedness of a homogeneous left ideal can be tested on homogeneous elements.** -/
+theorem IsHomogeneous.isTwoSided_of_forall_homogeneous (hI : I.IsHomogeneous 𝒜)
+    (h : ∀ x y, SetLike.IsHomogeneousElem 𝒜 x → SetLike.IsHomogeneousElem 𝒜 y → x ∈ I →
+      x * y ∈ I) : I.IsTwoSided where
+  mul_mem_of_left {x} y hx := by
+    classical
+    rw [← sum_support_decompose 𝒜 x, ← sum_support_decompose 𝒜 y, Finset.sum_mul_sum]
+    exact I.sum_mem fun m _ ↦ I.sum_mem fun n _ ↦
+      h _ _ ⟨m, SetLike.coe_mem _⟩ ⟨n, SetLike.coe_mem _⟩ (hI m hx)
 
 variable {𝒜} in
 /-- **Maximal homogeneous ideals disjoint from a multiplicative set are homogeneous primes.** If
