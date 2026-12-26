@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.InvariantVectorField.Commutation
 public import TauCeti.Geometry.Manifold.VectorField.Frame.Operations
-import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 
 /-!
@@ -31,9 +30,10 @@ indexed by `𝔤`. This file studies them and the iterated derivatives `L_w R_v 
 
 Linearity in `X`, translations and operations on `f` are treated over any nontrivially normed
 field. So are brackets, for groups and functions smooth enough for second derivatives to be
-symmetric (`minSmoothness`; over `ℝ` and `ℂ`, a `C³` group and a `C²` function). On a real Lie
-group, left and right differentiation commute; the formulas which reorder them, such as that for
-inversion, are stated in that case.
+symmetric (`minSmoothness`; over `ℝ` and `ℂ`, a `C³` group and a `C²` function), and so is the
+commutation of left and right differentiation. The formulas which reorder iterated derivatives, such
+as that for inversion, are stated over `ℝ` and `ℂ` (`IsRCLikeNormedField`), where smooth functions
+have the required smoothness.
 
 ## Main definitions
 
@@ -42,7 +42,7 @@ inversion, are stated in that case.
 ## Main results
 
 * `TauCeti.frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm`: left and right
-  differentiation of a smooth function commute, `L_X (R_Y f) = R_Y (L_X f)`.
+  differentiation commute, `L_X (R_Y f) = R_Y (L_X f)`.
 * `TauCeti.frameDeriv_mulInvariantVectorField_lie`,
   `TauCeti.frameDeriv_mulRightInvariantVectorField_lie`: `X ↦ R_X` and `X ↦ -L_X` respect brackets.
 * `TauCeti.frameDeriv_mulInvariantVectorField_eq_sum_basis`,
@@ -180,6 +180,23 @@ theorem frameDeriv_mulRightInvariantVectorField_lie (X Y : GroupLieAlgebra I G) 
       (GroupLieAlgebra.mdifferentiableAt_mulRightInvariantVectorField Y),
     neg_sub]
 
+/-- **Left and right differentiation commute**: `L_X (R_Y f) = R_Y (L_X f)`. -/
+theorem frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm
+    (X Y : GroupLieAlgebra I G) {f : G → F}
+    (hf : ContMDiff I 𝓘(𝕜, F) (minSmoothness 𝕜 2) f) :
+    frameDeriv I mulRightInvariantVectorField X (frameDeriv I mulInvariantVectorField Y f) =
+      frameDeriv I mulInvariantVectorField Y (frameDeriv I mulRightInvariantVectorField X f) := by
+  funext g
+  have h := mvfderiv_mlieBracket (hf.contMDiffAt (x := g)) le_rfl
+    (GroupLieAlgebra.mdifferentiableAt_mulRightInvariantVectorField X)
+    (mdifferentiableAt_mulInvariantVectorField Y)
+  rw [mlieBracket_mulRightInvariantVectorField_mulInvariantVectorField, Pi.zero_apply,
+    map_zero] at h
+  rw [frameDeriv_apply _ X, frameDeriv_apply _ Y,
+    funext (frameDeriv_apply mulInvariantVectorField Y f),
+    funext (frameDeriv_apply mulRightInvariantVectorField X f)]
+  exact sub_eq_zero.1 h.symm
+
 end Bracket
 
 /-! ### Iterated invariant derivatives -/
@@ -301,47 +318,15 @@ theorem invariantDeriv_comp_mul_left (y : G) :
 
 end Smooth
 
-end General
-
-section Real
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-! ### Left and right differentiation commute -/
-
-/-- **Left and right differentiation of a smooth function commute**: `L_X (R_Y f) = R_Y (L_X f)`.
-This is `TauCeti.Lie.mvfderiv_mulRightInvariantVectorField_mulInvariantVectorField_commute` for
-functions with values in a normed space. -/
-theorem frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm
-    (X Y : GroupLieAlgebra I G) {f : G → F} (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) :
-    frameDeriv I mulRightInvariantVectorField X (frameDeriv I mulInvariantVectorField Y f) =
-      frameDeriv I mulInvariantVectorField Y (frameDeriv I mulRightInvariantVectorField X f) := by
-  have hR := hf.frameDeriv contMDiff_mulRightInvariantVectorField_infty X
-  have hL := hf.frameDeriv contMDiff_mulInvariantVectorField_infty Y
-  funext g
-  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun L ↦ ?_
-  -- After a real linear functional `L` this is the statement for the real function `L ∘ f`.
-  let φ : C^∞⟮I, G; ℝ⟯ := ⟨L ∘ f, L.contMDiff.comp hf⟩
-  have h := Lie.mvfderiv_mulRightInvariantVectorField_mulInvariantVectorField_commute φ g X Y
-  have h₁ : ⇑(tangentToLeftInvariantDerivation Y φ) =
-      L ∘ frameDeriv I mulInvariantVectorField Y f := funext fun x ↦ by
-    rw [tangentToLeftInvariantDerivation_apply, ← frameDeriv_apply mulInvariantVectorField Y]
-    exact congrFun (frameDeriv_clm_comp _ Y L (hf.mdifferentiable (by simp))) x
-  have h₂ : ⇑(rightInvariantDerivative X φ) =
-      L ∘ frameDeriv I mulRightInvariantVectorField X f := funext fun x ↦ by
-    rw [rightInvariantDerivative_apply, ← frameDeriv_apply mulRightInvariantVectorField X]
-    exact congrFun (frameDeriv_clm_comp _ X L (hf.mdifferentiable (by simp))) x
-  rw [h₁, h₂, ← frameDeriv_apply mulRightInvariantVectorField X,
-    ← frameDeriv_apply mulInvariantVectorField Y] at h
-  exact (congrFun (frameDeriv_clm_comp _ X L (hL.mdifferentiable (by simp))) g).symm.trans
-    (h.trans (congrFun (frameDeriv_clm_comp _ Y L (hR.mdifferentiable (by simp))) g))
+/-! ### Iterated left and right differentiation commute -/
 
 section Commute
 
-variable {f : G → F} (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) (w v : List (GroupLieAlgebra I G))
+variable [IsRCLikeNormedField 𝕜] [CompleteSpace E]
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {f : G → F} (hf : ContMDiff I 𝓘(𝕜, F) ∞ f) (w v : List (GroupLieAlgebra I G))
 include hf
 
 /-- Iterated left differentiation commutes with right differentiation:
@@ -356,7 +341,8 @@ theorem frameDerivWord_mulRightInvariantVectorField_frameDeriv
   | cons X w ih =>
     rw [frameDerivWord_cons, ih, frameDerivWord_cons,
       frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm X Y
-        (hf.frameDerivWord contMDiff_mulRightInvariantVectorField_infty w)]
+        ((hf.frameDerivWord contMDiff_mulRightInvariantVectorField_infty w).of_le
+          (by simp [minSmoothness_of_isRCLikeNormedField]))]
 
 /-- **Iterated left and right differentiation commute**: `L_w (R_v f) = R_v (L_w f)`. -/
 theorem invariantDeriv_eq_frameDerivWord_frameDerivWord :
@@ -407,6 +393,6 @@ theorem invariantDeriv_comp_inv :
 
 end Commute
 
-end Real
+end General
 
 end TauCeti

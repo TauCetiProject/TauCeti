@@ -134,15 +134,16 @@ theorem smoothRightDeriv_lie (X Y : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝓘
   ContMDiffMap.coe_injective <| by
     simpa using frameDeriv_mulInvariantVectorField_lie X Y (f.contMDiff.of_le (by simp))
 
-end Bracket
-
 /-- Left and right differentiation commute. -/
-theorem smoothLeftDeriv_smoothRightDeriv [CompleteSpace E] (X Y : GroupLieAlgebra I G)
+theorem smoothLeftDeriv_smoothRightDeriv (X Y : GroupLieAlgebra I G)
     (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
     smoothLeftDeriv X (smoothRightDeriv Y f) = smoothRightDeriv Y (smoothLeftDeriv X f) :=
   ContMDiffMap.coe_injective <| by
     simpa only [coe_smoothLeftDeriv, coe_smoothRightDeriv] using
-      frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm X Y f.contMDiff
+      frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm X Y
+        (f.contMDiff.of_le (by simp))
+
+end Bracket
 
 /-- On a commutative Lie group, left and right differentiation are the same operator. -/
 theorem smoothLeftDeriv_eq_smoothRightDeriv [IsMulCommutative G] (X : GroupLieAlgebra I G) :

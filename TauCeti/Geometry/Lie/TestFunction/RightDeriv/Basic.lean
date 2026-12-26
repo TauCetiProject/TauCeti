@@ -110,6 +110,8 @@ theorem rightDeriv_leftTranslate (X : GroupLieAlgebra I G) (g : G) (a : LieTestF
       (mdifferentiableAt_mul_left (a := g⁻¹) (b := y)),
     mfderiv_mul_left_mulInvariantVectorField]
 
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
 /-- **Left and right differentiation commute**: `L_X (R(Y) a) = R(Y) (L_X a)`, since left- and
 right-invariant vector fields commute. -/
 theorem leftDeriv_rightDeriv [CompleteSpace E] (X Y : GroupLieAlgebra I G)
@@ -117,7 +119,8 @@ theorem leftDeriv_rightDeriv [CompleteSpace E] (X Y : GroupLieAlgebra I G)
     leftDeriv X (rightDeriv Y a) = rightDeriv Y (leftDeriv X a) :=
   DFunLike.coe_injective <| by
     rw [coe_leftDeriv, coe_rightDeriv, coe_rightDeriv, coe_leftDeriv,
-      frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm X Y a.contMDiff]
+      frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm X Y
+        (a.contMDiff.of_le (by simp))]
 
 /-- Iterated left differentiation commutes with right differentiation:
 `L_w (R(X) a) = R(X) (L_w a)`. -/
@@ -133,8 +136,6 @@ theorem leftDerivWord_rightDeriv [CompleteSpace E] (w : List (GroupLieAlgebra I 
 section ExponentialLine
 
 variable [CompleteSpace E]
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 local instance instContMDiffMulOneLieTestFunctionRightDeriv : ContMDiffMul I 1 G :=
   ContMDiffMul.of_le (m := 1) (n := ∞) (by norm_num)
