@@ -258,11 +258,8 @@ theorem continuous_synthesisLp [Fact (1 ≤ p)] : Continuous (synthesisLp ha (X 
         ((ha i).toLp (a i)) := funext (synthesisLp_eq_sum_compLp ha)
   rw [heq]
   apply continuous_finsetSum _ fun i _ ↦ ?_
-  simpa only [Function.comp_def, ContinuousLinearMap.flip_apply,
-    ContinuousLinearMap.compLpL₂_apply_apply,
-    ContinuousLinearMap.lsmul_flip_apply] using
-    (((ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] X →L[𝕜] X).flip.compLpL₂ p μ).flip
-      ((ha i).toLp (a i))).continuous.comp (continuous_apply i)
+  simpa only [Function.comp_def, Lp.elementaryTensor_apply] using
+    (Lp.elementaryTensor (E := X) ((ha i).toLp (a i))).continuous.comp (continuous_apply i)
 
 /-- Postcomposition of a coefficient sum applies the map to each vector coefficient. -/
 @[simp]
@@ -308,15 +305,13 @@ variable [Fact (1 ≤ p)]
 def synthesisLpSingle (ha : ∀ i, MemLp (a i) p μ) (i : ι) :
     X →L[𝕜] LinearMap.range (synthesisLp (X := X) ha) := by
   classical
-  let L := ((ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] X →L[𝕜] X).flip.compLpL₂ p μ).flip
-    ((ha i).toLp _)
+  let L := Lp.elementaryTensor (E := X) ((ha i).toLp _)
   have hL (x : X) : synthesisLp ha (Pi.single i x) = L x := by
     rw [synthesisLp_single]
     apply Lp.ext
-    filter_upwards [((ha i).smul (r := p) (memLp_top_const x)).coeFn_toLp,
-      ((ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] X →L[𝕜] X).flip x).coeFn_compLp
-        ((ha i).toLp _), (ha i).coeFn_toLp] with ω h₁ h₂ h₃
-    simpa [L, h₁, h₃] using h₂.symm
+    exact ((ha i).smul (r := p) (memLp_top_const x)).coeFn_toLp.trans
+      ((Lp.coeFn_elementaryTensor ((ha i).toLp _) x).trans
+        ((ha i).coeFn_toLp.fun_comp (· • x))).symm
   exact (L.codRestrict (LinearMap.range (synthesisLp ha)) fun x ↦
     ⟨Pi.single i x, hL x⟩).copy
     (fun x ↦ (synthesisLp ha).rangeRestrict (Pi.single i x))

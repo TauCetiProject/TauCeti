@@ -110,10 +110,7 @@ theorem norm_mul_norm_sub_le_of_hasSum_compLp_toSpanSingleton
   have hsub (j : ι) : (ContinuousLinearMap.toSpanSingleton 𝕜 (x j - y j)).compLp (a j) =
       (ContinuousLinearMap.toSpanSingleton 𝕜 (x j)).compLp (a j) -
         (ContinuousLinearMap.toSpanSingleton 𝕜 (y j)).compLp (a j) := by
-    simpa only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.compLpL₂_apply_apply,
-      ContinuousLinearMap.lsmul_flip_apply] using
-      ((((ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] E →L[𝕜] E).flip.compLpL₂ p μ).flip
-        (a j)).map_sub (x j) (y j))
+    simpa only [Lp.elementaryTensor_apply] using (Lp.elementaryTensor (a j)).map_sub (x j) (y j)
   apply hi.norm_mul_norm_le_of_hasSum_compLp_toSpanSingleton (x := fun j ↦ x j - y j)
     (i := i) (hmean := hmean)
   simpa only [hsub] using hx.sub hy
