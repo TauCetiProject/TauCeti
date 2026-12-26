@@ -260,13 +260,13 @@ theorem norm_sum_range_smul_le_of_antitoneOn {E : Type*} [SeminormedAddCommGroup
   simpa only [htotal] using norm_sum_range_smul_le_of_bounded_prefix (w := w) ha
 
 /-- **Abel's inequality** for a finite tuple. If every prefix sum `∑ j ∈ Iic k, x j` has norm at
-most `B`, where `0 ≤ B`, and the weights `a i ∈ [0, 1]` are decreasing, then the full weighted sum
-`∑ i, a i • x i` has norm at most `B`. -/
+most `B` and the weights decrease in `[0, C]`, then the full weighted sum `∑ i, a i • x i` has
+norm at most `B * C`, where `B` and `C` are nonnegative. -/
 theorem norm_sum_fin_smul_le_of_antitone {E : Type*} [SeminormedAddCommGroup E] [Module ℝ E]
-    [IsBoundedSMul ℝ E] {n : ℕ} {x : Fin n → E} {a : Fin n → ℝ} {B : ℝ} (hB : 0 ≤ B)
-    (hx : ∀ k, ‖∑ j ∈ Iic k, x j‖ ≤ B) (ha : Antitone a)
-    (ha₀ : ∀ i, 0 ≤ a i) (ha₁ : ∀ i, a i ≤ 1) :
-    ‖∑ i, a i • x i‖ ≤ B := by
+    [IsBoundedSMul ℝ E] {n : ℕ} {x : Fin n → E} {a : Fin n → ℝ} {B C : ℝ}
+    (hB : 0 ≤ B) (hC : 0 ≤ C) (hx : ∀ k, ‖∑ j ∈ Iic k, x j‖ ≤ B) (ha : Antitone a)
+    (ha₀ : ∀ i, 0 ≤ a i) (ha₁ : ∀ i, a i ≤ C) :
+    ‖∑ i, a i • x i‖ ≤ B * C := by
   let w (i : ℕ) := if hi : i < n then a ⟨i, hi⟩ else 0
   let v (i : ℕ) := if hi : i < n then x ⟨i, hi⟩ else 0
   have hpref (k : ℕ) (hk : k ≤ n) : ‖∑ j ∈ range k, v j‖ ≤ B := by
@@ -280,9 +280,9 @@ theorem norm_sum_fin_smul_le_of_antitone {E : Type*} [SeminormedAddCommGroup E] 
     simp only [Set.mem_Iio] at hi hj
     simpa [w, hi, hj] using ha (Fin.mk_le_mk.mpr hij : (⟨i, hi⟩ : Fin n) ≤ ⟨j, hj⟩)
   have hw₀ : 0 ≤ w (n - 1) := by simp only [w]; split <;> simp [ha₀]
-  have hw₁ : w 0 ≤ 1 := by simp only [w]; split <;> simp [ha₁]
+  have hw₁ : w 0 ≤ C := by simp only [w]; split <;> simp [ha₁, hC]
   have h := (norm_sum_range_smul_le_of_antitoneOn hpref hw hw₀).trans
-    (mul_le_of_le_one_right hB hw₁)
+    (mul_le_mul_of_nonneg_left hw₁ hB)
   rw [← Fin.sum_univ_eq_sum_range (fun i ↦ w i • v i)] at h
   simpa [w, v] using h
 

@@ -58,8 +58,8 @@ theorem ncard_lt_norm_sum_smul_le_two_mul {ι E : Type*} [Fintype ι]
     by_contra h
     simp only [Set.mem_ofPred_eq, not_exists, not_lt] at h
     have hbound := norm_sum_fin_smul_le_of_antitone (x := fun i ↦ ε i • x (e.symm i))
-      ht h he (fun i ↦ abs_nonneg _) (fun i ↦ ha _)
-    apply (not_lt_of_ge hbound)
+      ht zero_le_one h he (fun i ↦ abs_nonneg _) (fun i ↦ ha _)
+    apply not_lt_of_ge (hbound.trans_eq (mul_one t))
     simpa only [Set.mem_ofPred_eq, Function.comp_apply, smul_comm (_ : ℤˣ) (_ : ℝ)] using hε
   · have hlt (y : E) : t < ‖y‖ := (lt_of_not_ge ht).trans_le (norm_nonneg y)
     simp only [hlt, Set.ofPred_true]
