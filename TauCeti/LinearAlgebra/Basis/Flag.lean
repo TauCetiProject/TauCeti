@@ -346,7 +346,7 @@ theorem flag_reindex_eq_flag_iff [Nontrivial R] (b : Basis (Fin n) R M) {e : Equ
   · rintro rfl
     rw [Equiv.Perm.one_def, reindex_refl]
 
--- `mapₛₗ_eq_map` rewrites `b.mapₛₗ e` to `b.map e` for a linear equivalence `e`, so that the flags of
+-- `mapₛₗ_eq_map` rewrites `b.mapₛₗ e` to `b.map e` for a linear equivalence `e`, so the flags of
 -- both have to simplify to the image of the flag of `b`.
 attribute [simp] flag_map
 
