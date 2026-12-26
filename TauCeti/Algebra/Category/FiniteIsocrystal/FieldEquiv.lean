@@ -112,15 +112,6 @@ private theorem restrictScalarsSemilinearEquiv_restrictFrobenius (D : FiniteIsoc
       D.frobenius (e.restrictScalarsSemilinearEquiv _ x) :=
   LinearEquiv.apply_symm_apply _ _
 
-private theorem restrictScalarsSemilinearEquiv_map {D₁ D₂ : FiniteIsocrystal.{w} σ'} (f : D₁ ⟶ D₂)
-    (x : (ModuleCat.restrictScalars (e : L →+* L')).obj D₁.toModuleCat) :
-    e.restrictScalarsSemilinearEquiv D₂.toModuleCat
-        (((ModuleCat.restrictScalars (e : L →+* L')).map (ModuleCat.ofHom f.hom)).hom x) =
-      f.hom (e.restrictScalarsSemilinearEquiv D₁.toModuleCat x) := by
-  rw [RingEquiv.restrictScalarsSemilinearEquiv_apply,
-    RingEquiv.restrictScalarsSemilinearEquiv_apply]
-  exact ModuleCat.restrictScalars.map_apply _ (ModuleCat.ofHom f.hom) x
-
 private theorem map_restrictFrobenius {D₁ D₂ : FiniteIsocrystal.{w} σ'} (f : D₁ ⟶ D₂)
     (x : (ModuleCat.restrictScalars (e : L →+* L')).obj D₁.toModuleCat) :
     ((ModuleCat.restrictScalars (e : L →+* L')).map (ModuleCat.ofHom f.hom)).hom
@@ -129,7 +120,8 @@ private theorem map_restrictFrobenius {D₁ D₂ : FiniteIsocrystal.{w} σ'} (f 
         (((ModuleCat.restrictScalars (e : L →+* L')).map (ModuleCat.ofHom f.hom)).hom x) :=
   (e.restrictScalarsSemilinearEquiv D₂.toModuleCat).injective <| by
     simp only [restrictScalarsSemilinearEquiv_restrictFrobenius,
-      restrictScalarsSemilinearEquiv_map, Hom.hom_frobenius]
+      RingEquiv.restrictScalarsSemilinearEquiv_map, ModuleCat.of_coe, ModuleCat.hom_ofHom,
+      Hom.hom_frobenius]
 
 /-- **Restriction of scalars of finite isocrystals along an isomorphism of fields** `e : L ≃ L'`
 with `e ∘ σ = σ' ∘ e`: the functor keeps the additive group and the Frobenius of an isocrystal over
@@ -184,7 +176,7 @@ theorem restrictScalarsOfRingEquivSemilinearEquiv_map {D₁ D₂ : FiniteIsocrys
         (((restrictScalarsOfRingEquiv e he).map f).hom x) =
       f.hom (restrictScalarsOfRingEquivSemilinearEquiv e he D₁ x) :=
   -- The restriction of scalars of `f` is that of its linear map by definition.
-  restrictScalarsSemilinearEquiv_map e f x
+  e.restrictScalarsSemilinearEquiv_map (ModuleCat.ofHom f.hom) x
 
 /-- The inverse form of `restrictScalarsOfRingEquivSemilinearEquiv_map`. -/
 @[simp]
