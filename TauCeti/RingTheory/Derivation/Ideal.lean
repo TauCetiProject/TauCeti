@@ -45,6 +45,8 @@ order bound `K` is unrestricted.
   to elements congruent modulo `I ^ n • M`.
 * `Derivation.apply_mem_smul_top_of_mem_sq`: a derivation maps `I ^ 2` into `I • M`.
 * `Derivation.apply_mem_of_mem_sq`: a derivation of `A` into itself maps `I ^ 2` into `I`.
+* `Derivation.apply_mem_pow_of_forall_mem`: a derivation of `A` which preserves `I` preserves
+  every power of `I`.
 * `Derivation.list_prod_apply_mem_pow`: a product of `s` derivations of `A` into itself maps
   `I ^ (n + s)` into `I ^ n`.
 * `Derivation.apply_eq_zero_of_mem_span`: vanishing on generators that annihilate the target
@@ -111,6 +113,21 @@ theorem apply_mem_smul_top_of_mem_sq (D : Derivation R A M) {I : Ideal A} {x : A
 theorem apply_mem_of_mem_sq (D : Derivation R A A) {I : Ideal A} {x : A} (hx : x ∈ I ^ 2) :
     D x ∈ I := by
   simpa [smul_eq_mul] using D.apply_mem_smul_top_of_mem_sq hx
+
+/-- A derivation of `A` which maps an ideal `I` into itself maps every power of `I` into itself. -/
+theorem apply_mem_pow_of_forall_mem (D : Derivation R A A) {I : Ideal A} (hD : ∀ x ∈ I, D x ∈ I)
+    {n : ℕ} {x : A} (hx : x ∈ I ^ n) : D x ∈ I ^ n := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ] at hx ⊢
+    induction hx using Submodule.mul_induction_on' with
+    | mem_mul_mem a ha b hb =>
+      rw [leibniz, smul_eq_mul, smul_eq_mul, mul_comm b]
+      exact add_mem (Ideal.mul_mem_mul ha (hD b hb)) (Ideal.mul_mem_mul (ih ha) hb)
+    | add a _ b _ ha hb =>
+      rw [map_add]
+      exact add_mem ha hb
 
 /-- A product of `s` derivations of `A` into itself maps the power `J ^ (n + s)` of an ideal into
 `J ^ n`. -/
