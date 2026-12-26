@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Analysis.Convex.Jensen
 public import Mathlib.Topology.Algebra.Module.Basic
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Tactic.Field
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
@@ -38,6 +39,9 @@ field of characteristic zero it equals `r / (r - 1)` times the mean of the squar
 of the mean. Its unbiasedness and strong consistency are proved in
 `TauCeti.Probability.Moments.Sample.Variance`.
 
+For real families, the square of the mean is at most the mean of the squares (Jensen's
+inequality).
+
 ## Main declarations
 
 * `TauCeti.finiteMean`: the mean of a finite family.
@@ -57,6 +61,7 @@ of the mean. Its unbiasedness and strong consistency are proved in
 * `TauCeti.sampleVariance_nonneg`: nonnegativity over an ordered field.
 * `TauCeti.card_sub_one_mul_sampleVariance`: the sum of the squared deviations from the mean.
 * `TauCeti.sampleVariance_eq_mul_finiteMean_sub`: `s² = r / (r - 1) (mean of x² - m²)`.
+* `TauCeti.sq_finiteMean_le`: `m² ≤` the mean of the squares, over an ordered field.
 
 ## References
 
@@ -179,6 +184,13 @@ theorem sampleVariance_nonneg [LinearOrder R] [IsStrictOrderedRing R] (x : ι �
   · simp
   refine mul_nonneg (inv_nonneg.2 (sub_nonneg.2 ?_)) (sum_nonneg fun i _ ↦ sq_nonneg _)
   exact_mod_cast Fintype.card_pos
+
+/-- Jensen's inequality for the square: the square of the mean is at most the mean of the squares.
+For an empty sample both are `0`. -/
+theorem sq_finiteMean_le [LinearOrder R] [IsStrictOrderedRing R] (x : ι → R) :
+    finiteMean R x ^ 2 ≤ finiteMean R fun i ↦ x i ^ 2 := by
+  simpa only [finiteMean_eq_inv_smul_sum, smul_eq_mul, inv_mul_eq_div, Finset.card_univ] using
+    (sum_div_card_sq_le_sum_sq_div_card (s := Finset.univ) (f := x))
 
 variable [CharZero R]
 
