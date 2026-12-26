@@ -38,13 +38,12 @@ theorem norm_sum_smul_eq_sqrt_card (hv : Orthonormal 𝕜 v) {c : ι → 𝕜} {
   simp only [LinearIsometry.toSpanSingleton_apply, hs] at h
   rw [← h, Real.sqrt_sq (norm_nonneg _)]
 
-/-- Unimodular partial sums along an orthonormal sequence cannot converge against all
-coordinate tests to the coordinates of one vector. In particular, they cannot converge weakly. -/
-theorem not_forall_tendsto_inner_sum_range_smul {v : ℕ → E} (hv : Orthonormal 𝕜 v)
-    {c : ℕ → 𝕜} (hc : ∀ i, ‖c i‖ = 1) (x : E) :
-    ¬∀ k, Tendsto (fun n ↦ inner 𝕜 (v k) (∑ i ∈ range n, c i • v i)) atTop
-      (𝓝 (inner 𝕜 (v k) x)) := by
-  intro h
+/-- If the coordinates of the partial sums along an orthonormal sequence converge to those
+of a single vector, then the coefficients are square summable. -/
+theorem summable_norm_sq_of_tendsto_inner_sum_range_smul {v : ℕ → E} (hv : Orthonormal 𝕜 v)
+    {c : ℕ → 𝕜} {x : E}
+    (h : ∀ k, Tendsto (fun n ↦ inner 𝕜 (v k) (∑ i ∈ range n, c i • v i)) atTop
+      (𝓝 (inner 𝕜 (v k) x))) : Summable fun i ↦ ‖c i‖ ^ 2 := by
   have heq (k : ℕ) : inner 𝕜 (v k) x = c k := by
     have hk : Tendsto (fun n ↦ inner 𝕜 (v k) (∑ i ∈ range n, c i • v i)) atTop
         (𝓝 (c k)) := by
@@ -52,9 +51,17 @@ theorem not_forall_tendsto_inner_sum_range_smul {v : ℕ → E} (hv : Orthonorma
       filter_upwards [eventually_gt_atTop k] with n hn
       exact (hv.inner_right_sum c (mem_range.mpr hn)).symm
     exact tendsto_nhds_unique (h k) hk
-  have hzero := (hv.inner_products_summable x).tendsto_atTop_zero
-  simp_rw [heq, hc, one_pow] at hzero
-  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds hzero)
+  simpa only [heq] using hv.inner_products_summable x
+
+/-- Unimodular partial sums along an orthonormal sequence cannot converge against all
+coordinate tests to the coordinates of one vector. In particular, they cannot converge weakly. -/
+theorem not_forall_tendsto_inner_sum_range_smul {v : ℕ → E} (hv : Orthonormal 𝕜 v)
+    {c : ℕ → 𝕜} (hc : ∀ i, ‖c i‖ = 1) (x : E) :
+    ¬∀ k, Tendsto (fun n ↦ inner 𝕜 (v k) (∑ i ∈ range n, c i • v i)) atTop
+      (𝓝 (inner 𝕜 (v k) x)) := by
+  intro h
+  have hs := hv.summable_norm_sq_of_tendsto_inner_sum_range_smul h
+  simp [hc, summable_const_iff] at hs
 
 /-- Along an orthonormal sequence, the partial sums of a series with coefficients of norm one
 have norms `√n` and therefore do not converge. -/
@@ -62,7 +69,6 @@ theorem not_tendsto_sum_range_smul {v : ℕ → E} (hv : Orthonormal 𝕜 v) {c 
     (hc : ∀ i, ‖c i‖ = 1) (x : E) :
     ¬Tendsto (fun n ↦ ∑ i ∈ range n, c i • v i) atTop (𝓝 x) := by
   intro hx
-  exact hv.not_forall_tendsto_inner_sum_range_smul hc x fun k ↦
-    ((innerSL 𝕜 (v k)).continuous.tendsto x).comp hx
+  exact hv.not_forall_tendsto_inner_sum_range_smul hc x fun k ↦ tendsto_const_nhds.inner hx
 
 end Orthonormal

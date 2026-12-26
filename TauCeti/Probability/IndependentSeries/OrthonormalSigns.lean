@@ -81,6 +81,7 @@ theorem not_forall_ae_tendsto_apply_sum_rademacher_smul [SeminormedAddCommGroup 
   have hsign : ∀ᵐ ω ∂μ, ∀ i, ‖ε i ω‖ = 1 :=
     ae_all_iff.2 fun i ↦ (hε i).ae_norm_eq_one_of_rademacherMeasure
   obtain ⟨ω, hω, hω'⟩ := (hcoord.and hsign).exists
-  exact hv.not_forall_tendsto_inner_sum_range_smul hω' (S ω) hω
+  apply hv.not_forall_tendsto_inner_sum_range_smul hω' (S ω)
+  simpa only [innerSL_apply_apply] using hω
 
 end TauCeti.Probability
