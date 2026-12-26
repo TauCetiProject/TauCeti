@@ -26,9 +26,11 @@ This file develops the part of the theory that needs no measurability of `X`:
 * the integrable selections are monotone in `X`, depend only on the almost-everywhere class of
   `X`, are *decomposable* (gluing two selections along a measurable set gives a selection), and
   form a convex set when `X` is almost surely convex;
-* for an integrably bounded map, the integrable selections are exactly the almost-everywhere
-  strongly measurable almost-sure selections, and the selection expectation lies in the closed
-  ball whose radius is the integral of the bound, so it is compact in a proper space;
+* for an integrably bounded map, the pointwise supremum of the norms is almost everywhere finite
+  when it is almost everywhere measurable; the integrable selections are exactly the
+  almost-everywhere strongly measurable almost-sure selections, and the selection expectation
+  lies in the closed ball whose radius is the integral of the bound, so it is compact in a
+  proper space;
 * the selection expectation is convex when `X` is almost surely convex; for a probability
   measure on a complete space, it lies in the closed convex hull of any set containing `X`
   almost surely and contains the closure of any set contained in `X` almost surely, and a
@@ -44,6 +46,7 @@ This file develops the part of the theory that needs no measurability of `X`:
   and `MeasureTheory.Measure.selectionExpectation P X`.
 * `MeasureTheory.Measure.piecewise_mem_integrableSelections`: decomposability.
 * `MeasureTheory.Measure.IsIntegrablyBounded.mem_integrableSelections_iff`.
+* `MeasureTheory.Measure.IsIntegrablyBounded.ae_subset_closedBall`.
 * `MeasureTheory.Measure.isCompact_selectionExpectation`.
 * `MeasureTheory.Measure.convex_selectionExpectation_of_ae_convex`.
 * `MeasureTheory.Measure.selectionExpectation_const`: `E K = closure K` for convex `K`.
@@ -156,6 +159,17 @@ theorem isIntegrablyBounded_of_ae_subset [IsFiniteMeasure P] {K : Set E}
     exact ENNReal.ofReal_le_ofReal (mem_closedBall_zero_iff.mp (hR (hω hx)))
   · rw [lintegral_const]
     exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top P univ)
+
+/-- For an integrably bounded set-valued map `X` whose pointwise supremum of norms
+`ω ↦ sup_{x ∈ X ω} ‖x‖` is almost everywhere measurable, this supremum is almost everywhere
+finite and `X ω` lies in the closed ball about `0` with this radius. -/
+theorem IsIntegrablyBounded.ae_subset_closedBall (hX : P.IsIntegrablyBounded X)
+    (hm : AEMeasurable (fun ω ↦ ⨆ x ∈ X ω, ‖x‖ₑ) P) :
+    ∀ᵐ ω ∂P, (⨆ x ∈ X ω, ‖x‖ₑ) ≠ ∞ ∧ X ω ⊆ closedBall 0 (⨆ x ∈ X ω, ‖x‖ₑ).toReal := by
+  filter_upwards [ae_lt_top' hm hX.ne] with ω hω
+  refine ⟨hω.ne, fun x hx ↦ ?_⟩
+  rw [mem_closedBall_zero_iff, ← toReal_eNorm]
+  exact ENNReal.toReal_mono hω.ne (le_biSup (fun x : E ↦ ‖x‖ₑ) hx)
 
 /-- An almost-everywhere strongly measurable almost-sure selection of an integrably bounded
 set-valued map is integrable. -/
