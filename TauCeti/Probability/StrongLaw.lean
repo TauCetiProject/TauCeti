@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.StrongLaw
 public import TauCeti.Probability.Independence.IdenticallyDistributed
 public import TauCeti.Analysis.Convex.FiniteMean
@@ -17,6 +18,7 @@ import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Data.Nat.Pairing.Square
+import TauCeti.MeasureTheory.Measure.ProductKernel
 
 /-!
 # Laws of large numbers
@@ -60,6 +62,9 @@ law then controls the averages over these corners.
   norm of the mean.
 * `TauCeti.Probability.strong_law_ae_infinitePi` — for `f` integrable against `Q`, the averages
   `n⁻¹ • ∑_{i < n} f (xᵢ)` converge `Q^{⊗ℕ}`-almost everywhere to `∫ f dQ`.
+* `TauCeti.Probability.tendstoInProbability_sampleMean_pi` — the weak law for samples of size `n`:
+  under the laws `Measure.pi fun _ : Fin n ↦ P` the sample means of a `P`-integrable statistic
+  converge in probability to its mean.
 * `TauCeti.Probability.ae_tendsto_card_filter_mem_div` — the fraction of the first `n`
   coordinates lying in a measurable set `s` tends `Q^{⊗ℕ}`-almost everywhere to `Q.real s`.
 * `TauCeti.Probability.measurableSet_tendsto_average_integral` — the corresponding convergence
@@ -204,15 +209,16 @@ theorem ae_tendsto_sampleMean_of_iid {G : Type*} [NormedAddCommGroup G] [NormedS
 
 /-- **The weak law of large numbers**: the sample mean `n⁻¹ ∑_{i<n} s (X i)` of an integrable
 statistic `s` of an i.i.d. sequence converges in probability to `∫ s dP`. -/
-theorem tendstoInMeasure_sampleMean_of_iid (μ : Measure Ω) (P : Measure E) (X : ℕ → Ω → E)
-    (hiid : IsIndependentIdenticallyDistributed μ X P) (s : E → ℝ) (hint : Integrable s P) :
-    TendstoInMeasure μ (fun (n : ℕ) ω ↦ (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, s (X i ω)) atTop
+theorem tendstoInMeasure_sampleMean_of_iid {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [CompleteSpace G] (μ : Measure Ω) (P : Measure E) (X : ℕ → Ω → E)
+    (hiid : IsIndependentIdenticallyDistributed μ X P) (s : E → G) (hint : Integrable s P) :
+    TendstoInMeasure μ (fun (n : ℕ) ω ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, s (X i ω)) atTop
       (fun _ ↦ ∫ x, s x ∂P) := by
   have := hiid.iIndepFun.isProbabilityMeasure
   refine tendstoInMeasure_of_tendsto_ae (fun n ↦ ?_)
-    (by simpa only [smul_eq_mul] using ae_tendsto_sampleMean_of_iid hiid hint)
-  exact ((integrable_finsetSum _ fun i _ ↦
-    (hiid.hasLaw i).integrable_fun_comp hint).const_mul _).aestronglyMeasurable
+    (ae_tendsto_sampleMean_of_iid hiid hint)
+  exact (integrable_finsetSum _ fun i _ ↦
+    (hiid.hasLaw i).integrable_fun_comp hint).aestronglyMeasurable.const_smul _
 
 end IID
 
@@ -235,6 +241,37 @@ theorem strong_law_ae_infinitePi (Q : Measure α) [IsProbabilityMeasure Q] {f : 
       Tendsto (fun n : ℕ => (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, f (x i)) atTop
         (𝓝 (∫ y, f y ∂Q)) :=
   ae_tendsto_sampleMean_of_iid Q.isIndependentIdenticallyDistributed_eval_infinitePi hint
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- **The weak law of large numbers for samples of size `n`.** For a probability measure `P` and
+a `P`-integrable statistic `s` with values in a real Banach space, the sample mean
+`n⁻¹ ∑ᵢ s (xᵢ)` of `x : Fin n → α` under `Measure.pi fun _ : Fin n ↦ P` converges in
+probability to `∫ s dP`. These laws live on different spaces as `n` grows; the first `n`
+coordinates of `P^{⊗ℕ}` have law `Measure.pi fun _ : Fin n ↦ P`, so this follows from
+`TauCeti.tendstoInMeasure_sampleMean_of_iid`. -/
+theorem tendstoInProbability_sampleMean_pi (P : Measure α) [IsProbabilityMeasure P] {s : α → E}
+    (hint : Integrable s P) :
+    TendstoInProbability (fun n : ℕ ↦ Measure.pi fun _ : Fin n ↦ P)
+      (fun (n : ℕ) x ↦ (n : ℝ)⁻¹ • ∑ i, s (x i)) atTop (∫ x, s x ∂P) := by
+  set Q : Measure (ℕ → α) := Measure.infinitePi fun _ : ℕ ↦ P
+  -- The first `n` coordinates of the countable power have the finite power as their law.
+  have hmp (n : ℕ) : MeasurePreserving (fun x : ℕ → α ↦ fun i : Fin n ↦ x i) Q
+      (Measure.pi fun _ : Fin n ↦ P) :=
+    ⟨by fun_prop, TauCeti.MeasureTheory.map_prefixProj_infinitePi_const ⟨P, inferInstance⟩ n⟩
+  have hmeas (n : ℕ) : AEStronglyMeasurable (fun x : Fin n → α ↦ (n : ℝ)⁻¹ • ∑ i, s (x i))
+      (Measure.pi fun _ : Fin n ↦ P) :=
+    (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ hint.1.comp_quasiMeasurePreserving
+      (measurePreserving_eval (fun _ : Fin n ↦ P) i).quasiMeasurePreserving).const_smul _
+  have hQ : TendstoInMeasure Q (fun (n : ℕ) (x : ℕ → α) ↦ (n : ℝ)⁻¹ • ∑ i : Fin n, s (x i))
+      atTop fun _ ↦ ∫ x, s x ∂P := by
+    have hsum (n : ℕ) (x : ℕ → α) := Fin.sum_univ_eq_sum_range (fun i ↦ s (x i)) n
+    simp_rw [hsum]
+    exact tendstoInMeasure_sampleMean_of_iid Q P _
+      P.isIndependentIdenticallyDistributed_eval_infinitePi s hint
+  refine tendstoInProbability_iff_dist.2 fun ε hε ↦
+    (tendstoInMeasure_iff_dist.1 hQ ε hε).congr fun n ↦ ?_
+  exact (hmp n).measure_preimage
+    (aestronglyMeasurable_const.nullMeasurableSet_le ((hmeas n).dist aestronglyMeasurable_const))
 
 /-- **The strong law for empirical frequencies.** For a measurable set `s`, the fraction of the
 first `n` coordinates lying in `s` tends `Q^{⊗ℕ}`-almost everywhere to `Q.real s`. -/
