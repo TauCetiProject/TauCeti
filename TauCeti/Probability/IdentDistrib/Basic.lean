@@ -39,6 +39,8 @@ sample of an infinite product measure.
 
 ## Main results
 
+* `ProbabilityTheory.IdentDistrib.finsetSum` — families with the same joint law have identically
+  distributed finite subsums when the selected coordinates are a.e. strongly measurable.
 * `TauCeti.Probability.ae_forall_eq_of_identDistrib` — a countable family of random variables,
   each identically distributed with an almost surely constant random variable, is almost surely
   equal to that constant at every index simultaneously.
@@ -313,6 +315,24 @@ end ConvergenceInProbability
 end TauCeti.Probability
 
 namespace ProbabilityTheory.IdentDistrib
+
+/-- A common joint law gives identically distributed finite subsums. A.e. strong measurability
+of the selected coordinates of the first family suffices, even when addition is not jointly
+measurable on the ambient space. -/
+theorem finsetSum {Ω Ω' ι E : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
+    [AddCommMonoid E] [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E]
+    [ContinuousAdd E] [MeasurableSpace E] [BorelSpace E] {μ : Measure Ω} {ν : Measure Ω'}
+    {X : Ω → ι → E} {Y : Ω' → ι → E} (h : IdentDistrib X Y μ ν) (s : Finset ι)
+    (hX : ∀ i ∈ s, AEStronglyMeasurable (fun ω ↦ X ω i) μ) :
+    IdentDistrib (fun ω ↦ ∑ i ∈ s, X ω i) (fun ω ↦ ∑ i ∈ s, Y ω i) μ ν := by
+  have hcoord (i : ι) (hi : i ∈ s) :
+      AEStronglyMeasurable (fun z : ι → E ↦ z i) (μ.map X) := by
+    have hm := (hX i hi).aestronglyMeasurable_id_map
+    have heq : (μ.map X).map (fun z ↦ z i) = μ.map (fun ω ↦ X ω i) :=
+      AEMeasurable.map_map_of_aemeasurable (measurable_pi_apply i).aemeasurable h.aemeasurable_fst
+    rw [← heq] at hm
+    exact hm.comp_aemeasurable (measurable_pi_apply i).aemeasurable
+  exact h.comp_of_aemeasurable (Finset.aestronglyMeasurable_fun_sum s hcoord).aemeasurable
 
 variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]

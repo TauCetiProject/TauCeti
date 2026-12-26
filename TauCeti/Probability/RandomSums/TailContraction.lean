@@ -7,10 +7,13 @@ module
 
 public import TauCeti.Probability.RandomSums.Symmetry
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Normed.Module.RademacherSum.TailContraction
 import TauCeti.Data.Fintype.Sort
 import TauCeti.MeasureTheory.Function.LpSeminorm.TailComparison
-import TauCeti.Probability.IdentDistrib.Embedding
+import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.Sign
 import TauCeti.Probability.IndependentSeries.SymmetricMaximal
 
 /-!
@@ -34,13 +37,16 @@ contracted sum as a combination of partial sums of the reordered family with non
 of total mass at most one. Hence the contracted sum has norm at most the largest norm of such a
 partial sum. Lévy's inequality bounds the tail of that maximum by twice the tail of the full sum.
 
-Field symmetry, rather than invariance under negation, is needed for complex coefficients. In
-complex `ℓ∞²` with independent real signs `r, s`, the summands `r • (1, 1)` and `(s * I) • (1, -1)`
-are invariant under negation and their sum has norm `√2` everywhere. Multiplying the second
-summand by `-I` gives a sum of norm `2` everywhere, so the tail comparison fails at `t = 3 / 2`.
+The complex estimate assumes invariance under every unit scalar. Sign symmetry alone does
+not suffice in general. In complex `ℓ∞²` with independent real signs `r, s`, the summands
+`r • (1, 1)` and `(s * I) • (1, -1)` are invariant under negation and their sum has norm `√2`
+everywhere. Multiplying the second summand by `-I` gives a sum of norm `2` everywhere, so the
+tail comparison fails at `t = 3 / 2`.
 
 ## Main results
 
+* `TauCeti.measure_lt_norm_sum_smul_le_of_map_units_smul_eq`: for nonnegative contractions of
+  a jointly sign-invariant family, the tail probability is at most twice the original one.
 * `ProbabilityTheory.iIndepFun.measure_lt_norm_sum_smul_le`: the tail comparison with factor two.
 * `ProbabilityTheory.iIndepFun.measure_lt_norm_sum_smul_le_of_aestronglyMeasurable`: the same
   comparison for almost everywhere strongly measurable summands in a space whose σ-algebra
@@ -58,7 +64,7 @@ summand by `-I` gives a sum of norm `2` everywhere, so the tail comparison fails
 
 public section
 
-open MeasureTheory Finset TopologicalSpace
+open MeasureTheory ProbabilityTheory Finset
 open TauCeti
 open TauCeti.Probability (partialSum partialSum_apply)
 open scoped ENNReal
@@ -156,11 +162,53 @@ end ProbabilityTheory.iIndepFun
 
 /-! ### Strongly measurable summands
 
-In a nonseparable space with its Borel σ-algebra, addition need not be jointly measurable. Each
-summand agrees almost everywhere with a strongly measurable version, and the finitely many
-versions take values in one separable subspace, where the tail comparison above applies. A
-σ-algebra containing the open sets only makes independence and field symmetry stronger
-assumptions, so these results pass to the Borel σ-algebra first. -/
+In a nonseparable space, addition need not be jointly Borel measurable. For a.e. strongly
+measurable summands, `IdentDistrib.finsetSum` lets us transfer the joint law through summation.
+Averaging the sign-cube bound then gives the comparison even for dependent vectors whose
+joint law is invariant under coordinatewise sign changes. -/
+
+namespace TauCeti
+
+/-- For coefficients in `[0, 1]`, the contracted tail probability is at most twice the original
+tail probability whenever all coordinatewise sign changes preserve the joint law. -/
+theorem measure_lt_norm_sum_smul_le_of_map_units_smul_eq {Ω ι E : Type*}
+    [MeasurableSpace Ω] [Fintype ι] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] [BorelSpace E] {μ : Measure Ω} {X : ι → Ω → E}
+    (hX : ∀ i, AEStronglyMeasurable (X i) μ)
+    (hs : ∀ ε : ι → ℤˣ, μ.map (fun ω i ↦ ε i • X i ω) = μ.map (fun ω i ↦ X i ω))
+    {a : ι → ℝ} (ha₀ : ∀ i, 0 ≤ a i) (ha₁ : ∀ i, a i ≤ 1) (t : ℝ) :
+    μ {ω | t < ‖∑ i, a i • X i ω‖} ≤ 2 * μ {ω | t < ‖∑ i, X i ω‖} := by
+  classical
+  have hlaw (b : ι → ℝ) (ε : ι → ℤˣ) :
+      IdentDistrib (fun ω ↦ ‖∑ i, b i • (ε i • X i ω)‖)
+        (fun ω ↦ ‖∑ i, b i • X i ω‖) μ μ := by
+    have hd : IdentDistrib (fun ω i ↦ ε i • X i ω) (fun ω i ↦ X i ω) μ μ :=
+      ⟨.of_eval (fun i ↦ (hX i).aemeasurable.const_smul _),
+        .of_eval (fun i ↦ (hX i).aemeasurable), hs ε⟩
+    exact ((hd.comp (Measurable.of_eval fun i ↦ (measurable_pi_apply i).const_smul (b i)))
+      |>.finsetSum univ (fun i _ ↦ ((hX i).const_smul (ε i)).const_smul (b i))).comp
+        continuous_norm.measurable
+  let P (b : ι → ℝ) (ε : ι → ℤˣ) (ω : Ω) := t < ‖∑ i, b i • (ε i • X i ω)‖
+  have hI (b : ι → ℝ) :
+      (∫⁻ ω, ({ε | P b ε ω}.encard : ℝ≥0∞) ∂μ) =
+        Fintype.card (ι → ℤˣ) * μ {ω | t < ‖∑ i, b i • X i ω‖} := by
+    rw [lintegral_encard_setOf_eq_tsum₀ μ (P := P b) fun ε ↦
+      (hlaw b ε).aemeasurable_fst.nullMeasurableSet_preimage measurableSet_Ioi]
+    have hm (ε : ι → ℤˣ) : μ {ω | P b ε ω} = μ {ω | t < ‖∑ i, b i • X i ω‖} :=
+      (hlaw b ε).measure_mem_eq measurableSet_Ioi
+    simp [hm, tsum_fintype]
+  have hcount (ω : Ω) : ({ε | P a ε ω}.encard : ℝ≥0∞) ≤
+      2 * ({ε | P (fun _ ↦ 1) ε ω}.encard : ℝ≥0∞) := by
+    rw [← Set.coe_ncard_eq_encard, ← Set.coe_ncard_eq_encard]
+    simp only [P, one_smul, smul_comm (a _) (_ : ℤˣ)]
+    exact_mod_cast ncard_lt_norm_sum_smul_le_two_mul a (fun i ↦ X i ω) ha₀ ha₁ t
+  have h := lintegral_mono (μ := μ) hcount
+  rw [hI a, lintegral_const_mul' 2 _ (by norm_num), hI (fun _ ↦ 1)] at h
+  simp only [one_smul] at h
+  have hpos : (0 : ℝ≥0∞) < Fintype.card (ι → ℤˣ) := by exact_mod_cast Fintype.card_pos
+  exact (ENNReal.mul_le_mul_iff_right hpos.ne' (by simp)).mp (by rwa [mul_left_comm 2] at h)
+
+end TauCeti
 
 namespace ProbabilityTheory.iIndepFun
 
@@ -185,39 +233,25 @@ theorem measure_lt_norm_sum_smul_le_of_aestronglyMeasurable (hind : iIndepFun Z 
   have : BorelSpace E := ⟨rfl⟩
   replace hind : iIndepFun Z μ := hind.comp (fun _ ↦ id) fun _ ↦ hid
   replace hsym (i : ι) : SymmetricLaw 𝕜 (Z i) μ := symmetricLaw_iff.2 (hsym' i)
-  -- Strongly measurable versions `Y i` of `Z i` take values in the separable span `S`.
-  let Y : ι → Ω → E := fun i ↦ (hZ i).mk (Z i)
-  have hY (i : ι) : StronglyMeasurable (Y i) := (hZ i).stronglyMeasurable_mk
-  have hZY : ∀ᵐ ω ∂μ, ∀ i, Z i ω = Y i ω := ae_all_iff.2 fun i ↦ (hZ i).ae_eq_mk
-  let S : Submodule 𝕜 E := Submodule.span 𝕜 (⋃ i, Set.range (Y i))
-  have : SeparableSpace S :=
-    (IsSeparable.iUnion fun i ↦ (hY i).isSeparable_range).span.separableSpace
-  let W : ι → Ω → S := fun i ω ↦ ⟨Y i ω, Submodule.subset_span (Set.mem_iUnion.2 ⟨i, ω, rfl⟩)⟩
-  have hW (i : ι) : Measurable (W i) := (hY i).measurable.subtype_mk
-  -- `W i` and `Y i` generate the same σ-algebra on `Ω`, since the inclusion maps `W i` to `Y i`.
-  have hcomap (i : ι) : MeasurableSpace.comap (W i) inferInstance =
-      MeasurableSpace.comap (Y i) inferInstance := by
-    have hval : Subtype.val ∘ W i = Y i := rfl
-    rw [← hval, ← MeasurableSpace.comap_comp]
-    -- The σ-algebra of the subtype `S` is by definition `comap Subtype.val`.
-    rfl
-  have hWind : iIndepFun W μ := by
-    rw [iIndepFun_iff_iIndep, funext hcomap, ← iIndepFun_iff_iIndep]
-    exact hind.congr fun i ↦ (hZ i).ae_eq_mk
-  have hWsym (i : ι) : SymmetricLaw 𝕜 (W i) μ := symmetricLaw_iff.2 fun c hc ↦
-    (Topology.IsInducing.subtypeVal.identDistrib_iff ((hW i).const_smul c).aemeasurable
-      (hW i).aemeasurable).1 ((IdentDistrib.of_ae_eq ((hY i).measurable.const_smul c).aemeasurable
-        ((hZ i).ae_eq_mk.fun_comp (c • ·)).symm).trans
-        ((symmetricLaw_iff.1 (hsym i) c hc).trans
-          (IdentDistrib.of_ae_eq (hZ i).aemeasurable (hZ i).ae_eq_mk)))
-  have hset (b : ι → 𝕜) : μ {ω | t < ‖∑ i, b i • Z i ω‖} = μ {ω | t < ‖∑ i, b i • W i ω‖} :=
-    measure_congr <| by
-      filter_upwards [hZY] with ω hω
-      simp [W, hω, Y]
-  have hone := hset 1
-  simp only [Pi.one_apply, one_smul] at hone
-  rw [hset, hone]
-  exact measure_lt_norm_sum_smul_le hWind hWsym ha t
+  let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
+  have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
+  choose u hu hau using fun i ↦ RCLike.exists_norm_mul_eq_self (a i)
+  let Y (i : ι) (ω : Ω) := u i • Z i ω
+  have hY (i : ι) : AEStronglyMeasurable (Y i) μ := (hZ i).const_smul _
+  have hindY : iIndepFun Y μ := hind.comp _ fun i ↦ measurable_const_smul (u i)
+  have hsY (i : ι) : (μ.map (Y i)).IsNegInvariant := by
+    dsimp only [Y]
+    rw [(symmetricLaw_iff.1 (hsym i) (u i) (hu i)).map_eq]
+    exact (symmetricLaw_real_iff.1 (hsym i).restrictScalars).2
+  have h := measure_lt_norm_sum_smul_le_of_map_units_smul_eq hY
+    (fun ε ↦ hindY.map_units_smul_eq (fun i ↦ (hY i).aemeasurable) fun i _ ↦ hsY i)
+    (fun i ↦ norm_nonneg (a i)) ha t
+  have hd := hind.identDistrib_smul_of_symmetricLaw hsym u hu
+  have hsum : μ {ω | t < ‖∑ i, Y i ω‖} = μ {ω | t < ‖∑ i, Z i ω‖} :=
+    ((hd.finsetSum univ fun i _ ↦ hY i).comp continuous_norm.measurable).measure_mem_eq
+      measurableSet_Ioi
+  simpa only [hsum, Y, RCLike.real_smul_eq_coe_smul (K := 𝕜), smul_smul,
+    mul_comm _ (u _), hau] using h
 
 /-- **The contraction principle in moment form.** Let `Z i` be finitely many independent
 field-symmetric, almost everywhere strongly measurable random vectors in a real or complex
