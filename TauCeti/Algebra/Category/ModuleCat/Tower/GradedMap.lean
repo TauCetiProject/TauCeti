@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Filtration
 
 /-!
@@ -167,13 +166,48 @@ variable {A V : Type*} [Ring A] [AddCommGroup V] [Module A V]
 
 variable (c : ℕ → Aˣ) (hB : ∀ n, ∀ x ∈ J n, B x - (c n : A) • x ∈ J (n + 1))
 
+variable (hi0 : (J 0).comap B ≤ J 0) (hs0 : ∀ y, ∃ x, B x - y ∈ J 0)
+
 /-- The completion automorphism for an endomorphism bijective on the initial quotient
 and acting by a unit scalar on each successive quotient. -/
-noncomputable abbrev limQuotientsEquivOfUnitScalar (hi0 : (J 0).comap B ≤ J 0)
-    (hs0 : ∀ y, ∃ x, B x - y ∈ J 0) :
+noncomputable def limQuotientsEquivOfUnitScalar :
     (quotients J hJ).lim ≃ₗ[A] (quotients J hJ).lim :=
-  limQuotientsEquivOfGraded hJ hJ B (le_comap_of_scalar hJ B (fun k ↦ (c k : A)) hB)
-    hi0 (mem_succ_of_unit_scalar B c hB) hs0 (exists_sub_mem_of_unit_scalar B c hB)
+  limQuotientsEquivOfGraded hJ hJ B (B.le_comap_of_scalar hJ (fun k ↦ (c k : A)) hB)
+    hi0 (B.mem_succ_of_unit_scalar c hB) hs0 (B.exists_sub_mem_of_unit_scalar c hB)
+
+@[simp] theorem limQuotientsEquivOfUnitScalar_apply (x : (quotients J hJ).lim) :
+    limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0 x =
+      limQuotientsMap hJ hJ B
+        (fun n ↦ ⟨n, B.le_comap_of_scalar hJ (fun k ↦ (c k : A)) hB n⟩) x := by
+  rfl
+
+@[simp] theorem limQuotientsEquivOfUnitScalar_symm_limQuotientsMap
+    (x : (quotients J hJ).lim) :
+    (limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0).symm
+      (limQuotientsMap hJ hJ B
+        (fun n ↦ ⟨n, B.le_comap_of_scalar hJ (fun k ↦ (c k : A)) hB n⟩) x) = x :=
+  LinearEquiv.symm_apply_apply _ x
+
+@[simp] theorem limQuotientsMap_limQuotientsEquivOfUnitScalar_symm
+    (y : (quotients J hJ).lim) :
+    limQuotientsMap hJ hJ B
+      (fun n ↦ ⟨n, B.le_comap_of_scalar hJ (fun k ↦ (c k : A)) hB n⟩)
+      ((limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0).symm y) = y :=
+  (limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0).apply_symm_apply y
+
+@[simp] theorem limQuotientsEquivOfUnitScalar_symm_toLimQuotients (v : V) :
+    (limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0).symm (toLimQuotients J hJ (B v)) =
+      toLimQuotients J hJ v := by
+  rw [LinearEquiv.symm_apply_eq, limQuotientsEquivOfUnitScalar_apply,
+    limQuotientsMap_toLimQuotients]
+
+/-- A representative of the image under the scalar action determines the inverse coordinate. -/
+theorem limπ_limQuotientsEquivOfUnitScalar_symm {n : ℕ} {y : (quotients J hJ).lim} {b : V}
+    (hb : quotientsπ J hJ n (B b) = (quotients J hJ).limπ n y) :
+    (quotients J hJ).limπ n ((limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0).symm y) =
+      quotientsπ J hJ n b :=
+  limπ_limQuotientsEquivOfGraded_symm hJ hJ B (B.le_comap_of_scalar hJ (fun k ↦ (c k : A)) hB)
+    hi0 (B.mem_succ_of_unit_scalar c hB) hs0 (B.exists_sub_mem_of_unit_scalar c hB) hb
 
 end Scalar
 

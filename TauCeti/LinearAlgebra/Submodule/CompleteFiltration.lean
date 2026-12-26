@@ -267,11 +267,14 @@ theorem comap_le_of_graded (h0 : (G 0).comap f ≤ F 0)
 
 end Graded
 
+end TauCeti
+
+namespace Module.End
+
 section Scalar
 
 variable {A V : Type*} [Ring A] [AddCommGroup V] [Module A V]
-  {J : ℕ → Submodule A V} (hJ : Antitone J)
-  (B : Module.End A V)
+  {J : ℕ → Submodule A V} (B : Module.End A V) (hJ : Antitone J)
 
 include hJ in
 /-- Acting by scalars on the successive quotients preserves the filtration. -/
@@ -299,10 +302,6 @@ theorem exists_sub_mem_of_unit_scalar (n : ℕ) (y : V) (hy : y ∈ J n) :
   exact ⟨_, h, by simpa [smul_smul] using hB n _ h⟩
 
 end Scalar
-
-end TauCeti
-
-namespace Module.End
 
 variable {F : ℕ → Submodule R M} {T : Module.End R M}
 
@@ -368,9 +367,9 @@ theorem bijOn_of_unit_scalar (B : Module.End R M) (c : ℕ → Rˣ)
     (hB : ∀ n, ∀ x ∈ F n, B x - (c n : R) • x ∈ F (n + 1)) :
     Set.BijOn B (F 0) (F 0) := by
   refine hF.bijOn_of_graded hF.eq_zero_of_forall_mem B
-    (le_comap_of_scalar hF.antitone B (fun n ↦ (c n : R)) hB)
-    (mem_succ_of_unit_scalar B c hB) fun n y hy ↦ ?_
-  obtain ⟨x, hx, hxy⟩ := exists_sub_mem_of_unit_scalar B c hB n y hy
+    (B.le_comap_of_scalar hF.antitone (fun n ↦ (c n : R)) hB)
+    (B.mem_succ_of_unit_scalar c hB) fun n y hy ↦ ?_
+  obtain ⟨x, hx, hxy⟩ := B.exists_sub_mem_of_unit_scalar c hB n y hy
   exact ⟨x, hx, by simpa only [neg_sub] using (F (n + 1)).neg_mem hxy⟩
 
 include hT
