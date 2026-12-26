@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Norm.Pullback
 public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
+import TauCeti.Algebra.Group.Coprime
 import TauCeti.AlgebraicGeometry.LineBundle.Affine.Picard
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 import TauCeti.CategoryTheory.Sites.Whiskering
@@ -210,13 +211,10 @@ theorem ofLineBundleClass_surjective_of_coprime {L₁ L₂ : Type u} [Field L₁
     (h : (Module.finrank k L₁).Coprime (Module.finrank k L₂)) :
     Function.Surjective (ofLineBundleClass f) := by
   intro c
-  obtain ⟨a, b, hab⟩ := Nat.isCoprime_iff_coprime.mpr h
-  have hc : c = a • (Module.finrank k L₁ • c) + b • (Module.finrank k L₂ • c) := by
-    rw [← natCast_zsmul, ← natCast_zsmul, smul_smul, smul_smul, ← add_smul, hab, one_smul]
-  have hmem := add_mem
-    (zsmul_mem (finrank_smul_mem_range_ofLineBundleClass f σ₁ hσ₁ c) a)
-    (zsmul_mem (finrank_smul_mem_range_ofLineBundleClass f σ₂ hσ₂ c) b)
-  rwa [← hc] at hmem
+  rw [← AddMonoidHom.mem_range]
+  refine (Nat.isCoprime_iff_coprime.mpr h).mem_of_zsmul_mem ?_ ?_ <;> rw [natCast_zsmul]
+  exacts [finrank_smul_mem_range_ofLineBundleClass f σ₁ hσ₁ c,
+    finrank_smul_mem_range_ofLineBundleClass f σ₂ hσ₂ c]
 
 end
 
