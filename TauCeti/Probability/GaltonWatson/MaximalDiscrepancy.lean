@@ -11,6 +11,7 @@ import TauCeti.Algebra.Order.Floor.GridComparison
 import TauCeti.Algebra.Order.Group.Finset
 import TauCeti.Probability.GaltonWatson.CriticalPGF
 import TauCeti.Probability.GaltonWatson.HeightMaximum
+import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.RandomWalk.Modulus
@@ -88,8 +89,7 @@ theorem exists_infinitePi_real_exists_le_abs_forestWalk_sub_le
         (μ := fun _ : ℕ ↦ ν) fun h ↦ hprob (h 0), hδ.le]⟩
   have heval := measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) 0
   have hmean : ∫ x, (x 0 : ℝ) ∂infinitePi (fun _ : ℕ ↦ ν) = 1 := by
-    rw [← Function.comp_def (fun k : ℕ ↦ (k : ℝ)) fun x : ℕ → ℕ ↦ x 0,
-      heval.hasLaw.integral_comp .of_discrete, integral_natCast_eq_toReal_lintegral,
+    rw [integral_natCast_eval_infinitePi ν 0, integral_natCast_eq_toReal_lintegral,
       ← offspringMean_def, hcrit, ENNReal.toReal_one]
   have hiid := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
     (f := fun k : ℕ ↦ (k : ℝ)) (by fun_prop)
@@ -105,12 +105,12 @@ theorem exists_infinitePi_real_exists_le_abs_forestWalk_sub_le
   push_cast
   ring
 
-/-- Let `η n > 0` and `2 |c| w ≤ ε / 4`. A vertex `k ≤ A n` with `|H k - c (S k - I k)| > ε √n`
+/-- Let `η > 0` and `2 |c| w ≤ ε / 4`. A vertex `k ≤ A n` with `|H k - c (S k - I k)| > ε √n`
 requires a rise of `H` by `(ε / 4) √n` or a move of `S` by `w √n`, within `2 η n` steps after some
 time `i ≤ A n`, or a time `t = j η` with `j ≤ ⌊A / η⌋₊ + 1` such that
 `|H l - c (S l - I l)| > (ε / 2) √n` at the vertex `l = ⌊t n⌋`. -/
 private theorem setOf_exists_lt_abs_forestHeight_sub_subset {c A ε w : ℝ} {η : ℝ≥0} {n : ℕ}
-    (hn : 0 < η * n) (hcw : |c| * (2 * w) ≤ ε / 4) :
+    (hη : 0 < η) (hcw : |c| * (2 * w) ≤ ε / 4) :
     {x : ℕ → ℕ | ∃ k : ℕ, k ≤ A * n ∧ ε * √n < |forestHeight x k -
       c * (forestWalk x k - (range (k + 1)).inf' nonempty_range_add_one (forestWalk x))|} ⊆
     {x | ∃ i k : ℕ, i ≤ A * n ∧ (k : ℝ) ≤ 2 * η * n ∧
@@ -125,9 +125,11 @@ private theorem setOf_exists_lt_abs_forestHeight_sub_subset {c A ε w : ℝ} {η
   simp only [Set.mem_union, Set.mem_ofPred_eq, Set.mem_iUnion, not_or, not_exists, not_and,
     not_le, not_lt, forall_mem_image, mem_range] at hx
   obtain ⟨⟨hH, hS⟩, hD⟩ := hx
-  have hηn : (0 : ℝ) < η * n := by exact_mod_cast hn
-  have hη : (0 : ℝ) < η := pos_of_mul_pos_left hηn n.cast_nonneg
-  have hn0 : (0 : ℝ) < n := pos_of_mul_pos_right hηn η.coe_nonneg
+  rcases n.eq_zero_or_pos with rfl | hn
+  · obtain rfl : k = 0 := by simpa using hkA
+    simp at hk
+  have hη' : (0 : ℝ) < η := hη
+  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn
   have hA (i : ℕ) (hi : i ≤ ⌊A * n⌋₊) : (i : ℝ) ≤ A * n :=
     (Nat.le_floor_iff (k.cast_nonneg.trans hkA)).1 hi
   have hl {i l : ℕ} (hil : i ≤ l) (h : (l : ℝ≥0) ≤ i + 2 * (η * n)) :
@@ -135,8 +137,9 @@ private theorem setOf_exists_lt_abs_forestHeight_sub_subset {c A ε w : ℝ} {η
     have h' : (l : ℝ) ≤ i + 2 * (η * n) := by exact_mod_cast h
     rw [Nat.cast_sub hil]
     linarith
-  refine hk.not_ge ((abs_sub_le_of_abs_floor_sub_le hn (K := ⌊A * n⌋₊) (r := ε / 4 * √n)
-    (w := ε / 4 * √n) (u := ε / 2 * √n) (f := fun k ↦ (forestHeight x k : ℝ))
+  refine hk.not_ge ((abs_sub_le_of_abs_floor_sub_le (y := η * n) (by positivity)
+    (K := ⌊A * n⌋₊) (r := ε / 4 * √n) (w := ε / 4 * √n) (u := ε / 2 * √n)
+    (f := fun k ↦ (forestHeight x k : ℝ))
     (g := fun k ↦ c * (forestWalk x k -
       (range (k + 1)).inf' nonempty_range_add_one (forestWalk x)))
     (fun i l hil hi h ↦ ?_) (fun i l hil hi h ↦ ?_) (fun j hj ↦ ?_)
@@ -157,7 +160,7 @@ private theorem setOf_exists_lt_abs_forestHeight_sub_subset {c A ε w : ℝ} {η
     exact mul_le_mul_of_nonneg_right hcw (Real.sqrt_nonneg n)
   · have hj' : (j : ℝ) * (η * n) ≤ ⌊A * n⌋₊ + η * n := by exact_mod_cast hj
     have hjA : (j : ℝ) ≤ A / η + 1 := by
-      rw [div_add_one hη.ne', le_div_iff₀ hη]
+      rw [div_add_one hη'.ne', le_div_iff₀ hη']
       refine le_of_mul_le_mul_right ?_ hn0
       linarith [hA _ le_rfl]
     have hlt : (j : ℝ) < ⌊A / η⌋₊ + 2 := by linarith [Nat.lt_floor_add_one (A / η)]
@@ -165,13 +168,17 @@ private theorem setOf_exists_lt_abs_forestHeight_sub_subset {c A ε w : ℝ} {η
 
 /-- If every offspring number is `1`, then `H k = k` and `S k = 0`, so that `|H k - c (S k - I k)|`
 is at most its value at the vertex `⌊max A 0 * n⌋`, for every `k ≤ A n`. -/
-private theorem infinitePi_real_exists_lt_abs_forestHeight_sub_le [IsProbabilityMeasure ν]
-    (hν : ν {1} = 1) (c A : ℝ) {ε : ℝ} (hε : 0 < ε) {n : ℕ} (hn : 0 < n) :
+private theorem infinitePi_real_exists_lt_abs_forestHeight_sub_le
+    (hν : ν {1} = 1) (c A ε : ℝ) (n : ℕ) :
     (infinitePi fun _ : ℕ ↦ ν).real {x | ∃ k : ℕ, k ≤ A * n ∧ ε * √n < |forestHeight x k -
         c * (forestWalk x k - (range (k + 1)).inf' nonempty_range_add_one (forestWalk x))|} ≤
       (infinitePi fun _ : ℕ ↦ ν).real {x | ε / 2 * √n < |forestHeight x ⌊A.toNNReal * n⌋₊ -
         c * (forestWalk x ⌊A.toNNReal * n⌋₊ -
           (range (⌊A.toNNReal * n⌋₊ + 1)).inf' nonempty_range_add_one (forestWalk x))|} := by
+  by_cases hprob : IsProbabilityMeasure ν
+  swap
+  · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ ν) fun h ↦ hprob (h 0)]
   have hone : ∀ᵐ x ∂infinitePi fun _ : ℕ ↦ ν, ∀ i, x i = 1 := ae_all_iff.2 fun i ↦
     (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) i).quasiMeasurePreserving.ae
       (mem_ae_iff_prob_eq_one (measurableSet_singleton 1) |>.2 hν)
@@ -183,12 +190,10 @@ private theorem infinitePi_real_exists_lt_abs_forestHeight_sub_le [IsProbability
     rw [← NNReal.coe_le_coe]
     push_cast
     exact hkA.trans (by gcongr; exact Real.le_coe_toNNReal A)
-  have hsqrt : 0 < √(n : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 hn)
+  have hkl' : (k : ℝ) ≤ ⌊A.toNNReal * n⌋₊ := Nat.cast_le.2 hkl
   simp only [hH, hS, Pi.zero_apply, inf'_const, Int.cast_zero, sub_self, mul_zero, sub_zero,
     Nat.abs_cast] at hk ⊢
-  calc ε / 2 * √n < ε * √n := mul_lt_mul_of_pos_right (half_lt_self hε) hsqrt
-    _ < k := hk
-    _ ≤ ⌊A.toNNReal * n⌋₊ := Nat.cast_le.2 hkl
+  linarith [k.cast_nonneg (α := ℝ)]
 
 /-- **The maximal distance between the height process and the walk, from finitely many times.** Let
 `x` be a sequence of independent offspring numbers of mean `1` and finite variance, let `S` be its
@@ -212,10 +217,8 @@ theorem exists_finset_infinitePi_real_exists_lt_abs_forestHeight_sub_le
         (μ := fun _ : ℕ ↦ ν) fun h ↦ hprob (h 0), hδ.le]⟩
   by_cases h1 : ν {1} = 1
   · refine ⟨{A.toNNReal}, fun n ↦ ?_⟩
-    rcases n.eq_zero_or_pos with rfl | hn0
-    · simp [hδ.le]
     rw [sum_singleton]
-    exact (infinitePi_real_exists_lt_abs_forestHeight_sub_le h1 c A hε hn0).trans
+    exact (infinitePi_real_exists_lt_abs_forestHeight_sub_le h1 c A ε n).trans
       (le_add_of_nonneg_left hδ.le)
   have hvar := TauCeti.Probability.variance_pos_of_offspringMean_eq_one hcrit hν h1
   -- If the walk moves by at most `w √n`, then `c (S - I)` moves by at most `(ε / 4) √n`.
@@ -233,8 +236,7 @@ theorem exists_finset_infinitePi_real_exists_lt_abs_forestHeight_sub_le
   refine ⟨(range (⌊A / η⌋₊ + 2)).image fun j : ℕ ↦ j * η, fun n ↦ ?_⟩
   rcases n.eq_zero_or_pos with rfl | hn0
   · simp [hδ.le]
-  have hηn : 0 < η * n := mul_pos (NNReal.coe_pos.1 hη) (Nat.cast_pos.2 hn0)
-  refine (measureReal_mono (setOf_exists_lt_abs_forestHeight_sub_subset hηn hcw)
+  refine (measureReal_mono (setOf_exists_lt_abs_forestHeight_sub_subset (NNReal.coe_pos.1 hη) hcw)
     (measure_ne_top _ _)).trans ((measureReal_union_le _ _).trans (add_le_add
       ((measureReal_union_le _ _).trans ?_) (measureReal_biUnion_finset_le _ _)))
   have h₁ : 2 * (η : ℝ) ≤ η₁ := by linarith [min_le_left η₁ η₂]
