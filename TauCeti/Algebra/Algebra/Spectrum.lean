@@ -34,6 +34,10 @@ Over a field, `1 + k a` is invertible exactly when `1 + k x` does not vanish on 
 that of `a` under `x ↦ 1 + k x`. In particular `1 + t b` is invertible for a nonnegative `b` and
 `t ≥ 0` over `ℝ` (`spectrum.isUnit_one_add_smul_of_nonneg`).
 
+Over a commutative ring, `x ↦ c - x` carries the spectrum of `a` without `0` onto the spectrum of
+`c - a` without `c` (`spectrum.algebraMap_sub_sdiff_singleton`, and `spectrum.one_sub_sdiff_one`
+for `c = 1`).
+
 A scalar `z` lies outside the spectrum of `a` exactly when `z • 1 - a` is a unit
 (`spectrum.notMem_iff_isUnit_smul_one_sub`).
 
@@ -127,6 +131,22 @@ theorem zero_subset {R A : Type*} [Semifield R] [Ring A] [Algebra R A] :
 theorem notMem_iff_isUnit_smul_one_sub {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
     {a : A} {z : R} : z ∉ spectrum R a ↔ IsUnit (z • (1 : A) - a) := by
   rw [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one]
+
+open scoped Pointwise in
+/-- Away from `c`, the spectrum of `c - a` consists of the scalars `c - x` for `x` in the spectrum
+of `a` away from `0`. This is `spectrum.singleton_sub_eq` with one point removed on each side. -/
+theorem algebraMap_sub_sdiff_singleton {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (a : A) (c : R) :
+    spectrum R (algebraMap R A c - a) \ {c} = {c} - (spectrum R a \ {0}) := by
+  rw [← singleton_sub_eq, Set.singleton_sub, Set.singleton_sub,
+    Set.image_sdiff sub_right_injective, Set.image_singleton, sub_zero]
+
+open scoped Pointwise in
+/-- Away from `1`, the spectrum of `1 - a` consists of the scalars `1 - x` for `x` in the spectrum
+of `a` away from `0`. This is `spectrum.algebraMap_sub_sdiff_singleton` at `c = 1`. -/
+theorem one_sub_sdiff_one {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (a : A) :
+    spectrum R (1 - a) \ {1} = {1} - (spectrum R a \ {0}) := by
+  rw [← algebraMap_sub_sdiff_singleton, map_one]
 
 /-- Over a field, `1 + k a` is invertible exactly when `1 + k x` does not vanish on the spectrum
 of `a`. -/

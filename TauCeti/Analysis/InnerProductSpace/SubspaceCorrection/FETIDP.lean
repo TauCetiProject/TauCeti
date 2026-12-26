@@ -31,7 +31,8 @@ This file proves that the two preconditioned operators then have the same spectr
 for `1`, and that their eigenspaces at every other scalar have the same `finrank`. So the
 multiplicities agree when they are finite; for infinite-dimensional eigenspaces, whose `finrank` is
 `0`, the second statement says nothing. By the first statement, a bound `‖E w‖ ≤ c ‖w‖`, which
-bounds the condition number of BDDC by `c²`, does the same for FETI-DP.
+puts the BDDC spectrum in `[1, c²]`, puts the FETI-DP spectrum in `[1, max 1 c²]`. The maximum is
+needed only when `H` is trivial: then `c < 1` is possible, while `1` can be in the FETI-DP spectrum.
 
 The matrix form, in terms of Schur complements, is in
 `TauCeti.Analysis.Matrix.DualPrimalSubstructuring`.

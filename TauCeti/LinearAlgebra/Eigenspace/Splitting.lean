@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+import TauCeti.Algebra.Algebra.Spectrum
 import TauCeti.LinearAlgebra.Eigenspace.Comp
 import TauCeti.LinearAlgebra.Eigenspace.Smul
 
@@ -37,7 +38,6 @@ splittings write `W` as a direct sum of copies of `H` and `Λ`; the results here
 public section
 
 open Module Module.End
-open scoped Pointwise
 
 namespace LinearMap
 
@@ -55,11 +55,6 @@ private theorem comp_eq_one_sub_of_splitting {R W H Λ : Type*} [CommRing R]
 
 section Field
 
-private theorem spectrum_one_sub_sdiff_one {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-    (f : End K V) : spectrum K (1 - f) \ {1} = {1} - spectrum K f \ {0} := by
-  rw [← map_one (algebraMap K (End K V)), ← spectrum.singleton_sub_eq, Set.singleton_sub,
-    Set.singleton_sub, Set.image_sdiff sub_right_injective, Set.image_singleton, sub_zero]
-
 variable {K W H Λ : Type*} [Field K] [AddCommGroup W] [Module K W] [AddCommGroup H] [Module K H]
   [AddCommGroup Λ] [Module K Λ]
   {E : W →ₗ[K] H} {J : H →ₗ[K] W} {B : W →ₗ[K] Λ} {C : Λ →ₗ[K] W}
@@ -75,7 +70,7 @@ theorem spectrum_comp_sdiff_one_of_splittings (hEJ : E ∘ₗ J = id) (hCB' : C'
       spectrum K ((C' ∘ₗ C) ∘ₗ (B ∘ₗ B') : End K Λ) \ {1} := by
   rw [comp_eq_one_sub_of_splitting hEJ h',
     comp_eq_one_sub_of_splitting hCB' ((add_comm _ _).trans h),
-    spectrum_one_sub_sdiff_one, spectrum_one_sub_sdiff_one, spectrum_comp_comm_sdiff_zero]
+    spectrum.one_sub_sdiff_one, spectrum.one_sub_sdiff_one, spectrum_comp_comm_sdiff_zero]
 
 end Field
 
