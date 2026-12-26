@@ -36,6 +36,10 @@ Conversely, if a function of the retained coordinates is almost everywhere stron
 function on the whole product, then it is so on the product of the retained factors, provided that
 all factors are σ-finite and the discarded ones are nonzero.
 
+**Boxes and points for arbitrary factors.** Without σ-finiteness, a finite product measure gives
+a box at most the product of the measures of its sides (`MeasureTheory.Measure.pi_pi_le`), and a
+point exactly the product of the masses of its coordinates (`TauCeti.pi_singleton`).
+
 **Splitting off the first coordinate.** `MeasurableEquiv.piFinSuccAbove` at `0` is `Fin.cons` in
 the reverse direction (`MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons`). Read forwards,
 `Fin.cons` carries the product of a measure `μ` on `α 0` with the product measure `Measure.pi ν`
@@ -304,6 +308,23 @@ theorem _root_.MeasureTheory.Measure.ae_pi_of_ae {ι : Type*} [Fintype ι] {α :
     refine le_antisymm ((Measure.pi_pi_le _ _).trans_eq ?_) bot_le
     exact Finset.prod_eq_zero (Finset.mem_univ i) (by simpa only [update_self] using ae_iff.1 (h i))
   exact hi
+
+/-- A finite product measure gives a point the product of the masses of its coordinates, for
+arbitrary factors: Mathlib's `MeasureTheory.Measure.pi_singleton` without σ-finiteness. -/
+theorem pi_singleton {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    (μ : ∀ i, Measure (α i)) (f : ∀ i, α i) : Measure.pi μ {f} = ∏ i, μ i {f i} := by
+  refine le_antisymm (by simpa [univ_pi_singleton] using Measure.pi_pi_le μ fun i ↦ {f i}) ?_
+  -- Every box containing the point has at least this product as the product of the measures of
+  -- its sides.
+  have h : (∏ i, μ i {f i}) • OuterMeasure.dirac f ≤
+      OuterMeasure.pi fun i ↦ (μ i).toOuterMeasure := by
+    refine OuterMeasure.le_pi.2 fun s _ ↦ ?_
+    by_cases hf : f ∈ univ.pi s
+    · simpa [hf] using Finset.prod_le_prod fun i _ ↦
+        measure_mono (singleton_subset_iff.2 (hf i (mem_univ i)))
+    · simp [hf]
+  rw [Measure.pi]
+  simpa using (h {f}).trans (le_toMeasure_apply _ _ _)
 
 open Classical in
 /-- One inequality of `measurePreserving_pi_comp_embedding`, for arbitrary factors whose discarded
