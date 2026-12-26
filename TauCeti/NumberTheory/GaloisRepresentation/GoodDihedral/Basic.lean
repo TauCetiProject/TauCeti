@@ -33,6 +33,12 @@ and the conductor `N` as parameters. For a residual Galois representation, `p` i
 characteristic of `K`, `N` its Artin conductor away from `p`, and `ι q` the inclusion of the
 inertia group at a chosen prime above `q`.
 
+Khare and Wintenberger take `K` an algebraic closure of `𝔽_p`, where the predicate is their notion.
+Over a smaller `K` it asks in addition that the inertia action be diagonalised over `K`, with `ψ`
+valued in `K`, so it depends on `K`: it passes to larger coefficients
+(`MonoidHom.IsGoodDihedralAt.map`), but not back. For instance a rotation of order `11` in `GL₂(ℝ)`
+is diagonalisable over `ℂ` and not over `ℝ`.
+
 ## Main definitions
 
 * `MonoidHom.IsGoodDihedralAt ρ ι p N q`: `q` is a good-dihedral prime for `ρ`.
@@ -76,7 +82,11 @@ Wintenberger, Definition 2.1): `q` is a prime different from `p`; the restrictio
 `ι q` is conjugate to `diag(ψ, ψ^q)` for a character `ψ` of exact order `t^a`, where `a > 0` and
 `t` is a prime dividing `q + 1` with `t > max(Q(N/q²), 5, p)`; and `q ≡ 1` modulo `8` and
 modulo every prime `s ≤ max(Q(N/q²), p)`. Here `Q` is `Nat.maxPrimeFac`. The bound `t > 5`
-makes `t` odd. -/
+makes `t` odd.
+
+The character `ψ` and the change of basis are defined over `K`. For `K` algebraically closed, as in
+the source, this is no restriction; over a smaller field it is, and the converse of
+`MonoidHom.IsGoodDihedralAt.map` fails. -/
 structure IsGoodDihedralAt (ρ : G →* GL (Fin 2) K) (ι : ∀ q, I q →* G) (p N q : ℕ) : Prop where
   /-- A good-dihedral prime is prime. -/
   prime : q.Prime
@@ -169,7 +179,8 @@ theorem IsGoodDihedralAt.conj (h : ρ.IsGoodDihedralAt ι p N q) (B : GL (Fin 2)
   group
 
 /-- Good-dihedrality transports along an injective ring homomorphism `f : K →+* L` of the
-coefficients, such as the inclusion of a field into an algebraic closure. -/
+coefficients, such as the inclusion of a field into an algebraic closure. The converse fails: the
+inertia action may be diagonalisable only over `L`. -/
 theorem IsGoodDihedralAt.map {K L : Type*} [CommRing K] [CommRing L] {ρ : G →* GL (Fin 2) K}
     (h : ρ.IsGoodDihedralAt ι p N q) {f : K →+* L} (hf : Function.Injective f) :
     ((GeneralLinearGroup.map f).comp ρ).IsGoodDihedralAt ι p N q := by
