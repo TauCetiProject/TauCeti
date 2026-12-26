@@ -69,24 +69,12 @@ theorem exists_restrict_eq_smul_of_integral_fderiv_eq_zero {E : Type*} [NormedAd
     rw [hχ1, mul_one] at this
     exact this ▸ integral_nonneg hχ0
   lift c to ℝ≥0 using hc0
-  have hO := hΩ.measurableSet
-  have hι : MeasurableEmbedding ((↑) : O → E) := .subtypeVal hO
-  have : IsFiniteMeasureOnCompacts (ν.comap ((↑) : O → E)) := ⟨fun K hK ↦ by
-    rw [hι.comap_apply]
-    exact hfin _ (hK.image continuous_subtypeVal) (Subtype.coe_image_subset _ K)⟩
-  have : IsFiniteMeasureOnCompacts (μ.comap ((↑) : O → E)) :=
-    .comap' μ continuous_subtypeVal hι
-  have := hΩ.locallyCompactSpace
-  have hO' (φ : 𝓓(O, ℝ)) (m : Measure E) : ∫ x : O, φ x ∂m.comap (↑) = ∫ x, φ x ∂m :=
-    (integral_subtype_comap hO φ).trans <| setIntegral_eq_integral_of_forall_compl_eq_zero
-      fun x hx ↦ φ.zero_on_compl hx
-  have hcomap : ν.comap ((↑) : O → E) = c • μ.comap ((↑) : O → E) :=
-    ext_of_integral_eq_on_testFunction fun φ ↦ by
-      rw [integral_smul_nnreal_measure, hO', hO', hint, NNReal.smul_def, smul_eq_mul]
   refine ⟨c, ?_⟩
-  have hr (m : Measure E) : (m.comap ((↑) : O → E)).map (↑) = m.restrict Ω :=
-    map_comap_subtypeVal hO m
-  rw [← hr, ← hr, hcomap, Measure.map_smul _ hι.measurable.aemeasurable]
+  rw [← Measure.restrict_smul]
+  refine restrict_eq_restrict_of_forall_integral_eq_of_contDiff hΩ hfin
+    (fun _ hK _ ↦ hK.measure_lt_top) fun φ hφ hφc hφs ↦ ?_
+  rw [integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
+  exact hint ⟨φ, hφ, hφc, hφs⟩
 
 /-- A measure finite on compact subsets of a bounded open interval whose distributional derivative
 vanishes there is a constant multiple of Lebesgue measure on that interval. -/

@@ -63,9 +63,9 @@ how the distributional Laplacian of a subharmonic function becomes a measure.
 * `MeasureTheory.Measure.ext_of_integral_eq_on_testFunction`: over a finite-dimensional space, a
   regular measure on `Ω` is determined by its integrals of test functions.
 * `MeasureTheory.Measure.restrict_eq_restrict_of_forall_integral_eq_of_contDiff` and
-  `MeasureTheory.Measure.ext_of_forall_integral_eq_of_contDiff`: a measure on a finite-dimensional
-  space that is finite on compact sets is determined, on an open set or everywhere, by its
-  integrals of smooth functions with compact support there.
+  `MeasureTheory.Measure.ext_of_forall_integral_eq_of_contDiff`: on an open subset of a
+  finite-dimensional space, or on the whole space, a measure that is finite on the compact subsets
+  is determined by its integrals of smooth functions with compact support there.
 * `MeasureTheory.Measure.restrict_eq_withDensity_of_forall_integral_eq`: a measure whose integrals
   of such functions are those of a continuous nonnegative density has that density.
 
@@ -390,22 +390,24 @@ theorem _root_.MeasureTheory.Measure.ext_of_integral_eq_on_testFunction [FiniteD
 
 open scoped ContDiff in
 /-- **Smooth compactly supported functions determine a measure on an open set.** Two measures on a
-finite-dimensional space that are finite on compact sets agree on an open set `U` when every smooth
-function with compact support in `U` has the same integral against both. -/
+finite-dimensional space that are finite on the compact subsets of an open set `U` agree on `U` when
+every smooth function with compact support in `U` has the same integral against both. -/
 theorem _root_.MeasureTheory.Measure.restrict_eq_restrict_of_forall_integral_eq_of_contDiff
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ ν : Measure E}
-    [IsFiniteMeasureOnCompacts μ] [IsFiniteMeasureOnCompacts ν] {U : Set E} (hU : IsOpen U)
+    {U : Set E} (hU : IsOpen U) (hμ : ∀ K, IsCompact K → K ⊆ U → μ K < ⊤)
+    (hν : ∀ K, IsCompact K → K ⊆ U → ν K < ⊤)
     (h : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → tsupport φ ⊆ U →
       ∫ y, φ y ∂μ = ∫ y, φ y ∂ν) :
     μ.restrict U = ν.restrict U := by
   let V : Opens E := ⟨U, hU⟩
   have := V.isOpen.locallyCompactSpace
   have hemb : MeasurableEmbedding ((↑) : V → E) := .subtypeVal hU.measurableSet
-  have hfin (ρ : Measure E) [IsFiniteMeasureOnCompacts ρ] :
-      IsFiniteMeasureOnCompacts (ρ.comap ((↑) : V → E)) :=
-    IsFiniteMeasureOnCompacts.comap' ρ continuous_subtypeVal hemb
-  have := hfin μ
-  have := hfin ν
+  have hfin (ρ : Measure E) (hρ : ∀ K, IsCompact K → K ⊆ U → ρ K < ⊤) :
+      IsFiniteMeasureOnCompacts (ρ.comap ((↑) : V → E)) := ⟨fun K hK ↦ by
+    rw [hemb.comap_apply]
+    exact hρ _ (hK.image continuous_subtypeVal) (Subtype.coe_image_subset _ K)⟩
+  have := hfin μ hμ
+  have := hfin ν hν
   rw [← map_comap_subtypeVal hU.measurableSet μ, ← map_comap_subtypeVal hU.measurableSet ν]
   refine congrArg _ (Measure.ext_of_integral_eq_on_testFunction (Ω := V) fun φ ↦ ?_)
   have hoff (x) (hx : x ∉ U) : φ x = 0 := φ.zero_on_compl hx
@@ -425,7 +427,7 @@ theorem _root_.MeasureTheory.Measure.ext_of_forall_integral_eq_of_contDiff [Fini
     (h : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → ∫ y, φ y ∂μ = ∫ y, φ y ∂ν) :
     μ = ν := by
   simpa using Measure.restrict_eq_restrict_of_forall_integral_eq_of_contDiff isOpen_univ
-    fun φ hφ hφc _ ↦ h φ hφ hφc
+    (fun _ hK _ ↦ hK.measure_lt_top) (fun _ hK _ ↦ hK.measure_lt_top) fun φ hφ hφc _ ↦ h φ hφ hφc
 
 open scoped ContDiff in
 /-- **Densities are determined by test functions.** Let `μ` be a locally finite measure and `ν` a
@@ -445,7 +447,7 @@ theorem _root_.MeasureTheory.Measure.restrict_eq_withDensity_of_forall_integral_
     IsLocallyFiniteMeasure.withDensity_ofReal hq
   rw [← restrict_withDensity hU.measurableSet]
   refine Measure.restrict_eq_restrict_of_forall_integral_eq_of_contDiff hU
-    fun φ hφ hφc hφU ↦ ?_
+    (fun _ hK _ ↦ hK.measure_lt_top) (fun _ hK _ ↦ hK.measure_lt_top) fun φ hφ hφc hφU ↦ ?_
   rw [h φ hφ hφc hφU, integral_withDensity_eq_integral_toReal_smul hofReal (by simp)]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   by_cases hx : x ∈ U
