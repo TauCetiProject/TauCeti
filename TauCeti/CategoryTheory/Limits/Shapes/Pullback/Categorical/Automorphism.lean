@@ -138,15 +138,17 @@ noncomputable def autEquivOfFaithfulLeft [F.Faithful] (x : F ⊡ G) :
 
 @[simp]
 theorem coe_autEquivOfFaithfulLeft_apply [F.Faithful] (x : F ⊡ G) (e : Aut x) :
-    (autEquivOfFaithfulLeft x e : Aut x.snd) = (π₂ F G).mapAut x e :=
-  (rfl)
+    (autEquivOfFaithfulLeft x e : Aut x.snd) = (π₂ F G).mapAut x e := by
+  rw [autEquivOfFaithfulLeft]
+  exact (congrArg Subtype.val (MulEquiv.trans_apply _ _ e)).trans
+    ((MulEquiv.subgroupCongr_apply _ _).trans (MonoidHom.ofInjective_apply _))
 
 @[simp]
 theorem mapAut_π₂_autEquivOfFaithfulLeft_symm_apply [F.Faithful] (x : F ⊡ G)
     (g : (F.mapAut x.fst).range.comap
       ((x.iso.symm.conjAut : Aut (G.obj x.snd) →* Aut (F.obj x.fst)).comp (G.mapAut x.snd))) :
-    (π₂ F G).mapAut x ((autEquivOfFaithfulLeft x).symm g) = (g : Aut x.snd) :=
-  congrArg Subtype.val ((autEquivOfFaithfulLeft x).apply_symm_apply g)
+    (π₂ F G).mapAut x ((autEquivOfFaithfulLeft x).symm g) = (g : Aut x.snd) := by
+  rw [← coe_autEquivOfFaithfulLeft_apply, MulEquiv.apply_symm_apply]
 
 /-- For `G` faithful, the automorphism group of `x : F ⊡ G` is the group of the automorphisms of
 its first component whose transport to `G.obj x.snd` is the image under `G` of an automorphism of
@@ -159,14 +161,16 @@ noncomputable def autEquivOfFaithfulRight [G.Faithful] (x : F ⊡ G) :
 
 @[simp]
 theorem coe_autEquivOfFaithfulRight_apply [G.Faithful] (x : F ⊡ G) (e : Aut x) :
-    (autEquivOfFaithfulRight x e : Aut x.fst) = (π₁ F G).mapAut x e :=
-  (rfl)
+    (autEquivOfFaithfulRight x e : Aut x.fst) = (π₁ F G).mapAut x e := by
+  rw [autEquivOfFaithfulRight]
+  exact (congrArg Subtype.val (MulEquiv.trans_apply _ _ e)).trans
+    ((MulEquiv.subgroupCongr_apply _ _).trans (MonoidHom.ofInjective_apply _))
 
 @[simp]
 theorem mapAut_π₁_autEquivOfFaithfulRight_symm_apply [G.Faithful] (x : F ⊡ G)
     (f : (G.mapAut x.snd).range.comap
       ((x.iso.conjAut : Aut (F.obj x.fst) →* Aut (G.obj x.snd)).comp (F.mapAut x.fst))) :
-    (π₁ F G).mapAut x ((autEquivOfFaithfulRight x).symm f) = (f : Aut x.fst) :=
-  congrArg Subtype.val ((autEquivOfFaithfulRight x).apply_symm_apply f)
+    (π₁ F G).mapAut x ((autEquivOfFaithfulRight x).symm f) = (f : Aut x.fst) := by
+  rw [← coe_autEquivOfFaithfulRight_apply, MulEquiv.apply_symm_apply]
 
 end CategoryTheory.Limits.CategoricalPullback
