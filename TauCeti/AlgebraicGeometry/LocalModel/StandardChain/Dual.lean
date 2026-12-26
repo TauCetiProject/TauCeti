@@ -66,10 +66,10 @@ in one quotient rank `l` implies the flatness in quotient rank `h - l`.
   strictly increasing dual.
 * `TauCeti.AlgebraicGeometry.exists_strictMono_nonempty_iso_standardChainScheme`: the incidence
   scheme in quotient rank `q` is isomorphic to one in quotient rank `h - q`.
-* `TauCeti.AlgebraicGeometry.flat_standardChainScheme_hom_of_add_eq`,
-  `TauCeti.AlgebraicGeometry.geometricallyReduced_standardChainScheme_hom_of_add_eq`: flatness and
-  reducedness of the geometric fibres in quotient rank `l`, for all chains with `r` members, imply
-  the same in quotient rank `h - l`.
+* `TauCeti.AlgebraicGeometry.flat_standardChainScheme_hom_of_add_eq_of_forall`,
+  `TauCeti.AlgebraicGeometry.geometricallyReduced_standardChainScheme_hom_of_add_eq_of_forall`:
+  flatness and reducedness of the geometric fibres in quotient rank `l`, for all chains with `r`
+  members, imply the same in quotient rank `h - l`.
 * `TauCeti.AlgebraicGeometry.flat_standardChainScheme_hom_of_add_one_eq`: the incidence scheme is
   flat in quotient rank `h - 1`.
 * `TauCeti.AlgebraicGeometry.geometricallyReduced_standardChainScheme_hom_of_add_one_eq`: its
@@ -267,7 +267,8 @@ theorem exists_strictMono_nonempty_iso_standardChainScheme (ha : StrictMono a) {
 
 /-- If the incidence schemes of all strictly increasing chains with `r` members are flat in quotient
 rank `l`, then so are those in quotient rank `h - l`. -/
-theorem flat_standardChainScheme_hom_of_add_eq (ha : StrictMono a) {q l : ℕ} (hql : q + l = h)
+theorem flat_standardChainScheme_hom_of_add_eq_of_forall (ha : StrictMono a) {q l : ℕ}
+    (hql : q + l = h)
     (H : ∀ a' : Fin r → Fin h, StrictMono a' → Flat (standardChainScheme R π l a').hom) :
     Flat (standardChainScheme R π q a).hom := by
   obtain ⟨a', ha', ⟨e⟩⟩ :=
@@ -278,8 +279,8 @@ theorem flat_standardChainScheme_hom_of_add_eq (ha : StrictMono a) {q l : ℕ} (
 
 /-- If the incidence schemes of all strictly increasing chains with `r` members have reduced
 geometric fibres in quotient rank `l`, then so do those in quotient rank `h - l`. -/
-theorem geometricallyReduced_standardChainScheme_hom_of_add_eq (ha : StrictMono a) {q l : ℕ}
-    (hql : q + l = h) (H : ∀ a' : Fin r → Fin h, StrictMono a' →
+theorem geometricallyReduced_standardChainScheme_hom_of_add_eq_of_forall (ha : StrictMono a)
+    {q l : ℕ} (hql : q + l = h) (H : ∀ a' : Fin r → Fin h, StrictMono a' →
       GeometricallyReduced (standardChainScheme R π l a').hom) :
     GeometricallyReduced (standardChainScheme R π q a).hom := by
   obtain ⟨a', ha', ⟨e⟩⟩ :=
@@ -296,14 +297,14 @@ flat over the base, for every commutative ring `R` and every `π`. It is isomorp
 scheme of the dual chain in quotient rank one. -/
 theorem flat_standardChainScheme_hom_of_add_one_eq (ha : StrictMono a) {q : ℕ} (hq : q + 1 = h) :
     Flat (standardChainScheme R π q a).hom :=
-  flat_standardChainScheme_hom_of_add_eq ha hq fun _ ↦ flat_standardChainScheme_one_hom π
+  flat_standardChainScheme_hom_of_add_eq_of_forall ha hq fun _ ↦ flat_standardChainScheme_one_hom π
 
 /-- The geometric fibres of the incidence scheme of a strictly increasing standard lattice chain in
 `R^h` in quotient rank `h - 1` are reduced. In particular, over a discrete valuation ring its
 geometric special fibre is reduced. -/
 theorem geometricallyReduced_standardChainScheme_hom_of_add_one_eq (ha : StrictMono a) {q : ℕ}
     (hq : q + 1 = h) : GeometricallyReduced (standardChainScheme R π q a).hom :=
-  geometricallyReduced_standardChainScheme_hom_of_add_eq ha hq fun _ ↦
+  geometricallyReduced_standardChainScheme_hom_of_add_eq_of_forall ha hq fun _ ↦
     geometricallyReduced_standardChainScheme_one_hom π
 
 end TauCeti.AlgebraicGeometry

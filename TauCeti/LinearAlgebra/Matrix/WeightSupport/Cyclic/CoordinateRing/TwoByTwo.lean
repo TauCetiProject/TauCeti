@@ -75,7 +75,7 @@ private theorem exists_monic_ambientRel [Nontrivial R] :
     ∃ o : MonomialOrder.{0, 0} (Fin 2 ⊕ Fin 2 × Fin 2),
       o.Monic (ambientRel c) ∧ ∀ i, o.degree (ambientRel c) i ≤ 1 := by
   obtain ⟨o, ho, hdeg⟩ := MonomialOrder.exists_monic_monomial_sub_monomial_sub_C (d := diagExponent)
-    (e := antidiagExponent) (i := .inr (0, 0)) (by simp [diagExponent, antidiagExponent]) c
+    (e := antidiagExponent) (i := .inr (0, 0)) (by simp [diagExponent, antidiagExponent]) 1 c
   refine ⟨o, ho, fun i ↦ ?_⟩
   rw [ambientRel, hdeg]
   revert i

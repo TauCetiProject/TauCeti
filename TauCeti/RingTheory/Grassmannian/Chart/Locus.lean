@@ -43,9 +43,10 @@ over all `x : Fin k → M` generate the unit ideal of `A`
 `k`-dimensional vector space spanned by the images of the `1 ⊗ₜ m'`, so `k` of them form a basis,
 and the cokernel at the corresponding family vanishes at `m`.
 
-Points also lift along a ring homomorphism `A → K` to a local ring that reflects units, which need
-not be surjective. This rests on the fact that such a homomorphism reflects spanning families of
-vectors (`RingHom.span_range_comp_eq_top_iff_of_isLocalHom`).
+A point `N` of the Grassmannian of `K^ι` over a local ring `K` also lifts along a ring homomorphism
+`A → K` that reflects units, surjective or not, if every vector of `N` is the image of a vector of
+`A^ι`. This rests on the fact that such a homomorphism reflects spanning families of vectors
+(`RingHom.span_range_comp_eq_top_iff_of_isLocalHom`).
 
 ## Main definitions
 

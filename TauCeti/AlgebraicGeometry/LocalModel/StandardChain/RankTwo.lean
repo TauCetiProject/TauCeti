@@ -91,13 +91,14 @@ in `O^h`, in quotient rank `h - 2`, that is, for weight-one subspaces of rank tw
 base. -/
 theorem flat_standardChainScheme_hom_of_add_two_eq_fin_two (ha : StrictMono a) {q : ℕ}
     (hq : q + 2 = h) : Flat (standardChainScheme O π q a).hom :=
-  flat_standardChainScheme_hom_of_add_eq ha hq fun _ ↦ flat_standardChainScheme_two_hom_fin_two π
+  flat_standardChainScheme_hom_of_add_eq_of_forall ha hq fun _ ↦
+    flat_standardChainScheme_two_hom_fin_two π
 
 /-- The geometric fibres of the incidence scheme of two standard lattices in `O^h` in quotient rank
 `h - 2` are reduced. -/
 theorem geometricallyReduced_standardChainScheme_hom_of_add_two_eq_fin_two (ha : StrictMono a)
     {q : ℕ} (hq : q + 2 = h) : GeometricallyReduced (standardChainScheme O π q a).hom :=
-  geometricallyReduced_standardChainScheme_hom_of_add_eq ha hq fun _ ↦
+  geometricallyReduced_standardChainScheme_hom_of_add_eq_of_forall ha hq fun _ ↦
     geometricallyReduced_standardChainScheme_two_hom_fin_two π
 
 end TauCeti.AlgebraicGeometry

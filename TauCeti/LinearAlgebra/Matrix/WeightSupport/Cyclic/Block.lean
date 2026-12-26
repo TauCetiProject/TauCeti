@@ -40,8 +40,8 @@ values in `ℤ/r` for which `V_i` has degree `-i`.
 * `Matrix.cyclicBlockMatrix_pow_mulVec_apply`: the powers of the matrix with the blocks `C_i` act
   through the composites of consecutive blocks.
 * `Matrix.cyclicBlockMatrix_pow_eq_smul_one_iff`: its `r`th power is the scalar `c` exactly when
-  every composite of the blocks once around the cycle is `c`; for blocks of size one, this says that
-  their product is `c` (`Matrix.cyclicBlockMatrix_pow_eq_smul_one_iff_prod_eq`).
+  every composite of the blocks once around the cycle is `c`; for `r ≥ 1` blocks of size one, this
+  says that their product is `c` (`Matrix.cyclicBlockMatrix_pow_eq_smul_one_iff_prod_eq`).
 -/
 
 public section
@@ -184,8 +184,8 @@ theorem cyclicBlockMatrix_pow_two_eq_smul_one_iff [Semiring A] [Fintype m] [Deci
   rw [cyclicBlockMatrix_pow_eq_smul_one_iff, Fin.forall_fin_two]
   simp [List.range_succ]
 
-/-- For blocks of size one, the `r`th power of the matrix with the blocks `C` is the scalar `c` if
-and only if the product of the entries of the blocks is `c`. -/
+/-- For `r ≥ 1` blocks of size one, the `r`th power of the matrix with the blocks `C` is the scalar
+`c` if and only if the product of the entries of the blocks is `c`. -/
 theorem cyclicBlockMatrix_pow_eq_smul_one_iff_prod_eq [NeZero r] [CommSemiring A] [Fintype m]
     [DecidableEq m] [Unique m] {C : Fin r → Matrix m m A} {c : A} :
     cyclicBlockMatrix C ^ r = c • 1 ↔ ∏ i, C i default default = c := by

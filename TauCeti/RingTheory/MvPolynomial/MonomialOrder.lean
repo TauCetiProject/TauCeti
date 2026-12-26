@@ -58,7 +58,7 @@ the images of the generators of the Lazard ring in a polynomial ring.
 * `MonomialOrder.degree_monomial_sub_monomial_of_lt`, `leadingCoeff_monomial_sub_monomial_of_lt`:
   if `w ≺ u` and `c ≠ 0`, then `c X^u - d X^w` has leading exponent `u`, leading coefficient `c`.
 * `MonomialOrder.exists_monic_monomial_sub_monomial_sub_C`: if `X^d` does not divide `X^e`, because
-  some variable has a larger exponent in `d`, then `X^d - X^e - c` is monic with leading monomial
+  some variable has a larger exponent in `d`, then `X^d - b X^e - c` is monic with leading monomial
   `X^d` for some monomial order.
 * `MvPolynomial.monomial_mem_iff_monomial_one_mem`: a set closed under scalar multiplication
   contains `c X^a` for a unit `c` if and only if it contains `X^a`.
@@ -269,12 +269,12 @@ theorem leadingCoeff_monomial_sub_monomial_of_lt [CommRing R] {u w : σ →₀ �
   classical simp [leadingCoeff, m.degree_monomial_sub_monomial_of_lt hc d h, coeff_monomial,
     ne_of_apply_ne m.toSyn h.ne']
 
-/-- If the exponent of some variable is larger in `d` than in `e`, then `X^d - X^e - c` is monic
+/-- If the exponent of some variable is larger in `d` than in `e`, then `X^d - b X^e - c` is monic
 with leading monomial `X^d` for some monomial order. -/
 theorem exists_monic_monomial_sub_monomial_sub_C {σ : Type u} [Finite σ] [CommRing R] [Nontrivial R]
-    {d e : σ →₀ ℕ} {i : σ} (h : e i < d i) (c : R) :
-    ∃ o : MonomialOrder.{u, u} σ, o.Monic (monomial d 1 - monomial e 1 - C c) ∧
-      o.degree (monomial d 1 - monomial e 1 - C c) = d := by
+    {d e : σ →₀ ℕ} {i : σ} (h : e i < d i) (b c : R) :
+    ∃ o : MonomialOrder.{u, u} σ, o.Monic (monomial d 1 - monomial e b - C c) ∧
+      o.degree (monomial d 1 - monomial e b - C c) = d := by
   obtain ⟨n, ⟨f⟩⟩ := Finite.exists_equiv_fin σ
   have : NeZero n := ⟨by rintro rfl; exact (f i).elim0⟩
   -- the lexicographic order for a linear order of the variables in which `i` comes first
@@ -287,13 +287,13 @@ theorem exists_monic_monomial_sub_monomial_sub_C {σ : Type u} [Finite σ] [Comm
   have : WellFoundedGT σ := Finite.to_wellFoundedGT
   let o : MonomialOrder σ := .lex
   have hed : e ≺[o] d := Finsupp.Lex.lt_iff.2 ⟨i, fun j hj ↦ absurd (hi j) hj.not_ge, h⟩
-  have hdeg := o.degree_monomial_sub_monomial_of_lt (one_ne_zero' R) 1 hed
-  have hC : o.degree (C c) ≺[o] o.degree (monomial d 1 - monomial e (1 : R)) := by
+  have hdeg := o.degree_monomial_sub_monomial_of_lt (one_ne_zero' R) b hed
+  have hC : o.degree (C c) ≺[o] o.degree (monomial d 1 - monomial e b) := by
     rw [o.degree_C, hdeg, map_zero, o.toSyn_lt_iff_ne_zero]
     rintro rfl
     exact Nat.not_lt_zero _ h
   exact ⟨o, (o.leadingCoeff_sub_of_lt hC).trans
-    (o.leadingCoeff_monomial_sub_monomial_of_lt (one_ne_zero' R) 1 hed),
+    (o.leadingCoeff_monomial_sub_monomial_of_lt (one_ne_zero' R) b hed),
     (o.degree_sub_of_lt hC).trans hdeg⟩
 
 /-- A monomial multiple `c X^a * b` has degree at most `a + deg b`. -/
