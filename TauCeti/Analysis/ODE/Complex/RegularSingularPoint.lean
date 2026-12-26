@@ -494,7 +494,6 @@ private theorem deriv_deriv_log_add_eq_zero {α₁ α₂ c ζ fζ gζ : ℂ} {N 
   have h2 : DifferentiableOn ℂ W₂ U := hdiff hT
   have hL : DifferentiableOn ℂ L U := h1.mul fun y hy ↦
     (differentiableAt_log hy.1).differentiableWithinAt
-  -- the equations for `W₁` and `W₂`, and the derivatives of `W₁ log`
   have eq1 := deriv_deriv_cpow_mul_add_eq_zero hS hζs hζ hζf hζg hF hG
     (by simp only [Pi.zero_apply, zero_mul]; exact hasSum_zero) ha
   have eq2 := deriv_deriv_cpow_mul_add_eq_zero hT hζs hζ hζf hζg hF hG
@@ -503,7 +502,6 @@ private theorem deriv_deriv_log_add_eq_zero {α₁ α₂ c ζ fζ gζ : ℂ} {N 
   have hL2 := Complex.deriv_deriv_mul_log (h1.eventually_differentiableAt hUn) hζs
   have hW₁ : deriv W₁ ζ = α₁ * ζ ^ (α₁ - 1) * S ζ + ζ ^ α₁ * deriv S ζ :=
     (HasFPowerSeriesOnBall.hasDerivAt_cpow_mul hS hζs hζ).deriv
-  -- `w = W₂ + c L`, so its derivatives split
   have hw' : w = fun y ↦ W₂ y + c * L y := hw
   have hdw {y : ℂ} (hy : y ∈ U) : deriv w y = deriv W₂ y + c * deriv L y := by
     rw [hw']
