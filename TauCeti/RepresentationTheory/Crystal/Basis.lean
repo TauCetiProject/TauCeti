@@ -45,6 +45,10 @@ integrable module, has crystal bases for the operators defined by its own string
   `P_μ` of the same classes modulo `𝔪 L`.
 * `TauCeti.IsCrystalBasis.map`: transport along a linear equivalence that intertwines the operators.
 * `Module.Basis.isCrystalBasis`: a criterion for a `K`-basis and its `O`-span.
+* `TauCeti.IsCrystalBasis.of_map_basis_eq`: if part of a `K`-basis that is a crystal basis is a
+  basis of a stable subspace, then it is a crystal basis of the subspace.
+* `TauCeti.IsCrystalBasis.of_map_basis_eq_or_eq_zero`: if part of such a `K`-basis maps to `0` in a
+  quotient and the other members to a basis, then the latter is a crystal basis of the quotient.
 
 ## References
 
@@ -52,7 +56,7 @@ integrable module, has crystal bases for the operators defined by its own string
 * M. Kashiwara, *On crystal bases*, in: Representations of groups (Banff, 1994), CMS Conf. Proc. 16,
   1995, §4.
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
-  27.1.2.
+  27.1.2, 27.1.4.
 -/
 
 public section
@@ -426,6 +430,163 @@ theorem _root_.Module.Basis.isCrystalBasis [IsFractionRing O K] (b : Basis ν K 
     F_mem_or_exists := by simpa using hF
     E_mem_or_exists := by simpa using hE
     F_sub_mem_iff := by simpa using hFE }
+
+/-! ### Subspaces and quotients -/
+
+section Subquotient
+
+variable {W ν' : Type*} [AddCommGroup W] [Module K W] [Module O W] [IsScalarTower O K W]
+  {F' E' : κ → End K W} {P' : X → Submodule K W} {b : Basis ν K V} {b' : Basis ν' K W} {e : ν' → ν}
+
+omit [IsLocalRing O] in
+/-- A linear map that sends the members of a basis into the `O`-span of another basis sends `I`
+times the `O`-span of the first into `I` times the `O`-span of the second. -/
+private theorem map_mem_smul_span_range {g : V →ₗ[K] W}
+    (hg : ∀ n, g (b n) ∈ Submodule.span O (Set.range b')) {I : Ideal O} {x : V}
+    (hx : x ∈ I • Submodule.span O (Set.range b)) : g x ∈ I • Submodule.span O (Set.range b') := by
+  have h : (I • Submodule.span O (Set.range b)).map (g.restrictScalars O) ≤
+      I • Submodule.span O (Set.range b') := by
+    rw [Submodule.map_smul'']
+    refine Submodule.smul_mono le_rfl ((LinearMap.map_span_le _ _ _).mpr ?_)
+    rintro _ ⟨n, rfl⟩
+    simpa only [LinearMap.restrictScalars_apply] using hg n
+  simpa only [LinearMap.restrictScalars_apply] using h (Submodule.mem_map_of_mem hx)
+
+omit [IsLocalRing O] in
+/-- A linear map that sends the members `b (e j)` of `b` to `b' j` and the others to `0` maps `I`
+times the `O`-span of `b` into `I` times that of `b'`. -/
+private theorem map_mem_smul_span_range_of_eq_zero {g : V →ₗ[K] W} (hg : ∀ j, g (b (e j)) = b' j)
+    (hg0 : ∀ n ∉ Set.range e, g (b n) = 0) {I : Ideal O} {x : V}
+    (hx : x ∈ I • Submodule.span O (Set.range b)) : g x ∈ I • Submodule.span O (Set.range b') := by
+  refine map_mem_smul_span_range (fun n => ?_) hx
+  by_cases hn : n ∈ Set.range e
+  · obtain ⟨j, rfl⟩ := hn
+    exact hg j ▸ Submodule.subset_span ⟨j, rfl⟩
+  · exact hg0 n hn ▸ zero_mem _
+
+omit [IsLocalRing O] in
+/-- A linear map `g` that sends a basis `b'` to different members of `b` has a retraction that sends
+the other members of `b` to `0`, and `I` times the `O`-span of `b` into `I` times that of `b'`. -/
+private theorem exists_retraction (he : Function.Injective e) {g : W →ₗ[K] V}
+    (hg : ∀ j, g (b' j) = b (e j)) : ∃ r : V →ₗ[K] W, (∀ y, r (g y) = y) ∧
+      (∀ n ∉ Set.range e, r (b n) = 0) ∧ ∀ (I : Ideal O), ∀ x ∈ I • Submodule.span O (Set.range b),
+        r x ∈ I • Submodule.span O (Set.range b') := by
+  let r : V →ₗ[K] W := b.constr K (Function.extend e b' 0)
+  have hr (j : ν') : r (b (e j)) = b' j := by simp [r, he.extend_apply]
+  have hr0 (n : ν) (hn : n ∉ Set.range e) : r (b n) = 0 := by
+    simp [r, Function.extend_apply' _ _ _ hn]
+  have hrg : r ∘ₗ g = LinearMap.id := b'.ext fun j => by simp [hg, hr]
+  exact ⟨r, LinearMap.congr_fun hrg, hr0, fun I x => map_mem_smul_span_range_of_eq_zero hr hr0⟩
+
+omit [IsLocalRing O] in
+/-- A linear map that sends a basis to different members of another one reflects membership in the
+multiples of the `O`-spans. -/
+private theorem map_mem_smul_span_range_iff (he : Function.Injective e) {g : W →ₗ[K] V}
+    (hg : ∀ j, g (b' j) = b (e j)) {I : Ideal O} {x : W} :
+    g x ∈ I • Submodule.span O (Set.range b) ↔ x ∈ I • Submodule.span O (Set.range b') := by
+  obtain ⟨r, hrg, -, hr⟩ := exists_retraction (O := O) he hg
+  exact ⟨fun hx => hrg x ▸ hr I _ hx,
+    map_mem_smul_span_range fun j => hg j ▸ Submodule.subset_span ⟨e j, rfl⟩⟩
+
+/-- **Subspaces.** Let the `K`-basis `b` of `V` and its `O`-span be a crystal basis, and let
+`g : W → V` be a linear map that intertwines the operators and sends a basis `b'` of `W` to
+different members of `b`. If the members of `b'` lie in the `P'_μ`, then `b'` and its `O`-span are a
+crystal basis of `W`. -/
+theorem IsCrystalBasis.of_map_basis_eq
+    (h : IsCrystalBasis F E P (Submodule.span O (Set.range b)) (Set.range b))
+    (g : W →ₗ[K] V) (he : Function.Injective e) (hg : ∀ j, g (b' j) = b (e j))
+    (hF : ∀ k x, g (F' k x) = F k (g x)) (hE : ∀ k x, g (E' k x) = E k (g x))
+    (hP : ∀ j, ∃ μ, b' j ∈ P' μ) :
+    IsCrystalBasis F' E' P' (Submodule.span O (Set.range b')) (Set.range b') := by
+  have := h.isFractionRing
+  obtain ⟨r, hrg, hr0, hr⟩ := exists_retraction (O := O) he hg
+  have hsub (y : W) (j : ν') : y - b' j ∈ maximalIdeal O • Submodule.span O (Set.range b') ↔
+      g y - b (e j) ∈ maximalIdeal O • Submodule.span O (Set.range b) := by
+    rw [← map_mem_smul_span_range_iff he hg, map_sub, hg]
+  -- If `g y ≡ b n`, then `n` is in the range of `e`: otherwise `y ≡ 0` by the retraction.
+  have key {f : End K W} {f' : End K V} (hf : ∀ x, g (f x) = f' (g x)) (j : ν')
+      (hj : f' (b (e j)) ∈ maximalIdeal O • Submodule.span O (Set.range b) ∨
+        ∃ n, f' (b (e j)) - b n ∈ maximalIdeal O • Submodule.span O (Set.range b)) :
+      f (b' j) ∈ maximalIdeal O • Submodule.span O (Set.range b') ∨
+        ∃ l, f (b' j) - b' l ∈ maximalIdeal O • Submodule.span O (Set.range b') := by
+    rw [← hg, ← hf] at hj
+    refine hj.imp (map_mem_smul_span_range_iff he hg).mp ?_
+    rintro ⟨n, hn⟩
+    by_cases hne : n ∈ Set.range e
+    · obtain ⟨l, rfl⟩ := hne
+      exact ⟨l, (hsub _ _).mpr hn⟩
+    · have hy : f (b' j) ∈ maximalIdeal O • Submodule.span O (Set.range b') := by
+        simpa [hrg, hr0 n hne] using hr _ _ hn
+      refine absurd ?_ (h.notMem_smul (Set.mem_range_self n))
+      simpa using sub_mem ((map_mem_smul_span_range_iff he hg).mpr hy) hn
+  refine b'.isCrystalBasis hP
+    (fun k j => key (hF k) j (by simpa using h.F_mem_or_exists k _ ⟨e j, rfl⟩))
+    (fun k j => key (hE k) j (by simpa using h.E_mem_or_exists k _ ⟨e j, rfl⟩)) fun k j l => ?_
+  rw [hsub, hsub, hF, hE, hg, hg]
+  exact h.F_sub_mem_iff k _ ⟨e j, rfl⟩ _ ⟨e l, rfl⟩
+
+/-- An operator induced on the target of `g : V → W` maps the members of `b'` modulo `𝔪` times the
+`O`-span of `b'` to `0` or to members of `b'`, if the given operator does so for `b`. -/
+private theorem mem_or_exists_of_map_eq {g : V →ₗ[K] W} (hg : ∀ j, g (b (e j)) = b' j)
+    (hg0 : ∀ n ∉ Set.range e, g (b n) = 0) {f : End K V} {f' : End K W}
+    (hf : ∀ x, g (f x) = f' (g x))
+    (hb : ∀ n, f (b n) ∈ maximalIdeal O • Submodule.span O (Set.range b) ∨
+      ∃ n', f (b n) - b n' ∈ maximalIdeal O • Submodule.span O (Set.range b)) (j : ν') :
+    f' (b' j) ∈ maximalIdeal O • Submodule.span O (Set.range b') ∨
+      ∃ l, f (b (e j)) - b (e l) ∈ maximalIdeal O • Submodule.span O (Set.range b) ∧
+        f' (b' j) - b' l ∈ maximalIdeal O • Submodule.span O (Set.range b') := by
+  have hmap {x : V} (hx : x ∈ maximalIdeal O • Submodule.span O (Set.range b)) :=
+    map_mem_smul_span_range_of_eq_zero hg hg0 hx
+  rcases hb (e j) with h0 | ⟨n, hn⟩
+  · exact .inl (by simpa only [hf, hg] using hmap h0)
+  · by_cases hne : n ∈ Set.range e
+    · obtain ⟨l, rfl⟩ := hne
+      exact .inr ⟨l, hn, by simpa only [map_sub, hf, hg] using hmap hn⟩
+    · exact .inl (by simpa only [map_sub, hf, hg, hg0 n hne, sub_zero] using hmap hn)
+
+/-- **Quotients.** Let the `K`-basis `b` of `V` and its `O`-span be a crystal basis, and let
+`g : V → W` be a linear map that intertwines the operators, sends the members `b (e j)` of `b` to
+the members `b' j` of a basis of `W`, and sends the other members of `b` to `0`. If the `b' j` lie
+in the `P'_μ`, then `b'` and its `O`-span are a crystal basis of `W`. -/
+theorem IsCrystalBasis.of_map_basis_eq_or_eq_zero
+    (h : IsCrystalBasis F E P (Submodule.span O (Set.range b)) (Set.range b))
+    (g : V →ₗ[K] W) (hg : ∀ j, g (b (e j)) = b' j) (hg0 : ∀ n ∉ Set.range e, g (b n) = 0)
+    (hF : ∀ k x, g (F k x) = F' k (g x)) (hE : ∀ k x, g (E k x) = E' k (g x))
+    (hP : ∀ j, ∃ μ, b' j ∈ P' μ) :
+    IsCrystalBasis F' E' P' (Submodule.span O (Set.range b')) (Set.range b') := by
+  have := h.isFractionRing
+  have he : Function.Injective e := fun j l hjl => b'.injective (by rw [← hg, ← hg, hjl])
+  have hFb k := mem_or_exists_of_map_eq hg hg0 (hF k) fun n => by
+    simpa using h.F_mem_or_exists k _ ⟨n, rfl⟩
+  have hEb k := mem_or_exists_of_map_eq hg hg0 (hE k) fun n => by
+    simpa using h.E_mem_or_exists k _ ⟨n, rfl⟩
+  -- The section `b' j ↦ b (e j)` reflects membership in `𝔪` times the spans.
+  let s : W →ₗ[K] V := b'.constr K (b ∘ e)
+  have hs {y : W} := map_mem_smul_span_range_iff (O := O) (b := b) (b' := b') (g := s) he
+    (fun j => by simp [s]) (I := maximalIdeal O) (x := y)
+  -- One implication for a pair of operators `f₁`, `f₂` that both descend to `W`.
+  have hiff {f₁ f₂ : End K V} {f₁' f₂' : End K W} (hf₂ : ∀ x, g (f₂ x) = f₂' (g x))
+      (hb : ∀ n n', f₁ (b n) - b n' ∈ maximalIdeal O • Submodule.span O (Set.range b) →
+        f₂ (b n') - b n ∈ maximalIdeal O • Submodule.span O (Set.range b)) {j l : ν'}
+      (hj : f₁' (b' j) ∈ maximalIdeal O • Submodule.span O (Set.range b') ∨
+        ∃ m, f₁ (b (e j)) - b (e m) ∈ maximalIdeal O • Submodule.span O (Set.range b) ∧
+          f₁' (b' j) - b' m ∈ maximalIdeal O • Submodule.span O (Set.range b'))
+      (hjl : f₁' (b' j) - b' l ∈ maximalIdeal O • Submodule.span O (Set.range b')) :
+      f₂' (b' l) - b' j ∈ maximalIdeal O • Submodule.span O (Set.range b') := by
+    rcases hj with h0 | ⟨m, h1, h2⟩
+    · refine absurd (hs.mpr (by simpa using sub_mem h0 hjl : b' l ∈ _)) ?_
+      simpa [s] using h.notMem_smul (Set.mem_range_self (e l))
+    · have hml : b' m - b' l ∈ maximalIdeal O • Submodule.span O (Set.range b') := by
+        simpa using sub_mem hjl h2
+      obtain rfl : m = l := he <| b.injective <| h.eq_of_sub_mem_smul ⟨e m, rfl⟩ ⟨e l, rfl⟩ <| by
+        simpa [s] using hs.mpr hml
+      simpa only [map_sub, hf₂, hg] using map_mem_smul_span_range_of_eq_zero hg hg0 (hb _ _ h1)
+  exact b'.isCrystalBasis hP (fun k j => (hFb k j).imp_right fun ⟨l, _, hl⟩ => ⟨l, hl⟩)
+    (fun k j => (hEb k j).imp_right fun ⟨l, _, hl⟩ => ⟨l, hl⟩) fun k j l =>
+      ⟨hiff (hE k) (fun n n' => (h.F_sub_mem_iff k _ ⟨n, rfl⟩ _ ⟨n', rfl⟩).mp) (hFb k j),
+        hiff (hF k) (fun n n' => (h.F_sub_mem_iff k _ ⟨n', rfl⟩ _ ⟨n, rfl⟩).mpr) (hEb k l)⟩
+
+end Subquotient
 
 end OfBasis
 
