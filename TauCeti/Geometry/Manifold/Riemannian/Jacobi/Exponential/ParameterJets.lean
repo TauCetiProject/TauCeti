@@ -27,6 +27,39 @@ public noncomputable section
 open Bundle CovariantDerivative Set
 open scoped ContDiff InnerProductSpace Manifold TauCeti.OperatorNorm Topology
 
+/-- A function with no values other than `c` and `0` has all its derivatives bounded by any bound
+for `‖c‖`: wherever it is differentiable it is locally constant. -/
+private theorem norm_iteratedFDeriv_le_of_forall_eq_or_eq_zero {X Y : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    {g : X → Y} {c : Y} {C : ℝ} (hg : ∀ x, g x = c ∨ g x = 0) (hc : ‖c‖ ≤ C) (j : ℕ) (x : X) :
+    ‖iteratedFDeriv ℝ j g x‖ ≤ C := by
+  have hderiv : fderiv ℝ g = 0 := by
+    funext x
+    by_cases hd : DifferentiableAt ℝ g x
+    · have hconst : g =ᶠ[𝓝 x] fun _ ↦ g x := by
+        rcases eq_or_ne c 0 with h0 | h0
+        · exact .of_forall fun y ↦ by
+            rcases hg y with hy | hy <;> rcases hg x with hx | hx <;> simp [hy, hx, h0]
+        rcases hg x with hx | hx
+        · filter_upwards [hd.continuousAt.eventually_ne (hx ▸ h0 : g x ≠ 0)] with y hy
+          rw [hx]
+          exact (hg y).resolve_right hy
+        · filter_upwards [hd.continuousAt.eventually_ne (hx ▸ h0.symm : g x ≠ c)] with y hy
+          rw [hx]
+          exact (hg y).resolve_left hy
+      rw [hconst.fderiv_eq, fderiv_const_apply, Pi.zero_apply]
+    · exact fderiv_zero_of_not_differentiableAt hd
+  cases j with
+  | zero =>
+    rw [norm_iteratedFDeriv_zero]
+    rcases hg x with hx | hx
+    · rwa [hx]
+    · rw [hx, norm_zero]
+      exact (norm_nonneg c).trans hc
+  | succ j =>
+    rw [← norm_iteratedFDeriv_fderiv, hderiv, iteratedFDeriv_zero, Pi.zero_apply, norm_zero]
+    exact (norm_nonneg c).trans hc
+
 namespace TauCeti.Manifold.IsNormalDomain
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -46,48 +79,21 @@ private theorem radialJacobiFamily_initialJet_le {l r : ℝ} (hlr : l ≤ r) (q 
       (h.radialJacobiPositionFamily b hlr (0, q),
         h.radialJacobiVelocityFamily b hlr (0, q))) q‖ ≤ 1 := by
   classical
-  obtain ⟨g, hg⟩ : ∃ g, g = fun q ↦ (h.radialJacobiPositionFamily b hlr (0, q),
-    h.radialJacobiVelocityFamily b hlr (0, q)) := ⟨_, rfl⟩
-  rw [← hg]
   -- At time zero the position vanishes and the velocity is the identity or zero.
-  have hval (q : V) : g q = if ∀ s ∈ Icc l r, s • q ∈ U then
-      ((0 : V →L[ℝ] V), ContinuousLinearMap.id ℝ V) else 0 := by
-    simp only [hg]
-    split_ifs with hseg
-    · rw [h.radialJacobiPositionFamily_eq b hlr (z := (0, q)) hseg,
+  refine norm_iteratedFDeriv_le_of_forall_eq_or_eq_zero
+    (c := ((0 : V →L[ℝ] V), ContinuousLinearMap.id ℝ V)) (fun q ↦ ?_) ?_ j q
+  · by_cases hseg : ∀ s ∈ Icc l r, s • q ∈ U
+    · left
+      rw [h.radialJacobiPositionFamily_eq b hlr (z := (0, q)) hseg,
         h.radialJacobiVelocityFamily_eq b hlr (z := (0, q)) hseg,
         radialJacobiPosition_zero, radialJacobiVelocity_zero]
-    · have hseg' : ∃ s, l ≤ s ∧ s ≤ r ∧ s • q ∉ U := by simpa [and_assoc] using hseg
+    · right
+      have hseg' : ∃ s, l ≤ s ∧ s ≤ r ∧ s • q ∉ U := by simpa [and_assoc] using hseg
       rw [h.radialJacobiPositionFamily_eq_zero b hlr (z := (0, q)) hseg',
         h.radialJacobiVelocityFamily_eq_zero b hlr (z := (0, q)) hseg', Prod.mk_zero_zero]
-  have hnorm (q : V) : ‖g q‖ ≤ 1 := by
-    rw [hval]
-    split_ifs
-    · rw [Prod.norm_def]
-      exact max_le (by simp) (ContinuousLinearMap.norm_id_le (𝕜 := ℝ))
-    · simp
-  -- A function with two values has zero derivative wherever it is differentiable.
-  have hderiv : fderiv ℝ g = 0 := by
-    funext x
-    by_cases hd : DifferentiableAt ℝ g x
-    · have hconst : g =ᶠ[𝓝 x] fun _ ↦ g x := by
-        have hne : ∀ᶠ y in 𝓝 x, ∀ c ∈ ({((0 : V →L[ℝ] V), ContinuousLinearMap.id ℝ V), 0} :
-            Set _), g x ≠ c → g y ≠ c :=
-          (Set.toFinite _).eventually_all.2 fun c _ ↦ by
-            by_cases hc : g x = c
-            · exact .of_forall fun _ h ↦ absurd hc h
-            · exact (hd.continuousAt.eventually_ne hc).mono fun _ h _ ↦ h
-        have hmem (y : V) : g y ∈ ({((0 : V →L[ℝ] V), ContinuousLinearMap.id ℝ V), 0} : Set _) := by
-          rw [hval]
-          split_ifs <;> simp
-        exact hne.mono fun y hy ↦ by_contra fun hyx ↦ hy (g y) (hmem y) (Ne.symm hyx) rfl
-      rw [hconst.fderiv_eq, fderiv_const_apply, Pi.zero_apply]
-    · exact fderiv_zero_of_not_differentiableAt hd
-  cases j with
-  | zero => simpa only [norm_iteratedFDeriv_zero] using hnorm q
-  | succ j =>
-    rw [← norm_iteratedFDeriv_fderiv, hderiv, iteratedFDeriv_zero, Pi.zero_apply, norm_zero]
-    exact zero_le_one
+  · rw [Prod.norm_def]
+    exact max_le (ContinuousLinearMap.opNorm_zero.trans_le zero_le_one)
+      (ContinuousLinearMap.norm_id_le (𝕜 := ℝ))
 
 /-- Parameter jets of the constructed exponential Jacobi operator and its covariant velocity
 are controlled by the parameter jets of actual transported curvature. If the ray-parameter jets of
