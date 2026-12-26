@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn.TopDegree
-public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.LivesOver
+public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.Representing
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted
 
 /-!
