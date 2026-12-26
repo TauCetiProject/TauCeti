@@ -139,6 +139,23 @@ lemma measurable_renewalRestart (hT : ∀ n, Measurable (T n)) (t : ℝ≥0) (n 
 
 variable {P : Measure Ω}
 
+/-- If the increments agree almost everywhere at each index, then on one event of full
+measure the restarted sequences agree at every observation time. -/
+theorem renewalRestart_congr_ae {T' : ℕ → Ω → ℝ≥0} (h : ∀ n, T n =ᵐ[P] T' n) :
+    ∀ᵐ ω ∂P, ∀ t n, renewalRestart T t n ω = renewalRestart T' t n ω := by
+  filter_upwards [ae_all_iff.mpr h, renewalCountNat_congr_ae h, renewalExcess_congr_ae h]
+    with ω hgap hcount hexcess t n
+  cases n <;> simp only [renewalRestart_zero, renewalRestart_succ, hcount, hexcess, hgap]
+
+/-- Almost-everywhere measurable increments give almost-everywhere measurable restarted
+increments at every observation time. -/
+@[fun_prop]
+theorem aemeasurable_renewalRestart (hT : ∀ n, AEMeasurable (T n) P) (t : ℝ≥0) (n : ℕ) :
+    AEMeasurable (renewalRestart T t n) P := by
+  apply (measurable_renewalRestart (fun k ↦ (hT k).measurable_mk) t n).aemeasurable.congr
+  filter_upwards [renewalRestart_congr_ae fun k ↦ (hT k).ae_eq_mk.symm] with ω hω
+  exact hω t n
+
 /-- For nondegenerate i.i.d. increments, the restart identity holds on one event of full
 measure, simultaneously at every observation time and future time. -/
 theorem ae_renewalCountNat_renewalRestart (hindep : iIndepFun T P)
