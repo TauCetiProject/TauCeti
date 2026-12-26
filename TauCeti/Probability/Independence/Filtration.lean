@@ -61,7 +61,9 @@ optimal stopping, where the filtration may carry more information than the proce
   values after time `i` are jointly independent of the natural filtration at time `i`.
 * `ProbabilityTheory.iIndepFun.indep_comap_natural_of_lt_of_lt`: for independent
   `f 0, …, f (n - 1)`, each `f j`, `j < n`, is independent of the natural filtration at every
-  earlier time, which supplies the hypothesis of the two previous results for that filtration.
+  earlier time, which supplies the hypothesis of
+  `MeasureTheory.Adapted.measure_inter_biInter_preimage_eq_mul_prod` and
+  `MeasureTheory.Adapted.measure_biInter_preimage_eq_prod` for the natural filtration.
 -/
 
 public section
