@@ -20,10 +20,10 @@ import TauCeti.GroupTheory.GroupAction.Hom
 A convergence action of a group by homeomorphisms on a compact metrizable space with at least three
 points is *geometrically finite* if every point of the space is conical or bounded parabolic. The
 stabilizers of the bounded parabolic points are the *peripheral subgroups* of the action. Such
-actions describe relative hyperbolicity dynamically: a nonelementary group that is hyperbolic
-relative to finitely many finitely generated infinite subgroups acts in this way on its Bowditch
-boundary, and the peripheral subgroups are the conjugates of the given ones. This is background from
-the references and is not formalized here.
+actions describe relative hyperbolicity dynamically: a group that is not virtually cyclic and is
+hyperbolic relative to finitely many finitely generated infinite proper subgroups acts in this way
+on its Bowditch boundary, and the peripheral subgroups are the conjugates of the given ones. This is
+background from the references and is not formalized here.
 
 The hypothesis on the number of points excludes degenerate examples: on a space with two points
 every action is a convergence action, and all points are conical.
