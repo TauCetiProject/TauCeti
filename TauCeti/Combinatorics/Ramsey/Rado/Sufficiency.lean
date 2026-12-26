@@ -30,8 +30,8 @@ denominators with `c`, and take `y i = ∑ s, c d i s x s`, which lies in row `b
 
 ## Main results
 
-* `Matrix.exists_mpc_of_forall_sum_mem_span`: `(t, p, c)`-sets contain solutions, where `t` is the
-  number of blocks of a given partition.
+* `Matrix.exists_mpcSet_of_forall_sum_mem_span`: `(t, p, c)`-sets contain solutions, where `t` is
+  the number of blocks of a given partition.
 * `Matrix.ColumnsCondition.exists_mpc`: the same for some `t`, under the columns condition.
 * `Matrix.ColumnsCondition.exists_mono_solution_le`: monochromatic positive solutions with entries
   at most `mpcNumber t p c κ'`.
@@ -58,7 +58,7 @@ variable {ι κ : Type*} [Fintype κ]
 /-- **Solutions in `(t, p, c)`-sets, for given blocks**: if the partition `b` of the columns into
 `t` blocks witnesses the columns condition, then for suitable `p, c ≥ 1` every `(t, p, c)`-set
 contains a solution of `A y = 0`. -/
-theorem exists_mpc_of_forall_sum_mem_span {A : Matrix ι κ ℚ} {t : ℕ} {b : κ → Fin t}
+theorem exists_mpcSet_of_forall_sum_mem_span {A : Matrix ι κ ℚ} {t : ℕ} {b : κ → Fin t}
     (hb : ∀ s, ∑ i with b i = s, A.col i ∈ Submodule.span ℚ (A.col '' {i | b i < s})) :
     ∃ p c : ℕ, 1 ≤ p ∧ 1 ≤ c ∧ ∀ x : Fin t → ℤ, ∃ y : κ → ℤ, (∀ i, y i ∈ mpcSet p c x) ∧
       A *ᵥ (fun i ↦ (y i : ℚ)) = 0 := by
@@ -100,16 +100,16 @@ theorem exists_mpc_of_forall_sum_mem_span {A : Matrix ι κ ℚ} {t : ℕ} {b : 
 
 /-- **Solutions in `(t, p, c)`-sets**: if `A` satisfies the columns condition, there are `t` and
 `p, c ≥ 1` such that every `(t, p, c)`-set contains a solution of `A y = 0`. For a given partition
-of the columns, `exists_mpc_of_forall_sum_mem_span` gives this with `t` its number of blocks. -/
+of the columns, `exists_mpcSet_of_forall_sum_mem_span` gives this with `t` its number of blocks. -/
 theorem ColumnsCondition.exists_mpc {A : Matrix ι κ ℚ} (hA : A.ColumnsCondition) :
     ∃ t p c : ℕ, 1 ≤ p ∧ 1 ≤ c ∧ ∀ x : Fin t → ℤ, ∃ y : κ → ℤ, (∀ i, y i ∈ mpcSet p c x) ∧
       A *ᵥ (fun i ↦ (y i : ℚ)) = 0 := by
   obtain ⟨t, b, hb⟩ := columnsCondition_iff.1 hA
-  exact ⟨t, exists_mpc_of_forall_sum_mem_span hb⟩
+  exact ⟨t, exists_mpcSet_of_forall_sum_mem_span hb⟩
 
 /-- Turning solutions in `(t, p, c)`-sets into monochromatic positive solutions bounded by
 `mpcNumber t p c κ'`, by Deuber's theorem. -/
-theorem exists_mono_solution_le_of_forall_mpc {A : Matrix ι κ ℚ} {t p c : ℕ} (hc : 1 ≤ c)
+theorem exists_mono_solution_le_of_forall_mpcSet {A : Matrix ι κ ℚ} {t p c : ℕ} (hc : 1 ≤ c)
     (h : ∀ x : Fin t → ℤ, ∃ y : κ → ℤ, (∀ i, y i ∈ mpcSet p c x) ∧ A *ᵥ (fun i ↦ (y i : ℚ)) = 0)
     {κ' : Type*} [Finite κ'] (χ : ℕ → κ') :
     ∃ x : κ → ℕ, (∀ i, 0 < x i ∧ x i ≤ mpcNumber t p c κ') ∧
@@ -126,14 +126,14 @@ theorem exists_mono_solution_le_of_forall_mpc {A : Matrix ι κ ℚ} {t p c : �
 
 /-- **Sufficiency with a bound**: under the columns condition, every finite colouring has a
 monochromatic positive solution with entries at most a `(t, p, c)` number. For a given partition of
-the columns into `t` blocks, combine `exists_mpc_of_forall_sum_mem_span` with
-`exists_mono_solution_le_of_forall_mpc` to get the bound for that `t`. -/
+the columns into `t` blocks, combine `exists_mpcSet_of_forall_sum_mem_span` with
+`exists_mono_solution_le_of_forall_mpcSet` to get the bound for that `t`. -/
 theorem ColumnsCondition.exists_mono_solution_le {A : Matrix ι κ ℚ} (hA : A.ColumnsCondition) :
     ∃ t p c : ℕ, 1 ≤ p ∧ 1 ≤ c ∧ ∀ (κ' : Type*) [Finite κ'] (χ : ℕ → κ'),
       ∃ x : κ → ℕ, (∀ i, 0 < x i ∧ x i ≤ mpcNumber t p c κ') ∧
         A *ᵥ (fun i ↦ (x i : ℚ)) = 0 ∧ ∀ i j, χ (x i) = χ (x j) := by
   obtain ⟨t, p, c, hp, hc, h⟩ := hA.exists_mpc
-  exact ⟨t, p, c, hp, hc, fun _ _ χ ↦ exists_mono_solution_le_of_forall_mpc hc h χ⟩
+  exact ⟨t, p, c, hp, hc, fun _ _ χ ↦ exists_mono_solution_le_of_forall_mpcSet hc h χ⟩
 
 /-- **Rado's theorem**: a system `A x = 0` with rational coefficients is partition regular exactly
 when `A` satisfies the columns condition. -/
@@ -172,7 +172,7 @@ integers at most `mpcNumber 2 1 1 κ'`. -/
 theorem exists_mono_schur_le {κ' : Type*} [Finite κ'] (χ : ℕ → κ') :
     ∃ x : Fin 3 → ℕ, (∀ i, 0 < x i ∧ x i ≤ mpcNumber 2 1 1 κ') ∧ x 0 + x 1 = x 2 ∧
       ∀ i j, χ (x i) = χ (x j) := by
-  obtain ⟨x, hx, hAx, hχ⟩ := Matrix.exists_mono_solution_le_of_forall_mpc le_rfl
+  obtain ⟨x, hx, hAx, hχ⟩ := Matrix.exists_mono_solution_le_of_forall_mpcSet le_rfl
     (fun x ↦ ⟨_, schur_mem_mpcSet x, schur_mulVec_eq_zero x⟩) χ
   refine ⟨x, hx, ?_, hχ⟩
   have h := congrFun hAx 0
