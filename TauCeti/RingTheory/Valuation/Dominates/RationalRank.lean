@@ -7,15 +7,14 @@ module
 
 public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.RingTheory.Valuation.Dominates
 import Mathlib.GroupTheory.ArchimedeanDensely
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.RingTheory.Localization.Integer
-import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.LocalRing.HilbertSamuel
 import TauCeti.RingTheory.LocalRing.SystemOfParameters
-import TauCeti.Topology.Algebra.Order.Polynomial
 
 /-!
 # The rational rank of a real valuation dominating a Noetherian local ring
@@ -28,26 +27,32 @@ value group is at most the Krull dimension of `R`. This is the bound on the rati
 Abhyankar inequality `rr(Γ_V) + trdeg(κ_V / κ_R) ≤ dim R` for real valuations, the case to which
 Huneke and Swanson reduce the general inequality by induction on the dimension.
 
-The proof counts values. Let `x₁, …, x_r, y ∈ R` be such that the differences
-`v(x_i) - v(y)` are linearly independent over `ℤ`, and such that every power of `𝔪` beyond some
-point has values above `v(x_i)` and `v(y)`. Let `μ` be the least of these values. For `k ≥ 1`, the
-`k ^ r` elements `x^β y^(rk - |β|)` with `0 ≤ β_i < k` have pairwise distinct values, all at least
-`rk·μ`, so their valuation ideals `{f ∈ R : v(f) ≥ γ}` form a strict chain of `k ^ r` ideals
-containing `𝔪 ^ (Nrk)`, where `𝔪 ^ N` has values at least `μ`. Hence
-`k ^ r ≤ ℓ(R ⧸ 𝔪 ^ (Nrk)) + 1`. The length is bounded for large `k` by a polynomial in `k` of
-degree at most `dim R`, so `r ≤ dim R`
-(`TauCeti.natCast_le_ringKrullDim_of_forall_pow_le_length_add_one`).
+The proof counts values, and only uses the valuation `r ↦ v(r)` of `R`, which is nonnegative. Let
+`x₁, …, x_r, y ∈ R` be such that the differences `v(x_i) - v(y)` are linearly independent over
+`ℤ`, and such that every power of `𝔪` beyond some point has values at least `v(x_i)` and `v(y)`.
+Let `μ` be the greatest of these values, and `N` be such that `𝔪 ^ N` has values at least `μ`.
+For `k ≥ 1`, the `k ^ r` elements `x^β y^(rk - |β|)` with `0 ≤ β_i < k` have pairwise distinct
+values, all at most `rk·μ`, so their valuation ideals `{f ∈ R : v(f) ≥ γ}` form a strict chain of
+`k ^ r` ideals containing `𝔪 ^ (Nrk)`. Hence `k ^ r ≤ ℓ(R ⧸ 𝔪 ^ (Nrk)) + 1`. The length is bounded
+for large `k` by a polynomial in `k` of degree at most `dim R`, so `r ≤ dim R`
+(`TauCeti.natCast_le_ringKrullDim_of_eventually_pow_le_mul_length_add_one`).
 
-For a valuation with archimedean value group, every element of `R` with nonzero value bounds the
-values of some power of `𝔪`. If `R` has fraction field `K`, every finite family of elements of the
-value group, after clearing denominators, has the form `v(x_i) - v(y)` with `x_i, y ∈ R`, which
-gives the bound on the rational rank.
+For a valuation with archimedean value group, every element of `R` with finite value (nonzero
+image in `K`) bounds the values of some power of `𝔪`. If `R` has fraction field `K`, every finite
+family of elements of the value group, after clearing denominators, has the form `v(x_i) - v(y)`
+with `x_i, y ∈ R`, which gives the bound on the rational rank.
 
 ## Main results
 
-* `ValuationSubring.Dominates.card_le_ringKrullDim`: if `V` dominates `R` and `x : ι → R`,
-  `y : R` have values bounding those of powers of `𝔪`, with the `v(x_i) - v(y)` independent over
-  `ℤ`, then the cardinality of `ι` is at most `dim R`.
+* `Valuation.card_le_length_add_one`: for a valuation `v` of `R` bounded by `1`, if an ideal `J`
+  lies in the valuation ideals of the members of a finite set `T` of values, then
+  `#T ≤ ℓ(R ⧸ J) + 1`.
+* `Valuation.card_le_ringKrullDim`: if `v` is a valuation of a Noetherian local ring `R` bounded
+  by `1`, and `x : ι → R`, `y : R` have values bounding those of powers of `𝔪`, with the
+  `v(x_i) - v(y)` independent over `ℤ`, then the cardinality of `ι` is at most `dim R`.
+* `Valuation.exists_maximalIdeal_pow_le_leIdealOfLeOne`: for such a valuation with archimedean
+  value group that is below `1` on `𝔪`, every nonzero value bounds the values of some power
+  of `𝔪`.
 * `ValuationSubring.Dominates.rank_valueGroup_le_ringKrullDim`: a valuation subring with
   archimedean value group dominating a Noetherian local ring `R` with fraction field `K` has
   rational rank at most `dim R`.
@@ -62,112 +67,77 @@ gives the bound on the rational rank.
 
 public section
 
-open IsLocalRing Filter Polynomial
+open IsLocalRing
 
-namespace ValuationSubring
+namespace Valuation
 
-variable {K : Type*} [Field K] {V : ValuationSubring K} {R : Type*} [CommRing R] [IsLocalRing R]
-  [Algebra R K]
+variable {R : Type*} [CommRing R] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+  (v : Valuation R Γ₀)
 
-namespace Dominates
-
-/-- The ideal of the elements of `R` whose value under a valuation dominating `R` is at most
-`γ`, in Mathlib's multiplicative convention; additively, the elements of value at least `γ`. -/
-private def leIdeal (hV : V.Dominates R) (γ : V.ValueGroup) : Ideal R where
-  carrier := {r | V.valuation (algebraMap R K r) ≤ γ}
-  add_mem' {a b} ha hb := by
-    rw [Set.mem_ofPred_eq, map_add]
-    exact (Valuation.map_add _ _ _).trans (max_le ha hb)
-  zero_mem' := by simp
-  smul_mem' c r hr := by
-    rw [Set.mem_ofPred_eq, smul_eq_mul, map_mul, map_mul]
-    exact mul_le_of_le_one_of_le (hV.isCenteredAt.valuation_algebraMap_le_one c) hr
-
-private theorem mem_leIdeal (hV : V.Dominates R) {γ : V.ValueGroup} {r : R} :
-    r ∈ hV.leIdeal γ ↔ V.valuation (algebraMap R K r) ≤ γ :=
-  Iff.rfl
-
-private theorem leIdeal_mono (hV : V.Dominates R) {γ δ : V.ValueGroup} (h : γ ≤ δ) :
-    hV.leIdeal γ ≤ hV.leIdeal δ :=
-  fun _ hr ↦ (hV.mem_leIdeal.mp hr).trans h
-
-private theorem leIdeal_pow_le (hV : V.Dominates R) (γ : V.ValueGroup) (n : ℕ) :
-    hV.leIdeal γ ^ n ≤ hV.leIdeal (γ ^ n) := by
-  induction n with
-  | zero =>
-    rw [pow_zero, pow_zero, Ideal.one_eq_top]
-    exact fun r _ ↦ hV.mem_leIdeal.mpr (hV.isCenteredAt.valuation_algebraMap_le_one r)
-  | succ n ih =>
-    rw [pow_succ, pow_succ]
-    refine Ideal.mul_le.mpr fun a ha b hb ↦ ?_
-    rw [mem_leIdeal, map_mul, map_mul]
-    exact mul_le_mul' (ih ha) hb
-
-/-- If an ideal `J` of `R` lies in the valuation ideals of the members of a finite set `T` of values
-of elements of `R`, then `#T ≤ ℓ(R ⧸ J) + 1`: these valuation ideals form a strict chain of `#T`
+/-- **Distinct values give a chain of ideals.** Let `v` be a valuation of `R` bounded by `1`. If
+an ideal `J` of `R` lies in the valuation ideals of the members of a finite set `T` of values of
+elements of `R`, then `#T ≤ ℓ(R ⧸ J) + 1`: these valuation ideals form a strict chain of `#T`
 ideals containing `J`. -/
-private theorem card_le_length_add_one (hV : V.Dominates R) (T : Finset V.ValueGroup)
-    (hT : ∀ γ ∈ T, ∃ r : R, V.valuation (algebraMap R K r) = γ) {J : Ideal R}
-    (hJ : ∀ γ ∈ T, J ≤ hV.leIdeal γ) :
+theorem card_le_length_add_one (hv : ∀ r, v r ≤ 1) (T : Finset Γ₀) (hT : ∀ γ ∈ T, ∃ r, v r = γ)
+    {J : Ideal R} (hJ : ∀ γ ∈ T, J ≤ v.leIdealOfLeOne hv γ) :
     (T.card : ℕ∞) ≤ Module.length R (R ⧸ J) + 1 := by
   cases hc : T.card with
   | zero => simp
   | succ n =>
     let e := T.orderEmbOfFin hc
     have hmem (i : Fin (n + 1)) : e i ∈ T := T.orderEmbOfFin_mem hc i
-    let F : Fin (n + 1) → Set.Ici J := fun i ↦ ⟨hV.leIdeal (e i), hJ _ (hmem i)⟩
-    have hF : StrictMono F := by
+    have hF : StrictMono fun i ↦ v.leIdealOfLeOne hv (e i) := by
       intro i j hij
       have hlt : e i < e j := e.strictMono hij
       obtain ⟨r, hr⟩ := hT _ (hmem j)
-      refine lt_of_le_of_ne (Subtype.mk_le_mk.mpr (hV.leIdeal_mono hlt.le)) fun heq ↦ ?_
-      have hrj : r ∈ hV.leIdeal (e j) := hV.mem_leIdeal.mpr hr.le
-      have heq' : hV.leIdeal (e i) = hV.leIdeal (e j) := congrArg Subtype.val heq
-      rw [← heq'] at hrj
-      exact (hr ▸ hlt).not_ge (hV.mem_leIdeal.mp hrj)
-    let p : LTSeries (Submodule R (R ⧸ J)) :=
-      LTSeries.mk n (fun i ↦ (Submodule.comapMkQRelIso J).symm (F i))
-        ((Submodule.comapMkQRelIso J).symm.strictMono.comp hF)
-    have h := Order.LTSeries.length_le_krullDim p
-    rw [← Module.coe_length] at h
-    have h' : (n : ℕ∞) ≤ Module.length R (R ⧸ J) := by exact_mod_cast h
+      refine lt_of_le_of_ne (leIdealOfLeOne_mono hv hlt.le) fun heq ↦ ?_
+      have hrj : r ∈ v.leIdealOfLeOne hv (e j) := mem_leIdealOfLeOne.mpr hr.le
+      have heq' : v.leIdealOfLeOne hv (e i) = v.leIdealOfLeOne hv (e j) := heq
+      rw [← heq', mem_leIdealOfLeOne] at hrj
+      exact (hr ▸ hlt).not_ge hrj
+    have h : (n : ℕ∞) ≤ Module.length R (R ⧸ J) := by
+      rw [Module.length_quotient]
+      exact Order.length_le_coheight (p := LTSeries.mk n _ hF) (hJ _ (hmem 0))
     push_cast
-    exact add_le_add_left h' 1
+    exact add_le_add_left h 1
 
-/-- The counting step: if the values `v(x_i) - v(y)` are independent over `ℤ` and `𝔪 ^ L` has
-values at least a lower bound `μ` of the values of the `x_i` and `y`, then for every `k` the
-`k ^ r` elements `x^β y^(rk - |β|)` with `β_i < k` have distinct values, at least `rk·μ`, so that
-`k ^ r ≤ ℓ(R ⧸ 𝔪 ^ (Lrk)) + 1`, where `r` is the cardinality of `ι`. -/
-private theorem pow_card_le_length_add_one (hV : V.Dominates R) {ι : Type*} [Fintype ι]
+variable [IsLocalRing R]
+
+/-- The counting step, in Mathlib's multiplicative convention for a valuation `v` of `R` bounded
+by `1`. Suppose that the values `v(x_i) / v(y)` are independent over `ℤ`, that `μ` is a lower
+bound of the values of the `x_i` and `y`, and that `𝔪 ^ L` has values at most `μ`. Then for every
+`k` the `k ^ r` elements `x^β y^(rk - |β|)` with `β_i < k` have distinct values, at least
+`μ ^ (rk)`, so that `k ^ r ≤ ℓ(R ⧸ 𝔪 ^ (Lrk)) + 1`, where `r` is the cardinality of `ι`.
+Additively: `μ` is an upper bound of the values of the `x_i` and `y`, `𝔪 ^ L` has values at least
+`μ`, and the monomials have values at most `rk·μ`. -/
+private theorem pow_card_le_length_add_one (hv : ∀ r, v r ≤ 1) {ι : Type*} [Fintype ι]
     (x : ι → R) (y : R)
     (hxy : ∀ β β' : ι → ℕ, β ≠ β' →
-      V.valuation (algebraMap R K ((∏ i, x i ^ β i) * y ^ ∑ i, β' i)) ≠
-        V.valuation (algebraMap R K ((∏ i, x i ^ β' i) * y ^ ∑ i, β i)))
-    (hy0 : V.valuation (algebraMap R K y) ≠ 0) {μ : V.ValueGroup}
-    (hμx : ∀ i, μ ≤ V.valuation (algebraMap R K (x i))) (hμy : μ ≤ V.valuation (algebraMap R K y))
-    {L : ℕ} (hL : maximalIdeal R ^ L ≤ hV.leIdeal μ) (k : ℕ) :
+      v ((∏ i, x i ^ β i) * y ^ ∑ i, β' i) ≠ v ((∏ i, x i ^ β' i) * y ^ ∑ i, β i))
+    (hy0 : v y ≠ 0) {μ : Γ₀} (hμx : ∀ i, μ ≤ v (x i)) (hμy : μ ≤ v y)
+    {L : ℕ} (hL : maximalIdeal R ^ L ≤ v.leIdealOfLeOne hv μ) (k : ℕ) :
     ((k ^ Fintype.card ι : ℕ) : ℕ∞) ≤
       Module.length R (R ⧸ maximalIdeal R ^ (L * (Fintype.card ι * k))) + 1 := by
   classical
   set D := Fintype.card ι * k
-  set c := V.valuation (algebraMap R K y)
+  set c := v y
   let z : (ι → ℕ) → R := fun β ↦ (∏ i, x i ^ β i) * y ^ (D - ∑ i, β i)
   let B := Fintype.piFinset fun _ : ι ↦ Finset.range k
-  have hvz (β : ι → ℕ) (n : ℕ) : V.valuation (algebraMap R K ((∏ i, x i ^ β i) * y ^ n)) =
-      (∏ i, V.valuation (algebraMap R K (x i)) ^ β i) * c ^ n := by
+  have hvz (β : ι → ℕ) (n : ℕ) :
+      v ((∏ i, x i ^ β i) * y ^ n) = (∏ i, v (x i) ^ β i) * c ^ n := by
     simp [c]
   have hsum (β : ι → ℕ) (hβ : β ∈ B) : ∑ i, β i ≤ D := by
     have hle : ∀ i ∈ Finset.univ, β i ≤ k := fun i _ ↦
       (Finset.mem_range.mp (Fintype.mem_piFinset.mp hβ i)).le
     simpa [D] using Finset.sum_le_card_nsmul _ _ _ hle
   -- Distinct exponents give distinct values: multiply both values by `c ^ (|β| + |β'|)`.
-  have hinj : Set.InjOn (fun β ↦ V.valuation (algebraMap R K (z β))) B := by
+  have hinj : Set.InjOn (fun β ↦ v (z β)) B := by
     intro β hβ β' hβ' h
     by_contra hne
     refine hxy β β' hne ?_
     simp only [z, hvz] at h ⊢
-    generalize ∏ i, V.valuation (algebraMap R K (x i)) ^ β i = A at h ⊢
-    generalize ∏ i, V.valuation (algebraMap R K (x i)) ^ β' i = A' at h ⊢
+    generalize ∏ i, v (x i) ^ β i = A at h ⊢
+    generalize ∏ i, v (x i) ^ β' i = A' at h ⊢
     have hD : D - ∑ i, β i + (∑ i, β i + ∑ i, β' i) = ∑ i, β' i + D := by
       have := hsum β hβ; omega
     have hD' : D - ∑ i, β' i + (∑ i, β i + ∑ i, β' i) = ∑ i, β i + D := by
@@ -177,14 +147,14 @@ private theorem pow_card_le_length_add_one (hV : V.Dominates R) {ι : Type*} [Fi
           rw [mul_assoc, mul_assoc, ← pow_add, ← pow_add, hD]
       _ = A' * c ^ (D - ∑ i, β' i) * c ^ (∑ i, β i + ∑ i, β' i) := by rw [h]
       _ = A' * c ^ (∑ i, β i) * c ^ D := by rw [mul_assoc, mul_assoc, ← pow_add, ← pow_add, hD']
-  have hval (β : ι → ℕ) (hβ : β ∈ B) : μ ^ D ≤ V.valuation (algebraMap R K (z β)) := by
+  have hval (β : ι → ℕ) (hβ : β ∈ B) : μ ^ D ≤ v (z β) := by
     calc μ ^ D = (∏ i, μ ^ β i) * μ ^ (D - ∑ i, β i) := by
           rw [Finset.prod_pow_eq_pow_sum, ← pow_add, Nat.add_sub_cancel' (hsum β hβ)]
-      _ ≤ (∏ i, V.valuation (algebraMap R K (x i)) ^ β i) * c ^ (D - ∑ i, β i) :=
+      _ ≤ (∏ i, v (x i) ^ β i) * c ^ (D - ∑ i, β i) :=
           mul_le_mul' (Finset.prod_le_prod fun i _ ↦ pow_le_pow_left₀ zero_le (hμx i) _)
             (pow_le_pow_left₀ zero_le hμy _)
-      _ = V.valuation (algebraMap R K (z β)) := (hvz β _).symm
-  have h := hV.card_le_length_add_one (B.image fun β ↦ V.valuation (algebraMap R K (z β)))
+      _ = v (z β) := (hvz β _).symm
+  have h := v.card_le_length_add_one hv (B.image fun β ↦ v (z β))
     (fun γ hγ ↦ by
       obtain ⟨β, -, rfl⟩ := Finset.mem_image.mp hγ
       exact ⟨z β, rfl⟩)
@@ -192,69 +162,77 @@ private theorem pow_card_le_length_add_one (hV : V.Dominates R) {ι : Type*} [Fi
       obtain ⟨β, hβ, rfl⟩ := Finset.mem_image.mp hγ
       rw [pow_mul]
       exact (Ideal.pow_right_mono hL D).trans
-        ((hV.leIdeal_pow_le μ D).trans (hV.leIdeal_mono (hval β hβ))))
+        ((leIdealOfLeOne_pow_le hv μ D).trans (leIdealOfLeOne_mono hv (hval β hβ))))
   rwa [Finset.card_image_of_injOn hinj, Fintype.card_piFinset, Finset.card_range,
     Finset.prod_const, Finset.card_univ] at h
 
-/-- **Values independent over `ℤ` are at most `dim R` in number.** Let `V` dominate a Noetherian
-local ring `(R, 𝔪)`, and let `x : ι → R` and `y : R` be such that the values `v(x_i) - v(y)`
-(additively) are linearly independent over `ℤ`: for exponents `β ≠ β'`, the elements
-`x^β y^|β'|` and `x^β' y^|β|` have different values. Suppose that for each `i` some power of `𝔪`
-has all its values at least `v(x_i)`, and likewise for `y`; this holds automatically when the
-value group of `V` is archimedean and the values of the `x_i` and `y` are nonzero. Then `ι` has
-at most `dim R` elements. -/
-theorem card_le_ringKrullDim [IsNoetherianRing R] (hV : V.Dominates R) {ι : Type*} [Fintype ι]
+/-- **Values independent over `ℤ` are at most `dim R` in number.** Let `v` be a valuation of a
+Noetherian local ring `(R, 𝔪)` bounded by `1`, and let `x : ι → R` and `y : R` be such that the
+values `v(x_i) - v(y)` (additively) are linearly independent over `ℤ`: for exponents `β ≠ β'`, the
+elements `x^β y^|β'|` and `x^β' y^|β|` have different values. Suppose that for each `i` some power
+of `𝔪` has all its values at least `v(x_i)`, and likewise for `y`; by
+`Valuation.exists_maximalIdeal_pow_le_leIdealOfLeOne` this holds when the value group is
+archimedean, `v` is below `1` on `𝔪`, and the `x_i` and `y` have finite value, i.e. nonzero value
+in the multiplicative convention. Then `ι` has at most `dim R` elements. -/
+theorem card_le_ringKrullDim [IsNoetherianRing R] (hv : ∀ r, v r ≤ 1) {ι : Type*} [Fintype ι]
     (x : ι → R) (y : R)
     (hxy : ∀ β β' : ι → ℕ, β ≠ β' →
-      V.valuation (algebraMap R K ((∏ i, x i ^ β i) * y ^ ∑ i, β' i)) ≠
-        V.valuation (algebraMap R K ((∏ i, x i ^ β' i) * y ^ ∑ i, β i)))
-    (hx : ∀ i, ∃ n, ∀ f ∈ maximalIdeal R ^ n,
-      V.valuation (algebraMap R K f) ≤ V.valuation (algebraMap R K (x i)))
-    (hy : ∃ n, ∀ f ∈ maximalIdeal R ^ n,
-      V.valuation (algebraMap R K f) ≤ V.valuation (algebraMap R K y)) :
+      v ((∏ i, x i ^ β i) * y ^ ∑ i, β' i) ≠ v ((∏ i, x i ^ β' i) * y ^ ∑ i, β i))
+    (hx : ∀ i, ∃ n, ∀ f ∈ maximalIdeal R ^ n, v f ≤ v (x i))
+    (hy : ∃ n, ∀ f ∈ maximalIdeal R ^ n, v f ≤ v y) :
     (Fintype.card ι : WithBot ℕ∞) ≤ ringKrullDim R := by
   classical
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
   · simpa using ringKrullDim_nonneg_of_nontrivial
   -- The value of `y` is nonzero: otherwise `x_{i₀} y²` and `x_{i₀}² y` both have value zero.
-  have hy0 : V.valuation (algebraMap R K y) ≠ 0 := fun h0 ↦
+  have hy0 : v y ≠ 0 := fun h0 ↦
     hxy (Pi.single i₀ 1) (Pi.single i₀ 2) (fun h ↦ by simpa using congrFun h i₀) (by simp [h0])
-  -- The least value `μ` among those of the `x_i` and `y` bounds the values of a power of `𝔪`.
-  let v : Option ι → V.ValueGroup := fun o ↦ V.valuation (algebraMap R K (o.elim y x))
-  obtain ⟨o, -, ho⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty v
-  obtain ⟨N, hN⟩ : ∃ N, ∀ f ∈ maximalIdeal R ^ N, V.valuation (algebraMap R K f) ≤ v o := by
+  -- The least value `μ` in the multiplicative order (additively, the greatest) among those of the
+  -- `x_i` and `y` bounds the values of a power of `𝔪`.
+  let w : Option ι → Γ₀ := fun o ↦ v (o.elim y x)
+  obtain ⟨o, -, ho⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty w
+  obtain ⟨N, hN⟩ : ∃ N, ∀ f ∈ maximalIdeal R ^ N, v f ≤ w o := by
     cases o with
     | none => exact hy
     | some i => exact hx i
-  refine TauCeti.natCast_le_ringKrullDim_of_forall_pow_le_length_add_one
-    (M := N * Fintype.card ι) fun k ↦ ?_
-  rw [mul_assoc]
-  refine hV.pow_card_le_length_add_one x y hxy hy0 (μ := Finset.univ.inf' Finset.univ_nonempty v)
-    (fun i ↦ Finset.inf'_le v (Finset.mem_univ (some i))) (Finset.inf'_le v (Finset.mem_univ none))
+  refine TauCeti.natCast_le_ringKrullDim_of_eventually_pow_le_mul_length_add_one
+    (M := N * Fintype.card ι) (C := 1) (Filter.Eventually.of_forall fun k ↦ ?_)
+  rw [Nat.cast_one, one_mul, mul_assoc]
+  refine v.pow_card_le_length_add_one hv x y hxy hy0 (μ := Finset.univ.inf' Finset.univ_nonempty w)
+    (fun i ↦ Finset.inf'_le w (Finset.mem_univ (some i))) (Finset.inf'_le w (Finset.mem_univ none))
     (fun f hf ↦ ?_) k
-  rw [mem_leIdeal, ho]
+  rw [mem_leIdealOfLeOne, ho]
   exact hN f hf
 
-/-- In a Noetherian local ring dominated by a valuation subring with archimedean value group, every
-element of nonzero value bounds the values of some power of the maximal ideal. -/
-private theorem exists_maximalIdeal_pow_le_leIdeal [IsNoetherianRing R]
-    [MulArchimedean V.ValueGroup] (hV : V.Dominates R) {γ : V.ValueGroup} (hγ : γ ≠ 0) :
-    ∃ n, maximalIdeal R ^ n ≤ hV.leIdeal γ := by
+/-- **Nonzero values bound the values of a power of the maximal ideal.** Let `v` be a valuation of
+a Noetherian local ring `(R, 𝔪)` with archimedean value group, bounded by `1` and below `1` on `𝔪`.
+Then every nonzero `γ` in the value group with zero (multiplicative convention) bounds the values
+of some power of `𝔪`. -/
+theorem exists_maximalIdeal_pow_le_leIdealOfLeOne [IsNoetherianRing R] [MulArchimedean Γ₀]
+    (hv : ∀ r, v r ≤ 1) (hm : ∀ r ∈ maximalIdeal R, v r < 1) {γ : Γ₀} (hγ : γ ≠ 0) :
+    ∃ n, maximalIdeal R ^ n ≤ v.leIdealOfLeOne hv γ := by
   classical
   obtain ⟨G, hG⟩ := (IsNoetherian.noetherian (maximalIdeal R) : (maximalIdeal R).FG)
-  set a := (insert 0 G).sup' (Finset.insert_nonempty _ _)
-    fun g ↦ V.valuation (algebraMap R K g)
+  set a := (insert 0 G).sup' (Finset.insert_nonempty _ _) fun g ↦ v g
   have hmem (g : R) (hg : g ∈ insert 0 G) : g ∈ maximalIdeal R := by
     rcases Finset.mem_insert.mp hg with rfl | hg
     · exact (maximalIdeal R).zero_mem
     · exact hG ▸ Ideal.subset_span hg
-  have ha1 : a < 1 := (Finset.sup'_lt_iff _).mpr fun g hg ↦
-    (hV.isCenteredAt.valuation_algebraMap_lt_one_iff g).mpr (hmem g hg)
-  have hle : maximalIdeal R ≤ hV.leIdeal a := hG ▸ Ideal.span_le.mpr fun g hg ↦ hV.mem_leIdeal.mpr
-    (Finset.le_sup' (fun g ↦ V.valuation (algebraMap R K g)) (Finset.mem_insert_of_mem hg))
+  have ha1 : a < 1 := (Finset.sup'_lt_iff _).mpr fun g hg ↦ hm g (hmem g hg)
+  have hle : maximalIdeal R ≤ v.leIdealOfLeOne hv a := hG ▸ Ideal.span_le.mpr fun g hg ↦
+    mem_leIdealOfLeOne.mpr (Finset.le_sup' (fun g ↦ v g) (Finset.mem_insert_of_mem hg))
   obtain ⟨n, hn⟩ := exists_pow_lt₀ ha1 (Units.mk0 γ hγ)
-  exact ⟨n, (Ideal.pow_right_mono hle n).trans ((hV.leIdeal_pow_le a n).trans
-    (hV.leIdeal_mono hn.le))⟩
+  exact ⟨n, (Ideal.pow_right_mono hle n).trans ((leIdealOfLeOne_pow_le hv a n).trans
+    (leIdealOfLeOne_mono hv hn.le))⟩
+
+end Valuation
+
+namespace ValuationSubring
+
+variable {K : Type*} [Field K] {V : ValuationSubring K} {R : Type*} [CommRing R] [IsLocalRing R]
+  [Algebra R K]
+
+namespace Dominates
 
 /-- **The rational rank of a real valuation is at most the dimension.** If a valuation subring `V`
 of the fraction field `K` of a Noetherian local ring `R` dominates `R` and has archimedean value
@@ -286,12 +264,17 @@ theorem rank_valueGroup_le_ringKrullDim [IsNoetherianRing R] [IsFractionRing R K
       simp only [map_mul, map_prod, map_pow, hva, mul_pow, Finset.prod_mul_distrib,
         Finset.prod_pow_eq_pow_sum, Units.coe_prod, Units.val_pow_eq_pow_val, pow_add]
       exact mul_right_comm _ _ _
-    have hcard := hV.card_le_ringKrullDim a (b : R) (fun β β' hne heq ↦ hne ?_)
-      (fun q ↦ ?_) ?_
+    -- Count values with the valuation `r ↦ v(r)` of `R`, which is bounded by `1` and below `1`
+    -- on the maximal ideal.
+    have hv := hV.isCenteredAt.valuation_algebraMap_le_one
+    have hm (r : R) (hr : r ∈ maximalIdeal R) : V.valuation.comap (algebraMap R K) r < 1 :=
+      (hV.isCenteredAt.valuation_algebraMap_lt_one_iff r).mpr hr
+    have hcard := (V.valuation.comap (algebraMap R K)).card_le_ringKrullDim hv a (b : R)
+      (fun β β' hne heq ↦ hne ?_) (fun q ↦ ?_) ?_
     · rw [← hxs.length_eq, Fintype.card_coe] at hcard
       exact_mod_cast hcard
     · -- Equal values force equal exponents, by independence of the members of `s`.
-      rw [hvx, hvx, add_comm (∑ q, β q)] at heq
+      rw [Valuation.comap_apply, Valuation.comap_apply, hvx, hvx, add_comm (∑ q, β q)] at heq
       have hprod := Units.val_injective (mul_left_cancel₀ (pow_ne_zero _ hb0) heq)
       have hsum : ∑ q, ((β q : ℤ) - β' q) • (q : Additive V.ValueGroupˣ) = 0 := by
         simp only [sub_smul, Finset.sum_sub_distrib, natCast_zsmul, sub_eq_zero]
@@ -299,12 +282,12 @@ theorem rank_valueGroup_le_ringKrullDim [IsNoetherianRing R] [IsFractionRing R K
         simpa [ofMul_prod, ofMul_pow] using hprod
       funext q
       exact_mod_cast sub_eq_zero.mp (Fintype.linearIndependent_iff.mp hs _ hsum q)
-    · obtain ⟨n, hn⟩ := hV.exists_maximalIdeal_pow_le_leIdeal
+    · obtain ⟨n, hn⟩ := Valuation.exists_maximalIdeal_pow_le_leIdealOfLeOne _ hv hm
         (γ := V.valuation (algebraMap R K (a q)))
         (by rw [hva]; exact mul_ne_zero hb0 (Units.ne_zero _))
-      exact ⟨n, fun f hf ↦ hV.mem_leIdeal.mp (hn hf)⟩
-    · obtain ⟨n, hn⟩ := hV.exists_maximalIdeal_pow_le_leIdeal hb0
-      exact ⟨n, fun f hf ↦ hV.mem_leIdeal.mp (hn hf)⟩
+      exact ⟨n, fun f hf ↦ Valuation.mem_leIdealOfLeOne.mp (hn hf)⟩
+    · obtain ⟨n, hn⟩ := Valuation.exists_maximalIdeal_pow_le_leIdealOfLeOne _ hv hm hb0
+      exact ⟨n, fun f hf ↦ Valuation.mem_leIdealOfLeOne.mp (hn hf)⟩
   rw [← hxs.length_eq]
   exact_mod_cast Cardinal.toENat.monotone' hrank |>.trans_eq (by simp)
 
