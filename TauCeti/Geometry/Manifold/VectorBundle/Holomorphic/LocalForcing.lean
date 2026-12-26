@@ -25,7 +25,7 @@ the canonical section of a point twist.
 public noncomputable section
 
 open Filter Set TauCeti
-open scoped ContDiff Manifold Topology
+open scoped ContDiff Manifold Topology TauCeti.ComplexManifold
 
 namespace Bundle.Trivialization
 
@@ -58,9 +58,6 @@ theorem exists_contMDiffSection_eventually_conjWirtingerDeriv_chartReading_eq [C
   have hG : ContDiff ℝ ∞ G := hg.add contDiff_const
   have : IsManifold 𝓘(ℝ, ℂ) ∞ X := IsManifold.restrictScalars ℝ ‹IsManifold 𝓘(ℂ) ∞ X›
   let : VectorBundle ℝ F V := VectorBundle.restrictScalars ℝ ℂ F V
-  have : ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ) :=
-    ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
-      (inferInstance : ContMDiffVectorBundle ∞ F V 𝓘(ℂ))
   have hcℝ : ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ c c.source :=
     contMDiffOn_of_mem_maximalAtlas (IsManifold.maximalAtlas_subset_restrictScalars ℝ hc)
   obtain ⟨s, hs, hsU, hread⟩ :=
