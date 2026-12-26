@@ -284,9 +284,7 @@ an order, as it is not finitely generated over `ℤ`. -/
 theorem groupRing_int_not_isMaximalOrder [Nontrivial G] :
     ¬IsMaximalOrder ℚ (groupRingSubalgebra ℤ ℚ G) := by
   intro hmax
-  have := isOrder_iff_isFullLattice.1 hmax.isOrder
-  have : FiniteDimensional ℚ (MonoidAlgebra ℚ G) :=
-    .of_isFullLattice (Subalgebra.toSubmodule (groupRingSubalgebra ℤ ℚ G))
+  have := hmax.isOrder.finiteDimensional
   have : Finite G := Module.Finite.finite_basis (MonoidAlgebra.basis G ℚ)
   have := Fintype.ofFinite G
   have : Invertible (Fintype.card G : ℚ) :=

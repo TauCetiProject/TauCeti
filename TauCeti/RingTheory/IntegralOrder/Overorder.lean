@@ -134,8 +134,7 @@ theorem IsOrder.wellFoundedGT_overorder [IsNoetherianRing R]
     (hB : (Algebra.regularTraceForm F E).Nondegenerate) {Λ : Subalgebra R E}
     (hΛ : IsOrder F Λ) : WellFoundedGT {Γ : Subalgebra R E // Λ ≤ Γ ∧ IsOrder F Γ} := by
   classical
-  have := isOrder_iff_isFullLattice.1 hΛ
-  have : FiniteDimensional F E := .of_isFullLattice (Subalgebra.toSubmodule Λ)
+  have := hΛ.finiteDimensional
   -- every overorder lies in the trace-dual lattice `M` of a basis `e ⊆ Λ`, which is noetherian
   let e := Basis.ofSpan hΛ.span_eq_top.ge
   have he : ∀ i, e i ∈ Λ := fun i => Basis.ofSpan_subset _ ⟨i, rfl⟩
