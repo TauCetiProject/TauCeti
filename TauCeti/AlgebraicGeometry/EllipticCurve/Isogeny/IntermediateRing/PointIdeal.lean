@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Place
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.IntermediateRing.Dedekind
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.IntermediateRing.Rank
 -- Proof-only: the extension of a height one prime to an overring, read off its valuation.
 import TauCeti.RingTheory.DedekindDomain.Overring
@@ -47,6 +48,9 @@ taking the relative norm down to `W₂.CoordinateRing`, which is how the class-g
   the valuation ring of any other point.
 * `TauCeti.Isogeny.map_XYIdeal_eq_asIdeal_of_valuation_eq`: the ideal of such a point extends to the
   prime of the intermediate ring carrying its valuation.
+* `TauCeti.Isogeny.comap_pullbackToIntermediateRing_asIdeal_of_isEquiv`: if the place of a height
+  one prime of the intermediate ring restricts along `φ^*` to the place of a height one prime of the
+  target, then the former lies over the latter.
 
 ## References
 
@@ -70,6 +74,28 @@ private theorem isScalarTower_toIntermediateRing :
     IsScalarTower W₁.CoordinateRing φ.intermediateRing W₁.FunctionField :=
   letI := φ.toIntermediateRing.toAlgebra
   .of_algebraMap_eq fun r ↦ (φ.coe_toIntermediateRing r).symm
+
+/-- If the place of a height one prime `𝔓` of the intermediate ring restricts along `φ^*` to the
+place of a height one prime `𝔮` of the coordinate ring of `W₂`, then `𝔓` lies over `𝔮`: a regular
+function on the affine part of `W₂` lies in `𝔮` exactly when its pullback lies in `𝔓`. -/
+theorem comap_pullbackToIntermediateRing_asIdeal_of_isEquiv [IsDedekindDomain W₂.CoordinateRing]
+    (𝔓 : HeightOneSpectrum φ.intermediateRing) (𝔮 : HeightOneSpectrum W₂.CoordinateRing)
+    (h : ((𝔓.valuation W₁.FunctionField).comap
+      (φ.fieldPullback : W₂.FunctionField →+* W₁.FunctionField)).IsEquiv
+        (𝔮.valuation W₂.FunctionField)) :
+    𝔓.asIdeal.comap φ.pullbackToIntermediateRing = 𝔮.asIdeal := by
+  ext r
+  -- the value at `𝔓` of the pullback of `r`, in the form `valuation_lt_one_iff_mem` produces
+  have hval : 𝔓.valuation W₁.FunctionField
+      (algebraMap φ.intermediateRing W₁.FunctionField (φ.pullbackToIntermediateRing r)) =
+      ((𝔓.valuation W₁.FunctionField).comap
+        (φ.fieldPullback : W₂.FunctionField →+* W₁.FunctionField))
+        (algebraMap W₂.CoordinateRing W₂.FunctionField r) := by
+    rw [Valuation.comap_apply, RingHom.coe_coe, fieldPullback_algebraMap,
+      Algebra.algebraMap_ofSubsemiring_apply, coe_pullbackToIntermediateRing]
+  rw [Ideal.mem_comap, ← 𝔮.valuation_lt_one_iff_mem (K := W₂.FunctionField),
+    ← 𝔓.valuation_lt_one_iff_mem (K := W₁.FunctionField), hval]
+  exact Valuation.isEquiv_iff_val_lt_one.mp h
 
 variable [IsIntegrallyClosed W₁.CoordinateRing]
 
@@ -147,7 +173,7 @@ height one prime `𝔓` of the intermediate ring has the valuation of the affine
 no ramification. Every point off the fibre over `O₂` has such a prime, by
 `valuation_le_one_of_valuation_pullback_X_le_one` and
 `Valuation.existsUnique_heightOneSpectrum_valuation_eq`. -/
-theorem map_XYIdeal_eq_asIdeal_of_valuation_eq [IsDedekindDomain φ.intermediateRing] {x y : F}
+theorem map_XYIdeal_eq_asIdeal_of_valuation_eq {x y : F}
     (h : W₁.Equation x y) (𝔓 : HeightOneSpectrum φ.intermediateRing)
     (h𝔓 : 𝔓.valuation W₁.FunctionField =
       (CoordinateRing.pointPlace h).valuation W₁.FunctionField) :

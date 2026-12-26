@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.IntermediateRing.Basic
 public import Mathlib.RingTheory.DedekindDomain.Basic
+-- Proof-only: the target coordinate ring has dimension at most one.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing
 -- Proof-only: `finiteDimensional_functionField` is used inside the proof, not in the statement.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Degree
 -- Proof-only: the separability-free Dedekind route for an integral closure, used in the proof.
@@ -16,9 +18,10 @@ import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 # The intermediate ring is a Dedekind domain
 
 For an isogeny `φ : Isogeny W₁ W₂`, the intermediate ring — the integral closure of
-`W₂.CoordinateRing` in `W₁.FunctionField` — is a Dedekind domain whenever the target's coordinate
-ring is one. Nothing is assumed about the function-field extension beyond what the isogeny already
-gives, so **inseparable isogenies are covered, Frobenius included**.
+`W₂.CoordinateRing` in `W₁.FunctionField` — is a Dedekind domain. Nothing is assumed about the
+function-field extension beyond what the isogeny already gives, so **inseparable isogenies are
+covered, Frobenius included**; and nothing is assumed about the target, whose coordinate ring need
+not be normal.
 
 This is what the relative ideal norm asks of the *middle* ring: `ClassGroup.relNorm`, and through
 it `ClassGroup.extendedRelNormHom`, is stated over a module-finite extension of Dedekind domains,
@@ -30,34 +33,14 @@ so `Isogeny.pushClass` needs `φ.intermediateRing` to be Dedekind and not merely
 
 ## Design
 
-**Why this is separate from `IntegrallyClosed.lean`.**
-`Isogeny.isIntegrallyClosed_intermediateRing` is proved from the formal fact that integrality is
-transitive, and sees neither a trace form nor a finiteness hypothesis. Being *Dedekind* is a
-conjunction — integrally closed, Noetherian, dimension at most one — and the Noetherian half is
-where the cost enters: it needs the extension `W₂.FunctionField ≤ W₁.FunctionField` to be finite,
-which is why this file takes the algebra structures and the tower that name that extension while
-its sibling takes only the isogeny.
+The conclusion comes from `TauCeti.IsIntegralClosure.isDedekindDomain`: the integral closure of a
+Noetherian domain of dimension at most one in a finite extension of its fraction field is Dedekind,
+by Krull–Akizuki and without separability. The base need not be normal, so all that is used about
+the target is that `W₂.CoordinateRing` is finite over `F[X]`, which gives both properties.
 
-**Where the separability hypothesis went.** Until `TauCeti.IsIntegralClosure.isDedekindDomain`
-existed, the Noetherian half could only be had from Mathlib's
-`IsIntegralClosure.isDedekindDomain`, whose route is the trace pairing and which therefore sits
-under the section variable `[Algebra.IsSeparable K L]` at
-`Mathlib/RingTheory/DedekindDomain/IntegralClosure.lean` line 147. This file carried that
-hypothesis for exactly that reason, and its own docstring recorded that the conclusion was
-expected to hold without it. Krull–Akizuki
-(`TauCeti/RingTheory/IntegralClosure/NormalizationFinite.lean`) removed the obstruction, and
-`TauCeti/RingTheory/DedekindDomain/IntegralClosure.lean` assembles the Dedekind conclusion from it,
-so the hypothesis is now gone from the statement.
-
-**The sibling `Finite.lean` drops it too.** `Isogeny.moduleFinite_intermediateRing` concludes that
-`φ.intermediateRing` is a finite `W₂.CoordinateRing`-module by the general separability-free
-finite-normalization theorem for a polynomial ring over a field. Krull–Akizuki alone would not
-supply that stronger module-finiteness conclusion.
-
-`IsDedekindDomain W₂.CoordinateRing` is taken as a hypothesis rather than derived, which states
-exactly what the conclusion needs. For an elliptic curve it is the instance
-`WeierstrassCurve.Affine.isDedekindDomain_coordinateRing`, and for an integrally closed coordinate
-ring it is `WeierstrassCurve.Affine.isDedekindDomain_coordinateRing_of_isIntegrallyClosed`.
+The conclusion does not mention the algebra structures and the tower that name the extension
+`W₂.FunctionField ≤ W₁.FunctionField`, so they are built from `φ` inside the proof rather than asked
+of the caller.
 
 ## Provenance
 
@@ -71,10 +54,10 @@ AINTLIB proves the same statement about the same object as
 `NormConormIntegralClosure.instDedekindB` (`github.com/CBirkbeck/AINTLIB`, Apache-2.0,
 `HasseWeil/Curves/NormConormIntegralClosure.lean`, by Chris Birkbeck), for
 `B := integralClosure C₂.CoordinateRing C₁.FunctionField`, but only in the separable case and by
-the Mathlib route this file no longer uses. What is adapted here is the reduction to
-`intermediateRing` as this repository defines it — through the corestricted pullback and
-`Isogeny.isIntegralClosure_intermediateRing` — rather than to Mathlib's literal `integralClosure`
-subalgebra.
+the trace-pairing route of Mathlib's `IsIntegralClosure.isDedekindDomain`. What is adapted here is
+the reduction to `intermediateRing` as this repository defines it — through the corestricted
+pullback and `Isogeny.isIntegralClosure_intermediateRing` — rather than to Mathlib's literal
+`integralClosure` subalgebra.
 -/
 
 public section
@@ -86,25 +69,22 @@ namespace Isogeny
 variable {F : Type*} [Field F] {W₁ W₂ : WeierstrassCurve.Affine F}
 
 /-- **The intermediate ring is a Dedekind domain.** It is the integral closure of
-`W₂.CoordinateRing` in `W₁.FunctionField`, and the integral closure of a Dedekind domain in a
-finite extension of its fraction field is again Dedekind.
+`W₂.CoordinateRing`, a Noetherian domain of dimension at most one, in the finite extension
+`W₁.FunctionField` of its fraction field.
 
-No separability of the function-field extension is assumed — the Noetherian half comes from
-Krull–Akizuki through `TauCeti.IsIntegralClosure.isDedekindDomain` — so this covers inseparable
-isogenies, Frobenius included, exactly as `Isogeny.isIntegrallyClosed_intermediateRing` does. -/
-theorem isDedekindDomain_intermediateRing (φ : Isogeny W₁ W₂)
-    [IsDedekindDomain W₂.CoordinateRing]
-    [Algebra W₂.CoordinateRing W₁.FunctionField]
-    [Algebra W₂.FunctionField W₁.FunctionField]
-    [IsScalarTower W₂.CoordinateRing W₂.FunctionField W₁.FunctionField]
-    (h : ∀ x, algebraMap W₂.CoordinateRing W₁.FunctionField x = φ.pullback x) :
+No separability of the function-field extension is assumed, so this covers inseparable isogenies,
+Frobenius included, exactly as `Isogeny.isIntegrallyClosed_intermediateRing` does. The coordinate
+ring of the target need not be integrally closed. -/
+instance isDedekindDomain_intermediateRing (φ : Isogeny W₁ W₂) :
     IsDedekindDomain φ.intermediateRing := by
-  -- the algebra structure on the intermediate ring and its tower are the canonical ones built
-  -- from `φ`, so they are installed here rather than demanded of the caller
+  -- the algebra structures and their towers are the canonical ones built from `φ`
+  let _ : Algebra W₂.CoordinateRing W₁.FunctionField := φ.pullback.toRingHom.toAlgebra
+  let _ : Algebra W₂.FunctionField W₁.FunctionField := φ.fieldPullback.toRingHom.toAlgebra
+  have h (x) : algebraMap W₂.CoordinateRing W₁.FunctionField x = φ.pullback x :=
+    DFunLike.congr_fun (RingHom.algebraMap_toAlgebra φ.pullback.toRingHom) x
+  have := φ.isScalarTower_coordinateRing_of_algebraMap_eq_pullback h
   let _ := φ.pullbackToIntermediateRing.toAlgebra
-  have : IsScalarTower W₂.CoordinateRing φ.intermediateRing W₁.FunctionField :=
-    φ.isScalarTower_intermediateRing rfl h
-  -- the integral-closure property is not assumed: it is what `intermediateRing` is
+  have := φ.isScalarTower_intermediateRing rfl h
   have := φ.isIntegralClosure_intermediateRing h
   have := φ.finiteDimensional_functionField (φ.algebraMap_functionField_eq_fieldPullback h)
   exact TauCeti.IsIntegralClosure.isDedekindDomain W₂.CoordinateRing W₂.FunctionField
