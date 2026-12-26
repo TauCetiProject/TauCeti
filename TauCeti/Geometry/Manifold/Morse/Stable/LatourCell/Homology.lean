@@ -208,6 +208,8 @@ theorem exists_nonempty_isColimit_cofan_singularHomologyMap_morseLatourCellPullb
       hcrit)
   let e := ((Equiv.sigmaCongrRight fun m ↦ morseRelCWComplexCellEquiv hfc φ hdisj ind hk hε hdisc
     (fun x ↦ (h x).1) m).trans (Equiv.sigmaFiberEquiv ind)).symm
+  -- Each leg is the projection `TopCat.pullbackPreimagePairMap` from the pullback to a Latour cell.
+  simp only [morseLatourCellPullbackPairMap]
   refine TopCat.nonempty_isColimit_cofan_singularHomologyMap_pullbackPreimagePairMap (p := p)
     (cellFrontier_morseRelCWComplex_subset hfc φ hdisj ind hk hε hdisc fun x ↦ (h x).1) hCA hp R
     (fun m ↦ TopCat.isZero_singularHomology_preimage_of_homotopyRel hp hCA G.symm
@@ -218,7 +220,11 @@ theorem exists_nonempty_isColimit_cofan_singularHomologyMap_morseLatourCellPullb
     x.property.1 x.property.2 ((ball_subset_closedBall.trans (closedBall_subset_closedBall
       (Real.sqrt_le_sqrt (by linarith)))).trans (h x).2.1) (h x).2.2.1 (h x).2.2.2 (h x).1 hε hlt
   refine ⟨cw, j, hfr _ j, hj, fun z hz' ↦ (hz z hz').trans ?_⟩
-  -- The cell `e x` is the cell of the chart `φ x`.
+  -- The cell `e x` is the cell of the chart `φ x`. By definition of `e`, the pair `e x` is
+  -- `⟨ind x, (morseRelCWComplexCellEquiv … (ind x)).symm ⟨x, rfl⟩⟩` up to unfolding `Equiv.symm`,
+  -- `Equiv.trans`, `Equiv.sigmaCongrRight` and `Equiv.sigmaFiberEquiv`, so `(e x).fst` reduces to
+  -- `ind x` and `hE` is `Equiv.apply_symm_apply`. Rewriting `e x` to this pair is not possible,
+  -- since the type `cell _ (e x).fst` of `(e x).snd` depends on `(e x).fst`.
   have hE : morseRelCWComplexCellEquiv hfc φ hdisj ind hk hε hdisc (fun x ↦ (h x).1) (ind x)
       (e x).snd = ⟨x, rfl⟩ := Equiv.apply_symm_apply _ _
   have hmap := congrFun (coe_map_morseRelCWComplex hfc φ hdisj ind hk hε hdisc (fun x ↦ (h x).1)

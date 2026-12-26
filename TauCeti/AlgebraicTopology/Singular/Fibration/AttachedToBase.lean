@@ -522,6 +522,10 @@ theorem nonempty_isColimit_cofan_singularHomologyMap_pullbackPreimagePairMap
   refine ⟨IsColimit.ofIsoColimit (Cofan.isColimitOfEquiv _
     (isColimitCofanSingularHomologyPreimageComplexBasePair hp R hD k) e α)
       (Cofan.ext ψ fun i ↦ ?_)⟩
+  simp only [cofan_mk_inj, asIso_hom, ψ]
+  -- In the goal the composite passes through the homology of `TopTriple.innerPair.obj T`, in
+  -- `hα i` through that of `(p⁻¹(C), p⁻¹(D))`. These pairs agree only after unfolding
+  -- `TopTriple.ofInclusions`, which `rw [Category.assoc]` does not see, so reassociate by a term.
   exact (Category.assoc _ _ _).trans (hα i)
 
 end BaseChange

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.RelCWComplex
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Basic
-import TauCeti.Geometry.Manifold.Morse.NormalizedChart
+import TauCeti.Analysis.InnerProductSpace.PiL2.VanishingOn
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Face
 
 /-!
@@ -195,7 +195,7 @@ private theorem apply_fst_eq_sub_norm_take_sq
       f x - ‖EuclideanSpace.take hk (ψ (w : M × (c ⁻¹' Iio (f x) → M)).1)‖ ^ 2 := by
   obtain ⟨hs, -, h0⟩ :=
     (hψ _).1 ⟨hX.fst_mem_unstableSet_of_notMem_morseLatourCellBoundary hw, hwδ⟩
-  rw [hfψ _ hs, sum_ite_mul_sq_eq_neg_norm_sq h0, ← sub_eq_add_neg,
+  rw [hfψ _ hs, EuclideanSpace.sum_ite_mul_sq_eq_neg_norm_sq h0, ← sub_eq_add_neg,
     ← (LinearIsometry.piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).norm_map,
     EuclideanSpace.piLpExtendByZero_castLEEmb_take hk h0]
 

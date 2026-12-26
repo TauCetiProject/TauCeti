@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.NormalizedChart
 public import TauCeti.Geometry.Manifold.Morse.Stable.Manifold
+import TauCeti.Analysis.InnerProductSpace.PiL2.VanishingOn
 import TauCeti.Geometry.Manifold.Morse.Stable.Embedding
 
 /-!
@@ -200,14 +201,14 @@ theorem exists_normalizedChart_mem_unstableSet_iff (hf : IsMorse 𝓘(ℝ, E) f)
     rw [φ.forall_coord_eq_zero_iff_normalizedChart] at hy0
     have hys' := hsrc ▸ hys
     refine ⟨hys', ?_, hy0⟩
-    linarith [hψ y hys', sum_ite_mul_sq_eq_neg_norm_sq hy0]
+    linarith [hψ y hys', EuclideanSpace.sum_ite_mul_sq_eq_neg_norm_sq hy0]
   · refine ⟨(hloc y (hsrc ▸ hys)
       ((φ.norm_coord_le_sqrt_two_mul_norm_normalizedChart y).trans_lt ?_)).2
         ((φ.forall_coord_eq_zero_iff_normalizedChart y).2 hy0), ?_⟩
     · refine lt_of_pow_lt_pow_left₀ 2 hε.le ?_
       rw [mul_pow, Real.sq_sqrt zero_le_two]
       linarith
-    · linarith [hψ y hys, sum_ite_mul_sq_eq_neg_norm_sq hy0]
+    · linarith [hψ y hys, EuclideanSpace.sum_ite_mul_sq_eq_neg_norm_sq hy0]
 
 end IsAdaptedPseudoGradient
 
