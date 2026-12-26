@@ -214,7 +214,8 @@ private theorem map_splitInclusion_mul {k : ℕ} (τ : κ ≃ Fin k)
         (h : Matrix κ κ ℂ).submatrix τ.symm τ.symm := by simp [f]
     rw [hfh, submatrix_mul_equiv, ← splitInclusion_mul_besselInclusionMatrix,
       submatrix_mul _ _ id id _ Function.bijective_id, submatrix_id_id]
-  rw [← unitaryGroupOf.eq_inv_smul_cayleyMeasure_one (μ.map f),
+  rw [← unitaryGroupOf.compactDualMeasure_def,
+    ← unitaryGroupOf.eq_compactDualMeasure_one (μ.map f),
     Measure.map_map (unitaryGroupOf.continuous_val.matrix_mul continuous_const).measurable
       (continuous_splitInclusion ϱ 1).measurable,
     Measure.map_map (continuous_const.matrix_mul unitaryGroupOf.continuous_val).measurable
