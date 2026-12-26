@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.ProbabilityMassFunction.Monad
 public import TauCeti.Algebra.Group.Hom.SurjectionCount
-public import TauCeti.Probability.Distributions.CohenLenstra
+public import TauCeti.Probability.Distributions.CohenLenstra.Basic
 
 import TauCeti.GroupTheory.FiniteAbelian.ExtensionMass
 
@@ -110,8 +110,9 @@ theorem surjectionMoment_smul (c : ℝ≥0∞) (ν : FinAbPGroupClass → ℝ≥
 
 /-- The surjection moment is monotone in the measure. -/
 theorem surjectionMoment_mono {ν ν' : FinAbPGroupClass → ℝ≥0∞} (h : ν ≤ ν')
-    (A : FinAbPGroupClass) : surjectionMoment p ν A ≤ surjectionMoment p ν' A :=
-  tsum_le_tsum fun X ↦ mul_le_mul_left (h X) _
+    (A : FinAbPGroupClass) : surjectionMoment p ν A ≤ surjectionMoment p ν' A := by
+  rw [surjectionMoment_def, surjectionMoment_def]
+  exact tsum_le_tsum fun X ↦ mul_le_mul_left (h X) _
 
 /-- The moments of the Dirac mass at `X` are the surjection counts from `X`. -/
 @[simp]
@@ -149,7 +150,7 @@ is one. -/
 theorem surjectionMoment_cohenLenstraWeight (hp : p.Prime) (u : ℕ) (A : FinAbPGroupClass) :
     surjectionMoment p (cohenLenstraWeight p u) A = (Nat.card (toGroup p A) : ℝ≥0∞)⁻¹ ^ u := by
   have : NeZero p := ⟨hp.ne_zero⟩
-  set c := cohenLenstraConstant p u
+  set c := cohenLenstraConstant p u with hc_def
   have hc : 0 < c := cohenLenstraConstant_pos hp.one_lt.ne' u
   have hp0 : (0 : ℝ) < p := Nat.cast_pos.2 hp.pos
   -- The real terms `c |Sur(X, A)| / (|X| ^ u |Aut X|)` of the moment.
@@ -172,13 +173,12 @@ theorem surjectionMoment_cohenLenstraWeight (hp : p.Prime) (u : ℕ) (A : FinAbP
       fun m ↦ hasSum_fintype _).mul_left (c * (((p : ℝ) ^ A.1) ^ u)⁻¹) using 1
     · ext m
       ring
-    · rw [show cohenLenstraConstant p u = c from rfl, mul_right_comm, mul_inv_cancel₀ hc.ne',
-        one_mul]
+    · rw [← hc_def, mul_right_comm, mul_inv_cancel₀ hc.ne', one_mul]
   have hrs : Summable r := by
     refine (summable_sigma_of_nonneg hr).2 ⟨fun _ ↦ .of_finite, ?_⟩
     simpa only [tsum_fintype] using ha.summable
   have hsum : HasSum r (((p : ℝ) ^ A.1) ^ u)⁻¹ :=
-    (hrs.hasSum.sigma fun n ↦ hasSum_fintype _).unique ha ▸ hrs.hasSum
+    HasSum.sigma_of_hasSum ha (fun n ↦ hasSum_fintype _) hrs
   have e : (fun X ↦ cohenLenstraWeight p u X * surjCard (toGroup p X) (toGroup p A)) =
       fun X ↦ ENNReal.ofReal (r X) := funext fun X ↦ by
     rw [cohenLenstraWeight_def, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity)]

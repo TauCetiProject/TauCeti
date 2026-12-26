@@ -10,13 +10,13 @@ public import TauCeti.Algebra.Group.Hom.SurjectionCount
 public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
 
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Algebra.BigOperators.Pi
-import Mathlib.Algebra.Module.Projective
 import Mathlib.Data.FunLike.Fintype
-import Mathlib.Data.Int.Cast.Lemmas
 import TauCeti.Algebra.Group.Hom.Lift
+import TauCeti.Algebra.Module.Projective.LinearMap
 import TauCeti.GroupTheory.Finiteness
+import TauCeti.GroupTheory.FiniteAbelian.Presentation
 import TauCeti.GroupTheory.Index.Exact
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The mass of the extensions of two finite abelian `p`-groups
@@ -48,13 +48,13 @@ Cohen–Lenstra distribution.
 ## Proof
 
 We avoid computing `Ext` by fixing a presentation `0 → F → F → G → 0` of `G` by the maps `D` and
-`π`, with `F = ℤ ^ r`. Given an exact sequence `(ι, f)` and a lift `φ : F →+ B` of `π` through `f`,
-the map `(x, k) ↦ φ x + ι k` is a surjection `F × K →+ B` whose kernel is the graph
-`{(D y, ψ y)}` of a homomorphism `ψ : F →+ K`. Conversely a surjection `Φ : F × K →+ B` with such
-a graph as kernel restricts to an exact sequence, and `Φ` is recovered from the sequence and the
-lift `Φ ∘ inl`. The lifts of `π` form a torsor under `Hom(F, K)`, and the graphs are in bijection
-with `Hom(F, K)`. Counting the surjections by their kernels
-(`TauCeti.natCard_surjective_ker_eq_mul`) therefore gives
+`π`, with `F = ℤ ^ r` (`TauCeti.AddCommGroup.exists_pi_int_presentation`). Given an exact sequence
+`(ι, f)` and a lift `φ : F →+ B` of `π` through `f`, the map `(x, k) ↦ φ x + ι k` is a surjection
+`F × K →+ B` whose kernel is the graph `{(D y, ψ y)}` of a homomorphism `ψ : F →+ K`. Conversely a
+surjection `Φ : F × K →+ B` with such a graph as kernel restricts to an exact sequence, and `Φ` is
+recovered from the sequence and the lift `Φ ∘ inl`. The lifts of `π` form a torsor under
+`Hom(F, K)`, and the graphs are in bijection with `Hom(F, K)`. Counting the surjections by their
+kernels (`TauCeti.natCard_surjective_ker_eq_mul`) therefore gives
 `∑_μ #{(ι, f)} |Hom(F, K)| / |Aut A_μ| = #{graphs} = |Hom(F, K)|`, and `Hom(F, K) ≃ K ^ r` is
 finite and nonempty.
 
@@ -157,16 +157,11 @@ private theorem exists_exact_of_mem_graphFamily (hπ : Surjective π) (hD : Inje
       simp only [AddMonoidHom.comp_apply, AddMonoidHom.inr_apply, hfx, map_zero] at this
       exact this.symm
 
-/-- Over a projective `ℤ`-module, `π` lifts through every surjection onto `G`. -/
-private theorem exists_comp_eq [Module.Projective ℤ F] (π : F →+ G) {f : B →+ G}
-    (hf : Surjective f) : ∃ φ : F →+ B, f.comp φ = π := by
-  obtain ⟨φ, hφ⟩ := Module.projective_lifting_property f.toIntLinearMap π.toIntLinearMap hf
-  exact ⟨φ.toAddMonoidHom, AddMonoidHom.ext fun x ↦ LinearMap.congr_fun hφ x⟩
-
-private theorem comp_coprod {ι : K →+ B} {f : B →+ G} (hιf : Exact ι f) {φ : F →+ B}
+/-- If `f` kills `ι` and `φ` lifts `π` through `f`, then `f ∘ (φ, ι) = π ∘ fst`. -/
+private theorem comp_coprod {ι : K →+ B} {f : B →+ G} (hιf : f.comp ι = 0) {φ : F →+ B}
     (hφ : f.comp φ = π) : f.comp (φ.coprod ι) = π.comp (AddMonoidHom.fst F K) := by
   ext ⟨x, k⟩
-  simp [← hφ, hιf.apply_apply_eq_zero]
+  simp [← hφ, ← AddMonoidHom.comp_apply f ι, hιf]
 
 /-- A homomorphism `Φ : F × K →+ B` which restricts to `ι` on `K` and induces `f` with
 `f ∘ Φ = π ∘ fst` agrees on `F` with `φ + ι ∘ ψ`, for any lift `φ` of `π` through `f` and some
@@ -202,10 +197,10 @@ private theorem natCard_surjective_ker_mem_graphFamily [Module.Projective ℤ F]
   rw [← Nat.card_prod]
   -- Fix a lift `φ₀ f` of `π` through each surjection `f`; the other lifts are `φ₀ f + ι ∘ ψ`.
   let φ₀ : (B →+ G) → (F →+ B) := fun f ↦
-    if hf : Surjective f then (exists_comp_eq π hf).choose else 0
+    if hf : Surjective f then (π.exists_comp_eq_of_projective hf).choose else 0
   have hφ₀ {f : B →+ G} (hf : Surjective f) : f.comp (φ₀ f) = π := by
     simp only [φ₀, hf, ↓reduceDIte]
-    exact (exists_comp_eq π hf).choose_spec
+    exact (π.exists_comp_eq_of_projective hf).choose_spec
   have hlift {ι : K →+ B} {f : B →+ G} (hf : Surjective f) (hιf : Exact ι f) (ψ : F →+ K) :
       f.comp (φ₀ f + ι.comp ψ) = π := by
     ext x
@@ -221,8 +216,9 @@ private theorem natCard_surjective_ker_mem_graphFamily [Module.Projective ℤ F]
     subst hιι
     have hff : f = f' := by
       have hs := (coprod_mem_graphFamily hπ hDπ hι hιf (hlift hf hιf ψ)).1
-      rw [← AddMonoidHom.cancel_right hs, comp_coprod hιf (hlift hf hιf ψ), h',
-        comp_coprod hιf' (hlift hf' hιf' ψ')]
+      rw [← AddMonoidHom.cancel_right hs,
+        comp_coprod hιf.addMonoidHom_comp_eq_zero (hlift hf hιf ψ), h',
+        comp_coprod hιf'.addMonoidHom_comp_eq_zero (hlift hf' hιf' ψ')]
     subst hff
     have hψ : ψ = ψ' := by
       have h'' := congrArg (·.comp (AddMonoidHom.inl F K)) h'
@@ -245,39 +241,22 @@ private theorem injective_graph (hD : Injective D) :
   simp only [AddMonoidHom.prod_apply, Prod.mk.injEq] at hy
   rw [← hy.2, hD hy.1]
 
-end Presentation
+/-- There are as many graphs over the image of an injective `D` as homomorphisms `F →+ K`. -/
+private theorem natCard_graphFamily (hD : Injective D) :
+    Nat.card (graphFamily (K := K) D) = Nat.card (F →+ K) := by
+  rw [graphFamily]
+  exact Nat.card_range_of_injective (injective_graph hD)
 
-/-- Summing the sizes of the fibres of a relation that assigns a unique index to each element. -/
-private theorem sum_natCard_and_of_existsUnique {α ι : Type*} [Fintype ι] (P : α → Prop)
-    (Q : α → ι → Prop) [Finite {a // P a}] (h : ∀ a, P a → ∃! i, Q a i) :
-    ∑ i, Nat.card {a // P a ∧ Q a i} = Nat.card {a // P a} := by
-  let c : {a // P a} → ι := fun a ↦ (h a.val a.property).exists.choose
-  have hc (a : {a // P a}) (i : ι) : c a = i ↔ Q a.val i :=
-    ⟨fun hi ↦ hi ▸ (h a.val a.property).exists.choose_spec,
-      fun hi ↦ ((h a.val a.property).unique (h a.val a.property).exists.choose_spec hi)⟩
-  rw [← Nat.card_congr (Equiv.sigmaFiberEquiv c), Nat.card_sigma]
-  exact Finset.sum_congr rfl fun i _ ↦ Nat.card_congr <|
-    ((Equiv.subtypeEquivRight fun a ↦ hc a i).trans
-      (Equiv.subtypeSubtypeEquivSubtypeInter P (Q · i))).symm
+/-- There are finitely many graphs over the image of `D` when `Hom(F, K)` is finite. -/
+private theorem finite_graphFamily [Finite (F →+ K)] : (graphFamily (K := K) D).Finite := by
+  rw [graphFamily]
+  exact Set.finite_range _
+
+end Presentation
 
 section PGroup
 
 variable {p : ℕ}
-
-/-- A group of order `p ^ m` is isomorphic to the representative of exactly one partition of
-`m`. -/
-private theorem existsUnique_partition_nonempty_addEquiv (hp : p.Prime) {H : Type*}
-    [AddCommGroup H] {m : ℕ} (hH : Nat.card H = p ^ m) :
-    ∃! ν : m.Partition, Nonempty (H ≃+ FinAbPGroupClass.toGroup p ⟨m, ν⟩) := by
-  have : Finite H := Nat.finite_of_card_ne_zero (by rw [hH]; exact pow_ne_zero _ hp.ne_zero)
-  obtain ⟨⟨m', ν⟩, hν, huniq⟩ := FinAbPGroupClass.existsUnique_nonempty_addEquiv_toGroup hp H
-    (IsAddPGroup.of_card hH)
-  obtain rfl : m' = m := by
-    obtain ⟨e⟩ := hν
-    have h := Nat.card_congr e.toEquiv
-    rw [hH, FinAbPGroupClass.card_toGroup] at h
-    exact (Nat.pow_right_injective hp.two_le h).symm
-  exact ⟨ν, hν, fun ν' hν' ↦ by simpa using huniq ⟨m', ν'⟩ hν'⟩
 
 variable {F G K : Type*} [AddCommGroup F] [AddCommGroup G] [AddCommGroup K]
   {π : F →+ G} {D : F →+ F}
@@ -301,11 +280,9 @@ private theorem sum_natCard_exact_div_of_presentation [Module.Projective ℤ F] 
     exact existsUnique_partition_nonempty_addEquiv hp
       ((AddMonoidHom.card_eq_card_mul_card_of_exact _ f hι hιf.addMonoidHom_ker_eq.symm hf).trans
         ((mul_comm _ _).trans hn))
-  have : Finite {N : AddSubgroup (F × K) // N ∈ graphFamily (K := K) D} :=
-    Set.finite_range _ |>.to_subtype
+  have : Finite (graphFamily (K := K) D) := finite_graphFamily.to_subtype
   have hsum := sum_natCard_and_of_existsUnique _ _ hcls
-  rw [show Nat.card {N : AddSubgroup (F × K) // N ∈ graphFamily (K := K) D} =
-      Nat.card (F →+ K) from Nat.card_range_of_injective (injective_graph hD)] at hsum
+  rw [natCard_graphFamily hD] at hsum
   have hh : (Nat.card (F →+ K) : ℚ) ≠ 0 := by
     have : Nonempty (F →+ K) := ⟨0⟩
     exact_mod_cast Nat.card_pos.ne'
@@ -328,29 +305,6 @@ private theorem sum_natCard_exact_div_of_presentation [Module.Projective ℤ F] 
   rw [div_eq_one_iff_eq hh]
   exact_mod_cast hsum
 
-/-- A finite abelian `p`-group `G` has a presentation `0 → ℤʳ → ℤʳ → G → 0`. -/
-private theorem exists_presentation (hp : p.Prime) (G : Type*) [AddCommGroup G] [Finite G]
-    (hG : IsAddPGroup p G) : ∃ (r : ℕ) (π : (Fin r → ℤ) →+ G) (D : (Fin r → ℤ) →+ (Fin r → ℤ)),
-      Surjective π ∧ Injective D ∧ Exact D π := by
-  obtain ⟨A, ⟨e⟩⟩ := FinAbPGroupClass.exists_nonempty_addEquiv_toGroup hp G hG
-  set d : Fin (A.2.parts.sort (· ≥ ·)).length → ℕ := fun i ↦ p ^ (A.2.parts.sort (· ≥ ·))[i]
-  have hd (i) : NeZero (d i) := ⟨pow_ne_zero _ hp.ne_zero⟩
-  refine ⟨_, e.symm.toAddMonoidHom.comp (AddMonoidHom.piMap fun i ↦ Int.castAddHom (ZMod (d i))),
-    AddMonoidHom.piMap fun i ↦ AddMonoidHom.mulLeft (d i : ℤ), ?_, ?_, fun x ↦ ?_⟩
-  · refine e.symm.surjective.comp fun y ↦ ⟨fun i ↦ ((y i).cast : ℤ), funext fun i ↦ ?_⟩
-    simp
-  · intro x y h
-    funext i
-    have := congrFun h i
-    simp only [AddMonoidHom.piMap_apply, AddMonoidHom.coe_mulLeft] at this
-    exact mul_left_cancel₀ (Nat.cast_ne_zero.2 (hd i).ne) this
-  · simp only [AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom, comp_apply,
-      AddEquiv.map_eq_zero_iff, Set.mem_range, funext_iff, AddMonoidHom.piMap_apply,
-      Int.coe_castAddHom, AddMonoidHom.coe_mulLeft, Pi.zero_apply,
-      ZMod.intCast_zmod_eq_zero_iff_dvd]
-    exact ⟨fun h ↦ ⟨fun i ↦ (h i).choose, fun i ↦ (h i).choose_spec.symm⟩,
-      fun ⟨y, hy⟩ i ↦ ⟨y i, (hy i).symm⟩⟩
-
 namespace FinAbPGroupClass
 
 /-- **The mass of the extensions of two finite abelian `p`-groups.** Let `G` and `K` be groups
@@ -366,8 +320,7 @@ theorem sum_natCard_exact_div_natCard_addEquiv (hp : p.Prime) (K G : Type*) [Add
   have hGK : Nat.card G * Nat.card K ≠ 0 := hn ▸ pow_ne_zero _ hp.ne_zero
   have : Finite G := Nat.finite_of_card_ne_zero (left_ne_zero_of_mul hGK)
   have : Finite K := Nat.finite_of_card_ne_zero (right_ne_zero_of_mul hGK)
-  obtain ⟨r, π, D, hπ, hD, hDπ⟩ :=
-    exists_presentation hp G (IsAddPGroup.of_card_dvd_pow (Dvd.intro _ hn))
+  obtain ⟨r, π, D, hπ, hD, hDπ⟩ := AddCommGroup.exists_pi_int_presentation G
   exact sum_natCard_exact_div_of_presentation hp hπ hD hDπ hn
 
 /-- **The surjections with a given kernel.** Let `G` and `K` be groups with `|G| |K| = p ^ n`.
