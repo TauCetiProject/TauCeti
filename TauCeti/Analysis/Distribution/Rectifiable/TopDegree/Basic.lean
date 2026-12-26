@@ -274,6 +274,12 @@ theorem weightedIntegrationCurrent_const (c : ℝ) :
     b.addHaar_eq_volume, b.coe_toBasis, integral_const_mul]
   ring
 
+/-- The unit weight gives the integration current of the ambient open set. -/
+@[simp]
+theorem weightedIntegrationCurrent_one :
+    o.weightedIntegrationCurrent (Ω := Ω) (n := n) 1 = o.integrationCurrent Ω := by
+  rw [Pi.one_def, o.weightedIntegrationCurrent_const, one_smul]
+
 /-- The indicator weight gives the set current. -/
 @[simp]
 theorem weightedIntegrationCurrent_indicator_one {A : Set E} (hA : MeasurableSet A) :
@@ -340,6 +346,25 @@ theorem weightedIntegrationCurrent_comp_monoCLM {u : E → ℝ}
   exact frameCurrent_comp_monoCLM hW (hμ ▸ hu) measurable_const
     (fun _ _ ↦ OrthonormalBasis.orthonormal _)
 
+/-- A weight locally integrable on the ambient open set vanishes almost everywhere on the part of
+`Ω` outside the distributional support of its current. -/
+theorem ae_eq_zero_off_dsupport_weightedIntegrationCurrent {u : E → ℝ}
+    (hu : LocallyIntegrableOn u Ω volume) :
+    ∀ᵐ x ∂volume.restrict Ω,
+      x ∉ dsupport (o.weightedIntegrationCurrent (Ω := Ω) (n := n) u) → u x = 0 := by
+  have hμ := (Fact.out : finrank ℝ E = m) ▸
+    (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
+  let b := topDegreeBasis (E := E) (m := m)
+  rw [o.weightedIntegrationCurrent_eq_frameCurrent u b, ← frameCurrent_smul,
+    ae_restrict_iff' Ω.isOpen.measurableSet]
+  have h := ae_eq_zero_off_dsupport_frameCurrent (Ω := Ω) (n := n)
+    (hμ ▸ hu.smul (o.signBasis b.toBasis : ℝ)) (τ := fun _ ↦ b) measurable_const
+    (fun _ _ ↦ b.orthonormal)
+  rw [hμ] at h
+  have hε : (o.signBasis b.toBasis : ℝ) ≠ 0 := by simp
+  filter_upwards [h] with x hx hxΩ hxs
+  exact (smul_eq_zero.mp (hx hxΩ hxs)).resolve_left hε
+
 /-- Every top-dimensional integer-rectifiable current has a signed
 integer multiplicity in the fixed orientation, vanishing almost everywhere on the part of `Ω`
 outside its distributional support. -/
@@ -385,14 +410,9 @@ theorem exists_integer_weightedIntegrationCurrent_eq_of_isIntegerRectifiable
     rw [hvw, frameCurrent_smul, smul_smul]
     dsimp only [ε]
     rw [o.signBasis_cast_mul_self, one_smul]
-  refine ⟨v, measurable_const.mul (hs.mul hθm), hv, hQv,
-    (ae_restrict_iff' Ω.isOpen.measurableSet).2 ?_⟩
-  have hzero := ae_eq_zero_off_dsupport_frameCurrent (Ω := Ω) (n := n)
-    hw (τ := fun _ ↦ b) measurable_const (fun _ _ ↦ b.orthonormal)
-  rw [hμ] at hzero
-  rw [hQw]
-  filter_upwards [hzero] with x hx hxΩ hxs
-  have hxw : w x = 0 := by exact_mod_cast hx hxΩ hxs
-  simp [v, hxw]
+  refine ⟨v, measurable_const.mul (hs.mul hθm), hv, hQv, ?_⟩
+  rw [hQv]
+  exact (o.ae_eq_zero_off_dsupport_weightedIntegrationCurrent hv).mono fun x hx hxs ↦
+    Int.cast_eq_zero.mp (hx hxs)
 
 end Orientation
