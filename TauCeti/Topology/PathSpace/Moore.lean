@@ -154,6 +154,28 @@ theorem isEmbedding_length_toContinuousMap :
 instance [T2Space X] : T2Space (MoorePath X) :=
   isEmbedding_length_toContinuousMap.t2Space
 
+/-- The embedding of Moore paths into `[0, ∞) × C([0, ∞), X)` is a closed embedding when the
+target is Hausdorff: the stopping condition `f (min t L) = f t` cuts out a closed subset. -/
+theorem isClosedEmbedding_length_toContinuousMap [T2Space X] :
+    Topology.IsClosedEmbedding fun γ : MoorePath X ↦ (γ.length, γ.toContinuousMap) := by
+  refine ⟨isEmbedding_length_toContinuousMap, ?_⟩
+  have hrange :
+      Set.range (fun γ : MoorePath X ↦ (γ.length, γ.toContinuousMap)) =
+        ⋂ t : ℝ≥0, {p : ℝ≥0 × C(ℝ≥0, X) | p.2 (min t p.1) = p.2 t} := by
+    ext ⟨L, f⟩
+    simp only [Set.mem_range, Set.mem_iInter, Set.mem_ofPred_eq, Prod.mk.injEq]
+    constructor
+    · rintro ⟨γ, rfl, rfl⟩ t
+      exact γ.apply_min_length t
+    · intro h
+      refine ⟨⟨f, L, fun t ht ↦ ?_⟩, rfl, rfl⟩
+      have ht' := h t
+      rwa [min_eq_right ht, eq_comm] at ht'
+  rw [hrange]
+  refine isClosed_iInter fun t ↦ isClosed_eq ?_ ?_
+  · exact Continuous.eval continuous_snd (continuous_const.min continuous_fst)
+  · exact (continuous_eval_const t).comp continuous_snd
+
 @[fun_prop]
 theorem continuous_length : Continuous (length : MoorePath X → ℝ≥0) :=
   continuous_fst.comp isEmbedding_length_toContinuousMap.continuous
