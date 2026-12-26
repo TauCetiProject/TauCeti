@@ -8,17 +8,13 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.Basic.Real.Sign
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
-import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.SineIntegral
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Annular.Limits
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.DoubleTruncation
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Trigonometric
 import TauCeti.Analysis.SpecialFunctions.Integrability.Inv
+import TauCeti.Analysis.SpecialFunctions.Integrals.CauchyKernel
 import TauCeti.Analysis.SpecialFunctions.Integrals.SincSq
-import TauCeti.Analysis.SpecialFunctions.SineIntegral
 import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Integral.SymmetricAnnulus
@@ -62,45 +58,9 @@ open Filter MeasureTheory Set Topology
 
 namespace TauCeti
 
-variable {ε x : ℝ}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {ε x a b : ℝ}
 
 /-! ### The indicator of an interval -/
-
-private theorem intervalIntegrable_indicator_inv (hε : 0 < ε) (a b : ℝ) :
-    IntervalIntegrable ({t : ℝ | ε < |t|}.indicator (·⁻¹)) volume a b :=
-  (((memLp_indicator_inv_of_one_lt hε ENNReal.one_lt_two).locallyIntegrable
-    one_le_two).integrableOn_isCompact isCompact_uIcc).intervalIntegrable
-
-/-- The integral from `0` of the truncated reciprocal. -/
-private theorem integral_indicator_inv {u : ℝ} (hε : 0 < ε) (hu : ε ≤ |u|) :
-    ∫ t in (0 : ℝ)..u, {t : ℝ | ε < |t|}.indicator (·⁻¹) t = Real.log (|u| / ε) := by
-  -- The integrand is odd, so its primitive from `0` is even.
-  wlog hu₀ : 0 ≤ u generalizing u
-  · have h := this (u := -u) (by rwa [abs_neg]) (by linarith)
-    have hodd (t : ℝ) : {t : ℝ | ε < |t|}.indicator (·⁻¹) (-t) =
-        -{t : ℝ | ε < |t|}.indicator (·⁻¹) t := by
-      by_cases ht : ε < |t| <;> simp [ht]
-    have hneg := intervalIntegral.integral_comp_neg (a := 0) (b := u)
-      ({t : ℝ | ε < |t|}.indicator (·⁻¹))
-    simp only [hodd, intervalIntegral.integral_neg, neg_zero] at hneg
-    rw [intervalIntegral.integral_symm 0 (-u), neg_inj, h, abs_neg] at hneg
-    exact hneg
-  rw [abs_of_nonneg hu₀] at hu ⊢
-  rw [← intervalIntegral.integral_add_adjacent_intervals
-    (intervalIntegrable_indicator_inv hε 0 ε) (intervalIntegrable_indicator_inv hε ε u),
-    ← integral_inv_of_pos hε (hε.trans_le hu)]
-  have h₁ : ∫ t in (0 : ℝ)..ε, {t : ℝ | ε < |t|}.indicator (·⁻¹) t = 0 := by
-    refine intervalIntegral.integral_zero_ae (.of_forall fun t ht ↦ indicator_of_notMem ?_ _)
-    rw [uIoc_of_le hε.le] at ht
-    simpa [abs_of_pos ht.1] using ht.2
-  have h₂ : ∫ t in ε..u, {t : ℝ | ε < |t|}.indicator (·⁻¹) t = ∫ t in ε..u, t⁻¹ := by
-    refine intervalIntegral.integral_congr_ae (.of_forall fun t ht ↦ indicator_of_mem ?_ _)
-    rw [uIoc_of_le hu] at ht
-    exact ht.1.trans_le (le_abs_self t)
-  rw [h₁, h₂, zero_add]
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  {a b : ℝ}
 
 /-- **The truncated Hilbert transform of the indicator of an interval** does not depend on the
 truncation `ε`, once `ε` is at most the distance from `x` to each endpoint. -/
@@ -170,31 +130,6 @@ private theorem hasHilbertTransformAt_of_partialFraction {𝕜 : Type*} [RCLike 
 
 /-! ### The sinc function -/
 
-/-- The symmetric integrals of a translated and dilated sinc function converge; the factor `a / π`
-normalizes the limit to `1`. -/
-private theorem tendsto_integral_sinc_mul_sub (ha : 0 < a) (x : ℝ) :
-    Tendsto (fun R : ℝ ↦ ∫ t in (-R)..R, Real.pi⁻¹ * (a * Real.sinc (a * (x - t)))) atTop
-      (𝓝 1) := by
-  have hint (R : ℝ) : ∫ t in (-R)..R, Real.pi⁻¹ * (a * Real.sinc (a * (x - t))) =
-      Real.pi⁻¹ * (Real.sineIntegral (a * (x + R)) - Real.sineIntegral (a * (x - R))) := by
-    rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_comp_sub_left (fun s ↦ Real.sinc (a * s)),
-      intervalIntegral.mul_integral_comp_mul_left, Real.integral_sinc_eq_sub, sub_neg_eq_add]
-  have htop : Tendsto (fun R : ℝ ↦ a * (x + R)) atTop atTop :=
-    (tendsto_atTop_add_const_left _ x tendsto_id).const_mul_atTop ha
-  have hbot : Tendsto (fun R : ℝ ↦ a * (x - R)) atTop atBot :=
-    (tendsto_atBot_add_const_left _ x tendsto_neg_atTop_atBot).const_mul_atBot ha
-  have hSi : Tendsto Real.sineIntegral atTop (𝓝 (Real.pi / 2)) := by
-    simpa only [Real.integral_sinc_eq_sub, Real.sineIntegral_zero, sub_zero] using
-      Contour.tendsto_integral_sinc_atTop
-  simp only [hint]
-  have h := ((hSi.comp htop).sub
-    (Real.tendsto_sineIntegral_atBot.comp hbot)).const_mul Real.pi⁻¹
-  have hπ : Real.pi⁻¹ * (Real.pi / 2 - -(Real.pi / 2)) = 1 := by
-    field_simp
-    ring
-  rwa [hπ] at h
-
 /-- **The Hilbert transform of the sinc function**: `H [sin (a ·) / (a ·)] (x)` is
 `(1 - cos (a x)) / (a x)` for `a > 0`. At `x = 0` this reads `0`, by the convention for division
 by zero, and that is the value of the principal value there. -/
@@ -215,12 +150,16 @@ theorem hasHilbertTransformAt_sinc_mul (ha : 0 < a) (x : ℝ) :
       (a * x)⁻¹ * (-(Real.sign a * Real.cos (a * x)) + 1) := by
     rw [Real.sign_of_pos ha]
     ring
+  have ha₀ := ha.ne'
+  have hlim : Tendsto (fun R : ℝ ↦ ∫ t in (-R)..R, Real.pi⁻¹ * (a * Real.sinc (a * (x - t)))) atTop
+      (𝓝 1) := by
+    have h := ((Real.tendsto_integral_sinc_mul_sub ha₀ x).const_mul a).const_mul Real.pi⁻¹
+    rw [abs_of_pos ha, mul_div_cancel₀ _ ha₀, inv_mul_cancel₀ Real.pi_ne_zero] at h
+    simpa only [intervalIntegral.integral_const_mul] using h
   rw [hvalue]
   refine hasHilbertTransformAt_of_partialFraction (p := fun t ↦ Real.sin (a * (x - t))) hmem
-    (by fun_prop) (by fun_prop) (fun t ht ↦ ?_) (tendsto_integral_hilbertKernel_smul_sin a x)
-    (tendsto_integral_sinc_mul_sub ha x)
+    (by fun_prop) (by fun_prop) (fun t ht ↦ ?_) (tendsto_integral_hilbertKernel_smul_sin a x) hlim
   simp only [smul_eq_mul]
-  have ha₀ := ha.ne'
   rcases eq_or_ne (x - t) 0 with hxt | hxt
   · obtain rfl : x = t := sub_eq_zero.1 hxt
     simp only [sub_self, mul_zero, Real.sinc_zero, Real.sin_zero]
@@ -236,92 +175,41 @@ section CauchyKernel
 
 open Complex
 
-/-- Taking the factor `R` out of the logarithms in the symmetric integral of the Cauchy kernel over
-`[-R, R]` leaves logarithms near the points `1` and `-1`. -/
-private theorem integral_inv_ofReal_sub_eq_log_sub_log {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) {R : ℝ}
-    (hR : 0 < R) : ∫ t in (-R)..R, (((x - t : ℝ) : ℂ) - z)⁻¹ =
-      log (1 + (x - z) / R) - log (-1 + (x - z) / R) := by
-  have hcont : Continuous fun s : ℝ ↦ ((s : ℂ) - z)⁻¹ :=
-    (by fun_prop : Continuous fun s : ℝ ↦ (s : ℂ) - z).inv₀ (ofReal_sub_ne_zero_of_im_ne_zero hz)
-  have hderiv (s : ℝ) : HasDerivAt (fun s : ℝ ↦ log ((s : ℂ) - z)) ((s : ℂ) - z)⁻¹ s := by
-    have h : HasDerivAt (fun w : ℂ ↦ w - z) 1 (s : ℂ) := (hasDerivAt_id _).sub_const z
-    simpa using (h.clog (mem_slitPlane_iff.2 (.inr (by simpa using hz)))).comp_ofReal
-  have hR₀ : (R : ℂ) ≠ 0 := ofReal_ne_zero.2 hR.ne'
-  have h (σ : ℝ) : log (((x + σ * R : ℝ) : ℂ) - z) = Real.log R + log (σ + (x - z) / R) := by
-    rw [← log_ofReal_mul hR]
-    · congr 1
-      push_cast
-      field_simp
-      ring
-    · exact fun h0 ↦ hz (by simpa [div_ofReal_im, hR.ne'] using congrArg Complex.im h0)
-  rw [intervalIntegral.integral_comp_sub_left (fun s : ℝ ↦ ((s : ℂ) - z)⁻¹),
-    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ ↦ hderiv s)
-      (hcont.intervalIntegrable _ _)]
-  have h₁ := h 1
-  have h₂ := h (-1)
-  simp only [one_mul, neg_mul, ← sub_eq_add_neg, ofReal_one, ofReal_neg] at h₁ h₂
-  rw [sub_neg_eq_add, h₁, h₂]
-  ring
-
-/-- The symmetric integrals of the Cauchy kernel converge to `π i sign (Im z)`. -/
-private theorem tendsto_integral_inv_ofReal_sub {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) :
-    Tendsto (fun R : ℝ ↦ ∫ t in (-R)..R, (((x - t : ℝ) : ℂ) - z)⁻¹) atTop
-      (𝓝 (Real.pi * I * Real.sign z.im)) := by
-  have hw : Tendsto (fun R : ℝ ↦ ((x : ℂ) - z) / R) atTop (𝓝 0) := by
-    simpa [div_eq_mul_inv] using
-      ((continuous_ofReal.tendsto 0).comp tendsto_inv_atTop_zero).const_mul ((x : ℂ) - z)
-  have hone : Tendsto (fun R : ℝ ↦ log (1 + ((x : ℂ) - z) / R)) atTop (𝓝 0) := by
-    have h : Tendsto (fun R : ℝ ↦ 1 + ((x : ℂ) - z) / R) atTop (𝓝 1) := by
-      simpa using hw.const_add 1
-    simpa [Function.comp_def] using (continuousAt_clog one_mem_slitPlane).tendsto.comp h
-  have hneg : Tendsto (fun R : ℝ ↦ -1 + ((x : ℂ) - z) / R) atTop (𝓝 (-1)) := by
-    simpa using hw.const_add (-1)
-  have hneg_im (R : ℝ) : (-1 + ((x : ℂ) - z) / R).im = -z.im / R := by simp [div_ofReal_im]
-  have hlim : Tendsto (fun R : ℝ ↦ log (-1 + ((x : ℂ) - z) / R)) atTop
-      (𝓝 (-(Real.pi * I * Real.sign z.im))) := by
-    rcases hz.lt_or_gt with hz | hz
-    · have h := (tendsto_log_nhdsWithin_im_nonneg_of_re_neg_of_im_zero (z := -1) (by simp)
-        (by simp)).comp (tendsto_nhdsWithin_iff.2 ⟨hneg, ?_⟩)
-      · simpa [Function.comp_def, Real.sign_of_neg hz] using h
-      · filter_upwards [eventually_gt_atTop 0] with R hR
-        exact (hneg_im R).symm ▸ (div_pos (neg_pos.2 hz) hR).le
-    · have h := (tendsto_log_nhdsWithin_im_neg_of_re_neg_of_im_zero (z := -1) (by simp)
-        (by simp)).comp (tendsto_nhdsWithin_iff.2 ⟨hneg, ?_⟩)
-      · simpa [Function.comp_def, Real.sign_of_pos hz] using h
-      · filter_upwards [eventually_gt_atTop 0] with R hR
-        exact (hneg_im R).symm ▸ div_neg_of_neg_of_pos (neg_neg_iff_pos.2 hz) hR
-  have h := hone.sub hlim
-  rw [zero_sub, neg_neg] at h
-  refine h.congr' ((eventually_gt_atTop 0).mono fun R hR ↦ ?_)
-  exact (integral_inv_ofReal_sub_eq_log_sub_log hz x hR).symm
-
 /-- **The Hilbert transform of the Cauchy kernel**: for `z` off the real axis, the Hilbert
 transform of `t ↦ (t - z)⁻¹` is `i sign (Im z)` times the same function. -/
 theorem hasHilbertTransformAt_inv_ofReal_sub {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) :
     HasHilbertTransformAt (fun t : ℝ ↦ ((t : ℂ) - z)⁻¹) (I * Real.sign z.im * ((x : ℂ) - z)⁻¹)
       x := by
-  have hπ : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  have hvalue : I * Real.sign z.im * ((x : ℂ) - z)⁻¹ =
-      ((x : ℂ) - z)⁻¹ * (0 + (Real.pi : ℂ)⁻¹ * (Real.pi * I * Real.sign z.im)) := by
-    field_simp
-    ring
+  -- The remaining part of the partial fraction is the Cauchy kernel at `x - z`, up to a factor.
+  have hz' : ((x : ℂ) - z).im ≠ 0 := by simpa using hz
+  have hπ : (Real.pi : ℂ)⁻¹ * Real.pi = 1 := inv_mul_cancel₀ (ofReal_ne_zero.2 Real.pi_ne_zero)
+  have hsign : Real.sign ((x : ℂ) - z).im = -Real.sign z.im := by simp [Real.sign_neg]
+  have hvalue : I * Real.sign z.im * ((x : ℂ) - z)⁻¹ = ((x : ℂ) - z)⁻¹ *
+      (0 + -(Real.pi : ℂ)⁻¹ * (Real.pi * I * Real.sign ((x : ℂ) - z).im)) := by
+    rw [hsign, ofReal_neg]
+    linear_combination -(I * Real.sign z.im * ((x : ℂ) - z)⁻¹) * hπ
   rw [hvalue]
   refine hasHilbertTransformAt_of_partialFraction (p := fun _ ↦ 1)
-    (q := fun t ↦ (Real.pi : ℂ)⁻¹ * (((x - t : ℝ) : ℂ) - z)⁻¹) (memLp_inv_ofReal_sub hz)
+    (q := fun t ↦ -(Real.pi : ℂ)⁻¹ * ((t : ℂ) - (x - z))⁻¹) (memLp_inv_ofReal_sub hz)
     continuous_const (continuous_const.mul ((by fun_prop :
-      Continuous fun t : ℝ ↦ ((x - t : ℝ) : ℂ) - z).inv₀
-        fun t ↦ ofReal_sub_ne_zero_of_im_ne_zero hz _))
+      Continuous fun t : ℝ ↦ (t : ℂ) - (x - z)).inv₀
+        fun t ↦ ofReal_sub_ne_zero_of_im_ne_zero hz' t))
     (fun t ht ↦ ?_) ?_ ?_
   · have h₁ := ofReal_sub_ne_zero_of_im_ne_zero hz x
     have h₂ := ofReal_sub_ne_zero_of_im_ne_zero hz (x - t)
     have ht' : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht
-    simp only [real_smul, ofReal_inv, ofReal_mul]
+    have hneg : ((t : ℂ) - (x - z))⁻¹ = -(((x - t : ℝ) : ℂ) - z)⁻¹ := by
+      rw [← inv_neg]
+      congr 1
+      push_cast
+      ring
+    simp only [hneg, neg_mul_neg, real_smul, ofReal_inv, ofReal_mul]
     push_cast at h₂ ⊢
     field_simp
     ring
   · simp only [integral_hilbertKernel_smul_const, tendsto_const_nhds]
   · simpa only [intervalIntegral.integral_const_mul] using
-      (tendsto_integral_inv_ofReal_sub hz x).const_mul (Real.pi : ℂ)⁻¹
+      (tendsto_integral_inv_ofReal_sub hz').const_mul (-(Real.pi : ℂ)⁻¹)
 
 /-- The pair for the Cauchy kernel at `z = b i`, `b > 0`, under a real-linear functional. -/
 private theorem hasHilbertTransformAt_clm_inv_ofReal_sub (hb : 0 < b) (x : ℝ) (A : ℂ →L[ℝ] ℝ) :
@@ -332,25 +220,19 @@ private theorem hasHilbertTransformAt_clm_inv_ofReal_sub (hb : 0 < b) (x : ℝ) 
       ENNReal.ofNat_ne_top (memLp_inv_ofReal_sub hz) x hε) A
   simpa [Real.sign_of_pos hb] using h
 
-private theorem re_inv_ofReal_sub_mul_I (t b : ℝ) :
-    (((t : ℂ) - b * I)⁻¹).re = t / (t ^ 2 + b ^ 2) := by
-  rw [inv_ofReal_sub_ofReal_mul_I, add_re, ofReal_re, re_ofReal_mul, I_re, mul_zero, add_zero]
-
-private theorem im_inv_ofReal_sub_mul_I (t b : ℝ) :
-    (((t : ℂ) - b * I)⁻¹).im = b / (t ^ 2 + b ^ 2) := by
-  rw [inv_ofReal_sub_ofReal_mul_I, add_im, ofReal_im, im_ofReal_mul, I_im, mul_one, zero_add]
-
 /-- **The Hilbert transform of `b / (t² + b²)`** is `x / (x² + b²)`, for `b > 0`. -/
 theorem hasHilbertTransformAt_div_sq_add_sq (hb : 0 < b) (x : ℝ) :
     HasHilbertTransformAt (fun t ↦ b / (t ^ 2 + b ^ 2)) (x / (x ^ 2 + b ^ 2)) x := by
-  simpa only [imCLM_apply, I_mul_im, re_inv_ofReal_sub_mul_I, im_inv_ofReal_sub_mul_I] using
+  simpa only [imCLM_apply, I_mul_im, re_inv_ofReal_sub, im_inv_ofReal_sub, re_ofReal_mul,
+    im_ofReal_mul, I_re, I_im, mul_zero, mul_one, sub_zero] using
     hasHilbertTransformAt_clm_inv_ofReal_sub hb x imCLM
 
 /-- **The Hilbert transform of `t / (t² + b²)`** is `-b / (x² + b²)`, for `b > 0`. -/
 theorem hasHilbertTransformAt_id_div_sq_add_sq (hb : 0 < b) (x : ℝ) :
     HasHilbertTransformAt (fun t ↦ t / (t ^ 2 + b ^ 2)) (-b / (x ^ 2 + b ^ 2)) x := by
-  simpa only [reCLM_apply, I_mul_re, re_inv_ofReal_sub_mul_I, im_inv_ofReal_sub_mul_I,
-    neg_div] using hasHilbertTransformAt_clm_inv_ofReal_sub hb x reCLM
+  simpa only [reCLM_apply, I_mul_re, re_inv_ofReal_sub, im_inv_ofReal_sub, re_ofReal_mul,
+    im_ofReal_mul, I_re, I_im, mul_zero, mul_one, sub_zero, neg_div] using
+    hasHilbertTransformAt_clm_inv_ofReal_sub hb x reCLM
 
 end CauchyKernel
 

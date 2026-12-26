@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # The principal value as a limit over two cutoffs
@@ -34,20 +35,7 @@ open Filter MeasureTheory Set Topology
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {L : E} {ε x : ℝ}
-
-/-- The integrals of a function over `{t | R ≤ |t|}` tend to `0` as `R → ∞`, once one of them
-converges absolutely. -/
-private theorem tendsto_setIntegral_le_abs_atTop {g : ℝ → E}
-    (hg : IntegrableOn g {t : ℝ | ε < |t|}) :
-    Tendsto (fun R : ℝ ↦ ∫ t in {t : ℝ | R ≤ |t|}, g t) atTop (𝓝 0) := by
-  have h := tendsto_setIntegral_of_antitone (μ := volume) (f := g)
-    (s := fun R : ℝ ↦ {t : ℝ | R ≤ |t|}) (fun R ↦ measurableSet_le measurable_const (by fun_prop))
-    (fun R S hRS t (ht : S ≤ |t|) ↦ hRS.trans ht)
-    ⟨ε + 1, hg.mono_set fun t (ht : ε + 1 ≤ |t|) ↦ (lt_add_one ε).trans_le ht⟩
-  have hempty : ⋂ R : ℝ, {t : ℝ | R ≤ |t|} = ∅ :=
-    eq_empty_of_forall_notMem fun t ht ↦ (lt_add_one |t|).not_ge (mem_iInter.1 ht (|t| + 1))
-  rwa [hempty, setIntegral_empty] at h
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {L : E} {x : ℝ}
 
 /-- **One cutoff or two.** If the truncated integrals of `f` at `x` converge absolutely for all
 small `ε > 0`, then the principal value of the Hilbert transform exists at `x` and equals `L` if
@@ -60,8 +48,14 @@ theorem hasHilbertTransformAt_iff_tendsto_integral_hilbertKernel
         (Real.pi * t)⁻¹ • f (x - t)) (𝓝[>] 0 ×ˢ atTop) (𝓝 L) := by
   simp only [integrableOn_inv_sub_smul_iff_integrableOn_hilbertKernel] at hf
   obtain ⟨ε₀, hε₀⟩ := hf.exists
-  have htail := (tendsto_setIntegral_le_abs_atTop hε₀).comp
-    (tendsto_snd (f := 𝓝[>] (0 : ℝ)) (g := atTop))
+  have htail₀ : Tendsto (fun R : ℝ ↦ ∫ t in {t : ℝ | R ≤ |t|}, (Real.pi * t)⁻¹ • f (x - t)) atTop
+      (𝓝 0) := by
+    refine (tendsto_setIntegral_setOf_le hε₀ (ν := fun t ↦ |t|) (by fun_prop)).congr' ?_
+    filter_upwards [eventually_gt_atTop ε₀] with R hR
+    have hmeas : MeasurableSet {t : ℝ | R ≤ |t|} := measurableSet_le measurable_const (by fun_prop)
+    have hsub : {t : ℝ | R ≤ |t|} ⊆ {t : ℝ | ε₀ < |t|} := fun t (ht : R ≤ |t|) ↦ hR.trans_le ht
+    rw [Measure.restrict_restrict hmeas, inter_eq_left.2 hsub]
+  have htail := htail₀.comp (tendsto_snd (f := 𝓝[>] (0 : ℝ)) (g := atTop))
   -- The single truncation is the double one plus the integral over `{t | R ≤ |t|}`.
   have hadd : ∀ᶠ r : ℝ × ℝ in 𝓝[>] 0 ×ˢ atTop, hilbertTruncated f r.1 x =
       (∫ t in {t : ℝ | r.1 < |t| ∧ |t| < r.2}, (Real.pi * t)⁻¹ • f (x - t)) +
