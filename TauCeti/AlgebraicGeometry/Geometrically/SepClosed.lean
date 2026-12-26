@@ -26,7 +26,7 @@ connected components of `X ×_k T` with those of `X`. No finiteness hypothesis i
 
 * `TauCeti.geometricallyConnected_of_isSepClosed`: a connected scheme over a separably closed
   field is geometrically connected.
-* `TauCeti.connectedSpace_iff_of_isPullback_of_isSepClosed`: a scheme `X` over a separably
+* `CategoryTheory.IsPullback.connectedSpace_iff_of_isSepClosed`: a scheme `X` over a separably
   closed field `k` is connected if and only if its product with a connected `k`-scheme is.
 
 ## References
@@ -56,8 +56,9 @@ theorem geometricallyConnected_of_isSepClosed (t : T ⟶ Spec (.of k)) :
 scheme over a separably closed field `k` and `X'` its product with a connected `k`-scheme `T`, for
 instance its base change to a field extension of `k`. Then `X'` is connected if and only if `X`
 is. -/
-theorem connectedSpace_iff_of_isPullback_of_isSepClosed {X X' : Scheme.{u}} {t : T ⟶ Spec (.of k)}
-    {p : X ⟶ Spec (.of k)} {p' : X' ⟶ T} {g : X' ⟶ X} (H : IsPullback g p' p t) :
+theorem _root_.CategoryTheory.IsPullback.connectedSpace_iff_of_isSepClosed
+    {X X' : Scheme.{u}} {t : T ⟶ Spec (.of k)} {p : X ⟶ Spec (.of k)} {p' : X' ⟶ T} {g : X' ⟶ X}
+    (H : IsPullback g p' p t) :
     ConnectedSpace X' ↔ ConnectedSpace X := by
   have : GeometricallyConnected g :=
     MorphismProperty.of_isPullback H.flip (geometricallyConnected_of_isSepClosed t)

@@ -23,7 +23,7 @@ hypothesis on `S`.
 An open surjective map `g : Y' ⟶ Y` with connected fibres is a quotient map, and every clopen
 subset of `Y'` is a union of fibres, so `U ↦ g ⁻¹' U` is a bijection from the clopen subsets of
 `Y` onto those of `Y'`
-(`Topology.IsQuotientMap.exists_isClopen_preimage_eq_of_isPreconnected`). Applied to the
+(`Topology.IsCoinducing.exists_isClopen_preimage_eq_of_isPreconnected`). Applied to the
 projection `Y ×_S T ⟶ Y`, this says that every subobject of a base change `Y ×_S T` is the base
 change of a subobject of `Y`
 (`TauCeti.FiniteEtaleScheme.exists_mono_pullback_iso_of_geometricallyConnected`). A morphism of
@@ -74,7 +74,7 @@ theorem exists_mono_pullback_iso_of_geometricallyConnected (f : T ⟶ S) [Geomet
     (Limits.pullback.fst Y.obj.hom f).isOpenMap.isQuotientMap g.continuous g.surjective
   have hj : IsClopen (Set.range j.hom.left) :=
     ⟨j.hom.left.isClosedMap.isClosed_range, j.hom.left.isOpenEmbedding.isOpen_range⟩
-  obtain ⟨U, hU, hUj⟩ := hg.exists_isClopen_preimage_eq_of_isPreconnected
+  obtain ⟨U, hU, hUj⟩ := hg.isCoinducing.exists_isClopen_preimage_eq_of_isPreconnected
     (fun y ↦ (g.isConnected_preimage_singleton y).isPreconnected) hj
   let i := clopenSubschemeι (Y := Y) ⟨U, hU.isOpen⟩ hU.isClosed
   -- The base change of `i` is an open immersion with image `g ⁻¹' U`, the image of `j`.

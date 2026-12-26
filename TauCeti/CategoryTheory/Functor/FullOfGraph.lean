@@ -41,16 +41,18 @@ theorem full_of_exists_iso_of_isSplitMono [HasBinaryProducts C] (F : C ⥤ D)
       ∃ (V : C) (i : V ⟶ Z) (e : F.obj V ≅ W), e.hom ≫ j = F.map i) : F.Full where
   map_surjective {X Y} φ := by
     -- `F (X ⨯ Y)` is a product of `F X` and `F Y`; let `γ` be the graph of `φ`.
-    let hl := isLimitOfHasBinaryProductOfPreservesLimit F X Y
-    obtain ⟨γ, hγ₁, hγ₂⟩ := BinaryFan.IsLimit.lift' hl (𝟙 (F.obj X)) φ
+    have : HasBinaryProduct (F.obj X) (F.obj Y) :=
+      ⟨⟨_, isLimitOfHasBinaryProductOfPreservesLimit F X Y⟩⟩
+    let γ : F.obj X ⟶ F.obj (X ⨯ Y) :=
+      prod.lift (𝟙 _) φ ≫ CategoryTheory.inv (prodComparison F X Y)
+    have hγ₁ : γ ≫ F.map prod.fst = 𝟙 _ := by simp [γ, inv_prodComparison_map_fst]
+    have hγ₂ : γ ≫ F.map prod.snd = φ := by simp [γ, inv_prodComparison_map_snd]
     have : IsSplitMono γ := ⟨⟨F.map prod.fst, hγ₁⟩⟩
     obtain ⟨V, i, e, he⟩ := h (X ⨯ Y) γ
     have h₁ : F.map (i ≫ prod.fst) = e.hom := by
-      rw [F.map_comp, ← he, Category.assoc]
-      exact (congrArg (e.hom ≫ ·) hγ₁).trans (Category.comp_id _)
+      rw [F.map_comp, ← he, Category.assoc, hγ₁, Category.comp_id]
     have h₂ : F.map (i ≫ prod.snd) = e.hom ≫ φ := by
-      rw [F.map_comp, ← he, Category.assoc]
-      exact congrArg (e.hom ≫ ·) hγ₂
+      rw [F.map_comp, ← he, Category.assoc, hγ₂]
     have : IsIso (F.map (i ≫ prod.fst)) := h₁ ▸ inferInstance
     have : IsIso (i ≫ prod.fst) := isIso_of_reflects_iso _ F
     refine ⟨CategoryTheory.inv (i ≫ prod.fst) ≫ i ≫ prod.snd, ?_⟩
