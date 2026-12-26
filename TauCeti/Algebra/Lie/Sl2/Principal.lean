@@ -63,11 +63,14 @@ centralizer whose dimension is the rank of `L`, and `[L, e]` has dimension `dim 
 **Regularity.** Since `dim H` is the rank of `L`, the least dimension of a centralizer
 (`LieAlgebra.isCentralizerRegular_iff_finrank_ker_ad_eq_rank`), the nilpositive element of a
 principal triple is regular in the sense of `LieAlgebra.IsCentralizerRegular`
-(`IsSl2Triple.isCentralizerRegular_e`). Conversely, let `(h, e, f)` be any `sl₂` triple with `h`
-a dominant neutral element. The centralizer of `e` has dimension `dim L(0) + dim L(1)`, where
-`L(n)` is the `n`-eigenspace of `ad h`, and `H ≤ L(0)`. If a simple root took the value `0` or `1`
-at `h`, its root space would make `L(0) ⊔ L(1)` larger than `H`. So `e` is regular exactly when
-every simple root takes the value `2` at `h`, that is, when `h = 2ρ^∨`
+(`IsSl2Triple.isCentralizerRegular_e`). In every `sl₂` triple the centralizers of `e` and `f` have
+the same dimension, so `f` is regular exactly when `e` is
+(`IsSl2Triple.isCentralizerRegular_f_iff_e`), and the nilnegative element of a principal triple is
+regular as well (`IsSl2Triple.isCentralizerRegular_f`). Conversely, let `(h, e, f)` be any `sl₂`
+triple with `h` a dominant neutral element. The centralizer of `e` has dimension
+`dim L(0) + dim L(1)`, where `L(n)` is the `n`-eigenspace of `ad h`, and `H ≤ L(0)`. If a simple
+root took the value `0` or `1` at `h`, its root space would make `L(0) ⊔ L(1)` larger than `H`. So
+`e` is regular exactly when every simple root takes the value `2` at `h`, that is, when `h = 2ρ^∨`
 (`IsSl2Triple.isCentralizerRegular_e_iff`): the regular nilpotent elements are the principal ones.
 
 **The positive nilradical.** The principal grading puts the root space of a positive root `α` in
@@ -114,6 +117,9 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
 * `IsSl2Triple.isCentralizerRegular_e` and `IsSl2Triple.isCentralizerRegular_e_iff`: the
   nilpositive element of a triple with dominant neutral element `h` is regular exactly when
   `h = 2ρ^∨`.
+* `IsSl2Triple.isCentralizerRegular_f_iff_e`: in an `sl₂` triple of any finite-dimensional Lie
+  algebra, `f` is regular exactly when `e` is.
+* `IsSl2Triple.isCentralizerRegular_f`: the nilnegative element of a principal triple is regular.
 * `TauCeti.isNilpotent_toEnd_of_mem_positiveNilradical`: every element of `n⁺` acts nilpotently on
   every finite-dimensional module.
 * `TauCeti.exists_mem_positiveNilradical_isCentralizerRegular`: `n⁺` contains a regular element.
@@ -448,6 +454,22 @@ theorem isCentralizerRegular_e
     IsCentralizerRegular K e := by
   rw [isCentralizerRegular_iff_finrank_ker_ad_eq_rank, t.finrank_ker_ad_e_eq_finrank_cartan,
     H.rank_eq_finrank_cartan]
+
+omit [IsKilling K L] in
+/-- **`f` is regular exactly when `e` is**, for every `sl₂` triple `(h, e, f)` in a
+finite-dimensional Lie algebra over a field of characteristic zero: their centralizers have the same
+dimension. -/
+theorem isCentralizerRegular_f_iff_e {h : L} (t : IsSl2Triple h e f) :
+    IsCentralizerRegular K f ↔ IsCentralizerRegular K e := by
+  simp only [isCentralizerRegular_iff_forall_finrank_ker_le,
+    t.finrank_ker_ad_e_eq_finrank_ker_ad_f (K := K)]
+
+/-- **The nilnegative element of the principal triple is regular**: its centralizer has minimal
+dimension, the rank of `L`. -/
+theorem isCentralizerRegular_f
+    (t : IsSl2Triple ((TauCeti.twoWeylVector (rootSystem H).flip b.flip : H) : L) e f) :
+    IsCentralizerRegular K f :=
+  t.isCentralizerRegular_f_iff_e.2 t.isCentralizerRegular_e
 
 /-- **Regular nilpotent elements are principal.** If the neutral element `h` of an `sl₂` triple
 `(h, e, f)` lies in `H` and is dominant for `b`, then `e` is regular exactly when `h = 2ρ^∨`, that
