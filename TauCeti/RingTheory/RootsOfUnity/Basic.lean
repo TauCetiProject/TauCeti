@@ -44,7 +44,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
 * `TauCeti.rootsOfUnityPowOfDvd`: for `n ∣ m`, the power map `η ↦ η ^ (m / n)` from `μₘ(M)` to
   `μₙ(M)`.
   Its kernel consists of the `(m / n)`-th roots of unity
-  (`TauCeti.mem_ker_rootsOfUnityPowOfDvd_iff`).
+  (`TauCeti.mem_ker_rootsOfUnityPowOfDvd_iff`), and two elements have the same image exactly when
+  their `(m / n)`-th powers agree (`TauCeti.rootsOfUnityPowOfDvd_eq_iff`).
 
 ## Main results
 
@@ -546,6 +547,13 @@ that are `(m / n)`-th roots of unity. -/
 theorem mem_ker_rootsOfUnityPowOfDvd_iff {M : Type*} [CommMonoid M] {n m : ℕ} (h : n ∣ m)
     {η : rootsOfUnity m M} : η ∈ (rootsOfUnityPowOfDvd h).ker ↔ (η : Mˣ) ^ (m / n) = 1 := by
   rw [MonoidHom.mem_ker, ← Subtype.coe_inj, coe_rootsOfUnityPowOfDvd_apply, OneMemClass.coe_one]
+
+/-- Two `m`-th roots of unity have the same image under the power map `rootsOfUnityPowOfDvd h`
+exactly when their `(m / n)`-th powers agree. -/
+theorem rootsOfUnityPowOfDvd_eq_iff {M : Type*} [CommMonoid M] {n m : ℕ} (h : n ∣ m)
+    {η η' : rootsOfUnity m M} :
+    rootsOfUnityPowOfDvd h η = rootsOfUnityPowOfDvd h η' ↔ η ^ (m / n) = η' ^ (m / n) := by
+  simp only [Subtype.ext_iff, coe_rootsOfUnityPowOfDvd_apply, SubmonoidClass.coe_pow]
 
 /-- For `k ∣ m`, if `M` has a primitive `k`-th root of unity, then some `m`-th root of unity is a
 primitive `k`-th root of unity. -/
