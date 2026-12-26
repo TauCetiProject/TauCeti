@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.Normed.Lp.PiLp.QiuIterate.Basic
 public import TauCeti.Analysis.Normed.Lp.ProdLp.QiuProjection.Basic
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Coordinates
+public import TauCeti.Analysis.Normed.Module.UMD.Randomized.DirectSum
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Normed.Lp.ProdLp.FinTwo
 import TauCeti.Analysis.Normed.Lp.ProdLp.QiuProjection.Norm
+import TauCeti.Analysis.Normed.Module.SteinConstant.Tensor
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Process.Filtration.TruncTop
@@ -29,6 +31,14 @@ two-point space. The two averaged coordinates come first and are conditioned on 
 the two rows are interchanged, which does not change any mixed norm. Consequently `c(p, q)` is at
 most the upper randomized UMD constant of `ℓ^p_2(ℓ^q_2)`. Since `c(p, q) > 1` when `p ≠ q`,
 that constant then exceeds one.
+
+The coordinates of depth `n + 1` form the tensor family of the first-block coordinates and the
+coordinates of depth `n`, so their Stein constant is at least the product of those two Stein
+constants (`TauCeti.steinConstant_mul_steinConstant_le`). Hence the Stein constant of the
+coordinates of depth `n + 1` is at least `c(p, q) ^ (n + 1)`, and the upper randomized UMD
+constant of the iterate of depth `n` is at least `c(p, q) ^ n`. Off the diagonal these grow
+geometrically, so the ℓʳ sum of all iterates, reflexive for `1 < r < ∞`, has
+infinite upper randomized UMD constant: it is a reflexive space without UMD.
 
 ## References
 
@@ -197,5 +207,105 @@ theorem one_lt_betaRandom_of_ne (hpq : p ≠ q) {r : ℝ≥0∞} (hr : 1 ≤ r) 
     (ofReal_norm_qiuProjection_le_betaRandom p q hr hr_top)
 
 end FirstBlock
+
+section Tensor
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+/-- The leaves of depth `n + 1` are the pairs of a first-block position and a leaf of depth `n`
+below it. -/
+private def indexSuccEquiv (n : ℕ) : Index 1 × Index n ≃ Index (n + 1) where
+  toFun w := ⟨w.1.1, w.1.2.1, w.2⟩
+  invFun k := (⟨k.1, k.2.1, PUnit.unit⟩, k.2.2)
+  left_inv := by rintro ⟨⟨i, j, ⟨⟩⟩, k⟩; rfl
+  right_inv := by rintro ⟨i, j, k⟩; rfl
+
+/-- The coordinates of depth `n + 1` form the tensor family of the first-block coordinates and
+the coordinates of depth `n`. -/
+private theorem norm_sum_sum_smul_basis_indexSuccEquiv (n : ℕ) (s : Finset (Index 1))
+    (u : Finset (Index n)) (c : Index 1 → Index n → 𝕜) :
+    ‖∑ a ∈ s, ∑ k ∈ u, c a k • basis (p := p) (q := q) 𝕜 (n + 1) (indexSuccEquiv n (a, k))‖ =
+      ‖∑ a ∈ s, (‖∑ k ∈ u, c a k • basis (p := p) (q := q) 𝕜 n k‖ : 𝕜) •
+        basis (p := p) (q := q) 𝕜 1 a‖ := by
+  -- Extend the coefficients by zero outside `s` and `u`.
+  set d : Index 1 → Index n → 𝕜 := fun a k ↦ if a ∈ s ∧ k ∈ u then c a k else 0
+  have hd (a : Index 1) (ha : a ∈ s) :
+      ∑ k ∈ u, c a k • basis (p := p) (q := q) 𝕜 n k = leafEquiv (p := p) (q := q) 𝕜 𝕜 n (d a) := by
+    rw [← sum_smul_basis]
+    simp [d, ha, ite_smul, Finset.sum_ite_mem]
+  have hd₀ (a : Index 1) (ha : a ∉ s) : d a = 0 := funext fun k ↦ by simp [d, ha]
+  have hlhs :
+      ∑ a ∈ s, ∑ k ∈ u, c a k • basis (p := p) (q := q) 𝕜 (n + 1) (indexSuccEquiv n (a, k)) =
+      leafEquiv (p := p) (q := q) 𝕜 𝕜 (n + 1)
+        fun K ↦ d ((indexSuccEquiv n).symm K).1 ((indexSuccEquiv n).symm K).2 := by
+    rw [← sum_smul_basis, ← (indexSuccEquiv n).sum_comp, Fintype.sum_prod_type]
+    simp only [Equiv.symm_apply_apply]
+    rw [← Finset.sum_subset (Finset.subset_univ s) fun a _ ha ↦ by simp [hd₀ a ha]]
+    refine Finset.sum_congr rfl fun a ha ↦ ?_
+    rw [← Finset.sum_subset (Finset.subset_univ u) fun k _ hk ↦ by simp [d, hk]]
+    exact Finset.sum_congr rfl fun k hk ↦ by simp [d, ha, hk]
+  have hrhs : ∑ a ∈ s, (‖∑ k ∈ u, c a k • basis (p := p) (q := q) 𝕜 n k‖ : 𝕜) •
+        basis (p := p) (q := q) 𝕜 1 a =
+      leafEquiv (p := p) (q := q) 𝕜 𝕜 1
+        fun a ↦ (‖leafEquiv (p := p) (q := q) 𝕜 𝕜 n (d a)‖ : 𝕜) := by
+    rw [← sum_smul_basis]
+    exact (Finset.sum_congr rfl fun a ha ↦ by rw [hd a ha]).trans
+      (Finset.sum_subset (Finset.subset_univ s) fun a _ ha ↦ by simp [hd₀ a ha])
+  rw [hlhs, hrhs, norm_leafEquiv_succ]
+  refine norm_leafEquiv_congr fun a ↦ ?_
+  rcases a with ⟨i, j, ⟨⟩⟩
+  simp [indexSuccEquiv]
+
+/-- **Stein constants along Qiu's iterates.** The Stein constant of the coordinates of depth
+`n + 1` is at least the product of the Stein constants of the first-block coordinates and of the
+coordinates of depth `n`. -/
+theorem steinConstant_basis_one_mul_le (n : ℕ) :
+    steinConstant 𝕜 (basis (p := p) (q := q) 𝕜 1) * steinConstant 𝕜 (basis (p := p) (q := q) 𝕜 n) ≤
+      steinConstant 𝕜 (basis (p := p) (q := q) 𝕜 (n + 1)) := by
+  rw [← steinConstant_comp_equiv (indexSuccEquiv n)]
+  exact steinConstant_mul_steinConstant_le (norm_sum_ofReal_norm_smul_basis 1)
+    (norm_sum_sum_smul_basis_indexSuccEquiv n)
+
+/-- **Geometric growth of Stein constants** (Qiu). The Stein constant of the coordinates of the
+iterate of depth `n + 1` is at least the `(n + 1)`th power of the norm `c(p, q)` of Qiu's
+two-point projection. -/
+theorem ofReal_norm_qiuProjection_pow_le_steinConstant_basis (n : ℕ) :
+    ENNReal.ofReal ‖qiuProjection p q 𝕜‖ ^ (n + 1) ≤
+      steinConstant 𝕜 (basis (p := p) (q := q) 𝕜 (n + 1)) := by
+  induction n with
+  | zero =>
+    simpa using ofReal_norm_qiuProjection_le_steinConstant_basis (p := p) (q := q) (𝕜 := 𝕜)
+  | succ n ih =>
+    rw [pow_succ']
+    exact (mul_le_mul' ofReal_norm_qiuProjection_le_steinConstant_basis ih).trans
+      (steinConstant_basis_one_mul_le (n + 1))
+
+variable (p q) in
+/-- **Geometric growth of the upper randomized UMD constants of the iterates** (Qiu). At every
+finite exponent `r ≥ 1`, the optimal upper randomized UMD constant of the iterate of depth `n` is
+at least `c(p, q) ^ n`. -/
+theorem ofReal_norm_qiuProjection_pow_le_betaRandom (n : ℕ) {r : ℝ≥0∞} (hr : 1 ≤ r)
+    (hr_top : r ≠ ∞) :
+    ENNReal.ofReal ‖qiuProjection p q 𝕜‖ ^ n ≤ UMD.betaRandom (QiuIterate p q 𝕜 n) true r := by
+  rcases n with _ | n
+  · have : Nontrivial (QiuIterate p q 𝕜 0) := inferInstanceAs (Nontrivial 𝕜)
+    simpa using UMD.one_le_betaRandom (E := QiuIterate p q 𝕜 0) (upper := true)
+      (zero_lt_one.trans_le hr).ne'
+  · exact (ofReal_norm_qiuProjection_pow_le_steinConstant_basis n).trans
+      (steinConstant_basis_le_betaRandom p q (n + 1) hr hr_top)
+
+variable (𝕜) in
+/-- **A reflexive space without UMD** (Qiu). Off the diagonal `p ≠ q`, the ℓʳ sum of the
+iterates has infinite optimal upper randomized UMD constant at every finite exponent `r ≥ 1`. -/
+theorem betaRandom_lp_eq_top_of_ne (hpq : p ≠ q) {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr_top : r ≠ ∞) :
+    UMD.betaRandom (lp (fun n ↦ QiuIterate p q 𝕜 n) r) true r = ∞ := by
+  have hle (n : ℕ) : UMD.betaRandom (QiuIterate p q 𝕜 n) true r ≤
+      UMD.betaRandom (lp (fun n ↦ QiuIterate p q 𝕜 n) r) true r :=
+    UMD.le_betaRandom_iff.2 fun C hC ↦ ((UMD.randomBound_lp_iff hr_top).1 hC n).betaRandom_le
+  refine top_unique (le_of_tendsto' (ENNReal.tendsto_pow_atTop_nhds_top_iff.2
+    (ENNReal.one_lt_ofReal.mpr (one_lt_norm_qiuProjection (𝕜 := 𝕜) hpq))) fun n ↦ ?_)
+  exact (ofReal_norm_qiuProjection_pow_le_betaRandom p q n Fact.out hr_top).trans (hle n)
+
+end Tensor
 
 end TauCeti.QiuIterate
