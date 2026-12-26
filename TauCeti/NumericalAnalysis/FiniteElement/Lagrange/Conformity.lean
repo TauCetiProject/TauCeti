@@ -270,6 +270,17 @@ theorem value_restrictL_ae_cellPolynomial (v : M.lagrangeSpace k)
   exact ((M.eqOn_cellPolynomial k v i).mono (M.cell i).cellOpen_subset_closedInterior).aeEq_restrict
     ((M.cell i).cellOpen).isOpen.measurableSet
 
+/-- The Sobolev version of a polynomial on the mesh region is almost everywhere that polynomial on
+every open cell. -/
+theorem value_restrictL_lagrangeOfPolynomial_ae (q : polynomialsDegLE (Fin d) k)
+    (i : Fin M.numCells) :
+    W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i)
+      (M.lagrangeEquivW1p k p (M.lagrangeOfPolynomial k q) : W1p volume M.domainOpens p)) =ᵐ[
+        volume.restrict ((M.cell i).cellOpen : Set _)] q := by
+  simpa only [cellPolynomial_lagrangeOfPolynomial] using
+    M.value_restrictL_ae_cellPolynomial _
+      (M.value_lagrangeEquivW1p_ae (p := p) (M.lagrangeOfPolynomial k q)) i
+
 /-- The Sobolev version of a Lagrange function restricts to zero on an open cell if and only if
 the function vanishes on the closed cell. -/
 @[simp]

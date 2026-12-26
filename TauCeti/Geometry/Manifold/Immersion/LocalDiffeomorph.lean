@@ -375,7 +375,8 @@ theorem _root_.Manifold.IsImmersion.isLocalDiffeomorph {g : X → Y} (hg : IsImm
   · exact fun x ↦ isEmptyElim x
   have hn0 : n ≠ 0 := by rintro rfl; simp at hn
   have : FiniteDimensional 𝕂 F := hg.finiteDimensional_tangentSpace x₀ hn0
-  have := hg.completeSpace x₀ hn0
+  have : CompleteSpace F' := FiniteDimensional.completeSpace 𝕂 F'
+  have := hg.completeSpace x₀
   exact fun y ↦ isLocalDiffeomorphAt_of_injective_mfderiv hg.contMDiff.contMDiffOn isOpen_univ
     (mem_univ y) BoundarylessManifold.isInteriorPoint hn
     (hg.isDiffImmersionAt hn0 y).mfderiv_injective hd
