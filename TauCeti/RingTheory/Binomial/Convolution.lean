@@ -96,5 +96,75 @@ theorem sum_antidiagonal_choose_mul_choose_mul_choose (m k : R) (s t : ℕ) (ht 
   congr 2
   ring
 
+/-- Signed Vandermonde convolution weighted by a shifted binomial coefficient:
+`∑_{i + j = l} (-1)ⁱ (k choose i) (k - i choose q) (k - i + m - q choose j) = (k choose q) (m choose l)`. -/
+theorem sum_antidiagonal_neg_one_pow_choose_mul_choose_sub_mul_choose (k m : R) (l q : ℕ) :
+    (∑ ij ∈ Finset.antidiagonal l,
+      (-1 : R) ^ ij.1 * _root_.Ring.choose k ij.1 * _root_.Ring.choose (k - ij.1) q *
+        _root_.Ring.choose (k - ij.1 + m - q) ij.2) =
+      _root_.Ring.choose k q * _root_.Ring.choose m l := by
+  rw [← sum_antidiagonal_neg_one_pow_choose_mul_choose (k - q) m l, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun ij _ ↦ ?_
+  have hc : _root_.Ring.choose k ij.1 * _root_.Ring.choose (k - ij.1) q =
+      _root_.Ring.choose k q * _root_.Ring.choose (k - q) ij.1 := by
+    have h₁ := (_root_.Ring.choose_smul_choose k (Nat.le_add_right ij.1 q)).symm
+    have h₂ := (_root_.Ring.choose_smul_choose k (Nat.le_add_right q ij.1)).symm
+    simp only [Nat.add_sub_cancel_left] at h₁ h₂
+    rw [h₁, h₂, Nat.add_comm q ij.1, Nat.choose_symm_add]
+  rw [show k - (ij.1 : R) + m - q = (k - q) + m - ij.1 by ring,
+    show (-1 : R) ^ ij.1 * _root_.Ring.choose k ij.1 * _root_.Ring.choose (k - ij.1) q *
+        _root_.Ring.choose (k - q + m - ij.1) ij.2 =
+      (-1 : R) ^ ij.1 * (_root_.Ring.choose k ij.1 * _root_.Ring.choose (k - ij.1) q) *
+        _root_.Ring.choose (k - q + m - ij.1) ij.2 by ring, hc]
+  ring
+
+/-- Reindexing a double binomial sum over `i + j = l` and `q < K` by `p = i + q` and applying
+the signed Vandermonde convolution. -/
+theorem sum_antidiagonal_sum_range_choose_mul_choose_sub_smul {M : Type*} [AddCommGroup M]
+    [Module R M] (l K : ℕ) (k m : R) (T : ℕ → M) (hT : ∀ p, K ≤ p → T p = 0) :
+    (∑ ij ∈ Finset.antidiagonal l, ∑ q ∈ Finset.range K,
+      ((-1 : R) ^ q * _root_.Ring.choose k ij.1 * _root_.Ring.choose (k - ij.1) q *
+        _root_.Ring.choose (m + q) ij.2) • T (ij.1 + q)) =
+      ∑ p ∈ Finset.range K,
+        ((-1 : R) ^ p * _root_.Ring.choose k p * _root_.Ring.choose m l) • T p := by
+  have hshift : ∀ ij ∈ Finset.antidiagonal l, ∑ q ∈ Finset.range K,
+      ((-1 : R) ^ q * _root_.Ring.choose k ij.1 * _root_.Ring.choose (k - ij.1) q *
+        _root_.Ring.choose (m + q) ij.2) • T (ij.1 + q) =
+      ∑ p ∈ Finset.range K, ((-1 : R) ^ p * _root_.Ring.choose k p *
+        ((-1 : R) ^ ij.1 * _root_.Ring.choose (p : R) ij.1 *
+          _root_.Ring.choose (p + m - ij.1) ij.2)) • T p := by
+    rintro ⟨i, j⟩ _
+    let g : ℕ → M := fun p ↦ ((-1 : R) ^ p * _root_.Ring.choose k p *
+      ((-1 : R) ^ i * _root_.Ring.choose (p : R) i *
+        _root_.Ring.choose ((p : R) + m - i) j)) • T p
+    have h₁ : ∑ p ∈ Finset.range (i + K), g p = ∑ p ∈ Finset.range K, g p :=
+      (Finset.sum_subset (Finset.range_mono (Nat.le_add_left K i)) fun p _ hp ↦ by
+        simp [g, hT p (by simpa using hp)]).symm
+    rw [Finset.sum_range_add, Finset.sum_eq_zero fun p hp ↦ by
+      simp [g, _root_.Ring.choose_natCast, Nat.choose_eq_zero_of_lt (Finset.mem_range.1 hp)],
+      zero_add] at h₁
+    refine Eq.trans (Finset.sum_congr rfl fun q _ ↦ ?_) h₁
+    have hs : (-1 : R) ^ i * (-1 : R) ^ i = 1 := by simp [← mul_pow]
+    have hc : _root_.Ring.choose k i * _root_.Ring.choose (k - i) q =
+        ((i + q).choose i : R) * _root_.Ring.choose k (i + q) := by
+      simpa [nsmul_eq_mul] using (_root_.Ring.choose_smul_choose k (Nat.le_add_right i q)).symm
+    simp only [g]
+    rw [_root_.Ring.choose_natCast, show ((i + q : ℕ) : R) + m - i = m + q by push_cast; ring]
+    congr 1
+    calc
+      (-1 : R) ^ q * _root_.Ring.choose k i * _root_.Ring.choose (k - i) q *
+          _root_.Ring.choose (m + q) j
+        = (-1 : R) ^ q * (_root_.Ring.choose k i * _root_.Ring.choose (k - i) q) *
+            _root_.Ring.choose (m + q) j := by ring
+      _ = (-1 : R) ^ q * (((i + q).choose i : R) * _root_.Ring.choose k (i + q)) *
+            _root_.Ring.choose (m + q) j := by rw [hc]
+      _ = ((-1 : R) ^ i * (-1 : R) ^ i) * ((-1 : R) ^ q * ((i + q).choose i : R) *
+            _root_.Ring.choose k (i + q) * _root_.Ring.choose (m + q) j) := by rw [hs]; ring
+      _ = (-1 : R) ^ (i + q) * _root_.Ring.choose k (i + q) *
+            ((-1 : R) ^ i * ((i + q).choose i : R) * _root_.Ring.choose (m + q) j) := by
+        rw [pow_add]; ring
+  rw [Finset.sum_congr rfl hshift, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  rw [← Finset.sum_smul, ← Finset.mul_sum, sum_antidiagonal_neg_one_pow_choose_mul_choose]
 
 end TauCeti.Ring

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Vertex.StateFieldProduct
+import TauCeti.Algebra.Vertex.LocalSystem
 
 /-!
 # The reconstruction theorem for formal vertex algebras
@@ -195,41 +196,24 @@ private theorem eq_zero_of_mem_admissible [HasUniqueDiv V] (hT : T vac = 0)
 
 /-! ### Iterated products of the generating fields -/
 
-private theorem nthProductWord_mem_admissible [HasUniqueDiv V] (hT : T vac = 0)
-    (hcov : ∀ i (n : ℤ), ⁅T, (F i)[[n]]⁆ = (derivative (F i))[[n]])
-    (hloc : ∀ i j, ∃ N, (F i).IsLocalOfOrder (F j) N) (l : List (ι × ℤ)) :
-    nthProductWord F l ∈ admissible vac T F := by
-  induction l with
-  | nil =>
-      rw [nthProductWord_nil]
-      exact idField_mem_admissible
-  | cons p l ih =>
-      rw [nthProductWord_cons]
-      exact nthProduct_mem_admissible hT hcov hloc ih p.1 p.2
-
-/-- The span of the iterated products consists of admissible fields. -/
-private theorem span_range_nthProductWord_le_admissible [HasUniqueDiv V] (hT : T vac = 0)
+/-- The local system of the generating fields consists of admissible fields. -/
+private theorem localSystem_le_admissible [HasUniqueDiv V] (hT : T vac = 0)
     (hcov : ∀ i (n : ℤ), ⁅T, (F i)[[n]]⁆ = (derivative (F i))[[n]])
     (hloc : ∀ i j, ∃ N, (F i).IsLocalOfOrder (F j) N) :
-    Submodule.span R (Set.range (nthProductWord F)) ≤ admissible vac T F :=
-  Submodule.span_le.2 <| Set.range_subset_iff.2 (nthProductWord_mem_admissible hT hcov hloc)
+    localSystem F ≤ admissible vac T F :=
+  localSystem_le idField_mem_admissible fun i n _ hB ↦ nthProduct_mem_admissible hT hcov hloc hB i n
 
-/-- The `(-1)`-st modes on the vacuum of the iterated products exhaust `V`. -/
-private theorem map_vacuumCoeff_span_range_nthProductWord [HasUniqueDiv V] (hT : T vac = 0)
+/-- The `(-1)`-st modes on the vacuum of the local system exhaust `V`. -/
+private theorem map_vacuumCoeff_localSystem [HasUniqueDiv V] (hT : T vac = 0)
     (hcov : ∀ i (n : ℤ), ⁅T, (F i)[[n]]⁆ = (derivative (F i))[[n]])
     (hloc : ∀ i j, ∃ N, (F i).IsLocalOfOrder (F j) N)
     (hgen : ∀ W : Submodule R V, vac ∈ W →
       (∀ i (n : ℤ), ∀ v ∈ W, ((F i)[[n]]) v ∈ W) → W = ⊤) :
-    (Submodule.span R (Set.range (nthProductWord F))).map (vacuumCoeff vac) = ⊤ := by
-  set S := Submodule.span R (Set.range (nthProductWord F))
-  have hS : S ≤ admissible vac T F := span_range_nthProductWord_le_admissible hT hcov hloc
-  refine hgen _ ⟨idField, Submodule.subset_span ⟨[], nthProductWord_nil F⟩, vacuumCoeff_idField⟩ ?_
+    (localSystem F).map (vacuumCoeff vac) = ⊤ := by
+  have hS : localSystem F ≤ admissible vac T F := localSystem_le_admissible hT hcov hloc
+  refine hgen _ ⟨idField, idField_mem_localSystem F, vacuumCoeff_idField⟩ ?_
   rintro i n _ ⟨B, hB, rfl⟩
-  -- `S` is stable under `B ↦ (F i)₍ₙ₎ B`, which acts on `B₍₋₁₎ vac` as `(F i)₍ₙ₎`.
-  have hmap : S ≤ S.comap (nthProduct n (F i)) :=
-    Submodule.span_le.2 <| Set.range_subset_iff.2 fun l ↦
-      Submodule.subset_span ⟨(i, n) :: l, nthProductWord_cons F (i, n) l⟩
-  refine ⟨nthProduct n (F i) B, hmap hB, ?_⟩
+  refine ⟨nthProduct n (F i) B, nthProduct_generator_mem_localSystem i n hB, ?_⟩
   rw [vacuumCoeff_apply, vacuumCoeff_apply, ncoeff_neg_one_nthProduct_apply
     (fun k hk ↦ ncoeff_apply_of_nonneg hT (hcov i) hk) (hS hB).2.2]
 
@@ -245,8 +229,8 @@ private def admissibleEquiv [HasUniqueDiv V] (hT : T vac = 0)
     ⟨(injective_iff_map_eq_zero _).2 fun B hB ↦ Subtype.ext <|
         eq_zero_of_mem_admissible hT hgen B.property hB, fun a ↦ by
       obtain ⟨B, hB, rfl⟩ : a ∈ _ :=
-        (map_vacuumCoeff_span_range_nthProductWord hT hcov hloc hgen).symm ▸ Submodule.mem_top
-      exact ⟨⟨B, span_range_nthProductWord_le_admissible hT hcov hloc hB⟩, rfl⟩⟩
+        (map_vacuumCoeff_localSystem hT hcov hloc hgen).symm ▸ Submodule.mem_top
+      exact ⟨⟨B, localSystem_le_admissible hT hcov hloc hB⟩, rfl⟩⟩
 
 /-! ### The reconstructed formal vertex algebra -/
 
@@ -276,13 +260,13 @@ private theorem reconstructField_vacuumCoeff {B : VertexOperator R V}
     reconstructField hT hcov hloc hgen (vacuumCoeff vac B) = B :=
   congrArg Subtype.val ((admissibleEquiv hT hcov hloc hgen).symm_apply_apply ⟨B, hB⟩)
 
-/-- Reconstructed fields lie in the span of the iterated products of the generating fields. -/
-private theorem reconstructField_mem_span (a : V) :
-    reconstructField hT hcov hloc hgen a ∈ Submodule.span R (Set.range (nthProductWord F)) := by
+/-- Reconstructed fields lie in the local system of the generating fields. -/
+private theorem reconstructField_mem_localSystem (a : V) :
+    reconstructField hT hcov hloc hgen a ∈ localSystem F := by
   obtain ⟨B, hB, rfl⟩ : a ∈ _ :=
-    (map_vacuumCoeff_span_range_nthProductWord hT hcov hloc hgen).symm ▸ Submodule.mem_top
+    (map_vacuumCoeff_localSystem hT hcov hloc hgen).symm ▸ Submodule.mem_top
   rwa [reconstructField_vacuumCoeff hT hcov hloc hgen
-    (span_range_nthProductWord_le_admissible hT hcov hloc hB)]
+    (localSystem_le_admissible hT hcov hloc hB)]
 
 /-- **Reconstruction.** The formal vertex algebra generated by mutually local, translation
 covariant fields `F i` from a vacuum `vac` killed by `T`, with `Y((F i)₍₋₁₎ vac, z) = F i`
@@ -303,11 +287,9 @@ def ofGeneratingFields : FormalVertexAxioms R V where
     rw [← reconstructField_vacuumCoeff hT hcov hloc hgen (derivative_mem_admissible ha),
       vacuumCoeff_derivative hT ha, vacuumCoeff_reconstructField]
   lie_translation_ncoeff a := (reconstructField_mem hT hcov hloc hgen a).2.1
-  exists_isLocalOfOrder a b := exists_isLocalOfOrder_of_mem_span
-    (by
-      rintro _ ⟨l, rfl⟩ _ ⟨l', rfl⟩
-      exact exists_isLocalOfOrder_nthProductWord F hloc l l')
-    (reconstructField_mem_span hT hcov hloc hgen a) (reconstructField_mem_span hT hcov hloc hgen b)
+  exists_isLocalOfOrder a b := exists_isLocalOfOrder_of_mem_localSystem hloc
+    (reconstructField_mem_localSystem hT hcov hloc hgen a)
+    (reconstructField_mem_localSystem hT hcov hloc hgen b)
 
 /-- The vacuum of the reconstructed formal vertex algebra is `vac`. -/
 @[simp]

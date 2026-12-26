@@ -261,6 +261,26 @@ theorem mulSub_pow_comp {M' : Type*} [AddCommGroup M'] (φ : M →+ M')
     rw [pow_succ', pow_succ', AddMonoid.End.coe_mul, AddMonoid.End.coe_mul,
       Function.comp_apply, Function.comp_apply, mulSub_apply, mulSub_apply, ih, ih, map_sub]
 
+/-- If differences of `c` in its first pair of indices agree with differences in its second
+pair, then the same holds for all powers of `mulSub`. -/
+theorem mulSub_pow_apply_comm (c : ℤ → ℤ → FormalDistribution M)
+    (h : ∀ a b m n, c (a + 1) b m n - c a (b + 1) m n = c a b (m + 1) n - c a b m (n + 1))
+    (N : ℕ) (a b m n : ℤ) :
+    (mulSub ^ N) (c a b) m n = (mulSub ^ N) (fun a b ↦ c a b m n) a b := by
+  induction N generalizing m n with
+  | zero => rfl
+  | succ N ih =>
+    have hc : mulSub (fun a b ↦ c a b m n) =
+        (fun a b ↦ c a b (m + 1) n) - fun a b ↦ c a b m (n + 1) := by
+      ext a b
+      simpa using h a b m n
+    calc
+      _ = (mulSub ^ N) (c a b) (m + 1) n - (mulSub ^ N) (c a b) m (n + 1) := by
+        rw [pow_succ', AddMonoid.End.coe_mul, Function.comp_apply, mulSub_apply]
+      _ = (mulSub ^ N) (mulSub fun a b ↦ c a b m n) a b := by
+        rw [ih, ih, hc, map_sub, Pi.sub_apply, Pi.sub_apply]
+      _ = _ := by rw [pow_succ, AddMonoid.End.coe_mul, Function.comp_apply]
+
 /-- Reindex a binomial `(z - w)^N` sum over `antidiagonal N` to `Finset.range (N + 1)` by the
 second index `j`, rewriting `N.choose (N - j)` as `Ring.choose (N : ℤ) j`. -/
 theorem sum_antidiagonal_choose_eq_sum_range_succ_left (N : ℕ) (c : FormalDistribution M)
