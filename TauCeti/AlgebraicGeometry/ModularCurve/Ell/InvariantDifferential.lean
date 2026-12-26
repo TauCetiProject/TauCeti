@@ -173,8 +173,10 @@ bases. -/
 @[simp]
 theorem pullbackDifferential_smul (f : X ⟶ Y) (r : Γ(Y.base, ⊤))
     (η : Γ(Y.curve.invariantDifferentialLine.obj, ⊤)) :
-    pullbackDifferential f (r • η) = f.base.appTop r • pullbackDifferential f η :=
-  (f.base.isSectionLift_of_iso _).linearMap_smul r η
+    pullbackDifferential f (r • η) = f.base.appTop r • pullbackDifferential f η := by
+  rw [pullbackDifferential, Scheme.Hom.IsSectionLift.coe_linearMap,
+    (f.base.isSectionLift_of_iso (EllipticCurveGeom.invariantDifferentialLineBaseChangeIso
+      f.isPullback f.zero_total)).map_smul]
 
 /-- The nonvanishing locus of the pullback of an invariant differential is the preimage of its
 nonvanishing locus. In particular a differential vanishing nowhere pulls back to one vanishing

@@ -483,11 +483,6 @@ def linearMap (hΦ : f.IsSectionLift M M' Φ) : Γ(M, ⊤) →ₗ[R] Γ(M', ⊤)
 theorem coe_linearMap (hΦ : f.IsSectionLift M M' Φ) : ⇑(hΦ.linearMap R) = Φ :=
   (rfl)
 
-/-- The linear map of a lift of `f` is semilinear over pull-back of global functions along `f`. -/
-theorem linearMap_smul (hΦ : f.IsSectionLift M M' Φ) (r : Γ(X, ⊤)) (s : Γ(M, ⊤)) :
-    hΦ.linearMap R (r • s) = f.appTop r • hΦ.linearMap R s := by
-  rw [coe_linearMap, hΦ.map_smul]
-
 end Base
 
 end IsSectionLift

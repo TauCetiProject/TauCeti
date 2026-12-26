@@ -144,8 +144,9 @@ theorem nonvanishingLocus_pullbackTensorPowSectionsOfIso {m : ℕ}
 theorem pullbackTensorPowSectionsOfIso_smul {m : ℕ} (r : Γ(Y, ⊤))
     (s : Γ(TauCeti.tensorPow L.obj m, ⊤)) :
     pullbackTensorPowSectionsOfIso R f e m (r • s) =
-      f.appTop r • pullbackTensorPowSectionsOfIso R f e m s :=
-  (f.isSectionLift_of_iso (pullbackTensorPowIsoOfIso f e m)).linearMap_smul r s
+      f.appTop r • pullbackTensorPowSectionsOfIso R f e m s := by
+  rw [pullbackTensorPowSectionsOfIso, Scheme.Hom.IsSectionLift.coe_linearMap,
+    (f.isSectionLift_of_iso (pullbackTensorPowIsoOfIso f e m)).map_smul]
 
 /-- **Pullback commutes with products of sections**: the pullback of the product of `m` sections of
 `L` is the product of their pullbacks, sections of `f^* L` transported by `e : f^* L ≅ M`. -/
