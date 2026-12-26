@@ -5,7 +5,7 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Derivative
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Derivative.Basic
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Contiguous
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
@@ -31,7 +31,7 @@ it decreases to `c - n`, this must not be a nonpositive integer. The operators
 `g ↦ (z ↦ z (d/dz)(z g(z)))` and of `g ↦ (z ↦ (1 - z) (d/dz)((1 - z) g(z)))`. Formulas with a
 power of `z` are on the cut plane with `z ∈ slitPlane`.
 
-We use the first derivative from `PrincipalBranch.Derivative` and the contiguous relations
+We use the first derivative from `PrincipalBranch.Derivative.Basic` and the contiguous relations
 from `PrincipalBranch.Contiguous` to differentiate products. DLMF 15.5.4 specializes DLMF 16.3.4
 to two upper parameters and one lower parameter.
 

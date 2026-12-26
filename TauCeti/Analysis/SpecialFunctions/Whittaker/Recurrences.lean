@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.Regularized
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.W
-import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Weighted
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Relations
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Contiguous
