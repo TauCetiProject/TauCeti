@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.AtkinLehner.OldSpace
 public import TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.Descent
-public import TauCeti.NumberTheory.ModularForms.HeckeSlash.LevelSupported
 
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.BadPrime.Eigenvector
