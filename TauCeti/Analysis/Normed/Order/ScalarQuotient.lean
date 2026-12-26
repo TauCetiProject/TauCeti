@@ -36,15 +36,6 @@ open scoped Pointwise
 
 namespace TauCeti
 
-/-- The difference of two continuous functionals that agree at `e` vanishes on the scalar line
-`𝕜 ∙ e`. -/
-theorem span_singleton_le_ker_toStrongDual_sub {𝕜 E : Type*} [CommRing 𝕜] [TopologicalSpace 𝕜]
-    [IsTopologicalAddGroup 𝕜] [ContinuousConstSMul 𝕜 𝕜] [AddCommGroup E] [Module 𝕜 E]
-    [TopologicalSpace E] {e : E} {φ ψ : WeakDual 𝕜 E}
-    (h : φ e = ψ e) : 𝕜 ∙ e ≤ (toStrongDual (φ - ψ)).ker := by
-  rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
-  simp [h]
-
 section Functionals
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {e : E}

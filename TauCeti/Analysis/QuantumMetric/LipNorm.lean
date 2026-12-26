@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Quotient
 public import TauCeti.Analysis.QuantumMetric.Radius
 import TauCeti.Analysis.Normed.Module.Quotient
+import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
@@ -32,7 +33,15 @@ weak-star topology on the state space.
 * `IsLipNorm.stateEMetricSpace_toTopologicalSpace_eq`: the topology of the state metric of a
   Lip-norm is the weak-star topology.
 
-Together these are the implications (b) ↔ (c) and (b) → (a) of Rieffel's criterion. The converse
+Rieffel's criterion compares three conditions on `L`:
+
+* (a) the state distance `stateEDist` is finite on the state space and induces its weak-star
+  topology;
+* (b) the image of the unit sublevel `{a | L a ≤ 1}` in `E ⧸ (ℝ ∙ e)` is totally bounded, which is
+  the definition of `IsLipNorm`;
+* (c) the centered unit ball `centeredUnitBall L φ` at a state `φ` is totally bounded.
+
+Together the statements above are the implications (b) ↔ (c) and (b) → (a). The converse
 (a) → (b) is not proved here.
 
 ## References
@@ -113,15 +122,17 @@ theorem IsLipNorm.tendsto_stateEDist_zero_of_tendsto (hL : L.IsLipNorm) {ι : Ty
   -- Where `φ i` agrees with `ψ` at `e`, the difference `φ i - ψ` descends to the quotient by the
   -- scalar line; these descended maps are eventually uniformly Lipschitz.
   let g (i : ι) : E ⧸ (ℝ ∙ e) → ℝ :=
-    if hi : φ i e = ψ e then (ℝ ∙ e).liftQL _ (span_singleton_le_ker_toStrongDual_sub hi) else 0
+    if hi : φ i e = ψ e then
+      (ℝ ∙ e).liftQL _ (WeakDual.span_singleton_le_ker_toStrongDual_sub hi)
+    else 0
   have hg : ∀ᶠ i in l, ∀ a, g i (Submodule.Quotient.mk a) = φ i a - ψ a := by
     filter_upwards [heq] with i hi a
     simp [g, hi]
   have hlip : ∀ᶠ i in l, LipschitzWith (C + ‖WeakDual.toStrongDual ψ‖).toNNReal (g i) := by
     filter_upwards [heq, hbound] with i hi hC
-    rw [show g i = (ℝ ∙ e).liftQL _ (span_singleton_le_ker_toStrongDual_sub hi) from
-      dite_eq_left hi]
-    refine ((ℝ ∙ e).liftQL _ (span_singleton_le_ker_toStrongDual_sub hi)).lipschitzWith.weaken ?_
+    have hker := WeakDual.span_singleton_le_ker_toStrongDual_sub hi
+    rw [show g i = (ℝ ∙ e).liftQL _ hker from dite_eq_left hi]
+    refine ((ℝ ∙ e).liftQL _ hker).lipschitzWith.weaken ?_
     rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal', Submodule.norm_liftQL, map_sub]
     exact (norm_sub_le _ _).trans ((add_le_add_left hC _).trans (le_max_left _ _))
   have hpt : ∀ x ∈ Submodule.Quotient.mk (p := ℝ ∙ e) '' {a | L a ≤ 1},
