@@ -97,6 +97,7 @@ them.
 * `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks₁₂_mul`, `Matrix.toBlocks₂₁_mul`,
   `Matrix.toBlocks₂₂_mul`: the four blocks of a product of block matrices.
 * `Matrix.mulVec_comp_inl`, `Matrix.mulVec_comp_inr`: the two blocks of a matrix-vector product.
+* `Matrix.blockDiagonal'_mulVec_apply`: a block-diagonal matrix acts on a vector block by block.
 * `Matrix.dotProduct_blockDiagonal'_mulVec`: the pairing through a block-diagonal matrix is the sum
   of the pairings through its blocks.
 * `Matrix.toBlocks₁₁_mulVec_comp_inl`, `Matrix.vecMul_toBlocks₁₁_comp_inl`: on vectors vanishing
@@ -360,18 +361,23 @@ public theorem submatrix_blockDiagonal'_sigmaMap {o p α : Type*} {m n : o → T
 
 section BlockDiagonal'MulVec
 
-variable {o α : Type*} {m n : o → Type*} [Fintype o] [DecidableEq o] [∀ k, Fintype (m k)]
-  [∀ k, Fintype (n k)] [NonUnitalNonAssocSemiring α]
+variable {o α : Type*} {m n : o → Type*} [Fintype o] [DecidableEq o] [∀ k, Fintype (n k)]
+  [NonUnitalNonAssocSemiring α]
+
+/-- The entries of `blockDiagonal' M *ᵥ v` in block `k` are those of `M k` applied to the
+restriction of `v` to block `k`. -/
+public theorem blockDiagonal'_mulVec_apply (M : ∀ k, Matrix (m k) (n k) α) (v : (Σ k, n k) → α)
+    (k : o) (i : m k) : (blockDiagonal' M *ᵥ v) ⟨k, i⟩ = (M k *ᵥ fun j ↦ v ⟨k, j⟩) i := by
+  simp only [mulVec, dotProduct, Fintype.sum_sigma, blockDiagonal'_apply']
+  rw [Finset.sum_eq_single k (fun l _ hl ↦ by simp [Ne.symm hl]) (by simp)]
+  simp
 
 /-- The pairing `u ⬝ᵥ (blockDiagonal' M *ᵥ v)` is the sum over the blocks `k` of the pairings of the
 restrictions of `u` and `v` to block `k` through `M k`. -/
-public theorem dotProduct_blockDiagonal'_mulVec (M : ∀ k, Matrix (m k) (n k) α)
+public theorem dotProduct_blockDiagonal'_mulVec [∀ k, Fintype (m k)] (M : ∀ k, Matrix (m k) (n k) α)
     (u : (Σ k, m k) → α) (v : (Σ k, n k) → α) :
     u ⬝ᵥ (blockDiagonal' M *ᵥ v) = ∑ k, (fun i ↦ u ⟨k, i⟩) ⬝ᵥ (M k *ᵥ fun j ↦ v ⟨k, j⟩) := by
-  simp only [dotProduct, mulVec, Fintype.sum_sigma, blockDiagonal'_apply', Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Finset.sum_eq_single k (fun l _ hl ↦ by simp [Ne.symm hl]) (by simp)]
-  simp
+  simp only [dotProduct, Fintype.sum_sigma, blockDiagonal'_mulVec_apply]
 
 end BlockDiagonal'MulVec
 
