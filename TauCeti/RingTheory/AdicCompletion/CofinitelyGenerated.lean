@@ -18,6 +18,7 @@ import TauCeti.RingTheory.AdicCompletion.LinearMap
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Artinian.LinearMap
 import TauCeti.RingTheory.Artinian.LocalRing
+import TauCeti.RingTheory.Artinian.QuotSMulTop
 import TauCeti.RingTheory.MatlisDuality.Socle
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Regular.LinearMap
@@ -30,14 +31,16 @@ coefficient discrete valuation ring `O`. Emerton calls an `A`-module `X` *cofini
 when it is `ϖ`-adically complete and separated, `ϖ`-torsion-free, every element of `X ⧸ ϖ X` is
 killed by a power of `𝔪`, and the socle `(X ⧸ ϖ X)[𝔪]` is finite-dimensional over the residue field
 (`TauCeti.IsCofinitelyGenerated`). For `A` complete, Noetherian and `O`-torsion-free, these are the
-`O`-duals `Hom_O(D, O)` of the finitely generated `O`-torsion-free `A`-modules `D`; this explains
-the name. They are the coefficient modules of completed tensor products with orthonormalizable
-admissible representations.
+continuous `O`-linear duals of the finitely generated `O`-torsion-free `A`-modules `D`, that is, the
+modules of `O`-linear maps `D → O` that are continuous for the `𝔪`-adic topology on `D` and the
+`ϖ`-adic topology on `O`; this explains the name. They are the coefficient modules of completed
+tensor products with orthonormalizable admissible representations.
 
 Over a Noetherian ring the last two conditions say together that `X ⧸ ϖ X` is Artinian
-(`TauCeti.isCofinitelyGenerated_iff_isArtinian`). Consequently `Hom(M, X)` is again cofinitely
-generated for every finitely generated module `M` (`TauCeti.IsCofinitelyGenerated.linearMap`). For
-`M = A ⧸ J` this is the submodule `X[J]` of elements killed by an ideal `J`.
+(`TauCeti.isCofinitelyGenerated_iff_isAdicComplete_and_isSMulRegular_and_isArtinian_quotSMulTop`).
+Consequently `Hom(M, X)` is again cofinitely generated for every finitely generated module `M`
+(`TauCeti.IsCofinitelyGenerated.linearMap`). For `M = A ⧸ J` this is the submodule `X[J]` of
+elements killed by an ideal `J`.
 
 ## Main definitions
 
@@ -45,7 +48,8 @@ generated for every finitely generated module `M` (`TauCeti.IsCofinitelyGenerate
 
 ## Main results
 
-* `TauCeti.isCofinitelyGenerated_iff_isArtinian`: the characterization by Artinian reduction.
+* `TauCeti.isCofinitelyGenerated_iff_isAdicComplete_and_isSMulRegular_and_isArtinian_quotSMulTop`:
+  the characterization by Artinian reduction.
 * `TauCeti.IsCofinitelyGenerated.linearMap`: stability under `Hom(M, -)` for `M` finite.
 * `TauCeti.isCofinitelyGenerated_iff_isSMulRegular_of_finite`: over a complete Noetherian local
   ring in which `(ϖ)` has radical `𝔪`, a finite module is cofinitely generated exactly when it is
@@ -94,16 +98,18 @@ variable [IsNoetherianRing A]
 /-- **Cofinitely generated modules have Artinian reduction.** Over a Noetherian local ring, a module
 is cofinitely generated exactly when it is `ϖ`-adically complete, `ϖ`-torsion-free, and its
 reduction modulo `ϖ` is Artinian. -/
-theorem isCofinitelyGenerated_iff_isArtinian :
+theorem isCofinitelyGenerated_iff_isAdicComplete_and_isSMulRegular_and_isArtinian_quotSMulTop :
     IsCofinitelyGenerated ϖ X ↔ IsAdicComplete (Ideal.span {ϖ}) X ∧ IsSMulRegular X ϖ ∧
       IsArtinian A (QuotSMulTop ϖ X) := by
-  rw [isCofinitelyGenerated_iff, isArtinian_iff_finite_socle]
+  rw [isCofinitelyGenerated_iff,
+    isArtinian_iff_primaryComponent_eq_top_and_finite_socle]
 
 namespace IsCofinitelyGenerated
 
 /-- The reduction modulo `ϖ` of a cofinitely generated module is Artinian. -/
 theorem isArtinian_quotSMulTop [h : IsCofinitelyGenerated ϖ X] : IsArtinian A (QuotSMulTop ϖ X) :=
-  ((isCofinitelyGenerated_iff_isArtinian ϖ X).1 h).2.2
+  ((isCofinitelyGenerated_iff_isAdicComplete_and_isSMulRegular_and_isArtinian_quotSMulTop
+    ϖ X).1 h).2.2
 
 /-- In a cofinitely generated module, every element is killed by a power of the maximal ideal modulo
 each power of `ϖ`. -/
@@ -121,7 +127,8 @@ instance linearMap (M : Type*) [AddCommGroup M] [Module A M] [Module.Finite A M]
   have := h.isAdicComplete
   have := isArtinian_quotSMulTop ϖ X
   have := QuotSMulTop.isArtinian_quotient_pow_smul_top ϖ X
-  refine (isCofinitelyGenerated_iff_isArtinian ϖ _).2 ⟨?_, ?_, ?_⟩
+  refine (isCofinitelyGenerated_iff_isAdicComplete_and_isSMulRegular_and_isArtinian_quotSMulTop
+    ϖ _).2 ⟨?_, ?_, ?_⟩
   · -- The map to the completion followed by the comparison map is composition with `X ≃ X̂`.
     have hcomp := AdicCompletion.bijective_homToHomAdicCompletion (M := M) hX
       (IsAdicComplete.exists_forall_exists_mkQ_comp_eq (Ideal.span {ϖ}) M)

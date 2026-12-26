@@ -11,9 +11,10 @@ public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.IsSMulRegular
-import TauCeti.LinearAlgebra.TensorProduct.Quotient.SMulTop
 import TauCeti.RingTheory.AdicCompletion.LinearMap
+import TauCeti.RingTheory.Artinian.QuotSMulTop
 import TauCeti.RingTheory.Flat.Hom
+import TauCeti.RingTheory.Flat.Hom.Quotient
 
 /-!
 # Linear maps into a completed tensor product with a flat module
@@ -33,7 +34,8 @@ The role of the Artinian hypothesis is to lift linear maps: the cokernel of
 `Hom(M, X) → Hom(M, X ⧸ rⁿ X)` is the `rⁿ`-torsion of `Ext¹(M, X)`, and one needs the reduction
 modulo `rⁿ` of a map `M → X ⧸ rᵏ X` to lift to `X` for `k` large. If `X ⧸ r X` is Artinian, this
 holds because the modules `Hom(M, X ⧸ rⁿ X)` form a Mittag-Leffler tower. Since `P` is flat, a map
-`M → P ⊗ (X ⧸ rᵏ X)` is a finite sum of maps `m ↦ p ⊗ f m`, so its reduction lifts as well.
+`M → P ⊗ (X ⧸ rᵏ X)` is a finite sum of maps `m ↦ p ⊗ f m`, so its reduction lifts as well
+(`TensorProduct.exists_mkQ_comp_eq_factor_comp`).
 
 ## Main definitions
 
@@ -107,39 +109,6 @@ theorem tensorHomToHomTensor_map_lcomp {M' : Type*} [AddCommGroup M'] [Module R 
   congr 2
   exact TensorProduct.ext' fun p h ↦ by simp
 
-/-- If the reductions modulo `Iⁿ` of linear maps `M → X ⧸ Iᵏ X` lift to `X`, then so do those of
-linear maps `M → (P ⊗ X) ⧸ Iᵏ (P ⊗ X)` to `P ⊗ X`, for `P` flat and `M` finitely presented. -/
-private theorem exists_mkQ_comp_eq_tensorProduct [Module.FinitePresentation R M] [Module.Flat R P]
-    {n k : ℕ} (h : n ≤ k)
-    (hX : ∀ φ : M →ₗ[R] X ⧸ (I ^ k • ⊤ : Submodule R X),
-      ∃ ψ : M →ₗ[R] X, mkQ _ ∘ₗ ψ = factorPow I X h ∘ₗ φ)
-    (φ : M →ₗ[R] (P ⊗[R] X) ⧸ (I ^ k • ⊤ : Submodule R (P ⊗[R] X))) :
-    ∃ ψ : M →ₗ[R] P ⊗[R] X, mkQ _ ∘ₗ ψ = factorPow I (P ⊗[R] X) h ∘ₗ φ := by
-  -- By flatness, `φ` comes from an element `t` of `P ⊗ Hom(M, X ⧸ Iᵏ X)`.
-  obtain ⟨t, ht⟩ := (lTensorHomToHomLTensor_bijective M P (X ⧸ (I ^ k • ⊤ : Submodule R X))).2
-    ((tensorQuotSMulTopEquiv P X (I ^ k)).symm.toLinearMap ∘ₗ φ)
-  have hφ : φ = (tensorQuotSMulTopEquiv P X (I ^ k)).toLinearMap ∘ₗ
-      lTensorHomToHomLTensor (RingHom.id R) M P _ t := by
-    rw [ht]
-    exact LinearMap.ext fun m ↦ by simp
-  subst hφ
-  clear ht
-  induction t with
-  | tmul p f =>
-    obtain ⟨g, hg⟩ := hX f
-    refine ⟨TensorProduct.mk R P X p ∘ₗ g, LinearMap.ext fun m ↦ ?_⟩
-    have hm := (factor_tensorQuotSMulTopEquiv (Ideal.pow_le_pow_right h) (p ⊗ₜ[R] f m)).symm
-    rw [LinearMap.lTensor_tmul] at hm
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, lTensorHomToHomLTensor_apply,
-      TensorProduct.mk_apply, mkQ_apply]
-    rw [← tensorQuotSMulTopEquiv_tmul_mk]
-    exact (congrArg (fun y ↦ tensorQuotSMulTopEquiv P X (I ^ n) (p ⊗ₜ y))
-      (LinearMap.congr_fun hg m)).trans hm
-  | add s t hs ht =>
-    obtain ⟨f, hf⟩ := hs
-    obtain ⟨g, hg⟩ := ht
-    exact ⟨f + g, by simp only [LinearMap.comp_add, map_add, hf, hg]⟩
-
 section Principal
 
 variable {r : R}
@@ -155,7 +124,7 @@ theorem bijective_tensorHomToHomTensor [Module.FinitePresentation R M] [Module.F
   have := QuotSMulTop.isArtinian_quotient_pow_smul_top r X
   have h := bijective_homToHomAdicCompletion (M := M) (hX.lTensor P) fun n ↦
     (IsAdicComplete.exists_forall_exists_mkQ_comp_eq (Ideal.span {r}) M (N := X) n).imp
-      fun k ↦ .imp fun hnk ↦ exists_mkQ_comp_eq_tensorProduct (P := P) _ hnk
+      fun k ↦ .imp fun hnk ↦ exists_mkQ_comp_eq_factor_comp (P := P) (Ideal.pow_le_pow_right hnk)
   exact h.comp (congr (Ideal.span {r})
     (LinearEquiv.ofBijective _ (lTensorHomToHomLTensor_bijective M P X))).bijective
 
