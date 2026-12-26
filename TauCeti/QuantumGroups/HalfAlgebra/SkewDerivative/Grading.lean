@@ -5,32 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.HalfAlgebra.Grading
-public import TauCeti.QuantumGroups.HalfAlgebra.Reversal
+public import TauCeti.Algebra.FreeAlgebra.Grading
+public import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative
 
-import TauCeti.Algebra.Star.Free
+import TauCeti.Algebra.DirectSum.Lowering
 
 /-!
-# The multidegree of the skew derivatives and of the reversal
+# The multidegree of the skew derivatives of the free algebra
 
-Let `T` be the free algebra on generators `θᵢ`, graded by multidegree in `I →₀ ℕ`, and let `f` be
-Lusztig's half algebra, a graded quotient of `T`. On both, the left and right skew derivatives `Lᵢ`
-and `Rᵢ` lower the multidegree by `αᵢ`, the `i`th unit vector: they map the component of degree
-`ν + αᵢ` to the one of degree `ν`, and they vanish on the components whose degree does not involve
-`αᵢ`. So the component of `Lᵢ x` in degree `ν` is `Lᵢ` of the component of `x` in degree `ν + αᵢ`.
-Consequently `Lᵢⁿ` and `Rᵢⁿ` vanish on the component of degree `ν` for `n > νᵢ`. The reversal
-preserves the multidegree.
+Let `T` be the free algebra on generators `θᵢ`, graded by multidegree in `I →₀ ℕ`. The left and
+right skew derivatives `Lᵢ` and `Rᵢ` lower the multidegree by `αᵢ`, the `i`th unit vector: they map
+the component of degree `ν + αᵢ` to the one of degree `ν`, and they vanish on the components whose
+degree does not involve `αᵢ`. So the component of `Lᵢ x` in degree `ν` is `Lᵢ` of the component of
+`x` in degree `ν + αᵢ`, and `Lᵢⁿ` and `Rᵢⁿ` vanish on the component of degree `ν` for `n > νᵢ`.
+
+The same statements for the quotients of `T` to which the skew derivatives descend are in
+`TauCeti.QuantumGroups.HalfAlgebra.Quotient.Grading`, and for Lusztig's half algebra in
+`TauCeti.QuantumGroups.HalfAlgebra.Grading`.
 
 ## Main results
 
-* `TauCeti.freeRemove_mem_wordSpan`, `TauCeti.halfRemove_mem_halfGradedPiece`: `Lᵢ` lowers the
-  multidegree by `αᵢ`, on `T` and on `f`.
-* `TauCeti.decompose_freeRemove`, `TauCeti.decompose_halfRemove`: the components of `Lᵢ x`.
-* `TauCeti.iterate_halfRemove_eq_zero_of_mem_halfGradedPiece`: `Lᵢⁿ` vanishes in degree `ν` for
-  `n > νᵢ`.
-* `TauCeti.halfReverse_mem_halfGradedPiece_iff`: the reversal preserves the multidegree.
+* `TauCeti.freeRemove_mem_wordSpan`: `Lᵢ` lowers the multidegree by `αᵢ`.
+* `TauCeti.freeRemove_eq_zero_of_mem_wordSpan`,
+  `TauCeti.iterate_freeRemove_eq_zero_of_mem_wordSpan`: `Lᵢⁿ` vanishes in degree `ν` for `n > νᵢ`.
+* `TauCeti.decompose_freeRemove`: the components of `Lᵢ x`.
 
-The statements on `Lᵢ` have versions for `Rᵢ`, with `freeRemoveRight` and `halfRemoveRight`.
+The statements on `Lᵢ` have versions for `Rᵢ`, with `freeRemoveRight`.
 
 ## References
 
@@ -48,48 +48,10 @@ open _root_.DirectSum Finsupp FreeAlgebra
 
 open TauCeti.GradedAlgebra (prod_mem_wordSpan_of_eq wordSpan wordSpan_induction)
 
-variable {R I : Type*}
-
-/-- A linear map which lowers the degree by `αᵢ`, and vanishes in the degrees not involving `αᵢ`,
-lowers the degrees of the components by `αᵢ`. -/
-private theorem decompose_apply_of_lower [DecidableEq I] [CommSemiring R] {M : Type*}
-    [AddCommMonoid M] [Module R M] (𝒜 : (I →₀ ℕ) → Submodule R M) [Decomposition 𝒜] {i : I}
-    (g : M →ₗ[R] M) (hg : ∀ {ν x}, x ∈ 𝒜 (ν + single i 1) → g x ∈ 𝒜 ν)
-    (hg0 : ∀ {ν x}, ν i = 0 → x ∈ 𝒜 ν → g x = 0) (ν : I →₀ ℕ) (x : M) :
-    (decompose 𝒜 (g x) ν : M) = g (decompose 𝒜 x (ν + single i 1)) := by
-  induction x using Decomposition.inductionOn 𝒜 with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, decompose_add, DirectSum.add_apply, Submodule.coe_add,
-      hx, hy]
-  | @homogeneous μ x =>
-    rcases Nat.eq_zero_or_pos (μ i) with h0 | h0
-    · have hne : μ ≠ ν + single i 1 := by
-        rintro rfl
-        simp at h0
-      rw [hg0 h0 x.property, decompose_of_mem_ne 𝒜 x.property hne, decompose_zero, map_zero,
-        DirectSum.zero_apply, Submodule.coe_zero]
-    · obtain ⟨μ, rfl⟩ : ∃ μ', μ = μ' + single i 1 :=
-        ⟨μ - single i 1, (tsub_add_cancel_of_le (single_le_iff.2 h0)).symm⟩
-      rcases eq_or_ne μ ν with rfl | hne
-      · rw [decompose_of_mem_same 𝒜 x.property, decompose_of_mem_same 𝒜 (hg x.property)]
-      · rw [decompose_of_mem_ne 𝒜 x.property (add_left_injective _ |>.ne hne),
-          decompose_of_mem_ne 𝒜 (hg x.property) hne, map_zero]
-
-/-! ### The free algebra -/
-
-section Free
-
-variable [CommSemiring R]
+variable {R I : Type*} [CommSemiring R] [DecidableEq I] (χ : I → I → R) {i : I} {ν : I →₀ ℕ}
+  {x : FreeAlgebra R I}
 
 local notation "𝒯" => wordSpan R (ι R : I → FreeAlgebra R I) fun i => single i (1 : ℕ)
-
-/-- The word reversal of the free algebra preserves the multidegree. -/
-theorem _root_.FreeAlgebra.star_mem_wordSpan {ν : I →₀ ℕ} {x : FreeAlgebra R I} (hx : x ∈ 𝒯 ν) :
-    star x ∈ 𝒯 ν := by
-  simpa using GradedAlgebra.unop_map_mem_of_mem_wordSpan (ℬ := 𝒯) (starHom (R := R) (X := I))
-    (AddMonoidHom.id _) (fun i => by simpa using GradedAlgebra.mem_wordSpan_self (ι R) _ i) hx
-
-variable [DecidableEq I] (χ : I → I → R) {i : I} {ν : I →₀ ℕ} {x : FreeAlgebra R I}
 
 private theorem freeRemove_word (i : I) (l : List I) :
     (∀ ν, (l.map fun j => single j 1).sum = ν + single i 1 →
@@ -158,6 +120,20 @@ theorem freeRemoveRight_eq_zero_of_mem_wordSpan (hν : ν i = 0) (hx : x ∈ �
   rw [freeRemoveRight_eq_star, freeRemove_eq_zero_of_mem_wordSpan χ hν (star_mem_wordSpan hx),
     star_zero]
 
+/-- The iterate `Lᵢⁿ` of the left skew derivative of the free algebra vanishes in multidegree `ν`
+for `n > νᵢ`. -/
+theorem iterate_freeRemove_eq_zero_of_mem_wordSpan {n : ℕ} (hn : ν i < n) (hx : x ∈ 𝒯 ν) :
+    (freeRemove χ i)^[n] x = 0 :=
+  iterate_eq_zero_of_mem_of_lower 𝒯 _ (fun _ _ => freeRemove_mem_wordSpan χ)
+    (fun _ _ => freeRemove_eq_zero_of_mem_wordSpan χ) hn hx
+
+/-- The iterate `Rᵢⁿ` of the right skew derivative of the free algebra vanishes in multidegree `ν`
+for `n > νᵢ`. -/
+theorem iterate_freeRemoveRight_eq_zero_of_mem_wordSpan {n : ℕ} (hn : ν i < n) (hx : x ∈ 𝒯 ν) :
+    (freeRemoveRight χ i)^[n] x = 0 :=
+  iterate_eq_zero_of_mem_of_lower 𝒯 _ (fun _ _ => freeRemoveRight_mem_wordSpan χ)
+    (fun _ _ => freeRemoveRight_eq_zero_of_mem_wordSpan χ) hn hx
+
 variable (i ν x)
 
 /-- The component of `Lᵢ x` in multidegree `ν` is `Lᵢ` of the component of `x` in multidegree
@@ -165,116 +141,15 @@ variable (i ν x)
 theorem decompose_freeRemove :
     (decompose 𝒯 (freeRemove χ i x) ν : FreeAlgebra R I) =
       freeRemove χ i (decompose 𝒯 x (ν + single i 1)) :=
-  decompose_apply_of_lower 𝒯 (freeRemove χ i).toLinearMap (freeRemove_mem_wordSpan χ)
-    (freeRemove_eq_zero_of_mem_wordSpan χ) ν x
+  decompose_map_of_lower 𝒯 _ (fun _ _ => freeRemove_mem_wordSpan χ)
+    (fun _ _ => freeRemove_eq_zero_of_mem_wordSpan χ) ν x
 
 /-- The component of `Rᵢ x` in multidegree `ν` is `Rᵢ` of the component of `x` in multidegree
 `ν + αᵢ`, in the free algebra. -/
 theorem decompose_freeRemoveRight :
     (decompose 𝒯 (freeRemoveRight χ i x) ν : FreeAlgebra R I) =
       freeRemoveRight χ i (decompose 𝒯 x (ν + single i 1)) :=
-  decompose_apply_of_lower 𝒯 (freeRemoveRight χ i) (freeRemoveRight_mem_wordSpan χ)
-    (freeRemoveRight_eq_zero_of_mem_wordSpan χ) ν x
-
-end Free
-
-/-! ### The half algebra -/
-
-section Half
-
-variable [DecidableEq I] [CommRing R] {χ : I → I → R} {hχ : ∀ i j, χ i j = χ j i} {i : I}
-  {ν : I →₀ ℕ} {x : Half χ hχ}
-
-local notation "𝒜" => halfGradedPiece χ hχ
-
-/-- The reversal of the half algebra preserves the multidegree. -/
-theorem halfReverse_mem_halfGradedPiece_iff : halfReverse χ hχ x ∈ 𝒜 ν ↔ x ∈ 𝒜 ν := by
-  have h {x : Half χ hχ} (hx : x ∈ 𝒜 ν) : halfReverse χ hχ x ∈ 𝒜 ν := by
-    obtain ⟨a, ha, rfl⟩ := (mem_halfGradedPiece_iff χ hχ).1 hx
-    exact (mem_halfGradedPiece_iff χ hχ).2
-      ⟨star a, star_mem_wordSpan ha, (halfReverse_halfMk χ hχ a).symm⟩
-  exact ⟨fun hx => by simpa using h hx, h⟩
-
-/-- The left skew derivative `Lᵢ` of the half algebra lowers the multidegree by `αᵢ`. -/
-theorem halfRemove_mem_halfGradedPiece (hx : x ∈ 𝒜 (ν + single i 1)) :
-    halfRemove χ hχ i x ∈ 𝒜 ν := by
-  obtain ⟨a, ha, rfl⟩ := (mem_halfGradedPiece_iff χ hχ).1 hx
-  exact (mem_halfGradedPiece_iff χ hχ).2
-    ⟨_, freeRemove_mem_wordSpan χ ha, (halfRemove_halfMk χ hχ i a).symm⟩
-
-/-- The left skew derivative `Lᵢ` of the half algebra vanishes in the multidegrees `ν` with
-`νᵢ = 0`. -/
-theorem halfRemove_eq_zero_of_mem_halfGradedPiece (hν : ν i = 0) (hx : x ∈ 𝒜 ν) :
-    halfRemove χ hχ i x = 0 := by
-  obtain ⟨a, ha, rfl⟩ := (mem_halfGradedPiece_iff χ hχ).1 hx
-  rw [halfRemove_halfMk, freeRemove_eq_zero_of_mem_wordSpan χ hν ha, map_zero]
-
-/-- The right skew derivative `Rᵢ` of the half algebra lowers the multidegree by `αᵢ`. -/
-theorem halfRemoveRight_mem_halfGradedPiece (hx : x ∈ 𝒜 (ν + single i 1)) :
-    halfRemoveRight χ hχ i x ∈ 𝒜 ν := by
-  obtain ⟨a, ha, rfl⟩ := (mem_halfGradedPiece_iff χ hχ).1 hx
-  exact (mem_halfGradedPiece_iff χ hχ).2
-    ⟨_, freeRemoveRight_mem_wordSpan χ ha, (halfRemoveRight_halfMk χ hχ i a).symm⟩
-
-/-- The right skew derivative `Rᵢ` of the half algebra vanishes in the multidegrees `ν` with
-`νᵢ = 0`. -/
-theorem halfRemoveRight_eq_zero_of_mem_halfGradedPiece (hν : ν i = 0) (hx : x ∈ 𝒜 ν) :
-    halfRemoveRight χ hχ i x = 0 := by
-  obtain ⟨a, ha, rfl⟩ := (mem_halfGradedPiece_iff χ hχ).1 hx
-  rw [halfRemoveRight_halfMk, freeRemoveRight_eq_zero_of_mem_wordSpan χ hν ha, map_zero]
-
-/-- A linear map which lowers the degree by `αᵢ`, and vanishes in the degrees not involving `αᵢ`,
-has `n`th iterate zero in degree `ν` for `n > νᵢ`. -/
-private theorem iterate_eq_zero_of_lower (g : Half χ hχ →ₗ[R] Half χ hχ)
-    (hg : ∀ {ν x}, x ∈ 𝒜 (ν + single i 1) → g x ∈ 𝒜 ν)
-    (hg0 : ∀ {ν x}, ν i = 0 → x ∈ 𝒜 ν → g x = 0) {n : ℕ} (hn : ν i < n) (hx : x ∈ 𝒜 ν) :
-    g^[n] x = 0 := by
-  induction n generalizing ν x with
-  | zero => omega
-  | succ n ih =>
-    rw [Function.iterate_succ_apply]
-    rcases Nat.eq_zero_or_pos (ν i) with h0 | h0
-    · rw [hg0 h0 hx, iterate_map_zero]
-    · obtain ⟨μ, rfl⟩ : ∃ μ, ν = μ + single i 1 :=
-        ⟨ν - single i 1, (tsub_add_cancel_of_le (single_le_iff.2 h0)).symm⟩
-      exact ih (by simpa using hn) (hg hx)
-
-/-- `Lᵢⁿ` vanishes in multidegree `ν` for `n > νᵢ`. -/
-theorem iterate_halfRemove_eq_zero_of_mem_halfGradedPiece {n : ℕ} (hn : ν i < n) (hx : x ∈ 𝒜 ν) :
-    (halfRemove χ hχ i)^[n] x = 0 :=
-  iterate_eq_zero_of_lower (halfRemove χ hχ i).toLinearMap halfRemove_mem_halfGradedPiece
-    halfRemove_eq_zero_of_mem_halfGradedPiece hn hx
-
-/-- `Rᵢⁿ` vanishes in multidegree `ν` for `n > νᵢ`. -/
-theorem iterate_halfRemoveRight_eq_zero_of_mem_halfGradedPiece {n : ℕ} (hn : ν i < n)
-    (hx : x ∈ 𝒜 ν) : (halfRemoveRight χ hχ i)^[n] x = 0 :=
-  iterate_eq_zero_of_lower (halfRemoveRight χ hχ i) halfRemoveRight_mem_halfGradedPiece
-    halfRemoveRight_eq_zero_of_mem_halfGradedPiece hn hx
-
-variable (i ν x)
-
-/-- The component of `Lᵢ x` in multidegree `ν` is `Lᵢ` of the component of `x` in multidegree
-`ν + αᵢ`. -/
-theorem decompose_halfRemove :
-    (decompose 𝒜 (halfRemove χ hχ i x) ν : Half χ hχ) =
-      halfRemove χ hχ i (decompose 𝒜 x (ν + single i 1)) :=
-  decompose_apply_of_lower 𝒜 (halfRemove χ hχ i).toLinearMap halfRemove_mem_halfGradedPiece
-    halfRemove_eq_zero_of_mem_halfGradedPiece ν x
-
-/-- The component of `Rᵢ x` in multidegree `ν` is `Rᵢ` of the component of `x` in multidegree
-`ν + αᵢ`. -/
-theorem decompose_halfRemoveRight :
-    (decompose 𝒜 (halfRemoveRight χ hχ i x) ν : Half χ hχ) =
-      halfRemoveRight χ hχ i (decompose 𝒜 x (ν + single i 1)) :=
-  decompose_apply_of_lower 𝒜 (halfRemoveRight χ hχ i) halfRemoveRight_mem_halfGradedPiece
-    halfRemoveRight_eq_zero_of_mem_halfGradedPiece ν x
-
-/-- The reversal commutes with the projections to the multidegrees. -/
-theorem decompose_halfReverse :
-    (decompose 𝒜 (halfReverse χ hχ x) ν : Half χ hχ) = halfReverse χ hχ (decompose 𝒜 x ν) :=
-  (map_decompose_shift 𝒜 𝒜 (halfReverse χ hχ).toLinearMap.toAddMonoidHom id
-    Function.injective_id (fun _ _ hx => halfReverse_mem_halfGradedPiece_iff.2 hx) ν x).symm
-
-end Half
+  decompose_map_of_lower 𝒯 _ (fun _ _ => freeRemoveRight_mem_wordSpan χ)
+    (fun _ _ => freeRemoveRight_eq_zero_of_mem_wordSpan χ) ν x
 
 end TauCeti

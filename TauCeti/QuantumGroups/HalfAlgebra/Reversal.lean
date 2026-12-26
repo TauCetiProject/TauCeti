@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
+public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 
@@ -15,7 +16,7 @@ import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 
 The anti-involution `star` of the free algebra, which fixes the generators and reverses words,
 preserves the radical of Lusztig's form. It descends to an anti-involution `halfReverse` of the
-half algebra, which exchanges the left and right skew derivatives.
+half algebra, which exchanges the left and right skew derivatives and preserves the multidegree.
 
 ## Main definitions and results
 
@@ -23,6 +24,7 @@ half algebra, which exchanges the left and right skew derivatives.
 * `halfReverseOpHom`: the same map as an algebra map to the opposite algebra.
 * `halfReverse_mul`: it reverses products.
 * `halfRemove_halfReverse`, `halfRemoveRight_halfReverse`: it exchanges the skew derivatives.
+* `halfReverse_mem_halfGradedPiece_iff`, `decompose_halfReverse`: it preserves the multidegree.
 
 ## References
 
@@ -127,5 +129,19 @@ theorem halfRemoveRight_halfReverse (i : I) (x : Half χ hχ) :
     halfRemoveRight χ hχ i (halfReverse χ hχ x) = halfReverse χ hχ (halfRemove χ hχ i x) := by
   rw [← (halfReverse χ hχ).injective.eq_iff, ← halfRemove_halfReverse, halfReverse_halfReverse,
     halfReverse_halfReverse]
+
+variable {χ hχ} in
+/-- The reversal of the half algebra preserves the multidegree. -/
+@[simp high]
+theorem halfReverse_mem_halfGradedPiece_iff {ν : I →₀ ℕ} {x : Half χ hχ} :
+    halfReverse χ hχ x ∈ halfGradedPiece χ hχ ν ↔ x ∈ halfGradedPiece χ hχ ν :=
+  HalfQuotient.reverse_mem_quotientPiece_iff _ _
+
+variable {χ hχ} in
+/-- The reversal of the half algebra commutes with the projections to the multidegrees. -/
+theorem decompose_halfReverse (ν : I →₀ ℕ) (x : Half χ hχ) :
+    (DirectSum.decompose (halfGradedPiece χ hχ) (halfReverse χ hχ x) ν : Half χ hχ) =
+      halfReverse χ hχ (DirectSum.decompose (halfGradedPiece χ hχ) x ν) :=
+  HalfQuotient.decompose_reverse _ _ ν x
 
 end TauCeti
