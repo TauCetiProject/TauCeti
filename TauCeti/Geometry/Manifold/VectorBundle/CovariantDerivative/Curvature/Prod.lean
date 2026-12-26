@@ -237,9 +237,8 @@ theorem scalarCurvature_prodTangentSpace
   -- metric `TauCeti.Manifold.instRiemannianBundleProd`.
   have hg : (⟨(g₁.prodTangentSpace g₂).toRiemannianMetric⟩ :
       RiemannianBundle (fun p : M × N ↦ TangentSpace (I.prod J) p)) =
-      TauCeti.Manifold.instRiemannianBundleProd := by
-    rw [prodTangentSpace_toRiemannianMetric]
-    exact congrArg RiemannianBundle.mk TauCeti.Manifold.riemannianBundleProd_g.symm
+      TauCeti.Manifold.instRiemannianBundleProd :=
+    g₁.prodTangentSpace_riemannianBundle_eq_instRiemannianBundleProd g₂
   -- `convert` identifies the two product-metric instances through `hg`.
   convert TauCeti.Manifold.scalarCurvature_leviCivitaConnection_prod (I := I) (J := J) p using 3
 
@@ -265,9 +264,8 @@ theorem ricciTensor_prodTangentSpace
   let _ := TauCeti.Manifold.instRiemannianBundleProd (I := I) (J := J) (M := M) (N := N)
   have hg : (⟨(g₁.prodTangentSpace g₂).toRiemannianMetric⟩ :
       RiemannianBundle (fun p : M × N ↦ TangentSpace (I.prod J) p)) =
-      TauCeti.Manifold.instRiemannianBundleProd := by
-    rw [prodTangentSpace_toRiemannianMetric]
-    exact congrArg RiemannianBundle.mk TauCeti.Manifold.riemannianBundleProd_g.symm
+      TauCeti.Manifold.instRiemannianBundleProd :=
+    g₁.prodTangentSpace_riemannianBundle_eq_instRiemannianBundleProd g₂
   let _ := TauCeti.Manifold.instIsContMDiffRiemannianBundleProd
     (I := I) (J := J) (M := M) (N := N) (n := ∞)
   let S := {g : RiemannianBundle (fun p : M × N ↦ TangentSpace (I.prod J) p) //
