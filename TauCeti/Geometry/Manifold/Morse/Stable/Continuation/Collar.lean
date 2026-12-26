@@ -9,7 +9,8 @@ public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.ChainMap
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized
-public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.MapCollar
+public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.DimensionOne
+import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Space
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Rigid
@@ -54,24 +55,23 @@ which is a Morse–Smale map for the pair), and the Morse–Smale condition for 
   levels dense between the critical values the boundary is then the finite union of these
   composites of rigid pieces (`IsMorseSmalePair.finite_morseContinuationSpaceBoundary`).
 
-In the last case the boundary is collared
+In every dimension the boundary is collared
 (`IsMorseSmalePair.isCollared_morseContinuationSpaceBoundary`): there is an open embedding
-`∂N(p, r) × [0, 1) → N(p, r)` which is the inclusion at depth `0`. The proof reads a configuration
-on two levels: its point on a level `c₀ j₀` just below `f₀ p`, its end, and its point on a level
-`c₁ j₁` just above `f₁ r`. This is a continuous injection of the compact space `N(p, r)` onto the
-closure of the records `TauCeti.IsAdaptedPseudoGradient.pairRecord` of the points of
-`W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, hence a homeomorphism, which carries the boundary onto the records
-of broken configurations
-(`IsMorseSmalePair.exists_homeomorph_morseContinuationSpace_closure_pairRecords`). That closure is
-a compact space modelled on the half-line whose boundary is the set of records of broken
-configurations, by the gluing of broken configurations of a Morse–Smale pair
-(`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.ChainMap`), so this boundary is collared
-(`IsMorseSmaleMap.isCollared_closure_diff_mapRecords` for the identity of `M`). Injectivity
-rests on a fact about a single Latour cell: two half-trajectories broken once at the same critical
-point, with the same end and the same point on one level above the break, are equal
-(`IsMorseSmale.eq_of_apply_eq_of_notMem_morseUnstableRecords`). The identity of `M` is a
-Morse–Smale map for the pair, and these results are derived from those along a Morse–Smale map, in
-`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.MapCollar`.
+`∂N(p, r) × [0, 1) → N(p, r)` which is the inclusion at depth `0`. This is the case of the identity
+of the collar along a Morse–Smale map, from the corner charts of
+`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner`.
+
+In dimension one a configuration can be read on two levels: its point on a level `c₀ j₀` just below
+`f₀ p`, its end, and its point on a level `c₁ j₁` just above `f₁ r`. This is a continuous injection
+of the compact space `N(p, r)` onto the closure of the records
+`TauCeti.IsAdaptedPseudoGradient.pairRecord` of the points of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, hence a
+homeomorphism, which carries the boundary onto the records of broken configurations
+(`IsMorseSmalePair.exists_homeomorph_morseContinuationSpace_closure_pairRecords`). Injectivity rests
+on a fact about a single Latour cell: two half-trajectories broken once at the same critical point,
+with the same end and the same point on one level above the break, are equal
+(`IsMorseSmale.eq_of_apply_eq_of_notMem_morseUnstableRecords`). The identity of `M` is a Morse–Smale
+map for the pair, and this is derived from the reading along a Morse–Smale map, in
+`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.DimensionOne`.
 
 The same reading describes the parametrized spaces of dimension one, which carry the chain
 homotopies between continuation maps. Let `Φ : [0, 1] × M → M` be a homotopy that agrees on
@@ -115,8 +115,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   zero are finite, and so are the boundaries of those of dimension at most one.
 * `IsMorseSmalePair.exists_homeomorph_morseContinuationSpace_closure_pairRecords`: in dimension
   one, reading two levels identifies the continuation space with the compactified intersection.
-* `IsMorseSmalePair.isCollared_morseContinuationSpaceBoundary`: in dimension one, the boundary of
-  the continuation space is collared.
+* `IsMorseSmalePair.isCollared_morseContinuationSpaceBoundary`: the boundary of a continuation space
+  is collared, in every dimension.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`:
 
@@ -250,23 +250,23 @@ theorem exists_homeomorph_morseContinuationSpace_closure_pairRecords [Countable 
     h₁ hf₀ contMDiff_id hc₀ hc₁ hind hgap₀ hgap₁ (hf₁ := hf₁)
   rwa [ContinuousMap.coe_id, mapRecord_id, preimage_id] at this
 
-/-- **The boundary of a one-dimensional continuation space is collared.** Let `(X₀, X₁)` be a
-Morse–Smale pair of Morse–Smale pseudo-gradients adapted to Morse functions, and record the
-configurations on countably many levels `c₀` and `c₁` containing no critical value of `f₀` and of
-`f₁` respectively, dense below `f₀ p` and above `f₁ r`. If `ind p = ind r + 1`, the boundary of the
-continuation space `N(p, r)` along the identity, its once-broken configurations, has a collar: an
-open embedding `∂N(p, r) × [0, 1) → N(p, r)` which is the inclusion at depth `0`. This is the collar
-hypothesis of `TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units` for the
-continuation spaces of dimension one. -/
+/-- **The boundary of a continuation space of a Morse–Smale pair is collared**, in every index
+difference. Let `(X₀, X₁)` be a Morse–Smale pair of Morse–Smale pseudo-gradients adapted to Morse
+functions, and record the configurations on countably many levels `c₀` and `c₁` containing no
+critical value of `f₀` and of `f₁` respectively, dense between `f₀ p` and the critical values of
+`f₀` below it and between `f₁ r` and those of `f₁` above it. The boundary of the continuation space
+`N(p, r)` along the identity, its broken configurations, has a collar: an open embedding
+`∂N(p, r) × [0, 1) → N(p, r)` which is the inclusion at depth `0`. This is the case of the identity
+of `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.isCollared_morseContinuationSpaceBoundary`. -/
 theorem isCollared_morseContinuationSpaceBoundary [Countable ι]
     (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
     (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₁), c₁ i ≠ f₁ x)
-    (hdense₀ : Iio (f₀ p) ⊆ closure (range c₀)) (hdense₁ : Ioi (f₁ r) ⊆ closure (range c₁))
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ r + 1) :
+    (hdense₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ x) (f₀ p) ⊆ closure (range c₀))
+    (hdense₁ : ∀ x : criticalPoints 𝓘(ℝ, E) f₁, Ioo (f₁ r) (f₁ x) ⊆ closure (range c₁)) :
     IsCollared (Subtype.val : hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ p r →
       hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ p r) :=
   (isMorseSmaleMap_coe_id h).isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ contMDiff_id hc₀
-    hc₁ hdense₀ hdense₁ hind
+    hc₁ hdense₀ hdense₁
 
 end IsMorseSmalePair
 

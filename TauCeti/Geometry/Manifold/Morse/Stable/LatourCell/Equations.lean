@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Equations
+import TauCeti.Geometry.Manifold.TangentCone.Parametrization
+import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Crossing
 import TauCeti.Geometry.Manifold.Morse.Stable.Compactification
 import TauCeti.Geometry.Manifold.Morse.Stable.UnstableCompactification
@@ -30,8 +32,10 @@ the closure of this set. The main result
 (`TauCeti.MorseBoxChain.exists_coordinates_closure_unbrokenReadings`) says that near `(m, y)` this
 closure has coordinates `(t, v)`: one *gluing parameter* `t j ≥ 0` for each of the `n + 1` critical
 points `x 1, …, x (n + 1)`, which vanishes exactly when the half-trajectory breaks there, and
-`ind (x 0) - (n + 1)` further coordinates `v`. All small coordinates with positive gluing
-parameters occur, and are those of unbroken half-trajectories.
+`ind (x 0) - (n + 1)` further coordinates `v`. All small coordinates with positive gluing parameters
+occur, and are those of unbroken half-trajectories. The end `z` is a function of the coordinates,
+defined also for negative gluing parameters and of class `C¹` at `0`, and its derivative in the
+directions of `v` reaches the tangent space at `y` of the unstable manifold of `x (n + 1)`.
 
 ## Proof
 
@@ -48,7 +52,11 @@ So `σ` and the coordinates of negative weight of the exit point determine the v
 the gluing equations, and these are solved by the implicit function theorem
 (`TauCeti.MorseBoxChain.exists_coordinates_isGlued`) for every small value at the end. The second
 equation then gives the exit point, and with it `z`. No equation is imposed on `z`, so this also
-applies when `z` is near `x (n + 1)`, where the flow has no direction.
+applies when `z` is near `x (n + 1)`, where the flow has no direction. Since the implicit function
+theorem gives solutions of class `C¹` for all small parameters, `z` is of class `C¹` in `(t, v)`.
+For `t = 0` and vanishing further coordinates of the chain, `v` contains the coordinates of negative
+weight of the exit point, so `z` runs through the points of the unstable manifold of `x (n + 1)`
+near `y`.
 
 ## Main definitions
 
@@ -382,6 +390,29 @@ private noncomputable def ofExit (e : Fin (finrank ℝ E) → ℝ) : M :=
   hX.flow T.b ((D.φ (Fin.last n).succ).toChart.symm ((D.φ (Fin.last n).succ).coord.symm e))
 
 variable (T) in
+/-- The exit point depends on the end in a way of class `C¹`. -/
+private theorem contMDiffAt_exit :
+    ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, Fin (finrank ℝ E) → ℝ) 1 T.exit T.y :=
+  (D.φ (Fin.last n).succ).coord.toLinearMap.toContinuousLinearMap.contMDiff.contMDiffAt.comp T.y
+    (hX.contMDiffAt_one_toChart_comp_flow T.isNear.exit_mem)
+
+variable (T) in
+private theorem contMDiffAt_exitNeg :
+    ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ) 1 T.exitNeg T.y :=
+  contMDiffAt_pi_module_iff.2 fun k ↦ contMDiffAt_pi_module_iff.1 T.contMDiffAt_exit k
+
+variable (T) in
+/-- The end depends on the exit point in a way of class `C¹`. -/
+private theorem contMDiffAt_ofExit :
+    ContMDiffAt 𝓘(ℝ, Fin (finrank ℝ E) → ℝ) 𝓘(ℝ, E) 1 T.ofExit (T.exit T.y) := by
+  have ht : (D.φ (Fin.last n).succ).coord.symm (T.exit T.y) ∈
+      (D.φ (Fin.last n).succ).toChart.target := D.mem_target _ _ T.norm_b_lt
+  exact ((hX.contMDiff_flow_apply T.b).of_le (by simp)).contMDiffAt.comp _
+    ((contMDiffAt_symm_of_mem_maximalAtlas (IsManifold.maximalAtlas_subset_of_le (by simp)
+      (D.φ (Fin.last n).succ).mem_maximalAtlas) ht).comp _
+        (D.φ (Fin.last n).succ).coord.symm.toLinearMap.toContinuousLinearMap.contMDiff.contMDiffAt)
+
+variable (T) in
 private theorem tendsto_ofExit : Tendsto T.ofExit (𝓝 (T.exit T.y)) (𝓝 T.y) := by
   have hs : Continuous (D.φ (Fin.last n).succ).coord.symm :=
     LinearMap.continuous_of_finiteDimensional (D.φ (Fin.last n).succ).coord.symm.toLinearMap
@@ -409,57 +440,196 @@ point. -/
 private abbrev Coord (D : MorseBoxChain hX n) (G : Type*) : Type _ :=
   (Fin (n + 1) → ℝ) × G × ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ)
 
+section Solve
+
+variable {G : Type*} [NormedAddCommGroup G]
+
+variable (T) in
+/-- The argument of the solution of the gluing equations of the chain, for given coordinates of the
+half-trajectory: the parameters at the breaks before the last, and the value at the end, which is
+the last parameter times the coordinates of negative weight of the exit point. -/
+private noncomputable def chainArg (s : Coord D G) :
+    ((Fin n → ℝ) × ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ)) × G :=
+  ((Fin.init s.1, s.1 (Fin.last n) •
+    fun k : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} ↦ T.exit T.y k + s.2.2 k), s.2.1)
+
+variable (T) in
+private theorem chainArg_zero : T.chainArg (0 : Coord D G) = 0 :=
+  Prod.ext (Prod.ext rfl (zero_smul ℝ _)) rfl
+
+variable (T) in
+private theorem contDiff_chainArg [NormedSpace ℝ G] {m : WithTop ℕ∞} :
+    ContDiff ℝ m (T.chainArg (G := G)) := by
+  refine ContDiff.prodMk (.prodMk (contDiff_pi.2 fun j ↦ ?_) (contDiff_pi.2 fun k ↦ ?_))
+    (by fun_prop)
+  · exact (contDiff_apply ℝ (fun _ ↦ ℝ) j.castSucc).comp contDiff_fst
+  · simp only [Pi.smul_apply, smul_eq_mul]
+    fun_prop
+
+variable (T) in
+/-- The exit point with given coordinates of the half-trajectory: its coordinates of negative weight
+are prescribed, and those of positive weight are the last parameter times those of the last entry
+point `D.entry (Fin.last n) l`. -/
+private noncomputable def exitPoint (l : M) (s : Coord D G) (k : Fin (finrank ℝ E)) : ℝ :=
+  if hk : (D.φ (Fin.last n).succ).weight k = 1 then
+    s.1 (Fin.last n) * D.entry (Fin.last n) l k else T.exit T.y k + s.2.2 ⟨k, hk⟩
+
+variable (T) in
+private theorem exitPoint_zero (l : M) : T.exitPoint l (0 : Coord D G) = T.exit T.y := by
+  funext k
+  by_cases hk : (D.φ (Fin.last n).succ).weight k = 1
+  · simp only [exitPoint, hk, ↓reduceDIte, Prod.fst_zero, Pi.zero_apply, zero_mul,
+      T.isNear.snd_mem_unstableSet_iff.1 T.mem k hk]
+  · simp only [exitPoint, hk, ↓reduceDIte, Prod.snd_zero, Pi.zero_apply, add_zero]
+
+/-- The exit point is of class `C¹` at `0` in the coordinates, if the last point of the chain is. -/
+private theorem contDiffAt_exitPoint [NormedSpace ℝ G] {l : Coord D G → M}
+    (hl : ContMDiffAt 𝓘(ℝ, Coord D G) 𝓘(ℝ, E) 1 l 0) (hl0 : l 0 = D.m (Fin.last n)) :
+    ContDiffAt ℝ 1 (fun s ↦ T.exitPoint (l s) s) 0 := by
+  have hent : ContDiffAt ℝ 1 (fun s ↦ D.entry (Fin.last n) (l s)) 0 :=
+    ((hl0 ▸ D.contMDiffAt_entry (Fin.last n) :
+      ContMDiffAt _ _ _ (D.entry (Fin.last n)) (l 0)).comp 0 hl).contDiffAt
+  refine contDiffAt_pi.2 fun k ↦ ?_
+  by_cases hk : (D.φ (Fin.last n).succ).weight k = 1
+  · simp only [exitPoint, hk, ↓reduceDIte]
+    exact ContDiffAt.mul (by fun_prop) (contDiffAt_pi.1 hent k)
+  · simp only [exitPoint, hk, ↓reduceDIte]
+    fun_prop
+
 /-- **Solving the gluing equations of a half-trajectory.** Let `L₀` solve the gluing equations of
 the chain `D` for each small value at the end, with a further property `P`. For small gluing
 parameters `t`, and coordinates of negative weight `η` of the exit point near those of `T.y`, take
 the solution whose value at the end is `t (last n) • η`; its last entry point then gives the
-coordinates of positive weight of the exit point, and so the end. -/
-private theorem exists_tendsto_isGlued (T : D.Tail) {G : Type*} [TopologicalSpace G] [Zero G]
+coordinates of positive weight of the exit point, and so the end. If the last point of `L₀` is of
+class `C¹` at `0`, then so is the end. -/
+private theorem exists_tendsto_isGlued [NormedSpace ℝ G] (T : D.Tail)
     {L₀ : ((Fin n → ℝ) × ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ)) × G → Fin (n + 1) → M}
     (hL₀ : Tendsto L₀ (𝓝 0) (𝓝 D.m))
+    (hL₀' : ContMDiffAt 𝓘(ℝ, ((Fin n → ℝ) ×
+      ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ)) × G) 𝓘(ℝ, E) 1
+        (fun s ↦ L₀ s (Fin.last n)) 0)
     {P : ((Fin n → ℝ) × ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ)) × G → Prop}
     (hsol : ∀ᶠ s in 𝓝 0, D.IsGlued s.1.1 s.1.2 (L₀ s) ∧ P s) :
     ∃ L : Coord D G → (Fin (n + 1) → M) × M,
-      Tendsto L (𝓝 0) (𝓝 (D.m, T.y)) ∧ ∀ᶠ s in 𝓝 0, T.IsGlued s.1 (L s) ∧
+      Tendsto L (𝓝 0) (𝓝 (D.m, T.y)) ∧
+      ContMDiffAt 𝓘(ℝ, Coord D G) 𝓘(ℝ, E) 1 (fun s ↦ (L s).2) 0 ∧
+      ∀ᶠ s in 𝓝 0, T.IsGlued s.1 (L s) ∧
         (L s).1 = L₀ ((Fin.init s.1, s.1 (Fin.last n) • T.exitNeg (L s).2), s.2.1) ∧
         P ((Fin.init s.1, s.1 (Fin.last n) • T.exitNeg (L s).2), s.2.1) ∧
         ∀ k, T.exit (L s).2 k.val = T.exit T.y k.val + s.2.2 k := by
-  -- The coordinates of negative weight of the exit point.
-  let η : Coord D G → {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ := fun s k ↦
-    T.exit T.y k + s.2.2 k
-  have hη : Continuous η := continuous_pi fun k ↦ by fun_prop
-  let l : Coord D G → Fin (n + 1) → M := fun s ↦
-    L₀ ((Fin.init s.1, s.1 (Fin.last n) • η s), s.2.1)
-  have harg : Tendsto (fun s : Coord D G ↦ ((Fin.init s.1, s.1 (Fin.last n) • η s), s.2.1)) (𝓝 0)
-      (𝓝 (0 : ((Fin n → ℝ) × ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ)) × G)) := by
-    refine Continuous.tendsto' (((continuous_pi fun j ↦ ?_).prodMk (by fun_prop)).prodMk
-      (by fun_prop)) _ _ ?_
-    · exact (continuous_apply j.castSucc).comp continuous_fst
-    · exact Prod.ext (Prod.ext rfl (zero_smul ℝ _)) rfl
-  have hl : Tendsto l (𝓝 0) (𝓝 D.m) := hL₀.comp harg
-  -- The exit point.
-  let e : Coord D G → Fin (finrank ℝ E) → ℝ := fun s k ↦
-    if hk : (D.φ (Fin.last n).succ).weight k = 1 then
-      s.1 (Fin.last n) * D.entry (Fin.last n) (l s (Fin.last n)) k else η s ⟨k, hk⟩
-  have he : Tendsto e (𝓝 0) (𝓝 (T.exit T.y)) := by
-    refine tendsto_pi_nhds.2 fun k ↦ ?_
-    by_cases hk : (D.φ (Fin.last n).succ).weight k = 1
-    · have h₁ : Tendsto (fun s : Coord D G ↦ s.1 (Fin.last n)) (𝓝 0) (𝓝 0) :=
-        Continuous.tendsto' (by fun_prop) _ _ rfl
-      have h₂ := h₁.mul ((continuousAt_pi.1
-        (D.isNear_m.continuousAt_entry (Fin.last n)) k).tendsto.comp hl)
-      simpa only [e, hk, ↓reduceDIte, zero_mul, comp_apply,
-        T.isNear.snd_mem_unstableSet_iff.1 T.mem k hk] using h₂
-    · have h₁ := (continuous_pi_iff.1 hη ⟨k, hk⟩).tendsto (0 : Coord D G)
-      simpa only [e, hk, η, ↓reduceDIte, Prod.snd_zero, Pi.zero_apply, add_zero] using h₁
-  refine ⟨fun s ↦ (l s, T.ofExit (e s)), hl.prodMk_nhds (T.tendsto_ofExit.comp he), ?_⟩
+  have harg : Tendsto (T.chainArg (G := G)) (𝓝 0) (𝓝 0) :=
+    (T.contDiff_chainArg (m := 0)).continuous.tendsto' _ _ T.chainArg_zero
+  have hl : Tendsto (L₀ ∘ T.chainArg) (𝓝 0) (𝓝 D.m) := hL₀.comp harg
+  have hl0 : (L₀ ∘ T.chainArg) 0 = D.m :=
+    tendsto_nhds_unique (tendsto_pure_nhds _ _) (hl.mono_left (pure_le_nhds 0))
+  have hld : ContMDiffAt 𝓘(ℝ, Coord D G) 𝓘(ℝ, E) 1 (fun s ↦ L₀ (T.chainArg s) (Fin.last n)) 0 :=
+    ContMDiffAt.comp (g := fun s ↦ L₀ s (Fin.last n)) 0 (by rwa [T.chainArg_zero])
+      T.contDiff_chainArg.contMDiff.contMDiffAt
+  let e : Coord D G → Fin (finrank ℝ E) → ℝ := fun s ↦
+    T.exitPoint (L₀ (T.chainArg s) (Fin.last n)) s
+  have hed : ContDiffAt ℝ 1 e 0 := contDiffAt_exitPoint hld (congrFun hl0 _)
+  have he0 : e 0 = T.exit T.y := T.exitPoint_zero _
+  have he : Tendsto e (𝓝 0) (𝓝 (T.exit T.y)) := he0 ▸ hed.continuousAt.tendsto
+  refine ⟨fun s ↦ (L₀ (T.chainArg s), T.ofExit (e s)),
+    hl.prodMk_nhds (T.tendsto_ofExit.comp he), ContMDiffAt.comp (g := T.ofExit) (f := e) 0
+      (by rw [he0]; exact T.contMDiffAt_ofExit) hed.contMDiffAt, ?_⟩
   filter_upwards [harg.eventually hsol, he.eventually T.eventually_exit_ofExit] with s hs hes
-  have hlow : T.exitNeg (T.ofExit (e s)) = η s := funext fun k ↦ by
-    simp only [exitNeg, hes, e, k.property, ↓reduceDIte]
-  refine ⟨⟨by simpa only [hlow] using hs.1, fun k hk ↦ ?_⟩, by simp only [hlow, l],
-    by simpa only [hlow] using hs.2, fun k ↦ ?_⟩
-  · simp only [hes, e, hk, ↓reduceDIte]
-  · simp only [hes, e, k.property, ↓reduceDIte, η]
+  have hlow : T.exitNeg (T.ofExit (e s)) =
+      fun k : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} ↦ T.exit T.y k + s.2.2 k :=
+    funext fun k ↦ by
+      simp only [exitNeg, hes, e, exitPoint, k.property, ↓reduceDIte]
+  refine ⟨⟨by simpa only [hlow, chainArg] using hs.1, fun k hk ↦ ?_⟩, by simp only [hlow, chainArg],
+    by simpa only [hlow, chainArg] using hs.2, fun k ↦ congrFun hlow k⟩
+  simp only [hes, e, exitPoint, hk, ↓reduceDIte]
+
+/-- **The ends with vanishing last parameter.** Let the ends `(L s).2` solve the equations with the
+parameters `s.1` and have the coordinates of negative weight prescribed by `s.2.2`, and let `L s`
+tend to the half-trajectory. Every point `z` near `T.y` of the unstable manifold of the last
+critical point is such an end, with all parameters `0`: the one with its coordinates of negative
+weight. -/
+private theorem eventually_snd_eq {L : Coord D G → (Fin (n + 1) → M) × M}
+    (hL : Tendsto L (𝓝 0) (𝓝 (D.m, T.y)))
+    (hLs : ∀ᶠ s in 𝓝 0, T.IsGlued s.1 (L s) ∧
+      ∀ k, T.exit (L s).2 k.val = T.exit T.y k.val + s.2.2 k) :
+    ∀ᶠ z in 𝓝[hX.flow.unstableSet (D.x (Fin.last n).succ)] T.y,
+      (L (0, 0, T.exitNeg z - T.exitNeg T.y)).2 = z := by
+  have hz : Tendsto (fun z ↦ (D.m, z)) (𝓝 T.y) (𝓝 (D.m, T.y)) :=
+    tendsto_const_nhds.prodMk_nhds tendsto_id
+  have hs : Tendsto (fun z ↦ ((0, 0, T.exitNeg z - T.exitNeg T.y) : Coord D G)) (𝓝 T.y) (𝓝 0) := by
+    have h := (T.isNear.continuousAt_exitNeg.tendsto.comp hz).sub_const (T.exitNeg T.y)
+    rw [sub_self] at h
+    exact tendsto_const_nhds.prodMk_nhds (tendsto_const_nhds.prodMk_nhds h)
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (hz.eventually T.isNear.eventually),
+    nhdsWithin_le_nhds (hs.eventually hLs),
+    nhdsWithin_le_nhds ((hL.comp hs).eventually T.isNear.eventually)] with z hzu hzn ⟨hg, hneg⟩ hn
+  refine hn.snd_eq_of_exit_eq hzn (funext fun k ↦ ?_)
+  by_cases hk : (D.φ (Fin.last n).succ).weight k = 1
+  · exact (hg.2 k hk).trans ((zero_mul _).trans (hzn.snd_mem_unstableSet_iff.1 hzu k hk).symm)
+  · exact (hneg ⟨k, hk⟩).trans (add_sub_cancel _ _)
+
+/-- **Coordinates near a broken half-trajectory**, for the space of further coordinates
+`G × ({k // ¬weight k = 1} → ℝ)` of coordinates of the chain and coordinates of negative weight of
+the exit point. -/
+private theorem exists_coordinates (T : D.Tail) (hf : IsMorse 𝓘(ℝ, E) f) (h : hX.IsMorseSmale)
+    [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    (hG : finrank ℝ G + n + 1 + manifoldMorseIndex 𝓘(ℝ, E) f (D.x (Fin.last (n + 1))) =
+      manifoldMorseIndex 𝓘(ℝ, E) f (D.x 0)) :
+    ∃ U ∈ 𝓝 (D.m, T.y), ∃ (Ξ : (Fin (n + 1) → M) × M → Coord D G)
+      (L : Coord D G → (Fin (n + 1) → M) × M),
+      ContinuousOn Ξ U ∧ LeftInvOn L Ξ (U ∩ closure D.unbrokenReadings) ∧
+      (∀ p ∈ U ∩ closure D.unbrokenReadings, (∀ j, 0 ≤ (Ξ p).1 j) ∧
+        (∀ j : Fin n, (Ξ p).1 j.castSucc = 0 ↔
+          p.1 j.succ ∈ hX.flow.unstableSet (D.x j.succ.castSucc)) ∧
+        ((Ξ p).1 (Fin.last n) = 0 ↔ p.2 ∈ hX.flow.unstableSet (D.x (Fin.last (n + 1))))) ∧
+      Tendsto L (𝓝 0) (𝓝 (D.m, T.y)) ∧ (∀ᶠ s in 𝓝 0, Ξ (L s) = s) ∧
+      (∀ᶠ s in 𝓝[{s | ∀ j, 0 < s.1 j}] 0, L s ∈ D.unbrokenReadings) ∧
+      ContMDiffAt 𝓘(ℝ, Coord D G) 𝓘(ℝ, E) 1 (fun s ↦ (L s).2) 0 ∧
+      ∀ᶠ z in 𝓝[hX.flow.unstableSet (D.x (Fin.last n).succ)] T.y,
+        (L (0, 0, T.exitNeg z - T.exitNeg T.y)).2 = z := by
+  obtain ⟨κ, L₀, U, hU, hκ, hinj, hL₀, hL₀', hsol⟩ := D.exists_coordinates_isGlued hf h hG
+  obtain ⟨L, hL, hLd, hLs⟩ := T.exists_tendsto_isGlued hL₀ (hL₀' _) hsol
+  obtain ⟨V, hVo, hV, hVs, hcl⟩ := T.exists_isOpen_forall_isGlued hf hU
+  let Ξ : (Fin (n + 1) → M) × M → Coord D G := fun p ↦
+    (T.param p, κ (T.value p), T.exitNeg p.2 - T.exitNeg T.y)
+  have hΞ : ContinuousOn Ξ V := fun p hp ↦ by
+    have hn := (hVs p hp).1
+    have hκR : ContinuousWithinAt (fun p ↦ κ (T.value p)) V p :=
+      (hκ _ (hVs p hp).2).comp hn.continuousAt_value.continuousWithinAt fun p' hp' ↦ (hVs p' hp').2
+    exact hn.continuousAt_param.continuousWithinAt.prodMk (hκR.prodMk
+      (hn.continuousAt_exitNeg.sub continuousAt_const).continuousWithinAt)
+  -- The points `L s` solve the equations, and have the coordinates `s`.
+  have hLV : ∀ᶠ s in 𝓝 0, L s ∈ V ∧ Ξ (L s) = s ∧ T.IsGlued (T.param (L s)) (L s) ∧
+      ∀ i, f ((L s).1 i) = f (D.m i) := by
+    filter_upwards [hLs, hL.eventually (hVo.mem_nhds hV)] with s ⟨hg, hfst, ⟨hfl, hκs⟩, hexit⟩ hsV
+    have hpar := hg.param_eq (hVs _ hsV).1
+    refine ⟨hsV, Prod.ext hpar (Prod.ext ?_ (funext fun k ↦ ?_)), hpar.symm ▸ hg,
+      fun i ↦ by rw [hfst]; exact hfl i⟩
+    · simp only [Ξ, value, hpar]
+      rw [hfst]
+      exact hκs
+    · exact (congrArg (· - T.exit T.y k) (hexit k)).trans (add_sub_cancel_left _ _)
+  have hL0 : L 0 = (D.m, T.y) :=
+    tendsto_nhds_unique (tendsto_pure_nhds _ _) (hL.mono_left (pure_le_nhds 0))
+  have hΞ0 : Tendsto Ξ (𝓝 (D.m, T.y)) (𝓝 0) := by
+    have := (hΞ.continuousAt (hVo.mem_nhds hV)).tendsto
+    rwa [show Ξ (D.m, T.y) = 0 from hL0 ▸ hLV.self_of_nhds.2.1] at this
+  refine ⟨V ∩ {p | L (Ξ p) ∈ V ∧ Ξ (L (Ξ p)) = Ξ p ∧ T.IsGlued (T.param (L (Ξ p))) (L (Ξ p)) ∧
+    ∀ i, f ((L (Ξ p)).1 i) = f (D.m i)}, inter_mem (hVo.mem_nhds hV) (hΞ0.eventually hLV), Ξ, L,
+    hΞ.mono inter_subset_left, fun p hp ↦ ?_, fun p hp ↦ ?_, hL, hLV.mono fun s hs ↦ hs.2.1, ?_,
+    hLd, eventually_snd_eq hL (hLs.mono fun s hs ↦ ⟨hs.1, hs.2.2.2⟩)⟩
+  · obtain ⟨-, hg, hfl⟩ := hcl p ⟨hp.1.1, hp.2⟩
+    obtain ⟨hpV, hΞp, hg', hfl'⟩ := hp.1.2
+    have h2 := (Prod.ext_iff.1 hΞp).2
+    exact hg'.eq_of_param_eq hinj hg (hVs _ hpV) (hVs p hp.1.1) hfl' hfl (congrArg Prod.fst hΞp)
+      (congrArg Prod.fst h2) fun k hk ↦ sub_left_injective (congrFun (congrArg Prod.snd h2) ⟨k, hk⟩)
+  · obtain ⟨hnn, hg, -⟩ := hcl p ⟨hp.1.1, hp.2⟩
+    have hn := (hVs p hp.1.1).1
+    exact ⟨hnn, fun j ↦ hg.1.param_eq_zero_iff hn.fst j, hg.last_eq_zero_iff hn⟩
+  · filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hLV] with s hs ⟨hsV, hΞs, hg, hfl⟩
+    exact hg.mem_unbrokenReadings (hVs _ hsV).1 (fun j ↦ by
+      rw [show T.param (L s) = s.1 from congrArg Prod.fst hΞs]; exact hs j) hfl
+
+end Solve
 
 end Tail
 
@@ -470,26 +640,38 @@ public section
 /-- **Coordinates near a broken half-trajectory.** Let `X` satisfy the Morse–Smale condition, let
 `y` lie on the unstable manifold of the last critical point of the chain `D`, and let `F` have
 dimension `ind (D.x 0) - (n + 1)`. On a neighbourhood `U` of the points `D.m` and the end `y`, there
-is a continuous map `Ξ` to `(Fin (n + 1) → ℝ) × F` which is injective on the closure of
-`D.unbrokenReadings`, the pairs of points on one orbit from `D.x 0`; near `(D.m, y)` these are the
-readings of the unbroken half-trajectories. On this closure its first `n + 1` coordinates, the
-gluing parameters, are nonnegative. The parameter at a critical point of the chain vanishes exactly
-when the next point, or the end for the last critical point, comes from that critical point. All
-small coordinates `s` with positive gluing parameters are those of a point `L s` of
-`D.unbrokenReadings`, which tends to `(D.m, y)` as `s` tends to `0`. -/
+is a continuous map `Ξ` to `(Fin (n + 1) → ℝ) × F`, and for all `s` in `(Fin (n + 1) → ℝ) × F` there
+are points and an end `L s`, which tend to `(D.m, y)` as `s` tends to `0`, such that `Ξ (L s) = s`
+for small `s`, whatever the signs of its coordinates.
+
+* On the closure of `D.unbrokenReadings`, the pairs of points on one orbit from `D.x 0`, `L` is the
+  inverse of `Ξ`; near `(D.m, y)` these pairs are the readings of the unbroken half-trajectories. On
+  this closure the first `n + 1` coordinates, the gluing parameters, are nonnegative, and the
+  parameter at a critical point of the chain vanishes exactly when the next point, or the end for
+  the last critical point, comes from that critical point.
+* All small coordinates `s` with positive gluing parameters are those of a point `L s` of
+  `D.unbrokenReadings`.
+* The end `(L s).2` is of class `C¹` in `s` at `0`, and its derivative maps the vectors tangent to
+  the stratum, those in `F`, onto a subspace containing the tangent space at `y` of the unstable
+  manifold of the last critical point. -/
 theorem exists_coordinates_closure_unbrokenReadings (hf : IsMorse 𝓘(ℝ, E) f)
     (h : hX.IsMorseSmale) {y : M} (hy : y ∈ hX.flow.unstableSet (D.x (Fin.last (n + 1))))
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
     (hF : finrank ℝ F + (n + 1) = manifoldMorseIndex 𝓘(ℝ, E) f (D.x 0)) :
     ∃ U ∈ 𝓝 (D.m, y), ∃ (Ξ : (Fin (n + 1) → M) × M → (Fin (n + 1) → ℝ) × F)
       (L : (Fin (n + 1) → ℝ) × F → (Fin (n + 1) → M) × M),
-      ContinuousOn Ξ U ∧ InjOn Ξ (U ∩ closure D.unbrokenReadings) ∧
+      ContinuousOn Ξ U ∧ LeftInvOn L Ξ (U ∩ closure D.unbrokenReadings) ∧
       (∀ p ∈ U ∩ closure D.unbrokenReadings, (∀ j, 0 ≤ (Ξ p).1 j) ∧
         (∀ j : Fin n, (Ξ p).1 j.castSucc = 0 ↔
           p.1 j.succ ∈ hX.flow.unstableSet (D.x j.succ.castSucc)) ∧
         ((Ξ p).1 (Fin.last n) = 0 ↔ p.2 ∈ hX.flow.unstableSet (D.x (Fin.last (n + 1))))) ∧
-      Tendsto L (𝓝 0) (𝓝 (D.m, y)) ∧
-      ∀ᶠ s in 𝓝[{s | ∀ j, 0 < s.1 j}] 0, L s ∈ D.unbrokenReadings ∧ Ξ (L s) = s := by
+      Tendsto L (𝓝 0) (𝓝 (D.m, y)) ∧ (∀ᶠ s in 𝓝 0, Ξ (L s) = s) ∧
+      (∀ᶠ s in 𝓝[{s | ∀ j, 0 < s.1 j}] 0, L s ∈ D.unbrokenReadings) ∧
+      ContMDiffAt 𝓘(ℝ, (Fin (n + 1) → ℝ) × F) 𝓘(ℝ, E) 1 (fun s ↦ (L s).2) 0 ∧
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet (D.x (Fin.last (n + 1)))) y) ≤
+        LinearMap.range (((mfderiv 𝓘(ℝ, (Fin (n + 1) → ℝ) × F) 𝓘(ℝ, E)
+          (fun s ↦ (L s).2) 0).toLinearMap : (Fin (n + 1) → ℝ) × F →ₗ[ℝ] E).comp
+            (.inr ℝ (Fin (n + 1) → ℝ) F)) := by
   obtain ⟨T, rfl⟩ := D.exists_tail hf hy
   -- The coordinates are those of the chain `D` and the coordinates of negative weight at the end.
   set N := {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ
@@ -497,48 +679,32 @@ theorem exists_coordinates_closure_unbrokenReadings (hf : IsMorse 𝓘(ℝ, E) f
     (D.φ (Fin.last n).succ).finrank_snd_splitCoord
   have hle := h.add_manifoldMorseIndex_le_of_chain hf (x := D.x) rfl rfl D.ne D.mem
   obtain ⟨g, hg⟩ := Nat.exists_eq_add_of_le hle
-  let G := EuclideanSpace ℝ (Fin g)
-  have hG : finrank ℝ G = g := finrank_euclideanSpace_fin
-  let e : (G × N) ≃L[ℝ] F := ContinuousLinearEquiv.ofFinrankEq (by
+  have hG : finrank ℝ (EuclideanSpace ℝ (Fin g)) = g := finrank_euclideanSpace_fin
+  let e : (EuclideanSpace ℝ (Fin g) × N) ≃L[ℝ] F := ContinuousLinearEquiv.ofFinrankEq (by
     rw [finrank_prod, hN, hG]; omega)
-  obtain ⟨κ, L₀, U, hU, hκ, hinj, hL₀, hsol⟩ := D.exists_coordinates_isGlued hf h (F := G)
-    (by rw [hG]; omega)
-  obtain ⟨L, hL, hLs⟩ := T.exists_tendsto_isGlued hL₀ hsol
-  obtain ⟨V, hVo, hV, hVs, hcl⟩ := T.exists_isOpen_forall_isGlued hf hU
-  let ex : (Fin (n + 1) → M) × M → N := fun p k ↦ T.exit p.2 k.val - T.exit T.y k.val
-  refine ⟨V, hVo.mem_nhds hV, fun p ↦ (T.param p, e (κ (T.value p), ex p)),
-    fun s ↦ L (s.1, e.symm s.2), fun p hp ↦ ?_, fun p hp p' hp' heq ↦ ?_, fun p hp ↦ ?_, ?_, ?_⟩
-  · have hn := (hVs p hp).1
-    have hex : ContinuousAt ex p := continuousAt_pi.2 fun k ↦
-      (continuousAt_pi.1 hn.continuousAt_exit k.val).sub continuousAt_const
-    have hκR : ContinuousWithinAt (fun p ↦ κ (T.value p)) V p :=
-      (hκ _ (hVs p hp).2).comp hn.continuousAt_value.continuousWithinAt fun p' hp' ↦ (hVs p' hp').2
-    exact hn.continuousAt_param.continuousWithinAt.prodMk
-      (e.continuous.continuousAt.comp_continuousWithinAt (hκR.prodMk hex.continuousWithinAt))
-  · obtain ⟨hpar, hval⟩ := Prod.ext_iff.1 heq
-    obtain ⟨hκe, hexe⟩ := Prod.ext_iff.1 (e.injective hval)
-    obtain ⟨-, hg, hfl⟩ := hcl p hp
-    obtain ⟨-, hg', hfl'⟩ := hcl p' hp'
-    exact hg.eq_of_param_eq hinj hg' (hVs p hp.1) (hVs p' hp'.1) hfl hfl' hpar hκe fun k hk ↦
-      sub_left_injective (congrFun hexe ⟨k, hk⟩)
-  · obtain ⟨hnn, hg, -⟩ := hcl p hp
-    have hn := (hVs p hp.1).1
-    refine ⟨hnn, fun j ↦ ?_, hg.last_eq_zero_iff hn⟩
-    exact hg.1.param_eq_zero_iff hn.fst j
-  · exact hL.comp (Continuous.tendsto' (by fun_prop) _ _ (Prod.ext rfl (map_zero e.symm)))
-  · have hE : Tendsto (fun s : (Fin (n + 1) → ℝ) × F ↦ (s.1, e.symm s.2)) (𝓝 0) (𝓝 0) :=
-      Continuous.tendsto' (by fun_prop) _ _ (Prod.ext rfl (map_zero e.symm))
-    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (hE.eventually hLs),
-      nhdsWithin_le_nhds ((hL.comp hE).eventually T.isNear.eventually)]
-      with s hs ⟨hg, hfst, ⟨hfl, hκs⟩, hexit⟩ hn
-    have hpar := hg.param_eq hn
-    refine ⟨hg.mem_unbrokenReadings hn hs fun i ↦ by rw [hfst]; exact hfl i, Prod.ext hpar ?_⟩
-    refine (e.symm_apply_eq.1 (Prod.ext ?_ (funext fun k ↦ ?_)).symm).symm
-    · simp only [Tail.value, hpar]
-      rw [hfst]
-      exact hκs
-    · simp only [ex]
-      rw [hexit k, add_sub_cancel_left]
+  obtain ⟨U, hU, Ξ, L, hΞ, hinv, hpar, hL, hΞL, hLu, hLd, hLz⟩ :=
+    T.exists_coordinates hf h (G := EuclideanSpace ℝ (Fin g)) (by rw [hG]; omega)
+  let E' : ((Fin (n + 1) → ℝ) × F) ≃L[ℝ] Tail.Coord D (EuclideanSpace ℝ (Fin g)) :=
+    (ContinuousLinearEquiv.refl ℝ _).prodCongr e.symm
+  have hE : Tendsto E' (𝓝 0) (𝓝 0) := E'.continuous.tendsto' _ _ (map_zero E')
+  have hLd' : ContMDiffAt 𝓘(ℝ, (Fin (n + 1) → ℝ) × F) 𝓘(ℝ, E) 1 (fun s ↦ (L (E' s)).2) 0 :=
+    ContMDiffAt.comp (g := fun s ↦ (L s).2) 0 (by rwa [map_zero]) E'.contDiff.contMDiff.contMDiffAt
+  refine ⟨U, hU, fun p ↦ E'.symm (Ξ p), fun s ↦ L (E' s), E'.symm.continuous.comp_continuousOn hΞ,
+    fun p hp ↦ ?_, fun p hp ↦ hpar p hp, hL.comp hE, ?_, ?_, hLd', ?_⟩
+  · exact (congrArg L (E'.apply_symm_apply _)).trans (hinv hp)
+  · filter_upwards [hE.eventually hΞL] with s hs
+    rw [hs, E'.symm_apply_apply]
+  · exact (tendsto_nhdsWithin_iff.2 ⟨hE.mono_left nhdsWithin_le_nhds,
+      eventually_mem_nhdsWithin.mono fun s hs ↦ hs⟩).eventually hLu
+  · refine span_mtangentConeAt_le_range_mfderiv_comp_inr (hLd'.mdifferentiableAt one_ne_zero) hy
+      (ρ := fun z ↦ e (0, T.exitNeg z - T.exitNeg T.y)) ?_ ?_ ?_
+    · have hρ : ContDiff ℝ 1 fun v : N ↦ e (0, v - T.exitNeg T.y) := e.contDiff.comp (by fun_prop)
+      exact (hρ.contMDiff.contMDiffAt.comp T.y T.contMDiffAt_exitNeg).mdifferentiableAt one_ne_zero
+    · rw [sub_self]
+      exact map_zero e
+    · filter_upwards [hLz] with z hz
+      refine Eq.trans (congrArg (fun s ↦ (L s).2) ?_) hz
+      exact Prod.ext rfl (e.symm_apply_apply _)
 
 end
 

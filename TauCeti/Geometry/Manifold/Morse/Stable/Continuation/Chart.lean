@@ -39,8 +39,8 @@ an unbroken configuration and an unbroken trajectory:
 * hence form a topological manifold of dimension `ind x - ind r - 1`
   (`IsMorseSmale.nonempty_chartedSpace_morseContinuationSpaceFaceInterior`).
 
-The corners, the configurations broken more than once, are charted in dimension two along a
-smooth Morse–Smale map in `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner`.
+The whole boundary, including the corners, the configurations broken more than once, is charted
+along a Morse–Smale map in `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner`.
 
 ## Main results
 

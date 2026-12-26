@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Map.Compactification
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Space
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
@@ -29,10 +28,10 @@ of `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Collar`.
 
 When `ind p ≤ ind r + 1`, a broken configuration is a composite of a rigid trajectory and a rigid
 configuration, so for levels dense between the critical values the boundary is finite
-(`IsMorseSmaleMap.finite_morseContinuationSpaceBoundary`). When `ind p = ind r + 1` it is also
-collared (`IsMorseSmaleMap.isCollared_morseContinuationSpaceBoundary`): there is an open embedding
-`∂N(p, r) × [0, 1) → N(p, r)` which is the inclusion at depth `0`. The proof reads a configuration
-on two levels: its point on a level `c₀ j₀` just below `f₀ p`, its end, and its point on a level
+(`IsMorseSmaleMap.finite_morseContinuationSpaceBoundary`). When `ind p = ind r + 1` the
+continuation space is identified with the compactification of `W^u_{X₀}(p) ∩ φ⁻¹ W^s_{X₁}(r)` in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Map.Compactification`, by reading a configuration on two
+levels: its point on a level `c₀ j₀` just below `f₀ p`, its end, and its point on a level
 `c₁ j₁` just above `f₁ r`. A configuration breaks at most once, at the source or at the target
 (`IsMorseSmaleMap.exists_mem_unstableSet_inter_preimage_stableSet`), and its reading is the
 record `TauCeti.IsAdaptedPseudoGradient.mapRecord` of its end when it is unbroken, or the record
@@ -44,12 +43,9 @@ above the break (`IsMorseSmale.eq_of_apply_eq_of_notMem_morseUnstableRecords`). 
 a continuous injection of the compact space `N(p, r)` onto the closure of the records of the
 points of `W^u_{X₀}(p) ∩ φ⁻¹ W^s_{X₁}(r)`, hence a homeomorphism, which carries the boundary onto
 the records of broken configurations
-(`IsMorseSmaleMap.exists_homeomorph_morseContinuationSpace_closure_mapRecords`). Those form a
-collared boundary of the closure (`IsMorseSmaleMap.isCollared_closure_diff_mapRecords`, in
-`TauCeti.Geometry.Manifold.Morse.Boundary.Map.Compactification`), and the collar is transported
-back to `N(p, r)`. These are the collar and boundary inputs, for the continuation spaces of
-dimension one along `φ`, of the existence theorem for representing continuation chain systems
-(`TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units`).
+(`IsMorseSmaleMap.exists_homeomorph_morseContinuationSpace_closure_mapRecords`). In every
+dimension the boundary is collared, by
+`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner`.
 
 ## Main results
 
@@ -59,12 +55,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
   at most one along `φ` are finite.
 * `exists_homeomorph_morseContinuationSpace_closure_mapRecords`: in dimension one, reading two
   levels identifies the continuation space along `φ` with the compactified intersection.
-* `isCollared_morseContinuationSpaceBoundary`: in dimension one, the boundary of the continuation
-  space along `φ` is collared.
-* `isCollared_morseContinuationSpaceBoundary_of_le_add_one`,
-  `nonempty_chartedSpace_morseContinuationSpaceBoundary_of_le_add_one`: in dimension at most one,
-  the boundary of the continuation space along `φ` is collared, and it is a manifold of one
-  dimension less.
 
 ## References
 
@@ -413,85 +403,6 @@ theorem exists_homeomorph_morseContinuationSpace_closure_mapRecords [Countable �
   refine ⟨Ψ, hΨ, fun uv ↦ ?_⟩
   rw [hΨ]
   exact (reading_mem_mapRecords_iff h h₀ h₁ hf₀ hind hgap₀ hgap₁ uv).not_left.symm
-
-/-- **The boundary of a one-dimensional continuation space along a map is collared.** Let `φ` be a
-smooth Morse–Smale map for Morse–Smale pseudo-gradients adapted to Morse functions, and record the
-configurations on countably many levels `c₀` and `c₁` containing no critical value of `f₀` and of
-`f₁` respectively, dense below `f₀ p` and above `f₁ r`. If `ind p = ind r + 1`, the boundary of the
-continuation space `N(p, r)` along `φ`, its once-broken configurations, has a collar: an open
-embedding `∂N(p, r) × [0, 1) → N(p, r)` which is the inclusion at depth `0`. This is the collar
-hypothesis of `TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units` for the
-continuation spaces of dimension one along `φ`. -/
-theorem isCollared_morseContinuationSpaceBoundary [Countable ι]
-    (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ φ)
-    (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
-    (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
-    (hdense₀ : Iio (f₀ p) ⊆ closure (range c₀)) (hdense₁ : Ioi (f₁ r) ⊆ closure (range c₁))
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1) :
-    IsCollared (Subtype.val : hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ p r →
-      hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) := by
-  -- Two levels of the families, just below `f₀ p` and just above `f₁ r`.
-  obtain ⟨j₀, hgap₀⟩ := hf₀.exists_mem_preimage_Iio_forall_lt_of_subset_closure_range hdense₀
-  obtain ⟨j₁, hgap₁⟩ := hf₁.exists_mem_preimage_neg_Iio_forall_gt_of_subset_closure_range hdense₁
-  -- Transport the collar of the records of broken configurations along the reading of the levels.
-  obtain ⟨Ψ, -, hΨB⟩ := h.exists_homeomorph_morseContinuationSpace_closure_mapRecords h₀ h₁ hf₀
-    hφ hc₀ hc₁ hind hgap₀ hgap₁
-  have hcol := h.isCollared_closure_diff_mapRecords h₀ h₁ hf₀ hf₁ hind j₀.property hgap₀
-    (neg_lt_neg_iff.1 j₁.property) hgap₁ hφ
-  exact hcol.of_homeomorph Ψ hΨB
-
-/-- **The boundary of a rigid continuation space along a map is collared**: if `ind p ≤ ind r`, the
-boundary of the continuation space `N(p, r)` along `φ` is empty
-(`IsMorseSmaleMap.morseContinuationSpaceBoundary_eq_empty`). -/
-theorem isCollared_morseContinuationSpaceBoundary_of_le
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ r) :
-    IsCollared (Subtype.val : hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ p r →
-      hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) := by
-  have := isEmpty_coe_sort.2 (h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ (hf₁ := hf₁)
-    (c₀ := c₀) (c₁ := c₁) hind)
-  exact isCollared_of_isEmpty _
-
-/-- **The boundary of a continuation space along a smooth Morse–Smale map is collared in
-dimension at most one**: it is empty in dimension at most zero
-(`IsMorseSmaleMap.isCollared_morseContinuationSpaceBoundary_of_le`), and collared by
-`IsMorseSmaleMap.isCollared_morseContinuationSpaceBoundary` in dimension one. -/
-theorem isCollared_morseContinuationSpaceBoundary_of_le_add_one [Countable ι]
-    (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ φ)
-    (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
-    (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
-    (hdense₀ : Iio (f₀ p) ⊆ closure (range c₀)) (hdense₁ : Ioi (f₁ r) ⊆ closure (range c₁))
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1) :
-    IsCollared (Subtype.val : hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ p r →
-      hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) :=
-  (lt_or_ge (manifoldMorseIndex 𝓘(ℝ, E') f₁ r) (manifoldMorseIndex 𝓘(ℝ, E) f₀ p)).elim
-    (fun _ ↦ h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀ hdense₁
-      (by omega))
-    (h.isCollared_morseContinuationSpaceBoundary_of_le h₀ h₁ hf₀)
-
-/-- **In dimension at most one, the boundary of a continuation space along a map is a manifold.**
-If `ind p ≤ ind r + 1`, the boundary `∂N(p, r)` of the continuation space along a Morse–Smale map
-`φ` of class `C¹` is a topological manifold modelled on `ℝᵈ`, `d + ind r + 1 = ind p`. In
-dimension one it is finite (`IsMorseSmaleMap.finite_morseContinuationSpaceBoundary`), so `d = 0`.
-When `ind p ≤ ind r` it is empty, and every `d` serves. -/
-theorem nonempty_chartedSpace_morseContinuationSpaceBoundary_of_le_add_one {d : ℕ}
-    (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ)
-    (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
-    (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
-    (hdense₀ : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ z) (f₀ p) ⊆ closure (range c₀))
-    (hdense₁ : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ r) (f₁ w) ⊆ closure (range c₁))
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1)
-    (hd : manifoldMorseIndex 𝓘(ℝ, E') f₁ r < manifoldMorseIndex 𝓘(ℝ, E) f₀ p →
-      d + manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₀ p) :
-    Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin d))
-      ↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ p r)) := by
-  rcases le_or_gt (manifoldMorseIndex 𝓘(ℝ, E) f₀ p) (manifoldMorseIndex 𝓘(ℝ, E') f₁ r)
-    with hle | hlt
-  · rw [h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hle]
-    exact ⟨ChartedSpace.empty _ _⟩
-  obtain rfl : d = 0 := by have := hd hlt; omega
-  have := (h.finite_morseContinuationSpaceBoundary h₀ h₁ hf₀ (hf₁ := hf₁) hφ hc₀ hc₁ hdense₀
-    hdense₁ hind).to_subtype
-  exact ⟨ChartedSpace.ofDiscreteTopology⟩
 
 end IsMorseSmaleMap
 

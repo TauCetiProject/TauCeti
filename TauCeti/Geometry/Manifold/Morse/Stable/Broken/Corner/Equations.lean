@@ -50,7 +50,8 @@ manifold of `x i` and on the stable manifold of `x (i + 1)`. Its derivative at `
 because these manifolds are transverse, which is the Morse–Smale condition. By the implicit function
 theorem, the solutions with `f (l i) = f (m i)` are parametrised by `τ`, `v` and
 `ind (x 0) - ind (x (n + 1)) - 1 - n` further coordinates
-(`TauCeti.MorseBoxChain.exists_coordinates_isGlued`). All breaks are treated at once. Estimates on
+(`TauCeti.MorseBoxChain.exists_coordinates_isGlued`), and depend on them in a `C¹` way at `0`, also
+across negative `τ`. All breaks are treated at once. Estimates on
 the passage near a critical point enter only to show that the unbroken trajectories near a broken
 one solve the equations with positive parameters
 (`TauCeti.MorseBoxChain.eventually_exists_isGlued`).
@@ -387,7 +388,8 @@ end Chart
 -- `D.entry i` and `D.exit i` unfold to the maps of the section `Chart`, for the chart at the lower
 -- end of the piece and the time `D.a i`, and for the chart at its upper end and the time `-D.b i`.
 
-private theorem contMDiffAt_entry (i : Fin (n + 1)) :
+/-- The entry point of a piece depends on the point of the piece in a way of class `C¹`. -/
+theorem contMDiffAt_entry (i : Fin (n + 1)) :
     ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, Fin (finrank ℝ E) → ℝ) 1 (D.entry i) (D.m i) :=
   contMDiffAt_coord_toChart_flow _ (D.flow_a_mem_source i)
 
@@ -536,7 +538,8 @@ private theorem contDiffAt_defect (hf : IsMorse 𝓘(ℝ, E) f) :
 /-- **The gluing equations as coordinates.** Under the Morse–Smale condition, the parameters
 and the defect in the gluing equations are the first components of a chart of the product of the
 space of parameters with `Fin (n + 1) → E` at the broken trajectory. At the parameters `0` the
-equations decouple into those of the pieces, whose derivatives are onto. -/
+equations decouple into those of the pieces, whose derivatives are onto. The equations are of class
+`C¹`, so the inverse of the chart is of class `C¹` at the image of the broken trajectory. -/
 private theorem exists_openPartialHomeomorph (hf : IsMorse 𝓘(ℝ, E) f)
     (h : hX.IsMorseSmale) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [FiniteDimensional ℝ F]
@@ -545,7 +548,8 @@ private theorem exists_openPartialHomeomorph (hf : IsMorse 𝓘(ℝ, E) f)
     ∃ Ψ : OpenPartialHomeomorph (D.Param × (Fin (n + 1) → E))
         ((D.Param × ∀ i, D.Eqn i) × F),
       (0, D.chart D.m) ∈ Ψ.source ∧ Ψ (0, D.chart D.m) = 0 ∧
-        ∀ q, (Ψ q).1 = (q.1, D.defect q.1.1 q.1.2 (D.chart.symm q.2)) := by
+        (∀ q, (Ψ q).1 = (q.1, D.defect q.1.1 q.1.2 (D.chart.symm q.2))) ∧
+        ContDiffAt ℝ 1 Ψ.symm 0 := by
   have hG := D.contDiffAt_defect hf
   have hd := (hG.differentiableAt one_ne_zero).hasFDerivAt
   have hbase : D.chart.symm (D.chart D.m) = D.m := D.chart.left_inv D.m_mem_chart_source
@@ -585,9 +589,12 @@ private theorem exists_openPartialHomeomorph (hf : IsMorse 𝓘(ℝ, E) f)
     · exact (congrFun hder k.val).trans (hv₁ i k)
     · exact (congrFun hder k.val).trans (hv₂ i k)
     · exact hder.trans (hv₃ i)
-  obtain ⟨Ψ, hΨ, hΨ0, hΨ1⟩ := (hG.hasStrictFDerivAt hd one_ne_zero)
+  obtain ⟨Ψ, hΨ, hΨ0, hΨ1, hΨs⟩ := (hG.hasStrictFDerivAt hd one_ne_zero)
     |>.exists_openPartialHomeomorph_fst_prodMk (F := F) hsurj (D.finrank_eq hF)
-  exact ⟨Ψ, hΨ, by rw [hΨ0]; exact Prod.ext (Prod.ext rfl ((congrArg _ hbase).trans h0)) rfl, hΨ1⟩
+  have hval : Ψ (0, D.chart D.m) = 0 := by
+    rw [hΨ0]
+    exact Prod.ext (Prod.ext rfl ((congrArg _ hbase).trans h0)) rfl
+  exact ⟨Ψ, hΨ, hval, hΨ1, hval ▸ hΨs hG⟩
 
 /-! ### Solutions with positive parameters are unbroken trajectories -/
 
@@ -822,13 +829,17 @@ theorem IsGlued.param_eq_zero_iff {τ : Fin n → ℝ}
 
 /-- **Solving the gluing equations.** The chart of
 `TauCeti.MorseBoxChain.exists_openPartialHomeomorph` gives, for all small parameters and each
-small `s.2 : F`, a solution of the gluing equations whose last coordinate in the chart is `s.2`. -/
+small `s.2 : F`, a solution of the gluing equations whose last coordinate in the chart is `s.2`. The
+points of the solution are of class `C¹` at `0` in `s`. -/
 private theorem exists_tendsto_isGlued (D : MorseBoxChain hX n) {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F]
     (Ψ : OpenPartialHomeomorph (D.Param × (Fin (n + 1) → E))
       ((D.Param × ∀ i, D.Eqn i) × F))
     (hΨ : (0, D.chart D.m) ∈ Ψ.source) (hΨ0 : Ψ (0, D.chart D.m) = 0)
-    (hΨ1 : ∀ q, (Ψ q).1 = (q.1, D.defect q.1.1 q.1.2 (D.chart.symm q.2))) :
+    (hΨ1 : ∀ q, (Ψ q).1 = (q.1, D.defect q.1.1 q.1.2 (D.chart.symm q.2)))
+    (hΨs : ContDiffAt ℝ 1 Ψ.symm 0) :
     ∃ L : D.Param × F → Fin (n + 1) → M, Tendsto L (𝓝 0) (𝓝 D.m) ∧
+      (∀ i, ContMDiffAt 𝓘(ℝ, D.Param × F) 𝓘(ℝ, E) 1 (fun s ↦ L s i) 0) ∧
       ∀ᶠ s in 𝓝 0, D.IsGlued s.1.1 s.1.2 (L s) ∧ (∀ i, f (L s i) = f (D.m i)) ∧
         (Ψ ((D.param (L s), s.1.2), D.chart (L s))).2 = s.2 := by
   have hj : Continuous fun s : D.Param × F ↦ ((s.1, (0 : ∀ i, D.Eqn i)), s.2) := by
@@ -852,7 +863,15 @@ private theorem exists_tendsto_isGlued (D : MorseBoxChain hX n) {F : Type*} [Nor
   have hL : Tendsto (fun s ↦ D.chart.symm (S s).2) (𝓝 0) (𝓝 D.m) := by
     have := (D.chart.continuousAt_symm hmt).tendsto.comp hS2
     rwa [D.chart.left_inv D.m_mem_chart_source] at this
-  refine ⟨fun s ↦ D.chart.symm (S s).2, hL, ?_⟩
+  refine ⟨fun s ↦ D.chart.symm (S s).2, hL, fun i ↦ ?_, ?_⟩
+  · have hSs : ContDiffAt ℝ 1 (fun s ↦ (S s).2 i) 0 :=
+      contDiffAt_pi.1 (hΨs.comp (0 : D.Param × F) (f := fun s : D.Param × F ↦
+        ((s.1, (0 : ∀ i, D.Eqn i)), s.2)) (by fun_prop)).snd i
+    have hi : (S 0).2 i = chartAt E (D.m i) (D.m i) := by rw [hS0]; rfl
+    refine ContMDiffAt.comp (g := (chartAt E (D.m i)).symm) (f := fun s ↦ (S s).2 i) 0 ?_
+      hSs.contMDiffAt
+    rw [hi]
+    exact contMDiffOn_chart_symm.contMDiffAt (chart_target_mem_nhds E (D.m i))
   filter_upwards [hj.continuousAt.eventually (Ψ.open_target.mem_nhds h0t),
     hS2.eventually (D.chart.open_target.mem_nhds hmt),
     hL.eventually D.isNear_m.eventually] with s hs hst hn
@@ -871,7 +890,7 @@ of the value `0` at the end and the points `m i`, there is a continuous map `κ`
 together with the gluing parameters and the value `v` at the end, separates the solutions of the
 gluing equations on the levels of the `m i`. All small gluing parameters, whatever their signs,
 small values `v` and small coordinates in `F` are those of a solution `L s`, which tends to the
-points `m i` as `s` tends to `0`. -/
+points `m i` as `s` tends to `0`, and whose points are of class `C¹` in `s` at `0`. -/
 theorem exists_coordinates_isGlued (D : MorseBoxChain hX n) (hf : IsMorse 𝓘(ℝ, E) f)
     (h : hX.IsMorseSmale)
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
@@ -883,10 +902,14 @@ theorem exists_coordinates_isGlued (D : MorseBoxChain hX n) (hf : IsMorse 𝓘(�
       ∃ U ∈ 𝓝 (0, D.m), ContinuousOn κ U ∧
         InjOn (fun p ↦ ((D.param p.2, p.1), κ p))
           {p ∈ U | D.IsGlued (D.param p.2) p.1 p.2 ∧ ∀ i, f (p.2 i) = f (D.m i)} ∧
-        Tendsto L (𝓝 0) (𝓝 D.m) ∧ ∀ᶠ s in 𝓝 0, D.IsGlued s.1.1 s.1.2 (L s) ∧
+        Tendsto L (𝓝 0) (𝓝 D.m) ∧
+        (∀ i, ContMDiffAt 𝓘(ℝ, ((Fin n → ℝ) ×
+          ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ)) × F) 𝓘(ℝ, E) 1
+            (fun s ↦ L s i) 0) ∧
+        ∀ᶠ s in 𝓝 0, D.IsGlued s.1.1 s.1.2 (L s) ∧
           (∀ i, f (L s i) = f (D.m i)) ∧ κ (s.1.2, L s) = s.2 := by
-  obtain ⟨Ψ, hΨ, hΨ0, hΨ1⟩ := D.exists_openPartialHomeomorph hf h hF
-  obtain ⟨L, hL, hLs⟩ := D.exists_tendsto_isGlued Ψ hΨ hΨ0 hΨ1
+  obtain ⟨Ψ, hΨ, hΨ0, hΨ1, hΨs⟩ := D.exists_openPartialHomeomorph hf h hF
+  obtain ⟨L, hL, hLd, hLs⟩ := D.exists_tendsto_isGlued Ψ hΨ hΨ0 hΨ1 hΨs
   set R : ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ) × (Fin (n + 1) → M) →
       D.Param × (Fin (n + 1) → E) :=
     fun p ↦ ((D.param p.2, p.1), D.chart p.2)
@@ -902,7 +925,7 @@ theorem exists_coordinates_isGlued (D : MorseBoxChain hX n) (hf : IsMorse 𝓘(�
       (by simp only [R, D.param_m]; exact hΨ))
   refine ⟨fun p ↦ (Ψ (R p)).2, L, _, (hsnd.eventually D.isNear_m.eventually).and
     ((hsnd.eventually (D.chart.open_source.mem_nhds D.m_mem_chart_source)).and hRs), ?_, ?_, hL,
-    hLs⟩
+    hLd, hLs⟩
   · intro p hp
     exact (continuousAt_snd.comp ((Ψ.continuousAt hp.2.2).comp
       (hRc hp.1 hp.2.1))).continuousWithinAt
