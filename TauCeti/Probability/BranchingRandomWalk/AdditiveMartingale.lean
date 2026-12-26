@@ -208,6 +208,11 @@ theorem stronglyAdapted_additiveMartingale (t : ℝ) :
   rw [additiveMartingale_def]
   exact (measurable_totalWeight_familyFiltration t n).ennreal_toReal.stronglyMeasurable
 
+@[fun_prop]
+theorem measurable_additiveMartingale (t : ℝ) (n : ℕ) : Measurable (additiveMartingale L t n) := by
+  rw [additiveMartingale_def]
+  exact (measurable_totalWeight t n).ennreal_toReal
+
 /-- For every parameter, each term of the additive martingale is integrable. -/
 theorem integrable_additiveMartingale (t : ℝ) (n : ℕ) :
     Integrable (additiveMartingale L t n) (fieldLaw L) := by
