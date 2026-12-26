@@ -21,7 +21,7 @@ The finite-interval estimates take the constant `C` for the error in `ψ` to `C 
 and `2 * C + 16` for `π`, uniformly in every exponent at least one half.
 
 For the passage between `θ` and `π`, the square root can be replaced by a weight which is
-nondecreasing and at least one on a tail. Use Abel summation in each direction, splitting
+nondecreasing and positive on a tail. Use Abel summation in each direction, splitting
 the integral at the point from which the assumed bound holds. The initial interval contributes
 a constant.
 -/
@@ -83,24 +83,27 @@ theorem theta_sub_self_eq_primeCounting_sub_logIntegral_mul_log_sub_integral {x 
   ring
 
 private theorem abs_integral_le_mul_log {a x M : ℝ} {f : ℝ → ℝ}
-    (ha : 2 ≤ a) (hax : a ≤ x) (hM : 0 ≤ M) (hf : ∀ t ∈ Icc a x, |f t| ≤ M / t) :
+    (ha : 1 ≤ a) (hax : a ≤ x) (hf : ∀ t ∈ Icc a x, |f t| ≤ M / t) :
     |∫ t in a..x, f t| ≤ M * Real.log x := by
+  have ha₀ := zero_lt_one.trans_le ha
+  have hM : 0 ≤ M := by
+    simpa using (le_div_iff₀ ha₀).mp ((abs_nonneg _).trans (hf a ⟨le_rfl, hax⟩))
   have ht : 0 ∉ uIcc a x := by
     rw [uIcc_of_le hax]
-    exact fun h ↦ (two_pos.trans_le ha).not_ge h.1
+    exact fun h ↦ ha₀.not_ge h.1
   rw [← Real.norm_eq_abs]
   refine (intervalIntegral.norm_integral_le_of_norm_le hax (g := fun t ↦ M * t⁻¹)
     (ae_of_all _ fun t h ↦ ?_) ((intervalIntegrable_inv_iff.mpr (.inr ht)).const_mul M)).trans ?_
   · rw [Real.norm_eq_abs, ← div_eq_mul_inv]
     exact hf t ⟨h.1.le, h.2⟩
   · rw [intervalIntegral.integral_const_mul, integral_inv ht,
-      Real.log_div (two_pos.trans_le (ha.trans hax)).ne' (two_pos.trans_le ha).ne']
-    exact mul_le_mul_of_nonneg_left (sub_le_self _ (Real.log_nonneg (by linarith))) hM
+      Real.log_div (ha₀.trans_le hax).ne' ha₀.ne']
+    exact mul_le_mul_of_nonneg_left (sub_le_self _ (Real.log_nonneg ha)) hM
 
 /-- A uniform error for `θ` over a finite interval gives a bound at the right endpoint.
 The additive constant comes from the normalization of `Li` at two. -/
 theorem abs_primeCounting_sub_logIntegral_le_of_abs_theta_sub_self_le {x M : ℝ} (hx : 2 ≤ x)
-    (hM : 0 ≤ M) (h : ∀ t ∈ Icc 2 x, |θ t - t| ≤ M * Real.log t ^ 2) :
+    (h : ∀ t ∈ Icc 2 x, |θ t - t| ≤ M * Real.log t ^ 2) :
     |(π ⌊x⌋₊ : ℝ) - logIntegral x| ≤ 2 * M * Real.log x + 2 / Real.log 2 := by
   have hx₁ := one_lt_two.trans_le hx
   have hb : |(θ x - x) / Real.log x| ≤ M * Real.log x := by
@@ -108,7 +111,7 @@ theorem abs_primeCounting_sub_logIntegral_le_of_abs_theta_sub_self_le {x M : ℝ
     rw [abs_div, abs_of_pos hl, div_le_iff₀ hl, mul_assoc, ← pow_two]
     exact h x ⟨hx, le_rfl⟩
   have hi : |∫ t in 2..x, (θ t - t) / (t * Real.log t ^ 2)| ≤ M * Real.log x := by
-    refine abs_integral_le_mul_log le_rfl hx hM fun t ht ↦ ?_
+    refine abs_integral_le_mul_log one_lt_two.le hx fun t ht ↦ ?_
     have ht₀ := two_pos.trans_le ht.1
     have hl := Real.log_pos (one_lt_two.trans_le ht.1)
     rw [abs_div, abs_of_pos (show 0 < t * Real.log t ^ 2 by positivity),
@@ -145,14 +148,18 @@ theorem abs_theta_sub_self_le_of_abs_psi_sub_self_le {σ C x : ℝ} (hσ : 1 / 2
 /-- Transfer a prime-power estimate to a prime-counting estimate with an explicit
 constant independent of the exponent. Only the interval up to the cutoff is needed. -/
 theorem abs_primeCounting_sub_logIntegral_le_of_abs_psi_sub_self_le {σ C x : ℝ}
-    (hσ : 1 / 2 ≤ σ) (hC : 0 ≤ C) (hx : 2 ≤ x)
+    (hσ : 1 / 2 ≤ σ) (hx : 2 ≤ x)
     (h : ∀ t ∈ Icc 2 x, |ψ t - t| ≤ C * t ^ σ * Real.log t ^ 2) :
     |(π ⌊x⌋₊ : ℝ) - logIntegral x| ≤ (2 * C + 16) * x ^ σ * Real.log x := by
   have hσ₀ : 0 ≤ σ := by linarith
   have hx₁ := one_lt_two.le.trans hx
   have hpow := Real.one_le_rpow hx₁ hσ₀
-  have hm : 0 ≤ (C + 4) * x ^ σ := by positivity
-  refine (abs_primeCounting_sub_logIntegral_le_of_abs_theta_sub_self_le hx hm ?_).trans ?_
+  have hC : 0 ≤ C := by
+    have hn := (abs_nonneg _).trans (h 2 ⟨le_rfl, hx⟩)
+    rw [mul_assoc] at hn
+    exact nonneg_of_mul_nonneg_left hn (by positivity)
+  refine (abs_primeCounting_sub_logIntegral_le_of_abs_theta_sub_self_le hx (M := (C + 4) * x ^ σ)
+    ?_).trans ?_
   · intro t ht
     have ht₀ := two_pos.trans_le ht.1
     refine (abs_theta_sub_self_le_of_abs_psi_sub_self_le hσ ht.1 (h t ht)).trans ?_
@@ -166,30 +173,38 @@ theorem abs_primeCounting_sub_logIntegral_le_of_abs_psi_sub_self_le {σ C x : �
 
 -- Both Abel identities have one boundary term and an integral which costs one logarithm.
 private theorem isBigO_of_boundary_add_integral {F B H w : ℝ → ℝ} {c C : ℝ}
-    (hC : 0 ≤ C) (hw : ∀ᶠ t in atTop, ∀ x ≥ t, w t ≤ w x)
-    (hw₁ : ∀ᶠ t in atTop, 1 ≤ w t)
+    (hw : ∀ᶠ t in atTop, ∀ x ≥ t, w t ≤ w x)
+    (hw₁ : ∀ᶠ t in atTop, 0 < w t)
     (hint : ∀ x : ℝ, 2 ≤ x → IntervalIntegrable H volume 2 x)
     (hF : ∀ x : ℝ, 2 ≤ x → F x = B x + (∫ t in 2..x, H t) + c)
     (hb : ∀ᶠ x in atTop, |B x| ≤ C * w x * Real.log x)
     (hh : ∀ᶠ t in atTop, |H t| ≤ C * w t / t) :
     F =O[atTop] (fun x ↦ w x * Real.log x) := by
+  obtain ⟨u, hu, hu₀, huB, hu₁⟩ :=
+    (hw.and (hw₁.and (hb.and (eventually_gt_atTop (1 : ℝ))))).exists
+  have hC : 0 ≤ C := by
+    rw [mul_assoc] at huB
+    exact nonneg_of_mul_nonneg_left ((abs_nonneg _).trans huB) (mul_pos hu₀ (Real.log_pos hu₁))
+  have hlarge : ∀ᶠ x in atTop, 1 ≤ w x * Real.log x := by
+    filter_upwards [eventually_ge_atTop u,
+      (Real.tendsto_log_atTop.const_mul_atTop hu₀).eventually_ge_atTop 1] with x hx hl
+    exact hl.trans (mul_le_mul_of_nonneg_right (hu x hx) (Real.log_nonneg (hu₁.le.trans hx)))
   obtain ⟨a, ha⟩ := eventually_atTop.mp ((hh.and hw).and (eventually_ge_atTop (2 : ℝ)))
   have ha₂ := (ha a le_rfl).2
   let D := (∫ t in 2..a, H t) + c
   refine IsBigO.of_bound (2 * C + |D|) ?_
-  filter_upwards [eventually_ge_atTop a, hb, hw₁, Real.tendsto_log_atTop.eventually_ge_atTop 1]
-    with x hx hbx hwx hlx
+  filter_upwards [eventually_ge_atTop a, hb, hlarge] with x hx hbx hwx
   have hxt := ha₂.trans hx
   have hi : |∫ t in a..x, H t| ≤ C * w x * Real.log x := by
-    refine abs_integral_le_mul_log ha₂ hx (by positivity) fun t ht ↦ ?_
+    refine abs_integral_le_mul_log (one_lt_two.le.trans ha₂) hx fun t ht ↦ ?_
     have ht₂ := ha₂.trans ht.1
     obtain ⟨htH, htw⟩ := (ha t ht.1).1
     have : 0 < t := two_pos.trans_le ht₂
     exact htH.trans (div_le_div_of_nonneg_right
       (mul_le_mul_of_nonneg_left (htw x ht.2) hC) this.le)
   have hD : |D| ≤ |D| * (w x * Real.log x) :=
-    le_mul_of_one_le_right (abs_nonneg _) (one_le_mul_of_one_le_of_one_le hwx hlx)
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (show 0 ≤ w x * Real.log x by positivity)]
+    le_mul_of_one_le_right (abs_nonneg _) hwx
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (zero_le_one.trans hwx)]
   calc
     _ = |(B x + ∫ t in a..x, H t) + D| := by
       rw [hF x hxt, ← intervalIntegral.integral_interval_sub_left (hint x hxt) (hint a ha₂)]
@@ -204,18 +219,18 @@ private theorem isBigO_of_boundary_add_integral {F B H w : ℝ → ℝ} {c C : �
 prime-counting error. For example, one may take `w x = x ^ α` with `0 ≤ α`. -/
 theorem primeCounting_sub_logIntegral_isBigO_of_theta_sub_self {w : ℝ → ℝ}
     (hw : ∀ᶠ t in atTop, ∀ x ≥ t, w t ≤ w x)
-    (hw₁ : ∀ᶠ t in atTop, 1 ≤ w t)
+    (hw₁ : ∀ᶠ t in atTop, 0 < w t)
     (h : (fun x ↦ θ x - x) =O[atTop] (fun x ↦ w x * Real.log x ^ 2)) :
     (fun x ↦ (π ⌊x⌋₊ : ℝ) - logIntegral x) =O[atTop] (fun x ↦ w x * Real.log x) := by
-  obtain ⟨C, hC, hb⟩ := isBigO_iff'.mp h
+  obtain ⟨C, -, hb⟩ := isBigO_iff'.mp h
   have hd : ∀ᶠ x in atTop, |θ x - x| ≤ C * w x * Real.log x ^ 2 := by
     filter_upwards [hb, hw₁] with x hx hwx
     rw [Real.norm_eq_abs, Real.norm_eq_abs,
       abs_of_nonneg (show 0 ≤ w x * Real.log x ^ 2 by positivity), ← mul_assoc] at hx
     exact hx
-  refine isBigO_of_boundary_add_integral (c := 2 / Real.log 2)
+  refine isBigO_of_boundary_add_integral (C := C) (c := 2 / Real.log 2)
     (H := fun t ↦ (θ t - t) / (t * Real.log t ^ 2)) (B := fun x ↦ (θ x - x) / Real.log x)
-    hC.le hw hw₁ (fun x hx ↦ TauCeti.Real.intervalIntegrable_div_mul_log_sq one_lt_two
+    hw hw₁ (fun x hx ↦ TauCeti.Real.intervalIntegrable_div_mul_log_sq one_lt_two
       (one_lt_two.trans_le hx) (intervalIntegrable_theta_sub_id 2 x))
     (fun _ hx ↦ primeCounting_sub_logIntegral_eq (one_lt_two.trans_le hx)) ?_ ?_
   · filter_upwards [hd, eventually_gt_atTop (1 : ℝ)] with x hx h₁
@@ -233,26 +248,27 @@ theorem primeCounting_sub_logIntegral_isBigO_of_theta_sub_self {w : ℝ → ℝ}
 corresponding bound on the error in `θ` with one more logarithm. -/
 theorem theta_sub_self_isBigO_of_primeCounting_sub_logIntegral {w : ℝ → ℝ}
     (hw : ∀ᶠ t in atTop, ∀ x ≥ t, w t ≤ w x)
-    (hw₁ : ∀ᶠ t in atTop, 1 ≤ w t)
+    (hw₁ : ∀ᶠ t in atTop, 0 < w t)
     (h : (fun x ↦ (π ⌊x⌋₊ : ℝ) - logIntegral x) =O[atTop] (fun x ↦ w x * Real.log x)) :
     (fun x ↦ θ x - x) =O[atTop] (fun x ↦ w x * Real.log x ^ 2) := by
-  obtain ⟨C, hC, hb⟩ := isBigO_iff'.mp h
+  obtain ⟨C, -, hb⟩ := isBigO_iff'.mp h
   have hd : ∀ᶠ x in atTop, |(π ⌊x⌋₊ : ℝ) - logIntegral x| ≤ C * (w x * Real.log x) := by
     filter_upwards [hb, hw₁, Real.tendsto_log_atTop.eventually_ge_atTop 1] with x hx hwx hl
     rw [Real.norm_eq_abs, Real.norm_eq_abs,
       abs_of_nonneg (show 0 ≤ w x * Real.log x by positivity)] at hx
     exact hx
   simp only [pow_two, ← mul_assoc]
-  refine isBigO_of_boundary_add_integral (c := -2) (w := fun x ↦ w x * Real.log x)
+  refine isBigO_of_boundary_add_integral (C := C) (c := -2)
+    (w := fun x ↦ w x * Real.log x)
     (B := fun x ↦ ((π ⌊x⌋₊ : ℝ) - logIntegral x) * Real.log x)
     (H := fun t ↦ -(((π ⌊t⌋₊ : ℝ) - logIntegral t) / t))
-    hC.le ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_
   · filter_upwards [hw, hw₁, eventually_gt_atTop (1 : ℝ)] with t ht hwₜ ht₁
     intro x hx
     exact mul_le_mul (ht x hx) (Real.log_le_log (zero_lt_one.trans ht₁) hx)
-      (Real.log_nonneg ht₁.le) ((zero_le_one.trans hwₜ).trans (ht x hx))
+      (Real.log_nonneg ht₁.le) (hwₜ.le.trans (ht x hx))
   · filter_upwards [hw₁, Real.tendsto_log_atTop.eventually_ge_atTop 1] with x hx hl
-    exact one_le_mul_of_one_le_of_one_le hx hl
+    exact mul_pos hx (zero_lt_one.trans_le hl)
   · intro x hx
     simp only [sub_div]
     exact ((intervalIntegrable_primeCounting_div hx).sub
@@ -291,8 +307,8 @@ theorem psi_sub_self_isBigO_iff_primeCounting_sub_logIntegral :
   rw [psi_sub_self_isBigO_iff_theta_sub_self]
   have hw : ∀ᶠ t in atTop, ∀ x ≥ t, √t ≤ √x :=
     Eventually.of_forall fun _ _ h ↦ Real.sqrt_le_sqrt h
-  have hw₁ : ∀ᶠ t in atTop, 1 ≤ √t :=
-    (eventually_ge_atTop (1 : ℝ)).mono fun _ h ↦ Real.one_le_sqrt.mpr h
+  have hw₁ : ∀ᶠ t in atTop, 0 < √t :=
+    (eventually_gt_atTop (0 : ℝ)).mono fun _ h ↦ Real.sqrt_pos_of_pos h
   exact ⟨primeCounting_sub_logIntegral_isBigO_of_theta_sub_self hw hw₁,
     theta_sub_self_isBigO_of_primeCounting_sub_logIntegral hw hw₁⟩
 
