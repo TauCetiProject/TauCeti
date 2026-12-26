@@ -113,6 +113,7 @@ theorem isCompletelyFundamental_image_iff {G : Type*} [FunLike G M N] [AddMonoid
 
 /-- An additive equivalence between two submonoids, such as `Matrix.slackEquiv`, preserves and
 reflects their completely fundamental elements. -/
+@[simp]
 theorem isCompletelyFundamental_addEquiv_apply_iff {S : AddSubmonoid M} {T : AddSubmonoid N}
     (e : S ≃+ T) {x : S} :
     IsCompletelyFundamental (T : Set N) (e x : N) ↔
