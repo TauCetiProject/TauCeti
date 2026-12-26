@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ENat.Basic
 public import TauCeti.Topology.Spectral.Visibility
 
+import Mathlib.Data.ENat.Lattice
 import TauCeti.Topology.LocallyClosed
 
 /-!
@@ -58,16 +59,13 @@ theorem isOpen_closure_singleton_inverseTopology_iff_height_ne_top (i : ℕ∞) 
     obtain ⟨n, hn⟩ := ENat.exists_nat_gt ((mem j).mp hy).ne
     exact hn.not_ge ((he _ _).mp (last _ ((mem n).mpr (ENat.natCast_lt_top n))))
   · intro hi
-    obtain ⟨n, hn⟩ := ENat.exists_nat_gt hi
+    have fin : (Iio i).Finite :=
+      ENat.finite_of_sSup_lt_top ((sSup_le fun _ h ↦ (mem_Iio.mp h).le).trans_lt hi.lt_top)
     apply (isOpen_closure_singleton_inverseTopology_iff _).mpr
-    apply Set.Finite.isCompact
-    refine ((Set.finite_Iio n).image fun k : ℕ ↦ e k).subset ?_
+    refine ((fin.image e).subset ?_).isCompact
     intro x hx
     obtain ⟨j, rfl⟩ := e.surjective x
-    have hj := ((mem j).mp hx).trans hn
-    induction j using ENat.recTopCoe with
-    | top => simp at hj
-    | coe k => exact ⟨k, ENat.natCast_lt_natCast.mp hj, rfl⟩
+    exact ⟨j, (mem j).mp hx, rfl⟩
 
 /-- In the height chain the closed point alone fails weak visibility. -/
 theorem isLocallyClosed_singleton_inverseTopology_iff_height_ne_top (i : ℕ∞) :
