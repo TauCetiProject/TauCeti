@@ -359,8 +359,14 @@ inclusion of the strict sublevel complex and the projection onto the superlevel 
     { τ₁ := (hX.dgMorseStrictSublevelComplexFunctor hf hdense hθ hc S b).map ψ
       τ₂ := (hX.dgMorseComplexFunctor hf hdense hθ hc S).map ψ
       τ₃ := (hX.dgMorseSuperlevelComplexFunctor hf hdense hθ hc S b).map ψ
-      comm₁₂ := (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm
-      comm₂₃ := (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm }
+      comm₁₂ := by
+        rw [dgMorseStrictSublevelShortComplex_f, dgMorseStrictSublevelShortComplex_f,
+          dgMorseStrictSublevelComplexFunctor_map, dgMorseComplexFunctor_map]
+        exact (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm
+      comm₂₃ := by
+        rw [dgMorseStrictSublevelShortComplex_g, dgMorseStrictSublevelShortComplex_g,
+          dgMorseComplexFunctor_map, dgMorseSuperlevelComplexFunctor_map]
+        exact (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm }
   map_id 𝓕 := ShortComplex.hom_ext _ _
     ((hX.dgMorseStrictSublevelComplexFunctor hf hdense hθ hc S b).map_id 𝓕)
     ((hX.dgMorseComplexFunctor hf hdense hθ hc S).map_id 𝓕)

@@ -207,12 +207,14 @@ def dgMorseStrictSublevelShortComplexTensorIso (𝓕 : DGLocalSystem.{uM} Y y₀
     (hX.dgMorseComplexTensorIso hf hdense hθ hc S L 𝓕)
     (hX.dgMorseSuperlevelComplexTensorIso hf hdense hθ hc S L b 𝓕)
     (by
-      rw [dgMorseComplexTensorIso_def, dgMorseStrictSublevelComplexTensorIso]
+      rw [dgMorseComplexTensorIso_def, dgMorseStrictSublevelComplexTensorIso,
+        dgMorseStrictSublevelShortComplex_f, dgMorseStrictSublevelShortComplex_f]
       exact
         (ContinuationCocycle.ofRestrict_continuationHom_comp_twistedCochainComplexIsoOfMapEq_hom
           L.twist (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm 𝓕 _ _ _).symm)
     (by
-      rw [dgMorseComplexTensorIso_def, dgMorseSuperlevelComplexTensorIso]
+      rw [dgMorseComplexTensorIso_def, dgMorseSuperlevelComplexTensorIso,
+        dgMorseStrictSublevelShortComplex_g, dgMorseStrictSublevelShortComplex_g]
       exact
         (ContinuationCocycle.toRestrict_continuationHom_comp_twistedCochainComplexIsoOfMapEq_hom
           L.twist (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm 𝓕 _ _ _).symm)

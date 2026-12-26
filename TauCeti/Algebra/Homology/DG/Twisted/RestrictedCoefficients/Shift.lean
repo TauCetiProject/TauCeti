@@ -24,7 +24,8 @@ computes the composite
 `M ⊗ ⟨Q⟩ ⟶ f₁^* M ⊗ ⟨Q⟩ ⟶ (K ⊗ ⟨P⟩)⟦s⟧ ⟶ (f₀^* N ⊗ ⟨P⟩)⟦s⟧ ⟶ (N ⊗ ⟨P⟩)⟦s⟧`
 
 on the underlying families: if `U` acts by a matrix with entries in `A₁`, the composite acts by the
-image of the matrix under `f₁`.
+image of the matrix under `f₁`. When `f₁` is the identity, this agrees with the formula for the
+matrix itself.
 
 The Umkehr maps of DG Morse complexes twisted by local systems of rank one have this shape, with
 `f₁` and `f₀` the twists of the loop chains by the holonomies.
@@ -33,6 +34,8 @@ The Umkehr maps of DG Morse complexes twisted by local systems of rank one have 
 
 * `TauCeti.TwistingCocycle.twistedCochainComplexXEquiv_restrictScalars_comp_shift_f_apply`: the
   composite on the underlying families.
+* `TauCeti.TwistingCocycle.eq_of_apply_eq_smul_sum_of_eq_id`: for the identity of `A₁`, the value
+  given by this formula is the one given by the untwisted matrix.
 -/
 
 public section
@@ -118,5 +121,18 @@ theorem twistedCochainComplexXEquiv_restrictScalars_comp_shift_f_apply [Fintype 
   simp only [Pi.smul_apply, Units.smul_def, map_zsmul, hq, map_sum,
     DGRightModuleCat.restrictScalarsEquiv_smul, MulOpposite.unop_op, hJ₁,
     LinearEquiv.apply_symm_apply]
+
+/-- **The formula for the identity.** If `f` is the identity of `A₁`, an element `v` whose image
+under `e` is `ε • Σ_z u z · f (ν z)`, as computed by
+`twistedCochainComplexXEquiv_restrictScalars_comp_shift_f_apply`, is the element
+`ε • e⁻¹ (Σ_z u' z · ν z)` given by the untwisted matrix, when the families `u` and `u'` agree. -/
+theorem eq_of_apply_eq_smul_sum_of_eq_id {T : Type*} [Fintype T] (f : DGAlgHom hA₁ hA₁)
+    (hf : f = DGAlgHom.id hA₁) {M : DGRightModuleCat.{uR, uA, uM} hA₁} {V : Type*}
+    [AddCommGroup V] [Module R V] (e : V ≃ₗ[R] M) (ε : ℤˣ) (ν : T → A₁) {u u' : T → M} {v w : V}
+    (hv : e v = ε • ∑ z, MulOpposite.op (f (ν z)) • u z)
+    (hw : w = ε • e.symm (∑ z, MulOpposite.op (ν z) • u' z)) (hu : ∀ z, u z = u' z) : v = w :=
+  e.injective <| by
+    rw [hv, hw, map_zsmul_unit, e.apply_symm_apply, hf]
+    simp only [DGAlgHom.id_apply, hu]
 
 end TauCeti.TwistingCocycle
