@@ -7,6 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.TensorProduct.Map
+public import Mathlib.LinearAlgebra.TensorProduct.Lift
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.RingTheory.TensorProduct.Maps
+import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Tensor products of semilinear maps, and evaluating `Hom(M, P) ⊗ Q` at a point
@@ -109,5 +114,33 @@ theorem rTensor_lift_id_rTensor_mk (y : M ⊗[R] Q) (f : M →ₗ[R] P) :
   rw [← LinearMap.rTensor_comp_apply, h]
 
 end Evaluation
+
+
+section BaseChange
+
+variable {A B Ω Ω' M N : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B]
+  [AddCommMonoid Ω] [Module A Ω] [AddCommMonoid Ω'] [Module B Ω']
+  [AddCommMonoid M] [Module A M] [AddCommMonoid N] [Module A N]
+
+/-- Evaluation at `1 ⊗ m` commutes with base change of Hom-valued one-forms via
+`LinearMap.tensorProduct`. -/
+theorem rTensorHomToHomRTensor_baseChangeHom (φ : B ⊗[A] Ω →ₗ[B] Ω') (b : B)
+    (t : (M →ₗ[A] N) ⊗[A] Ω) (m : M) :
+    rTensorHomToHomRTensor (.id B) (B ⊗[A] M) (B ⊗[A] N) Ω'
+        ((LinearMap.tensorProduct A B M N).rTensor Ω'
+          (φ.lTensor _ (AlgebraTensorModule.distribBaseChange A B (M →ₗ[A] N) Ω (b ⊗ₜ t))))
+        (1 ⊗ₜ m) =
+      φ.lTensor _ (AlgebraTensorModule.distribBaseChange A B N Ω
+        (b ⊗ₜ rTensorHomToHomRTensor (.id A) M N Ω t m)) := by
+  rw [rTensorHomToHomRTensor_apply_eq_rTensor, ← LinearMap.rTensor_comp_apply]
+  have hcomp :
+      (LinearMap.id (R := B) (M := B ⊗[A] M →ₗ[B] B ⊗[A] N)).flip (1 ⊗ₜ[A] m) ∘ₗ
+        LinearMap.tensorProduct A B M N =
+      ((LinearMap.id (R := A) (M := M →ₗ[A] N)).flip m).baseChange B := by
+    ext f
+    simp
+  rw [hcomp, baseChange_rTensor_lTensor_distribBaseChange, rTensorHomToHomRTensor_apply_eq_rTensor]
+
+end BaseChange
 
 end TensorProduct

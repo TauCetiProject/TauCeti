@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Connection.Basic
 public import TauCeti.RingTheory.Connection.Contraction
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import TauCeti.LinearAlgebra.Dual.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Base change of module connections
@@ -130,10 +131,7 @@ theorem IsHorizontal.baseChange {N : Type*} [AddCommMonoid N] [Module A N]
   intro m
   simp only [LinearMap.baseChange_tmul, baseChange_tmul, hf, Derivation.map_one_eq_zero,
     tmul_zero, add_zero]
-  generalize c m = t
-  induction t using TensorProduct.inductionOn with
-  | tmul x ω => simp
-  | add x y hx hy => simp [tmul_add, hx, hy]
+  exact (baseChange_rTensor_lTensor_distribBaseChange φ f 1 (c m)).symm
 
 /-- The pullback of the scalar connection is the scalar connection for the new derivation,
 under the identification `B ⊗[A] A ≃ B`. -/
