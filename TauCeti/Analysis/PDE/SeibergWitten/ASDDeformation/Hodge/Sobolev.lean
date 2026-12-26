@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ASDDeformation.Hodge.Index
 public import TauCeti.Analysis.PDE.SeibergWitten.ASDDeformation.Orientation
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.RealRealization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Complexification
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.Real.Congr
 
 /-!
 # The abelian deformation operator on Sobolev spaces
@@ -34,7 +35,9 @@ harmonic models of `H¹` and of `H⁰ ⊕ H⁺`.
   (`TauCeti.SeibergWitten.`
   `exists_toSectionChartRealSobolevSpace_eq_of_abelianDeformationRealSobolev_eq`). Its realizations
   at two Sobolev orders commute with the inclusions
-  (`TauCeti.SeibergWitten.abelianDeformationRealSobolev_sectionChartRealSobolevInclusion`).
+  (`TauCeti.SeibergWitten.abelianDeformationRealSobolev_sectionChartRealSobolevInclusion`), and
+  it does not depend on the chart and frame data
+  (`TauCeti.SeibergWitten.abelianDeformationRealSobolev_sectionChartRealSobolevSpaceCongr`).
 * **Kernel and cokernel.** By elliptic regularity the inclusion of smooth sections identifies the
   harmonic one-forms with the kernel of the realization
   (`TauCeti.SeibergWitten.abelianDeformationRealSobolevKerEquiv`), and the pairs of a harmonic
@@ -60,6 +63,8 @@ harmonic models of `H¹` and of `H⁰ ⊕ H⁺`.
   `TauCeti.SeibergWitten.`
   `exists_sectionChartRealSobolevInclusion_eq_of_abelianDeformationRealSobolev_eq`: the
   realizations at two Sobolev orders and the inclusions form regularity squares.
+* `TauCeti.SeibergWitten.abelianDeformationRealSobolev_sectionChartRealSobolevSpaceCongr`: the
+  realization does not depend on the chart and frame data.
 * `TauCeti.SeibergWitten.finrank_ker_abelianDeformationRealSobolev`,
   `TauCeti.SeibergWitten.finrank_quotient_range_abelianDeformationRealSobolev`: its kernel has
   dimension `b₁` and its cokernel dimension `b₀ + b₂⁺`.
@@ -198,6 +203,54 @@ theorem abelianDeformationRealSobolev_sectionChartRealSobolevInclusion {s u : �
   sectionChartRealSobolevExtension_sectionChartRealSobolevInclusion he ψ τ ρ hρ b hb he' φ τ' χ hχ
     b' hb' (complexifyLinearMap_abelianDeformationSection_mem o) hψ hρψ hsu (by linarith) le_rfl
     le_rfl x
+
+section Congr
+
+variable {ι₂ κ₂ ι₂' κ₂' : Type*} [Fintype ι₂] [Fintype κ₂] [Fintype ι₂'] [Fintype κ₂']
+  {e₂ : ι₂ → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he₂ : ∀ i, e₂ i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (ψ₂ : ∀ i, 𝓓(⟨(e₂ i).target, (e₂ i).open_target⟩, ℝ))
+  (τ₂ : ι₂ → Trivialization (CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ)
+    (π (CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x)))
+  [∀ i, MemTrivializationAtlas (τ₂ i)] (ρ₂ : ι₂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+  (hρ₂ : ∀ i, tsupport (ρ₂ i) ⊆ (τ₂ i).complexification.baseSet)
+  (b₂ : Module.Basis κ₂ ℂ (Complexification (CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ)))
+  (hb₂ : ∀ k, Complexification.conj _ (b₂ k) = b₂ k)
+  {e₂' : ι₂' → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he₂' : ∀ j, e₂' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (φ₂ : ∀ j, 𝓓(⟨(e₂' j).target, (e₂' j).open_target⟩, ℝ))
+  (τ₂' : ι₂' → Trivialization ((CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ) × (Fin 3 → ℝ))
+    (π ((CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ) × (Fin 3 → ℝ))
+      ((fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x) ×ᵇ
+        (fun x ↦ selfDualSubspace o x))))
+  [∀ j, MemTrivializationAtlas (τ₂' j)] (χ₂ : ι₂' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+  (hχ₂ : ∀ j, tsupport (χ₂ j) ⊆ (τ₂' j).complexification.baseSet)
+  (b₂' : Module.Basis κ₂' ℂ
+    (Complexification ((CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ) × (Fin 3 → ℝ))))
+  (hb₂' : ∀ k, Complexification.conj _ (b₂' k) = b₂' k)
+  (hψ₂ : ∀ x, ∑ i, (e₂ i).cutoffPullback (he₂ i) (ψ₂ i) 1 x = 1)
+  (hρψ₂ : ∀ i, ∀ y ∈ tsupport (ψ₂ i), ρ₂ i ((e₂ i).symm y) = 1)
+  (hφ₂ : ∀ x, ∑ j, (e₂' j).cutoffPullback (he₂' j) (φ₂ j) 1 x = 1)
+  (hχφ₂ : ∀ j, ∀ y ∈ tsupport (φ₂ j), χ₂ j ((e₂' j).symm y) = 1)
+
+/-- **The realizations of `T` do not depend on the chart and frame data**: the isomorphisms
+`H^s ≃ H^s` and `H^(s - 1) ≃ H^(s - 1)` between the real Sobolev spaces of two families of chart
+and frame data for `Λ¹ T*M` and for `Λ⁰ T*M ⊕ Λ⁺` (`TauCeti.sectionChartRealSobolevSpaceCongr`)
+intertwine the realizations of `T` built from the two families. -/
+theorem abelianDeformationRealSobolev_sectionChartRealSobolevSpaceCongr (s : ℝ)
+    (x : sectionChartRealSobolevSpace he ψ τ ρ hρ b hb s) :
+    abelianDeformationRealSobolev o he₂ ψ₂ τ₂ ρ₂ hρ₂ b₂ hb₂ he₂' φ₂ τ₂' χ₂ hχ₂ b₂' hb₂' hψ₂ hρψ₂ s
+        (sectionChartRealSobolevSpaceCongr he ψ τ ρ hρ b hb he₂ ψ₂ τ₂ ρ₂ hρ₂ b₂ hb₂ hψ hρψ hψ₂ hρψ₂
+          s x) =
+      sectionChartRealSobolevSpaceCongr he' φ τ' χ hχ b' hb' he₂' φ₂ τ₂' χ₂ hχ₂ b₂' hb₂' hφ hχφ hφ₂
+        hχφ₂ (s - 1)
+        (abelianDeformationRealSobolev o he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ s x) :=
+  sectionChartRealSobolevExtension_sectionChartRealSobolevSpaceCongr he ψ τ ρ hρ b hb he₂ ψ₂ τ₂ ρ₂
+    hρ₂ b₂ hb₂ hψ hρψ hψ₂ hρψ₂ he' φ τ' χ hχ b' hb' he₂' φ₂ τ₂' χ₂ hχ₂ b₂' hb₂' hφ hχφ hφ₂ hχφ₂
+    (complexifyLinearMap_abelianDeformationSection_mem o) le_rfl x
+
+end Congr
 
 variable [CompactSpace M]
 
