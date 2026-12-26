@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Conductor.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Quadratic
+public import TauCeti.NumberTheory.LocalField.Norm.Character
 public import TauCeti.RingTheory.Norm.Character
 import TauCeti.RingTheory.Norm.RationalPoint
 
@@ -25,7 +26,9 @@ extension. By local reciprocity the norm group `N_{L/K}(Lˣ)` has index `[L : K]
   `Gal(L/K) ≅ {±1}` (`TauCeti.ClassFieldTheory.normCharacter_apply_eq_lift_localArtinMap`).
 * **Conductor.** `η_{L/K}` is trivial on the step `U(K,n)` of the unit filtration exactly when `n`
   is at least the conductor exponent of `L/K`
-  (`TauCeti.ClassFieldTheory.unitFiltration_le_ker_normCharacter_iff`).
+  (`TauCeti.ClassFieldTheory.unitFiltration_le_ker_normCharacter_iff`). Read in `ℂˣ`, its
+  character conductor exponent is therefore the conductor exponent of `L/K`
+  (`TauCeti.ClassFieldTheory.characterConductorExp_complexNormCharacter`).
 * **Field or split.** A quadratic étale `K`-algebra has nontrivial norm character exactly when it
   is a field (`TauCeti.ClassFieldTheory.normCharacter_ne_one_iff_isField`).
 
@@ -121,6 +124,16 @@ conductor exponent of `L/K`. -/
 theorem unitFiltration_le_ker_normCharacter_iff {n : ℕ} :
     unitFiltration K n ≤ (normCharacter K L).ker ↔ conductorExponent K L ≤ n := by
   rw [ker_normCharacter_eq_normGroup, conductorExponent_le_iff]
+
+/-- **The conductor exponent of the norm character.** Read in `ℂˣ`, the norm character of a
+separable quadratic extension `L/K` has character conductor exponent `c(L/K)`, the conductor
+exponent of the extension: its kernel is the norm group. -/
+@[simp]
+theorem characterConductorExp_complexNormCharacter :
+    characterConductorExp K (complexNormCharacter K L) = conductorExponent K L :=
+  characterConductorExp_eq_conductorExponent K L
+    (by rw [ContinuousMonoidHom.coe_toMonoidHom, ker_complexNormCharacter,
+      ker_normCharacter_eq_normGroup])
 
 end Quadratic
 

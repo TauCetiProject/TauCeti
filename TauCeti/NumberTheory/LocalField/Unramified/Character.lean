@@ -47,6 +47,8 @@ geometric Frobenius to `λ`.
 * `TauCeti.exists_eq_unramifiedCharacter_iff`: a continuous character is unramified exactly when
   it is trivial on `U(K,0)`.
 * `TauCeti.unramifiedCharacter_injective`: `a ↦ μ_a` is injective.
+* `TauCeti.unramifiedCharacter_algebraMap`: for an extension `L/K` with ramification index `e`,
+  the unramified character `μ_a` of `Lˣ` restricts on `Kˣ` to `μ_{a ^ e}`.
 * `TauCeti.isSmoothCharacter_unramifiedCharacter`: `μ_t` with values in a unit group `Aˣ` is a
   smooth character, whatever the topology on `Aˣ`.
 
@@ -164,6 +166,23 @@ theorem isSmoothCharacter_unramifiedCharacter {A : Type*} [Monoid A] [Topologica
     (t : Aˣ) : IsSmoothCharacter (unramifiedCharacter K t : Kˣ →* Aˣ) :=
   isSmoothCharacter_iff.2 (Subgroup.isOpen_mono
     (unitFiltration_zero_le_ker_unramifiedCharacter K t) (isOpen_unitFiltration 0))
+
+section Extension
+
+variable {L : Type*} [Field L] [ValuativeRel L] [TopologicalSpace L]
+  [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
+
+/-- **Restriction of an unramified character to the base field.** For an extension `L/K` of
+nonarchimedean local fields with ramification index `e`, the unramified character `μ_a` of `Lˣ`
+restricts on `Kˣ` to the unramified character `μ_{a ^ e}` of `Kˣ`, since `v_L = e · v_K` on `Kˣ`
+(`normalizedValuation_algebraMap`). -/
+theorem unramifiedCharacter_algebraMap (a : G) (x : Kˣ) :
+    unramifiedCharacter L a (Units.map (algebraMap K L : K →* L) x) =
+      unramifiedCharacter K (a ^ ramificationIndex K L) x := by
+  rw [unramifiedCharacter_apply, unramifiedCharacter_apply, toAdd_normalizedValuation_algebraMap,
+    zpow_mul, zpow_natCast]
+
+end Extension
 
 section Torus
 
