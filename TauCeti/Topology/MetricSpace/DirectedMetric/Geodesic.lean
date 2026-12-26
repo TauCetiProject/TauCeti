@@ -88,6 +88,35 @@ theorem directedPathLength_le {X : Type*} (e : X × ℝ → X × ℝ → EReal)
   have hm : StrictMono (![s, t] : Fin 2 → ℝ) := strictMono_vecEmpty.vecCons hst
   simpa using (directedPathLength_le_sum (e := e) (γ := γ) (n := 0) (τ := ![s, t]) hm rfl rfl)
 
+/-- Iterating the reverse triangle inequality bounds the value of any nonempty chain
+by its endpoint value, even when some steps have infinite value. -/
+theorem sum_le_of_reverse_triangle {X : Type*} {e : X → X → EReal}
+    (h : ∀ x y z, e x y + e y z ≤ e x z) {n : ℕ} (p : Fin (n + 2) → X) :
+    ∑ i : Fin (n + 1), e (p i.castSucc) (p i.succ) ≤ e (p 0) (p (Fin.last (n + 1))) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Fin.sum_univ_succ]
+    exact (add_le_add le_rfl (ih fun i ↦ p i.succ)).trans (h _ _ _)
+
+/-- Under the reverse triangle inequality, a path is a geodesic precisely when every
+partition realizes the endpoint value. No continuity or finiteness is required. -/
+theorem isDirectedGeodesic_iff_forall_sum_eq {X : Type*} {e : X × ℝ → X × ℝ → EReal}
+    (h : ∀ x y z, e x y + e y z ≤ e x z) {γ : ℝ → X} {s t : ℝ} (hst : s < t) :
+    IsDirectedGeodesic e γ s t ↔
+      ∀ (n : ℕ) (τ : Fin (n + 2) → ℝ), StrictMono τ → τ 0 = s →
+        τ (Fin.last (n + 1)) = t →
+          ∑ i : Fin (n + 1), e (γ (τ i.castSucc), τ i.castSucc) (γ (τ i.succ), τ i.succ) =
+            e (γ s, s) (γ t, t) := by
+  rw [isDirectedGeodesic_iff]
+  constructor
+  · intro hg n τ hτ hs ht
+    refine le_antisymm ?_ (hg ▸ directedPathLength_le_sum hτ hs ht)
+    simpa only [hs, ht] using sum_le_of_reverse_triangle h (fun i ↦ (γ (τ i), τ i))
+  · intro hp
+    exact le_antisymm (directedPathLength_le _ _ hst)
+      (le_directedPathLength_iff.mpr fun n τ hτ hs ht ↦ (hp n τ hτ hs ht).ge)
+
 /-- For an increasing time partition, the Dirichlet sum equals the endpoint value exactly
 when all spatial increments are proportional to their time increments. -/
 theorem sum_dirichletMetric_eq_iff {n : ℕ} {τ : Fin (n + 2) → ℝ} (hτ : StrictMono τ)
@@ -120,6 +149,7 @@ theorem sum_dirichletMetric_eq_iff {n : ℕ} {τ : Fin (n + 2) → ℝ} (hτ : S
 theorem isDirectedGeodesic_dirichletMetric_iff {γ : ℝ → ℝ} {s t : ℝ} (hst : s < t) :
     IsDirectedGeodesic dirichletMetric γ s t ↔
       ∀ r ∈ Icc s t, γ r = γ s + (r - s) / (t - s) * (γ t - γ s) := by
+  rw [isDirectedGeodesic_iff_forall_sum_eq isNegativeDirectedMetric_dirichletMetric.triangle hst]
   constructor
   · intro hg r hr
     rcases eq_or_lt_of_le hr.1 with rfl | hsr
@@ -129,31 +159,20 @@ theorem isDirectedGeodesic_dirichletMetric_iff {γ : ℝ → ℝ} {s t : ℝ} (h
       ring
     have hm : StrictMono (![s, r, t] : Fin 3 → ℝ) :=
       (strictMono_vecEmpty.vecCons hrt).vecCons hsr
-    have hl := directedPathLength_le_sum (e := dirichletMetric) (γ := γ) (s := s) (t := t)
-      (n := 1) (τ := ![s, r, t]) hm rfl rfl
-    rw [isDirectedGeodesic_iff] at hg
-    rw [hg] at hl
-    have heq : dirichletMetric (γ s, s) (γ r, r) +
-        dirichletMetric (γ r, r) (γ t, t) = dirichletMetric (γ s, s) (γ t, t) :=
-      le_antisymm (isNegativeDirectedMetric_dirichletMetric.triangle _ _ _)
-        (by simpa [Fin.sum_univ_two] using hl)
-    obtain ⟨c, hc⟩ := (sum_dirichletMetric_eq_iff hm γ).mp (by simpa [Fin.sum_univ_two] using heq)
+    obtain ⟨c, hc⟩ := (sum_dirichletMetric_eq_iff hm γ).mp (hg 1 ![s, r, t] hm rfl rfl)
     have h₀ : γ r - γ s = c * (r - s) := hc 0
     have h₁ : γ t - γ r = c * (t - r) := hc 1
     have h₂ : γ t - γ s = c * (t - s) := by linear_combination h₀ + h₁
     rw [h₂]
     field_simp [sub_ne_zero.mpr hst.ne']
     linear_combination h₀
-  · intro hγ
-    apply (isDirectedGeodesic_iff _ _ _ _).mpr
-    apply le_antisymm (directedPathLength_le _ _ hst)
-    refine le_directedPathLength_iff.mpr fun n τ hτ hs ht ↦ ?_
+  · intro hγ n τ hτ hs ht
     have hmem := hτ.monotone.mem_Icc_of_map_zero_of_map_last hs ht
     have heq := (sum_dirichletMetric_eq_iff hτ γ).mpr
       ⟨(γ t - γ s) / (t - s), fun i ↦ by
         rw [hγ _ (hmem i.succ), hγ _ (hmem i.castSucc)]
         ring⟩
     rw [hs, ht] at heq
-    exact heq.ge
+    exact heq
 
 end TauCeti
