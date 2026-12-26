@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.Uncurry
 public import TauCeti.Analysis.ODE.PeriodicAveraging.AveragedField
 public import TauCeti.Analysis.ODE.PeriodicAveraging.Primitive
 import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Topology.Algebra.Monoid
 
 /-!
 # The periodic corrector
@@ -29,6 +30,12 @@ solution of the fast equation `x′ = f (t / ε) x`.
   a `P`-periodic field bounded by `M` is `P`-periodic and bounded by `2 * P * M`.
 * `PeriodicAveraging.norm_corrector_le_of_hasFDerivAt`: the state derivative `corrector P Df` of the
   corrector is bounded by `2 * P * L` if `Df` is bounded by `L`.
+* `Function.Periodic.hasDerivAt_corrector_comp_add_left`,
+  `PeriodicAveraging.hasFDerivAt_corrector_comp_add_left`,
+  `PeriodicAveraging.norm_corrector_comp_add_left_le` and
+  `PeriodicAveraging.norm_corrector_comp_add_left_le_of_hasFDerivAt`: the same derivatives and
+  bounds for the corrector of the field `s ↦ f (α + s)` started at a phase `α`. No factor is lost in
+  the bounds, and the time derivative still subtracts the averaged field of `f` itself.
 * `PeriodicAveraging.continuous_corrector`: the corrector of a jointly continuous field is jointly
   continuous.
 * `PeriodicAveraging.hasStrictFDerivAt_corrector`: joint strict differentiability in time and state.
@@ -102,12 +109,42 @@ theorem norm_corrector_le_of_hasFDerivAt {P L : ℝ} (hP : 0 < P) {f : ℝ → E
     ‖corrector P Df τ x‖ ≤ 2 * P * L :=
   norm_corrector_le hP (hp.of_hasFDerivAt hderiv) hint hL τ
 
+/-- If `f` is `P`-periodic in time and, at the state `x`, integrable over a positive period and
+bounded by `M`, then the corrector at `x` of the field started at any phase `α` is bounded by
+`2 * P * M` at every time. -/
+theorem norm_corrector_comp_add_left_le {P M : ℝ} (hP : 0 < P) {f : ℝ → X → F}
+    (hp : Function.Periodic f P) {x : X} (hint : IntervalIntegrable (fun s => f s x) volume 0 P)
+    (hM : ∀ s, ‖f s x‖ ≤ M) (α τ : ℝ) : ‖corrector P (fun s => f (α + s)) τ x‖ ≤ 2 * P * M := by
+  have h := ((hp.comp (· x)).intervalIntegrable₀ hP.ne' hint α (α + P)).comp_add_left α
+  rw [sub_self, add_sub_cancel_left] at h
+  exact norm_corrector_le hP (hp.const_add α) h (fun s => hM (α + s)) τ
+
+/-- If `f` is `P`-periodic in time with state derivative `Df`, and at the state `x` the derivative
+`Df` is integrable over a positive period and bounded by `L`, then the state derivative of the
+corrector of the field started at any phase `α` is bounded at `x` by `2 * P * L` at every time. -/
+theorem norm_corrector_comp_add_left_le_of_hasFDerivAt {P L : ℝ} (hP : 0 < P) {f : ℝ → E → F}
+    {Df : ℝ → E → E →L[ℝ] F} (hp : Function.Periodic f P)
+    (hderiv : ∀ τ x, HasFDerivAt (f τ) (Df τ x) x) {x : E}
+    (hint : IntervalIntegrable (fun s => Df s x) volume 0 P) (hL : ∀ s, ‖Df s x‖ ≤ L) (α τ : ℝ) :
+    ‖corrector P (fun s => Df (α + s)) τ x‖ ≤ 2 * P * L :=
+  norm_corrector_comp_add_left_le hP (hp.of_hasFDerivAt hderiv) hint hL α τ
+
 /-- If `f` is continuous in time at the state `x`, the corrector there has time derivative
 `f τ x - averagedField P f x`. -/
 theorem hasDerivAt_corrector [CompleteSpace F] (P : ℝ) {f : ℝ → X → F} {x : X}
     (hf : Continuous fun s => f s x) (τ : ℝ) :
     HasDerivAt (corrector P f · x) (f τ x - averagedField P f x) τ := by
   simpa only [corrector_def, averagedField_def] using hasDerivAt_primitive P hf τ
+
+/-- A phase shift does not change the average of a periodic field, so the corrector of the field
+`s ↦ f (α + s)` started at the phase `α` has time derivative `f (α + τ) x - averagedField P f x`
+at every state `x` where `f` is continuous in time. -/
+theorem _root_.Function.Periodic.hasDerivAt_corrector_comp_add_left [CompleteSpace F] {P : ℝ}
+    {f : ℝ → X → F} (hp : Function.Periodic f P) {x : X} (hf : Continuous fun s => f s x)
+    (α τ : ℝ) :
+    HasDerivAt (corrector P (fun s => f (α + s)) · x) (f (α + τ) x - averagedField P f x) τ := by
+  rw [← hp.averagedField_comp_add_left α]
+  exact hasDerivAt_corrector P (hf.comp (continuous_const.add continuous_id)) τ
 
 /-- The corrector at time `τ` compares the averages of the field over `τ` and over `P`. -/
 private theorem corrector_eq_smul_averagedField_sub {P τ : ℝ} {f : ℝ → X → F} {x : X}
@@ -133,6 +170,19 @@ theorem hasFDerivAt_corrector (P : ℝ) {f : ℝ → E → F} {Df : ℝ → E �
   have h (Q : ℝ) := hasFDerivAt_averagedField_of_continuous (fun y => hint y Q) hderiv hDf x
   exact (((h τ).sub (h P)).const_smul τ).congr_of_eventuallyEq <|
     .of_forall fun y => corrector_eq_smul_averagedField_sub (hint y τ)
+
+/-- If `f` is integrable in time on bounded intervals from the phase `α` and has a jointly
+continuous state derivative `Df`, the state derivative of the corrector of the field
+`s ↦ f (α + s)` is the corrector of `s ↦ Df (α + s)`. -/
+theorem hasFDerivAt_corrector_comp_add_left (P : ℝ) {f : ℝ → E → F} {Df : ℝ → E → E →L[ℝ] F}
+    {α : ℝ} (hint : ∀ x τ, IntervalIntegrable (fun s => f s x) volume α τ)
+    (hderiv : ∀ τ x, HasFDerivAt (f τ) (Df τ x) x) (hDf : Continuous (Function.uncurry Df))
+    (τ : ℝ) (x : E) :
+    HasFDerivAt (corrector P (fun s => f (α + s)) τ) (corrector P (fun s => Df (α + s)) τ x) x := by
+  refine hasFDerivAt_corrector P (fun y s => ?_) (fun s => hderiv (α + s))
+    (hDf.uncurry_comp_add_left α) τ x
+  have h := (hint y (α + s)).comp_add_left α
+  rwa [sub_self, add_sub_cancel_left] at h
 
 /-- The corrector of a jointly continuous field is jointly continuous. -/
 theorem continuous_corrector [TopologicalSpace X] (P : ℝ) {f : ℝ → X → F}
