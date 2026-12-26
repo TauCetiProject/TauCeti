@@ -24,7 +24,8 @@ is Fontaine's description of étale `φ`-modules over `W(k)`.
 A finite projective linearized Frobenius module `M` over `(O, φ)` has a basis of fixed vectors
 (`TauCeti.FrobeniusModuleCat.exists_basis_frobenius_eq`). So `M^{F = 1}` is a finite free
 `A`-module of the rank of `M`, and `O ⊗_A M^{F = 1} → M` is an isomorphism. The functor
-`M ↦ M^{F = 1}` is fully faithful on these modules, and it preserves surjections.
+`M ↦ M^{F = 1}` is fully faithful on these modules. It preserves surjections of finite modules,
+projective or not.
 
 ## Main results
 
@@ -34,9 +35,9 @@ A finite projective linearized Frobenius module `M` over `(O, φ)` has a basis o
   rank of `M` over `O`.
 * `TauCeti.FrobeniusModuleCat.isIso_fixedVectorsComparison_of_residue_eq_pow`: the comparison
   `O ⊗_A M^{F = 1} → M` is an isomorphism.
-* `TauCeti.FrobeniusModuleCat.bijective_fixedVectors_map_of_residue_eq_pow`: full faithfulness.
-* `TauCeti.FrobeniusModuleCat.surjective_fixedVectors_map`: a surjection `M ⟶ N` of finite
-  projective modules induces a surjection on fixed vectors.
+* `TauCeti.FrobeniusModuleCat.fixedVectors_map_bijective_of_residue_eq_pow`: full faithfulness.
+* `TauCeti.FrobeniusModuleCat.fixedVectors_map_surjective`: a surjection `M ⟶ N` of finite
+  modules induces a surjection on fixed vectors.
 
 ## References
 
@@ -103,19 +104,20 @@ theorem isIso_fixedVectorsComparison_of_residue_eq_pow : IsIso (M.fixedVectorsCo
   isIso_fixedVectorsComparison hc b hinj hfix hb
 
 /-- Every `A`-linear map `M^{F = 1} → N^{F = 1}` is induced by a unique morphism `M ⟶ N`. -/
-theorem bijective_fixedVectors_map_of_residue_eq_pow (N : FrobeniusModuleCat φ) :
+theorem fixedVectors_map_bijective_of_residue_eq_pow (N : FrobeniusModuleCat φ) :
     Bijective fun g : M ⟶ N ↦ (fixedVectors c hc).map g :=
   have ⟨b, hb⟩ := M.exists_basis_frobenius_eq h𝔪 hf hφ
-  bijective_fixedVectors_map hc b hinj hfix hb N
+  fixedVectors_map_bijective hc b hinj hfix hb N
 
 end
 
+omit [Module.Projective O M.carrier] in
 variable {M} in
-/-- A surjective morphism `M ⟶ N` of finite projective linearized Frobenius modules induces a
-surjection `M^{F = 1} → N^{F = 1}` on fixed vectors, over any ring of constants. -/
-theorem surjective_fixedVectors_map {A : Type v} [CommRing A] {c : A →+* O}
-    (hc : ∀ a, φ (c a) = c a) {N : FrobeniusModuleCat φ} [Module.Projective O N.carrier]
-    {g : M ⟶ N} (hg : Surjective g.hom.f) : Surjective ((fixedVectors c hc).map g) := by
+/-- A surjective morphism `M ⟶ N` of finite linearized Frobenius modules induces a surjection
+`M^{F = 1} → N^{F = 1}` on fixed vectors, over any ring of constants. -/
+theorem fixedVectors_map_surjective {A : Type v} [CommRing A] {c : A →+* O}
+    (hc : ∀ a, φ (c a) = c a) {N : FrobeniusModuleCat φ} {g : M ⟶ N}
+    (hg : Surjective g.hom.f) : Surjective ((fixedVectors c hc).map g) := by
   intro y
   obtain ⟨x, hx, hxy⟩ := LinearMap.exists_isFixedPt_apply_eq_of_residue_eq_pow h𝔪 hf hφ
     (Φ := M.frobenius) (Ψ := N.frobenius) (g := g.hom.f.hom) hg (map_frobenius g)

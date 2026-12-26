@@ -42,7 +42,7 @@ every `A`-linear map from `M^{F = 1}` to the fixed vectors of any `N` comes from
   basis of `M^{F = 1}` over `A`.
 * `TauCeti.FrobeniusModuleCat.isIso_fixedVectorsComparison`: if `M` has a basis of fixed vectors,
   the comparison is an isomorphism.
-* `TauCeti.FrobeniusModuleCat.bijective_fixedVectors_map`: if `M` has a basis of fixed vectors,
+* `TauCeti.FrobeniusModuleCat.fixedVectors_map_bijective`: if `M` has a basis of fixed vectors,
   morphisms `M ⟶ N` are the same as `A`-linear maps `M^{F = 1} → N^{F = 1}`.
 
 ## References
@@ -133,7 +133,7 @@ theorem fixedVectorsι_map {M N : FrobeniusModuleCat σ} (f : M ⟶ N)
   kerMap_apply_val f x
 
 /-- The functor of fixed vectors preserves injections. -/
-theorem injective_fixedVectors_map {M N : FrobeniusModuleCat σ} {f : M ⟶ N}
+theorem fixedVectors_map_injective {M N : FrobeniusModuleCat σ} {f : M ⟶ N}
     (hf : Injective f.hom.f) : Injective ((fixedVectors c hc).map f) := fun x y h ↦
   M.fixedVectorsι_injective c hc <| hf <| by
     simpa only [fixedVectorsι_map] using congrArg (N.fixedVectorsι c hc) h
@@ -224,7 +224,7 @@ theorem isIso_fixedVectorsComparison (hinj : Injective c) (hfix : ∀ s, σ s = 
 /-- **Morphisms out of a module with a basis of fixed vectors.** If `c : A →+* S` is injective with
 image the fixed ring `S^{σ = 1}` and `M` has a basis of fixed vectors, then every `A`-linear map
 `M^{F = 1} → N^{F = 1}` is induced by a unique morphism `M ⟶ N`. -/
-theorem bijective_fixedVectors_map (hinj : Injective c) (hfix : ∀ s, σ s = s → s ∈ c.range)
+theorem fixedVectors_map_bijective (hinj : Injective c) (hfix : ∀ s, σ s = s → s ∈ c.range)
     (hb : ∀ i, M.frobenius (b i) = b i) (N : FrobeniusModuleCat σ) :
     Bijective fun f : M ⟶ N ↦ (fixedVectors c hc).map f := by
   obtain ⟨t, ht⟩ := exists_basis_fixedVectors hc b hinj hfix hb

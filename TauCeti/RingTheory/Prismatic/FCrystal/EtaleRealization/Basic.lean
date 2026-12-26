@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.FixedVectors.Basic
 public import TauCeti.RingTheory.Prismatic.FCrystal.FrobeniusModule
 public import TauCeti.RingTheory.WittVector.PadicConstants
 import Mathlib.LinearAlgebra.Dimension.Free
-import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.Category.FrobeniusModuleCat.FixedVectors.LocalRing
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.ResidueField
@@ -35,9 +34,9 @@ realisation is covariant.
 Suppose that `k` is an algebraically closed field. Then `W(k)` is a complete local ring, its
 Frobenius lifts the Frobenius of `k`, and the Frobenius-fixed Witt vectors are the `p`-adic
 constants `ℤ_[p] ⊆ W(k)`. By Lang's theorem the étale `φ`-module `W(k) ⊗_A M` has a basis of fixed
-vectors, so `T(M)` is a finite free `ℤ_[p]`-module of the rank of `M`, and the comparison
-`W(k) ⊗_{ℤ_[p]} T(M) → W(k) ⊗_A M` is an isomorphism. The functor `T` carries short exact sequences
-to short exact sequences, and it is faithful when `A → W(k)` is injective.
+vectors, so `T(M)` is a finite free `ℤ_[p]`-module, of the rank of `M` over `A` when `M` is free,
+and the comparison `W(k) ⊗_{ℤ_[p]} T(M) → W(k) ⊗_A M` is an isomorphism. The functor `T` carries
+short exact sequences to short exact sequences, and it is faithful when `A → W(k)` is injective.
 
 ## Main definitions
 
@@ -54,10 +53,10 @@ to short exact sequences, and it is faithful when `A → W(k)` is injective.
 * `TauCeti.Prismatic.FCrystal.OverPrism.free_etaleRealization`,
   `TauCeti.Prismatic.FCrystal.OverPrism.finite_etaleRealization`,
   `TauCeti.Prismatic.FCrystal.OverPrism.finrank_etaleRealization`: `T(M)` is finite free over
-  `ℤ_[p]`, of the rank of `M` over `A`.
-* `TauCeti.Prismatic.FCrystal.OverPrism.injective_etaleRealization_map`,
+  `ℤ_[p]`, of the rank of `M` over `A` when `M` is free over `A`.
+* `TauCeti.Prismatic.FCrystal.OverPrism.etaleRealization_map_injective`,
   `TauCeti.Prismatic.FCrystal.OverPrism.exact_etaleRealization_map`,
-  `TauCeti.Prismatic.FCrystal.OverPrism.surjective_etaleRealization_map`: exactness of `T`.
+  `TauCeti.Prismatic.FCrystal.OverPrism.etaleRealization_map_surjective`: exactness of `T`.
 * `TauCeti.Prismatic.FCrystal.OverPrism.faithful_etaleRealization`: `T` is faithful when
   `A → W(k)` is injective.
 
@@ -155,35 +154,20 @@ theorem etaleRealizationι_map {M N : OverPrism φ L} (α : M ⟶ N)
 
 variable {M N P : OverPrism φ L}
 
-omit [CharP k p] in
-/-- The extension of scalars of an injective morphism of F-crystals whose cokernel is again an
-F-crystal is injective. -/
-private theorem injective_etaleModule_map {α : M ⟶ N} {β : N ⟶ P} (hα : Injective α.hom.hom)
-    (h : Exact α.hom.hom β.hom.hom) (hβ : Surjective β.hom.hom) :
-    Injective ((etaleModule g hg).map α).hom.f := by
-  rw [etaleModule_map_hom_f]
-  let := (g.comp (algebraMap A L)).toAlgebra
-  -- `W(k) ⊗_A α` is `α.hom.hom.hom.lTensor W(k)` by definition of `ModuleCat.extendScalars`, and
-  -- `P` is projective, hence flat.
-  exact LinearMap.lTensor_injective_of_exact_of_flat _ hβ _ hα h (WittVector p k)
-
 /-- `T` carries short exact sequences of F-crystals to short exact sequences: injectivity on the
 left. -/
-theorem injective_etaleRealization_map {α : M ⟶ N} {β : N ⟶ P} (hα : Injective α.hom.hom)
+theorem etaleRealization_map_injective {α : M ⟶ N} {β : N ⟶ P} (hα : Injective α.hom.hom)
     (h : Exact α.hom.hom β.hom.hom) (hβ : Surjective β.hom.hom) :
     Injective ((etaleRealization g hg).map α) :=
-  FrobeniusModuleCat.injective_fixedVectors_map _ _ (injective_etaleModule_map g hg hα h hβ)
+  FrobeniusModuleCat.fixedVectors_map_injective _ _ (etaleModule_map_injective g hg hα h hβ)
 
 /-- `T` carries short exact sequences of F-crystals to short exact sequences: exactness in the
 middle. -/
 theorem exact_etaleRealization_map {α : M ⟶ N} {β : N ⟶ P} (hα : Injective α.hom.hom)
     (h : Exact α.hom.hom β.hom.hom) (hβ : Surjective β.hom.hom) :
-    Exact ((etaleRealization g hg).map α) ((etaleRealization g hg).map β) := by
-  refine FrobeniusModuleCat.exact_fixedVectors_map _ _ (injective_etaleModule_map g hg hα h hβ) ?_
-  rw [etaleModule_map_hom_f, etaleModule_map_hom_f]
-  let := (g.comp (algebraMap A L)).toAlgebra
-  -- As in `injective_etaleModule_map`, these maps are `lTensor`s by definition.
-  exact lTensor_exact (WittVector p k) h hβ
+    Exact ((etaleRealization g hg).map α) ((etaleRealization g hg).map β) :=
+  FrobeniusModuleCat.exact_fixedVectors_map _ _ (etaleModule_map_injective g hg hα h hβ)
+    (exact_etaleModule_map g hg h hβ)
 
 end CommRing
 
@@ -260,20 +244,16 @@ theorem etaleRealizationComparison_hom_naturality (α : M ⟶ N) :
       (congrArg _ (etaleModule_map_hom_f g hg α))
 
 /-- `T` carries a surjective morphism of F-crystals to a surjective map. -/
-theorem surjective_etaleRealization_map {β : N ⟶ P} (hβ : Surjective β.hom.hom) :
-    Surjective ((etaleRealization g hg).map β) := by
-  refine FrobeniusModuleCat.surjective_fixedVectors_map (maximalIdeal _).fg_of_isNoetherianRing
-    one_ne_zero residue_frobenius_pow_one _ (g := (etaleModule g hg).map β) ?_
-  rw [etaleModule_map_hom_f]
-  let := (g.comp (algebraMap A L)).toAlgebra
-  -- `W(k) ⊗_A β` is `β.hom.hom.hom.lTensor W(k)` by definition of `ModuleCat.extendScalars`.
-  exact LinearMap.lTensor_surjective (WittVector p k) hβ
+theorem etaleRealization_map_surjective {β : N ⟶ P} (hβ : Surjective β.hom.hom) :
+    Surjective ((etaleRealization g hg).map β) :=
+  FrobeniusModuleCat.fixedVectors_map_surjective (maximalIdeal _).fg_of_isNoetherianRing
+    one_ne_zero residue_frobenius_pow_one _ (etaleModule_map_surjective g hg hβ)
 
 /-- The étale realisation is faithful when `A → W(k)` is injective. -/
 theorem faithful_etaleRealization (hinj : Injective (g.comp (algebraMap A L))) :
     (etaleRealization g hg).Faithful where
   map_injective {M N} α β h := by
-    have h' := (FrobeniusModuleCat.bijective_fixedVectors_map_of_residue_eq_pow
+    have h' := (FrobeniusModuleCat.fixedVectors_map_bijective_of_residue_eq_pow
       (maximalIdeal _).fg_of_isNoetherianRing one_ne_zero residue_frobenius_pow_one
       ((etaleModule g hg).obj M) frobenius_padicConstants padicConstants_injective
       mem_range_of_frobenius_eq ((etaleModule g hg).obj N)).injective h

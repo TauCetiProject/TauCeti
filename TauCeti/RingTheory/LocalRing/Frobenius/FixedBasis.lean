@@ -13,8 +13,11 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.RingTheory.LocalRing.Module
+import TauCeti.LinearAlgebra.Basis.ToMatrix
 import TauCeti.LinearAlgebra.Matrix.SemilinearMap
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.AdicCompletion.SemilinearFixedPoints
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 
@@ -27,12 +30,12 @@ residue field of characteristic `p`, and let `φ` be an endomorphism of `O` whic
 algebraically closed field `k`, with the Witt vector Frobenius. A `φ`-semilinear endomorphism `Φ`
 of a finite projective `O`-module `M` is *étale* when its image spans `M`. This file shows that `M`
 then has a basis of vectors fixed by `Φ`, and that fixed vectors lift along surjections of finite
-projective modules with semilinear endomorphisms, étale or not.
+modules with semilinear endomorphisms, étale or not.
 
 The matrix of an étale `Φ` in a basis of `M` is invertible, so the existence of the basis is Lang's
 theorem for `GLₙ(O)` (`TauCeti.IsLocalRing.exists_generalLinearGroup_map_eq_mul`). For the lifting,
-the kernel `K` of the surjection is again finite and complete, and `Φ - 1` is surjective on `K`
-(`LinearMap.surjective_sub_id_of_residue_eq_pow`).
+`O` is Noetherian, so the kernel `K` of the surjection is again finite and complete, and `Φ - 1` is
+surjective on `K` (`LinearMap.surjective_sub_id_of_residue_eq_pow`).
 
 ## Main results
 
@@ -56,33 +59,26 @@ namespace LinearMap
 
 variable {O M N : Type*} [CommRing O] [IsLocalRing O] [IsAdicComplete (maximalIdeal O) O]
   {p f : ℕ} [CharP (ResidueField O) p] [IsAlgClosed (ResidueField O)] {φ : O →+* O}
-  [AddCommGroup M] [Module O M] [Module.Finite O M] [Module.Projective O M]
+  [AddCommGroup M] [Module O M] [Module.Finite O M]
 
 /-- **A basis of fixed vectors.** Let `O` be a complete local ring with finitely generated maximal
 ideal and algebraically closed residue field of characteristic `p`, and let `φ` be an endomorphism
 of `O` which lifts the `p ^ f`-power Frobenius, with `f ≠ 0`. If the image of a `φ`-semilinear
 endomorphism `Φ` of a finite projective `O`-module `M` spans `M`, then `M` has a basis of vectors
 fixed by `Φ`. -/
-theorem exists_basis_isFixedPt_of_residue_eq_pow (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0)
+theorem exists_basis_isFixedPt_of_residue_eq_pow [Module.Projective O M]
+    (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0)
     (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) {Φ : M →ₛₗ[φ] M}
     (hΦ : span O (Set.range Φ) = ⊤) :
     ∃ b : Basis (Fin (finrank O M)) O M, ∀ i, IsFixedPt Φ (b i) := by
   have : Module.Free O M := Module.free_of_flat_of_isLocalRing
   let e := finBasis O M
   -- the vectors `Φ (e i)` span `M`, so the matrix of `Φ` in `e` is invertible
-  have hsurj : Surjective (e.constr O (Φ ∘ e)) := by
-    rw [← range_eq_top, Basis.constr_range, eq_top_iff, ← hΦ, span_le]
-    rintro _ ⟨x, rfl⟩
-    rw [← e.sum_repr x, map_sum]
-    refine sum_mem fun i _ ↦ ?_
-    rw [map_smulₛₗ]
-    exact smul_mem _ _ (subset_span ⟨i, rfl⟩)
   have hA : IsUnit (e.toMatrix (Φ ∘ e)) := by
-    have h : e.toMatrix (Φ ∘ e) = toMatrix e e (e.constr O (Φ ∘ e)) := by
-      ext i j
-      simp [Basis.toMatrix_apply, toMatrix_apply]
-    rw [h, isUnit_toMatrix_iff, Module.End.isUnit_iff]
-    exact ⟨OrzechProperty.injective_of_surjective_endomorphism _ hsurj, hsurj⟩
+    rw [← Matrix.mulVec_surjective_iff_isUnit, ← Matrix.coe_mulVecLin, ← range_eq_top,
+      e.range_mulVecLin_toMatrix, ← span_range_eq_span_range_comp_of_span_eq_top e.span_eq, hΦ,
+      Submodule.map_top]
+    exact range_eq_top.2 e.equivFun.surjective
   -- a solution `X` of `A φ(X) = X` is the matrix of a basis of fixed vectors
   obtain ⟨X, hX⟩ := TauCeti.IsLocalRing.exists_generalLinearGroup_map_eq_mul h𝔪 hf hφ hA.unit⁻¹
   have hAX : e.toMatrix (Φ ∘ e) * X.val.map φ = X.val := by
@@ -100,11 +96,10 @@ theorem exists_basis_isFixedPt_of_residue_eq_pow (h𝔪 : (maximalIdeal O).FG) (
 /-- **Fixed vectors lift along surjections.** Let `O` be a complete local ring with finitely
 generated maximal ideal and algebraically closed residue field of characteristic `p`, and let `φ`
 be an endomorphism of `O` which lifts the `p ^ f`-power Frobenius, with `f ≠ 0`. Let `g : M → N` be
-a surjective linear map of finite projective `O`-modules intertwining `φ`-semilinear endomorphisms
-`Φ` of `M` and `Ψ` of `N`. Every vector of `N` fixed by `Ψ` is the image of a vector of `M` fixed by
-`Φ`. -/
+a surjective linear map of finite `O`-modules intertwining `φ`-semilinear endomorphisms `Φ` of `M`
+and `Ψ` of `N`. Every vector of `N` fixed by `Ψ` is the image of a vector of `M` fixed by `Φ`. -/
 theorem exists_isFixedPt_apply_eq_of_residue_eq_pow [AddCommGroup N] [Module O N]
-    [Module.Projective O N] (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0)
+    (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0)
     (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) {Φ : M →ₛₗ[φ] M} {Ψ : N →ₛₗ[φ] N}
     {g : M →ₗ[O] N} (hg : Surjective g) (hΦΨ : ∀ x, g (Φ x) = Ψ (g x)) {y : N}
     (hy : IsFixedPt Ψ y) : ∃ x, IsFixedPt Φ x ∧ g x = y := by
@@ -113,16 +108,11 @@ theorem exists_isFixedPt_apply_eq_of_residue_eq_pow [AddCommGroup N] [Module O N
     rintro rfl
     simpa [hf] using hφ 0
   have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero (ResidueField O) p).resolve_right hp⟩
-  -- the kernel of `g` is a direct summand of `M`, hence finite and complete
-  obtain ⟨s, hs⟩ := projective_lifting_property g LinearMap.id hg
-  let r : M →ₗ[O] ker g := (LinearMap.id - s ∘ₗ g).codRestrict _ fun x ↦ by
-    simp [show ∀ z, g (s z) = z from LinearMap.congr_fun hs]
-  have hr : r ∘ₗ (ker g).subtype = LinearMap.id := by
-    ext x
-    simp [r]
-  have : Module.Projective O (ker g) := .of_split _ _ hr
-  have : Module.Finite O (ker g) := .of_surjective r (LinearMap.surjective_of_comp_eq_id _ _ hr)
-  have := IsAdicComplete.of_finite_projective (maximalIdeal O) (ker g)
+  -- `O` is Noetherian, so the kernel of `g` is finite and complete
+  have : IsNoetherianRing (O ⧸ maximalIdeal O) :=
+    inferInstanceAs (IsNoetherianRing (ResidueField O))
+  have : IsNoetherianRing O := Ideal.isNoetherianRing_of_isAdicComplete _ h𝔪
+  have : IsAdicComplete (maximalIdeal O) (ker g) := .of_finite _ _
   -- correct a preimage of `y` by an element of the kernel
   obtain ⟨x, rfl⟩ := hg y
   have hK : ker g ≤ (ker g).comap Φ := fun z hz ↦ by simp [hΦΨ, mem_ker.1 hz]

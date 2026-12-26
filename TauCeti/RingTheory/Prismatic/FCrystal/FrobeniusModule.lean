@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import TauCeti.RingTheory.Prismatic.FCrystal.BaseChange
+import Mathlib.RingTheory.Flat.Equalizer
 
 /-!
 # The étale Frobenius module of an F-crystal over a prism
@@ -23,13 +24,12 @@ coefficients in `B` itself, then sends an F-crystal `M` to a linearized Frobeniu
 underlying module `B ⊗_A M`, its **étale Frobenius module**
 (`TauCeti.Prismatic.FCrystal.OverPrism.etaleModule`). Its Frobenius is `b ⊗ m ↦ ψ b • g_*(F m)`,
 where `F : M → L ⊗_A M` is the Frobenius of `M` and `g_* : L ⊗_A M → B ⊗_A M` is `s ⊗ m ↦ g s ⊗ m`
-(`TauCeti.Prismatic.FCrystal.OverPrism.coeffMap`).
+(`ModuleCat.ExtendScalars.coeffMap`).
 
 ## Main definitions
 
 * `TauCeti.Prismatic.FCrystal.OverPrism.toFrobeniusModuleCat φ`: F-crystals over `(A, φ)` with
   coefficients in `A` as linearized Frobenius modules.
-* `TauCeti.Prismatic.FCrystal.OverPrism.coeffMap g M`: the map `L ⊗_A M → B ⊗_A M`.
 * `TauCeti.Prismatic.FCrystal.OverPrism.etaleModule g hg`: the functor from F-crystals over
   `(A, φ)` with coefficients in `L` to linearized Frobenius modules over `(B, ψ)`.
 
@@ -37,6 +37,10 @@ where `F : M → L ⊗_A M` is the Frobenius of `M` and `g_* : L ⊗_A M → B �
 
 * `TauCeti.Prismatic.FCrystal.OverPrism.etaleModule_frobenius_tmul`: the Frobenius of the étale
   Frobenius module.
+* `TauCeti.Prismatic.FCrystal.OverPrism.etaleModule_map_injective`,
+  `TauCeti.Prismatic.FCrystal.OverPrism.exact_etaleModule_map`,
+  `TauCeti.Prismatic.FCrystal.OverPrism.etaleModule_map_surjective`: `etaleModule` carries short
+  exact sequences to short exact sequences.
 
 ## References
 
@@ -48,7 +52,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory
+open CategoryTheory Function
 open scoped ChangeOfRings
 
 universe u
@@ -67,7 +71,7 @@ linearization `A ⊗_{A,φ} M ≅ A ⊗_A M ≅ M`. -/
   linearization := M.linearization ≪≫ (ModuleCat.extendScalarsId A).app M.carrier
 
 /-- The Frobenius of `toFrobeniusModuleCatObj M` is that of `M` followed by `A ⊗_A M ≅ M`. -/
-theorem toFrobeniusModuleCatObj_frobenius_apply (M : OverPrism φ A) (m : M.carrier) :
+private theorem toFrobeniusModuleCatObj_frobenius_apply (M : OverPrism φ A) (m : M.carrier) :
     M.toFrobeniusModuleCatObj.frobenius m =
       (ModuleCat.extendScalarsId A).hom.app M.carrier (M.frobenius m) :=
   (FrobeniusModuleCat.frobenius_apply M.toFrobeniusModuleCatObj m).trans
@@ -110,6 +114,7 @@ theorem toFrobeniusModuleCat_map_hom_f {M N : OverPrism φ A} (α : M ⟶ N) :
 
 /-- The Frobenius of the linearized Frobenius module of an F-crystal `M` with coefficients in `A` is
 the Frobenius of `M` followed by `A ⊗_A M ≅ M`. -/
+@[simp]
 theorem toFrobeniusModuleCat_frobenius_apply (M : OverPrism φ A) (m : M.carrier) :
     ((toFrobeniusModuleCat φ).obj M).frobenius m =
       (ModuleCat.extendScalarsId A).hom.app M.carrier (M.frobenius m) :=
@@ -119,35 +124,6 @@ end Self
 
 variable {A B L : Type u} [CommRing A] [CommRing B] [CommRing L] [Algebra A L] {φ : A →+* A}
   {ψ : B →+* B} (g : L →+* B)
-
-/-- The map `g_* : L ⊗_A M → B ⊗_A M`, `s ⊗ m ↦ g s ⊗ m`, induced by a ring homomorphism
-`g : L →+* B`, semilinear along `g`. -/
-def coeffMap (M : ModuleCat.{u} A) :
-    (ModuleCat.extendScalars (algebraMap A L)).obj M →ₛₗ[g]
-      (ModuleCat.extendScalars (g.comp (algebraMap A L))).obj M :=
-  ((ModuleCat.extendScalarsComp (algebraMap A L) g).inv.app M).hom ∘ₛₗ
-    ModuleCat.ExtendScalars.oneTmul g _
-
-@[simp]
-theorem coeffMap_oneTmul (M : ModuleCat.{u} A) (m : M) :
-    coeffMap g M (ModuleCat.ExtendScalars.oneTmul (algebraMap A L) M m) =
-      ModuleCat.ExtendScalars.oneTmul (g.comp (algebraMap A L)) M m := by
-  rw [ModuleCat.ExtendScalars.oneTmul_apply, ModuleCat.ExtendScalars.oneTmul_apply]
-  have h := ModuleCat.extendScalarsComp'_inv_app_one_tmul (algebraMap A L) g _ rfl M m
-  rw [ModuleCat.extendScalarsComp'_rfl] at h
-  exact (congrArg ((ModuleCat.extendScalarsComp (algebraMap A L) g).inv.app M)
-    (ModuleCat.ExtendScalars.oneTmul_apply g _ _)).trans h
-
-@[simp]
-theorem coeffMap_tmul (M : ModuleCat.{u} A) (s : L) (m : M) :
-    coeffMap g M (s ⊗ₜ[A,algebraMap A L] m) = g s ⊗ₜ[A,g.comp (algebraMap A L)] m := by
-  -- `s ⊗ m = s • (1 ⊗ m)`, and `coeffMap` is semilinear along `g`.
-  refine (congrArg _ (ModuleCat.ExtendScalars.smul_one_tmul _ s m).symm).trans ?_
-  refine (map_smulₛₗ _ _ _).trans ?_
-  refine Eq.trans ?_ (ModuleCat.ExtendScalars.smul_one_tmul _ (g s) m)
-  have h := coeffMap_oneTmul g M m
-  rw [ModuleCat.ExtendScalars.oneTmul_apply, ModuleCat.ExtendScalars.oneTmul_apply] at h
-  exact congrArg _ h
 
 variable (hg : (g.comp (algebraMap A L)).comp φ = ψ.comp (g.comp (algebraMap A L)))
 
@@ -184,17 +160,18 @@ theorem etaleModule_map_hom_f {M N : OverPrism φ L} (α : M ⟶ N) :
 theorem etaleModule_frobenius_oneTmul (M : OverPrism φ L) (m : M.carrier) :
     ((etaleModule g hg).obj M).frobenius
         (ModuleCat.ExtendScalars.oneTmul (g.comp (algebraMap A L)) M.carrier m) =
-      coeffMap g M.carrier (M.frobenius m) := by
+      ModuleCat.ExtendScalars.coeffMap (algebraMap A L) g M.carrier (M.frobenius m) := by
   let e := (ModuleCat.extendScalarsSquareIso (g.comp (algebraMap A L)) (algebraMap B B)
     (algebraMap A L) g (RingHom.id_comp _)).inv.app M.carrier ≫
       (ModuleCat.extendScalarsId B).hom.app
         ((ModuleCat.extendScalars (g.comp (algebraMap A L))).obj M.carrier)
   -- `coeffMap` is the comparison `L ⊗_A M → B ⊗_B (B ⊗_A M) ≅ B ⊗_A M`, as both are semilinear
   -- along `g` and send `1 ⊗ m` to `1 ⊗ m`
-  have h : e.hom ∘ₛₗ ModuleCat.ExtendScalars.oneTmul g _ = coeffMap g M.carrier := by
+  have h : e.hom ∘ₛₗ ModuleCat.ExtendScalars.oneTmul g _ =
+      ModuleCat.ExtendScalars.coeffMap (algebraMap A L) g M.carrier := by
     refine LinearMap.ext_on_range
       (ModuleCat.ExtendScalars.span_range_oneTmul (algebraMap A L) M.carrier) fun m ↦ ?_
-    rw [coeffMap_oneTmul, LinearMap.comp_apply]
+    rw [ModuleCat.ExtendScalars.coeffMap_oneTmul, LinearMap.comp_apply]
     refine (congrArg e.hom (ModuleCat.ExtendScalars.oneTmul_apply g _ _)).trans ?_
     rw [ModuleCat.ExtendScalars.oneTmul_apply, ModuleCat.ExtendScalars.oneTmul_apply]
     refine (congrArg ((ModuleCat.extendScalarsId B).hom.app _)
@@ -211,12 +188,45 @@ theorem etaleModule_frobenius_oneTmul (M : OverPrism φ L) (m : M.carrier) :
 @[simp]
 theorem etaleModule_frobenius_tmul (M : OverPrism φ L) (b : B) (m : M.carrier) :
     ((etaleModule g hg).obj M).frobenius (b ⊗ₜ[A,g.comp (algebraMap A L)] m) =
-      ψ b • coeffMap g M.carrier (M.frobenius m) := by
+      ψ b • ModuleCat.ExtendScalars.coeffMap (algebraMap A L) g M.carrier (M.frobenius m) := by
   -- `b ⊗ m = b • (1 ⊗ m)`, and the Frobenius is semilinear along `ψ`.
   refine (congrArg _ (ModuleCat.ExtendScalars.smul_one_tmul _ b m).symm).trans ?_
   refine (map_smulₛₗ _ _ _).trans ?_
   have h := etaleModule_frobenius_oneTmul g hg M m
   rw [ModuleCat.ExtendScalars.oneTmul_apply] at h
   exact congrArg _ h
+
+section Exact
+
+variable {M N P : OverPrism φ L} {α : M ⟶ N} {β : N ⟶ P}
+
+/-- The étale Frobenius module carries short exact sequences of F-crystals to short exact sequences:
+injectivity on the left. -/
+theorem etaleModule_map_injective (hα : Injective α.hom.hom) (h : Exact α.hom.hom β.hom.hom)
+    (hβ : Surjective β.hom.hom) : Injective ((etaleModule g hg).map α).hom.f := by
+  rw [etaleModule_map_hom_f]
+  let := (g.comp (algebraMap A L)).toAlgebra
+  -- `B ⊗_A α` is `α.hom.hom.hom.lTensor B` by definition of `ModuleCat.extendScalars`, and `P` is
+  -- projective, hence flat.
+  exact LinearMap.lTensor_injective_of_exact_of_flat _ hβ _ hα h B
+
+/-- The étale Frobenius module carries short exact sequences of F-crystals to short exact sequences:
+exactness in the middle. This needs only the exactness of `M → N → P → 0`. -/
+theorem exact_etaleModule_map (h : Exact α.hom.hom β.hom.hom) (hβ : Surjective β.hom.hom) :
+    Exact ((etaleModule g hg).map α).hom.f ((etaleModule g hg).map β).hom.f := by
+  rw [etaleModule_map_hom_f, etaleModule_map_hom_f]
+  let := (g.comp (algebraMap A L)).toAlgebra
+  -- As in `etaleModule_map_injective`, these maps are `lTensor`s by definition.
+  exact lTensor_exact B h hβ
+
+/-- The étale Frobenius module carries surjective morphisms of F-crystals to surjective maps. -/
+theorem etaleModule_map_surjective (hβ : Surjective β.hom.hom) :
+    Surjective ((etaleModule g hg).map β).hom.f := by
+  rw [etaleModule_map_hom_f]
+  let := (g.comp (algebraMap A L)).toAlgebra
+  -- As in `etaleModule_map_injective`, this map is an `lTensor` by definition.
+  exact LinearMap.lTensor_surjective B hβ
+
+end Exact
 
 end TauCeti.Prismatic.FCrystal.OverPrism
