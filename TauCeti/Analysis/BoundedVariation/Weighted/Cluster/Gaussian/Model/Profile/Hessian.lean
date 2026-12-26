@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.MeasureMap.Diffeomorph
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Profile
+public import TauCeti.Analysis.Calculus.Morse.Linearization
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.MeasureMap.Laplacian
@@ -39,6 +40,9 @@ the open simplex, in the directions of the tangent space,
   `L_{A^m(x)} u`.
 * `TauCeti.trace_modelInterfaceOperatorEquiv`: `tr L_{A^m(x)} = 2 I_m(Ψ(x))`.
 * `TauCeti.neg_trace_symm_hessian_modelProfile`: `−tr[(∇²I_m)⁻¹] = 2 I_m`.
+* `TauCeti.hessianOperator_modelProfile_add` and
+  `TauCeti.neg_trace_inverse_hessianOperator_modelProfile_add` give the Hessian and trace
+  identities directly for `TauCeti.hessianOperator`.
 
 ## Proof
 
@@ -214,6 +218,19 @@ theorem hasFDerivAt_modelProfile_of_pos {v : EuclideanSpace ℝ (Fin q)} (hv : �
   simpa only [modelMeasureMap_invFun hv hv1] using
     hasFDerivAt_modelProfile (Function.invFun (modelMeasureMap q) v)
 
+/-- In affine coordinates on the simplex the gradient at the mass vector `Ψ(x)` is `x / √2`.
+The origin of the coordinates may be any `v` in the affine hull. -/
+theorem hasFDerivAt_modelProfile_add {v : EuclideanSpace ℝ (Fin q)}
+    {u x : simplexTangent (Fin q)} (hx : v + u.val = modelMeasureMap q x) :
+    HasFDerivAt (fun w : simplexTangent (Fin q) => modelProfile q (v + w.val))
+      ((√2)⁻¹ • innerSL ℝ x) u := by
+  have hg := hasFDerivAt_modelProfile x
+  rw [← hx, ← sub_self u] at hg
+  have h := HasFDerivAt.comp (f := fun z => z - u) u hg ((hasFDerivAt_id u).sub_const u)
+  rw [ContinuousLinearMap.comp_id] at h
+  refine h.congr_of_eventuallyEq (.of_forall fun z => ?_)
+  simp [add_assoc]
+
 /-- **The Hessian of the model profile** at `Ψ(x)`, in the directions of the tangent space, is
 `−L_{A^m(x)}⁻¹`. -/
 theorem hasFDerivAt_fderiv_modelProfile (x : simplexTangent (Fin q)) :
@@ -228,14 +245,7 @@ theorem hasFDerivAt_fderiv_modelProfile (x : simplexTangent (Fin q)) :
   refine (h.congr_of_eventuallyEq ?_).congr_fderiv ?_
   · -- At `Ψ(x) + w` the gradient is `Ψ⁻¹(Ψ(x) + w)/√2`.
     filter_upwards [eventually_modelMeasureMap_invFun x] with w hw
-    refine HasFDerivAt.fderiv ?_
-    have hg := hasFDerivAt_modelProfile
-      (Function.invFun (modelMeasureMap q) (modelMeasureMap q x + w))
-    rw [hw, ← sub_self w] at hg
-    have hcomp := HasFDerivAt.comp (f := fun z => z - w) w hg ((hasFDerivAt_id w).sub_const w)
-    rw [ContinuousLinearMap.comp_id] at hcomp
-    refine hcomp.congr_of_eventuallyEq (.of_forall fun z => ?_)
-    simp
+    exact (hasFDerivAt_modelProfile_add (v := modelMeasureMap q x) (u := w) hw.symm).fderiv
   · ext a c
     simp only [ContinuousLinearMap.comp_apply, FunLike.coe_smul, Pi.smul_apply, neg_apply,
       ContinuousLinearEquiv.coe_coe, map_smul, smul_eq_mul]
@@ -285,5 +295,26 @@ theorem neg_trace_symm_hessian_modelProfile (x : simplexTangent (Fin q))
     rw [h]
     simp
   rw [hsymm, map_neg, neg_neg, trace_modelInterfaceOperatorEquiv]
+
+/-- In tangent coordinates the Hessian operator at `Ψ(x)` is `-L⁻¹`. -/
+theorem hessianOperator_modelProfile_add (x : simplexTangent (Fin q)) :
+    hessianOperator (fun w : simplexTangent (Fin q) =>
+      modelProfile q (modelMeasureMap q x + w.val)) 0 =
+        -(modelInterfaceOperatorEquiv x).symm.toContinuousLinearMap := by
+  refine ContinuousLinearMap.ext fun a => ext_inner_right ℝ fun b => ?_
+  rw [inner_hessianOperator_left, (hasFDerivAt_fderiv_modelProfile x).fderiv]
+  simp
+
+/-- **The inverse Hessian trace identity** for the Gaussian model profile in tangent
+coordinates, `-tr((∇² I_m)⁻¹) = 2 I_m`. -/
+theorem neg_trace_inverse_hessianOperator_modelProfile_add (x : simplexTangent (Fin q)) :
+    -LinearMap.trace ℝ _ (hessianOperator (fun w : simplexTangent (Fin q) =>
+      modelProfile q (modelMeasureMap q x + w.val)) 0).inverse.toLinearMap =
+        2 * modelProfile q (modelMeasureMap q x) := by
+  have hinv : (-(modelInterfaceOperatorEquiv x).symm.toContinuousLinearMap).inverse =
+      -(modelInterfaceOperatorEquiv x).toContinuousLinearMap := by
+    apply ContinuousLinearMap.inverse_eq <;> ext <;> simp
+  rw [hessianOperator_modelProfile_add, hinv, ← trace_modelInterfaceOperatorEquiv]
+  simp
 
 end TauCeti

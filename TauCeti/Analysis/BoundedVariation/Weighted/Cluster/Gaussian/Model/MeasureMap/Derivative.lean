@@ -243,7 +243,7 @@ theorem hasDerivAt_modelMeasureMap_apply (x w : simplexTangent (Fin q)) (i : Fin
     (gaussianPerimeter_translatedModelCell_lt_top (Nat.le_of_succ_le hq) x i).ne w
 
 /-- The components of the Fréchet derivative are the sums of the interface fluxes. -/
-theorem fderiv_modelMeasureMap_apply (x w : simplexTangent (Fin q)) (i : Fin q) :
+theorem fderiv_modelMeasureMap_apply_apply (x w : simplexTangent (Fin q)) (i : Fin q) :
     fderiv ℝ (modelMeasureMap q) x w i =
       ∑ j, ⟪w, modelInterfaceNormal i j⟫ * (modelInterfaceArea q i j x).toReal := by
   have hd := ((contDiff_modelMeasureMap q).differentiable (by simp) x).hasFDerivAt
@@ -263,7 +263,7 @@ theorem integral_inner_mul_exp_neg_gaussianWeight_translatedModelCell
   simp only [modelMeasureMap_add_apply] at h
   have ht := hasDerivAt_measureReal_stdGaussian_smul_vadd_integral
     (isOpen_translatedModelCell x i).measurableSet.nullMeasurableSet w
-  rw [fderiv_modelMeasureMap_apply, h.unique ht]
+  rw [fderiv_modelMeasureMap_apply_apply, h.unique ht]
   simp only [neg_mul, integral_neg, neg_neg]
 
 /-- **The derivative of the measure map.** The derivative of `Ψ` at `x` is `−L_{A^m(x)}/√2`, with
@@ -275,7 +275,7 @@ theorem hasFDerivAt_modelMeasureMap (x : simplexTangent (Fin q)) :
   have hd := ((contDiff_modelMeasureMap q).differentiable (by simp) x).hasFDerivAt
   convert hd using 1
   ext w i
-  rw [fderiv_modelMeasureMap_apply]
+  rw [fderiv_modelMeasureMap_apply_apply]
   simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.comp_apply,
     Submodule.subtypeL_apply, PiLp.smul_apply, smul_eq_mul]
   rw [interfaceOperator_apply_apply fun i j => by rw [modelInterfaceArea_comm], Finset.mul_sum]

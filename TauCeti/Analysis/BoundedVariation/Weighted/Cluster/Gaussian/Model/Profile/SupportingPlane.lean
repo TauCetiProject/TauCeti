@@ -7,25 +7,18 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Profile
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.MeasureMap.Diffeomorph
-public import TauCeti.Analysis.Calculus.Morse.Linearization
 import TauCeti.Analysis.BoundedVariation.Weighted.Gaussian.Basic
-import TauCeti.Analysis.InnerProductSpace.Trace.EuclideanSpace
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
 
 /-!
-# The Hessian of the Gaussian model profile
+# Smoothness and supporting planes of the Gaussian model profile
 
-At the mass vector `Ψ(x)` of the translated model cluster, the gradient of the profile in the
-sum-zero space is `x / √2` and its Hessian is minus the inverse of the interface operator.
-These identities relate the curvature of the model profile to the individual interface areas.
-
-The first moments of the cells give a variational proof. The sum of the integrals of
-`z_i` over the respective cells `i` is `√2 I_m(Ψ(x))` by the translation derivative of `Ψ`.
-Almost every `z` belongs to the cell maximizing `z_i - x_i`. This gives a supporting
-plane of slope `x / √2`. Smoothness follows from the same derivative formula, and the
-derivative of the inverse measure map gives the Hessian.
+The sum of the integrals of `z_i` over the respective cells `i` is `√2 I_m(Ψ(x))` by the
+translation derivative of the measure map `Ψ`. The diagonal sum of this derivative is smooth,
+so the smooth inverse of `Ψ` gives smoothness of the profile on the open simplex.
+Almost every `z` belongs to the cell maximizing `z_i - x_i`. Integrating this inequality
+gives a global supporting plane of slope `x / √2` at `Ψ(x)`.
 
 ## References
 
@@ -37,7 +30,7 @@ public section
 
 noncomputable section
 
-open Set MeasureTheory ProbabilityTheory Filter Topology
+open Set MeasureTheory Filter
 open scoped ContDiff RealInnerProductSpace
 
 namespace TauCeti
@@ -51,7 +44,7 @@ private theorem fderiv_modelMeasureMap_single (x : simplexTangent (Fin q)) (i : 
         ((simplexTangent (Fin q)).orthogonalProjectionOnto (EuclideanSpace.single i 1)) i =
       -(√2)⁻¹ * ∑ j ∈ Finset.univ.erase i, (modelInterfaceArea q i j x).toReal := by
   let w := (simplexTangent (Fin q)).orthogonalProjectionOnto (EuclideanSpace.single i 1)
-  rw [fderiv_modelMeasureMap_apply, Finset.mul_sum]
+  rw [fderiv_modelMeasureMap_apply_apply, Finset.mul_sum]
   rw [← Finset.sum_erase (a := i) (f := fun j => ⟪w, modelInterfaceNormal i j⟫ *
     (modelInterfaceArea q i j x).toReal) Finset.univ (by simp)]
   dsimp only [w]
@@ -176,113 +169,5 @@ theorem modelProfile_modelMeasureMap_sub_le (x y : simplexTangent (Fin q)) :
   rw [heq, heq] at hle
   rw [inner_sub_right, ← div_eq_inv_mul, le_div_iff₀ (by positivity : 0 < √2)]
   linarith
-
-/-! ### Differentiation along the simplex -/
-
-private theorem eventually_mem_openSimplex (v : EuclideanSpace ℝ (Fin q))
-    (u : simplexTangent (Fin q)) (hu : ∀ i, 0 < (v + u.val) i) (hv : ∑ i, v i = 1) :
-    ∀ᶠ w : simplexTangent (Fin q) in 𝓝 u, (∀ i, 0 < (v + w.val) i) ∧
-      ∑ i, (v + w.val) i = 1 := by
-  have hp : ∀ᶠ w : simplexTangent (Fin q) in 𝓝 u, ∀ i, 0 < (v + w.val) i :=
-    eventually_all.2 fun i =>
-      (show Continuous fun w : simplexTangent (Fin q) => (v + w.val) i by
-        fun_prop).continuousAt.eventually_const_lt (hu i)
-  filter_upwards [hp] with w hw
-  exact ⟨hw, by simp [Finset.sum_add_distrib, hv, mem_simplexTangent.mp w.property]⟩
-
-/-- In affine coordinates on the simplex the gradient at the mass vector `Ψ(x)` is `x / √2`.
-The origin of the coordinates may be any `v` in the affine hull. -/
-theorem hasFDerivAt_modelProfile_add {v : EuclideanSpace ℝ (Fin q)}
-    {u x : simplexTangent (Fin q)} (hx : v + u.val = modelMeasureMap q x) :
-    HasFDerivAt (fun w : simplexTangent (Fin q) => modelProfile q (v + w.val))
-      ((√2)⁻¹ • innerSL ℝ x) u := by
-  obtain rfl | hq := q.eq_zero_or_pos
-  · exact (hasFDerivAt_of_subsingleton _ _).congr_fderiv (Subsingleton.elim _ _)
-  let T (w : simplexTangent (Fin q)) := v + w.val
-  let S := {a : EuclideanSpace ℝ (Fin q) | (∀ i, 0 < a i) ∧ ∑ i, a i = 1}
-  have hv : ∑ i, v i = 1 := by
-    have h := sum_modelMeasureMap hq x
-    rw [← hx] at h
-    simpa [Finset.sum_add_distrib, mem_simplexTangent.mp u.property] using h
-  have hm : ∀ᶠ w in 𝓝 u, T w ∈ S :=
-    eventually_mem_openSimplex v u (by rw [hx]; exact modelMeasureMap_pos x) hv
-  have hd : DifferentiableAt ℝ (modelProfile q ∘ T) u := by
-    have hT : Differentiable ℝ T := (differentiable_const v).add
-      (simplexTangent (Fin q)).subtypeL.differentiable
-    exact (((contDiffOn_modelProfile q).differentiableOn (by simp) _
-      hm.self_of_nhds).comp u (hT u).differentiableWithinAt
-        (mapsTo_preimage T S)).differentiableAt hm
-  let L : simplexTangent (Fin q) →L[ℝ] ℝ := (√2)⁻¹ • innerSL ℝ x
-  have hmax : IsLocalMax (fun w => modelProfile q (T w) - L w) u := by
-    filter_upwards [hm] with w hw
-    have h := modelProfile_modelMeasureMap_sub_le x (Function.invFun (modelMeasureMap q) (T w))
-    rw [modelMeasureMap_invFun hw.1 hw.2, ← hx] at h
-    simp only [T, add_sub_add_left_eq_sub, inner_sub_right, mul_sub] at h
-    simp only [L, T, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, innerSL_apply_apply,
-      Submodule.coe_inner]
-    linarith
-  have heq := sub_eq_zero.mp (hmax.hasFDerivAt_eq_zero (hd.hasFDerivAt.sub L.hasFDerivAt))
-  exact hd.hasFDerivAt.congr_fderiv heq
-
-/-- **The Hessian of the model profile** at `Ψ(x)` is the negative inverse of the
-interface operator on the tangent space. The bilinear form takes `a, b` to
-`-⟪L⁻¹ a, b⟫`, where `L = modelInterfaceOperatorEquiv x`. -/
-theorem modelProfile_hessian (x : simplexTangent (Fin q)) :
-    HasFDerivAt
-      (fderiv ℝ fun w : simplexTangent (Fin q) => modelProfile q (modelMeasureMap q x + w.val))
-      (-(innerSL ℝ).comp (modelInterfaceOperatorEquiv x).symm.toContinuousLinearMap) 0 := by
-  obtain rfl | hq := q.eq_zero_or_pos
-  · exact (hasFDerivAt_of_subsingleton _ _).congr_fderiv (Subsingleton.elim _ _)
-  have h := ((innerSL ℝ : simplexTangent (Fin q) →L[ℝ] _).hasFDerivAt.comp 0
-    (hasStrictFDerivAt_invFun_modelMeasureMap x).hasFDerivAt).const_smul (√2)⁻¹
-  refine (h.congr_fderiv ?_).congr_of_eventuallyEq ?_
-  · refine ContinuousLinearMap.ext fun a => ?_
-    simp
-  filter_upwards [eventually_mem_openSimplex (modelMeasureMap q x) 0
-    (by rw [Submodule.coe_zero, add_zero]; exact modelMeasureMap_pos x)
-    (sum_modelMeasureMap hq x)] with w hw
-  exact (hasFDerivAt_modelProfile_add (v := modelMeasureMap q x) (u := w)
-    (modelMeasureMap_invFun hw.1 hw.2).symm).fderiv
-
-/-- The trace on the tangent space of the model interface operator, equivalently the
-negative trace of the inverse Hessian, is twice the model profile. -/
-theorem trace_modelInterfaceOperatorEquiv (x : simplexTangent (Fin q)) :
-    LinearMap.trace ℝ _ (modelInterfaceOperatorEquiv x).toLinearEquiv.toLinearMap =
-      2 * modelProfile q (modelMeasureMap q x) := by
-  let D := (fderiv ℝ (modelMeasureMap q) x).toLinearMap
-  let P := (simplexTangent (Fin q)).orthogonalProjectionOnto.toLinearMap
-  have heq : P.comp D = -(√2)⁻¹ • (modelInterfaceOperatorEquiv x).toLinearEquiv.toLinearMap := by
-    have h := ((simplexTangent (Fin q)).orthogonalProjectionOnto.hasFDerivAt.comp x
-      ((contDiff_modelMeasureMap q).differentiable (by simp) x).hasFDerivAt).unique
-        (hasStrictFDerivAt_orthogonalProjectionOnto_modelMeasureMap x).hasFDerivAt
-    refine LinearMap.ext fun w => ?_
-    simpa [P, D, Units.smul_def] using DFunLike.congr_fun h w
-  have ht := LinearMap.trace_comp_comm' D P
-  rw [heq, map_smul, smul_eq_mul, LinearMap.trace_eq_sum_apply_euclideanSpace_single] at ht
-  simp only [LinearMap.comp_apply, D, P, ContinuousLinearMap.coe_coe,
-    sum_fderiv_modelMeasureMap_single] at ht
-  field_simp at ht
-  simpa [Real.sq_sqrt] using ht
-
-/-- In tangent coordinates the Hessian operator at `Ψ(x)` is `-L⁻¹`. -/
-theorem hessianOperator_modelProfile_add (x : simplexTangent (Fin q)) :
-    hessianOperator (fun w : simplexTangent (Fin q) =>
-      modelProfile q (modelMeasureMap q x + w.val)) 0 =
-        -(modelInterfaceOperatorEquiv x).symm.toContinuousLinearMap := by
-  refine ContinuousLinearMap.ext fun a => ext_inner_right ℝ fun b => ?_
-  rw [inner_hessianOperator_left, (modelProfile_hessian x).fderiv]
-  simp
-
-/-- **The inverse Hessian trace identity** for the Gaussian model profile in tangent
-coordinates, `-tr((∇² I_m)⁻¹) = 2 I_m`. -/
-theorem neg_trace_inverse_hessianOperator_modelProfile_add (x : simplexTangent (Fin q)) :
-    -LinearMap.trace ℝ _ (hessianOperator (fun w : simplexTangent (Fin q) =>
-      modelProfile q (modelMeasureMap q x + w.val)) 0).inverse.toLinearMap =
-        2 * modelProfile q (modelMeasureMap q x) := by
-  have hinv : (-(modelInterfaceOperatorEquiv x).symm.toContinuousLinearMap).inverse =
-      -(modelInterfaceOperatorEquiv x).toContinuousLinearMap := by
-    apply ContinuousLinearMap.inverse_eq <;> ext <;> simp
-  rw [hessianOperator_modelProfile_add, hinv, ← trace_modelInterfaceOperatorEquiv]
-  simp
 
 end TauCeti
