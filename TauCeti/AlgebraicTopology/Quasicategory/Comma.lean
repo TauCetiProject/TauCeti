@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Quasicategory.InitialVertex
 public import TauCeti.AlgebraicTopology.Quasicategory.LeftMappingSpace
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.BaseChange
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Join
+import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 
@@ -153,36 +155,68 @@ theorem rightAnodyneExtensions_map [Quasicategory B] (b : B _⦋0⦌) {a : A' �
     rightAnodyneExtensions (map a h (b := b)) :=
   ha.of_isPullback (isPullback_map a h)
 
+-- The comparison for an arbitrary pair of pullback squares. Later we apply it both
+-- to the defining square of a comma object and to a change of indexing shape.
+private lemma isWeakHomotopyEquivalence_iff_pullback_map_of_rlp {E X : SSet.{u}}
+    {P P' : SSet.{u}} {π : X ⟶ B} {l : P ⟶ A} {r : P ⟶ X}
+    {l' : P' ⟶ A'} {r' : P' ⟶ X} (s : IsPullback l r i π) (s' : IsPullback l' r' i' π)
+    {t : E ⟶ X} (ht : (monomorphisms SSet.{u}).rlp t) {ρ : E ⟶ B} (hρ : t ≫ π = ρ)
+    (a : A' ⟶ A) (h : a ≫ i = i') {f : P' ⟶ P} (hl : f ≫ l = l' ≫ a) (hr : f ≫ r = r') :
+    IsWeakHomotopyEquivalence f ↔ IsWeakHomotopyEquivalence
+      (pullback.map i' ρ i ρ a (𝟙 E) (𝟙 B) (by simp [h]) (by simp)) := by
+  let T {Y Z : SSet.{u}} {j : Y ⟶ B} {u : Z ⟶ Y} {v : Z ⟶ X} (σ : IsPullback u v j π) :=
+    σ.lift (pullback.fst j ρ) (pullback.snd _ _ ≫ t)
+      (by rw [pullback.condition, Category.assoc, hρ])
+  have hT {Y Z : SSet.{u}} {j : Y ⟶ B} {u : Z ⟶ Y} {v : Z ⟶ X} (σ : IsPullback u v j π) :
+      IsWeakHomotopyEquivalence (T σ) := by
+    have sq : IsPullback (pullback.snd j ρ) (T σ) t v := by
+      refine .of_bot ?_ (σ.lift_snd _ _ _).symm σ.flip
+      rw [hρ, IsPullback.lift_fst]
+      exact (IsPullback.of_hasPullback j ρ).flip
+    exact isWeakHomotopyEquivalence_of_rlp_monomorphisms
+      ((monomorphisms SSet.{u}).rlp.of_isPullback sq ht)
+  let m := pullback.map i' ρ i ρ a (𝟙 E) (𝟙 B) (by simp [h]) (by simp)
+  have sq : T s' ≫ f = m ≫ T s :=
+    s.hom_ext (by simp [m, T, hl]) (by simp [m, T, hr])
+  have := hT s'
+  have := hT s
+  constructor
+  · intro _
+    have : IsWeakHomotopyEquivalence (m ≫ T s) := sq ▸ inferInstance
+    exact .of_postcomp _ (T s)
+  · intro _
+    have : IsWeakHomotopyEquivalence (T s' ≫ f) := sq ▸ inferInstance
+    exact .of_precomp (T s') _
+
 /-- For a trivial fibration `t : E ⟶ B_{b/}`, the induced map of comma simplicial sets under `b` is
 a weak homotopy equivalence exactly when the induced map of base changes of `E` is. -/
 lemma isWeakHomotopyEquivalence_map_iff_of_rlp {b : B _⦋0⦌} {E : SSet.{u}}
     {t : E ⟶ coslice (const b : Δ[0] ⟶ B)} (ht : (monomorphisms SSet.{u}).rlp t) {ρ : E ⟶ B}
     (hρ : t ≫ coslice.π _ = ρ) (a : A' ⟶ A) (h : a ≫ i = i') :
     IsWeakHomotopyEquivalence (map a h (b := b)) ↔ IsWeakHomotopyEquivalence
-      (pullback.map i' ρ i ρ a (𝟙 E) (𝟙 B) (by simp [h]) (by simp)) := by
-  -- The base change of `t` along `X ×_B B_{b/} ⟶ B_{b/}`, for `X = A'` and `X = A`.
-  let T {X : SSet.{u}} (j : X ⟶ B) : pullback j ρ ⟶ comma j b :=
-    (isPullback j b).lift (pullback.fst _ _) (pullback.snd _ _ ≫ t)
-      (by rw [pullback.condition, Category.assoc, hρ])
-  have hT {X : SSet.{u}} (j : X ⟶ B) : IsWeakHomotopyEquivalence (T j) := by
-    have sq : IsPullback (pullback.snd j ρ) (T j) t (toCoslice j b) := by
-      refine .of_bot ?_ ((isPullback j b).lift_snd _ _ _).symm (isPullback j b).flip
-      rw [hρ, IsPullback.lift_fst]
-      exact (IsPullback.of_hasPullback j ρ).flip
-    exact isWeakHomotopyEquivalence_of_rlp_monomorphisms
-      ((monomorphisms SSet.{u}).rlp.of_isPullback sq ht)
-  have sq : T i' ≫ map a h = pullback.map i' ρ i ρ a (𝟙 E) (𝟙 B) (by simp [h]) (by simp) ≫ T i :=
-    (isPullback i b).hom_ext (by simp [T]) (by simp [T])
-  have h₁ := hT i'
-  have h₂ := hT i
-  constructor
-  · intro _
-    have : IsWeakHomotopyEquivalence (pullback.map i' ρ i ρ a (𝟙 E) (𝟙 B) (by simp [h])
-      (by simp) ≫ T i) := sq ▸ inferInstance
-    exact .of_postcomp _ (T i)
-  · intro _
-    have : IsWeakHomotopyEquivalence (T i' ≫ map a h) := sq ▸ inferInstance
-    exact .of_precomp (T i') _
+      (pullback.map i' ρ i ρ a (𝟙 E) (𝟙 B) (by simp [h]) (by simp)) :=
+  isWeakHomotopyEquivalence_iff_pullback_map_of_rlp (isPullback i b) (isPullback i' b)
+    ht hρ a h (map_π _ _) (map_toCoslice _ _)
+
+/-- A universal arrow from `x` to `G` identifies the two tests for preservation of a
+colimit by mapping out. The test in the source of `G` uses the vertex underlying the
+universal arrow. The test in the target uses `x` and the diagram composed with `G`. -/
+theorem isWeakHomotopyEquivalence_map_iff_of_isInitialVertex {C : SSet.{u}}
+    [Quasicategory C]
+    (G : B ⟶ C) {x : C _⦋0⦌} {u : (comma G x) _⦋0⦌}
+    (hu : (comma G x).IsInitialVertex u) (a : A' ⟶ A) (h : a ≫ i = i') :
+    IsWeakHomotopyEquivalence (map a h (b := (π G x).app _ u)) ↔
+      IsWeakHomotopyEquivalence (map (i := i ≫ G) (i' := i' ≫ G) a
+        (by rw [← Category.assoc, h]) (b := x)) := by
+  have hπ : 𝟙 Δ[0] ≫ yonedaEquiv.symm u ≫ π G x = const ((π G x).app _ u) := by simp
+  refine (isWeakHomotopyEquivalence_map_iff_of_rlp
+    (coslice.rlp_map_of_leftFibration (π G x) _ hπ) (coslice.map_π _ _ hπ) a h).trans ?_
+  symm
+  refine isWeakHomotopyEquivalence_iff_pullback_map_of_rlp
+    (isPullback_map i (i := G) rfl) (isPullback_map i' (i := G) rfl)
+    ((isInitialVertex_iff_rlp_monomorphisms_π u).1 hu) rfl a h (map_π _ _) ?_
+  rw [map_comp]
+  simp only [h]
 
 /-- **Invariance of comma simplicial sets under equivalence.** Let `e : b ⟶ b'` be an equivalence
 of a quasicategory `B`. A map `a : A' ⟶ A` over `B` induces a weak homotopy equivalence
