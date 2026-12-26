@@ -33,7 +33,7 @@ theorem exists_add_zpow_smul_eq_mul_map_of_inv_mem_range {ι R K : Type*}
   let D := Matrix.of d
   have hD : D.map (algebraMap R K) = ((π ^ (m - 1) : Kˣ) : K) • (g⁻¹).val := by
     ext i j
-    exact hd i j
+    simpa only [D, Matrix.map_apply, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul] using hd i j
   have himage : (1 + ϖ • (D * C)).map (algebraMap R K) =
       1 + (π : K) • ((((π ^ (m - 1) : Kˣ) : K) • (g⁻¹).val) * C.map (algebraMap R K)) := by
     simp only [Matrix.map_add _ (map_add _), Matrix.map_one _ (map_zero _) (map_one _),

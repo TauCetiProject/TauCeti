@@ -104,7 +104,8 @@ theorem coefficientLattice_mul (M : GL n K) (γ : GL n R) :
       (M * Units.map (MonoidHom.ofClass ((algebraMap R K).mapMatrix (m := n))) γ) =
       coefficientLattice M := by
   rw [← span_range_col_eq_coefficientLattice, ← span_range_col_eq_coefficientLattice]
-  exact Matrix.span_col_mul_map_algebraMap M.val γ
+  simpa only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, RingHom.mapMatrix_apply]
+    using Matrix.span_col_mul_map_algebraMap M.val γ
 
 /-- Left multiplication by `A` carries the coefficient lattice of `M` to that of `A * M`. -/
 theorem coefficientLattice_mul_left (A M : GL n K) :

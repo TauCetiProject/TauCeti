@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.Approximation
 import TauCeti.FieldTheory.FunctionField.Place.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CoefficientLattice
 
 /-!
@@ -57,7 +58,7 @@ theorem exists_forall_completionEmbedding_eq_mul_map (b : ι → ℤ) :
         have hbound : -(P i).completionPlace.ord (((g i)⁻¹).val j l) ≤ d i :=
           hd i (Set.mem_range_self (j, l))
         unfold m
-        omega) (fun j l ↦ ha j l i)
+        omega) (fun j l ↦ by simpa only [B, Matrix.map_apply, Matrix.of_apply] using ha j l i)
     obtain ⟨i⟩ := h
     obtain ⟨u, hB⟩ := hu i
     have hdet : IsUnit B.det := by
@@ -65,7 +66,7 @@ theorem exists_forall_completionEmbedding_eq_mul_map (b : ι → ℤ) :
       rw [AlgHom.map_det, AlgHom.mapMatrix_apply, hB]
       exact Matrix.isUnits_det_units _
     refine ⟨mk'' B hdet, fun r ↦ ⟨fun j l ↦ ?_, ?_⟩⟩
-    · rw [val_mk'']
+    · rw [val_mk'', show B j l = a j l from Matrix.of_apply _ _ _]
       exact (P r).completionPlace.filtration_antitone (le_max_left _ _) (ha j l r)
     · obtain ⟨v, hv⟩ := hu r
       refine ⟨v, Units.ext ?_⟩
@@ -81,7 +82,6 @@ theorem exists_forall_coefficientLattice_completionEmbedding_eq (b : ι → ℤ)
   obtain ⟨A, hA⟩ := exists_forall_completionEmbedding_eq_mul_map hP g b
   refine ⟨A, fun i ↦ ⟨(hA i).1, ?_⟩⟩
   obtain ⟨u, hu⟩ := (hA i).2
-  rw [hu]
-  exact coefficientLattice_mul _ _
+  rw [hu, GeneralLinearGroup.map_eq_unitsMap, coefficientLattice_mul]
 
 end TauCeti.Place
