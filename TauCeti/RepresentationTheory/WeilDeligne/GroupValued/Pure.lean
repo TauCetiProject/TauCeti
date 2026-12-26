@@ -53,7 +53,8 @@ the character `diag(t, t⁻¹) ↦ t` of `B` has weight `-1`.
 
 ## Main results
 
-* `TauCeti.GroupWeilDeligneParameter.isPure_conj_iff`: invariance under conjugation.
+* `TauCeti.GroupWeilDeligneParameter.isPure_algebraicComp_conj_iff`,
+  `TauCeti.GroupWeilDeligneParameter.isPure_conj_iff`: invariance under conjugation.
 * `TauCeti.GroupWeilDeligneParameter.IsPure.map`: morphisms of affine groups preserve purity.
 * `TauCeti.GroupWeilDeligneParameter.isPure_iff_of_isFaithful`: for a linearly reductive group
   and `q ≥ 2`, purity is tested on one faithful representation.
@@ -122,10 +123,18 @@ theorem IsPure.isPure_algebraicComp (h : D.IsPure) (M : Type*) [AddCommGroup M] 
   exact (isPure_algebraicComp_iff_of_bijective (transportToHom e)
     (by simpa only [funext (transportToHom_apply e)] using e.bijective)).2 (h _)
 
+/-- The composites of a parameter and of its conjugate with an algebraic representation are pure of
+the same weights. -/
+@[simp]
+theorem isPure_algebraicComp_conj_iff (g : WithConv (H →ₐ[E] E)) (M : Type*) [AddCommGroup M]
+    [Module E M] [Comodule E H M] [FiniteDimensional E M] {w : ℤ} :
+    ((D.conj g).algebraicComp M).IsPure w ↔ (D.algebraicComp M).IsPure w :=
+  (D.algebraicCompConjIso g M).isPure_iff.symm
+
 /-- **Purity is invariant under conjugation.** -/
 @[simp]
 theorem isPure_conj_iff (g : WithConv (H →ₐ[E] E)) : (D.conj g).IsPure ↔ D.IsPure :=
-  forall_congr' fun M ↦ forall₄_congr fun _ _ _ _ ↦ (D.algebraicCompConjIso g M).isPure_iff.symm
+  forall_congr' fun M ↦ forall₄_congr fun _ _ _ _ ↦ isPure_algebraicComp_conj_iff g M
 
 /-- **Morphisms of affine groups preserve purity.** -/
 theorem IsPure.map {H' : Type*} [CommRing H'] [HopfAlgebra E H'] (h : D.IsPure)
