@@ -40,6 +40,7 @@ Lusztig's integral form of the modified form.
 ## References
 
 * G. Lusztig, *Introduction to Quantum Groups*, Birkhäuser, 1993, §23.2.
+* K. McGerty, *Hall algebras and quantum Frobenius*, Duke Math. J. 154 (2010), §2.
 -/
 
 public section
@@ -143,6 +144,7 @@ noncomputable def map : ModifiedForm D R →ₙₐ[R] ModifiedForm D S where
 
 variable (S) in
 /-- `map` is semilinear over `U_R → U_S`. -/
+@[simp]
 theorem map_smul_specialized (u : IntegralFormBaseChange D R) (x : ModifiedForm D R) :
     map D R S (u • x) = specializedMap D R S u • map D R S x := mapLinear_smul u x
 
@@ -160,12 +162,12 @@ theorem image_map_generators : map D R S '' generators D R = generators D S := b
   constructor
   · rintro ⟨_, ⟨μ, rfl⟩ | ⟨i, n, μ, rfl⟩ | ⟨i, n, μ, rfl⟩, rfl⟩
     · exact Or.inl ⟨μ, (map_idem S μ).symm⟩
-    · exact Or.inr (Or.inl ⟨i, n, μ, by simp [map_smul_specialized]⟩)
-    · exact Or.inr (Or.inr ⟨i, n, μ, by simp [map_smul_specialized]⟩)
+    · exact Or.inr (Or.inl ⟨i, n, μ, by simp⟩)
+    · exact Or.inr (Or.inr ⟨i, n, μ, by simp⟩)
   · rintro (⟨μ, rfl⟩ | ⟨i, n, μ, rfl⟩ | ⟨i, n, μ, rfl⟩)
     · exact ⟨_, Or.inl ⟨μ, rfl⟩, map_idem S μ⟩
-    · exact ⟨_, Or.inr (Or.inl ⟨i, n, μ, rfl⟩), by simp [map_smul_specialized]⟩
-    · exact ⟨_, Or.inr (Or.inr ⟨i, n, μ, rfl⟩), by simp [map_smul_specialized]⟩
+    · exact ⟨_, Or.inr (Or.inl ⟨i, n, μ, rfl⟩), by simp⟩
+    · exact ⟨_, Or.inr (Or.inr ⟨i, n, μ, rfl⟩), by simp⟩
 
 variable (D R S) in
 /-- The image of the modified form over `R` in the modified form over `S` is the `R`-subalgebra

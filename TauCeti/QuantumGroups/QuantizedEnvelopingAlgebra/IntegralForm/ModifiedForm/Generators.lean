@@ -26,12 +26,13 @@ they are listed since the set of simple roots may be empty.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.adjoin_generators`: they generate the modified
   form.
-* `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.algHom_ext`: homomorphisms that agree on them are
-  equal.
+* `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.nonUnitalAlgHom_ext`: homomorphisms that agree
+  on them are equal.
 
 ## References
 
 * G. Lusztig, *Introduction to Quantum Groups*, Birkhäuser, 1993, §23.2.
+* K. McGerty, *Hall algebras and quantum Frobenius*, Duke Math. J. 154 (2010), §2.
 -/
 
 public section
@@ -104,7 +105,7 @@ theorem adjoin_generators : NonUnitalAlgebra.adjoin R (generators D R) = ⊤ := 
 
 /-- Two homomorphisms from the modified form are equal if they agree on the `1_μ`, the
 `Eᵢ^(n) 1_μ` and the `Fᵢ^(n) 1_μ`. -/
-theorem algHom_ext {B : Type*} [NonUnitalRing B] [Module R B]
+theorem nonUnitalAlgHom_ext {B : Type*} [NonUnitalRing B] [Module R B]
     {f g : ModifiedForm D R →ₙₐ[R] B}
     (h : ∀ μ, f (idem D R μ) = g (idem D R μ))
     (hE : ∀ i n μ, f (specializedDividedE D R i n • idem D R μ) =
