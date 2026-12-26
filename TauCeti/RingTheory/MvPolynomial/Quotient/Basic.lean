@@ -20,7 +20,8 @@ coefficient extension of a quotient with the quotient by the extended ideal.
 `MvPolynomial.isBaseChange_quotientMap_mapAlgHom` expresses this as a base-change property.
 We also give
 simplification lemmas for both directions of the equivalence between polynomials over a
-quotient ring and the polynomial ring modulo the extended coefficient ideal.
+quotient ring and the polynomial ring modulo the extended coefficient ideal, and the variant
+`MvPolynomial.quotientMapCEquiv` for a ring that is only isomorphic to the quotient.
 -/
 
 public section
@@ -105,5 +106,20 @@ variable {σ R : Type*} [CommRing R] {I : Ideal R}
         (Ideal.Quotient.mk (Ideal.map C I : Ideal (MvPolynomial σ R)) p) =
       p.map (Ideal.Quotient.mk I) := by
   rw [AlgEquiv.symm_apply_eq, quotientEquivQuotientMvPolynomial_map_mk]
+
+variable {S B : Type*} [CommRing S] [CommRing B] [Algebra S R] [Algebra S B]
+
+/-- An isomorphism `R ⧸ I ≃ B` identifies the quotient of a polynomial ring over `R` by the
+extension of `I` with the polynomial ring over `B`. -/
+noncomputable def quotientMapCEquiv (I : Ideal R) (e : (R ⧸ I) ≃ₐ[S] B) :
+    (MvPolynomial σ R ⧸ I.map C) ≃ₐ[S] MvPolynomial σ B :=
+  ((quotientEquivQuotientMvPolynomial I).symm.restrictScalars S).trans (mapAlgEquiv σ e)
+
+/-- `quotientMapCEquiv I e` applies `e` to the classes of the coefficients. -/
+@[simp]
+theorem quotientMapCEquiv_mk (I : Ideal R) (e : (R ⧸ I) ≃ₐ[S] B) (p : MvPolynomial σ R) :
+    quotientMapCEquiv I e (Ideal.Quotient.mk _ p) =
+      map ((e : R ⧸ I →+* B).comp (Ideal.Quotient.mk I)) p := by
+  simp [quotientMapCEquiv, map_map]
 
 end MvPolynomial
