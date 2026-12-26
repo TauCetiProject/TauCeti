@@ -171,14 +171,31 @@ theorem norm_le_inv_sqrt_mul_norm_jet {ρ : ℝ × ℝ → ℝ} {z : ℝ × ℝ}
   rw [inv_mul_eq_div, le_div_iff₀' hs, ← Real.norm_of_nonneg hs.le, ← norm_smul]
   exact norm_fst_le (jet ρ ξ z)
 
+/-- The jet bounds the `s`-derivative. -/
+theorem norm_fderiv_one_zero_le_norm_jet (ρ : ℝ × ℝ → ℝ) (ξ : ℝ × ℝ → V) (z : ℝ × ℝ) :
+    ‖fderiv ℝ ξ z (1, 0)‖ ≤ ‖jet ρ ξ z‖ :=
+  (norm_fst_le (jet ρ ξ z).2).trans (norm_snd_le (jet ρ ξ z))
+
+/-- The jet bounds the `t`-derivative. -/
+theorem norm_fderiv_zero_one_le_norm_jet (ρ : ℝ × ℝ → ℝ) (ξ : ℝ × ℝ → V) (z : ℝ × ℝ) :
+    ‖fderiv ℝ ξ z (0, 1)‖ ≤ ‖jet ρ ξ z‖ :=
+  (norm_snd_le (jet ρ ξ z).2).trans (norm_snd_le (jet ρ ξ z))
+
 /-- The differential of a map is bounded by twice its jet, which contains both partial
 derivatives. -/
 theorem norm_fderiv_le_two_mul_norm_jet (ρ : ℝ × ℝ → ℝ) (ξ : ℝ × ℝ → V) (z : ℝ × ℝ) :
     ‖fderiv ℝ ξ z‖ ≤ 2 * ‖jet ρ ξ z‖ := by
-  have h := norm_snd_le (jet ρ ξ z)
-  have h₁ : ‖fderiv ℝ ξ z (1, 0)‖ ≤ ‖jet ρ ξ z‖ := (norm_fst_le (jet ρ ξ z).2).trans h
-  have h₂ : ‖fderiv ℝ ξ z (0, 1)‖ ≤ ‖jet ρ ξ z‖ := (norm_snd_le (jet ρ ξ z).2).trans h
-  linarith [(fderiv ℝ ξ z).opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one]
+  linarith [(fderiv ℝ ξ z).opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one,
+    norm_fderiv_one_zero_le_norm_jet ρ ξ z, norm_fderiv_zero_one_le_norm_jet ρ ξ z]
+
+/-- The value and the `t`-derivative of a map at a point where the weight is at least `a > 0` are
+together at most `1 + a^(-1/2)` times its jet. -/
+theorem norm_fderiv_zero_one_add_norm_le_mul_norm_jet {ρ : ℝ × ℝ → ℝ} (ξ : ℝ × ℝ → V)
+    {z : ℝ × ℝ} {a : ℝ} (ha : 0 < a) (hz : a ≤ ρ z) :
+    ‖fderiv ℝ ξ z (0, 1)‖ + ‖ξ z‖ ≤ (1 + (√a)⁻¹) * ‖jet ρ ξ z‖ := by
+  have h₂ : ‖ξ z‖ ≤ (√a)⁻¹ * ‖jet ρ ξ z‖ :=
+    (norm_le_inv_sqrt_mul_norm_jet (ha.trans_le hz) ξ).trans (by gcongr)
+  linarith [norm_fderiv_zero_one_le_norm_jet ρ ξ z]
 
 variable {ξ η : ℝ × ℝ → V}
 

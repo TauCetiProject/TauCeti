@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Function.WeightL2Isometry
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -40,7 +41,9 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   above and below by positive constants, so every function in `Lᵖ(U, ρ ds dt)` is locally `Lᵖ` on
   `U` for Lebesgue measure (`TauCeti.ConformalSobolev.memLpLoc_of_memLp_areaMeasure`), Lebesgue
   measure on `U` is absolutely continuous with respect to the area measure
-  (`TauCeti.ConformalSobolev.IsWeight.volume_restrict_absolutelyContinuous`), and the Lebesgue
+  (`TauCeti.ConformalSobolev.IsWeight.volume_restrict_absolutelyContinuous`), multiplication by
+  `√ρ` carries `L²(U, ρ ds dt)` norms to `L²(U)` norms
+  (`TauCeti.ConformalSobolev.eLpNorm_eq_of_eqOn_sqrt_smul`), and the Lebesgue
   integral of a function vanishing off `U` is the area integral of its product with `ρ⁻¹`
   (`TauCeti.ConformalSobolev.integral_inv_smul_areaMeasure`, with the scalar forms
   `TauCeti.ConformalSobolev.integral_inv_mul_smul_areaMeasure` and
@@ -357,6 +360,16 @@ theorem IsWeight.volume_restrict_absolutelyContinuous (hρ : IsWeight U ρ) :
   exact absolutelyContinuous_withDensity_ofReal
     (hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet)
     ((ae_restrict_iff' hρ.isOpen.measurableSet).2 (Eventually.of_forall hρ.pos))
+
+/-- Multiplication by `√ρ` carries the `L²(U, ρ ds dt)` norm to the `L²(U)` norm. -/
+theorem eLpNorm_eq_of_eqOn_sqrt_smul (hρ : IsWeight U ρ) {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f g : ℝ × ℝ → E} (hg : AEStronglyMeasurable g (areaMeasure U ρ))
+    (h : ∀ z ∈ U, f z = √(ρ z) • g z) :
+    eLpNorm f 2 (volume.restrict U) = eLpNorm g 2 (areaMeasure U ρ) := by
+  have hU := hρ.isOpen.measurableSet
+  rw [areaMeasure_def, ← eLpNorm_sqrt_smul_eq_eLpNorm_withDensity _ _
+    (hρ.continuousOn.aemeasurable hU) (hg.mono_ac hρ.volume_restrict_absolutelyContinuous)]
+  exact eLpNorm_congr_ae ((ae_restrict_mem hU).mono h)
 
 /-- A map continuous on `U` whose orthonormal jet vanishes almost everywhere for the area measure
 vanishes on `U`. -/

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
-import TauCeti.MeasureTheory.Function.WeightL2Isometry
 
 /-!
 # The conformal jet and the orthonormal jet in `L²`
@@ -48,16 +47,6 @@ orthonormal jet. -/
 theorem jet_eq_sqrt_smul_orthonormalJet {z : ℝ × ℝ} (hz : 0 < ρ z) (ξ : ℝ × ℝ → V) :
     jet ρ ξ z = √(ρ z) • orthonormalJet ρ ξ z := by
   rw [orthonormalJet_eq_inv_sqrt_smul_jet hz, smul_inv_smul₀ (Real.sqrt_pos.2 hz).ne']
-
-/-- Multiplication by `√ρ` carries the `L²(U, ρ ds dt)` norm to the `L²(U)` norm. -/
-private theorem eLpNorm_eq_of_eqOn_sqrt_smul (hρ : IsWeight U ρ) {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f g : ℝ × ℝ → E} (hg : AEStronglyMeasurable g (areaMeasure U ρ))
-    (h : ∀ z ∈ U, f z = √(ρ z) • g z) :
-    eLpNorm f 2 (volume.restrict U) = eLpNorm g 2 (areaMeasure U ρ) := by
-  have hU := hρ.isOpen.measurableSet
-  rw [areaMeasure_def, ← eLpNorm_sqrt_smul_eq_eLpNorm_withDensity _ _
-    (hρ.continuousOn.aemeasurable hU) (hg.mono_ac hρ.volume_restrict_absolutelyContinuous)]
-  exact eLpNorm_congr_ae ((ae_restrict_mem hU).mono h)
 
 /-- **The conformal and the orthonormal jet have the same `L²` norm**, the first for Lebesgue
 measure and the second for the area measure `ρ ds dt`. -/

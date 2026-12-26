@@ -54,19 +54,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {ω : SymplecticForm V} {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {J : ℝ × ℝ → V → V →L[ℝ] V}
   {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
 
-omit [FiniteDimensional ℝ V] in
-/-- The value and the `t`-derivative of a map at a point where the weight is at least `a > 0` are
-together at most `1 + a^(-1/2)` times its conformal jet. -/
-private theorem norm_fderiv_add_norm_le_mul_norm_jet (ξ : ℝ × ℝ → V) {z : ℝ × ℝ} {a : ℝ}
-    (ha : 0 < a) (hz : a ≤ ρ z) :
-    ‖fderiv ℝ ξ z stdComplexLineImag‖ + ‖ξ z‖ ≤ (1 + (√a)⁻¹) * ‖jet ρ ξ z‖ := by
-  have h₁ : ‖fderiv ℝ ξ z stdComplexLineImag‖ ≤ ‖jet ρ ξ z‖ := by
-    simpa only [jet_apply, stdComplexLineImag_eq] using
-      (norm_snd_le (jet ρ ξ z).2).trans (norm_snd_le (jet ρ ξ z))
-  have h₂ : ‖ξ z‖ ≤ (√a)⁻¹ * ‖jet ρ ξ z‖ :=
-    (norm_le_inv_sqrt_mul_norm_jet (ha.trans_le hz) ξ).trans (by gcongr)
-  linarith
-
 /-- **The quadratic estimate on a compact set.** Let `J(z, x)` be `C²` and `K_s`, `K_t` be `C³` on
 `U × V`, let `L ⊆ U` be compact, and let the `C¹` map `u` solve the Floer equation on `L`. Then
 there are `δ > 0` and `A ≥ 0` such that for every `C¹` solution `w` on `L`, with `ξ = w - u`, and
@@ -108,7 +95,8 @@ theorem exists_pos_forall_mem_norm_floerLinearization_le_mul_norm_jet (hρ : IsW
     (by rw [add_sub_cancel]; exact hwF z hz)).trans ?_
   calc _ ≤ A * ‖(w - u) z‖ * ((1 + (√a)⁻¹) * ‖jet ρ (w - u) z‖) := by
         gcongr
-        exact norm_fderiv_add_norm_le_mul_norm_jet _ ha (hab z hz).1
+        rw [stdComplexLineImag_eq]
+        exact norm_fderiv_zero_one_add_norm_le_mul_norm_jet _ ha (hab z hz).1
     _ = _ := by ring
 
 /-- If the linearized operator `D_u` on `W^{1,2}_0(U)` satisfies `‖x‖ ≤ C ‖D_u x‖`, then a `C¹` map
