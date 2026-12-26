@@ -13,8 +13,9 @@ import TauCeti.RingTheory.AdjoinRoot.Basic
 /-!
 # Counting classes modulo a polynomial
 
-The quotient by a monic polynomial of degree `m` has cardinality `q ^ m` over a ring
-of cardinality `q`. Over a finite commutative ring of size `q`, a polynomial of degree `m`
+The quotient by a polynomial of degree `m` whose leading coefficient is a unit, in particular by
+a monic one, has cardinality `q ^ m` over a commutative ring of cardinality `q`.
+Over a finite commutative ring of size `q`, a polynomial of degree `m`
 with unit constant coefficient gives a quotient with at most `q ^ m` elements. The
 leading coefficient need not be a unit. The inverse root satisfies a monic relation, and its powers
 include the root itself.
@@ -34,6 +35,18 @@ theorem natCard_eq_pow_natDegree_of_monic (hf : f.Monic) :
     Nat.card (AdjoinRoot f) = Nat.card R ^ f.natDegree := by
   rw [Nat.card_congr (AdjoinRoot.powerBasis' hf).basis.equivFun.toEquiv, Nat.card_fun,
     Nat.card_fin, AdjoinRoot.powerBasis'_dim]
+
+/-- The cardinality of the quotient by a polynomial whose leading coefficient is a unit is the
+cardinality of the coefficient ring raised to the polynomial's degree. Here infinite rings have
+natural cardinality zero. -/
+theorem natCard_eq_pow_natDegree (hf : IsUnit f.leadingCoeff) :
+    Nat.card (AdjoinRoot f) = Nat.card R ^ f.natDegree := by
+  obtain ⟨u, hu⟩ := hf
+  have hf' : Associated f (f * C (↑u⁻¹ : R)) :=
+    associated_mul_unit_right f _ (isUnit_C.mpr u⁻¹.isUnit)
+  rw [Nat.card_congr (algEquivOfAssociated R f _ hf').toEquiv, natCard_eq_pow_natDegree_of_monic
+    (monic_mul_C_of_leadingCoeff_mul_eq_one (hu ▸ u.mul_inv)),
+    natDegree_mul_C_of_isUnit u⁻¹.isUnit]
 
 variable [Finite R]
 
