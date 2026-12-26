@@ -86,13 +86,13 @@ noncomputable section
 
 open CategoryTheory Set Topology Topology.RelCWComplex MulOpposite
 
-universe w
+universe u w
 
 namespace TauCeti
 
 open LocalCoefficientSystem LocalCoefficientSystem.NormalizedTwistedCubicalChain
 
-variable {X : TopCat.{0}} {b : X} {C : Set X} [CWComplex C]
+variable {X : TopCat.{u}} {b : X} {C : Set X} [CWComplex C]
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween X b (map n j 0))
 
 section Transport
@@ -147,7 +147,7 @@ end Transport
 
 section Pushforward
 
-variable {R : Type} [CommRing R] (L : LocalCoefficientSystem.{0, 0, w} R X) (H : Type*)
+variable {R : Type u} [CommRing R] (L : LocalCoefficientSystem.{u, u, w} R X) (H : Type*)
 
 variable {L H}
 
@@ -197,7 +197,7 @@ end Pushforward
 
 section Brown
 
-variable [T2Space X] {R : Type} [CommRing R] {L : LocalCoefficientSystem.{0, 0, w} R X}
+variable [T2Space X] {R : Type u} [CommRing R] {L : LocalCoefficientSystem.{u, u, w} R X}
   {H : Type*} (hC : pathComponent b ⊆ C)
 
 /-- A chain on the based path space in stage `q = k - 1` of the skeletal filtration is supported

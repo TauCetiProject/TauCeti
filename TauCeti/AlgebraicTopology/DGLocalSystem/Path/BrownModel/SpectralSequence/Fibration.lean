@@ -73,12 +73,14 @@ noncomputable section
 
 open CategoryTheory Set Topology Topology.RelCWComplex
 
+universe u
+
 namespace TauCeti
 
 open MooreReplacement
 
-variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
-  [CWComplex C] {H : Type*} {R : Type} [CommRing R]
+variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
+  [CWComplex C] {H : Type*} {R : Type u} [CommRing R]
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (hC : pathComponent b ⊆ C)
 
 /-! ### The total space of a Serre fibration -/
@@ -150,7 +152,7 @@ def brownModelLiftingSerreSpectralSequenceIso {p : C(E, B)} {Φ : MooreLiftingFu
       (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h)
       (transportLocalSystemHom hΦ b))).symm ≪≫
     brownModelFibrationSerreSpectralSequenceIso τ hC
-      ((Φ.isHurewiczFibration.{0}).mem_serreFibrations (p := TopCat.ofHom p))
+      ((Φ.isHurewiczFibration.{u}).mem_serreFibrations (p := TopCat.ofHom p))
 
 /-- **Transport and the spectral-sequence isomorphisms.** The isomorphism
 `TauCeti.brownModelLiftingSerreSpectralSequenceIso` for a transitive lifting function `Φ` is
@@ -166,7 +168,7 @@ theorem indexSpectralSequenceCoefficientMap_brownModelLiftingSerreSpectralSequen
           (transportLocalSystemHom hΦ b) ≫
         (brownModelLiftingSerreSpectralSequenceIso τ hC hΦ).hom =
       (brownModelFibrationSerreSpectralSequenceIso τ hC
-        ((Φ.isHurewiczFibration.{0}).mem_serreFibrations (p := TopCat.ofHom p))).hom := by
+        ((Φ.isHurewiczFibration.{u}).mem_serreFibrations (p := TopCat.ofHom p))).hom := by
   simp [brownModelLiftingSerreSpectralSequenceIso]
 
 /-- **The second page of the Serre spectral sequence of a fibration through Brown's model.** Let

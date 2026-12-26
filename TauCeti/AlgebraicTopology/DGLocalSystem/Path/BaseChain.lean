@@ -79,12 +79,14 @@ noncomputable section
 
 open CategoryTheory Limits Set Topology Topology.RelCWComplex Finsupp
 
+universe u
+
 namespace TauCeti
 
 section CW
 
-variable {B : Type} [TopologicalSpace B] [T2Space B] {b : B} {C : Set B} [CWComplex C]
-  {H : Type*} {R : Type} [CommRing R]
+variable {B : Type u} [TopologicalSpace B] [T2Space B] {b : B} {C : Set B} [CWComplex C]
+  {H : Type*} {R : Type u} [CommRing R]
 
 omit [T2Space B] in
 /-- **The end point of the chain of a cell is its characteristic cube**: pushed forward to `B` along
