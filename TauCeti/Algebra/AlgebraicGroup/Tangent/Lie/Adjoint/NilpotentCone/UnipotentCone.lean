@@ -217,10 +217,13 @@ private theorem nilpotentConePointsAlgHomEquiv_comp_exp_generic
         (HopfAlgebra.unipotentConePointsAlgHomEquiv k H _
           (nilpotentConeExpEquiv _ hH (genericNilpotentConePoint k H))) =
       HopfAlgebra.unipotentConePointsAlgHomEquiv k H A (nilpotentConeExpEquiv A hH z) := by
-  rw [← HopfAlgebra.unipotentConePointsAlgHomEquiv_mapValue]
-  refine congrArg _ (Subtype.ext ?_)
-  simp only [coe_nilpotentConeExpEquiv_apply, AlgHom.mapValue_nilpotentConeExp,
-    rTensor_genericNilpotentConePoint]
+  have h : toConv ((nilpotentConePointsAlgHomEquiv k H A z).comp
+      (nilpotentConeExpEquiv _ hH (genericNilpotentConePoint k H)).val.ofConv) =
+        (nilpotentConeExpEquiv A hH z).val := by
+    simp only [← AlgHom.mapValue_apply, coe_nilpotentConeExpEquiv_apply,
+      AlgHom.mapValue_nilpotentConeExp, rTensor_genericNilpotentConePoint]
+  rw [← HopfAlgebra.unipotentConePointsAlgHomEquiv_toConv_comp _ _ (h ▸ Subtype.property _)]
+  exact congrArg _ (Subtype.ext h)
 
 /-- The specialization of the logarithm of the universal point of the unipotent cone at a point `g`
 is the logarithm of `g`. -/

@@ -188,13 +188,14 @@ theorem coe_unipotentConePointsAlgHomEquiv_symm_apply (φ : H ⧸ unipotentConeI
     Ideal.Quotient.mkₐ_eq_mk]
 
 /-- The description of the points of the cone by the coordinate ring is natural in the coefficient
-algebra. -/
-theorem unipotentConePointsAlgHomEquiv_mapValue {B : Type*} [CommRing B] [Algebra k B]
-    (φ : A →ₐ[k] B) (g : unipotentConePoints k H A) :
-    unipotentConePointsAlgHomEquiv k H B
-        ⟨AlgHom.mapValue φ g, φ.mapValue_mem_unipotentConePoints g.property⟩ =
+algebra. The point `toConv (φ.comp g.ofConv)` is the simp normal form of `AlgHom.mapValue φ g`. -/
+@[simp]
+theorem unipotentConePointsAlgHomEquiv_toConv_comp {B : Type*} [CommRing B] [Algebra k B]
+    (φ : A →ₐ[k] B) (g : unipotentConePoints k H A)
+    (h : toConv (φ.comp g.val.ofConv) ∈ unipotentConePoints k H B) :
+    unipotentConePointsAlgHomEquiv k H B ⟨toConv (φ.comp g.val.ofConv), h⟩ =
       φ.comp (unipotentConePointsAlgHomEquiv k H A g) := by
-  refine Ideal.Quotient.algHom_ext _ (AlgHom.ext fun h ↦ ?_)
+  refine Ideal.Quotient.algHom_ext _ (AlgHom.ext fun x ↦ ?_)
   simp
 
 variable (k H) in
