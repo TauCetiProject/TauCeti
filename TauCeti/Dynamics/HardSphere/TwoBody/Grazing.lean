@@ -82,11 +82,12 @@ theorem hasGrazingBy_iff_collisionTime {ε s : ℝ} {a u : E} (hε : 0 ≤ ε) :
 
 /-- **Contacts of a motion that does not graze are outgoing**, when an initial contact is, and a
 contact at a positive time is a collision at this time. -/
-theorem inner_twoBodyMap_pos_of_norm_eq {ε δ t : ℝ} {a u : E} (hε : 0 ≤ ε) (ha : ε ≤ ‖a‖)
+theorem inner_twoBodyMap_pos_of_norm_eq {ε δ t : ℝ} {a u : E} (ha : ε ≤ ‖a‖)
     (ha' : ‖a‖ = ε → 0 < inner ℝ a u) (hg : ¬ HasGrazingBy ε δ a u) (ht : t ∈ Icc 0 δ)
     (h : ‖(twoBodyMap ε t a u).1‖ = ε) :
     0 < inner ℝ (twoBodyMap ε t a u).1 (twoBodyMap ε t a u).2 ∧
       (0 < t → HasCollisionBy ε t a u ∧ collisionTime ε a u = t) := by
+  have hε : 0 ≤ ε := (norm_nonneg _).trans_eq h
   by_cases hc : HasCollisionBy ε t a u
   · obtain ⟨-, hD, hτ⟩ := (hasCollisionBy_iff ε t a u).1 hc
     have hpos := inner_collisionPoint_reflection_pos hD

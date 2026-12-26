@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.HardSphere.Alexander.StepMap.Basic
 public import TauCeti.Examples.Dynamics.HardSphere.PairMap
 public import TauCeti.Examples.Dynamics.HardSphere.Trajectory
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Dynamics.HardSphere.Trajectory.Invariants
 import TauCeti.Examples.Dynamics.HardSphere.CollisionMap.Basic
 
@@ -166,7 +167,8 @@ private theorem relativeMotion_chain :
     · rw [collisionTime_chain]
       norm_num
   have hq : collisionPoint 10 (linePoint (-11)) (linePoint 1) = (10 : ℝ) • linePoint (-1) := by
-    rw [collisionPoint_def, collisionTime_chain, one_smul, ← PiLp.single_add, smul_linePoint]
+    rw [collisionPoint_def, collisionTime_chain, one_smul, ← PiLp.single_add,
+      ← PiLp.single_smul, smul_eq_mul]
     norm_num
   have hR : (ℝ ∙ (10 : ℝ) • linePoint (-1))ᗮ.reflection (linePoint 1) = linePoint (-1) := by
     have h : linePoint 1 = -linePoint (-1) := by rw [← PiLp.single_neg, neg_neg]
@@ -175,8 +177,8 @@ private theorem relativeMotion_chain :
   rw [relativeMotion_def]
   simp only [chain, Matrix.cons_val_zero, Matrix.cons_val_one, shortLift_euclidean,
     ← PiLp.single_sub, sub_zero, zero_sub]
-  rw [twoBodyMap_of_hasCollisionBy hc, hq, hR, collisionTime_chain, smul_linePoint, smul_linePoint,
-    ← PiLp.single_add]
+  rw [twoBodyMap_of_hasCollisionBy hc, hq, hR, collisionTime_chain, ← PiLp.single_smul,
+    ← PiLp.single_smul, ← PiLp.single_add]
   norm_num
 
 /-- The first two particles after their pair motion for the time `3`. -/
@@ -185,11 +187,13 @@ private theorem pairMap_chain : pairMap 1 10 3 0 1 chain 0 = (linePoint 1, 0) �
   constructor
   · rw [pairMap_apply_left, relativeMotion_chain]
     simp only [chain, Matrix.cons_val_zero, Matrix.cons_val_one, shortLift_euclidean,
-      cover_euclidean, add_zero, ← PiLp.single_sub, ← PiLp.single_add, smul_linePoint]
+      cover_euclidean, add_zero, ← PiLp.single_sub, ← PiLp.single_add,
+      ← PiLp.single_smul, smul_eq_mul]
     norm_num
   · rw [pairMap_apply_right, relativeMotion_chain]
     simp only [chain, Matrix.cons_val_zero, Matrix.cons_val_one, shortLift_euclidean,
-      cover_euclidean, add_zero, ← PiLp.single_sub, ← PiLp.single_add, smul_linePoint]
+      cover_euclidean, add_zero, ← PiLp.single_sub, ← PiLp.single_add,
+      ← PiLp.single_smul, smul_eq_mul]
     norm_num
 
 /-- The two particles at rest do not move in their pair motion. -/

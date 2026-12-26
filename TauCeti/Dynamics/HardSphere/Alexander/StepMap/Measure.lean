@@ -42,28 +42,25 @@ open _root_.HardSphere FlatPositionSpace
 
 /-! ### Measurability -/
 
+/-- The set of the near pairs is a Borel function of the configuration. -/
+@[fun_prop]
+theorem measurable_nearPairs {N : ℕ} {X V : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [SecondCountableTopology X] [MeasurableSpace V] (r : ℝ) :
+    Measurable (nearPairs r : (Fin N → X × V) → Set (Sym2 (Fin N))) := by
+  refine measurable_set_iff.2 fun p ↦ ?_
+  induction p using Sym2.ind with
+  | mk i j =>
+    simp only [mk_mem_nearPairs]
+    exact measurable_const.and
+      (measurableSet_setOfPred.1 (measurableSet_le (by fun_prop) measurable_const))
+
 /-- The near partner is a Borel function of the configuration. -/
 @[fun_prop]
 theorem measurable_nearPartner {N : ℕ} {X V : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
     [OpensMeasurableSpace X] [SecondCountableTopology X] [MeasurableSpace V] (r : ℝ) :
     Measurable (nearPartner r : (Fin N → X × V) → Fin N → Fin N) := by
-  -- The near partners are a function of the finite matrix of the near pairs.
-  let F (M : Fin N → Fin N → Prop) : Fin N → Fin N :=
-    Set.pairPartner {p | ∃ i j, p = s(i, j) ∧ i ≠ j ∧ M i j}
-  have hF : (nearPartner r : (Fin N → X × V) → Fin N → Fin N) =
-      F ∘ fun Z i j ↦ dist (Z i).1 (Z j).1 ≤ r := by
-    funext Z i
-    rw [nearPartner_def]
-    refine congrArg (fun P : Set (Sym2 (Fin N)) ↦ P.pairPartner i) ?_
-    ext p
-    induction p using Sym2.ind with
-    | mk a b =>
-      refine ⟨fun h ↦ ⟨a, b, rfl, mk_mem_nearPairs.1 h⟩, ?_⟩
-      rintro ⟨i, j, hp, h⟩
-      exact hp ▸ mk_mem_nearPairs.2 h
-  rw [hF]
-  refine (Measurable.of_discrete (f := F)).comp (measurable_pi_iff.2 fun i ↦
-    measurable_pi_iff.2 fun j ↦ measurableSet_setOfPred.1 (measurableSet_le ?_ ?_)) <;> fun_prop
+  simpa only [Function.comp_def, ← nearPartner_def] using
+    (measurable_of_finite Set.pairPartner).comp (measurable_nearPairs (N := N) (X := X) (V := V) r)
 
 variable {d N : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X]
   [BorelSpace X] [FlatPositionSpace d X] {ε δ R s t : ℝ}

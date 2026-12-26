@@ -54,11 +54,6 @@ theorem pairMap_headOn (he : ‖e‖ = 1) :
 /-- The point of the line with coordinate `c`. -/
 abbrev linePoint (c : ℝ) : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single 0 c
 
-/-- The points of the line scale by coordinates. -/
-theorem smul_linePoint (c a : ℝ) : c • linePoint a = linePoint (c * a) := by
-  ext k
-  simp [Subsingleton.elim k 0]
-
 /-- **Check: the pair map does not move the other particles.** -/
 theorem pairMap_threeParticles :
     pairMap 1 1 1 0 1 ![(linePoint 0, linePoint (1 / 10)), (linePoint 2, linePoint (1 / 10)),
