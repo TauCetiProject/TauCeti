@@ -199,6 +199,11 @@ theorem upperDensity_mono (h : μ ≤ ν) (k : ℕ) (x : X) :
     μ.upperDensity k x ≤ ν.upperDensity k x :=
   limsup_le_limsup (Eventually.of_forall (densityRatio_mono h k x))
 
+/-- If every density ratio about `x` is at most `c`, so is the upper density at `x`. -/
+theorem upperDensity_le_of_forall_densityRatio_le {c : ℝ≥0∞}
+    (h : ∀ ρ, μ.densityRatio k x ρ ≤ c) : μ.upperDensity k x ≤ c :=
+  limsup_le_of_le (by isBoundedDefault) (Eventually.of_forall h)
+
 @[gcongr]
 theorem lowerDensity_mono (h : μ ≤ ν) (k : ℕ) (x : X) :
     μ.lowerDensity k x ≤ ν.lowerDensity k x :=
