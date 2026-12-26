@@ -91,8 +91,10 @@ a closed ball inside an open set stays inside it after its radius grows by some 
 
 A scalar of norm one maps the product of a set with a ball about zero to itself when it acts on the
 ball factor (`TauCeti.mapsTo_prodMk_smul_ball`). A scalar `c` maps the ball of radius `R` about
-zero into the ball of radius `ρ` once `‖c‖ * R < ρ` (`TauCeti.smul_mem_ball_zero_of_norm_mul_lt`),
-and `t • v`, for a unit vector `v` and `0 ≤ t < R`, lies in the ball of radius `R`
+zero into the ball of radius `ρ` once `‖c‖ * R < ρ` (`TauCeti.smul_mem_ball_zero_of_norm_mul_lt`).
+For multiplication in a normed field, `Metric.mapsTo_mul_ball` permits the weak bound
+`‖a‖ * R ≤ S` when the target radius `S` is positive. The vector `t • v`, for a unit vector
+`v` and `0 ≤ t < R`, lies in the ball of radius `R`
 (`TauCeti.smul_mem_ball_zero_of_norm_eq_one`).
 
 A closed ball of positive radius is homeomorphic to the closed unit ball by a rescaling that
@@ -249,6 +251,18 @@ theorem smul_mem_ball_zero_of_norm_mul_lt {c : 𝕜} {R ρ : ℝ} (hc : ‖c‖ 
   rw [mem_ball_zero_iff] at hz ⊢
   rw [norm_smul]
   exact (mul_le_mul_of_nonneg_left hz.le (norm_nonneg c)).trans_lt hc
+
+/-- Multiplication by `a` maps `ball 0 R` into `ball 0 S` when `0 < S` and `‖a‖ * R ≤ S`. -/
+theorem _root_.Metric.mapsTo_mul_ball {𝕜 : Type*} [NormedField 𝕜] {a : 𝕜} {R S : ℝ}
+    (hS : 0 < S) (ha : ‖a‖ * R ≤ S) :
+    Set.MapsTo (fun z : 𝕜 ↦ a * z) (Metric.ball 0 R) (Metric.ball 0 S) := by
+  intro z hz
+  rw [mem_ball_zero_iff] at hz ⊢
+  rw [norm_mul]
+  rcases eq_or_lt_of_le (norm_nonneg a) with hzero | hpos
+  · rw [← hzero, zero_mul]
+    exact hS
+  · exact (mul_lt_mul_of_pos_left hz hpos).trans_le ha
 
 /-- A vector `t • v` with `‖v‖ = 1` and `0 ≤ t < R` lies in the ball of radius `R` about zero. -/
 theorem smul_mem_ball_zero_of_norm_eq_one {F : Type*} [SeminormedAddCommGroup F]

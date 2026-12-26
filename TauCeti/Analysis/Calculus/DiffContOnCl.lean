@@ -7,13 +7,14 @@ module
 
 public import Mathlib.Analysis.Calculus.DiffContOnCl
 public import Mathlib.Analysis.Calculus.FDeriv.Prod
+public import TauCeti.Analysis.Normed.Module.Ball
 
 /-!
 # Maps that are differentiable on a domain and continuous on its closure
 
-Multiplication by `a` maps `ball 0 R` into `ball 0 S` when `0 < S` and `‖a‖ * R ≤ S`
-(`Metric.mapsTo_mul_ball`). Precomposition preserves differentiability on the source ball and
-continuity on its closure (`DiffContOnCl.comp_mul_ball`), over any nontrivially normed field.
+Precomposition with multiplication by `a` preserves differentiability on `ball 0 R` and
+continuity on its closure when `0 < S` and `‖a‖ * R ≤ S`
+(`DiffContOnCl.comp_mul_ball`), over any nontrivially normed field.
 The equal-radius result for `‖a‖ ≤ 1` is `DiffContOnCl.comp_const_mul`.
 
 A map `Φ : E → Π i, F' i` is differentiable on `s` and continuous on `closure s` exactly when each
@@ -61,18 +62,6 @@ theorem forall_exists_diffContOnCl_iff [Fintype ι] {s t b : Set E} (P : ι → 
     exact ⟨fun z => u z i, diffContOnCl_pi.mp hu i, fun w hw => hb w hw i, rfl⟩
 
 end TauCeti
-
-/-- Multiplication by `a` maps `ball 0 R` into `ball 0 S` when `0 < S` and `‖a‖ * R ≤ S`. -/
-theorem Metric.mapsTo_mul_ball {𝕜 : Type*} [NormedField 𝕜] {a : 𝕜} {R S : ℝ}
-    (hS : 0 < S) (ha : ‖a‖ * R ≤ S) :
-    Set.MapsTo (fun z : 𝕜 ↦ a * z) (Metric.ball 0 R) (Metric.ball 0 S) := by
-  intro z hz
-  rw [mem_ball_zero_iff] at hz ⊢
-  rw [norm_mul]
-  rcases eq_or_lt_of_le (norm_nonneg a) with hzero | hpos
-  · rw [← hzero, zero_mul]
-    exact hS
-  · exact (mul_lt_mul_of_pos_left hz hpos).trans_le ha
 
 /-- If `f` is differentiable on `ball 0 S` and continuous on its closure, then so is
 `z ↦ f (a * z)` on `ball 0 R` whenever `0 < S` and `‖a‖ * R ≤ S`. -/
