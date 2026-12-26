@@ -347,6 +347,34 @@ theorem normalizedCoordinateFlux_add {g h : EuclideanSpace ℝ (Fin n) → Fin n
     setIntegral_congr_fun isClosed_sphere.measurableSet fun x hx ↦
       coordinateFluxIntegrand_add (hg x hx) (hh x hx)]
 
+/-- **The mass is additive.** If metric coefficients `g` and `h` are `C¹` outside a ball and their
+normalized fluxes tend to `a` and `b` as the radius tends to infinity, then the normalized flux of
+`g + h` tends to `a + b`. Together with `TauCeti.normalizedCoordinateFlux_smul`, the mass is linear
+in the coefficients: the mass of `(1 - s) • g + s • h` is `(1 - s) a + s b`. -/
+theorem tendsto_normalizedCoordinateFlux_add {g h : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
+    {R a b : ℝ} (hg : ∀ i j, ContDiffOn ℝ 1 (fun y ↦ g y i j) (closedBall 0 R)ᶜ)
+    (hh : ∀ i j, ContDiffOn ℝ 1 (fun y ↦ h y i j) (closedBall 0 R)ᶜ)
+    (hga : Tendsto (normalizedCoordinateFlux g) atTop (𝓝 a))
+    (hhb : Tendsto (normalizedCoordinateFlux h) atTop (𝓝 b)) :
+    Tendsto (normalizedCoordinateFlux (g + h)) atTop (𝓝 (a + b)) := by
+  have hU : IsOpen (closedBall (0 : EuclideanSpace ℝ (Fin n)) R)ᶜ :=
+    isClosed_closedBall.isOpen_compl
+  refine (hga.add hhb).congr' ((eventually_gt_atTop R).mono fun r hr ↦ ?_)
+  have hs : sphere (0 : EuclideanSpace ℝ (Fin n)) r ⊆ (closedBall 0 R)ᶜ := fun x hx ↦ by
+    rw [mem_compl_iff, mem_closedBall_zero_iff, not_le, mem_sphere_zero_iff_norm.1 hx]
+    exact hr
+  have hd {f : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
+      (hf : ∀ i j, ContDiffOn ℝ 1 (fun y ↦ f y i j) (closedBall 0 R)ᶜ) :
+      ∀ x ∈ sphere (0 : EuclideanSpace ℝ (Fin n)) r, ∀ i j,
+        DifferentiableAt ℝ (fun y ↦ f y i j) x := fun x hx i j ↦
+    ((hf i j).contDiffAt (hU.mem_nhds (hs hx))).differentiableAt one_ne_zero
+  have hi {f : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
+      (hf : ∀ i j, ContDiffOn ℝ 1 (fun y ↦ f y i j) (closedBall 0 R)ᶜ) :
+      IntegrableOn (coordinateFluxIntegrand f) (sphere 0 r) μHE[n - 1] :=
+    integrableOn_coordinateFluxIntegrand fun i j ↦
+      ((hf i j).continuousOn_fderiv_of_isOpen hU le_rfl).mono hs
+  exact (normalizedCoordinateFlux_add (hd hg) (hd hh) (hi hg) (hi hh)).symm
+
 /-! ### Rescaling the coordinates -/
 
 /-- Rescaling the coordinates by `s > 0` turns the flux density at `x` into `s` times the flux
