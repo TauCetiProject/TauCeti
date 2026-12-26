@@ -56,6 +56,7 @@ identified in `TauCeti.Analysis.Fourier.RieszTransform.Kernel`.
   `TauCeti.sum_norm_rieszTransform_apply_sq`: `∑ⱼ Rⱼ² = -1` and `∑ⱼ ‖Rⱼ f‖² = ‖f‖²`.
 * `SchwartzMap.toLp_lineDerivOp_lineDerivOp_eq_neg_rieszTransform`: `∂_v ∂_w u = -R_v R_w Δu`.
 * `TauCeti.exists_eLpNorm_rieszTransform_le`: the `Lᵖ` bound, `1 < p < ∞`.
+* `TauCeti.exists_eLpNorm_rieszTransform_rieszTransform_le`: the `Lᵖ` bound for `R_v R_w`.
 
 ## References
 
@@ -413,6 +414,28 @@ theorem exists_eLpNorm_rieszTransform_le [Nontrivial E] {p : ℝ≥0∞} (hp : 1
   calc ‖(⟪b i, v⟫ : ℂ)‖ₑ * eLpNorm (rieszTransform F (b i) f) p volume
       ≤ ‖v‖₊ * (C * A i * eLpNorm f p volume) := by gcongr; exact hi i
     _ = C * A i * ‖v‖₊ * eLpNorm f p volume := by ring
+
+/-- **`Lᵖ` bound for a product of two Riesz transforms.** For `1 < p < ∞` there is a constant
+`C`, depending only on `E`, `F` and `p`, such that `‖R_v R_w f‖_p ≤ C ‖v‖ ‖w‖ ‖f‖_p` for all
+`f ∈ L²(E, F)`. -/
+theorem exists_eLpNorm_rieszTransform_rieszTransform_le {p : ℝ≥0∞} (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) :
+    ∃ C : ℝ≥0, ∀ (v w : E) (f : Lp F 2 (volume : Measure E)),
+      eLpNorm (rieszTransform F v (rieszTransform F w f)) p volume ≤
+        C * ‖v‖₊ * ‖w‖₊ * eLpNorm f p volume := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- In dimension zero every Riesz transform vanishes.
+    refine ⟨0, fun v w f ↦ ?_⟩
+    rw [Subsingleton.elim v 0, rieszTransform_zero]
+    simpa using (eLpNorm_congr_ae (Lp.coeFn_zero F 2 (volume : Measure E))).trans
+      (eLpNorm_zero (p := p))
+  obtain ⟨C, hC⟩ := exists_eLpNorm_rieszTransform_le (E := E) (F := F) hp hp_top
+  refine ⟨C * C, fun v w f ↦ ?_⟩
+  calc _ ≤ C * ‖v‖₊ * (C * ‖w‖₊ * eLpNorm f p volume) :=
+        (hC v _).trans (by gcongr; exact hC w f)
+    _ = _ := by
+        push_cast
+        ring
 
 end TauCeti
 

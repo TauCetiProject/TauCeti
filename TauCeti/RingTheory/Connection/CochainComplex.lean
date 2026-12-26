@@ -258,7 +258,7 @@ theorem filteredDeRhamComplexMap_f_apply (hg : g.comp (algebraMap R A) = algebra
     (hfF : ∀ j, ∀ m ∈ F j, f m ∈ F' j) (n : ℤ) (x : (c.filteredDeRhamComplex hD hc hF hcF).X n) :
     (((filteredDeRhamComplexMap hD hD' hc hc' hF hF' hcF hcF' hg hf hφD hfF).f n).hom x).val =
       TensorProduct.map f (ExteriorAlgebra.semilinearMapLinear φ) x.val :=
-  congrFun (LinearMap.coe_restrictScalarsₛₗ _ _) x.val
+  LinearMap.restrictScalarsₛₗ_apply _ _ x.val
 
 /-- The identity of `M` induces the identity of its filtered de Rham complex. -/
 @[simp]

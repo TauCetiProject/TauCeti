@@ -306,8 +306,7 @@ augmentation ideal is zero, exactly when it has a single rational point. -/
 theorem augmentation_eq_bot_iff_subsingleton [IsAlgClosed k] [Algebra.FiniteType k H]
     [IsReduced H] : augmentation k H = ⊥ ↔ Subsingleton (WithConv (H →ₐ[k] k)) := by
   constructor
-  · intro h
-    exact ⟨fun f g ↦ WithConv.ofConv_injective (f.ofConv.ext_of_augmentation_eq_bot g.ofConv h)⟩
+  · exact AlgHom.subsingleton_withConv_of_augmentation_eq_bot
   · intro _
     rw [← vanishingIdeal_bot, ← vanishingIdeal_top, Subgroup.eq_bot_of_subsingleton ⊤]
 

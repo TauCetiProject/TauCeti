@@ -225,9 +225,9 @@ noncomputable def fixedRingFrobenius : Module.End (σ.eqLocus (RingHom.id S)) M.
   M.frobenius.restrictScalarsₛₗ (fun t ↦ t.prop)
 
 @[simp]
-theorem fixedRingFrobenius_apply (m : M.carrier) : M.fixedRingFrobenius m = M.frobenius m := by
-  exact congrFun (LinearMap.coe_restrictScalarsₛₗ
-    (τ := RingHom.id (σ.eqLocus (RingHom.id S))) (fun t ↦ t.prop) M.frobenius) m
+theorem fixedRingFrobenius_apply (m : M.carrier) : M.fixedRingFrobenius m = M.frobenius m :=
+  LinearMap.restrictScalarsₛₗ_apply (τ := RingHom.id (σ.eqLocus (RingHom.id S)))
+    (fun t ↦ t.prop) M.frobenius m
 
 /-- The map `F - 1` of a linearized Frobenius module, linear over the fixed ring `S^{σ = 1}`
 because the Frobenius is `σ`-semilinear. It is not `S`-linear in general. -/

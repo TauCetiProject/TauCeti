@@ -112,7 +112,7 @@ private theorem tensorInclusion_range (rho : Representation ℤ (L ≃ₐ[k] L) 
   have happ (σ : L ≃ₐ[k] L)
       (x : MonoidAlgebra L (Multiplicative M) ⊗[L] MonoidAlgebra L (Multiplicative M)) :
       tensorRepresentation rho σ x = groupAlgebraTensorActionSemilinearEquiv rho σ x :=
-    congrFun (LinearMap.coe_restrictScalarsₛₗ _ _) x
+    LinearMap.restrictScalarsₛₗ_apply _ _ x
   have hinv : (tensorRepresentation rho).invariants =
       (groupAlgebraTensorInvariants rho).toSubmodule := by
     ext x

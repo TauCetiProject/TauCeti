@@ -440,7 +440,7 @@ theorem bijective_of_smooth_semilinear
   have : IsScalarTower k E V := ⟨fun c a v ↦ by rw [Algebra.smul_def, mul_smul]; rfl⟩
   let act' (g : E ≃ₐ[k] E) : V →ₗ[k] V := (act g).restrictScalarsₛₗ (τ := .id k) g.commutes
   have hact' (g : E ≃ₐ[k] E) (v : V) : act' g v = act g v :=
-    congrFun (LinearMap.coe_restrictScalarsₛₗ (τ := .id k) g.commutes (act g)) v
+    LinearMap.restrictScalarsₛₗ_apply (τ := .id k) g.commutes (act g) v
   let σ : Representation k (E ≃ₐ[k] E) V :=
     { toFun := act'
       map_one' := LinearMap.ext fun v ↦ by rw [hact', h1, one_apply_eq_self]

@@ -14,7 +14,8 @@ import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 
 For nonnegative weights `x i`, the sum `∑ i, negMulLog (x i)` is the Shannon entropy of the
 weights when they sum to `1`, in nats. This file records bounds on such sums, stated for
-weights of arbitrary total mass where possible.
+weights of arbitrary total mass where possible, and a pointwise lower bound on `negMulLog`, by
+which the Shannon entropy is compared with the collision entropy.
 
 ## Main results
 
@@ -29,6 +30,9 @@ weights of arbitrary total mass where possible.
   `X = ∑ x` and `Y = 1 - X`, the left side is `X H(x / X) + Y H(y / Y) + binEntropy X`, so this is
   the concavity of the entropy: the entropy of the mixture `X (x / X) + Y (y / Y)` is at least the
   average `X H(x / X) + Y H(y / Y)` of the entropies.
+* `Real.mul_neg_log_add_sub_le_negMulLog`: for `0 ≤ p` and `0 < s`,
+  `p (-log s) + p - p² / s ≤ negMulLog p`, the bound `log x ≤ x - 1` at `x = p / s` multiplied
+  by `p`.
 
 The first bound is Jensen's inequality for the concave function `negMulLog` with equal weights,
 and the second is the first on the complement of a point; the third is the concavity inequality
@@ -46,6 +50,19 @@ namespace Real
 theorem negMulLog_eq_zero_iff {x : ℝ} (hx : 0 ≤ x) : negMulLog x = 0 ↔ x = 0 ∨ x = 1 := by
   have h : x ≠ -1 := ne_of_gt (neg_one_lt_zero.trans_le hx)
   simp [negMulLog, log_eq_zero, h]
+
+/-- For `0 ≤ p` and `0 < s`, `p (-log s) + p - p² / s ≤ -p log p`. -/
+theorem mul_neg_log_add_sub_le_negMulLog {p s : ℝ} (hp : 0 ≤ p) (hs : 0 < s) :
+    p * -log s + p - p ^ 2 / s ≤ negMulLog p := by
+  rcases hp.eq_or_lt with rfl | hp
+  · simp
+  -- `log x ≤ x - 1` at `x = p / s`, multiplied by `p`
+  have h := mul_le_mul_of_nonneg_left (log_le_sub_one_of_pos (div_pos hp hs)) hp.le
+  have e : p * (p / s - 1) = p ^ 2 / s - p := by
+    field_simp
+  rw [log_div hp.ne' hs.ne', e] at h
+  rw [negMulLog]
+  linarith
 
 variable {ι : Type*}
 

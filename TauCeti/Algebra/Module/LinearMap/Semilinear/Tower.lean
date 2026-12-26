@@ -59,6 +59,12 @@ theorem LinearMap.coe_restrictScalarsₛₗ (hσ : ∀ a, σ (algebraMap F A a) 
     (f : M →ₛₗ[σ] N) : ⇑(f.restrictScalarsₛₗ hσ) = f :=
   (rfl)
 
+/-- Restriction of scalars does not change the value at a vector. As for
+`LinearMap.restrictScalars_apply`, `simp` proves this by `LinearMap.coe_restrictScalarsₛₗ`. -/
+theorem LinearMap.restrictScalarsₛₗ_apply (hσ : ∀ a, σ (algebraMap F A a) = algebraMap F' B (τ a))
+    (f : M →ₛₗ[σ] N) (x : M) : f.restrictScalarsₛₗ hσ x = f x :=
+  (rfl)
+
 end Tower
 
 /-- A `σ`-semilinear map `f` between algebras with `f 1 = 1` acts on scalars by `σ`. -/
