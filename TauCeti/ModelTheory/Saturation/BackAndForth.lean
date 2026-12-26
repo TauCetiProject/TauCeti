@@ -40,16 +40,9 @@ theorem isSaturated_aleph0 (h : IsBackAndForth F)
   refine ⟨fun {ι} a ha => ?_⟩
   have : Finite ι := Cardinal.mk_lt_aleph0_iff.1 ha
   -- Cover the finite parameter set by repeated forth steps.
-  have cover (s : Set M) (hs : s.Finite) : ∃ f ∈ F, s ⊆ f.dom := by
-    induction s, hs using Set.Finite.induction_on with
-    | empty =>
-      obtain ⟨f, hf⟩ := h.nonempty
-      exact ⟨f, hf, Set.empty_subset _⟩
-    | @insert x s _ _ ih =>
-      obtain ⟨f, hf, hs⟩ := ih
-      obtain ⟨g, hg, hfg, hx⟩ := h.forth f hf x
-      exact ⟨g, hg, Set.insert_subset hx (hs.trans (PartialEquiv.dom_le_dom hfg))⟩
-  obtain ⟨f, hf, hdom⟩ := cover _ (Set.finite_range a)
+  obtain ⟨f₀, hf₀⟩ := h.nonempty
+  obtain ⟨f, hf, _, hdom⟩ :=
+    PartialEquiv.exists_le_and_subset_dom_of_finite h.forth hf₀ (Set.finite_range a)
   have ha' (i : ι) : a i ∈ f.dom := hdom (Set.mem_range_self i)
   let b : ι → N := fun i => f.toEquiv ⟨a i, ha' i⟩
   let : (constantsOn ι).Structure M := constantsOn.structure a
