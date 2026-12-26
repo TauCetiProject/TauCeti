@@ -94,6 +94,7 @@ lemma annihilator_mono (h : I ≤ J) : annihilator φ I X ≤ annihilator φ J X
 
 /-- If the unit map `𝟙_ C ⟶ φ 0` is an isomorphism, the unit of the graded central ring annihilates
 `X` modulo `I` exactly when the identity of `X` lies in `I`. -/
+@[simp]
 lemma one_mem_annihilator_iff [IsIso φ.discreteε] :
     1 ∈ annihilator φ I X ↔ 𝟙 X ∈ I.hom X X := by
   rw [one_def, of_mem_annihilator_iff]
@@ -103,6 +104,7 @@ lemma one_mem_annihilator_iff [IsIso φ.discreteε] :
 
 /-- If the unit map `𝟙_ C ⟶ φ 0` is an isomorphism, the annihilator of `X` modulo `I` is the whole
 ring exactly when the identity of `X` lies in `I`. -/
+@[simp]
 lemma annihilator_eq_top_iff [IsIso φ.discreteε] :
     annihilator φ I X = ⊤ ↔ 𝟙 X ∈ I.hom X X := by
   rw [← HomogeneousIdeal.toIdeal_eq_top, Ideal.eq_top_iff_one, HomogeneousIdeal.mem_iff,
@@ -158,19 +160,21 @@ lemma isNilpotentOn_iff [∀ X : C, (tensorLeft X).Additive] {x : GradedCentralR
 
 section Shift
 
-variable [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive] [(curriedTensor C).CommShift₂Int]
-  [∀ X : C, (tensorLeft X).Additive]
+variable {A : Type*} [AddGroup A] [HasShift C A] [∀ a : A, (shiftFunctor C a).Additive]
+  [∀ X : C, (tensorLeft X).Additive] [∀ Y : C, (tensorRight Y).CommShift A]
+  [∀ {Y Z : C} (f : Y ⟶ Z), NatTrans.CommShift ((curriedTensor C).flip.map f) A]
 
-private lemma annihilator_le_annihilator_shift (X : C) {a : ℤ}
+private lemma annihilator_le_annihilator_shift (X : C) {a : A}
     (hI : I ≤ I.comap (shiftFunctor C a)) : annihilator φ I X ≤ annihilator φ I (X⟦a⟧) :=
   fun x hx ↦ mem_annihilator_iff.2 fun m ↦ by
     rw [shift_whiskerLeft]
     exact I.comp_mem_left _ (I.comp_mem_right _ ((MorphismIdeal.mem_comap_hom _ _).1
       (MorphismIdeal.le_def.1 hI _ (mem_annihilator_iff.1 hx m))))
 
-/-- If the tensor product commutes with the shifts and the morphism ideal `I` is stable under the
-shifts, then an object and its shifts have the same annihilator modulo `I`. -/
-lemma annihilator_shift (hI : ∀ a : ℤ, I ≤ I.comap (shiftFunctor C a)) (X : C) (a : ℤ) :
+/-- If the tensor product commutes with the shifts in the first variable and the morphism ideal `I`
+is stable under the shifts, then an object and its shifts have the same annihilator modulo `I`. -/
+@[simp]
+lemma annihilator_shift (hI : ∀ a : A, I ≤ I.comap (shiftFunctor C a)) (X : C) (a : A) :
     annihilator φ I (X⟦a⟧) = annihilator φ I X :=
   le_antisymm ((annihilator_le_annihilator_shift _ (hI (-a))).trans_eq
     (annihilator_congr (shiftShiftNeg X a))) (annihilator_le_annihilator_shift X (hI a))

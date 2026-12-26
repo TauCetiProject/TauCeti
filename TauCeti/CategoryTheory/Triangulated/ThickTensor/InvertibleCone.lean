@@ -58,25 +58,15 @@ variable {C : Type*} [Category* C] [MonoidalCategory C] [Preadditive C]
 
 namespace TauCeti
 
-/-- Let `f` be a morphism from the unit. If `h ≫ f⟦1⟧' = 0`, then `f` acts as zero on the shift of
-the unit after composition with `h`. -/
-private lemma comp_shift_whiskerLeft_eq_zero [(curriedTensor C).CommShift₂Int] {U Z : C}
-    {f : 𝟙_ C ⟶ U} {h : Z ⟶ (𝟙_ C)⟦(1 : ℤ)⟧} (hf : h ≫ f⟦(1 : ℤ)⟧' = 0) :
-    h ▷ 𝟙_ C ≫ (𝟙_ C)⟦(1 : ℤ)⟧ ◁ f = 0 := by
-  have h₂ := ((tensorRight (𝟙_ C)).commShiftIso (1 : ℤ)).hom.naturality f
-  have h₃ : 𝟙_ C ◁ f = f ▷ 𝟙_ C ≫ (ρ_ U).hom ≫ (λ_ U).inv := by simp [← unitors_equal]
-  rw [shift_whiskerLeft, h₃, Functor.map_comp]
-  dsimp at h₂ ⊢
-  rw [Category.assoc, ← reassoc_of% h₂, ← comp_whiskerRight_assoc, hf,
-    ← cancel_epi (ρ_ Z).inv, ← rightUnitor_inv_naturality_assoc, zero_comp, comp_zero]
-
 variable [HasZeroObject C] [Pretriangulated C] [BraidedCategory C]
 
 /-- **The tensor square of a morphism acts as zero on its cone** (Balmer 2010, Proposition 2.13). If
 `𝟙_ C ⟶ U ⟶ Z ⟶ (𝟙_ C)⟦1⟧` is a distinguished triangle with first morphism `f`, and `U` is
-invertible, then `Z ◁ (f ⊗ₘ f) = 0`. -/
-theorem whiskerLeft_tensorHom_self_eq_zero_of_distTriang [(curriedTensor C).CommShift₂Int] {U Z : C}
-    [IsInvertible U] {f : 𝟙_ C ⟶ U} {g : U ⟶ Z} {h : Z ⟶ (𝟙_ C)⟦(1 : ℤ)⟧}
+invertible, then `Z ◁ (f ⊗ₘ f) = 0`. The tensor product only has to commute with the shifts in the
+first variable. -/
+theorem whiskerLeft_tensorHom_self_eq_zero_of_distTriang [∀ Y : C, (tensorRight Y).CommShift ℤ]
+    [∀ {Y Z : C} (f : Y ⟶ Z), NatTrans.CommShift ((curriedTensor C).flip.map f) ℤ]
+    {U Z : C} [IsInvertible U] {f : 𝟙_ C ⟶ U} {g : U ⟶ Z} {h : Z ⟶ (𝟙_ C)⟦(1 : ℤ)⟧}
     (hT : Triangle.mk f g h ∈ distTriang C) : Z ◁ (f ⊗ₘ f) = 0 := by
   -- The braiding of `U` with itself is a scalar, so `U ◁ f` and `f ▷ U` agree up to a scalar.
   have h₁ : U ◁ f ≫ g ▷ U = 0 := by
@@ -93,7 +83,7 @@ theorem whiskerLeft_tensorHom_self_eq_zero_of_distTriang [(curriedTensor C).Comm
   refine whiskerLeft_tensorHom_eq_zero ((ρ_ Z).hom ≫ h) k
     (by rw [Category.assoc, ← hk, Iso.hom_inv_id_assoc]) ?_
   have h₂ : h ≫ f⟦(1 : ℤ)⟧' = 0 := comp_distTriang_mor_zero₃₁ _ hT
-  rw [comp_whiskerRight_assoc, comp_shift_whiskerLeft_eq_zero h₂, comp_zero]
+  simp [shift_tensorUnit_whiskerLeft, reassoc_of% h₂]
 
 variable [(curriedTensor C).CommShift₂Int]
   [∀ X : C, (tensorLeft X).IsTriangulated] {P : ObjectProperty C} [P.IsThickTensorIdeal]

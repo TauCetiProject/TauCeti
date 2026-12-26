@@ -60,7 +60,7 @@ open CategoryTheory MonoidalCategory Limits Pretriangulated
 namespace TauCeti
 
 variable {C : Type*} [Category* C] [MonoidalCategory C] [Preadditive C]
-  [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive] [(curriedTensor C).CommShift₂Int]
+  [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive]
   [HasZeroObject C] [Pretriangulated C]
 
 namespace GradedCentralRing
@@ -71,7 +71,6 @@ section Nilpotent
 
 variable [AddMonoid M] {φ : Discrete M ⥤ C} [φ.LaxMonoidal]
 
-omit [(curriedTensor C).CommShift₂Int] in
 /-- In a distinguished triangle `X₁ ⟶ X₂ ⟶ X₃ ⟶ X₁⟦1⟧`, the product of an element that annihilates
 `X₁` and an element that annihilates `X₃` annihilates `X₂`. -/
 theorem mul_mem_annihilator_of_distTriang [∀ X : C, (tensorLeft X).Additive] {T : Triangle C}
@@ -95,6 +94,8 @@ theorem mul_mem_annihilator_of_distTriang [∀ X : C, (tensorLeft X).Additive] {
 /-- The objects on which an element of the graded central ring acts nilpotently form a thick tensor
 ideal. -/
 instance isThickTensorIdeal_isNilpotentOn [∀ X : C, (tensorLeft X).Additive]
+    [∀ Y : C, (tensorRight Y).CommShift ℤ]
+    [∀ {Y Z : C} (f : Y ⟶ Z), NatTrans.CommShift ((curriedTensor C).flip.map f) ℤ]
     (x : GradedCentralRing φ) : (isNilpotentOn x).IsThickTensorIdeal :=
   have : (isNilpotentOn x).IsStableUnderRetracts := ⟨fun r h ↦ by
     obtain ⟨n, hn⟩ := isNilpotentOn_iff.1 h
@@ -118,7 +119,8 @@ end Nilpotent
 section Cancellation
 
 variable [AddMonoid M] {φ : Discrete M ⥤ C} [φ.Monoidal] [BraidedCategory C]
-  [∀ X : C, (tensorLeft X).IsTriangulated] {P : ObjectProperty C} [P.IsThickTensorIdeal]
+  [∀ X : C, (tensorLeft X).CommShift ℤ] [∀ X : C, (tensorLeft X).IsTriangulated]
+  {P : ObjectProperty C} [P.IsThickTensorIdeal]
   {m : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩} {X : C}
 
 /-- **Cancellation of elements with cone in a thick tensor ideal.** Let `P` be a thick tensor ideal
@@ -155,7 +157,9 @@ variable [BraidedCategory C]
 
 section Lax
 
-variable [AddMonoid M] {φ : Discrete M ⥤ C} [φ.LaxMonoidal] {m : M} [IsInvertible (φ.obj ⟨m⟩)]
+variable [∀ Y : C, (tensorRight Y).CommShift ℤ]
+  [∀ {Y Z : C} (f : Y ⟶ Z), NatTrans.CommShift ((curriedTensor C).flip.map f) ℤ]
+  [AddMonoid M] {φ : Discrete M ⥤ C} [φ.LaxMonoidal] {m : M} [IsInvertible (φ.obj ⟨m⟩)]
   {f : 𝟙_ C ⟶ φ.obj ⟨m⟩} {Z : C} {g : φ.obj ⟨m⟩ ⟶ Z} {h : Z ⟶ (𝟙_ C)⟦(1 : ℤ)⟧}
 
 /-- The square of a homogeneous element annihilates its cone (Balmer 2010, Proposition 2.13). -/
@@ -174,7 +178,8 @@ theorem isNilpotentOn_of_distTriang [∀ X : C, (tensorLeft X).Additive]
 
 end Lax
 
-variable [∀ X : C, (tensorLeft X).IsTriangulated] {P : ObjectProperty C} [P.IsThickTensorIdeal]
+variable [(curriedTensor C).CommShift₂Int] [∀ X : C, (tensorLeft X).IsTriangulated]
+  {P : ObjectProperty C} [P.IsThickTensorIdeal]
 
 section Single
 
@@ -208,7 +213,8 @@ omit [DecidableEq M] in
 elements exactly when it contains the cones of the factors. The octahedral axiom
 (`IsTriangulated C`) is not assumed. -/
 theorem trW_homMul_iff [AddMonoid M] {φ : Discrete M ⥤ C} [φ.Monoidal] [BraidedCategory C]
-    [∀ X : C, (tensorLeft X).IsTriangulated] {P : ObjectProperty C} [P.IsThickTensorIdeal]
+    [(curriedTensor C).CommShift₂Int] [∀ X : C, (tensorLeft X).IsTriangulated]
+    {P : ObjectProperty C} [P.IsThickTensorIdeal]
     {m n k : M} [IsInvertible (φ.obj ⟨m⟩)] [IsInvertible (φ.obj ⟨n⟩)] (e : m + n = k)
     {f : 𝟙_ C ⟶ φ.obj ⟨m⟩} {g : 𝟙_ C ⟶ φ.obj ⟨n⟩} :
     P.trW (homMul φ e f g) ↔ P.trW f ∧ P.trW g := by
