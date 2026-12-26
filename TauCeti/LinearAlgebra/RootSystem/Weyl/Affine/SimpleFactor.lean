@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Alcove
 public import TauCeti.LinearAlgebra.RootSystem.Component.SimpleFactor
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Product
 import Mathlib.LinearAlgebra.RootSystem.BaseExists
-import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Alcove
 
 /-!
@@ -42,23 +41,20 @@ section Splitting
 variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
   [AddCommGroup N] [Module K N] [Finite ι] (P : RootPairing ι K M N)
 
-/-- A finite root pairing over a field of characteristic zero splits into its simple factors. The
-projections are defined on the coweights, which are the weights of `P.flip`, so the simple factors
-are those of `P.flip`, flipped. -/
+/-- A finite root pairing over a field of characteristic zero splits into its simple factors, by the
+projections of the coweights to the coroot spans of the simple factors. -/
 noncomputable def simpleFactorCorootSplitting :
-    P.CorootSplitting (fun C : P.flip.SimpleFactor ↦ C.supp)
-      fun C ↦ (P.flip.simpleFactorPairing C).flip where
-  proj := P.flip.simpleFactorProj
-  proj_surjective := P.flip.simpleFactorProj_surjective
-  existsUnique_mem i := ⟨(P.flip.restrictScalars' K).componentOf i, rfl, fun _ h ↦ h.symm⟩
-  root'_proj C i x := by
-    rw [flip_root', coroot'_simpleFactorProj, flip_coroot']
-  proj_coroot C i := P.flip.simpleFactorProj_root C i
-  proj_coroot_of_notMem C _ hi := P.flip.simpleFactorProj_root_of_notMem C hi
+    P.CorootSplitting (fun C : P.SimpleFactor ↦ C.supp) P.simpleFactorPairing where
+  proj := P.simpleFactorCorootProj
+  proj_surjective := P.simpleFactorCorootProj_surjective
+  existsUnique_mem i := ⟨(P.restrictScalars' K).componentOf i, rfl, fun _ h ↦ h.symm⟩
+  root'_proj := P.root'_simpleFactorCorootProj
+  proj_coroot := P.simpleFactorCorootProj_coroot
+  proj_coroot_of_notMem C _ hi := P.simpleFactorCorootProj_coroot_of_notMem C hi
 
 @[simp]
-theorem simpleFactorCorootSplitting_proj (C : P.flip.SimpleFactor) :
-    P.simpleFactorCorootSplitting.proj C = P.flip.simpleFactorProj C := (rfl)
+theorem simpleFactorCorootSplitting_proj (C : P.SimpleFactor) :
+    P.simpleFactorCorootSplitting.proj C = P.simpleFactorCorootProj C := (rfl)
 
 end Splitting
 
@@ -104,12 +100,9 @@ theorem eq_one_of_mem_affineWeylGroup_of_separatingAffineRoots_eq_empty {x : N}
     simp only [root', root_neg_index, map_neg, LinearMap.neg_apply, Int.cast_neg, neg_lt_neg_iff]
     exact ⟨hk'.lt_of_ne (hreg j k), hk⟩
   have := HasUniqueDiv.of_isTorsionFree K N
-  have : P.flip.IsReduced := P.instFlipIsReduced
   let S := P.simpleFactorCorootSplitting
   have h1 : S.affineWeylGroupEquiv ⟨f, hf⟩ = 1 := funext fun C ↦ Subtype.ext <| by
-    have : (P.flip.simpleFactorPairing C).flip.IsReduced :=
-      (P.flip.simpleFactorPairing C).instFlipIsReduced
-    obtain ⟨b⟩ := (P.flip.simpleFactorPairing C).flip.nonempty_base
+    obtain ⟨b⟩ := (P.simpleFactorPairing C).nonempty_base
     refine eq_one_of_forall_intCast_lt_root'_apply_iff b (x := S.proj C x)
       (fun j ↦ by rw [S.root'_proj]; exact hx j) (fun j k ↦ by rw [S.root'_proj]; exact hreg j k)
       (Subtype.property _) fun j k ↦ ?_
