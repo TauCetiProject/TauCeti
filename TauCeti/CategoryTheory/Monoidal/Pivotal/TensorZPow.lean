@@ -51,12 +51,15 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RigidCategory C] [P
 `m ≥ 0`, and the reversed pairing for `m < 0`. -/
 @[instance_reducible]
 def tensorZPowExactPairing : (m : ℤ) → ExactPairing (tensorZPow V m) (tensorZPow V (-m))
+  -- The cases `0` and `n + 1` are separate, although their bodies agree, so that the exponent `-m`
+  -- reduces to a constructor of `ℤ` and `tensorZPow V (-m)` to a tensor power.
   | (0 : ℕ) => tensorPowExactPairing (HasRightDual.exact : ExactPairing V Vᘁ) 0
   | (n + 1 : ℕ) => tensorPowExactPairing (HasRightDual.exact : ExactPairing V Vᘁ) (n + 1)
   | Int.negSucc n =>
     pivotalFlip (tensorPowExactPairing (HasRightDual.exact : ExactPairing V Vᘁ) (n + 1))
 
 /-- For exponent zero, the pairing is the pairing of the unit with itself. -/
+@[simp]
 theorem tensorZPowExactPairing_zero : tensorZPowExactPairing V 0 = exactPairingUnit :=
   tensorPowExactPairing_zero _
 
@@ -99,6 +102,8 @@ theorem tensorZPowNegIso_negSucc_hom (n : ℕ) :
 /-- The comparison `(Vᘁ)^m ≅ V^(-m)`. For `m ≥ 0` the two objects are equal, and for `m < 0` it is a
 tensor power of the inverse of the pivotal isomorphism of `V`. -/
 def rightDualTensorZPowIso : (m : ℤ) → tensorZPow Vᘁ m ≅ tensorZPow V (-m)
+  -- As in `tensorZPowExactPairing`, the cases `0` and `n + 1` are separate so that `-m` reduces to
+  -- a constructor of `ℤ`. Only then are the two sides the same tensor power.
   | (0 : ℕ) => Iso.refl (𝟙_ C)
   | (n + 1 : ℕ) => Iso.refl (tensorPow Vᘁ (n + 1))
   | Int.negSucc n => tensorPowMapIso (pivotalIsoApp V).symm (n + 1)
