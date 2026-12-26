@@ -370,9 +370,9 @@ private theorem aestronglyMeasurable_iteratedFDeriv_integrand (k : ℕ)
       (fun t : ℝ ↦ iteratedFDeriv ℝ k (fun q ↦ t ^ (-σ - 1) • a.coefficient q (-(t : ℂ)⁻¹)) q)
       (volume.restrict (Ioi 0)) :=
   aestronglyMeasurable_iteratedFDeriv_of_ae_contDiff
-    (fun q ↦ (a.continuousOn_integrand hR q).aestronglyMeasurable measurableSet_Ioi)
+    (.of_forall fun q ↦ (a.continuousOn_integrand hR q).aestronglyMeasurable measurableSet_Ioi)
     ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun _ ht ↦ a.contDiff_integrand hR ht))
-    (by exact_mod_cast le_top) q
+    (by exact_mod_cast le_top)
 
 variable {a} (hσ0 : 0 < σ) (hσ1 : σ < 1) (ha : a.HasParameterDecay)
 include hσ0 hσ1 ha

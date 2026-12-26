@@ -154,7 +154,7 @@ theorem aestronglyMeasurable_likelihoodScore (hf : ∀ t, HasDensity (P t) μ (f
     (hd : ∀ᵐ x ∂μ, DifferentiableAt ℝ (fun t ↦ f t x) θ) :
     AEStronglyMeasurable (likelihoodScore f θ) (P θ) := by
   refine aestronglyMeasurable_deriv_of_ae_differentiableAt
-    (fun t ↦ (hf t).measurable.log.aestronglyMeasurable) ?_
+    (.of_forall fun t ↦ (hf t).measurable.log.aestronglyMeasurable) ?_
   filter_upwards [(hf θ).absolutelyContinuous.ae_le hd, (hf θ).ae_pos] with x hdx hx
   exact hdx.log hx.ne'
 
