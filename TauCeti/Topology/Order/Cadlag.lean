@@ -13,6 +13,7 @@ public import Mathlib.Topology.Order.LiminfLimsup
 import Mathlib.Topology.Instances.Nat
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.AtTopBotIxx
+import TauCeti.Order.Filter.AtTopBot.Tendsto
 import TauCeti.Topology.Order.LeftRightLim
 import TauCeti.Topology.Order.ProjIcc
 
@@ -275,10 +276,9 @@ theorem exists_forall_tendsto_coe_Iio_atTop {X Y : Type*} [LinearOrder X] [Topol
   by_cases hs : Order.IsSuccPrelimit s
   · exact ⟨f.leftLim s, hf.tendsto_coe_Iio_atTop_leftLim s hs, .inr rfl⟩
   · obtain ⟨x, hx⟩ := Order.not_isSuccPrelimit_iff.1 hs
-    refine ⟨f x, tendsto_const_nhds.congr' ?_,
-      .inl (leftLim_eq_of_eq_bot f (nhdsLT_eq_bot_iff.2 (.inr ⟨x, hx⟩)))⟩
-    filter_upwards [eventually_ge_atTop (⟨x, hx.lt⟩ : Iio s)] with y hy
-    exact congrArg f (le_antisymm (Subtype.coe_le_coe.2 hy) (hx.le_of_lt y.property))
+    refine ⟨f x, ?_, .inl (leftLim_eq_of_eq_bot f (nhdsLT_eq_bot_iff.2 (.inr ⟨x, hx⟩)))⟩
+    rw [← Function.comp_def f, ← tendsto_map'_iff, hx.map_coe_Iio_atTop]
+    exact tendsto_pure_nhds f x
 
 /-- Precomposing a càdlàg function with a continuous monotone map gives a càdlàg function. -/
 theorem comp_monotone {α β Y : Type*} [LinearOrder α] [TopologicalSpace α] [ClosedIicTopology α]

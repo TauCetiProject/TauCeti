@@ -7,29 +7,81 @@ module
 
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import Mathlib.Topology.Order.AtTopBotIxx
 
 /-!
-# The jumps of a function of bounded variation
+# The jumps of a function are bounded by its variation
 
-The jumps `edist (f x) (f.leftLim x)` of a function `f`, taken over the times `x ∈ (a, b]`, add up
-to at most the variation of `f` on `[a, b]`. In particular a real function of bounded variation has
-absolutely summable jumps. No continuity or completeness is assumed: a jump is measured against the
-left limit, and where `f` has no left limit Mathlib's `Function.leftLim` is the value itself, so
-there is no jump.
+The jumps of a function `f` on a linear order, taken over the times of `(a, b]`, add up to at most
+the variation of `f` on `[a, b]`. In particular a function of bounded variation has absolutely
+summable jumps. No continuity or completeness is assumed. A jump is the distance between the value
+at `x` and a left value at `x`, for which there are two conventions.
+
+* The left value is the limit of `f` along `atTop` on `Iio x`: the value at the predecessor of `x`
+  if there is one, and the limit from the left otherwise. No topology on the order is needed. The
+  bounds are `eVariationOn.sum_edist_le_of_tendsto` and `eVariationOn.tsum_edist_le_of_tendsto`.
+* The left value is Mathlib's `Function.leftLim`, for the order topology. It is the value `f x`
+  itself where `x` is isolated from the left or `f` has no left limit, so there is no jump there.
+  The bounds are `eVariationOn.sum_edist_leftLim_le` and `eVariationOn.tsum_edist_leftLim_le`, and
+  `BoundedVariationOn.summable_dist_leftLim` and `BoundedVariationOn.tsum_dist_leftLim_le` are the
+  real-valued form, for a pseudometric target. They follow from the first convention, since the two
+  left values agree wherever `Function.leftLim` gives a jump.
 
 These bounds control the contribution of the jumps of a finite-variation path to sums of
 products of increments, such as the discrete covariation of two càdlàg paths.
-
-* `eVariationOn.sum_edist_leftLim_le` and `eVariationOn.tsum_edist_leftLim_le`: the jumps in
-  `(a, b]` add up to at most `eVariationOn f (Icc a b)`.
-* `BoundedVariationOn.summable_dist_leftLim` and `BoundedVariationOn.tsum_dist_leftLim_le`: the
-  real-valued form, for a pseudometric target.
 -/
 
 public section
 
 open Filter Set
 open scoped ENNReal Topology
+
+namespace eVariationOn
+
+variable {α E : Type*} [LinearOrder α] [PseudoEMetricSpace E] {g g' : α → E} {a b : α}
+
+/-- The sum of the sizes `edist (g' s) (g s)` of the jumps of `g` at finitely many times of
+`(a, b]`, where `g' s` is the left value of `g` at `s`, is at most the variation of `g` on
+`[a, b]`. -/
+theorem sum_edist_le_of_tendsto (F : Finset α) (hF : ∀ s ∈ F, s ∈ Ioc a b)
+    (hg' : ∀ s ∈ F, Tendsto (fun x : Iio s ↦ g x) atTop (𝓝 (g' s))) :
+    ∑ s ∈ F, edist (g' s) (g s) ≤ eVariationOn g (Icc a b) := by
+  induction F using Finset.induction_on_max generalizing b with
+  | empty => simp
+  | insert s F hlt ih =>
+    obtain ⟨has, hsb⟩ := hF s (Finset.mem_insert_self s F)
+    rw [Finset.sum_insert fun hs ↦ (hlt s hs).false]
+    -- Split `[a, s]` at a time `x < s` beyond all of `F`, and let `x` increase to `s`.
+    have : Nonempty (Iio s) := ⟨⟨a, has⟩⟩
+    refine le_of_tendsto (((hg' s (Finset.mem_insert_self s F)).edist
+      tendsto_const_nhds).add_const _) ?_
+    have hev : ∀ᶠ x : Iio s in atTop, ∀ t ∈ F, t ≤ x :=
+      (Finset.eventually_all F).2 fun t ht ↦ eventually_ge_atTop (⟨t, hlt t ht⟩ : Iio s)
+    filter_upwards [hev, eventually_ge_atTop (⟨a, has⟩ : Iio s)] with x hx hax
+    have hxs : (x : α) ≤ s := le_of_lt x.property
+    calc edist (g x) (g s) + ∑ t ∈ F, edist (g' t) (g t)
+      _ ≤ eVariationOn g (Icc x s) + eVariationOn g (Icc a x) := by
+        gcongr
+        · exact eVariationOn.edist_le g (left_mem_Icc.2 hxs) (right_mem_Icc.2 hxs)
+        · exact ih (fun t ht ↦ ⟨(hF t (Finset.mem_insert_of_mem ht)).1, hx t ht⟩)
+            fun t ht ↦ hg' t (Finset.mem_insert_of_mem ht)
+      _ = eVariationOn g (Icc a s) := by
+        simpa [add_comm] using eVariationOn.Icc_add_Icc g hax hxs (mem_univ (x : α))
+      _ ≤ eVariationOn g (Icc a b) := eVariationOn.mono g (Icc_subset_Icc_right hsb)
+
+/-- The sum of the sizes `edist (g' s) (g s)` of the jumps of `g` in `(a, b]`, where `g' s` is the
+left value of `g` at `s`, is at most the variation of `g` on `[a, b]`. -/
+theorem tsum_edist_le_of_tendsto
+    (hg' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ g x) atTop (𝓝 (g' s))) :
+    ∑' s : Ioc a b, edist (g' s) (g s) ≤ eVariationOn g (Icc a b) := by
+  rw [tsum_eq_iSup_sum]
+  refine iSup_le fun F ↦ ?_
+  have hF : ∀ s ∈ F.map (Function.Embedding.subtype _), s ∈ Ioc a b := fun s hs ↦ by
+    obtain ⟨t, -, rfl⟩ := Finset.mem_map.1 hs
+    exact t.property
+  simpa using sum_edist_le_of_tendsto _ hF fun s hs ↦ hg' s (hF s hs)
+
+end eVariationOn
 
 variable {α M : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α] {a b : α}
 
@@ -42,50 +94,22 @@ variable [PseudoEMetricSpace M]
 theorem sum_edist_leftLim_le (f : α → M) {F : Finset α} (hF : ∀ x ∈ F, x ∈ Ioc a b) :
     ∑ x ∈ F, edist (f x) (f.leftLim x) ≤ eVariationOn f (Icc a b) := by
   classical
-  induction F using Finset.induction_on_max generalizing b with
-  | empty => simp
-  | insert m F hlt ih =>
-    obtain ⟨ham, hmb⟩ := hF m (Finset.mem_insert_self m F)
-    rw [Finset.sum_insert fun h ↦ (hlt m h).false]
-    -- The jumps at the earlier times are bounded by the variation on `[a, m)`.
-    have hF' : ∑ x ∈ F, edist (f x) (f.leftLim x) ≤ eVariationOn f (Ico a m) := by
-      rcases F.eq_empty_or_nonempty with rfl | hne
-      · simp
-      have hc := hlt _ (F.max'_mem hne)
-      refine (ih (b := F.max' hne)
-        fun x hx ↦ ⟨(hF x (Finset.mem_insert_of_mem hx)).1, F.le_max' x hx⟩).trans ?_
-      exact eVariationOn.mono f fun x hx ↦ ⟨hx.1, hx.2.trans_lt hc⟩
-    by_cases hl : (𝓝[<] m).NeBot ∧ ∃ l, Tendsto f (𝓝[<] m) (𝓝 l)
-    swap
-    · -- If `m` is isolated from the left or `f` has no left limit at `m`, then
-      -- `f.leftLim m = f m`, so `f` has no jump there.
-      have hm : f.leftLim m = f m := by
-        rcases eq_or_neBot (𝓝[<] m) with hbot | hbot
-        · exact leftLim_eq_of_eq_bot f hbot
-        · exact leftLim_eq_of_not_tendsto f fun h ↦ hl ⟨hbot, h⟩
-      rw [hm, edist_self, zero_add]
-      exact hF'.trans (eVariationOn.mono f fun x hx ↦ ⟨hx.1, hx.2.le.trans hmb⟩)
-    obtain ⟨hbot, hl⟩ := hl
-    -- The variation on `[a, m]` is the variation on `[a, m)` plus the jump at `m`.
-    have hIco (c : α) (hc : m ≤ c) : Icc a c ∩ Iio m = Ico a m := by
-      ext x
-      simp only [mem_inter_iff, mem_Icc, mem_Iio, mem_Ico]
-      exact ⟨fun h ↦ ⟨h.1.1, h.2⟩, fun h ↦ ⟨⟨h.1, h.2.le.trans hc⟩, h.2⟩⟩
-    have hlim : Tendsto f (𝓝[Icc a m ∩ Iio m] m) (𝓝 (f.leftLim m)) := by
-      rw [hIco m le_rfl, nhdsWithin_Ico_eq_nhdsLT ham]
-      exact tendsto_leftLim_of_tendsto hl
-    have hne : (𝓝[Icc a m ∩ Iio m] m).NeBot := by
-      rwa [hIco m le_rfl, nhdsWithin_Ico_eq_nhdsLT ham]
-    have hsplit := eVariationOn.eVariationOn_on_inter_Iic_eq_Iio_add_edist hne
-      (right_mem_Icc.mpr ham.le) hlim
-    rw [hIco m le_rfl, show Icc a m ∩ Iic m = Icc a m by
-      ext x; simp only [mem_inter_iff, mem_Icc, mem_Iic]; exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, h.2⟩⟩]
-      at hsplit
-    calc edist (f m) (f.leftLim m) + ∑ x ∈ F, edist (f x) (f.leftLim x)
-        ≤ eVariationOn f (Ico a m) + edist (f m) (f.leftLim m) := by
-          rw [add_comm]; gcongr
-      _ = eVariationOn f (Icc a m) := hsplit.symm
-      _ ≤ eVariationOn f (Icc a b) := eVariationOn.mono f (Icc_subset_Icc_right hmb)
+  have hle := sum_edist_le_of_tendsto (g := f) (g' := f.leftLim) (b := b)
+    (F.filter fun x ↦ f.leftLim x ≠ f x) (fun x hx ↦ hF x (Finset.mem_filter.1 hx).1)
+    fun x hx ↦ ?_
+  · simp_rw [edist_comm (f _)]
+    refine (Finset.sum_filter_of_ne (p := fun x ↦ f.leftLim x ≠ f x)
+      fun x _ hx h ↦ hx ?_).symm.trans_le hle
+    rw [h, edist_self]
+  -- Where `f.leftLim x ≠ f x`, the time `x` has no predecessor and `f` has a left limit.
+  have hne := (Finset.mem_filter.1 hx).2
+  have hbot : 𝓝[<] x ≠ ⊥ := fun h ↦ hne (leftLim_eq_of_eq_bot f h)
+  have hpre : Order.IsSuccPrelimit x := by
+    by_contra h
+    exact hbot (nhdsLT_eq_bot_iff.2 (.inr (Order.not_isSuccPrelimit_iff.1 h)))
+  have : (𝓝[<] x).NeBot := ⟨hbot⟩
+  exact (tendsto_comp_coe_Iio_atTop hpre).2 <| tendsto_leftLim_of_tendsto <|
+    not_not.1 fun h ↦ hne (leftLim_eq_of_not_tendsto f h)
 
 /-- The jumps of a function in `(a, b]` add up to at most its variation on `[a, b]`. -/
 theorem tsum_edist_leftLim_le (f : α → M) :
