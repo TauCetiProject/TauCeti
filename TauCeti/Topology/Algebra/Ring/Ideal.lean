@@ -313,9 +313,8 @@ contains `I.closure`. -/
 theorem Ideal.closure_le_ker_of_continuous {R S : Type*} [Ring R] [TopologicalSpace R]
     [IsTopologicalRing R] [Semiring S] [TopologicalSpace S] [T1Space S]
     {I : Ideal R} {φ : R →+* S} (hφ : Continuous φ) (hI : I ≤ RingHom.ker φ) :
-    I.closure ≤ RingHom.ker φ := by
-  rw [← SetLike.coe_subset_coe, Ideal.coe_closure]
-  exact closure_minimal (SetLike.coe_subset_coe.mpr hI) (RingHom.isClosed_ker hφ)
+    I.closure ≤ RingHom.ker φ :=
+  Submodule.topologicalClosure_minimal _ hI (RingHom.isClosed_ker hφ)
 
 end Closure
 

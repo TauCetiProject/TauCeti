@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.Data.Finsupp.Fin
 public import Mathlib.Data.Finsupp.Lex
+public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Order.Fin.Tuple
+import TauCeti.Data.Fin.Basic
 import TauCeti.Order.Fin.Tuple
 
 /-!
@@ -26,6 +29,9 @@ entries.
 
 Finally, `Finsupp.ext_iff_of_fin_three` says that a finitely supported function on `Fin 3` is
 determined by its values at any three distinct points, in whatever order they are listed.
+
+`Finsupp.blockExponent` joins a pair of exponent vectors on `Fin N` and `Fin M` into one on
+`Fin (N + M)`, as an additive equivalence.
 
 A finitely supported function on `ℕ` lives on an initial segment: when its support lies in
 `Finset.range n`, it is the extension by zero along `Fin.valEmbedding` of a function on `Fin n`
@@ -181,5 +187,60 @@ theorem mem_zero_single_single_add_single_of_fin_two_lt_two {c : Fin 2 →₀ �
   have h1' : c 1 = 0 ∨ c 1 = 1 := by omega
   rcases h0' with h0 | h0 <;> rcases h1' with h1 | h1 <;>
     simp_all [Set.mem_insert_iff, Set.mem_singleton_iff, Finsupp.ext_iff, Fin.forall_fin_two]
+
+section BlockExponent
+
+variable {N M : ℕ}
+
+/-- The exponent of the monomial `Xᵃ Yᵇ` in the variables `X₁, …, X_N, Y₁, …, Y_M`, as an additive
+equivalence in the pair `(a, b)`. -/
+noncomputable def blockExponent : (Fin N →₀ ℕ) × (Fin M →₀ ℕ) ≃+ (Fin (N + M) →₀ ℕ) :=
+  Finsupp.sumFinsuppAddEquivProdFinsupp.symm.trans (Finsupp.domCongr finSumFinEquiv)
+
+/-- The joined exponent at a variable of the first block. -/
+@[simp]
+theorem blockExponent_castAdd (p : (Fin N →₀ ℕ) × (Fin M →₀ ℕ)) (i : Fin N) :
+    blockExponent p (Fin.castAdd M i) = p.1 i := by
+  simp [blockExponent]
+
+/-- The joined exponent at a variable of the last block. -/
+@[simp]
+theorem blockExponent_natAdd (p : (Fin N →₀ ℕ) × (Fin M →₀ ℕ)) (j : Fin M) :
+    blockExponent p (Fin.natAdd N j) = p.2 j := by
+  simp [blockExponent]
+
+/-- The first part of an exponent in `N + M` variables. -/
+@[simp]
+theorem fst_blockExponent_symm (ν : Fin (N + M) →₀ ℕ) (i : Fin N) :
+    (blockExponent.symm ν).1 i = ν (Fin.castAdd M i) := by
+  rw [← blockExponent_castAdd, AddEquiv.apply_symm_apply]
+
+/-- The second part of an exponent in `N + M` variables. -/
+@[simp]
+theorem snd_blockExponent_symm (ν : Fin (N + M) →₀ ℕ) (j : Fin M) :
+    (blockExponent.symm ν).2 j = ν (Fin.natAdd N j) := by
+  rw [← blockExponent_natAdd, AddEquiv.apply_symm_apply]
+
+/-- The exponent of a monomial in the first block of variables. -/
+theorem blockExponent_zero_right (a : Fin N →₀ ℕ) :
+    blockExponent (a, (0 : Fin M →₀ ℕ)) = a.embDomain (Fin.castAddEmb M) := by
+  ext l
+  refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) l
+  · rw [blockExponent_castAdd, ← Fin.castAddEmb_apply, Finsupp.embDomain_apply_self]
+  · rw [blockExponent_natAdd, Finsupp.embDomain_of_notMem_range]
+    · rfl
+    · exact fun ⟨i, h⟩ ↦ Fin.castAdd_ne_natAdd i j h
+
+/-- The exponent of a monomial in the last block of variables. -/
+theorem blockExponent_zero_left (b : Fin M →₀ ℕ) :
+    blockExponent ((0 : Fin N →₀ ℕ), b) = b.embDomain (Fin.natAddEmb N) := by
+  ext l
+  refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) l
+  · rw [blockExponent_castAdd, Finsupp.embDomain_of_notMem_range]
+    · rfl
+    · exact fun ⟨j, h⟩ ↦ Fin.natAdd_ne_castAdd i j h
+  · rw [blockExponent_natAdd, ← Fin.natAddEmb_apply, Finsupp.embDomain_apply_self]
+
+end BlockExponent
 
 end Finsupp
