@@ -295,11 +295,9 @@ theorem exists_seq_antitone_finite_range_tendsto {Ω ι : Type*} [LinearOrder ι
   let s (n : ℕ) : Finset ι := (Finset.range n).image d
   let σ (n : ℕ) (ω : Ω) : WithTop ι := ({x ∈ s n | τ ω ≤ x} : Finset ι).min
   have hle_σ (n : ℕ) (ω : Ω) : τ ω ≤ σ n ω := Finset.le_min fun x hx ↦ (Finset.mem_filter.1 hx).2
-  refine ⟨σ, fun n ↦ hτ.finset_min_filter_le (s n), fun n ↦ ?_, fun n k hnk ω ↦ ?_, hle_σ,
+  refine ⟨σ, fun n ↦ hτ.finset_min_filter_le (s n),
+    fun n ↦ (s n).finite_range_min_filter (S := fun x ↦ {ω | τ ω ≤ x}), fun n k hnk ω ↦ ?_, hle_σ,
     fun ω ↦ ?_⟩
-  · refine ((s n).powerset.finite_toSet.image Finset.min).subset ?_
-    rintro _ ⟨ω, rfl⟩
-    exact ⟨_, Finset.mem_powerset.2 (Finset.filter_subset _ _), rfl⟩
   · exact Finset.min_mono (Finset.filter_subset_filter _
       (Finset.image_subset_image (Finset.range_mono hnk)))
   · refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun n ↦ ha.trans_le (hle_σ n ω), fun b hb ↦ ?_⟩

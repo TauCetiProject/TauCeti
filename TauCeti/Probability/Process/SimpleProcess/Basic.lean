@@ -44,6 +44,7 @@ semimartingales extend.
 
 * `TauCeti.SimpleProcess E 𝓕`: simple processes with values in `E`.
 * `TauCeti.SimpleProcess.toFun`: the process of a simple process (a coercion).
+* `TauCeti.SimpleProcess.ofLE h V`: the simple process `V`, seen in a larger filtration.
 * `TauCeti.SimpleProcess.piecewise`: the pasting of two simple processes along an event known
   before their intervals start.
 * `TauCeti.SimpleProcess.integral B V X`: the elementary integral `V ●[B] X`.
@@ -62,6 +63,8 @@ semimartingales extend.
   jump `ξ` at a time `s > ⊥` is `1_{s ≤ t} B (V s) ξ`.
 * `TauCeti.SimpleProcess.integral_apply_congr`: `(V ●[B] X) t ω` depends only on the path of `X`
   at `ω` up to time `t`.
+* `TauCeti.SimpleProcess.integral_congr_ae`: the elementary integrals of `V` at time `t` against two
+  processes almost everywhere equal at each time `s ≤ t` are almost everywhere equal.
 * `TauCeti.SimpleProcess.integral_apply_sub_integral_apply_eq_sum`: the increments of the elementary
   integral over `(s, t]` only involve the increments of `X` inside `(s, t]`.
 * `TauCeti.SimpleProcess.stoppedProcess_integral`: the elementary integral commutes with
@@ -105,6 +108,9 @@ heights of `ofNat` are a finite sum of single intervals. The statements and proo
 were written for this file from the mathematics. The definition `ofFamily` and the lemmas about it
 are adapted from the file `BrownianMotion/BichtelerDellacherie/Grid.lean` of the same commit, by
 Rémy Degenne.
+
+The definition `ofLE` and the statements about it follow the file
+`BrownianMotion/BichtelerDellacherie/Corollaries.lean` of the same commit, by Rémy Degenne.
 
 The same repository has prior formalizations, by Rémy Degenne, of properties of the elementary
 integral: `BrownianMotion/StochasticIntegral/ElementaryIntegralJump.lean` proves the existence of
@@ -346,6 +352,14 @@ theorem coe_smul (c : ℝ) (V : SimpleProcess E 𝓕) : ⇑(c • V) = c • ⇑
   · exact Set.indicator_const_smul_apply _ c _ t
   · exact Finsupp.sum_congr fun p _ ↦ Set.indicator_const_smul_apply _ c _ t
 
+@[simp]
+theorem coe_finsetSum {κ : Type*} (s : Finset κ) (V : κ → SimpleProcess E 𝓕) :
+    ⇑(∑ i ∈ s, V i) = ∑ i ∈ s, ⇑(V i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi, coe_add, ih]
+
 /-- The process of a simple process is bounded, uniformly in time and in `ω`. -/
 theorem exists_norm_coe_le (V : SimpleProcess E 𝓕) : ∃ C, ∀ t ω, ‖V t ω‖ ≤ C := by
   obtain ⟨C₀, h₀⟩ := V.bounded_valueBot
@@ -358,6 +372,36 @@ theorem exists_norm_coe_le (V : SimpleProcess E 𝓕) : ∃ C, ∀ t ω, ‖V t 
     rw [← nsmul_eq_mul]
     exact Finset.sum_le_card_nsmul _ _ _ fun p _ ↦
       (norm_indicator_le_norm_self _ _).trans (h p ω)
+
+/-! ### Larger filtrations -/
+
+section OfLE
+
+variable {𝓖 : Filtration ι mΩ}
+
+/-- A simple process for a filtration `𝓖`, as a simple process for a larger filtration `𝓕`. -/
+def ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) : SimpleProcess E 𝓕 where
+  valueBot := V.valueBot
+  value := V.value
+  le_of_mem_support_value := V.le_of_mem_support_value
+  stronglyMeasurable_valueBot := V.stronglyMeasurable_valueBot.mono (h ⊥)
+  stronglyMeasurable_value' p hp := (V.stronglyMeasurable_value' p hp).mono (h p.1)
+  bounded_valueBot := V.bounded_valueBot
+  bounded_value := V.bounded_value
+
+@[simp] theorem valueBot_ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) :
+    (V.ofLE h).valueBot = V.valueBot := (rfl)
+
+@[simp] theorem value_ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) :
+    (V.ofLE h).value = V.value := (rfl)
+
+/-- Enlarging the filtration does not change the process of a simple process. -/
+@[simp]
+theorem coe_ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) : ⇑(V.ofLE h) = ⇑V := by
+  ext t ω
+  simp only [coe_apply, valueBot_ofLE, value_ofLE]
+
+end OfLE
 
 /-! ### The simple process of a finite family of intervals -/
 
@@ -538,6 +582,13 @@ theorem integral_bot (V : SimpleProcess E 𝓕) (X : ι → Ω → F) : (V ●[B
   ext ω
   simp [integral_apply]
 
+/-- Enlarging the filtration does not change the elementary integral. -/
+@[simp]
+theorem integral_ofLE {𝓖 : Filtration ι mΩ} (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖)
+    (X : ι → Ω → F) : (V.ofLE h ●[B] X) = (V ●[B] X) := by
+  ext t ω
+  simp only [integral_apply, value_ofLE]
+
 /-! #### Linearity in the simple process -/
 
 @[simp]
@@ -569,6 +620,14 @@ theorem integral_smul_left (c : ℝ) (V : SimpleProcess E 𝓕) (X : ι → Ω �
   simp only [integral, Pi.smul_apply, value_smul]
   rw [Finsupp.sum_smul_index' (fun _ ↦ by simp), Finsupp.smul_sum]
   simp
+
+@[simp]
+theorem integral_finsetSum_left {κ : Type*} (s : Finset κ) (V : κ → SimpleProcess E 𝓕)
+    (X : ι → Ω → F) : ((∑ i ∈ s, V i) ●[B] X) = ∑ i ∈ s, (V i ●[B] X) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi, integral_add_left, ih]
 
 /-! #### Linearity in the integrator -/
 
@@ -605,6 +664,13 @@ theorem integral_smul_right (c : ℝ) (V : SimpleProcess E 𝓕) (X : ι → Ω 
     (V ●[B] (c • X)) = c • (V ●[B] X) := by
   ext t ω
   simp only [integral_apply, Pi.smul_apply, Finset.smul_sum, ← smul_sub, map_smul]
+
+/-- The image of the integrator under a continuous linear map can be moved into the bilinear map. -/
+theorem integral_continuousLinearMap_comp {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    (B : E →L[ℝ] F' →L[ℝ] G) (L : F →L[ℝ] F') (V : SimpleProcess E 𝓕) (X : ι → Ω → F) :
+    (V ●[B] fun t ω ↦ L (X t ω)) = (V ●[B.bilinearComp (.id ℝ E) L] X) := by
+  ext t ω
+  simp [integral_apply]
 
 /-- The elementary integral does not see an additive term constant in time. -/
 @[simp]
@@ -643,6 +709,18 @@ theorem integral_ite_le_apply (V : SimpleProcess E 𝓕) {s : ι} (hs : ⊥ < s)
 theorem integral_apply_congr (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} {t : ι} {ω : Ω}
     (h : ∀ s ≤ t, X s ω = Y s ω) : (V ●[B] X) t ω = (V ●[B] Y) t ω := by
   simp only [integral_apply, h _ (min_le_right _ t)]
+
+/-- If `X` and `Y` are almost everywhere equal at each time `s ≤ t`, then `(V ●[B] X) t` and
+`(V ●[B] Y) t` are almost everywhere equal. The null set in the hypothesis may depend on `s`: the
+integral only involves finitely many values of the integrator. -/
+theorem integral_congr_ae (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} {t : ι} {P : Measure Ω}
+    (h : ∀ s ≤ t, X s =ᵐ[P] Y s) : (V ●[B] X) t =ᵐ[P] (V ●[B] Y) t := by
+  have h' : ∀ᵐ ω ∂P, ∀ p ∈ V.value.support,
+      X (min p.1 t) ω = Y (min p.1 t) ω ∧ X (min p.2 t) ω = Y (min p.2 t) ω :=
+    (Finset.eventually_all _).2 fun p _ ↦ (h _ (min_le_right _ t)).and (h _ (min_le_right _ t))
+  filter_upwards [h'] with ω hω
+  simp only [integral_apply]
+  exact Finset.sum_congr rfl fun p hp ↦ by rw [(hω p hp).1, (hω p hp).2]
 
 /-- The increment of the elementary integral over `(s, t]` is the sum, over the intervals
 `(a, b]` of `V`, of the heights paired with the increments of `X` between `s ⊔ (a ⊓ t)` and

@@ -21,7 +21,8 @@ A stopping time remains a stopping time for a larger filtration. This transports
 arguments and localizing sequences when augmenting a filtration. Finite and countable suprema
 preserve the stopping-time property (`MeasureTheory.IsStoppingTime.iSup`, for any filtration). The
 first time of a finite set at which one of finitely many events, each known at its time, occurs is a
-stopping time (`Finset.isStoppingTime_min_filter`). The stopping-time property is also preserved by
+stopping time (`Finset.isStoppingTime_min_filter`) with finitely many values
+(`Finset.finite_range_min_filter`). The stopping-time property is also preserved by
 rounding up to the least point of a finite set of times
 (`MeasureTheory.IsStoppingTime.finset_min_filter_le`) and by gluing two stopping times along an
 event measurable in both stopping σ-algebras (`MeasureTheory.IsStoppingTime.piecewise`); in
@@ -129,6 +130,15 @@ theorem Finset.isStoppingTime_min_filter {ι Ω : Type*} [LinearOrder ι] {mΩ :
   refine Finset.measurableSet_biUnion _ fun u hu ↦ ?_
   obtain ⟨huD, hut⟩ := Finset.mem_filter.1 hu
   exact ℱ.mono hut _ (hS u huD)
+
+/-- The first time of a finite set at which one of a family of events occurs takes finitely many
+values. -/
+theorem Finset.finite_range_min_filter {ι Ω : Type*} [LinearOrder ι] (D : Finset ι)
+    {S : ι → Set Ω} [∀ ω, DecidablePred fun u ↦ ω ∈ S u] :
+    (Set.range fun ω ↦ {u ∈ D | ω ∈ S u}.min).Finite := by
+  refine (D.powerset.finite_toSet.image Finset.min).subset ?_
+  rintro _ ⟨ω, rfl⟩
+  exact ⟨_, Finset.mem_powerset.2 (Finset.filter_subset _ _), rfl⟩
 
 namespace MeasureTheory
 
