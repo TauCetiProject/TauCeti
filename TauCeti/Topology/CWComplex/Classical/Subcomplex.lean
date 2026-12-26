@@ -43,6 +43,8 @@ subcomplexes.
   subcomplexes form a distributive lattice, whose meet and join are intersection and union.
 * `Topology.RelCWComplex.Subcomplex.coe_bot`, `Topology.RelCWComplex.Subcomplex.coe_top`: it is
   bounded, by the base and the whole complex.
+* `Topology.RelCWComplex.Subcomplex.coe_iUnion`: in a Hausdorff space, the union of a
+  nonempty family of subcomplexes is a subcomplex.
 * `Topology.RelCWComplex.Subcomplex.le_iff_I_subset`: one subcomplex lies in another exactly when
   its cells do.
 * `Topology.RelCWComplex.Subcomplex.ofLE`: a subcomplex `F ≤ E`, as a subcomplex of `E`.
@@ -314,6 +316,44 @@ instance instOrderTop : OrderTop (Subcomplex C) where
   le_top E := E.subset_complex
 
 instance instBoundedOrder : BoundedOrder (Subcomplex C) where
+
+/-- In a Hausdorff space the union of a nonempty family of subcomplexes is a subcomplex. The
+empty union is empty, so it
+is not a subcomplex when the base `D` is nonempty; the least subcomplex is `⊥`, with underlying set
+`D`. -/
+def iUnion {ι : Type*} [Nonempty ι] (A : ι → Subcomplex C) :
+    Subcomplex C := by
+  refine Subcomplex.mk' C (⋃ i, (A i : Set X)) (fun n ↦ ⋃ i, (A i).I n) ?_ ?_
+  · rintro n ⟨j, hj⟩
+    obtain ⟨i, hi⟩ := mem_iUnion.1 hj
+    exact ((A i).closedCell_subset_of_mem hi).trans (subset_iUnion (fun i ↦ (A i : Set X)) i)
+  · ext x
+    simp only [mem_union, mem_iUnion, SetLike.mem_coe, Subtype.exists, exists_prop,
+      mem_iff_mem_base_or_exists_mem_openCell, exists_or, exists_const]
+    exact or_congr_right ⟨fun ⟨n, j, ⟨i, hi⟩, hx⟩ ↦ ⟨i, n, j, hi, hx⟩,
+      fun ⟨i, n, j, hi, hx⟩ ↦ ⟨n, j, ⟨i, hi⟩, hx⟩⟩
+
+/-- The underlying set of a nonempty union of subcomplexes is the union of their sets. -/
+@[simp, norm_cast]
+lemma coe_iUnion {ι : Type*} [Nonempty ι] (A : ι → Subcomplex C) :
+    (iUnion A : Set X) = ⋃ i, (A i : Set X) := (rfl)
+variable {ι : Type*} [Nonempty ι] (A : ι → Subcomplex C)
+
+@[simp]
+lemma iUnion_I (n : ℕ) : (iUnion A).I n = ⋃ i, (A i).I n := (rfl)
+
+@[simp]
+lemma mem_iUnion {x : X} : x ∈ iUnion A ↔ ∃ i, x ∈ A i := by
+  rw [← SetLike.mem_coe, coe_iUnion, Set.mem_iUnion]
+  rfl
+
+lemma le_iUnion (i : ι) : A i ≤ iUnion A :=
+  fun _ hx ↦ (mem_iUnion A).2 ⟨i, hx⟩
+
+lemma iUnion_le_iff {E : Subcomplex C} : iUnion A ≤ E ↔ ∀ i, A i ≤ E := by
+  refine ⟨fun h i ↦ (le_iUnion A i).trans h, fun h x hx ↦ ?_⟩
+  obtain ⟨i, hi⟩ := (mem_iUnion A).1 hx
+  exact h i hi
 
 end
 
