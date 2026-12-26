@@ -34,10 +34,12 @@ unless `u * x = 1` (`TauCeti.exists_unit_conj_of_mul_ne_one`). The rational func
 `x / (1 - x)²`, `x² / (1 - x)³` and `x / (1 - x)³` of the Tate coordinates satisfy the linear
 relation `TauCeti.div_one_sub_sq_add_sq_div_one_sub_cube`. A square root in a field extension of a
 non-square of the base field does not lie in the base field
-(`TauCeti.notMem_range_algebraMap_of_sq_eq_of_not_isSquare`), and for a non-square `a` the form
-`p² - a q²` vanishes only at `p = q = 0` (`TauCeti.sq_sub_mul_sq_eq_zero_iff`). For `c ≠ 0` and
-`d ≠ 0` in a field, cancelling `c` in `1 - c * (x / (c * d))` yields `(d - x) / d`
-(`TauCeti.one_sub_mul_div_mul`) and the nonvanishing equivalence `1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d`
+(`TauCeti.notMem_range_algebraMap_of_sq_eq_of_not_isSquare`); together with `1` it is linearly
+independent over the base field (`TauCeti.algebraMap_add_algebraMap_mul_eq_zero_iff`), and over a
+field `p² - a q²` vanishes only at `p = q = 0` when `a` is not a square
+(`TauCeti.sq_sub_mul_sq_eq_zero_iff`). For `c ≠ 0` and `d ≠ 0` in a field,
+cancelling `c` in `1 - c * (x / (c * d))` yields `(d - x) / d` (`TauCeti.one_sub_mul_div_mul`) and
+the nonvanishing equivalence `1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d`
 (`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). Away from `1`, `1 - x⁻¹` is nonzero
 (`TauCeti.one_sub_inv_ne_zero`). Away from `0` and `1`, the elements `1 - 1 / x` and
 `x / (x - 1)` of a division ring are mutually inverse (`TauCeti.one_sub_one_div_mul_div_sub_one`).
@@ -117,10 +119,26 @@ theorem notMem_range_algebraMap_of_sq_eq_of_not_isSquare {K L : Type*} [Field K]
   rw [← map_pow, (algebraMap K L).injective.eq_iff] at hx2
   exact hsq ⟨y, by simpa only [sq] using hx2.symm⟩
 
+/-- `1` and a square root of a non-square are linearly independent over the base field: if
+`x² = u` with `u` not a square in `K`, then `A + B x = 0` for `A, B ∈ K` only when `A = B = 0`. -/
+theorem algebraMap_add_algebraMap_mul_eq_zero_iff {K L : Type*} [Field K] [Field L] [Algebra K L]
+    {u : K} (hsq : ¬IsSquare u) {x : L} (hx2 : x ^ 2 = algebraMap K L u) {A B : K} :
+    algebraMap K L A + algebraMap K L B * x = 0 ↔ A = 0 ∧ B = 0 := by
+  refine ⟨fun h ↦ ?_, fun ⟨hA, hB⟩ ↦ by simp [hA, hB]⟩
+  have hB : B = 0 := by
+    by_contra hB
+    refine notMem_range_algebraMap_of_sq_eq_of_not_isSquare hsq hx2 ⟨-A / B, ?_⟩
+    have : algebraMap K L B ≠ 0 := (_root_.map_ne_zero _).mpr hB
+    rw [map_div₀, map_neg]
+    field_simp
+    linear_combination -h
+  subst hB
+  exact ⟨by simpa using h, rfl⟩
+
 /-- Over a field, `p² - a q²` vanishes only at `p = q = 0` when `a` is not a square. -/
-theorem sq_sub_mul_sq_eq_zero_iff {K : Type*} [Field K] {a : K} (ha : ¬IsSquare a)
-    {p q : K} : p ^ 2 - a * q ^ 2 = 0 ↔ p = 0 ∧ q = 0 := by
-  refine ⟨fun h ↦ ?_, fun ⟨hp, hq⟩ ↦ by simp [hp, hq]⟩
+theorem sq_sub_mul_sq_eq_zero_iff {K : Type*} [Field K] {a : K} (ha : ¬IsSquare a) {p q : K} :
+    p ^ 2 - a * q ^ 2 = 0 ↔ p = 0 ∧ q = 0 := by
+  refine ⟨fun h => ?_, fun ⟨hp, hq⟩ => by simp [hp, hq]⟩
   by_cases hq : q = 0
   · subst hq
     exact ⟨by simpa using h, rfl⟩

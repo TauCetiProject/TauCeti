@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Manifold.Riemannian.EVariationComparison
+import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 public import TauCeti.Topology.Circle.Loop
-import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
+public import TauCeti.Topology.MappingSpace.FreeLoop.Length
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -16,6 +17,12 @@ import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 The variation of a loop parametrized on the unit interval is its Riemannian
 length over a full turn in the angular parameter.
+
+## Main results
+
+* `TauCeti.Manifold.freeLoopLength_lt_top_of_contMDiff`: for a loop `γ` of class C¹, the total
+  variation of its unit-interval representative is finite, by identifying it with the Riemannian
+  path length `pathELength I (γ ∘ Circle.exp) (-π) π` of one period.
 
 ## References
 
@@ -67,5 +74,19 @@ theorem eVariationOn_comp_unitToCircle_eq_pathELength {γ : Circle → M}
     simpa only [ht] using hper.eVariationOn_Icc_add (-Real.pi)
   rw [hi, eVariationOn.comp_eq_of_monotoneOn q p (hm.monotoneOn univ), hp, ← hturn]
   exact eVariationOn_eq_pathELength hq.contMDiffOn
+
+/-- For a loop `γ` of class C¹, the total variation of its unit-interval representative is
+finite. -/
+theorem freeLoopLength_lt_top_of_contMDiff {γ : C(Circle, M)}
+    (hγ : ContMDiff (𝓡 1) I 1 (γ : Circle → M)) : freeLoopLength γ < ⊤ := by
+  have hγexp : ContMDiff 𝓘(ℝ) I 1 (γ ∘ Circle.exp) := hγ.comp (contMDiff_circleExp (m := 1))
+  have hlen : freeLoopLength γ =
+      Manifold.pathELength I (γ ∘ Circle.exp) (-Real.pi) Real.pi := by
+    simpa [freeLoopLength_def, Function.comp_def] using
+      (eVariationOn_comp_unitToCircle_eq_pathELength (I := I) hγ)
+  rw [hlen,
+    (hγexp.contMDiffOn.mono (subset_univ _)).pathELength_eq_ofReal_integral_norm_curveVelocityWithin
+      subset_rfl]
+  exact ENNReal.ofReal_lt_top
 
 end TauCeti.Manifold

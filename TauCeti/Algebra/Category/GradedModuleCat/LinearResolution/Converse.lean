@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.MinimalResolution
 public import TauCeti.Algebra.Category.GradedModuleCat.Concentrated
-public import TauCeti.Algebra.Category.GradedModuleCat.DegreeQuotient
+public import TauCeti.Algebra.Category.GradedModuleCat.Degree.Quotient
 public import TauCeti.Algebra.Module.GradedModule.Linearity
 
 /-!

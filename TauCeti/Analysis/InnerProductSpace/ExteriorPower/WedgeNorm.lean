@@ -31,6 +31,8 @@ that product formula used for volume growth along linear cocycles.
   `ContinuousLinearMap.wedgeNorm_finrank`: `‖⋀ᵈB‖ = |det B|` for an endomorphism.
 * `ContinuousLinearMap.wedgeNorm_mul_wedgeNorm_le_sq`: the log-concavity
   `‖⋀ᵏB‖ ‖⋀ᵏ⁺²B‖ ≤ ‖⋀ᵏ⁺¹B‖²`.
+* `ContinuousLinearMap.log_wedgeNorm_add_log_wedgeNorm_le`: its logarithmic form
+  `log ‖⋀ᵏB‖ + log ‖⋀ᵏ⁺²B‖ ≤ 2 log ‖⋀ᵏ⁺¹B‖`, for `k + 2` at most the rank of `B`.
 * `ContinuousLinearMap.wedgeNorm_pos_iff`: `0 < ‖⋀ᵏB‖` exactly when `k` is at most the rank of
   `B`, and `ContinuousLinearMap.wedgeNorm_pos`: an injective `B` has `0 < ‖⋀ᵏB‖` for `k ≤ dim E`.
 * `ContinuousLinearMap.abs_log_wedgeNorm_le`: `|log ‖⋀ᵏB‖| ≤ k (log⁺ ‖B‖ + log⁺ ‖B'‖)` for a left
@@ -145,13 +147,9 @@ theorem wedgeNorm_one (B : E →L[ℝ] F) : wedgeNorm 1 B = ‖B‖ := by
 
 /-- The `k`-volume growth is at most the `k`-th power of the operator norm: `‖⋀ᵏB‖ ≤ ‖B‖ᵏ`. -/
 theorem wedgeNorm_le_norm_pow (k : ℕ) (B : E →L[ℝ] F) : wedgeNorm k B ≤ ‖B‖ ^ k := by
-  set A : E →ₗ[ℝ] F := (B : E →ₗ[ℝ] F)
   rw [wedgeNorm_eq_prod_singularValues, ← wedgeNorm_one, wedgeNorm_eq_prod_singularValues,
     prod_range_one]
-  calc ∏ i ∈ range k, A.singularValues i ≤ ∏ _i ∈ range k, A.singularValues 0 :=
-        prod_le_prod₀ (fun i _ ↦ A.singularValues_nonneg i)
-          fun i _ ↦ A.singularValues_antitone (Nat.zero_le i)
-    _ = A.singularValues 0 ^ k := by rw [prod_const, card_range]
+  exact (B : E →ₗ[ℝ] F).prod_range_singularValues_le_pow k
 
 /-- **Top degree.** The `dim E`-th exterior power of `B : E →L[ℝ] F` multiplies volumes by the
 Jacobian `LinearMap.normDet B`. -/
@@ -187,6 +185,22 @@ theorem wedgeNorm_pos_iff {k : ℕ} {B : E →L[ℝ] F} :
   refine forall₂_congr fun i _ ↦ ?_
   rw [mem_range, ← A.singularValues_pos_iff_lt_finrank_range,
     (A.singularValues_nonneg i).lt_iff_ne']
+
+/-- **Log-concavity, logarithmic form.** If `k + 2` is at most the rank of `B`, then
+`log ‖⋀ᵏB‖ + log ‖⋀ᵏ⁺²B‖ ≤ 2 log ‖⋀ᵏ⁺¹B‖`. Without the rank condition this can fail, by the
+convention `Real.log 0 = 0`. -/
+theorem log_wedgeNorm_add_log_wedgeNorm_le {k : ℕ} {B : E →L[ℝ] F}
+    (hk : k + 2 ≤ finrank ℝ (LinearMap.range (B : E →ₗ[ℝ] F))) :
+    Real.log (wedgeNorm k B) + Real.log (wedgeNorm (k + 2) B) ≤
+      2 * Real.log (wedgeNorm (k + 1) B) := by
+  have hpos : ∀ j ≤ k + 2, 0 < wedgeNorm j B := fun j hj ↦ wedgeNorm_pos_iff.2 (hj.trans hk)
+  calc Real.log (wedgeNorm k B) + Real.log (wedgeNorm (k + 2) B)
+      = Real.log (wedgeNorm k B * wedgeNorm (k + 2) B) :=
+        (Real.log_mul (hpos k (by omega)).ne' (hpos (k + 2) le_rfl).ne').symm
+    _ ≤ Real.log (wedgeNorm (k + 1) B ^ 2) :=
+        Real.log_le_log (mul_pos (hpos k (by omega)) (hpos (k + 2) le_rfl))
+          (wedgeNorm_mul_wedgeNorm_le_sq k B)
+    _ = 2 * Real.log (wedgeNorm (k + 1) B) := by simp [Real.log_pow]
 
 /-- The `k`-volume growth of `B` vanishes exactly when `k` exceeds the rank of `B`; in particular
 it vanishes for `k > dim E`. -/

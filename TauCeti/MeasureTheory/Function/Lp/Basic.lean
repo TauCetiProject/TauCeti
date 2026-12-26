@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+import TauCeti.Topology.Algebra.InfiniteSum.Finsupp
 
 /-!
 # Sums, linear combinations, semilinear compositions, and `RCLike` coordinates in `Lᵖ`
@@ -29,7 +30,9 @@ finite measure is null; the nontriviality criterion adapts Mathlib's
 Mathlib describes the representatives of sums, negatives and scalar multiples in `Lᵖ` almost
 everywhere (`MeasureTheory.Lp.coeFn_add` and its siblings); this file records the forms that
 transport almost-everywhere descriptions `⇑u =ᵐ[μ] g` of the summands, which compute the
-representatives of linear combinations.
+representatives of linear combinations. With them, approximation of a function in `Lᵖ` seminorm by
+finite linear combinations of a family of `Lᵖ` functions is membership of its class in the
+closure of their span.
 
 Mathlib composes `f : Lp E p μ` with `L : E →SL[σ] F` both as an element `L.compLp f` and through
 the bundled continuous semilinear map `L.compLpL p μ`; this file records that the two agree, their
@@ -51,6 +54,15 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   `⇑u =ᵐ[μ] g` and `⇑v =ᵐ[μ] h`, then `⇑(u + v) =ᵐ[μ] g + h`, and similarly for `-` and `•`.
 * `MeasureTheory.Lp.coeFn_finsetSum_smul_toLp`: the finite linear combination
   `∑ i ∈ s, c i • (hf i).toLp (f i)` is almost everywhere `fun x ↦ ∑ i ∈ s, c i • f i x`.
+* `MeasureTheory.Lp.dist_toLp_finsetSum_smul_toLp`: the distance from `hf.toLp f` to a finite
+  linear combination `∑ i ∈ s, c i • (hg i).toLp (g i)` is the `Lᵖ` seminorm of the pointwise
+  difference.
+* `MeasureTheory.Lp.forall_exists_eLpNorm_sub_lt_iff_mem_closure_span`: `f` is approximated in
+  `Lᵖ` seminorm by finite linear combinations of the `g i` exactly when `hf.toLp f` lies in the
+  closure of the span of the `(hg i).toLp (g i)`.
+* `MeasureTheory.Lp.topologicalClosure_span_range_toLp_eq_top_iff`: the span of the
+  `(hg i).toLp (g i)` is dense in `Lᵖ` exactly when every `Lᵖ` function is approximated in `Lᵖ`
+  seminorm by finite linear combinations of the `g i`.
 * `MeasureTheory.Lp.coeFn_finsetSum_toLp`: the finite sum `∑ i ∈ s, (hf i).toLp (f i)` is
   almost everywhere `fun x ↦ ∑ i ∈ s, f i x`.
 * `MeasureTheory.Lp.eLpNorm_smul_add_smul_coeFn`: the `Lᵖ` seminorm of
@@ -78,6 +90,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   the seminorms and the norm of the elementary tensor `φ ⊗ x`, the class of `s ↦ φ(s) x`.
 * `MeasureTheory.Lp.coeFn_sum_toSpanSingleton_compLp`: a finite sum of elementary tensors is
   represented almost everywhere by the pointwise sum.
+* `MeasureTheory.Lp.mem_closure_range_compLp_toSpanSingleton_of_hasSum`: an unconditional expansion
+  in elementary tensors lies in the closed span of their finite sums.
 * `ContinuousLinearMap.compLpL_apply`: the bundled composition applied to `f` is `L.compLp f`.
 * `ContinuousLinearMap.zero_compLp`: composing an `Lp` class with the zero map gives zero.
 * `ContinuousLinearMap.compLp_zero`, `ContinuousLinearMap.compLp_add`,
@@ -197,6 +211,54 @@ theorem coeFn_finsetSum_smul_toLp [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSM
   (coeFn_finsetSum s _).trans <|
     (eventuallyEq_sum fun i _ ↦ coeFn_smul_ae_eq_of_ae_eq (c i) (hf i).coeFn_toLp).trans
       (.of_forall fun x ↦ by simp [Finset.sum_apply])
+
+/-- The distance in `Lᵖ` from the class of `f` to a finite linear combination of the classes of
+the `g i` is the `Lᵖ` seminorm of the pointwise difference `fun x ↦ f x - ∑ i ∈ s, c i • g i x`. -/
+theorem dist_toLp_finsetSum_smul_toLp [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {ι : Type*} {f : α → E} (hf : MemLp f p μ) {g : ι → α → E}
+    (hg : ∀ i, MemLp (g i) p μ) (s : Finset ι) (c : ι → 𝕜) :
+    dist (hf.toLp f) (∑ i ∈ s, c i • (hg i).toLp (g i)) =
+      (eLpNorm (fun x ↦ f x - ∑ i ∈ s, c i • g i x) p μ).toReal := by
+  rw [dist_def]
+  exact congrArg ENNReal.toReal
+    (eLpNorm_congr_ae (hf.coeFn_toLp.sub (coeFn_finsetSum_smul_toLp hg c)))
+
+/-- An `Lᵖ` function `f` is approximated in `Lᵖ` seminorm by finite linear combinations of the
+`g i` exactly when its class lies in the closure of the linear span of the classes of the `g i`. -/
+theorem forall_exists_eLpNorm_sub_lt_iff_mem_closure_span [Fact (1 ≤ p)] [NormedRing 𝕜]
+    [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {ι : Type*} {f : α → E} (hf : MemLp f p μ)
+    {g : ι → α → E} (hg : ∀ i, MemLp (g i) p μ) :
+    (∀ ε > (0 : ℝ), ∃ s : Finset ι, ∃ c : ι → 𝕜,
+        eLpNorm (fun x ↦ f x - ∑ i ∈ s, c i • g i x) p μ < ENNReal.ofReal ε) ↔
+      hf.toLp f ∈ closure
+        (Submodule.span 𝕜 (Set.range fun i ↦ (hg i).toLp (g i)) : Set (Lp E p μ)) := by
+  rw [Metric.mem_closure_iff]
+  refine forall₂_congr fun ε _ ↦ ⟨?_, ?_⟩
+  · rintro ⟨s, c, h⟩
+    refine ⟨∑ i ∈ s, c i • (hg i).toLp (g i), Submodule.sum_mem _ fun i _ ↦
+      Submodule.smul_mem _ (c i) (Submodule.subset_span (Set.mem_range_self i)), ?_⟩
+    rw [dist_toLp_finsetSum_smul_toLp hf hg]
+    exact ENNReal.toReal_lt_of_lt_ofReal h
+  · rintro ⟨b, hb, h⟩
+    obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hb
+    refine ⟨c.support, c, ?_⟩
+    rw [Finsupp.sum, dist_toLp_finsetSum_smul_toLp hf hg] at h
+    exact (ENNReal.lt_ofReal_iff_toReal_lt
+      (hf.sub (memLp_finsetSum _ fun i _ ↦ (hg i).const_smul (c i))).eLpNorm_ne_top).2 h
+
+/-- The span of the classes of the `g i` is dense in `Lᵖ` if and only if every `Lᵖ` function is
+within every `ε > 0` of a finite linear combination of the `g i` in the `Lᵖ` seminorm. -/
+theorem topologicalClosure_span_range_toLp_eq_top_iff [Fact (1 ≤ p)] [NormedRing 𝕜]
+    [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {ι : Type*} {g : ι → α → E} (hg : ∀ i, MemLp (g i) p μ) :
+    (Submodule.span 𝕜 (Set.range fun i ↦ (hg i).toLp (g i))).topologicalClosure = ⊤ ↔
+      ∀ f : α → E, MemLp f p μ → ∀ ε > (0 : ℝ), ∃ s : Finset ι, ∃ c : ι → 𝕜,
+        eLpNorm (fun x ↦ f x - ∑ i ∈ s, c i • g i x) p μ < ENNReal.ofReal ε := by
+  rw [Submodule.eq_top_iff']
+  simp_rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe]
+  refine ⟨fun h f hf ↦ (forall_exists_eLpNorm_sub_lt_iff_mem_closure_span hf hg).2 (h _),
+    fun h u ↦ ?_⟩
+  rw [← toLp_coeFn u (Lp.memLp u), ← forall_exists_eLpNorm_sub_lt_iff_mem_closure_span]
+  exact h u (Lp.memLp u)
 
 /-- A finite sum `∑ i ∈ s, (hf i).toLp (f i)` of `Lp` classes is almost everywhere the pointwise
 sum `fun x ↦ ∑ i ∈ s, f i x`. -/
@@ -491,6 +553,24 @@ theorem Lp.coeFn_sum_toSpanSingleton_compLp {ι : Type*} {p : ℝ≥0∞}
     with ω hsum hterm
   exact hsum.trans (Finset.sum_congr rfl fun i hi ↦
     (hterm i hi).trans (ContinuousLinearMap.toSpanSingleton_apply 𝕜 _ _))
+
+/-- An unconditional expansion with scalar `Lᵖ` coordinates lies in the closed span of the finite
+sums with those coordinates, for an arbitrary family of coordinates. -/
+theorem Lp.mem_closure_range_compLp_toSpanSingleton_of_hasSum {ι : Type*} {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] {a : ι → Lp 𝕜 p μ} {x : ι → E} {F : Lp E p μ}
+    (h : HasSum (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)) F) :
+    F ∈ closure (Set.range (fun b : ι →₀ E ↦
+      b.sum fun i x ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp (a i))) := by
+  let T (i : ι) : E →L[𝕜] Lp E p μ :=
+    ((ContinuousLinearMap.lsmul 𝕜 𝕜).flip.compLpL₂ p μ).flip (a i)
+  have hT (i : ι) (v : E) :
+      T i v = (ContinuousLinearMap.toSpanSingleton 𝕜 v).compLp (a i) := by
+    dsimp only [T]
+    rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.compLpL₂_apply_apply,
+      ContinuousLinearMap.lsmul_flip_apply]
+  simpa only [Finsupp.coe_lsum, ContinuousLinearMap.coe_coe, Finsupp.sum, hT] using
+    Finsupp.mem_closure_range_lsum_of_hasSum (fun i ↦ (T i).toLinearMap)
+      (by simpa only [ContinuousLinearMap.coe_coe, hT] using h)
 
 end MeasureTheory
 
