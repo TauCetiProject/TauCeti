@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Subring
-public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
+public import Mathlib.AlgebraicGeometry.OrderOfVanishing.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import TauCeti.RingTheory.OrderOfVanishing.Basic
 
 /-!
