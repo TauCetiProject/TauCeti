@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 import TauCeti.Algebra.Module.Lattice
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.FormAdjoint
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.FramedHermitianSpace
 import TauCeti.NumberTheory.NumberField.Global.Adeles.FrameLatticeIndex
@@ -125,7 +126,7 @@ Hermitian pairing. -/
     funext fun i ↦ algebraMap_star_comm (y i)
   have hmul : algebraMap E 𝔸ᶠ[E] ∘ (V.gram *ᵥ z) =
       V.gram.map (algebraMap E 𝔸ᶠ[E]) *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ z) :=
-    funext fun i ↦ (algebraMap E 𝔸ᶠ[E]).map_mulVec V.gram z i
+    (Matrix.map_mulVec_comp _ V.gram z).symm
   rw [hstar, hmul]
 
 /-- The finite-adelic pairing with a fixed first vector is continuous. -/

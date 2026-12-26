@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Data.Matrix.Mul
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
@@ -336,7 +337,7 @@ theorem archCoords_smul_rationalEmbedding_mulVec (γ : unitaryGroupOf V.gram) (y
   have hvec : algebraMap E (InfiniteAdeleRing E) ∘ (((γ : GL ι E) : Matrix ι ι E) *ᵥ y) =
       (↑(GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) (γ : GL ι E)) :
         Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (algebraMap E (InfiniteAdeleRing E) ∘ y) :=
-    funext fun i ↦ RingHom.map_mulVec _ _ _ i
+    (Matrix.map_mulVec_comp ..).symm
   ext ⟨i, w⟩
   rw [archCoords_apply, archCoords_apply, hvec, mulVec_mulVec, ← Units.val_mul,
     frame_smul_rationalEmbedding_fst, _root_.mul_inv_rev, inv_mul_cancel_right]

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Nahm.Datum
 import TauCeti.LinearAlgebra.Matrix.Block.Diag
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # The integral exponent of the formal Nahm series
@@ -77,7 +78,7 @@ theorem intCast_formalExponent {K : Type*} [Field K] [NeZero (2 : K)] {A : Matri
   have h := congrArg (Int.castRingHom K) (two_mul_formalExponent hA n)
   have hmv : A.map (Int.castRingHom K) *ᵥ (Int.castRingHom K ∘ n) =
       Int.castRingHom K ∘ (A *ᵥ n) :=
-    funext fun i ↦ (RingHom.map_mulVec (Int.castRingHom K) A n i).symm
+    Matrix.map_mulVec_comp _ A n
   have hdiag : (fun i ↦ (A i i : K) / 2) ⬝ᵥ (Int.castRingHom K ∘ n) =
       Int.castRingHom K (A.diag ⬝ᵥ n) / 2 := by
     simp only [dotProduct, Function.comp_apply, diag_apply, eq_intCast, Int.cast_sum, Int.cast_mul,

@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.KottwitzInvariant
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.BigOperators.Expect
 import TauCeti.Data.Fintype.Fiber.Basic
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
@@ -73,7 +74,7 @@ private theorem hasNewtonSlopes_mul_mul_inv_iff (g b : GeneralLinearGroup ι L) 
         Matrix ι ι L).mulVecSemilinear σ (f x) := by
     have hσ : σ ∘ ((g : Matrix ι ι L) *ᵥ x) =
         (GeneralLinearGroup.map σ g : Matrix ι ι L) *ᵥ (σ ∘ x) :=
-      funext fun i ↦ σ.map_mulVec _ _ i
+      (Matrix.map_mulVec_comp σ _ x).symm
     simp only [f, GeneralLinearGroup.mulVecSemilinearEquiv_apply, mulVecSemilinear_apply,
       RingHom.coe_id, Function.id_comp, hσ, mulVec_mulVec, ← Units.val_mul, inv_mul_cancel_right]
   refine ⟨fun h ↦ h.of_linearEquiv f.symm fun x ↦ ?_, fun h ↦ h.of_linearEquiv f hf⟩

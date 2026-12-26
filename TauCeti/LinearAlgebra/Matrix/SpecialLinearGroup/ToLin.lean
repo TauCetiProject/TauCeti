@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # The action of the special linear group on vectors
@@ -38,7 +39,7 @@ theorem toLin'_map_comp {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [Fin
     [DecidableEq n] (f : R →+* S) (g : SpecialLinearGroup n R) (v : n → R) :
     toLin' (map f g) (f ∘ v) = f ∘ (g • v) := by
   rw [toLin'_apply]
-  exact funext fun i ↦ (f.map_mulVec (g : Matrix n n R) v i).symm
+  exact Matrix.map_mulVec_comp f _ v
 
 end Matrix.SpecialLinearGroup
 
