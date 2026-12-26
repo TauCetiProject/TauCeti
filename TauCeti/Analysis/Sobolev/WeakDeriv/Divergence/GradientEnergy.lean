@@ -174,8 +174,8 @@ theorem IsSolenoidalOn.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two
     (hU₂ : MemLp U 2 μ) :
     ∫ x, (U x).hilbertSchmidtNorm ^ 2 ∂μ =
       (∫ x, (U x - adjoint (U x)).hilbertSchmidtNorm ^ 2 ∂μ) / 2 := by
-  have htr : (fun x ↦ LinearMap.trace ℝ E (U x).toLinearMap) =ᵐ[μ] 0 := by
-    simpa using hu.hasWeakDivergenceOn.ae_eq (isSolenoidalOn_iff_hasWeakDivergenceOn.1 hdiv)
+  have htr : ∀ᵐ x ∂μ, LinearMap.trace ℝ E (U x) = 0 := by
+    simpa using hu.ae_trace_eq_zero_of_isSolenoidalOn hdiv
   have h0 : ∫ x, LinearMap.trace ℝ E (U x).toLinearMap ^ 2 ∂μ = 0 :=
     integral_eq_zero_of_ae <| by filter_upwards [htr] with x hx; simp [hx]
   rw [hu.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two_add_trace_sq hu₂ hU₂, h0, add_zero]
