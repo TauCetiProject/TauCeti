@@ -180,13 +180,9 @@ the capped surface is the cylindrical weight of the pair of pants: the point lie
 theorem cappedCylindricalWeight_positiveEndChart_inf_add {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
     {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
     cappedCylindricalWeight (positiveEndChart inf ζ + (c, 0)) =
-      cylindricalWeight (positiveEndChart inf ζ + (c, 0)) := by
-  refine cappedCylindricalWeight_eq_cylindricalWeight ?_
-  have h2 := two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ
-  have h := norm_sub_norm_le (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) (-(c : ℂ))
-  rw [sub_neg_eq_add, norm_neg, Complex.norm_real, Real.norm_of_nonneg hc₀] at h
-  rw [TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero]
-  linarith
+      cylindricalWeight (positiveEndChart inf ζ + (c, 0)) :=
+  cappedCylindricalWeight_eq_cylindricalWeight
+    (half_le_norm_positiveEndChart_inf_add ((abs_of_nonneg hc₀).trans_le hc₁) hζ)
 
 /-- Beyond the height `0` of the input end, `|w - 1|² ≤ 5 ρ⁻¹` for the cylindrical weight `ρ` of the
 capped surface. -/

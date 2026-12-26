@@ -166,8 +166,8 @@ theorem exists_simpleHolding_eLpNorm_sub_lt_timeMeasure
   refine ⟨n, τ, a, C, hτ₀, hτ, ha, hb, ?_⟩
   have hp := isStronglyPredictable_simpleHolding (ℱ := ℱ) ha
   have hs : StronglyMeasurable[ℱ.predictable]
-      (fun p ↦ simpleHolding τ n a p.1 p.2 - H p.1 p.2) := by
-    simpa only [Pi.sub_def, Function.uncurry_def] using hp.sub hH
+      (fun p ↦ simpleHolding τ n a p.1 p.2 - H p.1 p.2) :=
+    hp.sub hH
   rwa [ℱ.predictableMeasure_def, eLpNorm_trim ℱ.predictable_le_prod hs] at herr
 
 end MeasureTheory.Filtration
@@ -190,18 +190,13 @@ theorem exists_seq_simpleHolding_ae_tendsto_lintegral_eNorm_sub_sq
       ∀ᵐ ω ∂P, Tendsto (fun m ↦ ∫⁻ t,
         ‖simpleHolding (τ m) (n m) (a m) t ω - H t ω‖ₑ ^ 2
           ∂TauCeti.Probability.timeMeasure T) atTop (𝓝 0) := by
-  classical
   let ν := TauCeti.Probability.timeMeasure T
   let K (m : ℕ) (t : ℝ≥0) (ω : Ω) := if ‖H t ω‖ ≤ m then H t ω else 0
-  have hK (m : ℕ) : IsStronglyPredictable ℱ (K m) :=
-    hH.ite (measurableSet_le hH.norm.measurable measurable_const) stronglyMeasurable_const
-  have hKbound (m : ℕ) (t : ℝ≥0) (ω : Ω) : ‖K m t ω‖ ≤ m := by
-    simp only [K]
-    split_ifs with h <;> simp_all
-  have hK₂ (m : ℕ) : MemLp (Function.uncurry (K m)) 2 (ν.prod P) := by
-    refine (memLp_const (m : ℝ)).mono'
-      ((hK m).mono ℱ.predictable_le_prod).aestronglyMeasurable ?_
-    exact Eventually.of_forall fun p ↦ hKbound m p.1 p.2
+  have hK (m : ℕ) : IsStronglyPredictable ℱ (K m) := hH.ite_norm_le m
+  have hK₂ (m : ℕ) : MemLp (Function.uncurry (K m)) 2 (ν.prod P) :=
+    .of_bound ((hK m).mono ℱ.predictable_le_prod).aestronglyMeasurable m <| .of_forall fun p ↦ by
+      simpa only [K, Function.uncurry_def, Set.indicator_apply, mem_ofPred_eq] using
+        TauCeti.norm_indicator_setOf_norm_le_le (H p.1) m.cast_nonneg p.2
   -- Approximate each bounded truncation with a summable sequence of expected errors.
   have hex (m : ℕ) := ℱ.exists_simpleHolding_eLpNorm_sub_lt_timeMeasure P T (hK m) (hK₂ m)
     (ε := ((1 / 2 : ℝ≥0) ^ m : ℝ≥0∞)) (by positivity)

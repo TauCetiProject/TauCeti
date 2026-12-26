@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.RingTheory.FittingIdeal.Generators
 import Mathlib.RingTheory.Etale.Kaehler
+import TauCeti.RingTheory.Kaehler.UnramifiedBase
 
 /-!
 # Base change of Fitting ideals
@@ -38,7 +39,8 @@ prime `p`, this identifies the zero locus of `Fitt_k(M)`: `Fitt_k(M) ⊆ p` exac
 The Kähler differentials of a base change are the base change of the Kähler differentials, so
 their Fitting ideals, which cut out the singular locus of a relative curve, are compatible with
 base change of the ground ring: if `B = S ⊗[R] A`, then `Fitt_k(Ω[B⁄S]) = Fitt_k(Ω[A⁄R]) B`.
-They are also carried to each other by an isomorphism of `R`-algebras.
+They are also carried to each other by an isomorphism of `R`-algebras, and more generally by
+compatible ring isomorphisms of the bases and of the algebras.
 
 ## Main results
 
@@ -46,6 +48,8 @@ They are also carried to each other by an isomorphism of `R`-algebras.
   submodule `N` of a projective module under a base change are the extensions of the
   minors ideals of `N`.
 * `Submodule.minorsIdeal_baseChange`: the same for `N.baseChange S`.
+* `IsBaseChange.minorsIdeal_range`: the minors ideals of the base change of a linear map into a
+  projective module are the extensions of those of the map.
 * `TauCeti.fittingIdeal_baseChange`: `Fitt_k(S ⊗[R] M) = Fitt_k(M) S`.
 * `IsBaseChange.fittingIdeal_eq_map`: the same for any base change of `M`, in particular for a
   localization of `M`.
@@ -56,12 +60,17 @@ They are also carried to each other by an isomorphism of `R`-algebras.
   `k < dim_{κ(p)} κ(p) ⊗[R] M`.
 * `TauCeti.fittingIdeal_zero_eq_top_iff`: `Fitt₀(M) = R` exactly when `M = 0`, and
   `TauCeti.fittingIdeal_zero_map_eq_top_iff`: `Fitt₀(M) S = S` exactly when `S ⊗[R] M = 0`.
+* `Submodule.minorsIdeal_finrank_eq_top_iff`: a submodule of a finite free module is everything
+  exactly when its maximal minors generate the unit ideal.
 * `TauCeti.fittingIdeal_zero_ne_bot_iff_isTorsion`: over a domain, `Fitt₀(M) ≠ 0` exactly when
   `M` is torsion.
 * `TauCeti.fittingIdeal_kaehlerDifferential_eq_map`: `Fitt_k(Ω[B⁄S]) = Fitt_k(Ω[A⁄R]) B` for
   `B = S ⊗[R] A`.
 * `TauCeti.fittingIdeal_kaehlerDifferential_eq_map_algEquiv`: `Fitt_k(Ω[B⁄R]) = e (Fitt_k(Ω[A⁄R]))`
   for an `R`-algebra isomorphism `e : A ≃ₐ[R] B`.
+* `RingEquiv.fittingIdeal_kaehlerDifferential_eq_map`:
+  `Fitt_k(Ω[B'⁄A']) = e_B (Fitt_k(Ω[B⁄A]))` for ring isomorphisms `e_A : A ≃+* A'` and
+  `e_B : B ≃+* B'` compatible with the algebra maps.
 
 ## References
 
@@ -177,6 +186,19 @@ theorem minorsIdeal_span_image [Projective R F] (hj : IsBaseChange S j)
     rw [Ideal.mem_comap, ← hmap]
     exact Submodule.det_mem_minorsIdeal _ fun i ↦ Submodule.subset_span ⟨v i, hv i, rfl⟩
 
+/-- Let `j : F → W` exhibit `W` as the base change of a projective `R`-module `F` to `S`, and let
+`ψ : M' → W` be an `S`-linear map compatible through `i : M → M'` and `j` with an `R`-linear map
+`φ : M → F`. If the image of `i` spans `M'` over `S`, in particular if `M'` is the base change of
+`M`, then the minors ideals of `ψ` are the extensions to `S` of those of `φ`. -/
+theorem minorsIdeal_range [Projective R F] (hj : IsBaseChange S j) {M M' : Type*}
+    [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module S M'] {i : M → M'}
+    (hi : Submodule.span S (Set.range i) = ⊤) {φ : M →ₗ[R] F} {ψ : M' →ₗ[S] W}
+    (h : ∀ m, ψ (i m) = j (φ m)) (p : ℕ) :
+    (range ψ).minorsIdeal p = ((range φ).minorsIdeal p).map (algebraMap R S) := by
+  have hψ : ψ ∘ i = j ∘ φ := funext h
+  rw [← hj.minorsIdeal_span_image, range_eq_map, ← hi, Submodule.map_span, ← Set.range_comp, hψ,
+    coe_range, ← Set.range_comp]
+
 end IsBaseChange
 
 namespace Submodule
@@ -286,6 +308,14 @@ theorem fittingIdeal_zero_eq_top_iff : fittingIdeal R M 0 = ⊤ ↔ Subsingleton
   exact p.isPrime.ne_top <| top_le_iff.mp <|
     h ▸ (fittingIdeal_le_iff_lt_finrank p.asIdeal 0).mpr finrank_pos
 
+/-- A submodule `N` of a finite free module is everything exactly when its ideal of maximal minors
+is the unit ideal. -/
+theorem _root_.Submodule.minorsIdeal_finrank_eq_top_iff [Free R F] [Module.Finite R F]
+    {N : Submodule R F} : N.minorsIdeal (finrank R F) = ⊤ ↔ N = ⊤ := by
+  rw [← Submodule.Quotient.subsingleton_iff (p := N),
+    ← fittingIdeal_zero_eq_top_iff (R := R) (M := F ⧸ N),
+    fittingIdeal_eq_minorsIdeal_ker N.mkQ_surjective, N.ker_mkQ, Nat.sub_zero]
+
 /-- The base change `S ⊗[R] M` of a finite module `M` vanishes exactly when `Fitt₀(M)` extends to
 the unit ideal of `S`. -/
 theorem fittingIdeal_zero_map_eq_top_iff (S : Type*) [CommRing S] [Algebra R S] :
@@ -340,6 +370,28 @@ theorem fittingIdeal_kaehlerDifferential_eq_map_algEquiv (e : A ≃ₐ[R] B) (k 
   have : Algebra.FormallyEtale A B :=
     .of_equiv (AlgEquiv.ofCommutes (e := e.toRingEquiv) fun _ ↦ rfl : A ≃ₐ[A] B)
   exact (KaehlerDifferential.isBaseChange_of_formallyEtale R A B).fittingIdeal_eq_map k
+
+omit [Algebra R A] [Algebra R B] [Module.Finite A Ω[A⁄R]] [Module.Finite B Ω[B⁄R]] in
+/-- **Fitting ideals of Kähler differentials are invariant under isomorphism of pairs**: ring
+isomorphisms `e_A : A ≃+* A'` and `e_B : B ≃+* B'` compatible with the algebra maps carry
+`Fitt_k(Ω[B⁄A])` to `Fitt_k(Ω[B'⁄A'])`. -/
+theorem _root_.RingEquiv.fittingIdeal_kaehlerDifferential_eq_map {A' B' : Type*} [CommRing A']
+    [CommRing B'] [Algebra A B] [Algebra A' B'] [Module.Finite B Ω[B⁄A]]
+    [Module.Finite B' Ω[B'⁄A']] (eA : A ≃+* A') (eB : B ≃+* B')
+    (h : ∀ a, eB (algebraMap A B a) = algebraMap A' B' (eA a)) (k : ℕ) :
+    fittingIdeal B' Ω[B'⁄A'] k = (fittingIdeal B Ω[B⁄A] k).map eB := by
+  -- View `B'` as an `A`-algebra through `e_A`; then `e_B` is an isomorphism of `A`-algebras, and
+  -- `Ω[B'⁄A] = Ω[B'⁄A']` because `A → A'` is bijective, hence formally unramified.
+  let _ : Algebra A A' := eA.toRingHom.toAlgebra
+  let _ : Algebra A B' := ((algebraMap A' B').comp eA.toRingHom).toAlgebra
+  have : IsScalarTower A A' B' := .of_algebraMap_eq fun _ ↦ rfl
+  have : Algebra.FormallyUnramified A A' := .of_surjective (Algebra.ofId A A') eA.surjective
+  let e := KaehlerDifferential.equivOfFormallyUnramifiedBase A A' B'
+  have : Module.Finite B' Ω[B'⁄A] := .equiv e.symm
+  rw [← fittingIdeal_congr e,
+    fittingIdeal_kaehlerDifferential_eq_map_algEquiv (AlgEquiv.ofCommutes eB h)]
+  -- `AlgEquiv.ofCommutes eB h` has the same underlying function as `eB`.
+  rfl
 
 end KaehlerEquiv
 

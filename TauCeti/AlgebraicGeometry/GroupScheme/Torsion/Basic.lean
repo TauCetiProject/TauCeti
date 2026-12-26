@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 import TauCeti.Algebra.Group.Coprime
 import TauCeti.CategoryTheory.Linear.CoprimeKernels
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
 import TauCeti.CategoryTheory.Preadditive.NSMul
 
 /-!
@@ -417,12 +418,7 @@ theorem isPullback_pullback_map_zpow {T : Scheme.{u}} (f : T ⟶ S) {A B : Over 
     {i : A ⟶ B} {n : ℤ} (hi : IsPullback i (toUnit A) (𝟙 B ^ n) η[B]) :
     IsPullback ((Over.pullback f).map i) (toUnit ((Over.pullback f).obj A))
       (𝟙 ((Over.pullback f).obj B) ^ n) η[(Over.pullback f).obj B] := by
-  refine (hi.map (Over.pullback f)).of_iso (Iso.refl _) (Iso.refl _)
-    (Functor.Monoidal.εIso (Over.pullback f)).symm (Iso.refl _) ?_ ?_ ?_ ?_
-  · simp
-  · exact toUnit_unique _ _
-  · simp
-  · simp
+  simpa using Over.isPullback_pullback_map_one f hi
 
 /-- Base change along `s : T ⟶ S` takes multiplication by `n` on `G` to multiplication by `n` on
 the base change of `G`. -/
@@ -442,12 +438,10 @@ noncomputable def torsionBaseChangeIso {T : Scheme.{u}} (s : T ⟶ S) (n : ℤ) 
 @[reassoc (attr := simp)]
 theorem torsionBaseChangeIso_hom_hom_hom_torsionι {T : Scheme.{u}} (s : T ⟶ S) (n : ℤ) :
     (torsionBaseChangeIso G s n).hom.hom.hom ≫ torsionι ((Over.pullback s).mapCommGrp.obj G) n =
-      (Over.pullback s).map (torsionι G n) := by
-  -- the inclusion of the base change of `G[n]` is the base change of the inclusion of `G[n]`
-  have h := ((Category.assoc _ _ _).trans ((kernelBaseChangeIso s _).hom ≫=
-    kernelIsoOfEq_hom_comp_ι (pullback_mapGrp_map_intCast G s n))).trans
-      (kernelBaseChangeIso_hom_comp_ι s _)
-  exact congrArg (fun f ↦ f.hom.hom) h
+      (Over.pullback s).map (torsionι G n) :=
+  congrArg (fun f ↦ f.hom.hom)
+    (kernelBaseChangeIso_hom_comp_kernelIsoOfEq_hom_comp_ι s _
+      (pullback_mapGrp_map_intCast G s n))
 
 variable {G} in
 /-- The base-change comparison for the `n`-torsion is natural: it intertwines the base change of

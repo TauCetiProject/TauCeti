@@ -13,8 +13,10 @@ public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
 public import Mathlib.SetTheory.Cardinal.ENat
+import Mathlib.CategoryTheory.MorphismProperty.Retract
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import TauCeti.Algebra.Category.ModuleCat.Products
+import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.Products
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Dimension.LinearMap
@@ -35,6 +37,9 @@ a positive gap has finite rank.
 * `TauCeti.PersistenceModule R`: the functor category `ℝ ⥤ ModuleCat.{0} R`.
 * `TauCeti.IsPFD V`: every `V_t` is a finite `R`-module (pointwise finite generation; over a
   field this is pointwise finite-dimensionality).
+* `TauCeti.PersistenceModule.IsCriticalSet V A`: the structure maps are isomorphisms across
+  intervals `(s, t]` avoiding `A`.
+* `TauCeti.PersistenceModule.IsFiniteType V`: `IsPFD V` with a finite critical set.
 * `TauCeti.rankInv V s t`: the rank invariant.
 * `TauCeti.IsQTame V`: `rankInv V s t < ⊤` whenever `s < t`.
 
@@ -84,6 +89,26 @@ Over a field this says that every `V_t` is finite-dimensional (pointwise finite-
 def IsPFD (V : PersistenceModule R) : Prop :=
   ∀ t, Module.Finite R (V.obj t)
 
+/-- A finite set `A` is a critical set for `V` if the structure map from `s` to `t` is an
+isomorphism whenever `(s, t]` avoids `A`. The set need not be minimal. -/
+def PersistenceModule.IsCriticalSet (V : PersistenceModule R) (A : Finset ℝ) : Prop :=
+  ∀ s t (h : s ≤ t), (∀ a ∈ A, a ∉ Set.Ioc s t) → IsIso (V.map (homOfLE h))
+
+/-- The structure map condition characterizing a critical set. -/
+theorem PersistenceModule.isCriticalSet_iff {V : PersistenceModule R} {A : Finset ℝ} :
+    V.IsCriticalSet A ↔ ∀ s t (h : s ≤ t), (∀ a ∈ A, a ∉ Set.Ioc s t) →
+      IsIso (V.map (homOfLE h)) := Iff.rfl
+
+/-- A persistence module is of **finite type** if each fiber is finitely generated and
+the structure maps are isomorphisms across every interval `(s, t]` avoiding some fixed
+finite set of critical parameters. -/
+def PersistenceModule.IsFiniteType (V : PersistenceModule R) : Prop :=
+  IsPFD V ∧ ∃ A, V.IsCriticalSet A
+
+/-- The pointwise finiteness and critical set conditions for finite type. -/
+theorem PersistenceModule.isFiniteType_iff {V : PersistenceModule R} :
+    V.IsFiniteType ↔ IsPFD V ∧ ∃ A, V.IsCriticalSet A := Iff.rfl
+
 /-- The rank invariant: `rankInv V s t` is the rank of the structure map `V_s → V_t` in `ℕ∞`
 (an infinite rank is `⊤`) when `s ≤ t`, and `0` when `t < s`. -/
 def rankInv (V : PersistenceModule R) (s t : ℝ) : ℕ∞ :=
@@ -98,6 +123,12 @@ variable {V W : PersistenceModule R} {s s' t t' : ℝ}
 
 /-- Unfolding `IsPFD`. -/
 theorem isPFD_iff : IsPFD V ↔ ∀ t, Module.Finite R (V.obj t) := Iff.rfl
+
+/-- Pointwise finite generation passes to retracts of persistence modules. -/
+theorem IsPFD.of_retract (hV : IsPFD V) (r : Retract W V) : IsPFD W :=
+  isPFD_iff.mpr fun t ↦
+    have := isPFD_iff.mp hV t
+    (r.app t).moduleFinite
 
 /-- Unfolding `rankInv`. -/
 theorem rankInv_def (V : PersistenceModule R) (s t : ℝ) :
@@ -243,3 +274,32 @@ theorem isQTame_congr (e : V ≅ W) : IsQTame V ↔ IsQTame W := by
   simp only [isQTame_iff, e.rankInv_congr]
 
 end CategoryTheory.Iso
+
+namespace TauCeti.PersistenceModule
+
+variable {R : Type*} [Ring R] {V W : PersistenceModule R} {A B : Finset ℝ}
+
+/-- Every finite superset of a critical set is also a critical set. -/
+theorem IsCriticalSet.mono (h : V.IsCriticalSet A) (hAB : A ⊆ B) :
+    V.IsCriticalSet B :=
+  fun s t hst hgap ↦ h s t hst fun a ha ↦ hgap a (hAB ha)
+
+/-- A critical set for a persistence module is also a critical set for each retract. -/
+theorem IsCriticalSet.of_retract (h : V.IsCriticalSet A) (r : Retract W V) :
+    W.IsCriticalSet A := by
+  intro s t hst hgap
+  exact (MorphismProperty.isomorphisms _).of_retract
+    (((evaluation ℝ (ModuleCat.{0} R)).map (homOfLE hst)).retractArrowApp r)
+    (h s t hst hgap)
+
+/-- A critical set for a persistence module works for any isomorphic module. -/
+theorem IsCriticalSet.of_iso (h : V.IsCriticalSet A) (e : V ≅ W) :
+    W.IsCriticalSet A :=
+  fun s t hst hgap ↦ (NatIso.isIso_map_iff e _).mp (h s t hst hgap)
+
+/-- Finite type is preserved by isomorphisms of persistence modules. -/
+theorem IsFiniteType.of_iso (h : V.IsFiniteType) (e : V ≅ W) : W.IsFiniteType := by
+  obtain ⟨hV, A, hA⟩ := h
+  exact ⟨e.isPFD_congr.mp hV, A, hA.of_iso e⟩
+
+end TauCeti.PersistenceModule

@@ -105,7 +105,7 @@ theorem mem_resolventSet_real {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) : x ∈ reso
 /-- Off the real axis the real resolvent kernel is continuous. -/
 theorem continuous_resolvent_real {z : ℂ} (hz : z.im ≠ 0) : Continuous (resolvent (R := ℝ) z) :=
   continuous_iff_continuousAt.2 fun x ↦
-    (spectrum.hasDerivAt_resolvent_const_left (mem_resolventSet_real hz x)).continuousAt
+    (hasDerivAt_resolvent_const_left (mem_resolventSet_real hz x)).continuousAt
 
 /-- The reciprocal kernel is bounded in a ball around a point off the real axis. -/
 theorem norm_sub_inv_le_of_mem_ball {z w : ℂ}

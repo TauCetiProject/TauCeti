@@ -118,11 +118,7 @@ theorem isOrientationPreservingAt_complexManifoldOrientation_of_even (hn : Even 
         (finrank_quotientModelSpace_stabilizer_unitaryGroupMomentMap x₀))
       (complexManifoldOrientation (Fin n → ℂ) (ComplexProjectiveSpace n)) Φ y := by
   rw [← orientation_neg_two_pi_smul_fubiniStudyForm_of_even hn]
-  -- `hΦσ` and the hypothesis of the transport lemma differ only in the proofs of
-  -- `IsManifold _ 1 _` inside the abbreviation `SmoothForm`; comparing underlying rough forms
-  -- lets unification discharge them by proof irrelevance instead of unfolding `SmoothForm`.
-  exact SmoothTwoForm.IsNondegenerate.isOrientationPreservingAt_orientation _ _ _ _ hΦ
-    (Subtype.ext (congrArg Subtype.val hΦσ)) y
+  exact SmoothTwoForm.IsNondegenerate.isOrientationPreservingAt_orientation _ _ _ _ hΦ hΦσ y
 
 /-- **The KKS orientation of `CPⁿ` in odd complex dimension.** For odd `n`, a smooth map from the
 coadjoint orbit through `⟨Π_x₀, ·⟩` to `CPⁿ` which pulls `-2π ω_FS` back to the KKS form, such as
@@ -148,11 +144,7 @@ theorem isOrientationReversingAt_complexManifoldOrientation_of_odd (hn : Odd n)
       (complexManifoldOrientation (Fin n → ℂ) (ComplexProjectiveSpace n)) Φ y := by
   rw [← Manifold.Orientation.isOrientationPreservingAt_neg_right,
     ← orientation_neg_two_pi_smul_fubiniStudyForm_of_odd hn]
-  -- `hΦσ` and the hypothesis of the transport lemma differ only in the proofs of
-  -- `IsManifold _ 1 _` inside the abbreviation `SmoothForm`; comparing underlying rough forms
-  -- lets unification discharge them by proof irrelevance instead of unfolding `SmoothForm`.
-  exact SmoothTwoForm.IsNondegenerate.isOrientationPreservingAt_orientation _ _ _ _ hΦ
-    (Subtype.ext (congrArg Subtype.val hΦσ)) y
+  exact SmoothTwoForm.IsNondegenerate.isOrientationPreservingAt_orientation _ _ _ _ hΦ hΦσ y
 
 end LieGroup
 

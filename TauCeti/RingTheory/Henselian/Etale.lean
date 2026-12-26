@@ -12,15 +12,11 @@ public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Unramified.LocalStructure
 
-import Mathlib.Algebra.MvPolynomial.Eval
-import Mathlib.RingTheory.Smooth.StandardSmooth
 import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Henselian.Section
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
-import TauCeti.RingTheory.TensorProduct.LiftEquiv
-import TauCeti.RingTheory.Unramified.Diagonal
 
 /-!
 # Sections of étale algebras over a Henselian local ring
@@ -30,13 +26,8 @@ Reducing modulo the maximal ideal is a bijection from `R`-algebra maps `S → R`
 `S → k` (`TauCeti.HenselianLocalRing.comp_bijective`): every `k`-point of `S` lifts uniquely to an
 `R`-point. This is one of the equivalent characterisations of Henselian local rings, and the
 analogue for the maximal ideal of `Algebra.FormallyEtale.comp_bijective`, where the ideal is
-square-zero.
-
-For a standard étale algebra `R[X]_g ⧸ (f)` an `R`-point is a root `a` of `f` with `g(a)` a unit,
-so this is Hensel's lemma: `f'(a)` is a unit at such a root. A general étale algebra is standard
-étale after inverting an element `g` outside the kernel of a given `k`-point
-(`Algebra.IsEtaleAt.exists_isStandardEtale`), and both `k`-points and their lifts extend
-uniquely to the localisation.
+square-zero. It is the case of the Henselian pair `(R, 𝔪_R)` of
+`TauCeti.HenselianRing.comp_bijective`, since `k` is `R ⧸ 𝔪_R` by definition.
 
 In terms of prime ideals, an `R`-algebra retraction `τ : S → R` cuts out the prime `𝔮 = τ⁻¹(𝔪_R)`
 lying over `𝔪_R` with `κ(𝔪_R) → κ(𝔮)` bijective; conversely, over a Henselian local ring every
@@ -93,34 +84,6 @@ section Henselian
 
 variable {R S : Type*} [CommRing R] [HenselianLocalRing R] [CommRing S] [Algebra R S]
 
-/-- The surjectivity half of `HenselianLocalRing.comp_bijective` for a standard étale algebra
-`R[X]_g ⧸ (f)`: its `R`-points are the roots of `f` at which `g` is a unit, and such a root over the
-residue field lifts by Hensel's lemma, because `f'` is a unit there. -/
-private theorem comp_surjective_of_isStandardEtale [Algebra.IsStandardEtale R S] :
-    Function.Surjective
-      ((Algebra.ofId R (ResidueField R)).comp : (S →ₐ[R] R) → S →ₐ[R] ResidueField R) := by
-  intro ψ
-  obtain ⟨P⟩ := Algebra.IsStandardEtale.nonempty_standardEtalePresentation (R := R) (S := S)
-  -- Reduction commutes with evaluating polynomials over `R`.
-  have hres (a : R) (p : R[X]) : residue R (aeval a p) = aeval (residue R a) p := by
-    rw [← ResidueField.algebraMap_eq, aeval_algebraMap_apply]
-  have hy := P.hasMap.map ψ
-  obtain ⟨a₀, ha₀⟩ := residue_surjective (ψ P.x)
-  obtain ⟨a, ha, haa₀⟩ := HenselianLocalRing.is_henselian P.f P.monic_f a₀
-    (by rw [← residue_eq_zero_iff, ← coe_aeval_eq_eval, hres, ha₀]; exact hy.1)
-    (by
-      rw [← residue_ne_zero_iff_isUnit, ← coe_aeval_eq_eval, hres, ha₀]
-      exact hy.isUnit_derivative_f.ne_zero)
-  have hra : residue R a = ψ P.x := by
-    rw [← ha₀, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff]
-    exact haa₀
-  have hP : P.HasMap a := by
-    refine ⟨ha, ?_⟩
-    rw [← residue_ne_zero_iff_isUnit, hres, hra]
-    exact hy.2.ne_zero
-  refine ⟨(P.lift a hP).comp P.equivRing.toAlgHom, P.hom_ext ?_⟩
-  simp [hra]
-
 /-- Over a Henselian local ring `R`, reduction modulo the maximal ideal is a bijection from the
 `R`-points of an étale `R`-algebra `S` to its points over the residue field: every `R`-algebra map
 `S → k` lifts uniquely to an `R`-algebra map `S → R`. Compare
@@ -129,22 +92,9 @@ arbitrary base. -/
 @[stacks 04GG "sections of étale algebras through a residue field point"]
 theorem comp_bijective [Algebra.Etale R S] :
     Function.Bijective
-      ((Algebra.ofId R (ResidueField R)).comp : (S →ₐ[R] R) → S →ₐ[R] ResidueField R) := by
-  -- Uniqueness holds for unramified algebras, as the maximal ideal is the Jacobson radical.
-  refine ⟨fun φ₁ φ₂ h ↦ Algebra.FormallyUnramified.ext_of_quotient_eq R S
-    (maximalIdeal R) (ringJacobson_eq_maximalIdeal R).ge (AlgHom.ext fun s ↦ ?_), fun ψ ↦ ?_⟩
-  · simpa [Ideal.Quotient.eq, ← residue_ne_zero_iff_isUnit, sub_eq_zero] using AlgHom.congr_fun h s
-  -- Invert some `g ∉ ker ψ` to make `S` standard étale, and extend `ψ` to `S[1/g]`.
-  have : (RingHom.ker (ψ : S →+* ResidueField R)).IsPrime := RingHom.ker_isPrime _
-  obtain ⟨g, hg, _⟩ := Algebra.IsEtaleAt.exists_isStandardEtale (R := R)
-    (RingHom.ker (ψ : S →+* ResidueField R))
-  have hg : IsUnit (ψ g) := isUnit_iff_ne_zero.mpr fun h ↦ hg (RingHom.mem_ker.mpr h)
-  let ψ' : Localization.Away g →ₐ[R] ResidueField R :=
-    IsLocalization.liftAlgHom (M := .powers g) (f := ψ) fun ⟨_, n, hn⟩ ↦ hn ▸ by
-      simpa using hg.pow n
-  obtain ⟨φ, hφ⟩ := comp_surjective_of_isStandardEtale ψ'
-  refine ⟨φ.comp (IsScalarTower.toAlgHom R S _), AlgHom.ext fun s ↦ ?_⟩
-  simpa [ψ'] using AlgHom.congr_fun hφ (algebraMap S _ s)
+      ((Algebra.ofId R (ResidueField R)).comp : (S →ₐ[R] R) → S →ₐ[R] ResidueField R) :=
+  -- `ResidueField R` is `R ⧸ maximalIdeal R` by definition.
+  HenselianRing.comp_bijective (maximalIdeal R)
 
 /-- Every residue-field point `ψ : S →ₐ[R] ResidueField R` of an étale `R`-algebra over a
 Henselian local ring `R` lifts to a unique `R`-algebra retraction `φ : S →ₐ[R] R`. -/
@@ -258,9 +208,8 @@ theorem comp_bijective_of_algebra :
     Function.Bijective
       ((IsScalarTower.toAlgHom R S (ResidueField S)).comp :
         (A →ₐ[R] S) → A →ₐ[R] ResidueField S) :=
-  -- Base change `A` to the étale `S`-algebra `S ⊗[R] A` and apply `comp_bijective` over `S`.
-  (AlgHom.restrictScalars_comp_bijective_iff R A (Algebra.ofId S (ResidueField S))).mpr
-    (comp_bijective (R := S) (S := S ⊗[R] A))
+  -- `ResidueField S` is `S ⧸ maximalIdeal S` by definition.
+  HenselianRing.comp_bijective_of_algebra (maximalIdeal S)
 
 end Relative
 

@@ -470,8 +470,7 @@ isomorphism of the spaces of values of the conditions with `g' ∘ e₁ = ψ ∘
 signs of the canonical orientations of `B` relative to `g` and of `B'` relative to `g'` agree.
 The isomorphisms carry one canonical orientation to the other
 (`TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation`), along which complex
-signs are natural (`Module.Ray.complexAugmentationSign_map_detLineCongr`), and `ψ` does not change
-them (`Module.Ray.complexAugmentationSign_restrictScalars_comp`). -/
+signs are natural (`Module.Ray.complexAugmentationSign_map_detLineCongr_of_equiv`). -/
 theorem IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_congr
     (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
     (hK : IsCompactOperator ⇑(B - A)) (hA' : IsComplexLinearMap J₁ J₁' (A' : E' →ₗ[ℝ] F'))
@@ -483,9 +482,7 @@ theorem IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_c
     (hA'.canonicalDetLineOrientation hA'F hK').complexAugmentationSign g' =
       (hA.canonicalDetLineOrientation hAF hK).complexAugmentationSign g := by
   rw [← hA.map_detLineCongr_canonicalDetLineOrientation hAF hK hA' hA'F hK' e₁ e₂ he₁ he₂ hAe hBe,
-    ← Module.Ray.complexAugmentationSign_restrictScalars_comp ψ,
-    Module.Ray.complexAugmentationSign_map_detLineCongr _ _ _
-      (g := (ψ.toLinearMap.restrictScalars ℝ) ∘ₗ g) hg]
+    Module.Ray.complexAugmentationSign_map_detLineCongr_of_equiv _ _ _ ψ hg]
 
 /-- **Complex signs of canonical orientations multiply over direct sums.** Let `A` and `A'` be
 Fredholm operators intertwining almost complex structures, `B` and `B'` operators with `B - A`
@@ -622,8 +619,9 @@ private theorem IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrien
       (A' := (A 0).prodMap (ContinuousLinearMap.piMap fun i : Fin n ↦ A i.succ))
       ((hAF 0).prodMap (IsFredholm.piMap fun i : Fin n ↦ hAF i.succ))
       ((hK 0).prodMap_sub_prodMap (IsCompactOperator.piMap_sub_piMap fun i : Fin n ↦ hK i.succ))
-      (Fin.consEquivL ℝ E).symm (Fin.consEquivL ℝ F).symm (fun _ ↦ by ext <;> simp [Fin.tail])
-      (fun _ ↦ by ext <;> simp [Fin.tail])
+      (Fin.consEquivL ℝ E).symm (Fin.consEquivL ℝ F).symm
+      (AlmostComplexStructure.consEquivL_symm_pi_apply J)
+      (AlmostComplexStructure.consEquivL_symm_pi_apply J')
       (ContinuousLinearMap.consEquivL_symm_comp_piMap A).symm
       (ContinuousLinearMap.consEquivL_symm_comp_piMap B).symm (Fin.consLinearEquiv ℂ W).symm
       (g' := (g 0).prodMap (LinearMap.piMap fun i : Fin n ↦ g i.succ))
@@ -663,7 +661,8 @@ theorem IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_p
     (A' := ContinuousLinearMap.piMap fun k ↦ A (e k)) (IsFredholm.piMap fun k ↦ hAF (e k))
     (IsCompactOperator.piMap_sub_piMap fun k ↦ hK (e k))
     (ContinuousLinearEquiv.piCongrLeft ℝ E e).symm (ContinuousLinearEquiv.piCongrLeft ℝ F e).symm
-    (fun _ ↦ by ext; simp) (fun _ ↦ by ext; simp)
+    (AlmostComplexStructure.piCongrLeft_symm_pi_apply e J)
+    (AlmostComplexStructure.piCongrLeft_symm_pi_apply e J')
     (ContinuousLinearMap.piCongrLeft_symm_comp_piMap e A).symm
     (ContinuousLinearMap.piCongrLeft_symm_comp_piMap e B).symm (LinearEquiv.piCongrLeft ℂ W e).symm
     (g' := LinearMap.piMap fun k ↦ g (e k)) (fun _ ↦ by ext; simp),

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Galois
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Basic
+import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Compatibility
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Galois
 
@@ -101,7 +102,7 @@ private def tateWeilAdd : TateModule ℓ W.toAffine.Point →+
     intro z
     apply TateModule.ext
     intro n
-    simp only [AddMonoidHom.add_apply, map_add, ← AddMonoidHom.comp_apply, TateModule.proj_lift]
+    simp only [add_apply, map_add, ← AddMonoidHom.comp_apply, TateModule.proj_lift]
     simp
 
 open scoped Classical in
@@ -235,7 +236,8 @@ theorem tateModuleWeilPairing_galoisRepresentation (σ : K ≃ₐ[F] K)
   apply Subtype.ext
   apply Units.ext
   simp only [toMul_ofMul, restrictRootsOfUnity_coe_apply, PadicTateTwist.coe_proj,
-    PadicTateTwist.coe_tateModuleProj_galoisRepresentation]
+    PadicTateTwist.galoisRepresentation_apply, TateModule.coe_proj_smul,
+    AlgEquiv.coe_toMul_smul]
   have h := congrArg (fun z : Additive (rootsOfUnity (ℓ ^ n) K) ↦ σ ((z.toMul : Kˣ) : K))
     (proj_tateModuleWeilPairing (E⁄K) hℓ x y n).symm
   simpa only [PadicTateTwist.coe_proj] using h

@@ -14,8 +14,8 @@ import TauCeti.Probability.Independence.InfinitePi
 /-!
 # Densities of inhomogeneous Poisson laws
 
-For a measurable intensity function `ρ : S → ℝ≥0` against a reference measure `μ`, the Poisson
-law with intensity `ρ · μ` on a window `W` has an explicit density against the Poisson law with
+For an intensity `ρ : S → ℝ≥0` a.e. measurable on a window `W` of finite reference measure `μ`,
+the Poisson law with intensity `ρ · μ` on `W` has an explicit density against the Poisson law with
 intensity `μ` on the same window:
 `poissonConfigDensity μ W ρ x = e^{μ(W) - ∫_W ρ dμ} ∏_{u ∈ x} ρ(u)`.
 This is the basic formula behind every Poisson likelihood: the likelihood ratio of two Poisson
@@ -105,11 +105,8 @@ private theorem poissonConfigDensity_toConfig_of_injective (μ : Measure S) (W :
   classical
   rw [poissonConfigDensity_def, toConfig_def, prod_image fun i _ j _ h ↦ hx h]
 
-/-- **Poisson densities.** For a reference measure `μ` without atoms in the window `W` and
-`μ(W) < ∞`, and a measurable intensity function `ρ`, the Poisson law with intensity `ρ · μ` on
-`W` is `poissonConfigDensity μ W ρ · poissonConfigLaw μ W`. When `∫_W ρ dμ = ∞` both sides
-are zero. -/
-theorem poissonConfigLaw_withDensity_eq [MeasurableEq S] (μ : Measure S) {W : Set S}
+private theorem poissonConfigLaw_withDensity_eq_of_measurable [MeasurableEq S]
+    (μ : Measure S) {W : Set S}
     [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞)
     {ρ : S → ℝ≥0} (hρ : Measurable ρ) :
     poissonConfigLaw (μ.withDensity fun u ↦ (ρ u : ℝ≥0∞)) W =
@@ -154,12 +151,35 @@ theorem poissonConfigLaw_withDensity_eq [MeasurableEq S] (μ : Measure S) {W : S
   simp only [div_eq_mul_inv]
   ring
 
+/-- **Poisson densities.** For a reference measure `μ` without atoms in the window `W` and
+`μ(W) < ∞`, and an intensity `ρ` a.e. measurable on `W`, the Poisson law with intensity
+`ρ · μ` on `W` is `poissonConfigDensity μ W ρ · poissonConfigLaw μ W`. When `∫_W ρ dμ = ∞`
+both sides are zero. -/
+theorem poissonConfigLaw_withDensity_eq [MeasurableEq S] (μ : Measure S) {W : Set S}
+    [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞)
+    {ρ : S → ℝ≥0} (hρ : AEMeasurable ρ (μ.restrict W)) :
+    poissonConfigLaw (μ.withDensity fun u ↦ (ρ u : ℝ≥0∞)) W =
+      (poissonConfigLaw μ W).withDensity (poissonConfigDensity μ W ρ) := by
+  -- replace `ρ` by a measurable intensity that agrees with it almost everywhere on `W`
+  have hmk : (fun u ↦ (ρ u : ℝ≥0∞)) =ᵐ[μ.restrict W] fun u ↦ (hρ.mk _ u : ℝ≥0∞) :=
+    hρ.ae_eq_mk.fun_comp _
+  have hrestrict : (μ.withDensity fun u ↦ (ρ u : ℝ≥0∞)).restrict W =
+      (μ.withDensity fun u ↦ (hρ.mk _ u : ℝ≥0∞)).restrict W := by
+    rw [restrict_withDensity_of_ne_top _ hW, restrict_withDensity_of_ne_top _ hW,
+      withDensity_congr_ae hmk]
+  rw [poissonConfigLaw_congr hrestrict,
+    poissonConfigLaw_withDensity_eq_of_measurable μ hW hρ.measurable_mk]
+  refine withDensity_congr_ae ?_
+  filter_upwards [ae_forall_mem_poissonConfigLaw μ W hmk] with x hxmk
+  rw [poissonConfigDensity_def, poissonConfigDensity_def, lintegral_congr_ae hmk,
+    Finset.prod_congr rfl hxmk]
+
 /-- **Normalisation of Poisson densities.** For a reference measure `μ` without atoms in the
-window `W`, `μ(W) < ∞`, and a measurable intensity function `ρ` with `∫_W ρ dμ < ∞`, the density
+window `W`, `μ(W) < ∞`, and an intensity `ρ` a.e. measurable on `W` with `∫_W ρ dμ < ∞`, the density
 `poissonConfigDensity μ W ρ` has integral one against `poissonConfigLaw μ W`. -/
 theorem lintegral_poissonConfigDensity_eq_one [MeasurableEq S] (μ : Measure S) {W : Set S}
-    [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞) {ρ : S → ℝ≥0} (hρ : Measurable ρ)
-    (hρW : ∫⁻ u in W, ρ u ∂μ ≠ ∞) :
+    [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞) {ρ : S → ℝ≥0}
+    (hρ : AEMeasurable ρ (μ.restrict W)) (hρW : ∫⁻ u in W, ρ u ∂μ ≠ ∞) :
     ∫⁻ x, poissonConfigDensity μ W ρ x ∂poissonConfigLaw μ W = 1 := by
   have hν : (μ.withDensity fun u ↦ (ρ u : ℝ≥0∞)) W ≠ ∞ :=
     (withDensity_apply_of_ne_top _ hW).trans_ne hρW

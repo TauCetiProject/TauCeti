@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CanonicalSpinor
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Spinor
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 
 /-!

@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+public import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Subtype
@@ -40,6 +41,8 @@ evaluation on integrable forms (`Distribution.extendL1`).
 * `TestFunction.toLp`: the class in `Lᵖ(μ)` of the restriction of a test function to `Ω`.
 * `TestFunction.ambientToLp`: the class in `Lᵖ(ν)` of a test function, for a measure `ν` on the
   ambient space, as a `𝕜`-linear map.
+* `TestFunction.ambientToLp_eq_toLp_toSchwartzMapCLM`: for a measure of temperate growth, the
+  class of a test function is the class of the Schwartz function it defines.
 * `TestFunction.inner_ambientToLp` and `TestFunction.inner_ambientToLp_left`: the `L²(ν)` inner
   product with the class of a test function is the integral of the pointwise inner product.
 * `TestFunction.integral_inner_fderiv_apply_eq_inner_holderL`: the pairing `∫ ⟪v, (v·∇)φ⟫` of
@@ -329,6 +332,14 @@ theorem norm_ambientToLp_sub (φ : 𝓓^{n}(Ω, F)) (g : Lp F p ν) :
     ‖ambientToLp 𝕜 p ν φ - g‖ = (eLpNorm (⇑φ - ⇑g) p ν).toReal := by
   rw [← dist_eq_norm, Lp.dist_def, eLpNorm_congr_ae ((coeFn_ambientToLp φ).sub .rfl)]
 
+/-- The `Lᵖ(ν)` distance from the class of a test function `φ` to `g` is `‖F - G‖_{Lᵖ(ν)}` for any
+representatives `F` of `φ` and `G` of `g`. -/
+theorem norm_ambientToLp_sub_of_ae_eq {φ : 𝓓^{n}(Ω, F)} {g : Lp F p ν} {F₀ G : E → F}
+    (hφ : ⇑φ =ᵐ[ν] F₀) (hg : g =ᵐ[ν] G) :
+    ‖ambientToLp 𝕜 p ν φ - g‖ = (eLpNorm (F₀ - G) p ν).toReal := by
+  rw [norm_ambientToLp_sub]
+  exact congrArg ENNReal.toReal (eLpNorm_congr_ae (hφ.sub hg))
+
 /-- The `Lᵖ(ν)` norm of the class of a test function is the `Lᵖ(ν)` norm of the function. -/
 theorem norm_ambientToLp (φ : 𝓓^{n}(Ω, F)) :
     ‖ambientToLp 𝕜 p ν φ‖ = (eLpNorm φ p ν).toReal := by
@@ -382,6 +393,15 @@ theorem norm_ambientToLp_sq (φ : 𝓓^{n}(Ω, F)) :
     ‖ambientToLp 𝕜 2 ν φ‖ ^ 2 = ∫ x, ‖φ x‖ ^ 2 ∂ν := by
   rw [ambientToLp_apply]
   exact MemLp.norm_toLp_sq _
+
+/-- For a measure `ν` of temperate growth, the class in `Lᵖ(ν)` of a test function is the class of
+the Schwartz function it defines. -/
+theorem ambientToLp_eq_toLp_toSchwartzMapCLM [SecondCountableTopologyEither E F]
+    [ν.HasTemperateGrowth] (φ : 𝓓(Ω, F)) :
+    ambientToLp 𝕜 p ν φ = (toSchwartzMapCLM ℝ φ).toLp p ν := by
+  refine Lp.ext ((coeFn_ambientToLp φ).trans ?_)
+  rw [← coe_toSchwartzMapCLM (𝕜 := ℝ) φ]
+  exact ((toSchwartzMapCLM ℝ φ).coeFn_toLp (zero_lt_one.trans_le Fact.out).ne' ν).symm
 
 end Ambient
 

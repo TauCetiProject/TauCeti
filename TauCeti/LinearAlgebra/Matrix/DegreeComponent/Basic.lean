@@ -175,6 +175,19 @@ theorem BlockTriangular.toBlock_mul_of_left_support {row : κ → ℤ} {col : ν
   · rw [hD i k (by omega), zero_mul]
   · rw [hB (by omega : col j < col k), mul_zero]
 
+/-- If `D i j = 0` wherever `col j - row i < n - m`, then the `(m, n)` block of
+`D.map f * B` is the mapped `(m, n)` block of `D` times `B.toSquareBlock col n`. -/
+theorem BlockTriangular.toBlock_map_mul_of_left_support {S : Type*} [Zero S]
+    {row : κ → ℤ} {col : ν → ℤ} {D : Matrix κ ν S} {B : Matrix ν ν A}
+    (hB : B.BlockTriangular col) (f : S → A) (hf : f 0 = 0) (m n : ℤ)
+    (hD : ∀ i j, col j - row i < n - m → D i j = 0) :
+    (D.map f * B).toBlock (fun i ↦ row i = m) (fun j ↦ col j = n) =
+      (D.toBlock (fun i ↦ row i = m) (fun j ↦ col j = n)).map f * B.toSquareBlock col n := by
+  have hmap (i j) (h : col j - row i < n - m) : D.map f i j = 0 := by
+    rw [Matrix.map_apply, hD i j h, hf]
+  rw [hB.toBlock_mul_of_left_support m n hmap]
+  exact congrArg (· * _) (Matrix.submatrix_map _ _ _ _)
+
 /-- On the block at grade gap `n - m`, left multiplication of a matrix vanishing below
 that gap by a block triangular matrix uses only the latter's diagonal block at `m`. -/
 theorem BlockTriangular.toBlock_mul_of_right_support {row : ν → ℤ} {col : ι → ℤ}
@@ -186,6 +199,21 @@ theorem BlockTriangular.toBlock_mul_of_right_support {row : ν → ℤ} {col : �
   rcases lt_or_gt_of_ne hk with hk | hk
   · rw [hB (by omega : row k < row i), zero_mul]
   · rw [hD k j (by omega), mul_zero]
+
+/-- If `D` vanishes where `μ j - ν i < n - m`, then the `(m, n)` block of
+`D.map ρ * A - B * D` uses only the corresponding block of `D` and the diagonal blocks
+of `A` at `n` and `B` at `m`. -/
+theorem toBlock_map_mul_sub_mul {ι κ L : Type*} [NonUnitalNonAssocSemiring L] [Sub L]
+    [Fintype ι] [Fintype κ] (ρ : L → L) (hρ : ρ 0 = 0) {μ : ι → ℤ} {ν : κ → ℤ}
+    (m n : ℤ) {A : Matrix ι ι L} {B : Matrix κ κ L} {D : Matrix κ ι L}
+    (hA : A.BlockTriangular μ) (hB : B.BlockTriangular ν)
+    (hD : ∀ i j, μ j - ν i < n - m → D i j = 0) :
+    (D.map ρ * A - B * D).toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n) =
+      (D.toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n)).map ρ * A.toSquareBlock μ n -
+        B.toSquareBlock ν m * D.toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n) := by
+  simpa only [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply] using
+    congrArg₂ (· - ·) (hA.toBlock_map_mul_of_left_support ρ hρ m n hD)
+      (hB.toBlock_mul_of_right_support m n hD)
 
 end Mul
 

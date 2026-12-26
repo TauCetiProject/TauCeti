@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Coset
+public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.NumberTheory.HeckeRing.Multiplication
 import TauCeti.NumberTheory.HeckeRing.Associativity
 public import TauCeti.RepresentationTheory.Invariants
@@ -89,7 +90,9 @@ inverted double coset `Γ₂ δ⁻¹ Γ₁` (`HeckeCoset.invEquiv`).
 * `HeckeCoset.invariantsHecke_one`: the identity double coset acts as the identity.
 * `HeckeCoset.invariantsHeckeOpposite_eq_sum_of_rightCosets`: if `D = ⊔ᵢ Γ₁ aᵢ`, the opposite
   operator of `D` is `v ↦ ∑ᵢ ρ(aᵢ⁻¹) v`; `HeckeCoset.invariantsHeckeOpposite_apply` is the same at
-  the chosen representatives `HeckeCoset.rightCosetRep`.
+  the chosen representatives `HeckeCoset.rightCosetRep`, and
+  `HeckeCoset.invariantsHeckeOpposite_funLeft_apply_one` evaluates it at `1` for the left
+  translations `Representation.funLeft` on functions.
 * `HeckeCoset.invariantsHeckeOpposite_map` and `HeckeCoset.invariantsHeckeOpposite_one`: the
   opposite operators commute with intertwining maps, and the identity double coset acts as the
   identity. Their reversed composition law, which needs the inversion anti-isomorphism, is
@@ -133,7 +136,7 @@ noncomputable def invariantsHecke (D : HeckeCoset Δ Γ₁ Γ₂) (ρ : Represen
       have hright (x k : G) (hk : k ∈ Γ₂) : f (x * k) = f x :=
         indicator_doubleCoset_mul_right (D.rep : G) x hk
       have hleft (k : Γ₁) (x : G) : (1 : Γ₁ →* R) k * f (k * x) = f x := by
-        rw [MonoidHom.one_apply, one_mul]
+        rw [one_apply, one_mul]
         exact indicator_doubleCoset_mul_left (D.rep : G) x k.property
       have hv : (v : V) ∈ weightSpace (ρ.comp Γ₂.subtype) 1 := by
         simpa only [weightSpace_one] using v.property
@@ -300,6 +303,16 @@ theorem invariantsHeckeOpposite_apply (D : HeckeCoset Δ Γ₁ Γ₂)
   refine D.invariantsHeckeOpposite_eq_sum_of_rightCosets ρ ?_ (op_rightCosetRep_smul_injective D) v
   rw [rep_def]
   exact doubleCoset_eq_iUnion_rightCosetRep D
+
+/-- For the left translations `Representation.funLeft` of `G` on functions `G → V`, the opposite
+action of `D` on an invariant function, evaluated at `1`, is the sum of its values at the chosen
+right-coset representatives `HeckeCoset.rightCosetRep`. -/
+theorem invariantsHeckeOpposite_funLeft_apply_one (D : HeckeCoset Δ Γ₁ Γ₂)
+    [Fintype (DecompQuotient Γ₂ Γ₁ (D.out : G)⁻¹)]
+    (Φ : invariants (((trivial R G V).funLeft G).comp Γ₁.subtype)) :
+    (D.invariantsHeckeOpposite ((trivial R G V).funLeft G) Φ : G → V) 1 =
+      ∑ w : DecompQuotient Γ₂ Γ₁ (D.out : G)⁻¹, (Φ : G → V) (rightCosetRep D w) := by
+  simp [invariantsHeckeOpposite_apply, Finset.sum_apply, funLeft_trivial_apply]
 
 variable {ρ} in
 /-- An intertwining map `φ` commutes with the opposite actions of a double coset on the

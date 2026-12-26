@@ -161,6 +161,32 @@ theorem mem_range_map_comapQuotientZPowers_iff (P : GL n (𝓜)) :
   rw [Matrix.GeneralLinearGroup.map_apply, mem_range_comapQuotientZPowers_iff,
     RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
 
+/-- Descend a shift-invariant invertible meromorphic matrix to the elliptic quotient. -/
+def descendGL (P : GL n 𝓜) (hP : Matrix.GeneralLinearGroup.map (rescale q).toRingHom P = P) :
+    GL n (MeromorphicFunction E) :=
+  ((mem_range_map_comapQuotientZPowers_iff q P).2 hP).choose
+
+/-- Pulling a descended invertible matrix back to the punctured plane recovers the original. -/
+@[simp] theorem map_comapQuotientZPowers_descendGL (P : GL n 𝓜)
+    (hP : Matrix.GeneralLinearGroup.map (rescale q).toRingHom P = P) :
+    Matrix.GeneralLinearGroup.map (comapQuotientZPowers q : MeromorphicFunction E →+* 𝓜)
+      (descendGL q P hP) = P :=
+  ((mem_range_map_comapQuotientZPowers_iff q P).2 hP).choose_spec
+
+/-- Pullback characterizes the descended matrix uniquely. -/
+theorem eq_descendGL_iff (P : GL n 𝓜)
+    (hP : Matrix.GeneralLinearGroup.map (rescale q).toRingHom P = P)
+    (Q : GL n (MeromorphicFunction E)) :
+    Q = descendGL q P hP ↔
+      Matrix.GeneralLinearGroup.map (comapQuotientZPowers q : MeromorphicFunction E →+* 𝓜) Q =
+        P := by
+  constructor
+  · rintro rfl
+    exact map_comapQuotientZPowers_descendGL q P hP
+  · intro h
+    exact (Matrix.GeneralLinearGroup.map_injective (comapQuotientZPowers q).injective)
+      (h.trans (map_comapQuotientZPowers_descendGL q P hP).symm)
+
 end EllipticDescent
 
 /-! ### Fundamental-solution freedom -/
@@ -189,6 +215,23 @@ theorem map_rescale_eq_mul_iff_existsUnique_elliptic {A Y Y' : GL n (𝓜)}
   · rintro ⟨Q, rfl⟩
     exact ⟨_, ⟨(mem_range_map_comapQuotientZPowers_iff q _).1 ⟨Q, rfl⟩, rfl⟩,
       fun P hP ↦ mul_left_cancel hP.2⟩
+
+/-- Replacing fundamental solutions by `Y'ⱼ = Yⱼ Dⱼ` with elliptic `D₀, DInf` transforms the
+connection matrix by `P' = DInf⁻¹ P D₀`. -/
+theorem eq_inv_mul_mul_of_map_comapQuotientZPowers
+    {Y₀ YInf Y'₀ Y'Inf : GL n 𝓜} {P P' D₀ DInf : GL n (MeromorphicFunction E)}
+    (hP : YInf⁻¹ * Y₀ =
+      Matrix.GeneralLinearGroup.map (comapQuotientZPowers q : (MeromorphicFunction E) →+* 𝓜) P)
+    (hP' : Y'Inf⁻¹ * Y'₀ =
+      Matrix.GeneralLinearGroup.map (comapQuotientZPowers q : (MeromorphicFunction E) →+* 𝓜) P')
+    (h0 : Y'₀ = Y₀ *
+      Matrix.GeneralLinearGroup.map (comapQuotientZPowers q : (MeromorphicFunction E) →+* 𝓜) D₀)
+    (hi : Y'Inf = YInf *
+      Matrix.GeneralLinearGroup.map (comapQuotientZPowers q : (MeromorphicFunction E) →+* 𝓜) DInf) :
+    P' = DInf⁻¹ * P * D₀ := by
+  apply Matrix.GeneralLinearGroup.map_injective (comapQuotientZPowers q).injective
+  rw [AlgHom.toRingHom_eq_coe, ← hP', h0, hi]
+  simp only [map_mul, map_inv, mul_inv_rev, ← hP, mul_assoc]
 
 end Freedom
 

@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.APriori
-public import TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Reading
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.ThinNeck
 
 /-!
 # Thin necks of pairs of pants converging to a broken pair of pants
@@ -35,25 +34,22 @@ with constants `C`, `κ > 0` and `ρ ≥ 0` independent of `k`, for all large `k
 are within `C e^{-κ (R_k - |s - R_k|)}` of the stationary cylinder over `x` on the neck
 `|s - R_k| ≤ R_k - ρ` of the end `q`, within `C e^{-κ (s - 2 R_k)}` of that over `x₊` for
 `s ≥ 2 R_k + ρ`, and within `C e^{-κ s}` of that over `y_r` for `s ≥ ρ` on every other end `r`.
-These are the conclusions of
-`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin`,
-with its hypotheses on the necks and ends derived from the convergence and the actions at the ends
-rather than assumed, as for Floer cylinders in
+These are the conclusions of the bounds read in end charts
+`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin`, for the positive
+end charts, with its hypotheses on the necks and ends derived from the convergence and the actions
+at the ends rather than assumed, as for Floer cylinders in
 `TauCeti.SymplecticForm.`
 `eventually_exists_ae_eq_jet_sub_preglue_and_norm_le_of_tendsto_hamiltonianAction`.
 
-The readings of `w_k` in the end charts are Floer half-cylinders beyond the height `max R₁ 0`, of
-period one in `t` (`TauCeti.Floer.positiveEndChart_add_one`). Their necks and ends are thin by the
-energy accounting and the isolation of nondegenerate orbits for half-cylinders
-(`TauCeti.SymplecticForm.`
-`eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck` and
-`TauCeti.SymplecticForm.`
-`eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end`),
-which ask only for the convergence of the loops of `w_k` at `t = 0` and in action. On the side of
-`u` these follow from the `C¹` convergence on `S` read through the end chart
-(`TauCeti.SymplecticForm.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn`),
-and on the side of `v` from the locally uniform convergence of the translates
-(`TauCeti.SymplecticForm.tendsto_hamiltonianAction_comp_add`).
+This is the instance for the positive end charts `φ'_r`, which map the half-plane `s > 0` into `S`
+(`TauCeti.Floer.positiveEndChart_mem_thricePuncturedSphereReal`) and are of period one in `t`
+(`TauCeti.Floer.positiveEndChart_add_one`), of the bounds for maps read along finitely many ends
+in such charts (in the same namespace,
+`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`). There the
+necks and ends are shown to be thin end by end, by
+`eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end` and
+`eventually_eventually_forall_norm_comp_sub_le_and_integral_le`, from the energy accounting and
+the isolation of nondegenerate orbits for half-cylinders.
 
 ## References
 
@@ -67,6 +63,7 @@ and on the side of `v` from the locally uniform convergence of the translates
 public section
 
 open Filter Set Function Topology TauCeti.ThricePuncturedSphere
+  TauCeti.ThricePuncturedSphere.Puncture
 open scoped NNReal Manifold
 
 namespace TauCeti.SymplecticForm
@@ -76,35 +73,11 @@ open Floer
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {W : Set (ℝ × V)} {K : Set V}
 
-/-- The reading `w ∘ φ'_r` in the positive end chart of an end `r` of a map `w`, `C³` on the pair of
-pants, whose reading lies in `K` and solves the Floer equation of `(J, H)` beyond the height `R₁`,
-is a Floer half-cylinder on `(max R₁ 0, ∞) × ℝ` with loops of period one in `K`. -/
-private theorem contDiffOn_comp_positiveEndChart_and_floer {H : ℝ → V → ℝ}
-    {J : ℝ → V → AlmostComplexStructure V} {w : ℝ × ℝ → V}
-    (hw : ContDiffOn ℝ 3 w thricePuncturedSphereReal) (r : Puncture) {R₁ : ℝ}
-    (hwK : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → (w ∘ positiveEndChart r) ζ ∈ K)
-    (hwF : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J ζ.2 ((w ∘ positiveEndChart r) ζ))
-      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w ∘ positiveEndChart r) ζ :
-        ℝ × ℝ →ₗ[ℝ] V)) :
-    ContDiffOn ℝ 3 (w ∘ positiveEndChart r) (Ioi (max R₁ 0) ×ˢ univ) ∧
-      (∀ s ∈ Ioi (max R₁ 0), Periodic (fun t ↦ (w ∘ positiveEndChart r) (s, t)) 1) ∧
-      (∀ s ∈ Ioi (max R₁ 0), ∀ t, (w ∘ positiveEndChart r) (s, t) ∈ K) ∧
-      ∀ z ∈ Ioi (max R₁ 0) ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        (J z.2 ((w ∘ positiveEndChart r) z))
-        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w ∘ positiveEndChart r) z :
-          ℝ × ℝ →ₗ[ℝ] V) :=
-  ⟨hw.comp (contDiff_positiveEndChart r 3).contDiffOn fun z hz ↦
-      positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right _ _).trans_lt hz.1),
-    fun s _ t ↦ by simp only [comp_apply, positiveEndChart_add_one],
-    fun s hs t ↦ hwK (s, t) ((le_max_left _ _).trans (le_of_lt hs)),
-    fun z hz ↦ hwF z ((le_max_left _ _).trans (le_of_lt hz.1))⟩
-
 /-- **Uniform neck and end bounds for pairs of pants converging to a broken pair of pants.** Let
 the end data `(J_r, H_r)` and the compact set `K` be as in
-`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin`,
-with the suspension of every `X_{H_r}` globally Lipschitz and every one-periodic orbit of every
-`H_r` in `K` nondegenerate. Let `x`, `x₊` be one-periodic orbits of `H_q` in `K` and `y_r` one of
+`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin`, with the
+suspension of every `X_{H_r}` globally Lipschitz and every one-periodic orbit of every `H_r` in `K`
+nondegenerate. Let `x`, `x₊` be one-periodic orbits of `H_q` in `K` and `y_r` one of
 `H_r` in `K` for every end `r ≠ q`. Let `u` be a `C¹` map on `S` whose readings along the ends
 converge to `x` and to the `y_r` at `t = 0` and in action, and `v` a `C¹` map whose loops have
 actions tending to `A_H(x)` as `s → -∞` and to `A_H(x₊)` as `s → ∞`, with `v(s, 0) → x₊(0)`. Let
@@ -187,57 +160,15 @@ theorem
         ‖(w k ∘ positiveEndChart r) (s, t) - y r t‖ +
           ‖fderiv ℝ (w k ∘ positiveEndChart r) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-              (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * Real.exp (-(κ * s))) := by
-  -- The readings of `w_k` in the end charts are Floer half-cylinders beyond `max R₁ 0`.
-  choose hrC hrper hrK hrF using fun r k ↦
-    contDiffOn_comp_positiveEndChart_and_floer (hw k) r (hwK r k) (hwF r k)
-  -- The loops of the readings of `w_k` converge to those of `u` near the first level, and to
-  -- those of `v` near the broken-off level.
-  have hslice (r : Puncture) := (eventually_gt_atTop (0 : ℝ)).mono fun _ hs ↦
-    ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn
-      (hH r).continuous isOpen_thricePuncturedSphereReal hu (fun k ↦ (hw k).of_le (by norm_num))
-      hwu hdwu (contDiff_positiveEndChart r 1)
-      (fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz.1) hs
-  have hR2 : Tendsto (fun k ↦ 2 * R k) l atTop := hR.const_mul_atTop two_pos
-  -- Once `2 R_k ≥ max R₁ 0 - s + 1`, the readings are `C¹` near the loop at `s + 2 R_k`.
-  have hAv (s : ℝ) := ω.tendsto_hamiltonianAction_comp_add (hH q).continuous (s := s)
-    ((hR2.eventually_ge_atTop (max R₁ 0 - s + 1)).mono fun k hk ↦ ((hrC q k).of_le
-      (by norm_num)).mono (prod_mono (Ioi_subset_Ioi (by linarith)) subset_rfl)) hv hwv hdwv
-  -- The return maps at the asymptotic orbits fix no nonzero vector.
-  have hdy (r : Puncture) {z : ℝ → V} (hzper : Periodic z 1)
-      (hz : ∀ t, HasDerivAt z (ω.hamiltonianVectorField (H r t) (z t)) t) (hzK : ∀ t, z t ∈ K)
-      (ξ : V) (hξ : dysonSeriesLeft
-        (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H r t)) (z t)) 1 ξ = ξ) : ξ = 0 :=
-    ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL r) ((hH r).of_le (by norm_num)) hz
-      (hnd r z hzper hz hzK) hξ
-  refine
-    exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin
-    (E := {r | r ≠ q}) (fun r _ ↦ hH r) (fun r _ ↦ hHper r) hW (fun r _ ↦ hJ r)
-    (fun r _ ↦ hJper r) hK hKW (fun r _ ↦ hJt r) hx (by simpa using hxper 0) (hdy q hxper hx hxK)
-    hxp (by simpa using hxpper 0) (hdy q hxpper hxp hxpK) hy
-    (fun r hr ↦ by simpa using hyper r hr 0)
-    (fun r hr ↦ hdy r (hyper r hr) (hy r hr) (hyK r hr)) (hR.eventually_ge_atTop 0) hw
-    (fun r _ ↦ hwK r) (fun r _ ↦ hwF r)
-    ?_ ?_ fun r hr ↦ ?_
-  -- The neck of the end `q` is thin.
-  · exact eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck (hH q)
-      (hHper q) hW (hJ q) (hJper q) hK hKW (hJt q) (hL q) (hnd q) hxper hx hxK hux hAux hAvx hR2
-      (hrC q) (hrper q) (hrK q) (hrF q) ((hslice q).mono fun _ h ↦ h.1)
-      ((hslice q).mono fun _ h ↦ h.2) (.of_forall hAv)
-  -- The end `q` beyond the neck is thin.
-  · exact eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end (hH q)
-      (hHper q) hW (hJ q) (hJper q) hK hKW (hJt q) (hL q) (hnd q) hxpper hxp hxpK hvxp hAvxp
-      (hR2.eventually_ge_atTop 0) (hrC q) (hrper q) (hrK q) (hrF q) hAwxp
-      (.of_forall fun s ↦ by simpa only [Prod.mk_add_mk, add_zero] using
-        (hwv.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ (s, 0)))
-      (.of_forall hAv)
-  -- The ends `r ≠ q`, which do not break, are thin.
-  · have h := eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end
-      (hH r) (hHper r) hW (hJ r) (hJper r) hK hKW (hJt r) (hL r) (hnd r) (hyper r hr) (hy r hr)
-      (hyK r hr) (huy r hr) (hAuy r hr) (c := fun _ ↦ 0) (.of_forall fun _ ↦ le_rfl)
-      (hrC r) (hrper r) (hrK r) (hrF r) (hAwy r hr)
-      ((hslice r).mono fun _ h ↦ by simpa only [add_zero] using h.1)
-      ((hslice r).mono fun _ h ↦ by simpa only [add_zero] using h.2)
-    simpa only [zero_add] using h
+              (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * Real.exp (-(κ * s))) :=
+  exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto
+    (E := {r | r ≠ q}) (Set.toFinite _) isOpen_thricePuncturedSphereReal
+    (contDiff_positiveEndChart q 3) (fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz)
+    (positiveEndChart_add_one q) (fun r _ ↦ contDiff_positiveEndChart r 3)
+    (fun _ _ _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz)
+    (fun r _ ↦ positiveEndChart_add_one r) (fun r _ ↦ hH r) (fun r _ ↦ hHper r) hW (fun r _ ↦ hJ r)
+    (fun r _ ↦ hJper r) hK hKW (fun r _ ↦ hJt r) (fun r _ ↦ hL r) (fun r _ ↦ hnd r) hx hxper hxK
+    hxp hxpper hxpK hy hyper hyK hu hv hux hAux huy hAuy hAvx hvxp hAvxp hR hw (hwK q) (hwF q)
+    (fun r _ ↦ hwK r) (fun r _ ↦ hwF r) hAwxp hAwy hwu hdwu hwv hdwv
 
 end TauCeti.SymplecticForm

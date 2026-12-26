@@ -44,7 +44,7 @@ theorem injOn_zpow_cellContent_of_prod_geom_sum_ne_zero {μ : YoungDiagram} {R :
     (hprod : ∏ d ∈ Finset.Icc 1 n, ∑ i ∈ Finset.range d, (Q : R) ^ i ≠ 0) (hμ : μ.card < n) :
     Set.InjOn (fun c ↦ ((Q ^ cellContent c : Rˣ) : R)) {c | IsAddable μ c} := by
   refine Units.val_injective.comp_injOn (injOn_zpow_cellContent (fun d hd hdn hQd ↦ ?_) hμ)
-  refine (TauCeti.prod_geom_sum_ne_zero_iff hQ _).mp hprod d
+  refine (TauCeti.prod_geom_sum_ne_zero_iff hQ _ (fun d ↦ d)).mp hprod d
     (Finset.mem_Icc.mpr ⟨by omega, hdn⟩) ?_
   rw [← Units.val_pow_eq_pow_val, hQd, Units.val_one]
 

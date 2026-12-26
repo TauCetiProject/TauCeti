@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
+public import TauCeti.QuantumGroups.HalfAlgebra.DividedPower
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Sum
 
@@ -29,20 +30,20 @@ Serre relations hold in `f`. It also records how `Sᵢⱼ` transforms under word
 diagonal scalings, from which the right skew derivatives kill it as well.
 
 The two computations behind the vanishing are the alternating `q`-binomial identity, for `Lⱼ`,
-and the rank-one formula `Lᵢ θᵢ^(n + 1) = qᵢ^n θᵢ^(n)`, which makes the contributions of
+and the rank-one formula `Lᵢ θᵢ^(n + 1) = qᵢ^n θᵢ^(n)`
+(`TauCeti.freeRemove_quantumDividedPower_succ`), which makes the contributions of
 neighbouring summands to `Lᵢ Sᵢⱼ` cancel in pairs.
 
 ## Main results
 
-* `TauCeti.freeRemove_quantumDividedPower_succ`: `Lᵢ θᵢ^(n + 1) = t^n θᵢ^(n)` when `χ i i = t²`
-  and `[n + 1]_t! ≠ 0`.
 * `TauCeti.freeRemove_serreSum`, `TauCeti.freeRemoveRight_serreSum`: the left and right skew
   derivatives kill the quantum Serre elements.
 * `TauCeti.serreSum_mem_halfRadical`: the quantum Serre elements lie in the radical `J`.
 * `TauCeti.serreSum_halfGenerator_eq_zero`: the quantum Serre relations hold in `f`.
+* `TauCeti.qCommString_halfGenerator_serreLength_eq_zero`: the same relations as the vanishing of
+  a `q`-commutator string, if `[1 - aᵢⱼ]! ≠ 0` at `qᵢ`.
 * `TauCeti.star_serreSum`, `TauCeti.diagScale_serreSum`: word reversal and the diagonal
-  scalings send `Sᵢⱼ` to a scalar multiple of itself; `TauCeti.diagScale_quantumDividedPower_ι`
-  does the same for the divided powers `θᵢ^(r)`.
+  scalings send `Sᵢⱼ` to a scalar multiple of itself.
 
 ## References
 
@@ -62,27 +63,6 @@ open FreeAlgebra Finset QuantizedEnvelopingAlgebra
 
 variable {I X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
 
-/-! ### Skew derivatives of divided powers -/
-
-section DividedPower
-
-variable [DecidableEq I] (χ : I → I → K)
-
-/-- In rank one, the left skew derivative lowers a divided power:
-`Lᵢ θᵢ^(n + 1) = t^n θᵢ^(n)` when `χ i i = t²` and `[n + 1]_t! ≠ 0`. -/
-theorem freeRemove_quantumDividedPower_succ {i : I} {t : K} (ht : χ i i = t ^ 2) {n : ℕ}
-    (hn : quantumFactorial t (n + 1) ≠ 0) :
-    freeRemove χ i (quantumDividedPower t (ι K i) (n + 1)) =
-      t ^ n • quantumDividedPower t (ι K i) n := by
-  have hsub := sub_inv_ne_zero_of_quantumFactorial_ne_zero n.succ_ne_zero hn
-  rw [quantumFactorial_succ, mul_ne_zero_iff] at hn
-  simp only [quantumDividedPower_def, map_smul, freeRemove_ι_pow_succ, ht, ← pow_mul,
-    sum_range_pow_two_mul_eq_pow_mul_quantumInteger hsub, smul_smul, quantumFactorial_succ]
-  congr 1
-  field_simp [hn.1, hn.2]
-
-end DividedPower
-
 /-! ### Word reversal and the torus on the quantum Serre elements -/
 
 section Symmetry
@@ -94,12 +74,6 @@ theorem star_serreSum (i j : I) :
     star (serreSum D q (ι K) i j) = (-1 : K) ^ D.serreLength i j • serreSum D q (ι K) i j := by
   rw [← MulOpposite.unop_op (star _), ← FreeAlgebra.starHom_apply, map_serreSum]
   simp only [FreeAlgebra.starHom_apply, star_ι, unop_serreSum]
-
-/-- A diagonal scaling `θₗ ↦ cₗ θₗ` multiplies the divided power `θᵢ^(r)` by `cᵢ^r`. -/
-theorem diagScale_quantumDividedPower_ι (c : I → K) (t : K) (i : I) (r : ℕ) :
-    diagScale c (quantumDividedPower t (ι K i) r) =
-      c i ^ r • quantumDividedPower t (ι K i) r := by
-  simp only [map_quantumDividedPower, diagScale_ι, quantumDividedPower_smul]
 
 /-- A diagonal scaling `θₗ ↦ cₗ θₗ` multiplies the quantum Serre element `Sᵢⱼ` by
 `cᵢ^(1 - aᵢⱼ) cⱼ`, its value on the degree of `Sᵢⱼ`. -/
@@ -244,6 +218,15 @@ theorem serreSum_halfGenerator_eq_zero {i j : I} (hij : i ≠ j)
   have h := (halfMk_eq_zero_iff (cartanBraiding D q) (cartanBraiding_symm D q) _).2
     (serreSum_mem_halfRadical D q hij hfac)
   simpa only [map_serreSum, halfMk_ι] using h
+
+/-- The `q`-commutator string of `θⱼ` under `θᵢ` of length `1 - aᵢⱼ` vanishes, by the quantum Serre
+relation, if `[1 - aᵢⱼ]! ≠ 0` at `qᵢ`. -/
+theorem qCommString_halfGenerator_serreLength_eq_zero {i j : I} (hij : i ≠ j)
+    (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
+    qCommString (q ^ D.symmetrizer i) (D.cartan i j)
+      (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i)
+      (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) j) (D.serreLength i j) = 0 := by
+  rw [qCommString_serreLength, serreSum_halfGenerator_eq_zero D q hij hfac, smul_zero]
 
 end Serre
 

@@ -14,10 +14,11 @@ import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.SingleOracle.Primrec
 import TauCeti.Computability.SingleOracle.Staged.Search
+import TauCeti.Computability.TypeTwo.Interpreter
 import TauCeti.Data.List.Sections
 
 /-!
-# Cantor space: the uniform modulus of a computation
+# Cantor space: the uniform modulus and the characterization of continuity
 
 Cantor space `ℕ → Bool` sits inside Baire space through `toBaire x n = (x n).toNat`. A map
 `F : (ℕ → Bool) → ℕ → Bool` is **computable relative to an advice stream** `p` when one oracle
@@ -38,6 +39,10 @@ Compactness is what makes the modulus uniform. On Baire space the continuous map
 `x ↦ (n ↦ x (x 0))` has no prefix length serving every input, as a regression example in
 `TauCeti/Examples/Computability/TypeTwo/Basic.lean` checks.
 
+The modulus makes every computable map continuous, and conversely a continuous map is computable
+relative to some advice: extend it to Baire space by reading positive entries as `true`, and apply
+the fixed interpreter to the extension, which agrees with the map on the points `toBaire x`.
+
 ## Main definitions
 
 * `TauCeti.TypeTwo.toBaire`: Cantor space inside Baire space.
@@ -47,6 +52,10 @@ Compactness is what makes the modulus uniform. On Baire space the continuous map
 
 * `TauCeti.TypeTwo.CantorComputableIn.exists_modulus`: a map on Cantor space computable relative
   to `p` has a modulus recursive in `p`, uniform over all inputs.
+* `TauCeti.TypeTwo.CantorComputableIn.continuous`: a map on Cantor space computable relative to
+  some advice is continuous.
+* `TauCeti.TypeTwo.continuous_iff_exists_cantorComputableIn`: a map on Cantor space is continuous
+  exactly when it is computable relative to some advice.
 
 ## References
 
@@ -85,10 +94,10 @@ theorem cantorComputableIn_iff {p : ℕ → ℕ} {F : (ℕ → Bool) → ℕ →
 private def answers (P : List ℕ) (w : List Bool) (m : ℕ) : List ℕ :=
   (List.range m).map fun z => if z % 2 = 0 then P.getD (z / 2) 0 else (w.getD (z / 2) false).toNat
 
-/-- The test at length `m`: on every binary word of length `m`, the sections of `m` copies of
-`[false, true]`, the run at fuel `m` succeeds. -/
+/-- The test at length `m`: on every binary word of length `m` (`List.allBoolLists m`), the run at
+fuel `m` succeeds. -/
 private def test (e : Code) (n m : ℕ) (P : List ℕ) : Bool :=
-  (List.replicate m [false, true]).sections.all fun w =>
+  (List.allBoolLists m).all fun w =>
     (Code.evaln (fun z => (answers P w m)[z]?) m e n).isSome
 
 /-- The search stage: `m` if the test at length `m` passes. -/
@@ -114,8 +123,8 @@ private theorem eq_of_test {p : ℕ → ℕ} {F : (ℕ → Bool) → ℕ → Boo
     {n m : ℕ} (ht : test e n m ((List.range m).map p) = true) {x y : ℕ → Bool}
     (hxy : ∀ i < m, x i = y i) : F x n = F y n := by
   set w := (List.range m).map x
-  have hw : w ∈ (List.replicate m [false, true]).sections :=
-    List.mem_sections_replicate.2 ⟨by simp [w], fun b _ => by cases b <;> simp⟩
+  have hw : w ∈ List.allBoolLists m :=
+    List.mem_allBoolLists.2 (by simp [w])
   have hwx : ∀ i < m, w.getD i false = x i := fun i hi => by
     simp [w, List.getD_eq_getElem?_getD, hi]
   have hwy : ∀ i < m, w.getD i false = y i := fun i hi => (hwx i hi).trans (hxy i hi)
@@ -182,8 +191,7 @@ private theorem primrec_answers :
 
 private theorem primrec_test (e : Code) :
     Primrec fun q : ℕ × ℕ × List ℕ => test e q.1 q.2.1 q.2.2 :=
-  Primrec.list_all (Primrec.list_sections.comp
-      (Primrec.list_replicate.comp (Primrec.fst.comp Primrec.snd) (Primrec.const [false, true])))
+  Primrec.list_all (Primrec.list_allBoolLists.comp (Primrec.fst.comp Primrec.snd))
     (Primrec.option_isSome.comp (Code.primrec_evaln_list.comp (Primrec.pair
       (primrec_answers.comp (Primrec.pair (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))
         (Primrec.pair Primrec.snd (Primrec.fst.comp (Primrec.snd.comp Primrec.fst)))))
@@ -219,5 +227,37 @@ theorem CantorComputableIn.exists_modulus {p : ℕ → ℕ} {F : (ℕ → Bool) 
     exact Part.mem_bind_iff.2 ⟨_, hmem, by simp [searchStage, Nat.find_spec (hex n)]⟩
   rw [← hμ]
   exact Code.recursiveIn_eval _ c
+
+/-- **Computable maps on Cantor space are continuous.** By the uniform modulus, each output
+coordinate is constant on a cylinder around every input. -/
+theorem CantorComputableIn.continuous {p : ℕ → ℕ} {F : (ℕ → Bool) → ℕ → Bool}
+    (hF : CantorComputableIn p F) : Continuous F := by
+  obtain ⟨μ, -, hμ⟩ := hF.exists_modulus
+  refine continuous_pi fun n => continuous_def.2 fun S _ => isOpen_iff_mem_nhds.2 fun x hx => ?_
+  -- the cylinder of length `μ n` around `x` is an open neighbourhood on which `F · n` is constant
+  refine Filter.mem_of_superset
+    ((PiNat.isOpen_cylinder (fun _ => Bool) x (μ n)).mem_nhds (PiNat.self_mem_cylinder x (μ n)))
+    fun y hy => ?_
+  rw [Set.mem_preimage, hμ y x n fun i hi => PiNat.mem_cylinder_iff.1 hy i hi]
+  exact hx
+
+/-- **Continuity is relative computability on Cantor space**: a map on Cantor space is continuous
+exactly when it is computable relative to some advice stream. -/
+theorem continuous_iff_exists_cantorComputableIn {F : (ℕ → Bool) → ℕ → Bool} :
+    Continuous F ↔ ∃ p, CantorComputableIn p F := by
+  refine ⟨fun hF => ?_, fun ⟨_, hp⟩ => hp.continuous⟩
+  -- extend `F` to Baire space by reading positive entries as `true`
+  set G : (ℕ → ℕ) → ℕ → ℕ := fun y n => (F (fun i => decide (0 < y i)) n).toNat with hG
+  have hb : Continuous fun (y : ℕ → ℕ) (i : ℕ) => decide (0 < y i) := continuous_pi fun i =>
+    (continuous_of_discreteTopology (f := fun k : ℕ => decide (0 < k))).comp (continuous_apply i)
+  have hGc : Continuous G := continuous_pi fun n =>
+    (continuous_of_discreteTopology (f := Bool.toNat)).comp ((continuous_apply n).comp (hF.comp hb))
+  obtain ⟨e, he⟩ := exists_interpreter
+  refine ⟨adviceTable G, cantorComputableIn_iff.2 ⟨e, fun x n => ?_⟩⟩
+  -- `G` agrees with `F` on the points of Cantor space
+  have hx : (fun i => decide (0 < toBaire x i)) = x := funext fun i => by cases h : x i <;> simp [h]
+  rw [computesIn_iff.1 (he G hGc) (toBaire x) n, hG]
+  dsimp only
+  rw [hx]
 
 end TauCeti.TypeTwo

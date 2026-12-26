@@ -66,13 +66,13 @@ theorem map_detLiftObstruction_eq_cohomologyClass (q : G →* PGL(ι, R)) {V : T
   set S := detSubgroupExtension ι D
   set σ := GroupExtension.normalizeSection (S.pullback q).surjInvRightHom
   have hσ : σ 1 = 1 := GroupExtension.normalizeSection_one _
-  set c := GroupExtension.factorSet σ hσ (S.inducesAction_pullback hS q)
+  set c := GroupExtension.factorSet σ hσ (S.inducesAction_pullback_of_le_center hS q)
   -- The matrices of the section, and how they multiply.
   set A : G → GL ι R := fun g => (S.pullbackSnd q (σ g) : GL ι R)
   have hA (g g' : G) :
       A g * A g' = GeneralLinearGroup.scalar ι (c (g, g') : Rˣ) * A (g * g') := by
     have h₁ := congrArg (fun x => (S.pullbackSnd q x : GL ι R))
-      (GroupExtension.inl_factorSet σ hσ (S.inducesAction_pullback hS q) g g')
+      (GroupExtension.inl_factorSet σ hσ (S.inducesAction_pullback_of_le_center hS q) g g')
     simp only [← MonoidHom.comp_apply, GroupExtension.pullbackSnd_comp_inl] at h₁
     simp only [map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_inv] at h₁
     rw [detSubgroupExtension_inl, coe_detSubgroupKernelToDetSubgroup] at h₁
@@ -88,7 +88,8 @@ theorem map_detLiftObstruction_eq_cohomologyClass (q : G →* PGL(ι, R)) {V : T
     exact congrArg q ((S.pullback_rightHom_apply q (σ g)).symm.trans (σ.rightHom_section g))
   rw [hρσ.cohomologyClass_eq_of_toPGL_eq h b (hq.trans htoPGL.symm),
     IsProjectiveRep.cohomologyClass_def, detLiftObstruction_def,
-    GroupExtension.liftObstruction_eq_cohomologyClass_factorSet S hS q σ hσ,
+    S.liftObstruction_eq_cohomologyClass_factorSet q
+      (S.inducesAction_pullback_of_le_center hS q) σ hσ,
     ← FactorSet.cohomologyClass_map]
   congr 1
   ext p

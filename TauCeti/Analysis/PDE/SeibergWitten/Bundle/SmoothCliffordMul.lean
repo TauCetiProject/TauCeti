@@ -59,6 +59,8 @@ bundles, which are those of the principal bundle `P`; no smoothness of `P` itsel
 * `Orientation.HalfSpinModel.cliffordMulL_smul_smul`: the model map is equivariant.
 * `TauCeti.SpinCStructure.cliffordMulVectorBundle_vectorEquiv`: the bundle map is Clifford
   multiplication `c(v)` on each fibre.
+* `TauCeti.SpinCStructure.halfSpinorFrame_cliffordMulL`: read in a frame, `c(v)` is model
+  Clifford multiplication by the vector frame of `v`.
 * `TauCeti.SpinCStructure.cliffordMulVectorBundle_cliffordMulVectorBundle`: the Clifford relation.
 * `TauCeti.SpinCStructure.contMDiff_cliffordMulVectorBundle`: the bundle map is a `C^n` section of
   the iterated Hom bundle.
@@ -196,6 +198,15 @@ theorem cliffordMulL_apply_apply (s : SpinCStructure F E 4) (hε : ε' = -ε) {x
     (v : E x) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
     s.cliffordMulL o hQ b ρ hρ hε x v ψ = s.cliffordMul o hQ b ρ hρ hε x v ψ :=
   cliffordMulVectorBundle_vectorEquiv s hε v ψ
+
+/-- **The continuous bilinear Clifford multiplication in a frame**: read in the model through the
+half-spinor frames of a point `p` of the `Spinᶜ` structure, `c(v)` is model Clifford
+multiplication by the vector frame of `v`. -/
+theorem halfSpinorFrame_cliffordMulL (s : SpinCStructure F E 4) (hε : ε' = -ε) {x : X}
+    (p : s.P x) (v : E x) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
+    halfSpinorFrame o hQ b ρ hρ ε' s p (s.cliffordMulL o hQ b ρ hρ hε x v ψ) =
+      ρ (ι Q (s.vectorFrame b p v)) (halfSpinorFrame o hQ b ρ hρ ε s p ψ) := by
+  rw [cliffordMulL_apply_apply, halfSpinorFrame_cliffordMul]
 
 /-- **The Clifford relation** `c(v) c(v) = -‖v‖²` on the vector bundle. -/
 theorem cliffordMulVectorBundle_cliffordMulVectorBundle (s : SpinCStructure F E 4)

@@ -18,10 +18,14 @@ equations between composites of pullback comparisons. This file records coherenc
 the comparisons `Scheme.Modules.pullbackCompIsoOfCommSq` of commutative squares, in the forms
 used to transport a compatibility of morphisms of modules from one presentation of the morphisms
 of schemes to another. They are used to glue modules level by level along the levels of an open
-cover of an adic thickening system.
+cover of an adic thickening system. It also records the right unitality of the pullback
+pseudofunctor solved for `Scheme.Modules.pullbackComp`, in the form used to compare it levelwise.
 
 ## Main declarations
 
+* `AlgebraicGeometry.Scheme.Modules.pullbackComp_id_left_hom_app`: the composition isomorphism for
+  `𝟙 X ≫ f` is the identity comparison `Scheme.Modules.pullbackId`, transported along
+  `𝟙 X ≫ f = f`.
 * `AlgebraicGeometry.Scheme.Modules.pullbackCongr_hom_app_comp_pullbackComp_inv_app_comp_map_comp`:
   the two ways of pulling a morphism back around a commutative square agree.
 * `AlgebraicGeometry.Scheme.Modules.pullback_map_pullbackCongr_hom_app_comp_comp_of_commSq` and
@@ -36,6 +40,16 @@ open CategoryTheory
 namespace AlgebraicGeometry.Scheme.Modules
 
 universe u
+
+/-- The composition isomorphism of pullback for `𝟙 X ≫ f` is the identity comparison
+`pullbackId X` on the pullback along `f`, transported along `𝟙 X ≫ f = f`: the right unitality of
+the pullback pseudofunctor, solved for `pullbackComp`. -/
+@[reassoc]
+lemma pullbackComp_id_left_hom_app {X Y : Scheme.{u}} (f : X ⟶ Y) (M : Y.Modules) :
+    (pullbackComp (𝟙 X) f).hom.app M =
+      (pullbackId X).hom.app ((pullback f).obj M) ≫ eqToHom (by simp) := by
+  rw [← cancel_epi ((pullbackComp (𝟙 X) f).inv.app M), pseudofunctor_right_unitality_app_assoc]
+  simp
 
 /-- A coherence of the composition isomorphisms of pullback around a commutative square
 `lᵢ ≫ a' = a ≫ lⱼ` whose composites with morphisms `Lᵢ` and `Lⱼ` to `Y` are written as `Gᵢ` and

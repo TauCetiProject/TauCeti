@@ -198,7 +198,7 @@ theorem setLIntegral_prod_of_addHaar_withDensity_eq [mEF : MeasurableSpace (E ×
       (∫⁻ x in A₁, f x ∂b₁.addHaar) * ∫⁻ y in A₂, g y ∂b₂.addHaar := by
   have : FiniteDimensional ℝ F := b₂.finiteDimensional_of_finite
   obtain rfl : mEF = Prod.instMeasurableSpace :=
-    BorelSpace.measurable_eq.trans (Prod.borelSpace (α := E) (β := F)).measurable_eq.symm
+    BorelSpace.measurable_eq.trans (Prod.borelSpace (α := E) (X := F)).measurable_eq.symm
   rw [← withDensity_apply _ (hA₁.prod hA₂), hD, withDensity_apply _ (hA₁.prod hA₂),
     setLIntegral_congr_fun (hA₁.prod hA₂) hfg, addHaar_reindex, prod_addHaar,
     ← Measure.prod_restrict, lintegral_prod_mul hf hg]

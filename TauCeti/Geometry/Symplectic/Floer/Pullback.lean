@@ -9,6 +9,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Energy
 public import TauCeti.Analysis.Complex.RealChart
 public import TauCeti.MeasureTheory.Function.Jacobian.Plane
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Complex.OperatorNorm
+import TauCeti.Analysis.Green.Basic
+import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
 import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
@@ -44,6 +47,8 @@ domain.
 
 * `TauCeti.Floer.perturbationPullback`: the pullback `φ^*K` of a perturbation datum, evaluated on
   a tangent vector.
+* `TauCeti.Floer.perturbationOfComponents`: the datum on `ℂ` with given components `(K_s, K_t)` in
+  real coordinates.
 
 ## Main results
 
@@ -60,6 +65,7 @@ domain.
 * `TauCeti.Floer.exists_eq_mul_of_perturbationPullback`: if the pullback along a map with
   nonzero complex-linear derivative is `h dt` at a point, then the components of the datum at the
   image point are constant multiples of `h`.
+* `TauCeti.Floer.perturbationOfComponents_eq`: a covector on `ℂ` is the datum of its components.
 * `TauCeti.Floer.differentiableAt_domain_of_differentiableAt`,
   `TauCeti.Floer.differentiableAt_target_of_differentiableAt`: a datum on `ℂ` that is
   differentiable jointly in the domain and target points is differentiable in each of them, in
@@ -74,6 +80,11 @@ domain.
   `det dφ`.
 * `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_perturbationPullback`: holomorphic
   changes of coordinates preserve the Floer equation.
+* `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_of_perturbationPullback`: conversely,
+  the Floer equation descends along a holomorphic change of coordinates with nonzero Jacobian; in
+  particular a map that reads in such a chart as the stationary cylinder over an orbit solves the
+  Floer equation
+  (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_of_perturbationPullback_of_orbit`).
 * `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_one_sub`: in particular the
   exchange `w ↦ 1 - w` preserves the Floer equation.
 * `TauCeti.SymplecticForm.integral_floerEnergyDensity_image`,
@@ -104,6 +115,42 @@ namespace TauCeti
 namespace Floer
 
 variable {X : Type*}
+
+/-- The covector field `v ↦ Re v · K_s(w, x) + Im v · K_t(w, x)` on `ℂ` whose components in real
+coordinates are `(K_s, K_t)`: the perturbation datum on `ℂ` with these components. For each target
+point `x` it is the planar one-form `TauCeti.Green.oneForm` of `K_s(·, x)` and `K_t(·, x)`. -/
+noncomputable def perturbationOfComponents (Ks Kt : ℝ × ℝ → X → ℝ) (w : ℂ) (x : X) : ℂ →L[ℝ] ℝ :=
+  Green.oneForm (fun z ↦ Ks (Complex.equivRealProdCLM z) x)
+    (fun z ↦ Kt (Complex.equivRealProdCLM z) x) w
+
+@[simp]
+theorem perturbationOfComponents_apply (Ks Kt : ℝ × ℝ → X → ℝ) (w : ℂ) (x : X) (v : ℂ) :
+    perturbationOfComponents Ks Kt w x v =
+      v.re * Ks (Complex.equivRealProdCLM w) x + v.im * Kt (Complex.equivRealProdCLM w) x := by
+  simp [perturbationOfComponents, mul_comm]
+
+/-- The `ds` component of the datum with components `(K_s, K_t)` is `K_s`. -/
+theorem perturbationOfComponents_one (Ks Kt : ℝ × ℝ → X → ℝ) :
+    (fun z x ↦ perturbationOfComponents Ks Kt (Complex.equivRealProdCLM.symm z) x 1) = Ks := by
+  funext z x
+  simp
+
+/-- The `dt` component of the datum with components `(K_s, K_t)` is `K_t`. -/
+theorem perturbationOfComponents_I (Ks Kt : ℝ × ℝ → X → ℝ) :
+    (fun z x ↦ perturbationOfComponents Ks Kt (Complex.equivRealProdCLM.symm z) x Complex.I) =
+      Kt := by
+  funext z x
+  simp
+
+/-- A covector on `ℂ` is determined by its components: if `K_s(w, x) = L 1` and `K_t(w, x) = L i`,
+the datum with components `(K_s, K_t)` is `L` at `(w, x)`. -/
+theorem perturbationOfComponents_eq {Ks Kt : ℝ × ℝ → X → ℝ} {w : ℂ} {x : X} {L : ℂ →L[ℝ] ℝ}
+    (hs : Ks (Complex.equivRealProdCLM w) x = L 1)
+    (ht : Kt (Complex.equivRealProdCLM w) x = L Complex.I) :
+    perturbationOfComponents Ks Kt w x = L := by
+  ext v
+  rw [perturbationOfComponents_apply, hs, ht, L.apply_eq_re_smul_one_add_im_smul_I v, smul_eq_mul,
+    smul_eq_mul]
 
 /-- The pullback `φ^*K` of the perturbation one-form `K = K_s ds + K_t dt` along a change of
 domain coordinates `φ`, evaluated on the tangent vector `v` at `w` and the target point `x`: it is
@@ -460,6 +507,57 @@ theorem isComplexLinearMap_perturbedFDeriv_perturbationPullback (ω : Symplectic
         (perturbationPullback φ Ks Kt stdComplexLineImag) (u ∘ φ) w : ℝ × ℝ →ₗ[ℝ] V) := by
   rw [ω.perturbedFDeriv_perturbationPullback hφ hu hKs hKt, ContinuousLinearMap.toLinearMap_comp]
   exact h.comp hφJ
+
+/-- **The Floer equation descends along a holomorphic change of coordinates.** This is the
+converse of `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_perturbationPullback`. If
+`dφ` is complex linear at `w` with nonzero determinant and `u ∘ φ` solves the Floer equation for the
+pulled-back datum `φ^*K` at `w`, then `u` solves `(du - X_K)^{0,1} = 0` at `φ w`: the derivative
+`dφ_w` is onto, so it cancels. -/
+theorem isComplexLinearMap_perturbedFDeriv_of_perturbationPullback (ω : SymplecticForm V)
+    {J : AlmostComplexStructure V} (hφ : DifferentiableAt ℝ φ w)
+    (hu : DifferentiableAt ℝ u (φ w)) (hKs : DifferentiableAt ℝ (Ks (φ w)) (u (φ w)))
+    (hKt : DifferentiableAt ℝ (Kt (φ w)) (u (φ w)))
+    (hφJ : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.product ℝ) (fderiv ℝ φ w : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
+    (hdet : (fderiv ℝ φ w).det ≠ 0)
+    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+      (ω.perturbedFDeriv (perturbationPullback φ Ks Kt stdComplexLineReal)
+        (perturbationPullback φ Ks Kt stdComplexLineImag) (u ∘ φ) w : ℝ × ℝ →ₗ[ℝ] V)) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+      (ω.perturbedFDeriv Ks Kt u (φ w) : ℝ × ℝ →ₗ[ℝ] V) := by
+  rw [ω.perturbedFDeriv_perturbationPullback hφ hu hKs hKt,
+    ContinuousLinearMap.toLinearMap_comp] at h
+  -- The derivative of `φ` is onto, since its determinant does not vanish.
+  exact h.of_comp_of_surjective hφJ ((Module.End.isUnit_iff _).1
+    ((LinearMap.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 hdet))).2
+
+/-- **An orbit read in a holomorphic chart solves the Floer equation.** Let `ψ` be differentiable
+at `ζ`, with complex-linear derivative of nonzero determinant, let the perturbation pull back at
+`ζ` to the cylindrical datum `H_e(t) dt`, with `K_s` and `K_t` differentiable in the target point
+at `u (ψ ζ)`, and let `u ∘ ψ` be the stationary cylinder `(s, t) ↦ x(t)` near `ζ` over a solution
+`x` of `x' = X_{H_e(t)}(x)` at `ζ.2`. Then `u` solves the Floer equation `(du - X_K)^{0,1} = 0` at
+`ψ ζ` for every almost complex structure `J`: read in `ψ`, it solves the Floer equation of the
+cylindrical datum, and the equation descends along `ψ`
+(`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_of_perturbationPullback`). -/
+theorem isComplexLinearMap_perturbedFDeriv_of_perturbationPullback_of_orbit
+    (ω : SymplecticForm V) {He : ℝ → V → ℝ} {ψ : ℝ × ℝ → ℝ × ℝ} {ζ : ℝ × ℝ} {x : ℝ → V}
+    (hψ : DifferentiableAt ℝ ψ ζ)
+    (hψJ : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.product ℝ) (fderiv ℝ ψ ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
+    (hdet : (fderiv ℝ ψ ζ).det ≠ 0)
+    (hKs : DifferentiableAt ℝ (Ks (ψ ζ)) (u (ψ ζ))) (hKt : DifferentiableAt ℝ (Kt (ψ ζ)) (u (ψ ζ)))
+    (hKs₀ : perturbationPullback ψ Ks Kt stdComplexLineReal ζ = 0)
+    (hKtH : perturbationPullback ψ Ks Kt stdComplexLineImag ζ = He ζ.2)
+    (hx : HasDerivAt x (ω.hamiltonianVectorField (He ζ.2) (x ζ.2)) ζ.2)
+    (hux : u ∘ ψ =ᶠ[𝓝 ζ] fun ζ' ↦ x ζ'.2) (hu : DifferentiableAt ℝ u (ψ ζ))
+    (J : AlmostComplexStructure V) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+      (ω.perturbedFDeriv Ks Kt u (ψ ζ) : ℝ × ℝ →ₗ[ℝ] V) := by
+  refine ω.isComplexLinearMap_perturbedFDeriv_of_perturbationPullback hψ hu hKs hKt hψJ hdet ?_
+  -- Read in `ψ`, the map is the stationary cylinder, which solves the cylindrical equation.
+  rw [ω.perturbedFDeriv_congr (u ∘ ψ) (Ks' := fun _ _ ↦ 0) (Kt' := fun w ↦ He w.2) hKs₀ hKtH,
+    ω.perturbedFDeriv_congr_of_eventuallyEq _ _ hux]
+  exact (ω.isComplexLinearMap_perturbedFDeriv_comp_snd_iff hx.differentiableAt).2 hx.deriv
 
 /-- **The exchange `w ↦ 1 - w` preserves the Floer equation.** Let `σ(z) = (1, 0) - z` be the
 exchange in the real coordinates `ℝ × ℝ ≃ ℂ`, and let data `P` and `P'` on `ℂ` satisfy

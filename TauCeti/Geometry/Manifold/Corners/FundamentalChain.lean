@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.FaceGluing
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.FundamentalChainSystem
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.OrientedChainSystem
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical
 public import TauCeti.Geometry.Manifold.Corners.Boundary
 import TauCeti.Geometry.Manifold.Boundary.Interior
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Geometry.Manifold.Corners.Collar
+import TauCeti.Geometry.Manifold.ModelWithCorners.Boundaryless
 
 /-!
 # Fundamental chains of compact manifolds with corners
@@ -19,9 +21,9 @@ import TauCeti.Geometry.Manifold.Corners.Collar
 Let `X` be a compact Hausdorff charted space modelled on the quadrant `[0, ∞)^(n + 1)`, a compact
 topological manifold with corners of dimension `n + 1`, with boundary `∂X`, the points read with a
 vanishing coordinate in a chart. No smoothness of the transition maps is assumed. This file proves
-the inductive step of the lemma of Barraud and Cornea on fundamental chains of manifolds with
-corners in this setting, with coefficients in a commutative ring `k` whose only unit is `1`, such
-as `ZMod 2`, and with integral coefficients and orientations.
+the lemma of Barraud and Cornea on fundamental chains of manifolds with corners in this setting,
+its inductive step and the induction on the dimension, with coefficients in a commutative ring `k`
+whose only unit is `1`, such as `ZMod 2`, and with integral coefficients and orientations.
 
 * Exactly one class `[X, ∂X]` of the relative cubical homology `Hₙ₊₁(X, ∂X; k)` is a fundamental
   class relative to the boundary (`TauCeti.existsUnique_isFundamentalClassRel_euclideanQuadrant`):
@@ -74,6 +76,29 @@ and is specialized here to manifolds with corners
 is the inductive step of the construction of integral fundamental chains of Barraud, Damian,
 Humilière and Oancea.
 
+**Representing chain systems.** The induction on the dimension runs over a whole family: compact
+manifolds with corners `M x y`, for `x` and `y` in a finite set graded by `ind`, charted on the
+quadrants `[0, ∞)^(ind x - ind y - 1)`, with associative composition maps
+`ι x z y : M x z × M z y → ∂M x y` that are open embeddings on the products of the interiors,
+whose faces cover a dense part of each boundary and miss each other's interiors, as for the
+compactified spaces of Morse or Floer trajectories. Their fundamental classes relative to the
+boundary are then represented by a twisting chain system, whose chains have as boundaries the
+signed sums of the cross products of the chains of their faces: over a ring whose only unit is `1`
+with no orientation hypothesis (in the namespace `TauCeti.TwistingChainSystem`,
+`exists_isRepresenting_of_subsingleton_units_euclideanQuadrant`), and with integral coefficients
+when the product orientation of each face is `(-1) ^ (ind x - ind z)` times the boundary
+orientation
+(`TauCeti.TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation_euclideanQuadrant`).
+These are the theorems for collared spaces,
+`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleton_units` and
+`TauCeti.TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation`, with their collar,
+chart and face-map hypotheses discharged by the quadrant charts: the boundaries are collared, they
+are manifolds of one dimension less, charted on `ℝ^(ind x - ind y - 2)` (and empty in dimension
+`0`), and each face map carries the boundary of its source off the interior of its face. The
+associativity of the composition maps, their landing in the boundaries, their open embedding on
+the products of the interiors, the density of the faces, their disjointness and, over `ℤ`, the
+orientations of the faces remain hypotheses.
+
 The spaces lie in the lowest universe, the universe of the model `ℝⁿ` of the boundary.
 
 ## Main results
@@ -90,6 +115,12 @@ The spaces lie in the lowest universe, the universe of the model `ℝⁿ` of the
   integral coefficients, a cycle glued from the signed cross products of fundamental chains of
   product faces, whose product orientations are the boundary orientation up to the same signs,
   bounds a chain representing the relative fundamental class of an orientation of `X`.
+* `TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleton_units_euclideanQuadrant`:
+  the fundamental classes of a family of compact manifolds with corners with product faces are
+  represented by a twisting chain system, when `1` is the only unit of the coefficients.
+* `TauCeti.TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation_euclideanQuadrant`:
+  the same with integral coefficients, for orientations whose face orientations are the boundary
+  orientations up to the signs `(-1) ^ (ind x - ind z)`.
 
 ## References
 
@@ -108,6 +139,16 @@ open Set Module CategoryTheory Limits Topology
 open scoped Manifold TensorProduct
 
 namespace TauCeti
+
+/-- The boundary of a compact manifold with corners, of any dimension `d`, is collared, written as
+the complement of the range of the inclusion of the interior, the form taken by the relative
+fundamental class of an orientation of the interior
+(`TauCeti.HomologicalOrientation.cubicalFundamentalClassRel`). -/
+theorem isCollared_compl_range_subtypeVal_interior_euclideanQuadrant {d : ℕ} {Y : Type*}
+    [TopologicalSpace Y] [T2Space Y] [CompactSpace Y] [ChartedSpace (EuclideanQuadrant d) Y] :
+    IsCollared (Subtype.val : ↥(range (Subtype.val : (𝓡c d).interior Y → Y))ᶜ → Y) := by
+  rw [ModelWithCorners.compl_range_subtypeVal_interior]
+  exact isCollared_subtypeVal_boundary_modelWithCornersEuclideanQuadrant_of_compactSpace
 
 variable {n : ℕ} {X : Type} [TopologicalSpace X] [T2Space X] [CompactSpace X]
   [ChartedSpace (EuclideanQuadrant (n + 1)) X]
@@ -128,15 +169,6 @@ theorem existsUnique_isFundamentalClassRel_euclideanQuadrant (k : Type) [Ring k]
       X).isOpenEmbedding_subtypeVal
     (by rw [← ModelWithCorners.compl_range_subtypeVal_interior, compl_compl])
     isCollared_subtypeVal_boundary_modelWithCornersEuclideanQuadrant_of_compactSpace
-
-/-- The boundary of a compact manifold with corners is collared, written as the complement of the
-range of the inclusion of the interior, the form taken by the relative fundamental class of an
-orientation of the interior (`TauCeti.HomologicalOrientation.cubicalFundamentalClassRel`). -/
-theorem isCollared_compl_range_subtypeVal_interior_euclideanQuadrant :
-    IsCollared (Subtype.val :
-      ↥(range (Subtype.val : (𝓡c (n + 1)).interior X → X))ᶜ → X) := by
-  rw [ModelWithCorners.compl_range_subtypeVal_interior]
-  exact isCollared_subtypeVal_boundary_modelWithCornersEuclideanQuadrant_of_compactSpace
 
 /-- `TauCeti.span_homologyMap_cubicalHomologyδ_eq_top_euclideanQuadrant` for any set `B` equal to
 the boundary written as the complement of the range of the inclusion of the interior. -/
@@ -319,5 +351,192 @@ theorem exists_isRepresentingChain_cubicalFundamentalClassRel_of_faces_euclidean
     o₂ hp hq hj₁ hj₂ hcol₁ hcol₂ g hg hgj e
     (fun i r ↦ (hor i r).trans (by simp only [HomologicalOrientation.coe_boundary_apply])) hU hUg
     hs₁ hs₂ hcyc
+
+/-! ### Representing chain systems of manifolds with corners -/
+
+/-- Charts on the boundary of a manifold with corners of any dimension `d`, modelled on
+`ℝ^(d - 1)`, with the boundary written as the complement of the range of the inclusion of the
+interior: the charts of `TauCeti.euclideanQuadrantBoundaryChartedSpace` when `d = m + 1`, and the
+empty atlas when `d = 0`, where the boundary is empty. They serve only to meet the hypothesis of
+the theorems for collared spaces that each boundary is a manifold of one dimension less; the
+statements below do not involve them. -/
+@[instance_reducible]
+private noncomputable def complRangeInteriorChartedSpace :
+    (d : ℕ) → (Y : Type) → [TopologicalSpace Y] → [ChartedSpace (EuclideanQuadrant d) Y] →
+      ChartedSpace (EuclideanSpace ℝ (Fin (d - 1)))
+        ↥(range (Subtype.val : (𝓡c d).interior Y → Y))ᶜ
+  | 0, Y, _, _ =>
+    have : IsEmpty ↥(range (Subtype.val : (𝓡c 0).interior Y → Y))ᶜ := by
+      rw [ModelWithCorners.compl_range_subtypeVal_interior,
+        ModelWithCorners.Boundaryless.boundary_eq_empty]
+      infer_instance
+    ChartedSpace.empty _ _
+  | m + 1, Y, _, _ => by
+    rw [ModelWithCorners.compl_range_subtypeVal_interior]
+    exact euclideanQuadrantBoundaryChartedSpace m Y
+
+section System
+
+variable {P : Type*} [Fintype P] {ind : P → ℤ} {M : P → P → Type}
+  [∀ x y, TopologicalSpace (M x y)] [∀ x y, T2Space (M x y)] [∀ x y, CompactSpace (M x y)]
+  [∀ x y, ChartedSpace (EuclideanQuadrant (ind x - ind y - 1).toNat) (M x y)]
+  {ι : ∀ x y z, C(M x y × M y z, M x z)}
+
+/-- **Representing chain systems of compact manifolds with corners, when `1` is the only unit**
+(Barraud–Cornea, Lemma 2.2, by induction on the dimension). Let `k` be a commutative ring whose
+only unit is `1`, such as `ZMod 2`, and let each `M x y`, for `x` and `y` in a finite set graded
+by `ind`, be a compact Hausdorff charted space modelled on the quadrant
+`[0, ∞)^(ind x - ind y - 1)`, a compact topological manifold with corners. Suppose that:
+
+* when `ind y < ind x`, `μ x y ∈ H(M x y, ∂M x y; k)` is a fundamental class relative to the
+  boundary, such as the unique one given in every dimension by
+  `TauCeti.existsUnique_isFundamentalClassRel` with the collar
+  `TauCeti.isCollared_compl_range_subtypeVal_interior_euclideanQuadrant`;
+* the composition maps `ι x z y : M x z × M z y → M x y` are associative, land in the boundary
+  `∂M x y`, and are open embeddings into `∂M x y` on the products of the interiors;
+* the interiors of these faces are together dense in `∂M x y`, and the face of every other `z'`
+  misses the interior of the face of `z`.
+
+Then some twisting chain system represents the classes `μ`: the fundamental chains relative to the
+boundary can be chosen so that the boundary of each is the sum of the cross products of the
+fundamental chains of its faces. No collar or chart of the boundaries is assumed, and nothing is
+checked at the corners, where several faces meet. -/
+theorem TwistingChainSystem.exists_isRepresenting_of_subsingleton_units_euclideanQuadrant
+    {k : Type} [CommRing k] [Subsingleton kˣ]
+    {μ : ∀ x y, ((TopPair.ofSubset ((range (Subtype.val :
+      (𝓡c (ind x - ind y - 1).toNat).interior (M x y) → M x y))ᶜ :
+        Set (TopCat.of (M x y)))).cubicalChainComplex k).homology (ind x - ind y - 1).toNat}
+    (hμ : ∀ x y, ind y < ind x → IsFundamentalClassRel (μ x y))
+    (hι : ∀ x w z y (a : M x w) (b : M w z) (c : M z y),
+      ι x z y (ι x w z (a, b), c) = ι x w y (a, ι w z y (b, c)))
+    (hιA : ∀ x z y, ind y < ind z → ind z < ind x → ∀ p, ι x z y p ∈
+      (range (Subtype.val : (𝓡c (ind x - ind y - 1).toNat).interior (M x y) → M x y))ᶜ)
+    (hιj : ∀ x z y (hyz : ind y < ind z) (hzx : ind z < ind x),
+      IsOpenEmbedding fun r : (𝓡c (ind x - ind z - 1).toNat).interior (M x z) ×
+          (𝓡c (ind z - ind y - 1).toNat).interior (M z y) ↦
+        (ι x z y).codRestrict _ (hιA x z y hyz hzx) ((r.1 : M x z), (r.2 : M z y)))
+    (hU : ∀ x y, ind y + 1 < ind x → Dense {a : ↥(range (Subtype.val :
+      (𝓡c (ind x - ind y - 1).toNat).interior (M x y) → M x y))ᶜ | ∃ z, ind y < ind z ∧
+        ind z < ind x ∧ (a : M x y) ∈ range fun r : (𝓡c (ind x - ind z - 1).toNat).interior
+          (M x z) × (𝓡c (ind z - ind y - 1).toNat).interior (M z y) ↦
+            ι x z y ((r.1 : M x z), (r.2 : M z y))})
+    (hUι : ∀ x z z' y, ind y < ind z' → ind z' < ind x → z' ≠ z →
+      Disjoint (range (ι x z' y)) (range fun r : (𝓡c (ind x - ind z - 1).toNat).interior
+        (M x z) × (𝓡c (ind z - ind y - 1).toNat).interior (M z y) ↦
+          ι x z y ((r.1 : M x z), (r.2 : M z y)))) :
+    ∃ S : TwistingChainSystem ind ι k,
+      S.IsRepresenting (M := fun x y ↦ TopCat.of (M x y)) (fun x y ↦ (range (Subtype.val :
+        (𝓡c (ind x - ind y - 1).toNat).interior (M x y) → M x y))ᶜ) μ := by
+  have hj (x y : P) := (ModelWithCorners.isOpen_interior_of_finiteDimensional
+    (𝓡c (ind x - ind y - 1).toNat) (M x y)).isOpenEmbedding_subtypeVal
+  have hcol (x y : P) := isCollared_compl_range_subtypeVal_interior_euclideanQuadrant
+    (d := (ind x - ind y - 1).toNat) (Y := M x y)
+  let _ := fun x y ↦ complRangeInteriorChartedSpace (ind x - ind y - 1).toNat (M x y)
+  exact TwistingChainSystem.exists_isRepresenting_of_subsingleton_units
+    (M := fun x y ↦ TopCat.of (M x y)) hj
+    (F := fun x y ↦ EuclideanSpace ℝ (Fin (ind x - ind y - 1).toNat))
+    (fun _ _ _ ↦ finrank_euclideanSpace_fin)
+    (E := fun x y ↦ EuclideanSpace ℝ (Fin ((ind x - ind y - 1).toNat - 1)))
+    (fun _ _ _ ↦ by rw [finrank_euclideanSpace_fin]; omega) (fun x y _ ↦ hcol x y)
+    (fun x y h ↦ (isFundamentalClassRel_compl_range_iff _).1 (hμ x y h)) hι hιA hιj hU hUι
+    fun x z y hyz hzx ↦ mapsTo_prodSubspace_compl_preimage_range
+      (F₁ := EuclideanSpace ℝ (Fin (ind x - ind z - 1).toNat))
+      (F₂ := EuclideanSpace ℝ (Fin (ind z - ind y - 1).toNat)) (hj x z) (hj z y) (hcol x z)
+      (hcol z y) _ _ (hιj x z y hyz hzx)
+
+/-- **Representing chain systems of oriented compact manifolds with corners** (Barraud, Damian,
+Humilière and Oancea, Proposition 5.2.6, by induction on the dimension). Let each `M x y`, for `x`
+and `y` in a finite set graded by `ind`, be a compact Hausdorff charted space modelled on the
+quadrant `[0, ∞)^(ind x - ind y - 1)`, whose interior carries an orientation `o x y` when
+`ind y < ind x`, and let `μ x y = [M x y, ∂M x y]` be its integral relative fundamental class in
+normalized cubical homology (`TauCeti.HomologicalOrientation.cubicalFundamentalClassRel`).
+Suppose that:
+
+* the composition maps `ι x z y : M x z × M z y → M x y` are associative, land in the boundary
+  `∂M x y`, and are open embeddings `φ` into `∂M x y` on the products of the interiors;
+* the interiors of these faces are together dense in `∂M x y`, and the face of every other `z'`
+  misses the interior of the face of `z`;
+* at each point `r` of the product of the interiors of `M x z` and `M z y`, the local orientation
+  of the product of `o x z` and `o z y`, carried along `φ`, is `(-1) ^ (ind x - ind z)` times the
+  image in the local homology of `∂M x y` at `φ r` of the boundary `∂[M x y, ∂M x y]`, which is
+  the local orientation of the boundary orientation
+  (`TauCeti.HomologicalOrientation.coe_boundary_apply`).
+
+Then some twisting chain system with integral coefficients represents the classes `μ`: the
+fundamental chains relative to the boundary can be chosen so that the boundary of each is the
+signed sum of the cross products of the fundamental chains of its faces, the relation
+`∂s_{x,y} = Σ_z (-1) ^ (ind x - ind z) s_{x,z} × s_{z,y}` of BDHO (5.12). No collar or chart of
+the boundaries is assumed. -/
+theorem TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation_euclideanQuadrant
+    (o : ∀ x y, ind y < ind x → HomologicalOrientation
+      ((𝓡c (ind x - ind y - 1).toNat).interior (M x y))
+        (EuclideanSpace ℝ (Fin (ind x - ind y - 1).toNat)) (ind x - ind y - 1).toNat)
+    {μ : ∀ x y, ((TopPair.ofSubset ((range (Subtype.val :
+      (𝓡c (ind x - ind y - 1).toNat).interior (M x y) → M x y))ᶜ :
+        Set (TopCat.of (M x y)))).cubicalChainComplex ℤ).homology (ind x - ind y - 1).toNat}
+    (hμ : ∀ x y (h : ind y < ind x), μ x y = (o x y h).cubicalFundamentalClassRel
+      finrank_euclideanSpace_fin (ModelWithCorners.isOpen_interior_of_finiteDimensional
+        (𝓡c (ind x - ind y - 1).toNat) (M x y)).isOpenEmbedding_subtypeVal
+      ((compl_compl _).symm.trans (congrArg compl Subtype.range_coe.symm))
+      (isCollared_compl_range_subtypeVal_interior_euclideanQuadrant
+        (d := (ind x - ind y - 1).toNat) (Y := M x y)))
+    (hι : ∀ x w z y (a : M x w) (b : M w z) (c : M z y),
+      ι x z y (ι x w z (a, b), c) = ι x w y (a, ι w z y (b, c)))
+    (hιA : ∀ x z y, ind y < ind z → ind z < ind x → ∀ p, ι x z y p ∈
+      (range (Subtype.val : (𝓡c (ind x - ind y - 1).toNat).interior (M x y) → M x y))ᶜ)
+    (hιj : ∀ x z y (hyz : ind y < ind z) (hzx : ind z < ind x),
+      IsOpenEmbedding fun r : (𝓡c (ind x - ind z - 1).toNat).interior (M x z) ×
+          (𝓡c (ind z - ind y - 1).toNat).interior (M z y) ↦
+        (ι x z y).codRestrict _ (hιA x z y hyz hzx) ((r.1 : M x z), (r.2 : M z y)))
+    (hU : ∀ x y, ind y + 1 < ind x → Dense {a : ↥(range (Subtype.val :
+      (𝓡c (ind x - ind y - 1).toNat).interior (M x y) → M x y))ᶜ | ∃ z, ind y < ind z ∧
+        ind z < ind x ∧ (a : M x y) ∈ range fun r : (𝓡c (ind x - ind z - 1).toNat).interior
+          (M x z) × (𝓡c (ind z - ind y - 1).toNat).interior (M z y) ↦
+            ι x z y ((r.1 : M x z), (r.2 : M z y))})
+    (hUι : ∀ x z z' y, ind y < ind z' → ind z' < ind x → z' ≠ z →
+      Disjoint (range (ι x z' y)) (range fun r : (𝓡c (ind x - ind z - 1).toNat).interior
+        (M x z) × (𝓡c (ind z - ind y - 1).toNat).interior (M z y) ↦
+          ι x z y ((r.1 : M x z), (r.2 : M z y))))
+    (hor : ∀ x z y (hyz : ind y < ind z) (hzx : ind z < ind x)
+      (r : (𝓡c (ind x - ind z - 1).toNat).interior (M x z) ×
+        (𝓡c (ind z - ind y - 1).toNat).interior (M z y)),
+      (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) (hιj x z y hyz hzx) r
+          ((ind x - ind z - 1).toNat + (ind z - ind y - 1).toNat)).hom
+        (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge _
+          (localHomologyCross {r.1} {r.2} _ _ ((o x z hzx r.1).val ⊗ₜ (o z y hyz r.2).val))) =
+      (ind x - ind z).negOnePow • singularHomologyToLocalHomology (ModuleCat.of ℤ (ULift.{0} ℤ))
+        ((ι x z y).codRestrict _ (hιA x z y hyz hzx) ((r.1 : M x z), (r.2 : M z y)))
+        ((ind x - ind z - 1).toNat + (ind z - ind y - 1).toNat)
+        ((TopPair.ofSubset (X := TopCat.of (M x y)) (range (Subtype.val :
+          (𝓡c (ind x - ind y - 1).toNat).interior (M x y) → M x y))ᶜ).singularHomologyδ
+            (ModuleCat.of ℤ (ULift.{0} ℤ)) (ind x - ind y - 1).toNat
+            ((ind x - ind z - 1).toNat + (ind z - ind y - 1).toNat) (by omega)
+            ((o x y (by omega)).fundamentalClassRel finrank_euclideanSpace_fin
+              (ModelWithCorners.isOpen_interior_of_finiteDimensional
+                (𝓡c (ind x - ind y - 1).toNat) (M x y)).isOpenEmbedding_subtypeVal
+              ((compl_compl _).symm.trans (congrArg compl Subtype.range_coe.symm))
+              (isCollared_compl_range_subtypeVal_interior_euclideanQuadrant
+                (d := (ind x - ind y - 1).toNat) (Y := M x y))))) :
+    ∃ S : TwistingChainSystem ind ι ℤ,
+      S.IsRepresenting (M := fun x y ↦ TopCat.of (M x y)) (fun x y ↦ (range (Subtype.val :
+        (𝓡c (ind x - ind y - 1).toNat).interior (M x y) → M x y))ᶜ) μ := by
+  have hj (x y : P) := (ModelWithCorners.isOpen_interior_of_finiteDimensional
+    (𝓡c (ind x - ind y - 1).toNat) (M x y)).isOpenEmbedding_subtypeVal
+  have hcol (x y : P) := isCollared_compl_range_subtypeVal_interior_euclideanQuadrant
+    (d := (ind x - ind y - 1).toNat) (Y := M x y)
+  let _ := fun x y ↦ complRangeInteriorChartedSpace (ind x - ind y - 1).toNat (M x y)
+  refine TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation hj
+    (fun _ _ _ ↦ finrank_euclideanSpace_fin)
+    (E := fun x y ↦ EuclideanSpace ℝ (Fin ((ind x - ind y - 1).toNat - 1)))
+    (fun _ _ _ ↦ by rw [finrank_euclideanSpace_fin]; omega) (fun x y _ ↦ hcol x y) o hμ hι hιA
+    hιj hU hUι
+    (fun x z y hyz hzx ↦ mapsTo_prodSubspace_compl_preimage_range
+      (F₁ := EuclideanSpace ℝ (Fin (ind x - ind z - 1).toNat))
+      (F₂ := EuclideanSpace ℝ (Fin (ind z - ind y - 1).toNat)) (hj x z) (hj z y) (hcol x z)
+      (hcol z y) _ _ (hιj x z y hyz hzx))
+    fun x z y hyz hzx r ↦ ?_
+  rw [hor x z y hyz hzx r, HomologicalOrientation.coe_boundary_apply]
+
+end System
 
 end TauCeti

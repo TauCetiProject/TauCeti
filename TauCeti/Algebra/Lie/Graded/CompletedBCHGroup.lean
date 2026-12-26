@@ -359,6 +359,15 @@ theorem completedMap_id : (id (d := d) ℒ).completedMap = MonoidHom.id (d.compl
     LieHom.restrictScalars_id, BCHGroup.map_id]
   exact MonoidHom.id_apply _ _
 
+/-- A graded endomorphism with identity underlying Lie map acts trivially on the completed
+BCH group, independently of its cutoff modulus. -/
+theorem completedMap_eq_id_of_toLieHom_eq_id {T : PositiveDegreeMap d d}
+    (f : GradedLieHom T ℒ ℒ) (h : f.toLieHom = LieHom.id) :
+    f.completedMap = MonoidHom.id (d.completedBCHGroup ℒ) := by
+  refine (completedMap_congr f (id (d := d) ℒ) ?_).trans completedMap_id
+  intro x
+  simpa only [coe_toLieHom, LieHom.id_apply, id_apply] using LieHom.congr_fun h x
+
 /-- The completed map of a composite is the composite of the completed maps. -/
 theorem completedMap_comp (g : GradedLieHom U ℳ ℋ) (f : GradedLieHom T ℒ ℳ) :
     (g.comp f).completedMap = g.completedMap.comp f.completedMap := by

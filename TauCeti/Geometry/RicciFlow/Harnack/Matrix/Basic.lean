@@ -68,49 +68,52 @@ theorem harnackDiagonal_def (τ : ℝ) (x : M) (v w : TangentSpace I x) :
       cov.harnackM τ x w w + 2 * cov.harnackP x v w w + cov.riemannCurvatureTensor x w v v w :=
   (rfl)
 
-private theorem harnackM_eq_sum (τ : ℝ) (x : M) {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (w : TangentSpace I x) :
-    cov.harnackM τ x w w =
-      ∑ a, ∑ c, cov.harnackM τ x (b a) (b c) * (b.repr w) a * (b.repr w) c := by
-  simpa only [b.repr_apply_apply, cov.harnackMBilin_apply] using
-    (b.sum_apply_mul_inner_mul_inner b (cov.harnackMBilin τ x) w w).symm
+/-- Expand the Harnack two-tensor in an orthonormal basis. -/
+theorem harnackM_eq_sum_repr (τ : ℝ) (x : M)
+    {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (u v : TangentSpace I x) :
+    cov.harnackM τ x u v = ∑ i, ∑ j,
+      (b.repr u) i * cov.harnackM τ x (b i) (b j) * (b.repr v) j := by
+  simpa only [b.repr_apply_apply, cov.harnackMBilin_apply, mul_left_comm, mul_comm,
+    mul_assoc] using (b.sum_apply_mul_inner_mul_inner b (cov.harnackMBilin τ x) u v).symm
 
 omit [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)] in
-private theorem harnackP_eq_sum (x : M) {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (v w : TangentSpace I x) :
-    cov.harnackP x v w w =
-      ∑ a, ∑ d, ∑ c,
-        cov.harnackP x (b a) (b d) (b c) * (-(b.repr w) a * (b.repr v) d) * (b.repr w) c := by
-  classical
-  have hfirstTwo : cov.harnackPTrilin x w v w =
-      ∑ a, ∑ d, cov.harnackPTrilin x (b a) (b d) w * (b.repr w) a * (b.repr v) d := by
+/-- Expand the Harnack three-tensor in an orthonormal basis. -/
+theorem harnackP_eq_sum_repr (x : M)
+    {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (u v w : TangentSpace I x) :
+    cov.harnackP x u v w = ∑ i, ∑ j, ∑ k,
+      (b.repr u) i * (b.repr v) j * cov.harnackP x (b i) (b j) (b k) * (b.repr w) k := by
+  have hfirstTwo : cov.harnackPTrilin x u v w =
+      ∑ i, ∑ j, cov.harnackPTrilin x (b i) (b j) w * (b.repr u) i * (b.repr v) j := by
     simpa only [b.repr_apply_apply, LinearMap.compr₂_apply, LinearMap.applyₗ_apply_apply] using
       (b.sum_apply_mul_inner_mul_inner b
-        ((cov.harnackPTrilin x).compr₂ (LinearMap.applyₗ (R := ℝ) w)) w v).symm
-  rw [cov.harnackP_antisymm x v w w, ← cov.harnackPTrilin_apply, hfirstTwo]
-  have hthird (a d : ι) : cov.harnackPTrilin x (b a) (b d) w =
-      ∑ c, (b.repr w) c * cov.harnackP x (b a) (b d) (b c) := by
-    simpa only [b.repr_apply_apply, cov.harnackPTrilin_apply, mul_comm] using
-      (b.sum_apply_mul_inner (cov.harnackPTrilin x (b a) (b d)) w).symm
-  simp only [hthird, Finset.sum_mul, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun d _ ↦ ?_
-  refine Finset.sum_congr rfl fun c _ ↦ ?_
+        ((cov.harnackPTrilin x).compr₂ (LinearMap.applyₗ (R := ℝ) w)) u v).symm
+  have hthird (i j : ι) : cov.harnackPTrilin x (b i) (b j) w =
+      ∑ k, cov.harnackP x (b i) (b j) (b k) * (b.repr w) k := by
+    simpa only [b.repr_apply_apply, cov.harnackPTrilin_apply] using
+      (b.sum_apply_mul_inner (cov.harnackPTrilin x (b i) (b j)) w).symm
+  rw [← cov.harnackPTrilin_apply, hfirstTwo]
+  simp only [hthird, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
+    Finset.sum_congr rfl fun k _ ↦ ?_
   ring
 
 omit [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)] in
-private theorem riemannCurvatureTensor_diagonal_eq_sum (x : M) {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (v w : TangentSpace I x) :
-    cov.riemannCurvatureTensor x w v v w = ∑ a, ∑ d, ∑ c, ∑ e,
-      cov.curvatureFourTensor x ![b a, b d, b c, b e] *
-        (-(b.repr w) a * (b.repr v) d) * (-(b.repr w) c * (b.repr v) e) := by
-  classical
+/-- Expand the curvature four-tensor in an orthonormal basis. -/
+theorem curvatureFourTensor_eq_sum_repr (x : M)
+    {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (u v w z : TangentSpace I x) :
+    cov.curvatureFourTensor x ![u, v, w, z] = ∑ i, ∑ j, ∑ k, ∑ l,
+      (b.repr u) i * (b.repr v) j * cov.curvatureFourTensor x ![b i, b j, b k, b l] *
+        (b.repr w) k * (b.repr z) l := by
   have h := DFunLike.congr_fun (TauCeti.FourTensor.sum_coordFourTensor_eq b
-    (cov.curvatureFourTensor x)) ![w, v, w, v]
+    (cov.curvatureFourTensor x)) ![u, v, w, z]
   simp only [sum_apply, smul_apply, TauCeti.FourTensor.coordFourTensor_apply, smul_eq_mul,
     ← b.repr_apply_apply] at h
-  rw [← cov.curvatureFourTensor_eq_riemannCurvatureTensor, ← h]
-  refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun d _ ↦ ?_
-  refine Finset.sum_congr rfl fun c _ ↦ Finset.sum_congr rfl fun e _ ↦ ?_
+  rw [← h]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
+    Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
   ring
 
 /-- Evaluate the frame-matrix quadratic at the rank-one test from two tangent vectors. -/
@@ -125,8 +128,14 @@ theorem harnackMatrix_quadratic_eq_harnackDiagonal
   refine (hamiltonBlock_quadratic_eq _ _ _
     (fun a d ↦ -(b.repr w) a * (b.repr v) d) (fun a ↦ (b.repr w) a)).trans ?_
   rw [hamiltonBlockQuadratic_def, cov.harnackDiagonal_def,
-    cov.harnackM_eq_sum τ x b w, cov.harnackP_eq_sum x b v w,
-    cov.riemannCurvatureTensor_diagonal_eq_sum x b v w]
+    cov.harnackM_eq_sum_repr τ x b w w, cov.harnackP_antisymm x v w w,
+    cov.harnackP_eq_sum_repr x b w v w, ← cov.curvatureFourTensor_eq_riemannCurvatureTensor,
+    cov.curvatureFourTensor_eq_sum_repr x b w v w v]
+  simp only [← Finset.sum_neg_distrib]
+  refine congrArg₂ (· + ·) (congrArg₂ (· + ·) ?_ (congrArg (2 * ·) ?_)) ?_
+  all_goals
+    repeat' (refine Finset.sum_congr rfl fun _ _ ↦ ?_)
+    ring
 
 /-- A positive semidefinite Harnack matrix gives the diagonal Harnack inequality for
 every pair of tangent vectors. -/

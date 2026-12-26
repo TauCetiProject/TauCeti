@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Measure.Hausdorff
 import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Measure.Count.Basic
 import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
 /-!
@@ -25,6 +27,7 @@ transport a.e. assertions forward and backward respectively, giving null-set and
 equivalences for bi-Lipschitz parametrizations in every nonnegative real dimension. A map that
 multiplies all distances by the same factor `K ≠ 0`, a similarity of ratio `K`, multiplies
 `μH[d]` by `K ^ d` for `d ≥ 0`.
+The image bound for Hölder maps needs the Hölder condition only near each point.
 No measurability of the parameter set or its image is required for these transport results.
 
 ## Zero-dimensional Hausdorff measure
@@ -50,6 +53,10 @@ so `U` also contains the fibers over all `y'` near `y`. Enlarging each set of a 
 open neighbourhood gives `H_r ≤ G_r ≤ H_r'` for `r' < r`. Hence
 `μH[d] (s) = ⨆ r > 0, H_r (s)` is the countable supremum `⨆ k, G_(1 / k) (s)` of upper
 semicontinuous functions of `y`.
+
+The comparison of `H_r` with `G_r` also shows that covers by open sets compute `μH[d]`: if
+`μH[d] s < M`, then `s` has countable covers by arbitrarily small open sets with
+`∑ i, diam (t i) ^ d < M` (`TauCeti.exists_isOpen_cover_tsum_ediam_rpow_lt`).
 
 ## Covers by closed balls
 
@@ -82,10 +89,12 @@ gives the corresponding estimate on preimages within the domain.
   the push-forward of `μH[d]` on `s`, with factor `K ^ d` for a `K`-Lipschitz map and `L ^ d` in
   the other direction for an `L`-inverse-Lipschitz one.
 * `LipschitzOnWith.eLpNorm_restrict_image_smul_hausdorffMeasure_le` and
-  `AntilipschitzWith.eLpNorm_comp_restrict_hausdorffMeasure_le`: the resulting two-sided
+  `AntilipschitzWith.eLpNorm_comp_restrict_smul_hausdorffMeasure_le`: the resulting two-sided
   comparison of `Lᵖ(μH[d])` norms of `g` on `f '' s` and of `g ∘ f` on `s`.
 * `TauCeti.hausdorffMeasure_image_of_edist_eq`: a map scaling all distances by `K ≠ 0` scales
   `μH[d]` by `K ^ d` for `d ≥ 0`.
+* `TauCeti.hausdorffMeasure_image_le_of_locally_holder_on`: a map that is Hölder near each point
+  of `s`, with constant `C` and exponent `r > 0`, satisfies `μH[d] (f '' s) ≤ C ^ d * μH[r * d] s`.
 * `TauCeti.hausdorffMeasure_zero_eq_count`: zero-dimensional Hausdorff measure is counting
   measure, and `TauCeti.hausdorffMeasure_zero_apply`: it gives `encard` on every set.
 * `IsCompact.measurable_hausdorffMeasure_inter_preimage`: fiber measures of a continuous map on a
@@ -94,6 +103,8 @@ gives the corresponding estimate on preimages within the domain.
 * `TauCeti.aemeasurable_hausdorffMeasure_inter_preimage_of_ae_eq_zero`: almost-everywhere
   measurability of fiber measures when `A` contains a σ-compact subset `S` on which `f` is
   continuous and `A \ S` has almost-everywhere null fibers.
+* `TauCeti.exists_isOpen_cover_tsum_ediam_rpow_lt`: if `μH[d] s < M`, then `s` has countable covers
+  by arbitrarily small open sets with `d`-dimensional sum less than `M`.
 * `TauCeti.hausdorffMeasure_le_of_forall_exists_closedBall_cover`: an upper bound for `μH[d]` from
   countable covers by small closed balls.
 * `TauCeti.exists_pos_forall_le_tsum_ediam_rpow`: a set of nonzero `μH[d]`, `d ≥ 0`, has
@@ -152,18 +163,21 @@ theorem map_restrict_hausdorffMeasure_le (hi : AntilipschitzWith L (s.domRestric
     Measure.restrict_apply ht, ← Set.image_preimage_inter]
   exact (hi.domRestrict_mono Set.inter_subset_right).le_hausdorffMeasure_image_of_domRestrict hd
 
-/-- **`Lᵖ` norms on the source of an inverse-Lipschitz map.** If `f` is `L`-inverse-Lipschitz on
-`s` and `d ≥ 0`, then for every `p` the `Lᵖ(μH[d])` norm of `g ∘ f` on `s` is at most
-`(L ^ d) ^ (1 / p)` times the `Lᵖ(μH[d])` norm of `g` on `f '' s`. -/
-theorem eLpNorm_comp_restrict_hausdorffMeasure_le {ε : Type*} [TopologicalSpace ε]
-    [ContinuousENorm ε] (hi : AntilipschitzWith L (s.domRestrict f)) {d : ℝ}
+/-- For a finite nonnegative multiple of Hausdorff measure of dimension `d ≥ 0`,
+the `Lᵖ` seminorm of a pullback along an `L`-inverse-Lipschitz map is at most
+`(L ^ d) ^ (1 / p).toReal` times the seminorm on the image. The exponent is zero for
+`p = 0` and `p = ∞`. The map must be a.e. measurable
+for the raw Hausdorff measure restricted to its source set. -/
+theorem eLpNorm_comp_restrict_smul_hausdorffMeasure_le {ε : Type*} [TopologicalSpace ε]
+    [ContinuousENorm ε] (hi : AntilipschitzWith L (s.domRestrict f)) {d : ℝ} {c : ℝ≥0}
     (hfm : AEMeasurable f (μH[d].restrict s)) (hd : 0 ≤ d) {g : Y → ε}
-    (hg : AEStronglyMeasurable g ((μH[d].restrict s).map f)) (p : ℝ≥0∞) :
-    eLpNorm (g ∘ f) p (μH[d].restrict s) ≤
-      ((L : ℝ≥0∞) ^ d) ^ (1 / p).toReal * eLpNorm g p (μH[d].restrict (f '' s)) := by
-  rw [← eLpNorm_map_measure hg hfm]
-  exact (eLpNorm_mono_measure g (hi.map_restrict_hausdorffMeasure_le hfm hd)).trans
-    (eLpNorm_smul_measure_le _ _ _ _)
+    (p : ℝ≥0∞) :
+    eLpNorm (g ∘ f) p ((c • μH[d]).restrict s) ≤
+      ((L : ℝ≥0∞) ^ d) ^ (1 / p).toReal * eLpNorm g p ((c • μH[d]).restrict (f '' s)) := by
+  refine eLpNorm_comp_le_of_map_le_smul
+    (Measure.restrict_smul c _ _ ▸ hfm.smul_measure c) ?_ p
+  simpa only [Measure.restrict_smul, Measure.map_smul _ hfm, smul_comm c] using
+    smul_le_smul_left c (hi.map_restrict_hausdorffMeasure_le hfm hd)
 
 end AntilipschitzWith
 
@@ -271,9 +285,7 @@ theorem hausdorffMeasure_zero_eq_count {X : Type*} [EMetricSpace X] [MeasurableS
 theorem hausdorffMeasure_zero_apply {X : Type*} [EMetricSpace X] [MeasurableSpace X]
     [BorelSpace X] (s : Set X) : μH[0] s = s.encard := by
   rw [hausdorffMeasure_zero_eq_count]
-  rcases s.finite_or_infinite with hfin | hinf
-  · exact count_apply hfin.measurableSet
-  · rw [count_apply_infinite hinf, hinf.encard_eq, ENat.toENNReal_top]
+  simpa using Measure.restrict_count_apply .univ s
 
 /-- A map multiplying every extended distance by the same factor `K ≠ 0` multiplies the
 `d`-dimensional Hausdorff measure of every set by `K ^ d`, for `d ≥ 0`. -/
@@ -294,6 +306,48 @@ theorem hausdorffMeasure_image_of_edist_eq {X Y : Type*} [EMetricSpace X] [Measu
         gcongr
         exact hanti.le_hausdorffMeasure_image hd s
     _ = μH[d] (f '' s) := by rw [← mul_assoc, hKd, one_mul]
+
+/-- **Hausdorff measure of a locally Hölder image.** If every point of `s` has a neighbourhood
+within `s` on which `f` is Hölder continuous with constant `C` and exponent `r > 0`, the same for
+all points, then `μH[d] (f '' s) ≤ C ^ d * μH[r * d] s` for `d ≥ 0`. This is the local form of
+`HolderOnWith.hausdorffMeasure_image_le`; the set `s` need not be measurable. -/
+theorem hausdorffMeasure_image_le_of_locally_holder_on {X Y : Type*} [EMetricSpace X]
+    [MeasurableSpace X] [BorelSpace X] [SecondCountableTopology X] [EMetricSpace Y]
+    [MeasurableSpace Y] [BorelSpace Y] {C r : ℝ≥0} {f : X → Y} {s : Set X} (hr : 0 < r)
+    (hf : ∀ x ∈ s, ∃ t ∈ 𝓝[s] x, HolderOnWith C r f t) {d : ℝ} (hd : 0 ≤ d) :
+    μH[d] (f '' s) ≤ (C : ℝ≥0∞) ^ d * μH[r * d] s := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  -- Countably many open sets `V (x n)`, with `x n ∈ s`, cover `s`, and `f` is Hölder on each
+  -- `s ∩ V (x n)`. Making them disjoint gives a measurable partition `T` of the cover.
+  have hU (x : X) (hx : x ∈ s) : ∃ U, IsOpen U ∧ x ∈ U ∧ HolderOnWith C r f (s ∩ U) := by
+    obtain ⟨t, ht, hft⟩ := hf x hx
+    obtain ⟨U, hUo, hxU, hUt⟩ := mem_nhdsWithin.1 ht
+    exact ⟨U, hUo, hxU, hft.mono (by rwa [inter_comm])⟩
+  choose! V hVo hxV hfV using hU
+  obtain ⟨c, hcs, hc, hsc⟩ := TopologicalSpace.countable_cover_nhdsWithin
+    fun x hx ↦ mem_nhdsWithin_of_mem_nhds ((hVo x hx).mem_nhds (hxV x hx))
+  obtain ⟨x, rfl⟩ := hc.exists_eq_range (by
+    obtain ⟨y, hy⟩ := hs
+    obtain ⟨z, hz, -⟩ := mem_iUnion₂.1 (hsc hy)
+    exact ⟨z, hz⟩)
+  rw [biUnion_range] at hsc
+  have hxs (n : ℕ) : x n ∈ s := hcs (mem_range_self n)
+  let T : ℕ → Set X := disjointed fun n ↦ V (x n)
+  have hsT : s ⊆ ⋃ n, T n := by rwa [iUnion_disjointed]
+  have hTm (n : ℕ) : MeasurableSet (T n) :=
+    .disjointed (fun n ↦ (hVo _ (hxs n)).measurableSet) n
+  calc μH[d] (f '' s) = μH[d] (⋃ n, f '' (s ∩ T n)) := by
+        rw [← image_iUnion, ← inter_iUnion, inter_eq_self_of_subset_left hsT]
+    _ ≤ ∑' n, μH[d] (f '' (s ∩ T n)) := measure_iUnion_le _
+    _ ≤ ∑' n, (C : ℝ≥0∞) ^ d * μH[r * d] (s ∩ T n) := by
+        gcongr with n
+        exact ((hfV _ (hxs n)).mono (inter_subset_inter_right s (disjointed_subset _ n)))
+          |>.hausdorffMeasure_image_le hr hd
+    _ = (C : ℝ≥0∞) ^ d * μH[r * d] s := by
+        simp_rw [ENNReal.tsum_mul_left, ← restrict_apply' (hTm _)]
+        rw [← sum_apply_of_countable, ← restrict_iUnion (disjoint_disjointed _) hTm,
+          restrict_apply' (.iUnion hTm), inter_eq_self_of_subset_left hsT]
 
 end TauCeti
 
@@ -431,6 +485,20 @@ end Compact
 universe u
 
 namespace TauCeti
+
+/-- **Efficient covers by open sets.** If `μH[d] s < M`, then for every `r > 0` the set `s` has a
+countable cover by open sets of diameter at most `r` whose `d`-dimensional sum is less than `M`;
+empty sets of the cover contribute `0` to the sum. -/
+theorem exists_isOpen_cover_tsum_ediam_rpow_lt {d : ℝ} {s : Set X} {M : ℝ≥0∞} (h : μH[d] s < M)
+    {r : ℝ≥0∞} (hr : 0 < r) :
+    ∃ t : ℕ → Set X, (∀ n, IsOpen (t n)) ∧ s ⊆ ⋃ n, t n ∧ (∀ n, ediam (t n) ≤ r) ∧
+      ∑' n, ⨆ _ : (t n).Nonempty, ediam (t n) ^ d < M := by
+  obtain ⟨k, hk⟩ := ENNReal.exists_inv_nat_lt hr.ne'
+  rw [hausdorffMeasure_eq_iSup_openContent] at h
+  have hc := (le_iSup (fun k : ℕ ↦ openContent d (k : ℝ≥0∞)⁻¹ s) k).trans_lt h
+  simp only [openContent, iInf_lt_iff] at hc
+  obtain ⟨t, hto, hst, htr, ht⟩ := hc
+  exact ⟨t, hto, hst, fun n ↦ (htr n).trans hk.le, ht⟩
 
 /-- **Hausdorff measure from closed-ball covers.** If for every `δ > 0` and `ε > 0` the set `A` is
 covered by countably many closed balls of radii at most `δ` with `∑ (2 rᵢ) ^ d ≤ M + ε`, then

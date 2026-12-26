@@ -52,7 +52,7 @@ variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
 point of period `d` has `P_α [γ] = ∫_γ (-dt) = -d`. -/
 theorem homologyPeriodHom_neg_timeForm_closedOrbitHomologyClass (hx : IsPeriodicPt φ d x) :
     homologyPeriodHom (-(timeForm φ).val) (closedOrbitHomologyClass hx) = -d := by
-  rw [homologyPeriodHom_neg_timeForm, AddMonoidHom.neg_apply,
+  rw [homologyPeriodHom_neg_timeForm, neg_apply,
     timePeriodHom_closedOrbitHomologyClass]
 
 /-- **A closed orbit has negative period for `α = -dt`.** For a point of period `d > 0`, the class

@@ -63,6 +63,24 @@ lemma map_eq_zero_of_fst_eq_sequenceInfty {X W : LightProfinite.{u}}
     rw [fst_prodMk, snd_prodMk]
   rw [h, ← LightCondMod.map_map, hy, map_zero]
 
+/-- A family of null sequences in the second coordinate restricts to zero along a map into
+the copy of the parameter space at infinity. -/
+lemma map_eq_zero_of_snd_eq_sequenceInfty {X W : LightProfinite.{u}}
+    {y : M.obj.obj (op (X ⊗ liftedSequence))} (hy : M.obj.map (X ◁ inftyPoint).op y = 0)
+    (α : W ⟶ X ⊗ liftedSequence) (hα : ∀ w, snd X liftedSequence (α w) = sequenceInfty) :
+    M.obj.map α.op y = 0 := by
+  have h : α = lift (α ≫ fst _ _)
+      (CompHausLike.const W (PUnit.unit : LightProfinite.of PUnit.{u + 1})) ≫
+        X ◁ inftyPoint := by
+    apply CartesianMonoidalCategory.hom_ext
+    · simp
+    · simp only [assoc, whiskerLeft_snd, lift_snd_assoc]
+      apply ConcreteCategory.hom_ext
+      intro w
+      rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, inftyPoint_apply]
+      exact hα w
+  rw [h, ← LightCondMod.map_map, hy, map_zero]
+
 /-- Restriction of a family of null sequences along a map `γ` that agrees pointwise with one of
 two maps `α` and `β` while the other one lands at infinity is the sum of the restrictions
 along `α` and `β`. -/

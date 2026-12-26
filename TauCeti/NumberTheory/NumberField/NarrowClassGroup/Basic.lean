@@ -196,11 +196,11 @@ class of a principal ideal. This is the "composition is one" half of exactness a
 @[simp] theorem toClassGroup_comp_mkPrincipal :
     (toClassGroup (K := K)).comp mkPrincipal = 1 := by
   ext x
-  rw [MonoidHom.comp_apply, MonoidHom.one_apply, mkPrincipal_apply, toClassGroup_mk]
+  rw [MonoidHom.comp_apply, one_apply, mkPrincipal_apply, toClassGroup_mk]
   exact ClassGroup.mk_toPrincipalIdeal x
 
 @[simp] theorem toClassGroup_mkPrincipal (x : Kˣ) : toClassGroup (mkPrincipal (K := K) x) = 1 := by
-  rw [← MonoidHom.comp_apply, toClassGroup_comp_mkPrincipal, MonoidHom.one_apply]
+  rw [← MonoidHom.comp_apply, toClassGroup_comp_mkPrincipal, one_apply]
 
 /-- **Exactness at `Cl⁺(K)`** of `Kˣ → Cl⁺(K) → Cl(K) → 1`: the kernel of the forgetful map to the
 ordinary class group is exactly the image of the principal-class map. Together with

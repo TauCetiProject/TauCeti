@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Coinduced
 public import Mathlib.RepresentationTheory.Induced
+import TauCeti.RepresentationTheory.Coinduced
 import TauCeti.RepresentationTheory.Induction.Basic
 
 /-!
@@ -27,6 +28,8 @@ representations, the isomorphism computes the cohomology of this internal hom.
 * `MonoidHom.indHomCoindLEquiv`: the isomorphism as a `k`-linear equivalence.
 * `MonoidHom.indHomCoindEquiv`: the isomorphism as an equivalence of representations.
 * `MonoidHom.indHomCoindIso`: the isomorphism in `Rep k H`.
+* `MonoidHom.indHomEval`: the morphism `Res_φ Hom(Ind_φ A, B) ⟶ Hom(A, Res_φ B)` that sends `F` to
+  `a ↦ F ⟦1 ⊗ₜ a⟧`. Its adjunct is the isomorphism above.
 
 ## Main results
 
@@ -69,13 +72,12 @@ noncomputable def indHomCoindLEquiv :
     map_add (τ h) (F (IndV.mk φ ρ h a)) (F' (IndV.mk φ ρ h a))
   map_smul' c F := Subtype.ext <| funext fun h ↦ LinearMap.ext fun a ↦
     map_smul (τ h) c (F (IndV.mk φ ρ h a))
-  invFun f := Coinvariants.lift _ (TensorProduct.lift <|
-      (Finsupp.lift _ k H fun h ↦ τ h⁻¹ ∘ₗ f.val h) ∘ₗ
-        (MonoidAlgebra.coeffLinearEquiv k).toLinearMap) fun g ↦ by
-    ext h a
-    simp [f.property g h, ← mul_apply_eq_comp, ← map_mul]
-  left_inv F := IndV.hom_ext φ ρ fun h ↦ LinearMap.ext fun a ↦ by simp
-  right_inv f := Subtype.ext <| funext fun h ↦ LinearMap.ext fun a ↦ by simp
+  invFun f := IndV.liftOfFamily φ (fun h ↦ τ h⁻¹ ∘ₗ f.val h) fun g h ↦ LinearMap.ext fun a ↦ by
+    simp [f.property g h]
+  left_inv F := IndV.hom_ext φ ρ fun h ↦ LinearMap.ext fun a ↦
+    (IndV.liftOfFamily_mk ..).trans (inv_self_apply τ h _)
+  right_inv f := Subtype.ext <| funext fun h ↦ LinearMap.ext fun a ↦
+    (congrArg (τ h) (IndV.liftOfFamily_mk ..)).trans (self_inv_apply τ h _)
 
 /-- The value of `MonoidHom.indHomCoindLEquiv` at a group element. -/
 @[simp]
@@ -86,8 +88,8 @@ theorem indHomCoindLEquiv_apply_coe (F : IndV φ ρ →ₗ[k] B) (h : H) (a : A)
 /-- The inverse of `MonoidHom.indHomCoindLEquiv` on generators. -/
 @[simp↓]
 theorem indHomCoindLEquiv_symm_apply_mk (f : coindV φ (linHom ρ (τ.comp φ))) (h : H) (a : A) :
-    (indHomCoindLEquiv φ ρ τ).symm f (IndV.mk φ ρ h a) = τ h⁻¹ (f.val h a) := by
-  simp [indHomCoindLEquiv]
+    (indHomCoindLEquiv φ ρ τ).symm f (IndV.mk φ ρ h a) = τ h⁻¹ (f.val h a) :=
+  IndV.liftOfFamily_mk ..
 
 /-- The equivalence of representations `Hom(Ind_φ A, B) ≃ Coind_φ (Hom(A, Res_φ B))`. -/
 noncomputable def indHomCoindEquiv :
@@ -142,6 +144,29 @@ theorem indHomCoindIso_inv_hom_apply (X : Rep.{max u v' w} k G) (Y : Rep.{max u 
     (f : coindV φ (linHom X.ρ (Y.ρ.comp φ))) :
     (indHomCoindIso φ X Y).inv.hom f = (indHomCoindLEquiv φ X.ρ Y.ρ).symm f :=
   (rfl)
+
+/-- The morphism `Res_φ Hom(Ind_φ X, Y) ⟶ Hom(X, Res_φ Y)` of representations of `G` that sends `F`
+to `x ↦ F ⟦1 ⊗ₜ x⟧`. -/
+noncomputable def indHomEval (X : Rep.{max u v' w} k G) (Y : Rep.{max u v' w} k H) :
+    Rep.res φ ((Rep.ihom (Rep.ind φ X)).obj Y) ⟶ (Rep.ihom X).obj (Rep.res φ Y) :=
+  (Rep.resCoindHomEquiv.{max u w, u, v, v'} φ _ _).symm (indHomCoindIso φ X Y).hom
+
+/-- The value of `MonoidHom.indHomEval`. -/
+@[simp]
+theorem indHomEval_hom_apply (X : Rep.{max u v' w} k G) (Y : Rep.{max u v' w} k H)
+    (F : IndV φ X.ρ →ₗ[k] Y) (x : X) :
+    DFunLike.coe (F := X →ₗ[k] Y) ((indHomEval φ X Y).hom F) x = F (IndV.mk φ X.ρ 1 x) :=
+  calc DFunLike.coe (F := X →ₗ[k] Y) ((indHomEval φ X Y).hom F) x
+    _ = (indHomCoindLEquiv φ X.ρ Y.ρ F).val 1 x :=
+      congrArg (fun ℓ : X →ₗ[k] Y ↦ ℓ x)
+        (Rep.resCoindHomEquiv_symm_hom_apply.{u, v, v', max u w} φ _ _ (indHomCoindIso φ X Y).hom F)
+    _ = F (IndV.mk φ X.ρ 1 x) := by simp
+
+/-- The adjunct of `MonoidHom.indHomEval` for restriction and coinduction is
+`MonoidHom.indHomCoindIso`. -/
+theorem resCoindToHom_indHomEval (X : Rep.{max u v' w} k G) (Y : Rep.{max u v' w} k H) :
+    Rep.resCoindToHom.{u, v, v', max u w} φ _ _ (indHomEval φ X Y) = (indHomCoindIso φ X Y).hom :=
+  (Rep.resCoindHomEquiv.{max u w, u, v, v'} φ _ _).apply_symm_apply _
 
 end Rep
 

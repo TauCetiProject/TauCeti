@@ -28,6 +28,9 @@ cycle has finite support. Hence:
   the `(n - 1)`-cycles `Z_{n-1}(X)`, by extension by zero away from codimension one
   (`SchemeWeilDivisor.toAlgebraicCycle`).
 
+More generally, on an irreducible scheme whose generic point has dimension `k + 1`, the cycles
+supported in codimension one are `k`-cycles (`Chow.mem_cyclesOfDimension_of_isWeilDivisor`).
+
 The same dimension count shows that over a field the cycle `Σ_a (i_a)_* div(r_a)` of a family of
 integral closed subschemes of dimension `n + 1` with rational functions, on any scheme `X` locally
 of finite type over `κ`, is an `n`-cycle (`Chow.RatEquivFamily.cycle_mem_cyclesOfDimension`): a
@@ -75,6 +78,28 @@ lemma coheight_eq_one_iff_mem_pointsOfDimension (hn : topologicalKrullDim X = n)
   obtain ⟨c, d, hc, hd, hcd⟩ := exists_coheight_height κ hn x
   simp only [hc, hd, mem_pointsOfDimension, Nat.cast_inj, exists_eq_left', Nat.cast_eq_one]
   omega
+
+include κ in
+/-- On an irreducible scheme locally of finite type over a field whose generic point has dimension
+`k + 1`, the points of codimension one have dimension `k`. -/
+lemma mem_pointsOfDimension_of_coheight_eq_one {k : ℤ}
+    (hX : genericPoint X ∈ pointsOfDimension X (k + 1)) {x : X} (hx : coheight x = 1) :
+    x ∈ pointsOfDimension X k := by
+  obtain ⟨m, hm, hmk⟩ := mem_pointsOfDimension.mp hX
+  have hdim : topologicalKrullDim X = m := by
+    rw [← (genericPoint_spec X).height_eq_topologicalKrullDim, hm]
+    norm_cast
+  obtain rfl : k = m - 1 := by omega
+  exact (coheight_eq_one_iff_mem_pointsOfDimension κ hdim).mp hx
+
+include κ in
+/-- On an irreducible scheme locally of finite type over a field whose generic point has dimension
+`k + 1`, a cycle supported in codimension one is a `k`-cycle. -/
+lemma mem_cyclesOfDimension_of_isWeilDivisor {k : ℤ}
+    (hX : genericPoint X ∈ pointsOfDimension X (k + 1)) {α : AlgebraicCycle X ℤ}
+    (hα : α.IsWeilDivisor) : α ∈ cyclesOfDimension X k :=
+  mem_cyclesOfDimension_iff.mpr fun _ hx ↦
+    mem_pointsOfDimension_of_coheight_eq_one κ hX (hα.coheight_eq_one hx)
 
 include κ in
 /-- On an irreducible scheme of dimension `n` locally of finite type over a field, the generic
@@ -148,18 +173,12 @@ lemma cycle_mem_cyclesOfDimension [IsLocallyNoetherian X] {n : ℤ} (F : RatEqui
   have hy : coheight y = 1 := by
     by_contra hy
     exact ha (Scheme.ord_eq_zero_of_coheight_neq_one hy _)
-  -- `W_a` is locally of finite type over `κ` through `X`, of dimension `m = n + 1`
+  -- `W_a` is locally of finite type over `κ` through `X`
   let : (F.W a).Over (Spec (.of κ)) := ⟨F.i a ≫ X ↘ Spec (.of κ)⟩
   have : LocallyOfFiniteType (F.W a ↘ Spec (.of κ)) :=
     inferInstanceAs (LocallyOfFiniteType (F.i a ≫ X ↘ Spec (.of κ)))
-  obtain ⟨m, hm, hmn⟩ := mem_pointsOfDimension.mp (F.genericPoint_mem a)
-  have hdim : topologicalKrullDim (F.W a) = m := by
-    rw [← coheight_add_height_eq_topologicalKrullDim κ (genericPoint (F.W a)),
-      coheight_eq_zero.mpr (Scheme.isMax_iff_eq_genericPoint.mpr rfl), hm]
-    simp
-  obtain ⟨d, hd, hdm⟩ :=
-    mem_pointsOfDimension.mp ((coheight_eq_one_iff_mem_pointsOfDimension κ hdim).mp hy)
-  exact mem_pointsOfDimension.mpr ⟨d, by rw [Scheme.Hom.height_apply_eq_height, hd], by omega⟩
+  rw [mem_pointsOfDimension, Scheme.Hom.height_apply_eq_height, ← mem_pointsOfDimension]
+  exact mem_pointsOfDimension_of_coheight_eq_one κ (F.genericPoint_mem a) hy
 
 end RatEquivFamily
 

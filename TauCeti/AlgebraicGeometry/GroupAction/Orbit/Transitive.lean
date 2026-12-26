@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
-public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer
+public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
 /-!
@@ -144,11 +144,6 @@ theorem isLocallySurjective_pointsSheafFunctor_map_orbitMap [IsReduced X.left]
   have := flat_orbitMap_of_transitive G x h
   have : IsLocallyNoetherian X.left := LocallyOfFiniteType.isLocallyNoetherian X.hom
   -- Over the noetherian scheme `X`, finite type gives finite presentation.
-  have : LocallyOfFiniteType (orbitMap G x).left := by
-    have : LocallyOfFiniteType ((orbitMap G x).left ≫ X.hom) := by
-      rw [Over.w]
-      infer_instance
-    exact locallyOfFiniteType_of_comp _ X.hom
   infer_instance
 
 end TauCeti.SchemeAction

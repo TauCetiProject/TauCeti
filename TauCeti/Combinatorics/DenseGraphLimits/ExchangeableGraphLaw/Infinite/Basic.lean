@@ -8,7 +8,8 @@ module
 public import TauCeti.Combinatorics.DenseGraphLimits.ExchangeableGraphLaw.Coordinates
 public import TauCeti.Combinatorics.DenseGraphLimits.ExchangeableGraphLaw.Defs
 import Mathlib.Logic.Equiv.Fintype
-import TauCeti.MeasureTheory.Measure.ProjectiveLimit.Countable
+import Mathlib.MeasureTheory.Measure.Dirac.Basic
+import TauCeti.MeasureTheory.Measure.ProjectiveLimit.StandardBorel
 
 /-!
 # Exchangeable laws on infinite graphs
@@ -155,7 +156,7 @@ private theorem isProjectiveMeasureFamily_coordFamily :
 /-- **Kolmogorov extension** of the coordinate laws prescribed by the marginals. -/
 private theorem exists_isProjectiveLimit_coordFamily :
     ∃ μ : Measure (EdgeIndex → Bool), IsProbabilityMeasure μ ∧ IsProjectiveLimit μ L.coordFamily :=
-  TauCeti.Measure.exists_isProjectiveLimit_of_countable (X := fun _ : EdgeIndex => Bool)
+  TauCeti.Measure.exists_isProjectiveLimit (X := fun _ : EdgeIndex => Bool)
     L.coordFamily L.isProjectiveMeasureFamily_coordFamily
 
 /-- The law of the edge coordinates of the extension: the projective limit of `coordFamily`. -/

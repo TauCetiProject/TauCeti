@@ -10,8 +10,9 @@ import TauCeti.Analysis.Normed.Interpolation.Lebesgue
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
-import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
+import TauCeti.MeasureTheory.Function.SimpleFunc.Lp
 
 /-!
 # The Riesz–Thorin operator between Bochner spaces
@@ -102,7 +103,7 @@ private theorem eLpNorm_apply_simpleFunc_toLp_le (hp_top : p ≠ ∞) {M₀ M₁
   have hμs : μ s < ∞ := g.measure_support_lt_top_of_memLp hg hp_top
   have hr (φ : SimpleFunc α X) (r : ℝ≥0∞) : MemLp (φ.restrict s) r μ := by
     rw [SimpleFunc.coe_restrict _ hs]
-    exact φ.memLp_indicator hs hμs.ne
+    exact φ.memLp_indicator hs.nullMeasurableSet hμs.ne
   have hle (φ : SimpleFunc α X) (r : ℝ≥0∞) : eLpNorm (φ.restrict s) r μ ≤ eLpNorm φ r μ := by
     rw [SimpleFunc.coe_restrict _ hs]
     exact eLpNorm_indicator_le _ hs.nullMeasurableSet

@@ -50,6 +50,9 @@ over `(a, ∞) × [0, 1]` with `a ≥ max T₀ 0` is at most the energy of `u` o
 reading fixes `t = 0`, `1`-periodic orbits of `H_q` isolated at `t = 0` give `1`-periodic orbits
 of `H'_q` isolated at `t = 0`
 (`TauCeti.SmoothTwoForm.forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq`).
+On an input end `H'_q = H_q`, so the orbits of `H'_q` at every end are nondegenerate when those of
+`H_q` at the input ends and of `H'_∞` are
+(`TauCeti.SmoothTwoForm.isNondegenerateFixedPt_positiveEndHamiltonian`).
 Read in the charts of `M`, the data `H'_q` and `J_q(±t)` of the positive end chart are as smooth as
 those of the end (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_endSign_mul`, and in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
@@ -68,7 +71,7 @@ namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
   the ends of other punctured spheres built from `S`;
 * along the whole end `s → ∞`, when `(e ∘ u) ∘ φ'_q` has bounded derivative on a strip and the
   `1`-periodic orbits of `H_q` in `B` (or only the contractible ones, when some end loop is
-  contractible in `M`) are isolated — in particular when `H_q` is `C²` on a Hausdorff boundaryless
+  contractible in `M`) are isolated — in particular when `H_q` is `C²` on a Hausdorff
   manifold and each such orbit starts at a nondegenerate fixed point of
   `timeDependentFlowOf X_{H_q} 0 1` — uniform and pointwise convergence of `t ↦ u(φ_q(±s, t))` to
   a single `1`-periodic orbit `y_q` of `H_q`, again also for a map defined only on an open set
@@ -178,7 +181,7 @@ theorem mem_contractiblePeriodicSolutions_comp_endSign_mul {q : Puncture} {x : �
     (fun t ↦ x (q.endSign * t)) ∈
       contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1 := by
   obtain ⟨hx, g, hg, hgx⟩ := mem_contractiblePeriodicSolutions.1 hx
-  have h := hg.exists_addCircle_comp_mul one_ne_zero q.endSign_ne_zero
+  have h := hg.exists_addCircle_comp_mul q.endSign
   rw [abs_endSign, div_one] at h
   obtain ⟨g', hg', hgg'⟩ := h
   exact mem_contractiblePeriodicSolutions.2
@@ -198,6 +201,27 @@ theorem mem_contractiblePeriodicSolutions_positiveEndHamiltonian_iff {q : Punctu
   have h := mem_contractiblePeriodicSolutions_comp_endSign_mul (ω := ω)
     (H := positiveEndHamiltonian H) (by rwa [positiveEndHamiltonian_positiveEndHamiltonian])
   rwa [hx'] at h
+
+/-- The orbits of the positive end Hamiltonian `H'_r` are nondegenerate at every end `r` if those of
+`H r` at every input end `r ≠ ∞` and of the reversed output Hamiltonian `H'_∞` are: on an input end
+`H'_r = H r`. -/
+theorem isNondegenerateFixedPt_positiveEndHamiltonian
+    (hnd : ∀ r, r ≠ inf → ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H r t)) 1,
+      IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H r t)) 0 1) (y 0))
+    (hndinf : ∀ x ∈ periodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H inf t)) 1,
+      IsNondegenerateFixedPt I (timeDependentFlowOf
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H inf t)) 0 1) (x 0))
+    (r : Puncture) : ∀ x ∈ periodicSolutions
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H r t)) 1,
+      IsNondegenerateFixedPt I (timeDependentFlowOf
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H r t)) 0 1) (x 0) := by
+  by_cases hr : r = inf
+  · subst hr
+    exact hndinf
+  · rw [positiveEndHamiltonian_of_endSign_eq_one H (endSign_eq_one hr)]
+    exact hnd r hr
 
 /-- Let `u` be defined on an open set `U` containing the part `±s > a` of the end `q`, for some
 `a ≥ T₀`. Beyond `a`, `u ∘ φ'_q` is a `C¹`, `1`-periodic, `B`-valued, finite-energy solution of the
@@ -280,11 +304,8 @@ theorem _root_.TauCeti.Floer.contDiffOn_almostComplexInChartAt_endSign_mul {n : 
       (univ ×ˢ (extChartAt I α).target)) :
     ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J (q.endSign * z.2))
       (univ ×ˢ (extChartAt I α).target) :=
-  (hJ.comp (((contDiff_fst.comp contDiff_fst).prodMk
-    (contDiff_const.mul (contDiff_snd.comp contDiff_fst))).prodMk contDiff_snd).contDiffOn
-    (s := univ ×ˢ (extChartAt I α).target) fun _ hp ↦ ⟨mem_univ _, hp.2⟩).congr fun p _ ↦
-      almostComplexInChartAt_comp (J := fun z : ℝ × ℝ ↦ J z.2)
-        (fun z : ℝ × ℝ ↦ (z.1, q.endSign * z.2)) p
+  contDiffOn_almostComplexInChartAt_comp (f := fun z : ℝ × ℝ ↦ (z.1, q.endSign * z.2)) hJ
+    (contDiff_fst.prodMk (contDiff_const.mul contDiff_snd)) fun _ hp ↦ ⟨mem_univ _, hp.2⟩
 
 namespace IsNondegenerate
 
@@ -536,7 +557,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of
     (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal hζ) hC hc hJc hiso
 
 /-- **Convergence of an end of a Floer pair of pants in a manifold to a nondegenerate orbit.** Let
-`ω` be a nondegenerate two-form on a Hausdorff boundaryless manifold `M`, `K` equal to `H_q(t) dt`
+`ω` be a nondegenerate two-form on a Hausdorff manifold `M`, `K` equal to `H_q(t) dt`
 beyond `T₀` on an end `q` for a `1`-periodic `C²` Hamiltonian `H_q`, and `u` a `C¹` map on `S` with
 image in a compact set `B ⊆ M`, solving `(du - X_K)^{0,1} = 0` on `S` with finite energy. Let
 `e : M → F` be `C¹`, injective on `B` with injective differential at the points of `B`. Suppose that
@@ -546,7 +567,7 @@ in `B` is nondegenerate: `y 0` is a nondegenerate fixed point of `timeDependentF
 Then the end loops `t ↦ u(φ_q(±s, t))` converge as `s → ∞` to a single `1`-periodic orbit `y` of
 `H_q` in `B`, uniformly after `e` and pointwise in `M`. -/
 theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isCompact
-    [T2Space M] [BoundarylessManifold I M] (hω : ω.IsNondegenerate) (q : Puncture)
+    [T2Space M] (hω : ω.IsNondegenerate) (q : Puncture)
     (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry (H q)))
@@ -578,12 +599,12 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of
     (hHs.of_le one_le_two) he hB he_inj hde hu huB J hfloer hE hC hc hJc
     (hω.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq hHs hnd)
 
-/-- **Convergence of an end of a Floer pair of pants in a closed manifold to a nondegenerate
+/-- **Convergence of an end of a Floer pair of pants in a compact manifold to a nondegenerate
 orbit.** Specialization of
 `exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isCompact` when `M` is
 compact and `B = univ`. -/
 theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer
-    [CompactSpace M] [T2Space M] [BoundarylessManifold I M] (hω : ω.IsNondegenerate) (q : Puncture)
+    [CompactSpace M] (hω : ω.IsNondegenerate) (q : Puncture)
     (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry (H q)))
@@ -611,6 +632,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer
       TendstoUniformly (fun s t ↦ e (u (endChart q (q.endSign * s, t)))) (e ∘ y) atTop ∧
       ∀ t, Tendsto (fun s ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)) := by
   obtain ⟨y, hy, -, h⟩ :=
+    have : T2Space M := .of_injective_continuous he_inj he.continuous
     hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isCompact q hKH hH
       hHs he isCompact_univ he_inj.injOn (fun p _ ↦ hde p) hu (fun _ _ ↦ mem_univ _) J hfloer hE
       hC hc hJc fun y hy _ ↦ hnd y hy
@@ -674,13 +696,12 @@ theorem
       hu.continuousOn.comp
         (((contDiff_endChart q 0).continuous.comp
           ((continuous_const.mul continuous_fst).prodMk continuous_snd)).continuousOn)
-        fun w hw ↦ by
-          rw [endChart_eq_positiveEndChart]
-          exact positiveEndChart_mem_thricePuncturedSphereReal hw.1
+        fun w hw ↦ endChart_mem_thricePuncturedSphereReal
+          (by simpa only [← mul_assoc, endSign_mul_self, one_mul] using hw.1.le)
     obtain ⟨g₁, hg₁, hgg₁⟩ := ((convex_Ioi (0 : ℝ)).isPathConnected ⟨s₀, hs₀⟩)
       |>.exists_nullhomotopic_addCircle_of_periodic huc
         (fun _ _ _ ↦ by simp only [endChart_add_one]) hs₀ h₀ (ha₀.trans_lt (lt_add_one a))
-    have h₂ := hg₁.exists_addCircle_comp_mul one_ne_zero q.endSign_ne_zero
+    have h₂ := hg₁.exists_addCircle_comp_mul q.endSign
     rw [abs_endSign, div_one] at h₂
     obtain ⟨g₂, hg₂, hgg₂⟩ := h₂
     refine ⟨a + 1, lt_add_one a, g₂, hg₂, fun t ↦ ?_⟩
@@ -712,11 +733,11 @@ theorem
 /-- **Convergence of a contractible end of a Floer pair of pants to a nondegenerate contractible
 orbit.** Specialization of
 `exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isolated` on
-a Hausdorff boundaryless manifold with `H_q` of class `C²`, assuming nondegeneracy only on
+a Hausdorff manifold with `H_q` of class `C²`, assuming nondegeneracy only on
 `TauCeti.contractiblePeriodicSolutions`. -/
 theorem
     exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isCompact
-    [T2Space M] [BoundarylessManifold I M] (hω : ω.IsNondegenerate) (q : Puncture)
+    [T2Space M] (hω : ω.IsNondegenerate) (q : Puncture)
     (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry (H q)))
@@ -754,12 +775,12 @@ theorem
         (contractiblePeriodicSolutions_subset hy) (hnd y hy hyB)).mono fun _ hp y' hy' _ ↦
           hp y' (contractiblePeriodicSolutions_subset hy')
 
-/-- **Convergence of a contractible end of a Floer pair of pants in a closed manifold.**
+/-- **Convergence of a contractible end of a Floer pair of pants in a compact manifold.**
 Specialization of
 `exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isCompact`
 when `M` is compact and `B = univ`. -/
 theorem exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_floer
-    [CompactSpace M] [T2Space M] [BoundarylessManifold I M] (hω : ω.IsNondegenerate) (q : Puncture)
+    [CompactSpace M] (hω : ω.IsNondegenerate) (q : Puncture)
     (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry (H q)))
@@ -789,6 +810,7 @@ theorem exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop
       TendstoUniformly (fun s t ↦ e (u (endChart q (q.endSign * s, t)))) (e ∘ y) atTop ∧
       ∀ t, Tendsto (fun s ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)) := by
   obtain ⟨y, hy, -, h⟩ :=
+    have : T2Space M := .of_injective_continuous he_inj he.continuous
     exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isCompact
       hω q hKH hH hHs he isCompact_univ he_inj.injOn (fun p _ ↦ hde p) hu (fun _ _ ↦ mem_univ _)
       hnull J hfloer hE hC hc hJc fun y hy _ ↦ hnd y hy

@@ -211,7 +211,9 @@ theorem complexEulerClass_associatedBundle_characterLine_prod (χ : G →ₜ* Ci
         (by rw [finrank_prod, CharacterLine.finrank_eq_one, hV'] at hV; omega)
         (characterFirstChernClass P χ) (complexEulerClass V (AssociatedBundle G P V) hV') :=
   (complexEulerClass_associatedBundle_prod (G := G) P (r₁ := 0) (CharacterLine.finrank_eq_one χ)
-    hV' hV).trans (by rw [complexEulerClass_associatedBundle_characterLine])
+    hV' hV).trans (by
+      congr 1
+      exact congrArg _ (complexEulerClass_associatedBundle_characterLine P χ _))
 
 /-- **The Euler class of a sum of weight lines is the product of their first Chern classes.** For
 continuous characters `χ₀, …, χ_r : G → U(1)`, the bundle associated with the representation
@@ -224,11 +226,11 @@ theorem complexEulerClass_associatedBundle_pi_characterLine :
           (AssociatedBundle G P ((j : Fin (r + 1)) → CharacterLine (χ j))) h =
         (TopCat.of B).degreeTwoCupMultilinear r (fun j ↦ characterFirstChernClass P (χ j))
   | 0, χ, h => by
-    rw [complexEulerClass_associatedBundle_congr P
+    refine (complexEulerClass_associatedBundle_congr P
       (ContinuousLinearEquiv.piUnique ℂ fun j : Fin 1 ↦ CharacterLine (χ j)) (fun _ _ ↦ rfl) h
-      (CharacterLine.finrank_eq_one (χ 0)), complexEulerClass_associatedBundle_characterLine,
-      TopCat.degreeTwoCupMultilinear_zero_apply]
-    rfl
+      (CharacterLine.finrank_eq_one (χ 0))).trans
+      ((complexEulerClass_associatedBundle_characterLine P (χ 0) _).trans ?_)
+    rw [TopCat.degreeTwoCupMultilinear_zero_apply]
   | r + 1, χ, h => by
     have hr : finrank ℂ ((j : Fin (r + 1)) → CharacterLine (χ j.succ)) = r + 1 := by
       simp [Module.finrank_pi_fintype, CharacterLine.finrank_eq_one]
@@ -236,14 +238,13 @@ theorem complexEulerClass_associatedBundle_pi_characterLine :
         r + 1 + 1 := by
       rw [finrank_prod, CharacterLine.finrank_eq_one, hr, add_comm]
     -- Split off the first weight line, `ℂ_{χ₀} × ⋯ × ℂ_{χ_{r+1}} ≅ ℂ_{χ₀} × (ℂ_{χ₁} × ⋯)`.
-    rw [← complexEulerClass_associatedBundle_congr P
+    refine (complexEulerClass_associatedBundle_congr P
       (Fin.consEquivL ℂ fun j ↦ CharacterLine (χ j)) (fun g x ↦ by
         ext j
-        cases j using Fin.cases <;> rfl) hp h,
-      complexEulerClass_associatedBundle_characterLine_prod P (χ 0) hr hp,
-      complexEulerClass_associatedBundle_pi_characterLine (fun j ↦ χ j.succ) hr,
-      TopCat.degreeTwoCupMultilinear_succ_apply]
-    rfl
+        cases j using Fin.cases <;> rfl) hp h).symm.trans ?_
+    rw [complexEulerClass_associatedBundle_characterLine_prod P (χ 0) hr hp]
+    rw [TopCat.degreeTwoCupMultilinear_succ_apply]
+    exact congrArg _ (complexEulerClass_associatedBundle_pi_characterLine (fun j ↦ χ j.succ) hr)
 
 /-- **A trivial weight line kills the Euler class.** If one of the characters `χⱼ` is trivial, the
 bundle associated with `ℂ_{χ₀} × ⋯ × ℂ_{χ_r}` has Euler class zero. -/

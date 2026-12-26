@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.GroupTheory.Perm.Parabolic
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
+public import TauCeti.LinearAlgebra.Matrix.Cartan.RootForm
+public import TauCeti.RepresentationTheory.KLR.Sequence
 
 import TauCeti.Data.Fin.Basic
 import TauCeti.Logic.Equiv.Fin.Rotate
@@ -208,6 +209,35 @@ theorem weight_crossingDegree (β : I →₀ ℕ) (c : I) :
   simp only [nsmul_eq_mul]
   ring
 
+/-- Crossing every pair of strands between two sequences contributes minus the Cartan
+pairing of their contents. -/
+theorem sum_crossingDegree_eq_neg_finsuppBilinForm {β γ : I →₀ ℕ}
+    (j : KLR.Seq β) (l : KLR.Seq γ) :
+    ∑ r, ∑ s, A.crossingDegree (j r) (l s) =
+      -A.symmetrizedMatrix.finsuppBilinForm
+        (β.mapRange (↑) Nat.cast_zero) (γ.mapRange (↑) Nat.cast_zero) := by
+  rw [Finset.sum_comm]
+  calc
+    (∑ s, ∑ r, A.crossingDegree (j r) (l s)) =
+        ∑ s, -(A.symmetrizer (l s) : ℤ) * Finsupp.weight (A.cartan (l s)) β := by
+      refine sum_congr rfl fun s _ ↦ ?_
+      calc
+        (∑ r, A.crossingDegree (j r) (l s)) =
+            Finsupp.weight (fun c => A.crossingDegree c (l s)) β := by
+          simpa only [Finsupp.weight_apply] using j.sum_comp (fun c => A.crossingDegree c (l s))
+        _ = _ := by
+          rw [A.weight_crossingDegree]
+          simp only [Finsupp.weight_apply, Finsupp.sum, nsmul_eq_mul, mul_comm (A.cartan (l s) _)]
+    _ = -(Finsupp.weight
+        (fun c => (A.symmetrizer c : ℤ) * Finsupp.weight (A.cartan c) β) γ) := by
+      simp only [neg_mul, Finset.sum_neg_distrib]
+      exact congrArg Neg.neg (by
+        simpa only [Finsupp.weight_apply] using
+          l.sum_comp (fun c => (A.symmetrizer c : ℤ) * Finsupp.weight (A.cartan c) β))
+    _ = _ := by
+      rw [← A.finsuppBilinForm_symmetrizedMatrix_mapRange_natCast]
+      simp only [Finsupp.mapRange.addMonoidHom_apply, Nat.coe_castAddMonoidHom]
+
 /-- The degree of a reduced permutation crossing on a source colour sequence: sum the
 local degrees at the pairs of source positions reversed by the permutation. -/
 def permutationDegree (w : Equiv.Perm (Fin n)) (i : Fin n → I) : ℤ :=
@@ -281,6 +311,17 @@ theorem wordDegree_cons (r : Fin (n - 1)) (ω : List (Fin (n - 1))) (i : Fin n �
     A.wordDegree (r :: ω) i =
       A.crossingDegree (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
         (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r))) + A.wordDegree ω i := (rfl)
+
+/-- Prepending a crossing changes the word degree by minus the corresponding
+symmetrized Cartan entry, after transporting colours through the suffix. -/
+theorem wordDegree_cons_eq_sub_symmetrizer_mul_cartan
+    (r : Fin (n - 1)) (ω : List (Fin (n - 1))) (c : Fin n → I) :
+    A.wordDegree (r :: ω) c = A.wordDegree ω c -
+      (A.symmetrizer (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r))) : ℤ) *
+        A.cartan (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
+          (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r))) := by
+  rw [wordDegree_cons, crossingDegree_eq_neg_symmetrizer_mul_cartan]
+  ring
 
 /-- Concatenating diagrams adds their degrees, using the target colours of the right
 diagram as the source colours of the left diagram. This holds for all words. -/

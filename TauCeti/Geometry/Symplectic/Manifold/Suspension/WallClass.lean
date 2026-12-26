@@ -82,6 +82,15 @@ orientation of `N₃` changes the sign. In the orientation where it is `1`, the 
 product is `u = q νₛ νₜ` with only the coordinates of `e` and `κ` as hypotheses
 (`TauCeti.SmoothMappingTorus.halfCupInsertionForm_two_smul_sub_addCircleProd_eq_smul_det`).
 
+**The chamber of a label.** If moreover `φ` is orientation-preserving on a closed connected
+oriented surface and `v` pairs to one with the fibre class, then `pr₂^* v` and `t` span
+`H²((ℝ / pℤ) × Y_φ; ℤ)` modulo torsion (`TauCeti.MappingTorus.`
+`exists_isOfFinAddOrder_sub_smul_add_smul_integralCup_integralBasisAddCircleProd`), so the chamber
+computation of `TauCeti.Geometry.Symplectic.Manifold.Suspension.Chamber` applies: for a label
+with `c ≠ 0` and `d(e) ≥ 0`, the pairing `l · z` has the sign of `c` for every real class `z` with
+`z · z > 0` and `z · t > 0`
+(`TauCeti.SmoothMappingTorus.sign_baseChange_tmul_two_smul_sub_addCircleProd_apply_of_pos`).
+
 ## References
 
 * C. Okonek and A. Teleman, *Seiberg–Witten invariants for manifolds with `b₊ = 1`, and the
@@ -176,6 +185,7 @@ end General
 section Product
 
 open CategoryTheory MonoidalCategory AlgebraicTopology MappingTorus
+open scoped TensorProduct
 
 /- Cohomology and homology with unit coefficients are taken with the `ℤ`-linear structure
 `ModuleCat.instLinear` of a category of modules, as in `TopCat.singularCupPairing`. -/
@@ -283,6 +293,55 @@ theorem halfCupInsertionForm_two_smul_sub_addCircleProd_eq_smul_det
     (cupPairing_integralCup_integralBasisAddCircleProd_self φ p y o hn f hf hdet)
     ((cupPairing_snd_integralCup_integralBasisAddCircleProd φ p y o hn f hf hdet v).trans hY)
     he hκ _ rfl
+
+/-- **The chamber of a nonpullback label of `(ℝ / pℤ) × Y_φ`.** Let `φ` be an
+orientation-preserving homeomorphism of a closed connected oriented surface `F` with
+`det (1 - φ_*) ≠ 0` on `H₁(F; ℤ)`, let `v ∈ H²(Y_φ; ℤ)` pair to one with the fibre class, and let
+the cup pairing be taken against `f_*[N]_ℤ = [ℝ / pℤ] × y` with `⟨v ⌣ [dt], y⟩ = 1`. Write
+`t = aₛ ⌣ aₜ` for the basis `(aₛ, aₜ) = ([ds], [dt])` of `H¹((ℝ / pℤ) × Y_φ; ℤ)`. If
+`e = a v + c t` and `κ = (2g - 2) v` modulo torsion, with `c ≠ 0` and `d(e) = e · e - κ · e ≥ 0`,
+then `l = 2e - κ` pairs with the sign of `c` with every class `z` of `𝕜 ⊗[ℤ] H²` with `z · z > 0`
+and `z · t > 0`.
+
+For `𝕜 = ℝ` and `z` the class of a self-dual harmonic form of a metric, normalized so that
+`z · t > 0`, this says that the unperturbed equations of `e` lie in the chamber where the wall
+coordinate has the sign of `-c`. -/
+theorem sign_baseChange_tmul_two_smul_sub_addCircleProd_apply_of_pos
+    {E : Type} [T2Space F] [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [ChartedSpace E F] [CompactSpace F] (oF : HomologicalOrientation F E 2)
+    (hnF : Module.finrank ℝ E = 2)
+    (hφ : oF.mapFundamentalClass hnF ⟨φ, φ.continuous⟩ = oF.fundamentalClass hnF)
+    {v : (TopCat.of (MappingTorus φ)).integralCohomology 2}
+    (hv : oF.evalFundamentalClass hnF (ModuleCat.of ℤ ℤ) (incl φ) v = 1)
+    (hY : (TopCat.of (MappingTorus φ)).singularCupPairing ℤ (p := 2) (q := 1) (n := 3) rfl y
+        ((TopCat.of (MappingTorus φ)).integralCohomologyEquiv 2 v) (baseClass φ) = 1)
+    {e κ : (TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ)).integralCohomology 2}
+    {a c g : ℤ}
+    (he : IsOfFinAddOrder (e - (a • TopCat.singularCohomologyMap
+        (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) (TopCat.of (MappingTorus φ))) 2 v +
+      c • (TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ)).integralCup 1 1 2 rfl
+          (integralBasisAddCircleProd φ p hdet 0) (integralBasisAddCircleProd φ p hdet 1))))
+    (hκ : IsOfFinAddOrder (κ - (2 * g - 2) • TopCat.singularCohomologyMap
+        (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) (TopCat.of (MappingTorus φ))) 2
+        v))
+    (hc : c ≠ 0) (hd : 0 ≤ o.cupPairing hn f 2 rfl e e - o.cupPairing hn f 2 rfl κ e)
+    {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    {z : 𝕜 ⊗[ℤ] (TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ)).integralCohomology 2}
+    (hz : 0 < (o.cupPairing hn f 2 rfl).baseChange 𝕜 z z)
+    (hzt : 0 < (o.cupPairing hn f 2 rfl).baseChange 𝕜 z ((1 : 𝕜) ⊗ₜ
+      (TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ)).integralCup 1 1 2 rfl
+        (integralBasisAddCircleProd φ p hdet 0) (integralBasisAddCircleProd φ p hdet 1))) :
+    SignType.sign ((o.cupPairing hn f 2 rfl).baseChange 𝕜 ((1 : 𝕜) ⊗ₜ ((2 : ℤ) • e - κ)) z) =
+      SignType.sign c := by
+  have hvt := (cupPairing_snd_integralCup_integralBasisAddCircleProd φ p y o hn f hf hdet v).trans
+    hY
+  exact sign_baseChange_tmul_two_smul_sub_apply_of_pos
+    (cupPairing_snd_snd_addCircleProd φ p y o hn f hf v v)
+    (cupPairing_integralCup_integralBasisAddCircleProd_self φ p y o hn f hf hdet) hvt
+    (((o.isSymm_cupPairing hn f even_two rfl).eq _ _).trans hvt)
+    (exists_isOfFinAddOrder_sub_smul_add_smul_integralCup_integralBasisAddCircleProd φ oF hnF hφ
+      hdet hv)
+    he hκ hc hd hz hzt
 
 end Integral
 

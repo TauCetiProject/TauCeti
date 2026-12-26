@@ -25,7 +25,9 @@ coordinate evaluation (`lp.evalCLM_apply`, `lp.evalCLM_comp_singleContinuousLine
 `lp.leftInverse_evalCLM_singleContinuousLinearMap`, `lp.evalCLM_surjective`) let users compute
 with `lp.evalCLM` without unfolding its construction as a bounded linear map, and the ℓ¹ norm is
 the sum of the norms of the coordinates (`lp.hasSum_norm_one`, and `lp.hasSum_enorm_one` for
-extended norms), and the squared ℓ² norm is the sum of their squares (`lp.hasSum_norm_sq`); for
+extended norms), and the squared ℓ² norm is the sum of their squares (`lp.hasSum_norm_sq`,
+with the real coordinate formula
+`lp.norm_sq_eq_tsum_sq`); `lp.ofCoeffs` assembles a coefficient family into `lp E p`; for
 `1 ≤ p` the ℓ¹ norm bounds the `ℓ^p` norm (`lp.norm_le_tsum_norm`). Sequences whose coordinates
 have the same norms have the same `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq`); the sequence
 `lp.toNorm f` of coordinate norms of `f ∈ ℓᵖ` has coordinates `‖f i‖` (`lp.coe_toNorm`) and
@@ -37,7 +39,7 @@ is `A xₙ` for continuous `e`, `A` and `xₙ → x`, then `e (f i) = A x`
 every finite sum of `‖f i‖ ‖g i‖` is at most `‖f‖ ‖g‖` (`lp.sum_norm_mul_norm_le`). For `0 < p ≤ q`
 the `ℓ^q` norm of a sequence is at most its `ℓᵖ` norm (`lp.norm_le_norm_of_exponent_le`), the norm
 form of Mathlib's inclusion `Memℓp.of_exponent_ge`. A sequence indexed by `ℕ` whose terms are
-bounded by a geometric sequence `C rⁱ` with `0 ≤ r < 1` lies in every `ℓᵖ` with `p ≠ 0`
+bounded by a geometric sequence `C rⁱ` with `r < 1` lies in every `ℓᵖ` with `p ≠ 0`
 (`Memℓp.of_norm_le_geometric`), and for `1 ≤ p` its `ℓᵖ` norm is at most `C (1 - r)⁻¹`
 (`lp.norm_le_of_norm_le_geometric`). The same membership holds for a sequence indexed by `ℤ`
 bounded by `C r^{|i|}` (`Memℓp.of_norm_le_geometric_natAbs`). Rescaling an infinite linearly
@@ -110,10 +112,13 @@ uncurried sequence lies in `ℓᵖ` on the product index type (`lp.memℓp_prod`
 the `p`-th powers of the doubly indexed coordinate norms are summable
 (`lp.summable_norm_rpow_prod`).
 
+
 ## References
 
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, Chapter 1.
 * J. B. Conway, *A Course in Functional Analysis*, 2nd ed., §I.4.
+* [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [Poincaré Conjecture](https://github.com/frenzymath/PoincareConjecture)
 -/
 
 public section
@@ -164,6 +169,33 @@ theorem Memℓp.countable_dsupport {ι : Type*} {E : ι → Type*} [∀ i, Norme
 
 namespace lp
 
+variable {iota : Type*} {E : iota → Type*} [∀ i, NormedAddCommGroup (E i)] {p : ENNReal}
+
+/-- Assemble coefficients in `lp E p`, returning zero when they do not belong to `ℓᵖ`. -/
+noncomputable def ofCoeffs (p : ENNReal) (a : ∀ i, E i) : lp E p := by
+  classical
+  exact if ha : Memℓp a p then ⟨a, ha⟩ else 0
+
+@[simp] theorem ofCoeffs_apply {a : ∀ i, E i} (ha : Memℓp a p)
+    (i : iota) : ofCoeffs p a i = a i := by
+  simp only [ofCoeffs, dite_eq_left ha, lp.coe_mk]
+
+/-- Decoding coefficients outside `ℓᵖ` gives zero. -/
+@[simp] theorem ofCoeffs_of_not_memℓp {a : ∀ i, E i} (ha : ¬Memℓp a p) : ofCoeffs p a = 0 := by
+  simp [ofCoeffs, ha]
+
+@[simp] theorem ofCoeffs_coe (x : lp E p) : ofCoeffs p (⇑x) = x := by
+  apply lp.ext
+  funext i
+  exact ofCoeffs_apply (lp.memℓp x) i
+
+@[simp] theorem ofCoeffs_zero : ofCoeffs p (0 : ∀ i, E i) = 0 := by
+  simpa only [FunLike.coe_zero] using ofCoeffs_coe (0 : lp E p)
+
+end lp
+
+namespace lp
+
 variable {ι 𝕜 : Type*} {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
   [NormedRing 𝕜] [∀ i, Module 𝕜 (E i)] [∀ i, IsBoundedSMul 𝕜 (E i)]
   {p : ℝ≥0∞}
@@ -179,6 +211,10 @@ theorem hasSum_norm_one (y : lp E 1) : HasSum (fun i ↦ ‖y i‖) ‖y‖ := b
 /-- The square of the ℓ² norm is the sum of the squared norms of the coordinates. -/
 theorem hasSum_norm_sq (y : lp E 2) : HasSum (fun i ↦ ‖y i‖ ^ 2) (‖y‖ ^ 2) := by
   simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using lp.hasSum_norm (p := 2) (by simp) y
+
+/-- The squared norm of a real `ℓ²` sequence is the sum of its coordinate squares. -/
+theorem norm_sq_eq_tsum_sq (x : lp (fun _ : ι => ℝ) 2) : ‖x‖ ^ 2 = ∑' i, x i ^ 2 := by
+  simpa only [Real.norm_eq_abs, sq_abs] using (lp.hasSum_norm_sq x).tsum_eq.symm
 
 /-- **The `ℓᵖ` norms decrease in the exponent.** For `0 < p ≤ q`, a sequence `f ∈ ℓᵖ` lies in
 `ℓ^q` (`Memℓp.of_exponent_ge`), and its `ℓ^q` norm is at most its `ℓᵖ` norm. More generally, the
@@ -751,11 +787,13 @@ section Geometric
 
 variable {E : ℕ → Type*} [∀ i, NormedAddCommGroup (E i)] {p : ℝ≥0∞} {C r : ℝ}
 
-/-- A sequence whose terms are bounded by a geometric sequence `C rⁱ` with `0 ≤ r < 1` lies in
-every `ℓᵖ` with `p ≠ 0`. -/
-theorem Memℓp.of_norm_le_geometric {f : ∀ i, E i} (hr0 : 0 ≤ r) (hr1 : r < 1)
+/-- A sequence whose terms are bounded by a geometric sequence `C rⁱ` with `r < 1` lies in every
+`ℓᵖ` with `p ≠ 0`. For `r < 0` the bounds force the sequence to vanish. -/
+theorem Memℓp.of_norm_le_geometric {f : ∀ i, E i} (hr1 : r < 1)
     (hf : ∀ i, ‖f i‖ ≤ C * r ^ i) (hp : p ≠ 0) : Memℓp f p := by
-  have hC : 0 ≤ C := (norm_nonneg _).trans ((hf 0).trans_eq (by simp))
+  rcases sign_cases_of_C_mul_pow_nonneg fun i ↦ (norm_nonneg _).trans (hf i) with rfl | ⟨hC0, hr0⟩
+  · obtain rfl : f = 0 := funext fun i ↦ norm_le_zero_iff.1 (by simpa using hf i)
+    exact zero_memℓp
   have hgeom (t : ℝ≥0∞) (ht : 0 < t.toReal) : Memℓp f t := by
     refine memℓp_gen <| Summable.of_nonneg_of_le (fun i ↦ by positivity) (fun i ↦ ?_)
       ((summable_geometric_of_lt_one (by positivity)
@@ -763,19 +801,19 @@ theorem Memℓp.of_norm_le_geometric {f : ∀ i, E i} (hr0 : 0 ≤ r) (hr1 : r <
     calc ‖f i‖ ^ t.toReal ≤ (C * r ^ i) ^ t.toReal :=
           Real.rpow_le_rpow (norm_nonneg _) (hf i) ht.le
       _ = C ^ t.toReal * (r ^ t.toReal) ^ i := by
-          rw [Real.mul_rpow hC (by positivity), Real.rpow_pow_comm hr0]
+          rw [Real.mul_rpow hC0.le (by positivity), Real.rpow_pow_comm hr0]
   rcases eq_or_ne p ∞ with rfl | hptop
   · exact (hgeom 1 (by simp)).of_exponent_ge le_top
   · exact hgeom p (ENNReal.toReal_pos hp hptop)
 
-/-- A two-sided sequence whose terms are bounded by `C r^{|i|}` with `0 ≤ r < 1` lies in every
-`ℓᵖ` with `p ≠ 0`. -/
+/-- A two-sided sequence whose terms are bounded by `C r^{|i|}` with `r < 1` lies in every `ℓᵖ`
+with `p ≠ 0`. -/
 theorem Memℓp.of_norm_le_geometric_natAbs {G : ℤ → Type*} [∀ i, NormedAddCommGroup (G i)]
-    {f : ∀ i, G i} (hr0 : 0 ≤ r) (hr1 : r < 1) (hf : ∀ i, ‖f i‖ ≤ C * r ^ i.natAbs)
+    {f : ∀ i, G i} (hr1 : r < 1) (hf : ∀ i, ‖f i‖ ≤ C * r ^ i.natAbs)
     (hp : p ≠ 0) : Memℓp f p := by
   -- Each half of the sequence is dominated by the geometric sequence `C rⁱ`.
-  have hnat := Memℓp.of_norm_le_geometric (f := fun i : ℕ ↦ f i) hr0 hr1 (fun i ↦ hf i) hp
-  have hneg := Memℓp.of_norm_le_geometric (f := fun i : ℕ ↦ f (-i)) hr0 hr1
+  have hnat := Memℓp.of_norm_le_geometric (f := fun i : ℕ ↦ f i) hr1 (fun i ↦ hf i) hp
+  have hneg := Memℓp.of_norm_le_geometric (f := fun i : ℕ ↦ f (-i)) hr1
     (fun i ↦ (hf (-i)).trans_eq (by rw [Int.natAbs_neg, Int.natAbs_natCast])) hp
   rcases p.trichotomy with rfl | rfl | hp'
   · exact absurd rfl hp
@@ -789,9 +827,12 @@ theorem Memℓp.of_norm_le_geometric_natAbs {G : ℤ → Type*} [∀ i, NormedAd
   · exact memℓp_gen (Summable.of_nat_of_neg (hnat.summable hp') (hneg.summable hp'))
 
 /-- For `1 ≤ p`, a sequence in `ℓᵖ` whose terms are bounded by a geometric sequence `C rⁱ` with
-`0 ≤ r < 1` has `ℓᵖ` norm at most `C (1 - r)⁻¹`. -/
-theorem lp.norm_le_of_norm_le_geometric [Fact (1 ≤ p)] {f : lp E p} (hr0 : 0 ≤ r) (hr1 : r < 1)
+`r < 1` has `ℓᵖ` norm at most `C (1 - r)⁻¹`. For `r < 0` the bounds force the sequence to vanish. -/
+theorem lp.norm_le_of_norm_le_geometric [Fact (1 ≤ p)] {f : lp E p} (hr1 : r < 1)
     (hf : ∀ i, ‖f i‖ ≤ C * r ^ i) : ‖f‖ ≤ C * (1 - r)⁻¹ := by
+  rcases sign_cases_of_C_mul_pow_nonneg fun i ↦ (norm_nonneg _).trans (hf i) with rfl | ⟨_, hr0⟩
+  · obtain rfl : f = 0 := lp.ext (funext fun i ↦ norm_le_zero_iff.1 (by simpa using hf i))
+    simp
   have hgeom := (summable_geometric_of_lt_one hr0 hr1).mul_left C
   calc ‖f‖ ≤ ∑' i, ‖f i‖ :=
         lp.norm_le_tsum_norm f (hgeom.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hf)
@@ -810,7 +851,7 @@ theorem lp.exists_linearIndependent {𝕜 E : Type*} [NontriviallyNormedField �
   choose c hc0 hc using fun n ↦ NormedField.exists_norm_lt 𝕜
     (div_pos (pow_pos (by norm_num : (0 : ℝ) < 2⁻¹) n) (norm_pos_iff.2 (hv.ne_zero n)))
   have hmem : Memℓp (fun n ↦ c n • v n) p :=
-    Memℓp.of_norm_le_geometric (C := 1) (r := 2⁻¹) (by norm_num) (by norm_num) (fun n ↦ by
+    Memℓp.of_norm_le_geometric (C := 1) (r := 2⁻¹) (by norm_num) (fun n ↦ by
       rw [norm_smul, one_mul]
       exact (le_div_iff₀ (norm_pos_iff.2 (hv.ne_zero n))).1 (hc n).le) hp
   exact ⟨⟨_, hmem⟩, hv.units_smul fun n ↦ Units.mk0 (c n) (norm_pos_iff.1 (hc0 n))⟩
@@ -841,7 +882,7 @@ theorem memℓp_pow_iff {R : Type*} [NormedRing R] [NormOneClass R] [NormMulClas
         (gt_mem_nhds zero_lt_one)).exists
       exact hi.not_ge (Real.one_le_rpow (hle i) hpr.le)
   · rintro (hr | ⟨hr, rfl⟩)
-    · exact Memℓp.of_norm_le_geometric (C := 1) (norm_nonneg r) hr
+    · exact Memℓp.of_norm_le_geometric (C := 1) hr
         (fun i ↦ by rw [norm_pow, one_mul]) hp
     · exact memℓp_infty ⟨1, by rintro _ ⟨i, rfl⟩; simp [norm_pow, hr]⟩
 

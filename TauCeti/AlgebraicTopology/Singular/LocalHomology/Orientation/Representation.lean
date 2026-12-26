@@ -10,6 +10,8 @@ public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Continuous.Intertwining
 public import TauCeti.RepresentationTheory.Dual
 
+import TauCeti.Topology.Algebra.Module.Determinant
+
 /-!
 # The orientation representation on local homology
 
@@ -96,8 +98,7 @@ theorem singularHomologyMap_complZeroPairAction_map_eq_sign_det_smul {C : Type*}
         ((complZeroPairAction ρ).map (X := SingleObj.star G) (Y := SingleObj.star G) g) R n =
       (SignType.sign (LinearMap.det (ρ g)) : ℤ) • 𝟙 _ := by
   have hdet : (ρ.toContinuousLinearEquiv g : E →L[ℝ] E).det = LinearMap.det (ρ g) := by
-    rw [ContinuousLinearMap.det, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
-      toContinuousLinearEquiv_toLinearMap]
+    rw [ContinuousLinearEquiv.det_coe, toContinuousLinearEquiv_toLinearMap]
   rw [complZeroPairAction_map, ContinuousLinearEquiv.complZeroPairIso_hom, ← hdet]
   exact singularHomologyMap_continuousLinearMap_compl_zero R _
     (ρ.toContinuousLinearEquiv g).mapsTo_compl_zero n

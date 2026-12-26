@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Complex.UpperHalfPlane.Measure
 import TauCeti.Analysis.Complex.Coordinates
@@ -70,25 +69,6 @@ namespace TauCeti.UpperHalfPlane
 
 variable {f g : ℍ → ℂ}
 
-/-- A function on `ℍ` with compact support that is `C¹` in the coordinates of `ℂ` extends by zero
-to a compactly supported `C¹` function on `ℂ`, whose support lies in the image of that of `g`. -/
-private theorem exists_contDiff_hasCompactSupport_eventuallyEq
-    (hg : ContDiffOn ℝ 1 (g ∘ ofComplex) upperHalfPlaneSet) (hgc : HasCompactSupport g) :
-    ∃ G : ℂ → ℂ, ContDiff ℝ 1 G ∧ HasCompactSupport G ∧ tsupport G ⊆ (↑) '' tsupport g ∧
-      ∀ w ∈ upperHalfPlaneSet, G =ᶠ[𝓝 w] g ∘ ofComplex := by
-  set K : Set ℂ := (↑) '' tsupport g
-  have hK : IsCompact K := hgc.isCompact.image continuous_coe
-  have hKU : K ⊆ upperHalfPlaneSet := by
-    rintro _ ⟨z, -, rfl⟩
-    exact z.im_pos
-  have hgK : upperHalfPlaneSet ∩ Function.support (g ∘ ofComplex) ⊆ K := fun w ⟨hw, hgw⟩ ↦
-    ⟨_, subset_tsupport _ hgw, by rw [ofComplex_apply_of_im_pos hw, coe_mk]⟩
-  have hGK : tsupport (upperHalfPlaneSet.indicator (g ∘ ofComplex)) ⊆ K :=
-    closure_minimal (support_indicator.trans_subset hgK) hK.isClosed
-  refine ⟨_, hg.contDiff_indicator_of_isClosed isOpen_upperHalfPlaneSet hK.isClosed hKU hgK,
-    hK.of_isClosed_subset isClosed_closure hGK, hGK, fun w hw ↦ ?_⟩
-  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hw] with x hx using indicator_of_mem hx _
-
 /-- **The energy identity for the hyperbolic Laplacian.** For `g : ℍ → ℂ` of class `C¹` with
 compact support in `ℍ` and `f : ℍ → ℂ` of class `C²` near the support of `g`,
 `∫_ℍ (Δ f) · conj g dμ = ∫_ℍ (∂ₓ f · conj (∂ₓ g) + ∂ᵧ f · conj (∂ᵧ g)) dx dy`, where
@@ -102,7 +82,8 @@ theorem integral_hyperbolicLaplacian_mul_conj
       ∫ w in upperHalfPlaneSet,
         (fderiv ℝ (f ∘ ofComplex) w 1 * conj (fderiv ℝ (g ∘ ofComplex) w 1) +
           fderiv ℝ (f ∘ ofComplex) w I * conj (fderiv ℝ (g ∘ ofComplex) w I)) := by
-  obtain ⟨G, hG, hGc, hGK, hGg⟩ := exists_contDiff_hasCompactSupport_eventuallyEq hg hgc
+  obtain ⟨G, hG, hGc, hGK, hGg⟩ :=
+    exists_contDiff_hasCompactSupport_eventuallyEq_comp_ofComplex hg hgc
   have hGU : tsupport G ⊆ upperHalfPlaneSet := by
     rintro _ hw
     obtain ⟨z, -, rfl⟩ := hGK hw
@@ -241,23 +222,40 @@ theorem dirichletIntegrand_eq_zero_of_notMem_tsupport {u v : ℍ → ℂ} {z : �
     ((notMem_tsupport_iff_eventuallyEq.1 hz).comp_ofComplex).fderiv_eq]
   simp [Function.comp_def]
 
+/-- The Dirichlet integrand of two functions of class `C¹` on `ℍ` is continuous. -/
+theorem continuous_dirichletIntegrand {u v : ℍ → ℂ}
+    (hu : ContDiffOn ℝ 1 (u ∘ ofComplex) upperHalfPlaneSet)
+    (hv : ContDiffOn ℝ 1 (v ∘ ofComplex) upperHalfPlaneSet) :
+    Continuous (dirichletIntegrand u v) := by
+  have hd {w : ℍ → ℂ} (hw : ContDiffOn ℝ 1 (w ∘ ofComplex) upperHalfPlaneSet) (e : ℂ) :
+      Continuous fun z : ℍ ↦ fderiv ℝ (w ∘ ofComplex) z e :=
+    ((hw.continuousOn_fderiv_of_isOpen isOpen_upperHalfPlaneSet le_rfl).comp_continuous
+      UpperHalfPlane.continuous_coe fun z ↦ z.im_pos).clm_apply continuous_const
+  have := hd hu 1
+  have := hd hu I
+  have := hd hv 1
+  have := hd hv I
+  have := UpperHalfPlane.continuous_im
+  simp only [funext (dirichletIntegrand_apply u v)]
+  fun_prop
+
+/-- The norm of the Dirichlet integrand of `u` against itself is `y² (|∂ₓ u|² + |∂ᵧ u|²)`. -/
+theorem norm_dirichletIntegrand_self (u : ℍ → ℂ) (z : ℍ) :
+    ‖dirichletIntegrand u u z‖ = z.im ^ 2 *
+      (‖fderiv ℝ (u ∘ ofComplex) z 1‖ ^ 2 + ‖fderiv ℝ (u ∘ ofComplex) z I‖ ^ 2) := by
+  rw [dirichletIntegrand_apply, mul_conj', mul_conj']
+  norm_cast
+  exact Real.norm_of_nonneg (by positivity)
+
 /-- The Dirichlet integrand of a function of class `C¹` on `ℍ` against a compactly supported one
 of class `C¹` is integrable for the invariant measure. -/
 theorem integrable_dirichletIntegrand {u v : ℍ → ℂ}
     (hu : ContDiffOn ℝ 1 (u ∘ ofComplex) upperHalfPlaneSet)
     (hv : ContDiffOn ℝ 1 (v ∘ ofComplex) upperHalfPlaneSet) (hvc : HasCompactSupport v) :
-    Integrable (dirichletIntegrand u v) := by
-  have hcont {f : ℍ → ℂ} (hf : ContDiffOn ℝ 1 (f ∘ ofComplex) upperHalfPlaneSet) (e : ℂ) :
-      Continuous fun z : ℍ ↦ fderiv ℝ (f ∘ ofComplex) z e :=
-    ((hf.continuousOn_fderiv_of_isOpen isOpen_upperHalfPlaneSet le_rfl).comp_continuous
-      continuous_coe fun z ↦ z.im_pos).clm_apply continuous_const
-  refine Continuous.integrable_of_hasCompactSupport ?_
+    Integrable (dirichletIntegrand u v) :=
+  (continuous_dirichletIntegrand hu hv).integrable_of_hasCompactSupport
     (hvc.mono' (Function.support_subset_iff'.2 fun _ ↦
       dirichletIntegrand_eq_zero_of_notMem_tsupport))
-  rw [show dirichletIntegrand u v = _ from funext (dirichletIntegrand_apply u v)]
-  exact ((continuous_ofReal.comp UpperHalfPlane.continuous_im).pow 2).mul
-    (((hcont hu 1).mul (continuous_conj.comp (hcont hv 1))).add
-      ((hcont hu I).mul (continuous_conj.comp (hcont hv I))))
 
 /-- Integrated against the invariant measure `dx dy / y²`, the Dirichlet integrand gives the
 Euclidean Dirichlet pairing `∫ (∂ₓ u · conj (∂ₓ v) + ∂ᵧ u · conj (∂ᵧ v)) dx dy`. -/

@@ -43,6 +43,8 @@ that an affine substitution `X ↦ a X + b` with `a ≠ 0` keeps the degree, whi
 composition with a polynomial of degree at most one does not raise the degree.
 Over a formally real semiring, the degree of `a ^ 2 + b ^ 2` is twice the larger of the degrees of
 `a` and `b` (`Polynomial.natDegree_sq_add_sq`).
+Over a semiring without zero divisors, `Polynomial.natDegree_X_mul_mul_le` bounds the degree of
+`X * A * B` by that of `X * A ^ 2 + B ^ 2`.
 `Polynomial.sub_C_ne_zero` records that a nonconstant polynomial differs from every constant
 polynomial, and `Polynomial.natDegree_one_sub_C_mul_le` bounds the degree of `1 - C a * p` by that
 of `p`; in particular `Polynomial.natDegree_one_sub_C_mul_X_le` shows that `1 - t X` has degree at
@@ -50,7 +52,11 @@ most one, and `Polynomial.coeff_zero_prod_one_sub_C_mul_X` that a product of suc
 constant term one and so is nonzero over a nontrivial ring
 (`Polynomial.prod_one_sub_C_mul_X_ne_zero`).
 `Polynomial.natDegree_sub_smul_le` lowers the degree of `q` below `n + 1` by subtracting the
-multiple of a polynomial `f` of degree `n + 1` that matches the coefficient of `X ^ (n + 1)`.
+multiple of a polynomial `f` of degree `n + 1` that matches the coefficient of `X ^ (n + 1)`;
+`Polynomial.Monic.degree_sub_C_coeff_mul_lt` is its analogue over any ring for a monic `f` of any
+degree, zero included, with the strict bound stated on `degree`.
+`Polynomial.degree_smul_add_smul` shows that a combination `a • f + b • g` of two polynomials of
+the same degree `n` has degree `n` when the leading coefficients do not cancel.
 -/
 
 public section
@@ -60,6 +66,18 @@ namespace TauCeti
 open Polynomial
 
 variable {R : Type*} [Semiring R]
+
+/-- A combination `a • f + b • g` of two polynomials of the same degree `n` has degree `n` when
+the leading coefficients do not cancel, that is, when `a * f.leadingCoeff + b * g.leadingCoeff` is
+nonzero. -/
+theorem _root_.Polynomial.degree_smul_add_smul {f g : R[X]} (hdeg : f.natDegree = g.natDegree)
+    {a b : R} (h : a * f.leadingCoeff + b * g.leadingCoeff ≠ 0) :
+    (a • f + b • g).degree = f.natDegree := by
+  refine degree_eq_of_le_of_coeff_ne_zero ((degree_add_le _ _).trans (max_le ?_ ?_)) ?_
+  · exact (degree_smul_le _ _).trans degree_le_natDegree
+  · exact (degree_smul_le _ _).trans (hdeg ▸ degree_le_natDegree)
+  · rwa [coeff_add, AddMonoidAlgebra.coeff_smul_apply, AddMonoidAlgebra.coeff_smul_apply,
+      smul_eq_mul, smul_eq_mul, coeff_natDegree, hdeg, coeff_natDegree]
 
 /-- The product of a polynomial of degree below `a` with one of degree at most `n` has degree
 below `a + n`; the zero polynomial is allowed on either side. -/
@@ -150,6 +168,11 @@ theorem _root_.Polynomial.natDegree_one_sub_C_mul_le {S : Type*} [Ring S] (a : S
     (1 - C a * p).natDegree ≤ p.natDegree :=
   (natDegree_sub_le _ _).trans (max_le (by simp) (natDegree_C_mul_le _ _))
 
+/-- The polynomial `1 - a X ^ n` has degree `n` when `a ≠ 0`, including `n = 0`. -/
+theorem _root_.Polynomial.natDegree_one_sub_C_mul_X_pow {S : Type*} [Ring S] {a : S}
+    (ha : a ≠ 0) (n : ℕ) : (1 - C a * X ^ n).natDegree = n := by
+  rw [natDegree_sub, ← C_1, natDegree_sub_C, natDegree_C_mul_X_pow n a ha]
+
 /-- The linear polynomial `1 - t X` has degree at most one. -/
 theorem _root_.Polynomial.natDegree_one_sub_C_mul_X_le {S : Type*} [Ring S] (t : S) :
     (1 - C t * X).natDegree ≤ 1 :=
@@ -169,6 +192,19 @@ theorem _root_.Polynomial.natDegree_sub_smul_le {K : Type*} [DivisionRing K] {q 
   · rw [leadingCoeff, hf, div_mul_cancel₀ _ (hf ▸ hf0), sub_self]
   · rw [coeff_eq_zero_of_natDegree_lt (p := q) (by omega),
       coeff_eq_zero_of_natDegree_lt (p := f) (by omega), mul_zero, sub_zero]
+
+/-- Subtracting from a polynomial `p` of degree at most that of a monic polynomial `q` the multiple
+of `q` with the same coefficient of `X ^ q.natDegree` leaves degree less than `q.natDegree`. -/
+theorem _root_.Polynomial.Monic.degree_sub_C_coeff_mul_lt {S : Type*} [Ring S] {p q : S[X]}
+    (hq : q.Monic) (hp : p.natDegree ≤ q.natDegree) :
+    (p - C (p.coeff q.natDegree) * q).degree < q.natDegree := by
+  rw [degree_lt_iff_coeff_zero]
+  intro m hm
+  rw [coeff_sub, coeff_C_mul]
+  rcases hm.eq_or_lt with rfl | hm
+  · rw [hq.coeff_natDegree, mul_one, sub_self]
+  · rw [coeff_eq_zero_of_natDegree_lt (hp.trans_lt hm), coeff_eq_zero_of_natDegree_lt hm,
+      mul_zero, sub_zero]
 
 /-- A finite product `∏ i ∈ s, (1 - a i X)` has constant term one. -/
 theorem _root_.Polynomial.coeff_zero_prod_one_sub_C_mul_X {ι S : Type*} [CommRing S]
@@ -227,6 +263,26 @@ theorem _root_.Polynomial.natDegree_comp_C_sub_C_mul_X_le {S : Type*} [Ring S] (
     (a b : S) : (p.comp (C a - C b * X)).natDegree ≤ p.natDegree :=
   natDegree_comp_le_of_natDegree_le_one
     (natDegree_sub_le_of_le (natDegree_C a).le ((natDegree_C_mul_le b X).trans natDegree_X_le))
+
+/-- Over a semiring without zero divisors, the degree of `X * A * B` is at most that of
+`X * A ^ 2 + B ^ 2`. -/
+theorem _root_.Polynomial.natDegree_X_mul_mul_le [NoZeroDivisors R] (A B : R[X]) :
+    (X * A * B).natDegree ≤ (X * A ^ 2 + B ^ 2).natDegree := by
+  nontriviality R
+  rcases eq_or_ne A 0 with rfl | hA
+  · simp
+  -- For `A ≠ 0` the degrees of `X * A ^ 2` and `B ^ 2` have different parity, so there is no
+  -- cancellation in their sum.
+  have h₁ : (X * A ^ 2).natDegree = 2 * A.natDegree + 1 := by
+    rw [natDegree_X_mul (pow_ne_zero 2 hA), natDegree_pow]
+  have h₂ : (B ^ 2).natDegree = 2 * B.natDegree := natDegree_pow _ _
+  have h₃ : (X * A * B).natDegree ≤ A.natDegree + 1 + B.natDegree :=
+    natDegree_mul_le.trans (by rw [natDegree_X_mul hA])
+  rcases lt_or_gt_of_ne (by omega : 2 * A.natDegree + 1 ≠ 2 * B.natDegree) with h | h
+  · rw [natDegree_add_eq_right_of_natDegree_lt (by omega)]
+    omega
+  · rw [natDegree_add_eq_left_of_natDegree_lt (by omega)]
+    omega
 
 /-- Over a formally real semiring, the degree of a sum of two squares of polynomials is twice the
 larger of their degrees. -/

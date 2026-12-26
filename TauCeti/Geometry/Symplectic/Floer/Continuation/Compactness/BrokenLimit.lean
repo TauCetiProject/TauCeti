@@ -61,13 +61,15 @@ its end orbits are those of `TauCeti.Geometry.Symplectic.Floer.Continuation.Comp
 `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit` and
 `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.LimitOrbit`. The end orbits of the
 limit and the starts of the chains agree because the limit is approximated far out along each end,
-away from its finitely many bubbling points.
+away from its finitely many bubbling points (`TauCeti.eq_of_forall_fract_snd_notMem_tendsto` and
+`TauCeti.eq_comp_neg_of_forall_fract_snd_notMem_tendsto`).
 
 As in `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Breaking`, the orbits along the
 negative end are assumed nondegenerate in the reflected form: every one-periodic orbit of
 `-H₀(-t)` is nondegenerate. Only the end Hamiltonians and the end structures need to be regular;
 nothing is assumed of `J` between the ends beyond tameness and smoothness. Sphere bubbles are
-allowed at the bubbling points, and their trees are not treated here. All results are in the
+allowed at the bubbling points; their bubble trees are attached in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Tree`. All results are in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
 ## References
@@ -346,14 +348,10 @@ private theorem exists_pos_forall_exists_strictMono_and_mem_periodicSolutions_co
   refine ⟨κ, hκ, fun u E₀ hu hper hfl hint hE ↦ ?_⟩
   obtain ⟨φ, Z, v, μ, hφ, hZ, hcard, -, -, hv, hvper, hconv, hpt, -, hvfl, hvint, hμ, -, hsum⟩ :=
     hreg hu hper hfl hint hE
-  -- The name of the negative-end theorem fills a whole line, so it starts at the first column.
-  obtain ⟨y₀, hy₀, hconv₀, hpt₀⟩ :=
-exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_neg_continuationHomotopy
-    hω hH₀ hH₀per hH₁per hJ₀s (fun t x ↦ hJt _ x) (hJper 0) hJ₀ he he_inj hde hnd₀ hv hvper hvfl
-    hvint
-  obtain ⟨y₁, hy₁, hconv₁, hpt₁⟩ :=
-    exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates_continuationHomotopy
-      hω hH₁ hH₁per hJ₁s (fun t x ↦ hJt _ x) (hJper 1) hJ₁ he he_inj hde hnd₁ hv hvper hvfl hvint
+  obtain ⟨⟨y₀, hy₀, hconv₀, hpt₀⟩, y₁, hy₁, hconv₁, hpt₁⟩ :=
+    exists_mem_periodicSolutions_tendstoUniformly_of_floer_off_translates_neg_continuationHomotopy
+      hω hH₀ hH₁ hH₀per hH₁per hJ₀s hJ₁s (fun t x ↦ hJt _ x) (fun t x ↦ hJt _ x) (hJper 0)
+      (hJper 1) hJ₀ hJ₁ he he_inj hde hnd₀ hnd₁ hv hvper hvfl hvint
   -- The masses of the bubbling points are positive, so the limit has energy at most `E₀`.
   exact ⟨φ, hφ, Z, v, y₀, y₁, hZ, hcard, hv, hvper, hconv, hpt, hvfl, hvint,
     (le_add_of_nonneg_right (Finset.sum_nonneg fun z hz ↦ hκ.le.trans (hμ z hz))).trans hsum,
@@ -541,23 +539,18 @@ theorem exists_pos_forall_exists_strictMono_levels_and_levels_neg_continuationHo
     hneg (u := fun k ↦ u (φ₁ (φ₂ k))) (fun _ ↦ hu _) (fun _ ↦ hper _) (fun _ ↦ hfl _)
       (fun _ ↦ hint _) (fun _ ↦ hE _) hx₀ fun _ ↦ hux₀ _
   -- The chains start at the end orbits of the limit, which approximates the ends far out.
-  have hw {l' : Filter ℝ} (hl' : ∀ a, ∀ᶠ s in l', s ≠ a) :=
-    (eventually_tendsto_of_forall_fract_snd_notMem (w := fun n ↦ u (φ₁ (φ₂ (φ₃ n))))
-      (fun z hz ↦ (hpt z hz).comp (hφ₂.comp hφ₃).tendsto_atTop) hl').mono fun _ hs ↦
-        (he.continuous.tendsto _).comp hs
-  have hγ₁0 : γ₁ 0 = y₁ := hbase₁ hφ₃ (g := v)
-    ((hw eventually_ne_atTop).mono fun s hs ↦ by simpa only [comp_def] using hs) hy₁
-    ((he.continuous.tendsto _).comp (hpt₁ 0))
-  have hγ₂0 : γ₂ 0 = fun t ↦ y₀ (-t) := hbase₂ strictMono_id (g := fun w ↦ v (-w))
-    ((tendsto_neg_atTop_atBot.eventually (hw eventually_ne_atBot)).mono fun s hs ↦ by
-      simpa only [Prod.neg_mk, neg_zero, id, comp_def] using hs)
-    ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω H₀).1 (by simpa using hy₀))
-    (by simpa only [Prod.neg_mk, neg_zero, comp_def] using
-      (he.continuous.tendsto _).comp ((hpt₀ 0).comp tendsto_neg_atTop_atBot))
+  have hw (z : ℝ × ℝ) (hz : z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z}) :
+      Tendsto (fun n ↦ u (φ₁ (φ₂ (φ₃ n))) z) atTop (𝓝 (v z)) :=
+    (hpt z hz).comp (hφ₂.comp hφ₃).tendsto_atTop
+  have hγ₁0 : γ₁ 0 = y₁ :=
+    eq_of_forall_fract_snd_notMem_tendsto he.continuous (hbase₁ hφ₃) hw hy₁ (hpt₁ 0)
+  have hγ₂0 : γ₂ 0 = fun t ↦ y₀ (-t) :=
+    eq_comp_neg_of_forall_fract_snd_notMem_tendsto he.continuous (hbase₂ strictMono_id) hw
+      ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω H₀).1 (by simpa using hy₀))
+      (hpt₀ 0)
   refine ⟨φ₁ ∘ φ₂ ∘ φ₃, hφ₁.comp (hφ₂.comp hφ₃), Z, v, y₀, y₁,
     ⟨hZ, hκ (min_le_left _ _) hcard, hv, hvper, hconv.comp_tendsto (hφ₂.comp hφ₃).tendsto_atTop,
-      fun z hz ↦ (hpt z hz).comp (hφ₂.comp hφ₃).tendsto_atTop, hvfl, hvint, hvE, hy₀, hconv₀,
-      hpt₀, hy₁, hconv₁, hpt₁⟩,
+      hw, hvfl, hvint, hvE, hy₀, hconv₀, hpt₀, hy₁, hconv₁, hpt₁⟩,
     ⟨m₁, fun i n ↦ σ₁ i (φ₃ n), fun i j hij ↦ (hσ₁ i j hij).comp hφ₃.tendsto_atTop,
       fun i ↦ (htop₁ i).comp hφ₃.tendsto_atTop, fun i n ↦ hb₁ i (φ₃ n), fun i n ↦ hδ₁ i (φ₃ n),
       hℓ₁.imp fun _ h n ↦ h (φ₃ n), γ₁, Z₁, v₁, hγ₁0, hγ₁, hγ₁per, fun i ↦ ?_⟩,

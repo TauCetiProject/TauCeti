@@ -42,11 +42,11 @@ theorem gradedBracket_gradedMkZero_mem_of_isClosed (n : ℕ) {S : Set G}
       one_mem' := by simp
       mul_mem' := by
         intro a b ha hb
-        simpa only [Set.mem_ofPred_eq, gradedMkZero_mul, map_add, AddMonoidHom.add_apply]
+        simpa only [Set.mem_ofPred_eq, gradedMkZero_mul, map_add, add_apply]
           using W.add_mem ha hb
       inv_mem' := by
         intro a ha
-        simpa only [Set.mem_ofPred_eq, gradedMkZero_inv, map_neg, AddMonoidHom.neg_apply]
+        simpa only [Set.mem_ofPred_eq, gradedMkZero_inv, map_neg, neg_apply]
           using W.neg_mem ha }
   have hVclosed : IsClosed (V : Set G) := by
     convert hWclosed.preimage ((continuous_gradedBracket (p := 0) (G := G) 0 n).comp

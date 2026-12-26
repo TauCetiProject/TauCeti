@@ -7,26 +7,38 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Independence.Basic
+public import Mathlib.Probability.HasLaw
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
+public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
 import Mathlib.Analysis.Normed.Module.Normalize
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Probability.Independence.Integration
 
 /-!
-# Bounded biorthogonal tests for integrable coordinates
+# Biorthogonal tests for independent coordinates
 
 Pairwise independent centered integrable scalar coordinates with positive mean modulus admit
 bounded biorthogonal tests even when the coordinates themselves are unbounded. Divide each
 coordinate's phase by its mean modulus, with value zero at zero. Its pairing with that
 coordinate is one, and independence makes the
 other pairings vanish. Each test has the smallest possible essential supremum among all tests
-whose pairing with its coordinate is one.
+whose pairing with its coordinate is one. These tests satisfy `TauCeti.BiorthogonalAt` at
+exponent one, and recover coefficients of finite random sums at the `L¹` endpoint without
+requiring a second moment.
 
-These tests recover coefficients of finite random sums at the `L¹` endpoint without requiring
-a second moment. The construction works over the real or complex field and for arbitrary
-index sets. `TauCeti.BiorthogonalAt` records the conjugate-exponent integrability and moment
-identities needed for coefficient duality.
+With a second moment the coordinates need no separate tests: pairwise independent centered
+coordinates of second absolute moment one are their own biorthogonal tests at every exponent `p`
+for which they lie in both `Lᵖ` and the conjugate space
+(`Pairwise.biorthogonalAt_self`). For coordinates with a common law these
+are moment conditions on the law alone (`Pairwise.biorthogonalAt_self_of_hasLaw`).
+
+Both constructions work over the real or complex field and for arbitrary index sets, and only
+pairwise independence of the coordinates is assumed. The structure `TauCeti.BiorthogonalAt`,
+recording the conjugate-exponent integrability and moment identities needed for coefficient
+duality, its Kronecker-delta lemma `TauCeti.BiorthogonalAt.integral_mul_conj`, and the
+characterization of linear independence in `Lᵖ` are all in
+`TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic`.
 
 ## References
 
@@ -89,33 +101,6 @@ theorem mul_conj_endpointRepresentative (ν : Measure 𝕜) (z : 𝕜) :
   field_simp [RCLike.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hz)]
 
 end MeasureTheory.Measure
-
-namespace TauCeti
-
-variable {Ω ι 𝕜 : Type*} [MeasurableSpace Ω] [RCLike 𝕜]
-
-/-- Scalar coordinates and their biorthogonal tests at conjugate exponents on one measure
-space. The pairing is linear in the coordinate and conjugate-linear in the test. -/
-structure BiorthogonalAt (a b : ι → Ω → 𝕜) (p : ℝ≥0∞) (μ : Measure Ω) : Prop where
-  /-- Integrability of the coordinates. -/
-  memLp_left : ∀ i, MemLp (a i) p μ
-  /-- Integrability of the tests at the conjugate exponent. -/
-  memLp_right : ∀ j, MemLp (b j) p.conjExponent μ
-  /-- Each test pairs to one with its coordinate. -/
-  integral_mul_conj_self : ∀ i, (∫ ω, a i ω * conj (b i ω) ∂μ) = 1
-  /-- Each test annihilates the other coordinates. -/
-  integral_mul_conj_of_ne : ∀ ⦃i j⦄, i ≠ j → (∫ ω, a i ω * conj (b j ω) ∂μ) = 0
-
-/-- The pairing of coordinate `i` with test `j` is the Kronecker delta. -/
-theorem BiorthogonalAt.integral_mul_conj {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
-    (h : BiorthogonalAt a b p μ) [DecidableEq ι] (i j : ι) :
-    (∫ ω, a i ω * conj (b j ω) ∂μ) = if i = j then 1 else 0 := by
-  split_ifs with hij
-  · subst j
-    exact h.integral_mul_conj_self i
-  · exact h.integral_mul_conj_of_ne hij
-
-end TauCeti
 
 namespace AEMeasurable
 
@@ -200,5 +185,39 @@ theorem endpoint_biorthogonal (hi : Pairwise fun i j ↦ IndepFun (a i) (a j) μ
     rw [(ha i).eLpNorm_endpointRepresentative (hp i)]
     apply ENNReal.mul_inv_cancel _ (memLp_one_iff_integrable.mpr (ha i)).eLpNorm_ne_top
     exact (ha i).eLpNorm_one_ne_zero_iff.mpr (hp i)
+
+section SelfBiorthogonal
+
+variable [MeasurableSpace 𝕜] [BorelSpace 𝕜] {p : ℝ≥0∞}
+
+/-- Pairwise independent centered coordinates of second absolute moment one are their own
+biorthogonal tests at every exponent `p` for which they lie in `Lᵖ` and in the conjugate
+space. The coordinates may have different laws, and neither the index set nor the measure need
+be finite. -/
+theorem _root_.Pairwise.biorthogonalAt_self
+    (hi : Pairwise fun i j ↦ IndepFun (a i) (a j) μ)
+    (hp : ∀ i, MemLp (a i) p μ) (hq : ∀ i, MemLp (a i) p.conjExponent μ)
+    (hmean : ∀ i, ∫ ω, a i ω ∂μ = 0) (hsecond : ∀ i, ∫ ω, ‖a i ω‖ ^ 2 ∂μ = 1) :
+    BiorthogonalAt a a p μ := by
+  classical
+  have h := integral_mul_star_eq_ite_of_pairwise_indepFun hi
+    (fun i ↦ (hp i).aestronglyMeasurable.aemeasurable) hmean hsecond
+  refine ⟨hp, hq, fun i ↦ ?_, fun i j hij ↦ ?_⟩
+  · simpa only [RCLike.star_def, ite_true] using h i i
+  · simpa only [RCLike.star_def, ite_eq_right hij] using h i j
+
+/-- Pairwise independent coordinates with a common centered law of second absolute moment one
+are their own biorthogonal tests at every exponent `p` for which the law has moments of orders
+`p` and the conjugate exponent. -/
+theorem _root_.Pairwise.biorthogonalAt_self_of_hasLaw {ν : Measure 𝕜}
+    (hi : Pairwise fun i j ↦ IndepFun (a i) (a j) μ) (ha : ∀ i, HasLaw (a i) ν μ)
+    (hp : MemLp id p ν) (hq : MemLp id p.conjExponent ν)
+    (hmean : ∫ z, z ∂ν = 0) (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1) :
+    BiorthogonalAt a a p μ :=
+  hi.biorthogonalAt_self (fun i ↦ (ha i).memLp hp)
+    (fun i ↦ (ha i).memLp hq) (fun i ↦ (ha i).integral_eq.trans hmean)
+    (fun i ↦ ((ha i).integral_comp (f := fun z : 𝕜 ↦ ‖z‖ ^ 2) (by fun_prop)).trans hsecond)
+
+end SelfBiorthogonal
 
 end TauCeti

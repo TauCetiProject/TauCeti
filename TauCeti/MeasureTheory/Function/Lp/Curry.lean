@@ -10,8 +10,11 @@ public import TauCeti.MeasureTheory.Function.Lp.Product
 public import TauCeti.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
+import TauCeti.Analysis.Normed.Module.Normalize
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 
 /-!
 # Fubini's theorem for Bochner spaces
@@ -79,6 +82,9 @@ continuous linear map with its rectangle formula.
   rectangle formula.
 * `MeasureTheory.MemLp.exists_memLp_prod_ae_ae_eq`: a function in `Lᵖ(μ; Lᵖ(ν; E))` with values
   represented by functions `g x` comes from a function in `Lᵖ(μ ⊗ ν; E)` with sections `g x`.
+* `MeasureTheory.AEStronglyMeasurable.exists_stronglyMeasurable_prod_ae_ae_eq`: an a.e. strongly
+  measurable family of `Lᵖ` functions over an s-finite measure has a jointly strongly measurable
+  representative, even without integrability in the parameter.
 
 ## References
 
@@ -284,7 +290,6 @@ private theorem stronglyMeasurable_curryLp_indicator [Fact (1 ≤ p)] (hp : p �
   by_cases hc : c = 0
   · rw [hc, indicator_zero, ← Pi.zero_def, curryLp_zero]
     exact stronglyMeasurable_zero
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   set G := {x : α | ν (Prod.mk x ⁻¹' A) < ∞}
   have hG : MeasurableSet G := measurableSet_lt (measurable_measure_prodMk_left hA) measurable_const
   have hS (k : ℕ) : ν (spanningSets ν k) ≠ ∞ := (measure_spanningSets_lt_top ν k).ne
@@ -303,7 +308,7 @@ private theorem stronglyMeasurable_curryLp_indicator [Fact (1 ≤ p)] (hp : p �
     rw [curryLp_of_not_memLp]
     · exact tendsto_const_nhds
     rw [indicator_section,
-      TauCeti.memLp_indicator_const_iff (measurable_prodMk_left hA).nullMeasurableSet hp0 hp]
+      TauCeti.memLp_indicator_const_iff (measurable_prodMk_left hA).nullMeasurableSet hp]
     exact not_or.2 ⟨hc, not_not.2 (not_lt_top_iff.1 hx)⟩
 
 variable {μ : Measure α}
@@ -649,5 +654,29 @@ theorem MemLp.exists_memLp_prod_ae_ae_eq {α β E : Type*} [MeasurableSpace α] 
   refine ⟨F, Lp.memLp F, hF, ?_⟩
   rw [TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm (Lp.aestronglyMeasurable F),
     eLpNorm_congr_ae (hF.mono fun x hx ↦ eLpNorm_congr_ae hx)]
+
+/-- A family of `Lᵖ` functions that is a.e. strongly measurable in the parameter has a
+jointly strongly measurable representative for `1 ≤ p < ∞`. No bound on the norms of the
+sections is required. -/
+theorem AEStronglyMeasurable.exists_stronglyMeasurable_prod_ae_ae_eq
+    {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure α} {ν : Measure β} [SFinite μ]
+    [SigmaFinite ν] {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) {G : α → Lp E p ν}
+    (hG : AEStronglyMeasurable G μ) :
+    ∃ f : α × β → E, StronglyMeasurable f ∧ ∀ᵐ x ∂μ, (fun y ↦ f (x, y)) =ᵐ[ν] G x := by
+  -- Normalize the sections and use a finite measure with the same null sets.
+  have hu : MemLp (fun x ↦ NormedSpace.normalize (G x)) p μ.toFinite := by
+    refine MemLp.of_bound ?_ 1 (.of_forall fun _ ↦ NormedSpace.norm_normalize_le_one _)
+    exact (hG.norm.inv₀.smul hG).mono_ac (toFinite_absolutelyContinuous μ)
+  obtain ⟨g, hg, hgu, -⟩ := hu.exists_memLp_prod_ae_ae_eq hp
+    (g := fun x ↦ ⇑(NormedSpace.normalize (G x))) (.of_forall fun _ ↦ .rfl)
+  have hf : AEStronglyMeasurable (fun z : α × β ↦ ‖G z.1‖ • g z) (μ.toFinite.prod ν) :=
+    (hG.norm.mono_ac (toFinite_absolutelyContinuous μ)).comp_fst.smul hg.aestronglyMeasurable
+  refine ⟨hf.mk _, hf.stronglyMeasurable_mk, ?_⟩
+  rw [← ae_toFinite (μ := μ)]
+  filter_upwards [Measure.ae_ae_of_ae_prod hf.ae_eq_mk.symm, hgu] with x hx hux
+  have heq := Lp.coeFn_smul_ae_eq_of_ae_eq ‖G x‖ hux.symm
+  rw [NormedSpace.norm_smul_normalize] at heq
+  exact Filter.EventuallyEq.trans hx heq.symm
 
 end MeasureTheory

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.End
+public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.GroupTheory.GroupAction.Defs
 
 /-!
@@ -36,22 +37,33 @@ Related files:
   cocycles, for topological groups and an action `α` agreeing with a `MulDistribMulAction`, with
   the cocycles of `TauCeti.NonabelianH1`. When `Γ` is discrete every crossed cocycle is
   continuous, so all crossed cocycles are cocycles of `TauCeti.NonabelianH1`.
+* `TauCeti/GroupTheory/CrossedCocycle/GaugeClass.lean` gives the change of coefficients on gauge
+  classes along an equivariant isomorphism.
 
 ## Main definitions
 
 * `TauCeti.CrossedCocycle α`: the crossed cocycles for the action `α : Γ →* MulAut H`.
+* `TauCeti.CrossedCocycle.ker`: the kernel of a crossed cocycle of a group, that is, the subgroup of
+  the elements at which it is trivial.
 * `TauCeti.CrossedCocycle.instMulAction`: the gauge action of `H`.
 * `TauCeti.CrossedCocycle.GaugeClass`: gauge orbits of crossed cocycles.
 * `TauCeti.CrossedCocycle.comap`: restriction along a monoid homomorphism.
 * `TauCeti.CrossedCocycle.map`: change of coefficients along an equivariant homomorphism.
+* `TauCeti.CrossedCocycle.mapEquiv`: change of coefficients along an equivariant isomorphism.
+* `TauCeti.CrossedCocycle.instCommGroup`: the pointwise commutative group structure, for values in a
+  commutative group.
 * `TauCeti.CrossedCocycle.equivMonoidHom`: for the trivial action, crossed cocycles are
   homomorphisms.
 * `TauCeti.CrossedCocycle.ofMonoidHom`: a homomorphism with values fixed by the action, as a
   crossed cocycle.
+* `TauCeti.CrossedCocycle.toMonoidHom`: the homomorphism `γ ↦ f (c γ) * s γ`, for homomorphisms `f`
+  and `s` with `s γ * f h = f (α γ h) * s γ`.
 * `TauCeti.CrossedCocycle.conjInv`: the crossed cocycle `γ ↦ γ⁻¹` for conjugation.
 
 ## Main results
 
+* `TauCeti.CrossedCocycle.action_apply_eq_pow_of_mul_eq_pow_mul`: the tame relation, for commutative
+  values.
 * `TauCeti.CrossedCocycle.map_smul`: change of coefficients commutes with gauge.
 * `TauCeti.CrossedCocycle.map_id` and `TauCeti.CrossedCocycle.map_map`: change of coefficients
   is functorial.
@@ -114,6 +126,49 @@ theorem apply_inv {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCo
   refine (mul_eq_one_iff_eq_inv.mp ?_).trans (map_inv (α γ⁻¹) (c γ)).symm
   simpa using (c.apply_mul γ⁻¹ γ).symm
 
+/-- The value of a crossed cocycle at the inverse conjugate `γ⁻¹ * x * γ`, transported by the action
+of `γ`. -/
+theorem action_apply_inv_mul_mul {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCocycle α)
+    (γ x : Γ) : α γ (c (γ⁻¹ * x * γ)) = (c γ)⁻¹ * c x * α x (c γ) := by
+  simp [c.apply_mul, c.apply_inv, map_mul, mul_assoc]
+
+/-- Two elements with the same action have the same value under a crossed cocycle exactly when the
+value at their quotient is `1`. -/
+theorem apply_mul_inv_eq_one_iff {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCocycle α)
+    {γ δ : Γ} (h : α γ = α δ) : c (γ * δ⁻¹) = 1 ↔ c γ = c δ := by
+  simp [c.apply_mul, h, mul_inv_eq_one]
+
+/-- A crossed cocycle is multiplicative on the powers of an element that acts trivially. -/
+theorem apply_pow_of_eq_one (c : CrossedCocycle α) {τ : Γ} (hτ : α τ = 1) (n : ℕ) :
+    c (τ ^ n) = c τ ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [pow_succ, c.apply_mul, ih, hτ]
+
+/-- The **kernel** of a crossed cocycle: the subgroup of the elements at which it is trivial. It
+need not be normal. -/
+def ker {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCocycle α) : Subgroup Γ where
+  carrier := {γ | c γ = 1}
+  one_mem' := c.apply_one
+  mul_mem' {a b} (ha : c a = 1) (hb : c b = 1) := by simp [c.apply_mul, ha, hb]
+  inv_mem' {a} (ha : c a = 1) := by simp [c.apply_inv, ha]
+
+/-- Membership in `TauCeti.CrossedCocycle.ker`. -/
+@[simp]
+theorem mem_ker {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} {c : CrossedCocycle α}
+    {γ : Γ} : γ ∈ c.ker ↔ c γ = 1 :=
+  Iff.rfl
+
+/-- **The tame relation for commutative values.** Let `F * τ = τ ^ q * F` and let `τ` act
+trivially. Then the action of `F` on the value at `τ` is the `q`-th power. For the trivial action
+this says that the value is killed by `q - 1`, and for the inversion that it is killed by `q + 1`.
+-/
+theorem action_apply_eq_pow_of_mul_eq_pow_mul {H : Type*} [CommGroup H] {α : Γ →* MulAut H}
+    (c : CrossedCocycle α) {F τ : Γ} {q : ℕ} (h : F * τ = τ ^ q * F) (hτ : α τ = 1) :
+    α F (c τ) = c τ ^ q := by
+  have h1 := congrArg c h
+  simpa [c.apply_mul, c.apply_pow_of_eq_one hτ, hτ, mul_comm (c F)] using h1
+
 /-- The unit crossed cocycle `γ ↦ 1`. -/
 instance : One (CrossedCocycle α) :=
   ⟨⟨fun _ ↦ 1, fun γ _ ↦ by simp⟩⟩
@@ -121,6 +176,12 @@ instance : One (CrossedCocycle α) :=
 @[simp]
 theorem one_apply (γ : Γ) : (1 : CrossedCocycle α) γ = 1 :=
   (rfl)
+
+/-- The unit cocycle is trivial everywhere. -/
+@[simp]
+theorem ker_one {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} : (1 : CrossedCocycle α).ker = ⊤ := by
+  ext
+  simp
 
 instance : Inhabited (CrossedCocycle α) :=
   ⟨1⟩
@@ -142,6 +203,24 @@ instance : SMul H (CrossedCocycle α) where
 theorem smul_apply (h : H) (c : CrossedCocycle α) (γ : Γ) :
     (h • c) γ = h * c γ * (α γ h)⁻¹ :=
   (rfl)
+
+/-- The value of `c` times `α γ h` is `h` times the value of the gauge transform of `c` by
+`h⁻¹`. -/
+theorem mul_inv_smul_apply (h : H) (c : CrossedCocycle α) (γ : Γ) :
+    h * (h⁻¹ • c) γ = c γ * α γ h := by
+  simp [mul_assoc]
+
+/-- **The pointwise criterion for gauge equivalence**: `c'` is the gauge transform of `c` by `h` if
+and only if `c' γ * α γ h = h * c γ` for all `γ`. -/
+theorem eq_smul_iff {c c' : CrossedCocycle α} {h : H} :
+    c' = h • c ↔ ∀ γ, c' γ * α γ h = h * c γ := by
+  simp only [CrossedCocycle.ext_iff, smul_apply, eq_mul_inv_iff_mul_eq]
+
+/-- **The pointwise criterion for a coboundary**: `c` is the gauge transform of the unit cocycle by
+`h` if and only if `c γ * α γ h = h` for all `γ`. -/
+theorem eq_smul_one_iff {c : CrossedCocycle α} {h : H} :
+    c = h • (1 : CrossedCocycle α) ↔ ∀ γ, c γ * α γ h = h := by
+  simp only [eq_smul_iff, one_apply, mul_one]
 
 /-- Gauge is an action of `H` on crossed cocycles. -/
 instance instMulAction : MulAction H (CrossedCocycle α) where
@@ -170,6 +249,12 @@ theorem map_apply (f : H →* H') (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (c
     (γ : Γ) : c.map f hf γ = f (c γ) :=
   (rfl)
 
+/-- A change of coefficients can only enlarge the kernel. -/
+theorem ker_le_ker_map {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} {α' : Γ →* MulAut H'}
+    (f : H →* H') (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (c : CrossedCocycle α) :
+    c.ker ≤ (c.map f hf).ker := fun γ hγ ↦ by
+  rw [mem_ker, map_apply, mem_ker.1 hγ, _root_.map_one]
+
 /-- Change of coefficients along the identity does nothing. -/
 @[simp]
 theorem map_id (c : CrossedCocycle α) : c.map (MonoidHom.id H) (fun _ _ ↦ rfl) = c :=
@@ -193,7 +278,89 @@ theorem map_smul (f : H →* H') (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (h 
     (c : CrossedCocycle α) : (h • c).map f hf = f h • c.map f hf :=
   ext fun _ ↦ by simp [hf]
 
+/-- An `α`-equivariant isomorphism `e : H ≃* H'` identifies the crossed cocycles with values in `H`
+with those with values in `H'`, by change of coefficients along `e` and `e.symm`. -/
+def mapEquiv (e : H ≃* H') (he : ∀ γ x, e (α γ x) = α' γ (e x)) :
+    CrossedCocycle α ≃ CrossedCocycle α' where
+  toFun c := c.map (e : H →* H') he
+  invFun c := c.map (e.symm : H' →* H) fun γ x ↦ by simp [e.symm_apply_eq, he]
+  left_inv c := ext fun _ ↦ by simp
+  right_inv c := ext fun _ ↦ by simp
+
+@[simp]
+theorem mapEquiv_apply (e : H ≃* H') (he : ∀ γ x, e (α γ x) = α' γ (e x)) (c : CrossedCocycle α)
+    (γ : Γ) : mapEquiv e he c γ = e (c γ) :=
+  (rfl)
+
+@[simp]
+theorem mapEquiv_symm_apply (e : H ≃* H') (he : ∀ γ x, e (α γ x) = α' γ (e x))
+    (c : CrossedCocycle α') (γ : Γ) : (mapEquiv e he).symm c γ = e.symm (c γ) :=
+  (rfl)
+
+/-- Change of coefficients along an isomorphism commutes with gauge. -/
+@[simp]
+theorem mapEquiv_smul (e : H ≃* H') (he : ∀ γ x, e (α γ x) = α' γ (e x)) (h : H)
+    (c : CrossedCocycle α) : mapEquiv e he (h • c) = e h • mapEquiv e he c :=
+  map_smul (e : H →* H') he h c
+
 end Map
+
+/-! ### The commutative group of crossed cocycles with commutative values -/
+
+section CommGroup
+
+variable {A : Type*} [CommGroup A] {χ : Γ →* MulAut A}
+
+/-- The pointwise product of crossed cocycles with values in a commutative group. -/
+instance instMul : Mul (CrossedCocycle χ) where
+  mul τ τ' :=
+    { toFun γ := τ γ * τ' γ
+      map_mul' γ δ := by rw [apply_mul, apply_mul, _root_.map_mul, mul_mul_mul_comm] }
+
+@[simp]
+theorem mul_apply (τ τ' : CrossedCocycle χ) (γ : Γ) : (τ * τ') γ = τ γ * τ' γ :=
+  (rfl)
+
+/-- The inverse of a crossed cocycle with values in a commutative group. -/
+instance instInv : Inv (CrossedCocycle χ) where
+  inv τ := τ.map invMonoidHom fun γ a ↦ by simp
+
+@[simp]
+theorem inv_apply (τ : CrossedCocycle χ) (γ : Γ) : τ⁻¹ γ = (τ γ)⁻¹ :=
+  τ.map_apply invMonoidHom _ γ
+
+instance instDiv : Div (CrossedCocycle χ) where
+  div τ τ' := τ * τ'⁻¹
+
+instance instPowNat : Pow (CrossedCocycle χ) ℕ where
+  pow τ n := τ.map (α' := χ) (powMonoidHom n) fun γ a ↦ by simp
+
+instance instPowInt : Pow (CrossedCocycle χ) ℤ where
+  pow τ n := τ.map (α' := χ) (zpowGroupHom n) fun γ a ↦ by simp
+
+@[simp]
+theorem pow_apply (τ : CrossedCocycle χ) (n : ℕ) (γ : Γ) : (τ ^ n) γ = τ γ ^ n :=
+  τ.map_apply (powMonoidHom n) _ γ
+
+@[simp]
+theorem zpow_apply (τ : CrossedCocycle χ) (n : ℤ) (γ : Γ) : (τ ^ n) γ = τ γ ^ n :=
+  τ.map_apply (zpowGroupHom n) _ γ
+
+/-- Division of crossed cocycles is multiplication by the pointwise inverse. -/
+theorem div_def (τ τ' : CrossedCocycle χ) : τ / τ' = τ * τ'⁻¹ := rfl
+
+@[simp]
+theorem div_apply (τ τ' : CrossedCocycle χ) (γ : Γ) : (τ / τ') γ = τ γ / τ' γ := by
+  rw [div_def, mul_apply, inv_apply, div_eq_mul_inv]
+
+/-- The crossed cocycles with commutative values form a group under pointwise operations. -/
+instance instCommGroup : CommGroup (CrossedCocycle χ) :=
+  DFunLike.coe_injective.commGroup (fun τ : CrossedCocycle χ ↦ (τ : Γ → A))
+    (funext one_apply) (fun τ σ ↦ funext (mul_apply τ σ)) (fun τ ↦ funext (inv_apply τ))
+    (fun τ σ ↦ funext (div_apply τ σ)) (fun τ n ↦ funext (pow_apply τ n))
+    (fun τ n ↦ funext (zpow_apply τ n))
+
+end CommGroup
 
 /-! ### Restriction -/
 
@@ -210,6 +377,13 @@ def comap (c : CrossedCocycle α) (f : Δ →* Γ) : CrossedCocycle (α.comp f) 
 theorem comap_apply (c : CrossedCocycle α) (f : Δ →* Γ) (δ : Δ) :
     c.comap f δ = c (f δ) :=
   (rfl)
+
+/-- The kernel of a restriction is the preimage of the kernel. -/
+@[simp]
+theorem ker_comap {Γ Δ : Type*} [Group Γ] [Group Δ] {α : Γ →* MulAut H} (c : CrossedCocycle α)
+    (f : Δ →* Γ) : (c.comap f).ker = c.ker.comap f := by
+  ext
+  simp
 
 @[simp]
 theorem comap_id (c : CrossedCocycle α) : c.comap (MonoidHom.id Γ) = c :=
@@ -256,8 +430,8 @@ def equivMonoidHom : CrossedCocycle (1 : Γ →* MulAut H) ≃ (Γ →* H) where
   toFun c :=
     { toFun := c
       map_one' := c.apply_one
-      map_mul' γ δ := by rw [c.apply_mul, MonoidHom.one_apply, MulAut.one_apply] }
-  invFun f := ⟨f, fun γ δ ↦ by rw [map_mul, MonoidHom.one_apply, MulAut.one_apply]⟩
+      map_mul' γ δ := by rw [c.apply_mul, _root_.one_apply, MulAut.one_apply] }
+  invFun f := ⟨f, fun γ δ ↦ by rw [map_mul, _root_.one_apply, MulAut.one_apply]⟩
   left_inv c := ext fun _ ↦ by simp only [coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
   right_inv f := MonoidHom.ext fun _ ↦ by simp only [coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
 
@@ -289,6 +463,36 @@ theorem ofMonoidHom_eq_equivMonoidHom_symm (c : Γ →* H)
     (hc : ∀ γ δ, (1 : Γ →* MulAut H) γ (c δ) = c δ) :
     ofMonoidHom c hc = equivMonoidHom.symm c :=
   ext fun _ ↦ by simp
+
+/-! ### The homomorphism attached to a crossed cocycle -/
+
+section ToMonoidHom
+
+variable {M : Type*} [Monoid M]
+
+/-- Let `f : H →* M` and `s : Γ →* M` be homomorphisms with `s γ * f h = f (α γ h) * s γ`. A crossed
+cocycle `c` for `α` gives the homomorphism `γ ↦ f (c γ) * s γ` from `Γ` to `M`. -/
+def toMonoidHom (c : CrossedCocycle α) (f : H →* M) (s : Γ →* M)
+    (hs : ∀ γ h, s γ * f h = f (α γ h) * s γ) : Γ →* M where
+  toFun γ := f (c γ) * s γ
+  map_one' := by simp
+  map_mul' γ δ := by
+    rw [c.apply_mul, map_mul, map_mul, mul_assoc, ← mul_assoc (f (α γ (c δ))), ← hs]
+    simp only [mul_assoc]
+
+@[simp]
+theorem toMonoidHom_apply (c : CrossedCocycle α) (f : H →* M) (s : Γ →* M)
+    (hs : ∀ γ h, s γ * f h = f (α γ h) * s γ) (γ : Γ) :
+    c.toMonoidHom f s hs γ = f (c γ) * s γ :=
+  (rfl)
+
+/-- The unit crossed cocycle gives the homomorphism `s`. -/
+@[simp]
+theorem toMonoidHom_one (f : H →* M) (s : Γ →* M) (hs : ∀ γ h, s γ * f h = f (α γ h) * s γ) :
+    (1 : CrossedCocycle α).toMonoidHom f s hs = s :=
+  MonoidHom.ext fun _ ↦ by simp
+
+end ToMonoidHom
 
 /-! ### The conjugation action -/
 

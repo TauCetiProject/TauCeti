@@ -7,6 +7,9 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Norm.Defs
+import Mathlib.Analysis.Complex.IsIntegral
+import Mathlib.FieldTheory.Relrank
+import TauCeti.Analysis.Complex.FieldEmbedding
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.Minpoly.Invariant
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
@@ -43,8 +46,15 @@ with `m > 2` is not real. Conversely, for every root of unity `x` the element
 `x + x⁻¹` is real, since `x⁻¹` is the complex conjugate of `x` under every complex embedding; over
 a totally real base `k`, the whole field `k(x + x⁻¹)` is therefore real.
 
+An element that is real under every complex embedding is algebraic over `ℚ` as soon as `K` has a
+complex embedding, since an automorphism of `ℂ` sends a given transcendental number to any other
+one. So a CM field is always algebraic over `ℚ`, being quadratic over `K⁺`.
+
 ## Main results
 
+* `NumberField.isAlgebraic_of_mem_maximalRealSubfield`: the elements of `K⁺` are algebraic over `ℚ`
+  if `K` has a complex embedding.
+* `NumberField.IsCMField.isIntegral_rat`: a CM field is algebraic over `ℚ`.
 * `NumberField.IsCMField.mem_maximalRealSubfield_iff_star_eq`: one complex embedding suffices to
   test membership in `K⁺`.
 * `IsAbelianGalois.mem_maximalRealSubfield_iff_star_eq`: the same for an abelian Galois extension
@@ -66,6 +76,8 @@ a totally real base `k`, the whole field `k(x + x⁻¹)` is therefore real.
   maximal real subfield of `E` is `E ∩ K⁺`.
 * `NumberField.InfinitePlace.im_embedding_maximalRealSubfield`: the embedding `Φ_v` at an infinite
   place `v` of any field `K` is real on `K⁺`.
+* `NumberField.maximalRealSubfield_le_comap`: a ring hom of fields `K →+* K'` maps `K⁺` into
+  `K'⁺`.
 * `NumberField.map_maximalRealSubfield`: an isomorphism of fields `K ≃+* K'` carries `K⁺` onto
   `K'⁺`.
 * `NumberField.CMExtension.maximalRealSubfield_eq_fieldRange`: for a CM extension `K / F`, `K⁺`
@@ -96,6 +108,47 @@ a totally real base `k`, the whole field `k(x + x⁻¹)` is therefore real.
 public section
 
 open Polynomial
+
+namespace NumberField
+
+/-- An element of a field `K` that is real under every complex embedding is algebraic over `ℚ`,
+provided that `K` has a complex embedding. -/
+theorem isAlgebraic_of_mem_maximalRealSubfield {K : Type*} [Field K] [CharZero K] (φ : K →+* ℂ)
+    {x : K} (hx : x ∈ maximalRealSubfield K) : IsAlgebraic ℚ x := by
+  by_contra htr
+  have hφ : Transcendental ℚ (φ x) :=
+    (isAlgebraic_algHom_iff φ.toRatAlgHom φ.injective).not.2 htr
+  have hI : Transcendental ℚ (Complex.I * φ x) := fun h ↦ hφ <| by
+    simpa [← mul_assoc] using (Complex.isIntegral_I ℚ).isAlgebraic.neg.mul h
+  -- Some automorphism of `ℂ` sends the real number `φ x` to `i φ x`, which would then be real too.
+  obtain ⟨σ, hσ⟩ := TauCeti.Complex.exists_algEquiv_apply_eq Cardinal.mk_complex hφ hI
+  have h₁ : star (φ x) = φ x := (mem_maximalRealSubfield_iff x).1 hx φ
+  have h₂ : star (σ (φ x)) = σ (φ x) :=
+    (mem_maximalRealSubfield_iff x).1 hx ((σ : ℂ →+* ℂ).comp φ)
+  have h₃ : -(Complex.I * φ x) = Complex.I * φ x := by
+    simpa [hσ, h₁, -Complex.star_def, mul_comm] using h₂
+  exact hI (neg_eq_self.1 h₃ ▸ isAlgebraic_zero)
+
+/-- **A CM field is algebraic over `ℚ`.** This is not an instance: type class search would find it
+before the instance for number fields, and the CM hypothesis would then enter statements about
+number fields that do not need it. -/
+theorem IsCMField.isIntegral_rat (K : Type*) [Field K] [CharZero K] [IsCMField K] :
+    Algebra.IsIntegral ℚ K := by
+  have hne : maximalRealSubfield K ≠ ⊤ := fun h ↦ by
+    have h₂ := Algebra.IsQuadraticExtension.finrank_eq_two (maximalRealSubfield K) K
+    rw [h, ← Subfield.relfinrank_top_right, Subfield.relfinrank_top_left] at h₂
+    exact absurd h₂ (by norm_num)
+  -- Without complex embeddings every element of `K` would be in `K⁺`.
+  obtain ⟨φ⟩ : Nonempty (K →+* ℂ) := by
+    by_contra! h
+    exact hne (top_unique fun x _ ↦
+      (mem_maximalRealSubfield_iff x).2 fun φ ↦ (h.false φ).elim)
+  have : Algebra.IsIntegral ℚ (maximalRealSubfield K) := ⟨fun x ↦
+    ((isAlgebraic_algebraMap_iff (algebraMap (maximalRealSubfield K) K).injective).1
+      (isAlgebraic_of_mem_maximalRealSubfield φ x.property)).isIntegral⟩
+  exact .trans (maximalRealSubfield K)
+
+end NumberField
 
 namespace NumberField.IsCMField
 
@@ -241,6 +294,13 @@ subfield: `Φ_v(a)` has imaginary part `0` for `a ∈ E⁺`. -/
 theorem InfinitePlace.im_embedding_maximalRealSubfield {E : Type*} [Field E]
     (v : InfinitePlace E) (a : maximalRealSubfield E) : (v.embedding (a : E)).im = 0 :=
   Complex.conj_eq_iff_im.mp ((mem_maximalRealSubfield_iff _).mp a.property v.embedding)
+
+/-- **A ring hom of fields maps the maximal real subfield into the maximal real subfield**: an
+element real under every complex embedding of `K` stays real under every complex embedding of
+`K'`. -/
+theorem maximalRealSubfield_le_comap {K K' : Type*} [Field K] [Field K'] (σ : K →+* K') :
+    maximalRealSubfield K ≤ (maximalRealSubfield K').comap σ :=
+  fun _ hx ψ ↦ hx (ψ.comp σ)
 
 /-- **An isomorphism of fields carries the maximal real subfield onto the maximal real
 subfield.** -/

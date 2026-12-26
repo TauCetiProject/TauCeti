@@ -44,6 +44,8 @@ determinant is a clutching number, the first Chern number of the sphere glued fr
 * `TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_mul_two_pi_eq`: the Maslov index of a
   loop of complex-linear maps preserving `Im ⟪·, ·⟫_ℂ` is minus the winding number of their
   complex determinants.
+* `TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_eq_neg_degree`: the Maslov index of a
+  loop of unitary matrices acting on `ℂⁿ` is minus the degree of its determinant loop.
 
 ## References
 
@@ -125,5 +127,39 @@ theorem maslovIndex_imInnerSymplecticForm_mul_two_pi_eq [FiniteDimensional ℂ G
   rw [(imInnerSymplecticForm G).maslovIndex_eq hb, GLSymplectic.maslovIndex_def,
     ← Circle.sub_eq_degree_mul _ hθ.neg hlift, Pi.neg_apply, Pi.neg_apply]
   ring
+
+
+/-- **The Maslov index of a loop of unitary matrices.** A loop `g` of real-linear maps of `ℂⁿ`
+preserving `Im ⟪·, ·⟫_ℂ` which acts by a loop `W` of unitary matrices, `g t v = W t v`, has Maslov
+index minus the winding number (`Circle.degree`) of the loop `t ↦ det (W t)` in the circle. This
+is the degree form of
+`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_mul_two_pi_eq`. -/
+theorem maslovIndex_imInnerSymplecticForm_eq_neg_degree {n : Type*} [Fintype n] [DecidableEq n]
+    {A : EuclideanSpace ℂ n →L[ℝ] EuclideanSpace ℂ n} (g : Path A A)
+    (hg : ∀ t u v, imInnerSymplecticForm _ (g t u) (g t v) = imInnerSymplecticForm _ u v)
+    {U : unitaryGroup n ℂ} {W : Path U U}
+    (hgW : ∀ t v, g t v = WithLp.toLp 2 ((W t : Matrix n n ℂ) *ᵥ WithLp.ofLp v)) :
+    (imInnerSymplecticForm _).maslovIndex g hg =
+      -Circle.degree (W.map UnitaryGroup.continuous_detCircle) := by
+  -- The normalized determinant of `W t`, acting on `ℂⁿ`, is `det (W t)`.
+  obtain ⟨θ, hθ⟩ := Circle.exists_lift (W.map UnitaryGroup.continuous_detCircle)
+  have h := maslovIndex_imInnerSymplecticForm_mul_two_pi_eq g hg
+    (k := fun t ↦ (UnitaryGroup.toLinearIsometryEquiv (W t)).toContinuousLinearEquiv)
+    (fun t v ↦ by rw [hgW]; simp) θ.continuous fun t ↦ ?_
+  · have hd := Circle.sub_eq_degree_mul _ θ.continuous hθ
+    have h2π : (2 * Real.pi : ℝ) ≠ 0 := by positivity
+    have : ((imInnerSymplecticForm (EuclideanSpace ℂ n)).maslovIndex g hg : ℝ) =
+        -(Circle.degree (W.map UnitaryGroup.continuous_detCircle) : ℝ) :=
+      mul_right_cancel₀ h2π (by linarith)
+    exact_mod_cast this
+  · refine Circle.ext ?_
+    rw [hθ, ContinuousLinearEquiv.coe_normalizedDet]
+    -- The underlying complex-linear map of `W t` is that of the linear isometry.
+    have hlin : ((UnitaryGroup.toLinearIsometryEquiv (W t)).toContinuousLinearEquiv.toLinearEquiv :
+          EuclideanSpace ℂ n →ₗ[ℂ] EuclideanSpace ℂ n) =
+        (UnitaryGroup.toLinearIsometryEquiv (W t)).toLinearIsometry.toLinearMap :=
+      LinearMap.ext fun v ↦ by simp
+    rw [hlin, UnitaryGroup.det_toLinearIsometryEquiv, ← UnitaryGroup.coe_detCircle, Circle.norm_coe,
+      Complex.ofReal_one, div_one, Path.map_coe, Function.comp_apply]
 
 end TauCeti.SymplecticForm

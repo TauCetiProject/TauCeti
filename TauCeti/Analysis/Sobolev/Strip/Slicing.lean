@@ -38,8 +38,8 @@ flow. Slicing is the map through which a strip operator on `W^{1,2}_F(ℝ × [0,
 with that trajectory operator; this file constructs it and shows that it is bounded below. Slicing
 intertwines the two realizations of a strip operator
 (`TauCeti.StripSobolev.familyDomainTrajectoryOperator_sliceH1L_ae_eq`, in
-`TauCeti.Analysis.Sobolev.Strip.Slicing.TrajectoryOperator`), and it is onto at transverse
-Lagrangian boundary conditions (`TauCeti.StripSobolev.surjective_sliceH1L`, in
+`TauCeti.Analysis.Sobolev.Strip.Slicing.TrajectoryOperator`), and it is onto at Lagrangian
+boundary conditions (`TauCeti.StripSobolev.surjective_sliceH1L`, in
 `TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Slice`).
 
 * **Slices.** By Fubini's theorem for Bochner spaces (`MeasureTheory.Lp.curryEquiv`), sending a

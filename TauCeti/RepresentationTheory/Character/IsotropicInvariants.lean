@@ -99,10 +99,10 @@ def commutatorPairing (hθ : θ.IsFullyRamified)
         rw [← hinv x ⟨_, hθ.commutator_mem g y⟩, ← map_mul]
         exact congrArg θ (Subtype.ext (by simp only [Subgroup.coe_mul]; group)) }
   map_one' := MonoidHom.ext fun x ↦ by
-    simp only [MonoidHom.coe_mk, OneHom.coe_mk, MonoidHom.one_apply]
+    simp only [MonoidHom.coe_mk, OneHom.coe_mk, one_apply]
     exact map_mk_eq_one _ (by group)
   map_mul' g g' := MonoidHom.ext fun x ↦ by
-    rw [MonoidHom.mul_apply, mul_comm]
+    rw [mul_apply, mul_comm]
     dsimp only [MonoidHom.coe_mk, OneHom.coe_mk]
     rw [← hinv g ⟨_, hθ.commutator_mem g' x⟩, ← map_mul]
     exact congrArg θ (Subtype.ext (by simp only [Subgroup.coe_mul]; group))

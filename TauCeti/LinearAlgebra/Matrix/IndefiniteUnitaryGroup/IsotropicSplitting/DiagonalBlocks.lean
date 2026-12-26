@@ -116,4 +116,12 @@ theorem diagonalBlocks_eq_one_iff [Invertible (2 : R)] {j : Rˣ} (hj : star (j :
     D.diagonalBlocks ⟨D.unipotent hj c b, D.unipotent_mem_parabolic hj c b⟩ = 1 :=
   (D.diagonalBlocks_eq_one_iff hj _).2 ⟨c, b, rfl⟩
 
+/-- **The Levi elements meet the unipotent elements only in the identity**: if the Levi element
+of `x` is a unipotent element `D.unipotent hj c b`, then `x = 1`. -/
+theorem eq_one_of_levi_eq_unipotent [Invertible (2 : R)] {j : Rˣ} (hj : star (j : R) = -j)
+    {x : GL p R × unitaryGroupOf A₀} {c : Matrix n₀ p R} {b : Matrix p p R}
+    (h : D.levi x = D.unipotent hj c b) : x = 1 :=
+  (D.diagonalBlocks_levi x).symm.trans
+    ((congrArg D.diagonalBlocks (Subtype.ext h)).trans (D.diagonalBlocks_unipotent hj c b))
+
 end TauCeti.IsotropicSplitting

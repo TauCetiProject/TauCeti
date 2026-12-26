@@ -84,7 +84,7 @@ private theorem coeff_convolutionFun_left {Φ : V →+ W →+ M} {x : HahnModule
   refine sum_subset (antidiagonal_mono_left hxs) fun ij hij hij' ↦ ?_
   rw [mem_antidiagonal] at hij
   by_cases h : ((of R).symm x).coeff ij.1 = 0
-  · rw [h, map_zero, AddMonoidHom.zero_apply]
+  · rw [h, map_zero, zero_apply]
   · exact (hij' (mem_antidiagonal.2 ⟨h, hij.2⟩)).elim
 
 /-- The coefficients of `convolutionFun` may be computed over any partially well-ordered set
@@ -125,12 +125,12 @@ def convolutionAddMonoidHom (Φ : V →+ W →+ M) :
   map_add' x₁ x₂ := by
     ext y c
     have hs := ((of R).symm x₁).isPWO_support.union ((of R).symm x₂).isPWO_support
-    simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, AddMonoidHom.add_apply]
+    simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, add_apply]
     rw [HahnSeries.coeff_add, coeff_convolutionFun_left hs (by
         rw [of_symm_add]; exact HahnSeries.support_add_subset _ _),
       coeff_convolutionFun_left hs Set.subset_union_left,
       coeff_convolutionFun_left hs Set.subset_union_right, ← sum_add_distrib]
-    simp only [of_symm_add, HahnSeries.coeff_add, map_add, AddMonoidHom.add_apply]
+    simp only [of_symm_add, HahnSeries.coeff_add, map_add, add_apply]
 
 /-- The coefficient formula `Φ(x, y)_c = ∑_{a + b = c} Φ(x_a, y_b)`. -/
 theorem coeff_convolutionAddMonoidHom (Φ : V →+ W →+ M) (x : HahnModule Γ R V)
@@ -213,7 +213,7 @@ theorem convolutionAddMonoidHom_map_map {V' W' F G : Type*} [AddCommMonoid V'] [
     fun ij hij hij' ↦ ?_
   rw [mem_antidiagonal] at hij
   by_cases hgi : g (((of R).symm x).coeff ij.1) = 0
-  · rw [hgi, map_zero, AddMonoidHom.zero_apply]
+  · rw [hgi, map_zero, zero_apply]
   by_cases hhj : h (((of R).symm y).coeff ij.2) = 0
   · rw [hhj, map_zero]
   exact (hij' (mem_antidiagonal.2 ⟨hgi, hhj, hij.2.2⟩)).elim
@@ -242,7 +242,7 @@ def convolution (Φ : V →ₗ[R] W →ₗ[R] M) :
     HahnModule Γ R V →ₗ[R] HahnModule Γ R W →ₗ[R] HahnSeries Γ M :=
   LinearMap.mk₂ R
     (fun x y ↦ convolutionAddMonoidHom Γ R (LinearMap.toAddMonoidHom'.comp Φ.toAddMonoidHom) x y)
-    (fun x₁ x₂ y ↦ by rw [map_add, AddMonoidHom.add_apply])
+    (fun x₁ x₂ y ↦ by rw [map_add, add_apply])
     (fun r x y ↦ by
       ext c
       rw [HahnSeries.coeff_smul, coeff_convolutionAddMonoidHom_left' ((of R).symm x).isPWO_support

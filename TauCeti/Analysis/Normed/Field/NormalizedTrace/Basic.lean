@@ -84,9 +84,8 @@ theorem normalizedTraceCompletion_mapAlgHom {E : Type*} [NormedField E]
 /-- The algebraic pointwise bound persists on the completion, even over a trivially normed base. -/
 theorem norm_normalizedTraceCompletion_apply_le (x : Completion L) :
     ‖normalizedTraceCompletion K L C h x‖ ≤ C * ‖x‖ := by
-  induction x using Completion.induction_on with
-  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
-  | ih x => simpa only [normalizedTraceCompletion_coe, Completion.norm_coe] using h x
+  rw [normalizedTraceCompletion]
+  exact ContinuousLinearMap.norm_fromCompletion_apply_le _ h x
 
 /-- The continuous splitting into scalars and the kernel of the completed normalized trace. -/
 noncomputable def normalizedTraceCompletionEquiv :
@@ -194,6 +193,14 @@ variable [CompleteSpace E]
 intermediate field, assuming the algebraic trace is bounded. -/
 noncomputable def normalizedTraceCompletion : Completion F →L[K] E :=
   (E.normalizedTraceCLM F htrace).fromCompletion
+
+/-- A pointwise bound on the algebraic normalized trace persists on the completion. -/
+theorem norm_normalizedTraceCompletion_apply_le {C : ℝ}
+    (h : ∀ x : F, ‖Algebra.normalizedTrace E L (x : L)‖ ≤ C * ‖x‖) (x : Completion F) :
+    ‖E.normalizedTraceCompletion F ⟨C, h⟩ x‖ ≤ C * ‖x‖ := by
+  rw [normalizedTraceCompletion]
+  exact ContinuousLinearMap.norm_fromCompletion_apply_le _
+    (fun y ↦ by simpa only [normalizedTraceCLM_apply] using h y) x
 
 /-- The completed trace agrees with the bounded algebraic trace. -/
 @[simp]

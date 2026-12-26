@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.StrictHenselization.Local
+import Mathlib.RingTheory.Finiteness.Small
+import TauCeti.RingTheory.Etale.Basic
 
 /-!
 # Functoriality of pointed étale colimits
@@ -29,61 +31,86 @@ public section
 
 open CategoryTheory TensorProduct
 
-universe u
+universe u₁ v₁ u₂ v₂ u₃ v₃
 
 namespace TauCeti.StrictHenselization
 
 section Construction
 
-variable {R S Ω Ψ : Type u} [CommRing R] [CommRing S] [CommRing Ω] [CommRing Ψ]
+variable {R : Type u₁} {Ω : Type v₁} {S : Type u₂} {Ψ : Type v₂}
+  [CommRing R] [CommRing Ω] [CommRing S] [CommRing Ψ]
   [Algebra R Ω] [Algebra S Ψ] [Algebra R S] [Algebra R Ψ] [IsScalarTower R S Ψ]
 
-variable [Algebra R (algebra S Ψ)] [IsScalarTower R S (algebra S Ψ)]
+private theorem small_baseChange (B : Neighbourhood R Ω) :
+    Small.{max u₂ v₂} (S ⊗[R] B.obj.left) :=
+  Algebra.FiniteType.small (R := S)
+
+attribute [local instance] small_baseChange
 
 private noncomputable abbrev baseChange (φ : Ω →ₐ[R] Ψ) (B : Neighbourhood R Ω) :
     Neighbourhood S Ψ :=
-  let point : B.obj.left →ₐ[R] Ψ :=
-    φ.comp (ULift.algEquiv.toAlgHom.comp B.obj.hom.hom)
-  let extended : S ⊗[R] B.obj.left →ₐ[S] Ψ := AlgHom.liftEquiv R S _ _ point
-  ⟨Over.mk (CommAlgCat.ofHom (ULift.algEquiv.symm.toAlgHom.comp extended)),
-    (isPointedNeighbourhood_iff S Ψ _).mpr
-      (inferInstanceAs (Algebra.Etale S (S ⊗[R] B.obj.left)))⟩
+  let extended : S ⊗[R] B.obj.left →ₐ[S] Ψ := AlgHom.liftEquiv R S _ _ (φ.comp B.point)
+  Neighbourhood.mk' (Shrink.{max u₂ v₂} (S ⊗[R] B.obj.left))
+    (extended.comp (Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] B.obj.left)).toAlgHom)
+
+private noncomputable def baseChangeEquiv (φ : Ω →ₐ[R] Ψ) (B : Neighbourhood R Ω) :
+    (baseChange (S := S) φ B).obj.left ≃ₐ[S] S ⊗[R] B.obj.left :=
+  Shrink.algEquiv.{max u₂ v₂} S (S ⊗[R] B.obj.left)
+
+private theorem baseChange_point (φ : Ω →ₐ[R] Ψ) (B : Neighbourhood R Ω) :
+    (baseChange (S := S) φ B).point =
+      (AlgHom.liftEquiv R S _ _ (φ.comp B.point)).comp
+        (baseChangeEquiv (S := S) φ B).toAlgHom :=
+  Neighbourhood.point_mk' _ _
 
 private noncomputable def baseChangeHom (φ : Ω →ₐ[R] Ψ)
     {B C : Neighbourhood R Ω} (f : B ⟶ C) :
     baseChange (S := S) φ B ⟶ baseChange (S := S) φ C :=
-  ObjectProperty.homMk (Over.homMk
-    (CommAlgCat.ofHom (Algebra.TensorProduct.map (AlgHom.id S S) f.hom.left.hom)) (by
-      apply CommAlgCat.hom_ext
-      apply Algebra.TensorProduct.ext_ring
-      ext b
-      have h := congrArg CommAlgCat.Hom.hom f.hom.w
-      simp only [CommAlgCat.hom_comp] at h
-      -- On the right tensor generators, `AlgHom.liftEquiv` evaluates the extended point
-      -- as the original point, so the remaining equation is the point compatibility of `f`.
-      simpa [baseChange, CommAlgCat.hom_comp] using
-        congrArg φ (congrArg ULift.down (DFunLike.congr_fun h b))))
+  Neighbourhood.homMk'
+    (((baseChangeEquiv (S := S) φ C).symm.toAlgHom.comp
+      (Algebra.TensorProduct.map (AlgHom.id S S) f.hom.left.hom)).comp
+      (baseChangeEquiv (S := S) φ B).toAlgHom) (by
+      have h : (AlgHom.liftEquiv R S _ _ (φ.comp C.point)).comp
+          (Algebra.TensorProduct.map (AlgHom.id S S) f.hom.left.hom) =
+          AlgHom.liftEquiv R S _ _ (φ.comp B.point) := by
+        apply Algebra.TensorProduct.ext_ring
+        ext b
+        simp
+      rw [baseChange_point, baseChange_point]
+      ext x
+      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply]
+      exact DFunLike.congr_fun h (baseChangeEquiv (S := S) φ B x))
+
+variable [Algebra R (algebra S Ψ)] [IsScalarTower R S (algebra S Ψ)]
 
 private noncomputable def stageMap (φ : Ω →ₐ[R] Ψ) (B : Neighbourhood R Ω) :
     B.obj.left →ₐ[R] algebra S Ψ :=
-  -- The literal tensor carrier lets scalar restriction find its existing `R`-action.
   let leg : S ⊗[R] B.obj.left →ₐ[S] algebra S Ψ :=
-    stage S Ψ (baseChange (S := S) φ B)
+    (stage S Ψ (baseChange (S := S) φ B)).comp
+      (baseChangeEquiv (S := S) φ B).symm.toAlgHom
   (leg.restrictScalars R).comp Algebra.TensorProduct.includeRight
+
+private theorem stageMap_apply (φ : Ω →ₐ[R] Ψ) (B : Neighbourhood R Ω) (b : B.obj.left) :
+    stageMap (S := S) φ B b =
+      stage S Ψ (baseChange (S := S) φ B)
+        ((baseChangeEquiv (S := S) φ B).symm (1 ⊗ₜ[R] b)) :=
+  (rfl)
 
 private theorem stageMap_comp (φ : Ω →ₐ[R] Ψ)
     {B C : Neighbourhood R Ω} (f : B ⟶ C) :
     (stageMap (S := S) φ C).comp f.hom.left.hom = stageMap (S := S) φ B := by
   ext b
-  simpa [stageMap, baseChangeHom, Algebra.TensorProduct.includeRight_apply] using
-    stage_hom_apply S Ψ (baseChangeHom (S := S) φ f) (1 ⊗ₜ[R] b)
+  have h := stage_hom_apply S Ψ (baseChangeHom (S := S) φ f)
+    ((baseChangeEquiv (S := S) φ B).symm (1 ⊗ₜ[R] b))
+  rw [baseChangeHom, Neighbourhood.homMk'_hom_left_hom] at h
+  simpa only [AlgHom.comp_apply, stageMap_apply, AlgEquiv.coe_toAlgHom,
+    AlgEquiv.apply_symm_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply] using h
 
 private theorem toTarget_stageMap (φ : Ω →ₐ[R] Ψ) (B : Neighbourhood R Ω)
     (b : B.obj.left) :
     toTarget S Ψ (stageMap φ B b) = φ (toTarget R Ω (stage R Ω B b)) := by
-  dsimp only [stageMap, AlgHom.comp_apply, AlgHom.restrictScalars_apply]
-  rw [toTarget_stage_apply, Neighbourhood.point_apply]
-  simp [baseChange, Algebra.TensorProduct.includeRight_apply, Neighbourhood.point_apply]
+  simp only [stageMap_apply, toTarget_stage_apply, baseChange_point, AlgHom.comp_apply,
+    AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply, AlgHom.liftEquiv_tmul, one_smul]
 
 private noncomputable def mapAlgHom (φ : Ω →ₐ[R] Ψ) :
     algebra R Ω →ₐ[R] algebra S Ψ :=
@@ -99,8 +126,8 @@ end Construction
 
 section General
 
-variable {R S Ω Ψ : Type u} [CommRing R] [CommRing S] [CommRing Ω] [CommRing Ψ]
-  [Algebra R Ω] [Algebra S Ψ]
+variable {R : Type u₁} {Ω : Type v₁} {S : Type u₂} {Ψ : Type v₂}
+  [CommRing R] [CommRing Ω] [CommRing S] [CommRing Ψ] [Algebra R Ω] [Algebra S Ψ]
 
 -- Keep the chosen scalar structures local, and return both equations with the map so their
 -- proofs share the same construction.
@@ -170,8 +197,8 @@ end General
 
 section Uniqueness
 
-variable {R S Ω Ψ : Type u} [CommRing R] [CommRing S] [CommRing Ω] [CommRing Ψ]
-  [Algebra R Ω] [Algebra S Ψ]
+variable {R : Type u₁} {Ω : Type v₁} {S : Type u₂} {Ψ : Type v₂}
+  [CommRing R] [CommRing Ω] [CommRing S] [CommRing Ψ] [Algebra R Ω] [Algebra S Ψ]
 
 /-- A map of pointed étale colimits is determined by its base map and its point. -/
 theorem map_unique (f : R →+* S) (φ : Ω →+* Ψ)
@@ -215,12 +242,13 @@ end Uniqueness
 
 section Functoriality
 
-variable {R S T Ω Ψ Χ : Type u} [CommRing R] [CommRing S] [CommRing T]
-  [CommRing Ω] [CommRing Ψ] [CommRing Χ] [Algebra R Ω] [Algebra S Ψ] [Algebra T Χ]
+variable {R : Type u₁} {Ω : Type v₁} {S : Type u₂} {Ψ : Type v₂} {T : Type u₃} {Χ : Type v₃}
+  [CommRing R] [CommRing Ω] [CommRing S] [CommRing Ψ] [CommRing T] [CommRing Χ]
+  [Algebra R Ω] [Algebra S Ψ] [Algebra T Χ]
 
 /-- The identity square induces the identity of the pointed étale colimit. -/
 @[simp]
-theorem map_id {R Ω : Type u} [CommRing R] [CommRing Ω] [Algebra R Ω] :
+theorem map_id {R : Type u₁} {Ω : Type v₁} [CommRing R] [CommRing Ω] [Algebra R Ω] :
     map (RingHom.id R) (RingHom.id Ω)
     (by simp) = RingHom.id (algebra R Ω) := by
   symm

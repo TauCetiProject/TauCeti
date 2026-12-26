@@ -270,13 +270,13 @@ theorem periodLattice_inf_ker_lieMap_quotientMkSmoothHom (hN : IsClosed (N : Set
 omit [IsMulCommutative G] in
 /-- The Lie map of the projection `G → G ⧸ N`, viewed as a continuous homomorphism, is the Lie map
 of the smooth projection. -/
-theorem lieMap_quotientMkContinuousMonoidHom [N.Normal] (hN : IsClosed (N : Set G)) :
+theorem lieMap_quotientTopGroupMk [N.Normal] (hN : IsClosed (N : Set G)) :
     letI := quotientChartedSpaceOfIsClosed I hN
     haveI := lieGroup_quotientOfIsClosed (I := I) hN
     haveI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
     haveI : T2Space G := I.t2Space_of_lieGroup ∞
     ContinuousMonoidHom.lieMap (I := I) (I' := 𝓘(ℝ, QuotientModelSpace I N))
-        (quotientMkContinuousMonoidHom N) =
+        (QuotientTopGroup.mk N) =
       lieMap (quotientMkSmoothHom I hN) := by
   let _ := quotientChartedSpaceOfIsClosed I hN
   have := lieGroup_quotientOfIsClosed (I := I) hN
@@ -286,7 +286,7 @@ theorem lieMap_quotientMkContinuousMonoidHom [N.Normal] (hN : IsClosed (N : Set 
   congr 1
   apply DFunLike.coe_injective
   rw [ContinuousMonoidHom.coe_toContMDiffMonoidMorphism, coe_quotientMkSmoothHom]
-  exact funext (quotientMkContinuousMonoidHom_apply N)
+  exact funext (QuotientTopGroup.mk_apply N)
 
 variable [PreconnectedSpace G]
 
@@ -309,9 +309,10 @@ theorem relIndex_map_lieMap_quotientMkSmoothHom_periodLattice (hN : IsClosed (N 
   have : IsMulCommutative (G ⧸ N) := (QuotientGroup.mk'_surjective N).isMulCommutative
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have hq := lieMap_quotientMkContinuousMonoidHom (I := I) hN
+  have hq := lieMap_quotientTopGroupMk (I := I) hN
   rw [← hq, ContinuousMonoidHom.relIndex_map_lieMap_periodLattice_eq_index_connectedComponentOfOne
-    _ (hq ▸ surjective_lieMap_quotientMkSmoothHom hN), ker_quotientMkContinuousMonoidHom N]
+    _ (hq ▸ surjective_lieMap_quotientMkSmoothHom hN), ContinuousMonoidHom.coe_toMonoidHom,
+    QuotientTopGroup.coe_mk, QuotientGroup.ker_mk']
 
 /-- **Quotients by connected subgroups use the quotient lattice.** For a closed connected
 subgroup `N` of a connected commutative Lie group `G`, the Lie map of the projection
@@ -330,10 +331,10 @@ theorem map_lieMap_quotientMkSmoothHom_periodLattice (hN : IsClosed (N : Set G))
   have : IsMulCommutative (G ⧸ N) := (QuotientGroup.mk'_surjective N).isMulCommutative
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : PreconnectedSpace (quotientMkContinuousMonoidHom N).ker := by
-    rw [ker_quotientMkContinuousMonoidHom N]
+  have : PreconnectedSpace (QuotientTopGroup.mk N).ker := by
+    rw [ContinuousMonoidHom.coe_toMonoidHom, QuotientTopGroup.coe_mk, QuotientGroup.ker_mk']
     infer_instance
-  have hq := lieMap_quotientMkContinuousMonoidHom (I := I) hN
+  have hq := lieMap_quotientTopGroupMk (I := I) hN
   rw [← hq]
   exact ContinuousMonoidHom.map_lieMap_periodLattice_of_surjective _
     (hq ▸ surjective_lieMap_quotientMkSmoothHom hN)

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
 public import TauCeti.LinearAlgebra.QuadraticForm.Matrix
+public import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension
+import TauCeti.LinearAlgebra.FreeModule.Basic
 
 /-!
 # Values of a nondegenerate quadratic form
@@ -35,7 +37,11 @@ invertibility of `2`.
 * `QuadraticForm.span_range_eq_top_of_isDiscrNondegenerate`: the values of a nondegenerate form of
   positive rank generate the unit ideal.
 * `QuadraticForm.eq_zero_of_forall_mul_eq_zero`: such a form has trivial annihilator.
+* `QuadraticForm.normalizedDiscr_baseChangeForm`: the normalized discriminant of `q_A`.
 * `QuadraticForm.IsDiscrNondegenerate.baseChangeForm`: `q_A` is nondegenerate if `q` is.
+* `QuadraticForm.IsDiscrNondegenerate.scalarExtension`: the form `QuadraticForm.scalarExtension` on
+  `A ⊗[R] V` is nondegenerate if `q` is.
+* `QuadraticForm.IsDiscrNondegenerate.of_baseChangeForm`: the converse, if `R → A` reflects units.
 -/
 
 public section
@@ -117,13 +123,39 @@ theorem eq_zero_of_forall_mul_eq_zero {ι : Type*} [Finite ι] [Nonempty ι] {q 
   rw [span_range_eq_top_of_isDiscrNondegenerate b hq] at h
   simpa using h (Submodule.mem_top (x := (1 : R)))
 
+/-- The normalized discriminant of the form `q_A` with the coefficients of `q` is the image of that
+of `q`, with no assumption on `2`. -/
+@[simp]
+theorem normalizedDiscr_baseChangeForm (q : QuadraticForm R (ι → R)) (A : Type*) [CommRing A]
+    [Algebra R A] :
+    normalizedDiscr (baseChangeForm q A) (Pi.basisFun A ι) =
+      algebraMap R A (normalizedDiscr q (Pi.basisFun R ι)) := by
+  rw [map_normalizedDiscr, ← coefficientMatrix_baseChangeForm,
+    ← normalizedDiscr_eq_coefficientMatrix]
+
 /-- **Nondegeneracy passes to the form with the same coefficients over any `R`-algebra**, with no
 assumption on `2`. -/
 theorem IsDiscrNondegenerate.baseChangeForm {q : QuadraticForm R (ι → R)}
     (hq : IsDiscrNondegenerate q) (A : Type*) [CommRing A] [Algebra R A] :
     IsDiscrNondegenerate (baseChangeForm q A) := by
-  have h := ((isDiscrNondegenerate_iff (Pi.basisFun R ι)).mp hq).map (algebraMap R A)
-  rwa [map_normalizedDiscr, ← coefficientMatrix_baseChangeForm,
-    ← normalizedDiscr_eq_coefficientMatrix, ← isDiscrNondegenerate_iff] at h
+  rw [isDiscrNondegenerate_iff (Pi.basisFun A ι), normalizedDiscr_baseChangeForm]
+  exact ((isDiscrNondegenerate_iff (Pi.basisFun R ι)).mp hq).map (algebraMap R A)
+
+/-- **Nondegeneracy is preserved by scalar extension**, with no assumption on `2`. -/
+theorem IsDiscrNondegenerate.scalarExtension {q : QuadraticForm R V} (hq : IsDiscrNondegenerate q)
+    (A : Type*) [CommRing A] [Algebra R A] : IsDiscrNondegenerate (q.scalarExtension A) := by
+  have := hq.free
+  have := hq.finite
+  let b := Module.Free.chooseFinBasis R V
+  have h := hq.baseChange A (q.toQuadraticMap_toBilin b)
+  rwa [LinearMap.BilinForm.toQuadraticMap_baseChange, q.toQuadraticMap_toBilin] at h
+
+/-- **Nondegeneracy descends** along an algebra whose structure map reflects units, for instance a
+faithfully flat one. -/
+theorem IsDiscrNondegenerate.of_baseChangeForm {q : QuadraticForm R (ι → R)} (A : Type*)
+    [CommRing A] [Algebra R A] [IsLocalHom (algebraMap R A)]
+    (hq : IsDiscrNondegenerate (QuadraticForm.baseChangeForm q A)) : IsDiscrNondegenerate q := by
+  rw [isDiscrNondegenerate_iff (Pi.basisFun A ι), normalizedDiscr_baseChangeForm] at hq
+  exact (isDiscrNondegenerate_iff (Pi.basisFun R ι)).mpr (hq.of_map (algebraMap R A))
 
 end QuadraticForm

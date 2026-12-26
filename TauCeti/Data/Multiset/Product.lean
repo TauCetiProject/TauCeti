@@ -13,6 +13,8 @@ public import Mathlib.Data.Multiset.Bind
 The image of the product `s ×ˢ t` of two multisets under `Prod.map f g` is the product of the
 images `s.map f ×ˢ t.map g`, with multiplicities (`Multiset.map_prodMap_product`). This is the
 multiset form of `Finset.prodMap_image_product`, without the deduplication of `Finset.image`.
+The product of `s` with `k` copies of `b` is `k` copies of `s` paired with `b`
+(`Multiset.product_replicate`).
 -/
 
 public section
@@ -27,5 +29,12 @@ theorem map_prodMap_product (f : α → γ) (g : β → δ) (s : Multiset α) (t
   induction s using Multiset.induction_on with
   | empty => simp
   | cons a s ih => simp [cons_product, ih]
+
+/-- The product of `s` with `k` copies of `b` is `k` copies of `s` paired with `b`. -/
+theorem product_replicate (s : Multiset α) (k : ℕ) (b : β) :
+    s ×ˢ replicate k b = k • s.map (·, b) := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [replicate_succ, product_cons, ih, succ_nsmul']
 
 end Multiset

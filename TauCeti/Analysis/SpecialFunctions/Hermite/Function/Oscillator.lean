@@ -39,6 +39,13 @@ Dilating, `g(x) = ψₙ(c x)` solves `-g'' + ω² x² g = ω (2n+1) g` with `ω 
 nonzero and square-integrable, so they are eigenfunctions of the harmonic oscillator of frequency
 `ω`; for `c = 0` the identity holds trivially for the constant `ψₙ(0)`.
 
+Rescaling about a centre `c` instead, `t ↦ ψₖ(c + t / s)` has derivative `ψₖ'(c + t / s) / s`
+(`TauCeti.hasDerivAt_hermiteFunction_add_div`), and that derivative has derivative
+`-(1 + ε(t)) ψₖ(c + t / s)` with `ε(t) = (2k + 1 - (c + t / s)²) / s² - 1`
+(`TauCeti.hasDerivAt_deriv_hermiteFunction_add_div`, the rescaled Hermite equation, valid for every
+`s` including `s = 0`). These are the forms used to compare `ψₖ(c + t / s)` with trigonometric
+functions.
+
 No case split on `n` is needed: the neighbour that would require the Nat-clamped index `n-1` never
 enters, because the derivation uses the creation identity at `n` and the annihilation identity at
 `n+1`, whose lower index `(n+1)-1 = n` is exact.
@@ -135,6 +142,33 @@ theorem hermiteFunction_comp_mul_oscillator (n : ℕ) (c x : ℝ) :
         hermiteFunction n (c * x) =
       c ^ 2 * (2 * n + 1) * hermiteFunction n (c * x) := by
   rw [deriv_deriv_hermiteFunction_comp_mul]
+  ring
+
+/-- The **derivative of a rescaled Hermite function**: `t ↦ ψₖ(c + t / s)` has derivative
+`ψₖ'(c + t / s) / s`. -/
+theorem hasDerivAt_hermiteFunction_add_div (k : ℕ) (c s t : ℝ) :
+    HasDerivAt (fun t ↦ hermiteFunction k (c + t / s))
+      (deriv (hermiteFunction k) (c + t / s) / s) t := by
+  have hd : HasDerivAt (fun t : ℝ ↦ c + t / s) (1 / s) t := by
+    simpa using ((hasDerivAt_id t).div_const s).const_add c
+  have h1 := ((contDiff_hermiteFunction k).differentiable (by simp)).differentiableAt
+    (x := c + t / s) |>.hasDerivAt
+  exact (h1.comp t hd).congr_deriv (by ring)
+
+/-- The **rescaled Hermite equation**: the derivative `t ↦ ψₖ'(c + t / s) / s` of the rescaled
+Hermite function has derivative `-(1 + ε(t)) ψₖ(c + t / s)` with
+`ε(t) = (2k + 1 - (c + t / s)²) / s² - 1`. No `s ≠ 0` is needed: for `s = 0` (with `x / 0 = 0`)
+the function is `0` and so is the claimed derivative. -/
+theorem hasDerivAt_deriv_hermiteFunction_add_div (k : ℕ) (c s t : ℝ) :
+    HasDerivAt (fun t ↦ deriv (hermiteFunction k) (c + t / s) / s)
+      (-(1 + ((2 * k + 1 - (c + t / s) ^ 2) / s ^ 2 - 1)) * hermiteFunction k (c + t / s)) t := by
+  -- for `s = 0` both sides vanish: the function is `0` and the coefficient is `-(1 - 1)`
+  rcases eq_or_ne s 0 with rfl | hs
+  · simpa using hasDerivAt_const t (0 : ℝ)
+  have hd : HasDerivAt (fun t : ℝ ↦ c + t / s) (1 / s) t := by
+    simpa using ((hasDerivAt_id t).div_const s).const_add c
+  refine (((hasDerivAt_deriv_hermiteFunction k (c + t / s)).comp t hd).div_const s).congr_deriv ?_
+  field_simp
   ring
 
 end TauCeti

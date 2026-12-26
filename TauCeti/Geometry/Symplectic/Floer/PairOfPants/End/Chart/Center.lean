@@ -36,8 +36,13 @@ classes (`integral_floerEnergyDensity_eq_action_add_action_sub_action` in the na
   `c_q`, `d(f ∘ φ_q)(s, t) → 0` as `s → ∞`.
 * `TauCeti.Floer.tendsto_comp_endChart_of_continuousAt`: for a map `u` continuous at `c_q`, the
   loops of `u` along the end converge to the constant loop at `u(c_q)`.
+* `TauCeti.Floer.tendsto_endChart_inf_atBot_prod_top`: `φ_∞(s, t) → ∞` as `s → -∞`, uniformly
+  in `t`.
 * `TauCeti.Floer.tendsto_comp_endChart_inf_of_tendsto_cocompact`: for a map `u` tending to `y`
   at `∞`, the loops of `u` along the output end converge to the constant loop at `y`.
+* `TauCeti.Floer.tendsto_comp_endChart_of_continuousAt_family`,
+  `TauCeti.Floer.tendsto_comp_endChart_inf_of_tendsto_cocompact_family`: the same for families of
+  maps `u μ`, locally uniformly in `μ`, as along a path in a moduli space of maps of the sphere.
 * `TauCeti.Floer.continuousOn_thricePuncturedSphereReal_of_ne_endCenter`,
   `TauCeti.Floer.continuousAt_endCenter_of_ne`: a map continuous on the cylinder `ℂ ∖ {c_r}` is
   continuous on the pair of pants and at the center `c_q` of the other input `q`, so its loops
@@ -197,6 +202,38 @@ theorem tendsto_comp_endChart_of_continuousAt
   rw [Path.refl_apply]
   exact (hu.tendsto.comp (tendsto_endChart_atTop_prod_top q)).mono_left (prod_mono le_rfl le_top)
 
+/-- **The loops of a continuous family of maps near the centre of an end converge to a constant
+loop.** If maps `u μ`, for `μ` in a topological space `Λ`, are continuous jointly in `μ` and the
+point at `(μ₀, c_q)`, then their loops along the circles of the end `q` converge to the constant
+loop at `u μ₀ (c_q)` as the height tends to `∞` and `μ` tends to `μ₀`. -/
+theorem tendsto_comp_endChart_of_continuousAt_family {Λ X : Type*} [TopologicalSpace Λ]
+    [TopologicalSpace X] {u : Λ → ℝ × ℝ → X} {μ₀ : Λ}
+    (hu : ContinuousAt (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2)
+      (μ₀, Complex.equivRealProdCLM q.endCenter)) (t : unitInterval) :
+    Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart q z.2)) (𝓝 μ₀ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ)))
+      (𝓝 (Path.refl (u μ₀ (Complex.equivRealProdCLM q.endCenter)) t)) := by
+  rw [Path.refl_apply]
+  exact hu.tendsto.comp (tendsto_fst.prodMk_nhds
+    (((tendsto_endChart_atTop_prod_top q).mono_left (prod_mono le_rfl le_top)).comp tendsto_snd))
+
+open Puncture in
+/-- **The output end chart tends to `∞`.** As the height `s` tends to `-∞`, the output end chart
+`φ_∞(s, t)` leaves every compact subset of the plane, uniformly in the angle `t`: it lies on the
+circle of radius `2 exp (-2πs)`. -/
+theorem tendsto_endChart_inf_atBot_prod_top :
+    Tendsto (endChart inf) (atBot ×ˢ ⊤) (cocompact (ℝ × ℝ)) := by
+  -- The radius `2 exp (-2πs)` of the circle at the height `s` tends to `∞` as `s → -∞`.
+  have hr : Tendsto (fun z : ℝ × ℝ ↦ ‖Complex.equivRealProdCLM.symm (endChart inf z)‖)
+      (atBot ×ˢ ⊤) atTop := by
+    simp_rw [norm_equivRealProdCLM_symm_endChart_inf_eq_endRadius, endRadius_def]
+    have hs : Tendsto (fun z : ℝ × ℝ ↦ -(2 * Real.pi * z.1)) (atBot ×ˢ ⊤) atTop :=
+      (tendsto_neg_atBot_atTop.comp
+        (tendsto_id.const_mul_atBot (by positivity : (0 : ℝ) < 2 * Real.pi))).comp tendsto_fst
+    exact (Real.tendsto_exp_atTop.comp hs).const_mul_atTop (norm_pos_iff.2 inf.endScale_ne_zero)
+  exact (Complex.equivRealProdCLM.toHomeomorph.isClosedEmbedding.tendsto_cocompact.comp
+    ((tendsto_norm_atTop_iff_cobounded.1 hr).mono_right Metric.cobounded_le_cocompact)).congr
+    fun z ↦ Complex.equivRealProdCLM.apply_symm_apply _
+
 open Puncture in
 /-- **The loops of a map tending to a point at `∞` along the output end converge to a constant
 loop.** If `u` tends to `y` at `∞`, then its loops along the circles of the output end converge to
@@ -205,19 +242,22 @@ theorem tendsto_comp_endChart_inf_of_tendsto_cocompact {X : Type*} [TopologicalS
     {u : ℝ × ℝ → X} {y : X} (hy : Tendsto u (cocompact (ℝ × ℝ)) (𝓝 y)) (t : unitInterval) :
     Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (Path.refl y t)) := by
   rw [Path.refl_apply]
-  -- The radius `2 exp (-2πs)` of the circle at the height `s` tends to `∞` as `s → -∞`.
-  have hr : Tendsto (fun z : ℝ × ℝ ↦ ‖Complex.equivRealProdCLM.symm (endChart inf z)‖)
-      (atBot ×ˢ 𝓝 (t : ℝ)) atTop := by
-    simp_rw [norm_equivRealProdCLM_symm_endChart_inf_eq_endRadius, endRadius_def]
-    have hs : Tendsto (fun z : ℝ × ℝ ↦ -(2 * Real.pi * z.1)) (atBot ×ˢ 𝓝 (t : ℝ)) atTop :=
-      (tendsto_neg_atBot_atTop.comp
-        (tendsto_id.const_mul_atBot (by positivity : (0 : ℝ) < 2 * Real.pi))).comp tendsto_fst
-    exact (Real.tendsto_exp_atTop.comp hs).const_mul_atTop (norm_pos_iff.2 inf.endScale_ne_zero)
-  have hc : Tendsto (endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (cocompact (ℝ × ℝ)) :=
-    (Complex.equivRealProdCLM.toHomeomorph.isClosedEmbedding.tendsto_cocompact.comp
-      ((tendsto_norm_atTop_iff_cobounded.1 hr).mono_right Metric.cobounded_le_cocompact)).congr
-      fun z ↦ Complex.equivRealProdCLM.apply_symm_apply _
-  exact hy.comp hc
+  exact hy.comp (tendsto_endChart_inf_atBot_prod_top.mono_left (prod_mono le_rfl le_top))
+
+open Puncture in
+/-- **The loops of a family of maps tending to points at `∞` along the output end converge to a
+constant loop.** If maps `u μ`, for `μ` in a topological space `Λ`, tend to `y` at `∞` as `μ`
+tends to `μ₀`, then their loops along the circles of the output end converge to the constant loop
+at `y` as the height tends to `-∞` and `μ` tends to `μ₀`. -/
+theorem tendsto_comp_endChart_inf_of_tendsto_cocompact_family {Λ X : Type*} [TopologicalSpace Λ]
+    [TopologicalSpace X] {u : Λ → ℝ × ℝ → X} {μ₀ : Λ} {y : X}
+    (hy : Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (𝓝 μ₀ ×ˢ cocompact (ℝ × ℝ)) (𝓝 y))
+    (t : unitInterval) :
+    Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart inf z.2)) (𝓝 μ₀ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ)))
+      (𝓝 (Path.refl y t)) := by
+  rw [Path.refl_apply]
+  exact hy.comp (tendsto_fst.prodMk
+    ((tendsto_endChart_inf_atBot_prod_top.mono_left (prod_mono le_rfl le_top)).comp tendsto_snd))
 
 /-- **The loops of a map `C¹` at the centre of an end converge in `C¹` to a constant loop.** Let
 `u` be a map into a manifold which is `C¹` at the centre `c_q` of the end `q`, and `Φ` a chart of

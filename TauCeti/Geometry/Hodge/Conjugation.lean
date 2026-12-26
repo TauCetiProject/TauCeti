@@ -86,11 +86,13 @@ models.
   product of its complexifications.
 * `TauCeti.Hodge.latticeConjugation_tensorProduct`: its lattice conjugation is the tensor product
   of the two lattice conjugations.
-* `TauCeti.Hodge.dualLatticeMap` and `TauCeti.Hodge.isBaseChange_dualLatticeMap`: the complex
-  dual of a complexification of a finite free lattice is a complexification of the dual lattice.
-* `TauCeti.Hodge.latticeConjugation_dual`: its lattice conjugation is the twisted transpose of the
-  lattice conjugation, and `TauCeti.Hodge.integralMapToComplex_dualMap` says that complexifying
-  the transpose of an integral map gives the transpose of its complexification.
+* `TauCeti.Hodge.dualLatticeMap` and `TauCeti.Hodge.isBaseChange_dualLatticeMap`: the dual of a
+  base change of a finite free lattice, such as its rationalification or complexification, is a
+  base change of the dual lattice.
+* `TauCeti.Hodge.latticeConjugation_dual`: for the complex dual, its lattice conjugation is the
+  twisted transpose of the lattice conjugation, and `TauCeti.Hodge.integralMapToComplex_dualMap`
+  says that complexifying the transpose of an integral map gives the transpose of its
+  complexification.
 * `TauCeti.Hodge.homLatticeMap` and `TauCeti.Hodge.isBaseChange_homLatticeMap`: the space of
   complex-linear maps between two complexifications, the source lattice being finite free, is a
   complexification of the space of integral linear maps between the lattices.
@@ -1080,22 +1082,37 @@ section Dual
 variable {V : Type u} {Vℂ : Type v} [AddCommGroup V]
 variable [AddCommGroup Vℂ] [Module ℂ Vℂ] {ιℂ : V →ₗ[ℤ] Vℂ}
 
-/-- The integral structure map `f ↦ (ιℂ v ↦ f v)` of the complex dual of a complexification: an
-integral functional on the lattice extends complex-linearly to the complexification.
+section BaseChange
+
+variable {A VA : Type*} [CommRing A] [AddCommGroup VA] [Module A VA]
+variable {ιA : V →ₗ[ℤ] VA}
+
+/-- The integral structure map `f ↦ (ιA v ↦ f v)` of the dual of a base change of a lattice, for
+instance of its rationalification or its complexification: an integral functional on the lattice
+extends linearly to the base change.
 
 It is Mathlib's `IsBaseChange.toDual`, restated through `AddMonoidHom.toIntLinearMap` so that the
-dual space carries its canonical `ℤ`-module structure: the space of complex functionals also
+dual space carries its canonical `ℤ`-module structure: the space of `A`-linear functionals also
 carries the `ℤ`-module structure of `LinearMap.module`, which is equal but not reducibly defeq to
 the canonical one that the lattice API of this file is stated for. -/
-noncomputable def dualLatticeMap (hℂ : IsBaseChange ℂ ιℂ) :
-    Module.Dual ℤ V →ₗ[ℤ] Module.Dual ℂ Vℂ :=
-  hℂ.toDual.toAddMonoidHom.toIntLinearMap
+noncomputable def dualLatticeMap (hA : IsBaseChange A ιA) :
+    Module.Dual ℤ V →ₗ[ℤ] Module.Dual A VA :=
+  hA.toDual.toAddMonoidHom.toIntLinearMap
 
 /-- The extension of an integral functional takes the given integer values on integral vectors. -/
 @[simp]
-theorem dualLatticeMap_apply_ι (hℂ : IsBaseChange ℂ ιℂ) (f : Module.Dual ℤ V) (v : V) :
-    dualLatticeMap hℂ f (ιℂ v) = (f v : ℂ) := by
+theorem dualLatticeMap_apply_ι (hA : IsBaseChange A ιA) (f : Module.Dual ℤ V) (v : V) :
+    dualLatticeMap hA f (ιA v) = (f v : A) := by
   simp [dualLatticeMap, IsBaseChange.toDual_comp_apply]
+
+/-- The dual of a base change of a finite free lattice is a base change of the dual lattice. For
+`ℚ` and `ℂ`: the dual of a rationalification, or of a complexification, is one of the dual
+lattice. -/
+theorem isBaseChange_dualLatticeMap [Module.Free ℤ V] [Module.Finite ℤ V]
+    (hA : IsBaseChange A ιA) : IsBaseChange A (dualLatticeMap hA) :=
+  hA.dual
+
+end BaseChange
 
 /-- The twisted transpose of the lattice conjugation fixes the extension of every integral
 functional. -/
@@ -1105,12 +1122,6 @@ theorem dual_latticeConjugation_toEquiv_dualLatticeMap (hℂ : IsBaseChange ℂ 
   hℂ.algHom_ext _ _ fun v ↦ by simp [star_intCast]
 
 variable [Module.Free ℤ V] [Module.Finite ℤ V]
-
-/-- The complex dual of a complexification of a finite free lattice is a complexification of the
-dual lattice. -/
-theorem isBaseChange_dualLatticeMap (hℂ : IsBaseChange ℂ ιℂ) :
-    IsBaseChange ℂ (dualLatticeMap hℂ) :=
-  hℂ.dual
 
 /-- Lattice conjugation on the complex dual of a complexification is the twisted transpose of the
 lattice conjugation: it conjugates the value of a functional at the conjugate vector. -/

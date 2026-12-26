@@ -8,10 +8,12 @@ module
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.GroupAction.Transitive
 public import Mathlib.GroupTheory.Index
+public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
 # Transitive actions
@@ -52,6 +54,8 @@ and to the copy `V.subgroupOf U` of a subgroup `V ≤ U` (`Subgroup.isPretransit
   on average over the group.
 * `Finset.card_mul_card_filter_smul_mem`: for a transitive action of a finite group,
   `|X| · #{g | g • x ∈ t} = |G| · |t|`.
+* `Finset.mul_card_le_card_mul_card_of_forall_le_card_inter`: for a transitive action, if every
+  translate `g • C` meets `B` in at least `k` points, then `k · |X| ≤ |B| · |C|`.
 * `TauCeti.stabilizer_eq_bot_of_natCard_eq`, `TauCeti.eq_one_of_natCard_eq_of_smul_eq_self`: a
   transitive action of a group with as many elements as the finite set acted on is regular, so
   only the identity fixes a point.
@@ -76,6 +80,12 @@ The equivalence is unbundled -- an `Equiv` of types together with a separate equ
 because that is the shape the constructions consuming it take their argument in, for instance
 `TauCeti.ofMulActionEquivCongr`, which builds the induced equivalence of permutation
 representations.
+
+## References
+
+* L. Babai, *Long cycles in vertex-transitive graphs*, J. Graph Theory 3 (1979), 301–304.
+* C. Godsil and G. Royle, *Algebraic Graph Theory*, Graduate Texts in Mathematics 207, Springer,
+  2001, Lemma 3.6.2.
 -/
 
 public section
@@ -197,11 +207,7 @@ theorem card_filter_smul_eq_mul_natCard (x y : X) :
   -- Left multiplication by `h⁻¹` carries the elements sending `x` to `h • x` onto the stabiliser.
   have hcard : #{g : G | g • x = h • x} = Nat.card (stabilizer G x) := by
     rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
-    exact Nat.card_congr
-      { toFun g := ⟨h⁻¹ * g, by simp [mem_stabilizer_iff, mul_smul, g.property]⟩
-        invFun k := ⟨h * k, by simp [mul_smul, mem_stabilizer_iff.mp k.property]⟩
-        left_inv g := by simp
-        right_inv k := by simp }
+    exact Nat.card_congr (stabilizerEquivTransporter (rfl : h • x = h • x)).symm
   rw [hcard, ← index_stabilizer_of_transitive G x, Subgroup.card_mul_index,
     Nat.card_eq_fintype_card]
 
@@ -297,6 +303,38 @@ theorem card_mul_card_filter_smul_mem (t : Finset X) (x : X) :
         Fintype.card X * (#t * Nat.card (stabilizer G x)) := by rw [hc]
     _ = (Fintype.card X * Nat.card (stabilizer G x)) * #t := by ac_rfl
     _ = Fintype.card G * #t := by rw [hstab]
+
+omit [Fintype G] in
+/-- **Double counting for a transitive action on two finite sets** (Godsil–Royle, *Algebraic
+Graph Theory*, Lemma 3.6.2, after Babai 1979). If every translate `g • C` meets `B` in at least
+`k` points, then `k * |X| ≤ |B| * |C|`. -/
+theorem mul_card_le_card_mul_card_of_forall_le_card_inter {k : ℕ} (B C : Finset X)
+    (h : ∀ g : G, k ≤ #(B ∩ g • C)) :
+    k * Fintype.card X ≤ #B * #C := by
+  classical
+  let H : Subgroup (Equiv.Perm X) := (MulAction.toPermHom G X).range
+  have : Fintype H := Fintype.ofFinite H
+  have : IsPretransitive H X :=
+    (MulAction.isPretransitive_range_toPermHom_iff G X).2 inferInstance
+  have hH : ∀ σ : H, k ≤ #{y ∈ C | σ • y ∈ B} := by
+    rintro ⟨_, g, rfl⟩
+    have hg := h g
+    rw [inter_comm, ← filter_mem_eq_inter, smul_finset_def, filter_image,
+      card_image_of_injective _ (MulAction.injective g)] at hg
+    simpa only [Subgroup.smul_def, Equiv.Perm.smul_def, MulAction.toPermHom_apply,
+      MulAction.toPerm_apply] using hg
+  have hsum := TauCeti.sum_card_filter_smul_mem_mul_natCard (G := H) id C B
+  rw [Nat.card_eq_fintype_card] at hsum
+  have hlow : Fintype.card H * k ≤ ∑ σ : H, #{y ∈ C | σ • y ∈ B} := by
+    calc Fintype.card H * k = ∑ _σ : H, k := by rw [sum_const, card_univ, smul_eq_mul]
+      _ ≤ _ := sum_le_sum fun σ _ ↦ hH σ
+  have hmul : Fintype.card H * (k * Fintype.card X) ≤ Fintype.card H * (#B * #C) := by
+    calc Fintype.card H * (k * Fintype.card X)
+        = (Fintype.card H * k) * Fintype.card X := by ac_rfl
+      _ ≤ (∑ σ : H, #{y ∈ C | σ • y ∈ B}) * Fintype.card X := Nat.mul_le_mul_right _ hlow
+      _ = #C * #B * Fintype.card H := hsum
+      _ = Fintype.card H * (#B * #C) := by ac_rfl
+  exact Nat.le_of_mul_le_mul_left hmul (Fintype.card_pos_iff.2 ⟨1⟩)
 
 end Finset
 

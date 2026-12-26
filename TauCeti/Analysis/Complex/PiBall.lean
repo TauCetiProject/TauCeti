@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 
 /-!
-# Polydiscs centred at real points
+# Real and imaginary parts of complex vectors and polydiscs centred at real points
 
 A ball in `ι → ℂ` for the sup norm is a polydisc: each coordinate of a point of `ball 0 r` has
 modulus less than `r`. Taking real parts maps the polydisc `ball c r` into the ball of the same
@@ -18,6 +18,8 @@ viewed as a complex point, lies in the polydisc again.
 
 ## Main declarations
 
+* `Filter.Tendsto.pi_nhds_of_re_im` gives convergence in the product topology on `ι → ℂ`
+  from convergence of the real and imaginary parts, even for infinite `ι`.
 * `Complex.pi_norm_div_lt_one_of_mem_ball`: every coordinate of a point of the polydisc
   `ball 0 r` has modulus less than `r`, so dividing it by `r` lands in the unit disc.
 * `Complex.pi_star_ofReal`: complex conjugation fixes the real points of `ι → ℂ`.
@@ -30,6 +32,18 @@ viewed as a complex point, lies in the polydisc again.
 -/
 
 public section
+
+open Filter Topology in
+/-- A family of complex vectors tends to `z` in the product topology if its real and imaginary
+parts tend to those of `z`. -/
+theorem Filter.Tendsto.pi_nhds_of_re_im {ι m : Type*} {l : Filter ι} {f : ι → m → ℂ} {z : m → ℂ}
+    (hre : Tendsto (fun i j ↦ (f i j).re) l (𝓝 fun j ↦ (z j).re))
+    (him : Tendsto (fun i j ↦ (f i j).im) l (𝓝 fun j ↦ (z j).im)) :
+    Tendsto f l (𝓝 z) := by
+  refine tendsto_pi_nhds.mpr fun j ↦ ?_
+  have h := (tendsto_pi_nhds.mp hre j).ofReal.add
+    ((tendsto_pi_nhds.mp him j).ofReal.mul_const Complex.I)
+  simpa only [Complex.re_add_im] using h
 
 open Metric Set
 

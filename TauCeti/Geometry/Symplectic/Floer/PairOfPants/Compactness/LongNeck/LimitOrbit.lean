@@ -138,9 +138,8 @@ private theorem not_forall_eventually_le_setIntegral_ball_cappedComparison {R : 
     hδ (by rw [Measure.volume_eq_prod]; exact measure_singleton z)
     ⟨1, one_pos, measure_ball_lt_top.ne⟩
     (inter_mem hN ((isOpen_interior.preimage equivRealProdCLM.symm.continuous).mem_nhds (hT rfl)))
-    (((hR.eventually_ge_atTop 2).and (hR.eventually_ge_atTop T)).mono fun k hk y hy ↦
-      ω.floerEnergyDensity_cappedComparisonPerturbation_of_mem_truncation hk.1
-        (by linarith [hk.2]) (interior_subset hy.2) _)
+    ((ω.eventually_eqOn_floerEnergyDensity_cappedComparisonPerturbation_truncation hR T u).mono
+      fun _ hk _ hy ↦ hk (interior_subset (s := truncation T) hy.2))
     (hbd.mono fun k hk y hy ↦ hk y hy.1) (by simpa only [inter_univ] using hconc)
 
 variable [I.Boundaryless] [CompactSpace M]

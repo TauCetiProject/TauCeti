@@ -100,6 +100,16 @@ def asymptoticConeUnitIsometry (hcomparison : RayComparison p) :
     (l : AsymptoticLink p hcomparison) :
     asymptoticConeUnitIsometry hcomparison l = asymptoticConeUnitProjection hcomparison l := (rfl)
 
+/-- The chord between two unit directions has length at most two. -/
+theorem asymptoticConeUnitSlice_dist_le_two {hc : RayComparison p}
+    (x y : AsymptoticConeUnitSlice p hc) :
+    dist x y ≤ 2 := by
+  let : Nonempty (AsymptoticLink p hc) := ⟨(asymptoticConeUnitIsometry hc).symm x⟩
+  have h := dist_triangle x.val (asymptoticConeVertex hc) y.val
+  rw [dist_comm (asymptoticConeVertex hc) y.val, dist_asymptoticConeVertex,
+    dist_asymptoticConeVertex, x.property, y.property] at h
+  simpa only [Subtype.dist_eq, NNReal.coe_one, one_add_one_eq_two] using h
+
 instance asymptoticConeUnitSlice_compactSpace [CompactSpace (basedMinimizingRays p)]
     (hcomparison : RayComparison p) :
     CompactSpace (AsymptoticConeUnitSlice p hcomparison) :=

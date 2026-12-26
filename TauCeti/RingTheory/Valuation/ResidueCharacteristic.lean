@@ -7,9 +7,12 @@ module
 
 public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Field.Subfield.Basic
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.Valuation.ValuationSubring.ResidueFieldMap
 
 /-!
 # The characteristic of the residue field of a valuation subring
@@ -39,14 +42,20 @@ residue characteristic `p`, so residue characteristic `0` does not persist.
   contains the constant field of `K`.
 * `ValuationSubring.valuation_natCast_eq_one_iff`: a natural number has valuation `1` at `O`
   exactly when the residue characteristic does not divide it.
+* `Valuation.eq_zero_of_intCast_lt_one`: if the residue characteristic is `0`, then no nonzero
+  integer has valuation less than `1`.
+* `ValuationSubring.ringChar_residueField_eq_iff_valuation_lt_one`: a prime is the residue
+  characteristic exactly when its valuation is less than `1`.
+* `ValuationSubring.exists_valuation_sub_intCast_lt_one_of_pow_eq_self`: in residue characteristic
+  `q`, an element `x` with `x ^ q = x` is congruent to an integer modulo the maximal ideal.
 * `ValuationSubring.ringChar_residueField_of_ringChar_ne_zero`: in positive characteristic the
   residue field always has the characteristic of the field.
 * `ValuationSubring.residue_mem_bot`: the residue of an element of the prime subfield lies in the
   prime subfield of the residue field.
 * `ValuationSubring.isAlgebraic_residueField_of_subsingleton`: the residue field of a valuation
   subring of a prime field is algebraic over its prime subfield.
-* `ValuationSubring.ringChar_residueField_comap`: pulling a valuation subring back along a field
-  isomorphism does not change the characteristic of its residue field.
+* `ValuationSubring.ringChar_residueField_comap`: pulling a valuation subring back along a
+  homomorphism of fields does not change the characteristic of its residue field.
 * `ValuationSubring.ringChar_residueField_eq_of_le`,
   `ValuationSubring.ringExpChar_residueField_eq_of_le`: a coarsening with residue characteristic
   `q > 0` forces residue characteristic `q`.
@@ -64,6 +73,20 @@ public section
 
 open IsLocalRing
 
+namespace Valuation
+
+/-- If the residue field of a valuation has characteristic zero, then no nonzero integer is in
+the maximal ideal. -/
+theorem eq_zero_of_intCast_lt_one {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀]
+    (v : Valuation K Γ₀) [CharZero (ResidueField v.valuationSubring)] {n : ℤ}
+    (h : v (n : K) < 1) : n = 0 := by
+  have hval : v ((n : v.valuationSubring) : K) < 1 := by simpa using h
+  have h0 : residue v.valuationSubring n = 0 :=
+    (residue_eq_zero_iff _).2 (v.mem_maximalIdeal_iff.2 hval)
+  rwa [map_intCast, Int.cast_eq_zero] at h0
+
+end Valuation
+
 namespace ValuationSubring
 
 variable {K : Type*} [Field K] (O : ValuationSubring K)
@@ -74,6 +97,31 @@ not divide `n`. -/
 theorem valuation_natCast_eq_one_iff {n : ℕ} :
     O.valuation n = 1 ↔ ¬ ringChar (ResidueField O) ∣ n := by
   rw [← isUnit_natCast_iff_not_dvd, O.valuation_eq_one_iff, ← map_natCast O.subtype, coe_subtype]
+
+/-- A prime `q` is the characteristic of the residue field of a valuation subring `O` exactly when
+its valuation is less than `1`, that is when `q` lies in the maximal ideal of `O`. -/
+theorem ringChar_residueField_eq_iff_valuation_lt_one {q : ℕ} (hq : q.Prime) :
+    ringChar (ResidueField O) = q ↔ O.valuation q < 1 := by
+  rw [ringChar.eq_iff, charP_residueField_iff hq, O.valuation_lt_one_iff, SubringClass.coe_natCast]
+
+/-- **Fixed points of `x ↦ x ^ q` are congruent to integers.** If the prime `q` lies in the maximal
+ideal of a valuation subring `O`, every `x` with `x ^ q = x` is congruent to an integer modulo the
+maximal ideal. -/
+theorem exists_valuation_sub_intCast_lt_one_of_pow_eq_self {q : ℕ} (hq : q.Prime)
+    (hqO : O.valuation q < 1) {x : K} (hxq : x ^ q = x) :
+    ∃ n : ℤ, O.valuation (x - n) < 1 := by
+  have : Fact q.Prime := ⟨hq⟩
+  -- `x` is integral over `ℤ`, so it lies in `O`
+  have hx : x ∈ O := O.mem_of_isIntegral_int (TauCeti.isIntegral_of_pow_eq_self hq.one_lt.ne' hxq)
+  have : CharP (ResidueField O) q :=
+    ringChar.eq_iff.1 ((O.ringChar_residueField_eq_iff_valuation_lt_one hq).2 hqO)
+  -- the residue of `x` is fixed by the Frobenius map, so it lies in the prime field
+  have ha : residue O ⟨x, hx⟩ ^ q = residue O ⟨x, hx⟩ := by
+    rw [← map_pow]
+    exact congrArg (residue O) (Subtype.ext hxq)
+  obtain ⟨n, hn⟩ := (mem_bot_iff_intCast q _).1 ((Subfield.mem_bot_iff_pow_eq_self _ q).2 ha)
+  refine ⟨n, (O.valuation_lt_one_iff (⟨x, hx⟩ - (n : O))).1 ?_⟩
+  rw [← residue_eq_zero_iff, map_sub, map_intCast, hn, sub_self]
 
 /-- The residue field of a valuation subring `O` of `K` has the characteristic of `K` exactly
 when `O` contains the prime subfield of `K`. -/
@@ -169,11 +217,12 @@ theorem isAlgebraic_residueField_of_subsingleton [Subsingleton (Subfield K)] :
     exact Subfield.mem_top _
   exact isAlgebraic_algebraMap (⟨_, O.residue_mem_bot hx⟩ : (⊥ : Subfield (ResidueField O)))
 
-/-- The residue fields of `O.comap e` and of `O` have the same characteristic, for a field
-isomorphism `e : K ≃+* L` and a valuation subring `O` of `L`. -/
-theorem ringChar_residueField_comap {L : Type*} [Field L] (e : K ≃+* L) (O : ValuationSubring L) :
-    ringChar (ResidueField (O.comap (e : K →+* L))) = ringChar (ResidueField O) :=
-  letI := (ResidueField.mapEquiv (e.valuationSubringComap O)).toRingHom.toAlgebra
+/-- The residue fields of `O.comap f` and of `O` have the same characteristic, for a
+homomorphism of fields `f : K →+* L` and a valuation subring `O` of `L`: the residue field of
+`O.comap f` embeds in that of `O` (`ValuationSubring.residueFieldMapComap`). -/
+theorem ringChar_residueField_comap {L : Type*} [Field L] (f : K →+* L) (O : ValuationSubring L) :
+    ringChar (ResidueField (O.comap f)) = ringChar (ResidueField O) :=
+  letI := (O.residueFieldMapComap f).toAlgebra
   Algebra.ringChar_eq _ _
 
 /-- **A positive residue characteristic persists under refinement.** If `B` is a coarsening of a

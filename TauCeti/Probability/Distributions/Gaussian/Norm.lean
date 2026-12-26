@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Group.SeparationQuotient
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Data.Finset.Lattice.Fold
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Maximum
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
@@ -32,8 +33,9 @@ applying the Rademacher convexity inequality pointwise gives the unconditional l
 `∫ ω, sup_i |g i ω| * p (v i) ∂P ≤ ∫ ω, p (∑ i, g i ω • v i) ∂P`.
 
 When the `g i` are standard Gaussian and every `p (v i) ≥ c ≥ 0`, combining this inequality with
-the expected-maximum estimate `√(log m) / 32 ≤ 𝔼 max_i |g i|` from
-`TauCeti.Probability.Distributions.Gaussian.Maximum` yields
+the expected-maximum estimate `√(log m) / 2 ≤ 𝔼 max_i |g i|` from
+`TauCeti.Probability.Distributions.Gaussian.Maximum`, used in this file only with the weaker
+constant `1 / 32`, yields
 
 `c * √(log m) / 32 ≤ ∫ ω, p (∑ i, g i ω • v i) ∂P`,
 
@@ -216,11 +218,7 @@ theorem integral_sup'_mul_seminorm_le_integral_seminorm_sum_smul_gaussianReal
   let q : Seminorm ℝ (s → ℝ) := p.comp (∑ i : s, (LinearMap.proj i).smulRight (v i))
   have hsup (ω : Ω) : s.sup' hs (fun i ↦ |g i ω| * p (v i)) =
       Finset.univ.sup' Finset.univ_nonempty (fun i : s ↦ |g i ω| * p (v i)) :=
-    le_antisymm
-      (Finset.sup'_le hs _ fun i hi ↦
-        Finset.le_sup' (fun j : s ↦ |g j ω| * p (v j)) (Finset.mem_univ ⟨i, hi⟩))
-      (Finset.sup'_le Finset.univ_nonempty _ fun i _ ↦
-        Finset.le_sup' (fun j ↦ |g j ω| * p (v j)) i.property)
+    (Finset.sup'_coe_sort hs fun i ↦ |g i ω| * p (v i)).symm
   have hsum (ω : Ω) : p (∑ i ∈ s, g i ω • v i) = q (fun i : s ↦ g i ω) := by
     simp [q, LinearMap.sum_apply, ← Finset.sum_coe_sort s]
   have hM_cont : Continuous
@@ -281,7 +279,9 @@ theorem mul_sqrt_log_card_div_le_integral_seminorm_sum_smul_gaussianReal
   calc c * √(Real.log (Fintype.card ι)) / 32
       = c * (√(Real.log (Fintype.card ι)) / 32) := mul_div_assoc _ _ _
     _ ≤ c * ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ |g i ω|) ∂P :=
-        mul_le_mul_of_nonneg_left (sqrt_log_card_div_le_integral_sup'_abs hindep hlaw) hc
+        mul_le_mul_of_nonneg_left ((by nlinarith [Real.sqrt_nonneg (Real.log (Fintype.card ι))] :
+          √(Real.log (Fintype.card ι)) / 32 ≤ √(Real.log (Fintype.card ι)) / 2).trans
+          (sqrt_log_card_div_le_integral_sup'_abs hindep hlaw)) hc
     _ = ∫ ω, c * Finset.univ.sup' Finset.univ_nonempty (fun i ↦ |g i ω|) ∂P :=
         (integral_const_mul c _).symm
     _ ≤ ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ |g i ω| * p (v i)) ∂P := by

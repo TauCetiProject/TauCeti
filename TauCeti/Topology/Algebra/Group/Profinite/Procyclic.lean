@@ -114,19 +114,9 @@ theorem isProP_closedZpowers_zpowHat_idem (p : ℕ) [Fact p.Prime] (x : G) :
     IsProP p (closedZpowers (x ^ᶻ zHat.idem.{u} p)) := by
   classical
   -- Embed the additive group of `ℤ_p` as the `p`-factor of the product decomposition.
-  let i : Nat.Primes := ⟨p, Fact.out⟩
-  let f : ℤ_[p] →+ Additive zHat.{u} :=
-    zHat.ringEquivPiPadicInt.symm.toAddMonoidHom.comp
-      (AddMonoidHom.single (fun q : Nat.Primes ↦ ℤ_[q]) i)
-  -- Isolate the local bundled additive map's value before using its continuity.
-  have hfapply (t : ℤ_[p]) : f t = zHat.ringEquivPiPadicInt.symm (Pi.single i t) := rfl
-  have hf : Continuous f :=
-    (zHat.continuous_ringEquivPiPadicInt_symm.{u}.comp
-      (continuous_single (A := fun q : Nat.Primes ↦ ℤ_[q]) i)).congr
-      fun t ↦ (hfapply t).symm
-  have hf1 : f 1 = zHat.idem p := by
-    apply zHat.ringEquivPiPadicInt.injective
-    simp only [hfapply, RingEquiv.apply_symm_apply, zHat.ringEquivPiPadicInt_idem, i]
+  let f : ℤ_[p] →+ Additive zHat.{u} := zHat.ofPadicInt p
+  have hf : Continuous f := zHat.continuous_ofPadicInt p
+  have hf1 : f 1 = zHat.idem p := zHat.ofPadicInt_one p
   let φ : Multiplicative ℤ_[p] →ₜ* zHat.{u} :=
     ⟨f.toMultiplicativeLeft, continuous_toMul.comp (hf.comp continuous_toAdd)⟩
   let ψ : Multiplicative ℤ_[p] →ₜ* G := (zHat.lift x).comp φ

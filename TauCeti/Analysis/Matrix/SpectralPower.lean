@@ -81,7 +81,7 @@ theorem exists_norm_pow_mulVec_le_of_aroots (M : Matrix ι ι ℝ) {r : ℝ} (hr
         (Matrix.mem_spectrum_iff_isRoot_charpoly.1 hz)
     rw [eNorm_eq_nnNorm]
     exact_mod_cast Finset.le_sup (f := fun z : ℂ ↦ ‖z‖₊) (Multiset.mem_toFinset.2 hzS)
-  rw [spectrum.spectralRadius_eq_gelfandRadius] at hrad
+  rw [spectralRadius_eq_gelfandRadius] at hrad
   have hgr : gelfandRadius N < r := by
     apply lt_of_le_of_lt _ hs
     rwa [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_le_ofReal_iff (by positivity)] at hrad

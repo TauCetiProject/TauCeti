@@ -266,11 +266,16 @@ theorem iInf_layerSubgroup : ⨅ n, (E.layerSubgroup n).toSubgroup = ⊥ := by
 noncomputable def layer (n : ℕ) : IntermediateField K L :=
   fixedField (E.layerSubgroup n).toSubgroup
 
+/-- The `n`-th uniform layer is the fixed field of the closed subgroup of
+`pⁿ`-th powers of automorphisms. -/
+theorem layer_def (n : ℕ) : E.layer n = fixedField (E.layerSubgroup n).toSubgroup :=
+  (rfl)
+
 /-- An element of the extension belongs to the uniform layer exactly when every pⁿ-th power
 of an automorphism fixes it. -/
 theorem mem_layer_iff {n : ℕ} {x : L} :
     x ∈ E.layer n ↔ ∀ σ : Gal(L/K), (σ ^ p ^ n) x = x := by
-  rw [layer, mem_fixedField_iff]
+  rw [layer_def, mem_fixedField_iff]
   constructor
   · intro h σ
     exact h _ (E.mem_layerSubgroup_iff_exists_pow_eq.mpr ⟨σ, rfl⟩)
@@ -281,7 +286,7 @@ theorem mem_layer_iff {n : ℕ} {x : L} :
 /-- Uniform layers are independent of the realization of the multivariate extension. -/
 theorem layer_eq {q : ℕ} [Fact q.Prime] {ι' : Type*} (E' : MvZpExtension q ι' K L) (n : ℕ) :
     E.layer n = E'.layer n := by
-  rw [layer, layer, E.layerSubgroup_eq E' n]
+  rw [layer_def, layer_def, E.layerSubgroup_eq E' n]
 
 /-- The subgroup fixing a uniform layer is precisely its defining closed subgroup. -/
 theorem fixingSubgroup_layer (n : ℕ) :
@@ -293,7 +298,7 @@ theorem fixingSubgroup_layer (n : ℕ) :
 @[simp]
 theorem layer_zero : E.layer 0 = ⊥ := by
   have := E.isGalois
-  rw [layer, layerSubgroup_zero, InfiniteGalois.fixedField_bot]
+  rw [layer_def, layerSubgroup_zero, InfiniteGalois.fixedField_bot]
 
 /-- Every uniform layer of a rank-zero extension is the base field. -/
 @[simp]
@@ -301,7 +306,7 @@ theorem layer_eq_bot_of_isEmpty [IsEmpty ι] (n : ℕ) : E.layer n = ⊥ := by
   have := E.isGalois
   have htop : (E.layerSubgroup n).toSubgroup = ⊤ :=
     eq_top_iff.mpr fun σ _ ↦ E.mem_layerSubgroup_iff.mpr fun i ↦ isEmptyElim i
-  rw [layer, htop, InfiniteGalois.fixedField_bot]
+  rw [layer_def, htop, InfiniteGalois.fixedField_bot]
 
 /-- The uniform layers increase with the layer index. -/
 theorem layer_mono : Monotone E.layer := fun _ _ hmn ↦
@@ -350,7 +355,7 @@ theorem toZpExtension_layerSubgroup_toSubgroup [Unique ι] (n : ℕ) :
 theorem toZpExtension_layer [Unique ι] (n : ℕ) : E.toZpExtension.layer n = E.layer n := by
   have := E.isGalois
   rw [← InfiniteGalois.fixedField_fixingSubgroup (E.toZpExtension.layer n),
-    ZpExtension.fixingSubgroup_layer, toZpExtension_layerSubgroup_toSubgroup, layer]
+    ZpExtension.fixingSubgroup_layer, toZpExtension_layerSubgroup_toSubgroup, layer_def]
 
 /-- Reindexing preserves every uniform layer. -/
 @[simp]

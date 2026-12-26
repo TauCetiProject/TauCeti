@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.Connected.Clopen
 import Mathlib.RingTheory.Ideal.IdempotentFG
+import TauCeti.Algebra.Group.Idempotent
 import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
@@ -24,6 +25,8 @@ coordinate rings of geometrically connected affine schemes.
   `Spec R` is preconnected.
 * `Ideal.eq_bot_of_isIdempotentElem_of_ne_top`: a finitely generated idempotent proper ideal is
   zero when `Spec R` is preconnected.
+* `TauCeti.eq_zero_or_isUnit_of_pow_eq_self`: if `y ^ n = y` with `n ≥ 2` and `Spec R` is
+  preconnected, then `y` is zero or a unit.
 * `TauCeti.nontrivial_of_connectedSpace_primeSpectrum`: a ring with connected prime spectrum is
   nontrivial.
 * `TauCeti.connectedSpace_primeSpectrum_iff_idempotent_eq_zero_or_one`: `Spec R` is connected
@@ -62,6 +65,16 @@ theorem Ideal.eq_bot_of_isIdempotentElem_of_ne_top [PreconnectedSpace (PrimeSpec
   · exact absurd (by simpa using hspan) hne
 
 namespace TauCeti
+
+/-- In a commutative ring with preconnected prime spectrum, an element `y` with `y ^ n = y` for some
+`n ≥ 2` is zero or a unit: the power `y ^ (n - 1)` is idempotent. -/
+theorem eq_zero_or_isUnit_of_pow_eq_self [PreconnectedSpace (PrimeSpectrum R)] {y : R} {n : ℕ}
+    (hn : 2 ≤ n) (h : y ^ n = y) : y = 0 ∨ IsUnit y := by
+  rcases (isIdempotentElem_pow_sub_one_of_pow_eq_self h).eq_zero_or_eq_one_of_preconnectedSpace
+    with h0 | h1
+  · refine .inl (h.symm.trans ?_)
+    rw [← pow_sub_one_mul (by lia : n ≠ 0) y, h0, zero_mul]
+  · exact .inr (.of_pow_eq_one h1 (by lia))
 
 /-- A commutative ring with connected, hence nonempty, prime spectrum is nontrivial. -/
 theorem nontrivial_of_connectedSpace_primeSpectrum [ConnectedSpace (PrimeSpectrum R)] :

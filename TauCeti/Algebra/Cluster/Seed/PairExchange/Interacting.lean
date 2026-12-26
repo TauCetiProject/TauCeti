@@ -127,7 +127,7 @@ private theorem one_exchange_inf_le [DecidableEq K] (h : s.IsMutation k t) (hkl 
   by_cases hm : 0 ≤ m
   · exact mem_subring_of_mem_grade_nonneg s hCL hxL hzL hzinvL hm (hf m)
   · have htm : f m ∈ t.chart.grade (FunLike.evalAddMonoidHom (I →₀ ℤ) (row k)) (-m) := by
-      simpa only [BasedChart.grade_def, AddMonoidHom.neg_apply, neg_eq_iff_eq_neg] using htf m
+      simpa only [BasedChart.grade_def, neg_apply, neg_eq_iff_eq_neg] using htf m
     exact mem_subring_of_mem_grade_nonneg t (h.pairCoefficientAlgebra_eq l ▸ hCL)
       (h.coordinate_eq.symm ▸ hyL)
       (h.coordinate_eq_of_ne _ (row.injective.ne hkl.symm) ▸ hzL)

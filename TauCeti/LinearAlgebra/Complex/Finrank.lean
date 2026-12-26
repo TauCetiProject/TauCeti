@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+public import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.LinearAlgebra.LinearMap.Range
@@ -27,7 +28,8 @@ map has real dimension twice its complex dimension
 (`LinearMap.finrank_range_restrictScalars_eq_two_mul`), also when transported to a real-linear
 map along real isomorphisms (`LinearMap.finrank_range_eq_two_mul_of_comp_eq`), and its cokernel
 has even real dimension (`LinearMap.even_finrank_quotient_range_restrictScalars`). It also records
-`Complex.one_lt_rank_real_complex : 1 < Module.rank ℝ ℂ`.
+`Complex.one_lt_rank_real_complex : 1 < Module.rank ℝ ℂ` and the dimension count
+`Matrix.finrank_real_matrix_complex : finrank ℝ (Matrix n n ℂ) = 2 * card n ^ 2`.
 -/
 
 public section
@@ -130,3 +132,9 @@ end LinearMap
 theorem _root_.Complex.one_lt_rank_real_complex : 1 < Module.rank ℝ ℂ := by
   rw [Complex.rank_real_complex]
   exact Nat.one_lt_ofNat
+
+/-- The real dimension of `M_n(ℂ)` is `2 n²`. -/
+theorem Matrix.finrank_real_matrix_complex (n : Type*) [Fintype n] :
+    Module.finrank ℝ (Matrix n n ℂ) = 2 * Fintype.card n ^ 2 := by
+  rw [Module.finrank_matrix, Complex.finrank_real_complex]
+  ring

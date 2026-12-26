@@ -17,7 +17,7 @@ import TauCeti.Logic.Equiv.Fin.Rotate
 
 This file records how list rotations act on their finite index types and interact with filtering,
 with powers of words and with prefix products, and how the permutation formed by a list interacts
-with mapping by an equivalence.
+with mapping by an injective function.
 
 These lemmas transport a cyclic order, and the successor permutation it induces, across a
 renaming of indices. They are needed when comparing a combinatorial construction built from a
@@ -39,10 +39,14 @@ cycle of digits is compared with the same construction for a rotated cycle.
 * `List.formPerm_map_equiv`: mapping a list by an equivalence conjugates its formed permutation.
 * `List.formPerm_map_apply`: mapping a list by an injective function intertwines the formed
   permutations on the image.
+* `List.formPerm_map_subtypeVal`: mapping a list of subtype elements by `Subtype.val` forms the
+  extension by the identity of `List.formPerm`.
 * `List.formPerm_append_apply_of_mem_right` and `List.formPerm_append_apply_getLast_left`: the
   permutation formed by `T ++ V` on the entries of `V`, and on the last entry of `T`.
 * `List.formPerm_concat_apply_last`: the permutation formed by `l ++ [x]` sends `x` to the head
   of `l`, or to `x` itself if `l` is empty.
+* `List.Nodup.isChain_iff_forall_formPerm_inv`: a list without repetitions is a chain exactly
+  when the cyclic predecessor of each nonfirst entry is related to that entry.
 * `List.IsRotated.filter`: filtering preserves cyclic rotation of lists.
 * `List.IsRotated.apply_prod_eq`: a function `φ` with `φ (x * y) = φ (y * x)`, such as a trace,
   takes the same value on the products of cyclically rotated lists.
@@ -147,6 +151,21 @@ theorem formPerm_map_apply {α β : Type*} [DecidableEq α] [DecidableEq β] {f 
       rw [map_cons, map_cons, formPerm_cons_cons, formPerm_cons_cons,
         Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, ← map_cons, ih, hf.swap_apply]
 
+/-- Mapping a list of elements of a subtype by `Subtype.val` forms the permutation obtained by
+extending `l.formPerm` by the identity outside the subtype. -/
+theorem formPerm_map_subtypeVal {α : Type*} [DecidableEq α] {P : α → Prop} [DecidablePred P]
+    (l : List (Subtype P)) :
+    (l.map Subtype.val).formPerm = Equiv.Perm.ofSubtype l.formPerm := by
+  ext x
+  by_cases hx : P x
+  · rw [Equiv.Perm.ofSubtype_apply_of_mem _ hx]
+    exact formPerm_map_apply Subtype.val_injective l ⟨x, hx⟩
+  · rw [Equiv.Perm.ofSubtype_apply_of_not_mem _ hx]
+    apply formPerm_apply_of_notMem
+    intro h
+    obtain ⟨y, _, rfl⟩ := mem_map.mp h
+    exact hx y.property
+
 /-- On an entry `x` of `V`, the permutation formed by `T ++ V` agrees with the one formed by `V`,
 except that the last entry of `V`, which `V.formPerm` sends back to the head of `V`, is sent to
 the head of `T ++ V` instead. -/
@@ -196,6 +215,25 @@ empty. -/
 theorem formPerm_concat_apply_last {α : Type*} [DecidableEq α] (l : List α) (x : α) :
     (l ++ [x]).formPerm x = l.headD x := by
   cases l <;> simp
+
+/-- In a list without repetitions, consecutive entries are related exactly when the
+predecessor of each nonfirst entry in the associated cyclic permutation is related to that entry
+by `r`. -/
+theorem Nodup.isChain_iff_forall_formPerm_inv {α : Type*} [DecidableEq α]
+    {r : α → α → Prop} {a : α} {l : List α} (hl : (a :: l).Nodup) :
+    (a :: l).IsChain r ↔ ∀ x ∈ a :: l, x ≠ a → r ((a :: l).formPerm⁻¹ x) x := by
+  rw [isChain_iff_getElem]
+  constructor
+  · intro h x hx hxa
+    obtain ⟨i, hi, rfl⟩ := getElem_of_mem hx
+    cases i with
+    | zero => simp at hxa
+    | succ i =>
+      simpa [← formPerm_apply_lt_getElem (a :: l) hl i hi] using h i hi
+  · intro h i hi
+    have hne : (a :: l)[i + 1] ≠ a := fun heq ↦ (nodup_cons.mp hl).1 (heq ▸ getElem_mem _)
+    simpa [← formPerm_apply_lt_getElem (a :: l) hl i hi] using
+      h (a :: l)[i + 1] (getElem_mem _) hne
 
 /-- Filtering cyclically rotated lists by the same Boolean predicate preserves their cyclic
 rotation. -/

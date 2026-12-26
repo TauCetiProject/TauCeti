@@ -122,7 +122,7 @@ private theorem negGradientStableSet_eq_biUnion_stableSet :
 /-- The negative gradient flow fixes the critical points. -/
 private theorem negGradientFlow_eq_self {p : M} (hp : p ∈ criticalPoints I f) (t : ℝ) :
     negGradientFlow hf hcomp t p = p := by
-  rw [negGradientFlow_apply, maximalIntegralCurve_neg_mgradient_eq_self hf hp]
+  rw [negGradientFlow_apply, (hf p).maximalIntegralCurve_neg_mgradient_eq_self hp]
 
 /-- The value of `f` decreases along the negative gradient flow. -/
 private theorem antitone_negGradientFlow (x : M) :
@@ -310,9 +310,10 @@ consist of critical points of `f`. Then the stable set of `C` strong deformation
 theorem exists_strong_deformation_retraction_negGradientStableSet_of_lojasiewicz
     (hCcrit : C ⊆ criticalPoints I f) :
     ∃ r : C(negGradientStableSet I f C, C),
-      (∀ p, r (ContinuousMap.inclusion (subset_negGradientStableSet hf hCcrit) p) = p) ∧
+      (∀ p, r (ContinuousMap.inclusion
+        (subset_negGradientStableSet (fun y _ ↦ hf y) hCcrit) p) = p) ∧
       (ContinuousMap.id _).HomotopicRel
-        ((ContinuousMap.inclusion (subset_negGradientStableSet hf hCcrit)).comp r)
+        ((ContinuousMap.inclusion (subset_negGradientStableSet (fun y _ ↦ hf y) hCcrit)).comp r)
         {x | (x : M) ∈ C} := by
   rcases isEmpty_or_nonempty M with hM | hM
   · -- On the empty manifold every map out of the stable set is the identity.
@@ -323,7 +324,7 @@ theorem exists_strong_deformation_retraction_negGradientStableSet_of_lojasiewicz
   -- The stable set is the union of the stable sets of the points of `C` for the negative gradient
   -- flow, to which the result on flows on metric spaces applies. The statement is generalized over
   -- the set `S` because `rw` cannot replace the stable set under the inclusion proof
-  -- `subset_negGradientStableSet hf hCcrit`, whose type depends on it.
+  -- `subset_negGradientStableSet (fun y _ ↦ hf y) hCcrit`, whose type depends on it.
   suffices ∀ (S : Set M), S = ⋃ p ∈ C, (negGradientFlow hf hcomp).stableSet p → ∀ hCS : C ⊆ S,
       ∃ r : C(S, C), (∀ p, r (ContinuousMap.inclusion hCS p) = p) ∧
         (ContinuousMap.id _).HomotopicRel ((ContinuousMap.inclusion hCS).comp r)

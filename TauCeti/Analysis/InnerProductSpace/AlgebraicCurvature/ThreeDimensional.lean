@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Cone
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Reaction.Basic
 import Mathlib.Analysis.InnerProductSpace.Trace
+import Mathlib.Analysis.Normed.Module.Normalize
 import Mathlib.Data.Fin.Tuple.Reflection
 import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Dimension
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.ThreeDimensional
@@ -64,7 +65,11 @@ All in the namespace `TauCeti.FourTensor`:
 * `forall_inner_curvatureEndomorphism_add_inner_nonneg_iff_forall_ricci_nonneg_of_antisymm` and
   `forall_inner_curvatureEndomorphism_add_inner_pos_iff_forall_ricci_pos_of_antisymm`:
   2-nonnegativity and 2-positivity of the curvature operator in terms of the Ricci contraction.
+* `nonnegSectionalCurvatureCone_eq_nonnegCurvatureOperatorCone`: every unit bivector in dimension
+  three represents an orthonormal pair, so the sectional and operator cones agree.
 * `twoNonnegCurvatureOperatorCone_eq_nonnegRicciCone`: the two cones agree.
+* `IsAlgebraicCurvature.ricci_add_ricci_eq_scalar_div_two_add_sectional`: the sum of the two
+  diagonal Ricci entries of an orthonormal pair equals half the scalar plus the sectional curvature.
 * `IsAlgebraicCurvature.scalar_eq_sectionalFinThree`: the scalar contraction is twice the
   sum of the three cyclic sectional curvatures.
 * `IsBivectorSymmetric.ricci_reactionTensor_apply_self_finThree`: the Ricci reaction in an
@@ -78,6 +83,8 @@ All in the namespace `TauCeti.FourTensor`:
   `IsBivectorSymmetric.ricci_reactionTensor_apply_self_nonneg_of_ricci_apply_self_eq_zero`:
   Hamilton's formula and inequality for the reaction term at a null vector of the Ricci
   contraction.
+* `IsBivectorSymmetric.ricci_reactionTensor_apply_self_nonneg_of_ricci_nonneg`:
+  nonnegative Ricci contraction implies nonnegative Ricci contraction of the reaction.
 
 ## References
 
@@ -99,6 +106,27 @@ noncomputable section
 namespace TauCeti.FourTensor
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- In dimension three nonnegativity on all planes is equivalent to nonnegativity of
+the associated operator on all bivectors. -/
+theorem nonnegSectionalCurvatureCone_eq_nonnegCurvatureOperatorCone
+    (hV : finrank ℝ V = 3) :
+    nonnegSectionalCurvatureCone V = nonnegCurvatureOperatorCone V := by
+  apply le_antisymm ?_ nonnegCurvatureOperatorCone_le_nonnegSectionalCurvatureCone
+  intro r hr
+  refine mem_nonnegCurvatureOperatorCone.mpr fun ω ↦ ?_
+  obtain rfl | hω := eq_or_ne ω 0
+  · simp
+  let w := NormedSpace.normalize ω
+  have hw : ‖w‖ = 1 := NormedSpace.norm_normalize hω
+  obtain ⟨u, v, -, huv⟩ := exteriorPower.exists_orthonormal_ιMulti_two_of_finrank_eq_three hV hw
+  have hs := mem_algebraicCurvatureSubmodule.mp r.property
+  have h : 0 ≤ ⟪curvatureEndomorphism r.val w, w⟫ := by
+    rw [← huv, hs.isBivectorSymmetric.inner_curvatureEndomorphism_ιMulti]
+    exact mem_nonnegSectionalCurvatureCone.mp hr u v
+  have heq : ‖ω‖ • w = ω := NormedSpace.norm_smul_normalize ω
+  rw [← heq, map_smul, real_inner_smul_left, inner_smul_right]
+  exact mul_nonneg (norm_nonneg _) (mul_nonneg (norm_nonneg _) h)
 
 /-! ### The curvature operator in a bivector basis -/
 
@@ -314,6 +342,14 @@ theorem IsBivectorSymmetric.ricci_reactionTensor_apply_self_of_ricci_apply_self_
       (ricci r (b 1) (b 1) - ricci r (b 2) (b 2)) ^ 2 + 4 * ricci r (b 1) (b 2) ^ 2 := by
   simpa [h₀] using hr.ricci_reactionTensor_apply_self_finThree b 0
 
+private theorem exists_orthonormalBasis_finThree_ricci_apply_self
+    (hV : finrank ℝ V = 3) {u : V} (hu : u ≠ 0) :
+    ∃ b : OrthonormalBasis (Fin 3) ℝ V, ∀ r : FourTensor V,
+      ricci r u u = ‖u‖ ^ 2 * ricci r (b 0) (b 0) := by
+  have hunit : ‖‖u‖⁻¹ • u‖ = 1 := by simpa using norm_smul_inv_norm (𝕜 := ℝ) hu
+  obtain ⟨b, hb⟩ := exists_orthonormalBasis_fin_apply_zero_eq (n := 2) hV hunit
+  exact ⟨b, fun r ↦ hb ▸ ricci_apply_self_eq_norm_sq_mul r u⟩
+
 /-- **Hamilton's inequality.** In dimension three, at every null vector `e` of the Ricci
 contraction of a bivector-symmetric tensor `r`, the reaction term has nonnegative Ricci
 curvature: `Ric(Q(r))(e, e) ≥ 0`. -/
@@ -322,15 +358,26 @@ theorem IsBivectorSymmetric.ricci_reactionTensor_apply_self_nonneg_of_ricci_appl
     (he : ricci r e e = 0) : 0 ≤ ricci (FourTensor.reactionTensor r) e e := by
   rcases eq_or_ne e 0 with rfl | he₀
   · simp
-  obtain ⟨b, hb⟩ := exists_orthonormalBasis_fin_apply_zero_eq (n := 2) hV
-    (show ‖‖e‖⁻¹ • e‖ = 1 by simpa using norm_smul_inv_norm (𝕜 := ℝ) he₀)
+  obtain ⟨b, hb⟩ := exists_orthonormalBasis_finThree_ricci_apply_self hV he₀
   have hb₀ : ricci r (b 0) (b 0) = 0 := by
-    rw [ricci_apply_self_eq_norm_sq_mul r e] at he
-    rw [hb]
+    rw [hb r] at he
     exact (mul_eq_zero.mp he).resolve_left (pow_ne_zero 2 (norm_ne_zero_iff.mpr he₀))
-  rw [ricci_apply_self_eq_norm_sq_mul _ e, ← hb,
+  rw [hb (reactionTensor r),
     hr.ricci_reactionTensor_apply_self_of_ricci_apply_self_eq_zero b hb₀]
   positivity
+
+/-- In dimension three, nonnegativity of the Ricci contraction is preserved by the reaction
+polynomial. -/
+theorem IsBivectorSymmetric.ricci_reactionTensor_apply_self_nonneg_of_ricci_nonneg
+    {r : FourTensor V} (hr : IsBivectorSymmetric r) (hV : finrank ℝ V = 3)
+    (hric : ∀ u, 0 ≤ ricci r u u) (u : V) : 0 ≤ ricci (reactionTensor r) u u := by
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp
+  obtain ⟨b, hb⟩ := exists_orthonormalBasis_finThree_ricci_apply_self hV hu
+  rw [hb (reactionTensor r), hr.ricci_reactionTensor_apply_self_finThree b 0]
+  exact mul_nonneg (sq_nonneg _) (add_nonneg
+    (add_nonneg (sq_nonneg _) (mul_nonneg (hric _) (add_nonneg (hric _) (hric _))))
+    (mul_nonneg (by norm_num) (sq_nonneg _)))
 
 /-! ### The reaction in a Ricci-diagonal basis -/
 
@@ -435,6 +482,25 @@ theorem IsAlgebraicCurvature.scalar_eq_sectionalFinThree {r : FourTensor V}
       ∑ j, r.sectionalFinThree e j :=
     Equiv.sum_comp (Equiv.addRight i) (r.sectionalFinThree e)
   rw [Finset.sum_add_distrib, hsum 1, hsum 2, ← two_mul, Fin.sum_univ_three]
+
+/-- On an orthonormal plane in dimension three, the two Ricci entries sum to half the scalar
+curvature plus the sectional curvature of the plane. -/
+theorem IsAlgebraicCurvature.ricci_add_ricci_eq_scalar_div_two_add_sectional
+    {r : FourTensor V} (hr : IsAlgebraicCurvature r) (hV : finrank ℝ V = 3)
+    {u v : V} (huv : Orthonormal ℝ ![u, v]) :
+    ricci r u u + ricci r v v = scalar r / 2 + r ![u, v, u, v] := by
+  obtain ⟨e, he⟩ := exists_orthonormalBasis_fin_apply_castLE_eq hV (by decide : 2 ≤ 3) huv
+  have he₀ : e 0 = u := he 0
+  have he₁ : e 1 = v := he 1
+  have h₀ : ricci r u u = r.sectionalFinThree e 1 + r.sectionalFinThree e 2 := by
+    rw [← he₀]
+    exact hr.ricci_apply_self_finThree e 0
+  have h₁ : ricci r v v = r.sectionalFinThree e 2 + r.sectionalFinThree e 0 := by
+    rw [← he₁]
+    exact hr.ricci_apply_self_finThree e 1
+  have ht : r.sectionalFinThree e 2 = r ![u, v, u, v] :=
+    (r.sectionalFinThree_apply e 2).trans (by rw [← he₀, ← he₁]; rfl)
+  linarith only [h₀, h₁, hr.scalar_eq_sectionalFinThree e, ht]
 
 /-- In a three-dimensional Ricci-diagonal orthonormal basis, the reaction of the sectional
 curvature of each coordinate plane is twice its square plus twice the product of the other

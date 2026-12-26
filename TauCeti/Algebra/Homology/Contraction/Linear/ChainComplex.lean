@@ -30,6 +30,11 @@ is the graded form of the algebraic model of a birth or death of a pair of criti
   graded contraction.
 * `LinearMap.gaussianEliminationHomotopyEquiv`: the homotopy equivalence of Gaussian elimination.
 
+## Main results
+
+* `LinearMap.deg_eq_of_gaussianEliminationContraction_incl_single_apply_ne_zero`: the inclusion of
+  Gaussian elimination preserves the degree.
+
 ## References
 
 * D. Bar-Natan, *Fast Khovanov homology computations*, J. Knot Theory Ramifications 16 (2007),
@@ -125,7 +130,11 @@ private theorem deg_eq_add_one_of_isUnit [Nontrivial R] : deg x = deg y + 1 :=
   hdeg x y 1 hu.ne_zero
 
 include hdeg hne in
-private theorem gaussianEliminationContraction_incl_degree {i : ({x, y}ᶜ : Set ι)} {j : ι} {a : R}
+/-- **The inclusion of Gaussian elimination preserves the degree.** If `d` lowers the degree of the
+generators by one, a generator `j` with a nonzero coefficient in the image of a generator `i` under
+the inclusion of Gaussian elimination has the degree of `i`. -/
+theorem deg_eq_of_gaussianEliminationContraction_incl_single_apply_ne_zero
+    {i : ({x, y}ᶜ : Set ι)} {j : ι} {a : R}
     (h : (d.gaussianEliminationContraction x y hd hne hu).incl
       (Finsupp.single i a) j ≠ 0) : deg j = deg i := by
   simp only [gaussianEliminationContraction_incl_apply, mapDomain_single, smul_single, smul_eq_mul,
@@ -177,7 +186,8 @@ noncomputable def gaussianEliminationHomotopyEquiv :
         (gaussianElimination_comp_self hd hne hu)) :=
   (d.gaussianEliminationContraction x y hd hne hu).toLinearContraction
     |>.finsuppChainComplexHomotopyEquiv _ _ _ _
-      (fun _ _ _ ↦ gaussianEliminationContraction_incl_degree hdeg hd hne hu)
+      (fun _ _ _ ↦
+        deg_eq_of_gaussianEliminationContraction_incl_single_apply_ne_zero hdeg hd hne hu)
       (fun _ _ _ ↦ gaussianEliminationContraction_proj_degree hdeg hd hne hu)
       (fun _ _ _ ↦ gaussianEliminationContraction_homotopy_degree hdeg hd hne hu)
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
@@ -13,19 +14,21 @@ public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 public import Mathlib.RingTheory.OrzechProperty
 
 -- Non-public: the Vandermonde cancellation and the iterated semiconjugation are used in proofs.
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Algebra.Group.Semiconj
 -- Non-public: finiteness of the spectrum and of the periods of eigenvalues, used in proofs.
 import TauCeti.Dynamics.PeriodicPts.Finite
+import TauCeti.LinearAlgebra.Eigenspace.BaseChange
 import TauCeti.LinearAlgebra.Eigenspace.Finite
 import Mathlib.Data.Nat.GCD.BigOperators
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.Data.Nat.GCD
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
+import TauCeti.LinearAlgebra.End.CyclicNorm
 import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
@@ -76,6 +79,8 @@ tame coinvariants, whose own coinvariants are the second Weil cohomology.
   `μ ≠ 0`, then `μ ^ (q ^ i - 1) = 1` for some `1 ≤ i ≤ dim V`.
 * `Module.End.HasEigenvalue.pow_prod_pow_sub_one_eq_one_of_mul_eq_mul_pow`: each nonzero
   eigenvalue raised to the common product exponent equals one.
+* `Module.End.HasEigenvalue.pow_pow_factorial_sub_one_eq_one_of_mul_eq_mul_pow`: each nonzero
+  eigenvalue `μ` satisfies `μ ^ (q ^ (dim V)! - 1) = 1`.
 * `Module.End.pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow`:
   the common product exponent gives a rank-bounded nilpotence identity for injective `T`.
 * `Module.End.exists_pos_isNilpotent_pow_sub_one_of_mul_eq_mul_pow`: when `1 < q`, there is
@@ -92,9 +97,13 @@ tame coinvariants, whose own coinvariants are the second Weil cohomology.
   have the same image.
 * `Module.End.map_range_one_sub_eq_self_of_mul_eq_pow_mul`: under the same hypotheses on `F`, `T`,
   the module and the ring, `F` maps the image of `1 - T` onto itself.
+* `Module.End.bijective_sum_pow_of_mul_eq_pow_mul`: under the same hypotheses, if `q` is a unit of
+  the ring, then `1 + T + ⋯ + T ^ (q - 1)` is bijective.
 * `Matrix.linearIndependent_pow_mul_pow_of_mul_eq_mul_pow`,
   `Matrix.span_range_pow_mul_pow_eq_top_of_mul_eq_mul_pow`: the same for square matrices, with
   the eigenvalue given as a root of the characteristic polynomial.
+* `Matrix.pow_pow_factorial_sub_one_eq_one_of_mul_eq_mul_pow`: for invertible `n × n` matrices, each
+  root `μ` of the characteristic polynomial of `A` satisfies `μ ^ (q ^ n! - 1) = 1`.
 
 ## Provenance
 
@@ -154,6 +163,29 @@ theorem map_range_one_sub_eq_self_of_mul_eq_pow_mul [OrzechProperty R] [Module.F
     (LinearMap.range (1 - T)).map F = LinearMap.range (1 - T) :=
   (map_range_one_sub_eq_range_one_sub_pow_of_mul_eq_pow_mul hFT hF).trans
     (range_one_sub_pow_eq_range_one_sub_of_mul_eq_pow_mul hFT hF)
+
+/-- **The partial norm of `T` is bijective.** Let `M` be a finite module over a ring with the Orzech
+property, let `F * T = T ^ q * F` with `F` surjective, and let `q` be a unit of the ring. Then
+`1 + T + ⋯ + T ^ (q - 1)` is bijective. -/
+theorem bijective_sum_pow_of_mul_eq_pow_mul [OrzechProperty R] [Module.Finite R M]
+    (hFT : F * T = T ^ q * F) (hF : Surjective F) (hq : IsUnit (q : R)) :
+    Bijective (∑ i ∈ Finset.range q, T ^ i : End R M) := by
+  -- The sum maps the image of `1 - T` onto that of `1 - T ^ q`, which is the same, and it is
+  -- multiplication by `q` on the coinvariants of `T`. So it is surjective.
+  have hsurj : Surjective (∑ i ∈ Finset.range q, T ^ i : End R M) := by
+    rw [← LinearMap.range_eq_top, eq_top_iff]
+    have hle : LinearMap.range (1 - T) ≤ LinearMap.range (∑ i ∈ Finset.range q, T ^ i) := by
+      rw [← range_one_sub_pow_eq_range_one_sub_of_mul_eq_pow_mul hFT hF, ← geom_sum_mul_neg T q,
+        mul_eq_comp]
+      exact LinearMap.range_comp_le_range _ _
+    intro x _
+    refine (smul_mem_iff_of_isUnit _ hq).1 ?_
+    have h : (∑ i ∈ Finset.range q, T ^ i) x - (q : R) • x ∈ LinearMap.range (1 - T) := by
+      rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_sub, LinearMap.sum_apply,
+        mk_range_one_sub_sum_pow_apply, Nat.cast_smul_eq_nsmul, Submodule.Quotient.mk_smul,
+        sub_self]
+    simpa using sub_mem (LinearMap.mem_range_self _ x) (hle h)
+  exact OrzechProperty.bijective_of_surjective_endomorphism _ hsurj
 
 end Coinvariants
 
@@ -251,10 +283,8 @@ theorem HasEigenvalue.exists_pow_pow_eq_self_of_mul_eq_mul_pow
     (hμ : T.HasEigenvalue μ) : ∃ i ∈ Finset.Icc 1 (finrank K V), μ ^ q ^ i = μ := by
   let L := AlgebraicClosure K
   obtain ⟨hTF', hF'⟩ := baseChange_mul_eq_mul_pow L hTF hF
-  have hμ' : HasEigenvalue (T.baseChange L) (algebraMap K L μ) := by
-    rw [hasEigenvalue_iff_isRoot_charpoly, LinearMap.charpoly_baseChange]
-    exact Polynomial.IsRoot.map (algebraMap K L)
-      ((hasEigenvalue_iff_isRoot_charpoly T μ).mp hμ)
+  have hμ' : HasEigenvalue (T.baseChange L) (algebraMap K L μ) :=
+    hasEigenvalue_baseChange_algebraMap_iff.2 hμ
   obtain ⟨i, hi, hpow⟩ := exists_pow_pow_eq_self_of_mul_eq_mul_pow_of_isAlgClosed hTF' hF' hμ'
   refine ⟨i, ?_, (algebraMap K L).injective ?_⟩
   · simpa only [Module.finrank_baseChange] using hi
@@ -285,6 +315,18 @@ theorem HasEigenvalue.pow_prod_pow_sub_one_eq_one_of_mul_eq_mul_pow
   obtain ⟨i, hi, hpow⟩ := hμ.exists_pow_pow_sub_one_eq_one_of_mul_eq_mul_pow hTF hF hμ₀
   obtain ⟨c, hc⟩ := Finset.dvd_prod_of_mem (fun j ↦ q ^ j - 1) hi
   rw [hc, pow_mul, hpow, one_pow]
+
+/-- Every nonzero eigenvalue `μ` satisfies `μ ^ (q ^ (dim V)! - 1) = 1` if `T * F = F * T ^ q` and
+`F` is injective. For `1 < q` this exponent is positive, so `μ` is a root of unity of an order that
+is bounded in terms of `q` and `dim V`. -/
+theorem HasEigenvalue.pow_pow_factorial_sub_one_eq_one_of_mul_eq_mul_pow
+    [FiniteDimensional K V] (hTF : T * F = F * T ^ q) (hF : Injective F) {μ : K}
+    (hμ : T.HasEigenvalue μ) (hμ₀ : μ ≠ 0) :
+    μ ^ (q ^ (finrank K V).factorial - 1) = 1 := by
+  obtain ⟨i, hi, hpow⟩ := hμ.exists_pow_pow_sub_one_eq_one_of_mul_eq_mul_pow hTF hF hμ₀
+  rw [Finset.mem_Icc] at hi
+  obtain ⟨m, hm⟩ := Nat.pow_sub_one_dvd_pow_sub_one q (Nat.dvd_factorial hi.1 hi.2)
+  rw [hm, pow_mul, hpow, one_pow]
 
 /-- For injective `T` and `F` with `T * F = F * T ^ q`, let `m` be the product of `q ^ i - 1`
 for `1 ≤ i ≤ dim V`. Then `(T ^ m - 1) ^ dim V = 0`. The exponent `m` is positive if `1 < q`. -/
@@ -378,5 +420,23 @@ theorem span_range_pow_mul_pow_eq_top_of_mul_eq_mul_pow (hAB : A * B = B * A ^ q
       B ^ (p.1 : ℕ) * A ^ (p.2 : ℕ)) = ⊤ :=
   (linearIndependent_pow_mul_pow_of_mul_eq_mul_pow hAB hB hμ hdist).span_eq_top_of_card_eq_finrank'
     (by simp [Module.finrank_matrix])
+
+/-- For `1 < q` the eigenvalues are roots of unity of a uniform order: for invertible `n × n`
+matrices over a field with `A * B = B * A ^ q`, each root `μ` of the characteristic polynomial of
+`A` satisfies `μ ^ (q ^ n! - 1) = 1`. This is
+`Module.End.HasEigenvalue.pow_pow_factorial_sub_one_eq_one_of_mul_eq_mul_pow` for matrices. -/
+theorem pow_pow_factorial_sub_one_eq_one_of_mul_eq_mul_pow (hAB : A * B = B * A ^ q)
+    (hA : IsUnit A) (hB : IsUnit B) {μ : K} (hμ : A.charpoly.IsRoot μ) :
+    μ ^ (q ^ (Fintype.card n).factorial - 1) = 1 := by
+  let e := toLinAlgEquiv' (R := K) (n := n)
+  have hTF : e A * e B = e B * e A ^ q := by rw [← map_mul, ← map_pow, ← map_mul, hAB]
+  have hF : Injective (e B) := (End.isUnit_iff _).mp (hB.map e) |>.injective
+  have hμ₀ : μ ≠ 0 := fun h0 ↦
+    (spectrum.zero_notMem_iff K).mpr hA (h0 ▸ mem_spectrum_iff_isRoot_charpoly.mpr hμ)
+  have hμ' : End.HasEigenvalue (e A) μ := by
+    rw [End.hasEigenvalue_iff_mem_spectrum, AlgEquiv.spectrum_eq]
+    exact mem_spectrum_iff_isRoot_charpoly.mpr hμ
+  simpa only [Module.finrank_fintype_fun_eq_card] using
+    hμ'.pow_pow_factorial_sub_one_eq_one_of_mul_eq_mul_pow hTF hF hμ₀
 
 end Matrix

@@ -294,7 +294,7 @@ theorem tendstoLocallyUniformlyOn_fderiv_of_floer {J : ℂ × V → V →L[ℝ] 
   obtain ⟨-, -, hv, -⟩ := hsub id strictMono_id
   -- Hence the whole sequence converges uniformly on each compact subset of `Ω`.
   have hconv : TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (u n)) (fderiv ℝ v) atTop Ω :=
-    tendstoLocallyUniformlyOn_of_forall_exists_subseq hΩ fun ψ hψ ↦
+    tendstoLocallyUniformlyOn_of_forall_exists_subseq hΩ.isLocallyClosed fun ψ hψ ↦
       (hsub ψ hψ).imp fun _ h ↦ ⟨h.1, h.2.2⟩
   -- Pass to the limit in the equation.
   exact ⟨hv, hconv, fun y hy ↦ fderiv_I_sub_eq_of_tendsto hW hJ.continuousOn hX.continuousOn

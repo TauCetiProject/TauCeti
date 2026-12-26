@@ -9,12 +9,14 @@ public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
+public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.Topology.Algebra.Group.Profinite.Basic
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
 # The completed group algebra of a profinite group
@@ -41,10 +43,11 @@ When `R` is a topological ring, the completed group algebra carries the inverse-
 the coarsest topology making every coefficient of every projection continuous. Scalar
 multiplication by `R` is continuous when multiplication in `R` is. When every open normal
 quotient `Γ ⧸ U` is finite, as it is for a compact `Γ` with separately continuous
-multiplication, the completed algebra is a topological ring, and it is compact when `R` is
-compact Hausdorff. It is totally disconnected when `R` is, and the map from `Γ` is continuous.
-It is commutative when `Γ` is, stated as the `IsMulCommutative` mixin and as a `CommRing`
-structure extending the ring structure, so that no second multiplication is installed.
+multiplication, the completed algebra is a topological ring. It is then linearly topologized when
+`R` is, and compact when `R` is compact Hausdorff. It is totally disconnected when `R` is, and the
+map from `Γ` is continuous. It is commutative when `Γ` is, stated as the `IsMulCommutative` mixin
+and as a `CommRing` structure extending the ring structure, so that no second multiplication is
+installed.
 
 For a general topological group `Γ` the map `of R Γ` need not be injective and the algebra may be
 commutative without `Γ` being so (both happen for an indiscrete `Γ`, whose only open normal
@@ -71,6 +74,10 @@ commutative exactly when `Γ` is (`isMulCommutative_iff`).
 
 * `TauCeti.completedGroupAlgebra.ext`, `TauCeti.completedGroupAlgebra.proj_surjective`: the
   inverse-limit description.
+* `TauCeti.completedGroupAlgebra.existsUnique_forall_proj_eq`: the inverse limit can be computed
+  over any cofinal family of open normal subgroups.
+* `TauCeti.completedGroupAlgebra.surjective_of_isClosed_of_exists_proj_eq`: a map from a compact
+  space into `R[[Γ]]` that hits every element at every level through closed sets is surjective.
 * `TauCeti.completedGroupAlgebra.proj_lift`, `TauCeti.completedGroupAlgebra.algHom_ext`: the
   universal property, an algebra homomorphism into `R[[Γ]]` is determined by its compositions
   with the projections and `lift` has the prescribed ones.
@@ -85,6 +92,8 @@ commutative exactly when `Γ` is (`isMulCommutative_iff`).
   inverse-limit topology, and the compatible families form a closed subset of the product.
 * `TauCeti.completedGroupAlgebra.continuous_of`: the group elements depend continuously on the
   group element.
+* `TauCeti.completedGroupAlgebra.mem_closure_of_forall_exists_proj_eq`: an element lies in the
+  closure of a set that meets it at every level.
 * `TauCeti.completedGroupAlgebra.exists_mem_span_range_of_proj_eq`,
   `TauCeti.completedGroupAlgebra.dense_span_range_of`: every element agrees at any given level
   with an `R`-linear combination of group elements, so the span of the group elements is dense.
@@ -100,7 +109,7 @@ commutative exactly when `Γ` is (`isMulCommutative_iff`).
   `TauCeti.completedGroupAlgebra.isMulCommutative_iff`: for profinite `Γ` over a nontrivial `R`,
   the group elements are distinct, form a closed copy of `Γ` when `R` is Hausdorff, and the
   algebra is commutative exactly when `Γ` is.
-* The instances `IsTopologicalRing`, `ContinuousSMul R`, `CompactSpace`,
+* The instances `IsTopologicalRing`, `ContinuousSMul R`, `IsLinearTopology`, `CompactSpace`,
   `TotallyDisconnectedSpace`, `T2Space`, `UniformSpace` and `IsUniformAddGroup`, the
   `NoZeroSMulDivisors R` instance for `R` without zero divisors, and the `IsMulCommutative` and
   `CommRing` instances for commutative `Γ`.
@@ -115,7 +124,7 @@ public section
 
 namespace TauCeti
 
-open Topology
+open Filter Topology
 
 universe u v
 
@@ -192,6 +201,25 @@ level are equal. -/
 theorem ext {x y : completedGroupAlgebra R Γ} (h : ∀ U, proj R Γ U x = proj R Γ U y) : x = y :=
   Subtype.ext (funext h)
 
+/-- **Surjectivity by compactness.** A map `F` from a compact space into `R[[Γ]]` is surjective
+when, for every target `y` and every level `V`, the points whose image agrees with `y` at the
+level `V` form a nonempty closed set. -/
+theorem surjective_of_isClosed_of_exists_proj_eq {X : Type*} [TopologicalSpace X]
+    [CompactSpace X] {F : X → completedGroupAlgebra R Γ}
+    (hclosed : ∀ y (V : OpenNormalSubgroup Γ), IsClosed {x | proj R Γ V (F x) = proj R Γ V y})
+    (hne : ∀ y (V : OpenNormalSubgroup Γ), ∃ x, proj R Γ V (F x) = proj R Γ V y) :
+    Function.Surjective F := fun y ↦ by
+  -- The sets decrease along the levels, so compactness gives a point in all of them.
+  have hmono : ∀ ⦃V W : OpenNormalSubgroup Γ⦄, V ≤ W →
+      {x | proj R Γ V (F x) = proj R Γ V y} ⊆ {x | proj R Γ W (F x) = proj R Γ W y} :=
+    fun V W hVW x hx ↦ by
+      rw [Set.mem_ofPred_eq] at hx ⊢
+      rw [← mapDomain_mapOfLE_proj hVW, hx, mapDomain_mapOfLE_proj]
+  obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed _
+    (directed_of_isDirected_ge fun _ _ hVW ↦ hmono hVW) (hne y)
+    (fun V ↦ (hclosed y V).isCompact) (hclosed y)
+  exact ⟨x, ext fun V ↦ Set.mem_iInter.mp hx V⟩
+
 variable (R Γ)
 
 /-- The element of the completed group algebra with a prescribed compatible family of
@@ -258,6 +286,34 @@ theorem algHom_ext {g₁ g₂ : A →ₐ[R] completedGroupAlgebra R Γ}
   AlgHom.ext fun a ↦ ext fun U ↦ AlgHom.congr_fun (h U) a
 
 end Lift
+
+variable {R Γ} in
+/-- **The completed group algebra is the limit over any cofinal family of levels**: if every open
+normal subgroup of `Γ` contains a member of `𝒦`, then every family of elements of the group algebras
+`R[Γ ⧸ K]`, `K ∈ 𝒦`, that is compatible along the quotient maps is the family of projections of
+exactly one element of `R[[Γ]]`. -/
+theorem existsUnique_forall_proj_eq {𝒦 : Set (OpenNormalSubgroup Γ)}
+    (hcof : ∀ U : OpenNormalSubgroup Γ, ∃ K ∈ 𝒦, K ≤ U)
+    (x : ∀ K : 𝒦, MonoidAlgebra R (Γ ⧸ K.val.toSubgroup))
+    (hx : ∀ ⦃K L : 𝒦⦄ (hKL : K.val ≤ L.val),
+      MonoidAlgebra.mapDomain (QuotientGroup.mapOfLE hKL) (x K) = x L) :
+    ∃! y : completedGroupAlgebra R Γ, ∀ K : 𝒦, proj R Γ K.val y = x K := by
+  choose k hk hkU using hcof
+  -- The image of `x K` at a level `U` does not depend on the member `K ≤ U` of `𝒦`.
+  have key {U : OpenNormalSubgroup Γ} {K L : 𝒦} (hK : K.val ≤ U) (hL : L.val ≤ U) :
+      MonoidAlgebra.mapDomain (QuotientGroup.mapOfLE hK) (x K) =
+        MonoidAlgebra.mapDomain (QuotientGroup.mapOfLE hL) (x L) := by
+    have hM := hkU (K.val ⊓ L.val)
+    rw [← hx (K := ⟨_, hk (K.val ⊓ L.val)⟩) (hM.trans inf_le_left),
+      ← hx (K := ⟨_, hk (K.val ⊓ L.val)⟩) (hM.trans inf_le_right)]
+    simp only [MonoidAlgebra.mapDomain_mapDomain, ← MonoidHom.coe_comp, QuotientGroup.mapOfLE_comp]
+  refine ⟨mk R Γ (fun U ↦ MonoidAlgebra.mapDomain (QuotientGroup.mapOfLE (hkU U)) (x ⟨k U, hk U⟩))
+    fun U V hUV ↦ ?_, fun K ↦ ?_, fun y hy ↦ ext fun U ↦ ?_⟩
+  · rw [MonoidAlgebra.mapDomain_mapDomain, ← MonoidHom.coe_comp, QuotientGroup.mapOfLE_comp]
+    exact key _ _
+  · rw [proj_mk]
+    exact hx (K := ⟨k K.val, hk K.val⟩) (hkU K.val)
+  · rw [proj_mk, ← hy, mapDomain_mapOfLE_proj]
 
 /-- The group elements inside the completed group algebra: `γ` goes to the family of the basis
 elements at its classes in the quotients `Γ ⧸ U`. This is the analogue of `MonoidAlgebra.of`;
@@ -495,17 +551,20 @@ theorem continuous_of [SeparatelyContinuousMul Γ] : Continuous (of R Γ) := by
 
 /-! ### Density of the group elements -/
 
-/-- **The group elements span a dense subspace.** The `R`-span of the group elements is dense in
-the completed group algebra. -/
-theorem dense_span_range_of :
-    Dense (Submodule.span R (Set.range (of R Γ)) : Set (completedGroupAlgebra R Γ)) := by
+/-- **Closure in the inverse-limit topology.** An element `x` of `R[[Γ]]` lies in the closure of
+a set `s` as soon as, at every level `V`, some element of `s` has the same projection as `x`. -/
+theorem mem_closure_of_forall_exists_proj_eq {s : Set (completedGroupAlgebra R Γ)}
+    {x : completedGroupAlgebra R Γ}
+    (h : ∀ V : OpenNormalSubgroup Γ, ∃ y ∈ s, proj R Γ V y = proj R Γ V x) : x ∈ closure s := by
   classical
-  refine (isInducing_coeffFamily R Γ).dense_iff.mpr fun x ↦ mem_closure_iff_nhds.mpr fun t ht ↦ ?_
+  rw [(isInducing_coeffFamily R Γ).closure_eq_preimage_closure_image, Set.mem_preimage,
+    mem_closure_iff_nhds]
+  intro t ht
   rw [nhds_pi, Filter.mem_pi'] at ht
-  obtain ⟨I, s, hs, hst⟩ := ht
+  obtain ⟨I, u, hu, hut⟩ := ht
   -- A level `V` below every level in the finite set `I`.
   obtain ⟨V, hV⟩ : ∃ V : OpenNormalSubgroup Γ, ∀ U ∈ I, V ≤ U := by
-    clear hst
+    clear hut
     induction I using Finset.induction_on with
     | empty => exact ⟨⊤, by simp⟩
     | insert U I _ ih =>
@@ -513,12 +572,18 @@ theorem dense_span_range_of :
       exact ⟨V ⊓ U, by
         simp only [Finset.mem_insert, forall_eq_or_imp]
         exact ⟨inf_le_right, fun W hW ↦ inf_le_left.trans (hV W hW)⟩⟩
-  obtain ⟨y, hy, hyx⟩ := exists_mem_span_range_of_proj_eq R Γ x V
-  refine ⟨coeffFamily R Γ y, hst fun U hU ↦ ?_, Set.mem_image_of_mem _ hy⟩
+  obtain ⟨y, hy, hyx⟩ := h V
+  refine ⟨coeffFamily R Γ y, hut fun U hU ↦ ?_, Set.mem_image_of_mem _ hy⟩
   have : proj R Γ U y = proj R Γ U x := by
     rw [← mapDomain_mapOfLE_proj (hV U hU) y, hyx, mapDomain_mapOfLE_proj]
   rw [coeffFamily_apply, this, ← coeffFamily_apply]
-  exact mem_of_mem_nhds (hs U)
+  exact mem_of_mem_nhds (hu U)
+
+/-- **The group elements span a dense subspace.** The `R`-span of the group elements is dense in
+the completed group algebra. -/
+theorem dense_span_range_of :
+    Dense (Submodule.span R (Set.range (of R Γ)) : Set (completedGroupAlgebra R Γ)) :=
+  fun x ↦ mem_closure_of_forall_exists_proj_eq R Γ (exists_mem_span_range_of_proj_eq R Γ x)
 
 variable {R Γ}
 
@@ -566,6 +631,34 @@ instance [IsTopologicalSemiring R] : ContinuousMul (completedGroupAlgebra R Γ) 
 /-- When every open normal quotient of `Γ` is finite, the completed group algebra over a
 topological ring is a topological ring. -/
 instance [IsTopologicalRing R] : IsTopologicalRing (completedGroupAlgebra R Γ) where
+
+/-- When every open normal quotient of `Γ` is finite, the completed group algebra over a linearly
+topologized ring is linearly topologized: for an ideal `I` of `R` that is a neighbourhood of zero,
+the elements whose coefficients at a level lie in `I` form an ideal. -/
+instance [IsLinearTopology R R] :
+    IsLinearTopology (completedGroupAlgebra R Γ) (completedGroupAlgebra R Γ) := by
+  -- The filter generated by the left ideals that are neighbourhoods of zero is `𝓝 0`.
+  have hb := hasBasis_biInf_principal' (ι := Ideal (completedGroupAlgebra R Γ))
+    (p := fun N ↦ (N : Set (completedGroupAlgebra R Γ)) ∈ 𝓝 0)
+    (s := fun N ↦ (N : Set (completedGroupAlgebra R Γ)))
+    (fun N hN N' hN' ↦ ⟨N ⊓ N', inter_mem hN hN', inf_le_left, inf_le_right⟩) ⟨⊤, univ_mem⟩
+  constructor
+  convert hb
+  refine le_antisymm (le_iInf₂ fun N hN ↦ le_principal_iff.2 hN) ?_
+  refine le_of_le_of_eq (tendsto_iff_comap.1 ?_)
+    (by rw [(isInducing_coeffFamily R Γ).nhds_eq_comap, map_zero])
+  refine tendsto_pi_nhds.2 fun U ↦ tendsto_pi_nhds.2 fun g ↦
+    IsLinearTopology.hasBasis_ideal.tendsto_right_iff.2 fun I hI ↦ ?_
+  let J : Ideal (completedGroupAlgebra R Γ) := RingHom.ker
+    ((MonoidAlgebra.mapRingHom (Γ ⧸ U.toSubgroup) (Ideal.Quotient.mk I)).comp
+      (proj R Γ U).toRingHom)
+  have hJ (x : completedGroupAlgebra R Γ) : x ∈ J ↔ ∀ h, (proj R Γ U x).coeff h ∈ I := by
+    rw [RingHom.mem_ker, ← MonoidAlgebra.coeff_inj, Finsupp.ext_iff]
+    simp [Ideal.Quotient.eq_zero_iff_mem]
+  have hJ0 : (J : Set (completedGroupAlgebra R Γ)) ∈ 𝓝 0 := by
+    filter_upwards [eventually_all.2 fun h ↦ (continuous_coeff_proj R Γ U h).tendsto' 0 0 (by simp)
+      hI] with x hx using (hJ x).2 hx
+  filter_upwards [hb.mem_of_mem hJ0] with x hx using (hJ x).1 hx g
 
 /-- The compatible coefficient families form a closed subset of the product of copies of `R`,
 so the completed group algebra is a closed embedding into it. -/

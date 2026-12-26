@@ -26,6 +26,11 @@ same construction over characteristic-zero fields, together with the fibre-coord
 regularity criteria such as `contMDiffAt_continuousAlternatingMap_bundle`. The results here
 remove the characteristic-zero assumption.
 
+In degree one, a family of fibrewise linear maps between two bundles is a `C^n` section of the
+bundle of linear maps exactly when the alternating maps of one variable it defines are a `C^n`
+section of the alternating-map bundle
+(`TauCeti.contMDiffAt_continuousAlternatingMap_bundle_ofSubsingleton_iff`).
+
 A family of alternating maps of two vectors whose values are given by a `C^n` section of the
 bundle of bilinear maps is itself a `C^n` section of the alternating-map bundle
 (`TauCeti.contMDiffAt_continuousAlternatingMap_bundle_of_bilinear`). This lets a two-form be
@@ -166,6 +171,33 @@ instance instIsContMDiffContinuousAlternatingMapVectorPrebundle :
     exact (not_le_of_gt (WithTop.coe_lt_top (⊤ : ℕ∞))) hle |>.elim)
 
 end FiniteOrder
+
+section DegreeOne
+
+variable [∀ x, IsTopologicalAddGroup (E₂ x)] [∀ x, ContinuousSMul 𝕜 (E₂ x)]
+  {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace 𝕜 EN] [TopologicalSpace HN]
+  {J : ModelWithCorners 𝕜 EN HN} [TopologicalSpace N] [ChartedSpace HN N]
+
+/-- A family of fibrewise linear maps `E₁ (b m) →L[𝕜] E₂ (b m)` along a map `b : N → B` is `C^n`
+at `m₀` as a section of the bundle of linear maps exactly when the family of alternating maps of
+one variable it defines through `ContinuousAlternatingMap.ofSubsingleton` is `C^n` at `m₀`. -/
+theorem contMDiffAt_continuousAlternatingMap_bundle_ofSubsingleton_iff [Subsingleton ι] (i : ι)
+    {b : N → B} {φ : (m : N) → E₁ (b m) →L[𝕜] E₂ (b m)} {m₀ : N} :
+    ContMDiffAt J (IB.prod 𝓘(𝕜, F₁ [⋀^ι]→L[𝕜] F₂)) n
+        (fun m ↦ TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] F₂) (E := fun x ↦ E₁ x [⋀^ι]→L[𝕜] E₂ x) (b m)
+          (ContinuousAlternatingMap.ofSubsingleton 𝕜 (E₁ (b m)) (E₂ (b m)) i (φ m))) m₀ ↔
+      ContMDiffAt J (IB.prod 𝓘(𝕜, F₁ →L[𝕜] F₂)) n
+        (fun m ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) (E := fun x ↦ E₁ x →L[𝕜] E₂ x) (b m) (φ m)) m₀ := by
+  let L := (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := 𝕜) (E := F₁) (F := F₂)
+    i).toContinuousLinearEquiv
+  rw [contMDiffAt_continuousAlternatingMap_bundle, contMDiffAt_hom_bundle]
+  refine and_congr Iff.rfl ?_
+  simp only [ContinuousAlternatingMap.inCoordinates_ofSubsingleton]
+  refine ⟨fun h ↦ ?_, fun h ↦ L.contDiff.comp_contMDiffAt h⟩
+  exact (L.symm.contDiff.comp_contMDiffAt h).congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun x ↦ by simp [L])
+
+end DegreeOne
 
 section Bilinear
 

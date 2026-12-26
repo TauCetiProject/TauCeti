@@ -23,13 +23,17 @@ import TauCeti.Probability.HasLaw
 # Joint Gaussianity of independent Gaussian processes
 
 Complements `Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence`:
-independent Gaussian processes are jointly Gaussian (on sigma, product, and `Sum` index types),
+independent Gaussian processes are jointly Gaussian (on sigma, product, and `Sum` index types), as
+are independent Gaussian random variables indexed by any type
+(`ProbabilityTheory.iIndepFun.isGaussianProcess_of_hasGaussianLaw`);
 `IsGaussianProcess` is preserved by finite continuous linear combinations, by taking differences
 `X (f s) - X (g s)` of its values (`ProbabilityTheory.IsGaussianProcess.sub_comp`), and by measure
 completion,
 and independence of jointly Gaussian processes is equivalent to vanishing cross-covariances.
 `IsGaussianProcess.comp_left_of_measurable` also handles fibrewise measurable continuous linear
 maps without requiring the source measurable space to be Borel.
+The images of one Gaussian random vector under a family of continuous linear maps form a Gaussian
+process (`ProbabilityTheory.HasGaussianLaw.isGaussianProcess_apply`).
 A Gaussian process indexed by a finite type has a Gaussian law as a random vector
 (`ProbabilityTheory.IsGaussianProcess.hasGaussianLaw_pi`).
 The finite-dimensional laws of a real Gaussian process are the multivariate Gaussian laws with the
@@ -71,6 +75,34 @@ theorem IsGaussianProcess.comp_left_of_measurable {T Ω E F : Type*} [Measurable
     rw [← heq]
     exact (hX.hasGaussianLaw I).map_of_measurable K hK
 
+/-- The images `L t (X ω)` of one Gaussian random vector `X` under a family of continuous linear
+maps `L t` form a Gaussian process. The target need not be second countable. -/
+theorem HasGaussianLaw.isGaussianProcess_apply {T Ω E F : Type*} [MeasurableSpace Ω]
+    [TopologicalSpace E] [AddCommMonoid E] [Module ℝ E] [MeasurableSpace E]
+    [OpensMeasurableSpace E]
+    [TopologicalSpace F] [AddCommMonoid F] [Module ℝ F] [MeasurableSpace F] [BorelSpace F]
+    {X : Ω → E} {P : Measure Ω} (hX : HasGaussianLaw X P) (L : T → E →L[ℝ] F) :
+    IsGaussianProcess (fun t ω ↦ L t (X ω)) P where
+  hasGaussianLaw I := by
+    classical
+    let M : E →L[ℝ] (I → F) := ContinuousLinearMap.pi fun t ↦ L t
+    have hMX : AEMeasurable (fun ω ↦ M (X ω)) P :=
+      (measurable_pi_iff.2 fun t : I ↦ (L t).continuous.measurable).comp_aemeasurable
+        hX.aemeasurable
+    -- The product σ-algebra on `I → F` may be smaller than the Borel one, but a continuous linear
+    -- functional is a sum of functionals of the coordinates, so it is measurable.
+    have hmeas (L' : StrongDual ℝ (I → F)) : Measurable L' := by
+      rw [← funext (ContinuousLinearMap.sum_comp_single ℝ (fun _ : I ↦ F) L')]
+      exact Finset.measurable_sum _ fun i _ ↦
+        (L' ∘L .single ℝ (fun _ : I ↦ F) i).continuous.measurable.comp (measurable_pi_apply i)
+    have h : HasGaussianLaw (fun ω ↦ M (X ω)) P := ⟨hMX, ⟨fun L' ↦ by
+      rw [AEMeasurable.map_map_of_aemeasurable (hmeas L').aemeasurable hMX,
+        integral_map hMX (hmeas L').aestronglyMeasurable,
+        variance_map (hmeas L').aemeasurable hMX]
+      exact (hX.map_of_measurable (L' ∘L M) (L' ∘L M).continuous.measurable).map_eq_gaussianReal⟩⟩
+    -- The restriction to `I` of the process at `ω` unfolds to `M (X ω)`.
+    exact h
+
 /-- Completing the ambient measure preserves `IsGaussianProcess`. -/
 theorem IsGaussianProcess.completion {T Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [TopologicalSpace E] [AddCommMonoid E] [Module ℝ E] [MeasurableSpace E] {X : T → Ω → E}
@@ -85,6 +117,12 @@ variable {T Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 section Independence
 
 variable [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- Mutually independent random variables with Gaussian laws, indexed by an arbitrary type, form a
+Gaussian process. -/
+theorem iIndepFun.isGaussianProcess_of_hasGaussianLaw {X : T → Ω → E}
+    (hX : ∀ t, HasGaussianLaw (X t) P) (hindep : iIndepFun X P) : IsGaussianProcess X P where
+  hasGaussianLaw _ := (hindep.precomp Subtype.val_injective).hasGaussianLaw fun i ↦ hX i
 
 /-- Mutually independent Gaussian processes `X t : S t → Ω → E` are jointly Gaussian. -/
 theorem iIndepFun.isGaussianProcess {S : T → Type*} {X : (t : T) → S t → Ω → E}

@@ -8,6 +8,9 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 public import TauCeti.LinearAlgebra.Matrix.Cartan.RootForm
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
+public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
+
+import TauCeti.Algebra.Group.AddChar.Bilinear
 
 /-!
 # The Cartan bicharacter on multidegrees
@@ -16,7 +19,8 @@ The symmetrized Cartan form exponentiates to the bicharacter for the braided ten
 of Lusztig's half. Its values on simple degrees recover the scalars used for the skew derivatives.
 Any bicharacter with the Cartan braiding on simple degrees is, for `q ≠ 0`, the scalar
 `q^⟨μ, κ(ν)⟩` by which `K_(κ(ν))` conjugates elements of degree `μ`
-(`TauCeti.bicharacter_eq_zpow_pairing`). See G. Lusztig, *Introduction to Quantum Groups*,
+(`TauCeti.bicharacter_eq_zpow_pairing`). For the parameter `v` of a `ℤ[v, v⁻¹]`-algebra it is
+`TauCeti.laurentBicharacter`. See G. Lusztig, *Introduction to Quantum Groups*,
 §§1.1–1.2.
 -/
 
@@ -30,21 +34,17 @@ variable (A : SymmetrizableDatum I) (q : Rˣ)
 local notation "castDegree" => Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ)
 local notation "B" => A.symmetrizedMatrix.finsuppBilinForm
 
-/-- The bicharacter on positive multidegrees given by the symmetrized Cartan form. -/
-noncomputable def cartanBicharacter : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) R) where
-  toFun μ :=
-    { toFun := fun ν => ↑(q ^ B (castDegree μ) (castDegree ν))
-      map_zero_eq_one' := by simp
-      map_add_eq_mul' := fun ν ν' => by simp only [map_add, zpow_add, Units.val_mul] }
-  map_zero_eq_one' := by ext ν; simp
-  map_add_eq_mul' μ μ' := by
-    ext ν
-    simp only [mul_apply, map_add, LinearMap.add_apply, zpow_add, Units.val_mul]
-    rfl
+/-- The bicharacter on positive multidegrees given by the symmetrized Cartan form: the
+bicharacter `AddChar.zpowBichar` of the form on the casts of the degrees to `I →₀ ℤ`. -/
+noncomputable def cartanBicharacter : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) R) :=
+  AddChar.zpowBichar
+    (((LinearMap.toAddMonoidHom'.comp (LinearMap.toAddMonoidHom B)).comp castDegree).compl₂
+      castDegree) q
 
 /-- The exponent of the Cartan bicharacter is the symmetrized root pairing. -/
 theorem cartanBicharacter_apply (μ ν : I →₀ ℕ) :
-    cartanBicharacter A q μ ν = ↑(q ^ B (castDegree μ) (castDegree ν)) := (rfl)
+    cartanBicharacter A q μ ν = ↑(q ^ B (castDegree μ) (castDegree ν)) := by
+  simp [cartanBicharacter]
 
 /-- Values of the Cartan bicharacter on the two simple degrees. -/
 @[simp]
@@ -58,9 +58,13 @@ theorem cartanBicharacter_single_single (i j : I) :
 
 /-- The Cartan bicharacter is symmetric. -/
 theorem cartanBicharacter_comm (μ ν : I →₀ ℕ) :
-    cartanBicharacter A q μ ν = cartanBicharacter A q ν μ := by
-  rw [cartanBicharacter_apply, cartanBicharacter_apply,
-    A.isSymm_symmetrizedMatrix.finsuppBilinForm.eq]
+    cartanBicharacter A q μ ν = cartanBicharacter A q ν μ :=
+  AddChar.zpowBichar_comm q (fun _ _ => A.isSymm_symmetrizedMatrix.finsuppBilinForm.eq _ _) μ ν
+
+/-- The Cartan bicharacter is compatible with homomorphisms of the monoid of values. -/
+theorem cartanBicharacter_map {S : Type*} [CommMonoid S] (f : R →* S) (μ ν : I →₀ ℕ) :
+    cartanBicharacter A (Units.map f q) μ ν = f (cartanBicharacter A q μ ν) := by
+  rw [cartanBicharacter_apply, cartanBicharacter_apply, ← map_zpow, Units.coe_map]
 
 /-- Over a field, the simple-degree values are the Cartan braiding scalars. -/
 theorem cartanBicharacter_mk0_single_single {X Y K : Type*} [AddCommGroup X] [AddCommGroup Y]
@@ -68,6 +72,40 @@ theorem cartanBicharacter_mk0_single_single {X Y K : Type*} [AddCommGroup X] [Ad
     cartanBicharacter D.toSymmetrizableDatum (Units.mk0 q hq)
       (Finsupp.single i 1) (Finsupp.single j 1) = cartanBraiding D q i j := by
   simp
+
+section LaurentBicharacter
+
+open LaurentPolynomial
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
+
+/-- The bicharacter `v^(μ, ν)` on multidegrees with values in a `ℤ[v, v⁻¹]`-algebra. -/
+noncomputable def laurentBicharacter (R : Type*) [CommSemiring R] [Algebra ℤ[T;T⁻¹] R] :
+    AddChar (ι →₀ ℕ) (AddChar (ι →₀ ℕ) R) :=
+  cartanBicharacter D.toSymmetrizableDatum
+    (Units.map (algebraMap ℤ[T;T⁻¹] R : ℤ[T;T⁻¹] →* R) (isUnit_T 1).unit)
+
+theorem laurentBicharacter_def (R : Type*) [CommSemiring R] [Algebra ℤ[T;T⁻¹] R] :
+    laurentBicharacter D R = cartanBicharacter D.toSymmetrizableDatum
+      (Units.map (algebraMap ℤ[T;T⁻¹] R : ℤ[T;T⁻¹] →* R) (isUnit_T 1).unit) := (rfl)
+
+/-- The bicharacter with values in `R` is the image of the one with values in `ℤ[v, v⁻¹]`. -/
+theorem laurentBicharacter_apply_eq_algebraMap (R : Type*) [CommSemiring R] [Algebra ℤ[T;T⁻¹] R]
+    (μ ν : ι →₀ ℕ) : laurentBicharacter D R μ ν =
+      algebraMap ℤ[T;T⁻¹] R (laurentBicharacter D ℤ[T;T⁻¹] μ ν) := by
+  rw [laurentBicharacter_def, laurentBicharacter_def, cartanBicharacter_map, cartanBicharacter_map]
+  simp
+
+/-- Over a field, the values on simple degrees are the Cartan braiding scalars. -/
+theorem laurentBicharacter_single_single (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K] (i j : ι) :
+    laurentBicharacter D K (Finsupp.single i 1) (Finsupp.single j 1) =
+      cartanBraiding D (laurentParameter K) i j := by
+  have h : Units.map (algebraMap ℤ[T;T⁻¹] K : ℤ[T;T⁻¹] →* K) (isUnit_T 1).unit =
+      Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) :=
+    Units.ext (laurentParameter_def K).symm
+  rw [laurentBicharacter_def, h, cartanBicharacter_mk0_single_single]
+
+end LaurentBicharacter
 
 section ConjugationScalar
 

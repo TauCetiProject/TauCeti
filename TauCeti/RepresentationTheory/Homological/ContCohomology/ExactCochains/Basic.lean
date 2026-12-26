@@ -54,12 +54,12 @@ in `ShortExact.lean`.
   whose second map has a continuous section, with an embedding as first map and a jointly
   continuous action on the middle term.
 * `TauCeti.ContCohomology.DiscreteShortExact.continuousCochainsShortExact`: the image of a short
-  exact sequence of discrete modules under `continuousCochainsFunctor`, a short complex of cochain
+  exact sequence of discrete modules under `homogeneousCochainsFunctor`, a short complex of cochain
   complexes.
 
 ## Main results
 
-* `TauCeti.ContinuousCohomology.continuousCochainsFunctor_map_f_surjective_of_continuous_section`:
+* `TauCeti.ContinuousCohomology.homogeneousCochainsFunctor_map_f_surjective_of_continuous_section`:
   a coefficient map with a continuous section induces surjections on cochains over any topological
   group, provided the source action is jointly continuous.
 * `TauCeti.ContinuousCohomology.cochainsMap_id_f_surjective_of_section`: invariant cochains lift
@@ -445,19 +445,24 @@ forgetting topologies, `0 → C•(G, X₁) → C•(G, X₂) → C•(G, X₃) 
 cochain complexes of modules, for a locally compact group `G`. This is the input to the snake
 lemma, and hence to the long exact sequence of continuous cohomology in every degree. -/
 theorem cochains_shortExact_moduleCat [LocallyCompactSpace G] :
-    ((S.map (continuousCochainsFunctor R G)).map
+    ((S.map (homogeneousCochainsFunctor R G)).map
       ((forget₂ (TopModuleCat.{v} R) (ModuleCat.{v} R)).mapHomologicalComplex _)).ShortExact :=
-  HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦
-    ModuleCat.shortComplex_shortExact _ (cochainsMap_id_f_exact hS.isEmbedding_f hS.exact n)
-      (cochainsMap_f_injective (ContinuousMonoidHom.id G) S.f Function.surjective_id
-        hS.injective_f n)
-      (hS.cochainsMap_g_f_surjective n)
+  HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦ by
+    -- Mathlib's cochain functor acts by the compatible-pair cochain maps at `φ = id`.
+    have hex := cochainsMap_id_f_exact hS.isEmbedding_f hS.exact n
+    have hinj := cochainsMap_f_injective (ContinuousMonoidHom.id G) S.f Function.surjective_id
+      hS.injective_f n
+    have hsurj := hS.cochainsMap_g_f_surjective n
+    simp only [cochainsResMap_id_eq] at hex hinj hsurj
+    exact ModuleCat.shortComplex_shortExact _ hex hinj hsurj
 
 end TopShortExact
 
 end CategoryTheory.ShortComplex
 
 namespace TauCeti.ContinuousCohomology
+
+open _root_.ContinuousCohomology (homogeneousCochainsFunctor)
 
 universe u v
 
@@ -468,11 +473,11 @@ variable {R : Type u} [Ring R] [TopologicalSpace R]
 /-- Over a topological group, a coefficient map admitting a continuous set-theoretic section
 induces a surjection on continuous homogeneous cochains in every degree,
 when the source action is jointly continuous. -/
-theorem continuousCochainsFunctor_map_f_surjective_of_continuous_section (g : Y ⟶ Z)
+theorem homogeneousCochainsFunctor_map_f_surjective_of_continuous_section (g : Y ⟶ Z)
     (hs : ∃ s : Z.V → Y.V, Continuous s ∧ ∀ z, g.hom (s z) = z)
     (hρ : Continuous fun p : G × Y.V ↦ Y.ρ p.1 p.2) (n : ℕ) :
-    Function.Surjective (((continuousCochainsFunctor R G).map g).f n).hom := by
-  rw [continuousCochainsFunctor_map]
+    Function.Surjective (((homogeneousCochainsFunctor R G).map g).f n).hom := by
+  rw [← cochainsResMap_id_eq]
   let S := ShortComplex.mk (TopRep.kerι g) g (TopRep.kerι_comp g)
   have hS : S.TopShortExact :=
     { isEmbedding_f := TopRep.isEmbedding_kerι g
@@ -509,26 +514,26 @@ sequence of discrete `G`-modules: in degree `n` it is
 @[expose]
 noncomputable def continuousCochainsShortExact :
     ShortComplex (CochainComplex (TopModuleCat.{u} ℤ) ℕ) :=
-  S.toShortComplex.map (continuousCochainsFunctor ℤ G)
+  S.toShortComplex.map (homogeneousCochainsFunctor ℤ G)
 
 /-- The first cochain complex is the image of the first coefficient representation. -/
 @[simp] theorem continuousCochainsShortExact_X₁ :
     S.continuousCochainsShortExact.X₁ =
-      (continuousCochainsFunctor ℤ G).obj S.toShortComplex.X₁ := by
+      (homogeneousCochainsFunctor ℤ G).obj S.toShortComplex.X₁ := by
   unfold continuousCochainsShortExact
   rfl
 
 /-- The middle cochain complex is the image of the middle coefficient representation. -/
 @[simp] theorem continuousCochainsShortExact_X₂ :
     S.continuousCochainsShortExact.X₂ =
-      (continuousCochainsFunctor ℤ G).obj S.toShortComplex.X₂ := by
+      (homogeneousCochainsFunctor ℤ G).obj S.toShortComplex.X₂ := by
   unfold continuousCochainsShortExact
   rfl
 
 /-- The last cochain complex is the image of the last coefficient representation. -/
 @[simp] theorem continuousCochainsShortExact_X₃ :
     S.continuousCochainsShortExact.X₃ =
-      (continuousCochainsFunctor ℤ G).obj S.toShortComplex.X₃ := by
+      (homogeneousCochainsFunctor ℤ G).obj S.toShortComplex.X₃ := by
   unfold continuousCochainsShortExact
   rfl
 
@@ -537,7 +542,7 @@ transporting its source and target along the object identifications. -/
 theorem continuousCochainsShortExact_f :
     S.continuousCochainsShortExact.f ≫ eqToHom S.continuousCochainsShortExact_X₂ =
       eqToHom S.continuousCochainsShortExact_X₁ ≫
-        (continuousCochainsFunctor ℤ G).map S.toShortComplex.f := by
+        (homogeneousCochainsFunctor ℤ G).map S.toShortComplex.f := by
   unfold continuousCochainsShortExact
   rfl
 
@@ -546,7 +551,7 @@ transporting its source and target along the object identifications. -/
 theorem continuousCochainsShortExact_g :
     S.continuousCochainsShortExact.g ≫ eqToHom S.continuousCochainsShortExact_X₃ =
       eqToHom S.continuousCochainsShortExact_X₂ ≫
-        (continuousCochainsFunctor ℤ G).map S.toShortComplex.g := by
+        (homogeneousCochainsFunctor ℤ G).map S.toShortComplex.g := by
   unfold continuousCochainsShortExact
   rfl
 
@@ -575,21 +580,22 @@ theorem continuousCochainsShortExact_g_f_apply (k : ℕ)
 /-- The cochain map induced by the inclusion `A → B` is injective in every degree. -/
 theorem continuousCochainsShortExact_f_injective (n : ℕ) :
     Function.Injective (S.continuousCochainsShortExact.f.f n).hom := by
-  intro x y h
-  apply Subtype.ext
-  apply resolutionMap_injective (ContinuousMonoidHom.id G)
-    (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant)
-    Function.surjective_id S.incl_injective (n + 1)
-  exact congrArg Subtype.val h
+  have h := cochainsMap_f_injective (Y := S.toShortComplex.X₁) (X := S.toShortComplex.X₂)
+    (ContinuousMonoidHom.id G) S.toShortComplex.f Function.surjective_id S.incl_injective n
+  simp only [cochainsResMap_id_eq] at h
+  exact h
 
 /-- The sequence of homogeneous `n`-cochains `Cⁿ(G, A) → Cⁿ(G, B) → Cⁿ(G, C)` is exact in the
 middle, in every degree. -/
 theorem continuousCochainsShortExact_exact (n : ℕ) :
     Function.Exact (S.continuousCochainsShortExact.f.f n).hom
       (S.continuousCochainsShortExact.g.f n).hom :=
-  cochainsMap_id_f_exact
+  by
+  have h := cochainsMap_id_f_exact (f := S.toShortComplex.f) (g := S.toShortComplex.g)
     (IsClosedEmbedding.of_continuous_injective_isClosedMap continuous_of_discreteTopology
       S.incl_injective fun _ _ ↦ isClosed_discrete _).isEmbedding S.exact n
+  simp only [cochainsResMap_id_eq] at h
+  exact h
 
 omit [IsTopologicalGroup G] in
 /-- **A short exact sequence of discrete modules is topologically short exact** when `G` acts
@@ -614,7 +620,10 @@ values in `C` is the image of one with values in `B`. -/
 theorem continuousCochainsShortExact_g_surjective [LocallyCompactSpace G]
     [ContinuousSMul G B] (n : ℕ) :
     Function.Surjective (S.continuousCochainsShortExact.g.f n).hom :=
-  S.topShortExact.cochainsMap_g_f_surjective n
+  by
+  have h := S.topShortExact.cochainsMap_g_f_surjective n
+  simp only [cochainsResMap_id_eq] at h
+  exact h
 
 /-- **The cochain sequence of a short exact sequence of discrete modules is short exact.** After
 forgetting topologies, `0 → C•(G, A) → C•(G, B) → C•(G, C) → 0` is a short exact sequence of

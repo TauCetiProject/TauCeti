@@ -196,6 +196,11 @@ noncomputable def completedConjugationAction :
       ((positiveFiltration d u Λ).completion ≃ₐ[R] (positiveFiltration d u Λ).completion) :=
   (positiveFiltration d u Λ).completedBCHAction d (strictlyPositiveGrading d u Λ)
 
+/-- Conjugation on the positive completion is the completed BCH action of its positive grading. -/
+theorem completedConjugationAction_eq_completedBCHAction :
+    completedConjugationAction d u Λ =
+      (positiveFiltration d u Λ).completedBCHAction d (strictlyPositiveGrading d u Λ) := (rfl)
+
 /-- At order `k`, the completed conjugation action is the truncated BCH action of the order-`k`
 projection of the group element on the order-`k` projection. -/
 @[simp]
@@ -204,8 +209,10 @@ theorem projection_completedConjugationAction
     (a : (positiveFiltration d u Λ).completion) (k : ℕ) :
     (positiveFiltration d u Λ).projection k (completedConjugationAction d u Λ g a) =
       (positiveFiltration d u Λ).truncatedBCHAction d (strictlyPositiveGrading d u Λ) k
-        (CompletedGroup.projection k g) ((positiveFiltration d u Λ).projection k a) :=
-  (positiveFiltration d u Λ).projection_completedBCHAction d (strictlyPositiveGrading d u Λ) g a k
+        (CompletedGroup.projection k g) ((positiveFiltration d u Λ).projection k a) := by
+  rw [completedConjugationAction_eq_completedBCHAction]
+  exact (positiveFiltration d u Λ).projection_completedBCHAction
+    d (strictlyPositiveGrading d u Λ) g a k
 
 /-- On finite-order quotients, the completed conjugation action of `expToCompletion x` is
 conjugation by the nilpotent exponential of `x`. -/

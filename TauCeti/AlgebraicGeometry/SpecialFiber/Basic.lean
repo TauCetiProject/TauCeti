@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.AlgebraicGeometry.Fibers
+import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
 
 /-!
 # The special fibre as the fibre at the closed point
@@ -20,7 +21,8 @@ including its projection identities.
 The comparison lets statements about the special fibre be transported between its base-change
 presentation and the fibre over the closed point, while preserving both projections; in
 particular, the underlying set of the special fibre is the preimage of the closed point
-(`TauCeti.range_specialFiberι`).
+(`TauCeti.range_specialFiberι`), which is closed under specialization
+(`AlgebraicGeometry.Scheme.Hom.closure_singleton_subset_preimage_closedPoint`).
 
 Every point of the spectrum of a local domain of Krull dimension at most one, such as a discrete
 valuation ring, is its generic point or its closed point, which coincide when the ring is a field
@@ -205,6 +207,23 @@ lemma _root_.AlgebraicGeometry.Scheme.Hom.base_specialFiberι_eq_closedPoint
     toBase (specialFiberι R toBase x) = closedPoint R := by
   have hx := Set.mem_range_self x (f := specialFiberι R toBase)
   rwa [range_specialFiberι] at hx
+
+variable {R : Type u} [CommRing R] [IsLocalRing R] {X : Scheme.{u}} in
+/-- **The special fibre is closed under specialization.** If a point of a scheme over a local ring
+lies over the closed point, then so does every point of its closure. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.closure_singleton_subset_preimage_closedPoint
+    (toBase : X ⟶ Spec (.of R)) {x : X} (hx : toBase x = closedPoint R) :
+    closure {x} ⊆ toBase ⁻¹' {closedPoint R} :=
+  ((isClosed_singleton_closedPoint R).preimage toBase.continuous).mem_iff_closure_subset.mp hx
+
+variable {R : Type u} [CommRing R] [IsLocalRing R] {X : Scheme.{u}} in
+/-- Over a local ring, an open of a universally closed scheme containing the entire
+closed fibre is the whole scheme. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.eq_top_of_closedFiber_subset
+    (p : X ⟶ Spec (.of R)) [UniversallyClosed p] (U : X.Opens)
+    (h : ∀ x : X, p x = closedPoint R → x ∈ U) : U = ⊤ := by
+  have ht := (closedPoint_mem_iff (p.fiberSubsetOpen U)).mp ((p.mem_fiberSubsetOpen U _).mpr h)
+  exact top_unique ((p.le_fiberSubsetOpen_iff U ⊤).mp ht.ge)
 
 section DimensionLEOne
 

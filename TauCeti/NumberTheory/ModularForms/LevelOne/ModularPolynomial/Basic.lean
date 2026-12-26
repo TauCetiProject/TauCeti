@@ -12,6 +12,7 @@ import Mathlib.NumberTheory.Cyclotomic.Basic
 import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Sphere
+import TauCeti.NumberTheory.ModularForms.Degeneracy.PrimitiveMatrixOrbit
 import TauCeti.NumberTheory.ModularForms.LevelOne.IsogenyQExpansion
 import TauCeti.NumberTheory.ModularForms.LevelOne.SingularModuli
 import TauCeti.RingTheory.HahnSeries.Map
@@ -57,6 +58,8 @@ over `ℤ`.
   `(cyclicIsogenyPolynomial n j τ).eval w`.
 * `TauCeti.ModularForm.aevalAeval_j_modularPolynomial_eq_zero_iff`: `Φ_n(j(τ), j(τ')) = 0` holds
   exactly when `τ' = A • τ` for some primitive integral matrix `A` of determinant `n`.
+* `TauCeti.ModularForm.aevalAeval_modularPolynomial_eq_zero_iff_exists_j_eq`: the complex zeros of
+  `Φ_n` are exactly the pairs `(j(τ), j(n τ))`.
 
 ## Provenance
 
@@ -344,19 +347,17 @@ theorem eq_modularPolynomial_of_map_aeval_j_eq {Φ : ℤ[X][Y]}
 theorem modularPolynomial_one : modularPolynomial 1 = Y - C X := by
   symm
   refine eq_modularPolynomial_of_map_aeval_j_eq fun τ ↦ ?_
-  let I₁ : FixedDetMatrix (Fin 2) ℤ ((1 : ℕ) : ℤ) := ⟨!![1, 0; 0, 1], by simp⟩
-  have hI₁_reps : I₁ ∈ reps ((1 : ℕ) : ℤ) :=
-    ⟨by simp [I₁], by simp [I₁], by simp [I₁], by simp [I₁]⟩
+  let I₁ : FixedDetMatrix (Fin 2) ℤ ((1 : ℕ) : ℤ) := FixedDetMatrix.diagonal 1 1 (one_mul _)
+  have hI₁ : I₁ ∈ primitiveReps ((1 : ℕ) : ℤ) :=
+    diagonal_mem_primitiveReps one_pos one_ne_zero isCoprime_one_left _
+  have hI₁_reps : I₁ ∈ reps ((1 : ℕ) : ℤ) := (mem_primitiveReps.1 hI₁).1
   have hreps : primitiveReps ((1 : ℕ) : ℤ) = {I₁} := by
     ext A
     simp only [Finset.mem_singleton]
-    refine ⟨fun hA ↦ ?_, fun h ↦ ?_⟩
-    · obtain ⟨⟨h10, h00, -, h11⟩, -⟩ := mem_primitiveReps.1 hA
-      exact (reps_one_id A h10 h00 h11).trans
-        (by ext i j; fin_cases i <;> fin_cases j <;> simp [I₁])
-    · subst h
-      exact mem_primitiveReps.2 ⟨hI₁_reps,
-        isPrimitive_def.2 ⟨(entryAddMonoidHom ℤ 0 0).toIntLinearMap, by simp [I₁]⟩⟩
+    refine ⟨fun hA ↦ ?_, fun h ↦ h ▸ hI₁⟩
+    obtain ⟨⟨h10, h00, -, h11⟩, -⟩ := mem_primitiveReps.1 hA
+    exact (reps_one_id A h10 h00 h11).trans
+      (by ext i j; fin_cases i <;> fin_cases j <;> simp [I₁])
   have hsmul : toGLReal (NeZero.ne ((1 : ℕ) : ℤ)) I₁ • τ = τ := by
     rw [toGLReal_smul_eq_vadd_smul one_pos hI₁_reps]
     apply UpperHalfPlane.ext
@@ -424,6 +425,19 @@ theorem aevalAeval_j_modularPolynomial_eq_zero_iff (τ τ' : ℍ) :
   obtain ⟨γ, hγ⟩ := ModularGroup.j_eq_j_iff.1 hjB
   refine ⟨γ • B, (isPrimitive_smul_iff γ B).2 (mem_primitiveReps.1 hB).2, ?_⟩
   rwa [toGLReal_smul_smul]
+
+/-- **Parametrization of the complex zeros of the modular polynomial**: `Φ_n(x, y) = 0` holds if
+and only if `(x, y) = (j(τ), j(n τ))` for some `τ` in the upper half-plane. -/
+theorem aevalAeval_modularPolynomial_eq_zero_iff_exists_j_eq (x y : ℂ) :
+    aevalAeval x y (modularPolynomial n) = 0 ↔ ∃ τ : ℍ, j τ = x ∧ j (scaleGL n • τ) = y := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨τ, rfl⟩ := j_surjective x
+    obtain ⟨σ, rfl⟩ := j_surjective y
+    obtain ⟨A, hA, rfl⟩ := (aevalAeval_j_modularPolynomial_eq_zero_iff τ σ).mp h
+    obtain ⟨δ, hδ⟩ := TauCeti.exists_smul_eq_scaleGL_smul_of_isPrimitive hA j_smul_SL2Z
+    exact ⟨δ • τ, j_smul_SL2Z _ _, (hδ τ).symm⟩
+  · rintro ⟨τ, rfl, rfl⟩
+    exact aevalAeval_j_scaleGL_smul_modularPolynomial τ
 
 end ModularPolynomial
 

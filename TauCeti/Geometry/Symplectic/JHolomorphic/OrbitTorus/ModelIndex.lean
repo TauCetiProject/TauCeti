@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Complex.Module
+public import TauCeti.Analysis.Complex.BasisOneISum
 public import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder.FinOne
 public import TauCeti.Analysis.ODE.DysonSeries
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Hyperbolic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
+import TauCeti.Analysis.ODE.DysonSeries.SymmetricLoop
+import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
 
 /-!
 # Conley–Zehnder indices of the model loops of orbit tori
@@ -27,7 +30,9 @@ path `γ` in `TauCeti.GLSymplectic (Fin 1) ℝ` *follows the propagator* of `S`
 (`TauCeti.FollowsPropagator`) when, for every `t ∈ [0, 1]`, the matrix of `γ t`, reindexed from
 `Fin 1 ⊕ Fin 1` to `Fin 2` by `finSumFinEquiv`, is the matrix of `Ψ(t d)` in the basis `(1, i)`.
 Two paths following the same propagator have the same index
-(`TauCeti.FollowsPropagator.conleyZehnderIndex_eq`).
+(`TauCeti.FollowsPropagator.conleyZehnderIndex_eq`), and for a continuous loop of symmetric maps the
+propagator itself, read in this basis, is such a path from the identity
+(`TauCeti.exists_path_followsPropagator`), since `Ψ(t)` has determinant one.
 
 **Rotating frames.** Let `k` be even and let `S'` be the loop `S` read in the frame rotating by
 `e^(k π i t / d)`, that is `S'(t) (e^(k π i t / d) v) = e^(k π i t / d) (S(t) v + (k π / d) v)`.
@@ -81,6 +86,11 @@ frame of winding `k = -m`.
 * `TauCeti.FollowsPropagator`: a path of symplectic matrices following the propagator of a loop.
 * `TauCeti.FollowsPropagator.conleyZehnderIndex_eq_sub_of_rotate`: reading a loop in a rotating
   frame of even winding `k` lowers the index by `k`.
+* `TauCeti.exists_path_followsPropagator`: every continuous loop of symmetric maps has a path from
+  the identity following its propagator.
+* `TauCeti.FollowsPropagator.toMatrixCLE_symm_eq`: a path following a propagator is the
+  propagator, read as real-linear maps of `ℂ` by the inverse of
+  `ContinuousLinearMap.toMatrixCLE TauCeti.basisOneISum`.
 * `TauCeti.conleyZehnderIndex_eq_neg_floor_add_ceil_of_forall_apply_eq_mul`: the index of the
   complex-linear constant loop `2 a`.
 * `TauCeti.conleyZehnderIndex_eq_zero_of_forall_apply_eq_mul_conj`: the index of the hyperbolic
@@ -105,6 +115,7 @@ public section
 noncomputable section
 
 open Complex Matrix ComplexConjugate
+open scoped RealInnerProductSpace
 
 namespace TauCeti
 
@@ -193,6 +204,49 @@ theorem FollowsPropagator.conleyZehnderIndex_eq_sub_of_rotate {S' : ℝ → ℂ 
   rw [hγ'.conleyZehnderIndex_eq (hγ.rotationLoop_mul hS hS' hd hk hSS'),
     GLSymplectic.conleyZehnderIndex_mul]
   linear_combination h
+
+/-! ### The propagator path of a symmetric loop -/
+
+/-- **Every symmetric loop has a path following its propagator.** For a continuous loop `S` of
+symmetric maps, `t ↦ Ψ(t d)`, read in the basis `(1, i)`, is a path of symplectic `2 × 2` matrices
+from the identity, which follows the propagator of `S`. -/
+theorem exists_path_followsPropagator (hS : Continuous S)
+    (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) (d : ℝ) :
+    ∃ (B : GLSymplectic (Fin 1) ℝ) (γ : Path 1 B), FollowsPropagator S d γ := by
+  set Ψ := dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S s)
+  -- `Ψ(t)` has determinant one, so it is a symplectic matrix.
+  have hmem (t : ℝ) :
+      ContinuousLinearMap.toMatrixCLM basisOneISum (Ψ t) ∈ symplecticGroup (Fin 1) ℝ :=
+    mem_symplecticGroup_iff_det_eq_one.2
+      ((ContinuousLinearMap.det_toMatrixCLM _ _).trans (det_dysonSeriesLeft_eq_one hS hsym t))
+  set G : ℝ → GLSymplectic (Fin 1) ℝ := fun t ↦
+    GLSymplectic.symplecticGroupContinuousMulEquiv (Fin 1) ℝ
+      ⟨ContinuousLinearMap.toMatrixCLM basisOneISum (Ψ t), hmem t⟩
+  have hG (t : ℝ) : ((G t : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) =
+      ContinuousLinearMap.toMatrixCLM basisOneISum (Ψ t) := by
+    simp only [G, GLSymplectic.coe_symplecticGroupContinuousMulEquiv,
+      GLSymplectic.coe_ofSymplecticGroup]
+  refine ⟨G d,
+    { toFun := fun t ↦ G (t * d)
+      continuous_toFun := (GLSymplectic.symplecticGroupContinuousMulEquiv _ _).continuous.comp
+        (Continuous.subtype_mk ((ContinuousLinearMap.toMatrixCLM basisOneISum).continuous.comp
+          ((continuous_dysonSeriesLeft (continuous_const.clm_comp hS)).comp
+            (continuous_subtypeVal.mul continuous_const))) _)
+      source' := Subtype.ext (Units.ext (by
+        rw [hG, Set.Icc.coe_zero, zero_mul]
+        simp only [Ψ, dysonSeriesLeft_zero, OneMemClass.coe_one, Units.val_one]
+        exact ContinuousLinearMap.toMatrixCLM_one _))
+      target' := by rw [Set.Icc.coe_one, one_mul] },
+    followsPropagator_iff.2 fun t ↦ ?_⟩
+  rw [Path.coe_mk_mk, hG, ContinuousLinearMap.reindex_toMatrixCLM_basisOneISum]
+
+/-- A path following the propagator of `S` is the propagator, read as real-linear maps of `ℂ`. -/
+theorem FollowsPropagator.toMatrixCLE_symm_eq {d : ℝ} {A B : GLSymplectic (Fin 1) ℝ}
+    {γ : Path A B} (hγ : FollowsPropagator S d γ) (t : unitInterval) :
+    (ContinuousLinearMap.toMatrixCLE basisOneISum).symm
+        ((γ t : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) =
+      dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S s) (t * d) :=
+  ContinuousLinearMap.toMatrixCLE_basisOneISum_symm_eq_of_reindex_eq (followsPropagator_iff.1 hγ t)
 
 /-! ### Propagators of the model loops -/
 

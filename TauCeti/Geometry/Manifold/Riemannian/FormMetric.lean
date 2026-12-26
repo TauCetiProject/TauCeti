@@ -13,6 +13,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.InnerProductSpace.Covector
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Wedge
+import TauCeti.Geometry.Manifold.ContMDiff.Sqrt
 
 /-!
 # Regularity of the pointwise metric on differential forms
@@ -36,6 +37,8 @@ those fibres.
 * `TauCeti.IsSmoothForm.contMDiff_alternatingFormInner`,
   `TauCeti.IsSmoothForm.continuous_alternatingFormInner`: the Gram pairing of `C^n` forms is `C^n`,
   and that of continuous forms is continuous for a continuous metric.
+* `TauCeti.IsSmoothForm.contMDiff_sqrt_alternatingFormInner_add`: the regularized norm
+  `√(|α|² + ε)` of a `C^n` form is `C^n`.
 * `TauCeti.continuous_alternatingFormInner_of_continuous`: for a continuous metric, the Gram
   pairing of continuous families of forms over a parameter space is continuous.
 * `TauCeti.formMetric_eq_toContinuousRiemannianMetric`: for a `C^n` metric, `TauCeti.formMetric`
@@ -44,6 +47,8 @@ those fibres.
   continuous form is bounded on compact sets.
 * `TauCeti.RoughForm.norm_wedge_apply_le`: pointwise, the comass of `φ ∧ ψ` for a one-form `φ` is
   at most the product of the comasses.
+* `TauCeti.RoughForm.norm_cast_apply`: transporting a form along an equality of degrees does not
+  change its comass.
 * `TauCeti.alternatingFormInner_tangentSpace_model`: on a real inner product space with its
   standard Riemannian metric, the Gram pairing of forms on a tangent space is that of forms on the
   space itself.
@@ -68,6 +73,14 @@ theorem RoughForm.norm_wedge_apply_le (φ : RoughForm I M ℝ 1) (ψ : RoughForm
     ‖φ.wedge ψ x‖ ≤ ‖φ x‖ * ‖ψ x‖ := by
   rw [RoughForm.wedge_def, RoughForm.wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def]
   exact ContinuousAlternatingMap.norm_wedge_le_norm_mul_norm _ _
+
+omit [FiniteDimensional ℝ E] [IsManifold I 1 M] in
+/-- Transporting a form along an equality of degrees does not change its comass. -/
+theorem RoughForm.norm_cast_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {a b : ℕ}
+    (h : a = b) (φ : RoughForm I M F a) (x : M) :
+    ‖LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M F q) h φ x‖ = ‖φ x‖ := by
+  subst h
+  rfl
 
 section Continuous
 
@@ -130,6 +143,18 @@ theorem IsSmoothForm.contMDiff_alternatingFormInner {α β : RoughForm I M ℝ k
   let : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
     TangentBundle.contMDiffVectorBundle
   exact hα.contMDiff.alternatingFormInner_bundle hβ.contMDiff
+
+/-- The regularized norm `√(|α|² + ε)`, `ε > 0`, of a `C^n` real form on a manifold with a `C^n`
+Riemannian metric is `C^n`, also at the zeros of the form. -/
+theorem IsSmoothForm.contMDiff_sqrt_alternatingFormInner_add {α : RoughForm I M ℝ k}
+    (hα : IsSmoothForm I n α) {ε : ℝ} (hε : 0 < ε) :
+    ContMDiff I 𝓘(ℝ) n
+      (fun x ↦ √(alternatingFormInner (TangentSpace I x) k (α x) (α x) + ε)) := by
+  have h : ContMDiff I 𝓘(ℝ) n
+      (fun x ↦ alternatingFormInner (TangentSpace I x) k (α x) (α x) + ε) := by
+    simpa only [Pi.add_def] using
+      (hα.contMDiff_alternatingFormInner hα).add (contMDiff_const (c := ε))
+  exact h.sqrt fun x ↦ (add_pos_of_nonneg_of_pos (alternatingFormInner_self_nonneg _) hε).ne'
 
 /-- For a `C^n` Riemannian metric, the continuous fibre metric `TauCeti.formMetric` on `k`-forms is
 the underlying continuous metric of the `C^n` Riemannian metric

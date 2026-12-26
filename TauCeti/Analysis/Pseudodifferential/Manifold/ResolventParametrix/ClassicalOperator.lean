@@ -119,18 +119,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {φ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
   (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
 
-omit [ChartedSpace (CoordinateSpace n) M] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [Fintype ι] in
-/-- Cutoffs `ψᵢ` equal to `1` near the support of `φᵢ`, and `θᵢ` equal to `1` on the support of
-`ψᵢ`, as in Seeley's chart quantizations of the powers. -/
-private theorem exists_cutoffs :
-    ∃ ψ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ),
-      (∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (φ i)), ψ i x = 1) ∧ ∀ i, ∀ x ∈ tsupport (ψ i), θ i x = 1 := by
-  choose ψ hψ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (φ i).hasCompactSupport.isCompact (φ i).tsupport_subset
-  obtain ⟨θ, hθ⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) ψ
-  exact ⟨ψ, θ, fun i ↦ (hψ i).1, hθ⟩
-
 /-! ### Seeley's chart symbols and the principal symbol of `D` -/
 
 omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [IsFiniteMeasure μ] in
@@ -334,7 +322,8 @@ private theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_lt_one
         ContMDiffMap.toL2 μ (T u) := by
   have hPe : IsClassicalElliptic 2 (ContMDiffMap.complexifyLinearMap D.val) :=
     (isClassicalElliptic_complexifyLinearMap_iff D.property).2 fun x ξ hξ ↦ (hD x ξ hξ).ne
-  obtain ⟨ψ, θ, hψ, hθ⟩ := exists_cutoffs (φ := φ)
+  obtain ⟨ψ, θ, -, hψ, hθ, -⟩ := TestFunction.exists_nested_cutoffs (n := ⊤) φ
+  replace hθ := fun i ↦ (hθ i).self_of_nhdsSet
   -- Seeley's chart quantization `Q = ∑ᵢ θᵢ Op(cᵢ) φᵢ` of `A^{-σ}`.
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, c, hc, -, -, H⟩ :=
     exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub hμ he hφ
@@ -417,7 +406,8 @@ theorem classicalPrincipalSymbol_eq_rpow_of_posPow_chartSobolevRealization [NeZe
     classicalPrincipalSymbol (2 * σ) T x ξ =
       ((-smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ) ^
         (σ : ℝ) : ℝ) := by
-  obtain ⟨ψ, θ, hψ, hθ⟩ := exists_cutoffs (φ := φ)
+  obtain ⟨ψ, θ, -, hψ, hθ, -⟩ := TestFunction.exists_nested_cutoffs (n := ⊤) φ
+  replace hθ := fun i ↦ (hθ i).self_of_nhdsSet
   -- Seeley's chart quantization `Q = ∑ᵢ θᵢ Op(dᵢ) φᵢ` of `A^σ`, which differs from `T` by an
   -- operator of order `-∞`.
   obtain ⟨_, _, _, _, _, _, hb, hk, _, _, hq, heq, d, hd, -, hdp, H⟩ :=

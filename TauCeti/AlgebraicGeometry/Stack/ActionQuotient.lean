@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Basic
+public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.AddAction
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.IsStack
 
 /-!
@@ -15,11 +16,33 @@ public import TauCeti.CategoryTheory.Sites.Descent.Stackification.IsStack
 
 `CategoryTheory.Over.actionQuotient` specializes `ModObj.actionQuotient` to the big fppf site.
 Its projection is locally essentially surjective by `ModObj.actionQuotient.isLocallyEssSurj_π`.
+
+`CategoryTheory.Over.addActionQuotient E C` is the quotient stack `[C/E]` of an action of an
+additive group scheme `E` over `S` on a scheme `C` over `S`: the stackification of the action
+groupoid with objects the points of `C` and arrows `(e, x) : x ⟶ e +ᵥ x`
+(`TauCeti.CategoryTheory.AddModObj.actionGroupoid`). For example, `E` can be a vector bundle and `C`
+a cone.
+
+## Main declarations
+
+* `CategoryTheory.Over.actionQuotient G X`: the quotient stack `[X/G]`.
+* `CategoryTheory.Over.addActionQuotient E C`: the quotient stack `[C/E]` of an additive action.
+* `CategoryTheory.Over.addActionQuotient.π`: the projection `C ⟶ [C/E]`, with value
+  `CategoryTheory.Over.addActionQuotient.point t` at a point `t` of `C`.
+* `CategoryTheory.Over.addActionQuotient.map τ f h`: the morphism `[C/E] ⟶ [C'/E']` induced by an
+  equivariant pair, with `CategoryTheory.Over.addActionQuotient.mapId` and
+  `CategoryTheory.Over.addActionQuotient.mapComp`.
 -/
 
 public noncomputable section
 
+universe u
+
+open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory Opposite
+  Bicategory Pseudofunctor
 open _root_.AlgebraicGeometry (Scheme)
+open TauCeti.CategoryTheory TauCeti.CategoryTheory.AddModObj
+open scoped Pseudofunctor.StrongTrans MonObj AddMonObj
 
 namespace CategoryTheory.Over
 
@@ -27,5 +50,69 @@ namespace CategoryTheory.Over
 scheme `G`, this is the construction of Stacks, Definition 78.20.1 (044Q). -/
 abbrev actionQuotient {S : Scheme} (G X : Over S) [MonObj G] [ModObj G X] :=
   ModObj.actionQuotient G X (Scheme.fppfTopology.over S)
+
+/-- The quotient stack `[C/E]` of a scheme `C` over `S` by an action of an additive group scheme `E`
+over `S`: the stackification, for the fppf topology on schemes over `S`, of the action groupoid.
+Instance search finds that it is a stack
+(`TauCeti.Stack.isStack_stackification_over_toGrothendieck`) in groupoids
+(`TauCeti.Stack.isGroupoid_stackification_obj`). -/
+abbrev addActionQuotient {S : Scheme.{u}} (E C : Over S) [AddGrpObj E] [AddModObj E C] :
+    LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{u, u + 1} :=
+  TauCeti.Stack.quotient (Scheme.fppfTopology.over S) (actionGroupoid E C)
+
+namespace addActionQuotient
+
+variable {S : Scheme.{u}}
+
+variable (E C : Over S) [AddGrpObj E] [AddModObj E C]
+
+/-- The projection `C ⟶ [C/E]`, on the discrete stack of points of `C`. -/
+abbrev π : ofPresheaf.{u + 1} (yoneda.obj C) ⟶ addActionQuotient E C :=
+  TauCeti.Stack.quotient.π (Scheme.fppfTopology.over S) (actionGroupoid E C)
+
+variable {E C} in
+/-- The object of `[C/E]` over `T` which is the image of a point `T ⟶ C`. It abbreviates a value of
+`TauCeti.Stack.Stackification.Obj.toObjFunctor`, so lemmas such as
+`TauCeti.Stack.quotient.sec_toObjFunctor_obj` apply to it. -/
+abbrev point {T : Over S} (t : T ⟶ C) : (addActionQuotient E C).obj (.mk (op T)) :=
+  (TauCeti.Stack.Stackification.Obj.toObjFunctor (Scheme.fppfTopology.over S)
+    (GroupoidObject.toPseudofunctor (actionGroupoid E C)) T).obj
+      (⟨t⟩ : GroupoidObject.Fiber (actionGroupoid E C) (op T))
+
+variable {E C} {E' C' : Over S} [AddGrpObj E'] [AddModObj E' C']
+
+/-- The morphism `[C/E] ⟶ [C'/E']` induced by a homomorphism `τ : E ⟶ E'` and a morphism
+`f : C ⟶ C'` with `f (e +ᵥ x) = τ e +ᵥ f x`. -/
+abbrev map (τ : E ⟶ E') [IsAddMonHom τ] (f : C ⟶ C')
+    (h : δ[E,C] ≫ f = (τ ⊗ₘ f) ≫ δ[E',C']) : addActionQuotient E C ⟶ addActionQuotient E' C' :=
+  TauCeti.Stack.quotient.map (Scheme.fppfTopology.over S) (actionGroupoid.hom τ f h)
+
+/-- The morphism of quotient stacks induced by identities is isomorphic to the identity. -/
+def mapId : map (𝟙 E) (𝟙 C) (by simp) ≅ 𝟙 (addActionQuotient E C) :=
+  eqToIso (congrArg (TauCeti.Stack.quotient.map _) actionGroupoid.hom_id) ≪≫
+    TauCeti.Stack.quotient.mapId _ _
+
+lemma mapId_def : mapId (E := E) (C := C) =
+    eqToIso (congrArg (TauCeti.Stack.quotient.map _) actionGroupoid.hom_id) ≪≫
+      TauCeti.Stack.quotient.mapId _ _ :=
+  (rfl)
+
+/-- The morphism of quotient stacks induced by composites is isomorphic to the composite. -/
+def mapComp {E'' C'' : Over S} [AddGrpObj E''] [AddModObj E'' C''] (τ : E ⟶ E') [IsAddMonHom τ]
+    (f : C ⟶ C') (h : δ[E,C] ≫ f = (τ ⊗ₘ f) ≫ δ[E',C']) (τ' : E' ⟶ E'') [IsAddMonHom τ']
+    (f' : C' ⟶ C'') (h' : δ[E',C'] ≫ f' = (τ' ⊗ₘ f') ≫ δ[E'',C'']) :
+    map (τ ≫ τ') (f ≫ f') (by simp [reassoc_of% h, h']) ≅ map τ f h ≫ map τ' f' h' :=
+  eqToIso (congrArg (TauCeti.Stack.quotient.map _) (actionGroupoid.hom_comp τ f h τ' f' h')) ≪≫
+    TauCeti.Stack.quotient.mapComp _ _ _
+
+lemma mapComp_def {E'' C'' : Over S} [AddGrpObj E''] [AddModObj E'' C''] (τ : E ⟶ E')
+    [IsAddMonHom τ] (f : C ⟶ C') (h : δ[E,C] ≫ f = (τ ⊗ₘ f) ≫ δ[E',C']) (τ' : E' ⟶ E'')
+    [IsAddMonHom τ'] (f' : C' ⟶ C'') (h' : δ[E',C'] ≫ f' = (τ' ⊗ₘ f') ≫ δ[E'',C'']) :
+    mapComp τ f h τ' f' h' =
+      eqToIso (congrArg (TauCeti.Stack.quotient.map _)
+        (actionGroupoid.hom_comp τ f h τ' f' h')) ≪≫ TauCeti.Stack.quotient.mapComp _ _ _ :=
+  (rfl)
+
+end addActionQuotient
 
 end CategoryTheory.Over

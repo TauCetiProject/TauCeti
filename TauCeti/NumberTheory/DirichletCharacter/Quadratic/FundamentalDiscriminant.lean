@@ -172,7 +172,7 @@ theorem IsPrimitive.exists_isFundamentalDiscr_apply_eq {N : ℕ} [NeZero N]
   have hval (ψ : DirichletCharacter R N) (u : (ZMod N)ˣ) :
       ψ u = (MulChar.mulEquivToUnitHom ψ u : R) := by simp
   conv_lhs => rw [← prod_changeLevel_localFactor χ, hu, hval, map_prod,
-    MonoidHom.finsetProd_apply, Units.coe_prod]
+    prod_apply, Units.coe_prod]
   rw [fundamentalDiscriminantCharCast_apply, fundamentalDiscriminantChar_apply_int hD
     (s := N.primeFactors.image P) (Finset.forall_mem_image.mpr fun p hp ↦ (hP p hp).1)
     (Finset.prod_image hinj), genusCharFun_def, Finset.prod_image hinj, Int.cast_prod]

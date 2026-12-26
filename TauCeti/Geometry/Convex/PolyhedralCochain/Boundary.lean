@@ -50,12 +50,6 @@ namespace TauCeti.OrientedCell
 variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {h : Toric.IsIntegralLattice i} {k : ℕ}
 
-private theorem carrier_not_subset_of_finrank_vectorSpan_lt (σ : OrientedCell h k) {F : Set V}
-    (hd : finrank ℝ (vectorSpan ℝ F) < finrank ℝ (vectorSpan ℝ σ.carrier)) :
-    ¬ σ.carrier ⊆ F := by
-  have := h.finiteDimensional
-  exact fun hsub => hd.not_ge (Submodule.finrank_mono (vectorSpan_mono ℝ hsub))
-
 /-- A set of smaller affine dimension misses a point of the cell. The displacement
 from such a point to a point of any nonempty subset of the cell lies in its direction. -/
 theorem exists_outward (σ : OrientedCell h k) {F G : Set V}
@@ -364,6 +358,22 @@ theorem carrier_injOn_boundaryFacets (σ : OrientedCell h k) :
   have he' : σ.boundaryFacetsEquiv ⟨τ, hτ⟩ = σ.boundaryFacetsEquiv ⟨υ, hυ⟩ :=
     Subtype.ext (by simpa only [coe_boundaryFacetsEquiv_apply])
   exact congrArg Subtype.val (σ.boundaryFacetsEquiv.injective he')
+
+/-- If a facet meets the relative interior of another facet, they coincide. -/
+theorem eq_of_mem_intrinsicInterior_boundaryFacets (σ : OrientedCell h k)
+    (τ υ : σ.boundaryFacets) {p : V} (hpτ : p ∈ intrinsicInterior ℝ τ.val.carrier)
+    (hpυ : p ∈ υ.val.carrier) : τ = υ := by
+  have hτ := σ.isExposed_of_mem_boundaryFacets τ.property
+  have hυ := σ.isExposed_of_mem_boundaryFacets υ.property
+  have hpτ' := intrinsicInterior_subset hpτ
+  have := h.finiteDimensional
+  have he := (hυ.inter_of_subset hτ.subset).eq_of_mem_intrinsicInterior ⟨hpυ, hpτ'⟩ hpτ
+  have ht : IsExposed ℝ υ.val.carrier τ.val.carrier := by
+    rw [Set.inter_comm] at he
+    exact he ▸ hτ.inter_of_subset hυ.subset
+  refine Subtype.ext (σ.carrier_injOn_boundaryFacets τ.property υ.property ?_)
+  exact ht.eq_of_finrank_vectorSpan_eq τ.val.nonempty
+    (υ.val.finrank_vectorSpan_add_of_codim_add (d := 0) τ.val)
 
 /-- Transversality to a cell implies transversality to every boundary facet. -/
 theorem notMem_direction_of_mem_boundaryFacets (σ : OrientedCell h k)

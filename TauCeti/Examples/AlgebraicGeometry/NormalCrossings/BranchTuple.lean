@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.NormalCrossings.BranchTuple
+public import TauCeti.AlgebraicGeometry.AffineSpace.RelativeNormalCrossings
 import Mathlib.Data.Fintype.CardEmbedding
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.RingTheory.MvPolynomial.Ideal
@@ -24,6 +25,8 @@ open AlgebraicGeometry AlgebraicGeometry.Scheme AlgebraicGeometry.Scheme.IdealSh
 
 universe v
 
+open AlgebraicGeometry.AffineSpace (modelSNCData)
+
 namespace TauCeti.SmoothPair
 
 variable (K : Type v) [Field K]
@@ -33,27 +36,18 @@ private theorem ker_Spec_map_constantCoeff :
       ((modelSNCData K 2 2 le_rfl).stratum Finset.univ).subschemeι.ker := by
   simp only [Scheme.Hom.ker_Spec_map, CommRingCat.hom_ofHom, MvPolynomial.ker_constantCoeff,
     IdealSheafData.ker_subschemeι, SNCData.stratum_def, Finset.mem_univ, iSup_pos,
-    AlgebraicChart.sncData_comp]
-  have hsup : (⨆ i : (modelSNCData K 2 2 le_rfl).ι,
-      Ideal.span {(modelAlgebraicChart K 2 2 le_rfl).boundaryCoord i.down}) =
-      MvPolynomial.idealOfVars (Fin 2) K := by
-    rw [MvPolynomial.idealOfVars, Ideal.span_range_eq_iSup]
-    simp only [modelAlgebraicChart_boundaryCoord, Fin.castLE_rfl, id_eq]
-    exact Equiv.ulift.iSup_comp
-      (g := fun j : Fin 2 ↦ Ideal.span {(MvPolynomial.X j : MvPolynomial (Fin 2) K)})
+    ofIdealSpec, Fin.castLE_rfl, id_eq]
   apply IdealSheafData.ext_of_isAffine
-  simp [IdealSheafData.ideal_iSup, IdealSheafData.ofIdealTop_ideal, ← Ideal.map_iSup, hsup,
-    -modelAlgebraicChart_boundaryCoord]
+  simp [IdealSheafData.ideal_iSup, IdealSheafData.ofIdealTop_ideal, ← Ideal.map_iSup,
+    MvPolynomial.idealOfVars, Ideal.span_range_eq_iSup]
 
 private noncomputable def originIsoStratum (c : Fin 2 ↪ (modelSNCData K 2 2 le_rfl).ι) :
     Spec (CommRingCat.of K) ≅
       ((modelSNCData K 2 2 le_rfl).stratum (Finset.univ.map c)).subscheme := by
   have huniv : Finset.univ.map c = Finset.univ := by
-    refine Finset.eq_univ_iff_forall.mpr fun j ↦ ?_
-    have hcard : Fintype.card (Fin 2) = Fintype.card (modelSNCData K 2 2 le_rfl).ι := by
-      simp
-    obtain ⟨i, rfl⟩ := ((Fintype.bijective_iff_injective_and_card c).mpr ⟨c.injective, hcard⟩).2 j
-    exact Finset.mem_map.mpr ⟨i, Finset.mem_univ i, rfl⟩
+    apply Finset.eq_univ_of_card
+    rw [Finset.card_map, Finset.card_univ]
+    exact (Fintype.card_ulift (Fin 2)).symm
   let f := Spec.map (CommRingCat.ofHom (MvPolynomial.constantCoeff (σ := Fin 2) (R := K)))
   haveI : IsClosedImmersion f := IsClosedImmersion.spec_of_surjective _ fun (y : K) ↦
     ⟨MvPolynomial.C y, MvPolynomial.constantCoeff_C (σ := Fin 2) y⟩
@@ -75,7 +69,7 @@ theorem natCard_branchTuple_modelSNCData_two_two :
       Nat.card_unique
   rw [← Nat.card_congr eCoprod.toEquiv, Nat.card_sigma]
   simp only [h1, Finset.sum_const, smul_eq_mul, mul_one, Finset.card_univ]
-  rw [Fintype.card_embedding_eq]; simp [C, modelSNCData]
+  rw [Fintype.card_embedding_eq]; simp [C]
 
 /-- The transposition `Equiv.swap 0 1` acts freely on points of `\tilde{D}_2` for `V(xy) ⊂ 𝔸²_K`. -/
 theorem distinctFiberProductPermIso_swap_ne_self_modelSNCData_two_two

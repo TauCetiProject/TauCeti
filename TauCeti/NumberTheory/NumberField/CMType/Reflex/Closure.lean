@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Normal.Closure
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.IsCM
+public import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.IntermediateField
@@ -36,11 +37,16 @@ closure of `τ(F)`, so `F_rflx` does as well. When such an `F` is Galois over `�
 `K`: the CM type of `F` induced from the CM type `{τ|_K}` of `K` has reflex field
 `τ(K) ⊆ τ(F)`.
 
+The maximal real subfield `F⁺_rflx` of `F_rflx` contains `τ(F⁺)`, which makes it an algebra over
+`F⁺`; this is the extension in which very special inert places split completely.
+
 ## Main definitions
 
 * `TauCeti.NumberField.reflexIntersection E`: the intersection of the reflex fields of all CM
   types on `E`.
 * `TauCeti.NumberField.reflexiveClosure F τ`: the reflexive closure `F_rflx = τ(F) ⋅ ⋂_Φ F_Φ`.
+* `TauCeti.NumberField.algebraMaximalRealSubfieldReflexiveClosure`: `τ` makes the maximal real
+  subfield `F⁺_rflx` of `F_rflx` an algebra over the maximal real subfield `F⁺` of `F`.
 
 ## Main results
 
@@ -56,6 +62,8 @@ closure of `τ(F)`, so `F_rflx` does as well. When such an `F` is Galois over `�
 * `TauCeti.NumberField.isCMField_reflexiveClosure`: the reflexive closure of a CM field is a CM
   field, whose complex conjugation is that of `ℂ`
   (`TauCeti.NumberField.coe_complexConj_reflexiveClosure_apply`).
+* `TauCeti.NumberField.algebraMap_maximalRealSubfield_reflexiveClosure_surjective`: when
+  `F_rflx = τ(F)`, the map `F⁺ → F⁺_rflx` is surjective.
 
 ## References
 
@@ -301,6 +309,43 @@ theorem coe_complexConj_reflexiveClosure_apply (x : reflexiveClosure F τ) :
   IsCMField.complexEmbedding_complexConj _ ((reflexiveClosure F τ).val : _ →+* ℂ) x
 
 end IsCMField
+
+/-! ### The maximal real subfield of the reflexive closure -/
+
+/-- The embedding `τ` maps the maximal real subfield `F⁺` of `F` into the maximal real subfield
+`F⁺_rflx` of the reflexive closure: an element real under every complex embedding of `F` stays
+real under every complex embedding of `F_rflx`. -/
+noncomputable instance algebraMaximalRealSubfieldReflexiveClosure :
+    Algebra (maximalRealSubfield F) (maximalRealSubfield (reflexiveClosure F τ)) :=
+  ((τ.codRestrict (reflexiveClosure F τ) (apply_mem_reflexiveClosure τ)).restrict _ _
+    (maximalRealSubfield_le_comap _)).toAlgebra
+
+/-- The map `F⁺ → F⁺_rflx` is `τ`. -/
+@[simp]
+theorem coe_algebraMap_maximalRealSubfield_reflexiveClosure (x : maximalRealSubfield F) :
+    ((algebraMap (maximalRealSubfield F) (maximalRealSubfield (reflexiveClosure F τ)) x :
+      reflexiveClosure F τ) : ℂ) = τ x :=
+  (rfl)
+
+variable {τ} in
+/-- If `F_rflx = τ(F)`, the map `F⁺ → F⁺_rflx` is surjective: `τ` is then an isomorphism of `F`
+onto `F_rflx`, and it carries `F⁺` onto `F⁺_rflx`. -/
+theorem algebraMap_maximalRealSubfield_reflexiveClosure_surjective
+    (h : reflexiveClosure F τ = τ.toRatAlgHom.fieldRange) :
+    Function.Surjective
+      (algebraMap (maximalRealSubfield F) (maximalRealSubfield (reflexiveClosure F τ))) := by
+  have hτ : Function.Bijective
+      (τ.codRestrict (reflexiveClosure F τ) (apply_mem_reflexiveClosure τ)) := by
+    refine ⟨RingHom.injective _, ?_⟩
+    rintro ⟨y, hy⟩
+    obtain ⟨x, rfl⟩ : y ∈ τ.toRatAlgHom.fieldRange := h ▸ hy
+    exact ⟨x, Subtype.ext (τ.codRestrict_apply _ _ x)⟩
+  rintro ⟨y, hy⟩
+  obtain ⟨x, hx, rfl⟩ :=
+    Subfield.mem_map.mp ((map_maximalRealSubfield (.ofBijective _ hτ)).ge hy)
+  refine ⟨⟨x, hx⟩, Subtype.ext <| Subtype.ext ?_⟩
+  simp only [coe_algebraMap_maximalRealSubfield_reflexiveClosure, RingHom.coe_coe,
+    RingEquiv.ofBijective_apply, RingHom.codRestrict_apply]
 
 end Closure
 

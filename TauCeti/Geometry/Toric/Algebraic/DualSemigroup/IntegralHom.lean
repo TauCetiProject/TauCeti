@@ -24,12 +24,21 @@ characteristic monoids are free. For instance `t = x * y` (`ℕ → ℕ²`, `1 �
 criterion, whereas the blow-up chart `(x, y) ↦ (x, x * v)` does not: the ray dual to
 `x` is positive on both coordinates.
 
+Equivalently (the face form of the criterion), the real-linear map `σ → ℝ^ι≥0` dual to `θ`,
+`x ↦ (tⱼ x)ⱼ`, sends every face of `σ` onto a face of the nonnegative orthant: a ray must go to
+`0` or to a coordinate half-line, and a face, being spanned by its rays, then goes to the
+coordinate face spanned by the images of its rays. For the log diagonal `ℕ² → ℕ`,
+`(a, b) ↦ a + b`, the half-line `ℝ≥0` goes onto the diagonal of `ℝ²≥0`, which is not a face.
+
 An integral `θ` none of whose `tⱼ` is a unit of `P` is injective. In particular, if `σ` spans the
 ambient space (so `P` is sharp) and no `tⱼ` vanishes, an integral `θ` is injective.
 
 ## Main declarations
 
 * `TauCeti.Toric.isIntegral_iff_forall_toricRay_subsingleton`: the cone criterion for integrality.
+* `TauCeti.Toric.dualConeMap`: the real-linear map `V → ℝ^ι` dual to `θ`.
+* `TauCeti.Toric.isIntegral_iff_forall_isFaceOf_map_dualConeMap`: the face form of the cone
+  criterion for integrality.
 * `TauCeti.Toric.injective_of_isIntegral`: integral homomorphisms whose coordinate characters are
   not units are injective.
 * `TauCeti.Toric.injective_of_isIntegral_of_span_eq_top`: integral homomorphisms with nonzero
@@ -115,10 +124,10 @@ private theorem isIntegral_of_forall_subsingleton (θ : (ι →₀ ℕ) →+ dua
     intro ρ
     have hval := congrArg (fun x : dualSemigroup hi σ ↦ (x : N →+ ℤ) (primitiveGenerator hi hσ ρ))
       hab
-    simp only [AddSubmonoid.coe_add, AddMonoidHom.add_apply] at hval
+    simp only [AddSubmonoid.coe_add, add_apply] at hval
     have hb₁ := apply_primitiveGenerator_nonneg hi hσ ρ b₁
     have hb₂ := apply_primitiveGenerator_nonneg hi hσ ρ b₂
-    rw [AddMonoidHom.sub_apply]
+    rw [sub_apply]
     by_cases hpos : ∃ j, 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)
     · obtain ⟨j, hj⟩ := hpos
       have hzero : ∀ k, k ≠ j → (θ (single k 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ) = 0 :=
@@ -183,7 +192,7 @@ private theorem subsingleton_of_isIntegral {θ : (ι →₀ ℕ) →+ dualSemigr
       dualSemigroup hi σ := by
     rw [mem_dualSemigroup_iff_primitiveGenerator hi hσ]
     intro ρ'
-    simp only [AddMonoidHom.add_apply, AddMonoidHom.sub_apply, AddMonoidHom.nsmul_apply,
+    simp only [add_apply, sub_apply, AddMonoidHom.smul_apply,
       nsmul_eq_mul, Int.toNat_of_nonneg hj.le, Int.toNat_of_nonneg hk.le]
     by_cases hρ' : ρ' = ρ
     · rw [hρ', ← hv, hmv]
@@ -201,7 +210,7 @@ private theorem subsingleton_of_isIntegral {θ : (ι →₀ ℕ) →+ dualSemigr
       mul_zero, mul_one, zero_add] at this
     omega
   have hfv := congrArg (fun x : dualSemigroup hi σ ↦ (x : N →+ ℤ) v) hb₁
-  simp only [AddSubmonoid.coe_add, AddMonoidHom.add_apply, AddMonoidHom.nsmul_apply, hmv,
+  simp only [AddSubmonoid.coe_add, add_apply, AddMonoidHom.smul_apply, hmv,
     smul_zero] at hfv
   -- Now `0 = (θ a₃) v + b v ≥ a₃ k * β ≥ α * β > 0`.
   nlinarith [mul_le_coe_apply (fun l ↦ hnonneg (θ (single l 1))) a₃ k, hnonneg b,
@@ -248,5 +257,142 @@ theorem injective_of_isIntegral_of_span_eq_top {θ : (ι →₀ ℕ) →+ dualSe
     (hθ : θ.IsIntegral) (hspan : Submodule.span ℝ (σ : Set V) = ⊤)
     (h0 : ∀ j, θ (single j 1) ≠ 0) : Function.Injective θ :=
   injective_of_isIntegral hσ hθ fun j ↦ (isAddUnit_iff_eq_zero_of_span_eq_top hspan).not.2 (h0 j)
+
+/-! ### The face form of the cone criterion -/
+
+/-- The real-linear map `V → ℝ^ι` whose coordinates are the real extensions of the coordinate
+characters `θ eⱼ`. Identifying `σ` with the cone `Hom(P, ℝ≥0)` of the dual semigroup `P`, its
+restriction to `σ` is the map `σ → ℝ^ι≥0` dual to `θ`. -/
+noncomputable def dualConeMap (θ : (ι →₀ ℕ) →+ dualSemigroup hi σ) : V →ₗ[ℝ] ι → ℝ :=
+  LinearMap.pi fun j ↦ hi.realCharacter (θ (single j 1))
+
+@[simp]
+theorem dualConeMap_apply (θ : (ι →₀ ℕ) →+ dualSemigroup hi σ) (x : V) (j : ι) :
+    dualConeMap θ x j = hi.realCharacter (θ (single j 1)) x :=
+  (rfl)
+
+/-- The map dual to `θ` sends the cone `σ` into the nonnegative orthant. -/
+theorem dualConeMap_nonneg (θ : (ι →₀ ℕ) →+ dualSemigroup hi σ) {x : V} (hx : x ∈ σ) :
+    0 ≤ dualConeMap θ x :=
+  fun j ↦ (mem_dualSemigroup hi _).1 (θ (single j 1)).property hx
+
+include hσ in
+/-- If the image of a ray of `σ` under the map dual to `θ` is a face of the nonnegative orthant,
+then at most one coordinate character is positive at the primitive generator `v` of the ray:
+were `w = θ^* v` positive in two coordinates `j ≠ k`, the face property applied to
+`w = wⱼ eⱼ + (w - wⱼ eⱼ)` would put `wⱼ eⱼ` on the half-line through `w`. -/
+private theorem subsingleton_of_isFaceOf_map {θ : (ι →₀ ℕ) →+ dualSemigroup hi σ}
+    {ρ : ToricRay σ}
+    (h : (ρ.toPointedCone.map (dualConeMap θ)).IsFaceOf (PointedCone.nonneg ℝ (ι → ℝ))) :
+    {j | 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)}.Subsingleton := by
+  classical
+  intro j hj k hk
+  by_contra hjk
+  rw [Set.mem_ofPred_eq] at hj hk
+  set v := primitiveGenerator hi hσ ρ
+  have hvρ : i v ∈ ρ := primitiveGenerator_mem hi hσ ρ
+  set w := dualConeMap θ (i v) with hw
+  have hw0 : 0 ≤ w := dualConeMap_nonneg θ (ρ.val.isFaceOf.le hvρ)
+  have hwj : 0 < w j := by simpa [hw] using hj
+  have hwk : 0 < w k := by simpa [hw] using hk
+  -- The face property puts `wⱼ eⱼ` in the image of the ray.
+  have hmem : Pi.single j (w j) ∈ ρ.toPointedCone.map (dualConeMap θ) := by
+    refine h.mem_of_add_mem_left (y := w - Pi.single j (w j)) ?_ ?_ ?_
+    · exact (PointedCone.mem_nonneg ℝ (ι → ℝ)).2 (Pi.single_nonneg.2 hwj.le)
+    · refine (PointedCone.mem_nonneg ℝ (ι → ℝ)).2 fun l ↦ ?_
+      by_cases hl : l = j
+      · subst hl
+        simp
+      · simpa [hl] using hw0 l
+    · rw [add_sub_cancel]
+      exact ⟨i v, hvρ, rfl⟩
+  -- The image of the ray is the half-line through `w`.
+  obtain ⟨x, hxρ, hxw⟩ := PointedCone.mem_map.1 hmem
+  rw [ρ.eq_hull_singleton (hσ.salient.anti ρ.val.isFaceOf.le) hvρ
+    (by simpa using hi.injective.ne (primitiveGenerator_ne_zero hi hσ ρ))] at hxρ
+  obtain ⟨r, -, rfl⟩ := PointedCone.mem_hull_singleton.1 hxρ
+  have hk' := congrFun hxw k
+  have hj' := congrFun hxw j
+  simp only [map_smul, Pi.smul_apply, smul_eq_mul, Pi.single_eq_same,
+    Pi.single_eq_of_ne' hjk] at hk' hj'
+  rw [← hw] at hk' hj'
+  have hr : r = 0 := (mul_eq_zero.1 hk').resolve_right hwk.ne'
+  rw [hr, zero_mul] at hj'
+  exact hwj.ne hj'
+
+include hσ in
+/-- If at most one coordinate character is positive at each primitive ray generator, the map dual
+to `θ` sends every face `F` of `σ` onto the face of the nonnegative orthant spanned by the
+coordinates `j` with `θ eⱼ` positive at a primitive ray generator in `F`. -/
+private theorem isFaceOf_map_of_forall_subsingleton {θ : (ι →₀ ℕ) →+ dualSemigroup hi σ}
+    (h : ∀ ρ : ToricRay σ,
+      {j | 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)}.Subsingleton)
+    (F : σ.Face) :
+    (F.toPointedCone.map (dualConeMap θ)).IsFaceOf (PointedCone.nonneg ℝ (ι → ℝ)) := by
+  classical
+  have := ToricRay.finite_of_fg hσ.fg
+  -- The coordinates that are positive at some primitive ray generator lying in `F`.
+  set S := {j | ∃ ρ : ToricRay σ, i (primitiveGenerator hi hσ ρ) ∈ F ∧
+    0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)}
+  have hSfin : S.Finite := (Set.finite_iUnion fun ρ ↦ (h ρ).finite).subset
+    fun j ⟨ρ, _, hj⟩ ↦ Set.mem_iUnion.2 ⟨ρ, hj⟩
+  -- Every point of the image vanishes outside `S`.
+  have hoff (j : ι) (hj : j ∉ S) {z : V} (hz : z ∈ F) : dualConeMap θ z j = 0 := by
+    rw [dualConeMap_apply]
+    exact (hσ.realCharacter_eq_zero_on_face_iff hi F _).2 (fun ρ hρF ↦ le_antisymm
+      (not_lt.1 fun hpos ↦ hj ⟨ρ, hρF, hpos⟩) (apply_primitiveGenerator_nonneg hi hσ ρ _)) z hz
+  -- Every coordinate vector `eⱼ` with `j ∈ S` lies in the image.
+  have hsingle (j : ι) (hj : j ∈ S) :
+      Pi.single j 1 ∈ F.toPointedCone.map (dualConeMap θ) := by
+    obtain ⟨ρ, hρF, hpos⟩ := hj
+    set c := (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)
+    have hc : (0 : ℝ) < c := by exact_mod_cast hpos
+    refine ⟨(c : ℝ)⁻¹ • i (primitiveGenerator hi hσ ρ),
+      F.toPointedCone.smul_mem (inv_nonneg.2 hc.le) hρF, funext fun k ↦ ?_⟩
+    by_cases hk : k = j
+    · subst hk
+      simp [c, hc.ne']
+    · simp [hk, apply_primitiveGenerator_eq_zero_of_subsingleton hσ (h ρ) hpos hk]
+  refine PointedCone.IsFaceOf.of_mem_of_add_mem_left ?_ fun {x y} hx hy hxy ↦ ?_
+  · rintro _ ⟨z, hz, rfl⟩
+    exact dualConeMap_nonneg θ (F.isFaceOf.le hz)
+  · -- `x` is nonnegative and vanishes outside `S`, so it is a nonnegative combination of the
+    -- coordinate vectors `eⱼ` with `j ∈ S`.
+    obtain ⟨z, hz, hzxy⟩ := PointedCone.mem_map.1 hxy
+    have hx' := (PointedCone.mem_nonneg ℝ (ι → ℝ)).1 hx
+    have hy' := (PointedCone.mem_nonneg ℝ (ι → ℝ)).1 hy
+    have hxS (j : ι) (hj : j ∉ S) : x j = 0 := by
+      have := congrFun hzxy j
+      rw [hoff j hj hz, Pi.add_apply] at this
+      linarith [show 0 ≤ x j from hx' j, show 0 ≤ y j from hy' j]
+    have hsum : x = ∑ j ∈ hSfin.toFinset, x j • Pi.single j (1 : ℝ) := by
+      ext k
+      by_cases hk : k ∈ S <;> simp [Finset.sum_apply, Pi.single_apply, hk, hxS]
+    rw [hsum]
+    exact Submodule.sum_mem _ fun j hj ↦
+      PointedCone.smul_mem _ (hx' j) (hsingle j (hSfin.mem_toFinset.1 hj))
+
+include hσ in
+/-- **The face form of the cone criterion.** At most one coordinate character `θ eⱼ` is positive at
+the primitive generator of each ray of a toric cone `σ` exactly when the map `σ → ℝ^ι≥0` dual to
+`θ` sends every face of `σ` onto a face of the nonnegative orthant. -/
+theorem forall_toricRay_subsingleton_iff_forall_isFaceOf_map_dualConeMap
+    (θ : (ι →₀ ℕ) →+ dualSemigroup hi σ) :
+    (∀ ρ : ToricRay σ,
+      {j | 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)}.Subsingleton) ↔
+      ∀ F : σ.Face,
+        (F.toPointedCone.map (dualConeMap θ)).IsFaceOf (PointedCone.nonneg ℝ (ι → ℝ)) :=
+  ⟨fun h ↦ isFaceOf_map_of_forall_subsingleton hσ h,
+    fun h ρ ↦ subsingleton_of_isFaceOf_map hσ (h ρ.val)⟩
+
+include hσ in
+/-- **The cone criterion for integrality, face form.** A homomorphism `θ` from the free commutative
+monoid on `ι` into the dual semigroup of a toric cone `σ` is integral exactly when the map
+`σ → ℝ^ι≥0` dual to `θ` sends every face of `σ` onto a face of the nonnegative orthant. -/
+theorem isIntegral_iff_forall_isFaceOf_map_dualConeMap (θ : (ι →₀ ℕ) →+ dualSemigroup hi σ) :
+    θ.IsIntegral ↔ ∀ F : σ.Face,
+      (F.toPointedCone.map (dualConeMap θ)).IsFaceOf (PointedCone.nonneg ℝ (ι → ℝ)) :=
+  (isIntegral_iff_forall_toricRay_subsingleton hσ θ).trans
+    (forall_toricRay_subsingleton_iff_forall_isFaceOf_map_dualConeMap hσ θ)
 
 end TauCeti.Toric

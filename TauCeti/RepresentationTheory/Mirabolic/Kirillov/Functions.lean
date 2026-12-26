@@ -747,7 +747,7 @@ theorem smul_apply_eq_zero_of_forall_kirillovAction_inl_eq_self
   have hy : ‖(p : ℚ_[p]) ^ N * (p : ℚ_[p]) ^ m * x‖ ≤ 1 := by
     rw [mul_right_comm, mul_comm, ← zpow_natCast]
     exact Padic.norm_p_zpow_mul_le_one_iff.2 (by simpa using hm.le)
-  have hy0 : (p : ℚ_[p]) ^ N * (p : ℚ_[p]) ^ m * x ≠ 0 := by simp [hp0, zpow_ne_zero]
+  have hy0 : (p : ℚ_[p]) ^ N * (p : ℚ_[p]) ^ m * x ≠ 0 := by simp [hp0]
   refine (ε.kirillovTwist_apply_eq_self_iff_smul_eq_zero ht (Ne.isUnit hy0)
     (hε ⟨_, hy⟩)).1 ?_
   simpa only [kirillovAction_inl_apply, PadicInt.coe_pow, PadicInt.coe_natCast] using

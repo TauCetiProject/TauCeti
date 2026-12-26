@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Basic
 public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
+public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
 import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
 import Mathlib.Analysis.Normed.Operator.Bilinear
 
@@ -54,12 +55,15 @@ passed to `IsCoercive` and `IsCoercive.formSolutionMap` below.
   and `a(S₀ f - S f, S₀ g - S g) = ⟪f, j (S₀ g - S g)⟫`.
 * `TauCeti.CompactFormPair.energy_solutionMap_sub_eq_inner`: the energy of the error
   `S₀ f - S f` is `⟪f, j (S₀ f - S f)⟫`.
+* `TauCeti.CompactFormPair.IsSolutionMap.apply_smul_inclusion_of_mem_formEigenspace`: for a
+  coercive pair, the solution map on `V` sends `λ j u` back to `u` for every variational
+  eigenvector `u` of eigenvalue `λ`.
 * `InnerProductSpace.isCompactOperator_formSolutionMap`: the Lax--Milgram solution map
   `B♯⁻¹ ∘ j†` along a compact operator `j` between Hilbert spaces is compact.
 * `TauCeti.CompactFormPair.IsSolutionMap.eq_formSolutionMap`: when the form is invertible, the
-  solution map on `V` is the Lax--Milgram map `InnerProductSpace.formSolutionMap`; hence it is
-  compact (`TauCeti.CompactFormPair.IsSolutionMap.isCompactOperator`) and has dense range
-  (`TauCeti.CompactFormPair.IsSolutionMap.denseRange`) when `H` is complete.
+  solution map on `V` is the Lax--Milgram map `InnerProductSpace.formSolutionMap`; hence it has
+  dense range (`TauCeti.CompactFormPair.IsSolutionMap.denseRange`), and it is compact when `H` is
+  complete (`TauCeti.CompactFormPair.IsSolutionMap.isCompactOperator`).
 
 ## References
 
@@ -182,6 +186,22 @@ theorem energy_solutionMap_sub_eq_inner (P : CompactFormPair ℝ V H) {L : Submo
     P.energy (S₀ f - S f) = ⟪f, P.inclusion (S₀ f - S f)⟫_ℝ := by
   simpa [energy_def, sub_apply] using h₀.form_sub_apply_sub_apply h f f
 
+/-- **The solution map reproduces eigenvectors.** For a coercive pair, `α ‖u‖² ≤ a(u, u)` with
+`α > 0`, the solution map `S₀` on `V` sends `λ j e` to `e` for every variational eigenvector `e` of
+eigenvalue `λ`, `a(e, v) = λ ⟪j e, j v⟫` for every `v`. -/
+theorem IsSolutionMap.apply_smul_inclusion_of_mem_formEigenspace {P : CompactFormPair ℝ V H}
+    {S₀ : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀) {α : ℝ} (hα : 0 < α)
+    (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {lam : ℝ} {e : V} (he : e ∈ P.formEigenspace lam) :
+    S₀ (lam • P.inclusion e) = e :=
+  ContinuousLinearMap.eq_of_forall_apply_eq_of_coercive (a := P.form)
+    (ℓ := (innerSL ℝ (lam • P.inclusion e)).comp P.inclusion) (W := ⊤) hα
+    (fun u _ ↦ by simpa only [energy_def] using hcoer u)
+    (fun v _ ↦ by simp [mem_formEigenspace.1 he])
+    (fun v _ ↦ by
+      simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply] using
+        h₀.form_apply _ Submodule.mem_top)
+    Submodule.mem_top
+
 variable [CompleteSpace V]
 
 /-- For complete `V` and coercive `P.form`, the Lax–Milgram map `IsCoercive.formSolutionMap` along
@@ -224,13 +244,11 @@ theorem IsSolutionMap.eq_formSolutionMap {P : CompactFormPair ℝ V H} {S₀ : H
   ContinuousLinearMap.ext fun f ↦ InnerProductSpace.eq_formSolutionMap P.form hB P.inclusion
     fun _ ↦ h₀.form_apply f Submodule.mem_top
 
-variable [CompleteSpace H]
-
 /-- When the Fréchet--Riesz operator of the form is invertible, for instance when the form is
-coercive, the solution map on `V` is a compact operator `H → V`: it factors as `B♯⁻¹ ∘ j†` with
-`j† : H → V` compact. -/
-theorem IsSolutionMap.isCompactOperator {P : CompactFormPair ℝ V H} {S₀ : H →L[ℝ] V}
-    (h₀ : P.IsSolutionMap ⊤ S₀)
+coercive, and `H` is complete, the solution map on `V` is a compact operator `H → V`: it factors
+as `B♯⁻¹ ∘ j†` with `j† : H → V` compact. -/
+theorem IsSolutionMap.isCompactOperator [CompleteSpace H] {P : CompactFormPair ℝ V H}
+    {S₀ : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀)
     (hB : IsUnit (InnerProductSpace.continuousLinearMapOfBilin P.form)) :
     IsCompactOperator S₀ := by
   rw [h₀.eq_formSolutionMap hB]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Pairing
 
 -- Only the characterization lemma below accesses the unexposed defining tensor equality.
 import all Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
@@ -32,9 +33,12 @@ product has vanishing differential (`IsMetricCompatible.hasMFDerivAt_inner_of_eq
 (`IsMetricCompatible.eventuallyEq_inner_const_of_cov_eq_zero`), and is constant on preconnected open
 sets (`IsMetricCompatible.inner_eq_of_isPreconnected_of_cov_eq_zero`).
 
-It also records the twice-differentiated product rule for a metric-compatible covariant
-derivative. It supplies the second-derivative calculation used to establish curvature
-skew-adjointness and can be reused in other calculations with metric-compatible connections.
+A metric-compatible covariant derivative preserves the pairing given by the inner product
+(`CovariantDerivative.IsMetricCompatible.preservesPairing`), so the results about
+`CovariantDerivative.PreservesPairing` apply to it, among them the skew-adjointness of the
+curvature. The twice-differentiated metric product rule
+(`CovariantDerivative.IsMetricCompatible.mvfderiv_mvfderiv_inner`) is the inner-product case of
+`CovariantDerivative.PreservesPairing.mvfderiv_mvfderiv`.
 
 It also restates metric compatibility with a bundled metric `g`, installed as the
 `RiemannianBundle` instance, in terms of the inner products of `g`
@@ -166,6 +170,14 @@ theorem IsMetricCompatible.inner_eq_of_isPreconnected_of_cov_eq_zero
       exact continuous_subtypeVal.continuousAt.eventually hev
   exact hloc.apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨y, hy⟩
 
+omit [IsManifold I 1 M] in
+/-- A metric-compatible connection preserves the pairing given by the inner product. -/
+theorem IsMetricCompatible.preservesPairing (hcov : cov.IsMetricCompatible) :
+    cov.PreservesPairing fun x ↦ innerₗ (V x) where
+  mdifferentiableAt _ _ _ hσ hτ := by simpa only [innerₗ_apply_apply] using hσ.inner_bundle hτ
+  mvfderiv_eq _ _ _ hσ hτ v := by
+    simpa only [innerₗ_apply_apply] using hcov.mvfderiv_inner_eq (fun _ ↦ v) hσ hτ
+
 variable {n : ℕ∞ω} [ContMDiffCovariantDerivative cov n]
 
 /-- The twice-differentiated metric product rule for a `C^n` metric-compatible connection. -/
@@ -181,21 +193,10 @@ theorem IsMetricCompatible.mvfderiv_mvfderiv_inner
       (inner ℝ (cov σ x (X x)) (cov τ x (Y x)) +
       inner ℝ (σ x) (cov (fun y ↦ cov τ y (Y y)) x (X x))) := by
   have hn0 : n ≠ 0 := ne_of_gt (lt_of_lt_of_le (by simp) hn)
-  have hYσ := cov.contMDiff_apply hY hσ
-  have hYτ := cov.contMDiff_apply hY hτ
-  have hmetric : (fun y ↦ mvfderiv I (fun z ↦ inner ℝ (σ z) (τ z)) y (Y y)) =
-      fun y ↦ inner ℝ (cov σ y (Y y)) (τ y) + inner ℝ (σ y) (cov τ y (Y y)) := by
-    funext y
-    exact hcov.mvfderiv_inner_eq Y (hσ.mdifferentiable (by simp) y)
-      (hτ.mdifferentiable (by simp) y)
-  rw [hmetric, mvfderiv_fun_add
-    (((hYσ.mdifferentiable hn0).inner_bundle (hτ.mdifferentiable (by simp))) x)
-    (((hσ.mdifferentiable (by simp)).inner_bundle (hYτ.mdifferentiable hn0)) x)]
-  simp only [add_apply]
-  rw [hcov.mvfderiv_inner_eq X (hYσ.mdifferentiable hn0 x)
-      (hτ.mdifferentiable (by simp) x),
-    hcov.mvfderiv_inner_eq X (hσ.mdifferentiable (by simp) x)
-      (hYτ.mdifferentiable hn0 x)]
+  simpa only [innerₗ_apply_apply] using hcov.preservesPairing.mvfderiv_mvfderiv
+    (.of_forall (hσ.mdifferentiable (by simp))) (.of_forall (hτ.mdifferentiable (by simp)))
+    ((cov.contMDiff_apply hY hσ).mdifferentiable hn0 x)
+    ((cov.contMDiff_apply hY hτ).mdifferentiable hn0 x) (X x)
 
 section Torsion
 

@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Vec
 public import TauCeti.Analysis.Matrix.RowMajor
 public import TauCeti.LinearAlgebra.Matrix.BlockSucc
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 public import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Measurability of matrix operations
@@ -46,6 +48,8 @@ of scalars is measurable even at zero.
 * `TauCeti.measurable_unitDiagonalMatrixOfEntries` — assembly from prescribed off-diagonal
   entries is measurable.
 * `Measurable.matrix_det` — the determinant of a measurable family of matrices is measurable.
+* `Matrix.measurable_charpoly_coeff` — the coefficients of the characteristic polynomial are
+  measurable.
 * `TauCeti.measurable_det_submatrix` — the kernel determinants `det [K (xᵢ, xⱼ)]` of a jointly
   measurable kernel are measurable functions of the tuple of points.
 * `TauCeti.measurable_matrix_inv` — matrix inversion is measurable, and the `MeasurableInv`
@@ -253,6 +257,15 @@ theorem _root_.Measurable.matrix_det {m R α : Type*} [Fintype m] [DecidableEq m
     [SecondCountableTopology R] [MeasurableSpace α] {A : α → Matrix m m R} (hA : Measurable A) :
     Measurable fun x ↦ (A x).det :=
   (Continuous.matrix_det continuous_id).measurable.comp hA
+
+/-- Every characteristic coefficient is a measurable function of the matrix, since it is a
+polynomial in the entries. -/
+@[fun_prop]
+theorem _root_.Matrix.measurable_charpoly_coeff {m R : Type*} [Fintype m] [DecidableEq m]
+    [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [MeasurableSpace R] [BorelSpace R]
+    [SecondCountableTopology R] (k : ℕ) :
+    Measurable fun A : Matrix m m R ↦ A.charpoly.coeff k :=
+  (Matrix.continuous_charpoly_coeff k).measurable
 
 /-- The kernel determinant `det [K (xᵢ, xⱼ)]` of a jointly measurable kernel is a measurable
 function of the tuple of points `x`. -/

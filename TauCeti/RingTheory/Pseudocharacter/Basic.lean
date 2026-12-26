@@ -136,6 +136,11 @@ theorem cycleSum_comp {R' F : Type*} [Monoid R] [Monoid R'] [FunLike F R R']
     cycleSum T (f ∘ x) = cycleSum (T ∘ f) x := by
   simp [cycleSum_def, cycleTerm_comp]
 
+/-- A ring homomorphism takes the cycle sums of `T` to the cycle sums of its composite with `T`. -/
+theorem map_cycleSum {B F : Type*} [CommRing B] [FunLike F A B] [RingHomClass F A B] [Monoid R]
+    (f : F) (T : R → A) (x : Fin n → R) : f (cycleSum T x) = cycleSum (f ∘ T) x := by
+  simp [cycleSum_def, cycleTerm_def]
+
 /-- **The cycle-sum recursion.** For `T` with `T(ab) = T(ba)`, adjoining a new last entry `y`
 to `x` gives `T(y)` times the cycle sum of `x`, minus the cycle sums of the tuples obtained from
 `x` by replacing one entry `x k` with `y * x k`. -/

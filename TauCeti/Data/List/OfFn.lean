@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.Tuple.Take
-import TauCeti.Data.Fin.Mk
 import TauCeti.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.FinRange
 
@@ -38,15 +37,14 @@ one when it has an entry `l + 1` (`List.length_contractNth_of_lt`) and leaves it
 otherwise (`List.contractNth_of_length_le`).
 
 Updating a tuple at `i` replaces the entry `i` of its list, keeping the entries before and after
-it (`List.ofFn_update`).
-
+it (`List.ofFn_update`), and removing the entry `i` of a tuple erases it from the list
+(`List.eraseIdx_ofFn`).
 Indexing `List.ofFn v` pairs each entry with its position (`List.zipIdx_ofFn`).
-Erasing position `j` gives the list of `v ∘ j.succAbove`, where `j.succAbove` is the
-order embedding that skips `j` (`List.eraseIdx_ofFn`).
 
 A list `w` is the word `ω 0, …, ω (w.length - 1)` of a sequence `ω` exactly when it is a prefix of
 the word `ω 0, …, ω (n - 1)` for any `n ≥ w.length`
-(`List.ofFn_eq_iff_prefix_ofFn`).
+(`List.ofFn_eq_iff_prefix_ofFn`). In particular the words of the first `m` and of the first `n ≥ m`
+terms of `ω` are comparable (`List.ofFn_prefix_ofFn`).
 -/
 
 public section
@@ -242,31 +240,28 @@ theorem ofFn_eq_iff_prefix_ofFn {w : List α} (ω : ℕ → α) (hn : w.length �
     exact ext_getElem (by simp [hn]) fun i _ _ ↦ by simp
   · exact ext_getElem (by simp) fun i _ hi ↦ by simp [h.getElem hi]
 
+/-- The word of the first `m` terms of a sequence is a prefix of the word of its first `n ≥ m`
+terms. -/
+theorem ofFn_prefix_ofFn (ω : ℕ → α) {m n : ℕ} (hmn : m ≤ n) :
+    (ofFn fun k : Fin m ↦ ω k) <+: ofFn fun k : Fin n ↦ ω k :=
+  (ofFn_eq_iff_prefix_ofFn ω (by simpa using hmn)).1 (ext_getElem (by simp) (by simp))
+
 /-- Indexing a tuple list pairs each entry with its position. -/
 theorem zipIdx_ofFn {α : Type*} {n : ℕ} (v : Fin n → α) :
-    (List.ofFn v).zipIdx = List.ofFn (fun i => (v i, i.val)) := by
-  apply List.ext_getElem
+    (ofFn v).zipIdx = ofFn fun i ↦ (v i, i.val) := by
+  apply ext_getElem
   · simp
   · intro i hi hj
-    simp [List.getElem_zipIdx]
+    simp [getElem_zipIdx]
 
-/-- Erasing position `j` of a tuple list gives the list of the tuple restricted along
-`j.succAbove`, the order embedding that skips `j`. -/
-theorem eraseIdx_ofFn {α : Type*} {n : ℕ} (v : Fin (n + 1) → α)
-    (j : Fin (n + 1)) :
-    (List.ofFn v).eraseIdx j.val = List.ofFn (v ∘ j.succAbove) := by
-  rcases j with ⟨j, hj⟩
-  apply List.ext_getElem
-  · rw [List.length_eraseIdx_of_lt (by simpa using hj)]
-    simp
-  · intro i hi hi'
-    rw [List.getElem_eraseIdx, List.getElem_ofFn]
-    split
-    · next h =>
-        rw [List.getElem_ofFn]
-        simp only [Function.comp_apply, Fin.succAbove_mk_of_lt hj (by simpa using hi') h]
-    · next h =>
-        simp only [List.getElem_ofFn, Function.comp_apply]
-        rw [Fin.succAbove_mk_of_le hj (by simpa using hi') (Nat.le_of_not_gt h)]
+/-- Erasing the entry `i` of the list of a tuple gives the list of the tuple with the entry `i`
+removed. -/
+theorem eraseIdx_ofFn {α : Type*} {n : ℕ} (f : Fin (n + 1) → α) (i : Fin (n + 1)) :
+    (ofFn f).eraseIdx i = ofFn fun j ↦ f (i.succAbove j) := by
+  refine ext_getElem (by rw [length_eraseIdx_of_lt (by simp), length_ofFn,
+    length_ofFn, Nat.add_sub_cancel]) fun j h₁ h₂ ↦ ?_
+  rw [getElem_eraseIdx]
+  simp only [List.getElem_ofFn, Fin.succAbove, Fin.lt_def]
+  split_ifs <;> simp_all
 
 end List

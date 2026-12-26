@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
+public import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import TauCeti.Data.Int.Sign
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.TsumDivisorsAntidiagonal
@@ -45,6 +46,10 @@ Away from the real axis, `π cot (π u)` tends to `-π i` as `Im u → ∞`, and
 * `Complex.cot_pi_div_two`: the cotangent vanishes at `π/2`.
 * `Complex.cot_periodic`, `Complex.cot_add_pi`: the cotangent is `π`-periodic.
 * `Complex.one_div_sin_two_mul`: the cosecant of twice an angle is a difference of cotangents.
+* `Complex.exp_add_exp_eq_neg_I_mul_cot_mul_sub`: with `e(t) = exp (2π i t)`,
+  `e(w) + e(z) = -i cot (π (w - z)) (e(w) - e(z))` where `sin (π (w - z)) ≠ 0`.
+* `Real.measurable_cot`: the real cotangent is measurable.
+* `Real.norm_one_sub_I_mul_cot`, `Real.norm_one_add_I_mul_cot`: `‖1 ∓ i cot x‖ = |sin x|⁻¹`.
 * `TauCeti.hasSum_one_div_sub_intCast_add_one_div_intCast`: the expansion over `ℤ`.
 * `TauCeti.hasSum_pi_mul_cot_pi_mul_add_pi_mul_I`: the `q`-expansion in the upper half-plane.
 * `TauCeti.hasSum_pi_mul_cot_pi_mul_div_add_pi_mul_I`,
@@ -112,6 +117,24 @@ theorem one_div_sin_two_mul (z : ℂ) : 1 / sin (2 * z) = cot z - cot (2 * z) :=
   field_simp [hs, hc]
   ring
 
+/-- For `z w : ℂ` with `sin (π (w - z)) ≠ 0`, `e(t) = exp (2π i t)` satisfies
+`e(w) + e(z) = -i cot (π (w - z)) (e(w) - e(z))`. -/
+theorem exp_add_exp_eq_neg_I_mul_cot_mul_sub {z w : ℂ} (h : sin (π * (w - z)) ≠ 0) :
+    exp (2 * π * I * w) + exp (2 * π * I * z) =
+      -I * cot (π * (w - z)) * (exp (2 * π * I * w) - exp (2 * π * I * z)) := by
+  -- `exp (2π i (w - z)) ≠ 1`: otherwise `w - z` is an integer `n` and `sin (π n) = 0`.
+  have h1 : 1 - exp (2 * π * I * (w - z)) ≠ 0 := fun h0 ↦ by
+    obtain ⟨n, hn⟩ := exp_eq_one_iff.mp (sub_eq_zero.mp h0).symm
+    have hn' : w - z = n := mul_left_cancel₀ two_pi_I_ne_zero (hn.trans (mul_comm _ _))
+    exact h (by rw [hn', mul_comm, sin_int_mul_pi])
+  have hw : exp (2 * π * I * w) = exp (2 * π * I * z) * exp (2 * π * I * (w - z)) := by
+    rw [← exp_add]
+    congr 1
+    ring
+  rw [cot_pi_eq_exp_ratio, hw]
+  field_simp [h1]
+  ring
+
 end Complex
 
 namespace Real
@@ -126,12 +149,29 @@ theorem cot_pi_sub (x : ℝ) : cot (π - x) = -cot x := by
 theorem cot_neg (x : ℝ) : cot (-x) = -cot x := by
   exact_mod_cast Complex.cot_neg (x : ℂ)
 
+/-- The real cotangent is measurable. -/
+@[fun_prop]
+theorem measurable_cot : Measurable cot := by
+  simp_rw [funext cot_eq_cos_div_sin]
+  fun_prop
+
 /-- The squared cosecant is one plus the squared cotangent away from the poles. -/
 theorem inv_sin_sq_eq_one_add_cot_sq {x : ℝ} (hx : sin x ≠ 0) :
     (sin x ^ 2)⁻¹ = 1 + cot x ^ 2 := by
   have hcos : cos (π / 2 - x) ≠ 0 := by rwa [cos_pi_div_two_sub]
   simpa only [cos_pi_div_two_sub, tan_pi_div_two_sub, tan_inv_eq_cot, inv_inv] using
     (congrArg (·⁻¹) (inv_one_add_tan_sq hcos)).symm
+
+/-- For `x : ℝ` with `sin x ≠ 0`, `‖1 - I * cot x‖ = |sin x|⁻¹`. -/
+theorem norm_one_sub_I_mul_cot {x : ℝ} (hx : sin x ≠ 0) :
+    ‖(1 : ℂ) - Complex.I * (Real.cot x : ℂ)‖ = |sin x|⁻¹ := by
+  rw [Complex.norm_def, Complex.normSq_apply]
+  simp [-Complex.ofReal_cot, ← sq, ← inv_sin_sq_eq_one_add_cot_sq hx, Real.sqrt_sq_eq_abs]
+
+/-- For `x : ℝ` with `sin x ≠ 0`, `‖1 + I * cot x‖ = |sin x|⁻¹`. -/
+theorem norm_one_add_I_mul_cot {x : ℝ} (hx : sin x ≠ 0) :
+    ‖(1 : ℂ) + Complex.I * (Real.cot x : ℂ)‖ = |sin x|⁻¹ := by
+  simpa [cot_neg, sin_neg] using norm_one_sub_I_mul_cot (x := -x) (by simpa using hx)
 
 /-- The cotangent subtraction formula, written without dividing by the difference of the
 cotangents. -/

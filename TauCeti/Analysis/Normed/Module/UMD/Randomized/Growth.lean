@@ -73,11 +73,7 @@ private theorem betaCubeRandom_binary_le (ι : Type*) [Fintype ι] [Nonempty ι]
   have hcard : Fintype.card (Fin n → Bool) ≤ Fintype.card ι := by
     simpa only [Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] using
       Nat.pow_log_le_self 2 (Fintype.card_ne_zero : Fintype.card ι ≠ 0)
-  let e : (Fin n → Bool) ↪ ι := Classical.choice (Function.Embedding.nonempty_of_card_le hcard)
-  let T : ((Fin n → Bool) → ℝ) →ₗᵢ[ℝ] (ι → ℝ) :=
-    (PiLp.equivₗᵢ (𝕜 := ℝ) (fun _ : ι ↦ ℝ)).toLinearIsometry.comp
-      ((LinearIsometry.piLpExtendByZero ∞ ℝ ℝ e).comp
-        (PiLp.equivₗᵢ (𝕜 := ℝ) (fun _ : Fin n → Bool ↦ ℝ)).symm.toLinearIsometry)
+  obtain ⟨T⟩ := nonempty_linearIsometry_pi_of_card_le (𝕜 := ℝ) (E := ℝ) hcard
   exact T.betaCubeRandom_le b p
 
 /-- The upper dyadic randomized constant on a finite real supremum-norm space grows at least

@@ -25,8 +25,11 @@ strong-transformation naturality isomorphisms are computed by
 family of morphisms `f i : X i ⟶ S` to descent data for `G`
 (`Pseudofunctor.StrongTrans.mapDescentData`),
 compatibly with the functors from the fibres over `S` up to the naturality isomorphisms of `η`
-(`Pseudofunctor.StrongTrans.toDescentDataCompMapDescentDataIso`). This is compatible with
-identities and composites of strong transformations (`StrongTrans.mapDescentDataId`,
+(`Pseudofunctor.StrongTrans.toDescentDataCompMapDescentDataIso`). When the
+descent functor of `G` is fully faithful, a morphism between the descent data of two objects `M` and
+`N` of `F` over `S` therefore has an image that glues to a morphism `η M ⟶ η N`
+(`Pseudofunctor.StrongTrans.map_preimage_mapDescentData_map`). The functor on descent data is
+compatible with identities and composites of strong transformations (`StrongTrans.mapDescentDataId`,
 `StrongTrans.mapDescentDataComp`), and a modification `Γ : φ ⟶ φ'` induces a natural
 transformation `φ.mapDescentData f ⟶ φ'.mapDescentData f` (`StrongTrans.mapDescentData₂`). These
 are the fibrewise part of the functoriality of the stackification of prestacks in strong
@@ -65,6 +68,9 @@ The descent data, prestacks and stacks are Mathlib's `Pseudofunctor.DescentData`
   by a strong transformation.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_mapDescentData`: it is an equivalence
   when the components are.
+* `CategoryTheory.Pseudofunctor.StrongTrans.bijective_toDescentData_map_iff`: descent of morphisms
+  between two given objects is tested on their images under a transformation with fully faithful
+  components.
 * `CategoryTheory.Pseudofunctor.StrongTrans.mem_essImage_of_toDescentData`: descent of the
   essential image along a transformation with fully faithful components.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_toDescentData_of_essImage`: effective
@@ -511,6 +517,38 @@ def toDescentDataCompMapDescentDataIso :
       ext i
       exact (η.naturality (f i).op.toLoc).hom.toNatTrans.naturality φ)
 
+variable {f} in
+/-- **Gluing along `η`.** Let the descent functor of `G` along `f` be fully faithful. A morphism `Ψ`
+from the image under `η` of the descent datum of `M` to the descent datum of `z` glues to a morphism
+`η M ⟶ z`, whose pullback along `f i` is `Ψ.hom i` composed with the inverse naturality isomorphism
+of `η`. -/
+lemma map_preimage_toDescentDataCompMapDescentDataIso_inv_app_comp
+    (hG : (G.toDescentData f).FullyFaithful) {M : F.obj (.mk (op S))} {z : G.obj (.mk (op S))}
+    (Ψ : (η.mapDescentData f).obj ((F.toDescentData f).obj M) ⟶ (G.toDescentData f).obj z)
+    (i : ι) :
+    (G.map (f i).op.toLoc).toFunctor.map
+        (hG.preimage ((η.toDescentDataCompMapDescentDataIso f).inv.app M ≫ Ψ)) =
+      (η.naturality (f i).op.toLoc).inv.toNatTrans.app M ≫ Ψ.hom i := by
+  rw [DescentData.toDescentData_preimage_hom, DescentData.comp_hom,
+    toDescentDataCompMapDescentDataIso_inv_app_hom]
+  -- The two sides differ only in the implicit objects of `≫`.
+  rfl
+
+variable {f} in
+/-- Let the descent functor of `G` along `f` be fully faithful. The image under `η` of a morphism
+`Φ` between the descent data of `M` and `N` glues to a morphism `η M ⟶ η N`, whose pullback along
+`f i` is the image `StrongTrans.mapPullHom` of `Φ.hom i`. -/
+lemma map_preimage_mapDescentData_map (hG : (G.toDescentData f).FullyFaithful)
+    {M N : F.obj (.mk (op S))} (Φ : (F.toDescentData f).obj M ⟶ (F.toDescentData f).obj N)
+    (i : ι) :
+    (G.map (f i).op.toLoc).toFunctor.map
+        (hG.preimage ((η.toDescentDataCompMapDescentDataIso f).inv.app M ≫
+          (η.mapDescentData f).map Φ ≫ (η.toDescentDataCompMapDescentDataIso f).hom.app N)) =
+      η.mapPullHom (Φ.hom i) := by
+  rw [map_preimage_toDescentDataCompMapDescentDataIso_inv_app_comp, DescentData.comp_hom,
+    toDescentDataCompMapDescentDataIso_hom_app_hom, mapDescentData_map_hom]
+  exact (η.mapPullHom_def _).symm
+
 variable (F) in
 /-- Descent data mapped along the identity strong transformation are isomorphic to the original
 ones, through identities. -/
@@ -876,6 +914,16 @@ noncomputable def StrongTrans.fullyFaithfulToDescentData
   have := (η.fullyFaithfulMapDescentData f hη).faithful
   .ofCompFaithful (G := η.mapDescentData f)
     (((hη S).comp hG).ofIso (η.toDescentDataCompMapDescentDataIso f).symm)
+
+/-- If the components of `η : F ⟶ G` are fully faithful, then morphisms `M ⟶ N` of `F` satisfy
+descent along a family `f` if and only if morphisms between the images of `M` and `N` in `G` do. -/
+theorem StrongTrans.bijective_toDescentData_map_iff
+    (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.FullyFaithful) (M N : F.obj (.mk (op S))) :
+    Function.Bijective ((F.toDescentData f).map : (M ⟶ N) → _) ↔
+      Function.Bijective ((G.toDescentData f).map :
+        ((η.app (.mk (op S))).toFunctor.obj M ⟶ (η.app (.mk (op S))).toFunctor.obj N) → _) := by
+  rw [Pseudofunctor.bijective_toDescentData_map_iff, Pseudofunctor.bijective_toDescentData_map_iff]
+  exact Presieve.isSheafFor_iff_of_iso (η.presheafHomIsoOfFullyFaithful hη M N)
 
 /-- Effective descent restricts to a fibrewise full subcategory when membership in its
 essential image can be checked on the cover. -/

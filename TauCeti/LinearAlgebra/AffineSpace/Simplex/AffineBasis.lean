@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.AffineSpace.Basis
-public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
+public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
 import TauCeti.LinearAlgebra.AffineSpace.Basis
 
 /-!
@@ -24,7 +24,9 @@ and the affine span of a face is cut out
 by the vanishing of the coordinates at the vertices outside the face
 (`Affine.Simplex.mem_affineSpan_face_iff`, `Affine.Simplex.mem_affineSpan_faceOpposite_iff`). In
 particular the `i`-th coordinate vanishes on the closed facet opposite the vertex `vᵢ`
-(`Affine.Simplex.coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite`).
+(`Affine.Simplex.coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite`), and the centroid
+of that facet has all other coordinates equal to `1 / n`
+(`Affine.Simplex.coord_affineBasis_faceOppositeCentroid`).
 Over an ordered ring, the closed simplex is cut out by the nonnegativity of the coordinates
 (`Affine.Simplex.mem_closedInterior_iff_coord_nonneg`), the open simplex by their positivity
 (`Affine.Simplex.mem_interior_iff_coord_pos`), and a closed facet by the nonnegativity of the
@@ -85,6 +87,19 @@ theorem coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite [Nontrivial
     (hx : x ∈ (s.faceOpposite i).closedInterior) : (s.affineBasis hs).coord i x = 0 :=
   (s.mem_affineSpan_faceOpposite_iff hs i).1
     ((s.faceOpposite i).closedInterior_subset_affineSpan hx)
+
+/-- The barycentric coordinates of the centroid of the facet opposite the vertex `vᵢ` are `0` at
+`i` and `1 / n` at the other `n` vertices. -/
+theorem coord_affineBasis_faceOppositeCentroid {𝕜 : Type*} [DivisionRing 𝕜] [CharZero 𝕜]
+    [Module 𝕜 V] [NeZero n] (t : Simplex 𝕜 P n) (ht : affineSpan 𝕜 (Set.range t.points) = ⊤)
+    (i j : Fin (n + 1)) :
+    (t.affineBasis ht).coord j (t.faceOppositeCentroid i) = if j = i then 0 else (n : 𝕜)⁻¹ := by
+  have hsum : ∑ _l ∈ ({i}ᶜ : Finset (Fin (n + 1))), (n : 𝕜)⁻¹ = 1 := by
+    simp [card_compl, NeZero.ne n]
+  rw [faceOppositeCentroid_eq_affineCombination, ← t.coe_affineBasis ht]
+  split_ifs with h
+  · exact (t.affineBasis ht).coord_apply_combination_of_notMem (by simp [h]) hsum
+  · exact (t.affineBasis ht).coord_apply_combination_of_mem (by simpa using h) hsum
 
 section Order
 

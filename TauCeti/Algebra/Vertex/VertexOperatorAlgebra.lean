@@ -132,6 +132,15 @@ theorem grading_eq_eigenspace_L_zero (d : ℤ) :
     (fun j v hv ↦ Module.End.mem_eigenspace_iff.mpr (A.L_zero_apply hv))
     A.isInternal_grading.submodule_iSup_eq_top Int.cast_injective d).symm
 
+/-- A linear map sends every state into a submodule `p` once it sends every homogeneous state
+into `p`. -/
+theorem apply_mem_of_forall_mem_grading {W : Type*} [AddCommMonoid W] [Module K W]
+    {p : Submodule K W} (f : V →ₗ[K] W)
+    (h : ∀ d u, u ∈ A.grading d → f u ∈ p) (u : V) : f u ∈ p := by
+  have hle : (⨆ d, A.grading d) ≤ p.comap f := iSup_le fun d u hu ↦ h d u hu
+  rw [A.isInternal_grading.submodule_iSup_eq_top] at hle
+  exact hle Submodule.mem_top
+
 /-- The Virasoro mode `L(-1)` equals the translation operator. -/
 @[simp]
 theorem L_neg_one_eq_translation : A.L (-1) = A.translation := by
@@ -141,6 +150,12 @@ theorem L_neg_one_eq_translation : A.L (-1) = A.translation := by
   rw [L_def]
   simpa only [neg_add_cancel] using
     (A.field_ncoeff_zero_field_conformalVector_apply v).trans (A.field_translation v).symm
+
+/-- The translation operator raises the weight by one: `T V_d ⊆ V_{d+1}`. -/
+theorem translation_apply_mem_grading {d : ℤ} {v : V} (hv : v ∈ A.grading d) :
+    A.translation v ∈ A.grading (d + 1) := by
+  have h := (A.hasWeight_field hv).map_mem (-2) A.vacuum_mem_grading_zero
+  rwa [← A.translation_apply, show (0 : ℤ) + d - -2 - 1 = d + 1 by ring] at h
 
 
 end VertexOperatorAlgebraAxioms

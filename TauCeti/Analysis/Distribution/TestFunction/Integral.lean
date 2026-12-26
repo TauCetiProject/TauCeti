@@ -13,7 +13,7 @@ public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Topology.ContinuousMap.CompactlySupported
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.InnerProductSpace.LinearMap
-import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.CompactlySupported
 import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
@@ -214,17 +214,7 @@ the integral of a nonnegative test function that is at least one on `K`. -/
 theorem measureReal_le_integral [OpensMeasurableSpace E] {ψ : 𝓓^{n}(Ω, ℝ)} (ν : Measure Ω)
     [IsFiniteMeasureOnCompacts ν] (hψ : ∀ x, 0 ≤ ψ x) {K : Set E} (hK : ∀ x ∈ K, 1 ≤ ψ x) :
     ν.real (((↑) : Ω → E) ⁻¹' K) ≤ ∫ x, ψ x ∂ν := by
-  -- The set where `ψ ≥ 1` lies in the compact set `tsupport ψ`, so it has finite measure.
-  have hfin : ν {x : Ω | 1 ≤ ψ x} ≠ ⊤ := by
-    have hc := ψ.toCompactlySupportedContinuousMap.hasCompactSupport.isCompact
-    rw [tsupport_toCompactlySupportedContinuousMap] at hc
-    refine measure_ne_top_of_subset (fun x (hx : 1 ≤ ψ x) ↦ ?_) hc.measure_ne_top
-    exact subset_tsupport _ (one_pos.trans_le hx).ne'
-  calc ν.real (((↑) : Ω → E) ⁻¹' K) ≤ ν.real {x : Ω | 1 ≤ ψ x} :=
-        measureReal_mono (fun x hx ↦ hK x hx) hfin
-    _ ≤ ∫ x, ψ x ∂ν := by
-        simpa using mul_meas_ge_le_integral_of_nonneg (f := fun x : Ω ↦ ψ x)
-          (ae_of_all _ fun x ↦ hψ x) ψ.integrable_subtype 1
+  exact ψ.integrable_subtype.measureReal_le_integral (ae_of_all _ fun x ↦ hψ x) fun x hx ↦ hK x hx
 
 /-- A continuous pairing, semilinear in the test function and linear in the locally integrable
 factor, is integrable on the subspace `Ω`. This includes both bilinear maps and inner products. -/
@@ -407,7 +397,7 @@ theorem _root_.IsOpen.eqOn_zero_of_integral_contDiff_smul_eq_zero [FiniteDimensi
     EqOn d 0 U := by
   -- The test integrands are continuous with compact support, so restricting the measure
   -- to the Borel σ-algebra preserves their integrals and lets us use Mathlib's a.e. lemma.
-  have hm := OpensMeasurableSpace.borel_le (α := E)
+  have hm := OpensMeasurableSpace.borel_le (X := E)
   let : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
   have : IsFiniteMeasureOnCompacts (μ.trim hm) :=

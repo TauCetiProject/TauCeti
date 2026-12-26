@@ -36,10 +36,9 @@ variable {Γ Γ' : Subgroup (GL (Fin 2) ℝ)} {k : ℤ}
 theorem restrict_mem_cuspFormSubmodule [Γ.HasDetOne] [Γ'.HasDetOne] (h : Γ' ≤ Γ)
     {f : ModularForm Γ k} (hf : f ∈ cuspFormSubmodule Γ k) :
     restrict h f ∈ cuspFormSubmodule Γ' k := by
-  obtain ⟨g, rfl⟩ := hf
-  refine ⟨CuspForm.restrict h g, ext fun z ↦ ?_⟩
-  rw [CuspForm.toModularFormₗ_apply, CuspForm.coe_restrict, coe_restrict,
-    CuspForm.toModularFormₗ_apply]
+  apply (isCuspForm_iff _).mpr
+  intro c hc
+  simpa only [coe_restrict] using (isCuspForm_iff f).mp hf (hc.mono h)
 
 /-- The trace of a cusp form is a cusp form. -/
 theorem traceₗ_mem_cuspFormSubmodule [Γ.HasDetOne] [Γ'.HasDetOne] [Γ'.IsFiniteRelIndex Γ]

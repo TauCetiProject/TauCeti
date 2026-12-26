@@ -70,8 +70,9 @@ representation, makes `G` a group, as does averaging over `G`
   invariant form identifies `ρ` with its dual.
 * `TauCeti.Representation.IsInvariantForm.toDual_symm_dual_apply`: the inverse `V* → V` of a
   nondegenerate invariant form intertwines `ρ.dual` with `ρ`.
-* `TauCeti.Representation.IsInvariantForm.kerRepresentation`: the restriction of `ρ` to the left
-  radical of an invariant form.
+* `TauCeti.Representation.IsInvariantForm.kerSubrepresentation`: the left radical of an invariant
+  form, as a subrepresentation, and `TauCeti.Representation.IsInvariantForm.kerRepresentation`, the
+  restriction of `ρ` to it.
 
 ## Main results
 
@@ -91,6 +92,8 @@ representation, makes `G` a group, as does averaging over `G`
   `B v` through `ρ`.
 * `TauCeti.Representation.IsInvariantForm.stabilizer_dual_apply_eq_stabilizer`: for an injective
   invariant form, the stabilizer of the covector `B v` is the stabilizer of `v`.
+* `TauCeti.Representation.IsInvariantForm.apply_dual_of_apply_eq`: a right inverse `V* → V` of an
+  injective invariant form intertwines `ρ.dual` with `ρ`.
 * `TauCeti.Representation.invariantForms_eq_invariants_linHom_dual`: the invariant forms are the
   invariants of `linHom ρ ρ.dual`.
 * `TauCeti.Representation.symmetricInvariantForms_inf_alternatingInvariantForms`: away from
@@ -441,15 +444,37 @@ theorem IsInvariantForm.apply_mem_ker (hB : IsInvariantForm ρ B) (g : G) {x : V
   ext y
   rw [hB.apply_left, hx, LinearMap.zero_apply, LinearMap.zero_apply]
 
-/-- The restriction of `ρ` to the left radical `ker B = {x | B x = 0}` of an invariant form: the
-kernel of `B`, read as an intertwiner from `ρ` to `ρ.dual`, is a subrepresentation. -/
+/-- **The left radical of an invariant form**, `{x | B x = 0}`, as a subrepresentation: the kernel
+of `B`, read as an intertwiner from `ρ` to `ρ.dual`. -/
+def IsInvariantForm.kerSubrepresentation (hB : IsInvariantForm ρ B) : Subrepresentation ρ :=
+  (B.intertwiningMap_of_isIntertwiningMap ρ ρ.dual
+    ((isInvariantForm_iff_isIntertwiningMap ρ B).mp hB).isIntertwining).ker
+
+/-- The left radical of an invariant form `B` carries the submodule `ker B`. -/
+@[simp]
+theorem IsInvariantForm.toSubmodule_kerSubrepresentation (hB : IsInvariantForm ρ B) :
+    hB.kerSubrepresentation.toSubmodule = LinearMap.ker B :=
+  (rfl)
+
+/-- A vector `x` lies in the left radical of an invariant form `B` exactly when `B x = 0`. -/
+@[simp]
+theorem IsInvariantForm.mem_kerSubrepresentation (hB : IsInvariantForm ρ B) {x : V} :
+    x ∈ hB.kerSubrepresentation ↔ B x = 0 :=
+  LinearMap.mem_ker
+
+/-- The left radical of an invariant form is everything exactly when the form is zero. -/
+@[simp]
+theorem IsInvariantForm.kerSubrepresentation_eq_top_iff (hB : IsInvariantForm ρ B) :
+    hB.kerSubrepresentation = ⊤ ↔ B = 0 := by
+  rw [← Subrepresentation.toSubmodule_inj, Subrepresentation.toSubmodule_top,
+    toSubmodule_kerSubrepresentation, LinearMap.ker_eq_top]
+
+/-- The restriction of `ρ` to the left radical `ker B = {x | B x = 0}` of an invariant form. -/
 def IsInvariantForm.kerRepresentation (hB : IsInvariantForm ρ B) :
     Representation k G (LinearMap.ker B) :=
-  -- The carrier of `IntertwiningMap.ker f` is `LinearMap.ker f.toLinearMap` by definition, and
-  -- `LinearMap.intertwiningMap_of_isIntertwiningMap` keeps `B` as its underlying linear map, so
-  -- this carrier is `LinearMap.ker B` by unfolding these two structure projections.
-  (B.intertwiningMap_of_isIntertwiningMap ρ ρ.dual
-    ((isInvariantForm_iff_isIntertwiningMap ρ B).mp hB).isIntertwining).ker.toRepresentation
+  -- The carrier of `hB.kerSubrepresentation` is `LinearMap.ker B` by definition, as
+  -- `IsInvariantForm.toSubmodule_kerSubrepresentation` records.
+  hB.kerSubrepresentation.toRepresentation
 
 @[simp]
 theorem IsInvariantForm.coe_kerRepresentation_apply (hB : IsInvariantForm ρ B) (g : G)
@@ -466,6 +491,16 @@ theorem IsInvariantForm.stabilizer_dual_apply_eq_stabilizer (hB : IsInvariantFor
   _root_.Representation.IntertwiningMap.stabilizer_apply_eq_of_injective
     (LinearMap.intertwiningMap_of_isIntertwiningMap ρ ρ.dual B
       ((isInvariantForm_iff_isIntertwiningMap ρ B).mp hB).isIntertwining) hB' v
+
+/-- **A right inverse of an injective invariant form intertwines `ρ.dual` with `ρ`.** If `B` is
+an injective invariant form and `K : V* → V` satisfies `B (K ν) = ν`, then
+`K (ρ.dual g ν) = ρ g (K ν)`. Unlike
+`TauCeti.Representation.IsInvariantForm.toDual_symm_dual_apply`, this needs neither finite
+dimension nor a field, and `K` is any right inverse of `B`. -/
+theorem IsInvariantForm.apply_dual_of_apply_eq (hB : IsInvariantForm ρ B)
+    (hB' : Function.Injective B) {K : Module.Dual k V →ₗ[k] V} (hKB : ∀ ν, B (K ν) = ν) (g : G)
+    (ν : Module.Dual k V) : K (ρ.dual g ν) = ρ g (K ν) :=
+  hB' (by rw [hKB, ← hB.dual_apply, hKB])
 
 end Group
 

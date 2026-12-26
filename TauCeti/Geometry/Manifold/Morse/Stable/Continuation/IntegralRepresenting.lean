@@ -20,7 +20,7 @@ and `𝔬₁ : TauCeti.MorseOrientation f₁ X₁` orient their unstable manifol
 `N(x, y)` along the identity of `M` (`TauCeti.IsAdaptedPseudoGradient.morseContinuationSpace`)
 carry representing continuation chain systems with coefficients in a ring whose only unit is `1`,
 such as `ZMod 2` (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
-`IsMorseSmalePair.exists_continuationChainSystem_isRepresenting_of_le_add_one`).
+`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_isCollared`).
 This file gives them with integral coefficients when every continuation space has dimension at
 most one, `ind x ≤ ind y + 1`, as for Morse functions on the circle.
 
@@ -484,6 +484,7 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
     Ioo_subset_Iio_self.trans (hdense₀ x)
   have hIoo₁ (x y : criticalPoints 𝓘(ℝ, E) f₁) : Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁) :=
     Ioo_subset_Ioi_self.trans (hdense₁ y)
+  have hid := isMorseSmaleMap_id_iff.2 h
   have hjB (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E) f₁) :=
     compl_range_subtypeVal_compl
       (α := TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y))
@@ -501,9 +502,8 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
         (hIoo₀ x) fun w ↦ hIoo₁ w y).isOpen_compl
   have hcol (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E) f₁)
       (_ : (manifoldMorseIndex 𝓘(ℝ, E) f₁ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x) :=
-    (hjB x y).symm ▸ h.isCollared_morseContinuationSpaceBoundary_of_le_add_two (hf₁ := hf₁) h₀ h₁
-      hf₀ hc₀ hc₁ hdense₀ hdense₁ ((hind x y).trans (Nat.le_succ _))
-      fun _ ↦ absurd (hind x y) (by omega)
+    (hjB x y).symm ▸ hid.isCollared_morseContinuationSpaceBoundary_of_le_add_one (hf₁ := hf₁) h₀
+      h₁ hf₀ contMDiff_id hc₀ hc₁ (hdense₀ x) (hdense₁ y) (hind x y)
   -- The unbroken trajectories and configurations are manifolds of dimensions `ind x - ind y - 1`
   -- and `ind x - ind y`, and the boundaries of the continuation spaces of dimension
   -- `ind x - ind y - 1`.
@@ -532,8 +532,8 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
       ↥(range (Subtype.val :
         ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)ᶜ →
           TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)))ᶜ :=
-    (h.nonempty_chartedSpace_compl_range_subtypeVal_compl_morseContinuationSpaceBoundary h₀ h₁ hf₀
-      hc₀ hc₁ hdense₀ hdense₁ ((hind x y).trans (by omega))).some
+    (hid.nonempty_chartedSpace_compl_range_subtypeVal_compl_morseContinuationSpaceBoundary h₀ h₁
+      hf₀ contMDiff_id hc₀ hc₁ hdense₀ hdense₁ ((hind x y).trans (by omega))).some
   -- The rigid trajectories are oriented by their signs, and the twisting chain systems represent
   -- their fundamental classes.
   obtain ⟨hj₀, hcolO₀, σ₀, hσ₀, hS₀'⟩ := h₀.exists_isRepresenting_rigidTrajectoryOrientation hf₀
@@ -589,8 +589,8 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
       hf₀ hc₀ hc₁ hdense₀ hdense₁ x w y _)
     -- The face interiors are dense in the boundary and pairwise disjoint.
     (hU := fun x y _ ↦
-      h.dense_setOf_mem_range_morseContinuationSpaceSourceComp_or_morseContinuationSpaceTargetComp
-        h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ x y)
+      hid.dense_setOf_mem_range_morseContinuationSpaceSourceComp_or_morseContinuationSpaceTargetComp
+        h₀ h₁ hf₀ contMDiff_id hc₀ hc₁ hdense₀ hdense₁ x y)
     (hUκ := fun x z z' y _ _ hz ↦ by
       rw [Set.range_restrict_prod]
       exact disjoint_range_morseContinuationSpaceSourceComp_image hc₀ hIoo₀ hz)
@@ -687,8 +687,9 @@ Then every continuation space `N(x, y)` with `ind y ≤ ind x` has an integral f
 continuation chain system from `S₀` to `S₁` represents these classes and gives every rigid
 continuation trajectory the sign of its end for `𝔬₀` and `𝔬₁`: its `0`-chains are the coefficients
 of the integral continuation map. This is the integral form of
-`IsMorseSmalePair.exists_continuationChainSystem_isRepresenting_of_le_add_one`, with the
-orientations of the continuation spaces of Barraud, Damian, Humilière and Oancea, Chapter 6. -/
+`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_isCollared` along the identity,
+with the orientations of the continuation spaces of Barraud, Damian, Humilière and Oancea,
+Chapter 6. -/
 theorem exists_continuationChainSystem_isRepresenting_of_morseOrientation
     [Fintype (criticalPoints 𝓘(ℝ, E) f₀)] [Fintype (criticalPoints 𝓘(ℝ, E) f₁)]
     (hind : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E) f₁),

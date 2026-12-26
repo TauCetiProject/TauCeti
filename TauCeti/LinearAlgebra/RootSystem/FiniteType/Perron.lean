@@ -105,7 +105,7 @@ theorem exists_pos_mulVec_eq_smul [Fintype B] [Nontrivial B] (h : IsFiniteType A
   refine ⟨2 - r, ?_, by linarith, y, hy, hAy⟩
   -- Evaluate the positive definite symmetrization `D A` at `y`: it is `(2 - r) ∑ d i * y i ^ 2`.
   obtain ⟨d, hd, hpd⟩ := h.exists_symmetrizer
-  have hpdR := (TauCeti.Matrix.posDef_map_ratCast_iff (K := ℝ)).2 hpd
+  have hpdR := (Matrix.posDef_map_ratCast_iff (K := ℝ)).2 hpd
   obtain ⟨i₀⟩ := (inferInstance : Nonempty B)
   have hy0 : y ≠ 0 := fun h0 ↦ (hy i₀).ne' (by simp [h0])
   have hpos := hpdR.dotProduct_mulVec_pos hy0

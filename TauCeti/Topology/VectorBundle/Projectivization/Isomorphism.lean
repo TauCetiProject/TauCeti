@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney
 public import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric
-import TauCeti.Topology.VectorBundle.Riemannian.Induced
+import TauCeti.Topology.VectorBundle.Riemannian.Induced.Basic
 import TauCeti.Topology.VectorBundle.Riemannian.MetricChange.Basic
 
 /-!

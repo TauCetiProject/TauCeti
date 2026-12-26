@@ -732,7 +732,7 @@ theorem exists_addMonoidHom_hurewiczIntHom_eq_clutchingNumberHom :
   rw [HomotopyGroup.hurewiczIntHom_mk, clutchingNumberHom_apply_mk, ← h₁, h₂]
   -- The domain of `P`, the value of `singularHomologyFunctor`, is by definition the homology of
   -- the singular chains on which `clutchingHomologyHom` is defined.
-  exact AddMonoidHom.zsmul_apply _ _ _
+  exact smul_apply _ _ _
 
 /-- **The Chern transgression factors through the torus class.** For a complex vector bundle `E`
 with finite-dimensional model fibre `F` over a space `X`, the clutching class

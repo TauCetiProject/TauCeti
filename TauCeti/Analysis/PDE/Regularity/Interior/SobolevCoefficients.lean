@@ -335,7 +335,7 @@ private theorem
             ((m + 1).choose l : ℝ) * α (l + 1) * β (m + 2 - l)) := by
   have hcoeff : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega) :=
     memLp_energyIntegrand_of_forall_memLp_top (b := fun _ => 0) (c := fun _ => 0)
-      (ContinuousOn.aestronglyMeasurable (β := ι → ι → ℝ)
+      (ContinuousOn.aestronglyMeasurable (X := ι → ι → ℝ)
         (continuousOn_pi.2 fun i => continuousOn_pi.2 (hcont i)) Omega.isOpen.measurableSet)
       (fun i j => Wkp.memLp_of_exists_value_ae_eq ⟨A i j, hA i j⟩) (memLp_top_const _)
       (memLp_top_const _)
@@ -957,7 +957,7 @@ private theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_of_wkp_top_o
       (Wkp.exists_value_ae_eq_of_succ hc) (F := Wkp.lowerOrder k F)
       (fun v => by rw [hu v, Wkp.value_succ]) hWc hWΩ₀
     have hcoeffW := haW.memLp_energyIntegrand_zero_zero (mu := mu)
-      (ContinuousOn.aestronglyMeasurable (β := ι → ι → ℝ) (continuousOn_pi.2 fun i =>
+      (ContinuousOn.aestronglyMeasurable (X := ι → ι → ℝ) (continuousOn_pi.2 fun i =>
         continuousOn_pi.2 fun j => (hlipW i j).continuousOn) W.isOpen.measurableSet)
     obtain ⟨G, hG⟩ := exists_wkp_forcing_energyFormH1_principal_eq_of_wkp_top hcoeffW (k + 1)
       (fun i => Wkp.exists_value_ae_eq_of_le hWΩ (hb i)) (Wkp.exists_value_ae_eq_of_le hWΩ hc)

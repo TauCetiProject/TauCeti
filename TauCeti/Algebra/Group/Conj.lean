@@ -82,6 +82,8 @@ conjugacy, with no finiteness assumption.
   with `ConjClasses.map_pow` the consequence that the power is natural in the monoid, and
   `ConjClasses.carrier_map_of_surjective` the carrier of the image under a surjective
   homomorphism of groups.
+* `ConjClasses.map_coeHom_injective`: the conjugacy classes of units inject into the conjugacy
+  classes of the monoid.
 * `MulEquiv.conjClassesEquiv`: a multiplicative equivalence induces an equivalence of
   conjugacy classes, compatible with representatives, powers, inversion, composition, and
   multiplicative automorphisms acting on conjugacy classes.
@@ -171,6 +173,17 @@ theorem zpow {G : Type*} [Group G] {a b : G} (z : ℤ) : IsConj a b → IsConj (
   | ⟨c, hc⟩ => ⟨c, hc.zpow_right z⟩
 
 end IsConj
+
+/-- A homomorphism is nontrivial on every element of a conjugacy class exactly when it is
+nontrivial on a representative. -/
+theorem MonoidHom.forall_mem_conjClasses_mk_map_ne_one_iff {M N : Type*} [Monoid M] [Monoid N]
+    (f : M →* N) (x : M) : (∀ y ∈ (ConjClasses.mk x).carrier, f y ≠ 1) ↔ f x ≠ 1 := by
+  refine ⟨fun h ↦ h _ ConjClasses.mem_carrier_mk, ?_⟩
+  intro h y hy he
+  rw [ConjClasses.mem_carrier_iff_mk_eq, ConjClasses.mk_eq_mk_iff_isConj] at hy
+  have hc := f.map_isConj hy
+  rw [he, isConj_one_right] at hc
+  exact h hc
 
 namespace ConjClasses
 
@@ -746,6 +759,14 @@ variable {M : Type*} [Monoid M]
 theorem mk_ne_mk_of_orderOf_ne {a b : M} (h : orderOf a ≠ orderOf b) :
     ConjClasses.mk a ≠ ConjClasses.mk b :=
   fun hclasses => h (mk_eq_mk_iff_isConj.mp hclasses).orderOf_eq
+
+/-- Two units that are conjugate in the monoid `M` are conjugate in the group of units, so the
+conjugacy classes of units inject into the conjugacy classes of `M`. -/
+theorem map_coeHom_injective (M : Type*) [Monoid M] :
+    Function.Injective (ConjClasses.map (Units.coeHom M)) := by
+  refine ConjClasses.forall_isConj.mpr fun u ↦ ConjClasses.forall_isConj.mpr fun v h ↦ ?_
+  rw [ConjClasses.map_mk, ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj] at h
+  exact ConjClasses.mk_eq_mk_iff_isConj.mpr (IsConj.units_val_iff.mp h)
 
 /-- **A nonidentity square in the cyclic group of order four.** The generator has order four, its
 class squares to the class of the element of order two, and those two classes are distinct. A group

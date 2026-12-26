@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Duality
 public import TauCeti.Analysis.Normed.Module.UMD.ScalarField
+public import TauCeti.Analysis.Normed.Module.UMD.FiniteRepresentability
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 import TauCeti.Probability.Martingale.PaleyWalsh.SupNorm
@@ -15,6 +16,7 @@ import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 import TauCeti.Analysis.Normed.Lp.Dual
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
 import Mathlib.Data.Nat.Log
+import TauCeti.Analysis.RCLike.Pi
 import Mathlib.Analysis.Normed.Lp.LpEquiv
 
 /-!
@@ -31,6 +33,11 @@ fail UMD. The first two contain the finite supremum-norm blocks isometrically; c
 exponent duality gives the last assertion. For `c₀` and `ℓ∞` the result holds at every
 nonzero exponent, while the duality argument for `ℓ¹` includes every exponent from one
 through infinity.
+
+The same duality bounds the cube constant of any space in which scalar `ℓ¹` of a finite
+dimension is finitely representable. Hence a finite cube constant at an exponent at least one
+excludes almost isometric copies of `ℓ¹` of some finite dimension greater than one. This is
+the input for nontrivial Rademacher type of UMD spaces.
 
 ## References
 
@@ -52,12 +59,8 @@ coordinates is at least `n / 2`, at every nonzero exponent. -/
 theorem CubeBound.div_two_le_of_pow_le_card {ι : Type*} [Fintype ι]
     {p : ℝ≥0∞} {C : ℝ≥0} (h : CubeBound ℝ (ι → ℝ) p C) (hp : p ≠ 0)
     {n : ℕ} (hn : 2 ^ n ≤ Fintype.card ι) : (n : ℝ) / 2 ≤ C := by
-  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le
-    (α := Fin n → Bool) (β := ι) (by simpa using hn)
-  let T : ((Fin n → Bool) → ℝ) →ₗᵢ[ℝ] (ι → ℝ) :=
-    (PiLp.equivₗᵢ (𝕜 := ℝ) _).toLinearIsometry.comp
-      ((LinearIsometry.piLpExtendByZero ∞ ℝ ℝ e).comp
-        (PiLp.equivₗᵢ (𝕜 := ℝ) _).symm.toLinearIsometry)
+  obtain ⟨T⟩ := nonempty_linearIsometry_pi_of_card_le (𝕜 := ℝ) (E := ℝ)
+    (ι := Fin n → Bool) (ι' := ι) (by simpa using hn)
   apply div_two_le_of_paleyWalsh_sup_bound n (uniformOn Set.univ) hp
   intro v c hc
   simpa only [paleyWalshProcess_finiteWordBits] using
@@ -70,10 +73,7 @@ theorem log_div_two_le_beta_pi {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] {p :
   by_cases hi : Fintype.card ι = 0
   · simp [hi]
   -- The real space embeds isometrically, so it suffices to treat real scalars.
-  let L : (ι → ℝ) →ₗᵢ[ℝ] (ι → 𝕜) :=
-    { LinearMap.piMap (fun _ ↦ (RCLike.ofRealLI : ℝ →ₗᵢ[ℝ] 𝕜).toLinearMap) with
-      norm_map' x := by simp [Pi.norm_def, RCLike.ofRealLI_apply] }
-  refine le_trans ?_ ((L.beta_le p).trans beta_real_le)
+  refine le_trans ?_ (((piOfRealLI 𝕜 ι).beta_le p).trans beta_real_le)
   apply le_beta_iff.mpr
   intro C hC
   have h := hC.div_two_le_of_pow_le_card hp (Nat.pow_log_le_self 2 hi)
@@ -144,5 +144,35 @@ for every exponent from one through infinity, over either real or complex scalar
   have hq : q ≠ 0 := (zero_lt_one.trans_le (ENNReal.HolderConjugate.one_le q p)).ne'
   rw [← beta_dual (q := q), ← (lp.dualEquiv 𝕜 ι ∞ 1 (by simp)).beta_eq q]
   exact beta_lp_top_eq_top hq
+
+/-- If scalar `ℓ¹` on a finite index is finitely representable in a normed space, then at
+every exponent from one through infinity the optimal cube constant of the space is at least
+half the integer part of the binary logarithm (`Nat.log 2`) of the number of coordinates, over
+either real or complex scalars. -/
+theorem _root_.TauCeti.FinitelyRepresentable.log_div_two_le_beta {𝕜 ι E : Type*} [RCLike 𝕜]
+    [Fintype ι] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (h : FinitelyRepresentable 𝕜 (PiLp 1 (fun _ : ι ↦ 𝕜)) E) :
+    (Nat.log 2 (Fintype.card ι) : ℝ≥0∞) / 2 ≤ beta 𝕜 E p := by
+  let q := ENNReal.conjExponent p
+  have : q.HolderConjugate p := (ENNReal.HolderConjugate.conjExponent hp).symm
+  have hq : q ≠ 0 := (zero_lt_one.trans_le (ENNReal.HolderConjugate.one_le q p)).ne'
+  calc
+    _ ≤ beta 𝕜 (ι → 𝕜) q := log_div_two_le_beta_pi hq
+    _ = beta 𝕜 (lp (fun _ : ι ↦ 𝕜) 1) p := beta_lp_one_eq_beta_pi.symm
+    _ = beta 𝕜 (PiLp 1 (fun _ : ι ↦ 𝕜)) p := (lpPiLpₗᵢ (fun _ : ι ↦ 𝕜) 𝕜).beta_eq p
+    _ ≤ beta 𝕜 E p := h.beta_le p
+
+/-- A finite cube constant at an exponent from one through infinity excludes almost isometric
+copies of scalar `ℓ¹` of some finite dimension greater than one. -/
+theorem exists_not_finitelyRepresentable_piLp_one {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {p : ℝ≥0∞} (hp : 1 ≤ p) (h : beta 𝕜 E p ≠ ∞) :
+    ∃ n : ℕ, 1 < n ∧ ¬ FinitelyRepresentable 𝕜 (PiLp 1 (fun _ : Fin n ↦ 𝕜)) E := by
+  obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt (ENNReal.mul_ne_top h ENNReal.ofNat_ne_top :
+    beta 𝕜 E p * 2 ≠ ∞)
+  refine ⟨2 ^ (k + 1), Nat.one_lt_two_pow (Nat.succ_ne_zero k), fun hF ↦ ?_⟩
+  have hlog := hF.log_div_two_le_beta hp
+  rw [Fintype.card_fin, Nat.log_pow one_lt_two,
+    ENNReal.div_le_iff_le_mul (.inl two_ne_zero) (.inl ENNReal.ofNat_ne_top)] at hlog
+  exact absurd (hlog.trans_lt hk) (not_lt.mpr (by exact_mod_cast k.le_succ))
 
 end TauCeti.UMD

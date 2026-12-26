@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors.Mean
 
 /-!
@@ -28,6 +29,11 @@ of the quotients; the two mean computations are `TauCeti.integral_out_adelicSpli
 * `TauCeti.IsotropicSplitting.zeroTerm_comp`: zero terms can be taken in stages.
 * `TauCeti.IsotropicSplitting.zeroTerm_eq_of_ι_eq`: the zero term depends only on `ι` and the
   span of `k`.
+* `TauCeti.IsotropicSplitting.kMean_eq_of_range_k_eq`: the mean along `k` depends only on the span
+  of `k`, for splittings over any cores.
+* `TauCeti.IsotropicSplitting.zeroTerm_comp_slice_eq_slice_comp_zeroTerm`: for two factorizations
+  `D ∘ D'` and `P ∘ R` with the same `ι` and orthogonal frames `k`, a slice of `D` followed by the
+  zero term of `D'` is the zero term of `P` followed by a slice of `R`.
 
 ## References
 
@@ -94,6 +100,30 @@ theorem continuous_apply_dataHeisenbergRep_coreVec_add_kVec :
 
 end Integrand
 
+include hθ in
+/-- **The mean along `k` depends only on the span of `k`**: for a splitting `D'` of `V` over any
+core `V₀'` along `q` whose frame `k'` spans the same subspace as the frame `k` of `D`, and a form
+`θ` invariant under the rational vectors of `V`, the means `ℓ_{D'}` and `ℓ_D` of `θ` along `k'` and
+`k` agree, for right-invariant probability measures `μ'` on `𝔸^q / E^q` and `μ` on `𝔸^p / E^p`. -/
+theorem kMean_eq_of_range_k_eq {n₀' : Type*} [Fintype n₀'] [DecidableEq n₀'] {s₀' : n₀' → ℤˣ}
+    {V₀' : FramedHermitianSpace E s₀'} (D : IsotropicSplitting V.gram V₀.gram p)
+    {D' : IsotropicSplitting V.gram V₀'.gram q}
+    (hk : LinearMap.range D'.k.mulVecLin = LinearMap.range D.k.mulVecLin) :
+    D'.kMean W μ' hθ = D.kMean W μ hθ := by
+  -- `k' = k C` and `k = k' C'` with `C C' = 1`.
+  obtain ⟨C, hC⟩ := exists_mul_eq_of_range_le fun j ↦ hk.le (col_mem_range_mulVecLin D'.k j)
+  obtain ⟨C', hC'⟩ := exists_mul_eq_of_range_le fun j ↦ hk.ge (col_mem_range_mulVecLin D.k j)
+  have hCC : C * C' = 1 := by
+    rw [← one_mul (C * C'), ← D.kCoord_mul_k, Matrix.mul_assoc, ← Matrix.mul_assoc D.k, hC, hC',
+      D.kCoord_mul_k]
+  ext1 f
+  rw [kMean_apply, kMean_apply]
+  simp_rw [kVec_eq_kVec_adelicMulVec D hC.symm]
+  exact integral_out_adelicMulVec μ μ' hCC (θ.continuous.comp
+    ((W.dataHeisenbergRep s).continuous_apply_apply (map_continuous D.kVec) continuous_const))
+    fun c γ hγ ↦ (W.dataHeisenbergRep s).apply_map_add_of_mem
+      (D.adelicHeisenbergDatum_kVec_kVec _ _) (D.apply_dataHeisenbergRep_kVec_of_mem W hθ) f c hγ
+
 variable {ν₀ : Measure (((n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) ⧸ V₀.rationalVectors.range)}
   [IsProbabilityMeasure ν₀] [ν₀.IsAddRightInvariant] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7) (hθ₀ : IsThetaFunctional V₀.rationalVectors ν₀ θ₀)
@@ -139,16 +169,66 @@ theorem zeroTerm_eq_of_ι_eq (D : IsotropicSplitting V.gram V₀.gram p)
     {D' : IsotropicSplitting V.gram V₀.gram q} (hι : D'.ι = D.ι)
     (hk : D.kᴴ * V.gram * D'.k = 0) :
     D'.zeroTerm W μ' θ θ₀ = D.zeroTerm W μ θ θ₀ := by
-  -- `k' = k C` and `k = k' C'` with `C C' = 1`.
-  have hk' : D'.kᴴ * V.gram * D.k = 0 := D.isHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero hk
-  have hC : (D.kCoord * D'.k) * (D'.kCoord * D.k) = 1 := by
-    rw [Matrix.mul_assoc, D'.k_mul_kCoord_mul_eq_of_ι_eq hι.symm hk', kCoord_def, D.gram_lk]
   refine D.eq_zeroTerm W μ hθ₀ ((hasZeroTermValues_iff _ _ _).2 fun f y ↦ ?_)
-  rw [D'.apply_dataHeisenbergRep_zeroTerm W μ' hθ h₄ h₇ hθ₀, coreVec_eq_of_ι_eq D hι]
-  simp_rw [kVec_eq_kVec_adelicMulVec D (D.k_mul_kCoord_mul_eq_of_ι_eq hι hk).symm]
-  exact integral_out_adelicMulVec μ μ' hC
-    (D.continuous_apply_dataHeisenbergRep_coreVec_add_kVec W f y)
-    fun c _ hγ ↦ D.apply_dataHeisenbergRep_coreVec_add_kVec_add_of_mem W hθ f y c hγ
+  -- `k' = k C` and `k = k' C'`, so `k` and `k'` have the same span.
+  have hk' : D'.kᴴ * V.gram * D.k = 0 := D.isHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero hk
+  have hrange : LinearMap.range D'.k.mulVecLin = LinearMap.range D.k.mulVecLin := by
+    refine le_antisymm ?_ ?_
+    · rw [← D.k_mul_kCoord_mul_eq_of_ι_eq hι hk, mulVecLin_mul]
+      exact LinearMap.range_comp_le_range _ _
+    · rw [← D'.k_mul_kCoord_mul_eq_of_ι_eq hι.symm hk', mulVecLin_mul]
+      exact LinearMap.range_comp_le_range _ _
+  rw [D'.apply_dataHeisenbergRep_zeroTerm W μ' hθ h₄ h₇ hθ₀,
+    D'.integral_apply_dataHeisenbergRep_coreVec_add_kVec W μ' hθ,
+    D.integral_apply_dataHeisenbergRep_coreVec_add_kVec W μ hθ, coreVec_eq_of_ι_eq D hι,
+    D.kMean_eq_of_range_k_eq W μ μ' hθ hrange]
+
+variable {nU p' q' : Type*} [Fintype nU] [DecidableEq nU] [Fintype p'] [DecidableEq p']
+  [Fintype q'] [DecidableEq q'] {sU : nU → ℤˣ} {U : FramedHermitianSpace E sU}
+  (μP : Measure (((p' → InfiniteAdeleRing E) × (p' → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E p').rationalVectors.range))
+  (μR : Measure (((q' → InfiniteAdeleRing E) × (q' → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E q').rationalVectors.range))
+  [IsProbabilityMeasure μP] [μP.IsAddRightInvariant] [IsProbabilityMeasure μR]
+  [μR.IsAddRightInvariant] {θU : W.spaceOfData sU →L[ℂ] ℂ}
+  {νU : Measure (((nU → InfiniteAdeleRing E) × (nU → 𝔸ᶠ[E])) ⧸ U.rationalVectors.range)}
+  [IsProbabilityMeasure νU] [νU.IsAddRightInvariant]
+  (hθU : IsThetaFunctional U.rationalVectors νU θU)
+
+include hθ h₄ h₇ hθ₀ hθ₁ hθU in
+/-- **A slice in stages is a slice of another zero term**: let `D` split `V` over `V₀` and `D'`
+split `V₀` over `V₁`, and `P` split `V` over `U` and `R` split `U` over `V₁`, such that `D ∘ D'`
+and `P ∘ R` have the same core embedding and `kᴴ J k' = 0` for their frames `k`, `k'`. If the
+vector `x⁻¹ l_R x` of `U` embeds by `P` as the vector `x⁻¹ l_D y` of `V`, then the slice of `D` at
+`y` followed by the zero term of `D'` is the zero term of `P` followed by the slice of `R` at `x`.
+Here `E` contains primitive fourth and seventh roots of unity, `θ` is invariant under the rational
+vectors of `V`, `θ₀`, `θ₁` and `θ_U` are theta functionals of `V₀`, `V₁` and `U` for
+right-invariant probability measures on their core quotients, and the means are taken against
+right-invariant probability measures `μ`, `μ'`, `μ_P`, `μ_R` on `𝔸^p / E^p`, `𝔸^q / E^q`,
+`𝔸^{p'} / E^{p'}` and `𝔸^{q'} / E^{q'}`. -/
+theorem zeroTerm_comp_slice_eq_slice_comp_zeroTerm (D : IsotropicSplitting V.gram V₀.gram p)
+    (D' : IsotropicSplitting V₀.gram V₁.gram q) (P : IsotropicSplitting V.gram U.gram p')
+    (R : IsotropicSplitting U.gram V₁.gram q') (hι : (P.comp R).ι = (D.comp D').ι)
+    (hk : (D.comp D').kᴴ * V.gram * (P.comp R).k = 0)
+    {x : (q' → InfiniteAdeleRing E) × (q' → 𝔸ᶠ[E])} {y : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])}
+    (hxy : P.coreVec (R.lVec x) = D.lVec y) :
+    D'.zeroTerm W μ' θ₀ θ₁ ∘L D.slice W μ θ θ₀ y =
+      R.slice W μR θU θ₁ x ∘L P.zeroTerm W μP θ θU := by
+  let μC : Measure (((p ⊕ q → InfiniteAdeleRing E) × (p ⊕ q → 𝔸ᶠ[E])) ⧸
+      (FramedHermitianSpace.standard E (p ⊕ q)).rationalVectors.range) :=
+    Measure.addHaarMeasure ⊤
+  have : IsProbabilityMeasure μC := ⟨Measure.addHaarMeasure_self⟩
+  let μPR : Measure (((p' ⊕ q' → InfiniteAdeleRing E) × (p' ⊕ q' → 𝔸ᶠ[E])) ⧸
+      (FramedHermitianSpace.standard E (p' ⊕ q')).rationalVectors.range) :=
+    Measure.addHaarMeasure ⊤
+  have : IsProbabilityMeasure μPR := ⟨Measure.addHaarMeasure_self⟩
+  have hC := zeroTerm_comp W μ μ' hθ h₄ h₇ hθ₀ hθ₁ D D' μC
+  have hPR := zeroTerm_comp W μP μR hθ h₄ h₇ hθU hθ₁ P R μPR
+  have hPC := zeroTerm_eq_of_ι_eq W μC μPR hθ h₄ h₇ hθ₁ (D.comp D') hι hk
+  ext1 f
+  rw [ContinuousLinearMap.comp_apply, slice_apply, ← ContinuousLinearMap.comp_apply, ← hC, ← hPC,
+    hPR, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, slice_apply, ← hxy,
+    zeroTerm_dataHeisenbergRep_coreVec _ W μP hθU]
 
 end ZeroTerm
 

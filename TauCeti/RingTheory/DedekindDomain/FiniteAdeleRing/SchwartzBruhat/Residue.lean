@@ -61,6 +61,8 @@ Schwartz–Bruhat above `S`.
   lift of `r ↦ Ψ([g] r)` at `x`, with `[g]` the reduction of `g`.
 * `TauCeti.integralBoxResidueLift_comp_equiv`: reindexing a vector along `e : ι' ≃ ι` reindexes
   its residue, so the lift of `r ↦ Ψ(r ∘ e⁻¹)` at `y ∘ e` is the lift of `Ψ` at `y`.
+* `TauCeti.integralBoxResidueLift_mul_comp`: along a splitting of the coordinates into two blocks,
+  the lift of `r ↦ Ψ₁(r₁) Ψ₂(r₂)` is `x ↦ (lift Ψ₁)(x₁) (lift Ψ₂)(x₂)`.
 * `TauCeti.exists_mul_map_proj_eq_one_of_integralBoxResidueLift_ne_zero`: if `Ψ` is supported on
   left invertible matrices and `w ∈ S` divides `N`, the components at `w` of a matrix where the
   lift does not vanish have a left inverse over `K_w`.
@@ -92,7 +94,9 @@ PBC). The source reduces through a fixed map `Ô → 𝒪_E / 𝔪`; here the re
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean), where they are lifted through primitive
 matrices over `𝒪_w`; here they are lifted along the residue map of `𝒪_w`
-(`RingHom.map_mem_unimodularFrames_iff`).
+(`RingHom.map_mem_unimodularFrames_iff`). The lift of a product over two blocks is adapted from
+`New.Modulus.liftFn_mul_blocks` in `src/Lib/Weil/DualPair/KernelLaws.lean` of the same repository
+and commit.
 -/
 
 public noncomputable section
@@ -298,11 +302,7 @@ theorem exists_mul_map_proj_eq_one_of_integralBoxResidueLift_ne_zero
     by_contra h_box
     exact hy (integralBoxResidueLift_of_notMem _ _ _ h_box)
   rw [integralBoxResidueLift_of_mem _ _ _ hy_box] at hy
-  -- The residue map `Ô / N Ô → 𝒪_w / 𝔪_w`, defined as `N Ô ⊆ w Ô` is in the kernel of reduction.
-  let ρ : integralAdeles R K ⧸ completedIdeal K N →+*
-      IsLocalRing.ResidueField (w.adicCompletionIntegers K) :=
-    Ideal.Quotient.lift _ ((IsLocalRing.residue _).comp (integralProj K w)) fun x hx ↦
-      (w.residue_integralProj_eq_zero_iff x).2 (completedIdeal_mono K hN hx)
+  let ρ := w.quotientCompletedIdealResidue K hN
   -- The matrix `Y` over `𝒪_w` of the components of `y` at `w`.
   let Y : Matrix m k (w.adicCompletionIntegers K) := of fun i j ↦ integralProj K w
     ⟨projectPlaces S y (i, j), (mem_integralBox_iff S y).1 hy_box (i, j)⟩
@@ -310,7 +310,7 @@ theorem exists_mul_map_proj_eq_one_of_integralBoxResidueLift_ne_zero
       (of (Function.curry (integralBoxResidue S N ⟨y, hy_box⟩))).map ρ := by
     ext i j
     simp only [Y, ρ, map_apply, of_apply, Function.curry_apply, integralBoxResidue_apply,
-      Ideal.Quotient.lift_mk, RingHom.comp_apply]
+      quotientCompletedIdealResidue_mk]
   obtain ⟨L, hL⟩ := hΨ _ hy
   obtain ⟨L', hL'⟩ := (RingHom.map_mem_unimodularFrames_iff (IsLocalRing.residue _)
     IsLocalRing.residue_surjective).1 ⟨L.map ρ, by
@@ -584,6 +584,26 @@ theorem integralBoxResidueLift_mul (S : Set (HeightOneSpectrum R)) (N : Ideal R)
       integralBoxResidueLift S N Ψ * integralBoxResidueLift S N Ψ' := by
   funext x
   by_cases hx : x ∈ integralBox (K := K) (ι := ι) S <;> simp [hx]
+
+/-- **The lift of a product over two blocks.** Along a splitting `e : ι₁ ⊕ ι₂ ≃ ι`, the lift of
+`r ↦ Ψ₁(r₁) Ψ₂(r₂)` is `x ↦ (lift Ψ₁)(x₁) (lift Ψ₂)(x₂)`, where `r₁`, `r₂` and `x₁`, `x₂` are the
+parts of `r` and `x` along `e`. -/
+theorem integralBoxResidueLift_mul_comp {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂] (e : ι₁ ⊕ ι₂ ≃ ι)
+    (S : Set (HeightOneSpectrum R)) (N : Ideal R)
+    (Ψ₁ : (ι₁ → integralAdeles R K ⧸ completedIdeal K N) → ℂ)
+    (Ψ₂ : (ι₂ → integralAdeles R K ⧸ completedIdeal K N) → ℂ) (x : ι → FiniteAdeleRing R K) :
+    integralBoxResidueLift S N (fun r ↦ Ψ₁ (r ∘ e ∘ Sum.inl) * Ψ₂ (r ∘ e ∘ Sum.inr)) x =
+      integralBoxResidueLift S N Ψ₁ (x ∘ e ∘ Sum.inl) *
+        integralBoxResidueLift S N Ψ₂ (x ∘ e ∘ Sum.inr) := by
+  have h := mem_integralBox_iff_comp_inl_and_comp_inr (e := e) S x
+  by_cases hx : x ∈ integralBox S
+  · -- The residue of a part of `x` is the part of its residue: projections are coordinatewise.
+    obtain ⟨h₁, h₂⟩ := h.1 hx
+    rw [integralBoxResidueLift_of_mem _ _ _ hx, integralBoxResidueLift_of_mem _ _ _ h₁,
+      integralBoxResidueLift_of_mem _ _ _ h₂]
+    congr 2 <;> ext i <;> simp [projectPlaces_eq_smul]
+  · rw [integralBoxResidueLift_of_notMem _ _ _ hx]
+    rcases not_and_or.1 (h.not.1 hx) with h' | h' <;> simp [h']
 
 /-- The lift of the complex conjugate of `Ψ` is the complex conjugate of the lift. -/
 @[simp]

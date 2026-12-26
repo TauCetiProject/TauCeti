@@ -51,7 +51,8 @@ In characteristic `p`, `Polynomial.cyclotomic_mul_prime_pow_eq_pow_of_dvd` gives
 `Φ_{n p ^ (e + 1)}`. Such identities over `ℤ / p` become
 congruences modulo `p` over every ring by `Polynomial.C_dvd_cyclotomic_sub_pow_of_zmod_eq`. Modulo
 an ideal of `R[X]` containing `Φ_k`, the class of `X` is a root of `Φ_k`
-(`Polynomial.isRoot_cyclotomic_mk_X`).
+(`Polynomial.isRoot_cyclotomic_mk_X`), and every ring homomorphism sends roots of `Φ_n` to roots
+of `Φ_n` (`Polynomial.IsRoot.map_cyclotomic`).
 
 Over any ring, `Polynomial.monic_cyclotomic_comp_X_add_one` and
 `Polynomial.natDegree_cyclotomic_comp_X_add_one` record that the shifted cyclotomic polynomial
@@ -82,7 +83,7 @@ theorem cyclotomic_four (R : Type*) [Ring R] : cyclotomic 4 R = X ^ 2 + 1 := by
     simp
   calc cyclotomic 4 ℤ = expand ℤ 2 (cyclotomic 2 ℤ) := by
         simpa only [Nat.reduceMul] using
-          (cyclotomic_expand_eq_cyclotomic Nat.prime_two (dvd_refl 2) (R := ℤ)).symm
+          (expand_cyclotomic_of_dvd (dvd_refl 2) (R := ℤ)).symm
     _ = X ^ 2 + 1 := by simp only [cyclotomic_two, map_add, expand_X, map_one]
 
 end TauCeti
@@ -104,7 +105,7 @@ theorem cyclotomic_twelve (R : Type*) [Ring R] : cyclotomic 12 R = X ^ 4 - X ^ 2
     rw [← map_cyclotomic_int, this]
     simp
   rw [show (12 : ℕ) = 6 * 2 from rfl,
-    ← cyclotomic_expand_eq_cyclotomic Nat.prime_two (by decide), cyclotomic_six]
+    ← expand_cyclotomic_of_dvd (m := 2) (n := 6) (by decide), cyclotomic_six]
   simp only [map_add, map_sub, map_pow, expand_X, map_one]
   ring
 
@@ -115,7 +116,7 @@ theorem cyclotomic_eighteen (R : Type*) [Ring R] : cyclotomic 18 R = X ^ 6 - X ^
     rw [← map_cyclotomic_int, this]
     simp
   rw [show (18 : ℕ) = 6 * 3 from rfl,
-    ← cyclotomic_expand_eq_cyclotomic Nat.prime_three (by decide), cyclotomic_six]
+    ← expand_cyclotomic_of_dvd (m := 3) (n := 6) (by decide), cyclotomic_six]
   simp only [map_add, map_sub, map_pow, expand_X, map_one]
   ring
 
@@ -296,6 +297,11 @@ theorem isRoot_cyclotomic_mk_X {R : Type*} [CommRing R] {M : Ideal R[X]} {k : �
   rw [IsRoot.def, ← map_cyclotomic k (algebraMap R (R[X] ⧸ M)), eval_map]
   simpa [Ideal.Quotient.eq_zero_iff_mem.2 hk] using
     eval₂_algebraMap_X (cyclotomic k R) (Ideal.Quotient.mkₐ R M)
+
+/-- A ring homomorphism sends the roots of the cyclotomic polynomial `Φ_n` to roots of `Φ_n`. -/
+theorem IsRoot.map_cyclotomic {R S : Type*} [Ring R] [Ring S] {n : ℕ} {ζ : R}
+    (h : (cyclotomic n R).IsRoot ζ) (ψ : R →+* S) : (cyclotomic n S).IsRoot (ψ ζ) := by
+  rw [IsRoot.def, ← Polynomial.map_cyclotomic n ψ, eval_map_apply, h.eq_zero, map_zero]
 
 /-- Over a commutative `ℚ`-algebra, the cyclotomic polynomials `Φ_m` and `Φ_n` are coprime for
 `m ≠ n`. -/

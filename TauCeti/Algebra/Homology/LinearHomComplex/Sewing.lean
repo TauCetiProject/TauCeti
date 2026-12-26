@@ -29,6 +29,9 @@ factors followed by the evaluation. On `a ⊗ φ` with `a` in `Aᵖ` it is `(-1)
 interchanging degrees `p` and `-p` is `(-1)^(p (-p)) = (-1)^p`. So on a line spanned by `e` in
 degree `p`, with dual basis `e*`, the right evaluation has coefficient `(-1)^p` on `e ⊗ e*`, while
 the evaluation has coefficient `1` on `e* ⊗ e`; the two differ exactly in odd degree.
+The chain-compatible bidual map `j : A ⟶ A∨∨` (`CochainComplex.bidualHom`) carries the same
+sign `(-1)^p` in degree `p`, so the right evaluation of `A` is `j` followed by the evaluation
+`A∨∨ ⊗ A∨ ⟶ R[0]` of the dual (`TauCeti.bidualHom_whiskerRight_comp_linearHomComplexEvaluation`).
 
 **The functional of an operator.** The functional of a chain map `T : A ⟶ B` is the right
 evaluation of `B` after `T` on the first factor
@@ -95,6 +98,8 @@ input is sewing its pieces into that input in turn
 
 * `TauCeti.singleObjXSelf_hom_linearHomComplexRightEvaluation_f_apply`: the value `(-1)^p φ(a)`
   of the right evaluation.
+* `TauCeti.bidualHom_whiskerRight_comp_linearHomComplexEvaluation`: the bidual map followed by the
+  evaluation of the dual is the right evaluation.
 * `TauCeti.linearHomComplexCoevaluation_comp_braiding_inv_f_zero_apply`: the value
   `∑ (-1)^p e* ⊗ e` of the coevaluation of the braided pairing `(B∨, B)` on bases.
 * `TauCeti.linearHomComplexTensorDualHomEquiv_symm_apply_eq_whiskerRight_comp`: the functional of
@@ -175,6 +180,45 @@ theorem singleObjXSelf_hom_linearHomComplexRightEvaluation_f_apply
     singleObjXSelf_hom_linearHomComplexEvaluation_f_apply]
   -- The Koszul sign `σ p (-p) = (-1)^(p (-p))` simplifies to `(-1)^p`.
   simp [Units.smul_def]
+
+/-- The value of the right evaluation on `a ⊗ φ`, for `a` of degree `p` and `φ` of degree `q` with
+`p + q = 0`: the form of `TauCeti.singleObjXSelf_hom_linearHomComplexRightEvaluation_f_apply` for
+an arbitrary splitting of the degree `0`. -/
+lemma singleObjXSelf_hom_linearHomComplexRightEvaluation_f_apply_of_add_eq_zero
+    (A : CochainComplex (ModuleCat.{v} R) ℤ) {p q : ℤ} (h : p + q = 0)
+    (a : A.X p) (φ : (linearDual R A).X q) :
+    (HomologicalComplex.singleObjXSelf (.up ℤ) 0 (𝟙_ (ModuleCat.{v} R))).hom.hom
+        (((linearHomComplexRightEvaluation R A).f 0).hom
+          ((HomologicalComplex.ιTensorObj A (linearDual R A) p q 0 h).hom (a ⊗ₜ φ))) =
+      p.negOnePow • linearDualXEquiv A h φ a := by
+  obtain rfl : q = -p := by omega
+  exact singleObjXSelf_hom_linearHomComplexRightEvaluation_f_apply A a φ
+
+/-- **The bidual map identifies the evaluation of the dual with the right evaluation.** The
+chain-compatible bidual map `j : K ⟶ K∨∨` followed by the evaluation `K∨∨ ⊗ K∨ ⟶ R[0]` is the
+right evaluation `K ⊗ K∨ ⟶ R[0]`: on `x ⊗ φ` with `x` of degree `p`, both are `(-1)^p φ(x)`. -/
+@[reassoc]
+theorem bidualHom_whiskerRight_comp_linearHomComplexEvaluation
+    (K : CochainComplex (ModuleCat.{v} R) ℤ) :
+    bidualHom K ▷ linearDual R K ≫ linearHomComplexEvaluation R (linearDual R K) =
+      linearHomComplexRightEvaluation R K := by
+  ext j : 1
+  refine HomologicalComplex.mapBifunctor.hom_ext fun p q hpq => ?_
+  replace hpq : p + q = j := hpq
+  -- Both sides lie in the degree-`j` term of `R[0]`, which vanishes unless `j = 0`.
+  by_cases hj : j = 0
+  swap
+  · exact (HomologicalComplex.isZero_single_obj_X _ _ _ _ hj).eq_of_tgt _ _
+  subst hj
+  refine (cancel_mono (HomologicalComplex.singleObjXSelf (.up ℤ) 0 (𝟙_ (ModuleCat.{v} R))).hom).1 ?_
+  refine ModuleCat.MonoidalCategory.tensor_ext fun x φ => ?_
+  have hw := HomologicalComplex.whiskerRight_f_ιTensorObj_tmul (bidualHom K) (linearDual R K)
+    p q 0 hpq x φ
+  simp only [Category.assoc, ModuleCat.hom_comp, LinearMap.comp_apply, HomologicalComplex.comp_f]
+  rw [← HomologicalComplex.ιTensorObj, hw,
+    singleObjXSelf_hom_linearHomComplexEvaluation_f_apply_of_add_eq_zero,
+    linearDualXEquiv_bidualHom_f_apply,
+    singleObjXSelf_hom_linearHomComplexRightEvaluation_f_apply_of_add_eq_zero]
 
 end RightEvaluation
 

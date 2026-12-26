@@ -94,7 +94,7 @@ theorem relativePicardFppfSheaf_obj_eq_zero_of_isFinite (T : (Over S)ᵒᵖ)
     simp [relativePicardFppfSheafHomEquiv_apply, hzero]
   have happ := ConcreteCategory.congr_hom (NatTrans.congr_app (congrArg (·.hom) hid) T) a
   simpa only [ObjectProperty.FullSubcategory.id_hom, ObjectProperty.zero_hom, NatTrans.id_app,
-    zero_app, ConcreteCategory.id_apply, AddCommGrpCat.hom_zero, AddMonoidHom.zero_apply] using happ
+    zero_app, ConcreteCategory.id_apply, AddCommGrpCat.hom_zero, zero_apply] using happ
 
 /-- The trivial relative Picard sheaf of a finite morphism is represented by the identity scheme
 over the base. -/

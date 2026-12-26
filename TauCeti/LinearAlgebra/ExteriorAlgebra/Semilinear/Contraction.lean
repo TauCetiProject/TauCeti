@@ -24,6 +24,8 @@ semilinearContraction φ y + semilinearContraction φ x * semilinearMap (snd ∘
 
 ## Main definitions and results
 
+* `ExteriorAlgebra.semilinearMap_contractLeft`: naturality of `CliffordAlgebra.contractLeft`
+  under `ExteriorAlgebra.semilinearMap`.
 * `ExteriorAlgebra.semilinearContraction`,
   `ExteriorAlgebra.semilinearContraction_apply`,
   `ExteriorAlgebra.semilinearContraction_one`,
@@ -31,6 +33,7 @@ semilinearContraction φ y + semilinearContraction φ x * semilinearMap (snd ∘
   `ExteriorAlgebra.semilinearContraction_ι`,
   `ExteriorAlgebra.semilinearContraction_ι_mul`,
   `ExteriorAlgebra.semilinearContraction_mul`,
+  `ExteriorAlgebra.semilinearContraction_eq_semilinearMap_contractLeft`,
   `ExteriorAlgebra.semilinearContraction_eq_zero_of_fst_eq_zero`,
   `ExteriorAlgebra.semilinearContraction_inr_comp`,
   `ExteriorAlgebra.semilinearContraction_inr`,
@@ -61,6 +64,21 @@ section Contraction
 variable {R : Type u₁} {R' : Type u₂} {M : Type v₁} {M' : Type v₂}
   [CommRing R] [CommRing R'] [AddCommGroup M] [AddCommGroup M'] [Module R M] [Module R' M']
   {a : R →+* R'}
+
+/-- **Naturality of left contraction under semilinear maps of exterior algebras.** If
+`f : M →ₛₗ[a] M'` intertwines linear forms `d : Module.Dual R M` and `d' : Module.Dual R' M'`
+via `d' (f m) = a (d m)`, then `ExteriorAlgebra.semilinearMap f` intertwines `contractLeft d`
+and `contractLeft d'`. -/
+theorem semilinearMap_contractLeft (f : M →ₛₗ[a] M') {d : Module.Dual R M}
+    {d' : Module.Dual R' M'} (h : ∀ m, d' (f m) = a (d m)) (x : ExteriorAlgebra R M) :
+    semilinearMap f (contractLeft (Q := (0 : QuadraticForm R M)) d x) =
+      contractLeft (Q := (0 : QuadraticForm R' M')) d' (semilinearMap f x) := by
+  induction x using ExteriorAlgebra.induction with
+  | algebraMap r => simp
+  | ι m => simp [h m]
+  | mul x y ihx ihy =>
+    simp only [contractLeft_mul, map_add, map_mul, ihx, ihy, semilinearMap_involute]
+  | add x y ihx ihy => simp only [map_add, ihx, ihy]
 
 /-- Contraction attached to a semilinear map `φ : M →ₛₗ[a] R' × M'`: apply `semilinearMap φ`
 into `⋀[R'] (R' × M')`, contract on the left with `LinearMap.fst`, and project via
@@ -117,6 +135,16 @@ theorem semilinearContraction_mul (φ : M →ₛₗ[a] R' × M') (x y : Exterior
   simp only [semilinearContraction_apply, map_mul, contractLeft_mul, map_add,
     ExteriorAlgebra.map_involute, map_semilinearMap]
   rw [add_comm]
+
+/-- If the scalar component is the image of a functional on the source, contract
+by this functional before applying the semilinear map on the vector component. -/
+theorem semilinearContraction_eq_semilinearMap_contractLeft (φ : M →ₛₗ[a] R' × M')
+    (d : Module.Dual R M) (h : ∀ m, (φ m).1 = a (d m)) (x : ExteriorAlgebra R M) :
+    semilinearContraction φ x =
+      semilinearMap (LinearMap.snd R' R' M' ∘ₛₗ φ)
+        (CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R M)) d x) := by
+  have h' (m : M) : LinearMap.fst R' R' M' (φ m) = a (d m) := by rw [LinearMap.fst_apply, h]
+  rw [semilinearContraction_apply, ← semilinearMap_contractLeft φ h', map_semilinearMap]
 
 /-- Semilinear contraction vanishes whenever the scalar component `(φ m).fst` vanishes
 for all `m`. -/

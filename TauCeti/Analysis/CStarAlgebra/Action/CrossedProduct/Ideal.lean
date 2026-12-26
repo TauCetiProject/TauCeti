@@ -10,7 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Ideal
 public import TauCeti.Analysis.CStarAlgebra.Action.CrossedProduct.Functoriality
 public import TauCeti.Analysis.CStarAlgebra.Action.Ideal
 import TauCeti.Analysis.CStarAlgebra.Action.CrossedProduct.Surjective
-import TauCeti.Topology.Algebra.NonUnitalStarAlgebra
+import Mathlib.Topology.Algebra.NonUnitalStarAlgebra
 
 /-!
 # Embedding full crossed products of closed invariant ideals
@@ -171,7 +171,7 @@ theorem mul_mem_range_fullCrossedProductMap_subtypeHom_left
     (hy : y ∈ (hI.subtypeHom.fullCrossedProductMap μ).range) :
     a * y ∈ (hI.subtypeHom.fullCrossedProductMap μ).range := by
   rw [hI.range_fullCrossedProductMap_subtypeHom_eq_topologicalClosure μ hmul,
-    ← SetLike.mem_coe, NonUnitalStarSubalgebra.topologicalClosure_coe] at hy ⊢
+    ← SetLike.mem_coe, NonUnitalStarSubalgebra.coe_topologicalClosure] at hy ⊢
   refine map_mem_closure₂ continuous_mul (denseRange_of (α := α) (μ := μ) a) hy ?_
   rintro _ ⟨f, rfl⟩ z hz
   obtain ⟨g, rfl⟩ := ((of α μ).comp (hI.subtypeHom.convolutionMap μ)).mem_range.mp hz

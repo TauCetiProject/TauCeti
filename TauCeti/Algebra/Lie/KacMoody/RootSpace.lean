@@ -74,7 +74,7 @@ The root-space grading and bracket-word spanning arguments adapt those for Serre
 ## Main results
 
 * `TauCeti.KacMoody.iSupIndep_rootSpace`, `TauCeti.KacMoody.lie_mem_rootSpace`,
-  `TauCeti.KacMoody.map_chevalleyInvolution_rootSpace`.
+  `TauCeti.KacMoody.map_chevalleyInvolution_rootSpace`, `TauCeti.KacMoody.finrank_rootSpace_neg`.
 * `TauCeti.KacMoody.isInternal_rootSpace`, `TauCeti.KacMoody.isInternal_rootSpace_rootLattice`,
   `TauCeti.KacMoody.rootSpace_eq_bot_of_notMem_posRootCone_of_neg_notMem`,
   `TauCeti.KacMoody.rootSpace_eq_span_rightNormedBracket_positiveGenerator`,
@@ -197,6 +197,14 @@ private theorem map_chevalleyInvolution_rootSpace_le (α : Module.Dual K H) :
     simpa [LieHom.coe_toLinearMap, LieEquiv.coe_coe] using
       map_chevalleyInvolution_rootSpace_le R (-α) hmem
   · rw [LieHom.coe_toLinearMap, LieEquiv.coe_coe, chevalleyInvolution_chevalleyInvolution]
+
+/-- The root spaces `𝔤_α` and `𝔤_{-α}` have the same dimension, since the Chevalley involution
+maps one onto the other: the multiplicity of `-α` is that of `α`. -/
+@[simp]
+theorem finrank_rootSpace_neg (α : Module.Dual K H) :
+    Module.finrank K (rootSpace R (-α)) = Module.finrank K (rootSpace R α) := by
+  rw [← map_chevalleyInvolution_rootSpace]
+  exact LinearEquiv.finrank_map_eq (chevalleyInvolution R).toLinearEquiv _
 
 private theorem map_chevalleyInvolution_biSup_rootSpace (p : Module.Dual K H → Prop) :
     (⨆ (α : Module.Dual K H) (_ : p α), rootSpace R α).map (chevalleyInvolution R).toLinearMap =

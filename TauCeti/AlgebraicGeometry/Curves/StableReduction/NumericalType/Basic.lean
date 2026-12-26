@@ -145,6 +145,14 @@ variable (T : NumericalType.{u})
 lemma intersection_comm (i j : T.Component) : T.intersection i j = T.intersection j i :=
   (T.intersection_isSymm.apply i j).symm
 
+/-- The weight of the `j`-th component divides every intersection number `aᵢⱼ`.
+
+The axiom `weight_dvd` of a numerical type says that `wⱼ` divides every entry of the `j`-th
+*row*; symmetry of the intersection matrix turns that into divisibility of the `j`-th column. -/
+lemma weight_dvd_intersection (i j : T.Component) : (T.weight j : ℤ) ∣ T.intersection i j := by
+  rw [T.intersection_comm]
+  exact T.weight_dvd j i
+
 /-- A component `i` that does not meet `k` differs from every component `l` that does. -/
 lemma ne_of_intersection_eq_zero_of_pos {i k l : T.Component}
     (hik : T.intersection i k = 0) (hkl : 0 < T.intersection k l) : i ≠ l := by

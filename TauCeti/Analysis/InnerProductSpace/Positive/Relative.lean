@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 
 /-!
@@ -18,6 +19,9 @@ linear map `L : X → Y` with `0 < re ⟪A v, L v⟫` for every `v ≠ 0`, relat
 (`TauCeti.bijective_of_re_inner_pos`). The condition is convex in `L` and is preserved by unitary
 changes of the target and by averaging, which is how it is used to show that averages of maps
 close to an invariant bijection are bijections.
+
+Relative to the identity, a symmetric endomorphism `T` with `0 < re ⟪T v, v⟫` for every `v ≠ 0` is
+positive (`LinearMap.IsSymmetric.isPositive_of_re_inner_pos`).
 -/
 
 public section
@@ -57,3 +61,16 @@ theorem bijective_of_re_inner_pos {X Y : Type*} [AddCommGroup X] [Module 𝕜 X]
   exact ⟨hinj, fun y ↦ by obtain ⟨z, hz⟩ := hsurj y; exact ⟨e.symm z, hz⟩⟩
 
 end TauCeti
+
+namespace LinearMap
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+/-- **A positive definite symmetric endomorphism is positive.** A symmetric endomorphism `T` with
+`0 < re ⟪T v, v⟫` for every `v ≠ 0` is positive. -/
+theorem IsSymmetric.isPositive_of_re_inner_pos {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] {T : E →ₗ[𝕜] E} (hT : T.IsSymmetric)
+    (h : ∀ v, v ≠ 0 → 0 < RCLike.re ⟪T v, v⟫_𝕜) : T.IsPositive :=
+  ⟨hT, fun v ↦ (eq_or_ne v 0).elim (fun hv ↦ by simp [hv]) fun hv ↦ (h v hv).le⟩
+
+end LinearMap

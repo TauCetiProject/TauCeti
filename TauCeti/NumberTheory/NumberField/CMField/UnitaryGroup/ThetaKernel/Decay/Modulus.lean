@@ -35,6 +35,12 @@ kernels under support conditions applies to the evaluation `𝔸_f → E_w`.
   supported on left invertible matrices.
 * `TauCeti.WeilData.exists_norm_pairTheta_modDatum_mul_height_pow_le_of_transpose`: rapid decay in
   `h` for `Ψ` supported on matrices whose transpose is left invertible.
+* `TauCeti.WeilData.hasRapidDecay_modKernel`: for `Ψ` supported on left invertible matrices and
+  polynomial archimedean data, the kernel decays rapidly as a function of `g`.
+* `TauCeti.WeilData.isTargetBounded_modDatum_of_transpose`,
+  `TauCeti.WeilData.isTargetBounded_swap_modDatum`: a datum modulo `𝔪` is target-bounded, for the
+  kernel of the pair if `Ψ` is supported on matrices whose transpose has a left inverse, and for the
+  kernel with the groups exchanged if `Ψ` is supported on matrices with a left inverse.
 
 ## Attribution
 
@@ -43,7 +49,9 @@ Ported from `New.pairTheta_modDatum_decay` and `New.pairTheta_modDatum_decay_of_
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There the residues are taken in `𝒪_E / 𝔪`
 and `θ` is the theta functional of `Hom(S, T)`; here the residues are taken in `Ô / 𝔪 Ô` and `θ`
-is any bounded form invariant under the rational vectors.
+is any bounded form invariant under the rational vectors. The target bounds are ported from
+`New.Exchange.integrable_downIntegrand` in `src/New/Determinant/Exchange/OneSquare.lean` of the same
+repository, where `Ψ` is a point mass.
 -/
 
 public section
@@ -135,6 +143,63 @@ theorem exists_norm_pairTheta_modDatum_mul_height_pow_le_of_transpose
   refine ⟨B, M, C, fun v g h hv ↦ ?_⟩
   rw [modDatum_eq_realIntegrated]
   exact h_decay v g h hv
+
+/-- **Kernels modulo `𝔪` decay rapidly in the first variable.** Let `θ` be a bounded form invariant
+under the rational vectors of `Hom(S, T)`, `𝔪 ≠ 𝒪_E` a conjugation-free modulus and `Ψ` a function
+supported on left invertible `n′ × n` matrices over `Ô / 𝔪 Ô`. Then `g ↦ θ_{a,b}[Ψ, P](g, h)` decays
+rapidly for every polynomial `P` and every `h`. -/
+theorem hasRapidDecay_modKernel
+    (hθ : ReproducingModel.IsLatticeInvariant (S.hom T).rationalVectors θ)
+    (h𝔪 : 𝔪.IsConjFree) (h𝔪_ne : 𝔪.support.Nonempty)
+    {Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ}
+    (hΨ : ∀ y, Ψ y ≠ 0 → ∃ L : Matrix n n' (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart),
+      L * of (Function.curry y) = 1)
+    (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) (h : adelicUnitaryGroup E s') :
+    S.HasRapidDecay fun g ↦ W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, h) := by
+  refine (FramedHermitianSpace.hasRapidDecay_iff S).2 fun N ↦ ?_
+  obtain ⟨B, M, C, hC⟩ :=
+    W.exists_norm_pairTheta_modDatum_mul_height_pow_le h₄ h₇ a b hθ h𝔪 h𝔪_ne hΨ N
+  have h_bound g := hC _ g h ((Fock.hasFiniteMoments_polyVector P).moment_ne_top M)
+  simp only [← modKernel_apply] at h_bound
+  exact ⟨_, h_bound⟩
+
+/-- For `𝔪 ≠ 𝒪_E`, a function `Ψ` supported on matrices whose transpose has a left inverse and a
+Fock vector `v` with finite moments, the datum `v ⊗ (lift Ψ · vac)` is target-bounded: the theta
+kernel at `(g, h)` is bounded, uniformly in `h`, by a function of `g` of moderate growth. -/
+theorem isTargetBounded_modDatum_of_transpose
+    (hθ : ReproducingModel.IsLatticeInvariant (S.hom T).rationalVectors θ)
+    (h𝔪 : 𝔪.IsConjFree) (h𝔪_ne : 𝔪.support.Nonempty)
+    {Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ}
+    (hΨ : ∀ y, Ψ y ≠ 0 → ∃ L : Matrix n' n (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart),
+      L * (of (Function.curry y))ᵀ = 1)
+    {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s))}
+    (hv : Fock.HasFiniteMoments v) :
+    (W.pairThetaKernel a b h₄ h₇ hθ).IsTargetBounded (W.modDatum h𝔪 Ψ v) := by
+  obtain ⟨B, M, C, hC⟩ :=
+    W.exists_norm_pairTheta_modDatum_mul_height_pow_le_of_transpose h₄ h₇ a b hθ h𝔪 h𝔪_ne hΨ 0
+  refine .of_norm_le_mul_height_pow (c := C * (Fock.moment M v).toReal) (B := B) fun g h ↦ ?_
+  simpa only [pairThetaKernel_omega, pairThetaKernel_theta, pairTheta_apply, pow_zero, mul_one]
+    using hC v g h (hv.moment_ne_top M)
+
+/-- For `𝔪 ≠ 𝒪_E`, a function `Ψ` supported on matrices with a left inverse and a Fock vector `v`
+with finite moments, the datum `v ⊗ (lift Ψ · vac)` is target-bounded for the kernel with the groups
+exchanged: the theta kernel at `(g, h)` is bounded, uniformly in `g`, by a function of `h` of
+moderate growth. -/
+theorem isTargetBounded_swap_modDatum
+    (hθ : ReproducingModel.IsLatticeInvariant (S.hom T).rationalVectors θ)
+    (h𝔪 : 𝔪.IsConjFree) (h𝔪_ne : 𝔪.support.Nonempty)
+    {Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ}
+    (hΨ : ∀ y, Ψ y ≠ 0 → ∃ L : Matrix n n' (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart),
+      L * of (Function.curry y) = 1)
+    {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s))}
+    (hv : Fock.HasFiniteMoments v) :
+    (W.pairThetaKernel a b h₄ h₇ hθ).swap.IsTargetBounded (W.modDatum h𝔪 Ψ v) := by
+  obtain ⟨B, M, C, hC⟩ :=
+    W.exists_norm_pairTheta_modDatum_mul_height_pow_le h₄ h₇ a b hθ h𝔪 h𝔪_ne hΨ 0
+  refine .of_norm_le_mul_height_pow (c := C * (Fock.moment M v).toReal) (B := B) fun h g ↦ ?_
+  simpa only [FramedHermitianSpace.ThetaKernel.swap_omega_apply,
+    FramedHermitianSpace.ThetaKernel.swap_theta, pairThetaKernel_omega, pairThetaKernel_theta,
+    pairTheta_apply, pow_zero, mul_one] using hC v g h (hv.moment_ne_top M)
 
 end WeilData
 

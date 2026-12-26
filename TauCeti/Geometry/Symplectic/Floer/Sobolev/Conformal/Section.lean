@@ -82,7 +82,8 @@ Sard–Smale theorems are applied for Floer solutions on surfaces with cylindric
   (`TauCeti.SymplecticForm.contDiff_floerConformalSection_add`). For a jointly `C³` variation the
   second target derivative `-ρ^(-1/2) d²X_{δK}` is continuous with compact support as well, so
   the variation keeps the controls under which the section is `C²`
-  (`TauCeti.SymplecticForm.contDiff_two_floerConformalSection_add`).
+  (`TauCeti.SymplecticForm.contDiff_two_floerConformalSection_add`; on the cylinder,
+  `TauCeti.SymplecticForm.contDiff_two_floerSection_add`).
 * **The derivative is the linearized operator.** The `W^{1,p}` realization of the linearized Floer
   operator `D_u ξ = ∂s ξ + J(u) ∂t ξ + C ξ` acts on orthonormal jets through the same coefficient
   field `(a, b, c) ↦ b + J(u) c + ρ^(-1/2) C a` as the `W^{1,2}` realization on the jets
@@ -187,6 +188,36 @@ theorem continuousOn_floerConformalZerothOrder (ω : SymplecticForm V) {U : Set 
   exact ((continuousOn_inv_sqrt_fst hρc hρ).smul hG).congr fun q _ ↦
     ω.floerConformalZerothOrder_def ρ J Ks Kt q.1 q.2
 
+/-- **The derivatives of the data in the target point are continuous on an open set.** For a
+weight `ρ` continuous and positive on an open set `U`, structures `J` of class `C¹` and Hamiltonians
+`K_s`, `K_t` of class `C²` on `U × V`, the derivatives `J'` of `J` and `G'` of the zeroth-order term
+`ρ^(-1/2) G` in the orthonormal frame, in the target point, are continuous jointly in the domain
+and the target point on `U × V`: `J'` is the derivative of the `y`-slices of the `C¹` map `J`, and
+`G'` is `ρ^(-1/2)` times that of the `C¹` unweighted term `G`. -/
+theorem continuousOn_fderiv_structure_and_floerConformalZerothOrder (ω : SymplecticForm V)
+    {U : Set (ℝ × ℝ)} (hU : IsOpen U) {ρ : ℝ × ℝ → ℝ} (hρc : ContinuousOn ρ U)
+    (hρ : ∀ z ∈ U, 0 < ρ z) {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    (hJ1 : ContDiffOn ℝ 1 (uncurry J) (U ×ˢ Set.univ))
+    (hKs : ContDiffOn ℝ 2 (uncurry Ks) (U ×ˢ Set.univ))
+    (hKt : ContDiffOn ℝ 2 (uncurry Kt) (U ×ˢ Set.univ)) {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
+    {G' : ℝ × ℝ → V → V →L[ℝ] V} (hJ : ∀ z ∈ U, ∀ y, HasFDerivAt (J z) (J' z y) y)
+    (hG : ∀ z ∈ U, ∀ y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y) :
+    ContinuousOn (uncurry J') (U ×ˢ Set.univ) ∧ ContinuousOn (uncurry G') (U ×ˢ Set.univ) := by
+  have hW : IsOpen (U ×ˢ (Set.univ : Set V)) := hU.prod isOpen_univ
+  have hG1 := ω.contDiffOn_uncurry_floerZerothOrder hU hJ1 hKs hKt
+  -- `ContDiffOn.fderiv_right` asks for smoothness of order `n + 1`; restate `C¹` with `n = 0`.
+  have hJ1' : ContDiffOn ℝ (0 + 1) (uncurry J) (U ×ˢ Set.univ) := by rwa [zero_add]
+  have hG1' : ContDiffOn ℝ (0 + 1) (uncurry (ω.floerZerothOrder J Ks Kt)) (U ×ˢ Set.univ) := by
+    rwa [zero_add]
+  refine ⟨((hJ1'.fderiv_right isOpen_univ).continuousOn).congr
+    fun q hq ↦ (hJ q.1 hq.1 q.2).fderiv.symm, ?_⟩
+  refine ((continuousOn_inv_sqrt_fst hρc hρ).smul
+    (hG1'.fderiv_right isOpen_univ).continuousOn).congr fun q hq ↦ ?_
+  -- The `y`-slice of the `C¹` unweighted term `G` through `q` is differentiable.
+  have h := ((hG1.differentiableOn one_ne_zero q hq).differentiableAt
+    (hW.mem_nhds hq)).comp q.2 (differentiableAt_const q.1 |>.prodMk differentiableAt_id)
+  exact (hG q.1 hq.1 q.2).unique (ω.hasFDerivAt_floerConformalZerothOrder ρ h.hasFDerivAt)
+
 /-- **The derivatives of the data in the target point are continuous.** For a continuous positive
 weight `ρ`, structures `J` of class `C¹` and Hamiltonians `K_s`, `K_t` of class `C²`, the
 derivatives `J'` of `J` and `G'` of the zeroth-order term `ρ^(-1/2) G` in the orthonormal frame,
@@ -200,12 +231,11 @@ theorem continuous_fderiv_structure_and_floerConformalZerothOrder (ω : Symplect
     {G' : ℝ × ℝ → V → V →L[ℝ] V} (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y)
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y) :
     Continuous (uncurry J') ∧ Continuous (uncurry G') := by
-  have hG1 := ω.contDiff_uncurry_floerZerothOrder hJ1 hKs hKt
-  refine ⟨(continuous_fderiv_slice_right (f := J) hJ1).congr fun q ↦ (hJ q.1 q.2).fderiv, ?_⟩
-  exact (((hρc.comp continuous_fst).sqrt.inv₀ fun q ↦ (Real.sqrt_pos.2 (hρ q.1)).ne').smul
-      (continuous_fderiv_slice_right (f := ω.floerZerothOrder J Ks Kt) hG1)).congr fun q ↦
-    ((ω.hasFDerivAt_floerConformalZerothOrder ρ
-      (hG1.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt).unique (hG q.1 q.2))
+  have h := ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder isOpen_univ
+    hρc.continuousOn (fun z _ ↦ hρ z) hJ1.contDiffOn hKs.contDiffOn hKt.contDiffOn
+    (fun z _ ↦ hJ z) (fun z _ ↦ hG z)
+  rw [Set.univ_prod_univ] at h
+  exact ⟨continuousOn_univ.1 h.1, continuousOn_univ.1 h.2⟩
 
 /-- Adding a variation `δK` to `K_s` changes the zeroth-order term `ρ^(-1/2) G` of the Floer
 operator in the orthonormal frame by `-ρ^(-1/2) X_{δK}`. -/
@@ -728,6 +758,39 @@ theorem contDiff_two_floerConformalSection_add (hρU : IsWeight U ρ)
         y).hasFDerivAt.const_smul (√(ρ z))⁻¹))
     (N := N + M₂) (fun z y ↦ (norm_sub_le _ _).trans (add_le_add (hG''K z y) (hM₂ z y)))
     (hG''u.sub (uniformEquicontinuous_inv_sqrt_smul_of_hasCompactSupport hρU hX₂ hX₂c hX₂U))
+
+/-- **The Floer section of a variation is `C²`.** Let the data `(J, K_s, K_t)` satisfy the
+hypotheses of `TauCeti.SymplecticForm.contDiff_two_floerSection`, with `K_s(z)` differentiable. Then
+for every jointly `C³` variation `δK` with compact support, the Floer section of
+`(J, K_s + δK, K_t)` around `w` is `C²`. This is the case of the weight
+`ρ = 1` on the plane. -/
+theorem contDiff_two_floerSection_add
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    {J'' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V →L[ℝ] V} {G'' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
+    (hJc : Continuous (uncurry J))
+    (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hJ'c : Continuous (uncurry J')) (hG'c : Continuous (uncurry G'))
+    (hJ''c : Continuous (uncurry J'')) (hG''c : Continuous (uncurry G''))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L M N : ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ' : ∀ z y, HasFDerivAt (J' z) (J'' z y) y) (hJ''K : ∀ z y, ‖J'' z y‖ ≤ M)
+    (hJ''u : UniformEquicontinuous J'')
+    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG' : ∀ z y, HasFDerivAt (G' z) (G'' z y) y)
+    (hG''K : ∀ z y, ‖G'' z y‖ ≤ N) (hG''u : UniformEquicontinuous G'')
+    (hKs : ∀ z, Differentiable ℝ (Ks z)) {δK : ℝ × ℝ → V → ℝ} (hδK : ContDiff ℝ 3 (uncurry δK))
+    (hδKc : HasCompactSupport (uncurry δK)) :
+    ContDiff ℝ 2 (ω.floerSection e J (fun z y ↦ Ks z y + δK z y) Kt w) := by
+  simp only [← floerConformalZerothOrder_one] at hGc hG
+  rw [← floerConformalSection_one]
+  exact contDiff_two_floerConformalSection_add
+    ⟨isOpen_univ, continuousOn_const, fun _ _ ↦ one_pos⟩ he (.of_forall Set.mem_univ)
+    hJc.continuousOn hGc.continuousOn hJ'c.continuousOn hG'c.continuousOn hJ''c.continuousOn
+    hG''c.continuousOn
+    aemeasurable_const hw (by simpa using hwB) hJC hJ hJ'K hJ' hJ''K hJ''u hG hG'K hG' hG''K hG''u
+    hKs hδK hδKc (by simp)
 
 end ContDiffTwo
 

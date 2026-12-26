@@ -348,6 +348,27 @@ theorem val_apply_mem_iff_of_orbit_eq {ρ : GaloisSet K n} {i₀ : Fin n} {s : S
   let := ρ.mulAction
   rw [← hs, ← smul_def, ← MulAction.orbit_eq_iff, MulAction.orbit_smul, MulAction.orbit_eq_iff]
 
+/-- Along the bijection `Fin m ⊕ Fin l ≃ Fin n` induced by `e₁ : Fin m ≃ s` and `e₂`, a disjoint
+union of labelled Galois sets has orbit `s` at a label `i₀ ∈ s` exactly when its left summand is
+transitive. -/
+theorem isTransitive_iff_orbit_sum_sumCompl_eq {i₀ : Fin n} {s : Set (Fin n)}
+    [DecidablePred (· ∈ s)] (hi₀ : i₀ ∈ s) (e₁ : Fin m ≃ s) (e₂ : Fin l ≃ {j : Fin n // j ∉ s})
+    (ρ₁ : GaloisSet K m) (ρ₂ : GaloisSet K l) :
+    ρ₁.IsTransitive ↔
+      (letI := (sum ρ₁ ρ₂ ((Equiv.sumCongr e₁ e₂).trans (Equiv.sumCompl (· ∈ s)))).mulAction
+      MulAction.orbit Gal(SeparableClosure K/K) i₀ = s) := by
+  set e := (Equiv.sumCongr e₁ e₂).trans (Equiv.sumCompl (· ∈ s))
+  let := ρ₁.mulAction
+  obtain ⟨a₀, ha₀⟩ : ∃ a₀, e (.inl a₀) = i₀ := ⟨e₁.symm ⟨i₀, hi₀⟩, by simp [e]⟩
+  have hrange : (fun a ↦ e (.inl a)) '' Set.univ = s := by
+    ext j
+    refine ⟨?_, fun hj ↦ ⟨e₁.symm ⟨j, hj⟩, Set.mem_univ _, by simp [e]⟩⟩
+    rintro ⟨a, -, rfl⟩
+    simp [e]
+  rw [← ha₀, orbit_sum_inl, ρ₁.isTransitive_def, MulAction.isPretransitive_iff_orbit_eq_univ a₀,
+    ← hrange]
+  exact (Set.image_eq_image (e.injective.comp Sum.inl_injective)).symm
+
 /-- Decompose the labelled Galois sets of size `n` in which a base label `i₀` has orbit `s` into a
 transitive Galois set on `Fin m` (labelling `s` via `e₁`) and a Galois set on `Fin l` (labelling the
 complement via `e₂`). -/
@@ -357,26 +378,10 @@ def orbitSumEquiv {i₀ : Fin n} {s : Set (Fin n)} [DecidablePred (· ∈ s)]
       {ρ : GaloisSet K n //
         letI := ρ.mulAction
         MulAction.orbit Gal(SeparableClosure K/K) i₀ = s} :=
-  let a₀ : Fin m := e₁.symm ⟨i₀, hi₀⟩
-  let e : Fin m ⊕ Fin l ≃ Fin n := (Equiv.sumCongr e₁ e₂).trans (Equiv.sumCompl (· ∈ s))
-  have ha₀ : e (Sum.inl a₀) = i₀ := by simp [e, a₀]
-  have hrange : Set.range (fun a ↦ e (Sum.inl a)) = s := by
-    ext j
-    simp only [Set.mem_range, e, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inl,
-      Equiv.sumCompl_apply_inl]
-    exact ⟨by rintro ⟨a, rfl⟩; exact (e₁ a).property, fun hj ↦ ⟨e₁.symm ⟨j, hj⟩, by simp⟩⟩
-  have htrans : ∀ q : GaloisSet K m × GaloisSet K l,
-      q.1.IsTransitive ↔
-        (letI := (sumComplEquiv e₁ e₂ q : GaloisSet K n).mulAction
-        MulAction.orbit Gal(SeparableClosure K/K) i₀ = s) := by
-    intro q
-    let := q.1.mulAction
-    rw [coe_sumComplEquiv_apply, ← ha₀, orbit_sum_inl,
-      q.1.isTransitive_def, MulAction.isPretransitive_iff_orbit_eq_univ a₀, ← hrange,
-      ← Set.image_univ,
-      ← Set.image_eq_image (f := fun j ↦ e (Sum.inl j)) (e.injective.comp Sum.inl_injective)]
   (Equiv.prodSubtypeFstEquivSubtypeProd.symm.trans
-    ((sumComplEquiv e₁ e₂).subtypeEquiv htrans)).trans
+    ((sumComplEquiv e₁ e₂).subtypeEquiv fun q ↦ by
+      rw [coe_sumComplEquiv_apply]
+      exact isTransitive_iff_orbit_sum_sumCompl_eq hi₀ e₁ e₂ q.1 q.2)).trans
     (Equiv.subtypeSubtypeEquivSubtype fun {_} horb ↦ val_apply_mem_iff_of_orbit_eq horb)
 
 /-- The forward direction of `orbitSumEquiv` is `GaloisSet.sum` along the induced bijection

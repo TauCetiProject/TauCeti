@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.GenusZero
+public import TauCeti.AlgebraicGeometry.PicardFunctor.GenusZero.Basic
 
 
 /-!

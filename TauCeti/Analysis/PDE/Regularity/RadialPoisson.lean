@@ -457,7 +457,7 @@ private theorem exists_one_lt_and_mul_two_sub_lt_and_mul_lt {d : ℝ} (hd : 2 �
   refine ⟨r.toNNReal, by rwa [Real.one_lt_toNNReal], ?_⟩
   rw [Real.coe_toNNReal _ (by linarith)]
   rw [lt_div_iff₀ hγ0, mul_comm] at hr₂
-  exact ⟨mul_two_sub_lt_two_mul_of_lt_two_mul (by linarith) hr1 (by linarith), hr₂⟩
+  exact ⟨mul_two_sub_lt_two_mul_of_lt_two_mul (by linarith) hr1.le (by linarith), hr₂⟩
 
 /-- **The Dirichlet problem on the unit ball with a radial power datum.** For `d ≥ 2` and
 `0 < γ < 2`, the shifted radial solution `(1 - ‖x‖ ^ (2 - γ)) / ((2 - γ) (d - γ))` lies in
@@ -496,7 +496,7 @@ private theorem exists_mem_w1p0Submodule_ball_one_radialSolution_add [DecidableE
   -- for some `r > 2d / (d + 2)`.
   obtain ⟨r, hr1, hrn, hrγ⟩ := exists_one_lt_and_mul_two_sub_lt_and_mul_lt hd2 hγ0 hγ2
   refine (forall_energyFormH1_eq_setIntegral_iff_forall_testFunction_of_memLp
-    (memLp_energyIntegrand_const_zero_zero 1) hb.measure_lt_top.ne hr1 hrn
+    (memLp_energyIntegrand_const_zero_zero 1) hb.measure_lt_top.ne hr1.le hrn
     (hb.memLp_norm_rpow_restrict ENNReal.coe_ne_top ?_) _).2 fun φ ↦ ?_
   · rw [finrank_euclideanSpace, ENNReal.coe_toReal]
     linarith

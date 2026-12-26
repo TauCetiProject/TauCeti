@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fintype.Fin
 public import Mathlib.Order.Fin.Basic
+import Mathlib.Data.Fin.Tuple.Sort
 
 /-!
 # Interlacing of finite sequences
@@ -25,6 +27,13 @@ The index `n - m + i` is written `i + (n - m)` and matched against the values of
 than `η`, interlacing is the betweenness condition `θᵢ ≥ ηᵢ ≥ θᵢ₊₁`
 (`TauCeti.interlaces_succ_iff`), which relates consecutive rows of a Gelfand-Tsetlin pattern.
 
+For nonincreasing sequences, interlacing is a condition on counts
+(`TauCeti.interlaces_iff_card_le`): for every level `a`, the number of terms of `θ` that are at
+least `a` lies between the number of such terms of `η` and that number plus `n - m`. The counts
+see only the multisets of values, so interlacing of sorted lists is unchanged when one multiset
+of values is added to both lists; this is how interlacing of the roots of real polynomials
+passes to and from products with a common factor.
+
 ## Main definitions
 
 * `TauCeti.Interlaces η θ`: `η` interlaces `θ`.
@@ -35,6 +44,10 @@ than `η`, interlacing is the betweenness condition `θᵢ ≥ ηᵢ ≥ θᵢ�
 * `TauCeti.interlaces_succ_iff`: interlacing a sequence with one more term, index by index.
 * `TauCeti.Interlaces.antitone`: a sequence interlacing a sequence with one more term is weakly
   decreasing.
+* `TauCeti.strictAnti_right_of_strictInterlacing`, `TauCeti.strictAnti_left_of_strictInterlacing`
+  and `TauCeti.ne_of_strictInterlacing`: if `θᵢ₊₁ < ηᵢ < θᵢ` for every `i`, then `θ` and `η` are
+  strictly decreasing and no `ηᵢ` is one of the `θⱼ`.
+* `TauCeti.interlaces_iff_card_le`: interlacing of nonincreasing sequences through counts.
 
 ## References
 
@@ -108,6 +121,69 @@ theorem Interlaces.antitone (h : Interlaces η θ) : Antitone η := by
     exact Fin.antitone_iff_succ_le.mpr fun i =>
       (h.le_castSucc i.succ).trans (by simpa using h.succ_le i.castSucc)
 
+/-- If `η` strictly interlaces `θ`, `θᵢ₊₁ < ηᵢ < θᵢ` for every `i`, then `θ` is strictly
+decreasing. -/
+theorem strictAnti_right_of_strictInterlacing
+    (h : ∀ i : Fin n, θ i.succ < η i ∧ η i < θ i.castSucc) : StrictAnti θ :=
+  Fin.strictAnti_iff_succ_lt.2 fun i ↦ (h i).1.trans (h i).2
+
+/-- If `η` strictly interlaces `θ`, `θᵢ₊₁ < ηᵢ < θᵢ` for every `i`, then `η` is strictly
+decreasing. -/
+theorem strictAnti_left_of_strictInterlacing
+    (h : ∀ i : Fin n, θ i.succ < η i ∧ η i < θ i.castSucc) : StrictAnti η := fun i l hil ↦
+  ((h l).2.trans_le ((strictAnti_right_of_strictInterlacing h).antitone
+    (Fin.succ_le_castSucc_iff.2 hil))).trans (h i).1
+
+/-- If `η` strictly interlaces `θ`, `θᵢ₊₁ < ηᵢ < θᵢ` for every `i`, then no `ηᵢ` is one of the
+`θⱼ`. -/
+theorem ne_of_strictInterlacing (h : ∀ i : Fin n, θ i.succ < η i ∧ η i < θ i.castSucc)
+    (i : Fin n) (j : Fin (n + 1)) : θ j ≠ η i := by
+  have hθ := (strictAnti_right_of_strictInterlacing h).antitone
+  rcases le_or_gt j i.castSucc with hj | hj
+  · exact ((h i).2.trans_le (hθ hj)).ne'
+  · exact ((hθ (Fin.castSucc_lt_iff_succ_le.1 hj)).trans_lt (h i).1).ne
+
 end Succ
+
+section Count
+
+open Finset
+
+variable {α : Type*} [Preorder α] [DecidableLE α] {m n : ℕ} {η : Fin m → α} {θ : Fin n → α}
+
+/-- **Interlacing through counts.** Nonincreasing sequences `η₀ ≥ ⋯ ≥ ηₘ₋₁` and
+`θ₀ ≥ ⋯ ≥ θₙ₋₁` interlace exactly when `m ≤ n` and, for every `a`, the number of terms of `θ` at
+least `a` is at least the number of terms of `η` at least `a`, and exceeds it by at most
+`n - m`. -/
+theorem interlaces_iff_card_le (hη : Antitone η) (hθ : Antitone θ) :
+    Interlaces η θ ↔ m ≤ n ∧ ∀ a, #{i | a ≤ η i} ≤ #{j | a ≤ θ j} ∧
+      #{j | a ≤ θ j} ≤ #{i | a ≤ η i} + (n - m) := by
+  -- In a nonincreasing sequence, the term of index `i` is at least `a` exactly when more than `i`
+  -- terms are at least `a`.
+  have hη' {a i} := Tuple.lt_card_ge_iff_apply_ge_of_antitone (j := i) (a := a) hη
+  have hθ' {a j} := Tuple.lt_card_ge_iff_apply_ge_of_antitone (j := j) (a := a) hθ
+  have hcη (a : α) : #{i | a ≤ η i} ≤ m := (card_filter_le _ _).trans_eq (card_fin m)
+  have hcθ (a : α) : #{j | a ≤ θ j} ≤ n := (card_filter_le _ _).trans_eq (card_fin n)
+  refine ⟨fun ⟨hmn, hup, hlow⟩ ↦ ⟨hmn, fun a ↦ ⟨?_, ?_⟩⟩, fun ⟨hmn, h⟩ ↦ ⟨hmn, ?_, ?_⟩⟩
+  · -- The last term of `η` at least `a` sits below a term of `θ` of the same index.
+    by_contra! hlt
+    have hk := hcη a
+    have hi : a ≤ η ⟨#{j | a ≤ θ j}, by omega⟩ := hη'.1 hlt
+    have := hθ'.2 (hi.trans (hup ⟨#{j | a ≤ θ j}, by omega⟩ ⟨#{j | a ≤ θ j}, by omega⟩ rfl))
+    exact lt_irrefl _ this
+  · -- The last term of `θ` at least `a` sits above a term of `η` of index `n - m` lower.
+    by_contra! hlt
+    have hk := hcθ a
+    have hj : a ≤ θ ⟨#{i | a ≤ η i} + (n - m), by omega⟩ := hθ'.1 (by omega)
+    have := hη'.2 (hj.trans (hlow ⟨#{i | a ≤ η i}, by omega⟩ _ rfl))
+    exact lt_irrefl _ this
+  · intro i j hj
+    exact hθ'.1 (by rw [hj]; exact (hη'.2 le_rfl).trans_le (h (η i)).1)
+  · intro i j hj
+    have := (h (θ j)).2
+    have := hθ'.2 (le_refl (θ j))
+    exact hη'.1 (by omega)
+
+end Count
 
 end TauCeti

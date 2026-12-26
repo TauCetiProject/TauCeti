@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Bounded real functions and Blackwell's sufficient conditions
@@ -38,11 +39,6 @@ and its norm is `⨆ k, ‖x k‖` (`TauCeti.BoundedFn.norm_iSupAbs`, and
 limit of the suprema over finite subfamilies
 (`TauCeti.BoundedFn.tendsto_iSupAbs_finset_of_totallyBounded`). These facts give the strong
 measurability of coordinatewise running maxima of `ℓ^∞`-valued processes.
-
-An arbitrary real function `g` on `ι` enters `TauCeti.BoundedFn ι` through
-`TauCeti.BoundedFn.lift g`, which is `g` itself when `g` is bounded
-(`TauCeti.BoundedFn.coe_lift`) and `0` otherwise. Processes such as the empirical process of a
-class of functions are defined pathwise as real functions and lifted in this way.
 
 ## References
 
@@ -389,54 +385,24 @@ theorem tendsto_iSupAbs_finset_of_totallyBounded {x : κ → BoundedFn ι}
   classical
   have hb := bddAbove_range_norm_of_totallyBounded hx
   refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
-  obtain ⟨t, hts, htf, hcover⟩ := Metric.finite_approx_of_totallyBounded hx (ε / 2) (half_pos hε)
-  choose k hk using fun (y : t) ↦ hts y.property
-  have := htf.fintype
-  refine ⟨Finset.univ.image k, fun s hs ↦ ?_⟩
+  obtain ⟨t, htf, hcover⟩ := Metric.totallyBounded_range_iff.1 hx (ε / 2) (half_pos hε)
+  refine ⟨htf.toFinset, fun s hs ↦ ?_⟩
   rw [dist_eq_norm]
   refine (lp.norm_le_of_forall_le (half_pos hε).le fun i ↦ ?_).trans_lt (half_lt_self hε)
   have hle : iSupAbs x i ≤ iSupAbs (fun j : s ↦ x j) i + ε / 2 := by
     refine iSupAbs_apply_le (add_nonneg (iSupAbs_apply_nonneg _ i) (half_pos hε).le) fun j ↦ ?_
-    obtain ⟨y, hy, hjy⟩ := mem_iUnion₂.1 (hcover ⟨j, rfl⟩)
-    have hks : k ⟨y, hy⟩ ∈ s := hs (Finset.mem_image_of_mem k (Finset.mem_univ _))
-    have hdist : |x j i - x (k ⟨y, hy⟩) i| ≤ ε / 2 := by
+    obtain ⟨k, hk, hjk⟩ := hcover j
+    have hks : k ∈ s := hs (htf.mem_toFinset.2 hk)
+    have hdist : |x j i - x k i| ≤ ε / 2 := by
       refine (lp.infty_abs_apply_sub_le_norm _ _ i).trans ?_
-      rw [← dist_eq_norm, hk ⟨y, hy⟩]
-      exact (Metric.mem_ball.1 hjy).le
-    linarith [abs_sub_abs_le_abs_sub (x j i) (x (k ⟨y, hy⟩) i),
+      rw [← dist_eq_norm]
+      exact hjk.le
+    linarith [abs_sub_abs_le_abs_sub (x j i) (x k i),
       abs_apply_le_iSupAbs_apply (x := fun j : s ↦ x j) (finite_range _).bddAbove ⟨_, hks⟩ i]
   have hge : iSupAbs (fun j : s ↦ x j) i ≤ iSupAbs x i := iSupAbs_comp_apply_le hb _ i
   rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_le_iff]
   exact ⟨by linarith [iSupAbs_apply_nonneg (fun j : s ↦ x j) i], by linarith⟩
 
 end iSupAbs
-
-section lift
-
-variable {ι : Type*}
-
-/-- A real function on `ι` as an element of `ℓ^∞(ι)`: the function itself when it is bounded
-(`TauCeti.BoundedFn.coe_lift`), and the junk value `0` otherwise
-(`TauCeti.BoundedFn.lift_of_not_memℓp`). -/
-noncomputable def lift (g : ι → ℝ) : BoundedFn ι :=
-  open scoped Classical in
-  if hg : Memℓp g ∞ then ⟨g, hg⟩ else 0
-
-/-- A bounded real function lifts to itself. -/
-@[simp]
-theorem coe_lift {g : ι → ℝ} (hg : Memℓp g ∞) : ⇑(lift g) = g := by
-  simp only [lift, hg, ↓reduceDIte, lp.coe_mk]
-
-/-- An unbounded real function lifts to `0`. -/
-@[simp]
-theorem lift_of_not_memℓp {g : ι → ℝ} (hg : ¬Memℓp g ∞) : lift g = 0 := by
-  simp only [lift, hg, ↓reduceDIte]
-
-/-- An element of `ℓ^∞(ι)` is the lift of its own values. -/
-@[simp]
-theorem lift_coe (z : BoundedFn ι) : lift ⇑z = z :=
-  lp.ext (coe_lift (lp.memℓp z))
-
-end lift
 
 end TauCeti.BoundedFn

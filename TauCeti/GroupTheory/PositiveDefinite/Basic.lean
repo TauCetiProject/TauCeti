@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Order.Filter.Cofinite.Basic
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
 # Restriction, limits, zero extension and induction of positive-definite functions
@@ -16,7 +17,9 @@ public import TauCeti.Order.Filter.Cofinite.Basic
 A function `φ : G → 𝕜` on a group, valued in an `RCLike` field `𝕜`, is positive definite when
 `∑ᵢ ∑ⱼ conj (cᵢ) cⱼ φ (gᵢ⁻¹ gⱼ) ≥ 0` for all finite families, that is, when the kernel
 `(g, h) ↦ φ (g⁻¹ * h)` is positive semidefinite in the sense of Mathlib's `Matrix.PosSemidef`.
-This file proves that positive-definite functions on discrete groups are stable under the
+The value `φ 1` of a positive-definite function is a nonnegative real number, and `φ` vanishes
+when `φ 1` does. Positive-definite functions are closed under sums and nonnegative real multiples.
+This file also proves that positive-definite functions on discrete groups are stable under the
 operations used to pass between a group and its subgroups:
 
 * restriction along a group homomorphism, in particular to a subgroup;
@@ -37,6 +40,11 @@ permanence of the Haagerup property under increasing unions and finite-index ove
 
 ## Main declarations
 
+* `Matrix.PosSemidef.re_apply_one_nonneg`, `Matrix.PosSemidef.ofReal_re_apply_one`,
+  `Matrix.PosSemidef.eq_zero_of_apply_one_eq_zero` and
+  `Matrix.PosSemidef.norm_apply_le_re_apply_one`: the value at `1`.
+* `Matrix.PosSemidef.inv_mul_add` and `Matrix.PosSemidef.inv_mul_smul`: sums and nonnegative
+  real multiples.
 * `Matrix.PosSemidef.comp_monoidHom`: restriction along a group homomorphism.
 * `TauCeti.posSemidef_inv_mul_of_tendsto`: pointwise limits.
 * `Matrix.PosSemidef.extend_subtype`: extension by zero from a subgroup.
@@ -62,6 +70,48 @@ open scoped ComplexOrder
 namespace Matrix.PosSemidef
 
 variable {𝕜 G K : Type*} [RCLike 𝕜] [Group G] [Group K]
+
+section ApplyOne
+
+variable {φ : G → 𝕜} (hφ : (of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef)
+include hφ
+
+/-- The real part of the value at `1` of a positive-definite function is nonnegative. -/
+theorem re_apply_one_nonneg : 0 ≤ RCLike.re (φ 1) := by
+  simpa using hφ.re_apply_self_nonneg 1
+
+/-- The value at `1` of a positive-definite function is real. -/
+theorem ofReal_re_apply_one : (RCLike.re (φ 1) : 𝕜) = φ 1 := by
+  simpa using hφ.isHermitian.coe_re_apply_self 1
+
+/-- A positive-definite function vanishing at `1` vanishes everywhere. -/
+theorem eq_zero_of_apply_one_eq_zero (h : φ 1 = 0) : φ = 0 :=
+  funext fun g ↦ by
+    simpa using hφ.eq_zero_of_apply_self_eq_zero_left (a := 1) (b := g) (by simpa using h)
+
+/-- A positive-definite function is bounded by its value at `1`: `‖φ s‖ ≤ re (φ 1)`. -/
+theorem norm_apply_le_re_apply_one (s : G) : ‖φ s‖ ≤ RCLike.re (φ 1) := by
+  have h := hφ.normSq_le 1 s
+  simp only [of_apply, inv_one, one_mul, inv_mul_cancel] at h
+  rw [← sq_le_sq₀ (norm_nonneg _) hφ.re_apply_one_nonneg, ← RCLike.normSq_eq_def', sq]
+  exact h
+
+end ApplyOne
+
+/-- Sums of positive-definite functions are positive definite. -/
+theorem inv_mul_add {φ ψ : G → 𝕜} (hφ : (of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef)
+    (hψ : (of fun g h : G ↦ ψ (g⁻¹ * h)).PosSemidef) :
+    (of fun g h : G ↦ (φ + ψ) (g⁻¹ * h)).PosSemidef := by
+  convert hφ.add hψ using 1
+  ext
+  simp
+
+/-- Nonnegative real multiples of positive-definite functions are positive definite. -/
+theorem inv_mul_smul {φ : G → 𝕜} (hφ : (of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef)
+    {a : ℝ} (ha : 0 ≤ a) : (of fun g h : G ↦ (a • φ) (g⁻¹ * h)).PosSemidef := by
+  convert hφ.smul ha using 1
+  ext
+  simp
 
 /-- The restriction of a positive-definite function on `G` along a group homomorphism `f : K →* G`
 is positive definite. In particular, the restriction to a subgroup is positive definite. -/

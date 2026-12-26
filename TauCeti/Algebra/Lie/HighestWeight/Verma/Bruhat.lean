@@ -88,13 +88,8 @@ theorem IsDominantIntegral.exists_injective_vermaModuleHom_of_bruhatStep
     ∃ φ : VermaModule b (dotAction (IsKilling.rootSystem H) b v lam) →ₗ⁅K,L⁆
       VermaModule b (dotAction (IsKilling.rootSystem H) b u lam), Function.Injective φ := by
   obtain ⟨β, hβ, hv, -⟩ := (RootPairing.bruhatStep_iff_exists_isPos _ b).mp h
-  have hu : u = RootPairing.weylGroup.ofIdx _ β * v := by
-    rw [hv, ← mul_assoc, RootPairing.weylGroup.ofIdx_mul_self, one_mul]
-  have hinv : β ∈ inversions (IsKilling.rootSystem H) b v⁻¹ :=
-    (RootPairing.bruhatStep_ofIdx_mul_iff_mem_inversions _ b v hβ).mp (hu ▸ h)
-  obtain ⟨n, hn⟩ := exists_coroot'_dotAction_add_weylVector_eq_of_dominantIntegral
-    (isDominantIntegral_iff_forall_coroot'.mp hlam) hinv
-  rw [← hu] at hn
+  obtain ⟨n, hn⟩ := exists_coroot'_dotAction_add_weylVector_eq_of_bruhatStep
+    (isDominantIntegral_iff_forall_coroot'.mp hlam) h hβ hv
   rw [hv, dotAction_mul]
   exact exists_injective_vermaModuleHom_dotAction_ofIdx (hlam.isIntegralWeight.dotAction u)
     (by rwa [mem_posRoots]) hn

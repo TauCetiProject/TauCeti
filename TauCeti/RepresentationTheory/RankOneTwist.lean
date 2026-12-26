@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.LinHom.Basic
@@ -34,6 +35,8 @@ sending `v` into the `κ`-eigenvectors of `P`.
   `P ≃ H` equivariant up to the character of `V`.
 * `Representation.linHomEquivCharTwist`: evaluation at `e.symm 1`, the equivalence
   `Hom(V, P) ≃ P(κ⁻¹)`.
+* `Representation.linHomQuotientEquiv`: imposing `g = 1` on `Hom(V, P)` amounts to imposing
+  `g = κ(g)` on `P` before taking Hom, for any single element `g`.
 
 ## Main results
 
@@ -49,8 +52,8 @@ sending `v` into the `κ`-eigenvectors of `P`.
 ## References
 
 * A. A. Burungale, S. Kobayashi and K. Ota, *Rubin's conjecture on local units in the
-  anticyclotomic tower at inert primes*, Annals of Mathematics 194 (2021), §2, for the inverse
-  Tate twist `M* = Hom(T, M)`.
+  anticyclotomic tower at inert primes*, Annals of Mathematics 194 (2021), §2, p. 948, for the
+  inverse Tate twist `M* = Hom(T, M)`.
 -/
 
 public section
@@ -254,7 +257,7 @@ def linHomEquivCharTwist (rho : Representation k G V) (sigma : Representation k 
     ext f
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.rankOneHomEquiv_symm_apply, linHom_apply_apply_symm_one, charTwist_apply_apply,
-      MonoidHom.inv_apply, val_inv_toHomUnits_rankOneCharacter]
+      inv_apply, val_inv_toHomUnits_rankOneCharacter]
 
 /-- Evaluation at the vector with coordinate `1`. -/
 @[simp]
@@ -319,3 +322,53 @@ theorem mem_linHom_invariants_iff_rankOneCharacter_smul (rho : Representation k 
 end Representation
 
 end CommRing
+
+namespace Representation
+
+section
+
+variable {R G V M : Type*} [CommSemiring R] [Group G]
+  [AddCommMonoid V] [Module R V] [AddCommGroup M] [Module R M]
+  (ρ : Representation R G V) (σ : Representation R G M) (e : V ≃ₗ[R] R) (g : G)
+
+/-- Evaluation at a basis vector takes the range of the conjugation difference onto
+the range of the character-weighted difference. -/
+theorem map_range_linHom_sub_one :
+    (LinearMap.range (linHom ρ σ g - 1)).map e.rankOneHomEquiv.symm.toLinearMap =
+      LinearMap.range (σ g - rankOneCharacter ρ e g • 1) := by
+  have h := (linHomEquivCharTwist ρ σ e).map_range_sub_one g
+  rw [linHomEquivCharTwist, Representation.Equiv.toLinearEquiv_mk'] at h
+  simpa only [range_charTwist_sub_one, inv_apply, inv_inv,
+    MonoidHom.coe_toHomUnits] using h
+
+end
+
+variable {R G V M : Type*} [CommRing R] [Group G]
+  [AddCommMonoid V] [Module R V] [AddCommGroup M] [Module R M]
+  (ρ : Representation R G V) (σ : Representation R G M) (e : V ≃ₗ[R] R) (g : G)
+
+/-- For any `g`, postcomposition with the quotient map identifies `Hom(V, M)` modulo
+`g = 1` with `Hom(V, M ⧸ range (σ g - κ(g) • 1))`, where `κ` is the character of `V`. -/
+def linHomQuotientEquiv :
+    ((V →ₗ[R] M) ⧸ LinearMap.range (linHom ρ σ g - 1)) ≃ₗ[R]
+      (V →ₗ[R] M ⧸ LinearMap.range (σ g - rankOneCharacter ρ e g • 1)) :=
+  (Submodule.Quotient.equiv _ _ e.rankOneHomEquiv.symm
+    (map_range_linHom_sub_one ρ σ e g)).trans e.rankOneHomEquiv
+
+/-- On representatives the comparison is postcomposition with the quotient map. -/
+@[simp]
+theorem linHomQuotientEquiv_apply_mk (f : V →ₗ[R] M) :
+    linHomQuotientEquiv ρ σ e g (Submodule.Quotient.mk f) =
+      (LinearMap.range (σ g - rankOneCharacter ρ e g • 1)).mkQ.comp f := by
+  rw [e.linearMap_ext_iff]
+  simp [linHomQuotientEquiv]
+
+/-- The inverse sends `mkQ ∘ f` to the class of `f`. -/
+@[simp]
+theorem linHomQuotientEquiv_symm_apply_comp (f : V →ₗ[R] M) :
+    (linHomQuotientEquiv ρ σ e g).symm
+      ((LinearMap.range (σ g - rankOneCharacter ρ e g • 1)).mkQ.comp f) =
+        Submodule.Quotient.mk f := by
+  rw [← linHomQuotientEquiv_apply_mk, LinearEquiv.symm_apply_apply]
+
+end Representation

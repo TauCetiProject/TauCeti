@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Duality
 import TauCeti.Analysis.Normed.Lp.Dual.Family
-import Mathlib.Analysis.Normed.Lp.LpEquiv
 
 /-!
 # Dual cotype from primal type
@@ -22,7 +21,7 @@ be used with optimal constants without assuming an estimate at every length.
 `HasType.hasCotype_dual` gives the uniform second-moment implication, including
 type one and cotype infinity. Neither completeness nor reflexivity is required.
 
-The proof uses the isometric sequence pairing `lp.strongDualPairing` and the
+The proof uses the sequence-duality bound `PiLp.norm_toLp_le_of_norm_sum_apply_le` and the
 Rademacher pairing estimate from `TauCeti.Analysis.Normed.Module.RademacherSum.Duality`.
 In particular, it does not require the dual functionals to attain their norms.
 
@@ -52,27 +51,14 @@ theorem norm_toLp_dual_le_mul_rademacherMoment {r s C : ℝ}
     (h : ∀ x : ι → E, rademacherMoment r x ≤ C * ‖WithLp.toLp p x‖)
     (f : ι → StrongDual 𝕜 E) :
     ‖WithLp.toLp q f‖ ≤ C * rademacherMoment s f := by
-  have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
-  have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
-  let a : lp (fun _ : ι ↦ StrongDual 𝕜 E) q := Equiv.lpPiLp.symm (WithLp.toLp q f)
-  let P := lp.strongDualPairing 𝕜 (fun _ : ι ↦ E) q p
-  have ha : ∀ i, a i = f i := fun i ↦ congrFun (coe_equiv_lpPiLp_symm _) i
-  have hnorm : ‖WithLp.toLp q f‖ = ‖P a‖ := by
-    rw [P.norm_map, ← equiv_lpPiLp_norm a]
-    exact congrArg norm (Equiv.apply_symm_apply Equiv.lpPiLp _).symm
-  rw [hnorm]
-  refine (P a).opNorm_le_bound
-    (mul_nonneg hC (rademacherMoment_nonneg _ _)) fun x ↦ ?_
-  rw [lp.strongDualPairing_apply, tsum_fintype]
-  simp only [ha]
+  refine PiLp.norm_toLp_le_of_norm_sum_apply_le (p := p)
+    (mul_nonneg hC (rademacherMoment_nonneg _ _)) f fun x ↦ ?_
   calc
-    ‖∑ i, f i (x i)‖ ≤ rademacherMoment s f * rademacherMoment r (fun i ↦ x i) :=
+    ‖∑ i, f i (x i)‖ ≤ rademacherMoment s f * rademacherMoment r x :=
       norm_sum_apply_le_rademacherMoment_mul hrs f _
-    _ ≤ rademacherMoment s f * (C * ‖WithLp.toLp p (fun i ↦ x i)‖) :=
+    _ ≤ rademacherMoment s f * (C * ‖WithLp.toLp p x‖) :=
       mul_le_mul_of_nonneg_left (h _) (rademacherMoment_nonneg _ _)
-    _ = (C * rademacherMoment s f) * ‖x‖ := by
-      rw [← coe_equiv_lpPiLp x, WithLp.toLp_ofLp, equiv_lpPiLp_norm]
-      ring
+    _ = (C * rademacherMoment s f) * ‖WithLp.toLp p x‖ := by ring
 
 /-- Type of a normed space implies cotype of its continuous dual at the conjugate
 sequence exponent, with the same second-moment constant. The endpoint `p = 1`,

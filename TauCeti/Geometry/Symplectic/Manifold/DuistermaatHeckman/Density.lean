@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Measure.Parametrization
-public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Section
+public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Section.Basic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 
@@ -132,27 +132,27 @@ theorem fiberVolumeDensity_eq_volumeForm_mfderiv {X : Type*} [TopologicalSpace X
 variable [FiniteDimensional ℝ E''] [Fact (finrank ℝ E'' = 2 * r)]
 
 /-- **The fibre volume density integrates to the reduced volume.** Let `V` be an open set of
-parameters `b` of the level `c`, and let `q : ℝ^{2r} → X`, differentiable and injective on `V`,
-pull a two-form `τ` on `X` back to the form that the slice `b ↦ s (c, b)` pulls `σ` back to. Then
-the integral over a measurable subset `W ⊆ V` of the absolute value of the fibre volume density of
-`s` is the Liouville volume `|τ^r / r!|` of the slice image `q(W)`. -/
+parameters `b` of the level `c`, let `q : ℝ^{2r} → X` be differentiable and injective on `V`, and
+let `W ⊆ V` be measurable. If at every point of `W` the map `s` is differentiable and `q` pulls a
+two-form `τ` on `X` back to the form that the slice `b ↦ s (c, b)` pulls `σ` back to, then the
+integral over `W` of the absolute value of the fibre volume density of `s` is the Liouville volume
+`|τ^r / r!|` of the slice image `q(W)`. -/
 theorem lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image {X : Type*} [TopologicalSpace X]
     [ChartedSpace H'' X] [IsManifold J ∞ X] [T2Space X] [MeasurableSpace X] [BorelSpace X]
     [LindelofSpace X] {σ : SmoothTwoForm 𝓘(ℝ, E') M} {τ : SmoothTwoForm J X}
     {s : F × (Fin (2 * r) → ℝ) → M} {q : (Fin (2 * r) → ℝ) → X} {c : F}
     {V W : Set (Fin (2 * r) → ℝ)} (hV : IsOpen V)
-    (hs : ∀ b ∈ V, MDifferentiableAt 𝓘(ℝ, F × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') s (c, b))
     (hq : MDifferentiableOn 𝓘(ℝ, Fin (2 * r) → ℝ) J q V) (hinj : InjOn q V)
-    (hτ : ∀ b ∈ V, TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') (fun b ↦ s (c, b)) σ.val b =
-      TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) J q τ.val b)
-    (hW : MeasurableSet W) (hWV : W ⊆ V) :
+    (hW : MeasurableSet W) (hWV : W ⊆ V)
+    (hs : ∀ b ∈ W, MDifferentiableAt 𝓘(ℝ, F × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') s (c, b))
+    (hτ : ∀ b ∈ W, TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') (fun b ↦ s (c, b)) σ.val b =
+      TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) J q τ.val b) :
     ∫⁻ b in W, ENNReal.ofReal |σ.fiberVolumeDensity r s (c, b)| =
       τ.liouvilleMeasure r (q '' W) := by
   rw [liouvilleMeasure_def, ← RoughForm.lintegral_ofReal_abs_apply_mfderiv_eq_measure_image _
     (Pi.basisFun ℝ (Fin (2 * r))) hV hq hinj hW hWV, Basis.addHaar_basisFun]
   exact setLIntegral_congr_fun hW fun b hb ↦ by
-    simp_rw [Pi.basisFun_apply,
-      fiberVolumeDensity_eq_volumeForm_mfderiv (hs b (hWV hb)) (hτ b (hWV hb))]
+    simp_rw [Pi.basisFun_apply, fiberVolumeDensity_eq_volumeForm_mfderiv (hs b hb) (hτ b hb)]
 
 end SmoothTwoForm
 
@@ -171,38 +171,22 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [ChartedSpace H G] [CommGroup G]
   [LieGroup I ∞ G] [T2Space G] [FiniteDimensional ℝ E'] [MulAction G M]
   [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
-/-- The integral of the absolute fibre volume density of a section `s` over a slice of a
-parameter set `W` is the integral over the whole slice of its extension by zero off `W`. -/
-private theorem lintegral_indicator_fiberVolumeDensity (σ : SmoothTwoForm 𝓘(ℝ, E') M)
-    (B : Basis (Fin n) ℝ (StrongDual ℝ E)) (s : StrongDual ℝ E × (Fin (2 * r) → ℝ) → M)
-    {W : Set ((Fin n → ℝ) × (Fin (2 * r) → ℝ))} (hW : MeasurableSet W) (a : Fin n → ℝ) :
-    ∫⁻ b, W.indicator (fun p ↦ ENNReal.ofReal |σ.fiberVolumeDensity r s (∑ j, p.1 j • B j, p.2)|)
-        (a, b) =
-      ∫⁻ b in Prod.mk a ⁻¹' W, ENNReal.ofReal |σ.fiberVolumeDensity r s (∑ j, a j • B j, b)| := by
-  rw [← lintegral_indicator (measurable_prodMk_left hW)]
-  exact lintegral_congr fun b ↦ (Set.indicator_comp_right (Prod.mk a) (x := b)).symm
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [ChartedSpace H G] [CommGroup G]
-  [LieGroup I ∞ G] [T2Space G] [FiniteDimensional ℝ E'] [MulAction G M]
-  [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
 /-- The integral of the absolute fibre volume density of a section `s` over the slice
 `{b | (c, b) ∈ U, s (c, b) ∈ T}` of the level `c = ∑ⱼ aⱼ Bⱼ` is almost everywhere measurable in
-`a`, for `s` smooth on an open set `U` and a measurable set `T`. -/
+`a`, for `s` of class `C¹` on an open set `U`, a measurable set `T` and any family of covectors
+`B`. -/
 theorem SmoothTwoForm.aemeasurable_setLIntegral_fiberVolumeDensity
     [MeasurableSpace M] [BorelSpace M] (σ : SmoothTwoForm 𝓘(ℝ, E') M)
-    (B : Basis (Fin n) ℝ (StrongDual ℝ E)) {s : StrongDual ℝ E × (Fin (2 * r) → ℝ) → M}
-    (hU : IsOpen U) (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U)
+    (B : Fin n → StrongDual ℝ E) {s : StrongDual ℝ E × (Fin (2 * r) → ℝ) → M}
+    (hU : IsOpen U) (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') 1 s U)
     {T : Set M} (hT : MeasurableSet T) :
     AEMeasurable (fun a : Fin n → ℝ ↦
       ∫⁻ b in {b | (∑ j, a j • B j, b) ∈ U ∧ s (∑ j, a j • B j, b) ∈ T},
         ENNReal.ofReal |σ.fiberVolumeDensity r s (∑ j, a j • B j, b)|) volume := by
-  obtain ⟨hW, hf⟩ := σ.measurableSet_and_aemeasurable_fiberVolumeDensity hU
-    (hs.of_le (by simp)) hT (K := fun p : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ (∑ j, p.1 j • B j, p.2))
-    (by fun_prop) volume
-  have hind := (aemeasurable_indicator_iff hW).2 hf
-  rw [Measure.volume_eq_prod] at hind
-  exact hind.lintegral_prod_right'.congr (Filter.Eventually.of_forall fun a ↦
-    lintegral_indicator_fiberVolumeDensity σ B s hW a)
+  obtain ⟨hW, hf⟩ := σ.measurableSet_and_aemeasurable_fiberVolumeDensity hU hs hT
+    (K := fun p : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ (∑ j, p.1 j • B j, p.2)) (by fun_prop) volume
+  rw [Measure.volume_eq_prod] at hf
+  exact Measure.aemeasurable_setLIntegral_prodMk_preimage hW hf
 
 /-- **The Duistermaat–Heckman density of an invariant part of the saturation of a section.** In the
 setting of `TauCeti.SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_inter_eq`,
@@ -236,19 +220,16 @@ theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_inter_e
           fun a ↦ ∑ j, a j • B j := by
   rw [h.map_liouvilleMeasure_restrict_inter_eq B hU hs hμs hfree hinj hexp hRB hper hlat hN hT hTG]
   set L : (Fin n → ℝ) → StrongDual ℝ E := fun a ↦ ∑ j, a j • B j
-  have hL : Continuous L := by fun_prop
   obtain ⟨hW, hf⟩ := σ.measurableSet_and_aemeasurable_fiberVolumeDensity hU (hs.of_le (by simp))
     hT (K := fun p : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ (L p.1, p.2)) (by fun_prop) volume
-  -- The first marginal of the weighted measure integrates the weight over the slices of `W`.
-  have hF := Measure.fst_withDensity_prod (μ := (volume : Measure (Fin n → ℝ)))
-    (ν := (volume : Measure (Fin (2 * r) → ℝ)))
-    (by rw [← Measure.volume_eq_prod]; exact (aemeasurable_indicator_iff hW).2 hf)
-  rw [Measure.fst, ← Measure.volume_eq_prod, withDensity_indicator hW] at hF
-  -- The image along `(a, b) ↦ L a` factors through the first projection.
+  rw [Measure.volume_eq_prod] at hf
+  -- The image along `(a, b) ↦ L a` factors through the first projection, and the first marginal
+  -- of the weighted measure integrates the weight over the slices of `W`. The `show` writes the
+  -- map syntactically as `L ∘ Prod.fst` (it is so by `rfl`), the form `Measure.map_map` rewrites.
   rw [show (fun p : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ ∑ j, p.1 j • B j) = L ∘ Prod.fst from rfl,
-    ← Measure.map_map hL.measurable measurable_fst, hF]
-  exact congrArg _ (congrArg _ (congrArg _ (funext
-    (lintegral_indicator_fiberVolumeDensity σ B s hW))))
+    ← Measure.map_map (by fun_prop) measurable_fst, Measure.volume_eq_prod, ← Measure.fst.eq_1,
+    Measure.fst_withDensity_restrict_prod hW hf]
+  rfl
 
 /-- **The Duistermaat–Heckman measure of the saturation of a section has density `(2π)ⁿ` times
 the reduced volume of the slice.** In the setting of
@@ -297,8 +278,9 @@ theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_eq_with
   rw [hT]
   refine congrArg _ (congrArg _ (congrArg _ (funext fun a ↦ ?_)))
   have hV : IsOpen {b | (∑ j, a j • B j, b) ∈ U} := hU.preimage (by fun_prop)
-  exact SmoothTwoForm.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image hV
-    (fun b hb ↦ (hs.contMDiffAt (hU.mem_nhds hb)).mdifferentiableAt (by simp)) (hq _) (hqinj _)
-    (fun b hb ↦ hτ (_, b) hb) hV.measurableSet subset_rfl
+  exact SmoothTwoForm.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image hV (hq _) (hqinj _)
+    hV.measurableSet subset_rfl
+    (fun b hb ↦ (hs.contMDiffAt (hU.mem_nhds hb)).mdifferentiableAt (by simp))
+    fun b hb ↦ hτ (_, b) hb
 
 end TauCeti

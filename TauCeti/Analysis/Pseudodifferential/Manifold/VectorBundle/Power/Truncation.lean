@@ -178,9 +178,12 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_proj
   -- `Π_Λ` is the coordinate projection onto the finite set `S` of indices with `λₖ ≤ Λ`.
   have hSΛ : {k | lam k ≤ Λ} = (S : Set ν) := Set.ext fun k ↦ (hS k).symm
   rw [hSΛ]
-  exact exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_finset
-    (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) hE B S (fun k _ ↦ (hB k).1.symm) T
-    fun k hk ↦ by rw [(hB k).1, hw k ((hS k).1 hk)]
+  obtain ⟨Q, hQ, hQs⟩ :=
+    exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_finset
+      (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) hE B S (.id ℂ _)
+      (fun k _ ↦ by rw [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply, (hB k).1]) T
+      fun k hk ↦ by rw [(hB k).1, hw k ((hS k).1 hk)]
+  exact ⟨Q, hQ, fun s ↦ by rw [hQs, ContinuousLinearMap.id_apply]⟩
 
 /-- **The spectral truncation has a smooth kernel.** On a compact manifold, let `P : Γ(E) → Γ(E)`
 be a classical pseudodifferential operator of order `m ≥ 0` whose realization in `L²(E, μ)` has
@@ -242,7 +245,7 @@ theorem exists_norm_sub_projection_apply_le
   have hΛs : 0 ≤ Λ ^ (-(s : ℝ)) := (Real.rpow_pos_of_pos hΛ _).le
   calc _ ≤ Λ ^ (-(s : ℝ)) * ‖(sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ
           b hψ hρψ P hm).posPow hA h s ⟨_, hx⟩‖ :=
-        LinearPMap.norm_sub_projection_apply_le hpos hker B hB hΛ s ⟨_, hx⟩
+        LinearPMap.norm_sub_projection_apply_le hker B hB hΛ s ⟨_, hx⟩
     _ ≤ Λ ^ (-(s : ℝ)) * (C * ‖x‖) := mul_le_mul_of_nonneg_left (hC x) hΛs
     _ = C * Λ ^ (-(s : ℝ)) * ‖x‖ := by ring
 

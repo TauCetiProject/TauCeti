@@ -46,6 +46,8 @@ where `P'` is the control Riccati map of `P`, `K` its gain and `M = R + Bᵀ P B
 
 ## Main results
 
+* `Matrix.transpose_mul_one_sub_kalmanGain_mul` identifies the transpose of the Kalman
+  prediction error matrix with the dual regulator's closed loop for symmetric `P` and `R`.
 * `Matrix.riccatiMap_eq_mixed_closedLoop` and `Matrix.riccatiMap_sub_eq_closedLoop`
   express a Riccati step and a difference of two steps in terms of the closed loops.
   With the same gain on both sides, `Matrix.riccatiMap_eq_closedLoop` also covers
@@ -108,6 +110,14 @@ theorem lqrGain_eq_neg_transpose_kalmanGain_mul (hP : P.IsSymm) (hR : R.IsSymm) 
     lqrGain A B R P = -((kalmanGain Bᵀ R P)ᵀ * A) := by
   rw [lqrGain_def, kalmanGain_def, innovationCov_def]
   simp [transpose_nonsing_inv, hP.eq, hR.eq, add_comm, Matrix.mul_assoc]
+
+/-- For symmetric `P` and `R`, the transpose of the prediction error matrix of the Kalman
+filter is the closed-loop matrix of the regulator for the transposed pair. -/
+theorem transpose_mul_one_sub_kalmanGain_mul [DecidableEq n] (A : Matrix n n ℝ)
+    (C : Matrix m n ℝ) {P : Matrix n n ℝ} {R : Matrix m m ℝ} (hP : P.IsSymm) (hR : R.IsSymm) :
+    (A * (1 - kalmanGain C R P * C))ᵀ = Aᵀ + Cᵀ * lqrGain Aᵀ Cᵀ R P := by
+  rw [lqrGain_eq_neg_transpose_kalmanGain_mul hP hR, transpose_transpose]
+  simp [Matrix.add_mul, Matrix.mul_assoc, sub_eq_add_neg]
 
 /-- The control Riccati map in terms of the regulator gain:
 `riccatiMap Aᵀ Bᵀ Q R P = Aᵀ P A + Aᵀ P B (lqrGain A B R P) + Q`. -/
@@ -402,12 +412,11 @@ theorem lqrCost_eq_iff (hS : S.IsHermitian) (hQ : ∀ k < N, (Q k).IsHermitian)
     lqrCost A B Q R S N x₀ u = x₀ ⬝ᵥ valueMatrix A B Q R S N 0 *ᵥ x₀ ↔
       ∀ k < N, u k = lqrGain (A k) (B k) (R k) (valueMatrix A B Q R S N (k + 1)) *ᵥ
         ltvState A B x₀ u k := by
-  rw [lqrCost_eq_add_sum_of_posDef hS hQ hM, add_eq_left,
-    sum_eq_zero_iff_of_nonneg fun k hk => by
-      simpa only [star_trivial] using (hM k (mem_range.1 hk)).posSemidef.dotProduct_mulVec_nonneg _]
-  simp only [mem_range]
-  exact forall₂_congr fun k hk => by
-    simpa only [star_trivial] using (hM k hk).dotProduct_mulVec_eq_zero_iff.trans sub_eq_zero
+  rw [lqrCost_eq_add_sum_of_posDef hS hQ hM, add_eq_left]
+  simpa only [star_trivial, mem_range, sub_eq_zero] using
+    PosDef.sum_dotProduct_mulVec_eq_zero_iff (s := range N)
+      (w := fun k => u k - lqrGain (A k) (B k) (R k) (valueMatrix A B Q R S N (k + 1)) *ᵥ
+        ltvState A B x₀ u k) fun k hk => hM k (mem_range.1 hk)
 
 /-- **The finite-horizon regulator: the least cost.** If `S` and every `Q k` with `k < N` are
 symmetric and every `R k + B kᵀ P (k+1) B k` with `k < N` is positive definite, the least value

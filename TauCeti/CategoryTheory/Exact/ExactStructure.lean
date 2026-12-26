@@ -33,6 +33,11 @@ constructed separately.
   are the corresponding predicates on a single morphism.
 * `TauCeti.ExactStructure` equips a conflation class with E0/E0op, E1/E1op, and E2/E2op.
 
+## Main results
+
+* `TauCeti.ExactStructure.isInflation_of_isIso` and `TauCeti.ExactStructure.isDeflation_of_isIso`:
+  isomorphisms are both inflations and deflations.
+
 ## Implementation notes
 
 The conflations are a `CategoryTheory.ObjectProperty (CategoryTheory.ShortComplex C)` closed
@@ -78,6 +83,13 @@ structure ConflationClass (C : Type u) [Category.{v} C] [Preadditive C] where
 attribute [instance] ConflationClass.isClosedUnderIsomorphisms
 
 namespace ConflationClass
+
+/-- Every conflation is short exact when the category has a zero object. -/
+theorem shortExact_of_conflation [HasZeroObject C] (E : ConflationClass C)
+    {S : ShortComplex C} (hS : E.Conflation S) : S.ShortExact := by
+  have hk := E.isKernelCokernelPair S hS
+  let := hk.hasHomology
+  exact hk.shortExact
 
 /-- Two conflation classes are equal when they distinguish the same short complexes. -/
 @[ext]
@@ -323,6 +335,16 @@ instance conflation_containsZero (E : ExactStructure C) : E.Conflation.ContainsZ
 /-- E0op, as the statement that the deflations contain the identities. -/
 instance (E : ExactStructure C) : E.deflations.ContainsIdentities where
   id_mem := E.isDeflation_id
+
+/-- **Isomorphisms are inflations** of every exact structure. -/
+theorem isInflation_of_isIso (E : ExactStructure C) {X Y : C} (f : X ⟶ Y) [IsIso f] :
+    E.IsInflation f :=
+  E.inflations.of_isIso f
+
+/-- **Isomorphisms are deflations** of every exact structure. -/
+theorem isDeflation_of_isIso (E : ExactStructure C) {X Y : C} (f : X ⟶ Y) [IsIso f] :
+    E.IsDeflation f :=
+  E.deflations.of_isIso f
 
 /-- E1, as the statement that the inflations are stable under composition. -/
 instance (E : ExactStructure C) : E.inflations.IsStableUnderComposition where

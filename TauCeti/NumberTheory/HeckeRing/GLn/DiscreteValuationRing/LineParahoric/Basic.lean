@@ -64,6 +64,7 @@ counts.
 
 ## Main results
 
+* `HeckeRing.GLn.lineParahoric_le_integralGL`: `J` is contained in `GL_ι(R)`.
 * `HeckeRing.GLn.mem_lineParahoric_iff`, `HeckeRing.GLn.map_mem_lineParahoric_iff`: `J` is the set
   of `g ∈ GL_ι(R)` with `g_{a i}` in the maximal ideal for `a ≠ i`.
 * `HeckeRing.GLn.map_residue_mem_lineStabilizer_iff`,
@@ -215,6 +216,10 @@ theorem lineParahoric_def :
   (rfl)
 
 variable {R K i}
+
+/-- The stabiliser `J` of a line modulo the maximal ideal is contained in `GL_ι(R)`. -/
+theorem lineParahoric_le_integralGL : lineParahoric R K i ≤ integralGL R K ι :=
+  Subgroup.map_le_range _ _
 
 /-- Membership in the parahoric subgroup of the labelling that is `1` at `i` and `0` elsewhere:
 the entries `γ_{a i}`, `a ≠ i`, lie in the maximal ideal. -/
@@ -455,11 +460,11 @@ theorem map_inverseTranspose_lineParahoric (hϖ : Irreducible ϖ) (hπ : algebra
   have hmap (γ : GL ι R) :
       GeneralLinearGroup.map (algebraMap R K) (GeneralLinearGroup.inverseTranspose γ) =
         GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map (algebraMap R K) γ) :=
-    GeneralLinearGroup.map_inverseTranspose (algebraMap R K) γ
+    Matrix.GeneralLinearGroup.map_inverseTranspose (algebraMap R K) γ
   have hred (γ : GL ι R) :
       GeneralLinearGroup.map (residue R) (GeneralLinearGroup.inverseTranspose γ) =
         GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map (residue R) γ) :=
-    GeneralLinearGroup.map_inverseTranspose (residue R) γ
+    Matrix.GeneralLinearGroup.map_inverseTranspose (residue R) γ
   -- over the residue field, inverse transpose exchanges the line and the hyperplane stabilisers
   have hPQ := map_inverseTranspose_lineStabilizer (K := ResidueField R) i
   constructor
@@ -685,7 +690,6 @@ private theorem natCard_cosetRep_inv_mul_mem (hϖ : Irreducible ϖ)
         Nat.card (ResidueField R) ^ (Fintype.card ι - 1) -
           Nat.card (ResidueField R) ^ (Fintype.card ι - 2)
       else 0 := by
-  have hJK : lineParahoric R K i ≤ integralGL R K ι := Subgroup.map_le_range _ _
   by_cases hx : x ∈ integralGL R K ι
   · obtain ⟨ξ₀, rfl⟩ := hx
     set v : ι → ResidueField R := fun a ↦ residue R ((ξ₀ : Matrix ι ι R) a i)
@@ -707,7 +711,8 @@ private theorem natCard_cosetRep_inv_mul_mem (hϖ : Irreducible ϖ)
       push Not at hxJ
       exact natCard_apply_eq_dotProduct_ne_zero hxJ 1
   · -- off `GL_ι(R)` no coset qualifies: `(u t)⁻¹ x ∈ J t⁻¹ J` forces `x ∈ u t J t⁻¹ J ⊆ GL_ι(R)`
-    rw [ite_eq_right (fun h ↦ hx (hJK h)), ite_eq_right hx, Nat.card_eq_zero]
+    rw [ite_eq_right (fun h ↦ hx (lineParahoric_le_integralGL h)), ite_eq_right hx,
+      Nat.card_eq_zero]
     refine Or.inl ⟨fun ⟨w, hw⟩ ↦ hx ?_⟩
     rw [cosetRep, _root_.mul_inv_rev, mul_assoc,
       inv_mul_mem_doubleCoset_inv_lineParahoric_iff hϖ hπ] at hw
@@ -731,7 +736,6 @@ theorem sum_indicator_doubleCoset_inv_lineParahoric {A : Type*} [Semiring A]
         ((Nat.card (ResidueField R) ^ (Fintype.card ι - 2) * (Nat.card (ResidueField R) - 1) :
           ℕ) : A) * (integralGL R K ι : Set (GL ι K)).indicator 1 x := by
   classical
-  have hJK : lineParahoric R K i ≤ integralGL R K ι := Subgroup.map_le_range _ _
   -- pass to the coset system `cosetRep`, whose members lie in the same cosets
   obtain ⟨e, he⟩ := hr.exists_equiv (isCosetSystem_cosetRep (i := i) hϖ hπ)
   -- the residue field is finite, since `J t J` has `|κ| = q^{n-1}` left cosets
@@ -756,7 +760,7 @@ theorem sum_indicator_doubleCoset_inv_lineParahoric {A : Type*} [Semiring A]
     Finset.sum_boole, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card, hD,
     natCard_cosetRep_inv_mul_mem hϖ hπ x]
   by_cases hJ : x ∈ lineParahoric R K i
-  · simp only [hJ, hJK hJ, ↓reduceIte, mul_one, ← Nat.cast_add]
+  · simp only [hJ, lineParahoric_le_integralGL hJ, ↓reduceIte, mul_one, ← Nat.cast_add]
     rw [hn', pow_succ, Nat.mul_sub_one, Nat.add_sub_cancel' hle]
   · by_cases hK : x ∈ integralGL R K ι
     · simp only [hJ, hK, ↓reduceIte, mul_zero, mul_one, zero_add]

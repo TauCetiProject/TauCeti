@@ -120,6 +120,10 @@ theorem pathTreeRoot_fst (G : SimpleGraph V) (u : V) : (G.pathTreeRoot u).1 = u 
 theorem length_pathTreeRoot (G : SimpleGraph V) (u : V) :
     (G.pathTreeRoot u).2.val.length = 0 := (rfl)
 
+/-- The second vertex of the root, a path of length zero, is `u` itself. -/
+@[simp]
+theorem snd_pathTreeRoot (G : SimpleGraph V) (u : V) : (G.pathTreeRoot u).2.val.snd = u := (rfl)
+
 /-- A path-tree vertex is the root exactly when its path is empty. -/
 @[simp]
 theorem eq_pathTreeRoot_iff {p : Σ v, G.Path u v} :
@@ -166,6 +170,30 @@ theorem pathTree_neighbor_end_injective (G : SimpleGraph V) (u : V) (p : Σ v, G
   · exact (Walk.IsPath.end_ne_of_concat_eq (heq.symm ▸ q.val.2.property) her he).elim
   · exact (Walk.IsPath.end_ne_of_concat_eq (her.symm ▸ r.val.2.property) heq he.symm).elim
   · exact Path.sigma_eq_of_concat_eq q.val.2 r.val.2 (heq.trans her.symm)
+
+/-- The neighbours of the root of the path tree, the one-edge paths `uw`, correspond to the
+neighbours `w` of `u` in `G` by taking endpoints. -/
+def pathTreeRootNeighborSetEquiv (G : SimpleGraph V) (u : V) :
+    (G.pathTree u).neighborSet (G.pathTreeRoot u) ≃ G.neighborSet u where
+  toFun p := ⟨p.val.1, (pathTree_adj_root.1 p.property).1⟩
+  invFun w := ⟨⟨w, Path.singleton ((G.mem_neighborSet u w).1 w.property)⟩,
+    pathTree_adj_root.2 ⟨(G.mem_neighborSet u w).1 w.property, rfl⟩⟩
+  left_inv _ := G.pathTree_neighbor_end_injective u _ rfl
+  right_inv _ := rfl
+
+/-- The correspondence between the root's neighbours and the neighbours of `u` takes the
+endpoint of a one-edge path. -/
+@[simp]
+theorem pathTreeRootNeighborSetEquiv_apply_coe (G : SimpleGraph V) (u : V)
+    (p : (G.pathTree u).neighborSet (G.pathTreeRoot u)) :
+    (G.pathTreeRootNeighborSetEquiv u p : V) = p.val.1 := (rfl)
+
+/-- The inverse correspondence sends a neighbour `w` of `u` to the one-edge path `uw`. -/
+@[simp]
+theorem pathTreeRootNeighborSetEquiv_symm_apply_coe (G : SimpleGraph V) (u : V)
+    (w : G.neighborSet u) :
+    ((G.pathTreeRootNeighborSetEquiv u).symm w : Σ v, G.Path u v) =
+      ⟨w, Path.singleton ((G.mem_neighborSet u w).1 w.property)⟩ := (rfl)
 
 /-- A path-tree vertex has degree at most the degree of its endpoint in `G`.
 Only the two neighbour sets need to be finite. -/

@@ -196,6 +196,6 @@ example :
     norm_num [linking_apply, pointMultiplicity_apply, Finset.sum_filter, Fin.sum_univ_three]
   refine StrandGradingGroup.ext ?_ ?_
   · rw [mul_maslov, mul_maslov, mul_maslov, lambda_maslov, lambda_boundary, map_zero,
-      AddMonoidHom.zero_apply, grading_boundary, grading_boundary, hb₁, hb₂, hL₁, hL₂]
+      zero_apply, grading_boundary, grading_boundary, hb₁, hb₂, hL₁, hL₂]
     ring
   · rw [mul_boundary, mul_boundary, mul_boundary, lambda_boundary, zero_add, add_comm]

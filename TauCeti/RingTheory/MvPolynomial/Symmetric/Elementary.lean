@@ -40,7 +40,10 @@ product in elementary symmetric polynomials.
 * `Multiset.esymm_one`: `e₁(s)` is the sum of `s`, and `Multiset.esymm_one_map_mul_product`:
   `e₁(s t) = e₁(s) e₁(t)` for the product alphabet `s t`.
 * `MvPolynomial.esymm_eq_sum_strictMono`: over a linearly ordered alphabet, `e_n` is the sum of
-  the monomials of the strictly increasing words of length `n`.
+  the monomials of the strictly increasing words of length `n`. The positions may be read in any
+  order (`MvPolynomial.esymm_eq_sum_strictMono_comp`), and
+  `MvPolynomial.esymm_mul_esymm_eq_sum_strictMono` expands `e_k * e_n` over the words of length
+  `k + n` increasing along each of two parts of the positions.
 * `MvPolynomial.esymm_card`: `e_n(X₁, …, X_n)` is the product of the variables, which is
   therefore symmetric (`MvPolynomial.isSymmetric_prod_X`), so renaming by a permutation maps
   its powers onto themselves (`MvPolynomial.map_renameEquiv_powers_prod_X`), and
@@ -96,7 +99,8 @@ product in elementary symmetric polynomials.
   slope `σ_{k;i}(μ)`.
 * `TauCeti.sum_eval_update_zero_esymm`: `∑_i σ_{k;i}(μ) = (n - k) σ_k(μ)` in `n` variables.
 * `TauCeti.esymm_option_succ`: separating a distinguished variable from an alphabet.
-* `TauCeti.esymm_fin_four`: the four elementary symmetric polynomials in four variables.
+* `TauCeti.esymm_fin_two`, `TauCeti.esymm_fin_four`: the elementary symmetric polynomials in
+  two and in four variables.
 
 ## References
 
@@ -236,7 +240,7 @@ theorem Multiset.esymm_eq_zero_of_le {R : Type*} [CommSemiring R] [PartialOrder 
     | cons a s ihs =>
       have hs' : ∀ b ∈ s, 0 ≤ b := fun b hb ↦ hs b (Multiset.mem_cons_of_mem hb)
       have ha : 0 ≤ a := hs a (Multiset.mem_cons_self a s)
-      rw [Multiset.esymm_cons, add_eq_zero_iff_of_nonneg (Multiset.esymm_nonneg hs' _)
+      rw [Multiset.esymm_cons, add_eq_zero_iff_of_nonneg_left (Multiset.esymm_nonneg hs' _)
         (mul_nonneg ha (Multiset.esymm_nonneg hs' _))] at ih
       rw [Multiset.esymm_cons, ihs hs' ih.1, ih.1, mul_zero, add_zero]
 
@@ -366,11 +370,46 @@ theorem MvPolynomial.esymm_eq_sum_strictMono (σ : Type*) [Fintype σ] [LinearOr
   simp only [OrderEmbedding.equivSubtypeStrictMono_apply_coe,
     Set.powersetCard.prod_comp_ofFinEmbEquiv_symm]
 
+/-- Over a linearly ordered alphabet, the elementary symmetric polynomial `e_n` is the sum of the
+monomials of the words, indexed by any `n`-element type of positions, whose letters increase
+strictly when the positions are read in the order `e`. -/
+theorem MvPolynomial.esymm_eq_sum_strictMono_comp (σ : Type*) [Fintype σ] [LinearOrder σ]
+    (R : Type*) [CommSemiring R] (n : ℕ) {ι : Type*} [Fintype ι] [DecidableEq ι] (e : Fin n ≃ ι) :
+    MvPolynomial.esymm σ R n =
+      ∑ f : ι → σ with StrictMono (f ∘ e), ∏ i, MvPolynomial.X (f i) := by
+  rw [MvPolynomial.esymm_eq_sum_strictMono]
+  refine (Finset.sum_equiv (e.symm.arrowCongr (Equiv.refl _)) (fun f ↦ ?_) fun f _ ↦ ?_).symm
+  · simp [Equiv.arrowCongr, Function.comp_def]
+  · exact (Equiv.prod_comp e fun i ↦ MvPolynomial.X (f i)).symm
+
+/-- Over a linearly ordered alphabet, the product `e_k * e_n` is the sum of the monomials of the
+words whose positions are split by `e` into `k` positions and `n` positions, and whose letters
+increase strictly along each of the two parts. -/
+theorem MvPolynomial.esymm_mul_esymm_eq_sum_strictMono (σ : Type*) [Fintype σ] [LinearOrder σ]
+    (R : Type*) [CommSemiring R] (k n : ℕ) {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (e : Fin k ⊕ Fin n ≃ ι) :
+    MvPolynomial.esymm σ R k * MvPolynomial.esymm σ R n =
+      ∑ f : ι → σ with StrictMono (f ∘ e ∘ Sum.inl) ∧ StrictMono (f ∘ e ∘ Sum.inr),
+        ∏ i, MvPolynomial.X (f i) := by
+  rw [MvPolynomial.esymm_eq_sum_strictMono, MvPolynomial.esymm_eq_sum_strictMono,
+    Finset.sum_mul_sum, ← Finset.sum_product']
+  refine Finset.sum_equiv ((Equiv.sumArrowEquivProdArrow _ _ σ).symm.trans
+    (e.arrowCongr (Equiv.refl _))) (fun ⟨u, v⟩ ↦ ?_) fun ⟨u, v⟩ _ ↦ ?_
+  · simp [Function.comp_def]
+  · rw [← Equiv.prod_comp e]
+    simp [Fintype.prod_sum_type]
+
 /-- The elementary symmetric polynomial `e_k` vanishes when `k` exceeds the number of variables. -/
 theorem MvPolynomial.esymm_eq_zero_of_card_lt {σ : Type*} [Fintype σ] {R : Type*}
     [CommSemiring R] {k : ℕ} (h : Fintype.card σ < k) : MvPolynomial.esymm σ R k = 0 := by
   rw [MvPolynomial.esymm_eq_multiset_esymm]
   exact Multiset.esymm_of_card_lt (by simpa using h)
+
+/-- An elementary product vanishes if one of its parts exceeds the alphabet size. -/
+theorem MvPolynomial.esymmPart_eq_zero_of_card_lt {σ R : Type*} [Fintype σ] [CommSemiring R]
+    {n i : ℕ} {μ : n.Partition} (hi : i ∈ μ.parts) (h : Fintype.card σ < i) :
+    MvPolynomial.esymmPart σ R μ = 0 :=
+  Multiset.prod_eq_zero (Multiset.mem_map.mpr ⟨i, hi, MvPolynomial.esymm_eq_zero_of_card_lt h⟩)
 
 /-- The constant coefficient of an elementary symmetric polynomial is `1` in degree zero and
 `0` in positive degree. -/
@@ -469,6 +508,17 @@ variable {σ R}
 theorem coe_symmetricEsymm (k : ℕ) :
     (symmetricEsymm σ R k : MvPolynomial σ R) = MvPolynomial.esymm σ R k :=
   (rfl)
+
+/-- `e_0 = 1` in the symmetric subalgebra. -/
+@[simp]
+theorem symmetricEsymm_zero : symmetricEsymm σ R 0 = 1 :=
+  Subtype.ext (by simp)
+
+/-- Renaming the variables along a bijection sends `e_k` to `e_k`. -/
+@[simp]
+theorem renameSymmetricSubalgebra_symmetricEsymm {τ : Type*} [Fintype τ] (e : σ ≃ τ) (k : ℕ) :
+    MvPolynomial.renameSymmetricSubalgebra e (symmetricEsymm σ R k) = symmetricEsymm τ R k :=
+  Subtype.ext (by simp [MvPolynomial.rename_esymm])
 
 /-- The elementary symmetric polynomial `e_k` in the symmetric subalgebra vanishes when `k`
 exceeds the number of variables. -/
@@ -806,6 +856,14 @@ theorem sum_eval_update_zero_esymm (μ : σ → R) (k : ℕ) :
     card_univ, (mem_powersetCard.mp hs).2, nsmul_eq_mul]
 
 end DeletedEntry
+
+/-- The elementary symmetric polynomials in two variables, written out explicitly:
+`e₁ = x₀ + x₁` and `e₂ = x₀ x₁`. -/
+theorem esymm_fin_two {R : Type*} [CommSemiring R] :
+    MvPolynomial.esymm (Fin 2) R 1 = MvPolynomial.X 0 + MvPolynomial.X 1 ∧
+      MvPolynomial.esymm (Fin 2) R 2 = MvPolynomial.X 0 * MvPolynomial.X 1 :=
+  ⟨by simp [MvPolynomial.esymm_one, Fin.sum_univ_two],
+    by simpa [Fin.prod_univ_two] using MvPolynomial.esymm_card (Fin 2) R⟩
 
 /-- The elementary symmetric polynomials in four variables, written out explicitly. -/
 theorem esymm_fin_four {R : Type*} [CommSemiring R] :

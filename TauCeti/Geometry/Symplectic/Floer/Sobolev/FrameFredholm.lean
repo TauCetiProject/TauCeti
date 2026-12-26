@@ -571,7 +571,7 @@ private theorem eventually_norm_sub_stationaryJetCoeff_le {l : Filter ℝ}
     ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖M s t -
       Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
         (fun t : ℝ ↦ T t) (s, t)‖ ≤ ε :=
-  ((Metric.tendstoUniformlyOn_iff (α := F × F × F →L[ℝ] F)).1 hl ε hε).mono fun s hs t ht ↦ by
+  ((Metric.tendstoUniformlyOn_iff (X := F × F × F →L[ℝ] F)).1 hl ε hε).mono fun s hs t ht ↦ by
     rw [← Floer.stationaryJetCoeff_eq_of_snd_eq (z := (0, t)) (z' := (s, t)) rfl,
       ← dist_eq_norm' (E := F × F × F →L[ℝ] F)]
     exact (hs t ht).le

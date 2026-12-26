@@ -123,7 +123,8 @@ theorem addValuation_evalMonoidAlgebra_element_singleton_le
         (2 * exponents.length) • v ((twistChar g₀ : K) - 1) := by
   by_cases hne : exponents = []
   · subst hne
-    simp [h.evalMonoidAlgebra_element_singleton hAux hMod hφ]
+    rw [h.evalMonoidAlgebra_element_singleton hAux hMod hφ]
+    simp
   obtain ⟨o, ho⟩ := evalMonoidAlgebra_const_one_mem_range (K := K) (lift ∅) (element ∅)
   have h_nonneg : 0 ≤ v (evalMonoidAlgebra (lift ∅) (1 : G →* K) (element ∅)) :=
     (hO o).trans_eq (congrArg v ho)

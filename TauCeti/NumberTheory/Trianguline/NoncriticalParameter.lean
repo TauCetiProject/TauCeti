@@ -218,7 +218,7 @@ theorem isNumericallyNoncriticalTriangulineParameter_mul_algebraicCharacter_iff
   -- The prefix product of `δ` at `p` is that of `χ` times `p ^ (-∑_{l ≤ i} ∑_τ k_{τ,l})`.
   have hpK : ((Units.mk0 (p : K) (NeZero.ne _) : Kˣ) : K) = algebraMap ℚ_[p] K p :=
     (map_natCast _ p).symm
-  simp only [MonoidHom.mul_apply, Units.val_mul, Finset.prod_mul_distrib,
+  simp only [mul_apply, Units.val_mul, Finset.prod_mul_distrib,
     coe_algebraicCharacter_apply_of_coe_eq_algebraMap _ hpK,
     map_natCast, Pi.neg_apply, Finset.sum_neg_distrib,
     Finset.prod_zpow_eq_zpow_sum_of_isUnit _ (NeZero.ne (p : E)).isUnit]

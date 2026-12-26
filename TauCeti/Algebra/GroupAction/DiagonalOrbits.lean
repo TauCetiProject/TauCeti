@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.GroupAction.Transitive
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
@@ -260,10 +261,7 @@ instance _root_.Subgroup.isFiniteRelIndex_conjAct_of_finiteStabilizerOrbits {G :
     have hfin : (orbit K ((g : G) : G ⧸ K)).Finite := by
       have h := FiniteStabilizerOrbits.finite_orbit (G := G) ((1 : G) : G ⧸ K) (g : G ⧸ K)
       rwa [MulAction.stabilizer_quotient] at h
-    have hconj : ConjAct.toConjAct g • K = MulAut.conj g • K := by
-      ext x
-      simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def]
-    rw [← Subgroup.inf_relIndex_right, inf_comm, hconj,
+    rw [← Subgroup.inf_relIndex_right, inf_comm, Subgroup.toConjAct_smul_eq_mulAut_conj_smul,
       ← Subgroup.card_orbit_quotientGroup_mk_eq_relIndex_inf]
     have : Finite (orbit K ((g : G) : G ⧸ K)) := hfin.to_subtype
     exact Nat.card_ne_zero.2 ⟨⟨⟨_, mem_orbit_self _⟩⟩, this⟩

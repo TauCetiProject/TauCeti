@@ -51,6 +51,18 @@ The Green operators of the two top degrees commute with `d` and `d*`:
 `G (dα) = d (G α)` and `G (d*β) = d* (G β)` (`TauCeti.greenOperatorTop_mextDerivₗ`,
 `TauCeti.greenOperator_codifferential_eq_codifferential_greenOperatorTop`).
 
+**On sections.** Read on the smooth sections of the form bundles, as the Hodge Laplacian
+`TauCeti.hodgeLaplacianSection` and the codifferential `TauCeti.codifferentialSection` are, the
+Green operator and the primitive selector are `TauCeti.greenOperatorTopSection` and
+`TauCeti.primitiveSelectorTopSection`. There `G` commutes with `Δ`, and `Δ G Δ = Δ` and
+`G Δ G = G`, so `G` is the group inverse `Δ^#` of `Δ`
+(`TauCeti.groupInverse_hodgeLaplacianSection_top`). In this form the complexifications of `G` and
+of `S` are classical pseudodifferential operators of orders `-2` and `-1`
+(`complexifyLinearMap_greenOperatorTopSection_mem_sectionClassicalPseudodifferentialOperators`,
+`complexifyLinearMap_primitiveSelectorTopSection_mem_sectionClassicalPseudodifferentialOperators`
+in the namespace `TauCeti`, in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Ends`).
+
 **The `L²` classes.** The `L²` realization of `Δ = dd*` on top forms is `(d*_w)† d*_w`, for the
 weak codifferential `d*_w` (`TauCeti.L2Form.weakCodifferential`), and its kernel consists of the
 weakly coclosed forms. A smooth top form is weakly coclosed exactly when it is harmonic
@@ -66,6 +78,8 @@ class of `G φ` is orthogonal to them and is sent by `(d*_w)† d*_w` to the cla
 * `TauCeti.harmonicProjectionTop`: the harmonic projection of top forms.
 * `TauCeti.greenOperatorTop`: the Green operator of the Hodge Laplacian on top forms.
 * `TauCeti.primitiveSelectorTop`: the primitive selector `S = d* ∘ G` on top forms.
+* `TauCeti.greenOperatorTopSection`, `TauCeti.primitiveSelectorTopSection`: the same operators on
+  the smooth sections of the form bundles.
 
 ## Main results
 
@@ -88,6 +102,7 @@ class of `G φ` is orthogonal to them and is sent by `(d*_w)† d*_w` to the cla
   `d (S η) = η` for exact `η`.
 * `TauCeti.primitiveSelectorTop_eq_of_mem_coexactForms`: `S η` is the unique coexact primitive of
   an exact form `η`.
+* `TauCeti.groupInverse_hodgeLaplacianSection_top`: on sections, `G` is the group inverse of `Δ`.
 * `TauCeti.toL2Form_harmonicProjectionTop`: the `L²` class of `H φ` is the orthogonal projection
   of the class of `φ` onto the weakly coclosed forms.
 * `TauCeti.toL2Form_greenOperatorTop_mem_orthogonal_ker_weakCodifferential`,
@@ -498,6 +513,93 @@ theorem primitiveSelectorTop_eq_of_mem_coexactForms (hk' : k + (0 + 1) = m)
   rw [mem_closedForms_iff_mextDerivₗ_eq_zero, map_sub,
     mextDerivₗ_primitiveSelectorTop_of_mem_exactForms o hk ((exactForms_succ _ k).ge ⟨β, hdβ⟩), hdβ,
     sub_self]
+
+/-! ### The Green operator and the primitive selector on sections -/
+
+/-- **The Green operator on sections** of top forms: the Green operator
+`TauCeti.greenOperatorTop` of smooth top forms, read on the smooth sections of the bundle
+`Λᵐ T*M`, as the Hodge Laplacian `TauCeti.hodgeLaplacianSection` is. -/
+def greenOperatorTopSection :
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ,
+        fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯ →ₗ[ℝ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ,
+        fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯ :=
+  (SmoothBundleForm.toContMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) ℝ (Trivial M ℝ) (k + 1)).conj
+    (greenOperatorTop o hk)
+
+/-- The section `G s` is the Green operator of the smooth top form `s`. -/
+@[simp]
+theorem ofContMDiffSection_greenOperatorTopSection
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯) :
+    SmoothBundleForm.ofContMDiffSection (greenOperatorTopSection o hk s) =
+      greenOperatorTop o hk (SmoothBundleForm.ofContMDiffSection s) := by
+  simp [greenOperatorTopSection, LinearEquiv.conj_apply]
+
+/-- **The primitive selector on sections** `S = d* ∘ G`: the primitive selector
+`TauCeti.primitiveSelectorTop` of smooth top forms, read on the smooth sections of the form
+bundles. -/
+def primitiveSelectorTopSection :
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ,
+        fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯ →ₗ[ℝ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ,
+        fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯ :=
+  codifferentialSection o hk ∘ₗ greenOperatorTopSection o hk
+
+/-- The primitive selector on sections is `S = d* ∘ G`. -/
+theorem primitiveSelectorTopSection_def :
+    primitiveSelectorTopSection o hk = codifferentialSection o hk ∘ₗ greenOperatorTopSection o hk :=
+  (rfl)
+
+/-- The section `S s` is the primitive selector of the smooth top form `s`. -/
+@[simp]
+theorem ofContMDiffSection_primitiveSelectorTopSection
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯) :
+    SmoothBundleForm.ofContMDiffSection (primitiveSelectorTopSection o hk s) =
+      primitiveSelectorTop o hk (SmoothBundleForm.ofContMDiffSection s) := by
+  simp [primitiveSelectorTopSection, primitiveSelectorTop_apply]
+
+/-- **The Green operator commutes with the Hodge Laplacian** on the smooth sections of
+`Λᵐ T*M`. -/
+theorem commute_hodgeLaplacianSection_greenOperatorTopSection :
+    Commute (hodgeLaplacianSection o hk) (greenOperatorTopSection o hk) :=
+  LinearMap.ext fun s ↦ SmoothBundleForm.ofContMDiffSection_injective <| by
+    simp [ofContMDiffSection_hodgeLaplacianSection, greenOperatorTop_hodgeLaplacian]
+
+/-- **`Δ G Δ = Δ`** on the smooth sections of `Λᵐ T*M`. -/
+theorem hodgeLaplacianSection_comp_greenOperatorTopSection_comp_hodgeLaplacianSection :
+    hodgeLaplacianSection o hk ∘ₗ greenOperatorTopSection o hk ∘ₗ hodgeLaplacianSection o hk =
+      hodgeLaplacianSection o hk :=
+  LinearMap.ext fun s ↦ SmoothBundleForm.ofContMDiffSection_injective <| by
+    simp [ofContMDiffSection_hodgeLaplacianSection, hodgeLaplacian_harmonicProjectionTop]
+
+/-- **`G Δ G = G`** on the smooth sections of `Λᵐ T*M`. -/
+theorem greenOperatorTopSection_comp_hodgeLaplacianSection_comp_greenOperatorTopSection :
+    greenOperatorTopSection o hk ∘ₗ hodgeLaplacianSection o hk ∘ₗ greenOperatorTopSection o hk =
+      greenOperatorTopSection o hk :=
+  LinearMap.ext fun s ↦ SmoothBundleForm.ofContMDiffSection_injective <| by
+    simp [ofContMDiffSection_hodgeLaplacianSection]
+
+/-- The range and the kernel of the Hodge Laplacian on the smooth sections of `Λᵐ T*M` are
+complementary. -/
+theorem isCompl_range_ker_hodgeLaplacianSection_top :
+    IsCompl (LinearMap.range (hodgeLaplacianSection o hk))
+      (LinearMap.ker (hodgeLaplacianSection o hk)) :=
+  LinearMap.isCompl_range_ker_of_commute
+    (commute_hodgeLaplacianSection_greenOperatorTopSection o hk)
+    (hodgeLaplacianSection_comp_greenOperatorTopSection_comp_hodgeLaplacianSection o hk)
+
+/-- **The Green operator is the group inverse of the Hodge Laplacian** on the smooth sections of
+`Λᵐ T*M`: it vanishes on the harmonic top forms and inverts `Δ` on its range. -/
+theorem groupInverse_hodgeLaplacianSection_top
+    (h : IsCompl (LinearMap.range (hodgeLaplacianSection o hk))
+      (LinearMap.ker (hodgeLaplacianSection o hk))) :
+    (hodgeLaplacianSection o hk).groupInverse h = greenOperatorTopSection o hk :=
+  LinearMap.groupInverse_eq_of_commute h
+    (commute_hodgeLaplacianSection_greenOperatorTopSection o hk)
+    (hodgeLaplacianSection_comp_greenOperatorTopSection_comp_hodgeLaplacianSection o hk)
+    (greenOperatorTopSection_comp_hodgeLaplacianSection_comp_greenOperatorTopSection o hk)
 
 /-! ### The `L²` classes of the harmonic projection and the Green operator -/
 

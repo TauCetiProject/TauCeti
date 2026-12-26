@@ -85,6 +85,11 @@ domain for `θℤ`, so `θℤ` has covolume `θ`, and unfolding over `[t, t + θ
   `∫_ℝ f = ∫_t^(t + θ) ∑_n f(x + n θ) dx` for `θℤ ⊂ ℝ` and measurable `f : ℝ → [0, ∞]`.
 * `Function.Periodic.eqOn_zero_of_intervalIntegral_eq_zero`: a continuous periodic function which
   is nonnegative over a period and has integral zero over a period vanishes inside that period.
+* `Function.Periodic.eq_zero_of_tendsto_average_zero`: a continuous nonnegative periodic function
+  whose averages over `[0, S]` tend to `0` as `S → ∞` vanishes.
+* `Function.Periodic.intervalIntegral_deriv_eq_zero`: the derivative of a periodic function
+  integrates to zero over one period if the function is continuous on the closed interval,
+  differentiable in its interior, and its derivative is interval integrable.
 * `Function.Periodic.intervalIntegral_neg_div_two_eq`: the integral of a `T`-periodic function
   over `[-T/2, T/2]` is its integral over `[0, T]`.
 * `Function.Periodic.setLIntegral_Ioc_comp_int_mul`: for a nonzero integer `n`, the lower integral
@@ -93,6 +98,9 @@ domain for `θℤ`, so `θℤ` has covolume `θ`, and unfolding over `[t, t + θ
   `x ↦ f (-x)` have the same integral over `[0, T]`.
 * `Function.Periodic.intervalIntegrable_of_even`: an almost-everywhere even `T`-periodic function
   (`T ≠ 0`) which is interval integrable on `[0, T/2]` is interval integrable on every interval.
+* `Function.Periodic.intervalIntegrable_comp_sub_left`: if a `T`-periodic function `f` (`T ≠ 0`) is
+  interval integrable from `t` to `t + T`, then `x ↦ f (c - x)` is interval integrable on every
+  interval, for every real `c`.
 * `Function.Periodic.intervalIntegral_add_zsmul_eq'`: Mathlib's
   `Function.Periodic.intervalIntegral_add_zsmul_eq` without its integrability hypothesis.
 * `Function.Periodic.intervalIntegral_eq_two_smul_of_even` and
@@ -110,8 +118,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set
-open scoped ENNReal
+open Filter MeasureTheory Set
+open scoped ENNReal Topology
 
 namespace AddCircle
 
@@ -463,7 +471,26 @@ theorem intervalIntegrable_of_even (hper : Periodic f T) (heven : ∀ᵐ x, f (-
     exact h.symm
   exact hper.intervalIntegrable₀ hT (hf.trans h2) a b
 
+/-- If a `T`-periodic function `f` (`T ≠ 0`) is interval integrable from `t` to `t + T`, then for
+every real `c` the function `x ↦ f (c - x)` is interval integrable over every interval. -/
+theorem intervalIntegrable_comp_sub_left {t : ℝ} (hper : Periodic f T) (hT : T ≠ 0)
+    (hf : IntervalIntegrable f volume t (t + T)) (c a b : ℝ) :
+    IntervalIntegrable (fun x ↦ f (c - x)) volume a b := by
+  simpa only [sub_sub_cancel] using
+    (hper.intervalIntegrable hT hf (c - a) (c - b)).comp_sub_left c
+
 variable [NormedSpace ℝ E]
+
+/-- The integral of the derivative of a periodic function over one period vanishes if the
+function is continuous on the closed integration interval, differentiable in its interior,
+and its derivative is interval integrable. -/
+theorem intervalIntegral_deriv_eq_zero [CompleteSpace E]
+    (hper : Periodic f T) {a : ℝ} (hcont : ContinuousOn f (uIcc a (a + T)))
+    (hderiv : ∀ x ∈ uIoo a (a + T), DifferentiableAt ℝ f x)
+    (hint : IntervalIntegrable (deriv f) volume a (a + T)) :
+    (∫ x in a..a + T, deriv f x) = 0 := by
+  rw [intervalIntegral.integral_deriv_eq_sub_uIoo hcont hderiv hint]
+  exact sub_eq_zero.mpr (hper a)
 
 /-- A `T`-periodic function and its reflection `x ↦ f (-x)` have the same integral over the period
 `[0, T]`. -/
@@ -517,6 +544,27 @@ theorem intervalIntegral_add_int_mul_eq_add_of_even (hper : Periodic f T)
   have hint := hper.intervalIntegrable_of_even heven hT hf
   rw [← intervalIntegral.integral_add_adjacent_intervals (hint a x) (hint x _),
     hper.intervalIntegral_add_int_mul_eq_of_even heven x n]
+
+/-- A continuous nonnegative periodic function whose averages over `[0, S]` tend to `0` as `S → ∞`
+vanishes. -/
+theorem eq_zero_of_tendsto_average_zero {g : ℝ → ℝ} (hper : Periodic g T) (hT : T ≠ 0)
+    (hg : Continuous g) (hnn : ∀ s, 0 ≤ g s)
+    (hlim : Tendsto (fun S : ℝ ↦ S⁻¹ * ∫ s in 0..S, g s) atTop (𝓝 0)) : g = 0 := by
+  wlog hpos : 0 < T generalizing T
+  · exact this hper.neg (neg_ne_zero.2 hT) (neg_pos.2 (hT.lt_or_gt.resolve_right hpos))
+  -- The average over `n` periods is the average over one period.
+  have hint : T⁻¹ * ∫ s in 0..T, g s = 0 := by
+    refine tendsto_nhds_unique (tendsto_const_nhds.congr' ?_)
+      (hlim.comp ((tendsto_natCast_atTop_atTop (R := ℝ)).atTop_mul_const hpos))
+    filter_upwards [eventually_ne_atTop 0] with n hn
+    have h := hper.intervalIntegral_add_zsmul_eq' n 0
+    simp only [zero_add, zsmul_eq_mul, Int.cast_natCast] at h
+    have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+    rw [Function.comp_apply, h]
+    field_simp
+  funext s
+  exact hper.eqOn_zero_of_intervalIntegral_eq_zero hg (a := s - T / 2) (fun t _ ↦ hnn t)
+    ((mul_eq_zero.1 hint).resolve_left (inv_ne_zero hT)) ⟨by linarith, by linarith⟩
 
 end Function.Periodic
 

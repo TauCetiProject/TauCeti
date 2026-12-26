@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.NumberTheory.Modular.TranslationDomain
 public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 public import TauCeti.NumberTheory.ModularForms.Petersson.FiniteIndex
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Complex.UpperHalfPlane.Measure
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.EpsteinZeta
@@ -41,6 +41,13 @@ Consequently, any two cusp forms with nebentypus whose `q`-expansion coefficient
 absolute values have equal index-normalized Petersson norms — and, at the same level, equal
 Petersson norms.
 
+Integrating Parseval's identity term by term against `y^{k+s-2} dy` (the gamma integral) gives
+the Mellin evaluation of the strip integral, valid for every `f ∈ S_k(Γ₁(N))` and `k + s - 1 > 0`:
+$$\int_{0 \le \operatorname{Re}\tau < 1} |f(\tau)|^2 (\operatorname{Im}\tau)^{k+s}\, d\mu(\tau)
+  = \frac{\Gamma(k+s-1)}{(4\pi)^{k+s-1}} \sum_{n \ge 1} \frac{|a(n)|^2}{n^{k+s-1}}.$$
+For `s > 1` the series on the right converges by the mean-square bound
+(`CuspForm.summable_norm_sq_qExpansion_coeff_div_rpow`).
+
 ## Main results
 
 * `CuspForm.tendsto_sub_one_mul_setIntegral_norm_sq_mul_im`: the Rankin–Selberg residue formula
@@ -51,6 +58,8 @@ Petersson norms.
   coefficients have the same norms have the same index-normalized Petersson norm.
 * `CuspForm.peterssonInnerCosets_self_eq_of_norm_qExpansion_coeff_eq`: same-level specialization,
   `⟪f, f⟫ = ⟪g, g⟫`.
+* `CuspForm.setLIntegral_norm_sq_mul_im_eq_tsum`, `CuspForm.setIntegral_norm_sq_mul_im_eq_tsum`:
+  the Mellin evaluation of the strip integral through the `q`-expansion coefficients.
 
 ## References
 
@@ -105,81 +114,37 @@ private theorem continuous_weight_smul {N : ℕ} {k : ℤ}
 
 /-! ### The vertical strip `{0 ≤ Re τ < 1}` and Parseval's identity -/
 
-private def stripDensity {N : ℕ} {k : ℤ}
-    (f : CuspForm ((CongruenceSubgroup.Gamma1 N).map (mapGL ℝ)) k) (s : ℝ) (w : ℂ) : ℝ≥0∞ :=
-  let z := UpperHalfPlane.ofComplex w
-  ENNReal.ofReal (weight f z * z.im ^ s * (z.im ^ 2)⁻¹)
-
-private theorem setLIntegral_unitVerticalStrip_eq_iterated {N : ℕ} {k : ℤ}
-    (f : CuspForm ((CongruenceSubgroup.Gamma1 N).map (mapGL ℝ)) k) (s : ℝ) :
-    ∫⁻ τ in unitVerticalStrip, ENNReal.ofReal (weight f τ * τ.im ^ s) =
-      ∫⁻ y in Set.Ioi (0 : ℝ), ∫⁻ x in Set.Ico (0 : ℝ) 1,
-        stripDensity f s (Complex.measurableEquivRealProd.symm (x, y)) := by
-  let G := stripDensity f s
-  have hF_cont : Continuous fun τ : ℍ ↦ weight f τ * τ.im ^ s := (continuous_weight f).mul
-    (UpperHalfPlane.continuous_im.rpow continuous_const fun τ ↦ Or.inl τ.im_pos.ne')
-  have hG_meas : Measurable G := (ENNReal.measurable_ofReal.comp
-    (hF_cont.measurable.mul (UpperHalfPlane.continuous_im.measurable.pow_const 2).inv)).comp
-    measurable_ofComplex
-  have hd_meas : Measurable fun z : ℍ ↦
-      (((1 / NNReal.mk z.im z.im_pos.le : ℝ≥0) ^ 2 : ℝ≥0) : ℝ≥0∞) := by fun_prop
-  have hF_meas : Measurable fun τ : ℍ ↦ ENNReal.ofReal (weight f τ * τ.im ^ s) :=
-    ENNReal.measurable_ofReal.comp hF_cont.measurable
-  have hmp : MeasurePreserving UpperHalfPlane.coe (volume.comap UpperHalfPlane.coe)
-      (volume.restrict (.range UpperHalfPlane.coe)) :=
-    ⟨UpperHalfPlane.measurable_coe, by rw [UpperHalfPlane.measurableEmbedding_coe.map_comap]⟩
-  rw [UpperHalfPlane.volume_def,
-    setLIntegral_withDensity_eq_setLIntegral_mul _ hd_meas hF_meas measurableSet_unitVerticalStrip]
-  simp_rw [Pi.mul_apply, show ∀ τ : ℍ,
-      (((1 / NNReal.mk τ.im τ.im_pos.le : ℝ≥0) ^ 2 : ℝ≥0) : ℝ≥0∞) *
-        ENNReal.ofReal (weight f τ * τ.im ^ s) = G τ from fun τ ↦ by
-    have hnn1 : 0 ≤ (τ.im ^ 2)⁻¹ := by positivity
-    rw [show (((1 / NNReal.mk τ.im τ.im_pos.le : ℝ≥0) ^ 2 : ℝ≥0) : ℝ≥0∞) =
-        ENNReal.ofReal ((τ.im ^ 2)⁻¹) by
-          rw [ENNReal.ofReal_eq_coe_nnreal hnn1]; congr 1; ext; simp [one_div, inv_pow],
-      ← ENNReal.ofReal_mul hnn1]
-    simp only [G, stripDensity, UpperHalfPlane.ofComplex_apply]; congr 1; ring]
-  rw [hmp.setLIntegral_comp_emb UpperHalfPlane.measurableEmbedding_coe G unitVerticalStrip,
-    Measure.restrict_restrict' UpperHalfPlane.measurableEmbedding_coe.measurableSet_range,
-    Set.inter_eq_self_of_subset_left (Set.image_subset_range _ _),
-    show UpperHalfPlane.coe '' unitVerticalStrip =
-        Complex.measurableEquivRealProd ⁻¹' (Set.Ico (0 : ℝ) 1 ×ˢ Set.Ioi (0 : ℝ)) by
-      ext w
-      exact ⟨fun ⟨τ, hτ, h⟩ ↦ h ▸ ⟨mem_unitVerticalStrip.mp hτ, τ.im_pos⟩,
-        fun ⟨hre, him⟩ ↦ ⟨⟨w, him⟩, mem_unitVerticalStrip.mpr hre, rfl⟩⟩]
-  have hcomp := Complex.volume_preserving_equiv_real_prod.setLIntegral_comp_preimage_emb
-    Complex.measurableEquivRealProd.measurableEmbedding
-    (fun p : ℝ × ℝ ↦ G (Complex.measurableEquivRealProd.symm p))
-    (Set.Ico (0 : ℝ) 1 ×ˢ Set.Ioi (0 : ℝ))
-  simp only [MeasurableEquiv.symm_apply_apply] at hcomp
-  rw [hcomp, Measure.volume_eq_prod]
-  exact setLIntegral_prod_symm _
-    (hG_meas.comp Complex.measurableEquivRealProd.symm.measurable).aemeasurable
-
-private theorem setLIntegral_re_Ico_eq_parseval {N : ℕ} [NeZero N] {k : ℤ}
+private theorem setLIntegral_re_Ico_eq_parseval {N : ℕ} {k : ℤ}
     (f : CuspForm ((CongruenceSubgroup.Gamma1 N).map (mapGL ℝ)) k) (s : ℝ) :
     ∫⁻ τ in unitVerticalStrip, ENNReal.ofReal (weight f τ * τ.im ^ s) =
       ∫⁻ y in Set.Ioi (0 : ℝ), ENNReal.ofReal
         ((∑' n : ℕ, ‖(qExpansion 1 f).coeff n‖ ^ 2 * Real.exp (-(4 * π * n * y))) *
           (y ^ k * y ^ s * (y ^ 2)⁻¹)) := by
-  rw [setLIntegral_unitVerticalStrip_eq_iterated f s]
+  have hstrip : unitVerticalStrip = {τ : ℍ | τ.re ∈ Set.Ico (0 : ℝ) 1 ∧ 0 < τ.im} := by
+    ext τ
+    simp [mem_unitVerticalStrip, τ.im_pos]
+  have hF : Continuous fun τ : ℍ ↦ weight f τ * τ.im ^ s := (continuous_weight f).mul
+    (UpperHalfPlane.continuous_im.rpow continuous_const fun τ ↦ Or.inl τ.im_pos.ne')
+  rw [hstrip, UpperHalfPlane.setLIntegral_setOf_re_mem_and_lt_im measurableSet_Ico le_rfl
+    hF.measurable.ennreal_ofReal.aemeasurable]
   refine setLIntegral_congr_fun measurableSet_Ioi fun y hy ↦ ?_
   have hy' : 0 < y := Set.mem_Ioi.mp hy
   let pt (x : ℝ) : ℍ := ⟨(x : ℂ) + (y : ℂ) * Complex.I, by simpa using hy'⟩
-  simp_rw [show ∀ x : ℝ, stripDensity f s (Complex.measurableEquivRealProd.symm (x, y)) =
-      ENNReal.ofReal (‖f (pt x)‖ ^ 2) * ENNReal.ofReal (y ^ k * y ^ s * (y ^ 2)⁻¹) from fun x ↦ by
-    have hxy : Complex.measurableEquivRealProd.symm (x, y) = (pt x : ℂ) := by
-      rw [Complex.measurableEquivRealProd_symm_apply]; apply Complex.ext <;> simp [pt]
-    rw [← ENNReal.ofReal_mul (sq_nonneg _)]
-    simp only [stripDensity, hxy, UpperHalfPlane.ofComplex_apply, weight,
-      show (pt x).im = y by simp [pt]]
-    congr 1
-    ring]
+  have hslice (x : ℝ) : ENNReal.ofReal (weight f (UpperHalfPlane.ofComplex (x + y * Complex.I)) *
+      (UpperHalfPlane.ofComplex (x + y * Complex.I)).im ^ s) =
+        ENNReal.ofReal (‖f (pt x)‖ ^ 2) * ENNReal.ofReal (y ^ k * y ^ s) := by
+    have hpt : UpperHalfPlane.ofComplex (x + y * Complex.I) = pt x :=
+      UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hy')
+    have him : (pt x).im = y := by simp [pt]
+    rw [hpt, ← ENNReal.ofReal_mul (sq_nonneg _), weight, him, mul_assoc]
+  simp only [hslice]
   have hcont_line : Continuous fun x : ℝ ↦ f (pt x) := (ModularFormClass.continuous f).comp
     (continuous_induced_rng.mpr (Complex.continuous_ofReal.add continuous_const))
   have hmeas_line : Measurable fun x : ℝ ↦ ENNReal.ofReal (‖f (pt x)‖ ^ 2) :=
     ENNReal.measurable_ofReal.comp (hcont_line.measurable.norm.pow_const 2)
   rw [lintegral_mul_const _ hmeas_line]
+  have : Fact (IsCusp OnePoint.infty ((CongruenceSubgroup.Gamma1 N).map (mapGL ℝ))) :=
+    ⟨Subgroup.isCusp_of_mem_strictPeriods one_pos (TauCeti.one_mem_strictPeriods_Gamma1_map N)⟩
   have hparseval := UpperHalfPlane.hasSum_norm_sq_qExpansion_coeff_mul_exp (f := ⇑f) (h := 1)
     one_pos (SlashInvariantFormClass.periodic_comp_ofComplex f
       (TauCeti.one_mem_strictPeriods_Gamma1_map N))
@@ -190,7 +155,10 @@ private theorem setLIntegral_re_Ico_eq_parseval {N : ℕ} [NeZero N] {k : ℤ}
   rw [Measure.restrict_congr_set Ico_ae_eq_Ioc,
     ← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun _ ↦ sq_nonneg _),
     ← intervalIntegral.integral_of_le zero_le_one, ← hparseval.tsum_eq,
-    ← ENNReal.ofReal_mul (tsum_nonneg fun n ↦ by positivity)]
+    ← ENNReal.ofReal_mul (tsum_nonneg fun n ↦ by positivity),
+    ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  ring
 
 /-! ### `Γ₀(N)`-invariance and Rankin–Selberg unfolding -/
 
@@ -632,5 +600,85 @@ theorem peterssonInnerCosets_self_eq_of_norm_qExpansion_coeff_eq
     CuspForm.peterssonInnerCosets f f = CuspForm.peterssonInnerCosets g g := by
   have h := inv_index_mul_peterssonInnerCosets_self_eq_of_norm_qExpansion_coeff_eq hf hg hcoeff
   exact mul_left_cancel₀ (inv_ne_zero (Nat.cast_ne_zero.mpr Subgroup.index_ne_zero)) h
+
+/-! ### Mellin evaluation of the strip integral -/
+
+/-- **Mellin evaluation of the Rankin–Selberg strip integral.** For a cusp form
+`f ∈ S_k(Γ₁(N))` with `q`-expansion coefficients `a(n)` at width one, and real `s` with
+`k + s - 1 > 0`,
+$$\int_{0 \le \operatorname{Re}\tau < 1} |f(\tau)|^2 (\operatorname{Im}\tau)^{k+s}\, d\mu(\tau)
+  = \sum_{n \ge 0} \frac{\Gamma(k+s-1)\, |a(n)|^2}{(4\pi n)^{k+s-1}}$$
+in `[0, ∞]`, the integral being against the hyperbolic measure `dx dy / y²`. The term `n = 0`
+vanishes since `a(0) = 0`. Both sides may be infinite; for `s > 1` they are finite by
+`CuspForm.summable_norm_sq_qExpansion_coeff_div_rpow`. -/
+theorem setLIntegral_norm_sq_mul_im_eq_tsum {N : ℕ} {k : ℤ}
+    (f : CuspForm ((CongruenceSubgroup.Gamma1 N).map (mapGL ℝ)) k) {s : ℝ}
+    (hs : 0 < k + s - 1) :
+    ∫⁻ τ in unitVerticalStrip, ENNReal.ofReal (‖f τ‖ ^ 2 * τ.im ^ k * τ.im ^ s) =
+      ∑' n : ℕ, ENNReal.ofReal
+        (Real.Gamma (k + s - 1) * ‖(qExpansion 1 f).coeff n‖ ^ 2 / (4 * π * n) ^ (k + s - 1)) := by
+  refine (setLIntegral_re_Ico_eq_parseval f s).trans ?_
+  have : Fact (IsCusp OnePoint.infty ((CongruenceSubgroup.Gamma1 N).map (mapGL ℝ))) :=
+    ⟨Subgroup.isCusp_of_mem_strictPeriods one_pos (TauCeti.one_mem_strictPeriods_Gamma1_map N)⟩
+  -- On each horizontal line, expand Parseval's sum and absorb the weight `y^(k+s-2)`.
+  have hterm : ∀ y ∈ Ioi (0 : ℝ), ENNReal.ofReal
+      ((∑' n : ℕ, ‖(qExpansion 1 f).coeff n‖ ^ 2 * Real.exp (-(4 * π * n * y))) *
+        (y ^ k * y ^ s * (y ^ 2)⁻¹)) =
+      ∑' n : ℕ, ENNReal.ofReal (‖(qExpansion 1 f).coeff n‖ ^ 2 *
+        (y ^ (k + s - 1 - 1) * Real.exp (-(4 * π * n * y)))) := fun y hy ↦ by
+    have hy : 0 < y := hy
+    have hw : y ^ k * y ^ s * (y ^ 2)⁻¹ = y ^ (k + s - 1 - 1 : ℝ) := by
+      rw [← Real.rpow_intCast, ← Real.rpow_add hy, ← Real.rpow_two, ← Real.rpow_neg hy.le,
+        ← Real.rpow_add hy]
+      ring_nf
+    have hsum := (UpperHalfPlane.hasSum_norm_sq_qExpansion_coeff_mul_exp (f := ⇑f) (h := 1)
+      one_pos (SlashInvariantFormClass.periodic_comp_ofComplex f
+        (TauCeti.one_mem_strictPeriods_Gamma1_map N))
+      (ModularFormClass.holo f) (ModularFormClass.bdd_at_infty f) hy).summable
+    simp only [div_one] at hsum
+    rw [hw, ← tsum_mul_right, ENNReal.ofReal_tsum_of_nonneg (fun n ↦ by positivity)
+      (hsum.mul_right _)]
+    exact tsum_congr fun n ↦ by ring_nf
+  rw [setLIntegral_congr_fun measurableSet_Ioi hterm, lintegral_tsum fun n ↦
+    (Measurable.ennreal_ofReal (by fun_prop)).aemeasurable]
+  -- Integrate term by term against the gamma integral; the constant term vanishes.
+  refine tsum_congr fun n ↦ ?_
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [CuspFormClass.qExpansion_coeff_zero f one_pos
+      (TauCeti.one_mem_strictPeriods_Gamma1_map N)]
+  have hr : 0 < 4 * π * n := by positivity
+  have key := Real.integral_rpow_mul_exp_neg_mul_Ioi hs hr
+  have hint : IntegrableOn (fun y : ℝ ↦ y ^ (k + s - 1 - 1) * Real.exp (-(4 * π * n * y)))
+      (Ioi 0) :=
+    .of_integral_ne_zero (by rw [key]; positivity)
+  rw [← ofReal_integral_eq_lintegral_ofReal (hint.const_mul _)
+      ((ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ fun y hy ↦ mul_nonneg (sq_nonneg _)
+        (mul_nonneg (Real.rpow_nonneg (le_of_lt hy) _) (Real.exp_pos _).le))),
+    integral_const_mul, key, one_div, Real.inv_rpow hr.le, div_eq_mul_inv]
+  ring_nf
+
+/-- **Mellin evaluation of the Rankin–Selberg strip integral**, as an identity of real numbers:
+for `f ∈ S_k(Γ₁(N))` and real `s` with `k + s - 1 > 0`,
+$$\int_{0 \le \operatorname{Re}\tau < 1} |f(\tau)|^2 (\operatorname{Im}\tau)^{k+s}\, d\mu(\tau)
+  = \frac{\Gamma(k+s-1)}{(4\pi)^{k+s-1}} \sum_{n \ge 1} \frac{|a(n)|^2}{n^{k+s-1}}.$$
+No convergence hypothesis is needed: for `s > 1` the series converges
+(`CuspForm.summable_norm_sq_qExpansion_coeff_div_rpow`), and whenever the integrand fails to be
+integrable the series diverges, so that both sides are `0` by convention. -/
+theorem setIntegral_norm_sq_mul_im_eq_tsum {N : ℕ} {k : ℤ}
+    (f : CuspForm ((CongruenceSubgroup.Gamma1 N).map (mapGL ℝ)) k) {s : ℝ}
+    (hs : 0 < k + s - 1) :
+    ∫ τ in unitVerticalStrip, ‖f τ‖ ^ 2 * τ.im ^ k * τ.im ^ s =
+      Real.Gamma (k + s - 1) / (4 * π) ^ (k + s - 1) *
+        ∑' n : ℕ, ‖(qExpansion 1 f).coeff n‖ ^ 2 / (n : ℝ) ^ (k + s - 1) := by
+  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ (weight_mul_im_rpow_nonneg f s))
+      ((continuous_weight f).mul (UpperHalfPlane.continuous_im.rpow continuous_const
+        fun τ ↦ Or.inl τ.im_pos.ne')).aestronglyMeasurable,
+    setLIntegral_norm_sq_mul_im_eq_tsum f hs,
+    ENNReal.tsum_toReal_eq fun _ ↦ ENNReal.ofReal_ne_top, ← tsum_mul_left]
+  refine tsum_congr fun n ↦ ?_
+  rw [ENNReal.toReal_ofReal (div_nonneg (mul_nonneg (Real.Gamma_pos_of_pos hs).le (sq_nonneg _))
+      (Real.rpow_nonneg (by positivity) _)),
+    Real.mul_rpow (by positivity) (Nat.cast_nonneg n)]
+  ring
 
 end CuspForm

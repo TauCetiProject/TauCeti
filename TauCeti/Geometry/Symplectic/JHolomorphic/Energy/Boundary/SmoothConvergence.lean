@@ -57,6 +57,12 @@ Under an energy bound, the subsequence of
 derivatives bounded on the compact subsets of `({0 ≤ im z} ∩ U) \ Z`, so the core statement
 applies on `Ω = U \ Z`.
 
+When the solutions are already known to converge pointwise, every subsequence has a further
+subsequence converging with all its derivatives, necessarily to the same limit, so the whole
+sequence converges with all its derivatives. This is the form used for rescaled solutions, which
+are only defined on growing domains: their pointwise limit is extracted first, and the
+convergence of the derivatives is then checked on each bounded domain separately.
+
 ## Main results
 
 * `TauCeti.exists_subseq_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_norm_le`:
@@ -67,6 +73,10 @@ applies on `Ω = U \ Z`.
   bounded-energy `J`-holomorphic half-discs with boundary on `L` and compact target image have a
   subsequence converging with all derivatives up to the real axis off finitely many bubbling
   points, to a smooth `J`-holomorphic limit with boundary on `L`.
+* `TauCeti.contDiffOn_and_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_tendsto`:
+  `J`-holomorphic half-discs with boundary on `L`, compact target image and derivatives bounded
+  on compact sets uniformly in `n` that converge pointwise converge with all derivatives up to
+  the real axis.
 
 ## References
 
@@ -211,6 +221,107 @@ theorem exists_subseq_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_n
     rw [hy']
     exact hy
   simpa [hy'] using (L.reflection_eq_self_iff _).1 (hvR y.re hyΩ)
+
+/-- Under the hypotheses of
+`contDiffOn_and_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_tendsto`, every
+subsequence has a further subsequence converging with all its derivatives to the pointwise limit
+`v`, which is therefore a smooth solution with boundary values in `L` and values in `K`. -/
+private theorem exists_subseq_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_tendsto
+    (hW : IsOpen W) (hJ : ContDiffOn ℝ ∞ J W) (hK : IsCompact K) (hKW : K ⊆ W)
+    (hJsq : ∀ x ∈ K, ∀ v, J x (J x v) = -v) (hLV : finrank ℝ V = 2 * finrank ℝ L)
+    (hJL : ∀ p ∈ (L : Set V) ∩ W, ∀ v ∈ L, ∀ w ∈ L, inner ℝ v (J p w) = 0)
+    {Ω : Set ℂ} (hΩ : IsOpen Ω) {u : ℕ → ℂ → V} {v : ℂ → V}
+    (hu : ∀ᶠ n in atTop, ContDiffOn ℝ 1 (u n) (Ω ∩ {z | 0 ≤ z.im}) ∧
+      (∀ y ∈ Ω ∩ {z | 0 ≤ z.im}, fderivWithin ℝ (u n) {z | 0 ≤ z.im} y I =
+        J (u n y) (fderivWithin ℝ (u n) {z | 0 ≤ z.im} y 1)) ∧
+      (∀ y ∈ Ω, y.im = 0 → u n y ∈ L) ∧ MapsTo (u n) (Ω ∩ {z | 0 ≤ z.im}) K)
+    (hb : ∃ N, ∀ C, IsCompact C → C ⊆ Ω ∩ {z | 0 ≤ z.im} →
+      ∃ M, ∀ n ≥ N, ∀ y ∈ C, ‖fderivWithin ℝ (u n) {z | 0 ≤ z.im} y‖ ≤ M)
+    (hv : ∀ y ∈ Ω ∩ {z | 0 ≤ z.im}, Tendsto (fun n ↦ u n y) atTop (𝓝 (v y)))
+    {ψ : ℕ → ℕ} (hψ : StrictMono ψ) :
+    ∃ χ : ℕ → ℕ, StrictMono χ ∧ ContDiffOn ℝ ∞ v (Ω ∩ {z | 0 ≤ z.im}) ∧
+      MapsTo v (Ω ∩ {z | 0 ≤ z.im}) K ∧ (∀ y ∈ Ω, y.im = 0 → v y ∈ L) ∧
+      (∀ y ∈ Ω ∩ {z | 0 ≤ z.im}, fderivWithin ℝ v {z | 0 ≤ z.im} y I =
+        J (v y) (fderivWithin ℝ v {z | 0 ≤ z.im} y 1)) ∧
+      ∀ i : ℕ, TendstoLocallyUniformlyOn
+        (fun n ↦ iteratedFDerivWithin ℝ i (u (ψ (χ n))) {z | 0 ≤ z.im})
+        (iteratedFDerivWithin ℝ i v {z | 0 ≤ z.im}) atTop (Ω ∩ {z | 0 ≤ z.im}) := by
+  set H : Set ℂ := {z | 0 ≤ z.im} with hH
+  obtain ⟨N₀, hb⟩ := hb
+  obtain ⟨N, hN⟩ :=
+    (hψ.tendsto_atTop.eventually ((eventually_ge_atTop N₀).and hu)).exists_forall_of_atTop
+  choose hN₀ hcd hCR hL hK' using fun n ↦ hN (n + N) (Nat.le_add_left N n)
+  obtain ⟨χ, w, hχ, hw, hwK, hwL, hwCR, hconv'⟩ :=
+    exists_subseq_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_norm_le
+      (Ω := ⟨Ω, hΩ⟩) (u := fun n ↦ u (ψ (n + N))) hW hJ hK hKW hJsq hLV hJL hcd hCR hL hK'
+      fun C hCc hC ↦ (hb C hCc hC).imp fun _ hM n ↦ hM _ (hN₀ n)
+  have hconv (i : ℕ) : TendstoLocallyUniformlyOn
+      (fun n ↦ iteratedFDerivWithin ℝ i (u (ψ (χ n + N))) H)
+      (iteratedFDerivWithin ℝ i w H) atTop (Ω ∩ H) := by
+    simpa only [TopologicalSpace.Opens.coe_mk] using hconv' i
+  have hχN : StrictMono fun n ↦ χ n + N := fun m n hmn ↦ Nat.add_lt_add_right (hχ hmn) N
+  -- The limit `w` of the subsequence is the pointwise limit `v`.
+  have hval : TendstoLocallyUniformlyOn (fun n ↦ u (ψ (χ n + N))) w atTop (Ω ∩ H) :=
+    tendstoLocallyUniformlyOn_iteratedFDeriv_zero_iff.1
+      (by simpa only [iteratedFDerivWithin_zero_eq] using hconv 0)
+  have hwv : EqOn w v (Ω ∩ H) := fun y hy ↦ tendsto_nhds_unique (hval.tendsto_at hy)
+    ((hv y hy).comp (hψ.comp hχN).tendsto_atTop)
+  have hwv' : EqOn w v (H ∩ Ω) := fun y hy ↦ hwv ⟨hy.2, hy.1⟩
+  have hiter (i : ℕ) : EqOn (iteratedFDerivWithin ℝ i w H) (iteratedFDerivWithin ℝ i v H)
+      (Ω ∩ H) := fun y hy ↦
+    (iteratedFDerivWithin_inter_open hΩ hy.1).symm.trans
+      ((iteratedFDerivWithin_congr hwv' ⟨hy.2, hy.1⟩ i).trans
+        (iteratedFDerivWithin_inter_open hΩ hy.1))
+  have hderiv : EqOn (fderivWithin ℝ w H) (fderivWithin ℝ v H) (Ω ∩ H) := fun y hy ↦
+    (fderivWithin_inter (hΩ.mem_nhds hy.1)).symm.trans
+      ((fderivWithin_congr' hwv' ⟨hy.2, hy.1⟩).trans (fderivWithin_inter (hΩ.mem_nhds hy.1)))
+  refine ⟨fun n ↦ χ n + N, hχN, hw.congr hwv.symm, fun y hy ↦ hwv hy ▸ hwK hy,
+    fun y hy hy0 ↦ ?_, fun y hy ↦ ?_, fun i ↦ (hconv i).congr_right (hiter i)⟩
+  · have hyH : y ∈ Ω ∩ H := ⟨hy, by simp [hH, hy0]⟩
+    exact hwv hyH ▸ hwL y hy hy0
+  · rw [← hderiv hy, ← hwv hy]
+    exact hwCR y hy
+
+/-- **Smooth convergence of convergent half-discs.** Let `J` be smooth on an open set `W`
+containing a compact set `K`, with `J(x)² = -1` on `K`, and let `L` be a subspace of half the
+dimension of `V` such that `J(p)` maps `L` into `Lᗮ` for every `p ∈ L ∩ W`. Let `Ω ⊆ ℂ` be open
+and let `uₙ` eventually be solutions of `∂ₜu = J(u) ∂ₛu` on `Ω ∩ {0 ≤ im z}`, `C¹` up to the real
+axis, mapping the real points of `Ω` into `L` and `Ω ∩ {0 ≤ im z}` into `K`, whose derivatives are
+bounded on every compact subset of `Ω ∩ {0 ≤ im z}` uniformly in `n` from some index on. If the
+`uₙ` converge pointwise on `Ω ∩ {0 ≤ im z}` to `v`, then `v` is smooth there up to the real axis,
+maps `Ω ∩ {0 ≤ im z}` into `K` and the real points of `Ω` into `L`, solves `∂ₜv = J(v) ∂ₛv`, and
+the derivatives of every order of the whole sequence `uₙ` converge to those of `v`, locally
+uniformly on `Ω ∩ {0 ≤ im z}`. Derivatives are taken within the closed upper half-plane. -/
+theorem contDiffOn_and_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_tendsto
+    (hW : IsOpen W) (hJ : ContDiffOn ℝ ∞ J W) (hK : IsCompact K) (hKW : K ⊆ W)
+    (hJsq : ∀ x ∈ K, ∀ v, J x (J x v) = -v) (hLV : finrank ℝ V = 2 * finrank ℝ L)
+    (hJL : ∀ p ∈ (L : Set V) ∩ W, ∀ v ∈ L, ∀ w ∈ L, inner ℝ v (J p w) = 0)
+    {Ω : Set ℂ} (hΩ : IsOpen Ω) {u : ℕ → ℂ → V} {v : ℂ → V}
+    (hu : ∀ᶠ n in atTop, ContDiffOn ℝ 1 (u n) (Ω ∩ {z | 0 ≤ z.im}) ∧
+      (∀ y ∈ Ω ∩ {z | 0 ≤ z.im}, fderivWithin ℝ (u n) {z | 0 ≤ z.im} y I =
+        J (u n y) (fderivWithin ℝ (u n) {z | 0 ≤ z.im} y 1)) ∧
+      (∀ y ∈ Ω, y.im = 0 → u n y ∈ L) ∧ MapsTo (u n) (Ω ∩ {z | 0 ≤ z.im}) K)
+    (hb : ∃ N, ∀ C, IsCompact C → C ⊆ Ω ∩ {z | 0 ≤ z.im} →
+      ∃ M, ∀ n ≥ N, ∀ y ∈ C, ‖fderivWithin ℝ (u n) {z | 0 ≤ z.im} y‖ ≤ M)
+    (hv : ∀ y ∈ Ω ∩ {z | 0 ≤ z.im}, Tendsto (fun n ↦ u n y) atTop (𝓝 (v y))) :
+    ContDiffOn ℝ ∞ v (Ω ∩ {z | 0 ≤ z.im}) ∧ MapsTo v (Ω ∩ {z | 0 ≤ z.im}) K ∧
+      (∀ y ∈ Ω, y.im = 0 → v y ∈ L) ∧
+      (∀ y ∈ Ω ∩ {z | 0 ≤ z.im}, fderivWithin ℝ v {z | 0 ≤ z.im} y I =
+        J (v y) (fderivWithin ℝ v {z | 0 ≤ z.im} y 1)) ∧
+      ∀ i : ℕ, TendstoLocallyUniformlyOn
+        (fun n ↦ iteratedFDerivWithin ℝ i (u n) {z | 0 ≤ z.im})
+        (iteratedFDerivWithin ℝ i v {z | 0 ≤ z.im}) atTop (Ω ∩ {z | 0 ≤ z.im}) := by
+  have key {ψ : ℕ → ℕ} (hψ : StrictMono ψ) :=
+    exists_subseq_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_tendsto hW hJ hK hKW
+      hJsq hLV hJL hΩ hu hb hv hψ
+  obtain ⟨-, -, hv, hvK, hvL, hvCR, -⟩ := key strictMono_id
+  -- Every subsequence has a further subsequence converging to `v` with all its derivatives, so
+  -- the whole sequence does, on the locally closed set `Ω ∩ {0 ≤ im}`.
+  refine ⟨hv, hvK, hvL, hvCR, fun i ↦ tendstoLocallyUniformlyOn_of_forall_exists_subseq
+    (hΩ.isLocallyClosed.inter (Complex.isClosed_setOfPred_le_im 0).isLocallyClosed)
+    fun ψ hψ ↦ ?_⟩
+  obtain ⟨χ, hχ, -, -, -, -, hconv⟩ := key hψ
+  exact ⟨χ, hχ, hconv i⟩
 
 /-! ### Smooth convergence off bubbling points -/
 

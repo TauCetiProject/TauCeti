@@ -151,8 +151,6 @@ theorem specialIsogeny_comp_specialIsogeny :
     (specialIsogeny A).comp (specialIsogeny A) = frobenius 1 2 1 A :=
   MonoidHom.ext fun g => specialIsogeny_specialIsogeny A g
 
-private theorem zero_ne_last : (0 : Fin (1 + 1)) ≠ Fin.last 1 := by decide
-
 private theorem last_one : Fin.last 1 = (1 : Fin (1 + 1)) := rfl
 
 -- The two rank-two transports below name the successor node in one form and the numeral in the
@@ -162,7 +160,7 @@ private theorem shortRootUnit_eq (t : A) :
     pointsMulEquivGLSymplecticFin 1 A
         (rootSubgroupPoints 1 (.inl 0) A (Multiplicative.ofAdd t)) =
       GLSymplecticFin.differenceShortRootUnit (show (0 : Fin (1 + 1)) ≠ 1 by decide) t := by
-  rw [pointsMulEquivGLSymplecticFin_rootSubgroupPoints_inl_of_ne_last 1 0 zero_ne_last,
+  rw [pointsMulEquivGLSymplecticFin_rootSubgroupPoints_inl_of_ne_last 1 0 Fin.last_pos.ne,
     toAdd_ofAdd, GLSymplecticFin.differenceShortRootUnit_congr _ _ rfl
       (by simpa using Fin.orderSucc_castSucc (0 : Fin 1) : Order.succ (0 : Fin (1 + 1)) = 1)]
 
@@ -196,7 +194,7 @@ private theorem negShortRootUnit_eq (t : A) :
     pointsMulEquivGLSymplecticFin 1 A
         (rootSubgroupPoints 1 (.inr 0) A (Multiplicative.ofAdd t)) =
       GLSymplecticFin.differenceShortRootUnit (show (1 : Fin (1 + 1)) ≠ 0 by decide) t := by
-  rw [pointsMulEquivGLSymplecticFin_rootSubgroupPoints_inr_of_ne_last 1 0 zero_ne_last,
+  rw [pointsMulEquivGLSymplecticFin_rootSubgroupPoints_inr_of_ne_last 1 0 Fin.last_pos.ne,
     toAdd_ofAdd, GLSymplecticFin.differenceShortRootUnit_congr _ _
       (by simpa using Fin.orderSucc_castSucc (0 : Fin 1) : Order.succ (0 : Fin (1 + 1)) = 1) rfl]
 

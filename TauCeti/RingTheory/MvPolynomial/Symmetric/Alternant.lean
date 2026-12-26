@@ -8,9 +8,11 @@ module
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+public import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
 public import TauCeti.LinearAlgebra.Determinant.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.GroupTheory.Perm.FiberSubgroup
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 
@@ -56,6 +58,8 @@ sign appears: that is the dual Pieri rule.
 * `TauCeti.eval_alternant`: the value of `a_α` at `x` is `det (x_i ^ α_j)`.
 * `TauCeti.alternant_eq_sum`: the Leibniz expansion of the alternant as a signed sum of monomials,
   and `TauCeti.coeff_alternant` with `TauCeti.coeff_alternant_of_injective` its coefficients.
+* `TauCeti.sum_X_pow_mul_hasseDeriv_single_alternant`: the operator `∑ⱼ xⱼᵏ ∂ⱼ^(k)` of Hasse
+  derivatives multiplies `a_β` by `∑ⱼ (βⱼ choose k)`.
 * `TauCeti.alternant_ne_zero_of_injective`: an alternant of pairwise distinct exponents is
   nonzero.
 * `TauCeti.det_X_pow_ne_zero`: the determinant of powers of variables is nonzero when the
@@ -69,6 +73,8 @@ sign appears: that is the dual Pieri rule.
   `(∏ i, X i) ^ c`.
 * `TauCeti.alternant_fin_val_eq_vandermonde`: for the exponents `0, 1, …, n - 1` the alternant
   is the Vandermonde product `∏_{i < j} (X_j - X_i)`.
+* `TauCeti.aeval_snoc_zero_alternant_fin_val`: setting the last of `n + 1` variables to `0` turns
+  the alternant of `0, 1, …, n` into `(-1) ^ n ∏ i, X i` times the alternant of `0, 1, …, n - 1`.
 * `TauCeti.rename_equiv_alternant` and `TauCeti.alternant_card_lt_eq_prod`: renaming along a
   bijection of alphabets, and the Vandermonde product for an arbitrary injective order `l`: the
   alternant of the exponents `#{b | l b < l a}` is `∏ (X a - X b)` over the pairs `l b < l a`.
@@ -82,6 +88,8 @@ sign appears: that is the dual Pieri rule.
   the same identities evaluated at a point `x : σ → R`.
 * `MvPolynomial.rename_vandermonde` and `MvPolynomial.vandermonde_ne_zero`: the Vandermonde
   product is antisymmetric, and nonzero over a nontrivial ring.
+* `MvPolynomial.isHomogeneous_vandermonde`: the Vandermonde product is homogeneous of degree
+  `n (n - 1) / 2`.
 * `MvPolynomial.X_sub_X_dvd_vandermonde`: the difference of two distinct variables divides the
   Vandermonde product.
 * `TauCeti.prodVandermonde`: the product of the Vandermonde polynomials of the label fibres.
@@ -147,6 +155,28 @@ of the alphabet, of the monomials `∏ᵢ X_{τ i} ^ α_i`. -/
 theorem alternant_eq_sum (α : σ → ℕ) :
     alternant σ R α = ∑ τ : Perm σ, Perm.sign τ • ∏ i, (X (τ i) : MvPolynomial σ R) ^ α i := by
   simp only [alternant_def, Matrix.det_apply, Matrix.of_apply]
+
+/-- The operator `∑ⱼ xⱼᵏ ∂ⱼ^(k)`, where `∂ⱼ^(k)` is the `k`-th Hasse derivative in `xⱼ`, multiplies
+the alternant `a_β` by `∑ⱼ (βⱼ choose k)`. It multiplies each monomial `xᵃ` by `∑ⱼ (aⱼ choose k)`,
+which does not change when the exponents are permuted. -/
+theorem sum_X_pow_mul_hasseDeriv_single_alternant (k : ℕ) (β : σ → ℕ) :
+    ∑ j, X j ^ k * hasseDeriv (Finsupp.single j k) (alternant σ R β) =
+      (∑ j, (β j).choose k) • alternant σ R β := by
+  have hm (τ : Perm σ) : ∏ i, (X (τ i) : MvPolynomial σ R) ^ β i =
+      monomial (Finsupp.equivFunOnFinite.symm (β ∘ τ.symm)) 1 := by
+    rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _,
+      ← Equiv.prod_comp τ (fun j ↦ X j ^ _)]
+    simp
+  have hc (τ : Perm σ) : ∑ j, (β (τ.symm j)).choose k = ∑ j, (β j).choose k :=
+    Equiv.sum_comp τ.symm fun j ↦ (β j).choose k
+  simp only [alternant_eq_sum, hm, map_sum, mul_sum, smul_sum, Units.smul_def,
+    LinearMap.map_smul_of_tower, mul_smul_comm]
+  rw [sum_comm]
+  refine sum_congr rfl fun τ _ ↦ ?_
+  simp only [X_pow_mul_hasseDeriv_single_monomial, Finsupp.equivFunOnFinite_symm_apply_apply,
+    Function.comp_apply]
+  rw [← hc τ, sum_smul]
+  exact sum_congr rfl fun _ _ ↦ smul_comm _ _ _
 
 /-- The coefficient of the monomial `x^d` in the alternant `a_α` is the signed count of the
 permutations `τ` that carry `d` to `α`, in the sense that `d (τ i) = α i` for every `i`. -/
@@ -262,6 +292,18 @@ Vandermonde product `∏_{i < j} (X_j - X_i)`. -/
 theorem alternant_fin_val_eq_vandermonde (n : ℕ) :
     alternant (Fin n) R (fun j => (j : ℕ)) = ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i) :=
   Matrix.det_vandermonde (X : Fin n → MvPolynomial (Fin n) R)
+
+/-- **Restriction of the Vandermonde alternant**: setting the last of `n + 1` variables to `0`
+turns the alternant of the exponents `0, 1, …, n` into `(-1) ^ n ∏ i, X i` times the alternant of
+the exponents `0, 1, …, n - 1`. -/
+@[simp]
+theorem aeval_snoc_zero_alternant_fin_val (n : ℕ) :
+    aeval (Fin.snoc (X : Fin n → MvPolynomial (Fin n) R) 0)
+        (alternant (Fin (n + 1)) R fun j => (j : ℕ)) =
+      (-1) ^ n * (∏ i, X i) * alternant (Fin n) R fun j => (j : ℕ) := by
+  simp only [alternant_fin_val_eq_vandermonde, map_prod, map_sub, aeval_X]
+  rw [prod_prod_Ioi_snoc fun a b => b - a]
+  simp [prod_neg, mul_comm]
 
 /-- Renaming the variables along a bijection `e` of alphabets turns the alternant of `α` into
 the alternant of `α ∘ e.symm`. -/
@@ -399,14 +441,30 @@ theorem sum_sign_smul_prod_pow_card_lt_eq_prod {ι β : Type*} [DecidableEq ι] 
   simpa only [map_sum, Units.smul_def, map_zsmul, map_prod, map_pow, map_sub, eval_X] using
     congrArg (eval x) (sum_sign_smul_prod_X_pow_card_lt_eq_prod (R := R) f hl)
 
-/-- Reversing the staircase exponents multiplies the ascending alternant by the reversal's sign. -/
+/-- **Reversing the variables** carries the alternant with exponents `j + d j`, on the increasing
+staircase, to the one with exponents `d (N - 1 - i) + (N - 1 - i)`, on the decreasing staircase, up
+to the sign of the reversal. -/
+theorem alternant_val_add_eq_sign_smul {N : ℕ} (d : Fin N → ℕ) :
+    alternant (Fin N) R (fun j ↦ j + d j) = Perm.sign (Fin.revPerm (n := N)) •
+      alternant (Fin N) R (fun i ↦ d (Fin.rev i) + (N - 1 - i)) := by
+  rw [← alternant_comp_perm]
+  congr 1
+  funext j
+  simp only [Function.comp_apply, Fin.revPerm_apply, Fin.rev_rev, Fin.val_rev]
+  omega
+
+/-- Reversing the staircase exponents multiplies the ascending alternant by the reversal's sign.
+This is the case `d = 0` of `TauCeti.alternant_val_add_eq_sign_smul`. -/
 theorem alternant_rev_fin_val_eq_sign_smul (n : ℕ) :
     alternant (Fin n) R (fun i => (Fin.rev i).val) =
       Perm.sign (Fin.revPerm : Perm (Fin n)) • alternant (Fin n) R (fun i => i.val) := by
-  rw [← alternant_comp_perm]
-  apply congrArg (alternant (Fin n) R)
+  have h := alternant_val_add_eq_sign_smul (R := R) (0 : Fin n → ℕ)
+  simp only [Pi.zero_apply, add_zero, zero_add] at h
+  rw [h, smul_smul, Int.units_mul_self, one_smul]
+  congr 1
   funext i
-  simp only [Function.comp_apply, Fin.revPerm_apply]
+  simp only [Fin.val_rev]
+  omega
 
 /-- The descending-staircase alternant is the Vandermonde product with differences
 `X i - X j` for `i < j`. -/
@@ -594,6 +652,15 @@ theorem vandermonde_ne_zero [Nontrivial R] :
   rw [← TauCeti.alternant_fin_val_eq_vandermonde]
   exact TauCeti.alternant_ne_zero_of_injective Fin.val_injective
 
+/-- The Vandermonde product is homogeneous of degree `n (n - 1) / 2`. -/
+theorem isHomogeneous_vandermonde :
+    (∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R)).IsHomogeneous
+      (n * (n - 1) / 2) := by
+  have h := TauCeti.isHomogeneous_alternant (σ := Fin n) (R := R) (fun i : Fin n => (i : ℕ))
+  rw [TauCeti.alternant_fin_val_eq_vandermonde] at h
+  convert h using 1
+  rw [Fin.sum_univ_eq_sum_range (fun i => i) n, Finset.sum_range_id]
+
 /-- The difference of any two distinct variables divides the Vandermonde product. -/
 theorem X_sub_X_dvd_vandermonde {i j : Fin n} (h : i ≠ j) :
     X i - X j ∣ ∏ a : Fin n, ∏ b ∈ Ioi a, (X b - X a : MvPolynomial (Fin n) R) := by
@@ -655,8 +722,8 @@ theorem rename_prodVandermonde {w : Perm (Φ × Fin N)} (hw : ∀ v, (w v).1 = v
 theorem isHomogeneous_prodVandermonde :
     (prodVandermonde Φ N R).IsHomogeneous (Fintype.card Φ * (N * (N - 1) / 2)) := by
   have hδ : (alternant (Fin N) R Fin.val).IsHomogeneous (N * (N - 1) / 2) := by
-    rw [← sum_range_id, ← Fin.sum_univ_eq_sum_range]
-    exact isHomogeneous_alternant _
+    rw [alternant_fin_val_eq_vandermonde]
+    exact MvPolynomial.isHomogeneous_vandermonde
   simpa [prodVandermonde] using IsHomogeneous.prod (univ : Finset Φ)
     (fun τ ↦ rename (Prod.mk τ) (alternant (Fin N) R Fin.val))
     (fun _ ↦ N * (N - 1) / 2) fun _ _ ↦ hδ.rename_isHomogeneous

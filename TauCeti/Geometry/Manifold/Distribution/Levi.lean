@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.Distribution.Diffeomorph
 public import TauCeti.Geometry.Manifold.Distribution.Quotient
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Related
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -94,6 +96,9 @@ gluing first-order data along isotropic submanifolds of contact manifolds by par
   up to the induced map `T_x M ⧸ D x → T_(f x) M' ⧸ D' (f x)` of quotients.
 * `PartialDiffeomorph.distributionLeviForm_restrict_mfderiv`: a partial diffeomorphism whose
   differentials carry `D` onto `D'` preserves Levi forms.
+* `PartialDiffeomorph.distributionLeviForm_comap_mfderiv_comp_subtypeVal`: on the source of a
+  partial diffeomorphism `Ψ`, the restriction of `D` and the pullback of `D'` along `Ψ` have the
+  same Levi form at each point where `dΨ` carries the first-order data of `D` to those of `D'`.
 * `TauCeti.distributionLeviForm_standardContactDistribution_apply` and
   `TauCeti.distributionLeviForm_standardContactDistribution_ne_zero`: the Levi form of the standard
   contact distribution `ker (dz - x dy)` on `ℝ³` sends its frame `∂_x`, `∂_y + x ∂_z` to
@@ -124,12 +129,14 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 namespace IsDistributionFrameOn
 
-variable {ι : Type*} [Fintype ι] {X : ι → Π y : M, TangentSpace I y} {U : Set M}
+variable {ι : Type*} {X : ι → Π y : M, TangentSpace I y} {U : Set M}
   {V V' W W' : Π y : M, TangentSpace I y}
 
 private theorem mdifferentiableAt_extend (hX : IsDistributionFrameOn I n D X U) (hn : 1 ≤ n)
-    (hU : U ∈ 𝓝 x) (u : D x) : MDiffAt (T% (hX.extend (mem_of_mem_nhds hU) u)) x :=
-  ((hX.contMDiffOn_extend _ u).contMDiffAt hU).mdifferentiableAt (zero_lt_one.trans_le hn).ne'
+    (hU : U ∈ 𝓝 x) (u : D x) :
+    MDiffAt (T% (hX.isSubbundleFrameOn.extend (mem_of_mem_nhds hU) u)) x :=
+  ((hX.isSubbundleFrameOn.contMDiffOn_extend hX.contMDiffOn _ u).contMDiffAt hU).mdifferentiableAt
+    (zero_lt_one.trans_le hn).ne'
 
 variable [CompleteSpace E]
 
@@ -138,17 +145,17 @@ constant-coefficient extensions of vectors of `D x`. -/
 private def leviForm (hX : IsDistributionFrameOn I 1 D X U) (hU : U ∈ 𝓝 x) :
     D x →ₗ[𝕜] D x →ₗ[𝕜] TangentSpace I x ⧸ D x :=
   have hd := hX.mdifferentiableAt_extend le_rfl hU
+  let hF := hX.isSubbundleFrameOn
   LinearMap.mk₂ 𝕜
-    (fun u v ↦ -(D x).mkQ (mlieBracket I (hX.extend (mem_of_mem_nhds hU) u)
-      (hX.extend (mem_of_mem_nhds hU) v) x))
-    (fun u u' v ↦ by rw [extend_add, mlieBracket_add_left (hd u) (hd u'), map_add, neg_add])
-    (fun c u v ↦ by rw [extend_smul, mlieBracket_const_smul_left (hd u), map_smul, smul_neg])
-    (fun u v v' ↦ by rw [extend_add, mlieBracket_add_right (hd v) (hd v'), map_add, neg_add])
-    (fun c u v ↦ by rw [extend_smul, mlieBracket_const_smul_right (hd v), map_smul, smul_neg])
+    (fun u v ↦ -(D x).mkQ (mlieBracket I (hF.extend (mem_of_mem_nhds hU) u)
+      (hF.extend (mem_of_mem_nhds hU) v) x))
+    (fun u u' v ↦ by rw [hF.extend_add, mlieBracket_add_left (hd u) (hd u'), map_add, neg_add])
+    (fun c u v ↦ by rw [hF.extend_smul, mlieBracket_const_smul_left (hd u), map_smul, smul_neg])
+    (fun u v v' ↦ by rw [hF.extend_add, mlieBracket_add_right (hd v) (hd v'), map_add, neg_add])
+    (fun c u v ↦ by rw [hF.extend_smul, mlieBracket_const_smul_right (hd v), map_smul, smul_neg])
 
 variable [IsRCLikeNormedField 𝕜]
 
-omit [Fintype ι] in
 /-- The Lie bracket at `x` of a vector field `V` with any vector field `W` lies in `D x` when `V`
 is differentiable at `x`, tangent to `D` near `x` and zero at `x`, provided `D` has a `C^n` local
 frame near `x` with `1 ≤ n`. -/
@@ -181,7 +188,6 @@ theorem mlieBracket_mem_of_apply_eq_zero [Finite ι] (hX : IsDistributionFrameOn
   rw [hVc'.mlieBracket_vectorField_eq (EventuallyEq.refl _ W)]
   exact key Finset.univ
 
-omit [Fintype ι] in
 /-- **Tensoriality of the Lie bracket modulo a distribution.** If `D` has a `C^n` local frame near
 `x` with `1 ≤ n`, and the vector fields `V, V', W, W'` are differentiable at `x` and tangent to `D`
 near `x`, with `V x = V' x` and `W x = W' x`, then `[V, W] x - [V', W'] x ∈ D x`. -/
@@ -206,19 +212,20 @@ theorem mlieBracket_sub_mlieBracket_mem [Finite ι] (hX : IsDistributionFrameOn 
   convert (D x).sub_mem h₁ h₂ using 1
   abel
 
-private theorem leviForm_apply (hX : IsDistributionFrameOn I 1 D X U) (hU : U ∈ 𝓝 x)
+private theorem leviForm_apply [Finite ι] (hX : IsDistributionFrameOn I 1 D X U) (hU : U ∈ 𝓝 x)
     {V W : Π y : M, TangentSpace I y} (hV : MDiffAt (T% V) x) (hW : MDiffAt (T% W) x)
     (hVD : ∀ᶠ y in 𝓝 x, V y ∈ D y) (hWD : ∀ᶠ y in 𝓝 x, W y ∈ D y) :
     hX.leviForm hU ⟨V x, hVD.self_of_nhds⟩ ⟨W x, hWD.self_of_nhds⟩ =
       -(D x).mkQ (mlieBracket I V W x) := by
   have hx := mem_of_mem_nhds hU
-  have hext (u : D x) : ∀ᶠ y in 𝓝 x, hX.extend hx u y ∈ D y :=
-    eventually_of_mem hU fun _ hy ↦ hX.extend_mem hx u hy
+  let hF := hX.isSubbundleFrameOn
+  have hext (u : D x) : ∀ᶠ y in 𝓝 x, hF.extend hx u y ∈ D y :=
+    eventually_of_mem hU fun _ hy ↦ hF.extend_mem hx u hy
   let u : D x := ⟨V x, hVD.self_of_nhds⟩
   let v : D x := ⟨W x, hWD.self_of_nhds⟩
   have h := hX.mlieBracket_sub_mlieBracket_mem le_rfl hU (hX.mdifferentiableAt_extend le_rfl hU u)
     hV (hX.mdifferentiableAt_extend le_rfl hU v) hW (hext u) hVD (hext v) hWD
-    (hX.extend_apply_self hx u) (hX.extend_apply_self hx v)
+    (hF.extend_apply_self hx u) (hF.extend_apply_self hx v)
   simp only [leviForm, LinearMap.mk₂_apply, neg_inj]
   exact (Submodule.Quotient.eq (D x)).mpr h
 
@@ -407,20 +414,21 @@ theorem IsInvolutiveDistribution.distributionLeviForm_eq_zero
   · obtain ⟨m, X, U, hU, hX⟩ := hframe
     have hx := mem_of_mem_nhds hU
     have hxU := mem_interior_iff_mem_nhds.2 hU
-    have hd (w : D x) : MDiff[interior U] (T% (hX.extend hx w)) :=
-      ((hX.contMDiffOn_extend hx w).mono interior_subset).mdifferentiableOn (by simp)
-    have hda (w : D x) : MDiffAt (T% (hX.extend hx w)) x :=
-      ((hX.contMDiffOn_extend hx w).contMDiffAt hU).mdifferentiableAt (by simp)
-    have hev (w : D x) : ∀ᶠ y in 𝓝 x, hX.extend hx w y ∈ D y :=
-      eventually_of_mem hU fun _ hy ↦ hX.extend_mem hx w hy
+    let hF := hX.isSubbundleFrameOn
+    have hd (w : D x) : MDiff[interior U] (T% (hF.extend hx w)) :=
+      ((hF.contMDiffOn_extend hX.contMDiffOn hx w).mono interior_subset).mdifferentiableOn (by simp)
+    have hda (w : D x) : MDiffAt (T% (hF.extend hx w)) x :=
+      ((hF.contMDiffOn_extend hX.contMDiffOn hx w).contMDiffAt hU).mdifferentiableAt (by simp)
+    have hev (w : D x) : ∀ᶠ y in 𝓝 x, hF.extend hx w y ∈ D y :=
+      eventually_of_mem hU fun _ hy ↦ hF.extend_mem hx w hy
     ext u v
     have hmem := hinv.mlieBracket_mem isOpen_interior (hd u) (hd v)
-      (fun y hy ↦ hX.extend_mem hx u (interior_subset hy))
-      (fun y hy ↦ hX.extend_mem hx v (interior_subset hy)) hxU
+      (fun y hy ↦ hF.extend_mem hx u (interior_subset hy))
+      (fun y hy ↦ hF.extend_mem hx v (interior_subset hy)) hxU
     have key := (hX.distributionLeviForm_apply_eq_zero_iff le_rfl hU (hda u) (hda v) (hev u)
       (hev v)).2 hmem
-    have e (w : D x) : (⟨hX.extend hx w x, (hev w).self_of_nhds⟩ : D x) = w :=
-      Subtype.ext (hX.extend_apply_self hx w)
+    have e (w : D x) : (⟨hF.extend hx w x, (hev w).self_of_nhds⟩ : D x) = w :=
+      Subtype.ext (hF.extend_apply_self hx w)
     rw [e u, e v] at key
     simpa using key
   · unfold distributionLeviForm
@@ -623,6 +631,70 @@ theorem _root_.PartialDiffeomorph.distributionLeviForm_restrict_mfderiv
     Submodule.mem_comap, ContinuousLinearMap.coe_coe,
     (φ.isInvertible_mfderiv hn0 hz).self_apply_inverse]
   exact hw
+
+/-- **Levi forms on the source of a partial diffeomorphism.** Let `U` be the source of `Ψ`, with
+inclusion `ι`, and let `z ∈ U` be a point at which `D z` is the preimage of `D' (Ψ z)` under
+`dΨ_z` and `dΨ_z` carries the Levi form of `D` to that of `D'`. Then the restriction of `D` to `U`
+and the pullback of `D'` along `Ψ ∘ ι`, which agree at `z`
+(`TauCeti.comap_mfderiv_comp_subtypeVal_eq`), have the same Levi form there, read in the common
+quotient. -/
+theorem _root_.PartialDiffeomorph.distributionLeviForm_comap_mfderiv_comp_subtypeVal
+    (Ψ : PartialDiffeomorph I I' M M' n) (hD : IsContMDiffDistribution I 1 k D)
+    (hD' : IsContMDiffDistribution I' 1 k' D') (hn : 2 ≤ n)
+    {z : (⟨Ψ.source, Ψ.open_source⟩ : TopologicalSpace.Opens M)}
+    (hz : D z = (D' (Ψ z)).comap (mfderiv I I' Ψ z).toLinearMap)
+    (hΨL : ∀ u v : D z,
+      distributionLeviForm D' (Ψ z) ((mfderiv I I' Ψ z).toLinearMap.restrict hz.le u)
+          ((mfderiv I I' Ψ z).toLinearMap.restrict hz.le v) =
+        (D z).mapQ (D' (Ψ z)) (mfderiv I I' Ψ z).toLinearMap hz.le (distributionLeviForm D z u v))
+    (u v : (D z).comap (mfderiv I I Subtype.val z).toLinearMap) :
+    distributionLeviForm (fun y : (⟨Ψ.source, Ψ.open_source⟩ : TopologicalSpace.Opens M) ↦
+        (D' ((Ψ ∘ Subtype.val) y)).comap (mfderiv I I' (Ψ ∘ Subtype.val) y).toLinearMap) z
+        (Submodule.inclusion (comap_mfderiv_comp_subtypeVal_eq hz).ge u)
+        (Submodule.inclusion (comap_mfderiv_comp_subtypeVal_eq hz).ge v) =
+      Submodule.factor (comap_mfderiv_comp_subtypeVal_eq hz).ge (distributionLeviForm
+        (fun y : (⟨Ψ.source, Ψ.open_source⟩ : TopologicalSpace.Opens M) ↦
+          (D y).comap (mfderiv I I Subtype.val y).toLinearMap) z u v) := by
+  have hK := comap_mfderiv_comp_subtypeVal_eq hz
+  let U : TopologicalSpace.Opens M := ⟨Ψ.source, Ψ.open_source⟩
+  let D₀ : Π y : U, Submodule 𝕜 (TangentSpace I y) :=
+    fun y ↦ (D y).comap (mfderiv I I Subtype.val y).toLinearMap
+  let D₁ : Π y : U, Submodule 𝕜 (TangentSpace I y) :=
+    fun y ↦ (D' ((Ψ ∘ Subtype.val) y)).comap (mfderiv I I' (Ψ ∘ Subtype.val) y).toLinearMap
+  have hι := isLocalDiffeomorph_subtype_val (I := I) (n := n) (U := U) z
+  have hf := hι.comp (hg := Ψ.isLocalDiffeomorphAt I I' n z.property)
+  have hn0 : n ≠ 0 := (zero_lt_two.trans_le hn).ne'
+  -- Naturality of the Levi form under `Ψ ∘ ι` and under `ι`.
+  have h₁ := distributionLeviForm_mfderivRestrictEquiv hD' le_rfl hf hn (D := D₁)
+    (.of_forall fun _ ↦ rfl) (Submodule.inclusion hK.ge u) (Submodule.inclusion hK.ge v)
+  have h₀ := distributionLeviForm_mfderivRestrictEquiv hD le_rfl hι hn (D := D₀)
+    (.of_forall fun _ ↦ rfl) u v
+  set eι := hι.mfderivRestrictEquiv (D := D₀) (D' := D) hn0 rfl
+  -- Through `ι`, the vectors of the pullback at `z` are those of `D z`, and `d(Ψ ∘ ι)_z` is `dΨ_z`.
+  have he (w : (D z).comap (mfderiv I I Subtype.val z).toLinearMap) :
+      hf.mfderivRestrictEquiv (D := D₁) (D' := D') hn0 rfl (Submodule.inclusion hK.ge w) =
+        (mfderiv I I' Ψ z).toLinearMap.restrict hz.le (eι w) := by
+    refine Subtype.ext ?_
+    rw [IsLocalDiffeomorphAt.coe_mfderivRestrictEquiv_apply, LinearMap.coe_restrict_apply,
+      IsLocalDiffeomorphAt.coe_mfderivRestrictEquiv_apply, ContinuousLinearMap.coe_coe,
+      Manifold.mfderiv_subtype_val_apply, Submodule.coe_inclusion,
+      Manifold.mfderiv_comp_subtype_val_apply]
+  have hq (a : TangentSpace I z ⧸ (D z).comap (mfderiv I I Subtype.val z).toLinearMap) :
+      hf.mfderivQuotientEquiv (D := D₁) (D' := D') hn0 rfl (Submodule.factor hK.ge a) =
+        (D z).mapQ (D' (Ψ z)) (mfderiv I I' Ψ z).toLinearMap hz.le
+          (hι.mfderivQuotientEquiv (D := D₀) (D' := D) hn0 rfl a) := by
+    induction a using Submodule.Quotient.induction_on with
+    | H w =>
+      have h := Submodule.factor_mk hK.ge w
+      rw [Submodule.mkQ_apply, Submodule.mkQ_apply] at h
+      rw [h, IsLocalDiffeomorphAt.mfderivQuotientEquiv_mk,
+        IsLocalDiffeomorphAt.mfderivQuotientEquiv_mk, Submodule.mapQ_apply,
+        ContinuousLinearMap.coe_coe, Manifold.mfderiv_subtype_val_apply,
+        Manifold.mfderiv_comp_subtype_val_apply]
+  refine (hf.mfderivQuotientEquiv (D := D₁) (D' := D') hn0 rfl).injective (h₁.symm.trans ?_)
+  rw [he, he]
+  refine (hΨL (eι u) (eι v)).trans ?_
+  rw [h₀, hq]
 
 end NaturalityInvertible
 

@@ -16,6 +16,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.Split
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.End.FiniteOrder
+import TauCeti.RepresentationTheory.LinHom.Basic
 import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
@@ -71,6 +72,8 @@ follows from the tensor product of eigenbases.
   sum of the lifted eigenvalues, so its values are sums of `dim V` roots of unity of `L`.
 * `Representation.brauerCharacter_tprod`: when `k` contains a primitive `m`-th root of unity,
   the Brauer character of a tensor product is the product at every element of order dividing `m`.
+* `Representation.brauerCharacter_linHom`: under the same hypotheses, the Brauer character of
+  `Hom_k(ρ, σ)` is `g ↦ φ_ρ(g⁻¹) φ_σ(g)`.
 * `Representation.brauerCharacter_eq_of_dvd`: compatibility with a change of `m` to a multiple and
   of `τ` to an isomorphism that agrees with it on the `m`-th roots of unity.
 * `Representation.brauerCharacter_eq_map`: changing the target ring of `τ` along a ring
@@ -497,6 +500,16 @@ theorem brauerCharacter_mem_classFunction : ρ.brauerCharacter p τ ∈ ClassFun
 theorem brauerCharacter_dual (g : G) :
     ρ.dual.brauerCharacter p τ g = ρ.brauerCharacter p τ g⁻¹ := by
   simp only [brauerCharacter, orderOf_inv, charpoly_dual_apply]
+
+/-- **Brauer characters of spaces of linear maps.** If `k` contains a primitive `m`-th root of
+unity, then at every element whose order divides `m`, the Brauer character of `Hom_k(ρ, σ)` is
+`g ↦ φ_ρ(g⁻¹) φ_σ(g)`. -/
+theorem brauerCharacter_linHom [HasEnoughRootsOfUnity k m] (σ : Representation k G W) {g : G}
+    (hgm : orderOf g ∣ m) :
+    (linHom ρ σ).brauerCharacter p τ g =
+      ρ.brauerCharacter p τ g⁻¹ * σ.brauerCharacter p τ g := by
+  rw [← brauerCharacter_dual, ← brauerCharacter_tprod p τ _ _ hgm]
+  exact congrFun (Equiv.brauerCharacter_eq p τ (Equiv.dualTensorHomOfProjective ρ σ)).symm g
 
 end Group
 

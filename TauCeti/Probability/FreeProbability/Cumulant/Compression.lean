@@ -106,14 +106,11 @@ private theorem IsFreelyIndependent.freeCumulant_cornerFunctional_of_lt
     List.map_map, Function.comp_def, hmom, mul_sum]
   refine sum_congr rfl fun π _ => ?_
   -- `φ p ^ (#X - #π) = ∏_{C ∈ π} φ p ^ (#C - 1)` since the parts of `π` have sizes summing to `#X`.
-  have hsum : ∑ C ∈ π.val.parts, (#C - 1) = #X - #π.val.parts := by
-    rw [sum_tsub_distrib _ fun C hC => (π.val.nonempty_of_mem_parts hC).card_pos,
-      Finpartition.sum_card_parts, sum_const, smul_eq_mul, mul_one]
   have hexp : #X + 1 - #π.val.parts = #X - #π.val.parts + 1 := by
     have := π.val.card_parts_le_card
     omega
-  rw [partitionCumulant_eq_prod_freeCumulant, prod_mul_distrib, prod_pow_eq_pow_sum, hsum, hexp,
-    pow_succ]
+  rw [partitionCumulant_eq_prod_freeCumulant, prod_mul_distrib, prod_pow_eq_pow_sum,
+    π.val.sum_card_sub_one, hexp, pow_succ]
   field_simp
 
 /-- *Free cumulants of a compression by a free idempotent*: if `p` is an idempotent with

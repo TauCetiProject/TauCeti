@@ -364,20 +364,19 @@ theorem eq_of_mul_eq_of_newtonFace_eq_singleton
     (hR₁d : R₁.coeff (ofAdd d) = 1) (hR₂d : R₂.coeff (ofAdd d) = 1)
     (hR₂f : R₂.newtonFace v γ = {d}) : Q₁ = Q₂ ∧ R₁ = R₂ := by
   have hc₁ : Q₁.coeff 1 ≠ 0 := by
-    have h0 := coeff_ne_zero_of_mem_newtonFace (hQ₁f ▸ Set.mem_singleton (0 : ℤ))
-    rwa [ofAdd_zero] at h0
+    simpa using coeff_ne_zero_of_newtonFace_eq_singleton hQ₁f
   let u : SkewMonoidAlgebra K (Multiplicative ℤ) := single 1 (Q₁.coeff 1)⁻¹
   let Q₁' := u * Q₁; let Q₂' := u * Q₂
-  obtain ⟨ε₁, hε₁, hbQ⟩ := exists_pos_isTiltedBound_sub_single_of_newtonFace_eq_singleton
-    (by simpa [hQ₁f] using newtonFace_single_mul hv Q₁ γ 1 (v.ne_top_iff.mpr (inv_ne_zero hc₁)))
-    (by simp [inv_mul_cancel₀ hc₁])
+  obtain ⟨hQ₁'s, hQ₁'₁, hQ₁'f⟩ := coeff_and_newtonFace_single_inv_mul hQ₁s hQ₁f
+  obtain ⟨ε₁, hε₁, hbQ⟩ :=
+    exists_pos_isTiltedBound_sub_single_of_newtonFace_eq_singleton hQ₁'f hQ₁'₁
   obtain ⟨ε₂, hε₂, hbR⟩ :=
     exists_pos_isTiltedBound_sub_single_of_newtonFace_eq_singleton hR₂f hR₂d
   have hQ₁'_b : IsTiltedBound v γ ε₁ (Q₁' - 1) := by
     simpa [Q₁', u, one_def, ← ofAdd_zero] using hbQ
   have ⟨hQ', hR⟩ := eq_of_mul_eq_of_isTiltedBound_one (Q₁ := Q₁') (Q₂ := Q₂') hv (lt_min hε₁ hε₂)
     (by dsimp [Q₁', Q₂']; rw [mul_assoc, mul_assoc, hmul])
-    (fun i hi ↦ by simp [Q₁', u, hQ₁s i hi]) (fun i hi ↦ by simp [Q₂', u, hQ₂s i hi])
+    hQ₁'s (fun i hi ↦ by simp [Q₂', u, hQ₂s i hi])
     hR₁s hR₂s hR₁d hR₂d
     (isTiltedBound_mono (min_le_left ε₁ ε₂) hQ₁'_b)
     (isTiltedBound_mono (by linarith [min_le_right ε₁ ε₂]) hbR)
@@ -398,7 +397,7 @@ theorem existsUnique_mul_of_newtonFace_eq_singleton
       (∀ i : ℤ, d < i → p.2.coeff (ofAdd i) = 0) ∧ p.2.coeff (ofAdd d) = 1 ∧
       p.2.newtonFace v γ = {d} := by
   classical
-  have hc : P.coeff (ofAdd d) ≠ 0 := coeff_ne_zero_of_mem_newtonFace (hface ▸ Set.mem_singleton d)
+  have hc : P.coeff (ofAdd d) ≠ 0 := coeff_ne_zero_of_newtonFace_eq_singleton hface
   let c := P.coeff (ofAdd d); let P' := single 1 c⁻¹ * P
   have hS : (P'.support.image toAdd ∪ {d}).Nonempty := ⟨d, by simp⟩
   have hsupp : ∀ i : ℤ, i < (P'.support.image toAdd ∪ {d}).min' hS ∨
