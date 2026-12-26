@@ -121,16 +121,16 @@ end OrderedSemiring
 
 /-! ### Rado's theorem and the Hardy–Littlewood–Pólya theorem -/
 
-/-- **Rado's theorem.** A real vector `x` lies in the convex hull of the rearrangements `y ∘ σ`
+/-- **Rado's theorem.** A vector `x` lies in the convex hull of the rearrangements `y ∘ σ`
 of `y` exactly when `x` is majorized by `y`. -/
-theorem mem_convexHull_range_comp_perm_iff_majorizes (x y : ι → ℝ) :
-    x ∈ convexHull ℝ (Set.range fun σ : Equiv.Perm ι ↦ y ∘ σ) ↔ Majorizes x y := by
+theorem mem_convexHull_range_comp_perm_iff_majorizes {R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] (x y : ι → R) :
+    x ∈ convexHull R (Set.range fun σ : Equiv.Perm ι ↦ y ∘ σ) ↔ Majorizes x y := by
   refine ⟨majorizes_of_mem_convexHull_range_comp_perm, fun h ↦ ?_⟩
   classical
-  refine h.mem_of_forall_robinHood_mem (fun z hz i j δ h₀ h₁ ↦ ?_)
-    (subset_convexHull ℝ _ ⟨1, rfl⟩)
-  exact (convex_convexHull ℝ _).robinHood_mem hz
-    ((Equiv.Perm.comp_perm_mem_convexHull_range_comp_perm_iff _).2 hz) h₀ h₁
+  exact h.mem_of_forall_robinHood_mem
+    (fun _ hz _ _ _ ↦ robinHood_mem_convexHull_range_comp_perm hz)
+    (subset_convexHull R _ ⟨1, rfl⟩)
 
 /-- **The Hardy–Littlewood–Pólya theorem.** A real vector `x` is majorized by `y` exactly when
 `x = D *ᵥ y` for a doubly stochastic matrix `D`. -/

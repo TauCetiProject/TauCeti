@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Order.BigOperators.Majorization.AddSingle
 import Mathlib.Order.Monotone.MonovaryOrder
 import Mathlib.GroupTheory.Perm.Sign
 import Mathlib.Tactic.Abel
+import TauCeti.Data.Fintype.Sort
 import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
@@ -422,28 +423,13 @@ theorem Majorizes.mem_of_forall_robinHood_mem {ι : Type*} [Fintype ι] [Decidab
     {K : Set (ι → M)}
     (hK : ∀ x ∈ K, ∀ (i j : ι) (δ : M), 0 ≤ δ → δ ≤ x i - x j → robinHood x i j δ ∈ K)
     {x y : ι → M} (hxy : Majorizes x y) (hy : y ∈ K) : x ∈ K := by
-  -- Relabel the coordinates by `Fin n` and sort both tuples decreasingly.
-  set e := (Fintype.equivFin ι).symm
-  set K' : Set (Fin (Fintype.card ι) → M) := {u | u ∘ e.symm ∈ K}
-  have hK' : ∀ u ∈ K', ∀ (i j : Fin (Fintype.card ι)) (δ : M), 0 ≤ δ → δ ≤ u i - u j →
-      robinHood u i j δ ∈ K' := fun u hu i j δ h₁ h₂ ↦ by
-    simp only [K', Set.mem_ofPred_eq]
-    convert hK _ hu (e i) (e j) δ h₁ (by simpa using h₂) using 2
-    simp only [robinHood_def, Pi.add_comp, Pi.sub_comp, Pi.single_comp_equiv, Equiv.symm_symm]
-  set σ := Tuple.sortDesc (x ∘ e)
-  set τ := Tuple.sortDesc (y ∘ e)
-  obtain ⟨hle, hsum⟩ := (majorizes_iff_prefixSum (x ∘ e) (y ∘ e)).1
-    ((majorizes_comp_equiv_iff e).2 hxy)
-  have hy' : (y ∘ e) ∘ τ ∈ K' := by
-    simp only [K', Set.mem_ofPred_eq]
-    convert comp_perm_mem_of_forall_robinHood_mem hK (e.symm.trans (τ.trans e)) hy using 2
-    ext k
-    simp
-  have hx' := mem_of_prefixSum_le_of_sum_eq hK' hy' (Tuple.antitone_sortDesc _) hle
-    ((Equiv.sum_comp σ (x ∘ e)).trans (hsum.trans (Equiv.sum_comp τ (y ∘ e)).symm))
-  convert comp_perm_mem_of_forall_robinHood_mem hK (e.symm.trans (σ.symm.trans e)) hx' using 1
-  ext k
-  simp [σ]
+  obtain ⟨s, hs⟩ := Fintype.exists_equiv_fin_antitone_comp_symm x
+  obtain ⟨t, ht⟩ := Fintype.exists_equiv_fin_antitone_comp_symm y
+  have hmv : Monovary x (y ∘ s.trans t.symm) := by
+    simpa [Function.comp_def] using (hs.monovary ht).comp_right s
+  obtain ⟨_, _, hx⟩ := ((majorizes_comp_perm_right_iff _).2 hxy).exists_mem_of_monovary
+    (K := fun _ ↦ K) (fun _ ↦ hK) hmv (comp_perm_mem_of_forall_robinHood_mem hK _ hy)
+  exact hx
 
 /-! ### Vectors majorized by a sum -/
 

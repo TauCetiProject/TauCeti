@@ -29,7 +29,7 @@ because `x` is positive.
 
 * For positive `x`, each term is `exp (∑ i, α i * log (x (σ i)))`, the exponential of a linear
   form in `α`, so `α ↦ muirheadSum α x` is convex (`TauCeti.convexOn_muirheadSum`). It is also
-  invariant under permutations of `α`. It is therefore Schur-convex by `ConvexOn.schurConvexOn`.
+  invariant under permutations of `α`. It is Schur-convex by `QuasiconvexOn.schurConvexOn`.
 * Conversely, the constant vectors `x = (t, ..., t)` give `t ^ ∑ α ≤ t ^ ∑ β` for every `t > 0`,
   so the totals agree. For a set `S` of `k` indices on which `α` has its largest sum of `k`
   coordinates, the vector `x` equal to `t ≥ 1` on `S` and to `1` elsewhere gives
@@ -120,7 +120,7 @@ theorem convexOn_muirheadSum {x : ι → ℝ} (hx : ∀ i, 0 < x i) :
 vector `x` with positive coordinates. -/
 theorem Majorizes.muirheadSum_le {α β : ι → ℝ} (h : Majorizes α β) {x : ι → ℝ}
     (hx : ∀ i, 0 < x i) : muirheadSum α x ≤ muirheadSum β x :=
-  ((convexOn_muirheadSum hx).schurConvexOn (fun _ _ _ ↦ Set.mem_univ _)
+  ((convexOn_muirheadSum hx).quasiconvexOn.schurConvexOn (fun _ _ _ ↦ Set.mem_univ _)
     fun α _ τ ↦ muirheadSum_comp_perm_left α x τ).apply_le (Set.mem_univ _) (Set.mem_univ _) h
 
 /-- If the Muirhead sums of `α` and `β` compare at every positive vector, then the totals of

@@ -53,7 +53,8 @@ coordinates. -/
 theorem TauCeti.Majorizes.seminorm_le {x y : ι → ℝ} (hxy : Majorizes x y)
     {p : Seminorm ℝ (ι → ℝ)} (hp : ∀ (σ : Equiv.Perm ι) (x : ι → ℝ), p (x ∘ σ) = p x) :
     p x ≤ p y :=
-  (p.convexOn.schurConvexOn (fun _ _ _ ↦ Set.mem_univ _) fun x _ σ ↦ hp σ x).apply_le
+  (p.convexOn.quasiconvexOn.schurConvexOn (fun _ _ _ ↦ Set.mem_univ _)
+    fun x _ σ ↦ hp σ x).apply_le
     (Set.mem_univ _) (Set.mem_univ _) hxy
 
 /-- **Doubly stochastic matrices contract permutation-invariant seminorms.** If the seminorm `p` on

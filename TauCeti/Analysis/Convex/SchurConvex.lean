@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
-public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Analysis.Convex.Quasiconvex
 public import TauCeti.Algebra.Order.BigOperators.Majorization
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -38,8 +38,8 @@ there uses `fderiv ℝ φ`.
   line the sign condition makes `φ` nonincreasing. Every `x ≺ y` is reached from `y` by finitely
   many transfers (`TauCeti.Majorizes.mem_of_forall_robinHood_mem`).
 
-A symmetric function that is convex on a convex set closed under rearrangements is Schur-convex
-there (`ConvexOn.schurConvexOn`), by Rado's theorem
+A symmetric function that is quasiconvex on a set closed under rearrangements is Schur-convex
+there (`QuasiconvexOn.schurConvexOn`), by Rado's theorem
 (`TauCeti.mem_convexHull_range_comp_perm_iff_majorizes`).
 
 ## Main definitions
@@ -54,7 +54,7 @@ there (`ConvexOn.schurConvexOn`), by Rado's theorem
   sufficient.
 * `TauCeti.schurConvexOn_iff_fderivWithin`, `TauCeti.schurConvexOn_iff_fderiv`: the
   **Schur–Ostrowski criterion**, for convex permutation-invariant sets and open intervals.
-* `ConvexOn.schurConvexOn`: symmetric convex functions are Schur-convex.
+* `QuasiconvexOn.schurConvexOn`: symmetric quasiconvex functions are Schur-convex.
 
 ## References
 
@@ -112,18 +112,18 @@ theorem SchurConvexOn.apply_comp_perm [PartialOrder β] {s : Set (ι → M)} {φ
 
 end Coordinates
 
-/-- **Symmetric convex functions are Schur-convex.** If `s` is closed under rearrangements and
-`φ` is convex on `s` and invariant under rearrangements of the points of `s`, then `φ` is
+/-- **Symmetric quasiconvex functions are Schur-convex.** If `s` is closed under rearrangements and
+`φ` is quasiconvex on `s` and invariant under rearrangements of the points of `s`, then `φ` is
 Schur-convex on `s`. -/
-theorem _root_.ConvexOn.schurConvexOn [AddCommMonoid β] [PartialOrder β] [IsOrderedAddMonoid β]
-    [Module ℝ β] [PosSMulMono ℝ β] {s : Set (ι → ℝ)} {φ : (ι → ℝ) → β}
-    (hφ : ConvexOn ℝ s φ) (hs : ∀ x ∈ s, ∀ σ : Equiv.Perm ι, x ∘ σ ∈ s)
+theorem _root_.QuasiconvexOn.schurConvexOn {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [Preorder β] {s : Set (ι → 𝕜)} {φ : (ι → 𝕜) → β}
+    (hφ : QuasiconvexOn 𝕜 s φ) (hs : ∀ x ∈ s, ∀ σ : Equiv.Perm ι, x ∘ σ ∈ s)
     (hsym : ∀ x ∈ s, ∀ σ : Equiv.Perm ι, φ (x ∘ σ) = φ x) : SchurConvexOn s φ := by
   intro x _ y hy hxy
   have horbit : range (fun σ : Equiv.Perm ι ↦ y ∘ σ) ⊆ {z ∈ s | φ z ≤ φ y} := by
     rintro _ ⟨σ, rfl⟩
     exact ⟨hs y hy σ, (hsym y hy σ).le⟩
-  exact (convexHull_min horbit (hφ.convex_le (φ y))
+  exact (convexHull_min horbit (hφ (φ y))
     ((mem_convexHull_range_comp_perm_iff_majorizes x y).2 hxy)).2
 
 section SchurOstrowski
