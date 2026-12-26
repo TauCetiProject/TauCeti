@@ -73,7 +73,7 @@ theorem smul_three_weight_two_eq_self (g : AbsoluteGaloisGroup K)
     (x : FiniteTateTwist K 3 2) : g • x = x := by
   -- the squares of the units of `ℤ/3` are trivial
   have h (u : (ZMod 3)ˣ) : u ^ (2 : ℤ) = 1 := by decide +revert
-  rw [FiniteTateTwist.smul_def, map_eq_det_zpow_smul, h, one_smul]
+  rw [FiniteTateTwist.smul_def, congr_eq_det_zpow_smul, h, one_smul]
 
 /-- `G_ℚ` does not act trivially on `ℤ/3(1) = μ₃`. -/
 theorem exists_smul_three_weight_one_ne :

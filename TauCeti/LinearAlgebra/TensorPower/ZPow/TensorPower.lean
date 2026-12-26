@@ -118,23 +118,23 @@ theorem val_dualTensorPowerEquiv_mulEquiv {k : ℕ} (s : ⨂[R]^h (Module.Dual R
       simpa [Fin.prod_univ_add] using val_dualTensorPowerEquiv_tprod (Fin.append x y) e) s t
 
 /-- The identification of `⨂[R]^h L` with `L^{⊗h}` is natural in linear equivalences. -/
-theorem map_tensorPowerEquiv {L' : Type*} [AddCommGroup L'] [Module R L']
+theorem congr_tensorPowerEquiv {L' : Type*} [AddCommGroup L'] [Module R L']
     [Nonempty (R ≃ₗ[R] L')] (φ : L ≃ₗ[R] L') (t : ⨂[R]^h L) :
-    map h φ (tensorPowerEquiv R L h t) =
+    congr h φ (tensorPowerEquiv R L h t) =
       tensorPowerEquiv R L' h (PiTensorProduct.map (fun _ ↦ φ.toLinearMap) t) := by
-  have ht : (tensorPowerEquiv R L h ≪≫ₗ map h φ).toLinearMap =
+  have ht : (tensorPowerEquiv R L h ≪≫ₗ congr h φ).toLinearMap =
       (tensorPowerEquiv R L' h).toLinearMap ∘ₗ PiTensorProduct.map fun _ ↦ φ.toLinearMap :=
     PiTensorProduct.ext (MultilinearMap.ext fun x ↦ tensorZPow.ext fun e ↦ by simp)
   exact LinearMap.congr_fun ht t
 
 /-- The identification of `⨂[R]^h L^∨` with `L^{⊗(-h)}` is natural in linear equivalences `φ`, which
 act on functionals by composition with `φ⁻¹`. -/
-theorem map_dualTensorPowerEquiv {L' : Type*} [AddCommGroup L'] [Module R L']
+theorem congr_dualTensorPowerEquiv {L' : Type*} [AddCommGroup L'] [Module R L']
     [Nonempty (R ≃ₗ[R] L')] (φ : L ≃ₗ[R] L') (t : ⨂[R]^h (Module.Dual R L)) :
-    map (-h) φ (dualTensorPowerEquiv R L h t) =
+    congr (-h) φ (dualTensorPowerEquiv R L h t) =
       dualTensorPowerEquiv R L' h
         (PiTensorProduct.map (fun _ ↦ φ.symm.toLinearMap.dualMap) t) := by
-  have ht : (dualTensorPowerEquiv R L h ≪≫ₗ map (-h) φ).toLinearMap =
+  have ht : (dualTensorPowerEquiv R L h ≪≫ₗ congr (-h) φ).toLinearMap =
       (dualTensorPowerEquiv R L' h).toLinearMap ∘ₗ
         PiTensorProduct.map fun _ ↦ φ.symm.toLinearMap.dualMap :=
     PiTensorProduct.ext (MultilinearMap.ext fun x ↦ tensorZPow.ext fun e ↦ by simp)

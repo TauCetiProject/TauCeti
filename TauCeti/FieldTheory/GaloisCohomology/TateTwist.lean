@@ -65,7 +65,8 @@ action on every `ℤ/n(j)` is then trivial.
 * `IsPrimitiveRoot.tateTwistTrivialization_zero`, `IsPrimitiveRoot.tateTwistTrivialization_one`,
   `IsPrimitiveRoot.tateTwistTrivialization_natCast_apply_one`,
   `IsPrimitiveRoot.tateTwistTrivialization_neg_natCast_apply_one`: the values of `τ_{ζ,j}`.
-* `IsPrimitiveRoot.congr_tateTwistTrivialization_trans_mulEquiv`: `τ_{ζ,i} ⊗ τ_{ζ,j} = τ_{ζ,i+j}`.
+* `IsPrimitiveRoot.tensorProductCongr_tateTwistTrivialization_trans_mulEquiv`:
+  `τ_{ζ,i} ⊗ τ_{ζ,j} = τ_{ζ,i+j}`.
 * `IsPrimitiveRoot.dualEquiv_tateTwistTrivialization`: the bases in weights `-j` and `j` are dual.
 * `IsPrimitiveRoot.tateTwistTrivialization_pow_apply`,
   `IsPrimitiveRoot.tateTwistTrivialization_pow_symm_apply`: the root-change formulas.
@@ -106,13 +107,13 @@ namespace FiniteTateTwist
 
 /-- **The Galois action on `ℤ/n(j)`** is induced by the action on `μₙ`. -/
 instance : DistribMulAction (AbsoluteGaloisGroup K) (FiniteTateTwist K n j) :=
-  DistribMulAction.compHom _ ((mapAut (ZMod n) (KummerCoeff K n) j).comp
+  DistribMulAction.compHom _ ((congrAut (ZMod n) (KummerCoeff K n) j).comp
     (DistribMulAction.toModuleAut (ZMod n) (KummerCoeff K n)))
 
 theorem smul_def (g : AbsoluteGaloisGroup K) (x : FiniteTateTwist K n j) :
-    g • x = map j (DistribMulAction.toLinearEquiv (ZMod n) (KummerCoeff K n) g) x :=
-  -- the action is `DistribMulAction.compHom` along `mapAut`
-  DFunLike.congr_fun (mapAut_apply _) x
+    g • x = tensorZPow.congr j (DistribMulAction.toLinearEquiv (ZMod n) (KummerCoeff K n) g) x :=
+  -- the action is `DistribMulAction.compHom` along `congrAut`
+  DFunLike.congr_fun (congrAut_apply _) x
 
 /-- The coordinate of `g • x` in the trivialization `e` of `μₙ` is the coordinate of `x` in the
 trivialization `g⁻¹ ∘ e`. -/
@@ -120,14 +121,14 @@ trivialization `g⁻¹ ∘ e`. -/
 theorem val_smul_apply (g : AbsoluteGaloisGroup K) (x : FiniteTateTwist K n j)
     (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n) :
     (g • x).val e = x.val (e.trans (DistribMulAction.toLinearEquiv _ _ g).symm) := by
-  rw [smul_def, val_map_apply]
+  rw [smul_def, val_congr_apply]
 
 /-- If `g` acts on `μₙ` as multiplication by the unit `u` of `ℤ/n`, then it acts on `ℤ/n(j)` as
 multiplication by `u ^ j`. -/
 theorem smul_eq_zpow_smul {g : AbsoluteGaloisGroup K} {u : (ZMod n)ˣ}
     (h : ∀ x : KummerCoeff K n, g • x = u • x) (x : FiniteTateTwist K n j) :
     g • x = u ^ j • x :=
-  (smul_def g x).trans (map_eq_zpow_smul h x)
+  (smul_def g x).trans (congr_eq_zpow_smul h x)
 
 /-- **`ℤ/n(j)` is a discrete Galois module**: the action of `G_K` is continuous for the discrete
 topology, for every `n` and `j`. -/
@@ -169,13 +170,13 @@ theorem smul_eq_modularCyclotomicCharacter_zpow_smul [NeZero (n : K)]
 @[simp]
 theorem smul_eq_self_of_weight_zero (g : AbsoluteGaloisGroup K) (x : FiniteTateTwist K n 0) :
     g • x = x := by
-  rw [smul_def, map_eq_det_zpow_smul, zpow_zero, one_smul]
+  rw [smul_def, congr_eq_det_zpow_smul, zpow_zero, one_smul]
 
 /-- The identification `μₙ = ℤ/n(1)` is equivariant. -/
 @[simp]
 theorem oneEquiv_smul [NeZero (n : K)] (g : AbsoluteGaloisGroup K) (x : KummerCoeff K n) :
     oneEquiv (ZMod n) (KummerCoeff K n) (g • x) = g • oneEquiv (ZMod n) (KummerCoeff K n) x := by
-  rw [smul_def, map_oneEquiv, DistribMulAction.toLinearEquiv_apply]
+  rw [smul_def, congr_oneEquiv, DistribMulAction.toLinearEquiv_apply]
 
 /-- The multiplication `ℤ/n(i) × ℤ/n(j) → ℤ/n(i + j)` is equivariant. -/
 @[simp]
@@ -183,7 +184,7 @@ theorem mul_smul_smul (g : AbsoluteGaloisGroup K) (x : FiniteTateTwist K n i)
     (y : FiniteTateTwist K n j) :
     mul (ZMod n) (KummerCoeff K n) i j (g • x) (g • y) =
       g • mul (ZMod n) (KummerCoeff K n) i j x y := by
-  rw [smul_def, smul_def, smul_def, tensorZPow.map_mul]
+  rw [smul_def, smul_def, smul_def, congr_mul]
 
 /-- The pairing `ℤ/n(-j) × ℤ/n(j) → ℤ/n` is Galois invariant. -/
 @[simp]
@@ -191,7 +192,7 @@ theorem dualEquiv_smul_smul (g : AbsoluteGaloisGroup K) (x : FiniteTateTwist K n
     (y : FiniteTateTwist K n j) :
     dualEquiv (ZMod n) (KummerCoeff K n) j (g • x) (g • y) =
       dualEquiv (ZMod n) (KummerCoeff K n) j x y := by
-  rw [smul_def, smul_def, dualEquiv_map_map]
+  rw [smul_def, smul_def, dualEquiv_congr_congr]
 
 end FiniteTateTwist
 
@@ -275,11 +276,11 @@ theorem _root_.IsPrimitiveRoot.mul_tateTwistTrivialization (r s : ZMod n) :
 
 /-- **Tensor coherence as an equality of maps**: under `ℤ/n(i) ⊗ ℤ/n(j) ≃ ℤ/n(i + j)`, the tensor
 product `τ_{ζ,i} ⊗ τ_{ζ,j}` is `τ_{ζ,i+j}`, for all integers `i`, `j`. -/
-theorem _root_.IsPrimitiveRoot.congr_tateTwistTrivialization_trans_mulEquiv (i j : ℤ) :
+theorem _root_.IsPrimitiveRoot.tensorProductCongr_tateTwistTrivialization_trans_mulEquiv (i j : ℤ) :
     TensorProduct.congr (hζ.tateTwistTrivialization i) (hζ.tateTwistTrivialization j) ≪≫ₗ
         mulEquiv (ZMod n) (KummerCoeff K n) i j =
       TensorProduct.lid (ZMod n) (ZMod n) ≪≫ₗ hζ.tateTwistTrivialization (i + j) :=
-  congr_trivialization_trans_mulEquiv _ i j
+  tensorProductCongr_trivialization_trans_mulEquiv _ i j
 
 /-- **The bases in opposite weights are dual**: the pairing `ℤ/n(-j) × ℤ/n(j) → ℤ/n` sends
 `(τ_{ζ,-j}(r), τ_{ζ,j}(s))` to `r * s`. In particular `τ_{ζ,-1}(1)` takes the value `1` on

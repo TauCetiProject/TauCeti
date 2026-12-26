@@ -55,8 +55,8 @@ dual.
 * `TauCeti.tensorZPow.mul`, `TauCeti.tensorZPow.mulEquiv`: the multiplication
   `L^{⊗i} ⊗ L^{⊗j} ≃ L^{⊗(i + j)}`.
 * `TauCeti.tensorZPow.dualEquiv`: the identification of `L^{⊗(-j)}` with the dual of `L^{⊗j}`.
-* `TauCeti.tensorZPow.map`: functoriality in linear equivalences `L ≃ L'`, and
-  `TauCeti.tensorZPow.mapAut`, the induced action of the automorphisms of `L`.
+* `TauCeti.tensorZPow.congr`: functoriality in linear equivalences `L ≃ L'`, and
+  `TauCeti.tensorZPow.congrAut`, the induced action of the automorphisms of `L`.
 
 ## Main results
 
@@ -67,9 +67,9 @@ dual.
 * `TauCeti.tensorZPow.mul_trivialization`: the trivializations are multiplicative in the weight.
 * `TauCeti.tensorZPow.dualEquiv_trivialization`: the basis vectors of `L^{⊗(-j)}` and `L^{⊗j}`
   induced by `e` are dual to each other.
-* `TauCeti.tensorZPow.map_eq_zpow_smul`, `TauCeti.tensorZPow.map_eq_det_zpow_smul`: multiplication
-  by a unit `u` on `L` induces multiplication by `u ^ j` on `L^{⊗j}`, and every automorphism `φ` of
-  `L` induces multiplication by `(det φ) ^ j`.
+* `TauCeti.tensorZPow.congr_eq_zpow_smul`, `TauCeti.tensorZPow.congr_eq_det_zpow_smul`:
+  multiplication by a unit `u` on `L` induces multiplication by `u ^ j` on `L^{⊗j}`, and every
+  automorphism `φ` of `L` induces multiplication by `(det φ) ^ j`.
 
 ## References
 
@@ -334,7 +334,7 @@ theorem mulEquiv_tmul (f : tensorZPow R L i) (g : tensorZPow R L j) :
 
 /-- **Tensor coherence of the trivializations**: under `L^{⊗i} ⊗ L^{⊗j} ≃ L^{⊗(i + j)}` the tensor
 product of the trivializations induced by `e` is the trivialization induced by `e`. -/
-theorem congr_trivialization_trans_mulEquiv (e : R ≃ₗ[R] L) (i j : ℤ) :
+theorem tensorProductCongr_trivialization_trans_mulEquiv (e : R ≃ₗ[R] L) (i j : ℤ) :
     TensorProduct.congr (trivialization e i) (trivialization e j) ≪≫ₗ mulEquiv R L i j =
       TensorProduct.lid R R ≪≫ₗ trivialization e (i + j) :=
   LinearEquiv.toLinearMap_injective (TensorProduct.ext' fun r s ↦ by simp)
@@ -381,14 +381,14 @@ theorem dualEquiv_negOneEquiv_oneEquiv [Nonempty (R ≃ₗ[R] L)] (φ : Module.D
 
 /-! ### Functoriality -/
 
-section Map
+section Congr
 
 variable {L' L'' : Type*} [AddCommGroup L'] [Module R L'] [AddCommGroup L''] [Module R L'']
 
 /-- **Functoriality of `L^{⊗j}`** in linear equivalences `φ : L ≃ₗ[R] L'`, for every integer `j`:
-the coordinate of `map j φ f` with respect to `e'` is the coordinate of `f` with respect to
+the coordinate of `congr j φ f` with respect to `e'` is the coordinate of `f` with respect to
 `φ⁻¹ ∘ e'`. -/
-def map (j : ℤ) (φ : L ≃ₗ[R] L') : tensorZPow R L j ≃ₗ[R] tensorZPow R L' j where
+def congr (j : ℤ) (φ : L ≃ₗ[R] L') : tensorZPow R L j ≃ₗ[R] tensorZPow R L' j where
   toFun f := ⟨fun e ↦ f.val (e.trans φ.symm), fun u e ↦ by
     simp only [LinearEquiv.smul_trans, val_apply_smul]⟩
   map_add' _ _ := rfl
@@ -399,69 +399,69 @@ def map (j : ℤ) (φ : L ≃ₗ[R] L') : tensorZPow R L j ≃ₗ[R] tensorZPow 
   right_inv f := tensorZPow.ext fun e ↦ congrArg f.val (φ.symm.trans_symm_cancel_right e)
 
 @[simp]
-theorem val_map_apply (φ : L ≃ₗ[R] L') (f : tensorZPow R L j) (e : R ≃ₗ[R] L') :
-    (map j φ f).val e = f.val (e.trans φ.symm) :=
+theorem val_congr_apply (φ : L ≃ₗ[R] L') (f : tensorZPow R L j) (e : R ≃ₗ[R] L') :
+    (congr j φ f).val e = f.val (e.trans φ.symm) :=
   (rfl)
 
 @[simp]
-theorem map_symm (φ : L ≃ₗ[R] L') : (map j φ).symm = map j φ.symm :=
+theorem congr_symm (φ : L ≃ₗ[R] L') : (congr j φ).symm = congr j φ.symm :=
   (rfl)
 
 @[simp]
-theorem map_refl : map j (LinearEquiv.refl R L) = LinearEquiv.refl R _ :=
+theorem congr_refl : congr j (LinearEquiv.refl R L) = LinearEquiv.refl R _ :=
   (rfl)
 
-theorem map_trans (φ : L ≃ₗ[R] L') (ψ : L' ≃ₗ[R] L'') :
-    map j (φ.trans ψ) = (map j φ).trans (map j ψ) :=
+theorem congr_trans (φ : L ≃ₗ[R] L') (ψ : L' ≃ₗ[R] L'') :
+    congr j (φ.trans ψ) = (congr j φ).trans (congr j ψ) :=
   (rfl)
 
-/-- `map j φ` carries the trivialization induced by `e` to the one induced by `φ ∘ e`. -/
+/-- `congr j φ` carries the trivialization induced by `e` to the one induced by `φ ∘ e`. -/
 @[simp]
-theorem map_trivialization (φ : L ≃ₗ[R] L') (e : R ≃ₗ[R] L) (r : R) :
-    map j φ (trivialization e j r) = trivialization (e.trans φ) j r :=
+theorem congr_trivialization (φ : L ≃ₗ[R] L') (e : R ≃ₗ[R] L) (r : R) :
+    congr j φ (trivialization e j r) = trivialization (e.trans φ) j r :=
   eq_trivialization_iff.2 <| by
-    rw [val_map_apply, LinearEquiv.trans_symm_cancel_right, val_trivialization_apply_self]
+    rw [val_congr_apply, LinearEquiv.trans_symm_cancel_right, val_trivialization_apply_self]
 
 /-- Functoriality is compatible with the multiplication. -/
-protected theorem map_mul (φ : L ≃ₗ[R] L') (f : tensorZPow R L i) (g : tensorZPow R L j) :
-    map (i + j) φ (mul R L i j f g) = mul R L' i j (map i φ f) (map j φ g) :=
+theorem congr_mul (φ : L ≃ₗ[R] L') (f : tensorZPow R L i) (g : tensorZPow R L j) :
+    congr (i + j) φ (mul R L i j f g) = mul R L' i j (congr i φ f) (congr j φ g) :=
   (rfl)
 
-/-- In weight zero `map 0 φ` is the identity of `R`. -/
+/-- In weight zero `congr 0 φ` is the identity of `R`. -/
 @[simp]
-theorem map_zeroEquiv [Nonempty (R ≃ₗ[R] L)] [Nonempty (R ≃ₗ[R] L')] (φ : L ≃ₗ[R] L') (r : R) :
-    map 0 φ (zeroEquiv R L r) = zeroEquiv R L' r :=
+theorem congr_zeroEquiv [Nonempty (R ≃ₗ[R] L)] [Nonempty (R ≃ₗ[R] L')] (φ : L ≃ₗ[R] L') (r : R) :
+    congr 0 φ (zeroEquiv R L r) = zeroEquiv R L' r :=
   tensorZPow.ext fun e ↦ by simp
 
-/-- In weight one `map 1 φ` is `φ`. -/
+/-- In weight one `congr 1 φ` is `φ`. -/
 @[simp]
-theorem map_oneEquiv [Nonempty (R ≃ₗ[R] L)] [Nonempty (R ≃ₗ[R] L')] (φ : L ≃ₗ[R] L') (x : L) :
-    map 1 φ (oneEquiv R L x) = oneEquiv R L' (φ x) :=
+theorem congr_oneEquiv [Nonempty (R ≃ₗ[R] L)] [Nonempty (R ≃ₗ[R] L')] (φ : L ≃ₗ[R] L') (x : L) :
+    congr 1 φ (oneEquiv R L x) = oneEquiv R L' (φ x) :=
   tensorZPow.ext fun e ↦ by simp
 
-/-- In weight minus one `map (-1) φ` is composition with `φ⁻¹`. -/
+/-- In weight minus one `congr (-1) φ` is composition with `φ⁻¹`. -/
 @[simp]
-theorem map_negOneEquiv [Nonempty (R ≃ₗ[R] L)] [Nonempty (R ≃ₗ[R] L')] (φ : L ≃ₗ[R] L')
+theorem congr_negOneEquiv [Nonempty (R ≃ₗ[R] L)] [Nonempty (R ≃ₗ[R] L')] (φ : L ≃ₗ[R] L')
     (ψ : Module.Dual R L) :
-    map (-1) φ (negOneEquiv R L ψ) = negOneEquiv R L' (ψ ∘ₗ φ.symm.toLinearMap) :=
+    congr (-1) φ (negOneEquiv R L ψ) = negOneEquiv R L' (ψ ∘ₗ φ.symm.toLinearMap) :=
   tensorZPow.ext fun e ↦ by simp
 
 /-- Functoriality is compatible with the pairing of `L^{⊗(-j)}` and `L^{⊗j}`. -/
 @[simp]
-theorem dualEquiv_map_map (φ : L ≃ₗ[R] L') (f : tensorZPow R L (-j)) (g : tensorZPow R L j) :
-    dualEquiv R L' j (map (-j) φ f) (map j φ g) = dualEquiv R L j f g := by
+theorem dualEquiv_congr_congr (φ : L ≃ₗ[R] L') (f : tensorZPow R L (-j)) (g : tensorZPow R L j) :
+    dualEquiv R L' j (congr (-j) φ f) (congr j φ g) = dualEquiv R L j f g := by
   cases isEmpty_or_nonempty (R ≃ₗ[R] L) with
   | inl h => rw [Subsingleton.elim f 0, map_zero, map_zero, map_zero, LinearMap.zero_apply,
       LinearMap.zero_apply]
   | inr h =>
     obtain ⟨e⟩ := h
-    rw [dualEquiv_apply _ _ (e.trans φ), dualEquiv_apply _ _ e, val_map_apply, val_map_apply,
+    rw [dualEquiv_apply _ _ (e.trans φ), dualEquiv_apply _ _ e, val_congr_apply, val_congr_apply,
       LinearEquiv.trans_symm_cancel_right]
 
 /-- **An automorphism of `L` which is multiplication by a unit `u` acts on `L^{⊗j}` as
 multiplication by `u ^ j`.** -/
-theorem map_eq_zpow_smul {φ : L ≃ₗ[R] L} {u : Rˣ} (h : ∀ x, φ x = u • x) (f : tensorZPow R L j) :
-    map j φ f = u ^ j • f := by
+theorem congr_eq_zpow_smul {φ : L ≃ₗ[R] L} {u : Rˣ} (h : ∀ x, φ x = u • x) (f : tensorZPow R L j) :
+    congr j φ f = u ^ j • f := by
   ext e
   have he : e.trans φ.symm = u⁻¹ • e :=
     LinearEquiv.ext fun r ↦ by
@@ -470,30 +470,30 @@ theorem map_eq_zpow_smul {φ : L ≃ₗ[R] L} {u : Rˣ} (h : ∀ x, φ x = u •
   simp [he, val_apply_smul, Units.smul_def]
 
 /-- **An automorphism `φ` of `L` acts on `L^{⊗j}` as multiplication by `(det φ) ^ j`.** -/
-theorem map_eq_det_zpow_smul (φ : L ≃ₗ[R] L) (f : tensorZPow R L j) :
-    map j φ f = LinearEquiv.det φ ^ j • f := by
+theorem congr_eq_det_zpow_smul (φ : L ≃ₗ[R] L) (f : tensorZPow R L j) :
+    congr j φ f = LinearEquiv.det φ ^ j • f := by
   cases isEmpty_or_nonempty (R ≃ₗ[R] L) with
   | inl h => exact Subsingleton.elim _ _
   | inr h =>
     obtain ⟨e⟩ := h
     have : Module.Free R L := .of_equiv e
     have hL : Module.finrank R L = 1 := e.finrank_eq.symm.trans (CommSemiring.finrank_self R)
-    refine map_eq_zpow_smul (fun x ↦ ?_) f
+    refine congr_eq_zpow_smul (fun x ↦ ?_) f
     rw [Units.smul_def, LinearEquiv.coe_det]
     exact LinearMap.apply_eq_det_smul_of_finrank_eq_one hL φ.toLinearMap x
 
 variable (R L j) in
 /-- The action of the automorphisms of `L` on `L^{⊗j}`. -/
-def mapAut : (L ≃ₗ[R] L) →* (tensorZPow R L j ≃ₗ[R] tensorZPow R L j) where
-  toFun := map j
-  map_one' := map_refl
-  map_mul' φ ψ := map_trans ψ φ
+def congrAut : (L ≃ₗ[R] L) →* (tensorZPow R L j ≃ₗ[R] tensorZPow R L j) where
+  toFun := congr j
+  map_one' := congr_refl
+  map_mul' φ ψ := congr_trans ψ φ
 
 @[simp]
-theorem mapAut_apply (φ : L ≃ₗ[R] L) : mapAut R L j φ = map j φ :=
+theorem congrAut_apply (φ : L ≃ₗ[R] L) : congrAut R L j φ = congr j φ :=
   (rfl)
 
-end Map
+end Congr
 
 end tensorZPow
 
