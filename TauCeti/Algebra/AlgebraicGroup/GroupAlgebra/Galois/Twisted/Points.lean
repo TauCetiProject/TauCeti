@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Twisted.Torsor
 public import TauCeti.Algebra.GroupAction.AlgHom
-import Mathlib.FieldTheory.Galois.Basic
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 
@@ -157,8 +157,6 @@ cocycle. -/
 theorem nonempty_algHom_groupAlgebraTwistedInvariants_iff :
     Nonempty (groupAlgebraTwistedInvariants c →ₐ[k] k) ↔
       ∃ t : Multiplicative M →* Lˣ, c = t • 1 := by
-  have : Algebra.IsInvariant k L (L ≃ₐ[k] L) := ⟨fun x hx ↦ IntermediateField.mem_bot.1 <|
-    (IsGalois.mem_bot_iff_fixed x).2 hx⟩
   simp only [← forall_smul_groupAlgebraTwistedInvariantsPointsEquiv_eq_iff,
     ← AlgHom.exists_ofId_comp_eq_iff]
   exact ⟨fun ⟨f⟩ ↦ ⟨_, f, (Equiv.apply_symm_apply (groupAlgebraTwistedInvariantsPointsEquiv c)
