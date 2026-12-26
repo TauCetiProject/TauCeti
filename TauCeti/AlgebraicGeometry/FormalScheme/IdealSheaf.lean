@@ -360,6 +360,12 @@ theorem extension_pow (𝒥 : Y.IdealSheafData) (f : X ⟶ Y) (n : ℕ) :
     rw [pow_zero, pow_zero, one_eq_top (R := Y.sheaf), one_eq_top (R := X.sheaf), extension_top]
   | succ n ih => rw [pow_succ, pow_succ, extension_mul, ih]
 
+/-- A morphism respecting two ideal sheaves also respects their powers. -/
+theorem extension_pow_le {𝒥 : X.IdealSheafData} {𝒦 : Y.IdealSheafData} (f : X ⟶ Y)
+    (hf : 𝒦.extension f ≤ 𝒥) (n : ℕ) : (𝒦 ^ n).extension f ≤ 𝒥 ^ n := by
+  rw [extension_pow]
+  exact pow_le_pow_left hf n
+
 /-- The extension along `f` of the ideal sheaf of an open set `U` is the ideal sheaf of its
 preimage. -/
 @[simp]
@@ -547,6 +553,18 @@ theorem isIdealOfDefinition_idealSheaf {A : Type u} [CommRing A] [TopologicalSpa
   fun x ↦ ⟨A, inferInstance, inferInstance, inferInstance, inferInstance, 𝟙 _,
     inferInstanceAs (LocallyRingedSpace.IsOpenImmersion (𝟙 (Spf A))), ⟨x, rfl⟩, J, hJ,
     extension_id _⟩
+
+/-- Positive powers of an ideal of definition are ideals of definition. -/
+theorem IsIdealOfDefinition.pow {𝒥 : X.IdealSheafData} (h : 𝒥.IsIdealOfDefinition)
+    {n : ℕ} (hn : 0 < n) :
+    IsIdealOfDefinition (𝒥 ^ n) := by
+  apply isIdealOfDefinition_iff.mpr
+  intro x
+  obtain ⟨A, _, _, _, _, f, hf, hx, J, hJ, e⟩ := isIdealOfDefinition_iff.mp h x
+  refine ⟨A, inferInstance, inferInstance, inferInstance, inferInstance, f, hf, hx,
+    J ^ n, is_ideal_adic_pow hJ hn, ?_⟩
+  rw [extension_pow, e]
+  exact (Spf.idealSheaf_pow _ (IsAdicRing.ideal_spec A).1 hJ hn).symm
 
 /-- The unit ideal sheaf is not an ideal of definition of a nonempty formal scheme: an ideal of
 definition `J` of an adic ring with an open prime ideal is a proper ideal. -/
