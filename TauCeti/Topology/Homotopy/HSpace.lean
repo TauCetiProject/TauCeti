@@ -69,6 +69,8 @@ theorem isHMap_id : (ContinuousMap.id X).IsHMap :=
 /-- Composites of H-maps are H-maps. -/
 theorem IsHMap.comp {g : C(Y, Z)} {f : C(X, Y)} (hg : g.IsHMap) (hf : f.IsHMap) :
     (g.comp f).IsHMap :=
+  -- composition of continuous maps is associative, and `(g ∘ f) × (g ∘ f) = (g × g) ∘ (f × f)`, by
+  -- definition
   (Homotopic.comp (.refl g) hf).trans (Homotopic.comp hg (.refl (f.prodMap f)))
 
 /-- A map homotopic to an H-map is an H-map. -/
@@ -114,6 +116,7 @@ theorem ContinuousMonoidHom.isHMap {M N : Type*} [Monoid M] [TopologicalSpace M]
     φ.toContinuousMap.IsHMap :=
   letI := IsTopologicalGroup.toHSpace M
   letI := IsTopologicalGroup.toHSpace N
+  -- Mathlib defines the multiplications of these H-spaces as `(x, y) ↦ x * y`
   .of_map_hmul (map_mul φ)
 
 namespace TauCeti.HSpace

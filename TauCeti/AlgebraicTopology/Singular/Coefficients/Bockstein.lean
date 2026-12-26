@@ -253,9 +253,12 @@ by `r`. -/
 theorem smul_singularHomologyBocksteinOfRegular_eq_zero (X : TopCat.{w}) (n m : ℕ) (h : m + 1 = n)
     (y : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj
       (ModuleCat.of k (QuotSMulTop r M))).obj X) :
-    r • X.singularHomologyBocksteinOfRegular hr n m h y = 0 :=
-  LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
-    (smul_singularHomologyBockstein_smulShortComplex_eq_zero hr X n m h)) y
+    r • X.singularHomologyBocksteinOfRegular hr n m h y = 0 := by
+  rw [singularHomologyBocksteinOfRegular_def hr X n m h, ← LinearMap.smul_apply,
+    ← ModuleCat.hom_smul]
+  -- the third object of `M.smulShortComplex r` is `M/rM` by definition
+  exact ConcreteCategory.congr_hom
+    (smul_singularHomologyBockstein_smulShortComplex_eq_zero hr X n m h) y
 
 /-- A linear map to a module without `r`-torsion vanishes on the values of the Bockstein
 homomorphism of a regular element `r`, since `r` kills them. -/
@@ -274,8 +277,10 @@ theorem singularHomologyBocksteinOfRegular_eq_zero_iff (X : TopCat.{w}) (n m : �
     (y : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj
       (ModuleCat.of k (QuotSMulTop r M))).obj X) :
     X.singularHomologyBocksteinOfRegular hr n m h y = 0 ↔
-      ∃ x, X.singularHomologyReduction M r n x = y :=
-  (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+      ∃ x, X.singularHomologyReduction M r n x = y := by
+  rw [singularHomologyBocksteinOfRegular_def hr X n m h]
+  -- the last two objects of `M.smulShortComplex r` are `M` and `M/rM` by definition
+  exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
     (X.singularHomology_exact_coefficient₃ hr.smulShortComplex_shortExact n m h) y
 
 /-- The Bockstein homomorphism of a regular element `r` is zero on reductions. -/
@@ -295,8 +300,11 @@ theorem singularHomologyFunctor_map_singularHomologyBocksteinOfRegular {X Y : To
         (X.singularHomologyBocksteinOfRegular hr n m h y) =
       Y.singularHomologyBocksteinOfRegular hr n m h
         (((singularHomologyFunctor (ModuleCat.{w} k) n).obj
-          (ModuleCat.of k (QuotSMulTop r M))).map f y) :=
-  ConcreteCategory.congr_hom
+          (ModuleCat.of k (QuotSMulTop r M))).map f y) := by
+  rw [singularHomologyBocksteinOfRegular_def hr X n m h,
+    singularHomologyBocksteinOfRegular_def hr Y n m h]
+  -- the outer objects of `M.smulShortComplex r` are `M` and `M/rM` by definition
+  exact ConcreteCategory.congr_hom
     (singularHomologyBockstein_naturality hr.smulShortComplex_shortExact f n m h) y
 
 end Regular

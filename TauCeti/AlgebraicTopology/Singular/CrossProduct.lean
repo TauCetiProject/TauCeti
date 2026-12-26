@@ -411,8 +411,8 @@ lemma singularHomology₀Section_singularHomologyCross (X Y : TopCat.{w}) (R S :
     reassoc_of% (singularHomology₀Section_singularHomologyCross_map_fst X Y R S p y t)]
 
 /-- **The product of a pairing with the class of a point.** For pairings `m : X × Y ⟶ Z` of spaces
-and `c : R ⊗ S ⟶ T` of coefficients, a point `y` of `Y` and a morphism `t : 𝟙_ C ⟶ S`, the product of
-a class `a ∈ Hₚ(X; R)` with the class of `y` weighted by `t` is the image of `a` under the
+and `c : R ⊗ S ⟶ T` of coefficients, a point `y` of `Y` and a morphism `t : 𝟙_ C ⟶ S`, the product
+of a class `a ∈ Hₚ(X; R)` with the class of `y` weighted by `t` is the image of `a` under the
 coefficient map `r ↦ c (r ⊗ t)` and the map `X → Z`, `x ↦ m (x, y)`. -/
 @[reassoc]
 lemma singularHomology₀Section_singularHomologyCrossPairing {X Y Z : TopCat.{w}} (m : X ⊗ Y ⟶ Z)

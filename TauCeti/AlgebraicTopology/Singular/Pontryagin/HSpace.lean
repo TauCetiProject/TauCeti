@@ -216,9 +216,8 @@ theorem singularHomologyFunctor_map_app_pontryaginMul {B : Type w} [Ring B] [Alg
           (ModuleCat.ofHom φ.toLinearMap)).app (TopCat.of X) b) := by
   have hφ : (ModuleCat.ofHom φ.toLinearMap ⊗ₘ ModuleCat.ofHom φ.toLinearMap) ≫
         ModuleCat.ofHom (LinearMap.mul' k B) =
-      ModuleCat.ofHom (LinearMap.mul' k A) ≫ ModuleCat.ofHom φ.toLinearMap := by
-    ext : 1
-    exact TensorProduct.ext' fun x y ↦ (map_mul φ x y).symm
+      ModuleCat.ofHom (LinearMap.mul' k A) ≫ ModuleCat.ofHom φ.toLinearMap :=
+    ModuleCat.hom_ext φ.comp_mul'.symm
   have key := TopCat.map_app_tensorHom_map_app_singularHomologyCrossPairing (hmulHom X)
     (ModuleCat.ofHom (LinearMap.mul' k B)) p q n h (ModuleCat.ofHom φ.toLinearMap)
     (ModuleCat.ofHom φ.toLinearMap)
