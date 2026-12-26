@@ -24,6 +24,8 @@ subalgebra dual to the `hᵢ` consists of the fundamental weights.
 
 * `LieAlgebra.Basis.isHighestWeightVector_iff_forall_e` reduces the highest-weight condition to
   annihilation by the raising operators.
+* `LieAlgebra.Basis.isHighestWeightVector_constr_iff` also reads the weight on the Cartan
+  generators.
 * `LieAlgebra.Basis.isDominantIntegral_base_iff` reads dominance on the Cartan generators.
 * `LieAlgebra.Basis.isDominantIntegral_cartanBasis_dualBasis`: the fundamental weights, the
   vectors of the basis dual to the Cartan generators, are dominant integral.
@@ -66,6 +68,27 @@ theorem isHighestWeightVector_iff_forall_e (b : LieAlgebra.Basis ι H)
     have hle : LieSubalgebra.lieSpan K L (Set.range b.e) ≤ TauCeti.lieAnnihilator K L v :=
       (TauCeti.lieSpan_le_lieAnnihilator_iff K L).mpr (by rintro - ⟨i, rfl⟩; exact h i)
     exact (TauCeti.mem_lieAnnihilator K L).mp (hle hx)
+
+/-- **Highest-weight vectors are read on the generators.** For the linear form on the
+Cartan subalgebra with value `cᵢ` at `hᵢ`, a vector is highest weight exactly when it is nonzero, is
+an eigenvector of every Cartan generator `hᵢ` with eigenvalue `cᵢ`, and is annihilated by every
+raising operator. -/
+theorem isHighestWeightVector_constr_iff (b : LieAlgebra.Basis ι H) {c : ι → K} {v : M} :
+    letI := b.isCartanSubalgebra
+    letI := b.isTriangularizable
+    TauCeti.IsHighestWeightVector b.base (b.cartanBasis.constr K c) v ↔
+      v ≠ 0 ∧ (∀ i, ⁅b.h i, v⁆ = c i • v) ∧ ∀ i, ⁅b.e i, v⁆ = 0 := by
+  let _ := b.isCartanSubalgebra
+  let _ := b.isTriangularizable
+  rw [b.isHighestWeightVector_iff_forall_e]
+  refine and_congr_right' (and_congr_left' ⟨fun h i ↦ ?_, fun h x ↦ ?_⟩)
+  · rw [← b.coe_cartanBasis, h, Module.Basis.constr_basis]
+  · have h1 : ((toEnd K L M : L →ₗ[K] End K M).flip v).comp H.toSubmodule.subtype =
+        (b.cartanBasis.constr K c).smulRight v :=
+      b.cartanBasis.ext fun i ↦ by
+        rw [LinearMap.smulRight_apply, Module.Basis.constr_basis, ← h, ← b.coe_cartanBasis]
+        rfl
+    exact LinearMap.congr_fun h1 x
 
 /-- **Dominance is read on the Cartan generators.** A linear form on the Cartan subalgebra is
 dominant integral for the base of a Lie algebra basis exactly when its value on every Cartan
