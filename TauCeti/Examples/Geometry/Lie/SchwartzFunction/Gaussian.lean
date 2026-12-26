@@ -82,7 +82,9 @@ private theorem smoothRightDeriv_f (X : GroupLieAlgebra 𝓘(ℝ, ℝ) ℝˣ) (k
       t * mvfderiv 𝓘(ℝ, ℝ) (Units.coeHom ℝ) 1 X := by
     rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
       MonoidHom.mfderiv_mulInvariantVectorField _ hval, Units.coeHom_apply]
-  have hF : DifferentiableAt ℝ (F k) t := (contDiffAt_F k t.ne_zero).differentiableAt (by simp)
+  have hF : DifferentiableAt ℝ (F k) (Units.coeHom ℝ t) := by
+    rw [Units.coeHom_apply]
+    exact (contDiffAt_F k t.ne_zero).differentiableAt (by simp)
   have hf : ⇑(f k) = Complex.ofRealCLM ∘ (F k ∘ Units.coeHom ℝ) :=
     funext fun t ↦ by simp [f_apply]
   rw [coe_smoothRightDeriv, frameDeriv_apply, hf,
