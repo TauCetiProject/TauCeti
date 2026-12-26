@@ -113,8 +113,9 @@ theorem res_res {g g' : G} (h : ∀ k ∈ K, g⁻¹ * k * g ∈ L) (h' : ∀ k �
 variable {F F'} in
 /-- A morphism of level systems commutes with the maps given by the elements of `G`. -/
 theorem app_res (η : F ⟶ F') (g : G) (h : ∀ k ∈ K, g⁻¹ * k * g ∈ L) (x : F.level L) :
-    (η.app (op ⟨K⟩)).hom (F.res g h x) = F'.res g h ((η.app (op ⟨L⟩)).hom x) :=
-  ConcreteCategory.congr_hom (η.naturality (CosetSpaceCat.homMk (K := ⟨K⟩) (L := ⟨L⟩) g h).op) x
+    (η.app (op ⟨K⟩)).hom (F.res g h x) = F'.res g h ((η.app (op ⟨L⟩)).hom x) := by
+  simpa only [ModuleCat.hom_comp, LinearMap.comp_apply, map_homMk_op] using
+    congr(($(η.naturality (CosetSpaceCat.homMk (K := ⟨K⟩) (L := ⟨L⟩) g h).op)).hom x)
 
 /-- Two morphisms of level systems agree if they agree on the elements of every level. -/
 theorem hom_ext {η η' : F ⟶ F'}

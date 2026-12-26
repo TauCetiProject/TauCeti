@@ -118,6 +118,16 @@ theorem colimitDesc_toColimit {P : Type*} [AddCommMonoid P] [Module A P]
 variable [SeparatelyContinuousMul G]
 
 open scoped Classical in
+variable {F} in
+/-- A linear map out of `F_∞` is injective if it is injective on every level. -/
+theorem colimitDesc_injective {P : Type*} [AddCommMonoid P] [Module A P]
+    {f : ∀ K : CompactOpenSubgroup G, F.level K →ₗ[A] P}
+    {hf : ∀ ⦃K L⦄ (h : K ≤ L) (x : F.level L), f K (F.pull h x) = f L x}
+    (h : ∀ K, Function.Injective (f K)) : Function.Injective (F.colimitDesc f hf) :=
+  -- By definition `F_∞` is the direct limit, and `colimitDesc` is its universal property.
+  Module.DirectLimit.lift_injective _ _ fun K ↦ h (ofDual K)
+
+open scoped Classical in
 /-- Every element of `F_∞` comes from a level. -/
 theorem exists_toColimit_eq [Nonempty (CompactOpenSubgroup G)] (z : F.Colimit) :
     ∃ K, ∃ x : F.level K, F.toColimit K x = z := by

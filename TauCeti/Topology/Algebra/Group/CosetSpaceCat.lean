@@ -109,13 +109,10 @@ theorem mk_rep (f : K ⟶ L) :
   QuotientGroup.out_eq' _
 
 /-- The element `rep f` conjugates `K` into `L`. -/
-theorem rep_conj_mem (f : K ⟶ L) : ∀ k ∈ K.level, (rep f)⁻¹ * k * rep f ∈ L.level := by
-  intro k hk
-  have h : (QuotientGroup.mk (k * rep f) : G ⧸ L.level.toSubgroup) = QuotientGroup.mk (rep f) := by
-    rw [← smul_eq_mul, ← MulAction.Quotient.smul_mk, mk_rep, ← map_smul]
-    congr 1
-    exact QuotientGroup.eq.2 (by simpa using hk)
-  simpa [mul_assoc] using QuotientGroup.eq.1 h.symm
+theorem rep_conj_mem (f : K ⟶ L) : ∀ k ∈ K.level, (rep f)⁻¹ * k * rep f ∈ L.level :=
+  (L.level.toSubgroup.mk_mem_fixedPoints_quotient_iff K.level.toSubgroup (rep f)).1 <| by
+    rw [mk_rep, ← Subgroup.coe_quotientHomEquivFixedPoints_apply]
+    exact Subtype.property _
 
 /-- Every morphism is given by an element of `G`. -/
 @[simp]

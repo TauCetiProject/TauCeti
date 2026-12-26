@@ -241,15 +241,15 @@ open scoped Pointwise in
 `W = g U g⁻¹` and a vector `x` fixed by `U'`, the relative norm of `W'` in `W` at `g x` is `g`
 applied to the relative norm of `U'` in `U` at `x`. -/
 theorem relNorm_apply_conj {U' U W' W : Subgroup G} [Fintype (U ⧸ U'.subgroupOf U)]
-    [Fintype (W ⧸ W'.subgroupOf W)] {g : G} (h' : ConjAct.toConjAct g • U' = W')
-    (h : ConjAct.toConjAct g • U = W) {x : V} (hx : ∀ u : U', ρ u x = x) :
+    [Fintype (W ⧸ W'.subgroupOf W)] {g : G} (h' : MulAut.conj g • U' = W')
+    (h : MulAut.conj g • U = W) {x : V} (hx : ∀ u : U', ρ u x = x) :
     relNorm (ρ.comp W.subtype) (W'.subgroupOf W) (ρ g x) =
       ρ g (relNorm (ρ.comp U.subtype) (U'.subgroupOf U) x) := by
   subst h' h
   -- Conjugation by `g` carries the transversal of `U'` in `U` to one of `g U' g⁻¹` in `g U g⁻¹`.
-  let e := Subgroup.equivSMul (ConjAct.toConjAct g) U
+  let e := Subgroup.equivSMul (MulAut.conj g) U
   have he (u : U) : (e u : G) = g * u * g⁻¹ := by
-    rw [Subgroup.equivSMul_apply_coe, ConjAct.toConjAct_smul]
+    rw [Subgroup.equivSMul_apply_coe, MulAut.smul_def, MulAut.conj_apply]
   have hρ (u : G) : ρ (g * u * g⁻¹) (ρ g x) = ρ g (ρ u x) := by
     simp only [← _root_.mul_apply_eq_comp, ← map_mul, inv_mul_cancel_right]
   rw [relNorm_apply_eq_sum_of_bijective _ (fun q : U ⧸ U'.subgroupOf U ↦ e q.out)
@@ -259,7 +259,7 @@ theorem relNorm_apply_conj {U' U W' W : Subgroup G} [Fintype (U ⧸ U'.subgroupO
       Subgroup.smul_mem_pointwise_smul_iff]
   · obtain ⟨u, hu, hw⟩ := (Subgroup.mem_smul_pointwise_iff_exists _ _ _).1
       (Subgroup.mem_subgroupOf.1 w.property)
-    rw [ConjAct.toConjAct_smul] at hw
+    rw [MulAut.smul_def, MulAut.conj_apply] at hw
     rw [MonoidHom.comp_apply, Subgroup.subtype_apply, ← hw, hρ, hx ⟨u, hu⟩]
 
 /-- A linear map `φ` that is constant on the orbit of `x` takes the value `[G : H] • φ x` at the
