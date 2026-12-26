@@ -74,9 +74,7 @@ theorem _root_.Orientation.mem_graph_adjoint_weakExtDerivPMap₀_iff_hasWeakExtD
   have pairing {j : ℕ} (φ : 𝓓(Ω, Covector V j)) (v : Lp (Covector V j) 2 (μ.restrict Ω)) :
       ⟪ambientToLp ℝ 2 (μ.restrict Ω) φ, v⟫ = ∫ x, ⟪φ x, v x⟫ ∂μ := by
     rw [inner_ambientToLp_left]
-    apply setIntegral_eq_integral_of_forall_compl_eq_zero
-    intro x hx
-    rw [image_eq_zero_of_notMem_tsupport (fun h ↦ hx (φ.tsupport_subset h)), inner_zero_left]
+    exact setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [φ.zero_on_compl hx]
   rw [mem_graph_adjoint_weakExtDerivPMap₀_iff,
     o.hasWeakExtDerivOn_covectorHodgeStar_iff_integral_inner_extDeriv hkl
       (Lp.locallyIntegrableOn w (by norm_num)) (Lp.locallyIntegrableOn u (by norm_num))]
