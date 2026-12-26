@@ -158,8 +158,8 @@ theorem apply_sq_eq (h : IsWeilNumber q n α) (σ : K →+* ℝ) : σ α ^ 2 = q
   rw [← sq_abs, hσ, Real.rpow_div_two_sq h.pos.le, Real.rpow_intCast]
 
 /-- In a field with an embedding into `ℝ`, a Weil `q`-number of weight `n` is a square root of
-`q ^ n`, for natural numbers `q` and `n`. -/
-theorem sq_eq_of_ringHom_real {q n : ℕ} (h : IsWeilNumber (q : ℝ) n α) (σ : K →+* ℝ) :
+`q ^ n`, for a rational base `q`. -/
+theorem sq_eq_of_ringHom_real {q : ℚ} {n : ℤ} (h : IsWeilNumber (q : ℝ) n α) (σ : K →+* ℝ) :
     α ^ 2 = (q : K) ^ n :=
   σ.injective (by simpa using h.apply_sq_eq σ)
 

@@ -64,19 +64,16 @@ private theorem exists_br (hπ : IsWeilNumber ((p : ℝ) ^ a) 1 (π : K)) (hp : 
       ∀ w : InfinitePlace K, w.IsReal → infiniteInvAt K w x = (1 / 2 : ℚ) := by
   classical
   have : Fact p.Prime := ⟨hp⟩
-  have hp0 : span {(p : ℤ)} ≠ ⊥ := by simpa using hp.ne_zero
-  let S := (primesOverFinset (span {(p : ℤ)}) (𝓞 K)).preimage HeightOneSpectrum.asIdeal
-    HeightOneSpectrum.asIdeal_injective.injOn
+  let S := NumberField.heightOneSpectrumPrimesOverFinset K p
   let g (w : InfinitePlace K) : AddCircle (1 : ℚ) := if w.IsReal then (1 / 2 : ℚ) else 0
   have hS (v) (hv : v ∉ S) : ((tateInvariant a π v.asIdeal : ℚ) : AddCircle (1 : ℚ)) = 0 := by
-    rw [IsWeilNumber.tateInvariant_eq_zero (n := 1) (p := p) (by exact_mod_cast hπ) fun hpv ↦ hv ?_,
+    rw [IsWeilNumber.tateInvariant_eq_zero (n := 1) (p := p) (by exact_mod_cast hπ)
+      fun hpv ↦ hv (NumberField.mem_heightOneSpectrumPrimesOverFinset_iff.2 hpv),
       AddCircle.coe_zero]
-    exact Finset.mem_preimage.2 ((mem_primesOverFinset_iff hp0 _).2
-      ⟨v.isPrime, (NumberField.liesOver_span_natCast_iff v.isPrime.ne_top).2 hpv⟩)
   have hsumS : ∑ v ∈ S, tateInvariant a π v.asIdeal =
       ∑ v ∈ primesOverFinset (span {(p : ℤ)}) (𝓞 K), tateInvariant a π v := by
-    refine Finset.sum_preimage _ _ _ _ fun v _ hv ↦ tateInvariant_eq_zero_of_not_prime ?_ a π
-    exact fun h ↦ hv ⟨⟨v, isPrime_of_prime h, h.ne_zero⟩, rfl⟩
+    rw [← NumberField.map_asIdeal_heightOneSpectrumPrimesOverFinset, Finset.sum_map]
+    rfl
   have hsum : ∑ v ∈ S, ((tateInvariant a π v.asIdeal : ℚ) : AddCircle (1 : ℚ)) + ∑ w, g w = 0 := by
     have hg : ∑ w, g w = ((InfinitePlace.nrRealPlaces K / 2 : ℚ) : AddCircle (1 : ℚ)) := by
       rw [Finset.sum_ite, Finset.sum_const, Finset.sum_const_zero, add_zero, ← AddCircle.coe_nsmul,
@@ -142,7 +139,7 @@ theorem exists_divisionAlgebra :
 theorem addOrderOf_brauerClass_of_isReal {w : InfinitePlace K} (hw : w.IsReal) :
     addOrderOf (hπ.brauerClass hp) = 2 := by
   have hsq : π ^ 2 = (p : 𝓞 K) ^ a := by
-    have h : IsWeilNumber ((p ^ a : ℕ) : ℝ) (1 : ℕ) (π : K) := by exact_mod_cast hπ
+    have h : IsWeilNumber (((p ^ a : ℕ) : ℚ) : ℝ) 1 (π : K) := by exact_mod_cast hπ
     exact RingOfIntegers.ext (by simpa using h.sq_eq_of_ringHom_real (w.embedding_of_isReal hw))
   refine addOrderOf_eq_prime ?_ fun h ↦ ?_
   · refine (nsmul_eq_zero_iff_forall_finiteInvAt_infiniteInvAt K 2 _).2 ⟨fun v ↦ ?_, fun w ↦
