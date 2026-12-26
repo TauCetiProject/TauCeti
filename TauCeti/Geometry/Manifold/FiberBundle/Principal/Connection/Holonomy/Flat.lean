@@ -515,7 +515,7 @@ theorem holonomy_fromPath_eq_principalBundle_holonomy (hA : IsConnectionForm A)
   rw [holonomy_eq_iff hp hx₀ (hp.isCoveringMap.liftPath_lifts _ _ hγ₀)
     (hp.isCoveringMap.liftPath_zero _ _ hγ₀),
     liftPath_apply_eq_mk_horizontalLift hA hp.isCoveringMap hc hγc hγ₀, Set.Icc.coe_one,
-    hA.horizontalLift_eq_op_holonomy_smul hc (hx₀.trans h₀) (h₁.symm.trans h₀)]
+    horizontalLift_eq_op_holonomy_smul (h₁.symm.trans h₀)]
 
 /-- **The holonomy representation at the loop class of a `C²` curve.** Let `γ` be a `C²` curve with
 `γ s = b` and `γ t = b`. The holonomy representation of a connection form `A`, based at a point

@@ -443,6 +443,17 @@ private theorem horizontalLift_spec :
 theorem horizontalLift_self : horizontalLift A γ s p₀ s = p₀ :=
   (horizontalLift_spec A γ s p₀).1
 
+/-- The endpoint of a lift around a loop is in the initial fibre. This also holds for
+the constant fallback, even if the initial point is outside the fibre of the loop. -/
+theorem proj_horizontalLift_eq_of_eq {t : ℝ} (hts : γ t = γ s) :
+    proj G P (horizontalLift A γ s p₀ t) = proj G P p₀ := by
+  unfold horizontalLift
+  split
+  · rename_i h
+    exact (h.choose_spec.2.2.1 t).trans (hts.trans
+      ((h.choose_spec.2.2.1 s).symm.trans (congrArg (proj G P) h.choose_spec.2.2.2)))
+  · rfl
+
 /-- A horizontal lift is differentiable, including when it defaults to a constant curve. -/
 theorem mdifferentiable_horizontalLift :
     MDifferentiable 𝓘(ℝ, ℝ) (IB.prod IG) (horizontalLift A γ s p₀) :=

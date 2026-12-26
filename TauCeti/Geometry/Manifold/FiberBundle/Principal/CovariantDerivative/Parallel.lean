@@ -36,7 +36,7 @@ particular invariant under parallel transport
 **Holonomy.** Transport around a loop based at `γ s` takes `p` to `p · hol_p(γ)`, so
 `ξ(p) = ξ(p · hol_p(γ)) = Ad(hol_p(γ)⁻¹) ξ(p)`: the value of a parallel section at `p` is fixed by
 the adjoint action of every holonomy based at `p`
-(`IsConnectionForm.adjointContinuousLinearMap_holonomy_apply_of_gaugeCovariantDeriv_eq_zero`, in
+(`adjointContinuousLinearMap_holonomy_apply_of_gaugeCovariantDeriv_eq_zero`, in
 the namespace `TauCeti.PrincipalBundle`).
 
 **Evaluation.** Over a preconnected base every point `y` of `P` is a right translate `z · g` of the
@@ -65,7 +65,7 @@ Lie algebra `𝔤` is finite-dimensional.
   adjoint bundle is parallel exactly when its derivative vanishes on horizontal vectors.
 * `TauCeti.PrincipalBundle.apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero`:
   parallel sections are invariant under parallel transport.
-* `IsConnectionForm.adjointContinuousLinearMap_holonomy_apply_of_gaugeCovariantDeriv_eq_zero`, in
+* `adjointContinuousLinearMap_holonomy_apply_of_gaugeCovariantDeriv_eq_zero`, in
   the namespace `TauCeti.PrincipalBundle`: the value of a parallel section at `p` is fixed by every
   holonomy based at `p`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.eq_zero_of_gaugeCovariantDeriv_eq_zero_of_apply_eq_zero`
@@ -202,24 +202,23 @@ theorem apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero (hd : gaugeCovariant
     (f := fun y ↦ ξ.val y 0) (ξ.contMDiff_apply_zero.mdifferentiable (by simp))
     (fun _ _ ↦ mfderiv_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero hd) t
 
-namespace IsConnectionForm
-
-variable [CompleteSpace EG]
-
 /-- **The value of a parallel section is fixed by the holonomy**: for a parallel section `ξ` of
-the adjoint bundle, a `C²` loop `γ` with `γ t = γ s` and a point `p` over `γ s`,
+the adjoint bundle, a path `γ` with `γ t = γ s` and any point `p`,
 `Ad(hol_p(γ)) ξ(p) = ξ(p)`. Transport around the loop takes `p` to `p · hol_p(γ)`, where `ξ` takes
 the value `Ad(hol_p(γ)⁻¹) ξ(p)`. -/
 theorem adjointContinuousLinearMap_holonomy_apply_of_gaugeCovariantDeriv_eq_zero
-    (hA : IsConnectionForm A) (hξ : IsAdTensorialForm ξ) (hd : gaugeCovariantDeriv β A ξ = 0)
-    {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s t : ℝ} {p : ManifoldTotalSpace G P}
-    (hp : proj G P p = γ s) (hts : γ t = γ s) :
+    (hξ : IsAdTensorialForm ξ) (hd : gaugeCovariantDeriv β A ξ = 0)
+    {γ : ℝ → B} {s t : ℝ} {p : ManifoldTotalSpace G P} (hts : γ t = γ s) :
     Lie.adjointContinuousLinearMap (I := IG) (holonomy A γ s t p)
       (ξ.val p 0 : GroupLieAlgebra IG G) = ξ.val p 0 := by
   have h := apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero hd γ s p t
-  rw [hA.horizontalLift_eq_op_holonomy_smul hγ hp hts, hξ.apply_op_smul_zero] at h
+  rw [horizontalLift_eq_op_holonomy_smul hts, hξ.apply_op_smul_zero] at h
   conv_lhs => rw [← h]
   exact Lie.adjointContinuousLinearMap_adjointContinuousLinearMap_inv _ _
+
+namespace IsConnectionForm
+
+variable [CompleteSpace EG]
 
 /-- **A parallel section vanishing at one point vanishes.** Over a preconnected base, a parallel
 section `ξ` of the adjoint bundle with `ξ(x₀) = 0` at one point `x₀` of the total space is zero:
@@ -285,13 +284,13 @@ variable {hβ} in
 parallel section of the adjoint bundle is fixed by the adjoint action of every holonomy based at
 `x₀`. -/
 theorem adjointContinuousLinearMap_holonomy_evalKerAdCovariantDeriv (hA : IsConnectionForm A)
-    {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s t : ℝ} {x₀ : ManifoldTotalSpace G P}
-    (hx₀ : proj G P x₀ = γ s) (hts : γ t = γ s) (ξ : LinearMap.ker (adCovariantDeriv hβ hA)) :
+    {γ : ℝ → B} {s t : ℝ} {x₀ : ManifoldTotalSpace G P} (hts : γ t = γ s)
+    (ξ : LinearMap.ker (adCovariantDeriv hβ hA)) :
     Lie.adjointContinuousLinearMap (I := IG) (holonomy A γ s t x₀)
       (evalKerAdCovariantDeriv hβ hA x₀ ξ) = evalKerAdCovariantDeriv hβ hA x₀ ξ :=
-  hA.adjointContinuousLinearMap_holonomy_apply_of_gaugeCovariantDeriv_eq_zero
+  adjointContinuousLinearMap_holonomy_apply_of_gaugeCovariantDeriv_eq_zero
     (mem_adTensorialForms.mp (ξ : adTensorialForms G P IB IG 0).property)
-    ((mem_ker_adCovariantDeriv_iff hβ hA).mp ξ.property) hγ hx₀ hts
+    ((mem_ker_adCovariantDeriv_iff hβ hA).mp ξ.property) hts
 
 /-- **Evaluation at a point is injective on `H⁰_A(ad P)`**, over a preconnected base: a parallel
 section of the adjoint bundle is determined by its value at one point of the total space. -/

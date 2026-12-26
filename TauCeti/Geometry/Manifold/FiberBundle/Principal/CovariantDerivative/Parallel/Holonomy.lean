@@ -199,8 +199,8 @@ theorem range_evalKerAdCovariantDeriv (hA : IsConnectionForm A) (x₀ : Manifold
   · intro hv
     obtain ⟨ξ, rfl⟩ := LinearMap.mem_range.1 hv
     refine mem_holonomyInvariants.2 fun h hh ↦ ?_
-    obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 hh
-    exact hA.adjointContinuousLinearMap_holonomy_evalKerAdCovariantDeriv hγ hs.symm hts ξ
+    obtain ⟨γ, s, t, -, -, hts, rfl⟩ := mem_holonomySet.1 hh
+    exact hA.adjointContinuousLinearMap_holonomy_evalKerAdCovariantDeriv hts ξ
   · exact fun hv ↦ LinearMap.mem_range.2 (exists_evalKerAdCovariantDeriv_eq hβ hA hv)
 
 /-- **Evaluation identifies `H⁰_A(B; ad P)` with the holonomy invariants.** Over a connected

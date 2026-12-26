@@ -187,7 +187,7 @@ theorem horizontalPeriod_trans (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(�
       Lie.adjointContinuousLinearMap (I := IG) (holonomy A γ s t p)⁻¹
         (horizontalPeriod A b γ t u p : EG) := by
   rw [← hA.horizontalPeriod_add_adjacent hγ hp b t u, add_sub_cancel_left,
-    hA.horizontalLift_eq_op_holonomy_smul hγ hp hts,
+    horizontalLift_eq_op_holonomy_smul hts,
     hA.horizontalPeriod_op_smul hγ (hp.trans hts.symm) hb]
 
 /-- The horizontal period along a `C²` path from time `s` to time `t`, based at a point `p` over
@@ -249,7 +249,7 @@ theorem horizontalPeriod_gaugeCovariantDeriv_eq_adjointContinuousLinearMap_sub_i
       (Lie.adjointContinuousLinearMap (I := IG) (holonomy A γ s t p)⁻¹ -
         ContinuousLinearMap.id ℝ (GroupLieAlgebra IG G)) (ξ.val p 0) := by
   rw [hA.horizontalPeriod_gaugeCovariantDeriv hγ hp,
-    hA.horizontalLift_eq_op_holonomy_smul hγ hp hts, hξ.apply_op_smul_zero]
+    horizontalLift_eq_op_holonomy_smul hts, hξ.apply_op_smul_zero]
   -- `(Ad(h) - id) v` is `Ad(h) v - v` by definition of the difference of continuous linear maps,
   -- read in `GroupLieAlgebra IG G`, a type synonym of `EG` with the same additive structure.
   rfl

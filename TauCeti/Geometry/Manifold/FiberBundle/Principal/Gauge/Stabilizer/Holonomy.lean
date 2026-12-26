@@ -104,9 +104,9 @@ theorem range_evalGaugeStabilizer (hA : IsConnectionForm A) (x₀ : ManifoldTota
   rw [MonoidHom.mem_range, Subgroup.mem_centralizer_iff]
   constructor
   · rintro ⟨u, rfl⟩ _ hh
-    obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 hh
+    obtain ⟨γ, s, t, -, -, hts, rfl⟩ := mem_holonomySet.1 hh
     rw [evalGaugeStabilizer_apply]
-    exact (hA.commute_holonomy_of_mem_gaugeStabilizer u.property hγ hs.symm hts).eq.symm
+    exact (hA.commute_holonomy_of_mem_gaugeStabilizer u.property hts).eq.symm
   · intro hg
     obtain ⟨u, hu, hux₀⟩ := exists_mem_gaugeStabilizer_apply_eq hA hg
     exact ⟨⟨u, hu⟩, by rw [evalGaugeStabilizer_apply]; exact hux₀⟩
