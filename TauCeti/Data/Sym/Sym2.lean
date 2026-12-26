@@ -17,10 +17,11 @@ unordered pairs and for distinguishing unordered pairs by membership, and the eq
 unordered pairs induced by an equivalence of their entries. It also lifts injectivity of a map on a
 set `s` to injectivity of `Sym2.map` on the set `s.sym2` of unordered pairs with entries in `s`
 (`Set.InjOn.sym2Map`), and shows that maps with disjoint ranges induce maps of unordered pairs with
-disjoint ranges (`Sym2.disjoint_range_map`). The number of entries of a pair equal to a point only
-depends on the unordered pair (`Sym2.card_filter_eq_of_mk_eq`). Finally, `Set.pairPartner P a`
-chooses a partner of `a` for a set `P` of unordered pairs: some `b` with `s(a, b) ∈ P`, or `a`
-itself if there is none.
+disjoint ranges (`Sym2.disjoint_range_map`) and that a pair in the image of a set under
+`Sym2.map f` contains no point outside the range of `f` (`Sym2.notMem_of_mem_image_map`).
+The number of entries of a pair equal to a point only depends on the unordered pair
+(`Sym2.card_filter_eq_of_mk_eq`). Finally, `Set.pairPartner P a` chooses a partner of `a` for a set
+`P` of unordered pairs: some `b` with `s(a, b) ∈ P`, or `a` itself if there is none.
 -/
 
 public section
@@ -69,6 +70,12 @@ theorem _root_.Set.InjOn.sym2Map {f : α → β} {s : Set α} (hf : Set.InjOn f 
   -- restriction of `f`, which is injective.
   rw [← attachWith_map_subtypeVal he, ← attachWith_map_subtypeVal he', map_map, map_map] at h
   exact attachWith_inj.1 (map.injective hf.injective h)
+
+/-- A pair in the image of a set under `Sym2.map f` contains no point outside the range of `f`. -/
+theorem notMem_of_mem_image_map {f : α → β} {S : Set (Sym2 α)} {b : β} (hb : b ∉ Set.range f)
+    {p : Sym2 β} (hp : p ∈ map f '' S) : b ∉ p := by
+  obtain ⟨q, -, rfl⟩ := hp
+  exact fun h ↦ hb ((mem_map.1 h).imp fun _ ↦ And.right)
 
 /-- Maps with disjoint ranges induce maps of unordered pairs with disjoint ranges: every entry of a
 pair in the range of `Sym2.map f` lies in the range of `f`. -/

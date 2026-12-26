@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Basic
 public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Normal
 public import TauCeti.Dynamics.HardSphere.Scattering.Matching
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Contact scattering and time reversal
@@ -231,16 +232,6 @@ theorem contactScatter_negVelocities (ε : ℝ) (Z : Fin N → X × EuclideanSpa
     contactScatter_contactScatter] at h
   rw [← h, negVelocities_negVelocities]
 
-/-- **Without contacts the contact scattering is the identity.** -/
-theorem contactScatter_of_contactPairs_eq_empty {ε : ℝ}
-    {Z : Fin N → X × EuclideanSpace ℝ (Fin d)} (h : contactPairs ε Z = ∅) :
-    contactScatter d ε Z = Z := by
-  rw [contactScatter_of_isContactMatching
-    (isContactMatching_of_subsingleton (h ▸ Set.subsingleton_empty))]
-  funext i
-  rw [contactVelocity_def, matchingVelocityScatter_apply_of_fixed _ _ _
-    (contactPartner_of_contactPairs_eq_empty h i)]
-
 /-- If the normals of all contacts are zero, the contact scattering is the identity. -/
 private theorem contactScatter_eq_self {ε : ℝ} {Z : Fin N → X × EuclideanSpace ℝ (Fin d)}
     (h : ∀ i j, s(i, j) ∈ contactPairs ε Z → contactNormal d ε (Z i).1 (Z j).1 = 0) :
@@ -255,21 +246,25 @@ private theorem contactScatter_eq_self {ε : ℝ} {Z : Fin N → X × EuclideanS
         matchingVelocityScatter_apply_of_fixed _ _ _ (contactPartner_of_not_exists hi)]
   · exact contactScatter_of_not_isContactMatching hM
 
+/-- **Without contacts the contact scattering is the identity.** -/
+theorem contactScatter_of_contactPairs_eq_empty {ε : ℝ}
+    {Z : Fin N → X × EuclideanSpace ℝ (Fin d)} (h : contactPairs ε Z = ∅) :
+    contactScatter d ε Z = Z :=
+  contactScatter_eq_self fun i j hij ↦ by simp [h] at hij
+
 /-- For a diameter `ε ≤ 0` the contact scattering is the identity: there is no contact, or the
 contact normals are zero. -/
 theorem contactScatter_of_nonpos {ε : ℝ} (hε : ε ≤ 0) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
-    contactScatter d ε Z = Z := by
-  refine contactScatter_eq_self fun i j h ↦ ?_
-  have hε0 : ε = 0 := le_antisymm hε ((mk_mem_contactPairs.1 h).2 ▸ dist_nonneg)
-  rw [contactNormal_def, hε0, inv_zero, zero_smul]
+    contactScatter d ε Z = Z :=
+  contactScatter_eq_self fun _ _ h ↦
+    contactNormal_eq_zero_of_nonpos hε (mk_mem_contactPairs.1 h).2
 
 /-- For a diameter that is not below the injectivity radius the contact scattering is the identity,
 since the short lift that defines the contact normals is then zero. -/
 theorem contactScatter_of_radius_le {ε : ℝ} (hρ : radius d X ≤ ENNReal.ofReal ε)
-    (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) : contactScatter d ε Z = Z := by
-  refine contactScatter_eq_self fun i j h ↦ ?_
-  rw [contactNormal_def, shortLift_eq_zero_of_radius_le, smul_zero]
-  rwa [← ofReal_norm, ← dist_eq_norm, (mk_mem_contactPairs.1 h).2]
+    (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) : contactScatter d ε Z = Z :=
+  contactScatter_eq_self fun _ _ h ↦
+    contactNormal_eq_zero_of_radius_le hρ (mk_mem_contactPairs.1 h).2
 
 /-- **Without contacts the reversal reverses every velocity**: `ℛ(X, V) = (X, −V)`. -/
 theorem reversal_of_contactPairs_eq_empty {ε : ℝ} {Z : Fin N → X × EuclideanSpace ℝ (Fin d)}
@@ -332,7 +327,8 @@ theorem contactScatter_append {ε : ℝ} {s m : ℕ} {Z : Fin s → X × Euclide
         Fin.natAdd s k := by
       refine contactPartner_of_not_exists ?_
       rintro ⟨a, ha⟩
-      exact natAdd_notMem_of_mem_image (h ▸ ha) (Sym2.mem_mk_left _ _)
+      exact Sym2.notMem_of_mem_image_map (by simp [Fin.castAdd_ne_natAdd]) (h ▸ ha)
+        (Sym2.mem_mk_left _ _)
     funext a
     rw [contactScatter_of_isContactMatching hM', contactScatter_of_isContactMatching hM]
     refine Fin.addCases (fun i ↦ ?_) (fun k ↦ ?_) a

@@ -121,14 +121,6 @@ theorem IsContactMatching.comp {ε : ℝ} {Z : Fin N → X × V} (hM : IsContact
   rw [e.symm.injective hcb] at hc
   exact (isContactMatching_iff ε Z).1 hM hp hq hne b hb hc
 
-/-- A pair of particles from the first block contains no particle of the second block. -/
-theorem natAdd_notMem_of_mem_image {s m : ℕ} {S : Set (Sym2 (Fin s))} {p : Sym2 (Fin (s + m))}
-    (hp : p ∈ Sym2.map (Fin.castAdd m) '' S) {k : Fin m} : Fin.natAdd s k ∉ p := by
-  obtain ⟨q, -, rfl⟩ := hp
-  rw [Sym2.mem_map]
-  rintro ⟨i, -, hi⟩
-  exact Fin.castAdd_ne_natAdd i k hi
-
 /-- Two given particles are at contact in a larger configuration exactly when they are at contact
 among the given ones. -/
 theorem mk_castAdd_mem_contactPairs_append {ε : ℝ} {s m : ℕ} {Z : Fin s → X × V}
@@ -142,6 +134,8 @@ given particles. -/
 theorem contactPairs_append {ε : ℝ} {s m : ℕ} {Z : Fin s → X × V} {Z' : Fin m → X × V}
     (h : ∀ i k, dist (Z i).1 (Z' k).1 ≠ ε) (h' : ∀ k l, k ≠ l → dist (Z' k).1 (Z' l).1 ≠ ε) :
     contactPairs ε (Fin.append Z Z') = Sym2.map (Fin.castAdd m) '' contactPairs ε Z := by
+  have hr (k : Fin m) : Fin.natAdd s k ∉ Set.range (Fin.castAdd m) := by
+    simp [Fin.castAdd_ne_natAdd]
   ext p
   induction p using Sym2.ind with
   | mk a b =>
@@ -150,11 +144,11 @@ theorem contactPairs_append {ε : ℝ} {s m : ℕ} {Z : Fin s → X × V} {Z' : 
     · rw [mk_castAdd_mem_contactPairs_append, ← Sym2.map_mk,
         (Sym2.map.injective (Fin.castAdd_injective s m)).mem_set_image]
     · exact iff_of_false (by simpa using h i l)
-        fun hq ↦ natAdd_notMem_of_mem_image hq (Sym2.mem_mk_right _ _)
+        fun hq ↦ Sym2.notMem_of_mem_image_map (hr _) hq (Sym2.mem_mk_right _ _)
     · exact iff_of_false (by simpa [dist_comm] using h j k)
-        fun hq ↦ natAdd_notMem_of_mem_image hq (Sym2.mem_mk_left _ _)
+        fun hq ↦ Sym2.notMem_of_mem_image_map (hr _) hq (Sym2.mem_mk_left _ _)
     · exact iff_of_false (by simpa using fun hkl ↦ h' k l hkl)
-        fun hq ↦ natAdd_notMem_of_mem_image hq (Sym2.mem_mk_left _ _)
+        fun hq ↦ Sym2.notMem_of_mem_image_map (hr _) hq (Sym2.mem_mk_left _ _)
 
 /-- If the contact pairs are those of the given particles, then they form a matching exactly when
 those of the given particles do. -/
