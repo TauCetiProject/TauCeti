@@ -214,6 +214,8 @@ lemma mappingConstIso_hom_comp_mapFreeVectorBundleIso {T T' : Over B} (g : T' �
           (Descent.mapFreeVectorBundleIso n (((Over.fiberProduct B).obj N).map g)).hom =
       (Descent.mapFreeVectorBundleIso n (Over.fiberProductSnd N T')).hom := by
   rw [Pseudofunctor.mappingConstIso_hom]
+  -- The pullback functors of `vectorBundleStack n N` are those of the core of the pseudofunctor of
+  -- vector bundles only by definition, so `rw` does not find the left side of the lemma.
   exact Descent.mapFreeVectorBundleIso_comp n _ _ _
     (Over.fiberProduct_obj_map_comp_fiberProductSnd N g)
 
@@ -230,9 +232,11 @@ lemma mappingConstRestrictIso_hom_comp_mapFreeVectorBundleIso {N' : Over B} (j :
           (Descent.mapFreeVectorBundleIso n (Over.fiberProductSnd N T)).hom ≫
       (Descent.mapFreeVectorBundleIso n (((Over.fiberProduct B).map j).app T)).hom := by
   rw [Pseudofunctor.mappingConstRestrictIso_hom]
+  -- The functor of `mappingRestrict` over `T` is a pullback functor of the core of the
+  -- pseudofunctor of vector bundles only by definition, so `rw` does not find the left side.
   exact (Category.assoc _ _ _).trans
     (Descent.isoMapOfCommSq_hom_comp_mapFreeVectorBundleIso n _ _ _ _
-      (Over.fiberProduct_map_app_comp_fiberProductSnd j T) _)
+      (Over.fiberProduct_map_app_comp_fiberProductSnd j T))
 
 /-- A bundle on `T ×_B N` is isomorphic to `trivialBundle n N T` exactly when the corresponding
 sheaf is free of rank `n`. -/
@@ -266,8 +270,8 @@ noncomputable def framingEquiv (E : (vectorBundleStack n X).obj (.mk (op T))) :
         right_inv _ := rfl }
 
 /-- The trivialization corresponding to a framing `φ` is `φ`, read on sheaves through the
-identifications of the restriction of `E` and of the trivial bundle. -/
-@[simp]
+identifications of the restriction of `E` and of the trivial bundle. This is not a `simp` lemma,
+because it would hide `framingEquiv` from `Equiv.symm_apply_apply`. -/
 lemma framingEquiv_apply (E : (vectorBundleStack n X).obj (.mk (op T)))
     (φ : ((Pseudofunctor.mappingRestrict (Descent.vectorBundlePseudofunctor n).core i).app
       (.mk (op T))).toFunctor.obj E ≅ trivialBundle n N T) :
@@ -276,8 +280,8 @@ lemma framingEquiv_apply (E : (vectorBundleStack n X).obj (.mk (op T)))
         objEquivTrivialBundleIso n N T).hom.iso :=
   (rfl)
 
-/-- The framing corresponding to a trivialization `φ` of the restriction of `E`. -/
-@[simp]
+/-- The framing corresponding to a trivialization `φ` of the restriction of `E`. This is not a
+`simp` lemma, because it would hide the inverse from `Equiv.apply_symm_apply`. -/
 lemma framingEquiv_symm_apply (E : (vectorBundleStack n X).obj (.mk (op T)))
     (φ : (FixedRank.pullback (((Over.fiberProduct B).map i).app T)).obj
       ((vectorBundleStack.objEquiv n X T).functor.obj E).of ≅
@@ -465,8 +469,7 @@ theorem trivialization_map_obj_hom {T' : Over B} (g : T' ⟶ T)
   have h' := Descent.vectorBundlePseudofunctorEquiv_map_isoMapOfCommSq_comp_iso_hom n
     (((Over.fiberProduct B).map i).app T') (((Over.fiberProduct B).obj X).map g)
     (((Over.fiberProduct B).obj N).map g) (((Over.fiberProduct B).map i).app T)
-    (((Over.fiberProduct B).map i).naturality g).symm
-    (CommSq.mk ((NatTrans.op ((Over.fiberProduct B).map i)).naturality g.op)).toLoc _ _
+    (((Over.fiberProduct B).map i).naturality g).symm _ _
     (trivialization_hom x)
   rw [Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_hom_app] at h'
   rw [vectorBundleStack.mapObjEquivIso_hom_app]
@@ -546,14 +549,25 @@ lemma levelGroupMulEquiv_apply_asIso
           (Descent.mapFreeVectorBundleIso n (Over.fiberProductSnd N T)).symm :=
   (rfl)
 
+/-- The matrix of an automorphism of the pullback of the trivial bundle is the matrix of the
+corresponding automorphism of `𝒪^n`. This is not a `simp` lemma, because it would hide the inverse
+from `MulEquiv.apply_symm_apply`. -/
+lemma levelGroupMulEquiv_symm_apply (a : Aut (trivialBundle n N T)) :
+    (levelGroupMulEquiv n N T).symm a = (Descent.autFreeVectorBundleMulEquiv n _).symm
+      (Aut.autMulEquivOfIso (Descent.mapFreeVectorBundleIso n (Over.fiberProductSnd N T)) a) :=
+  (rfl)
+
 /-- **Base change in the level group.** Pulling back automorphisms of the trivial bundle along
 `g : T' ⟶ T` pulls back the entries of matrices along `T' ×_B N ⟶ T ×_B N`. -/
+@[simp]
 theorem mappingConstAutMap_levelGroupMulEquiv {T' : Over B} (g : T' ⟶ T)
     (A : Matrix.GeneralLinearGroup (Fin n) Γ(pullback T.hom N.hom, ⊤)) :
     Pseudofunctor.mappingConstAutMap (Descent.vectorBundlePseudofunctor n).core N
         (Descent.freeVectorBundle n N.left) g.op.toLoc (levelGroupMulEquiv n N T A) =
       levelGroupMulEquiv n N T'
         (A.map (((Over.fiberProduct B).obj N).map g).appTop.hom) := by
+  -- The fibre of `vectorBundleStack n N` over `T` is that of the core of the pseudofunctor of
+  -- vector bundles over `T ×_B N` only by definition, so `rw` does not find these terms.
   refine (congrArg _ (levelGroupMulEquiv_apply n A)).trans
     (Eq.trans ?_ (levelGroupMulEquiv_apply n _).symm)
   exact Pseudofunctor.mappingConstAutMap_autMulEquivOfIso _ _ _ g.op.toLoc
@@ -565,11 +579,13 @@ theorem mappingConstAutMap_levelGroupMulEquiv {T' : Over B} (g : T' ⟶ T)
 
 /-- **Restriction in the level group.** Restricting automorphisms of the trivial bundle along
 `j : N' ⟶ N` pulls back the entries of matrices along `T ×_B N' ⟶ T ×_B N`. -/
+@[simp]
 theorem mappingConstAutRestrict_levelGroupMulEquiv {N' : Over B} (j : N' ⟶ N)
     (A : Matrix.GeneralLinearGroup (Fin n) Γ(pullback T.hom N.hom, ⊤)) :
     Pseudofunctor.mappingConstAutRestrict (Descent.vectorBundlePseudofunctor n).core j
         (Descent.mapFreeVectorBundleIso n j.left) (.mk (op T)) (levelGroupMulEquiv n N T A) =
       levelGroupMulEquiv n N' T (A.map (((Over.fiberProduct B).map j).app T).appTop.hom) := by
+  -- As in `mappingConstAutMap_levelGroupMulEquiv`, the fibres agree only by definition.
   refine (congrArg _ (levelGroupMulEquiv_apply n A)).trans
     (Eq.trans ?_ (levelGroupMulEquiv_apply n _).symm)
   exact Pseudofunctor.mappingConstAutRestrict_autMulEquivOfIso _ j _ (.mk (op T))
@@ -689,7 +705,8 @@ theorem isLocallyEssSurj_forget [IsFinite N.hom] {J : GrothendieckTopology Schem
     -- `V ×_B N ⟶ T ×_B N` factors through the preimage of `W x`, where `E` is trivial along `N`.
     let q : pullback V.hom N.hom ⟶ pullback T.hom N.hom := ((Over.fiberProduct B).obj N).map g
     have hq : q ≫ pullback.fst T.hom N.hom = (pullback.fst V.hom N.hom ≫ a) ≫ (W x).ι :=
-      (pullback.lift_fst _ _ _).trans ((congrArg _ ha.symm).trans (Category.assoc _ _ _).symm)
+      (Over.fiberProduct_obj_map_comp_fst N g).trans
+        ((congrArg _ ha.symm).trans (Category.assoc _ _ _).symm)
     have hr : Set.range q ⊆ Set.range (pullback.fst T.hom N.hom ⁻¹ᵁ W x).ι := by
       rw [Scheme.Opens.range_ι]
       rintro _ ⟨z, rfl⟩

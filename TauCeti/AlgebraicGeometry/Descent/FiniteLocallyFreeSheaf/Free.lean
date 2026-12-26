@@ -97,7 +97,11 @@ theorem mapFreeVectorBundleIso_comp (f : X ⟶ Y) (g : Y ⟶ Z) (h : X ⟶ Z) (h
     (vectorBundlePseudofunctor n).core.mapComp g.op.toLoc f.op.toLoc from
       Pseudofunctor.mapComp'_eq_mapComp _ _ _]
   refine Core.hom_ext (ObjectProperty.hom_ext _ (ObjectProperty.hom_ext _ ?_))
-  -- On underlying modules this is the compatibility of the pullbacks of `𝒪^n`.
+  -- On underlying modules this is the compatibility of the pullbacks of `𝒪^n`: by definition, the
+  -- composition comparison of the stack is `(Scheme.Modules.pullbackComp f g).inv`
+  -- (`vectorBundlePseudofunctor_mapComp_hom_toNatTrans_app_hom_hom`) and its pullback functor is
+  -- `Scheme.Modules.pullback f`. `rw` with the projection lemmas fails, because the modules of the
+  -- goal are the free sheaves of the lemma only by definition.
   exact Scheme.Modules.pullbackObjFreeIso_comp f g (ULift.{u} (Fin n))
 
 /-- For a morphism `f` equal to an identity, the identification of the pullback of the free sheaf
@@ -119,15 +123,14 @@ theorem mapFreeVectorBundleIso_id_hom (f : X ⟶ X) (hf : f = 𝟙 X) :
 the pseudofunctor assigns to a commutative square `f ≫ g = f' ≫ g'`. -/
 @[reassoc]
 theorem isoMapOfCommSq_hom_comp_mapFreeVectorBundleIso {Y' : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
-    (f' : X ⟶ Y') (g' : Y' ⟶ Z) (h : f ≫ g = f' ≫ g')
-    (sq : CommSq g.op.toLoc g'.op.toLoc f.op.toLoc f'.op.toLoc) :
-    ((vectorBundlePseudofunctor n).core.isoMapOfCommSq sq).hom.toNatTrans.app
-        (freeVectorBundle n Z) ≫
+    (f' : X ⟶ Y') (g' : Y' ⟶ Z) (h : f ≫ g = f' ≫ g') :
+    ((vectorBundlePseudofunctor n).core.isoMapOfCommSq
+        (CommSq.mk h).op.flip.toLoc).hom.toNatTrans.app (freeVectorBundle n Z) ≫
       ((vectorBundlePseudofunctor n).core.map f'.op.toLoc).toFunctor.map
         (mapFreeVectorBundleIso n g').hom ≫ (mapFreeVectorBundleIso n f').hom =
       ((vectorBundlePseudofunctor n).core.map f.op.toLoc).toFunctor.map
         (mapFreeVectorBundleIso n g).hom ≫ (mapFreeVectorBundleIso n f).hom := by
-  rw [Pseudofunctor.isoMapOfCommSq_eq _ sq (f' ≫ g').op.toLoc (by rw [← h]; rfl), Iso.trans_hom,
+  rw [Pseudofunctor.isoMapOfCommSq_eq _ _ (f' ≫ g').op.toLoc (by rw [← h]; rfl), Iso.trans_hom,
     Cat.Hom₂.comp_app, Category.assoc, mapFreeVectorBundleIso_comp n f' g' (f' ≫ g') rfl,
     ← mapFreeVectorBundleIso_comp n f g (f' ≫ g') h, Iso.symm_hom,
     Cat.Hom.inv_hom_id_toNatTrans_app_assoc]
@@ -224,7 +227,6 @@ pullback of `τ` along `f'`, through the composition comparisons
 `f^* g^* ≅ (f ≫ g)^* = (f' ≫ g')^* ≅ f'^* g'^*`. -/
 theorem vectorBundlePseudofunctorEquiv_map_isoMapOfCommSq_comp_iso_hom {Y' : Scheme.{u}}
     (f : X ⟶ Y) (g : Y ⟶ Z) (f' : X ⟶ Y') (g' : Y' ⟶ Z) (h : f ≫ g = f' ≫ g')
-    (sq : CommSq g.op.toLoc g'.op.toLoc f.op.toLoc f'.op.toLoc)
     (E : (vectorBundlePseudofunctor n).core.obj (.mk (op Z)))
     (t : ((vectorBundlePseudofunctor n).core.map g'.op.toLoc).toFunctor.obj E ⟶
       freeVectorBundle n Y')
@@ -234,7 +236,8 @@ theorem vectorBundlePseudofunctorEquiv_map_isoMapOfCommSq_comp_iso_hom {Y' : Sch
       (vectorBundlePseudofunctorEquiv n Y').functor.core.map t).iso.hom) :
     ((vectorBundlePseudofunctorCoreEquivPullbackIso n f).inv.app _ ≫
       (vectorBundlePseudofunctorEquiv n X).functor.core.map
-        (((vectorBundlePseudofunctor n).core.isoMapOfCommSq sq).hom.toNatTrans.app E ≫
+        (((vectorBundlePseudofunctor n).core.isoMapOfCommSq
+            (CommSq.mk h).op.flip.toLoc).hom.toNatTrans.app E ≫
           ((vectorBundlePseudofunctor n).core.map f'.op.toLoc).toFunctor.map t ≫
             (mapFreeVectorBundleIso n f').hom)).iso.hom =
       (FixedRank.pullback f).map
@@ -263,7 +266,7 @@ theorem vectorBundlePseudofunctorEquiv_map_isoMapOfCommSq_comp_iso_hom {Y' : Sch
     -- the pseudofunctor and through `FixedRank.pullback`, which agree by definition.
     rfl
   have h₃ := vectorBundlePseudofunctorEquiv_map_mapComp'_comp_iso_hom n f' g' (f ≫ g) h.symm E t hτ
-  rw [Pseudofunctor.isoMapOfCommSq_eq _ sq (f ≫ g).op.toLoc rfl, Iso.trans_hom, Iso.symm_hom,
+  rw [Pseudofunctor.isoMapOfCommSq_eq _ _ (f ≫ g).op.toLoc rfl, Iso.trans_hom, Iso.symm_hom,
     Cat.Hom₂.comp_app, Category.assoc, Functor.map_comp, reassoc_of% h₁]
   have hc : (((Functor.coreComp _ _).symm ≪≫ (FixedRank.pullbackComp f g).core).hom.app
       ((vectorBundlePseudofunctorEquiv n Z).functor.core.obj E)).iso.hom =
@@ -307,6 +310,13 @@ lemma autFreeVectorBundleMulEquiv_apply_asIso_inv_iso_hom_hom_hom
       (freeMatrixHom ((A⁻¹).val.submatrix ULift.down ULift.down)).hom := by
   rw [← autFreeVectorBundleMulEquiv_apply_asIso_hom_iso_hom_hom_hom, map_inv,
     Aut.inv_asIso, Iso.symm_hom]
+
+/-- An automorphism `a` of `𝒪_X^n` is the morphism given by its matrix. -/
+@[simp]
+lemma freeMatrixHom_autFreeVectorBundleMulEquiv_symm (a : Aut (freeVectorBundle n X)) :
+    (freeMatrixHom (((autFreeVectorBundleMulEquiv n X).symm a).val.submatrix
+      ULift.down.{u} ULift.down.{u})).hom = a.asIso.hom.iso.hom.hom.hom := by
+  rw [← autFreeVectorBundleMulEquiv_apply_asIso_hom_iso_hom_hom_hom, MulEquiv.apply_symm_apply]
 
 /-- **Pullback of automorphisms of the free sheaf.** Pulling back along `f : X ⟶ Y` the automorphism
 of `𝒪_Y^n` given by an invertible matrix pulls back the entries of the matrix. -/
