@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Dichotomy
+import TauCeti.Analysis.SpecialFunctions.Pow.PowSign
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Rellich
 import TauCeti.MeasureTheory.Integral.BrezisLieb
 import TauCeti.Order.Filter.Extr
@@ -287,7 +288,6 @@ theorem exists_weakYamabeQuotient_eq_sInf_and_energyForm_eq_of_lt [Nonempty M]
   congr 1
   refine integral_congr_ae (hw0.mono fun x hx ↦ ?_)
   dsimp only
-  rw [abs_of_nonneg hx, ← Real.rpow_add_one' hx (by linarith)]
-  ring_nf
+  rw [Real.abs_rpow_sub_two_mul_of_nonneg (one_lt_two.trans hP).ne' hx]
 
 end TauCeti.Yamabe

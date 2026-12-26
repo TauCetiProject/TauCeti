@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.DoldKan.Cochain
 public import TauCeti.AlgebraicTopology.DoldKan.Simplices
 public import TauCeti.AlgebraicTopology.Quasicategory.RightMappingSpace
 import TauCeti.Data.Finset.Basic
+import TauCeti.Order.Interval.Finset.Fin
 
 /-!
 # Right mapping spaces of the differential graded nerve
@@ -155,27 +156,6 @@ private theorem sum_faces_insert {n : ℕ} {M : Type*} [AddCommGroup M]
   rw [hmin, sum_congr rfl hface, ← smul_sum, dite_eq_left hne, smul_sub, add_comm,
     sub_eq_add_neg, hr, smul_smul, ← Units.neg_smul, ← twist_eq_neg]
 
-private theorem map_castSucc_subset_Ioo {n : ℕ} {i : Fin (n + 1)} {S : Finset (Fin (n + 1))}
-    (hS : S ⊆ Ioi i) : S.map Fin.castSuccEmb ⊆ Ioo i.castSucc (Fin.last (n + 1)) :=
-  Fin.map_castSuccEmb_Ioi i ▸ map_subset_map.2 hS
-
-private theorem subset_Ioo_of_map_castSucc {n : ℕ} {i j : Fin (n + 1)} {S : Finset (Fin (n + 1))}
-    (hS : S.map Fin.castSuccEmb ⊆ Ioo i.castSucc j.castSucc) : S ⊆ Ioo i j := by
-  rwa [← Fin.map_castSuccEmb_Ioo, map_subset_map] at hS
-
-private theorem subset_Ioi_of_map_castSucc {n : ℕ} {i : Fin (n + 1)} {j : Fin (n + 2)}
-    {S : Finset (Fin (n + 1))} (hS : S.map Fin.castSuccEmb ⊆ Ioo i.castSucc j) : S ⊆ Ioi i := by
-  rw [← map_subset_map (f := Fin.castSuccEmb), Fin.map_castSuccEmb_Ioi]
-  exact hS.trans (Ioo_subset_Ioo_right (Fin.le_last j))
-
-/-- A set of vertices of `[n + 1]` strictly below a vertex consists of images of vertices of
-`[n]`. -/
-private theorem exists_map_castSucc_eq {n : ℕ} {S : Finset (Fin (n + 2))} {i j : Fin (n + 2)}
-    (hS : S ⊆ Ioo i j) : ∃ S₀ : Finset (Fin (n + 1)), S₀.map Fin.castSuccEmb = S := by
-  obtain ⟨S₀, -, h⟩ := subset_map_iff.1 (hS.trans (Ioo_subset_Iio_self.trans
-    ((Iio_subset_Iio (Fin.le_last j)).trans (Fin.Iio_last_eq_map (n := n + 1)).le)))
-  exact ⟨S₀, h.symm⟩
-
 variable {n : ℕ} {obj : Fin (n + 2) → C} {X Y : C}
   (hX : ∀ i : Fin (n + 1), obj i.castSucc = X) (hY : obj (Fin.last (n + 1)) = Y)
 
@@ -185,7 +165,8 @@ private noncomputable def lastCol (f : Coherences R obj) (i : Fin (n + 1))
     (S : Finset (Fin (n + 1))) (d : ℤ) : DGHom R d X Y :=
   if h : S ⊆ Ioi i ∧ d + #S = 0 then
     dgCast (hX i) hY rfl (f i.castSucc (Fin.last (n + 1)) (S.map Fin.castSuccEmb) d
-      (Fin.castSucc_lt_last i).le (map_castSucc_subset_Ioo h.1) (by rw [card_map]; exact h.2))
+      (Fin.castSucc_lt_last i).le (Fin.map_castSuccEmb_subset_Ioo_last_iff.2 h.1)
+      (by rw [card_map]; exact h.2))
   else 0
 
 private theorem lastCol_eq (f : Coherences R obj) {i : Fin (n + 1)} {S : Finset (Fin (n + 1))}
@@ -237,7 +218,8 @@ private theorem dgCast_boundary_term (f : Coherences R obj) (hf : IsConstInit f 
     rw [filter_map]
     simp [Function.comp_def]
   rw [map_zsmul_unit, map_sub, hle, lastCol_eq hX hY f
-    ((erase_subset _ _).trans (subset_Ioi_of_map_castSucc hS')) (by rw [map_erase]; rfl) _ _ _ rfl]
+    ((erase_subset _ _).trans (Fin.map_castSuccEmb_subset_Ioo_last_iff.1 hS'))
+    (by rw [map_erase]; rfl) _ _ _ rfl]
   congr 2
   by_cases hmin : {s ∈ S | s < t} = ∅
   · rw [ite_eq_left hmin]
@@ -447,9 +429,10 @@ private noncomputable def toChainMap (σ : Simplex R C (n + 1))
     by_cases hd : d + #S = 0
     · have hd' : d + #(S.map Fin.castSuccEmb) = 0 := by rwa [card_map]
       rw [sum_faces_chainVal hX hY σ.coh hσ hS (Fin.castSucc_lt_last i).le
-        (map_castSucc_subset_Ioo hS) hd', chainVal_insert hX hY σ.coh hS, map_zsmul_unit,
-        ← lastCol_eq hX hY σ.coh hS rfl (Fin.castSucc_lt_last i).le (map_castSucc_subset_Ioo hS)
-          hd' rfl, dgDifferential_dgCast, σ.dgDifferential_coh]
+        (Fin.map_castSuccEmb_subset_Ioo_last_iff.2 hS) hd', chainVal_insert hX hY σ.coh hS,
+        map_zsmul_unit, ← lastCol_eq hX hY σ.coh hS rfl (Fin.castSucc_lt_last i).le
+          (Fin.map_castSuccEmb_subset_Ioo_last_iff.2 hS) hd' rfl, dgDifferential_dgCast,
+        σ.dgDifferential_coh]
     · rw [chainVal_eq_zero_of_ne hX hY σ.coh (by rw [card_insert_of_notMem hi]; push_cast; omega),
         map_zero]
       refine (sum_eq_zero fun j hj ↦ ?_).symm
@@ -561,8 +544,8 @@ private theorem chainVal_psiCoh (g : (dgHomComplex R X Y).SimplexChainMap n)
   rw [chainVal_insert _ _ _ hS]
   by_cases hd : d + #S = 0
   · rw [← lastCol_eq psiObj_castSucc psiObj_last _ hS rfl (Fin.castSucc_lt_last i).le
-      (map_castSucc_subset_Ioo hS) (by rwa [card_map]) rfl, dgCast_psiCoh_castSucc_last,
-      smul_smul, twist_mul_self, one_smul]
+      (Fin.map_castSuccEmb_subset_Ioo_last_iff.2 hS) (by rwa [card_map]) rfl,
+      dgCast_psiCoh_castSucc_last, smul_smul, twist_mul_self, one_smul]
   · rw [lastCol_eq_zero _ _ _ hd, smul_zero, g.val_eq_zero_of_ne _ _ (by
       rw [card_insert_of_notMem hi]; push_cast; omega)]
 
@@ -589,8 +572,7 @@ private noncomputable def ofChainMap (g : (dgHomComplex R X Y).SimplexChainMap n
           (psiCoh_last_last_heq g _ _ _)
       · -- A last-column coherence: the equation is that of the chain map `g`.
         obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 hi
-        obtain ⟨S, rfl⟩ := exists_map_castSucc_eq hS
-        have hS₀ : S ⊆ Ioi i := subset_Ioi_of_map_castSucc hS
+        obtain ⟨S, hS₀, rfl⟩ := subset_map_iff.1 (hS.trans_eq (Fin.map_castSuccEmb_Ioi i).symm)
         apply dgCast_injective (psiObj_castSucc i) psiObj_last rfl
         have h := sum_faces_chainVal psiObj_castSucc psiObj_last (psiCoh g)
           (isConstInit_psiCoh g) hS₀ hij hS hd
@@ -631,8 +613,7 @@ private theorem ofChainMap_toChainMap (σ : Simplex R C (n + 1))
       rw [σ.coh_self]
       exact (psiCoh_last_last_heq _ hij hS hd).trans (dgId_heq hY.symm)
     · obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 hi
-      obtain ⟨S, rfl⟩ := exists_map_castSucc_eq hS
-      have hS₀ : S ⊆ Ioi i := subset_Ioi_of_map_castSucc hS
+      obtain ⟨S, hS₀, rfl⟩ := subset_map_iff.1 (hS.trans_eq (Fin.map_castSuccEmb_Ioi i).symm)
       have h := dgCast_psiCoh_castSucc_last (toChainMap σ hX hY hσ) hij hS hd
       rw [toChainMap_val, chainVal_insert hX hY σ.coh hS₀, smul_smul, twist_mul_self, one_smul,
         ← lastCol_eq hX hY σ.coh hS₀ rfl hij hS hd rfl] at h
@@ -668,8 +649,8 @@ private theorem chainVal_map {m : ℕ} (σ : Simplex R C (n + 1))
     · rw [chainVal_eq_zero_of_ne hX hY _ (by rw [h, card_insert_of_notMem hi]; push_cast; omega)]
     · rfl
   have hd' : d + #(S.map Fin.castSuccEmb) = 0 := by rwa [card_map]
-  rw [← lastCol_eq hX' hY' _ hS rfl (Fin.castSucc_lt_last i).le (map_castSucc_subset_Ioo hS) hd'
-    rfl, Simplex.map_coh]
+  rw [← lastCol_eq hX' hY' _ hS rfl (Fin.castSucc_lt_last i).le
+    (Fin.map_castSuccEmb_subset_Ioo_last_iff.2 hS) hd' rfl, Simplex.map_coh]
   have himage : (S.map Fin.castSuccEmb).image β = (S.image α).map Fin.castSuccEmb := by
     ext s
     simp [hβ]
@@ -677,26 +658,22 @@ private theorem chainVal_map {m : ℕ} (σ : Simplex R C (n + 1))
   have hiff : (#((S.map Fin.castSuccEmb).image β) = #(S.map Fin.castSuccEmb) ∧
       (S.map Fin.castSuccEmb).image β ⊆ Ioo (β i.castSucc) (β (Fin.last (m + 1)))) ↔
       #((insert i S).image α) = #(insert i S) := by
-    rw [himage, card_map, card_map, hβ, hβl, card_image_iff, card_image_iff, coe_insert,
-      Set.injOn_insert (by simpa using hi)]
+    rw [himage, card_map, card_map, hβ, hβl, Fin.map_castSuccEmb_subset_Ioo_last_iff,
+      card_image_iff, card_image_iff, coe_insert, Set.injOn_insert (by simpa using hi)]
     refine and_congr Iff.rfl ⟨fun h ⟨s, hs, hs'⟩ ↦ ?_, fun h t ht ↦ ?_⟩
-    · have := mem_Ioo.1 (h (mem_map_of_mem _ (mem_image_of_mem α hs)))
-      simp only [Fin.castSuccEmb_apply, Fin.castSucc_lt_castSucc_iff] at this
-      exact this.1.ne' hs'
-    · obtain ⟨u, hu, rfl⟩ := mem_map.1 ht
-      obtain ⟨s, hs, rfl⟩ := mem_image.1 hu
-      refine mem_Ioo.2 ⟨Fin.castSucc_lt_castSucc_iff.2 (lt_of_le_of_ne
-        (α.monotone (mem_Ioi.1 (hS hs)).le) fun h' ↦ h ⟨s, hs, h'.symm⟩), Fin.castSucc_lt_last _⟩
+    · exact (mem_Ioi.1 (h (mem_image_of_mem α hs))).ne' hs'
+    · obtain ⟨s, hs, rfl⟩ := mem_image.1 ht
+      exact mem_Ioi.2 (lt_of_le_of_ne (α.monotone (mem_Ioi.1 (hS hs)).le)
+        fun h' ↦ h ⟨s, hs, h'.symm⟩)
   by_cases hinj : #((insert i S).image α) = #(insert i S)
   · have hcard : #(S.image α) = #S := card_image_iff.2
       ((card_image_iff.1 hinj).mono (coe_subset.2 (subset_insert i S)))
-    have hSα : S.image α ⊆ Ioi (α i) := fun s hs ↦ by
-      obtain ⟨t, ht, rfl⟩ := mem_image.1 hs
-      have := hiff.2 hinj |>.2 (mem_image_of_mem β (mem_map_of_mem _ ht))
-      simpa [hβ, hβl, Fin.castSucc_lt_castSucc_iff] using (mem_Ioo.1 this).1
+    have hSα : S.image α ⊆ Ioi (α i) := by
+      simpa only [himage, hβ, hβl, Fin.map_castSuccEmb_subset_Ioo_last_iff] using (hiff.2 hinj).2
     rw [ite_eq_left hinj, image_insert, chainVal_insert hX hY _ hSα, hcard,
-      ← lastCol_eq hX hY _ hSα rfl (Fin.castSucc_lt_last _).le (map_castSucc_subset_Ioo hSα)
-        (by rwa [card_map, hcard]) rfl, Simplex.mapCoh_eq_coh _ _ (hiff.2 hinj)]
+      ← lastCol_eq hX hY _ hSα rfl (Fin.castSucc_lt_last _).le
+        (Fin.map_castSuccEmb_subset_Ioo_last_iff.2 hSα) (by rwa [card_map, hcard]) rfl,
+      Simplex.mapCoh_eq_coh _ _ (hiff.2 hinj)]
     congr 1
     exact eq_of_heq ((dgCast_heq _ _ _ _).trans ((σ.coh_heq (hβ i) hβl himage).trans
       (dgCast_heq _ _ _ _).symm))
@@ -797,9 +774,9 @@ theorem mem_rightMappingSpace_iff {X Y : C} {n : ℕ} (σ : Simplex R C (n + 1))
     · intro i j S d hij hS hd hj hne
       obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.2 hj
       obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (hij.trans_lt (Fin.castSucc_lt_last j)).ne
-      obtain ⟨S, rfl⟩ := exists_map_castSucc_eq hS
+      obtain ⟨S, hS₀, rfl⟩ := subset_map_iff.1 (hS.trans_eq (Fin.map_castSuccEmb_Ioo i j).symm)
       exact eq_zero_of_heq_zero (hX i) (hX j) ((key i j S d (Fin.castSucc_le_castSucc_iff.1 hij)
-        (subset_Ioo_of_map_castSucc hS) (by rwa [card_map] at hd) hij hS hd).trans
+        hS₀ (by rwa [card_map] at hd) hij hS hd).trans
         (heq_of_eq (coh_map_vertex_of_nonempty X _ _ _ _ (by simpa using hne))))
     · intro i j d hij hS hd hj
       obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.2 hj
@@ -847,12 +824,13 @@ theorem rightMappingSpaceEquiv_apply_val_insert_heq {X Y : C} {n : ℕ} (σ : Si
     (((#S).choose 2 : ℕ) : ℤ).negOnePow •
         (rightMappingSpaceEquiv X Y n ⟨σ, hσ⟩).val (insert i S) d ≍
       σ.coh i.castSucc (Fin.last (n + 1)) (S.map Fin.castSuccEmb) d (Fin.castSucc_lt_last i).le
-        (by exact map_castSucc_subset_Ioo hS) (by rwa [card_map]) := by
+        (by exact Fin.map_castSuccEmb_subset_Ioo_last_iff.2 hS) (by rwa [card_map]) := by
   have h := (mem_rightMappingSpace_iff σ).1 hσ
   -- The chain map attached to `σ` is `toChainMap`, whose values are `chainVal` by definition.
   rw [show (rightMappingSpaceEquiv X Y n ⟨σ, hσ⟩).val = chainVal h.1 h.2.1 σ.coh from rfl,
     chainVal_insert _ _ _ hS, smul_smul, twist_mul_self, one_smul, ← lastCol_eq h.1 h.2.1 _ hS
-    rfl (Fin.castSucc_lt_last i).le (map_castSucc_subset_Ioo hS) (by rwa [card_map]) rfl]
+    rfl (Fin.castSucc_lt_last i).le (Fin.map_castSuccEmb_subset_Ioo_last_iff.2 hS)
+    (by rwa [card_map]) rfl]
   exact dgCast_heq _ _ _ _
 
 /-- **The right mapping spaces of the differential graded nerve.** For objects `X` and `Y` of a

@@ -32,6 +32,8 @@ entire `ModularForm.Λ`, so the completed function is entire.  On `Γ₁(N)`, Ta
 * `UpperHalfPlane.resToImagAxis_slash_frickeGL`: the Fricke slash on the rescaled imaginary axis.
 * `CuspForm.frickeCompletedL`: the level-`N` completed L-function.
 * `CuspForm.frickeCompletedL_eq_cpow_mul_Λ`: its expression as `N^(s/2) · ModularForm.Λ`.
+* `CuspForm.frickeCompletedL_eq_cpow_mul_Gammaℂ_mul_L_div_two`: away from the zeros of
+  `Gammaℂ`, its expression as `N^(s/2) Γ_ℂ(s) L(s, f) / 2`.
 * `CuspForm.frickeCompletedL_functional_equation`: the two-form Fricke functional equation
   `Λ_N(k - s, f) = i^k Λ_N(s, g)` for any Fricke companion `g`, without weight or width
   hypotheses.
@@ -236,6 +238,18 @@ theorem frickeCompletedL_eq_cpow_mul_Λ [Γ.IsArithmetic]
   rw [show ((N : ℕ) : ℂ) = (((N : ℕ) : ℝ) : ℂ) by norm_cast,
     show s / 2 = ((1 / 2 : ℝ) : ℂ) * s by push_cast; ring,
     Complex.cpow_mul_ofReal_nonneg (Nat.cast_nonneg _), ← Real.sqrt_eq_rpow]
+
+/-- Away from the zeros of `Gammaℂ`, the level-`N` completed L-function is
+`N^(s/2) Γ_ℂ(s) L(s, f) / 2`, with Mathlib's factor `Γ_ℂ(s) = 2 (2π)^(-s) Γ(s)`. -/
+theorem frickeCompletedL_eq_cpow_mul_Gammaℂ_mul_L_div_two [Γ.IsArithmetic]
+    (f : CuspForm Γ k) (N : ℕ+) (hk : 0 < k) {s : ℂ} (hs : Gammaℂ s ≠ 0) :
+    frickeCompletedL f N s =
+      ((N : ℕ) : ℂ) ^ (s / 2) * Gammaℂ s * ModularForm.L hk f s / 2 := by
+  have hs0 : s ≠ 0 := by
+    rintro rfl
+    simp [Gammaℂ_def] at hs
+  rw [frickeCompletedL_eq_cpow_mul_Λ f N hk s, ModularForm.L_apply_of_ne_zero hk f hs0]
+  field_simp
 
 /-- The level-`N` completed L-function of a cusp form is entire (in nonpositive weight the form,
 hence its completed L-function, is zero). -/

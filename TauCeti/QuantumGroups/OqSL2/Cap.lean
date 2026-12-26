@@ -7,8 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.OqSL2.FundamentalComodule
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
-public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
-public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
@@ -62,7 +60,7 @@ theorem capFunctional_single (i j : Fin 2) :
     (σ₂ := RingHom.id ℂ) (capMatrix q) i j
 
 /-- The sum `∑_{k,l} J_kl u_ki u_lj` written out: `u_0i u_1j - q u_1i u_0j`. -/
-theorem sum_capMatrix_mul_eq (i j : Fin 2) :
+private theorem sum_capMatrix_mul_eq (i j : Fin 2) :
     ∑ k : Fin 2, ∑ l : Fin 2,
         capMatrix q k l • (fundamentalMatrix q k i * fundamentalMatrix q l j) =
       fundamentalMatrix q 0 i * fundamentalMatrix q 1 j -
@@ -94,8 +92,8 @@ theorem sum_capMatrix_mul (i j : Fin 2) :
 
 attribute [local instance] Comodule.tensor Comodule.trivial
 
-/-- **The `q`-antisymmetric functional is a comodule map to the trivial comodule.** This is the
-a consequence of its column relations and determinant identities. -/
+/-- The `q`-antisymmetric functional `e_i ⊗ e_j ↦ J_ij` as a comodule morphism from the tensor
+square of the fundamental `O_q(SL₂)`-comodule to the trivial comodule. -/
 noncomputable def capHom :
     letI := fundamentalComodule q
     Comodule.Hom ℂ (OqSL2 q) ((Fin 2 → ℂ) ⊗[ℂ] (Fin 2 → ℂ)) ℂ :=
@@ -104,13 +102,8 @@ noncomputable def capHom :
     map_coact := by
       refine TensorProduct.ext (Module.Basis.ext (Pi.basisFun ℂ (Fin 2)) fun i =>
         Module.Basis.ext (Pi.basisFun ℂ (Fin 2)) fun j => ?_)
-      -- Unbundle the morphism fields as compositions before evaluating on basis tensors.
-      change ((TensorProduct.map (capFunctional q) LinearMap.id).comp
-          (Comodule.coact (R := ℂ) (C := OqSL2 q)))
-          ((Pi.basisFun ℂ (Fin 2) i) ⊗ₜ[ℂ] (Pi.basisFun ℂ (Fin 2) j)) =
-        ((Comodule.coact (R := ℂ) (C := OqSL2 q)).comp (capFunctional q))
-          ((Pi.basisFun ℂ (Fin 2) i) ⊗ₜ[ℂ] (Pi.basisFun ℂ (Fin 2) j))
-      simp only [LinearMap.comp_apply, Pi.basisFun_apply, Comodule.tensor_coact,
+      simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.comp_apply,
+        Pi.basisFun_apply, Comodule.tensor_coact,
         Comodule.tensorCoact_tmul,
         fundamentalComodule_coact_single q, Comodule.trivial_coact_apply, capFunctional_single,
         TensorProduct.sum_tmul, TensorProduct.tmul_sum, map_sum,
@@ -118,6 +111,13 @@ noncomputable def capHom :
       apply (TensorProduct.lid ℂ (OqSL2 q)).injective
       simp only [map_sum, TensorProduct.lid_tmul]
       rw [Finset.sum_comm, sum_capMatrix_mul, Algebra.algebraMap_eq_smul_one] }
+
+/-- The linear map underlying `capHom` is the `q`-antisymmetric functional. -/
+@[simp]
+theorem capHom_toLinearMap :
+    letI := fundamentalComodule q
+    (capHom q).toLinearMap = capFunctional q :=
+  by rw [capHom]
 
 /-- `capHom` is the `q`-antisymmetric functional. -/
 @[simp]

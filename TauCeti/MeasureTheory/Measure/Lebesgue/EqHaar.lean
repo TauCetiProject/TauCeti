@@ -81,9 +81,11 @@ and if `det L ≠ 0` the pushforward of the measure under `L` is `|det L|⁻²` 
 An additive Haar measure on an `n`-dimensional real normed space has the power bound
 `μ (closedBall x r) ≤ μ (ball 0 1) * r ^ n` on closed balls of every radius
 (`MeasureTheory.Measure.addHaar_closedBall_le_mul_rpow`), in the form taken by the results on
-measures with a power bound on closed balls in `TauCeti.MeasureTheory.Measure.PowerBound`. In
-particular the closure of a set has additive Haar measure at most the measure of the unit ball
-times the dimension power of its diameter
+measures with a power bound on closed balls in `TauCeti.MeasureTheory.Measure.PowerBound`. For
+`r > 0` it is also stated with `r ^ n` inside `ENNReal.ofReal`
+(`MeasureTheory.Measure.addHaar_closedBall_le_mul_ofReal_rpow`), the growth hypothesis of the
+estimates for standard kernels. In particular the closure of a set has additive Haar measure at
+most the measure of the unit ball times the dimension power of its diameter
 (`MeasureTheory.Measure.addHaar_closure_le_mul_ediam_pow`).
 
 In a nontrivial finite-dimensional real normed space, the additive Haar measure of the ball of
@@ -354,6 +356,17 @@ theorem addHaar_closedBall_le_mul_rpow (μ : Measure E) [μ.IsAddHaarMeasure] (x
   · simp [Metric.closedBall_eq_empty.2 hr]
   rw [addHaar_closedBall μ x hr, ENNReal.coe_toNNReal measure_ball_lt_top.ne,
     NNReal.coe_natCast, ENNReal.rpow_natCast, ENNReal.ofReal_pow hr, mul_comm]
+
+/-- An additive Haar measure `μ` on a real normed space of finite dimension `n` satisfies
+`μ (closedBall x r) ≤ μ (ball 0 1) * r ^ n` for every centre `x` and every `r > 0`, with `n` as a
+real exponent and the power inside `ENNReal.ofReal`. See
+`MeasureTheory.Measure.addHaar_closedBall_le_mul_rpow` for the form with `ENNReal.ofReal r ^ n`,
+for all real `r`. -/
+theorem addHaar_closedBall_le_mul_ofReal_rpow (μ : Measure E) [μ.IsAddHaarMeasure] (x : E) (r : ℝ)
+    (hr : 0 < r) : μ (Metric.closedBall x r) ≤
+      (μ (Metric.ball 0 1)).toNNReal * ENNReal.ofReal (r ^ (Module.finrank ℝ E : ℝ)) := by
+  refine (μ.addHaar_closedBall_le_mul_rpow x r).trans_eq ?_
+  rw [ENNReal.ofReal_rpow_of_pos hr, NNReal.coe_natCast]
 
 /-- The closure of a set of diameter `d` in an `n`-dimensional real normed space has additive
 Haar measure at most `μ (ball 0 1) * d ^ n`, since it lies in a closed ball of radius `d`.

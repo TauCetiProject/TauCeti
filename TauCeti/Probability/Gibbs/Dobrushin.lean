@@ -241,28 +241,6 @@ section SingleSite
 variable [Countable I] [DiscreteMeasurableSpace S]
   (γ : Specification (⊤ : Subshift Γ I S))
 
-/-- The masses of the events `σ_i = s` under the single-site kernel at `i` add up to `1`. -/
-theorem sum_kernel_singleton_apply_eq_one [Fintype S] (i : I) (ω : (⊤ : Subshift Γ I S)) :
-    ∑ s : S, γ.kernel {i} ω {η | η.val i = s} = 1 := by
-  classical
-  have h := congrArg (· univ) (γ.kernel_singleton_eq_sum i ω)
-  simpa [sum_apply, smul_apply] using h.symm
-
-/-- The mass of the event `σ_i ∈ A`, for a finite set `A` of spins, is the sum of the masses of
-the events `σ_i = s`, `s ∈ A`. -/
-theorem kernel_singleton_apply_setOf_mem [Finite S] (i : I) (ω : (⊤ : Subshift Γ I S))
-    (A : Finset S) :
-    γ.kernel {i} ω {η | η.val i ∈ A} = ∑ s ∈ A, γ.kernel {i} ω {η | η.val i = s} := by
-  classical
-  have := Fintype.ofFinite S
-  have h := congrArg (· {η : (⊤ : Subshift Γ I S) | η.val i ∈ A}) (γ.kernel_singleton_eq_sum i ω)
-  have hm : MeasurableSet {η : (⊤ : Subshift Γ I S) | η.val i ∈ A} :=
-    (A.finite_toSet.measurableSet).preimage ((measurable_pi_apply i).comp measurable_subtypeVal)
-  simp only [sum_apply, smul_apply, Measure.dirac_apply' _ hm, smul_eq_mul] at h
-  rw [h, ← Finset.univ_inter A, ← Finset.sum_ite_mem]
-  refine Finset.sum_congr rfl fun s _ ↦ ?_
-  simp [Set.indicator_apply]
-
 /-- **Integrals against the single-site kernel**: `∫ h dγ_{{i}} (· | ω)` is the average of the
 values of `h` at the configurations obtained from `ω` by setting the spin at `i` to `s`, with
 weights `γ_{{i}} (σ_i = s | ω)`. -/

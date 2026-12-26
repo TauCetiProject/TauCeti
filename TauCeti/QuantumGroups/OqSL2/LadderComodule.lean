@@ -8,6 +8,8 @@ module
 public import TauCeti.QuantumGroups.OqSL2.Cap
 public import TauCeti.QuantumGroups.UqSl2.LadderModule.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 public import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
@@ -23,7 +25,7 @@ The construction is inductive. Given realizations `N ≅ L_m⁺` and `M ≅ L_{m
 `j : M → N ⊗ ℂ²` sending the highest vector `v₀` of `M` to `w₀ ⊗ e₀`, the **contraction**
 `M ⊗ ℂ² → N ⊗ ℂ` (apply `j`, reassociate, contract the two fundamental factors with the
 `q`-antisymmetric comodule map `TauCeti.OqSL2.capHom`) is a comodule map
-(`TauCeti.UqSl2.contraction`), and
+(`TauCeti.OqSL2.contraction`), and
 * it is surjective, because it hits `w₀ ⊗ 1` and `L_m⁺` is simple
   (`TauCeti.UqSl2.contraction_surjective`);
 * its kernel, a subcomodule of dimension `2(m + 2) - (m + 1) = m + 3`, contains `v₀ ⊗ e₀`, a
@@ -44,7 +46,7 @@ conventions differ from the right-coaction conventions used here.
 
 public section
 
-open TensorProduct TauCeti Module
+open CategoryTheory MonoidalCategory TensorProduct TauCeti Module
 
 namespace TauCeti.UqSl2
 
@@ -68,7 +70,7 @@ theorem exists_ladderEquiv (hgen : IsGenericQuantumParameter q) (n : ℕ) {v : X
     ∃ ψ : LadderModule q n 1 ≃ₗ[ℂ] X, ψ (LadderModule.vec q n 1 0) = v ∧
       ∀ x w, ψ (x • w) = pairedAction hq β x (ψ w) := by
   let := pairedActionModule hq β (M := X)
-  let := pairedActionModule_isScalarTower hq β (M := X)
+  let := isScalarTower_pairedActionModule hq β (M := X)
   have hv' : v ∈ weightSpace q X (((1 : ℤˣ) : ℂ) * q ^ n) := by
     rw [weightSpace_def, Module.End.mem_eigenspace_iff]
     simp only [Units.val_one, Int.cast_one, one_mul]
@@ -83,9 +85,15 @@ theorem exists_ladderEquiv (hgen : IsGenericQuantumParameter q) (n : ℕ) {v : X
 
 end Lift
 
+end TauCeti.UqSl2
+
+namespace TauCeti.OqSL2
+
 section Contraction
 
-attribute [local instance] fundamentalComodule
+attribute [local instance] Comodule.tensor Comodule.trivial fundamentalComodule
+
+variable {q : ℂ} [Fact (q ≠ 0)]
 
 variable {M N : Type*} [AddCommGroup M] [Module ℂ M] [Comodule ℂ (OqSL2 q) M]
    [AddCommGroup N] [Module ℂ N] [Comodule ℂ (OqSL2 q) N]
@@ -105,13 +113,10 @@ theorem contraction_tmul (j : Comodule.Hom ℂ (OqSL2 q) M (N ⊗[ℂ] (Fin 2 �
     (x : M) (w : Fin 2 → ℂ) :
     contraction q j (x ⊗ₜ[ℂ] w) = (capFunctional q).lTensor N
       (TensorProduct.assoc ℂ N (Fin 2 → ℂ) (Fin 2 → ℂ) (j x ⊗ₜ[ℂ] w)) := by
-  have hcap : (capHom q).toLinearMap = capFunctional q := by
-    apply LinearMap.ext
-    intro z
-    exact capHom_apply q z
   simp only [contraction, Comodule.Hom.comp_apply, Comodule.Hom.tensorMap_apply,
     TensorProduct.map_tmul, Comodule.Hom.id_toLinearMap, LinearMap.id_apply]
-  rw [← Comodule.Hom.coe_toLinearMap, Comodule.Hom.assoc_toLinearMap, hcap, LinearMap.lTensor_def]
+  rw [← Comodule.Hom.coe_toLinearMap, Comodule.Hom.assoc_toLinearMap, capHom_toLinearMap,
+    LinearMap.lTensor_def]
   simp only [Comodule.Hom.coe_toLinearMap, LinearEquiv.coe_toLinearMap]
 
 theorem contraction_tmul_of_eq (j : Comodule.Hom ℂ (OqSL2 q) M (N ⊗[ℂ] (Fin 2 → ℂ))) {x : M}
@@ -122,6 +127,16 @@ theorem contraction_tmul_of_eq (j : Comodule.Hom ℂ (OqSL2 q) M (N ⊗[ℂ] (Fi
 
 end Contraction
 
+end TauCeti.OqSL2
+
+namespace TauCeti.UqSl2
+
+open OqSL2
+
+variable {q : ℂ} (hq : q - q⁻¹ ≠ 0) (β : ℂˣ) [Fact (q ≠ 0)]
+
+attribute [local instance] Comodule.tensor Comodule.trivial
+
 section Step
 
 attribute [local instance] fundamentalComodule
@@ -130,18 +145,18 @@ variable (hgen : IsGenericQuantumParameter q)
 variable {M N : Type*} [AddCommGroup M] [Module ℂ M] [Comodule ℂ (OqSL2 q) M]
   [AddCommGroup N] [Module ℂ N] [Comodule ℂ (OqSL2 q) N]
 
-include hgen in
 /-- **The contraction is surjective.** If `N` is `L_m⁺` and `j` sends some vector to `w₀ ⊗ e₀`, with
 `w₀` the highest vector of `N`, then the contraction hits `w₀ ⊗ 1`, and the simplicity of `L_m⁺`
-(generic `q`) spreads this to all of `N ⊗ ℂ`. -/
-theorem contraction_surjective {m : ℕ} (ψN : LadderModule q m 1 ≃ₗ[ℂ] N)
+(when its quantum factorial is nonzero) spreads this to all of `N ⊗ ℂ`. -/
+theorem contraction_surjective {m : ℕ} (hm : quantumFactorial q m ≠ 0)
+    (ψN : LadderModule q m 1 ≃ₗ[ℂ] N)
     (hψN : ∀ x w, ψN (x • w) = pairedAction hq β x (ψN w))
     (j : Comodule.Hom ℂ (OqSL2 q) M (N ⊗[ℂ] (Fin 2 → ℂ))) {x₀ : M}
     (hx₀ : j x₀ = ψN (LadderModule.vec q m 1 0) ⊗ₜ[ℂ] Pi.single 0 1) :
     Function.Surjective (contraction q j) := by
   intro y
   have hsimple := (isSimpleModule_iff_toSpanSingleton_surjective.mp
-    (LadderModule.isSimpleModule (ε := 1) (quantumFactorial_ne_zero hgen m))).2
+    (LadderModule.isSimpleModule (ε := 1) hm)).2
   obtain ⟨a, ha⟩ := hsimple (LadderModule.vec q m 1 0) (by simp)
     (ψN.symm (TensorProduct.rid ℂ N y))
   rw [LinearMap.toSpanSingleton_apply] at ha
@@ -160,7 +175,7 @@ variable {m : ℕ} (ψM : LadderModule q (m + 1) 1 ≃ₗ[ℂ] M)
 include hψM
 
 /-- `v₀ ⊗ e₀` has weight `q^(m+2)`. -/
-theorem pairedAction_k_highest_tmul :
+private theorem pairedAction_k_highest_tmul :
     pairedAction hq β (k q)
         (ψM (LadderModule.vec q (m + 1) 1 0) ⊗ₜ[ℂ] (Pi.single 0 1 : Fin 2 → ℂ)) =
       q ^ (m + 2) • (ψM (LadderModule.vec q (m + 1) 1 0) ⊗ₜ[ℂ] (Pi.single 0 1 : Fin 2 → ℂ)) := by
@@ -170,7 +185,7 @@ theorem pairedAction_k_highest_tmul :
   rw [← pow_succ']
 
 /-- `v₀ ⊗ e₀` is killed by `E`. -/
-theorem pairedAction_e_highest_tmul :
+private theorem pairedAction_e_highest_tmul :
     pairedAction hq β (e q)
       (ψM (LadderModule.vec q (m + 1) 1 0) ⊗ₜ[ℂ] (Pi.single 0 1 : Fin 2 → ℂ)) = 0 := by
   rw [pairedAction_e_tmul, pairedAction_e_single_zero, TensorProduct.tmul_zero, add_zero, ← hψM,
@@ -178,7 +193,7 @@ theorem pairedAction_e_highest_tmul :
     TensorProduct.zero_tmul]
 
 /-- `v₀ ⊗ e₀` is killed by `F^(m+3)`. -/
-theorem pairedAction_f_pow_highest_tmul :
+private theorem pairedAction_f_pow_highest_tmul :
     pairedAction hq β (f q ^ (m + 2 + 1))
       (ψM (LadderModule.vec q (m + 1) 1 0) ⊗ₜ[ℂ] (Pi.single 0 1 : Fin 2 → ℂ)) = 0 := by
   rw [pairedAction_f_pow_tmul]
@@ -194,10 +209,10 @@ theorem pairedAction_f_pow_highest_tmul :
 
 end Highest
 
-include hgen in
 /-- The kernel of a surjective contraction from `L_{m+1}⁺ ⊗ ℂ²` onto `L_m⁺ ⊗ ℂ` has dimension
 `2(m + 2) - (m + 1) = m + 3`. -/
-theorem finrank_ker_contraction {m : ℕ} (ψN : LadderModule q m 1 ≃ₗ[ℂ] N)
+theorem finrank_ker_contraction {m : ℕ} (hm : quantumFactorial q m ≠ 0)
+    (ψN : LadderModule q m 1 ≃ₗ[ℂ] N)
     (hψN : ∀ x w, ψN (x • w) = pairedAction hq β x (ψN w))
     (ψM : LadderModule q (m + 1) 1 ≃ₗ[ℂ] M) (j : Comodule.Hom ℂ (OqSL2 q) M (N ⊗[ℂ] (Fin 2 → ℂ)))
     {x₀ : M} (hx₀ : j x₀ = ψN (LadderModule.vec q m 1 0) ⊗ₜ[ℂ] Pi.single 0 1) :
@@ -208,7 +223,7 @@ theorem finrank_ker_contraction {m : ℕ} (ψN : LadderModule q m 1 ≃ₗ[ℂ] 
   have hdimN : finrank ℂ N = m + 1 := by rw [← ψN.finrank_eq, LadderModule.finrank_eq]
   rw [(Subcomodule.toSubmoduleEquiv _).finrank_eq, Comodule.Hom.ker_toSubmodule]
   have hrn := LinearMap.finrank_range_add_finrank_ker (contraction q j).toLinearMap
-  rw [LinearMap.range_eq_top.mpr (contraction_surjective hq β hgen ψN hψN j hx₀), finrank_top,
+  rw [LinearMap.range_eq_top.mpr (contraction_surjective hq β hm ψN hψN j hx₀), finrank_top,
     Module.finrank_tensorProduct, Module.finrank_self, mul_one, hdimN,
     Module.finrank_tensorProduct, hdimM, Module.finrank_fin_fun] at hrn
   omega
@@ -246,7 +261,7 @@ theorem exists_ladderEquiv_ker_contraction {m : ℕ}
     (Subtype.ext (by rw [hsub, pairedAction_k_highest_tmul hq β ψM hψM, SetLike.val_smul]))
     (Subtype.ext (by rw [hsub, pairedAction_e_highest_tmul hq β ψM hψM, ZeroMemClass.coe_zero]))
     (Subtype.ext (by rw [hsub, pairedAction_f_pow_highest_tmul hq β ψM hψM, ZeroMemClass.coe_zero]))
-    (finrank_ker_contraction hq β hgen ψN hψN ψM j hj)
+    (finrank_ker_contraction hq β (quantumFactorial_ne_zero hgen m) ψN hψN ψM j hj)
   exact ⟨ψ, by rw [hψ0], hψ⟩
 
 end Step
@@ -292,44 +307,92 @@ private structure LadderComodulePair (hq : q - q⁻¹ ≠ 0) (β : ℂˣ) (m : �
 
 variable (hgen : IsGenericQuantumParameter q)
 
-private noncomputable def fundamentalLadderComodule : LadderComodule q hq β 1 :=
-  have h := exists_ladderEquiv hq β hgen 1 (by simp) (by rw [pairedAction_k_single_zero, pow_one])
+include hgen in
+private theorem exists_fundamentalLadderEquiv :
+    ∃ ψ : LadderModule q 1 1 ≃ₗ[ℂ] (Fin 2 → ℂ),
+      ψ (LadderModule.vec q 1 1 0) = Pi.single 0 1 ∧
+        ∀ x w, ψ (x • w) = pairedAction hq β x (ψ w) :=
+  exists_ladderEquiv hq β hgen 1 (by simp) (by rw [pairedAction_k_single_zero, pow_one])
     (pairedAction_e_single_zero hq β) (pairedAction_f_pow_single_zero hq β le_rfl)
     (Module.finrank_fin_fun ℂ)
-  { carrier := Fin 2 → ℂ
-    equiv := h.choose
-    equiv_smul := h.choose_spec.2 }
 
-private noncomputable def trivialLadderComodule : LadderComodule q hq β 0 :=
-  have h := exists_ladderEquiv hq β (X := ℂ) hgen 0 one_ne_zero
+private noncomputable def chosenFundamentalLadderEquiv :
+    LadderModule q 1 1 ≃ₗ[ℂ] (Fin 2 → ℂ) :=
+  (exists_fundamentalLadderEquiv (hq := hq) (β := β) (hgen := hgen)).choose
+
+private theorem chosenFundamentalLadderEquiv_vec_zero :
+    chosenFundamentalLadderEquiv (hq := hq) (β := β) (hgen := hgen)
+      (LadderModule.vec q 1 1 0) =
+      Pi.single 0 1 :=
+  (exists_fundamentalLadderEquiv (hq := hq) (β := β) (hgen := hgen)).choose_spec.1
+
+include hgen in
+private noncomputable def fundamentalLadderComodule : LadderComodule q hq β 1 :=
+  { carrier := Fin 2 → ℂ
+    equiv := chosenFundamentalLadderEquiv (hq := hq) (β := β) (hgen := hgen)
+    equiv_smul :=
+      (exists_fundamentalLadderEquiv (hq := hq) (β := β) (hgen := hgen)).choose_spec.2 }
+
+private theorem fundamentalLadderComodule_equiv_vec_zero :
+    (fundamentalLadderComodule (hq := hq) (β := β) (hgen := hgen)).equiv
+      (LadderModule.vec q 1 1 0) = Pi.single 0 1 := by
+  change chosenFundamentalLadderEquiv (hq := hq) (β := β) (hgen := hgen)
+    (LadderModule.vec q 1 1 0) = Pi.single 0 1
+  exact chosenFundamentalLadderEquiv_vec_zero (hq := hq) (β := β) (hgen := hgen)
+
+include hgen in
+private theorem exists_trivialLadderEquiv :
+    ∃ ψ : LadderModule q 0 1 ≃ₗ[ℂ] ℂ,
+      ψ (LadderModule.vec q 0 1 0) = 1 ∧
+        ∀ x w, ψ (x • w) = pairedAction hq β x (ψ w) :=
+  exists_ladderEquiv hq β (X := ℂ) hgen 0 one_ne_zero
     (by simp [pairedAction_trivial]) (by simp [pairedAction_trivial])
     (by simp [pairedAction_trivial]) (Module.finrank_self ℂ)
+
+private noncomputable def chosenTrivialLadderEquiv : LadderModule q 0 1 ≃ₗ[ℂ] ℂ :=
+  (exists_trivialLadderEquiv (hq := hq) (β := β) (hgen := hgen)).choose
+
+private theorem chosenTrivialLadderEquiv_vec_zero :
+    chosenTrivialLadderEquiv (hq := hq) (β := β) (hgen := hgen)
+      (LadderModule.vec q 0 1 0) = 1 :=
+  (exists_trivialLadderEquiv (hq := hq) (β := β) (hgen := hgen)).choose_spec.1
+
+include hgen in
+private noncomputable def trivialLadderComodule : LadderComodule q hq β 0 :=
   { carrier := ℂ
-    equiv := h.choose
-    equiv_smul := h.choose_spec.2 }
+    equiv := chosenTrivialLadderEquiv (hq := hq) (β := β) (hgen := hgen)
+    equiv_smul :=
+      (exists_trivialLadderEquiv (hq := hq) (β := β) (hgen := hgen)).choose_spec.2 }
+
+private theorem trivialLadderComodule_equiv_vec_zero :
+    (show ℂ from (trivialLadderComodule (hq := hq) (β := β) (hgen := hgen)).equiv
+      (LadderModule.vec q 0 1 0)) = 1 := by
+  change chosenTrivialLadderEquiv (hq := hq) (β := β) (hgen := hgen)
+    (LadderModule.vec q 0 1 0) = 1
+  exact chosenTrivialLadderEquiv_vec_zero (hq := hq) (β := β) (hgen := hgen)
 
 /-- The base pair is the trivial and fundamental comodules; its inclusion is the inverse
 left unitor already supplied by the finite comodule category. -/
 private noncomputable def baseLadderComodulePair : LadderComodulePair q hq β 0 where
-  low := trivialLadderComodule hq β hgen
-  high := fundamentalLadderComodule hq β hgen
-  incl := (FGComoduleCat.tensorLeftUnitor ℂ (OqSL2 q)
-    (FGComoduleCat.of (R := ℂ) (C := OqSL2 q) (Fin 2 → ℂ))).inv.hom
+  low := trivialLadderComodule (hq := hq) (β := β) (hgen := hgen)
+  high := fundamentalLadderComodule (hq := hq) (β := β) (hgen := hgen)
+  incl := by
+    change Comodule.Hom ℂ (OqSL2 q) (Fin 2 → ℂ) (ℂ ⊗[ℂ] (Fin 2 → ℂ))
+    exact (λ_ (FGComoduleCat.of (R := ℂ) (C := OqSL2 q) (Fin 2 → ℂ))).inv.hom
   incl_vec := by
-    have hf := exists_ladderEquiv hq β hgen 1 (by simp)
-      (by rw [pairedAction_k_single_zero, pow_one])
-      (pairedAction_e_single_zero hq β) (pairedAction_f_pow_single_zero hq β le_rfl)
-      (Module.finrank_fin_fun ℂ)
-    have ht := exists_ladderEquiv hq β (X := ℂ) hgen 0 one_ne_zero
-      (by simp [pairedAction_trivial]) (by simp [pairedAction_trivial])
-      (by simp [pairedAction_trivial]) (Module.finrank_self ℂ)
-    -- Unbundle the factories and categorical inverse left unitor; both carriers are explicit.
-    change (FGComoduleCat.tensorLeftUnitor ℂ (OqSL2 q)
-      (FGComoduleCat.of (R := ℂ) (C := OqSL2 q) (Fin 2 → ℂ))).inv
-      (hf.choose (LadderModule.vec q 1 1 0)) =
-      ht.choose (LadderModule.vec q 0 1 0) ⊗ₜ[ℂ] Pi.single 0 1
-    rw [hf.choose_spec.1, ht.choose_spec.1, FGComoduleCat.tensorLeftUnitor_eq,
-      FGComoduleCat.leftUnitor_inv_apply]
+    change (id (λ_ (FGComoduleCat.of (R := ℂ) (C := OqSL2 q) (Fin 2 → ℂ))).inv.hom)
+        ((fundamentalLadderComodule (hq := hq) (β := β) (hgen := hgen)).equiv
+          (LadderModule.vec q 1 1 0)) =
+      (show ℂ from (trivialLadderComodule (hq := hq) (β := β) (hgen := hgen)).equiv
+        (LadderModule.vec q 0 1 0)) ⊗ₜ[ℂ] Pi.single 0 1
+    rw [fundamentalLadderComodule_equiv_vec_zero,
+      trivialLadderComodule_equiv_vec_zero]
+    change (show ℂ ⊗[ℂ] (Fin 2 → ℂ) from
+      (λ_ (FGComoduleCat.of (R := ℂ) (C := OqSL2 q) (Fin 2 → ℂ))).inv
+        (Pi.single 0 1 : Fin 2 → ℂ)) = (1 : ℂ) ⊗ₜ[ℂ] Pi.single 0 1
+    exact FGComoduleCat.leftUnitor_inv_apply (R := ℂ) (C := OqSL2 q)
+      (M := FGComoduleCat.of (R := ℂ) (C := OqSL2 q) (Fin 2 → ℂ))
+      (Pi.single 0 1 : Fin 2 → ℂ)
 
 /-- **The inductive step on pairs**: `(L_m⁺, L_{m+1}⁺) ↦ (L_{m+1}⁺, L_{m+2}⁺)`, with `L_{m+2}⁺` the
 kernel of the contraction. -/

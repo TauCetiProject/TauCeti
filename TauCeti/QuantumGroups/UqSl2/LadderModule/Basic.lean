@@ -47,6 +47,8 @@ determines a unique module map from `L_m^ε` that sends `v₀` to `v`, and more 
   `E`, `F`, `K` on the ladder vectors, as a module map.
 * `TauCeti.UqSl2.LadderModule.lift`: the module map determined by a highest vector of weight
   `ε q^m` whose lowering string has length at most `m + 1`.
+* `TauCeti.UqSl2.LadderModule.liftEquiv`: the corresponding recognition equivalence when the
+  highest vector is nonzero and the target has complex dimension `m + 1`.
 
 ## Main results
 
@@ -656,8 +658,8 @@ theorem lift_injective (hv0 : v ≠ 0) : Function.Injective (lift hq hv he hf) :
   LinearMap.injective_of_ne_zero fun h0 => hv0 <| by
     rw [← lift_vec_zero hq hv he hf, h0, LinearMap.zero_apply]
 
-/-- A nonzero highest vector identifies an arbitrary module of dimension `m + 1`
-with the signed ladder module. Finiteness follows from the dimension hypothesis. -/
+/-- At a generic parameter, a `UqSl2 q`-module of complex dimension `m + 1` with a nonzero
+vector `v` of weight `ε q^m` killed by `E` and `F^(m+1)` is isomorphic to `L_m^ε`, via `lift`. -/
 noncomputable def liftEquiv (hv0 : v ≠ 0) (hdim : finrank ℂ V = m + 1) :
     LadderModule q m ε ≃ₗ[UqSl2 q] V := by
   letI : Module.Finite ℂ V := Module.finite_of_finrank_pos (by rw [hdim]; omega)
@@ -668,11 +670,19 @@ noncomputable def liftEquiv (hv0 : v ≠ 0) (hdim : finrank ℂ V = m + 1) :
       (by rw [finrank_eq, hdim])).mp hinj
   exact LinearEquiv.ofBijective φ ⟨hinj, hsurj⟩
 
+/-- The recognition equivalence has `lift` as its underlying map. -/
+@[simp]
+theorem liftEquiv_apply (hv0 : v ≠ 0) (hdim : finrank ℂ V = m + 1)
+    (x : LadderModule q m ε) :
+    liftEquiv hq hv he hf hv0 hdim x = lift hq hv he hf x := by
+  rw [liftEquiv]
+  rfl
+
 /-- The recognition equivalence sends the highest ladder vector to the chosen vector. -/
 @[simp]
 theorem liftEquiv_vec_zero (hv0 : v ≠ 0) (hdim : finrank ℂ V = m + 1) :
-    liftEquiv hq hv he hf hv0 hdim (vec q m ε 0) = v :=
-  lift_vec_zero hq hv he hf
+    liftEquiv hq hv he hf hv0 hdim (vec q m ε 0) = v := by
+  rw [liftEquiv_apply, lift_vec_zero]
 
 include hq in
 /-- An invariant functional on `L_m^ε`, that is a module map to the trivial module, is determined
