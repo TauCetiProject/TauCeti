@@ -369,8 +369,11 @@ theorem screenForm_nullWeingartenMap_comm (h : (g.nullSecondFundamentalForm J co
     (v w : g.ScreenSpace J F y) :
     g.screenForm J F y (g.nullWeingartenMap J cov F L y v) w =
       g.screenForm J F y v (g.nullWeingartenMap J cov F L y w) := by
-  rw [(g.isSymm_screenForm F y).eq' v, screenForm_nullWeingartenMap, screenForm_nullWeingartenMap,
-    h.eq' v]
+  have h1 : g.nullSecondFundamentalForm J cov F L y v w =
+      g.nullSecondFundamentalForm J cov F L y w v := h.eq v w
+  have h2 : g.screenForm J F y v (g.nullWeingartenMap J cov F L y w) =
+      g.screenForm J F y (g.nullWeingartenMap J cov F L y w) v := (g.isSymm_screenForm F y).eq _ _
+  rw [h2, screenForm_nullWeingartenMap, screenForm_nullWeingartenMap, h1]
 
 /-- If two null second fundamental forms are proportional, then the null Weingarten maps are
 proportional with the same factor. -/
@@ -529,9 +532,9 @@ end FiniteDimensional
 /-! ### Optical functions -/
 
 /-- **The null second fundamental form of the levels of an optical function.** Let `u` be an optical
-function, `C²` at `F y`, and let `F` be a null hypersurface, `C²` at `y`, along which `u` is constant
-near `y`. With respect to the null normal `L = -grad u`, the null second fundamental form is
-`B([v], [w]) = -g(∇_{dF v} grad u, dF w)`, minus the Hessian of `u`. -/
+function, `C²` at `F y`, and let `F` be a null hypersurface, `C²` at `y`, along which `u` is
+constant near `y`. With respect to the null normal `L = -grad u`, the null second fundamental form
+is `B([v], [w]) = -g(∇_{dF v} grad u, dF w)`, minus the Hessian of `u`. -/
 theorem IsOpticalFunctionOn.nullSecondFundamentalForm_neg_gradient_mk_mk [IsManifold J 2 S]
     {u : M → ℝ} {U : Set M} (hu : g.IsOpticalFunctionOn u U) (hcov : g.IsLeviCivitaConnection cov)
     (hk : 1 ≤ k) (hF : g.IsNullHypersurface J F) (hFU : F y ∈ U)

@@ -87,7 +87,8 @@ def screenForm : LinearMap.BilinForm ℝ (g.ScreenSpace J F y) :=
 @[simp]
 theorem screenForm_mk_mk (v w : TangentSpace J y) :
     g.screenForm J F y (Submodule.Quotient.mk v) (Submodule.Quotient.mk w) =
-      g (F y) (mfderiv J I F y v) (mfderiv J I F y w) := (rfl)
+      g (F y) (mfderiv J I F y v) (mfderiv J I F y w) := by
+  simp [screenForm]
 
 /-- The screen form is symmetric. -/
 theorem isSymm_screenForm : (g.screenForm J F y).IsSymm :=

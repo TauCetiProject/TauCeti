@@ -170,8 +170,8 @@ theorem isNormalOn_one_add_sq_smul {E' H' S : Type*} [NormedAddCommGroup E'] [No
     (minkowskiMetric E k).val.IsNormalOn J F
       (fun y ↦ (1 + (F y).1 ^ 2) • ((1, e) : ℝ × E)) univ := by
   have h := ((isOpticalFunctionOn_fst_sub_inner (k := k) he).isNormalOn_neg_gradient (J := J)
-    hF.continuousOn (fun _ _ ↦ mem_univ _) fun y _ ↦ hconst y).smul (c := fun y ↦ 1 + (F y).1 ^ 2)
-      (by fun_prop) fun y _ ↦ by positivity
+    (s := univ) hF.continuousOn (fun _ _ ↦ mem_univ _) fun y _ ↦ hconst y).smul
+      (c := fun y ↦ 1 + (F y).1 ^ 2) (by fun_prop) fun y _ ↦ by positivity
   have hL (y : S) : (1 + (F y).1 ^ 2) • ((1, e) : ℝ × E) = (1 + (F y).1 ^ 2) •
       -(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ⟪e, q.2⟫_ℝ) (F y) := by
     rw [gradient_fst_sub_inner]

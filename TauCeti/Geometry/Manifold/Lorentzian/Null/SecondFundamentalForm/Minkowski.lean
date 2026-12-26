@@ -20,9 +20,9 @@ Let `F` be a null hypersurface of Minkowski space `ℝ × E`, with metric `-dt²
   without its vertex, then the null second fundamental form at `y` for the null normal
   `L = -grad (t - ‖x‖) = (1, x / ‖x‖)` is `B = ‖x‖⁻¹ h`, for the screen form `h`. So the shear is
   zero, and the expansion is `θ = (n - 1) / ‖x‖` with `n = dim E`. In `ℝ^{1,3}` it is `2 / ‖x‖`.
-* If `t - ⟪e, x⟫` is constant along `F` near `y`, for a unit vector `e`, so that `F` lies near `y` in
-  a null plane, then for `L = (1, e)` the null second fundamental form, the expansion and the shear
-  at `y` are zero.
+* If `t - ⟪e, x⟫` is constant along `F` near `y`, for a unit vector `e`, so that `F` lies near `y`
+  in a null plane, then for `L = (1, e)` the null second fundamental form, the expansion and the
+  shear at `y` are zero.
 
 The light cone with vertex `(c, 0)` is parametrized by `x ↦ (c + ‖x‖, x)` on `E \ {0}`
 (`TauCeti.Manifold.lightCone`).
@@ -283,7 +283,11 @@ theorem nullSecondFundamentalForm_neg_gradient_fst_sub_inner :
     (W := fun _ ↦ (1, e)) (W' := 0)
     (.of_forall fun p ↦ (gradient_fst_sub_inner e p).trans (Prod.neg_mk _ _).symm)
     (hasFDerivAt_const _ _)]
-  simp only [ContinuousLinearMap.zero_apply, map_zero, LinearMap.zero_apply]
+  have h0 (a b : ℝ × E) : minkowskiForm E ((0 : ℝ × E →L[ℝ] ℝ × E) a) b = 0 := by
+    rw [zero_apply, map_zero, LinearMap.zero_apply]
+  rw [LinearMap.zero_apply, LinearMap.zero_apply]
+  -- The tangent space at `F y` is `ℝ × E` by definition.
+  exact h0 _ _
 
 variable [FiniteDimensional ℝ E']
 
