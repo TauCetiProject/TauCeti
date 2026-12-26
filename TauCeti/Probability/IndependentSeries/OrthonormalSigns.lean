@@ -20,8 +20,9 @@ needs all scalar limits to come from one `E`-valued random vector.
 * Every scalar test converges: for each continuous linear functional `L`, the values `L (v i)`
   are square summable by Bessel's inequality, so the scalar sign series `∑ ε i L (v i)` converges
   almost surely.
-* The series itself diverges at every outcome where all signs are `±1`: by Pythagoras its
-  `n`-th partial sum has norm `√n` (`Orthonormal.not_tendsto_sum_range_smul`).
+* At every outcome where all signs are `±1`, the `n`-th partial sum has norm `√n`
+  (`Orthonormal.norm_sum_smul_eq_sqrt_card`) and the series diverges in norm
+  (`Orthonormal.not_tendsto_sum_range_smul`).
 * No function `S : Ω → E` has the property that `L (∑ i < n, ε i • v i) → L S` almost surely
   for every `L`, although each functional separately has an almost sure scalar limit. The
   coordinate tests already contradict Bessel's inequality. This obstruction needs neither

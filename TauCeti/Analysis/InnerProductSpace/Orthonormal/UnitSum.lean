@@ -12,9 +12,11 @@ public import Mathlib.Analysis.InnerProductSpace.Subspace
 
 By Pythagoras, a combination `∑ i ∈ s, c i • v i` of members of an orthonormal family with
 coefficients of norm one has norm `√(#s)` (`Orthonormal.norm_sum_smul_eq_sqrt_card`). Along an
-orthonormal sequence the partial sums of `∑ c i • v i` therefore have norm `√n` and do not
-converge even against all coordinate tests
-(`Orthonormal.not_forall_tendsto_inner_sum_range_smul`), whatever the unimodular coefficients are.
+orthonormal sequence, the `n`-th partial sum of `∑ c i • v i` therefore has norm `√n`.
+Its `k`-th coordinate equals `c k` once `n > k`. Each coordinate thus converges, but the limits
+are not the coordinates of any single vector
+(`Orthonormal.not_forall_tendsto_inner_sum_range_smul`). Hence the partial sums converge
+neither weakly nor in norm.
 For instance, independent random signs along an orthonormal sequence give a random series whose
 every scalar test converges almost surely although the series itself diverges.
 -/
@@ -64,7 +66,7 @@ theorem not_forall_tendsto_inner_sum_range_smul {v : ℕ → E} (hv : Orthonorma
   simp [hc, summable_const_iff] at hs
 
 /-- Along an orthonormal sequence, the partial sums of a series with coefficients of norm one
-have norms `√n` and therefore do not converge. -/
+do not converge in norm to any vector. -/
 theorem not_tendsto_sum_range_smul {v : ℕ → E} (hv : Orthonormal 𝕜 v) {c : ℕ → 𝕜}
     (hc : ∀ i, ‖c i‖ = 1) (x : E) :
     ¬Tendsto (fun n ↦ ∑ i ∈ range n, c i • v i) atTop (𝓝 x) := by
