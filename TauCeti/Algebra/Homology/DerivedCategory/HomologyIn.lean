@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
-public import Mathlib.Algebra.Homology.SingleHomology
 public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Induced
@@ -147,9 +146,7 @@ theorem homologyIn_singleFunctor_obj_iff [P.IsClosedUnderIsomorphisms] [P.Contai
   · subst hmn
     exact P.prop_of_iso ((singleFunctorCompHomologyFunctorIso C m).app A).symm h
   · -- in the other degrees the homology vanishes
-    exact P.prop_of_isZero ((HomologicalComplex.isZero_single_obj_homology _ _ A m hmn).of_iso
-      ((homologyFunctor C m).mapIso ((singleFunctorIsoCompQ C n).app A) ≪≫
-        (homologyFunctorFactors C m).app _))
+    exact P.prop_of_isZero (isZero_homologyFunctor_obj_singleFunctor_obj A hmn)
 
 /-- The functor on derived categories induced by an exact functor `F` sends objects with homology
 in `P` to objects with homology in `P'`, as soon as `F` sends objects satisfying `P` to objects

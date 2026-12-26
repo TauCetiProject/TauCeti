@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.TensorProduct.Finite
@@ -23,6 +24,9 @@ of projective objects is projective; so the convolution of two graded projective
 projective components. These facts allow restricting cocycle-twisted graded modules over a
 commutative ring to the finitely supported objects with finite projective components, which are
 the dualizable ones.
+
+The convolution monoidal structure on `ℕ`-graded modules is recorded as an instance, to shorten
+instance search.
 -/
 
 public section
@@ -85,6 +89,13 @@ lemma projective_mapObj (X : GradedObject I (ModuleCat.{u} R)) [∀ i, Module.Pr
   ModuleCat.projective_of_module_projective _
 
 end Ring
+
+/-- Graded modules over a commutative ring form a monoidal category under convolution. This is
+`CategoryTheory.GradedObject.monoidalCategory`; the search for its hypotheses on tensor products and
+colimits of modules is long enough to fail inside larger problems, so its result is recorded. -/
+noncomputable instance instMonoidalCategoryNatModuleCat [CommRing R] :
+    MonoidalCategory (GradedObject ℕ (ModuleCat.{u} R)) :=
+  GradedObject.monoidalCategory
 
 variable [AddMonoid I] [CommRing R]
 

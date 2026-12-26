@@ -165,7 +165,7 @@ theorem isSignedFrame_iff_hasSignType {x : GL n 𝔸ᶠ[E]} {y : GL n E} {ν : �
   · rintro ⟨β, hfr, h0, hφ⟩
     refine ⟨β, ?_, ?_, fun w ↦ ?_⟩
     · rw [isEllipticSimilitude_iff_forall_mem_cmType Φ]
-      refine ⟨by exact_mod_cast hν.ne', hirr, hfr.conjTranspose_mul_mul_eq_smul h0 hν hy hyJ,
+      refine ⟨by exact_mod_cast hν.ne', hirr, hfr.conjTranspose_mul_mul_eq_smul h0 hfr h0 hν hy hyJ,
         fun φ hφΦ r hr ↦ ?_⟩
       rw [mul_comm]
       exact hfr.mul_star_eq_of_mem_roots h0 hφ hν hy hyJ ⟨φ, hφΦ⟩ hr

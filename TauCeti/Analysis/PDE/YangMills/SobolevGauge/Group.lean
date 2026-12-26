@@ -37,13 +37,13 @@ and inverses.
 
 The only property of the values used is that they are unitary, hence bounded, so that the
 Leibniz rule for weak derivatives applies with a bounded factor
-(`TauCeti.HasWeakFDerivOn.bilin_of_memLp_top`); that rule asks for derivatives in `Lᵖ` with
+(`TauCeti.HasWeakFDerivOn.bilin_of_holderTriple`); that rule asks for derivatives in `Lᵖ` with
 `p > 1`, which covers the critical exponents `p = d / k`, `1 ≤ k < d`. At order one the two
 terms of the Leibniz rule are products of an `Lᵖ` derivative and a bounded factor, so the product
 stays in `G^{1,p}`. At orders `k ≥ 2` the Leibniz rule produces products of intermediate
 derivatives of both factors, and membership of the product in `G^{k,p}` at the critical exponent
 `p = d / k` rests on the Sobolev embeddings of these derivatives; this file treats the product at
-order one.
+order one. For order two see `TauCeti.Analysis.PDE.YangMills.SobolevGauge.OrderTwo`.
 
 ## Main declarations
 
@@ -136,7 +136,7 @@ theorem MemWkpLoc.hasWeakFDerivOn_mul (h₁ : G.MemWkpLoc 1 p Ω O₁ μ) (h₂ 
   have hmul : (fun x => mul ℝ (Matrix n n 𝕜) (O₁ x) (O₂ x)) = O₁ * O₂ :=
     funext fun x => by rw [mul_apply', Pi.mul_apply]
   rw [← hmul]
-  exact hD₁.bilin_of_memLp_top (mul ℝ (Matrix n n 𝕜)) hp hD₂
+  exact hD₁.bilin_of_holderTriple (s := p) (t := ∞) (mul ℝ (Matrix n n 𝕜)) hp hD₂
     (fun _ _ hKΩ => h₁.memLp_top.mono_measure (Measure.restrict_mono_set μ hKΩ))
     (fun _ hK hKΩ => TauCeti.memLpLoc_iff.1
       ((h₁.memW1pLoc le_rfl).memLpLoc_of_hasWeakFDerivOn hD₁) _ hKΩ hK)

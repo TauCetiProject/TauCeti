@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Identifying a Hopf quotient with another Hopf algebra from its points
@@ -23,8 +24,15 @@ known group scheme by its points: for instance the kernel of the multiplier of a
 scheme, with `I` the kernel Hopf ideal of the multiplier
 (`TauCeti.CommHopfAlgCat.quotientPointsSubgroup_kernelHopfIdeal_eq_ker_mapPointsFunctor`).
 
+Over one value algebra `A`, if the points of `H` are identified with a group `G` and those killing
+`I` are the ones in a subgroup `S` of `G`, then the points of `H ⧸ I` are identified with `S`.
+
 ## Main declarations
 
+* `TauCeti.CommHopfAlgCat.quotientPointsMulEquivOfMemIff`: the points of `H ⧸ I` over `A` as a
+  subgroup `S` of a group `G` identified with the points of `H`.
+* `TauCeti.CommHopfAlgCat.quotientPointsHom_comp_quotientIsoOfComapEq_hom`: the effect on points of
+  the isomorphism of quotients induced by an isomorphism of ambient Hopf algebras.
 * `TauCeti.CommHopfAlgCat.quotientPointsIsoOfMulEquiv`: the natural isomorphism of functors of
   points `(H ⧸ I)(-) ≅ N(-)`.
 * `TauCeti.CommHopfAlgCat.isoQuotientOfMulEquiv`: the Hopf algebra isomorphism `N ≅ H ⧸ I`,
@@ -34,11 +42,55 @@ scheme, with `I` the kernel Hopf ideal of the multiplier
 
 public section
 
-open CategoryTheory
+open CategoryTheory WithConv
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u
+universe u v w
+
+section Subgroup
+
+variable {R : Type u} [CommRing R] (H : _root_.CommHopfAlgCat.{v} R) (I : HopfIdeal R H)
+  {A : CommAlgCat.{w} R} {G : Type*} [Group G]
+  (e : HopfAlgebra.points (R := R) (H := H) A ≃* G) (S : Subgroup G)
+  (hS : ∀ g, g ∈ quotientPointsSubgroup H I A ↔ e g ∈ S)
+
+/-- **The points of a closed subgroup scheme as a subgroup of a known group.** If the `A`-points of
+`H` are identified with a group `G` and a point kills the Hopf ideal `I` exactly when its image lies
+in the subgroup `S`, then the group of `A`-points of `H ⧸ I` is `S`. -/
+noncomputable def quotientPointsMulEquivOfMemIff :
+    HopfAlgebra.points (R := R) (H := _root_.CommHopfAlgCat.quotient H I) A ≃* S :=
+  (quotientPointsSubgroupIso H I A).groupIsoToMulEquiv.trans
+    (Subgroup.congrOfMapEq e (Subgroup.map_equiv_eq_of_forall_mem_iff e fun g ↦ (hS g).symm))
+
+/-- Under `quotientPointsMulEquivOfMemIff` the inclusion of the points of `H ⧸ I` into those of `H`
+is the inclusion of `S` into `G`. -/
+@[simp]
+theorem coe_quotientPointsMulEquivOfMemIff
+    (f : HopfAlgebra.points (R := R) (H := _root_.CommHopfAlgCat.quotient H I) A) :
+    (quotientPointsMulEquivOfMemIff H I e S hS f : G) = e (quotientPointsHom H I A f) := by
+  rw [quotientPointsMulEquivOfMemIff, MulEquiv.trans_apply, Subgroup.coe_congrOfMapEq_apply]
+  exact congrArg e (congrArg Subtype.val (quotientPointsSubgroupIso_hom_apply H I A f))
+
+end Subgroup
+
+/-- **Points and isomorphisms of quotients.** Let `e : H ≅ K` be an isomorphism of ambient Hopf
+algebras matching the Hopf ideals `J` and `I`. Restricting a point of `K ⧸ I` along the induced
+isomorphism `H ⧸ J ≅ K ⧸ I` and including it in the points of `H` is the same as including it in the
+points of `K` and restricting along `e`. -/
+theorem quotientPointsHom_comp_quotientIsoOfComapEq_hom {R : Type u} [CommRing R]
+    {H K : _root_.CommHopfAlgCat.{v} R} (e : H ≅ K) (I : HopfIdeal R K) {J : HopfIdeal R H}
+    (hI : I.comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2 = J)
+    (A : CommAlgCat.{w} R)
+    (f : HopfAlgebra.points (R := R) (H := _root_.CommHopfAlgCat.quotient K I) A) :
+    quotientPointsHom H J A (toConv (f.ofConv.comp ((quotientIsoOfComapEq e I hI).hom.hom :
+        _root_.CommHopfAlgCat.quotient H J →ₐ[R] _root_.CommHopfAlgCat.quotient K I))) =
+      toConv ((quotientPointsHom K I A f).ofConv.comp (e.hom.hom : H →ₐ[R] K)) := by
+  rw [quotientPointsHom_apply, quotientPointsHom_apply]
+  refine WithConv.ofConv_injective (AlgHom.ext fun x ↦ ?_)
+  -- Both sides evaluate `f` on the image of `x` in `K ⧸ I`, along the two sides of the square.
+  exact congrArg (fun φ : H ⟶ _root_.CommHopfAlgCat.quotient K I ↦ f.ofConv (φ.hom x))
+    (mkQuotient_comp_quotientIsoOfComapEq_hom e I hI)
 
 variable {R : Type u} [CommRing R] (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H)
   (S : (A : CommAlgCat.{u} R) → Subgroup (HopfAlgebra.points (R := R) (H := H) A))

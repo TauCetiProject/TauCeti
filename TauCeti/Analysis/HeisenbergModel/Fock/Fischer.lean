@@ -238,8 +238,6 @@ theorem denseRange_polyVector : DenseRange (polyVector ε) := by
   -- The closure `V` of the range contains every translate of the vacuum: it has finite moments,
   -- so it is a limit of polynomial vectors in the moment of order `0`, which is the norm.
   let V := (LinearMap.range (polyVector ε)).topologicalClosure
-  -- The quotient by `V` is a Banach space because `V` is closed.
-  have hV : IsClosed (V : Set (FockSpace ε)) := Submodule.isClosed_topologicalClosure _
   have h_mem (y : ι → ℂ) : heisenbergRep y (vacuum : FockSpace ε) ∈ V := by
     obtain ⟨P, hP⟩ := exists_tendsto_moment (hasFiniteMoments_vacuum.heisenbergRep y)
     have h_tendsto : Filter.Tendsto (fun n ↦ polyVector ε (P n)) Filter.atTop
@@ -247,11 +245,8 @@ theorem denseRange_polyVector : DenseRange (polyVector ε) := by
       simpa [moment_zero, eNorm_sub_rev, tendsto_iff_eNorm_sub_tendsto_zero] using hP 0
     exact mem_closure_of_tendsto h_tendsto
       (.of_forall fun n ↦ LinearMap.mem_range_self _ (P n))
-  -- A bounded map is determined by its values on these translates, so the quotient map vanishes.
-  have h_zero : V.mkQL = 0 := hom_ext fun y ↦ by simpa using h_mem y
-  intro v
-  have hv : v ∈ V := (Submodule.Quotient.mk_eq_zero _).1 congr($h_zero v)
-  rwa [← LinearMap.coe_range]
+  simpa only [DenseRange, LinearMap.coe_range] using
+    dense_of_heisenbergRep_vacuum_mem_topologicalClosure h_mem
 
 /-- A Fock vector orthogonal to every polynomial vector is zero, since the polynomial vectors
 are dense. -/

@@ -46,7 +46,7 @@ theorem hasDerivAt_inner_mfderiv_family_of_variationField
     HasDerivAt (fun s ↦ g.inner (Φ s x) (mfderiv I I (Φ s) x u) (mfderiv I I (Φ s) x v))
       (g.lieDerivative X (Φ t x) (mfderiv I I (Φ t) x u) (mfderiv I I (Φ t) x v)) t := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  let cov := leviCivitaConnection I M
+  let cov := CovariantDerivative.leviCivitaConnection I M
   have htor : cov.IsTorsionFree :=
     (isTorsionFree_iff_torsion_eq_zero _).2 (torsion_leviCivitaConnection_eq_zero I)
   have hcov := (cov.alongMap_congr (Φ t) (familyVariationField I Φ t) hfield).trans

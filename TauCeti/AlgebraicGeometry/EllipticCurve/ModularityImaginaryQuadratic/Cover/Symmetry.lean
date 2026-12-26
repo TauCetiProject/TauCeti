@@ -164,6 +164,15 @@ theorem eq_coverReflection_iff (τ : L ≃ₐ[F] L) :
   have := neZero_of_pow_eq_coverFunction hy hS hR hnegR
   exact eq_kummerReflection_iff hy hgen _ _ _ τ
 
+/-- For `m ≠ 0` given as an instance, the reflection is the reflection of the Kummer extension
+`L / F(W)` along negation of the curve. -/
+theorem coverReflection_eq_kummerReflection [NeZero m] :
+    coverReflection hgen hy hS hR hnegR =
+      kummerReflection hy hgen (finrank_eq_of_pow_eq_coverFunction hgen hy hS hR hnegR)
+        W.negFunctionFieldEquiv (W.negFunctionFieldEquiv_coverFunction n R) :=
+  (eq_kummerReflection_iff hy hgen _ _ _ _).2
+    ⟨coverReflection_algebraMap hgen hy hS hR hnegR, coverReflection_apply_gen ..⟩
+
 /-- **The reflection is an involution**: `w * w = 1`. -/
 theorem coverReflection_mul_self :
     coverReflection hgen hy hS hR hnegR * coverReflection hgen hy hS hR hnegR = 1 := by

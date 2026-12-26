@@ -77,6 +77,8 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   `TauCeti.Manifold.inner_mfderiv_eq_inner_mvfderiv`: the canonical identification of a tangent
   space of a real inner-product space with the model space preserves inner products, and rewrites
   inner products of `mfderiv` into `mvfderiv`.
+* `TauCeti.Manifold.fromTangentSpace_normalize`: the same identification commutes with
+  normalizing a vector.
 * `ContinuousLinearMap.norm_mfderiv_iterate_apply`: for a continuous linear map `A` of a real
   inner product space, the norm of the derivative of `Aⁿ` applied to a tangent vector is the norm
   of `Aⁿ` applied to that vector.
@@ -569,6 +571,14 @@ theorem inner_tangentSpace_vectorSpace {F : Type*} [NormedAddCommGroup F]
   -- its inner product. This is the same definitional transport used by
   -- Mathlib's `norm_tangentSpace_vectorSpace`.
   rfl
+
+/-- In the standard flat metric, normalizing a tangent vector commutes with reading it in `F`. -/
+@[simp]
+theorem fromTangentSpace_normalize {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    (x : F) (v : TangentSpace 𝓘(ℝ, F) x) :
+    NormedSpace.fromTangentSpace x (NormedSpace.normalize v) =
+      NormedSpace.normalize (NormedSpace.fromTangentSpace x v) := by
+  rw [NormedSpace.normalize, map_smul, norm_tangentSpace_vectorSpace, NormedSpace.normalize]
 
 /-- For a map into a real inner product space, the inner product of `mfderiv` values in the target
 tangent space equals the inner product of `mvfderiv` values in the model space. -/

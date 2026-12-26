@@ -114,13 +114,6 @@ theorem two_mul_rOut_div_rIn_mul {E : Type*} {c : E} (φ : ContDiffBump c) (k : 
   field_simp [φ.rIn_pos.ne']
   ring
 
-/-- Every radius `r` is at most some dyadic dilate `2^N φ.rIn` of the inner radius, so every point
-lies in a ball on which the finite cutoffs of the partition apply. -/
-theorem exists_le_two_pow_mul_rIn {E : Type*} {c : E} (φ : ContDiffBump c) (r : ℝ) :
-    ∃ N : ℕ, r ≤ 2 ^ N * φ.rIn := by
-  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (r / φ.rIn) (one_lt_two (α := ℝ))
-  exact ⟨N, ((div_lt_iff₀ φ.rIn_pos).1 hN).le⟩
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section HasContDiffBump

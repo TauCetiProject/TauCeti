@@ -319,6 +319,24 @@ theorem scaledIntegralBox_one (S : Set (HeightOneSpectrum R)) :
   ext x
   simp
 
+/-- Membership in the scaled box `t B_S`, place by place: `t_v⁻¹ x_i(v)` is integral at every
+place `v` of `S` and every index `i`. -/
+theorem mem_scaledIntegralBox_iff_forall {S : Set (HeightOneSpectrum R)}
+    {t : (FiniteAdeleRing R K)ˣ} {x : ι → FiniteAdeleRing R K} :
+    x ∈ scaledIntegralBox S t ↔
+      ∀ v ∈ S, ∀ i, ((t⁻¹ : (FiniteAdeleRing R K)ˣ) : FiniteAdeleRing R K) v * x i v ∈
+        v.adicCompletionIntegers K := by
+  rw [mem_scaledIntegralBox, mem_integralBox_iff_forall_mem]
+  simp only [Units.smul_def, Pi.smul_apply, smul_eq_mul, mul_apply]
+  exact ⟨fun h v hv i ↦ h i v hv, fun h i v hv ↦ h v hv i⟩
+
+/-- Two vectors with the same components at the places of `S` differ by a vector of every scaled
+box `t B_S`. -/
+theorem sub_mem_scaledIntegralBox_of_forall_eq {S : Set (HeightOneSpectrum R)}
+    (t : (FiniteAdeleRing R K)ˣ) {x y : ι → FiniteAdeleRing R K}
+    (h : ∀ v ∈ S, ∀ i, x i v = y i v) : x - y ∈ scaledIntegralBox S t :=
+  mem_scaledIntegralBox_iff_forall.2 fun v hv i ↦ by simp [sub_apply, h v hv i]
+
 /-- A point of the scaled box `t B_S` projects onto `S` as `t` times an integral vector. -/
 theorem exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox {S : Set (HeightOneSpectrum R)}
     {t : (FiniteAdeleRing R K)ˣ} {x : ι → FiniteAdeleRing R K} (hx : x ∈ scaledIntegralBox S t) :

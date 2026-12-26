@@ -133,7 +133,7 @@ private theorem memWkpLoc_of_isWeakCauchyRiemannOn_halfPlane_of_mapsTo
     have hc := isSobolevCRCoefficients_crReflection (R := R.toContinuousLinearEquiv)
       (S := 0) hΩ (by exact_mod_cast (show (1 : ℝ≥0) ≤ p from one_le_two.trans hp2.le)) hDA hAc
       hJR hDAp memLpLoc_zero
-    exact hsol.memWkpLoc_succ hR hΩ (fun _ hv => hv) hc hp2 hJ2
+    exact hsol.memWkpLoc_succ hR hΩ (fun _ hv => hv) hc hJ2
       (ENNReal.inv_add_inv_lt_one_of_two_lt hp) le_rfl
       (hu.contDiffOn_comp_graph_succ_halfPlane hp2 h.continuousOn hW (hJ.of_le hmℓ) huW)
       (memWkpLoc_const 0)

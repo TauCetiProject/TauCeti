@@ -60,6 +60,11 @@ coordinate updates and slicing, and the binary Kronecker product `⊗ₖ`.
   coordinate slices are scalar multiples of factors `B s` is a scalar multiple of `kroneckerPi B`.
 * `Matrix.reindex_kroneckerPi_finTwo`: reindexing a two-factor `kroneckerPi` by `piFinTwoEquiv`
   recovers the binary Kronecker product `A 0 ⊗ₖ A 1`.
+* `Matrix.kroneckerPi_mul_kroneckerPi_eq_of_forall`: Kronecker products of commuting squares
+  commute; in particular Kronecker products of intertwiners intertwine the Kronecker products.
+* `Matrix.exists_linearEquiv_vecMul_kroneckerPi_eq`: right multiplication by the Kronecker product
+  of invertible local intertwiners is a linear isomorphism of coordinate vectors intertwining right
+  multiplication by the Kronecker products.
 * `Matrix.kroneckerPi_mulVec_comp_funUnique` and
   `Matrix.star_comp_funUnique_dotProduct_kroneckerPi_mulVec_comp_funUnique`: over a `Unique`
   index type, `kroneckerPi A` acts and pairs as the single factor `A default`.
@@ -77,6 +82,14 @@ of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `[Co
 `[MonoidHomClass F R R']`, and universe-polymorphic `a b c : S → Type*`, and extended with
 `kroneckerPi_apply`, `transpose_kroneckerPi`, `conjTranspose_kroneckerPi`, `reindex_kroneckerPi`,
 and `reindex_kroneckerPi_finTwo`.
+
+`Matrix.kroneckerPi_mul_kroneckerPi_eq_of_forall` and
+`Matrix.exists_linearEquiv_vecMul_kroneckerPi_eq` are adapted from
+`New.Filling.Fits.exists_weylBesselEquiv` in `src/New/Spanning/Unfolding/PoincareSeries.lean` of
+the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
+descends from lsernau/grh-lean). There the local intertwiners are those between the Bessel systems
+and the Schur matrices at the infinite places; here they are arbitrary.
 -/
 
 public section
@@ -100,6 +113,15 @@ theorem kroneckerPi_apply {R : Type*} [CommMonoid R] (A : ∀ s : S, Matrix (a s
     (β : ∀ s : S, a s) (α : ∀ s : S, b s) :
     kroneckerPi A β α = ∏ s : S, A s (β s) (α s) := by
   rw [kroneckerPi, Matrix.of_apply]
+
+/-- The Kronecker product of two Kronecker products over `S` is the Kronecker product over `S` of
+the factorwise Kronecker products, after splitting families of pairs into pairs of families. -/
+theorem kroneckerPi_kronecker_kroneckerPi {R : Type*} [CommMonoid R] {d : S → Type*}
+    (A : ∀ s, Matrix (a s) (b s) R) (B : ∀ s, Matrix (c s) (d s) R) :
+    kroneckerPi A ⊗ₖ kroneckerPi B = (kroneckerPi fun s ↦ A s ⊗ₖ B s).submatrix
+      (Equiv.arrowProdEquivProdArrow S a c).symm (Equiv.arrowProdEquivProdArrow S b d).symm := by
+  ext ⟨p, q⟩ ⟨u, v⟩
+  simp [kroneckerPi_apply, Finset.prod_mul_distrib]
 
 /-- The Kronecker product of a finite family of matrix products is the product of their Kronecker
 products. -/
@@ -128,6 +150,22 @@ theorem prod_dotProduct_kroneckerPi_mulVec_prod {R : Type*} [CommSemiring R] [De
   classical
   rw [kroneckerPi_mulVec_prod]
   simp only [dotProduct, Fintype.prod_sum, Finset.prod_mul_distrib]
+
+/-- After a ring map `σ`, the conjugated pairing of a pure tensor with itself for a Kronecker
+    product of matrices is the product of the conjugated factor pairings. -/
+theorem star_comp_prod_dotProduct_kroneckerPi_mulVec_comp_prod {R T : Type*} [CommSemiring R]
+    [CommSemiring T] [StarMul T] [DecidableEq S] [∀ s, Fintype (a s)] (σ : R →+* T)
+    (G : ∀ s, Matrix (a s) (a s) T) (v : ∀ s, a s → R) :
+    star (σ ∘ fun j ↦ ∏ s, v s (j s)) ⬝ᵥ (kroneckerPi G *ᵥ (σ ∘ fun j ↦ ∏ s, v s (j s))) =
+      ∏ s, star (σ ∘ v s) ⬝ᵥ (G s *ᵥ (σ ∘ v s)) := by
+  have hσ : (σ ∘ fun j : ∀ s, a s ↦ ∏ s, v s (j s)) = fun j ↦ ∏ s, (σ ∘ v s) (j s) := by
+    funext j
+    exact map_prod σ _ _
+  have hstar : star (fun j : ∀ s, a s ↦ ∏ s, (σ ∘ v s) (j s)) =
+      fun j ↦ ∏ s, star (σ ∘ v s) (j s) := by
+    funext j
+    simp only [Pi.star_apply, star_prod]
+  rw [hσ, hstar, prod_dotProduct_kroneckerPi_mulVec_prod]
 
 /-- The Kronecker product of identity matrices is the identity matrix. -/
 @[simp]
@@ -423,6 +461,62 @@ theorem star_comp_funUnique_dotProduct_kroneckerPi_mulVec_comp_funUnique {R α �
       star u ⬝ᵥ (A default *ᵥ v) := by
   rw [kroneckerPi_mulVec_comp_funUnique]
   exact comp_equiv_dotProduct_comp_equiv (star u) (A default *ᵥ v) (Equiv.funUnique S α)
+
+section Intertwining
+
+variable [DecidableEq S] [∀ s, Fintype (b s)] {R : Type*} [CommSemiring R]
+
+/-- **Kronecker products of commuting squares commute.** If `A s * B s = C s * D s` at every `s`,
+then `kroneckerPi A * kroneckerPi B = kroneckerPi C * kroneckerPi D`. For `D = A` this says that a
+Kronecker product of intertwiners intertwines the Kronecker products. -/
+theorem kroneckerPi_mul_kroneckerPi_eq_of_forall {d : S → Type*} [∀ s, Fintype (d s)]
+    {A : ∀ s, Matrix (a s) (b s) R} {B : ∀ s, Matrix (b s) (c s) R}
+    {C : ∀ s, Matrix (a s) (d s) R} {D : ∀ s, Matrix (d s) (c s) R}
+    (h : ∀ s, A s * B s = C s * D s) :
+    kroneckerPi A * kroneckerPi B = kroneckerPi C * kroneckerPi D := by
+  rw [← kroneckerPi_mul, ← kroneckerPi_mul]
+  exact congrArg kroneckerPi (funext h)
+
+/-- **Products of local changes of coordinates.** Let `ρ s` and `σ s` be families of square
+matrices indexed by a type `G s`, and suppose that at each `s` a matrix `A s` with inverse `A' s`
+intertwines them: `A s * ρ s g = σ s g * A s`. Then right multiplication by `kroneckerPi A` is a
+linear isomorphism `L` from vectors indexed by `∀ s, a s` to vectors indexed by `∀ s, b s`, and it
+turns right multiplication by the Kronecker product of the `σ s (g s)` into right multiplication by
+the Kronecker product of the `ρ s (g s)`. -/
+theorem exists_linearEquiv_vecMul_kroneckerPi_eq [∀ s, Fintype (a s)] [∀ s, DecidableEq (a s)]
+    [∀ s, DecidableEq (b s)] {G : S → Type*} (ρ : ∀ s, G s → Matrix (b s) (b s) R)
+    (σ : ∀ s, G s → Matrix (a s) (a s) R) (A : ∀ s, Matrix (a s) (b s) R)
+    (A' : ∀ s, Matrix (b s) (a s) R) (hAA' : ∀ s, A s * A' s = 1) (hA'A : ∀ s, A' s * A s = 1)
+    (hA : ∀ s g, A s * ρ s g = σ s g * A s) :
+    ∃ L : ((∀ s, a s) → R) ≃ₗ[R] ((∀ s, b s) → R), (∀ x, L x = x ᵥ* kroneckerPi A) ∧
+      ∀ (g : ∀ s, G s) (x : (∀ s, a s) → R),
+        L x ᵥ* kroneckerPi (fun s ↦ ρ s (g s)) = L (x ᵥ* kroneckerPi fun s ↦ σ s (g s)) := by
+  let L := toLinearEquivRight'OfInv (M := kroneckerPi A') (M' := kroneckerPi A)
+    (by rw [← kroneckerPi_mul]; simp [hA'A]) (by rw [← kroneckerPi_mul]; simp [hAA'])
+  have hL (x) : L x = x ᵥ* kroneckerPi A := by
+    ext i
+    rw [toLinearEquivRight'OfInv_apply, toLinearMapRight'_apply]
+  refine ⟨L, hL, fun g x ↦ ?_⟩
+  rw [hL, hL, vecMul_vecMul, vecMul_vecMul,
+    kroneckerPi_mul_kroneckerPi_eq_of_forall fun s ↦ hA s (g s)]
+
+end Intertwining
+
+-- Adapted from `New.exists_weylRep_eq_submatrix_kronecker` in `WeightCongruence.lean`
+-- of the community Riemann Hypothesis repository at `bc0e48a9c6`
+-- (Apache 2.0, Copyright 2026 Anthropic, PBC).
+/-- **A Kronecker product splits along a set of indices.** The Kronecker product of a family of
+matrices is, after regrouping the indices of `P` and of `¬P`, the Kronecker product of the two
+partial products. -/
+theorem kroneckerPi_eq_submatrix_kronecker {R : Type*} [CommMonoid R]
+    (P : S → Prop) [DecidablePred P] (A : ∀ s, Matrix (a s) (b s) R) :
+    kroneckerPi A = (kroneckerPi (fun s : {s // P s} ↦ A s) ⊗ₖ
+      kroneckerPi (fun s : {s // ¬P s} ↦ A s)).submatrix
+        (Equiv.piEquivPiSubtypeProd P a) (Equiv.piEquivPiSubtypeProd P b) := by
+  ext x y
+  simp only [kroneckerPi_apply, submatrix_apply, kroneckerMap_apply,
+    Equiv.piEquivPiSubtypeProd_apply]
+  exact (Fintype.prod_subtype_mul_prod_subtype P fun s ↦ A s (x s) (y s)).symm
 
 end Matrix
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.MvPolynomial.Supported
+public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.MvPolynomial.PDeriv
@@ -22,7 +23,8 @@ variables of `s`, so two linear maps agree on it once they agree on these monomi
 
 The partial derivatives of such a polynomial are again polynomials in the variables of `s`
 (`MvPolynomial.pderiv_mem_supported`), and those along the variables outside `s` vanish
-(`MvPolynomial.pderiv_eq_zero_of_mem_supported`).
+(`MvPolynomial.pderiv_eq_zero_of_mem_supported`), as do the second derivatives along a pair of
+variables not both in `s` (`MvPolynomial.pderiv_pderiv_eq_zero_of_mem_supported`).
 
 The products of a polynomial in the variables of `s` and one in the variables of `t` span the
 polynomials in the variables of `s ∪ t` (`MvPolynomial.toSubmodule_supported_mul_supported`). For
@@ -32,8 +34,11 @@ of such products (`MvPolynomial.toSubmodule_range_rename_mul_range_rename`).
 The algebra endomorphism `MvPolynomial.restrictVars R s` keeps the variables of `s` and sends the
 other variables to zero. It keeps exactly the monomials all of whose variables lie in `s`
 (`MvPolynomial.coeff_restrictVars`), and it is a retraction onto `MvPolynomial.supported R s`
-(`MvPolynomial.restrictVars_eq_self_iff`). Setting a variable `X j` to zero kills `p` exactly
-when `X j` divides `p` (`MvPolynomial.restrictVars_compl_singleton_eq_zero_iff`).
+(`MvPolynomial.restrictVars_eq_self_iff`). It creates no new monomials
+(`MvPolynomial.support_restrictVars_subset`), so it preserves every space
+`MvPolynomial.restrictSupport R T` of polynomials whose exponent vectors lie in a set `T`
+(`MvPolynomial.restrictVars_mem_restrictSupport`). Setting a variable `X j` to zero kills `p`
+exactly when `X j` divides `p` (`MvPolynomial.restrictVars_compl_singleton_eq_zero_iff`).
 Polynomials given on the variables of each set of a
 family `A b`, which agree on the variables of every intersection `A b ∩ A b'`, are the restrictions
 of one polynomial when there are finitely many variables
@@ -52,6 +57,9 @@ facet ring to the vertices of a polytope.
 in `src/Lib/General/Algebra/MultivariatePolynomials.lean` of the community Riemann Hypothesis
 repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache
 2.0), which descends from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0).
+`MvPolynomial.pderiv_pderiv_eq_zero_of_mem_supported` is adapted from a step of
+`New.Rows.polyMatrixCoeff_eq_of_linSubst_eq_smul` in `src/Lib/SiegelWeil/Reproduction.lean` of the
+same repository at the same commit (Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -83,6 +91,14 @@ variables of `s`. -/
 theorem pderiv_mem_supported {s : Set σ} {p : MvPolynomial σ R} (hp : p ∈ supported R s) (i : σ) :
     pderiv i p ∈ supported R s :=
   mem_supported.2 ((Finset.coe_subset.2 (vars_pderiv_subset i p)).trans (mem_supported.1 hp))
+
+/-- The second partial derivatives of a polynomial in the variables of `s` along two variables
+that are not both in `s` vanish. -/
+theorem pderiv_pderiv_eq_zero_of_mem_supported {s : Set σ} {p : MvPolynomial σ R}
+    (hp : p ∈ supported R s) {i j : σ} (h : ¬(i ∈ s ∧ j ∈ s)) : pderiv i (pderiv j p) = 0 := by
+  by_cases hj : j ∈ s
+  · exact pderiv_eq_zero_of_mem_supported (pderiv_mem_supported hp j) fun hi ↦ h ⟨hi, hj⟩
+  · rw [pderiv_eq_zero_of_mem_supported hp hj, map_zero]
 
 /-! ### Products of polynomials in two sets of variables -/
 
@@ -147,6 +163,21 @@ theorem coeff_restrictVars (d : σ →₀ ℕ) [Decidable (↑d.support ⊆ s)] 
   rw [Finset.sum_eq_single d (fun e _ hed ↦ by simp [Ne.symm hed]) (fun hd ↦ by
     simp [notMem_support_iff.1 hd])]
   split_ifs <;> simp_all
+
+/-- Every monomial of `restrictVars R s p` is a monomial of `p`. -/
+theorem support_restrictVars_subset (s : Set σ) (p : MvPolynomial σ R) :
+    (restrictVars R s p).support ⊆ p.support := by
+  classical
+  intro d hd
+  rw [mem_support_iff, coeff_restrictVars] at hd
+  exact mem_support_iff.2 fun h ↦ hd (by rw [h, ite_self])
+
+/-- If the exponent vector of every monomial of `p` lies in `T`, then the same holds for
+`restrictVars R s p`. -/
+theorem restrictVars_mem_restrictSupport {T : Set (σ →₀ ℕ)} {p : MvPolynomial σ R}
+    (hp : p ∈ restrictSupport R T) (s : Set σ) : restrictVars R s p ∈ restrictSupport R T :=
+  (mem_restrictSupport_iff R).2 <|
+    (Finset.coe_subset.2 (support_restrictVars_subset s p)).trans ((mem_restrictSupport_iff R).1 hp)
 
 /-- A monomial all of whose variables lie in `s` is kept. -/
 theorem restrictVars_monomial_of_subset {d : σ →₀ ℕ} (hd : ↑d.support ⊆ s) (r : R) :

@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.RelativeProj.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
+import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
 # The blowup of a scheme along an ideal sheaf
@@ -45,7 +46,8 @@ algebras `Γ(X, U)[I(U)t]` are finitely generated, and the blowup is proper over
   (`opensRange_blowupChart`).
 * `AlgebraicGeometry.Scheme.IdealSheafData.isProper_blowupToBase`: the blowup along an ideal sheaf
   of finite type is proper; in particular every blowup of a locally noetherian scheme is proper
-  (`isProper_blowupToBase_of_isLocallyNoetherian`).
+  (`isProper_blowupToBase_of_isLocallyNoetherian`), and the blowup of a Noetherian scheme is
+  Noetherian (`isNoetherian_blowup`).
 
 ## References
 
@@ -284,6 +286,10 @@ ideal sheaf is of finite type, so `Bl_I X ⟶ X` is proper for every ideal sheaf
 instance isProper_blowupToBase_of_isLocallyNoetherian [IsLocallyNoetherian X] :
     IsProper I.blowupToBase :=
   I.isProper_blowupToBase I.fg_ideal
+
+/-- **The blowup of a Noetherian scheme is Noetherian**, being of finite type over it. -/
+theorem isNoetherian_blowup [IsNoetherian X] : IsNoetherian I.blowup :=
+  isNoetherian_of_finiteType I.blowupToBase
 
 end Blowup
 

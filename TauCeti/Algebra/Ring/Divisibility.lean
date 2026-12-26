@@ -118,14 +118,8 @@ theorem natCast_add_one_dvd_pow {R : Type*} [CommSemiring R] {p : ℕ} (hp : p.P
 divides a finite product of consecutive factors starting at any index. -/
 theorem exists_dvd_prod_Ico_pow_sub_one (q : R) {s : R}
     (hs : s ∈ Submonoid.closure (Set.range fun n : ℕ ↦ q ^ (n + 1) - 1)) (i : ℕ) :
-    ∃ j ≥ i, s ∣ ∏ k ∈ Finset.Ico i j, (q ^ (k + 1) - 1) := by
-  refine exists_dvd_prod_Ico_of_mem_closure_range ?_ hs i
-  intro i j
-  let m := (j + 1) * (i + 1)
-  have hm : i + 1 ≤ m := Nat.le_mul_of_pos_left _ j.succ_pos
-  have hsucc : m - 1 + 1 = m := by omega
-  refine ⟨m - 1, by omega, ?_⟩
-  rw [hsucc]
-  exact pow_one_sub_dvd_pow_mul_sub_one q (j + 1) (i + 1)
+    ∃ j ≥ i, s ∣ ∏ k ∈ Finset.Ico i j, (q ^ (k + 1) - 1) :=
+  exists_dvd_prod_Ico_of_dvd_mul (f := fun m ↦ q ^ m - 1)
+    (fun m k _ _ ↦ pow_one_sub_dvd_pow_mul_sub_one q m k) hs i
 
 end TauCeti

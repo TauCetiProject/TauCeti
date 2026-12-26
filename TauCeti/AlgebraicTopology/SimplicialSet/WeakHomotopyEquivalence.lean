@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.InternalHom
 
 /-!
 # Weak homotopy equivalences of simplicial sets
@@ -40,6 +41,11 @@ homotopy equivalence, which is Kerodon's definition of weak contractibility.
   complexes, weak homotopy equivalences are homotopy equivalences.
 * `SSet.IsWeakHomotopyEquivalence.of_precomp`, `SSet.IsWeakHomotopyEquivalence.of_postcomp`:
   two out of three, and `SSet.IsWeakHomotopyEquivalence.of_comp_of_comp`: two out of six.
+* `SSet.IsWeakHomotopyEquivalence.bijective_mapπ₀`: weak homotopy equivalences induce bijections on
+  connected components.
+* `SSet.isWeakHomotopyEquivalence_pre_app`: restriction `Fun(Y, Z) ⟶ Fun(X, Z)` along a weak
+  homotopy equivalence, for a Kan complex `Z`, is a weak homotopy equivalence, and not merely a
+  bijection on connected components.
 * `SSet.isWeaklyContractible_op_iff`: opposite preserves and reflects weak contractibility.
 * `SSet.isWeaklyContractible_iff_isWeakHomotopyEquivalence`: `K` is weakly contractible exactly
   when `K ⟶ Δ[0]` is a weak homotopy equivalence.
@@ -182,7 +188,58 @@ lemma nonempty [IsWeakHomotopyEquivalence f] [Y.Nonempty] : X.Nonempty := by
   obtain ⟨y⟩ := ‹Y.Nonempty›
   exact (h.app _ y).elim
 
+/-- A weak homotopy equivalence induces a bijection on connected components. -/
+lemma bijective_mapπ₀ [IsWeakHomotopyEquivalence f] : Function.Bijective (mapπ₀ f) := by
+  -- Maps from `X` to the discrete simplicial set on `ι` are functions `π₀ X → ι`, naturally in `X`,
+  -- and homotopic such maps are equal.
+  let ι := ULift.{u} Bool
+  refine ⟨(Function.surjective_comp_right_iff_injective (γ := ι)).1 fun s ↦ ?_,
+    (Function.injective_comp_right_iff_surjective (γ := ι)).1 fun s s' h ↦ ?_⟩
+  · obtain ⟨g, ⟨H⟩⟩ := exists_homotopy f ((homConstEquiv ι X).symm s)
+    refine ⟨homConstEquiv ι Y g, (homConstEquiv_comp ι f g).symm.trans ?_⟩
+    rw [H.eq_of_const, Equiv.apply_symm_apply]
+  · obtain ⟨g, rfl⟩ := (homConstEquiv ι Y).surjective s
+    obtain ⟨g', rfl⟩ := (homConstEquiv ι Y).surjective s'
+    have h' : f ≫ g = f ≫ g' := (homConstEquiv ι X).injective (by
+      rw [homConstEquiv_comp, homConstEquiv_comp]
+      exact h)
+    obtain ⟨H⟩ := nonempty_homotopy f ⟨.ofEq (congrArg _ h')⟩
+    rw [H.eq_of_const]
+
 end IsWeakHomotopyEquivalence
+
+/-- For a weak homotopy equivalence `f : X ⟶ Y` and a Kan complex `Z`, two maps to `Fun(Y, Z)` are
+homotopic as soon as their composites with `Fun(Y, Z) ⟶ Fun(X, Z)` are. -/
+private lemma nonempty_homotopy_of_comp_pre_app (f : X ⟶ Y) [IsWeakHomotopyEquivalence f]
+    {K : SSet.{u}} [KanComplex Z] {g h : K ⟶ (ihom Y).obj Z}
+    (H : Homotopy (g ≫ (pre f).app Z) (h ≫ (pre f).app Z)) : Nonempty (Homotopy g h) := by
+  have H' := H.ihomSwap
+  rw [ihomSwapEquiv_comp_pre_app, ihomSwapEquiv_comp_pre_app] at H'
+  obtain ⟨H'⟩ := IsWeakHomotopyEquivalence.nonempty_homotopy f ⟨H'⟩
+  simpa only [← ihomSwapEquiv_symm Y K Z, Equiv.symm_apply_apply] using
+    Nonempty.intro H'.ihomSwap
+
+/-- For a weak homotopy equivalence `f : X ⟶ Y` and a Kan complex `Z`, every map to `Fun(X, Z)`
+lifts along `Fun(Y, Z) ⟶ Fun(X, Z)` up to homotopy. -/
+private lemma exists_homotopy_comp_pre_app (f : X ⟶ Y) [IsWeakHomotopyEquivalence f]
+    {K : SSet.{u}} [KanComplex Z] (k : K ⟶ (ihom X).obj Z) :
+    ∃ g : K ⟶ (ihom Y).obj Z, Nonempty (Homotopy (g ≫ (pre f).app Z) k) := by
+  obtain ⟨h, ⟨H⟩⟩ := IsWeakHomotopyEquivalence.exists_homotopy f (ihomSwapEquiv X K Z k)
+  obtain ⟨g, rfl⟩ := (ihomSwapEquiv Y K Z).surjective h
+  refine ⟨g, ?_⟩
+  rw [← ihomSwapEquiv_comp_pre_app] at H
+  simpa only [← ihomSwapEquiv_symm X K Z, Equiv.symm_apply_apply] using
+    Nonempty.intro H.ihomSwap
+
+/-- Restriction `Fun(Y, Z) ⟶ Fun(X, Z)` along a weak homotopy equivalence `f : X ⟶ Y`, for a Kan
+complex `Z`, is a weak homotopy equivalence. -/
+instance isWeakHomotopyEquivalence_pre_app (f : X ⟶ Y) [IsWeakHomotopyEquivalence f] (Z : SSet.{u})
+    [KanComplex Z] : IsWeakHomotopyEquivalence ((pre f).app Z) := by
+  obtain ⟨g, ⟨H⟩⟩ := exists_homotopy_comp_pre_app f (𝟙 ((ihom X).obj Z))
+  have H' := H.precomp ((pre f).app Z)
+  rw [← Category.assoc, Category.comp_id, ← Category.id_comp ((pre f).app Z)] at H'
+  obtain ⟨K⟩ := nonempty_homotopy_of_comp_pre_app f H'
+  exact .of_homotopy _ K H
 
 /-- The morphism property detected by mapping into Kan complexes. -/
 def weakHomotopyEquivalences : MorphismProperty SSet.{u} :=
@@ -261,31 +318,11 @@ lemma isWeaklyContractible_iff_isWeakHomotopyEquivalence {K : SSet.{u}} (p : K �
       have H' := H.precomp (const x : Δ[0] ⟶ K)
       rw [← Category.assoc, ← Category.assoc, hx, Category.id_comp, Category.id_comp] at H'
       exact ⟨H'⟩
-  · obtain ⟨x⟩ := IsWeakHomotopyEquivalence.nonempty p
-    refine ⟨evalAt x Z, ⟨.ofEq (congrArg _ (constMaps_evalAt K x Z))⟩, ?_⟩
-    -- Write `M = Fun(K, Z)`. Both `evalAt x Z ≫ constMaps K Z` and `𝟙 M` are adjoint to maps
-    -- `K ⟶ Fun(M, Z)`: the evaluation map `E` and its precomposite with the constant map at `x`.
-    let M := (ihom K).obj Z
-    let E : K ⟶ (ihom M).obj Z := curry ((β_ M K).hom ≫ (ihom.ev K).app Z)
-    -- Since `p` is a weak homotopy equivalence, `E` is homotopic to a map through `Δ[0]`, which
-    -- is unchanged by precomposition with the constant map at `x`.
-    obtain ⟨H⟩ : Nonempty (Homotopy (const x ≫ E) E) := by
-      obtain ⟨h, ⟨H⟩⟩ := IsWeakHomotopyEquivalence.exists_homotopy p E
-      have hc : (const x : K ⟶ K) ≫ p = p := stdSimplex.isTerminalObj₀.hom_ext _ _
-      have H' := H.precomp (const x : K ⟶ K)
-      rw [← Category.assoc, hc] at H'
-      obtain ⟨H'⟩ := H'.nonempty_symm
-      exact H'.nonempty_trans H
-    -- Transposing this homotopy across the braiding `K ⊗ M ≅ M ⊗ K` gives the required homotopy.
-    have H' := (H.uncurry.precomp (β_ K M).hom).curry
-    have h₁ : curry ((β_ K M).hom ≫ uncurry E) = 𝟙 M := by
-      rw [uncurry_curry, SymmetricCategory.symmetry_assoc, ← uncurry_id_eq_ev, curry_uncurry]
-    have h₂ : curry ((β_ K M).hom ≫ uncurry (const x ≫ E)) = evalAt x Z ≫ constMaps K Z := by
-      have hs : (β_ K M).hom ≫ M ◁ const x ≫ (β_ M K).hom = snd K M ≫ lift (const x) (𝟙 M) := by
-        ext : 1 <;> simp
-      rw [evalAt_constMaps, uncurry_natural_left, uncurry_curry, evalAt_eq, reassoc_of% hs]
-    rw [h₁, h₂] at H'
-    exact ⟨H'⟩
+  · -- The constant maps out of `K` are those out of `Δ[0]`, restricted along `p`.
+    obtain ⟨g, ⟨H₁⟩, ⟨H₂⟩⟩ := IsWeaklyContractible.exists_homotopyInverse (K := Δ[0]) Z
+    have := IsWeakHomotopyEquivalence.of_homotopy _ H₁ H₂
+    rw [← isWeakHomotopyEquivalence_iff_exists_homotopy_inverse, ← constMaps_pre K p Z]
+    infer_instance
 
 /-- The map from a weakly contractible simplicial set to `Δ[0]` is a weak homotopy equivalence. -/
 instance {K : SSet.{u}} [IsWeaklyContractible K] (p : K ⟶ Δ[0]) :

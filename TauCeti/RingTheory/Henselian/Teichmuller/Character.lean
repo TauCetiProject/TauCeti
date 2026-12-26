@@ -105,7 +105,7 @@ theorem residue_teichmullerCharacter_apply (ψ : Γ →* (ResidueField R)ˣ) (g 
   residue_teichmuller R (ψ g)
 
 /-- The Teichmüller lift of `ψ` reduces to `ψ`, as characters. -/
-@[simp]
+@[simp high]
 theorem unitsMap_residue_comp_teichmullerCharacter (ψ : Γ →* (ResidueField R)ˣ) :
     (Units.map (residue R : R →* ResidueField R)).comp (teichmullerCharacter R ψ) = ψ :=
   MonoidHom.ext fun g ↦ unitsMap_residue_teichmuller R (ψ g)
@@ -264,7 +264,7 @@ theorem teichmullerCharacter_mul_principalUnitCharacter (χ : Γ →* Rˣ) :
   simp
 
 /-- The principal-unit part of a character reduces to the trivial character. -/
-@[simp]
+@[simp high]
 theorem unitsMap_residue_comp_principalUnitCharacter (χ : Γ →* Rˣ) :
     (Units.map (residue R : R →* ResidueField R)).comp (principalUnitCharacter R χ) = 1 := by
   rw [principalUnitCharacter, MonoidHom.comp_mul, MonoidHom.comp_inv,

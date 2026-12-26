@@ -69,6 +69,33 @@ private theorem abs_div_two_mem_Ioo_of_mem_Ioo {s : ι → Fin 4} {i : ι} (hi :
   · rw [abs_of_pos (by linarith)]
     exact ⟨⟨by linarith, by linarith⟩, by linarith⟩
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- On a Whitney cube separated from zero in coordinate `i`, the reciprocal Haar profile
+cancels the Fourier factor of the Haar convolution at the corresponding coordinate scale.
+This identity includes the faces of the half-open cube and both signs of the coordinate. -/
+@[simp]
+theorem dyadicWhitneyProfile_inv_fourier_shiftCorrelation_haarStep_mul [Finite ι]
+    {s : ι → Fin 4} {i : ι} (hi : s i = 0 ∨ s i = 3) {k : ℤ}
+    {ξ : EuclideanSpace ℝ ι}
+    (hξ : WithLp.ofLp ξ ∈ dyadicCube k (dyadicWhitneyPosition s)) :
+    dyadicWhitneyProfile s i (fun t ↦
+      (𝓕 (fun y ↦ ((shiftCorrelation (E := ℝ) haarStep y : ℝ) : ℂ)) (|t| / 2))⁻¹) ξ *
+        𝓕 (fun y ↦ ((shiftCorrelation (E := ℝ) haarStep y : ℝ) : ℂ)) (ξ i / 2 ^ k / 2) = 1 := by
+  classical
+  let := Fintype.ofFinite ι
+  have hs : s ∈ dyadicWhitneyShapes := mem_dyadicWhitneyShapes.mpr ⟨i, hi⟩
+  have hband := abs_div_two_mem_Icc_of_mem_Ico hi
+    (div_mem_Ico_of_mem_dyadicCube_whitneyPosition hξ)
+  have hne : 𝓕 (fun y ↦ ((shiftCorrelation (E := ℝ) haarStep y : ℝ) : ℂ))
+      (|ξ i / 2 ^ k| / 2) ≠ 0 :=
+    norm_pos_iff.mp ((by positivity : 0 < 4 / Real.pi ^ 2).trans_le
+      (le_norm_fourier_shiftCorrelation_haarStep hband))
+  have habs : |ξ i / 2 ^ k| / 2 = |ξ i / 2 ^ k / 2| := by
+    simp only [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+  rw [habs, fourier_shiftCorrelation_haarStep_abs] at hne
+  rw [dyadicWhitneyProfile_of_mem hs hξ, habs, fourier_shiftCorrelation_haarStep_abs,
+    inv_mul_cancel₀ hne]
+
 /-- **The reciprocal Haar cutoff on one Whitney shape has Mihlin bound nine.** Let the `i`-th
 coordinate of the Whitney shape `s` be outer (`s i = 0` or `s i = 3`). The symbol equal, on the
 Whitney cube of shape `s` at scale `2 ^ k`, to the reciprocal of the Fourier transform of the even

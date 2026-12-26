@@ -19,8 +19,8 @@ import TauCeti.Geometry.Manifold.Complex.Analytic
 Let `Γ ≤ PSL(2, ℝ)` be discrete, `g ∈ PSL(2, ℝ)`, and let `Γ' = g Γ g⁻¹`, written
 `ConjAct.toConjAct g • Γ = Γ'`. Translation by `g` induces a map
 `Subgroup.compactifiedQuotientConj` of compactified quotients: on the coarse quotient it is the
-homeomorphism `Subgroup.quotientConjHomeomorph` sending the orbit of `z` to the orbit of `g • z`,
-and at the cusps it is the bijection `Subgroup.cuspOrbitConjEquiv` of cusp orbits.
+homeomorphism `TauCeti.MulAction.orbitRelQuotientSMulHomeomorph` sending the orbit of `z` to the
+orbit of `g • z`, and at the cusps it is the bijection `Subgroup.cuspOrbitConjEquiv` of cusp orbits.
 
 This map is a biholomorphism, `Subgroup.CompactifiedQuotient.conjBiholomorph`, whose inverse is the
 map induced by `g⁻¹`. Along the coarse quotient this is holomorphic descent. At a cusp, transport
@@ -72,13 +72,14 @@ variable {Γ Γ' : Subgroup PSL(2, ℝ)} {g : PSL(2, ℝ)}
 orbit of `z` to the orbit of `g • z`, and the cusp orbit of `c` to the cusp orbit of `g • c`. -/
 def compactifiedQuotientConj (h : ConjAct.toConjAct g • Γ = Γ') :
     Γ.CompactifiedQuotient → Γ'.CompactifiedQuotient
-  | .ofQuotient p => .ofQuotient (quotientConjHomeomorph h p)
+  | .ofQuotient p => .ofQuotient (TauCeti.MulAction.orbitRelQuotientSMulHomeomorph g h p)
   | .ofCusp C => .ofCusp (cuspOrbitConjEquiv h C)
 
 @[simp]
 theorem compactifiedQuotientConj_ofQuotient (h : ConjAct.toConjAct g • Γ = Γ')
     (p : orbitRel.Quotient Γ ℍ) :
-    compactifiedQuotientConj h (.ofQuotient p) = .ofQuotient (quotientConjHomeomorph h p) :=
+    compactifiedQuotientConj h (.ofQuotient p) =
+      .ofQuotient (TauCeti.MulAction.orbitRelQuotientSMulHomeomorph g h p) :=
   (rfl)
 
 @[simp]
@@ -95,7 +96,7 @@ theorem compactifiedQuotientConj_compactifiedQuotientConj (h : ConjAct.toConjAct
   cases x with
   | ofQuotient p =>
     rw [compactifiedQuotientConj_ofQuotient, compactifiedQuotientConj_ofQuotient,
-      ← quotientConjHomeomorph_symm h, Homeomorph.symm_apply_apply]
+      ← TauCeti.MulAction.orbitRelQuotientSMulHomeomorph_symm g h, Homeomorph.symm_apply_apply]
   | ofCusp C =>
     rw [compactifiedQuotientConj_ofCusp, compactifiedQuotientConj_ofCusp,
       ← cuspOrbitConjEquiv_symm h, Equiv.symm_apply_apply]
@@ -119,7 +120,8 @@ theorem compactifiedQuotientConj_comp {Γ'' : Subgroup PSL(2, ℝ)} {g' : PSL(2,
   cases x with
   | ofQuotient p =>
       simp only [comp_apply, compactifiedQuotientConj_ofQuotient]
-      rw [← Homeomorph.trans_apply, quotientConjHomeomorph_trans]
+      rw [← Homeomorph.trans_apply,
+        TauCeti.MulAction.orbitRelQuotientSMulHomeomorph_trans g g' h h']
   | ofCusp C =>
       simp only [comp_apply, compactifiedQuotientConj_ofCusp]
       rw [← Equiv.trans_apply, cuspOrbitConjEquiv_trans]
@@ -134,7 +136,7 @@ theorem compactifiedQuotientConj_of_mem (hg : g ∈ Γ) (h : ConjAct.toConjAct g
       induction p using Quotient.inductionOn with
       | h z =>
         rw [compactifiedQuotientConj_ofQuotient, id,
-          quotientConjHomeomorph_mk]
+          TauCeti.MulAction.orbitRelQuotientSMulHomeomorph_mk]
         exact congrArg _ (Quotient.sound (orbitRel_apply.mpr (mem_orbit z (⟨g, hg⟩ : Γ))))
   | ofCusp C =>
       obtain ⟨c, rfl⟩ := cuspOrbitMk_surjective C
@@ -168,7 +170,7 @@ theorem mapsTo_compactifiedQuotientConj_cuspNhd (h : ConjAct.toConjAct g • Γ 
   cases x with
   | ofQuotient p =>
       obtain ⟨z, hz, rfl⟩ := (ofQuotient_mem_cuspNhd_iff D A).mp hx
-      rw [compactifiedQuotientConj_ofQuotient, quotientConjHomeomorph_mk,
+      rw [compactifiedQuotientConj_ofQuotient, TauCeti.MulAction.orbitRelQuotientSMulHomeomorph_mk,
         ofQuotient_mem_cuspNhd_iff]
       exact ⟨g • z, (smul_mem_horodisc_conj_iff D h).mpr hz, rfl⟩
   | ofCusp C =>
@@ -191,7 +193,7 @@ theorem cuspChart_conj_compactifiedQuotientConj (h : ConjAct.toConjAct g • Γ 
   cases x with
   | ofQuotient p =>
       obtain ⟨z, hz, rfl⟩ := (ofQuotient_mem_cuspNhd_iff D A).mp hx
-      rw [compactifiedQuotientConj_ofQuotient, quotientConjHomeomorph_mk,
+      rw [compactifiedQuotientConj_ofQuotient, TauCeti.MulAction.orbitRelQuotientSMulHomeomorph_mk,
         cuspChart_ofQuotient_mk _ _ ((smul_mem_horodisc_conj_iff D h).mpr hz),
         cuspChart_ofQuotient_mk D hA hz, coordinate_conj_smul]
   | ofCusp C =>
@@ -209,7 +211,8 @@ theorem continuous_compactifiedQuotientConj (h : ConjAct.toConjAct g • Γ = Γ
   cases x with
   | ofQuotient p =>
       have hcomp : ContinuousAt (compactifiedQuotientConj h ∘ ofQuotient) p :=
-        (continuous_ofQuotient.comp (quotientConjHomeomorph h).continuous).continuousAt
+        (continuous_ofQuotient.comp
+          (TauCeti.MulAction.orbitRelQuotientSMulHomeomorph g h).continuous).continuousAt
       exact isOpenEmbedding_ofQuotient.continuousAt_iff.mp hcomp
   | ofCusp C =>
       obtain ⟨D, rfl⟩ := CuspDatum.cuspOrbit_surjective C
@@ -228,7 +231,7 @@ theorem mdifferentiable_compactifiedQuotientConj (h : ConjAct.toConjAct g • Γ
   cases x with
   | ofQuotient p =>
       exact mdifferentiableAt_comp_ofQuotient_iff.mp
-        ((mdifferentiable_ofQuotient _).comp p (mdifferentiable_quotientConjHomeomorph h p))
+        ((mdifferentiable_ofQuotient _).comp p (mdifferentiable_orbitRelQuotientSMulHomeomorph h p))
   | ofCusp C =>
       obtain ⟨D, rfl⟩ := CuspDatum.cuspOrbit_surjective C
       let e := cuspChart D le_rfl
@@ -268,7 +271,7 @@ def conjBiholomorph (h : ConjAct.toConjAct g • Γ = Γ') :
       cases x with
       | ofQuotient p =>
         rw [compactifiedQuotientConj_ofQuotient, compactifiedQuotientConj_ofQuotient,
-          ← quotientConjHomeomorph_symm h, Homeomorph.apply_symm_apply]
+          ← TauCeti.MulAction.orbitRelQuotientSMulHomeomorph_symm g h, Homeomorph.apply_symm_apply]
       | ofCusp C =>
         rw [compactifiedQuotientConj_ofCusp, compactifiedQuotientConj_ofCusp,
           ← cuspOrbitConjEquiv_symm h, Equiv.apply_symm_apply]

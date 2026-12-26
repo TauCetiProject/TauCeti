@@ -86,7 +86,7 @@ theorem repr_rightPermTensorActionAlgHom_apply_tensorPowerBasis
   rw [rightPermTensorActionAlgHom_op]
   simpa only [Equiv.Perm.inv_def, Equiv.symm_symm, MonoidAlgebra.coeff_antipode,
     CommSemiring.antipode_eq_id, LinearMap.id_apply, inv_inv, Function.comp_def] using
-    repr_permTensorActionAlgHom_apply_tensorPowerBasis
+    repr_permTensorActionAlgHom_tensorPowerBasis_of_injective
     (HopfAlgebra.antipode R a) hI σ⁻¹
 
 /-- The right place action is faithful when the tensor degree does not exceed the dimension. -/

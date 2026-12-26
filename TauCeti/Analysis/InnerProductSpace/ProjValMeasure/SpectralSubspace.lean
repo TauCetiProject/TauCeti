@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.PpSpectrum
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.ScSpectrum
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Decomposition.NullPart
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
@@ -41,6 +42,13 @@ they are values of `P` on a measurable partition of `X`.
 
 ## Main results
 
+* `TauCeti.ProjValMeasure.commute_proj_starProjection`: the orthogonal projection onto a
+  subspace invariant under `P(B)` commutes with `P(B)`.
+* `TauCeti.ProjValMeasure.absolutelyContinuous_diag_starProjection`: projecting a dominating
+  vector onto a subspace closed under diagonal-measure domination preserves domination of
+  the diagonal measures of vectors in that subspace.
+* `TauCeti.ProjValMeasure.ppSpectrum_eq_empty_iff_ppSubspace_eq_bot` and its analogues: the spectrum
+  of each type is empty exactly when the subspace of that type is zero.
 * `TauCeti.ProjValMeasure.isClosed_ppSubspace`, `TauCeti.ProjValMeasure.isClosed_acSubspace`,
   `TauCeti.ProjValMeasure.isClosed_scSubspace`: they are closed.
 * `TauCeti.ProjValMeasure.commute_proj_starProjection_ppSubspace` and its analogues: the orthogonal
@@ -114,16 +122,46 @@ private theorem isClosed_of_forall_mem {U : Submodule ℂ H}
   refine hU g x hg (P.absolutelyContinuous_diag_sum_of_mem_topologicalClosure_span g x ?_)
   exact mem_closure_of_tendsto hgx (.of_forall fun n ↦ Submodule.subset_span ⟨n, rfl⟩)
 
+end Aux
+
+/-! ### Commutation and domination for orthogonal projections -/
+
 /-- The orthogonal projection onto a subspace invariant under `P(B)` commutes with `P(B)`, which is
 self-adjoint. -/
-private theorem commute_proj_starProjection {U : Submodule ℂ H} [U.HasOrthogonalProjection]
-    {B : Set X} (hB : MeasurableSet B) (hU : ∀ x ∈ U, P.proj B hB x ∈ U) :
+theorem commute_proj_starProjection (P : ProjValMeasure X H) {U : Submodule ℂ H}
+    [U.HasOrthogonalProjection] {B : Set X} (hB : MeasurableSet B)
+    (hU : ∀ x ∈ U, P.proj B hB x ∈ U) :
     Commute (P.proj B hB) U.starProjection :=
   (Submodule.isReducing_coe_iff_commute_starProjection.1
     ((ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.1
       (P.isSelfAdjoint_proj B hB)).isReducing_iff_mem_invtSubmodule U |>.2 hU)).symm
 
-end Aux
+/-- If a subspace is closed under domination of diagonal measures, the orthogonal projection
+of a vector onto it dominates every diagonal measure of a vector in the subspace that the
+original vector dominates. -/
+theorem absolutelyContinuous_diag_starProjection (P : ProjValMeasure X H) {ψ x : H}
+    (h : P.diag x ≪ P.diag ψ) (U : Submodule ℂ H) [U.HasOrthogonalProjection]
+    (hU : ∀ {x y : H}, x ∈ U → P.diag y ≪ P.diag x → y ∈ U)
+    (hx : x ∈ U) : P.diag x ≪ P.diag (U.starProjection ψ) := by
+  let S : Set X := {t | (P.diag x).rnDeriv (P.diag ψ) t ≠ 0}
+  have hS : MeasurableSet S := ((measurable_rnDeriv _ _) (measurableSet_singleton 0)).compl
+  -- On the nonzero density set the two measures have the same null sets.
+  have hdiag : MeasureTheory.ae (P.diag x) = MeasureTheory.ae (P.diag (P.proj S hS ψ)) := by
+    rw [P.diag_proj]
+    exact h.ae_eq_ae_restrict_rnDeriv_ne_zero
+  have hmem : P.proj S hS ψ ∈ U := hU hx hdiag.ge.absolutelyContinuous_of_ae
+  -- Closure under domination gives invariance under the self-adjoint spectral projection.
+  have hinv (y : H) (hy : y ∈ U) : P.proj S hS y ∈ U := by
+    apply hU hy
+    rw [P.diag_proj]
+    exact absolutelyContinuous_restrict
+  have hcomm := P.commute_proj_starProjection hS hinv
+  have heq : P.proj S hS (U.starProjection ψ) = P.proj S hS ψ := by
+    rw [← mul_apply_eq_comp, hcomm.eq, mul_apply_eq_comp,
+      U.starProjection_eq_self_iff.2 hmem]
+  refine hdiag.le.absolutelyContinuous_of_ae.trans ?_
+  rw [← heq, P.diag_proj]
+  exact absolutelyContinuous_restrict
 
 /-! ### The three subspaces -/
 
@@ -200,6 +238,24 @@ theorem spectrumOf_mem_scSubspace [TopologicalSpace X] :
     P.spectrumOf (· ∈ P.scSubspace ν) = P.scSpectrum ν := by
   simp only [mem_scSubspace_iff]
 
+/-- On a hereditarily Lindelöf space, the pure point spectrum is empty exactly when the
+pure point subspace is zero. -/
+theorem ppSpectrum_eq_empty_iff_ppSubspace_eq_bot [TopologicalSpace X]
+    [HereditarilyLindelofSpace X] : P.ppSpectrum = ∅ ↔ P.ppSubspace = ⊥ := by
+  rw [← spectrumOf_mem_ppSubspace, spectrumOf_eq_empty_iff, Submodule.eq_bot_iff]
+
+/-- On a hereditarily Lindelöf space, the absolutely continuous spectrum is empty exactly when the
+absolutely continuous subspace is zero. -/
+theorem acSpectrum_eq_empty_iff_acSubspace_eq_bot [TopologicalSpace X]
+    [HereditarilyLindelofSpace X] : P.acSpectrum ν = ∅ ↔ P.acSubspace ν = ⊥ := by
+  rw [← spectrumOf_mem_acSubspace, spectrumOf_eq_empty_iff, Submodule.eq_bot_iff]
+
+/-- On a hereditarily Lindelöf space, the singular continuous spectrum is empty exactly when the
+singular continuous subspace is zero. -/
+theorem scSpectrum_eq_empty_iff_scSubspace_eq_bot [TopologicalSpace X]
+    [HereditarilyLindelofSpace X] : P.scSpectrum ν = ∅ ↔ P.scSubspace ν = ⊥ := by
+  rw [← spectrumOf_mem_scSubspace, spectrumOf_eq_empty_iff, Submodule.eq_bot_iff]
+
 /-! ### Closedness -/
 
 /-- The pure point subspace is closed. -/
@@ -253,18 +309,18 @@ variable (P ν)
 /-- The orthogonal projection onto the pure point subspace commutes with every `P(B)`. -/
 theorem commute_proj_starProjection_ppSubspace (B : Set X) (hB : MeasurableSet B) :
     Commute (P.proj B hB) P.ppSubspace.starProjection :=
-  commute_proj_starProjection hB fun _ ↦ proj_apply_mem_ppSubspace hB
+  P.commute_proj_starProjection hB fun _ ↦ proj_apply_mem_ppSubspace hB
 
 /-- The orthogonal projection onto the absolutely continuous subspace commutes with every
 `P(B)`. -/
 theorem commute_proj_starProjection_acSubspace (B : Set X) (hB : MeasurableSet B) :
     Commute (P.proj B hB) (P.acSubspace ν).starProjection :=
-  commute_proj_starProjection hB fun _ ↦ proj_apply_mem_acSubspace hB
+  P.commute_proj_starProjection hB fun _ ↦ proj_apply_mem_acSubspace hB
 
 /-- The orthogonal projection onto the singular continuous subspace commutes with every `P(B)`. -/
 theorem commute_proj_starProjection_scSubspace (B : Set X) (hB : MeasurableSet B) :
     Commute (P.proj B hB) (P.scSubspace ν).starProjection :=
-  commute_proj_starProjection hB fun _ ↦ proj_apply_mem_scSubspace hB
+  P.commute_proj_starProjection hB fun _ ↦ proj_apply_mem_scSubspace hB
 
 /-! ### Orthogonality -/
 

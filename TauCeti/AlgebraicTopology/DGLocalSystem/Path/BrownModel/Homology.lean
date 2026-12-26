@@ -72,6 +72,8 @@ semi-free, carries it to a quasi-isomorphism. So the homology of `B` with coeffi
   computed by `M`, to the homology of `E`.
 * `TauCeti.BrownModel.liftingHomologyIso`: the same with coefficients in `C_*(F)_Φ`, for a
   transitive lifting function `Φ`.
+* `TauCeti.BrownModel.fibrationHomologyIsoOfCocycleEq`: the isomorphism
+  `TauCeti.BrownModel.fibrationHomologyIso` for a cocycle equal to that of the model.
 
 ## Main results
 
@@ -83,7 +85,9 @@ semi-free, carries it to a quasi-isomorphism. So the homology of `B` with coeffi
 * `TauCeti.BrownModel.coefficientCochainComplexMap_comp_fibrationComparisonCochainMap`: naturality
   of the fibration comparison in maps over `B`.
 * `TauCeti.BrownModel.homologyMap_coefficientCochainComplexMap_fibrationHomologyIso_hom`:
-  naturality of the homology isomorphism in maps over `B`.
+  naturality of the homology isomorphism in maps over `B`, and
+  `TauCeti.BrownModel.homologyMap_coefficientCochainComplexMap_fibrationHomologyIsoOfCocycleEq_hom`
+  for a cocycle equal to that of the model.
 
 ## References
 
@@ -316,6 +320,52 @@ theorem homologyMap_coefficientCochainComplexMap_fibrationHomologyIso_hom
     extendHomologyIso_hom_naturality, Category.assoc]
 
 end Comparison
+
+/-! ### Brown's theorem for a cocycle equal to that of the model -/
+
+section CocycleEq
+
+variable {Z W B : Type u} [TopologicalSpace Z] [TopologicalSpace W] [TopologicalSpace B]
+  {b : B} {H : Type*} {R : Type u} [CommRing R] {P : Type u} {ind : P → ℤ} {p : C(Z, B)}
+  {q : C(W, B)}
+  {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+    (cubicalChainGrading (MooreLoopSpace B b) R) (cubicalChainDifferential (MooreLoopSpace B b) R)
+    P ind}
+  {M : BrownModel B b H R P ind} (hm : M.cocycle = m)
+
+/-- **Brown's isomorphism for a cocycle equal to that of the model**: for a Brown model `M` whose
+cocycle is `m`, the homology in degree `-n` of the twisted complex of `m` with coefficients in the
+DG local system `C_*(F'_p)` of `p : Z → B` is the homology `H_n(Z)` of the total space. It is
+`TauCeti.BrownModel.fibrationHomologyIso`, transported along the equation `M.cocycle = m`. -/
+def fibrationHomologyIsoOfCocycleEq (p : C(Z, B))
+    [QuasiIso (M.projFibrationComparisonCochainMap p)] (n : ℕ) :
+    (m.coefficientCochainComplex (fibrationLocalSystem R p b).isDGRightModule).homology (-n) ≅
+      ((normalizedCubicalChainComplex R).obj (TopCat.of Z)).homology n :=
+  eqToIso (by rw [hm]) ≪≫ M.fibrationHomologyIso p n
+
+/-- For the cocycle of the model itself, the isomorphism is that of Brown's theorem. -/
+@[simp]
+theorem fibrationHomologyIsoOfCocycleEq_rfl (p : C(Z, B))
+    [QuasiIso (M.projFibrationComparisonCochainMap p)] (n : ℕ) :
+    fibrationHomologyIsoOfCocycleEq (M := M) rfl p n = M.fibrationHomologyIso p n := by
+  simp [fibrationHomologyIsoOfCocycleEq]
+
+/-- **Naturality of Brown's isomorphism in maps over `B`**, for a cocycle equal to that of the
+model: the map induced in homology by the morphism of DG local systems of a map `l : Z → W` over `B`
+is `l_*` on the total spaces. -/
+@[reassoc]
+theorem homologyMap_coefficientCochainComplexMap_fibrationHomologyIsoOfCocycleEq_hom
+    (l : C(Z, W)) (hl : q.comp l = p) [QuasiIso (M.projFibrationComparisonCochainMap p)]
+    [QuasiIso (M.projFibrationComparisonCochainMap q)] (n : ℕ) :
+    homologyMap (m.coefficientCochainComplexMap _ _ (fibrationLocalSystemMap R l hl)) (-n) ≫
+        (fibrationHomologyIsoOfCocycleEq hm q n).hom =
+      (fibrationHomologyIsoOfCocycleEq hm p n).hom ≫
+        homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom l)) n := by
+  subst hm
+  rw [fibrationHomologyIsoOfCocycleEq_rfl, fibrationHomologyIsoOfCocycleEq_rfl]
+  exact M.homologyMap_coefficientCochainComplexMap_fibrationHomologyIso_hom l hl n
+
+end CocycleEq
 
 /-! ### Brown models over a CW complex -/
 

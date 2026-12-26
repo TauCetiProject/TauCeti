@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Component
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.OfEdge
 import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 
@@ -86,8 +88,8 @@ theorem exists_homotopy_of_edge {u : (sliceModel X y : SSet.{u}) ⟶ B}
   let He : Homotopy (const (a.app _ (sliceModelVertex y)) : (sliceModel X y : SSet.{u}) ⟶ E)
       (const (b.app _ (sliceModelVertex y))) :=
     Homotopy.mk' (snd _ Δ[1] ≫ yonedaEquiv.symm e.edge)
-      (by rw [ι₀_snd_assoc, const_comp, Edge.yonedaEquiv_symm_edge_app_zero])
-      (by rw [ι₁_snd_assoc, const_comp, Edge.yonedaEquiv_symm_edge_app_one])
+      e.ι₀_snd_yonedaEquiv_symm_edge
+      e.ι₁_snd_yonedaEquiv_symm_edge
   have hHe : He.h ≫ p = fst _ Δ[1] ≫ const (u.app _ (sliceModelVertex y)) := by
     simp only [He, Homotopy.mk'_h, Category.assoc, yonedaEquiv_symm_comp, he,
       σ_zero_eq_yonedaEquiv_const, Equiv.symm_apply_apply, comp_const]
@@ -114,7 +116,6 @@ theorem exists_comp_eq_of_mem_fiber (u : (sliceModel X y : SSet.{u}) ⟶ B) (z :
   obtain ⟨a, h, hh⟩ := RightFibration.exists_homotopy_comp_eq p (sliceModelContraction y ≫ u)
     (const z) (by rw [const_comp, hz, ι₁_sliceModelContraction_assoc, const_comp])
   have h₀ : ι₀ ≫ h.h = a := h.h₀
-  have h₁ : ι₁ ≫ h.h = const z := h.h₁
   have hv : (sliceModelContraction y).app _ (verticalEdge (sliceModelVertex y)) =
       (sliceModel X y : SSet.{u}).σ 0 (sliceModelVertex y) := by
     rw [← yonedaEquiv_lift_const_id, ← yonedaEquiv_comp,
@@ -123,11 +124,13 @@ theorem exists_comp_eq_of_mem_fiber (u : (sliceModel X y : SSet.{u}) ⟶ B) (z :
       B.σ 0 (u.app _ (sliceModelVertex y)) := by
     rw [← NatTrans.comp_app_apply, hh, NatTrans.comp_app_apply, hv]
     exact NatTrans.naturality_apply u _ _
-  refine ⟨a, Edge.mk (h.h.app _ (verticalEdge (sliceModelVertex y))) ?_ ?_, ?_, hpe⟩
-  · rw [← δ_naturality_apply, δ_one_verticalEdge, ← NatTrans.comp_app_apply, h₀]
-  · rw [← δ_naturality_apply, δ_zero_verticalEdge, ← NatTrans.comp_app_apply, h₁]
-    simp
+  have hc : (const z : (sliceModel X y : SSet.{u}) ⟶ E).app _ (sliceModelVertex y) = z := by simp
+  -- The component of `h` at the identity, with its target identified with `z`.
+  obtain ⟨e, he⟩ : ∃ e : Edge (a.app _ (sliceModelVertex y)) z,
+      e.edge = (h.component (sliceModelVertex y)).edge := ⟨_, Edge.ofEq_edge _ rfl hc⟩
+  refine ⟨a, e, ?_, ?_⟩
   · rw [← h₀, Category.assoc, hh, ι₀_sliceModelContraction_assoc]
+  · rw [he, Homotopy.component_edge, yonedaEquiv_comp, yonedaEquiv_lift_const_id, hpe]
 
 end sliceModel
 

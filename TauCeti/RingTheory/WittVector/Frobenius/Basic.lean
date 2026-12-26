@@ -65,6 +65,8 @@ inverse of `V`, a frame in the sense of displays.
 * `WittVector.frobenius_surjective`, `WittVector.coeff_zero_eq_zero_iff_p_dvd` :
   for a characteristic-`p` ring with surjective Frobenius, `φ` is surjective and `x.coeff 0 = 0`
   if and only if `p ∣ x`.
+* `WittVector.exact_nsmul_constantCoeff` : for such a ring `R`, the sequence
+  `𝕎 R --p--> 𝕎 R → R` is exact.
 * `TauCeti.WittVector.frobeniusMod` : Witt Frobenius induced on `W(R)/p^n`, for any commutative
   ring, with its value on representatives given by `TauCeti.WittVector.frobeniusMod_mk`.
 * `TauCeti.WittVector.mk_eq_mk_iff_forall_coeff_eq` : over a perfect ring of characteristic `p`,
@@ -337,6 +339,15 @@ theorem coeff_zero_eq_zero_iff_p_dvd (p : ℕ) [Fact p.Prime] {A : Type*} [CommR
   · subst hy
     rw [mul_comm (p : WittVector p A)]
     exact mul_charP_coeff_zero y
+
+/-- Over a characteristic-`p` ring `A` with surjective Frobenius, the sequence
+`W(A) --p--> W(A) → A`, with second map the zeroth Witt coordinate, is exact. -/
+theorem exact_nsmul_constantCoeff (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [CharP A p]
+    (hfrob : Function.Surjective (_root_.frobenius A p)) :
+    Function.Exact (fun x : WittVector p A ↦ p • x) (constantCoeff : WittVector p A →+* A) :=
+  fun x ↦ by
+    simpa [dvd_iff_exists_eq_mul_right, eq_comm, nsmul_eq_mul] using
+      coeff_zero_eq_zero_iff_p_dvd p hfrob x
 
 /-- In characteristic `p` with surjective Frobenius, if the zeroth Witt coordinate of `w : 𝕎 A`
 divides `s : A`, then `[s] ∈ (p, w)` in `𝕎 A`. -/

@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantumPlane.Basic
+public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.Algebra.DirectSum.Internal
 
 import Mathlib.Data.Finset.NatAntidiagonal
+import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 
 /-!
 # The total-degree grading of the quantum plane
@@ -22,8 +24,12 @@ The finite indexing uses the native equivalence between the natural antidiagonal
 `Fin (n + 1)`. No invertibility or nontriviality assumption is needed for these constructions.
 
 `mem_homogeneousSubmodule_iff` characterizes a component by its monomial coefficients.
+Over a semiring with the strong rank condition, `finrank_homogeneousSubmodule` gives the rank
+`n + 1` of the degree-`n` component.
 `decompose_basis` computes the direct-sum decomposition of a monomial; the two generators
 belong to degree one by `x_mem_homogeneousSubmodule` and `y_mem_homogeneousSubmodule`.
+`map_mem_homogeneousSubmodule` shows that a linear endomorphism preserves the total degree if it
+does so on the monomials.
 -/
 
 public noncomputable section
@@ -61,6 +67,16 @@ theorem basis_mem_homogeneousSubmodule (j k : ℕ) :
     basis q (j, k) ∈ homogeneousSubmodule q (j + k) :=
   Submodule.subset_span ⟨⟨(j, k), Finset.mem_antidiagonal.mpr rfl⟩, rfl⟩
 
+/-- A linear endomorphism preserves the total degree if it does so on the monomials. -/
+theorem map_mem_homogeneousSubmodule {T : Module.End R (QuantumPlane q)}
+    (hT : ∀ j k, T (basis q (j, k)) ∈ homogeneousSubmodule q (j + k)) {n : ℕ}
+    {a : QuantumPlane q} (ha : a ∈ homogeneousSubmodule q n) :
+    T a ∈ homogeneousSubmodule q n := by
+  rw [homogeneousSubmodule_eq_span] at ha
+  refine (Submodule.span_le (p := (homogeneousSubmodule q n).comap T)).mpr ?_ ha
+  rintro _ ⟨⟨j, k⟩, rfl, rfl⟩
+  exact hT j k
+
 /-- The degree-`n` monomial basis, indexed by the exponent of `y`. -/
 def homogeneousBasis (n : ℕ) : Module.Basis (Fin (n + 1)) R (homogeneousSubmodule q n) :=
   (((basis q).spanImageFiber (fun p => p.1 + p.2) n).reindex
@@ -68,16 +84,33 @@ def homogeneousBasis (n : ℕ) : Module.Basis (Fin (n + 1)) R (homogeneousSubmod
       (Finset.Nat.antidiagonalEquivFin n))).map
     (LinearEquiv.ofEq _ _ (homogeneousSubmodule_eq_span q n).symm)
 
-/-- The `j`th homogeneous basis vector is the ordered monomial `y^j x^(n - j)`. -/
-@[simp]
-theorem coe_homogeneousBasis (n : ℕ) (j : Fin (n + 1)) :
-    (homogeneousBasis q n j : QuantumPlane q) = y q ^ (j : ℕ) * x q ^ (n - j) := by
+/-- The `j`th homogeneous basis vector is the member `(j, n - j)` of the monomial basis. -/
+theorem coe_homogeneousBasis_eq_basis (n : ℕ) (j : Fin (n + 1)) :
+    (homogeneousBasis q n j : QuantumPlane q) = basis q (j, n - j) := by
   simp only [homogeneousBasis, Module.Basis.map_apply, Module.Basis.reindex_apply,
     LinearEquiv.coe_ofEq_apply, Module.Basis.spanImageFiber_apply]
   -- The inverse antidiagonal equivalence has pair `(j, n - j)`; the subtype equivalence
   -- only changes its membership proof, leaving this pair unchanged.
-  change basis q (j, n - j) = _
-  exact basis_apply q (j : ℕ) (n - j)
+  rfl
+
+/-- The `j`th homogeneous basis vector is the ordered monomial `y^j x^(n - j)`. -/
+@[simp]
+theorem coe_homogeneousBasis (n : ℕ) (j : Fin (n + 1)) :
+    (homogeneousBasis q n j : QuantumPlane q) = y q ^ (j : ℕ) * x q ^ (n - j) := by
+  rw [coe_homogeneousBasis_eq_basis, basis_apply]
+
+instance (n : ℕ) : Module.Free R (homogeneousSubmodule q n) :=
+  .of_basis (homogeneousBasis q n)
+
+instance (n : ℕ) : Module.Finite R (homogeneousSubmodule q n) :=
+  .of_basis (homogeneousBasis q n)
+
+/-- Over a semiring with the strong rank condition, the homogeneous component of degree `n` has rank
+`n + 1`. -/
+@[simp]
+theorem finrank_homogeneousSubmodule [StrongRankCondition R] (n : ℕ) :
+    Module.finrank R (homogeneousSubmodule q n) = n + 1 := by
+  simpa using Module.finrank_eq_card_basis (homogeneousBasis q n)
 
 /-- Multiplication of homogeneous elements adds their total degrees. -/
 theorem mul_mem_homogeneousSubmodule {n m : ℕ} {a b : QuantumPlane q}
