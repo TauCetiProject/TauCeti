@@ -79,6 +79,8 @@ parties, even with no party, where a tensor is a scalar.
   `TauCeti.CoordTensor.antisymmRel_restrictLE_add_assoc`,
   `TauCeti.CoordTensor.antisymmRel_restrictLE_zero_add`: the direct sum is commutative and
   associative with unit `0`, up to equivalence.
+* `TauCeti.CoordTensor.antisymmRel_restrictLE_unaryCast_one`: `Nat.unaryCast 1` is equivalent to
+  the unit tensor `1`.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_mul_comm`,
   `TauCeti.CoordTensor.antisymmRel_restrictLE_mul_assoc`,
   `TauCeti.CoordTensor.antisymmRel_restrictLE_one_mul`,
@@ -525,6 +527,12 @@ theorem antisymmRel_restrictLE_zero_add (t : CoordTensor F ι) :
   simp only [coeff_zero, dite_eq_ite, ite_self, zero_add, dim_zero, Nat.zero_le, implies_true,
     dite_true, Nat.sub_zero]
   exact coeff_congr _ fun p => by simp
+
+/-- The natural number `Nat.unaryCast 1` is equivalent to the unit tensor `1`. -/
+theorem antisymmRel_restrictLE_unaryCast_one :
+    AntisymmRel restrictLE (Nat.unaryCast 1 : CoordTensor F ι) 1 := by
+  rw [Nat.unaryCast.eq_2, Nat.unaryCast.eq_1]
+  exact antisymmRel_restrictLE_zero_add 1
 
 /-- The direct sum is associative up to equivalence. -/
 theorem antisymmRel_restrictLE_add_assoc (s t u : CoordTensor F ι) :

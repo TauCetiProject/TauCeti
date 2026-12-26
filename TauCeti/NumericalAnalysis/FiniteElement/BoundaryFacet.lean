@@ -13,7 +13,6 @@ import TauCeti.Analysis.Normed.Affine.Generic
 import TauCeti.Analysis.Normed.Affine.Simplex
 import TauCeti.Geometry.Euclidean.Volume.Simplex
 import TauCeti.LinearAlgebra.AffineSpace.Basis
-import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 import TauCeti.Topology.Algebra.Affine.Segment
 import TauCeti.Topology.Frontier
@@ -44,6 +43,10 @@ is joined in this way to a cell with a boundary facet through `x`
 (`TauCeti.SimplicialMesh.exists_reflTransGen_isBoundaryFacet_of_mem_frontier`), whether or not the
 stars of the mesh are connected.
 
+Consequently a facet that is not a boundary facet lies in the open mesh domain up to a null set of
+the `(d - 1)`-dimensional Hausdorff measure
+(`TauCeti.SimplicialMesh.ae_mem_domainOpens_of_not_isBoundaryFacet`).
+
 The same local description of a shared facet shows that two cells sharing a facet meet in the
 closure of the points of their intersection that are interior to the mesh region
 (`TauCeti.SimplicialMesh.SharesFacet.closedInterior_inter_subset_closure`). Hence functions into a
@@ -73,7 +76,7 @@ a cell.
 
 public section
 
-open Set Module Filter Topology
+open MeasureTheory Set Module Filter Topology
 
 namespace TauCeti
 
@@ -312,6 +315,31 @@ private theorem mem_interior_domain_of_shared {i i' : Fin M.numCells} {j : Fin (
     (hw : ∀ l, l ≠ j → 0 < (M.bc i).coord l w) : w ∈ interior M.domain :=
   interior_mono (union_subset (M.closedInterior_subset_domain i)
     (M.closedInterior_subset_domain i')) (M.mem_interior_union_of_shared hi hF hwj hw)
+
+/-- **Interior facets lie in the open mesh domain up to a null set.** If the facet of the cell `i`
+opposite `j` is not a boundary facet, almost every point of it for the `(d - 1)`-dimensional
+Hausdorff measure is an interior point of the mesh region: only points of faces of codimension two
+can lie on the frontier. -/
+theorem ae_mem_domainOpens_of_not_isBoundaryFacet {i : Fin M.numCells} {j : Fin (d + 1)}
+    (h : ¬M.IsBoundaryFacet i j) :
+    ∀ᵐ x ∂(μHE[d - 1] : Measure (EuclideanSpace ℝ (Fin d))).restrict
+      ((M.cell i).faceOpposite j).closedInterior, x ∈ M.domainOpens := by
+  simp only [isBoundaryFacet_iff, not_forall, not_not] at h
+  obtain ⟨i', hi', hF⟩ := h
+  have hnull : ∀ᵐ x ∂(μHE[d - 1] : Measure (EuclideanSpace ℝ (Fin d))),
+      ∀ l, l ≠ j → ¬((M.bc i).coord j x = 0 ∧ (M.bc i).coord l x = 0) := by
+    refine ae_all_iff.2 fun l ↦ ?_
+    by_cases hl : l = j
+    · simp [hl]
+    · refine (measure_eq_zero_iff_ae_notMem.1
+        ((M.cell i).euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero
+          (M.affineSpan_cell_eq_top i) (Ne.symm hl))).mono fun x hx _ ↦ hx
+  filter_upwards [ae_restrict_of_ae hnull, ae_restrict_mem
+    ((M.cell i).faceOpposite j).isClosed_closedInterior.measurableSet] with x hx hxF
+  obtain ⟨hx0, hxj⟩ := M.mem_facet_iff.mp hxF
+  rw [← SetLike.mem_coe, coe_domainOpens]
+  exact M.mem_interior_domain_of_shared hi' hF hxj fun l hl ↦
+    (hx0 l).lt_of_ne fun h ↦ hx l hl ⟨hxj, h.symm⟩
 
 /-- Two cells sharing a facet meet exactly in a closed facet of the first one, whose vertices are
 vertices of the second one. -/

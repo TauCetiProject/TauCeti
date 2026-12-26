@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.MeasureTheory.Measure.DiracProba
-public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Space
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Height
 public import TauCeti.Topology.MetricSpace.RealTree.Reroot
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Estimates
 
@@ -34,6 +34,10 @@ costs nothing more than comparing the distances.
 * `TauCeti.codedTreeClass_eq_toRootedGHPSpace`: if `P` maps `I` onto `X` with
   `d_g(s, t) = dist (P s) (P t)` and sends Lebesgue measure to `μ`, then `codedTreeClass g` is the
   class of `X` with the root `P 0` and the measure `μ`.
+* `TauCeti.height_codedTreeClass`: when `g` is smallest at `0`, the height of the class of `T_g` is
+  `max g - g 0`.
+* `TauCeti.height_codedTreeClass_smul`: for every `g` and `a ≥ 0`, the height of the class of
+  `T_{a g}` is `a` times that of `T_g`.
 * `TauCeti.dist_codedTreeClass_le`: the distance of the classes of `T_g` and `T_h` is at most
   `6 ‖g - h‖`. So `codedTreeClass` is Lipschitz (`TauCeti.lipschitzWith_codedTreeClass`), continuous
   and Borel measurable (`TauCeti.measurable_codedTreeClass`).
@@ -93,6 +97,19 @@ theorem codedTreeClass_eq_toRootedGHPSpace {g : C(I, ℝ)} {X : Type*} [MetricSp
   toRootedGHPSpace_eq_toRootedGHPSpace_iff.2 ⟨CodedTree.isometryEquiv g P hP hsurj,
     CodedTree.measurePreserving_isometryEquiv g hP hsurj hμ,
     CodedTree.isometryEquiv_root g P hP hsurj⟩
+
+/-- When `g` is smallest at `0`, the height of the class of `T_g` is `max g - g 0`; for an excursion
+this is `max g`. -/
+theorem height_codedTreeClass {g : C(I, ℝ)} (h : ∀ s, g 0 ≤ g s) :
+    (codedTreeClass g).height = (⨆ s, g s) - g 0 := by
+  rw [codedTreeClass_def, RootedGHPSpace.height_toRootedGHPSpace, CodedTree.iSup_dist_root h]
+
+/-- For `a ≥ 0`, the height of the class of `T_{a g}` is `a` times that of `T_g`. -/
+theorem height_codedTreeClass_smul {a : ℝ} (ha : 0 ≤ a) (g : C(I, ℝ)) :
+    (codedTreeClass (a • g)).height = a * (codedTreeClass g).height := by
+  simp only [codedTreeClass_def, RootedGHPSpace.height_toRootedGHPSpace, CodedTree.root_def,
+    ← (CodedTree.surjective_proj _).iSup_comp, CodedTree.dist_proj, codingDist_smul ha,
+    Real.mul_iSup_of_nonneg ha]
 
 /-- The function `0` codes a point. -/
 @[simp]
