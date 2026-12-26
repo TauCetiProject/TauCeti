@@ -28,8 +28,9 @@ p. 1470). An automorphism of a cyclotomic field fixing the values of `χ` acts o
 through a power map `j` fixing `χ`, so by uniqueness of the canonical extension it fixes `ψ`. Hence
 `ℚ(ψ) = ℚ(χ)` (`TauCeti.IsCanonicalExtension.adjoin_range_eq`), the fields being compared through
 `TauCeti.adjoin_range_le_adjoin_range_of_forall_apply_pow_eq`. On `S` every power map
-fixes `ψ`: by the Chinese remainder theorem a power `j` coprime to `|S|` agrees on `S` with a
-power `j'` that is `1` modulo `|Γ|`, and `j'` fixes `χ`. The same holds on a product `s g` with
+fixes `ψ`: by the Chinese remainder theorem (`SemidirectProduct.exists_pow_eq_pow_and_pow_eq`) a
+power `j` coprime to `|S|` agrees on `S` with a power `j'` that is `1` modulo `|Γ|`, and `j'`
+fixes `χ`. The same holds on a product `s g` with
 `g ∈ Γ` fixed by `s`, whose powers are computed coordinatewise: `ψ(s ^ j g) = ψ(s g)` for `j`
 coprime to `|S|` (`TauCeti.IsCanonicalExtension.apply_inr_pow_mul_inl`). So `ψ ∘ inr` is a virtual
 character of `S` fixed by every power map, and `ψ(s)` is an integer
@@ -45,8 +46,6 @@ fields. The two statements together are `TauCeti.canonicalExtension_values`.
 * `TauCeti.IsCanonicalExtension.apply_pow`: the canonical extension of `χ^{(j)}` is `ψ^{(j)}`.
 * `TauCeti.IsCanonicalExtension.apply_pow_eq_self`: power maps fixing `χ` fix `ψ`.
 * `TauCeti.IsCanonicalExtension.adjoin_range_eq`: `ℚ(ψ) = ℚ(χ)`.
-* `TauCeti.exists_pow_eq_pow_and_pow_eq`: a power map of `Γ ⋊ S` agreeing with prescribed
-  power maps on `Γ` and on `S` (Chinese remainder theorem).
 * `TauCeti.IsCanonicalExtension.apply_inr_pow_mul_inl`: `ψ(s ^ j g) = ψ(s g)` for `j` coprime to
   `|S|` and `g` fixed by `s`.
 * `TauCeti.IsCanonicalExtension.exists_int_eq_apply_inr`: `ψ(s) ∈ ℤ` for `s ∈ S`.
@@ -93,22 +92,6 @@ theorem IsCanonicalExtension.apply_pow_eq_self (hcop : (Nat.card Γ).Coprime (Na
   have h := hψ.apply_pow hj
   rw [show (fun g => χ (g ^ j)) = χ from funext hχj] at h
   exact congrFun ((existsUnique_canonicalExtension hcop hχ hψ.apply_aut).unique h hψ) x
-
-omit [Finite Γ] [Finite S] in
-/-- **Chinese remainder for power maps of `Γ ⋊ S`.** For `|Γ|` and `|S|` coprime, `i` coprime to
-`|Γ|` and `j` coprime to `|S|`, there is a power `j'` coprime to `|Γ ⋊ S|` that agrees with `i` on
-`Γ` and with `j` on `S`. -/
-theorem exists_pow_eq_pow_and_pow_eq (hcop : (Nat.card Γ).Coprime (Nat.card S)) {i j : ℕ}
-    (hi : i.Coprime (Nat.card Γ)) (hj : j.Coprime (Nat.card S)) :
-    ∃ j' : ℕ, j'.Coprime (Nat.card (Γ ⋊[φ] S)) ∧ (∀ g : Γ, g ^ j' = g ^ i) ∧
-      ∀ s : S, s ^ j' = s ^ j := by
-  obtain ⟨j', h₁, h₂⟩ := Nat.chineseRemainder hcop i j
-  rw [SemidirectProduct.card]
-  refine ⟨j', Nat.Coprime.mul_right ?_ ?_, fun g => ?_, fun s => ?_⟩
-  · rwa [Nat.Coprime, h₁.gcd_eq]
-  · rwa [Nat.Coprime, h₂.gcd_eq]
-  · rw [← pow_mod_natCard, h₁, pow_mod_natCard]
-  · rw [← pow_mod_natCard, h₂, pow_mod_natCard]
 
 /-- **Power maps of `S` on a commuting coset representative.** For `|Γ|` and `|S|` coprime, `j`
 coprime to `|S|` and `g ∈ Γ` fixed by `s`, the canonical extension `ψ` of an `S`-invariant
