@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.HochschildHomology.Commutative
 public import TauCeti.RingTheory.HochschildHomology.Functoriality
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.GroupTheory.Perm.Basic
-import TauCeti.LinearAlgebra.Multilinear.Curry
+import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 import TauCeti.RingTheory.CyclicCohomology.Cochain
 
 /-!
@@ -115,15 +115,14 @@ variable (k : Type u) {R : Type u} [CommRing k] [CommRing R] [Algebra k R]
 position `p`. -/
 private noncomputable def signedInsertion (n : ℕ) (x : R) :
     hochschildChains k R R n →ₗ[R] hochschildChains k R R (n + 1) :=
-  (PiTensorProduct.lift (∑ p : Fin (n + 1), (-1 : ℤ) ^ p.val •
-    (tprod k : (Fin (n + 1) → R) →ₘₗ[k] ⨂[k]^(n + 1) R).compInsertNth p x)).baseChange R
+  (∑ p : Fin (n + 1), (-1 : ℤ) ^ p.val •
+    PiTensorProduct.insertNth k (fun _ ↦ R) p x).baseChange R
 
 private theorem signedInsertion_tmul_tprod {n : ℕ} (x r₀ : R) (a : Fin n → R) :
     signedInsertion k n x (r₀ ⊗ₜ tprod k a) =
       ∑ p : Fin (n + 1), (-1 : ℤ) ^ p.val •
         r₀ ⊗ₜ[k] tprod k (p.insertNth (α := fun _ ↦ R) x a) := by
-  rw [signedInsertion, LinearMap.baseChange_tmul, PiTensorProduct.lift.tprod,
-    sum_apply, TensorProduct.tmul_sum]
+  rw [signedInsertion, LinearMap.baseChange_tmul, LinearMap.sum_apply, TensorProduct.tmul_sum]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rcases neg_one_pow_eq_or ℤ p.val with h | h <;> simp [h, TensorProduct.tmul_neg]
 

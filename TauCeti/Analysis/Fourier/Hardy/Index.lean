@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Fourier.Hardy.Toeplitz
 public import TauCeti.Analysis.Fredholm.Adjoint
 public import TauCeti.Analysis.Fredholm.HilbertBasis
 public import TauCeti.Analysis.Fredholm.Pow
-public import TauCeti.Data.Nat.Set
 
 /-!
 # Fredholm indices of Toeplitz operators with monomial symbols
@@ -81,37 +80,21 @@ theorem range_toeplitz_fourierLp_one :
     rw [ContinuousLinearMap.coe_coe, coe_toeplitz_fourierLp_one_apply,
       fourierLp_smul_fourierLp_smul, add_neg_cancel, fourierLp_zero_smul]
 
-/-- The forward shift `S = T_{e_1}` is the isometry `hardyBasis n ↦ hardyBasis (n + 1)` along the
-Hilbert basis of Hardy space. -/
-private theorem toeplitz_fourierLp_one_eq_linearIsometryOfOrthonormal :
-    toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) = (hardyBasis.linearIsometryOfOrthonormal
-      (hardyBasis.orthonormal.comp Nat.succ Nat.succ_injective)).toContinuousLinearMap :=
-  hardyBasis.eq_linearIsometryOfOrthonormal _ toeplitz_fourierLp_one_hardyBasis
-
-/-- The forward shift `S = T_{e_1}` on Hardy space is a Fredholm operator. -/
-private theorem isFredholm_toeplitz_fourierLp_one :
-    (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).IsFredholm := by
-  rw [toeplitz_fourierLp_one_eq_linearIsometryOfOrthonormal]
-  exact hardyBasis.isFredholm_linearIsometryOfOrthonormal_comp hardyBasis Nat.succ_injective
-    (Nat.compl_range_succ ▸ Set.finite_singleton 0)
-
-/-- The forward shift `S = T_{e_1}` on Hardy space has Fredholm index `-1`: it is injective, and
-its range has codimension one. -/
-private theorem index_toeplitz_fourierLp_one :
-    (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).index = -1 := by
-  rw [toeplitz_fourierLp_one_eq_linearIsometryOfOrthonormal,
-    hardyBasis.index_linearIsometryOfOrthonormal_comp hardyBasis Nat.succ_injective
-      (Nat.compl_range_succ ▸ Set.finite_singleton 0), Nat.compl_range_succ, Set.ncard_singleton,
-    Nat.cast_one]
+/-- The forward shift `S = T_{e_1}` is the unilateral shift `hardyBasis n ↦ hardyBasis (n + 1)` of
+the Hilbert basis of Hardy space. -/
+theorem toeplitz_fourierLp_one_eq_unilateralShift :
+    toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) = hardyBasis.unilateralShift :=
+  hardyBasis.eq_unilateralShift_iff.2 toeplitz_fourierLp_one_hardyBasis
 
 /-- The Toeplitz operator of every Fourier monomial `e_k`, `k : ℤ`, is a Fredholm operator. -/
 theorem isFredholm_toeplitz_fourierLp (k : ℤ) :
     (toeplitz (AddCircle.fourierLp (T := 1) ∞ k)).IsFredholm := by
   obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg k
-  · rw [toeplitz_fourierLp_natCast]
-    exact isFredholm_toeplitz_fourierLp_one.pow m
-  · rw [toeplitz_fourierLp_neg, toeplitz_fourierLp_natCast]
-    exact (isFredholm_toeplitz_fourierLp_one.pow m).adjoint
+  · rw [toeplitz_fourierLp_natCast, toeplitz_fourierLp_one_eq_unilateralShift]
+    exact hardyBasis.isFredholm_unilateralShift.pow m
+  · rw [toeplitz_fourierLp_neg, toeplitz_fourierLp_natCast,
+      toeplitz_fourierLp_one_eq_unilateralShift]
+    exact (hardyBasis.isFredholm_unilateralShift.pow m).adjoint
 
 /-- **Index of monomial Toeplitz operators.** The Toeplitz operator of the Fourier monomial
 `e_k = exp (2πikt)` has Fredholm index `-k`: for `k ≥ 0` it is the `k`th power of the forward
@@ -120,11 +103,13 @@ shift, and for `k < 0` it is the adjoint of the `(-k)`th power. -/
 theorem index_toeplitz_fourierLp (k : ℤ) :
     (toeplitz (AddCircle.fourierLp (T := 1) ∞ k)).index = -k := by
   obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg k
-  · rw [toeplitz_fourierLp_natCast, ContinuousLinearMap.index_pow _
-      isFredholm_toeplitz_fourierLp_one, index_toeplitz_fourierLp_one, mul_neg_one]
+  · rw [toeplitz_fourierLp_natCast, toeplitz_fourierLp_one_eq_unilateralShift,
+      ContinuousLinearMap.index_pow _ hardyBasis.isFredholm_unilateralShift,
+      hardyBasis.index_unilateralShift, mul_neg_one]
   · rw [toeplitz_fourierLp_neg, ContinuousLinearMap.index_adjoint _
       (isFredholm_toeplitz_fourierLp m), toeplitz_fourierLp_natCast,
-      ContinuousLinearMap.index_pow _ isFredholm_toeplitz_fourierLp_one,
-      index_toeplitz_fourierLp_one, mul_neg_one]
+      toeplitz_fourierLp_one_eq_unilateralShift,
+      ContinuousLinearMap.index_pow _ hardyBasis.isFredholm_unilateralShift,
+      hardyBasis.index_unilateralShift, mul_neg_one]
 
 end TauCeti
