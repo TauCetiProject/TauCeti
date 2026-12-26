@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Poisson.Intensity
-public import TauCeti.Probability.RandomMeasure.ShotNoise
+public import TauCeti.Probability.RandomMeasure.ShotNoise.Basic
 public import TauCeti.Probability.RandomField.Stationary
 
 import TauCeti.MeasureTheory.Measure.Prod
