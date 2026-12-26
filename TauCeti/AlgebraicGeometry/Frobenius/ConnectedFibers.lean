@@ -35,8 +35,9 @@ usually not of finite type: if `f` is universally closed with geometrically conn
 then `f^perf_* 𝒪 = 𝒪` for *any* `X` and `Y` over `𝔽_p`
 (`AlgebraicGeometry.Scheme.Hom.isIso_app_perfection_of_geometricallyConnected`).
 
-Every base change along a morphism of perfect schemes satisfies the same hypotheses. Consequently a
-universally closed morphism of perfect schemes has geometrically connected fibres if and only if
+If `X` is perfect too, every base change of `f` along a morphism of perfect schemes `Y' ⟶ Y`
+satisfies the same hypotheses, because `X ×_Y Y'` is again perfect. Consequently a universally
+closed morphism of perfect schemes has geometrically connected fibres if and only if
 the functions on each of its geometric fibres are the constants
 (`Scheme.Hom.geometricallyConnected_iff_forall_isIso_appTop_pullback_snd_of_isPerfect`).
 

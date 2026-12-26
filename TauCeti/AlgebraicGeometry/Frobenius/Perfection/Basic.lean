@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.RelativeSpec.Basic
 public import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 public import TauCeti.RingTheory.Perfect.Colimit
 
+import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
@@ -943,12 +944,13 @@ theorem isUniversalHomeomorphism_perfection_iff :
     fun _ _ _ _ ↦ inferInstance
 
 /-- The perfection of `f` is geometrically connected exactly when `f` is. Geometrically connected
-morphisms do not compose in general, so this is not an instance of `perfection_mem_iff`; instead,
-geometric connectedness descends along the surjective morphism `Y^perf ⟶ Y`. -/
+morphisms do not compose in general, so this is not an instance of `perfection_mem_iff`; instead, it
+follows from `geometricallyConnected_comp_iff` for the universal homeomorphism
+`X^perf ⟶ X ×_Y Y^perf` and descent along the surjective morphism `Y^perf ⟶ Y`. -/
 @[simp]
 theorem geometricallyConnected_perfection_iff :
     GeometricallyConnected (f.perfection p hX hY) ↔ GeometricallyConnected f := by
-  rw [← perfectionToPullback_snd, geometricallyConnected_comp_iff_of_isUniversalHomeomorphism]
+  rw [← perfectionToPullback_snd, geometricallyConnected_comp_iff]
   exact MorphismProperty.pullback_snd_iff (P := @GeometricallyConnected) (Q := @Surjective)
     inferInstance
 

@@ -38,7 +38,7 @@ Over a general base, a universally closed morphism `X ⟶ S` with a section, suc
 Finally, it proves that geometric connectedness descends along surjective morphisms: if `f ≫ g`
 is geometrically connected and `f` is surjective, then `g` is geometrically connected. In
 particular a retract over `S` of a geometrically connected scheme over `S` is geometrically
-connected.
+connected. If `f` is moreover universally closed and geometrically connected, the converse holds.
 
 ## Implementation notes
 
@@ -66,6 +66,8 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
 * `AlgebraicGeometry.GeometricallyConnected.of_comp_surjective`: if `f ≫ g` is geometrically
   connected and `f` is surjective, then `g` is geometrically connected. In particular a retract of
   a geometrically connected scheme over `S` is geometrically connected over `S`.
+* `AlgebraicGeometry.geometricallyConnected_comp_iff`: if `f` is universally closed and
+  geometrically connected, then `f ≫ g` is geometrically connected if and only if `g` is.
 * `AlgebraicGeometry.geometricallyConnected_iff_forall_connectedSpace_pullback_of_isAlgClosed`: a
   morphism is geometrically connected if and only if its fibres over points valued in algebraically
   closed fields are connected.
@@ -229,6 +231,24 @@ theorem GeometricallyConnected.of_comp_surjective {X Y Z : Scheme.{u}} (f : X �
     (pullbackRightPullbackFstIso g y f).hom.homeomorph.connectedSpace_iff.mpr inferInstance
   exact (pullback.snd f (pullback.fst g y)).surjective.connectedSpace
     (pullback.snd f (pullback.fst g y)).continuous
+
+/-- **Precomposition with a universally closed, geometrically connected morphism** does not affect
+geometric connectedness: every geometric fibre of `f ≫ g` is the source of a closed surjection with
+connected fibres onto the corresponding fibre of `g`. For universally open morphisms the
+implication from right to left is Mathlib's `GeometricallyConnected.comp`. -/
+theorem geometricallyConnected_comp_iff {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
+    [UniversallyClosed f] [GeometricallyConnected f] :
+    GeometricallyConnected (f ≫ g) ↔ GeometricallyConnected g := by
+  refine ⟨fun _ ↦ .of_comp_surjective f g, fun _ ↦
+    ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun K _ y ↦ ?_⟩⟩
+  have : ConnectedSpace (pullback g y : Scheme.{u}) :=
+    GeometricallyConnected.connectedSpace_of_subsingleton (pullback.snd g y)
+  let q := pullback.snd f (pullback.fst g y)
+  have hq := (q.isClosedMap.isQuotientMap q.continuous q.surjective).isCoinducing
+  rw [← (pullbackRightPullbackFstIso g y f).hom.homeomorph.connectedSpace_iff,
+    connectedSpace_iff_univ]
+  exact hq.isConnected_preimage_of_isClosed q.isConnected_preimage_singleton isClosed_univ
+    isConnected_univ
 
 /-- A morphism `f : X ⟶ S` is geometrically connected if and only if its geometric fibres, the base
 changes `X ×_S Spec K` along points `y : Spec K ⟶ S` with `K` algebraically closed, are

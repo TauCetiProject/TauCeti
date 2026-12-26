@@ -13,8 +13,7 @@ import TauCeti.AlgebraicGeometry.Modules.Pullback.Fpqc
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
-import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
-import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
+import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
 
@@ -139,18 +138,6 @@ def fullyFaithfulPullback (hf : ∀ U, IsIso (f.app U)) : (pullback f).FullyFait
 
 variable {f} {E : FiniteLocallyFreeSheaf X}
 
-/-- A finite locally free sheaf on `X` is in the essential image of `f^*` if and only if its
-underlying module is isomorphic to the pullback of a finite locally free module on `Y`. -/
-theorem mem_essImage_pullback_iff_exists :
-    (pullback f).essImage E ↔ ∃ F : Y.Modules, isFiniteLocallyFree Y F ∧
-      Nonempty ((Scheme.Modules.pullback f).obj F ≅ E.obj) := by
-  constructor
-  · rintro ⟨F, ⟨e⟩⟩
-    exact ⟨F.obj, F.property,
-      ⟨((pullbackCompιIso f).app F).symm ≪≫ (isFiniteLocallyFree X).ι.mapIso e⟩⟩
-  · rintro ⟨F, hF, ⟨e⟩⟩
-    exact ⟨⟨F, hF⟩, ⟨ObjectProperty.isoMk _ ((pullbackCompιIso f).app ⟨F, hF⟩ ≪≫ e)⟩⟩
-
 /-- **Descent of vector bundles along a contraction.** If `f_* 𝒪_X = 𝒪_Y`, a finite locally free
 sheaf `E` on `X` is a pullback from `Y` if and only if `f_* E` is finite locally free and the
 evaluation map `f^* f_* E ⟶ E` is an isomorphism. -/
@@ -158,14 +145,6 @@ theorem mem_essImage_pullback_iff (hf : ∀ U, IsIso (f.app U)) :
     (pullback f).essImage E ↔ isFiniteLocallyFree Y ((pushforward f).obj E.obj) ∧
       IsIso ((pullbackPushforwardAdjunction f).counit.app E.obj) := by
   rw [mem_essImage_pullback_iff_exists, f.exists_pullback_iso_iff_of_isIso_app hf]
-
-/-- Being a pullback from the target is stable under base change: in a commutative square
-`g' ≫ f = f' ≫ g`, if `E` is a pullback along `f`, then `g'^* E` is a pullback along `f'`. -/
-theorem mem_essImage_pullback_of_commSq {X' Y' : Scheme.{u}} {g' : X' ⟶ X} {f' : X' ⟶ Y'}
-    {g : Y' ⟶ Y} (sq : CommSq g' f' f g) (hE : (pullback f).essImage E) :
-    (pullback f').essImage ((pullback g').obj E) := by
-  obtain ⟨F, ⟨e⟩⟩ := hE
-  exact ⟨_, ⟨((pullbackCompIsoOfCommSq sq).app F).symm ≪≫ (pullback g').mapIso e⟩⟩
 
 /-- One member of a covering family in the proof that descent is local on the target: if `g'^* E` is
 a pullback along `f'` and the direct image of `E` commutes with base change along `g`, then the
@@ -218,24 +197,13 @@ theorem mem_essImage_pullback_iff_of_mem_fpqcTopology [QuasiCompact f] [QuasiSep
     (pullback f).essImage E ↔ ∀ i, (pullback (f' i)).essImage ((pullback (g' i)).obj E) := by
   refine ⟨fun h i ↦ mem_essImage_pullback_of_commSq (H i).toCommSq h, fun h ↦ ?_⟩
   -- Refine the family by a covering family of flat morphisms.
-  rw [Scheme.fpqcTopology, Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hg
-  obtain ⟨R, hR, hle⟩ := hg
-  let κ := {a : Σ Z : Scheme.{u}, (Z ⟶ Y) // R a.2}
-  have hflat (a : κ) : Flat a.val.2 := by
-    rw [Scheme.fpqcPrecoverage] at hR
-    have hflat : R ∈ Scheme.precoverage @Flat Y :=
-      Scheme.propQCPrecoverage_le_precoverage _ hR
-    exact hflat.2 a.property
-  have hcov : Sieve.ofArrows (fun a : κ ↦ a.val.1) (fun a ↦ a.val.2) ∈ Scheme.fpqcTopology Y :=
-    Scheme.fpqcTopology.superset_covering
-      ((Sieve.generate_le_iff _ _).mpr fun _ b hb ↦ Sieve.ofArrows_mk _ _ (⟨⟨_, b⟩, hb⟩ : κ))
-      (Precoverage.generate_mem_toGrothendieck hR)
-  refine (mem_essImage_pullback_iff_of_flat hf
-    (fun a : κ ↦ IsPullback.of_hasPullback f a.val.2) hcov).mpr fun a ↦ ?_
-  obtain ⟨i, b, hb⟩ := Sieve.ofArrows.exists (hle _ _ a.property)
-  let c := (H i).lift (pullback.fst f a.val.2) (pullback.snd f a.val.2 ≫ b) (by
+  obtain ⟨κ, Z, a, _, haS, ha⟩ := Scheme.exists_flat_ofArrows_mem_fpqcPrecoverage hg
+  refine (mem_essImage_pullback_iff_of_flat hf (fun k ↦ IsPullback.of_hasPullback f (a k))
+    (Precoverage.generate_mem_toGrothendieck ha)).mpr fun k ↦ ?_
+  obtain ⟨i, b, hb⟩ := Sieve.ofArrows.exists (haS k)
+  let c := (H i).lift (pullback.fst f (a k)) (pullback.snd f (a k) ≫ b) (by
     rw [Category.assoc, ← hb, pullback.condition])
-  have hc : c ≫ g' i = pullback.fst f a.val.2 := (H i).lift_fst _ _ _
+  have hc : c ≫ g' i = pullback.fst f (a k) := (H i).lift_fst _ _ _
   rw [← hc]
   exact (mem_essImage_pullback_of_commSq ⟨(H i).lift_snd _ _ _⟩ (h i)).ofIso
     ((pullbackComp c (g' i)).app E)
@@ -280,17 +248,6 @@ theorem mem_essImage_pullback_iff_forall_exists_iso_free (hf : ∀ U, IsIso (f.a
       (eq_top_iff.mpr fun y _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨y, hU y⟩))).mpr fun y ↦ ?_
     exact ⟨free (U y) (I y), ⟨pullbackFreeIso (f ∣_ U y) (I y) ≪≫ (e y).some.symm⟩⟩
 
-/-- **A bundle which descends is trivial on the fibres.** If a finite locally free sheaf `E` on `X`
-is a pullback along `f : X ⟶ Y`, it becomes free on every scheme `T` over `X` whose map to `Y`
-factors through the spectrum of a local ring. This applies to the fibres of `f`, the local ring
-then being a field, and to the base change of `f` to the local ring of `Y` at a point. -/
-theorem exists_iso_free_of_mem_essImage_pullback (hE : (pullback f).essImage E)
-    {R : CommRingCat.{u}} [IsLocalRing R] {T : Scheme.{u}} {g' : T ⟶ X} {t : T ⟶ Spec R}
-    {g : Spec R ⟶ Y} (sq : CommSq g' t f g) :
-    ∃ n : ℕ, Nonempty ((pullback g').obj E ≅ free T (ULift.{u} (Fin n))) := by
-  obtain ⟨F, ⟨e⟩⟩ := mem_essImage_pullback_of_commSq sq hE
-  exact ⟨_, ⟨e.symm ≪≫ (pullback t).mapIso (isoFreeOfIsLocalRing F rfl) ≪≫ pullbackFreeIso t _⟩⟩
-
 end FiniteLocallyFreeSheaf
 
 namespace InvertibleSheaf
@@ -303,23 +260,6 @@ def fullyFaithfulPullback (hf : ∀ U, IsIso (f.app U)) : (pullback f).FullyFait
       (FiniteLocallyFreeSheaf.fullyFaithfulPullback f hf)).ofIso
         (NatIso.ofComponents (pullbackToFiniteLocallyFreeIso f)
           (pullbackToFiniteLocallyFreeIso_naturality f)))
-
-variable {f}
-
-/-- For any morphism `f : X ⟶ Y`, an invertible sheaf on `X` is the pullback of an invertible sheaf
-on `Y` as soon as it is the pullback of a finite locally free sheaf `F`, namely of the determinant
-of `F`. So the criteria for finite locally free sheaves, such as
-`FiniteLocallyFreeSheaf.mem_essImage_pullback_iff_forall_exists_iso_free`, apply to line bundles. -/
-theorem mem_essImage_pullback_iff_mem_essImage_pullback_toFiniteLocallyFree
-    {L : InvertibleSheaf X} :
-    (pullback f).essImage L ↔
-      (FiniteLocallyFreeSheaf.pullback f).essImage ((toFiniteLocallyFree X).obj L) := by
-  constructor
-  · rintro ⟨N, ⟨e⟩⟩
-    exact ⟨_, ⟨pullbackToFiniteLocallyFreeIso f N ≪≫ (toFiniteLocallyFree X).mapIso e⟩⟩
-  · rintro ⟨F, ⟨e⟩⟩
-    exact ⟨F.det, ⟨FiniteLocallyFreeSheaf.pullbackDetIso f F ≪≫
-      FiniteLocallyFreeSheaf.detCongr e ≪≫ detToFiniteLocallyFreeIso L⟩⟩
 
 end InvertibleSheaf
 

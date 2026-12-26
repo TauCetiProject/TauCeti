@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.IsPerfectClosure
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
 public import TauCeti.Topology.Sheaves.Homeomorph
+import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.RingTheory.Perfect.IsPRadical.Spectrum
@@ -192,26 +193,26 @@ theorem isUniversalHomeomorphism_iff_isIntegralHom_universallyInjective_surjecti
   exact (isUniversalHomeomorphism_iff_universallyClosed_universallyInjective_surjective f).mpr
     ⟨inferInstance, hinj, hsurj⟩
 
+/-- Universal homeomorphisms are geometrically connected: their geometric fibres are one point. -/
+instance (f : X ⟶ Y) [IsUniversalHomeomorphism f] : GeometricallyConnected f :=
+  ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun _ _ y ↦
+    (IsUniversalHomeomorphism.isHomeomorph
+      (pullback.snd f y)).homeomorph.connectedSpace_iff.mpr inferInstance⟩
+
 /-- **Universal homeomorphisms are the integral morphisms with geometrically connected fibres.** -/
 theorem isUniversalHomeomorphism_iff_isIntegralHom_geometricallyConnected (f : X ⟶ Y) :
     IsUniversalHomeomorphism f ↔ IsIntegralHom f ∧ GeometricallyConnected f := by
-  constructor
-  · refine fun _ ↦ ⟨inferInstance, ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr
-      fun K _ y ↦ ?_⟩⟩
-    exact (IsUniversalHomeomorphism.isHomeomorph
-      (pullback.snd f y)).homeomorph.connectedSpace_iff.mpr inferInstance
-  · rintro ⟨_, _⟩
-    refine (isUniversalHomeomorphism_iff_isIntegralHom_universallyInjective_surjective f).mpr
-      ⟨inferInstance, ⟨fun T Z i₁ i₂ g h ↦ ?_⟩, inferInstance⟩
-    have : IsIntegralHom g := MorphismProperty.of_isPullback h.flip ‹_›
-    have : GeometricallyConnected g := MorphismProperty.of_isPullback h.flip ‹_›
-    -- Two points of `T` with the same image `z` lie in the fibre over `z`, which is one point.
-    intro x x' hx
-    have : IsIntegralHom (g.fiberToSpecResidueField (g x)) :=
-      inferInstanceAs (IsIntegralHom (pullback.snd _ _))
-    have := (g.fiberToSpecResidueField (g x)).subsingleton_of_isAffine_of_universallyClosed
-      (K := Z.residueField (g x))
-    exact congr($((g.fiberHomeo (g x)).symm.injective.subsingleton.elim ⟨x, rfl⟩ ⟨x', hx.symm⟩).val)
+  refine ⟨fun _ ↦ ⟨inferInstance, inferInstance⟩, ?_⟩
+  rintro ⟨_, _⟩
+  refine (isUniversalHomeomorphism_iff_isIntegralHom_universallyInjective_surjective f).mpr
+    ⟨inferInstance, ⟨fun T Z i₁ i₂ g h ↦ ?_⟩, inferInstance⟩
+  have : IsIntegralHom g := MorphismProperty.of_isPullback h.flip ‹_›
+  have : GeometricallyConnected g := MorphismProperty.of_isPullback h.flip ‹_›
+  -- Two points of `T` with the same image `z` lie in the fibre over `z`, which is one point.
+  intro x x' hx
+  have := (g.fiberToSpecResidueField (g x)).subsingleton_of_isAffine_of_universallyClosed
+    (K := Z.residueField (g x))
+  exact congr($((g.fiberHomeo (g x)).symm.injective.subsingleton.elim ⟨x, rfl⟩ ⟨x', hx.symm⟩).val)
 
 /-- Being a universal homeomorphism is local on the target. -/
 instance isUniversalHomeomorphism_isZariskiLocalAtTarget :
@@ -320,18 +321,6 @@ theorem IsUniversalHomeomorphism.of_comp_surjective (f : X ⟶ Y) (g : Y ⟶ Z)
     [IsUniversalHomeomorphism (f ≫ g)] [Surjective f] : IsUniversalHomeomorphism g :=
   (isUniversalHomeomorphism_iff_universallyClosed_universallyInjective_surjective g).mpr
     ⟨.of_comp_surjective f g, .of_comp_surjective f g, .of_comp f g⟩
-
-/-- Precomposition with a universal homeomorphism does not affect geometric connectedness, although
-geometrically connected morphisms do not compose in general. -/
-theorem geometricallyConnected_comp_iff_of_isUniversalHomeomorphism (f : X ⟶ Y) (g : Y ⟶ Z)
-    [IsUniversalHomeomorphism f] : GeometricallyConnected (f ≫ g) ↔ GeometricallyConnected g := by
-  refine ⟨fun _ ↦ .of_comp_surjective f g, fun _ ↦
-    ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun K _ y ↦ ?_⟩⟩
-  have : ConnectedSpace (pullback g y : Scheme.{u}) :=
-    GeometricallyConnected.connectedSpace_of_subsingleton (pullback.snd g y)
-  exact ((pullbackRightPullbackFstIso g y f).symm.hom.homeomorph.trans
-    (IsUniversalHomeomorphism.isHomeomorph
-      (pullback.snd f (pullback.fst g y))).homeomorph).connectedSpace_iff.mpr inferInstance
 
 /-- Universal closedness descends along surjections (Mathlib's
 `UniversallyClosed.of_comp_surjective`). -/
