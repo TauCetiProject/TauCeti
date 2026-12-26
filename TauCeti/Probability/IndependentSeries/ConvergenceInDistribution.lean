@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Concentration
 import TauCeti.MeasureTheory.Measure.Prokhorov
 import TauCeti.MeasureTheory.Measure.Tight.Dual
+import TauCeti.MeasureTheory.Measure.Tight.Law
 
 /-!
 # Lévy's equivalence theorem for convergence in distribution
@@ -174,26 +175,6 @@ variable {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   {X : ℕ → Ω → E}
 
-omit [NormedSpace ℝ E] in
-/-- Uniformly tight partial-sum laws give uniformly tight laws of the differences of two partial
-sums: the joint laws of two partial sums are tight since their marginals are, and subtraction is
-continuous. -/
-private theorem isTightMeasureSet_range_map_partialSum_sub [SecondCountableTopology E]
-    (hS : ∀ n, AEMeasurable (partialSum X n) μ)
-    (ht : IsTightMeasureSet (Set.range fun n ↦ μ.map (partialSum X n))) :
-    IsTightMeasureSet (Set.range fun p : ℕ × ℕ ↦
-      μ.map (fun ω ↦ partialSum X p.1 ω - partialSum X p.2 ω)) := by
-  have hP : IsTightMeasureSet (Set.range fun p : ℕ × ℕ ↦
-      μ.map fun ω ↦ (partialSum X p.1 ω, partialSum X p.2 ω)) := by
-    refine .prodMk (ht.subset ?_) (ht.subset ?_) <;> rintro _ ⟨_, ⟨p, rfl⟩, rfl⟩
-    · exact ⟨p.1, (Measure.fst_map_prodMk₀ (hS _) (hS _)).symm⟩
-    · exact ⟨p.2, (Measure.snd_map_prodMk₀ (hS _) (hS _)).symm⟩
-  have hD := hP.map continuous_sub
-  rw [← Set.range_comp] at hD
-  convert hD using 2
-  funext p
-  exact (continuous_sub.aemeasurable.map_map_of_aemeasurable ((hS _).prodMk (hS _))).symm
-
 /-- If the partial sums converge in law, the differences of two partial sums tested against a
 continuous linear functional tend to zero in probability: the tested real series converges almost
 surely by the finite-dimensional theorem. -/
@@ -234,7 +215,7 @@ theorem ae_exists_tendsto_partialSum_of_tendstoInDistribution
   have ht : IsTightMeasureSet (Set.range fun n ↦ μ.map (partialSum X n)) := by
     simpa only [Measure.coe_toProbabilityMeasure] using
       TauCeti.isTightMeasureSet_range_of_tendsto h.tendsto
-  have hD := isTightMeasureSet_range_map_partialSum_sub hS ht
+  have hD := TauCeti.isTightMeasureSet_range_map_sub hS hS ht ht
   have hconv : TendstoInMeasure μ (fun (p : ℕ × ℕ) ω ↦ partialSum X p.1 ω - partialSum X p.2 ω)
       atTop 0 := by
     have hD0 : IsTightMeasureSet (Set.range fun p : ℕ × ℕ ↦

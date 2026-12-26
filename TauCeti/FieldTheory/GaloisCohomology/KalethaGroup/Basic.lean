@@ -55,6 +55,7 @@ range over the `n` invertible in `F`, so that `μ_n` is étale and determined by
   transition maps and the projections are surjective.
 * `TauCeti.KalethaGroup.hasBasis_nhds_zero`: the kernels of the projections are a basis of
   neighbourhoods of zero.
+* `TauCeti.KalethaGroup.instIsAddTorsionFree`: `u` is torsion-free.
 * `TauCeti.KalethaGroup.instSubsingleton`: `u` is trivial over a separably closed field. Without
   the quotient by the diagonal `μ_n` the limit would be the Tate module `lim μ_n`.
 
@@ -346,6 +347,63 @@ theorem hasBasis_nhds_zero :
     (nhds (0 : KalethaGroup F)).HasBasis (fun _ : Index F => True) fun i => {x | proj i x = 0} := by
   simpa only [map_zero] using (isEmbedding_pi_proj F).isInducing.hasBasis_nhds_of_forall_map_eq
     (f := fun _ _ h => transition (F := F) h) (fun _ _ h x => transition_proj h x) 0
+
+/-- The exponent `n` kills the finite level `u_{E/F,n}`. -/
+@[simp]
+theorem Level.exponent_nsmul_eq_zero {i : Index F} (x : Level i) : i.exponent • x = 0 := by
+  obtain ⟨f, rfl⟩ := CoindQuotient.mk_surjective x
+  rw [← map_nsmul, DiscreteCoind.nsmul_eq_zero (nsmul_additive_rootsOfUnity_eq_zero _), map_zero]
+
+/-- `u` has no `m`-torsion for `m` invertible in `F`: if `f : Γ ⧸ Γ_E → μ_{mn}` has constant `m`-th
+power, then the `m`-th power map to level `n` sends it to a constant. -/
+private theorem eq_zero_of_nsmul_eq_zero {m : ℕ} (hm : (m : F) ≠ 0) {x : KalethaGroup F}
+    (h : m • x = 0) : x = 0 := by
+  refine ext fun i => ?_
+  -- the index `(E, m * n)` over `i = (E, n)`
+  have hj : ((m * i.exponent : ℕ) : F) ≠ 0 := by
+    rw [Nat.cast_mul]
+    exact mul_ne_zero hm i.natCast_exponent_ne_zero
+  have hij : i ≤ ⟨i.field, m * i.exponent, hj⟩ := ⟨le_rfl, dvd_mul_left _ _⟩
+  rw [map_zero, ← transition_proj hij]
+  obtain ⟨f, hf⟩ := CoindQuotient.mk_surjective (proj (F := F) ⟨i.field, m * i.exponent, hj⟩ x)
+  have hmf : CoindQuotient.mk _ _ _ (m • f) = 0 := by
+    rw [map_nsmul, hf, ← map_nsmul, h, map_zero]
+  obtain ⟨ζ, hζ⟩ := CoindQuotient.mk_eq_zero_iff.1 hmf
+  have hζ' (g : AbsoluteGaloisGroup F) : g • ζ = m • f g :=
+    (DiscreteCoind.unit_apply ζ g).symm.trans (DFunLike.congr_fun hζ g)
+  have h1 : ζ = m • f 1 := by rw [← hζ' 1, one_smul]
+  rw [← hf, transition_eq_relativeTrace, CoindQuotient.relativeTrace_mk,
+    DiscreteCoind.relativeTrace_self, CoindQuotient.mk_eq_zero_iff]
+  refine ⟨kummerCoeffPow F hij.2 (f 1), DiscreteCoind.ext fun g => ?_⟩
+  have hn : m * i.exponent / i.exponent = m :=
+    Nat.mul_div_cancel _ (Nat.pos_of_neZero i.exponent)
+  -- the power map only depends on the `m`-th multiple, and the `m`-th multiples agree
+  refine (DiscreteCoind.unit_apply _ g).trans <|
+    Eq.trans ?_ (DiscreteCoind.mapHom_apply _ _ f g).symm
+  rw [DistribMulActionHom.coe_fn_coe, ← map_smul, kummerCoeffPow_eq_kummerCoeffPow_iff, hn,
+    smul_comm, ← h1, hζ']
+
+/-- **Kaletha's group `u` is torsion-free**, although it is a limit of finite groups. If `F` has
+characteristic `p > 0`, multiplication by `p` is injective because the levels have exponent prime
+to `p`. -/
+instance instIsAddTorsionFree : IsAddTorsionFree (KalethaGroup F) where
+  eq_of_nsmul_eq_nsmul_of_addCommute m hm x y _ hxy := by
+    obtain ⟨p, hp⟩ := CharP.exists F
+    have key : ∀ z : KalethaGroup F, m • z = 0 → z = 0 := fun z hz => by
+      obtain rfl | hp0 := eq_or_ne p 0
+      · have := CharP.charP_to_charZero F
+        exact eq_zero_of_nsmul_eq_zero (Nat.cast_ne_zero.2 hm) hz
+      have hpp : p.Prime := (CharP.char_is_prime_or_zero F p).resolve_right hp0
+      obtain ⟨e, m', hm', rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hm p hpp.ne_one
+      refine eq_zero_of_nsmul_eq_zero (mt (CharP.cast_eq_zero_iff F p m').1 hm') (ext fun i => ?_)
+      -- at level `(E, n)` both `p ^ e` and `n` kill the image of `m' • z`
+      have hcop : (p ^ e).Coprime i.exponent := .pow_left e <| hpp.coprime_iff_not_dvd.2 <|
+        mt (CharP.cast_eq_zero_iff F p _).2 i.natCast_exponent_ne_zero
+      have h1 : p ^ e • proj (F := F) i (m' • z) = 0 := by
+        rw [← map_nsmul, ← mul_nsmul', hz, map_zero]
+      rw [map_zero]
+      exact (nsmul_eq_zero_iff_of_coprime hcop).1 ⟨h1, Level.exponent_nsmul_eq_zero _⟩
+    exact sub_eq_zero.1 (key _ (by rw [nsmul_sub, hxy, sub_self]))
 
 /-- The level `u_{F/F,n} = μ_n / μ_n` is trivial. -/
 theorem subsingleton_level_of_field_eq_bot {i : Index F} (hi : i.field = ⊥) :
