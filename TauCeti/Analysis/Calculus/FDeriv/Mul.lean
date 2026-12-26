@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 import TauCeti.Analysis.Asymptotics.Lemmas
 
 /-!
 # Derivatives of products and inverses
 
-`HasFDerivAt.mul_of_tvs` gives the product rule for functions into a commutative normed
-algebra when the domain is a topological vector space, not necessarily normable.
+`HasFDerivAt.smul_of_tvs` gives the product rule for a scalar function times a function into a
+normed space when the domain is a topological vector space, not necessarily normable, and
+`HasFDerivAt.mul_of_tvs` the one for functions into a commutative normed algebra.
 
 If a family `f` of elements of a normed algebra has locally constant square `f y * f y = c`, then
 differentiating the square shows that every derivative of `f` anticommutes with `f`:
@@ -37,22 +39,28 @@ public section
 
 open scoped Topology
 
+/-- The product rule for `c • f` on a topological vector space, without a norm on the domain. The
+scalar function `c` may take values in a normed algebra over the base field. -/
+theorem HasFDerivAt.smul_of_tvs {𝕜 E F 𝕜' : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedRing 𝕜'] [NormedAlgebra 𝕜 𝕜'] [Module 𝕜' F]
+    [IsBoundedSMul 𝕜' F] [IsScalarTower 𝕜 𝕜' F] {c : E → 𝕜'} {c' : E →L[𝕜] 𝕜'} {f : E → F}
+    {f' : E →L[𝕜] F} {x : E} (hc : HasFDerivAt c c' x) (hf : HasFDerivAt f f' x) :
+    HasFDerivAt (c • f) (c x • f' + c'.smulRight (f x)) x := by
+  -- Pair the remainders, since `HasFDerivAt.prodMk` needs a normed domain.
+  have hp : HasFDerivAt (fun y ↦ (c y, f y)) (c'.prod f') x :=
+    .of_isLittleOTVS (hc.isLittleOTVS.prodMk hf.isLittleOTVS)
+  exact (isBoundedBilinearMap_smul.hasFDerivAt (𝕜 := 𝕜) (c x, f x)).comp x hp
+
 /-- The product rule for functions on a topological vector space, without a norm on the domain. -/
 theorem HasFDerivAt.mul_of_tvs {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜]
     [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
     [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸] {f g : E → 𝔸} {f' g' : E →L[𝕜] 𝔸} {x : E}
     (hf : HasFDerivAt f f' x) (hg : HasFDerivAt g g' x) :
     HasFDerivAt (f * g) (f x • g' + g x • f') x := by
-  -- Pair the maps via the two inclusions, since `HasFDerivAt.prodMk` needs a normed domain.
-  have hp : HasFDerivAt (fun y ↦ (f y, g y)) (f'.prod g') x := by
-    have hl := (hasFDerivAt_prodMk_left (f x) (0 : 𝔸)).comp x hf
-    have hr := (hasFDerivAt_prodMk_right (0 : 𝔸) (g x)).comp x hg
-    have h := hl.fun_add hr
-    simp only [Function.comp_apply, Prod.mk_add_mk, zero_add, add_zero] at h
-    exact h.congr_fderiv (by ext <;> simp)
-  refine ((hasFDerivAt_fst.mul hasFDerivAt_snd).comp x hp).congr_fderiv ?_
+  refine (hf.smul_of_tvs hg).congr_fderiv ?_
   ext
-  simp
+  simp [mul_comm]
 
 namespace TauCeti
 
