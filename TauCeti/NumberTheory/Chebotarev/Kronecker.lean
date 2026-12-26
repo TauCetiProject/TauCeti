@@ -38,28 +38,13 @@ open scoped NumberField
 
 namespace NumberField
 
-/-- Each element of a finite Galois group occurs as arithmetic Frobenius at infinitely
-many primes of the extension field. -/
-theorem Chebotarev.infinite_setOf_isArithFrobAt {K L : Type*} [Field K] [Field L]
-    [NumberField L] [Algebra K L] [IsGalois K L] (σ : Gal(L/K)) :
-    {Q : HeightOneSpectrum (𝓞 L) | IsArithFrobAt (𝓞 K) σ Q.asIdeal}.Infinite := by
-  have : CharZero K := (algebraMap K L).charZero
-  have : NumberField K := NumberField.of_tower ℚ L K
-  apply Set.Infinite.of_image (f := HeightOneSpectrum.under (𝓞 K))
-  refine (Chebotarev.infinite_frobeniusPrimeSet K L (ConjClasses.mk σ)).mono ?_
-  intro v hv
-  obtain ⟨⟨Q, hQ, hQv⟩, hσ⟩ :=
-    Chebotarev.exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk hv
-  exact ⟨⟨Q, hQ, Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q⟩, hσ,
-    HeightOneSpectrum.under_eq_iff_liesOver.mpr hQv⟩
-
 namespace RingOfIntegers
 
 variable {L : Type*} [Field L] [NumberField L]
 
 /-- **Kronecker's theorem** for algebraic integers. If the reduction of `c` is fixed by
 the absolute Frobenius at all but finitely many primes, then `c` is an integer. -/
-theorem exists_intCast_eq_of_forall_pow_sub_mem (c : 𝓞 L)
+theorem exists_intCast_eq_of_eventually_pow_sub_mem (c : 𝓞 L)
     (h : ∀ᶠ P : HeightOneSpectrum (𝓞 L) in cofinite,
       c ^ ringChar (𝓞 L ⧸ P.asIdeal) - c ∈ P.asIdeal) :
     ∃ n : ℤ, c = n := by
@@ -112,7 +97,7 @@ theorem exists_ratCast_eq_iff_eventually_residueField_pow_eq {L : Type*} [Field 
       obtain ⟨n, rfl⟩ := this
       refine ⟨n / (m : ℚ), ?_⟩
       simp [eq_div_iff (Nat.cast_ne_zero.mpr hm : (m : L) ≠ 0), mul_comm x, hc]
-    apply RingOfIntegers.exists_intCast_eq_of_forall_pow_sub_mem
+    apply RingOfIntegers.exists_intCast_eq_of_eventually_pow_sub_mem
     filter_upwards [h] with P hP
     obtain ⟨a, b, hb, hab, hpow⟩ := hP
     have hmul : c * b = (m : 𝓞 L) * a := by
