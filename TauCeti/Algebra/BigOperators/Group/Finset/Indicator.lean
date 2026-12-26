@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Algebra.Group.Indicator
+public import Mathlib.Data.Set.Card
 public import Mathlib.Data.Set.Pairwise.Basic
 
 /-!
@@ -24,6 +25,8 @@ fibres of `q` into a product over `s.image q` (`Finset.prod_mulIndicator_preimag
 This is how step functions `∑ i, 1_{t i} • c i` on a finite partition are evaluated; in
 particular, a map `φ` with `φ 0 = 0` passes through a finite sum of indicators of constants on
 pairwise disjoint sets (`Finset.comp_sum_indicator`).
+For any finite indexed family of sets `t i`, the total of `∑_{i ∈ u} c_i 1_{t i}` over a finite
+set `s` is `∑_{i ∈ u} |s ∩ t i| c_i` (`Finset.sum_sum_indicator_apply`).
 For pairwise disjoint sets, a product of multiplicative indicators is one plus the sum of
 the corresponding indicators of `f i - 1` (`Finset.prod_mulIndicator_eq_one_add_sum_indicator`).
 
@@ -120,5 +123,20 @@ theorem prod_apply_mulIndicator_comp_eq_prod_image {M : Type*} [One M] [Decidabl
     ∏ j ∈ t, h (s.mulIndicator (f ∘ g) j) = ∏ k ∈ {j ∈ t | j ∈ s}.image g, h (f k) := by
   rw [prod_image fun j hj j' hj' ↦ hg (mem_filter.1 hj).2 (mem_filter.1 hj').2, prod_filter]
   exact prod_congr rfl fun j _ ↦ by by_cases hj : j ∈ s <;> simp [hj, h1]
+
+/-- The total of `∑_{i ∈ u} c_i 1_{t i}` over a finite set `s` is `∑_{i ∈ u} |s ∩ t i| c_i`. -/
+theorem sum_sum_indicator_apply {R : Type*} [AddCommMonoid R] (s : Finset κ)
+    (u : Finset ι) (t : ι → Set κ) (c : ι → R) :
+    ∑ e ∈ s, (∑ i ∈ u, (t i).indicator fun _ ↦ c i) e =
+      ∑ i ∈ u, ((s : Set κ) ∩ t i).ncard • c i := by
+  classical
+  simp only [Finset.sum_apply]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [Set.indicator_apply]
+  rw [← Finset.sum_filter, Finset.sum_const, ← Set.ncard_coe_finset]
+  congr 2
+  ext
+  simp
 
 end Finset
