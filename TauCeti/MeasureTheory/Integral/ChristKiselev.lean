@@ -35,15 +35,19 @@ which holds whenever the untruncated operator `f ↦ ∫ K(·, s) f(s) ds` is bo
 `‖∫_{s < t} β‖ ≤ (1 - 2^{-δ})⁻¹ A ‖f‖_p ‖g‖_r`, where `δ = 1 / p + 1 / r - 1`
 (`TauCeti.eNorm_setIntegral_fst_lt_snd_le`).
 
+The inequality assumes no integrability of `β`, but it describes the truncated operator only when
+`β` is integrable on `{s < t}`, so that Fubini's theorem applies: the integral of a function which
+is not integrable is `0` by convention, and then the inequality says nothing about the operator.
+
 This is how retarded (Duhamel) estimates `‖∫_{s < t} K(t, s) F(s) ds‖_{L^q_t} ≲ ‖F‖_{L^{p}_t}` are
 deduced from bounds on the corresponding untruncated operators, for instance the inhomogeneous
 Strichartz estimates with two different admissible pairs from the homogeneous ones. The functions
 `f` and `g` take values in any type with an extended norm, such as a normed group or `ℝ≥0∞`, so
 mixed norms `L^p_t L^a_x` are covered by taking `f : ℝ → Lᵃ` or `f(s) = ‖F(s)‖_{L^a}`. For
 `p ≥ r'` the constant is infinite, so the bound only says that the integral vanishes when
-`A ‖f‖_p ‖g‖_r = 0`. No finite constant works in general: the Hilbert transform, with kernel
-`1 / (π (t - s))`, is bounded on `L²(ℝ)`, while its truncation `∫_{s < t} f(s) / (π (t - s)) ds`
-diverges at every `t ∈ (0, 1)` for `f = 1_{[0, 1]}`.
+`A ‖f‖_p ‖g‖_r = 0`. The truncated operator itself need not be bounded at these exponents: the
+Hilbert transform, with kernel `1 / (π (t - s))`, is bounded on `L²(ℝ)`, while its truncation
+`∫_{s < t} f(s) / (π (t - s)) ds` diverges at every `t ∈ (0, 1)` for `f = 1_{[0, 1]}`.
 
 ## The argument
 
@@ -389,9 +393,11 @@ Otherwise the real exponent `δ` is `0` and the constant is infinite, so the bou
 the integral vanishes when `A ‖f‖_p ‖g‖_r = 0`.
 
 For `β (s, t) = ⟪K(t, s) f(s), g(t)⟫`, the hypothesis follows from boundedness of the operator
-`f ↦ ∫ K(·, s) f(s) ds` from `Lᵖ` to `L^{r'}`, and the conclusion is the boundedness of its
-truncation `f ↦ ∫_{s < ·} K(·, s) f(s) ds` in weak form. No integrability of `β` is assumed: the
-integral over `{s < t}` is zero when `β` is not integrable there. -/
+`f ↦ ∫ K(·, s) f(s) ds` from `Lᵖ` to `L^{r'}`. If moreover `β` is integrable on `{s < t}`, so that
+Fubini's theorem applies, the conclusion is the boundedness of its truncation
+`f ↦ ∫_{s < ·} K(·, s) f(s) ds` in weak form. No integrability of `β` is assumed: the integral over
+`{s < t}` is zero when `β` is not integrable there, and then the conclusion gives no estimate for
+the truncation. -/
 theorem eNorm_setIntegral_fst_lt_snd_le {E F G : Type*} [TopologicalSpace E]
     [ESeminormedAddMonoid E] [TopologicalSpace F] [ESeminormedAddMonoid F] [NormedAddCommGroup G]
     [NormedSpace ℝ G] {p r : ℝ≥0∞}
