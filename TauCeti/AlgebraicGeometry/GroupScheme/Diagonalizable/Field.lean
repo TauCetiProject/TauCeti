@@ -170,27 +170,8 @@ theorem isMultiplicativeType_hopfSpec_iff (H : FiniteTypeCommHopfAlgCat.{u, u} k
         (isMultiplicativeType_iff_isDiagonalizable_of_isAlgClosed.mp (hG.baseChange _)))
   · -- `H` is split by a finite extension `L` of `k`, and `Spec L ⟶ Spec k` is an fppf cover.
     obtain ⟨L, _, hL⟩ := hH.exists_finiteDimensional_groupLikeSpanned_baseChange
-    let f : Spec (CommRingCat.of L) ⟶ Spec (CommRingCat.of k) :=
-      Spec.map (CommRingCat.ofHom (algebraMap k L))
-    have : IsFinite f := (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
-    have hf : LocallyOfFinitePresentation f :=
-      LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
-    exact isMultiplicativeType_iff.mpr ⟨Scheme.Hom.cover
-      (P := (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u})) f
-      ⟨inferInstance, hf⟩, fun _ ↦ (isDiagonalizable_pullback_hopfSpec_iff L H).mpr hL⟩
-
-/-- A finite-type affine group scheme over a field `k` is the Hopf spectrum of its coordinate Hopf
-algebra, the one supplied by the affine anti-equivalence. -/
-private noncomputable def hopfSpecCoordinateIso
-    (G : FiniteTypeAffineGroupSchemeCat (CommRingCat.of k)) :
-    (hopfSpec (CommRingCat.of k)).obj
-        (op ((finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat k).inverse.obj
-          G).unop.obj) ≅ G.obj.obj :=
-  let E := finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat k
-  ((finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat.functorCompιIso k).app
-      (E.inverse.obj G)).symm ≪≫
-    ((finiteTypeAffineGroupSchemeProperty (CommRingCat.of k)).ι ⋙
-      (affineGroupSchemeProperty (CommRingCat.of k)).ι).mapIso (E.counitIso.app G)
+    exact isMultiplicativeType_iff.mpr <| exists_cover_of_finite_baseChange _ L
+      ((isDiagonalizable_pullback_hopfSpec_iff L H).mpr hL)
 
 /-- A finite-type affine group scheme over a field `k` is of multiplicative type as a group scheme
 over `Spec k`, that is diagonalizable over the members of an fppf cover of `Spec k`, exactly when
@@ -199,8 +180,9 @@ theorem isMultiplicativeType_iff_multiplicativeTypeAffineGroupSchemeProperty
     (G : FiniteTypeAffineGroupSchemeCat (CommRingCat.of k)) :
     IsMultiplicativeType G.obj.obj ↔ multiplicativeTypeAffineGroupSchemeProperty k G := by
   rw [multiplicativeTypeAffineGroupSchemeProperty_iff, ← isMultiplicativeType_hopfSpec_iff]
-  exact ⟨fun h ↦ h.of_iso (hopfSpecCoordinateIso G).symm,
-    fun h ↦ h.of_iso (hopfSpecCoordinateIso G)⟩
+  exact ⟨fun h ↦ h.of_iso
+      (FiniteTypeAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso k G).symm,
+    fun h ↦ h.of_iso (FiniteTypeAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso k G)⟩
 
 /-- A group scheme over a field `k` is of multiplicative type exactly when it is isomorphic to the
 Hopf spectrum of a finite-type Hopf algebra which is diagonalizable over an algebraic closure of
@@ -276,14 +258,8 @@ theorem isTorus_hopfSpec_iff (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
       (isTorus_iff_isSplitTorus_of_isAlgClosed.mp (hG.baseChange _))
   · -- `H` is split by a finite extension `E` of `k`, and `Spec E ⟶ Spec k` is an fppf cover.
     obtain ⟨E, hE⟩ := hH.exists_finiteGalois_split
-    let f : Spec (CommRingCat.of E) ⟶ Spec (CommRingCat.of k) :=
-      Spec.map (CommRingCat.ofHom (algebraMap k E))
-    have : IsFinite f := (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
-    have hf : LocallyOfFinitePresentation f :=
-      LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
-    exact isTorus_iff.mpr ⟨Scheme.Hom.cover
-      (P := (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u})) f
-      ⟨inferInstance, hf⟩, fun _ ↦ (isSplitTorus_pullback_hopfSpec_iff E H).mpr hE⟩
+    exact isTorus_iff.mpr <| exists_cover_of_finite_baseChange _ E
+      ((isSplitTorus_pullback_hopfSpec_iff E H).mpr hE)
 
 /-- A finite-type affine group scheme over a field `k` is a torus as a group scheme over `Spec k`,
 that is a split torus over the members of an fppf cover of `Spec k`, exactly when its coordinate
@@ -292,8 +268,9 @@ theorem isTorus_iff_torusAffineGroupSchemeProperty
     (G : FiniteTypeAffineGroupSchemeCat (CommRingCat.of k)) :
     IsTorus G.obj.obj ↔ torusAffineGroupSchemeProperty k G := by
   rw [torusAffineGroupSchemeProperty_iff, ← isTorus_hopfSpec_iff]
-  exact ⟨fun h ↦ h.of_iso (hopfSpecCoordinateIso G).symm,
-    fun h ↦ h.of_iso (hopfSpecCoordinateIso G)⟩
+  exact ⟨fun h ↦ h.of_iso
+      (FiniteTypeAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso k G).symm,
+    fun h ↦ h.of_iso (FiniteTypeAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso k G)⟩
 
 /-- A group scheme over a field `k` is a torus exactly when it is isomorphic to the Hopf spectrum
 of a finite-type Hopf algebra which becomes the coordinate ring of a split torus over an algebraic
