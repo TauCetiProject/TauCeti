@@ -26,9 +26,9 @@ The proof is by difference quotients. The differences `ξ_h = u(· + h, ·) - u`
 and `‖D_u ξ_h‖ ≤ A ε_h ‖ξ_h‖`, where `ε_h = sup ‖ξ_h‖ ≤ C |h|`, since `u` and its translate solve
 the same equation. An operator with closed range and a finite-dimensional kernel satisfies
 `‖ξ‖ ≤ C (‖D_u ξ‖ + sup ‖ξ‖)`
-(`TauCeti.CylinderSobolev.exists_forall_norm_le_of_isClosed_range`), so `‖ξ_h‖ ≤ C' |h|` for
-small `h`. The quotients `ξ_h / h` are therefore bounded in `W^{1,q}`, and
-their jets converge pointwise to the jet of `∂_s u`, which lies in `L^q` by Fatou's lemma.
+(`CylinderSobolev.exists_forall_norm_le_mul_norm_add_norm_continuousValue_of_isClosed_range`),
+so `‖ξ_h‖ ≤ C' |h|` for small `h`. The quotients `ξ_h / h` are therefore bounded in `W^{1,q}`,
+and their jets converge pointwise to the jet of `∂_s u`, which lies in `L^q` by Fatou's lemma.
 
 ## References
 
@@ -77,7 +77,8 @@ private theorem exists_eventually_eLpNorm_jet_comp_add_sub_le (hq : 2 < q) (hqt 
     ∃ C : ℝ≥0, ∀ᶠ a in 𝓝 (0 : ℝ),
       eLpNorm (jet fun z ↦ u (z + (a, 0)) - u z) q stripMeasure ≤ C * ‖a‖ₑ := by
   -- The operator and the supremum control the `W^{1,q}` norm, as the range of `D_u` is closed.
-  obtain ⟨c, hc0, hc⟩ := exists_forall_norm_le_of_isClosed_range hq hqt hcl
+  obtain ⟨c, hc0, hc⟩ :=
+    exists_forall_norm_le_mul_norm_add_norm_continuousValue_of_isClosed_range hq hqt hcl
   obtain ⟨δ, hδ, A, -, hquad⟩ := h.exists_pos_forall_norm_floerSobolevOperator_le_mul (p := q)
     hH hHper hJ hJper hK hJt hL hx₀ hnd₀ hx₁ hnd₁
   obtain ⟨M, hM⟩ := h.exists_forall_norm_fderiv_le (hH.of_le (by norm_num)) hHper hJ hK hJt

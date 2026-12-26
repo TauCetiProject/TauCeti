@@ -49,7 +49,7 @@ function of period one in `t` is at most three times its integral over that wind
 localizes Morrey's estimate to windows of the strip. By Hölder's inequality, the `L²` norms over
 unit balls of the sum of a bounded measurable map and of a measurable map in `Lᵖ` on the strip of
 period one in `t`, `2 ≤ p < ∞`, are bounded uniformly in the centre
-(`TauCeti.CylinderSobolev.exists_forall_setLIntegral_ball_le`).
+(`TauCeti.CylinderSobolev.exists_forall_setLIntegral_ball_enorm_add_sq_le`).
 
 For points `z` and `w` at distance at most one there is also the Hölder bound
 
@@ -135,8 +135,8 @@ theorem eLpNorm_restrict_ball_le_two_mul_of_periodic {f : ℝ × ℝ → E} (hf 
 /-- **Local `L²` bounds from `L^q` bounds.** Let `f` and `g` be measurable maps on the plane with
 `‖f‖ ≤ M`, and let `g` have period one in `t` and lie in `L^q` on the strip, `2 ≤ q < ∞`. Then
 the integrals of `‖f + g‖²` over the balls of radius one are bounded. -/
-theorem exists_forall_setLIntegral_ball_le {q : ℝ≥0∞} (hq : 2 ≤ q) (hqt : q ≠ ∞) {f g : ℝ × ℝ → E}
-    {M : ℝ} (hf : AEStronglyMeasurable f volume) (hfM : ∀ z, ‖f z‖ ≤ M)
+theorem exists_forall_setLIntegral_ball_enorm_add_sq_le {q : ℝ≥0∞} (hq : 2 ≤ q) (hqt : q ≠ ∞)
+    {f g : ℝ × ℝ → E} {M : ℝ} (hf : AEStronglyMeasurable f volume) (hfM : ∀ z, ‖f z‖ ≤ M)
     (hg : StronglyMeasurable g) (hgper : ∀ s t, g (s, t + 1) = g (s, t))
     (hgq : MemLp g q stripMeasure) :
     ∃ E : ℝ≥0, ∀ z, ∫⁻ y in ball z 1, ‖f y + g y‖ₑ ^ 2 ≤ E := by

@@ -36,8 +36,8 @@ class `C^ℓ` (`TauCeti.SymplecticForm.contDiff_add_continuousValue_of_ae_floer`
 smooth for smooth data, and that it then solves the Floer equation at every point
 (`TauCeti.SymplecticForm.floerOperator_add_continuousValue_eq_zero_of_ae_floer`); for almost
 complex structures `J_t` and the cylindrical datum `H_t dt` the two statements are combined in
-`TauCeti.SymplecticForm.contDiff_and_isComplexLinearMap_of_ae_floer`. The Floer
-equation is the quasilinear equation `∂s u + A(z, u) ∂t u + G(z, u) = 0` with `A = J` and
+`SymplecticForm.contDiff_add_continuousValue_and_isComplexLinearMap_perturbedFDeriv_of_ae_floer`.
+The Floer equation is the quasilinear equation `∂s u + A(z, u) ∂t u + G(z, u) = 0` with `A = J` and
 `G = -X_Ks - J X_Kt`, so this is
 `TauCeti.CylinderSobolev.contDiff_add_continuousValue_of_ae_eq_zero`.
 
@@ -190,8 +190,9 @@ representative `ξ` be such that `w + ξ` solves the Floer equation
 `∂s w + ξ_s + J_t(w + ξ) (∂t w + ξ_t - X_{H_t}(w + ξ)) = 0` almost everywhere on the strip. Then
 `w + ξ` is smooth, and its perturbed derivative is complex linear at every point: it solves the
 Floer equation everywhere. -/
-theorem contDiff_and_isComplexLinearMap_of_ae_floer (ω : SymplecticForm V) (hp : 2 < p)
-    (hpt : p ≠ ∞) {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
+theorem contDiff_add_continuousValue_and_isComplexLinearMap_perturbedFDeriv_of_ae_floer
+    (ω : SymplecticForm V) (hp : 2 < p) (hpt : p ≠ ∞) {H : ℝ → V → ℝ}
+    {J : ℝ → V → AlmostComplexStructure V}
     (hH : ContDiff ℝ (⊤ : ℕ∞) (Function.uncurry H)) (hHper : Function.Periodic H 1)
     (hJ : ContDiff ℝ (⊤ : ℕ∞)
       (fun y : ℝ × V ↦ (J y.1 y.2).toLinearMap.toContinuousLinearMap))

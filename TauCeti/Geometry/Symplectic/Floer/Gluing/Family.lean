@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
-import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Truncation
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.ConnectingTrajectory
@@ -43,9 +42,9 @@ data and hypotheses on the decay of `u` and `v`. This file makes them into a fam
 
 The second statement follows from the first. Only the values of `H` and `J` near `K` enter, so the
 data can be truncated outside a neighbourhood of `K`
-(`TauCeti.SymplecticForm.exists_truncated_floerData`); the decay of `u` and `v` and the
-integrability of the jets of `∂_s u` and `∂_s v` hold for connecting trajectories between
-nondegenerate orbits.
+(`TauCeti.SymplecticForm.exists_floerData_eventually_nhdsSet_eq_and_bounds`); the decay of `u` and
+`v` and the integrability of the jets of `∂_s u` and `∂_s v` hold for connecting trajectories
+between nondegenerate orbits.
 
 ## References
 
@@ -233,7 +232,7 @@ theorem exists_continuousOn_neckConstraint_eq_zero_ae_floer_preglue_add (hq : 2 
   obtain ⟨Bv, hBv⟩ := hv.exists_forall_norm_fderiv_le (hH.of_le (by norm_num)) hHper hJ hK hJt
   -- Truncate the data outside a neighbourhood of `K`.
   obtain ⟨J', H', hJ', hH', hJ'p, hH'p, hKJ, A₀, hJC, hJ'K, hJ'L, hG'K, hG'L⟩ :=
-    ω.exists_truncated_floerData (n := 2) le_rfl
+    ω.exists_floerData_eventually_nhdsSet_eq_and_bounds (n := 2) le_rfl
       (J := fun t y ↦ (J t y).toLinearMap.toContinuousLinearMap) hJ (H := H)
       (by norm_num; exact hH) (fun t ↦ by simp only [hJper t]) hHper hK
   have hKX := ω.eventually_nhdsSet_forall_hamiltonianVectorField_eq hKJ
@@ -245,9 +244,9 @@ theorem exists_continuousOn_neckConstraint_eq_zero_ae_floer_preglue_add (hq : 2 
     ω.exists_continuousOn_neckConstraint_eq_zero_ae_floer_preglue_add_of_bounds hq hqt
       (hJ'.of_le (by norm_num)) (hH'.of_le (by norm_num)) hJ'p hH'p hJC hJ'K hJ'L hG'K hG'L
       (fun t ↦ hxX t ▸ hx t) hu.right_periodic (hu.contDiff_nat 3) (hv.contDiff_nat 3) hκ
-      (fun z ↦ (ContinuousLinearMap.norm_apply_zero_one_le _).trans
+      (fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (0, 1) (by simp)).trans
         ((hBu z).trans (le_max_left _ _)))
-      (fun z ↦ (ContinuousLinearMap.norm_apply_zero_one_le _).trans
+      (fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (0, 1) (by simp)).trans
         ((hBv z).trans (le_max_right _ _)))
       (hux.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_left (hs t ht) (norm_nonneg _))
       (hux.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_right (hs t ht) (norm_nonneg _))

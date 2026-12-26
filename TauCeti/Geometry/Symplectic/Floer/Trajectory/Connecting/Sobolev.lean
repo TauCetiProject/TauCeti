@@ -12,6 +12,7 @@ import TauCeti.Analysis.Sobolev.Cylinder.Morrey
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
 import TauCeti.Geometry.Symplectic.Floer.CylindricalEnd
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+import TauCeti.Geometry.Symplectic.Floer.Trajectory
 
 /-!
 # Connecting trajectories from Sobolev perturbations
@@ -104,7 +105,7 @@ private theorem exists_forall_norm_fderiv_le_of_memLp_fderiv_sub (hq : 2 ≤ q) 
     hJt huK hufl
   have hdu : Continuous fun z ↦ fderiv ℝ u z (1, 0) :=
     (hu1.continuous_fderiv one_ne_zero).clm_apply continuous_const
-  obtain ⟨E, hE⟩ := CylinderSobolev.exists_forall_setLIntegral_ball_le hq hqt
+  obtain ⟨E, hE⟩ := CylinderSobolev.exists_forall_setLIntegral_ball_enorm_add_sq_le hq hqt
     hg.aestronglyMeasurable hgM (g := fun z ↦ fderiv ℝ u z (1, 0) - g z)
     (hdu.sub hg).stronglyMeasurable
     (fun s t ↦ by simp only [fderiv_add_snd_of_periodic_snd (fun s t ↦ huper s t), hgper]) hug
@@ -158,24 +159,9 @@ theorem isConnectingTrajectory_of_memLp_fderiv_sub (hq : 2 ≤ q) (hqt : q ≠ �
   lintegral_floerEnergyDensity_ne_top := by
     obtain ⟨B, hB⟩ := exists_forall_norm_fderiv_le_of_memLp_fderiv_sub hq hqt hH hJ hJper hK hJt
       hu huper huK hufl hg hgper hgM hug
-    have hper01 {l : Filter ℝ} [l.NeBot] {x : ℝ → V}
-        (hx : TendstoUniformly (fun s t ↦ u (s, t)) x l) : x 1 = x 0 :=
-      tendsto_nhds_unique (hx.tendsto_at 1)
-        ((hx.tendsto_at 0).congr fun s ↦ by simpa using (huper s 0).symm)
-    have hact {l : Filter ℝ} [l.NeBot] [l.IsCountablyGenerated] {x : ℝ → V}
-        (hx : TendstoUniformly (fun s t ↦ u (s, t)) x l)
-        (hxo : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) :=
-      ω.tendsto_hamiltonianAction_slice_of_tendstoUniformly hH.continuous
-        (hu.of_le (mod_cast le_top)) (fun s ↦ by simpa using huper s 0) hB
-        (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH.of_le one_le_two) hxo)
-        (hper01 hx) hx
-    rw [ω.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction (J := fun z ↦ J z.2 (u z))
-      (fun z _ ↦ hJt _ _ (huK z)) (hH.of_le one_le_two) isOpen_univ
-      (hu.of_le (by simp)).contDiffOn (subset_univ _)
-      (fun s ↦ by simpa using huper s 0) (fun z _ ↦ by
-        simpa using (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ _ z).1 (hufl z))
-      (hact hu₀ hx₀) (hact hu₁ hx₁)]
-    exact ENNReal.ofReal_ne_top
+    exact (ω.lintegral_floerEnergyDensity_eq_of_tendstoUniformly (J := fun z ↦ J z.2 (u z))
+      (hH.of_le one_le_two) (hu.of_le (by simp)) (fun s ↦ by simpa using huper s 0) hB
+      (fun z ↦ hJt _ _ (huK z)) hufl hx₀ hx₁ hu₀ hu₁).trans_ne ENNReal.ofReal_ne_top
   tendstoUniformly_atBot := hu₀
   tendstoUniformly_atTop := hu₁
 

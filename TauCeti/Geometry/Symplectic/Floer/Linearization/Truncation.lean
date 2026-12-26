@@ -21,7 +21,7 @@ have such bounds only over compact sets of `y`. For solutions with values in a c
 is no restriction: multiplying `J` and `H` by a compactly supported cutoff equal to one near `K`
 gives data with uniform bounds that agree with `J` and `H` near `K`, so that maps with values near
 `K` solve the same Floer equation and have the same linearized operator for both
-(`TauCeti.SymplecticForm.exists_truncated_floerData`,
+(`TauCeti.SymplecticForm.exists_floerData_eventually_nhdsSet_eq_and_bounds`,
 `TauCeti.SymplecticForm.floerOperator_congr_data_of_eventually_nhdsSet` and
 `TauCeti.SymplecticForm.floerSobolevOperator_congr_data_of_eventually_nhdsSet`). The truncated `J`
 is a family of endomorphisms, which are complex structures only near `K`.
@@ -47,8 +47,8 @@ compact. Then there are a family `J'` and a Hamiltonian `H'` of the same regular
 one in `t` that agree with `J` and `H` for `y` near `K`, and for which `J'`, `∂_y J'` and the
 derivative `∂_y G'` of the zeroth-order term `G' = -J' X_{H'}` of the Floer operator are bounded,
 and `∂_y J'` and `∂_y G'` are Lipschitz in `y`, uniformly in the other variables. -/
-theorem exists_truncated_floerData [FiniteDimensional ℝ V] (ω : SymplecticForm V)
-    {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {n : ℕ∞} (hn : 2 ≤ n)
+theorem exists_floerData_eventually_nhdsSet_eq_and_bounds [FiniteDimensional ℝ V]
+    (ω : SymplecticForm V) {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {n : ℕ∞} (hn : 2 ≤ n)
     (hJ : ContDiff ℝ n (uncurry J)) (hH : ContDiff ℝ (n + 1) (uncurry H)) (hJp : Periodic J 1)
     (hHp : Periodic H 1) {K : Set V} (hK : IsCompact K) :
     ∃ (J' : ℝ → V → V →L[ℝ] V) (H' : ℝ → V → ℝ), ContDiff ℝ n (uncurry J') ∧

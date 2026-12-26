@@ -53,7 +53,7 @@ jet are the weak derivatives of that representative on the whole plane, in the s
   `C¹` the element is its classical jet (`TauCeti.CylinderSobolev.ae_eq_jet_continuousValue`).
   By injectivity, an operator on `W^{1,p}` with closed range and a finite-dimensional kernel
   controls the norm together with the supremum of the continuous representative
-  (`TauCeti.CylinderSobolev.exists_forall_norm_le_of_isClosed_range`).
+  (`CylinderSobolev.exists_forall_norm_le_mul_norm_add_norm_continuousValue_of_isClosed_range`).
 
 The nonlinear Floer section of a map of the cylinder is formed on increments in `W^{1,p}`, `p > 2`;
 this file is the passage from such increments to the weak solutions of Cauchy–Riemann equations on
@@ -311,8 +311,9 @@ theorem continuousValue_injective (hp : 2 < p) (hpt : p ≠ ∞) :
 linear operator `T` on `W^{1,p}(ℝ × S¹, V)` with closed range and a finite-dimensional kernel
 controls the norm together with the supremum of the continuous representative:
 `‖x‖ ≤ c (‖T x‖ + sup ‖x‖)`. -/
-theorem exists_forall_norm_le_of_isClosed_range (hp : 2 < p) (hpt : p ≠ ∞) {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {T : W1p V p →L[ℝ] F}
+theorem exists_forall_norm_le_mul_norm_add_norm_continuousValue_of_isClosed_range (hp : 2 < p)
+    (hpt : p ≠ ∞) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    {T : W1p V p →L[ℝ] F}
     (hT : IsClosed (T.range : Set F)) [FiniteDimensional ℝ T.ker] :
     ∃ c : ℝ, 0 ≤ c ∧ ∀ x : W1p V p, ‖x‖ ≤ c * (‖T x‖ + ‖continuousValue p x‖) := by
   obtain ⟨C, P, hP, hC⟩ := ContinuousLinearMap.exists_compact_estimate_of_isClosed_range _ hT

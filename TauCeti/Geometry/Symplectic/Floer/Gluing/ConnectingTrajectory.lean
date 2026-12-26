@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 import TauCeti.Analysis.Calculus.PeriodicDeriv
-import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
 import TauCeti.Geometry.Symplectic.Floer.Gluing.Family
 import TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter
@@ -102,8 +101,9 @@ theorem isConnectingTrajectory_preglue_add_continuousValue (hq : 2 < q) (hqt : q
       (by simp)
   have hw : ContDiff ℝ (⊤ : ℕ∞) (preglue x u v R) := contDiff_preglue hxs hu.contDiff hv.contDiff
   have hwper := periodic_preglue (R := R) hu.right_periodic hu.periodic hv.periodic
-  obtain ⟨hsm, hfl⟩ := ω.contDiff_and_isComplexLinearMap_of_ae_floer hq hqt hH hHper hJ hJper hw
-    hwper hξ
+  obtain ⟨hsm, hfl⟩ :=
+    ω.contDiff_add_continuousValue_and_isComplexLinearMap_perturbedFDeriv_of_ae_floer hq hqt hH
+      hHper hJ hJper hw hwper hξ
   have hξs : ContDiff ℝ (⊤ : ℕ∞) (continuousValue q ξ) := by
     simpa only [add_sub_cancel_left] using hsm.sub hw
   -- The correction decays at both ends, where `w_R` is a translate of `u` or of `v`.
@@ -126,7 +126,7 @@ theorem isConnectingTrajectory_preglue_add_continuousValue (hq : 2 < q) (hqt : q
     (by simpa only [add_zero, Pi.add_def] using htop.add (hdecay atTop_le_cocompact))
     (((hw.of_le h1).continuous_fderiv one_ne_zero).clm_apply continuous_const)
     (fun s t ↦ by rw [fderiv_add_snd_of_periodic_snd hwper s t])
-    (fun z ↦ (ContinuousLinearMap.norm_apply_one_zero_le _).trans (hM z)) ?_
+    (fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (1, 0) (by simp)).trans (hM z)) ?_
   · simp only [hwper s t, continuousValue_add_one hq hqt]
   · have hj := (Lp.memLp (ξ : Lp (V × V × V) q stripMeasure)).ae_eq
       (ae_eq_jet_continuousValue hq hqt ξ (hξs.of_le h1))

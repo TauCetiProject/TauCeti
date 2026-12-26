@@ -27,9 +27,7 @@ out of `𝕜 × 𝕜` is determined by its values on the coordinate vectors
 (`ContinuousLinearMap.eq_zero_of_apply_one_zero_of_apply_zero_one`); a vector `(a, b)` is in the
 kernel of a functional `f` exactly when `a f(1, 0) + b f(0, 1) = 0`
 (`ContinuousLinearMap.mk_mem_ker_iff`). It has operator norm at most `‖f (1, 0)‖ + ‖f (0, 1)‖`
-(`ContinuousLinearMap.opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one`) and at least each of
-`‖f (1, 0)‖` and `‖f (0, 1)‖` (`ContinuousLinearMap.norm_apply_one_zero_le`,
-`ContinuousLinearMap.norm_apply_zero_one_le`). The map
+(`ContinuousLinearMap.opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one`). The map
 `(x, y) ↦ (x, c • y)` on a product with `‖c‖ ≤ 1` is a contraction
 (`ContinuousLinearMap.norm_inl_comp_fst_add_smul_inr_comp_snd_le`). Written as the product map
 `(ContinuousLinearMap.id 𝕜 E).prodMap (c • ContinuousLinearMap.id 𝕜 F)`, the normal dilation of
@@ -121,14 +119,6 @@ theorem opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one (f : 𝕜 × 𝕜 
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul, mul_comm]
   · exact mul_le_mul_of_nonneg_left (_root_.norm_fst_le (a, b)) (norm_nonneg _)
   · exact mul_le_mul_of_nonneg_left (_root_.norm_snd_le (a, b)) (norm_nonneg _)
-
-/-- The operator norm of a continuous linear map out of `𝕜 × 𝕜` bounds its value at `(1, 0)`. -/
-theorem norm_apply_one_zero_le (f : 𝕜 × 𝕜 →L[𝕜] G) : ‖f (1, 0)‖ ≤ ‖f‖ := by
-  simpa using f.le_opNorm (1, 0)
-
-/-- The operator norm of a continuous linear map out of `𝕜 × 𝕜` bounds its value at `(0, 1)`. -/
-theorem norm_apply_zero_one_le (f : 𝕜 × 𝕜 →L[𝕜] G) : ‖f (0, 1)‖ ≤ ‖f‖ := by
-  simpa using f.le_opNorm (0, 1)
 
 /-- The operator norm of `x ↦ (x, f x)` is at most `max 1 ‖f‖`. -/
 theorem opNorm_id_prod_le (f : E →L[𝕜] F) :
