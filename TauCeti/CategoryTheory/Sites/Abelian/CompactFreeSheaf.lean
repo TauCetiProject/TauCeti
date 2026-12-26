@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.Algebra.Category.Grp.Colimits
 public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.Algebra.Category.Grp.Limits
-public import Mathlib.CategoryTheory.Sites.Abelian
+public import Mathlib.CategoryTheory.Limits.Filtered
 public import Mathlib.CategoryTheory.Sites.Adjunction
 public import Mathlib.CategoryTheory.Sites.LeftExact
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
@@ -57,17 +57,19 @@ let `F` preserve filtered colimits and sheafification. For a quasicompact sheaf 
 the free sheaf on `U` with values in `A` is compact for coproducts. -/
 theorem isCompactForCoproducts_composeAndSheafify_obj {A : Type*} [Category.{max u v} A]
     [Preadditive A] {F : A ⥤ Type (max u v)} {G : Type (max u v) ⥤ A}
-    [HasWeakSheafify J A] [J.HasSheafCompose F] [J.PreservesSheafification F]
-    [HasColimitsOfSize.{max u v, max u v} A]
+    [HasWeakSheafify J A] [J.PreservesSheafification F]
+    [HasFiniteCoproducts A] [HasFilteredColimitsOfSize.{max u v, max u v} A]
     [PreservesFilteredColimitsOfSize.{max u v, max u v} F]
-    (adj : G ⊣ F) (U : Sheaf J (Type (max u v)))
+    (U : Sheaf J (Type (max u v))) (adj : G ⊣ F)
     (hU : IsQuasicompact U) :
     IsCompactForCoproducts ((composeAndSheafify J G).obj U) := by
   classical
+  have := adj.isRightAdjoint
+  have : HasCoproducts.{max u v} A := hasCoproducts_of_finite_and_filtered
   refine (isCompactForCoproducts_iff_surjective _).2 fun I X _ f ↦ ?_
   let adj := Sheaf.adjunction J adj
-  have := preservesColimitsOfShape_sheafCompose_of_preservesSheafification (J := J)
-    F (Finset (Discrete I))
+  have := F.preservesColimitsOfShape_sheafCompose_of_preservesSheafification (J := J)
+    (Finset (Discrete I))
   have hc := isColimitOfPreserves (sheafCompose J F)
     (CoproductsFromFiniteFiltered.isColimitFiniteSubproductsCocone X)
   have (s : Finset (Discrete I)) : HasColimitsOfShape (Discrete s) (Sheaf J A) :=
@@ -106,6 +108,6 @@ coproducts. -/
 theorem isCompactForCoproducts_composeAndSheafify_free_obj (U : Sheaf J (Type (max u v)))
     (hU : IsQuasicompact U) :
     IsCompactForCoproducts ((composeAndSheafify J AddCommGrpCat.free).obj U) :=
-  isCompactForCoproducts_composeAndSheafify_obj AddCommGrpCat.adj U hU
+  isCompactForCoproducts_composeAndSheafify_obj U AddCommGrpCat.adj hU
 
 end CategoryTheory.Sheaf
