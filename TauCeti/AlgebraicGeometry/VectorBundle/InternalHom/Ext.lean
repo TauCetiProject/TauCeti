@@ -116,9 +116,8 @@ an extension to the image of `𝟙 E` under the connecting map
 def extOneAddEquivCohomologyIhom (G : X.Modules) :
     Ext.{w} E G 1 ≃+ Cohomology ((ihom E).obj G) 1 :=
   have hS := TauCeti.injectiveCokernelSequence_shortExact G
-  ((QuotientAddGroup.quotientKerEquivOfSurjective _ (extδ_surjective E hS)).symm.trans
-    (QuotientAddGroup.quotientAddEquivOfEq (ker_extδ_eq_ker_ihomδ E hS))).trans
-    (QuotientAddGroup.quotientKerEquivOfSurjective _ (ihomδ_surjective E hS))
+  (QuotientAddGroup.liftEquiv _ (extδ_surjective E hS) rfl).symm.trans
+    (QuotientAddGroup.liftEquiv _ (ihomδ_surjective E hS) (ker_extδ_eq_ker_ihomδ E hS))
 
 private theorem extOneAddEquivCohomologyIhom_extδ (G : X.Modules)
     (a : E ⟶ (TauCeti.injectiveCokernelSequence G).X₃) :
@@ -126,13 +125,10 @@ private theorem extOneAddEquivCohomologyIhom_extδ (G : X.Modules)
         (extδ.{w} E (TauCeti.injectiveCokernelSequence_shortExact G) a) =
       ihomδ E (TauCeti.injectiveCokernelSequence_shortExact G) a := by
   have hS := TauCeti.injectiveCokernelSequence_shortExact G
-  have h : (QuotientAddGroup.quotientKerEquivOfSurjective _ (extδ_surjective.{w} E hS)).symm
-      (extδ E hS a) = QuotientAddGroup.mk a := by
-    rw [AddEquiv.symm_apply_eq]
-    exact (QuotientAddGroup.kerLift_mk (extδ.{w} E hS) a).symm
-  rw [extOneAddEquivCohomologyIhom, AddEquiv.trans_apply, AddEquiv.trans_apply, h,
-    QuotientAddGroup.quotientAddEquivOfEq_mk]
-  exact QuotientAddGroup.kerLift_mk (ihomδ E hS) a
+  have h : (QuotientAddGroup.liftEquiv _ (extδ_surjective.{w} E hS) rfl).symm (extδ E hS a) =
+      QuotientAddGroup.mk a := by
+    rw [AddEquiv.symm_apply_eq, QuotientAddGroup.liftEquiv_mk]
+  rw [extOneAddEquivCohomologyIhom, AddEquiv.trans_apply, h, QuotientAddGroup.liftEquiv_mk]
 
 /-- The equivalence `Ext¹(E, -) ≃ H¹(X, 𝓗om(E, -))` on the image of the connecting map of a short
 exact sequence, after a change of coefficients `g : S.X₁ ⟶ G`. This combines naturality in the

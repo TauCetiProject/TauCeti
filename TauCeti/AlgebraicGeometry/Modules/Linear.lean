@@ -99,6 +99,7 @@ def homAddEquivCohomologyZeroIhom (M N : X.Modules) :
           have hc (h : M ⟶ N) : curry' h = curry' (𝟙 M) ≫ (ihom M).map h := by
             rw [curry'_ihom_map, Category.id_comp]
           rw [hc, hc f, hc g, Functor.map_add, Preadditive.comp_add]
+        -- `𝟙_ X.Modules` is by definition the source of `unitHomEquivTop`.
         refine (congrArg (unitHomEquivTop _) h).trans ((unitHomEquivTop_apply _ _).trans ?_)
         -- Addition of morphisms of sheaves of modules is computed on sections.
         exact (congrArg₂ _ (unitHomEquivTop_apply _ _) (unitHomEquivTop_apply _ _)).symm }
@@ -115,6 +116,15 @@ lemma cohomologyZeroEquiv_homAddEquivCohomologyZeroIhom (f : M ⟶ N) :
   -- `𝟙_ X.Modules` is the source of `unitHomEquivTop` only after unfolding.
   rfl
 
+/-- Composing the transpose `𝒪_X ⟶ 𝓗om(M, N)` of `f` with `p` applies `p` to the corresponding
+global section. -/
+private lemma unitHomEquivTop_curry'_comp (f : M ⟶ N) {Q : X.Modules} (p : (ihom M).obj N ⟶ Q) :
+    Q.unitHomEquivTop (curry' (C := X.Modules) f ≫ p) =
+      p.app ⊤ (((ihom M).obj N).unitHomEquivTop (curry' (C := X.Modules) f)) :=
+  -- `unitHomEquivTop_comp` is stated for morphisms out of `SheafOfModules.unit _`, which is
+  -- `𝟙_ X.Modules` by definition
+  unitHomEquivTop_comp _ _ _
+
 /-- The identification of morphisms with global sections of the internal Hom is natural in the
 target: the map induced by `𝓗om(M, g)` corresponds to composition with `g : N ⟶ P`. -/
 @[simp]
@@ -125,7 +135,7 @@ lemma cohomologyMap_ihom_map_homAddEquivCohomologyZeroIhom {P : X.Modules} (f : 
   apply (cohomologyZeroEquiv _).injective
   rw [cohomologyZeroEquiv_cohomologyMap, cohomologyZeroEquiv_homAddEquivCohomologyZeroIhom,
     cohomologyZeroEquiv_homAddEquivCohomologyZeroIhom, ← curry'_ihom_map]
-  exact (unitHomEquivTop_comp _ _ _).symm
+  exact (unitHomEquivTop_curry'_comp _ _).symm
 
 /-- The identification of morphisms with global sections of the internal Hom is natural in the
 source: the map induced by `𝓗om(g, N)` corresponds to precomposition with `g : P ⟶ M`. -/
@@ -137,7 +147,7 @@ lemma cohomologyMap_pre_app_homAddEquivCohomologyZeroIhom {P : X.Modules} (g : P
   apply (cohomologyZeroEquiv _).injective
   rw [cohomologyZeroEquiv_cohomologyMap, cohomologyZeroEquiv_homAddEquivCohomologyZeroIhom,
     cohomologyZeroEquiv_homAddEquivCohomologyZeroIhom, ← curry'_pre_app]
-  exact (unitHomEquivTop_comp _ _ _).symm
+  exact (unitHomEquivTop_curry'_comp _ _).symm
 
 variable (R) in
 /-- For a scheme over `R`, the identification `Hom(M, N) ≃ H⁰(X, 𝓗om(M, N))` is `R`-linear. -/
@@ -149,12 +159,12 @@ def homLinearEquivCohomologyZeroIhom (M N : X.Modules) :
         curry' f ≫ globalSectionsSmul _ (baseRingToGlobalSections R X r) := by
       rw [smul_eq_comp_globalSectionsSmul, ← curry'_ihom_map, ihom_map_globalSectionsSmul]
     apply (cohomologyZeroBaseLinearEquiv R X _).injective
-    refine .trans ?_ ((cohomologyZeroBaseLinearEquiv R X _).map_smul r _).symm
-    rw [cohomologyZeroBaseLinearEquiv_apply, cohomologyZeroBaseLinearEquiv_apply]
-    refine (cohomologyZeroEquiv_homAddEquivCohomologyZeroIhom _).trans
-      ((congrArg (unitHomEquivTop _) h).trans ((unitHomEquivTop_comp _ _ _).trans
-        ((globalSectionsSmul_app_top_apply _ _ _).trans ?_)))
-    exact congrArg (r • ·) (cohomologyZeroEquiv_homAddEquivCohomologyZeroIhom f).symm
+    rw [RingHom.id_apply, _root_.map_smul, cohomologyZeroBaseLinearEquiv_apply,
+      cohomologyZeroBaseLinearEquiv_apply, base_smul_globalSections]
+    simp only [AddEquiv.toEquiv_eq_coe, Equiv.toFun_as_coe, EquivLike.coe_coe,
+      cohomologyZeroEquiv_homAddEquivCohomologyZeroIhom]
+    exact (congrArg _ h).trans
+      ((unitHomEquivTop_curry'_comp _ _).trans (globalSectionsSmul_app_top_apply _ _ _))
 
 variable (R) in
 /-- The linear equivalence `Hom(M, N) ≃ H⁰(X, 𝓗om(M, N))` is the additive one. -/

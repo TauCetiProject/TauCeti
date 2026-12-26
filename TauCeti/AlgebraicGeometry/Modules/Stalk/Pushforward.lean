@@ -8,7 +8,10 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Preimmersion
 public import Mathlib.RingTheory.Length
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
+import Mathlib.Algebra.Category.Grp.Zero
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.RingTheory.Length
+import TauCeti.Topology.Sheaves.ClosedEmbedding
 
 /-!
 # Stalks of the direct image of a module
@@ -26,12 +29,16 @@ stalks, so a bijective semilinear map along it identifies the submodule lattices
 `f_* M` at `f x` has the same length over `𝒪_{Y,f x}` as `M_x` has over `𝒪_{X,x}`
 (`AlgebraicGeometry.Scheme.Modules.length_stalk_pushforward`).
 
+At a point outside the closure of the image of `f` the stalk of `f_* M` is zero.
+
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Modules.stalkPushforwardₛₗ`: the map `(f_* M)_{f x} → M_x`,
   semilinear along `f^#`.
 * `AlgebraicGeometry.Scheme.Modules.stalkPushforwardₛₗ_bijective`: it is bijective when `f` is
   an embedding.
+* `AlgebraicGeometry.Scheme.Modules.subsingleton_stalk_pushforward_of_notMem_closure_range`: the
+  stalk of `f_* M` is zero outside the closure of the image of `f`.
 * `AlgebraicGeometry.Scheme.Modules.length_stalk_pushforward`: along a preimmersion, the
   stalks of `f_* M` and `M` have the same length.
 -/
@@ -92,6 +99,18 @@ theorem stalkPushforwardₛₗ_bijective (hf : Topology.IsInducing f.base) :
     Function.Bijective (stalkPushforwardₛₗ f M x) := by
   have := TopCat.Presheaf.stalkPushforward.stalkPushforward_iso_of_isInducing Ab hf M.presheaf x
   exact ConcreteCategory.bijective_of_isIso (M.presheaf.stalkPushforward Ab f.base x)
+
+omit x in
+/-- The stalk of a direct image `f_* M` is zero at a point outside the closure of the image of
+`f`. -/
+theorem subsingleton_stalk_pushforward_of_notMem_closure_range {y : Y}
+    (hy : y ∉ closure (Set.range f)) :
+    Subsingleton (((pushforward f).obj M).presheaf.stalk y) :=
+  -- the sheaf of abelian groups underlying `f_* M` is by definition the direct image of that
+  -- underlying `M`
+  AddCommGrpCat.subsingleton_of_isZero
+    (TauCeti.Topology.isZero_stalk_pushforward_of_notMem_closure_range f.base
+      ((TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X).obj M) hy)
 
 /-- **Lengths of stalks along a preimmersion.** For a preimmersion `f : X ⟶ Y`, for instance a
 closed or an open immersion, and an `𝒪_X`-module `M`, the stalk of `f_* M` at `f x` has the same

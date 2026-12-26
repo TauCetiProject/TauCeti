@@ -350,8 +350,8 @@ private theorem unipotentAut_surjective (h : μ.IsExactLift u) [IsIso (T.map u)]
   have he : φ ≫ u = u := Over.w e.asIso.hom
   -- `φ - 𝟙` vanishes on `T M` and after composition with `u`
   have h₁ : μ.app M ≫ (φ - 𝟙 M) = 0 := by
-    rw [Preadditive.comp_sub, sub_eq_zero, app_comp_eq_of_comp_eq he]
-    exact (Category.comp_id _).symm
+    dsimp only [Functor.id_obj]
+    rw [Preadditive.comp_sub, sub_eq_zero, app_comp_eq_of_comp_eq he, Category.comp_id]
   let b : Z ⟶ M := h.shortExact.exact.desc _ h₁
   have hb : u ≫ b = φ - 𝟙 M := h.shortExact.exact.g_desc _ _
   have hbu : b ≫ u = 0 := by
