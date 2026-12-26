@@ -35,9 +35,9 @@ bounded by the real trace of the `2 * k`-th matrix power, provided the matrix is
 `k = 0`. This is the trace bound behind moment estimates for the operator norm of random
 matrices. For a positive-semidefinite matrix, every power of the operator norm, that is of the
 largest eigenvalue, is bounded by the real trace of the same matrix power, again provided the
-matrix is nonempty for the zeroth power. A Hermitian matrix `B` of operator norm at most `c`
-satisfies `B ≤ c • 1` in the Loewner order, and for positive-semidefinite `B` and `c ≥ 0` the
-converse holds (`Matrix.PosSemidef.l2_opNorm_le_iff`).
+matrix is nonempty for the zeroth power. For positive-semidefinite `B` and `c ≥ 0`, the operator
+norm bound `‖B‖ ≤ c` is equivalent to `B ≤ c • 1` in the Loewner order
+(`Matrix.PosSemidef.l2_opNorm_le_iff`).
 A Hermitian matrix whose operator norm is at least `t > 0` has an eigenvalue at least `t`, or its
 negative has one.
 For a positive-semidefinite matrix `z`, `‖z - 1‖ ≤ ‖z * z - 1‖`
@@ -204,13 +204,6 @@ theorem IsHermitian.abs_iSup_eigenvalues_le_l2_opNorm {A : Matrix n n 𝕜}
   obtain ⟨i, hi⟩ := Finite.ciSup_mem hA.eigenvalues
   rw [← hi, ← Real.norm_eq_abs, hA.l2_opNorm_eq_norm_eigenvalues]
   exact norm_le_pi_norm _ i
-
-/-- A Hermitian matrix of Euclidean operator norm at most `c` satisfies `B ≤ c • 1` in the Loewner
-order: `c • 1 - B` is positive semidefinite. -/
-theorem IsHermitian.posSemidef_smul_one_sub_of_l2_opNorm_le {B : Matrix n n 𝕜}
-    (hB : B.IsHermitian) {c : ℝ} (h : ‖B‖ ≤ c) : (c • (1 : Matrix n n 𝕜) - B).PosSemidef :=
-  (hB.posSemidef_smul_one_sub_iff c).2 fun i ↦
-    (Real.le_norm_self _).trans ((hB.norm_eigenvalues₀_le_l2_opNorm i).trans h)
 
 /-- A positive-semidefinite matrix has Euclidean operator norm at most `c ≥ 0` exactly when
 `c • 1 - B` is positive semidefinite, that is `B ≤ c • 1` in the Loewner order. -/

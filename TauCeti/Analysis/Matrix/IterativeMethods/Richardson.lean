@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.Order
 
 /-!
 # The smoothing function of Richardson's iteration
@@ -37,6 +37,8 @@ on the spectrum of `a`; matrices with the `ℓ²` operator norm are a special ca
 * `TauCeti.norm_mul_one_sub_pow_le`: if `0 ≤ a ≤ 1`, then `‖a (1 - a) ^ ν‖ ≤ η₀(ν)`.
 * `Matrix.PosSemidef.norm_mul_one_sub_pow_le`: if `X` and `I - X` are positive semidefinite, then
   the `ℓ²` operator norm of `X (I - X) ^ ν` is at most `η₀(ν)`.
+* `Matrix.PosSemidef.posSemidef_inv_smul_and_one_sub`: if `‖A‖ ≤ Λ`, then `0 ≤ Λ⁻¹ A ≤ I`
+  for positive semidefinite `A`.
 * `Matrix.PosSemidef.norm_mul_one_sub_inv_norm_smul_pow_le`: the smoothing estimate
   `‖A (I - ‖A‖⁻¹ A) ^ ν‖ ≤ η₀(ν) ‖A‖` for a positive semidefinite matrix `A`.
 
@@ -239,6 +241,20 @@ theorem Matrix.PosSemidef.norm_mul_one_sub_pow_le {𝕜 n : Type*} [RCLike 𝕜]
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
   exact TauCeti.norm_mul_one_sub_pow_le (Matrix.nonneg_iff_posSemidef.2 h0) (Matrix.le_iff.2 h1) ν
 
+/-- For positive semidefinite `A` and `‖A‖ ≤ Λ`, both the normalized matrix `Λ⁻¹ A` and
+the Richardson iteration matrix `I - Λ⁻¹ A` are positive semidefinite. -/
+theorem Matrix.PosSemidef.posSemidef_inv_smul_and_one_sub {𝕜 n : Type*} [RCLike 𝕜]
+    [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜} (hA : A.PosSemidef) {Λ : ℝ} (hΛ : ‖A‖ ≤ Λ) :
+    (Λ⁻¹ • A).PosSemidef ∧ (1 - Λ⁻¹ • A).PosSemidef := by
+  let : NormedSpace ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedSpaceReal
+  have hΛ0 := (norm_nonneg _).trans hΛ
+  have hX := hA.smul (inv_nonneg.2 hΛ0)
+  have hnorm : ‖Λ⁻¹ • A‖ ≤ 1 := by
+    rw [norm_smul_of_nonneg (inv_nonneg.2 hΛ0)]
+    exact inv_mul_le_one_of_le₀ hΛ hΛ0
+  exact ⟨hX, Matrix.le_iff.1 (by simpa only [one_smul] using
+    hX.isHermitian.le_smul_one_of_l2_opNorm_le hnorm)⟩
+
 /-- **Richardson smoothing for one matrix** (Hackbusch, Theorem 11.27): for a positive
 semidefinite matrix `A`, the `ℓ²` operator norm of `A (I - ‖A‖⁻¹ A) ^ ν` is at most
 `η₀(ν) ‖A‖`. -/
@@ -250,14 +266,7 @@ theorem Matrix.PosSemidef.norm_mul_one_sub_inv_norm_smul_pow_le {𝕜 n : Type*}
   -- With `X = ‖A‖⁻¹ A`, `0 ≤ X ≤ I` and `A = ‖A‖ X`.
   set X : Matrix n n 𝕜 := ‖A‖⁻¹ • A
   have hAX : A = ‖A‖ • X := by rw [smul_inv_smul₀ h0]
-  have hX0 : X.PosSemidef := hA.smul (inv_nonneg.2 (norm_nonneg _))
-  have hX1 : (1 - X).PosSemidef := by
-    have hle : (‖A‖ • (1 : Matrix n n 𝕜) - A).PosSemidef :=
-      hA.isHermitian.posSemidef_smul_one_sub_of_l2_opNorm_le le_rfl
-    have h1X : 1 - X = ‖A‖⁻¹ • (‖A‖ • (1 : Matrix n n 𝕜) - A) := by
-      rw [smul_sub, inv_smul_smul₀ h0]
-    rw [h1X]
-    exact hle.smul (inv_nonneg.2 (norm_nonneg _))
+  obtain ⟨hX0, hX1⟩ := hA.posSemidef_inv_smul_and_one_sub le_rfl
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
   calc ‖A * (1 - X) ^ ν‖ = ‖A‖ * ‖X * (1 - X) ^ ν‖ := by
         nth_rw 1 [hAX]

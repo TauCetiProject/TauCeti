@@ -380,23 +380,12 @@ theorem PosDef.energyOpNorm_add_le {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M N 
   exact (hA.posSemidef.energyNorm_add_le _ _).trans
     (add_le_add (hA.energyNorm_mulVec_le M v) (hA.energyNorm_mulVec_le N v))
 
-/-- The energy operator norm of a matrix power is at most the power of the energy operator norm,
-including for the zeroth power. -/
-theorem PosDef.energyOpNorm_pow_le {A : Matrix ι ι 𝕜} (hA : A.PosDef)
-    (M : Matrix ι ι 𝕜) (k : ℕ) : energyOpNorm A (M ^ k) ≤ energyOpNorm A M ^ k := by
-  induction k with
-  | zero => simpa using energyOpNorm_one_le A
-  | succ k ih =>
-    rw [pow_succ, pow_succ]
-    exact (hA.energyOpNorm_mul_le _ _).trans
-      (mul_le_mul_of_nonneg_right ih (energyOpNorm_nonneg _ _))
-
 /-- For positive definite `A`, a matrix commuting with `A` has energy operator norm equal to its
 spectral norm. -/
 theorem PosDef.energyOpNorm_eq_l2_opNorm_of_commute {A M : Matrix ι ι 𝕜} (hA : A.PosDef)
     (h : Commute A M) : energyOpNorm A M = ‖M‖ := by
-  rw [hA.energyOpNorm_eq_l2_opNorm, h.cfcSqrt.eq, Matrix.mul_assoc,
-    Matrix.mul_nonsing_inv _ hA.isUnit_det_sqrt, Matrix.mul_one]
+  rw [hA.energyOpNorm_eq_l2_opNorm, h.cfcSqrt.eq,
+    Matrix.mul_nonsing_inv_cancel_right _ _ hA.isUnit_det_sqrt]
 
 /-- For positive definite `A`, `‖M ^ k v‖_A ≤ ‖M‖_A ^ k ‖v‖_A`. -/
 theorem PosDef.energyNorm_pow_mulVec_le {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M : Matrix ι ι 𝕜)
@@ -408,6 +397,12 @@ theorem PosDef.energyNorm_pow_mulVec_le {A : Matrix ι ι 𝕜} (hA : A.PosDef) 
     rw [pow_succ', pow_succ', ← mulVec_mulVec, mul_assoc]
     exact (hA.energyNorm_mulVec_le M _).trans
       (mul_le_mul_of_nonneg_left ih (energyOpNorm_nonneg _ _))
+
+/-- The energy operator norm of a matrix power is at most the power of the energy operator norm,
+including for the zeroth power. -/
+theorem PosDef.energyOpNorm_pow_le {A : Matrix ι ι 𝕜} (hA : A.PosDef)
+    (M : Matrix ι ι 𝕜) (k : ℕ) : energyOpNorm A (M ^ k) ≤ energyOpNorm A M ^ k := by
+  exact energyOpNorm_le (pow_nonneg (energyOpNorm_nonneg _ _) k) (hA.energyNorm_pow_mulVec_le M k)
 
 /-- **The energy norm is the spectral radius.** If `A` is positive definite and `A * M` is
 Hermitian, that is, `M` is self-adjoint for the energy inner product, then on a nonempty index
