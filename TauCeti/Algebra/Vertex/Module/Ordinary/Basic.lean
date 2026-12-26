@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Vertex.Module.Quotient
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.Eigenspace.Transport
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Ordinary modules of a vertex operator algebra
@@ -34,9 +35,10 @@ algebra, fusion) rest on.
   `P_α = P ⊓ M_α`.
 * The quotient weak module by a stable submodule is ordinary, with weight spaces
   `(M ⧸ P)_α = q(M_α)` for the quotient map `q`.
-* A morphism `f` out of an ordinary module satisfies `f(M_α) = f(M) ⊓ N_α`. Hence a sequence
-  of morphisms that is exact on the underlying spaces is exact on every weight space, and
-  weight-space dimensions are additive in short exact sequences of ordinary modules.
+* A morphism `f` out of a module `M` spanned by its weight spaces satisfies
+  `f(M_α) = f(M) ⊓ N_α`. Hence a sequence of morphisms out of such a module that is exact on the
+  underlying spaces is exact on every weight space. Weight-space dimensions are additive in
+  short exact sequences whose middle term is ordinary.
 * The adjoint module of a vertex operator algebra is ordinary, with integer weights; its
   weight spaces are the grading pieces.
 
@@ -52,10 +54,14 @@ algebra, fusion) rest on.
 * `TauCeti.FormalVertexAxioms.WeakModule.Hom.mapsTo_weightSpace`: morphisms preserve weights.
 * `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.iSup_inf_weightSpace_eq`: stable
   submodules of an ordinary module are homogeneous.
-* `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.map_weightSpace`: weight images.
-* `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.exact_weightSpaceMap` and
-  `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.finrank_weightSpace_eq_add`: exactness and
+* `TauCeti.FormalVertexAxioms.WeakModule.Hom.map_weightSpace`: weight images.
+* `TauCeti.FormalVertexAxioms.WeakModule.Hom.exact_weightSpaceMap` and
+  `TauCeti.FormalVertexAxioms.WeakModule.Hom.finrank_weightSpace_eq_add`: exactness and
   dimension additivity at every weight.
+* `TauCeti.FormalVertexAxioms.WeakModule.Hom.ext_weightSpaceMap` and
+  `TauCeti.FormalVertexAxioms.WeakModule.Hom.bijective_iff_forall_weightSpaceMap`:
+  equality and bijectivity of morphisms between weight-spanned modules are detected on weight
+  spaces.
 * `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.restrict` and
   `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.quotient`: stable submodules and their
   quotients are ordinary.
@@ -180,6 +186,41 @@ theorem weightSpaceMap_comp (g : Hom C D) (f : Hom B C) (α : K) :
   ext x
   simp
 
+/-- The zero morphism induces the zero map on every weight space. -/
+@[simp]
+theorem weightSpaceMap_zero (α : K) :
+    (0 : Hom B C).weightSpaceMap α = 0 := by
+  ext x
+  simp
+
+/-- The induced map on weight spaces is additive in the morphism. -/
+@[simp]
+theorem weightSpaceMap_add (f g : Hom B C) (α : K) :
+    (f + g).weightSpaceMap α = f.weightSpaceMap α + g.weightSpaceMap α := by
+  ext x
+  simp
+
+/-- The induced map on weight spaces commutes with negation of morphisms. -/
+@[simp]
+theorem weightSpaceMap_neg (f : Hom B C) (α : K) :
+    (-f).weightSpaceMap α = -f.weightSpaceMap α := by
+  ext x
+  simp
+
+/-- The induced map on weight spaces commutes with subtraction of morphisms. -/
+@[simp]
+theorem weightSpaceMap_sub (f g : Hom B C) (α : K) :
+    (f - g).weightSpaceMap α = f.weightSpaceMap α - g.weightSpaceMap α := by
+  ext x
+  simp
+
+/-- Taking the induced map on weight spaces commutes with scalar multiplication of morphisms. -/
+@[simp]
+theorem weightSpaceMap_smul (r : K) (f : Hom B C) (α : K) :
+    (r • f).weightSpaceMap α = r • f.weightSpaceMap α := by
+  ext x
+  simp
+
 /-- A morphism is injective on a weight space exactly when the weight space meets its kernel
 trivially. -/
 theorem injective_weightSpaceMap_iff (f : Hom B C) (α : K) :
@@ -263,13 +304,13 @@ theorem IsOrdinary.restrict {B : A.WeakModule M} (hB : B.IsOrdinary) {P : Submod
 
 /-! ### Images, exactness and quotients -/
 
-/-- **Weight images.** For a morphism out of an ordinary module, the image of a weight space is
-the part of the image lying in the target weight space of the same weight. -/
-theorem IsOrdinary.map_weightSpace {B : A.WeakModule M} (hB : B.IsOrdinary)
+/-- **Weight images.** For a morphism out of a module spanned by its weight spaces, the image of
+a weight space is the part of the image lying in the target weight space of the same weight. -/
+theorem Hom.map_weightSpace {B : A.WeakModule M} (hB : ⨆ α, B.weightSpace α = ⊤)
     {C : A.WeakModule N} (f : Hom B C) (α : K) :
     (B.weightSpace α).map f.toLinearMap = LinearMap.range f.toLinearMap ⊓ C.weightSpace α := by
   have hrange : LinearMap.range f.toLinearMap = ⨆ β, (B.weightSpace β).map f.toLinearMap := by
-    rw [← Submodule.map_iSup, hB.iSup_weightSpace_eq_top, Submodule.map_top]
+    rw [← Submodule.map_iSup, hB, Submodule.map_top]
   -- The images of the weight spaces lie in distinct `L(0)`-eigenspaces of the target, so the
   -- `α`-eigenspace cuts the `α`-summand out of their sum.
   have h := (C.L 0).biSup_inf_genEigenspace_eq_of_mem
@@ -279,21 +320,62 @@ theorem IsOrdinary.map_weightSpace {B : A.WeakModule M} (hB : B.IsOrdinary)
   rw [hrange, weightSpace_def C α]
   exact h.symm
 
-/-- A surjective morphism out of an ordinary module is surjective on every weight space. -/
-theorem IsOrdinary.surjective_weightSpaceMap {B : A.WeakModule M} (hB : B.IsOrdinary)
+/-- A surjective morphism out of a module spanned by its weight spaces is surjective on every
+weight space. -/
+theorem Hom.surjective_weightSpaceMap {B : A.WeakModule M} (hB : ⨆ α, B.weightSpace α = ⊤)
     {C : A.WeakModule N} {f : Hom B C} (hf : Function.Surjective f) (α : K) :
     Function.Surjective (f.weightSpaceMap α) := by
   intro y
   have hy : (y : N) ∈ (B.weightSpace α).map f.toLinearMap := by
-    rw [hB.map_weightSpace f α, LinearMap.range_eq_top.mpr hf, top_inf_eq]
+    rw [Hom.map_weightSpace hB f α, LinearMap.range_eq_top.mpr hf, top_inf_eq]
     exact y.property
-  obtain ⟨x, hx, hxy⟩ := hy
-  exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
+  obtain ⟨x, hx, hxy⟩ := Submodule.mem_map.mp hy
+  exact ⟨⟨x, hx⟩, Subtype.ext (by simpa using hxy)⟩
 
-/-- **Exactness at each weight.** If two composable morphisms, the first out of an ordinary
-module, are exact on the underlying spaces, then they are exact on the weight spaces of every
-weight. -/
-theorem IsOrdinary.exact_weightSpaceMap {B : A.WeakModule M} (hB : B.IsOrdinary)
+/-- Morphisms out of a module spanned by its weight spaces that agree on every weight space are
+equal. -/
+theorem Hom.ext_weightSpaceMap {B : A.WeakModule M} (hB : ⨆ α, B.weightSpace α = ⊤)
+    {C : A.WeakModule N} {f g : Hom B C}
+    (h : ∀ α, f.weightSpaceMap α = g.weightSpaceMap α) : f = g :=
+  Submodule.hom_ext_of_iSup_eq_top hB fun α x hx ↦
+    congrArg Subtype.val (LinearMap.congr_fun (h α) ⟨x, hx⟩)
+
+/-- **Injectivity is detected on weight spaces** for morphisms out of a module spanned by its
+weight spaces. -/
+theorem Hom.injective_iff_forall_weightSpaceMap {B : A.WeakModule M}
+    (hB : ⨆ α, B.weightSpace α = ⊤) {C : A.WeakModule N} {f : Hom B C} :
+    Function.Injective f ↔ ∀ α, Function.Injective (f.weightSpaceMap α) := by
+  refine ⟨Hom.injective_weightSpaceMap, fun h ↦ ?_⟩
+  -- The kernel is homogeneous, and each of its homogeneous pieces vanishes.
+  rw [← Hom.coe_toLinearMap, ← LinearMap.ker_eq_bot, ← inf_top_eq (LinearMap.ker f.toLinearMap),
+    ← hB, f.isStable_ker.inf_iSup_weightSpace, iSup_eq_bot]
+  exact fun α ↦
+    ((f.injective_weightSpaceMap_iff α).mp (h α)).symm.eq_bot
+
+/-- **Surjectivity is detected on weight spaces** for morphisms between modules spanned by their
+weight spaces. -/
+theorem Hom.surjective_iff_forall_weightSpaceMap {B : A.WeakModule M}
+    (hB : ⨆ α, B.weightSpace α = ⊤) {C : A.WeakModule N} (hC : ⨆ α, C.weightSpace α = ⊤)
+    {f : Hom B C} :
+    Function.Surjective f ↔ ∀ α, Function.Surjective (f.weightSpaceMap α) := by
+  refine ⟨Hom.surjective_weightSpaceMap hB, fun h ↦ ?_⟩
+  rw [← Hom.coe_toLinearMap, ← LinearMap.range_eq_top, eq_top_iff, ← hC]
+  exact iSup_le fun α ↦
+    ((f.surjective_weightSpaceMap_iff α).mp (h α)).subset_range
+
+/-- A morphism between modules spanned by their weight spaces is bijective exactly when it is
+bijective on every weight space. -/
+theorem Hom.bijective_iff_forall_weightSpaceMap {B : A.WeakModule M}
+    (hB : ⨆ α, B.weightSpace α = ⊤) {C : A.WeakModule N} (hC : ⨆ α, C.weightSpace α = ⊤)
+    {f : Hom B C} :
+    Function.Bijective f ↔ ∀ α, Function.Bijective (f.weightSpaceMap α) := by
+  simp only [Function.Bijective, forall_and, f.injective_iff_forall_weightSpaceMap hB,
+    f.surjective_iff_forall_weightSpaceMap hB hC]
+
+/-- **Exactness at each weight.** If two composable morphisms, the first out of a module spanned
+by its weight spaces, are exact on the underlying spaces, then they are exact on the weight
+spaces of every weight. -/
+theorem Hom.exact_weightSpaceMap {B : A.WeakModule M} (hB : ⨆ α, B.weightSpace α = ⊤)
     {C : A.WeakModule N} {D : A.WeakModule Q} {f : Hom B C} {g : Hom C D}
     (hfg : Function.Exact f g) (α : K) :
     Function.Exact (f.weightSpaceMap α) (g.weightSpaceMap α) := by
@@ -301,7 +383,7 @@ theorem IsOrdinary.exact_weightSpaceMap {B : A.WeakModule M} (hB : B.IsOrdinary)
   constructor
   · intro hy
     have hy' : (y : N) ∈ (B.weightSpace α).map f.toLinearMap := by
-      rw [hB.map_weightSpace f α]
+      rw [Hom.map_weightSpace hB f α]
       refine ⟨?_, y.property⟩
       obtain ⟨x, hx⟩ := (hfg y).1 (by simpa using congrArg Subtype.val hy)
       exact ⟨x, hx⟩
@@ -310,17 +392,27 @@ theorem IsOrdinary.exact_weightSpaceMap {B : A.WeakModule M} (hB : B.IsOrdinary)
   · rintro ⟨x, rfl⟩
     exact Subtype.ext ((hfg _).2 ⟨x, rfl⟩)
 
-/-- **Weight-space dimensions are additive in short exact sequences** of ordinary modules. -/
-theorem IsOrdinary.finrank_weightSpace_eq_add {B : A.WeakModule M} (hB : B.IsOrdinary)
-    {C : A.WeakModule N} (hC : C.IsOrdinary) {D : A.WeakModule Q} {f : Hom B C} {g : Hom C D}
+/-- **Weight-space dimensions are additive in short exact sequences** whose middle term is spanned
+by its weight spaces, at every weight where the middle weight space is finite-dimensional. -/
+theorem Hom.finrank_weightSpace_eq_add {B : A.WeakModule M} {C : A.WeakModule N}
+    (hC : ⨆ α, C.weightSpace α = ⊤) {D : A.WeakModule Q} {f : Hom B C} {g : Hom C D}
     (hf : Function.Injective f) (hg : Function.Surjective g) (hfg : Function.Exact f g)
-    (α : K) :
+    (α : K) [FiniteDimensional K (C.weightSpace α)] :
     Module.finrank K (C.weightSpace α) =
       Module.finrank K (B.weightSpace α) + Module.finrank K (D.weightSpace α) := by
-  have := hC.finiteDimensional_weightSpace α
+  -- As `f` is injective, a preimage of a weight vector is a weight vector, so exactness at the
+  -- weight `α` does not need `B` to be spanned by its weight spaces.
+  have hexact : Function.Exact (f.weightSpaceMap α) (g.weightSpaceMap α) := by
+    refine fun y ↦ ⟨fun hy ↦ ?_, ?_⟩
+    · obtain ⟨x, hx⟩ := (hfg y).1 (by simpa using congrArg Subtype.val hy)
+      have hxα : x ∈ B.weightSpace α := mem_weightSpace_iff.2 <| hf <| by
+        rw [f.map_L_apply, map_smul, hx, mem_weightSpace_iff.1 y.property]
+      exact ⟨⟨x, hxα⟩, Subtype.ext (by simpa using hx)⟩
+    · rintro ⟨x, rfl⟩
+      exact Subtype.ext ((hfg _).2 ⟨x, rfl⟩)
   rw [← (g.weightSpaceMap α).finrank_range_add_finrank_ker,
-    LinearMap.range_eq_top.mpr (hC.surjective_weightSpaceMap hg α), finrank_top,
-    (hB.exact_weightSpaceMap hfg α).linearMap_ker_eq,
+    LinearMap.range_eq_top.mpr (Hom.surjective_weightSpaceMap hC hg α), finrank_top,
+    hexact.linearMap_ker_eq,
     LinearMap.finrank_range_of_inj (Hom.injective_weightSpaceMap hf α), add_comm]
 
 /-- On a quotient by a stable subspace, the Virasoro operators descend from the ambient ones. -/
@@ -331,28 +423,28 @@ theorem L_quotient_mk (B : A.WeakModule M) (P : Submodule K M) (hP : B.IsStable 
   simpa only [coe_quotientProjection, Submodule.mkQ_apply] using
     ((B.quotientProjection P hP).map_L_apply n x).symm
 
-/-- **Weight spaces of an ordinary quotient.** The weight spaces of the quotient of an ordinary
-module by a stable subspace are the images of the ambient weight spaces. -/
-theorem IsOrdinary.weightSpace_quotient {B : A.WeakModule M} (hB : B.IsOrdinary)
+/-- **Weight spaces of a quotient.** The weight spaces of the quotient of a module spanned by its
+weight spaces by a stable subspace are the images of the ambient weight spaces. -/
+theorem weightSpace_quotient {B : A.WeakModule M} (hB : ⨆ α, B.weightSpace α = ⊤)
     {P : Submodule K M} (hP : B.IsStable P) (α : K) :
     (B.quotient P hP).weightSpace α = (B.weightSpace α).map P.mkQ := by
   simpa only [toLinearMap_quotientProjection, Submodule.range_mkQ, top_inf_eq] using
-    (hB.map_weightSpace (B.quotientProjection P hP) α).symm
+    (Hom.map_weightSpace hB (B.quotientProjection P hP) α).symm
 
 /-- The quotient of an ordinary module by a stable subspace is ordinary. -/
 theorem IsOrdinary.quotient {B : A.WeakModule M} (hB : B.IsOrdinary) {P : Submodule K M}
     (hP : B.IsStable P) : (B.quotient P hP).IsOrdinary where
   iSup_weightSpace_eq_top := by
-    simp only [hB.weightSpace_quotient hP, ← Submodule.map_iSup, hB.iSup_weightSpace_eq_top,
-      Submodule.map_top, Submodule.range_mkQ]
+    simp only [weightSpace_quotient hB.iSup_weightSpace_eq_top hP, ← Submodule.map_iSup,
+      hB.iSup_weightSpace_eq_top, Submodule.map_top, Submodule.range_mkQ]
   finiteDimensional_weightSpace α := by
     have := hB.finiteDimensional_weightSpace α
-    rw [hB.weightSpace_quotient hP]
+    rw [weightSpace_quotient hB.iSup_weightSpace_eq_top hP]
     infer_instance
   exists_weightSpace_add_eq_bot α := by
     obtain ⟨n₀, hn₀⟩ := hB.exists_weightSpace_add_eq_bot α
     refine ⟨n₀, fun n hn ↦ ?_⟩
-    rw [hB.weightSpace_quotient hP, hn₀ n hn, Submodule.map_bot]
+    rw [weightSpace_quotient hB.iSup_weightSpace_eq_top hP, hn₀ n hn, Submodule.map_bot]
 
 end TauCeti.FormalVertexAxioms.WeakModule
 

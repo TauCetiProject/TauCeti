@@ -117,9 +117,9 @@ theorem IsOrdinary.exists_isSimple_subquotient (hB : B.IsOrdinary) {α : K}
   refine ⟨_, hP, Q, hQ, hsimple, (hB.restrict hP).quotient hQ, ?_, fun β ↦ mt fun hβ ↦ ?_⟩
   · refine (Submodule.ne_bot_iff _).2
       ⟨_, ?_, fun h ↦ hvQ ((Submodule.Quotient.mk_eq_zero Q).1 h)⟩
-    rw [(hB.restrict hP).weightSpace_quotient hQ, weightSpace_restrict]
+    rw [weightSpace_quotient (hB.restrict hP).iSup_weightSpace_eq_top hQ, weightSpace_restrict]
     exact ⟨_, hv, rfl⟩
-  · rw [(hB.restrict hP).weightSpace_quotient hQ, weightSpace_restrict, hβ,
+  · rw [weightSpace_quotient (hB.restrict hP).iSup_weightSpace_eq_top hQ, weightSpace_restrict, hβ,
       Submodule.comap_bot, Submodule.ker_subtype, Submodule.map_bot]
 
 end FormalVertexAxioms.WeakModule
@@ -176,7 +176,7 @@ theorem exists_inf_weightSpace_lt (hD : DetectsSimpleModules.{u} A D) (hB : B.Is
     hPQ.not_ge (Submodule.comap_subtype_eq_top.1 h)
   obtain ⟨α, hα, hne⟩ := hD.exists_weightSpace_ne_bot ((hB.restrict hQ).quotient hP')
   refine ⟨α, hα, (inf_le_inf_right _ hPQ.le).lt_of_not_ge fun hle ↦ hne ?_⟩
-  rw [(hB.restrict hQ).weightSpace_quotient hP', weightSpace_restrict,
+  rw [weightSpace_quotient (hB.restrict hQ).iSup_weightSpace_eq_top hP', weightSpace_restrict,
     ← LinearMap.le_ker_iff_map, Submodule.ker_mkQ, Submodule.comap_subtype_le_iff]
   exact le_inf inf_le_left (hle.trans inf_le_left)
 
@@ -203,7 +203,7 @@ spaces of weight in a detecting set. -/
 theorem surjective_iff (hD : DetectsSimpleModules.{w} A D) (hB : B.IsOrdinary)
     (hC : C.IsOrdinary) (f : Hom B C) :
     Function.Surjective f ↔ ∀ α ∈ D, Function.Surjective (f.weightSpaceMap α) := by
-  refine ⟨fun h α _ ↦ hB.surjective_weightSpaceMap h α, fun h ↦ ?_⟩
+  refine ⟨fun h α _ ↦ Hom.surjective_weightSpaceMap hB.iSup_weightSpace_eq_top h α, fun h ↦ ?_⟩
   rw [← Hom.coe_toLinearMap, ← LinearMap.range_eq_top, eq_top_iff,
     hD.le_iff_inf_weightSpace_le hC C.isStable_top f.isStable_range]
   exact fun α hα ↦ inf_le_right.trans
