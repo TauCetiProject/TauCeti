@@ -35,14 +35,15 @@ variable {G ι : Type*} [Group G] (P : Generators G ι)
 
 /-- Along an edge of the Cayley graph of a free basis, one reduced word is obtained from the other
 by appending a letter. -/
-private theorem exists_toWord_eq_append_of_adj [DecidableEq ι] (e : FreeGroup ι ≃* G)
+private theorem exists_toWord_eq_append_or_eq_append_of_adj [DecidableEq ι] (e : FreeGroup ι ≃* G)
     (he : ∀ i, e (FreeGroup.of i) = P.val i) {g h : G}
     (hadj : (mulCayley (range P.val)).Adj g h) : ∃ s, (e.symm h).toWord = (e.symm g).toWord ++ [s] ∨
       (e.symm g).toWord = (e.symm h).toWord ++ [s] := by
   have key (g : G) (i : ι) : ∃ s, (e.symm (g * P.val i)).toWord = (e.symm g).toWord ++ [s] ∨
       (e.symm g).toWord = (e.symm (g * P.val i)).toWord ++ [s] := by
-    rw [map_mul, ← he, e.symm_apply_apply, FreeGroup.of]
-    exact FreeGroup.exists_toWord_mul_mk_eq_append i true (e.symm g)
+    rw [map_mul, ← he, e.symm_apply_apply, ← FreeGroup.mk_eq_of]
+    exact (FreeGroup.toWord_mul_mk_eq_append_or_eq_append i true (e.symm g)).elim
+      (fun h ↦ ⟨_, .inl h⟩) fun h ↦ ⟨_, .inr h⟩
   rw [mulCayley_adj'] at hadj
   obtain ⟨-, _, ⟨i, rfl⟩, rfl | rfl⟩ := hadj
   · exact key g i
@@ -62,7 +63,7 @@ private theorem append_prefix_toWord_iff_of_mem [DecidableEq ι] (e : FreeGroup 
             (e.symm g₀).toWord ++ [s] ≠ (e.symm g).toWord ++ [t] := fun ht ↦ by
           have := FreeGroup.toWord_injective (List.append_inj_left' ht rfl)
           exact hg (by simpa using (e.symm.injective this).symm)
-        obtain ⟨t, ht | ht⟩ := P.exists_toWord_eq_append_of_adj e he hgh
+        obtain ⟨t, ht | ht⟩ := P.exists_toWord_eq_append_or_eq_append_of_adj e he hgh
         · rw [ht, List.prefix_concat_iff, or_iff_right (hword hg t)]
         · rw [ht, List.prefix_concat_iff, or_iff_right (hword hh t)]
   obtain ⟨hg, rfl⟩ := hg
@@ -89,7 +90,7 @@ theorem numberOfEnds_eq_top_of_lift_injective [Nontrivial ι] (hP : Function.Inj
   have hadj (i k : ℕ) : (mulCayley (range P.val)).Adj (p i k) (p i (k + 1)) := by
     refine (mulCayley_adj' _ _ _).2 ⟨fun h ↦ ?_, P.val y, mem_range_self y, .inl ?_⟩
     · simpa [hp, hu] using congrArg (fun g ↦ (e.symm g).toWord) h
-    · simp only [p, hu, ← he, ← map_mul, FreeGroup.of, FreeGroup.mul_mk]
+    · simp only [p, hu, ← he, ← map_mul, ← FreeGroup.mk_eq_of, FreeGroup.mul_mk]
   have hinj (i : ℕ) : Function.Injective (p i) := fun k l h ↦ by
     simpa [hp, u] using congrArg (fun g ↦ (e.symm g).toWord.length) h
   choose E hE _ using fun i ↦ existsUnique_end_forall_eventually_mem
