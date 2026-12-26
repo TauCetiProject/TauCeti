@@ -208,6 +208,7 @@ lemma homComplexConstantIntegersIsoΓ_hom_f_apply
     (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z)
 
 /-- The sheaf comparison commutes with postcomposition by morphisms of complexes. -/
+@[simp]
 lemma homComplexConstantIntegersIsoΓ_hom_f_naturality
     (K L : CochainComplex (Sheaf J AddCommGrpCat.{w}) ℤ) (g : K ⟶ L) (n : ℤ)
     (z : CochainComplex.HomComplex.Cochain
