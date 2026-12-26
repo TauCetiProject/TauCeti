@@ -34,6 +34,7 @@ length `d` form a submodule `Module.End.wordKer f d`, and local nilpotence is th
 If no nonzero vector is killed by every `f i`, then `Module.End.wordKer f d = ⊥` for every `d`, so
 a locally nilpotent family with this property can only act on the zero module. Operators lowering
 a grading by `ℕ`, such as divided differences on a polynomial ring, form locally nilpotent families.
+Dually, the images of all composites of length `d` span a submodule `Module.End.wordRange f d`.
 
 ## Main results
 
@@ -80,6 +81,11 @@ a grading by `ℕ`, such as divided differences on a polynomial ring, form local
   vector, then neither do its composites of any length.
 * `Module.End.iSup_wordKer_eq_top_of_surjective`, `Module.End.iSup_wordKer_eq_top_of_injective`:
   local nilpotence of a family passes to quotients and to submodules.
+* `Module.End.wordRange_eq_span`: `Module.End.wordRange f d` is spanned by the images of the
+  composites of every word of length `d` in the family `f`.
+* `Module.End.wordRange_le`: `Module.End.wordRange f` is the smallest filtration starting at `⊤`
+  that every `f i` shifts by one step.
+* `Module.End.wordRange_eq_bot_iff`: `wordRange f d = ⊥` if and only if `wordKer f d = ⊤`.
 -/
 
 public section
@@ -560,6 +566,96 @@ theorem iSup_wordKer_eq_top_of_injective (hg : ∀ i, g ∘ₗ f i = f' i ∘ₗ
   intro x
   obtain ⟨d, hd⟩ := hf' (g x)
   exact ⟨d, comap_wordKer_of_injective hg hinj d ▸ hd⟩
+
+/-! ### Images of words -/
+
+/-- The submodule spanned by the images of all composites `f i₁ ∘ ⋯ ∘ f i_d` of `d` members of a
+family `f` of endomorphisms (`Module.End.wordRange_eq_span`). These submodules decrease with `d`
+(`Module.End.antitone_wordRange`), starting from the whole module. -/
+def wordRange (f : ι → Module.End R M) : ℕ → Submodule R M
+  | 0 => ⊤
+  | d + 1 => ⨆ i, (wordRange f d).map (f i)
+
+variable (f)
+
+/-- The image of the empty composite is the whole module. -/
+@[simp]
+theorem wordRange_zero : wordRange f 0 = ⊤ :=
+  (rfl)
+
+/-- The recursive description of `wordRange f (d + 1)`. -/
+theorem wordRange_succ (d : ℕ) : wordRange f (d + 1) = ⨆ i, (wordRange f d).map (f i) :=
+  (rfl)
+
+/-- Every member of the family maps `wordRange f d` into `wordRange f (d + 1)`. -/
+theorem map_wordRange_le (d : ℕ) (i : ι) : (wordRange f d).map (f i) ≤ wordRange f (d + 1) :=
+  le_iSup (fun i ↦ (wordRange f d).map (f i)) i
+
+/-- The submodules `wordRange f d` decrease with `d`. -/
+theorem antitone_wordRange : Antitone (wordRange f) := by
+  refine antitone_nat_of_succ_le fun d ↦ ?_
+  induction d with
+  | zero => exact le_top
+  | succ d ih => exact iSup_mono fun i ↦ Submodule.map_mono ih
+
+variable {f} in
+/-- `wordRange f` is the smallest filtration starting at `⊤` that every `f i` shifts by one
+step. -/
+theorem wordRange_le {F : ℕ → Submodule R M} {n : ℕ} (h0 : F 0 = ⊤)
+    (hF : ∀ k < n, ∀ i, (F k).map (f i) ≤ F (k + 1)) {d : ℕ} (hd : d ≤ n) :
+    wordRange f d ≤ F d := by
+  induction d with
+  | zero => rw [h0]; exact le_top
+  | succ d ih =>
+    exact iSup_le fun i ↦ (Submodule.map_mono (ih (Nat.le_of_succ_le hd))).trans (hF d hd i)
+
+/-- The composite of a word of length `d` in the family `f` takes values in `wordRange f d`. -/
+theorem prod_map_apply_mem_wordRange (w : List ι) (x : M) :
+    (w.map f).prod x ∈ wordRange f w.length := by
+  induction w with
+  | nil => exact Submodule.mem_top
+  | cons i w ih =>
+    simpa only [List.map_cons, List.prod_cons, mul_apply_eq_comp, List.length_cons] using
+      map_wordRange_le f w.length i (Submodule.mem_map_of_mem ih)
+
+/-- `wordRange f d` is spanned by the values of the composites of all words of length `d` in the
+family `f`. -/
+theorem wordRange_eq_span (d : ℕ) :
+    wordRange f d =
+      Submodule.span R {y | ∃ w : List ι, w.length = d ∧ ∃ x, (w.map f).prod x = y} := by
+  refine le_antisymm ?_ (Submodule.span_le.2 ?_)
+  · induction d with
+    | zero => exact fun x _ ↦ Submodule.subset_span ⟨[], rfl, x, by simp⟩
+    | succ d ih =>
+      refine iSup_le fun i ↦ (Submodule.map_mono ih).trans ((Submodule.map_span_le _ _ _).2 ?_)
+      rintro _ ⟨w, rfl, x, rfl⟩
+      exact Submodule.subset_span ⟨i :: w, rfl, x, by simp [mul_apply_eq_comp]⟩
+  · rintro _ ⟨w, rfl, x, rfl⟩
+    exact prod_map_apply_mem_wordRange f w x
+
+/-- All composites of length `d` in the family `f` have zero image exactly when they kill every
+vector. -/
+theorem wordRange_eq_bot_iff (d : ℕ) : wordRange f d = ⊥ ↔ wordKer f d = ⊤ := by
+  simp only [wordRange_eq_span, Submodule.span_eq_bot, Submodule.eq_top_iff', mem_wordKer_iff]
+  exact ⟨fun h x w hw ↦ h _ ⟨w, hw, x, rfl⟩, by rintro h _ ⟨w, hw, x, rfl⟩; exact h x w hw⟩
+
+/-- An additive map intertwining two families of endomorphisms maps `wordRange` into
+`wordRange`. -/
+theorem map_mem_wordRange {N : Type*} [AddCommMonoid N] [Module R N]
+    {f : ι → Module.End R M} {f' : ι → Module.End R N} {g : M →+ N}
+    (hg : ∀ i x, g (f i x) = f' i (g x)) {d : ℕ} {x : M} (hx : x ∈ wordRange f d) :
+    g x ∈ wordRange f' d := by
+  induction d generalizing x with
+  | zero => exact Submodule.mem_top
+  | succ d ih =>
+    rw [wordRange_succ] at hx ⊢
+    refine Submodule.iSup_induction (p := fun i ↦ (wordRange f d).map (f i))
+      (motive := fun y ↦ g y ∈ ⨆ i, (wordRange f' d).map (f' i)) hx
+      (fun i y hy ↦ ?_) (by simp)
+      (fun y z ihy ihz ↦ by rw [map_add]; exact Submodule.add_mem _ ihy ihz)
+    rcases hy with ⟨z, hz, rfl⟩
+    rw [hg]
+    exact Submodule.mem_iSup_of_mem i (Submodule.mem_map_of_mem (ih hz))
 
 end Module.End
 
