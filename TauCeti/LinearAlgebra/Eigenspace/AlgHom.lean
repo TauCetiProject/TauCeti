@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.RingTheory.Algebraic.Integral
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.Nilpotent.Defs
 
@@ -39,8 +40,17 @@ the product of an `aᵐ`-eigenvector and an `aⁿ`-eigenvector is an `aᵐ⁺ⁿ
 * `AlgHom.exists_pow_mem_of_isIntegralElem`: if a non-nilpotent eigenvector with nonzero eigenvalue
   is integral over a subring that lies in the sum of the generalized eigenspaces for the scalars in
   a set `S`, then a positive power of its eigenvalue lies in `S`.
+* `AlgHom.isNilpotent_of_apply_eq_smul`: in a torsion-free algebra over a domain,
+  an algebraic eigenvector is nilpotent if its eigenvalue has distinct natural powers.
 * `AlgHom.toSubmodule_equalizer_id`: `A^{f = a⁰}` is the subalgebra of elements fixed by `f`.
 * `AlgHom.gradedMonoid_powEigenspace`: `A^{f = aᵐ} · A^{f = aⁿ} ⊆ A^{f = aᵐ⁺ⁿ}`.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent
+  groups over local fields on homogeneous spaces*, Invent. Math. 116 (1994),
+  §10, pp. 386–387. The application to conjugation by a positive
+  split element uses nilpotence on weight spaces of weight different from one.
 -/
 
 public section
@@ -124,12 +134,12 @@ theorem mul_mem_iSup_maxGenEigenspace (f : A →ₐ[R] A) {S : Submonoid R} {x y
   exact Submodule.mem_iSup_of_mem (a * b) <|
     Submodule.mem_iSup_of_mem (S.mul_mem ha hb) (f.mul_mem_maxGenEigenspace hx hy)
 
-/-- **Eigenvalues along an integral extension.** Let `f` be an endomorphism of a commutative algebra
+/-- **Eigenvalues along an integral extension.** Let `f` be an endomorphism of an algebra
 `A` over a domain, torsion-free as a module, and let `φ : B → A` be a ring homomorphism whose image
 lies in the sum of the generalized eigenspaces of `f` for the scalars in a set `S`. If an
 eigenvector `a` of `f` with nonzero eigenvalue `c` is integral over `B` and not nilpotent, then
 `c ^ n ∈ S` for some `n ≠ 0`. -/
-theorem exists_pow_mem_of_isIntegralElem {K A B : Type*} [CommRing K] [IsDomain K] [CommRing A]
+theorem exists_pow_mem_of_isIntegralElem {K A B : Type*} [CommRing K] [IsDomain K] [Ring A]
     [Algebra K A] [Module.IsTorsionFree K A] [CommRing B] (f : A →ₐ[K] A) {φ : B →+* A} {S : Set K}
     (hS : ∀ b, φ b ∈ ⨆ μ ∈ S, Module.End.maxGenEigenspace f.toLinearMap μ) {a : A} {c : K}
     (hc : c ≠ 0) (hfa : f a = c • a) (hint : φ.IsIntegralElem a) (ha : ¬IsNilpotent a) :
@@ -160,6 +170,29 @@ theorem exists_pow_mem_of_isIntegralElem {K A B : Type*} [CommRing K] [IsDomain 
     exact hle (hS (p.coeff i))
   refine ⟨n - i, by omega, ?_⟩
   rwa [← mul_right_cancel₀ (pow_ne_zero i hc) (hμi.trans (pow_sub_mul_pow c hi.le).symm)]
+
+/-- In a torsion-free algebra over a domain, an algebraic eigenvector is nilpotent
+if the natural powers of its eigenvalue are distinct. -/
+theorem isNilpotent_of_apply_eq_smul [IsDomain R] [Module.IsTorsionFree R A]
+    (f : A →ₐ[R] A) {x : A} {r : R} (hx : f x = r • x) (ha : IsAlgebraic R x)
+    (hr : Function.Injective fun n : ℕ ↦ r ^ n) : IsNilpotent x := by
+  have h0 : r ≠ 0 := by
+    rintro rfl
+    have he : (1 : ℕ) = 2 := hr (by simp)
+    exact absurd he (by decide)
+  obtain ⟨b, hb, hi⟩ := ha.exists_integral_multiple
+  by_contra hn
+  have hne : ¬IsNilpotent (b • x) := by
+    rintro ⟨n, he⟩
+    rw [smul_pow] at he
+    exact hn ⟨n, (smul_eq_zero.mp he).resolve_left (pow_ne_zero n hb)⟩
+  have hs (a : R) : algebraMap R A a ∈
+      ⨆ μ ∈ (↑(⊥ : Submonoid R) : Set R), Module.End.maxGenEigenspace f.toLinearMap μ := by
+    rw [Algebra.algebraMap_eq_smul_one]
+    exact Submodule.smul_mem _ _ (f.one_mem_iSup_maxGenEigenspace ⊥)
+  obtain ⟨n, hn', h⟩ := f.exists_pow_mem_of_isIntegralElem hs h0
+    (by rw [map_smul, hx, smul_comm]) hi hne
+  exact hn' (hr (show r ^ n = r ^ 0 by rw [pow_zero]; exact h))
 
 /-! ### Eigenspaces for the powers of a scalar -/
 
