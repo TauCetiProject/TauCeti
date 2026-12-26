@@ -71,13 +71,14 @@ theorem adjointComp_def :
     D.adjointComp = D.algebraicComp (Module.Dual E (Bialgebra.CotangentSpace E H)) :=
   (rfl)
 
-/-- An element `w` acts on the Lie algebra by `Ad(φ(w))`. -/
+/-- An element `w` acts on the composite by `Ad(φ(w))`. For the action in terms of
+`Derivation.adjointRepresentation`, see `Derivation.cotangentLinearEquiv_basePointsRepresentation`.
+-/
 @[simp]
-theorem cotangentLinearEquiv_adjointComp_r_apply (w : W)
-    (x : Module.Dual E (Bialgebra.CotangentSpace E H)) :
-    Derivation.cotangentLinearEquiv (B := E) (D.adjointComp.r w x) =
-      Derivation.adjointRepresentation E H E (D.φ w) (Derivation.cotangentLinearEquiv x) := by
-  rw [adjointComp_def, algebraicComp_r, Derivation.cotangentLinearEquiv_basePointsRepresentation]
+theorem adjointComp_r_apply (w : W) :
+    D.adjointComp.r w = Comodule.basePointsRepresentation (H := H)
+      (Module.Dual E (Bialgebra.CotangentSpace E H)) (D.φ w) := by
+  rw [adjointComp_def, algebraicComp_r]
 
 /-- The monodromy of the composite is `ad N`. -/
 @[simp]
@@ -89,14 +90,13 @@ theorem adjointComp_N_apply (x : Module.Dual E (Bialgebra.CotangentSpace E H)) :
 theorem adjointComp_r_apply_symm_N (w : W) :
     D.adjointComp.r w (Derivation.cotangentDualLieEquiv.symm D.N) =
       (q : E) ^ (deg w).toAdd • Derivation.cotangentDualLieEquiv.symm D.N := by
-  rw [adjointComp_def, algebraicComp_r,
-    Derivation.basePointsRepresentation_cotangentDualLieEquiv_symm, D.adDerivation_N, map_smul]
+  rw [adjointComp_r_apply, Derivation.basePointsRepresentation_cotangentDualLieEquiv_symm,
+    D.adDerivation_N, map_smul]
 
 /-- The representation `Ad ∘ φ` depends only on `φ`. -/
 theorem adjointComp_r_congr {D D' : GroupWeilDeligneParameter E W H deg q} (hφ : D'.φ = D.φ) :
     D'.adjointComp.r = D.adjointComp.r :=
-  MonoidHom.ext fun w ↦ by
-    rw [adjointComp_def, adjointComp_def, algebraicComp_r, algebraicComp_r, hφ]
+  MonoidHom.ext fun w ↦ by rw [adjointComp_r_apply, adjointComp_r_apply, hφ]
 
 /-- The composites of a parameter and of its conjugate with the adjoint representation are pure of
 the same weights. -/
@@ -118,6 +118,6 @@ theorem finite_image_adjointComp_r {D : GroupWeilDeligneParameter E W H deg q}
   refine (hI.image (Comodule.basePointsRepresentation (H := H)
     (Module.Dual E (Bialgebra.CotangentSpace E H)))).subset ?_
   rintro _ ⟨w, hw, rfl⟩
-  exact ⟨_, ⟨w, hw, rfl⟩, by rw [adjointComp_def, algebraicComp_r]⟩
+  exact ⟨_, ⟨w, hw, rfl⟩, (D.adjointComp_r_apply w).symm⟩
 
 end TauCeti.GroupWeilDeligneParameter

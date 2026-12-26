@@ -131,7 +131,8 @@ private theorem exists_mem_lieSubalgebra_differential_eq {χ : W →* Eˣ}
   · rw [HopfIdeal.mem_lieSubalgebra_sup_iff, hJ, HopfIdeal.mem_lieSubalgebra_pointCentralizer_iff]
     refine ⟨LieSubalgebra.mem_top _, ?_⟩
     rintro _ ⟨w, rfl⟩
-    rw [Derivation.cotangentDualLieEquiv_apply, ← cotangentLinearEquiv_adjointComp_r_apply, map_neg,
+    rw [Derivation.cotangentDualLieEquiv_apply,
+      ← Derivation.cotangentLinearEquiv_basePointsRepresentation, ← adjointComp_r_apply, map_neg,
       hy']
   · rw [Derivation.differential_adjointComodule, LieEquiv.symm_apply_apply, neg_lie, lie_skew,
       ← adjointComp_N_apply, hyz]
@@ -180,7 +181,7 @@ theorem exists_conj_eq_of_isMonodromyGrading [CharZero E] (hφ : D'.φ = D.φ)
   obtain ⟨g, hg, hgN⟩ := Comodule.exists_mem_quotientPointsSubgroup_basePointsRepresentation_eq K V
     (fun g hg x hx ↦ hV.2 fun w ↦ by
       have hx := hV.1 hx w
-      rw [adjointComp_def, algebraicComp_r] at hx ⊢
+      rw [adjointComp_r_apply] at hx ⊢
       rw [← mul_apply_eq_comp, ← map_mul, (hK hg).2, map_mul, mul_apply_eq_comp, hx,
         map_smul])
     (hV.2 D.adjointComp_r_apply_symm_N) (hV.2 (hr ▸ D'.adjointComp_r_apply_symm_N))
