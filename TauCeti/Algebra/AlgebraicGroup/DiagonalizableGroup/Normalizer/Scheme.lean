@@ -25,9 +25,9 @@ rational points. The construction works over any commutative ring; smoothness an
 are not required. It supplies a represented normalizer for the character action and for
 normalizer quotients of split tori.
 
-The coefficient argument follows `TauCeti.Algebra.AlgebraicGroup.Center.Basic`, using the
-canonical basis of the group algebra in place of a chosen vector-space basis. The Hopf-ideal
-structure comes from `HopfIdeal.ofIdealOfPointsSubgroup`.
+The coefficient argument follows `TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic`, using the
+canonical basis of the group algebra in place of the linear functionals on a projective algebra. The
+Hopf-ideal structure comes from `HopfIdeal.ofIdealOfPointsSubgroup`.
 
 Over a field, `BialgHom.normalizerHopfIdeal_eq_normalizer` identifies this explicit normalizer
 with the normalizer `TauCeti.HopfIdeal.normalizer` of an arbitrary closed subgroup, applied to
