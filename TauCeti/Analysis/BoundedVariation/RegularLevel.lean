@@ -23,10 +23,10 @@ and its frontier is precisely the regular level set. These are the regular-value
 estimates used when approximating sets of finite perimeter by bounded open sets with smooth
 boundary.
 
-The selection combines the scalar BV coarea formula with the Morse--Sard theorem from
-`TauCeti.Analysis.Calculus.Sard.OutermostStratum` and Mathlib's first-moment method
-`MeasureTheory.exists_notMem_null_le_laverage`. No identification of perimeter with surface
-measure is asserted here.
+The selection combines the scalar BV coarea formula with
+`TauCeti.Manifold.exists_regularLevel_le_setLAverage` from
+`TauCeti.Geometry.Manifold.Sard.RegularLevelSelection`, which rests on Sard's theorem and the
+first-moment method. No identification of perimeter with surface measure is asserted here.
 
 ## References
 
@@ -63,7 +63,7 @@ theorem ContDiffOn.exists_mem_Ioo_surjective_fderiv_perimeter_le {U : Set E}
       hI₀ hI hmeas.aemeasurable (ENat.natCast_le_of_coe_top_le_withTop le_rfl _)
       (fun x hx ↦ contMDiffAt_iff_contDiffAt.mpr ((hu x hx).contDiffAt (hU.mem_nhds hx)))
       (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) (fun i ↦ nomatch i) (fun i ↦ nomatch i)
-      (γ' := fun i ↦ nomatch i) (fun i ↦ nomatch i) Set.countable_empty
+      (γ' := fun i ↦ nomatch i) (fun i ↦ nomatch i) measure_empty
   refine ⟨t, htI, fun x hx hxt ↦ TauCeti.isRegularPoint_iff_surjective_fderiv.mp
     (hreg x hx hxt), ht.trans ?_⟩
   rw [setLAverage_eq, Real.volume_Ioo]

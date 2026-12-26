@@ -13,14 +13,16 @@ import TauCeti.MeasureTheory.Function.Jacobian.ImageBound
 /-!
 # Selection of transverse regular levels
 
-Let `f` be a real function on a manifold. Almost every level of `f` is regular on a given set of
-interior points and is crossed transversely by each of countably many side curves: the derivative
-of `f` along the curve is nonzero wherever the curve meets the level
+Let `f` be a real function on a manifold `M` that is `C^n` at each point of a given set of interior
+points, with `n` at least `max 1 (dim M)`. Let countably many side curves be given, with `f`
+differentiable along each of them within its parameter set. Then almost every level of `f` is
+regular on the given set and is crossed transversely by each side: the derivative of `f` along the
+curve is nonzero wherever the curve meets the level
 (`TauCeti.Manifold.ae_regularLevel_transverse`). The side derivatives are taken within the given
 parameter sets, so endpoints can use one-sided derivatives.
 
 So in any set of levels of nonzero finite measure there is such a level, outside a prescribed
-countable set of values, whose cost is at most the mean cost over that set
+null set of values, whose cost is at most the mean cost over that set
 (`TauCeti.Manifold.exists_regularLevel_le_setLAverage`).
 
 These are the levels needed to integrate over the sublevels of a function that is smooth on
@@ -40,8 +42,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [LindelofSpace M] [ChartedSpace H M] {n : ℕ∞ω}
   [IsManifold I n M] {f : M → ℝ} {D : Set M} {J : Type*} [Countable J]
 
-/-- Almost every level is regular on the given set and has nonzero side derivatives at
-all intersections with the prescribed countable family of side restrictions. The derivatives
+/-- Let `f` be `C^n` at each point of a set of interior points, with `n` at least `max 1 (dim M)`,
+and differentiable along each of countably many sides. Then almost every level is regular on the
+given set and has nonzero side derivatives at all intersections with the sides. The derivatives
 are taken within the side parameter sets, including their endpoints. -/
 theorem ae_regularLevel_transverse
     (hn : ((Module.finrank ℝ E - 1 + 1 : ℕ) : ℕ∞ω) ≤ n)
@@ -72,9 +75,11 @@ theorem ae_regularLevel_transverse
   · intro i s hs hst hsC
     exact htN (Or.inr (mem_iUnion.mpr ⟨i, s, ⟨hs, hsC⟩, hst⟩))
 
-/-- In a set of levels of nonzero finite measure, a regular level outside a countable set can be
-chosen so that an a.e.-measurable cost is at most its mean over that set. At every intersection
-with a prescribed side, the given derivative of the side restriction within its parameter set is
+/-- Let `f` be `C^n` at each point of a set of interior points, with `n` at least `max 1 (dim M)`,
+and differentiable along each of countably many sides. In a set of levels of nonzero finite
+measure, a level that is regular on the given set and lies outside a prescribed null set can be
+chosen so that an a.e.-measurable cost is at most its mean over the set of levels. At every
+intersection with a side, the given derivative of the side restriction within its parameter set is
 nonzero. -/
 theorem exists_regularLevel_le_setLAverage {g : ℝ → ℝ≥0∞} {T : Set ℝ}
     (hT₀ : volume T ≠ 0) (hT : volume T ≠ ⊤) (hg : AEMeasurable g (volume.restrict T))
@@ -83,13 +88,14 @@ theorem exists_regularLevel_le_setLAverage {g : ℝ → ℝ≥0∞} {T : Set ℝ
     (hDi : ∀ x ∈ D, I.IsInteriorPoint x)
     (γ : J → ℝ → M) (S : J → Set ℝ) {γ' : J → ℝ → ℝ}
     (hγ : ∀ i s, s ∈ S i → HasDerivWithinAt (f ∘ γ i) (γ' i s) (S i) s)
-    {B : Set ℝ} (hB : B.Countable) :
+    {B : Set ℝ} (hB : volume B = 0) :
     ∃ t ∈ T, t ∉ B ∧ (∀ x ∈ D, f x = t → IsRegularPoint I 𝓘(ℝ) f x) ∧
       (∀ i s, s ∈ S i → f (γ i s) = t → γ' i s ≠ 0) ∧
       g t ≤ ⨍⁻ y in T, g y := by
   obtain ⟨t, ⟨ht, htlen⟩, htB, htreg, htγ⟩ :=
     Measure.exists_mem_of_measure_ne_zero_of_ae (measure_le_setLAverage_pos hT₀ hT hg).ne'
-      (ae_restrict_of_ae ((hB.ae_notMem volume).and (ae_regularLevel_transverse hn hf hDi γ S hγ)))
+      (ae_restrict_of_ae ((measure_eq_zero_iff_ae_notMem.mp hB).and
+        (ae_regularLevel_transverse hn hf hDi γ S hγ)))
   exact ⟨t, ht, htB, htreg, htγ, htlen⟩
 
 end TauCeti.Manifold
