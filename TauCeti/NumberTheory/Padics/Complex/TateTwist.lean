@@ -188,6 +188,17 @@ private theorem one_le_mul_norm_one_sub (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] Padic
   rw [h_trace, norm_one] at h
   simpa [Set.mem_ofPred_eq, algEquiv_smul_coe, ← coe_one, ← coe_sub] using h
 
+/-- On the fixed field of the cyclotomic kernel, a Galois difference cannot equal one. -/
+theorem smul_sub_ne_one_of_fixed_by_cyclotomic_kernel
+    (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) {z : ℂ_[p]}
+    (hz : ∀ τ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p,
+      cyclotomicCharacter (PadicAlgCl p) p τ.toRingEquiv = 1 → τ • z = z) :
+    σ • z - z ≠ 1 := by
+  intro h
+  have := one_le_mul_norm_one_sub σ (mem_closure_of_forall_smul_eq hz)
+  rw [h, sub_self, norm_zero, mul_zero] at this
+  exact one_pos.not_ge this
+
 /-- Every `w ∈ ℚ_p(μ_{p^∞})` is fixed by some `γ ∈ G_{ℚ_p}` with `χ(γ) ^ i ≠ 1`, for `i ≠ 0`:
 if `w ∈ ℚ_p(μ_{p^N})`, take `χ(γ) = 1 + p ^ (N + 1)`, which is not a root of unity. -/
 private theorem exists_apply_eq_and_cyclotomicCharacter_zpow_ne_one {i : ℤ} (hi : i ≠ 0)
