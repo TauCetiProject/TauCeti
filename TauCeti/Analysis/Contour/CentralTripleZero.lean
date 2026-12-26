@@ -53,30 +53,6 @@ open scoped Topology Interval
 
 namespace TauCeti.Contour
 
-/-- A continuous `g` with `‖g s‖ ≤ C / |Im s|³` for `|Im s| ≥ 1` on a closed vertical strip is
-bounded there by a multiple of `(1 + (Im s)²)⁻¹`. -/
-private theorem exists_bound_inv_one_add_sq {g : ℂ → ℂ} (hg : Continuous g) {a b C : ℝ}
-    (hC : ∀ s : ℂ, s.re ∈ [[a, b]] → 1 ≤ |s.im| → ‖g s‖ ≤ C / |s.im| ^ 3) :
-    ∃ B : ℝ, ∀ s : ℂ, s.re ∈ [[a, b]] → ‖g s‖ ≤ B * (1 + s.im ^ 2)⁻¹ := by
-  obtain ⟨A, hA⟩ := (isCompact_uIcc.reProdIm (isCompact_Icc (a := -1) (b := 1)))
-    |>.exists_bound_of_continuousOn hg.continuousOn
-  refine ⟨2 * max A (max C 0), fun s hs ↦ ?_⟩
-  have hpos : 0 < 1 + s.im ^ 2 := by positivity
-  rw [← div_eq_mul_inv, le_div_iff₀ hpos]
-  rcases le_or_gt |s.im| 1 with h1 | h1
-  · have hA' := hA s ⟨hs, abs_le.mp h1⟩
-    have : s.im ^ 2 ≤ 1 := by nlinarith [abs_nonneg s.im, sq_abs s.im]
-    nlinarith [norm_nonneg (g s), le_max_left A (max C 0)]
-  · have : 0 < |s.im| := by linarith
-    have hC' := hC s hs h1.le
-    have hCn : ‖g s‖ * |s.im| ^ 3 ≤ max C 0 := by
-      rw [le_div_iff₀ (by positivity)] at hC'
-      exact hC'.trans (le_max_left _ _)
-    have hsq : 1 + s.im ^ 2 ≤ 2 * |s.im| ^ 3 := by
-      rw [← sq_abs]; nlinarith
-    nlinarith [norm_nonneg (g s), le_max_right A (max C 0), mul_nonneg (norm_nonneg (g s))
-      (sub_nonneg.mpr hsq)]
-
 /-- **Vanishing of the central contour integral.** Let `F` be entire with `F(2 - s) = F(s)`,
 with a zero of order at least three at `s = 1`, and bounded on the part `|Im s| ≥ 1` of the
 closed strip between the lines `Re s = 1` and `Re s = σ`. Then
@@ -98,10 +74,11 @@ theorem integral_vertical_div_sub_one_pow_three_eq_zero {F : ℂ → ℂ} (hF : 
   obtain ⟨C, hC⟩ := hbdd
   -- Off the real axis `g` is the quotient, so `‖g s‖ ≤ C / |Im s|³` for `|Im s| ≥ 1`.
   have hne {s : ℂ} (hs : s.im ≠ 0) : s ≠ 1 := fun h ↦ hs (by simp [h])
-  obtain ⟨B, hB⟩ := exists_bound_inv_one_add_sq hg.continuous (a := 1) (b := σ) (C := C)
+  obtain ⟨B, hB⟩ := exists_norm_le_mul_inv_one_add_sq_of_norm_le_div_abs_im_rpow
+    hg.continuous.continuousOn (a := 1) (b := σ) (C := C) (r := 3) (by norm_num)
     fun s hs hs1 ↦ by
       have him : s.im ≠ 0 := by intro h; norm_num [h] at hs1
-      rw [hgF s (hne him), norm_div, norm_pow]
+      rw [Real.rpow_ofNat, hgF s (hne him), norm_div, norm_pow]
       have hle : |s.im| ^ 3 ≤ ‖s - 1‖ ^ 3 := by
         gcongr
         simpa using abs_im_le_norm (s - 1)
@@ -120,10 +97,8 @@ theorem integral_vertical_div_sub_one_pow_three_eq_zero {F : ℂ → ℂ} (hF : 
     refine integral_eq_zero_of_odd ?_
     filter_upwards [Measure.ae_ne volume 0] with y hy
     have h2 : 1 + ((-y : ℝ) : ℂ) * I = 2 - (1 + y * I) := by push_cast; ring
-    have h3 : (2 : ℂ) - (1 + y * I) - 1 = -(y * I) := by ring
-    rw [h2, hgF _ (hne (by simpa using hy)), hgF _ (hne (by simpa using hy)), hrefl, h3,
-      add_sub_cancel_left, neg_pow, ← div_neg]
-    norm_num
+    rw [h2, hgF _ (hne (by simpa using hy)), hgF _ (hne (by simpa using hy)), hrefl]
+    ring
   rw [← hodd, ← hshift]
   refine integral_congr_ae ?_
   filter_upwards [Measure.ae_ne volume 0] with y hy

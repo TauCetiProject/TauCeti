@@ -112,7 +112,6 @@ theorem goldfeldCompletion_eq_mul_div {N Nχ : ℝ} (hN : 0 ≤ N) (hNχ : 0 ≤
   · rcases eq_or_ne s 0 with rfl | hs
     · simp
     · simp [zero_cpow hs]
-  have hπ : (0 : ℝ) ≤ 2 * π := by positivity
   have hd' : (d : ℂ) ≠ 0 := by exact_mod_cast hd.ne'
   have hdπ : ((2 * π : ℝ) : ℂ) ^ s ≠ 0 := by
     simp [cpow_eq_zero_iff, Real.pi_ne_zero]
@@ -121,16 +120,16 @@ theorem goldfeldCompletion_eq_mul_div {N Nχ : ℝ} (hN : 0 ≤ N) (hNχ : 0 ≤
   have hM : (((√(N * Nχ) / (4 * π ^ 2 * d) : ℝ)) : ℂ) ^ s =
       (N : ℂ) ^ (s / 2) * (Nχ : ℂ) ^ (s / 2) /
         (((2 * π : ℝ) : ℂ) ^ s * ((2 * π : ℝ) : ℂ) ^ s * (d : ℂ) ^ s) := by
-    have h4 : 4 * π ^ 2 * (d : ℝ) = (2 * π) * (2 * π) * d := by ring
-    have hsqrt : ((√(N * Nχ) : ℝ) : ℂ) ^ s = ((N * Nχ : ℝ) : ℂ) ^ (s / 2) := by
-      rw [Real.sqrt_eq_rpow, ← cpow_mul_ofReal_nonneg (mul_nonneg hN hNχ)]
-      congr 1
-      push_cast
-      ring
-    rw [ofReal_div, div_cpow_ofReal_nonneg (Real.sqrt_nonneg _) (by positivity), h4, hsqrt,
-      ofReal_mul N Nχ, ofReal_mul_cpow hN,
-      ofReal_mul (2 * π * (2 * π)), ofReal_mul_cpow (mul_nonneg hπ hπ), ofReal_mul (2 * π),
-      ofReal_mul_cpow hπ, ofReal_natCast]
+    have hmul (a b : ℝ) (ha : 0 ≤ a) (z : ℂ) :
+        ((a * b : ℝ) : ℂ) ^ z = (a : ℂ) ^ z * (b : ℂ) ^ z := by
+      rw [ofReal_mul, ofReal_mul_cpow ha]
+    have hsqrt : ((√(N * Nχ) : ℝ) : ℂ) ^ s = (N : ℂ) ^ (s / 2) * (Nχ : ℂ) ^ (s / 2) := by
+      have hs2 : ((1 / 2 : ℝ) : ℂ) * s = s / 2 := by push_cast; ring
+      rw [Real.sqrt_eq_rpow, ← cpow_mul_ofReal_nonneg (mul_nonneg hN hNχ), hs2, hmul _ _ hN]
+    have h4 : √(N * Nχ) / (4 * π ^ 2 * d) = √(N * Nχ) / ((2 * π) * (2 * π) * d) := by ring
+    rw [h4]
+    simp (disch := positivity) only [ofReal_div, div_cpow_ofReal_nonneg, hsqrt, hmul,
+      ofReal_natCast]
   rw [hM, cpow_sub _ _ hd', cpow_one, cpow_neg]
   push_cast at hdπ ⊢
   field_simp
