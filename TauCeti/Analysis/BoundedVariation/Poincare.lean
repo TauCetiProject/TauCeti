@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.Translation
 public import Mathlib.MeasureTheory.Integral.Average
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.BoundedVariation.Convolution
 import TauCeti.Analysis.Convex.Exhaustion
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Basic
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
@@ -79,8 +79,7 @@ exhaustion of `Ω` by such sets
 * `TauCeti.setLIntegral_enorm_sub_setAverage_le_mul_measure_rpow_mul_totalVariationOn_of_convex`:
   the inequality localized to a subset `A`, on a bounded convex open set.
 * `TauCeti.setLIntegral_Ioo_enorm_sub_setAverage_le_mul_totalVariationOn`: the Poincaré
-  inequality on an open interval of the line, with constant its length; it uses
-  `TauCeti.lintegral_Ioo_neg_enorm`, the lower integral of `|h|` over `(-c, c)`.
+  inequality on an open interval of the line, with constant its length.
 
 ## References
 
@@ -504,24 +503,6 @@ theorem setLIntegral_enorm_sub_setAverage_le_mul_measure_rpow_mul_totalVariation
         (ne_top_of_le_ne_top hb.measure_lt_top.ne (measure_mono hA))).ne'
   · exact setLIntegral_enorm_sub_setAverage_le_of_integrableOn hΩc hb
       (integrableOn_of_totalVariationOn_ne_top_of_convex hΩc hb hu htv) hS hS₀ hA
-
-/-- The lower integral of `|h|` over `(-c, c)` is `c ^ 2`. -/
-theorem lintegral_Ioo_neg_enorm {c : ℝ} (hc : 0 ≤ c) :
-    ∫⁻ h in Ioo (-c) c, ‖h‖ₑ = ENNReal.ofReal (c ^ 2) := by
-  -- `|h|` is even, so its integral over `(-c, c)` is twice that of `h` over `(0, c)`
-  have hsym : ∫ h in (-c)..0, |h| = ∫ h in (0 : ℝ)..c, |h| := by
-    simpa using (intervalIntegral.integral_comp_neg (a := 0) (b := c) (fun h : ℝ ↦ |h|)).symm
-  have hpos : ∫ h in (0 : ℝ)..c, |h| = ∫ h in (0 : ℝ)..c, h :=
-    intervalIntegral.integral_congr fun h hh ↦ abs_of_nonneg (uIcc_of_le hc ▸ hh).1
-  rw [← ofReal_integral_norm_eq_lintegral_eNorm (f := fun h : ℝ ↦ h)
-      (continuous_id'.integrableOn_Icc.mono_set Ioo_subset_Icc_self),
-    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by linarith)]
-  simp only [Real.norm_eq_abs]
-  rw [← intervalIntegral.integral_add_adjacent_intervals (b := 0)
-      (continuous_abs.intervalIntegrable _ _) (continuous_abs.intervalIntegrable _ _),
-    hsym, hpos, integral_id]
-  congr 1
-  ring
 
 /-- **The Poincaré inequality on an interval.** A function locally integrable on `(a, b)` deviates
 from its mean over `(a, b)` in `L¹(a, b)` by at most `b - a` times its total variation on

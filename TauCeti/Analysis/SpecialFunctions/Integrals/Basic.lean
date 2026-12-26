@@ -35,6 +35,7 @@ Interval integrals of elementary functions in closed form or as series, continui
 
 ## Main declarations
 
+* `TauCeti.lintegral_Ioo_neg_enorm`: the lower integral of `|h|` over `(-c, c)` for `0 ≤ c`.
 * `TauCeti.integral_div_pow`: `∫ s in 0..c, (s / c)^m = c / (m + 1)` for every real `c`.
 * `TauCeti.integral_Ioo_rpow_smul`: integrate `t ^ a • v` from zero to a nonnegative radius
   in a complete real normed space, for `-1 < a`.
@@ -136,6 +137,26 @@ public section
 open scoped Nat
 
 namespace TauCeti
+
+open MeasureTheory Set in
+open scoped ENNReal in
+/-- The lower integral of `|h|` over `(-c, c)` is `c ^ 2`. -/
+theorem lintegral_Ioo_neg_enorm {c : ℝ} (hc : 0 ≤ c) :
+    ∫⁻ h in Ioo (-c) c, ‖h‖ₑ = ENNReal.ofReal (c ^ 2) := by
+  -- `|h|` is even, so its integral over `(-c, c)` is twice that of `h` over `(0, c)`
+  have hsym : ∫ h in (-c)..0, |h| = ∫ h in (0 : ℝ)..c, |h| := by
+    simpa using (intervalIntegral.integral_comp_neg (a := 0) (b := c) (fun h : ℝ ↦ |h|)).symm
+  have hpos : ∫ h in (0 : ℝ)..c, |h| = ∫ h in (0 : ℝ)..c, h :=
+    intervalIntegral.integral_congr fun h hh ↦ abs_of_nonneg (uIcc_of_le hc ▸ hh).1
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm (f := fun h : ℝ ↦ h)
+      (continuous_id'.integrableOn_Icc.mono_set Ioo_subset_Icc_self),
+    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by linarith)]
+  simp only [Real.norm_eq_abs]
+  rw [← intervalIntegral.integral_add_adjacent_intervals (b := 0)
+      (continuous_abs.intervalIntegrable _ _) (continuous_abs.intervalIntegrable _ _),
+    hsym, hpos, integral_id]
+  congr 1
+  ring
 
 open MeasureTheory Set in
 /-- Integrating a real power times a fixed vector from zero to a nonnegative radius gives

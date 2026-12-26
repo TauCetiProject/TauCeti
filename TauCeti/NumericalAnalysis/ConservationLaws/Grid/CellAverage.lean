@@ -10,6 +10,7 @@ public import TauCeti.NumericalAnalysis.ConservationLaws.Grid.Basic
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.BoundedVariation.OneDimensional.Comparison
 import TauCeti.Analysis.BoundedVariation.Poincare
 import TauCeti.MeasureTheory.Covering.DensityTheorem
@@ -89,11 +90,6 @@ theorem finiteVolumeReconstruction_def (Δx : ℝ) (v : ℤ → ℝ) (x : ℝ) :
 
 variable {Δx : ℝ}
 
-/-- A point lies in cell `j` exactly when `⌊x / Δx⌋ = j`. -/
-theorem floor_div_eq_iff_mem_Ico (hΔx : 0 < Δx) {x : ℝ} {j : ℤ} :
-    ⌊x / Δx⌋ = j ↔ x ∈ Ico (j * Δx) ((j + 1) * Δx) := by
-  rw [Int.floor_eq_iff, le_div_iff₀ hΔx, div_lt_iff₀ hΔx, mem_Ico]
-
 /-- The reconstruction takes the value `v j` on cell `j`. -/
 theorem finiteVolumeReconstruction_of_mem (v : ℤ → ℝ) {x : ℝ} {j : ℤ}
     (hx : x ∈ Ico (j * Δx) ((j + 1) * Δx)) : finiteVolumeReconstruction Δx v x = v j := by
@@ -128,6 +124,7 @@ theorem locallyIntegrable_finiteVolumeReconstruction (Δx : ℝ) (v : ℤ → �
 
 /-- **The variation of a reconstruction.** The essential variation of the piecewise constant
 reconstruction of a grid function `v` is the grid variation of `v`, finite or not. -/
+@[simp]
 theorem essVar_finiteVolumeReconstruction (hΔx : 0 < Δx) (v : ℤ → ℝ) :
     essVar (finiteVolumeReconstruction Δx v) = gridTV v := by
   rw [gridTV_eq_eVariationOn]
