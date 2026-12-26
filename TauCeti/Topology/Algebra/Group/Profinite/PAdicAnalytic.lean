@@ -129,8 +129,9 @@ private theorem IsPowerful.exists_openNormalSubgroup_isUniform_subset_of_normal
     (isTopCharacteristic_pLowerCentralSeries (G := U) p k).map_subtype_normal
   exact ⟨⟨⟨_, hopen⟩, this⟩, hk, hkS⟩
 
-/-- **Open normal uniform subgroups inside a neighbourhood of the identity.** An open
-finitely generated powerful pro-`p` subgroup suffices, even if it is not normal. -/
+/-- If `G` has an open subgroup `U` that is a topologically finitely generated powerful
+pro-`p` group, then every neighbourhood of the identity contains an open normal subgroup
+of `G` that is uniform. The subgroup `U` need not be normal. -/
 theorem IsPowerful.exists_openNormalSubgroup_isUniform_subset {U : Subgroup G}
     (hU : IsPowerful p U) (hUo : IsOpen (U : Set G)) (hP : IsProP p U)
     (hfg : IsTopologicallyFinitelyGenerated U) {S : Set G} (hS : S ∈ 𝓝 (1 : G)) :

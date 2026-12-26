@@ -378,21 +378,21 @@ theorem IsPowerful.commutator_mem_pLowerCentralSeries_of_two
       (pow_mem_pLowerCentralSeries hc)
     exact pLowerCentralSeries_antitone (by omega) hmem
 
-/-- A subgroup between `λ_{2k}` and `λ_k` of a finitely generated powerful pro-`p` group
-is powerful. At `2` the extra step in the commutator estimate gives fourth powers. -/
+/-- In a topologically finitely generated powerful pro-`p` group, every subgroup `H`
+with `λ_{2k} ≤ H ≤ λ_k` is powerful. -/
 theorem IsPowerful.of_pLowerCentralSeries_le_of_le (hp : p.Prime) (hG : IsPowerful p G)
     (hP : IsProP p G) (hfg : IsTopologicallyFinitelyGenerated G) {k : ℕ} {H : Subgroup G}
     (hlo : pLowerCentralSeries p G (k + k) ≤ H) (hhi : H ≤ pLowerCentralSeries p G k) :
     IsPowerful p H := by
   have hc := H.isClosed_of_isOpen
     (Subgroup.isOpen_mono hlo (hfg.isOpen_pLowerCentralSeries hp _))
-  rw [isPowerful_iff, ← Subgroup.map_le_map_iff_of_injective H.subtype_injective,
-    commutator_def, map_commutator, ← MonoidHom.range_eq_map, range_subtype]
+  rw [isPowerful_iff, ← Subgroup.map_subtype_le_map_subtype, Subgroup.map_subtype_commutator]
   refine le_trans (commutator_mono hhi hhi) (le_trans ?_
     (closedPowerSubgroup_mul_le_map_subtype_closedPowerSubgroup hc fun g ↦
       hlo (closedPowerSubgroup_pow_le_pLowerCentralSeries _ (pow_mem_closedPowerSubgroup g))))
   split_ifs with h
   · subst p
+    -- At 2 the extra step in the commutator estimate gives fourth powers.
     rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_add,
       ← hG.pLowerCentralSeries_eq_closedPowerSubgroup hp hP hfg]
     exact Subgroup.commutator_le.mpr fun _ hx _ hy ↦
@@ -400,8 +400,8 @@ theorem IsPowerful.of_pLowerCentralSeries_le_of_le (hp : p.Prime) (hG : IsPowerf
   · rw [← pow_succ, ← hG.pLowerCentralSeries_eq_closedPowerSubgroup hp hP hfg]
     exact commutator_pLowerCentralSeries_le _ _
 
-/-- The terms of the lower `p`-series of a finitely generated powerful pro-`p` group
-are powerful. -/
+/-- The terms of the lower `p`-series of a topologically finitely generated powerful
+pro-`p` group are powerful. -/
 theorem IsPowerful.to_pLowerCentralSeries (hp : p.Prime) (hG : IsPowerful p G) (hP : IsProP p G)
     (hfg : IsTopologicallyFinitelyGenerated G) (k : ℕ) :
     IsPowerful p (pLowerCentralSeries p G k) :=
