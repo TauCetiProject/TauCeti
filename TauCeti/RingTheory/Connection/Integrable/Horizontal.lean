@@ -15,18 +15,20 @@ public import TauCeti.RingTheory.Connection.Quotient
 Horizontal maps commute with curvature. Hence integrability, the vanishing of the curvature form,
 passes from the source of a surjective horizontal map to its target, and from the target of a
 horizontal map `f : M →ₗ[A] N` to its source if `M ⊗ ⋀Ω → N ⊗ ⋀Ω` is injective, for example if
-`f` is injective and `⋀Ω` is flat. So quotients and submodules of an integrable connection are
-integrable.
+`f` is injective and `⋀Ω` is flat. So quotients of an integrable connection are integrable, and so
+are horizontal submodules when `⋀Ω` is flat.
 
 For `TauCeti.ModuleConnection.IsFlat`, which only tests the curvature on pairs of derivations, the
 statement on surjective maps is `TauCeti.ModuleConnection.IsHorizontal.isFlat_of_surjective`. It
-does not imply the one here, because the two notions differ if `Ω[A⁄R]` is not projective.
+does not imply the one here, because the two notions may differ if `Ω[A⁄R]` is not projective
+(they are only known to agree when `Ω[A⁄R]` is projective, `isIntegrable_iff_isFlat`).
 
 ## Main results
 
 * `TauCeti.ModuleConnection.IsHorizontal.isIntegrable_of_surjective`,
   `TauCeti.ModuleConnection.IsIntegrable.quotient`: targets of surjective horizontal maps.
-* `TauCeti.ModuleConnection.IsHorizontal.isIntegrable_of_injective`: sources of injective ones.
+* `TauCeti.ModuleConnection.IsHorizontal.isIntegrable_of_injective`: sources of injective ones, if
+  `⋀Ω` is flat.
 * `TauCeti.ModuleConnection.IsHorizontal.isIntegrable_congr`: invariance under isomorphisms.
 
 ## References
