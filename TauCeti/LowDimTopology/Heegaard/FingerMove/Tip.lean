@@ -94,6 +94,11 @@ the hat differential joins them with coefficient one in that direction and zero 
   Maslov index one between the two generators of a pair.
 * `TauCeti.HeegaardRegionSystem.eq_fingerMoveDomain_add_of_isDomainBetween_fingerMoveTipGenerator`:
   the domains between new generators.
+* `TauCeti.HeegaardRegionSystem.apply_inr_zero_eq_of_isDomainBetween_fingerMove`: the
+  multiplicity of a domain on the piece cut off from the region of the finger.
+* `hatDomains_fingerMoveGenerator_eq_empty_of_mem_fingerMoveTipGenerators`, in the namespace
+  `TauCeti.HeegaardRegionSystem`: when the finger leaves into a region containing a basepoint, no
+  domain is counted from a generator using the second new point to an old generator.
 * `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatDomains_fingerMoveTipGenerator_one_zero`,
   `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatCoefficient_fingerMoveTipGenerator_one_zero`
   and their counterparts `…_zero_one`: the hat differential joins the two generators of a pair
@@ -411,6 +416,22 @@ end TipGenerators
 
 section Tip
 
+variable {H hP} in
+/-- **The multiplicity on the cut-off piece.** For a domain `D` between any two generators of the
+new diagram, the multiplicity on the piece `Sum.inr 0` cut off from the region `R` of the finger is
+that on `R`, plus the number of new points used by the final generator, minus the number of those
+used by the initial one. -/
+theorem apply_inr_zero_eq_of_isDomainBetween_fingerMove {g g' : (H.fingerMove hP).Generator}
+    {D : Region ⊕ Fin 2 → ℤ} (hD : (H.fingerMove hP).IsDomainBetween g g' D) :
+    D (Sum.inr 0) = D (Sum.inl (H.alphaLeft P.alphaStart)) +
+      ∑ k, ((H.fingerMove hP).generatorChain g' (Sum.inr k) -
+        (H.fingerMove hP).generatorChain g (Sum.inr k)) := by
+  have h (k : Fin 2) := congrFun (isDomainBetween_iff.mp hD).1 (Sum.inr k)
+  simp only [alphaArcBoundary_apply, alphaBoundary_apply, fingerMove_alphaNext,
+    fingerMove_alphaLeft, fingerMove_alphaRight, Pi.sub_apply] at h
+  rw [Fin.sum_univ_two, ← h 0, ← h 1]
+  simp [hP.alphaStart_mem_alphaLeftCut, hP.alphaStart_notMem_alphaRightCut]
+
 variable [DecidableEq Region]
 
 /-- The `α`-part of the boundary of the tip of the finger is minus the arc from the first new
@@ -614,6 +635,26 @@ theorem hatDomains_eq_empty_of_mem_fingerMoveTipGenerators_of_mem_range
   simp only [generatorChain_fingerMoveGenerator, Sum.elim_inr, Pi.zero_apply,
     generatorChain_inr_of_mem_fingerMoveTipGenerators hg] at h0 h1 hcut
   simp at h0 h1
+  omega
+
+/-- **No domain is counted from a generator using the second new point to an old generator** when
+the finger leaves into a region containing a basepoint: by
+`TauCeti.HeegaardRegionSystem.apply_inr_zero_eq_of_isDomainBetween_fingerMove`, the multiplicity of
+such a domain on the piece cut off from that region would be `-1`. -/
+theorem hatDomains_fingerMoveGenerator_eq_empty_of_mem_fingerMoveTipGenerators
+    (hR : H.alphaLeft P.alphaStart ∈ Set.range H.basepoint) (χ' : Region ⊕ Fin 2 → ℤ)
+    {g : (H.fingerMove hP).Generator} (hg : g ∈ H.fingerMoveTipGenerators hP 1)
+    (x : H.Generator) :
+    (H.fingerMove hP).hatDomains χ' g (H.fingerMoveGenerator hP x) = ∅ := by
+  refine Set.eq_empty_of_forall_notMem fun D hD => ?_
+  obtain ⟨hD, hz, hD0, -⟩ := mem_hatDomains_iff.mp hD
+  obtain ⟨z, hz'⟩ := hR
+  have hDR : D (Sum.inl (H.alphaLeft P.alphaStart)) = 0 := by simpa [← hz'] using hz z
+  have hcut := apply_inr_zero_eq_of_isDomainBetween_fingerMove hD
+  rw [← fingerMoveTipGenerator_eq_self hg, hDR, Fin.sum_univ_two,
+    generatorChain_fingerMoveTipGenerator_inr, generatorChain_fingerMoveTipGenerator_inr] at hcut
+  have h0 := hD0 (Sum.inr 0)
+  simp at hcut h0
   omega
 
 end Tip

@@ -206,13 +206,9 @@ variable {X : Scheme.{u}}
 modules: `E` is dualizable, so tensoring with it is right adjoint to tensoring with its dual, as
 well as a left adjoint. -/
 theorem shortExact_map_tensorLeft (E : X.Modules) [E.IsLocallyFree] [E.IsFiniteType]
-    {S : ShortComplex X.Modules} (hS : S.ShortExact) : (S.map (tensorLeft E)).ShortExact := by
-  let : ExactPairing ((ihom E).obj (𝟙_ X.Modules)) E :=
-    TauCeti.exactPairingOfIsIsoDualTensorIhom (Y := E)
-  let : ExactPairing E ((ihom E).obj (𝟙_ X.Modules)) :=
-    BraidedCategory.exactPairing_swap _ _
+    {S : ShortComplex X.Modules} (hS : S.ShortExact) : (S.map (tensorLeft E)).ShortExact :=
   have : Limits.PreservesLimits (tensorLeft E) :=
-    (tensorLeftAdjunction E ((ihom E).obj (𝟙_ X.Modules))).rightAdjoint_preservesLimits
-  exact hS.map_of_exact (tensorLeft E)
+    SheafOfModules.preservesLimits_tensorLeft_of_isLocallyFree E
+  hS.map_of_exact (tensorLeft E)
 
 end AlgebraicGeometry.Scheme.Modules

@@ -13,7 +13,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.Normed.Group.Lipschitz
 import TauCeti.Analysis.Convex.Function.Basic
-import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum
+import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Convexity
 import TauCeti.Analysis.Variational.FirstVariation
 import TauCeti.Statistics.ExponentialFamily.Basic

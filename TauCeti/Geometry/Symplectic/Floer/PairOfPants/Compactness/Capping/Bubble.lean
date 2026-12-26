@@ -354,12 +354,12 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_off_finset_capping_ne_ze
           (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one L₀
             (equivRealProdCLM.symm z) x Complex.I) v y) + ∑ z ∈ Z, m z ≤
           A + Bb one + ∑ r, Bb r ∧
-        ∀ z ∈ Z, ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M)
-          (J₀ : SmoothAlmostComplexStructure I M), StrictMono ψ ∧
+        ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J L₀ z x v = J₀ x v) ∧
+          ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M), StrictMono ψ ∧
           (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
           TendstoLocallyUniformly (fun n y ↦ e (u (φ (ψ n)) (c' n + ε n • y)))
             (fun y ↦ e (b (equivRealProdCLM.symm y : ℂ))) atTop ∧
-          (∀ x v, J L₀ z x v = J₀ x v) ∧ ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
+          ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
           IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ b ∧
           sphereIntegral ω.val (b OnePoint.infty)
             (HomotopyGroup.map ⟨b, hb.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈
@@ -372,9 +372,9 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_off_finset_capping_ne_ze
     hmE, hbub⟩ := hacc hLC hu hfl hx₀ hx_inf hAr hA
   -- Each bubble is holomorphic for a frozen structure, a smooth structure tamed by `ω`.
   exact ⟨φ, hφ, L₀, hL₀, hLφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
-    hmE, fun z hz ↦
-      hω.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le hωc
-        (hJt (L₀, z) (hCW ⟨hL₀, hZ hz⟩)) (hJ₀ (L₀, z) (hCW ⟨hL₀, hZ hz⟩)) he he_inj
-        (hκ L₀ hL₀ z (hZ hz)) (u := fun n ↦ u (φ n)) (by simp) (hbub z hz)⟩
+    hmE, fun z hz ↦ (hJ₀ (L₀, z) (hCW ⟨hL₀, hZ hz⟩)).imp fun _ hJ₀z ↦
+      ⟨hJ₀z, hω.exists_rescale_sphereIntegral_mem_Icc_of_forall_eq hωc
+        (hJt (L₀, z) (hCW ⟨hL₀, hZ hz⟩)) hJ₀z
+        (hκ L₀ hL₀ z (hZ hz)) (u := fun n ↦ u (φ n)) (by simp) (hbub z hz)⟩⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

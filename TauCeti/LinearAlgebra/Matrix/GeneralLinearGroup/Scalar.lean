@@ -16,7 +16,9 @@ a unit `u` scales its underlying matrix by `u`: on the left over any semiring, a
 over a commutative semiring. Consequently it rescales the congruate `g M gᵀ` of a matrix `M` by `u²`
 (`Matrix.GeneralLinearGroup.coe_scalar_mul_mul_mul_transpose`), and it does not change the
 conjugate `g⁻¹ M g` (`Matrix.GeneralLinearGroup.mul_scalar_inv_mul_mul_mul_scalar`). The scalar
-matrix of a unit squaring to one is an involution.
+matrix of a unit squaring to one is an involution. As a linear automorphism of `n → R`, the
+scalar matrix of `u` is scalar multiplication by `u`
+(`Matrix.GeneralLinearGroup.generalLinearEquiv_toLin_scalar`).
 
 The determinant of the scalar matrix of `u ^ z` is `u ^ (n z)`, so a valuation with values in `ℤᵐ⁰`
 takes the value `exp (n z a)` at it if it takes the value `exp a` at `u`
@@ -65,6 +67,16 @@ theorem coe_scalar_mul_mul_mul_transpose [CommSemiring R] (u : Rˣ) (g : GL n R)
       (u : R) ^ 2 • ((g : Matrix n n R) * M * (g : Matrix n n R)ᵀ) := by
   rw [coe_scalar_mul, transpose_smul, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul,
     smul_smul, sq]
+
+/-- The linear automorphism of `n → R` given by the scalar matrix of a unit `u` is scalar
+multiplication by `u`. -/
+@[simp]
+theorem generalLinearEquiv_toLin_scalar [CommRing R] (u : Rˣ) :
+    LinearMap.GeneralLinearGroup.generalLinearEquiv R (n → R) (toLin (scalar n u)) =
+      LinearEquiv.smulOfUnit u := by
+  ext v i
+  simp [coe_scalar, Matrix.scalar, Matrix.mulVec_diagonal, LinearEquiv.smulOfUnit,
+    Units.smul_def]
 
 /-- Right multiplication of `g` by the scalar matrix of `u` does not change the conjugate
 `g⁻¹ M g`. -/

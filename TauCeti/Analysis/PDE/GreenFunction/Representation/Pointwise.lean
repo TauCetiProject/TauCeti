@@ -110,7 +110,7 @@ theorem ESubharmonicOn.eqOn_sub_setLIntegral_greenFunction_ball_two_of_ae_eq
     rw [← map_sub, e.norm_map, ← mem_ball_iff_norm]
     exact hz
   have hnn := ae_setIntegral_nonneg_of_nonneg_of_ne (μ := volume) measurableSet_ball hν
-    fun x hx y hy hyx ↦ (planarGreenKernelDisk_pos (pos_of_mem_ball hx) (hnorm hx) (hnorm hy)
+    fun x hx y hy hyx ↦ (planarGreenKernelDisk_pos (hnorm hx) (hnorm hy)
       (e.injective.ne hyx)).le
   filter_upwards [hae, hpot, hnn] with x hx hxp hxn hxB
   rw [hx hxB, hxp hxB, EReal.coe_ennreal_ofReal, max_eq_left (hxn hxB), EReal.coe_sub]

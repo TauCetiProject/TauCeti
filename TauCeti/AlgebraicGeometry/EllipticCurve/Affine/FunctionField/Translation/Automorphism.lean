@@ -56,6 +56,8 @@ The proof has three steps.
 * `WeierstrassCurve.Affine.index_range_translationHom` and
   `WeierstrassCurve.Affine.finiteIndex_range_translationHom`: its index is `#Aut(E, O)`, which is
   finite.
+* `WeierstrassCurve.Affine.infinite_algEquiv_iff`: so the automorphism group is infinite exactly
+  when the point group is.
 
 ## References
 
@@ -78,12 +80,6 @@ open MulAction
 
 variable (W : Affine F)
 
-/-- The pullback of a change of variables fixing `W` is an automorphism of the function field:
-the isogeny has degree one. -/
-private theorem bijective_fieldPullback_variableChangeIsogeny {C : VariableChange F}
-    (h : C • W = W) : Function.Bijective (variableChangeIsogeny C h).fieldPullback :=
-  ⟨RingHom.injective _, (degree_eq_one_iff _).1 (degree_variableChangeIsogeny _ _)⟩
-
 /-- **The automorphisms of the curve act on the function field.** A change of variables
 `C = (u, r, s, t)` fixing `W` is an automorphism of the curve fixing the point at infinity; it acts
 on the function field by substitution, sending a function `f(x, y)` to
@@ -92,7 +88,7 @@ noncomputable def autGroupToAlgEquiv : W.autGroup →* (W.FunctionField ≃ₐ[F
   toFun C := AlgEquiv.ofBijective
     (variableChangeIsogeny (C⁻¹ : W.autGroup).val (mem_stabilizer_iff.mp
         (C⁻¹).property)).fieldPullback
-    (bijective_fieldPullback_variableChangeIsogeny W _)
+    ((degree_eq_one_iff_bijective _).1 (degree_variableChangeIsogeny _ _))
   map_one' := AlgEquiv.ext fun z ↦ by simp
   map_mul' C D := AlgEquiv.ext fun z ↦ by
     rw [AlgEquiv.mul_apply, AlgEquiv.ofBijective_apply, AlgEquiv.ofBijective_apply,
@@ -244,6 +240,20 @@ theorem index_range_translationHom : (translationHom W).range.index = Nat.card W
 automorphism group of an elliptic curve being finite. -/
 instance finiteIndex_range_translationHom : (translationHom W).range.FiniteIndex :=
   ⟨by rw [index_range_translationHom]; exact Nat.card_pos.ne'⟩
+
+omit [DecidableEq F] in
+/-- **The function field of an elliptic curve has infinitely many automorphisms exactly when the
+curve has infinitely many rational points.** The translations are a faithful copy of the point
+group, of finite index in the automorphism group. So a single point of infinite order already
+makes `Aut(F(W) / F)` infinite. -/
+theorem infinite_algEquiv_iff :
+    Infinite (W.FunctionField ≃ₐ[F] W.FunctionField) ↔ Infinite W.Point := by
+  classical
+  rw [← not_finite_iff_infinite, ← not_finite_iff_infinite, not_iff_not,
+    Subgroup.finite_iff_finite_and_finiteIndex (translationHom W).range,
+    and_iff_left (finiteIndex_range_translationHom W)]
+  exact (((MonoidHom.ofInjective (translationHom_injective W)).toEquiv.symm.trans
+    Multiplicative.toAdd).trans (Point.equivBaseChangeSelf W).toEquiv.symm).finite_iff
 
 /-- **An automorphism of the elliptic curve conjugates a translation to a translation.** -/
 theorem exists_autGroupToAlgEquiv_mul_translation_mul_inv_eq (C : W.autGroup)

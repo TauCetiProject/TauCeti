@@ -131,7 +131,8 @@ private theorem exists_strictMono_forall_mem_exists_isBubbleTree_exchange
   have hX (w : ℂ) (α : M) := (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation
     hH hHs w α).mono (prod_mono (inter_subset_right (s := W)) subset_rfl)
   -- The data are read on the open set `W ∩ (ℝ × S)`, which contains `{c₀} × S`.
-  exact hω.exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton_prod_subset
+  obtain ⟨χ, hχ, htree⟩ :=
+    hω.exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton_prod_subset
     (Ks := fun c z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x 1)
     (Kt := fun c z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x Complex.I)
     (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj (hW.inter (isOpen_univ.prod hS)) hS
@@ -143,6 +144,8 @@ private theorem exists_strictMono_forall_mem_exists_isBubbleTree_exchange
       (fun q ↦ (hHs q).of_le (by norm_num)) (hC.prod hD) (fun q hq ↦ hDS hq.2) he).imp
       fun _ h c hc z hz ↦ h (c, z) ⟨hc, hz⟩)
     hc hu hfl hint hZ (fun q hq ↦ ⟨hc₀ ⟨hq.1, hZ hq.2⟩, trivial, hZ hq.2⟩) hJ₀ hf hm hm₀
+    (θ := fun _ ↦ 1) fun _ _ ↦ one_pos
+  exact ⟨χ, hχ, fun z hz ↦ (htree z hz).imp fun _ ⟨hJz, η, hη, _, hT⟩ ↦ ⟨hJz, η, hη, hT⟩⟩
 
 /-- **Gromov–Floer compactness for the input-exchange family in a closed manifold, with a bubble
 tree at every bubbling point.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let

@@ -52,8 +52,11 @@ change of charts.
   transformation law and the smoothness of local representatives of smooth sections
   (`TauCeti.FirstJetBundle.localRep_eventuallyEq_coordChange_nhds`,
   `TauCeti.FirstJetBundle.contDiffAt_localRep`) hold for any fibre bundle with a normed model
-  fibre, not only for vector bundles. A section built from local coordinates and a cutoff
-  recovers the coordinates where the cutoff is one (`PartialEquiv.localRep_smul_symm_eq`).
+  fibre, not only for vector bundles. In the chart and trivialization at the point itself, the
+  local representative of a section `C^n` at that point is `C^n` with no smoothness assumption on
+  `M` or `V` (`TauCeti.FirstJetBundle.contDiffAt_localRep_self`). A section built from local
+  coordinates and a cutoff recovers the coordinates where the cutoff is one
+  (`PartialEquiv.localRep_smul_symm_eq`).
 * `TauCeti.FirstJetBundle.jet`: the first jet `j¹s(x)` of a section. For a section differentiable
   at the point, in every chart it is the value and the chart derivative of the local
   representative (`TauCeti.FirstJetBundle.trivializationAt_jet`), and it is a `C^n` section of
@@ -711,6 +714,18 @@ theorem contDiffAt_localRep [I.Boundaryless] {n : ℕ∞ω} [IsManifold I n M]
     ContDiffAt 𝕜 n (localRep I F s i) (extChartAt I i y) := by
   have h := contDiffWithinAt_localRep I F hs hi
   rwa [I.range_eq_univ, contDiffWithinAt_univ] at h
+
+/-- On a boundaryless manifold, the local representative in the chart and trivialization at `y` of
+a section that is `C^n` at `y` is `C^n` at the image of `y`. Unlike
+`TauCeti.FirstJetBundle.contDiffAt_localRep`, this needs no smoothness of `M` or `V`: the chart of
+the total space at the value of the section is built from the chart and trivialization at `y`. -/
+theorem contDiffAt_localRep_self [I.Boundaryless] {n : ℕ∞ω} {s : ∀ x, V x} {y : M}
+    (hs : ContMDiffAt I (I.prod 𝓘(𝕜, F)) n (fun x ↦ TotalSpace.mk' F x (s x)) y) :
+    ContDiffAt 𝕜 n (localRep I F s y) (extChartAt I y y) := by
+  have h := (contMDiffAt_iff.1 ((Bundle.contMDiffAt_section_iff y).1 hs)).2
+  rw [I.range_eq_univ, contDiffWithinAt_univ, extChartAt_model_space_eq_id,
+    PartialEquiv.refl_coe, Function.id_comp] at h
+  exact h.congr_of_eventuallyEq (.of_forall fun z ↦ localRep_apply I F s y z)
 
 end
 

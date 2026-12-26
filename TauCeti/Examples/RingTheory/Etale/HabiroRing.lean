@@ -27,6 +27,10 @@ These checks test the re-expansion and the gluing equations of `TauCeti.arithmet
   the components `i`, `-i`, `i` in the orders `1`, `3`, `9`. The twist changes the component `-i`
   of order `3` back to `i`.
 * If `p` is invertible in `R`, the local Habiro ring of the `p`-adic completion of `R` is zero.
+* If `2` is invertible in `R ≠ 0`, the family with component `1` in the odd orders and `0` in the
+  even orders is an idempotent of the arithmetic Habiro ring other than `0` and `1`. For
+  `R = ℤ[1 / 2]` it is therefore the Taylor family of a nontrivial idempotent of the completion of
+  `R[q]`, while the completion of `ℤ[q]` is a domain, and so is its localization away from `2`.
 * The family over `ℤ` with component `1` in order `1` and `0` elsewhere is not glued: it fails the
   equation of the edge `1 → 2`.
 -/
@@ -56,17 +60,17 @@ example {f : TaylorProduct ℤ} :
       cyclotomicReexpand (AdicCompletion (span {(p : ℤ)}) ℤ) p h
           (TaylorProduct.map (algebraMap ℤ _) f m) =
         TaylorProduct.map (algebraMap ℤ (AdicCompletion (span {(p : ℤ)}) ℤ)) f n := by
-  simp only [mem_arithmeticHabiroRing_iff, IsFrobeniusLift.completedEtaleFrobenius_int,
+  simp only [mem_arithmeticHabiroRing_iff, IsFrobeniusLift.completedEtaleFrobenius_eq_id,
     TaylorProduct.map_id, RingHom.id_apply]
 
 variable {R : Type*} [CommRing R] [Algebra.FormallyEtale ℤ R]
 
 /-- The variable `q` of the classical Habiro ring gives the family `ζ_m + x`. -/
 example (m : ℕ+) :
-    arithmeticHabiroRing.taylor m (arithmeticHabiroRing.ofCycloCompletion R
+    arithmeticHabiroRing.taylor m (arithmeticHabiroRing.ofCycloCompletion R ℤ
       (CycloCompletion.fromPoly ℤ _ X)) =
       PowerSeries.X + PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) := by
-  simp [CycloCompletion.taylorAt_fromPoly]
+  simp
 
 /-- The constant family of a square root of `-1` is not glued at the prime `3`. -/
 example {i : R} (hi : i ^ 2 = -1) (h3 : ¬IsUnit (3 : R)) :
@@ -117,11 +121,54 @@ example {p : ℕ} (hp : IsUnit (p : R)) :
 
 end Local
 
+/-- If `2` is invertible in `R`, the indicator of the odd orders satisfies the gluing equations:
+they do not relate odd orders to even ones. -/
+theorem indicator_odd_mem (h2 : IsUnit (2 : R)) :
+    (fun m ↦ if Odd (m : ℕ) then 1 else 0 : TaylorProduct R) ∈ arithmeticHabiroRing R := by
+  refine (mem_arithmeticHabiroRing_iff_of_isUnit (Δ := 2) (by simpa using h2)).mpr
+    fun p hp m n h hp2 ↦ ?_
+  have hodd : Odd p := hp.out.odd_of_ne_two fun h ↦ hp2 (by simp [h])
+  have hmn : Odd (n : ℕ) ↔ Odd (m : ℕ) := by rw [h, Nat.odd_mul, and_iff_right hodd]
+  simp only [TaylorProduct.map_apply, hmn]
+  split_ifs <;> simp
+
+/-- Over a nonzero localization of `ℤ` in which `2` is invertible, the completion of `R[q]` at all
+cyclotomic polynomials has an idempotent other than `0` and `1`. -/
+example [Algebra.IsEpi ℤ R] [Nontrivial R] (h2 : IsUnit (2 : R)) :
+    ∃ e : CycloCompletion R {n | 0 < n}, IsIdempotentElem e ∧ e ≠ 0 ∧ e ≠ 1 := by
+  let e : arithmeticHabiroRing R := ⟨_, indicator_odd_mem h2⟩
+  have (m : ℕ+) : Nontrivial (AdjoinRoot (cyclotomic (m : ℕ) R)) :=
+    (AdjoinRoot.nontrivial_iff_of_monic (cyclotomic.monic _ R)).2
+      (degree_cyclotomic_pos _ R m.pos)
+  refine ⟨(arithmeticHabiroRing.cycloCompletionEquiv R).symm e, ?_, ?_, ?_⟩
+  · refine .map (Subtype.ext (_root_.funext fun m ↦ ?_)) _
+    by_cases hm : Odd (m : ℕ) <;> simp [e, hm]
+  · rw [Ne, map_eq_zero_iff _ (RingEquiv.injective _)]
+    intro h
+    have h1 := congr(($h : TaylorProduct R) 1)
+    exact one_ne_zero (α := PowerSeries (AdjoinRoot (cyclotomic ((1 : ℕ+) : ℕ) R)))
+      (by simpa [e] using h1)
+  · rw [Ne, map_eq_one_iff _ (RingEquiv.injective _)]
+    intro h
+    have h2 := congr(($h : TaylorProduct R) 2)
+    exact zero_ne_one (α := PowerSeries (AdjoinRoot (cyclotomic ((2 : ℕ+) : ℕ) R)))
+      (by simpa [e, show ¬Odd 2 by decide] using h2)
+
+/-- The localization away from `2` of the arithmetic Habiro ring of `ℤ` is a domain, so its only
+idempotents are `0` and `1`. -/
+example : IsDomain (Localization.Away (2 : arithmeticHabiroRing ℤ)) := by
+  refine IsLocalization.isDomain_localization (powers_le_nonZeroDivisors_of_noZeroDivisors ?_)
+  intro h
+  have h' := congr(TaylorProduct.coord 1 0 0 ((arithmeticHabiroRing ℤ).subtype $h))
+  rw [map_ofNat, ← map_ofNat (algebraMap ℤ (TaylorProduct ℤ)) 2, TaylorProduct.coord_algebraMap,
+    map_zero, map_zero] at h'
+  simp at h'
+
 /-- The family with component `1` in order `1` and `0` elsewhere fails the edge `1 → 2`. -/
 example : (Pi.single 1 1 : TaylorProduct ℤ) ∉ arithmeticHabiroRing ℤ := by
   intro h
   have h' := mem_arithmeticHabiroRing_iff.mp h 2 (m := 1) (n := 2) rfl
-  rw [IsFrobeniusLift.completedEtaleFrobenius_int, TaylorProduct.map_id, RingHom.id_apply] at h'
+  rw [IsFrobeniusLift.completedEtaleFrobenius_eq_id, TaylorProduct.map_id, RingHom.id_apply] at h'
   simp only [TaylorProduct.map_apply, Pi.single_eq_same, map_one] at h'
   rw [Pi.single_eq_of_ne (by decide), map_zero] at h'
   -- So the coefficient ring `A_2(ℤ̂_2)` is zero. But `ℤ̂_2` is nontrivial, as `2` is not a unit.

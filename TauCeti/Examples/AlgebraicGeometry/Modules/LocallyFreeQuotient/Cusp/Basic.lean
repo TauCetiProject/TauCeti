@@ -5,12 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Scheme
 public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 public import TauCeti.RingTheory.Kaehler.Basic
+public import TauCeti.Topology.PureDimension
+import Mathlib.RingTheory.KrullDimension.Polynomial
 import TauCeti.Algebra.CharP.Two
+import TauCeti.Algebra.Polynomial.Smooth
+import TauCeti.Examples.AlgebraicGeometry.Scheme.CuspidalCurveNotNormal
+import TauCeti.RingTheory.KrullDimension.PureDimension
+import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
-# Surjections from the differentials of the cusp in characteristic `2`
+# The cusp and its differentials
+
+Let `k` be a field and `A = k[x, y]/(y² − x³)` the coordinate ring of the cusp. The ring `A` embeds
+in `k[t]`, so it is geometrically reduced over `k` (`isGeometricallyReduced_cuspRing`), and it is
+finite and free over `k[x]`, so `Spec A` is pure of dimension `1` (`isPureDimensional_cusp`).
+
+## Surjections from the differentials in characteristic `2`
 
 Let `k` be a field of characteristic `2` and `A = k[x, y]/(y² − x³)` the coordinate ring of the
 cusp, here `(k[x])[y]/(y² − x³)`. Its Kähler differentials are spanned by `dx` and `dy`, since
@@ -25,7 +39,7 @@ not locally free.
 
 public section
 
-open Polynomial KaehlerDifferential
+open AlgebraicGeometry Polynomial KaehlerDifferential TauCeti.CuspidalCurveExample
 
 namespace TauCeti.CuspDifferentialsExample
 
@@ -66,6 +80,34 @@ theorem cuspY_sq : cuspY k ^ 2 = cuspX k ^ 3 := by
 /-- The cusp ring is free over `k[x]`, on `1, y`. -/
 instance free_cuspRing : Module.Free (Polynomial k) (CuspRing k) :=
   (monic_X_pow_sub_C (X ^ 3) two_ne_zero).free_adjoinRoot
+
+/-- The substitution `x ↦ -x` identifies the cusp `y² − x³ = 0` with the curve `y² + x³ = 0` of
+`TauCeti.CuspidalCurveExample`. -/
+private def cuspRingEquiv : CuspRing k ≃ₐ[k] AdjoinRoot (poly (0 : k) 3) :=
+  AdjoinRoot.mapAlgEquiv algEquivAevalNegX _ _ (.of_eq (by simp [cuspPolynomial, poly_def]; ring))
+
+/-- The parametrization of the curve `y² + x³ = 0` by `k[t]`, over `k`. -/
+private def curveParam : AdjoinRoot (poly (0 : k) 3) →ₐ[k] k[X] where
+  toRingHom := param 0 (by decide)
+  commutes' c := (param_of 0 _ (C c)).trans C_comp
+
+/-- The cusp is geometrically reduced: its coordinate ring embeds in `k[t]`. -/
+instance isGeometricallyReduced_cuspRing : Algebra.IsGeometricallyReduced k (CuspRing k) :=
+  have : Algebra.IsGeometricallyReduced k (AdjoinRoot (poly (0 : k) 3)) :=
+    .of_injective (curveParam k) (param_injective 0 _)
+  .of_injective (cuspRingEquiv k).toAlgHom (cuspRingEquiv k).injective
+
+/-- The cusp is a curve: it is pure of dimension `1`. -/
+theorem isPureDimensional_cusp : IsPureDimensional 1 (Spec (.of (CuspRing k))) :=
+  have : Module.Finite k[X] (CuspRing k) :=
+    (monic_X_pow_sub_C (X ^ 3) two_ne_zero).finite_adjoinRoot
+  -- The underlying space of `Spec (.of A)` is `PrimeSpectrum A` by definition. The statement for
+  -- `PrimeSpectrum` is separate because the ring-theoretic lemmas below are about `PrimeSpectrum`.
+  have h : IsPureDimensional 1 (PrimeSpectrum (CuspRing k)) :=
+    (isPureDimensional_primeSpectrum_iff_ringKrullDim_eq.mpr
+      (by simp : ringKrullDim k[X] = (1 : ℕ))).of_isIntegral_of_isTorsionFree
+      (minimalPrimes.finite_of_isNoetherianRing _)
+  h
 
 /-- `x² c = 0` forces `c = 0` on the cusp: the ring is torsion-free over `k[x]`. -/
 theorem eq_zero_of_cuspX_sq_mul_eq_zero {c : CuspRing k} (h : cuspX k ^ 2 * c = 0) : c = 0 := by

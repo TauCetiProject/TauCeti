@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Topology.Algebra.Group.Matrix
+import Mathlib.Topology.Algebra.Group.ZPow
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylCharacter.Product
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # Multi-place Schur matrices and product-group representations
@@ -31,6 +34,8 @@ alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSch
 * `TauCeti.DualWeylModule.prodSchurRep`: the product-group representation
   `g ↦ (∏ τ, det (g τ) ^ e τ) • prodSchurMatrix μ g` as a group homomorphism
   `(∀ τ, GL (Fin (N τ)) R) →* GL (∀ τ, BoundedSSYT (N τ) (μ τ)) R`.
+* `TauCeti.DualWeylModule.combineCoordEquiv`: the coordinates of a family of diagrams that is `ν`
+  on the indices with `P` and `μ` elsewhere are pairs of coordinates of `ν` and of `μ`.
 
 ## Main results
 
@@ -422,7 +427,114 @@ theorem trace_prodSchurRep_eq_prodSchurChar [DecidableEq Φ] (μ : Φ → YoungD
       (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) R) = prodSchurChar N μ e g := by
   rw [coe_prodSchurRep_eq_kroneckerPi, trace_kroneckerPi, prodSchurChar_def]
 
+/-- `prodSchurRep` of equal families of Young diagrams, read through the identification of their
+tableaux. -/
+theorem coe_prodSchurRep_congr [DecidableEq Φ] {ν₁ ν₂ : Φ → YoungDiagram} (h : ∀ τ, ν₁ τ = ν₂ τ)
+    [i₁ : ∀ τ, DecidableEq (BoundedSSYT (N τ) (ν₁ τ))]
+    [i₂ : ∀ τ, DecidableEq (BoundedSSYT (N τ) (ν₂ τ))]
+    (e : Φ → ℤ) (g : ∀ τ, GL (Fin (N τ)) R) :
+    (prodSchurRep (R := R) ν₁ e g).val = (prodSchurRep ν₂ e g).val.submatrix
+      (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg (BoundedSSYT (N τ)) (h τ)))
+      (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg (BoundedSSYT (N τ)) (h τ))) := by
+  obtain rfl : ν₁ = ν₂ := funext h
+  obtain rfl : i₁ = i₂ := Subsingleton.elim _ _
+  ext x y
+  simp [Equiv.piCongrRight]
+
+/-- The matrices of the multi-place Schur representation depend continuously on the point. -/
+theorem continuous_coe_prodSchurRep [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : Φ → ℤ)
+    [TopologicalSpace R] [IsTopologicalRing R]
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] :
+    Continuous fun g : ∀ τ, GL (Fin (N τ)) R ↦ (prodSchurRep μ e g).val := by
+  simp only [coe_prodSchurRep_apply]
+  have h (τ : Φ) : Continuous fun g : ∀ τ, GL (Fin (N τ)) R ↦ g τ := continuous_apply τ
+  refine Continuous.smul (continuous_finsetProd _ fun τ _ ↦ Units.continuous_val.comp
+    ((GeneralLinearGroup.continuous_det.comp (h τ)).zpow (e τ)))
+    ((continuous_prodSchurMatrix μ).comp
+      (continuous_pi fun τ ↦ Units.continuous_val.comp (h τ)))
+
+/-- **The multi-place Schur representation is continuous.** -/
+theorem continuous_prodSchurRep [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : Φ → ℤ)
+    [TopologicalSpace R] [IsTopologicalRing R]
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] :
+    Continuous (prodSchurRep (R := R) (N := N) μ e) :=
+  (MonoidHom.continuous_iff_continuous_val _).2 (continuous_coe_prodSchurRep μ e)
+
 end CommRing
+
+section Combine
+
+variable {Φ : Type*} (P : Φ → Prop) [DecidablePred P]
+
+/-- The coordinates of the combined diagrams, equal to `ν` at the indices with `P` and to `μ` at the
+others, are pairs of coordinates of `ν` and of `μ`. -/
+def combineCoordEquiv (N : Φ → ℕ) (ν : {τ // P τ} → YoungDiagram) (μ : Φ → YoungDiagram) :
+    (∀ τ, BoundedSSYT (N τ) (Function.extend Subtype.val ν μ τ)) ≃
+      (∀ τ : {τ // P τ}, BoundedSSYT (N τ) (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT (N τ) (μ τ)) :=
+  (Equiv.piEquivPiSubtypeProd P _).trans <| Equiv.prodCongr
+    (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (Subtype.val_injective.extend_apply ν μ τ)))
+    (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (Function.extend_val_apply' τ.property)))
+
+variable {P}
+
+/-- The coordinate equivalence first splits the indices and then casts the tableaux. -/
+theorem coe_combineCoordEquiv (N : Φ → ℕ) (ν : {τ // P τ} → YoungDiagram) (μ : Φ → YoungDiagram) :
+    ⇑(combineCoordEquiv P N ν μ) = Prod.map
+      (Equiv.piCongrRight fun τ ↦
+        Equiv.cast (congrArg _ (Subtype.val_injective.extend_apply ν μ τ)))
+      (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (Function.extend_val_apply' τ.property)))
+        ∘ Equiv.piEquivPiSubtypeProd P _ := by
+  rw [combineCoordEquiv]
+  rfl
+
+/-- The first factor reads the coordinate at an index satisfying `P`. -/
+@[simp]
+theorem combineCoordEquiv_apply_pos {N : Φ → ℕ}
+    {ν : {τ // P τ} → YoungDiagram} {μ : Φ → YoungDiagram}
+    (x : ∀ τ, BoundedSSYT (N τ) (Function.extend Subtype.val ν μ τ)) (τ : {τ // P τ}) :
+    (combineCoordEquiv P N ν μ x).1 τ =
+      Equiv.cast (congrArg (BoundedSSYT (N τ))
+        (Subtype.val_injective.extend_apply ν μ τ)) (x τ) := by
+  rw [coe_combineCoordEquiv]
+  rfl
+
+/-- The second factor reads the coordinate at an index outside `P`. -/
+@[simp]
+theorem combineCoordEquiv_apply_neg {N : Φ → ℕ}
+    {ν : {τ // P τ} → YoungDiagram} {μ : Φ → YoungDiagram}
+    (x : ∀ τ, BoundedSSYT (N τ) (Function.extend Subtype.val ν μ τ)) (τ : {τ // ¬P τ}) :
+    (combineCoordEquiv P N ν μ x).2 τ =
+      Equiv.cast (congrArg (BoundedSSYT (N τ)) (Function.extend_val_apply' τ.property)) (x τ) := by
+  rw [coe_combineCoordEquiv]
+  rfl
+
+/-- The inverse reads the first factor at an index satisfying `P`. -/
+@[simp]
+theorem combineCoordEquiv_symm_apply_pos {N : Φ → ℕ}
+    {ν : {τ // P τ} → YoungDiagram} {μ : Φ → YoungDiagram}
+    (y : (∀ τ : {τ // P τ}, BoundedSSYT (N τ) (ν τ)) ×
+      (∀ τ : {τ // ¬P τ}, BoundedSSYT (N τ) (μ τ)))
+    (τ : {τ // P τ}) : (combineCoordEquiv P N ν μ).symm y τ =
+      (Equiv.cast (congrArg (BoundedSSYT (N τ))
+        (Subtype.val_injective.extend_apply ν μ τ))).symm (y.1 τ) := by
+  apply (Equiv.cast (congrArg (BoundedSSYT (N τ))
+    (Subtype.val_injective.extend_apply ν μ τ))).injective
+  rw [Equiv.apply_symm_apply, ← combineCoordEquiv_apply_pos, Equiv.apply_symm_apply]
+
+/-- The inverse reads the second factor at an index outside `P`. -/
+@[simp]
+theorem combineCoordEquiv_symm_apply_neg {N : Φ → ℕ}
+    {ν : {τ // P τ} → YoungDiagram} {μ : Φ → YoungDiagram}
+    (y : (∀ τ : {τ // P τ}, BoundedSSYT (N τ) (ν τ)) ×
+      (∀ τ : {τ // ¬P τ}, BoundedSSYT (N τ) (μ τ)))
+    (τ : {τ // ¬P τ}) : (combineCoordEquiv P N ν μ).symm y τ =
+      (Equiv.cast (congrArg (BoundedSSYT (N τ))
+        (Function.extend_val_apply' τ.property))).symm (y.2 τ) := by
+  apply (Equiv.cast (congrArg (BoundedSSYT (N τ))
+    (Function.extend_val_apply' τ.property))).injective
+  rw [Equiv.apply_symm_apply, ← combineCoordEquiv_apply_neg, Equiv.apply_symm_apply]
+
+end Combine
 
 end DualWeylModule
 

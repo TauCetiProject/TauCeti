@@ -50,6 +50,10 @@ heights that effective linear algebra over `ℚ` builds on.
 * `Matrix.minorAdjugate_mul_mul_minorAdjugate`: `S * A * S = δ • S`.
 * `Matrix.det_smul_one_sub_minorAdjugate_mul`: the columns of `δ • 1 - S * A` are the Cramer kernel
   vectors.
+* `Matrix.det_smul_eq_smul_cramerKerVec`: `δ` times a vector killed by the rows `P` and supported on
+  the columns `Q` and one more column `j` is a multiple of the Cramer kernel vector of `j`.
+* `Matrix.apply_dvd_apply_of_det_dvd`: the entry at `j` of such a vector divides all its entries, if
+  `δ` is not a zero divisor and divides the minors with one column replaced by `j`.
 * `Matrix.mul_minorInv_mul_eq_self`: the minor inverse of a nonzero minor of maximal size is an
   inner inverse.
 * `Matrix.ker_mulVecLin_one_sub_minorInv_mul`,
@@ -182,6 +186,40 @@ theorem det_smul_one_sub_minorAdjugate_mul [Fintype m] [DecidableEq n] :
       · subst hkl
         simp [cramerKerVec_apply_self _ _ _ hl]
       · simp [cramerKerVec_apply_of_ne _ _ _ _ hk hkl, one_apply_ne hkl]
+
+/-- **Kernel vectors supported on one more column.** If a vector `v` is killed by the rows `P` of
+`A` and vanishes away from the columns `Q` and the column `j`, then `det A_{P,Q} • v` is `v j` times
+the Cramer kernel vector of `j`. The column `j` may lie in `Q`, and then both sides are zero. -/
+theorem det_smul_eq_smul_cramerKerVec [Fintype n] [DecidableEq n] {A : Matrix m n R} {P : κ → m}
+    {Q : κ ↪ n} {j : n} {v : n → R} (hv : A.submatrix P id *ᵥ v = 0)
+    (hsupp : ∀ k ∉ Set.range Q, k ≠ j → v k = 0) :
+    (A.submatrix P Q).det • v = v j • A.cramerKerVec P Q j := by
+  -- Apply `δ • 1 - S * B` to `v`, for the matrix `B` of the rows `P` and its minor adjugate `S`.
+  have h := congrArg (· *ᵥ v)
+    (det_smul_one_sub_minorAdjugate_mul (A.submatrix P id) (Embedding.refl κ) Q)
+  simp only [sub_mulVec, smul_mulVec, one_mulVec, ← mulVec_mulVec, hv, mulVec_zero, sub_zero,
+    submatrix_submatrix, Embedding.coe_refl, comp_id, id_comp, cramerKerVec_submatrix_id] at h
+  refine h.trans (funext fun k ↦ ?_)
+  simp only [mulVec, dotProduct, of_apply, Pi.smul_apply, smul_eq_mul]
+  rw [Finset.sum_eq_single_of_mem j (Finset.mem_univ j) fun l _ hl ↦ ?_, mul_comm]
+  obtain ⟨a, rfl⟩ | hlQ := em (l ∈ Set.range Q)
+  · rw [cramerKerVec_embedding, Pi.zero_apply, zero_mul]
+  · rw [hsupp l hlQ hl, mul_zero]
+
+/-- Over a commutative ring, let `det A_{P,Q}` be a non-zero-divisor that divides the determinants
+of `A_{P,Q}` with one column replaced by the column `j` of `A`. If the rows `P` of `A` kill `v`, and
+`Q` contains the support of `v` except possibly `j`, then `v j` divides every entry of `v`. -/
+theorem apply_dvd_apply_of_det_dvd [Fintype n] {A : Matrix m n R} {P : κ → m}
+    {Q : κ ↪ n} {j : n} {v : n → R} (hdet : (A.submatrix P Q).det ∈ nonZeroDivisors R)
+    (hdvd : ∀ a, (A.submatrix P Q).det ∣ (A.submatrix P (update Q a j)).det)
+    (hv : A.submatrix P id *ᵥ v = 0) (hsupp : support v \ {j} ⊆ Set.range Q) (k : n) :
+    v j ∣ v k := by
+  classical
+  obtain ⟨t, ht⟩ := det_dvd_cramerKerVec_apply hdvd k
+  have h := congrFun (det_smul_eq_smul_cramerKerVec hv fun l hl hlj ↦
+    notMem_support.1 fun hvl ↦ hl (hsupp ⟨hvl, hlj⟩)) k
+  simp only [Pi.smul_apply, smul_eq_mul, ht] at h
+  exact ⟨t, (isRegular_iff_mem_nonZeroDivisors.mpr hdet).left (h.trans (mul_left_comm _ _ _))⟩
 
 /-- The minor adjugate `S` and `δ = det A_{P,Q}` satisfy `S * A * S = δ • S`, over every
 commutative ring. -/

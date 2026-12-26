@@ -115,7 +115,8 @@ variable [IsFiniteSemisimpleCategory C]
 /-- A nonzero object has a simple constituent. -/
 private theorem exists_occurs {Y : C} (hY : ¬IsZero Y) :
     ∃ W : SimpleClasses C, Occurs W.repr Y := by
-  obtain ⟨S, _, f, hf⟩ := exists_simple_hom_ne_zero hY
+  obtain ⟨S, _, f, hf⟩ := exists_simple_hom_ne_zero
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) hY
   exact ⟨SimpleClasses.classOf S, Occurs.of_iso_left (SimpleClasses.classOfReprIso S) ⟨f, hf⟩⟩
 
 variable [MonoidalCategory C]
@@ -125,14 +126,14 @@ private theorem Occurs.whiskerRight {U X X' : C} [Simple X] {Y : C} (h : Occurs 
     (h' : Occurs X X') : Occurs U (X' ⊗ Y) := by
   obtain ⟨f, hf⟩ := h
   obtain ⟨g, hg⟩ := h'
-  exact ⟨_, comp_whiskerRight_ne_zero hf hg⟩
+  exact ⟨_, comp_whiskerRight_ne_zero (IsFiniteSemisimpleCategory.isSemisimpleObject _) hf hg⟩
 
 /-- Replacing a simple factor of a tensor product by an object containing it. -/
 private theorem Occurs.whiskerLeft {U X : C} {Y Y' : C} [Simple Y] (h : Occurs U (X ⊗ Y))
     (h' : Occurs Y Y') : Occurs U (X ⊗ Y') := by
   obtain ⟨f, hf⟩ := h
   obtain ⟨g, hg⟩ := h'
-  exact ⟨_, comp_whiskerLeft_ne_zero hf hg⟩
+  exact ⟨_, comp_whiskerLeft_ne_zero (IsFiniteSemisimpleCategory.isSemisimpleObject _) hf hg⟩
 
 section Preadditive
 
@@ -143,7 +144,8 @@ of `X`. -/
 private theorem Occurs.exists_left {U X Y : C} (h : Occurs U (X ⊗ Y)) :
     ∃ W : SimpleClasses C, Occurs U (W.repr ⊗ Y) ∧ Occurs W.repr X := by
   obtain ⟨f, hf⟩ := h
-  obtain ⟨W, _, g, j, hg, hj⟩ := exists_simple_of_nonzero_to_tensor_left hf
+  obtain ⟨W, _, g, j, hg, hj⟩ := exists_simple_of_nonzero_to_tensor_left
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) hf
   exact ⟨SimpleClasses.classOf W,
     Occurs.of_iso_right (whiskerRightIso (SimpleClasses.classOfReprIso W).symm Y) ⟨g, hg⟩,
     Occurs.of_iso_left (SimpleClasses.classOfReprIso W) ⟨j, hj⟩⟩
@@ -153,7 +155,8 @@ of `Y`. -/
 private theorem Occurs.exists_right {U X Y : C} (h : Occurs U (X ⊗ Y)) :
     ∃ W : SimpleClasses C, Occurs U (X ⊗ W.repr) ∧ Occurs W.repr Y := by
   obtain ⟨f, hf⟩ := h
-  obtain ⟨W, _, g, j, hg, hj⟩ := exists_simple_of_nonzero_to_tensor_right hf
+  obtain ⟨W, _, g, j, hg, hj⟩ := exists_simple_of_nonzero_to_tensor_right
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) hf
   exact ⟨SimpleClasses.classOf W,
     Occurs.of_iso_right (whiskerLeftIso X (SimpleClasses.classOfReprIso W).symm) ⟨g, hg⟩,
     Occurs.of_iso_left (SimpleClasses.classOfReprIso W) ⟨j, hj⟩⟩

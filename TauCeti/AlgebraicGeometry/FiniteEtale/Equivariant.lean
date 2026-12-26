@@ -1,0 +1,256 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
+public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
+
+/-!
+# Finite étale covers equivariant for an endomorphism of the base
+
+Let `φ : S ⟶ S` be an endomorphism of a scheme. A finite étale scheme over `S` *equivariant* for
+`φ` is a finite étale scheme `T ⟶ S` with an endomorphism `T ⟶ T` lying over `φ` for which the
+square over `φ` is cartesian. The last condition says that the induced morphism from `T` to its
+base change along `φ` is an isomorphism, so an equivariant scheme is a finite étale scheme with an
+isomorphism `T ≅ φ^* T`. Morphisms are the morphisms over `S` commuting with the endomorphisms.
+
+If `p : S ⟶ X` satisfies `φ ≫ p = p`, the base change along `p` of a finite étale `X`-scheme `Y`
+is equivariant, through the endomorphism `id × φ` of `Y ×_X S`
+(`CategoryTheory.Limits.pullback.mapSnd`). This gives a functor
+`TauCeti.FiniteEtaleScheme.pullbackEquivariant` from finite étale `X`-schemes to equivariant finite
+étale `S`-schemes, which plays the role of the pullback from the quotient of `S` by `φ`.
+
+For `S = X ×_k Y` a product of schemes over a finite field `k` and `φ` the partial Frobenius
+`id × Frob_Y`, these are the covers with a partial Frobenius of Drinfeld's lemma.
+
+## Main definitions
+
+* `TauCeti.FiniteEtaleScheme.Equivariant φ`: the category of finite étale `S`-schemes equivariant
+  for `φ`, with the faithful functor `TauCeti.FiniteEtaleScheme.Equivariant.forget` to finite étale
+  `S`-schemes, which reflects isomorphisms.
+* `TauCeti.FiniteEtaleScheme.pullbackEquivariant p hp`: base change along `p`, for `φ ≫ p = p`, as
+  a functor to equivariant finite étale schemes.
+
+## Main results
+
+Suppose that the only open and closed subsets of `S` stable under `φ` are `∅` and `S`.
+
+* `TauCeti.FiniteEtaleScheme.Equivariant.finrank_hom_eq`: an equivariant finite étale scheme has
+  constant rank.
+* `TauCeti.FiniteEtaleScheme.Equivariant.isIso_of_isIso_pullback_map`: isomorphisms of equivariant
+  finite étale schemes are detected at one point.
+
+## References
+
+* V. Lafforgue, *Chtoucas pour les groupes réductifs et paramétrisation de Langlands globale*,
+  J. Amer. Math. Soc. 31 (2018), 719–891, §8.
+-/
+
+public section
+
+open CategoryTheory Limits AlgebraicGeometry
+
+universe u
+
+namespace TauCeti.FiniteEtaleScheme
+
+variable {S X : Scheme.{u}}
+
+/-- A finite étale `S`-scheme equivariant for an endomorphism `φ` of `S`: a finite étale
+`S`-scheme with an endomorphism lying over `φ`, such that the square over `φ` is cartesian. -/
+structure Equivariant (φ : S ⟶ S) where
+  /-- The underlying finite étale `S`-scheme. -/
+  cover : FiniteEtaleScheme S
+  /-- The endomorphism of the total space lying over `φ`. -/
+  act : cover.obj.left ⟶ cover.obj.left
+  /-- The square over `φ` is cartesian. -/
+  isPullback : IsPullback act cover.obj.hom cover.obj.hom φ
+
+namespace Equivariant
+
+variable {φ : S ⟶ S}
+
+/-- The endomorphism of an equivariant scheme lies over `φ`. -/
+@[reassoc (attr := simp)]
+theorem act_hom (T : Equivariant φ) : T.act ≫ T.cover.obj.hom = T.cover.obj.hom ≫ φ :=
+  T.isPullback.w
+
+/-- The endomorphism of an equivariant scheme is an isomorphism if `φ` is. -/
+instance isIso_act (T : Equivariant φ) [IsIso φ] : IsIso T.act :=
+  T.isPullback.isIso_fst_of_isIso
+
+/-- The endomorphism of an equivariant scheme is quasi-compact if `φ` is. -/
+instance quasiCompact_act (T : Equivariant φ) [QuasiCompact φ] : QuasiCompact T.act :=
+  MorphismProperty.of_isPullback T.isPullback.flip ‹_›
+
+/-- The endomorphism of an equivariant scheme is scheme-theoretically dominant if `φ` is
+quasi-compact and scheme-theoretically dominant. -/
+instance isSchemeTheoreticallyDominant_act (T : Equivariant φ) [IsSchemeTheoreticallyDominant φ]
+    [QuasiCompact φ] : IsSchemeTheoreticallyDominant T.act :=
+  .of_isPullback T.isPullback.flip
+
+/-- Morphisms of equivariant finite étale schemes: morphisms over `S` commuting with the
+endomorphisms. -/
+@[ext]
+structure Hom (T T' : Equivariant φ) where
+  /-- The underlying morphism of finite étale `S`-schemes. -/
+  hom : T.cover ⟶ T'.cover
+  /-- The morphism commutes with the endomorphisms. -/
+  comm : T.act ≫ hom.hom.left = hom.hom.left ≫ T'.act
+
+attribute [reassoc (attr := simp)] Hom.comm
+
+@[simps]
+instance : Category (Equivariant φ) where
+  Hom := Hom
+  id T := { hom := 𝟙 _, comm := by simp }
+  comp f g := { hom := f.hom ≫ g.hom, comm := by simp }
+
+/-- Two morphisms of equivariant schemes agree if their underlying morphisms do. -/
+@[ext]
+theorem hom_ext {T T' : Equivariant φ} {f g : T ⟶ T'} (h : f.hom = g.hom) : f = g :=
+  Hom.ext h
+
+variable (φ) in
+/-- The functor forgetting the endomorphism of an equivariant finite étale scheme. -/
+-- Exposed, since the two sides of `forget_map` have the same type only by unfolding `forget`.
+@[expose, simps]
+def forget : Equivariant φ ⥤ FiniteEtaleScheme S where
+  obj T := T.cover
+  map f := f.hom
+
+instance : (forget φ).Faithful where
+  map_injective h := hom_ext h
+
+/-- An isomorphism of finite étale schemes commuting with the endomorphisms is an isomorphism of
+equivariant schemes. -/
+def isoMk {T T' : Equivariant φ} (e : T.cover ≅ T'.cover)
+    (h : T.act ≫ e.hom.hom.left = e.hom.hom.left ≫ T'.act) : T ≅ T' where
+  hom := ⟨e.hom, h⟩
+  inv := ⟨e.inv, (CommSq.vert_inv
+    (g := ((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S).mapIso e)
+    (h := ((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S).mapIso e) ⟨h⟩).w⟩
+  hom_inv_id := hom_ext e.hom_inv_id
+  inv_hom_id := hom_ext e.inv_hom_id
+
+@[simp]
+theorem isoMk_hom_hom {T T' : Equivariant φ} (e : T.cover ≅ T'.cover)
+    (h : T.act ≫ e.hom.hom.left = e.hom.hom.left ≫ T'.act) : (isoMk e h).hom.hom = e.hom :=
+  (rfl)
+
+@[simp]
+theorem isoMk_inv_hom {T T' : Equivariant φ} (e : T.cover ≅ T'.cover)
+    (h : T.act ≫ e.hom.hom.left = e.hom.hom.left ≫ T'.act) : (isoMk e h).inv.hom = e.inv :=
+  (rfl)
+
+instance : (forget φ).ReflectsIsomorphisms where
+  reflects f hf := (isoMk (@asIso _ _ _ _ f.hom hf) f.comm).isIso_hom
+
+/-- The rank of an equivariant finite étale scheme is invariant under `φ`. -/
+@[simp]
+theorem finrank_hom_apply (T : Equivariant φ) (x : S) :
+    T.cover.obj.hom.finrank (φ x) = T.cover.obj.hom.finrank x :=
+  (Scheme.Hom.finrank_of_isPullback _ _ _ _ T.isPullback x).symm
+
+section Stable
+
+variable (hφ : ∀ W : Set S, IsClopen W → φ ⁻¹' W = W → W = ∅ ∨ W = Set.univ)
+
+include hφ
+
+/-- **Equivariant finite étale schemes have constant rank** if the only open and closed subsets of
+the base stable under `φ` are the trivial ones. -/
+theorem finrank_hom_eq (T : Equivariant φ) (x y : S) :
+    T.cover.obj.hom.finrank x = T.cover.obj.hom.finrank y := by
+  obtain h₀ | h₁ := hφ {z | T.cover.obj.hom.finrank z = T.cover.obj.hom.finrank y}
+    (T.cover.obj.hom.isLocallyConstant_finrank.isClopen_fiber _)
+    (by ext z; simp)
+  · exact absurd (h₀.le (Set.mem_ofPred.mpr rfl)) (Set.notMem_empty y)
+  · exact h₁.ge (Set.mem_univ x)
+
+/-- **Isomorphisms of equivariant finite étale schemes are detected at one point** if the only open
+and closed subsets of the base stable under `φ` are the trivial ones: a morphism is an isomorphism
+if its base change to some nonempty scheme `W ⟶ S`, for instance a geometric point, is. -/
+theorem isIso_of_isIso_pullback_map {T T' : Equivariant φ} (α : T ⟶ T') {W : Scheme.{u}}
+    [Nonempty W] (x : W ⟶ S) [IsIso ((pullback x).map α.hom)] : IsIso α := by
+  let d := α.hom.hom.left
+  have hd : IsPullback T.act d d T'.act := by
+    refine .of_bot ?_ α.comm T'.isPullback
+    have hw : d ≫ T'.cover.obj.hom = T.cover.obj.hom := Over.w α.hom.hom
+    rw [hw]
+    exact T.isPullback
+  -- The set `C` of points of `S` over which `d` is not an isomorphism is open, closed and stable.
+  let C : Set S := T'.cover.obj.hom '' {t | d.finrank t ≠ 1}
+  have hC : IsClopen C := by
+    have hE : IsClopen {t | d.finrank t ≠ 1} :=
+      (d.isLocallyConstant_finrank.isClopen_fiber 1).compl
+    exact ⟨T'.cover.obj.hom.isClosedMap _ hE.1, T'.cover.obj.hom.isOpenMap _ hE.2⟩
+  have hCφ : φ ⁻¹' C = C :=
+    (Scheme.image_preimage_eq_of_isPullback T'.isPullback _).symm.trans <| congrArg _ <| by
+      ext t
+      rw [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_ofPred_eq,
+        ← Scheme.Hom.finrank_of_isPullback _ _ _ _ hd]
+  -- Over a point `x w` the morphism `d` is an isomorphism, so `C` is empty.
+  obtain h₀ | h₁ := hφ C hC hCφ
+  · have : IsIso d := d.isIso_iff_finrank_eq.mpr <| funext fun t ↦ by_contra fun ht ↦
+      h₀.le ⟨t, ht, rfl⟩
+    -- By definition `d` is the image of `(forget φ).map α` under the functor to schemes.
+    have : IsIso ((forget φ).map α) :=
+      (isIso_iff_of_reflects_iso _ ((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S)).mp this
+    exact isIso_of_reflects_iso α (forget _)
+  · obtain ⟨w⟩ := ‹Nonempty W›
+    obtain ⟨t, ht, htw⟩ := h₁.ge (Set.mem_univ (x w))
+    obtain ⟨r, rfl, -⟩ := Scheme.Pullback.exists_preimage_pullback t w htw
+    let β := (pullback x).map α.hom
+    -- By definition `β.hom.left` is the image of `β` under the functor to schemes.
+    have hβ : IsIso β.hom.left := inferInstanceAs
+      (IsIso (((finiteEtaleSchemeProperty W).ι ⋙ Over.forget W).map β))
+    -- By definition `pullback x` is `Over.pullback x` on underlying schemes.
+    have hd' : IsPullback β.hom.left (pullback.fst _ _) (pullback.fst _ _) d :=
+      Over.isPullback_pullback_map_left x α.hom.hom
+    exact absurd ((Scheme.Hom.finrank_of_isPullback _ _ _ _ hd'.flip r).symm.trans
+      (congrFun ((Scheme.Hom.isIso_iff_finrank_eq β.hom.left).mp hβ) r)) ht
+
+end Stable
+
+end Equivariant
+
+section Pullback
+
+variable {φ : S ⟶ S} (p : S ⟶ X) (hp : φ ≫ p = p)
+
+/-- **Base change to equivariant finite étale schemes.** For `p : S ⟶ X` with `φ ≫ p = p`, the base
+change `Y ×_X S` of a finite étale `X`-scheme `Y` is equivariant for `φ`, through `id × φ`. -/
+-- Exposed, since the two sides of `pullbackEquivariant_map_hom` have the same type only by
+-- unfolding `pullbackEquivariant`.
+@[expose, simps]
+noncomputable def pullbackEquivariant : FiniteEtaleScheme X ⥤ Equivariant φ where
+  obj Y :=
+    { cover := (pullback p).obj Y
+      act := pullback.mapSnd Y.obj.hom p p φ hp
+      isPullback := isPullback_mapSnd_snd φ p hp Y.obj.hom }
+  map f :=
+    { hom := (pullback p).map f
+      comm := (isPullback_pullbackMap_left_mapSnd φ p hp f.hom).w.symm }
+  map_id _ := Equivariant.hom_ext ((pullback p).map_id _)
+  map_comp _ _ := Equivariant.hom_ext ((pullback p).map_comp _ _)
+
+/-- Forgetting the endomorphism, `pullbackEquivariant` is base change. -/
+theorem pullbackEquivariant_comp_forget :
+    pullbackEquivariant p hp ⋙ Equivariant.forget φ = pullback p :=
+  (rfl)
+
+/-- `pullbackEquivariant` is faithful if base change along `p` is. -/
+instance faithful_pullbackEquivariant [(pullback p).Faithful] :
+    (pullbackEquivariant p hp).Faithful :=
+  .of_comp_eq (pullbackEquivariant_comp_forget p hp)
+
+end Pullback
+
+end TauCeti.FiniteEtaleScheme

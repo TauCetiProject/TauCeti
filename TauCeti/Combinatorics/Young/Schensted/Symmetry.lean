@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.KnuthCorrespondence
 public import TauCeti.Combinatorics.Young.RSK
+public import TauCeti.Combinatorics.Young.Schensted.Standardize
 public import TauCeti.Data.Fin.Tuple.Sort
 public import TauCeti.Data.List.FindIdx
 
@@ -38,10 +38,11 @@ bottom letters of a two-line array stably by a permutation `τ` writes it as the
 two-line array `(k, τ⁻¹ k)` of the standardization `τ⁻¹` of the bottom word
 (`Tuple.standardize`) under relabelling maps, monotone on the bottom letters, and writes its
 transpose as the image of the two-line array of `τ`. Insertion commutes with such relabellings
-when bottom letters with the same image occur in weakly increasing order
-(`TauCeti.robinsonSchenstedKnuth_map`), and for the two-line arrays of `τ` and `τ⁻¹` the symmetry
-is the one for permutations. In particular, a two-line array is symmetric exactly when its two
-tableaux are equal, and symmetric two-line arrays correspond to single tableaux.
+(`TauCeti.robinsonSchenstedKnuth_ofFn_eq_map_standardize` for the array, and for its transpose
+`TauCeti.robinsonSchenstedKnuth_map`, as its bottom letters with the same image occur in weakly
+increasing order), and for the two-line arrays of `τ` and `τ⁻¹` the symmetry is the one for
+permutations. In particular, a two-line array is symmetric exactly when its two tableaux are equal,
+and symmetric two-line arrays correspond to single tableaux.
 
 ## Main results
 
@@ -50,6 +51,8 @@ tableaux are equal, and symmetric two-line arrays correspond to single tableaux.
 * `Equiv.Perm.rowWord_snd_fst_rsk_apply`: the row word of the insertion tableau of `σ` is the
   recording word of `σ⁻¹`.
 * `Equiv.Perm.rsk_inv`: `rsk n σ⁻¹` exchanges the two tableaux of `rsk n σ`.
+* `Equiv.Perm.map_val_toRows_snd_snd_rsk_apply`: the recording tableau of `σ` is that of the
+  two-line array `(k, σ k)`.
 * `TauCeti.robinsonSchenstedKnuth_eq_swap_of_perm`: the transpose of a two-line array has the
   recording and insertion tableaux of the array as its insertion and recording tableaux.
 * `TauCeti.robinsonSchenstedKnuth_fst_eq_snd_iff`: a two-line array is symmetric exactly when its
@@ -448,6 +451,15 @@ private theorem robinsonSchenstedKnuth_ofFn_snd {n : ℕ} (σ : Equiv.Perm (Fin 
   simp only [inv_inv]
   rw [getElem?_eq_getElem]
 
+/-- **The recording tableau of a permutation** `σ` consists of the rows of the recording tableau of
+its two-line array `(k, σ k)`. As for the insertion tableau, the labels are compared through their
+natural-number values. -/
+@[simp]
+theorem _root_.Equiv.Perm.map_val_toRows_snd_snd_rsk_apply {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    (rsk n σ).2.2.toRows.map (map Fin.val) =
+      (robinsonSchenstedKnuth (ofFn fun k => (k, σ k))).2.map (map Fin.val) := by
+  rw [robinsonSchenstedKnuth_ofFn_snd, ← Equiv.Perm.map_val_toRows_rsk_apply, Equiv.Perm.rsk_inv]
+
 /-- **Schützenberger's symmetry for two-line arrays of permutations**: the two-line array of `σ⁻¹`
 has the insertion and recording tableaux of the two-line array of `σ`, exchanged. -/
 private theorem robinsonSchenstedKnuth_ofFn_inv {n : ℕ} (σ : Equiv.Perm (Fin n)) :
@@ -474,11 +486,8 @@ private theorem robinsonSchenstedKnuth_ofFn_eq_swap (hlex : Monotone fun k => to
     {vs : List (β × α)} (hvs : (vs.map toLex).SortedLE)
     (hperm : vs.Perm (ofFn fun k => (v k, u k))) :
     robinsonSchenstedKnuth vs = (robinsonSchenstedKnuth (ofFn fun k => (u k, v k))).swap := by
-  set τ := Tuple.sort v
+  set τ := Tuple.sort v with hτ
   have hu : Monotone u := fun i j hij => Prod.Lex.monotone_fst _ _ (hlex hij)
-  have hws : (ofFn fun k => (u k, v k)) =
-      (ofFn fun k => (k, τ⁻¹ k)).map (Prod.map u (v ∘ τ)) := by
-    simp [map_ofFn, Function.comp_def]
   -- The transpose `vs` is the sorted rearrangement `(v (τ j), u (τ j))` of the swapped pairs.
   have hvs_eq : vs = (ofFn fun j => (j, τ j)).map (Prod.map (v ∘ τ) u) := by
     have hcomp : (ofFn fun j => (j, τ j)).map (Prod.map (v ∘ τ) u) =
@@ -489,12 +498,6 @@ private theorem robinsonSchenstedKnuth_ofFn_eq_swap (hlex : Monotone fun k => to
     · simpa [map_ofFn, Function.comp_def] using
         Tuple.monotone_toLex_sort (v := v) fun _ _ hij _ => hu hij
     · exact (hperm.trans (Equiv.Perm.ofFn_comp_perm τ fun k => (v k, u k)).symm).map toLex
-  have hA : ((ofFn fun k => (k, τ⁻¹ k)).map Prod.snd).Pairwise
-      fun a b => (v ∘ τ) a = (v ∘ τ) b → a ≤ b := by
-    rw [← ofFn_comp', pairwise_ofFn]
-    intro i j hij hv
-    simp only [Function.comp_apply, Equiv.Perm.coe_inv, Equiv.apply_symm_apply] at hv
-    exact ((Tuple.isStable_iff v τ).mp (Tuple.isStable_sort v) hv).mp hij.le
   have hB : ((ofFn fun j => (j, τ j)).map Prod.snd).Pairwise fun a b => u a = u b → a ≤ b := by
     rw [← ofFn_comp', pairwise_ofFn]
     -- Where the top letters agree, the lexicographic order compares the bottom letters.
@@ -503,8 +506,8 @@ private theorem robinsonSchenstedKnuth_ofFn_eq_swap (hlex : Monotone fun k => to
     exact fun i j hij huij => hstable hij.le huij
   have hsymm := robinsonSchenstedKnuth_ofFn_inv τ⁻¹
   rw [inv_inv] at hsymm
-  rw [hvs_eq, hws, robinsonSchenstedKnuth_map (v ∘ τ) hu hB,
-    robinsonSchenstedKnuth_map u (f := v ∘ τ) (Tuple.monotone_sort v) hA, hsymm]
+  rw [hvs_eq, robinsonSchenstedKnuth_map (v ∘ τ) hu hB,
+    robinsonSchenstedKnuth_ofFn_eq_map_standardize u v, Tuple.standardize_def, ← hτ, hsymm]
   simp only [Prod.swap_prod_mk, Prod.fst_swap, Prod.snd_swap]
 
 end Standardization

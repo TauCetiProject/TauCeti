@@ -101,7 +101,7 @@ private theorem exists_affineIsometryEquiv_symm_mem_ball_iff (c : WithLp 2 (ℝ 
 Lipschitz domain with every positive Lipschitz constant: its boundary is a `C¹` sphere. -/
 theorem isLipschitzDomainWith_ball (c : WithLp 2 (ℝ × E)) {r : ℝ} (hr : 0 < r) {L : ℝ≥0}
     (hL : 0 < L) : (ball c r).IsLipschitzDomainWith L := by
-  refine isLipschitzDomainWith_of_contDiffAt_fderiv_eq_zero isOpen_ball hL fun x hx ↦ ?_
+  refine isLipschitzDomainWith_of_contDiffAt_fderiv_eq_zero hL fun x hx ↦ ?_
   obtain ⟨e, hex, he⟩ := exists_affineIsometryEquiv_symm_mem_ball_iff c hr hx
   refine ⟨e, fun y ↦ r - √(r ^ 2 - ‖y‖ ^ 2), r, r, hex, hr, hr, by simp [hr.le],
     contDiffAt_const.sub ((contDiffAt_const.sub (contDiff_norm_sq ℝ).contDiffAt).sqrt

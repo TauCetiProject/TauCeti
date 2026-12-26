@@ -116,6 +116,47 @@ noncomputable def IsLimit.pullbackOver [IsCofilteredOrEmpty I] {c : Cone D}
     |>.ofIsoLimit (Cone.ext (Iso.refl _) fun j ↦ by
       ext <;> simp [Cone.pullbackOver, e, Over.conePost])
 
+section
+
+variable {r} {X : C} {a : X ⟶ Z}
+
+/-- Base change of a cone with a specified pullback object `X` as cone point. -/
+noncomputable abbrev Cone.pullbackOverOfIsPullback (c : Cone D) {f : X ⟶ c.pt}
+    (sq : IsPullback a f r (c.π.app i)) : Cone (D.pullbackOver r) :=
+  (c.pullbackOver r).extend sq.flip.isoPullback.hom
+
+/-- The cone with the specified pullback point is limiting when the original cone is. -/
+noncomputable def IsLimit.pullbackOverOfIsPullback [IsCofilteredOrEmpty I] {c : Cone D}
+    (hc : IsLimit c) {f : X ⟶ c.pt} (sq : IsPullback a f r (c.π.app i)) :
+    IsLimit (c.pullbackOverOfIsPullback sq) :=
+  (hc.pullbackOver r).ofIsoLimit ((c.pullbackOver r).extendIso sq.flip.isoPullback.symm)
+
+/-- The first projection of a leg is the original leg precomposed with the map to the cone
+point. -/
+@[reassoc]
+lemma Cone.pullbackOverOfIsPullback_π_app_fst (c : Cone D) {f : X ⟶ c.pt}
+    (sq : IsPullback a f r (c.π.app i)) (j : Over i) :
+    (c.pullbackOverOfIsPullback sq).π.app j ≫ pullback.fst _ _ = f ≫ c.π.app j.left := by
+  simp [pullbackOverOfIsPullback]
+
+/-- Each leg projects to the specified map to the base change source. -/
+@[reassoc]
+lemma Cone.pullbackOverOfIsPullback_π_app_snd (c : Cone D) {f : X ⟶ c.pt}
+    (sq : IsPullback a f r (c.π.app i)) (j : Over i) :
+    (c.pullbackOverOfIsPullback sq).π.app j ≫ pullback.snd _ _ = a := by
+  simp [pullbackOverOfIsPullback]
+
+/-- Each leg of the base-changed cone forms a pullback square over the original leg. -/
+lemma Cone.isPullback_pullbackOverOfIsPullback_π_app (c : Cone D) {f : X ⟶ c.pt}
+    (sq : IsPullback a f r (c.π.app i)) (j : Over i) :
+    IsPullback ((c.pullbackOverOfIsPullback sq).π.app j) f
+      (pullback.fst (D.map j.hom) r) (c.π.app j.left) := by
+  refine IsPullback.of_right ?_ (c.pullbackOverOfIsPullback_π_app_fst sq j)
+    (IsPullback.of_hasPullback (D.map j.hom) r).flip
+  simpa only [pullbackOverOfIsPullback_π_app_snd, c.w] using sq
+
+end
+
 /-- Pulling a stage base change back to the point of a cone agrees with direct base change
 along the cone projection. -/
 noncomputable def Cone.pullbackOverIso (c : Cone D) {i j : I} (hji : j ⟶ i)

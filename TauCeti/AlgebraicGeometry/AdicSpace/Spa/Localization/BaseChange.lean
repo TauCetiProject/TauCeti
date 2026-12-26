@@ -85,12 +85,8 @@ noncomputable def pairHomOfSpaComapImageSubset :
       ((toCompletionLocHom PB UB hPB T' s' S' hden').comp f) fun w ↦ ?_
     rw [Pair.Hom.spaComap_comp, Function.comp_apply]
     apply hf
-    refine ⟨(toCompletionLocHom PB UB hPB T' s' S' hden').spaComap w, ?_, rfl⟩
-    have hw : w.val ∈ spa (completedPlusSubring PB UB.plus T' s' S' hden') := by
-      simpa only [rationalLocalizationPair_plus] using w.property
-    simpa only [Set.mem_preimage, Pair.Hom.spaComap_val, toRingHom_toCompletionLocHom,
-      ← spaComapLoc_val PB UB.plus T' s' S' hden' ⟨w.val, hw⟩] using
-      spaComapLoc_mem_rationalSubset PB UB.plus T' s' S' hden' ⟨w.val, hw⟩
+    exact ⟨(toCompletionLocHom PB UB hPB T' s' S' hden').spaComap w,
+      spaComap_toCompletionLocHom_mem_rationalSubset PB UB hPB T' s' S' hden' w, rfl⟩
 
 /-- `pairHomOfSpaComapImageSubset` commutes with the structure morphisms from `(A, A⁺)` and
 `(B, B⁺)`. -/
@@ -125,17 +121,9 @@ theorem eq_pairHomOfSpaComapImageSubset :
         (toCompletionLocHom PB UB hPB T' s' S' hden').comp f →
       k = pairHomOfSpaComapImageSubset PA UA hPA T s S hden PB UB hPB T' s' S' hden' f hf :=
   withLocHuber PA T s S hden in withLocHuber PB T' s' S' hden' in by
-    intro k hk
-    refine Pair.Hom.ext (completion_locTopology_ringHom_ext_of_continuous PA T s S hden _ _
-      k.continuous_toRingHom (pairHomOfSpaComapImageSubset PA UA hPA T s S hden PB UB hPB T' s' S'
-        hden' f hf).continuous_toRingHom ?_)
-    have hk' : k.toRingHom.comp (toCompletionLoc PA T s S hden) =
-        (toCompletionLoc PB T' s' S' hden').comp f.toRingHom := by
-      simpa only [Pair.Hom.toRingHom_comp, toRingHom_toCompletionLocHom] using
-        congrArg Pair.Hom.toRingHom hk
-    exact hk'.trans
-      (toRingHom_pairHomOfSpaComapImageSubset_comp_toCompletionLoc PA UA hPA T s S hden PB UB hPB
-        T' s' S' hden' f hf).symm
+    exact fun _ hk ↦ rationalLocalizationPair_hom_ext PA UA hPA T s S hden
+      (hk.trans (pairHomOfSpaComapImageSubset_comp_toCompletionLocHom PA UA hPA T s S hden PB UB hPB
+        T' s' S' hden' f hf).symm)
 
 /-- When `f` is adic, the localised Huber-pair morphism `pairHomOfSpaComapImageSubset` is adic. -/
 theorem isAdicHom_pairHomOfSpaComapImageSubset [IsAdicHom f.toRingHom] :

@@ -19,6 +19,10 @@ rational point `x₀` to the identity, satisfies
 including nonreduced test schemes. In particular, the orbit morphism followed by `f` is a
 homomorphism, and an element fixing `x₀` preserves `f`.
 
+Both follow from a section-free form of the same rigidity argument: a morphism
+`D : X ⊗ X ⟶ Z` to a separated scheme that is constant on the diagonal satisfies
+`D(x, g • x) = D(y, g • y)` (`lift_smul_comp_eq_of_isProper`), with no rational point of `X`.
+
 Applied to the pointed Abel–Jacobi map of a smooth proper curve, the formula says that an
 algebraic family of automorphisms through the identity changes the Abel–Jacobi map only by
 translation. It is the rigidity input in the study of automorphism groups of curves.
@@ -54,6 +58,24 @@ section Monoid
 
 variable [MonObj G] [ModObj G X]
 
+/-- Let a geometrically integral monoid scheme act on a proper geometrically integral scheme
+`X`. A morphism `D : X ⊗ X ⟶ Z` to a separated scheme that is constant on the diagonal takes
+the same value on every pair `(x, g • x)`: `D(x, g • x) = D(y, g • y)`. The identity holds on
+points valued in any test scheme, and no rational point of `X` is needed. -/
+theorem lift_smul_comp_eq_of_isProper {Z : Over (Spec (.of k))} [IsSeparated Z.hom]
+    (D : X ⊗ X ⟶ Z) (z₀ : 𝟙_ (Over (Spec (.of k))) ⟶ Z)
+    (hD : lift (𝟙 X) (𝟙 X) ≫ D = toUnit X ≫ z₀) {T : Over (Spec (.of k))}
+    (g : T ⟶ G) (x y : T ⟶ X) :
+    lift x (g • x) ≫ D = lift y (g • y) ≫ D := by
+  -- Rigidity makes the defect a function of the acting point alone.
+  let d : X ⊗ G ⟶ Z := lift (fst X G) (snd X G • fst X G) ≫ D
+  have key {W : Over (Spec (.of k))} (a : W ⟶ X) (b : W ⟶ G) :
+      lift a b ≫ d = lift a (b • a) ≫ D := by
+    simp only [d, ← Category.assoc, comp_lift, comp_smul, lift_fst, lift_snd]
+  obtain ⟨h, hh, -⟩ := existsUnique_snd_comp_eq d η[G] z₀ (by
+    rw [key, ← Hom.one_def, _root_.one_smul, hD])
+  rw [← key, ← key, ← hh, lift_snd_assoc, lift_snd_assoc]
+
 /-- An algebraic action changes a pointed morphism from a proper geometrically integral scheme
 to a separated group scheme only by translation by the image of the base-point orbit.
 The identity holds on points valued in any test scheme. -/
@@ -61,21 +83,10 @@ theorem smul_comp_eq_mul_of_isProper (x₀ : 𝟙_ (Over (Spec (.of k))) ⟶ X)
     (f : X ⟶ A) (hf : x₀ ≫ f = η[A]) {T : Over (Spec (.of k))}
     (g : T ⟶ G) (x : T ⟶ X) :
     (g • x) ≫ f = (g ≫ orbitMap G x₀ ≫ f) * (x ≫ f) := by
-  -- Rigidity makes the defect independent of the point of the proper scheme.
-  let d : X ⊗ G ⟶ A :=
-    ((snd X G • fst X G) ≫ f) / (fst X G ≫ f)
-  have key {Z : Over (Spec (.of k))} (a : Z ⟶ X) (b : Z ⟶ G) :
-      lift a b ≫ d = ((b • a) ≫ f) / (a ≫ f) := by
-    simp only [d, GrpObj.comp_div, ← Category.assoc, comp_smul, lift_snd, lift_fst]
-  have hd := eq_snd_comp_lift_comp d x₀ η[G] η[A] (by
-    rw [key]
-    simp only [← Hom.one_def, _root_.one_smul, Category.id_comp, div_self'])
-  have hbase : (toUnit G ≫ x₀) ≫ f = 1 := by
-    rw [Category.assoc, hf, Hom.one_def]
-  rw [key, hbase, div_one] at hd
-  have h := congrArg (fun z ↦ lift x g ≫ z) hd
-  rw [key] at h
-  simp only [← Category.assoc, lift_snd, ← comp_orbitMap] at h
+  have h := lift_smul_comp_eq_of_isProper (GrpObj.difference f) η[A]
+    (by rw [GrpObj.lift_self_comp_difference, Hom.one_def]) g x (toUnit T ≫ x₀)
+  rw [GrpObj.lift_comp_difference, GrpObj.lift_comp_difference, Category.assoc, hf,
+    ← Hom.one_def, div_one, ← comp_orbitMap, Category.assoc] at h
   exact (div_eq_iff_eq_mul).mp h
 
 /-- The orbit of the base point, followed by a pointed map to a separated group scheme, is a
