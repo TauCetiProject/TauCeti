@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
@@ -41,7 +42,7 @@ morphism `Z ⟶ S`, with `B = S`.
   description by a short exact sequence `0 → M → N → γ_* L → 0`.
 * `AlgebraicGeometry.Scheme.Modules.Hom.isElementaryModification_iff_of_iso`: invariance under
   isomorphisms of the source and of the target.
-* `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.isIso_of_isIso`: along a closed
+* `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.isIso_of_isIso`: along an
   immersion, a map of elementary modifications is an isomorphism if it is one on the targets.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.pullback`: stability under base
   change.
@@ -103,11 +104,11 @@ theorem Hom.isElementaryModification_iff_of_iso {M' N' : Z.Modules} {f' : M' ⟶
     infer_instance
   · exact mono_of_mono_fac w
 
-/-- Let `f : M ⟶ N` and `f' : M' ⟶ N'` be elementary modifications along a closed immersion. A map
+/-- Let `f : M ⟶ N` and `f' : M' ⟶ N'` be elementary modifications along an immersion. A map
 from `f` to `f'` that is an isomorphism `N ≅ N'` on the targets is an isomorphism `M ≅ M'` on the
 sources: it induces an epimorphism of the cokernels, which is an isomorphism because these are
 direct images of line bundles. -/
-theorem Hom.IsElementaryModification.isIso_of_isIso [IsClosedImmersion γ] {M' N' : Z.Modules}
+theorem Hom.IsElementaryModification.isIso_of_isIso [IsImmersion γ] {M' N' : Z.Modules}
     {f' : M' ⟶ N'} (hf : f.IsElementaryModification γ) (hf' : f'.IsElementaryModification γ)
     {a : M ⟶ M'} {b : N ⟶ N'} [IsIso b] (w : f ≫ b = a ≫ f') : IsIso a := by
   obtain ⟨L, hL, q, hq, hS⟩ := Hom.isElementaryModification_iff_exists_shortExact.mp hf

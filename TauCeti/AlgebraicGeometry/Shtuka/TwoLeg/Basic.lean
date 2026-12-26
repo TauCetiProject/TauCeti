@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification
 public import TauCeti.AlgebraicGeometry.VectorBundle.FrobeniusTwist
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
-import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # Two-leg shtukas
@@ -250,13 +249,16 @@ def isoMk {E F : TwoLegShtuka ha pole zero r} (e₀ : E.E₀ ≅ F.E₀) (e₁ :
         rw [← Functor.mapIso_inv, Iso.eq_inv_comp, Functor.mapIso_hom, ← reassoc_of% hσ,
           e₂.hom_inv_id, Category.comp_id] }
 
-/-- For `X` separated over `k`, a morphism of shtukas is an isomorphism exactly when it is one on
-the bundles `E₁`. It is then one on `E₀`, since `E₀ ⟶ E₁` is a modification along a closed
-immersion, and on `E₂` by the Frobenius isomorphisms. -/
-theorem isIso_iff [IsSeparated f] {E F : TwoLegShtuka ha pole zero r} (φ : E ⟶ F) :
+/-- A morphism of shtukas is an isomorphism exactly when it is one on the bundles `E₁`. It is then
+one on `E₀`, since `E₀ ⟶ E₁` is a modification along an immersion, and on `E₂` by the Frobenius
+isomorphisms. -/
+theorem isIso_iff {E F : TwoLegShtuka ha pole zero r} (φ : E ⟶ F) :
     IsIso φ ↔ IsIso φ.hom₁ := by
   refine ⟨fun _ ↦ inferInstance, fun _ ↦ ?_⟩
-  have := (graphSection pole).isClosedImmersion_of_comp_eq_id (graphSection_fst pole)
+  have : IsImmersion (graphSection pole ≫ pullback.fst S.hom f) := by
+    rw [graphSection_fst]
+    infer_instance
+  have : IsImmersion (graphSection pole) := .of_comp _ (pullback.fst S.hom f)
   have : IsIso φ.hom₀.hom := E.isElementaryModification_map₀₁.isIso_of_isIso
     F.isElementaryModification_map₀₁ ((ObjectProperty.ι _).congr_map φ.map₀₁_comm)
   have : IsIso φ.hom₀ := (ObjectProperty.isIso_hom_iff _).mp this

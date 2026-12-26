@@ -83,13 +83,13 @@ two comparisons. -/
 theorem frobeniusBaseChangeIso_comp (ψ : S'' ⟶ S') (φ : S' ⟶ S)
     (E : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)) :
     (pullback (partialFrobenius (IsPullback.of_hasPullback S''.hom f).flip ha)).map
-          ((pullbackBaseChangeMapComp f ψ φ).hom.app E) ≫
+          ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.app E) ≫
         (frobeniusBaseChangeIso f ha (ψ ≫ φ)).hom.app E =
       (frobeniusBaseChangeIso f ha ψ).hom.app ((pullback (baseChangeMap f φ)).obj E) ≫
         (pullback (baseChangeMap f ψ)).map ((frobeniusBaseChangeIso f ha φ).hom.app E) ≫
-          (pullbackBaseChangeMapComp f ψ φ).hom.app
+          (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.app
             ((pullback (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj E) := by
-  simp only [pullbackBaseChangeMapComp_hom_app, frobeniusBaseChangeIso_def]
+  simp only [pullbackCompIsoOfEq_hom_app, frobeniusBaseChangeIso_def]
   exact pullbackCompIsoOfCommSq_hom_app_of_comp_eq (baseChangeMap_comp f ψ φ).symm
     (baseChangeMap_comp f ψ φ).symm _ _ _ E
 

@@ -20,8 +20,8 @@ Comparison around a commutative square gives the data needed for base-change nat
 of the vector-bundle equivalence.
 
 For `X` over a base `B`, pullback along the maps `φ × id_X : T' ×_B X ⟶ T ×_B X` induced by
-morphisms `φ : T' ⟶ T` over `B` is compatible with identities (`pullbackBaseChangeMapId`) and
-composites (`pullbackBaseChangeMapComp`).
+morphisms `φ : T' ⟶ T` over `B` is compatible with identities (`pullbackBaseChangeMapId`). The
+compatibility with composites is `pullbackCompIsoOfEq` for the triangle `baseChangeMap_comp`.
 
 The construction follows the full-subcategory comparisons for invertible sheaves in
 `TauCeti/AlgebraicGeometry/LineBundle/Functoriality.lean`; finite local freeness replaces
@@ -440,7 +440,7 @@ lemma pullbackCompIsoOfCommSq_hom_app_of_comp_eq
 
 section BaseChangeMap
 
-variable {B X : Scheme.{u}} (f : X ⟶ B) {T T' T'' : Over B}
+variable {B X : Scheme.{u}} (f : X ⟶ B) {T : Over B}
 
 /-- Pullback along `id_T × id_X` is isomorphic to the identity. -/
 def pullbackBaseChangeMapId (T : Over B) : pullback (baseChangeMap f (𝟙 T)) ≅ 𝟭 _ :=
@@ -468,37 +468,6 @@ theorem pullbackBaseChangeMapId_inv_app (E : FiniteLocallyFreeSheaf (Limits.pull
       (pullbackId (Limits.pullback T.hom f)).inv.app E ≫
         eqToHom (congrArg (fun g ↦ (pullback g).obj E) (baseChangeMap_id f T).symm) := by
   simp [pullbackBaseChangeMapId_def]
-
-/-- Pullback along `φ × id_X` and then along `ψ × id_X` is pullback along `(ψ ≫ φ) × id_X`. -/
-def pullbackBaseChangeMapComp (ψ : T'' ⟶ T') (φ : T' ⟶ T) :
-    pullback (baseChangeMap f φ) ⋙ pullback (baseChangeMap f ψ) ≅
-      pullback (baseChangeMap f (ψ ≫ φ)) :=
-  pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm
-
-/-- `pullbackBaseChangeMapComp` is the comparison of pullbacks for the triangle
-`(ψ × id_X) ≫ (φ × id_X) = (ψ ≫ φ) × id_X`. -/
-theorem pullbackBaseChangeMapComp_def (ψ : T'' ⟶ T') (φ : T' ⟶ T) :
-    pullbackBaseChangeMapComp f ψ φ = pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm :=
-  (rfl)
-
-/-- The components of `pullbackBaseChangeMapComp` are those of the composition comparison of
-pullback, followed by the transport along `(ψ × id_X) ≫ (φ × id_X) = (ψ ≫ φ) × id_X`. -/
-theorem pullbackBaseChangeMapComp_hom_app (ψ : T'' ⟶ T') (φ : T' ⟶ T)
-    (E : FiniteLocallyFreeSheaf (Limits.pullback T.hom f)) :
-    (pullbackBaseChangeMapComp f ψ φ).hom.app E =
-      (pullbackComp (baseChangeMap f ψ) (baseChangeMap f φ)).hom.app E ≫
-        eqToHom (congrArg (fun g ↦ (pullback g).obj E) (baseChangeMap_comp f ψ φ).symm) :=
-  pullbackCompIsoOfEq_hom_app _ E
-
-/-- The inverse components of `pullbackBaseChangeMapComp` are the transport along
-`(ψ ≫ φ) × id_X = (ψ × id_X) ≫ (φ × id_X)` followed by those of the inverse composition comparison
-of pullback. -/
-theorem pullbackBaseChangeMapComp_inv_app (ψ : T'' ⟶ T') (φ : T' ⟶ T)
-    (E : FiniteLocallyFreeSheaf (Limits.pullback T.hom f)) :
-    (pullbackBaseChangeMapComp f ψ φ).inv.app E =
-      eqToHom (congrArg (fun g ↦ (pullback g).obj E) (baseChangeMap_comp f ψ φ)) ≫
-        (pullbackComp (baseChangeMap f ψ) (baseChangeMap f φ)).inv.app E :=
-  pullbackCompIsoOfEq_inv_app _ E
 
 end BaseChangeMap
 

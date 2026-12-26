@@ -45,7 +45,7 @@ namespace TauCeti.AlgebraicGeometry.TwoLegShtuka
 
 open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
 open FiniteLocallyFreeSheaf (frobeniusBaseChangeIso frobeniusBaseChangeIso_id
-  frobeniusBaseChangeIso_comp_assoc pullbackBaseChangeMapId pullbackBaseChangeMapComp)
+  frobeniusBaseChangeIso_comp_assoc pullbackBaseChangeMapId pullbackCompIsoOfEq)
 
 noncomputable section
 
@@ -74,13 +74,13 @@ private theorem baseChangeComp_frobeniusIso_comm (ψ : S'' ⟶ S') (φ : S' ⟶ 
         (FiniteLocallyFreeSheaf.pullback (baseChangeMap f ψ)).map
           ((frobeniusBaseChangeIso f ha φ).hom.app E.E₀ ≫
             (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map E.frobeniusIso.hom)) ≫
-          (pullbackBaseChangeMapComp f ψ φ).hom.app E.E₂ =
+          (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.app E.E₂ =
       (FiniteLocallyFreeSheaf.pullback
           (partialFrobenius (IsPullback.of_hasPullback S''.hom f).flip ha)).map
-          ((pullbackBaseChangeMapComp f ψ φ).hom.app E.E₀) ≫
+          ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.app E.E₀) ≫
         (frobeniusBaseChangeIso f ha (ψ ≫ φ)).hom.app E.E₀ ≫
           (FiniteLocallyFreeSheaf.pullback (baseChangeMap f (ψ ≫ φ))).map E.frobeniusIso.hom := by
-  have h := (pullbackBaseChangeMapComp f ψ φ).hom.naturality E.frobeniusIso.hom
+  have h := (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.naturality E.frobeniusIso.hom
   simp only [Functor.comp_map] at h
   simp only [Functor.map_comp, Category.assoc, h, frobeniusBaseChangeIso_comp_assoc]
 
@@ -169,18 +169,21 @@ def baseChangeComp (ψ : S'' ⟶ S') (φ : S' ⟶ S) (hp : φ ≫ pole = pole') 
     (hp' : ψ ≫ pole' = pole'') (hz' : ψ ≫ zero' = zero'') :
     baseChange (ha := ha) (r := r) φ hp hz ⋙ baseChange ψ hp' hz' ≅
       baseChange (ψ ≫ φ) (by rw [Category.assoc, hp, hp']) (by rw [Category.assoc, hz, hz']) :=
-  NatIso.ofComponents (fun E ↦ isoMk ((pullbackBaseChangeMapComp f ψ φ).app E.E₀)
-      ((pullbackBaseChangeMapComp f ψ φ).app E.E₁) ((pullbackBaseChangeMapComp f ψ φ).app E.E₂)
-      ((pullbackBaseChangeMapComp f ψ φ).hom.naturality E.map₀₁)
-      ((pullbackBaseChangeMapComp f ψ φ).hom.naturality E.map₂₁)
+  NatIso.ofComponents (fun E ↦ isoMk
+      ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).app E.E₀)
+      ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).app E.E₁)
+      ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).app E.E₂)
+      ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.naturality E.map₀₁)
+      ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.naturality E.map₂₁)
       (by exact baseChangeComp_frobeniusIso_comm ψ φ E))
-    fun η ↦ hom_ext ((pullbackBaseChangeMapComp f ψ φ).hom.naturality η.hom₀)
-      ((pullbackBaseChangeMapComp f ψ φ).hom.naturality η.hom₁)
-      ((pullbackBaseChangeMapComp f ψ φ).hom.naturality η.hom₂)
+    fun η ↦ hom_ext ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.naturality η.hom₀)
+      ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.naturality η.hom₁)
+      ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.naturality η.hom₂)
 
 section
 
-/-! The components of `baseChangeComp` are those of `pullbackBaseChangeMapComp`. -/
+/-! The components of `baseChangeComp` are those of `pullbackCompIsoOfEq` for the triangle
+`(ψ × id_X) ≫ (φ × id_X) = (ψ ≫ φ) × id_X`. -/
 
 variable (ψ : S'' ⟶ S') (φ : S' ⟶ S) (hp : φ ≫ pole = pole') (hz : φ ≫ zero = zero')
   (hp' : ψ ≫ pole' = pole'') (hz' : ψ ≫ zero' = zero'') (E : TwoLegShtuka ha pole zero r)
@@ -188,37 +191,37 @@ variable (ψ : S'' ⟶ S') (φ : S' ⟶ S) (hp : φ ≫ pole = pole') (hz : φ �
 @[simp]
 theorem baseChangeComp_hom_app_hom₀ :
     ((baseChangeComp ψ φ hp hz hp' hz').hom.app E).hom₀ =
-      (pullbackBaseChangeMapComp f ψ φ).hom.app E.E₀ :=
+      (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.app E.E₀ :=
   (rfl)
 
 @[simp]
 theorem baseChangeComp_hom_app_hom₁ :
     ((baseChangeComp ψ φ hp hz hp' hz').hom.app E).hom₁ =
-      (pullbackBaseChangeMapComp f ψ φ).hom.app E.E₁ :=
+      (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.app E.E₁ :=
   (rfl)
 
 @[simp]
 theorem baseChangeComp_hom_app_hom₂ :
     ((baseChangeComp ψ φ hp hz hp' hz').hom.app E).hom₂ =
-      (pullbackBaseChangeMapComp f ψ φ).hom.app E.E₂ :=
+      (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.app E.E₂ :=
   (rfl)
 
 @[simp]
 theorem baseChangeComp_inv_app_hom₀ :
     ((baseChangeComp ψ φ hp hz hp' hz').inv.app E).hom₀ =
-      (pullbackBaseChangeMapComp f ψ φ).inv.app E.E₀ :=
+      (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).inv.app E.E₀ :=
   (rfl)
 
 @[simp]
 theorem baseChangeComp_inv_app_hom₁ :
     ((baseChangeComp ψ φ hp hz hp' hz').inv.app E).hom₁ =
-      (pullbackBaseChangeMapComp f ψ φ).inv.app E.E₁ :=
+      (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).inv.app E.E₁ :=
   (rfl)
 
 @[simp]
 theorem baseChangeComp_inv_app_hom₂ :
     ((baseChangeComp ψ φ hp hz hp' hz').inv.app E).hom₂ =
-      (pullbackBaseChangeMapComp f ψ φ).inv.app E.E₂ :=
+      (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).inv.app E.E₂ :=
   (rfl)
 
 end
