@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.RingTheory.RingHom.VCover
 
 import Mathlib.Algebra.Category.Ring.Constructions
 import Mathlib.RingTheory.RingHom.Surjective
@@ -15,7 +17,7 @@ import TauCeti.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.RingTheory.TensorProduct.Pi
 
 /-!
-# Faithful flatness of finite products under cobase change in `CommRingCat`
+# Pushouts in `CommRingCat`: finite products and generation
 
 If `Pᵢ = A' ⊗_A Bᵢ` are pushouts in `CommRingCat` along a common map `A → A'`, then `∏ Pᵢ` is the
 pushout of `∏ Bᵢ` along `A → A'` (`TauCeti.isPushout_pi`), so faithful flatness of a map
@@ -27,19 +29,25 @@ then so is `A' → ∏ Pᵢ`. Injectivity follows from faithful flatness. For su
 `A' → Pᵢ` is surjective as a cobase change of the surjection `A → Bᵢ`, and the images in `A'` of
 the idempotents of `A` lifting the unit vectors of `∏ Bᵢ` glue the preimages of the components.
 
+A pushout is generated as a ring by the images of its two components.
+
 ## Main statements
 
 * `RingHom.FaithfullyFlat.pi_of_isPushout`: cobase change in `CommRingCat` of a faithfully flat
   map into a finite product.
+* `RingHom.IsVCover.pi_of_isPushout`: cobase change in `CommRingCat` of a v-cover into a finite
+  product.
 * `CommRingCat.bijective_pi_of_isPushout`: cobase change in `CommRingCat` of a decomposition of a
   ring as a finite product.
+* `CommRingCat.surjective_productMap_of_isPushout`: the tensor product over `ℤ` of the two
+  components surjects onto a pushout in `CommRingCat`.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory TensorProduct
 
-universe u
+universe u w
 
 namespace RingHom.FaithfullyFlat
 
@@ -77,6 +85,24 @@ theorem pi_of_isPushout {ι : Type*} [_root_.Finite ι] {A A' : CommRingCat.{u}}
 
 end RingHom.FaithfullyFlat
 
+namespace RingHom.IsVCover
+
+/-- **Cobase change of a v-covering family.** If `A → ∏ Bᵢ` is a v-cover, for finitely many `Bᵢ`,
+and the squares `A ⟶ Bᵢ ⟶ Pᵢ`, `A ⟶ A' ⟶ Pᵢ` are pushouts in `CommRingCat`, then `A' → ∏ Pᵢ` is a
+v-cover. -/
+theorem pi_of_isPushout {ι : Type w} [_root_.Finite ι] {A A' : CommRingCat.{max u w}}
+    {B P : ι → CommRingCat.{max u w}} {f : ∀ i, A ⟶ B i} {g : A ⟶ A'} {inl : ∀ i, B i ⟶ P i}
+    {inr : ∀ i, A' ⟶ P i} (hf : (RingHom.pi fun i ↦ (f i).hom).IsVCover)
+    (h : ∀ i, IsPushout (f i) g (inl i) (inr i)) :
+    (RingHom.pi fun i ↦ (inr i).hom).IsVCover := by
+  refine isVCover_pi_iff.{u}.2 fun V _ _ _ φ ↦ ?_
+  obtain ⟨i, W, _, _, _, e, ψ, he, he', hψ⟩ := isVCover_pi_iff.{u}.1 hf V (φ.comp g.hom)
+  refine ⟨i, W, ‹_›, ‹_›, ‹_›, e, ((h i).desc (CommRingCat.ofHom ψ) (CommRingCat.ofHom (e.comp φ))
+    (CommRingCat.hom_ext hψ)).hom, he, he', ?_⟩
+  exact congrArg CommRingCat.Hom.hom ((h i).inr_desc _ _ _)
+
+end RingHom.IsVCover
+
 namespace CommRingCat
 
 /-- **Cobase change of a finite product decomposition.** If `A → ∏ Bᵢ` is bijective and the
@@ -113,5 +139,17 @@ theorem bijective_pi_of_isPushout {ι : Type*} [_root_.Finite ι] {A A' : CommRi
   simp only [RingHom.pi_apply, map_sum, map_mul, hinr]
   rw [Finset.sum_eq_single j (fun i _ hij ↦ by rw [Pi.single_eq_of_ne' hij, zero_mul])
     (by simp), Pi.single_eq_same, one_mul, hx]
+
+/-- A pushout of commutative rings is generated, as a ring, by the images of its two components:
+the ring homomorphism from the tensor product over `ℤ` is surjective. -/
+theorem surjective_productMap_of_isPushout {R A B C : CommRingCat.{u}} {f : R ⟶ A}
+    {g : R ⟶ B} {i : A ⟶ C} {j : B ⟶ C} (h : IsPushout f g i j) :
+    Function.Surjective
+      (Algebra.TensorProduct.productMap i.hom.toIntAlgHom j.hom.toIntAlgHom) := by
+  rw [← AlgHom.coe_toRingHom, ← RingHom.range_eq_top, ← top_le_iff,
+    ← closure_range_union_range_eq_top_of_isPushout h, Subring.closure_le]
+  rintro _ (⟨a, rfl⟩ | ⟨b, rfl⟩)
+  · exact ⟨a ⊗ₜ 1, by simp⟩
+  · exact ⟨1 ⊗ₜ b, by simp⟩
 
 end CommRingCat

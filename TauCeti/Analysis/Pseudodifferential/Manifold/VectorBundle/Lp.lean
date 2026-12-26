@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Lp
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Basic
 public import TauCeti.MeasureTheory.Function.LpSection.Dense
@@ -61,6 +62,8 @@ norms and the norm of the model fibre are uniformly comparable
 * `TauCeti.sectionLpExtension`: the extension of an operator between the smooth sections to
   `Lᵖ(E, μ) → Lᵖ(F, μ)` by continuity, with `TauCeti.sectionLpExtension_toLp` and the uniqueness
   `TauCeti.eq_sectionLpExtension` for operators of order at most `0`.
+* `TauCeti.adjoint_sectionLpExtension`: on `L²`, the adjoint of the extension of `P` is the
+  extension of a formal adjoint of `P`.
 
 ## References
 
@@ -222,5 +225,38 @@ theorem eq_sectionLpExtension [IsFiniteMeasure μ]
     (LinearMap.ext hT)).symm
 
 end Extension
+
+section Adjoint
+
+open scoped InnerProductSpace
+
+variable [SecondCountableTopology M] [IsFiniteMeasure μ] {m' : ℝ}
+  {G : M → Type*} [TopologicalSpace (TotalSpace V G)] [∀ x, NormedAddCommGroup (G x)]
+  [∀ x, InnerProductSpace ℂ (G x)] [FiberBundle V G] [VectorBundle ℝ V G] [VectorBundle ℂ V G]
+  [ContMDiffVectorBundle ∞ V G 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V G]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
+  [∀ x, InnerProductSpace ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm W F]
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯}
+
+/-- **The adjoint of the `L²` extension.** On a compact manifold, let `P : Γ(G) → Γ(F)` and
+`Q : Γ(F) → Γ(G)` be classical pseudodifferential operators of order at most `0` between bundles
+with Hermitian fibres. If `Q` is a formal adjoint of `P`, `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ` for all
+smooth sections `u` and `v`, then the Hilbert space adjoint of the extension
+`L²(G, μ) → L²(F, μ)` of `P` is the extension of `Q`. -/
+theorem adjoint_sectionLpExtension (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hm : m ≤ 0)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m') (hm' : m' ≤ 0)
+    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) :
+    ContinuousLinearMap.adjoint (sectionLpExtension 2 μ P) = sectionLpExtension 2 μ Q :=
+  eq_sectionLpExtension hμ hQ hm' ENNReal.one_lt_two ENNReal.ofNat_ne_top _ fun v ↦
+    (ContMDiffSection.denseRange_toLp (I := 𝓘(ℝ, CoordinateSpace n)) (F := V) (E := G) 2 μ
+      ENNReal.ofNat_ne_top).eq_of_inner_right ℂ fun u ↦ by
+      rw [ContinuousLinearMap.adjoint_inner_right,
+        sectionLpExtension_toLp hμ hP hm ENNReal.one_lt_two ENNReal.ofNat_ne_top,
+        ContMDiffSection.inner_toLp, ContMDiffSection.inner_toLp, hPQ]
+
+end Adjoint
 
 end TauCeti

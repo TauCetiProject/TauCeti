@@ -20,7 +20,9 @@ sum of a different list, then the first list is lexicographically smaller than t
 lists of the same length, the lexicographic order for any relation is preserved by appending
 arbitrary lists (`List.Lex.append_of_length_eq`), and replacing a prefix by a lexicographically
 smaller list of the same length makes long prefixes smaller in the shortlex order
-(`List.Lex.shortlex_take_append`).
+(`List.Lex.shortlex_take_append`). Inserting two lists of the same length after prefixes of the same
+length, the smaller one in the smaller list, keeps the lexicographic order
+(`List.append_append_le_append_append_of_length_eq`).
 
 Increasing the next letter after a prefix gives a strict upper bound for the original list
 and every smaller list (`List.lt_take_append_singleton_of_le`). A comparison with a shorter
@@ -156,6 +158,18 @@ theorem rightpad_lt_rightpad_iff {α : Type*} [LT α] [Std.Asymm (α := α) (· 
 section LinearOrder
 
 variable {α : Type*} [LinearOrder α]
+
+/-- If `l₁ ++ l₂ ≤ l₁' ++ l₂'`, where `l₁` and `l₁'` have the same length, then inserting `m ≤ m'`
+of the same length after `l₁` and `l₁'` keeps the lexicographic order. -/
+theorem append_append_le_append_append_of_length_eq
+    {l₁ l₁' m m' l₂ l₂' : List α} (hl : l₁.length = l₁'.length) (hm : m.length = m'.length)
+    (hmm : m ≤ m') (h : l₁ ++ l₂ ≤ l₁' ++ l₂') : l₁ ++ (m ++ l₂) ≤ l₁' ++ (m' ++ l₂') := by
+  rw [← not_lt, append_lt_append_iff_of_length_eq hl.symm] at h ⊢
+  rw [append_lt_append_iff_of_length_eq hm.symm]
+  rintro (h₁ | ⟨h₁, h₂ | ⟨-, h₂⟩⟩)
+  · exact h (.inl h₁)
+  · exact hmm.not_gt h₂
+  · exact h (.inr ⟨h₁, h₂⟩)
 
 /-- Increasing the next letter of a prefix of an upper bound gives a strict upper bound. -/
 theorem lt_take_append_singleton_of_le {u v : List α} (h : u ≤ v) {i : ℕ}

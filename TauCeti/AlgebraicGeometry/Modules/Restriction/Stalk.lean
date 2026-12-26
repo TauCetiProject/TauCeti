@@ -27,6 +27,8 @@ an affine open cover, where the affine cohomology and base change theorems apply
   semilinear along `f.stalkMap x`.
 * `AlgebraicGeometry.Scheme.Modules.restrictStalkLinearEquiv`: the linear form of this
   identification, with scalars on the target restricted along the inverse stalk map.
+* `AlgebraicGeometry.Scheme.Modules.nontrivial_stalk_iff_of_restrict_iso`: modules with
+  isomorphic restrictions along `f` have nontrivial stalks at the same points of its image.
 -/
 
 public section
@@ -118,5 +120,14 @@ theorem restrictStalkLinearEquiv_symm_apply (m : M.presheaf.stalk (f x)) :
   unfold restrictStalkLinearEquiv restrictStalkAddEquiv
   exact (congrFun (AddEquiv.coe_toLinearEquiv_symm _ _) m).trans
     (Iso.addCommGroupIsoToAddEquiv_symm_apply _ _)
+
+variable {M} in
+/-- Two modules whose restrictions along an open immersion `f` are isomorphic have nontrivial
+stalks at the same points of the image of `f`. -/
+theorem nontrivial_stalk_iff_of_restrict_iso {N : Y.Modules} (e : M.restrict f ≅ N.restrict f) :
+    Nontrivial (M.presheaf.stalk (f x)) ↔ Nontrivial (N.presheaf.stalk (f x)) :=
+  ((restrictStalkAddEquiv f M x).symm.trans <|
+    ((stalkFunctor x).mapIso e).addCommGroupIsoToAddEquiv.trans
+      (restrictStalkAddEquiv f N x)).toEquiv.nontrivial_congr
 
 end AlgebraicGeometry.Scheme.Modules

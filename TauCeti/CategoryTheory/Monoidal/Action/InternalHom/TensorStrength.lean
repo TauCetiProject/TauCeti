@@ -156,15 +156,23 @@ instance internalHomTensorStrength_isIso (X : C) [HasRightDual X] (n : M) :
         internalHomComp adj adj (X ⊙ₗ n) := by
   exact internalHomTensorStrength_comp adj adj X n
 
-/-- The internal endomorphism action is tensor comparison followed by the represented counit. -/
-theorem internalHomComp_self_eq_strength_counit (n : M) :
-    internalHomComp adj adj n =
-      internalHomTensorStrength adj (R.obj n) m ≫ R.map (adj.counit.app n) := by
-  rw [← internalHomEval_eq_counit_app]
+/-- Composition of internal Homs, starting from `f : X ⟶ S.obj p`, is tensor comparison followed by
+the transpose of `f`. -/
+@[reassoc] theorem whiskerRight_comp_internalHomComp {n : M} {S : M ⥤ C}
+    (adjS : actionRight C n ⊣ S) {X : C} {p : M} (f : X ⟶ S.obj p) :
+    f ▷ R.obj n ≫ internalHomComp adj adjS p =
+      internalHomTensorStrength adj X n ≫ R.map (f ⊵ₗ n ≫ internalHomEval adjS p) := by
   apply internalHom_hom_ext adj
-  simp only [comp_actionHomLeft, Category.assoc, internalHomEval_naturality]
-  rw [← Category.assoc, internalHomTensorStrength_eval, internalHomComp_eval]
-  simp only [Category.assoc]
+  simp only [comp_actionHomLeft, Category.assoc, internalHomEval_naturality, internalHomComp_eval,
+    whiskerRight_actionHomLeft, Iso.inv_hom_id_assoc]
+  rw [← action_exchange_assoc, ← Category.assoc (internalHomTensorStrength adj X n ⊵ₗ m),
+    internalHomTensorStrength_eval, Category.assoc]
+
+/-- Composition of internal Homs is tensor comparison followed by evaluation. -/
+theorem internalHomComp_eq_strength_eval {n : M} {S : M ⥤ C} (adjS : actionRight C n ⊣ S) (p : M) :
+    internalHomComp adj adjS p =
+      internalHomTensorStrength adj (S.obj p) n ≫ R.map (internalHomEval adjS p) := by
+  simpa using whiskerRight_comp_internalHomComp adj adjS (𝟙 (S.obj p))
 
 /-- The free generator followed by tensor comparison is the unit of the action adjunction. -/
 theorem internalHomTensorStrength_one (X : C) :

@@ -7,8 +7,13 @@ module
 
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
+import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.TensorProduct.Free
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.Algebra.Module.Projective.LinearMap
+import TauCeti.Algebra.Module.Torsion.Finite
 import TauCeti.Algebra.MonoidAlgebra.Center
+import TauCeti.LinearAlgebra.TensorProduct.Hom
 import TauCeti.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.LinearAlgebra.Matrix.Spanning
 
@@ -21,6 +26,13 @@ the fibre of `ρ` over some field `k` is absolutely irreducible, so is its fibre
 is nonzero in `k`, hence in `K`. Over a field `A = k`, applied to `k` itself, this says that
 absolute irreducibility is unchanged by extension of scalars to any field.
 
+Conversely, when the operators `ρ g` span the endomorphisms of `K ⊗_A V`, for `K` a localization
+of `A` at a submonoid `S`, such as the fraction field of `A`, their `A`-span need not be all of
+`End_A(V)`, but it contains `d • End_A(V)` for a single `d ∈ S`: the quotient of `End_A(V)` by this
+span is finitely generated and vanishes after inverting `S`. For a lattice over a discrete
+valuation ring this bounds, uniformly in `m`, how far the reductions modulo `ϖ ^ m` are from being
+absolutely irreducible.
+
 ## Main results
 
 * `Representation.isAbsolutelyIrreducible_baseChange_of_baseChange`: absolute irreducibility of one
@@ -32,11 +44,15 @@ absolute irreducibility is unchanged by extension of scalars to any field.
   acts as the identity after every extension of scalars.
 * `Representation.isAbsolutelyIrreducible_baseChange_iff`: over a field, a representation is
   absolutely irreducible exactly when its extension of scalars to a field is.
+* `Representation.exists_mem_smul_top_le_span_range`: if the operators `ρ g` span the
+  endomorphisms after localizing at `S`, then their `A`-span contains `d • End_A(V)` for some
+  `d ∈ S`.
 -/
 
 public section
 
 open TensorProduct
+open scoped Pointwise
 
 namespace Representation
 
@@ -105,6 +121,33 @@ theorem asAlgebraHom_baseChange_mapRingHom_eq_one [Module.Free A V] (K : Type*) 
       hfc).resolve_left hfρ
   rw [asAlgebraHom_baseChange_mapRingHom, hone, Module.End.one_eq_id, LinearMap.baseChange_id,
     Module.End.one_eq_id]
+
+/-- **The span of a representation with spanning localization has bounded index.** Let `ρ` be a
+representation on a finite projective module `V` over a commutative ring `A`, and let `K` be the
+localization of `A` at a submonoid `S`, for instance the fraction field of `A`. If the operators of
+`K ⊗_A V` span `End_K(K ⊗_A V)`, for instance when it is absolutely irreducible, then some `d ∈ S`
+multiplies every endomorphism of `V` into the `A`-span of the operators `ρ g`. -/
+theorem exists_mem_smul_top_le_span_range [Module.Projective A V] [Module.Finite A V]
+    (S : Submonoid A) (K : Type*) [CommRing K] [Algebra A K] [IsLocalization S K]
+    (h : Submodule.span K (Set.range (baseChange K ρ)) = ⊤) :
+    ∃ d ∈ S, d • (⊤ : Submodule A (Module.End A V)) ≤ Submodule.span A (Set.range ρ) := by
+  -- Extension of scalars `End_A(V) → End_K(K ⊗_A V)` is a localization at `S`.
+  have : IsLocalizedModule S (LinearMap.baseChangeHom A K V V) :=
+    (isLocalizedModule_iff_isBaseChange S K _).mpr (LinearMap.isBaseChange_baseChangeHom A K V V)
+  -- So the quotient of `End_A(V)` by the span is `S`-torsion, and, being finite, is killed by a
+  -- single element of `S`.
+  have htop : (Submodule.span A (Set.range ρ)).localized' K S
+      (LinearMap.baseChangeHom A K V V) = ⊤ := by
+    rw [Submodule.localized'_span, ← Set.range_comp, ← h]
+    congr 2
+    ext g : 1
+    simp
+  obtain ⟨d, hd, hdt⟩ := Module.IsTorsion'.exists_isTorsionBy_of_finite
+    (((Submodule.span A (Set.range ρ)).isTorsion'_quotient_iff_localized'_eq_top (A := K)
+      (N := K ⊗[A] V →ₗ[K] K ⊗[A] V) S (LinearMap.baseChangeHom A K V V)).mpr htop)
+  refine ⟨d, hd, fun x hx ↦ ?_⟩
+  obtain ⟨y, -, rfl⟩ := hx
+  exact (Module.isTorsionBy_quotient_iff _ d).mp hdt y
 
 end Ring
 
