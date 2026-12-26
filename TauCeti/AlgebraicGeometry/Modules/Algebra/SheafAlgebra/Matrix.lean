@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Unique
 public import Mathlib.RingTheory.MatrixAlgebra
 public import TauCeti.Algebra.Matrix.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.SheafAlgebra.Tensor
+public import TauCeti.CategoryTheory.Monoidal.Mon.EqToHom
 
 /-!
 # Matrix algebras over the structure sheaf
@@ -80,8 +81,7 @@ def pullbackIntMatrixIso (f : X ⟶ Spec (.of (ULift.{u} ℤ))) :
   eqToIso (pullback_obj_ofAlgebra_int_matrix n f)
 
 variable {X} in
-/-- `pullbackIntMatrixIso` is the transport along `pullback_obj_ofAlgebra_int_matrix`. Its
-underlying morphism of modules is then given by `eqToHom_hom_hom`. -/
+/-- `pullbackIntMatrixIso` is the transport along `pullback_obj_ofAlgebra_int_matrix`. -/
 theorem pullbackIntMatrixIso_hom (f : X ⟶ Spec (.of (ULift.{u} ℤ))) :
     (pullbackIntMatrixIso n f).hom = eqToHom (pullback_obj_ofAlgebra_int_matrix n f) :=
   (rfl)
@@ -92,6 +92,14 @@ variable {X} in
 theorem pullbackIntMatrixIso_inv (f : X ⟶ Spec (.of (ULift.{u} ℤ))) :
     (pullbackIntMatrixIso n f).inv = eqToHom (pullback_obj_ofAlgebra_int_matrix n f).symm :=
   (rfl)
+
+variable {X} in
+/-- On underlying modules `pullbackIntMatrixIso` is the transport along the equality of modules
+induced by `pullback_obj_ofAlgebra_int_matrix`. -/
+theorem pullbackIntMatrixIso_hom_hom_hom (f : X ⟶ Spec (.of (ULift.{u} ℤ))) :
+    (pullbackIntMatrixIso n f).hom.hom.hom =
+      eqToHom (congrArg (·.obj.X) (pullback_obj_ofAlgebra_int_matrix n f)) := by
+  simp [pullbackIntMatrixIso_hom]
 
 variable {X} in
 /-- The pullback of a matrix algebra is the matrix algebra of the same size. -/
