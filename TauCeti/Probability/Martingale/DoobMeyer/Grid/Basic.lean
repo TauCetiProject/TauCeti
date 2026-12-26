@@ -344,10 +344,9 @@ along grids is nondecreasing. -/
 theorem monotone_sum_smul_gridPredictablePart [PosSMulMono ℝ E] (hX : Submartingale X ℱ μ)
     {κ : Type*} {g : κ → ℕ → ι} (hg : ∀ m, Monotone (g m)) (N : κ → ℕ) {w : κ →₀ ℝ} (hw : 0 ≤ w) :
     ∀ᵐ ω ∂μ, Monotone fun t ↦
-      (w.sum fun m c ↦ c • gridPredictablePart X ℱ μ (g m) (N m)) t ω := by
+      w.sum fun m c ↦ c • gridPredictablePart X ℱ μ (g m) (N m) t ω := by
   filter_upwards [(ae_ball_iff w.support.countable_toSet).2 fun m _ ↦
     hX.monotone_gridPredictablePart (hg m) (N m)] with ω hω s t hst
-  simp only [Finsupp.sum, Finset.sum_apply, Pi.smul_apply]
   exact Finset.sum_le_sum fun m hm ↦ smul_le_smul_of_nonneg_left (hω m hm hst) (hw m)
 
 /-- For a submartingale, almost every path of the compensator along a grid is nonnegative. -/

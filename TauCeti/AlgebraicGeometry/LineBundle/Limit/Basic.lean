@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Limit
+import TauCeti.AlgebraicGeometry.Limits.BaseChange
 import TauCeti.AlgebraicGeometry.Limits.SpreadingOut
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Sections
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
@@ -598,20 +599,6 @@ theorem exists_isAmple_pullback (hc : IsLimit c) [∀ i, CompactSpace (F.obj i)]
     exact hz
   · exact ht' ▸ (ht y.val).preimage e
 
-section QcqsRestriction
-
-local instance {i : I} {j k : Over i} (f : j ⟶ k) :
-    IsAffineHom ((Over.forget i ⋙ F).map f) :=
-  inferInstanceAs (IsAffineHom (F.map f.left))
-
-local instance {i : I} [CompactSpace (F.obj i)] (j : Over i) :
-    CompactSpace ((Over.forget i ⋙ F).obj j) :=
-  QuasiCompact.compactSpace_of_compactSpace (F.map j.hom)
-
-local instance {i : I} [QuasiSeparatedSpace (F.obj i)] (j : Over i) :
-    QuasiSeparatedSpace ((Over.forget i ⋙ F).obj j) :=
-  quasiSeparatedSpace_of_quasiSeparated (F.map j.hom)
-
 /-- **Triviality of a line bundle descends to a finite stage of a limit.** Let `F` be a cofiltered
 diagram of schemes with affine transition morphisms and limit cone `c`, and let `a` be a
 line-bundle class on a quasi-compact quasi-separated stage `F i`. If the pullback of `a` to the
@@ -663,8 +650,6 @@ theorem exists_lineBundleClass_pullback_eq (hc : IsLimit c) (i₀ : I)
   refine ⟨i.left, LineBundleClass.mk M, ?_⟩
   rw [LineBundleClass.pullback_mk]
   exact LineBundleClass.mk_eq_mk_iff.mpr ⟨(SheafOfModules.isInvertible c.pt).ι.mapIso e⟩
-
-end QcqsRestriction
 
 /-- Two classes with the same pullback to a cofiltered limit with affine transitions and a
 quasi-compact quasi-separated stage agree at a common refinement. -/
