@@ -254,6 +254,8 @@ def rTensorRight (f : M →ₗ[Aᵐᵒᵖ] M') :
     exact map_smul_right T (f.restrictScalars k) LinearMap.id
       (fun a m ↦ f.map_smul (op a) m) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) t z
 
+/-- On every balanced tensor, the right-equivariant map `rTensorRight` agrees by definition
+with `rTensor`. -/
 @[simp]
 theorem rTensorRight_apply (f : M →ₗ[Aᵐᵒᵖ] M') (z : BalancedTensorProduct k A M N) :
     rTensorRight k N T f z = rTensor k N f z := (rfl)

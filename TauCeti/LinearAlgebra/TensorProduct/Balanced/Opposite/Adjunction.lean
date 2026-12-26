@@ -59,6 +59,7 @@ theorem bimodRightFunctor_obj_smul_tmul (N : ModuleCat.{v} Aᵐᵒᵖ) (b : Bᵐ
       tmul ℤ A n (b • m) :=
   smul_tmul_right Bᵐᵒᵖ b n m
 
+/-- `- ⊗_A M` applies a map to the first factor of a pure tensor. -/
 @[simp]
 theorem bimodRightFunctor_map_hom_tmul {N N' : ModuleCat.{v} Aᵐᵒᵖ} (f : N ⟶ N') (n : N) (m : M) :
     ((bimodRightFunctor A B M).map f).hom (tmul ℤ A n m) = tmul ℤ A (f.hom n) m :=
@@ -86,11 +87,13 @@ def bimodRightFunctorIso :
       exact reverseEquiv_map ℤ A h h (f.hom.restrictScalars ℤ) LinearMap.id
         (fun a n ↦ f.hom.map_smul (op a) n) (fun _ _ ↦ rfl) z
 
+/-- Reversal sends `n ⊗_A m` to `m ⊗_{Aᵐᵒᵖ} n`. -/
 @[simp]
 theorem bimodRightFunctorIso_hom_app_hom_tmul (N : ModuleCat.{v} Aᵐᵒᵖ) (n : N) (m : M) :
     ((bimodRightFunctorIso A B M h).hom.app N).hom (tmul ℤ A n m) = tmul ℤ Aᵐᵒᵖ m n :=
   reverseEquiv_tmul ℤ A h n m
 
+/-- Inverse reversal sends `m ⊗_{Aᵐᵒᵖ} n` to `n ⊗_A m`. -/
 @[simp]
 theorem bimodRightFunctorIso_inv_app_hom_tmul (N : ModuleCat.{v} Aᵐᵒᵖ) (m : M) (n : N) :
     ((bimodRightFunctorIso A B M h).inv.app N).hom (tmul ℤ Aᵐᵒᵖ m n) = tmul ℤ A n m :=
@@ -108,6 +111,7 @@ The double-opposite action on `M` comes from its given left `A`-action. -/
 abbrev bimodHomLeft : ModuleCat.{v} Bᵐᵒᵖ ⥤ ModuleCat.{v} Aᵐᵒᵖ :=
   bimodHomRight Bᵐᵒᵖ Aᵐᵒᵖ M
 
+/-- The right action of `a : A` on `f` precomposes `f` with left multiplication by `a` on `M`. -/
 @[simp]
 theorem bimodHomLeft_obj_op_smul_apply (X : ModuleCat.{v} Bᵐᵒᵖ) (a : A)
     (f : (bimodHomLeft A B M).obj X) (m : M) :

@@ -142,6 +142,7 @@ attribute [local instance 100] rightModule leftModule
 
 /-- Reversing factors carries an outer action on the second factor to the same action on the
 first factor over the opposite ring. -/
+@[simp]
 theorem reverseEquiv_smul_right (T : Type*) [Semiring T] [Module T W] [SMulCommClass T k W]
     [SMulCommClass S T W] [SMulCommClass T Sᵐᵒᵖᵐᵒᵖ W]
     (h : ∀ (s : S) (w : W), op (op s) • w = s • w) (t : T)
