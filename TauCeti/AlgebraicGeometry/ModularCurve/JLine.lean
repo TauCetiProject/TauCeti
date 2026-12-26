@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GeometricJ
+public import TauCeti.AlgebraicGeometry.AffineSpace.Line
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 

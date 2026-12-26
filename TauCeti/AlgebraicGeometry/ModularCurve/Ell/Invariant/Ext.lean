@@ -77,8 +77,7 @@ theorem invariant_ext_of_isReduced (t t' : ∀ X : EllObj B, X.base ⟶ T)
   let c := A.chart i
   let m := chartArrow X c
   apply (cancel_epi c.baseIso.inv).mp
-  -- The open cover map is the base map of the chosen chart.
-  change c.baseIso.inv ≫ c.baseMap ≫ t X = c.baseIso.inv ≫ c.baseMap ≫ t' X
+  dsimp only [PointedWeierstrassAtlas.openCover_X, PointedWeierstrassAtlas.openCover_f]
   rw [← Category.assoc, ← Category.assoc]
   exact (ht m).trans ((hmodel _ _).trans (ht' m).symm)
 

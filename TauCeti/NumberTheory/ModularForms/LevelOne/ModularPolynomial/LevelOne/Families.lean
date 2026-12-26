@@ -11,8 +11,8 @@ public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Level
 /-!
 # The normalized modular equation on level-one families
 
-An elliptic curve over a scheme over a field defines a natural map to the normalization of the
-level-one modular equation. Both plane coordinates pull back to its geometric j-invariant.
+Over an integrally closed domain an elliptic family defines a natural map to the normalization
+of the level-one modular equation. Both plane coordinates pull back to its geometric j-invariant.
 -/
 
 public section
@@ -26,7 +26,7 @@ open TauCeti.AlgebraicGeometry
 
 universe u
 
-variable {K : Type u} [Field K]
+variable {K : Type u} [CommRing K] [IsDomain K] [IsIntegrallyClosed K]
 
 local notation "A₁" => ModularPolynomialCoordinateRing 1 K
 local notation "η" => Scheme.fromSpecStalk (modularPolynomialPlane 1 K)
@@ -45,14 +45,39 @@ theorem toLevelOneModularPolynomialNormalization_comp_inv :
       E.toJLine s := by
   simp [toLevelOneModularPolynomialNormalization]
 
+/-- The normalized classifying morphism lies over the specified coefficient map. -/
+@[reassoc (attr := simp)]
+theorem toLevelOneModularPolynomialNormalization_fromNormalization_modularPolynomialPlaneToSpec :
+    toLevelOneModularPolynomialNormalization E s ≫ (η).fromNormalization ≫
+      modularPolynomialPlaneToSpec 1 K = s := by
+  rw [toLevelOneModularPolynomialNormalization, Category.assoc,
+    jLineNormalizationIso_hom_fromNormalization_modularPolynomialPlaneToSpec,
+    EllipticCurveGeom.toJLine_comp_SpecMap_C]
+
+/-- Over a fixed base, the classifying morphisms agree exactly when the j-invariants agree. -/
+theorem toLevelOneModularPolynomialNormalization_eq_iff (F : EllipticCurveGeom S) :
+    toLevelOneModularPolynomialNormalization E s = toLevelOneModularPolynomialNormalization F s ↔
+      E.j = F.j := by
+  rw [toLevelOneModularPolynomialNormalization, toLevelOneModularPolynomialNormalization,
+    cancel_mono, EllipticCurveGeom.toJLine_eq_iff]
+
+/-- Pullback of an elliptic family pulls back its classifying morphism. -/
+@[simp] theorem toLevelOneModularPolynomialNormalization_baseChange {S' : Scheme.{u}}
+    (f : S' ⟶ S) :
+    toLevelOneModularPolynomialNormalization (E.baseChange f) (f ≫ s) =
+      f ≫ toLevelOneModularPolynomialNormalization E s := by
+  rw [toLevelOneModularPolynomialNormalization, EllipticCurveGeom.toJLine_baseChange,
+    Category.assoc, toLevelOneModularPolynomialNormalization]
+
 /-- Pulling a plane polynomial back along the level-one family morphism substitutes the geometric
 j-invariant of the family for both variables. -/
 @[simp] theorem toLevelOneModularPolynomialNormalization_fromNormalization_appTop (p : K[X][Y]) :
-    (toLevelOneModularPolynomialNormalization E s ≫ (η).fromNormalization).appTop
+    (toLevelOneModularPolynomialNormalization E s).appTop
+      ((η).fromNormalization.appTop
         ((Scheme.ΓSpecIso (.of A₁)).inv
-          (Ideal.Quotient.mk (modularPolynomialPlaneIdeal 1 K) p)) =
+          (Ideal.Quotient.mk (modularPolynomialPlaneIdeal 1 K) p))) =
       (p.eval X).eval₂ ((Scheme.ΓSpecIso (.of K)).inv ≫ s.appTop).hom E.j := by
-  rw [toLevelOneModularPolynomialNormalization, Category.assoc, Scheme.Hom.comp_appTop,
+  rw [toLevelOneModularPolynomialNormalization, Scheme.Hom.comp_appTop,
     CommRingCat.comp_apply, jLineNormalizationIso_hom_fromNormalization_appTop,
     EllipticCurveGeom.toJLine_appTop]
 

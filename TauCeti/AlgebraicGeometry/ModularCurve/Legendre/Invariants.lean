@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.Legendre.Line
 import Mathlib.RingTheory.LocalProperties.Reduced
 import TauCeti.RingTheory.Polynomial.Nilpotent
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
-import TauCeti.AlgebraicGeometry.RationalPoint.Geometric
+import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.UniversalProperty
 
 /-!
@@ -69,22 +69,17 @@ theorem EllObj.SpecMap_anharmonicGroup_comp_invariant_legendre [Invertible (2 : 
   let f := Spec.map (CommRingCat.ofHom σ.val.toRingEquiv.toRingHom)
   let s : Spec (.of A) ⟶ B := Spec.map (CommRingCat.ofHom (algebraMap R A))
   let E := legendreCurve R
-  have hs : f ≫ s = s := by
-    rw [← Spec.map_comp]
-    apply congrArg Spec.map
-    apply CommRingCat.hom_ext
-    ext x
-    -- The composite acts on coefficients through the underlying automorphism.
-    change σ.val (algebraMap R A x) = algebraMap R A x
-    rw [IsScalarTower.algebraMap_apply R R[X] A, σ.val.commutes]
+  have hs : f ≫ s = s :=
+    Spec.map_algHom_comp_map_algebraMap (σ.val.restrictScalars R)
   have hj : (E.baseChange f).j = E.j := by
     rw [EllipticCurveGeom.j_baseChange]
     simp only [E, legendreCurve_j]
     rw [Spec.map_appTop_ΓSpecIso_inv]
     apply congrArg ((Scheme.ΓSpecIso (.of A)).inv ·)
-    -- The underlying ring map of the bundled automorphism acts by σ.val.
-    change σ.val (256 * algebraMap R[X] A X) = _
-    rw [map_mul, map_ofNat, σ.val.commutes]
+    rw [map_mul, map_ofNat]
+    -- The concrete category coercion hides the ring hom from simp. Apply the
+    -- automorphism's scalar law directly to the remaining factor.
+    exact congrArg (256 * ·) (σ.val.commutes X)
   let ρ := (L).baseChangeHom (T := Over.mk s) (Over.homMk f hs)
   have hρ := ht ρ
   rw [baseChangeHom_base] at hρ
@@ -146,13 +141,6 @@ theorem legendre_geometricPoints_surjective
     rw [IsFinite.SpecMap_iff]
     exact RingHom.finite_algebraMap.mpr inferInstance
   have : Surjective i := ⟨PrimeSpectrum.comap_surjective_of_faithfullyFlat⟩
-  intro v
-  obtain ⟨x, -⟩ := (pullback.snd i v).surjective default
-  obtain ⟨g, hg, -⟩ := (pullback.snd i v).exists_comp_eq_and_apply_eq_of_isAlgClosed (Ω := K) x
-  refine ⟨g ≫ pullback.fst i v, ?_⟩
-  -- The map of the u-line is the second leg of this pullback square.
-  change (g ≫ pullback.fst i v) ≫ i = v
-  rw [Category.assoc, pullback.condition, ← Category.assoc, hg]
-  simp
+  exact fun v ↦ (i.exists_comp_eq_iff_mem_range v).mpr (i.surjective _)
 
 end TauCeti.AlgebraicGeometry

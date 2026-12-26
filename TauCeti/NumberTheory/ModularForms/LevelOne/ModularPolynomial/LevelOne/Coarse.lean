@@ -11,8 +11,9 @@ public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Level
 /-!
 # Universal property of the normalized level-one modular equation
 
-In characteristic different from two and three, the normalization of Φ₁ = 0 has the
-universal property of the coarse j-line. This includes the rational case of Katz–Mazur 8.2.1.
+Over an integrally closed domain with 2 invertible and 6 nonzero, the normalization of
+Φ₁ = 0 has the universal property of the coarse j-line. This includes the rational case
+of Katz–Mazur 8.2.1.
 The geometric point conditions are `exists_toLevelOneModularPolynomialNormalization_eq` and
 `toLevelOneModularPolynomialNormalization_eq_iff_exists_iso`.
 
@@ -32,7 +33,7 @@ open TauCeti.AlgebraicGeometry
 
 universe u
 
-variable {K : Type u} [Field K] [NeZero ((6 : ℕ) : K)]
+variable {K : Type u} [CommRing K] [IsDomain K] [IsIntegrallyClosed K] [Invertible (2 : K)]
 
 local notation "B" => Spec (CommRingCat.of K)
 local notation "η" => Scheme.fromSpecStalk (modularPolynomialPlane 1 K)
@@ -40,13 +41,10 @@ local notation "η" => Scheme.fromSpecStalk (modularPolynomialPlane 1 K)
 
 /-- Every scheme-valued natural invariant factors uniquely through the level-one family maps. -/
 theorem existsUnique_toLevelOneModularPolynomialNormalization_desc {T : Scheme.{u}}
-    (t : ∀ X : EllObj B, X.base ⟶ T)
+    (h6 : (6 : K) ≠ 0) (t : ∀ X : EllObj B, X.base ⟶ T)
     (ht : ∀ {W X : EllObj B} (f : W ⟶ X), f.base ≫ t X = t W) :
     ∃! k : (η).normalization ⟶ T, ∀ X : EllObj B,
       toLevelOneModularPolynomialNormalization X.curve X.structureMap ≫ k = t X := by
-  have h6 : (6 : K) ≠ 0 := NeZero.ne ((6 : ℕ) : K)
-  have h2 : IsUnit (2 : K) := isUnit_of_dvd_unit ⟨3, by norm_num⟩ (isUnit_iff_ne_zero.mpr h6)
-  let := h2.invertible
   obtain ⟨k, hk, hu⟩ := EllObj.existsUnique_toJLine_desc K t ht
     (mem_nonZeroDivisors_iff_ne_zero.mpr h6)
   refine ⟨(jLineNormalizationIso K).inv ≫ k, fun X ↦ ?_, fun l hl ↦ ?_⟩

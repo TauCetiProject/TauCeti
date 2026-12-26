@@ -50,18 +50,16 @@ private theorem exists_legendre_rescaling :
   refine ⟨asIso (Spec.map φ), ?_⟩
   rw [asIso_hom, ← Spec.map_comp]
   apply Scheme.Hom.ext_toSpecPolynomial
-  · rw [EllipticCurveGeom.toJLine_comp_SpecMap_C, ← Spec.map_comp]
-    apply congrArg Spec.map
-    apply CommRingCat.hom_ext
-    ext x
-    -- On constants the composite first applies e, then the scalar map.
-    change algebraMap R[X] A (e (algebraMap R R[X] x)) = algebraMap R A x
-    rw [e.commutes, IsScalarTower.algebraMap_apply R R[X] A]
+  · rw [EllipticCurveGeom.toJLine_comp_SpecMap_C, Spec.map_comp, Category.assoc]
+    exact (congrArg (π ≫ ·) (Spec.map_algHom_comp_map_algebraMap e)).trans
+      (Spec.algebraMap_comp_algebraMap R R[X] A)
   · rw [Spec.map_appTop_ΓSpecIso_inv, EllipticCurveGeom.toJLine_appTop, eval₂_X, legendreCurve_j]
     apply congrArg (fun z ↦ (Scheme.ΓSpecIso (.of A)).inv z)
-    -- Evaluate the same composite ring hom on X.
-    change algebraMap R[X] A (e X) = _
-    simp only [e, algEquivCMulXAddC_apply, aeval_X, map_zero, add_zero, map_mul, map_ofNat]
+    rw [CommRingCat.comp_apply, CommRingCat.ofHom_apply]
+    dsimp only [φ, RingEquiv.toCommRingCatIso]
+    rw [CommRingCat.ofHom_apply, AlgEquiv.toRingEquiv_toRingHom]
+    simp only [RingHom.coe_coe, e, algEquivCMulXAddC_apply, aeval_X, map_zero, add_zero,
+      map_mul, map_ofNat]
 
 variable {T : Scheme.{u}}
 

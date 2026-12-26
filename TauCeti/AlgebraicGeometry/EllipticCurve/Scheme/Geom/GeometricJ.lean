@@ -45,9 +45,13 @@ theorem j_eq_of_unpointed_iso {S : Scheme.{u}} {E F : EllipticCurveGeom S}
   have hτ : F.zero ≫ τ.hom = E.zero ≫ e.hom := by
     have h := congrArg Over.Hom.left (one_comp_leftTranslation_hom P)
     rw [Over.comp_left, hom_one_left, Over.tensorUnit_hom] at h
-    exact (congrArg (· ≫ τ.hom) (Category.id_comp F.zero).symm).trans h
+    dsimp only [P, Over.homMk_left] at h
+    dsimp only [τ, Functor.mapIso_hom, Over.forget_map]
+    exact (congrArg (· ≫ (leftTranslation P).hom.left) (Category.id_comp F.zero).symm).trans h
   apply j_eq_of_iso (e ≪≫ τ.symm)
-  · have hw : τ.inv ≫ F.structureMap = F.structureMap := Over.w (leftTranslation P).inv
+  · have hw : τ.inv ≫ F.structureMap = F.structureMap := by
+      dsimp only [τ, Functor.mapIso_inv, Over.forget_map]
+      simpa only [Over.mk_hom] using Over.w (leftTranslation P).inv
     rw [Iso.trans_hom, Iso.symm_hom, Category.assoc, hw, he]
   · rw [Iso.trans_hom, Iso.symm_hom, ← Category.assoc, ← hτ, Category.assoc,
       Iso.hom_inv_id, Category.comp_id]

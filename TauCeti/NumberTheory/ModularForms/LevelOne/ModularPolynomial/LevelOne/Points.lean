@@ -26,7 +26,7 @@ open TauCeti.AlgebraicGeometry
 
 universe u
 
-variable {k : Type u} [Field k]
+variable {k : Type u} [CommRing k] [IsDomain k]
 
 local notation "A₁" => ModularPolynomialCoordinateRing 1 k
 local notation "η" => Scheme.fromSpecStalk (modularPolynomialPlane 1 k)
@@ -55,20 +55,24 @@ theorem levelOneNormalizationCoordinate_def (f : S ⟶ (η).normalization) :
   rw [levelOneNormalizationCoordinate_def, Category.assoc, Scheme.Hom.comp_appTop,
     CommRingCat.comp_apply, levelOneNormalizationCoordinate_def]
 
+variable [IsIntegrallyClosed k]
+
 /-- The first plane coordinate is the standard coordinate on the j-line. -/
 @[simp] theorem levelOneNormalizationCoordinate_jLineNormalizationIso_hom :
     levelOneNormalizationCoordinate (jLineNormalizationIso k).hom =
       (Scheme.ΓSpecIso (.of k[X])).inv X := by
-  rw [levelOneNormalizationCoordinate_def, jLineNormalizationIso_hom_fromNormalization_appTop,
+  rw [levelOneNormalizationCoordinate_def, Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
+    jLineNormalizationIso_hom_fromNormalization_appTop,
     eval_C]
 
 /-- The structure map and first coordinate determine a map to the normalization. -/
 theorem levelOneNormalization_ext {f g : S ⟶ (η).normalization}
-    (hs : f ≫ (jLineNormalizationIso k).inv ≫ Spec.map (CommRingCat.ofHom (C : k →+* k[X])) =
-      g ≫ (jLineNormalizationIso k).inv ≫ Spec.map (CommRingCat.ofHom (C : k →+* k[X])))
+    (hs : f ≫ (η).fromNormalization ≫ modularPolynomialPlaneToSpec 1 k =
+      g ≫ (η).fromNormalization ≫ modularPolynomialPlaneToSpec 1 k)
     (h : levelOneNormalizationCoordinate f = levelOneNormalizationCoordinate g) : f = g := by
   apply (cancel_mono (jLineNormalizationIso k).inv).mp
-  apply Scheme.Hom.ext_toSpecPolynomial (by simpa only [Category.assoc] using hs)
+  apply Scheme.Hom.ext_toSpecPolynomial (by
+    simpa only [Category.assoc, jLineNormalizationIso_inv_comp_SpecMap_C] using hs)
   have hc (v : S ⟶ (η).normalization) :
       (v ≫ (jLineNormalizationIso k).inv).appTop ((Scheme.ΓSpecIso (.of k[X])).inv X) =
         levelOneNormalizationCoordinate v := by
@@ -80,22 +84,22 @@ theorem levelOneNormalization_ext {f g : S ⟶ (η).normalization}
 @[simp] theorem levelOneNormalizationCoordinate_toLevelOneModularPolynomialNormalization
     (E : EllipticCurveGeom S) (s : S ⟶ Spec (.of k)) :
     levelOneNormalizationCoordinate (toLevelOneModularPolynomialNormalization E s) = E.j := by
-  rw [levelOneNormalizationCoordinate_def,
+  rw [levelOneNormalizationCoordinate_def, Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
     toLevelOneModularPolynomialNormalization_fromNormalization_appTop, eval_C, eval₂_X]
 
 end Coordinate
 
-variable {K : Type u} [Field K]
+variable [IsIntegrallyClosed k] {K : Type u} [Field K]
 
 /-- Every field-valued point comes from an elliptic curve with the induced coefficient map. -/
 theorem exists_toLevelOneModularPolynomialNormalization_eq (f : Spec (.of K) ⟶ (η).normalization) :
     ∃ E : EllipticCurveGeom (Spec (.of K)),
-      toLevelOneModularPolynomialNormalization E (f ≫ (jLineNormalizationIso k).inv ≫
-        Spec.map (CommRingCat.ofHom (C : k →+* k[X]))) = f := by
+      toLevelOneModularPolynomialNormalization E (f ≫ (η).fromNormalization ≫
+        modularPolynomialPlaneToSpec 1 k) = f := by
   obtain ⟨E, hE⟩ := EllipticCurveGeom.exists_toJLine_eq (f ≫ (jLineNormalizationIso k).inv)
   refine ⟨E, (cancel_mono (jLineNormalizationIso k).inv).mp ?_⟩
   rw [toLevelOneModularPolynomialNormalization_comp_inv]
-  rwa [Category.assoc] at hE
+  rwa [Category.assoc, jLineNormalizationIso_inv_comp_SpecMap_C] at hE
 
 /-- The geometric fibres of the level-one family map are pointed isomorphism classes. -/
 theorem toLevelOneModularPolynomialNormalization_eq_iff_exists_iso [IsSepClosed K]
@@ -103,8 +107,6 @@ theorem toLevelOneModularPolynomialNormalization_eq_iff_exists_iso [IsSepClosed 
     toLevelOneModularPolynomialNormalization E s = toLevelOneModularPolynomialNormalization F s ↔
       ∃ e : E.carrier ≅ F.carrier, e.hom ≫ F.structureMap = E.structureMap ∧
         E.zero ≫ e.hom = F.zero := by
-  rw [← cancel_mono (jLineNormalizationIso k).inv,
-    toLevelOneModularPolynomialNormalization_comp_inv,
-    toLevelOneModularPolynomialNormalization_comp_inv, EllipticCurveGeom.toJLine_eq_iff_exists_iso]
+  rw [toLevelOneModularPolynomialNormalization_eq_iff, EllipticCurveGeom.j_eq_iff_exists_iso]
 
 end TauCeti.ModularForm

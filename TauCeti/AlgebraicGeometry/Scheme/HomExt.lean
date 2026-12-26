@@ -97,12 +97,11 @@ theorem ext_of_fromSpecResidueField_eq {X Y : Scheme.{u}} [IsReduced X] {f g : X
     simpa only [Scheme.Hom.comp_apply, Scheme.fromSpecResidueField_apply] using hx
   apply Scheme.Cover.hom_ext (Y.affineCover.pullback₁ f)
   intro i
+  dsimp only [Precoverage.ZeroHypercover.pullback₁, PreZeroHypercover.pullback₁]
   let j := Y.affineCover.f i
   have : IsOpenImmersion j := Y.affineCover.map_prop i
   let p := pullback.fst f j
   let q := pullback.snd f j
-  -- The map of the pulled-back affine cover is the first projection.
-  change p ≫ f = p ≫ g
   have hp : p ≫ f = q ≫ j := pullback.condition
   let g' := IsOpenImmersion.lift j (p ≫ g) (by
     rintro _ ⟨a, rfl⟩
