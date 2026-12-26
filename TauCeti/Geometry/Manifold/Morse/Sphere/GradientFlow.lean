@@ -8,15 +8,14 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import TauCeti.Geometry.Manifold.Flow.Basic
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
-public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
+public import TauCeti.Geometry.Manifold.Morse.GradientFlow
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
+import TauCeti.Analysis.ODE.ScalarLinear
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Geometry.Manifold.Flow.Complete
-import TauCeti.Geometry.Manifold.Morse.Sphere.Degenerate
+import TauCeti.Geometry.Manifold.Morse.Sphere.Meridian
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Gradient
@@ -56,9 +55,9 @@ dimension.
 * **The exact energy law for the round metric.** For the round metric the gradient of `h`
   has squared length `1 - h²` (`TauCeti.norm_mgradient_sphereHeight_sq`), so along `γ` the height
   satisfies `h' = -(1 - h²)`. Hence `(1 + h) / (1 - h)` decays exactly like `exp (-2 t)`
-  (`TauCeti.one_add_sphereHeight_div_one_sub_maximalIntegralCurve_neg_mgradient`). If `u` is the
-  angle of `γ t` from the south pole, then `h = -cos u` and `(1 + h) / (1 - h) = tan² (u / 2)`,
-  so `u = 2 arctan (tan (u₀ / 2) exp (-t))`
+  (`TauCeti.one_add_sphereHeight_div_one_sub_maximalIntegralCurve_neg_mgradient`). Now let
+  `x ≠ v`, and let `u` be the angle of `γ t` from the south pole. Then `h = -cos u` and
+  `(1 + h) / (1 - h) = tan² (u / 2)`, so `u = 2 arctan (tan (u₀ / 2) exp (-t))`
   (`TauCeti.angle_maximalIntegralCurve_neg_mgradient_sphereHeight`), the solution of the meridian
   equation `u' = -sin u`. The round distance is the angle
   (`TauCeti.riemannianEDist_sphere_of_ne_neg`), so this is also the Riemannian distance from `γ t`
@@ -84,19 +83,18 @@ dimension.
   exactly when `artanh r - artanh s < t`
   (`TauCeti.mapsTo_flowOf_neg_mgradient_sphereHeight_iff`); for the band `|h| ≤ 1 / 2` the exact
   crossing time is `log 3` (`TauCeti.mapsTo_flowOf_neg_mgradient_sphereHeight_half_iff`).
-* **The rate `exp (-t)` is exact.** The Riemannian distance from `γ t` to the south pole is at most
-  a constant times `exp (-t)` for large `t`
+* **The rate `exp (-t)` is exact off the poles.** The Riemannian distance from `γ t` to the south
+  pole is at most a constant times `exp (-t)` for every real `t` when `x ≠ v`
   (`TauCeti.exists_riemannianEDist_le_mul_exp_neg_maximalIntegralCurve_neg_mgradient_sphereHeight`),
-  and, when `x` is not a pole, at least a positive constant times `exp (-t)` for all `t ≥ 0`
+  and, when `x ≠ -v`, at least a positive constant times `exp (-t)` for all `t ≥ 0`
   (`TauCeti.exists_mul_exp_neg_le_riemannianEDist_maximalIntegralCurve_neg_mgradient_sphereHeight`).
-  So no rate `exp (-μ t)` with `μ > 1` holds
+  So when `x ≠ -v` no rate `exp (-μ t)` with `μ > 1` holds
   (`TauCeti.not_exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_sphereHeight`).
-  The optimal rate `1` matches the eigenvalue `1` of the Hessian of `h` at the south pole for the
-  round metric, in whose normal coordinates `h = -1 + |y|² / 2 + O(|y|⁴)`.
+  Hence for `x` other than both poles the optimal rate is `1`, which matches the eigenvalue `1` of
+  the Hessian of `h` at the south pole for the round metric, in whose
+  normal coordinates `h = -1 + |y|² / 2 + O(|y|⁴)`.
 
-The upper bound is the general estimate
-`TauCeti.exists_riemannianEDist_le_mul_sqrt_maximalIntegralCurve_neg_mgradient`, which bounds the
-distance by a multiple of `sqrt (h (γ t) + 1)`, combined with the energy law. The lower bound uses
+The upper bound is `arctan y ≤ y` applied to the formula for the distance. The lower bound uses
 that the chord in `E` is at most the round distance (`TauCeti.edist_le_riemannianEDist_sphere`),
 and that the squared chord from `γ t` to the south pole is `2 (1 + h (γ t))`.
 
@@ -141,14 +139,6 @@ private theorem sphereHeight_maximalIntegralCurve_neg_mgradient_le {t : ℝ} (ht
   mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic (contMDiff_sphereHeight (n := n) v)
     ⟨Ici_subset_maximalIntegralCurveInterval_neg_mgradient_sphereHeight ht, ht⟩
 
-/-- Forward in time, a negative gradient trajectory through a point other than the north pole
-stays strictly below height `1`. -/
-private theorem sphereHeight_maximalIntegralCurve_neg_mgradient_lt_one (hx : x ≠ v) {t : ℝ}
-    (ht : 0 ≤ t) :
-    sphereHeight v (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t) < 1 :=
-  (sphereHeight_maximalIntegralCurve_neg_mgradient_le ht).trans_lt
-    ((sphereHeight_lt_self hx).trans_eq (sphereHeight_self v))
-
 /-- **Negative gradient trajectories of the height function converge to the south pole.** For any
 `C¹` Riemannian metric on the sphere, the trajectory of `-grad h` through any point other than the
 north pole converges to the south pole. -/
@@ -189,7 +179,8 @@ theorem _root_.IsMIntegralCurveOn.tendsto_neg_mgradient_sphereHeight {γ : ℝ �
   have h1 : γ 1 ≠ v := fun h ↦ h0 <| by
     rw [hγ.apply_eq_of_mem_criticalPoints_neg_mgradient isPreconnected_Ici (mem_Ici.2 zero_le_one)
       hf.contMDiffAt (mem_criticalPoints_sphereHeight_iff.mpr (.inl h)) (mem_Ici.2 le_rfl), h]
-  exact (hγ.tendsto_maximalIntegralCurve_iff (contMDiff_neg_mgradient_one hf) one_pos).1
+  exact ((hγ.mono Ioi_subset_Ici_self).tendsto_maximalIntegralCurve_iff
+    (fun _ _ ↦ hf.contMDiffAt.neg_mgradient_one) one_pos).1
     (tendsto_maximalIntegralCurve_neg_mgradient_sphereHeight h1)
 
 /-- **The north pole is the limit of no forward trajectory starting elsewhere.** For any `C¹`
@@ -263,48 +254,69 @@ theorem sphereHeight_maximalIntegralCurve_neg_mgradient_lt_neg_half
   sphereHeight_maximalIntegralCurve_neg_mgradient_lt le_rfl le_rfl hx (by linarith)
     (by linarith)
 
+/-- The poles are rest points of the negative gradient flow of the height function. -/
+private theorem flowOf_neg_mgradient_sphereHeight_eq_self (hx : x = v ∨ x = -v) (t : ℝ) :
+    flowOf (-mgradient (𝓡 n) (sphereHeight v)) t x = x := by
+  rw [flowOf_apply]
+  exact (contMDiff_sphereHeight (n := n) v x).maximalIntegralCurve_neg_mgradient_eq_self
+    (mem_criticalPoints_sphereHeight_iff.mpr hx) t
+
+/-- A negative gradient trajectory for the round metric through a point other than the north pole
+stays strictly below height `1`, forward and backward in time. -/
+private theorem sphereHeight_maximalIntegralCurve_neg_mgradient_lt_one (hx : x ≠ v) (t : ℝ) :
+    sphereHeight v (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t) < 1 := by
+  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
+  have hv := contMDiff_neg_mgradient_one (contMDiff_sphereHeight (n := n) v)
+  refine (sphereHeight_le_one v _).lt_of_ne fun h ↦ hx ?_
+  rw [sphereHeight_eq_one_iff] at h
+  -- A trajectory meeting the critical point `v` is constant.
+  have hγ := isMIntegralCurve_maximalIntegralCurve (x := x) hv
+  simpa using (hγ.apply_eq_of_neg_mgradient_sphereHeight (t₀ := t) (.inl h) 0).trans h
+
 /-- Along a negative gradient trajectory for the round metric, the height satisfies
 `h' = -(1 - h²)`. -/
-private theorem hasDerivAt_sphereHeight_maximalIntegralCurve {t : ℝ} (ht : 0 ≤ t) :
+private theorem hasDerivAt_sphereHeight_maximalIntegralCurve (t : ℝ) :
     HasDerivAt (fun s ↦ sphereHeight v (maximalIntegralCurve
         (-mgradient (𝓡 n) (sphereHeight v)) x s))
       (-(1 - sphereHeight v (maximalIntegralCurve
         (-mgradient (𝓡 n) (sphereHeight v)) x t) ^ 2)) t := by
+  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
+  have hf := contMDiff_sphereHeight (n := n) (m := 2) v
   rw [← norm_mgradient_sphereHeight_sq (n := n)]
-  exact hasDerivAt_comp_maximalIntegralCurve_neg_mgradient (contMDiff_sphereHeight (n := n) v)
-    (Ici_subset_maximalIntegralCurveInterval_neg_mgradient_sphereHeight ht)
+  exact hasDerivAt_comp_maximalIntegralCurve_neg_mgradient hf
+    ((isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one
+      hf)).mem_maximalIntegralCurveInterval x t)
 
 /-- **The energy law of the height function for the round metric.** Along the trajectory `γ` of
-`-grad h` through a point `x` other than the north pole, `(1 + h (γ t)) / (1 - h (γ t))` is
-`(1 + h x) / (1 - h x)` times `exp (-2 t)` for every `t ≥ 0`. With `u` the angle from the south
-pole, the left side is `tan² (u / 2)`. -/
-theorem one_add_sphereHeight_div_one_sub_maximalIntegralCurve_neg_mgradient (hx : x ≠ v) {t : ℝ}
-    (ht : 0 ≤ t) :
+`-grad h` through a point `x`, `(1 + h (γ t)) / (1 - h (γ t))` is `(1 + h x) / (1 - h x)` times
+`exp (-2 t)` for every real `t`. With `u` the angle from the south pole, the left side is
+`tan² (u / 2)`. At the north pole, where the trajectory is constant, both quotients are `2 / 0 = 0`
+in Lean. -/
+theorem one_add_sphereHeight_div_one_sub_maximalIntegralCurve_neg_mgradient
+    (x : sphere (0 : E) 1) (t : ℝ) :
     (1 + sphereHeight v (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t)) /
         (1 - sphereHeight v (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t)) =
       (1 + sphereHeight v x) / (1 - sphereHeight v x) * Real.exp (-(2 * t)) := by
+  rcases eq_or_ne x v with rfl | hx
+  · simp [← flowOf_apply, flowOf_neg_mgradient_sphereHeight_eq_self (.inl rfl)]
   set h : ℝ → ℝ := fun s ↦ sphereHeight v (maximalIntegralCurve
     (-mgradient (𝓡 n) (sphereHeight v)) x s) with h_def
   have h0 : h 0 = sphereHeight v x := by
     simp only [h_def, maximalIntegralCurve_zero]
-  -- `g = (1 + h) / (1 - h) * exp (2 s)` has derivative zero on `[0, ∞)`.
-  set g : ℝ → ℝ := fun s ↦ (1 + h s) / (1 - h s) * Real.exp (2 * s) with g_def
-  have hg : ∀ s, 0 ≤ s → HasDerivAt g 0 s := by
-    intro s hs
+  -- `R = (1 + h) / (1 - h)` solves the linear equation `R' = -2 R`.
+  set R : ℝ → ℝ := fun s ↦ (1 + h s) / (1 - h s) with R_def
+  have hR (s : ℝ) : HasDerivAt R ((-2 : ℝ) • R s) s := by
     have hd : HasDerivAt h (-(1 - h s ^ 2)) s :=
-      hasDerivAt_sphereHeight_maximalIntegralCurve (n := n) (v := v) (x := x) hs
+      hasDerivAt_sphereHeight_maximalIntegralCurve (n := n) (v := v) (x := x) s
     have hne : 1 - h s ≠ 0 :=
-      (sub_pos.2 (sphereHeight_maximalIntegralCurve_neg_mgradient_lt_one hx hs)).ne'
-    refine (((hd.const_add 1).div (hd.const_sub 1) hne).mul
-      ((hasDerivAt_id' s).const_mul 2).exp).congr_deriv ?_
-    simp only [Pi.div_apply]
+      (sub_pos.2 (sphereHeight_maximalIntegralCurve_neg_mgradient_lt_one hx s)).ne'
+    refine ((hd.const_add 1).div (hd.const_sub 1) hne).congr_deriv ?_
+    simp only [R_def, smul_eq_mul]
     field_simp
     ring
-  have hconst := constant_of_has_deriv_right_zero (a := 0) (b := t)
-    (fun s hs ↦ (hg s hs.1).continuousAt.continuousWithinAt)
-    (fun s hs ↦ (hg s hs.1).hasDerivWithinAt) t ⟨ht, le_rfl⟩
-  simp only [g_def, h0, mul_zero, Real.exp_zero, mul_one] at hconst
-  rw [← hconst, mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
+  have hsol := eq_exp_smul_of_hasDerivWithinAt_smul (v := R) (c := -2) (s := 0) (t := t)
+    fun s _ ↦ (hR s).hasDerivWithinAt
+  simpa only [R_def, h0, sub_zero, smul_eq_mul, neg_mul, mul_comm (Real.exp _)] using hsol
 
 /-- Away from the north pole `v`, half the angle `u` of a point `z` from the south pole lies in
 `[0, π / 2)`, and `tan² (u / 2) = (1 + h z) / (1 - h z)`: the height is `h z = -cos u`. -/
@@ -331,16 +343,16 @@ private theorem tan_angle_neg_div_two_sq {z : sphere (0 : E) 1} (hz : sphereHeig
 
 /-- **The meridian law for the round metric.** Let `u₀` be the angle of a point `x` other than the
 north pole from the south pole. Along the trajectory `γ` of `-grad h` through `x`, the angle of
-`γ t` from the south pole is `2 arctan (tan (u₀ / 2) exp (-t))` for every `t ≥ 0`. This is the
+`γ t` from the south pole is `2 arctan (tan (u₀ / 2) exp (-t))` for every real `t`. This is the
 solution of the meridian equation `u' = -sin u`. -/
-theorem angle_maximalIntegralCurve_neg_mgradient_sphereHeight (hx : x ≠ v) {t : ℝ} (ht : 0 ≤ t) :
+theorem angle_maximalIntegralCurve_neg_mgradient_sphereHeight (hx : x ≠ v) (t : ℝ) :
     angle ((maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t : sphere (0 : E) 1) : E)
         (-(v : E)) =
       2 * Real.arctan (Real.tan (angle (x : E) (-(v : E)) / 2) * Real.exp (-t)) := by
   set γ := maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x
   obtain ⟨h0, hπ, hsq⟩ :=
     tan_angle_neg_div_two_sq
-      (sphereHeight_maximalIntegralCurve_neg_mgradient_lt_one (n := n) hx ht)
+      (sphereHeight_maximalIntegralCurve_neg_mgradient_lt_one (n := n) hx t)
   obtain ⟨h0x, hπx, hsqx⟩ := tan_angle_neg_div_two_sq (v := v) (z := x)
     ((sphereHeight_lt_self hx).trans_eq (sphereHeight_self v))
   -- Both half-angle tangents are nonnegative, and the energy law makes their squares agree.
@@ -350,7 +362,7 @@ theorem angle_maximalIntegralCurve_neg_mgradient_sphereHeight (hx : x ≠ v) {t 
       (mul_nonneg (Real.tan_nonneg_of_nonneg_of_le_pi_div_two h0x hπx.le) (Real.exp_pos _).le)
       two_ne_zero).1 ?_
     rw [hsq, mul_pow, hsqx, ← Real.exp_natCast_mul, Nat.cast_ofNat,
-      one_add_sphereHeight_div_one_sub_maximalIntegralCurve_neg_mgradient hx ht]
+      one_add_sphereHeight_div_one_sub_maximalIntegralCurve_neg_mgradient x t]
     ring_nf
   rw [← htan, Real.arctan_tan (by linarith [Real.pi_pos]) hπ]
   ring
@@ -358,73 +370,62 @@ theorem angle_maximalIntegralCurve_neg_mgradient_sphereHeight (hx : x ≠ v) {t 
 /-- **The distance to the south pole along a meridian.** For the round metric, let `u₀` be the
 angle of a point `x` other than the north pole from the south pole. The Riemannian distance from
 the trajectory of `-grad h` through `x` to the south pole is `2 arctan (tan (u₀ / 2) exp (-t))` at
-every time `t ≥ 0`: the round distance is the angle
+every real `t`: the round distance is the angle
 (`TauCeti.riemannianEDist_sphere_of_ne_neg`). -/
-theorem riemannianEDist_maximalIntegralCurve_neg_mgradient_sphereHeight (hx : x ≠ v) {t : ℝ}
-    (ht : 0 ≤ t) :
+theorem riemannianEDist_maximalIntegralCurve_neg_mgradient_sphereHeight (hx : x ≠ v) (t : ℝ) :
     Manifold.riemannianEDist (𝓡 n) (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t)
         (-v) =
       ENNReal.ofReal
         (2 * Real.arctan (Real.tan (angle (x : E) (-(v : E)) / 2) * Real.exp (-t))) := by
   have hne : -v ≠ -maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t := fun h ↦
-    (sphereHeight_maximalIntegralCurve_neg_mgradient_lt_one (n := n) hx ht).ne
+    (sphereHeight_maximalIntegralCurve_neg_mgradient_lt_one (n := n) hx t).ne
       (sphereHeight_eq_one_iff.2 (neg_inj.1 h).symm)
   rw [riemannianEDist_sphere_of_ne_neg hne, coe_neg_sphere,
-    angle_maximalIntegralCurve_neg_mgradient_sphereHeight hx ht]
+    angle_maximalIntegralCurve_neg_mgradient_sphereHeight hx t]
 
-/-- The energy law in product form: `1 + h (γ t) = R exp (-t)² (1 - h (γ t))` with
-`R = (1 + h x) / (1 - h x)`, for every `t ≥ 0`. -/
-private theorem one_add_sphereHeight_maximalIntegralCurve_neg_mgradient_eq (hx : x ≠ v) {t : ℝ}
-    (ht : 0 ≤ t) :
+/-- The energy law in product form: for `x` other than the north pole,
+`1 + h (γ t) = R exp (-t)² (1 - h (γ t))` with `R = (1 + h x) / (1 - h x)`, for every real `t`. -/
+private theorem one_add_sphereHeight_maximalIntegralCurve_neg_mgradient_eq (hx : x ≠ v) (t : ℝ) :
     1 + sphereHeight v (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t) =
       (1 + sphereHeight v x) / (1 - sphereHeight v x) * Real.exp (-t) ^ 2 *
         (1 - sphereHeight v (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t)) := by
   rw [← Real.exp_natCast_mul, show ((2 : ℕ) : ℝ) * -t = -(2 * t) by push_cast; ring,
-    ← one_add_sphereHeight_div_one_sub_maximalIntegralCurve_neg_mgradient (n := n) hx ht,
+    ← one_add_sphereHeight_div_one_sub_maximalIntegralCurve_neg_mgradient (n := n) x t,
     div_mul_cancel₀ _
-      (sub_pos.2 (sphereHeight_maximalIntegralCurve_neg_mgradient_lt_one hx ht)).ne']
+      (sub_pos.2 (sphereHeight_maximalIntegralCurve_neg_mgradient_lt_one hx t)).ne']
 
 /-- **The distance to the south pole decays like `exp (-t)`.** For the round metric, the
 Riemannian distance from the trajectory of `-grad h` through a point other than the north pole to
-the south pole is at most a constant times `exp (-t)` for all large `t`. -/
+the south pole is at most a constant times `exp (-t)` for every real `t`. -/
 theorem exists_riemannianEDist_le_mul_exp_neg_maximalIntegralCurve_neg_mgradient_sphereHeight
     (hx : x ≠ v) :
-    ∃ C, ∀ᶠ t in atTop,
+    ∃ C, ∀ t : ℝ,
       Manifold.riemannianEDist (𝓡 n) (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t)
         (-v) ≤ ENNReal.ofReal (C * Real.exp (-t)) := by
-  set γ := maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x
-  set R := (1 + sphereHeight v x) / (1 - sphereHeight v x)
-  have hp := isManifoldNondegenerateCriticalPoint_sphereHeight_neg (n := n) v
-  obtain ⟨K, hK0, hK⟩ := exists_riemannianEDist_le_mul_sqrt_maximalIntegralCurve_neg_mgradient
-    hp.mem_criticalPoints hp.exists_mul_abs_sub_le_norm_mgradient_sq
-    (tendsto_maximalIntegralCurve_neg_mgradient_sphereHeight hx)
-    (contMDiff_sphereHeight (n := n) v)
-  refine ⟨K * √(2 * R), ?_⟩
-  filter_upwards [hK, eventually_ge_atTop 0] with t hKt ht
-  refine hKt.trans (ENNReal.ofReal_le_ofReal ?_)
-  rw [sphereHeight_neg_self, sub_neg_eq_add, add_comm, mul_assoc]
+  refine ⟨2 * Real.tan (angle (x : E) (-(v : E)) / 2), fun t ↦ ?_⟩
+  have htan : 0 ≤ Real.tan (angle (x : E) (-(v : E)) / 2) :=
+    Real.tan_nonneg_of_nonneg_of_le_pi_div_two (by linarith [angle_nonneg (x : E) (-(v : E))])
+      (by linarith [angle_le_pi (x : E) (-(v : E))])
+  rw [riemannianEDist_maximalIntegralCurve_neg_mgradient_sphereHeight hx t, mul_assoc]
   gcongr
-  -- `1 + h = R exp (-2 t) (1 - h) ≤ 2 R exp (-2 t)`, whose square root is `√(2 R) exp (-t)`.
-  have hge := neg_one_le_sphereHeight v (γ t)
-  have hR : 0 ≤ R :=
-    div_nonneg (by linarith [neg_one_le_sphereHeight v x]) (by linarith [sphereHeight_le_one v x])
-  have heq : 1 + sphereHeight v (γ t) = R * Real.exp (-t) ^ 2 * (1 - sphereHeight v (γ t)) :=
-    one_add_sphereHeight_maximalIntegralCurve_neg_mgradient_eq hx ht
-  rw [show √(2 * R) * Real.exp (-t) = √(2 * R * Real.exp (-t) ^ 2) by
-    rw [Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq (Real.exp_pos _).le]]
-  refine Real.sqrt_le_sqrt ?_
-  rw [heq]
-  have : 0 ≤ R * Real.exp (-t) ^ 2 := by positivity
-  nlinarith
+  exact Real.arctan_le_self (by positivity)
 
 /-- **The distance to the south pole decays no faster than `exp (-t)`.** For the round metric, if
-`x` is neither pole, the Riemannian distance from the trajectory of `-grad h` through `x` to the
-south pole is at least a positive constant times `exp (-t)` for every `t ≥ 0`. -/
+`x` is not the south pole, the Riemannian distance from the trajectory of `-grad h` through `x` to
+the south pole is at least a positive constant times `exp (-t)` for every `t ≥ 0`. -/
 theorem exists_mul_exp_neg_le_riemannianEDist_maximalIntegralCurve_neg_mgradient_sphereHeight
-    (hx : x ≠ v) (hx' : x ≠ -v) :
+    (hx' : x ≠ -v) :
     ∃ c > 0, ∀ t, 0 ≤ t → ENNReal.ofReal (c * Real.exp (-t)) ≤
       Manifold.riemannianEDist (𝓡 n) (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t)
         (-v) := by
+  rcases eq_or_ne x v with rfl | hx
+  · -- The trajectory through the north pole is constant, at distance at least `2`.
+    refine ⟨2, two_pos, fun t ht ↦ ?_⟩
+    rw [← flowOf_apply, flowOf_neg_mgradient_sphereHeight_eq_self (.inl rfl)]
+    refine le_trans ?_ (edist_le_riemannianEDist_sphere x (-x))
+    rw [Subtype.edist_eq, edist_dist]
+    apply ENNReal.ofReal_le_ofReal
+    simpa [dist_eq_norm, ← two_smul ℝ, norm_smul] using ht
   set γ := maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x
   have h₀lt : sphereHeight v x < 1 := (sphereHeight_lt_self hx).trans_eq (sphereHeight_self v)
   have h₀gt : -1 < sphereHeight v x := (sphereHeight_neg_self v).symm.trans_lt
@@ -440,7 +441,7 @@ theorem exists_mul_exp_neg_le_riemannianEDist_maximalIntegralCurve_neg_mgradient
   rw [Subtype.edist_eq, edist_dist, coe_neg_sphere, dist_eq_norm, sub_neg_eq_add]
   refine ENNReal.ofReal_le_ofReal (le_of_pow_le_pow_left₀ two_ne_zero (norm_nonneg _) ?_)
   have heq : 1 + sphereHeight v (γ t) = R * Real.exp (-t) ^ 2 * (1 - sphereHeight v (γ t)) :=
-    one_add_sphereHeight_maximalIntegralCurve_neg_mgradient_eq hx ht
+    one_add_sphereHeight_maximalIntegralCurve_neg_mgradient_eq hx t
   have hnorm : ‖((γ t : sphere (0 : E) 1) : E) + v‖ ^ 2 = 2 * (1 + sphereHeight v (γ t)) := by
     rw [norm_add_sq_real, norm_eq_of_mem_sphere, norm_eq_of_mem_sphere v, sphereHeight_apply]
     ring
@@ -448,20 +449,21 @@ theorem exists_mul_exp_neg_le_riemannianEDist_maximalIntegralCurve_neg_mgradient
   have : 0 ≤ R * Real.exp (-t) ^ 2 := by positivity
   nlinarith [sphereHeight_maximalIntegralCurve_neg_mgradient_le (n := n) (v := v) (x := x) ht]
 
-/-- **No exponential rate faster than `exp (-t)`.** For the round metric, if `x` is neither pole,
-then for every `μ > 1` the Riemannian distance from the trajectory of `-grad h` through `x` to the
-south pole is not eventually bounded by any multiple of `exp (-μ t)`. Thus the exponent `1` in
+/-- **No exponential rate faster than `exp (-t)`.** For the round metric, if `x` is not the south
+pole, then for every `μ > 1` the Riemannian distance from the trajectory of `-grad h` through `x` to
+the south pole is not eventually bounded by any multiple of `exp (-μ t)`. Thus, when `x` is also
+not the north pole, the exponent `1` in
 `exists_riemannianEDist_le_mul_exp_neg_maximalIntegralCurve_neg_mgradient_sphereHeight` is
 optimal. -/
 theorem not_exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_sphereHeight
-    (hx : x ≠ v) (hx' : x ≠ -v) {μ : ℝ} (hμ : 1 < μ) :
+    (hx' : x ≠ -v) {μ : ℝ} (hμ : 1 < μ) :
     ¬∃ C, ∀ᶠ t in atTop,
       Manifold.riemannianEDist (𝓡 n) (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t)
         (-v) ≤ ENNReal.ofReal (C * Real.exp (-(μ * t))) := by
   rintro ⟨C, hC⟩
   obtain ⟨c, hc, hlow⟩ :=
     exists_mul_exp_neg_le_riemannianEDist_maximalIntegralCurve_neg_mgradient_sphereHeight
-      (n := n) hx hx'
+      (n := n) hx'
   -- Enlarging `C` to `max C 1` keeps the bound and makes the constant positive.
   refine not_exists_ofReal_mul_exp_le_mul_exp hc hμ ⟨max C 1, lt_max_of_lt_right one_pos, ?_⟩
   filter_upwards [hC, eventually_ge_atTop 0] with t hCt ht0
@@ -470,30 +472,6 @@ theorem not_exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient
     (mul_le_mul_of_nonneg_right (le_max_left C 1) (Real.exp_pos _).le)))
 
 /-! ### Polar caps under the flow of the round metric -/
-
-/-- Forward in time, along the trajectory of `-grad h` through a point other than the poles,
-`artanh h` decreases at unit speed. -/
-private theorem sphereHeight_maximalIntegralCurve_neg_mgradient_eq_tanh_of_nonneg (hx : x ≠ v)
-    (hx' : x ≠ -v) {t : ℝ} (ht : 0 ≤ t) :
-    sphereHeight v (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t) =
-      Real.tanh (Real.artanh (sphereHeight v x) - t) := by
-  set y := maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t
-  obtain ⟨h₀gt, h₀lt⟩ := sphereHeight_mem_Ioo_iff.2 ⟨hx, hx'⟩
-  have hR : 0 < (1 + sphereHeight v x) / (1 - sphereHeight v x) :=
-    div_pos (by linarith) (by linarith)
-  have hlt : sphereHeight v y < 1 := sphereHeight_maximalIntegralCurve_neg_mgradient_lt_one hx ht
-  have heq : (1 + sphereHeight v y) / (1 - sphereHeight v y) =
-      (1 + sphereHeight v x) / (1 - sphereHeight v x) * Real.exp (-(2 * t)) :=
-    one_add_sphereHeight_div_one_sub_maximalIntegralCurve_neg_mgradient hx ht
-  -- The energy law keeps `(1 + h) / (1 - h)` positive, so the height stays above `-1`.
-  have hgt : -1 < sphereHeight v y := by
-    have := (div_pos_iff_of_pos_right (sub_pos.2 hlt)).1 (heq ▸ mul_pos hR (Real.exp_pos _))
-    linarith
-  rw [← Real.tanh_artanh ⟨hgt, hlt⟩, Real.artanh_eq_half_log ⟨hgt.le, hlt.le⟩,
-    Real.artanh_eq_half_log ⟨h₀gt.le, h₀lt.le⟩, heq, Real.log_mul hR.ne' (Real.exp_pos _).ne',
-    Real.log_exp]
-  congr 1
-  ring
 
 /-- The time-`(-t)` map of the negative gradient flow of the height function inverts the time-`t`
 map. -/
@@ -504,37 +482,31 @@ private theorem flowOf_neg_mgradient_sphereHeight_flowOf_neg (t : ℝ) (y : sphe
   have hv := contMDiff_neg_mgradient_one (contMDiff_sphereHeight (n := n) v)
   exact flowOf_flowOf_neg hv (isCompleteVectorField_of_compactSpace hv) t y
 
-/-- The poles are rest points of the negative gradient flow of the height function. -/
-private theorem flowOf_neg_mgradient_sphereHeight_eq_self (hx : x = v ∨ x = -v) (t : ℝ) :
-    flowOf (-mgradient (𝓡 n) (sphereHeight v)) t x = x := by
-  rw [flowOf_apply]
-  exact (contMDiff_sphereHeight (n := n) v x).maximalIntegralCurve_neg_mgradient_eq_self
-    (mem_criticalPoints_sphereHeight_iff.mpr hx) t
-
 /-- **The height along a trajectory, for the round metric.** If `x` is neither pole, then at every
 time `t` the trajectory of `-grad h` through `x` has height `tanh (artanh (h x) - t)`: along it,
 `artanh h` decreases at unit speed. With `artanh h = log ((1 + h) / (1 - h)) / 2`, this is the
-energy law `TauCeti.one_add_sphereHeight_div_one_sub_maximalIntegralCurve_neg_mgradient`, extended
-to negative times. -/
+energy law `TauCeti.one_add_sphereHeight_div_one_sub_maximalIntegralCurve_neg_mgradient`. -/
 theorem sphereHeight_maximalIntegralCurve_neg_mgradient_eq_tanh (hx : x ≠ v) (hx' : x ≠ -v)
     (t : ℝ) :
     sphereHeight v (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t) =
       Real.tanh (Real.artanh (sphereHeight v x) - t) := by
-  rcases le_total 0 t with ht | ht
-  · exact sphereHeight_maximalIntegralCurve_neg_mgradient_eq_tanh_of_nonneg hx hx' ht
-  -- Backward in time, the flow runs forward from `y = γ t` for the time `-t` back to `x`.
   set y := maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t
-  have hyx : maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) y (-t) = x := by
-    simpa only [neg_neg, flowOf_apply] using
-      flowOf_neg_mgradient_sphereHeight_flowOf_neg (n := n) (v := v) (-t) x
-  -- The flow fixes the poles, so `y` is not a pole either.
-  have hy : y ≠ v ∧ y ≠ -v := by
-    refine ⟨fun h ↦ hx ?_, fun h ↦ hx' ?_⟩ <;>
-      rw [← hyx, ← flowOf_apply, flowOf_neg_mgradient_sphereHeight_eq_self (by tauto), h]
-  have h := sphereHeight_maximalIntegralCurve_neg_mgradient_eq_tanh_of_nonneg (n := n) hy.1 hy.2
-    (neg_nonneg.2 ht)
-  rw [hyx, sub_neg_eq_add] at h
-  rw [h, Real.artanh_tanh, add_sub_cancel_right, Real.tanh_artanh (sphereHeight_mem_Ioo_iff.2 hy)]
+  obtain ⟨h₀gt, h₀lt⟩ := sphereHeight_mem_Ioo_iff.2 ⟨hx, hx'⟩
+  have hR : 0 < (1 + sphereHeight v x) / (1 - sphereHeight v x) :=
+    div_pos (by linarith) (by linarith)
+  have hlt : sphereHeight v y < 1 := sphereHeight_maximalIntegralCurve_neg_mgradient_lt_one hx t
+  have heq : (1 + sphereHeight v y) / (1 - sphereHeight v y) =
+      (1 + sphereHeight v x) / (1 - sphereHeight v x) * Real.exp (-(2 * t)) :=
+    one_add_sphereHeight_div_one_sub_maximalIntegralCurve_neg_mgradient x t
+  -- The energy law keeps `(1 + h) / (1 - h)` positive, so the height stays above `-1`.
+  have hgt : -1 < sphereHeight v y := by
+    have := (div_pos_iff_of_pos_right (sub_pos.2 hlt)).1 (heq ▸ mul_pos hR (Real.exp_pos _))
+    linarith
+  rw [← Real.tanh_artanh ⟨hgt, hlt⟩, Real.artanh_eq_half_log ⟨hgt.le, hlt.le⟩,
+    Real.artanh_eq_half_log ⟨h₀gt.le, h₀lt.le⟩, heq, Real.log_mul hR.ne' (Real.exp_pos _).ne',
+    Real.log_exp]
+  congr 1
+  ring
 
 /-- For the round metric, the preimage of the open cap `{h < tanh σ}` around the south pole under
 the time-`t` map of the negative gradient flow of `h` is the open cap `{h < tanh (σ + t)}`, for

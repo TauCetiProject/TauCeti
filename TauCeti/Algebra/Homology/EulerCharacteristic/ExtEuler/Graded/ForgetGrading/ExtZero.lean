@@ -65,8 +65,7 @@ equivalence decomposes an ungraded module map into its finitely many homogeneous
 def gradedExtZeroForgetEquiv (X Y : GradedModuleCat.{uA} 𝒜) [Module.Finite A X] :
     (⨁ j : ℤ, GradedExt.{w} (shift 𝒜) X Y 0 j) ≃ₗ[k]
       Ext.{w'} (toModuleCat.obj X) (toModuleCat.obj Y) 0 :=
-  (DirectSum.congrLinearEquiv fun j ↦
-      Ext.linearEquiv₀.trans (homShiftPowEquiv 𝒜 X Y j)).trans
+  (DirectSum.congrLinearEquiv fun j ↦ gradedExtZeroEquivHom X Y j).trans
     ((homShiftDirectSumEquiv X Y).trans
       ((linearMapForgetEquiv 𝒜 X Y).trans Ext.linearEquiv₀.symm))
 
@@ -77,7 +76,7 @@ theorem gradedExtZeroForgetEquiv_of (X Y : GradedModuleCat.{uA} 𝒜) [Module.Fi
     (e : GradedExt.{w} (shift 𝒜) X Y 0 j) :
     gradedExtZeroForgetEquiv 𝒜 X Y (DirectSum.of _ j e) =
       (Ext.linearEquiv₀ (R := k) (X := toModuleCat.obj X) (Y := toModuleCat.obj Y)).symm
-        (ModuleCat.ofHom (homShiftPowEquiv 𝒜 X Y j (Ext.linearEquiv₀ (R := k) e)).hom) := by
+        (ModuleCat.ofHom (gradedExtZeroEquivHom X Y j e).hom) := by
   classical
   simp only [gradedExtZeroForgetEquiv, LinearEquiv.trans_apply, DirectSum.coe_congrLinearEquiv,
     DirectSum.lmap_of, LinearEquiv.coe_toLinearMap, homShiftDirectSumEquiv_of]

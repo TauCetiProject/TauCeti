@@ -265,12 +265,12 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_transl
             ω.floerEnergyDensity Ks Kt (u (φ n)) y) atTop
           (𝓝 (m z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity Ks Kt v y))) ∧
         (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity Ks Kt v y) + ∑ z ∈ Z, m z ≤ E₀ ∧
-        ∀ z ∈ Z, ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M)
-          (J₀ : SmoothAlmostComplexStructure I M), StrictMono ψ ∧
+        ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z x v = J₀ x v) ∧
+          ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M), StrictMono ψ ∧
           (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
           TendstoLocallyUniformly (fun n y ↦ e (u (φ (ψ n)) (c' n + ε n • y)))
             (fun y ↦ e (b (Complex.equivRealProdCLM.symm y : ℂ))) atTop ∧
-          (∀ x v, J z x v = J₀ x v) ∧ ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
+          ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
           IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ b ∧
           sphereIntegral ω.val (b OnePoint.infty)
             (HomotopyGroup.map ⟨b, hb.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈ Icc (κ z) (m z) := by
@@ -282,9 +282,9 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_transl
     hm, hmE, hbub⟩ := hacc hu hper hfl hint hE
   -- The bubble is holomorphic for the frozen structure `J(z, ·)`, a smooth structure tamed by `ω`.
   exact ⟨φ, Z, v, m, hφ, hZ, hcard, hconc, hbd, hv, hvper, hconv, hpt, hdconv, hvfl, hint_v, hδm,
-    hm, hmE, fun z hz ↦
-      hω.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le hωc
-        (hJt z) (hJs z) he he_inj (hκ z) (u := fun n ↦ u (φ n)) (by simp) (hbub z hz)⟩
+    hm, hmE, fun z hz ↦ (hJs z).imp fun _ hJ₀z ↦
+      ⟨hJ₀z, hω.exists_rescale_sphereIntegral_mem_Icc_of_forall_eq hωc (hJt z) hJ₀z (hκ z)
+        (u := fun n ↦ u (φ n)) (by simp) (hbub z hz)⟩⟩
 
 end OfEnds
 
@@ -485,12 +485,12 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_transl
             ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v y))) ∧
         (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v y) +
           ∑ z ∈ Z, m z ≤ E₀ ∧
-        ∀ z ∈ Z, ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M)
-          (J₀ : SmoothAlmostComplexStructure I M), StrictMono ψ ∧
+        ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z.2 x v = J₀ x v) ∧
+          ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M), StrictMono ψ ∧
           (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
           TendstoLocallyUniformly (fun n y ↦ e (u (φ (ψ n)) (c' n + ε n • y)))
             (fun y ↦ e (b (Complex.equivRealProdCLM.symm y : ℂ))) atTop ∧
-          (∀ x v, J z.2 x v = J₀ x v) ∧ ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
+          ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
           IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ b ∧
           sphereIntegral ω.val (b OnePoint.infty)
             (HomotopyGroup.map ⟨b, hb.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈ Icc (κ z) (m z) :=

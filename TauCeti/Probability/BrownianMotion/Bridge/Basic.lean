@@ -54,6 +54,8 @@ statements restricted to `t ≤ T` concern the single time `0`.
   `cov[brownianBridge B T s, brownianBridge B T t] = min s t - s t / T`.
 * `ProbabilityTheory.IsPreBrownianReal.hasLaw_brownianBridge`: for `t ≤ T` the bridge at time
   `t` has law `gaussianReal 0 (t (T - t) / T)`.
+* `ProbabilityTheory.IsPreBrownianReal.indepFun_brownianBridge_shift`: the bridge of the increments
+  from a time `r` on `[0, T]` is independent of the values outside `(r, r + T)`.
 * `ProbabilityTheory.IsPreBrownianReal.indepFun_brownianBridge`: the bridge on `[0, T]` is
   independent of `B T`.
 * `ProbabilityTheory.IsBrownianReal.ae_continuous_brownianBridge`: the bridge of a Brownian
@@ -214,24 +216,63 @@ theorem hasLaw_brownianBridge (hB : IsPreBrownianReal B P) (ht : t ≤ T) :
       (sub_nonneg.2 ht)) T.val_nonneg
   simpa [NNReal.coe_sub ht] using h
 
+/-- The bridge of the increments of a pre-Brownian motion from time `r` is uncorrelated with the
+values outside the open interval `(r, r + T)`. -/
+theorem covariance_brownianBridge_shift_eval_eq_zero (hB : IsPreBrownianReal B P) {r : ℝ≥0}
+    (hs : s ≤ T) (ht : t ∉ Set.Ioo r (r + T)) :
+    cov[brownianBridge (fun u ω ↦ B (r + u) ω - B r ω) T s, B t; P] = 0 := by
+  have := hB.isGaussianProcess.isProbabilityMeasure
+  have hL (u : ℝ≥0) : MemLp (B u) 2 P := (hB.isGaussianProcess.hasGaussianLaw_eval u).memLp_two
+  have hL' (u : ℝ≥0) : MemLp (fun ω ↦ B (r + u) ω - B r ω) 2 P := (hL _).sub (hL _)
+  have hinc (u : ℝ≥0) :
+      cov[fun ω ↦ B (r + u) ω - B r ω, B t; P] = min (r + u : ℝ) t - min (r : ℝ) t := by
+    rw [covariance_fun_sub_left (hL _) (hL _) (hL _), hB.covariance_eval, hB.covariance_eval,
+      NNReal.coe_min, NNReal.coe_min, NNReal.coe_add]
+  rw [brownianBridge_def, covariance_fun_sub_left (hL' s) ((hL' T).const_mul _) (hL t),
+    covariance_const_mul_left, hinc, hinc]
+  rcases le_or_gt t r with htr | htr
+  · have h (u : ℝ≥0) : min (r + u : ℝ) t = t := min_eq_right (by exact_mod_cast le_add_right htr)
+    simp [h, NNReal.coe_le_coe.2 htr]
+  · have hT : r + T ≤ t := not_lt.1 fun h ↦ ht ⟨htr, h⟩
+    have h (u : ℝ≥0) (hu : u ≤ T) : min (r + u : ℝ) t = r + u :=
+      min_eq_left (by exact_mod_cast (add_le_add_right hu r).trans hT)
+    rw [h s hs, h T le_rfl, min_eq_left (NNReal.coe_le_coe.2 htr.le)]
+    rcases eq_or_ne T 0 with rfl | hT₀
+    · simp [nonpos_iff_eq_zero.1 hs]
+    · field_simp
+      ring
+
+/-- The bridge of the increments of a pre-Brownian motion from time `r` on `[0, T]` is
+independent of the values of the process outside the open interval `(r, r + T)`. -/
+theorem indepFun_brownianBridge_shift (hB : IsPreBrownianReal B P) (r T : ℝ≥0) :
+    IndepFun (fun ω (t : Set.Iic T) ↦ brownianBridge (fun u ω ↦ B (r + u) ω - B r ω) T t ω)
+      (fun ω (t : {t : ℝ≥0 // t ∉ Set.Ioo r (r + T)}) ↦ B t ω) P := by
+  classical
+  refine IsGaussianProcess.indepFun_of_covariance_eq_zero
+    (X := fun t : Set.Iic T ↦ brownianBridge (fun u ω ↦ B (r + u) ω - B r ω) T t)
+    (Y := fun t : {t : ℝ≥0 // t ∉ Set.Ioo r (r + T)} ↦ B t) ?_
+    (fun t ↦ ((hB.shift r).isGaussianProcess_brownianBridge T).aemeasurable t)
+    (fun t ↦ hB.aemeasurable t)
+    (fun t u ↦ hB.covariance_brownianBridge_shift_eval_eq_zero t.property u.property)
+  refine hB.isGaussianProcess.of_isGaussianProcess ?_
+  rintro (t | t)
+  · exact ⟨{r + t, r, r + T},
+      { toFun x := x ⟨r + t, by simp⟩ - x ⟨r, by simp⟩ -
+          (t / T : ℝ) * (x ⟨r + T, by simp⟩ - x ⟨r, by simp⟩)
+        map_add' x y := by simp; ring
+        map_smul' c x := by simp; ring },
+      by simp⟩
+  · exact ⟨{(t : ℝ≥0)}, .proj ⟨t, by simp⟩, by simp⟩
+
 /-- The bridge of a pre-Brownian motion on `[0, T]` is independent of the endpoint `B T`. -/
 theorem indepFun_brownianBridge (hB : IsPreBrownianReal B P) (T : ℝ≥0) :
     IndepFun (fun ω (t : Set.Iic T) ↦ brownianBridge B T t ω) (B T) P := by
-  classical
-  have h := IsGaussianProcess.indepFun_of_covariance_eq_zero
-    (X := fun t : Set.Iic T ↦ brownianBridge B T t) (Y := fun _ : Unit ↦ B T) (P := P) ?_
-    (fun t ↦ (hB.isGaussianProcess_brownianBridge T).aemeasurable t)
-    (fun _ ↦ hB.aemeasurable T)
-    (fun t _ ↦ covariance_brownianBridge_eval_self hB t.property)
-  · exact h.comp measurable_id (measurable_pi_apply ())
-  refine hB.isGaussianProcess.of_isGaussianProcess ?_
-  rintro (⟨t, -⟩ | -)
-  · exact exists_brownianBridge_eq_linear B T t
-  · exact ⟨{T},
-      { toFun x := x ⟨T, by simp⟩
-        map_add' x y := by simp
-        map_smul' c x := by simp },
-      by simp⟩
+  have h := (hB.indepFun_brownianBridge_shift 0 T).comp measurable_id
+    (measurable_pi_apply ⟨T, by simp⟩)
+  refine h.congr ?_ .rfl
+  filter_upwards [hB.eval_zero_ae_eq_zero] with ω hω
+  ext t
+  simp [hω]
 
 end ProbabilityTheory.IsPreBrownianReal
 

@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Filtration
-public import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.TensorProduct.Projective
+import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Subquotient
@@ -51,6 +52,8 @@ the module `ℤ/8 × ℤ/2` is an extension of `ℤ/4` by `ℤ/4`, and its reduc
   `Ideal.Filtration.reducedSubquotientInclusion_injective`,
   `Ideal.Filtration.reducedSubquotientProjection_surjective`: the short exact sequence
   `0 → N b / N c → N a / N c → N a / N b → 0` over `A ⧸ I`, when `I • N a ≤ N c`.
+* `Ideal.Filtration.span_one_tmul_mk_eq_top_iff`: the classes of vectors from a set `s ⊆ N a` span
+  the reduction of `N a / N b` modulo `I` exactly when `N a ≤ span s + N b`.
 * `Ideal.Filtration.finite_reducedSubquotient`, `Ideal.Filtration.projective_reducedSubquotient`:
   the reduction of `N a / N b` modulo `I` is finite, and it is projective when `I • N a ≤ N b`.
 * `Ideal.Filtration.HasFiniteProjectiveGradedPieces.of_refinement`,
@@ -93,10 +96,8 @@ steps. -/
 noncomputable def reducedSubquotientCongr (e : M ≃ₗ[A] M') (hi : (F.N i).map e.toLinearMap = G.N k)
     (hj : (F.N j).map e.toLinearMap = G.N l) :
     F.ReducedSubquotient i j ≃ₗ[A ⧸ I] G.ReducedSubquotient k l :=
-  LinearEquiv.baseChange A (A ⧸ I) ((F.N i).Subquotient (F.N j)) ((G.N k).Subquotient (G.N l)) <|
-    (e.toLinearMap.mapSubquotientEquivOfInjective e.injective (F.N j) (F.N i)).symm ≪≫ₗ
-      Submodule.subquotientEquivOfEq ((F.N j).map e.toLinearMap) ((F.N i).map e.toLinearMap)
-        (G.N l) (G.N k) hj hi
+  LinearEquiv.baseChange A (A ⧸ I) ((F.N i).Subquotient (F.N j)) ((G.N k).Subquotient (G.N l))
+    (Submodule.Subquotient.congr e hi hj)
 
 variable {F G}
 
@@ -155,7 +156,7 @@ theorem reducedSubquotientCongr_tmul (e : M ≃ₗ[A] M') (hi : (F.N i).map e.to
     (hj : (F.N j).map e.toLinearMap = G.N l) (r : A ⧸ I) (x : F.N i) :
     reducedSubquotientCongr F G e hi hj (r ⊗ₜ Submodule.Quotient.mk x) =
       r ⊗ₜ Submodule.Quotient.mk ⟨e x, hi ▸ Submodule.mem_map_of_mem x.property⟩ := by
-  simp [reducedSubquotientCongr, Submodule.coe_equivMapOfInjective_apply]
+  simp [reducedSubquotientCongr]
 
 /-- The identity induces the identity on reduced subquotients. -/
 @[simp]
@@ -227,6 +228,50 @@ theorem exact_reducedSubquotientInclusion_projection (hab : a ≤ b) (hbc : b �
   simpa only [reducedSubquotientInclusion, reducedSubquotientProjection,
     LinearMap.baseChange_eq_lTensor] using h
 
+/-- **Generators of a reduced subquotient.** The classes of vectors from a set `s ⊆ N a` span the
+reduced subquotient `N a / N b` over `A ⧸ I` exactly when `N a ≤ span s + N b`. No condition on `a`
+and `b` is needed, since a power of `I` kills `N a / N b`. -/
+theorem span_one_tmul_mk_eq_top_iff {s : Set M} (hs : s ⊆ F.N a) :
+    Submodule.span (A ⧸ I)
+        ((fun x : F.N a ↦ (1 ⊗ₜ Submodule.Quotient.mk x : F.ReducedSubquotient a b)) ''
+          (Subtype.val ⁻¹' s)) = ⊤ ↔
+      F.N a ≤ Submodule.span A s ⊔ F.N b := by
+  -- Inside `N a`, the vectors from `s` generate modulo `N b` exactly under this condition.
+  have hsup : Submodule.span A (Subtype.val ⁻¹' s) ⊔ (F.N b).comap (F.N a).subtype = ⊤ ↔
+      F.N a ≤ Submodule.span A s ⊔ F.N b := by
+    have hspan : Submodule.span A (Subtype.val ⁻¹' s) =
+        (Submodule.span A s).comap (F.N a).subtype := by
+      rw [← Submodule.comap_map_eq_of_injective (F.N a).injective_subtype (Submodule.span A _),
+        Submodule.map_span, Submodule.coe_subtype,
+        Set.image_preimage_eq_of_subset (by simpa using hs)]
+    rw [hspan, ← Submodule.comap_sup_eq_of_le_range (by simpa using Submodule.span_le.2 hs),
+      Submodule.comap_subtype_eq_top]
+  -- The span over `A ⧸ I` is the base change of the span `P` of the classes in `N a / N b`.
+  let q := ((F.N b).comap (F.N a).subtype).mkQ
+  set P := (Submodule.span A (Subtype.val ⁻¹' s)).map q with hP
+  have hspan : Submodule.span (A ⧸ I) ((fun x : F.N a ↦ (1 ⊗ₜ Submodule.Quotient.mk x :
+      F.ReducedSubquotient a b)) '' (Subtype.val ⁻¹' s)) = P.baseChange (A ⧸ I) := by
+    rw [hP, Submodule.map_span, Submodule.baseChange_span, Set.image_image]
+    simp [q]
+  rw [hspan, ← hsup, sup_comm, ← Submodule.map_mkQ_eq_top]
+  refine ⟨fun h ↦ ?_, fun h ↦ (congrArg _ h).trans (Submodule.baseChange_top _)⟩
+  -- If this is everything, then `I`, and so each power of `I`, acts surjectively on the quotient
+  -- by `P`, but a power of `I` kills it.
+  have := (Submodule.baseChange_eq_top_iff_subsingleton (A ⧸ I) P).1 h
+  have hI : (I • ⊤ : Submodule A (_ ⧸ P)) = ⊤ := Submodule.Quotient.subsingleton_iff.1
+    (TensorProduct.quotTensorEquivQuotSMul _ I).symm.toEquiv.subsingleton
+  have hann : I ^ (b - a) ≤ Module.annihilator A ((F.N a).Subquotient (F.N b)) := by
+    rw [Submodule.annihilator_subquotient]
+    exact fun r hr ↦ Submodule.mem_colon.2 fun x hx ↦
+      F.antitone le_tsub_add (F.pow_smul_le (b - a) a (Submodule.smul_mem_smul hr hx))
+  have hbot : (I ^ (b - a) • ⊤ : Submodule A (_ ⧸ P)) = ⊥ := by
+    rw [← Submodule.le_annihilator_iff, Submodule.annihilator_top]
+    exact hann.trans (P.mkQ.annihilator_le_of_surjective P.mkQ_surjective)
+  have htop := Submodule.sup_pow_smul_top_eq_top (bot_sup_eq _ |>.trans hI) (b - a)
+  rw [bot_sup_eq, hbot] at htop
+  exact Submodule.Quotient.subsingleton_iff.1
+    ((Submodule.subsingleton_iff A).1 (subsingleton_of_bot_eq_top htop))
+
 /-! ### Filtrations with finite projective graded pieces -/
 
 variable (F) in
@@ -246,7 +291,7 @@ attribute [instance] HasFiniteProjectiveGradedPieces.finite_reducedSubquotient_s
 theorem subsingleton_reducedSubquotient (h : F.N a ≤ F.N b) :
     Subsingleton (F.ReducedSubquotient a b) :=
   have : Subsingleton ((F.N a).Subquotient (F.N b)) :=
-    Submodule.Quotient.subsingleton_iff.2 (Submodule.comap_subtype_eq_top.2 h)
+    Submodule.Subquotient.subsingleton_iff.2 h
   inferInstance
 
 /-- The reduced subquotient `N a / N a` is zero. -/
@@ -339,10 +384,7 @@ noncomputable def reducedSubquotientBaseChangeEquiv
       ((G.N a).Subquotient (G.N b))
       (Submodule.baseChangeSubquotientEquiv hinj
         ((le_total a b).imp (F.antitone ·) (F.antitone ·)) ≪≫ₗ
-        (e.toLinearMap.mapSubquotientEquivOfInjective e.injective ((F.N b).baseChange A')
-          ((F.N a).baseChange A')).symm ≪≫ₗ
-        Submodule.subquotientEquivOfEq (((F.N b).baseChange A').map e.toLinearMap)
-          (((F.N a).baseChange A').map e.toLinearMap) (G.N b) (G.N a) hb ha)
+        Submodule.Subquotient.congr e ha hb)
 
 /-- The comparison of reduced subquotients sends `r ⊗ (1 ⊗ [x])` to `r ⊗ [e (1 ⊗ x)]`. -/
 @[simp]
@@ -353,7 +395,7 @@ theorem reducedSubquotientBaseChangeEquiv_tmul
     reducedSubquotientBaseChangeEquiv e hinj ha hb (r ⊗ₜ (1 ⊗ₜ Submodule.Quotient.mk x)) =
       r ⊗ₜ Submodule.Quotient.mk ⟨e ((1 : A') ⊗ₜ[A] (x : M)), ha ▸ Submodule.mem_map_of_mem
         (Submodule.tmul_mem_baseChange_of_mem 1 x.property)⟩ := by
-  simp [reducedSubquotientBaseChangeEquiv, Submodule.coe_equivMapOfInjective_apply]
+  simp [reducedSubquotientBaseChangeEquiv]
 
 /-- **Base change of reduced subquotients along a tower** `A → A' → B`: if the isomorphisms
 `e : A' ⊗[A] M ≃ M'`, `e' : B ⊗[A'] M' ≃ M''` and `e'' : B ⊗[A] M ≃ M''` satisfy

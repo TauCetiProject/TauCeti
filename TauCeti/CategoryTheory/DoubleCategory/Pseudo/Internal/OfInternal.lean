@@ -48,8 +48,6 @@ open scoped PseudoDoubleCategoryStruct
 
 section OfInternalStruct
 
-open InternalPseudoDoubleCategory
-
 variable {D₀ : Type u} [Category.{v} D₀] {D₁ : Type w} [Category.{x} D₁]
 
 /-- Identification of `(I.leftUnitorPair ⋙ I.comp).obj m` with `I.comp.obj (unit a, m)` along
@@ -59,7 +57,7 @@ theorem ofInternal_leftUnitor_obj_eq
     (m : D₁) (ha : I.src.obj m = a) :
     (I.leftUnitorPair ⋙ I.comp).obj m =
       I.comp.obj ⟨I.unit.obj a, m, (I.tgt_unit_obj a).trans ha.symm⟩ :=
-  congrArg I.comp.obj (ComposablePair.ext (congrArg I.unit.obj ha) rfl)
+  congrArg I.comp.obj (StrictCategoricalPullback.ext (congrArg I.unit.obj ha) rfl)
 
 /-- Identification of `(I.rightUnitorPair ⋙ I.comp).obj m` with `I.comp.obj (m, unit b)` along
 `hb : I.tgt.obj m = b`. -/
@@ -68,7 +66,7 @@ theorem ofInternal_rightUnitor_obj_eq
     (m : D₁) (hb : I.tgt.obj m = b) :
     (I.rightUnitorPair ⋙ I.comp).obj m =
       I.comp.obj ⟨m, I.unit.obj b, hb.trans (I.src_unit_obj b).symm⟩ :=
-  congrArg I.comp.obj (ComposablePair.ext rfl (congrArg I.unit.obj hb))
+  congrArg I.comp.obj (StrictCategoricalPullback.ext rfl (congrArg I.unit.obj hb))
 
 /-- Construct `PseudoDoubleCategoryStruct D₀` from an internal pseudo double category
 `I : InternalPseudoDoubleCategory D₀ D₁`. -/
@@ -406,21 +404,21 @@ theorem ofInternal_triangle {a b c : D₀}
     ofInternal_cellId_val, ofInternal_leftUnitor_val, ofInternal_rightUnitor_val,
     eqToHom_refl, Category.id_comp]
   dsimp only [looseVal]
-  let X : ComposablePair I.src I.tgt := ⟨m, n, hn.symm⟩
-  let φR : ComposablePair.Hom (I.pairRight.obj (I.rightUnitTriple X)) X :=
+  let X : StrictCategoricalPullback I.tgt I.src := ⟨m, n, hn.symm⟩
+  let φR : StrictCategoricalPullback.Hom (I.pairRight.obj (I.rightUnitTriple X)) X :=
     ⟨𝟙 m, I.leftUnitor.hom.app n, by dsimp [X]; simp [I.src_map_leftUnitor]⟩
   have hL : I.comp.map (⟨𝟙 m,
       eqToHom (ofInternal_leftUnitor_obj_eq I n hn).symm ≫ I.leftUnitor.hom.app n,
       by dsimp [X]; simp [I.src_map_leftUnitor, eqToHom_map]⟩ :
-      ComposablePair.Hom (I.pairRight.obj (I.leftUnitTriple X)) X) =
+      StrictCategoricalPullback.Hom (I.pairRight.obj (I.leftUnitTriple X)) X) =
       eqToHom (congrArg (I.pairRight ⋙ I.comp).obj
         (I.leftUnitTriple_eq_rightUnitTriple X)) ≫ I.comp.map φR := by
     have hpair : (⟨𝟙 m,
         eqToHom (ofInternal_leftUnitor_obj_eq I n hn).symm ≫ I.leftUnitor.hom.app n,
         by dsimp [X]; simp [I.src_map_leftUnitor, eqToHom_map]⟩ :
-        ComposablePair.Hom (I.pairRight.obj (I.leftUnitTriple X)) X) =
+        StrictCategoricalPullback.Hom (I.pairRight.obj (I.leftUnitTriple X)) X) =
         eqToHom (congrArg I.pairRight.obj (I.leftUnitTriple_eq_rightUnitTriple X)) ≫ φR :=
-      ComposablePair.hom_ext (by simp [φR]) (by simp [φR])
+      StrictCategoricalPullback.hom_ext (by simp [φR]) (by simp [φR])
     rw [hpair, I.comp.map_comp, eqToHom_map]
   rw [hL]
   exact I.triangle X
@@ -447,12 +445,16 @@ theorem ofInternal_interchange {a b c a' b' c' a'' b'' c'' : D₀}
       ((PseudoDoubleCategoryStruct.ofInternal I).hcomp α β)
       ((PseudoDoubleCategoryStruct.ofInternal I).hcomp α' β') hf hh := by
   apply I.cell_ext
-  let P : ComposablePair I.src I.tgt := ⟨m.val, m'.val, m.property.2.trans m'.property.1.symm⟩
-  let Q : ComposablePair I.src I.tgt := ⟨n.val, n'.val, n.property.2.trans n'.property.1.symm⟩
-  let R : ComposablePair I.src I.tgt := ⟨p.val, p'.val, p.property.2.trans p'.property.1.symm⟩
+  let P : StrictCategoricalPullback I.tgt I.src :=
+    ⟨m.val, m'.val, m.property.2.trans m'.property.1.symm⟩
+  let Q : StrictCategoricalPullback I.tgt I.src :=
+    ⟨n.val, n'.val, n.property.2.trans n'.property.1.symm⟩
+  let R : StrictCategoricalPullback I.tgt I.src :=
+    ⟨p.val, p'.val, p.property.2.trans p'.property.1.symm⟩
   exact I.comp.map_comp
-    (⟨α.val, β.val, by rw [α.property.2, β.property.1]; simp⟩ : ComposablePair.Hom P Q)
-    (⟨α'.val, β'.val, by rw [α'.property.2, β'.property.1]; simp⟩ : ComposablePair.Hom Q R)
+    (⟨α.val, β.val, by rw [α.property.2, β.property.1]; simp⟩ : StrictCategoricalPullback.Hom P Q)
+    (⟨α'.val, β'.val, by rw [α'.property.2, β'.property.1]; simp⟩ :
+      StrictCategoricalPullback.Hom Q R)
 
 /-- Naturality of `associator` in `PseudoDoubleCategoryStruct.ofInternal I`. -/
 theorem ofInternal_associator_naturality {a b c d a' b' c' d' : D₀}

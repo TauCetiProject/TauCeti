@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Triangulated.Slicing.Phases
+public import TauCeti.CategoryTheory.Triangulated.Slicing.Relabel
 
 /-!
 # Moving the phases of a slicing by a real number
@@ -16,8 +16,9 @@ decreased by `c`. The extreme phases of a nonzero object for `s.shift c` are tho
 decreased by `c`, and for `c ≠ 0` the slicing `s.shift c` differs from `s` whenever the category
 has a nonzero object, also for integer `c`, where `P (φ + 1)` is `P φ` shifted by `1`, not `P φ`.
 
-Every Harder–Narasimhan filtration for `s` is one for `s.shift c` once its phases are decreased by
-`c` (`TauCeti.HNFiltration.mapPhase`).
+The slicing `s.shift c` is the slicing `s` relabelled by the translation `φ ↦ φ - c`, for the action
+of the invertible lifts of degree one circle maps on slicings
+(`TauCeti.Slicing.translate_smul`).
 
 ## Main definitions
 
@@ -27,6 +28,8 @@ Every Harder–Narasimhan filtration for `s` is one for `s.shift c` once its pha
 
 * `TauCeti.Slicing.shift_zero`, `TauCeti.Slicing.shift_shift`: `s.shift 0 = s` and
   `(s.shift a).shift b = s.shift (a + b)`.
+* `TauCeti.Slicing.translate_smul`, `TauCeti.Slicing.translate_inv_smul`: relabelling by the
+  translation `φ ↦ c + φ` gives `s.shift (-c)`, and by its inverse `s.shift c`.
 * `TauCeti.Slicing.shift_phiPlus`, `TauCeti.Slicing.shift_phiMinus`: for nonzero `E`, the extreme
   phases of `E` for `s.shift c` are those for `s` decreased by `c`.
 * `TauCeti.Slicing.shift_injective`, `TauCeti.Slicing.shift_ne_self`: when `C` has a nonzero
@@ -53,20 +56,25 @@ variable (s : Slicing C) {E : C}
 
 /-- The slicing `φ ↦ P (φ + c)` for a real number `c`: the slices of `s`, each with its phase
 decreased by `c`. -/
-def shift (c : ℝ) : Slicing C where
-  P φ := s.P (φ + c)
-  isClosedUnderIsomorphisms φ := s.isClosedUnderIsomorphisms (φ + c)
-  containsZero φ := s.containsZero (φ + c)
-  shift_iff φ X := by simpa only [add_right_comm φ 1 c] using s.shift_iff (φ + c) X
-  hom_eq_zero _ _ h _ _ hA hB f := s.hom_eq_zero ((add_lt_add_iff_right c).2 h) hA hB f
-  nonempty_hnFiltration E := (s.nonempty_hnFiltration E).map fun F ↦
-    F.mapPhase (· - c) (fun _ _ _ _ h ↦ sub_lt_sub_right h c) fun i ↦ by
-      simpa using F.mem_factor i
+def shift (c : ℝ) : Slicing C :=
+  CircleDeg1Lift.translate (Multiplicative.ofAdd (-c)) • s
 
 /-- The slices of `s.shift c`: `(s.shift c).P φ = s.P (φ + c)`. -/
 @[simp]
-lemma shift_def (c φ : ℝ) : (s.shift c).P φ = s.P (φ + c) :=
-  (rfl)
+lemma shift_def (c φ : ℝ) : (s.shift c).P φ = s.P (φ + c) := by
+  rw [shift, P_smul, CircleDeg1Lift.translate_inv_apply, neg_neg, add_comm]
+
+/-- Relabelling the phases by the translation `φ ↦ c + φ` gives `s.shift (-c)`. -/
+@[simp]
+lemma translate_smul (c : ℝ) :
+    CircleDeg1Lift.translate (Multiplicative.ofAdd c) • s = s.shift (-c) := by
+  rw [shift, neg_neg]
+
+/-- Relabelling the phases by the inverse of the translation `φ ↦ c + φ` gives `s.shift c`. -/
+@[simp]
+lemma translate_inv_smul (c : ℝ) :
+    (CircleDeg1Lift.translate (Multiplicative.ofAdd c))⁻¹ • s = s.shift c := by
+  rw [← map_inv, ← ofAdd_neg, translate_smul, neg_neg]
 
 /-- Moving the phases by `0` gives back `s`. -/
 @[simp]
@@ -80,22 +88,12 @@ lemma shift_shift (a b : ℝ) : (s.shift a).shift b = s.shift (a + b) :=
 
 /-- For nonzero `E`, `φ⁺(E)` for `s.shift c` is `φ⁺(E)` for `s` decreased by `c`. -/
 theorem shift_phiPlus (c : ℝ) (hE : ¬ IsZero E) : (s.shift c).phiPlus E = s.phiPlus E - c := by
-  obtain ⟨F⟩ := s.nonempty_hnFiltration E
-  have := NeZero.of_pos (F.n_pos hE)
-  have hf : StrictMonoOn (· - c) (Set.range F.phase) := fun _ _ _ _ h ↦ sub_lt_sub_right h c
-  have hQ : ∀ i, (s.shift c).P (F.phase i - c) (F.factor i) := fun i ↦ by simpa using F.mem_factor i
-  rw [(s.shift c).phiPlus_eq_phase (F.mapPhase (· - c) hf hQ), s.phiPlus_eq_phase F]
-  simp
+  rw [shift, phiPlus_smul _ _ hE, CircleDeg1Lift.translate_apply, neg_add_eq_sub]
 
 /-- For nonzero `E`, `φ⁻(E)` for `s.shift c` is `φ⁻(E)` for `s` decreased by `c`. -/
 theorem shift_phiMinus (c : ℝ) (hE : ¬ IsZero E) :
     (s.shift c).phiMinus E = s.phiMinus E - c := by
-  obtain ⟨F⟩ := s.nonempty_hnFiltration E
-  have := NeZero.of_pos (F.n_pos hE)
-  have hf : StrictMonoOn (· - c) (Set.range F.phase) := fun _ _ _ _ h ↦ sub_lt_sub_right h c
-  have hQ : ∀ i, (s.shift c).P (F.phase i - c) (F.factor i) := fun i ↦ by simpa using F.mem_factor i
-  rw [(s.shift c).phiMinus_eq_phase (F.mapPhase (· - c) hf hQ), s.phiMinus_eq_phase F]
-  simp
+  rw [shift, phiMinus_smul _ _ hE, CircleDeg1Lift.translate_apply, neg_add_eq_sub]
 
 /-- When `C` has a nonzero object `E`, slicings moved by different real numbers differ. -/
 theorem shift_injective (hE : ¬ IsZero E) : Function.Injective s.shift := fun a b h ↦ by

@@ -152,20 +152,6 @@ section Tensor
 variable {M N : Type*} [AddCommMonoid M] [Module ℂ M] [Comodule ℂ (OqSL2 q) M]
   [AddCommMonoid N] [Module ℂ N] [Comodule ℂ (OqSL2 q) N]
 
-/-- **The paired action on a tensor product of comodules** is the tensor product action through the
-coproduct: for any representation `Δ x = ∑ᵢ x'ᵢ ⊗ x''ᵢ`,
-`x • (m ⊗ n) = ∑ᵢ (x'ᵢ • m) ⊗ (x''ᵢ • n)`. -/
-theorem pairedAction_tensor_tmul {x : UqSl2 q} {ι : Type*} (r : Coalgebra.Repr ℂ x ι)
-    (m : M) (n : N) :
-    letI : Comodule ℂ (OqSL2 q) (M ⊗[ℂ] N) := Comodule.tensor ℂ (OqSL2 q) M N
-    pairedAction hq β x (m ⊗ₜ[ℂ] n) =
-      ∑ i ∈ r.index, pairedAction hq β (r.left i) m ⊗ₜ[ℂ] pairedAction hq β (r.right i) n := by
-  let : Comodule ℂ (OqSL2 q) (M ⊗[ℂ] N) := Comodule.tensor ℂ (OqSL2 q) M N
-  simp only [pairedAction_eq_convolutionAction]
-  refine Comodule.convolutionAction_tensor_tmul r.index (fun f g ↦ ?_) m n
-  rw [ofConv_hopfPairingConvAlgHom, hopfPairing_mul_right, ← r.eq]
-  simp [map_sum]
-
 /-- **The paired action on a tensor product of comodules**, as an equality of algebra maps: the
 action on `M ⊗ N` is the coproduct of `U_q(sl₂)` followed by the actions on `M` and on `N`. -/
 theorem pairedAction_tensor :
@@ -174,11 +160,21 @@ theorem pairedAction_tensor :
       (Module.endTensorEndAlgHom (R := ℂ) (S := ℂ) (A := ℂ)).comp
         ((Algebra.TensorProduct.map (pairedAction hq β) (pairedAction hq β)).comp
           (Bialgebra.comulAlgHom ℂ (UqSl2 q))) := by
-  let : Comodule ℂ (OqSL2 q) (M ⊗[ℂ] N) := Comodule.tensor ℂ (OqSL2 q) M N
-  refine AlgHom.ext fun x ↦ TensorProduct.ext' fun m n ↦ ?_
-  let r := Coalgebra.Repr.arbitrary ℂ x
-  rw [pairedAction_tensor_tmul hq β r, AlgHom.comp_apply, AlgHom.comp_apply,
-    Bialgebra.comulAlgHom_apply, ← r.eq]
+  unfold pairedAction
+  refine Comodule.convolutionAction_comp_tensor fun x f g ↦ ?_
+  rw [ofConv_hopfPairingConvAlgHom, hopfPairing_mul_right, ← (Coalgebra.Repr.arbitrary ℂ x).eq]
+  simp [map_sum]
+
+/-- **The paired action on a tensor product of comodules** is the tensor product action through the
+coproduct: for any representation `Δ x = ∑ᵢ x'ᵢ ⊗ x''ᵢ`,
+`x • (m ⊗ n) = ∑ᵢ (x'ᵢ • m) ⊗ (x''ᵢ • n)`. -/
+theorem pairedAction_tensor_tmul {x : UqSl2 q} {ι : Type*} (r : Coalgebra.Repr ℂ x ι)
+    (m : M) (n : N) :
+    letI : Comodule ℂ (OqSL2 q) (M ⊗[ℂ] N) := Comodule.tensor ℂ (OqSL2 q) M N
+    pairedAction hq β x (m ⊗ₜ[ℂ] n) =
+      ∑ i ∈ r.index, pairedAction hq β (r.left i) m ⊗ₜ[ℂ] pairedAction hq β (r.right i) n := by
+  rw [pairedAction_tensor, AlgHom.comp_apply, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply,
+    ← r.eq]
   simp [map_sum, Module.endTensorEndAlgHom_apply]
 
 end Tensor
@@ -199,12 +195,8 @@ theorem pairedAction_dual {M : Type*} [AddCommGroup M] [Module ℂ M] [Module.Fi
     letI : Comodule ℂ (OqSL2 q) (Module.Dual ℂ M) := Comodule.dual ℂ (OqSL2 q) M
     pairedAction hq β (M := Module.Dual ℂ M) x =
       (pairedAction hq β (HopfAlgebra.antipode ℂ x)).dualMap := by
-  let : Comodule ℂ (OqSL2 q) (Module.Dual ℂ M) := Comodule.dual ℂ (OqSL2 q) M
-  refine LinearMap.ext fun φ ↦ LinearMap.ext fun m ↦ ?_
-  rw [pairedAction_eq_convolutionAction, Comodule.convolutionAction_dual_apply,
-    LinearMap.dualMap_apply, pairedAction_eq_convolutionAction]
-  congr 3
-  exact WithConv.ext <| LinearMap.ext fun f ↦ by simp [hopfPairing_antipode]
+  rw [pairedAction_eq_convolutionAction, pairedAction_eq_convolutionAction]
+  exact Comodule.convolutionAction_dual fun f ↦ by simp [hopfPairing_antipode]
 
 section Unitary
 

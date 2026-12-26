@@ -56,6 +56,9 @@ and of locally constant data, are in `TauCeti.RepresentationTheory.Heisenberg.St
   invariant `μ` and scalar commutant, such a `T` is `⟪ξ, T (j e)⟫ • V`.
 * `TauCeti.HeisenbergDatum.Representation.vacuumIsometry_surjective`: for translation invariant
   `μ` and scalar commutant, `V` is onto.
+* `TauCeti.HeisenbergDatum.Representation.vacuumEquiv_symm_apply_of_integrable`: for translation
+  invariant `μ` and scalar commutant, `V⁻¹ φ = j (y ↦ ⟪ϱ y ξ, φ⟫)` when this coefficient of `φ` is
+  integrable.
 * `TauCeti.HeisenbergDatum.Representation.eq_conjStarAlgEquiv_hilbertWeilRep_iff`: for translation
   invariant `μ` and scalar commutant, `V ω_ℋ(g) V⁻¹` is the only bounded operator `A` of `H` with
   `A ϱ(y) = ϱ(g • y) A` and `⟪ξ, A ξ⟫ = (conj (Δ g))⁻¹`, and it has these two properties.
@@ -76,6 +79,8 @@ open scoped ComplexConjugate InnerProductSpace
 namespace TauCeti.HeisenbergDatum.Representation
 
 open ReproducingModel
+open ContinuousLinearMap (denseRange_toHilbertCompletion ext_toHilbertCompletion
+  inner_toHilbertCompletion)
 
 variable {W : Type*} [AddCommGroup W] [TopologicalSpace W] {β : HeisenbergDatum W}
   [MeasurableSpace W] [IsTopologicalAddGroup W] [BorelSpace W] [SecondCountableTopology W]
@@ -90,8 +95,9 @@ variable (μ) in
 isometry `V` of the Hilbert space completion `ℋ` of the model into `H` with
 `V (j v) = ∫ v y • ϱ y ξ dμ(y)` (`vacuumIsometry_toHilbertCompletion`). -/
 def vacuumIsometry : HilbertCompletion β μ e →ₗᵢ[ℂ] H :=
-  extendIsometry ((ϱ.integrated μ e).flip ξ : ReproducingModel β μ e →ₗ[ℂ] H) fun v w ↦ by
-    simpa using ϱ.inner_integrated_eq_innerSL hξ v w
+  innerSL.fromHilbertCompletionIsometry (conj_innerSL · ·) re_innerSL_self_pos
+    ((ϱ.integrated μ e).flip ξ : ReproducingModel β μ e →ₗ[ℂ] H) fun v w ↦ by
+      simpa using ϱ.inner_integrated_eq_innerSL hξ v w
 
 /-- The vacuum isometry sends `j v` to `∫ v y • ϱ y ξ dμ(y)`. -/
 @[simp]
@@ -121,16 +127,15 @@ theorem vacuumIsometry_hilbertHeisenbergRep (y : W) (f : HilbertCompletion β μ
 
 /-- A bounded operator `T` from the completion that intertwines its Heisenberg representation with
 `ϱ`, composed with `j`, is `v ↦ ∫ v y • ϱ y (T (j e)) dμ(y)`. -/
-private theorem comp_toHilbertCompletionCLM_of_intertwines
+private theorem comp_toHilbertCompletion_of_intertwines
     {T : HilbertCompletion β μ e →L[ℂ] H}
     (hT : ∀ y f, T (hilbertHeisenbergRep β μ e y f) = ϱ y (T f)) :
-    T ∘L toHilbertCompletionCLM β μ e =
+    T ∘L toHilbertCompletion =
       (ϱ.integrated μ e).flip (T (toHilbertCompletion vacuum)) := by
-  have h := ϱ.eq_flip_integrated_of_intertwines (T ∘L toHilbertCompletionCLM β μ e)
+  have h := ϱ.eq_flip_integrated_of_intertwines (T ∘L toHilbertCompletion)
     fun y v ↦ by
-      simp only [ContinuousLinearMap.comp_apply, toHilbertCompletionCLM_apply,
-        ← hilbertHeisenbergRep_toHilbertCompletion, hT]
-  rwa [ContinuousLinearMap.comp_apply, toHilbertCompletionCLM_apply] at h
+      simp only [ContinuousLinearMap.comp_apply, ← hilbertHeisenbergRep_toHilbertCompletion, hT]
+  rwa [ContinuousLinearMap.comp_apply] at h
 
 /-- For translation invariant `μ`, a bounded operator `T` from the completion that intertwines its
 Heisenberg representation with `ϱ` (`T ϱ_ℋ(y) = ϱ(y) T`) and sends `j e` to the vacuum vector `ξ`
@@ -140,7 +145,7 @@ theorem eq_vacuumIsometry_of_intertwines {T : HilbertCompletion β μ e →L[ℂ
     (hTξ : T (toHilbertCompletion vacuum) = ξ) :
     T = (ϱ.vacuumIsometry μ hξ).toContinuousLinearMap := by
   refine ext_toHilbertCompletion fun v ↦ ?_
-  simpa [hTξ] using congr($(ϱ.comp_toHilbertCompletionCLM_of_intertwines hT) v)
+  simpa [hTξ] using congr($(ϱ.comp_toHilbertCompletion_of_intertwines hT) v)
 
 /-! ### Representations with scalar commutant -/
 
@@ -153,7 +158,7 @@ a scalar, then a bounded operator `T` from the completion with `T ϱ_ℋ(y) = ϱ
 theorem eq_smul_vacuumIsometry_of_intertwines {T : HilbertCompletion β μ e →L[ℂ] H}
     (hT : ∀ y f, T (hilbertHeisenbergRep β μ e y f) = ϱ y (T f)) :
     T = ⟪ξ, T (toHilbertCompletion vacuum)⟫_ℂ • (ϱ.vacuumIsometry μ hξ).toContinuousLinearMap := by
-  have hTj := ϱ.comp_toHilbertCompletionCLM_of_intertwines hT
+  have hTj := ϱ.comp_toHilbertCompletion_of_intertwines hT
   -- `T (j e)` and `ξ` are fixed by the integrated action of the vacuum vector, so `T (j e)` is a
   -- multiple `c • ξ`, and `c = ⟪ξ, T (j e)⟫` as `‖ξ‖ = 1`.
   have hP : ϱ.integrated μ e vacuum (T (toHilbertCompletion vacuum)) =
@@ -164,8 +169,7 @@ theorem eq_smul_vacuumIsometry_of_intertwines {T : HilbertCompletion β μ e →
     (ϱ.integrated_vacuum_apply_of_inner_apply hξ) (ne_zero_of_norm_ne_zero (by simp [hξ1]))
   refine ext_toHilbertCompletion fun v ↦ ?_
   have hv := congr($hTj v)
-  simp only [ContinuousLinearMap.comp_apply, toHilbertCompletionCLM_apply,
-    ContinuousLinearMap.flip_apply] at hv
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply] at hv
   simp [hv, hc, inner_smul_right, inner_self_eq_norm_sq_to_K, hξ1]
 
 /-- **Stone–von Neumann uniqueness**: for translation invariant `μ`, if every bounded operator of
@@ -216,6 +220,20 @@ theorem vacuumEquiv_apply (f : HilbertCompletion β μ e) :
 theorem vacuumEquiv_symm_apply_self :
     (ϱ.vacuumEquiv μ hξ hϱ).symm ξ = toHilbertCompletion vacuum := by
   rw [LinearIsometryEquiv.symm_apply_eq, vacuumEquiv_apply, vacuumIsometry_vacuum]
+
+/-- The inverse of the vacuum equivalence sends a vector `φ` whose coefficient
+`y ↦ ⟪ϱ y ξ, φ⟫` is integrable to `j` of that coefficient, which lies in the model by the
+reproducing identity `integral_inner_apply_mul_kernel`. -/
+theorem vacuumEquiv_symm_apply_of_integrable (φ : H) (hφ : Integrable (fun y ↦ ⟪ϱ y ξ, φ⟫_ℂ) μ) :
+    (ϱ.vacuumEquiv μ hξ hϱ).symm φ =
+      toHilbertCompletion (ReproducingModel.mk _ hφ (ϱ.integral_inner_apply_mul_kernel hξ φ)) := by
+  -- Both sides have the same inner product `∫ conj (w y) * ⟪ϱ y ξ, φ⟫ dμ(y)` with every `j w`,
+  -- and these are dense in the completion.
+  refine denseRange_toHilbertCompletion.eq_of_inner_right ℂ fun w ↦ ?_
+  rw [← (ϱ.vacuumEquiv μ hξ hϱ).inner_map_map, LinearIsometryEquiv.apply_symm_apply,
+    vacuumEquiv_apply, vacuumIsometry_toHilbertCompletion, inner_integrated_left,
+    inner_toHilbertCompletion, innerSL_apply]
+  simp only [ReproducingModel.mk_apply]
 
 /-- The vacuum isometry undoes the inverse of the vacuum equivalence. -/
 @[simp]

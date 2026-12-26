@@ -216,11 +216,26 @@ theorem coe_depthPos (t : signedDepth) : (depthPos t : EuclideanHalfSpace 1) = n
 theorem coe_depthNeg (t : signedDepth) : (depthNeg t : EuclideanHalfSpace 1) = normalRay (-t) :=
   (rfl)
 
-private theorem continuous_depthPos : Continuous depthPos :=
+/-- The depth `max t 0` depends continuously on the signed depth `t`. -/
+theorem continuous_depthPos : Continuous depthPos :=
   (continuous_normalRay.comp continuous_subtypeVal).subtype_mk _
 
-private theorem continuous_depthNeg : Continuous depthNeg :=
+/-- The depth `max (-t) 0` depends continuously on the signed depth `t`. -/
+theorem continuous_depthNeg : Continuous depthNeg :=
   (continuous_normalRay.comp continuous_subtypeVal.neg).subtype_mk _
+
+/-- At a nonpositive signed depth, `depthPos` is zero. -/
+theorem depthPos_of_nonpos {t : signedDepth} (ht : (t : ℝ) ≤ 0) :
+    depthPos t = normalIioOpensZero one_pos :=
+  normalIioOpens_ext <| by
+    rw [coe_depthPos, normalRay_coe_apply, max_eq_right ht, coe_normalIioOpensZero, val_zero_apply]
+
+/-- At a nonnegative signed depth, `depthNeg` is zero. -/
+theorem depthNeg_of_nonneg {t : signedDepth} (ht : 0 ≤ (t : ℝ)) :
+    depthNeg t = normalIioOpensZero one_pos :=
+  normalIioOpens_ext <| by
+    rw [coe_depthNeg, normalRay_coe_apply, max_eq_right (neg_nonpos.2 ht), coe_normalIioOpensZero,
+      val_zero_apply]
 
 /-- At a positive signed depth, `depthPos` is a local diffeomorphism. -/
 theorem isLocalDiffeomorphAt_depthPos {t : signedDepth} (ht : 0 < (t : ℝ)) :

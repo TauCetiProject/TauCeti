@@ -17,7 +17,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.ClosedBall.Weingarten
 
 Let `B` be the closed unit ball of a real inner product space `E` of dimension `n + 1`, with its
 Euclidean metric `g` (`TauCeti.closedBallEuclideanMetric`), whose boundary sphere has `II = h`.
-For an analytic function `Φ : E → ℝ` positive on `B`, the conformal law of the second
+For a `C^k` function `Φ : E → ℝ`, `1 ≤ k`, positive on `B`, the conformal law of the second
 fundamental form (`Bundle.ContMDiffRiemannianMetric.boundarySecondFundamentalForm_rescale`) for
 `ĝ = Φ g` reads, at `q ∈ ∂B`, where the inward unit normal is `-q`,
 
@@ -74,28 +74,45 @@ private theorem mvfderiv_comp_subtypeVal_inwardUnitNormal_closedBall {Φ : E →
       ((contMDiff_subtypeVal_closedBall (k := 1)).mdifferentiableAt one_ne_zero),
     inwardUnitNormal_def, map_neg, mvfderiv_outwardUnitNormal_closedBall, map_neg]
 
+/-- The Euclidean metric regarded as a `C^k` metric induces the Riemannian structure of the closed
+ball. -/
+private theorem riemannianBundle_ofLE_closedBallEuclideanMetric {k : ℕ∞ω} (hk : k ≤ ω) :
+    (⟨(closedBallEuclideanMetric.ofLE hk).toRiemannianMetric⟩ :
+      RiemannianBundle fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) =
+    instRiemannianBundleClosedBall :=
+  congrArg _ (Bundle.ContMDiffRiemannianMetric.toRiemannianMetric_ofLE _ _)
+
 /-- **The second fundamental form of the sphere under a conformal change of the Euclidean metric
-of the ball.** For an analytic `Φ : E → ℝ` positive on the ball and `ĝ = Φ g`, at `q ∈ ∂B`,
-`II^ĝ_q(u, w) = √(Φ q) (1 + (2 Φ q)⁻¹ DΦ(q) q) h_q(u, w)`, where `h_q(u, w) = ⟨dι u, dι w⟩` is
-the induced metric of `g`. -/
-theorem boundarySecondFundamentalForm_closedBall_rescale {Φ : E → ℝ} (hΦ : ContDiff ℝ ω Φ)
-    (hΦ_pos : ∀ x ∈ closedBall (0 : E) 1, 0 < Φ x)
+of the ball.** For a `C^k` function `Φ : E → ℝ`, `1 ≤ k`, positive on the ball and `ĝ = Φ g`, at
+`q ∈ ∂B`, `II^ĝ_q(u, w) = √(Φ q) (1 + (2 Φ q)⁻¹ DΦ(q) q) h_q(u, w)`, where
+`h_q(u, w) = ⟨dι u, dι w⟩` is the induced metric of `g`. The analytic metric `g` is regarded as a
+`C^k` metric, so that `ĝ` is `C^k`. -/
+theorem boundarySecondFundamentalForm_closedBall_rescale {k : ℕ∞ω} (hk : 1 ≤ k) {Φ : E → ℝ}
+    (hΦ : ContDiff ℝ k Φ) (hΦ_pos : ∀ x ∈ closedBall (0 : E) 1, 0 < Φ x)
     (q : (𝓡∂ (n + 1)).boundary (closedBall (0 : E) 1))
     (u w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
     (letI : RiemannianBundle (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
-        ⟨(closedBallEuclideanMetric.rescale (Φ ∘ Subtype.val)
+        ⟨((closedBallEuclideanMetric.ofLE le_top).rescale (Φ ∘ Subtype.val)
           (hΦ.contMDiff.comp contMDiff_subtypeVal_closedBall)
           fun x ↦ hΦ_pos x x.property).toRiemannianMetric⟩;
       letI : IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
         (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
-        IsContMDiffRiemannianBundle.of_le (n := ω) le_top;
+        IsContMDiffRiemannianBundle.of_le (n := k) hk;
       boundarySecondFundamentalForm q u w) =
     √(Φ q) * (1 + (2 * Φ q)⁻¹ * fderiv ℝ Φ q q) * boundaryInducedForm q u w := by
   set x : closedBall (0 : E) 1 := (q : closedBall (0 : E) 1)
   set ι := (Subtype.val : (𝓡∂ (n + 1)).boundary (closedBall (0 : E) 1) → closedBall (0 : E) 1)
-  have hd := mvfderiv_comp_subtypeVal_inwardUnitNormal_closedBall (hΦ.differentiable (by simp)) q
+  have hd := mvfderiv_comp_subtypeVal_inwardUnitNormal_closedBall
+    (hΦ.differentiable (one_pos.trans_le hk).ne') q
   refine (Bundle.ContMDiffRiemannianMetric.boundarySecondFundamentalForm_rescale
-    closedBallEuclideanMetric _ _ le_top q u w).trans ?_
+    (closedBallEuclideanMetric.ofLE le_top) _ _ hk q u w).trans ?_
+  rw [Bundle.ContMDiffRiemannianMetric.ofLE_inner]
+  -- Other instances depend on the Riemannian structure, so it is replaced by substitution.
+  have hb := riemannianBundle_ofLE_closedBallEuclideanMetric (n := n) (E := E) (k := k) le_top
+  generalize_proofs at *
+  generalize (⟨_⟩ : RiemannianBundle fun x : closedBall (0 : E) 1 ↦
+    TangentSpace (𝓡∂ (n + 1)) x) = b at *
+  subst hb
   -- The `letI` around the unscaled metric is definitionally the instance of the closed ball,
   -- `closedBallEuclideanMetric.inner` is definitionally its inner product and
   -- `(Φ ∘ Subtype.val) x` is `Φ x`; `rw` cannot see through the `letI`-bound instances, so the
@@ -150,8 +167,10 @@ theorem boundarySecondFundamentalForm_closedBall_rescale_exp_mul_norm_sq (α : �
       boundarySecondFundamentalForm q u w) =
     Real.exp (α / 2) * (1 + α) * boundaryInducedForm q u w := by
   have hq := norm_boundary_closedBall q
-  refine (boundarySecondFundamentalForm_closedBall_rescale
-    (contDiff_exp_mul_norm_sq α) (fun _ _ ↦ Real.exp_pos _) q u w).trans ?_
+  have h := boundarySecondFundamentalForm_closedBall_rescale le_top
+    (contDiff_exp_mul_norm_sq α) (fun _ _ ↦ Real.exp_pos _) q u w
+  rw [Bundle.ContMDiffRiemannianMetric.ofLE_refl] at h
+  refine h.trans ?_
   rw [fderiv_exp_mul_norm_sq_apply_self α hq, hq, one_pow, mul_one, ← Real.exp_half]
   field_simp
 
@@ -216,29 +235,38 @@ theorem boundarySecondFundamentalForm_closedBall_rescale_exp_mul_norm_sq_sub_one
       boundarySecondFundamentalForm q u w) =
     boundaryInducedForm q u w := by
   have hq := norm_boundary_closedBall q
-  refine (boundarySecondFundamentalForm_closedBall_rescale
-    (contDiff_exp_mul_norm_sq_sub_sq α 1) (fun _ _ ↦ Real.exp_pos _) q u w).trans ?_
+  have h := boundarySecondFundamentalForm_closedBall_rescale le_top
+    (contDiff_exp_mul_norm_sq_sub_sq α 1) (fun _ _ ↦ Real.exp_pos _) q u w
+  rw [Bundle.ContMDiffRiemannianMetric.ofLE_refl] at h
+  refine h.trans ?_
   simp [fderiv_exp_mul_norm_sq_sub_one_sq_apply_self α hq, hq]
 
 /-- **The mean curvature of the sphere under a conformal change of the Euclidean metric of the
-ball.** For `n ≥ 1`, an analytic `Φ : E → ℝ` positive on the ball and `ĝ = Φ g`, at `q ∈ ∂B`,
-`H^ĝ_q = (√(Φ q))⁻¹ (1 + (2 Φ q)⁻¹ DΦ(q) q)`. -/
-theorem boundaryMeanCurvature_closedBall_rescale [NeZero n] {Φ : E → ℝ} (hΦ : ContDiff ℝ ω Φ)
-    (hΦ_pos : ∀ x ∈ closedBall (0 : E) 1, 0 < Φ x)
+ball.** For `n ≥ 1`, a `C^k` function `Φ : E → ℝ`, `1 ≤ k`, positive on the ball and `ĝ = Φ g`,
+at `q ∈ ∂B`, `H^ĝ_q = (√(Φ q))⁻¹ (1 + (2 Φ q)⁻¹ DΦ(q) q)`. -/
+theorem boundaryMeanCurvature_closedBall_rescale [NeZero n] {k : ℕ∞ω} (hk : 1 ≤ k) {Φ : E → ℝ}
+    (hΦ : ContDiff ℝ k Φ) (hΦ_pos : ∀ x ∈ closedBall (0 : E) 1, 0 < Φ x)
     (q : (𝓡∂ (n + 1)).boundary (closedBall (0 : E) 1)) :
     (letI : RiemannianBundle (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
-        ⟨(closedBallEuclideanMetric.rescale (Φ ∘ Subtype.val)
+        ⟨((closedBallEuclideanMetric.ofLE le_top).rescale (Φ ∘ Subtype.val)
           (hΦ.contMDiff.comp contMDiff_subtypeVal_closedBall)
           fun x ↦ hΦ_pos x x.property).toRiemannianMetric⟩;
       letI : IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
         (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
-        IsContMDiffRiemannianBundle.of_le (n := ω) le_top;
+        IsContMDiffRiemannianBundle.of_le (n := k) hk;
       boundaryMeanCurvature q) =
     (√(Φ q))⁻¹ * (1 + (2 * Φ q)⁻¹ * fderiv ℝ Φ q q) := by
   set x : closedBall (0 : E) 1 := (q : closedBall (0 : E) 1)
-  have hd := mvfderiv_comp_subtypeVal_inwardUnitNormal_closedBall (hΦ.differentiable (by simp)) q
+  have hd := mvfderiv_comp_subtypeVal_inwardUnitNormal_closedBall
+    (hΦ.differentiable (one_pos.trans_le hk).ne') q
   refine (Bundle.ContMDiffRiemannianMetric.boundaryMeanCurvature_rescale
-    closedBallEuclideanMetric _ _ le_top (NeZero.ne n) q).trans ?_
+    (closedBallEuclideanMetric.ofLE le_top) _ _ hk (NeZero.ne n) q).trans ?_
+  -- Other instances depend on the Riemannian structure, so it is replaced by substitution.
+  have hb := riemannianBundle_ofLE_closedBallEuclideanMetric (n := n) (E := E) (k := k) le_top
+  generalize_proofs at *
+  generalize (⟨_⟩ : RiemannianBundle fun x : closedBall (0 : E) 1 ↦
+    TangentSpace (𝓡∂ (n + 1)) x) = b at *
+  subst hb
   -- As in `boundarySecondFundamentalForm_closedBall_rescale`, the `letI` around the unscaled
   -- metric is definitionally the instance of the closed ball; restate the right side with the
   -- global instances so that `rw` can reach it.
@@ -262,8 +290,10 @@ theorem boundaryMeanCurvature_closedBall_rescale_exp_mul_norm_sq [NeZero n] (α 
       boundaryMeanCurvature q) =
     Real.exp (-(α / 2)) * (1 + α) := by
   have hq := norm_boundary_closedBall q
-  refine (boundaryMeanCurvature_closedBall_rescale
-    (contDiff_exp_mul_norm_sq α) (fun _ _ ↦ Real.exp_pos _) q).trans ?_
+  have h := boundaryMeanCurvature_closedBall_rescale le_top
+    (contDiff_exp_mul_norm_sq α) (fun _ _ ↦ Real.exp_pos _) q
+  rw [Bundle.ContMDiffRiemannianMetric.ofLE_refl] at h
+  refine h.trans ?_
   rw [fderiv_exp_mul_norm_sq_apply_self α hq, hq, one_pow, mul_one, ← Real.exp_half,
     Real.exp_neg]
   field_simp

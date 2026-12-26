@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.DdbarForm.Smooth
-public import TauCeti.Geometry.Manifold.Complex.KahlerMetric
+public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
 
 /-!

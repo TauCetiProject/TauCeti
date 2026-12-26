@@ -6,15 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Quotient.Pi
+public import TauCeti.LinearAlgebra.BilinearForm.TwistedPi
 public import TauCeti.LinearAlgebra.Submodule.Pi.Coordinate
 public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 public import TauCeti.RingTheory.Grassmannian.Basic
+public import TauCeti.RingTheory.Grassmannian.Isotropic
 public import TauCeti.RingTheory.Grassmannian.RankLocus
 public import TauCeti.RingTheory.Grassmannian.StableLocus
 
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 import TauCeti.RingTheory.FittingIdeal.Projective.Basic
+import TauCeti.RingTheory.Grassmannian.Dual
 
 /-!
 # Finite direct sums of Grassmannian points
@@ -37,11 +41,27 @@ the rank of the image of the axis `i` in the quotient. Its formation commutes wi
 quotient of that axis by its intersection with `T`, a finite projective module whose minors detect
 its rank, and upper bounds `k i` on ranks adding up to `∑ i, k i` are equalities.
 
+Conditions relating the summands are conditions on the direct sum. A map `f : M i → M j` carries
+the `i`th summand into the `j`th one exactly when the direct sum is stable under the block operator
+`single j ∘ f ∘ proj i` (`Module.Grassmannian.stableLocus_piBaseChange_eq_bot_iff`). If all `M i`
+are the same module `N` and `B i` are bilinear forms on `N`, the `i`th and the `σ i`th summands are
+orthogonal for `B i`, for every `i`, exactly when the direct sum is isotropic for the twisted
+orthogonal sum `LinearMap.BilinForm.twistedPi B σ`, and the ideals of the two conditions agree
+(`Module.Grassmannian.isotropicLocus_piBaseChange_twistedPi`).
+
+Let `e : κ → J` be a finite list of members of a family of submodules of `A ⊗[R] M`, indexed by `J`
+and compatible with transitions `α`. The submodules of `A ⊗[R] (κ → M)` which are the direct sum of
+the members listed by `e` are cut out by such conditions
+(`Module.Grassmannian.totalTransitionLocus`), if `e` is surjective.
+
 ## Main definitions
 
 * `Module.Grassmannian.pi`, `Module.Grassmannian.piBaseChange`: the direct sum of a finite family
   of points, over the base ring and over a test algebra.
 * `Module.Grassmannian.piLocus`: the ideal cutting out the direct sums.
+* `Module.Grassmannian.totalTransitionLocus`: for a point `T` of the Grassmannian of `κ → M`,
+  the ideal of the conditions that `T` is a direct sum, that the transitions carry its summands into
+  one another, and that the summands of a repeated member agree.
 
 ## Main results
 
@@ -49,6 +69,14 @@ its rank, and upper bounds `k i` on ranks adding up to `∑ i, k i` are equaliti
   image of the direct sum.
 * `Module.Grassmannian.piLocus_map`: the formation of `piLocus` commutes with base change.
 * `Module.Grassmannian.piLocus_eq_bot_iff`: `piLocus` vanishes exactly on the direct sums.
+* `Module.Grassmannian.stableLocus_piBaseChange_eq_bot_iff`: a direct sum is stable under a block
+  operator exactly when the block carries one summand into the other.
+* `Module.Grassmannian.isotropicLocus_piBaseChange_twistedPi`: the isotropic locus of a direct sum
+  for a twisted orthogonal sum of forms is the sum of the pairing loci of its summands.
+* `Module.Grassmannian.toSubmodule_piBaseChange_eq_orthogonal_twistedPi`: for perfect pairings and
+  summands of complementary ranks, an isotropic direct sum is its own orthogonal.
+* `Module.Grassmannian.totalTransitionLocus_eq_bot_iff`: for surjective `e`, the total transition
+  locus vanishes exactly on the direct sums of compatible families.
 
 ## References
 
@@ -378,5 +406,164 @@ theorem piLocus_eq_bot_iff (T : G(∑ i, k i, A ⊗[R] (∀ i, M i); A)) :
     (sum_rankAtStalk_quotient_comap_single hs p) i (Finset.mem_univ i)
 
 end Locus
+
+/-! ### Conditions relating the summands -/
+
+/-- A vector of the axis `i` lies in a direct sum exactly when it lies in the `i`th summand. -/
+theorem baseChange_single_mem_piBaseChange_iff {P : ∀ i, G(k i, A ⊗[R] M i; A)} {i : ι}
+    {x : A ⊗[R] M i} : (LinearMap.single R M i).baseChange A x ∈ (piBaseChange P).toSubmodule ↔
+      x ∈ (P i).toSubmodule := by
+  rw [toSubmodule_piBaseChange, ← Submodule.mem_comap, ← Submodule.comap_comp,
+    piRight_comp_baseChange_single, Submodule.comap_single_pi _ (Set.mem_univ i)]
+
+/-- **Stability of a direct sum under a block operator.** For a map `f : M i → M j`, a direct sum is
+stable under the endomorphism `single j ∘ f ∘ proj i` of the product exactly when the base change of
+`f` carries the `i`th summand into the `j`th summand. -/
+theorem stableLocus_piBaseChange_eq_bot_iff (P : ∀ i, G(k i, A ⊗[R] M i; A)) {i j : ι}
+    (f : M i →ₗ[R] M j) :
+    (piBaseChange P).stableLocus (LinearMap.single R M j ∘ₗ f ∘ₗ LinearMap.proj i) = ⊥ ↔
+      (P i).toSubmodule.map (f.baseChange A) ≤ (P j).toSubmodule := by
+  have h (x : A ⊗[R] (∀ i, M i)) :
+      (LinearMap.single R M j ∘ₗ f ∘ₗ LinearMap.proj i).baseChange A x ∈
+          (piBaseChange P).toSubmodule ↔
+        f.baseChange A ((LinearMap.proj i).lTensor A x) ∈ (P j).toSubmodule := by
+    rw [LinearMap.baseChange_comp, LinearMap.baseChange_comp, LinearMap.comp_apply,
+      baseChange_single_mem_piBaseChange_iff, LinearMap.comp_apply,
+      LinearMap.baseChange_eq_lTensor (LinearMap.proj i)]
+  rw [stableLocus_eq_bot_iff, Module.End.mem_invtSubmodule, Submodule.map_le_iff_le_comap]
+  refine ⟨fun H x hx ↦ ?_, fun H x hx ↦ (h x).2 (H (mem_piBaseChange_iff.1 hx i))⟩
+  have := (h _).1 (H (baseChange_single_mem_piBaseChange_iff.2 hx))
+  rwa [← LinearMap.baseChange_eq_lTensor,
+    ← LinearMap.comp_apply (LinearMap.baseChange A (LinearMap.proj i)),
+    ← LinearMap.baseChange_comp, LinearMap.proj_comp_single_same, LinearMap.baseChange_id,
+    LinearMap.id_apply] at this
+
+/-- **The isotropic locus of a direct sum.** For bilinear forms `B i` on a module `N` and a self-map
+`σ` of the index set, the isotropic locus of the direct sum of a family of points for the twisted
+orthogonal sum `∑ i, B i (x i) (y (σ i))` is the sum of the pairing loci of the `i`th and `σ i`th
+summands for `B i`. In particular the direct sum is isotropic exactly when, for every `i`, the
+`i`th and the `σ i`th summands are orthogonal for `B i`. -/
+theorem isotropicLocus_piBaseChange_twistedPi {N : Type*} [AddCommGroup N] [Module R N]
+    (P : ∀ i, G(k i, A ⊗[R] N; A)) (B : ι → LinearMap.BilinForm R N) (σ : ι → ι) :
+    (piBaseChange (M := fun _ ↦ N) P).isotropicLocus (LinearMap.BilinForm.twistedPi B σ) =
+      ⨆ i, (P i).pairingLocus (B i) (P (σ i)) := by
+  rw [isotropicLocus_eq_pairingLocus]
+  refine le_antisymm ((pairingLocus_le_iff _ _ _ _).2 fun x hx y hy ↦ ?_)
+    (iSup_le fun i ↦ (pairingLocus_le_iff _ _ _ _).2 fun x hx y hy ↦ ?_)
+  · rw [LinearMap.BilinForm.baseChange_twistedPi_apply]
+    exact Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem i
+      (baseChange_apply_mem_pairingLocus _ _ _ (mem_piBaseChange_iff.1 hx i)
+        (mem_piBaseChange_iff.1 hy (σ i)))
+  · have hB : (LinearMap.BilinForm.twistedPi B σ).compl₁₂ (LinearMap.single R (fun _ ↦ N) i)
+        (LinearMap.single R (fun _ ↦ N) (σ i)) = B i := by
+      ext x y
+      rw [LinearMap.compl₁₂_apply, LinearMap.single_apply, LinearMap.single_apply,
+        LinearMap.BilinForm.twistedPi_apply_single_left, Pi.single_eq_same]
+    rw [← hB, LinearMap.BilinForm.baseChange_compl₁₂]
+    exact baseChange_apply_mem_pairingLocus _ _ _
+      (baseChange_single_mem_piBaseChange_iff (M := fun _ ↦ N).2 hx)
+      (baseChange_single_mem_piBaseChange_iff (M := fun _ ↦ N).2 hy)
+
+/-- **Lagrangian direct sums.** Let `B i` be perfect pairings on a finite projective module `N` and
+`σ` a bijective self-map of the index set. If the `i`th and the `σ i`th summands are orthogonal for
+`B i` and their quotient ranks add up to the rank of `N`, for every `i`, then the direct sum is its
+own orthogonal for the twisted orthogonal sum `∑ i, B i (x i) (y (σ i))`. -/
+theorem toSubmodule_piBaseChange_eq_orthogonal_twistedPi {N : Type*} [AddCommGroup N] [Module R N]
+    [Module.Finite R N] [Projective R N] (P : ∀ i, G(k i, A ⊗[R] N; A))
+    (B : ι → LinearMap.BilinForm R N) [∀ i, (B i).IsPerfPair] {σ : ι → ι} (hσ : σ.Bijective)
+    (hrank : ∀ i p, rankAtStalk (R := A) (A ⊗[R] N) p = k i + k (σ i))
+    (hP : ∀ i, (P i).pairingLocus (B i) (P (σ i)) = ⊥) :
+    (piBaseChange (M := fun _ ↦ N) P).toSubmodule =
+      ((LinearMap.BilinForm.twistedPi B σ).baseChange A).orthogonal
+        (piBaseChange (M := fun _ ↦ N) P).toSubmodule := by
+  have := LinearMap.BilinForm.isPerfPair_twistedPi B hσ
+  have h (p : PrimeSpectrum A) :
+      rankAtStalk (R := A) (A ⊗[R] (ι → N)) p = ∑ i, k i + ∑ i, k i := by
+    rw [rankAtStalk_eq_of_equiv (piRight R A A fun _ : ι ↦ N), rankAtStalk_pi,
+      finsum_eq_sum_of_fintype, Finset.sum_congr rfl fun i _ ↦ hrank i p, Finset.sum_add_distrib,
+      hσ.sum_comp k]
+  refine (le_orthogonal_iff_eq h _ _).1 ((isotropicLocus_eq_bot_iff _ _).1 ?_)
+  rw [isotropicLocus_piBaseChange_twistedPi, iSup_eq_bot]
+  exact hP
+
+/-! ### Direct sums of the members of a compatible family -/
+
+section Transition
+
+variable {M : Type*} [AddCommGroup M] [Module R M] {κ J : Type*} [Fintype κ] [DecidableEq κ]
+  (q : J → ℕ) {ι : Type*} (s t : ι → J) (α : ι → Module.End R M) (e : κ → J)
+
+/-- The **total transition locus** of a point `T` of the Grassmannian of `κ → M` of quotient
+rank `∑ i, q (e i)`: the ideal cutting out the conditions that `T` is a direct sum of submodules of
+quotient ranks `q (e i)`, that `α a` carries the `i`th summand into the `j`th one if `e i = s a` and
+`e j = t a`, and that the `i`th summand lies in the `j`th one if `e i = e j`. -/
+noncomputable def totalTransitionLocus (T : G(∑ i, q (e i), A ⊗[R] (κ → M); A)) : Ideal A :=
+  T.piLocus (q ∘ e) ⊔
+    (⨆ c : {c : ι × κ × κ // e c.2.1 = s c.1 ∧ e c.2.2 = t c.1},
+      T.stableLocus (LinearMap.single R (fun _ ↦ M) c.val.2.2 ∘ₗ α c.val.1 ∘ₗ
+        LinearMap.proj c.val.2.1)) ⊔
+    ⨆ c : {c : κ × κ // e c.1 = e c.2},
+      T.stableLocus (LinearMap.single R (fun _ ↦ M) c.val.2 ∘ₗ LinearMap.proj c.val.1)
+
+/-- The total transition locus is the sum of the direct-sum locus, of the stable loci of the
+transitions and of the stable loci comparing the summands of a repeated member. -/
+theorem totalTransitionLocus_def (T : G(∑ i, q (e i), A ⊗[R] (κ → M); A)) :
+    totalTransitionLocus q s t α e T = T.piLocus (q ∘ e) ⊔
+      (⨆ c : {c : ι × κ × κ // e c.2.1 = s c.1 ∧ e c.2.2 = t c.1},
+        T.stableLocus (LinearMap.single R (fun _ ↦ M) c.val.2.2 ∘ₗ α c.val.1 ∘ₗ
+          LinearMap.proj c.val.2.1)) ⊔
+      ⨆ c : {c : κ × κ // e c.1 = e c.2},
+        T.stableLocus (LinearMap.single R (fun _ ↦ M) c.val.2 ∘ₗ LinearMap.proj c.val.1) :=
+  (rfl)
+
+/-- **The formation of the total transition locus commutes with base change.** -/
+@[simp]
+theorem totalTransitionLocus_map (f : A →ₐ[R] B)
+    (T : G(∑ i, q (e i), A ⊗[R] (κ → M); A)) :
+    totalTransitionLocus q s t α e (map f T) = (totalTransitionLocus q s t α e T).map f := by
+  simp only [totalTransitionLocus, piLocus_map, stableLocus_map, Ideal.map_iSup, Ideal.map_sup]
+
+variable {q s t α e}
+
+/-- **The points of the total transition locus.** If every member of the family occurs in the list
+`e`, the total transition locus of `T` vanishes exactly when `T` is the direct sum of the submodules
+`N (e i)` for a family `N` compatible with the transitions `α`. -/
+theorem totalTransitionLocus_eq_bot_iff (he : Function.Surjective e)
+    (T : G(∑ i, q (e i), A ⊗[R] (κ → M); A)) :
+    totalTransitionLocus q s t α e T = ⊥ ↔
+      ∃ N : {N : ∀ j, G(q j, A ⊗[R] M; A) //
+        ∀ a, (N (s a)).toSubmodule.map ((α a).baseChange A) ≤ (N (t a)).toSubmodule},
+        piBaseChange (k := fun i ↦ q (e i)) (fun i ↦ N.val (e i)) = T := by
+  -- stability under `single j ∘ proj i` says that the `i`th summand lies in the `j`th one
+  have hid (P : ∀ i, G((q ∘ e) i, A ⊗[R] M; A)) (i j : κ) :
+      (piBaseChange (M := fun _ ↦ M) P).stableLocus
+          (LinearMap.single R (fun _ ↦ M) j ∘ₗ LinearMap.proj i) = ⊥ ↔
+        (P i).toSubmodule ≤ (P j).toSubmodule := by
+    simpa using stableLocus_piBaseChange_eq_bot_iff (M := fun _ ↦ M) P (i := i) (j := j)
+      LinearMap.id
+  simp only [totalTransitionLocus, sup_eq_bot_iff, iSup_eq_bot, piLocus_eq_bot_iff, Subtype.forall,
+    Prod.forall]
+  constructor
+  · rintro ⟨⟨⟨P, rfl⟩, htrans⟩, hrep⟩
+    simp only [hid, stableLocus_piBaseChange_eq_bot_iff] at htrans hrep
+    -- summands of the same member of the family agree, so they descend to a family on `J`
+    have hdesc (j : J) : ∃ N : G(q j, A ⊗[R] M; A),
+        ∀ i, e i = j → (P i).toSubmodule = N.toSubmodule := by
+      obtain ⟨i₀, rfl⟩ := he j
+      exact ⟨P i₀, fun i hi ↦ le_antisymm (hrep i i₀ hi) (hrep i₀ i hi.symm)⟩
+    choose N hN using hdesc
+    refine ⟨⟨N, fun a ↦ ?_⟩, congrArg _ (funext fun i ↦ ext (hN _ i rfl).symm)⟩
+    obtain ⟨i, hi⟩ := he (s a)
+    obtain ⟨j, hj⟩ := he (t a)
+    rw [← hN _ i hi, ← hN _ j hj]
+    exact htrans a i j ⟨hi, hj⟩
+  · rintro ⟨N, rfl⟩
+    simp only [hid, stableLocus_piBaseChange_eq_bot_iff]
+    have hN {j j' : J} (h : j = j') : (N.val j).toSubmodule = (N.val j').toSubmodule := by
+      rw [h]
+    exact ⟨⟨⟨_, rfl⟩, fun a i j h ↦ (Submodule.map_mono (hN h.1).le).trans
+      ((N.property a).trans (hN h.2).ge)⟩, fun i j h ↦ (hN h).le⟩
+
+end Transition
 
 end Module.Grassmannian

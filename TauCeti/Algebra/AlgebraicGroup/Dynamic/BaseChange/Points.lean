@@ -21,7 +21,9 @@ All value algebras are allowed, including nonreduced ones. No flatness, smoothne
 finite-type, or field hypothesis is needed.
 
 The constructions use `TauCeti.AlgHom.baseChangePointsMulEquiv` and the scalar extension
-`BialgHom.baseChangeCocharacter` of a cocharacter.
+`BialgHom.baseChangeCocharacter` of a cocharacter. For a cocharacter `l` of the group over `K` and a
+`K`-algebra `S`, the image of the point `l(u)` under `K → S` is the value of the scalar extension of
+`l` to `S` (`BialgHom.mapValue_baseChangePointsMulEquiv_symm_pointsHom_tower`).
 
 ## References
 
@@ -61,6 +63,28 @@ theorem baseChangePointsMulEquiv_pointsHom (l : H →ₐc[R] LaurentPolynomial R
     BialgHom.coe_toAlgHom, BialgHom.baseChangeCocharacter_tmul, map_smul]
   exact congrArg (s • ·) (AlgHom.congr_fun hev (l h)).symm
 
+/-- **The values of a cocharacter under base change.** For a cocharacter `l` of `G_K`, where
+`G = Spec H`, and a unit `u` of `K`, the image of `l(u)` in `G(S)` is the value of the base change
+of `l` to `S` at the image of `u`. -/
+theorem _root_.BialgHom.mapValue_baseChangePointsMulEquiv_symm_pointsHom_tower (S K : Type*)
+    [CommSemiring S] [Algebra R S] [CommSemiring K] [Algebra R K] [Algebra K S]
+    [IsScalarTower R K S]
+    (l : K ⊗[R] H →ₐc[K] LaurentPolynomial K) (u : Kˣ) :
+    AlgHom.mapValue (IsScalarTower.toAlgHom R K S)
+        ((AlgHom.baseChangePointsMulEquiv (k := R)).symm (pointsHom K l u)) =
+      (AlgHom.baseChangePointsMulEquiv (k := R)).symm (pointsHom S
+        ((l.baseChangeCocharacter S).comp
+          (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom)
+        (Units.map (algebraMap K S) u)) := by
+  ext h
+  have key := LaurentPolynomial.hom_eval₂ (l (1 ⊗ₜ h)) (algebraMap K K) (algebraMap K S) u
+  have hmap : AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId K S) (l (1 ⊗ₜ h)) =
+      AddMonoidAlgebra.mapRingHom ℤ (algebraMap K S) (l (1 ⊗ₜ h)) := by
+    ext n
+    simp [Algebra.ofId_apply]
+  simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂, hmap,
+    LaurentPolynomial.eval₂_mapRingHom] using key
+
 /-- Base change carries the generic value of a cocharacter to the generic value of its
 scalar extension. -/
 theorem baseChangePointsMulEquiv_genericPoint (l : H →ₐc[R] LaurentPolynomial R) :
@@ -79,6 +103,13 @@ theorem baseChangePointsMulEquiv_constPoint (g : WithConv (H →ₐ[R] A)) :
   simpa only [AlgHom.mapValue_apply, hφ] using
     (AlgHom.mapValue_baseChangePointsMulEquiv
       (IsScalarTower.toAlgHom S A (LaurentPolynomial A)) g).symm
+
+/-- Constant Laurent-valued points commute with restriction of points to the original coordinate
+algebra. -/
+theorem baseChangePointsMulEquiv_symm_constPoint (g : WithConv (S ⊗[R] H →ₐ[S] A)) :
+    (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H)).symm (constPoint A g) =
+      constPoint A ((AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H)).symm g) := by
+  rw [MulEquiv.symm_apply_eq, baseChangePointsMulEquiv_constPoint, MulEquiv.apply_symm_apply]
 
 /-- Inclusion of polynomial-valued points commutes with scalar extension. -/
 theorem baseChangePointsMulEquiv_ofPolyPoint (F : WithConv (H →ₐ[R] Polynomial A)) :

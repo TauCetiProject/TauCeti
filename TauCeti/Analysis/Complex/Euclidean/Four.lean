@@ -18,6 +18,9 @@ real coordinates `(z, w) ↦ (Re z, Im z, Re w, Im w)`.
 ## Main definitions
 
 * `TauCeti.complexProdToEuclideanFour`: the linear isometry `ℂ² ≃ ℝ⁴`.
+* `TauCeti.complexProdL`: the same coordinates as a continuous real-linear equivalence from
+  `ℂ × ℂ` with its product (sup) norm, for composing with smooth or harmonic maps into `ℂ × ℂ`.
+  It is not an isometry.
 -/
 
 public section
@@ -53,5 +56,24 @@ theorem complexProdToEuclideanFour_symm_apply (y : EuclideanSpace ℝ (Fin 4)) :
   rw [LinearIsometryEquiv.symm_apply_eq]
   ext i
   fin_cases i <;> simp
+
+/-- The continuous real-linear equivalence `ℂ × ℂ ≃ ℝ⁴`, `(z, w) ↦ (Re z, Im z, Re w, Im w)`,
+underlying `complexProdToEuclideanFour`. Its domain is the plain product `ℂ × ℂ` with the sup norm,
+the codomain of maps built with `Prod.mk`, rather than the `L²` product `WithLp 2 (ℂ × ℂ)`, so it
+is not an isometry. -/
+def complexProdL : (ℂ × ℂ) ≃L[ℝ] EuclideanSpace ℝ (Fin 4) :=
+  (WithLp.prodContinuousLinearEquiv 2 ℝ ℂ ℂ).symm.trans
+    complexProdToEuclideanFour.toContinuousLinearEquiv
+
+/-- The equivalence agrees with the isometric coordinates after switching to the `L²` product. -/
+@[simp]
+theorem complexProdL_apply (p : ℂ × ℂ) :
+    complexProdL p = complexProdToEuclideanFour (WithLp.toLp 2 p) := (rfl)
+
+/-- The inverse equivalence agrees with the inverse isometric coordinates after forgetting the
+`L²` norm. -/
+@[simp]
+theorem complexProdL_symm_apply (y : EuclideanSpace ℝ (Fin 4)) :
+    complexProdL.symm y = WithLp.ofLp (complexProdToEuclideanFour.symm y) := (rfl)
 
 end TauCeti

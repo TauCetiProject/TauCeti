@@ -31,6 +31,10 @@ geometric point lifting gives surjectivity of the represented morphisms. The ord
 Abel–Jacobi morphism also uses the section and only needs the Picard representative: on
 geometric fibres, the effective Cartier divisor factors into graph divisors.
 
+In every degree, the image of the Abel map on a field-valued fibre consists of the classes of line
+bundles with a nonzero global section, among the classes of line bundles
+(`mem_range_abelMapOfDegreeToPicardDegreeFppf_app_iff`).
+
 ## References
 
 * The Stacks Project, *Picard schemes of curves*, Tag 0BA0.
@@ -54,7 +58,7 @@ variable {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimensio
 
 section GeometricPoint
 
-open scoped FieldValuedPullback
+open scoped PullbackFirstProjection FieldValuedPullback
 
 variable {K : Type u} [Field K] (g : Spec (.of K) ⟶ S)
 
@@ -62,8 +66,9 @@ private local instance fibreSmooth : Smooth ((pullback g f) ↘ Spec (.of K)) :=
   SmoothOfRelativeDimension.smooth 1 ((pullback g f) ↘ Spec (.of K))
 
 private theorem exists_relative_divisor_of_effective_cartier [IsIntegral (pullback g f)] {d : ℕ}
-    {D : Scheme.CartierDivisor (pullback g f)} (hD : D.IsEffective)
-    (L : InvertibleSheaf (pullback g f)) (hclass : D.toLineBundleClass = LineBundleClass.mk L) :
+    {I : (pullback g f).IdealSheafData} (hI : I.IsEffectiveCartier)
+    (L : InvertibleSheaf (pullback g f))
+    (hclass : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹) :
     letI : (pullback g f).Over (Spec (.of K)) := ⟨pullback.fst g f⟩
     L.eulerDegree K = d →
     ∃ E : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj (op (Over.mk g)),
@@ -73,18 +78,14 @@ private theorem exists_relative_divisor_of_effective_cartier [IsIntegral (pullba
   let Y := pullback g f
   have := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of K))
   intro hdega
-  let I : {I : Y.IdealSheafData // I.IsEffectiveCartier} :=
-    ⟨hD.idealSheaf, hD.isEffectiveCartier_idealSheaf⟩
-  let E := (relativeEffectiveCartierFieldEquiv f g).symm I
-  have hEI : E.val = I.val := relativeEffectiveCartierFieldEquiv_symm_apply_coe f g I
-  have hinv : (LineBundleClass.mk I.property.toInvertibleSheaf)⁻¹ =
-      LineBundleClass.mk L := by
-    rw [LineBundleClass.mk_toInvertibleSheaf_congr I.property
-      hD.isEffectiveCartier_idealSheaf rfl, hD.mk_idealSheaf_eq_inv, inv_inv, hclass]
+  let E := (relativeEffectiveCartierFieldEquiv f g).symm ⟨I, hI⟩
+  have hEI : E.val = I := relativeEffectiveCartierFieldEquiv_symm_apply_coe f g ⟨I, hI⟩
+  have hinv : (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ = LineBundleClass.mk L := by
+    rw [hclass, inv_inv]
   have hE : E ∈ (relativeEffectiveCartierDegreeSubfunctor f d).obj (op (Over.mk g)) := by
     apply (mem_relativeEffectiveCartierDegreeSubfunctor_obj_iff f).mpr
     funext s
-    have h := I.property.eulerDegree_inv_mk_toInvertibleSheaf_of_smooth K I.val s
+    have h := hI.eulerDegree_inv_mk_toInvertibleSheaf_of_smooth K I s
     rw [hinv, LineBundleClass.eulerDegree_mk, hdega] at h
     exact_mod_cast (hEI ▸ h.symm)
   refine ⟨⟨E, hE⟩, ?_⟩
@@ -92,9 +93,43 @@ private theorem exists_relative_divisor_of_effective_cartier [IsIntegral (pullba
     relativePicardToFppfSheafOfMul_app_mk]
   have hclass' := congrArg (·⁻¹) (LineBundleClass.mk_toInvertibleSheaf_congr
     ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp E.property).isEffectiveCartier
-    I.property hEI)
+    hI hEI)
   exact congrArg (fun a ↦ (relativePicardToFppfSheaf f).app _
     (relativePicardAddPresheafMk f _ a)) (hclass'.trans hinv)
+
+/-- **The image of the Abel map on a field-valued fibre.** A section of `Picᵈ_{X/S}` over
+`g : Spec K ⟶ S` which is the class of a line bundle `L` on the fibre is the class of a relative
+effective Cartier divisor of degree `d` exactly when `L` has a nonzero global section. -/
+theorem mem_range_abelMapOfDegreeToPicardDegreeFppf_app_iff {d : ℕ}
+    {σ : (relativePicardDegreeFppfSubfunctor f d).toFunctor.obj (op (Over.mk g))}
+    {L : InvertibleSheaf (pullback g f)}
+    (hL : (relativePicardToFppfSheaf f).app (op (Over.mk g))
+      (relativePicardAddPresheafMk f (op (Over.mk g)) (LineBundleClass.mk L)) = σ.val) :
+    σ ∈ Set.range ((abelMapOfDegreeToPicardDegreeFppf f d).app (op (Over.mk g))) ↔
+      Nontrivial Γ(L.obj, ⊤) := by
+  have : IsIntegral (pullback g f) := GeometricallyIntegral.isIntegral_pullback f g
+  rw [nontrivial_iff_exists_ne 0]
+  constructor
+  · rintro ⟨⟨E⟩, rfl⟩
+    have hE := ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
+      E.val.property).isEffectiveCartier
+    rw [abelMapOfDegreeToPicardDegreeFppf_app_val, abelMap_app_apply,
+      relativePicardToFppfSheafOfMul_app_mk] at hL
+    -- Line bundles on `Spec K` are trivial, so the quotient by `Pic(Spec K)` is injective.
+    obtain ⟨c, hc⟩ := QuotientGroup.eq.mp ((relativePicardAddPresheafMk_eq_iff f _ _ _).mp
+      (relativePicardToFppfSheaf_app_injective f g hL))
+    rw [Subsingleton.elim (α := LineBundleClass (Spec (.of K))) c 1, map_one] at hc
+    obtain ⟨s, hs, -⟩ := (L.exists_ne_zero_zeroIdealSheaf_eq_iff _).mpr
+      ⟨hE, by rw [inv_mul_eq_one.mp hc.symm, inv_inv]⟩
+    exact ⟨s, hs⟩
+  · rintro ⟨s, hs⟩
+    have hdeg : L.eulerDegree K = d := by
+      rw [← LineBundleClass.eulerDegree_mk]
+      exact (relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_iff_eulerDegree_eq
+        f g _).mp (hL ▸ σ.property)
+    obtain ⟨E, hE⟩ := exists_relative_divisor_of_effective_cartier f g
+      (L.isEffectiveCartier_zeroIdealSheaf hs) L (L.mk_toInvertibleSheaf_zeroIdealSheaf hs) hdeg
+    exact ⟨ULift.up E, Subtype.ext (hE.trans hL)⟩
 
 /-- If every fppf Picard class of degree `d` on a field-valued fibre comes from a line bundle,
 then every such class is represented by a relative effective Cartier divisor when `d` is
@@ -113,14 +148,19 @@ theorem abelMapOfDegreeToPicardDegreeFppf_app_surjective_of_sheafification {d : 
   intro σ
   obtain ⟨c, hc⟩ := hsurj σ
   obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective f _ c
-  have hdega : LineBundleClass.eulerDegree K a = d :=
+  -- Use the degree comparison's first projection over `g` at the wrapped presheaf point.
+  have hdega :
+      letI : (pullback (unop (op (Over.mk g))).hom f).Over (Spec (.of K)) :=
+        PullbackFirstProjection.over g f
+      LineBundleClass.eulerDegree K a = d :=
     (relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_iff_eulerDegree_eq
       f g a).mp (hc ▸ σ.property)
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
   rw [LineBundleClass.eulerDegree_mk] at hdega
   obtain ⟨D, hD, hclass⟩ := L.exists_isEffective_cartierDivisor_of_genus_le_eulerDegree_of_smooth
     (k := K) (X := Y) (by rw [hdega]; exact_mod_cast hd)
-  obtain ⟨E, hE⟩ := exists_relative_divisor_of_effective_cartier f g hD L hclass hdega
+  obtain ⟨E, hE⟩ := exists_relative_divisor_of_effective_cartier f g
+    hD.isEffectiveCartier_idealSheaf L (hclass ▸ hD.mk_idealSheaf_eq_inv) hdega
   exact ⟨ULift.up E, Subtype.ext (hE.trans hc)⟩
 
 /-- Every geometric Picard class of degree `d` on a fibre of genus at most `d` is the class

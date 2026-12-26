@@ -104,16 +104,16 @@ theorem IsReducedActionPath.exists_covering_lift {β : ℝ → N} {y : N}
     hβ.continuousOn (left_mem_Icc.2 hβ.nonneg) hβ.source.symm
   have hd := ((hlocal.of_le (by simp : (1 : ℕ∞ω) ≤ ∞ + 1)).comp_contMDiffOn_iff
     (hc.mono Ioo_subset_Icc_self)).1 (hβ.contMDiffOn.congr (he.mono Ioo_subset_Icc_self))
-  have hproj : EqOn (f ∘ α) β (uIcc 0 b) := by
-    rw [uIcc_of_le hβ.nonneg]
-    exact he
+  have hproj : EqOn (f ∘ α) β (uIoo 0 b) := by
+    rw [uIoo_of_le hβ.nonneg]
+    exact he.mono Ioo_subset_Icc_self
   have hdiff := hd.mdifferentiableOn_uIoo_of_le one_ne_zero hβ.nonneg
   have hi := hlocal.isInvertible_mfderiv (by simp : (∞ : ℕ∞ω) + 1 ≠ 0)
   refine ⟨α, ⟨hβ.nonneg, hp, rfl, hc, hd, ?_⟩, he, ?_⟩
   · exact (hlocal.contMDiff.intervalIntegrable_regularizedReducedActionDensity_pullback_iff hi
-      hdiff).2 (hβ.intervalIntegrable.regularizedReducedActionDensity_congr_uIcc hproj.symm)
+      hdiff).2 (hβ.intervalIntegrable.regularizedReducedActionDensity_congr_uIoo hproj.symm)
   · rw [hlocal.contMDiff.regularizedReducedAction_pullback hi hdiff]
-    exact regularizedReducedAction_congr_uIcc hproj
+    exact hproj.regularizedReducedAction_congr_uIoo
 
 /-- A fixed diffeomorphism identifies the action values by projection and lifting. -/
 @[simp↓]

@@ -40,27 +40,6 @@ open scoped ENNReal NNReal FourierTransform
 
 namespace TauCeti
 
-private theorem dyadicWhitneyProfile_pow_smul_fourier_shiftCorrelation_haarStep_smul
-    {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
-    {t : ℝ} (ht : t ∈ Ioo (1 : ℝ) 2) (k : ℤ) (a : ℕ) (y : Y) :
-    (dyadicWhitneyProfile (fun _ : Fin 1 ↦ 3) 0 (fun u ↦
-      (𝓕 (fun z ↦ ((shiftCorrelation (E := ℝ) haarStep z : ℝ) : ℂ)) (|u| / 2))⁻¹)
-        ((2 : ℝ) ^ k • EuclideanSpace.single (0 : Fin 1) t)) ^ (a + 1) •
-      (𝓕 (fun z ↦ ((shiftCorrelation (E := ℝ) haarStep z : ℝ) : ℂ)) (t / 2) • y) =
-    (𝓕 (fun z ↦ ((shiftCorrelation (E := ℝ) haarStep z : ℝ) : ℂ)) (t / 2))⁻¹ ^ a • y := by
-  have hmem : WithLp.ofLp ((2 : ℝ) ^ k • EuclideanSpace.single (0 : Fin 1) t) ∈
-      dyadicCube k (dyadicWhitneyPosition (fun _ : Fin 1 ↦ 3)) :=
-    interior_subset (line_mem_open_whitney ht k)
-  rw [dyadicWhitneyProfile_of_mem (by simp) hmem]
-  have heval : (EuclideanSpace.single (0 : Fin 1) t) 0 = t := by simp
-  simp only [PiLp.smul_apply, heval, smul_eq_mul,
-    mul_div_cancel_left₀ t (zpow_ne_zero _ two_ne_zero), abs_of_pos (zero_lt_one.trans ht.1)]
-  have hband : t / 2 ∈ Icc (1 / 2 : ℝ) 1 := ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  have hne : 𝓕 (fun z ↦ ((shiftCorrelation (E := ℝ) haarStep z : ℝ) : ℂ)) (t / 2) ≠ 0 :=
-    norm_pos_iff.mp ((by positivity : 0 < 4 / Real.pi ^ 2).trans_le
-      (le_norm_fourier_shiftCorrelation_haarStep hband))
-  rw [pow_succ, smul_smul, mul_assoc, inv_mul_cancel₀ hne, mul_one]
-
 variable {ι X Y : Type*} [Fintype ι]
   [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
@@ -112,10 +91,19 @@ theorem MihlinBound.randomized_line_cutoff_inv_fourier_shiftCorrelation_haarStep
         m ((2 : ℝ) ^ k i • EuclideanSpace.single (0 : Fin 1) t)) (c i * ξ + d i))
         (g i ξ) := by
     by_cases ht : c i * ξ + d i ∈ Ioo (1 : ℝ) 2
-    · simp only [indicator_of_mem ht, FunLike.coe_smul, Pi.smul_apply, map_smul]
-      rw [smul_comm (φ ((c i * ξ + d i) / 2))]
-      exact dyadicWhitneyProfile_pow_smul_fourier_shiftCorrelation_haarStep_smul ht (k i) a
-        (m ((2 : ℝ) ^ k i • EuclideanSpace.single (0 : Fin 1) (c i * ξ + d i)) (g i ξ))
+    · have hcancel := dyadicWhitneyProfile_inv_fourier_shiftCorrelation_haarStep_mul
+        (s := fun _ : Fin 1 ↦ 3) (i := 0) (Or.inr rfl)
+        (interior_subset (line_mem_open_whitney ht (k i)))
+      have hcoord : ((2 : ℝ) ^ k i •
+          EuclideanSpace.single (0 : Fin 1) (c i * ξ + d i)) 0 / 2 ^ k i / 2 =
+            (c i * ξ + d i) / 2 := by simp
+      rw [hcoord] at hcancel
+      have hval : q ((2 : ℝ) ^ k i •
+          EuclideanSpace.single (0 : Fin 1) (c i * ξ + d i)) =
+            (φ ((c i * ξ + d i) / 2))⁻¹ := eq_inv_of_mul_eq_one_left hcancel
+      simp only [indicator_of_mem ht, FunLike.coe_smul, Pi.smul_apply, map_smul,
+        pow_succ, smul_smul]
+      rw [mul_comm (φ ((c i * ξ + d i) / 2)), mul_assoc, hcancel, mul_one, hval]
     · simp [ht]
   simpa only [heq] using hpow.randomized_line_cutoff_le (ν := ν) hH hp hp_top k c d hc
     (fun i ξ ↦ φ ((c i * ξ + d i) / 2) • g i ξ) hg hgp

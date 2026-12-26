@@ -11,11 +11,15 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+public import TauCeti.AlgebraicGeometry.LineBundle.Rigidified.Automorphisms
+public import TauCeti.AlgebraicGeometry.LineBundle.Rigidified.TensorProduct
 import TauCeti.AlgebraicGeometry.BaseChangeSection
 import TauCeti.AlgebraicGeometry.LineBundle.AlongSection
 import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
 import TauCeti.AlgebraicGeometry.Cohomology.Grauert
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf
+import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.LineBundle.Affine.Basic
@@ -23,7 +27,6 @@ import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Modules.BaseStalk
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.RingTheory.LocalProperties.Fiber
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
@@ -46,10 +49,7 @@ When `R` is reduced and Noetherian and `X ⟶ Spec R` is proper, flat and geomet
 fibrewise triviality makes the degree-zero cohomology of every residue fibre one-dimensional.
 Properness gives finite cohomology, so the canonical degree-zero Grauert comparison gives this
 surjectivity. Such a line bundle is therefore trivial once it is moreover trivial along `e`
-(`TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_eq_one_of_fiberwise_trivial`). For a flat proper
-family with geometrically integral fibres this gives the seesaw equality
-(`TauCeti.AlgebraicGeometry.LineBundleClass.eq_pullback_of_geometrically_fiberwise_trivial`): the
-class of a line bundle trivial on all geometric fibres is the pullback of its class along `e`.
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_eq_one_of_fiberwise_trivial`).
 
 Over a possibly nonreduced Noetherian affine base, the same triviality conclusion holds for a
 proper, flat family with geometrically integral fibres if the first cohomology of `L` vanishes on
@@ -58,21 +58,27 @@ every closed fibre
 
 Over a non-affine base the affine statements are glued. Let `π : X ⟶ S` be proper, flat and
 geometrically integral over a reduced locally Noetherian base `S`, with a section `e`. Over every
-affine open `U` of `S`, the affine seesaw shows that a class trivial on the geometric fibres and
-along `e` is trivial over `π⁻¹ U`
-(`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_ι_eq_one_of_isAffineOpen`). When every
-`π.app V : Γ(S, V) ⟶ Γ(X, π⁻¹ V)` is surjective, such local trivializations glue
+affine open `U` of `S`, a class trivial on the geometric fibres and along `e` is trivial over
+`π⁻¹ U`, by the affine triviality criterion
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_eq_one_of_fiberwise_trivial`) for `π⁻¹ U ⟶ U`. Since
+`π_* 𝒪_X = 𝒪_S`
+(`Scheme.Hom.isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected`, imported from
+`TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf`), such local trivializations glue
 (`TauCeti.AlgebraicGeometry.LineBundleClass.eq_one_of_pullback_ι_eq_one`, imported from
-`TauCeti.AlgebraicGeometry.LineBundle.AlongSection`).
+`TauCeti.AlgebraicGeometry.LineBundle.AlongSection`). This gives the seesaw principle
+(`TauCeti.AlgebraicGeometry.LineBundleClass.eq_pullback_of_geometrically_fiberwise_trivial`): a
+line-bundle class on `X` trivial on all geometric fibres of `π` is the pullback of its restriction
+along `e`. Equivalently, two classes that agree on all geometric fibres and along `e` are equal
+(`TauCeti.AlgebraicGeometry.LineBundleClass.eq_of_geometrically_fiberwise_eq`), which is the
+classical form of the seesaw theorem. For a class rigidified along `e`, the conclusion is that the
+rigidified class is trivial
+(`TauCeti.AlgebraicGeometry.RigidifiedLineBundleClass.eq_one_of_geometrically_fiberwise_trivial`).
 
-Over a field `K`, `π_* 𝒪 = 𝒪` holds for the projection `π : S ×_K X ⟶ S` whenever `X` is proper
-and geometrically integral with a rational point
-(`TauCeti.AlgebraicGeometry.isIso_app_pullback_fst_of_section`). Combining the gluing with the
-affine seesaw over the affine opens of `S`, the seesaw holds for this projection over every
-reduced locally Noetherian `K`-scheme `S`
+Over a field `K`, the projection `S ×_K X ⟶ S` is such a family whenever `X` is proper and
+geometrically integral with a rational point and `S` is reduced and locally Noetherian, so the
+seesaw holds for it
 (`TauCeti.AlgebraicGeometry.LineBundleClass.eq_pullback_fst_of_geometrically_fiberwise_trivial`).
-This is the seesaw principle used to prove the theorem of the cube over a field. For a general
-proper flat family the condition `π_* 𝒪_X = 𝒪_S` is not proved here.
+This is the seesaw principle used to prove the theorem of the cube over a field.
 
 ## References
 
@@ -434,35 +440,6 @@ open _root_.AlgebraicGeometry
 open _root_.AlgebraicGeometry.Scheme.Modules
 open TauCeti.AlgebraicGeometry.Scheme.Modules
 
-variable {R : Type u} [CommRing R] [IsNoetherianRing R] [IsReduced R]
-  {X : Scheme.{u}} [X.Over (Spec (.of R))]
-
-/-- **Affine seesaw.** On a flat proper family with geometrically integral fibres over a reduced
-Noetherian affine base, any line bundle trivial on all geometric fibres is pulled back from its
-restriction along a section. -/
-theorem eq_pullback_of_geometrically_fiberwise_trivial
-    (c : LineBundleClass X) [IsProper (X ↘ Spec (.of R))] [Flat (X ↘ Spec (.of R))]
-    [GeometricallyIntegral (X ↘ Spec (.of R))]
-    {e : Spec (.of R) ⟶ X} (he : e ≫ (X ↘ Spec (.of R)) = 𝟙 _)
-    (hC : ∀ (K : Type u) [Field K] [IsAlgClosed K] (b : Spec (.of K) ⟶ Spec (.of R)),
-      LineBundleClass.pullback (Limits.pullback.fst (X ↘ Spec (.of R)) b) c = 1) :
-    c = LineBundleClass.pullback (X ↘ Spec (.of R)) (LineBundleClass.pullback e c) := by
-  let f := X ↘ Spec (.of R)
-  have hC' := (c.fiberwise_trivial_iff_geometrically_fiberwise_trivial f).mpr hC
-  let d := c / LineBundleClass.pullback f (LineBundleClass.pullback e c)
-  have hd (p : Spec (.of R)) : LineBundleClass.pullback (f.fiberι p) d = 1 := by
-    simp only [d, div_eq_mul_inv, LineBundleClass.pullback_mul, LineBundleClass.pullback_inv]
-    -- `f.fiberι p` is by definition the first projection of `f ×_S Spec κ(p)`; unfold it so that
-    -- `pullback_fst_pullback_eq_one` applies, the residue field having trivial line bundles.
-    rw [hC' p, one_mul, inv_eq_one, Scheme.Hom.fiberι]
-    exact pullback_fst_pullback_eq_one f _ _
-  have hde : LineBundleClass.pullback e d = 1 := pullback_div_pullback_pullback_eq_one he c
-  obtain ⟨L, hL⟩ := LineBundleClass.mk_surjective d
-  have hL' := L.mk_eq_one_of_fiberwise_trivial he
-    (by simpa only [hL] using hd) (by simpa only [hL] using hde)
-  have hd' : d = 1 := hL.symm ▸ hL'
-  exact div_eq_one.mp hd'
-
 section Global
 
 variable {S X : Scheme.{u}}
@@ -470,8 +447,9 @@ variable {S X : Scheme.{u}}
 /-- **The seesaw over an affine open of the base.** Let `π : X ⟶ S` be proper, flat and
 geometrically integral over a reduced locally Noetherian base, with a section `e`. Over every
 affine open `U` of `S`, a line-bundle class trivial on the geometric fibres of `π` and along `e` is
-trivial over `π⁻¹ U`: this is the affine seesaw for `π⁻¹ U ⟶ U`. -/
-theorem pullback_ι_eq_one_of_isAffineOpen [IsReduced S] [IsLocallyNoetherian S]
+trivial over `π⁻¹ U`: this is the affine triviality criterion
+`TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_eq_one_of_fiberwise_trivial` for `π⁻¹ U ⟶ U`. -/
+private theorem pullback_ι_eq_one_of_isAffineOpen [IsReduced S] [IsLocallyNoetherian S]
     (π : X ⟶ S) [IsProper π] [Flat π] [GeometricallyIntegral π] {e : S ⟶ X} (he : e ≫ π = 𝟙 S)
     (c : LineBundleClass X)
     (hC : ∀ (K : Type u) [Field K] [IsAlgClosed K] (s : Spec (.of K) ⟶ S),
@@ -498,11 +476,11 @@ theorem pullback_ι_eq_one_of_isAffineOpen [IsReduced S] [IsLocallyNoetherian S]
       Category.comp_id, Category.id_comp]
   have heU : eU ≫ (Y ↘ Spec (.of R)) = 𝟙 _ := by
     rw [hY, Category.assoc, reassoc_of% hres, Iso.inv_hom_id]
-  have hcU := eq_pullback_of_geometrically_fiberwise_trivial
-    (LineBundleClass.pullback (π ⁻¹ᵁ U).ι c) heU (fun K _ _ b ↦ ?_)
-  · rw [hcU, LineBundleClass.pullback_comp eU, show eU ≫ (π ⁻¹ᵁ U).ι = (hU.isoSpec.inv ≫ U.ι) ≫ e
-      by simp [eU], ← LineBundleClass.pullback_comp, hec, LineBundleClass.pullback_one,
-      LineBundleClass.pullback_one]
+  obtain ⟨L, hL⟩ := LineBundleClass.mk_surjective (LineBundleClass.pullback (π ⁻¹ᵁ U).ι c)
+  rw [← hL]
+  refine L.mk_eq_one_of_fiberwise_trivial heU
+    ((fiberwise_trivial_iff_geometrically_fiberwise_trivial _ (Y ↘ Spec (.of R))).mpr
+      fun K _ _ b ↦ ?_) ?_
   · -- A geometric fibre of `π⁻¹ U ⟶ Spec R` maps to the geometric fibre of `π` at the same point.
     let b' : Spec (.of K) ⟶ S := b ≫ hU.fromSpec
     have H : IsPullback (π ⁻¹ᵁ U).ι (Y ↘ Spec (.of R)) π hU.fromSpec := by
@@ -511,8 +489,51 @@ theorem pullback_ι_eq_one_of_isAffineOpen [IsReduced S] [IsLocallyNoetherian S]
     have hw : (Limits.pullback.fst (Y ↘ Spec (.of R)) b ≫ (π ⁻¹ᵁ U).ι) ≫ π =
         Limits.pullback.snd _ b ≫ b' :=
       ((IsPullback.of_hasPullback (Y ↘ Spec (.of R)) b).paste_horiz H).w
-    rw [LineBundleClass.pullback_comp, ← Limits.pullback.lift_fst _ _ hw,
+    rw [hL, LineBundleClass.pullback_comp, ← Limits.pullback.lift_fst _ _ hw,
       ← LineBundleClass.pullback_comp, hC K b', LineBundleClass.pullback_one]
+  · rw [hL, LineBundleClass.pullback_comp eU, show eU ≫ (π ⁻¹ᵁ U).ι = (hU.isoSpec.inv ≫ U.ι) ≫ e
+      by simp [eU], ← LineBundleClass.pullback_comp, hec, LineBundleClass.pullback_one]
+
+/-- **The seesaw principle.** Let `π : X ⟶ S` be proper and flat with geometrically integral
+fibres over a reduced locally Noetherian base, and let `e` be a section of `π`. A line-bundle class
+on `X` that is trivial on every geometric fibre of `π` is pulled back from `S`, namely from its
+restriction along `e`. -/
+theorem eq_pullback_of_geometrically_fiberwise_trivial [IsReduced S] [IsLocallyNoetherian S]
+    (π : X ⟶ S) [IsProper π] [Flat π] [GeometricallyIntegral π] {e : S ⟶ X} (he : e ≫ π = 𝟙 S)
+    (c : LineBundleClass X)
+    (hC : ∀ (K : Type u) [Field K] [IsAlgClosed K] (s : Spec (.of K) ⟶ S),
+      LineBundleClass.pullback (Limits.pullback.fst π s) c = 1) :
+    c = LineBundleClass.pullback π (LineBundleClass.pullback e c) := by
+  -- `π_* 𝒪 = 𝒪`: every function on `π⁻¹ V` comes from `V`.
+  have hπ (V : S.Opens) : Function.Surjective (π.app V) :=
+    ((ConcreteCategory.isIso_iff_bijective _).mp
+      (π.isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected V)).surjective
+  -- The quotient `d` of `c` by `π^* e^* c` is trivial on geometric fibres and along `e`, so it is
+  -- trivial over the preimage of every affine open, and these trivializations glue.
+  let d := c / LineBundleClass.pullback π (LineBundleClass.pullback e c)
+  have hdC (K : Type u) [Field K] [IsAlgClosed K] (s : Spec (.of K) ⟶ S) :
+      LineBundleClass.pullback (Limits.pullback.fst π s) d = 1 := by
+    simp only [d, div_eq_mul_inv, LineBundleClass.pullback_mul, LineBundleClass.pullback_inv,
+      hC K s, pullback_fst_pullback_eq_one, inv_one, mul_one]
+  have hde : LineBundleClass.pullback e d = 1 := pullback_div_pullback_pullback_eq_one he c
+  refine div_eq_one.mp (eq_one_of_pullback_ι_eq_one he hπ d (fun U : S.affineOpens ↦ U)
+    (iSup_affineOpens_eq_top S) (fun U ↦ ?_) hde)
+  exact pullback_ι_eq_one_of_isAffineOpen π he d hdC hde U.property
+
+/-- **The seesaw principle, comparing two classes.** Let `π : X ⟶ S` be proper and flat with
+geometrically integral fibres over a reduced locally Noetherian base, with a section `e`. Two
+line-bundle classes on `X` that agree on every geometric fibre of `π` and along `e` are equal. -/
+theorem eq_of_geometrically_fiberwise_eq [IsReduced S] [IsLocallyNoetherian S]
+    (π : X ⟶ S) [IsProper π] [Flat π] [GeometricallyIntegral π] {e : S ⟶ X} (he : e ≫ π = 𝟙 S)
+    {c c' : LineBundleClass X}
+    (hC : ∀ (K : Type u) [Field K] [IsAlgClosed K] (s : Spec (.of K) ⟶ S),
+      LineBundleClass.pullback (Limits.pullback.fst π s) c =
+        LineBundleClass.pullback (Limits.pullback.fst π s) c')
+    (hec : LineBundleClass.pullback e c = LineBundleClass.pullback e c') : c = c' := by
+  have h := eq_pullback_of_geometrically_fiberwise_trivial π he (c / c') fun K _ _ s ↦ by
+    rw [LineBundleClass.pullback_div, hC K s, div_self']
+  rwa [LineBundleClass.pullback_div, hec, div_self', LineBundleClass.pullback_one,
+    div_eq_one] at h
 
 variable {K : Type u} [Field K] [X.Over (Spec (.of K))] [S.Over (Spec (.of K))]
 
@@ -529,29 +550,32 @@ theorem eq_pullback_fst_of_geometrically_fiberwise_trivial [IsReduced S] [IsLoca
         (Limits.pullback.fst (S ↘ Spec (.of K)) (X ↘ Spec (.of K))) s) c = 1) :
     c = LineBundleClass.pullback (Limits.pullback.fst (S ↘ Spec (.of K)) (X ↘ Spec (.of K)))
       (LineBundleClass.pullback (Limits.pullback.lift (𝟙 S) ((S ↘ Spec (.of K)) ≫ x₀)
-        (by rw [Category.assoc, hx₀, Category.comp_id, Category.id_comp])) c) := by
-  have : IsIntegral X := GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of K))
-  set π := Limits.pullback.fst (S ↘ Spec (.of K)) (X ↘ Spec (.of K))
-  set e : S ⟶ Limits.pullback (S ↘ Spec (.of K)) (X ↘ Spec (.of K)) :=
-    Limits.pullback.lift (𝟙 S) ((S ↘ Spec (.of K)) ≫ x₀)
-      (by rw [Category.assoc, hx₀, Category.comp_id, Category.id_comp])
-  have he : e ≫ π = 𝟙 S := Limits.pullback.lift_fst _ _ _
-  -- `π_* 𝒪 = 𝒪`: every function on `π⁻¹ V` comes from `V`.
-  have hπ (V : S.Opens) : Function.Surjective (π.app V) :=
-    ((ConcreteCategory.isIso_iff_bijective _).mp
-      (isIso_app_pullback_fst_of_section (X ↘ Spec (.of K)) hx₀ (S ↘ Spec (.of K)) V)).surjective
-  -- The quotient `d` of `c` by `π^* e^* c` is trivial on geometric fibres and along `e`, so it is
-  -- trivial over the preimage of every affine open, and these trivializations glue.
-  let d := c / LineBundleClass.pullback π (LineBundleClass.pullback e c)
-  have hdC (L : Type u) [Field L] [IsAlgClosed L] (s : Spec (.of L) ⟶ S) :
-      LineBundleClass.pullback (Limits.pullback.fst π s) d = 1 := by
-    simp only [d, div_eq_mul_inv, LineBundleClass.pullback_mul, LineBundleClass.pullback_inv,
-      hC L s, pullback_fst_pullback_eq_one, inv_one, mul_one]
-  have hde : LineBundleClass.pullback e d = 1 := pullback_div_pullback_pullback_eq_one he c
-  refine div_eq_one.mp (eq_one_of_pullback_ι_eq_one he hπ d (fun U : S.affineOpens ↦ U)
-    (iSup_affineOpens_eq_top S) (fun U ↦ ?_) hde)
-  exact pullback_ι_eq_one_of_isAffineOpen π he d hdC hde U.property
+        (by rw [Category.assoc, hx₀, Category.comp_id, Category.id_comp])) c) :=
+  eq_pullback_of_geometrically_fiberwise_trivial _ (Limits.pullback.lift_fst _ _ _) c hC
 
 end Global
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
+
+namespace TauCeti.AlgebraicGeometry.RigidifiedLineBundleClass
+
+open _root_.AlgebraicGeometry
+
+variable {S X : Scheme.{u}}
+
+/-- **The seesaw principle for rigidified classes.** Let `π : X ⟶ S` be proper and flat with
+geometrically integral fibres over a reduced locally Noetherian base, with a section `e`. A class
+of line bundles rigidified along `e` whose underlying line bundle is trivial on every geometric
+fibre of `π` is the trivial rigidified class. -/
+theorem eq_one_of_geometrically_fiberwise_trivial [IsReduced S] [IsLocallyNoetherian S]
+    {π : X ⟶ S} [IsProper π] [Flat π] [GeometricallyIntegral π] {e : S ⟶ X} (he : e ≫ π = 𝟙 S)
+    (a : RigidifiedLineBundleClass e)
+    (ha : ∀ (K : Type u) [Field K] [IsAlgClosed K] (s : Spec (.of K) ⟶ S),
+      LineBundleClass.pullback (Limits.pullback.fst π s) a.toLineBundleClass = 1) :
+    a = 1 := by
+  refine toLineBundleClass_injective_of_comp_eq_id he ?_
+  rw [toLineBundleClass_one,
+    LineBundleClass.eq_pullback_of_geometrically_fiberwise_trivial π he _ ha,
+    lineBundleClassPullback_toLineBundleClass_eq_one, LineBundleClass.pullback_one]
+
+end TauCeti.AlgebraicGeometry.RigidifiedLineBundleClass

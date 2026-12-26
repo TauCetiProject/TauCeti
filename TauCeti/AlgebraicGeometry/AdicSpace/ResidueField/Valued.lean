@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Cont.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Basic
 public import Mathlib.Topology.Algebra.Valued.WithVal
+import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 
 /-!
 # The valued residue field of a point and its completion
@@ -25,6 +26,8 @@ depend on the continuous-valuation API.
 
 * `TauCeti.ValuationSpectrum.valued_algebraMap_residueFieldValuation`: the valuation topologising
   `κ(v)` takes the image of `a : A` to `v.valuation a`.
+* `TauCeti.ValuationSpectrum.exists_notMem_supp_algebraMap_mul_eq`: every element of `κ(v)` is a
+  fraction of images of elements of `A`, with denominator outside the support.
 * `TauCeti.ValuationSpectrum.continuous_algebraMap_residueFieldValuation`: for a continuous point
   of a ring with separately continuous operations, `A → κ(v)` is continuous.
 * `TauCeti.ValuationSpectrum.valued_residueFieldCompletionMap` and
@@ -57,6 +60,22 @@ theorem valued_algebraMap_residueFieldValuation (v : Spv A) (a : A) :
   rw [WithVal.algebraMap_right_apply, WithVal.valued_toVal]
   exact (residueFieldValuation_algebraMap v (Ideal.Quotient.mk _ a)).trans <|
     DFunLike.congr_fun (quotientValuation_comap_quotientMk v) a
+
+/-- Every element of the valued residue field is a fraction of images of elements of `A`, with a
+denominator outside the support of the point. -/
+theorem exists_notMem_supp_algebraMap_mul_eq (v : Spv A)
+    (k : WithVal (residueFieldValuation v)) :
+    ∃ s ∉ v.supp, ∃ a : A, algebraMap A (WithVal (residueFieldValuation v)) s * k =
+      algebraMap A (WithVal (residueFieldValuation v)) a := by
+  obtain ⟨s, hs, a, e⟩ :=
+    Ideal.ResidueField.exists_smul_eq_tmul_one (S := A) v.supp (1 ⊗ₜ[A] k.ofVal)
+  have h := congrArg (TensorProduct.lid A v.supp.ResidueField) e
+  rw [map_smul, TensorProduct.lid_tmul, TensorProduct.lid_tmul, one_smul, Algebra.smul_def,
+    Algebra.smul_def, mul_one] at h
+  refine ⟨s, hs, a, ?_⟩
+  apply (WithVal.equiv (residueFieldValuation v)).injective
+  rw [map_mul]
+  simpa only [WithVal.equiv_apply, WithVal.algebraMap_right_apply] using h
 
 /-- **A continuous point maps continuously to its residue field.** If `v : Spv A` is continuous
 then the canonical map `A → WithVal (residueFieldValuation v)` is continuous, `κ(v)` carrying
@@ -121,6 +140,19 @@ theorem ker_residueFieldCompletionMap (v : Spv A) :
   rw [RingHom.mem_ker, mem_supp_iff, ← valuation_le_iff, map_zero, nonpos_iff_eq_zero,
     ← valued_residueFieldCompletionMap v]
   exact (Valuation.zero_iff _).symm
+
+/-- Fractions `a / s` of elements of `A` are dense in the completed residue field of a point. -/
+theorem dense_setOf_mul_residueFieldCompletionMap_eq (v : Spv A) :
+    Dense {k : (residueFieldValuation v).Completion |
+      ∃ a s : A, IsUnit (residueFieldCompletionMap v s) ∧
+        k * residueFieldCompletionMap v s = residueFieldCompletionMap v a} := by
+  refine UniformSpace.Completion.denseRange_coe.mono ?_
+  rintro _ ⟨w, rfl⟩
+  obtain ⟨s, hs, a, h⟩ := exists_notMem_supp_algebraMap_mul_eq v w
+  refine ⟨a, s, isUnit_iff_ne_zero.mpr fun h0 ↦ hs ?_, ?_⟩
+  · rwa [← ker_residueFieldCompletionMap, RingHom.mem_ker]
+  · rw [residueFieldCompletionMap_apply, residueFieldCompletionMap_apply,
+      ← UniformSpace.Completion.coe_mul, mul_comm, h]
 
 /-- The canonical map to the completed residue field of a continuous point is continuous. -/
 theorem continuous_residueFieldCompletionMap [TopologicalSpace A] [IsSemitopologicalRing A]

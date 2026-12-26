@@ -72,10 +72,14 @@ that of `Hh` and by `(R / t)^d ⨍_{B(c, R)} ‖Hw‖^γ`.
   average of `‖f x - f y‖ₑ` over pairs of points of `s` agree up to a factor `2`.
 * `TauCeti.setIntegral_norm_sub_setAverage_sq_le`: the square mean oscillation of `f` about its
   average is at most four times its square mean oscillation about any constant.
+* `TauCeti.setLAverage_enorm_sub_setAverage_le_two_mul_iInf`:
+  `⨍_s ‖f - f_s‖ ≤ 2 inf_c ⨍_s ‖f - c‖`, without integrability.
 * `TauCeti.setIntegral_norm_sub_setAverage_le_two_mul`: `∫_s ‖f - f_s‖ ≤ 2 ∫_s ‖f - c‖`.
 * `TauCeti.setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul`,
   `TauCeti.setLIntegral_enorm_sub_setAverage_le_two_mul`:
   `∫⁻_s ‖f - f_s‖^γ ≤ 2^γ ∫⁻_s ‖f - c‖^γ` for `1 ≤ γ`, and its case `γ = 1`, for measurable `f`.
+* `TauCeti.lintegral_enorm_sub_integral_pow_le`: centering an a.e.-strongly measurable random vector
+  multiplies its `n`-th moment by at most `2 ^ n`: `𝔼 ‖Z - 𝔼 Z‖ ^ n ≤ 2 ^ n 𝔼 ‖Z‖ ^ n`.
 * `TauCeti.setIntegral_norm_sub_setAverage_rpow_le_two_rpow_mul`:
   `∫_s ‖f - f_s‖^γ ≤ 2^γ ∫_s ‖f - c‖^γ` for `1 ≤ γ`.
 * `TauCeti.setLIntegral_restrict_enorm_sub_setAverage_le_two_mul`: restricting the measure to any
@@ -215,6 +219,21 @@ theorem setLAverage_enorm_sub_const_eq_top (hf : AEStronglyMeasurable f (μ.rest
     simp_rw [sub_eq_add_neg] at hsub
     exact hfs (integrable_add_const_iff.1 hsub)
   rw [setLAverage_eq, hint, ENNReal.top_div_of_ne_top hs]
+
+/-- The mean oscillation of an a.e. strongly measurable `f` on `s` about its own average is at most
+twice the infimum over all constants `c` of its mean deviation from `c`. No integrability is
+assumed: if `f` is not integrable on a set `s` of finite measure, the right-hand side is infinite.
+-/
+theorem setLAverage_enorm_sub_setAverage_le_two_mul_iInf
+    (hf : AEStronglyMeasurable f (μ.restrict s)) :
+    ⨍⁻ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ₑ ∂μ ≤ 2 * ⨅ c : F, ⨍⁻ x in s, ‖f x - c‖ₑ ∂μ := by
+  rcases eq_or_ne (μ s) ∞ with htop | htop
+  · simp [setLAverage_eq, htop]
+  rw [ENNReal.mul_iInf (by simp)]
+  refine le_iInf fun c ↦ ?_
+  by_cases hfs : IntegrableOn f s μ
+  · exact setLAverage_enorm_sub_setAverage_le hfs c
+  · simp [setLAverage_enorm_sub_const_eq_top hf htop hfs c]
 
 omit [NormedSpace ℝ F] [CompleteSpace F] in
 /-- For `1 ≤ p`, on a set of finite measure, the average of `‖f - b‖ₑ ^ p` is infinite for an `f`
@@ -479,6 +498,24 @@ theorem setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul (hs : μ s ≠ �
     ← ENNReal.mul_rpow_of_nonneg _ _ hγ0.le]
   exact ENNReal.rpow_le_rpow (eLpNorm_sub_setAverage_le hs
     (by simpa using ENNReal.ofReal_le_ofReal hγ) c) hγ0.le
+
+omit [CompleteSpace F] in
+/-- Centering an a.e.-strongly measurable random vector multiplies its `n`-th moment by at most
+`2 ^ n`: `∫⁻ a, ‖Z a - ∫ b, Z b ∂μ‖ₑ ^ n ∂μ ≤ 2 ^ n * ∫⁻ a, ‖Z a‖ₑ ^ n ∂μ`. -/
+theorem lintegral_enorm_sub_integral_pow_le [IsProbabilityMeasure μ]
+    {n : ℕ} {Z : X → F} (hZ : AEStronglyMeasurable Z μ) :
+    ∫⁻ a, ‖Z a - ∫ b, Z b ∂μ‖ₑ ^ n ∂μ ≤ (2 : ℝ≥0∞) ^ n * ∫⁻ a, ‖Z a‖ₑ ^ n ∂μ := by
+  rcases eq_or_ne n 0 with rfl | hn0
+  · simp
+  by_cases hF : CompleteSpace F
+  · have hn : 1 ≤ n := Nat.one_le_iff_ne_zero.2 hn0
+    have h := setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul
+      (μ := μ) (s := Set.univ) (f := Z) (by simp) (γ := (n : ℝ))
+      (by exact_mod_cast hn) (by simpa using hZ) 0
+    simpa only [Measure.restrict_univ, average_eq_integral, ENNReal.rpow_natCast,
+      sub_zero] using h
+  · simp only [integral_of_not_completeSpace hF, sub_zero]
+    exact le_mul_of_one_le_left' (one_le_pow₀ (by norm_num : (1 : ℝ≥0∞) ≤ 2))
 
 /-- **The `L¹` mean oscillation about the average, in lower integrals.** On a set `s` of finite
 measure, `∫⁻_s ‖f - f_s‖ ≤ 2 ∫⁻_s ‖f - c‖` for every constant `c`, where `f_s` is the average of

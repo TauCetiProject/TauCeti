@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.Fin
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.LinearAlgebra.Matrix.ToLin
@@ -32,6 +33,9 @@ It also describes bases of `ι → k` as translates of the standard basis by inv
 
 * `LinearEquiv.toMatrixGL_trans`: the matrix of a composite is the product of the matrices.
 * `LinearMap.coe_unitsMap_toMatrixAlgEquiv`: the invertible matrix of an invertible endomorphism.
+* `Matrix.GeneralLinearGroup.coe_smul_basisFun`: the translate of the standard basis by an
+  invertible matrix consists of the columns of the matrix, and
+  `Matrix.GeneralLinearGroup.det_of_smul_basisFun` computes its determinant.
 * `Matrix.GeneralLinearGroup.smul_basisFun_repr_mulVec` computes coordinates of a matrix action.
 * `Matrix.GeneralLinearGroup.smul_basisFun_repr_smul_basisFun` computes changes of basis.
 * `Matrix.GeneralLinearGroup.smul_basisFun_surjective`: each basis of `ι → k` is the translate
@@ -43,6 +47,8 @@ It also describes bases of `ι → k` as translates of the standard basis by inv
 * `Module.Basis.det_toGL` and `Module.Basis.toGL_smul_repr`: the matrix preserves the
   determinant and acts in basis coordinates, using `LinearMap.det_toMatrix` and
   `LinearMap.toMatrix_mulVec_repr`.
+* `Module.Basis.natCard_generalLinearGroup_trace_eq`: the linear automorphisms with a given trace
+  are as many as the invertible matrices with that trace.
 * `Module.Basis.val_toGL_basisFun_mulVec`: in the standard basis of `ι → k`, the matrix of `e`
   sends the column vector `x` to `e x`.
 * `Module.Basis.toGL_map`: mapping the basis by a linear automorphism conjugates the matrix,
@@ -119,6 +125,15 @@ theorem det_toGL (b : Module.Basis ι k V) (f : V ≃ₗ[k] V) : (b.toGL f).det 
   apply Units.ext
   rw [Matrix.GeneralLinearGroup.val_det_apply, coe_toGL, LinearMap.det_toMatrix,
     LinearEquiv.coe_det]
+
+/-- The linear automorphisms with a given trace of a module with a finite basis are as many as the
+invertible matrices with that trace. -/
+theorem natCard_generalLinearGroup_trace_eq (b : Module.Basis ι k V) (c : k) :
+    Nat.card {f : LinearMap.GeneralLinearGroup k V // LinearMap.trace k V f = c} =
+      Nat.card {g : GL ι k // (g : Matrix ι ι k).trace = c} :=
+  Nat.card_congr <| ((LinearMap.GeneralLinearGroup.generalLinearEquiv k V).trans
+    b.toGL).toEquiv.subtypeEquiv fun f ↦ by
+      simp [LinearMap.trace_eq_matrix_trace k b]
 
 /-- The invertible matrix of an automorphism acts on the coordinate vector of `x` by sending it
 to the coordinate vector of the image of `x`. -/
@@ -316,6 +331,21 @@ namespace Matrix.GeneralLinearGroup
 
 variable {k ι : Type*} [CommSemiring k] [Fintype ι] [DecidableEq ι]
 
+/-- The translate of the standard basis by an invertible matrix `P` is the family of columns of `P`.
+This is not a simp lemma: `simp` rewrites `(P • Pi.basisFun k ι) j` with `smul_apply` instead. -/
+theorem coe_smul_basisFun (P : GL ι k) : ⇑(P • Pi.basisFun k ι) = (P : Matrix ι ι k).col := by
+  ext i j
+  rw [smul_apply, Units.smul_def, Matrix.smul_eq_mulVec, Pi.basisFun_apply,
+    Matrix.mulVec_single_one]
+
+/-- The matrix whose rows are the vectors of `P • Pi.basisFun k ι` has the determinant of `P`. -/
+theorem det_of_smul_basisFun {k : Type*} [CommRing k] (P : GL ι k) :
+    (Matrix.of ⇑(P • Pi.basisFun k ι)).det = (P : Matrix ι ι k).det := by
+  have hP : (Matrix.of (P : Matrix ι ι k).col)ᵀ = P := by
+    ext i j
+    rw [Matrix.transpose_apply, Matrix.of_apply, Matrix.col_apply]
+  rw [coe_smul_basisFun, ← Matrix.det_transpose, hP]
+
 /-- Coordinates of a matrix applied to a basis vector after two changes of basis. -/
 theorem smul_basisFun_repr_mulVec (P Q : GL ι k) (A : Matrix ι ι k) (i j : ι) :
     (P • Pi.basisFun k ι).repr (A.mulVec ((Q • Pi.basisFun k ι) j)) i =
@@ -334,13 +364,11 @@ theorem smul_basisFun_repr_smul_basisFun (P Q : GL ι k) (i j : ι) :
 /-- Each basis of `ι → k` consists of the columns of an invertible matrix. -/
 theorem smul_basisFun_surjective :
     Function.Surjective (fun P : GL ι k ↦ P • Pi.basisFun k ι) := fun b ↦ by
-  let P : GL ι k := ⟨(Pi.basisFun k ι).toMatrix b, b.toMatrix (Pi.basisFun k ι),
-    (Pi.basisFun k ι).toMatrix_mul_toMatrix_flip b,
-    b.toMatrix_mul_toMatrix_flip (Pi.basisFun k ι)⟩
-  refine ⟨P, ?_⟩
+  refine ⟨(LinearEquiv.refl k (ι → k)).toMatrixGL b (Pi.basisFun k ι), ?_⟩
   ext i j
   rw [smul_apply, Units.smul_def, Matrix.smul_eq_mulVec, Pi.basisFun_apply,
-    Matrix.mulVec_single_one, Matrix.col_apply]
-  simp [P, Module.Basis.toMatrix_apply, Pi.basisFun_repr]
+    Matrix.mulVec_single_one, Matrix.col_apply, LinearEquiv.coe_toMatrixGL,
+    LinearEquiv.refl_toLinearMap, LinearMap.toMatrix_id_eq_basis_toMatrix]
+  simp [Module.Basis.toMatrix_apply, Pi.basisFun_repr]
 
 end Matrix.GeneralLinearGroup

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
+import TauCeti.LinearAlgebra.Matrix.Intertwining
 
 /-!
 # Points that agree with another point at a set of finite places
@@ -77,14 +78,11 @@ theorem ofFinite_mem_frameStabilizer {h : finiteAdelicUnitaryGroup E n}
     (hh : h ∈ finiteAdelicUnitaryGroup.supportedOn E n S) :
     adelicUnitaryGroup.ofFinite E s h ∈
       D.frameStabilizer (1, 1 - FiniteAdeleRing.indicatorOne (K := E) S) := by
-  rw [mem_frameStabilizer_iff_smul_mul_eq]
+  rw [mem_frameStabilizer_iff]
   refine ⟨by simp, ?_⟩
   rw [adelicUnitaryGroup.coe_ofFinite,
     ← finiteAdelicUnitaryGroup.cutGL_indicatorOne_eq_self_of_mem_supportedOn hh,
-    IsIdempotentElem.val_cutGL]
-  have he := FiniteAdeleRing.isIdempotentElem_indicatorOne (K := E) S
-  simp only [Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul, smul_add, smul_smul]
-  rw [he.one_sub_mul_self, he.one_sub.eq, zero_smul, zero_add]
+    IsIdempotentElem.val_cutGL_mul_one_sub_smul]
 
 namespace AgreesOnCut
 
@@ -132,28 +130,14 @@ theorem finitePart_mul_k {X g : adelicUnitaryGroup E s} (hX : AgreesOnCut D hS X
         D.finiteSplitting.k =
       D.finiteSplitting.k * (FiniteAdeleRing.indicatorOne (K := E) S • γ +
         (1 - FiniteAdeleRing.indicatorOne (K := E) S) • 1) := by
-  set e := FiniteAdeleRing.indicatorOne (K := E) S with he_def
-  have he : IsIdempotentElem e := FiniteAdeleRing.isIdempotentElem_indicatorOne S
-  -- at `S` the finite component of `X` is that of `g`
-  have h_cut : e • ((adelicUnitaryGroup.finitePart E s X : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) =
-      e • ((adelicUnitaryGroup.finitePart E s g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) := by
-    have h := congrArg (fun Y ↦ e • (((adelicUnitaryGroup.finitePart E s Y : GL n 𝔸ᶠ[E]) :
-      Matrix n n 𝔸ᶠ[E]))) hX.cut_eq
-    simp only [adelicUnitaryGroup.finitePart_cut, finiteAdelicUnitaryGroup.val_cut,
-      ← he_def] at h
-    simpa only [smul_add, smul_smul, he.eq,
-      he.mul_one_sub_self, zero_smul, add_zero] using h
-  -- off `S` it fixes `k`
-  have h_off := (D.mem_frameStabilizer_iff_smul_mul_eq.1 hX.mem_frameStabilizer).2
-  calc _ = e • (((adelicUnitaryGroup.finitePart E s X : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
-          D.finiteSplitting.k) + (1 - e) • (((adelicUnitaryGroup.finitePart E s X :
-            GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * D.finiteSplitting.k) := by
-        exact smul_add_one_sub_smul.symm
-    _ = e • (D.finiteSplitting.k * γ) + (1 - e) • D.finiteSplitting.k := by
-        rw [← Matrix.smul_mul, h_cut, Matrix.smul_mul, hg]
-        congr 1
-        simpa only [adelicUnitaryGroup.coe_finitePart, ← he_def] using h_off
-    _ = _ := by rw [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_one]
+  have he := FiniteAdeleRing.isIdempotentElem_indicatorOne (K := E) S
+  -- the finite components of `X` and `g` have the same cut along `S`
+  have h_cut := congrArg (fun Y ↦ (adelicUnitaryGroup.finitePart E s Y : GL n 𝔸ᶠ[E])) hX.cut_eq
+  simp only [adelicUnitaryGroup.finitePart_cut, finiteAdelicUnitaryGroup.coe_cut] at h_cut
+  refine Matrix.mul_eq_mul_smul_add_one_sub_smul ?_ ?_ hg
+  · rw [← he.val_cutGL_mul_smul, h_cut, he.val_cutGL_mul_smul]
+  · simpa only [adelicUnitaryGroup.coe_finitePart] using
+      (D.mem_frameStabilizer_iff.1 hX.mem_frameStabilizer).2
 
 end AgreesOnCut
 

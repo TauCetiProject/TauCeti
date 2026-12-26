@@ -105,7 +105,7 @@ theorem ofReal_pi_le_injectivityRadiusAt_sphere (p : sphere (0 : E) 1) :
 
 /-- When `1 ≤ n`, every tangent space of `Sⁿ` contains a vector of norm `π` distinct from its
 negation. -/
-private theorem exists_norm_eq_pi_tangentSpace_sphere (hn : 1 ≤ n) (p : sphere (0 : E) 1) :
+theorem exists_norm_eq_pi_tangentSpace_sphere (hn : 1 ≤ n) (p : sphere (0 : E) 1) :
     ∃ v : TangentSpace (𝓡 n) p, ‖v‖ = Real.pi ∧ v ≠ -v := by
   have : Nontrivial (TangentSpace (𝓡 n) p) := Module.nontrivial_of_finrank_pos (R := ℝ) <| by
     rw [(tangentSpaceCastModel (𝓡 n) p).toLinearEquiv.finrank_eq, finrank_euclideanSpace_fin]; omega
