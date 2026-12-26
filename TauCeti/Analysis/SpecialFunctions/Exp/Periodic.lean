@@ -251,6 +251,15 @@ theorem norm_exp_two_pi_mul_I_mul (τ : ℂ) :
     ‖cexp (2 * π * I * τ)‖ = Real.exp (-(2 * π * τ.im)) := by
   simp [norm_exp]
 
+/-- The polar form of `q = exp (2 π i τ)`: `q = exp (2 π i Re τ) exp (-2 π Im τ)`. -/
+theorem exp_two_pi_mul_I_mul_eq_exp_re_mul_exp_im (τ : ℂ) :
+    cexp (2 * π * I * τ) = cexp (2 * π * I * τ.re) * (Real.exp (-(2 * π * τ.im)) : ℝ) := by
+  rw [ofReal_exp, ← exp_add]
+  congr 1
+  conv_lhs => rw [← re_add_im τ]
+  push_cast
+  linear_combination (2 * π * (τ.im : ℂ)) * I_sq
+
 /-- `exp (2 π i τ)` lies on the unit circle exactly when `τ` is real. -/
 theorem norm_exp_two_pi_mul_I_mul_eq_one_iff {τ : ℂ} : ‖cexp (2 * π * I * τ)‖ = 1 ↔ τ.im = 0 := by
   rw [norm_exp_two_pi_mul_I_mul, Real.exp_eq_one_iff, neg_eq_zero,

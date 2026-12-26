@@ -52,6 +52,9 @@ Composition `(f, g) ↦ g ∘ f` is jointly continuous when the middle space is 
 is Mathlib's `ContinuousMap.continuous_comp'`. When `f` only runs through a continuous family
 `F : A × X → Y` over a locally compact parameter space `A`, for instance a homotopy, no hypothesis
 on `X`, `Y` or `Z` is needed (`ContinuousMap.continuous_comp_curry`).
+
+Exchanging the two variables of a map `X → C(Y, Z)` gives a map `Y → C(X, Z)`, continuous when `Y`
+is locally compact (`ContinuousMap.flip`).
 -/
 
 public section
@@ -138,6 +141,17 @@ theorem continuous_comp_curry {A : Type*} [TopologicalSpace A] [LocallyCompactSp
   filter_upwards [prod_mem_nhds hL (eventually_mapsTo ((hLc.prod hK).image F.continuous) hU hg)]
     with q hq x hx
   exact hq.2 ⟨(q.1, x), ⟨hq.1, hx⟩, rfl⟩
+
+/-- **The exchange of the two variables** of a map `f : X → C(Y, Z)`: the map `Y → C(X, Z)` sending
+`y` to `x ↦ f x y`. It is continuous for the compact-open topology when `Y` is locally compact. -/
+@[expose]
+def flip [LocallyCompactSpace Y] (f : C(X, C(Y, Z))) : C(Y, C(X, Z)) :=
+  (f.uncurry.comp prodSwap).curry
+
+@[simp]
+lemma flip_apply_apply [LocallyCompactSpace Y] (f : C(X, C(Y, Z))) (y : Y) (x : X) :
+    f.flip y x = f x y :=
+  (rfl)
 
 /-! ### Convergence in the compact-open topology -/
 

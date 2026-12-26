@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.MeasurableSpace.NCard
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.MeasureTheory.MeasurableSpace.Option
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # The presampled field of a branching random walk
@@ -51,6 +52,11 @@ local finiteness: a generation may contain infinitely many particles in a bounde
   at `u`.
 * `TauCeti.BranchingRandomWalk.present_congr`, `TauCeti.BranchingRandomWalk.position_congr`:
   presence and position of `u` only read the families at strict prefixes of `u`.
+* `TauCeti.BranchingRandomWalk.generation_congr`, `TauCeti.BranchingRandomWalk.pathMeasure_congr`:
+  generation `n` and its path measure only read the families at addresses of length less
+  than `n`.
+* `TauCeti.BranchingRandomWalk.measurePreserving_subtree`: the field rooted at a fixed address
+  has the field law.
 * `TauCeti.BranchingRandomWalk.measurable_pathMeasure`,
   `TauCeti.BranchingRandomWalk.measurable_population`: both measure-valued maps are measurable.
 * `TauCeti.BranchingRandomWalk.lintegral_pathMeasure`,
@@ -127,6 +133,11 @@ theorem fieldLaw_map_eval (L : Measure Family) [IsProbabilityMeasure L] (u : Add
     (fieldLaw L).map (fun ω ↦ ω u) = L :=
   Measure.infinitePi_map_eval _ u
 
+/-- The field law is zero unless the family law is a probability measure. -/
+theorem fieldLaw_eq_zero {L : Measure Family} (hL : ¬ IsProbabilityMeasure L) :
+    fieldLaw L = 0 :=
+  TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure fun h ↦ hL (h [])
+
 /-- The field rooted at `u`, including the family at `u` itself: `subtree ω u v = ω (u ++ v)`. -/
 def subtree (ω : Environment) (u : Address) : Environment := fun v ↦ ω (u ++ v)
 
@@ -143,6 +154,15 @@ def subtree (ω : Environment) (u : Address) : Environment := fun v ↦ ω (u ++
 @[fun_prop]
 theorem measurable_subtree (u : Address) : Measurable fun ω : Environment ↦ subtree ω u :=
   measurable_pi_iff.2 fun v ↦ measurable_pi_apply (u ++ v)
+
+/-- Under the field law, the field rooted at any fixed address has the field law. -/
+theorem measurePreserving_subtree (L : Measure Family) (u : Address) :
+    MeasurePreserving (fun ω : Environment ↦ subtree ω u) (fieldLaw L) (fieldLaw L) := by
+  by_cases hL : IsProbabilityMeasure L
+  · exact TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ ↦ L)
+      fun _ _ h ↦ List.append_cancel_left h
+  · rw [fieldLaw_eq_zero hL]
+    exact ⟨measurable_subtree u, Measure.map_zero _⟩
 
 /-! ### Presence -/
 
@@ -250,6 +270,16 @@ theorem measurable_generation (n : ℕ) : Measurable (generation n) :=
 theorem measurable_encard_generation (n : ℕ) :
     Measurable fun ω : Environment ↦ (generation n ω).encard :=
   measurable_encard.comp (measurable_generation n)
+
+/-- Generation `n` only reads the families at the addresses of length less than `n`. -/
+theorem generation_congr {n : ℕ} {ω ω' : Environment}
+    (h : ∀ u : Address, u.length < n → ω u = ω' u) : generation n ω = generation n ω' := by
+  ext u
+  simp only [mem_generation, and_congr_right_iff]
+  intro hu
+  refine present_congr fun k hk ↦ h _ ?_
+  rw [List.length_take]
+  omega
 
 /-! ### Positions and ancestral paths -/
 
@@ -398,6 +428,20 @@ theorem lintegral_population (n : ℕ) (ω : Environment) (g : ℝ → ENNReal) 
   rw [population_eq_sum, lintegral_sum_measure]
   congr 1 with u
   by_cases hu : u ∈ generation n ω <;> simp [hu, lintegral_dirac]
+
+/-- The path measure of generation `n` only reads the families at the addresses of length less
+than `n`. -/
+theorem pathMeasure_congr {n : ℕ} {ω ω' : Environment}
+    (h : ∀ u : Address, u.length < n → ω u = ω' u) : pathMeasure n ω = pathMeasure n ω' := by
+  rw [pathMeasure_def, pathMeasure_def, generation_congr h]
+  congr 1 with u : 1
+  by_cases hu : u ∈ generation n ω'
+  · rw [indicator_of_mem hu, indicator_of_mem hu]
+    refine congrArg _ (path_congr (fun k hk ↦ h _ ?_) n)
+    rw [List.length_take]
+    have := (mem_generation.1 hu).1
+    omega
+  · rw [indicator_of_notMem hu, indicator_of_notMem hu]
 
 /-- The path measure is a measurable function of the field. -/
 @[fun_prop]

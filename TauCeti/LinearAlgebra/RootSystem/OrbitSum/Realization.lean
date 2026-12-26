@@ -43,6 +43,9 @@ endpoints, and the `F.base`-coordinate of a fixed vector at a simple-orbit sum `
 the regrouping of fixed natural and integral combinations of simple roots in
 `TauCeti.LinearAlgebra.RootSystem.OrbitSum.Cone`.
 
+A family of simple roots of `b` numbers the simple roots of `F.base` by its orbit sums exactly when
+it meets every simple orbit once (`OrbitSumRealization.bijective_orbitSum_iff_existsUnique`).
+
 ## References
 
 * J. R. Stembridge, *Folding by automorphisms*, note of 20 August 2008, pp. 1–3.
@@ -315,6 +318,28 @@ theorem forall_mem_support_base_iff {p : P.foldedIndices σ → Prop} :
   obtain rfl : u = ⟨P.orbitSum σ j, P.orbitSum_mem_foldedIndices σ j⟩ := Subtype.ext hju.symm
   exact h j hj
 
+/-- **Numbering the simple roots of a realization by orbit representatives.** When `σ` permutes the
+simple roots of `b`, a family `r` of simple roots of `b` numbers the simple roots of `F.base` by
+its orbit sums, without repetition or omission, exactly when every simple root of `b` lies in the
+orbit of exactly one member of `r`. -/
+theorem bijective_orbitSum_iff_existsUnique (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support)
+    {κ : Type*} (r : κ → b.support) :
+    Bijective (fun k ↦ (⟨_, F.orbitSum_mem_support_base (r k).property⟩ : F.base.support)) ↔
+      ∀ j ∈ b.support, ∃! k, j ∈ P.orbitIndices σ (r k) := by
+  simp only [bijective_iff_existsUnique, Subtype.forall (p := (· ∈ F.base.support)),
+    Subtype.mk.injEq]
+  rw [F.forall_mem_support_base_iff]
+  refine forall₂_congr fun j hj ↦ existsUnique_congr fun k ↦ ?_
+  rw [Subtype.mk.injEq]
+  exact b.orbitSum_eq_orbitSum_iff_of_mem_support hσ (r k).property hj
+
+include F in
+/-- If `2 ≠ 0` in `R` and `σ` has an orbit-sum realization, zero is not an orbit sum. Without a
+realization it can be one: for the negation of the root system `A₁`, the orbit sum of a root and its
+negative is zero. -/
+theorem zero_notMem_foldedIndices [NeZero (2 : R)] : 0 ∉ P.foldedIndices σ := fun h ↦
+  F.pairing.ne_zero ⟨0, h⟩ (Submodule.coe_eq_zero.mp (F.coe_root ⟨0, h⟩))
+
 include F in
 /-- In the presence of a realization, the ambient orbit-sum image contains no positive
 integer multiple of one of its members by a factor of at least two. -/
@@ -524,20 +549,12 @@ section One
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   (P : RootPairing ι R M N) [Finite ι]
 
-private noncomputable def foldedIndicesOneEquiv : ι ≃ P.foldedIndices 1 :=
-  _root_.Equiv.ofBijective (fun i ↦ ⟨P.root i, P.foldedIndices_one ▸ Set.mem_range_self i⟩)
-    ⟨fun _ _ h ↦ P.root.injective (congrArg Subtype.val h),
-      fun ⟨_, hx⟩ ↦ let ⟨i, hi⟩ := P.foldedIndices_one ▸ hx; ⟨i, Subtype.ext hi⟩⟩
-
-@[simp] private theorem coe_foldedIndicesOneEquiv_apply (i : ι) :
-    (foldedIndicesOneEquiv P i : M) = P.root i := by rfl
-
 variable [P.IsRootSystem] [P.IsReduced] [P.IsCrystallographic] (b : P.Base)
 
 /-- **The identity automorphism realizes the original based root system** on
 `LinearMap.fixedSubmodule (1 : P.Aut).weightMap` (including the empty root system on `{0}`). -/
 noncomputable def one : P.OrbitSumRealization b 1 :=
-  let e := foldedIndicesOneEquiv P
+  let e := P.foldedIndicesOneEquiv
   let f := (LinearEquiv.ofTop (LinearMap.fixedSubmodule (1 : P.Aut).weightMap)
     (LinearMap.fixedSubmodule_eq_top_iff.mpr rfl)).symm
   let eqv := P.equivMapDual e f
@@ -549,10 +566,10 @@ noncomputable def one : P.OrbitSumRealization b 1 :=
     evaluation x y := P.mapDual_toLinearMap_apply e f x y
     root_eq u := by
       obtain ⟨i, hi⟩ := mem_foldedIndices.mp u.property
-      have heu : e i = u := Subtype.ext ((coe_foldedIndicesOneEquiv_apply P i).trans
+      have heu : e i = u := Subtype.ext ((P.coe_foldedIndicesOneEquiv_apply i).trans
         ((orbitSum_one P i).symm.trans hi))
       rw [← heu, mapDual_root_apply, _root_.Equiv.symm_apply_apply]
-      exact (coe_foldedIndicesOneEquiv_apply P i).symm
+      exact (P.coe_foldedIndicesOneEquiv_apply i).symm
     base_eq u := by
       classical
       rw [b.support_map_eq, Finset.mem_image]
@@ -562,7 +579,7 @@ noncomputable def one : P.OrbitSumRealization b 1 :=
 
 /-- The canonical equivalence from `P` to `(OrbitSumRealization.one P b).pairing`. -/
 noncomputable def equivOne : P.Equiv (one P b).pairing :=
-  P.equivMapDual (foldedIndicesOneEquiv P)
+  P.equivMapDual P.foldedIndicesOneEquiv
     (LinearEquiv.ofTop (LinearMap.fixedSubmodule (1 : P.Aut).weightMap)
       (LinearMap.fixedSubmodule_eq_top_iff.mpr rfl)).symm
 
