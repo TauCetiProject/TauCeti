@@ -28,6 +28,10 @@ theorem of the cube, and by the rank of the isogeny, because it is finite and fl
 has positive degree, so these two factors agree and the scheme-theoretic `n`-torsion has rank `n²`
 over the ground field.
 
+In every dimension, the scheme-theoretic `n`-torsion of nonzero index has rank the degree of `[n]`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.finrank_torsion_eq_deg_mulBy`), since it is the kernel
+of the isogeny `[n]`.
+
 See [Stacks Project, Tag 0BFG](https://stacks.math.columbia.edu/tag/0BFG).
 -/
 
@@ -103,14 +107,22 @@ theorem deg_mulBy_of_dim_eq_one (A : AbelianVariety K) (hA : A.dim = 1) (n : ℤ
   rw [← Int.natAbs_pow_two] at hd
   exact_mod_cast hd
 
+/-- **The rank of the torsion is the degree of multiplication.** On an abelian variety of any
+dimension, in every characteristic, the scheme-theoretic `n`-torsion `A[n]` of nonzero index `n`
+has rank over `K` equal to the degree of multiplication by `n`: `[n]` is an isogeny and `A[n]` is
+its kernel. -/
+theorem finrank_torsion_eq_deg_mulBy (A : AbelianVariety K) {n : ℤ} (hn : n ≠ 0)
+    (s : Spec (.of K)) :
+    (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom.finrank s = deg (mulBy A n) := by
+  rw [Subsingleton.elim s (IsLocalRing.closedPoint K), GroupScheme.torsion_eq_kernel,
+    intCast_asHom_eq_mulBy_hom, deg_eq_finrank_kernel (isIsogeny_mulBy A hn)]
+
 /-- The scheme-theoretic torsion of nonzero index on a one-dimensional abelian variety has rank
 equal to the square of the index. -/
 theorem finrank_torsion_of_dim_eq_one (A : AbelianVariety K) (hA : A.dim = 1) {n : ℤ}
     (hn : n ≠ 0) :
     (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom.finrank (IsLocalRing.closedPoint K) =
-      n.natAbs ^ 2 := by
-  rw [GroupScheme.torsion_eq_kernel, intCast_asHom_eq_mulBy_hom,
-    ← deg_eq_finrank_kernel (isIsogeny_mulBy A hn)]
-  exact deg_mulBy_of_dim_eq_one A hA n
+      n.natAbs ^ 2 :=
+  (A.finrank_torsion_eq_deg_mulBy hn _).trans (deg_mulBy_of_dim_eq_one A hA n)
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
