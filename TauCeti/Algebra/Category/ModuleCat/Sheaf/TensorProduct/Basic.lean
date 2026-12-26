@@ -30,10 +30,16 @@ that structure is transported to presheaves of modules over the sheaf of rings u
   sheafification of the sectionwise tensor product of the underlying presheaves of modules;
 * `SheafOfModules.tensorProductCongrLeft/right` transport an isomorphism of one argument
   through the tensor product, as the sheafification of the sectionwise map
-  (`SheafOfModules.tensorProductCongrLeft_hom` and `SheafOfModules.tensorProductCongrRight_hom`),
+  (`SheafOfModules.tensorProductCongrLeft_hom` and `SheafOfModules.tensorProductCongrRight_hom`;
+  on the class of a pure tensor of sections,
+  `SheafOfModules.tensorProductCongrLeft_hom_val_app_tmul` and
+  `SheafOfModules.tensorProductCongrRight_hom_val_app_tmul`),
   functorially, and transports through the two arguments commute
   (`SheafOfModules.tensorProductCongrLeft_trans_tensorProductCongrRight`);
-* `SheafOfModules.tensorProductUnitIsoLeft/right` identify `R ⊗ M` and `M ⊗ R` with `M`;
+* `SheafOfModules.tensorProductUnitIsoLeft/right` identify `R ⊗ M` and `M ⊗ R` with `M`; they
+  send the class of `r ⊗ m`, or of `m ⊗ r`, to `r • m`
+  (`SheafOfModules.tensorProductUnitIsoLeft_hom_val_app_tmul` and
+  `SheafOfModules.tensorProductUnitIsoRight_hom_val_app_tmul`);
 * `SheafOfModules.tensorProductComm` provides symmetry.
 
 The site-level construction remains available on a scheme as
@@ -144,6 +150,38 @@ lemma tensorProductCongrRight_hom {M N N' : SheafOfModules.{u} (ringCatSheaf R)}
   -- `tensorProduct R M N` is by definition the sheafification of `M.val ⊗ N.val`.
   exact (Category.comp_id _).symm.trans (Category.id_comp _).symm
 
+/-- Transport through the first argument sends the class of a pure tensor `m ⊗ n` of sections over
+`W`, the image of `m ⊗ n` under the sheafification unit, to the class of `e m ⊗ n`. -/
+lemma tensorProductCongrLeft_hom_val_app_tmul {M M' N : SheafOfModules.{u} (ringCatSheaf R)}
+    (e : M ≅ M') (W : Cᵒᵖ) (m : M.val.obj W) (n : N.val.obj W) :
+    (tensorProductCongrLeft R (N := N) e).hom.val.app W
+        ((tensorProductIso R M N).inv.val.app W
+          (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
+            (M.val ⊗ N.val)).app W (m ⊗ₜ[R.obj.obj W] n))) =
+      (tensorProductIso R M' N).inv.val.app W
+        (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
+          (M'.val ⊗ N.val)).app W (e.hom.val.app W m ⊗ₜ[R.obj.obj W] n)) :=
+  -- Both sides unfold to the naturality square of the sheafification unit at `e.hom.val ▷ N.val`.
+  (congrArg (fun g ↦ g.app W (m ⊗ₜ[R.obj.obj W] n))
+    ((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.naturality
+      (e.hom.val ▷ N.val))).symm
+
+/-- Transport through the second argument sends the class of a pure tensor `m ⊗ n` of sections
+over `W`, the image of `m ⊗ n` under the sheafification unit, to the class of `m ⊗ e n`. -/
+lemma tensorProductCongrRight_hom_val_app_tmul {M N N' : SheafOfModules.{u} (ringCatSheaf R)}
+    (e : N ≅ N') (W : Cᵒᵖ) (m : M.val.obj W) (n : N.val.obj W) :
+    (tensorProductCongrRight R (M := M) e).hom.val.app W
+        ((tensorProductIso R M N).inv.val.app W
+          (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
+            (M.val ⊗ N.val)).app W (m ⊗ₜ[R.obj.obj W] n))) =
+      (tensorProductIso R M N').inv.val.app W
+        (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
+          (M.val ⊗ N'.val)).app W (m ⊗ₜ[R.obj.obj W] e.hom.val.app W n)) :=
+  -- Both sides unfold to the naturality square of the sheafification unit at `M.val ◁ e.hom.val`.
+  (congrArg (fun g ↦ g.app W (m ⊗ₜ[R.obj.obj W] n))
+    ((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.naturality
+      (M.val ◁ e.hom.val))).symm
+
 /-- Tensoring with the sheaf of rings itself (on the left) does nothing. -/
 def tensorProductUnitIsoLeft (M : SheafOfModules.{u} (ringCatSheaf R)) :
     tensorProduct R (_root_.SheafOfModules.unit (ringCatSheaf R)) M ≅ M :=
@@ -157,6 +195,34 @@ def tensorProductUnitIsoRight (M : SheafOfModules.{u} (ringCatSheaf R)) :
   (tensorProductIso R M _).symm ≪≫
     (PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)).mapIso (ρ_ M.val) ≪≫
       sheafificationIso (ringCatSheaf R) M
+
+/-- The isomorphism `R ⊗ M ≅ M` sends the class of a pure tensor `r ⊗ m` of sections over `W`,
+the image of `r ⊗ m` under the sheafification unit, to `r • m`. -/
+lemma tensorProductUnitIsoLeft_hom_val_app_tmul (M : SheafOfModules.{u} (ringCatSheaf R))
+    (W : Cᵒᵖ) (r : R.obj.obj W) (m : M.val.obj W) :
+    (tensorProductUnitIsoLeft R M).hom.val.app W
+        ((tensorProductIso R _ M).inv.val.app W
+          (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
+            ((_root_.SheafOfModules.unit (ringCatSheaf R)).val ⊗ M.val)).app W
+              (r ⊗ₜ[R.obj.obj W] m))) =
+      r • m := by
+  have h := congrArg (fun g ↦ g.app W (r ⊗ₜ[R.obj.obj W] m))
+    (unit_comp_val_sheafification_map_comp_sheafificationIso_hom (λ_ M.val).hom)
+  exact h.trans (ModuleCat.MonoidalCategory.leftUnitor_hom_apply r m)
+
+/-- The isomorphism `M ⊗ R ≅ M` sends the class of a pure tensor `m ⊗ r` of sections over `W`,
+the image of `m ⊗ r` under the sheafification unit, to `r • m`. -/
+lemma tensorProductUnitIsoRight_hom_val_app_tmul (M : SheafOfModules.{u} (ringCatSheaf R))
+    (W : Cᵒᵖ) (m : M.val.obj W) (r : R.obj.obj W) :
+    (tensorProductUnitIsoRight R M).hom.val.app W
+        ((tensorProductIso R M _).inv.val.app W
+          (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
+            (M.val ⊗ (_root_.SheafOfModules.unit (ringCatSheaf R)).val)).app W
+              (m ⊗ₜ[R.obj.obj W] r))) =
+      r • m := by
+  have h := congrArg (fun g ↦ g.app W (m ⊗ₜ[R.obj.obj W] r))
+    (unit_comp_val_sheafification_map_comp_sheafificationIso_hom (ρ_ M.val).hom)
+  exact h.trans (ModuleCat.MonoidalCategory.rightUnitor_hom_apply (R := R.obj.obj W) m r)
 
 /-- Symmetry of the tensor product of sheaves of `R`-modules. -/
 def tensorProductComm (M N : SheafOfModules.{u} (ringCatSheaf R)) :

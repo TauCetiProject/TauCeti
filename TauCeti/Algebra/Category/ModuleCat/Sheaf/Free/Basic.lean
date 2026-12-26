@@ -41,6 +41,10 @@ which generators and relations of a finitely presented sheaf are handled locally
   tautological sections `freeSection i`, whose coordinates show that the restriction maps of a
   finite free sheaf are injective wherever those of the sheaf of rings are
   (`TauCeti.SheafOfModules.free_map_injective`);
+* `TauCeti.SheafOfModules.ιFree_val_app_apply`: the inclusion of the `i`-th summand sends a
+  scalar `r` to `r` times the `i`-th basis section;
+* `TauCeti.SheafOfModules.freePUnitIsoUnit_hom_val_app`: `freePUnitIsoUnit` sends a section of the
+  free sheaf on one generator to its coordinate in that basis;
 * `TauCeti.SheafOfModules.isIso_freeHomEquiv_symm_iff`: a finite family of sections defines an
   isomorphism out of a free sheaf exactly when it is a basis of the sections over every object;
 * `TauCeti.SheafOfModules.exists_eq_sum_smul_freeSection`: every section of a finite free sheaf
@@ -300,6 +304,31 @@ theorem freeBasis_map {W W' : Cᵒᵖ} (f : W ⟶ W') (i : I) :
   exact PresheafOfModules.sections_property _ f
 
 variable {I}
+
+/-- The inclusion `ιFree i` of the `i`-th summand sends a scalar `r` over `W` to `r` times the
+`i`-th member of `freeBasis I W`. -/
+theorem ιFree_val_app_apply (W : Cᵒᵖ) (i : I) (r : R.obj.obj W) :
+    (ιFree (R := ringCatSheaf R) i).val.app W r = r • freeBasis (R := R) I W i := by
+  rw [freeBasis_apply]
+  -- `freeSection i` over `W` is the image of `1` under `ιFree i`.
+  exact (congrArg ((ιFree (R := ringCatSheaf R) i).val.app W)
+    (@mul_one (R.obj.obj W) _ r).symm).trans
+      (((ιFree (R := ringCatSheaf R) i).val.app W).hom.map_smul r (1 : R.obj.obj W))
+
+/-- `freePUnitIsoUnit` sends a section of the free sheaf on one generator to its coordinate in
+the basis `freeBasis PUnit W`. -/
+theorem freePUnitIsoUnit_hom_val_app (W : Cᵒᵖ)
+    (t : (free (R := ringCatSheaf R) PUnit).val.obj W) :
+    (freePUnitIsoUnit (ringCatSheaf R)).hom.val.app W t =
+      (freeBasis (R := R) PUnit W).coord PUnit.unit t := by
+  have ht : t = (freePUnitIsoUnit (ringCatSheaf R)).inv.val.app W
+      ((freeBasis (R := R) PUnit W).coord PUnit.unit t) := by
+    rw [freePUnitIsoUnit_inv, ιFree_val_app_apply]
+    conv_lhs => rw [← (freeBasis (R := R) PUnit W).sum_repr t]
+    simp [Module.Basis.coord_apply]
+  conv_lhs => rw [ht]
+  exact congrArg (fun g ↦ g.val.app W ((freeBasis (R := R) PUnit W).coord PUnit.unit t))
+    (freePUnitIsoUnit (ringCatSheaf R)).inv_hom_id
 
 /-- The restriction maps of a finite free sheaf of modules are injective wherever those of the sheaf
 of rings are: the coordinates in the standard basis are restricted one by one. -/

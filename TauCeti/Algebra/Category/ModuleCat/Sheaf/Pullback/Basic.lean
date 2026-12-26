@@ -21,6 +21,9 @@ instance for sheaf pushforward, so `SheafOfModules.pullback φ` is available on 
 
 The resulting pullback functor is additive (`SheafOfModules.additive_pullback`).
 
+Mathlib's comparison map `SheafOfModules.pullbackObjUnitToUnit φ : φ^* S ⟶ R` sends the image of
+a section `r` of `S` under the unit of the pullback--pushforward adjunction to `φ r`
+(`SheafOfModules.pullbackObjUnitToUnit_val_app_unit_app`).
 Along a final continuous functor of sites, pullback of sheaves of modules preserves the unit:
 `TauCeti.SheafOfModules.pullbackObjUnitIso φ` is the isomorphism `φ^* S ≅ R` given by Mathlib's
 comparison map `SheafOfModules.pullbackObjUnitToUnit φ`.
@@ -56,6 +59,30 @@ instance SheafOfModules.additive_pullback :
   Functor.additive_of_preservesBinaryBiproducts _
 
 end SmallSites
+
+section Unit
+
+variable {C : Type*} [Category* C] {D : Type*} [Category* D]
+  {J : GrothendieckTopology C} {K : GrothendieckTopology D} {F : C ⥤ D}
+  {S : Sheaf J RingCat.{u}} {R : Sheaf K RingCat.{u}} [Functor.IsContinuous F J K]
+  (φ : S ⟶ (F.sheafPushforwardContinuous RingCat.{u} J K).obj R)
+  [(SheafOfModules.pushforward.{u} φ).IsRightAdjoint]
+
+/-- The comparison `φ^* S ⟶ R` sends the image of a section `r` of `S` over `U` under the unit
+of the pullback--pushforward adjunction to `φ r`. -/
+lemma SheafOfModules.pullbackObjUnitToUnit_val_app_unit_app (U : Cᵒᵖ) (r : S.obj.obj U) :
+    (SheafOfModules.pullbackObjUnitToUnit φ).val.app (F.op.obj U)
+        (((SheafOfModules.pullbackPushforwardAdjunction φ).unit.app
+          (SheafOfModules.unit S)).val.app U r) =
+      φ.hom.app U r := by
+  -- The adjoint of `pullbackObjUnitToUnit φ` is `unitToPushforwardObjUnit φ`, which is `φ` on
+  -- sections.
+  have h := congrArg (fun g ↦ g.val.app U r)
+    (SheafOfModules.pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitToUnit φ)
+  rw [Adjunction.homEquiv_unit] at h
+  exact h
+
+end Unit
 
 namespace TauCeti.SheafOfModules
 
