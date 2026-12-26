@@ -9,7 +9,7 @@ public import Mathlib.Data.Set.Function
 public import Mathlib.Order.Monotone.Basic
 
 /-!
-# Nondecreasing orbits of self-maps of a set
+# Monotone and antitone orbits of self-maps of a set
 
 A self-map of a set `s` in a preorder which moves no point of `s` down has nondecreasing orbits
 from every point of `s`. Unlike `Monotone.monotone_iterate_of_le_map`, the map need not be

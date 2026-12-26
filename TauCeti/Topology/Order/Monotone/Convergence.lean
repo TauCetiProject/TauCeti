@@ -10,7 +10,7 @@ public import Mathlib.Topology.Order.MonotoneConvergence
 public import TauCeti.Topology.Order.OrderClosed
 
 /-!
-# Monotone convergence on a closed half-line and along finite exhaustions
+# Monotone convergence on a closed half-line, along finite exhaustions, and in compact sets
 
 A function that is monotone and bounded above on a closed half-line `[a, ∞)` tends at infinity to
 its supremum over that half-line, and dually for antitone functions bounded below. These are the
@@ -39,6 +39,8 @@ conditionally complete.
   functions monotone on `[a, ∞)` whose sum is bounded above there converges.
 * `TauCeti.tendsto_finset_sup'_ciSup` — along a monotone family of nonempty `Finset`s covering
   the domain, the maxima of a function bounded above tend to its supremum.
+* `Monotone.exists_tendsto_of_isCompact` — a monotone family that eventually lies in a compact set
+  converges to the least upper bound of its values.
 -/
 
 public section
