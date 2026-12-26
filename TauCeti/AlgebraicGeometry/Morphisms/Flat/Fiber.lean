@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.RingTheory.Flat.Fiber.Basic
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
@@ -161,15 +162,9 @@ theorem Scheme.Hom.flat_pullback_fromSpecStalk_of_flat_pullback_fiberι
     rw [← Scheme.Hom.comp_apply p t, he, Scheme.Hom.comp_apply v g]
     exact congrArg g (Scheme.fromSpecStalk_closedPoint (x := y))
   have ht : Flat (pullback.snd f (g.fiberι (t (p c)))) := by rw [hz]; exact h
-  unfold Scheme.Hom.fiberι at ht ⊢
-  have hb := MorphismProperty.pullback_snd_pullback_snd_pullback_fst
-    (P := @Flat) f g v _ ht
-  rw [← he] at hb
-  refine MorphismProperty.pullback_snd_of_comp_eq (P := @Flat) _ _ (pullback.lift
-    (pullback.fst p ((Spec _).fromSpecResidueField (p c)))
-    (pullback.snd _ _ ≫ Spec.map (t.residueFieldMap (p c))) ?_) (pullback.lift_fst _ _ _) hb
-  rw [Category.assoc, Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField,
-    ← Category.assoc, pullback.condition, Category.assoc]
+  have H : CommSq v p g t := ⟨he.symm⟩
+  exact MorphismProperty.pullback_snd_pullback_snd (P := @Flat) f v _ _
+    (H.fiberBaseChangeMap (p c)) (H.fiberBaseChangeMap_comp_fiberι (p c)).symm ht
 
 /-- It suffices for each point in the image of `f` to specialize to a target point
 where the restriction of `f` to the corresponding base fibre is flat. -/
