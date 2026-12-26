@@ -162,8 +162,9 @@ theorem subgroup_smul_eq_iff {g : G} {P : BrauerPair R G p} :
 @[simp]
 theorem idempotent_smul (g : G) (P : BrauerPair R G p) :
     (g • P).idempotent = conjRepresentation R G g P.idempotent := by
-  rw [idempotent_def P, conjRepresentation_apply, ← mapDomainRingHom_domCongr_centralizerMap _
-    (Subgroup.coe_pointwise_smul (MulAut.conj g) P.subgroup).symm]
+  rw [idempotent_def P, conjRepresentation_apply,
+    ← MulEquiv.mapDomainRingHom_domCongr_centralizerMap _
+      (Subgroup.coe_pointwise_smul (MulAut.conj g) P.subgroup).symm]
   -- The `subgroup` and `block` fields of `g • P` hold by definition of the action, and the coercion
   -- of its block to the group algebra is `Subalgebra.centerCongr_apply_coe`.
   exact idempotent_def (g • P)

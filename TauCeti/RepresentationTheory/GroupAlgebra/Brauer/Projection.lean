@@ -86,7 +86,7 @@ is nonzero; this is not formalized here.
   instance if `x` is central, then `Br_{gPg⁻¹}(x) = 0 ↔ Br_P(x) = 0`.
 * `TauCeti.brauerProjection_mul`: `Br_P(x y) = Br_P(x) Br_P(y)` for `x, y ∈ R[G]^P`.
 * `TauCeti.isIdempotentElem_brauerProjection`: `Br_P` sends idempotents of `R[G]^P` to idempotents.
-* `TauCeti.mapDomainRingHom_domCongr_centralizerMap`: the inclusion `R[C_G(s)] → R[G]` is natural
+* `MulEquiv.mapDomainRingHom_domCongr_centralizerMap`: the inclusion `R[C_G(s)] → R[G]` is natural
   in group isomorphisms.
 * `TauCeti.coeff_brauerProjection_conj_of_mem_conjInvariants`: `Br_P` of an element invariant
   under conjugation by `N_G(P)`, for instance a central one, is invariant under `N_G(P)`.
@@ -463,8 +463,9 @@ theorem brauerProjection_conjRepresentation_of_mem {P : Subgroup G} {g : G} (hg 
 /-- **The inclusion of a centralizer is natural.** For an isomorphism `σ : G ≃* G'` and `t = σ(s)`,
 the inclusions `R[C_G(s)] → R[G]` and `R[C_{G'}(t)] → R[G']` are intertwined by the isomorphisms
 that `σ` induces. -/
-theorem mapDomainRingHom_domCongr_centralizerMap {G' : Type*} [Group G'] (σ : G ≃* G') {s : Set G}
-    {t : Set G'} (h : σ '' s = t) (x : MonoidAlgebra R (Subgroup.centralizer s)) :
+theorem _root_.MulEquiv.mapDomainRingHom_domCongr_centralizerMap {G' : Type*} [Group G']
+    (σ : G ≃* G') {s : Set G} {t : Set G'} (h : σ '' s = t)
+    (x : MonoidAlgebra R (Subgroup.centralizer s)) :
     mapDomainRingHom R (Subgroup.centralizer t).subtype
         (domCongr R R (σ.centralizerMap h) x) =
       domCongr R R σ (mapDomainRingHom R (Subgroup.centralizer s).subtype x) := by
