@@ -69,12 +69,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
   {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
   (D : IsotropicSplitting V.gram V₀.gram p)
 
-/-- The adelic Levi element of `a_{-e}` is the inverse of that of `a_e`. -/
-private theorem adelicLevi_dyadicDiagonal_neg (e : p → ℤ) :
-    D.adelicLevi (dyadicDiagonal E (-e), 1) = (D.adelicLevi (dyadicDiagonal E e, 1))⁻¹ := by
-  rw [dyadicDiagonal_neg, ← map_inv]
-  simp only [Prod.inv_mk, inv_one]
-
 /-- **The normal form acts on a frame of the Lagrangian by scaled rational matrices.** Let
 `δ⁻¹ Z = k Y` for rational matrices. Then `κ = a_e n(ν)⁻¹ δ⁻¹ g` carries the `j`-th column of
 `(x g)⁻¹ Z` to a vector along `k` whose `i`-th coordinate is `2_∞ ^ e i * Y i j`. -/

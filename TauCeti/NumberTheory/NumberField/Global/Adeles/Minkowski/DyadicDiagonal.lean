@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
+import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # The dyadic diagonal in `GL_p` of the adeles
@@ -35,6 +37,10 @@ homomorphism from `ℤ^p` (`TauCeti.dyadicDiagonal_zero`, `TauCeti.dyadicDiagona
 * `TauCeti.norm_coe_inv_dyadicDiagonal_fst_apply_le`: the entries of `δ_x⁻¹` are bounded at the
   infinite places when `x` is bounded below.
 * `TauCeti.star_dyadicDiagonal_fst`: `δ_x` is self-adjoint at the infinite places.
+* `TauCeti.ofInfiniteIdele_det_mul_ofFiniteIdele_det_dyadicDiagonal`: the determinant of `δ_x` is
+  the idele `2_∞ ^ ∑ i, x i`.
+* `TauCeti.sqrt_ideleNorm_det_dyadicDiagonal`: if `E` is totally complex with `f` infinite places,
+  then `√|det δ_x|_𝔸 = (2 ^ f) ^ ∑ i, x i`.
 
 ## Provenance
 
@@ -132,5 +138,28 @@ theorem star_dyadicDiagonal_fst [StarRing E] [StarRing (InfiniteAdeleRing E)]
     diagonal_conjTranspose]
   refine congrArg _ (funext fun i ↦ ?_)
   simp only [Pi.star_apply, ← algebraMap_star_comm, star_zpow₀, star_ofNat]
+
+/-- The determinant of `δ_x`, as an idele, is `2_∞ ^ ∑ i, x i`. -/
+theorem ofInfiniteIdele_det_mul_ofFiniteIdele_det_dyadicDiagonal (x : p → ℤ) :
+    IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det (dyadicDiagonal E x).1) *
+        IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det (dyadicDiagonal E x).2) =
+      GlobalNumberFields.twoInf E ^ ∑ i, x i := by
+  refine Units.ext (Prod.ext ?_ ?_)
+  · simp [GeneralLinearGroup.val_det_apply, ← map_prod,
+      Finset.prod_zpow_eq_zpow_sum_of_isUnit _ (IsUnit.mk0 (2 : E) two_ne_zero)]
+  · simp
+
+/-- If `E` is totally complex with `f` infinite places, the square root of the idele norm of the
+determinant of `δ_x` is `(2 ^ f) ^ ∑ i, x i`. -/
+theorem sqrt_ideleNorm_det_dyadicDiagonal [IsTotallyComplex E] (x : p → ℤ) :
+    √((GlobalNumberFields.ideleNorm
+      (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det (dyadicDiagonal E x).1) *
+        IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det (dyadicDiagonal E x).2)) :
+          NNReal) : ℝ) =
+      ((2 : ℝ) ^ Fintype.card (InfinitePlace E)) ^ ∑ i, x i := by
+  rw [ofInfiniteIdele_det_mul_ofFiniteIdele_det_dyadicDiagonal,
+    GlobalNumberFields.coe_ideleNorm_twoInf_zpow,
+    IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace, pow_mul', ← zpow_natCast (_ ^ _) 2,
+    zpow_comm, zpow_natCast, Real.sqrt_sq (by positivity)]
 
 end TauCeti
