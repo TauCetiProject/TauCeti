@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.DividedPower
 public import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.Kernel
 
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 
 /-!
@@ -48,8 +49,6 @@ disjointness (`TauCeti.adjoin_halfGenerator_mul_halfRemoveKer_eq_top`,
 
 ## Main results
 
-* `TauCeti.halfRemove_quantumDividedPower_succ_mul`: `Lᵢ (θᵢ^(n+1) c) = tⁿ θᵢ^(n) c` for
-  `c ∈ ker Lᵢ`.
 * `TauCeti.halfKashiwaraF_quantumDividedPower_mul`,
   `TauCeti.halfKashiwaraE_quantumDividedPower_succ_mul`,
   `TauCeti.halfKashiwaraE_eq_zero_of_mem_halfRemoveKer`: the operators on the strings.
@@ -58,8 +57,10 @@ disjointness (`TauCeti.adjoin_halfGenerator_mul_halfRemoveKer_eq_top`,
 * `TauCeti.halfKashiwaraE_halfKashiwaraF`: `halfKashiwaraE ∘ halfKashiwaraF = id`.
 * `TauCeti.ker_halfKashiwaraE`, `TauCeti.range_halfKashiwaraF`: the kernel of `halfKashiwaraE` is
   `ker Lᵢ`, and the image of `halfKashiwaraF` is `θᵢ f`.
+* `TauCeti.halfKashiwaraE_mul_generator`: `halfKashiwaraE (c θᵢ) = σᵢ c` for `c ∈ ker Lᵢ`, where
+  `σᵢ = halfScale χ hχ (χ i)`, since `c θᵢ = (c θᵢ - θᵢ σᵢ c) + θᵢ σᵢ c` is a string decomposition.
 * `TauCeti.halfKashiwaraE_generator_mul_generator`: `halfKashiwaraE (θⱼ θᵢ) = χ i j θⱼ` for
-  `j ≠ i`, since `θⱼ θᵢ = (θⱼ θᵢ - χ i j θᵢ θⱼ) + θᵢ (χ i j θⱼ)` is a string decomposition.
+  `j ≠ i`.
 
 ## References
 
@@ -82,17 +83,6 @@ variable {K I : Type*} [Field K] [DecidableEq I] (χ : I → I → K) (hχ : ∀
 local notation "θ" => halfGenerator χ hχ
 local notation "θ^(" n ")" => quantumDividedPower t (halfGenerator χ hχ i) n
 local notation "𝒦" => Subalgebra.toSubmodule (halfRemoveKer χ hχ i)
-
-/-! ### The skew derivative on the strings -/
-
-variable {χ hχ i} in
-/-- `Lᵢ (θᵢ^(n+1) c) = tⁿ θᵢ^(n) c` for `c ∈ ker Lᵢ`, when `χ i i = t²` and `[n + 1]_t! ≠ 0`. -/
-theorem halfRemove_quantumDividedPower_succ_mul (ht : χ i i = t ^ 2) {n : ℕ}
-    (hn : quantumFactorial t (n + 1) ≠ 0) {c : Half χ hχ} (hc : c ∈ halfRemoveKer χ hχ i) :
-    halfRemove χ hχ i (θ^(n + 1) * c) = t ^ n • (θ^(n) * c) := by
-  rw [mem_halfRemoveKer] at hc
-  rw [SigmaDerivation.leibniz, hc, mul_zero, zero_add, halfRemove_quantumDividedPower_succ hχ ht hn,
-    smul_mul_assoc]
 
 /-! ### The string decomposition -/
 
@@ -129,16 +119,11 @@ theorem halfStringMap_surjective (hgen : ∀ n, quantumFactorial t n ≠ 0) :
     rw [← mul_assoc, mul_quantumDividedPower_self _ (hgen _), smul_mul_assoc,
       ← halfStringMap_single]
     exact S.smul_mem _ (LinearMap.mem_range_self _ _)
-  have hadj : ∀ a ∈ Algebra.adjoin K {θ i}, ∀ x ∈ S, a * x ∈ S := by
-    intro a ha
-    induction ha using Algebra.adjoin_induction with
-    | mem x hx => rw [Set.mem_singleton_iff.1 hx]; exact hθ
-    | algebraMap r =>
-      intro x hx
-      rw [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul]
-      exact S.smul_mem r hx
-    | add x y _ _ hx hy => intro z hz; rw [add_mul]; exact add_mem (hx z hz) (hy z hz)
-    | mul x y _ _ hx hy => intro z hz; rw [mul_assoc]; exact hx _ (hy z hz)
+  have hadj : ∀ a ∈ Algebra.adjoin K {θ i}, ∀ x ∈ S, a * x ∈ S := fun a ha x hx => by
+    rw [← smul_eq_mul]
+    refine S.smul_mem_of_mem_adjoin (fun f hf y hy => ?_) ha hx
+    rw [Set.mem_singleton_iff.1 hf, smul_eq_mul]
+    exact hθ y hy
   rw [← LinearMap.range_eq_top, eq_top_iff, ← adjoin_halfGenerator_mul_halfRemoveKer_eq_top]
   refine Submodule.mul_le.2 fun a ha c hc => hadj a ha c ⟨Finsupp.single 0 (⟨c, hc⟩ : 𝒦), ?_⟩
   simp
@@ -188,6 +173,7 @@ variable (ht : χ i i = t ^ 2) (hgen : ∀ n, quantumFactorial t n ≠ 0)
 theorem coe_halfStringEquiv : ⇑(halfStringEquiv χ hχ i ht hgen) = halfStringMap χ hχ i t := (rfl)
 
 /-- The string decomposition of `θᵢ^(n) c`, for `c ∈ ker Lᵢ`, has the single term `c` at `n`. -/
+@[simp]
 theorem halfStringEquiv_symm_quantumDividedPower_mul (n : ℕ) (c : 𝒦) :
     (halfStringEquiv χ hχ i ht hgen).symm (θ^(n) * c) = Finsupp.single n c := by
   rw [LinearEquiv.symm_apply_eq, coe_halfStringEquiv, halfStringMap_single]
@@ -229,18 +215,21 @@ variable {c : Half χ hχ} (hc : c ∈ halfRemoveKer χ hχ i)
 include hc
 
 /-- `halfKashiwaraF (θᵢ^(n) c) = θᵢ^(n+1) c` for `c ∈ ker Lᵢ`. -/
+@[simp]
 theorem halfKashiwaraF_quantumDividedPower_mul (n : ℕ) :
     halfKashiwaraF χ hχ i ht hgen (θ^(n) * c) = θ^(n + 1) * c := by
   have h := halfStringEquiv_symm_quantumDividedPower_mul ht hgen n ⟨c, hc⟩
   rw [halfKashiwaraF_apply, h, Finsupp.mapDomain_single, halfStringMap_single]
 
 /-- `halfKashiwaraE (θᵢ^(n+1) c) = θᵢ^(n) c` for `c ∈ ker Lᵢ`. -/
+@[simp]
 theorem halfKashiwaraE_quantumDividedPower_succ_mul (n : ℕ) :
     halfKashiwaraE χ hχ i ht hgen (θ^(n + 1) * c) = θ^(n) * c := by
   have h := halfStringEquiv_symm_quantumDividedPower_mul ht hgen (n + 1) ⟨c, hc⟩
   rw [halfKashiwaraE_apply, h, Finsupp.comapDomain_single, halfStringMap_single]
 
 /-- `halfKashiwaraE` kills `ker Lᵢ`. -/
+@[simp]
 theorem halfKashiwaraE_eq_zero_of_mem_halfRemoveKer : halfKashiwaraE χ hχ i ht hgen c = 0 := by
   have h := halfStringEquiv_symm_quantumDividedPower_mul ht hgen 0 ⟨c, hc⟩
   rw [quantumDividedPower_zero, one_mul] at h
@@ -270,7 +259,6 @@ theorem halfKashiwaraF_one : halfKashiwaraF χ hχ i ht hgen 1 = θ i := by
   simpa [hsub] using halfKashiwaraF_quantumDividedPower ht hgen 0
 
 /-- `halfKashiwaraE 1 = 0`. -/
-@[simp]
 theorem halfKashiwaraE_one : halfKashiwaraE χ hχ i ht hgen 1 = 0 :=
   halfKashiwaraE_eq_zero_of_mem_halfRemoveKer ht hgen (one_mem (halfRemoveKer χ hχ i))
 
@@ -353,6 +341,10 @@ theorem ker_halfKashiwaraE : LinearMap.ker (halfKashiwaraE χ hχ i ht hgen) = �
 theorem range_halfKashiwaraF :
     LinearMap.range (halfKashiwaraF χ hχ i ht hgen) =
       LinearMap.range (LinearMap.mulLeft K (θ i)) := by
+  -- `θᵢ θᵢ^(n) c = [n+1]_t θᵢ^(n+1) c`, the one multiplication both inclusions need.
+  have hθ (n : ℕ) (c : Half χ hχ) :
+      θ i * (θ^(n) * c) = quantumInteger t ((n : ℤ) + 1) • (θ^(n + 1) * c) := by
+    rw [← mul_assoc, mul_quantumDividedPower_self _ (hgen _), smul_mul_assoc]
   apply le_antisymm
   · rintro _ ⟨P, rfl⟩
     obtain ⟨cs, rfl⟩ := (halfStringEquiv χ hχ i ht hgen).surjective P
@@ -360,22 +352,23 @@ theorem range_halfKashiwaraF :
     | zero => simp
     | add a b ha hb => rw [map_add, map_add]; exact add_mem ha hb
     | single n c =>
+      have hq := quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero (hgen (n + 1))
       refine ⟨(quantumInteger t ((n : ℤ) + 1))⁻¹ • (θ^(n) * c), ?_⟩
-      rw [coe_halfStringEquiv, halfStringMap_single,
-        halfKashiwaraF_quantumDividedPower_mul ht hgen c.property, LinearMap.mulLeft_apply,
-        mul_smul_comm, ← mul_assoc, mul_quantumDividedPower_self _ (hgen _), smul_mul_assoc,
-        smul_smul,
-        inv_mul_cancel₀ (quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero (hgen _)),
-        one_smul]
+      calc θ i * ((quantumInteger t ((n : ℤ) + 1))⁻¹ • (θ^(n) * c))
+          = (quantumInteger t ((n : ℤ) + 1))⁻¹ • (θ i * (θ^(n) * c)) := mul_smul_comm _ _ _
+        _ = θ^(n + 1) * c := by rw [hθ, inv_smul_smul₀ hq]
+        _ = _ := by simp
   · rintro _ ⟨P, rfl⟩
     obtain ⟨cs, rfl⟩ := (halfStringEquiv χ hχ i ht hgen).surjective P
     induction cs using Finsupp.induction_linear with
     | zero => simp
     | add a b ha hb => rw [map_add, map_add]; exact add_mem ha hb
     | single n c =>
-      rw [coe_halfStringEquiv, halfStringMap_single, LinearMap.mulLeft_apply, ← mul_assoc,
-        mul_quantumDividedPower_self _ (hgen _), smul_mul_assoc,
-        ← halfKashiwaraF_quantumDividedPower_mul ht hgen c.property]
+      have h : θ i * halfStringEquiv χ hχ i ht hgen (Finsupp.single n c) =
+          quantumInteger t ((n : ℤ) + 1) • halfKashiwaraF χ hχ i ht hgen (θ^(n) * c) := by
+        rw [halfKashiwaraF_quantumDividedPower_mul ht hgen c.property]
+        simp [hθ]
+      rw [LinearMap.mulLeft_apply, h]
       exact (LinearMap.range _).smul_mem _ (LinearMap.mem_range_self _ _)
 
 /-- `halfKashiwaraF ∘ halfKashiwaraE` is the identity on `θᵢ f`. -/
@@ -386,19 +379,27 @@ theorem halfKashiwaraF_halfKashiwaraE {P : Half χ hχ}
   obtain ⟨Q, rfl⟩ := hP
   rw [halfKashiwaraE_halfKashiwaraF]
 
-/-! ### Two generators -/
+/-! ### Kernel elements times `θᵢ` -/
 
-/-- `halfKashiwaraE (θⱼ θᵢ) = χ i j θⱼ` for `j ≠ i`: the string decomposition of `θⱼ θᵢ` is
-`(θⱼ θᵢ - χ i j θᵢ θⱼ) + θᵢ (χ i j θⱼ)`. -/
+/-- `halfKashiwaraE (c θᵢ) = σᵢ c` for `c ∈ ker Lᵢ`, where `σᵢ = halfScale χ hχ (χ i)` is the
+twist of `Lᵢ`: the string decomposition of `c θᵢ` is `(c θᵢ - θᵢ σᵢ c) + θᵢ σᵢ c`. -/
+theorem halfKashiwaraE_mul_generator {c : Half χ hχ} (hc : c ∈ halfRemoveKer χ hχ i) :
+    halfKashiwaraE χ hχ i ht hgen (c * θ i) = halfScale χ hχ (χ i) c := by
+  have hsub : t - t⁻¹ ≠ 0 := sub_inv_ne_zero_of_quantumFactorial_ne_zero one_ne_zero (hgen 1)
+  have hσ := halfScale_mem_halfRemoveKer (χ i) hc
+  have hk : c * θ i - θ i * halfScale χ hχ (χ i) c ∈ halfRemoveKer χ hχ i := by
+    rw [mem_halfRemoveKer] at hc hσ ⊢
+    simp [SigmaDerivation.leibniz, halfRemove_generator, hc, hσ]
+  have h := halfKashiwaraE_quantumDividedPower_succ_mul ht hgen hσ 0
+  rw [zero_add, quantumDividedPower_one hsub, quantumDividedPower_zero, one_mul] at h
+  rw [← sub_add_cancel (c * θ i) (θ i * halfScale χ hχ (χ i) c), map_add,
+    halfKashiwaraE_eq_zero_of_mem_halfRemoveKer ht hgen hk, zero_add, h]
+
+/-- `halfKashiwaraE (θⱼ θᵢ) = χ i j θⱼ` for `j ≠ i`, the case `c = θⱼ` of
+`TauCeti.halfKashiwaraE_mul_generator`. -/
 theorem halfKashiwaraE_generator_mul_generator {j : I} (hij : i ≠ j) :
     halfKashiwaraE χ hχ i ht hgen (θ j * θ i) = χ i j • θ j := by
-  have hsub : t - t⁻¹ ≠ 0 := sub_inv_ne_zero_of_quantumFactorial_ne_zero one_ne_zero (hgen 1)
   have hj : θ j ∈ halfRemoveKer χ hχ i := by simp [halfRemove_generator, hij]
-  have hk : θ j * θ i - χ i j • (θ i * θ j) ∈ halfRemoveKer χ hχ i := by
-    simp [halfRemove_generator_mul, halfRemove_generator, hij]
-  have h := halfKashiwaraE_quantumDividedPower_succ_mul ht hgen hj 0
-  rw [zero_add, quantumDividedPower_one hsub, quantumDividedPower_zero, one_mul] at h
-  rw [← sub_add_cancel (θ j * θ i) (χ i j • (θ i * θ j)), map_add,
-    halfKashiwaraE_eq_zero_of_mem_halfRemoveKer ht hgen hk, zero_add, map_smul, h]
+  rw [halfKashiwaraE_mul_generator ht hgen hj, halfScale_generator]
 
 end TauCeti
