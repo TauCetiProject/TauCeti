@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convex.FenchelMoreau
 public import TauCeti.Analysis.Convex.NormalCone
 public import TauCeti.Analysis.InnerProductSpace.Continuous
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
 import TauCeti.Topology.Algebra.Module.AddSMul
 import TauCeti.Topology.Instances.EReal
@@ -326,13 +327,11 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 @[simp]
 theorem supportFunction_innerₗ_univ_of_ne_zero {x : H} (hx : x ≠ 0) :
     supportFunction (innerₗ H) univ x = ⊤ := by
-  by_contra h
-  obtain ⟨M, hM⟩ := (supportFunction_ne_top_iff (innerₗ H)).1 h
-  have hpos : 0 < ‖x‖ ^ 2 := by positivity
-  have hle := hM (mem_image_of_mem _ (mem_univ (((M + 1) / ‖x‖ ^ 2) • x)))
-  rw [innerₗ_apply_apply, real_inner_smul_left, real_inner_self_eq_norm_sq,
-    div_mul_cancel₀ _ hpos.ne'] at hle
-  linarith
+  have hs : Function.Surjective fun z ↦ innerₗ H z x :=
+    LinearMap.surjective (f := (innerₗ H).flip x) fun h ↦
+      hx (by simpa using LinearMap.congr_fun h x)
+  rw [← not_ne_iff, supportFunction_ne_top_iff, image_univ_of_surjective hs]
+  exact not_bddAbove_univ
 
 end InnerProduct
 
