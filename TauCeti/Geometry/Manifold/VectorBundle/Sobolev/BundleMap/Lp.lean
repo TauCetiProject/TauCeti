@@ -23,7 +23,7 @@ Bessel-potential space `H^{s,p}(V)` continuously into `H^{s,p}(W)` for every rea
 density bundle, which does not depend on the partition up to isomorphism. For `p = 2` this is the
 action on the Hilbert spaces `H^s` (`TauCeti.SquareChartPartition.sobolevMapCLM`). The integer-order
 action on the finite-atlas Sobolev spaces `W^{k,p}` is `TauCeti.SobolevSection.bundleMapL`, in
-`TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap`.
+`TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Basic`.
 
 This is the case of dual density tests of a more general statement. A smooth bundle map `ϕ` from
 `V₁` to `V₂` acts on bundle tests (`TauCeti.BundleTest.mapCLM`), and its transpose `T ↦ T ∘ ϕ`

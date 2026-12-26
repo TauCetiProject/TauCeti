@@ -1,0 +1,119 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.HigherOrder.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.BundleMap
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
+
+/-!
+# Bundle maps and realizations of real Cauchy–Riemann operators
+
+Let `V` and `W` be smooth complex vector bundles over a closed Riemann surface and let
+`Φ x : V x →L[ℂ] W x` be a smooth bundle map, not necessarily invertible. If `D` and `D'` are
+smooth real Cauchy–Riemann operators on `V` and `W` with `D' (Φ s) = Φ ∘ D s` for all `C¹`
+sections `s`, then the maps induced by `Φ` on Sobolev sections (`TauCeti.SobolevSection.bundleMapL`)
+and on Sobolev `(0,1)`-forms (`TauCeti.zeroOneBundleMapL`) intertwine their realizations
+`W^{k+1,p} → W^{k,p}` for all orders `k` and all finite `p ≥ 1`
+(`TauCeti.IsRealCauchyRiemannOperator.zeroOneBundleMapL_comp_sobolevSuccL`). For an isomorphism `Φ`
+and the operator transported along it, this is
+`TauCeti.IsRealCauchyRiemannOperator.zeroOneTransportEquivL_comp_sobolevSuccL`.
+
+As in `TauCeti.SobolevSection.bundleMapL`, the Sobolev spaces of `W` use the charts of the finite
+bundle atlas `A` of `V`, through `A.ofBaseSet h`.
+
+## Main results
+
+* `TauCeti.IsRealCauchyRiemannOperator.zeroOneBundleMapL_comp_sobolevSuccL`: bundle maps that
+  intertwine two operators on `C¹` sections intertwine their realizations.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle MeasureTheory Set
+open scoped Manifold ENNReal ContDiff TauCeti.ComplexManifold
+
+namespace TauCeti
+
+open SmoothAlmostComplexStructure FiniteBundleAtlas
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+  [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+  [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℂ F V]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace ℂ G] [IsScalarTower ℝ ℂ G]
+  [FiniteDimensional ℝ G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, AddCommGroup (W x)]
+  [∀ x, Module ℝ (W x)] [∀ x, Module ℂ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
+  [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+  [FiberBundle G W] [VectorBundle ℂ G W]
+
+local instance instVectorBundleRealBundleMapV : VectorBundle ℝ F V :=
+  VectorBundle.restrictScalars ℝ ℂ F V
+
+local instance instVectorBundleRealBundleMapW : VectorBundle ℝ G W :=
+  VectorBundle.restrictScalars ℝ ℂ G W
+
+variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, ℂ)]
+  {Φ : ∀ x, V x →L[ℂ] W x}
+  (A : FiniteBundleAtlas ℂ M F V)
+  (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt G W (A.center i)).baseSet)
+  (hΦ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F →L[ℝ] G)) ∞ fun x ↦
+    TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x ((Φ x).restrictScalars ℝ))
+  (μ : Measure ℂ) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ)
+
+/-! ### Intertwining the realizations -/
+
+namespace IsRealCauchyRiemannOperator
+
+variable [T2Space M] {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+  (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
+  (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
+  {D' : (Π x : M, W x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] W x}
+  (hD' : IsRealCauchyRiemannOperator G (ofComplexManifold ℂ M) D')
+  (hD's : ContMDiffCovariantDerivativeOn G ∞ D' univ)
+
+/-- **Bundle maps that intertwine two operators intertwine their realizations.** Let `Φ` be a
+smooth complex bundle map from `V` to `W`, and let `D` and `D'` be smooth real Cauchy–Riemann
+operators on `V` and `W` with `D' (Φ s) = Φ ∘ D s` for every `C¹` section `s` of `V`. Then the maps
+induced by `Φ` on `W^{k+1,p}` sections and on `W^{k,p}` `(0,1)`-forms intertwine the realizations
+of `D` and `D'`, for finite `p ≥ 1`. -/
+theorem zeroOneBundleMapL_comp_sobolevSuccL
+    (hcomm : ∀ s : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯, ∀ x,
+      D' (fun y ↦ Φ y (s y)) x = ((Φ x).restrictScalars ℝ).comp (D s x)) (hp : p ≠ ⊤) :
+    (zeroOneBundleMapL A h hΦ μ p k).comp (hD.sobolevSuccL A hDs μ p k) =
+      (hD'.sobolevSuccL (A.ofBaseSet h) hD's μ p k).comp
+        (SobolevSection.bundleMapL A h hΦ μ p (k + 1)) := by
+  refine ContinuousLinearMap.ext fun w ↦
+    (SobolevSection.denseRange_ofContMDiffSection A μ p (k + 1) hp).induction_on w
+      (isClosed_eq (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _))
+      fun s ↦ ?_
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    SobolevSection.bundleMapL_ofContMDiffSection]
+  -- Both sides represent the same `(0,1)`-form `Φ ∘ D s`.
+  have hs : D' (fun y ↦ (Φ y).restrictScalars ℝ (s y)) =
+      fun x ↦ ((Φ x).restrictScalars ℝ).comp (D s x) :=
+    funext (hcomm ⟨s, s.contMDiff.of_le (by exact_mod_cast Nat.le_add_left 1 k)⟩)
+  refine Subtype.ext (SobolevSection.eq_of_ae_eq_coord
+    (s := fun x ↦ ((Φ x).restrictScalars ℝ).comp (D s x))
+    (fun (i : Fin A.n) ↦ ?_) fun (i : Fin A.n) ↦ ?_)
+  · refine chartValueL_zeroOneBundleMapL_ae_coord (fun (i : Fin A.n) ↦ ?_) i
+    rw [image_tangentHom]
+    exact chartValueL_sobolevSuccL_ofContMDiffSection_ae A hD hDs μ p k s i
+  · have key := chartValueL_sobolevSuccL_ofContMDiffSection_ae (A.ofBaseSet h) hD' hD's μ p k
+      ⟨fun x ↦ (Φ x).restrictScalars ℝ (s x),
+        ContMDiff.clm_bundle_apply (hΦ.of_le (by exact_mod_cast le_top)) s.contMDiff⟩ i
+    simp only [ContMDiffSection.coeFn_mk, hs] at key
+    exact (ae_image_tangentHom_iff (A.ofBaseSet h) μ i).2 key
+
+end IsRealCauchyRiemannOperator
+
+end TauCeti
