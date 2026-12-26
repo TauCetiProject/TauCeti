@@ -16,7 +16,8 @@ public import TauCeti.Topology.Category.TopCat.Trivialization
 
 Let `k` be a commutative ring, `p : E ⟶ B` a continuous map, and `e d : ι d → Hᵈ(E; k)` a family
 of global classes on `E`. This file restricts the Leray–Hirsch map `TopCat.lerayHirsch` of `p`
-over subsets of the base and to fibres.
+over subsets of the base and to fibres. Over a contractible base, a basis of the total space
+cohomology in degree `n` suffices for bijectivity in that degree.
 
 Over a subset `S` of `B`, the restriction `p⁻¹ S ⟶ S` of `p` with the restricted classes has its own
 Leray–Hirsch map (`TopCat.lerayHirschRestrict`), natural in `S`. It is bijective over the empty set
@@ -33,6 +34,10 @@ since positive-degree classes of the base pull back to zero on a point. For the 
 `TopCat.singularCohomologyMap_prodFiberInclusion_lerayHirsch`.
 
 ## Main definitions and results
+
+* `TopCat.lerayHirsch_bijective_of_contractibleSpace`: the case of a contractible base.
+* `TopCat.span_singularCohomologyMap_fiberInclusion_eq_top`: spanning on a fibre implies
+  spanning along the fibre inclusion of a trivialization.
 
 * `TopCat.lerayHirsch_bijective_of_isEmpty`: the Leray–Hirsch map over an empty base.
 * `TopCat.lerayHirschRestrict`: the Leray–Hirsch map of the restriction of `p` over a subset of

@@ -40,8 +40,8 @@ bijective in the same range
 
 For a trivial action such classes always exist. The Borel construction is then the product
 `(CPⁿ)^ι × M`, and the pullbacks of a basis of `H^*(M; k)` along `[x, v] ↦ v` restrict to that
-basis on every fibre. So trivial torus spaces, such as the fixed locus of any torus space, are
-equivariantly formal at every finite stage
+basis on every fibre. Thus a trivial torus space with a finite cohomology basis in each
+degree through `N` is equivariantly formal through degree `N` at every finite stage
 (`TauCeti.ComplexProjectiveSpace.lerayHirsch_torusBorel_bijective_of_trivial`).
 
 **Torus spaces without odd cohomology.** Such lifts also exist when `M` has no cohomology in odd
@@ -55,8 +55,9 @@ odd degrees (`TauCeti.TopCat.isZero_singularCohomology_preimageSkeletonPair_of_o
 (`TauCeti.ComplexProjectiveSpace.isZero_singularCohomology_torusBorel_of_odd`), and restriction
 along every fibre inclusion `v ↦ [x₀, v]` is surjective in every degree
 (`TauCeti.ComplexProjectiveSpace.surjective_singularCohomologyMap_torusBorelFiberInclusion`), with
-any coefficients. So every basis of `H^*(M; k)` lifts, and the Leray–Hirsch map with the lifts is
-bijective (`TauCeti.ComplexProjectiveSpace.exists_lerayHirsch_torusBorel_bijective`): this is
+any coefficients. Every basis of `H^*(M; k)` finite in each degree through `N` lifts,
+and the Leray–Hirsch map with these lifts is bijective through degree `N`
+(`TauCeti.ComplexProjectiveSpace.exists_lerayHirsch_torusBorel_bijective`): this is
 **integral equivariant formality** at the finite stages, the equivariant cohomology of `M` being
 free over the cohomology of `(CPⁿ)^ι` on lifts of a basis of the cohomology of `M`. The vanishing
 of odd cohomology cannot be dropped: for the circle acting on itself by translation,

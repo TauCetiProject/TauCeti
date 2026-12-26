@@ -15,7 +15,7 @@ global classes, with Leray–Hirsch map
 `⨁_{d + q = n} ⨁_{i : ι d} H^q(B; k) ⟶ Hⁿ(E; k)`, `(a_{d,i}) ↦ ∑ p^* a_{d,i} ⌣ e_{d,i}`
 (`TopCat.lerayHirsch`).
 
-If the Leray–Hirsch maps over nonempty finite intersections in an open cover of `B` are
+If the Leray–Hirsch maps over nonempty finite intersections in a finite open cover of `B` are
 bijective in degrees `m ≤ n`, so is that of `p` (`TopCat.lerayHirsch_bijective_of_finite_cover`). It
 is enough to know this over the finite intersections of the members of the cover
 (`TopCat.lerayHirschRestrict_inter_biUnion_bijective`): for a subset `W`, the set
@@ -94,8 +94,8 @@ theorem lerayHirschRestrict_inter_biUnion_bijective {κ : Type*} (U : κ → Set
       exact hloc (insert j t) (Finset.insert_subset_insert j ht) (Finset.insert_nonempty j t)
 
 /-- **The Leray–Hirsch map over a finite open cover.** Let `U i`, `i ∈ s`, be finitely many open
-sets covering `B`. It suffices to check bijectivity through degree `n` on intersections
-indexed by nonempty subfamilies. -/
+sets covering `B`. If the Leray–Hirsch maps over all intersections indexed by nonempty
+subfamilies of `s` are bijective in degrees `m ≤ n`, so is the Leray–Hirsch map of `p`. -/
 theorem lerayHirsch_bijective_of_finite_cover {κ : Type*} (U : κ → Set B) (n : ℕ)
     (s : Finset κ) (hU : ∀ i ∈ s, IsOpen (U i)) (hcover : ⋃ i ∈ s, U i = Set.univ)
     (hloc : ∀ t ⊆ s, t.Nonempty → ∀ m ≤ n,
@@ -104,7 +104,7 @@ theorem lerayHirsch_bijective_of_finite_cover {κ : Type*} (U : κ → Set B) (n
   intro m hm
   have h := lerayHirschRestrict_inter_biUnion_bijective p e U n s (W := Set.univ)
     (fun i hi ↦ (hU i hi).preimage continuous_subtypeVal) (fun t ht ht' ↦ by
-      erw [Set.univ_inter]
+      rw [show (Set.univ : Set B) ∩ ⋂ i ∈ t, U i = ⋂ i ∈ t, U i from Set.univ_inter _]
       exact hloc t ht ht') m hm
   rw [hcover, Set.univ_inter] at h
   exact (lerayHirschRestrict_univ_bijective_iff p e m).1 h

@@ -18,7 +18,7 @@ arbitrary space `B`, and let `a ∈ H¹(E; 𝔽₂)` be a class whose restrictio
 restriction is the nonzero class. Then every class of `E` is uniquely a sum
 `∑_{d ≤ N} p^* b_d ⌣ aᵈ` with `b_d ∈ H^{n - d}(B; 𝔽₂)`: the Leray–Hirsch map of the classes
 `1, a, …, aᴺ` is bijective in every degree
-(`TopCat.lerayHirsch_singularCohomologyPow_bijective_of_exists_trivialization`).
+(`TopCat.lerayHirsch_singularCohomologyPow_bijective_of_exists_trivialization_realProjectiveSpace`).
 So `H*(E; 𝔽₂)` is a
 free module over `H*(B; 𝔽₂)` on `1, a, …, aᴺ` (Hatcher, *Vector Bundles and K-Theory*, §3.1, and
 *Algebraic Topology*, Theorem 4D.1).
@@ -50,7 +50,8 @@ theorems apply to any class restricting to the generator on the fibres.
 
 ## Main results
 
-* `TopCat.lerayHirsch_singularCohomologyPow_bijective_of_exists_trivialization`: the Leray–Hirsch
+* `TopCat.lerayHirsch_singularCohomologyPow_bijective_of_exists_trivialization_realProjectiveSpace`:
+the Leray–Hirsch
   theorem for a bundle with fibre `RPᴺ`, with the classes `1, a, …, aᴺ`.
 * `TopCat.injective_singularCohomologyMap_of_exists_trivialization_realProjectiveSpace`:
   pullback to such
@@ -86,7 +87,7 @@ on every fibre `p⁻¹(x)` to a class spanning `H¹(p⁻¹(x); 𝔽₂)`. Then t
 classes `1, a, …, aᴺ`, one class `aᵈ` in each degree `d ≤ N`,
 `⨁_{d ≤ N} H^{n - d}(B; 𝔽₂) ⟶ Hⁿ(E; 𝔽₂)`, `(b_d) ↦ ∑ p^* b_d ⌣ aᵈ`, is bijective in every degree
 `n`. -/
-theorem lerayHirsch_singularCohomologyPow_bijective_of_exists_trivialization
+theorem lerayHirsch_singularCohomologyPow_bijective_of_exists_trivialization_realProjectiveSpace
     (hp : ∀ b, ∃ t : Bundle.Trivialization (TopCat.of (RealProjectiveSpace N)) p, b ∈ t.baseSet)
     (a : E.singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
       (𝟙_ (ModuleCat.{0} (ZMod 2))) 1)
@@ -115,7 +116,8 @@ theorem lerayHirsch_singularCohomologyPow_bijective_of_exists_trivialization
       exact Submodule.zero_mem _⟩
 
 /-- **Pullback along a bundle with fibre `RPᴺ` is injective.** Under the hypotheses of
-`TopCat.lerayHirsch_singularCohomologyPow_bijective_of_exists_trivialization`, the pullback
+`TopCat.lerayHirsch_singularCohomologyPow_bijective_of_exists_trivialization_realProjectiveSpace`,
+the pullback
 `p^* : Hⁿ(B; 𝔽₂) → Hⁿ(E; 𝔽₂)` is injective in every degree: it is the Leray–Hirsch map on the
 summand of the class `a⁰ = 1`
 (`TopCat.injective_singularCohomologyMap_of_injective_lerayHirsch`). -/
@@ -129,7 +131,8 @@ theorem injective_singularCohomologyMap_of_exists_trivialization_realProjectiveS
       (k := ZMod 2) (M := 𝟙_ (ModuleCat.{0} (ZMod 2))) p n) :=
   injective_singularCohomologyMap_of_injective_lerayHirsch p n _ ⟨(), Nat.zero_le N⟩
     (singularCohomologyPow_zero a)
-    (lerayHirsch_singularCohomologyPow_bijective_of_exists_trivialization hp a ha n).1
+    (lerayHirsch_singularCohomologyPow_bijective_of_exists_trivialization_realProjectiveSpace
+      hp a ha n).1
 
 end TopCat
 
@@ -161,9 +164,10 @@ theorem lerayHirsch_singularCohomologyPow_bijective {N : ℕ} (hN : finrank ℝ 
       fun d (_ : {_u : Unit // d ≤ N}) ↦ TopCat.singularCohomologyPow a d (mul_one d)) := by
   -- `ℙ ℝ V ≅ RPᴺ`, through a linear isomorphism `V ≃ ℝᴺ⁺¹`.
   let φ := (RealProjectiveSpace.homeomorphProjectivizationOfFinrankEq (hV.out.trans hN)).symm
-  exact TopCat.lerayHirsch_singularCohomologyPow_bijective_of_exists_trivialization
-    (fun b ↦ ⟨(trivializationAt (ℙ ℝ V) (ProjectiveBundle ℝ F E V) b).transFiberHomeomorph φ,
-      FiberBundle.mem_baseSet_trivializationAt' b⟩) a ha n
+  exact
+    TopCat.lerayHirsch_singularCohomologyPow_bijective_of_exists_trivialization_realProjectiveSpace
+      (fun b ↦ ⟨(trivializationAt (ℙ ℝ V) (ProjectiveBundle ℝ F E V) b).transFiberHomeomorph φ,
+        FiberBundle.mem_baseSet_trivializationAt' b⟩) a ha n
 
 /-- **Pullback to the real projectivization is injective.** Under the hypotheses of
 `TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_bijective`, the pullback

@@ -47,13 +47,11 @@ of the fibres.
 * `TopCat.lerayHirsch_bijective_of_exists_trivialization`: the case of a locally trivial map.
 * `TopCat.lerayHirsch_bijective_of_exists_fiberInclusion`: the same, with the classes restricting
   to a basis of the cohomology of the model fibre along the fibre inclusions of trivializations.
-* `TopCat.lerayHirsch_bijective_of_contractibleSpace`,
-  `TopCat.lerayHirschRestrict_bijective_of_contractibleSpace`: the case of a contractible base, and
-  of a contractible subset of the base of a Serre fibration.
+* `TopCat.lerayHirschRestrict_bijective_of_contractibleSpace`: the case of a contractible
+  subset of the base of a Serre fibration.
 * `TopCat.lerayHirschRestrict_bijective_iff_of_isWeakHomotopyEquivalence`: invariance under a
   weakly equivalent enlargement of a subset of the base.
-* `TopCat.span_singularCohomologyMap_fiberInclusion_eq_top`: a class whose restriction to a fibre
-  `p⁻¹(x)` spans its cohomology also spans along the fibre inclusion of a trivialization.
+
 
 ## References
 
@@ -76,6 +74,21 @@ namespace TopCat
 variable {k : Type w} [CommRing k] {E B : TopCat.{w}} {p : E ⟶ B} {ι : ℕ → Type u}
   [∀ d, DecidableEq (ι d)]
   {e : ∀ d, ι d → E.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) d}
+
+private lemma basis_comp_iff {X Y Z : TopCat.{w}} {I : Type u} (f : X ⟶ Y) (g : Y ⟶ Z)
+    (d : ℕ) (c : I → Z.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) d)
+    [IsIso (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
+      (M := 𝟙_ (ModuleCat.{w} k)) f d)] :
+    (LinearIndependent k (fun i ↦ TopCat.singularCohomologyMap (f ≫ g) d (c i)) ∧
+      ⊤ ≤ Submodule.span k (Set.range fun i ↦ TopCat.singularCohomologyMap (f ≫ g) d (c i))) ↔
+    (LinearIndependent k (fun i ↦ TopCat.singularCohomologyMap g d (c i)) ∧
+      ⊤ ≤ Submodule.span k (Set.range fun i ↦ TopCat.singularCohomologyMap g d (c i))) := by
+  simpa only [Function.comp_def, Iso.toLinearEquiv_apply, asIso_hom,
+    TopCat.singularCohomologyMap_comp, ConcreteCategory.comp_apply] using
+    (asIso (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
+      (M := 𝟙_ (ModuleCat.{w} k)) f d)).toLinearEquiv
+      |>.linearIndependent_and_top_le_span_range_comp_iff
+        (fun i ↦ TopCat.singularCohomologyMap g d (c i))
 
 section Subsets
 
@@ -114,13 +127,8 @@ theorem lerayHirschRestrict_bijective_of_contractibleSpace {S : Set B} [Contract
   have := (TauCeti.TopCat.isWeakHomotopyEquivalence_inclusion_preimage hp hxS
     (ContinuousMap.isWeakHomotopyEquivalence_of_contractibleSpace _)).isIso_singularCohomologyMap
       (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n
-  obtain ⟨h₁, h₂⟩ := ((asIso (TopCat.singularCohomologyMap
-      (R := 𝟙_ (ModuleCat.{w} k)) (k := k) (M := 𝟙_ (ModuleCat.{w} k)) f n)).toLinearEquiv
-      |>.linearIndependent_and_top_le_span_range_comp_iff fun i ↦
-    TopCat.singularCohomologyMap (ofHom (ContinuousMap.subtypeVal (p ⁻¹' S))) n (e n i)).1 (by
-      simpa only [Function.comp_def, Iso.toLinearEquiv_apply, asIso_hom,
-        ← hf, TopCat.singularCohomologyMap_comp, ConcreteCategory.comp_apply] using
-        And.intro hli hspan)
+  obtain ⟨h₁, h₂⟩ := (basis_comp_iff f (ofHom (ContinuousMap.subtypeVal (p ⁻¹' S))) n
+    (e n)).1 (by rw [hf]; exact ⟨hli, hspan⟩)
   exact lerayHirsch_bijective_of_contractibleSpace _ n h₁ h₂
 
 end Subsets
@@ -279,13 +287,10 @@ theorem lerayHirsch_bijective_of_mem_serreFibrations (hp : TauCeti.TopCat.serreF
   · have := hg.isIso_singularCohomologyMap (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q
     exact ConcreteCategory.bijective_of_isIso _
   · -- The fibres of the pullback are fibres of `p`.
-    have h := ((asIso (TopCat.singularCohomologyMap
-      (R := 𝟙_ (ModuleCat.{w} k)) (k := k) (M := 𝟙_ (ModuleCat.{w} k))
-        (p.fiberPullbackFstIso g b).hom d)).toLinearEquiv
-      |>.linearIndependent_and_top_le_span_range_comp_iff _).2 (hb (g b) d hd)
-    simpa only [Function.comp_def, Iso.toLinearEquiv_apply, asIso_hom,
-      ← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp,
-      ← Hom.fiberPullbackFstIso_hom_comp_fiberι] using h
+    have h := (basis_comp_iff (p.fiberPullbackFstIso g b).hom (p.fiberι (g b)) d (e d)).2
+      (hb (g b) d hd)
+    rw [Hom.fiberPullbackFstIso_hom_comp_fiberι, TopCat.singularCohomologyMap_comp] at h
+    exact h
 
 /-- **The Leray–Hirsch theorem for fibre bundles**, over an arbitrary base. Let `p : E ⟶ B` be
 locally trivial with fibre `F`: every point of `B` lies in the base set of a trivialization of `p`.
@@ -320,12 +325,8 @@ theorem lerayHirsch_bijective_of_exists_fiberInclusion {F : TopCat.{w}} (n : ℕ
     (fun b ↦ let ⟨t, hb, _⟩ := h b; ⟨t, hb⟩) n hfin fun b d hd ↦ ?_
   obtain ⟨t, hb, ht⟩ := h b
   -- The fibre inclusion of `t` is the inclusion of `p⁻¹(b)` after a homeomorphism `F ≅ p⁻¹(b)`.
-  refine ((asIso (TopCat.singularCohomologyMap
-      (R := 𝟙_ (ModuleCat.{w} k)) (k := k) (M := 𝟙_ (ModuleCat.{w} k))
-        (t.fiberIso hb).inv d)).toLinearEquiv
-      |>.linearIndependent_and_top_le_span_range_comp_iff _).1 ?_
-  simpa only [Function.comp_def, Iso.toLinearEquiv_apply, asIso_hom,
-    Bundle.Trivialization.fiberInclusion_eq, TopCat.singularCohomologyMap_comp,
-    ConcreteCategory.comp_apply] using ht d hd
+  apply (basis_comp_iff (t.fiberIso hb).inv (p.fiberι b) d (e d)).1
+  rw [← Bundle.Trivialization.fiberInclusion_eq]
+  exact ht d hd
 
 end TopCat

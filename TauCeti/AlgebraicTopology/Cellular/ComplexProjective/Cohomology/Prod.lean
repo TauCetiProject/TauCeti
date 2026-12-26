@@ -138,7 +138,7 @@ private abbrev lofPow (d : ℕ) (i : Fin (n + 1)) {j : ℕ} (h : j + i = d) :=
 `H²(CPⁿ; K)`, in degree `q`. -/
 private def lerayHirschPowEquiv {c : H K n 1} (hc : Submodule.span K {c} = ⊤) (q : ℕ) :=
   TopCat.lerayHirschProdEquiv X (F := TopCat.of (ComplexProjectiveSpace n)) (n := q)
-    (powFamily c) (fun p _ ↦ powFamily_basis hc p) fun _ _ ↦ inferInstance
+    (powFamily c) (fun p _ ↦ powFamily_basis hc p) (hfin := fun _ _ ↦ inferInstance)
 
 private theorem lerayHirschPowEquiv_apply {c : H K n 1} (hc : Submodule.span K {c} = ⊤) (d : ℕ)
     (t : ⨁ j : LHIndex n d, LHSummand (K := K) X n d j) :
