@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.CappedAction
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Manifold
 import TauCeti.Analysis.Complex.EquivRealProd
