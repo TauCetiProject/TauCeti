@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Category.Basic
 public import TauCeti.CategoryTheory.Dagger.Biproduct
+public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.CategoryTheory.Simple
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import TauCeti.Analysis.CStarAlgebra.Category.Order
@@ -37,6 +38,8 @@ direct sums are not assumed to exist.
   finite-dimensional endomorphism algebra is simple exactly when its endomorphisms are scalars.
 * `TauCeti.CStarCategory.isIso_of_surjective_algebraMap_of_ne_zero`: a nonzero arrow
   between objects with scalar endomorphisms is an isomorphism.
+* `TauCeti.CStarCategory.homOrthogonal_of_pairwise_isEmpty_iso`: pairwise non-isomorphic objects
+  with scalar endomorphisms have no nonzero arrows between them.
 * `TauCeti.CStarCategory.exists_isOrthogonalSum`: with unitary splittings, an object with
   finite-dimensional endomorphism algebra is a finite orthogonal sum of objects with scalar
   endomorphisms.
@@ -93,6 +96,16 @@ theorem isIso_of_surjective_algebraMap_of_ne_zero (hX : Function.Surjective (alg
   exact ⟨((‖f‖ : ℂ) ^ 2)⁻¹ • dagger f,
     by rw [Linear.comp_smul, self_comp_dagger_eq_norm_sq_smul_id f hX, inv_smul_smul₀ hc],
     by rw [Linear.smul_comp, dagger_comp_self_eq_norm_sq_smul_id f hY, inv_smul_smul₀ hc]⟩
+
+/-- There are no nonzero arrows between distinct members of a family of pairwise non-isomorphic
+objects with scalar endomorphisms. -/
+theorem homOrthogonal_of_pairwise_isEmpty_iso {κ : Type*} {t : κ → C}
+    (ht : ∀ k, Function.Surjective (algebraMap ℂ (End (t k))))
+    (hti : Pairwise fun k l ↦ IsEmpty (t k ≅ t l)) : HomOrthogonal t := fun k l hkl ↦
+  subsingleton_of_forall_eq 0 fun f ↦ by
+    by_contra hf
+    have := isIso_of_surjective_algebraMap_of_ne_zero (ht k) (ht l) hf
+    exact (hti hkl).false (asIso f)
 
 /-- A finite-dimensional endomorphism algebra `End X` consists of scalars when `0` and `𝟙 X` are
 the only self-adjoint idempotent endomorphisms of `X`. -/
