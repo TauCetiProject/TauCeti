@@ -14,6 +14,7 @@ import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.Data.Sum.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # The paramodular level subgroup `K(t)` of the symplectic similitude group
@@ -373,11 +374,9 @@ kernel of `f : R →+* k` to a field, then `K(t) ∩ GSp(l ⊕ l, R) = Π(f)`. F
 theorem comap_paramodularLevel_eq_klingenLevel (hinj : Function.Injective (algebraMap R K))
     {k : Type*} [Field k] {f : R →+* k} {t : R} (hf : RingHom.ker f = Ideal.span {t}) (i : l) :
     (paramodularLevel K t i).comap (map l (algebraMap R K)) = klingenLevel l f i := by
-  have hdvd (x : R) : t ∣ x ↔ f x = 0 := by
-    rw [← RingHom.mem_ker, hf, Ideal.mem_span_singleton]
   ext δ
   rw [Subgroup.mem_comap, map_mem_paramodularLevel_iff hinj, mem_klingenLevel_iff]
-  simp only [hdvd]
+  simp only [RingHom.dvd_iff_of_ker_eq_span f hf]
   -- The row condition follows from the column condition by the symplectic relations.
   refine ⟨And.right, fun h ↦ ⟨fun b hb ↦ ?_, h⟩⟩
   simpa using apply_inr_eq_zero_of_mem_klingenParabolic
