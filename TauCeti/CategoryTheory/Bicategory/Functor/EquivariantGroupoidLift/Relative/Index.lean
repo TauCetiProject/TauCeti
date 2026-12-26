@@ -103,6 +103,19 @@ theorem parameterProj_map_equivariantParameters_map {R S : A} (u : R ⟶ S)
       (Γ.map u).toFunctor.map ((parameterProj R).map f) :=
   rfl
 
+variable {Γ H} in
+/-- The projection of the fibre over `R` to the one-object category of the monoid `H R`. -/
+abbrev monoidProj (R : A) : (equivariantParameters Γ H).obj R ⥤ SingleObj (H.obj R) :=
+  CategoryTheory.Prod.snd (Γ.obj R) (SingleObj (H.obj R))
+
+variable {Γ H} in
+/-- The projections to the monoids commute with the arrows of `A`. -/
+theorem monoidProj_map_equivariantParameters_map {R S : A} (u : R ⟶ S)
+    {x y : (equivariantParameters Γ H).obj R} (f : x ⟶ y) :
+    (monoidProj S).map (((equivariantParameters Γ H).map u).toFunctor.map f) =
+      (H.map u).hom ((monoidProj R).map f) :=
+  rfl
+
 /-! ### The component in the monoid -/
 
 section MonoidComponent
@@ -111,23 +124,27 @@ variable {Γ H}
 
 /-- The component in the monoid `H S` of an arrow `(R, p) ⟶ (S, q)` of the total index category. -/
 def monoidComponent {X Y : RelativeParameters Γ H} (φ : X ⟶ Y) : H.obj Y.base :=
-  φ.fiber.2
+  (monoidProj Y.base).map φ.fiber
 
 theorem monoidComponent_def {X Y : RelativeParameters Γ H} (φ : X ⟶ Y) :
-    monoidComponent φ = φ.fiber.2 :=
+    monoidComponent φ = (monoidProj Y.base).map φ.fiber :=
   (rfl)
 
+/-- The component in the monoid of an arrow given by its components in `A` and in the fibre. -/
+private theorem monoidComponent_mk {X Y : RelativeParameters Γ H} (u : X.base ⟶ Y.base)
+    (f : ((equivariantParameters Γ H).map u).toFunctor.obj X.fiber ⟶ Y.fiber) :
+    monoidComponent (⟨u, f⟩ : X ⟶ Y) = (monoidProj Y.base).map f :=
+  monoidComponent_def _
+
 /-- An equality of objects in a fibre has trivial component in the monoid. -/
-private theorem eqToHom_snd_eq_one {R : A} {x y : (equivariantParameters Γ H).obj R} (h : x = y) :
-    (eqToHom h).2 = (1 : H.obj R) := by
+private theorem monoidProj_map_eqToHom {R : A} {x y : (equivariantParameters Γ H).obj R}
+    (h : x = y) : (monoidProj R).map (eqToHom h) = (1 : H.obj R) := by
   subst h
-  -- The second component of `𝟙 x` is the identity of `SingleObj (H R)`, which is `1`.
-  rfl
+  rw [eqToHom_refl, CategoryTheory.Functor.map_id, SingleObj.id_as_one]
 
 @[simp]
 theorem monoidComponent_id (X : RelativeParameters Γ H) : monoidComponent (𝟙 X) = 1 := by
-  rw [monoidComponent_def, Grothendieck.id_fiber]
-  exact eqToHom_snd_eq_one _
+  rw [monoidComponent_def, Grothendieck.id_fiber, monoidProj_map_eqToHom]
 
 /-- The component of a composite is the product, in the order of a left action, of the component of
 the second arrow with the image of the component of the first. -/
@@ -135,25 +152,25 @@ the second arrow with the image of the component of the first. -/
 theorem monoidComponent_comp {X Y Z : RelativeParameters Γ H} (φ : X ⟶ Y) (ψ : Y ⟶ Z) :
     monoidComponent (φ ≫ ψ) =
       monoidComponent ψ * (H.map ψ.base).hom (monoidComponent φ) := by
-  rw [monoidComponent_def, Grothendieck.comp_fiber]
-  -- Composition in `SingleObj (H Z)` is multiplication in the opposite order, by definition.
-  exact (congrArg (monoidComponent ψ * (H.map ψ.base).hom (monoidComponent φ) * ·)
-    (eqToHom_snd_eq_one _)).trans (mul_one _)
+  simp only [monoidComponent_def, Grothendieck.comp_fiber, Functor.map_comp, SingleObj.comp_as_mul,
+    monoidProj_map_equivariantParameters_map, monoidProj_map_eqToHom, mul_one]
 
 /-- Transport arrows have trivial component in the monoid. -/
 @[simp]
 theorem monoidComponent_toTransportOfEq {X Y : RelativeParameters Γ H} (u : X.base ⟶ Y.base)
     (h : ((equivariantParameters Γ H).map u).toFunctor.obj X.fiber = Y.fiber) :
-    monoidComponent (Grothendieck.toTransportOfEq u h) = 1 :=
-  eqToHom_snd_eq_one h
+    monoidComponent (Grothendieck.toTransportOfEq u h) = 1 := by
+  rw [Grothendieck.toTransportOfEq, monoidComponent_mk, monoidProj_map_eqToHom]
 
 /-- An arrow of the fibre over `R` keeps its component in `H R`.
 
 Not a simp lemma: `simp` first unfolds the image of `f`, by `Grothendieck.ι_map`. -/
 theorem monoidComponent_ι_map {R : A} {x y : (equivariantParameters Γ H).obj R} (f : x ⟶ y) :
-    monoidComponent ((Grothendieck.ι (equivariantParameters Γ H) R).map f) = f.2 :=
-  -- Composition in `SingleObj (H R)` is multiplication in the opposite order, by definition.
-  (congrArg ((show H.obj R from f.2) * ·) (eqToHom_snd_eq_one _)).trans (mul_one _)
+    monoidComponent ((Grothendieck.ι (equivariantParameters Γ H) R).map f) = f.2 := by
+  rw [Grothendieck.ι_map]
+  refine (monoidComponent_mk (X := ⟨R, x⟩) (Y := ⟨R, y⟩) _ _).trans ?_
+  simp only [Functor.map_comp, SingleObj.comp_as_mul, monoidProj_map_eqToHom, mul_one]
+  exact Prod.snd_map _ _ f
 
 end MonoidComponent
 

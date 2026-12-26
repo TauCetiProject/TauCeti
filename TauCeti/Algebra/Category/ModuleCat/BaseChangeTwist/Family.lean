@@ -31,13 +31,13 @@ with the twists, by `CommAlgCat.moduleCatBaseChangeLeftLinear`.
 
 ## Main definitions
 
-* `CommAlgCat.twistedBaseChange a φ`: base change followed by a twist, with its elements
-  `CommAlgCat.twistedBaseChangeTmul a φ s m`, the tensors `s ⊗ m` in the twisted module;
-* `CommAlgCat.twistedBaseChangeIsoBaseChange`, `CommAlgCat.twistedBaseChangeIsoTwist`: for arrows
+* `TauCeti.twistedBaseChange a φ`: base change followed by a twist, with its elements
+  `TauCeti.twistedBaseChangeTmul a φ s m`, the tensors `s ⊗ m` in the twisted module;
+* `TauCeti.twistedBaseChangeIsoBaseChange`, `TauCeti.twistedBaseChangeIsoTwist`: for arrows
   with trivial component in the monoid, resp. in `A`, it is a base change, resp. a twist;
-* `CommAlgCat.twistedBaseChangeId`, `CommAlgCat.twistedBaseChangeComp`: the unit and composition
+* `TauCeti.twistedBaseChangeId`, `TauCeti.twistedBaseChangeComp`: the unit and composition
   isomorphisms, with their values on tensors;
-* `CommAlgCat.twistedBaseChangePseudofunctor`: the pseudofunctor on `RelativeParameters Γ H`.
+* `TauCeti.twistedBaseChangePseudofunctor`: the pseudofunctor on `RelativeParameters Γ H`.
 
 ## References
 
@@ -51,12 +51,12 @@ with the twists, by `CommAlgCat.moduleCatBaseChangeLeftLinear`.
 
 public section
 
-open CategoryTheory MonoidalCategory MonoidalLeftAction Bicategory TauCeti
+open CategoryTheory MonoidalCategory MonoidalLeftAction Bicategory CommAlgCat
 open scoped TensorProduct ModuleCat.Algebra
 
 universe w v u v₀ u₀ v₁ u₁ u₂
 
-namespace CommAlgCat
+namespace TauCeti
 
 variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ]
   {A : Type u₀} [Category.{v₀} A] {Γ : A ⥤ Cat.{v₁, u₁}} {H : A ⥤ MonCat.{u₂}}
@@ -114,7 +114,7 @@ lemma twistedBaseChange_hom_ext {P : ModuleCat.{u} (F.obj Y.base ⊗[k] Λ)}
 end Functor
 
 /-- For an arrow over `f : R ⟶ S` with trivial component in the monoid,
-`CommAlgCat.twistedBaseChange` is isomorphic to base change along `F f`, by `s ⊗ m ↦ s ⊗ m`. -/
+`TauCeti.twistedBaseChange` is isomorphic to base change along `F f`, by `s ⊗ m ↦ s ⊗ m`. -/
 noncomputable def twistedBaseChangeIsoBaseChange {X Y : RelativeParameters Γ H} (φ : X ⟶ Y)
     (f : X.base ⟶ Y.base) (hf : φ.base = f) (hφ : monoidComponent φ = 1) :
     twistedBaseChange (F := F) a φ ≅ moduleCatBaseChange Λ (F.map f) :=
@@ -147,7 +147,7 @@ variable {X : RelativeParameters Γ H} (φ : X ⟶ X) (hφ : φ.base = 𝟙 X.ba
   (hh : monoidComponent φ = h)
 
 /-- For an endomorphism with trivial component in `A` and component `h` in the monoid,
-`CommAlgCat.twistedBaseChange` is isomorphic to the twist by `h`, by `r ⊗ m ↦ r • m`. -/
+`TauCeti.twistedBaseChange` is isomorphic to the twist by `h`, by `r ⊗ m ↦ r • m`. -/
 noncomputable def twistedBaseChangeIsoTwist :
     twistedBaseChange (F := F) a φ ≅ ModuleCat.restrictScalars
       ((a X.base h).symm : F.obj X.base ⊗[k] Λ →+* F.obj X.base ⊗[k] Λ) :=
@@ -200,7 +200,7 @@ lemma twistedBaseChangeId_hom_app_hom_tmul {X : RelativeParameters Γ H} (φ : X
 
 /-- The inverse of the unit isomorphism sends `m` to `1 ⊗ m`.
 
-Not a simp lemma, for the same reason as `CommAlgCat.twistedBaseChangeId_hom_app_hom_tmul`. -/
+Not a simp lemma, for the same reason as `TauCeti.twistedBaseChangeId_hom_app_hom_tmul`. -/
 lemma twistedBaseChangeId_inv_app_hom_apply {X : RelativeParameters Γ H} (φ : X ⟶ X)
     (hφ : φ = 𝟙 X) (M : ModuleCat.{u} (F.obj X.base ⊗[k] Λ)) (m : M) :
     ((twistedBaseChangeId a φ hφ).inv.app M).hom m = twistedBaseChangeTmul a φ 1 m :=
@@ -282,7 +282,7 @@ private noncomputable def twistedBaseChangeCompApp (M : ModuleCat.{u} (F.obj X.b
       ((a Z.base ((H.map ψ.base).hom (monoidComponent φ))).symm :
         F.obj Z.base ⊗[k] Λ →+* F.obj Z.base ⊗[k] Λ) _
       (RingHom.ext fun x ↦ by
-        subst h; simp [← RingAut.inv_apply, mul_inv_rev, RingAut.mul_apply]) _
+        subst h; simp [RingEquiv.symm_apply_eq, RingAut.mul_apply]) _
   let e₃ : (T (monoidComponent ψ)).obj ((T ((H.map ψ.base).hom (monoidComponent φ))).obj
         ((moduleCatBaseChange Λ (F.map ψ.base)).obj N)) ≅
       (twistedBaseChange a ψ).obj ((twistedBaseChange a φ).obj M) :=
@@ -330,7 +330,7 @@ lemma twistedBaseChangeComp_hom_app_hom_tmul (M : ModuleCat.{u} (F.obj X.base �
 
 /-- The inverse of the composition isomorphism sends `t ⊗ (s ⊗ m)` to `s t ⊗ m`.
 
-Not a simp lemma, for the same reason as `CommAlgCat.twistedBaseChangeComp_hom_app_hom_tmul`. -/
+Not a simp lemma, for the same reason as `TauCeti.twistedBaseChangeComp_hom_app_hom_tmul`. -/
 lemma twistedBaseChangeComp_inv_app_hom_tmul (M : ModuleCat.{u} (F.obj X.base ⊗[k] Λ))
     (t : F.obj Z.base) (s : F.obj Y.base) (m : M) :
     ((twistedBaseChangeComp a hR ha φ ψ χ h).inv.app M).hom
@@ -402,7 +402,7 @@ variable (Γ)
 
 /-- The categories `ModuleCat (F R ⊗[k] Λ)`, with base change along the arrows of `A` and the twists
 by the monoids `H R`, as one pseudofunctor on the total index category. Its value at an arrow is
-`CommAlgCat.twistedBaseChange`. It does not depend on the components of objects and arrows in the
+`TauCeti.twistedBaseChange`. It does not depend on the components of objects and arrows in the
 parameter categories `Γ R`. -/
 -- The body is exposed so that the values at objects unfold to module categories, which the
 -- statements about elements of the values need.
@@ -428,7 +428,7 @@ lemma twistedBaseChangePseudofunctor_map_toFunctor {X Y : LocallyDiscrete (Relat
   rfl
 
 /-- The unit isomorphism at an arrow which equals an identity is that of
-`CommAlgCat.twistedBaseChangeId`. -/
+`TauCeti.twistedBaseChangeId`. -/
 @[simp]
 lemma twistedBaseChangePseudofunctor_mapId'_hom_toNatTrans_app
     {X : LocallyDiscrete (RelativeParameters Γ H)} (φ : X ⟶ X) (hφ : φ = 𝟙 X)
@@ -452,7 +452,7 @@ lemma twistedBaseChangePseudofunctor_mapId'_inv_toNatTrans_app
   rfl
 
 /-- The composition isomorphism at a factorization `φ ≫ ψ = χ` is that of
-`CommAlgCat.twistedBaseChangeComp`. -/
+`TauCeti.twistedBaseChangeComp`. -/
 @[simp]
 lemma twistedBaseChangePseudofunctor_mapComp'_hom_toNatTrans_app
     {X Y Z : LocallyDiscrete (RelativeParameters Γ H)} (φ : X ⟶ Y) (ψ : Y ⟶ Z) (χ : X ⟶ Z)
@@ -477,4 +477,4 @@ lemma twistedBaseChangePseudofunctor_mapComp'_inv_toNatTrans_app
 
 end Pseudofunctor
 
-end CommAlgCat
+end TauCeti

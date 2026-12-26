@@ -35,11 +35,6 @@ The family is defined under the hypothesis that the loops with coefficients in `
 * `TauCeti.CurrentAlgebra.loopStabilizerFunctor Φ`: the functor `R ↦ G(R((t)))_Φ`;
 * `TauCeti.CurrentAlgebra.loopCharacterFamily`: the family of character fibers.
 
-## Main results
-
-* `TauCeti.CurrentAlgebra.isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingAut`: a loop
-  with coefficients in `R` acts on `Û` by a finite sum of continuous maps with coefficients in `R`.
-
 ## References
 
 * Edward Frenkel and Dennis Gaitsgory, *Local geometric Langlands correspondence and affine
@@ -102,38 +97,6 @@ variable {Φ} (hΦ : Φ.lieInvariant (Module.Dual k (Bialgebra.CotangentSpace k 
 
 local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 
-/-- A linear form `f` on `S` carries the scalar extension of a submodule `p` into `p`. -/
-private theorem lid_rTensor_mem_of_mem_baseChange {R S M : Type*} [CommSemiring R] [Semiring S]
-    [Algebra R S] [AddCommMonoid M] [Module R M] (p : Submodule R M) (f : S →ₗ[R] R)
-    {x : S ⊗[R] M} (hx : x ∈ p.baseChange S) : TensorProduct.lid R M (f.rTensor M x) ∈ p := by
-  obtain ⟨y, rfl⟩ := hx
-  induction y using TensorProduct.inductionOn with
-  | tmul s m => simpa using p.smul_mem (f s) m.property
-  | add y z hy hz => simpa only [map_add] using p.add_mem hy hz
-
-/-- **Loops act coefficientwise continuously.** For a loop `g` with coefficients in a finite
-projective algebra `S`, the map `x ↦ g · (1 ⊗ x)` is a finite sum of continuous maps `Û → Û` with
-coefficients in `S`. -/
-theorem isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingAut (S : Type*) [CommRing S]
-    [Algebra k S] [Module.Finite k S] [Module.Projective k S]
-    (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) :
-    IsCoefficientwiseContinuous fun x : Û ↦
-      baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g (1 ⊗ₜ x) := by
-  refine .of_forall_dual fun f ↦ ?_
-  -- The composite with a linear form is additive, so it is enough to prove continuity at `0`.
-  let F : Û →+ Û := (TensorProduct.lid k Û).toAddMonoidHom.comp
-    ((f.rTensor Û).toAddMonoidHom.comp
-      ((baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g).toRingEquiv.toRingHom.toAddMonoidHom.comp
-        (Algebra.TensorProduct.includeRight : Û →ₐ[k] S ⊗[k] Û).toRingHom.toAddMonoidHom))
-  refine continuous_of_continuousAt_zero F ?_
-  rw [ContinuousAt, map_zero, (hasBasis_nhds_zero_completedOrderLeftIdeal _ _ _ _).tendsto_iff
-    (hasBasis_nhds_zero_completedOrderLeftIdeal _ _ _ _)]
-  intro n _
-  obtain ⟨m, hm⟩ := exists_forall_baseChangeLoopCompletedEnvelopingAut_mem g n
-  refine ⟨m, trivial, fun x hx ↦ ?_⟩
-  exact lid_rTensor_mem_of_mem_baseChange _ f
-    (hm _ (Submodule.tmul_mem_baseChange_of_mem 1 hx))
-
 /-- The action of the loops with coefficients in `S` on `S ⊗[k] Û`, by ring automorphisms. -/
 def baseChangeLoopRingAut (S : Type*) [CommRing S] [Algebra k S] [Module.Finite k S]
     [Module.Projective k S] :
@@ -159,8 +122,11 @@ theorem isCoefficientwiseContinuous_baseChangeLoopRingAut_symm (S : Type*) [Comm
     (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) :
     IsCoefficientwiseContinuous fun x : Û ↦
       (baseChangeLoopRingAut hΦ hΦs a S g).symm ((1 : S) ⊗ₜ[k] x) := by
-  simpa only [← RingAut.inv_apply, ← map_inv, baseChangeLoopRingAut_apply] using
-    isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingAut hΦ hΦs a S g⁻¹
+  have h (z : S ⊗[k] Û) : (baseChangeLoopRingAut hΦ hΦs a S g).symm z =
+      baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g⁻¹ z := by
+    have h' := baseChangeLoopRingAut_apply hΦ hΦs a S g⁻¹ z
+    rwa [map_inv, RingAut.inv_apply] at h'
+  simpa only [h] using isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingAut g⁻¹
 
 /-- The action of the loops on `S ⊗[k] Û` is natural in `S`. -/
 theorem map_baseChangeLoopRingAut {S T : Type*} [CommRing S] [Algebra k S] [Module.Finite k S]
@@ -181,7 +147,7 @@ are finite projective `k`-modules, and a compatible family of characters `χ R p
 pseudofunctor sending `(R, p)` to the category of discrete modules over `F R ⊗[k] Û` with central
 character `χ R p`. The loops with coefficients in `F R` act by twists, and the arrows of `A` by base
 change. The hypothesis `hz` says that the loops fix the image of the center `Z` of `Û`. This is
-`CommAlgCat.prescribedCharacterFamily`, whose description on objects, arrows and comparisons
+`TauCeti.prescribedCharacterFamily`, whose description on objects, arrows and comparisons
 applies. -/
 abbrev loopCharacterFamily
     (χ : ∀ R, Γ.obj R → (Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a) →ₐ[k] F.obj R))
@@ -191,7 +157,7 @@ abbrev loopCharacterFamily
       (F.map f).hom.comp (χ R p) = χ S ((Γ.map f).toFunctor.obj p)) :
     LocallyDiscrete (PrescribedParameters Γ (F ⋙ loopStabilizerFunctor Φ)) ⥤ᵖ
       Cat.{u, max (u + 1) v w} :=
-  CommAlgCat.prescribedCharacterFamily χ (fun R ↦ baseChangeLoopRingAut hΦ hΦs a (F.obj R))
+  prescribedCharacterFamily χ (fun R ↦ baseChangeLoopRingAut hΦ hΦs a (F.obj R))
     (fun R ↦ baseChangeLoopRingAut_algebraMap hΦ hΦs a (F.obj R))
     -- By definition, `loopStabilizerFunctor Φ` sends `f` to the change of coefficients along `f`.
     (fun f ↦ map_baseChangeLoopRingAut hΦ hΦs a (F.map f).hom)

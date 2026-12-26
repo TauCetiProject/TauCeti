@@ -34,15 +34,15 @@ that remain to be attached to the arrows `p ⟶ q` of `Γ R`.
 The characters at `p` and `q` need not agree when there is an arrow `p ⟶ q` of `Γ R`. Therefore the
 family is defined on the arrows with trivial component in `Γ` only, although all modules form a
 pseudofunctor on all of `TauCeti.RelativeParameters Γ H`, by
-`CommAlgCat.twistedBaseChangePseudofunctor`.
+`TauCeti.twistedBaseChangePseudofunctor`.
 
 ## Main definitions
 
-* `CommAlgCat.prescribedCharacterFamily`: the pseudofunctor `(R, p) ↦ C_R(p)`, with its inclusion
-  `CommAlgCat.prescribedCharacterFamilyι` into all modules;
-* `CommAlgCat.prescribedBaseChangeCharacterFamilyIso`: its base change functors are
+* `TauCeti.prescribedCharacterFamily`: the pseudofunctor `(R, p) ↦ C_R(p)`, with its inclusion
+  `TauCeti.prescribedCharacterFamilyι` into all modules;
+* `TauCeti.prescribedBaseChangeCharacterFamilyIso`: its base change functors are
   `CommAlgCat.relativeDiscreteCentralCharacterBaseChange`, by `s ⊗ m ↦ s ⊗ m`;
-* `CommAlgCat.prescribedActionCharacterFamilyIso`: the elements of `H R` act by the twists of
+* `TauCeti.prescribedActionCharacterFamilyIso`: the elements of `H R` act by the twists of
   `MonoidHom.relativeDiscreteCentralCharacterMonoidalLeftAction`, by `r ⊗ m ↦ r • m`.
 
 ## References
@@ -57,12 +57,12 @@ pseudofunctor on all of `TauCeti.RelativeParameters Γ H`, by
 
 public section
 
-open CategoryTheory MonoidalCategory MonoidalLeftAction Bicategory TauCeti
+open CategoryTheory MonoidalCategory MonoidalLeftAction Bicategory CommAlgCat
 open scoped TensorProduct ModuleCat.Algebra
 
 universe w v u v₀ u₀ v₁ u₁ u₂
 
-namespace CommAlgCat
+namespace TauCeti
 
 variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ] [TopologicalSpace Λ]
   {A : Type u₀} [Category.{v₀} A] {Γ : A ⥤ Cat.{v₁, u₁}} {H : A ⥤ MonCat.{u₂}}
@@ -99,7 +99,7 @@ theorem relativeDiscreteCentralCharacterModules_twistedBaseChange {X Y : Relativ
 -- the family unfold to full subcategories of modules.
 
 /-- The character fibers `(R, p) ↦ C_R(p)`, as a property of the objects of the restriction of
-`CommAlgCat.twistedBaseChangePseudofunctor` to the arrows with trivial component in `Γ`. -/
+`TauCeti.twistedBaseChangePseudofunctor` to the arrows with trivial component in `Γ`. -/
 @[expose] def prescribedCharacterObjectProperty :
     Pseudofunctor.ObjectProperty
       ((wideSubcategoryInclusion (parameterTrivial Γ H)).toPseudofunctor.comp
@@ -120,7 +120,7 @@ theorem isClosedUnderMapObj_prescribedCharacterObjectProperty :
 `PrescribedParameters Γ H`, given by a compatible family of characters `χ R p` and compatible
 actions of the monoids `H R` on `F R ⊗[k] Λ`. An arrow acts by base change along its component in
 `A`, followed by the twist by its component in the monoid, and the comparisons are those of
-`CommAlgCat.twistedBaseChangePseudofunctor`. -/
+`TauCeti.twistedBaseChangePseudofunctor`. -/
 @[expose] noncomputable def prescribedCharacterFamily :
     LocallyDiscrete (PrescribedParameters Γ H) ⥤ᵖ Cat.{u, max (u + 1) v} :=
   haveI := isClosedUnderMapObj_prescribedCharacterObjectProperty χ a hR ha hc hz hχ
@@ -302,4 +302,4 @@ lemma prescribedActionCharacterFamilyIso_inv_app_hom_hom_tmul :
 
 end Action
 
-end CommAlgCat
+end TauCeti

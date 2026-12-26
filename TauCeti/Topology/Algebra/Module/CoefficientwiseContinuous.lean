@@ -125,11 +125,12 @@ theorem of_forall_dual [Module.Finite k R] [Module.Projective k R] {σ : X → R
   obtain ⟨n, f, g, -, -, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective k R
   have hg : IsCoefficientwiseContinuous fun x => g.rTensor N (σ x) :=
     .of_basis (Pi.basisFun k (Fin n)) fun i => by
-      simpa only [← LinearMap.comp_apply, ← LinearMap.rTensor_comp] using
-        h ((Pi.basisFun k (Fin n)).coord i ∘ₗ g)
-  convert hg.map f (g := LinearMap.id) continuous_id using 2 with x
-  rw [← LinearMap.rTensor_def, ← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hfg,
-    LinearMap.rTensor_id, LinearMap.id_apply]
+      simpa only [LinearMap.rTensor_comp_apply] using h ((Pi.basisFun k (Fin n)).coord i ∘ₗ g)
+  have hfg' (z : R ⊗[k] N) : f.rTensor N (g.rTensor N z) = z := by
+    simpa only [LinearMap.rTensor_comp_apply, LinearMap.rTensor_id_apply] using
+      congrArg (LinearMap.rTensor N · z) hfg
+  simp only [LinearMap.rTensor_def N f] at hfg'
+  simpa only [hfg'] using hg.map f (g := LinearMap.id) continuous_id
 
 end IsCoefficientwiseContinuous
 
