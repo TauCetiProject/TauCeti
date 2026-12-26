@@ -64,10 +64,10 @@ namespace TauCeti
 variable {A : Type u} [CommRing A] [HasDerivedCategory.{w} (ModuleCat.{u} A)] {S : Submonoid A}
   {M N : DerivedCategory (ModuleCat.{u} A)}
 
-/-- The cone of multiplication by an element `s` of `S` is derived complete at `S`: its cohomology
-is annihilated by `s ^ 2`. -/
+/-- The cone of multiplication by an element `s` of `S` is derived complete at `S`. -/
 theorem derivedCompleteAt_of_distTriang_smul {s : A} (hs : s ∈ S) {g : M ⟶ N} {k : N ⟶ M⟦(1 : ℤ)⟧}
     (hT : Triangle.mk (s • 𝟙 M) g k ∈ distTriang _) : derivedCompleteAt S N := by
+  -- The cohomology of the cone is annihilated by `s ^ 2`.
   refine derivedCompleteAt_mono (Submonoid.powers_le.2 hs) _ ?_
   rw [derivedCompleteAt_powers, derivedComplete_iff_isDerivedComplete_homology]
   refine fun n ↦ IsDerivedComplete.of_pow_smul_eq_bot (k := 2) ?_

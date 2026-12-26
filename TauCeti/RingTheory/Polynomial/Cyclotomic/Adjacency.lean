@@ -228,11 +228,11 @@ theorem cycloAdjIndex_eq_zero_or_eq_one_or_prime (m n : ℕ) :
   · exact .inr <| .inl hc
 
 /-- If `m` and `n` are distinct and prime to `p`, then the adjacency index of `p ^ i * m` and
-`p ^ j * n` is prime to `p`: these orders do not differ by a power of `p`. -/
+`p ^ j * n` is prime to `p`. -/
 theorem coprime_cycloAdjIndex_prime_pow_mul {p : ℕ} (hp : p.Prime) {m n : ℕ} (hm : ¬p ∣ m)
     (hn : ¬p ∣ n) (hmn : m ≠ n) (i j : ℕ) :
     p.Coprime (cycloAdjIndex (p ^ i * m) (p ^ j * n)) := by
-  -- The parts prime to `p` of two equal orders agree.
+  -- These orders do not differ by a power of `p`: the parts prime to `p` of equal orders agree.
   have key {a b : ℕ} (h : p ^ a * m = p ^ b * n) : m = n := by
     rw [← Nat.ordCompl_pow_mul_of_not_dvd a hp hm, h, Nat.ordCompl_pow_mul_of_not_dvd b hp hn]
   rcases cycloAdjIndex_eq_zero_or_eq_one_or_prime (p ^ i * m) (p ^ j * n) with h | h | h

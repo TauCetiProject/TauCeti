@@ -673,6 +673,14 @@ theorem derivedCompleteAt.bijective_derivedCompletionAtUnit_app_comp
   ObjectProperty.bijective_unit_app_comp (reflectorAdjunction _) M hN
 
 variable (S) in
+/-- The unit of the derived completion at `S` is natural. -/
+@[reassoc]
+theorem derivedCompletionAtUnit_app_comp_map {M N : DerivedCategory (ModuleCat.{u} A)}
+    (f : M ⟶ N) : (derivedCompletionAtUnit S).app M ≫ (derivedCompletionAt S).map f =
+      f ≫ (derivedCompletionAtUnit S).app N :=
+  (reflectorAdjunction _).unit_naturality f
+
+variable (S) in
 /-- The unit `M ⟶ derivedCompletionAt S M` induces bijections into the derived `S`-complete
 objects. -/
 theorem isLocal_derivedCompletionAtUnit_app (M : DerivedCategory (ModuleCat.{u} A)) :
@@ -865,8 +873,9 @@ theorem map_comp_derivedCompletionAtObjIso_hom {N : DerivedCategory (ModuleCat.{
     (derivedCompletionAt S).map f ≫ (derivedCompletionAtObjIso hS' hT').hom =
       (derivedCompletionAtObjIso hS hT).hom ≫ (derivedCompletionAt T).map f := by
   rw [derivedCompletionAtObjIso, derivedCompletionAtObjIso]
+  -- Not a rewrite: the source of the unit is stated as `(𝟭 _).obj M`, which is `M` by definition.
   exact ObjectProperty.isoOfIsLocal_hom_naturality _ _ _ _ _ _ _ _
-    ((reflectorAdjunction _).unit_naturality f) ((reflectorAdjunction _).unit_naturality f)
+    (derivedCompletionAtUnit_app_comp_map S f) (derivedCompletionAtUnit_app_comp_map T f)
 
 /-- The comparison of the derived completions of `M` at `S` and at `T` is compatible with the
 restrictions from a derived completion at `U`. -/

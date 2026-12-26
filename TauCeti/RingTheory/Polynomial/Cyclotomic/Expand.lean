@@ -193,11 +193,12 @@ theorem cyclotomic_prime_pow_mul_mem_radical_of_mem {p : ℕ} [Fact p.Prime] {I 
     exact (Ideal.span_singleton_le_iff_mem I).2 hI
 
 /-- For `n ≠ 0` and every `i`, the product of the `Φ_{p ^ i * d}` over the divisors `d` of `n` lies
-in the radical of `(p, X ^ (p ^ a * n) - 1)`: a prime ideal containing `p` and `X ^ (p ^ a * n) - 1`
-contains some `Φ_{p ^ b * d}` with `d ∣ n`, and hence `Φ_{p ^ i * d}`. -/
+in the radical of `(p, X ^ (p ^ a * n) - 1)`. -/
 theorem prod_cyclotomic_prime_pow_mul_mem_radical {p : ℕ} [hp : Fact p.Prime] {n : ℕ} (hn : n ≠ 0)
     (a i : ℕ) : ∏ d ∈ n.divisors, cyclotomic (p ^ i * d) R ∈
       (Ideal.span {(p : R[X]), X ^ (p ^ a * n) - 1}).radical := by
+  -- A prime ideal containing `p` and `X ^ (p ^ a * n) - 1` contains some `Φ_{p ^ b * d}` with
+  -- `d ∣ n`, and hence `Φ_{p ^ i * d}`.
   rw [Ideal.radical_eq_sInf, Ideal.mem_sInf]
   rintro P ⟨hP, hP'⟩
   have hX : (X ^ (p ^ a * n) - 1 : R[X]) ∈ P := hP (Ideal.subset_span (by simp))

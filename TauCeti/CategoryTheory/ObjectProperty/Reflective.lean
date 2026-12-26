@@ -79,6 +79,16 @@ theorem bijective_unit_app_comp (adj : L ⊣ P.ι) (X : C) {Y : C} (hY : P Y) :
   -- Precomposition with the unit is the adjunction bijection, up to the full faithfulness of `ι`.
   ((fullyFaithfulι P).homEquiv.symm.trans (adj.homEquiv X ⟨Y, hY⟩)).bijective
 
+/-- Let `L` be a left adjoint of the inclusion of `P`, and let the property `R` imply `P`. If the
+morphism `f` is `R`-local, then so is its reflection `ι(L f)`. -/
+theorem isLocal_ι_map_leftAdjoint_map (adj : L ⊣ P.ι) {R : ObjectProperty C} (hR : R ≤ P)
+    {X Y : C} {f : X ⟶ Y} (hf : R.isLocal f) : R.isLocal (P.ι.map (L.map f)) := by
+  have hunit (Z : C) : R.isLocal (adj.unit.app Z) :=
+    fun _ hW ↦ bijective_unit_app_comp adj Z (hR _ hW)
+  -- This states the source of the unit as `X` rather than `(𝟭 C).obj X`, so that it rewrites.
+  have hu : f ≫ adj.unit.app Y = adj.unit.app X ≫ P.ι.map (L.map f) := (adj.unit_naturality f).symm
+  exact R.isLocal.of_precomp _ _ (hunit X) (hu ▸ R.isLocal.comp_mem _ _ hf (hunit Y))
+
 /-- For a left adjoint `L` of the inclusion of `P`, the reflection `ι(L X)` is zero exactly when `X`
 is left orthogonal to `P`, that is, has no nonzero map to an object satisfying `P`. -/
 theorem isZero_ι_obj_leftAdjoint_obj_iff [HasZeroMorphisms C] (adj : L ⊣ P.ι) {X : C} :
@@ -254,29 +264,15 @@ reflection onto `P` of the unit `X ⟶ ι(L X)` of the reflection onto `Q` is `Q
 from the reflection of `X` onto `P` to an object satisfying `Q` factors uniquely through it. -/
 theorem isLocal_reflector_map_unit_app (X : C) :
     Q.isLocal (P.ι.map ((reflector P.ι).map ((reflectorAdjunction Q.ι).unit.app X))) := by
-  let u := (reflectorAdjunction Q.ι).unit.app X
-  let Lu := P.ι.map ((reflector P.ι).map u)
-  have hP (Y : C) : (P ⊓ Q).isLocal ((reflectorAdjunction P.ι).unit.app Y) :=
-    fun _ hZ ↦ bijective_unit_app_comp _ Y hZ.1
-  have hQ (Y : C) : (P ⊓ Q).isLocal ((reflectorAdjunction Q.ι).unit.app Y) :=
-    fun _ hZ ↦ bijective_unit_app_comp _ Y hZ.2
-  -- By naturality of the unit of `P`, the map `Lu` is local for the objects satisfying both.
-  have hLu : (P ⊓ Q).isLocal Lu := by
-    refine (P ⊓ Q).isLocal.of_precomp _ _ (hP X) ?_
-    have hu : u ≫ (reflectorAdjunction P.ι).unit.app _ =
-        (reflectorAdjunction P.ι).unit.app X ≫ Lu :=
-      ((reflectorAdjunction P.ι).unit_naturality u).symm
-    exact hu ▸ (P ⊓ Q).isLocal.comp_mem _ _ (hQ X) (hP _)
-  -- Its reflection onto `Q` is a local map between such objects, hence an isomorphism.
-  refine (isLocal_iff_isIso_comp_ι_map (reflectorAdjunction Q.ι) Lu).2 ?_
-  have hPQ (Y : C) : (P ⊓ Q) ((reflector Q.ι ⋙ Q.ι).obj (P.ι.obj ((reflector P.ι).obj Y))) :=
+  -- Both reflections preserve locality for the objects satisfying `P` and `Q`. So the reflection of
+  -- the map onto `Q` is a local map between such objects, hence an isomorphism.
+  have hPQ (Y : C) : (P ⊓ Q) (Q.ι.obj ((reflector Q.ι).obj (P.ι.obj ((reflector P.ι).obj Y)))) :=
     ⟨h _ ((reflector P.ι).obj Y).property, ((reflector Q.ι).obj _).property⟩
-  refine ((P ⊓ Q).isLocal_iff_isIso _ (hPQ _) (hPQ _)).1 ?_
-  refine (P ⊓ Q).isLocal.of_precomp _ _ (hQ _) ?_
-  have hn : Lu ≫ (reflectorAdjunction Q.ι).unit.app _ = (reflectorAdjunction Q.ι).unit.app _ ≫
-      (reflector Q.ι ⋙ Q.ι).map Lu :=
-    ((reflectorAdjunction Q.ι).unit_naturality Lu).symm
-  exact hn ▸ (P ⊓ Q).isLocal.comp_mem _ _ hLu (hQ _)
+  exact (isLocal_iff_isIso_comp_ι_map (reflectorAdjunction Q.ι) _).2 <|
+    ((P ⊓ Q).isLocal_iff_isIso _ (hPQ _) (hPQ _)).1 <|
+      isLocal_ι_map_leftAdjoint_map (reflectorAdjunction Q.ι) inf_le_right <|
+        isLocal_ι_map_leftAdjoint_map (reflectorAdjunction P.ι) inf_le_left
+          fun _ hZ ↦ bijective_unit_app_comp _ X hZ.2
 
 end Inf
 
@@ -374,6 +370,7 @@ theorem map_comp_isoOfIsLocal_hom (adj : L ⊣ P.ι) {X' Y' : C} {f : X ⟶ Y} {
     P.ι.map (L.map u) ≫ (isoOfIsLocal adj f' hf' hY').hom =
       (isoOfIsLocal adj f hf hY).hom ≫ v := by
   rw [isoOfIsLocal, isoOfIsLocal]
+  -- Not a rewrite: the source of the unit is stated as `(𝟭 C).obj X`, which is `X` by definition.
   exact ObjectProperty.isoOfIsLocal_hom_naturality _ hf _ hY _ hf' _ hY' (adj.unit_naturality u) h
 
 end CategoryTheory.Adjunction

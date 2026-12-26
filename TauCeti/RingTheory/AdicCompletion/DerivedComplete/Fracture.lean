@@ -80,7 +80,7 @@ theorem derivedCompletionAtMap_app_comp_derivedCompletionAtUnit_app
   refine derivedCompletionAt_hom_ext (derivedCompleteAt_mono_of_le_saturation hT _
     (derivedCompleteAt_derivedCompletionAt_obj T _)) ?_
   exact (derivedCompletionAtUnit_app_comp_derivedCompletionAtMap_app_assoc hS M _).trans
-    (((reflectorAdjunction _).unit_naturality ((derivedCompletionAtUnit S).app M)).symm.trans
+    ((derivedCompletionAtUnit_app_comp_map T ((derivedCompletionAtUnit S).app M)).symm.trans
       (derivedCompletionAtUnit_app_comp_derivedCompletionAtMap_app_assoc hT M _).symm)
 
 variable (S T) in
@@ -165,12 +165,8 @@ theorem exists_derivedCompletionAt_hom {M N : DerivedCategory (ModuleCat.{u} A)}
     ∃ f : (derivedCompletionAt U).obj M ⟶ (derivedCompletionAt U).obj N,
       f ≫ (derivedCompletionAtMap hS).app N = (derivedCompletionAtMap hS).app M ≫ f₁ ∧
         f ≫ (derivedCompletionAtMap hT).app N = (derivedCompletionAtMap hT).app M ≫ f₂ := by
-  have hn : f₁ ≫ (derivedCompletionAtUnit T).app ((derivedCompletionAt S).obj N) =
-      (derivedCompletionAtUnit T).app ((derivedCompletionAt S).obj M) ≫
-        (derivedCompletionAt T).map f₁ :=
-    ((reflectorAdjunction _).unit_naturality f₁).symm
   refine exists_hom_derivedCompletionAt hS hT hU _ _ ?_
-  rw [Category.assoc, hn, ← Category.assoc,
+  rw [Category.assoc, ← derivedCompletionAtUnit_app_comp_map, ← Category.assoc,
     derivedCompletionAtMap_app_comp_derivedCompletionAtUnit_app hS hT, Category.assoc, h,
     Category.assoc]
 
