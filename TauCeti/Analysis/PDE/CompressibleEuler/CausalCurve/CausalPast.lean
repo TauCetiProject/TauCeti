@@ -155,6 +155,17 @@ theorem futureDomainOfDependence_inter_subset (h : D' ⊆ D)
 
 /-! ### Dependence on a subset of the initial slice -/
 
+/-- If `p` depends in `D ⊆ [t₀, ∞) × E` on a subset of the slice at the time `t₀`, then the causal
+past of `p` contains a point at every time from `t₀` to the time of `p`. -/
+theorem exists_mem_causalPast_fst_eq (hD : D ⊆ Ici t₀ ×ˢ univ) (hS : S ⊆ {t₀} ×ˢ univ)
+    (hp : p ∈ futureDomainOfDependence κ D S) {t : ℝ} (ht : t ∈ Icc t₀ p.1) :
+    ∃ q ∈ causalPast κ D p, q.1 = t := by
+  obtain ⟨J, x, hx, -⟩ := mem_causalPast.1
+    (self_mem_causalPast (κ := κ).2 (futureDomainOfDependence_subset hp))
+  obtain ⟨J', y, -, -, hy, hinext⟩ := hx.exists_isPastInextendible
+  obtain ⟨rfl, -⟩ := hinext.eq_Icc_and_mem_of_mem_futureDomainOfDependence hy hD hS hp
+  exact ⟨(t, y t), hy.mem_causalPast ht, rfl⟩
+
 /-- **Limits of points of causal pasts for shrinking cones.** Let `κ = (c, v)` be a continuous cone
 field on a locally closed subset `D` of `[t₀, ∞) × E`, with `E` finite-dimensional, and let `p` lie
 in the domain of dependence in `D` of a subset of the slice at the time `t₀`. If `ε m → 0`,

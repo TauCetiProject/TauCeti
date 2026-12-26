@@ -1,0 +1,269 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.PDE.CompressibleEuler.Development.Common
+public import TauCeti.Examples.Analysis.PDE.CompressibleEuler.Development
+import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.CausalPast
+
+/-!
+# Checks for maximal developments of data for the compressible Euler equations
+
+* **Maximal developments need not be unique.** In one space dimension, for the pressure law
+  `P = ρ²`, take the data `ρ = 1/2`, `v = 2` on `x < -1` and `ρ = 1/2`, `v = -2` on `x > 1`. The
+  sound speed is `1`, and the two constant states have the domains of dependence `x < -1 + t` and
+  `x > 1 - t`. These overlap after the time `1`. One can continue either of the two states and stop
+  the other one at the time `1`. This gives two developments which take different values at the
+  point `(2, 0)`, so they are not compatible, and there are two different maximal developments. The
+  maximal common development is the part of the intersection of the two domains before the time `1`.
+* **Constant data on a ball.** In space dimension `n ≥ 1`, for constant data of sound speed `c₀` and
+  velocity `v₀` on the ball `B(x₀, R)`, the constant solution on
+  `{t ≥ t₀, |x - x₀ - (t - t₀) v₀| < R - c₀ (t - t₀)}` is the largest development.
+-/
+
+public section
+
+open Set Metric
+
+namespace TauCeti.CompressibleEuler.Examples
+
+/-! ### Two colliding streams -/
+
+section Collision
+
+/-- The equation of state with the pressure `P = ρ²`. -/
+noncomputable def squareLaw : EquationOfState :=
+  (BarotropicEquationOfState.polytropic 1 2 one_pos two_pos).toEquationOfState
+
+/-- The state of density `1/2` and velocity `-2 σ`. For `σ = 1` and `σ = -1` this is a stream which
+moves towards the origin from the side of `σ`. -/
+noncomputable def stream (σ : ℝ) : ℝ × EuclideanSpace ℝ (Fin 1) × ℝ :=
+  (1 / 2, EuclideanSpace.single 0 (-2 * σ), 0)
+
+/-- The region `{t ≥ 0, σ x > 1 - t}`. For `σ = 1` and `σ = -1` it consists of the points which
+depend on the data on the side of `σ`. -/
+def tower (σ : ℝ) : Set (ℝ × EuclideanSpace ℝ (Fin 1)) := {q | 0 ≤ q.1 ∧ 1 - q.1 < σ * q.2 0}
+
+/-- The data of the two streams, on `|x| > 1`. -/
+noncomputable def collisionData (x : EuclideanSpace ℝ (Fin 1)) :
+    ℝ × EuclideanSpace ℝ (Fin 1) × ℝ := if 0 < x 0 then stream 1 else stream (-1)
+
+/-- The region in which the stream from the side of `σ` is continued for all times, and the other
+one up to the time `1`. -/
+def collisionDomain (σ : ℝ) : Set (ℝ × EuclideanSpace ℝ (Fin 1)) :=
+  tower σ ∪ tower (-σ) ∩ {q | q.1 < 1}
+
+open Classical in
+/-- The field which is the stream from the side of `σ` in the region of this stream, and the other
+stream elsewhere. -/
+noncomputable def collisionField (σ : ℝ) (q : ℝ × EuclideanSpace ℝ (Fin 1)) :
+    ℝ × EuclideanSpace ℝ (Fin 1) × ℝ := if q ∈ tower σ then stream σ else stream (-σ)
+
+variable {σ : ℝ}
+
+private theorem stream_mem_domain (σ : ℝ) :
+    ((stream σ).1, (stream σ).2.2) ∈ squareLaw.domain := by
+  simp [stream, squareLaw]
+
+/-- The streams have sound speed `1` and velocity `-2 σ`. -/
+theorem acousticalCone_stream (σ : ℝ) :
+    squareLaw.acousticalCone (fun _ : ℝ × EuclideanSpace ℝ (Fin 1) ↦ stream σ) =
+      fun _ ↦ (1, EuclideanSpace.single 0 (-2 * σ)) := by
+  have hc : (BarotropicEquationOfState.polytropic 1 2 one_pos two_pos).soundSpeed (1 / 2) = 1 := by
+    have h := BarotropicEquationOfState.soundSpeed_polytropic_sq one_pos two_pos
+      (one_half_pos (α := ℝ))
+    refine (sq_eq_sq₀ (BarotropicEquationOfState.soundSpeed_pos _ (by simp)).le zero_le_one).1 ?_
+    rw [h]
+    norm_num
+  rw [EquationOfState.acousticalCone_const]
+  simp only [stream, squareLaw, BarotropicEquationOfState.soundSpeed_toEquationOfState, hc]
+
+/-- The constant stream from the side of `σ = ±1` is a development of its data on `σ x > 1` over the
+region `{t ≥ 0, σ x > 1 - t}`. -/
+theorem isDevelopment_stream (hσ : σ = 1 ∨ σ = -1) :
+    squareLaw.IsDevelopment 0 ⊥ {x | 1 < σ * x 0} (fun _ ↦ stream σ) (tower σ)
+      (fun _ ↦ stream σ) := by
+  have hD : IsHalfSpaceDomain 0 (tower σ) :=
+    isHalfSpaceDomain_setOf_lt (by fun_prop) (by fun_prop) 0
+  have hslice : tower σ ∩ {0} ×ˢ univ = {0} ×ˢ {x | 1 < σ * x 0} := by
+    ext ⟨t, x⟩
+    simp only [tower, mem_inter_iff, mem_ofPred_eq, mem_prod, mem_singleton_iff, mem_univ, and_true]
+    constructor
+    · rintro ⟨⟨-, h⟩, rfl⟩
+      simpa using h
+    · rintro ⟨rfl, h⟩
+      simpa using h
+  refine ⟨hD, by simp, hslice, EquationOfState.isSolution_const hD.uniqueDiffOn _
+    (stream_mem_domain σ), by simp, by simp, ?_⟩
+  rw [acousticalCone_stream]
+  refine futureDomainOfDependence_subset.antisymm fun p hp ↦ ?_
+  -- Past causal curves from `p` move away from the origin with speed at least `1`.
+  have hclosed : IsClosed {q : ℝ × EuclideanSpace ℝ (Fin 1) | 0 ≤ q.1 ∧
+      σ * p.2 0 + (p.1 - q.1) ≤ σ * q.2 0} := by
+    rw [ofPred_and]
+    exact (isClosed_le (by fun_prop) (by fun_prop)).inter (isClosed_le (by fun_prop) (by fun_prop))
+  refine mem_futureDomainOfDependence_of_isComplete hD continuousOn_const (fun _ _ ↦ one_pos) hp
+    hclosed.isComplete (fun q hq ↦ ⟨hq.1, ?_⟩) (fun _ _ ↦ le_rfl)
+    (fun J x hx t ht ↦ ⟨(hx.mem t ht).1, ?_⟩) hslice.subset
+  · linarith [hq.2, hp.2]
+  · have h := (PiLp.norm_apply_le _ 0).trans
+      (hx.norm_sub_sub_smul_le_add (M := 1)
+        (v₀ := EuclideanSpace.single 0 (-2 * σ)) (by simp) ht p.2 p.1)
+    simp only [PiLp.sub_apply, PiLp.smul_apply, PiLp.single_apply, ite_true, smul_eq_mul, sub_self,
+      zero_smul, norm_zero, zero_add, one_mul, Real.norm_eq_abs, abs_le] at h
+    rcases hσ with rfl | rfl <;> linarith [h.1, h.2]
+
+/-- Before the time `1` the two regions do not meet. -/
+private theorem notMem_tower {q : ℝ × EuclideanSpace ℝ (Fin 1)} (hq : q ∈ tower (-σ))
+    (hq₁ : q.1 < 1) : q ∉ tower σ := fun h ↦ by
+  linarith [h.2, hq.2]
+
+private theorem collisionData_eq (hσ : σ = 1 ∨ σ = -1) {x : EuclideanSpace ℝ (Fin 1)}
+    (hx : 1 < σ * x 0) : collisionData x = stream σ := by
+  rcases hσ with rfl | rfl
+  · exact ite_eq_left (by linarith)
+  · exact ite_eq_right (by linarith)
+
+/-- **One stream wins.** The two streams on `|x| > 1` have a development in which the stream from
+the side of `σ = ±1` is continued for all times, and the other one up to the time `1`. -/
+theorem isDevelopment_collision (hσ : σ = 1 ∨ σ = -1) :
+    squareLaw.IsDevelopment 0 ⊥ {x | 1 < |x 0|} collisionData (collisionDomain σ)
+      (collisionField σ) := by
+  have hσ' : -σ = 1 ∨ -σ = -1 := by rcases hσ with rfl | rfl <;> simp
+  have h₁ : squareLaw.IsDevelopment 0 ⊥ {x | 1 < σ * x 0} collisionData (tower σ)
+      (collisionField σ) :=
+    ((isDevelopment_stream hσ).congr fun _ hq ↦ ite_eq_left hq).congr_data
+      fun _ hx ↦ collisionData_eq hσ hx
+  have h₂ : squareLaw.IsDevelopment 0 ⊥ {x | 1 < -σ * x 0} collisionData
+      (tower (-σ) ∩ {q | q.1 < 1}) (collisionField σ) :=
+    (((isDevelopment_stream hσ').inter_fst_lt one_pos).congr fun _ hq ↦
+      ite_eq_right (notMem_tower hq.1 hq.2)).congr_data fun _ hx ↦ collisionData_eq hσ' hx
+  have h := EquationOfState.IsDevelopment.iUnion (e := squareLaw) (t₀ := 0) (Λ := ⊥)
+    (Ubar := collisionData) (U := collisionField σ)
+    (S := fun b : Bool ↦ cond b {x | 1 < σ * x 0} {x | 1 < -σ * x 0})
+    (D := fun b : Bool ↦ cond b (tower σ) (tower (-σ) ∩ {q | q.1 < 1}))
+    (by rintro (_ | _) <;> assumption)
+  rw [← union_eq_iUnion, ← union_eq_iUnion] at h
+  have hS : {x : EuclideanSpace ℝ (Fin 1) | 1 < |x 0|} =
+      {x | 1 < σ * x 0} ∪ {x | 1 < -σ * x 0} := by
+    ext x
+    simp only [mem_ofPred_eq, mem_union, lt_abs]
+    rcases hσ with rfl | rfl
+    · simp
+    · simp [or_comm]
+  rwa [hS, collisionDomain]
+
+/-- The two developments are not compatible: they differ at the point `(2, 0)`. -/
+theorem not_eqOn_collision : ¬ EqOn (collisionField 1) (collisionField (-1))
+    (collisionDomain 1 ∩ collisionDomain (-1)) := by
+  have hmem (σ : ℝ) : ((2 : ℝ), (0 : EuclideanSpace ℝ (Fin 1))) ∈ tower σ := by
+    simp only [tower, mem_ofPred_eq, PiLp.zero_apply]
+    norm_num
+  intro h
+  have h₀ := h ⟨.inl (hmem 1), .inl (hmem (-1))⟩
+  rw [collisionField, collisionField, ite_eq_left (hmem 1), ite_eq_left (hmem (-1))] at h₀
+  have h₁ := congrArg (fun U ↦ U.2.1 0) h₀
+  norm_num [stream] at h₁
+
+/-- Before the time `1` the two developments have the same domain. -/
+private theorem collisionDomain_inter_fst_lt (σ : ℝ) :
+    collisionDomain σ ∩ {q | q.1 < 1} = (tower σ ∪ tower (-σ)) ∩ {q | q.1 < 1} := by
+  rw [collisionDomain, union_inter_distrib_right, inter_assoc, inter_self,
+    ← union_inter_distrib_right]
+
+/-- **The maximal common development of the two developments** consists of the points of the
+intersection of their domains before the time `1`: the slice of the intersection at the time `1` is
+empty, and the causal past of a later point crosses it. -/
+theorem maximalCommonDevelopment_collision :
+    {p ∈ collisionDomain 1 | causalPast (squareLaw.acousticalCone (collisionField 1))
+      (collisionDomain 1) p ⊆ collisionDomain (-1)} =
+      collisionDomain 1 ∩ collisionDomain (-1) ∩ {q | q.1 < 1} := by
+  have h₁ := isDevelopment_collision (σ := 1) (.inl rfl)
+  have h₂ := isDevelopment_collision (σ := -1) (.inr rfl)
+  have hdom : collisionDomain 1 ∩ {q | q.1 < 1} = collisionDomain (-1) ∩ {q | q.1 < 1} := by
+    rw [collisionDomain_inter_fst_lt, collisionDomain_inter_fst_lt, neg_neg, union_comm]
+  ext p
+  constructor
+  · rintro ⟨hp, hpast⟩
+    refine ⟨⟨hp, hpast (self_mem_causalPast.2 hp)⟩, ?_⟩
+    by_contra hp₁
+    obtain ⟨q, hq, hq₁⟩ := exists_mem_causalPast_fst_eq h₁.isHalfSpaceDomain.subset
+      (prod_mono_right (subset_univ _)) (h₁.mem_futureDomainOfDependence hp)
+      ⟨zero_le_one, not_lt.1 hp₁⟩
+    -- At the time `1` the first domain lies in `x > 0` and the second one in `x < 0`.
+    have hq₂ := (causalPast_subset hq).resolve_right fun h ↦ h.2.ne hq₁
+    have hq₃ := (hpast hq).resolve_right fun h ↦ h.2.ne hq₁
+    linarith [hq₂.2, hq₃.2]
+  · rintro ⟨⟨hp, -⟩, hp₁⟩
+    have h := h₁.inter_fst_lt one_pos
+    refine (EquationOfState.maximalCommonDevelopment h₁ h₂).2.2.2 _ _ h inter_subset_left
+      (eqOn_refl _ _) (hdom.subset.trans inter_subset_left) ?_ ⟨hp, hp₁⟩
+    -- Before the time `1` both fields are the stream in whose region the point lies.
+    rintro q ⟨hq | hq, hq₁⟩
+    · rw [collisionField, collisionField, ite_eq_left hq, neg_neg,
+        ite_eq_right (notMem_tower (σ := -1) (by rwa [neg_neg]) hq₁)]
+    · rw [collisionField, collisionField, ite_eq_left hq.1, ite_eq_right (notMem_tower hq.1 hq₁)]
+
+/-- **Maximal developments need not be unique.** The data of the two streams have two different
+maximal developments. They are not compatible. -/
+theorem exists_isMax_not_compatible : ∃ m₁ m₂ : squareLaw.Development 0 ⊥
+    {x : EuclideanSpace ℝ (Fin 1) | 1 < |x 0|} collisionData,
+      IsMax m₁ ∧ IsMax m₂ ∧ m₁ ≠ m₂ ∧ ¬ m₁.Compatible m₂ := by
+  obtain ⟨m₁, h₁, hm₁⟩ := EquationOfState.exists_maximal_development
+    (isDevelopment_collision (.inl rfl)).toDevelopment
+  obtain ⟨m₂, h₂, hm₂⟩ := EquationOfState.exists_maximal_development
+    (isDevelopment_collision (.inr rfl)).toDevelopment
+  have hnot : ¬ m₁.Compatible m₂ := fun h ↦ not_eqOn_collision
+    ((EquationOfState.Development.compatible_toDevelopment_iff _ _).1 (h.mono h₁ h₂))
+  exact ⟨m₁, m₂, hm₁, hm₂, fun h ↦ hnot (h ▸ .refl _), hnot⟩
+
+end Collision
+
+/-! ### Constant data on a ball -/
+
+/-- **Constant data on a ball have a largest development.** In space dimension `n ≥ 1`, every
+development of the constant data `(ρ₀, v₀, s₀)`, of sound speed `c₀`, on the ball `B(x₀, R)` lies
+below the constant solution on `{t ≥ t₀, |x - x₀ - (t - t₀) v₀| < R - c₀ (t - t₀)}`. -/
+theorem isTop_const_ball {n : ℕ} [NeZero n] {e : EquationOfState} {ρ s : ℝ}
+    (hz : (ρ, s) ∈ e.domain) (v₀ x₀ : EuclideanSpace ℝ (Fin n)) (t₀ R : ℝ) :
+    IsTop (isDevelopment_const_ball hz v₀ x₀ t₀ R).toDevelopment := by
+  have hU := EquationOfState.isSolution_const (e := e)
+    (isHalfSpaceDomain_Ici_prod_univ (E := EuclideanSpace ℝ (Fin n)) t₀).uniqueDiffOn v₀ hz
+  obtain ⟨-, hmax⟩ := EquationOfState.isGreatest_development_of_solution (Λ := ⊥)
+    (S := ball x₀ R) (Ubar := fun _ ↦ (ρ, v₀, s)) hU isOpen_ball (by simp) (by simp) (by simp)
+  intro d
+  obtain ⟨hsub, -⟩ := hmax d.domain d.field d.isDevelopment
+  rw [EquationOfState.Development.le_iff_domain_subset,
+    EquationOfState.IsDevelopment.domain_toDevelopment]
+  refine hsub.trans fun p hp ↦ ?_
+  have hp₀ : t₀ ≤ p.1 := (futureDomainOfDependence_subset hp).1
+  have hc₀ := e.soundSpeed_pos hz
+  rw [e.acousticalCone_const] at hp
+  refine ⟨hp₀, ?_⟩
+  -- The point at the time `t₀` of the past cone of `p` which is farthest from `x₀`.
+  set z := p.2 - x₀ - (p.1 - t₀) • v₀
+  obtain ⟨w, hw, hzw⟩ : ∃ w : EuclideanSpace ℝ (Fin n), ‖w‖ = 1 ∧ z = ‖z‖ • w := by
+    by_cases h : z = 0
+    · obtain ⟨w, hw⟩ := exists_norm_eq (EuclideanSpace ℝ (Fin n)) zero_le_one
+      exact ⟨w, hw, by simp [h]⟩
+    · exact ⟨‖z‖⁻¹ • z, norm_smul_inv_norm h, (smul_inv_smul₀ (norm_ne_zero_iff.2 h) z).symm⟩
+  have hr : 0 ≤ e.soundSpeed (ρ, s) * (p.1 - t₀) := mul_nonneg hc₀.le (sub_nonneg.2 hp₀)
+  have hy := causalPast_inter_singleton_prod_subset subset_rfl (prod_mono_right (subset_univ _)) hp
+    (show (t₀, x₀ + z + (e.soundSpeed (ρ, s) * (p.1 - t₀)) • w) ∈ _ from
+      ⟨by
+        rw [causalPast_const]
+        refine ⟨⟨le_rfl, hp₀⟩, ?_⟩
+        rw [show p.2 - (x₀ + z + (e.soundSpeed (ρ, s) * (p.1 - t₀)) • w) - (p.1 - t₀) • v₀ =
+          -((e.soundSpeed (ρ, s) * (p.1 - t₀)) • w) by simp only [z]; module, norm_neg, norm_smul,
+          hw, mul_one, Real.norm_of_nonneg hr], rfl, mem_univ _⟩)
+  have hball := mem_ball_iff_norm.1 hy.2
+  rw [show x₀ + z + (e.soundSpeed (ρ, s) * (p.1 - t₀)) • w - x₀ =
+      (‖z‖ + e.soundSpeed (ρ, s) * (p.1 - t₀)) • w by
+    rw [add_smul, ← hzw]; abel, norm_smul, hw, mul_one,
+    Real.norm_of_nonneg (add_nonneg (norm_nonneg _) hr)] at hball
+  linarith
+
+end TauCeti.CompressibleEuler.Examples
