@@ -38,8 +38,6 @@ the kernel of the screening derivation.
   transformations between two matrices of this form.
 * `TauCeti.ProjectiveGeneralLinear.exists_pointGauge_miuraMatrix_eq_operTangent_iff`: the canonical
   form has the coordinate `u² - u'`.
-* `TauCeti.ProjectiveGeneralLinear.lift_kerScreeningEquiv_unit`: the isomorphism of the differential
-  polynomials with the kernel of the screening derivation is the Miura transformation.
 * `TauCeti.ProjectiveGeneralLinear.screening_eq_zero_iff_existsUnique`: the kernel of the screening
   derivation consists of the differential polynomials in the coordinate of the oper.
 
@@ -137,16 +135,6 @@ section Screening
 
 variable {k : Type u} [CommRing k] [Invertible (2 : k)] [HasUniqueDiv k] {A : Matrix Unit Unit k}
 
-/-- The isomorphism of the differential polynomials in one indeterminate with the kernel of the
-screening derivation is the Miura transformation: the value of `kerScreeningEquiv Q` at `y = 2 u` is
-the value of `Q` at `u² - u'`. -/
-theorem lift_kerScreeningEquiv_unit (hA : A () () = 2) {B : Type v} [CommRing B] [Algebra k B]
-    (D : Derivation k B B) (u : B) (Q : DifferentialPolynomial k Unit) :
-    lift D (fun _ ↦ 2 * u) (kerScreeningEquiv hA Q : DifferentialPolynomial k Unit) =
-      lift D (fun _ ↦ u ^ 2 - D u) Q := by
-  rw [lift_kerScreeningEquiv]
-  exact congr(lift D $(funext fun _ ↦ lift_screeningKerGen_self A D rfl) Q)
-
 /-- **Differential polynomials on `PGL₂`-opers are the kernel of the screening derivation.** If `2`
 is invertible in `k` and `k` has no additive torsion, then a differential polynomial `P` is killed
 by the screening derivation attached to the Cartan matrix `[2]` exactly when there is a differential
@@ -173,14 +161,14 @@ theorem screening_eq_zero_iff_existsUnique (hA : A () () = 2) {P : DifferentialP
         fun j ↦ X (j, 0) := by
       funext
       rw [← mul_assoc, two_mul_map_invOf_two C, one_mul]
-    rw [← lift_kerScreeningEquiv_unit hA, hX, lift_X_left] at h
+    rw [← lift_kerScreeningEquiv_of_subsingleton hA, hX, lift_X_left] at h
     exact h.symm
   constructor
   · intro hP
     obtain ⟨Q, hQ⟩ := (kerScreeningEquiv hA).surjective ⟨P, Derivation.mem_kerSubalgebra.2 hP⟩
     refine ⟨Q, fun B _ _ D u q hq ↦ ?_, fun Q' hQ' ↦ ?_⟩
     · rw [(exists_pointGauge_miuraMatrix_eq_operTangent_iff D (hreg B)).1 hq,
-        ← lift_kerScreeningEquiv_unit hA, hQ]
+        ← lift_kerScreeningEquiv_of_subsingleton hA, hQ]
     · exact (kerScreeningEquiv hA).injective ((Subtype.ext (huniv hQ')).trans hQ.symm)
   · rintro ⟨Q, hQ, -⟩
     exact Derivation.mem_kerSubalgebra.1 (huniv hQ ▸ SetLike.coe_mem _)

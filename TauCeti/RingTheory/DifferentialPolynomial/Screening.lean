@@ -436,6 +436,17 @@ theorem lift_kerScreeningEquiv [HasUniqueDiv k] (hA : A i i = 2) {B : Type*} [Co
       lift D (fun j ↦ lift D y (screeningKerGen A i j)) P := by
   rw [coe_kerScreeningEquiv_apply, map_lift _ _ (lift_deriv D y)]
 
+/-- If there is only one indeterminate `y`, then the value at `y = 2 u` of the element of the kernel
+which corresponds to `P` is the value of `P` at `u² - u'`. -/
+theorem lift_kerScreeningEquiv_of_subsingleton [HasUniqueDiv k] [Subsingleton ι] (hA : A i i = 2)
+    {B : Type*} [CommRing B] [Algebra k B] (D : Derivation k B B) (u : B)
+    (P : DifferentialPolynomial k ι) :
+    lift D (fun _ ↦ 2 * u) (kerScreeningEquiv hA P : DifferentialPolynomial k ι) =
+      lift D (fun _ ↦ u ^ 2 - D u) P := by
+  have h (j : ι) : lift D (fun _ ↦ 2 * u) (screeningKerGen A i j) = u ^ 2 - D u := by
+    rw [Subsingleton.elim j i, lift_screeningKerGen_self A D rfl]
+  simp only [lift_kerScreeningEquiv, h]
+
 end Kernel
 
 end TauCeti.DifferentialPolynomial
