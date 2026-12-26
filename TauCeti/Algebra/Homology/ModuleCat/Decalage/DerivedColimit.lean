@@ -84,6 +84,21 @@ instance : PreservesColimitsOfShape J (quotientTorsionBy f) where
 
 end ModuleCat
 
+private lemma isIso_map_colimitPost {C D E : Type*} [Category* C] [Category* D] [Category* E]
+    (F : J ⥤ C) (G : C ⥤ D) (H : D ⥤ E) [HasColimit F] [HasColimit (F ⋙ G)]
+    [PreservesColimit (F ⋙ G) H] [PreservesColimit F (G ⋙ H)] :
+    IsIso (H.map (colimit.post F G)) := by
+  have h : (preservesColimitIso H (F ⋙ G)).inv ≫ H.map (colimit.post F G) =
+      colimit.post F (G ⋙ H) := by
+    apply colimit.hom_ext
+    intro j
+    rw [ι_preservesColimitIso_inv_assoc, ← Functor.map_comp, colimit.ι_post]
+    exact (colimit.ι_post F (G ⋙ H) j).symm
+  have : IsIso ((preservesColimitIso H (F ⋙ G)).inv ≫ H.map (colimit.post F G)) := by
+    rw [h]
+    infer_instance
+  exact IsIso.of_isIso_comp_left (preservesColimitIso H (F ⋙ G)).inv (H.map (colimit.post F G))
+
 namespace CochainComplex
 
 variable {f : R} (hf : IsRegular f)
@@ -107,16 +122,7 @@ instance quasiIso_colimitPost_resolvedPrincipalDecalage
   rw [quasiIsoAt_iff_isIso_homologyMap]
   let H := HomologicalComplex.homologyFunctor (ModuleCat.{u} R) (ComplexShape.up ℤ) q
   let G := resolvedPrincipalDecalage hf
-  have h : (preservesColimitIso H (F ⋙ G)).inv ≫ H.map (colimit.post F G) =
-      colimit.post F (G ⋙ H) := by
-    apply colimit.hom_ext
-    intro j
-    rw [ι_preservesColimitIso_inv_assoc, ← Functor.map_comp, colimit.ι_post]
-    exact (colimit.ι_post F (G ⋙ H) j).symm
-  have : IsIso ((preservesColimitIso H (F ⋙ G)).inv ≫ H.map (colimit.post F G)) := by
-    rw [h]
-    infer_instance
-  exact IsIso.of_isIso_comp_left (preservesColimitIso H (F ⋙ G)).inv (H.map (colimit.post F G))
+  exact isIso_map_colimitPost F G H
 
 end CochainComplex
 
@@ -134,5 +140,20 @@ def principalDecalageColimitIso (F : J ⥤ CochainComplex (ModuleCat.{u} R) ℤ)
       (principalDecalage hf).obj (Q.obj (colimit F)) :=
   asIso (Q.map (colimit.post F (resolvedPrincipalDecalage hf))) ≪≫
     ((principalDecalageResolutionIso hf).app (colimit F)).symm
+
+/-- Décalage preserves colimits of any exact shape for which derived cohomology
+commutes with colimits. -/
+lemma preservesColimitsOfShape_principalDecalage
+    [HasColimitsOfShape J (DerivedCategory (ModuleCat.{u} R))]
+    [∀ n : ℤ, PreservesColimitsOfShape J (homologyFunctor (ModuleCat.{u} R) n)] :
+    PreservesColimitsOfShape J (principalDecalage hf) where
+  preservesColimit {F} := by
+    have : IsIso (colimit.post F (principalDecalage hf)) := by
+      rw [isIso_iff]
+      intro q
+      have : PreservesColimitsOfShape J (principalDecalage hf ⋙ homologyFunctor _ q) :=
+        preservesColimitsOfShape_of_natIso (principalDecalageHomologyIso hf q)
+      exact isIso_map_colimitPost F _ _
+    exact preservesColimit_of_isIso_post _ _
 
 end DerivedCategory
