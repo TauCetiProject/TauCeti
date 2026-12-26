@@ -8,237 +8,253 @@ module
 public import TauCeti.Analysis.Matrix.EnergyNorm
 public import TauCeti.Analysis.Matrix.IterativeMethods.Richardson
 public import TauCeti.Analysis.Matrix.IterativeMethods.WeightedApproximation
-import TauCeti.LinearAlgebra.Matrix.PosSemidef.WeightedPower
+import TauCeti.Algebra.Order.Field.Power
+import TauCeti.Analysis.CStarAlgebra.SelfAdjointSpectrumInterval
+import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.Sqrt
 
 /-!
 # Symmetric two-grid convergence in the energy norm
 
-At a Galerkin level with a symmetric smoother `S = 1 - W⁻¹ A`, `A ≤ W`, the two-grid matrix
-`M = S ^ m K S ^ m` with `m` pre- and `m` post-smoothing steps is self-adjoint and positive for the
-energy inner product of the fine matrix `A`. So its energy norm is its spectral radius. If the
-weighted approximation property `A⁻¹ - p A_c⁻¹ r ≤ C W⁻¹` holds, then with `ν = 2 m`
+In the Galerkin setting of a multigrid hierarchy, let the smoother at the fine level be symmetric:
+`N = W⁻¹` with `W` Hermitian and `A ≤ W`, where `A` is the fine matrix. If the inverse defect
+satisfies `A⁻¹ − p A_c⁻¹ r ≤ C_A W⁻¹`, the two-grid matrix `M` with `m ≥ 1` pre- and
+post-smoothing steps satisfies, with `ν = 2m` (Hackbusch, Theorem 11.55):
 
-`‖M‖_A ≤ C η₀(ν)` if `C ≤ 1 + ν`, and `‖M‖_A ≤ (1 - 1 / C) ^ ν` otherwise,
+* its energy norm `‖M‖_A` is its spectral radius, the greatest absolute value of a point of its
+  spectrum;
+* `‖M‖_A ≤ C_A η₀(ν)` if `C_A ≤ 1 + ν`, and `‖M‖_A ≤ (1 − 1/C_A)^ν` otherwise;
+* this bound is below `1`.
 
-where `η₀` is `TauCeti.richardsonEta`. The bound is less than one for `m ≥ 1`, whatever the
-constant `C`, so the two-grid method converges at a rate that depends only on `C` and `m`.
+This is `TauCeti.LevelHierarchy.symmetricTwoGrid_energyOpNorm`.
 
-The estimate is proved in the Loewner order. The energy-orthogonal projection `A K` is bounded by
-both `A` and `C A W⁻¹ A`, hence by every convex combination `α A + (1 - α) C A W⁻¹ A`. Since
-`W⁻¹ A = 1 - S`, conjugating by `S ^ m` gives `A M ≤ A S ^ ν (α + (1 - α) C (1 - S))`. The
-right-hand side is bounded by `Matrix.PosSemidef.sub_mul_pow_mul_one_add_nsmul` for the scaled
-smoother `c⁻¹ S`, that is, by `A S ^ ν (1 + ν (1 - c⁻¹ S)) ≤ c ^ ν A` for `c > 0`. For `C ≤ 1 + ν`
-take `α = 0` and `c = ν / (ν + 1)`, where the left-hand side is `(ν + 1) A S ^ ν (1 - S)`. For
-`C > 1 + ν` take `α = 1 - ν / (C - 1)` and `c = 1 - 1 / C`, where the two linear factors agree.
+Conjugation by `L = A^{1/2}` turns `M` into the positive semidefinite matrix
+`B = (1 − Y)^m Q̂ (1 − Y)^m` with `Y = L W⁻¹ L` and `Q̂ = L (A⁻¹ − p A_c⁻¹ r) L`, and
+`0 ≤ Y ≤ 1`, `0 ≤ Q̂ ≤ 1` and `Q̂ ≤ C_A Y`. For every `α ∈ [0, 1]`, `Q̂ ≤ (1 − α) + α C_A Y`,
+so `B` is at most the polynomial `(1 − ξ)^ν (1 − α + α C_A ξ)` evaluated at `Y`. The choice
+`α = 1` gives the first bound, and `α = ν / (C_A − 1)`, which is at most `1` when
+`C_A ≥ 1 + ν`, gives the second. The operator part
+(`TauCeti.norm_one_sub_pow_mul_mul_one_sub_pow_le`) is proved in a normed algebra with an
+isometric continuous functional calculus for self-adjoint elements, such as a C⋆-algebra.
 
 ## Main results
 
-* `TauCeti.LevelHierarchy.IsGalerkinLevel.posSemidef_mul_twoGridMatrix`: `0 ≤ A M`.
-* `TauCeti.LevelHierarchy.IsGalerkinLevel.posSemidef_smul_sub_mul_twoGridMatrix`: the two-grid
-  bound in the Loewner order, `A M ≤ ρ A`.
-* `TauCeti.LevelHierarchy.symmetricTwoGrid_energyOpNorm`: **symmetric two-grid convergence**.
+* `TauCeti.one_sub_pow_mul_le_one_sub_one_div_pow`: for `c > 1` and `ξ ≤ 1`,
+  `(1 − ξ)^ν (1 − α + α c ξ) ≤ (1 − 1/c)^ν` with `α = ν / (c − 1)`.
+* `TauCeti.norm_one_sub_pow_mul_mul_one_sub_pow_le_of_forall_le`: if `0 ≤ y ≤ 1`, `0 ≤ q ≤ 1`,
+  `q ≤ c y`, `α ∈ [0, 1]`, and `(1 − ξ)^{2m} (1 − α + α c ξ) ≤ β` on `[0, 1]`, then
+  `‖(1 − y)^m q (1 − y)^m‖ ≤ β`.
+* `TauCeti.norm_one_sub_pow_mul_mul_one_sub_pow_le`: under the same hypotheses on `y` and `q` and
+  `c ≥ 0`, `‖(1 − y)^m q (1 − y)^m‖` is at most `c η₀(2m)` if `c ≤ 1 + 2m` and `(1 − 1/c)^{2m}`
+  otherwise.
+* `TauCeti.LevelHierarchy.sqrt_mul_twoGridMatrix`: for positive definite `A`, conjugation by
+  `A^{1/2}` turns the two-grid matrix into `(1 − L N L)^ν₂ (L (A⁻¹ − p A_c⁻¹ r) L) (1 − L N L)^ν₁`.
+* `TauCeti.LevelHierarchy.symmetricTwoGrid_energyOpNorm`: symmetric two-grid convergence in the
+  energy norm.
 
 ## References
 
-* W. Hackbusch, *Iterative Solution of Large Sparse Systems of Equations*, 2nd ed., Applied
-  Mathematical Sciences 95, Springer, 2016, Theorem 11.55, (11.86), p. 309.
-* B. J. Braams, [lean-NASC](https://github.com/bjbraams/lean-NASC), `NASC/Multilevel.lean` at commit
-  `609a366`: `NASC.norm_symmetricTwoGrid_le` is an earlier formalization, in operator form, of the
-  bound `C η₀(2 m)` for a positive smoother.
+* Wolfgang Hackbusch, *Iterative Solution of Large Sparse Systems of Equations*, second edition,
+  Applied Mathematical Sciences 95, Springer, 2016, Theorem 11.55 with (11.86), p. 309, and
+  (11.81), p. 308, for the symmetric smoother.
+* A symmetric two-grid bound `C η₀(2m)` for a positive smoother is
+  `NASC.norm_symmetricTwoGrid_le` in Bastiaan J. Braams's lean-NASC, `NASC/Multilevel.lean`
+  (https://github.com/bjbraams/lean-NASC).
 -/
 
 public section
 
-open Matrix
-open scoped ComplexOrder
+open scoped Matrix.Norms.L2Operator ComplexOrder MatrixOrder
 
-namespace TauCeti.LevelHierarchy
+namespace TauCeti
 
-section Field
-
-variable {K : Type*} [Field K] [PartialOrder K] [StarRing K] {H : LevelHierarchy K}
-  {W : (ℓ : ℕ) → Matrix (Fin (H.size ℓ)) (Fin (H.size ℓ)) K} {ℓ : ℕ}
-
-/-- For a symmetric smoother `S`, the two-grid matrix in the energy form:
-`A M^TG(m, m) = (S ^ m)ᴴ (A K) S ^ m`, where `K` is the coarse-grid correction. -/
-theorem IsSymmetricSmoother.mul_twoGridMatrix (hW : H.IsSymmetricSmoother W ℓ) (m : ℕ) :
-    H.A (ℓ + 1) * H.twoGridMatrix m m ℓ =
-      (H.smoother (ℓ + 1) ^ m)ᴴ * (H.A (ℓ + 1) * H.coarseCorrection ℓ) *
-        H.smoother (ℓ + 1) ^ m := by
-  rw [twoGridMatrix_def, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-    ← hW.conjTranspose_smoother_pow_mul m, Matrix.mul_assoc _ (H.A (ℓ + 1))]
-
-/-- **Positivity of the symmetric two-grid matrix.** At a Galerkin level with a symmetric smoother,
-`A M^TG(m, m)` is positive semidefinite: the two-grid matrix with `m` pre- and `m` post-smoothing
-steps is self-adjoint and positive for the energy inner product. -/
-theorem IsGalerkinLevel.posSemidef_mul_twoGridMatrix (hG : H.IsGalerkinLevel ℓ)
-    (hW : H.IsSymmetricSmoother W ℓ) (m : ℕ) :
-    (H.A (ℓ + 1) * H.twoGridMatrix m m ℓ).PosSemidef := by
-  rw [hW.mul_twoGridMatrix m]
-  exact hG.posSemidef_mul_coarseCorrection.conjTranspose_mul_mul_same _
-
-end Field
-
-section Smoothing
-
-variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] {A S : Matrix n n 𝕜}
-
-/-- The smoothing estimate `Matrix.PosSemidef.sub_mul_pow_mul_one_add_nsmul` for the scaled matrix
-`c⁻¹ S`: `A S ^ ν (1 + ν (1 - c⁻¹ S)) ≤ c ^ ν A` for `c > 0`. -/
-private theorem posSemidef_pow_smul_sub_mul_pow_mul (hA : A.PosSemidef)
-    (hS : (A * S).PosSemidef) {c : ℝ} (hc : 0 < c) (ν : ℕ) :
-    (c ^ ν • A - A * S ^ ν * (1 + ν • (1 - c⁻¹ • S))).PosSemidef := by
-  have hcS : (A * (c⁻¹ • S)).PosSemidef := by
-    rw [Matrix.mul_smul]
-    exact hS.smul (inv_pos.2 hc).le
-  convert (hA.sub_mul_pow_mul_one_add_nsmul hcS ν).smul (pow_nonneg hc.le ν) using 1
-  rw [smul_sub (c ^ ν), smul_pow, Matrix.mul_smul, Matrix.smul_mul, smul_smul, ← mul_pow,
-    mul_inv_cancel₀ hc.ne', one_pow, one_smul]
-
-/-- The smoothing estimate `A S ^ ν (1 - S) ≤ η₀(ν) A`, if `A` and `A S` are positive
-semidefinite. -/
-private theorem posSemidef_richardsonEta_smul_sub_mul_pow_mul (hA : A.PosSemidef)
-    (hS : (A * S).PosSemidef) (ν : ℕ) :
-    (richardsonEta ν • A - A * S ^ ν * (1 - S)).PosSemidef := by
-  rcases Nat.eq_zero_or_pos ν with rfl | hν0
-  · simpa [Matrix.mul_sub] using hS
-  -- Take `c = ν / (ν + 1)`: then `1 + ν (1 - c⁻¹ S) = (ν + 1) (1 - S)`.
-  have hν : (0 : ℝ) < ν := Nat.cast_pos.2 hν0
-  have hν1 : (0 : ℝ) < (ν : ℝ) + 1 := by positivity
-  have hlin : (1 : Matrix n n 𝕜) + ν • (1 - ((ν : ℝ) / (ν + 1))⁻¹ • S) =
-      ((ν : ℝ) + 1) • (1 - S) := by
-    rw [← Nat.cast_smul_eq_nsmul ℝ]
-    match_scalars <;> field_simp
-    ring
-  convert (posSemidef_pow_smul_sub_mul_pow_mul hA hS (div_pos hν hν1) ν).smul
-    (inv_pos.2 hν1).le using 1
-  have hη : richardsonEta ν = ((ν : ℝ) + 1)⁻¹ * ((ν : ℝ) / (ν + 1)) ^ ν := by
-    rw [richardsonEta_def, div_pow, pow_succ]
+/-- For `c > 1` and `ξ ≤ 1`, with `α = ν / (c − 1)`, `(1 − ξ)^ν (1 − α + α c ξ) ≤ (1 − 1/c)^ν`;
+equality holds at `ξ = 1/c`. -/
+theorem one_sub_pow_mul_le_one_sub_one_div_pow {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {c ξ : 𝕜} (hc : 1 < c) (hξ : ξ ≤ 1) (ν : ℕ) :
+    (1 - ξ) ^ ν * (1 - ν / (c - 1) + ν / (c - 1) * c * ξ) ≤ (1 - 1 / c) ^ ν := by
+  have hc1 : c - 1 ≠ 0 := (sub_pos.2 hc).ne'
+  have hc0 : 0 < c := zero_lt_one.trans hc
+  -- With `s = c (1 − ξ) / (c − 1)`, the left side is `(1 − 1/c)^ν s^ν (1 + ν (1 − s))`.
+  set s := c * (1 - ξ) / (c - 1) with hs
+  have hs0 : 0 ≤ s := div_nonneg (mul_nonneg hc0.le (sub_nonneg.2 hξ)) (sub_pos.2 hc).le
+  have h1 : 1 - ξ = (1 - 1 / c) * s := by
+    rw [hs]
     field_simp
-  rw [hlin, Matrix.mul_smul, smul_sub (_⁻¹), smul_smul, inv_smul_smul₀ hν1.ne', hη]
+  have h2 : 1 - ν / (c - 1) + ν / (c - 1) * c * ξ = 1 + ν * (1 - s) := by
+    rw [hs]
+    field_simp
+    ring
+  rw [h1, h2, mul_pow, mul_assoc]
+  exact mul_le_of_le_one_right (pow_nonneg (sub_nonneg.2 ((div_le_one hc0).2 hc.le)) ν)
+    (pow_mul_one_add_mul_one_sub_le_one hs0 ν)
 
-end Smoothing
+section Algebra
 
-variable {𝕜 : Type*} [RCLike 𝕜] {H : LevelHierarchy 𝕜}
-  {W : (ℓ : ℕ) → Matrix (Fin (H.size ℓ)) (Fin (H.size ℓ)) 𝕜} {ℓ m : ℕ} {C : ℝ}
+variable {A : Type*} [NormedRing A] [StarRing A] [NormedAlgebra ℝ A] [PartialOrder A]
+  [StarOrderedRing A] [StarModule ℝ A] [IsometricContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
+  [NonnegSpectrumClass ℝ A]
 
-/-- At a Galerkin level with a symmetric smoother `S` and the weighted approximation property with
-constant `C`, `A M^TG(m, m) ≤ A S ^ (2 m) (α + (1 - α) C (1 - S))` for `0 ≤ α ≤ 1`. -/
-private theorem IsGalerkinLevel.posSemidef_mul_smoother_pow_mul_sub_mul_twoGridMatrix
-    (hG : H.IsGalerkinLevel ℓ) (hW : H.IsSymmetricSmoother W ℓ)
-    (hC : (C • (W (ℓ + 1))⁻¹ -
-      ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ)).PosSemidef)
-    {α : ℝ} (hα0 : 0 ≤ α) (hα1 : α ≤ 1) :
-    (H.A (ℓ + 1) * H.smoother (ℓ + 1) ^ (2 * m) *
-        (α • 1 + ((1 - α) * C) • (1 - H.smoother (ℓ + 1))) -
-      H.A (ℓ + 1) * H.twoGridMatrix m m ℓ).PosSemidef := by
-  have hA := hG.posDef_fine
-  rw [hW.mul_twoGridMatrix m]
-  set A := H.A (ℓ + 1)
-  set S := H.smoother (ℓ + 1)
-  set T := α • (1 : Matrix _ _ 𝕜) + ((1 - α) * C) • (1 - S) with hT
-  -- `A K ≤ A T`, a convex combination of `A K ≤ A` and `A K ≤ C A W⁻¹ A`.
-  have hK : (A * T - A * H.coarseCorrection ℓ).PosSemidef := by
-    have h1 : (A - A * H.coarseCorrection ℓ).PosSemidef := by
-      rw [hG.mul_coarseCorrection_eq_sub, sub_sub_cancel]
-      exact hG.posDef_coarse.posSemidef.conjTranspose_mul_mul_same _
-    have h2 := posSemidef_smul_sub_mul_coarseCorrection hA.isHermitian hA.isUnit hC
-    convert (h1.smul hα0).add (h2.smul (sub_nonneg.2 hα1)) using 1
-    rw [hW.mul_inv_weight_mul, hT, Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul,
-      Matrix.mul_one]
-    module
-  -- Conjugate by `S ^ m`, which commutes with `T`.
-  have hcomm : Commute T S :=
-    ((Commute.one_left _).smul_left α).add_left
-      (((Commute.one_left _).sub_left (Commute.refl S)).smul_left _)
-  convert hK.conjTranspose_mul_mul_same (S ^ m) using 1
-  rw [Matrix.mul_sub, Matrix.sub_mul, hW.conjTranspose_smoother_pow_mul_mul hcomm m]
+/-- **Interpolated two-grid bound.** In a normed algebra with an isometric continuous functional
+calculus for self-adjoint elements, let `0 ≤ y ≤ 1`, `0 ≤ q ≤ 1` and `q ≤ c • y`. If
+`0 ≤ α ≤ 1` and `(1 − ξ)^{2m} (1 − α + α c ξ) ≤ β` for every `ξ ∈ [0, 1]`, then
+`‖(1 − y)^m q (1 − y)^m‖ ≤ β`. -/
+theorem norm_one_sub_pow_mul_mul_one_sub_pow_le_of_forall_le {y q : A} {c α β : ℝ}
+    (hy0 : 0 ≤ y) (hy1 : y ≤ 1) (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hqc : q ≤ c • y)
+    (hα0 : 0 ≤ α) (hα1 : α ≤ 1) (m : ℕ)
+    (hβ : ∀ ξ ∈ Set.Icc (0 : ℝ) 1, (1 - ξ) ^ (2 * m) * (1 - α + α * c * ξ) ≤ β) :
+    ‖(1 - y) ^ m * q * (1 - y) ^ m‖ ≤ β := by
+  have hy : IsSelfAdjoint y := .of_nonneg hy0
+  have hT : IsSelfAdjoint ((1 - y) ^ m) := ((IsSelfAdjoint.one A).sub hy).pow m
+  have hβ0 : 0 ≤ β := (sub_nonneg.2 hα1).trans (by simpa using hβ 0 ⟨le_rfl, zero_le_one⟩)
+  -- `q` lies below the convex combination `r = (1 − α) + α c y` of its upper bounds `1`, `c y`.
+  set r := 1 - algebraMap ℝ A α + algebraMap ℝ A α * algebraMap ℝ A c * y
+  have hqr : q ≤ r := by
+    have h : r - q = α • (c • y - q) + (1 - α) • (1 - q) := by
+      simp only [r, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, mul_smul_comm]
+      module
+    rw [← sub_nonneg, h]
+    exact add_nonneg (smul_nonneg hα0 (sub_nonneg.2 hqc))
+      (smul_nonneg (sub_nonneg.2 hα1) (sub_nonneg.2 hq1))
+  -- `(1 − y)^m r (1 − y)^m` is a polynomial in `y`, at most `β` on the spectrum `⊆ [0, 1]`.
+  have hcfc := cfc_polynomial ((1 - Polynomial.X) ^ m *
+    (1 - Polynomial.C α + Polynomial.C α * Polynomial.C c * Polynomial.X) *
+      (1 - Polynomial.X) ^ m) y
+  simp only [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_add,
+    Polynomial.eval_one, Polynomial.eval_C, Polynomial.eval_X, map_mul, map_pow, map_sub, map_add,
+    map_one, Polynomial.aeval_C, Polynomial.aeval_X] at hcfc
+  have hle : (1 - y) ^ m * r * (1 - y) ^ m ≤ algebraMap ℝ A β := by
+    rw [← hcfc]
+    refine cfc_le_algebraMap _ β y (fun ξ hξ ↦ ?_) (by fun_prop) hy
+    have hξ1 : ξ ≤ 1 := (le_algebraMap_iff_spectrum_le hy).1 (by rwa [map_one]) ξ hξ
+    calc (1 - ξ) ^ m * (1 - α + α * c * ξ) * (1 - ξ) ^ m =
+        (1 - ξ) ^ (2 * m) * (1 - α + α * c * ξ) := by ring
+      _ ≤ β := hβ ξ ⟨spectrum_nonneg_of_nonneg hy0 hξ, hξ1⟩
+  have hB0 : 0 ≤ (1 - y) ^ m * q * (1 - y) ^ m := hT.conjugate_nonneg hq0
+  have hB := (hT.conjugate_le_conjugate hqr).trans hle
+  -- A nonnegative element below `β` has its spectrum in `[0, β]`, hence norm at most `β`.
+  have hBsa := IsSelfAdjoint.of_nonneg hB0
+  refine (hBsa.norm_le_iff_spectrum_subset_Icc hβ0).2 fun x hx ↦
+    ⟨(neg_nonpos.2 hβ0).trans (spectrum_nonneg_of_nonneg hB0 hx),
+      (le_algebraMap_iff_spectrum_le hBsa).1 hB x hx⟩
 
-/-- **The symmetric two-grid bound in the Loewner order.** At a Galerkin level with a symmetric
-smoother, if `A⁻¹ - p A_c⁻¹ r ≤ C W⁻¹`, then `A M^TG(m, m) ≤ ρ A` for the two-grid matrix with `m`
-pre- and `m` post-smoothing steps, where `ρ = C η₀(2 m)` if `C ≤ 1 + 2 m` and
-`ρ = (1 - 1 / C) ^ (2 m)` otherwise. -/
-theorem IsGalerkinLevel.posSemidef_smul_sub_mul_twoGridMatrix (hG : H.IsGalerkinLevel ℓ)
-    (hW : H.IsSymmetricSmoother W ℓ)
-    (hC : (C • (W (ℓ + 1))⁻¹ -
-      ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ)).PosSemidef) (m : ℕ) :
-    ((if C ≤ 1 + 2 * m then C * richardsonEta (2 * m) else (1 - 1 / C) ^ (2 * m)) • H.A (ℓ + 1) -
-      H.A (ℓ + 1) * H.twoGridMatrix m m ℓ).PosSemidef := by
-  rcases Nat.eq_zero_or_pos (H.size (ℓ + 1)) with h0 | hsize
-  · have : IsEmpty (Fin (H.size (ℓ + 1))) := by rw [h0]; infer_instance
-    rw [Subsingleton.elim (_ - _) 0]
-    exact .zero
-  have hC0 : 0 ≤ C := hG.nonneg_of_posSemidef_smul_inv_sub hW hC hsize
-  have hA := hG.posDef_fine.posSemidef
-  have hAS := hW.posSemidef_mul_smoother hA
+/-- **The symmetric two-grid bound** (Hackbusch, Theorem 11.55, operator form). In a normed
+algebra with an isometric continuous functional calculus for self-adjoint elements, let
+`0 ≤ y ≤ 1`, `0 ≤ q ≤ 1` and `q ≤ c • y` with `c ≥ 0`. Then `‖(1 − y)^m q (1 − y)^m‖` is at most
+`c η₀(2m)` if `c ≤ 1 + 2m`, and at most `(1 − 1/c)^{2m}` otherwise. -/
+theorem norm_one_sub_pow_mul_mul_one_sub_pow_le {y q : A} {c : ℝ} (hc : 0 ≤ c)
+    (hy0 : 0 ≤ y) (hy1 : y ≤ 1) (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hqc : q ≤ c • y) (m : ℕ) :
+    ‖(1 - y) ^ m * q * (1 - y) ^ m‖ ≤
+      if c ≤ 1 + 2 * m then c * richardsonEta (2 * m) else (1 - 1 / c) ^ (2 * m) := by
   split_ifs with h
-  · -- `α = 0`: use `A S ^ ν (1 - S) ≤ η₀(ν) A`.
-    convert ((posSemidef_richardsonEta_smul_sub_mul_pow_mul hA hAS (2 * m)).smul hC0).add
-      (hG.posSemidef_mul_smoother_pow_mul_sub_mul_twoGridMatrix hW hC (m := m) le_rfl
-        zero_le_one) using 1
-    rw [zero_smul, zero_add, sub_zero, one_mul, Matrix.mul_smul, smul_sub, smul_smul]
-    abel
-  · -- `α = 1 - ν / (C - 1)` and `c = 1 - 1 / C`: the two linear factors agree.
-    have hCν : ((2 * m : ℕ) : ℝ) + 1 < C := by push_cast; linarith
-    have hC1 : 0 < C - 1 := by linarith [Nat.cast_nonneg (α := ℝ) (2 * m)]
-    have hCpos : 0 < C := by linarith
-    have hc : 1 - 1 / C = (C - 1) / C := by field_simp
-    have hα0 : 0 ≤ 1 - ((2 * m : ℕ) : ℝ) / (C - 1) := by
-      rw [sub_nonneg, div_le_one hC1]
+  · refine norm_one_sub_pow_mul_mul_one_sub_pow_le_of_forall_le hy0 hy1 hq0 hq1 hqc
+      zero_le_one le_rfl m fun ξ hξ ↦ ?_
+    calc (1 - ξ) ^ (2 * m) * (1 - 1 + 1 * c * ξ) = c * (ξ * (1 - ξ) ^ (2 * m)) := by ring
+      _ ≤ c * richardsonEta (2 * m) :=
+        mul_le_mul_of_nonneg_left (mul_one_sub_pow_le_richardsonEta hξ.2 _) hc
+  · have hc1 : 1 < c := by
+      have : (0 : ℝ) ≤ m := m.cast_nonneg
       linarith
-    have hα1 : 1 - ((2 * m : ℕ) : ℝ) / (C - 1) ≤ 1 := sub_le_self _ (by positivity)
-    convert (posSemidef_pow_smul_sub_mul_pow_mul hA hAS (div_pos hC1 hCpos) (2 * m)).add
-      (hG.posSemidef_mul_smoother_pow_mul_sub_mul_twoGridMatrix hW hC (m := m) hα0 hα1) using 1
-    have hlin : (1 : Matrix _ _ 𝕜) + (2 * m) • (1 - ((C - 1) / C)⁻¹ • H.smoother (ℓ + 1)) =
-        (1 - ((2 * m : ℕ) : ℝ) / (C - 1)) • 1 +
-          ((1 - (1 - ((2 * m : ℕ) : ℝ) / (C - 1))) * C) • (1 - H.smoother (ℓ + 1)) := by
-      rw [← Nat.cast_smul_eq_nsmul ℝ]
-      match_scalars <;> field_simp <;> ring
-    rw [hlin, hc]
-    abel
+    have hα : ((2 * m : ℕ) : ℝ) / (c - 1) ≤ 1 :=
+      (div_le_one (sub_pos.2 hc1)).2 (by push_cast; linarith)
+    exact norm_one_sub_pow_mul_mul_one_sub_pow_le_of_forall_le hy0 hy1 hq0 hq1 hqc
+      (div_nonneg (Nat.cast_nonneg _) (sub_pos.2 hc1).le) hα m
+      fun ξ hξ ↦ one_sub_pow_mul_le_one_sub_one_div_pow hc1 hξ.2 (2 * m)
 
-/-- **Symmetric two-grid convergence** (Hackbusch, Theorem 11.55). At a nonempty Galerkin fine
-level with a symmetric smoother with weight `W`, suppose that `A⁻¹ - p A_c⁻¹ r ≤ C_A W⁻¹` in the
-Loewner order. Then the two-grid matrix with `m ≥ 1` pre- and `m` post-smoothing steps has energy
-norm equal to its spectral radius; with `ν = 2 m` this norm is at most `C_A η₀(ν)` if
-`C_A ≤ 1 + ν` and at most `(1 - 1 / C_A) ^ ν` otherwise, and this bound is less than one. -/
-theorem symmetricTwoGrid_energyOpNorm {C_A : ℝ} (hm : 1 ≤ m) (hsize : 0 < H.size (ℓ + 1))
-    (hG : H.IsGalerkinLevel ℓ) (hW : H.IsSymmetricSmoother W ℓ)
+end Algebra
+
+namespace LevelHierarchy
+
+open Matrix
+
+variable {𝕜 : Type*} [RCLike 𝕜] (H : LevelHierarchy 𝕜)
+
+/-- **The two-grid matrix in the energy scale.** If the fine matrix `A` is positive definite, then
+`L = A^{1/2}` conjugates the smoother `S = 1 − N A` into `1 − L N L` and the two-grid matrix
+into `(1 − L N L)^ν₂ (L (A⁻¹ − p A_c⁻¹ r) L) (1 − L N L)^ν₁`:
+`L M^TG(ν₁, ν₂) = (1 − L N L)^ν₂ (L (A⁻¹ − p A_c⁻¹ r) L) (1 − L N L)^ν₁ L`. -/
+theorem sqrt_mul_twoGridMatrix {ℓ : ℕ} (hA : (H.A (ℓ + 1)).PosDef) (ν₁ ν₂ : ℕ) :
+    CFC.sqrt (H.A (ℓ + 1)) * H.twoGridMatrix ν₁ ν₂ ℓ =
+      (1 - CFC.sqrt (H.A (ℓ + 1)) * H.N (ℓ + 1) * CFC.sqrt (H.A (ℓ + 1))) ^ ν₂ *
+        (CFC.sqrt (H.A (ℓ + 1)) * ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) *
+          CFC.sqrt (H.A (ℓ + 1))) *
+        (1 - CFC.sqrt (H.A (ℓ + 1)) * H.N (ℓ + 1) * CFC.sqrt (H.A (ℓ + 1))) ^ ν₁ *
+        CFC.sqrt (H.A (ℓ + 1)) := by
+  set L := CFC.sqrt (H.A (ℓ + 1))
+  have hLL : L * L = H.A (ℓ + 1) := CFC.sqrt_mul_sqrt_self _ hA.posSemidef.nonneg
+  have hLS : SemiconjBy L (H.smoother (ℓ + 1)) (1 - L * H.N (ℓ + 1) * L) := by
+    rw [SemiconjBy, smoother_def, Matrix.mul_sub, Matrix.sub_mul, ← hLL]
+    simp only [Matrix.mul_one, Matrix.one_mul, Matrix.mul_assoc]
+  calc L * H.twoGridMatrix ν₁ ν₂ ℓ = L * H.smoother (ℓ + 1) ^ ν₂ *
+      ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) * L * (L * H.smoother (ℓ + 1) ^ ν₁) := by
+        rw [H.twoGridMatrix_eq ν₁ ν₂ ℓ hA.isUnit, ← hLL]
+        simp only [Matrix.mul_assoc]
+    _ = _ := by
+        rw [(hLS.pow_right ν₂).eq, (hLS.pow_right ν₁).eq]
+        simp only [Matrix.mul_assoc]
+
+/-- **Symmetric two-grid convergence** (Hackbusch, Theorem 11.55). In the Galerkin setting at the
+nonempty fine level `ℓ + 1`, with a symmetric smoother `N = W⁻¹` (`W` Hermitian, `A ≤ W`) and
+`A⁻¹ − p A_c⁻¹ r ≤ C_A W⁻¹` in the Loewner order, the two-grid matrix with `m ≥ 1` pre- and
+post-smoothing steps has energy norm equal to its spectral radius, the greatest absolute value of a
+point of its spectrum. With `ν = 2m`, that norm is at most `C_A η₀(ν)` if `C_A ≤ 1 + ν` and
+`(1 − 1/C_A)^ν` otherwise, where `η₀` is `TauCeti.richardsonEta`, and this bound is below `1`. -/
+theorem symmetricTwoGrid_energyOpNorm {W : (ℓ : ℕ) → Matrix (Fin (H.size ℓ)) (Fin (H.size ℓ)) 𝕜}
+    {ℓ m : ℕ} {C_A : ℝ} (hm : 1 ≤ m) (hsize : 0 < H.size (ℓ + 1)) (hG : H.IsGalerkinLevel ℓ)
+    (hW : H.IsSymmetricSmoother W ℓ)
     (hA : (C_A • (W (ℓ + 1))⁻¹ -
       ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ)).PosSemidef) :
-    IsGreatest ((fun μ : 𝕜 ↦ ‖μ‖) '' spectrum 𝕜 (H.twoGridMatrix m m ℓ))
+    IsGreatest ((fun μ : 𝕜 => ‖μ‖) '' spectrum 𝕜 (H.twoGridMatrix m m ℓ))
         (energyOpNorm (H.A (ℓ + 1)) (H.twoGridMatrix m m ℓ)) ∧
       energyOpNorm (H.A (ℓ + 1)) (H.twoGridMatrix m m ℓ) ≤
         (if C_A ≤ 1 + 2 * m then C_A * richardsonEta (2 * m) else (1 - 1 / C_A) ^ (2 * m)) ∧
       (if C_A ≤ 1 + 2 * m then C_A * richardsonEta (2 * m) else (1 - 1 / C_A) ^ (2 * m)) < 1 := by
-  have : Nonempty (Fin (H.size (ℓ + 1))) := Fin.pos_iff_nonempty.1 hsize
-  have hC0 : 0 ≤ C_A := hG.nonneg_of_posSemidef_smul_inv_sub hW hA hsize
-  have hm2 : 2 * m ≠ 0 := by omega
-  have hlower := hG.posSemidef_mul_twoGridMatrix hW m
-  have hρ0 : 0 ≤ (if C_A ≤ 1 + 2 * m then C_A * richardsonEta (2 * m)
-      else (1 - 1 / C_A) ^ (2 * m)) := by
-    split_ifs with h
-    · exact mul_nonneg hC0 (richardsonEta_pos _).le
-    · exact pow_nonneg (sub_nonneg.2 ((div_le_one₀ (by linarith)).2 (by linarith))) _
-  refine ⟨hG.posDef_fine.isGreatest_energyOpNorm hlower.isHermitian,
-    energyOpNorm_le_of_posSemidef hρ0 ((hG.posDef_fine.posSemidef.smul hρ0).add hlower)
-      (hG.posSemidef_smul_sub_mul_twoGridMatrix hW hA m), ?_⟩
-  split_ifs with h
-  · -- `(1 + ν) η₀(ν) = (1 - 1 / (ν + 1)) ^ ν < 1`.
-    have hν : (0 : ℝ) < ((2 * m : ℕ) : ℝ) + 1 := by positivity
-    calc
-      C_A * richardsonEta (2 * m) ≤ (((2 * m : ℕ) : ℝ) + 1) * richardsonEta (2 * m) := by
-        refine mul_le_mul_of_nonneg_right ?_ (richardsonEta_pos _).le
-        push_cast
+  have hne : Nonempty (Fin (H.size (ℓ + 1))) := ⟨⟨0, hsize⟩⟩
+  have hpd := hG.posDef_fine
+  have hWpd := hW.posDef_weight hpd
+  have hQ := posSemidef_inv_sub_coarse hG
+  have hdet := hpd.isUnit_det_sqrt
+  have hLM := H.sqrt_mul_twoGridMatrix hpd m m
+  rw [hW.N_eq] at hLM
+  set A := H.A (ℓ + 1)
+  set Q := A⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ
+  set L := CFC.sqrt A
+  set Y := L * (W (ℓ + 1))⁻¹ * L
+  set B := (1 - Y) ^ m * (L * Q * L) * (1 - Y) ^ m
+  -- `M = L⁻¹ B L`, so `M` has the energy norm `‖B‖`.
+  have hnorm : energyOpNorm A (H.twoGridMatrix m m ℓ) = ‖B‖ := by
+    rw [hpd.energyOpNorm_eq_l2_opNorm, hLM, Matrix.mul_nonsing_inv_cancel_right _ _ hdet]
+  -- The hypotheses of `TauCeti.norm_one_sub_pow_mul_mul_one_sub_pow_le` for `Y` and `L Q L`.
+  have hY1 : (1 - Y).PosSemidef :=
+    hWpd.posSemidef_one_sub_sqrt_mul_inv_mul_sqrt hW.posSemidef_sub
+  have hQ0 : (L * Q * L).PosSemidef := PosSemidef.sqrt_mul_mul_sqrt A hQ
+  have hQY : (C_A • Y - L * Q * L).PosSemidef := by
+    simpa only [Y, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul] using
+      PosSemidef.sqrt_mul_mul_sqrt A hA
+  have hB : B.IsHermitian := by
+    have h := isHermitian_conjTranspose_mul_mul ((1 - Y) ^ m) hQ0.isHermitian
+    rwa [(hY1.isHermitian.pow m).eq] at h
+  have hAM : (A * H.twoGridMatrix m m ℓ).IsHermitian := by
+    rw [← CFC.sqrt_mul_sqrt_self A hpd.posSemidef.nonneg, Matrix.mul_assoc, hLM, ← Matrix.mul_assoc]
+    exact isHermitian_sqrt_mul_mul_sqrt A hB
+  let : NormedAlgebra ℝ (Matrix (Fin (H.size (ℓ + 1))) (Fin (H.size (ℓ + 1))) 𝕜) :=
+    Matrix.l2OpNormedAlgebraReal
+  refine ⟨hpd.isGreatest_energyOpNorm hAM, ?_, ?_⟩
+  · rw [hnorm]
+    exact norm_one_sub_pow_mul_mul_one_sub_pow_le
+      (hG.nonneg_of_posSemidef_smul_inv_sub hW hA hsize)
+      (nonneg_iff_posSemidef.2 (PosSemidef.sqrt_mul_mul_sqrt A hWpd.inv.posSemidef))
+      (Matrix.le_iff.2 hY1) (nonneg_iff_posSemidef.2 hQ0)
+      (Matrix.le_iff.2 hG.posSemidef_one_sub_sqrt_mul_inv_sub_coarse_mul_sqrt)
+      (Matrix.le_iff.2 hQY) m
+  · split_ifs with h
+    · exact mul_richardsonEta_lt_one (by omega) (by push_cast; exact h)
+    · have hc1 : 1 < C_A := by
+        have : (1 : ℝ) ≤ m := by exact_mod_cast hm
         linarith
-      _ = (1 - (((2 * m : ℕ) : ℝ) + 1)⁻¹) ^ (2 * m) := by
-        rw [richardsonEta_eq_inv_mul_one_sub_inv_pow, ← mul_assoc, mul_inv_cancel₀ hν.ne',
-          one_mul]
-      _ < 1 := pow_lt_one₀ (sub_nonneg.2 (inv_le_one_of_one_le₀ (by simp)))
-        (sub_lt_self _ (inv_pos.2 hν)) hm2
-  · have hC1 : 1 < C_A := by
-      linarith [not_le.1 h, Nat.cast_nonneg (α := ℝ) m]
-    exact pow_lt_one₀ (sub_nonneg.2 ((div_le_one₀ (by linarith)).2 hC1.le))
-      (sub_lt_self _ (by positivity)) hm2
+      exact pow_lt_one₀ (sub_nonneg.2 ((div_le_one (zero_lt_one.trans hc1)).2 hc1.le))
+        (sub_lt_self _ (by positivity)) (by omega)
 
-end TauCeti.LevelHierarchy
+end LevelHierarchy
+
+end TauCeti
