@@ -408,6 +408,24 @@ theorem lintegral_pathMeasure (n : ℕ) (ω : Environment) (F : (Fin (n + 1) →
   congr 1 with u
   by_cases hu : u ∈ generation n ω <;> simp [hu, lintegral_dirac]
 
+/-- The value at a fixed address of a function of the ancestral path, counted when the address
+belongs to generation `n`, is a measurable function of the field. -/
+theorem measurable_indicator_generation {n : ℕ} {F : (Fin (n + 1) → ℝ) → ENNReal}
+    (hF : Measurable F) (w : Address) :
+    Measurable fun ω ↦ (generation n ω).indicator (fun v ↦ F (path n ω v)) w := by
+  classical
+  simp only [indicator_apply]
+  exact Measurable.ite (measurableSet_mem_generation n w) (hF.comp (measurable_path n w))
+    measurable_const
+
+/-- For an address of length `n`, counting a function of its ancestral path when it belongs to
+generation `n` is counting it when it is present. -/
+theorem indicator_generation_eq_indicator_present {n : ℕ} (F : (Fin (n + 1) → ℝ) → ENNReal)
+    (ω : Environment) {w : Address} (hw : w.length = n) :
+    (generation n ω).indicator (fun v ↦ F (path n ω v)) w =
+      {ω | Present ω w}.indicator (fun ω ↦ F (path n ω w)) ω := by
+  by_cases hp : Present ω w <;> simp [hw, hp]
+
 theorem pathMeasure_apply (n : ℕ) (ω : Environment) (s : Set (Fin (n + 1) → ℝ)) :
     pathMeasure n ω s =
       ∑' u : Address, (generation n ω).indicator (fun u ↦ s.indicator 1 (path n ω u)) u := by

@@ -169,23 +169,6 @@ theorem IsHarmonicWeight.setLIntegral_tsum_generation_append_singleton
   rw [setLIntegral_indicator (measurableSet_present w), inter_comm]
   exact hcomp.trans (setLIntegral_congr_fun hAp fun ω _ ↦ hinner _ (path_apply_zero n ω w))
 
-/-- The weight of a fixed address, counted when it belongs to generation `n`, is a measurable
-function of the field. -/
-private theorem measurable_indicator_generation {n : ℕ} (hHm : Measurable (H n)) (w : Address) :
-    Measurable fun ω ↦ (generation n ω).indicator (fun v ↦ H n (path n ω v)) w := by
-  classical
-  simp only [indicator_apply]
-  exact Measurable.ite (measurableSet_mem_generation n w) (hHm.comp (measurable_path n w))
-    measurable_const
-
-/-- For an address of length `n`, counting its weight when it belongs to generation `n` is counting
-it when it is present. -/
-private theorem indicator_generation_eq_indicator_present {n : ℕ} (ω : Environment) {w : Address}
-    (hw : w.length = n) :
-    (generation n ω).indicator (fun v ↦ H n (path n ω v)) w =
-      {ω | Present ω w}.indicator (fun ω ↦ H n (path n ω w)) ω := by
-  by_cases hp : Present ω w <;> simp [hw, hp]
-
 /-- **The conditional sum rule.** For an address `u`, a depth `m ≥ |u|` and an event `A` of the
 families strictly below depth `|u|`, the expected total weight on `A` of the descendants `uv` of
 `u` in generation `m` is the expected weight of `u` on `A`. -/
@@ -204,7 +187,7 @@ theorem IsHarmonicWeight.setLIntegral_tsum_generation_append (hH : IsHarmonicWei
           = {ω | Present ω u}.indicator (fun ω ↦ H u.length (path u.length ω u)) ω := by
       rw [tsum_eq_single [] fun v hv ↦ indicator_of_notMem
           (fun h ↦ hv (by simpa using (mem_generation.1 h).1)) _,
-        List.append_nil, indicator_generation_eq_indicator_present ω rfl]
+        List.append_nil, indicator_generation_eq_indicator_present _ ω rfl]
     simp_rw [Nat.add_zero, h]
     rw [setLIntegral_indicator (measurableSet_present u), inter_comm]
   | succ k ih =>
@@ -224,7 +207,7 @@ theorem IsHarmonicWeight.setLIntegral_tsum_generation_append (hH : IsHarmonicWei
     refine tsum_congr fun v ↦ ?_
     by_cases hv : (u ++ v).length = u.length + k
     · rw [hH.setLIntegral_tsum_generation_append_singleton (hHm _) hv (hle _ hA)]
-      simp_rw [indicator_generation_eq_indicator_present _ hv]
+      simp_rw [indicator_generation_eq_indicator_present _ _ hv]
       rw [setLIntegral_indicator (measurableSet_present _), inter_comm]
     · have h₁ (ω : Environment) (i : ℕ) : (generation (u.length + k + 1) ω).indicator
           (fun v ↦ H _ (path (u.length + k + 1) ω v)) ((u ++ v) ++ [i]) = 0 :=
@@ -263,7 +246,7 @@ theorem IsHarmonicWeight.setLIntegral_lintegral_pathMeasure (hH : IsHarmonicWeig
         {ω | Present ω u.val}.indicator (fun ω ↦ H n (path n ω u.val)) ω := by
     rw [lintegral_pathMeasure, ← tsum_subtype_eq_of_support_subset (s := {u | u.length = n})
       fun v hv ↦ (mem_generation.1 (mem_of_indicator_ne_zero hv)).1]
-    exact tsum_congr fun u ↦ indicator_generation_eq_indicator_present ω u.property
+    exact tsum_congr fun u ↦ indicator_generation_eq_indicator_present _ ω u.property
   simp_rw [hsplit, hgen]
   rw [lintegral_tsum fun u ↦ (Measurable.tsum fun v ↦
       measurable_indicator_generation (hHm m) _).aemeasurable,
