@@ -26,7 +26,9 @@ is the algebra of stable operations on mod 2 cohomology; what is used in this fi
 module over it is an abelian group killed by `2`, with additive operators `Sq^i` satisfying these
 relations (`TauCeti.ModTwoSteenrodAlgebra.moduleOfSteenrodSq`). No instability condition is imposed
 on modules. The Hopf algebra `TauCeti.MilnorHopfAlgebra (ZMod 2) 2` is Milnor's description of the
-dual of the Steenrod algebra; the duality with the algebra of this file is not proved here either.
+dual of the Steenrod algebra; the duality with the algebra of this file is proved in
+`TauCeti.Algebra.SteenrodAlgebra.ModTwo.AdmissibleBasis`, together with the basis of admissible
+products.
 
 ## Main definitions
 
