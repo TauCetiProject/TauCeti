@@ -24,6 +24,7 @@ inverse give mutually inverse lines, so tensoring with `L` is then an autoequiva
   along `k ⊗ k ≃ k`.
 * `FDRep.ofLinearCharacterTensorIso`: `χ ⊗ ψ ≅ χψ`.
 * `FDRep.ofLinearCharacterTensorIsoOfMulEqOne`: `χ ⊗ ψ ≅ 𝟙_ (FDRep k G)` when `χψ = 1`.
+* `Rep.ofLinearCharacterTensorIsoOfMulEqOne`: `χ ⊗ ψ ≅ 𝟙_ (Rep k G)` when `χψ = 1`.
 
 ## Main results
 
@@ -104,3 +105,43 @@ theorem ofLinearCharacterTensorIsoOfMulEqOne_def {χ ψ : G →* kˣ} (h : χ * 
   (rfl)
 
 end FDRep
+
+namespace Rep
+
+open CategoryTheory MonoidalCategory TensorProduct
+
+variable {k : Type u} {G : Type v} [CommRing k] [Monoid G]
+
+/-- **Two linear characters with trivial product give mutually inverse lines** in `Rep k G`:
+`χ ⊗ ψ ≅ 𝟙_ (Rep k G)` when `χ * ψ = 1`, by the multiplication of `k`. -/
+noncomputable def ofLinearCharacterTensorIsoOfMulEqOne {χ ψ : G →* kˣ} (h : χ * ψ = 1) :
+    Rep.of (Representation.ofLinearCharacter χ) ⊗ Rep.of (Representation.ofLinearCharacter ψ) ≅
+      𝟙_ (Rep k G) :=
+  Rep.mkIso (σ := Representation.trivial k G k)
+    ((Representation.ofLinearCharacterTprodEquiv χ ψ).trans
+      (.mk (.refl k k) fun g ↦ by
+        rw [h, Representation.ofLinearCharacter_one]
+        ext
+        simp))
+
+-- Not `@[simp]`: `simp` rewrites the carriers in the left-hand sides of the next two lemmas, so
+-- they would violate `simpNF`.
+/-- `Rep.ofLinearCharacterTensorIsoOfMulEqOne` multiplies the two coordinates of a pure tensor. -/
+theorem ofLinearCharacterTensorIsoOfMulEqOne_hom_hom_tmul {χ ψ : G →* kˣ} (h : χ * ψ = 1)
+    (x y : k) :
+    (ofLinearCharacterTensorIsoOfMulEqOne h).hom.hom (x ⊗ₜ[k] y) = x * y := by
+  rw [ofLinearCharacterTensorIsoOfMulEqOne]
+  -- The tensor product and the unit of `Rep k G` are by definition `Rep.of` of the tensor product
+  -- of representations and of the trivial representation, so the formula for `Rep.mkIso` applies.
+  refine (Rep.mkIso_hom_hom_apply _ _).trans ?_
+  exact (Representation.Equiv.trans_apply _ _ _).trans <|
+    (Representation.Equiv.mk_apply _ _).trans <| (LinearEquiv.refl_apply _).trans <|
+      Representation.ofLinearCharacterTprodEquiv_tmul χ ψ x y
+
+/-- The inverse of `Rep.ofLinearCharacterTensorIsoOfMulEqOne` sends `x` to `1 ⊗ x`. -/
+theorem ofLinearCharacterTensorIsoOfMulEqOne_inv_hom_apply {χ ψ : G →* kˣ} (h : χ * ψ = 1)
+    (x : k) : (ofLinearCharacterTensorIsoOfMulEqOne h).inv.hom x = 1 ⊗ₜ[k] x := by
+  have := Rep.inv_hom_apply _ _ (ofLinearCharacterTensorIsoOfMulEqOne h) (1 ⊗ₜ[k] x)
+  rwa [ofLinearCharacterTensorIsoOfMulEqOne_hom_hom_tmul, one_mul] at this
+
+end Rep

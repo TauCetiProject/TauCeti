@@ -33,6 +33,11 @@ variable {k G : Type u} [CommRing k] [Group G] [Fintype G]
 def cupUnit : tateCohomology (𝟙_ (Rep k G)) 0 :=
   H0π _ ⟨1, fun _ ↦ rfl⟩
 
+/-- The unit of the cup product is `trivialOne` of the base ring: the underlying representation of
+the monoidal unit `𝟙_ (Rep k G)` is the trivial representation on `k`. -/
+theorem cupUnit_eq_trivialOne : cupUnit (k := k) (G := G) = trivialOne k :=
+  (trivialOne_def k).symm
+
 /-- The class of `1` is a right unit for the Tate cup product, after the right unitor identifies
 `M ⊗ 𝟙` with `M`. -/
 @[simp]
@@ -49,6 +54,15 @@ theorem cup_right_unit (M : Rep k G) (p : ℤ) (x : tateCohomology M p) :
     simpa [Rep.hom_comp, Rep.hom_id, Representation.IntertwiningMap.comp_apply]
       using congrArg (TensorProduct.rid k M.V) ht
   simp [h]
+
+/-- Cup product with the class of `1` is bijective in every degree. -/
+theorem cupH0_cupUnit_bijective (M : Rep k G) (p : ℤ) :
+    Function.Bijective fun x : tateCohomology M p ↦ cupH0 M (𝟙_ (Rep k G)) p x cupUnit := by
+  have h : (fun x : tateCohomology M p ↦ (tateCohomologyFunctor p).map (ρ_ M).hom
+      (cupH0 M (𝟙_ (Rep k G)) p x cupUnit)) = id := funext (cup_right_unit M p)
+  refine ((ConcreteCategory.bijective_of_isIso
+    ((tateCohomologyFunctor p).map (ρ_ M).hom)).of_comp_iff' _).1 ?_
+  exact (congrArg Function.Bijective h).mpr Function.bijective_id
 
 /-- The class of `1` is a left unit for the Tate cup product, after the left unitor identifies
 `𝟙 ⊗ M` with `M`. -/

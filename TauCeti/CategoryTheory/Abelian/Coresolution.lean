@@ -56,6 +56,8 @@ of short exact sequences) and under retracts (`CategoryTheory.ObjectProperty.IsS
 
 ## Main results
 
+* `CategoryTheory.ComposableArrows.IsCoresolution.shortExact_cosyzygy`: a coresolution is cut into
+  the short exact sequences `0 → cosyzygy i → Iⁱ → cosyzygy (i + 1) → 0`.
 * `CategoryTheory.ObjectProperty.isSyzygy_iff_exists_isCoresolution`: syzygies relative to `P` are
   the objects with a coresolution by objects of `P`.
 * `CategoryTheory.ObjectProperty.isSyzygy_succ_iff_exists_mono`,
@@ -163,6 +165,12 @@ theorem π_cosyzygySuccIso_inv (i : ℕ) (hi : i < n) :
       cokernel.π (S.map' (i + 1) (i + 2)) := by
   rw [Iso.comp_inv_eq, π_cosyzygySuccIso_hom _ i hi]
 
+/-- The `i`-th cosyzygy maps to zero in the `(i + 1)`-st one. -/
+@[reassoc (attr := simp)]
+theorem cosyzygyι_π (i : ℕ) (hi : i < n) :
+    hS.cosyzygyι i ≫ cokernel.π (S.map' (i + 1) (i + 2)) = 0 := by
+  rw [← hS.π_cosyzygySuccIso_inv i hi, cokernel.condition_assoc, zero_comp]
+
 end IsCoresolution
 
 end HasCokernels
@@ -216,6 +224,21 @@ instance mono_cosyzygyι [HasCokernels C] (i : ℕ) (hi : i < n) : Mono (hS.cosy
 end IsCoresolution
 
 end Preadditive
+
+/-- **Cutting a coresolution into short exact sequences.** The `i`-th cosyzygy, the `i`-th term and
+the `(i + 1)`-st cosyzygy form a short exact sequence `0 → cosyzygy i → Iⁱ → cosyzygy (i + 1) → 0`.
+-/
+theorem IsCoresolution.shortExact_cosyzygy [Abelian C] {S : ComposableArrows C (n + 1)}
+    (hS : S.IsCoresolution) (i : ℕ) (hi : i < n) :
+    (ShortComplex.mk (hS.cosyzygyι i) (cokernel.π (S.map' (i + 1) (i + 2)))
+      (hS.cosyzygyι_π i hi)).ShortExact := by
+  have := hS.mono_cosyzygyι i hi
+  refine ShortComplex.shortExact_of_iso
+    (S₁ := .mk (hS.cosyzygyι i hi) (cokernel.π (hS.cosyzygyι i hi)) (cokernel.condition _))
+    (ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (hS.cosyzygySuccIso i hi).symm ?_ ?_)
+    (TauCeti.cokernelSequence_shortExact (hS.cosyzygyι i hi))
+  · exact (Category.id_comp _).trans (Category.comp_id _).symm
+  · exact (Category.id_comp _).trans (hS.π_cosyzygySuccIso_inv i hi).symm
 
 section Cons
 

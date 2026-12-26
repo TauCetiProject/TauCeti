@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Delta
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.NakayamaRim
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.SplittingModule
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Unit
 
 /-!
 # The Tate–Nakayama theorem
@@ -39,9 +40,10 @@ The class `u` sits in two short exact sequences, both split over `ℤ`: the spli
 `C(u)` is `I_G × C`, so `Tor₁^ℤ(M, C(u)) = Tor₁^ℤ(M, C) = 0`, and the theorem of Nakayama and Rim
 applies (`TauCeti.TateCohomology.isZero_res_tensor_splittingModule`). Since `M ⊗ ℤ[G]` is induced,
 both tensored sequences have bijective connecting maps `δ`. As `u` dies in `C(u)`, it is
-`δ (δ z)` for some `z ∈ H⁰(G, ℤ) = ℤ/|G|`, and the rule `x ∪ δ y = (-1)^r δ (x ∪ y)` for `ℤ`-split
-sequences (`TauCeti.TateCohomology.cup_δ_of_leftInverse`), applied twice, turns cup product with
-`u` into `x ↦ δ (δ (x ∪ z))`. Finally `z` is the class of an integer prime to `|G|`: a prime
+`δ (δ z)` for some `z ∈ H⁰(G, ℤ) = ℤ/|G|`. For these `ℤ`-split sequences cup product with `δ y` is
+bijective exactly when cup product with `y` is
+(`TauCeti.TateCohomology.cup_δ_bijective_iff_of_leftInverse`). Applied twice, this reduces the
+theorem to cup product with `z`. Finally `z` is the class of an integer prime to `|G|`: a prime
 `p ∣ |G|` dividing it would make `u` restrict to zero on a subgroup of order `p`, whose `H²` it
 generates and which has `p` elements. Such an integer is invertible in `H⁰(G, ℤ) = ℤ/|G|`, so cup
 product with `z` is bijective, as cup product with the class of `1` is.
@@ -264,62 +266,17 @@ private theorem exists_eq_δ_δ (C : Rep ℤ G) (u : groupCohomology C 2) :
 
 variable (M : Rep ℤ G)
 
-/-- **Cup product with `δ (δ z)`.** Tensoring the splitting-module and augmentation sequences with
-`M` keeps them short exact, and `x ∪ δ (δ z) = δ (δ (x ∪ z))`: by
-`TauCeti.TateCohomology.cup_δ_of_leftInverse`, each connecting map contributes the sign
-`(-1)^r`. -/
-private theorem cup_δ_δ (C : Rep ℤ G) (u : groupCohomology C 2) {r : ℤ}
-    (x : tateCohomology M r) (z : tateCohomology (Rep.trivial ℤ G ℤ) 0) :
-    haveI := (shortExact_splittingSES C u).epi_g
-    haveI := (shortExact_augSES (G := G)).epi_g
-    cup M C r 2 (r + 1 + 1) (by omega) x (_root_.TateCohomology.δ (shortExact_splittingSES C u) 1
-        (_root_.TateCohomology.δ shortExact_augSES 0 z)) =
-      _root_.TateCohomology.δ (Rep.shortExact_map_tensorLeft_of_leftInverse
-          (shortExact_splittingSES C u).exact M (leftInverse_splittingModuleIncl C u)) (r + 1)
-        (_root_.TateCohomology.δ (Rep.shortExact_map_tensorLeft_of_leftInverse
-            shortExact_augSES.exact M (exists_leftInverse_augmentationι (k := ℤ)).choose_spec) r
-          (cupH0 M (Rep.trivial ℤ G ℤ) r x z)) := by
-  have := (shortExact_splittingSES C u).epi_g
-  have := (shortExact_augSES (G := G)).epi_g
-  have Ts := Rep.shortExact_map_tensorLeft_of_leftInverse (shortExact_splittingSES C u).exact M
-    (leftInverse_splittingModuleIncl C u)
-  have Ta := Rep.shortExact_map_tensorLeft_of_leftInverse shortExact_augSES.exact M
-    (exists_leftInverse_augmentationι (k := ℤ) (G := G)).choose_spec
-  calc cup M C r 2 (r + 1 + 1) (by omega) x
-        (_root_.TateCohomology.δ (shortExact_splittingSES C u) 1
-          (_root_.TateCohomology.δ shortExact_augSES 0 z))
-      = r.negOnePow • _root_.TateCohomology.δ Ts (r + 1)
-          (cup M (augmentationIdeal ℤ G) r (0 + 1) (r + 1) (by omega) x
-            (_root_.TateCohomology.δ shortExact_augSES 0 z)) :=
-        cup_δ_of_leftInverse M (shortExact_splittingSES C u) (leftInverse_splittingModuleIncl C u)
-          (p := r) (q := 1) (n := r + 1) rfl x _
-    _ = r.negOnePow • _root_.TateCohomology.δ Ts (r + 1) (r.negOnePow •
-          _root_.TateCohomology.δ Ta r (cup M (Rep.trivial ℤ G ℤ) r 0 r (add_zero r) x z)) := by
-        rw [cup_δ_of_leftInverse M shortExact_augSES
-          (exists_leftInverse_augmentationι (k := ℤ) (G := G)).choose_spec (add_zero r) x]
-    _ = _ := by
-        simp [Units.smul_def, smul_smul, cup_zero_right]
-
 /-- Cup product with an integer `m` prime to `|G|`, read as a class of `H⁰(G, ℤ) = ℤ/|G|`, is
 bijective. -/
 private theorem cupH0_zsmul_bijective {r : ℤ} {m : ℤ}
     (hm : ∀ p : ℕ, p.Prime → p ∣ Nat.card G → ¬ (p : ℤ) ∣ m) :
     Function.Bijective fun x : tateCohomology M r ↦
       cupH0 M (Rep.trivial ℤ G ℤ) r x (m • trivialOne ℤ) := by
-  -- Cup product with the class of `1` is induced by the isomorphism `x ↦ x ⊗ 1`.
-  let one : (Rep.trivial ℤ G ℤ).ρ.invariants := ⟨1, by simp [Representation.invariants]⟩
-  have : IsIso (Rep.tensorInvariant M one ≫ (β_ M (Rep.trivial ℤ G ℤ)).hom ≫ (λ_ M).hom) := by
-    rw [Rep.tensorInvariant_one_braiding_leftUnitor M]
-    infer_instance
-  have := IsIso.of_isIso_comp_right (Rep.tensorInvariant M one)
-    ((β_ M (Rep.trivial ℤ G ℤ)).hom ≫ (λ_ M).hom)
   have hone : Function.Bijective fun x : tateCohomology M r ↦
       cupH0 M (Rep.trivial ℤ G ℤ) r x (trivialOne ℤ) := by
-    have : (fun x : tateCohomology M r ↦ cupH0 M (Rep.trivial ℤ G ℤ) r x (trivialOne ℤ)) =
-        (tateCohomologyFunctor r).map (Rep.tensorInvariant M one) :=
-      funext fun x ↦ by rw [trivialOne_def, cupH0_H0π]
-    rw [this]
-    exact ConcreteCategory.bijective_of_isIso _
+    rw [← cupUnit_eq_trivialOne]
+    -- `Rep.trivial ℤ G ℤ` is by definition the monoidal unit `𝟙_ (Rep ℤ G)` of `cupUnit`.
+    exact cupH0_cupUnit_bijective M r
   -- `m` is invertible modulo `|G|`, and `|G|` kills the class of `1`.
   obtain ⟨a, b, hab⟩ : IsCoprime m (Nat.card G : ℤ) := by
     rw [Int.isCoprime_iff_gcd_eq_one, Int.gcd_eq_natAbs, Int.natAbs_natCast]
@@ -401,24 +358,16 @@ theorem cup_bijective_of_forall_isPGroup_of_lTensor_injective (C : Rep ℤ G)
     refine (Iso.inv_hom_id_apply ((_root_.TateCohomology.isoGroupCohomology 2).app C) u).symm.trans
       ?_
     rw [hy, hm, map_zsmul, map_zsmul, map_zsmul]
-  -- Cup product with `u` is `x ↦ δ (δ (x ∪ m))`, a composite of three bijections.
-  have := (shortExact_splittingSES C u).epi_g
-  have := (shortExact_augSES (G := G)).epi_g
-  have Ts := Rep.shortExact_map_tensorLeft_of_leftInverse (shortExact_splittingSES C u).exact M
-    (leftInverse_splittingModuleIncl C u)
-  have Ta := Rep.shortExact_map_tensorLeft_of_leftInverse shortExact_augSES.exact M
-    (exists_leftInverse_augmentationι (k := ℤ) (G := G)).choose_spec
-  have hcup (x : tateCohomology M r) :
-      cup M C r 2 (r + 1 + 1) h x (((_root_.TateCohomology.isoGroupCohomology 2).app C).inv u) =
-        _root_.TateCohomology.δ Ts (r + 1) (_root_.TateCohomology.δ Ta r
-          (cupH0 M (Rep.trivial ℤ G ℤ) r x (m • trivialOne ℤ))) := by
-    rw [hy, ← hm]
-    exact cup_δ_δ M C u x _
-  rw [show (fun x ↦ cup M C r 2 (r + 1 + 1) h x
-      (((_root_.TateCohomology.isoGroupCohomology 2).app C).inv u)) = _ from funext hcup]
-  exact (δ_bijective_of_isZero_X₂ Ts (r + 1) (hMCu _) (hMCu _)).comp
-    ((δ_bijective_of_isZero_X₂ Ta r (hMP _) (hMP _)).comp
-      (cupH0_zsmul_bijective M (not_dvd_of_eq_zsmul C u hgen hcard huw)))
+  -- Cup product with `u = δ (δ (m • 1))` is bijective because cup product with `m • 1` is.
+  rw [hy, hm]
+  obtain ⟨s, hs⟩ := exists_leftInverse_augmentationι (k := ℤ) (G := G)
+  refine (cup_δ_bijective_iff_of_leftInverse M (shortExact_splittingSES C u)
+    (leftInverse_splittingModuleIncl C u) (p := r) (q := 1) (n := r + 1) rfl
+      (hMCu _) (hMCu _) _).2 ?_
+  refine (cup_δ_bijective_iff_of_leftInverse M shortExact_augSES hs (p := r) (q := 0) (n := r)
+    (add_zero r) (hMP _) (hMP _) _).2 ?_
+  simp only [cup_zero_right]
+  exact cupH0_zsmul_bijective M (not_dvd_of_eq_zsmul C u hgen hcard huw)
 
 end TateNakayama
 

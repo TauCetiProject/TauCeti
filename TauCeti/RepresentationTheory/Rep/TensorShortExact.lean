@@ -30,6 +30,8 @@ preserves every short exact sequence, and hence finite limits.
   `CategoryTheory.ShortComplex.Exact.rep_exists_rightInverse_of_leftInverse`: a short exact sequence
 of   representations has a `k`-linear retraction of its first map exactly when it has a `k`-linear
   section of its last map. In both directions, the map obtained is complementary to the given one.
+* `Rep.exists_leftInverse_of_projective`: the first map has a `k`-linear retraction if the last
+  term is projective over `k`.
 * `Rep.shortExact_map_tensorLeft_of_injective`: tensoring on the left preserves a short exact
   sequence as soon as the tensored first map stays injective.
 * `Rep.shortExact_map_tensorLeft_of_flat`: tensoring on the left with a representation whose
@@ -97,6 +99,18 @@ theorem _root_.CategoryTheory.ShortComplex.Exact.rep_exists_rightInverse_of_left
     (ModuleCat.hom_ext (LinearMap.ext hr))
     ((ModuleCat.epi_iff_surjective _).2 ((Rep.epi_iff_surjective S.g).1 inferInstance))
   exact ⟨σ.s.hom, ConcreteCategory.congr_hom σ.s_g, ConcreteCategory.congr_hom σ.id⟩
+
+/-- In a short exact sequence of representations whose last term is projective over `k`, the first
+map has a `k`-linear retraction. -/
+theorem exists_leftInverse_of_projective {S : ShortComplex (Rep.{w} k G)} (hS : S.ShortExact)
+    [Module.Projective k S.X₃.V] :
+    ∃ r : S.X₂.V →ₗ[k] S.X₁.V, Function.LeftInverse r S.f.hom := by
+  have := hS.mono_f
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property S.g.hom.toLinearMap LinearMap.id
+    ((epi_iff_surjective S.g).1 hS.epi_g)
+  obtain ⟨r, hr, -⟩ := hS.exact.rep_exists_leftInverse_of_rightInverse (s := s)
+    (LinearMap.congr_fun hs)
+  exact ⟨r, hr⟩
 
 end Ring
 
