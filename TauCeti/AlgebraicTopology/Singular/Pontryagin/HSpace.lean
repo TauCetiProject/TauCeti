@@ -55,32 +55,6 @@ universe w
 
 namespace TauCeti.HSpace
 
-/-- The multiplication of an H-space as a morphism `X ⊗ X ⟶ X` for the cartesian monoidal structure
-of `TopCat`. -/
-def hmulHom (X : Type w) [TopologicalSpace X] [HSpace X] :
-    TopCat.of X ⊗ TopCat.of X ⟶ TopCat.of X :=
-  TopCat.ofHom HSpace.hmul
-
-@[simp]
-lemma hmulHom_apply {X : Type w} [TopologicalSpace X] [HSpace X] (x : X × X) :
-    hmulHom X x = HSpace.hmul x :=
-  (rfl)
-
-/-- The two maps `X × X → Y` that an H-map `f : X → Y` relates by a homotopy, written as composites
-with the multiplications `TauCeti.HSpace.hmulHom`. -/
-theorem homotopic_hmulHom {X Y : Type w} [TopologicalSpace X] [HSpace X] [TopologicalSpace Y]
-    [HSpace Y] {f : C(X, Y)} (hf : f.IsHMap) :
-    (hmulHom X ≫ TopCat.ofHom f).hom.Homotopic
-      ((TopCat.ofHom f ⊗ₘ TopCat.ofHom f) ≫ hmulHom Y).hom := by
-  have hX : (hmulHom X ≫ TopCat.ofHom f).hom = f.comp HSpace.hmul :=
-    ContinuousMap.ext fun x ↦ congrArg f (hmulHom_apply x)
-  have hY : ((TopCat.ofHom f ⊗ₘ TopCat.ofHom f) ≫ hmulHom Y).hom =
-      HSpace.hmul.comp (f.prodMap f) :=
-    ContinuousMap.ext fun x ↦ (congrArg (hmulHom Y) (TopCat.tensor_apply _ _ x)).trans
-      (hmulHom_apply (f x.1, f x.2))
-  rw [hX, hY]
-  exact ContinuousMap.isHMap_iff.1 hf
-
 variable (k : Type w) [CommRing k] (A : Type w) [Ring A] [Algebra k A]
   (X : Type w) [TopologicalSpace X] [HSpace X]
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Category.TopCat.Monoidal
 public import Mathlib.Topology.Homotopy.HSpaces
 
 /-!
@@ -20,6 +21,10 @@ Identities and composites of H-maps are H-maps, and a map homotopic to an H-map 
 continuous homomorphism of topological monoids is an H-map. For a product of H-spaces, the two
 projections (`ContinuousMap.isHMap_fst`, `ContinuousMap.isHMap_snd`) and the two inclusions of the
 factors at the unit (`ContinuousMap.isHMap_prodMk_e`, `ContinuousMap.isHMap_e_prodMk`) are H-maps.
+
+For constructions on the category `TopCat`, `TauCeti.HSpace.hmulHom` is the multiplication of an
+H-space `X` as a morphism `X ⊗ X ⟶ X` of the cartesian monoidal structure, and
+`TauCeti.HSpace.homotopic_hmulHom` is the homotopy of an H-map in terms of it.
 
 No condition is imposed on the units: an H-map need not send the unit to the unit.
 
@@ -108,3 +113,37 @@ theorem ContinuousMonoidHom.isHMap {M N : Type*} [Monoid M] [TopologicalSpace M]
   letI := IsTopologicalGroup.toHSpace M
   letI := IsTopologicalGroup.toHSpace N
   .of_map_hmul (map_mul φ)
+
+namespace TauCeti.HSpace
+
+open CategoryTheory MonoidalCategory
+
+universe w
+
+/-- The multiplication of an H-space as a morphism `X ⊗ X ⟶ X` for the cartesian monoidal structure
+of `TopCat`. -/
+def hmulHom (X : Type w) [TopologicalSpace X] [HSpace X] :
+    TopCat.of X ⊗ TopCat.of X ⟶ TopCat.of X :=
+  TopCat.ofHom HSpace.hmul
+
+@[simp]
+lemma hmulHom_apply {X : Type w} [TopologicalSpace X] [HSpace X] (x : X × X) :
+    hmulHom X x = HSpace.hmul x :=
+  (rfl)
+
+/-- The two maps `X × X → Y` that an H-map `f : X → Y` relates by a homotopy, written as composites
+with the multiplications `TauCeti.HSpace.hmulHom`. -/
+theorem homotopic_hmulHom {X Y : Type w} [TopologicalSpace X] [HSpace X] [TopologicalSpace Y]
+    [HSpace Y] {f : C(X, Y)} (hf : f.IsHMap) :
+    (hmulHom X ≫ TopCat.ofHom f).hom.Homotopic
+      ((TopCat.ofHom f ⊗ₘ TopCat.ofHom f) ≫ hmulHom Y).hom := by
+  have hX : (hmulHom X ≫ TopCat.ofHom f).hom = f.comp HSpace.hmul :=
+    ContinuousMap.ext fun x ↦ congrArg f (hmulHom_apply x)
+  have hY : ((TopCat.ofHom f ⊗ₘ TopCat.ofHom f) ≫ hmulHom Y).hom =
+      HSpace.hmul.comp (f.prodMap f) :=
+    ContinuousMap.ext fun x ↦ (congrArg (hmulHom Y) (TopCat.tensor_apply _ _ x)).trans
+      (hmulHom_apply (f x.1, f x.2))
+  rw [hX, hY]
+  exact ContinuousMap.isHMap_iff.1 hf
+
+end TauCeti.HSpace
