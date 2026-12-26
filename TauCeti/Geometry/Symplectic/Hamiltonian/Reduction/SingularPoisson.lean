@@ -81,7 +81,9 @@ by the coadjoint action, where the level is itself a closed invariant submanifol
 
 * `TauCeti.SmoothTwoForm.IsMomentMap.poissonBracket_eq_zero_of_smul_invariant_of_eqOn_zero`: the
   Poisson bracket of an invariant function with a function vanishing on `μ⁻¹(S)` vanishes on
-  `μ⁻¹(S)`.
+  `μ⁻¹(S)`. The local form
+  `TauCeti.SmoothTwoForm.IsMomentMap.poissonBracket_eq_zero_of_smul_invariant_of_eventuallyEq_zero`
+  only assumes that the function vanishes on `μ⁻¹(S)` near the point.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_lieHom_ker_eq_levelVanishingLieIdeal`: at a
   regular value with a free proper stabilizer action, the vanishing ideal of the level is the
   kernel of the reduction homomorphism to the Poisson Lie algebra of the reduced space.
@@ -111,7 +113,7 @@ public section
 noncomputable section
 
 open Set
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -157,6 +159,27 @@ theorem poissonBracket_eq_zero_of_smul_invariant_of_eqOn_zero
     (hσ.isHamiltonianVectorField_hamiltonianVectorField f) isPreconnected_Ioo hγ
     (fun u _ ↦ hf.mdifferentiableAt (by simp)) ht₀ ht, hγt₀]
   exact hx
+
+/-- **The vanishing ideal of a level is preserved locally.** Let `μ` be a momentum map of the
+action by fundamental vector fields of a nondegenerate two-form `σ`, let `f` be a `C²`
+`G`-invariant function, and let `g` vanish at the points of the level `μ⁻¹(S)` near a point `x`
+of it. Then the Poisson bracket `{f, g}` vanishes at `x`. -/
+theorem poissonBracket_eq_zero_of_smul_invariant_of_eventuallyEq_zero
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate)
+    {f g : M → ℝ} (hf : ContMDiff I' 𝓘(ℝ) 2 f) (hfG : ∀ (a : G) x, f (a • x) = f x)
+    {S : Set (Module.Dual ℝ (GroupLieAlgebra I G))} {x : M} (hx : μ x ∈ S)
+    (hg : g =ᶠ[𝓝[μ ⁻¹' S] x] 0) : σ.poissonBracket f g x = 0 := by
+  -- Extended by zero off the neighbourhood `T` where it vanishes on the level, `g` vanishes on
+  -- all of the level, and the bracket at `x` depends only on the germ of `g` there.
+  set T : Set M := {y | y ∈ μ ⁻¹' S → g y = 0}
+  have hT : T ∈ 𝓝 x := eventually_nhdsWithin_iff.1 hg
+  have hgT : T.indicator g =ᶠ[𝓝 x] g :=
+    Filter.eventuallyEq_of_mem hT fun y hy ↦ indicator_of_mem hy g
+  rw [← (Filter.EventuallyEq.refl (𝓝 x) f).poissonBracket_eq hgT]
+  refine h.poissonBracket_eq_zero_of_smul_invariant_of_eqOn_zero hσ hf hfG (fun y hy ↦ ?_) hx
+  by_cases hyT : y ∈ T
+  · rw [indicator_of_mem hyT, hyT hy, Pi.zero_apply]
+  · rw [indicator_of_notMem hyT, Pi.zero_apply]
 
 end IsMomentMap
 
