@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.VectorMeasure.Integral
 import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.FineGrid
+import TauCeti.Topology.Order.GridCell
 
 /-!
 # Integrals of left limits against vector measures
@@ -55,11 +56,11 @@ Borel sets. The time set may still have gaps.
 The grids become fine in the sense that every `[c, d)` with `a ≤ c < d ≤ b` eventually contains a
 grid point. On the real line, this holds as soon as the mesh tends to `0`.
 
-This condition on the grids, the description of left values by limits along `atTop` on `Iio s`, and
-the argument for the convergence of the step functions at a fixed time are shared with TauCeti
-PR #66272, on limits of sums along grids of a càdlàg path. That argument is the lemma
-`TauCeti.tendsto_comp_of_isGreatest_inter_Iio`, which is also used for the sums over the jumps of a
-path in `TauCeti.Analysis.QuadraticSums.Jumps`.
+By `TauCeti.eventually_exists_mem_of_forall_mem_Ico`, the grids then become fine in `[a, b]` in the
+sense of `TauCeti.Topology.Order.GridCell`. The convergence of the step functions at a fixed time is
+an application of `TauCeti.tendsto_map_coe_Iio_atTop_of_mem_Ioc` from that file. The condition on
+the grids and the description of left values by limits along `atTop` on `Iio s` are also used in
+TauCeti PR #66272, on limits of sums along grids of a càdlàg path.
 
 ## Main results
 
@@ -99,16 +100,14 @@ private noncomputable def leftStepSum [AddCommMonoid E] (f : X → E) (τ : ℕ 
     E :=
   ∑ i ∈ Finset.range n, (Ioc (τ i) (τ (i + 1))).indicator (fun _ ↦ f (τ i)) s
 
-/-- The step function takes at `s` the value of `f` at the last grid point `τ i < s`. -/
+/-- The step function takes at `s` the value of `f` at the left end of the cell containing `s`. -/
 private theorem exists_leftStepSum_eq [AddCommMonoid E] (f : X → E) (hτ : Monotone τ)
     (hs : s ∈ Ioc (τ 0) (τ n)) :
-    ∃ i < n, IsGreatest (range τ ∩ Iio s) (τ i) ∧ leftStepSum f τ n s = f (τ i) := by
+    ∃ i < n, s ∈ Ioc (τ i) (τ (i + 1)) ∧ leftStepSum f τ n s = f (τ i) := by
   obtain ⟨i, hi, hsi⟩ := TauCeti.exists_lt_mem_Ioc_of_mem_Ioc hs
-  refine ⟨i, hi, ⟨⟨mem_range_self i, hsi.1⟩, ?_⟩, ?_⟩
-  · rintro _ ⟨⟨j, rfl⟩, hj⟩
-    exact hτ (not_lt.1 fun h ↦ (hsi.2.trans (hτ h)).not_gt hj)
-  exact Finset.sum_indicator_apply_of_mem (hτ.pairwise_disjoint_on_Ioc_succ.set_pairwise _)
-    (Finset.mem_range.2 hi) hsi fun j _ ↦ f (τ j)
+  exact ⟨i, hi, hsi, Finset.sum_indicator_apply_of_mem
+    (hτ.pairwise_disjoint_on_Ioc_succ.set_pairwise _) (Finset.mem_range.2 hi) hsi
+    fun j _ ↦ f (τ j)⟩
 
 private theorem norm_leftStepSum_le [SeminormedAddCommGroup E] {f : X → E} {C : ℝ}
     (hC : ∀ x ∈ Icc a b, ‖f x‖ ≤ C) (hτ : Monotone τ) (h₀ : τ 0 = a) (hn : τ n = b)
@@ -124,17 +123,21 @@ private theorem stronglyMeasurable_leftStepSum [TopologicalSpace X] [OrderClosed
   Finset.stronglyMeasurable_fun_sum _ fun _ _ ↦ stronglyMeasurable_const.indicator measurableSet_Ioc
 
 /-- Along finer and finer grids, the step functions converge to the left value. -/
-private theorem tendsto_leftStepSum [AddCommMonoid E] [TopologicalSpace E] {f : X → E} {y : E}
-    {l : Filter κ} {n : κ → ℕ} {τ : κ → ℕ → X}
+private theorem tendsto_leftStepSum [TopologicalSpace X] [OrderTopology X] [AddCommMonoid E]
+    [TopologicalSpace E] {f : X → E} {y : E} {l : Filter κ} {n : κ → ℕ} {τ : κ → ℕ → X}
     (hτ : ∀ k, Monotone (τ k)) (h₀ : ∀ k, τ k 0 = a) (hn : ∀ k, τ k (n k) = b)
     (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i, τ k i ∈ Ico c d)
     (hs : s ∈ Ioc a b) (hy : Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 y)) :
     Tendsto (fun k ↦ leftStepSum f (τ k) (n k) s) l (𝓝 y) := by
-  choose i _ hi heq using fun k ↦
+  choose i hin hi heq using fun k ↦
     exists_leftStepSum_eq f (hτ k) (s := s) (n := n k) (by rwa [h₀, hn])
   simp only [heq]
-  exact TauCeti.tendsto_comp_of_isGreatest_inter_Iio hs.1 hy
-    (fun c hac hcs ↦ by simpa [Set.Nonempty] using hfine c s hac hcs hs.2) (.of_forall hi)
+  refine (tendsto_map'_iff.2 hy).comp (TauCeti.tendsto_map_coe_Iio_atTop_of_mem_Ioc
+    (left_mem_Icc.2 (hs.1.le.trans hs.2)) (fun k ↦ (hτ k).monotoneOn _)
+    (TauCeti.eventually_exists_mem_of_forall_mem_Ico hn fun c d hac hcd hdb ↦ ?_)
+    ⟨Ioc_subset_Icc_self hs, hs.1⟩ (.of_forall fun k ↦ ⟨hin k, hi k⟩))
+  filter_upwards [hfine c d hac hcd hdb] with k ⟨j, hj⟩
+  exact ⟨j, ((hτ k).reflect_lt (hj.2.trans_le (hdb.trans (hn k).ge))).le, hj⟩
 
 /-- Along finer and finer grids, the step functions converge to the left values in `L¹`, for every
 finite measure carried by `(a, b]`. -/

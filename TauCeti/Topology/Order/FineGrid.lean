@@ -26,10 +26,6 @@ Hence a family which becomes fine along `l` already becomes fine along a coarser
 generated filter (`TauCeti.exists_isCountablyGenerated_eventually_inter_Ico_nonempty`). This reduces
 convergence statements for arbitrary families of grids to the countably generated case, in which
 the dominated convergence theorem applies.
-
-Along a family which becomes fine before `s`, the values of `f` at the last points of the family
-before `s` tend to the left value of `f` at `s`, that is, to its limit along `atTop` on `Iio s`
-(`TauCeti.tendsto_comp_of_isGreatest_inter_Iio`).
 -/
 
 public section
@@ -90,21 +86,5 @@ theorem exists_isCountablyGenerated_eventually_inter_Ico_nonempty {κ X : Type*}
   filter_upwards [mem_iInf_of_mem (⟨(x, y), ⟨hxD, hyD⟩, hac.trans hcx, hxy, hyd.trans hdb⟩ : P)
     (mem_principal_self _)] with k hk
   exact hk.mono (inter_subset_inter_right _ (Ico_subset_Ico hcx hyd))
-
-/-- Let the sets `S k` become fine before `s`: every `[c, s)` with `a ≤ c < s` eventually contains a
-point of `S k`. If `v k` is the last point of `S k` before `s`, then `f (v k)` has the same limit as
-`f x` when `x` increases through the points `x < s`. -/
-theorem tendsto_comp_of_isGreatest_inter_Iio {κ X Y : Type*} [LinearOrder X] {l : Filter κ}
-    {m : Filter Y} {f : X → Y} {S : κ → Set X} {v : κ → X} {a s : X} (has : a < s)
-    (hf : Tendsto (fun x : Iio s ↦ f x) atTop m)
-    (hS : ∀ c, a ≤ c → c < s → ∀ᶠ k in l, (S k ∩ Ico c s).Nonempty)
-    (hv : ∀ᶠ k in l, IsGreatest (S k ∩ Iio s) (v k)) :
-    Tendsto (fun k ↦ f (v k)) l m := by
-  refine fun U hU ↦ mem_map.2 ?_
-  have : Nonempty (Iio s) := ⟨⟨a, has⟩⟩
-  obtain ⟨c, hc⟩ := mem_atTop_sets.1 (hf hU)
-  filter_upwards [hv, hS (max a c) (le_max_left _ _) (max_lt has c.property)]
-    with k hk ⟨x, hxS, hcx, hxs⟩
-  exact hc ⟨_, hk.1.2⟩ (((le_max_right _ _).trans hcx).trans (hk.2 ⟨hxS, hxs⟩))
 
 end TauCeti

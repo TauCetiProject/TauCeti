@@ -802,6 +802,15 @@ theorem isFinite_foldl_child_of_not_isVertex {u : List ℕ} (hu : ¬T.IsVertex u
   rw [← prune_eq_self (u.foldl child T), val_foldl_child_eq_zero_of_not_isVertex hu]
   exact isFinite_prune_const_iff.2 rfl
 
+/-- The subtree at a child of the root of a finite tree is finite. -/
+theorem IsFinite.child (hT : T.IsFinite) (j : ℕ) : (T.child j).IsFinite := by
+  by_cases hj : T.IsVertex [j]
+  · rw [isVertex_singleton] at hj
+    rw [isFinite_iff] at hT ⊢
+    exact (hT.preimage List.cons_injective.injOn).subset fun u hu ↦
+      isVertex_cons.2 ⟨hj.1, hj.2, hu⟩
+  · simpa using isFinite_foldl_child_of_not_isVertex hj
+
 end LocallyFiniteTree
 
 end TauCeti
