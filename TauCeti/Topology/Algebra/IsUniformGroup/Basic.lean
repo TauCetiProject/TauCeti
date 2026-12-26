@@ -8,13 +8,17 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 
+import Mathlib.Topology.Algebra.UniformConvergence
+
 /-!
 # Finite products of locally uniformly convergent families
 
 In a commutative uniform group, a finite product of families converging locally uniformly on a
 set converges locally uniformly to the product of the limits
-(`TendstoLocallyUniformlyOn.finsetProd`, additively `TendstoLocallyUniformlyOn.finsetSum`). This
-iterates Mathlib's `TendstoLocallyUniformlyOn.mul`.
+(`TendstoLocallyUniformlyOn.finsetProd`, additively `TendstoLocallyUniformlyOn.finsetSum`).
+Families converging uniformly on a set, or uniformly, also admit finite products
+(`Finset.tendstoUniformlyOn_prod` and `Finset.tendstoUniformly_prod`) and finite sums
+(`Finset.tendstoUniformlyOn_sum` and `Finset.tendstoUniformly_sum`).
 -/
 
 public section
@@ -41,3 +45,27 @@ theorem TendstoLocallyUniformlyOn.finsetProd {F : κ → ι → X → α} {f : �
     simp only [Finset.prod_insert ha]
     exact (h a (Finset.mem_insert_self a t)).fun_mul
       (ih fun k hk => h k (Finset.mem_insert_of_mem hk))
+
+/-- A finite product of families converging uniformly on `s` converges uniformly on `s` to the
+product of the limits. -/
+@[to_additive /-- A finite sum of families converging uniformly on `s` converges uniformly on `s`
+to the sum of the limits. -/]
+theorem Finset.tendstoUniformlyOn_prod {X : Type*} {s : Set X} {F : κ → ι → X → α} {f : κ → X → α}
+    (t : Finset κ) (h : ∀ k ∈ t, TendstoUniformlyOn (F k) (f k) l s) :
+    TendstoUniformlyOn (fun i x ↦ ∏ k ∈ t, F k i x) (fun x ↦ ∏ k ∈ t, f k x) l s := by
+  have hbundled k hk : Tendsto (fun i ↦ UniformOnFun.ofFun {s} (F k i)) l
+      (nhds (UniformOnFun.ofFun {s} (f k))) :=
+    UniformOnFun.tendsto_iff_tendstoUniformlyOn.2 <| Set.forall_mem_singleton.2 (h k hk)
+  simpa only [Function.comp_def, ← UniformOnFun.ofFun_prod, UniformOnFun.toFun_ofFun,
+    Finset.prod_fn] using UniformOnFun.tendsto_iff_tendstoUniformlyOn.1
+      (tendsto_finsetProd t hbundled) s (Set.mem_singleton s)
+
+/-- A finite product of families converging uniformly converges uniformly to the product of the
+limits. -/
+@[to_additive /-- A finite sum of families converging uniformly converges uniformly to the sum
+of the limits. -/]
+theorem Finset.tendstoUniformly_prod {X : Type*} {F : κ → ι → X → α} {f : κ → X → α}
+    (t : Finset κ) (h : ∀ k ∈ t, TendstoUniformly (F k) (f k) l) :
+    TendstoUniformly (fun i x ↦ ∏ k ∈ t, F k i x) (fun x ↦ ∏ k ∈ t, f k x) l :=
+  tendstoUniformlyOn_univ.1 <| t.tendstoUniformlyOn_prod fun k hk ↦
+    tendstoUniformlyOn_univ.2 (h k hk)
