@@ -39,19 +39,6 @@ namespace TauCeti.HomogeneousH1
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [Nontrivial E]
 
-/-- Both half-wave profiles together determine arbitrary complex wave data. -/
-theorem eq_of_halfWave_profiles_eq
-    {x y : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E))}
-    (hp : x.fst + I • invSqrtNegLaplacian x.snd = y.fst + I • invSqrtNegLaplacian y.snd)
-    (hm : x.fst - I • invSqrtNegLaplacian x.snd = y.fst - I • invSqrtNegLaplacian y.snd) :
-    x = y := by
-  have hf : x.fst = y.fst := by
-    apply smul_right_injective _ (two_ne_zero' ℂ)
-    simpa only [two_smul, add_add_sub_cancel] using congrArg₂ (· + ·) hp hm
-  rw [hf, add_right_inj] at hp
-  exact ofLp_injective 2 (Prod.ext hf
-    (invSqrtNegLaplacian.injective (smul_right_injective _ I_ne_zero hp)))
-
 /-- Conjugation commutes with the free wave group on the complex energy space. -/
 theorem wavePropagator_conj (t : ℝ)
     (x : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E))) :
@@ -76,32 +63,26 @@ variable (E) in
 /-- Recover the real displacement and velocity from one complex profile, isometrically.
 The image consists precisely of the real pairs (`mem_range_realWaveData_iff`). -/
 def realWaveData : HomogeneousH1 E →ₗᵢ[ℝ]
-    WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E)) where
-  toFun z := toLp 2 (complexificationOfRealₗᵢ _ z.ofLp.re,
-    invSqrtNegLaplacian.symm (complexificationOfRealₗᵢ _ z.ofLp.im))
-  map_add' z w := by
-    apply ofLp_injective 2
-    ext1 <;> simp [-complexificationOfRealₗᵢ_apply]
-  map_smul' r z := by
-    apply ofLp_injective 2
-    ext1 <;> simp only [ofLp_smul, Complexification.real_smul_re, Complexification.real_smul_im,
-      map_smul, RingHom.id_apply, Prod.smul_mk]
-    exact invSqrtNegLaplacian.symm.toLinearEquiv.toLinearMap.map_smul_of_tower r _
-  norm_map' z := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), prod_norm_sq_eq_of_L2,
-      complexification_norm_sq_eq z]
-    simp
+    WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E)) :=
+  let e := (invSqrtNegLaplacian (E := E)).symm
+  let D : HomogeneousH1 E →ₗᵢ[ℝ] Lp ℂ 2 (volume : Measure E) :=
+    { toLinearMap := e.toLinearEquiv.toLinearMap.restrictScalars ℝ
+      norm_map' := e.norm_map }
+  (LinearIsometry.withLpProdMap 2 (complexificationOfRealₗᵢ _)
+    (D.comp (complexificationOfRealₗᵢ _))).comp (complexificationEquivProd _).toLinearIsometry
 
 /-- The displacement encoded by a profile is its real part. -/
 @[simp]
 theorem fst_realWaveData (z : HomogeneousH1 E) :
-    (realWaveData E z).fst = complexificationOfRealₗᵢ _ z.ofLp.re := (rfl)
+    (realWaveData E z).fst = complexificationOfRealₗᵢ _ z.ofLp.re := by
+  simp [realWaveData]
 
 /-- The velocity encoded by a profile is `D` applied to its imaginary part. -/
 @[simp]
 theorem snd_realWaveData (z : HomogeneousH1 E) :
     (realWaveData E z).snd =
-      invSqrtNegLaplacian.symm (complexificationOfRealₗᵢ _ z.ofLp.im) := (rfl)
+      invSqrtNegLaplacian.symm (complexificationOfRealₗᵢ _ z.ofLp.im) := by
+  simp [realWaveData]
 
 /-- Encoding the recovered real pair returns the original profile. -/
 theorem fst_realWaveData_add_I_smul_invSqrtNegLaplacian_snd (z : HomogeneousH1 E) :
@@ -142,6 +123,7 @@ theorem mem_range_realWaveData_iff
 
 /-- The real wave group in complex coordinates is the negative-time half-wave group.
 In particular its displacement is the real part of the evolved profile. -/
+@[simp]
 theorem wavePropagator_realWaveData (t : ℝ) (z : HomogeneousH1 E) :
     wavePropagator t (realWaveData E z) = realWaveData E (halfWavePropagator (-t) z) := by
   have ⟨hf, hg⟩ := (mem_range_realWaveData_iff (realWaveData E z)).mp ⟨z, rfl⟩

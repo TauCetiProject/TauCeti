@@ -112,22 +112,8 @@ theorem complexificationConj_phasePropagator {ω : C(E, ℝ)} (hω : Function.Ev
     (t : ℝ) (f : HomogeneousH1 E) :
     complexificationConj _ (phasePropagator ω t f) =
       phasePropagator ω (-t) (complexificationConj _ f) := by
-  apply (sqrtNegLaplacianFourierEquiv E).injective
-  apply Lp.ext
-  refine Filter.EventuallyEq.trans ?_
-    (coeFn_sqrtNegLaplacianFourierEquiv_phasePropagator ω (-t) _).symm
-  rw [sqrtNegLaplacianFourierEquiv_complexificationConj,
-    sqrtNegLaplacianFourierEquiv_complexificationConj]
-  have hn := Measure.measurePreserving_neg (volume : Measure E)
-  filter_upwards [Lp.coeFn_compMeasurePreserving
-      (star (sqrtNegLaplacianFourierEquiv E (phasePropagator ω t f))) hn,
-    Lp.coeFn_compMeasurePreserving (star (sqrtNegLaplacianFourierEquiv E f)) hn,
-    hn.quasiMeasurePreserving.ae
-      (Lp.coeFn_star (sqrtNegLaplacianFourierEquiv E (phasePropagator ω t f))),
-    hn.quasiMeasurePreserving.ae (Lp.coeFn_star (sqrtNegLaplacianFourierEquiv E f)),
-    hn.quasiMeasurePreserving.ae
-      (coeFn_sqrtNegLaplacianFourierEquiv_phasePropagator ω t f)] with ξ ha hb hc hd he
-  simp only [ha, hb, Function.comp_apply, hc, hd, Pi.star_apply, he, star_smul, star_phaseSymbol]
-  rw [phaseSymbol_apply, phaseSymbol_apply, hω ξ]
+  apply invSqrtNegLaplacian.symm.injective
+  simp only [invSqrtNegLaplacian_symm_complexificationConj,
+    invSqrtNegLaplacian_symm_phasePropagator, star_phasePropagator hω]
 
 end TauCeti.HomogeneousH1
