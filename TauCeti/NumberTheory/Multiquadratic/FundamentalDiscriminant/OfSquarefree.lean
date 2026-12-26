@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Rat.SquarefreePart
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Basic
+import TauCeti.Algebra.Group.Even
 
 /-!
 # The fundamental discriminant of a squarefree radicand
@@ -121,6 +122,16 @@ theorem exists_sq_mul_eq_fundamentalDiscriminant (d : ℤ) :
   rcases fundamentalDiscriminant_eq_self_or_four_mul d with h | h
   · exact ⟨1, Or.inl rfl, by rw [h]; ring⟩
   · exact ⟨2, Or.inr rfl, by rw [h]; ring⟩
+
+/-- In a field of characteristic different from two, replacing the numerator `d` by
+`fundamentalDiscriminant d` (either `d` or `4 * d`) preserves squareness of a quotient.
+The replacement is a fundamental discriminant exactly when `d` is squarefree. -/
+theorem isSquare_fundamentalDiscriminant_div_iff {K : Type*} [Field K] [NeZero (2 : K)]
+    (d : ℤ) (a : K) :
+    IsSquare ((fundamentalDiscriminant d : K) / a) ↔ IsSquare ((d : K) / a) := by
+  obtain ⟨c, hc, he⟩ := exists_sq_mul_eq_fundamentalDiscriminant d
+  have hc0 : (c : K) ≠ 0 := by rcases hc with rfl | rfl <;> simp [NeZero.ne]
+  rw [← he, Int.cast_mul, Int.cast_pow, mul_div_assoc, hc0.isUnit.isSquare_sq_mul_iff]
 
 /-- `|d| ≤ |fundamentalDiscriminant d|`: the fundamental discriminant is `d` or `4 * d`. -/
 theorem abs_le_abs_fundamentalDiscriminant (d : ℤ) : |d| ≤ |fundamentalDiscriminant d| := by

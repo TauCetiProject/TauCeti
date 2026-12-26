@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # The adjoint representation on the base Lie algebra
@@ -29,10 +30,16 @@ its corresponding comodule, and, after choosing a finite basis, the coordinate m
 ## Main declarations
 
 * `Derivation.mapValue_tangentScalarExtensionEquiv`: scalar extension of tangent vectors
-  is natural in the coefficient algebra.
+  is natural in the coefficient algebra, with `Derivation.tangentScalarExtensionEquiv_symm_mapValue`
+  its inverse form.
+* `Derivation.tangentScalarExtensionEquiv_symm_mapValue_sub_mem_baseChange`: extension of values
+  preserves the affine spaces `f + A ⊗ p` for a submodule `p` of `𝔤`.
 * `Derivation.adjointPointRepresentation`: the adjoint action on the base Lie algebra as a
   natural point representation.
 * `Derivation.adjointComodule`: the corresponding right `H`-comodule.
+* `Derivation.tangentScalarExtensionEquiv_adjointComodule_endOfPoint` and
+  `Derivation.adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv`: the points act on the
+  scalar extensions of the adjoint comodule by the adjoint action on tangent vectors.
 * `Derivation.adjointCoordinateBialgHom`: the coordinate morphism of the adjoint
   representation in a finite basis.
 
@@ -81,6 +88,31 @@ the source and target algebras live in different universes. -/
         LinearMap.rTensor_tmul, tangentScalarExtensionEquiv_tmul_apply]
       rw [map_mul, phi.commutes]
       rfl
+
+/-- In the coordinates `A ⊗ 𝔤`, extension of the values of tangent vectors along `phi : A → B` is
+`phi ⊗ 𝔤`. -/
+@[simp] theorem tangentScalarExtensionEquiv_symm_mapValue
+    {A : Type w} {B : Type x} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    (phi : A →ₐ[R] B) (d : Derivation R H (Bialgebra.CounitAlgebra R H A)) :
+    tangentScalarExtensionEquiv.symm (mapValue phi d) =
+      LinearMap.rTensor (Module.Dual R (Bialgebra.CotangentSpace R H)) phi.toLinearMap
+        (tangentScalarExtensionEquiv.symm d) := by
+  rw [LinearEquiv.symm_apply_eq, ← mapValue_tangentScalarExtensionEquiv,
+    LinearEquiv.apply_symm_apply]
+
+/-- Let `p` be a submodule of `𝔤` and `f` an element of `𝔤`. In the coordinates `A ⊗ 𝔤`, extension
+of the values of tangent vectors along `phi : A → B` carries `1 ⊗ f + A ⊗ p` into
+`1 ⊗ f + B ⊗ p`. -/
+theorem tangentScalarExtensionEquiv_symm_mapValue_sub_mem_baseChange
+    {A : Type w} {B : Type x} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    (phi : A →ₐ[R] B) {p : Submodule R (Module.Dual R (Bialgebra.CotangentSpace R H))}
+    {f : Module.Dual R (Bialgebra.CotangentSpace R H)}
+    {d : Derivation R H (Bialgebra.CounitAlgebra R H A)}
+    (hd : tangentScalarExtensionEquiv.symm d - 1 ⊗ₜ f ∈ p.baseChange A) :
+    tangentScalarExtensionEquiv.symm (mapValue phi d) - 1 ⊗ₜ f ∈ p.baseChange B := by
+  have h := Submodule.map_mem_baseChange p phi.toLinearMap .id hd
+  rwa [Submodule.map_id, ← LinearMap.rTensor_def, map_sub, LinearMap.rTensor_tmul,
+    AlgHom.toLinearMap_apply, map_one, ← tangentScalarExtensionEquiv_symm_mapValue] at h
 
 end Bialgebra
 
@@ -392,6 +424,21 @@ theorem tangentScalarExtensionEquiv_adjointComodule_endOfPoint
       adDerivation A (pointInCounitAlgebra A g)
         (tangentScalarExtensionEquiv (R := R) (A := H) (B := A) x) := by
   rw [adjointComodule_endOfPoint_eq_adjointActionHom, tangentScalarExtensionEquiv_adjointActionHom]
+
+/-- The adjoint action of a point of `G(A)` on tangent vectors is its action on the scalar extension
+of the adjoint comodule. This is
+`Derivation.tangentScalarExtensionEquiv_adjointComodule_endOfPoint`, with the point transported
+along `Bialgebra.CounitAlgebra.pointsMulEquiv` as in the gauge action. -/
+theorem adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv
+    {A : Type w} [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] A))
+    (x : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    adDerivation A ((Bialgebra.CounitAlgebra.pointsMulEquiv R H A).symm g)
+        (tangentScalarExtensionEquiv (R := R) (A := H) (B := A) x) =
+      tangentScalarExtensionEquiv (R := R) (A := H) (B := A)
+        (letI := adjointComodule (R := R) (H := H)
+         Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R H)) g.ofConv x) := by
+  rw [← pointInCounitAlgebra_eq_pointsMulEquiv_symm]
+  exact (tangentScalarExtensionEquiv_adjointComodule_endOfPoint (.of R A) g x).symm
 
 /-- **A commutative group acts trivially on its Lie algebra.** If the coordinate Hopf algebra is
 cocommutative, each point acts on the scalar extension of the adjoint comodule as the identity. -/

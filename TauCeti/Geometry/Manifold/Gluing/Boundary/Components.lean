@@ -40,8 +40,9 @@ complements of `A` in `M` and of `B` in `N`.
 
 The smooth structure depends on collars `c` of `A` in `M` and `d` of `B` in `N`, given as smooth
 collars of `retainBoundary A` and `retainBoundary B`. A collar of all of `∂M` restricts to one by
-`TauCeti.SmoothCollar.retain`, in `TauCeti.Geometry.Manifold.Boundary.Collar.Retain`; it exists for
-compact smooth `M` by `TauCeti.nonempty_smoothCollar`.
+`TauCeti.SmoothCollar.retain`, in `TauCeti.Geometry.Manifold.Boundary.Collar.Retain`. A `C^∞`
+collar of all of `∂M` exists by `TauCeti.nonempty_smoothCollar` when `M` is a `C^∞` manifold which
+is Hausdorff and σ-compact, for instance compact Hausdorff.
 
 ## Main definitions
 
@@ -897,15 +898,13 @@ private theorem isLocalDiffeomorph_boundaryMap :
     letI := chartedSpace c d e
     IsLocalDiffeomorph (𝓡 n) (𝓡 n) k (boundaryMap c d e) := by
   let := chartedSpace c d e
-  rintro (a | b)
-  · exact (isLocalDiffeomorph_sumInl a).comp_iff_right.1
-      (((retainBoundaryDiffeomorph k Aᶜ.toOpens).symm.isLocalDiffeomorph a).comp
-        (hg := (isLocalDiffeomorph_inl_retainBoundary_compl c d
-          e).isLocalDiffeomorph_restrictBoundary _))
-  · exact (isLocalDiffeomorph_sumInr b).comp_iff_right.1
-      (((retainBoundaryDiffeomorph k Bᶜ.toOpens).symm.isLocalDiffeomorph b).comp
-        (hg := (isLocalDiffeomorph_inr_retainBoundary_compl c d
-          e).isLocalDiffeomorph_restrictBoundary _))
+  refine IsLocalDiffeomorph.sumElim (fun a ↦ ?_) fun b ↦ ?_
+  · exact ((retainBoundaryDiffeomorph k Aᶜ.toOpens).symm.isLocalDiffeomorph a).comp
+      (hg := (isLocalDiffeomorph_inl_retainBoundary_compl c d
+        e).isLocalDiffeomorph_restrictBoundary _)
+  · exact ((retainBoundaryDiffeomorph k Bᶜ.toOpens).symm.isLocalDiffeomorph b).comp
+      (hg := (isLocalDiffeomorph_inr_retainBoundary_compl c d
+        e).isLocalDiffeomorph_restrictBoundary _)
 
 private theorem bijective_boundaryMap :
     letI := chartedSpace c d e

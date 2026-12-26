@@ -39,6 +39,8 @@ When `f` is the constant radius `r`, the box coincides with `Metric.closedBall (
 * `NumberField.mixedEmbedding.exists_ne_zero_mem_ideal_le`: Minkowski's theorem for a fractional
   ideal and a closed box. If `minkowskiBound K I` is at most the volume of the box, then `I` has a
   nonzero element `a` with `w a ≤ f w` at every infinite place.
+* `NumberField.mixedEmbedding.minkowskiBound_le_volume_setOf_forall_normAtPlace_le`: the box reaches
+  the Minkowski bound of `I` when `N(I) * (2 / π) ^ r₂ * √|discr K| ≤ ∏ w, f w ^ mult w`.
 * `NumberField.mixedEmbedding.setOf_forall_normAtPlace_le_eq_prod`: the set
   `{x : mixedSpace K | ∀ w : InfinitePlace K, normAtPlace w x ≤ f w}` is the product of the closed
   balls of radii `f w` at the real and complex places.
@@ -210,6 +212,31 @@ theorem exists_ne_zero_mem_ideal_le (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) {f :
   obtain ⟨a, ha, rfl⟩ := hx
   refine ⟨a, ha, by simpa using hx0, fun w ↦ ?_⟩
   simpa only [Set.mem_ofPred_eq, normAtPlace_apply] using hxf w
+
+open scoped Classical nonZeroDivisors in
+/-- **The Minkowski bound and a closed box.** For nonnegative radii `f`, the box
+`{x | ∀ w, normAtPlace w x ≤ f w}` has volume at least `minkowskiBound K I` as soon as
+`N(I) * (2 / π) ^ r₂ * √|discr K| ≤ ∏ w, f w ^ mult w`, where `r₂` is the number of complex places
+of `K`. Combined with `NumberField.mixedEmbedding.exists_ne_zero_mem_ideal_le`, this produces a
+nonzero element `a ∈ I` with `w a ≤ f w` at every infinite place. -/
+theorem minkowskiBound_le_volume_setOf_forall_normAtPlace_le (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
+    {f : InfinitePlace K → ℝ} (hf : ∀ w, 0 ≤ f w)
+    (h : FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) *
+      ((2 / Real.pi) ^ nrComplexPlaces K * √|(discr K : ℝ)|) ≤ ∏ w, f w ^ mult w) :
+    minkowskiBound K I ≤ volume {x : mixedSpace K | ∀ w, normAtPlace w x ≤ f w} := by
+  rw [minkowskiBound_eq_ofReal, volume_setOf_forall_normAtPlace_le, ← ofReal_coe_nnreal,
+    coe_convexBodyLTFactor]
+  simp_rw [← ofReal_pow (hf _)]
+  rw [← ofReal_prod_of_nonneg fun w _ ↦ pow_nonneg (hf w) _, ← ofReal_mul (by positivity)]
+  refine ofReal_le_ofReal ?_
+  calc (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ) *
+        2 ^ (nrRealPlaces K + nrComplexPlaces K) * √|(discr K : ℝ)|
+      = 2 ^ nrRealPlaces K * Real.pi ^ nrComplexPlaces K *
+          (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) *
+            ((2 / Real.pi) ^ nrComplexPlaces K * √|(discr K : ℝ)|)) := by
+        rw [div_pow, pow_add]
+        field_simp
+    _ ≤ 2 ^ nrRealPlaces K * Real.pi ^ nrComplexPlaces K * ∏ w, f w ^ mult w := by gcongr
 
 end NumberField.mixedEmbedding
 
