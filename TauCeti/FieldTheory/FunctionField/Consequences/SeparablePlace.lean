@@ -113,8 +113,9 @@ theorem exists_place_degree_le_finrank_and_isSeparable (hF : IsFunctionField k F
   -- An irreducible factor `γ` of the reduction, and Kummer's theorem at `P₁`.
   obtain ⟨γ, hirr, hdvd⟩ := Polynomial.exists_irreducible_of_natDegree_pos (f := φ.map res)
     (by rw [hdeg]; exact Module.finrank_pos)
-  obtain ⟨P, hP, hrel, hsepres⟩ := Place.exists_restrict_eq_relativeDegree_eq_and_isSeparable
-    (k' := k) hF₁ P₁ hy hmin hsep hirr hdvd
+  obtain ⟨g, rfl⟩ := Polynomial.map_surjective res IsLocalRing.residue_surjective γ
+  obtain ⟨P, hP, -, hrel, hsepres⟩ := Place.exists_restrict_eq_relativeDegree_eq_and_isSeparable
+    (k' := k) hF₁ P₁ hy hmin hsep.squarefree hirr (hsep.of_dvd hdvd) hdvd
   subst hP
   refine ⟨P, ?_, ?_⟩
   · rw [Place.degree_eq_degree_restrict_mul_relativeDegree k k⟮x⟯ P, hP₁, one_mul, hrel, ← hdeg]
