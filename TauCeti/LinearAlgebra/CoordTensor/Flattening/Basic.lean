@@ -166,16 +166,22 @@ theorem flatRank_mul_le [Field F] [Finite ι] (s t : CoordTensor F ι) :
 
 /-- **Flattening ranks are multiplicative.** Over a field, the flattening rank of a Kronecker
 product is the product of the flattening ranks. -/
+@[simp]
 theorem flatRank_mul [Field F] [Finite ι] (s t : CoordTensor F ι) :
     (s * t).flatRank S = s.flatRank S * t.flatRank S := by
   -- Reading each index of `s * t` as a pair is a bijection on the rows and on the columns.
   let e (P : ι → Prop) : (∀ p : Subtype P, Fin (s.dim p * t.dim p)) ≃
       (∀ p : Subtype P, Fin (s.dim p)) × ∀ p : Subtype P, Fin (t.dim p) :=
     (Equiv.piCongrRight fun _ => finProdFinEquiv.symm).trans (Equiv.arrowProdEquivProdArrow _ _ _)
-  rw [flatRank_def, flatRank_def, flatRank_def, ← rank_kronecker, flattening_mul]
-  -- The reindexing maps of `flattening_mul` are `e (· ∈ S)` and `e (· ∉ S)` by definition of
-  -- `finProdFinEquiv`, whose inverse reads an index by `Fin.divNat` and `Fin.modNat`.
-  exact rank_submatrix _ (e (· ∈ S)) (e (· ∉ S))
+  -- The inverse of `finProdFinEquiv` reads an index by `Fin.divNat` and `Fin.modNat`, so the
+  -- reindexing maps of `flattening_mul` are `e (· ∈ S)` and `e (· ∉ S)`.
+  have he (P : ι → Prop) :
+      ⇑(e P) = fun x => (fun p => (x p).divNat, fun p => (x p).modNat) := by
+    funext x
+    ext p <;> simp [e]
+  rw [flatRank_def, flatRank_def, flatRank_def, ← rank_kronecker, flattening_mul,
+    ← rank_submatrix _ (e (· ∈ S)) (e (· ∉ S)), he, he]
+  rfl
 
 /-- The flattening rank of the Kronecker power `npowRec n t` is at most the `n`-th power of the
 flattening rank of `t`. -/
@@ -223,15 +229,15 @@ theorem exists_submatrix_flattening_npowRec_eq_kroneckerPi [CommMonoid F] (t : C
 
 end Mul
 
-/-- Scaling every coordinate of `t` by a nonzero `c` does not change the flattening rank. -/
-theorem flatRank_smul [CommRing F] [NoZeroDivisors F] [Finite ι] (t : CoordTensor F ι)
-    (S : Finset ι) [DecidablePred (· ∈ S)] {c : F} (hc : c ≠ 0) :
+/-- Scaling every coordinate of `t` by a non-zero-divisor `c` does not change the flattening
+rank. -/
+theorem flatRank_smul [CommRing F] [Finite ι] (t : CoordTensor F ι)
+    (S : Finset ι) [DecidablePred (· ∈ S)] {c : F} (hc : c ∈ nonZeroDivisors F) :
     (⟨t.dim, c • t.coeff⟩ : CoordTensor F ι).flatRank S = t.flatRank S := by
   have h : (⟨t.dim, c • t.coeff⟩ : CoordTensor F ι).flattening S = c • t.flattening S := by
     ext x y
     simp
-  rw [flatRank_def, flatRank_def, h, rank_smul_of_mem_nonZeroDivisors _
-    (mem_nonZeroDivisors_of_ne_zero hc)]
+  rw [flatRank_def, flatRank_def, h, rank_smul_of_mem_nonZeroDivisors _ hc]
 
 section Pad
 

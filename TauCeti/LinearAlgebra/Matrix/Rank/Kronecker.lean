@@ -10,14 +10,15 @@ public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
-# Rank bounds for Kronecker products and powers
+# Ranks of Kronecker products and powers
 
 For two matrices over a field with finitely many columns, `Matrix.rank_kronecker_le` bounds the
 rank of their Kronecker product by the product of their ranks. With finitely many rows as well,
 the rank of the Kronecker product is the product of the ranks (`Matrix.rank_kronecker`): two nonzero
 minors of maximal size give a nonzero minor of the product. For a finite family of matrices
-over a field, each with finitely many columns, `Matrix.rank_kroneckerPi_le` does the same. The row
-and column types may vary with the index.
+over a field, each with finitely many columns, `Matrix.rank_kroneckerPi_le` bounds the rank of
+their Kronecker product by the product of their ranks. The row and column types may vary with the
+index.
 
 For a constant family with value `A` and finite index type `κ`, `Matrix.rank_kroneckerPower_le`
 bounds the rank of `A.kroneckerPower κ` by `A.rank ^ Fintype.card κ`.

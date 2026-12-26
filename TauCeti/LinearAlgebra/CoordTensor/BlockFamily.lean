@@ -36,7 +36,7 @@ For the flattening rank across a cut `S`, over a commutative domain, this law re
 
 For the entry size `e_v(T) = log₂ max_x v(T_x)` the law is the maximum: with at least one site, the
 entry size of the sum is the largest entry size of a member
-(`TauCeti.CoordTensor.IsBlockFamily.entrySize_sum`).
+(`TauCeti.CoordTensor.IsBlockFamily.entrySize_sum_eq_sup`).
 
 The terms `c j · ⊗_s e_j` of a diagonal tensor form a block family
 (`TauCeti.CoordTensor.isBlockFamily_diagonal`), and multiplying the members of a block family
@@ -61,7 +61,7 @@ any finite family into a block family.
   at most one member is nonzero.
 * `TauCeti.CoordTensor.isBlockFamily_diagonal`, `TauCeti.CoordTensor.IsBlockFamily.mul_left`,
   `TauCeti.CoordTensor.IsBlockFamily.mul_right`: constructions of block families.
-* `TauCeti.CoordTensor.IsBlockFamily.entrySize_sum`: the entry size of the sum.
+* `TauCeti.CoordTensor.IsBlockFamily.entrySize_sum_eq_sup`: the entry size of the sum.
 * `TauCeti.CoordTensor.IsBlockFamily.flatRank_sum`,
   `TauCeti.CoordTensor.IsBlockFamily.flatRank_sum_eq_sup`: flattening ranks of the sum.
 
@@ -202,15 +202,14 @@ section EntrySize
 
 /-- With at least one site, the entry size of the sum of a block family is the largest entry size
 of a member: every nonzero coordinate of the sum is a coordinate of a single member. -/
-theorem IsBlockFamily.entrySize_sum [CommSemiring K] [Finite ι] [Nonempty ι] [Fintype κ]
+theorem IsBlockFamily.entrySize_sum_eq_sup [CommSemiring K] [Finite ι] [Nonempty ι] [Fintype κ]
     {f : κ → (∀ s, Fin (d s)) → K} (hf : IsBlockFamily f) (v : AbsoluteValue K ℝ) :
     (⟨d, ∑ i, f i⟩ : CoordTensor K ι).entrySize v =
       Finset.univ.sup fun i => (⟨d, f i⟩ : CoordTensor K ι).entrySize v := by
   refine le_antisymm (entrySize_le_iff.2 fun x hx => ?_) (Finset.sup_le fun i _ => ?_)
   · dsimp only at hx ⊢
-    obtain ⟨i, hi⟩ : ∃ i, f i x ≠ 0 := by
-      by_contra! h
-      exact hx (by rw [Finset.sum_apply]; exact Finset.sum_eq_zero fun i _ => h i)
+    obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (s := Finset.univ)
+      (f := fun i => f i x) (by rwa [← Finset.sum_apply])
     rw [hf.sum_apply hi]
     exact (logb_abv_coeff_le_entrySize (T := ⟨d, f i⟩) hi).trans
       (Finset.le_sup (f := fun i => (⟨d, f i⟩ : CoordTensor K ι).entrySize v)

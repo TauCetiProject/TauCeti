@@ -39,7 +39,7 @@ differs from `1` at a nonzero element (`TauCeti.abv_eq_one_of_isFlexiblePrice_cu
 
 The entry size `e_v(T) = log₂ max_x v(T_x)` is the other basic example: the nonzero coordinates of
 the sum of a block family are coordinates of single members
-(`TauCeti.CoordTensor.IsBlockFamily.entrySize_sum`), so it is a local price at width `0`.
+(`TauCeti.CoordTensor.IsBlockFamily.entrySize_sum_eq_sup`), so it is a local price at width `0`.
 It is a local price at no other width function (`TauCeti.isLocalPrice_entrySize_iff`), since a
 label `Δ_S(2)` and the two members of its block family all have entry size `0`.
 
@@ -187,6 +187,7 @@ private theorem unbotD_map_cutPrice (hg : 0 < g) (T : CoordTensor K S) :
         (Nat.cast_pos.2 (Nat.pos_of_ne_zero (mt flatRank_eq_zero_iff.1 hT)))]
 
 /-- **Cut prices are additive under `⊗`**, since the flattening rank is multiplicative. -/
+@[simp]
 theorem cutPrice_mul (T U : CoordTensor K S) :
     cutPrice A g S (T * U) = cutPrice A g S T + cutPrice A g S U := by
   classical
@@ -213,7 +214,7 @@ theorem cutPrice_smul (T : CoordTensor K S) {c : K} (hc : c ≠ 0) :
   by_cases hT : T.coeff = 0
   · rw [cutPrice_of_coeff_eq_zero hT, cutPrice_of_coeff_eq_zero (by simp [hT])]
   · rw [cutPrice_of_coeff_ne_zero hT, cutPrice_of_coeff_ne_zero (by simpa [hc] using hT),
-      flatRank_smul T _ hc]
+      flatRank_smul T _ (mem_nonZeroDivisors_of_ne_zero hc)]
 
 /-- For `g ≥ 0`, the cut price does not increase under restriction. -/
 theorem cutPrice_le_of_restrictLE (hg : 0 ≤ g) {U T : CoordTensor K S} (h : U.restrictLE T) :
@@ -347,16 +348,8 @@ theorem isLocalPrice_entrySize_iff {v : AbsoluteValue K ℝ} {W : Finset X → �
         simpa using hx
     have hsum : (⟨fun _ => 2, ∑ j : Fin 2, fun x => if ∀ s, x s = j then (1 : K) else 0⟩ :
         CoordTensor K S).entrySize v = 0 := by
-      refine entrySize_eq_zero_of_forall v (x₀ := fun _ => 0) ?_ fun x hx => ?_
-      · dsimp only
-        rw [hf.sum_apply (i := 0) (by simp)]
-        simp
-      · dsimp only at hx ⊢
-        obtain ⟨i, hi⟩ : ∃ i : Fin 2, (if ∀ s, x s = i then (1 : K) else 0) ≠ 0 := by
-          by_contra! h
-          exact hx (by rw [Finset.sum_apply]; exact Finset.sum_eq_zero fun i _ => h i)
-        rw [hf.sum_apply hi]
-        simpa using hi
+      rw [hf.entrySize_sum_eq_sup v]
+      simp only [hmem, Finset.sup_const Finset.univ_nonempty]
     simp only [hmem, hsum] at h
     rw [softMax_const (hF.width_nonneg S hS), zero_add, Fintype.card_fin, Nat.cast_ofNat,
       Real.logb_self_eq_one one_lt_two, mul_one] at h
@@ -367,7 +360,7 @@ theorem isLocalPrice_entrySize_iff {v : AbsoluteValue K ℝ} {W : Finset X → �
       width_singleton := fun a => hW {a} (singleton_nonempty a)
       map_sum := fun S hS d m f hf => by
         have : Nonempty S := hS.to_subtype
-        rw [hW S hS, softMax_zero, hf.entrySize_sum v] }
+        rw [hW S hS, softMax_zero, hf.entrySize_sum_eq_sup v] }
 
 end EntrySize
 
@@ -409,13 +402,8 @@ element: scaling a nonzero tensor by `c ≠ 0` does not change its flattening ra
 price moves by `log₂ v(c)`. So a cut price is no local price for a nontrivial absolute value. -/
 theorem abv_eq_one_of_isFlexiblePrice_cutPrice {v : AbsoluteValue K ℝ}
     (hF : IsFlexiblePrice v (cutPrice (K := K) A g)) {c : K} (hc : c ≠ 0) : v c = 1 := by
-  have h1 : (1 : CoordTensor K (∅ : Finset X)).coeff ≠ 0 := by
-    rw [Ne, funext_iff, not_forall]
-    exact ⟨fun _ => ⟨0, by simp⟩, by simp⟩
-  have h := hF.map_smul ∅ 1 c hc
-  rw [cutPrice_of_coeff_ne_zero h1, cutPrice_of_coeff_ne_zero (by simpa [hc] using h1),
-    flatRank_smul _ _ hc, ← WithBot.coe_add, WithBot.coe_inj] at h
-  have hl : Real.logb 2 (v c) = 0 := by linarith
+  have h := (hF.apply_smul_one ∅ hc).symm.trans ((cutPrice_smul 1 hc).trans (hF.apply_one ∅))
+  have hl : Real.logb 2 (v c) = 0 := by exact_mod_cast h
   rw [← Real.rpow_logb two_pos (by norm_num) (v.pos hc), hl, Real.rpow_zero]
 
 end CutPriceLocal
