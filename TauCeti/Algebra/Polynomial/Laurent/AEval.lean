@@ -140,15 +140,10 @@ noncomputable def lift (f : G →+ N) (hf : ∀ x, f (σ x) = (T 1 : LaurentPoly
     LaurentAEval σ →ₗ[LaurentPolynomial ℤ] N where
   toFun x := f ((of σ).symm x)
   map_add' x y := by simp
-  map_smul' p x := by
-    let g : LaurentAEval σ →ₗ[ℤ] N := (f.comp (of σ).symm.toAddMonoidHom).toIntLinearMap
-    have hg : ∀ y, g ((T 1 : LaurentPolynomial ℤ) • y) =
-        ((genericUnit ℤ : (LaurentPolynomial ℤ)ˣ) : LaurentPolynomial ℤ) • g y := fun y => by
+  map_smul' := (f.comp (of σ).symm.toAddMonoidHom).toIntLinearMap.map_smul_of_map_T_one_smul
+    (AlgHom.id ℤ (LaurentPolynomial ℤ)) fun y => by
       obtain ⟨z, rfl⟩ := (of σ).surjective y
-      simpa [g, genericUnit_val] using hf z
-    have hid : laurentEval (genericUnit ℤ) = AlgHom.id ℤ (LaurentPolynomial ℤ) :=
-      (laurentEval_unique _ _ (by simp [genericUnit_val])).symm
-    simpa [g, hid] using map_smul_eq_laurentEval_smul (genericUnit ℤ) g hg p x
+      simpa using hf z
 
 @[simp]
 lemma lift_of (f : G →+ N) (hf : ∀ x, f (σ x) = (T 1 : LaurentPolynomial ℤ) • f x) (x : G) :

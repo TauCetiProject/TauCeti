@@ -26,11 +26,10 @@ torus. The agreement of the two notions is proved only partially, for rational p
 algebraically closed field: for such a semisimple point the closure is geometrically connected
 exactly when the point is neat
 (`TauCeti.HopfAlgebra.geometricallyConnected_quotient_vanishingIdeal_zpowers_iff_isNeatPoint`), and
-its coordinate ring is, as an algebra, the group algebra of the eigenvalue group
-(`TauCeti.HopfAlgebra.eigenvalueSubgroupAlgEquiv`), both in
-`TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.CyclicClosure`. The identification of
-the closure with a torus (compatibility with the Hopf structures, and finite type) and the case of
-fields that are not algebraically closed are not formalized.
+it is the diagonalizable group whose character group is the eigenvalue group
+(`TauCeti.HopfAlgebra.eigenvalueSubgroupBialgEquiv`), both in
+`TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.CyclicClosure`. The statement that the
+closure is a torus and the case of fields that are not algebraically closed are not formalized.
 
 Over an algebraically closed field, the condition can be tested in one faithful representation
 (`TauCeti.HopfAlgebra.isNeatPoint_iff_isNeat_pointsAction_of_isFaithful`): the eigenvalues of `g`

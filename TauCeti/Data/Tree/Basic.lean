@@ -1,0 +1,126 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Data.Tree.Basic
+
+/-!
+# The symmetric order, the left children and the leaf depths of a binary tree
+
+The labels of a binary tree can be read in *symmetric order* (or *in-order*): first the left
+subtree, then the root, then the right subtree. Reading the root before the subtrees instead gives
+the order in which `BinaryTree.traverse` visits the vertices.
+
+## Main definitions
+
+* `BinaryTree.inorder t`: the list of the labels of `t` in symmetric order.
+* `BinaryTree.numLeftChildren t`: the number of vertices of `t` that have a left child.
+* `BinaryTree.leafDepths t`: the depths of the leaves of `t`, from left to right.
+
+## References
+
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §1.5, pp. 51–52.
+* The definitions follow `symmOrder` and `numWithLeft` in
+  `EnumerativeCombinatorics/Definitions.lean` of AxiomMath/EnumerativeCombinatorics by Colin Defant
+  (Apache-2.0), commit 21382f1a5df31de0b713e59fd2bd0f8318cd6bfa.
+-/
+
+public section
+
+namespace BinaryTree
+
+variable {α β : Type*}
+
+/-- The labels of a binary tree in **symmetric order**: those of the left subtree, then the label of
+the root, then those of the right subtree. -/
+def inorder : BinaryTree α → List α
+  | nil => []
+  | node a l r => l.inorder ++ a :: r.inorder
+
+@[simp]
+theorem inorder_nil : (nil : BinaryTree α).inorder = [] := (rfl)
+
+@[simp]
+theorem inorder_node (a : α) (l r : BinaryTree α) :
+    (node a l r).inorder = l.inorder ++ a :: r.inorder := (rfl)
+
+/-- Only the empty tree has no labels. -/
+@[simp]
+theorem inorder_eq_nil_iff {t : BinaryTree α} : t.inorder = [] ↔ t = nil := by
+  cases t <;> simp
+
+/-- The symmetric order lists as many labels as the tree has vertices. -/
+@[simp]
+theorem length_inorder (t : BinaryTree α) : t.inorder.length = t.numNodes := by
+  induction t with
+  | nil => simp
+  | node a l r hl hr => simp [hl, hr, Nat.add_assoc]
+
+/-- Relabeling a tree relabels its symmetric order. -/
+@[simp]
+theorem inorder_map (f : α → β) (t : BinaryTree α) : (t.map f).inorder = t.inorder.map f := by
+  induction t with
+  | nil => simp [map]
+  | node a l r hl hr => simp [map, hl, hr]
+
+/-- The number of vertices of a binary tree that have a left child. -/
+def numLeftChildren : BinaryTree α → ℕ
+  | nil => 0
+  | node _ nil r => r.numLeftChildren
+  | node _ (node b l₁ l₂) r => (node b l₁ l₂).numLeftChildren + r.numLeftChildren + 1
+
+@[simp]
+theorem numLeftChildren_nil : (nil : BinaryTree α).numLeftChildren = 0 := (rfl)
+
+@[simp]
+theorem numLeftChildren_node_nil (a : α) (r : BinaryTree α) :
+    (node a nil r).numLeftChildren = r.numLeftChildren := by
+  rw [numLeftChildren]
+
+/-- If the left subtree is not empty, then the root has a left child. -/
+theorem numLeftChildren_node_of_ne_nil (a : α) {l : BinaryTree α} (hl : l ≠ nil)
+    (r : BinaryTree α) :
+    (node a l r).numLeftChildren = l.numLeftChildren + r.numLeftChildren + 1 := by
+  cases l with
+  | nil => exact absurd rfl hl
+  | node b l₁ l₂ => rw [numLeftChildren]
+
+@[simp]
+theorem numLeftChildren_node_node (a b : α) (l₁ l₂ r : BinaryTree α) :
+    (node a (node b l₁ l₂) r).numLeftChildren =
+      (node b l₁ l₂).numLeftChildren + r.numLeftChildren + 1 :=
+  numLeftChildren_node_of_ne_nil a (by simp) r
+
+/-- Relabeling a tree does not change the number of vertices with a left child. -/
+@[simp]
+theorem numLeftChildren_map (f : α → β) (t : BinaryTree α) :
+    (t.map f).numLeftChildren = t.numLeftChildren := by
+  induction t with
+  | nil => simp [map]
+  | node a l r hl hr => cases l <;> simp_all [map]
+
+/-! ### Depths of the leaves -/
+
+/-- The depths of the leaves of a binary tree, from left to right. The only leaf of `nil` has
+depth `0`. -/
+def leafDepths : BinaryTree α → List ℕ
+  | nil => [0]
+  | node _ l r => (l.leafDepths ++ r.leafDepths).map (· + 1)
+
+@[simp]
+theorem leafDepths_nil : (nil : BinaryTree α).leafDepths = [0] := by
+  rw [leafDepths]
+
+@[simp]
+theorem leafDepths_node (v : α) (l r : BinaryTree α) :
+    (node v l r).leafDepths = (l.leafDepths ++ r.leafDepths).map (· + 1) := by
+  rw [leafDepths]
+
+@[simp]
+theorem length_leafDepths (T : BinaryTree α) : T.leafDepths.length = T.numLeaves := by
+  induction T <;> simp [*]
+
+end BinaryTree

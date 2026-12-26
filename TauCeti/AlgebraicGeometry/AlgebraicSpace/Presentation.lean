@@ -33,6 +33,8 @@ kernel pair is `h_R`.
   followed by `spacePresentation` is the atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.exists_presentation`: every algebraic space
   is the quotient of a scheme by an étale equivalence relation, through its étale atlas.
+* `TauCeti.AlgebraicGeometry.Spaces.isAlgebraicSpace_iff_exists_quotientSpace`: the algebraic spaces
+  are exactly the quotients of schemes by étale equivalence relations.
 
 For a monomorphism `a`, for instance the identity atlas of a scheme, the presentation is the
 diagonal relation `(U, Δ)`: see
@@ -97,5 +99,14 @@ theorem IsAlgebraicSpace.exists_presentation (hF : IsAlgebraicSpace F) :
   obtain ⟨U, a, ha⟩ := hF.exists_etaleAtlas
   exact ⟨U, _, _, _, a, ha, EtaleEquivRel.of_etaleAtlas ha, spacePresentation hF.isSheaf ha,
     π_spacePresentation_hom hF.isSheaf ha⟩
+
+/-- **Algebraic spaces are the quotients of schemes by étale equivalence relations** (Stacks,
+Spaces, Lemma 65.9.1 (0262) and Theorem 65.10.5 (02WW)). -/
+theorem isAlgebraicSpace_iff_exists_quotientSpace :
+    IsAlgebraicSpace F ↔
+      ∃ (U R : Scheme.{u}) (s t : R ⟶ U), EtaleEquivRel s t ∧ Nonempty (quotientSpace s t ≅ F) := by
+  refine ⟨fun hF ↦ ?_, fun ⟨_, _, _, _, h, ⟨e⟩⟩ ↦ (quotientSpace.isAlgebraicSpace h).of_iso e⟩
+  obtain ⟨U, R, s, t, _, _, h, e, _⟩ := hF.exists_presentation
+  exact ⟨U, R, s, t, h, ⟨e⟩⟩
 
 end TauCeti.AlgebraicGeometry.Spaces

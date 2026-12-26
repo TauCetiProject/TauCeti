@@ -23,6 +23,7 @@ universal property and the kernel identification of `TauCeti.CStarPullback`.
 ## Main declarations
 
 * `TauCeti.CStarMappingCone`: the mapping cone, as `CStarPullback φ CStarCone.evalOne`.
+* `TauCeti.CStarMappingCone.eval`: the evaluation `(a, f) ↦ f t`.
 * `TauCeti.CStarMappingCone.map`, `map_id`, `map_comp`: functoriality for commuting squares.
 * `TauCeti.CStarMappingCone.inr`, `mem_range_inr_iff`, `exact_inr_fstHom`, `equivKerFstHom`: the
   extension `0 → CStarSuspension B → C_φ → A → 0`, with inclusion `g ↦ (0, g)` and projection
@@ -74,6 +75,16 @@ variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B] {φ :
 theorem apply_fst_eq (x : CStarMappingCone φ) : φ x.fst = x.snd 1 :=
   x.condition.trans (CStarCone.evalOne_apply _)
 
+variable (φ) in
+/-- The homomorphism `(a, f) ↦ f t` from the mapping cone of `φ : A → B` to `B`. -/
+def eval (t : Ioc (0 : ℝ) 1) : CStarMappingCone φ →⋆ₙₐ[ℂ] B :=
+  (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ B t).comp
+    (CStarPullback.sndHom φ CStarCone.evalOne)
+
+@[simp]
+theorem eval_apply (t : Ioc (0 : ℝ) 1) (x : CStarMappingCone φ) : eval φ t x = x.snd t := by
+  simp [eval]
+
 end Basic
 
 section Map
@@ -124,6 +135,14 @@ theorem map_comp {φ : A →⋆ₙₐ[ℂ] B} {ψ : C →⋆ₙₐ[ℂ] D} {χ :
       (map α₂ β₂ h₂).comp (map α₁ β₁ h₁) := by
   ext x : 1
   exact CStarPullback.ext (by simp [map]) (by simp [map, CStarCone.map_comp])
+
+/-- The homomorphism of mapping cones induced by injective homomorphisms is injective. -/
+theorem map_injective {φ : A →⋆ₙₐ[ℂ] B} {ψ : C →⋆ₙₐ[ℂ] D} {α : A →⋆ₙₐ[ℂ] C} {β : B →⋆ₙₐ[ℂ] D}
+    (h : ψ.comp α = β.comp φ) (hα : Function.Injective α) (hβ : Function.Injective β) :
+    Function.Injective (map α β h) := fun x y hxy ↦ by
+  refine CStarPullback.ext (hα ?_) (ZeroAtInftyContinuousMap.ext fun t ↦ hβ ?_)
+  · simpa using congrArg (·.fst) hxy
+  · simpa using DFunLike.congr_fun (congrArg (·.snd) hxy) t
 
 end Map
 

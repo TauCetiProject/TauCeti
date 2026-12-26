@@ -23,7 +23,8 @@ a chart or along a classifying map.
 
 * `AlgebraicGeometry.Scheme.Modules.pullbackObjIsoOfEqComp_hom`: its underlying morphism.
 * `AlgebraicGeometry.Scheme.Modules.pullbackObjIsoOfEqComp_hom_app_pullbackSections`: its value on
-  the pullback of a section.
+  the pullback of a section, and `pullbackObjIsoOfEqComp_hom_app_pullbackSectionsLE` on its
+  restriction to a smaller open.
 -/
 
 public section
@@ -68,5 +69,18 @@ theorem pullbackObjIsoOfEqComp_hom_app_pullbackSections (W : Z.Opens) (s : Γ(M,
   rw [pullbackObjIsoOfEqComp_hom, e]
   exact (eqToHom_comp_app_pullbackSections h M _ W s).trans
     (congrArg _ (pullbackComp_inv_comp_app_pullbackSections f c φ.hom ψ.hom W s))
+
+/-- On the pullback of a section `s` of `M` along `a = f ≫ c`, restricted to opens `V ≤ f⁻¹ V'`
+and `V' ≤ c⁻¹ W`, the isomorphism `pullbackObjIsoOfEqComp h φ ψ` pulls `s` back along `c` to
+`V'`, applies `φ`, pulls back along `f` to `V` and applies `ψ`. -/
+theorem pullbackObjIsoOfEqComp_hom_app_pullbackSectionsLE (W : Z.Opens) (V' : Y.Opens)
+    (hV' : V' ≤ c ⁻¹ᵁ W) (V : X.Opens) (hV : V ≤ f ⁻¹ᵁ V') (s : Γ(M, W)) :
+    (pullbackObjIsoOfEqComp h φ ψ).hom.app V
+        (a.pullbackSectionsLE M W V (h ▸ hV.trans (f.preimage_mono hV')) s) =
+      ψ.hom.app V
+        (f.pullbackSectionsLE N V' V hV (φ.hom.app V' (c.pullbackSectionsLE M W V' hV' s))) := by
+  simp only [pullbackObjIsoOfEqComp_hom, Hom.comp_app, ConcreteCategory.comp_apply]
+  rw [Scheme.Hom.pullbackSectionsLE_congr _ _ _ _ _ h,
+    Scheme.Hom.pullbackSectionsLE_comp c M W f V' hV' hV, Scheme.Hom.pullbackSectionsLE_naturality]
 
 end AlgebraicGeometry.Scheme.Modules

@@ -10,8 +10,10 @@ public import Mathlib.SetTheory.Cardinal.Regular
 public import Mathlib.SetTheory.Descriptive.Tree
 public import Mathlib.SetTheory.Ordinal.Rank
 import Mathlib.Data.Fin.Tuple.Take
+import Mathlib.Data.Set.Finite.List
 import Mathlib.Topology.MetricSpace.PiNat
 import Mathlib.Topology.MetricSpace.Polish
+import TauCeti.MeasureTheory.Constructions.Polish.Analytic
 import TauCeti.Order.Monotone.Basic
 import TauCeti.Order.SuccPred.Limit
 
@@ -57,6 +59,8 @@ at `z*`.
 * `Descriptive.Tree.isWellFounded_iff_forall_exists_notMem` and
   `Descriptive.Tree.not_isWellFounded_iff`: a tree is well-founded iff every `f : ℕ → A` has a
   finite prefix outside `T`.
+* `Descriptive.Tree.finite_iff_exists_forall_length_notMem`: over a finite alphabet, a tree is
+  finite iff some level contains no nodes.
 * `Descriptive.Tree.IsWellFounded.rank_eq_succ_iSup` and
   `Descriptive.Tree.IsWellFounded.rank_subAt_eq_succ_iSup`: the subtree recursion for `rank`.
 * `Descriptive.Tree.isWellFounded_iff_rank_pos`: a nonempty tree is well-founded iff its rank is
@@ -212,6 +216,23 @@ theorem isWellFounded_iff_forall_isWellFounded_subAt :
   obtain ⟨f, hf⟩ := not_isWellFounded_iff.1 hT
   refine not_isWellFounded_iff.2 ⟨fun n => f (n + 1), fun n => ?_⟩ (h (f 0) (by simpa using hf 1))
   simpa [List.ofFn_succ] using hf (n + 1)
+
+/-- Over a finite alphabet, a descriptive tree is finite if and only if some level contains no
+nodes of the tree. -/
+theorem finite_iff_exists_forall_length_notMem [Finite A] (T : tree A) :
+    (T : Set (List A)).Finite ↔ ∃ m : ℕ, ∀ w : List A, w.length = m → w ∉ T := by
+  constructor
+  · intro hfin
+    obtain ⟨m, hm⟩ := (hfin.image List.length).bddAbove
+    exact ⟨m + 1, fun w hlen hw => by
+      have := hm ⟨w, hw, rfl⟩
+      omega⟩
+  · rintro ⟨m, hm⟩
+    refine (List.finite_length_lt A m).subset fun w hw => ?_
+    rw [Set.mem_ofPred_eq]
+    by_contra hle
+    push Not at hle
+    exact hm (w.take m) (List.length_take_of_le hle) (mem_of_prefix (w.take_prefix m) hw)
 
 /-! ### Ordinal rank of a descriptive tree -/
 
@@ -703,20 +724,16 @@ theorem AnalyticSet.exists_treeRank_lt_omega_one {X : Type*} [TopologicalSpace X
     (hwf : ∀ x ∈ s, IsWellFounded (F x))
     (hcl : ∀ u : List A, IsClosed {x : s | u ∈ F x.val}) :
     ∃ β : Ordinal.{u}, β < ω₁ ∧ ∀ x ∈ s, rank (F x) < β := by
-  obtain ⟨Y, _, _, f, hf, rfl⟩ := analyticSet_iff_exists_polishSpace_range.mp hs
-  rcases isEmpty_or_nonempty Y with hY | hY
-  · refine ⟨0, Ordinal.omega_pos 1, ?_⟩
-    rintro _ ⟨y, rfl⟩
-    exact isEmptyElim y
-  · obtain ⟨g, hg, hsurj⟩ := PolishSpace.exists_nat_nat_continuous_surjective Y
-    let toS : (ℕ → ℕ) → range f := fun z => ⟨f (g z), mem_range_self (g z)⟩
-    have htoS : Continuous toS := (hf.comp hg).subtype_mk fun z => mem_range_self (g z)
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨0, Ordinal.omega_pos 1, by simp⟩
+  · obtain ⟨g, hg, rfl⟩ := hs.exists_nat_nat_continuous_range_eq hne
+    let toS : (ℕ → ℕ) → range g := fun z => ⟨g z, mem_range_self z⟩
+    have htoS : Continuous toS := hg.subtype_mk mem_range_self
     obtain ⟨β, hβ, hb⟩ := exists_rank_lt_omega_one_of_nat_nat (fun z => F (toS z).val)
       (fun z => hwf (toS z).val (toS z).property)
       (fun u => (hcl u).preimage htoS)
     refine ⟨β, hβ, ?_⟩
-    rintro _ ⟨y, rfl⟩
-    obtain ⟨z, rfl⟩ := hsurj y
+    rintro _ ⟨z, rfl⟩
     exact hb z
 
 /-- **Lusin–Sierpiński / Kunen–Martin boundedness theorem** (ambient-closed form). If `s ⊆ X` is
