@@ -655,6 +655,15 @@ theorem modifiedLattice_symm (x : X) :
       (E.localLattice x).map (g.hom.hom.hom.restrictScalars (X.stalkSubring x)) := by
   rw [modifiedLattice_def, Iso.symm_inv]
 
+/-- The image lattice lies in the target lattice exactly when the generic map preserves
+local sections at the given point. -/
+theorem modifiedLattice_symm_le_iff (x : X) :
+    modifiedLattice g.symm x ≤ F.localLattice x ↔
+      Set.MapsTo g.hom.hom (E.localLattice x) (F.localLattice x) := by
+  rw [modifiedLattice_symm, Submodule.map_le_iff_le_comap]
+  simp only [Set.MapsTo, SetLike.mem_coe, le_iff_mem_imp_mem, Submodule.mem_comap,
+    LinearMap.restrictScalars_apply]
+
 @[simp] theorem modifiedLattice_refl (E : FiniteLocallyFreeSheaf X) (x : X) :
     modifiedLattice (Iso.refl ((genericFiber X).obj E)) x = E.localLattice x := by
   ext
