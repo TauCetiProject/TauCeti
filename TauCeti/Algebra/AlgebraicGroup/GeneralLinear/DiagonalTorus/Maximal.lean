@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 
 /-!

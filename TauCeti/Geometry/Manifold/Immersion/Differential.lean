@@ -15,6 +15,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
@@ -39,6 +40,9 @@ finite-dimensional target model, a smooth map with injective differential everyw
 immersion (`ContMDiff.isImmersion_of_injective_mfderiv`). A parameter-preserving map
 `(p, x) ↦ (p, G (p, x))` is then an immersion at every point where its slice `x ↦ G (p, x)` is
 one in the sense of differentials, as for the space-time track of a moving embedded submanifold.
+Immersions and smooth embeddings of class `C^n`, `1 ≤ n`, between manifolds whose source and final
+target are boundaryless, the latter with finite-dimensional model, compose
+(`Manifold.IsImmersion.comp`, `Manifold.IsSmoothEmbedding.comp`).
 Likewise, postcomposing an immersion with a diffeomorphism onto a manifold
 with a different finite-dimensional model gives an immersion (`Diffeomorph.isImmersion_comp`), for
 example after exchanging the factors of a product.
@@ -54,7 +58,8 @@ an immersion is itself one, with no separate smoothness hypothesis
 `C^n` map into a finite-dimensional manifold gives an immersion (`Manifold.IsImmersion.prodMk`).
 Conversely, since its differential is injective, an immersion into a manifold with
 finite-dimensional model has finite-dimensional tangent spaces
-(`Manifold.IsImmersion.finiteDimensional_tangentSpace`).
+(`Manifold.IsImmersion.finiteDimensional_tangentSpace`), and over a complete field its source model
+space is complete (`Manifold.IsImmersion.completeSpace`).
 
 Reference: M. Hirsch, *Differential Topology*, Chapter 1, §3 (the local immersion
 theorem), and Chapter 8, §1 (its use in isotopy extension).
@@ -227,25 +232,13 @@ theorem ContMDiffOn.isImmersionAt_of_hasLeftInverse_mfderiv
     (hf : ContMDiffOn I J n f s) (hs : IsOpen s) (hx : x ∈ s) (hn : 1 ≤ n)
     (hdf : (mfderiv I J f x).HasLeftInverse) :
     IsImmersionAt I J n f x := by
-  have hn0 : n ≠ 0 := by rintro rfl; simp at hn
-  have hfx : ContMDiffAt I J n f x := hf.contMDiffAt (hs.mem_nhds hx)
-  -- Read `f` in the preferred extended charts, on an open set around the chart image of `x`.
-  let t := (extChartAt I x).target ∩
-    (extChartAt I x).symm ⁻¹' (s ∩ f ⁻¹' (extChartAt J (f x)).source)
-  have ht : IsOpen t :=
-    (continuousOn_extChartAt_symm x).isOpen_inter_preimage (isOpen_extChartAt_target x)
-      (hf.continuousOn.isOpen_inter_preimage hs (isOpen_extChartAt_source (f x)))
-  have hxt : extChartAt I x x ∈ t := by
-    refine ⟨mem_extChartAt_target x, ?_⟩
-    simp [hx]
-  have hft : ContDiffOn 𝕜 n (writtenInExtChartAt I J x f) t :=
-    (contMDiffOn_iff.mp hf).2 x (f x)
-  -- On a boundaryless model the manifold derivative is literally the derivative in charts.
-  have hderiv : fderiv 𝕜 (writtenInExtChartAt I J x f) (extChartAt I x x) =
-      mfderiv I J f x := by
-    rw [(hfx.mdifferentiableAt hn0).mfderiv_abuse, I.range_eq_univ, fderivWithin_univ]
+  -- Read `f` in the preferred extended charts, on an open set around the chart image of `x`, where
+  -- its derivative is the manifold derivative.
+  obtain ⟨t, ht, hxt, -, hft, hderiv⟩ :=
+    hf.exists_contDiffOn_writtenInExtChartAt (hs.mem_nhds hx) BoundarylessManifold.isInteriorPoint
   have h := hft.isImmersionAt_of_hasLeftInverse ht hxt hn (hderiv ▸ hdf)
-  exact (IsImmersionAtOfComplement.of_writtenInExtChartAt hfx.continuousAt
+  exact (IsImmersionAtOfComplement.of_writtenInExtChartAt
+    (hf.contMDiffAt (hs.mem_nhds hx)).continuousAt
     h.isImmersionAtOfComplement_complement).isImmersionAt
 
 /-- For a `C^n` map on an open subset of a boundaryless manifold, with values in a boundaryless
@@ -338,6 +331,29 @@ variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace 𝕜 EP] [Comple
   [TopologicalSpace HP] {IP : ModelWithCorners 𝕜 EP HP} [TopologicalSpace P] [ChartedSpace HP P]
   [IP.Boundaryless] [IsManifold IP n P]
 
+omit [CompleteSpace E'] [J.Boundaryless] in
+/-- **Composites of immersions.** For `C^n` immersions `f : M → N` and `g : N → P`, with `1 ≤ n`,
+`M` and `P` boundaryless and `P` modelled on a finite-dimensional space, the composite `g ∘ f` is a
+`C^n` immersion: at every point the
+differential `dg ∘ df` has a continuous linear left inverse, since `dg` and `df` do. -/
+theorem Manifold.IsImmersion.comp [FiniteDimensional 𝕜 EP] {g : N → P}
+    (hg : IsImmersion J IP n g)
+    (hf : IsImmersion I J n f) (hn : 1 ≤ n) : IsImmersion I IP n (g ∘ f) := by
+  have hn0 : n ≠ 0 := by rintro rfl; simp at hn
+  exact TauCeti.isImmersion_iff_forall_isImmersionAt.2 fun x ↦
+    (hg.contMDiff.comp hf.contMDiff).contMDiffOn.isImmersionAt_of_hasLeftInverse_mfderiv
+      isOpen_univ (mem_univ x) hn <| isDiffImmersionAt_iff.mp <|
+        (hg.isDiffImmersionAt hn0 (f x)).comp (hf.isDiffImmersionAt hn0 x)
+
+omit [CompleteSpace E'] [J.Boundaryless] in
+/-- **Composites of smooth embeddings.** For `C^n` smooth embeddings `f : M → N` and `g : N → P`,
+with `1 ≤ n`, `M` and `P` boundaryless and `P` modelled on a finite-dimensional space, the
+composite `g ∘ f` is a `C^n` smooth embedding. -/
+theorem Manifold.IsSmoothEmbedding.comp [FiniteDimensional 𝕜 EP] {g : N → P}
+    (hg : IsSmoothEmbedding J IP n g)
+    (hf : IsSmoothEmbedding I J n f) (hn : 1 ≤ n) : IsSmoothEmbedding I IP n (g ∘ f) :=
+  ⟨hg.isImmersion.comp hf.isImmersion hn, hg.isEmbedding.comp hf.isEmbedding⟩
+
 /-- A `C^n` parameter-preserving map `(p, x) ↦ (p, G (p, x))` between boundaryless manifolds is an
 immersion at every point where its slice at the fixed parameter is an immersion in the sense of
 differentials. -/
@@ -393,6 +409,15 @@ finite-dimensional model space are finite-dimensional, since the differential is
 theorem finiteDimensional_tangentSpace (hf : IsImmersion I J n f) (x : M) (hn : n ≠ 0)
     [FiniteDimensional 𝕜 F] : FiniteDimensional 𝕜 (TangentSpace I x) :=
   .of_injective (mfderiv I J f x).toLinearMap (hf.mfderiv_injective hn x)
+
+/-- Over a complete field, the model space of the source of a positive-regularity immersion into a
+manifold with finite-dimensional model space is complete, being finite-dimensional. The point `x`
+witnesses that the source is nonempty. -/
+theorem completeSpace [CompleteSpace 𝕜] (hf : IsImmersion I J n f) (x : M) (hn : n ≠ 0)
+    [FiniteDimensional 𝕜 F] : CompleteSpace E :=
+  -- The tangent space `TangentSpace I x` is `E` by definition.
+  have : FiniteDimensional 𝕜 E := hf.finiteDimensional_tangentSpace x hn
+  FiniteDimensional.completeSpace 𝕜 E
 
 end Manifold.IsImmersion
 

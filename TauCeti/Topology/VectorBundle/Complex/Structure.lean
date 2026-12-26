@@ -15,7 +15,7 @@ public import TauCeti.LinearAlgebra.Complex.Module
 public import TauCeti.Topology.VectorBundle.Hom
 public import TauCeti.Topology.VectorBundle.RestrictScalars
 
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Complex vector bundles from fibrewise complex structures
@@ -159,6 +159,21 @@ theorem ofContinuous_apply [FiniteDimensional ℝ F] (J : ∀ b, V b →L[ℝ] V
     (hJ : Continuous fun v : TotalSpace F V ↦ TotalSpace.mk' F v.proj (J v.proj v.snd))
     (hJ₂ : ∀ b v, J b (J b v) = -v) (b : B) (v : V b) : ofContinuous J hJ hJ₂ b v = J b v :=
   (rfl)
+
+/-- The opposite complex structure `-J`, with `(-J) b = -(J b)`. Its complex vector bundle is
+the conjugate of that of `J`
+(`TauCeti.Bundle.ContinuousComplexStructure.negFiberEquiv`). -/
+instance : Neg (ContinuousComplexStructure F V) where
+  neg J :=
+    { toFun b := -J b
+      comp_self b := by simpa using J.comp_self b
+      continuous := by exact J.continuous.neg_section ℝ }
+
+@[simp]
+theorem neg_apply (b : B) (v : V b) : (-J) b v = -J b v := (rfl)
+
+instance : InvolutiveNeg (ContinuousComplexStructure F V) where
+  neg_neg J := ext fun b v ↦ by simp
 
 /-- The value of `J` at `b`, as an almost complex structure on the fibre `V b`. -/
 def almostComplexStructureAt (b : B) : TauCeti.AlmostComplexStructure (V b) where

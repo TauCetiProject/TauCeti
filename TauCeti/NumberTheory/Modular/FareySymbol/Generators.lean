@@ -807,7 +807,7 @@ theorem group_reflect (F : FareySymbol) :
     have h := Subgroup.map_mono (f := φ.toMonoidHom) (hle F.reflect)
     rw [reflect_reflect, Subgroup.map_map] at h
     have hφ_comp : φ.toMonoidHom.comp φ.toMonoidHom = MonoidHom.id _ := by
-      ext A; simp [QuotientGroup.mk'_apply, hφ_mk]
+      ext <;> simp [QuotientGroup.mk'_apply, hφ_mk]
     rwa [hφ_comp, Subgroup.map_id] at h
   intro G; rw [group_def, Subgroup.closure_le]
   rintro x ⟨i, ⟨hi, rfl⟩ | ⟨hi, rfl⟩ | ⟨j, l, hne, hi, hj, rfl⟩⟩

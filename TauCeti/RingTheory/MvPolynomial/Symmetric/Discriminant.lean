@@ -42,7 +42,12 @@ variables `X (τ, i)`: it divides every polynomial divisible by each within-labe
 * `MvPolynomial.isRegular_vandermonde`: `δ` is regular over any commutative ring.
 * `MvPolynomial.vandermonde_dvd_of_forall_dvd`: `δ` divides every polynomial divisible by each
   difference `X j - X i`.
+* `TauCeti.alternant_fin_val_dvd_alternant`: the Vandermonde alternant divides every alternant.
+* `TauCeti.C_dvd_of_alternant_mul_eq_sum_smul`: a scalar divides a polynomial `F` if it divides the
+  coefficients of an expansion of `F` times the Vandermonde alternant in alternants.
 * `MvPolynomial.vandermonde_dvd_of_rename_swap`: `δ` divides every antisymmetric polynomial.
+* `MvPolynomial.exists_isSymmetric_eq_vandermonde_mul`: if `2` is regular, a polynomial that
+  every permutation multiplies by its sign is `δ` times a symmetric polynomial.
 * `MvPolynomial.vandermonde_sq_dvd_of_isSymmetric`: `δ ^ 2` divides every symmetric polynomial
   divisible by some difference `X a - X b`.
 * `MvPolynomial.prime_vandermonde_sq`: `δ ^ 2` is prime in `symmetricSubalgebra (Fin n) R`.
@@ -91,6 +96,32 @@ theorem vandermonde_dvd_of_forall_dvd {p : MvPolynomial (Fin n) R}
   refine p.prod_X_sub_X_dvd_of_forall_dvd ?_ fun q hq ↦ h _ _ (mem_filter.1 hq).2
   exact fun q hq hswap ↦ (mem_filter.1 hq).2.not_gt (mem_filter.1 hswap).2
 
+/-- **The Vandermonde alternant divides every alternant**: `a_δ`, with `δ = (0, 1, …, n - 1)`,
+divides `a_α` for every exponent vector `α`, over every commutative ring. -/
+theorem _root_.TauCeti.alternant_fin_val_dvd_alternant (α : Fin n → ℕ) :
+    TauCeti.alternant (Fin n) R (fun i ↦ i) ∣ TauCeti.alternant (Fin n) R α := by
+  rw [TauCeti.alternant_fin_val_eq_vandermonde]
+  refine vandermonde_dvd_of_forall_dvd fun i j hij ↦ X_sub_X_dvd_iff.2 ?_
+  rw [TauCeti.alternant_def, AlgHom.map_det]
+  apply Matrix.det_zero_of_row_eq hij.ne'
+  funext k
+  simp [Function.update_of_ne hij.ne]
+
+/-- **Divisibility by a constant through the alternant form**: if `a_δ F = ∑_{i ∈ s} cᵢ a_{eᵢ}`,
+with `δ = (0, 1, …, n - 1)`, and the scalar `a` divides every coefficient `cᵢ`, then `a` divides
+the polynomial `F`, over every commutative ring. -/
+theorem _root_.TauCeti.C_dvd_of_alternant_mul_eq_sum_smul {ι : Type*} {s : Finset ι} {a : R}
+    {F : MvPolynomial (Fin n) R} {c : ι → R} {e : ι → Fin n → ℕ}
+    (hF : TauCeti.alternant (Fin n) R (fun i ↦ i) * F =
+      ∑ i ∈ s, c i • TauCeti.alternant (Fin n) R (e i)) (hc : ∀ i ∈ s, a ∣ c i) : C a ∣ F := by
+  have hreg : IsLeftRegular (TauCeti.alternant (Fin n) R fun i ↦ i) := by
+    rw [TauCeti.alternant_fin_val_eq_vandermonde]
+    exact isRegular_vandermonde.left
+  rw [← hreg.dvd_cancel_left, hF, mul_comm]
+  refine dvd_sum fun i hi ↦ ?_
+  rw [smul_eq_C_mul]
+  exact mul_dvd_mul (map_dvd C (hc i hi)) (TauCeti.alternant_fin_val_dvd_alternant _)
+
 open TauCeti in
 /-- A polynomial divisible by each difference `X (τ, j) - X (τ, i)` of two
 variables with the same label is divisible by the product over the labels of the Vandermonde
@@ -134,6 +165,17 @@ theorem vandermonde_dvd_of_rename_swap (h2 : IsLeftRegular (2 : R)) {p : MvPolyn
   vandermonde_dvd_of_forall_dvd fun i j hij ↦ p.X_sub_X_dvd_of_rename_swap
     h2 (swap_comm i j ▸ hp i j hij.ne)
 
+/-- **Antisymmetric polynomials.** If `2` is regular, a polynomial that renaming along every
+permutation multiplies by its sign is the Vandermonde product times a symmetric polynomial. -/
+theorem exists_isSymmetric_eq_vandermonde_mul (h2 : IsLeftRegular (2 : R))
+    {p : MvPolynomial (Fin n) R} (hp : ∀ e : Perm (Fin n), rename e p = Perm.sign e • p) :
+    ∃ q : MvPolynomial (Fin n) R, q.IsSymmetric ∧
+      p = (∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i)) * q := by
+  obtain ⟨q, rfl⟩ := vandermonde_dvd_of_rename_swap h2 fun i j hij ↦ by
+    rw [hp, Perm.sign_swap hij, Units.neg_smul, one_smul]
+  refine ⟨q, fun e ↦ isRegular_vandermonde.left (MulAction.injective (Perm.sign e) ?_), rfl⟩
+  simpa only [map_mul, rename_vandermonde, smul_mul_assoc] using hp e
+
 /-- If `2` is regular, a symmetric polynomial divisible by one difference `X a - X b`
 of two distinct variables is divisible by the square of the Vandermonde product. -/
 theorem vandermonde_sq_dvd_of_isSymmetric (h2 : IsLeftRegular (2 : R)) {p : MvPolynomial (Fin n) R}
@@ -172,9 +214,7 @@ theorem prime_vandermonde_sq (h2 : (2 : R) ≠ 0) (hn : 2 ≤ n) :
     ⟨⟨0, by omega⟩, ⟨1, by omega⟩, Fin.mk_lt_mk.2 one_pos⟩
   have hπ : Prime (X b - X a : MvPolynomial (Fin n) R) := prime_X_sub_X hab.ne'
   have hπδ : X b - X a ∣ δ ^ 2 :=
-    (dvd_prod_of_mem (fun j ↦ X j - X a) (mem_Ioi.2 hab)).trans
-      ((dvd_prod_of_mem (fun i ↦ ∏ j ∈ Ioi i, (X j - X i)) (mem_univ a)).trans
-        (dvd_pow_self δ two_ne_zero))
+    (X_sub_X_dvd_vandermonde hab.ne').trans (dvd_pow_self δ two_ne_zero)
   -- A symmetric polynomial divisible by `X b - X a` is a multiple of `δ ^ 2` in the subalgebra.
   have hdvd (x : symmetricSubalgebra (Fin n) R) (hx : X b - X a ∣ (x : MvPolynomial (Fin n) R)) :
       (⟨_, isSymmetric_vandermonde_sq⟩ : symmetricSubalgebra (Fin n) R) ∣ x := by

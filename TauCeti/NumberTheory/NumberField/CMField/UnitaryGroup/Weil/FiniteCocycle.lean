@@ -16,7 +16,6 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.MeasureTheory.Group.Coset.Average
-import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.NumberTheory.NumberField.CMField.FiniteAdeleGaussSum
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
@@ -284,6 +283,8 @@ theorem exists_integral_finiteVacuum_eq_smul_sum (g s : finiteAdelicUnitaryGroup
   have hL (x) : x ∈ L ↔ x ∈ Ôⁿ := SetLike.ext_iff.mp toAddSubgroup_range_compLeft_algebraLinearMap x
   set M := cocyclePairs g s
   set N := (L.prod L ⊓ M).submoduleOf M
+  -- Name the scalar action on `M ⧸ N`; searching for it through the subring instances is slow.
+  let : SMul Ô (M ⧸ N) := Submodule.Quotient.instSMul N
   set F : (n → 𝔸ᶠ[E]) × (n → 𝔸ᶠ[E]) → 𝔸ᶠ[E] :=
     fun p ↦ algebraMap E 𝔸ᶠ[E] (star W.traceOne) * (star p.2 ⬝ᵥ p.1)
   have hM := isCompact_cocyclePairs g s
@@ -379,20 +380,11 @@ theorem exists_unitaryFinMultiplier_cocycle_mul_eq_sum_mul (g s : finiteAdelicUn
   obtain ⟨Q, i₁, i₂, i₃, γ, h, h'⟩ := W.exists_integral_finiteVacuum_eq_smul_sum g s
   have hn (k : finiteAdelicUnitaryGroup E n) : W.finMultiplier k.val * W.finMultiplier (k⁻¹).val *
       ((finiteVectorMeasure (𝓞 E) E n).real {x | x ∈ Ôⁿ ∧ k • x ∈ Ôⁿ} : ℂ) = 1 := by
-    have hO := (isOpen_piIntegralAdeles (𝓞 E) E n).measurableSet
-    set H := (Ôⁿ).comap ((k : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom
-    have hk := W.norm_finMultiplier_sq k.val
-    have : (Ôⁿ ⊓ H).IsFiniteRelIndex Ôⁿ := ⟨(AddSubgroup.inf_relIndex_left _ _).trans_ne <|
-      Nat.cast_ne_zero (R := ℝ) |>.mp (hk ▸ by simp [finMultiplier_ne_zero])⟩
-    have h1 := congrArg ENNReal.toReal <| AddSubgroup.relIndex_mul_measure_of_le (inf_le_left :
-      Ôⁿ ⊓ H ≤ _) hO (hO.inter ((continuous_const.matrix_mulVec continuous_id).measurable hO))
-        (finiteVectorMeasure _ E n)
     rw [Subgroup.coe_inv, finMultiplier_coe_inv, Complex.mul_conj']
-    norm_cast
-    rw [hk]
-    simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ← measureReal_def,
-      measureReal_piIntegralAdeles, AddSubgroup.inf_relIndex_left] at h1
-    exact h1
+    simp only [Subgroup.smul_def]
+    rw [W.measureReal_setOf_mem_piIntegralAdeles_and_smul_mem, Complex.ofReal_inv,
+      Complex.ofReal_pow, mul_inv_cancel₀ (pow_ne_zero 2 (Complex.ofReal_ne_zero.2
+        (norm_ne_zero_iff.2 (W.finMultiplier_ne_zero _))))]
   refine ⟨Q, i₁, i₂, i₃, γ, ?_, h'⟩
   rw [HeisenbergDatum.Multiplier.cocycle_def, unitaryFinMultiplier_apply,
     unitaryFinMultiplier_apply, unitaryFinMultiplier_apply, h, Complex.real_smul,
@@ -550,9 +542,8 @@ private theorem unitaryFinMultiplier_cocycle_eq_one_of_forall_proj_inv_mem {ζ�
     -- ratio.
     have hS : Disjoint {w} (conjPlace ⁻¹' {w}) :=
       Set.disjoint_singleton_left.2 (by simpa using hw)
-    have hSP : {w} ∪ conjPlace ⁻¹' {w} = P := Set.ext fun u ↦ by
-      simp only [Set.mem_union, Set.mem_singleton_iff, Set.mem_preimage, P, Set.mem_insert_iff]
-      rw [Function.Involutive.eq_iff conjPlace_conjPlace]
+    have hSP : {w} ∪ conjPlace ⁻¹' {w} = P :=
+      Function.Involutive.singleton_union_preimage conjPlace_conjPlace w
     rw [← hSP] at hs ha
     exact eq_one_of_mul_eq_sum_addChar_mul_of_conjPlace_ne (conjPlace_conjPlace_ne hw)
       (fun t q ↦ (h_smul t q).1) h_kill (W.norm_unitaryFinMultiplier_cocycle g s)

@@ -26,7 +26,11 @@ A compactly supported smooth form, read in the fibres carrying the Gram metric, 
 supported continuous section (`TauCeti.compactlySupportedForms.toContinuousSection`), and so
 defines an element of `L²Ωᵏ(M)` through `TauCeti.LpSection.ofCompactlySupported`
 (`TauCeti.compactlySupportedForms.toL2Form`); this embedding is injective since the Riemannian
-volume charges every nonempty open set. The `L²` adjointness of the codifferential is in
+volume charges every nonempty open set. On a compact `C¹` manifold with a continuous metric
+and any finite-dimensional model with corners, every smooth form is compactly supported. The
+range of this embedding therefore consists exactly of the classes with smooth representatives.
+
+The `L²` adjointness of the codifferential is in
 `TauCeti.Geometry.Manifold.Riemannian.L2Form.Adjoint`.
 
 ## Main definitions
@@ -48,6 +52,8 @@ volume charges every nonempty open set. The `L²` adjointness of the codifferent
   (`TauCeti.compactlySupportedForms.eLpNorm_toWithFiberMetric_ne_top`).
 * `TauCeti.compactlySupportedForms.toL2Form_injective`: distinct compactly supported smooth forms
   have distinct classes.
+* `TauCeti.L2Form.exists_smoothForm_ae_eq_iff_mem_range_toL2Form` characterizes this range on a
+  compact `C¹` manifold with a continuous metric and a finite-dimensional model with corners.
 
 ## References
 
@@ -210,7 +216,35 @@ Riemannian volume charges every nonempty open set. -/
 theorem toL2Form_injective : Function.Injective (toL2Form I M k) :=
   LpSection.ofCompactlySupported_injective.comp toContinuousSection_injective
 
+/-- On a compact manifold, distinct smooth forms have distinct classes in `L²Ωᵏ(M)`. -/
+theorem toL2Form_comp_ofCompactSpace_injective [CompactSpace M] :
+    Function.Injective (toL2Form I M k ∘ₗ (ofCompactSpace I M k).toLinearMap) :=
+  toL2Form_injective.comp (ofCompactSpace I M k).injective
+
 end compactlySupportedForms
+
+variable [MeasurableSpace M] [BorelSpace M] [CompactSpace M]
+
+/-- On a compact `C¹` manifold with a continuous metric and a finite-dimensional model with
+corners, an `L²` form has a smooth representative exactly when it lies in the image of the
+compactly supported smooth forms. -/
+theorem L2Form.exists_smoothForm_ae_eq_iff_mem_range_toL2Form :
+    letI := I.secondCountableTopology
+    letI := ChartedSpace.secondCountable_of_sigmaCompact H M
+    ∀ u : L2Form I M k, (∃ α : SmoothForm I M ℝ k,
+        ∀ᵐ x ∂riemannianVolume I M, u x = WithFiberMetric.toWithFiberMetric _ x (α.val x)) ↔
+      u ∈ LinearMap.range (compactlySupportedForms.toL2Form I M k) := by
+  have := I.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact H M
+  intro u
+  constructor
+  · rintro ⟨α, hα⟩
+    let β := compactlySupportedForms.ofCompactSpace I M k α
+    refine ⟨β, (LpSection.ext_iff _ _).2 ?_⟩
+    filter_upwards [compactlySupportedForms.coeFn_toL2Form β, hα] with x h₁ h₂
+    simp only [h₁, h₂, β, compactlySupportedForms.coe_ofCompactSpace]
+  · rintro ⟨α, rfl⟩
+    exact ⟨α.val, compactlySupportedForms.coeFn_toL2Form α⟩
 
 end Continuous
 

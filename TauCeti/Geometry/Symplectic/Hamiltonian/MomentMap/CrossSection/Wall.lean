@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Coadjoint
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Submanifold
 import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Critical
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -43,8 +44,9 @@ the level `μ⁻¹(S°)` along which the symplectic cross-section theorem applie
 * **It contains the fibres over the open star of `p`.** If `μ(x) = B q` for a point `q ∈ t` with
   `α_i(q) ≠ 0` whenever `α_i(p) ≠ 0`, in particular for every `q` in the open star of `p` (the
   open faces of the chamber whose closure contains `p`), then `x ∈ Y_p`
-  (`TauCeti.SmoothTwoForm.IsMomentMap.mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq`):
-  `B q` vanishes on `𝔪_p`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq`,
+  and `mem_kirillovOpens_range_ad_and_apply_mem_dualAnnihilator_of_apply_eq` with `𝔪_p` written as
+  the image of `ad p`): `B q` vanishes on `𝔪_p`
   (`TauCeti.IsRootPlaneDecomposition.apply_mem_dualAnnihilator_biSup`), and its Kirillov form is
   nondegenerate on the planes of the roots not vanishing at `q`
   (`TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero_of_mem_biSup`). In
@@ -59,6 +61,12 @@ the level `μ⁻¹(S°)` along which the symplectic cross-section theorem applie
   (`TauCeti.LieAlgebra.lie_mem_range_ad_of_lie_eq_zero`), so the Kirillov form of
   `μ(x) ∈ 𝔪_p°` pairs `𝔤_p` with `𝔪_p` to zero. So the infinitesimal action of
   `𝔤_p` is tangent to `Y_p`, on which `μ` takes values in the covectors vanishing on `𝔪_p`.
+
+**Isotropy from constant components.** Suppose the cocycle of `μ` vanishes along the cross-section
+`Y = {x ∈ kirillovOpens S | μ(x) ∈ S°}`, and let `z ∈ Y`. Then the orbit directions of `S` and the
+tangent space of `Y` span `T_z M`. So if `ζ` lies in the coadjoint stabilizer of `μ(z)` and the
+component `μ_ζ` is constant on `Y` near `z`, then `dμ_z(·) ζ = σ(ζ_M z, ·)` vanishes, and
+`ζ_M z = 0` (`TauCeti.SmoothTwoForm.IsMomentMap.mem_isotropy_of_eventually_apply_eq`).
 
 For a regular `p`, `𝔪_p` is the sum of all root planes, and `Y_p` contains the principal
 cross-section `μ⁻¹(B(C°))` over the open chamber `C°`. The group-level comparison for the fibres
@@ -78,8 +86,13 @@ point with `μ(g • y) = B q'` for `q'` in the closed chamber, then `g` fixes `
 * `isSymplecticSubmanifoldEmbedding_coe_crossSection_kirillovOpens`, in the namespace
   `TauCeti.SmoothTwoForm.IsMomentMap`: the cross-section of `μ` along `S` in its Kirillov locus is
   a symplectic submanifold.
+* `TauCeti.SmoothTwoForm.IsMomentMap.mem_isotropy_of_eventually_apply_eq`: if `ζ` lies in the
+  coadjoint stabilizer of `μ(z)` and the component `μ_ζ` is constant on the cross-section near `z`,
+  then the generator of `ζ` vanishes at `z`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq`:
   the cross-section at `p` contains the fibres of `μ` over the open star of `p`.
+* `mem_kirillovOpens_range_ad_and_apply_mem_dualAnnihilator_of_apply_eq`, in the namespace
+  `TauCeti.SmoothTwoForm.IsMomentMap`: the same for the cross-section along the image of `ad p`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.map_eval_ker_ad_le_range_mfderiv_coe_crossSection`: the orbit
   directions of the centralizer of `p` are tangent to the cross-sections along the image of
   `ad p`.
@@ -98,7 +111,7 @@ public section
 noncomputable section
 
 open Function Module
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -153,6 +166,46 @@ theorem isSymplecticSubmanifoldEmbedding_coe_crossSection_kirillovOpens [FiniteD
   h.isSymplecticSubmanifoldEmbedding_coe_crossSection hσ hc
     (fun _ hx _ ↦ h.mem_kirillovOpens.1 hx) hn
 
+/-! ### Isotropy from components constant along the cross-section -/
+
+/-- **The generator of a component constant on the cross-section near `z` vanishes at `z`.** Suppose
+`σ` is nondegenerate and the cocycle of `μ` vanishes along the cross-section
+`Y = {x ∈ kirillovOpens S | μ(x) ∈ S°}`. Let `z ∈ Y` and let `ζ` lie in the coadjoint stabilizer
+`𝔤_{μ(z)}` of `μ(z)`. If the component `μ_ζ` is constant on `Y` near `z`, then `ζ` lies in the
+isotropy algebra of `z`: `ζ_M(z) = 0`.
+
+Lerman, Meinrenken, Tolman and Woodward use this on the cross-section over the principal face of
+the Weyl chamber, where `μ` takes values fixed by the coadjoint stabilizer of the face. -/
+theorem mem_isotropy_of_eventually_apply_eq [FiniteDimensional ℝ E] [I.Boundaryless]
+    (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegenerate)
+    (hc : ∀ x ∈ h.kirillovOpens S, μ x ∈ S.dualAnnihilator → σ.momentCocycle a μ x = 0)
+    {z : {x : M // x ∈ h.kirillovOpens S ∧ μ x ∈ S.dualAnnihilator}} {ζ : 𝔤}
+    (hζ : ζ ∈ lieAnnihilator ℝ 𝔤 (μ z)) (hconst : ∀ᶠ y in 𝓝 z, μ (Subtype.val y) ζ = μ z ζ) :
+    ζ ∈ a.isotropy z := by
+  have hreg := h.forall_surjective_dualRestrict_comp_differential hσ hc
+    fun _ hx _ ↦ h.mem_kirillovOpens.1 hx
+  let := h.crossSectionChartedSpace hreg (n := finrank ℝ E - finrank ℝ S) rfl
+  have := h.isManifold_crossSection hreg (n := finrank ℝ E - finrank ℝ S) rfl
+  have hcz := hc z z.property.1 z.property.2
+  refine (h.mem_criticalPoints_iff_mem_isotropy (hσ.nondegenerate_bilinFormAt z) ζ).1 <|
+    mem_criticalPoints.2 <| ContinuousLinearMap.ext fun v ↦ ?_
+  -- `T_z M` is spanned by the orbit directions `θ_M z` of `S` and the tangent space of `Y`.
+  obtain ⟨-, ⟨θ, -, rfl⟩, -, ⟨u, rfl⟩, rfl⟩ := Submodule.mem_sup.1 <|
+    Submodule.eq_top_iff'.mp (h.isCompl_map_eval_range_mfderiv_coe_crossSection hreg rfl hσ z hcz
+      (h.mem_kirillovOpens.1 z.property.1)).sup_eq_top v
+  rw [map_add, ContinuousLinearMap.coe_coe, zero_apply]
+  -- Along the orbit directions, `dμ_z(θ_M z) ζ = μ(z) ⁅ζ, θ⁆ = 0`.
+  have horb : mvfderiv I (fun y ↦ μ y ζ) z (a.eval z θ) = 0 := by
+    rw [← h.differential_apply, InfinitesimalAction.eval_apply,
+      h.differential_apply_of_momentCocycle_eq_zero hcz, Module.Dual.lie_apply_eq_apply_lie,
+      ← Module.Dual.kirillovForm_apply]
+    exact Module.Dual.kirillovForm_apply_eq_zero_of_mem_lieAnnihilator_left _ hζ θ
+  -- Along `Y`, the component `μ_ζ` is constant.
+  have hconst' : (fun y : M ↦ μ y ζ) ∘ Subtype.val =ᶠ[𝓝 z] fun _ ↦ μ z ζ := hconst
+  rw [horb, zero_add, ← mvfderiv_comp_apply z (h.mdifferentiableAt ζ z)
+    ((h.contMDiff_coe_crossSection hreg rfl).mdifferentiableAt (by simp)),
+    hconst'.mvfderiv_eq, mvfderiv_const, zero_apply]
+
 /-! ### The centralizer directions -/
 
 /-- **The centralizer directions are tangent to the cross-section along `⁅p, 𝔤⁆`.** Suppose `σ` is
@@ -199,6 +252,21 @@ theorem mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq (h : σ.IsMo
   rw [mem_kirillovOpens, hx]
   exact ⟨fun _ hZ hZ' ↦ hD.eq_zero_of_forall_apply_lie_eq_zero_of_mem_biSup hB hq hZ hZ',
     hD.apply_mem_dualAnnihilator_biSup hB (fun i hi h0 ↦ hq i hi (by simp [h0])) q⟩
+
+/-- **The cross-section along the image of `ad p` contains the fibres over the open star of `p`.**
+Let `𝔤 = t + Σ P_i` be a root-plane decomposition for an invariant form `B`, and `p ∈ t`. If
+`μ(x) = B q` for a point `q ∈ t` with `α_i(q) ≠ 0` whenever `α_i(p) ≠ 0`, then `x` lies in the
+cross-section `{x ∈ kirillovOpens 𝔪_p | μ(x) ∈ 𝔪_p°}` along the image `𝔪_p = ⁅p, 𝔤⁆` of `ad p`,
+which is the sum of the planes of the roots not vanishing at `p`
+(`TauCeti.IsRootPlaneDecomposition.range_ad_eq_biSup`). -/
+theorem mem_kirillovOpens_range_ad_and_apply_mem_dualAnnihilator_of_apply_eq
+    (h : σ.IsMomentMap a μ) (hD : IsRootPlaneDecomposition B t α P J) (hB : B.lieInvariant 𝔤)
+    {p q : t} (hpq : ∀ i, α i p ≠ 0 → α i q ≠ 0) {x : M} (hx : μ x = B q) :
+    x ∈ h.kirillovOpens (LinearMap.range (LieAlgebra.ad ℝ 𝔤 p)) ∧
+      μ x ∈ (LinearMap.range (LieAlgebra.ad ℝ 𝔤 p)).dualAnnihilator := by
+  rw [hD.range_ad_eq_biSup p]
+  exact h.mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq hD hB (fun i hi ↦ hpq i hi)
+    hx
 
 end RootPlane
 

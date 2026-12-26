@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.DSlope
-public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Divided differences
@@ -34,6 +35,15 @@ difference of `f` is `f' 0`, and the nodal weights vanish.
 
 ## Main results
 
+* `TauCeti.dividedDifference_of_last_eq`: when the first and the last node agree, the divided
+  difference is `f⁽ⁿ⁾(x₀) / n!`.
+* `TauCeti.dividedDifference_eq_iteratedDeriv_of_forall_eq`: on a single repeated node `c`, the
+  divided difference is `f⁽ⁿ⁾(c) / n!`.
+* `Monotone.dividedDifference_congr`: on nondecreasing nodes the divided difference depends only on
+  the derivatives of order less than `m` at each node of multiplicity `m`.
+* `TauCeti.dividedDifference_const`, `TauCeti.dividedDifference_add`,
+  `TauCeti.dividedDifference_const_mul`: the divided difference is linear in the function, for
+  functions that are `n` times continuously differentiable at the nodes.
 * `TauCeti.dividedDifference_one`: with two nodes, the divided difference is `dslope`.
 * `TauCeti.dividedDifference_eq_sum_nodalWeight`: the explicit formula on distinct nodes.
 * `TauCeti.dividedDifference_eq_coeff_interpolate`: on distinct nodes, the divided difference is
@@ -108,6 +118,89 @@ theorem dividedDifference_succ_of_ne {n : ℕ} {x : Fin (n + 2) → 𝕜}
       (dividedDifference f n (Fin.tail x) - dividedDifference f n (Fin.init x)) /
         (x (Fin.last (n + 1)) - x 0) := by
   simp only [dividedDifference_succ, h, ↓reduceIte]
+
+/-- If the first and the last of `n + 1` nodes are equal, the divided difference is the normalized
+derivative `f⁽ⁿ⁾(x₀) / n!`, also for a single node. -/
+theorem dividedDifference_of_last_eq {n : ℕ} {x : Fin (n + 1) → 𝕜} (h : x (Fin.last n) = x 0) :
+    dividedDifference f n x = iteratedDeriv n f (x 0) / n.factorial := by
+  cases n with
+  | zero => simp
+  | succ n => exact dividedDifference_succ_of_eq f h.symm
+
+/-- On a single repeated node `c` the divided difference is the normalized derivative
+`f⁽ⁿ⁾(c) / n!`. -/
+theorem dividedDifference_eq_iteratedDeriv_of_forall_eq {n : ℕ} {x : Fin (n + 1) → 𝕜} {c : 𝕜}
+    (h : ∀ i, x i = c) : dividedDifference f n x = iteratedDeriv n f c / n.factorial := by
+  rw [dividedDifference_of_last_eq f ((h _).trans (h _).symm), h]
+
+open scoped Classical in
+/-- **A divided difference depends only on the Hermite data at its nodes.** If at every node of
+multiplicity `m` among the nodes `x₀ ≤ ⋯ ≤ xₙ`, nondecreasing for a partial order on `𝕜`, the
+derivatives of `f` and `g` of every order `r < m` agree, then `[x₀, …, xₙ] f = [x₀, …, xₙ] g`. No
+differentiability is assumed. -/
+theorem _root_.Monotone.dividedDifference_congr [PartialOrder 𝕜] {f g : 𝕜 → 𝕜} {n : ℕ}
+    {x : Fin (n + 1) → 𝕜} (hx : Monotone x)
+    (h : ∀ i, ∀ r < #{l | x l = x i}, iteratedDeriv r f (x i) = iteratedDeriv r g (x i)) :
+    dividedDifference f n x = dividedDifference g n x := by
+  induction n with
+  | zero => simpa using h 0 0 (card_pos.2 ⟨0, by simp⟩)
+  | succ n ih =>
+    by_cases h0 : x 0 = x (Fin.last (n + 1))
+    · have hc := hx.eq_apply_zero_of_zero_eq_last h0
+      rw [dividedDifference_succ_of_eq f h0, dividedDifference_succ_of_eq g h0,
+        h 0 (n + 1) (by simp [hc])]
+    · -- Dropping the first or the last node does not increase a multiplicity.
+      have hsub {e : Fin (n + 1) → Fin (n + 2)} (he : StrictMono e) :
+          dividedDifference f n (fun i ↦ x (e i)) = dividedDifference g n (fun i ↦ x (e i)) :=
+        ih (hx.comp he.monotone) fun i r hr ↦ h (e i) r <| hr.trans_le <|
+          card_le_card_of_injOn e (fun l hl ↦ by simpa using hl) he.injective.injOn
+      rw [dividedDifference_succ_of_ne f h0, dividedDifference_succ_of_ne g h0]
+      simp only [Fin.tail_def, Fin.init_def, hsub Fin.strictMono_succ, hsub Fin.strictMono_castSucc]
+
+/-- The divided difference of a constant function is the constant on one node and `0` on more
+nodes. -/
+@[simp]
+theorem dividedDifference_const (c : 𝕜) (n : ℕ) (x : Fin (n + 1) → 𝕜) :
+    dividedDifference (fun _ ↦ c) n x = if n = 0 then c else 0 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    by_cases h : x 0 = x (Fin.last (n + 1))
+    · simp [dividedDifference_succ_of_eq _ h, iteratedDeriv_const]
+    · simp [dividedDifference_succ_of_ne _ h, ih]
+
+/-- The divided difference is additive in the function, provided both functions are `n` times
+continuously differentiable at the nodes. The differentiability matters only at repeated nodes,
+where the divided difference is a derivative. -/
+theorem dividedDifference_add {g : 𝕜 → 𝕜} {n : ℕ} {x : Fin (n + 1) → 𝕜}
+    (hf : ∀ i, ContDiffAt 𝕜 n f (x i)) (hg : ∀ i, ContDiffAt 𝕜 n g (x i)) :
+    dividedDifference (fun y ↦ f y + g y) n x =
+      dividedDifference f n x + dividedDifference g n x := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hle : ((n : ℕ) : WithTop ℕ∞) ≤ ((n + 1 : ℕ) : WithTop ℕ∞) := by exact_mod_cast n.le_succ
+    by_cases h : x 0 = x (Fin.last (n + 1))
+    · rw [dividedDifference_succ_of_eq _ h, dividedDifference_succ_of_eq _ h,
+        dividedDifference_succ_of_eq _ h, iteratedDeriv_fun_add (hf 0) (hg 0), add_div]
+    · rw [dividedDifference_succ_of_ne _ h, dividedDifference_succ_of_ne _ h,
+        dividedDifference_succ_of_ne _ h,
+        ih (x := Fin.tail x) (fun i ↦ (hf _).of_le hle) (fun i ↦ (hg _).of_le hle),
+        ih (x := Fin.init x) (fun i ↦ (hf _).of_le hle) (fun i ↦ (hg _).of_le hle)]
+      ring
+
+/-- The divided difference commutes with multiplication of the function by a constant. -/
+@[simp]
+theorem dividedDifference_const_mul (c : 𝕜) (n : ℕ) (x : Fin (n + 1) → 𝕜) :
+    dividedDifference (fun y ↦ c * f y) n x = c * dividedDifference f n x := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    by_cases h : x 0 = x (Fin.last (n + 1))
+    · rw [dividedDifference_succ_of_eq _ h, dividedDifference_succ_of_eq _ h,
+        iteratedDeriv_const_mul_field, mul_div_assoc]
+    · rw [dividedDifference_succ_of_ne _ h, dividedDifference_succ_of_ne _ h, ih, ih]
+      ring
 
 /-- The divided difference on two nodes is Mathlib's `dslope`: the slope for distinct nodes and
 the derivative for equal ones. -/

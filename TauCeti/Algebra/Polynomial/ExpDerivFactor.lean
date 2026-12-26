@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Basic
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import TauCeti.Algebra.Polynomial.Derivative
 
 /-!
 # The operator `(D + c) ^ m` on polynomials
@@ -30,8 +31,10 @@ does not increase an ultrametric norm.
 
 The iterate of `q ↦ q′ + C δ * q` itself, over possibly noncommutative semirings, is studied in
 `TauCeti.Algebra.Polynomial.Derivative`, where for `δ ≠ 0` over a semiring without zero divisors
-it is shown to preserve the degree and to have trivial kernel;
-`Polynomial.expDerivFactor_eq_iterate` identifies the two.
+it is shown to preserve the degree and to have trivial kernel.
+`Polynomial.natDegree_expDerivFactor` and `Polynomial.expDerivFactor_eq_zero_iff` expose these
+properties directly for the canonical operator; over a ring it is injective for `c ≠ 0`
+(`Polynomial.expDerivFactor_injective`).
 
 ## Main definitions
 
@@ -45,6 +48,11 @@ it is shown to preserve the degree and to have trivial kernel;
   `∑_{j ≤ m} (m choose j) c ^ (m - j) P⁽ʲ⁾`.
 * `Polynomial.eval_expDerivFactor_X_pow`: closed form for `(expDerivFactor c m (X ^ d)).eval x`.
 * `Polynomial.natDegree_expDerivFactor_le`: the degree does not grow.
+* `Polynomial.natDegree_expDerivFactor`, `Polynomial.expDerivFactor_eq_zero_iff`: over a
+  commutative semiring without zero divisors, the degree is preserved and the kernel is trivial
+  for `c ≠ 0`.
+* `Polynomial.expDerivFactor_injective`: over a commutative ring without zero divisors,
+  `(D + c) ^ m` is injective for `c ≠ 0`.
 * `Polynomial.map_expDerivFactor` and `Polynomial.eval_expDerivFactor_map`: compatibility with
   ring homomorphisms of the coefficients.
 * `Polynomial.norm_coeff_expDerivFactor_mul_pow_le`, `Polynomial.norm_coeff_expDerivFactor_le`:
@@ -177,6 +185,18 @@ theorem natDegree_expDerivFactor_le (c : R) (m : ℕ) (P : R[X]) :
     exact natDegree_add_le_of_degree_le ((natDegree_derivative_le _).trans (by omega))
       ((natDegree_C_mul_le _ _).trans ih)
 
+/-- For `c ≠ 0`, `(D + c) ^ m` preserves the degree over a semiring without zero divisors. -/
+@[simp]
+theorem natDegree_expDerivFactor [NoZeroDivisors R] {c : R} (hc : c ≠ 0) (m : ℕ)
+    (P : R[X]) : (expDerivFactor c m P).natDegree = P.natDegree := by
+  rw [expDerivFactor_eq_iterate, natDegree_iterate_derivative_add_C_mul hc]
+
+/-- For `c ≠ 0`, `(D + c) ^ m` has trivial kernel over a semiring without zero divisors. -/
+@[simp]
+theorem expDerivFactor_eq_zero_iff [NoZeroDivisors R] {c : R} (hc : c ≠ 0) (m : ℕ)
+    {P : R[X]} : expDerivFactor c m P = 0 ↔ P = 0 := by
+  rw [expDerivFactor_eq_iterate, iterate_derivative_add_C_mul_eq_zero_iff hc]
+
 /-- `(D + c) ^ m` commutes with a ring homomorphism `f` of the coefficients, which sends `c` to
 `f c`. -/
 theorem map_expDerivFactor {S : Type*} [CommSemiring S] (f : R →+* S) (c : R) (m : ℕ)
@@ -192,6 +212,17 @@ theorem eval_expDerivFactor_map {S : Type*} [CommSemiring S] (f : R →+* S) (c 
   simp [← map_expDerivFactor, eval_map]
 
 end CommSemiring
+
+section CommRing
+
+variable {R : Type*} [CommRing R] [NoZeroDivisors R]
+
+/-- Over a commutative ring without zero divisors, `(D + c) ^ m` is injective for `c ≠ 0`. -/
+theorem expDerivFactor_injective {c : R} (hc : c ≠ 0) (m : ℕ) :
+    Function.Injective (expDerivFactor c m) :=
+  (injective_iff_map_eq_zero _).2 fun _ ↦ (expDerivFactor_eq_zero_iff hc m).1
+
+end CommRing
 
 section Ultrametric
 

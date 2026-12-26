@@ -346,10 +346,9 @@ theorem not_exists_aeval_eq_support_lt_normalizedCollisionFamily (j : Fin 2) :
   rw [hA] at hlt
   rw [eq_C_of_forall_linearCombination_lt hlt, aeval_C,
     aeval_normalizedCollisionFamily_monomial_sub_monomial] at hQ
-  have h0 : (0 : Fin 2 →₀ ℕ) ≠ single 1 1 := (single_ne_zero.2 one_ne_zero).symm
   -- Compare the coefficients of `y`: that of the constant vanishes, that of `∓y/2` does not.
   have hy := congr_arg (fun p : MvPolynomial (Fin 2) ℚ ↦ p.coeff (single 1 1)) hQ
-  fin_cases j <;> simp [coeff_C, h0] at hy
+  fin_cases j <;> simp [coeff_C] at hy
 
 /-- **The normalized collision family is not a SAGBI basis**, as detected by the SAGBI
 criterion. -/

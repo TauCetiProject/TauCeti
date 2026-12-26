@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+import Mathlib.Analysis.Normed.Group.InfiniteSum
 
 /-!
 # The quadratic mean value inequality
@@ -51,9 +53,16 @@ the parameter (`IsCompact.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul`).
 
 * `TauCeti.norm_image_sub_le_of_norm_deriv_le_affine_segment_01`: the increment of a function on
   `[0, 1]` whose derivative is bounded by an affine function.
+* `StarConvex.norm_apply_sub_sub_le_of_affineCovariant` and
+  `ContinuousLinearMap.norm_apply_sub_sub_le_of_affineCovariant` bound the Taylor remainder
+  after applying a continuous linear map, on the closure of a star-convex set or on a segment.
 * `Convex.norm_image_sub_sub_le_of_norm_hasFDerivWithin_sub_le`: the quadratic mean value
   inequality.
 * `Convex.norm_image_sub_sub_le_of_lipschitzOnWith`: its form for a Lipschitz derivative.
+* `TauCeti.norm_image_sub_sub_le_of_norm_hasFDerivAt_sub_le_ball`: its form on a ball around `z`
+  with `φ = f' z`, for a normed space over `𝕜 = ℝ` or `ℂ`.
+* `TauCeti.summable_norm_image_sub_sub_div_of_norm_hasFDerivAt_sub_le_ball`: along pairs of
+  points with summable distances to `z`, the remainders divided by `‖y - x‖` are summable.
 
 ## References
 
@@ -90,6 +99,76 @@ theorem TauCeti.norm_image_sub_le_of_norm_deriv_le_affine_segment_01 {G : Type*}
   exact key.trans_eq (by simp only [B]; ring)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+section AffineCovariant
+
+variable {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+
+/-- **Quadratic remainder at a point of the closure.** Let `D` be star-convex about `x`
+and let `f` have derivative `f'` within `D` at every point of `D`. If
+`‖A ((f' w - f' x) (w - x))‖ ≤ L ‖w - x‖²` there,
+the Taylor remainder after applying `A` is at most `L ‖y - x‖² / 2` at any `y` in the closure
+where `A ∘ f` is continuous within `D`. No derivative at a boundary point outside `D` is needed. -/
+theorem StarConvex.norm_apply_sub_sub_le_of_affineCovariant {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] {f : E → F} {f' : E → E →L[ℝ] F}
+    {D : Set E} {L : ℝ} {x y : E} (hD : StarConvex ℝ x D) (A : F →L[ℝ] G)
+    (hf : ∀ w ∈ D, HasFDerivWithinAt f (f' w) D w)
+    (hbound : ∀ w ∈ D, ‖A ((f' w - f' x) (w - x))‖ ≤ L * ‖w - x‖ ^ 2)
+    (hy : y ∈ closure D) (hc : ContinuousWithinAt (fun w ↦ A (f w)) D y) :
+    ‖A (f y - f x - f' x (y - x))‖ ≤ L / 2 * ‖y - x‖ ^ 2 := by
+  refine ContinuousWithinAt.closure_le hy
+    (f := fun w ↦ ‖A (f w - f x - f' x (w - x))‖)
+    (g := fun w ↦ L / 2 * ‖w - x‖ ^ 2) ?_ (by fun_prop) ?_
+  · simp only [map_sub]
+    exact ((hc.sub continuousWithinAt_const).sub (by fun_prop)).norm
+  intro z hz
+  set h := z - x
+  have hseg (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : x + t • h ∈ D :=
+    hD.add_smul_sub_mem hz ht.1 ht.2
+  have hg (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : HasDerivWithinAt
+      (fun t : ℝ ↦ A (f (x + t • h)) - t • A (f' x h))
+      (A ((f' (x + t • h) - f' x) h)) (Icc 0 1) t := by
+    have hp : HasDerivAt (fun t : ℝ ↦ x + t • h) ((1 : ℝ) • h) t :=
+      ((hasDerivAt_id t).smul_const h).const_add x
+    have hd := (A.comp_hasFDerivWithinAt (hf _ (hseg t ht))).comp_hasDerivWithinAt t
+      (hp.hasDerivWithinAt (s := Icc 0 1)) (fun _ hu ↦ hseg _ hu)
+    exact (hd.sub ((hasDerivWithinAt_id t _).smul_const (A (f' x h)))).congr_deriv
+      (by simp [sub_apply])
+  have key := TauCeti.norm_image_sub_le_of_norm_deriv_le_affine_segment_01
+    (a := 0) (b := L * ‖h‖ ^ 2) hg (by
+      intro t ht
+      rcases ht.1.eq_or_lt with rfl | ht0
+      · simp
+      have hb := hbound _ (hseg t (Ico_subset_Icc_self ht))
+      simp only [add_sub_cancel_left, map_smul, norm_smul,
+        Real.norm_of_nonneg ht0.le, mul_pow] at hb
+      nlinarith)
+  simp only [one_smul, _root_.zero_smul, add_sub_cancel, add_zero, sub_zero, zero_add, h] at key
+  rwa [map_sub, map_sub, sub_right_comm, div_mul_eq_mul_div]
+
+end AffineCovariant
+
+namespace ContinuousLinearMap
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+
+/-- **The affine-covariant remainder estimate.** Let the segment `[x, x⋆]` lie in `D`, `f` have
+derivative `f' y` at every `y ∈ D`, and let `A : F →L[ℝ] G` satisfy
+`‖A ((f'(y) - f'(x)) (y - x))‖ ≤ ω ‖y - x‖²` for `y ∈ D`. Then the first-order Taylor remainder
+satisfies `‖A (f(x⋆) - f(x) - f'(x) (x⋆ - x))‖ ≤ (ω / 2) ‖x⋆ - x‖²`. -/
+theorem norm_apply_sub_sub_le_of_affineCovariant {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {f : E → F} {f' : E → E →L[ℝ] F} {D : Set E} {ω : ℝ} {x xStar : E}
+    (A : F →L[ℝ] G) (hS : segment ℝ x xStar ⊆ D) (hf : ∀ y ∈ D, HasFDerivAt f (f' y) y)
+    (hcov : ∀ y ∈ D, ‖A ((f' y - f' x) (y - x))‖ ≤ ω * ‖y - x‖ ^ 2) :
+    ‖A (f xStar - f x - f' x (xStar - x))‖ ≤ ω / 2 * ‖xStar - x‖ ^ 2 := by
+  have hz := right_mem_segment ℝ x xStar
+  have hs := (convex_segment x xStar).starConvex (left_mem_segment ℝ x xStar)
+  exact hs.norm_apply_sub_sub_le_of_affineCovariant A
+    (fun y hy ↦ (hf y (hS hy)).hasFDerivWithinAt) (fun y hy ↦ hcov y (hS hy))
+    (subset_closure hz) (A.hasFDerivAt.comp xStar (hf _ (hS hz))).continuousAt.continuousWithinAt
+
+end ContinuousLinearMap
 
 namespace Convex
 
@@ -168,3 +247,46 @@ theorem norm_image_sub_sub_le_of_lipschitzOnWith {K : ℝ≥0}
     (fun _ hw ↦ lipschitzOnWith_iff_norm_sub_le.1 hf' hw zs) xs ys
 
 end Convex
+
+namespace TauCeti
+
+variable {𝕜 E G : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- **The quadratic mean value inequality on a ball.** If `f` has derivative `f' w` at every `w`
+of the ball `B(z, r)`, with `‖f' w - f' z‖ ≤ L ‖w - z‖` there, then for `x, y` in the ball
+`‖f y - f x - f' z (y - x)‖ ≤ (L / 2) (‖x - z‖ + ‖y - z‖) ‖y - x‖`. Here `E` is a normed space
+over `𝕜`, and the ball is convex for the underlying real structure. -/
+theorem norm_image_sub_sub_le_of_norm_hasFDerivAt_sub_le_ball {f : E → G} {f' : E → E →L[𝕜] G}
+    {z : E} {r L : ℝ} (hf : ∀ w ∈ ball z r, HasFDerivAt f (f' w) w)
+    (bound : ∀ w ∈ ball z r, ‖f' w - f' z‖ ≤ L * ‖w - z‖) {x y : E}
+    (hx : x ∈ ball z r) (hy : y ∈ ball z r) :
+    ‖f y - f x - f' z (y - x)‖ ≤ L / 2 * (‖x - z‖ + ‖y - z‖) * ‖y - x‖ := by
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  exact (convex_ball z r).norm_image_sub_sub_le_of_norm_hasFDerivWithin_sub_le
+    (fun w hw ↦ (hf w hw).hasFDerivWithinAt) bound hx hy
+
+/-- **Summable relative remainders.** Let `f` have derivative `f' w` at every `w` of the ball
+`B(z, r)`, `r > 0`, with `‖f' w - f' z‖ ≤ L ‖w - z‖` there. If the distances `‖x i - z‖` and
+`‖y i - z‖` are summable, then so are the quotients
+`‖f (y i) - f (x i) - f' z (y i - x i)‖ / ‖y i - x i‖`: all but finitely many of the points lie in
+the ball, where the quotient is at most `(|L| / 2) (‖x i - z‖ + ‖y i - z‖)`. For an iteration
+`x` with summable errors, take `y k = x (k + 1)`. -/
+theorem summable_norm_image_sub_sub_div_of_norm_hasFDerivAt_sub_le_ball {ι : Type*} {f : E → G}
+    {f' : E → E →L[𝕜] G} {z : E} {r L : ℝ} (hr : 0 < r)
+    (hf : ∀ w ∈ ball z r, HasFDerivAt f (f' w) w)
+    (bound : ∀ w ∈ ball z r, ‖f' w - f' z‖ ≤ L * ‖w - z‖) {x y : ι → E}
+    (hx : Summable fun i ↦ ‖x i - z‖) (hy : Summable fun i ↦ ‖y i - z‖) :
+    Summable fun i ↦ ‖f (y i) - f (x i) - f' z (y i - x i)‖ / ‖y i - x i‖ := by
+  refine .of_norm_bounded_eventually ((hx.add hy).mul_left (|L| / 2)) ?_
+  filter_upwards [hx.tendsto_cofinite_zero.eventually_lt_const hr,
+    hy.tendsto_cofinite_zero.eventually_lt_const hr] with i hxi hyi
+  rw [Real.norm_of_nonneg (by positivity)]
+  refine div_le_of_le_mul₀ (norm_nonneg _) (by positivity)
+    ((norm_image_sub_sub_le_of_norm_hasFDerivAt_sub_le_ball hf bound (mem_ball_iff_norm.2 hxi)
+      (mem_ball_iff_norm.2 hyi)).trans ?_)
+  gcongr
+  exact le_abs_self L
+
+end TauCeti

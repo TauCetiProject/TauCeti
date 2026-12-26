@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Pow
 public import TauCeti.Geometry.Manifold.Orientation.TopForm
+public import TauCeti.Geometry.Manifold.Orientation.TopForm.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Geometry.Symplectic.Orientation
 import TauCeti.Geometry.Manifold.DeRham.Wedge
@@ -45,6 +46,8 @@ the volume form of a closed two-form is closed (`TauCeti.SmoothTwoForm.isClosed_
 ## Main results
 
 * `TauCeti.SmoothTwoForm.wedgePow_eq_factorial_smul_volumeForm`: `σⁿ = n!·(σⁿ / n!)`.
+* `TauCeti.SmoothTwoForm.mpullback_volumeForm_apply`: pulled back along any map, the volume form
+  `τⁿ / n!` is `(f^* τ)ⁿ / n!` at each point.
 * `TauCeti.SmoothTwoForm.volumeForm_one`: the volume form `σ¹ / 1!` is `σ` itself.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.volumeForm_apply_reindex`: the volume form takes the
   value `1` on Darboux bases.
@@ -57,8 +60,14 @@ the volume form of a closed two-form is closed (`TauCeti.SmoothTwoForm.isClosed_
 * `TauCeti.SmoothTwoForm.IsNondegenerate.orientation_eq_orientationAt_volumeOrientation_iff`: a
   tangent basis is positive for the symplectic orientation exactly when the volume form is positive
   on it.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.volumeForm_apply_pos_iff_of_volumeOrientation_eq`: two
+  nondegenerate two-forms with the same symplectic orientation have volume forms positive on the
+  same tangent bases.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.orientationAt_volumeOrientation`: the symplectic
   orientation of each tangent space is the linear symplectic orientation of the value of the form.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_wedgePow_eq_smul`: on a connected manifold,
+  the top powers of two nondegenerate two-forms which are positive multiples of each other at one
+  point, for instance two forms agreeing there, are positive multiples of each other everywhere.
 
 ## References
 
@@ -184,6 +193,16 @@ theorem IsNondegenerate.orientation_eq_orientationAt_volumeOrientation_iff [Fini
       0 < (σ.volumeForm n).val x b :=
   Manifold.Orientation.orientation_eq_orientationAt_ofTopForm_iff hn _ _ b
 
+/-- Two nondegenerate two-forms with the same symplectic orientation have symplectic volume forms
+that are positive on the same tangent bases. -/
+theorem IsNondegenerate.volumeForm_apply_pos_iff_of_volumeOrientation_eq [FiniteDimensional ℝ E]
+    {σ₀ σ₁ : SmoothTwoForm I M} (h₀ : σ₀.IsNondegenerate) (h₁ : σ₁.IsNondegenerate)
+    (hn : finrank ℝ E = 2 * n) (ho : h₁.volumeOrientation hn = h₀.volumeOrientation hn) {x : M}
+    (b : Basis (Fin (2 * n)) ℝ (TangentSpace I x)) :
+    0 < (σ₀.volumeForm n).val x b ↔ 0 < (σ₁.volumeForm n).val x b := by
+  rw [← h₀.orientation_eq_orientationAt_volumeOrientation_iff hn,
+    ← h₁.orientation_eq_orientationAt_volumeOrientation_iff hn, ho]
+
 /-- **The symplectic orientation is the linear symplectic orientation on each tangent space**:
 at every point it is the orientation `TauCeti.SymplecticForm.orientation` of the symplectic
 vector space formed by the tangent space and the value of `σ`, the orientation of its Darboux
@@ -199,6 +218,16 @@ theorem IsNondegenerate.orientationAt_volumeOrientation [FiniteDimensional ℝ E
     h.orientation_eq_orientationAt_volumeOrientation_iff hn, h.volumeForm_apply_reindex hb]
   exact one_pos
 
+omit [IsManifold I ∞ M] in
+/-- **Pullback of the symplectic volume form at a point.** Along any map `f`, the pullback of the
+volume form `τⁿ / n!` at `x` is `(f^* τ)ₓⁿ / n!`, for the value at `x` of the pullback of `τ`. -/
+theorem mpullback_volumeForm_apply {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+    [IsManifold J ∞ N] (τ : SmoothTwoForm J N) (f : M → N) (n : ℕ) (x : M) :
+    mpullback I J f (τ.volumeForm n).val x =
+      ((n.factorial : ℝ)⁻¹) • (mpullback I J f τ.val x).wedgePow n := by
+  rw [volumeForm, Submodule.coe_smul, mpullback_smul, Pi.smul_apply, mpullback_wedgePow_apply]
+
 /-- **Pullback of the symplectic volume form.** If a map `f` pulls the two-form `τ` back to `σ`,
 then it pulls the volume form `τⁿ / n!` back to `σⁿ / n!`. -/
 theorem mpullback_volumeForm {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
@@ -206,8 +235,29 @@ theorem mpullback_volumeForm {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSp
     [IsManifold J ∞ N] {τ : SmoothTwoForm J N} {f : M → N} (hf : mpullback I J f τ.val = σ.val) :
     mpullback I J f (τ.volumeForm n).val = (σ.volumeForm n).val := by
   funext x
-  rw [volumeForm_apply, ← hf, volumeForm, Submodule.coe_smul, mpullback_smul, Pi.smul_apply,
-    mpullback_wedgePow_apply]
+  rw [mpullback_volumeForm_apply, hf, volumeForm_apply]
+
+/-- **Top powers of nondegenerate two-forms positively proportional at one point are positively
+proportional everywhere.** Let `σ` and `τ` be nondegenerate two-forms on a connected manifold `M`
+modelled on a space of dimension `2 * n`, with `τⁿ = c₀ • σⁿ` at one point for some `c₀ > 0`, for
+instance with `τ = σ` there. Then at every point `τⁿ` is a positive multiple of `σⁿ`: the
+symplectic orientations of `σ` and `τ` agree at that point, hence everywhere. -/
+theorem IsNondegenerate.exists_pos_wedgePow_eq_smul [FiniteDimensional ℝ E]
+    [PreconnectedSpace M] {τ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
+    (hτ : τ.IsNondegenerate) (hn : finrank ℝ E = 2 * n) {x₀ : M} {c₀ : ℝ} (hc₀ : 0 < c₀)
+    (hx₀ : (τ.val x₀).wedgePow n = c₀ • (σ.val x₀).wedgePow n) (x : M) :
+    ∃ c : ℝ, 0 < c ∧ (τ.val x).wedgePow n = c • (σ.val x).wedgePow n := by
+  have hσΩ := (σ.volumeForm n).isSmoothForm.of_le (bot_le : (0 : ℕ∞ω) ≤ ∞)
+  have hτΩ := (τ.volumeForm n).isSmoothForm.of_le (bot_le : (0 : ℕ∞ω) ≤ ∞)
+  -- Compare the volume forms of `σ` and `τ` along the identity.
+  have hid : mpullback I I (Diffeomorph.refl I M ∞) (τ.volumeForm n).val =
+      (τ.volumeForm n).val := by
+    rw [Diffeomorph.coe_refl, mpullback_id]
+  obtain ⟨c, hc, hcx⟩ := (Diffeomorph.refl I M ∞).exists_pos_mpullback_eq_smul (by simp) hn hn hσΩ
+    (hσ.volumeForm_apply_ne_zero hn) hτΩ (hτ.volumeForm_apply_ne_zero hn) hc₀
+    (x₀ := x₀) (by rw [hid, volumeForm_apply, volumeForm_apply, hx₀, smul_comm]) x
+  rw [hid, volumeForm_apply, volumeForm_apply, smul_comm] at hcx
+  exact ⟨c, hc, smul_right_injective _ (by positivity) hcx⟩
 
 end SmoothTwoForm
 

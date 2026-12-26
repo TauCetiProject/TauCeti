@@ -68,7 +68,7 @@ theorem weightTorus_mem_range_iff [DecidableEq κ] (b : Basis ι R M) (wt : ι �
 
 /-- If the units are divisible, restricting along an injective lattice map does not change the
 image of a represented torus on points. This need not hold over an arbitrary field. -/
-theorem range_weightTorus_eq_of_injective [RootableBy Rˣ ℕ]
+theorem range_weightTorus_eq_of_injective [IsRootableBy Rˣ ℕ]
     (b : Basis ι R M) (wt : ι → κ → ℤ)
     {φ : (κ → ℤ) →ₗ[ℤ] (ν → ℤ)} (hφ : Function.Injective φ) :
     (basisWeightTorus b (fun i => φ (wt i))).range = (basisWeightTorus b wt).range := by
@@ -104,7 +104,7 @@ theorem weightTorus_mem_range_two_smul_iff (b : Basis ι R M) (wt : ι → κ �
     simp [two_smul, two_mul]
   rw [htwo, b.weightTorus_mem_range_iff wt hwt]
   simp only [torusPointMap_nsmul, torusPointMap_one, MonoidHom.mem_range,
-    MonoidHom.pow_apply, MonoidHom.id_apply]
+    pow_apply, MonoidHom.id_apply]
   constructor
   · rintro ⟨u, rfl⟩ j
     exact ⟨u j, pow_two _⟩

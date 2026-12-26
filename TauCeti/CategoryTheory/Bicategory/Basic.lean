@@ -29,6 +29,9 @@ sources and targets agree with those of `B` only after unfolding definitions, su
 `((𝟭 Γ).toPseudofunctor.comp F).obj x` and `F.obj x`; there `simp` cannot rewrite, while these
 lemmas apply by unification. For the same reason the unit and composition conditions take the
 comparison `2`-cells `e` and `e'` as arguments, with hypotheses that they are identities.
+In the same way, `whiskerRight_comp_comp_whiskerLeft_eq` and
+`whiskerLeft_comp_comp_whiskerRight_eq` remove whiskered identity comparisons on both sides of a
+2-cell.
 
 The formulas `Iso.inv_whiskerRight_whiskerLeft_eq_leftUnitor` and
 `Iso.whiskerLeft_inv_whiskerRight_eq_rightUnitor` reduce whiskering by an arrow isomorphic to an
@@ -200,6 +203,15 @@ theorem whiskerLeft_whiskerRight_heq {a b c d : B}
   obtain rfl := eq_of_heq hα
   rfl
 
+/-- Transporting the unitor comparison for `u` to a comparison from `v ≫ 𝟙 b` to `𝟙 a ≫ w`
+inserts the isomorphism induced by `v = w` between the two unitors. -/
+lemma cast_rightUnitor_trans_leftUnitor_symm {a b : B} {u v w : a ⟶ b}
+    (hv : u = v) (hw : u = w) :
+    cast (by subst hv hw; rfl) (ρ_ u ≪≫ (λ_ u).symm) =
+      ρ_ v ≪≫ eqToIso (hv.symm.trans hw) ≪≫ (λ_ w).symm := by
+  subst hv hw
+  simp
+
 /-- The isomorphisms `ρ_ X ≪≫ (λ_ X).symm : X ≫ 𝟙 b ≅ 𝟙 a ≫ X` are natural in `X`. -/
 lemma rightUnitor_trans_leftUnitor_symm_naturality {a b : B} {X Y : a ⟶ b} (Θ : X ⟶ Y) :
     Θ ▷ 𝟙 b ≫ (ρ_ Y ≪≫ (λ_ Y).symm).hom = (ρ_ X ≪≫ (λ_ X).symm).hom ≫ 𝟙 a ◁ Θ := by
@@ -255,6 +267,23 @@ lemma rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor {a b : B} (X : a �
       ((α_ _ _ _).inv ≫ (ρ_ X ≪≫ (λ_ X).symm).hom ▷ 𝟙 b ≫
         (α_ _ _ _).hom ≫ 𝟙 a ◁ (ρ_ X ≪≫ (λ_ X).symm).hom ≫ (α_ _ _ _).inv) ≫
         (λ_ (𝟙 a)).hom ▷ X := by
+  simp
+
+/-- The isomorphisms `ρ_ ≪≫ (λ_).symm` are compatible with pastings of squares: if the
+`2`-morphisms `s₁` and `s₂` of two vertically adjacent squares paste to `s`, along `cl` and `cr`,
+then the same holds with `cl` and `cr` preceded by right unitors, and with `s` whiskered as in the
+naturality isomorphism of a composite with a strong transformation with identity components. -/
+lemma rightUnitor_trans_leftUnitor_symm_naturality_pasting {X₁ Y₁ X₂ Y₂ X₃ Y₃ : B}
+    {t : X₁ ⟶ Y₁} {l : X₁ ⟶ X₃} {r : Y₁ ⟶ Y₃} {l₁ : X₁ ⟶ X₂} {l₂ : X₂ ⟶ X₃} {r₁ : Y₁ ⟶ Y₂}
+    {r₂ : Y₂ ⟶ Y₃} {b : X₃ ⟶ Y₃} {m : X₂ ⟶ Y₂} (s : t ≫ r ⟶ l ≫ b) (s₁ : t ≫ r₁ ⟶ l₁ ≫ m)
+    (s₂ : m ≫ r₂ ⟶ l₂ ≫ b) (cl : l ⟶ l₁ ≫ l₂) (cr : r ⟶ r₁ ≫ r₂)
+    (hs : s ≫ cl ▷ b = t ◁ cr ≫ (α_ _ _ _).inv ≫ s₁ ▷ r₂ ≫
+      (α_ _ _ _).hom ≫ l₁ ◁ s₂ ≫ (α_ _ _ _).inv) :
+    t ◁ ((ρ_ r).hom ≫ cr) ≫ (α_ _ _ _).inv ≫ s₁ ▷ r₂ ≫ (α_ _ _ _).hom ≫
+        l₁ ◁ s₂ ≫ (α_ _ _ _).inv =
+      ((α_ _ _ _).inv ≫ s ▷ 𝟙 _ ≫ (α_ _ _ _).hom ≫ l ◁ (ρ_ b ≪≫ (λ_ b).symm).hom ≫
+        (α_ _ _ _).inv) ≫ ((ρ_ l).hom ≫ cl) ▷ b := by
+  simp only [whiskerLeft_comp, Category.assoc, ← hs]
   simp
 
 /-- Left whiskering respects heterogeneous equality, including equal object boundaries. -/
@@ -344,6 +373,22 @@ theorem cast_comp_of_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C}
     cast h₃ (α' ≫ β') = cast h₁ α' ≫ cast h₂ β' := by
   subst ha hb; cases hf; cases hg; cases hk; rfl
 
+/-- Identities of heterogeneously equal 1-morphisms are heterogeneously equal. -/
+theorem id₂_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C} (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂) : HEq (𝟙 f₁) (𝟙 f₂) := by
+  exact heq_of_cast_eq (hom_type_eq_of_heq ha hb hf hf) (cast_id_of_heq ha hb hf _)
+
+/-- Vertical composition respects heterogeneous equality of boundaries and factors. -/
+theorem comp₂_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C} (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {f₁ g₁ h₁ : a₁ ⟶ b₁} {f₂ g₂ h₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂) (hg : HEq g₁ g₂)
+    (hh : HEq h₁ h₂) {η₁ : f₁ ⟶ g₁}
+    {η₂ : f₂ ⟶ g₂} {θ₁ : g₁ ⟶ h₁} {θ₂ : g₂ ⟶ h₂} (hη : HEq η₁ η₂) (hθ : HEq θ₁ θ₂) :
+    HEq (η₁ ≫ θ₁) (η₂ ≫ θ₂) := by
+  exact heq_of_cast_eq (hom_type_eq_of_heq ha hb hf hh)
+    ((cast_comp_of_heq ha hb hf hg hh (hom_type_eq_of_heq ha hb hf hg)
+      (hom_type_eq_of_heq ha hb hg hh) _ η₁ θ₁).trans
+      (congrArg₂ (· ≫ ·) (cast_eq_iff_heq.2 hη) (cast_eq_iff_heq.2 hθ)))
+
 /-- Composition of `1`-morphisms respects heterogeneous equality of their boundaries
 and factors. This applies without strict associativity of the bicategory. -/
 theorem comp_heq {C : Type*} [Bicategory C] {X Y Z X' Y' Z' : C}
@@ -364,6 +409,25 @@ theorem rightUnitor_trans_iso_trans_leftUnitor_symm_congr_heq
   subst hS hT
   cases eq_of_heq hσ
   rfl
+
+/-- Whiskered identity comparisons disappear around a 2-cell `X ≫ g ⟶ f ≫ Z`. -/
+theorem whiskerRight_comp_comp_whiskerLeft_eq {a b c d : B} {g : b ⟶ d} {f : a ⟶ c}
+    {X : a ⟶ b} {Z : c ⟶ d} {φ₁ : X ⟶ X} {φ₂ : Z ⟶ Z} (γ : X ≫ g ⟶ f ≫ Z)
+    (h₁ : φ₁ = 𝟙 X) (h₂ : φ₂ = 𝟙 Z) : φ₁ ▷ g ≫ γ ≫ f ◁ φ₂ = γ := by
+  -- The comparisons `φ₁`, `φ₂` are arguments, with hypotheses that they are identities, so that
+  -- the lemma applies by unification when the boundaries agree with `X`, `Z` only after
+  -- unfolding definitions; there `simp` cannot rewrite `𝟙 _ ▷ g` and `f ◁ 𝟙 _`.
+  subst h₁ h₂
+  simp
+
+/-- Whiskered identity comparisons disappear around a 2-cell `f ≫ X ⟶ Y ≫ g`. -/
+theorem whiskerLeft_comp_comp_whiskerRight_eq {a b c d : B} {f : a ⟶ b} {g : c ⟶ d}
+    {X : b ⟶ d} {Y : a ⟶ c} {φ₁ : X ⟶ X} {φ₂ : Y ⟶ Y} (γ : f ≫ X ⟶ Y ≫ g)
+    (h₁ : φ₁ = 𝟙 X) (h₂ : φ₂ = 𝟙 Y) : f ◁ φ₁ ≫ γ ≫ φ₂ ▷ g = γ := by
+  -- As for `whiskerRight_comp_comp_whiskerLeft_eq`, the comparisons are arguments so that the
+  -- lemma applies by unification.
+  subst h₁ h₂
+  simp
 
 end CategoryTheory.Bicategory
 

@@ -10,9 +10,18 @@ public import TauCeti.AlgebraicGeometry.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 public import TauCeti.RingTheory.Smooth.KrullDimension
+import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
+import Mathlib.CategoryTheory.Limits.EpiMono
 import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Generalizing.Dimension
+import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
+import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dimension
+import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Restrict
+import TauCeti.AlgebraicGeometry.Scheme.PureDimensional
 
 /-!
 # The relative dimension of smooth morphisms
@@ -47,6 +56,10 @@ subsets of a Jacobson scheme, so they contain closed points.
   irreducible `k`-scheme of dimension `n` is smooth of relative dimension `n`;
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_of_smoothOfRelativeDimension`: conversely,
   a nonempty scheme smooth of relative dimension `n` over `k` has dimension `n`;
+* `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_sub_of_comp_toField`: a smooth map
+  between schemes smooth of relative dimensions `m` and `n` over a field is smooth of relative
+  dimension `m - n`, and `n ≤ m` if the source is nonempty
+  (`AlgebraicGeometry.Scheme.Hom.relativeDimension_le_of_smooth_comp_toField`);
 * `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_of_smooth_comp_toField`:
   the relative dimension of a smooth map between smooth irreducible schemes over a field
   is the difference of their dimensions;
@@ -205,6 +218,21 @@ theorem topologicalKrullDim_fiber_eq_of_smoothOfRelativeDimension {X S : Scheme.
   apply topologicalKrullDim_eq_of_smoothOfRelativeDimension (k := S.residueField s)
     (f := f.fiberToSpecResidueField s)
 
+/-- The self-product projections of a nonempty smooth scheme of nonzero relative dimension
+are distinct. -/
+theorem pullback_fst_ne_snd_of_smoothOfRelativeDimension
+    {X S : Scheme.{u}} (f : X ⟶ S) [Nonempty X] {n : ℕ} (hn : n ≠ 0)
+    [SmoothOfRelativeDimension n f] : pullback.fst f f ≠ pullback.snd f f := by
+  intro h
+  have : Smooth f := SmoothOfRelativeDimension.smooth n f
+  have : Mono f := (mono_iff_fst_eq_snd (pullback.isLimit f f)).mpr h
+  have : IsOpenImmersion f := .of_flat_of_mono f
+  let x : X := Classical.choice ‹Nonempty X›
+  have : Nonempty (f.fiber (f x)) := ⟨f.asFiber x⟩
+  have hd := f.topologicalKrullDim_fiber_eq_of_smoothOfRelativeDimension (f x) (n := n)
+  have hzero := f.topologicalKrullDim_fiber_eq_of_smoothOfRelativeDimension (f x) (n := 0)
+  exact hn (by exact_mod_cast hd.symm.trans hzero)
+
 /-- If the target of a flat surjective locally quasi-finite cover has a point, the smooth
 composite and the original morphism have equal prescribed relative dimensions. -/
 theorem relativeDimension_eq_of_comp_locallyQuasiFinite_flat_surjective {m n : ℕ}
@@ -223,6 +251,48 @@ theorem relativeDimension_eq_of_comp_locallyQuasiFinite_flat_surjective {m n : �
   have hdimX := f.topologicalKrullDim_fiber_eq_of_smoothOfRelativeDimension (f x) (n := n)
   exact_mod_cast hdimY.symm.trans (hdim.trans hdimX)
 
+section CompToField
+
+variable {k : Type u} [Field k] {X Y : Scheme.{u}} (f : X ⟶ Y) [Smooth f]
+  (q : Y ⟶ Spec (.of k)) {m n : ℕ} [SmoothOfRelativeDimension n q]
+  [SmoothOfRelativeDimension m (f ≫ q)]
+
+include q in
+/-- Near every point, a smooth morphism between schemes smooth of relative dimensions `m` and `n`
+over a field is smooth of some relative dimension `d` with `d + n = m`. -/
+private theorem exists_smoothOfRelativeDimension_add_eq (x : X) :
+    ∃ (V : X.Opens) (d : ℕ), x ∈ V ∧ d + n = m ∧ SmoothOfRelativeDimension d (V.ι ≫ f) := by
+  obtain ⟨V, d, hx, hV⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
+  have : Nonempty V := ⟨⟨x, hx⟩⟩
+  have h₁ : SmoothOfRelativeDimension (d + n) (V.ι ≫ f ≫ q) := by
+    rw [← Category.assoc]
+    infer_instance
+  have h₂ : SmoothOfRelativeDimension (0 + m) (V.ι ≫ f ≫ q) := inferInstance
+  have h := (topologicalKrullDim_eq_of_smoothOfRelativeDimension (V.ι ≫ f ≫ q)
+    (n := d + n)).symm.trans
+      (topologicalKrullDim_eq_of_smoothOfRelativeDimension (V.ι ≫ f ≫ q) (n := 0 + m))
+  exact ⟨V, d, hx, by rw [zero_add] at h; exact_mod_cast h, hV⟩
+
+include f q in
+/-- If there is a smooth morphism from a nonempty scheme smooth of relative dimension `m` over a
+field to one smooth of relative dimension `n`, then `n ≤ m`. -/
+theorem relativeDimension_le_of_smooth_comp_toField [Nonempty X] : n ≤ m := by
+  obtain ⟨-, d, -, h, -⟩ :=
+    exists_smoothOfRelativeDimension_add_eq f q (m := m) (n := n) (Classical.arbitrary X)
+  omega
+
+include q in
+/-- **The relative dimension of a smooth map between smooth schemes over a field.** A smooth
+morphism from a scheme smooth of relative dimension `m` over a field to one smooth of relative
+dimension `n` is smooth of relative dimension `m - n`. The schemes may have many components. -/
+theorem smoothOfRelativeDimension_sub_of_comp_toField : SmoothOfRelativeDimension (m - n) f :=
+  IsZariskiLocalAtSource.of_forall_exists_ι_comp fun x ↦ by
+    obtain ⟨V, d, hx, h, hV⟩ := exists_smoothOfRelativeDimension_add_eq f q (m := m) (n := n) x
+    obtain rfl : d = m - n := by omega
+    exact ⟨V, hx, hV⟩
+
+end CompToField
+
 /-- **The relative dimension of a smooth map between irreducible varieties.** The relative
 dimension is the difference of the absolute dimensions. The source and target need not be
 separated or quasi-compact. -/
@@ -232,24 +302,65 @@ theorem smoothOfRelativeDimension_of_smooth_comp_toField {k : Type u} [Field k]
     (hX : topologicalKrullDim X = m) (hY : topologicalKrullDim Y = n) :
     n ≤ m ∧ SmoothOfRelativeDimension (m - n) f := by
   have : SmoothOfRelativeDimension n q := smoothOfRelativeDimension_of_topologicalKrullDim_eq q hY
-  have localDim (x : X) :
-      ∃ (V : X.Opens) (d : ℕ), x ∈ V ∧ d + n = m ∧
-        SmoothOfRelativeDimension d (V.ι ≫ f) := by
-    obtain ⟨V, d, hx, hV⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
-    have : Nonempty V := ⟨⟨x, hx⟩⟩
-    have hcomp : SmoothOfRelativeDimension (d + n) ((V.ι ≫ f) ≫ q) := inferInstance
-    have hdim : topologicalKrullDim V = topologicalKrullDim X :=
-      topologicalKrullDim_eq_of_isOpenEmbedding_of_locallyOfFiniteType (f ≫ q)
-        V.ι.isOpenEmbedding
-    rw [topologicalKrullDim_eq_of_smoothOfRelativeDimension ((V.ι ≫ f) ≫ q) (n := d + n),
-      hX] at hdim
-    exact ⟨V, d, hx, by exact_mod_cast hdim, hV⟩
-  obtain ⟨x⟩ : Nonempty X := inferInstance
-  obtain ⟨_, d, -, hdim, -⟩ := localDim x
-  refine ⟨by omega, IsZariskiLocalAtSource.of_forall_exists_ι_comp fun y ↦ ?_⟩
-  obtain ⟨V, e, hy, he, hV⟩ := localDim y
-  obtain rfl : e = m - n := by omega
-  exact ⟨V, hy, hV⟩
+  have : SmoothOfRelativeDimension m (f ≫ q) :=
+    smoothOfRelativeDimension_of_topologicalKrullDim_eq (f ≫ q) hX
+  exact ⟨f.relativeDimension_le_of_smooth_comp_toField q,
+    f.smoothOfRelativeDimension_sub_of_comp_toField q⟩
+
+/-- For a closed immersion between schemes smooth over the same base in relative dimensions
+`m` and `n = m + k`, coheight in the ambient scheme exceeds coheight in the closed subscheme
+by `k`. -/
+theorem coheight_eq_add_of_smoothOfRelativeDimension {Z X S : Scheme.{u}}
+    (ι : Z ⟶ X) (f : X ⟶ S) [IsClosedImmersion ι] [IsLocallyNoetherian S] {n m k : ℕ}
+    [SmoothOfRelativeDimension n f] [SmoothOfRelativeDimension m (ι ≫ f)] (hnm : n = m + k)
+    (y : Z) : coheight (ι y) = coheight y + k := by
+  have : Smooth f := SmoothOfRelativeDimension.smooth n f
+  have : Smooth (ι ≫ f) := SmoothOfRelativeDimension.smooth m (ι ≫ f)
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  have : IsLocallyNoetherian Z := LocallyOfFiniteType.isLocallyNoetherian (ι ≫ f)
+  have hfX := f.coheight_eq_coheight_add_coheight_preimage (Flat.generalizingMap f) (ι y)
+  have hfZ := (ι ≫ f).coheight_eq_coheight_add_coheight_preimage (Flat.generalizingMap _) y
+  rw [f.coheight_fiber_asFiber (ι y)] at hfX
+  rw [(ι ≫ f).coheight_fiber_asFiber y] at hfZ
+  let K := S.residueField (f (ι y))
+  let F := f.fiber (f (ι y))
+  let F' := (ι ≫ f).fiber ((ι ≫ f) y)
+  let : F.Over (Spec (.of K)) := ⟨f.fiberToSpecResidueField (f (ι y))⟩
+  let : F'.Over (Spec (.of K)) := ⟨(ι ≫ f).fiberToSpecResidueField ((ι ≫ f) y)⟩
+  have : SmoothOfRelativeDimension n (F ↘ Spec (.of K)) :=
+    MorphismProperty.of_isPullback (IsPullback.of_hasPullback f (S.fromSpecResidueField _)) ‹_›
+  have : SmoothOfRelativeDimension m (F' ↘ Spec (.of K)) :=
+    MorphismProperty.of_isPullback (IsPullback.of_hasPullback (ι ≫ f) _) ‹_›
+  have : Smooth (F ↘ Spec (.of K)) := SmoothOfRelativeDimension.smooth n _
+  have : Smooth (F' ↘ Spec (.of K)) := SmoothOfRelativeDimension.smooth m _
+  have hF := (pureRelativeDimension_iff_of_field (d := n) (F ↘ Spec (.of K))).mp inferInstance
+  have hF' := (pureRelativeDimension_iff_of_field (d := m) (F' ↘ Spec (.of K))).mp inferInstance
+  have hdX := coheight_add_trdeg_eq_of_isPureDimensional K hF.2 (f.asFiber (ι y))
+  have hdZ := coheight_add_trdeg_eq_of_isPureDimensional K hF'.2 ((ι ≫ f).asFiber y)
+  let j : F' ⟶ F := pullback.lift ((ι ≫ f).fiberι _ ≫ ι) (F' ↘ Spec (.of K))
+    (by rw [Category.assoc]; exact (ι ≫ f).fiber_fac _)
+  have hj_fst : j ≫ f.fiberι _ = (ι ≫ f).fiberι _ ≫ ι := pullback.lift_fst _ _ _
+  have : j.IsOver (Spec (.of K)) := ⟨pullback.lift_snd _ _ _⟩
+  have : SurjectiveOnStalks j :=
+    have : SurjectiveOnStalks (j ≫ f.fiberι _) := hj_fst ▸ inferInstance
+    SurjectiveOnStalks.of_comp j (f.fiberι _)
+  have hj_apply : j ((ι ≫ f).asFiber y) = f.asFiber (ι y) := (f.fiberι _).isEmbedding.injective <|
+    by rw [← Scheme.Hom.comp_apply, hj_fst, Scheme.Hom.comp_apply,
+      Scheme.Hom.fiberι_asFiber, Scheme.Hom.fiberι_asFiber]
+  have htr : Algebra.trdeg K (F'.residueField ((ι ≫ f).asFiber y)) =
+      Algebra.trdeg K (F.residueField (f.asFiber (ι y))) :=
+    hj_apply ▸ j.trdeg_residueField_eq_of_isIso_residueFieldMap ((ι ≫ f).asFiber y)
+  have hfib : coheight (f.asFiber (ι y)) = coheight ((ι ≫ f).asFiber y) + k := by
+    refine ENat.add_left_injective_of_ne_top
+      (ENat.natCast_ne_top (Algebra.trdeg K (F.residueField (f.asFiber (ι y)))).toNat) ?_
+    dsimp only
+    rw [htr] at hdZ
+    rw [hdX, add_right_comm, hdZ, hnm]
+    norm_cast
+  -- The two points map to the same point of the base by evaluation of the composite.
+  rw [hfX, hfZ, hfib, add_assoc]
+  exact congrArg (fun x : S ↦ coheight x + (coheight ((ι ≫ f).asFiber y) + k))
+    (Scheme.Hom.comp_apply ι f y).symm
 
 end AlgebraicGeometry.Scheme.Hom
 

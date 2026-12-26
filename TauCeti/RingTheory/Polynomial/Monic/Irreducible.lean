@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.IsPrimePow
 public import Mathlib.Algebra.Polynomial.SpecificDegree
 public import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.Algebra.Polynomial.SpecificDegree
@@ -51,6 +52,8 @@ monic quadratic factors, in the domain itself.
 * `Polynomial.ncard_monicIrreduciblesOfDegree_one_sdiff_singleton_X`: over a finite domain with `q`
   elements there are `q - 1` monic irreducible polynomials of degree one other than `X`; over an
   infinite domain both sides of this `ncard` identity are `0` by convention.
+* `Polynomial.ncard_monicIrreduciblesOfDegree_eq_zero_of_infinite`: over an infinite domain the
+  monic irreducibles of each degree form an empty or infinite set, so their `ncard` is `0`.
 * `Polynomial.Monic.irreducible_map_of_natDegree_eq_three`: a monic cubic over an integrally
   closed domain with no root in it is irreducible over the fraction field.
 * `Polynomial.Monic.irreducible_map_of_natDegree_eq_four`: a monic quartic over an integrally
@@ -58,6 +61,9 @@ monic quadratic factors, in the domain itself.
 * `Polynomial.Monic.exists_monic_mul_eq_irreducible_map`: a monic polynomial of positive degree
   over an integrally closed domain has a monic factor, with monic cofactor, that is irreducible
   over the fraction field.
+* `Polynomial.Monic.isPrimePow_map_fraction_map_iff`: a monic polynomial over an integrally
+  closed domain is a prime power over the fraction field iff it is a positive power of a
+  monic irreducible over the domain.
 -/
 
 public section
@@ -170,6 +176,28 @@ both sides are `0` by convention (`ncard` of an infinite set and `Nat.card R` ar
   rw [Set.ncard_sdiff_singleton_of_mem
     (mem_monicIrreduciblesOfDegree_iff.mpr ⟨monic_X, irreducible_X, natDegree_X⟩),
     ncard_monicIrreduciblesOfDegree_one R]
+
+/-- Over an infinite domain `R`, the set of monic irreducible polynomials of degree `d` is empty
+or infinite, so its `ncard` is `0`. -/
+@[simp] theorem ncard_monicIrreduciblesOfDegree_eq_zero_of_infinite [Infinite R] (d : ℕ) :
+    (monicIrreduciblesOfDegree R d).ncard = 0 := by
+  rcases (monicIrreduciblesOfDegree R d).eq_empty_or_nonempty with h | ⟨f, hf⟩
+  · simp [h]
+  obtain ⟨hm, hi, hd⟩ := mem_monicIrreduciblesOfDegree_iff.mp hf
+  refine Set.Infinite.ncard fun hfin ↦ ?_
+  -- The translates `f(X + a)` lie in the set, and their constant terms are the values `f(a)`.
+  have hsub : Set.range f.eval ⊆ eval 0 '' monicIrreduciblesOfDegree R d := by
+    rintro _ ⟨a, rfl⟩
+    refine ⟨taylor a f, mem_monicIrreduciblesOfDegree_iff.mpr
+      ⟨(leadingCoeff_taylor ..).trans hm,
+        by simpa only [← coe_taylorEquiv, AlgEquiv.toLinearMap_apply] using
+          (MulEquiv.irreducible_iff (f := taylorEquiv a)).mpr hi,
+        (natDegree_taylor f a).trans hd⟩, by simp [taylor_eval]⟩
+  -- A nonconstant polynomial has finite fibers, so the preimage `univ` of its range is finite.
+  have := f.tendstoCofinite_of_natDegree_ne_zero (hm.natDegree_pos_of_not_isUnit hi.not_isUnit).ne'
+  have hpre := Filter.TendstoCofinite.finite_preimage f.eval ((hfin.image _).subset hsub)
+  rw [Set.preimage_range] at hpre
+  exact Set.infinite_univ hpre
 
 end Domain
 
@@ -293,6 +321,33 @@ theorem exists_monic_mul_eq_irreducible_map {f : R[X]} (hf : f.Monic) (hdeg : f.
     hinj <| by rw [← leadingCoeff_map_of_injective hinj, hg, hGm.leadingCoeff, map_one]
   obtain ⟨q, rfl⟩ := hf.dvd_of_fraction_map_dvd_fraction_map hgm (hg ▸ hGdvd)
   exact ⟨g, q, hgm, hgm.of_mul_monic_left hf, rfl, hg ▸ hGirr⟩
+
+/-- A monic polynomial over an integrally closed domain is a prime power over the fraction
+field exactly when it is a positive power of a monic irreducible over the domain. -/
+theorem isPrimePow_map_fraction_map_iff {R : Type*} [CommRing R] [IsIntegrallyClosed R]
+    (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] {P : R[X]} (hP : P.Monic) :
+    IsPrimePow (P.map (algebraMap R K)) ↔
+      ∃ (g : R[X]) (n : ℕ), g.Monic ∧ Irreducible g ∧ 0 < n ∧ g ^ n = P := by
+  constructor
+  · intro h
+    have hdeg : P.natDegree ≠ 0 := fun h₀ =>
+      h.ne_one (by rw [eq_one_of_monic_natDegree_zero hP h₀, Polynomial.map_one])
+    obtain ⟨g, q, hgm, -, hgq, hgi⟩ := hP.exists_monic_mul_eq_irreducible_map K hdeg
+    obtain ⟨f, n, hf, hn, he⟩ := h
+    have hdvd : g.map (algebraMap R K) ∣ f ^ n := by
+      rw [he, ← hgq, Polynomial.map_mul]
+      exact dvd_mul_right _ _
+    have hassoc := hgi.associated_of_dvd hf.irreducible (hgi.prime.dvd_of_dvd_pow hdvd)
+    refine ⟨g, n, hgm, hgm.irreducible_iff_irreducible_map_fraction_map.mpr hgi,
+      hn, map_injective _ (IsFractionRing.injective R K) ?_⟩
+    rw [Polynomial.map_pow]
+    apply eq_of_monic_of_associated ((hgm.map _).pow n) (hP.map _)
+    rw [← he]
+    exact hassoc.pow_pow
+  · rintro ⟨g, n, hg, hi, hn, rfl⟩
+    rw [Polynomial.map_pow]
+    exact ⟨_, n, irreducible_iff_prime.mp
+      (hg.irreducible_iff_irreducible_map_fraction_map.mp hi), hn, rfl⟩
 
 end Polynomial.Monic
 

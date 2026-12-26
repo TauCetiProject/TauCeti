@@ -227,7 +227,7 @@ theorem Algebra.norm_eq_mul_of_ker_span_singleton [Module.Free A B'] [Module.Fin
         Module.Basis.singleton_apply, Matrix.fromBlocks_apply₁₂, A₁₂, Matrix.of_apply]
     · simp only [LinearMap.toMatrix_apply, Module.Basis.prod_apply, Sum.elim_inl,
         Function.comp_apply, LinearMap.inl_apply, Module.Basis.prod_repr_inr, hM_inl, map_zero,
-        Finsupp.zero_apply, Matrix.fromBlocks_apply₂₁, Matrix.zero_apply]
+        zero_apply, Matrix.fromBlocks_apply₂₁, Matrix.zero_apply]
     · simp only [LinearMap.toMatrix_apply, Module.Basis.prod_apply, Sum.elim_inr,
         Function.comp_apply, LinearMap.inr_apply, Module.Basis.prod_repr_inr, hM_inr_snd, b₂,
         Module.Basis.singleton_apply, Matrix.fromBlocks_apply₂₂, A₂₂, Algebra.coe_lmul_eq_mul,

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Geometry.Symplectic.Darboux.Basis
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis

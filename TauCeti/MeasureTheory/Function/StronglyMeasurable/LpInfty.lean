@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Strongly measurable maps into `ℓ^∞` that are uniformly continuous along a totally bounded set
@@ -50,13 +51,9 @@ theorem stronglyMeasurable_lp_infty_of_forall_dist_lt {g : α → lp (fun _ : ι
   have hnet : ∀ n : ℕ, ∃ J : Finset ι, ∃ c : ι → J,
       ∀ i, dist (τ i) (τ (c i)) < 1 / ((n : ℝ) + 1) := by
     intro n
-    obtain ⟨t, hts, htf, hcov⟩ := finite_approx_of_totallyBounded hτ _ Nat.one_div_pos_of_nat
-    have := htf.fintype
-    choose k hk using fun y : t ↦ hts y.property
-    choose y hy using fun i ↦ (by simpa using hcov (mem_range_self i) :
-      ∃ y ∈ t, dist (τ i) y < 1 / ((n : ℝ) + 1))
-    exact ⟨Finset.univ.image k, fun i ↦ ⟨k ⟨y i, (hy i).1⟩, Finset.mem_image_of_mem _
-      (Finset.mem_univ _)⟩, fun i ↦ by simpa only [hk] using (hy i).2⟩
+    obtain ⟨t, htf, hcov⟩ := totallyBounded_range_iff.1 hτ _ Nat.one_div_pos_of_nat
+    choose c hct hc using hcov
+    exact ⟨htf.toFinset, fun i ↦ ⟨c i, htf.mem_toFinset.2 (hct i)⟩, hc⟩
   choose J c hc using hnet
   -- The approximants: the `i`-th coordinate of `G n x` is `g x (c n i)`.
   let A : ∀ n, (J n → W) → lp (fun _ : ι ↦ W) ∞ := fun n y ↦
@@ -66,7 +63,7 @@ theorem stronglyMeasurable_lp_infty_of_forall_dist_lt {g : α → lp (fun _ : ι
   have hA (n : ℕ) : LipschitzWith 1 (A n) := LipschitzWith.of_dist_le_mul fun y y' ↦ by
     rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
     refine lp.norm_le_of_forall_le (norm_nonneg _) fun i ↦ ?_
-    simpa only [lp.coeFn_sub, Pi.sub_apply] using norm_le_pi_norm (y - y') (c n i)
+    simpa only [A, lp.coe_mk, FunLike.coe_sub, Pi.sub_apply] using norm_le_pi_norm (y - y') (c n i)
   have hG (n : ℕ) : StronglyMeasurable fun x ↦ A n fun j ↦ g x j := by
     have hm : StronglyMeasurable fun x (j : J n) ↦ (g x j : W) := by
       have : (fun x (j : J n) ↦ (g x j : W)) = fun x ↦ ∑ j : J n, Pi.single j (g x j : W) := by
@@ -87,6 +84,7 @@ theorem stronglyMeasurable_lp_infty_of_forall_dist_lt {g : α → lp (fun _ : ι
   have hni : dist (τ i) (τ (c n i)) < δ := (hc n i).trans_le <| by
     refine (one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.succ_le_succ hn)).trans
       hN.le
-  simpa only [lp.coeFn_sub, Pi.sub_apply, dist_eq_norm, norm_sub_rev] using (hxδ _ _ hni).le
+  simpa only [A, lp.coe_mk, FunLike.coe_sub, Pi.sub_apply, dist_eq_norm, norm_sub_rev] using
+    (hxδ _ _ hni).le
 
 end TauCeti

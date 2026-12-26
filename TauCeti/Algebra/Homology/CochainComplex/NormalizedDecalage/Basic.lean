@@ -48,6 +48,7 @@ derive it to an endofunctor of the derived category.
 * `CochainComplex.decalageAddSubgroup_eq_ker`: `E_p(M)ⁿ` is the kernel of `d` followed by
   reduction modulo `p`.
 * `CochainComplex.smul_normalizedDecalage_d`: `p • d_E x = d_M x`.
+* `CochainComplex.isSMulRegular_normalizedDecalage`: `E_p(M)` is again `p`-torsion-free.
 * `CochainComplex.normalizedDecalageMap_id`, `CochainComplex.normalizedDecalageMap_comp`:
   functoriality.
 * `CochainComplex.homologyToNormalizedDecalage_surjective`,
@@ -173,6 +174,11 @@ lemma smul_normalizedDecalage_d (i j : ℤ) (x : M.decalageAddSubgroup p i) :
   · rw [(M.normalizedDecalage p hM).shape i j hij, M.shape i j hij]
     simp
 
+/-- The normalized décalage of a `p`-torsion-free complex is `p`-torsion-free. -/
+lemma isSMulRegular_normalizedDecalage (n : ℤ) :
+    IsSMulRegular ((M.normalizedDecalage p hM).X n) p := fun _ _ h ↦
+  Subtype.ext (hM n (congrArg Subtype.val h))
+
 section Map
 
 variable {N : CochainComplex AddCommGrpCat.{u} ℤ} (hN : ∀ n, IsSMulRegular (N.X n) p)
@@ -265,7 +271,7 @@ noncomputable def normalizedDecalageCyclesIso (n : ℤ) :
     (by
       ext z
       simp only [Category.assoc, AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply,
-        AddCommGrpCat.hom_zero, AddMonoidHom.zero_apply, AddCommGrpCat.hom_ofHom,
+        AddCommGrpCat.hom_zero, zero_apply, AddCommGrpCat.hom_ofHom,
         AddSubgroup.coe_subtype]
       rw [← smul_normalizedDecalage_d hM, HomologicalComplex.addCommGrpCat_d_iCycles_apply]
       simp)

@@ -69,14 +69,8 @@ theorem convexOn_log_Gamma_add_div {c m : ℝ} (hc : 0 ≤ c) (hm : 0 < m) :
 `(0, ∞)`. -/
 theorem convexOn_sum_log_Gamma_add_div {ι : Type*} (s : Finset ι) {c : ι → ℝ}
     (hc : ∀ i ∈ s, 0 ≤ c i) {m : ℝ} (hm : 0 < m) :
-    ConvexOn ℝ (Set.Ioi 0) (fun x : ℝ => ∑ i ∈ s, log (Gamma ((x + c i) / m))) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using convexOn_const (0 : ℝ) (convex_Ioi 0)
-  | insert i s hi ih =>
-    simp_rw [sum_insert hi]
-    exact (convexOn_log_Gamma_add_div (hc i (mem_insert_self i s)) hm).add
-      (ih fun j hj => hc j (mem_insert_of_mem hj))
+    ConvexOn ℝ (Set.Ioi 0) (fun x : ℝ => ∑ i ∈ s, log (Gamma ((x + c i) / m))) :=
+  TauCeti.convexOn_sum (convex_Ioi 0) fun i hi => convexOn_log_Gamma_add_div (hc i hi) hm
 
 /-- The interpolation step of Wendel's inequalities: for `0 < y` and `0 ≤ a ≤ 1`,
 `Γ(y + a) ≤ y^a Γ(y)`, from the log-convexity of `Γ` between `y` and `y + 1`. -/

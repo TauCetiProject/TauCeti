@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Polygon.RegularProjection
 public import TauCeti.Geometry.Polygon.Simple
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
-import TauCeti.Analysis.Convex.Segment
+import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
@@ -34,7 +34,7 @@ distinct partner, and for any two edges there is at most one pair of distinct po
 image. If their projected edges overlap along a nontrivial segment, regularity forces the overlap
 endpoints to be common points of the edges, so the matching points throughout the overlap
 coincide. The projection along a direction,
-`Polygon.projAlong`, is affine, so these results apply to it.
+`TauCeti.projAlong`, is affine, so these results apply to it.
 
 Third, for a simple real polygon and the projection along a direction `d`, the crossings are
 transverse: at a double point and its partner, the directions of the two edges through them and
@@ -96,7 +96,7 @@ projection of `poly` along `d` (`Polygon.doublePoints_map_projAlong`).
 
 public section
 
-open Set Function AffineMap
+open Set Function AffineMap TauCeti
 
 namespace Polygon
 
@@ -480,7 +480,8 @@ theorem IsRegularProjection.subsingleton_setOf_mem_edgeSet (hs : poly.IsSimple R
   · subst x'
     rw [hπ.injOn_edgeSet j hy hy' (hxy.symm.trans hxy')]
   · obtain ⟨hxy₀, hxy₁⟩ := hπ.eq_of_two_edgePairs hx hy hxy hx' hy' hxy' hxx
-    exact False.elim (hxx (hs.subsingleton_edgeSet_inter hij
+    have := i.neZero
+    exact False.elim (hxx (hs.subsingleton_edgeSet_inter hs.three_le hij
       ⟨hx, hxy₀ ▸ hy⟩ ⟨hx', hxy₁ ▸ hy'⟩))
 
 /-- **An affine regular projection has finitely many double points.** Each double point has a

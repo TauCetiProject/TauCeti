@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Analytic.AffineHyperplane
 public import TauCeti.Geometry.Manifold.SymmetricPower.Manifold
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 
 /-!
 # The intersection order of a curve with the basepoint divisor
@@ -44,6 +45,9 @@ topological intersection number of the homotopy class of `u` with `V_z` is not f
   local equation of `V_z`, with nonzero differential, in any chosen elementary-symmetric chart.
 * `TauCeti.basepointIntersectionOrder_eq_analyticOrderAt_sub`: the special case of an affine
   equation of `V_z` in such a chart.
+* `TauCeti.exists_basepointIntersectionOrder_eq_analyticOrderAt_prod`: at a tuple containing `z`,
+  the order is that of the product, over the points `a` of the tuple in a coordinate patch of `z`
+  with chart `φ`, of `φ z - φ a`.
 * `TauCeti.basepointIntersectionOrder_eq_zero_iff` and
   `TauCeti.basepointIntersectionOrder_eq_top_iff`: for a curve analytic in the chosen chart at
   `f w`, the order vanishes exactly off `V_z`; for a curve continuous at `w`, it is infinite
@@ -138,36 +142,43 @@ theorem basepointIntersectionOrder_comp {g : ℂ → ℂ} (hg : AnalyticAt ℂ g
       h.choose (symChartAt (K := ℂ) (f (g w)) (f t)) - h.choose_spec.choose) hg hg'
   · rfl
 
+/-- The intersection order of a curve with the basepoint divisor at `w` only depends on the germ
+of the curve at `w`. -/
+theorem basepointIntersectionOrder_congr {g : ℂ → Sym α n} (h : f =ᶠ[𝓝 w] g) :
+    basepointIntersectionOrder z f w = basepointIntersectionOrder z g w := by
+  rw [basepointIntersectionOrder, basepointIntersectionOrder]
+  -- The definition's auxiliary proof takes `f` and `w` separately; name it so that the rewrite of
+  -- `f w` reaches its type.
+  generalize_proofs hf
+  revert hf
+  rw [h.eq_of_nhds]
+  intro
+  split_ifs
+  · exact analyticOrderAt_congr (h.mono fun t ht => by simp only [ht])
+  · rfl
+
 variable [IsManifold 𝓘(ℂ) 1 α]
 
 /-- A function with nonzero differential keeps a nonzero differential after an
 elementary-symmetric change of coordinates. -/
 private theorem fderiv_comp_symChartAt_symm_trans_ne_zero {s s' x : Sym α n}
     (hs : x ∈ (symChartAt (K := ℂ) s).source) (hs' : x ∈ (symChartAt (K := ℂ) s').source)
-    {H : (Fin n → ℂ) → ℂ} (hH : DifferentiableAt ℂ H (symChartAt (K := ℂ) s' x))
-    (hH' : fderiv ℂ H (symChartAt (K := ℂ) s' x) ≠ 0) :
+    {H : (Fin n → ℂ) → ℂ} (hH' : fderiv ℂ H (symChartAt (K := ℂ) s' x) ≠ 0) :
     fderiv ℂ (fun c => H (symChartAt (K := ℂ) s' ((symChartAt (K := ℂ) s).symm c)))
       (symChartAt (K := ℂ) s x) ≠ 0 := by
   set C := symChartAt (K := ℂ) s
   set C' := symChartAt (K := ℂ) s'
-  have hT := (analyticAt_symChartAt_symm_trans hs hs').differentiableAt
-  have hS := (analyticAt_symChartAt_symm_trans hs' hs).differentiableAt
-  have hSx : C (C'.symm (C' x)) = C x := by rw [C'.left_inv hs']
   have hTx : C' (C.symm (C x)) = C' x := by rw [C.left_inv hs]
-  -- the transition `T = C' ∘ C.symm` has the right inverse `S = C ∘ C'.symm` near `C' x`, so its
-  -- differential at `C x` is surjective
-  have hTS : (fun c => C' (C.symm (C (C'.symm c)))) =ᶠ[𝓝 (C' x)] id := by
+  -- the transition `T = C' ∘ C.symm` has the right inverse `S = C ∘ C'.symm` near `C' x`
+  have hTS : (fun c => C' (C.symm (C (C'.symm c)))) =ᶠ[𝓝 (C' (C.symm (C x)))] id := by
+    rw [hTx]
     filter_upwards [C'.open_target.mem_nhds (C'.map_source hs'),
       (C'.tendsto_symm hs').eventually (C.open_source.mem_nhds hs)] with c hc hc'
     rw [id, C.left_inv hc', C'.right_inv hc]
-  have hid : (fderiv ℂ (fun c => C' (C.symm c)) (C x)).comp
-      (fderiv ℂ (fun c => C (C'.symm c)) (C' x)) = ContinuousLinearMap.id ℂ _ := by
-    rw [← hSx, ← fderiv_fun_comp (C' x) (by rwa [hSx]) hS, hTS.fderiv_eq, fderiv_id]
-  intro h0
-  apply hH'
-  rw [fderiv_fun_comp (C x) (by rwa [hTx]) hT, hTx] at h0
-  rw [← ContinuousLinearMap.comp_id (fderiv ℂ H (C' x)), ← hid, ← ContinuousLinearMap.comp_assoc,
-    h0, ContinuousLinearMap.zero_comp]
+  exact fderiv_comp_ne_zero_of_eventually_comp_eq_id
+    (analyticAt_symChartAt_symm_trans hs hs').differentiableAt
+    (by rw [hTx]; exact (analyticAt_symChartAt_symm_trans hs' hs).differentiableAt)
+    (by rw [hTx, C'.left_inv hs']) hTS (by rwa [hTx])
 
 /-- **The intersection order is independent of the chart and of the local equation.** Let `f` be
 continuous at `w` with `f w` in the basepoint divisor, and let `s` be a tuple whose chosen
@@ -193,7 +204,7 @@ theorem basepointIntersectionOrder_eq_analyticOrderAt {s : Sym α n} (hf : Conti
   have hG : AnalyticAt ℂ (fun c => H (C (C₀.symm c))) (C₀ (f w)) :=
     hH.comp_of_eq (analyticAt_symChartAt_symm_trans h₀ hs) (by rw [C₀.left_inv h₀])
   have hG' : fderiv ℂ (fun c => H (C (C₀.symm c))) (C₀ (f w)) ≠ 0 :=
-    fderiv_comp_symChartAt_symm_trans_ne_zero h₀ hs hH.differentiableAt hH'
+    fderiv_comp_symChartAt_symm_trans_ne_zero h₀ hs hH'
   have hzero : ∀ᶠ c in 𝓝 (C₀ (f w)), ℓ c = b → H (C (C₀.symm c)) = 0 := by
     filter_upwards [C₀.open_target.mem_nhds (C₀.map_source h₀),
       (C₀.tendsto_symm h₀).eventually hHz] with c hc hcz hcb
@@ -239,6 +250,67 @@ theorem basepointIntersectionOrder_eq_analyticOrderAt_sub {s : Sym α n} (hf : C
       exact sub_eq_zero.2 h
   · rw [basepointIntersectionOrder_eq_zero_of_notMem hz, eq_comm, analyticOrderAt_eq_zero]
     exact Or.inr fun h => hz ((hℓz _ hs).2 (sub_eq_zero.1 h))
+
+open Classical in
+/-- **The intersection order as a product over the tuple.** Let `z` be a point of the tuple `f w`.
+In the chosen elementary-symmetric chart at `f w`, the basepoint divisor `V_z` is the vanishing of
+the monic polynomial of the points of the tuple in an open coordinate patch `V` of `z`, with chart
+`φ` of the atlas, evaluated at `φ z`. So the intersection order of `f` with `V_z` at `w` is the
+order at `w` of the product, over the points `a` of `f t`, of `φ z - φ a` for `a ∈ V` and of `1`
+otherwise. Every point of `f w` lies in an open set equal to `V` or disjoint from it. -/
+theorem exists_basepointIntersectionOrder_eq_analyticOrderAt_prod (hf : ContinuousAt f w)
+    (ha : AnalyticAt ℂ (fun t ↦ symChartAt (K := ℂ) (f w) (f t)) w) (hz : z ∈ f w) :
+    ∃ (V : Set α) (φ : OpenPartialHomeomorph α ℂ), IsOpen V ∧ z ∈ V ∧ V ⊆ φ.source ∧
+      φ ∈ atlas ℂ α ∧ (∀ a ∈ f w, ∃ W, IsOpen W ∧ a ∈ W ∧ (W = V ∨ Disjoint W V)) ∧
+      basepointIntersectionOrder z f w = analyticOrderAt
+        (fun t ↦ ((f t : Multiset α).map fun a ↦ if a ∈ V then φ z - φ a else 1).prod) w := by
+  -- The chosen chart `C` at `f w` is built from disjoint coordinate patches `V i`; the points of
+  -- `f w` lie in them, and `z` lies in the patch `V j`, with coordinate `φ`.
+  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hne, hC⟩ := symChartAt_spec (K := ℂ) (f w)
+  set C := symChartAt (K := ℂ) (f w)
+  have hsrc (s : Sym α n) : s ∈ C.source ↔ s ∈ Set.range (Sym.sumSubtype V m hm) := by
+    rw [hC, symOpenPartialHomeomorph_source]
+  obtain ⟨hpatch, -⟩ :=
+    (Sym.mem_range_sumSubtype hVdisj hm).1 ((hsrc _).1 (mem_symChartAt_source (f w)))
+  obtain ⟨j, hzj⟩ := hpatch z hz
+  set φ := chartAt ℂ (j : α)
+  -- In `C`, the divisor `V_z` is the affine hyperplane `ℓ = -φ z ^ m j`.
+  set ℓ : (Fin n → ℂ) →L[ℂ] ℂ :=
+    ∑ k : Fin (m j), φ z ^ (k : ℕ) • ContinuousLinearMap.proj (e ⟨j, k⟩)
+  have hℓ (c : Fin n → ℂ) : ℓ c = ∑ k : Fin (m j), c (e ⟨j, k⟩) * φ z ^ (k : ℕ) := by
+    simp [ℓ, mul_comm]
+  have hℓz : ∀ s ∈ C.source, s ∈ Sym.basepointDivisor z ↔ ℓ (C s) = -φ z ^ m j := by
+    intro s hs
+    rw [hC] at hs ⊢
+    exact mem_iff_sum_smul_proj_symOpenPartialHomeomorph_eq_neg_pow _ V m hm hVo hVsub hVdisj e
+      hne hzj hs
+  -- Its equation `ℓ + φ z ^ m j` is the product, over the points `a ∈ V j` of the tuple, of
+  -- `φ z - φ a`.
+  have hval : ∀ s ∈ C.source, ℓ (C s) + φ z ^ m j =
+      ((s : Multiset α).map fun a ↦ if a ∈ V j then φ z - φ a else 1).prod := by
+    intro s hs
+    obtain ⟨p, rfl⟩ := (hsrc s).1 hs
+    have hfilter (t : Multiset α) : (t.map fun a ↦ if a ∈ V j then φ z - φ a else 1).prod =
+        ((t.filter (· ∈ V j)).map fun a ↦ φ z - φ a).prod := by
+      induction t using Multiset.induction_on with
+      | empty => simp
+      | cons a t ih => by_cases ha : a ∈ V j <;> simp [ha, ih]
+    rw [hℓ, hfilter, Sym.filter_mem_sumSubtype hVdisj, hC]
+    simp only [symOpenPartialHomeomorph_sumSubtype_apply_sigma]
+    rw [add_comm, ← TauCeti.Polynomial.eval_monicOfCoeff, ← Sym.toMonic_eq_monicOfCoeff_coeffEquiv,
+      Sym.eval_toMonic, Sym.coe_map, Multiset.map_map, Multiset.map_map]
+    -- The chart of the patch `V j` is `φ`.
+    simp only [Function.comp_def, φ]
+  refine ⟨V j, φ, hVo j, hzj, hVsub j, chart_mem_atlas ℂ _, fun a ha ↦ ?_, ?_⟩
+  · obtain ⟨i, hi⟩ := hpatch a ha
+    rcases eq_or_ne i j with rfl | hij
+    · exact ⟨V i, hVo i, hi, .inl rfl⟩
+    · exact ⟨V i, hVo i, hi, .inr (hVdisj hij)⟩
+  rw [basepointIntersectionOrder_eq_analyticOrderAt_sub hf (mem_symChartAt_source _) ha hℓz]
+  refine analyticOrderAt_congr ?_
+  filter_upwards [hf.preimage_mem_nhds (C.open_source.mem_nhds (mem_symChartAt_source _))]
+    with t ht
+  rw [sub_neg_eq_add, hval _ ht]
 
 end TauCeti
 

@@ -6,15 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.RingTheory.Artinian.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.LinearAlgebra.Prod.Shear
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Finiteness.Cardinality
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.Submodule.Basic
 
 /-!
@@ -41,6 +46,12 @@ The block upper triangular endomorphism `Module.End.blockTriangular a b x` of `V
 
 * `Submodule.comap_mem_invtSubmodule`: the preimage of an invariant submodule under an
   intertwining map is invariant.
+* `LinearMap.range_mem_invtSubmodule_iff_exists_comp_eq_comp`: the range of an injective map `j` is
+  `g`-invariant exactly when `g ∘ j = j ∘ a` for some endomorphism `a` of the source;
+  `LinearMap.range_mem_invtSubmodule_iff_exists_comp_eq_comp_of_projective` is the same for any `j`
+  with projective source.
+* `Module.End.mem_invtSubmodule_of_mul_eq_one`: an Artinian submodule invariant under `f` is
+  invariant under every left inverse of `f`.
 * `LinearMap.sum_invtSubmodule_comap`: preimage under an intertwining map is a bijection from the
   invariant submodules in its range to those containing its kernel.
 * `Submodule.dualAnnihilator_mem_invtSubmodule`,
@@ -98,6 +109,30 @@ theorem Submodule.comap_mem_invtSubmodule (p : M →ₗ[R] M') (hp : ∀ x, p (g
   (Module.End.mem_invtSubmodule _).2 fun x hx ↦ by
     simpa [hp] using (Module.End.mem_invtSubmodule _).1 hU hx
 
+-- `g` is bound after `j` in the next two lemmas: an endomorphism is itself a `LinearMap`, so dot
+-- notation on `j` would otherwise fill `g`.
+/-- The range of an injective linear map `j` is invariant under `g` exactly when `g ∘ j = j ∘ a` for
+some endomorphism `a` of the source, which is then the action of `g` in the coordinates `j`. -/
+theorem LinearMap.range_mem_invtSubmodule_iff_exists_comp_eq_comp (j : M' →ₗ[R] M)
+    (hj : Function.Injective j) {g : Module.End R M} :
+    LinearMap.range j ∈ g.invtSubmodule ↔ ∃ a : Module.End R M', g ∘ₗ j = j ∘ₗ a := by
+  rw [Module.End.mem_invtSubmodule]
+  refine ⟨fun h ↦ ?_, fun ⟨_, ha⟩ ↦ LinearMap.range_le_comap_range_of_comp_eq ha⟩
+  let e := LinearEquiv.ofInjective j hj
+  exact ⟨e.symm.toLinearMap ∘ₗ g.restrict h ∘ₗ e.toLinearMap, LinearMap.ext fun x ↦ by simp [e]⟩
+
+/-- The range of a linear map `j` with projective source is invariant under `g` exactly when
+`g ∘ j = j ∘ a` for some endomorphism `a` of the source. Unless `j` is injective, `a` need not be
+unique. -/
+theorem LinearMap.range_mem_invtSubmodule_iff_exists_comp_eq_comp_of_projective
+    [Module.Projective R M'] (j : M' →ₗ[R] M) {g : Module.End R M} :
+    LinearMap.range j ∈ g.invtSubmodule ↔ ∃ a : Module.End R M', g ∘ₗ j = j ∘ₗ a := by
+  rw [Module.End.mem_invtSubmodule]
+  refine ⟨fun h ↦ ?_, fun ⟨_, ha⟩ ↦ LinearMap.range_le_comap_range_of_comp_eq ha⟩
+  -- `g ∘ j` has range in that of `j`, so it factors through `j`.
+  exact (TauCeti.exists_comp_eq_of_range_le (a := g ∘ₗ j) (b := j)
+    (by rw [LinearMap.range_comp]; exact Submodule.map_le_iff_le_comap.2 h)).imp fun _ ha ↦ ha.symm
+
 /-- Over a finite semiring, an endomorphism of a finite module has finitely many invariant
 submodules. -/
 instance Module.End.finite_invtSubmodule [Finite R] [Module.Finite R M] (g : Module.End R M) :
@@ -126,6 +161,19 @@ theorem Module.End.invtQuot_def {W : Submodule R M} (hW : W ∈ g.invtSubmodule)
 theorem Module.End.invtQuot_mk {W : Submodule R M} (hW : W ∈ g.invtSubmodule) (x : M) :
     g.invtQuot hW (Submodule.Quotient.mk x) = Submodule.Quotient.mk (g x) :=
   (rfl)
+
+/-- An Artinian submodule invariant under `f`, such as a finite-dimensional subspace, is invariant
+under every left inverse `g` of `f`, because `f` maps it onto itself. -/
+theorem Module.End.mem_invtSubmodule_of_mul_eq_one {f : Module.End R M} (h : g * f = 1)
+    {W : Submodule R M} [IsArtinian R W] (hW : W ∈ f.invtSubmodule) : W ∈ g.invtSubmodule := by
+  have hgf : Function.LeftInverse g f := fun x ↦ by
+    rw [← mul_apply_eq_comp, h, one_apply_eq_self]
+  refine (mem_invtSubmodule_iff_forall_mem_of_mem g).2 fun y hy ↦ ?_
+  obtain ⟨x, hx⟩ := IsArtinian.surjective_of_injective_endomorphism (f.invtRestrict hW)
+    (fun a b hab ↦ Subtype.ext (hgf.injective (by simpa using congrArg Subtype.val hab))) ⟨y, hy⟩
+  have hxy : f x = y := by simpa using congrArg Subtype.val hx
+  rw [← hxy, hgf]
+  exact x.property
 
 open scoped Classical in
 /-- For a map `p` intertwining `g` with `g'`, preimage under `p` is a bijection from the

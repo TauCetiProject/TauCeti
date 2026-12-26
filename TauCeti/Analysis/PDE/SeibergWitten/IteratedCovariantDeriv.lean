@@ -135,6 +135,21 @@ theorem iteratedCovariantDeriv_zero_fun (n : ℕ) :
     ext x m
     simp [iteratedCovariantDeriv_succ_apply, ih]
 
+/-- The iterated covariant derivatives near `x` only depend on the germs at `x` of the connection
+form and of the section. -/
+theorem _root_.Filter.EventuallyEq.iteratedCovariantDeriv {b₁ b₂ : E → E [⋀^Fin 1]→L[ℝ] ℝ}
+    {α₁ α₂ : E → ℂ} (hb : b₁ =ᶠ[𝓝 x] b₂) (hα : α₁ =ᶠ[𝓝 x] α₂) (n : ℕ) :
+    iteratedCovariantDeriv b₁ α₁ n =ᶠ[𝓝 x] iteratedCovariantDeriv b₂ α₂ n := by
+  induction n generalizing x with
+  | zero =>
+    filter_upwards [hα] with y hy
+    simp [iteratedCovariantDeriv_zero, hy]
+  | succ n ih =>
+    filter_upwards [hb.eventuallyEq_nhds, hα.eventuallyEq_nhds] with y hby hαy
+    ext m
+    rw [iteratedCovariantDeriv_succ_apply, iteratedCovariantDeriv_succ_apply,
+      (ih hby hαy).fderiv_eq, (ih hby hαy).eq_of_nhds, hby.eq_of_nhds]
+
 /-! ### Regularity -/
 
 /-- The operator norm group structure on `E [×n]→L[ℝ] ℂ →L[ℝ] E [×(n + 1)]→L[ℝ] ℂ`, the

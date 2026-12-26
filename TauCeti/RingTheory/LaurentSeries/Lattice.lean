@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.LaurentSeries
+public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import Mathlib.Topology.Algebra.FilterBasis
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
@@ -64,7 +65,11 @@ preserving every lattice; these maps respect identities, composition, and monomi
   when `v = 0` or `a ≤ n`.
 * `TauCeti.LaurentSeries.iSup_lattice`, `TauCeti.LaurentSeries.iInf_lattice`: the lattices
   exhaust all series and meet in `0`.
-* `TauCeti.LaurentSeries.mem_lattice_iff_exists`: `U_a(R) = Xᵃ R⟦X⟧`.
+* `TauCeti.LaurentSeries.iterate_derivative_mem_lattice`: the `i`-th derivative maps `U_a(V)`
+  into `U_{a - i}(V)`, and `TauCeti.LaurentSeries.derivative_mem_lattice` is the case `i = 1`.
+* `TauCeti.LaurentSeries.mem_lattice_iff_exists`: `U_a(R) = Xᵃ R⟦X⟧`, and
+  `TauCeti.LaurentSeries.mem_image_ofPowerSeries_span_X_pow_iff`: for `N : ℕ`, `U_N(R)` is the
+  image of the ideal `Xᴺ R⟦X⟧`.
 * `TauCeti.LaurentSeries.mul_mem_lattice`: `U_a U_b ⊆ U_{a + b}`, and
   `TauCeti.LaurentSeries.coeff_mul_of_mem_lattice`: the coefficient of `Xᵃ⁺ᵇ` of such a product.
 * `TauCeti.LaurentSeries.mul_mem_lattice_add_one_iff`: such a product lies in `U_{a + b + 1}`
@@ -189,6 +194,21 @@ theorem mem_lattice_add_one_iff {a : ℤ} {f : HahnSeries ℤ V} (hf : f ∈ lat
   · exact hf n hn
   · exact h
 
+/-- The `i`-th derivative maps the lattice `U_a(V)` of `V`-valued Laurent series into
+`U_(a - i)(V)`. -/
+theorem iterate_derivative_mem_lattice {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V]
+    {a : ℤ} {f : HahnSeries ℤ V} (hf : f ∈ lattice R V a) (i : ℕ) :
+    (_root_.LaurentSeries.derivative R)^[i] f ∈ lattice R V (a - i) := by
+  refine mem_lattice_iff.2 fun n hn ↦ ?_
+  rw [_root_.LaurentSeries.derivative_iterate_coeff,
+    coeff_eq_zero_of_mem_lattice hf (by lia), smul_zero]
+
+/-- The derivative maps the lattice `U_a(V)` of `V`-valued Laurent series into `U_(a - 1)(V)`. -/
+theorem derivative_mem_lattice {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V]
+    {a : ℤ} {f : HahnSeries ℤ V} (hf : f ∈ lattice R V a) :
+    _root_.LaurentSeries.derivative R f ∈ lattice R V (a - 1) := by
+  simpa using iterate_derivative_mem_lattice hf 1
+
 end Module
 
 section Ring
@@ -213,6 +233,16 @@ theorem mem_lattice_iff_exists {a : ℤ} {f : R⸨X⸩} :
   rintro ⟨p, rfl⟩
   simpa using mul_mem_lattice (single_mem_lattice (R := R) (le_refl a) (1 : R))
     (coe_powerSeries_mem_lattice_zero p)
+
+/-- The lattice `U_N`, for `N : ℕ`, is the image of the ideal `Xᴺ R⟦X⟧` of power series: a
+Laurent series comes from a multiple of `X ^ N` exactly when its coefficients of degree below `N`
+vanish. -/
+theorem mem_image_ofPowerSeries_span_X_pow_iff {N : ℕ} {f : R⸨X⸩} :
+    f ∈ ofPowerSeries ℤ R '' (Ideal.span {(PowerSeries.X : R⟦X⟧) ^ N} : Set R⟦X⟧) ↔
+      f ∈ lattice R R N := by
+  simp_rw [mem_lattice_iff_exists, Set.mem_image, SetLike.mem_coe, Ideal.mem_span_singleton',
+    ← ofPowerSeries_X_pow, ← map_mul, PowerSeries.X_pow_mul]
+  exact ⟨fun ⟨_, ⟨p, hp⟩, hf⟩ ↦ ⟨p, hp ▸ hf⟩, fun ⟨p, hp⟩ ↦ ⟨_, ⟨p, rfl⟩, hp⟩⟩
 
 /-- The lattice `U_0` consists of the formal power series. -/
 theorem mem_lattice_zero_iff {f : R⸨X⸩} : f ∈ lattice R R 0 ↔ ∃ p : R⟦X⟧, (p : R⸨X⸩) = f := by
@@ -584,6 +614,20 @@ instance [Subsingleton V] (a b : ℤ) : Subsingleton (latticeQuotient R V a b) :
 end Boundary
 
 end Quotient
+
+section RankAtStalk
+
+variable (R V : Type*) [CommRing R] [AddCommGroup V] [Module R V]
+
+/-- At every prime, the rank of module-valued finite jets with free coefficients is the interval
+length times the coefficient `finrank`. -/
+theorem rankAtStalk_latticeQuotient [Module.Free R V] (a b : ℤ) (p : PrimeSpectrum R) :
+    Module.rankAtStalk (latticeQuotient R V a b) p = (b - a).toNat * Module.finrank R V := by
+  have : Nontrivial R := p.nontrivial
+  rw [Module.rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Nat.cast_id,
+    finrank_latticeQuotient]
+
+end RankAtStalk
 
 end TauCeti.HahnModule
 

@@ -15,8 +15,9 @@ public import TauCeti.RingTheory.Connection.Evaluation
 A Kähler-valued connection `∇` on an `A`-module `M` is flat in the bracket form when its covariant
 derivative `D ↦ ∇_D` (`TauCeti.ModuleConnection.evalDerivation`) carries the bracket of
 derivations to the commutator of `R`-linear endomorphisms, `∇_⁅D, E⁆ = ⁅∇_D, ∇_E⁆`. This is the
-Lie–Rinehart notion of flatness. Over a smooth base it agrees with the vanishing of the curvature
-`M → M ⊗ Ω²` (Katz, (1.0.5)); that comparison is not made here. The canonical connection `d` on
+Lie–Rinehart notion of flatness. When `Ω[A⁄R]` is projective, for instance over a smooth base, it
+agrees with the vanishing of the curvature `M → M ⊗ Ω²` (Katz, (1.0.5));
+`TauCeti.ModuleConnection.isIntegrable_iff_isFlat` proves this. The canonical connection `d` on
 `A` is flat (`TauCeti.ModuleConnection.isFlat_moduleConnection`), and for a flat connection the
 covariant derivatives along commuting derivations commute.
 
@@ -88,5 +89,18 @@ theorem IsFlat.evalDerivation_jacobson (hc : c.IsFlat) (p : ℕ) (D E : Derivati
       TauCeti.LieAlgebra.jacobson p (c.evalDerivation D) (c.evalDerivation E) := by
   rw [← hc.evalDerivationLieHom_apply, LieHom.map_jacobson, hc.evalDerivationLieHom_apply,
     hc.evalDerivationLieHom_apply]
+
+/-- Flatness passes along a surjective horizontal linear map. -/
+theorem IsHorizontal.isFlat_of_surjective {N : Type*} [AddCommGroup N] [Module A N] [Module R N]
+    [IsScalarTower R A N] {c : ModuleConnection (KaehlerDifferential.D R A) M}
+    {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal c' f) (hs : Function.Surjective f) (hc : c.IsFlat) : c'.IsFlat := by
+  rw [isFlat_iff]
+  intro D E
+  refine LinearMap.ext fun y ↦ ?_
+  obtain ⟨m, rfl⟩ := hs y
+  have hm := congrArg f (LinearMap.congr_fun (hc.evalDerivation_lie D E) m)
+  simpa only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, map_sub,
+    hf.evalDerivation] using hm
 
 end TauCeti.ModuleConnection

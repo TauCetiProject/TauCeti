@@ -30,11 +30,17 @@ Frobenius element `g ∈ Gal(PadicAlgCl p / K)` for `p ^ f` on `𝒪[PadicAlgCl 
 (`TauCeti.PadicAlgCl.isFrob_liftNormal_maximalUnramifiedFrobenius`); here the residue field of `K`
 has `p ^ f` elements (`TauCeti.natCard_residueField_eq_pow_inertiaDegree`).
 
-We also record the shared root-of-unity criterion (`TauCeti.PadicAlgCl.isFrob_of_smul_rootOfUnity`),
+We also record the norm characterization of Frobenius elements
+(`TauCeti.PadicAlgCl.isFrob_iff`), the shared root-of-unity criterion
+(`TauCeti.PadicAlgCl.isFrob_of_smul_rootOfUnity`),
 inertia membership for automorphisms fixing `K^{ur}`
 (`TauCeti.PadicAlgCl.mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one`),
 and density of `{φ ^ k * i | k : ℕ, i ∈ K.fixingSubgroup ∩ I}` in `K.fixingSubgroup`
 (`IntermediateField.exists_isFrob_and_fixingSubgroup_subset_closure`).
+
+A *Weil pair* `(s, m)` (`TauCeti.GaloisRep.IsWeilPair`) is an `s ∈ Gal(PadicAlgCl p / ℚ_[p])` whose
+inverse is a Frobenius element for `p ^ m`. Weil pairs multiply (`TauCeti.GaloisRep.IsWeilPair.mul`)
+and exist in every degree (`TauCeti.GaloisRep.exists_isWeilPair`).
 
 ## Provenance
 
@@ -42,6 +48,11 @@ and density of `{φ ^ k * i | k : ℕ, i ∈ K.fixingSubgroup ∩ I}` in `K.fixi
 `New.Period.exists_isFrob_and_dense` in `src/Lib/PadicHodge/Characters.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+`IsWeilPair` and `isWeilPair_zero_iff` are adapted from `New.Period.IsWeilPair` and
+`New.Period.isWeilPair_zero_iff` in `src/Lib/PadicHodge/Crystalline/Basic.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -73,6 +84,15 @@ theorem mem_decompositionGroup {Γ : Type*} [Group Γ] [MulSemiringAction Γ (Pa
   ext x
   simp only [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem,
     PadicAlgCl.mem_integerValuationSubring, IsIsometricSMul.norm_smul]
+
+/-- An element `σ` of a group acting isometrically on `PadicAlgCl p` is a `q`-Frobenius element
+for `𝒪[PadicAlgCl p]` if and only if `‖σ • x - x ^ q‖ < 1` whenever `‖x‖ ≤ 1`. -/
+theorem isFrob_iff {Γ : Type*} [Group Γ] [MulSemiringAction Γ (PadicAlgCl p)]
+    [IsIsometricSMul Γ (PadicAlgCl p)] {q : ℕ} {σ : Γ} :
+    (PadicAlgCl.integerValuationSubring p).IsFrob Γ q σ ↔
+      ∀ x : PadicAlgCl p, ‖x‖ ≤ 1 → ‖σ • x - x ^ q‖ < 1 := by
+  simp only [ValuationSubring.isFrob_iff, mem_decompositionGroup, true_and,
+    PadicAlgCl.mem_integerValuationSubring, PadicAlgCl.mem_nonunits_integerValuationSubring]
 
 /-- An isometric ring automorphism `σ ∈ Γ` of `PadicAlgCl p` that acts as `ζ ↦ ζ ^ q` on every
 root of unity `ζ` of order dividing `(p ^ f) ^ m - 1` (for some `f ≠ 0`) is a Frobenius element
@@ -206,3 +226,51 @@ theorem _root_.IntermediateField.exists_isFrob_and_fixingSubgroup_subset_closure
               AlgEquiv.restrictScalarsHom_apply]
 
 end TauCeti.PadicAlgCl
+
+namespace TauCeti.GaloisRep
+
+variable {p : ℕ} [Fact p.Prime]
+
+variable (p) in
+/-- `(s, m)` is a **Weil pair**: `s⁻¹` is a Frobenius element for `p ^ m` at the valuation ring of
+`ℚ_pᵃˡᵍ`; `m = 0` means that `s` is in the inertia group. -/
+def IsWeilPair (s : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (m : ℕ) : Prop :=
+  (PadicAlgCl.integerValuationSubring p).IsFrob (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (p ^ m) s⁻¹
+
+/-- A Weil pair is a geometric Frobenius for the indicated residue power. -/
+theorem isWeilPair_iff {s : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p} {m : ℕ} :
+    IsWeilPair p s m ↔ (PadicAlgCl.integerValuationSubring p).IsFrob
+      (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (p ^ m) s⁻¹ :=
+  Iff.rfl
+
+/-- Weil pairs of degree zero are inertia elements. -/
+theorem isWeilPair_zero_iff {s : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p} :
+    IsWeilPair p s 0 ↔ s ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
+      (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) := by
+  rw [isWeilPair_iff, pow_zero, ← ValuationSubring.mem_inertiaGroup_iff, Subgroup.inv_mem_iff]
+
+/-- The degrees of Weil pairs add under multiplication. -/
+theorem IsWeilPair.mul {s t : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p} {m n : ℕ}
+    (hs : IsWeilPair p s m) (ht : IsWeilPair p t n) : IsWeilPair p (s * t) (m + n) := by
+  rw [isWeilPair_iff] at hs ht ⊢
+  rw [mul_inv_rev, Nat.add_comm, pow_add]
+  exact ValuationSubring.IsFrob.mul _ _ ht hs
+
+/-- Taking a natural power multiplies the degree of the Weil pair. -/
+theorem IsWeilPair.pow {s : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p} {m : ℕ}
+    (h : IsWeilPair p s m) (n : ℕ) : IsWeilPair p (s ^ n) (n * m) := by
+  rw [isWeilPair_iff] at h ⊢
+  simpa only [Nat.mul_comm n m, pow_mul, inv_pow] using ValuationSubring.IsFrob.pow h n
+
+variable (p) in
+/-- There are Weil pairs of every degree: powers of the inverse of a lift of Frobenius. -/
+theorem exists_isWeilPair (m : ℕ) : ∃ s, IsWeilPair p s m := by
+  have hf : inertiaDegree ℚ_[p] ℚ_[p] = 1 :=
+    Nat.pow_right_injective (Fact.out : p.Prime).two_le <| by
+      simpa using (natCard_residueField_eq_pow_inertiaDegree p ℚ_[p]).symm.trans
+        (_root_.Padic.natCard_residueField (p := p))
+  have h := PadicAlgCl.isFrob_liftNormal_maximalUnramifiedFrobenius (p := p) (K := ℚ_[p])
+  rw [hf, ← inv_inv (AlgEquiv.liftNormal _ _), ← isWeilPair_iff] at h
+  exact ⟨_, by simpa using h.pow m⟩
+
+end TauCeti.GaloisRep

@@ -54,6 +54,8 @@ No hypothesis on `R` is needed; in particular `R` may have torsion or be the zer
 ## Main results
 
 * `TauCeti.PolyFamilyLimit.ext`: an element is determined by its projections.
+* `TauCeti.PolyFamilyLimit.dvd_sub_of_mk_eq_proj`: for `g i ∣ g j`, polynomials representing the
+  coordinates at `i` and at `j` are congruent modulo `g i`.
 * `TauCeti.PolyFamilyLimit.isUnit_iff_forall_isUnit_proj`: an element is a unit exactly when all
   its projections are.
 * `TauCeti.PolyFamilyLimit.isUnit_fromPoly_iff_forall_isCoprime`: the image of a polynomial is a
@@ -148,6 +150,13 @@ theorem algHomOfDvd_proj {i j : ι} (hij : g i ∣ g j) (x : PolyFamilyLimit g) 
 theorem algHomOfDvd_comp_proj {i j : ι} (hij : g i ∣ g j) :
     (AdjoinRoot.algHomOfDvd R (g j) (g i) hij).comp (proj j) = proj (g := g) i :=
   AlgHom.ext (algHomOfDvd_proj hij)
+
+/-- For `g i ∣ g j`, polynomials `p` and `q` representing the coordinates of `x` at `i` and at `j`
+are congruent modulo `g i`. -/
+theorem dvd_sub_of_mk_eq_proj {i j : ι} (hij : g i ∣ g j) {x : PolyFamilyLimit g} {p q : R[X]}
+    (hp : AdjoinRoot.mk (g i) p = proj i x) (hq : AdjoinRoot.mk (g j) q = proj j x) :
+    g i ∣ q - p := by
+  rw [← AdjoinRoot.mk_eq_mk, hp, ← algHomOfDvd_proj hij, ← hq, AdjoinRoot.algHomOfDvd_mk]
 
 /-- An element of the limit is determined by its projections. -/
 @[ext]
@@ -324,6 +333,12 @@ coordinate at a chosen such `i`. When `g` is directed, every such `i` gives the 
 noncomputable def projOfDvd {p : R[X]} (hp : ∃ i, p ∣ g i) :
     PolyFamilyLimit g →ₐ[R] AdjoinRoot p :=
   (AdjoinRoot.algHomOfDvd R (g hp.choose) p hp.choose_spec).comp (proj hp.choose)
+
+/-- `projOfDvd` reduces the coordinate at the chosen index, for any family. -/
+theorem projOfDvd_def {p : R[X]} (hp : ∃ i, p ∣ g i) :
+    projOfDvd hp =
+      (AdjoinRoot.algHomOfDvd R (g hp.choose) p hp.choose_spec).comp (proj hp.choose) :=
+  (rfl)
 
 /-- `projOfDvd` reduces the coordinate at any `i` with `p ∣ g i`. -/
 theorem projOfDvd_eq (hg : Directed (· ∣ ·) g) {p : R[X]} {i : ι} (hi : p ∣ g i) :

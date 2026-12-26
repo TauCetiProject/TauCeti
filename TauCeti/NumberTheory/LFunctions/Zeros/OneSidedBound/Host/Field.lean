@@ -162,6 +162,11 @@ theorem isPrimitiveRoot_hostRoot (s : ℕ) : IsPrimitiveRoot (P.hostRoot s) (P.q
     simpa only [IntermediateField.algebraMap_apply, coe_hostRoot] using
       isPrimitiveRoot_exp (P.q₁ s) (NeZero.ne _)
 
+/-- The host field contains a primitive `n`-th root of unity for every `n ∣ q₁(s)`. -/
+theorem exists_isPrimitiveRoot_hostField (s : ℕ) {n : ℕ} (hn : n ∣ P.q₁ s) :
+    ∃ ζ : P.hostField s, IsPrimitiveRoot ζ n :=
+  ⟨_, (P.isPrimitiveRoot_hostRoot s).pow (P.q₁_pos s) (Nat.div_mul_cancel hn).symm⟩
+
 /-- The complex image of `P.hostRoot s` is a primitive `P.q₁ s`-th root of unity. -/
 theorem isPrimitiveRoot_coe_hostRoot (s : ℕ) : IsPrimitiveRoot (P.hostRoot s : ℂ) (P.q₁ s) :=
   (P.isPrimitiveRoot_hostRoot s).map_of_injective (algebraMap (P.hostField s) ℂ).injective
@@ -231,6 +236,12 @@ theorem hostField_le_cyclotomic (s : ℕ) {ξ : ℂ} (hξ : IsPrimitiveRoot ξ (
 /-- The host is a number field. -/
 instance instNumberFieldHostField (s : ℕ) : NumberField (P.hostField s) :=
   IsCyclotomicExtension.numberField {P.q₁ s} P.baseField (P.hostField s)
+
+-- Use the number-field instance directly to avoid searching through the host's tower of fields.
+/-- The host is integral over `ℚ`, being a number field. -/
+instance instIsIntegralRatHostField (s : ℕ) : Algebra.IsIntegral ℚ (P.hostField s) := by
+  let : FiniteDimensional ℚ (P.hostField s) := (P.instNumberFieldHostField s).to_finiteDimensional
+  exact Algebra.IsIntegral.of_finite ℚ _
 
 /-- The absolute degree of the host is twice the totient of its cyclotomic level. -/
 theorem finrank_hostField (s : ℕ) : Module.finrank ℚ (P.hostField s) = 2 * (P.q₁ s).totient := by

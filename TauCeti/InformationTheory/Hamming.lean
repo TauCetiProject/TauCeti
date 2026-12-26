@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Wentao Li
 -/
 module
 
+public import Mathlib.Algebra.Ring.BooleanRing
 public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Data.Set.Card
 public import Mathlib.InformationTheory.Hamming
@@ -13,7 +14,9 @@ public import Mathlib.Topology.MetricSpace.Bounded
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Notation.Indicator
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Data.Finset.Basic
 import TauCeti.Data.Finset.Card
+import TauCeti.Data.Set.BoolIndicator
 
 /-!
 # Hamming support, and Hamming data under coordinate decompositions and reindexing
@@ -42,19 +45,28 @@ union split as sums over the two coordinate types, and that on `Fin (n + 1)` the
 first coordinate (`TauCeti.hammingNorm_cons`, `TauCeti.hammingDist_cons`). Weight also splits
 over a retained coordinate set and its complement. These identities let constructions assembled
 from independent coordinate blocks reduce their Hamming data to the data of the blocks.
+On a product of finite types, the weight is the sum of the row weights
+(`Function.hammingNorm_eq_sum_curry`). A lower bound on each nonzero row thus gives a
+lower bound on the total weight (`Function.card_filter_mul_le_hammingNorm_of_forall_curry`).
 
 It also proves that Hamming distance and Hamming weight are invariant under relabelling a finite
-coordinate type along an equivalence, and evaluates a product over the coordinates of a word which
-only depends on which coordinates vanish; this is how weight monomials `X^(n - wt x) Y^(wt x)`
-factor over the coordinates. For set indicators, weight is cardinality and distance is the
-cardinality of the symmetric difference; the restriction `(B : Set ι).indicator x` of a word to a
-finite set `B` has weight at most `#B`, and `Pi.single i a` has at most one nonzero coordinate, so
-its weight is at most `1`.
+coordinate type along an equivalence, and evaluates a product with one factor for agreements
+and another for disagreements (`TauCeti.prod_ite_eq_pow_mul_pow_hammingDist`). Comparing a word
+to zero gives the factorization of weight monomials `X^(n - wt x) Y^(wt x)` over the coordinates.
+For set indicators, weight is cardinality and distance is the cardinality of the symmetric
+difference; the restriction `(B : Set ι).indicator x` of a word to a finite set `B` has weight at
+most `#B`, and `Pi.single i a` has at most one nonzero coordinate, so its weight is at most `1`.
+The words of weight `1` are the words `Pi.single i a` with `a ≠ 0`
+(`TauCeti.hammingNorm_eq_one_iff_exists_eq_single`).
 
-Finally, for a binary word `c : ι → Bool` and any `x` in a commutative semiring,
-`∑ y, x ^ hammingDist y c = (1 + x) ^ card ι` (`TauCeti.sum_pow_hammingDist_eq`), and for every
-radius `D` and word `a` a greedy code through `a` has distinct words at distance more than `D` and
-meets every closed ball of radius `D`
+The Hamming weight of a Boolean word counts its true coordinates
+(`TauCeti.hammingNorm_eq_card_filter`). Among words of positive length, exactly half have even
+weight (`TauCeti.natCard_even_hammingNorm`).
+
+Finally, for a word `c : ι → A` over a finite alphabet and any `x` in a commutative semiring,
+`∑ y, x ^ hammingDist y c = (1 + (|A| - 1) x) ^ card ι` (`TauCeti.sum_pow_hammingDist_eq`), and
+for every radius `D` and word `a` a greedy code through `a` has distinct words at distance more
+than `D` and meets every closed ball of radius `D`
 (`TauCeti.exists_finset_pairwise_lt_hammingDist_forall_exists`). Both are adapted from the
 lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>), file
 `CKSD/Nonparametric/LowerBounds/Testing.lean` (`CKSD.sum_pow_hammingDist_eq`,
@@ -258,6 +270,25 @@ theorem hammingNorm_add_of_disjoint {x y : ι → A} (h : Disjoint (support x) (
   rw [h.inter_eq, hdiff, Set.ncard_empty] at this
   omega
 
+/-- A word of Hamming weight at most `t₁ + t₂` is the sum of a word of weight at most `t₁` and a
+word of weight at most `t₂`. -/
+theorem exists_add_eq_and_hammingNorm_le_of_hammingNorm_le_add {x : ι → A} {t₁ t₂ : ℕ}
+    (h : hammingNorm x ≤ t₁ + t₂) :
+    ∃ y z : ι → A, y + z = x ∧ hammingNorm y ≤ t₁ ∧ hammingNorm z ≤ t₂ := by
+  classical
+  -- `S` is the support of `x`, and `B ⊆ S` keeps `hammingNorm x - t₂ ≤ t₁` of its coordinates.
+  let S : Finset ι := {i | x i ≠ 0}
+  have hS : S.card = hammingNorm x := by rw [hammingNorm]
+  obtain ⟨B, hBS, hB⟩ := Finset.exists_subset_card_eq (s := S) (n := hammingNorm x - t₂) (by omega)
+  refine ⟨(B : Set ι).indicator x, ((S \ B : Finset ι) : Set ι).indicator x, ?_,
+    (hammingNorm_indicator_le B x).trans (by omega), (hammingNorm_indicator_le _ x).trans ?_⟩
+  · ext i
+    by_cases hi : i ∈ B
+    · simp [hi]
+    · by_cases hx : x i = 0 <;> simp [hi, hx, S]
+  · rw [Finset.card_sdiff_of_subset hBS]
+    omega
+
 end AddZeroClass
 
 /-- The weight of a coordinatewise scaling `c • x` is the number of coordinates at which both
@@ -332,6 +363,27 @@ theorem hammingNorm_sumElim {A : Type*} [Fintype ι] [Fintype κ] [DecidableEq A
     (x : ι → A) (y : κ → A) :
     hammingNorm (Sum.elim x y) = hammingNorm x + hammingNorm y :=
   hammingNorm_sumRec (β := fun _ ↦ A) x y
+
+/-- The Hamming weight of an array is the sum of the Hamming weights of its rows. -/
+theorem _root_.Function.hammingNorm_eq_sum_curry {F U P : Type*} [Zero F] [Fintype U]
+    [Fintype P] (x : U × P → F) [DecidableEq F] :
+    hammingNorm x = ∑ u, hammingNorm (Function.curry x u) := by
+  simp only [hammingNorm, Finset.card_filter]
+  simp only [Function.curry_apply]
+  exact Fintype.sum_prod_type fun p ↦ if x p ≠ 0 then 1 else 0
+
+open Finset in
+/-- If every nonzero row has weight at least `d`, the weight of the array is at least
+the number of nonzero rows times `d`. -/
+theorem _root_.Function.card_filter_mul_le_hammingNorm_of_forall_curry
+    {F U P A : Type*} [Zero F] [Fintype U] [Fintype P] [NonAssocSemiring A] [Preorder A]
+    [AddLeftMono A] {d : A} (x : U × P → F) [DecidableEq F]
+    (h : ∀ u, Function.curry x u ≠ 0 → d ≤ hammingNorm (Function.curry x u)) :
+    (#{u | Function.curry x u ≠ 0} : A) * d ≤ hammingNorm x := by
+  rw [← nsmul_eq_mul, x.hammingNorm_eq_sum_curry,
+    ← sum_filter_of_ne (p := fun u ↦ Function.curry x u ≠ 0)
+      (fun _ _ hn ↦ hammingNorm_ne_zero_iff.mp hn), Nat.cast_sum]
+  exact card_nsmul_le_sum _ _ _ fun u hu ↦ h u (mem_filter.mp hu).2
 
 /-- The Hamming distance between two words on `Fin (n + 1)` is the distance between their tails,
 plus one if their first letters differ. -/
@@ -415,34 +467,67 @@ theorem natCard_subtype_apply_eq_zero {β : ι → Type*} [Fintype ι] [∀ i, Z
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype, ← card_filter_eq_zero_add_hammingNorm x,
     Nat.add_sub_cancel]
 
+open Finset in
+/-- A product with factor `a` where two words agree and `b` where they differ depends only
+on the length and their Hamming distance. Only the zero-word specialization below is a simp
+rule, so that products testing for zero simplify directly to Hamming weights. -/
+theorem prod_ite_eq_pow_mul_pow_hammingDist {M : Type*} {β : ι → Type*} [Fintype ι]
+    [∀ i, DecidableEq (β i)] [CommMonoid M] (x y : ∀ i, β i) (a b : M) :
+    ∏ i, (if x i = y i then a else b) =
+      a ^ (Fintype.card ι - hammingDist x y) * b ^ hammingDist x y := by
+  have h := card_filter_eq_add_hammingDist x y
+  -- The second filter in `prod_ite` counts disagreements by definition.
+  have hne : #{i | ¬ x i = y i} = hammingDist x y := rfl
+  simp only [prod_ite, prod_const, Nat.eq_sub_of_add_eq h, hne]
+
 /-- A product over the coordinates which takes the value `a` at the zero coordinates of a word
 and `b` elsewhere is `a ^ (n - wt x) * b ^ (wt x)`, where `n` is the length and `wt` is the
 Hamming weight. -/
 @[simp] theorem prod_ite_eq_zero_eq_pow_mul_pow_hammingNorm {M : Type*} {β : ι → Type*} [Fintype ι]
     [∀ i, Zero (β i)] [∀ i, DecidableEq (β i)] [CommMonoid M] (x : ∀ i, β i) (a b : M) :
     ∏ i, (if x i = 0 then a else b) = a ^ (Fintype.card ι - hammingNorm x) * b ^ hammingNorm x := by
-  have h := card_filter_eq_zero_add_hammingNorm x
-  rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const, ← h, Nat.add_sub_cancel, hammingNorm]
+  simpa only [Pi.zero_apply, hammingDist_zero_right] using
+    prod_ite_eq_pow_mul_pow_hammingDist x 0 a b
 
-/-! ### Binary words and greedy codes -/
+/-! ### Binary words, exponential moments and greedy codes -/
 
 section Codes
 
 open Finset
 
-/-- The exponential moment of the Hamming distance to a fixed binary word:
-`∑ y, x ^ hammingDist y c = (1 + x) ^ n` over the words `y : ι → Bool`, with `n = card ι`. -/
-theorem sum_pow_hammingDist_eq {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R]
-    (c : ι → Bool) (x : R) : ∑ y : ι → Bool, x ^ hammingDist y c = (1 + x) ^ Fintype.card ι := by
-  have h (y : ι → Bool) : x ^ hammingDist y c = ∏ i, if y i ≠ c i then x else 1 := by
-    rw [prod_ite, prod_const, prod_const_one, mul_one, hammingDist]
-  have hb (i : ι) : ∑ b : Bool, (if b ≠ c i then x else 1) = 1 + x := by
-    cases c i <;> simp [add_comm]
-  calc ∑ y : ι → Bool, x ^ hammingDist y c
-      = ∏ i, ∑ b : Bool, (if b ≠ c i then x else 1) := by
+/-- The Hamming weight of a Boolean word is the number of its coordinates equal to `true`. -/
+theorem hammingNorm_eq_card_filter [Fintype ι] (ω : ι → Bool) :
+    hammingNorm ω = #{i | ω i = true} := by
+  simp only [hammingNorm, Bool.zero_eq_false, Bool.ne_false_iff]
+
+/-- A Boolean cube of dimension `k` has `2 ^ (k - 1)` vertices of even weight.
+In dimension zero this counts the unique vertex, since subtraction in `ℕ` truncates at zero. -/
+@[simp↓] -- Count the vertices before simplifying the weight predicate or rewriting `Nat.card`.
+theorem natCard_even_hammingNorm [Fintype ι] :
+    Nat.card {ω : ι → Bool // Even (hammingNorm ω)} = 2 ^ (Fintype.card ι - 1) := by
+  simp_rw [hammingNorm_eq_card_filter, ← Set.ncard_coe_finset, coe_filter_univ]
+  rw [Nat.card_congr (equivSetOfEqTrue fun S : Set ι ↦ Even S.ncard),
+    Fintype.card_eq_nat_card, ← card_even_card_finset]
+  refine (Nat.card_congr (Fintype.finsetEquivSet.subtypeEquiv fun s ↦ ?_)).symm
+  rw [Fintype.finsetEquivSet_apply, Set.ncard_coe_finset]
+
+/-- The exponential moment of the Hamming distance to a fixed word over a finite alphabet `A`:
+`∑ y, x ^ hammingDist y c = (1 + (|A| - 1) x) ^ n` over the words `y : ι → A`, with `n = card ι`.
+For binary words the factor `|A| - 1` is `1`. -/
+theorem sum_pow_hammingDist_eq {ι A R : Type*} [Fintype ι] [DecidableEq ι] [Fintype A]
+    [DecidableEq A] [CommSemiring R] (c : ι → A) (x : R) :
+    ∑ y : ι → A, x ^ hammingDist y c =
+      (1 + ((Fintype.card A - 1 : ℕ) : R) * x) ^ Fintype.card ι := by
+  have h (y : ι → A) : x ^ hammingDist y c = ∏ i, if y i = c i then 1 else x := by
+    rw [prod_ite_eq_pow_mul_pow_hammingDist, one_pow, one_mul]
+  have hb (i : ι) :
+      ∑ b : A, (if b = c i then 1 else x) = 1 + ((Fintype.card A - 1 : ℕ) : R) * x := by
+    simp [sum_ite, filter_eq', filter_ne', card_erase_of_mem, nsmul_eq_mul]
+  calc ∑ y : ι → A, x ^ hammingDist y c
+      = ∏ i, ∑ b : A, (if b = c i then 1 else x) := by
         simp only [h]
-        exact (Fintype.prod_sum fun i (b : Bool) ↦ if b ≠ c i then x else 1).symm
-    _ = (1 + x) ^ Fintype.card ι := by simp only [hb, prod_const, card_univ]
+        exact (Fintype.prod_sum fun i (b : A) ↦ if b = c i then 1 else x).symm
+    _ = _ := by simp only [hb, prod_const, card_univ]
 
 /-- A greedy code: for every radius `D` and word `a`, some finite code containing `a` has distinct
 words at distance more than `D` and meets the closed ball of radius `D` about every word. -/
@@ -596,6 +681,16 @@ theorem hammingDist_eq_one_iff {x y : ∀ i, β i} :
   · simp
   · rw [Function.update_of_ne hj]
     exact (not_not.1 fun hne ↦ hj (huniq j hne)).symm
+
+/-- A word has Hamming weight `1` exactly when it is `Pi.single i a` for a coordinate `i` and a
+nonzero letter `a`. -/
+theorem hammingNorm_eq_one_iff_exists_eq_single [∀ i, Zero (β i)] {x : ∀ i, β i} :
+    hammingNorm x = 1 ↔ ∃ i, ∃ a : β i, a ≠ 0 ∧ x = Pi.single i a := by
+  -- `Pi.single i a` is `Function.update 0 i a` by definition. Mathlib has no lemma for this.
+  have hs (i : ι) (a : β i) : Pi.single i a = Function.update (0 : ∀ i, β i) i a := rfl
+  rw [← hammingDist_zero_left, hammingDist_eq_one_iff]
+  exact ⟨fun ⟨i, hi, hx⟩ ↦ ⟨i, x i, hi.symm, by rw [hs]; exact hx⟩,
+    fun ⟨i, a, ha, hx⟩ ↦ ⟨i, by simp [hx, ha.symm], by rw [hx, Pi.single_eq_same, hs]⟩⟩
 
 omit [DecidableEq ι] in
 /-- Two words that agree off one coordinate are at Hamming distance at most `1`. -/

@@ -80,7 +80,8 @@ open Floer
 
 variable {E G M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
   [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P] {ω : SmoothTwoForm I M}
   {H : Puncture → ℝ → M → ℝ} {B : Puncture → ℝ} {e : M → F}
 
@@ -236,8 +237,8 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pairOfP
   -- The quanta at the points of `A × S`, and a bubble at every bubbling point, from the data on
   -- `W ∩ (P × S)`, where the Hamiltonian vector fields are `C²` and bounded over compact sets.
   have hX (δ' : P → ℝ × ℝ → M → ℝ) hδ' (w : ℂ) (α : M) :=
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add hH hHs (δ := δ') hδ'
-      W w α).of_le one_le_two
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add (n := 2)
+      hH hHs (δ := δ') hδ' W w α).of_le one_le_two
   have hXb (δ' : P → ℝ × ℝ → M → ℝ) hδ' {D' : Set (P × (ℝ × ℝ))} (hD' : IsCompact D')
       (hD'W : D' ⊆ W ∩ univ ×ˢ S) :=
     exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le hω hH
@@ -359,12 +360,12 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_off_finset_pairOfPantsPe
             (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs p₀ z x)
             (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I +
               δt p₀ z x) v y) + ∑ z ∈ Z, m z ≤ E + ((∑ q, B q) + c) ∧
-        ∀ z ∈ Z, ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M)
-          (J₀ : SmoothAlmostComplexStructure I M), StrictMono ψ ∧
+        ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J p₀ z x v = J₀ x v) ∧
+          ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M), StrictMono ψ ∧
           (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
           TendstoLocallyUniformly (fun n y ↦ e (u (φ (ψ n)) (c' n + ε n • y)))
             (fun y ↦ e (b (equivRealProdCLM.symm y : ℂ))) atTop ∧
-          (∀ x v, J p₀ z x v = J₀ x v) ∧ ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
+          ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
           IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ b ∧
           sphereIntegral ω.val (b OnePoint.infty)
             (HomotopyGroup.map ⟨b, hb.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈
@@ -377,9 +378,9 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_off_finset_pairOfPantsPe
     hmE, hbub⟩ := hacc hpA hu hfl hx harea htop
   -- Each bubble is holomorphic for a frozen structure, a smooth structure tamed by `ω`.
   exact ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
-    hmE, fun z hz ↦
-      hω.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le hωc
-        (hJt (p₀, z) (hAW ⟨hp₀, hZ hz⟩) (hZ hz)) (hJ₀ p₀ hp₀ z (hZ hz)) he he_inj
-        (hκ p₀ hp₀ z (hZ hz)) (u := fun n ↦ u (φ n)) (by simp) (hbub z hz)⟩
+    hmE, fun z hz ↦ (hJ₀ p₀ hp₀ z (hZ hz)).imp fun _ hJ₀z ↦
+      ⟨hJ₀z, hω.exists_rescale_sphereIntegral_mem_Icc_of_forall_eq hωc
+        (hJt (p₀, z) (hAW ⟨hp₀, hZ hz⟩) (hZ hz)) hJ₀z
+        (hκ p₀ hp₀ z (hZ hz)) (u := fun n ↦ u (φ n)) (by simp) (hbub z hz)⟩⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

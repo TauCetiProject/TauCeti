@@ -27,10 +27,19 @@ quasi-compact quasi-separated `f` and flat `g` is
 
 * `AlgebraicGeometry.Scheme.Modules.pushforwardBaseChange`: the base change morphism
   `g^* f_* ⟶ f'_* g'^*` of a commutative square;
+* `AlgebraicGeometry.Scheme.Modules.pushforwardBaseChange_eq_mate`: the same morphism as the mate
+  of the square of pullback functors;
+* `AlgebraicGeometry.Scheme.Modules.pullback_map_pushforwardBaseChange_app_comp_counit` and
+  `AlgebraicGeometry.Scheme.Modules.pullbackCounitArrowIso`: compatibility with evaluation and
+  the isomorphism of evaluation arrows when the base change map is invertible;
+* `AlgebraicGeometry.Scheme.Modules.isQuasicoherent_pushforward_of_isIso_pushforwardBaseChange`:
+  quasi-coherence of the changed direct image under an invertible comparison;
 * `AlgebraicGeometry.Scheme.Modules.unit_comp_pushforward_map_pushforwardBaseChange_app`: its
   characterization through the units of the adjunctions, and
   `AlgebraicGeometry.Scheme.Modules.pushforwardBaseChange_app_app_pullbackSectionsLE`, its effect on
   pulled-back sections;
+* `CategoryTheory.CommSq.pullback_map_unitToPushforwardObjUnit_comp_pushforwardBaseChange`:
+  the comparison respects the maps from the structure sheaves.
 * `AlgebraicGeometry.Scheme.Modules.pullback_map_unit_comp_pushforwardBaseChange_app`: on a pullback
   `f^* N`, it turns the pullback of the unit of `f^* ⊣ f_*` into the unit of `f'^* ⊣ f'_*` followed
   by the identification `f'^* g^* N ≅ g'^* f^* N`. This is how it enters descent theory.
@@ -52,6 +61,7 @@ quasi-compact quasi-separated `f` and flat `g` is
 public section
 
 open CategoryTheory MonoidalCategory AlgebraicGeometry Opposite
+open CategoryTheory.Adjunction
 
 noncomputable section
 
@@ -71,6 +81,44 @@ def pushforwardBaseChange (w : CommSq g' f' f g) :
   (mateEquiv (pullbackPushforwardAdjunction g') (pullbackPushforwardAdjunction g)).symm
     ((pushforwardComp g' f).hom ≫ (pushforwardCongr w.w).hom ≫ (pushforwardComp f' g).inv)
 
+/-- The base change morphism for direct image is also the mate of the square of pullback
+functors, taken under the pullback–pushforward adjunctions of `f` and `f'`. -/
+theorem pushforwardBaseChange_eq_mate (w : CommSq g' f' f g) :
+    pushforwardBaseChange w =
+      mateEquiv (G := pullback g) (H := pullback g')
+        (pullbackPushforwardAdjunction f) (pullbackPushforwardAdjunction f')
+        (pullbackCompIsoOfCommSq w).inv := by
+  let α := (pullbackCompIsoOfCommSq w).inv
+  let β := mateEquiv (G := pullback g) (H := pullback g')
+    (pullbackPushforwardAdjunction f) (pullbackPushforwardAdjunction f') α
+  have hα : α = (pullbackComp f' g).hom ≫
+      ((pullbackCongr w.w).inv ≫ (pullbackComp g' f).inv) := by
+    apply NatTrans.ext
+    funext M
+    simp only [α, pullbackCompIsoOfCommSq_inv_app, NatTrans.comp_app]
+  have hβ : mateEquiv (G := pushforward f) (H := pushforward f')
+      (pullbackPushforwardAdjunction g') (pullbackPushforwardAdjunction g) β =
+      (pushforwardComp g' f).hom ≫ (pushforwardCongr w.w).hom ≫ (pushforwardComp f' g).inv := by
+    refine (iterated_mateEquiv_conjugateEquiv (pullbackPushforwardAdjunction f)
+      (pullbackPushforwardAdjunction f') (pullbackPushforwardAdjunction g)
+      (pullbackPushforwardAdjunction g') α).trans ?_
+    rw [hα]
+    have H := conjugateEquiv_comp
+      ((pullbackPushforwardAdjunction f).comp (pullbackPushforwardAdjunction g'))
+      (pullbackPushforwardAdjunction (g' ≫ f))
+      (pullbackPushforwardAdjunction (f' ≫ g))
+      (pullbackComp g' f).inv (pullbackCongr w.w).inv
+    have H' := conjugateEquiv_comp
+      ((pullbackPushforwardAdjunction f).comp (pullbackPushforwardAdjunction g'))
+      (pullbackPushforwardAdjunction (f' ≫ g))
+      ((pullbackPushforwardAdjunction g).comp (pullbackPushforwardAdjunction f'))
+      ((pullbackCongr w.w).inv ≫ (pullbackComp g' f).inv) (pullbackComp f' g).hom
+    rw [← H', ← H, conjugateEquiv_pullbackComp_inv, conjugateEquiv_pullbackCongr_inv,
+      conjugateEquiv_pullbackComp_hom, Category.assoc]
+  exact (congrArg (mateEquiv (G := pushforward f) (H := pushforward f')
+    (pullbackPushforwardAdjunction g') (pullbackPushforwardAdjunction g)).symm hβ.symm).trans
+    (Equiv.symm_apply_apply _ β)
+
 /-- The base change morphism is characterized by its adjunct: the unit of `g^* ⊣ g_*` followed by
 `g_*` of the base change morphism is `f_*` of the unit of `g'^* ⊣ g'_*`, followed by the
 identification `f_* g'_* = g_* f'_*`. -/
@@ -84,6 +132,76 @@ lemma unit_comp_pushforward_map_pushforwardBaseChange_app (w : CommSq g' f' f g)
   (unit_mateEquiv_symm (G := pushforward f) (H := pushforward f')
     (pullbackPushforwardAdjunction g') (pullbackPushforwardAdjunction g)
     ((pushforwardComp g' f).hom ≫ (pushforwardCongr w.w).hom ≫ (pushforwardComp f' g).inv) M).symm
+
+/-- Evaluation on the changed scheme after the base change map is the pullback of evaluation
+on the original scheme, under the comparison of the two composite pullback functors. -/
+@[reassoc]
+theorem pullback_map_pushforwardBaseChange_app_comp_counit (w : CommSq g' f' f g) (M : X.Modules) :
+    (pullback f').map ((pushforwardBaseChange w).app M) ≫
+      (pullbackPushforwardAdjunction f').counit.app ((pullback g').obj M) =
+    (pullbackCompIsoOfCommSq w).inv.app ((pushforward f).obj M) ≫
+      (pullback g').map ((pullbackPushforwardAdjunction f).counit.app M) := by
+  rw [pushforwardBaseChange_eq_mate]
+  exact mateEquiv_counit _ _ _ _
+
+/-- If the direct-image comparison is invertible, the evaluation arrow for the pulled-back
+module identifies canonically with the pullback of the original evaluation arrow. -/
+def pullbackCounitArrowIso (w : CommSq g' f' f g) (M : X.Modules)
+    [IsIso ((pushforwardBaseChange w).app M)] :
+    Arrow.mk ((pullback g').map ((pullbackPushforwardAdjunction f).counit.app M)) ≅
+      Arrow.mk ((pullbackPushforwardAdjunction f').counit.app ((pullback g').obj M)) :=
+  Arrow.isoMk ((pullbackCompIsoOfCommSq w).app ((pushforward f).obj M) ≪≫
+      (pullback f').mapIso (asIso ((pushforwardBaseChange w).app M))) (Iso.refl _) (by
+    simp only [Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom, asIso_hom, Arrow.mk_hom,
+      Iso.refl_hom, Category.comp_id, Category.assoc]
+    rw [pullback_map_pushforwardBaseChange_app_comp_counit, Iso.hom_inv_id_app_assoc])
+
+/-- On domains, the evaluation comparison composes the pullback comparison with the
+pullback of the direct-image base change map. -/
+@[simp]
+lemma pullbackCounitArrowIso_hom_left (w : CommSq g' f' f g) (M : X.Modules)
+    [IsIso ((pushforwardBaseChange w).app M)] :
+    (pullbackCounitArrowIso w M).hom.left =
+      (pullbackCompIsoOfCommSq w).hom.app ((pushforward f).obj M) ≫
+        (pullback f').map ((pushforwardBaseChange w).app M) := by
+  simp only [pullbackCounitArrowIso, Arrow.Hom.left, Arrow.isoMk_hom_left, Iso.trans_hom,
+    Iso.app_hom, Functor.mapIso_hom, asIso_hom]
+
+/-- On codomains, the evaluation comparison is the identity of the pulled-back module. -/
+@[simp]
+lemma pullbackCounitArrowIso_hom_right (w : CommSq g' f' f g) (M : X.Modules)
+    [IsIso ((pushforwardBaseChange w).app M)] :
+    (pullbackCounitArrowIso w M).hom.right = 𝟙 ((pullback g').obj M) := by
+  simp only [pullbackCounitArrowIso, Arrow.Hom.right, Arrow.isoMk_hom_right, Iso.refl_hom,
+    Arrow.mk_right, Functor.id_obj]
+
+/-- On domains, the inverse evaluation comparison reverses the two pullback maps. -/
+@[simp]
+lemma pullbackCounitArrowIso_inv_left (w : CommSq g' f' f g) (M : X.Modules)
+    [IsIso ((pushforwardBaseChange w).app M)] :
+    (pullbackCounitArrowIso w M).inv.left =
+      (pullback f').map (inv ((pushforwardBaseChange w).app M)) ≫
+        (pullbackCompIsoOfCommSq w).inv.app ((pushforward f).obj M) := by
+  simp only [pullbackCounitArrowIso, Arrow.Hom.left, Arrow.isoMk_inv_left, Iso.trans_inv,
+    Iso.app_inv, Functor.mapIso_inv, asIso_inv]
+
+/-- The inverse evaluation comparison is also the identity on the pulled-back module. -/
+@[simp]
+lemma pullbackCounitArrowIso_inv_right (w : CommSq g' f' f g) (M : X.Modules)
+    [IsIso ((pushforwardBaseChange w).app M)] :
+    (pullbackCounitArrowIso w M).inv.right = 𝟙 ((pullback g').obj M) := by
+  simp only [pullbackCounitArrowIso, Arrow.Hom.right, Arrow.isoMk_inv_right, Iso.refl_inv,
+    Arrow.mk_right, Functor.id_obj]
+
+/-- An invertible direct-image comparison transports quasi-coherence of the original
+direct image to the changed direct image. -/
+theorem isQuasicoherent_pushforward_of_isIso_pushforwardBaseChange
+    (w : CommSq g' f' f g) (M : X.Modules) [((pushforward f).obj M).IsQuasicoherent]
+    [IsIso ((pushforwardBaseChange w).app M)] :
+    ((pushforward f').obj ((pullback g').obj M)).IsQuasicoherent := by
+  let e := asIso ((pushforwardBaseChange w).app M)
+  exact (SheafOfModules.isQuasicoherent S'.ringCatSheaf).prop_of_iso
+    e (isQuasicoherent_pullback g ((pushforward f).obj M))
 
 /-- On sections over the preimage of an open `W` of `S`, the base change morphism sends the
 pullback along `g` of a section `s` of `f_* M` over `W` to the pullback of `s` along `g'`, read
@@ -144,6 +262,26 @@ lemma homEquiv_pushforwardBaseChange_comp_pullbackObjUnitIso (w : CommSq g' f' f
       (pullbackObjUnitIso g').hom).symm.trans
       (pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom g'))
 
+/-- The comparison of direct images under base change takes the pullback of the
+structure map to the structure map of the new direct image. -/
+@[reassoc (attr := simp↓), simp↓]
+lemma _root_.CategoryTheory.CommSq.pullback_map_unitToPushforwardObjUnit_comp_pushforwardBaseChange
+    (w : CommSq g' f' f g) :
+    (pullback g).map (Y := (pushforward f).obj (𝟙_ X.Modules))
+        (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom) ≫
+      (pushforwardBaseChange w).app (𝟙_ X.Modules) ≫
+        (pushforward f').map (pullbackObjUnitIso g').hom = (pullbackObjUnitIso g).hom ≫
+          SheafOfModules.unitToPushforwardObjUnit f'.toRingCatSheafHom := by
+  apply ((pullbackPushforwardAdjunction g).homEquiv _ _).injective
+  -- The unit maps live in the underlying sheaf category of the scheme modules.
+  erw [Adjunction.homEquiv_naturality_left, homEquiv_pushforwardBaseChange_comp_pullbackObjUnitIso,
+    Adjunction.homEquiv_naturality_right,
+    pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom]
+  have hu := NatTrans.IsMonoidal.unit (τ := (pushforwardComp g' f).hom ≫
+    (pushforwardCongr w.w).hom ≫ (pushforwardComp f' g).inv)
+  simp only [Functor.LaxMonoidal.comp_ε, pushforward_ε] at hu
+  exact (Category.assoc _ _ _).symm.trans hu
+
 /-- The base change morphism on a pullback `f^* N` of a module on `S`: the pullback along `g` of the
 unit `N ⟶ f_* f^* N`, followed by the base change morphism, is the unit `g^* N ⟶ f'_* f'^* g^* N`
 followed by `f'_*` of the identification `f'^* g^* N ≅ (f' ≫ g)^* N = (g' ≫ f)^* N ≅ g'^* f^* N`. -/
@@ -176,6 +314,23 @@ lemma pullback_map_unit_comp_pushforwardBaseChange_app (w : CommSq g' f' f g) (N
   refine Eq.symm ((ConcreteCategory.comp_apply _ _ _).trans ?_)
   refine (congrArg _ h₁).trans ((ConcreteCategory.comp_apply _ _ _).trans ?_)
   exact (congrArg _ h₂).trans h₃
+
+/-- The adjunct of the pullback of a morphism `f^* N ⟶ M` is the pullback of its
+adjunct followed by the base change morphism for `M`. -/
+@[simp↓]
+lemma _root_.CategoryTheory.CommSq.homEquiv_pullbackCompIsoOfCommSq_hom_app_comp_pullback_map
+    (w : CommSq f' g' g f)
+    {N : S.Modules} {M : X.Modules} (a : (pullback f).obj N ⟶ M) :
+    (pullbackPushforwardAdjunction f').homEquiv _ _
+        ((pullbackCompIsoOfCommSq w).hom.app N ≫ (pullback g').map a) =
+      (pullback g).map ((pullbackPushforwardAdjunction f).homEquiv _ _ a) ≫
+        (pushforwardBaseChange w.flip).app M := by
+  have ha := (pushforwardBaseChange w.flip).naturality a
+  simp only [Functor.comp_map] at ha
+  simp only [Adjunction.homEquiv_unit, Functor.map_comp, Category.assoc]
+  rw [ha, ← Category.assoc ((pullback g).map ((pullbackPushforwardAdjunction f).unit.app N)),
+    pullback_map_unit_comp_pushforwardBaseChange_app]
+  simp only [pullbackCompIsoOfCommSq_hom_app, Functor.map_comp, Category.assoc]
 
 /-- On a commutative square `p₁ ≫ f = p₂ ≫ f` with a common section `s` of `p₁` and `p₂` (such as
 the diagonal of `X ×_S X`), the base change morphism `f^* f_* M ⟶ p₂_* p₁^* M` followed by
@@ -276,6 +431,17 @@ lemma pushforwardBaseChange_horiz_comp (w₁ : CommSq g' f' f g) (w₂ : CommSq 
     pushforward_obj_presheaf_map]
   rw [← Functor.map_comp_assoc]
   exact (this _).symm
+
+/-- The two base-change maps compose to the base change of the pasted square after
+identifying the iterated pullbacks. -/
+lemma _root_.CategoryTheory.CommSq.pullback_map_pushforwardBaseChange_app_comp
+    (w₁ : CommSq g' f' f g)
+    (w₂ : CommSq g'' f'' f' k) (M : X.Modules) :
+    (pullback k).map ((pushforwardBaseChange w₁).app M) ≫
+        (pushforwardBaseChange w₂).app ((pullback g').obj M) ≫
+        (pushforward f'').map ((pullbackComp g'' g').hom.app M) =
+      (pullbackComp k g).hom.app _ ≫ (pushforwardBaseChange (w₂.horiz_comp w₁)).app M := by
+  rw [pushforwardBaseChange_horiz_comp, Iso.hom_inv_id_app_assoc]
 
 end Paste
 

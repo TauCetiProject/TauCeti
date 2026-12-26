@@ -22,6 +22,7 @@ import Mathlib.RingTheory.Localization.BaseChange
 -- `AlgHom.projectiveCharpolyRev_lmul_rTensor`.
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.Polynomial.QDerivative
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The reversed characteristic polynomial on a finite projective module
@@ -73,7 +74,7 @@ If `π : R ^ n → M` and `σ : M → R ^ n` split `M` off a free module, then
 
 Both Cayley–Hamilton statements reduce to free modules: a polynomial kills an endomorphism once
 its image kills the base change to the localization at every maximal ideal
-(`Module.End.aeval_eq_zero_of_forall_baseChange_localization`).
+(`Module.End.aeval_eq_zero_iff_forall_baseChange_localization`).
 
 The scaling, transpose and inverse statements are the linear algebra of Euler factors. For a
 Frobenius `φ` acting on a lattice `T` and the cyclotomic character value `N`, the Euler polynomial
@@ -273,13 +274,11 @@ statement in a basis. -/
 private theorem aeval_projectiveCharpolyRev_eq_zero_of_mul_eq_one_of_free [Module.Free R M]
     {f g : Module.End R M} (h : g * f = 1) : aeval g (projectiveCharpolyRev f) = 0 := by
   let b := Module.Free.chooseBasis R M
-  have hT (φ : Module.End R M) : toMatrixAlgEquiv b φ = toMatrix b b φ :=
-    Matrix.ext fun i j ↦ by rw [toMatrixAlgEquiv_apply, toMatrix_apply]
   have hmap : toMatrixAlgEquiv b (aeval g (projectiveCharpolyRev f)) =
       aeval (toMatrixAlgEquiv b g) (projectiveCharpolyRev f) :=
     (aeval_algHom_apply (toMatrixAlgEquiv b).toAlgHom g _).symm
   apply (toMatrixAlgEquiv b).injective
-  rw [map_zero, hmap, hT, projectiveCharpolyRev_eq_charpolyRev b]
+  rw [map_zero, hmap, toMatrixAlgEquiv_eq_toMatrix, projectiveCharpolyRev_eq_charpolyRev b]
   exact Matrix.aeval_charpolyRev_eq_zero_of_mul_eq_one (by rw [← toMatrix_mul, h, toMatrix_one])
 
 open scoped TensorProduct in
@@ -288,10 +287,11 @@ characteristic polynomial `det (1 - X f)` of `f`. -/
 theorem aeval_projectiveCharpolyRev_eq_zero_of_mul_eq_one {f g : Module.End R M} (h : g * f = 1) :
     aeval g (projectiveCharpolyRev f) = 0 := by
   -- after localizing at a maximal ideal the module is free, where the free case applies
-  refine Module.End.aeval_eq_zero_of_forall_baseChange_localization g _ fun P _ ↦ ?_
+  refine (Module.End.aeval_eq_zero_iff_forall_baseChange_localization
+    (fun P _ ↦ Localization.AtPrime P) g _).2 fun P _ ↦ ?_
   have : Module.Free (Localization.AtPrime P) (Localization.AtPrime P ⊗[R] M) :=
     free_of_flat_of_isLocalRing
-  rw [← projectiveCharpolyRev_baseChange]
+  rw [← aeval_map_algebraMap (Localization.AtPrime P), ← projectiveCharpolyRev_baseChange]
   refine aeval_projectiveCharpolyRev_eq_zero_of_mul_eq_one_of_free ?_
   rw [Module.End.mul_eq_comp, ← baseChange_comp, ← Module.End.mul_eq_comp, h,
     Module.End.one_eq_id, baseChange_id, Module.End.one_eq_id]
@@ -437,7 +437,8 @@ at every point of `Spec R`, the reflection `X ^ d · Q(1/X)` at `d` of
 theorem aeval_reflect_projectiveCharpolyRev_eq_zero_of_rankAtStalk_le {d : ℕ}
     (hd : ∀ p, rankAtStalk (R := R) M p ≤ d) (f : Module.End R M) :
     aeval f ((projectiveCharpolyRev f).reflect d) = 0 := by
-  refine Module.End.aeval_eq_zero_of_forall_baseChange_localization f _ fun P hP ↦ ?_
+  refine (Module.End.aeval_eq_zero_iff_forall_baseChange_localization
+    (fun P _ ↦ Localization.AtPrime P) f _).2 fun P hP ↦ ?_
   let A := Localization.AtPrime P
   have : Module.Free A (A ⊗[R] M) := free_of_flat_of_isLocalRing
   have hfin : finrank A (A ⊗[R] M) ≤ d := by
@@ -460,7 +461,7 @@ theorem aeval_reflect_projectiveCharpolyRev_eq_zero_of_rankAtStalk_le {d : ℕ}
           reflect_mul 1 _ (by simp) hdeg
       _ = X ^ (d - finrank A (A ⊗[R] M)) * (f.baseChange A).charpoly := by
           rw [← C_1, reflect_C, C_1, one_mul, reverse, charpoly_natDegree, reflect_reflect]
-  rw [hpoly, map_mul, aeval_self_charpoly, mul_zero]
+  rw [← aeval_map_algebraMap A, hpoly, map_mul, aeval_self_charpoly, mul_zero]
 
 /-- If `M` has rank at most `(projectiveCharpolyRev f).natDegree` at every point of `Spec R`, the
 reversal `(projectiveCharpolyRev f).reverse` kills `f`. -/

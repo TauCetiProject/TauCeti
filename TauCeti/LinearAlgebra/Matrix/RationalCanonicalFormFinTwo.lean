@@ -40,6 +40,8 @@ describing the centralizer of a non-scalar matrix rather than its normal form.
 
 * `TauCeti.exists_forall_mulVec_ne_smul`: a non-scalar `2 × 2` matrix over a semiring has a vector
   that is not an eigenvector; over a field such a vector is cyclic.
+* `TauCeti.exists_det_mulVec_ne_zero_fin_two`: a non-scalar `2 × 2` matrix `M` over a commutative
+  ring has a vector `v` such that the determinant of `v` and `M *ᵥ v` is not zero.
 * `TauCeti.exists_det_ne_zero_mul_eq_mul_companionFinTwo`: **rational canonical form in size two**,
   a non-scalar `2 × 2` matrix over a commutative ring is intertwined, by a matrix of nonzero
   determinant, with the companion matrix of its characteristic polynomial; over a field it is
@@ -118,6 +120,19 @@ section CommRing
 
 variable {R : Type*} [CommRing R] {M : Matrix (Fin 2) (Fin 2) R}
 
+/-- A non-scalar `2 × 2` matrix over a commutative ring has a vector `v` such that the determinant
+of `v` and `M *ᵥ v` is not zero. Over a field this says that `v` is a **cyclic vector**: `v` and
+`M *ᵥ v` form a basis. -/
+theorem exists_det_mulVec_ne_zero_fin_two (hM : M ∉ Set.range (Matrix.scalar (Fin 2))) :
+    ∃ v : Fin 2 → R, (of ![v, M *ᵥ v]).det ≠ 0 := by
+  by_contra! h
+  simp only [det_fin_two, of_apply, cons_val_zero, cons_val_one] at h
+  have h10 : M 1 0 = 0 := by simpa [mulVec, dotProduct] using h ![1, 0]
+  have h01 : M 0 1 = 0 := by simpa [mulVec, dotProduct] using h ![0, 1]
+  have h11 : M 1 0 + M 1 1 - (M 0 0 + M 0 1) = 0 := by
+    simpa [mulVec, dotProduct] using h ![1, 1]
+  exact hM (mem_range_scalar_fin_two_iff.2 ⟨h01, h10, by linear_combination h10 - h01 - h11⟩)
+
 /-- **Rational canonical form in size two.** A non-scalar `2 × 2` matrix `M` over a commutative
 ring is intertwined, by a matrix of nonzero determinant, with the companion matrix of its
 characteristic polynomial `X² - (trace M) X + det M`. Over a field the intertwiner is invertible,
@@ -131,21 +146,14 @@ theorem exists_det_ne_zero_mul_eq_mul_companionFinTwo
     (hM : M ∉ Set.range (Matrix.scalar (Fin 2))) :
     ∃ P : Matrix (Fin 2) (Fin 2) R,
       P.det ≠ 0 ∧ M * P = P * companionFinTwo M.trace M.det := by
-  suffices ∃ v : Fin 2 → R, (of ![v, M *ᵥ v])ᵀ.det ≠ 0 by
-    obtain ⟨v, hv⟩ := this
-    have hCH : M *ᵥ (M *ᵥ v) = M.trace • (M *ᵥ v) - M.det • v := by
-      rw [mulVec_mulVec, ← sq, sq_eq_trace_smul_sub_det_smul_one_fin_two, sub_mulVec,
-        smul_mulVec, smul_mulVec, one_mulVec]
-    refine ⟨_, hv, ext_col fun j => ?_⟩
-    rw [col_mul_eq_mulVec_col, col_mul_eq_mulVec_col, mulVec_transpose]
-    fin_cases j <;> simp [companionFinTwo, col_apply', hCH, sub_eq_neg_add]
-  by_contra! h
-  simp only [det_transpose, det_fin_two, of_apply, cons_val_zero, cons_val_one] at h
-  have h10 : M 1 0 = 0 := by simpa [mulVec, dotProduct] using h ![1, 0]
-  have h01 : M 0 1 = 0 := by simpa [mulVec, dotProduct] using h ![0, 1]
-  have h11 : M 1 0 + M 1 1 - (M 0 0 + M 0 1) = 0 := by
-    simpa [mulVec, dotProduct] using h ![1, 1]
-  exact hM (mem_range_scalar_fin_two_iff.2 ⟨h01, h10, by linear_combination h10 - h01 - h11⟩)
+  obtain ⟨v, hv⟩ := exists_det_mulVec_ne_zero_fin_two hM
+  rw [← det_transpose] at hv
+  have hCH : M *ᵥ (M *ᵥ v) = M.trace • (M *ᵥ v) - M.det • v := by
+    rw [mulVec_mulVec, ← sq, sq_eq_trace_smul_sub_det_smul_one_fin_two, sub_mulVec,
+      smul_mulVec, smul_mulVec, one_mulVec]
+  refine ⟨_, hv, ext_col fun j => ?_⟩
+  rw [col_mul_eq_mulVec_col, col_mul_eq_mulVec_col, mulVec_transpose]
+  fin_cases j <;> simp [companionFinTwo, col_apply', hCH, sub_eq_neg_add]
 
 end CommRing
 

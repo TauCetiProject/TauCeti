@@ -76,7 +76,7 @@ private theorem tendsto_smul_zero :
     simpa [← nhds_prod_eq] using (continuous_smul (M := R) (X := M)).tendsto ((0 : R), (0 : M))
   obtain ⟨N, hN, V, hV, hNV⟩ := mem_prod_iff.mp (hsmul hC')
   have hV' : closure (((↑) : M → Completion M) '' V) ∈ 𝓝 (0 : Completion M) := by
-    simpa using (isDenseInducing_coe (α := M)).closure_image_mem_nhds hV
+    simpa using (isDenseInducing_coe (X := M)).closure_image_mem_nhds hV
   refine mem_map.mpr (mem_of_superset (prod_mem_prod hN hV') ?_)
   rintro ⟨a, x⟩ ⟨ha, hx⟩
   -- `{x | a • x ∈ C}` is closed and contains the image of `V`, hence its closure
@@ -97,7 +97,7 @@ instance continuousSMul [IsTopologicalRing R] : ContinuousSMul R (Completion M) 
     have hx : (fun y ↦ x - y) ⁻¹' O ∈ 𝓝 x :=
       (continuous_const.sub continuous_id : Continuous fun y : Completion M ↦ x - y).continuousAt
         (by simpa using hO)
-    obtain ⟨m, hm⟩ := (denseRange_coe (α := M)).mem_nhds hx
+    obtain ⟨m, hm⟩ := (denseRange_coe (X := M)).mem_nhds hx
     have hm' : Tendsto (fun a : R ↦ ((a • m : M) : Completion M)) (𝓝 0) (𝓝 0) := by
       simpa [Function.comp_def] using
         ((continuous_coe M).comp (continuous_id.smul (continuous_const (y := m)))).tendsto (0 : R)
@@ -106,7 +106,8 @@ instance continuousSMul [IsTopologicalRing R] : ContinuousSMul R (Completion M) 
     have h : a • x = ((a • m : M) : Completion M) + a • (x - m) := by
       rw [coe_smul, ← smul_add, add_sub_cancel]
     rw [Set.mem_preimage, h]
-    exact hU'U _ ham _ (hNO (Set.mk_mem_prod haN hm))
+    have hmem := hNO (Set.mk_mem_prod haN hm)
+    exact hU'U _ ham _ hmem
   · simpa using (continuous_const_smul a).tendsto (0 : Completion M)
 
 section Ring

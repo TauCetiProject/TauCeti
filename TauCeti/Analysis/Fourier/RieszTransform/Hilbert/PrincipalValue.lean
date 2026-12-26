@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.AnnularLimits
+public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Annular.Limits
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Truncation
 import TauCeti.Analysis.Fourier.Multiplier.Measure

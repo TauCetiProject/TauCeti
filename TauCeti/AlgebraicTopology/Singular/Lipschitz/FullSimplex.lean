@@ -13,7 +13,8 @@ public import TauCeti.Geometry.Convex.FullSimplex
 
 The model simplex in oriented Euclidean coordinates differs from the barycentric simplex by
 insertion of one affine coordinate. Reading a native Lipschitz simplex in those coordinates
-preserves Lipschitz regularity, for any pseudo-emetric target.
+preserves Lipschitz regularity, for any pseudo-emetric target, and its faces are read on the face
+inclusions `TauCeti.Convexity.simplexFace` of the coordinate simplex.
 -/
 
 public section
@@ -42,6 +43,19 @@ theorem simplexOnFull_apply
   unfold simplexOnFull
   rfl
 
+/-- The image of a native simplex is compact. -/
+theorem isCompact_range_simplexOnFull (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)) :
+    IsCompact (Set.range (simplexOnFull σ)) := by
+  have : CompactSpace (fullSimplex n) := isCompact_iff_compactSpace.1 (isCompact_fullSimplex n)
+  exact isCompact_range (simplexOnFull σ).continuous
+
+/-- The image of a native simplex is preconnected. -/
+theorem isPreconnected_range_simplexOnFull (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)) :
+    IsPreconnected (Set.range (simplexOnFull σ)) := by
+  have : PreconnectedSpace (fullSimplex n) :=
+    isPreconnected_iff_preconnectedSpace.1 (convex_fullSimplex n).isPreconnected
+  exact isPreconnected_range (simplexOnFull σ).continuous
+
 /-- Every native Lipschitz simplex is Lipschitz on the full coordinate simplex. -/
 theorem exists_lipschitzWith_simplexOnFull
     (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)) :
@@ -63,5 +77,21 @@ theorem exists_lipschitzWith_simplexOnFull
   rw [hweights, hweights] at h
   rw [simplexOnFull_apply, simplexOnFull_apply, ENNReal.coe_mul, mul_assoc]
   exact h.trans (mul_le_mul' le_rfl (hL x.val y.val))
+
+/-- The `i`-th face of a native simplex, read in full simplex coordinates, is the simplex read on
+the `i`-th face inclusion. -/
+theorem simplexOnFull_δ (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n + 1⦌)) (i : Fin (n + 2))
+    (t : fullSimplex n) :
+    simplexOnFull ((lipschitzSingularSubcomplex M).toSSet.δ i σ) t =
+      simplexOnFull σ (simplexFace n i t) := by
+  rw [simplexOnFull_apply, simplexOnFull_apply, fullSimplexEquivStdSimplex_simplexFace]
+  exact _root_.TopCat.toSSetObjEquiv_δ_apply σ.val i _
+
+/-- A face of a native simplex has image contained in the image of the simplex. -/
+theorem range_simplexOnFull_δ_subset (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n + 1⦌))
+    (i : Fin (n + 2)) :
+    Set.range (simplexOnFull ((lipschitzSingularSubcomplex M).toSSet.δ i σ)) ⊆
+      Set.range (simplexOnFull σ) :=
+  Set.range_subset_range_iff_exists_comp.2 ⟨simplexFace n i, funext (simplexOnFull_δ σ i)⟩
 
 end TauCeti.TopCat

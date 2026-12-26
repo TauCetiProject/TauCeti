@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Matrix.Resolvent.Basic
 public import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.EntrywiseOpNorm
+import TauCeti.LinearAlgebra.Matrix.SecularEquation
 
 /-!
 # Stability of Hermitian matrix resolvents
@@ -31,6 +33,11 @@ empty matrices; an entrywise corollary follows from the operator-norm estimate.
   and fixed-matrix specializations.
 * `Matrix.IsHermitian.norm_inv_sub_smul_one_apply_sub_inv_sub_smul_one_apply_le`: the entrywise
   joint bound.
+* `Matrix.IsHermitian.norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le`: the fixed-parameter
+  bound for the sesquilinear forms `v* R_A(z) w` of the resolvent.
+* `Matrix.IsHermitian.norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_div`: the Lipschitz bound
+  `‖R_A(z) - R_A(w)‖ ≤ ‖z - w‖ / (δ δ')` for `z` and `w` at distances at least `δ` and `δ'` from
+  the eigenvalues, also at real parameters.
 
 ## References
 
@@ -96,12 +103,40 @@ theorem norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_matrix
       |RCLike.im z|⁻¹ * ‖B - A‖ * |RCLike.im z|⁻¹ := by
   simpa using hA.norm_inv_sub_smul_one_sub_inv_sub_smul_one_le hB hz hz
 
+/-- At a fixed non-real parameter, the sesquilinear form `v* R_A(z) w` of the resolvent is
+Lipschitz in the matrix: replacing `A` by `B` moves it by at most
+`‖v‖ |Im z|⁻¹ ‖B - A‖ |Im z|⁻¹ ‖w‖`, for the Euclidean norms of `v` and `w`. -/
+theorem norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le
+    (hA : A.IsHermitian) (hB : B.IsHermitian) (hz : RCLike.im z ≠ 0) (v w : n → 𝕜) :
+    ‖star v ⬝ᵥ (A - z • 1)⁻¹ *ᵥ w - star v ⬝ᵥ (B - z • 1)⁻¹ *ᵥ w‖ ≤
+      ‖WithLp.toLp 2 v‖ * (|RCLike.im z|⁻¹ * ‖B - A‖ * |RCLike.im z|⁻¹) *
+        ‖WithLp.toLp 2 w‖ := by
+  rw [← dotProduct_sub, ← sub_mulVec]
+  refine (norm_star_dotProduct_mulVec_le_l2_opNorm _ v w).trans ?_
+  gcongr
+  exact hA.norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_matrix hB hz
+
 /-- The resolvent is Lipschitz in the spectral parameter away from the real axis. -/
 theorem norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_parameter
     (hA : A.IsHermitian) (hz : RCLike.im z ≠ 0) (hw : RCLike.im w ≠ 0) :
     ‖(A - z • 1)⁻¹ - (A - w • 1)⁻¹‖ ≤
       |RCLike.im z|⁻¹ * ‖z - w‖ * |RCLike.im w|⁻¹ := by
   simpa using hA.norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_add hA hz hw
+
+/-- **The resolvent is Lipschitz in the spectral parameter away from the spectrum.** If `z` and `w`
+have distances at least `δ > 0` and `δ' > 0` from every eigenvalue of the Hermitian matrix `A`, then
+`‖(A - z)⁻¹ - (A - w)⁻¹‖ ≤ ‖z - w‖ / (δ δ')`. The parameters may be real. -/
+theorem norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_div (hA : A.IsHermitian) {δ δ' : ℝ}
+    (hδ : 0 < δ) (hδ' : 0 < δ') (hz : ∀ j, δ ≤ ‖(hA.eigenvalues j : 𝕜) - z‖)
+    (hw : ∀ j, δ' ≤ ‖(hA.eigenvalues j : 𝕜) - w‖) :
+    ‖(A - z • 1)⁻¹ - (A - w • 1)⁻¹‖ ≤ ‖z - w‖ / (δ * δ') := by
+  rw [Matrix.inv_sub_smul_one_sub_inv_sub_smul_one_eq (iff_of_true
+    (isUnit_sub_smul_one_of_notMem_spectrum (hA.notMem_spectrum_of_forall_le_norm_sub hδ hz))
+    (isUnit_sub_smul_one_of_notMem_spectrum (hA.notMem_spectrum_of_forall_le_norm_sub hδ' hw))),
+    norm_smul, div_eq_mul_inv, mul_inv]
+  gcongr
+  exact norm_mul_le_of_le (hA.l2_opNorm_inv_sub_smul_one_le_inv hδ hz)
+    (hA.l2_opNorm_inv_sub_smul_one_le_inv hδ' hw)
 
 /-- At the zero matrix, `R(i) - R(-i) = 2i I`, checking the sign convention. -/
 example :

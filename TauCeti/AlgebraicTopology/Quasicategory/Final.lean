@@ -16,9 +16,12 @@ A map `f : K ⟶ L` of simplicial sets is *final* (`SSet.IsFinal`) if, for every
 the fibre product `K ×_L L_{y/}` of `f` with the projection from the coslice under `y` is weakly
 contractible (`SSet.IsWeaklyContractible`). For `L` a quasicategory, Joyal's Theorem A (HTT
 Theorem 4.1.3.1) identifies these maps with Lurie's cofinal maps (HTT Definition 4.1.1.1), along
-which restriction of cocones is a categorical equivalence (HTT Proposition 4.1.1.8), so that
-restricting a diagram along a final map does not change its colimits. Neither comparison is proved
-here.
+which restriction of cocones is a categorical equivalence (HTT Proposition 4.1.1.8). Neither
+comparison is proved here. What is proved is that final maps into a quasicategory are the right
+anodyne maps followed by trivial fibrations (`SSet.isFinal_iff_exists_rightAnodyneExtensions_comp`,
+in `TauCeti.AlgebraicTopology.Quasicategory.Final.RightAnodyne`), and that restricting a diagram
+along such a map does not change its colimits (`SSet.coslice.isColimit_map_iff_of_isFinal`, in
+`TauCeti.AlgebraicTopology.Quasicategory.Final.Colimit`).
 
 Since weakly contractible simplicial sets are nonempty, a final map is in particular reachable from
 every vertex: for every vertex `y` of `L` there is an edge from `y` to a vertex in the image of `f`
@@ -83,17 +86,7 @@ lemma isFinal_iff (f : K ⟶ L) :
 lemma IsFinal.exists_edge {f : K ⟶ L} (hf : IsFinal f) (y : L _⦋0⦌) :
     ∃ k : K _⦋0⦌, Nonempty (L.Edge y (f.app _ k)) := by
   have := hf y
-  obtain ⟨v⟩ := IsWeaklyContractible.nonempty (K := comma f y)
-  -- The vertex `v` of the fibre is a vertex `k` of `K` and a cocone `Δ[0] ⋆ Δ[0] ⟶ L` under `y`
-  -- whose cone point is `f k`.
-  let s : (coslice (const y : Δ[0] ⟶ L)) _⦋0⦌ :=
-    (comma.toCoslice f y).app _ v
-  have hs : f.app _ ((comma.π f y).app _ v) = (coslice.π (const y : Δ[0] ⟶ L)).app _ s :=
-    ConcreteCategory.congr_hom (congr_app (comma.isPullback f y).w _) v
-  refine ⟨(comma.π f y).app _ v, ⟨(join.coneEdgeEquiv _ y ⟨(coslice.objEquiv s).val,
-    (coslice.objEquiv s).property, ?_⟩).ofEq rfl hs.symm⟩⟩
-  rw [coslice.π_app (p := const y) s]
-  exact (yonedaEquiv.symm_apply_apply _).symm.trans (yonedaEquiv_symm_zero _)
+  exact comma.nonempty_iff.1 IsWeaklyContractible.nonempty
 
 namespace IsTerminalVertex
 

@@ -5,30 +5,36 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.IdealSheaf.Basic
-public import Mathlib.AlgebraicGeometry.Morphisms.Finite
-public import Mathlib.AlgebraicGeometry.Morphisms.Separated
-import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 
 /-!
-# Finite products of ideal sheaves
+# Finite products and intersections of ideal sheaves
 
-The support of a finite product of ideal sheaves is the union of their supports.
+The support of a finite product of ideal sheaves is the union of their supports, and the open
+complement of the support of a product of two is the intersection of theirs (`compl_support_mul`).
+The support of an intersection `I ⊓ J` is also the union of the supports (`support_inf`).
 When the supports of finitely many ideal sheaves are pairwise disjoint, their
 product equals their intersection.
 This identifies the sum of section divisors with their set-theoretic union, and of disjoint
 section divisors with their scheme-theoretic union.
-
-On a separated morphism `f : X ⟶ S` locally of finite type, if the closed subschemes of ideal
-sheaves are finite over `S`, then so is the closed subscheme of their product, without assuming `f`
-proper (`isFinite_mul_subschemeι_comp`, `isFinite_prod_subschemeι_comp`).
 -/
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry
-
 namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+section
+variable {X : Scheme} {ι : Type*}
+
+/-- A finite product lies in every factor indexed by the set. -/
+theorem finset_prod_le_of_mem (J : ι → X.IdealSheafData) {s : Finset ι} {i : ι}
+    (hi : i ∈ s) : ∏ j ∈ s, J j ≤ J i := by
+  obtain ⟨K, hK⟩ := Finset.dvd_prod_of_mem J hi
+  rw [hK]
+  exact mul_le_of_le_one_right bot_le le_top
+
+end
 
 /-- The support of a finite product of ideal sheaves is the supremum of their supports. -/
 @[simp]
@@ -44,6 +50,35 @@ their supports. -/
 theorem coe_support_prod {X : Scheme} {ι : Type*} [Fintype ι] (I : ι → X.IdealSheafData) :
     ((∏ i, I i).support : Set X) = ⋃ i, (I i).support := by
   simp
+
+section
+variable {X : Scheme} {ι : Type*} [Fintype ι] (J : ι → X.IdealSheafData)
+
+/-- The factors cover the scheme cut out by their product. -/
+theorem exists_mem_range_inclusion_prod (x : (∏ j, J j).subscheme) :
+    ∃ i, x ∈ Set.range (inclusion (finset_prod_le_of_mem J (Finset.mem_univ i))) := by
+  refine exists_mem_range_inclusion_of_support_cover
+    (fun i ↦ finset_prod_le_of_mem J (Finset.mem_univ i)) ?_ x
+  intro y hy
+  rw [← SetLike.mem_coe, coe_support_prod] at hy
+  exact Set.mem_iUnion.mp hy
+
+end
+
+/-- The open complement of the support of a product of two ideal sheaves is the intersection of
+the open complements of their supports. -/
+theorem compl_support_mul {X : Scheme} (I J : X.IdealSheafData) :
+    (I * J).support.compl = I.support.compl ⊓ J.support.compl := by
+  ext1
+  simp
+
+/-- The support of the intersection of two ideal sheaves is the union of their supports. -/
+@[simp]
+theorem support_inf {X : Scheme} (I J : X.IdealSheafData) :
+    (I ⊓ J).support = I.support ⊔ J.support := by
+  refine le_antisymm ?_ (sup_le (support_antitone inf_le_left) (support_antitone inf_le_right))
+  rw [← support_mul]
+  exact support_antitone fun _ ↦ Ideal.mul_le_inf
 
 /-- Two ideal sheaves generate the unit ideal sheaf together if and only if their supports are
 disjoint. -/
@@ -72,71 +107,14 @@ theorem prod_eq_iInf_of_pairwise_disjoint_support
     simpa using ideal_biInf I s.finite_toSet
   simpa [he, hinf] using (map_prod e I s).trans (Ideal.prod_eq_iInf_of_pairwise_isCoprime hcop)
 
-universe u
+/-- The nonvanishing locus of a product lies in that of the left factor. -/
+theorem compl_support_mul_le_left {X : Scheme} (I J : X.IdealSheafData) :
+    (I * J).support.compl ≤ I.support.compl :=
+  (compl_support_mul I J).le.trans inf_le_left
 
-/-- **The closed subscheme of a product of two finite ideal sheaves is finite.** Let `f : X ⟶ S` be
-separated and locally of finite type, without assuming `f` proper. If `V(I)` and `V(J)` are finite
-over `S`, then `V(I * J)` is finite over `S`. -/
-theorem isFinite_mul_subschemeι_comp {X S : Scheme.{u}} (I J : X.IdealSheafData) {f : X ⟶ S}
-    [LocallyOfFiniteType f] [IsSeparated f]
-    [IsFinite (I.subschemeι ≫ f)] [IsFinite (J.subschemeι ≫ f)] :
-    IsFinite ((I * J).subschemeι ≫ f) := by
-  -- The coproduct `V(I) ⨿ V(J)` surjects onto `V(I * J)` over `S`, transferring universal
-  -- closedness and finiteness of fibres.
-  have hIle : I * J ≤ I := mul_le_of_le_one_right bot_le le_top
-  have hJle : I * J ≤ J := mul_le_of_le_one_left bot_le le_top
-  let q : I.subscheme ⨿ J.subscheme ⟶ (I * J).subscheme :=
-    coprod.desc (inclusion hIle) (inclusion hJle)
-  have hqcomp : q ≫ ((I * J).subschemeι ≫ f) =
-      coprod.desc (I.subschemeι ≫ f) (J.subschemeι ≫ f) := by
-    apply coprod.hom_ext <;> simp [q, inclusion_subschemeι_assoc]
-  have : Surjective q := ⟨fun z ↦ by
-    have hz : (I * J).subschemeι z ∈ Set.range I.subschemeι ∪ Set.range J.subschemeι := by
-      rw [range_subschemeι, range_subschemeι, ← TopologicalSpace.Closeds.coe_sup, ← support_mul,
-        ← range_subschemeι]
-      exact ⟨z, rfl⟩
-    have hlift {W : Scheme.{u}} (ι : W ⟶ I.subscheme ⨿ J.subscheme) (y : W)
-        (hy : (ι ≫ q ≫ (I * J).subschemeι) y = (I * J).subschemeι z) : ∃ w, q w = z := by
-      rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply] at hy
-      exact ⟨ι y, (I * J).subschemeι.isEmbedding.injective hy⟩
-    rcases hz with ⟨y, hy⟩ | ⟨y, hy⟩
-    exacts [hlift coprod.inl y (by simp [q, hy]),
-      hlift coprod.inr y (by simp [q, hy])]⟩
-  have : IsFinite (q ≫ ((I * J).subschemeι ≫ f)) := hqcomp ▸ inferInstance
-  have : UniversallyClosed ((I * J).subschemeι ≫ f) :=
-    .of_comp_surjective q ((I * J).subschemeι ≫ f)
-  have : IsProper ((I * J).subschemeι ≫ f) := ⟨⟩
-  have : LocallyQuasiFinite ((I * J).subschemeι ≫ f) :=
-    .of_finite_preimage_singleton _ fun s ↦
-      (((q ≫ ((I * J).subschemeι ≫ f)).finite_preimage_singleton s).image q).subset fun z hz ↦ by
-        obtain ⟨w, rfl⟩ := q.surjective z
-        exact ⟨w, hz, rfl⟩
-  exact .of_isProper_of_locallyQuasiFinite _
+/-- The nonvanishing locus of a product lies in that of the right factor. -/
+theorem compl_support_mul_le_right {X : Scheme} (I J : X.IdealSheafData) :
+    (I * J).support.compl ≤ J.support.compl :=
+  (compl_support_mul I J).le.trans inf_le_right
 
 end AlgebraicGeometry.Scheme.IdealSheafData
-
-namespace TauCeti
-
-open AlgebraicGeometry.Scheme.IdealSheafData
-
-universe u
-
-/-- **The closed subscheme of a finite product of finite ideal sheaves is finite.** Let `f : X ⟶ S`
-be separated and locally of finite type; properness of `f` is not assumed. If `V(I i)` is finite
-over `S` for each `i ∈ s`, then `V(∏ i ∈ s, I i)` is finite over `S`. -/
-theorem isFinite_prod_subschemeι_comp {X S : Scheme.{u}} {f : X ⟶ S}
-    [LocallyOfFiniteType f] [IsSeparated f] {ι : Type*} (s : Finset ι)
-    {I : ι → X.IdealSheafData} (hfin : ∀ i ∈ s, IsFinite ((I i).subschemeι ≫ f)) :
-    IsFinite ((∏ i ∈ s, I i).subschemeι ≫ f) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    rw [Finset.prod_empty, one_eq_top]
-    infer_instance
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha]
-    have := hfin a (Finset.mem_insert_self a s)
-    have := ih fun i hi ↦ hfin i (Finset.mem_insert_of_mem hi)
-    exact (I a).isFinite_mul_subschemeι_comp (∏ i ∈ s, I i)
-
-end TauCeti

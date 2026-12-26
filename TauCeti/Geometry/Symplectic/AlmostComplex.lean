@@ -32,6 +32,8 @@ on tangent fibers rather than restating the linear algebra.
 ## Main declarations
 
 * `TauCeti.AlmostComplexStructure`: a real-linear endomorphism `J` with `J^2 = -1`.
+* `TauCeti.AlmostComplexStructure.ofLinearMap`: bundle a real-linear map satisfying
+  `T (T v) = -v` for all `v` as an almost complex structure.
 * `TauCeti.IsComplexLinearMap`: a real-linear map intertwining two almost complex structures.
 * `TauCeti.SymplecticForm`: an alternating, nondegenerate real bilinear form.
 * `TauCeti.SymplecticForm.apply_smul_add_smul`: evaluation of a symplectic form on the plane
@@ -185,6 +187,28 @@ theorem toLinearMap_injective :
 instance : CoeFun (AlmostComplexStructure V) fun _ => V → V :=
   ⟨fun J => J.toLinearMap⟩
 
+section OfLinearMap
+
+variable {F : Type*} [FunLike F V V] [LinearMapClass F ℝ V V]
+  (T : F) (hT : ∀ v, T (T v) = -v)
+
+/-- A real-linear endomorphism squaring to negation, viewed as an almost complex structure. -/
+def ofLinearMap : AlmostComplexStructure V where
+  toLinearMap := T
+  square_neg := LinearMap.ext hT
+
+/-- The underlying endomorphism of the induced almost complex structure is the given map. -/
+@[simp]
+theorem ofLinearMap_toLinearMap : (ofLinearMap T hT).toLinearMap = LinearMap.ofClass T :=
+  (rfl)
+
+/-- The induced almost complex structure acts by the given map. For automatic simplification,
+`ofLinearMap_toLinearMap` and `LinearMap.coe_ofClass` already reduce this application. -/
+theorem ofLinearMap_apply (v : V) : ofLinearMap T hT v = T v :=
+  (rfl)
+
+end OfLinearMap
+
 /-- An almost complex structure preserves addition. -/
 @[simp]
 lemma apply_add (J : AlmostComplexStructure V) (v w : V) :
@@ -213,6 +237,11 @@ lemma apply_apply (J : AlmostComplexStructure V) (v : V) : J (J v) = -v := by
   have h := LinearMap.congr_fun J.square_neg v
   simpa using h
 
+/-- If `J v = w`, then `J w = -v`. -/
+lemma apply_eq_neg_of_apply_eq (J : AlmostComplexStructure V) {v w : V} (h : J v = w) :
+    J w = -v := by
+  rw [← h, apply_apply]
+
 /-- In the endomorphism ring, an almost complex structure squares to `-1`. -/
 @[simp]
 lemma toLinearMap_mul_self (J : AlmostComplexStructure V) :
@@ -225,6 +254,15 @@ lemma smul_add_smul_apply_smul_sub_smul (J : AlmostComplexStructure V) (a b : �
     a • (a • v - b • J v) + b • J (a • v - b • J v) = (a ^ 2 + b ^ 2) • v := by
   rw [apply_sub, apply_smul, apply_smul, apply_apply]
   module
+
+/-- `a - b J` is injective when `a² + b² ≠ 0`: `a v - b J v = 0` only for `v = 0`, since
+`(a + b J) (a - b J) = a² + b²`. -/
+lemma smul_sub_smul_apply_eq_zero_iff (J : AlmostComplexStructure V) {a b : ℝ}
+    (hab : a ^ 2 + b ^ 2 ≠ 0) {v : V} : a • v - b • J v = 0 ↔ v = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  have hv := J.smul_add_smul_apply_smul_sub_smul a b v
+  rw [h, apply_zero, smul_zero, smul_zero, add_zero] at hv
+  exact (smul_eq_zero.1 hv.symm).resolve_left hab
 
 /-- The underlying linear map of an almost complex structure is injective. -/
 lemma injective (J : AlmostComplexStructure V) : Function.Injective J := by

@@ -41,11 +41,15 @@ trace form has Gram matrix `diag(2, 0)`, so the discriminant vanishes. Its sign 
 * `Algebra.regularDiscr_eq_discr`: for commutative `S` it is `Algebra.discr R b`.
 * `Algebra.regularDiscr_of_matrix_vecMul`: replacing `b` by the combinations `b ᵥ* P` multiplies
   the regular discriminant by `det P ^ 2`.
+* `Algebra.regularDiscr_smul`: scaling `b` by `t ∈ R` multiplies the regular discriminant by
+  `t ^ (2 * Fintype.card ι)`.
 * `Algebra.regularDiscr_eq_regularDiscr`: two `ℤ`-bases have the same regular discriminant.
 * `Algebra.regularDiscr_eq_det_toMatrix_comp_sq_mul`: along an injective algebra map `f`, the
   regular discriminant of a basis `b'` is `det (b.toMatrix (f ∘ b')) ^ 2` times that of `b`.
 * `Subring.regularDiscr_eq_relIndex_sq_mul`: if `O' ≤ O` are subrings with `ℤ`-bases of the same
   size, the regular discriminant of `O'` is `[O : O'] ^ 2` times that of `O`.
+* `Algebra.regularDiscr_baseChange`: the regular discriminant of the family `1 ⊗ b i` in `A ⊗[R] S`
+  is the image of that of `b`, for `S` finite free over `R`.
 * `Algebra.algebraMap_regularDiscr`: if `S` is a finite free `R`-algebra embedded in an algebra `E`
   over the fraction field `K` of `R` so as to span it, the regular discriminant of a family in `S`
   maps to its regular discriminant in `E` over `K`.
@@ -122,6 +126,18 @@ theorem regularDiscr_of_matrix_vecMul (b : ι → S) (P : Matrix ι ι R) :
   rw [regularDiscr_def, hgram, det_mul, det_mul, det_transpose, regularDiscr_def]
   ring
 
+/-- Scaling a family `b` by `t ∈ R` multiplies its regular discriminant by
+`t ^ (2 * Fintype.card ι)`. -/
+theorem regularDiscr_smul (t : R) (b : ι → S) :
+    regularDiscr R (t • b) = t ^ (2 * Fintype.card ι) * regularDiscr R b := by
+  -- `t • b` is `b ᵥ* P` for the scalar matrix `P = diagonal (fun _ ↦ t)`.
+  have h : b ᵥ* (diagonal fun _ : ι => t).map (algebraMap R S) = t • b := by
+    ext i
+    simp [diagonal_map (map_zero (algebraMap R S)), vecMul_diagonal, Algebra.smul_def,
+      Algebra.commutes]
+  rw [← h, regularDiscr_of_matrix_vecMul, det_diagonal, Finset.prod_const, Finset.card_univ,
+    pow_mul']
+
 /-- The regular discriminant of a family `v` is `det (b.toMatrix v) ^ 2` times that of a basis `b`.
 -/
 theorem regularDiscr_eq_det_toMatrix_sq_mul (b : Basis ι R S) (v : ι → S) :
@@ -159,6 +175,24 @@ theorem regularDiscr_eq_det_toMatrix_comp_sq_mul (f : S' →ₐ[R] S) (hf : Func
 end AlgHom
 
 end Basic
+
+section BaseChange
+
+variable {R : Type*} (A : Type*) {S : Type*} [CommRing R] [CommRing A] [Algebra R A] [Ring S]
+  [Algebra R S] [Module.Free R S] [Module.Finite R S] {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+open scoped _root_.TensorProduct in
+/-- **The regular discriminant commutes with base change.** For `S` finite free over `R` and a
+commutative `R`-algebra `A`, the regular discriminant over `A` of the family `1 ⊗ b i` in
+`A ⊗[R] S` is the image of the regular discriminant of `b`. -/
+theorem regularDiscr_baseChange (b : ι → S) :
+    regularDiscr A (fun i ↦ (1 : A) ⊗ₜ[R] b i) = algebraMap R A (regularDiscr R b) := by
+  rw [regularDiscr_def, regularDiscr_def, RingHom.map_det]
+  congr 1
+  ext i j
+  simp [-regularTraceForm_apply, Algebra.algebraMap_eq_smul_one]
+
+end BaseChange
 
 section FractionRing
 

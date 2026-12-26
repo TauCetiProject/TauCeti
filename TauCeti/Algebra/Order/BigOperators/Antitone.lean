@@ -37,6 +37,10 @@ inequality then gives the **rearrangement inequality**
 rearrangement inequality `Monovary.sum_mul_comp_perm_le_sum_mul`, the permutation need not
 preserve the index set `range N`. On `ℝ≥0` the nonnegativity of `a` is automatic
 (`NNReal.sum_range_mul_comp_perm_le`).
+
+For an antitone sequence `T : ℕ → ℤ` and a floor `b`, the steps `T i - max (T (i + 1)) b`,
+counted when they are positive, add up to at most `T 0 - b` (`Antitone.sum_toNat_sub_max_le`):
+the values `max (T i) b` telescope, and each positive step is one step of them.
 -/
 
 public section
@@ -176,3 +180,24 @@ theorem sum_range_mul_comp_perm_le {w a : ℕ → ℝ≥0} (hw : Antitone w) (ha
   exact_mod_cast h
 
 end NNReal
+
+namespace Antitone
+
+/-- For an antitone sequence `T` of integers and a floor `b`, the steps `T i - max (T (i + 1)) b`
+(counted when positive) add up to at most `T 0 - b`. -/
+theorem sum_toNat_sub_max_le {T : ℕ → ℤ} (hT : Antitone T) (b : ℤ) (K : ℕ) :
+    ∑ i ∈ Finset.range K, (T i - max (T (i + 1)) b).toNat ≤ (T 0 - b).toNat := by
+  have key : ∀ K, ∑ i ∈ Finset.range K, (T i - max (T (i + 1)) b).toNat +
+      (max (T K) b - b).toNat ≤ (T 0 - b).toNat := by
+    intro K
+    induction K with
+    | zero =>
+      simp only [Finset.range_zero, Finset.sum_empty, zero_add]
+      omega
+    | succ K ih =>
+      rw [Finset.sum_range_succ]
+      have : T (K + 1) ≤ T K := hT (Nat.le_succ K)
+      omega
+  exact (Nat.le_add_right _ _).trans (key K)
+
+end Antitone

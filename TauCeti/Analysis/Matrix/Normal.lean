@@ -7,6 +7,10 @@ module
 
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Analysis.InnerProductSpace.NormalOperator
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 
 /-!
 # Unitary diagonalization of commuting normal matrices
@@ -19,10 +23,15 @@ singleton case of `TauCeti.exists_mem_unitaryGroup_forall_star_mul_mul_eq_diagon
 The columns of `U` are an orthonormal basis of eigenvectors of `A`.
 The family theorem gives a single unitary diagonalizer for any commuting family of complex
 normal matrices; the family need not be finite.
+For real and complex normal matrices, conjugate transposition takes right eigenvectors to left ones.
 
 Unitary matrices are normal, so in particular every unitary matrix is conjugate within the unitary
 group to a diagonal one. This is the statement that every element of `U(n)` lies in a conjugate of
 the diagonal torus.
+
+Through the continuous functional calculus for the `ℓ²` operator norm, a polynomial `p` that
+satisfies `|p| ≤ M` on the spectrum of a normal matrix `A` gives `‖p(A) v‖ ≤ M ‖v‖` for every
+vector `v`.
 
 ## Main results
 
@@ -32,8 +41,15 @@ the diagonal torus.
 * `Matrix.exists_mem_unitaryGroup_star_mul_mul_eq_diagonal`: **the spectral theorem for normal
   matrices**, a normal complex matrix is diagonalized by a unitary matrix.
 
+* `Matrix.star_vecMul_eq_smul_of_isStarNormal` gives `xᴴ A = μ xᴴ` from `A x = μ x` for a normal
+  real or complex matrix.
+
 * `Matrix.rootMultiplicity_charpoly_of_isStarNormal`: the algebraic multiplicity of an
   eigenvalue of a normal complex matrix is its geometric multiplicity.
+
+* `Matrix.norm_aeval_mulVec_le_of_isStarNormal`: if a complex polynomial satisfies `|p| ≤ M` on
+  the spectrum of a normal matrix `A`, then `‖p(A) v‖ ≤ M ‖v‖` in the Euclidean norm. This is how
+  a polynomial that is small on the eigenvalues bounds the residuals of a Krylov method.
 
 ## References
 
@@ -86,6 +102,21 @@ namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
+omit [DecidableEq n] in
+open WithLp in
+/-- For a normal matrix, the conjugate transpose of a right eigenvector is a left
+eigenvector for the same eigenvalue. -/
+theorem star_vecMul_eq_smul_of_isStarNormal {𝕜 : Type*} [RCLike 𝕜]
+    (A : Matrix n n 𝕜) [IsStarNormal A] {μ : 𝕜} {x : n → 𝕜} (hx : A *ᵥ x = μ • x) :
+    star x ᵥ* A = μ • star x := by
+  classical
+  have hN := IsStarNormal.map (toEuclideanCLM (𝕜 := 𝕜)) A
+  have h := (hN.adjoint_apply_eq_smul_iff μ (toLp 2 x)).mpr (by
+    rw [toEuclideanCLM_toLp, hx, toLp_smul])
+  rw [← star_inj, star_vecMul, star_star, star_smul, star_star]
+  simpa only [adjoint_toEuclideanCLM, ofLp_toEuclideanCLM, ofLp_smul, ofLp_toLp,
+    RCLike.star_def] using congrArg ofLp h
+
 /-- **The spectral theorem for normal matrices.** A normal complex matrix is unitarily
 diagonalizable: there is a unitary matrix `U` with `star U * A * U` diagonal. -/
 theorem exists_mem_unitaryGroup_star_mul_mul_eq_diagonal (A : Matrix n n ℂ) [IsStarNormal A] :
@@ -102,5 +133,25 @@ theorem rootMultiplicity_charpoly_of_isStarNormal (A : Matrix n n ℂ) [IsStarNo
   rw [← (toEuclideanLin A).rootMultiplicity_charpoly_of_isStarNormal,
     toEuclideanLin_eq_toLin_orthonormal,
     ← LinearMap.charpoly_toMatrix _ (EuclideanSpace.basisFun n ℂ).toBasis, LinearMap.toMatrix_toLin]
+
+open Polynomial in
+open scoped Matrix.Norms.L2Operator in
+/-- **Spectral bound for a normal matrix.** If a complex polynomial satisfies `|p(z)| ≤ M` at
+every eigenvalue `z` of a normal complex matrix `A`, then `‖p(A) v‖ ≤ M ‖v‖` for every vector `v`,
+in the Euclidean norm. -/
+theorem norm_aeval_mulVec_le_of_isStarNormal (A : Matrix n n ℂ) [IsStarNormal A] (v : n → ℂ)
+    {p : ℂ[X]} {M : ℝ} (hM : ∀ z ∈ spectrum ℂ A, ‖p.eval z‖ ≤ M) :
+    ‖WithLp.toLp 2 (aeval A p *ᵥ v)‖ ≤ M * ‖WithLp.toLp 2 v‖ := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp [Subsingleton.elim v 0]
+  obtain ⟨z, hz⟩ := spectrum.nonempty_of_isAlgClosed_of_finiteDimensional ℂ A
+  -- In the `ℓ²` operator norm, `p(A)` is the continuous functional calculus of `A` at `p`, whose
+  -- norm is the largest value of `|p|` on the spectrum.
+  have h : ‖aeval A p‖ ≤ M := by
+    rw [← cfc_polynomial p A]
+    exact norm_cfc_le ((norm_nonneg _).trans (hM z hz)) hM
+  calc ‖WithLp.toLp 2 (aeval A p *ᵥ v)‖ ≤ ‖aeval A p‖ * ‖WithLp.toLp 2 v‖ :=
+        l2_opNorm_mulVec _ (WithLp.toLp 2 v)
+    _ ≤ M * ‖WithLp.toLp 2 v‖ := by gcongr
 
 end Matrix

@@ -12,7 +12,9 @@ import Mathlib.Data.Fintype.EquivFin
 import Mathlib.RingTheory.SimpleRing.Field
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Rational identities under inversion
@@ -25,16 +27,21 @@ their product as a difference of reciprocals.
 In a division ring, a nonzero `a` is separated from its inverse unless it is a square root of `1`:
 `a - a⁻¹` vanishes exactly when `a ^ 2 = 1` (`TauCeti.sub_inv_eq_zero_iff`). In a field, two
 nonzero elements have the same value of `t ↦ t + t⁻¹` exactly when they are equal or inverse to
-each other (`TauCeti.add_inv_eq_add_inv_iff`). Two square roots
+each other (`TauCeti.add_inv_eq_add_inv_iff`). This sum is the coefficient `a` for which
+`x² - a x + 1 = 0`, with discriminant `a² - 4 = (x - x⁻¹)²`. Two square roots
 `x`, `u` of `-1` in a division ring are conjugate by the unit `1 - u * x` unless `u = -x`, that is
 unless `u * x = 1` (`TauCeti.exists_unit_conj_of_mul_ne_one`). The rational functions
 `x / (1 - x)²`, `x² / (1 - x)³` and `x / (1 - x)³` of the Tate coordinates satisfy the linear
 relation `TauCeti.div_one_sub_sq_add_sq_div_one_sub_cube`. A square root in a field extension of a
 non-square of the base field does not lie in the base field
-(`TauCeti.notMem_range_algebraMap_of_sq_eq_of_not_isSquare`). For `c ≠ 0` and `d ≠ 0` in a field,
+(`TauCeti.notMem_range_algebraMap_of_sq_eq_of_not_isSquare`); together with `1` it is linearly
+independent over the base field (`TauCeti.algebraMap_add_algebraMap_mul_eq_zero_iff`), and over a
+field `p² - a q²` vanishes only at `p = q = 0` when `a` is not a square
+(`TauCeti.sq_sub_mul_sq_eq_zero_iff`). For `c ≠ 0` and `d ≠ 0` in a field,
 cancelling `c` in `1 - c * (x / (c * d))` yields `(d - x) / d` (`TauCeti.one_sub_mul_div_mul`) and
 the nonvanishing equivalence `1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d`
-(`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). Away from `0` and `1`, the elements `1 - 1 / x` and
+(`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). Away from `1`, `1 - x⁻¹` is nonzero
+(`TauCeti.one_sub_inv_ne_zero`). Away from `0` and `1`, the elements `1 - 1 / x` and
 `x / (x - 1)` of a division ring are mutually inverse (`TauCeti.one_sub_one_div_mul_div_sub_one`).
 The identity clearing the denominator in `a * x + b / x` holds over any semifield for nonzero `x`.
 For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`
@@ -74,6 +81,24 @@ theorem add_inv_eq_add_inv_iff {K : Type*} [Field K] {x y : K} (hx : x ≠ 0) (h
     · rfl
     · rw [inv_inv, add_comm]
 
+/-- A root of the reciprocal quadratic with coefficient `a` is a nonzero element
+whose sum with its inverse is `a`. -/
+theorem sq_sub_mul_add_one_eq_zero_iff {K : Type*} [DivisionRing K] {a x : K} :
+    x ^ 2 - a * x + 1 = 0 ↔ x ≠ 0 ∧ a = x + x⁻¹ := by
+  by_cases hx : x = 0
+  · simp [hx]
+  rw [and_iff_right hx, ← mul_left_inj' (a := a) hx, add_mul, inv_mul_cancel₀ hx, sq,
+    sub_add_eq_add_sub, sub_eq_zero, eq_comm]
+
+/-- The discriminant of a reciprocal quadratic is the squared difference of a root
+and its inverse. -/
+theorem sq_sub_four_eq_sub_inv_sq {K : Type*} [DivisionRing K] {a x : K}
+    (h : x ^ 2 - a * x + 1 = 0) : a ^ 2 - 4 = (x - x⁻¹) ^ 2 := by
+  obtain ⟨hx, rfl⟩ := sq_sub_mul_add_one_eq_zero_iff.mp h
+  have hc : Commute x x⁻¹ := (mul_inv_cancel₀ hx).trans (inv_mul_cancel₀ hx).symm
+  rw [hc.add_sq, hc.sub_sq, mul_assoc, mul_inv_cancel₀ hx, mul_one, ← two_add_two_eq_four]
+  abel
+
 /-- **Two square roots of `-1` in a division ring that are not negatives of one another are
 conjugate.** The conjugating element is `1 - u * x`: it satisfies
 `u * (1 - u * x) = (1 - u * x) * x`, both sides being `x + u`, and it is nonzero exactly by the
@@ -93,6 +118,31 @@ theorem notMem_range_algebraMap_of_sq_eq_of_not_isSquare {K L : Type*} [Field K]
   rintro ⟨y, rfl⟩
   rw [← map_pow, (algebraMap K L).injective.eq_iff] at hx2
   exact hsq ⟨y, by simpa only [sq] using hx2.symm⟩
+
+/-- `1` and a square root of a non-square are linearly independent over the base field: if
+`x² = u` with `u` not a square in `K`, then `A + B x = 0` for `A, B ∈ K` only when `A = B = 0`. -/
+theorem algebraMap_add_algebraMap_mul_eq_zero_iff {K L : Type*} [Field K] [Field L] [Algebra K L]
+    {u : K} (hsq : ¬IsSquare u) {x : L} (hx2 : x ^ 2 = algebraMap K L u) {A B : K} :
+    algebraMap K L A + algebraMap K L B * x = 0 ↔ A = 0 ∧ B = 0 := by
+  refine ⟨fun h ↦ ?_, fun ⟨hA, hB⟩ ↦ by simp [hA, hB]⟩
+  have hB : B = 0 := by
+    by_contra hB
+    refine notMem_range_algebraMap_of_sq_eq_of_not_isSquare hsq hx2 ⟨-A / B, ?_⟩
+    have : algebraMap K L B ≠ 0 := (_root_.map_ne_zero _).mpr hB
+    rw [map_div₀, map_neg]
+    field_simp
+    linear_combination -h
+  subst hB
+  exact ⟨by simpa using h, rfl⟩
+
+/-- Over a field, `p² - a q²` vanishes only at `p = q = 0` when `a` is not a square. -/
+theorem sq_sub_mul_sq_eq_zero_iff {K : Type*} [Field K] {a : K} (ha : ¬IsSquare a) {p q : K} :
+    p ^ 2 - a * q ^ 2 = 0 ↔ p = 0 ∧ q = 0 := by
+  refine ⟨fun h => ?_, fun ⟨hp, hq⟩ => by simp [hp, hq]⟩
+  by_cases hq : q = 0
+  · subst hq
+    exact ⟨by simpa using h, rfl⟩
+  · exact (ha ⟨p / q, by field_simp; linear_combination -h⟩).elim
 
 /-- Cancelling a nonzero factor `c` in `1 - c * (x / (c * d))` gives `(d - x) / d` when
 `d ≠ 0`. -/
@@ -133,6 +183,10 @@ theorem exists_isUnit_pow_three_sub_self [Infinite K] : ∃ l : K, IsUnit (l ^ 3
   exact mul_ne_zero (mul_ne_zero hl.1 (sub_ne_zero.mpr hl.2.1))
     (by rw [ne_eq, add_eq_zero_iff_eq_neg]; exact hl.2.2)
 
+/-- Away from `1`, `1 - x⁻¹` is nonzero, since `x⁻¹ = 1` only at `x = 1`. -/
+theorem one_sub_inv_ne_zero {x : K} (h1 : x ≠ 1) : 1 - x⁻¹ ≠ 0 :=
+  sub_ne_zero.2 (Ne.symm (inv_ne_one.2 h1))
+
 /-- Away from `0` and `1`, `1 - 1 / x` and `x / (x - 1)` are mutually inverse. -/
 theorem one_sub_one_div_mul_div_sub_one {x : K} (h0 : x ≠ 0) (h1 : x ≠ 1) :
     (1 - 1 / x) * (x / (x - 1)) = 1 := by
@@ -142,7 +196,7 @@ theorem one_sub_one_div_mul_div_sub_one {x : K} (h0 : x ≠ 0) (h1 : x ≠ 1) :
 /-- For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`. -/
 theorem pow_mul_neg_zpow_neg {n j : ℕ} (hj : j ≤ n) {z : K} (hz : z ≠ 0) :
     z ^ n * (-z) ^ (-(j : ℤ)) = (-1) ^ j * z ^ (n - j) := by
-  rw [zpow_neg, zpow_natCast, neg_pow, mul_inv_rev, ← inv_pow (-1 : K), inv_neg_one, ← mul_assoc,
+  rw [zpow_neg, zpow_natCast, neg_pow, mul_inv_rev, inv_neg_one_pow, ← mul_assoc,
     ← pow_sub₀ z hz hj]
   exact ((Commute.neg_one_left _).pow_left j).eq.symm
 

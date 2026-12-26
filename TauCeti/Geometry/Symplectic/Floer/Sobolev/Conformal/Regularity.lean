@@ -52,7 +52,11 @@ does for the Floer section of the cylinder.
   norm at most `ε`, this gives a classical solution within `‖ι‖ ε` of `w` at every point, `ι` the
   continuous-representative map
   (`exists_contDiffOn_floerOperator_eq_zero_norm_sub_le_of_ae_floerConformal`, in the namespace
-  `TauCeti.SymplecticForm`), the form in which the gluing theorems use it.
+  `TauCeti.SymplecticForm`), the form in which the gluing theorems use it. Conversely, a classical
+  solution `u'` differentiable on `U` is the solution `w + ξ` in the orthonormal frame for the
+  element `x` of `W^{1,p}_0(U, V)` represented by the orthonormal jet of `u' - w`
+  (`TauCeti.SymplecticForm.ae_floerConformal_add_of_floerOperator_eq_zero`), the form in which
+  solutions near a pre-glued map are compared with the glued ones.
 * **Zeros of the conformal Floer section.** In particular, around a solution `w` the zeros of
   `floerConformalSection`, such as those in the charts of
   `TauCeti.SymplecticForm.exists_openPartialHomeomorph_setOf_floerConformalSection_eq_zero`, are
@@ -113,6 +117,39 @@ private theorem ae_floer_of_ae_floerConformal (hρ : HasBoundedGeometry U ρ)
   filter_upwards [h, ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet] with z hz hzU
   rw [floerConformalZerothOrder_def, floerZerothOrder_def] at hz
   exact (inv_sqrt_smul_floer_eq_zero_iff (hρ.isWeight.pos z hzU) _ _ _ _ _ _ _).1 hz
+
+/-- **Classical solutions are solutions in the orthonormal frame.** Let `2 < p < ∞` and let `ρ`
+have bounded geometry on `U`. Let `w` and `u'` be differentiable at every point of `U`, and let `u'`
+solve the Floer equation on `U`. If `x ∈ W^{1,p}_0(U, V)` is represented by the orthonormal jet of
+`u' - w`, then `u' = w + ξ`, for `ξ` the continuous representative of `x`, solves the Floer
+equation in the orthonormal frame around `w`,
+`ρ^(-1/2) ∂s w + ξ_s + J(u') (ρ^(-1/2) ∂t w + ξ_t) + ρ^(-1/2) G(u') = 0`, almost everywhere for the
+area measure. This is the converse of
+`TauCeti.SymplecticForm.floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal`. -/
+theorem ae_floerConformal_add_of_floerOperator_eq_zero (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
+    (hpt : p ≠ ∞) {u' : ℝ × ℝ → V} (hw : ∀ z ∈ U, DifferentiableAt ℝ w z)
+    (hu' : ∀ z ∈ U, DifferentiableAt ℝ u' z) (hF : ∀ z ∈ U, ω.floerOperator J Ks Kt u' z = 0)
+    {x : ConformalSobolev.W1p V U ρ p}
+    (hx : (x : Lp (V × V × V) p (areaMeasure U ρ)) =ᵐ[areaMeasure U ρ]
+      orthonormalJet ρ (u' - w)) :
+    ∀ᵐ z ∂areaMeasure U ρ,
+      (√(ρ z))⁻¹ • fderiv ℝ w z (1, 0) + ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 +
+          J z (w z + continuousValue p hρ x z)
+            ((√(ρ z))⁻¹ • fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
+        ω.floerConformalZerothOrder ρ J Ks Kt z (w z + continuousValue p hρ x z) = 0 := by
+  have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
+  filter_upwards [hx, fst_ae_eq_continuousValue hρ hp hpt x,
+    ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet] with z hz hcv hzU
+  -- The continuous representative of `x` at `z` is `u' z - w z`, so `w z + ξ z = u' z`.
+  have hu'z : w z + continuousValue p hρ x z = u' z := by
+    rw [← hcv, hz, orthonormalJet_apply, Pi.sub_apply, add_sub_cancel]
+  have h := hF z hzU
+  rw [floerOperator_def, stdComplexLineReal_eq, stdComplexLineImag_eq] at h
+  rw [hu'z, hz, orthonormalJet_apply, floerConformalZerothOrder_def, floerZerothOrder_def,
+    inv_sqrt_smul_floer_eq_zero_iff (hρ.isWeight.pos z hzU)]
+  have hs : √(ρ z) ≠ 0 := (Real.sqrt_pos.2 (hρ.isWeight.pos z hzU)).ne'
+  simpa only [fderiv_sub (hu' z hzU) (hw z hzU), smul_smul, mul_inv_cancel₀ hs, one_smul,
+    sub_apply, add_sub_cancel] using h
 
 /-- **Solutions in the orthonormal frame are as regular as the data.** Let `2 < p < ∞`, let `ρ`
 have bounded geometry on `U` and `ℓ ≤ ∞`. Let `w` be `C¹` on `U`, `J` of class `C^ℓ` and `K_s`,

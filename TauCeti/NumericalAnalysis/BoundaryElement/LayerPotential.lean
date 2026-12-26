@@ -47,7 +47,10 @@ is a uniform limit of continuous potentials.
 * `TauCeti.doubleLayerKernel`: the double-layer kernel;
   `TauCeti.doubleLayerKernel_eq_inner_div`: its explicit form, and
   `TauCeti.doubleLayerKernel_eq_fderiv`: it is the derivative of `Φ(x - ·)` at the source point.
-* `TauCeti.singleLayerPotential`, `TauCeti.doubleLayerPotential`: the layer potentials.
+* `ContinuousOn.uncurry_doubleLayerKernel`: the double-layer kernel is continuous off the diagonal
+  where the normal field is continuous at the source point.
+* `TauCeti.singleLayerPotential`, `TauCeti.doubleLayerPotential`: the layer potentials, and
+  `TauCeti.adjointDoubleLayer`: the adjoint double-layer operator, with the transposed kernel.
 * `TauCeti.harmonicOnNhd_singleLayerPotential`, `TauCeti.harmonicOnNhd_doubleLayerPotential`:
   the potentials are harmonic off a compact set carrying the measure.
 * `TauCeti.integrable_laplaceFundamentalSolution_sub_mul`: under a growth bound on the measure
@@ -59,7 +62,8 @@ is a uniform limit of continuous potentials.
 
 * R. Kress, *Linear Integral Equations*, 3rd ed., Springer, 2014: Definition 6.14 and the remark
   after it (the potentials are harmonic off the boundary), Theorem 6.15 (continuity of the
-  single-layer potential).
+  single-layer potential), Theorem 6.19 (the jump relation of the normal derivative of the
+  single-layer potential, the purpose of the adjoint double-layer operator).
 * S. A. Sauter and C. Schwab, *Boundary Element Methods*, Springer, 2011, (3.4)–(3.5).
 -/
 
@@ -110,6 +114,24 @@ theorem doubleLayerKernel_eq_inner_div [Nontrivial F] (ν : F → F) (x y : F) :
 theorem doubleLayerKernel_self (ν : F → F) (x : F) : doubleLayerKernel ν x x = 0 := by
   simp [doubleLayerKernel]
 
+/-- The double-layer kernel is continuous off the diagonal, at the source points `y` of a set `s`
+on which `ν` is continuous. -/
+theorem _root_.ContinuousOn.uncurry_doubleLayerKernel {ν : F → F} {s : Set F}
+    (hν : ContinuousOn ν s) :
+    ContinuousOn (Function.uncurry (doubleLayerKernel ν)) {p | p.1 ≠ p.2 ∧ p.2 ∈ s} := by
+  rcases subsingleton_or_nontrivial F with hF | hF
+  · exact (continuous_of_discreteTopology).continuousOn
+  have h : Function.uncurry (doubleLayerKernel ν) = fun p ↦ ⟪ν p.2, p.1 - p.2⟫ /
+      (roundSphereVolume (finrank ℝ F - 1) * ‖p.1 - p.2‖ ^ finrank ℝ F) :=
+    funext fun p ↦ doubleLayerKernel_eq_inner_div ν p.1 p.2
+  rw [h]
+  have hs : MapsTo Prod.snd {p : F × F | p.1 ≠ p.2 ∧ p.2 ∈ s} s := fun _ hp ↦ hp.2
+  refine ((hν.comp continuousOn_snd hs).inner
+    (by fun_prop)).div (by fun_prop) fun p hp ↦ ?_
+  have := norm_pos_iff.2 (sub_ne_zero.2 hp.1)
+  have := roundSphereVolume_pos (finrank ℝ F - 1)
+  positivity
+
 /-- **The double-layer kernel is the normal derivative of the fundamental solution at the source
 point**: `∂Φ(x - y)/∂ν(y)` is the derivative of `Φ(x - ·)` at `y` in the direction `ν y`. -/
 theorem doubleLayerKernel_eq_fderiv (hF : finrank ℝ F = 2 ∨ finrank ℝ F = 3) (ν : F → F)
@@ -159,6 +181,23 @@ def doubleLayerPotential (σ : Measure F) (ν : F → F) (φ : F → ℝ) (x : F
 theorem doubleLayerPotential_def (σ : Measure F) (ν : F → F) (φ : F → ℝ) (x : F) :
     doubleLayerPotential σ ν φ x = ∫ y, doubleLayerKernel ν x y * φ y ∂σ := by
   rw [doubleLayerPotential]
+
+/-- **The adjoint double-layer operator** `φ ↦ ∫ ∂Φ(x - y)/∂ν(x) φ y dσ(y)`, the double-layer
+kernel with the two points exchanged, so that the normal is taken at the target point `x`. Its
+kernel is the transpose of the kernel of `TauCeti.doubleLayerPotential`, of which it is the formal
+adjoint. Kress's operator `K'` has an additional factor `2`, so this operator is `K' / 2`.
+
+It is meant for the surface measure `σ` and the outer unit normal `ν` of a compact `C²` boundary.
+In that setting Kress, Theorem 6.19, shows that the normal derivative of the single-layer
+potential of a continuous density `φ` has the limits `adjointDoubleLayer σ ν φ - φ / 2` from the
+outside and `adjointDoubleLayer σ ν φ + φ / 2` from the inside. This jump relation is not proved
+here. -/
+def adjointDoubleLayer (σ : Measure F) (ν : F → F) (φ : F → ℝ) (x : F) : ℝ :=
+  ∫ y, doubleLayerKernel ν y x * φ y ∂σ
+
+theorem adjointDoubleLayer_def (σ : Measure F) (ν : F → F) (φ : F → ℝ) (x : F) :
+    adjointDoubleLayer σ ν φ x = ∫ y, doubleLayerKernel ν y x * φ y ∂σ := by
+  rw [adjointDoubleLayer]
 
 end DoubleLayerKernel
 

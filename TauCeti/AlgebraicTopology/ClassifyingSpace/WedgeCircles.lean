@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Cellular
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.FirstHomology
-public import TauCeti.AlgebraicTopology.ClassifyingSpace.Homology
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Homology.Basic
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Uniqueness
 public import TauCeti.AlgebraicTopology.EilenbergMacLane.OneDimensional
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.DirectedUnion

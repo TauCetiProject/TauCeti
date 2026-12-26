@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Slice.WithLp
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Distribution.SchwartzSpace.PartialFourier
+import TauCeti.Analysis.Pseudodifferential.LinearChange
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace.Prod
 
@@ -34,6 +35,18 @@ reads `Op(a ∘ (fst × fst)) (f ⊗ ψ) = Op(a) f ⊗ ψ`
 factor (`TauCeti.quantizeSchwartzValue_comp_prodMap_sndL_of_apply_eq_smul`). The fibres `V` are
 arbitrary, so for `V = V₀ ⊗ W₀` and the coefficient `a(x, ξ) ⊗ 1` this is the amplification of an
 operator between bundles over the first factor to the external tensor product of bundles.
+
+A product chart reads `WithLp 2 (E × D)` in a single Euclidean space `E'`, such as `ℝ^{n + n'}`,
+through a linear isometry `e : E' ≃ WithLp 2 (E × D)`. Since an isometry transforms positions and
+frequencies alike (`TauCeti.quantizeSchwartzValue_comp_prodMap_linearIsometryEquiv`), the
+coefficient `a(P₁ z, P₁ ζ)` with `P₁ = fst ∘ e` quantizes in these coordinates to the action of
+`Op(a)` in the first variable, `Op(a ∘ (P₁ × P₁)) u (z) = Op(a) (v (·, y)) (x)` for
+`(x, y) = e z` and `v = u ∘ e⁻¹`
+(`TauCeti.quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv`), and likewise for
+the second factor (`TauCeti.quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv`).
+For a symbol `a` on `ℝⁿ` and `E' = ℝᴺ` these hold without further hypotheses
+(`TauCeti.Symbol.quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv`,
+`TauCeti.Symbol.quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv`).
 
 In product charts these identities identify the amplified operators `P ⊗ 1` and `1 ⊗ Q` with
 quantizations of coefficients on the product, as needed to decompose the external product of two
@@ -200,5 +213,120 @@ theorem quantizeSchwartzValue_comp_prodMap_sndL_of_apply_eq_smul {a : D × D →
     ext y
     simp [hu]
   rw [quantizeSchwartzValue_comp_prodMap_sndL hmeas hC, hslice, quantizeSchwartzValue_smul_right]
+
+/-! ### Coordinates on the product
+
+A product chart reads the product of two manifolds modelled on `E` and `D` in one Euclidean space
+`E'`, such as `ℝ^{n + n'}` for `E = ℝⁿ` and `D = ℝⁿ'`, through a linear isometry
+`e : E' ≃ WithLp 2 (E × D)`. The coordinates of the two factors are then the linear maps
+`P₁ = fst ∘ e` and `P₂ = snd ∘ e`, and a coefficient of one factor, read in these coordinates, is
+`a(P₁ z, P₁ ζ)`. Its quantization is again the action in that factor, with the other as a
+parameter. -/
+
+variable {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
+  [MeasurableSpace E'] [BorelSpace E']
+
+/-- **A coefficient of the first factor, in product coordinates.** Let
+`e : E' ≃ WithLp 2 (E × D)` be a linear isometry and `P₁ = fst ∘ e`. For a coefficient `a(x, ξ)`
+on `E × E` with `ξ ↦ a(x, ξ)` measurable and of polynomial growth at the point `x = (e z)₁`,
+
+`Op(a ∘ (P₁ × P₁)) u (z) = Op(a) (v (·, y)) (x)`, where `(x, y) = e z` and `v = u ∘ e⁻¹`.
+
+So in the coordinates `e`, the quantization of the lifted coefficient is `Op(a) ⊗ 1`. -/
+theorem quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv
+    (e : E' ≃ₗᵢ[ℝ] WithLp 2 (E × D)) {a : E × E → V →L[ℂ] W} {z : E'}
+    (hmeas : AEStronglyMeasurable fun ξ ↦ a ((e z).fst, ξ)) {C m : ℝ}
+    (hC : ∀ ξ, ‖a ((e z).fst, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) (u : 𝓢(E', V)) :
+    quantizeSchwartzValue (a ∘
+        ((fstL 2 ℝ E D).comp e.toContinuousLinearEquiv.toContinuousLinearMap).prodMap
+          ((fstL 2 ℝ E D).comp e.toContinuousLinearEquiv.toContinuousLinearMap)) u z =
+      quantizeSchwartzValue a (SchwartzMap.withLpSliceLeftCLM ℂ (e z).snd
+        (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.symm.toContinuousLinearEquiv u))
+        (e z).fst := by
+  set v := SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.symm.toContinuousLinearEquiv u
+  have hu : u = SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.toContinuousLinearEquiv v := by
+    ext z
+    simp [v]
+  rw [hu, ← quantizeSchwartzValue_comp_prodMap_fstL hmeas hC v,
+    ← quantizeSchwartzValue_comp_prodMap_linearIsometryEquiv e]
+  -- Both sides quantize `(z, ζ) ↦ a((e z)₁, (e ζ)₁)`, the first as `a ∘ (P₁ × P₁)` and the second
+  -- as `(a ∘ (fst × fst)) ∘ (e × e)`.
+  have ha : a ∘ ((fstL 2 ℝ E D).comp e.toContinuousLinearEquiv.toContinuousLinearMap).prodMap
+      ((fstL 2 ℝ E D).comp e.toContinuousLinearEquiv.toContinuousLinearMap) =
+      (a ∘ (fstL 2 ℝ E D).prodMap (fstL 2 ℝ E D)) ∘ Prod.map e e := by
+    funext ⟨w, ζ⟩
+    simp
+  rw [ha]
+
+/-- **A coefficient of the second factor, in product coordinates.** Let
+`e : E' ≃ WithLp 2 (E × D)` be a linear isometry and `P₂ = snd ∘ e`. For a coefficient `a(y, η)`
+on `D × D` with `η ↦ a(y, η)` measurable and of polynomial growth at the point `y = (e z)₂`,
+
+`Op(a ∘ (P₂ × P₂)) u (z) = Op(a) (v (x, ·)) (y)`, where `(x, y) = e z` and `v = u ∘ e⁻¹`.
+
+So in the coordinates `e`, the quantization of the lifted coefficient is `1 ⊗ Op(a)`. -/
+theorem quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv
+    (e : E' ≃ₗᵢ[ℝ] WithLp 2 (E × D)) {a : D × D → V →L[ℂ] W} {z : E'}
+    (hmeas : AEStronglyMeasurable fun η ↦ a ((e z).snd, η)) {C m : ℝ}
+    (hC : ∀ η, ‖a ((e z).snd, η)‖ ≤ C * (1 + ‖η‖ ^ 2) ^ (m / 2)) (u : 𝓢(E', V)) :
+    quantizeSchwartzValue (a ∘
+        ((sndL 2 ℝ E D).comp e.toContinuousLinearEquiv.toContinuousLinearMap).prodMap
+          ((sndL 2 ℝ E D).comp e.toContinuousLinearEquiv.toContinuousLinearMap)) u z =
+      quantizeSchwartzValue a (SchwartzMap.withLpSliceRightCLM ℂ (e z).fst
+        (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.symm.toContinuousLinearEquiv u))
+        (e z).snd := by
+  set v := SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.symm.toContinuousLinearEquiv u
+  have hu : u = SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.toContinuousLinearEquiv v := by
+    ext z
+    simp [v]
+  rw [hu, ← quantizeSchwartzValue_comp_prodMap_sndL hmeas hC v,
+    ← quantizeSchwartzValue_comp_prodMap_linearIsometryEquiv e]
+  -- Both sides quantize `(z, ζ) ↦ a((e z)₂, (e ζ)₂)`, the first as `a ∘ (P₂ × P₂)` and the second
+  -- as `(a ∘ (snd × snd)) ∘ (e × e)`.
+  have ha : a ∘ ((sndL 2 ℝ E D).comp e.toContinuousLinearEquiv.toContinuousLinearMap).prodMap
+      ((sndL 2 ℝ E D).comp e.toContinuousLinearEquiv.toContinuousLinearMap) =
+      (a ∘ (sndL 2 ℝ E D).prodMap (sndL 2 ℝ E D)) ∘ Prod.map e e := by
+    funext ⟨w, ζ⟩
+    simp
+  rw [ha]
+
+/-! ### Lifts of a symbol in product coordinates -/
+
+namespace Symbol
+
+variable {N n n' : ℕ} {m : ℝ}
+  (e : CoordinateSpace N ≃ₗᵢ[ℝ] WithLp 2 (CoordinateSpace n × CoordinateSpace n'))
+
+/-- `TauCeti.quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv` for a symbol: in the
+coordinates `e`, the uncut lift of `a` along the first coordinate acts on `u` by `Op(a)` on the
+slice of `u` at the second coordinate. -/
+theorem quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv (a : Symbol n V W m)
+    (u : 𝓢(CoordinateSpace N, V)) (z : CoordinateSpace N) :
+    quantizeSchwartzValue (a.coefficient ∘
+        ((fstL 2 ℝ _ _).comp e.toContinuousLinearEquiv.toContinuousLinearMap).prodMap
+          ((fstL 2 ℝ _ _).comp e.toContinuousLinearEquiv.toContinuousLinearMap)) u z =
+      quantizeSchwartzValue a.coefficient (SchwartzMap.withLpSliceLeftCLM ℂ (e z).snd
+        (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.symm.toContinuousLinearEquiv u))
+        (e z).fst := by
+  obtain ⟨C, -, hC⟩ := a.exists_bound_coefficient_slice (e z).fst
+  exact TauCeti.quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv e
+    (a.continuous_coefficient_slice _).aestronglyMeasurable hC u
+
+/-- `TauCeti.quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv` for a symbol: in the
+coordinates `e`, the uncut lift of `b` along the second coordinate acts on `u` by `Op(b)` on the
+slice of `u` at the first coordinate. -/
+theorem quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv (b : Symbol n' V W m)
+    (u : 𝓢(CoordinateSpace N, V)) (z : CoordinateSpace N) :
+    quantizeSchwartzValue (b.coefficient ∘
+        ((sndL 2 ℝ _ _).comp e.toContinuousLinearEquiv.toContinuousLinearMap).prodMap
+          ((sndL 2 ℝ _ _).comp e.toContinuousLinearEquiv.toContinuousLinearMap)) u z =
+      quantizeSchwartzValue b.coefficient (SchwartzMap.withLpSliceRightCLM ℂ (e z).fst
+        (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.symm.toContinuousLinearEquiv u))
+        (e z).snd := by
+  obtain ⟨C, -, hC⟩ := b.exists_bound_coefficient_slice (e z).snd
+  exact TauCeti.quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv e
+    (b.continuous_coefficient_slice _).aestronglyMeasurable hC u
+
+end Symbol
 
 end TauCeti

@@ -60,6 +60,8 @@ any dimension; the Morse indices are computed for finite-dimensional `V`, of com
   plus the complex dimension of the kernel of `q.flip + q` is `n`.
 * `TauCeti.leviForm_norm_sq`, `TauCeti.morseIndex_norm_sq_complex`: the Levi form of `‖z‖ ^ 2`
   is the inner product, and its Morse index is zero.
+* `TauCeti.extendRCLike_fderiv_norm_sq`: the complex-linear extension of the real differential
+  of `‖z‖ ^ 2` at `x` is `2 ⟪x, ·⟫_ℂ`.
 * `TauCeti.leviForm_norm_sq_comp_apply`, `TauCeti.leviForm_re_sq_comp_apply`: for a continuous
   complex linear `ℓ`, the Levi forms of `‖ℓ z‖ ^ 2` and of `(Re (ℓ z)) ^ 2` are `⟪ℓ v, ℓ w⟫_ℂ`
   and `⟪ℓ v, ℓ w⟫_ℂ / 2`.
@@ -201,6 +203,15 @@ theorem leviForm_norm_sq (x : E) : leviForm (fun z ↦ ‖z‖ ^ 2) x = innerₛ
   apply Complex.ext <;>
   simp [fderiv_fderiv_norm_sq_apply_complex, inner_smul_left, inner_smul_right] <;> ring
 
+/-- The complex-linear extension of the real differential of `‖·‖²` at `x`, twice the
+`(1, 0)`-part `∂‖·‖²`, is `2 ⟪x, ·⟫`. -/
+theorem extendRCLike_fderiv_norm_sq (x w : E) :
+    StrongDual.extendRCLike (𝕜 := ℂ) (fderiv ℝ (fun z : E ↦ ‖z‖ ^ 2) x) w = 2 * inner ℂ x w := by
+  -- The real inner product of the underlying real inner product space is `Re ⟪v, w⟫_ℂ`.
+  let := InnerProductSpace.complexToReal (G := E)
+  rw [StrongDual.extendRCLike_apply, (hasStrictFDerivAt_norm_sq x).hasFDerivAt.fderiv]
+  apply Complex.ext <;> simp [real_inner_eq_re_inner, inner_smul_right]
+
 /-- The Hessian quadratic form of the squared norm of a complex inner product space is
 `v ↦ 2 * ‖v‖ ^ 2`. -/
 theorem hessianQuadraticForm_norm_sq_complex (x v : E) :
@@ -329,18 +340,20 @@ theorem _root_.OrthonormalBasis.morseIndex_mul_norm_sq_add_re_sum_mul_inner_sq
     morseIndex (fun z ↦ a * ‖z‖ ^ 2 + (∑ j, c j * ⟪b j, z⟫_ℂ ^ 2).re) x =
       ∑ j, ((if a < ‖c j‖ then 1 else 0) + (if a < -‖c j‖ then 1 else 0)) := by
   classical
-  -- Rotating the coordinate `⟪b j, z⟫` by a unit `ω j` with `c j * ω j ^ 2 = -‖c j‖`, the real
+  -- Rotating the coordinate `⟪b j, z⟫` by a unit `ω j` with `c j * ω j ^ 2 = ‖c j‖`, the real
   -- and imaginary parts of the rotated coordinates diagonalize the Hessian.
-  choose ω hω hcω using fun j ↦ Complex.exists_norm_eq_one_mul_sq_eq_neg_norm (c j)
+  choose ω hω hcω using fun j ↦
+    Complex.exists_norm_eq_one_mul_pow_eq_norm (c j) two_ne_zero
   have hωω (j : ι) : ω j * conj (ω j) = 1 := by
     rw [mul_conj, normSq_eq_norm_sq, hω, one_pow, ofReal_one]
   rw [morseIndex_def, QuadraticForm.sigNeg_of_equiv_weightedSumSquares
-    (w := Sum.elim (fun j ↦ 2 * (a - ‖c j‖)) (fun j ↦ 2 * (a + ‖c j‖)))
+    (w := Sum.elim (fun j ↦ 2 * (a + ‖c j‖)) (fun j ↦ 2 * (a - ‖c j‖)))
     ⟨⟨b.rotatedRealCoords ω hωω, fun v ↦ ?_⟩⟩]
   · have hneg (j : ι) : 2 * (a - ‖c j‖) < 0 ↔ a < ‖c j‖ := by constructor <;> intro <;> linarith
     have hpos (j : ι) : 2 * (a + ‖c j‖) < 0 ↔ a < -‖c j‖ := by constructor <;> intro <;> linarith
     simp only [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, Finset.card_filter,
-      Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, ← Finset.sum_add_distrib, hneg, hpos]
+      Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Finset.sum_add_distrib, hneg, hpos]
+    exact add_comm _ _
   · have hhess :=
       hessianQuadraticForm_mul_norm_sq_add_re_sum_mul_sq (fun j ↦ innerSL ℂ (b j)) a c x v
     simp only [innerSL_apply_apply] at hhess

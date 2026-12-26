@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Yamabe.Sobolev
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.PowSign
 import TauCeti.Analysis.Variational.MinimizingSequence
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Rellich
 import TauCeti.MeasureTheory.Integral.AbsRpow
@@ -529,7 +530,7 @@ theorem norm_sq_le_of_integral_eq_one {q K : ℝ} (hn : 2 < finrank ℝ E) (hq :
 
 /-- On a nonempty closed manifold, for `2 ≤ q ≤ pₙ` there is a minimizing sequence of `Q^q_g` with
 unit `q`-th moments. -/
-private theorem exists_seq_integral_eq_one_tendsto_sInf [Nonempty M] {q : ℝ} (hq : 2 ≤ q)
+theorem exists_seq_integral_eq_one_tendsto_sInf [Nonempty M] {q : ℝ} (hq : 2 ≤ q)
     (hqp : q ≤ criticalExponent (finrank ℝ E)) :
     ∃ w : ℕ → SobolevH1 I M,
       (∀ k, ∫ x, |SobolevH1.toLp (w k) x| ^ q ∂riemannianVolume I M = 1) ∧
@@ -552,15 +553,15 @@ private theorem exists_seq_integral_eq_one_tendsto_sInf [Nonempty M] {q : ℝ} (
 
 omit [I.Boundaryless] in
 /-- In dimension `n > 2`, for `2 ≤ q`, a sequence in `H¹(M)` with unit `q`-th moments and
-convergent energies is bounded. -/
-private theorem isBounded_range_of_integral_eq_one {q c : ℝ} (hn : 2 < finrank ℝ E) (hq : 2 ≤ q)
+energies bounded above is bounded. -/
+theorem isBounded_range_of_integral_eq_one {q : ℝ} (hn : 2 < finrank ℝ E) (hq : 2 ≤ q)
     {w : ℕ → SobolevH1 I M}
     (hw : ∀ k, ∫ x, |SobolevH1.toLp (w k) x| ^ q ∂riemannianVolume I M = 1)
-    (hc : Tendsto (fun k ↦ energyForm I (w k) (w k)) atTop (𝓝 c)) :
+    (hc : BddAbove (range fun k ↦ energyForm I (w k) (w k))) :
     Bornology.IsBounded (range w) := by
   obtain ⟨K, hK, hS⟩ :=
     (CovariantDerivative.leviCivitaConnection I M).exists_nonneg_forall_neg_le_scalarCurvature
-  obtain ⟨C, hC⟩ := hc.bddAbove_range
+  obtain ⟨C, hC⟩ := hc
   have ha := conformalCoefficient_pos hn
   set V := riemannianTotalVolume I M ^ (1 - 2 / q)
   refine isBounded_iff_forall_norm_le.2
@@ -622,7 +623,8 @@ theorem exists_isMinOn_subcriticalYamabeQuotient [Nonempty M] {q : ℝ} (hq : 2 
         (integral_abs_toLp_rpow_eq_one_of_tendsto hq1 hqp hw hv ▸ one_pos))
     (fun _ _ _ hw hv hr ↦ hQ (integral_abs_toLp_rpow_eq_one_of_tendsto hq1 hqp hw hv) ▸
       energyForm_self_le_of_tendsto hv (hr.congr fun k ↦ hQ (hw k)))
-    huN (isBounded_range_of_integral_eq_one hn hq huN (hu.congr fun k ↦ hQ (huN k))) hu
+    huN (isBounded_range_of_integral_eq_one hn hq huN
+      (hu.congr fun k ↦ hQ (huN k)).bddAbove_range) hu
   have hzN := integral_abs_toLp_rpow_eq_one_of_tendsto hq1 hqp (w := fun k ↦ u (φ k))
     (fun k ↦ huN (φ k)) hz
   -- The absolute value of `z` has the same moment and no larger energy, so it attains `Y_q`.
@@ -689,7 +691,6 @@ theorem exists_subcriticalYamabeQuotient_eq_sInf_and_energyForm_eq [Nonempty M] 
   congr 1
   refine integral_congr_ae (hw0.mono fun x hx ↦ ?_)
   dsimp only
-  rw [abs_of_nonneg hx, ← Real.rpow_add_one' hx (by linarith)]
-  ring_nf
+  rw [Real.abs_rpow_sub_two_mul_of_nonneg (one_lt_two.trans_le hq).ne' hx]
 
 end TauCeti.Yamabe

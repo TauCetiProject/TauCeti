@@ -15,7 +15,8 @@ public import TauCeti.Data.ZMod.IntUnitsPower
 The first-order Rademacher projection retains exactly the singleton Walsh coefficients. It is
 an idempotent linear map, with range the sums of coordinate signs times arbitrary vectors.
 These identities allow estimates for randomized martingale differences to be applied to the
-first-order projection.
+first-order projection. Under the uniform-average dual pairing, the projection
+transposes to the same projection on dual-valued functions.
 
 The vector-valued Walsh expansion and coefficients come from
 `TauCeti.Analysis.Fourier.BooleanCube.Walsh`. The projection composes the sign-cube extractor
@@ -27,6 +28,7 @@ Hytönen, van Neerven, Veraar and Weis, *Analysis in Banach Spaces I*, §4.3, pp
 public section
 
 open Finset
+open scoped BigOperators
 
 namespace TauCeti
 
@@ -36,7 +38,7 @@ theorem walshCoeff_singleton_eq_rademacherCoeff {ι E : Type*} [Fintype ι] [Dec
     walshCoeff f {i} = rademacherCoeff ℝ (f ∘ signCubeEquiv ι) i := by
   rw [walshCoeff_eq_inv_card_smul_sum, rademacherCoeff_apply,
     ← Fintype.card_congr (signCubeEquiv ι), ← (signCubeEquiv ι).sum_comp]
-  simp only [walsh_singleton_signCubeEquiv, Int.cast_smul_eq_zsmul, Units.smul_def,
+  simp only [walsh_singleton_signCubeEquiv_smul, Units.smul_def,
     Function.comp_apply]
 
 variable {ι E F : Type*} [Fintype ι] [DecidableEq ι]
@@ -63,6 +65,25 @@ noncomputable def rademacherProjection :
     LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.proj_apply, hprecomp,
     walshCoeff_singleton_eq_rademacherCoeff]
 
+/-- Reindexing the coordinates of a Boolean cube commutes with the Rademacher projection. -/
+theorem _root_.Equiv.rademacherProjection_comp_piCongrLeft
+    {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (e : ι ≃ κ) (f : (κ → ZMod 2) → E) :
+    rademacherProjection (f ∘ Equiv.piCongrLeft (fun _ ↦ ZMod 2) e) =
+      rademacherProjection f ∘ Equiv.piCongrLeft (fun _ ↦ ZMod 2) e := by
+  let r := Equiv.piCongrLeft (fun _ ↦ ZMod 2) e
+  ext x
+  simp only [rademacherProjection_apply, Function.comp_apply]
+  refine Fintype.sum_equiv e _ _ fun i ↦ ?_
+  rw [walsh_singleton, walsh_singleton, Equiv.piCongrLeft_apply_apply]
+  congr 1
+  rw [walshCoeff_eq_inv_card_smul_sum, walshCoeff_eq_inv_card_smul_sum,
+    Fintype.card_congr r, ← r.sum_comp]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro y _
+  simp [r, walsh_singleton]
+
 /-- The Rademacher projection retains exactly the singleton Walsh coefficients. -/
 @[simp] theorem walshCoeff_rademacherProjection (f : (ι → ZMod 2) → E) (S : Finset ι) :
     walshCoeff (rademacherProjection f) S = if S.card = 1 then walshCoeff f S else 0 := by
@@ -83,7 +104,7 @@ noncomputable def rademacherProjection :
   have h : (fun x ↦ ∑ i, walsh {i} x • v i) ∘ signCubeEquiv ι =
       (fun ε : ι → ℤˣ ↦ ∑ i, ε i • v i) := by
     ext ε
-    simp [Int.cast_smul_eq_zsmul, Units.smul_def]
+    exact sum_walsh_singleton_signCubeEquiv_smul ε v
   ext x
   simp only [rademacherProjection_apply, walshCoeff_singleton_eq_rademacherCoeff,
     h, rademacherCoeff_sum_units_smul]
@@ -136,5 +157,28 @@ theorem _root_.LinearMap.map_rademacherProjection (L : E →ₗ[ℝ] F) (f : (ι
     (x : ι → ZMod 2) :
     L (rademacherProjection f x) = rademacherProjection (fun y ↦ L (f y)) x := by
   simp [rademacherProjection_apply, map_sum, LinearMap.map_walshCoeff]
+
+/-- The first-order projection transposes to the same projection on dual-valued functions
+under the uniform-average pairing. No reflexivity or completeness is required. -/
+theorem expect_apply_rademacherProjection {ι E : Type*} [Fintype ι] [DecidableEq ι]
+    [AddCommMonoid E] [Module ℝ E] [TopologicalSpace E]
+    (g : (ι → ZMod 2) → StrongDual ℝ E) (f : (ι → ZMod 2) → E) :
+    (𝔼 x, g x (rademacherProjection f x)) =
+      𝔼 x, rademacherProjection g x (f x) := by
+  simp only [Finset.expect_univ, rademacherProjection_apply,
+    walshCoeff_eq_inv_card_smul_sum, map_sum, map_smul,
+    sum_apply, smul_apply, smul_eq_mul]
+  congr 1
+  simp only [Finset.mul_sum]
+  rw [Finset.sum_comm]
+  conv_rhs => rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro x _
+  apply Finset.sum_congr rfl
+  intro y _
+  ring
 
 end TauCeti

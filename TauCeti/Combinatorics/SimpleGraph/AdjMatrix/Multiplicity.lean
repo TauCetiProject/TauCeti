@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
+public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
@@ -49,6 +50,11 @@ theorem adjEigenMultiplicity_eq_card [DecidableEq V] (θ : ℝ) :
       WithLp.coe_linearEquiv, mulVecLin_apply, adjEigenvalues_def, RCLike.ofReal_real_eq_id,
       id_eq] using hu i
   rw [adjEigenMultiplicity_def, b.finrank_eigenspace_eq_card hb]
+
+/-- The multiplicity of `θ` is its number of occurrences in the adjacency spectrum. -/
+theorem adjEigenMultiplicity_eq_count_adjSpectrum [DecidableEq V] (θ : ℝ) :
+    G.adjEigenMultiplicity θ = G.adjSpectrum.count θ := by
+  rw [count_adjSpectrum, toLin'_apply', adjEigenMultiplicity_def]
 
 /-- Adjacency multiplicity counts the indices of the sorted eigenvalue list equal to `θ`. -/
 theorem adjEigenMultiplicity_eq_card_filter [DecidableEq V] (θ : ℝ)

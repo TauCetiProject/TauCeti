@@ -54,7 +54,8 @@ of the relative `K₁` of `A`, it compares relative `K₁` over different scalar
 
 ## Main results
 
-* `TauCeti.mem_unitizationGLFstOne_iff`: membership means that the scalar part is the identity.
+* `TauCeti.mem_unitizationGLFstOne_iff`: membership means that the scalar part is the identity;
+  `TauCeti.map_fst_eq_one_of_mem_unitizationGLFstOne` states this with `Matrix.map`.
 * `TauCeti.unitizationGLRetract_mem_unitizationGLFstOne`, `TauCeti.unitizationGLRetract_of_mem`:
   the retraction lands in `unitizationGLFstOne R A n` and fixes it.
 * `TauCeti.stabilizeGL_mem_unitizationGLFstOne`: stabilization preserves the identity scalar part.
@@ -63,6 +64,8 @@ of the relative `K₁` of `A`, it compares relative `K₁` over different scalar
   and the retraction preserve unitary matrices.
 * `TauCeti.units_map_unitizationGLFstOneEquiv_symm`: the inverse isomorphisms for two scalar rings
   `R → S` are compatible with `Unitization R A → Unitization S A`.
+* `TauCeti.map_map_starMap_eq_map_map_fst`: for an extension `0 → J → A → Q → 0`, a matrix over
+  `J⁺` is its scalar part modulo `J`.
 * `TauCeti.mem_range_starMap_of_map_starMap_eq_map_algebraMap`: for an extension
   `0 → J → A → Q → 0`, the entries of a matrix over `A⁺` congruent to a scalar matrix modulo `J`
   lie in the image of `J⁺`.
@@ -113,7 +116,7 @@ theorem mem_unitizationGLFstOne_iff {u : GL n (Unitization R A)} :
 
 /-- An invertible matrix in `unitizationGLFstOne` has identity scalar part, stated entrywise with
 `Matrix.map` rather than `RingHom.mapMatrix`. -/
-private theorem map_fst_of_mem {u : GL n (Unitization R A)}
+theorem map_fst_eq_one_of_mem_unitizationGLFstOne {u : GL n (Unitization R A)}
     (hu : u ∈ unitizationGLFstOne R A n) :
     (u : Matrix n n (Unitization R A)).map (fun x ↦ x.fst) = 1 := by
   ext i j
@@ -129,13 +132,15 @@ private def toQuasiregular (u : unitizationGLFstOne R A n) :
   val_inv := PreQuasiregular.equiv.symm.injective <| by
     simp only [PreQuasiregular.equiv_symm_apply, PreQuasiregular.val_mul,
       PreQuasiregular.val_one]
-    exact Matrix.map_snd_add_map_snd_add_mul_eq_zero (map_fst_of_mem u.property)
-      (map_fst_of_mem u⁻¹.property) (by simp)
+    exact Matrix.map_snd_add_map_snd_add_mul_eq_zero
+      (map_fst_eq_one_of_mem_unitizationGLFstOne u.property)
+      (map_fst_eq_one_of_mem_unitizationGLFstOne u⁻¹.property) (by simp)
   inv_val := PreQuasiregular.equiv.symm.injective <| by
     simp only [PreQuasiregular.equiv_symm_apply, PreQuasiregular.val_mul,
       PreQuasiregular.val_one]
-    exact Matrix.map_snd_add_map_snd_add_mul_eq_zero (map_fst_of_mem u⁻¹.property)
-      (map_fst_of_mem u.property) (by simp)
+    exact Matrix.map_snd_add_map_snd_add_mul_eq_zero
+      (map_fst_eq_one_of_mem_unitizationGLFstOne u⁻¹.property)
+      (map_fst_eq_one_of_mem_unitizationGLFstOne u.property) (by simp)
 
 private theorem val_val_toQuasiregular (u : unitizationGLFstOne R A n) :
     (toQuasiregular u).val.val =
@@ -168,15 +173,16 @@ def unitizationGLFstOneEquiv :
   invFun := ofQuasiregular
   left_inv u := Subtype.ext <| Units.ext <| by
     rw [coe_ofQuasiregular, val_val_toQuasiregular]
-    exact Matrix.one_add_map_inr_map_snd (map_fst_of_mem u.property)
+    exact Matrix.one_add_map_inr_map_snd (map_fst_eq_one_of_mem_unitizationGLFstOne u.property)
   right_inv x := Units.ext <| PreQuasiregular.equiv.symm.injective <| by
     simp only [PreQuasiregular.equiv_symm_apply, val_val_toQuasiregular, coe_ofQuasiregular]
     exact Matrix.map_snd_one_add_map_inr _
   map_mul' u v := Units.ext <| PreQuasiregular.equiv.symm.injective <| by
     simp only [PreQuasiregular.equiv_symm_apply, Units.val_mul, PreQuasiregular.val_mul,
       val_val_toQuasiregular, Subgroup.coe_mul]
-    exact Matrix.map_snd_mul_of_map_fst_eq_one (map_fst_of_mem u.property)
-      (map_fst_of_mem v.property)
+    exact Matrix.map_snd_mul_of_map_fst_eq_one
+      (map_fst_eq_one_of_mem_unitizationGLFstOne u.property)
+      (map_fst_eq_one_of_mem_unitizationGLFstOne v.property)
 
 variable {R A n}
 
@@ -339,6 +345,21 @@ variable {R J A Q : Type*} [CommSemiring R] [StarRing R]
   [NonUnitalSemiring Q] [StarRing Q] [Module R Q] [IsScalarTower R Q Q] [SMulCommClass R Q Q]
   [StarModule R Q] {n : Type*} [Fintype n] [DecidableEq n]
 
+/-- If `π ∘ ι = 0`, as for an extension `0 → J → A → Q → 0`, then `π⁺ ∘ ι⁺` sends an element of
+`J⁺` to its scalar part. -/
+theorem starMap_starMap_eq_algebraMap_fst {ι : J →⋆ₙₐ[R] A} {π : A →⋆ₙₐ[R] Q}
+    (h : ∀ a, π (ι a) = 0) (x : Unitization R J) :
+    starMap π (starMap ι x) = algebraMap R (Unitization R Q) x.fst := by
+  ext <;> simp [h]
+
+/-- **Matrices over the ideal are scalar modulo the ideal.** If `π ∘ ι = 0`, as for an extension
+`0 → J → A → Q → 0`, then `π⁺ ∘ ι⁺` sends a matrix over `J⁺` to its scalar part. -/
+theorem map_map_starMap_eq_map_map_fst {ι : J →⋆ₙₐ[R] A} {π : A →⋆ₙₐ[R] Q}
+    (h : ∀ a, π (ι a) = 0) {l m : Type*} (M : Matrix l m (Unitization R J)) :
+    (M.map (starMap ι)).map (starMap π) =
+      (M.map (fstHom R J)).map (algebraMap R (Unitization R Q)) :=
+  Matrix.ext fun i j ↦ starMap_starMap_eq_algebraMap_fst h (M i j)
+
 /-- **Matrices congruent to a scalar matrix modulo an ideal.** Let `π : A → Q` vanish only on the
 image of `ι : J → A`, as for an extension `0 → J → A → Q → 0`. The entries of a matrix over `A⁺`
 which `π⁺` sends to a scalar matrix lie in the image of `ι⁺`. -/
@@ -415,7 +436,7 @@ theorem unitizationGLFstOneEquivGL_apply (u : unitizationGLFstOne R A n) :
       Units.map ((lift (NonUnitalAlgHom.id R A) : Unitization R A →+* A).mapMatrix
         (m := n)).toMonoidHom u := by
   ext i j
-  have h := congr_fun₂ (map_fst_of_mem u.property) i j
+  have h := congr_fun₂ (map_fst_eq_one_of_mem_unitizationGLFstOne u.property) i j
   simp only [Matrix.map_apply, Matrix.one_apply] at h
   simp [unitizationGLFstOneEquivGL, Matrix.one_apply, h, apply_ite (algebraMap R A)]
 

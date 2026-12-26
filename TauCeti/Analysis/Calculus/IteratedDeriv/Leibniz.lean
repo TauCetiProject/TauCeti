@@ -39,8 +39,15 @@ set with unique derivatives), Leibniz's rule
 * `ContDiffAt.iteratedDeriv_pow_sub_smul_eq_zero` and
   `TauCeti.iteratedDeriv_prod_pow_sub_smul_eq_zero`: derivatives of order `< m a` at `a` vanish
   when a `C^k` function is multiplied by `(z - a) ^ n` or `∏ b ∈ S, (z - b) ^ m b`.
+* `TauCeti.iteratedDeriv_smul_eq_zero`: multiplying a function whose derivatives of order at most
+  `k` vanish at a point by a `C^k` function, with values in the scalars or in a normed algebra,
+  preserves the vanishing of the `k`-th derivative.
+* `Finset.norm_iteratedDeriv_prod_sub_le`: a bound for the derivatives of `y ↦ ∏ i ∈ s, (y - r i)`
+  at a point whose distance to every root `r i` is at most `h`.
 * `TauCeti.iteratedDeriv_two_fun_mul`: the second-order case of Leibniz's rule,
   `(f g)'' = f'' g + 2 f' g' + f g''` for `f`, `g` that are `C²` at `x`.
+* `TauCeti.iteratedDeriv_three_fun_mul`, `TauCeti.iteratedDeriv_four_fun_mul`: the third- and
+  fourth-order cases.
 * `TauCeti.iteratedDeriv_succ_id_smul`: Leibniz's rule for `z ↦ z • h z`,
   `(z • h z)⁽ⁿ⁺¹⁾ = x • h⁽ⁿ⁺¹⁾ + (n + 1) • h⁽ⁿ⁾`.
 * `TauCeti.inv_factorial_smul_iteratedDeriv_succ_pow_smul`: Leibniz's rule for `z ↦ zⁿ • h z`
@@ -152,6 +159,40 @@ theorem iteratedDeriv_prod_pow_sub_smul_eq_zero (S : Finset 𝕜) (m : 𝕜 → 
     (by fun_prop : ContDiffAt 𝕜 k (fun z : 𝕜 ↦ ∏ b ∈ S.erase a, (z - b) ^ m b) a).smul hra
   exact hr'.iteratedDeriv_pow_sub_smul_eq_zero hk
 
+/-- If the derivatives of order at most `k` of `v` vanish at `x`, then so does the derivative of
+order `k` of `z ↦ u z • v z`, for `u` and `v` which are `C^k` at `x`. The values of `u` may lie in
+any normed algebra acting on those of `v`. In particular, multiplying a function which is flat at
+`x` by a smooth function gives a function which is flat at `x`. -/
+theorem iteratedDeriv_smul_eq_zero {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] [Module A E]
+    [IsBoundedSMul A E] [IsScalarTower 𝕜 A E] {u : 𝕜 → A} {v : 𝕜 → E} {x : 𝕜} {k : ℕ}
+    (hu : ContDiffAt 𝕜 k u x) (hv : ContDiffAt 𝕜 k v x) (h : ∀ i ≤ k, iteratedDeriv i v x = 0) :
+    iteratedDeriv k (fun z ↦ u z • v z) x = 0 := by
+  have := iteratedDerivWithin_smul (Set.mem_univ x) uniqueDiffOn_univ hu.contDiffWithinAt
+    hv.contDiffWithinAt
+  simp only [iteratedDerivWithin_univ] at this
+  refine this.trans (Finset.sum_eq_zero fun i _ ↦ ?_)
+  rw [h _ (Nat.sub_le k i), smul_zero, smul_zero]
+
+/-- If `‖x - r i‖ ≤ h` for every `i ∈ s`, then the `m`-th derivative of `y ↦ ∏ i ∈ s, (y - r i)` at
+`x` has norm at most `(#s).descFactorial m * h ^ (#s - m)`. The `r i` need not be distinct. -/
+theorem _root_.Finset.norm_iteratedDeriv_prod_sub_le {ι : Type*} (s : Finset ι) (r : ι → 𝕜)
+    {x : 𝕜} {h : ℝ} (hr : ∀ i ∈ s, ‖x - r i‖ ≤ h) (m : ℕ) :
+    ‖iteratedDeriv m (fun y ↦ ∏ i ∈ s, (y - r i)) x‖ ≤
+      s.card.descFactorial m * h ^ (s.card - m) := by
+  classical
+  induction m generalizing s with
+  | zero => simpa [norm_prod] using Finset.prod_le_prod₀ (fun i _ ↦ norm_nonneg (x - r i)) hr
+  | succ m ih =>
+    have hd : deriv (fun y ↦ ∏ i ∈ s, (y - r i)) = fun y ↦ ∑ i ∈ s, ∏ l ∈ s.erase i, (y - r l) :=
+      funext fun y ↦ by rw [deriv_fun_finsetProd fun i _ ↦ by fun_prop]; simp
+    rw [iteratedDeriv_succ', hd, iteratedDeriv_fun_sum fun i _ ↦ by fun_prop]
+    calc _ ≤ ∑ _i ∈ s, ((s.card - 1).descFactorial m * h ^ (s.card - 1 - m) : ℝ) :=
+          norm_sum_le_of_le _ fun i hi ↦ by
+            simpa only [Finset.card_erase_of_mem hi] using
+              ih (s.erase i) fun l hl ↦ hr l (Finset.mem_of_mem_erase hl)
+      _ = _ := by cases hs : s.card <;> simp [hs, Nat.zero_descFactorial_succ, mul_assoc,
+          Nat.succ_descFactorial_succ, -Nat.descFactorial_succ]
+
 /-- **The second-order product rule**: for `f`, `g` that are `C²` at `x`,
 `(f g)'' = f'' g + 2 f' g' + f g''` at `x`. -/
 theorem iteratedDeriv_two_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] {f g : 𝕜 → A}
@@ -162,6 +203,35 @@ theorem iteratedDeriv_two_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.choose_zero_right,
     Nat.choose_one_right, Nat.choose_self, Nat.cast_one, Nat.cast_ofNat, iteratedDeriv_zero,
     iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul, mul_assoc]
+  abel
+
+/-- **The third-order product rule**: for `f`, `g` that are `C³` at `x`,
+`(f g)''' = f''' g + 3 f'' g' + 3 f' g'' + f g'''` at `x`. -/
+theorem iteratedDeriv_three_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] {f g : 𝕜 → A}
+    {x : 𝕜} (hf : ContDiffAt 𝕜 3 f x) (hg : ContDiffAt 𝕜 3 g x) :
+    iteratedDeriv 3 (fun t => f t * g t) x =
+      iteratedDeriv 3 f x * g x + 3 * (iteratedDeriv 2 f x * deriv g x) +
+        3 * (deriv f x * iteratedDeriv 2 g x) + f x * iteratedDeriv 3 g x := by
+  rw [iteratedDeriv_fun_mul hf hg]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.choose_zero_right,
+    Nat.choose_one_right, Nat.choose_self, Nat.cast_one, Nat.cast_ofNat, iteratedDeriv_zero,
+    iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul, mul_assoc]
+  norm_num [Nat.choose]
+  abel
+
+/-- **The fourth-order product rule**: for `f`, `g` that are `C⁴` at `x`,
+`(f g)⁽⁴⁾ = f⁽⁴⁾ g + 4 f''' g' + 6 f'' g'' + 4 f' g''' + f g⁽⁴⁾` at `x`. -/
+theorem iteratedDeriv_four_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] {f g : 𝕜 → A}
+    {x : 𝕜} (hf : ContDiffAt 𝕜 4 f x) (hg : ContDiffAt 𝕜 4 g x) :
+    iteratedDeriv 4 (fun t => f t * g t) x =
+      iteratedDeriv 4 f x * g x + 4 * (iteratedDeriv 3 f x * deriv g x) +
+        6 * (iteratedDeriv 2 f x * iteratedDeriv 2 g x) +
+        4 * (deriv f x * iteratedDeriv 3 g x) + f x * iteratedDeriv 4 g x := by
+  rw [iteratedDeriv_fun_mul hf hg]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.choose_zero_right,
+    Nat.choose_one_right, Nat.choose_self, Nat.cast_one, Nat.cast_ofNat, iteratedDeriv_zero,
+    iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul, mul_assoc]
+  norm_num [Nat.choose]
   abel
 
 /-- **Leibniz's rule for multiplication by the variable**: for `h` that is `Cⁿ⁺¹` at `x`,

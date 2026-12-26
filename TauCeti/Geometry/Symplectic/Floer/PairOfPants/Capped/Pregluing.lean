@@ -11,6 +11,9 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Error
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Chart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Gluing
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
+import TauCeti.MeasureTheory.Function.Lp.FiniteFamily
 
 /-!
 # Pre-gluing PSS planes into the ends of a pair of pants
@@ -24,7 +27,9 @@ break into a Floer pair of pants `u` for the pair-of-pants datum of `H` and, on 
 negative PSS plane `v_q` for the end Hamiltonian `H'_q = TauCeti.Floer.positiveEndHamiltonian H q`,
 read in the end coordinates of the plane (`TauCeti.Floer.PSSPlane.endComponent`). Gluing such a
 broken configuration back starts from an approximate solution. This file constructs it and proves
-that its error is exponentially small in `L²`, for a symplectic vector space target `(V, ω)`.
+that its error is exponentially small, in `L²` and in `Lᵖ` of the cylindrical metric, and that its
+`t`-derivative is bounded in that metric uniformly in the gluing parameter, for a symplectic vector
+space target `(V, ω)`.
 
 * **The pre-glued map.** `TauCeti.Floer.preglueEnds x u v R` pre-glues `v_q` into the end `q` of
   `u`, through the orbit `x_q`, at all three ends, by the pre-glued pair of pants
@@ -54,6 +59,21 @@ that its error is exponentially small in `L²`, for a symplectic vector space ta
   necks it is the cylindrical pre-gluing error of each end
   (`TauCeti.SymplecticForm.exists_eventually_norm_floerOperator_preglueEnd_comp_le_of_Iio`), read
   back on `S` through the band coordinates of the end.
+* **The inputs of the Newton iteration.** The correction of the pre-glued map to a solution is the
+  Newton iteration in the cylindrical metric `ρ (ds² + dt²)` of `S`, for `2 < p < ∞`, as for a
+  Floer cylinder glued at one end of a pair of pants
+  (`TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floerConformal_add`). Besides
+  uniformly bounded right inverses it needs two estimates uniform in `R`, both proved here. The
+  defect `ρ^(-1/2) F(w_R)` of the pre-glued map is `O(e^{-κ R})` in `Lᵖ(S, ρ ds dt)` (in the
+  namespace `TauCeti.SymplecticForm`,
+  `exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnds_le`),
+  by the same decomposition into the errors on the three necks, each read back on `S` in the
+  weighted norm (`TauCeti.Floer.memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator`).
+  The `t`-derivative `ρ^(-1/2) ∂t w_R` is bounded independently of `R`
+  (`TauCeti.Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnds_apply_le`):
+  on each end the pre-glued map is the map pre-glued at that end alone, whose derivative is
+  bounded (`TauCeti.Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le`),
+  and below the height `0` of every end it is `u`.
 
 The almost complex structures `J_R` of the sphere are any family which is the pair-of-pants
 structure `J_p` where every signed longitudinal coordinate is at most `2R - 2`, and the plane
@@ -62,8 +82,10 @@ of the capped family are of this kind
 (`TauCeti.Floer.cappedAlmostComplex_eq_pairOfPantsAlmostComplex`,
 `TauCeti.Floer.cappedAlmostComplex_cylindricalEndLift_endSign_mul_add`).
 
-A right inverse of the linearized operator along the pre-glued map bounded uniformly in `R`, and
-the Newton iteration correcting it to a solution, are not treated here.
+A right inverse of the linearized operator along the pre-glued map bounded uniformly in `R` is
+not treated here, and neither is the Newton iteration itself: the structures `J_R` depend on `R`,
+while `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floerConformal_add` is stated for
+a family of maps with fixed structures.
 
 ## Main definitions
 
@@ -79,6 +101,11 @@ the Newton iteration correcting it to a solution, are not treated here.
 * `TauCeti.Floer.contDiffOn_preglueEnds`: the pre-glued map is smooth on `S`.
 * `TauCeti.SymplecticForm.exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnds_le`: the
   capped pre-gluing error is exponentially small in `L²`.
+* `exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnds_le` (in the
+  namespace `TauCeti.SymplecticForm`): the capped pre-gluing error is exponentially small in `Lᵖ`
+  of the cylindrical metric.
+* `TauCeti.Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnds_apply_le`: the
+  `t`-derivative of the pre-glued map is bounded in the cylindrical metric, uniformly in `R`.
 
 ## References
 
@@ -94,6 +121,7 @@ the Newton iteration correcting it to a solution, are not treated here.
 public section
 
 open Filter Set Topology Function ContinuousLinearMap MeasureTheory TauCeti.ThricePuncturedSphere
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -207,6 +235,55 @@ theorem contDiffOn_preglueEnds {n : ℕ∞} (hx : ∀ q, ContDiff ℝ n (x q))
   contDiffOn_preglueEnd (hx inf) (hxp inf) (contDiffOn_preglueEnd (hx one) (hxp one)
     (contDiffOn_preglueEnd (hx zero) (hxp zero) hu (hv zero) (hvp zero) hR) (hv one) (hvp one) hR)
     (hv inf) (hvp inf) hR
+
+/-- **The `t`-derivative of the map pre-glued at all three ends is bounded in the metric.** Let `u`
+be differentiable on `S` with derivative at most `B` in the cylindrical metric `ρ (ds² + dt²)`, and
+for each end `q` let `v_q` be differentiable with derivative at most `B`, of period one in `t`, and
+`x_q` a loop of period one. Suppose that `u ∘ φ'_q` converges to `x_q` in `C¹` at the exponential
+rate `κ ≥ 0` as `s → ∞`, and `v_q` to `x_q` in `C⁰` as `s → -∞`. Then `ρ^(-1/2) ∂t w_R` is bounded
+on `S` independently of `R`, for the pair of pants pre-glued at all three ends
+`w_R = preglueEnds x u v R`. Together with the small defect (in the namespace
+`TauCeti.SymplecticForm`,
+`exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnds_le`) this is the
+input of the Newton iteration in the cylindrical metric that the maps `w_R` need besides uniformly
+bounded right inverses. -/
+theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnds_apply_le
+    {X : Puncture → ℝ → V} (hx : ∀ q t, HasDerivAt (x q) (X q t) t)
+    (hxp : ∀ q, Periodic (x q) 1) (hu : DifferentiableOn ℝ u thricePuncturedSphereReal)
+    (hv : ∀ q, Differentiable ℝ (v q)) (hvp : ∀ q s, Periodic (fun t ↦ v q (s, t)) 1)
+    {B C κ : ℝ} (hκ : 0 ≤ κ)
+    (huB : ∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
+    (hvB : ∀ q z, ‖fderiv ℝ (v q) z‖ ≤ B)
+    (hux : ∀ q, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ positiveEndChart q) (s, t) - x q t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ q, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        (X q t)‖ ≤ C * Real.exp (-(κ * s)))
+    (hvx : ∀ q, ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖v q (s, t) - x q t‖ ≤ C * Real.exp (κ * s)) :
+    ∃ B', ∀ᶠ R in atTop, ∀ z ∈ thricePuncturedSphereReal,
+      ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnds x u v R) z (0, 1)‖ ≤ B' := by
+  -- On each end the map pre-glued at all three ends is the map pre-glued at that end.
+  have hend (q : Puncture) := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le
+    (q := q) (hx q) (hxp q) hu (hv q) (hvp q) hκ huB (hvB q) (hux q) (hdux q) (hvx q)
+  choose B' hB' using hend
+  refine ⟨∑ q, max (B' q) 0, ?_⟩
+  filter_upwards [eventually_all.2 hB', eventually_gt_atTop 1] with R hR hR1 z hz
+  have hsum (q : Puncture) : B' q ≤ ∑ q, max (B' q) 0 :=
+    (le_max_left _ _).trans <|
+      Finset.single_le_sum (fun q _ ↦ le_max_right (B' q) 0) (Finset.mem_univ q)
+  by_cases hq : ∃ q, 0 < (positiveEndCoord q z).1
+  · -- Beyond the height `0` of the end `q`, use the bound for the map pre-glued at `q`.
+    obtain ⟨q, hq⟩ := hq
+    rw [(preglueEnds_eventuallyEq_preglueEnd hz hq hR1).fderiv_eq]
+    exact (hR q z hz).trans (hsum q)
+  · -- Below the height `0` of every end, the pre-glued map is `u` near `z`, as is the map
+    -- pre-glued at the end `zero`.
+    push Not at hq
+    rw [((preglueEnds_eventuallyEq_of_forall_lt hz fun q ↦ by linarith [hq q]).trans
+      (preglueEnd_eventuallyEq_of_lt (ne_endCenter hz zero)
+        (by linarith [hq zero])).symm).fderiv_eq]
+    exact (hR zero z hz).trans (hsum zero)
 
 end Floer
 
@@ -518,6 +595,96 @@ private theorem norm_scaledEndError_preglueEnds_le (ω : SymplecticForm V)
     exact mul_le_mul_of_nonneg_left (hc ζ ⟨⟨by linarith [hζ.1.1], by linarith [hζ.1.2]⟩, hζ.2⟩)
       (by positivity)
 
+/-- **The capped pre-gluing error, end by end.** Under the hypotheses of
+`TauCeti.SymplecticForm.exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnds_le`, there
+are constants `c_q` such that for every large `R` the capped Floer operator of the pre-glued map
+`w_R` is almost everywhere on `S` the sum over the ends `q` of `λ⁻¹ 1_N Φ_q` read in the band
+coordinates of `q`, where `N = [R - 1, R + 1] × [0, 1]` is the neck and the scaled end error `Φ_q`
+of `w_R ∘ φ'_q` is continuous on `N` and at most `c_q e^{-κ R}` there. -/
+private theorem exists_eventually_ae_eq_sum_and_norm_scaledEndError_le (ω : SymplecticForm V)
+    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q)))
+    {J : ℝ → ℝ × ℝ → V → AlmostComplexStructure V} {Jp : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Jv : Puncture → ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V}
+    (hJe : ∀ q, Continuous (uncurry fun t y ↦ (Je q t y).toLinearMap.toContinuousLinearMap))
+    (hJp : ∀ R z, (∀ q, (positiveEndCoord q z).1 ≤ 2 * R - 2) → J R z = Jp z)
+    (hJv : ∀ R q y, 2 - 2 * R ≤ y.1 → J R (positiveEndChart q (y + (2 * R, 0))) = Jv q y)
+    {T : ℝ} (hJpe : ∀ q (ζ : ℝ × ℝ), T ≤ ζ.1 → Jp (positiveEndChart q ζ) = Je q ζ.2)
+    (hJve : ∀ q (ζ : ℝ × ℝ), ζ.1 ≤ -T → Jv q ζ = Je q ζ.2)
+    (hx : ∀ q t, HasDerivAt (x q)
+      (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x q t)) t)
+    (hxp : ∀ q, Periodic (x q) 1) (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hv : ∀ q, ContDiff ℝ 1 (v q)) (hvp : ∀ q s, Periodic (fun t ↦ v q (s, t)) 1)
+    (huF : ∀ z ∈ thricePuncturedSphereReal,
+      ω.floerOperator (fun z y ↦ (Jp z y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y Complex.I)
+        u z = 0)
+    (hvF : ∀ q y, ω.floerOperator (fun z y ↦ (Jv q z y).toLinearMap.toContinuousLinearMap)
+      (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
+      (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) Complex.I) (v q) y = 0)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ q, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖u (positiveEndChart q (s, t)) - x q t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ q, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x q t))‖ ≤
+          C * Real.exp (-(κ * s)))
+    (hvx : ∀ q, ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖v q (s, t) - x q t‖ ≤ C * Real.exp (κ * s))
+    (hdvx : ∀ q, ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (v q) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x q t))‖ ≤
+          C * Real.exp (κ * s)) :
+    ∃ c : Puncture → ℝ, ∀ᶠ R in atTop, 1 ≤ R ∧
+      (∀ q, ContinuousOn
+          (scaledEndError ω q (fun t y ↦ (Je q t y).toLinearMap.toContinuousLinearMap)
+            (positiveEndHamiltonian H q) (preglueEnds x u v R ∘ positiveEndChart q))
+          (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1) ∧
+        ∀ ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1,
+          ‖scaledEndError ω q (fun t y ↦ (Je q t y).toLinearMap.toContinuousLinearMap)
+            (positiveEndHamiltonian H q) (preglueEnds x u v R ∘ positiveEndChart q) ζ‖ ≤
+            c q * Real.exp (-(κ * R))) ∧
+      ω.floerOperator (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ cappedPerturbation 1 (2 * R - 4) H (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ cappedPerturbation 1 (2 * R - 4) H (Complex.equivRealProdCLM.symm z) y
+            Complex.I) (preglueEnds x u v R) =ᵐ[volume.restrict thricePuncturedSphereReal]
+        ∑ q, fun z ↦ (positiveEndChartScale q (endBandCoord q z))⁻¹ •
+          (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1).indicator
+            (scaledEndError ω q (fun t y ↦ (Je q t y).toLinearMap.toContinuousLinearMap)
+              (positiveEndHamiltonian H q) (preglueEnds x u v R ∘ positiveEndChart q))
+            (endBandCoord q z) := by
+  have hHe (q : Puncture) := contDiff_uncurry_positiveEndHamiltonian (hHs q)
+  have hx₁ (q : Puncture) : ContDiff ℝ 1 (x q) :=
+    ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField ((hHe q).of_le (by norm_num)) (hx q)
+  have hT₂ : 2 ≤ max T 2 := le_max_right T 2
+  -- On the neck of each end, the cylindrical Floer operator of the end along the pair of pants
+  -- pre-glued at that end is at most `C' e^{-κ R}`, and the end structures are bounded there.
+  have hneck (q : Puncture) := exists_eventually_norm_floerOperator_preglueEnd_comp_le_of_plane ω
+    hH hHs (hJe q) (hJpe q) (hJve q) (hx q) (hxp q) hu (hv q) (hvp q) huF (hvF q) hκ (hux q)
+    (hdux q) (hvx q) (hdvx q)
+  choose C' hC' using hneck
+  have hbound (q : Puncture) := exists_eventually_norm_le_preglueEnd_comp (q := q) (hJe q)
+    (hx₁ q).continuous (hxp q) (hvp q) hκ (hux q) (hvx q)
+  choose M hM using hbound
+  refine ⟨fun q ↦ (1 + max (M q) 0) * C' q, ?_⟩
+  filter_upwards [eventually_all.2 hC', eventually_all.2 hM,
+    eventually_ge_atTop (max T 2 + 2)] with R hR hMR hRT
+  refine ⟨by linarith, fun q ↦ ⟨?_, fun ζ hζ ↦ ?_⟩, ?_⟩
+  · exact (continuousOn_scaledEndError ω q (hJe q) ((hHe q).of_le (by norm_num))
+      (isOpen_lt continuous_const continuous_fst : IsOpen {ζ : ℝ × ℝ | 0 < ζ.1})
+      ((contDiffOn_preglueEnds hx₁ hxp hu hv hvp (by linarith)).comp
+        (contDiff_positiveEndChart q 1).contDiffOn fun ζ hζ ↦
+          positiveEndChart_mem_thricePuncturedSphereReal hζ)).mono
+      fun ζ hζ ↦ show 0 < ζ.1 by linarith [hζ.1.1]
+  · rw [mul_assoc]
+    exact norm_scaledEndError_preglueEnds_le ω hT₂ hRT (hR q) (hMR q) hζ
+  · -- The capped Floer operator is the sum of these terms at every point of `S`.
+    filter_upwards [ae_restrict_mem isOpen_thricePuncturedSphereReal.measurableSet] with z hz
+    rw [Finset.sum_apply]
+    exact floerOperator_preglueEnds_eq_sum ω hH hHs (hJp R) (hJv R) hJpe hx₁ hxp hu hv hvp huF hvF
+      hRT hz
+
 /-- **The capped pre-gluing error in `L²`.** Let `u` be `C¹` on `S = ℂ ∖ {0, 1}` and solve there
 the Floer equation of the pair-of-pants perturbation of `C²` Hamiltonians `H_q` of period one, for
 structures `J_p`, and for each end `q` let `v_q` be `C¹`, of period one in `t`, and solve on the
@@ -578,55 +745,105 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnds_le (ω : S
           (fun z y ↦ cappedPerturbation 1 (2 * R - 4) H (Complex.equivRealProdCLM.symm z) y
             Complex.I) (preglueEnds x u v R))
         2 (volume.restrict thricePuncturedSphereReal)).toReal ≤ C' * Real.exp (-(κ * R)) := by
-  set Je' : Puncture → ℝ → V → V →L[ℝ] V := fun q t y ↦ (Je q t y).toLinearMap.toContinuousLinearMap
-  have hHe (q : Puncture) := contDiff_uncurry_positiveEndHamiltonian (hHs q)
-  have hx₁ (q : Puncture) : ContDiff ℝ 1 (x q) :=
-    ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField ((hHe q).of_le (by norm_num)) (hx q)
-  have hT₂ : 2 ≤ max T 2 := le_max_right T 2
-  -- On the neck of each end, the cylindrical Floer operator of the end along the pair of pants
-  -- pre-glued at that end is at most `C' e^{-κ R}`, and the end structures are bounded there.
-  have hneck (q : Puncture) := exists_eventually_norm_floerOperator_preglueEnd_comp_le_of_plane ω
-    hH hHs (hJe q) (hJpe q) (hJve q) (hx q) (hxp q) hu (hv q) (hvp q) huF (hvF q) hκ (hux q)
-    (hdux q) (hvx q) (hdvx q)
-  choose C' hC' using hneck
-  have hbound (q : Puncture) := exists_eventually_norm_le_preglueEnd_comp (q := q) (hJe q)
-    (hx₁ q).continuous (hxp q) (hvp q) hκ (hux q) (hvx q)
-  choose M hM using hbound
-  refine ⟨∑ q, 2 * ((1 + max (M q) 0) * C' q), ?_⟩
-  filter_upwards [eventually_all.2 hC', eventually_all.2 hM,
-    eventually_ge_atTop (max T 2 + 2)] with R hR hMR hRT
-  -- Each term `λ⁻¹ 1_N Φ_q` has `L²` norm at most `2 (1 + M_q) C'_q e^{-κ R}`.
-  have hG (q : Puncture) := memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator q (R := R)
-    (Φ := scaledEndError ω q (Je' q) (positiveEndHamiltonian H q)
-      (preglueEnds x u v R ∘ positiveEndChart q))
-    (c := (1 + max (M q) 0) * (C' q * Real.exp (-(κ * R))))
-    ((continuousOn_scaledEndError ω q (hJe q) ((hHe q).of_le (by norm_num))
-      (isOpen_lt continuous_const continuous_fst : IsOpen {ζ : ℝ × ℝ | 0 < ζ.1})
-      ((contDiffOn_preglueEnds hx₁ hxp hu hv hvp (by linarith)).comp
-        (contDiff_positiveEndChart q 1).contDiffOn fun ζ hζ ↦
-          positiveEndChart_mem_thricePuncturedSphereReal hζ)).mono
-      fun ζ hζ ↦ show 0 < ζ.1 by linarith [hζ.1.1])
-    (fun ζ hζ ↦ norm_scaledEndError_preglueEnds_le ω hT₂ hRT (hR q) (hMR q) hζ)
+  obtain ⟨c, hc⟩ := exists_eventually_ae_eq_sum_and_norm_scaledEndError_le ω hH hHs hJe hJp
+    hJv hJpe hJve hx hxp hu hv hvp huF hvF hκ hux hdux hvx hdvx
+  refine ⟨∑ q, 2 * c q, ?_⟩
+  filter_upwards [hc] with R ⟨_, hΦ, hae⟩
+  -- Each term `λ⁻¹ 1_N Φ_q` has `L²` norm at most `2 c_q e^{-κ R}`.
+  have hG (q : Puncture) := memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator q (hΦ q).1 (hΦ q).2
     EventuallyEq.rfl
-  -- The capped Floer operator is the sum of these terms at every point of `S`.
-  have hae : ω.floerOperator (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
-      (fun z y ↦ cappedPerturbation 1 (2 * R - 4) H (Complex.equivRealProdCLM.symm z) y 1)
-      (fun z y ↦ cappedPerturbation 1 (2 * R - 4) H (Complex.equivRealProdCLM.symm z) y
-        Complex.I) (preglueEnds x u v R) =ᵐ[volume.restrict thricePuncturedSphereReal]
-      ∑ q, fun z ↦ (positiveEndChartScale q (endBandCoord q z))⁻¹ •
+  refine (memLp_and_toReal_eLpNorm_le_of_ae_eq_sum hae (fun q _ ↦ (hG q).1)
+    fun q _ ↦ (hG q).2).imp_right fun h ↦ h.trans_eq ?_
+  rw [Finset.sum_mul]
+  exact Finset.sum_congr rfl fun q _ ↦ by ring
+
+/-- **The capped pre-gluing error in `Lᵖ` of the cylindrical metric.** Under the hypotheses of
+`TauCeti.SymplecticForm.exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnds_le`, for every
+exponent `1 ≤ p` and for every large `R`, the capped Floer operator of the pre-glued map
+`w_R = preglueEnds x u v R`, read in the orthonormal frame of the cylindrical metric
+`ρ (ds² + dt²)` of `S` as `ρ^(-1/2) F(w_R)`, lies in `Lᵖ(S, ρ ds dt)` with norm at most
+`C' e^{-κ R}`. This is the small defect that the Newton iteration in the cylindrical metric needs to
+correct `w_R` to a solution of the capped comparison datum; for a Floer cylinder glued at one end of
+a pair of pants it is, in the namespace `TauCeti.SymplecticForm`,
+`exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le`. -/
+theorem exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnds_le
+    (ω : SymplecticForm V)
+    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q)))
+    {J : ℝ → ℝ × ℝ → V → AlmostComplexStructure V} {Jp : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Jv : Puncture → ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V}
+    (hJe : ∀ q, Continuous (uncurry fun t y ↦ (Je q t y).toLinearMap.toContinuousLinearMap))
+    (hJp : ∀ R z, (∀ q, (positiveEndCoord q z).1 ≤ 2 * R - 2) → J R z = Jp z)
+    (hJv : ∀ R q y, 2 - 2 * R ≤ y.1 → J R (positiveEndChart q (y + (2 * R, 0))) = Jv q y)
+    {T : ℝ} (hJpe : ∀ q (ζ : ℝ × ℝ), T ≤ ζ.1 → Jp (positiveEndChart q ζ) = Je q ζ.2)
+    (hJve : ∀ q (ζ : ℝ × ℝ), ζ.1 ≤ -T → Jv q ζ = Je q ζ.2)
+    (hx : ∀ q t, HasDerivAt (x q)
+      (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x q t)) t)
+    (hxp : ∀ q, Periodic (x q) 1) (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hv : ∀ q, ContDiff ℝ 1 (v q)) (hvp : ∀ q s, Periodic (fun t ↦ v q (s, t)) 1)
+    (huF : ∀ z ∈ thricePuncturedSphereReal,
+      ω.floerOperator (fun z y ↦ (Jp z y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y Complex.I)
+        u z = 0)
+    (hvF : ∀ q y, ω.floerOperator (fun z y ↦ (Jv q z y).toLinearMap.toContinuousLinearMap)
+      (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
+      (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) Complex.I) (v q) y = 0)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ q, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖u (positiveEndChart q (s, t)) - x q t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ q, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x q t))‖ ≤
+          C * Real.exp (-(κ * s)))
+    (hvx : ∀ q, ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖v q (s, t) - x q t‖ ≤ C * Real.exp (κ * s))
+    (hdvx : ∀ q, ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (v q) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x q t))‖ ≤
+          C * Real.exp (κ * s))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] :
+    ∃ C', ∀ᶠ R in atTop,
+      MemLp (fun z ↦ (√(cylindricalWeight z))⁻¹ •
+        ω.floerOperator (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ cappedPerturbation 1 (2 * R - 4) H (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ cappedPerturbation 1 (2 * R - 4) H (Complex.equivRealProdCLM.symm z) y
+            Complex.I) (preglueEnds x u v R) z) p
+        (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) ∧
+      (eLpNorm (fun z ↦ (√(cylindricalWeight z))⁻¹ •
+        ω.floerOperator (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ cappedPerturbation 1 (2 * R - 4) H (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ cappedPerturbation 1 (2 * R - 4) H (Complex.equivRealProdCLM.symm z) y
+            Complex.I) (preglueEnds x u v R) z) p
+        (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight)).toReal ≤
+        C' * Real.exp (-(κ * R)) := by
+  obtain ⟨c, hc⟩ := exists_eventually_ae_eq_sum_and_norm_scaledEndError_le ω hH hHs hJe hJp
+    hJv hJpe hJve hx hxp hu hv hvp huF hvF hκ hux hdux hvx hdvx
+  refine ⟨∑ q, (40 * Real.pi ^ 2) ^ p.toReal⁻¹ * (c q / (2 * Real.pi)), ?_⟩
+  filter_upwards [hc] with R ⟨hR, hΦ, hae⟩
+  -- Each term `ρ^(-1/2) λ⁻¹ 1_N Φ_q` has norm at most `(40π²)^(1/p) c_q e^{-κ R} / (2π)`.
+  have hG (q : Puncture) := memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator q hR
+    (hΦ q).1 (hΦ q).2 EventuallyEq.rfl p
+  -- The area measure is absolutely continuous, so the decomposition holds for it.
+  have hae' := (ConformalSobolev.areaMeasure_absolutelyContinuous (U := thricePuncturedSphereReal)
+    (ρ := cylindricalWeight)).ae_eq hae
+  have hsum : (fun z ↦ (√(cylindricalWeight z))⁻¹ •
+        ω.floerOperator (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ cappedPerturbation 1 (2 * R - 4) H (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ cappedPerturbation 1 (2 * R - 4) H (Complex.equivRealProdCLM.symm z) y
+            Complex.I) (preglueEnds x u v R) z) =ᵐ[ConformalSobolev.areaMeasure
+        thricePuncturedSphereReal cylindricalWeight]
+      ∑ q, fun z ↦ (√(cylindricalWeight z))⁻¹ • (positiveEndChartScale q (endBandCoord q z))⁻¹ •
         (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1).indicator
-          (scaledEndError ω q (Je' q) (positiveEndHamiltonian H q)
-            (preglueEnds x u v R ∘ positiveEndChart q)) (endBandCoord q z) := by
-    filter_upwards [ae_restrict_mem isOpen_thricePuncturedSphereReal.measurableSet] with z hz
-    rw [Finset.sum_apply]
-    exact floerOperator_preglueEnds_eq_sum ω hH hHs (hJp R) (hJv R) hJpe hx₁ hxp hu hv hvp huF hvF
-      hRT hz
-  refine ⟨(memLp_finsetSum' _ fun q _ ↦ (hG q).1).ae_eq hae.symm, ?_⟩
-  rw [eLpNorm_congr_ae hae]
-  refine (ENNReal.toReal_mono (ENNReal.sum_ne_top.2 fun q _ ↦ (hG q).1.eLpNorm_ne_top)
-    (eLpNorm_sum_le one_le_two)).trans ?_
-  rw [ENNReal.toReal_sum fun q _ ↦ (hG q).1.eLpNorm_ne_top, Finset.sum_mul]
-  exact Finset.sum_le_sum fun q _ ↦ (hG q).2.trans_eq (by ring)
+          (scaledEndError ω q (fun t y ↦ (Je q t y).toLinearMap.toContinuousLinearMap)
+            (positiveEndHamiltonian H q) (preglueEnds x u v R ∘ positiveEndChart q))
+          (endBandCoord q z) := by
+    filter_upwards [hae'] with z hz
+    rw [hz, Finset.sum_apply, Finset.sum_apply, Finset.smul_sum]
+  refine (memLp_and_toReal_eLpNorm_le_of_ae_eq_sum hsum (fun q _ ↦ (hG q).1)
+    fun q _ ↦ (hG q).2).imp_right fun h ↦ h.trans_eq ?_
+  rw [Finset.sum_mul]
+  exact Finset.sum_congr rfl fun q _ ↦ by ring
 
 end SymplecticForm
 

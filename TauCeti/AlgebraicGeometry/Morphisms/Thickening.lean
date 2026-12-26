@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -12,7 +12,10 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 import Mathlib.Algebra.TrivSqZeroExt.Ideal
 import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Thickenings of schemes
@@ -49,8 +52,12 @@ module of homomorphisms into `I`.
   `TauCeti.AlgebraicGeometry.IsFirstOrderThickening.exists_iso_quotient`: `Spec (B ⧸ I) ⟶ Spec B`
   is a first-order thickening when `I ^ 2 = ⊥`, and every first-order thickening of an affine
   scheme is of this form up to isomorphism.
+* `AlgebraicGeometry.IsClosedImmersion.exists_iso_quotient`: every closed immersion into an affine
+  scheme is `Spec (B ⧸ I) ⟶ Spec B` up to isomorphism, and `I` is nilpotent if its ideal sheaf is.
 * `TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_fstHom`: the closed immersion
   `Spec R ⟶ Spec (TrivSqZeroExt R M)` given by the projection to `R` is a first-order thickening.
+* `TauCeti.AlgebraicGeometry.isUniversalHomeomorphism_SpecMap_algebraMap_trivSqZeroExt`:
+  the projection `Spec (TrivSqZeroExt R M) ⟶ Spec R` is a universal homeomorphism.
 * `TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_quotient_factor_iff` and
   `TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_quotient_factor_pow_succ`: for ideals
   `J ≤ I`, `Spec (R ⧸ I) ⟶ Spec (R ⧸ J)` is a first-order thickening if and only if `I ^ 2 ≤ J`,
@@ -76,6 +83,7 @@ module of homomorphisms into `I`.
   is a universal homeomorphism.
 * `TauCeti.AlgebraicGeometry.IsFirstOrderThickening.isNilpotent_ker`: the ideal sheaf of a
   first-order thickening is nilpotent.
+* For any thickening into an affine scheme the map on global sections is surjective on units.
 
 ## References
 
@@ -131,6 +139,21 @@ theorem isThickening_of_isNilpotent_ker (i : Z ⟶ X) [IsClosedImmersion i]
       _ = X.nilradical := by
         rw [pow_eq_zero_of_le m.le_succ hm, Scheme.IdealSheafData.zero_eq_bot,
           Scheme.IdealSheafData.radical_bot]
+
+/-- Global units lift through a thickening into an affine scheme. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.units_map_appTop_surjective_of_isThickening
+    (i : X ⟶ Y) [IsAffine Y] [IsThickening i] :
+    Function.Surjective (Units.map i.appTop.hom.toMonoidHom) := by
+  have hsurj : Function.Surjective i.appTop.hom := i.app_surjective ⊤ (isAffineOpen_top Y)
+  have hker : RingHom.ker i.appTop.hom ≤ _root_.nilradical Γ(Y, ⊤) := by
+    let U : Y.affineOpens := ⟨⊤, isAffineOpen_top Y⟩
+    have h := Scheme.IdealSheafData.ideal_mono ((isThickening_iff_ker_le_nilradical i).mp ‹_›) U
+    rw [i.ker_appTop_eq_ideal_ker]
+    simpa only [Scheme.nilradical_ideal U] using h
+  have hlocal : IsLocalHom i.appTop.hom :=
+    RingHom.isLocalHom_of_surjective_of_isNilpotent_ker _ hsurj fun x hx ↦
+      mem_nilradical.mp (hker (RingHom.mem_ker.2 hx))
+  exact IsLocalRing.surjective_units_map_of_local_ringHom _ hsurj hlocal
 
 namespace IsThickening
 
@@ -295,6 +318,46 @@ instance SpecMap_fstHom {R M : Type u} [CommRing R] [AddCommGroup M] [Module R M
   (SpecMap_iff _ TrivSqZeroExt.fst_surjective).2 <|
     (pow_two _).symm.trans (TrivSqZeroExt.kerIdeal_sq R M)
 
+end IsFirstOrderThickening
+
+/-- The projection of the spectrum of a trivial square-zero extension onto the
+original spectrum is a universal homeomorphism: its zero section is surjective. -/
+instance isUniversalHomeomorphism_SpecMap_algebraMap_trivSqZeroExt {R M : Type u}
+    [CommRing R] [AddCommGroup M] [Module R M] [Module Rᵐᵒᵖ M] [IsCentralScalar R M] :
+    IsUniversalHomeomorphism (Spec.map (CommRingCat.ofHom (algebraMap R (TrivSqZeroExt R M)))) := by
+  let i := Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom R R M : TrivSqZeroExt R M →+* R))
+  have hi : i ≫ Spec.map (CommRingCat.ofHom (algebraMap R (TrivSqZeroExt R M))) =
+      𝟙 (Spec (.of R)) := Spec.map_algHom_comp_map_algebraMap_self (TrivSqZeroExt.fstHom R R M)
+  -- The zero section is the first-order thickening from `SpecMap_fstHom`.
+  let : Surjective i := inferInstanceAs (Surjective
+    (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom R R M : TrivSqZeroExt R M →+* R))))
+  let : IsUniversalHomeomorphism (i ≫ Spec.map (CommRingCat.ofHom
+      (algebraMap R (TrivSqZeroExt R M)))) := by
+    rw [hi]
+    infer_instance
+  exact IsUniversalHomeomorphism.of_comp_surjective i _
+
+namespace IsFirstOrderThickening
+
+/-- A closed immersion `i : X ⟶ S` with `S` affine is, up to isomorphisms of source and target, the
+closed immersion `Spec (B ⧸ I) ⟶ Spec B` for `B = Γ(S, ⊤)` and an ideal `I` of `B`, which is
+nilpotent if the ideal sheaf of `i` is. -/
+theorem _root_.AlgebraicGeometry.IsClosedImmersion.exists_iso_quotient {S : Scheme.{u}} [IsAffine S]
+    (i : X ⟶ S) [IsClosedImmersion i] :
+    ∃ (I : Ideal Γ(S, ⊤)) (e : X ≅ Spec (.of (Γ(S, ⊤) ⧸ I))), (IsNilpotent i.ker → IsNilpotent I) ∧
+      i ≫ S.isoSpec.hom = e.hom ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) := by
+  obtain ⟨I, e, he⟩ := (IsClosedImmersion.Spec_iff (f := i ≫ S.isoSpec.hom)).1 inferInstance
+  refine ⟨I, e, fun hnil ↦ ?_, he⟩
+  obtain ⟨n, hn⟩ := Scheme.IdealSheafData.isNilpotent_ideal
+    (Scheme.IdealSheafData.isNilpotent_ker_of_isPullback
+      (i' := Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))) (g := e.inv)
+      (f := S.isoSpec.inv) i (IsPullback.of_vert_isIso
+        ⟨by rw [Iso.comp_inv_eq, Category.assoc, he, Iso.inv_hom_id_assoc]⟩) hnil)
+    ⟨⊤, isAffineOpen_top _⟩
+  rw [Scheme.Hom.ker_Spec_map_ideal_top, CommRingCat.hom_ofHom, Ideal.mk_ker, ← Ideal.map_pow] at hn
+  exact ⟨n, (Ideal.map_eq_bot_iff_of_injective
+    (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso _).inv).1).mp hn⟩
+
 /-- A first-order thickening `i : T ⟶ T'` with `T'` affine is, up to isomorphisms of source and
 target, the closed immersion `Spec (B ⧸ I) ⟶ Spec B` for `B = Γ(T', ⊤)` and an ideal `I` of `B`
 with `I ^ 2 = ⊥`. -/
@@ -302,7 +365,7 @@ theorem exists_iso_quotient {T T' : Scheme.{u}} [IsAffine T']
     (i : T ⟶ T') [IsFirstOrderThickening i] :
     ∃ (I : Ideal Γ(T', ⊤)) (e : T ≅ Spec (.of (Γ(T', ⊤) ⧸ I))), I ^ 2 = ⊥ ∧
       i ≫ T'.isoSpec.hom = e.hom ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) := by
-  obtain ⟨I, e, he⟩ := (IsClosedImmersion.Spec_iff (f := i ≫ T'.isoSpec.hom)).1 inferInstance
+  obtain ⟨I, e, -, he⟩ := IsClosedImmersion.exists_iso_quotient i
   refine ⟨I, e, ?_, he⟩
   have : IsFirstOrderThickening (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))) := by
     rw [← (Iso.inv_comp_eq _).2 he]

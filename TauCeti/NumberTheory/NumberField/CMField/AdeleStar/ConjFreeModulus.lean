@@ -72,6 +72,12 @@ theorem isConjFree_iff {𝔪 : Modulus E} :
       𝔪.finitePart ≤ w.asIdeal → ¬𝔪.finitePart ≤ (HeightOneSpectrum.conjPlace w).asIdeal := by
   simp [IsConjFree, Ideal.dvd_iff_le]
 
+/-- A modulus whose finite part divides that of a conjugation-free modulus is conjugation-free. -/
+theorem IsConjFree.of_finitePart_le {𝔪 𝔫 : Modulus E} (hn : 𝔫.IsConjFree)
+    (h : 𝔫.finitePart ≤ 𝔪.finitePart) : 𝔪.IsConjFree :=
+  isConjFree_iff.mpr fun w hw hw' ↦
+    isConjFree_iff.mp hn w (h.trans hw) (h.trans hw')
+
 /-- A modulus is conjugation-free exactly when its support `A` satisfies `e_A · conj e_A = 0`. -/
 theorem isConjFree_iff_indicatorOne_support_mul_star_eq_zero {𝔪 : Modulus E} :
     𝔪.IsConjFree ↔ indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E))) *
@@ -84,5 +90,9 @@ theorem IsConjFree.indicatorOne_support_mul_star_eq_zero {𝔪 : Modulus E} (h :
     indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E))) *
       star (indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))) = 0 :=
   isConjFree_iff_indicatorOne_support_mul_star_eq_zero.1 h
+
+/-- The trivial modulus is conjugation-free: its support is empty. -/
+theorem isConjFree_one : (Modulus.one E).IsConjFree :=
+  isConjFree_def.2 fun w hw ↦ by simp at hw
 
 end TauCeti.GlobalNumberFields.Modulus

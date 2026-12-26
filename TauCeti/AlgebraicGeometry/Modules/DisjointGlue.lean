@@ -11,6 +11,8 @@ import TauCeti.AlgebraicGeometry.Modules.Products
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Restriction
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Pushforward
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 
 /-!
 # Modules prescribed on pairwise disjoint opens
@@ -20,12 +22,18 @@ each `U j`. The product `∏ⱼ (ι_j)_* F j` of the pushforwards along the incl
 `ι_j : U j → X` (`TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue`) comes with projections
 `TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.π`, a lift
 `TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.lift` and the universal property
-`TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.isLimit`. When the `U j` are pairwise
+`TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.isLimit`, and isomorphisms of the prescribed
+modules induce isomorphisms of the products
+(`TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.mapIso`). When the `U j` are pairwise
 disjoint, it restricts to `F j` on each `U j`
 (`TauCeti.AlgebraicGeometry.Scheme.Modules.restrictDisjointGlueIso`): over an open inside `U j`,
 every other factor has only the zero section. When the `U j` moreover cover `X`, it is
 quasicoherent as soon as every `F j` is
 (`TauCeti.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_disjointGlue`).
+
+For the coproduct of the pushforwards, the inclusion of the `j`-th summand is an isomorphism over
+`U j` as soon as `U j` is disjoint from the other members
+(`TauCeti.AlgebraicGeometry.Scheme.Modules.isIso_restrictFunctor_map_sigmaι`).
 
 This is meant for modules on a disjoint union `⨿ₙ Xₙ` prescribed componentwise, such as
 `O(-n-1)` on `ℙⁿ`.
@@ -80,6 +88,33 @@ theorem disjointGlue.hom_ext {M : X.Modules} {g h : M ⟶ disjointGlue U F}
 def disjointGlue.isLimit : IsLimit (Fan.mk (disjointGlue U F) (disjointGlue.π U F)) :=
   productIsProduct fun j ↦ (pushforward (U j).ι).obj (F j)
 
+variable {F} in
+/-- Isomorphisms `F j ≅ G j` of the prescribed modules induce an isomorphism of
+`disjointGlue U F` with `disjointGlue U G`, factorwise the pushforward of `F j ≅ G j`. -/
+def disjointGlue.mapIso {G : ∀ j, (U j).toScheme.Modules} (e : ∀ j, F j ≅ G j) :
+    disjointGlue U F ≅ disjointGlue U G :=
+  Pi.mapIso fun j ↦ (pushforward (U j).ι).mapIso (e j)
+
+variable {F} in
+/-- The forward map of `disjointGlue.mapIso e` is, on the `j`-th factor, the pushforward of
+`(e j).hom`. -/
+@[reassoc (attr := simp)]
+theorem disjointGlue.mapIso_hom_π {G : ∀ j, (U j).toScheme.Modules} (e : ∀ j, F j ≅ G j)
+    (j : J) :
+    (disjointGlue.mapIso U e).hom ≫ disjointGlue.π U G j =
+      disjointGlue.π U F j ≫ (pushforward (U j).ι).map (e j).hom :=
+  Pi.map_π (fun i ↦ (pushforward (U i).ι).map (e i).hom) j
+
+variable {F} in
+/-- The inverse map of `disjointGlue.mapIso e` is, on the `j`-th factor, the pushforward of
+`(e j).inv`. -/
+@[reassoc (attr := simp)]
+theorem disjointGlue.mapIso_inv_π {G : ∀ j, (U j).toScheme.Modules} (e : ∀ j, F j ≅ G j)
+    (j : J) :
+    (disjointGlue.mapIso U e).inv ≫ disjointGlue.π U F j =
+      disjointGlue.π U G j ≫ (pushforward (U j).ι).map (e j).inv :=
+  Pi.map_π (fun i ↦ (pushforward (U i).ι).map (e i).inv) j
+
 variable {U}
 
 /-- Over `U j`, the projection of `disjointGlue U F` to the pushforward of `F j` is an isomorphism:
@@ -90,6 +125,18 @@ theorem isIso_restrictFunctor_map_π_disjointGlue (hdisj : Pairwise (Disjoint on
   refine (ConcreteCategory.isIso_iff_bijective _).mpr (bijective_app_π_of_subsingleton _ j V ?_)
   intro i hij
   exact subsingleton_sections_pushforward_of_disjoint _ ((hdisj hij).symm.mono_left hV)
+
+/-- Over a member `U j` disjoint from all the others, the inclusion of its summand into the
+coproduct of the pushforwards is an isomorphism, since the other summands restrict to zero. The
+other members may overlap each other. -/
+theorem isIso_restrictFunctor_map_sigmaι (j : J) (hdisj : ∀ i, i ≠ j → Disjoint (U j) (U i)) :
+    IsIso ((restrictFunctor (U j).ι).map
+      (Sigma.ι (fun i ↦ (pushforward (U i).ι).obj (F i)) j)) :=
+  have : PreservesColimitsOfShape (Discrete J) (restrictFunctor (U j).ι) :=
+    (restrictAdjunction (U j).ι).leftAdjoint_preservesColimits.preservesColimitsOfShape
+  Cofan.IsColimit.isIso_inj_of_isInitial
+    (isColimitOfHasCoproductOfPreservesColimit (restrictFunctor (U j).ι) _) j fun i hi ↦
+      (isZero_restrict_pushforward_of_disjoint (hdisj i hi) (F i)).isInitial
 
 /-- The restriction of `disjointGlue U F` to `U j` is `F j`. -/
 def restrictDisjointGlueIso (hdisj : Pairwise (Disjoint on U)) (j : J) :

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.UpperLower.Closure
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Basic
 public import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 
@@ -28,6 +29,8 @@ coefficients, and constructs the corresponding linear normal-form map.
 
 ## Main results
 
+* `MonomialOrder.standardMonomials_top`: the unit ideal has no standard monomials over a
+  nontrivial commutative semiring.
 * `MonomialOrder.disjoint_restrictSupport_standardMonomials`: no nonzero polynomial supported on
   the standard monomials of `I` lies in `I`. This holds for every ideal, with no Gröbner basis.
 * `MonomialOrder.standardMonomials_span_leadingTerm`: `I` and its ideal of leading terms have the
@@ -79,6 +82,14 @@ theorem mem_standardMonomials_iff :
     c ∈ m.standardMonomials I ↔ ∀ p ∈ I, p ≠ 0 → ¬ m.degree p ≤ c :=
   Iff.rfl
 
+variable (m) in
+/-- The unit ideal over a nontrivial commutative semiring has no standard monomials. -/
+@[simp]
+theorem standardMonomials_top [Nontrivial R] :
+    m.standardMonomials (⊤ : Ideal (MvPolynomial σ R)) = ∅ := by
+  refine Set.eq_empty_of_forall_notMem fun c hc ↦ ?_
+  exact mem_standardMonomials_iff.mp hc 1 Submodule.mem_top one_ne_zero (by simp)
+
 variable (m I) in
 /-- The standard monomials of `I` form a lower set: a divisor of a standard monomial is
 standard. -/
@@ -108,6 +119,41 @@ theorem IsGroebnerBasis.mem_standardMonomials_iff (h : m.IsGroebnerBasis G I) :
   refine ⟨fun hc g hg ↦ hc g (h.subset hg), fun hc p hp hp0 hpc ↦ ?_⟩
   obtain ⟨g, hgG, hg0, hgp⟩ := h.exists_degree_le_degree hp hp0
   exact hc g hgG hg0 (hgp.trans hpc)
+
+variable (m) in
+/-- The leading exponents of nonzero elements of an ideal are nonstandard. -/
+theorem image_degree_subset_compl_standardMonomials
+    (hGI : G ⊆ I) (hG : ∀ g ∈ G, g ≠ 0) :
+    m.degree '' G ⊆ (m.standardMonomials I)ᶜ := by
+  rintro _ ⟨g, hg, rfl⟩ hc
+  exact hc g (hGI hg) (hG g hg) le_rfl
+
+/-- A standard monomial of `I` differs from the leading exponent of every nonzero element of `I`. -/
+theorem ne_degree_of_mem_standardMonomials (hc : c ∈ m.standardMonomials I) (hf : f ∈ I)
+    (hf0 : f ≠ 0) : c ≠ m.degree f := fun h ↦ mem_standardMonomials_iff.1 hc f hf hf0 h.ge
+
+/-- The nonzero elements of a Gröbner basis generate all nonstandard monomials
+by divisibility of their leading monomials. -/
+theorem IsGroebnerBasis.upperClosure_image_degree_sdiff_singleton_zero
+    (h : m.IsGroebnerBasis G I) :
+    (upperClosure (m.degree '' (G \ {0})) : Set (σ →₀ ℕ)) = (m.standardMonomials I)ᶜ := by
+  refine Set.Subset.antisymm
+    (upperClosure_min (m.image_degree_subset_compl_standardMonomials
+      (Set.sdiff_subset.trans h.subset) (fun _ hg ↦ hg.2))
+      (m.isLowerSet_standardMonomials I).compl) ?_
+  intro c hc
+  rw [Set.mem_compl_iff, h.mem_standardMonomials_iff] at hc
+  push Not at hc
+  obtain ⟨g, hg, hg0, hle⟩ := hc
+  exact mem_upperClosure.mpr ⟨_, ⟨g, ⟨hg, hg0⟩, rfl⟩, hle⟩
+
+/-- The leading exponents of a Gröbner basis without zero generate the upper set
+of nonstandard monomials under divisibility. -/
+theorem IsGroebnerBasis.upperClosure_image_degree
+    (h : m.IsGroebnerBasis G I) (hG : ∀ g ∈ G, g ≠ 0) :
+    (upperClosure (m.degree '' G) : Set (σ →₀ ℕ)) = (m.standardMonomials I)ᶜ := by
+  simpa only [Set.sdiff_singleton_eq_self (show 0 ∉ G from fun hg ↦ hG 0 hg rfl)] using
+    h.upperClosure_image_degree_sdiff_singleton_zero
 
 /-- A polynomial is its own remainder on division by a Gröbner basis of `I` exactly when it is
 supported on the standard monomials of `I`. -/

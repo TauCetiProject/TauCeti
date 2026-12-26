@@ -73,6 +73,13 @@ so it intertwines the two calculi (`ContinuousLinearMap.restrictScalars_cfc`).
   Hilbert space over `RCLike 𝕜`, as a `⋆`-algebra homomorphism over `ℝ`.
 * `ContinuousLinearMap.restrictScalars_cfc`: realification commutes with the continuous functional
   calculus.
+* `ContinuousLinearMap.IsPositive.adjoint_comp_cfc_sqrt`: `(C^{1/2})† C^{1/2} = C` for a positive
+  operator `C`.
+* `ContinuousLinearMap.IsPositive.inner_cfc_sqrt_apply_cfc_sqrt_apply`,
+  `ContinuousLinearMap.IsPositive.sq_norm_cfc_sqrt_apply`: `⟪C^{1/2} x, C^{1/2} y⟫ = ⟪C x, y⟫` and
+  `‖C^{1/2} x‖² = ⟪C x, x⟫` for a positive operator `C`.
+* `ContinuousLinearMap.IsPositive.ker_cfc_sqrt`: `C^{1/2}` and `C` have the same kernel for a
+  positive operator `C`.
 * `LinearIsometryEquiv.cfcₙ_conjStarAlgEquiv`, `LinearIsometryEquiv.posPart_conjStarAlgEquiv`,
   `LinearIsometryEquiv.negPart_conjStarAlgEquiv`: isometric conjugation commutes with the
   non-unital continuous functional calculus and with positive and negative parts.
@@ -275,6 +282,33 @@ theorem restrictScalars_cfc (f : ℝ → ℝ) (T : E →L[𝕜] E) :
 -- Loewner order: the positive operators are exactly the sums of operators `S† S`. Mathlib proves
 -- this from the real continuous functional calculus, which is now available for every `𝕜`.
 attribute [instance] instStarOrderedRingRCLike
+
+/-- **A positive operator is the Gram operator of its square root**: `(C^{1/2})† C^{1/2} = C`,
+where `C^{1/2} = cfc Real.sqrt C`. -/
+theorem IsPositive.adjoint_comp_cfc_sqrt {C : E →L[𝕜] E} (hC : C.IsPositive) :
+    adjoint (cfc Real.sqrt C) ∘L cfc Real.sqrt C = C := by
+  -- `C^{1/2}` is self-adjoint, and `√x * √x = x` on the spectrum of `C`, which is nonnegative.
+  conv_rhs => rw [← cfc_id' ℝ C hC.isSelfAdjoint]
+  rw [IsSelfAdjoint.cfc.adjoint_eq, ← mul_def, ← cfc_mul Real.sqrt Real.sqrt C]
+  exact cfc_congr fun x hx ↦
+    Real.mul_self_sqrt (spectrum_nonneg_of_nonneg (nonneg_iff_isPositive.2 hC) hx)
+
+/-- `⟪C^{1/2} x, C^{1/2} y⟫ = ⟪C x, y⟫` for a positive operator `C`, where
+`C^{1/2} = cfc Real.sqrt C`. -/
+theorem IsPositive.inner_cfc_sqrt_apply_cfc_sqrt_apply {C : E →L[𝕜] E} (hC : C.IsPositive)
+    (x y : E) : ⟪cfc Real.sqrt C x, cfc Real.sqrt C y⟫_𝕜 = ⟪C x, y⟫_𝕜 := by
+  conv_rhs => rw [← hC.adjoint_comp_cfc_sqrt]
+  rw [comp_apply, adjoint_inner_left]
+
+/-- `‖C^{1/2} x‖² = ⟪C x, x⟫` for a positive operator `C`, where `C^{1/2} = cfc Real.sqrt C`. -/
+theorem IsPositive.sq_norm_cfc_sqrt_apply {C : E →L[𝕜] E} (hC : C.IsPositive) (x : E) :
+    ‖cfc Real.sqrt C x‖ ^ 2 = RCLike.re ⟪C x, x⟫_𝕜 := by
+  rw [← hC.inner_cfc_sqrt_apply_cfc_sqrt_apply, inner_self_eq_norm_sq]
+
+/-- A positive operator `C` and its square root `C^{1/2} = cfc Real.sqrt C` have the same kernel. -/
+theorem IsPositive.ker_cfc_sqrt {C : E →L[𝕜] E} (hC : C.IsPositive) :
+    (cfc Real.sqrt C).ker = C.ker := by
+  rw [← ker_adjoint_comp_self, hC.adjoint_comp_cfc_sqrt]
 
 end RCLike
 

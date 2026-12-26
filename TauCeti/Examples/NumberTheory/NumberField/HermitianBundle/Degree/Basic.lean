@@ -185,12 +185,11 @@ example :
       zero_add, Finset.sum_const, Finset.card_univ, NumberField.Embeddings.card,
       QuadraticAlgebra.finrank_eq_two, nsmul_eq_mul, Nat.cast_ofNat, Complex.norm_ofNat]
   · simp only [HermitianMetric.placeNorm_trivial (K := K)]
-    have hv (v : InfinitePlace K) : v 2 = 2 := by simpa using v.map_natCast 2
     have := QuadraticAlgebra.isTotallyComplex_iff.mpr (by norm_num : ((-1 : ℤ) : ℚ) < 0)
     have hcard : Fintype.card (InfinitePlace K) = 1 := by
       rw [InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
         QuadraticAlgebra.nrComplexPlaces_eq_one (by norm_num),
         IsTotallyComplex.nrRealPlaces_eq_zero]
-    simp only [h2, hv, Finset.sum_const, Finset.card_univ, hcard, one_smul]
+    simp only [h2, InfinitePlace.map_ofNat, Finset.sum_const, Finset.card_univ, hcard, one_smul]
 
 end TauCeti.ArakelovDegreeChecks

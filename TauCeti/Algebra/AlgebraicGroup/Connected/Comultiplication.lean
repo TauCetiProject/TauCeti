@@ -5,45 +5,46 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.IdentityComponent
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Basic
-import TauCeti.Algebra.AlgebraicGroup.Connected.Translation
+public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ConnectedComponent
-import TauCeti.RingTheory.FiniteType.PointSeparation
+import TauCeti.RingTheory.Idempotents.Connected.Geometric
+import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 public import TauCeti.Topology.NoetherianSpace.ConnectedComponents
-import Mathlib.RingTheory.FiniteStability
 import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 
 /-!
 # The identity component as a Hopf ideal
 
-Let `H` be a commutative Hopf algebra of finite type over an algebraically closed field.  The
-connected component of the counit point is stable under multiplication: equivalently, the
-comultiplication of the ideal cutting out that component lies in `I ⊗ H + H ⊗ I`.  Together
-with the counit and antipode results already available for this ideal, this packages the identity
-component as a `HopfIdeal`.
+Let `H` be a commutative Hopf algebra of finite type over a field `k`.  The connected component of
+the counit point is stable under multiplication: equivalently, the comultiplication of the ideal
+`I` cutting out that component lies in `I ⊗ H + H ⊗ I`.  Together with the counit and antipode
+results already available for this ideal, this packages the identity component as a `HopfIdeal`.
+No hypothesis on the field is needed.
 
-The multiplication argument is carried out on algebraically closed points of the component
-quotient.  Translation stability shows that the product of two such points is still in the
-identity component.  The affine Nullstellensatz then promotes this pointwise statement to the
-required identity in the tensor square; tensor-product right exactness identifies its kernel with
-`I ⊗ H + H ⊗ I`.
-
-The algebraically closed hypothesis is the natural one for the geometric identity component.
+The counit descends to a `k`-rational point of the component `Spec (H ⧸ I)`.  A connected algebra
+with a rational point is geometrically connected, so the tensor square of `H ⧸ I` has connected
+spectrum.  The image there of the comultiplication of the component idempotent is an idempotent
+taking the value one at the identity point, hence it is one; tensor-product right exactness
+identifies the kernel of `H ⊗ H → (H ⧸ I) ⊗ (H ⧸ I)` with `I ⊗ H + H ⊗ I`.
 
 ## Main declarations
 
+* `TauCeti.Bialgebra.connectedSpace_tensorProduct_quotient_connectedComponentIdeal`: the product
+  of the connected components of the augmentation points of two bialgebras is connected.
 * `TauCeti.HopfAlgebra.comul_mem_connectedComponentIdeal_augmentationPoint`: the component ideal
   is stable under comultiplication.
 * `TauCeti.HopfAlgebra.identityComponentHopfIdeal`: the Hopf ideal cutting out the identity
   component.
+* `TauCeti.HopfAlgebra.map_identityComponentHopfIdeal_le`: a homomorphism of affine groups maps
+  the identity component into the identity component.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), Proposition 2.37.
+* J. S. Milne, *Algebraic Groups* (2017), Propositions 1.34 and 2.37.
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, Section 6.7.
 -/
 
@@ -52,28 +53,40 @@ public section
 open AlgebraicGeometry
 open scoped TensorProduct
 
+namespace TauCeti.Bialgebra
+
+universe u v w
+
+variable (k : Type u) [Field k]
+variable (H : Type v) [CommRing H] [_root_.Bialgebra k H] [LocallyConnectedSpace (PrimeSpectrum H)]
+variable (K : Type w) [CommRing K] [_root_.Bialgebra k K] [LocallyConnectedSpace (PrimeSpectrum K)]
+
+/-- **The product of the connected components of the augmentation points is connected.** For
+commutative bialgebras `H` and `K` over a field `k` with locally connected spectra, the tensor
+product of the quotients cutting out the connected components of the two augmentation points has
+connected spectrum: the component of `K` is connected and the counit is a rational point of it,
+so it is geometrically connected. For Hopf algebras, the product of the identity components of two
+affine groups is connected. -/
+theorem connectedSpace_tensorProduct_quotient_connectedComponentIdeal :
+    ConnectedSpace (PrimeSpectrum
+      ((H ⧸ PrimeSpectrum.connectedComponentIdeal (augmentationPoint k H)) ⊗[k]
+        (K ⧸ PrimeSpectrum.connectedComponentIdeal (augmentationPoint k K)))) :=
+  have := PrimeSpectrum.connectedSpace_quotient_connectedComponentIdeal (augmentationPoint k H)
+  have := PrimeSpectrum.connectedSpace_quotient_connectedComponentIdeal (augmentationPoint k K)
+  connectedSpace_primeSpectrum_tensorProduct_of_forall_field fun L _ _ ↦
+    connectedSpace_primeSpectrum_tensorProduct_of_algHom
+      (AlgHom.kernelPointConnectedComponentAlgHom (_root_.Bialgebra.counitAlgHom k K)) L
+
+end TauCeti.Bialgebra
+
 namespace TauCeti.HopfAlgebra
 
 universe u v
 
-variable {k : Type u} [Field k] [IsAlgClosed k]
+variable {k : Type u} [Field k]
 variable {H : Type v} [CommRing H] [_root_.HopfAlgebra k H] [Algebra.FiniteType k H]
 
-omit [IsAlgClosed k] [Algebra.FiniteType k H] in
-private theorem kernelPoint_mul_mem_connectedComponent_augmentationPoint
-    (g h : WithConv (H →ₐ[k] k))
-    (hg : AlgHom.kernelPoint g.ofConv ∈
-      connectedComponent (Bialgebra.augmentationPoint k H))
-    (hh : AlgHom.kernelPoint h.ofConv ∈
-      connectedComponent (Bialgebra.augmentationPoint k H)) :
-    AlgHom.kernelPoint (g * h).ofConv ∈
-      connectedComponent (Bialgebra.augmentationPoint k H) := by
-  have himage :=
-    rightTranslationHomeomorph_image_connectedComponent_augmentationPoint_eq_self h hh
-  rw [← himage]
-  exact ⟨AlgHom.kernelPoint g.ofConv, hg, rightTranslationHomeomorph_kernelPoint g h⟩
-
-omit [IsAlgClosed k] [Algebra.FiniteType k H] in
+omit [Algebra.FiniteType k H] in
 private theorem map_tensorSquare_comul_apply
     {B : Type v} [CommRing B] [Algebra k B]
     (q : H →ₐ[k] B) (f : (B ⊗[k] B) →ₐ[k] k) (x : H) :
@@ -95,6 +108,7 @@ private theorem map_tensorSquare_comul_apply
       congr 1
       simp
 
+omit [Algebra.FiniteType k H] in
 private theorem map_tensorSquare_quotient_comul_connectedComponentIdempotent_eq_one
     [LocallyConnectedSpace (PrimeSpectrum H)] :
     Algebra.TensorProduct.map
@@ -109,39 +123,33 @@ private theorem map_tensorSquare_quotient_comul_connectedComponentIdempotent_eq_
   let B := H ⧸ I
   let q : H →ₐ[k] B := Ideal.Quotient.mkₐ k I
   let F : (H ⊗[k] H) →ₐ[k] (B ⊗[k] B) := Algebra.TensorProduct.map q q
-  let _ : Algebra.FiniteType k (B ⊗[k] B) :=
-    Algebra.FiniteType.trans (R := k) (S := B) (A := B ⊗[k] B) inferInstance inferInstance
-  have ha_idem : IsIdempotentElem (F (Coalgebra.comul (R := k) e)) := by
-    exact ((PrimeSpectrum.isIdempotentElem_connectedComponentIdempotent
+  -- The counit descends to a rational point of the component, which is therefore geometrically
+  -- connected, so that its tensor square is connected.
+  let ε : B →ₐ[k] k :=
+    AlgHom.kernelPointConnectedComponentAlgHom (_root_.Bialgebra.counitAlgHom k H)
+  have hconn : ConnectedSpace (PrimeSpectrum (B ⊗[k] B)) :=
+    Bialgebra.connectedSpace_tensorProduct_quotient_connectedComponentIdeal k H H
+  have ha_idem : IsIdempotentElem (F (Coalgebra.comul (R := k) e)) :=
+    ((PrimeSpectrum.isIdempotentElem_connectedComponentIdempotent
       (Bialgebra.augmentationPoint k H)).map
         (_root_.Bialgebra.comulAlgHom k H).toRingHom).map F.toRingHom
-  have ha_eq_one : F (Coalgebra.comul (R := k) e) = 1 := by
-    apply eq_one_of_isIdempotentElem_of_forall_algHom_apply_eq_one
-      (k := k) (A := B ⊗[k] B) (K := k) ha_idem
-    intro f
-    let f₁ : B →ₐ[k] k :=
-      f.comp (Algebra.TensorProduct.includeLeft (R := k) (S := k) (A := B) (B := B))
-    let f₂ : B →ₐ[k] k :=
-      f.comp (Algebra.TensorProduct.includeRight (R := k) (A := B) (B := B))
-    let g : WithConv (H →ₐ[k] k) := WithConv.toConv (f₁.comp q)
-    let h : WithConv (H →ₐ[k] k) := WithConv.toConv (f₂.comp q)
-    have hg : AlgHom.kernelPoint g.ofConv ∈
-        connectedComponent (Bialgebra.augmentationPoint k H) := by
-      exact PrimeSpectrum.kernelPoint_comp_mkₐ_mem_connectedComponent
-        (Bialgebra.augmentationPoint k H) f₁
-    have hh : AlgHom.kernelPoint h.ofConv ∈
-        connectedComponent (Bialgebra.augmentationPoint k H) := by
-      exact PrimeSpectrum.kernelPoint_comp_mkₐ_mem_connectedComponent
-        (Bialgebra.augmentationPoint k H) f₂
-    have hmul := kernelPoint_mul_mem_connectedComponent_augmentationPoint g h hg hh
-    have heval :=
-      map_connectedComponentIdempotent_augmentationPoint_eq_one_of_mem (g * h) hmul
-    rw [map_tensorSquare_comul_apply q f e]
-    exact heval
-  -- Expose the local quotient and tensor-square abbreviations to return the public expression.
-  change F (Coalgebra.comul (R := k) e) = 1
-  exact ha_eq_one
+  -- The idempotent `F (Δ e)` is zero or one; it is one at the identity point of the square.
+  let f : (B ⊗[k] B) →ₐ[k] k := Algebra.TensorProduct.lift ε ε fun _ _ ↦ Commute.all _ _
+  have hf : ∀ g : B →ₐ[k] B ⊗[k] B, f.comp g = ε →
+      (f.comp g).comp q = (1 : WithConv (H →ₐ[k] k)).ofConv := fun g hg ↦ by
+    rw [hg, Bialgebra.ofConv_one_eq_counitAlgHom]
+    exact AlgHom.kernelPointConnectedComponentAlgHom_comp_mk _
+  have heval : f (F (Coalgebra.comul (R := k) e)) = 1 := by
+    rw [map_tensorSquare_comul_apply q f e,
+      hf _ (Algebra.TensorProduct.lift_comp_includeLeft ε ε _),
+      hf _ (Algebra.TensorProduct.lift_comp_includeRight' ε ε _), WithConv.toConv_ofConv, mul_one]
+    exact AlgHom.map_connectedComponentIdempotent_kernelPoint_eq_one
+      (_root_.Bialgebra.counitAlgHom k H)
+  refine ha_idem.eq_zero_or_eq_one_of_preconnectedSpace.resolve_left fun h ↦ ?_
+  rw [h, map_zero] at heval
+  exact zero_ne_one heval
 
+omit [Algebra.FiniteType k H] in
 private theorem comul_one_sub_connectedComponentIdempotent_mem
     [LocallyConnectedSpace (PrimeSpectrum H)] :
     Coalgebra.comul (R := k)
@@ -208,7 +216,7 @@ theorem comul_mem_connectedComponentIdeal_augmentationPoint
     (comul_one_sub_connectedComponentIdempotent_mem (k := k) (H := H))
 
 /-- The Hopf ideal cutting out the connected component of the identity in a finite-type affine
-group over an algebraically closed field. -/
+group over a field. -/
 noncomputable def identityComponentHopfIdeal : HopfIdeal k H := by
   letI : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
   letI : LocallyConnectedSpace (PrimeSpectrum H) := inferInstance
@@ -285,13 +293,36 @@ theorem identityComponentHopfIdeal_eq_bot_iff_connectedSpace :
       exists_const]
     exact ⟨Eq.symm, Eq.symm⟩
 
+/-- **The identity component is functorial.** A morphism `f : H → K` of commutative Hopf algebras
+of finite type over a field maps the Hopf ideal of the identity component of `H` into that of
+`K`. Contravariantly, a homomorphism of affine groups maps the identity component of its source
+into the identity component of its target. -/
+theorem apply_mem_identityComponentHopfIdeal {K : Type*} [CommRing K] [_root_.HopfAlgebra k K]
+    [Algebra.FiniteType k K] (f : H →ₐc[k] K) {x : H}
+    (hx : x ∈ identityComponentHopfIdeal (k := k) (H := H)) :
+    f x ∈ identityComponentHopfIdeal (k := k) (H := K) := by
+  let _ : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
+  let _ : IsNoetherianRing K := Algebra.FiniteType.isNoetherianRing k K
+  rw [mem_identityComponentHopfIdeal] at hx ⊢
+  rw [← f.comap_augmentationPoint] at hx
+  exact PrimeSpectrum.connectedComponentIdeal_comap_le_comap _ _ hx
+
+/-- The image of the Hopf ideal of the identity component under a morphism of commutative Hopf
+algebras of finite type over a field lies in the Hopf ideal of the identity component of the
+target. -/
+theorem map_identityComponentHopfIdeal_le {K : Type*} [CommRing K] [_root_.HopfAlgebra k K]
+    [Algebra.FiniteType k K] (f : H →ₐc[k] K) :
+    (identityComponentHopfIdeal (k := k) (H := H)).map f ≤
+      identityComponentHopfIdeal (k := k) (H := K) :=
+  HopfIdeal.map_le_iff.mpr fun _ hx ↦ apply_mem_identityComponentHopfIdeal f hx
+
 end TauCeti.HopfAlgebra
 
 namespace TauCeti.CommHopfAlgCat
 
 universe u v
 
-variable {k : Type u} [Field k] [IsAlgClosed k]
+variable {k : Type u} [Field k]
 
 /-- The ideal of the identity component of a finite-type affine group is killed by every
 homomorphism to a connected affine group. Contravariantly, the image of a connected group
@@ -303,12 +334,7 @@ theorem identityComponentHopfIdeal_toIdeal_le_ker_of_connected
     (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal ≤
       RingHom.ker f.hom.toAlgHom.toRingHom := by
   let _ : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  -- `f` pulls the augmentation point of `K` back to that of `H`, since it preserves counits.
-  have hz : PrimeSpectrum.comap f.hom.toAlgHom.toRingHom (Bialgebra.augmentationPoint k K) =
-      Bialgebra.augmentationPoint k H :=
-    (AlgHom.comap_kernelPoint (Bialgebra.counitAlgHom k K) f.hom.toAlgHom).trans
-      (congrArg AlgHom.kernelPoint (BialgHom.counitAlgHom_comp f.hom))
-  rw [HopfAlgebra.identityComponentHopfIdeal_toIdeal, ← hz]
+  rw [HopfAlgebra.identityComponentHopfIdeal_toIdeal, ← f.hom.comap_augmentationPoint]
   exact PrimeSpectrum.connectedComponentIdeal_comap_le_ker _ _
 
 end TauCeti.CommHopfAlgCat

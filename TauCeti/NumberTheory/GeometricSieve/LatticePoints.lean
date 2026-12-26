@@ -86,7 +86,7 @@ private theorem exists_ncard_zeroLocus_mulVec_eq_le
     have hj := DFunLike.congr_fun h (Ideal.Quotient.mk I (X j))
     rw [hliftX, hliftX] at hj
     exact_mod_cast hj
-  have hfinite := hM.finite_setOf_comp_eq (Ω := ℚ) y
+  have hfinite := hM.finite_setOf_comp_eq ((Algebra.ofId ℚ ℚ).comp y)
   have := hfinite.to_subtype
   let g : S → {z : (MvPolynomial ι ℚ ⧸ I) →ₐ[ℚ] ℚ |
       z.comp f = (Algebra.ofId ℚ ℚ).comp y} := fun a ↦ ⟨lift a, hlift a⟩
@@ -137,13 +137,8 @@ theorem exists_ncard_intCast_mem_smul_zeroLocus_le [Finite ι]
     {a : ι → ℤ | (fun j ↦ (a j : ℚ)) ∈ zeroLocus ℚ I ∧ M *ᵥ a = b}
   have hsub : T ⊆ ⋃ b ∈ hS.toFinset, F b := by
     rintro a ⟨haB, haI⟩
-    obtain ⟨x, hx, hxa⟩ := Set.mem_smul_set.mp haB
-    have hL : (fun i ↦ ((M *ᵥ a) i : ℝ)) = L (fun j ↦ (a j : ℝ)) := by
-      funext i
-      exact (Int.castRingHom ℝ).map_mulVec M a i
-    refine Set.mem_iUnion₂.mpr ⟨M *ᵥ a, hS.mem_toFinset.mpr ?_, ⟨haI, rfl⟩⟩
-    rw [Set.mem_ofPred_eq, hL, ← hxa, map_smul]
-    exact Set.smul_mem_smul_set (Set.mem_image_of_mem L hx)
+    exact Set.mem_iUnion₂.mpr
+      ⟨M *ᵥ a, hS.mem_toFinset.mpr (M.mulVec_mem_smul_image haB), ⟨haI, rfl⟩⟩
   have hcard := (Set.finite_and_ncard_le_sum_of_subset_biUnion hsub
     (fun b _ ↦ hN b)).2
   rw [Finset.sum_const, nsmul_eq_mul, ← Set.ncard_eq_toFinset_card S hS] at hcard

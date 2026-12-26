@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Gradient
+public import TauCeti.Analysis.Calculus.Morse.Linearization
 public import TauCeti.Analysis.Convex.Differentiability
+public import TauCeti.Analysis.Convex.Strong
 public import TauCeti.Analysis.InnerProductSpace.Spectrum
-import Mathlib.Analysis.Calculus.Deriv.AffineMap
+import TauCeti.Analysis.InnerProductSpace.Coercive
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.Convex.Deriv
 
 /-!
 # Hessians and convexity
@@ -26,22 +27,32 @@ endomorphism of `E`.
 `H` is a positive operator: it is symmetric by Schwarz's theorem, and `⟪H v, v⟫ ≥ 0` because
 `t ↦ ⟪∇ F (x + t • v), v⟫` is nondecreasing. In particular `det H ≥ 0`.
 
-Conversely, a real function on an open convex set whose gradient has a derivative `H x` with
-`⟪H x v, v⟫ ≥ 0` at every point is convex: along each segment it has a nonnegative second
-derivative.
+Conversely, a real function on a convex set whose gradient has a derivative `H x` with
+`m * ‖v‖ ^ 2 ≤ ⟪H x v, v⟫` at every point is `m`-strongly convex: along each segment it has second
+derivative at least `m` times the squared length
+(`Convex.strongConvexOn_of_hasFDerivWithinAt`, through the Riesz isomorphism). The set need not
+be open, so this applies to a convex sublevel set on which the Hessian is bounded below, as in the
+global convergence theory of quasi-Newton methods; `m = 0` gives convexity. On an open convex set
+the positivity criterion and `ConvexOn.isPositive_of_hasFDerivAt_gradient` are converses.
 
 ## Main statements
 
 * `TauCeti.isPositive_of_hasFDerivAt_gradient` and
   `ConvexOn.isPositive_of_hasFDerivAt_gradient` — the Hessian of a convex function, extended-real
   or real-valued, is a positive operator;
-* `TauCeti.convexOn_of_hasFDerivAt_gradient` — a function with positive Hessian on an open convex
-  set is convex there.
+* `StrongConvexOn.isInvertible_hessianOperator` — a positive strong convexity modulus
+  gives an invertible Hessian at interior points of twice differentiability;
+* `Convex.strongConvexOn_of_hasFDerivAt_gradient` — a function whose Hessian is bounded below by
+  `m` on a convex set is `m`-strongly convex there;
+* `Convex.convexOn_of_hasFDerivAt_gradient` — a function with positive Hessian on a convex set is
+  convex there.
 
 ## References
 
 * R. T. Rockafellar, *Convex Analysis*, Princeton Mathematical Series 28, 1970, Theorem 4.5
   (second-order characterisation of convexity) and §24 (monotonicity of the subdifferential).
+* J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006, Assumption 6.1
+  (Hessian bounds on a convex sublevel set).
 -/
 
 public section
@@ -107,45 +118,43 @@ theorem _root_.ConvexOn.isPositive_of_hasFDerivAt_gradient {s : Set E} {F : E �
   · filter_upwards [hd, hF'.eventuallyEq_nhds] with y hy hFy
     exact hy.congr_of_eventuallyEq hFy
 
-/-- **A function with positive Hessian is convex.** Let `s` be an open convex set and let
-`F : E → ℝ` be differentiable on `s`, with the gradient `∇ F` having derivative `H x` at each
-`x ∈ s`. If `⟪H x v, v⟫ ≥ 0` for every `x ∈ s` and every `v`, then `F` is convex on `s`. This is
-the converse of `ConvexOn.isPositive_of_hasFDerivAt_gradient`. -/
-theorem convexOn_of_hasFDerivAt_gradient {s : Set E} (hs : Convex ℝ s) (hso : IsOpen s)
-    {F : E → ℝ} {H : E → E →L[ℝ] E} (hF : ∀ x ∈ s, DifferentiableAt ℝ F x)
+/-- At an interior point where the derivative is differentiable, the Hessian operator of a
+strongly convex function with positive modulus is invertible, even in infinite dimension. -/
+theorem _root_.StrongConvexOn.isInvertible_hessianOperator {s : Set E} {F : E → ℝ} {θ : ℝ}
+    (hF : StrongConvexOn s θ F) (hθ : 0 < θ) {x : E} (hx : s ∈ 𝓝 x)
+    (hd : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ F y)
+    (hd' : DifferentiableAt ℝ (fderiv ℝ F) x) :
+    (hessianOperator F x).IsInvertible := by
+  refine ContinuousLinearMap.isInvertible_of_coercive _ hθ fun v ↦ ?_
+  rw [RCLike.re_to_real, inner_hessianOperator_left]
+  exact hF.le_fderiv_fderiv_self hx hd hd' v
+
+/-- **A Hessian bounded below gives strong convexity.** Let `s` be a convex set and let
+`F : E → ℝ` be differentiable at every point of `s`, with the gradient `∇ F` having derivative
+`H x` at each `x ∈ s`. If `m * ‖v‖ ^ 2 ≤ ⟪H x v, v⟫` for every `x ∈ s` and every `v`, then `F` is
+`m`-strongly convex on `s`. The set need not be open, and `m` may have any sign. -/
+theorem _root_.Convex.strongConvexOn_of_hasFDerivAt_gradient {s : Set E} (hs : Convex ℝ s)
+    {F : E → ℝ} {H : E → E →L[ℝ] E} {m : ℝ} (hF : ∀ x ∈ s, DifferentiableAt ℝ F x)
+    (hH : ∀ x ∈ s, HasFDerivAt (∇ F) (H x) x) (hm : ∀ x ∈ s, ∀ v, m * ‖v‖ ^ 2 ≤ ⟪H x v, v⟫_ℝ) :
+    StrongConvexOn s m F := by
+  -- Through the Riesz isomorphism `L`, the derivative of `F` is `L ∘ ∇ F`, which has derivative
+  -- `L ∘ H x`, whose value on `(v, v)` is `⟪H x v, v⟫`.
+  set L : E →L[ℝ] StrongDual ℝ E := (toDual ℝ E).toContinuousLinearEquiv.toContinuousLinearMap
+  refine hs.strongConvexOn_of_hasFDerivWithinAt (D := fun x ↦ L (∇ F x))
+    (B := fun x ↦ L ∘L H x) (fun x hx ↦ (hF x hx).hasGradientAt.hasFDerivAt.hasFDerivWithinAt)
+    (fun x hx ↦ (L.hasFDerivAt.comp x (hH x hx)).hasFDerivWithinAt) fun x hx v ↦ ?_
+  simpa [L] using hm x hx v
+
+/-- **A function with positive Hessian is convex.** Let `s` be a convex set and let `F : E → ℝ` be
+differentiable at every point of `s`, with the gradient `∇ F` having derivative `H x` at each
+`x ∈ s`. If `⟪H x v, v⟫ ≥ 0` for every `x ∈ s` and every `v`, then `F` is convex on `s`. On an open
+convex set this is the converse of `ConvexOn.isPositive_of_hasFDerivAt_gradient`; the sufficient
+condition also applies when `s` is not open. -/
+theorem _root_.Convex.convexOn_of_hasFDerivAt_gradient {s : Set E} (hs : Convex ℝ s) {F : E → ℝ}
+    {H : E → E →L[ℝ] E} (hF : ∀ x ∈ s, DifferentiableAt ℝ F x)
     (hH : ∀ x ∈ s, HasFDerivAt (∇ F) (H x) x) (hpos : ∀ x ∈ s, ∀ v, 0 ≤ ⟪H x v, v⟫_ℝ) :
-    ConvexOn ℝ s F := by
-  refine ⟨hs, fun x hx y hy a b ha hb hab => ?_⟩
-  -- Restrict `F` to the line through `x` and `y`, on the open convex set `D` of parameters `t`
-  -- with `lineMap x y t ∈ s`; there it has the nonnegative second derivative
-  -- `⟪y - x, H (lineMap x y t) (y - x)⟫`.
-  set ℓ : ℝ → E := ⇑(AffineMap.lineMap x y : ℝ →ᵃ[ℝ] E)
-  set D := ℓ ⁻¹' s
-  have hD : Convex ℝ D := hs.affine_preimage (AffineMap.lineMap x y : ℝ →ᵃ[ℝ] E)
-  have hDo : IsOpen D := hso.preimage (AffineMap.lineMap_continuous (R := ℝ))
-  have hℓ : ∀ t, HasDerivAt ℓ (y - x) t := fun t => AffineMap.hasDerivAt_lineMap
-  have h₁ : ∀ t ∈ D, HasDerivAt (F ∘ ℓ) ⟪y - x, ∇ F (ℓ t)⟫_ℝ t := fun t ht => by
-    have := ((hF _ ht).hasGradientAt.hasFDerivAt).comp_hasDerivAt t (hℓ t)
-    simpa [InnerProductSpace.toDual_apply_apply, real_inner_comm] using this
-  have h₂ : ∀ t ∈ D, HasDerivAt (fun t => ⟪y - x, ∇ F (ℓ t)⟫_ℝ) ⟪y - x, H (ℓ t) (y - x)⟫_ℝ t :=
-    fun t ht => by
-      have := HasFDerivAt.comp_hasDerivAt t (innerSL ℝ (y - x)).hasFDerivAt
-        ((hH _ ht).comp_hasDerivAt t (hℓ t))
-      simpa only [Function.comp_def, innerSL_apply_apply] using this
-  have hconv : ConvexOn ℝ D (F ∘ ℓ) := by
-    refine convexOn_of_hasDerivWithinAt2_nonneg (f' := fun t => ⟪y - x, ∇ F (ℓ t)⟫_ℝ)
-      (f'' := fun t => ⟪y - x, H (ℓ t) (y - x)⟫_ℝ) hD
-      (fun t ht => (h₁ t ht).continuousAt.continuousWithinAt) (fun t ht => ?_) (fun t ht => ?_)
-      (fun t ht => ?_) <;> rw [hDo.interior_eq] at ht
-    · exact (h₁ t ht).hasDerivWithinAt
-    · exact (h₂ t ht).hasDerivWithinAt
-    · rw [real_inner_comm]
-      exact hpos _ ht _
-  have h0 : (0 : ℝ) ∈ D := by simpa [D, ℓ] using hx
-  have h1 : (1 : ℝ) ∈ D := by simpa [D, ℓ] using hy
-  have := hconv.2 h0 h1 ha hb hab
-  simp only [Function.comp_apply, smul_eq_mul, mul_zero, zero_add, ℓ,
-    AffineMap.lineMap_apply_zero, AffineMap.lineMap_apply_one] at this
-  rwa [AffineMap.lineMap_apply_module, mul_one, show 1 - b = a by linarith] at this
+    ConvexOn ℝ s F :=
+  strongConvexOn_zero.1 <| hs.strongConvexOn_of_hasFDerivAt_gradient hF hH fun x hx v ↦ by
+    simpa using hpos x hx v
 
 end TauCeti

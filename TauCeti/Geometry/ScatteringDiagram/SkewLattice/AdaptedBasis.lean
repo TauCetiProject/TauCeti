@@ -321,7 +321,7 @@ private theorem constr_indicator_pos {n : N} (hn : n ∈ B.posMonoid) (hn0 : n �
   have := B.finite_index
   let := Fintype.ofFinite I
   obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp (B.basis.repr.injective.ne hn0)
-  rw [map_zero, Finsupp.zero_apply] at hi
+  rw [map_zero, zero_apply] at hi
   rw [B.constr_indicator_eq_sum_of_mem_posMonoid hn]
   exact Finset.sum_pos' (fun j _ ↦ hn.1 j)
     ⟨i, Finset.mem_univ i, lt_of_le_of_ne (hn.1 i) hi.symm⟩

@@ -9,8 +9,8 @@ public import Mathlib.Data.Fintype.Order
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.Order.GaloisConnection.Basic
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
-public import Mathlib.Topology.Instances.EReal.Lemmas
 public import TauCeti.Data.EReal.Operations
+public import TauCeti.Topology.Instances.EReal.Affine
 
 /-!
 # The infimal `c`-transform, `c`-concavity, and contact sets
@@ -42,8 +42,8 @@ double transform of `φ` is `⊥` on nonempty factors and the inequality `φ ≤
 extended-cost transform needs its own conventions; `TauCeti.cTransformExtended` replaces the
 subtraction by additive residuation.
 
-Apart from the upper-semicontinuity and Borel measurability results, and the metric continuity
-result on pseudometric spaces, the two factors are bare types and the results are
+Apart from the upper-semicontinuity, Borel measurability and closed-section results, and the
+metric continuity result on pseudometric spaces, the two factors are bare types and the results are
 order-theoretic identities about the transform. They are the algebraic and topological halves of
 the Kantorovich dual problem, to be combined with the integrability conditions that make the two
 marginal integrals of a dual pair meaningful.
@@ -87,6 +87,15 @@ marginal integrals of a dual pair meaningful.
   feasible pair gives a dominating feasible pair with a larger contact set, and
   `TauCeti.cTransformSymm_cTransform_eq_of_mem_cSuperdifferential` — a potential agrees with its
   double transform at every point of its `c`-superdifferential;
+* `TauCeti.mk_mem_cSuperdifferential_iff_forall_sub_le` characterises contact at a finite
+  source value by minimisation, and `TauCeti.mk_mem_cSuperdifferential_coe_iff` gives the real
+  form for coerced real potentials. This gives closed sections for continuous target sections
+  of the cost (`TauCeti.isClosed_setOf_mk_mem_cSuperdifferential`) and a strict two-point
+  comparison off a section (`TauCeti.exists_add_lt_add_of_notMem_cSuperdifferential`).
+* `TauCeti.IsCConcave.of_comp_right` and `TauCeti.IsCConcaveSymm.of_comp_left` — `c`-concavity
+  is preserved when enlarging the opposite parameter space along any map, and
+  `TauCeti.IsCConcave.exists_forall_sub_le_sub_add` — a real `c`-concave potential has approximate
+  contact points in the target space.
 * `TauCeti.IsCConcave.exists_real_conjugate` — for a bounded cost, a `c`-concave potential with a
   finite value and its transform are bounded real potentials, each the real
   infimal transform of the other.
@@ -100,7 +109,7 @@ marginal integrals of a dual pair meaningful.
   §2.4, where the `c`-transform, `c`-concavity and the `c`-superdifferential are introduced for
   a real cost;
 * C. Villani, *Optimal Transport: Old and New*, Grundlehren 338, 2009, Chapter 5, in particular
-  the discussion of `c`-convexity preceding Theorem 5.10;
+  the discussion of `c`-convexity preceding Theorem 5.10, and Chapter 12, (12.7);
 * F. Santambrogio, *Optimal Transport for Applied Mathematicians*, Progress in Nonlinear
   Differential Equations and their Applications 87, 2015, §1.6.
 -/
@@ -730,6 +739,98 @@ theorem mem_cSuperdifferential_of_cTransform_eq {b : ℝ} (hb : φ x = (b : ERea
     (h : cTransform c φ y = (c (x, y) : EReal) - φ x) :
     (x, y) ∈ cSuperdifferential c φ := by
   rw [mk_mem_cSuperdifferential_iff, h, hb, add_comm, EReal.sub_add_cancel]
+
+/-- When `φ x` is finite, `(x, y)` lies in the `c`-superdifferential exactly when `x` minimises
+`z ↦ c (z, y) - φ z`. -/
+theorem mk_mem_cSuperdifferential_iff_forall_sub_le {b : ℝ} (hb : φ x = b) :
+    (x, y) ∈ cSuperdifferential c φ ↔
+      ∀ z, (c (x, y) : EReal) - φ x ≤ (c (z, y) : EReal) - φ z :=
+  ⟨fun h z ↦ (cTransform_eq_of_mem_cSuperdifferential h).ge.trans (cTransform_le c φ z y),
+    fun h ↦ mem_cSuperdifferential_of_cTransform_eq hb
+      (le_antisymm (cTransform_le c φ x y) (le_cTransform h))⟩
+
+/-- For a real potential `φ`, a pair `(x, y)` lies in the `c`-superdifferential exactly when
+`φ - c (·, y)` attains its maximum at `x`. -/
+theorem mk_mem_cSuperdifferential_coe_iff {φ : X → ℝ} :
+    (x, y) ∈ cSuperdifferential c (fun x ↦ (φ x : EReal)) ↔
+      ∀ z, φ z - c (z, y) ≤ φ x - c (x, y) := by
+  rw [mk_mem_cSuperdifferential_iff_forall_sub_le (φ := fun x ↦ (φ x : EReal)) (b := φ x) rfl]
+  refine forall_congr' fun z ↦ ?_
+  rw [← EReal.coe_sub, ← EReal.coe_sub, EReal.coe_le_coe_iff]
+  exact ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
+
+/-- A source potential that is `c`-concave for the pulled-back cost `fun z ↦ c (z.1, f z.2)` along
+any map `f : Y' → Y` is `c`-concave for `c`. -/
+theorem IsCConcave.of_comp_right {Y' : Type*} (f : Y' → Y) {φ : X → EReal}
+    (hφ : IsCConcave (fun z : X × Y' ↦ c (z.1, f z.2)) φ) : IsCConcave c φ := by
+  rw [isCConcave_iff]
+  refine le_antisymm (fun x ↦ ?_) (le_cTransformSymm_cTransform c φ)
+  rw [← congrFun hφ.cTransformSymm_cTransform x]
+  exact le_cTransformSymm fun y' ↦ cTransformSymm_le c (cTransform c φ) x (f y')
+
+/-- A target potential that is `c`-concave for the pulled-back cost `fun z ↦ c (f z.1, z.2)` along
+any map `f : X' → X` is `c`-concave for `c`. -/
+theorem IsCConcaveSymm.of_comp_left {X' : Type*} (f : X' → X) {ψ : Y → EReal}
+    (hψ : IsCConcaveSymm (fun z : X' × Y ↦ c (f z.1, z.2)) ψ) : IsCConcaveSymm c ψ := by
+  rw [isCConcaveSymm_iff_isCConcave] at hψ ⊢
+  exact hψ.of_comp_right (c := fun p : Y × X ↦ c (p.2, p.1)) f
+
+/-- **Approximate contact points of a `c`-concave potential.** If a real potential `φ` is
+`c`-concave, then at every `x` and for every `ε > 0`, some `y` makes `φ - c (·, y)` maximal at `x`
+up to `ε`. -/
+theorem IsCConcave.exists_forall_sub_le_sub_add {φ : X → ℝ}
+    (hφ : IsCConcave c fun x ↦ (φ x : EReal)) (x : X) {ε : ℝ} (hε : 0 < ε) :
+    ∃ y : Y, ∀ z : X, φ z - c (z, y) ≤ φ x - c (x, y) + ε := by
+  obtain ⟨a, ha⟩ := hφ
+  have hlt : cTransformSymm c a x < ((φ x + ε : ℝ) : EReal) := by
+    rw [← congrFun ha x]
+    exact EReal.coe_lt_coe_iff.2 (by linarith)
+  obtain ⟨y, hy⟩ := cTransformSymm_lt_iff.1 hlt
+  refine ⟨y, fun z ↦ ?_⟩
+  have hz := cTransformSymm_le c a z y
+  rw [← congrFun ha z] at hz
+  cases har : a y using EReal.rec with
+  | bot => simp [har] at hy
+  | coe r =>
+    rw [har, ← EReal.coe_sub, EReal.coe_lt_coe_iff] at hy
+    rw [har, ← EReal.coe_sub, EReal.coe_le_coe_iff] at hz
+    linarith
+  | top => simp [har] at hz
+
+/-- Continuity of the cost in the target variable makes each section of the
+`c`-superdifferential closed. For finite `φ x` the section is cut out by the inequalities
+`c (x, y) - φ x ≤ c (z, y) - φ z` for all `z`. For infinite `φ x` it is empty. -/
+theorem isClosed_setOf_mk_mem_cSuperdifferential [TopologicalSpace Y]
+    (hc : ∀ z, Continuous fun y ↦ c (z, y)) (φ : X → EReal) (x : X) :
+    IsClosed {y | (x, y) ∈ cSuperdifferential c φ} := by
+  rcases Set.eq_empty_or_nonempty {y | (x, y) ∈ cSuperdifferential c φ} with h | ⟨y, hy⟩
+  · rw [h]
+    exact isClosed_empty
+  rw [Set.mem_ofPred, cSuperdifferential_def] at hy
+  obtain ⟨b, -, hb, -⟩ := exists_coe_of_mem_contactSet hy
+  simp_rw [mk_mem_cSuperdifferential_iff_forall_sub_le hb, Set.ofPred_forall]
+  exact isClosed_iInter fun z ↦ isClosed_le ((EReal.continuous_coe_sub_const _).comp (hc x))
+    ((EReal.continuous_coe_sub_const _).comp (hc z))
+
+/-- Off the `c`-superdifferential section at `x`, one source point `z` makes swapping
+the targets of `(x, y)` and `(z, y')` strictly cheaper for every `y'` in the section
+(Villani, (12.7)). If the section is empty, the comparison is vacuous. -/
+theorem exists_add_lt_add_of_notMem_cSuperdifferential (h : (x, y) ∉ cSuperdifferential c φ) :
+    ∃ z, ∀ y', (x, y') ∈ cSuperdifferential c φ → c (z, y) + c (x, y') < c (x, y) + c (z, y') := by
+  by_contra! hrev
+  -- Failure even at z = x supplies a contact point and hence a finite value of φ x.
+  obtain ⟨y₀, h₀, -⟩ := hrev x
+  rw [cSuperdifferential_def] at h₀
+  obtain ⟨b, -, hb, -⟩ := exists_coe_of_mem_contactSet h₀
+  obtain ⟨z, hz⟩ : ∃ z, (c (z, y) : EReal) - φ z < (c (x, y) : EReal) - φ x := by
+    simpa [mk_mem_cSuperdifferential_iff_forall_sub_le hb] using h
+  obtain ⟨y', hy', hrev'⟩ := hrev z
+  have hle := (mk_mem_cSuperdifferential_iff_forall_sub_le hb).1 hy' z
+  have htop := ne_top_of_cTransform_ne_bot (ne_bot_right_of_mem_contactSet h₀) z
+  have hbot : φ z ≠ ⊥ := fun hbot ↦ by simp [hbot] at hz
+  lift φ z to ℝ using ⟨htop, hbot⟩ with b'
+  simp only [hb, ← EReal.coe_sub, EReal.coe_lt_coe_iff, EReal.coe_le_coe_iff] at hz hle
+  linarith only [hz, hle, hrev']
 
 /-- A potential agrees with its double `c`-transform at every point of its
 `c`-superdifferential, whether or not it is `c`-concave elsewhere. -/

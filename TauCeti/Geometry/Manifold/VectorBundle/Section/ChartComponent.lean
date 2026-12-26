@@ -284,15 +284,15 @@ variable {t c hc hct} in
 /-- If over an open set `B` the local representative of `S` is `g` times that of `T`, then so are
 its components. -/
 theorem restrictCLM_chartComponent_eq_smulLeftCLM {S T : BundleTest I F V →L_c[ℝ] ℝ} {B : Opens E}
-    {g : E → ℝ} (hg : ContDiff ℝ ∞ g)
+    {g : E → ℝ} (_hg : ContDiff ℝ ∞ g)
     (h : (restrictCLM (t.chartDistributionCLM c hc hct S) : 𝓓'(B, F →L[ℝ] ℝ)) =
-      Distribution.smulLeftCLM hg (restrictCLM (t.chartDistributionCLM c hc hct T))) (v : F) :
+      Distribution.smulLeftCLM _ _ _ g (restrictCLM (t.chartDistributionCLM c hc hct T))) (v : F) :
     (restrictCLM (t.chartComponent c hc hct S v) : 𝓓'(B, ℂ)) =
-      Distribution.smulLeftCLM hg (restrictCLM (t.chartComponent c hc hct T v)) := by
+      Distribution.smulLeftCLM _ _ _ g (restrictCLM (t.chartComponent c hc hct T v)) := by
   ext φ
   have h := congr($h φ v)
   simp only [restrictCLM_apply, chartDistributionCLM_apply_apply,
-    Distribution.smulLeftCLM_apply] at h
+    Distribution.smulLeftCLM_apply_apply] at h
   simp [h]
 
 /-- If a functional `T` on bundle tests vanishes on a set `U`, then its components in a chart `c`
@@ -343,10 +343,10 @@ theorem restrictCLM_chartComponent_eq_sum (T : BundleTest I F V →L_c[ℝ] ℝ)
     (hgB : ∀ j, ∀ y ∈ B, g j y = |(fderiv ℝ (c'.symm.trans c) y).det| *
       (Module.finBasis ℝ F).coord j (t'.coordChangeL ℝ t (c'.symm y) v)) :
     (restrictCLM (t'.chartComponent c' hc' hct' T v) : 𝓓'(B, ℂ)) =
-      ∑ j, smulLeftCLM (hg j) (compCLMOfOpenPartialHomeomorph (c'.symm.trans c) he he' hB hBc
+      ∑ j, smulLeftCLM _ _ _ (g j) (compCLMOfOpenPartialHomeomorph (c'.symm.trans c) he he' hB hBc
         (t.chartComponent c hc hct T (Module.finBasis ℝ F j))) := by
   ext φ
-  simp only [restrictCLM_apply, chartComponent_apply, _root_.sum_apply, smulLeftCLM_apply,
+  simp only [restrictCLM_apply, chartComponent_apply, _root_.sum_apply, smulLeftCLM_apply_apply,
     compCLMOfOpenPartialHomeomorph_apply]
   rw [← Complex.ofReal_sum, ← map_sum,
     chartTestCLM_eq_sum_chartTestCLM (hc := hc) (hct := hct) v (Module.finBasis ℝ F) he he' hB hBc
@@ -389,9 +389,9 @@ theorem exists_restrictCLM_chartComponent_eq_sum
     (T : BundleTest I F V →L_c[ℝ] ℝ) (v : F) {y : E} (hy : y ∈ (c'.symm.trans c).source) :
     ∃ (B : Opens E) (hB : (B : Set E) ⊆ (c'.symm.trans c).source)
       (hBc : MapsTo (c'.symm.trans c) B (⟨c.target, c.open_target⟩ : Opens E))
-      (g : Fin (Module.finrank ℝ F) → E → ℝ) (hg : ∀ j, ContDiff ℝ ∞ (g j)), y ∈ B ∧
+      (g : Fin (Module.finrank ℝ F) → E → ℝ) (_ : ∀ j, ContDiff ℝ ∞ (g j)), y ∈ B ∧
       (restrictCLM (t'.chartComponent c' hc' hct' T v) : 𝓓'(B, ℂ)) =
-        ∑ j, smulLeftCLM (hg j) (compCLMOfOpenPartialHomeomorph (c'.symm.trans c) he he' hB hBc
+        ∑ j, smulLeftCLM _ _ _ (g j) (compCLMOfOpenPartialHomeomorph (c'.symm.trans c) he he' hB hBc
           (t.chartComponent c hc hct T (Module.finBasis ℝ F j))) := by
   -- A neighbourhood `B` of `y` with compact closure in the source of the transition.
   obtain ⟨W, hWo, hyW, hWs, hWc⟩ := exists_open_between_and_isCompact_closure isCompact_singleton
@@ -473,10 +473,11 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fin
 the component of `T` along some vector `b i` of a basis of the model fibre. This is the converse of
 `Bundle.Trivialization.dsupport_chartComponent_inter_target_subset`: over the chart target, the
 union of the supports of the components along a basis is the chart image of the support of `T`. -/
-theorem exists_mem_dsupport_chartComponent {ι : Type*} [Finite ι] (b : Module.Basis ι ℝ F)
+theorem exists_mem_dsupport_chartComponent {ι : Type*} (b : Module.Basis ι ℝ F)
     (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target) {T : BundleTest I F V →L_c[ℝ] ℝ} {x : M}
     (hx : x ∈ c.source) (hT : x ∈ BundleTest.dsupport T) :
     ∃ i, c x ∈ Distribution.dsupport (t.chartComponent c hc hct T (b i)) := by
+  have := Module.Finite.finite_basis b
   by_contra! h
   choose B hB hBo hxB using fun i ↦ (Distribution.notMem_dsupport_iff _).1 (h i)
   -- All components vanish on the open neighbourhood `⋂ i, B i` of `c x`, hence so does `T`.

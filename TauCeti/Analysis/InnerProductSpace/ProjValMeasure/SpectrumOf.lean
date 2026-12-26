@@ -24,11 +24,18 @@ continuous and pure point spectra `TauCeti.ProjValMeasure.acSpectrum`,
 
 * `TauCeti.ProjValMeasure.spectrumOf`: the spectrum of `P` on the vectors satisfying `p`.
 * `TauCeti.ProjValMeasure.isClosed_spectrumOf`: it is closed.
+* `TauCeti.ProjValMeasure.support_diag_subset_spectrumOf`,
+  `TauCeti.ProjValMeasure.spectrumOf_subset_support`: it contains the support of the diagonal
+  measure of each vector satisfying `p`, and lies in the support of every measure dominating all
+  these diagonal measures.
 * `TauCeti.ProjValMeasure.spectrumOf_eq_empty_iff`: on a hereditarily Lindelöf space, it is empty
   exactly when `0` is the only vector satisfying `p`.
 * `Filter.HasBasis.mem_spectrumOf_iff` and `TauCeti.ProjValMeasure.mem_spectrumOf_iff_forall_Ioo`:
   membership can be tested on a basis of neighbourhoods, for instance on the intervals
   `(t - ε, t + ε)` on the real line.
+* `TauCeti.ProjValMeasure.mem_spectrumOf_mem_iff_forall_Ioo`: on the real line, `t` lies in the
+  spectrum of `P` on a subspace `U` exactly when `P((t - ε, t + ε))` does not vanish on `U` for
+  every `ε > 0`.
 * `TauCeti.ProjValMeasure.perfect_spectrumOf`: on a hereditarily Lindelöf space, if no diagonal
   measure of a vector satisfying `p` charges a singleton, the spectrum is a perfect set.
 * `TauCeti.ProjValMeasure.mem_spectrumOf_iff_exists_mem_support`: on a first countable `T₁`
@@ -90,6 +97,14 @@ theorem _root_.Filter.HasBasis.mem_spectrumOf_iff {ι : Sort*} {q : ι → Prop}
 theorem support_diag_subset_spectrumOf {f : H} (hf : p f) :
     (P.diag f).support ⊆ P.spectrumOf p :=
   fun _ ht U hU ↦ ⟨f, hf, (mem_support_iff_forall _).1 ht U hU⟩
+
+/-- If the diagonal measure of every vector satisfying `p` is absolutely continuous with respect to
+`μ`, then `P.spectrumOf p` lies in the support of `μ`. -/
+theorem spectrumOf_subset_support {μ : Measure X} (h : ∀ f : H, p f → P.diag f ≪ μ) :
+    P.spectrumOf p ⊆ μ.support := fun t ht ↦
+  (mem_support_iff_forall t).2 fun U hU ↦ by
+    obtain ⟨f, hf, hpos⟩ := mem_spectrumOf_iff.1 ht U hU
+    exact pos_iff_ne_zero.2 fun h0 ↦ hpos.ne' (h f hf h0)
 
 /-- The spectrum of `P` on the vectors satisfying `p` is closed. -/
 theorem isClosed_spectrumOf (P : ProjValMeasure X H) (p : H → Prop) :
@@ -199,6 +214,15 @@ end SingleVector
 theorem mem_spectrumOf_iff_forall_Ioo {P : ProjValMeasure ℝ H} {t : ℝ} :
     t ∈ P.spectrumOf p ↔ ∀ ε > 0, ∃ f : H, p f ∧ 0 < P.diag f (Ioo (t - ε) (t + ε)) := by
   simpa [Real.ball_eq_Ioo] using Metric.nhds_basis_ball.mem_spectrumOf_iff (P := P) (p := p)
+
+/-- On the real line, `t` lies in the spectrum of `P` on a subspace `U` exactly when for every
+`ε > 0` the projection of `(t - ε, t + ε)` does not vanish on `U`, that is, `P((t - ε, t + ε)) Q`
+is nonzero for the orthogonal projection `Q` onto `U`. -/
+theorem mem_spectrumOf_mem_iff_forall_Ioo {P : ProjValMeasure ℝ H} {U : Submodule ℂ H}
+    [U.HasOrthogonalProjection] {t : ℝ} :
+    t ∈ P.spectrumOf (· ∈ U) ↔
+      ∀ ε > 0, P.proj (Ioo (t - ε) (t + ε)) measurableSet_Ioo * U.starProjection ≠ 0 :=
+  mem_spectrumOf_iff_forall_Ioo.trans (forall₂_congr fun _ _ ↦ P.exists_mem_diag_pos_iff _)
 
 end ProjValMeasure
 end TauCeti

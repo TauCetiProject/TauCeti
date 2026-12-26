@@ -46,9 +46,11 @@ The statements hold over every linearly ordered field, in particular over `ℚ`.
 certificates are finite data, feasibility of a system with coefficients in `K` does not change
 under an order-preserving ring homomorphism `K → L`
 (`Matrix.exists_mulVec_le_and_mulVec_eq_map_iff`): a system with rational data that is solvable
-over `ℝ` has a rational solution. Clearing the denominators of such a solution shows that a system
-with integer data is solvable over `K` exactly when some dilation `A *ᵥ x ≤ N • b`, `E *ᵥ x = N • d`
-with `0 < N` has an integer solution
+over `ℝ` has a rational solution. In the same way, the inequalities that hold on the solution set
+over `K` hold on the solution set over `L` (`Matrix.forall_dotProduct_le_map_iff`), so a rational
+optimum of a linear program with rational data is optimal among the real points. Clearing the
+denominators of a rational solution shows that a system with integer data is solvable over `K`
+exactly when some dilation `A *ᵥ x ≤ N • b`, `E *ᵥ x = N • d` with `0 < N` has an integer solution
 (`Matrix.exists_mulVec_le_and_mulVec_eq_intCast_iff_exists_nsmul`).
 
 Systems `A *ᵥ x ≤ b` without equality rows are the case `E := (0 : Matrix (Fin 0) ι K)`,
@@ -333,5 +335,32 @@ theorem forall_dotProduct_nonpos_iff_exists_vecMul_eq [Fintype I] (A : Matrix I 
     (c : ι → K) : (∀ x, A *ᵥ x ≤ 0 → c ⬝ᵥ x ≤ 0) ↔ ∃ y, 0 ≤ y ∧ y ᵥ* A = c := by
   simpa using forall_dotProduct_nonpos_iff_exists_vecMul_add_vecMul_eq A
     (0 : Matrix (Fin 0) ι K) c
+
+/-- The consequences `c ⬝ᵥ x ≤ δ` of a finite system of linear inequalities and equations do not
+change under an order-preserving ring homomorphism out of a linearly ordered field: a Farkas
+certificate over `K` maps to one over `L`. For instance, an inequality with rational coefficients
+that holds at all rational points of a system with rational data holds at all its real points. -/
+theorem forall_dotProduct_le_map_iff [Finite I] [Finite J] {L : Type*} [Semiring L]
+    [PartialOrder L] [IsOrderedRing L] [Nontrivial L] (f : K →+* L) (hf : Monotone f)
+    (A : Matrix I ι K) (b : I → K) (E : Matrix J ι K) (d : J → K) (c : ι → K) (δ : K) :
+    (∀ x, A.map f *ᵥ x ≤ f ∘ b → E.map f *ᵥ x = f ∘ d → (f ∘ c) ⬝ᵥ x ≤ f δ) ↔
+      ∀ x, A *ᵥ x ≤ b → E *ᵥ x = d → c ⬝ᵥ x ≤ δ := by
+  cases nonempty_fintype I
+  cases nonempty_fintype J
+  refine ⟨fun h x hA hE => ?_, fun h x hA hE => ?_⟩
+  · have hx := h (f ∘ x) (fun i => by simpa [← RingHom.map_mulVec] using hf (hA i))
+      (funext fun j => by simpa [← RingHom.map_mulVec] using congrArg f (congrFun hE j))
+    rw [← RingHom.map_dotProduct] at hx
+    exact (hf.strictMono_of_injective f.injective).le_iff_le.mp hx
+  · have hfeas := (exists_mulVec_le_and_mulVec_eq_map_iff f hf A b E d).mp ⟨x, hA, hE⟩
+    obtain ⟨y, hy, z, heq, hle⟩ :=
+      (forall_dotProduct_le_iff_exists_vecMul_add_vecMul_eq A b E d c δ hfeas).mp h
+    have hmap : (f ∘ y) ᵥ* A.map f + (f ∘ z) ᵥ* E.map f = f ∘ c := by
+      ext k
+      simpa [← RingHom.map_vecMul] using congrArg (fun v => f (v k)) heq
+    have hx := vecMul_add_vecMul_dotProduct_le (y := f ∘ y) (f ∘ z)
+      (fun i => by simpa using hf (hy i)) hA hE
+    rw [hmap, ← RingHom.map_dotProduct, ← RingHom.map_dotProduct, ← map_add] at hx
+    exact hx.trans (hf hle)
 
 end Matrix

@@ -151,6 +151,20 @@ theorem IsTransversal.finrank_add_eq [FiniteDimensional 𝕜 E] (h : F.IsTransve
   -- definition.
   exact hsum
 
+/-- On a manifold modelled on a finite-dimensional space, the model space of a `C^m` transversal,
+`m ≠ 0`, with nonempty source is finite-dimensional. -/
+theorem IsTransversal.finiteDimensional [FiniteDimensional 𝕜 E] (h : F.IsTransversal J m ι)
+    (hm : m ≠ 0) (z : N) : FiniteDimensional 𝕜 G :=
+  FiniteDimensional.of_injective (mfderiv J I ι z).toLinearMap (h.mfderiv_injective hm z)
+
+/-- The dimension count `finrank (Fin k → 𝕜) + finrank G = finrank E` of a `C^m` transversal,
+`m ≠ 0`, with nonempty source, in the form taken by foliation charts with leaf model `Fin k → 𝕜`
+and transverse model `G`. -/
+theorem IsTransversal.finrank_fin_fun_add_eq [FiniteDimensional 𝕜 E] (h : F.IsTransversal J m ι)
+    (hm : m ≠ 0) (z : N) : finrank 𝕜 (Fin k → 𝕜) + finrank 𝕜 G = finrank 𝕜 E := by
+  rw [finrank_fin_fun, add_comm]
+  exact h.finrank_add_eq hm z
+
 /-- **Transversality is a disjointness condition in the complementary dimension.** On a
 manifold modelled on a finite-dimensional space `E`, a `C^m` embedding `ι`, `m ≠ 0`, of a
 manifold modelled on `G` with `finrank G + k = finrank E` is a transversal of the foliation `F` of
@@ -231,14 +245,7 @@ theorem IsFoliationChart.exists_mem_nhds_injOn_snd_comp [FiniteDimensional ℝ G
   simp only [Function.comp_apply, hsnd]
   refine (injective_iff_map_eq_zero _).2 fun v hv ↦
     (hι.mfderiv_mem_distribution_iff hm').1 ?_
-  -- If the transverse projection kills the image of a vector, that image is horizontal.
-  -- Flattening pulls the horizontal subspace back to the foliation distribution.
-  have hmem : (mfderiv I 𝓘(ℝ, P × Q) φ (ι z) (mfderiv J I ι z v) : P × Q) ∈
-      LinearMap.ker (LinearMap.snd ℝ P Q) :=
-    (LinearMap.mem_ker (f := LinearMap.snd ℝ P Q)).2 hv
-  rw [← hφ.map_mfderiv_distribution _ hz] at hmem
-  obtain ⟨w, hw, heq⟩ := Submodule.mem_map.1 hmem
-  exact (φ.isInvertible_mfderiv hm hz).injective heq ▸ hw
+  exact (hφ.mem_distribution_iff hm hz).2 hv
 
 end FoliationChart
 

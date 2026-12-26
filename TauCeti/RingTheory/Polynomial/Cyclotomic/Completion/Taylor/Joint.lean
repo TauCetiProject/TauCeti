@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial
@@ -31,6 +32,8 @@ derivative. The two expansions differ by a sign in every odd degree. At order on
 A coefficient of `ι(x)` of weight `m (k + 1) ≤ N` depends only on the class of `x` modulo the
 factorial polynomial `P_N`, since `Φ_m ^ (k + 1)` divides `P_N`. It is the coefficient of `ι(g)`
 for any polynomial `g` representing `x` modulo `P_N`. The map is natural in the coefficient ring.
+Every coefficient is locally constant, so `ι` is continuous for the product topology on the
+coefficients, whatever the topologies on the `A_m(R)`.
 
 ## Main definitions
 
@@ -40,15 +43,27 @@ for any polynomial `g` representing `x` modulo `P_N`. The map is natural in the 
 
 * `TauCeti.CycloCompletion.iota_apply`: the order-`m` component is the additive Taylor expansion at
   `z_m` after the change of variable `X = -z_m u`.
+* `TauCeti.CycloCompletion.iota_eq_multiplicativeCoordinates`,
+  `TauCeti.CycloCompletion.multiplicativeCoordinates_mem_range_iota_iff`: so `ι(x)` is the
+  collection of additive expansions of `x` in multiplicative coordinates, and a collection consists
+  of the additive expansions of some `x` exactly when it lies in the image of `ι` after the change
+  of variable.
 * `TauCeti.CycloCompletion.coeff_iota_of_proj_eq_mk`: the coefficient of `u ^ k` in order `m` is
   `(-z_m) ^ k D_k g(z_m)` for every polynomial `g` representing the element modulo a multiple of
   `Φ_m ^ (k + 1)`.
 * `TauCeti.CycloCompletion.iota_fromPoly`, `TauCeti.CycloCompletion.iota_fromPoly_X`,
   `TauCeti.CycloCompletion.coeff_iota_fromPoly`: on polynomials `ι(g)_m = g(z_m (1 - u))`, so
   `ι(q)_m = z_m - z_m u`, with coefficients `(-z_m) ^ k D_k g(z_m)`.
+* `TauCeti.CycloCompletion.coord_iota_fromPoly`: the reduced coordinates of `ι(g)` are the
+  coefficients of the remainders of the `(-q) ^ k D_k g` modulo the `Φ_m`.
+* `TauCeti.CycloCompletion.coord_iota_fromPoly_of_cyclotomic_eq`: if `Φ_m = q - a`, they are the
+  values `(-a) ^ k D_k g(a)`.
+* `TauCeti.CycloCompletion.coord_iota_fromPoly_X_pow`: the reduced coordinates of `ι(q ^ d)`.
 * `TauCeti.CycloCompletion.coeff_iota_of_proj_factorialIndex_eq_mk`: compatibility with the
   factorial projections.
 * `TauCeti.CycloCompletion.iota_map`: naturality in the coefficient ring.
+* `TauCeti.CycloCompletion.continuous_iota`: continuity for the product topology on the
+  coefficients.
 
 ## References
 
@@ -71,18 +86,34 @@ element at the universal root `z_m` of `A_m(R) = R[q]/(Φ_m)` in the variable `u
 `q = z_m (1 - u)`: it is the additive Taylor expansion `taylorAt` at `z_m`, in `X = q - z_m`,
 followed by the change of variable `X = -z_m u`. -/
 noncomputable def iota : CycloCompletion R {n | 0 < n} →ₐ[R] TaylorProduct R :=
-  AlgHom.pi fun m ↦
-    ((PowerSeries.rescaleAlgHom (-AdjoinRoot.root (cyclotomic (m : ℕ) R))).restrictScalars R).comp
-      (taylorAt m.pos (AdjoinRoot.root _) (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]))
+  (TaylorProduct.multiplicativeCoordinates R).toAlgHom.comp <|
+    AlgHom.pi fun m ↦ taylorAt m.pos _ (aeval_root_cyclotomic R R m)
 
 variable {R}
+
+/-- The joint Taylor collection of `x` is the collection of its additive Taylor expansions at the
+`z_m`, after the change of variable `X = -z_m u` in every order. -/
+theorem iota_eq_multiplicativeCoordinates (x : CycloCompletion R {n | 0 < n}) :
+    iota R x = TaylorProduct.multiplicativeCoordinates R fun m ↦
+      taylorAt m.pos _ (aeval_root_cyclotomic R R m) x := by
+  simp [iota, funext_iff]
 
 /-- The order-`m` component of `ι(x)` is the additive Taylor expansion of `x` at `z_m` after the
 change of variable `X = -z_m u`. -/
 theorem iota_apply (x : CycloCompletion R {n | 0 < n}) (m : ℕ+) :
     iota R x m = PowerSeries.rescale (-AdjoinRoot.root (cyclotomic (m : ℕ) R))
-      (taylorAt m.pos (AdjoinRoot.root _) (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]) x) := by
-  simp [iota, ← PowerSeries.coe_rescaleAlgHom]
+      (taylorAt m.pos _ (aeval_root_cyclotomic R R m) x) := by
+  rw [iota_eq_multiplicativeCoordinates, TaylorProduct.multiplicativeCoordinates_apply]
+
+/-- **The image in additive coordinates.** A family `f` consists of the additive Taylor expansions
+at the `z_m` of an element of the completion exactly when it lies in the image of `ι` after the
+change of variable `X = -z_m u` in every order. -/
+theorem multiplicativeCoordinates_mem_range_iota_iff {f : TaylorProduct R} :
+    TaylorProduct.multiplicativeCoordinates R f ∈ Set.range (iota R) ↔
+      ∃ x : CycloCompletion R {n | 0 < n},
+        ∀ m : ℕ+, taylorAt m.pos _ (aeval_root_cyclotomic R R m) x = f m := by
+  simp only [Set.mem_range, iota_eq_multiplicativeCoordinates, EmbeddingLike.apply_eq_iff_eq,
+    funext_iff]
 
 /-- The coefficient of `u ^ k` in the order-`m` component of `ι(x)` is `(-z_m) ^ k D_k g(z_m)` for
 any polynomial `g` representing `x` modulo an index divisible by `Φ_m ^ (k + 1)`. -/
@@ -123,6 +154,35 @@ theorem coeff_iota_fromPoly (g : R[X]) (m : ℕ+) (k : ℕ) :
   coeff_iota_of_proj_eq_mk (f := ⟨_, cyclotomic_pow_mem_cycloIndex m.pos (k + 1)⟩) dvd_rfl
     (proj_fromPoly _ g)
 
+/-- On a polynomial `g`, the reduced coordinates of the coefficient of `u ^ k` in the order-`m`
+component of `ι(g)` are the coefficients of the remainder of `(-q) ^ k D_k g` modulo `Φ_m`. -/
+theorem coord_iota_fromPoly (g : R[X]) (m : ℕ+) (k j : ℕ) :
+    TaylorProduct.coord m k j (iota R (fromPoly R _ g)) =
+      (((-X) ^ k * hasseDeriv k g) %ₘ cyclotomic (m : ℕ) R).coeff j :=
+  TaylorProduct.coord_eq_coeff_modByMonic (by rw [coeff_iota_fromPoly]; simp) j
+
+/-- If `Φ_m = q - a` over `R`, the constant reduced coordinate of the coefficient of `u ^ k` in the
+order-`m` component of `ι(g)` is `(-a) ^ k D_k g(a)`. -/
+theorem coord_iota_fromPoly_of_cyclotomic_eq {m : ℕ+} {a : R}
+    (hm : cyclotomic (m : ℕ) R = X - C a) (g : R[X]) (k : ℕ) :
+    TaylorProduct.coord m k 0 (iota R (fromPoly R _ g)) = (-a) ^ k * (hasseDeriv k g).eval a := by
+  rw [coord_iota_fromPoly, hm, modByMonic_X_sub_C_eq_C_eval, coeff_C_zero, eval_mul, eval_pow,
+    eval_neg, eval_X]
+
+/-- The reduced coordinates of `ι(q ^ d)`: as `ι(q ^ d) = z_m ^ d (1 - u) ^ d` in order `m`, the
+coefficient of `u ^ k` is `(-1) ^ k (d choose k) z_m ^ d`. -/
+theorem coord_iota_fromPoly_X_pow (d : ℕ) (m : ℕ+) (k j : ℕ) :
+    TaylorProduct.coord m k j (iota R (fromPoly R _ (X ^ d))) =
+      (-1) ^ k * d.choose k * (X ^ d %ₘ cyclotomic (m : ℕ) R).coeff j := by
+  have h : (-X) ^ k * hasseDeriv k (X ^ d) = C ((-1) ^ k * d.choose k : R) * X ^ d := by
+    rw [← monomial_one_right_eq_X_pow, hasseDeriv_monomial, mul_one, neg_pow]
+    rcases le_or_gt k d with hk | hk
+    · rw [← C_mul_X_pow_eq_monomial, ← C_mul_X_pow_eq_monomial, ← Nat.sub_add_cancel hk]
+      simp [pow_add]
+      ring
+    · simp [Nat.choose_eq_zero_of_lt hk]
+  rw [coord_iota_fromPoly, h, ← smul_eq_C_mul, smul_modByMonic, smul_eq_C_mul, coeff_C_mul]
+
 /-- **Compatibility with the factorial projections.** If `g` represents `x` modulo `P_N`, the
 coefficients of `ι(x)` and `ι(g)` of weight `m (k + 1) ≤ N` agree. -/
 theorem coeff_iota_of_proj_factorialIndex_eq_mk {x : CycloCompletion R {n | 0 < n}} {N : ℕ}
@@ -153,5 +213,16 @@ theorem iota_map {R' : Type*} [CommRing R'] (φ : R →+* R') (x : CycloCompleti
     coeff_iota_of_proj_eq_mk (by exact dvd_rfl) hg', coeff_iota_of_proj_eq_mk (by exact dvd_rfl)
       hg.symm]
   simp [hasseDeriv_map]
+
+open scoped PowerSeries.WithPiTopology in
+/-- The joint Taylor map is continuous for the product topology on the coefficients, whatever the
+topologies on the `A_m(R)`. -/
+@[fun_prop, continuity]
+theorem continuous_iota [∀ m : ℕ+, TopologicalSpace (AdjoinRoot (cyclotomic (m : ℕ) R))] :
+    Continuous (iota R) := by
+  refine continuous_pi fun m ↦ continuous_iff_continuousAt.2 fun x ↦
+    (PowerSeries.WithPiTopology.tendsto_iff_coeff_tendsto _ _ _ _).2 fun k ↦ ?_
+  simp only [iota_apply, PowerSeries.coeff_rescale]
+  exact ((isLocallyConstant_coeff_taylorAt _ _ _ k).comp _).continuous.tendsto x
 
 end TauCeti.CycloCompletion

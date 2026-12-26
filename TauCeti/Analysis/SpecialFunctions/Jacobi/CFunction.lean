@@ -47,7 +47,8 @@ only by Mathlib's convention.
 
 * `TauCeti.cFunction_eq_zero_iff`: `c(λ) = 0` exactly when one of `α + 1`, `iλ`, `(iλ + ρ)/2`,
   `(iλ + α - β + 1)/2` is a pole of `Γ`; in particular `c(λ) ≠ 0` for real `α`, `β` with
-  `α + 1 ∉ {0, -1, …}` and real `λ ≠ 0` (`TauCeti.cFunction_ofReal_ne_zero`).
+  `α + 1 ∉ {0, -1, …}` and real `λ ≠ 0` (`TauCeti.cFunction_ofReal_ne_zero`), and for
+  `Re α > -1` and `Im λ < -|Re ρ|` (`TauCeti.cFunction_ne_zero_of_im_lt`).
 * `TauCeti.conj_cFunction`, `TauCeti.cFunction_neg_ofReal`: `conj c(λ)` is the `c`-function of the
   conjugate parameters at `-conj λ`; for real `α`, `β`, `λ`, `c(-λ) = conj c(λ)`.
 * `TauCeti.cFunction_neg_I_mul_rho`: the normalization `c(-iρ) = 1`.
@@ -114,6 +115,20 @@ theorem cFunction_ofReal_ne_zero {α : ℝ} (β : ℝ) (hα : ∀ m : ℕ, α + 
   rintro (⟨m, hm⟩ | ⟨m, hm⟩ | ⟨m, hm⟩ | ⟨m, hm⟩)
   · exact hα m (by exact_mod_cast hm)
   all_goals exact hlam (by simpa using congrArg Complex.im hm)
+
+/-- For `Re α > -1` and `Im λ < -|Re ρ|`, with `ρ = α + β + 1`, the `c`-function does not vanish:
+the four Gamma arguments `α + 1`, `iλ`, `(iλ + ρ)/2` and `(iλ + α - β + 1)/2` have positive real
+part. -/
+theorem cFunction_ne_zero_of_im_lt {α β lam : ℂ} (hα : -1 < α.re)
+    (hlam : lam.im < -|(α + β + 1).re|) : cFunction α β lam ≠ 0 := by
+  have hρ := neg_abs_le (α + β + 1).re
+  have hρ' := le_abs_self (α + β + 1).re
+  simp only [add_re, one_re] at hρ hρ' hlam
+  rw [Ne, cFunction_eq_zero_iff]
+  rintro (⟨m, hm⟩ | ⟨m, hm⟩ | ⟨m, hm⟩ | ⟨m, hm⟩) <;>
+  · have h := congrArg re hm
+    simp only [add_re, sub_re, one_re, I_mul_re, neg_re, natCast_re, div_ofNat_re] at h
+    linarith [m.cast_nonneg (α := ℝ)]
 
 /-- Conjugating the `c`-function conjugates the parameters and replaces `λ` by `-conj λ`. -/
 theorem conj_cFunction (α β lam : ℂ) :

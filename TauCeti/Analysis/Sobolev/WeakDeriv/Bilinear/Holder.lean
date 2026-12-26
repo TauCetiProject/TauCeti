@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Analysis.Calculus.LineDeriv.Bilinear
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
 
@@ -28,6 +29,10 @@ both factors, applies the classical rule, and passes to the limit on relatively 
 subdomains. This follows the local mollification proof of the symmetric energy identity in
 `TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Basic`, using the existing general approximation
 and weak-limit APIs. No boundary regularity or boundedness of the original domain is required.
+
+`TauCeti.HasWeakFDerivOn.bilin_of_memLp` takes finite exponents. When one factor is locally bounded,
+`TauCeti.HasWeakFDerivOn.bilin_of_holderTriple` allows infinite ones, with the derivative of the
+product in `Lʳ_loc`, `r > 1`.
 
 ## References
 
@@ -209,5 +214,56 @@ theorem HasWeakFDerivOn.bilin_of_memLp (B : F →L[ℝ] G →L[ℝ] H)
         (ContinuousLinearMap.apply ℝ F v))
       hgq (fun K hK hKΩ => (hDgq K hK hKΩ).continuousLinearMap_comp
         (ContinuousLinearMap.apply ℝ G v))
+
+/-- **The weak Leibniz rule with a locally bounded factor.** Let `f` be locally bounded with weak
+derivative `Df ∈ Lˢ_loc(Ω)`, and let `g ∈ Lᵗ_loc(Ω)` have weak derivative `Dg ∈ Lʳ_loc(Ω)`, where
+`1/s + 1/t = 1/r` and `1 < r`. Then `B(f, g)` has weak derivative `B(Df, g) + B(f, Dg)` on `Ω`.
+For `s = r` and `t = ∞` both factors are locally bounded and both derivatives are in `Lʳ_loc`. -/
+theorem HasWeakFDerivOn.bilin_of_holderTriple (B : F →L[ℝ] G →L[ℝ] H) {r s t : ℝ≥0∞}
+    [ENNReal.HolderTriple s t r] (hr : 1 < r) {f : E → F} {Df : E → E →L[ℝ] F} {g : E → G}
+    {Dg : E → E →L[ℝ] G} (hf : HasWeakFDerivOn μ Ω f Df) (hg : HasWeakFDerivOn μ Ω g Dg)
+    (hfi : ∀ K, IsCompact K → K ⊆ Ω → MemLp f ∞ (μ.restrict K))
+    (hDf : ∀ K, IsCompact K → K ⊆ Ω → MemLp Df s (μ.restrict K))
+    (hgt : ∀ K, IsCompact K → K ⊆ Ω → MemLp g t (μ.restrict K))
+    (hDg : ∀ K, IsCompact K → K ⊆ Ω → MemLp Dg r (μ.restrict K)) :
+    HasWeakFDerivOn μ Ω (fun x => B (f x) (g x))
+      (fun x => B.precompL E (Df x) (g x) + B.precompR E (f x) (Dg x)) := by
+  -- Adapted from the proof of `TauCeti.HasWeakFDerivOn.bilin_of_memLp_top` (Tau Ceti #15242), the
+  -- case `s = r`, `t = ∞`, which this theorem subsumes; here `s` and `t` are lowered as well.
+  -- The exponents are lowered to finite ones: `Dg` to `r₀ = min r 2`, `f` to the conjugate
+  -- exponent `a ≥ 2` of `r₀`, and `Df`, `g` to `min s a`, `min t a`.
+  set r₀ := min r 2
+  set a := r₀.conjExponent
+  have hr₀1 : 1 < r₀ := lt_min hr ENNReal.one_lt_two
+  have hr₀ : r₀ ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofNat_ne_top (min_le_right r 2)
+  have : Fact (1 ≤ r₀) := ⟨hr₀1.le⟩
+  have ha : a ≠ ⊤ := (ENNReal.HolderConjugate.ne_top_iff_ne_one a r₀).2 hr₀1.ne'
+  have ha1 : 1 ≤ a := ENNReal.HolderConjugate.one_le a r₀
+  have : Fact (1 ≤ a) := ⟨ha1⟩
+  have : Fact (1 ≤ min s a) := ⟨le_min (hr.le.trans (ENNReal.HolderTriple.le s t r)) ha1⟩
+  have : Fact (1 ≤ min t a) := ⟨le_min (hr.le.trans (ENNReal.HolderTriple.le t s r)) ha1⟩
+  have har₀ : a⁻¹ + r₀⁻¹ = 1 := ENNReal.HolderConjugate.inv_add_inv_eq_one a r₀
+  have ha2 : a⁻¹ ≤ 2⁻¹ :=
+    ENNReal.inv_le_inv.2 (ENNReal.two_le_conjExponent (min_le_right r 2))
+  have hrr₀ : r⁻¹ ≤ r₀⁻¹ := ENNReal.inv_le_inv.2 (min_le_left r 2)
+  have haa : a⁻¹ + a⁻¹ ≤ 1 := (add_le_add ha2 ha2).trans ENNReal.inv_two_add_inv_two.le
+  have hat : a⁻¹ + t⁻¹ ≤ 1 :=
+    (add_le_add le_rfl ((ENNReal.HolderTriple.inv_le_inv t s r).trans hrr₀)).trans har₀.le
+  have hsa : s⁻¹ + a⁻¹ ≤ 1 := (add_comm _ _).trans_le <|
+    (add_le_add le_rfl ((ENNReal.HolderTriple.inv_le_inv s t r).trans hrr₀)).trans har₀.le
+  have hst : s⁻¹ + t⁻¹ ≤ 1 :=
+    (ENNReal.HolderTriple.inv_add_inv_eq_inv s t r).trans_le (ENNReal.inv_le_one.2 hr.le)
+  have hfin (K : Set E) (hK : IsCompact K) : IsFiniteMeasure (μ.restrict K) :=
+    isFiniteMeasure_restrict.2 hK.measure_lt_top.ne
+  refine hf.bilin_of_memLp B (p := a) (p' := min s a) (q := min t a) (q' := r₀) ha
+    (ne_top_of_le_ne_top ha (min_le_right _ _)) (ne_top_of_le_ne_top ha (min_le_right _ _)) hr₀
+    ?_ ?_ har₀.le hg
+    (fun K hK hKΩ => have := hfin K hK; (hfi K hK hKΩ).mono_exponent le_top)
+    (fun K hK hKΩ => have := hfin K hK; (hDf K hK hKΩ).mono_exponent (min_le_left _ _))
+    (fun K hK hKΩ => have := hfin K hK; (hgt K hK hKΩ).mono_exponent (min_le_left _ _))
+    (fun K hK hKΩ => have := hfin K hK; (hDg K hK hKΩ).mono_exponent (min_le_left _ _))
+  · rcases min_choice t a with h | h <;> rw [h] <;> assumption
+  · rcases min_choice s a with h | h <;> rcases min_choice t a with h' | h' <;> rw [h, h'] <;>
+      assumption
 
 end TauCeti

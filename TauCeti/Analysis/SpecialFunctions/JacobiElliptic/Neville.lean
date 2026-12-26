@@ -48,6 +48,10 @@ lowest terms, and its junk values are exactly at its poles.
   `TauCeti.jacobiCnTau_jacobiThetaThree_zero_sq_mul`,
   `TauCeti.jacobiDnTau_jacobiThetaThree_zero_sq_mul`: `sn`, `cn`, `dn` at `θ₃²(0|τ) ζ` as
   quotients of theta functions at `ζ`.
+* `TauCeti.nevilleTheta_s_neg`, `TauCeti.nevilleTheta_c_neg`, `TauCeti.nevilleTheta_d_neg`,
+  `TauCeti.nevilleTheta_n_neg` give the parity of the four Neville thetas.
+* `TauCeti.jacobiGlaisherTau_neg` gives the sign of each quotient under negation, and
+  `TauCeti.jacobiGlaisherTau_neg_sq` shows that its square is even.
 * `TauCeti.nevilleTheta_zero`: `θ_s(0) = 0`, `θ_s′(0) = 1` and `θ_c(0) = θ_d(0) = θ_n(0) = 1`,
   also as the separate lemmas `TauCeti.nevilleTheta_s_zero`, `TauCeti.nevilleTheta_c_zero`,
   `TauCeti.nevilleTheta_d_zero`, `TauCeti.nevilleTheta_n_zero` and
@@ -55,6 +59,7 @@ lowest terms, and its junk values are exactly at its poles.
   (`TauCeti.jacobiSnTau_zero`, `TauCeti.jacobiCnTau_zero`, `TauCeti.jacobiDnTau_zero`).
 * `TauCeti.differentiable_nevilleTheta`: each `θ_p(·|τ)` is entire.
 * `TauCeti.hasDerivAt_jacobiGlaisherTau`: the quotient rule for `pq(·|τ) = θ_p/θ_q`.
+* `TauCeti.nevilleTheta_n_ne_zero_iff`: `θ_n(u|τ) ≠ 0 ↔ θ₄(u/θ₃²(0|τ)|τ) ≠ 0`, for every `τ`.
 * `TauCeti.nevilleTheta_eq_zero_iff_zeroOffset`: the zero set of each Neville theta, using
   `TauCeti.JacobiLetter.zeroOffset` for its half-period offset.
 * `TauCeti.nevilleTheta_ne_zero_of_eq_zero`: two different Neville thetas have no common zero.
@@ -219,6 +224,41 @@ theorem jacobiCnTau_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiCnTau τ 0 = 1 := 
 theorem jacobiDnTau_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiDnTau τ 0 = 1 := by
   simp [jacobiGlaisherTau_def, hτ]
 
+/-! ### Parity -/
+
+/-- `θ_s(·|τ)` is odd. -/
+@[simp]
+theorem nevilleTheta_s_neg (τ u : ℂ) : nevilleTheta .s τ (-u) = -nevilleTheta .s τ u := by
+  rw [nevilleTheta_s, nevilleTheta_s, neg_div, jacobiThetaOne_neg, mul_neg, neg_div]
+
+/-- `θ_c(·|τ)` is even. -/
+@[simp]
+theorem nevilleTheta_c_neg (τ u : ℂ) : nevilleTheta .c τ (-u) = nevilleTheta .c τ u := by
+  rw [nevilleTheta_c, nevilleTheta_c, neg_div, jacobiThetaTwo_neg]
+
+/-- `θ_d(·|τ)` is even. -/
+@[simp]
+theorem nevilleTheta_d_neg (τ u : ℂ) : nevilleTheta .d τ (-u) = nevilleTheta .d τ u := by
+  rw [nevilleTheta_d, nevilleTheta_d, neg_div, jacobiThetaThree_neg]
+
+/-- `θ_n(·|τ)` is even. -/
+@[simp]
+theorem nevilleTheta_n_neg (τ u : ℂ) : nevilleTheta .n τ (-u) = nevilleTheta .n τ u := by
+  rw [nevilleTheta_n, nevilleTheta_n, neg_div, jacobiThetaFour_neg]
+
+/-- A Glaisher quotient changes sign under negation exactly when one letter is `s`
+and the other is different from `s`. -/
+theorem jacobiGlaisherTau_neg (p q : JacobiLetter) (τ u : ℂ) :
+    jacobiGlaisherTau p q τ (-u) =
+      if p = .s ↔ q = .s then jacobiGlaisherTau p q τ u else -jacobiGlaisherTau p q τ u := by
+  cases p <;> cases q <;> simp [jacobiGlaisherTau_def, neg_div, div_neg]
+
+/-- The square of every Glaisher quotient `pq(·|τ)` is even. -/
+theorem jacobiGlaisherTau_neg_sq (p q : JacobiLetter) (τ u : ℂ) :
+    jacobiGlaisherTau p q τ (-u) ^ 2 = jacobiGlaisherTau p q τ u ^ 2 := by
+  rw [jacobiGlaisherTau_neg]
+  split <;> simp
+
 /-! ### The Jacobian elliptic functions as quotients of theta functions -/
 
 /-- `sn(θ₃²(0|τ) ζ | τ) = θ₃(0|τ)/θ₂(0|τ) · θ₁(ζ|τ)/θ₄(ζ|τ)` (DLMF 22.2.4). For `τ.im ≤ 0` both
@@ -347,6 +387,13 @@ theorem zeroOffset_d : zeroOffset .d = (1 / 2, 1 / 2) := (rfl)
 theorem zeroOffset_n : zeroOffset .n = (0, 1 / 2) := (rfl)
 
 end JacobiLetter
+
+/-- `θ_n(u|τ) ≠ 0` if and only if `θ₄(u/θ₃²(0|τ)|τ) ≠ 0`, for all `τ` and `u`. -/
+theorem nevilleTheta_n_ne_zero_iff (τ u : ℂ) :
+    nevilleTheta .n τ u ≠ 0 ↔ jacobiThetaFour (u / jacobiThetaThree 0 τ ^ 2) τ ≠ 0 := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [nevilleTheta_undef _ hτ, jacobiThetaFour_undef _ hτ]
+  rw [nevilleTheta_n, div_ne_zero_iff, and_iff_left (jacobiThetaFour_zero_ne_zero hτ)]
 
 /-- The zeros of the Neville thetas: `θ_p(u|τ) = 0` exactly when `u/θ₃²(0|τ)` is
 `(m + a + (n + b)τ)π` with `(a, b) = JacobiLetter.zeroOffset p` and `m, n ∈ ℤ`. -/

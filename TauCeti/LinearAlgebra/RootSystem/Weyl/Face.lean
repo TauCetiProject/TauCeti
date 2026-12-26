@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ParabolicQuotient
+import TauCeti.LinearAlgebra.RootSystem.Base.CorootBasis
 
 /-!
 # The faces of the closed dominant chamber
 
-Let `b` be a base of a root pairing over a linearly ordered ring. The closed dominant chamber
+Let `b` be a base of a root pairing over a commutative ring with a partial order compatible with
+addition. The closed dominant chamber
 `C = {x | ⟨x, αᵢ^∨⟩ ≥ 0 for every simple root αᵢ}` (`RootPairing.dominantChamber`) is cut into
 its **open faces** by the set of simple walls through a point: two dominant weights `x` and `y`
 lie in the same open face when `RootPairing.wallIndices b x = RootPairing.wallIndices b y`, that
@@ -21,7 +24,9 @@ which roots vanish at a dominant weight and its stabilizer in the Weyl group.
   it lies in the span of the simple coroots of the walls through `x`
   (`TauCeti.coroot'_eq_zero_iff_coroot_mem_span_wallIndices`). Indeed `±β^∨` is a nonnegative
   integer combination of simple coroots, each nonnegative on `x`, so the pairing vanishes only
-  when every simple coroot that occurs vanishes on `x`. Consequently the vanishing pattern of all
+  when every simple coroot that occurs vanishes on `x`. Dually, the roots vanishing on a dominant
+  coweight are those of the Levi subgroup of the simple roots vanishing on it
+  (`TauCeti.root'_eq_zero_iff_mem_leviRoots`). Consequently the vanishing pattern of all
   the roots at `x` is read off from its face: every root vanishing on `x` vanishes on `y` exactly
   when every wall through `x` passes through `y`
   (`TauCeti.wallIndices_subset_wallIndices_iff`). Here `y` need not be dominant.
@@ -38,14 +43,15 @@ which roots vanish at a dominant weight and its stabilizer in the Weyl group.
   `TauCeti.stabilizer_le_stabilizer_iff_forall_coroot'_eq_zero`), and two dominant weights have
   the same stabilizer exactly when they lie in the same open face
   (`TauCeti.stabilizer_eq_stabilizer_iff_wallIndices_eq`).
-* **Every face occurs.** Over a field, every set of simple roots is the set of walls through some
-  dominant weight (`TauCeti.exists_mem_dominantChamber_wallIndices_eq`), so the open faces are
-  indexed by the subsets of the simple roots, and the stabilizers of dominant weights are exactly
-  the standard parabolic subgroups (`RootPairing.image_stabilizer_dominantChamber`).
+* **Every face occurs.** Over a field with `0 ≤ 1`, every set of simple roots is the set of walls
+  through some dominant weight (`TauCeti.exists_mem_dominantChamber_wallIndices_eq`), so the open
+  faces are indexed by the subsets of the simple roots, and the stabilizers of dominant weights are
+  exactly the standard parabolic subgroups (`RootPairing.image_stabilizer_dominantChamber`).
 
-Since every Weyl orbit meets the closed dominant chamber in exactly one point
-(`TauCeti.existsUnique_mem_orbit_inter_dominantChamber`), the stabilizer of an arbitrary weight
-is conjugate to the stabilizer of the face containing its dominant representative. Conjugate
+When the ring is a domain and its order is linear, every Weyl orbit meets the closed dominant
+chamber in exactly one point (`TauCeti.existsUnique_mem_orbit_inter_dominantChamber`), so the
+stabilizer of an arbitrary weight is conjugate to the stabilizer of the face containing its
+dominant representative. Conjugate
 stabilizers can come from different faces: in type `A₂` the two walls of the chamber have
 conjugate stabilizers, as the two simple reflections are conjugate. So the faces classify the
 stabilizers themselves, while the stabilizer types, their conjugacy classes, are a coarser
@@ -60,6 +66,8 @@ group by vanishing roots in `TauCeti.Geometry.Lie.Subgroup.Torus.OrbitType`.
   fixed by the stabilizer of `x`.
 * `TauCeti.coroot'_eq_zero_iff_coroot_mem_span_wallIndices`: on a dominant weight, the coroots
   that vanish are those in the span of the simple coroots of its walls.
+* `TauCeti.root'_eq_zero_iff_mem_leviRoots`: on a dominant coweight, the roots that vanish are
+  those of the Levi subgroup of the simple roots that vanish.
 * `TauCeti.wallIndices_subset_wallIndices_iff`: the walls through a dominant weight determine
   the roots vanishing there.
 * `TauCeti.stabilizer_le_stabilizer_iff_wallIndices_subset`,
@@ -120,39 +128,33 @@ theorem coroot'_eq_zero_iff_coroot_mem_span_wallIndices [PartialOrder R] [IsOrde
     P.coroot' i x = 0 ↔
       P.coroot i ∈ span R ((fun j : b.support ↦ P.coroot j) '' P.wallIndices b x) := by
   refine ⟨fun h ↦ ?_, coroot'_eq_zero_of_coroot_mem_span_wallIndices⟩
-  -- Write `±β^∨` as a nonnegative integer combination `∑ fⱼ αⱼ^∨` of the simple coroots.
-  obtain ⟨f, -, hf⟩ := b.flip.exists_root_eq_sum_nat_or_neg i
-  simp only [flip_root, Base.flip_support] at hf
-  set s := ∑ j ∈ b.support, f j • P.coroot j
-  -- The pairing `P.coroot' j x = P.toLinearMap x (P.coroot j)` is linear in the coroot.
-  have hc (j : ι) : P.coroot' j x = P.toLinearMap x (P.coroot j) := LinearMap.flip_apply _ _ _
-  rw [hc] at h
-  have hs : P.toLinearMap x s = 0 := by
-    rcases hf with hf | hf
-    · rwa [← hf]
-    · rwa [← neg_neg s, ← hf, map_neg, neg_eq_zero]
-  -- Each term `fⱼ ⟨x, αⱼ^∨⟩` is nonnegative and they sum to zero, so each vanishes.
-  have hx := (mem_dominantChamber P b x).mp hx
-  rw [map_sum] at hs
-  simp only [map_nsmul, ← hc] at hs
-  have hterm : ∀ j ∈ b.support, f j • P.coroot' j x = 0 :=
-    (Finset.sum_eq_zero_iff_of_nonneg fun j hj ↦ nsmul_nonneg (hx j hj) _).mp hs
-  have hmem : s ∈ span R ((fun j : b.support ↦ P.coroot j) '' P.wallIndices b x) := by
-    refine sum_mem fun j hj ↦ ?_
-    rcases Nat.eq_zero_or_pos (f j) with hj0 | hj0
-    · rw [hj0, zero_smul]
-      exact zero_mem _
-    -- A simple coroot occurring in the sum vanishes on `x`: `⟨x, αⱼ^∨⟩ ≤ fⱼ ⟨x, αⱼ^∨⟩ = 0`.
-    have hzero : P.coroot' j x = 0 := by
-      refine le_antisymm ?_ (hx j hj)
-      calc P.coroot' j x = 1 • P.coroot' j x := (one_nsmul _).symm
-        _ ≤ f j • P.coroot' j x := nsmul_le_nsmul_left (hx j hj) hj0
-        _ = 0 := hterm j hj
-    have hj' : (⟨j, hj⟩ : b.support) ∈ P.wallIndices b x := mem_wallIndices.mpr hzero
-    exact nsmul_mem (subset_span (mem_image_of_mem (fun j : b.support ↦ P.coroot j) hj')) _
-  rcases hf with hf | hf
-  · exact hf ▸ hmem
-  · exact hf ▸ neg_mem hmem
+  let y := (P.toLinearMap x).domRestrict (P.corootSpan R)
+  have hy (j : ι) : y (P.corootSpanMem R j) = P.coroot' j x :=
+    (LinearMap.flip_apply _ _ _).symm
+  have hdom (j : b.support) : 0 ≤ y (b.corootSpanBasis j) := by
+    rw [Base.corootSpanBasis_apply, hy]
+    exact (mem_dominantChamber P b x).mp hx j j.property
+  have hw : {j | y (b.corootSpanBasis j) = 0} = P.wallIndices b x := by
+    ext j
+    rw [mem_ofPred, Base.corootSpanBasis_apply, hy, mem_wallIndices]
+  have hi : P.corootSpanMem R i ∈ span R (b.corootSpanBasis '' P.wallIndices b x) := by
+    rw [← hw, ← b.span_corootSpanMem_eq_of_nonneg R y hdom]
+    exact subset_span ⟨i, (hy i).trans h, rfl⟩
+  simpa only [image_image, Base.corootSpanBasis_apply, Submodule.coe_subtype,
+    RootPairing.corootSpanMem] using apply_mem_span_image_of_mem_span (P.corootSpan R).subtype hi
+
+/-- **The roots vanishing on a dominant coweight** `x` are those of the Levi subgroup of the simple
+roots vanishing on `x`. -/
+theorem root'_eq_zero_iff_mem_leviRoots [PartialOrder R] [IsOrderedAddMonoid R]
+    {x : N} (hx : x ∈ dominantChamber P.flip b.flip) (i : ι) :
+    P.root' i x = 0 ↔ i ∈ leviRoots P b {j | P.root' j x = 0} := by
+  -- `P.flip.coroot` is `P.root` and `b.flip.support` is `b.support`, by definition.
+  have hw : P.flip.wallIndices b.flip x = {j : b.flip.support | P.root' j x = 0} :=
+    Set.ext fun _ ↦ mem_wallIndices
+  have h := coroot'_eq_zero_iff_coroot_mem_span_wallIndices hx i
+  rw [hw] at h
+  rw [mem_leviRoots, image_image]
+  exact h
 
 /-- **The walls through a dominant weight determine the roots vanishing there.** For dominant `x`
 and any weight `y`, every coroot vanishing on `x` vanishes on `y` exactly when every simple wall
@@ -168,8 +170,8 @@ theorem wallIndices_subset_wallIndices_iff [PartialOrder R] [IsOrderedAddMonoid 
 
 section Ordered
 
-variable [LinearOrder R] [IsStrictOrderedRing R] [Finite ι] [P.IsCrystallographic]
-  [P.IsReduced] [P.flip.IsReduced]
+variable [CharZero R] [IsDomain R] [PartialOrder R] [IsOrderedAddMonoid R] [Finite ι]
+  [P.IsCrystallographic] [P.IsReduced]
 
 /-- **Weyl stabilizers are ordered like faces.** For a dominant weight `x` and any weight `y`, the
 stabilizer of `x` fixes `y` exactly when every simple wall through `x` passes through `y`. -/
@@ -205,13 +207,12 @@ end CommRing
 
 section Field
 
-variable [Field R] [LinearOrder R] [IsStrictOrderedRing R] [Module R M] [Module R N]
-  {P : _root_.RootPairing ι R M N} {b : P.Base}
+variable [Field R] [Module R M] [Module R N] {P : _root_.RootPairing ι R M N} {b : P.Base}
 
 /-- **Every open face of the closed dominant chamber is nonempty**: every set of simple roots is
 the set of walls through some dominant weight. -/
-theorem exists_mem_dominantChamber_wallIndices_eq (S : Set b.support) :
-    ∃ x ∈ dominantChamber P b, P.wallIndices b x = S := by
+theorem exists_mem_dominantChamber_wallIndices_eq [Preorder R] [ZeroLEOneClass R]
+    (S : Set b.support) : ∃ x ∈ dominantChamber P b, P.wallIndices b x = S := by
   classical
   -- Prescribe the value `0` on the simple coroots of `S` and `1` on the others.
   obtain ⟨x, hx⟩ := b.flip.exists_forall_root'_eq
@@ -226,7 +227,8 @@ theorem exists_mem_dominantChamber_wallIndices_eq (S : Set b.support) :
   · rw [mem_wallIndices, hx' j]
     split_ifs with hj <;> simp [hj]
 
-variable (P b) [Finite ι] [P.IsCrystallographic] [P.IsReduced] [P.flip.IsReduced]
+variable (P b) [CharZero R] [PartialOrder R] [IsOrderedAddMonoid R] [ZeroLEOneClass R] [Finite ι]
+  [P.IsCrystallographic] [P.IsReduced]
 
 /-- **The stabilizers of dominant weights are the standard parabolic subgroups**, the one of a
 dominant weight being generated by the reflections in the walls through it. -/

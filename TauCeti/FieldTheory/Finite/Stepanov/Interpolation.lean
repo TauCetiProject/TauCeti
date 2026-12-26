@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Finite.Polynomial
 
-import TauCeti.Algebra.Polynomial.LinearFactor
+import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.Algebra.Polynomial.OfFn
 import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 

@@ -617,7 +617,7 @@ theorem contDiffOn_jetCoeff_apply {n : WithTop ℕ∞} {s : Set E}
     rw [← smul_apply, hyx, ContinuousMultilinearMap.map_sum]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
     rw [ContinuousMultilinearMap.map_smul_univ]
-    simp_rw [map_sub, Finsupp.coe_sub, Pi.sub_apply, sub_eq_add_neg, Finset.prod_add,
+    simp_rw [map_sub, FunLike.coe_sub, Pi.sub_apply, sub_eq_add_neg, Finset.prod_add,
       Finset.sum_smul, smul_smul, mul_comm]
   have hjet (x : E) : P.jetCoeff k x A = ∑ w, ∑ t ∈ Finset.univ.powerset,
       (∏ j ∈ Finset.univ \ t, -b.repr x (w j)) • P (g w t) x := by

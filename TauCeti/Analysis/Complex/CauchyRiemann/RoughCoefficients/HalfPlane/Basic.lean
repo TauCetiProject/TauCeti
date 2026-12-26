@@ -391,7 +391,7 @@ theorem isWeakCRSolutionHalf_id :
     (Λ := Submodule.span ℝ {(1 : ℂ)}) (J := fun _ => I • ContinuousLinearMap.id ℝ ℂ) (S := 0)
     (η := 0) contDiffOn_const continuousOn_const contDiff_id.contDiffOn
     (fun z _ => by simp) ?_
-  · simpa [fderiv_const] using h
+  · simpa [← Pi.zero_def] using h
   rintro s - v hv
   obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hv
   simp
@@ -409,7 +409,7 @@ theorem not_isWeakCRSolutionHalf_const_I (hΩ : ∃ s : ℝ, (s : ℂ) ∈ Ω) :
   have h' := ((isWeakCRSolutionHalf_iff_of_contDiffOn (Λ := Submodule.span ℝ {(1 : ℂ)})
     (J := fun _ => I • ContinuousLinearMap.id ℝ ℂ) (S := 0) (ξ := fun _ => I) (η := 0)
     contDiffOn_const continuousOn_const contDiffOn_const continuousOn_const).1
-    (by simpa [fderiv_const] using h)).2 s hs 1 (Submodule.mem_span_singleton_self 1)
+    (by simpa [← Pi.zero_def] using h)).2 s hs 1 (Submodule.mem_span_singleton_self 1)
   simp at h'
 
 /-- **Check: the test functions must be restricted on `ℝ`.** For `J = i` and `S = 0` on an open
@@ -428,7 +428,7 @@ theorem exists_setIntegral_inner_crFormalAdjoint_one_ne_zero (hΩ : ∃ s : ℝ,
       ⟨integrableOn_im_pos_inner_crFormalAdjoint_of_contDiffOn (φ.contDiff.of_le (by simp))
         φ.hasCompactSupport Ω.isOpen continuousOn_const contDiffOn_const continuousOn_const
         φ.tsupport_subset, ?_⟩⟩
-    simpa [fderiv_const] using h0 φ
+    simpa [← Pi.zero_def] using h0 φ
   have h' := ((isWeakCRSolutionHalf_iff_of_contDiffOn contDiffOn_const continuousOn_const
     contDiffOn_const continuousOn_const).1 hweak).2 s hs I Submodule.mem_top
   simp at h'

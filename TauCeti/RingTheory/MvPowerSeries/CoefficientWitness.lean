@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.RingTheory.MvPowerSeries.MonomialSelection
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 
 /-!
@@ -20,10 +21,13 @@ the product of the norms records a lower bound without having to take the logari
 This formulation lets valuation bounds from independent blocks of copies be combined.
 In an ultrametric ring with `‖1‖ = 1`, a positive lower bound on a coefficient norm of a
 product of copies rescaled by scalars in the closed unit ball yields a witness for the
-unrescaled copies at the same multidegree.
+unrescaled copies at the same multidegree. For integral multipliers in substituted
+coordinates, it suffices to test monomials of bounded combined degree
+(`MvPowerSeries.hasCoeffNormProductGE_iff_exists_monomials`).
 
 The statements use the coefficient-witness formulation of `New.CMLattice.LeastValLE`,
-`New.CMLattice.LeastValLE.add` and `New.CMLattice.leastValLE_of_rescale` in
+`New.CMLattice.LeastValLE.add`, `New.CMLattice.LeastValLE.exists_monomial` and
+`New.CMLattice.leastValLE_of_rescale` in
 `grh/src/New/Derivatives/Sharpness/LeastValuation.lean` of [grh-lean] (revision `72fead1`).
 
 [grh-lean]: https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh
@@ -115,5 +119,48 @@ theorem HasCoeffNormProductGE.of_le_nnNorm_coeff_prod_rescale [IsUltrametricDist
     obtain ⟨α, hα, hb⟩ := TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_rescale
       (fun i ↦ (H i : MvPowerSeries σ R) * Θ) Finset.univ_nonempty a (fun i _ ↦ ha i) h
     exact hasCoeffNormProductGE_iff.mpr ⟨H, α, hα, hb⟩
+
+/-- Integral multipliers can be replaced by monomials without decreasing the product
+bound. The monomials need not belong to the original set of allowed multipliers. -/
+theorem HasCoeffNormProductGE.exists_monomials {ι : Type*} [IsUltrametricDist R]
+    {a : ι → MvPowerSeries σ R} (hsub : HasSubst a) (ha : ∀ j, constantCoeff (a j) = 0)
+    (hS : ∀ H ∈ S, ∃ G : MvPowerSeries ι R, substAlgHom hsub G = H ∧
+      ∀ e : ι →₀ ℕ, e.degree ≤ ν.degree → ‖coeff e G‖ ≤ 1)
+    (h : Θ.HasCoeffNormProductGE S n ν r) :
+      ∃ (α : Fin n → σ →₀ ℕ) (e : Fin n → ι →₀ ℕ), ∑ i, α i = ν ∧
+        (∑ i, (e i).degree) ≤ ν.degree ∧
+        r ≤ ∏ i, ‖coeff (α i) (((e i).prod fun j k ↦ a j ^ k) * Θ)‖₊ := by
+  obtain ⟨H, α, rfl, hr⟩ := hasCoeffNormProductGE_iff.mp h
+  choose G hG hbound using fun i ↦ hS (H i) (H i).property
+  have hdeg (i : Fin n) : (α i).degree ≤ (∑ j, α j).degree := by
+    rw [map_sum]
+    exact Finset.single_le_sum (f := fun j ↦ (α j).degree) (fun _ _ ↦ Nat.zero_le _)
+      (Finset.mem_univ i)
+  obtain ⟨e, he, hle⟩ := exists_monomials_prod_norm_coeff_subst_mul_le hsub ha G
+    (fun _ ↦ Θ) α fun i d hd ↦ hbound i d (hd.trans (hdeg i))
+  refine ⟨α, e, rfl, he, hr.trans ?_⟩
+  apply NNReal.coe_le_coe.mp
+  simpa only [NNReal.coe_prod, coe_nnNorm, hG] using hle
+
+/-- **Monomial criterion for coefficient witnesses.** Suppose every allowed multiplier is
+an integral series in the `a j` through degree `ν.degree`, and every monomial in the `a j`
+through that degree is allowed. Then one can use monomials whose *combined* degree is at
+most `ν.degree`. For finite `ι`, this leaves only finitely many choices of multipliers. -/
+theorem hasCoeffNormProductGE_iff_exists_monomials {ι : Type*} [IsUltrametricDist R]
+    {a : ι → MvPowerSeries σ R} (hsub : HasSubst a) (ha : ∀ j, constantCoeff (a j) = 0)
+    (hS : ∀ H ∈ S, ∃ G : MvPowerSeries ι R, substAlgHom hsub G = H ∧
+      ∀ e : ι →₀ ℕ, e.degree ≤ ν.degree → ‖coeff e G‖ ≤ 1)
+    (hM : ∀ e : ι →₀ ℕ, e.degree ≤ ν.degree → (e.prod fun j k ↦ a j ^ k) ∈ S) :
+    Θ.HasCoeffNormProductGE S n ν r ↔
+      ∃ (α : Fin n → σ →₀ ℕ) (e : Fin n → ι →₀ ℕ), ∑ i, α i = ν ∧
+        (∑ i, (e i).degree) ≤ ν.degree ∧
+        r ≤ ∏ i, ‖coeff (α i) (((e i).prod fun j k ↦ a j ^ k) * Θ)‖₊ := by
+  refine ⟨HasCoeffNormProductGE.exists_monomials hsub ha hS, ?_⟩
+  rw [hasCoeffNormProductGE_iff]
+  rintro ⟨α, e, hα, he, hr⟩
+  have hm (i : Fin n) : (e i).degree ≤ ν.degree :=
+    le_trans (Finset.single_le_sum (f := fun j ↦ (e j).degree) (fun _ _ ↦ Nat.zero_le _)
+      (Finset.mem_univ i)) he
+  exact ⟨fun i ↦ ⟨_, hM (e i) (hm i)⟩, α, hα, hr⟩
 
 end MvPowerSeries

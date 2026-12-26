@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Optimization.NonlinearProgramming.LinearizedCone
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.DerivativeTest
+import Mathlib.Analysis.Calculus.TangentCone.Deriv
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Calculus.TangentCone.LevelSet
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
@@ -115,7 +116,7 @@ theorem mem_posTangentConeAt_feasibleSet_of_fderiv_lt (hx : x ∈ feasibleSet g 
       · exact nhdsWithin_le_nhds ((hginact i hi).mono fun _ ht ↦ ht.le)
     filter_upwards [hg, nhdsWithin_le_nhds hch] with t hgt hht
     exact mem_feasibleSet.2 ⟨hgt, fun j ↦ by simpa [H, hxh j] using congrFun hht j⟩
-  simpa [hc0] using hc.hasDerivWithinAt.mem_posTangentConeAt hfeas.frequently
+  simpa [hc0] using hc.hasDerivWithinAt.mem_posTangentConeAt rfl hfeas
 
 /-- **The Mangasarian–Fromovitz condition implies Abadie's condition.** Let `x` be feasible,
 every inactive inequality constraint continuous at `x`, and every equality constraint strictly

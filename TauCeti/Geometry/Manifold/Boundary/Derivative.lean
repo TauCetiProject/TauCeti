@@ -49,6 +49,14 @@ theorem boundaryParam_mem_extChartAt_target_iff
     mem_univ, boundaryChartedSpace_chartAt_target]
   rfl
 
+/-- Deleting the normal coordinate of the ambient extended chart gives the extended
+boundary chart, even outside the chart source. -/
+theorem boundaryProj_extChartAt (α x : (𝓡∂ (n + 1)).boundary M) :
+    euclideanHalfSpaceBoundaryProj n (extChartAt (𝓡∂ (n + 1)) (α : M) (x : M)) =
+      extChartAt (𝓡 n) α x := by
+  simp [boundaryChartedSpace_chartAt_apply,
+    EuclideanHalfSpace.boundaryProj_coe, modelWithCornersEuclideanHalfSpace_toFun]
+
 /-- Inserting the missing zero coordinate of a boundary chart recovers its ambient chart. -/
 theorem boundaryParam_extChartAt {α x : (𝓡∂ (n + 1)).boundary M}
     (hα : x ∈ (extChartAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) α).source) :

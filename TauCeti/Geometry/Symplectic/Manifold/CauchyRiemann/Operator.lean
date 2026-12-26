@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Sections
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Linearization
 public import TauCeti.Topology.VectorBundle.Complex.Pullback
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 
 /-!
@@ -75,6 +77,8 @@ and `p` (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevSuccL_eq`).
   `x ↦ J (f x)` on `f *ᵖ TN`, whose fibres form the complex bundle `f^*(TN, J)`.
 * `TauCeti.linearizedCauchyRiemannOperator`: the operator `D_f` on the sections of the complex
   bundle `f^*(TN, J)`, given by the chart formula of the linearization.
+* `TauCeti.linearizedCauchyRiemannSmoothL`: for a pseudoholomorphic curve, `D_f` as a real linear
+  map from the smooth sections of `f^*(TN, J)` to the smooth `(0,1)`-forms with values in it.
 
 ## Main results
 
@@ -117,6 +121,11 @@ def pullbackComplexStructure (J : SmoothAlmostComplexStructure I N) (f : K) :
     Bundle.ContinuousComplexStructure E ((f : X → N) *ᵖ (TangentSpace I)) :=
   (J.toContMDiff ⊤).toContinuousComplexStructure.pullback f
 
+/-- The pulled-back structure is the pullback of the continuous complex structure underlying `J`. -/
+theorem pullbackComplexStructure_def (J : SmoothAlmostComplexStructure I N) (f : K) :
+    J.pullbackComplexStructure f = (J.toContMDiff ⊤).toContinuousComplexStructure.pullback f :=
+  (rfl)
+
 /-- The pulled-back structure at `x` is the structure `J` at `f x`. -/
 @[simp]
 theorem pullbackComplexStructure_apply (J : SmoothAlmostComplexStructure I N) (f : K) (x : X) :
@@ -142,6 +151,15 @@ theorem contMDiffAt_pullbackComplexStructure (J : SmoothAlmostComplexStructure I
     (fun x ↦ J.toEndomorphism (f x))).2
       ((J.toEndomorphism.contMDiff (f x)).of_le (mod_cast le_top) |>.comp x hf)
   simpa only [pullbackComplexStructure_apply] using h
+
+/-- Along a `C^n` map `f`, the pulled-back structure `x ↦ J (f x)` acts as a `C^n` map on the
+total space of `f *ᵖ TN`. -/
+theorem contMDiff_totalSpace_pullbackComplexStructure (J : SmoothAlmostComplexStructure I N)
+    {n : ℕ∞} (f : C^n⟮IX, X; I, N⟯) :
+    ContMDiff (IX.prod 𝓘(ℝ, E)) (IX.prod 𝓘(ℝ, E)) n
+      (fun p : TotalSpace E ((f : X → N) *ᵖ (TangentSpace I)) ↦
+        TotalSpace.mk' E p.proj (J.pullbackComplexStructure f p.proj p.snd)) :=
+  (contMDiff_hom_bundle_iff _).1 fun x ↦ J.contMDiffAt_pullbackComplexStructure (f.contMDiff x)
 
 /-- Along a `C^n` map `f`, the complex bundle `f^*(TN, J)`, viewed as a real vector bundle, is a
 `C^n` vector bundle. -/
@@ -297,5 +315,34 @@ theorem contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator
     -- with it reads the linearization in the complex bundle without losing smoothness.
     have hI := (Jf).contMDiff_hom_fiberEquiv_symm G hJ
     exact fun x _ ↦ ((hI x).clm_bundle_comp (V₁ := TangentSpace 𝓘(ℝ, ℂ)) (hL x)).contMDiffWithinAt
+
+section SmoothL
+
+variable {f J} (hf : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f)
+
+variable (G) in
+/-- The linearized operator `D_f` of a pseudoholomorphic curve on smooth sections: the real linear
+map `ξ ↦ D_f ξ` from the smooth sections of `f^*(TN, J)` to the smooth `(0,1)`-forms with values in
+it. -/
+def linearizedCauchyRiemannSmoothL :
+    Cₛ^∞⟮𝓘(ℝ, ℂ); G, (Jf).Fiber⟯ →ₗ[ℝ] smoothZeroOneSections G (Jf).Fiber :=
+  (isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator f J G hf).smoothL
+    (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator f J G hf)
+
+variable (G) in
+/-- `TauCeti.linearizedCauchyRiemannSmoothL` is the action of the real Cauchy–Riemann operator
+`TauCeti.linearizedCauchyRiemannOperator` on smooth sections. -/
+theorem linearizedCauchyRiemannSmoothL_def :
+    linearizedCauchyRiemannSmoothL G hf =
+      (isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator f J G hf).smoothL
+        (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator f J G hf) :=
+  (rfl)
+
+@[simp]
+theorem linearizedCauchyRiemannSmoothL_apply (ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (Jf).Fiber⟯) (x : S) :
+    (linearizedCauchyRiemannSmoothL G hf ξ).val x = linearizedCauchyRiemannOperator f J ξ x := by
+  rw [linearizedCauchyRiemannSmoothL_def, IsRealCauchyRiemannOperator.smoothL_apply]
+
+end SmoothL
 
 end TauCeti

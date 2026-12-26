@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
+import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -41,6 +42,7 @@ transformations, are proved.
 
 ## Main statements
 
+* `Complex.ofReal_ordinaryHypergeometric`: the real and the complex `₂F₁` agree at real arguments.
 * `TauCeti.one_le_radius_ordinaryHypergeometricSeries`: the radius of convergence of
   `ordinaryHypergeometricSeries 𝔸 a b c` is at least `1`.
 * `TauCeti.analyticOnNhd_ordinaryHypergeometric`: `₂F₁ a b c` is analytic on the open unit ball.
@@ -56,6 +58,7 @@ transformations, are proved.
   `TauCeti.one_add_sq_mul_le_ordinaryHypergeometric`, `TauCeti.exists_ordinaryHypergeometric_le`:
   `₂F₁(a, a; 1; x) = 1 + a² x + O(x²)`, with the explicit tail on the open unit disc and two-sided
   bounds for real `0 ≤ x ≤ r < 1`.
+* `TauCeti.ordinaryHypergeometricCoefficient_self_add_one`: coefficients of `₂F₁(a, c; a + 1; ·)`.
 * `TauCeti.ordinaryHypergeometricCoefficient_self_one_self_add_one`,
   `TauCeti.hasSum_ordinaryHypergeometric_self_one_self_add_one`: the coefficients and series of
   `₂F₁(a, 1; a + 1; z)`.
@@ -63,6 +66,8 @@ transformations, are proved.
   first and third parameters, `₂F₁(−m, b; −m; z)` is the first `m + 1` binomial-series terms.
 * `TauCeti.ordinaryHypergeometric_neg_nat_eq_sum`: a terminating `₂F₁(−n, b; c; z)` is the sum of
   its first `n + 1` terms.
+* `TauCeti.differentiable_ordinaryHypergeometric_neg_nat`: a terminating `₂F₁(−n, b; c; ·)` is
+  differentiable everywhere.
 * `TauCeti.ordinaryHypergeometricCoefficient_eq_div`: the coefficient as `(a)ₙ (b)ₙ / ((c)ₙ n!)`.
 * `TauCeti.ordinaryHypergeometricCoefficient_add_one`: the coefficient recurrence.
 * `TauCeti.ordinaryHypergeometric_contiguous_15_5_12`: Gauss's contiguous relation DLMF 15.5.12
@@ -115,6 +120,15 @@ theorem ordinaryHypergeometric_eq_ofScalarsSum {𝕂 𝔸 : Type*} [Field 𝕂] 
       FormalMultilinearSeries.ofScalarsSum (ordinaryHypergeometricCoefficient a b c) :=
   rfl
 
+/-- The real and the complex `₂F₁` agree at real parameters and argument. Both are the sum of the
+same series, so this needs no convergence. -/
+@[simp, norm_cast]
+theorem _root_.Complex.ofReal_ordinaryHypergeometric (a b c x : ℝ) :
+    ((₂F₁ a b c x : ℝ) : ℂ) = ₂F₁ (a : ℂ) (b : ℂ) (c : ℂ) (x : ℂ) := by
+  simp only [ordinaryHypergeometric_eq_tsum, Complex.ofReal_tsum, smul_eq_mul, Complex.ofReal_mul,
+    Complex.ofReal_inv, Complex.ofReal_natCast, Complex.ofReal_pow,
+    Complex.ascPochhammer_eval_ofReal]
+
 /-- The coefficient `cₙ` of `₂F₁(a, b; c; ·)` written as the quotient
 `(a)ₙ (b)ₙ / ((c)ₙ n!)`, the form in which DLMF 15.2.1 prints the terms of the series. -/
 theorem ordinaryHypergeometricCoefficient_eq_div {K : Type*} [Field K] (a b c : K) (n : ℕ) :
@@ -154,6 +168,17 @@ theorem ordinaryHypergeometricCoefficient_self_one_self_add_one {K : Type*} [Fie
     push_cast
     field_simp
     ring
+
+/-- The hypergeometric coefficients of `₂F₁(a, c; a + 1; ·)` are `a / (a + n) · (c)ₙ / n!`
+when `a` is none of `0, -1, …, -n`. -/
+theorem ordinaryHypergeometricCoefficient_self_add_one {K : Type*} [Field K] [CharZero K]
+    {a : K} {n : ℕ} (ha : ∀ k ≤ n, a ≠ -(k : K)) (c : K) :
+    ordinaryHypergeometricCoefficient a c (a + 1) n = a / (a + n) * Ring.multichoose c n := by
+  have hfac : (n.factorial : K) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
+  rw [← ordinaryHypergeometricCoefficient_self_one_self_add_one ha,
+    Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer, ordinaryHypergeometricCoefficient,
+    ordinaryHypergeometricCoefficient, ascPochhammer_eval_one]
+  field_simp
 
 /-- The hypergeometric coefficient recurrence without division:
 `cₙ₊₁ ((n + 1) (c + n)) = (a + n) (b + n) cₙ` when `n + 1` and `c + n` are nonzero in `K`. -/
@@ -333,6 +358,15 @@ theorem ordinaryHypergeometric_neg_natCast_neg_natCast [CharZero 𝕂] (m : ℕ)
     omega
   congr 1
   field_simp
+
+/-- A terminating `₂F₁(−n, b; c; ·)` is a polynomial, so it is differentiable everywhere, for all
+`b`, `c`. -/
+theorem differentiable_ordinaryHypergeometric_neg_nat {𝕂 𝔸 : Type*} [NontriviallyNormedField 𝕂]
+    [NormedRing 𝔸] [NormedAlgebra 𝕂 𝔸] (n : ℕ) (b c : 𝕂) :
+    Differentiable 𝕂 (ordinaryHypergeometric (-n : 𝕂) b c : 𝔸 → 𝔸) := by
+  rw [show (ordinaryHypergeometric (-n : 𝕂) b c : 𝔸 → 𝔸) = fun z ↦ _ from
+    funext (ordinaryHypergeometric_neg_nat_eq_sum n b c)]
+  fun_prop
 
 end Terminating
 

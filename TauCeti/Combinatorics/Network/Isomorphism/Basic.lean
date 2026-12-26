@@ -479,6 +479,15 @@ def mapPath (e : N ≃ₙ N') {x y : V} (p : ArrowWalk N.Hom x y) :
     ArrowWalk N'.Hom (e.vertexEquiv x) (e.vertexEquiv y) :=
   @Prefunctor.mapPath V (Quiver.mk N.Hom) W (Quiver.mk N'.Hom) e.toPrefunctor x y p
 
+/-- Transporting a walk commutes with changing its endpoints along equalities. -/
+@[simp]
+theorem mapPath_cast (e : N ≃ₙ N') {x y x' y' : V} (p : ArrowWalk N.Hom x y)
+    (hx : x = x') (hy : y = y') :
+    e.mapPath (@Quiver.Path.cast V ⟨N.Hom⟩ _ _ _ _ hx hy p) =
+      @Quiver.Path.cast W ⟨N'.Hom⟩ _ _ _ _ (congrArg e.vertexEquiv hx)
+        (congrArg e.vertexEquiv hy) (e.mapPath p) :=
+  @Prefunctor.mapPath_cast V W ⟨N.Hom⟩ ⟨N'.Hom⟩ e.toPrefunctor x y x' y' hx hy p
+
 /-- Path transport preserves the empty path. -/
 @[simp]
 theorem mapPath_nil (e : N ≃ₙ N') (x : V) :

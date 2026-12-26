@@ -9,10 +9,13 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.Data.Matrix.Block
+public import TauCeti.Algebra.Group.AutomorphyFactor.Basic
 public import TauCeti.LinearAlgebra.Matrix.Block.FractionalLinear
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Levi
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Positive
 public import TauCeti.LinearAlgebra.Matrix.OfReal
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
 
 /-!
@@ -60,6 +63,9 @@ This is the period domain and its symplectic action, in the column convention fo
 * `TauCeti.siegelAction M Ω`: the fractional linear action `(A Ω + B) (C Ω + D)⁻¹`.
 * `TauCeti.siegelUpperHalfSpaceOneEquiv`: the genus-one Siegel space is the upper half plane.
 * `TauCeti.SiegelUpperHalfSpace.basePoint`: the base point `i·1` of `H_g`.
+* `TauCeti.SiegelUpperHalfSpace.autFactor γ Ω`: the automorphy factor `C Ω + D` of
+  `γ ∈ GSp⁺_{2g}(ℝ)` at `Ω ∈ H_g`, as a `TauCeti.AutomorphicBundles.AutomorphyFactor` with values
+  in `GL_g(ℂ)`.
 * The instance `MulAction (TauCeti.GSpPos (Fin g) ℝ) (TauCeti.SiegelUpperHalfSpace g)`, with
   `TauCeti.SiegelUpperHalfSpace.coe_smul`.
 * The instance `MulAction (TauCeti.GLSymplectic (Fin g) ℝ) (TauCeti.SiegelUpperHalfSpace g)`,
@@ -80,7 +86,8 @@ This is the period domain and its symplectic action, in the column convention fo
 * `TauCeti.siegelAction_one`, `TauCeti.siegelAction_translation`, `TauCeti.siegelAction_J`,
   `TauCeti.siegelAction_fromBlocks_zero₁₂_zero₂₁`, `TauCeti.siegelAction_leviHom` and
   `TauCeti.siegelAction_smul_one`: the action of the identity, the translations, `J`, the
-  block-diagonal matrices, the Levi elements and the scalars.
+  block-diagonal matrices, the Levi elements and the scalars; the scalar `c • 1` has automorphy
+  factor `c • 1` (`TauCeti.siegelFactor_smul_one`).
 * `TauCeti.siegelAction_I_smul_one_eq_iff`: a real block matrix with invertible automorphy factor
   at `i·1` fixes `i·1` exactly when `D = A` and `C = -B`.
 * `TauCeti.SiegelUpperHalfSpace.coe_smul_of_coe_eq_translation`,
@@ -93,8 +100,7 @@ This is the period domain and its symplectic action, in the column convention fo
 * `TauCeti.isUnit_det_siegelFactor`: for such `M` with `μ ≠ 0` and `Ω ∈ H_g`, `C Ω + D` is
   invertible.
 * `TauCeti.transpose_siegelAction` and `TauCeti.siegelAction_map_im_map_ofReal`: for such `M`
-  with `μ ≠ 0` and `Ω ∈ H_g`, `M · Ω` is symmetric with `Im (M · Ω) = μ Q⁻ᴴ (Im Ω) Q⁻¹`,
-  `Q = C Ω + D`.
+  and symmetric `Ω`, `M · Ω` is symmetric with `Im (M · Ω) = μ Q⁻ᴴ (Im Ω) Q⁻¹`, `Q = C Ω + D`.
 * `TauCeti.siegelAction_mem`: for such `M` with `μ > 0` and `Ω ∈ H_g`, `M · Ω ∈ H_g`.
 * `TauCeti.siegelAction_mul_of_isUnit`: `(M N) · Ω = M · (N · Ω)` whenever `j(N, Ω)` is
   invertible.
@@ -348,6 +354,14 @@ theorem siegelAction_leviHom (U : GL (Fin g) ℝ) (Ω : Matrix (Fin g) (Fin g) �
   refine Matrix.inv_eq_left_inv ?_
   simp [transpose_map, ← transpose_mul, ← map_ofReal_mul]
 
+/-- The automorphy factor of the scalar matrix `c • 1` is `c • 1`. -/
+@[simp]
+theorem siegelFactor_smul_one (c : ℝ) (Ω : Matrix (Fin g) (Fin g) ℂ) :
+    siegelFactor (c • 1) Ω = (c : ℂ) • 1 := by
+  rw [← fromBlocks_one, fromBlocks_smul, smul_zero, siegelFactor_fromBlocks_zero₁₂_zero₂₁]
+  ext i j
+  by_cases h : i = j <;> simp [h]
+
 /-- **Nonzero scalars act trivially**: `c • 1` sends `Ω` to `Ω` for `c ≠ 0`. -/
 theorem siegelAction_smul_one {c : ℝ} (hc : c ≠ 0) (Ω : Matrix (Fin g) (Fin g) ℂ) :
     siegelAction (c • 1) Ω = Ω := by
@@ -480,41 +494,26 @@ theorem isUnit_det_siegelFactor (hM : Mᵀ * J (Fin g) ℝ * M = μ • J (Fin g
   simp only [smul_mulVec, dotProduct_smul, key, smul_zero] at hY
   exact lt_irrefl _ hY
 
-/-- **The action is symmetric.** For `M` scaling `J` by a nonzero `μ` and `Ω` in the Siegel space,
-`M · Ω` is a symmetric matrix. -/
-theorem transpose_siegelAction (hM : Mᵀ * J (Fin g) ℝ * M = μ • J (Fin g) ℝ) (hμ : μ ≠ 0)
-    (hΩ : Ω ∈ SiegelUpperHalfSpace g) : (siegelAction M Ω)ᵀ = siegelAction M Ω := by
-  have h₁ := transpose_siegelNumerator_mul_siegelFactor hM (SiegelUpperHalfSpace.transpose_eq hΩ)
-  have hQ := isUnit_det_siegelFactor hM hμ hΩ
-  set P := siegelNumerator M Ω
-  set Q := siegelFactor M Ω
-  rw [siegelAction_def, transpose_mul, transpose_nonsing_inv]
-  have hQt : IsUnit Qᵀ.det := by rwa [det_transpose]
-  calc (Qᵀ)⁻¹ * Pᵀ = (Qᵀ)⁻¹ * (Pᵀ * Q) * Q⁻¹ := by
-        rw [Matrix.mul_assoc, mul_nonsing_inv_cancel_right _ _ hQ]
-    _ = P * Q⁻¹ := by rw [h₁, nonsing_inv_mul_cancel_left _ _ hQt]
+/-- **The action is symmetric.** For `M` scaling `J` by `μ` and symmetric `Ω`, `M · Ω` is a
+symmetric matrix. When `C Ω + D` is singular, `M · Ω` is `0` by the convention for the inverse. -/
+theorem transpose_siegelAction (hM : Mᵀ * J (Fin g) ℝ * M = μ • J (Fin g) ℝ) (hΩ : Ωᵀ = Ω) :
+    (siegelAction M Ω)ᵀ = siegelAction M Ω := by
+  rw [siegelAction_def]
+  exact (isSymm_mul_nonsing_inv_of_transpose_mul_eq
+    (transpose_siegelNumerator_mul_siegelFactor hM hΩ).symm).eq
 
-/-- **The imaginary part of the action.** For `M` scaling `J` by a nonzero `μ` and `Ω` in the
-Siegel space, `Im (M · Ω) = μ Q⁻ᴴ (Im Ω) Q⁻¹` as complex matrices, where `Q = C Ω + D`. -/
+/-- **The imaginary part of the action.** For `M` scaling `J` by `μ` and symmetric `Ω`,
+`Im (M · Ω) = μ Q⁻ᴴ (Im Ω) Q⁻¹` as complex matrices, where `Q = C Ω + D`. When `Q` is singular,
+both sides are `0` by the convention for the inverse. -/
 theorem siegelAction_map_im_map_ofReal (hM : Mᵀ * J (Fin g) ℝ * M = μ • J (Fin g) ℝ)
-    (hμ : μ ≠ 0) (hΩ : Ω ∈ SiegelUpperHalfSpace g) :
+    (hΩ : Ωᵀ = Ω) :
     ((siegelAction M Ω).map Complex.im).map ((↑) : ℝ → ℂ) =
       (μ : ℂ) • ((siegelFactor M Ω)⁻¹ᴴ * (Ω.map Complex.im).map ((↑) : ℝ → ℂ) *
         (siegelFactor M Ω)⁻¹) := by
-  have h₂ := conjTranspose_siegelFactor_mul_siegelNumerator_sub hM
-    (SiegelUpperHalfSpace.transpose_eq hΩ)
-  have hQ := isUnit_det_siegelFactor hM hμ hΩ
-  set P := siegelNumerator M Ω
-  set Q := siegelFactor M Ω
   -- `P Q⁻¹ - (P Q⁻¹)ᴴ = Q⁻ᴴ (Qᴴ P - Pᴴ Q) Q⁻¹ = μ Q⁻ᴴ (Ω - Ωᴴ) Q⁻¹`
-  have hX : siegelAction M Ω - (siegelAction M Ω)ᴴ = Q⁻¹ᴴ * (Qᴴ * P - Pᴴ * Q) * Q⁻¹ := by
-    rw [siegelAction_def, Matrix.mul_sub, Matrix.sub_mul]
-    congr 1
-    · have hQh : IsUnit Qᴴ.det := by rwa [det_conjTranspose, isUnit_star]
-      rw [conjTranspose_nonsing_inv, nonsing_inv_mul_cancel_left _ _ hQh]
-    · rw [conjTranspose_mul, Matrix.mul_assoc, mul_nonsing_inv_cancel_right _ _ hQ]
-  rw [map_im_map_ofReal_of_transpose_eq (transpose_siegelAction hM hμ hΩ),
-    map_im_map_ofReal_of_transpose_eq (SiegelUpperHalfSpace.transpose_eq hΩ), hX, h₂]
+  rw [map_im_map_ofReal_of_transpose_eq (transpose_siegelAction hM hΩ),
+    map_im_map_ofReal_of_transpose_eq hΩ, siegelAction_def, mul_nonsing_inv_sub_conjTranspose,
+    conjTranspose_siegelFactor_mul_siegelNumerator_sub hM hΩ]
   simp only [Matrix.mul_smul, Matrix.smul_mul, smul_smul, mul_comm]
 
 /-- **Positive similitudes preserve the Siegel space.** For `M` scaling `J` by a positive `μ` and
@@ -523,7 +522,8 @@ theorem siegelAction_map_im_map_ofReal (hM : Mᵀ * J (Fin g) ℝ * M = μ • J
 (`TauCeti.siegelAction_map_im_map_ofReal`). -/
 theorem siegelAction_mem (hM : Mᵀ * J (Fin g) ℝ * M = μ • J (Fin g) ℝ) (hμ : 0 < μ)
     (hΩ : Ω ∈ SiegelUpperHalfSpace g) : siegelAction M Ω ∈ SiegelUpperHalfSpace g := by
-  refine ⟨transpose_siegelAction hM hμ.ne' hΩ, ?_⟩
+  have hΩt := SiegelUpperHalfSpace.transpose_eq hΩ
+  refine ⟨transpose_siegelAction hM hΩt, ?_⟩
   have hQ := isUnit_det_siegelFactor hM hμ.ne' hΩ
   have hinj : Function.Injective (siegelFactor M Ω)⁻¹.mulVec :=
     mulVec_injective_iff_isUnit.2 ((isUnit_iff_isUnit_det _).2 (isUnit_nonsing_inv_det _ hQ))
@@ -532,7 +532,7 @@ theorem siegelAction_mem (hM : Mᵀ * J (Fin g) ℝ * M = μ • J (Fin g) ℝ) 
   convert hpos using 1
   ext i j
   simpa using congrArg Complex.re
-    (congrFun (congrFun (siegelAction_map_im_map_ofReal hM hμ.ne' hΩ) i) j)
+    (congrFun (congrFun (siegelAction_map_im_map_ofReal hM hΩt) i) j)
 
 end Similitude
 
@@ -681,6 +681,33 @@ theorem siegelFactor_mul_smul (γ δ : GSpPos (Fin g) ℝ) (Ω : SiegelUpperHalf
         siegelFactor (δ : GL (Fin g ⊕ Fin g) ℝ) (Ω : Matrix (Fin g) (Fin g) ℂ) := by
   rw [coe_smul, Subgroup.coe_mul, Units.val_mul]
   exact siegelFactor_mul_of_isUnit (SiegelUpperHalfSpace.isUnit_det_siegelFactor δ Ω)
+
+/-- The **automorphy factor** `j(γ, Ω) = C Ω + D` of `γ ∈ GSp⁺_{2g}(ℝ)` at `Ω ∈ H_g`, as an element
+of `GL_g(ℂ)`: the matrix `TauCeti.siegelFactor γ Ω`, which is invertible on the Siegel space
+(`TauCeti.SiegelUpperHalfSpace.isUnit_det_siegelFactor`). The cocycle relation
+`j(γ δ, Ω) = j(γ, δ · Ω) j(δ, Ω)` (`TauCeti.SiegelUpperHalfSpace.siegelFactor_mul_smul`) makes it
+an automorphy factor in the sense of `TauCeti.AutomorphicBundles.AutomorphyFactor`. -/
+noncomputable def autFactor :
+    AutomorphicBundles.AutomorphyFactor (GSpPos (Fin g) ℝ) (SiegelUpperHalfSpace g)
+      (GL (Fin g) ℂ) where
+  toFun γ Ω :=
+    ((Matrix.isUnit_iff_isUnit_det _).2 (SiegelUpperHalfSpace.isUnit_det_siegelFactor γ Ω)).unit
+  map_one' _ := Units.ext <| by simp
+  map_mul' γ δ Ω := Units.ext <| siegelFactor_mul_smul γ δ Ω
+
+/-- The underlying matrix of `j(γ, Ω)` is `C Ω + D`. -/
+@[simp]
+theorem coe_autFactor (γ : GSpPos (Fin g) ℝ) (Ω : SiegelUpperHalfSpace g) :
+    (autFactor γ Ω : Matrix (Fin g) (Fin g) ℂ) =
+      siegelFactor (γ : GL (Fin g ⊕ Fin g) ℝ) (Ω : Matrix (Fin g) (Fin g) ℂ) :=
+  (rfl)
+
+/-- The automorphy factor of a scalar similitude `c • 1` is the scalar `c • 1` of `GL_g(ℂ)`. -/
+theorem coe_autFactor_of_coe_eq_smul_one {γ : GSpPos (Fin g) ℝ} {c : ℝ}
+    (hγ : (((γ : GL (Fin g ⊕ Fin g) ℝ)) : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ) = c • 1)
+    (Ω : SiegelUpperHalfSpace g) :
+    (autFactor γ Ω : Matrix (Fin g) (Fin g) ℂ) = (c : ℂ) • 1 := by
+  rw [coe_autFactor, hγ, siegelFactor_smul_one]
 
 end SiegelUpperHalfSpace
 

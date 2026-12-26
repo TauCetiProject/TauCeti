@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.PartitionOfUnity
 public import TauCeti.Analysis.Sobolev.Wkp.ShiftedMollification
+import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Analysis.Sobolev.Wkp.Leibniz
 
 /-!
@@ -66,8 +67,7 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem chart_add_smul_chartNormal (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
     (x : WithLp 2 (ℝ × E)) (s : ℝ) :
     e (x + s • chartNormal e) = e x + s • WithLp.toLp 2 ((1 : ℝ), (0 : E)) := by
-  rw [add_comm x, ← vadd_eq_add, e.map_vadd, vadd_eq_add, map_smul, chartNormal,
-    LinearIsometryEquiv.apply_symm_apply, add_comm]
+  rw [e.map_add_smul, chartNormal, LinearIsometryEquiv.apply_symm_apply]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- **The segment condition in a chart.** Let `K` have its `δ`-thickening inside a chart
@@ -250,11 +250,7 @@ theorem Wkp.denseRange_restrictL_ofTestFunctionₗ_top_of_isLipschitzDomainWith 
     (Submodule.sum_mem _ fun x _ => ?_)
   obtain ⟨-, -, hc, _⟩ := hchart x x.property
   obtain ⟨-, -, hcpt, hts⟩ := hψ x x.property
-  refine mem_restrictTestFunctionClosure_of_chart hp hc hcpt (hts.trans (preimage_mono
-    (normalCylinder_mono ?_ le_rfl))) k (w x) (hvanish (hw x))
-  have : (0 : ℝ) ≤ 2 * L * b x := by
-    have := hc.toIsLipschitzChart.radius_pos
-    positivity
-  linarith
+  exact mem_restrictTestFunctionClosure_of_chart hp hc hcpt
+    (hts.trans (preimage_mono normalCylinder_sub_subset)) k (w x) (hvanish (hw x))
 
 end TauCeti

@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 
 /-!
 # Cocharacter lattices of tori
@@ -52,8 +53,6 @@ noncomputable abbrev toMultiplicativeTypeCommHopfAlgCat (T : TorusCommHopfAlgCat
 noncomputable instance instCharacterCocharacterPairingIsPerfPair (T : TorusCommHopfAlgCat k) :
     (MultiplicativeTypeCommHopfAlgCat.characterCocharacterPairing
       (toMultiplicativeTypeCommHopfAlgCat T)).IsPerfPair := by
-  let _ := characterLattice_module_free_of_torus k T.obj T.property
-  let _ := characterLattice_module_finite_of_torus k T.obj T.property
   apply LinearMap.IsPerfPair.congr
     (p := Module.Dual.eval ℤ (CommHopfAlgCat.additiveCharacterGroup T.obj.obj))
     (LinearEquiv.refl ℤ _) (MultiplicativeTypeCommHopfAlgCat.cocharacterLatticeLinearEquivDual
@@ -64,20 +63,16 @@ noncomputable instance instCharacterCocharacterPairingIsPerfPair (T : TorusCommH
 /-- The cocharacter lattice of a torus is free over the integers. -/
 theorem cocharacterLattice_module_free (T : TorusCommHopfAlgCat k) :
     Module.Free ℤ (MultiplicativeTypeCommHopfAlgCat.cocharacterLattice
-      (toMultiplicativeTypeCommHopfAlgCat T)) := by
-  let _ := characterLattice_module_free_of_torus k T.obj T.property
-  let _ := characterLattice_module_finite_of_torus k T.obj T.property
-  exact Module.Free.of_equiv
+      (toMultiplicativeTypeCommHopfAlgCat T)) :=
+  Module.Free.of_equiv
     (MultiplicativeTypeCommHopfAlgCat.cocharacterLatticeLinearEquivDual
       (toMultiplicativeTypeCommHopfAlgCat T)).symm
 
 /-- The cocharacter lattice of a torus is finitely generated over the integers. -/
 theorem cocharacterLattice_module_finite (T : TorusCommHopfAlgCat k) :
     Module.Finite ℤ (MultiplicativeTypeCommHopfAlgCat.cocharacterLattice
-      (toMultiplicativeTypeCommHopfAlgCat T)) := by
-  let _ := characterLattice_module_free_of_torus k T.obj T.property
-  let _ := characterLattice_module_finite_of_torus k T.obj T.property
-  exact Module.Finite.equiv
+      (toMultiplicativeTypeCommHopfAlgCat T)) :=
+  Module.Finite.equiv
     (MultiplicativeTypeCommHopfAlgCat.cocharacterLatticeLinearEquivDual
       (toMultiplicativeTypeCommHopfAlgCat T)).symm
 
@@ -85,10 +80,8 @@ theorem cocharacterLattice_module_finite (T : TorusCommHopfAlgCat k) :
 theorem finrank_cocharacterLattice_eq_characterLattice (T : TorusCommHopfAlgCat k) :
     Module.finrank ℤ (MultiplicativeTypeCommHopfAlgCat.cocharacterLattice
       (toMultiplicativeTypeCommHopfAlgCat T)) =
-      Module.finrank ℤ (CommHopfAlgCat.additiveCharacterGroup T.obj.obj) := by
-  let _ := characterLattice_module_free_of_torus k T.obj T.property
-  let _ := characterLattice_module_finite_of_torus k T.obj T.property
-  exact (Module.finrank_of_isPerfPair
+      Module.finrank ℤ (CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :=
+  (Module.finrank_of_isPerfPair
     (MultiplicativeTypeCommHopfAlgCat.characterCocharacterPairing
       (toMultiplicativeTypeCommHopfAlgCat T))).symm
 

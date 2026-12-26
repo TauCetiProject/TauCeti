@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
 import TauCeti.Algebra.DualNumber.Basic
 
 /-!
@@ -16,9 +17,10 @@ coefficient algebra:
 
 `B ↦ Derivation R A (Bialgebra.CounitAlgebra R A B)`.
 
-An `R`-algebra homomorphism `φ : B →ₐ[R] C` postcomposes a counit-valued
-derivation. The underlying maps of counit algebras are defined in `Tangent.Basic`;
-this file packages postcomposition as `Derivation.mapValue`, proves its
+An `R`-algebra homomorphism `φ : B →ₐ[R] C`, and indeed any `R`-linear map of coefficients,
+postcomposes a counit-valued derivation. The underlying maps of counit algebras are defined in
+`Tangent.Basic`; this file packages postcomposition as `Derivation.mapValueLinear` and
+`Derivation.mapValue`, proves its
 functoriality, and, when `A` is a Hopf algebra, shows that it intertwines the adjoint
 actions at `B` and `C`.
 Together, these statements make the valuewise representations in
@@ -29,7 +31,14 @@ Together, these statements make the valuewise representations in
 * `TauCeti.Bialgebra.CounitAlgebra.mapAlgHom`: the coefficient algebra map.
 * `TauCeti.Bialgebra.CounitAlgebra.map`: the same map, linear over the bialgebra
   through the counit actions.
-* `Derivation.mapValue`: postcomposition of counit-valued derivations.
+* `Derivation.mapValueLinear`: postcomposition of counit-valued derivations with an `R`-linear
+  map of coefficients. For instance a `ℚ`-linear form `ℝ → ℚ` turns real tangent vectors of a
+  group over `ℚ` into rational ones.
+* `Derivation.mapValue`: postcomposition of counit-valued derivations with an algebra
+  homomorphism.
+* `Derivation.mapValue_derivationComp`: change of coefficient algebra commutes with the
+  differential of a homomorphism of affine groups.
+* `Derivation.mapValue_smul`: postcomposition with `φ` is semilinear over `φ`.
 * `Derivation.mapValue_adDerivation`: the adjoint action commutes with
   change of coefficient algebra.
 
@@ -53,22 +62,89 @@ section Bialgebra
 
 variable [Bialgebra R A] [Semiring B] [Algebra R B] [Semiring C] [Algebra R C]
 
+/-- Postcomposition of a counit-valued derivation with an `R`-linear map of coefficients. The
+map of coefficients need not be multiplicative, because the coordinate algebra acts on the
+coefficients through the counit. -/
+noncomputable def mapValueLinear (f : B →ₗ[R] C) :
+    Derivation R A (Bialgebra.CounitAlgebra R A B) →ₗ[R]
+      Derivation R A (Bialgebra.CounitAlgebra R A C) :=
+  ((Bialgebra.CounitAlgebra.mapLinear (A := A) f).compDer (R := R)).restrictScalars R
+
+/-- Postcomposition with a linear map of coefficients acts pointwise. -/
+@[simp]
+theorem mapValueLinear_apply (f : B →ₗ[R] C)
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) (a : A) :
+    mapValueLinear f d a = f (d a) := by
+  rw [mapValueLinear, LinearMap.coe_restrictScalars, coe_comp, LinearMap.comp_apply,
+    LinearMap.coe_restrictScalars, coeFn_coe, Bialgebra.CounitAlgebra.mapLinear_apply]
+
+/-- Postcomposition with a linear map of coefficients acts pointwise, after identifying the counit
+coefficient modules with the coefficient algebras.
+
+This is not a `simp` lemma: `CounitAlgebra.algEquivSelf_apply` already rewrites its left-hand
+side. -/
+theorem algEquivSelf_mapValueLinear_apply (f : B →ₗ[R] C)
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) (a : A) :
+    Bialgebra.CounitAlgebra.algEquivSelf R A C (mapValueLinear f d a) =
+      f (Bialgebra.CounitAlgebra.algEquivSelf R A B (d a)) := by
+  rw [mapValueLinear, LinearMap.coe_restrictScalars, coe_comp, LinearMap.comp_apply,
+    LinearMap.coe_restrictScalars, coeFn_coe]
+  exact Bialgebra.CounitAlgebra.algEquivSelf_mapLinear f (d a)
+
+/-- Postcomposition with the identity linear map is the identity on counit-valued
+derivations. -/
+@[simp]
+theorem mapValueLinear_id :
+    mapValueLinear (A := A) (LinearMap.id (R := R) (M := B)) =
+      LinearMap.id (R := R) (M := Derivation R A (Bialgebra.CounitAlgebra R A B)) := by
+  ext d a
+  rw [mapValueLinear_apply, LinearMap.id_apply]
+  -- The value `d a` lies in the counit-algebra synonym of `B`, the domain of `LinearMap.id`,
+  -- so `LinearMap.id_apply` cannot rewrite it; the two sides agree by unfolding `id`.
+  rfl
+
+/-- Postcomposition with linear maps of coefficients preserves composition. -/
+@[simp]
+theorem mapValueLinear_comp {D : Type*} [Semiring D] [Algebra R D]
+    (g : C →ₗ[R] D) (f : B →ₗ[R] C) :
+    mapValueLinear (A := A) (g ∘ₗ f) = mapValueLinear g ∘ₗ mapValueLinear f := by
+  ext d a
+  rw [LinearMap.comp_apply, mapValueLinear_apply, mapValueLinear_apply, mapValueLinear_apply]
+  -- As in `mapValueLinear_id`, the value `d a` lies in the counit-algebra synonym of `B`, so
+  -- `LinearMap.comp_apply` cannot rewrite the remaining composite; it unfolds definitionally.
+  rfl
+
 /-- Postcomposition of a counit-valued derivation along an algebra homomorphism of
-coefficients. This is the functorial map on tangent vectors. -/
+coefficients: the postcomposition `mapValueLinear` with its underlying linear map. This is the
+functorial map on tangent vectors. -/
 noncomputable def mapValue (phi : B →ₐ[R] C) :
     Derivation R A (Bialgebra.CounitAlgebra R A B) →ₗ[R]
       Derivation R A (Bialgebra.CounitAlgebra R A C) :=
-  (Bialgebra.CounitAlgebra.map
-    (R := R) (A := A) (B := B) (C := C) phi).compDer |>.restrictScalars R
+  mapValueLinear phi.toLinearMap
+
+/-- Postcomposition with the underlying linear map of an algebra homomorphism is `mapValue`. -/
+@[simp]
+theorem mapValueLinear_toLinearMap (phi : B →ₐ[R] C) :
+    mapValueLinear (A := A) phi.toLinearMap = mapValue phi :=
+  (rfl)
 
 /-- Postcomposition of a counit-valued derivation acts pointwise. -/
 @[simp]
 lemma mapValue_apply (phi : B →ₐ[R] C)
     (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) (a : A) :
-    mapValue phi d a = phi (d a) := by
-  simp only [mapValue, LinearMap.coe_restrictScalars, Derivation.coe_comp,
-    LinearMap.comp_apply, Derivation.coeFn_coe, Bialgebra.CounitAlgebra.map_apply]
-  rfl
+    mapValue phi d a = phi (d a) :=
+  mapValueLinear_apply phi.toLinearMap d a
+
+/-- Postcomposition is semilinear in the coefficients: scaling a tangent vector by `b` and then
+applying `phi` scales its image by `phi b`. -/
+@[simp]
+theorem mapValue_smul (phi : B →ₐ[R] C) (b : B)
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    mapValue phi (b • d) = phi b • mapValue phi d := by
+  refine Derivation.ext fun a => (Bialgebra.CounitAlgebra.algEquivSelf R A C).injective ?_
+  rw [algEquivSelf_derivation_smul_apply, mapValue_apply, mapValue_apply,
+    Bialgebra.CounitAlgebra.algEquivSelf_map, Bialgebra.CounitAlgebra.algEquivSelf_map,
+    algEquivSelf_derivation_smul_apply, map_mul]
 
 /-- On underlying linear maps, change of coefficients is postcomposition by the
 coefficient algebra map. -/
@@ -92,8 +168,7 @@ theorem mapValue_id :
     mapValue (A := A) (AlgHom.id R B) =
       LinearMap.id (R := R)
         (M := Derivation R A (Bialgebra.CounitAlgebra R A B)) := by
-  ext d a
-  simp [mapValue]
+  rw [← mapValueLinear_toLinearMap, AlgHom.toLinearMap_id, mapValueLinear_id]
 
 /-- Postcomposition of counit-valued derivations preserves composition. -/
 @[simp]
@@ -101,8 +176,26 @@ theorem mapValue_comp {D : Type*} [Semiring D] [Algebra R D]
     (psi : C →ₐ[R] D) (phi : B →ₐ[R] C) :
     mapValue (A := A) (psi.comp phi) =
       (mapValue (A := A) psi).comp (mapValue (A := A) phi) := by
-  ext d a
-  simp [mapValue]
+  rw [← mapValueLinear_toLinearMap, AlgHom.comp_toLinearMap, mapValueLinear_comp,
+    mapValueLinear_toLinearMap, mapValueLinear_toLinearMap]
+
+/-- Mapping a counit-valued derivation along `phi` and then along `psi` maps it along
+`psi ∘ phi`. -/
+theorem mapValue_mapValue {D : Type*} [Semiring D] [Algebra R D] (psi : C →ₐ[R] D)
+    (phi : B →ₐ[R] C) (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    mapValue psi (mapValue phi d) = mapValue (psi.comp phi) d := by
+  rw [mapValue_comp, LinearMap.comp_apply]
+
+/-- Postcomposition with a homomorphism of coefficient algebras commutes with precomposition along a
+bialgebra morphism: the differential of a group homomorphism is natural in the coefficients. -/
+@[simp]
+theorem mapValue_derivationComp {A' : Type*} [CommSemiring A'] [Bialgebra R A'] (ψ : B →ₐ[R] C)
+    (φ : A' →ₐc[R] A) (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    mapValue ψ (derivationComp (B := B) φ d) = derivationComp (B := C) φ (mapValue ψ d) := by
+  ext x
+  apply (Bialgebra.CounitAlgebra.algEquivSelf R A' C).injective
+  rw [algEquivSelf_derivationComp_apply, mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map,
+    mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map, algEquivSelf_derivationComp_apply]
 
 /-- Counit-valued derivations are determined by their changes of coefficients along a jointly
 injective family of algebra homomorphisms. -/

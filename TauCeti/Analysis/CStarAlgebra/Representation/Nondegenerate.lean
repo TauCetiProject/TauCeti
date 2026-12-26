@@ -7,7 +7,12 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Basic
+public import TauCeti.Analysis.CStarAlgebra.Representation.VectorFunctional
+import Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
+import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.Analysis.Normed.Module.Multiplier
 import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.Topology.Algebra.Module.Span
@@ -38,16 +43,23 @@ with unitary multipliers `U_s` are obtained from nondegenerate representations o
   `⋆`-algebra homomorphism.
 * `NonUnitalStarAlgHom.isNondegenerate_iff_forall_apply_eq_zero`: nondegeneracy means that no
   nonzero vector is killed by the whole representation.
+* `NonUnitalStarAlgHom.IsNondegenerate.dense_range_of_forall_apply_eq_zero`: if no nonzero
+  positive continuous linear functional vanishes at `h`, then `π h` has dense range.
 * `NonUnitalStarAlgHom.isNondegenerate_iff_tendsto`: nondegeneracy means that the representation
   of an eventually norm-bounded left approximate unit converges strongly to the identity.
+* `NonUnitalStarAlgHom.IsNondegenerate.norm_vectorPositiveFunctional`: the vector functional
+  `a ↦ ⟪ξ, π a ξ⟫` of a nondegenerate representation has norm `‖ξ‖ ^ 2`, so a unit vector gives a
+  state.
 * `NonUnitalStarAlgHom.topologicalClosure_span_range_comp_eq`,
-  `NonUnitalStarAlgHom.isNondegenerate_iff_dense_span_comp`: nondegeneracy can be checked on any
-  dense subset of `A`.
+  `NonUnitalStarAlgHom.isNondegenerate_iff_dense_span_comp`, and
+  `NonUnitalStarAlgHom.IsNondegenerate.dense_range_of_denseRange_mul_left`: nondegeneracy can be
+  checked on any dense subset of `A`, and `π h` has dense range whenever `h * A` is dense in `A`.
 * `NonUnitalStarAlgHom.multiplierExtension`: the extension to the multiplier algebra, with its
   characterizing identities `multiplierExtension_mul_eq_fst` and
   `mul_multiplierExtension_eq_snd`, the uniqueness statement
-  `eq_multiplierExtension_of_apply_coe`, and the strong-limit formula
-  `tendsto_multiplierExtension_apply`.
+  `eq_multiplierExtension_of_apply_coe`, the strong-limit formula
+  `tendsto_multiplierExtension_apply`, and `mapsTo_multiplierExtension`: a closed set invariant
+  under `π` is invariant under `π'`.
 * `NonUnitalStarAlgHom.isNondegenerate_of_subsingleton_space`,
   `NonUnitalStarAlgHom.not_isNondegenerate_of_subsingleton_domain`,
   `NonUnitalStarAlgHom.isNondegenerate_conjStarAlgEquiv_comp_iff`: degenerate-carrier edge cases
@@ -65,7 +77,7 @@ public section
 noncomputable section
 
 open Filter Topology
-open scoped CStarAlgebra MultiplierAlgebra InnerProductSpace
+open scoped CStarAlgebra ComplexOrder MultiplierAlgebra InnerProductSpace
 
 namespace NonUnitalStarAlgHom
 
@@ -208,6 +220,19 @@ theorem tendsto_multiplierExtension_apply {l : Filter A} [l.NeBot] {C : ℝ}
   rw [← (eq_multiplierExtension_iff hπ).2 hT]
   exact hlim ξ
 
+/-- A closed set invariant under every operator of a nondegenerate representation is invariant
+under its multiplier extension. -/
+theorem mapsTo_multiplierExtension {S : Set H} (hS : IsClosed S)
+    (h : ∀ a, Set.MapsTo (π a) S S) (m : 𝓜(ℂ, A)) :
+    Set.MapsTo (π.multiplierExtension hπ m) S S := by
+  let := CStarAlgebra.spectralOrder A
+  have := CStarAlgebra.spectralOrderedRing A
+  have hl := CStarAlgebra.increasingApproximateUnit A
+  have := hl.neBot
+  exact fun ξ hξ => hS.mem_of_tendsto
+    (tendsto_multiplierExtension_apply hπ hl.eventually_norm hl.tendsto_mul_right m ξ)
+    (.of_forall fun e => h (m.fst e) hξ)
+
 /-- Strict continuity of a norm-bounded family of multipliers gives strong continuity of its image
 under the multiplier extension: if `x ↦ u x * a` is norm continuous for every `a` and
 `‖u x‖ ≤ C`, then `x ↦ π' (u x) ξ` is continuous for every vector `ξ`. Only the left half of
@@ -232,6 +257,22 @@ theorem isNondegenerate_iff_tendsto {l : Filter A} [l.NeBot] {C : ℝ}
     fun h ξ => mem_closure_of_tendsto (h ξ) <| .of_forall fun e =>
       Submodule.subset_span <| Set.mem_iUnion.2 ⟨e, ξ, rfl⟩⟩
 
+/-- The vector functional of `ξ` for a nondegenerate representation has norm `‖ξ‖ ^ 2`. -/
+theorem IsNondegenerate.norm_vectorPositiveFunctional [PartialOrder A] [StarOrderedRing A]
+    (hπ : π.IsNondegenerate) (ξ : H) :
+    ‖(π.vectorPositiveFunctional ξ : A →L[ℂ] ℂ)‖ = ‖ξ‖ ^ 2 := by
+  have hl := CStarAlgebra.increasingApproximateUnit A
+  have := hl.neBot
+  have hlim : Tendsto (π.vectorPositiveFunctional ξ) (CStarAlgebra.approximateUnit A)
+      (𝓝 ⟪ξ, ξ⟫_ℂ) :=
+    (tendsto_const_nhds.inner
+      ((isNondegenerate_iff_tendsto hl.eventually_norm hl.tendsto_mul_right).1 hπ ξ)).congr
+        fun a ↦ (π.vectorPositiveFunctional_apply ξ a).symm
+  refine Complex.ofReal_injective <|
+    (tendsto_nhds_unique ((π.vectorPositiveFunctional ξ).tendsto_nhds_opNorm hl) hlim).trans ?_
+  rw [inner_self_eq_norm_sq_to_K]
+  norm_cast
+
 /-- A representation is nondegenerate exactly when no nonzero vector is annihilated by every
 operator of the representation. -/
 theorem isNondegenerate_iff_forall_apply_eq_zero :
@@ -251,6 +292,23 @@ theorem isNondegenerate_iff_forall_apply_eq_zero :
     exact (Submodule.mem_orthogonal _ _).1 hξ _ <|
       Submodule.subset_span <| Set.mem_iUnion.2 ⟨star a, v, rfl⟩
 
+/-- If no nonzero positive continuous linear functional on `A` vanishes at `h`, then `π h` has
+dense range for every nondegenerate representation `π` of `A`. -/
+theorem IsNondegenerate.dense_range_of_forall_apply_eq_zero [PartialOrder A] [StarOrderedRing A]
+    (hπ : π.IsNondegenerate) {h : A} (hpos : ∀ φ : A →P[ℂ] ℂ, φ h = 0 → φ = 0) :
+    Dense (Set.range (π h)) := by
+  refine ContinuousLinearMap.adjoint_injective_iff_denseRange.1
+    ((injective_iff_map_eq_zero _).2 fun v hπhv => ?_)
+  have hv : π.vectorPositiveFunctional v = 0 := hpos _ <| by
+    rw [vectorPositiveFunctional_apply, ← ContinuousLinearMap.adjoint_inner_left, hπhv,
+      inner_zero_left]
+  refine (isNondegenerate_iff_forall_apply_eq_zero.1 hπ) v fun b => ?_
+  have hval : ⟪v, π (star b * b) v⟫_ℂ = 0 := by
+    rw [← vectorPositiveFunctional_apply, hv]
+    simp
+  rw [TauCeti.inner_star_mul_right] at hval
+  exact inner_self_eq_zero.1 hval
+
 /-- Restricting a Hilbert-space representation of `A` to a dense subset `Set.range g` generates the
 same closed essential subspace of `H`. -/
 theorem topologicalClosure_span_range_comp_eq {ι : Type*} {g : ι → A} (hg : DenseRange g)
@@ -267,20 +325,38 @@ theorem isNondegenerate_iff_dense_span_comp {ι : Type*} {g : ι → A} (hg : De
   simp_rw [isNondegenerate_iff_dense, Submodule.dense_iff_topologicalClosure_eq_top,
     topologicalClosure_span_range_comp_eq hg]
 
+/-- If `h * A` is dense in `A`, then `π h` has dense range for every nondegenerate representation
+`π` of `A`. -/
+theorem IsNondegenerate.dense_range_of_denseRange_mul_left (hπ : π.IsNondegenerate) {h : A}
+    (hd : DenseRange fun b : A => h * b) : Dense (Set.range (π h)) := by
+  have hsub :
+      Submodule.span ℂ (⋃ b : A, Set.range (π (h * b))) ≤ LinearMap.range (π h : H →ₗ[ℂ] H) := by
+    refine Submodule.span_le.2 (Set.iUnion_subset fun b => ?_)
+    rw [map_mul]
+    exact Set.range_comp_subset_range (π b) (π h)
+  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range]
+  exact ((isNondegenerate_iff_dense_span_comp hd).1 hπ).mono hsub
+
 /-- Every representation on a zero Hilbert space is nondegenerate. -/
 @[simp]
 theorem isNondegenerate_of_subsingleton_space [Subsingleton H] (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) :
     π.IsNondegenerate :=
   isNondegenerate_iff_forall_apply_eq_zero.2 fun ξ _ => Subsingleton.elim ξ 0
 
+/-- Some operator of a nondegenerate representation on a nonzero Hilbert space is nonzero. -/
+theorem IsNondegenerate.exists_apply_ne_zero [Nontrivial H] (hπ : π.IsNondegenerate) :
+    ∃ a, π a ≠ 0 := by
+  by_contra! h
+  obtain ⟨ξ, hξ⟩ := exists_ne (0 : H)
+  exact hξ <| isNondegenerate_iff_forall_apply_eq_zero.1 hπ ξ fun a => by
+    rw [h a, _root_.zero_apply]
+
 /-- No representation of a zero C⋆-algebra on a nontrivial Hilbert space is nondegenerate. -/
 @[simp]
 theorem not_isNondegenerate_of_subsingleton_domain [Subsingleton A] [Nontrivial H]
-    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) : ¬ π.IsNondegenerate := by
-  intro hπ
-  obtain ⟨ξ, hξ⟩ := exists_ne (0 : H)
-  exact hξ <| (isNondegenerate_iff_forall_apply_eq_zero.1 hπ) ξ fun a => by
-    rw [Subsingleton.elim a 0, map_zero, _root_.zero_apply]
+    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) : ¬ π.IsNondegenerate := fun hπ =>
+  let ⟨a, ha⟩ := hπ.exists_apply_ne_zero
+  ha (by rw [Subsingleton.elim a 0, map_zero])
 
 /-- Conjugating a representation by a linear isometric equivalence preserves nondegeneracy. -/
 @[simp]

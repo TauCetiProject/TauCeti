@@ -55,7 +55,7 @@ def hattoriStallingsTrace {ι : Type*} [Fintype ι] (b : Basis ι R M) :
   map_zero' := by simp
   map_add' f g := by
     dsimp
-    simp only [map_add, Finsupp.add_apply, Finset.sum_add_distrib]
+    simp only [map_add, add_apply, Finset.sum_add_distrib]
     exact (TauCeti.commutatorSubmodule ℤ R).mkQ.map_add _ _
 
 /-- In a finite basis the universal trace is the cyclic class of the diagonal sum. -/
@@ -70,8 +70,8 @@ theorem hattoriStallingsTrace_apply {ι : Type*} [Fintype ι] (b : Basis ι R M)
 theorem hattoriStallingsTrace_comp_comm {ι κ : Type*} [Fintype ι] [Fintype κ]
     (b : Basis ι R M) (c : Basis κ R N) (f : M →ₗ[R] N) (g : N →ₗ[R] M) :
     b.hattoriStallingsTrace (g ∘ₗ f) = c.hattoriStallingsTrace (f ∘ₗ g) := by
-  simp only [hattoriStallingsTrace_apply, repr_comp_apply_apply b c,
-    repr_comp_apply_apply c b, map_sum]
+  simp only [hattoriStallingsTrace_apply, LinearMap.comp_apply]
+  simp_rw [repr_apply_eq_sum b c g (f _), repr_apply_eq_sum c b f (g _), map_sum]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro j _

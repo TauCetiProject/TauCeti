@@ -10,11 +10,16 @@ public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+public import TauCeti.CategoryTheory.Subfunctor.Basic
+public import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.FiberPower
+public import TauCeti.Logic.Function.BijectiveUpTo
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 import TauCeti.Algebra.Category.Grp.Preadditive
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import TauCeti.AlgebraicTopology.ExtraDegeneracy
 
 /-!
@@ -36,7 +41,34 @@ gives a universal class `CategoryTheory.Witnessed.universalClass` in
 `CategoryTheory.Witnessed.cocycleClass`. Given an exact additive functor `Φ`, comparison maps on
 witnessed chains commuting with reindexing, and a map `α` compatible with `fromRelative`,
 `CategoryTheory.Witnessed.map_cocycleClass` identifies the transported class with the cocycle class
-of the induced morphism on `coker(∂'_n)`.
+of the induced morphism on `coker(∂'_n)`. The connecting map of a short exact sequence of
+coefficients sends the class of a cocycle to the class of the boundary of a lift
+(`CategoryTheory.Witnessed.cocycleClass_comp_extClass`).
+
+For graph relations `CategoryTheory.Subfunctor.graph q`, this file also provides:
+
+* the base-point projection `CategoryTheory.Witnessed.fst`, the identification of one-witness
+  points with `L` (`CategoryTheory.Witnessed.functorOneGraphIso`), and the degree-0 isomorphism
+  `CategoryTheory.Witnessed.isIso_boundaryFromCoker_zero`;
+* for `q : L ⟶ V`, the identification of the points of the image of `q` with `m + 1` witnesses
+  for the graph of `L ⟶ im q` with the fibre power `TauCeti.CategoryTheory.Limits.fiberPower q`
+  (`CategoryTheory.Witnessed.functorGraphToRangeIso`); and
+* the comparison map `CategoryTheory.Functor.witnessedComparison` between witnessed functors along
+  relation-preserving maps, together with its pullback property for graph relations
+  (`CategoryTheory.Functor.isPullback_witnessedComparison_graph`).
+
+Finally, *Čech descent*: the witnessed chains resolve `ℤ[V]`, so a graded family of maps on
+`C ⥤ AddCommGrpCat` with the four-lemma step on short exact sequences climbs their cokernels one
+level at a time.
+
+* `CategoryTheory.Subfunctor.bijectiveUpTo_free_of_witnessed`: for a relation `R ⊆ V × L` in
+  which every point of `V` has a witness, a graded family with the four-lemma step that is
+  bijective up to level `r + 1` at the free abelian functor on the points of `V` with one witness,
+  and up to level `r` at those with `m + 2` witnesses for every `m`, is bijective up to level
+  `r + 1` at `ℤ[V]`.
+* `CategoryTheory.Subfunctor.bijective_free_of_witnessed`: the all-degree form. For
+  `p : E ⟶ Y`, `V` the image of `p` and `R` the graph of `E ⟶ V`, the points with `m + 1`
+  witnesses are the fibre powers `E ×_Y ⋯ ×_Y E` with `m + 1` factors.
 
 ## References
 
@@ -48,7 +80,11 @@ of the induced morphism on `coker(∂'_n)`.
   `New.Variety.witnessed.universalClass`, `New.Variety.witnessed.cocycleClass`,
   `New.Variety.witnessed.map_cocycleClass`); Apache 2.0, Copyright 2026 Anthropic, PBC.
   Adapted to Mathlib's `SimplicialObject.Augmented`, `ExtraDegeneracy`, `cokernel`,
-  `ShortComplex.ShortExact`, and `Abelian.Ext`.
+  `ShortComplex.ShortExact`, and `Abelian.Ext`. The Čech descent theorems are adapted from
+  `New.Variety.cech_descent_step` and `New.Variety.Devissage.allBijective_freeAb_range_of_cech`
+  in the same file (commit `72fead102f663d5c7a407964a13dc0cf9d977207`), stated for the witnessed
+  chains `CategoryTheory.Witnessed`, for any graded family with the four-lemma step, and up to a
+  level.
 -/
 
 public section
@@ -56,7 +92,7 @@ public section
 open CategoryTheory Limits MonoidalCategory Abelian Opposite AlgebraicTopology
 open scoped Simplicial
 
-universe t t' w w' v v' u u'
+universe t t' w w' v v' u u' u₁ u₂
 
 namespace CategoryTheory.Witnessed
 
@@ -124,6 +160,130 @@ lemma functorZeroIso_hom_app (A : C) (t : (functor R 0).obj A) :
 @[simp]
 lemma functorZeroIso_inv_app_fst (A : C) (x : V.obj A) :
     ((functorZeroIso R).inv.app A x).val.fst = x :=
+  (rfl)
+
+/-- The projection `functor R m ⟶ V` forgetting the `m` witnesses and keeping the base point. -/
+def fst (m : ℕ) : functor R m ⟶ V where
+  app _ := TypeCat.ofHom fun t ↦ t.val.fst
+
+/-- Evaluating `Witnessed.fst R m` at `t` returns the underlying point `t.val.fst`. -/
+@[simp]
+lemma fst_app (m : ℕ) (A : C) (t : (functor R m).obj A) :
+    (fst R m).app A t = t.val.fst :=
+  (rfl)
+
+/-- Forgetting the witnesses in two steps, through the points with `0` witnesses, is the projection
+to `V`. -/
+@[reassoc]
+lemma reindex_elim0_comp_functorZeroIso_hom (m : ℕ) :
+    reindex R (Fin.elim0 : Fin 0 → Fin m) ≫ (functorZeroIso R).hom = fst R m :=
+  (rfl)
+
+/-- For the graph relation `Subfunctor.graph q` of `q : L ⟶ V`, points with one witness are
+naturally isomorphic to `L`. -/
+def functorOneGraphIso {V L : C ⥤ Type w} (q : L ⟶ V) :
+    functor (Subfunctor.graph q) 1 ≅ L :=
+  NatIso.ofComponents (fun A ↦ Equiv.toIso
+    { toFun := fun s ↦ s.val.snd 0
+      invFun := fun l ↦ ⟨(q.app A l, fun _ ↦ l), fun _ ↦ (Subfunctor.mem_graph_obj q _).mpr rfl⟩
+      left_inv := fun s ↦ Subtype.ext (Prod.ext ((Subfunctor.mem_graph_obj q _).mp (s.property 0))
+        (funext fun i ↦ by fin_cases i; rfl))
+      right_inv := fun _ ↦ rfl }) fun _ ↦ by
+    ext s
+    rfl
+
+/-- The forward map of `functorOneGraphIso q` extracts the unique witness. -/
+@[simp]
+lemma functorOneGraphIso_hom_app {V L : C ⥤ Type w} (q : L ⟶ V) (A : C)
+    (s : (functor (Subfunctor.graph q) 1).obj A) :
+    (functorOneGraphIso q).hom.app A s = s.val.snd 0 :=
+  (rfl)
+
+/-- The inverse map of `functorOneGraphIso q` has base point `q.app A l`. -/
+@[simp]
+lemma functorOneGraphIso_inv_app_val_fst {V L : C ⥤ Type w} (q : L ⟶ V) (A : C) (l : L.obj A) :
+    ((functorOneGraphIso q).inv.app A l).val.fst = q.app A l :=
+  (rfl)
+
+/-- The inverse map of `functorOneGraphIso q` puts `l` in every witness slot. -/
+@[simp]
+lemma functorOneGraphIso_inv_app_val_snd {V L : C ⥤ Type w} (q : L ⟶ V) (A : C) (l : L.obj A)
+    (i : Fin 1) :
+    ((functorOneGraphIso q).inv.app A l).val.snd i = l :=
+  (rfl)
+
+/-- A witness of a point for the graph of the corestriction `L ⟶ im q` of `q : L ⟶ V` maps under
+`q` to the base point. -/
+private lemma app_snd_eq_fst_of_graph_toRange {V L : C ⥤ Type w} {q : L ⟶ V} {A : C} {m : ℕ}
+    (x : (functor (Subfunctor.graph (Subfunctor.toRange q)) m).obj A) (i : Fin m) :
+    q.app A (x.val.snd i) = x.val.fst.val :=
+  (Subfunctor.toRange_app_val _ _).symm.trans
+    (congrArg Subtype.val ((Subfunctor.mem_graph_obj _ _).1 (x.property i)))
+
+/-- Pointwise, a point of the image of `q : L ⟶ V` with `m + 1` witnesses for the graph of
+`L ⟶ im q` is a family of `m + 1` points of `L` with a common image under `q`. -/
+private def graphToRangeEquiv {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) (A : C) :
+    (functor (Subfunctor.graph (Subfunctor.toRange q)) (m + 1)).obj A ≃
+      { e : Fin (m + 1) → L.obj A // ∀ i k, q.app A (e i) = q.app A (e k) } where
+  toFun x := ⟨x.val.snd, fun i k ↦ (app_snd_eq_fst_of_graph_toRange x i).trans
+    (app_snd_eq_fst_of_graph_toRange x k).symm⟩
+  invFun e := ⟨(⟨q.app A (e.val 0), e.val 0, rfl⟩, e.val), fun i ↦
+    (Subfunctor.mem_graph_obj _ _).2 (Subtype.ext ((Subfunctor.toRange_app_val _ _).trans
+      (e.property i 0)))⟩
+  left_inv x := Subtype.ext (Prod.ext (Subtype.ext (app_snd_eq_fst_of_graph_toRange x 0)) rfl)
+  right_inv _ := rfl
+
+open TauCeti.CategoryTheory.Limits in
+/-- For `q : L ⟶ V`, the points of the image of `q` with `m + 1` witnesses for the graph of the
+corestriction `L ⟶ im q` form the `(m + 1)`-fold fibre power `L ×_V ⋯ ×_V L`: forget the base
+point, which is the common image of the witnesses. -/
+noncomputable def functorGraphToRangeIso {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) :
+    functor (Subfunctor.graph (Subfunctor.toRange q)) (m + 1) ≅ fiberPower q (Fin (m + 1)) :=
+  NatIso.ofComponents
+    (fun A ↦ ((graphToRangeEquiv q m A).trans (fiberPowerObjEquiv q (Fin (m + 1)) A).symm).toIso)
+    fun {A B} f ↦ ConcreteCategory.hom_ext _ _ fun x ↦
+      (fiberPowerObjEquiv q (Fin (m + 1)) B).injective (Subtype.ext (funext fun i ↦ by
+        have hfamily (A : C)
+            (x : (functor (Subfunctor.graph (Subfunctor.toRange q)) (m + 1)).obj A) :
+            fiberPowerObjEquiv q (Fin (m + 1)) A (((graphToRangeEquiv q m A).trans
+              (fiberPowerObjEquiv q (Fin (m + 1)) A).symm).toIso.hom x) =
+              graphToRangeEquiv q m A x :=
+          Equiv.apply_symm_apply _ _
+        -- both sides are `L.map f` of the `i`-th witness of `x`
+        rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, fiberPowerObjEquiv_map_val,
+          hfamily, hfamily]
+        exact functor_map_apply_snd _ f x i))
+
+open TauCeti.CategoryTheory.Limits in
+/-- The `i`-th projection of the fibre-power point `functorGraphToRangeIso q m` attaches to a
+witnessed point is its `i`-th witness. -/
+@[simp]
+theorem ι_functorGraphToRangeIso_hom_app {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) (A : C)
+    (x : (functor (Subfunctor.graph (Subfunctor.toRange q)) (m + 1)).obj A) (i : Fin (m + 1)) :
+    ((Multiequalizer.ι (fiberPowerIndex q (Fin (m + 1))) i).app A
+      ((functorGraphToRangeIso q m).hom.app A x)).down = x.val.snd i :=
+  (fiberPowerObjEquiv_apply_val q (Fin (m + 1)) A _ i).symm.trans
+    (congrArg (fun e ↦ e.val i)
+      ((fiberPowerObjEquiv q (Fin (m + 1)) A).apply_symm_apply (graphToRangeEquiv q m A x)))
+
+open TauCeti.CategoryTheory.Limits in
+/-- The base point of the point `(functorGraphToRangeIso q m).inv` attaches to a point of the fibre
+power is the common image of its family, written as the image of the member with index `0`. -/
+@[simp]
+theorem functorGraphToRangeIso_inv_app_val_fst {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) (A : C)
+    (y : (fiberPower q (Fin (m + 1))).obj A) :
+    ((functorGraphToRangeIso q m).inv.app A y).val.fst.val =
+      q.app A ((fiberPowerObjEquiv q (Fin (m + 1)) A y).val 0) :=
+  (rfl)
+
+open TauCeti.CategoryTheory.Limits in
+/-- The witnesses of the point `(functorGraphToRangeIso q m).inv` attaches to a point of the fibre
+power are the members of its family. -/
+@[simp]
+theorem functorGraphToRangeIso_inv_app_val_snd {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) (A : C)
+    (y : (fiberPower q (Fin (m + 1))).obj A) (i : Fin (m + 1)) :
+    ((functorGraphToRangeIso q m).inv.app A y).val.snd i =
+      (fiberPowerObjEquiv q (Fin (m + 1)) A y).val i :=
   (rfl)
 
 /-- The augmented simplicial object of witnessed points `⦋k⦌ ↦ functor R (k + 1)` augmented over
@@ -305,7 +465,7 @@ lemma boundaryFromCoker_comp_cokernel_π (m : ℕ) :
   (cancel_epi (cokernel.π (boundary R (m + 1)))).mp (by simp [cokernel.condition])
 
 /-- Pointwise over `A : C`, the augmented simplicial set of witnessed points augmented over the
-subtype of points of `V.obj A` that admit a witness in `L.obj A`. -/
+subtype of points of `V.obj A` that have a witness in `L.obj A`. -/
 private def augmentedPointwise (A : C) : SimplicialObject.Augmented (Type w) :=
   SimplicialObject.augment
     { obj := fun k ↦ (functor R (k.unop.len + 1)).obj A
@@ -567,6 +727,16 @@ section CocycleClass
 
 variable {U : Subfunctor V}
 
+/-- When every point of `V` admits a witness in `R`, `boundaryFromCoker R 0` is an isomorphism. -/
+lemma isIso_boundaryFromCoker_zero (R : Subfunctor (V ⊗ L))
+    (hR : ∀ (A : C) (v : V.obj A), ∃ l : L.obj A, (v, l) ∈ R.obj A) :
+    IsIso (boundaryFromCoker R 0) :=
+  (shortExact_boundaryFromCoker (R := R) 0).isIso_f_iff.mpr
+    (IsZero.of_epi_eq_zero (cokernel.π (boundary R 0)) (by
+      ext A : 2; apply AddCommGrpCat.hom_ext; refine FreeAddCommGroup.lift_ext _ _ fun t ↦ ?_
+      simp only [NatTrans.app_zero, AddCommGrpCat.hom_zero]
+      exact cokernel_π_boundary_zero_of_exists (R := R) (hR A t.val.fst)))
+
 /-- The canonical map `ℤ[V] / ℤ[U] ⟶ coker(∂_0)` when every point of `U` admits a witness. -/
 noncomputable def fromRelative
     (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A) :
@@ -751,6 +921,174 @@ lemma map_cocycleClass {C' : Type u'} [Category.{v'} C'] [HasExt.{t'} (C' ⥤ Ad
   rw [← Ext.comp_assoc_of_third_deg_zero, map_universalClass hU hU' Φ q h₀ h_reindex n,
     Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
 
+/-- **The connecting map on cocycle classes.** Let `0 → S.X₁ → S.X₂ → S.X₃ → 0` be a short exact
+sequence of coefficients, and let the cocycle `y : coker(∂_n) ⟶ S.X₃` lift to a cochain
+`c : ℤ[functor R n] ⟶ S.X₂`. If `z : coker(∂_{n+1}) ⟶ S.X₁` is the cocycle with `z ≫ S.f` induced
+by `∂_n ≫ c`, then the connecting map of the sequence sends the class of `y` to the class of
+`z`. -/
+lemma cocycleClass_comp_extClass
+    (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A)
+    {S : ShortComplex (C ⥤ AddCommGrpCat.{w})} (hS : S.ShortExact) {n : ℕ}
+    (y : cokernel (boundary R n) ⟶ S.X₃) (c : functor R n ⋙ AddCommGrpCat.free ⟶ S.X₂)
+    (hc : cokernel.π (boundary R n) ≫ y = c ≫ S.g) (z : cokernel (boundary R (n + 1)) ⟶ S.X₁)
+    (hz : cokernel.π (boundary R (n + 1)) ≫ z ≫ S.f = boundary R n ≫ c) :
+    (cocycleClass hU S.X₃ n y).comp hS.extClass rfl = cocycleClass hU S.X₁ (n + 1) z := by
+  -- `(z, c, y)` is a map from the sequence `coker(∂_{n+1}) → ℤ[functor R n] → coker(∂_n)` to `S`.
+  have h_nat : (shortExact_boundaryFromCoker (R := R) n).extClass.comp (Ext.mk₀ z) (add_zero 1) =
+      (Ext.mk₀ y).comp hS.extClass (zero_add 1) :=
+    (shortExact_boundaryFromCoker (R := R) n).extClass_naturality hS
+      (ShortComplex.homMk z c y ((cancel_epi (cokernel.π (boundary R (n + 1)))).mp
+        (hz.trans (cokernel_π_boundaryFromCoker_assoc R n c).symm)) hc.symm)
+  rw [cocycleClass_apply, cocycleClass_apply, universalClass_succ,
+    Ext.comp_assoc_of_second_deg_zero, ← h_nat, Ext.comp_assoc_of_third_deg_zero]
+
 end CocycleClass
 
 end CategoryTheory.Witnessed
+
+namespace CategoryTheory.Functor
+
+
+variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+
+/-- The map on `m`-witnessed points induced by `(v, v₁)` preserving the witness relations
+`R' ⊆ E' ⊗ L'` and `R ⊆ E ⊗ L`. -/
+def witnessedComparison (φ : C' ⥤ C) {E L : C ⥤ Type w} {E' L' : C' ⥤ Type w}
+    (R : Subfunctor (E ⊗ L)) (R' : Subfunctor (E' ⊗ L'))
+    (v : E' ⟶ φ ⋙ E) (v₁ : L' ⟶ φ ⋙ L)
+    (hrel : ∀ (D : C') (e' : E'.obj D) (l' : L'.obj D),
+      (e', l') ∈ R'.obj D → (v.app D e', v₁.app D l') ∈ R.obj (φ.obj D)) (m : ℕ) :
+    Witnessed.functor R' m ⟶ φ ⋙ Witnessed.functor R m where
+  app D := TypeCat.ofHom fun t ↦
+    ⟨(v.app D t.val.fst, fun i ↦ v₁.app D (t.val.snd i)),
+      fun i ↦ hrel D t.val.fst (t.val.snd i) (t.property i)⟩
+  naturality D₁ D₂ g := by
+    ext t
+    refine Subtype.ext (Prod.ext ?_ (funext fun i ↦ ?_))
+    · exact NatTrans.naturality_apply v g t.val.fst
+    · exact NatTrans.naturality_apply v₁ g (t.val.snd i)
+
+/-- Evaluating `witnessedComparison` on a witnessed point maps the base point by `v`. -/
+lemma witnessedComparison_app_val_fst (φ : C' ⥤ C) {E L : C ⥤ Type w} {E' L' : C' ⥤ Type w}
+    (R : Subfunctor (E ⊗ L)) (R' : Subfunctor (E' ⊗ L'))
+    (v : E' ⟶ φ ⋙ E) (v₁ : L' ⟶ φ ⋙ L)
+    (hrel : ∀ (D : C') (e' : E'.obj D) (l' : L'.obj D),
+      (e', l') ∈ R'.obj D → (v.app D e', v₁.app D l') ∈ R.obj (φ.obj D))
+    (m : ℕ) (D : C') (s : (Witnessed.functor R' m).obj D) :
+    ((witnessedComparison φ R R' v v₁ hrel m).app D s).val.fst = v.app D s.val.fst :=
+  (rfl)
+
+/-- Evaluating `witnessedComparison` on a witnessed point maps the `i`-th witness by `v₁`. -/
+lemma witnessedComparison_app_val_snd (φ : C' ⥤ C) {E L : C ⥤ Type w} {E' L' : C' ⥤ Type w}
+    (R : Subfunctor (E ⊗ L)) (R' : Subfunctor (E' ⊗ L'))
+    (v : E' ⟶ φ ⋙ E) (v₁ : L' ⟶ φ ⋙ L)
+    (hrel : ∀ (D : C') (e' : E'.obj D) (l' : L'.obj D),
+      (e', l') ∈ R'.obj D → (v.app D e', v₁.app D l') ∈ R.obj (φ.obj D))
+    (m : ℕ) (D : C') (s : (Witnessed.functor R' m).obj D) (i : Fin m) :
+    ((witnessedComparison φ R R' v v₁ hrel m).app D s).val.snd i = v₁.app D (s.val.snd i) :=
+  (rfl)
+
+/-- If `v₁ : L' ⟶ φ ⋙ L` is the pullback of `v : E' ⟶ φ ⋙ E` along `q : L ⟶ E` with
+projection `q' : L' ⟶ E'`, then for every `m` the comparison on `m`-witnessed points for
+`Subfunctor.graph q` and `Subfunctor.graph q'` is the pullback of `v` along the base-point
+projections `Witnessed.fst`. -/
+lemma isPullback_witnessedComparison_graph (φ : C' ⥤ C)
+    {E L : C ⥤ Type w} {E' L' : C' ⥤ Type w} {v : E' ⟶ φ ⋙ E}
+    {q : L ⟶ E} {q' : L' ⟶ E'} {v₁ : L' ⟶ φ ⋙ L}
+    (hpbL : IsPullback v₁ q' (φ.whiskerLeft q) v) (m : ℕ) :
+    IsPullback (witnessedComparison φ (Subfunctor.graph q) (Subfunctor.graph q') v v₁
+        (Subfunctor.mem_graph_of_comm φ hpbL.w) m)
+      (Witnessed.fst (Subfunctor.graph q') m)
+      (φ.whiskerLeft (Witnessed.fst (Subfunctor.graph q) m)) v := by
+  refine IsPullback.of_forall_isPullback_app fun D ↦ (Types.isPullback_iff _ _ _ _).mpr ?_
+  refine ⟨ConcreteCategory.hom_ext _ _ fun s ↦ by
+      simp only [types_comp_apply, Functor.whiskerLeft_app]
+      rw [Witnessed.fst_app, Witnessed.fst_app, witnessedComparison_app_val_fst],
+    fun s₁ s₂ ⟨h₁, h₂⟩ ↦ ?_, fun s e' hse' ↦ ?_⟩
+  · simp only [Witnessed.fst_app] at h₂
+    refine Subtype.ext (Prod.ext h₂ (funext fun i ↦ ?_))
+    have hi : v₁.app D (s₁.val.snd i) = v₁.app D (s₂.val.snd i) := by
+      have := congrArg (fun x : (Witnessed.functor (Subfunctor.graph q) m).obj
+        (φ.obj D) ↦ x.val.snd i) h₁
+      simpa only [witnessedComparison_app_val_snd] using this
+    exact Types.ext_of_isPullback (hpbL.app D) hi
+      (((Subfunctor.mem_graph_obj q' _).mp (s₁.property i)).trans
+        (h₂.trans ((Subfunctor.mem_graph_obj q' _).mp (s₂.property i)).symm))
+  · have hse : s.val.fst = v.app D e' :=
+      (Witnessed.fst_app (Subfunctor.graph q) m (φ.obj D) s).symm.trans hse'
+    choose l' hl'1 hl'2 using fun i : Fin m ↦
+      Types.exists_of_isPullback (hpbL.app D) (s.val.snd i) e'
+        (((Subfunctor.mem_graph_obj q _).mp (s.property i)).trans hse)
+    refine ⟨⟨(e', l'), fun i ↦ (Subfunctor.mem_graph_obj q' _).mpr (hl'2 i)⟩, ?_,
+      Witnessed.fst_app _ _ _ _⟩
+    exact Subtype.ext (Prod.ext hse.symm (funext hl'1))
+
+end CategoryTheory.Functor
+
+namespace CategoryTheory.Subfunctor
+
+open Abelian Limits MonoidalCategory TauCeti
+
+/-- **Čech descent, up to a level.** Let `R ⊆ V × L` be a relation of functors `C ⥤ Type w` in
+which every point of `V` has a witness, and let `f` be a graded family of maps on
+`C ⥤ AddCommGrpCat` with the four-lemma step on short exact sequences. If `f` is bijective up to
+level `r + 1` at the free abelian functor on the points of `V` with one witness, and up to level
+`r` at the free abelian functor on the points with `m + 2` witnesses for every `m`, then it is
+bijective up to level `r + 1` at `ℤ[V]`. The witnessed chains resolve `ℤ[V]`
+(`CategoryTheory.Witnessed.shortExact_boundaryFromCoker`), and the four-lemma step climbs their
+cokernels one level at a time. -/
+theorem bijectiveUpTo_free_of_witnessed {C : Type u} [Category.{v} C] {V L : C ⥤ Type w}
+    (R : Subfunctor (V ⊗ L)) (hR : ∀ (A : C) (x : V.obj A), ∃ l : L.obj A, (x, l) ∈ R.obj A)
+    {A : (C ⥤ AddCommGrpCat.{w}) → ℕ → Type u₁} {B : (C ⥤ AddCommGrpCat.{w}) → ℕ → Type u₂}
+    {f : ∀ N n, A N n → B N n}
+    (hstep : ∀ {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}, S.ShortExact → ∀ {r : ℕ},
+      BijectiveUpTo (f S.X₂) (r + 1) → BijectiveUpTo (f S.X₁) r → BijectiveUpTo (f S.X₃) (r + 1))
+    {r : ℕ} (hW₀ : BijectiveUpTo (f (Witnessed.functor R 1 ⋙ AddCommGrpCat.free)) (r + 1))
+    (hW : ∀ m, BijectiveUpTo (f (Witnessed.functor R (m + 2) ⋙ AddCommGrpCat.free)) r) :
+    BijectiveUpTo (f (V ⋙ AddCommGrpCat.free)) (r + 1) := by
+  -- up to every level `k ≤ r`, `f` is bijective at the cokernels of the boundaries out of `m + 2`
+  -- witnesses
+  have hcok (k : ℕ) (hk : k ≤ r) :
+      ∀ m : ℕ, BijectiveUpTo (f (cokernel (Witnessed.boundary R (m + 2)))) k := by
+    induction k with
+    | zero => exact fun _ ↦ bijectiveUpTo_zero _
+    | succ k ih =>
+      exact fun m ↦ hstep (Witnessed.shortExact_boundaryFromCoker (R := R) (m + 2))
+        ((hW m).mono hk) (ih (by omega) (m + 1))
+  -- every point of `V` has a witness, so the cokernel of the boundary from two witnesses to one
+  -- witness is `ℤ[V]`
+  have : IsIso (Witnessed.boundaryFromCoker R 0) := Witnessed.isIso_boundaryFromCoker_zero R hR
+  let e : cokernel (Witnessed.boundary R 1) ≅ V ⋙ AddCommGrpCat.free :=
+    asIso (Witnessed.boundaryFromCoker R 0) ≪≫
+      Functor.isoWhiskerRight (Witnessed.functorZeroIso R) AddCommGrpCat.free
+  let T : ShortComplex (C ⥤ AddCommGrpCat.{w}) := ShortComplex.mk (Witnessed.boundaryFromCoker R 1)
+    (cokernel.π (Witnessed.boundary R 1) ≫ e.hom) (by simp)
+  have hT : T.ShortExact := ShortComplex.shortExact_of_iso
+    (ShortComplex.isoMk (S₁ := ShortComplex.mk (Witnessed.boundaryFromCoker R 1)
+      (cokernel.π (Witnessed.boundary R 1)) (Witnessed.boundaryFromCoker_comp_cokernel_π R 1))
+      (S₂ := T) (Iso.refl _) (Iso.refl _) e (by simp [T]) (by simp [T]))
+    (Witnessed.shortExact_boundaryFromCoker (R := R) 1)
+  exact hstep hT hW₀ (hcok r le_rfl 0)
+
+/-- **Čech descent.** Let `R ⊆ V × L` be a relation of functors `C ⥤ Type w` in which every point
+of `V` has a witness. If a graded family of maps `f` on `C ⥤ AddCommGrpCat` satisfies the
+four-lemma step on short exact sequences and is bijective in all degrees at the free abelian
+functor on the points of `V` with `m + 1` witnesses (`CategoryTheory.Witnessed.functor R (m + 1)`)
+for every `m`, then it is bijective in all degrees at `ℤ[V]`. -/
+theorem bijective_free_of_witnessed {C : Type u} [Category.{v} C] {V L : C ⥤ Type w}
+    (R : Subfunctor (V ⊗ L)) (hR : ∀ (A : C) (x : V.obj A), ∃ l : L.obj A, (x, l) ∈ R.obj A)
+    {A : (C ⥤ AddCommGrpCat.{w}) → ℕ → Type u₁} {B : (C ⥤ AddCommGrpCat.{w}) → ℕ → Type u₂}
+    {f : ∀ N n, A N n → B N n}
+    (hstep : ∀ {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}, S.ShortExact → ∀ {r : ℕ},
+      BijectiveUpTo (f S.X₂) (r + 1) → BijectiveUpTo (f S.X₁) r → BijectiveUpTo (f S.X₃) (r + 1))
+    (hW : ∀ m n, Function.Bijective (f (Witnessed.functor R (m + 1) ⋙ AddCommGrpCat.free) n))
+    (n : ℕ) : Function.Bijective (f (V ⋙ AddCommGrpCat.free) n) := by
+  refine (forall_bijective_iff_forall_bijectiveUpTo.mpr fun r ↦ ?_) n
+  cases r with
+  | zero => exact bijectiveUpTo_zero _
+  | succ r =>
+    exact R.bijectiveUpTo_free_of_witnessed hR hstep
+      (forall_bijective_iff_forall_bijectiveUpTo.mp (hW 0) (r + 1))
+      fun m ↦ forall_bijective_iff_forall_bijectiveUpTo.mp (hW (m + 1)) r
+
+end CategoryTheory.Subfunctor

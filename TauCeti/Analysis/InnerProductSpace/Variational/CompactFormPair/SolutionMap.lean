@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Basic
 public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
+public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
 import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
 import Mathlib.Analysis.Normed.Operator.Bilinear
 
@@ -49,8 +50,14 @@ passed to `IsCoercive` and `IsCoercive.formSolutionMap` below.
   `P.IsSolutionMap ⊤`.
 * `TauCeti.CompactFormPair.isSolutionMap_bot_iff`: on `L = ⊥` the solution map is `0`.
 * `TauCeti.CompactFormPair.form_solutionMap_sub_eq_zero`: Galerkin orthogonality.
+* `TauCeti.CompactFormPair.IsSolutionMap.inner_inclusion_apply` and
+  `TauCeti.CompactFormPair.IsSolutionMap.form_sub_apply_sub_apply`: `⟪f, j (S g)⟫ = a(S f, S g)`
+  and `a(S₀ f - S f, S₀ g - S g) = ⟪f, j (S₀ g - S g)⟫`.
 * `TauCeti.CompactFormPair.energy_solutionMap_sub_eq_inner`: the energy of the error
   `S₀ f - S f` is `⟪f, j (S₀ f - S f)⟫`.
+* `TauCeti.CompactFormPair.IsSolutionMap.apply_smul_inclusion_of_mem_formEigenspace`: for a
+  coercive pair, the solution map on `V` sends `λ j u` back to `u` for every variational
+  eigenvector `u` of eigenvalue `λ`.
 * `InnerProductSpace.isCompactOperator_formSolutionMap`: the Lax--Milgram solution map
   `B♯⁻¹ ∘ j†` along a compact operator `j` between Hilbert spaces is compact.
 * `TauCeti.CompactFormPair.IsSolutionMap.eq_formSolutionMap`: when the form is invertible, the
@@ -153,18 +160,47 @@ theorem form_solutionMap_sub_eq_zero (P : CompactFormPair ℝ V H) {L : Submodul
     (hv : v ∈ L) : P.form (S₀ f - S f) v = 0 := by
   simp [map_sub, sub_apply, h₀.form_apply f Submodule.mem_top, h.form_apply f hv]
 
+/-- For a solution map `S` on any subspace, `⟪f, j (S g)⟫ = a(S f, S g)`. -/
+theorem IsSolutionMap.inner_inclusion_apply {P : CompactFormPair ℝ V H} {L : Submodule ℝ V}
+    {S : H →L[ℝ] V} (h : P.IsSolutionMap L S) (f g : H) :
+    ⟪f, P.inclusion (S g)⟫_ℝ = P.form (S f) (S g) :=
+  (h.form_apply f (h.apply_mem g)).symm
+
+/-- For the solution maps `S₀` on `V` and `S` on a subspace, the form of the errors is the
+inner product `a(S₀ f - S f, S₀ g - S g) = ⟪f, j (S₀ g - S g)⟫`. -/
+theorem IsSolutionMap.form_sub_apply_sub_apply {P : CompactFormPair ℝ V H}
+    {L : Submodule ℝ V} {S₀ S : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀)
+    (h : P.IsSolutionMap L S) (f g : H) :
+    P.form ((S₀ - S) f) ((S₀ - S) g) = ⟪f, P.inclusion ((S₀ - S) g)⟫_ℝ := by
+  -- Galerkin orthogonality, with the arguments of the symmetric form swapped.
+  have horth : P.form (S f) (S₀ g - S g) = 0 := by
+    rw [P.hermitian, P.form_solutionMap_sub_eq_zero h₀ h g (h.apply_mem f), star_zero]
+  simp only [sub_apply, map_sub P.form, horth, sub_zero]
+  exact h₀.form_apply f Submodule.mem_top
+
 /-- **The energy of the Galerkin error**: if `S₀` is the solution map on `V` and `S` the solution
 map on `L`, then `a(S₀ f - S f, S₀ f - S f) = ⟪f, j (S₀ f - S f)⟫`. In terms of the solution
 operators `T = j ∘ S₀` and `T_L = j ∘ S` this is `q(S₀ f - S f) = ⟪f, (T - T_L) f⟫`. -/
 theorem energy_solutionMap_sub_eq_inner (P : CompactFormPair ℝ V H) {L : Submodule ℝ V}
     {S₀ S : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀) (h : P.IsSolutionMap L S) (f : H) :
     P.energy (S₀ f - S f) = ⟪f, P.inclusion (S₀ f - S f)⟫_ℝ := by
-  -- Expand in the first slot; the term `a(S f, S₀ f - S f)` vanishes by symmetry of the form
-  -- and Galerkin orthogonality.
-  have horth : P.form (S f) (S₀ f - S f) = 0 := by
-    rw [P.hermitian, P.form_solutionMap_sub_eq_zero h₀ h f (h.apply_mem f), star_zero]
-  rw [energy_def, RCLike.re_to_real, map_sub P.form, sub_apply, horth, sub_zero,
-    h₀.form_apply f Submodule.mem_top]
+  simpa [energy_def, sub_apply] using h₀.form_sub_apply_sub_apply h f f
+
+/-- **The solution map reproduces eigenvectors.** For a coercive pair, `α ‖u‖² ≤ a(u, u)` with
+`α > 0`, the solution map `S₀` on `V` sends `λ j e` to `e` for every variational eigenvector `e` of
+eigenvalue `λ`, `a(e, v) = λ ⟪j e, j v⟫` for every `v`. -/
+theorem IsSolutionMap.apply_smul_inclusion_of_mem_formEigenspace {P : CompactFormPair ℝ V H}
+    {S₀ : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀) {α : ℝ} (hα : 0 < α)
+    (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {lam : ℝ} {e : V} (he : e ∈ P.formEigenspace lam) :
+    S₀ (lam • P.inclusion e) = e :=
+  ContinuousLinearMap.eq_of_forall_apply_eq_of_coercive (a := P.form)
+    (ℓ := (innerSL ℝ (lam • P.inclusion e)).comp P.inclusion) (W := ⊤) hα
+    (fun u _ ↦ by simpa only [energy_def] using hcoer u)
+    (fun v _ ↦ by simp [mem_formEigenspace.1 he])
+    (fun v _ ↦ by
+      simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply] using
+        h₀.form_apply _ Submodule.mem_top)
+    Submodule.mem_top
 
 variable [CompleteSpace V]
 

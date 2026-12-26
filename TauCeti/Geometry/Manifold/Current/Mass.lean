@@ -207,12 +207,9 @@ theorem localMass_union_le [T2Space M] (hU : IsOpen U) (hV : IsOpen V) :
   have hform (f : C^∞⟮I, M; ℝ⟯) :
       TestForm.formEquiv (piece f) = BundleTest.smulLeftCLM f α :=
     TestForm.formEquiv.apply_symm_apply _
-  have hclosedSupport (t : TestForm I M k) :
-      closure {x | TestForm.formEquiv t x ≠ 0} = closure {x | t x ≠ 0} :=
-    congrArg closure (Set.ext fun _ ↦ not_congr TestForm.formEquiv_apply_eq_zero_iff)
-  have hαK : closure {x | α x ≠ 0} = K := hclosedSupport s
+  have hαK : closure {x | α x ≠ 0} = K := TestForm.closure_support_formEquiv s
   have hsupport (f : C^∞⟮I, M; ℝ⟯) : closure {x | piece f x ≠ 0} ⊆ tsupport f ∩ K := by
-    rw [← hclosedSupport (piece f), hform, ← hαK]
+    rw [← TestForm.closure_support_formEquiv (piece f), hform, ← hαK]
     exact BundleTest.tsupport_smulLeftCLM_subset f α
   have hcompl_apply (x : M) : (1 - χ) x = 1 - χ x := by
     rw [ContMDiffMap.coe_sub, Pi.sub_apply, ContMDiffMap.coe_one, Pi.one_apply]
@@ -321,6 +318,17 @@ theorem localMass_add_le : localMass (T + S) U ≤ localMass T U + localMass S U
 
 /-- The mass of a sum is bounded by the sum of the masses. -/
 theorem mass_add_le : mass (T + S) ≤ mass T + mass S := localMass_add_le
+
+/-- The local mass of a finite sum of currents is at most the sum of the local masses. -/
+theorem localMass_sum_le {ι : Type*} (s : Finset ι) (T : ι → Current I M k) :
+    localMass (∑ i ∈ s, T i) U ≤ ∑ i ∈ s, localMass (T i) U :=
+  Finset.le_sum_of_subadditive (localMass · U) (localMass_zero U).le
+    (fun _ _ ↦ localMass_add_le) s T
+
+/-- The mass of a finite sum of currents is at most the sum of the masses. -/
+theorem mass_sum_le {ι : Type*} (s : Finset ι) (T : ι → Current I M k) :
+    mass (∑ i ∈ s, T i) ≤ ∑ i ∈ s, mass (T i) :=
+  localMass_sum_le s T
 
 /-- The sum of two currents of finite mass has finite mass. -/
 theorem mass_add_ne_top (hT : mass T ≠ ⊤) (hS : mass S ≠ ⊤) : mass (T + S) ≠ ⊤ :=

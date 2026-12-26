@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Data.Sym.Sym2
+import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Unordered-pair infrastructure
@@ -15,8 +17,13 @@ unordered pairs and for distinguishing unordered pairs by membership, and the eq
 unordered pairs induced by an equivalence of their entries. It also lifts injectivity of a map on a
 set `s` to injectivity of `Sym2.map` on the set `s.sym2` of unordered pairs with entries in `s`
 (`Set.InjOn.sym2Map`), and shows that maps with disjoint ranges induce maps of unordered pairs with
-disjoint ranges (`Sym2.disjoint_range_map`). Finally, `Set.pairPartner P a` chooses a partner of `a`
-for a set `P` of unordered pairs: some `b` with `s(a, b) ∈ P`, or `a` itself if there is none.
+disjoint ranges (`Sym2.disjoint_range_map`). The number of entries of a pair equal to a point only
+depends on the unordered pair (`Sym2.card_filter_eq_of_mk_eq`). The pairs `s(a, b)` with a fixed
+entry `a` are not diagonal when `b ≠ a` (`Sym2.coe_image_mk_right_subset_compl_diagSet`), and
+the pairs joining `a` to a finite set `s` and `b` to a finite set `t` are disjoint when `a ≠ b`
+and `b ∉ s` (`Sym2.disjoint_image_mk_image_mk`). Finally, `Set.pairPartner P a` chooses a
+partner of `a` for a set `P` of unordered pairs: some `b` with `s(a, b) ∈ P`, or `a` itself if
+there is none.
 -/
 
 public section
@@ -75,6 +82,45 @@ theorem disjoint_range_map {γ : Type*} {f : α → γ} {g : β → γ}
   rintro _ ⟨a, rfl⟩ ⟨b, hb⟩
   obtain ⟨y, -, hy⟩ := mem_map.1 (hb ▸ mem_map.2 ⟨_, a.out_fst_mem, rfl⟩ : f a.out.1 ∈ map g b)
   exact Set.disjoint_left.mp h ⟨_, rfl⟩ ⟨y, hy⟩
+
+/-- The number of entries of a pair equal to a point only depends on the unordered pair: if an
+injective map carries the unordered pair `{a 0, a 1}` to `{b 0, b 1}`, then it carries the entries
+of `a` equal to `x` to the entries of `b` equal to the image of `x`. -/
+theorem card_filter_eq_of_mk_eq [DecidableEq α] [DecidableEq β] {f : α → β}
+    (hf : Function.Injective f) {a : Fin 2 → α} {b : Fin 2 → β}
+    (h : s(b 0, b 1) = s(f (a 0), f (a 1))) (x : α) :
+    Finset.card {i | b i = f x} = Finset.card {i | a i = x} := by
+  rcases eq_iff.mp h with ⟨h₀, h₁⟩ | ⟨h₀, h₁⟩ <;>
+    simp [Finset.card_filter, Fin.sum_univ_two, h₀, h₁, hf.eq_iff, add_comm, -Finset.sum_boole]
+
+/-- Two unordered pairs containing a common element `v` are equal if and only if their other
+endpoints are equal. -/
+theorem other_eq_other_iff {v : α} {z z' : Sym2 α} (hz : v ∈ z) (hz' : v ∈ z') :
+    Sym2.Mem.other hz = Sym2.Mem.other hz' ↔ z = z' := by
+  constructor
+  · intro h
+    rw [(Sym2.other_spec hz).symm, (Sym2.other_spec hz').symm, h]
+  · rintro rfl
+    rfl
+
+/-- The pairs joining a point `a` to the elements of a finite set not containing `a` are not
+diagonal. -/
+theorem coe_image_mk_right_subset_compl_diagSet [DecidableEq α] {a : α} {s : Finset α}
+    (ha : a ∉ s) : (s.image (s(a, ·)) : Set (Sym2 α)) ⊆ diagSetᶜ := by
+  intro e he
+  obtain ⟨b, hb, rfl⟩ := Finset.mem_image.1 he
+  simpa using fun h : a = b ↦ ha (h ▸ hb)
+
+/-- The pairs `s(a, x)` with `x ∈ s` and the pairs `s(b, y)` with `y ∈ t` are disjoint when
+`a ≠ b` and `b ∉ s`. -/
+theorem disjoint_image_mk_image_mk [DecidableEq α] {a b : α} (hab : a ≠ b) {s t : Finset α}
+    (hb : b ∉ s) : Disjoint (s.image (s(a, ·))) (t.image (s(b, ·))) := by
+  refine Finset.disjoint_left.2 fun e hse hte ↦ ?_
+  obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hse
+  obtain ⟨y, -, hxy⟩ := Finset.mem_image.1 hte
+  rcases Sym2.eq_iff.1 hxy with ⟨h, -⟩ | ⟨h, -⟩
+  · exact hab h.symm
+  · exact hb (h.symm ▸ hx)
 
 end Sym2
 

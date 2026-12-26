@@ -28,6 +28,13 @@ cokernel dimensions without requiring the whole space to be finite dimensional.
 For linear maps `i : N →ₗ[R] M` and `q : M →ₗ[R] N`, surjectivity of `q.comp i` makes the kernel
 and range of `i.comp q` codisjoint (`LinearMap.codisjoint_ker_range_comp_of_surjective`), and
 bijectivity makes them complementary (`LinearMap.isCompl_ker_range_comp_of_bijective`).
+
+For an endomorphism `T` and a submodule `I` that `T` maps onto itself, every power of `T` maps `I`
+onto itself (`Module.End.map_pow_eq_self`), and if `T` is moreover injective on `I` then so is
+every power (`Module.End.disjoint_ker_pow`); `T` is then a bijection of `I`
+(`Module.End.bijOn_iff_map_eq_and_disjoint`). Given in addition a submodule `K` with `M = K + I`
+that `T ^ c` kills, `I` is the range and `K` is the kernel of `T ^ c`
+(`Module.End.range_pow_eq_of_codisjoint`, `Module.End.ker_pow_eq_of_codisjoint`).
 -/
 
 public section
@@ -204,5 +211,70 @@ theorem finrank_quotient_range_eq_finrank_ker_of_isCompl_pow {K V : Type*} [Divi
   omega
 
 end LinearMap
+
+namespace Module.End
+
+open LinearMap
+
+section Semiring
+
+variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] {T : Module.End R M}
+  {K I : Submodule R M} {c : ℕ}
+
+/-- If `T` maps a submodule onto itself, so does every power of `T`. -/
+theorem map_pow_eq_self (hI : I.map T = I) (n : ℕ) : I.map (T ^ n) = I := by
+  induction n with
+  | zero => rw [pow_zero, one_eq_id, Submodule.map_id]
+  | succ n ih => rw [pow_succ, mul_eq_comp, Submodule.map_comp, hI, ih]
+
+/-- If `T` maps a submodule `I` into itself and is injective on it, so is every power of `T`. -/
+theorem disjoint_ker_pow (hI : I.map T ≤ I) (hd : Disjoint I (ker T)) (n : ℕ) :
+    Disjoint I (ker (T ^ n)) := by
+  induction n with
+  | zero => simp [one_eq_id]
+  | succ n ih =>
+    refine Submodule.disjoint_def.2 fun x hx hTx ↦ ?_
+    have hTxI : T x ∈ I := hI (Submodule.mem_map_of_mem hx)
+    have hTx' : T x ∈ ker (T ^ n) := by
+      rwa [mem_ker, ← mul_apply_eq_comp, ← pow_succ]
+    exact Submodule.disjoint_def.1 hd x hx (Submodule.disjoint_def.1 ih _ hTxI hTx')
+
+/-- If `M = K + I` with `T ^ c` killing `K` and `T` mapping `I` onto itself, then `I` is the range
+of `T ^ c`. -/
+theorem range_pow_eq_of_codisjoint (hKI : Codisjoint K I) (hK : K ≤ ker (T ^ c))
+    (hI : I.map T = I) : range (T ^ c) = I := by
+  rw [range_eq_map, ← codisjoint_iff.1 hKI, Submodule.map_sup, map_pow_eq_self hI,
+    le_ker_iff_map.1 hK, bot_sup_eq]
+
+/-- If `M = K + I` with `T ^ c` killing `K` and `T` injective on the `T`-stable submodule `I`, then
+`K` is the kernel of `T ^ c`. -/
+theorem ker_pow_eq_of_codisjoint (hKI : Codisjoint K I) (hK : K ≤ ker (T ^ c))
+    (hI : I.map T ≤ I) (hd : Disjoint I (ker T)) : ker (T ^ c) = K := by
+  refine le_antisymm (fun x hx ↦ ?_) hK
+  obtain ⟨k, i, hk, hi, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1 hKI x
+  have hi' : i ∈ ker (T ^ c) := by
+    rwa [mem_ker, map_add, mem_ker.1 (hK hk), zero_add] at hx
+  rw [Submodule.disjoint_def.1 (disjoint_ker_pow hI hd c) i hi hi', add_zero]
+  exact hk
+
+end Semiring
+
+section Ring
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] {T : Module.End R M}
+  {I : Submodule R M}
+
+/-- A submodule is mapped bijectively onto itself by `T` exactly when `T` maps it onto itself and
+is injective on it. -/
+theorem bijOn_iff_map_eq_and_disjoint :
+    Set.BijOn T I I ↔ I.map T = I ∧ Disjoint I (ker T) := by
+  refine ⟨fun h ↦ ⟨SetLike.coe_injective (by rw [Submodule.map_coe]; exact h.image_eq),
+    disjoint_ker_iff_injOn.2 h.injOn⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  have := (disjoint_ker_iff_injOn.1 h₂).bijOn_image
+  rwa [← Submodule.map_coe, h₁] at this
+
+end Ring
+
+end Module.End
 
 end

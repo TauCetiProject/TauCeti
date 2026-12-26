@@ -35,6 +35,9 @@ the variables, reindexed along some `m : ℕ → ℕ`, give an `O`-algebra map `
 `w_n^π' (f x) = w_{m n}^π (x)`, natural in `A` (`TauCeti.RamifiedWittVector.algHomOfGhost`). The
 ring laws are checked by ghost components on a universal `π'`-torsion-free algebra and then
 specialized. The change of uniformizer and the Frobenius are of this form.
+
+Ramified Witt vectors with disjoint supports are added coordinatewise
+(`TauCeti.RamifiedWittVector.coeff_add_of_disjoint`).
 -/
 
 public section
@@ -300,6 +303,11 @@ theorem ghostComponent_mk_X (n : ℕ) :
     ghostComponent n (mk X : W (MvPolynomial ℕ O)) = ramifiedWittPolynomial π q n :=
   ramifiedGhost_X π q n
 
+/-- The first ghost component is `x_0 ^ q + π x_1`. -/
+theorem ghostComponent_one (x : W A) :
+    ghostComponent 1 x = x.coeff 0 ^ q + algebraMap O A π * x.coeff 1 := by
+  rw [ghostComponent_apply, ramifiedGhost_one]
+
 /-- The zeroth coordinate of a sum is the sum of the zeroth coordinates. -/
 @[simp]
 theorem add_coeff_zero (x y : W A) : (x + y).coeff 0 = x.coeff 0 + y.coeff 0 := by
@@ -342,6 +350,15 @@ theorem ghostMap_injective (h : algebraMap O A π ∈ nonZeroDivisors A) :
     simpa only [ghostMap_apply, ghostComponent_apply] using congrFun hxy n
   exact RamifiedWittVector.ext (ramifiedGhost_injective h (funext heq))
 
+/-- If `π` is a nonzerodivisor of `A`, then it is a nonzerodivisor of `W_π(A)`. -/
+theorem algebraMap_mem_nonZeroDivisors (h : algebraMap O A π ∈ nonZeroDivisors A) :
+    algebraMap O (W A) π ∈ nonZeroDivisors (W A) := by
+  -- The ghost map is injective, and each ghost component of `x * π` is `π` times that of `x`.
+  refine mem_nonZeroDivisors_iff_right.2 fun x hx ↦ ghostMap_injective h (funext fun n ↦ ?_)
+  have hn := congrArg (ghostComponent n) hx
+  rw [map_mul, AlgHom.commutes, map_zero] at hn
+  simpa using (mul_right_mem_nonZeroDivisors_eq_zero_iff h).1 hn
+
 section Map
 
 variable {B D : Type*} [CommRing B] [Algebra O B] [CommRing D] [Algebra O D]
@@ -377,6 +394,18 @@ theorem map_comp (f : A →ₐ[O] B) (g : B →ₐ[O] D) :
   ext x n
   simp
 
+/-- A surjective coefficient map induces a surjective map of ramified Witt vectors. -/
+theorem map_surjective {f : A →ₐ[O] B} (hf : Function.Surjective f) :
+    Function.Surjective (map (π := π) f) := fun y ↦
+  ⟨mk fun n ↦ (hf (y.coeff n)).choose, by ext n; simp [(hf (y.coeff n)).choose_spec]⟩
+
+/-- A commuting square of coefficient maps induces a commuting square of ramified Witt vectors. -/
+theorem map_comm {B' : Type*} [CommRing B'] [Algebra O B'] {f : B →ₐ[O] D} {g : A →ₐ[O] B}
+    {f' : B' →ₐ[O] D} {g' : A →ₐ[O] B'} (h : ∀ a, f (g a) = f' (g' a)) (x : W A) :
+    map f (map g x) = map f' (map g' x) := by
+  ext n
+  simp [h]
+
 /-- Taking a ghost component commutes with an algebra map on coefficients. -/
 @[simp]
 theorem ghostComponent_map (f : A →ₐ[O] B) (x : W A) (n : ℕ) :
@@ -384,7 +413,41 @@ theorem ghostComponent_map (f : A →ₐ[O] B) (x : W A) (n : ℕ) :
   rw [ghostComponent_apply, ghostComponent_apply, map_ramifiedGhost]
   exact ramifiedGhost_congr (fun i _ ↦ coeff_map f x i)
 
+/-- Every vector is the image of the universal vector over `O[X_0, X_1, …]` under the coefficient
+map sending `X_n` to its `n`-th coordinate. -/
+@[simp]
+theorem map_aeval_coeff_mk_X (x : W A) :
+    map (aeval x.coeff) (mk X : W (MvPolynomial ℕ O)) = x := by
+  ext n
+  simp
+
 end Map
+
+/-- If at every place at least one of two ramified Witt vectors has coordinate `0`, then they are
+added coordinatewise. This is the ramified form of `WittVector.coeff_add_of_disjoint` and
+`TauCeti.BigWittVector.coeff_add_of_disjoint`. -/
+theorem coeff_add_of_disjoint (x y : W A) (h : ∀ n, x.coeff n = 0 ∨ y.coeff n = 0) (n : ℕ) :
+    (x + y).coeff n = x.coeff n + y.coeff n := by
+  classical
+  -- By ghost components, the universal vector is the sum of its restrictions to the places where
+  -- `y` vanishes and to the others.
+  have huniv : (mk fun i ↦ if y.coeff i = 0 then X i else 0) +
+      (mk fun i ↦ if y.coeff i = 0 then 0 else X i) = (mk X : W (MvPolynomial ℕ O)) := by
+    refine ghostMap_injective (by simpa using C_mem_nonZeroDivisors (Fact.out : π ∈ _)) ?_
+    ext1 m
+    simp only [ghostMap_apply, map_add, ghostComponent_apply, ramifiedGhost_def,
+      ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    split_ifs <;> simp [zero_pow (pow_ne_zero _ Nat.card_pos.ne')]
+  -- Specialize the universal vector to `x + y`.
+  obtain ⟨hx, hy⟩ : map (aeval fun i ↦ x.coeff i + y.coeff i)
+        (mk fun i ↦ if y.coeff i = 0 then X i else 0 : W (MvPolynomial ℕ O)) = x ∧
+      map (aeval fun i ↦ x.coeff i + y.coeff i)
+        (mk fun i ↦ if y.coeff i = 0 then 0 else X i : W (MvPolynomial ℕ O)) = y := by
+    constructor <;> ext i <;> rcases h i with hi | hi <;> by_cases hy : y.coeff i = 0 <;> simp_all
+  have := congrArg (map (aeval fun i ↦ x.coeff i + y.coeff i)) huniv
+  rw [map_add, hx, hy] at this
+  simp [this]
 
 section OfGhost
 

@@ -39,6 +39,8 @@ factorization through the symplectic equations is recorded scheme-theoretically,
   `TauCeti.Symplectic.rootSubgroupCoordinateMap` and `TauCeti.Symplectic.rootSubgroup`: the shared
   pipeline for a root index, on points, as a natural transformation, on coordinate Hopf algebras,
   and as an affine group-scheme morphism.
+* `TauCeti.Symplectic.mapValue_rootSubgroupPoints_parameter`: specialization of a root point
+  along a homomorphism of value algebras, in terms of its matrix parameter.
 * `TauCeti.Symplectic.positiveLongRootSubgroupPoints` and
   `TauCeti.Symplectic.negativeLongRootSubgroupPoints`: the homomorphisms on algebra-valued points.
 * `TauCeti.Symplectic.positiveLongRootSubgroupCoordinateMap` and
@@ -110,6 +112,19 @@ theorem mapValue_rootSubgroupPoints (root : GLSymplecticFin.RootSubgroupIndex m)
   apply Multiplicative.toAdd.injective
   rw [toAdd_ofAdd, AdditiveGroup.toAdd_gaPointsMulEquiv_mapValue]
   rfl
+
+/-- Mapping a root point with parameter `c` along a homomorphism of value algebras
+specializes the selected root matrix at the image of `c`. -/
+theorem mapValue_rootSubgroupPoints_parameter (root : GLSymplecticFin.RootSubgroupIndex m)
+    (φ : A →ₐ[R] B) (c : A) :
+    AlgHom.mapValue (H := coordinateHopfAlgebra R m) φ
+      (rootSubgroupPoints root ((AdditiveGroup.gaPointsMulEquiv (R := R)).symm
+        (Multiplicative.ofAdd c))) =
+      (pointsMulEquiv (R := R) (A := B) m).symm (root.hom (Multiplicative.ofAdd (φ c))) := by
+  rw [mapValue_rootSubgroupPoints, AdditiveGroup.mapValue_gaPointsMulEquiv_symm_apply]
+  apply (pointsMulEquiv (R := R) (A := B) m).injective
+  rw [pointsMulEquiv_rootSubgroupPoints, MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply,
+    toAdd_ofAdd]
 
 /-- The positive long-root homomorphism on `A`-points, sending `c` to
 `1 + c E_{i,m+i}` in `Sp₂ₘ(A)`. -/

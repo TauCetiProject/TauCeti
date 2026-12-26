@@ -24,8 +24,7 @@ a complete valued field.
 
 ## Main declarations
 
-* `IntermediateField.isometry_inclusion_topologicalClosure`: the inclusion of `A` into its
-  topological closure is an isometry.
+* `IntermediateField.isometry_inclusion`: inclusions of intermediate fields are isometries.
 * `AlgHom.extendTopologicalClosure`: the continuous extension of a norm-preserving `K`-algebra map
   `A →ₐ[K] E` to `A.topologicalClosure`, with its uniqueness
   `AlgHom.extendTopologicalClosure_unique`.
@@ -43,10 +42,8 @@ open IntermediateField Topology
 
 variable {K L E : Type*} [Field K] [NormedField L] [Algebra K L] {A B : IntermediateField K L}
 
-/-- The inclusion of an intermediate field of a normed field into its topological closure is an
-isometry. -/
-theorem IntermediateField.isometry_inclusion_topologicalClosure (A : IntermediateField K L) :
-    Isometry (inclusion A.le_topologicalClosure) :=
+/-- The inclusion of one intermediate field of a normed field into another is an isometry. -/
+theorem IntermediateField.isometry_inclusion (h : A ≤ B) : Isometry (inclusion h) :=
   Isometry.of_dist_eq fun _ _ ↦ rfl
 
 namespace AlgHom
@@ -58,7 +55,7 @@ variable [NormedRing E] [Algebra K E] [CompleteSpace E] (f : A →ₐ[K] E)
 map of `AlgHom.extendTopologicalClosure`. -/
 private def extendClosureRingHom : A.topologicalClosure →+* E :=
   IsDenseInducing.extendRingHom (i := (inclusion A.le_topologicalClosure).toRingHom)
-    (isometry_inclusion_topologicalClosure A).isUniformInducing
+    (isometry_inclusion A.le_topologicalClosure).isUniformInducing
     A.denseRange_inclusion_topologicalClosure
     (AddMonoidHomClass.isometry_of_norm f hf).uniformContinuous
 

@@ -9,7 +9,10 @@ public import TauCeti.Geometry.Contact.Basic
 public import TauCeti.Geometry.Contact.Reeb
 public import TauCeti.Geometry.Contact.StableHamiltonian.Flat
 public import TauCeti.Geometry.Symplectic.Manifold.Flat
+import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -175,9 +178,8 @@ modelled on a space of odd finite dimension, if the contact flat map of `α` at 
 then `α` satisfies the pointwise contact condition at `x`. The parity hypothesis is needed: on
 `ℝ²`, the form `α = (x dy - y dx) / 2` vanishes at the origin, where its contact flat map is the
 invertible map `v ↦ ι_v (dx ∧ dy)`. -/
-theorem isContactFormAt_of_isInvertible_contactFlat [FiniteDimensional ℝ E]
-    (hodd : Odd (finrank ℝ E)) {x : M} (h : (α.contactFlat x).IsInvertible) :
-    IsContactFormAt α.val x := by
+theorem isContactFormAt_of_isInvertible_contactFlat (hodd : Odd (finrank ℝ E)) {x : M}
+    (h : (α.contactFlat x).IsInvertible) : IsContactFormAt α.val x := by
   refine isContactFormAt_iff_isContact.2 (Module.Dual.isContact_of_separatingLeft_add_smulRight
     (V := TangentSpace I x) (isAlt_bilinFormAt _ x) hodd fun v hv ↦ h.bijective.1 ?_)
   ext w
@@ -186,9 +188,9 @@ theorem isContactFormAt_of_isInvertible_contactFlat [FiniteDimensional ℝ E]
 
 /-- On a manifold modelled on a space of odd finite dimension, `α` satisfies the pointwise contact
 condition at `x` exactly when its contact flat map at `x` is invertible. -/
-theorem isContactFormAt_iff_isInvertible_contactFlat [FiniteDimensional ℝ E]
-    (hodd : Odd (finrank ℝ E)) {x : M} :
+theorem isContactFormAt_iff_isInvertible_contactFlat (hodd : Odd (finrank ℝ E)) {x : M} :
     IsContactFormAt α.val x ↔ (α.contactFlat x).IsInvertible :=
+  have : FiniteDimensional ℝ E := finite_of_finrank_pos hodd.pos
   ⟨isInvertible_contactFlat_of_isContactFormAt, isContactFormAt_of_isInvertible_contactFlat hodd⟩
 
 /-! ### The Reeb vector at a contact point -/
@@ -396,6 +398,29 @@ theorem contMDiff_reebVectorField_comp [FiniteDimensional ℝ E] (hb : ContMDiff
     ContMDiff J (I.prod 𝓘(ℝ, E)) ∞ (fun y ↦ (⟨b y, α.reebVectorField (b y)⟩ : TangentBundle I M)) :=
   fun y ↦ contMDiffAt_sectionAlong_reebVectorField (α := fun _ ↦ α)
     (Filter.Eventually.of_forall hα) ((α.contMDiff.comp hb) y) ((contMDiff_mextDeriv α).comp hb y)
+
+/-- The projections `v ↦ v - α(v) R_α` along the Reeb vectors of a one-form, along a smooth map
+into its contact locus, are smooth in tangent coordinates. -/
+theorem contMDiffAt_inTangentCoordinates_reebProj_comp [FiniteDimensional ℝ E]
+    (hb : ContMDiff J I ∞ b) (hα : ∀ y, IsContactFormAt α.val (b y)) (y₀ : N) :
+    ContMDiffAt J 𝓘(ℝ, E →L[ℝ] E) ∞
+      (inTangentCoordinates I I b b (fun y ↦ α.reebProj (b y)) y₀) y₀ := by
+  set f : C(N, M) := ⟨b, hb.continuous⟩
+  refine Bundle.Pullback.contMDiffAt_inCoordinates_of_contMDiffAt f f (hb y₀) _
+    fun v ↦ ContMDiff.contMDiffAt ?_
+  have hv := Bundle.Pullback.contMDiff_lift (F := E) (E := TangentSpace I) f hb
+  -- The values `α(v)` and the Reeb vectors are smooth on the pulled-back tangent bundle.
+  have hαv : ContMDiff (J.prod 𝓘(ℝ, E)) 𝓘(ℝ) ∞
+      (fun p : Bundle.TotalSpace E ((f : N → M) *ᵖ (TangentSpace I)) ↦
+        degreeOneEquiv α (b p.proj) p.snd) := fun p ↦
+    (contMDiff_degreeOneEquiv_comp α (hb.comp (Bundle.contMDiff_proj _)) p).clm_bundle_apply_scalar
+      (hv p)
+  refine (hv.sub_sectionAlong (hαv.smul_totalSpace (contMDiff_reebVectorField_comp (α := α)
+    (hb.comp (Bundle.contMDiff_proj _)) fun p ↦ hα p.proj))).congr fun p ↦ ?_
+  have key (v : TangentSpace I (b p.proj)) : α.reebProj (b p.proj) v =
+      v - degreeOneEquiv α (b p.proj) v • α.reebVectorField (b p.proj) := by
+    rw [reebProj_apply, degreeOneEquiv_apply_apply_vec]
+  exact congrArg (Bundle.TotalSpace.mk (b p.proj)) (key p.snd)
 
 end Along
 

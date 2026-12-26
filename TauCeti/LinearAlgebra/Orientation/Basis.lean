@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Orientation.Basic
+import TauCeti.LinearAlgebra.Alternating.ConsCons
 import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
@@ -21,12 +22,19 @@ agree on whether they are the orientation of a fixed basis
 opposite to that of `(v)` (`TauCeti.orientation_basisSingleton_neg`), so a nonzero vector or its
 opposite is positive for any orientation (`TauCeti.exists_basis_orientation_eq_or_neg`), and two
 one-vector bases define the same orientation exactly when their vectors lie on the same ray
-(`Module.Basis.orientation_eq_iff_sameRay`). A basis `(t)` of the line `R` itself gives `u` times
-the standard orientation exactly when `u t > 0`
+(`Module.Basis.orientation_eq_iff_sameRay`). If a module has a basis indexed by a nonempty type,
+every orientation is that of one of its bases (`Orientation.exists_basis_orientation_eq`). Over
+`ℤ`, bases with the same orientation have the same determinant form
+(`Module.Basis.det_eq_of_orientation_eq`), the change of basis being a positive unit. A basis
+`(t)` of the line `R` itself gives `u` times the standard orientation exactly when `u t > 0`
 (`Module.Basis.orientation_eq_units_smul_singleton_iff`). Moving the vector at position `i` of a
 basis indexed by `Fin (n + 1)` to the front, or the first vector to position `i`, multiplies its
 orientation by `(-1) ^ i` (`Module.Basis.orientation_reindex_cycleRange`,
-`Module.Basis.orientation_reindex_cycleRange_symm`).
+`Module.Basis.orientation_reindex_cycleRange_symm`). Replacing its first two vectors by linear
+combinations of them preserves the orientation exactly when the determinant of the coefficients is
+positive (`Module.Basis.orientation_eq_iff_of_cons_cons`). A basis read in its own coordinates
+carries its orientation to that of the standard basis of the coordinate space
+(`Module.Basis.orientation_map_equivFun`).
 -/
 
 public section
@@ -44,6 +52,16 @@ theorem orientation_eq_neg_iff_det_neg (b c : Basis ι R E) :
   rw [← c.orientation_ne_iff_eq_neg, ne_eq, b.orientation_eq_iff_det_pos,
     not_lt, le_iff_lt_or_eq]
   simp only [(b.isUnit_det c).ne_zero, or_false]
+
+/-- Two bases of a `ℤ`-module with the same orientation have the same determinant form: the change
+of basis has positive unit determinant, which is `1` in `ℤ`. -/
+theorem det_eq_of_orientation_eq {N : Type*} [AddCommGroup N] [Module ℤ N] {b c : Basis ι ℤ N}
+    (h : b.orientation = c.orientation) : c.det = b.det := by
+  refine det_eq_det_of_det_eq_one ?_
+  rcases Int.isUnit_iff.1 (b.isUnit_det c) with h1 | h1
+  · exact h1
+  · have := (b.orientation_eq_iff_det_pos c).1 h
+    omega
 
 /-- Two orientations are equal exactly when they agree on whether they are the orientation of a
 fixed basis `e`, since every orientation is that of `e` or its opposite. -/
@@ -94,6 +112,25 @@ theorem orientation_reindex_cycleRange_symm {n : ℕ} (B : Basis (Fin (n + 1)) R
     Fin.sign_cycleRange]
   simp
 
+/-- Replacing the first two vectors `x, y` of a basis by `α x + β y, γ x + δ y` preserves its
+orientation exactly when the determinant `α δ - β γ` is positive. -/
+theorem orientation_eq_iff_of_cons_cons {n : ℕ} (b c : Basis (Fin (n + 2)) R E) {x y : E}
+    {s : Fin n → E} {α β γ δ : R} (hb : ⇑b = Fin.cons x (Fin.cons y s))
+    (hc : ⇑c = Fin.cons (α • x + β • y) (Fin.cons (γ • x + δ • y) s)) :
+    b.orientation = c.orientation ↔ β * γ < α * δ := by
+  rw [b.orientation_eq_iff_det_pos, hc, AlternatingMap.map_cons_cons_add_smul, ← hb, b.det_self,
+    smul_eq_mul, mul_one, sub_pos]
+
+/-- A basis, read in its own coordinates, carries its orientation to the orientation of the
+standard basis of the coordinate space. -/
+theorem orientation_map_equivFun (b : Basis ι R E) :
+    b.orientation.map ι b.equivFun = (Pi.basisFun R ι).orientation := by
+  rw [← b.orientation_map]
+  congr 1
+  refine Basis.eq_of_apply_eq fun i ↦ ?_
+  ext j
+  simp [Pi.single_apply, eq_comm]
+
 end Module.Basis
 
 namespace Orientation
@@ -107,6 +144,12 @@ variable {R E ι : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 def signBasis (o : Orientation R E ι) (b : Module.Basis ι R E) : ℤˣ := by
   classical
   exact if o = b.orientation then 1 else -1
+
+/-- If a module has a basis indexed by a nonempty type `ι`, then every orientation is the
+orientation of one of its bases, obtained by `Module.Basis.adjustToOrientation`. -/
+theorem exists_basis_orientation_eq [Nonempty ι] (o : Orientation R E ι)
+    (h : Nonempty (Module.Basis ι R E)) : ∃ e : Module.Basis ι R E, e.orientation = o :=
+  ⟨h.some.adjustToOrientation o, h.some.orientation_adjustToOrientation o⟩
 
 /-- A basis giving the chosen orientation has positive relative sign. -/
 @[simp]

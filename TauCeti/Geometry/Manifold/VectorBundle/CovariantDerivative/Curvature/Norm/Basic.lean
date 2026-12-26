@@ -6,9 +6,11 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Riemann
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.TensorProduct
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bound
 
 /-!
@@ -20,8 +22,10 @@ coefficients in any orthonormal basis. The norm controls every four-vector evalu
 uniformly bounded on compact sets when the fibre metric is continuous.
 
 The inner-product convention is `Rm(u, v, w, z) = ⟨R(u, v)w, z⟩`.
+At a point with the space-form curvature identity of curvature `κ`, the squared norm
+is `2 d (d - 1) κ²` in dimension `d`.
 
-The normalization results are adapted from the formalizations in
+The normalization results and indexed inverse Gram formula are adapted from the formalizations in
 [frenzymath/lean-eval-submissions](https://github.com/frenzymath/lean-eval-submissions) and
 [frenzymath/PoincareConjecture](https://github.com/frenzymath/PoincareConjecture).
 -/
@@ -81,6 +85,39 @@ theorem riemannCurvatureNorm_sq_eq_sum {ι : Type*} [Fintype ι] (x : M)
     OrthonormalBasis.tensorProduct_apply, LinearMap.coe_toContinuousLinearMap',
     riemannTensorLinear_tmul] using e.norm_dual (cov.riemannTensorLinear x).toContinuousLinearMap
 
+open Module in
+/-- The squared full curvature norm at a point where the curvature tensor has the space-form
+identity of curvature `κ` is `2 d (d - 1) κ²` in dimension `d`. -/
+theorem riemannCurvatureNorm_sq_of_curvatureTensor_eq {κ : ℝ} (x : M)
+    (h : ∀ u v w : TangentSpace I x, cov.curvatureTensor x u v w =
+      κ • (Inner.inner ℝ v w • u - Inner.inner ℝ u w • v)) :
+    cov.riemannCurvatureNorm x ^ 2 =
+      (finrank ℝ E : ℝ) * ((finrank ℝ E - 1 : ℕ) : ℝ) * (2 * κ ^ 2) := by
+  classical
+  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  rw [cov.riemannCurvatureNorm_sq_eq_sum x b]
+  simp_rw [riemannCurvatureTensor_apply, b.sum_sq_inner_left, h]
+  have hpair (i j : Fin (finrank ℝ (TangentSpace I x))) :
+      (∑ k, ‖κ • (Inner.inner ℝ (b j) (b k) • b i -
+        Inner.inner ℝ (b i) (b k) • b j)‖ ^ 2) = if i ≠ j then 2 * κ ^ 2 else 0 := by
+    by_cases hij : i = j
+    · subst j
+      simp
+    have hterm (k : Fin (finrank ℝ (TangentSpace I x))) :
+        ‖κ • (Inner.inner ℝ (b j) (b k) • b i -
+          Inner.inner ℝ (b i) (b k) • b j)‖ ^ 2 =
+        (if j = k then κ ^ 2 else 0) + (if i = k then κ ^ 2 else 0) := by
+      rw [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, norm_sub_sq_real]
+      simp only [norm_smul, b.norm_eq_one, mul_one, real_inner_smul_left, real_inner_smul_right,
+        b.inner_eq_ite, ite_eq_right hij, mul_zero, sub_zero]
+      by_cases hjk : j = k
+      · have hik : i ≠ k := fun h ↦ hij (h.trans hjk.symm)
+        simp [hjk, hik]
+      · by_cases hik : i = k <;> simp [hjk, hik]
+    simp [hterm, Finset.sum_add_distrib, hij, two_mul]
+  simp_rw [hpair, Finset.sum_ite, Finset.filter_ne]
+  simp [TauCeti.finrank_tangentSpace, mul_assoc]
+
 /-- The squared full curvature norm in an arbitrary tangent basis is the contraction of
 two copies of the lowered curvature tensor with four copies of the inverse Gram matrix. -/
 theorem riemannCurvatureNorm_sq_eq_sum_inv_gram {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -101,6 +138,35 @@ theorem riemannCurvatureNorm_sq_eq_sum_inv_gram {ι : Type*} [Fintype ι] [Decid
   rw [hgram] at h
   simpa only [riemannCurvatureNorm, e, Module.Basis.tensorProduct_apply',
     LinearMap.coe_toContinuousLinearMap', riemannTensorLinear_tmul] using h
+
+/-- In a fixed basis, the squared full Riemann curvature norm is the contraction
+of two copies of the curvature coefficients with the four inverse metric factors. -/
+theorem riemannCurvatureNorm_sq_eq_sum_prod_inv_gram {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (x : M) (b : Module.Basis ι ℝ (TangentSpace I x)) :
+    let R (a : Fin 4 → ι) := cov.riemannCurvatureTensor x
+      (b (a 0)) (b (a 1)) (b (a 2)) (b (a 3))
+    cov.riemannCurvatureNorm x ^ 2 = ∑ a : Fin 4 → ι, ∑ a' : Fin 4 → ι,
+      R a * R a' * ∏ j, (Matrix.gram ℝ b)⁻¹ (a j) (a' j) := by
+  let e : (Fin 4 → ι) ≃ (ι × ι) × (ι × ι) :=
+    (Fin.appendEquiv 2 2).symm.trans (Equiv.prodCongr (finTwoArrowEquiv ι) (finTwoArrowEquiv ι))
+  rw [cov.riemannCurvatureNorm_sq_eq_sum_inv_gram x b]
+  rw [← e.sum_comp]
+  apply Finset.sum_congr rfl
+  intro a _
+  rw [← e.sum_comp]
+  apply Finset.sum_congr rfl
+  intro a' _
+  have he (a : Fin 4 → ι) : e a = ((a 0, a 1), (a 2, a 3)) := by
+    calc
+      e a = Equiv.prodCongr (finTwoArrowEquiv ι) (finTwoArrowEquiv ι)
+          (fun i ↦ a (Fin.castAdd 2 i), fun i ↦ a (Fin.natAdd 2 i)) :=
+        congrArg (Equiv.prodCongr (finTwoArrowEquiv ι) (finTwoArrowEquiv ι))
+          (Fin.appendEquiv_symm_apply 2 2 a)
+      _ = _ := by
+        simp only [Equiv.prodCongr_apply, finTwoArrowEquiv_apply]
+        congr
+  simp only [Matrix.kroneckerMap_apply, Fin.prod_univ_four, he]
+  ring
 
 /-- The full Riemann curvature norm controls every four-vector evaluation. -/
 theorem abs_riemannCurvatureTensor_le (x : M) (u v w z : TangentSpace I x) :
@@ -154,6 +220,29 @@ theorem riemannCurvatureNorm_le_finrank_sq_mul_of_norm_curvatureTensor_le
       _ = C := by simp only [b.orthonormal.1, mul_one]
   simpa only [Fintype.card_fin, VectorBundle.finrank_eq ℝ E (TangentSpace I) x] using
     cov.riemannCurvatureNorm_le_of_bound x b hcoeff
+
+variable {cov} in
+/-- In dimension at least two, the full curvature norm bounds the absolute value of a
+prescribed sectional curvature at the point. -/
+theorem HasSectionalCurvatureAt.abs_le_riemannCurvatureNorm
+    [IsContMDiffRiemannianBundle I 2 E (TangentSpace I : M → Type _)]
+    {hcov : CovariantDerivative.IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) cov}
+    {x : M} {k : ℝ}
+    (h : cov.HasSectionalCurvatureAt hcov x k)
+    (hd : 2 ≤ Module.finrank ℝ E) : |k| ≤ cov.riemannCurvatureNorm x := by
+  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  have hdim : 2 ≤ Module.finrank ℝ (TangentSpace I x) := by
+    rwa [VectorBundle.finrank_eq ℝ E (TangentSpace I) x]
+  let i : Fin (Module.finrank ℝ (TangentSpace I x)) := Fin.castLE hdim 0
+  let j : Fin (Module.finrank ℝ (TangentSpace I x)) := Fin.castLE hdim 1
+  have hb : Orthonormal ℝ ![b i, b j] := by
+    convert b.orthonormal.comp (Fin.castLE hdim) (Fin.castLE_injective hdim) using 1
+    funext a
+    fin_cases a <;> rfl
+  have hk := h.sectionalCurvature_eq (b i) (b j) hb.linearIndependent
+  rw [cov.sectionalCurvature_eq_of_orthonormal hcov x (b i) (b j) hb] at hk
+  simpa only [riemannCurvatureTensor_apply, hk, b.norm_eq_one, mul_one] using
+    cov.abs_riemannCurvatureTensor_le x (b i) (b j) (b j) (b i)
 
 variable [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
 

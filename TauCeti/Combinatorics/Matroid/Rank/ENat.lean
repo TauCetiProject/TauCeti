@@ -17,8 +17,12 @@ independent and the spanning sets through it.
 ## Main declarations
 
 * `Matroid.toNat_eRk_le_card`: the rank of a finite set is at most its cardinality.
+* `Matroid.toNat_eRk_mono`: in a matroid of finite rank, the rank read as a natural number is
+  monotone.
 * `Matroid.toNat_eRk_le_toNat_eRank`: in a matroid of finite rank, the rank of a set is at most
   the rank of the matroid.
+* `Matroid.toNat_eRk_le_toNat_eRk_add_card_sdiff`: adding the elements of a finite set `B` outside
+  a finite set `A` raises the rank by at most their number, `r(B) ≤ r(A) + |B \ A|`.
 * `Matroid.toNat_eRk_dual_add_toNat_eRank`: the rank in the dual of a finite subset `X` of the
   ground set satisfies `r✶(X) + r(E) = r(E \ X) + |X|`, in natural numbers.
 * `Matroid.indep_iff_toNat_eRk_eq_card`: a finite set is independent exactly when its rank is its
@@ -39,9 +43,28 @@ lemma toNat_eRk_le_card (A : Finset α) : (M.eRk A).toNat ≤ A.card := by
   rw [Set.encard_coe_eq_coe_finsetCard] at h
   simpa using ENat.toNat_le_toNat h (ENat.natCast_ne_top _)
 
+/-- In a matroid of finite rank, a subset has at most the rank of the larger set, as natural
+numbers. -/
+lemma toNat_eRk_mono [M.RankFinite] {X Y : Set α} (h : X ⊆ Y) :
+    (M.eRk X).toNat ≤ (M.eRk Y).toNat :=
+  ENat.toNat_le_toNat (M.eRk_mono h) (eRk_ne_top_iff.2 (M.isRkFinite_set Y))
+
 /-- In a matroid of finite rank, the rank of a set is at most the rank of the matroid. -/
 lemma toNat_eRk_le_toNat_eRank [M.RankFinite] (X : Set α) : (M.eRk X).toNat ≤ M.eRank.toNat :=
   ENat.toNat_le_toNat (M.eRk_le_eRank X) (M.eRank_ne_top_iff.2 inferInstance)
+
+/-- The rank of a finite set `B` is at most the rank of a finite set `A` plus the number of
+elements of `B` outside `A`, that is, `r(B) ≤ r(A) + |B \ A|`. -/
+lemma toNat_eRk_le_toNat_eRk_add_card_sdiff [DecidableEq α] (A B : Finset α) :
+    (M.eRk B).toNat ≤ (M.eRk A).toNat + (B \ A).card := by
+  have h : M.eRk B ≤ M.eRk A + (B \ A).card := by
+    calc M.eRk B ≤ M.eRk (A ∪ (B \ A : Finset α)) := M.eRk_mono (by simp)
+      _ ≤ _ := by
+        rw [← Set.encard_coe_eq_coe_finsetCard]
+        exact M.eRk_union_le_eRk_add_encard _ _
+  have hA : M.eRk A ≠ ⊤ := ((M.eRk_le_encard A).trans_lt A.finite_toSet.encard_lt_top).ne
+  rw [← ENat.toNat_natCast (B \ A).card, ← ENat.toNat_add hA (ENat.natCast_ne_top _)]
+  exact ENat.toNat_le_toNat h (by simp [hA])
 
 /-- In a matroid of finite rank, the rank in the dual `M✶` of a finite subset `X` of the ground
 set satisfies `r✶(X) + r(E) = r(E \ X) + |X|`, in natural numbers. -/

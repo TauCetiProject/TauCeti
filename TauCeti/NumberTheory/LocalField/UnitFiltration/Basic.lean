@@ -41,7 +41,8 @@ action on a finite extension, and its behaviour under a field embedding.
 * `TauCeti.unitFiltration`: the unit filtration `U(K,i)` of a nonarchimedean local field, as a
   subgroup of `Kˣ`.
 * `TauCeti.unitFiltrationZeroEquivIntegerUnits`: the depth-zero step `U(K,0)` is the unit group
-  of `𝒪[K]`.
+  of `𝒪[K]`; `TauCeti.unitFiltrationZeroContinuousMulEquivIntegerUnits` is the same identification
+  as a topological isomorphism.
 * `TauCeti.unitFiltrationToIntegerUnits`: a unit of `K` lying in `U(K,i)`, read as a unit of
   `𝒪[K]`.
 * `TauCeti.unitFiltrationEquivInteger` and `TauCeti.unitFiltrationGradedEquivInteger`: the
@@ -72,6 +73,8 @@ action on a finite extension, and its behaviour under a field embedding.
   `TauCeti.hasBasis_nhds_one_unitFiltration`: every `U(K,i)` is an open compact subgroup of
   `Kˣ`, and the family is a neighbourhood basis of `1`.
 * `TauCeti.isClopen_image_val_unitFiltration`: the image of every `U(K,i)` in `K` is clopen.
+* `TauCeti.unitFiltration_le_sup_of_le_sup`: successive one-step approximations by a subgroup
+  `S` give `U(K,i) ≤ S ⊔ U(K,j)`.
 * `TauCeti.unitFiltration_le_of_isClosed_of_le_sup`: successive one-step approximations by a
   closed subgroup imply containment of the entire filtration step.
 
@@ -142,6 +145,11 @@ theorem mem_unitFiltration_zero (x : Kˣ) :
     have hu : IsUnit (⟨(x : K), hx'⟩ : 𝒪[K]) :=
       (Valuation.integer.integers (valuation K)).isUnit_of_one' hx
     exact ⟨hu.unit, by simp, by rw [hu.unit_spec]⟩
+
+/-- Every unit of `𝒪[K]` lies in the depth-zero step of the unit filtration. -/
+theorem unitsMap_algebraMap_mem_unitFiltration_zero (u : 𝒪[K]ˣ) :
+    Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K) u ∈ unitFiltration K 0 :=
+  (mem_unitFiltration_zero _).2 ((Valuation.integer.integers (valuation K)).valuation_unit u)
 
 /-- The depth-zero step of the unit filtration is Mathlib's unit group of the valuation subring
 of `K`. -/
@@ -280,6 +288,32 @@ theorem coe_unitFiltrationZeroEquivIntegerUnits (x : unitFiltration K 0) :
 @[simp]
 theorem coe_unitFiltrationZeroEquivIntegerUnits_symm (u : 𝒪[K]ˣ) :
     (((unitFiltrationZeroEquivIntegerUnits.symm u : unitFiltration K 0) : Kˣ) : K) =
+      ((u : 𝒪[K]) : K) := (rfl)
+
+/-- The identification `TauCeti.unitFiltrationZeroEquivIntegerUnits` of `U(K,0)` with `𝒪[K]ˣ`, as
+an isomorphism of topological groups, for the topologies of the unit groups `Kˣ` and `𝒪[K]ˣ`. -/
+def unitFiltrationZeroContinuousMulEquivIntegerUnits : unitFiltration K 0 ≃ₜ* 𝒪[K]ˣ :=
+  have h : Continuous (unitFiltrationZeroEquivIntegerUnits (K := K)).symm := by
+    apply continuous_induced_rng.mpr
+    apply Units.isEmbedding_val₀.continuous_iff.mpr
+    simpa only [Function.comp_def, coe_unitFiltrationZeroEquivIntegerUnits_symm] using
+      (continuous_subtypeVal.comp (Units.continuous_val (M := 𝒪[K])))
+  { unitFiltrationZeroEquivIntegerUnits with
+    continuous_toFun := h.continuous_symm_of_equiv_compact_to_t2
+      (f := unitFiltrationZeroEquivIntegerUnits.symm.toEquiv)
+    continuous_invFun := h }
+
+/-- The topological identification of `U(K,0)` with `𝒪[K]ˣ` does not move the underlying element
+of `K`. -/
+@[simp]
+theorem coe_unitFiltrationZeroContinuousMulEquivIntegerUnits (x : unitFiltration K 0) :
+    ((unitFiltrationZeroContinuousMulEquivIntegerUnits x : 𝒪[K]ˣ) : K) = ((x : Kˣ) : K) := (rfl)
+
+/-- The inverse topological identification of `𝒪[K]ˣ` with `U(K,0)` does not move the underlying
+element of `K`. -/
+@[simp]
+theorem coe_unitFiltrationZeroContinuousMulEquivIntegerUnits_symm (u : 𝒪[K]ˣ) :
+    (((unitFiltrationZeroContinuousMulEquivIntegerUnits.symm u : unitFiltration K 0) : Kˣ) : K) =
       ((u : 𝒪[K]) : K) := (rfl)
 
 /-- Every step of the unit filtration consists of units of `𝒪[K]`; this is the resulting
@@ -482,6 +516,17 @@ theorem relIndex_unitFiltration_one_zero :
   simpa only [UnitFiltrationGraded, zero_add] using
     natCard_unitFiltrationGraded_zero (K := K)
 
+/-- Successive one-step approximations by a subgroup `S`: if `U(K,n) ≤ S ⊔ U(K,n+1)` for every
+`i ≤ n < j`, then `U(K,i) ≤ S ⊔ U(K,j)`. -/
+theorem unitFiltration_le_sup_of_le_sup {S : Subgroup Kˣ} {i j : ℕ} (hij : i ≤ j)
+    (hstep : ∀ n, i ≤ n → n < j → unitFiltration K n ≤ S ⊔ unitFiltration K (n + 1)) :
+    unitFiltration K i ≤ S ⊔ unitFiltration K j := by
+  induction j, hij using Nat.le_induction with
+  | base => exact le_sup_right
+  | succ n hin ih =>
+    exact (ih fun m him hmn ↦ hstep m him (by omega)).trans
+      (sup_le le_sup_left (hstep n hin (Nat.lt_succ_self n)))
+
 section Topology
 
 /-- Each step of the unit filtration is a neighbourhood of `1` in `Kˣ`. -/
@@ -577,17 +622,13 @@ theorem unitFiltration_le_of_isClosed_of_le_sup {S : Subgroup Kˣ} {i : ℕ}
     (hS : IsClosed (S : Set Kˣ))
     (hstep : ∀ n, i ≤ n → unitFiltration K n ≤ S ⊔ unitFiltration K (n + 1)) :
     unitFiltration K i ≤ S := by
-  have happrox (n : ℕ) : unitFiltration K i ≤ S ⊔ unitFiltration K (i + n) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      exact ih.trans <| sup_le le_sup_left (by simpa [Nat.add_assoc] using hstep (i + n) (by omega))
   intro x hx
   rw [← SetLike.mem_coe, ← hS.closure_eq,
     ← hasBasis_nhds_one_unitFiltration.iInter_mul_right_eq_closure, Set.mem_iInter₂]
   intro n _
   rw [← Subgroup.mul_normal]
-  exact sup_le_sup_left (unitFiltration_antitone (Nat.le_add_left n i)) _ (happrox n hx)
+  exact sup_le_sup_left (unitFiltration_antitone (Nat.le_add_left n i)) _
+    (unitFiltration_le_sup_of_le_sup (Nat.le_add_right i n) (fun m hm _ ↦ hstep m hm) hx)
 
 end Topology
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Projection.RankOne
-public import TauCeti.Analysis.ODE.CenterEquation.WeightedSpace
+public import TauCeti.Analysis.ODE.CenterEquation.SobolevSection
 
 /-!
 # The linearized operator of a degenerate end
@@ -35,7 +35,7 @@ Along a gradient trajectory the second bound comes from the trajectory itself. T
 solves the linearized equation, `v' + B v = 0`. For a symmetric operator `T`, the composite of the
 projection onto `ℝ ∙ v` with `T` has norm `‖T v‖ / ‖v‖`
 (`LinearMap.IsSymmetric.norm_starProjection_singleton_comp`). So `‖Π_L B‖ = ‖v'‖ / ‖v‖`, the
-relative velocity. Under the fold estimates `‖v s‖ ≍ s⁻²` and `v' = O(s⁻³)` this is `O(s⁻¹)`, and
+relative velocity. Under the fold estimates `s⁻² = O(‖v s‖)` and `v' = O(s⁻³)` this is `O(s⁻¹)`, and
 with `v' = O(v)` at `-∞`, `σ ‖Π_L B‖ ≤ K σ^{1/2}` on the whole line
 (`TauCeti.exists_forall_tailWeight_mul_norm_starProjection_comp_le`). When `B` is bounded,
 `v' = -B v = O(v)` holds automatically. Hence the linearized operator along a degenerate tail is
@@ -56,6 +56,12 @@ bounded from `W_u` to `L_u`
   and `TauCeti.DegenerateEndWeight.opNorm_pointwiseCLM_le` for its extension.
 * `TauCeti.DegenerateEndWeight.linearizedCLM_toWeightedSobolev`,
   `TauCeti.DegenerateEndWeight.opNorm_linearizedCLM_le`: the same for `∂_s + B`.
+* `TauCeti.deriv_isBigO_of_apply_eq_neg_deriv`: the velocity controls its derivative when a bounded
+  family sends it to minus its derivative.
+* `TauCeti.DegenerateEndWeight.coeFn_pointwiseCLM_apply_zero`,
+  `TauCeti.DegenerateEndWeight.intervalIntegral_inv_sqrt_weight_smul_linearizedCLM`: on the
+  continuous sections of the elements of `W_u`, the zeroth-order operator acts pointwise and
+  `∂_s + B` is the weak derivative plus `B`.
 * `TauCeti.exists_forall_tailWeight_mul_norm_starProjection_comp_le`: the longitudinal part of a
   symmetric family solved by the velocity is controlled by the tail weight.
 * `TauCeti.DegenerateEndWeight.exists_norm_weightedLpEmbedding_lineDerivOp_add_le_ofVelocity`,
@@ -202,22 +208,86 @@ theorem opNorm_linearizedCLM_le (hB : ContDiff ℝ ∞ B) {K : ℝ}
   linarith [norm_add_le (w.derivCLM q) (w.pointwiseCLM q hB), w.opNorm_derivCLM_le q hρ hP,
     w.opNorm_pointwiseCLM_le q hB hBK hPB]
 
+/-! ### The linearized operator on sections -/
+
+omit [CompleteSpace E] in
+/-- A class in `L^q`, divided by the continuous positive function `σ^{1/2}`, is locally
+integrable. -/
+theorem locallyIntegrable_inv_sqrt_weight_smul (g : Lp E q (volume : Measure ℝ)) :
+    LocallyIntegrable (fun s ↦ (√(w.weight s))⁻¹ • g s) volume :=
+  ((Lp.memLp g).locallyIntegrable Fact.out).continuous_smul
+    (w.contDiff_sqrt_weight.continuous.inv₀ fun s ↦ (w.sqrt_weight_pos s).ne')
+
+omit [CompleteSpace E] in
+/-- A class in `L^q`, divided by the continuous positive function `σ^{1/2}`, is integrable on
+bounded intervals. -/
+theorem intervalIntegrable_inv_sqrt_weight_smul (g : Lp E q (volume : Measure ℝ))
+    (a b : ℝ) : IntervalIntegrable (fun s ↦ (√(w.weight s))⁻¹ • g s) volume a b :=
+  ((w.locallyIntegrable_inv_sqrt_weight_smul q g).integrableOn_isCompact
+    isCompact_uIcc).intervalIntegrable
+
+/-- **The zeroth-order operator `B : W_u → L_u` acts pointwise on sections**: the first component of
+`B x` is the class of `σ^{1/2} B x`. -/
+theorem coeFn_pointwiseCLM_apply_zero (hB : ContDiff ℝ ∞ B) {K : ℝ} (hBK : ∀ s, ‖B s‖ ≤ K)
+    (hPB : ∀ s, w.weight s * ‖w.proj s ∘L B s‖ ≤ K * √(w.weight s)) (x : w.weightedSobolev q) :
+    (w.pointwiseCLM q hB x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0 =ᵐ[volume]
+      fun s ↦ √(w.weight s) • B s (w.evalCLM q s x) := by
+  rw [← weightedLpComponent_apply, ← ContinuousLinearMap.comp_apply]
+  refine w.coeFn_apply_eq_of_forall_toWeightedSobolev q _ (S := fun s ↦ √(w.weight s) • B s)
+    (fun ξ ↦ ?_) x
+  rw [ContinuousLinearMap.comp_apply, w.pointwiseCLM_toWeightedSobolev q hB hBK hPB,
+    weightedLpComponent_zero_toWeightedLp]
+  refine (TestFunction.coeFn_ambientToLp _).trans (.of_eq (funext fun s ↦ ?_))
+  simp
+
+/-- **The linearized operator `∂_s + B : W_u → L_u` in weak form.** The first component of
+`(∂_s + B) x`, divided by `σ^{1/2}`, integrates to the increment of the section of `x` plus the
+integral of `B x`. -/
+theorem intervalIntegral_inv_sqrt_weight_smul_linearizedCLM (hB : ContDiff ℝ ∞ B) {K : ℝ}
+    (hρ : ∀ s, |deriv (fun s ↦ √(w.weight s)) s| ≤ K * √(w.weight s))
+    (hP : ∀ s, w.weight s * ‖deriv w.proj s‖ ≤ K * √(w.weight s)) (hBK : ∀ s, ‖B s‖ ≤ K)
+    (hPB : ∀ s, w.weight s * ‖w.proj s ∘L B s‖ ≤ K * √(w.weight s)) (x : w.weightedSobolev q)
+    (a b : ℝ) :
+    ∫ s in a..b, (√(w.weight s))⁻¹ •
+      (w.linearizedCLM q hB x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0 s =
+        w.evalCLM q b x - w.evalCLM q a x + ∫ s in a..b, B s (w.evalCLM q s x) := by
+  rw [← w.intervalIntegral_inv_sqrt_weight_smul_derivCLM q hρ hP, ← intervalIntegral.integral_add]
+  · refine intervalIntegral.integral_congr_ae ?_
+    filter_upwards [Lp.coeFn_add
+        ((w.derivCLM q x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0)
+        ((w.pointwiseCLM q hB x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0),
+      w.coeFn_pointwiseCLM_apply_zero q hB hBK hPB x] with s h₁ h₂ _
+    rw [linearizedCLM_eq_add, add_apply, Submodule.coe_add, PiLp.add_apply, h₁]
+    simp only [Pi.add_apply, h₂, smul_add, smul_smul, inv_mul_cancel₀ (w.sqrt_weight_pos s).ne',
+      one_smul]
+  · exact w.intervalIntegrable_inv_sqrt_weight_smul q _ a b
+  · exact (hB.continuous.clm_apply (w.continuous_evalCLM_apply q x)).intervalIntegrable a b
+
 end DegenerateEndWeight
 
 /-! ### The zeroth-order term along a degenerate tail -/
 
+section
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {γ : ℝ → E}
+  {B : ℝ → E →L[ℝ] E} {K : ℝ} {l : Filter ℝ}
+
+/-- If, eventually along a filter `l`, a bounded family `B` sends `γ` to `-γ'`, then `γ' = O(γ)`
+along `l`. -/
+theorem deriv_isBigO_of_apply_eq_neg_deriv (hBK : ∀ᶠ s in l, ‖B s‖ ≤ K)
+    (hBγ : ∀ᶠ s in l, B s (γ s) = -deriv γ s) : deriv γ =O[l] γ :=
+  IsBigO.of_bound K <| by
+    filter_upwards [hBK, hBγ] with s hs hsγ
+    rw [← norm_neg, ← hsγ]
+    exact (B s).le_of_opNorm_le hs _
+
+end
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {γ : ℝ → E}
   {B : ℝ → E →L[ℝ] E} {c a K : ℝ}
 
-/-- If a bounded family `B` sends `γ` to `-γ'`, then `γ' = O(γ)` along every filter. -/
-private theorem deriv_isBigO_of_apply_eq_neg_deriv (hBK : ∀ s, ‖B s‖ ≤ K)
-    (hBγ : ∀ s, B s (γ s) = -deriv γ s) (l : Filter ℝ) : deriv γ =O[l] γ :=
-  IsBigO.of_bound K (Eventually.of_forall fun s ↦ by
-    rw [← norm_neg, ← hBγ]
-    exact (B s).le_of_opNorm_le (hBK s) _)
-
 /-- **The longitudinal part of the linearization along a degenerate tail is controlled by the tail
-weight.** Let `γ = u_s` be `C¹` and never vanish, with the fold estimates `‖γ s‖ ≍ s⁻²` and
+weight.** Let `γ = u_s` be `C¹` and never vanish, with the fold estimates `s⁻² = O(‖γ s‖)` and
 `γ' = O(s⁻³)` as `s → ∞`, and `γ' = O(γ)` as `s → -∞`. Let `B` be a family of symmetric
 operators that the velocity solves, `γ' + B γ = 0`, as the linearization of a gradient flow along
 its trajectory. Then the projection `Π_L(s)` onto `ℝ ∙ γ s` satisfies `σ ‖Π_L B‖ ≤ K σ^{1/2}` on
@@ -225,7 +295,7 @@ the whole line for the tail weight `σ = TauCeti.tailWeight γ c a` and some con
 theorem exists_forall_tailWeight_mul_norm_starProjection_comp_le (hγ : ContDiff ℝ 1 γ)
     (hne : ∀ s, γ s ≠ 0) (hc : 0 < c) (hB : ∀ s, (B s : E →ₗ[ℝ] E).IsSymmetric)
     (hBγ : ∀ s, B s (γ s) = -deriv γ s)
-    (hfold : (fun s ↦ ‖γ s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
     (hfold' : deriv γ =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) (hbot : deriv γ =O[atBot] γ) :
     ∃ K, ∀ s, tailWeight γ c a s * ‖(ℝ ∙ γ s).starProjection ∘L B s‖ ≤
       K * √(tailWeight γ c a s) := by
@@ -245,34 +315,34 @@ longitudinal part are bounded by one constant, in the form of the hypotheses of
 private theorem exists_bound_ofVelocity_of_apply_eq_neg_deriv (hv : ContDiff ℝ ∞ v)
     (hne : ∀ s, v s ≠ 0) (hc : 0 < c) (hBK : ∀ s, ‖B s‖ ≤ K)
     (hB : ∀ s, (B s : E →ₗ[ℝ] E).IsSymmetric) (hBv : ∀ s, B s (v s) = -deriv v s)
-    (hfold : (fun s ↦ ‖v s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
     (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
     ∃ K', (∀ s, ‖B s‖ ≤ K') ∧ ∀ s, (ofVelocity v c a hv hne hc).weight s *
       ‖(ofVelocity v c a hv hne hc).proj s ∘L B s‖ ≤
         K' * √((ofVelocity v c a hv hne hc).weight s) := by
   obtain ⟨K', hK'⟩ := exists_forall_tailWeight_mul_norm_starProjection_comp_le (a := a)
     (hv.of_le (by simp)) hne hc hB hBv hfold hfold'
-    (deriv_isBigO_of_apply_eq_neg_deriv hBK hBv atBot)
+    (deriv_isBigO_of_apply_eq_neg_deriv (.of_forall hBK) (.of_forall hBv))
   refine ⟨max K K', fun s ↦ (hBK s).trans (le_max_left _ _), fun s ↦ ?_⟩
   rw [ofVelocity_weight, ofVelocity_proj]
   exact (hK' s).trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.sqrt_nonneg _))
 
 /-- **The linearized operator is bounded from `W_u` to `L_u` along a degenerate tail.** Let the
 velocity `v = u_s` of a trajectory be smooth and never vanish, with the fold estimates
-`‖v s‖ ≍ s⁻²` and `v' = O(s⁻³)` at `+∞`. Let `B` be a smooth bounded family of symmetric operators
-that the velocity solves, `v' + B v = 0`. Then for the tail weight and the longitudinal
+`s⁻² = O(‖v s‖)` and `v' = O(s⁻³)` at `+∞`. Let `B` be a smooth bounded family of symmetric
+operators that the velocity solves, `v' + B v = 0`. Then for the tail weight and the longitudinal
 projections, `‖ξ' + B ξ‖_{L_u} ≤ C ‖ξ‖_{W_u}` for every test function `ξ`. -/
 theorem exists_norm_weightedLpEmbedding_lineDerivOp_add_le_ofVelocity
     (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 0) (hc : 0 < c) (hBs : ContDiff ℝ ∞ B)
     (hBK : ∀ s, ‖B s‖ ≤ K) (hB : ∀ s, (B s : E →ₗ[ℝ] E).IsSymmetric)
     (hBv : ∀ s, B s (v s) = -deriv v s)
-    (hfold : (fun s ↦ ‖v s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
     (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
     ∃ C, ∀ ξ, ‖(ofVelocity v c a hv hne hc).weightedLpEmbedding q
         (∂_{(1 : ℝ)} ξ + TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hBs ξ)‖ ≤
       C * ‖(ofVelocity v c a hv hne hc).weightedSobolevEmbedding q ξ‖ := by
   obtain ⟨C, hC⟩ := exists_norm_weightedLpEmbedding_lineDerivOp_le_ofVelocity (a := a) q hv hne hc
-    hfold hfold' (deriv_isBigO_of_apply_eq_neg_deriv hBK hBv atBot)
+    hfold hfold' (deriv_isBigO_of_apply_eq_neg_deriv (.of_forall hBK) (.of_forall hBv))
   obtain ⟨K', hBK', hPB⟩ :=
     exists_bound_ofVelocity_of_apply_eq_neg_deriv (a := a) hv hne hc hBK hB hBv hfold hfold'
   refine ⟨C + 2 * K', fun ξ ↦ ?_⟩
@@ -287,7 +357,7 @@ the operator `TauCeti.DegenerateEndWeight.linearizedCLM` is `ξ ↦ ξ' + B ξ` 
 theorem linearizedCLM_toWeightedSobolev_ofVelocity [CompleteSpace E] (hv : ContDiff ℝ ∞ v)
     (hne : ∀ s, v s ≠ 0) (hc : 0 < c) (hBs : ContDiff ℝ ∞ B) (hBK : ∀ s, ‖B s‖ ≤ K)
     (hB : ∀ s, (B s : E →ₗ[ℝ] E).IsSymmetric) (hBv : ∀ s, B s (v s) = -deriv v s)
-    (hfold : (fun s ↦ ‖v s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
     (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) (ξ : 𝓓((⊤ : Opens ℝ), E)) :
     (ofVelocity v c a hv hne hc).linearizedCLM q hBs
         ((ofVelocity v c a hv hne hc).toWeightedSobolev q ξ) =
@@ -297,7 +367,7 @@ theorem linearizedCLM_toWeightedSobolev_ofVelocity [CompleteSpace E] (hv : ContD
     exists_bound_ofVelocity_of_apply_eq_neg_deriv (a := a) hv hne hc hBK hB hBv hfold hfold'
   rw [linearizedCLM_eq_add, add_apply,
     derivCLM_toWeightedSobolev_ofVelocity (a := a) q hv hne hc hfold hfold'
-      (deriv_isBigO_of_apply_eq_neg_deriv hBK hBv atBot),
+      (deriv_isBigO_of_apply_eq_neg_deriv (.of_forall hBK) (.of_forall hBv)),
     (ofVelocity v c a hv hne hc).pointwiseCLM_toWeightedSobolev q hBs hBK' hPB, map_add]
 
 end DegenerateEndWeight

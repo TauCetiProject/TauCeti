@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.PadicEmbedding
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FinitePart
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Values
 
 /-!
@@ -31,6 +32,8 @@ nonnegative reals.
 * `MonoidHom.norm_map_apply_eq_prod_of_isOpen_ker`: the `p`-adic absolute value of `θ(y)`.
 * `MonoidHom.norm_map_apply_eq_one_of_isOpen_ker`: `‖ι (θ y)‖ = 1` when `y` is a unit at every
   prime above `p`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.norm_map_finitePart_eq_one`: `‖ι (χ.finitePart y)‖ = 1`
+  for a Hecke character `χ` of algebraic infinity type when `y` is a unit above `p`.
 
 ## Provenance
 
@@ -121,3 +124,21 @@ theorem norm_map_apply_eq_one_of_isOpen_ker (θ : (FiniteAdeleRing (𝓞 K) K)ˣ
   simp only [h_unit, one_zpow, Finset.prod_const_one]
 
 end MonoidHom
+
+namespace TauCeti.GlobalNumberFields.HeckeCharacter
+
+variable {K : Type*} [Field K] [NumberField K] {F : Type*} [NormedDivisionRing F]
+  (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
+
+/-- If a Hecke character `χ` has algebraic infinity type and a finite idele `y` is a unit at every
+prime above `p`, then `‖ι (χ.finitePart y)‖ = 1` for every ring homomorphism `ι : ℂ →+* F` into a
+normed `ℚ_[p]`-algebra division ring `F`. -/
+theorem norm_map_finitePart_eq_one (χ : HeckeCharacter K) {n : AlgebraicInfinityType K}
+    (hn : χ.infinityType = n.toContinuous) (ι : ℂ →+* F) {y : (FiniteAdeleRing (𝓞 K) K)ˣ}
+    (hy : ∀ v : HeightOneSpectrum (𝓞 K), (p : 𝓞 K) ∈ v.asIdeal →
+      Valued.v ((y : FiniteAdeleRing (𝓞 K) K) v) = 1) :
+    ‖ι (χ.finitePart y : ℂ)‖ = 1 :=
+  MonoidHom.norm_map_apply_eq_one_of_isOpen_ker p χ.finitePart.toMonoidHom
+    (isOpen_ker_finitePart χ) (coe_finitePart_unitEmbedding_of_infinityType_eq χ hn) ι hy
+
+end TauCeti.GlobalNumberFields.HeckeCharacter

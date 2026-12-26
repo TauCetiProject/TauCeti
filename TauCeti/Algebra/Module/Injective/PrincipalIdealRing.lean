@@ -54,7 +54,7 @@ class of `ϖ`; such an element is divisible by `ϖ ^ j`, so the map is multiplic
 
 public section
 
-/- Adapted from Jujian Zhang's Module.Baer.of_divisible in
+/- Adapted from Jujian Zhang's Module.Baer.of_isDivisibleBy in
 Mathlib/Algebra/Category/Grp/Injective.lean, with scalar surjectivity in place of integer
 division. -/
 /-- A module over a principal ideal ring satisfies Baer's criterion if multiplication by each
@@ -92,7 +92,7 @@ instance Submodule.injective_quotient_of_divisionRing {R K : Type*} [CommRing R]
   rw [← map_smul]
   simp [Algebra.smul_def, hR]
 
-/- Adapted from Jujian Zhang's Module.Baer.of_divisible in
+/- Adapted from Jujian Zhang's Module.Baer.of_isDivisibleBy in
 Mathlib/Algebra/Category/Grp/Injective.lean, with divisibility from the factorization `a = c * e`
 in a principal ideal domain in place of integer division. -/
 /-- **A principal ideal domain modulo a nonzero ideal is self-injective**, in the form of Baer's

@@ -5,8 +5,10 @@ Authors: Claude
 -/
 module
 
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.Measure.AEMeasurable
+import Mathlib.MeasureTheory.Measure.Dirac.Basic
 
 /-!
 # Pushforwards and measurable majorants
@@ -23,11 +25,23 @@ For an ordered target, if a function `f` is bounded almost everywhere by an a.e.
 function `g` and pointwise by a measurable majorant `u`, then `g` has a measurable representative
 that still bounds `f` everywhere.
 
+A function whose values almost everywhere lie in a nonempty set has a measurable representative
+valued in that subtype. The set need not be measurable.
+
 An almost everywhere reciprocal `w'` of a function `w` (that is, `w' w = 1` almost everywhere)
 inherits a.e. measurability and a.e. positivity from `w`.
 
+Almost everywhere measurability of a map into a space whose σ-algebra is pulled back along `f` can
+be tested after composing with `f`.
+
 ## Main results
 
+* `TauCeti.aemeasurable_comp_iff_of_eq_comap` — if the σ-algebra of `α` is pulled back along `f`,
+  then `g` is a.e. measurable exactly when `f ∘ g` is, for `f` not necessarily injective.
+* `MeasureTheory.Measure.aemeasurable_of_map_eq_self` — a self-map `f` with `μ.map f = μ` on a
+  `MeasurableSingletonClass` is `μ`-almost everywhere measurable.
+* `MeasureTheory.Measure.aemeasurable_of_forall_map_ne_dirac` — a map `f` for which `μ.map f` is
+  not a Dirac mass is `μ`-almost everywhere measurable.
 * `MeasureTheory.Measure.map_restrict_le_map` — `(μ.restrict s).map f ≤ μ.map f` for an
   almost everywhere measurable `f`, with no hypothesis on `s`.
 * `MeasurableEmbedding.map_map_measure` — `(μ.map f).map g = μ.map (g ∘ f)` for a measurable
@@ -37,6 +51,8 @@ inherits a.e. measurability and a.e. positivity from `w`.
   measurable a.e. majorant that still dominates pointwise.
 * `AEMeasurable.eval_selector_of_countable`: evaluating a countable family along an a.e.
   measurable selector is a.e. measurable when every nonnull fibre is a.e. measurable.
+* `AEMeasurable.of_ae_eventually_eq`: an almost everywhere eventual value of a sequence of almost
+  everywhere measurable maps is almost everywhere measurable. No topology on the target is needed.
 * `AEMeasurable.of_ae_mul_eq_one`: an a.e. reciprocal of an a.e. measurable function is a.e.
   measurable.
 * `MeasureTheory.ae_pos_of_ae_mul_eq_one`: an a.e. reciprocal of an a.e. positive function is
@@ -45,9 +61,50 @@ inherits a.e. measurability and a.e. positivity from `w`.
 
 public section
 
+namespace TauCeti
+
+open MeasureTheory
+
+/-- If the σ-algebra of `α` is the pullback of that of `β` along `f`, then a map `g` into `α` is
+almost everywhere measurable exactly when `f ∘ g` is. The map `f` need not be injective, unlike in
+Mathlib's `aemeasurable_comap_iff`. -/
+theorem aemeasurable_comp_iff_of_eq_comap {α β γ : Type*} [mα : MeasurableSpace α]
+    [mβ : MeasurableSpace β] [MeasurableSpace γ] {μ : Measure γ} {f : α → β}
+    (hf : mα = mβ.comap f) {g : γ → α} : AEMeasurable (f ∘ g) μ ↔ AEMeasurable g μ := by
+  have key (k : γ → α) : Measurable k ↔ Measurable (f ∘ k) := by
+    subst hf
+    exact measurable_comap_iff
+  refine ⟨fun h ↦ ?_, (measurable_iff_comap_le.2 hf.ge).comp_aemeasurable⟩
+  rcases isEmpty_or_nonempty γ with _ | ⟨⟨c⟩⟩
+  · exact (measurable_of_empty g).aemeasurable
+  classical
+  -- On a measurable conull set `t`, the map `f ∘ g` agrees with a measurable map.
+  obtain ⟨t, htμ, htm, ht⟩ := h.ae_eq_mk.exists_measurable_mem
+  refine ⟨t.piecewise g fun _ ↦ g c, (key _).2 ?_, ?_⟩
+  · have : f ∘ t.piecewise g (fun _ ↦ g c) = t.piecewise (h.mk _) fun _ ↦ f (g c) := by
+      ext a
+      by_cases ha : a ∈ t
+      · simpa [ha] using ht a ha
+      · simp [ha]
+    rw [this]
+    exact h.measurable_mk.piecewise htm measurable_const
+  · filter_upwards [htμ] with a ha
+    simp [ha]
+
+end TauCeti
+
 namespace AEMeasurable
 
 open MeasureTheory
+
+/-- An a.e. measurable function whose values almost everywhere lie in a nonempty set has a
+measurable representative valued in that subtype. The set need not be measurable. -/
+theorem exists_measurable_subtype {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {f : α → β} (hf : AEMeasurable f μ) {s : Set β}
+    (hs : ∀ᵐ x ∂μ, f x ∈ s) (hne : s.Nonempty) :
+    ∃ g : α → s, Measurable g ∧ f =ᵐ[μ] (↑) ∘ g := by
+  obtain ⟨g, hg, hgs, hfg⟩ := hf.exists_ae_eq_range_subset hs hne
+  exact ⟨fun x ↦ ⟨g x, hgs (Set.mem_range_self x)⟩, hg.subtype_mk, hfg⟩
 
 /-- Given a function `f` bounded almost everywhere by an a.e. measurable function `g` and
 pointwise by a measurable majorant `u`, there is a measurable representative `g'` of `g` that
@@ -120,6 +177,35 @@ theorem of_ae_mul_eq_one {α G : Type*} [MeasurableSpace α] [DivisionMonoid G]
     (hwm : AEMeasurable w μ) (hww' : ∀ᵐ x ∂μ, w' x * w x = 1) : AEMeasurable w' μ :=
   hwm.inv.congr (hww'.mono fun _ hx => inv_eq_of_mul_eq_one_left hx)
 
+/-- **An almost everywhere eventual value is almost everywhere measurable.** If each `F n` is
+almost everywhere measurable and for almost every `a` the sequence `F n a` is eventually equal to
+`g a`, then `g` is almost everywhere measurable. -/
+theorem of_ae_eventually_eq {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {F : ℕ → α → β} {g : α → β} (hF : ∀ n, AEMeasurable (F n) μ)
+    (h : ∀ᵐ a ∂μ, ∀ᶠ n in Filter.atTop, F n a = g a) : AEMeasurable g μ := by
+  classical
+  have hgood : ∀ᵐ a ∂μ, ∀ᶠ n in Filter.atTop, (hF n).mk (F n) a = g a := by
+    filter_upwards [h, ae_all_iff.2 fun n => (hF n).ae_eq_mk] with a ha hmk
+    exact ha.mono fun n hn => (hmk n).symm.trans hn
+  obtain ⟨s, hs, hsm, hsμ⟩ := exists_measurable_superset_of_null (ae_iff.mp hgood)
+  -- Patch each representative and the limit with `(hF 0).mk (F 0)` on the exceptional set `s`.
+  have hev : ∀ a, ∀ᶠ n in Filter.atTop,
+      s.piecewise ((hF 0).mk (F 0)) ((hF n).mk (F n)) a = s.piecewise ((hF 0).mk (F 0)) g a := by
+    intro a
+    by_cases has : a ∈ s
+    · exact Filter.Eventually.of_forall fun n => by
+        simp only [Set.piecewise_eq_of_mem s _ _ has]
+    · simp only [Set.piecewise_eq_of_notMem s _ _ has]
+      by_contra hn
+      exact has (hs hn)
+  refine ⟨s.piecewise ((hF 0).mk (F 0)) g, fun A hA => ?_, ?_⟩
+  · exact measurableSet_of_tendsto_indicator Filter.atTop
+      (As := fun n => s.piecewise ((hF 0).mk (F 0)) ((hF n).mk (F n)) ⁻¹' A)
+      (fun n => (hF 0).measurable_mk.piecewise hsm (hF n).measurable_mk hA)
+      fun a => (hev a).mono fun n hn => by rw [Set.mem_preimage, Set.mem_preimage, hn]
+  · filter_upwards [compl_mem_ae_iff.mpr hsμ] with a ha
+    rw [Set.piecewise_eq_of_notMem s _ _ ha]
+
 end AEMeasurable
 
 namespace MeasureTheory
@@ -143,6 +229,29 @@ No hypothesis on `s` is needed. -/
 theorem map_restrict_le_map (hf : AEMeasurable f μ) (s : Set α) :
     (μ.restrict s).map f ≤ μ.map f :=
   map_mono_of_aemeasurable restrict_le_self hf
+
+/-- A self-map `f : α → α` preserving a measure `μ` (`μ.map f = μ`) on a
+`MeasurableSingletonClass` is `μ`-almost everywhere measurable. -/
+theorem aemeasurable_of_map_eq_self [MeasurableSingletonClass α] {f : α → α} (hf : μ.map f = μ) :
+    AEMeasurable f μ := by
+  by_cases hα : Nonempty α
+  · by_contra h
+    have hne : μ ≠ 0 := fun h0 ↦ h (h0 ▸ aemeasurable_zero_measure)
+    have hdirac : μ = Measure.dirac Classical.ofNonempty := by
+      rw [← hf, Measure.map_of_not_aemeasurable_of_ne_zero h hne]
+    exact h (hdirac ▸ aemeasurable_dirac)
+  · have : IsEmpty α := not_nonempty_iff.mp hα
+    exact Subsingleton.elim μ 0 ▸ aemeasurable_zero_measure
+
+/-- A map `f` whose pushforward `μ.map f` is not a Dirac mass is `μ`-almost everywhere
+measurable. -/
+theorem aemeasurable_of_forall_map_ne_dirac (hf : ∀ b, μ.map f ≠ dirac b) : AEMeasurable f μ := by
+  -- Mathlib pushes a nonzero measure forward along a map that is not almost everywhere measurable
+  -- to a Dirac mass, and every map is almost everywhere measurable for the zero measure.
+  by_contra h
+  have hμ : μ ≠ 0 := fun hμ ↦ h (hμ ▸ aemeasurable_zero_measure)
+  have := nonempty_of_not_aemeasurable h
+  exact hf _ (map_of_not_aemeasurable_of_ne_zero h hμ)
 
 end MeasureTheory.Measure
 

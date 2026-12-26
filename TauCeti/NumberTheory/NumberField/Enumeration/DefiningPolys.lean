@@ -151,11 +151,10 @@ theorem nonempty_algEquiv_of_mem_definingPolys (hK : P ∈ definingPolys K)
     _root_.NumberField.RingOfIntegers.minpoly_rat_coe, hη]
 
 /-- **The stem field of a defining polynomial.** A number field is isomorphic over `ℚ` to
-`ℚ[X] / (P)` for each of its defining polynomials `P`. The irreducibility instance making the
-quotient a field always holds, by `irreducible_map_of_mem_definingPolys`. -/
-theorem nonempty_algEquiv_adjoinRoot_of_mem_definingPolys
-    [Fact (Irreducible (P.map (Int.castRingHom ℚ)))] (hP : P ∈ definingPolys K) :
+`ℚ[X] / (P)` for each of its defining polynomials `P`. -/
+theorem nonempty_algEquiv_adjoinRoot_of_mem_definingPolys (hP : P ∈ definingPolys K) :
     Nonempty (AdjoinRoot (P.map (Int.castRingHom ℚ)) ≃ₐ[ℚ] K) :=
+  have : Fact (Irreducible (P.map (Int.castRingHom ℚ))) := ⟨irreducible_map_of_mem_definingPolys hP⟩
   nonempty_algEquiv_of_mem_definingPolys
     (mem_definingPolys_adjoinRoot (monic_of_mem_definingPolys hP)) hP
 

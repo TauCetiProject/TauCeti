@@ -291,7 +291,6 @@ theorem lintegral_sphereKernel (μ : Measure (unitaryGroupOf (1 : Matrix κ κ �
 right-invariant probability measure `μ` on `U(κ)`, integrating `F (∑ i, ‖ω i‖ ^ 2, ω)` over `ℂ^κ`
 equals iterating the integral against `sphereKernel μ k r` and Lebesgue measure in `r : ℝ`. -/
 theorem lintegral_eq_lintegral_sphereKernel
-    [MeasurableMul (unitaryGroupOf (1 : Matrix κ κ ℂ))]
     (μ : Measure (unitaryGroupOf (1 : Matrix κ κ ℂ))) [IsProbabilityMeasure μ]
     [μ.IsMulRightInvariant] (hκ : 1 < Fintype.card κ) (k : κ)
     {F : ℝ × (κ → ℂ) → ℝ≥0∞} (hF : Measurable F) :

@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.List.Rotate
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import TauCeti.NumberTheory.Modular.Relations
+import TauCeti.Algebra.Order.BigOperators.Group.List
 import TauCeti.Data.List.Rotate
 
 /-!
@@ -240,6 +241,12 @@ theorem coe_halfTurn_smul (c : ℤ) (z : ℍ) :
   rw [neg_add_eq_sub, inv_neg, one_div]
   ring
 
+/-- A half-turn inverts the squared distance to its real centre. -/
+theorem normSq_sub_halfTurn_smul (c : ℤ) (z : ℍ) :
+    Complex.normSq ((halfTurn c • z : ℍ) - (c : ℂ)) =
+      (Complex.normSq ((z : ℂ) - (c : ℂ)))⁻¹ := by
+  rw [coe_halfTurn_smul, sub_sub_cancel_left, one_div, Complex.normSq_neg, Complex.normSq_inv]
+
 /-- The half-turn about `c + i` fixes `c + i`. -/
 @[simp]
 theorem halfTurn_smul_vadd_I (c : ℤ) :
@@ -352,6 +359,20 @@ def cycleCenters (n : List ℕ) : Set ℤ :=
 theorem mem_cycleCenters_iff {c : ℤ} :
     c ∈ cycleCenters n ↔ ∃ k < n.length, ∃ j : ℤ, c = (n.take k).sum + j * n.sum :=
   Iff.rfl
+
+/-- If every digit is at least two, distinct cycle centres are at least two apart. -/
+theorem cycleCenters_separated (hdigits : ∀ d ∈ n, 2 ≤ d)
+    {a b : ℤ} (ha : a ∈ cycleCenters n) (hb : b ∈ cycleCenters n) (hab : a ≠ b) :
+    a + 2 ≤ b ∨ b + 2 ≤ a := by
+  obtain ⟨i, hi, p, rfl⟩ := mem_cycleCenters_iff.mp ha
+  obtain ⟨j, hj, q, rfl⟩ := mem_cycleCenters_iff.mp hb
+  rcases lt_trichotomy p q with hpq | rfl | hqp
+  · exact Or.inl (List.sum_take_add_mul_sum_add_le_of_period_lt hdigits hi hpq)
+  · rcases lt_trichotomy i j with hij | rfl | hji
+    · exact Or.inl (List.sum_take_add_mul_sum_add_le_of_index_lt hdigits hi hij p)
+    · exact (hab rfl).elim
+    · exact Or.inr (List.sum_take_add_mul_sum_add_le_of_index_lt hdigits hj hji p)
+  · exact Or.inr (List.sum_take_add_mul_sum_add_le_of_period_lt hdigits hj hqp)
 
 @[simp]
 theorem cycleCenters_nil : cycleCenters [] = ∅ := by

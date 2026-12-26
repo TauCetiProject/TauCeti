@@ -8,10 +8,9 @@ module
 import Mathlib.Algebra.Field.Periodic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Instances.AddCircle.Real
-import Mathlib.Topology.Order.IntermediateValue
-import TauCeti.Algebra.Order.Archimedean.Basic
 public import TauCeti.Topology.Instances.AddCircle.Coe
 import TauCeti.Topology.Instances.AddCircle.Lift
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Maps of the strip commuting with the deck translation
@@ -53,6 +52,8 @@ a homeomorphism mapping a horizontal line into itself maps it onto itself, incre
 * `TauCeti.image_setOf_snd_eq_of_apply_add`: for `ℓ ≠ 0`, a map of the strip commuting with the
   deck translation, continuous along a horizontal line and mapping it into itself, maps it onto
   itself.
+* `TauCeti.snd_apply_mem_iff_of_apply_add`: for `ℓ ≠ 0`, an injective such map preserving the
+  height off a band `ℝ × J` preserves that band.
 * `TauCeti.surjective_fst_apply_of_apply_add`, `TauCeti.strictMono_fst_of_mapsTo_line`,
   `TauCeti.snd_symm_apply_of_mapsTo_line`: for `ℓ ≠ 0`, a homeomorphism of the strip commuting
   with the deck translation and mapping a horizontal line into itself restricts to an increasing
@@ -118,21 +119,8 @@ translation and continuous along a horizontal line takes every real value along 
 theorem surjective_fst_apply_of_apply_add {F : ℝ × Y → ℝ × Y} (hℓ : ℓ ≠ 0)
     (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) {y : Y}
     (hc : Continuous fun x : ℝ => (F (x, y)).1) :
-    Surjective fun x : ℝ => (F (x, y)).1 := by
-  intro z
-  have hg (n : ℤ) : (F (n * ℓ, y)).1 = (F (0, y)).1 + n * ℓ := by
-    simpa using congrArg Prod.fst (apply_add_int_mul_of_apply_add hF n 0 y)
-  obtain ⟨k, hk⟩ := exists_lt_zsmul hℓ |z - (F (0, y)).1|
-  rw [zsmul_eq_mul] at hk
-  have hk' := hg (-k)
-  have hkk := hg k
-  push_cast at hk'
-  have hk0 : 0 ≤ (k : ℝ) * ℓ := (abs_nonneg _).trans hk.le
-  obtain ⟨x, -, hx⟩ := intermediate_value_Icc (show (-k : ℝ) * ℓ ≤ k * ℓ by linarith)
-    hc.continuousOn (show z ∈ Icc (F (-k * ℓ, y)).1 (F (k * ℓ, y)).1 by
-      rw [hk', hkk]
-      constructor <;> linarith [neg_abs_le (z - (F (0, y)).1), le_abs_self (z - (F (0, y)).1)])
-  exact ⟨x, hx⟩
+    Surjective fun x : ℝ => (F (x, y)).1 :=
+  hc.surjective_of_forall_add_eq_add hℓ fun x ↦ congrArg Prod.fst (hF (x, y))
 
 /-- For a nonzero period, a map of the strip commuting with the deck translation, continuous along
 the horizontal line at height `y` and mapping that line into itself, maps it onto itself. -/
@@ -146,6 +134,20 @@ theorem image_setOf_snd_eq_of_apply_add {F : ℝ × Y → ℝ × Y} (hℓ : ℓ 
     exact hp ▸ hy x
   · obtain ⟨x, hx⟩ := surjective_fst_apply_of_apply_add hℓ hF hc q.1
     exact ⟨(x, y), rfl, Prod.ext hx ((hy x).trans hq.symm)⟩
+
+/-- For a nonzero period, an injective map of the strip commuting with the deck translation,
+continuous along horizontal lines and preserving the height off a set `J` of heights, preserves the
+band `ℝ × J`: it maps a point into the band exactly when the point lies in it. -/
+theorem snd_apply_mem_iff_of_apply_add {F : ℝ × Y → ℝ × Y} (hℓ : ℓ ≠ 0)
+    (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2))
+    (hc : ∀ y : Y, Continuous fun x : ℝ => (F (x, y)).1) (hinj : Injective F) {J : Set Y}
+    (hout : ∀ p : ℝ × Y, p.2 ∉ J → (F p).2 = p.2) (p : ℝ × Y) : (F p).2 ∈ J ↔ p.2 ∈ J := by
+  refine ⟨fun h ↦ by_contra fun hp ↦ hp (hout p hp ▸ h), fun hp ↦ by_contra fun h ↦ ?_⟩
+  -- The horizontal line through `F p` is mapped onto itself, so `p` lies on it.
+  obtain ⟨q, hq, hqp⟩ := (image_setOf_snd_eq_of_apply_add hℓ hF (hc (F p).2)
+    fun _ ↦ hout _ h).symm.subset (show F p ∈ {q : ℝ × Y | q.2 = (F p).2} from rfl)
+  rw [hinj hqp] at hq
+  exact h (hq ▸ hp)
 
 /-- For a map `F` of the strip commuting with the deck translation and a fixed height `y`, the
 function of `x : ℝ` sending `x` to `F (x, y)` with its first coordinate reduced modulo `ℓ` is

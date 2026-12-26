@@ -380,7 +380,7 @@ theorem traceDualBasis_tensorProduct {ι κ : Type*} [Finite ι] [Finite κ]
   simp only [toPerfPair_apply, compr₂_apply, mul_apply_apply, traceDualBasis_mul,
     Module.Basis.repr_self, Module.Basis.tensorProduct_apply, Algebra.TensorProduct.tmul_mul_tmul,
     εAB, TensorProduct.dualDistrib_apply, Finsupp.single_apply]
-  by_cases h1 : j₁ = i₁ <;> by_cases h2 : j₂ = i₂ <;> simp [h1, h2]
+  by_cases h1 : i₁ = j₁ <;> by_cases h2 : i₂ = j₂ <;> simp [h1, h2]
 
 end TensorTrace
 

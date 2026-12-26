@@ -37,7 +37,9 @@ outside `Λ` (Mathlib's `MeasureTheory.cylinderEvents Λᶜ`). These are the σ-
 kernels of a specification are measurable. For a finite `F ⊆ I`, gluing a fixed configuration on
 `F` to `ω` off `F` is measurable for the exterior σ-algebra of `F`
 (`TauCeti.Subshift.measurable_updateFinset_exterior`). A measure on the configurations carried by
-`X` is the push-forward of its pull-back to `X` (`TauCeti.Subshift.map_comap_val_of_ae_mem`).
+`X` is the push-forward of its pull-back to `X` (`TauCeti.Subshift.map_comap_val_of_ae_mem`), and
+for the full shift `⊤` this holds for any σ-algebra on the alphabet
+(`TauCeti.Subshift.map_comap_val_top`, `TauCeti.Subshift.isProbabilityMeasure_comap_val_top`).
 -/
 
 public section
@@ -158,6 +160,17 @@ instance instPseudoMetrizableSpace [TopologicalSpace.PseudoMetrizableSpace (I �
     TopologicalSpace.PseudoMetrizableSpace X :=
   inferInstanceAs (TopologicalSpace.PseudoMetrizableSpace (X : Set (I → S)))
 
+/-- A configuration is determined by its spin at `i` and its values off `i`. -/
+theorem singleton_eq_inter_setOf_notMem_eq (x : X) (i : I) :
+    {x} = {σ : X | σ.val i = x.val i} ∩
+      {σ | ∀ k ∉ ({i} : Finset I), σ.val k = x.val k} := by
+  ext σ
+  simp only [mem_singleton_iff, mem_inter_iff, mem_ofPred_eq, Finset.mem_singleton]
+  refine ⟨fun h ↦ ⟨h ▸ rfl, fun k _ ↦ h ▸ rfl⟩, fun ⟨h₁, h₂⟩ ↦ Subtype.ext (funext fun k ↦ ?_)⟩
+  by_cases hk : k = i
+  · exact hk ▸ h₁
+  · exact h₂ k hk
+
 variable [MeasurableSpace S]
 
 /-- Each `ω ↦ g • ω` is measurable for the trace of the product σ-algebra: every coordinate of
@@ -168,6 +181,20 @@ instance : MeasurableConstSMul Γ X where
       (measurable_pi_apply (g⁻¹ • i)).comp measurable_subtypeVal).subtype_mk
 
 section CarriedMeasure
+
+/-- A measure on `I → S` is the push-forward of its pull-back to the full shift `⊤`, for any
+σ-algebra on the alphabet (without `OpensMeasurableSpace`). -/
+theorem map_comap_val_top (μ : Measure (I → S)) :
+    (μ.comap ((↑) : (⊤ : Subshift Γ I S) → I → S)).map (↑) = μ :=
+  (map_comap_subtypeVal measurableSet_coe_top μ).trans
+    (Measure.restrict_eq_self_of_ae_mem (ae_of_all _ mem_top))
+
+/-- The pull-back to the full shift `⊤` of a probability measure on `I → S` is a probability
+measure, for any σ-algebra on the alphabet (without `OpensMeasurableSpace`). -/
+theorem isProbabilityMeasure_comap_val_top (μ : Measure (I → S)) [IsProbabilityMeasure μ] :
+    IsProbabilityMeasure (μ.comap ((↑) : (⊤ : Subshift Γ I S) → I → S)) :=
+  (MeasurableEmbedding.subtypeVal measurableSet_coe_top).isProbabilityMeasure_comap
+    (ae_of_all _ fun ω => ⟨⟨ω, mem_top ω⟩, rfl⟩)
 
 variable [OpensMeasurableSpace (I → S)] {μ : Measure (I → S)}
 
@@ -227,6 +254,30 @@ theorem measurableSpace_eq_generateFrom_measurableCylinders :
 theorem measurable_apply_exterior {Λ : Set I} {i : I} (hi : i ∉ Λ) :
     Measurable[X.exterior Λ] fun ω : X => ω.val i :=
   (measurable_cylinderEvent_apply hi).comp (comap_measurable _)
+
+/-- Prescribing a single spin gives a measurable event. -/
+theorem measurableSet_setOf_apply_eq [MeasurableSingletonClass S] (i : I) (s : S) :
+    MeasurableSet {σ : X | σ.val i = s} :=
+  (measurableSet_singleton _).preimage ((measurable_pi_apply i).comp measurable_subtypeVal)
+
+/-- The configurations that agree with `ω` off `Λ` form an exterior event of `Λ`. -/
+theorem measurableSet_exterior_setOf_forall_notMem_eq [Countable I]
+    [MeasurableSingletonClass S] (Λ : Set I) (ω : I → S) :
+    MeasurableSet[X.exterior Λ]
+      {η : X | ∀ k ∉ Λ, η.val k = ω k} := by
+  have hBeq : {η : X | ∀ k ∉ Λ, η.val k = ω k} =
+      ⋂ k, {η : X | k ∉ Λ → η.val k = ω k} := by
+    ext η; simp
+  rw [hBeq]
+  refine MeasurableSet.iInter fun k ↦ ?_
+  by_cases hk : k ∈ Λ
+  · simp [hk]
+  · have hset : {η : X | k ∉ Λ → η.val k = ω k} =
+        (fun η : X ↦ η.val k) ⁻¹' {ω k} := by
+      ext η; simp [hk]
+    rw [hset]
+    exact Subshift.measurable_apply_exterior (X := X) hk
+      (measurableSet_singleton (ω k))
 
 /-- The gluing `ω ↦ Function.updateFinset ω F η` of a fixed configuration `η` on a finite set `F`
 to `ω` off `F` is measurable for the exterior σ-algebra of `F`. -/

@@ -46,6 +46,8 @@ rotating index blocks.
 * `TauCeti.sign_shuffle`: the sign of a shuffle permutation is a power of `-1`.
 * `TauCeti.sign_finSumFinInterleaveEquiv`: the perfect shuffle of `Fin (n + n)`, which interleaves
   its two halves, has sign `(-1) ^ n.choose 2`.
+* `TauCeti.card_inversion_finAddFlip_trans_finCongr`: the block swap of `Fin (m + n)` has `m * n`
+  inversions.
 * `TauCeti.sign_finAddFlip_trans_finCongr`: the block swap of `Fin (m + n)`, which exchanges the
   first `m` indices with the last `n`, has sign `(-1) ^ (m * n)`.
 * `TauCeti.sign_finSumFinSumFinComm_trans_finCongr`: exchanging the middle two blocks of
@@ -180,7 +182,10 @@ theorem _root_.Fin.sign_revPerm (n : ℕ) :
   rw [sign_eq_neg_one_pow_card_inversion]
   exact congrArg _ (Finset.card_univ_inversions_rev n)
 
-private lemma card_inversion_finAddFlip_trans_finCongr (m n : ℕ) :
+/-- The block swap of `Fin (m + n)`, exchanging the first `m` indices with the last `n` while
+preserving the order within each block, has exactly `m * n` inversions: the pairs taken from
+different blocks. -/
+theorem card_inversion_finAddFlip_trans_finCongr (m n : ℕ) :
     (Finset.univ.filter fun p : Fin (m + n) × Fin (m + n) =>
       p.1 < p.2 ∧
         (finAddFlip.trans (finCongr (add_comm n m))) p.2 <

@@ -30,7 +30,9 @@ By the norm-equation definition of the symbol, `(x_v, b)_v = 1` says that `x_v` 
 number of places. This is the character used in the proof of Hilbert sign prescription
 (O'Meara 71:19a) to describe the subgroup `Kˣ · N_{K(√b)/K}(𝕀_{K(√b)})` of `𝕀_K` as the kernel of
 `φ_b`. That description also needs the product formula for the Hilbert symbol and the norm index
-theorem, neither of which is proved here.
+theorem, neither of which is proved here. For a nonsquare `b`, class field theory identifies `φ_b`
+with the product of the local norm characters of the quadratic extension `K(√b)/K`
+(`TauCeti.ClassFieldTheory.ideleHilbertCharacter_eq_quadraticIdeleCharacter`).
 
 This file constructs `φ_b`, computes it on the ideles concentrated at one place, and proves that it
 is onto `{±1}` exactly when `b` is a nonsquare at some finite or real place, in which case its
@@ -158,7 +160,7 @@ theorem ideleHilbertCharacter_ofCompletion (b : Kˣ) (w : InfinitePlace K) (u : 
     ideleHilbertCharacter b (IdeleGroup.ofCompletion (𝓞 K) K w u) =
       hilbertSymbol u (Units.map (algebraMap K w.Completion).toMonoidHom b) := by
   rw [ideleHilbertCharacter_apply, Finset.prod_eq_single w (fun w' _ hw' ↦ by
-      rw [ideleInfiniteCoord_ofCompletion_of_ne w' hw', hilbertSymbol_completion_one_left])
+      rw [ideleInfiniteCoord_ofCompletion_of_ne w' hw', hilbertSymbol_one_left])
       (by simp)]
   simp
 
@@ -213,7 +215,7 @@ theorem ideleHilbertCharacter_eq_one_iff (b : Kˣ) :
       let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
       obtain ⟨u, hu⟩ := exists_hilbertSymbol_eq_neg_one two_ne_zero hb
       have h1 := DFunLike.congr_fun h (IdeleGroup.ofAdicCompletion (𝓞 K) K v u)
-      rw [ideleHilbertCharacter_ofAdicCompletion, MonoidHom.one_apply,
+      rw [ideleHilbertCharacter_ofAdicCompletion, one_apply,
         hilbertSymbol_comm, hu] at h1
       exact absurd h1 (by decide)
     · -- An element negative at `w` has symbol `-1` with `-1` there.
@@ -222,12 +224,12 @@ theorem ideleHilbertCharacter_eq_one_iff (b : Kˣ) :
           (-1) =
           -1 :=
         Units.ext (by simp)
-      rw [ideleHilbertCharacter_ofCompletion_of_isReal, MonoidHom.one_apply, hneg,
+      rw [ideleHilbertCharacter_ofCompletion_of_isReal, one_apply, hneg,
         hilbertSymbol_real_eq_one_iff, unitAtRealPlace_apply] at h1
       exact h1.resolve_left (by norm_num)
   · rintro ⟨hfin, hreal⟩
     refine MonoidHom.ext fun x ↦ ?_
-    rw [ideleHilbertCharacter_apply, MonoidHom.one_apply,
+    rw [ideleHilbertCharacter_apply, one_apply,
       finprod_eq_one_of_forall_eq_one fun v ↦ hilbertSymbol_eq_one_of_isSquare_right _ (hfin v),
       mul_one]
     refine Finset.prod_eq_one fun w _ ↦ ?_
@@ -303,7 +305,7 @@ from `L` has Hilbert symbol `1` with `b`. -/
       (Units.map (algebraMap K v.Completion).toMonoidHom b) = 1 := by
   rw [GlobalNumberFields.ideleInfiniteCoord_ideleNormMap]
   refine finprod_induction (fun a ↦ hilbertSymbol a _ = 1)
-    (hilbertSymbol_completion_one_left v _)
+    (hilbertSymbol_one_left _)
     (fun a a' ha ha' ↦ by rw [hilbertSymbol_completion_mul_left, ha, ha', mul_one]) fun w ↦ ?_
   -- As at the finite places, `b` is a square in `L_w ⊇ K_v`.
   have := w.property
@@ -423,7 +425,7 @@ theorem exists_idele_hilbertSymbol_eq_ite (b : Kˣ) (S : Finset (HeightOneSpectr
       exact hneg w hw
     · rw [Finset.prod_eq_one fun w' hw' ↦ ideleInfiniteCoord_ofCompletion_of_ne _
         (fun h ↦ hw ((Subtype.ext h : w = w') ▸ hw')) _]
-      exact hilbertSymbol_completion_one_left _ _
+      exact hilbertSymbol_one_left _
   · rw [map_mul, map_prod, map_prod, pow_add,
       Finset.prod_congr rfl fun v hv ↦ (ideleHilbertCharacter_ofAdicCompletion b v (u v)).trans
         (hu v hv),

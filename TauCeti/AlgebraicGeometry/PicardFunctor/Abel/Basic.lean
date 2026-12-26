@@ -102,17 +102,80 @@ lemma abelMap_app_apply {T : (Over S)ᵒᵖ}
         D.property).isEffectiveCartier.toInvertibleSheaf)⁻¹ : (relativePicardPresheaf f).obj T) :=
   (rfl)
 
-/-- The Abel map sends the graph divisor of a point to the class of the dual of its graph
-ideal sheaf. -/
+/-- The Abel class of the pullback of a divisor is the pullback of its Abel class. -/
+theorem relativePicardPresheaf_map_abelMap_app {T T' : Over S} (φ : T' ⟶ T)
+    (D : (relativeEffectiveCartierSubfunctor f).toFunctor.obj (op T)) :
+    (relativePicardPresheaf f).map φ.op ((abelMap f).app (op T) (ULift.up D)) =
+      (abelMap f).app (op T')
+        (ULift.up ((relativeEffectiveCartierSubfunctor f).toFunctor.map φ.op D)) :=
+  (NatTrans.naturality_apply (abelMap f) φ.op
+    (ULift.up D : ((relativeEffectiveCartierSubfunctor f).toFunctor ⋙
+      uliftFunctor.{u + 1}).obj (op T))).symm
+
+/-- The line-bundle class of the ideal of the graph of a point. -/
+def graphDivisorIdealClass [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+    {T : Over S} (x : T ⟶ Over.mk f) : LineBundleClass (pullback T.hom f) :=
+  LineBundleClass.mk (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
+    (graphSection_fst x)).isEffectiveCartier.toInvertibleSheaf
+
+/-- The graph ideal class is represented by the invertible sheaf of its Cartier ideal. -/
+theorem graphDivisorIdealClass_def [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+    {T : Over S} (x : T ⟶ Over.mk f) :
+    graphDivisorIdealClass f x = LineBundleClass.mk
+      (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
+        (graphSection_fst x)).isEffectiveCartier.toInvertibleSheaf :=
+  (rfl)
+
+/-- Pulling the graph ideal class over the base back along the canonical identification
+of the original scheme with its fibre product recovers the ideal class of the section. -/
+@[simp]
+theorem pullback_graphDivisorIdealClass_of_base [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+    (x : Over.mk (𝟙 S) ⟶ Over.mk f) :
+    LineBundleClass.pullback (CategoryTheory.inv (pullback.snd (𝟙 S) f))
+        (graphDivisorIdealClass f x) =
+      LineBundleClass.mk (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension
+        (f := f) x.left (by simpa using Over.w x)).isEffectiveCartier.toInvertibleSheaf := by
+  have hcomp : graphSection x ≫ pullback.snd (𝟙 S) f = x.left := graphSection_snd x
+  have hk : x.left.ker.comap (pullback.snd (𝟙 S) f) = (graphSection x).ker := by
+    rw [← hcomp]
+    exact (graphSection x).comap_ker_comp_of_isClosedImmersion _
+  have hI := (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension
+    (f := f) x.left (by simpa using Over.w x)).isEffectiveCartier
+  have hG := (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension
+    _ (graphSection_fst x)).isEffectiveCartier
+  have heq := (hI.pullback_mk_toInvertibleSheaf (hk ▸ hG)).trans
+    (LineBundleClass.mk_toInvertibleSheaf_congr _ hG hk)
+  rw [graphDivisorIdealClass_def, ← heq]
+  exact LineBundleClass.pullback_pullback_of_comp_eq_id (IsIso.inv_hom_id _) _
+
+/-- The iterated pullback comparison identifies the ideal classes of the two graphs. -/
+theorem pullback_graphDivisorIdealClass [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+    {S' : Scheme.{u}} (g : S' ⟶ S) {T : Over S'}
+    (x : T ⟶ Over.mk (pullback.fst g f)) :
+    LineBundleClass.pullback (pullbackRightPullbackFstIso g f T.hom).inv
+        (graphDivisorIdealClass (pullback.fst g f) x) =
+      graphDivisorIdealClass f (baseChangePointToBase f g x) := by
+  have h := Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
+    (graphSection_fst x)
+  have h' := Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
+    (graphSection_fst (baseChangePointToBase f g x))
+  have hk := ker_graphSection_baseChangePointToBase g x
+  have hPull : Scheme.IdealSheafData.IsEffectiveCartier
+      ((graphSection x).ker.comap (pullbackRightPullbackFstIso g f T.hom).inv) :=
+    hk ▸ h'.isEffectiveCartier
+  exact (Scheme.IdealSheafData.IsEffectiveCartier.pullback_mk_toInvertibleSheaf
+    h.isEffectiveCartier hPull).trans
+      (LineBundleClass.mk_toInvertibleSheaf_congr hPull h'.isEffectiveCartier hk.symm)
+
+/-- The Abel map sends the graph divisor of a point to the inverse of its graph ideal class
+modulo base classes. -/
 lemma abelMap_app_graphDivisor [IsSeparated f] [SmoothOfRelativeDimension 1 f]
     {T : Over S} (x : T ⟶ Over.mk f) :
     (abelMap f).app (op T) (ULift.up ((graphDivisor f).app (op T) x)) =
-      (QuotientGroup.mk (LineBundleClass.mk
-        (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
-          (graphSection_fst x)).isEffectiveCartier.toInvertibleSheaf)⁻¹ :
+      (QuotientGroup.mk (graphDivisorIdealClass f x)⁻¹ :
         (relativePicardPresheaf f).obj (op T)) := by
-  rw [abelMap_app_apply, LineBundleClass.mk_toInvertibleSheaf_congr _ _
-    (graphDivisor_app_apply_val x)]
+  rw [abelMap_app_apply, graphDivisorIdealClass_def,
+    LineBundleClass.mk_toInvertibleSheaf_congr _ _ (graphDivisor_app_apply_val x)]
 
 /-- The Abel map sends the empty divisor to the identity: `𝒪(∅) = 𝒪`. -/
 lemma abelMap_app_top (T : (Over S)ᵒᵖ) :

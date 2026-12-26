@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.Limit
+public import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import Mathlib.CategoryTheory.Comma.CardinalArrow
 
 /-!
@@ -19,7 +19,7 @@ inverse maps and their identities.
 
 This is the finite diagram argument of the Stacks Project, Lemma 32.10.2 (01ZR),
 applied to line bundles. We use the object, morphism and equality results of
-`TauCeti.AlgebraicGeometry.LineBundle.Limit`. The intermediate result
+`TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic`. The intermediate result
 `CategoryTheory.Limits.IsLimit.exists_forall_pullback_map_eq_of_invertibleSheaf`
 also applies to a finite family of maps between fixed models, even when the maps
 generate infinitely many composites. For isomorphisms,
@@ -62,25 +62,6 @@ private lemma pullback_map_refinement {W X Y Z : Scheme.{u}} {p : W ⟶ X} {q : 
   rw [← Category.assoc _ _ a, he L, Category.assoc _ _ a, ← hb]
   exact (pullbackComp p q).hom.naturality_assoc b _
 
--- Convert the module-level comparison of `exists_pullback_map_eq_of_invertibleSheaf`
--- to the naturality square in the category of line bundles.
-private lemma pullback_map_eq_of_hom_eq {X Y Z : Scheme.{u}} {p : X ⟶ Y} {q : Y ⟶ Z}
-    {r : X ⟶ Z} (w : p ≫ q = r) {L M : InvertibleSheaf Z}
-    (a : (PB r).obj L ⟶ (PB r).obj M) (b : (PB q).obj L ⟶ (PB q).obj M)
-    (hb : let e := Scheme.Modules.pullbackComp p q ≪≫ Scheme.Modules.pullbackCongr w
-          e.inv.app L.obj ≫ ((PB p).map b).hom ≫ e.hom.app M.obj = a.hom) :
-    (PB p).map b ≫ (pullbackCompIsoOfEq w).hom.app M =
-      (pullbackCompIsoOfEq w).hom.app L ≫ a := by
-  subst w
-  rw [pullbackCompIsoOfEq_rfl, ← cancel_epi ((pullbackComp p q).inv.app L),
-    Iso.inv_hom_id_app_assoc]
-  apply ObjectProperty.hom_ext
-  -- The object transports in the comparison are identities by `pullback_obj_obj`.
-  simp only [Scheme.Modules.pullbackCongr, eqToIso_refl, Iso.trans_refl] at hb
-  simp only [ObjectProperty.FullSubcategory.comp_hom, pullbackComp_inv_app_hom,
-    pullbackComp_hom_app_hom]
-  exact hb
-
 variable {I : Type u} [SmallCategory I] [IsCofiltered I] {F : I ⥤ Scheme.{u}}
   [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)] {c : Cone F}
   [∀ i, CompactSpace (F.obj i)] [∀ i, QuasiSeparatedSpace (F.obj i)]
@@ -99,7 +80,8 @@ theorem exists_forall_pullback_map_eq_of_invertibleSheaf (hc : IsLimit c) {i : I
   refine ⟨k, g, fun x ↦ (pullbackCompIsoOfEq (hs x)).inv.app (L x) ≫
     (PB (F.map (q x))).map (b x) ≫ (pullbackCompIsoOfEq (hs x)).hom.app (M x), fun x ↦ ?_⟩
   exact pullback_map_refinement (c.w (q x)) (c.w (f x)) (hs x) (c.w g) (a x) (b x)
-    (pullback_map_eq_of_hom_eq (c.w (f x)) (a x) (b x) (hb x))
+    ((Iso.inv_comp_eq ((pullbackCompIsoOfEq (c.w (f x))).app (L x))).1
+      ((pullbackCompIsoOfEq_conj_eq_iff (c.w (f x)) (b x) (a x)).2 (hb x)))
 
 /-- A finite family of specified isomorphisms between pullbacks of line bundles on
 one stage descends to isomorphisms on a common refinement of that stage. -/

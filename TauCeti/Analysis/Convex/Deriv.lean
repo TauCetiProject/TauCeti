@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Analysis.Convex.Monotone
 
 /-!
 # Derivatives and convexity on intervals
@@ -18,6 +20,8 @@ For real convex functions on a set `I`, inequalities between slopes on adjacent 
 inequalities between their right derivatives at interior points. If the slopes interlace in
 both directions, the difference of the functions is constant on the interior of `I`. These
 results support uniqueness up to an additive constant when derivatives agree only on a dense set.
+A function concave on a right neighborhood has a finite right derivative at its endpoint
+when a right-differentiable majorant touches it there.
 
 A real function whose third derivative is positive on `(a, b)` and whose second derivative is
 continuous on `[a, b]` and nonnegative at `a` is strictly convex on `[a, b]`, since its second
@@ -38,8 +42,15 @@ positive derivative at the second.
 * `ConvexOn.exists_mul_sub_le_max_zero`: a supporting line with nonnegative slope and
   nonpositive intercept to the positive part of a convex function `Φ` on `[0, ∞)` with
   `Φ 0 ≤ 0`.
+* `ConcaveOn.exists_le_mul_add`: a supporting line with nonnegative slope and nonnegative
+  intercept to a nonnegative concave function on `(0, ∞)`.
+* `ConvexOn.isMaxOn_Icc_of_hasDerivAt`: if `f'` is convex on `[l, b]`, `f' a = 0` and `f a = f b`,
+  where `l ≤ a < b`, then `f` is largest on `[l, b]` at `a`.
 * `StrictConvexOn.exists_setOf_eq_zero_eq_pair`: the two zeros of a strictly convex function that
   is positive at the ends of an interval and negative inside.
+* `ConcaveOn.differentiableWithinAt_Ici_of_eventuallyLE`: a touching right-differentiable
+  majorant ensures a finite right derivative where the concavity domain contains a right
+  neighborhood.
 * `TauCeti.strictConvexOn_Icc_of_deriv3_pos`: strict convexity on `[a, b]` from a positive third
   derivative and a nonnegative second derivative at `a`.
 
@@ -136,6 +147,74 @@ theorem exists_mul_sub_le_max_zero {Φ : ℝ → ℝ} (hΦ : ConvexOn ℝ (Ici 0
 
 end ConvexOn
 
+namespace ConcaveOn
+
+/-- **A supporting line to a nonnegative concave function.** If `ψ` is concave and nonnegative on
+`(0, ∞)`, then at every `x > 0` it has a supporting line `r ↦ k * r + d` with slope `k ≥ 0` and
+intercept `d ≥ 0`: it lies above `ψ` on `(0, ∞)` and touches it at `x`. -/
+theorem exists_le_mul_add {ψ : ℝ → ℝ} (hψ : ConcaveOn ℝ (Ioi 0) ψ)
+    (hψ₀ : ∀ r, 0 < r → 0 ≤ ψ r) {x : ℝ} (hx : 0 < x) :
+    ∃ k d : ℝ, 0 ≤ k ∧ 0 ≤ d ∧ (∀ r, 0 < r → ψ r ≤ k * r + d) ∧ ψ x = k * x + d := by
+  -- The tangent line of the convex function `-ψ` at `x`, with the right derivative as slope.
+  set k := -derivWithin (-ψ) (Ioi x) x with hk_def
+  have htan (r : ℝ) (hr : 0 < r) : ψ r ≤ k * r + (ψ x - k * x) := by
+    have h := hψ.neg.add_rightDeriv_mul_sub_le (x := x) (by rwa [interior_Ioi]) (mem_Ioi.2 hr)
+    rw [← neg_neg (derivWithin (-ψ) (Ioi x) x), ← hk_def] at h
+    simp only [Pi.neg_apply] at h
+    linarith
+  -- The slope is nonnegative since `ψ` is nondecreasing, and the intercept since `ψ ≥ 0`.
+  have hk : 0 ≤ k := by
+    have hmono := hψ.monotoneOn_Ioi_of_nonneg hψ₀ (mem_Ioi.2 hx)
+      (mem_Ioi.2 (by positivity : 0 < 2 * x)) (by linarith)
+    nlinarith [htan (2 * x) (by positivity)]
+  have hd : 0 ≤ ψ x - k * x := by
+    have hlim : Tendsto (fun r : ℝ ↦ -(k * r)) (𝓝[>] 0) (𝓝 0) := by
+      have hcont : Continuous fun r : ℝ ↦ -(k * r) := by fun_prop
+      simpa using (hcont.tendsto 0).mono_left nhdsWithin_le_nhds
+    refine le_of_tendsto hlim ?_
+    filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
+    linarith [htan r hr, hψ₀ r hr]
+  exact ⟨k, ψ x - k * x, hk, hd, htan, by ring⟩
+
+end ConcaveOn
+
+/-- Let `f` be continuous on `[l, b]` with derivative `f'` on `(l, b)`, where `f'` is convex on
+`[l, b]`. If `f' a = 0` and `f a = f b` for some `l ≤ a < b`, then `f` attains its maximum over
+`[l, b]` at `a`. -/
+theorem ConvexOn.isMaxOn_Icc_of_hasDerivAt {f f' : ℝ → ℝ} {l a b : ℝ}
+    (hf' : ConvexOn ℝ (Icc l b) f') (hf : ContinuousOn f (Icc l b))
+    (hd : ∀ x ∈ Ioo l b, HasDerivAt f (f' x) x) (hla : l ≤ a) (hab : a < b) (ha : f' a = 0)
+    (hfab : f a = f b) : IsMaxOn f (Icc l b) a := by
+  -- By Rolle's theorem `f'` has a second zero `c`, so by convexity `f'` is nonnegative on `[l, a]`,
+  -- nonpositive on `[a, c]` and nonnegative on `[c, b]`.
+  obtain ⟨c, hc, hc0⟩ := exists_hasDerivAt_eq_zero hab (hf.mono (Icc_subset_Icc_left hla)) hfab
+    fun x hx ↦ hd x ⟨hla.trans_lt hx.1, hx.2⟩
+  have haI : a ∈ Icc l b := ⟨hla, hab.le⟩
+  have hcI : c ∈ Icc l b := ⟨hla.trans hc.1.le, hc.2.le⟩
+  have hd' {u v : ℝ} (hu : l ≤ u) (hv : v ≤ b) :
+      ∀ x ∈ interior (Icc u v), HasDerivWithinAt f (f' x) (interior (Icc u v)) x := by
+    rw [interior_Icc]
+    exact fun x hx ↦ (hd x (Ioo_subset_Ioo hu hv hx)).hasDerivWithinAt
+  intro x hx
+  rcases le_total x a with hxa | hax
+  · refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc l a)
+      (hf.mono (Icc_subset_Icc_right hab.le)) (hd' le_rfl hab.le) (fun y hy ↦ ?_)
+      ⟨hx.1, hxa⟩ ⟨hla, le_rfl⟩ hxa
+    have hy := interior_subset hy
+    exact ha.ge.trans (hf'.le_left_of_right_le'' ⟨hy.1, hy.2.trans hab.le⟩ hcI hy.2 hc.1
+      (hc0.trans ha.symm).le)
+  rcases le_total x c with hxc | hcx
+  · refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc a c)
+      (hf.mono (Icc_subset_Icc hla hc.2.le)) (hd' hla hc.2.le) (fun y hy ↦ ?_)
+      ⟨le_rfl, hc.1.le⟩ ⟨hax, hxc⟩ hax
+    simpa only [ha, hc0, max_self] using hf'.le_max_of_mem_Icc haI hcI (interior_subset hy)
+  · refine (monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc c b)
+      (hf.mono (Icc_subset_Icc_left hcI.1)) (hd' hcI.1 le_rfl) (fun y hy ↦ ?_)
+      ⟨hcx, hx.2⟩ ⟨hc.2.le, le_rfl⟩ hx.2).trans hfab.ge
+    have hy := interior_subset hy
+    exact hc0.ge.trans (hf'.le_right_of_left_le'' haI ⟨hcI.1.trans hy.1, hy.2⟩ hc.1 hy.1
+      (ha.trans hc0.symm).le)
+
 /-- A strictly convex function, differentiable on `[l, u]`, positive at `l` and `u` and negative
 at `x ∈ (l, u)`, has exactly two zeros `p < x < q` in `(l, u)`. It is negative between them, with
 negative derivative at `p` and positive derivative at `q`. -/
@@ -185,3 +264,24 @@ theorem strictConvexOn_Icc_of_deriv3_pos {g : ℝ → ℝ} {a b : ℝ} (hc : Con
   exact h2.trans_lt (hmono (left_mem_Icc.2 (hy.1.trans hy.2).le) (Ioo_subset_Icc_self hy) hy.1)
 
 end TauCeti
+
+/-- A function concave on a right neighborhood of `a` has a finite right derivative at `a` if
+it is bounded above near `a` by a right-differentiable function with the same value. -/
+theorem ConcaveOn.differentiableWithinAt_Ici_of_eventuallyLE {f g : ℝ → ℝ} {a D : ℝ}
+    {s : Set ℝ} (hf : ConcaveOn ℝ s f) (hs : s ∈ 𝓝[≥] a)
+    (hg : HasDerivWithinAt g D (Ici a) a)
+    (hval : f a = g a) (hle : f ≤ᶠ[𝓝[>] a] g) : DifferentiableWithinAt ℝ f (Ici a) a := by
+  have hb : ∀ᶠ x in 𝓝[>] a, x ∈ s ∧ slope f a x ≤ D + 1 := by
+    filter_upwards [nhdsWithin_mono _ Ioi_subset_Ici_self hs,
+      (hasDerivWithinAt_Ioi_iff_Ici.2 hg).eventually_slope_lt_of_eventually_le
+        hval hle (lt_add_one D)] with x hx hbound
+    exact ⟨hx, hbound.le⟩
+  obtain ⟨b, hab, hb⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hb
+  have hm : AntitoneOn (slope f a) (Ioo a b) :=
+    (hf.antitoneOn_slope_gt (mem_of_mem_nhdsWithin self_mem_Ici hs)).mono
+      fun x hx ↦ ⟨(hb hx).1, hx.1⟩
+  have hd : HasDerivWithinAt f (sSup (slope f a '' Ioo a b)) (Ioi a) a := by
+    rw [hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi]
+    exact hm.tendsto_nhdsWithin_Ioo_right (nonempty_Ioo.2 hab)
+      ⟨D + 1, by rintro _ ⟨x, hx, rfl⟩; exact (hb hx).2⟩
+  exact (hasDerivWithinAt_Ioi_iff_Ici.1 hd).differentiableWithinAt

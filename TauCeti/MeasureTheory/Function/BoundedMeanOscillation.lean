@@ -65,10 +65,14 @@ easy half of Sarason's characterization.
 * `TauCeti.bmoSeminorm_eq_iSup_sharpMaximalFunction`: the seminorm is the supremum of `f^#`.
 * `TauCeti.bmoSeminorm_le_two_mul_eLpNorm_top` and `MeasureTheory.MemLp.memBMO`: `L^∞ ⊆ BMO`.
 * `TauCeti.bmoSeminorm_eq_zero_iff`: the seminorm vanishes exactly on a.e. constant functions.
+* `TauCeti.ae_restrict_ball_eq_setAverage_of_bmoSeminorm_eq_zero`: for a vanishing BMO seminorm,
+  `f = f_B` almost everywhere on every ball `B` of finite measure.
 * `TauCeti.setLAverage_exp_mul_norm_sub_setAverage_eq_one_of_bmoSeminorm_eq_zero`: for a vanishing
   BMO seminorm the exponential averages `⨍_B exp (ε ‖f - f_B‖)` equal `1`.
 * `TauCeti.setLAverage_enorm_sub_setAverage_closedBall_le_bmoSeminorm`: for an additive Haar
   measure, the mean oscillation on a closed ball is also at most `‖f‖_{BMO}`.
+* `TauCeti.bmoSeminorm_inv_smul_le`: a bound `‖f‖_{BMO} ≤ λ e` gives `‖f/λ‖_{BMO} ≤ e` for
+  `λ > 0`.
 * `TauCeti.bmoSeminorm_comp_add_right`, `TauCeti.bmoSeminorm_comp_smul`: translation and
   dilation invariance, and `TauCeti.vmoModulus_comp_add_right`: translation invariance of the VMO
   modulus.
@@ -77,6 +81,7 @@ easy half of Sarason's characterization.
   seminorm.
 * `TauCeti.vmoModulus`, `TauCeti.MemVMO`: the VMO modulus and the space of functions of
   vanishing mean oscillation.
+* `TauCeti.vmoModulus_inv_smul_le`: a bound `η_f(r) ≤ λ e` gives `η_{f/λ}(r) ≤ e` for `λ > 0`.
 * `LipschitzWith.bmoSeminorm_comp_le`, `LipschitzWith.vmoModulus_comp_le`: Lipschitz
   postcomposition bounds for the BMO seminorm and VMO modulus, and
   `TauCeti.MemBMO.comp_lipschitz`, `TauCeti.MemVMO.comp_lipschitz`: preservation of BMO and VMO.
@@ -193,6 +198,19 @@ theorem bmoSeminorm_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 
 theorem bmoSeminorm_neg : bmoSeminorm (-f) μ = bmoSeminorm f μ := by
   simpa using bmoSeminorm_const_smul (μ := μ) (f := f) (-1 : ℝ)
 
+/-- If the BMO seminorm of `f` is at most `λ e`, then that of `f / λ` is at most `e`, for
+`λ > 0`. This normalizes a small-oscillation bound on coefficients with ellipticity constant
+`λ`. -/
+theorem bmoSeminorm_inv_smul_le {lam : ℝ} {e : ℝ≥0∞} (hlam : 0 < lam)
+    (h : bmoSeminorm f μ ≤ ENNReal.ofReal lam * e) : bmoSeminorm (lam⁻¹ • f) μ ≤ e := by
+  have hlam' : 0 ≤ lam⁻¹ := (inv_pos.2 hlam).le
+  rw [bmoSeminorm_const_smul, Real.eNorm_of_nonneg hlam']
+  calc ENNReal.ofReal lam⁻¹ * bmoSeminorm f μ
+      ≤ ENNReal.ofReal lam⁻¹ * (ENNReal.ofReal lam * e) := by gcongr
+    _ = e := by
+      rw [← mul_assoc, ← ENNReal.ofReal_mul hlam', inv_mul_cancel₀ hlam.ne', ENNReal.ofReal_one,
+        one_mul]
+
 /-- The BMO seminorm is subadditive on a.e. strongly measurable functions. -/
 theorem bmoSeminorm_add_le (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ) :
     bmoSeminorm (f + g) μ ≤ bmoSeminorm f μ + bmoSeminorm g μ := by
@@ -273,16 +291,23 @@ theorem _root_.MeasureTheory.MemLp.memBMO [IsLocallyFiniteMeasure μ] (hf : MemL
 
 /-! ### Functions with vanishing BMO seminorm -/
 
+/-- If the BMO seminorm of `f` vanishes, then on every ball of finite measure on which `f` is a.e.
+strongly measurable, `f` agrees almost everywhere with its average over that ball. -/
+theorem ae_restrict_ball_eq_setAverage_of_bmoSeminorm_eq_zero {c : X} {r : ℝ}
+    (hf : AEStronglyMeasurable f (μ.restrict (ball c r))) (h : bmoSeminorm f μ = 0)
+    (htop : μ (ball c r) ≠ ∞) : ∀ᵐ x ∂μ.restrict (ball c r), f x = ⨍ y in ball c r, f y ∂μ :=
+  ae_restrict_eq_setAverage_of_setLAverage_enorm_sub_setAverage_eq_zero hf htop
+    (le_antisymm ((setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ c r).trans h.le) zero_le)
+
 /-- On a proper space with a measure finite on compact sets, the BMO seminorm of a locally
 integrable function vanishes exactly when the function is a.e. constant. -/
 theorem bmoSeminorm_eq_zero_iff [ProperSpace X] [IsFiniteMeasureOnCompacts μ] [CompleteSpace F]
     (hf : LocallyIntegrable f μ) : bmoSeminorm f μ = 0 ↔ ∃ b : F, f =ᵐ[μ] fun _ => b := by
   refine ⟨fun h => ?_, fun ⟨b, hb⟩ => by rw [bmoSeminorm_congr_ae hb, bmoSeminorm_const]⟩
   have hball (c : X) (r : ℝ) :=
-    ae_restrict_eq_setAverage_of_setLAverage_enorm_sub_setAverage_eq_zero
+    ae_restrict_ball_eq_setAverage_of_bmoSeminorm_eq_zero
       ((hf.integrableOn_isCompact (isCompact_closedBall c r)).mono_set
-        ball_subset_closedBall).aestronglyMeasurable measure_ball_lt_top.ne
-      (le_antisymm (h ▸ setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ c r) zero_le)
+        ball_subset_closedBall).aestronglyMeasurable h measure_ball_lt_top.ne
   rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
   · exact ⟨0, .of_forall fun x => isEmptyElim x⟩
   by_cases hpos : ∃ m : ℕ, μ (ball x₀ m) ≠ 0
@@ -318,8 +343,7 @@ theorem setLAverage_exp_mul_norm_sub_setAverage_eq_one_of_bmoSeminorm_eq_zero {c
     (hf : AEStronglyMeasurable f (μ.restrict (ball c r))) (h : bmoSeminorm f μ = 0) (ε : ℝ)
     (h0 : μ (ball c r) ≠ 0) (htop : μ (ball c r) ≠ ∞) :
     ⨍⁻ x in ball c r, ENNReal.ofReal (Real.exp (ε * ‖f x - ⨍ y in ball c r, f y ∂μ‖)) ∂μ = 1 := by
-  have hae := ae_restrict_eq_setAverage_of_setLAverage_enorm_sub_setAverage_eq_zero hf htop
-    (le_antisymm ((setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ c r).trans h.le) zero_le)
+  have hae := ae_restrict_ball_eq_setAverage_of_bmoSeminorm_eq_zero hf h htop
   rw [setLAverage_eq, lintegral_congr_ae (g := fun _ => 1) (hae.mono fun x hx => by simp [hx]),
     lintegral_one, Measure.restrict_apply_univ, ENNReal.div_self h0 htop]
 
@@ -390,6 +414,19 @@ theorem vmoModulus_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module �
     vmoModulus (k • f) μ r = ‖k‖ₑ * vmoModulus f μ r := by
   simp only [vmoModulus, Pi.smul_apply, setLAverage_enorm_const_smul_sub_setAverage,
     ENNReal.mul_iSup]
+
+/-- If the VMO modulus of `f` is at most `λ e` at a radius, then that of `f / λ` is at most `e`
+there, for `λ > 0`. This normalizes a small-oscillation bound on coefficients with ellipticity
+constant `λ`. -/
+theorem vmoModulus_inv_smul_le {lam : ℝ} {e : ℝ≥0∞} (hlam : 0 < lam)
+    (h : vmoModulus f μ r ≤ ENNReal.ofReal lam * e) : vmoModulus (lam⁻¹ • f) μ r ≤ e := by
+  have hlam' : 0 ≤ lam⁻¹ := (inv_pos.2 hlam).le
+  rw [vmoModulus_const_smul, Real.eNorm_of_nonneg hlam']
+  calc ENNReal.ofReal lam⁻¹ * vmoModulus f μ r
+      ≤ ENNReal.ofReal lam⁻¹ * (ENNReal.ofReal lam * e) := by gcongr
+    _ = e := by
+      rw [← mul_assoc, ← ENNReal.ofReal_mul hlam', inv_mul_cancel₀ hlam.ne', ENNReal.ofReal_one,
+        one_mul]
 
 /-- The VMO modulus of `-f` is that of `f`. -/
 @[simp]

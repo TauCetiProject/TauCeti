@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Restriction
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pushforward
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Fan
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.Sections
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Pushforward
 
 /-!
 # The sheaf of an invariant divisor on a toric scheme
@@ -87,6 +88,21 @@ theorem coe_coneDivisorSectionsRestrictHom_apply {σ τ : Φ.cones} (h : τ ≤ 
     Subtype.val (p := (· ∈ Φ.coneDivisorSections R τ a))
       (coneDivisorSectionsRestrictHom R h a f) = f :=
   coe_coneDivisorSectionsRestrictOverChart h f
+
+/-- The Cartier frame commutes with face restriction for every chart function. -/
+-- Match the restriction morphism before simp simplifies its chart ring map.
+@[simp↓]
+theorem coneDivisorSectionsRestrictHom_cartierEquiv {σ τ : Φ.cones} {a : Φ.Ray → ℤ}
+    {m : N →+ ℤ} (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
+    (h : τ ≤ σ) (g : affineChartRing R Φ.lattice σ.val) :
+    coneDivisorSectionsRestrictHom R h a (coneDivisorSectionsCartierEquiv (R := R) hm g) =
+      coneDivisorSectionsCartierEquiv (R := R) (fun ρ hρ ↦ hm ρ (hρ.trans h))
+        (chartRestrictRingHom R h g) := by
+  apply Subtype.ext
+  refine (coe_coneDivisorSectionsRestrictHom_apply R h _).trans ?_
+  simp only [coe_coneDivisorSectionsCartierEquiv]
+  simp only [chartRestrictRingHom, CommRingCat.hom_ofHom]
+  rw [← RingHom.comp_apply, ← mapDomainRingHom_comp, AddSubmonoid.subtype_comp_inclusion]
 
 variable (Φ) in
 /-- The gluing datum of the sheaves `S_σ(D)~` on the affine charts of a fan, along the morphisms
@@ -172,6 +188,26 @@ theorem divisorSheafGlueData_map_toOpen (a : Φ.Ray → ℤ) {τ σ : Φ.cones} 
   TauCeti.AlgebraicGeometry.tildeToPushforward_comp_pushforwardCongr_toOpen
     (spec_map_chartRestrictRingHom R f) (coneDivisorSectionsRestrictHom R (leOfHom f) a) U x
 
+/-- Over an open of the toric scheme, the transition morphism of the glued sheaf sends the section
+of a monomial section on the chart of `σ` to the section of its restriction to the face `τ`. -/
+theorem divisorSheafGlueData_transition_toOpen (a : Φ.Ray → ℤ) {τ σ : Φ.cones} (f : τ ⟶ σ)
+    (U : (Limits.colimit (Φ.affineChartDiagram R)).Opens) (x : Φ.coneDivisorSections R σ a) :
+    ((Φ.divisorSheafGlueData R a).transition f).app U
+        (tilde.toOpen (Φ.coneDivisorSectionsModuleCat R σ a)
+          (Limits.colimit.ι (Φ.affineChartDiagram R) σ ⁻¹ᵁ U) x) =
+      tilde.toOpen (Φ.coneDivisorSectionsModuleCat R τ a)
+        (Limits.colimit.ι (Φ.affineChartDiagram R) τ ⁻¹ᵁ U)
+        (coneDivisorSectionsRestrictHom R (leOfHom f) a x) := by
+  refine ((Φ.divisorSheafGlueData R a).transition_app_apply f U _).trans ?_
+  -- The gluing formula uses `Hom.app`, whose underlying map is the presheaf's `val.app`.
+  refine (congrArg _ (Φ.divisorSheafGlueData_map_toOpen R a f
+    (Limits.colimit.ι (Φ.affineChartDiagram R) σ ⁻¹ᵁ U) x)).trans ?_
+  exact ConcreteCategory.congr_hom (tilde.toOpen_res
+    (Φ.coneDivisorSectionsModuleCat R τ a)
+    ((Φ.affineChartDiagram R).map f ⁻¹ᵁ (Limits.colimit.ι (Φ.affineChartDiagram R) σ ⁻¹ᵁ U))
+    (Limits.colimit.ι (Φ.affineChartDiagram R) τ ⁻¹ᵁ U)
+    (eqToHom (by rw [← Scheme.Hom.comp_preimage, Limits.colimit.w]))) _
+
 variable (Φ) in
 /-- The sheaf `O(D)` of the invariant divisor with integer ray coefficients `a` on the toric scheme
 `X_{Φ,R}`: the glued sheaf of the modules `S_σ(D)~` of monomial sections on the affine charts. -/
@@ -206,6 +242,31 @@ theorem restrictDivisorSheafIso_hom_app_apply (a : Φ.Ray → ℤ) (σ : Φ.cone
         (((Φ.divisorSheafGlueData R a).π σ).app (Φ.affineChartι R σ ''ᵁ W) s) := by
   rw [restrictDivisorSheafIso_hom]
   exact (Φ.divisorSheafGlueData R a).restrictGluedHom_app_apply σ W s
+
+/-- The projections defining the chart isomorphisms of `O(D)` commute with face restriction. -/
+theorem restrictDivisorSheafIso_hom_naturality {σ τ : Φ.cones} (a : Φ.Ray → ℤ) (f : τ ⟶ σ) :
+    ((Scheme.Modules.restrictFunctorCongr
+        (Φ.specMap_chartRestrictRingHom_comp_affineChartι R (leOfHom f))).app
+        (Φ.divisorSheaf R a)).hom ≫
+      (Φ.restrictDivisorSheafIso R a τ).hom =
+    ((Scheme.Modules.restrictFunctorComp (Spec.map (chartRestrictRingHom R (leOfHom f)))
+        (Φ.affineChartι R σ)).app (Φ.divisorSheaf R a)).hom ≫
+      (Scheme.Modules.restrictFunctor (Spec.map (chartRestrictRingHom R (leOfHom f)))).map
+        (Φ.restrictDivisorSheafIso R a σ).hom ≫
+      ((Scheme.Modules.restrictAdjunction (Spec.map (chartRestrictRingHom R (leOfHom f)))).homEquiv
+        _ _).symm
+        (TauCeti.AlgebraicGeometry.tildeToPushforward (chartRestrictRingHom R (leOfHom f))
+          (coneDivisorSectionsRestrictHom R (leOfHom f) a)) := by
+  let D := Φ.divisorSheafGlueData R a
+  let y := TauCeti.AlgebraicGeometry.tildeToPushforward (chartRestrictRingHom R (leOfHom f))
+    (coneDivisorSectionsRestrictHom R (leOfHom f) a)
+  have htransition := D.transition_eq_of_map_comp_pushforwardCongr f
+    (spec_map_chartRestrictRingHom R f) y
+    (Φ.divisorSheafGlueData_map R a f)
+  rw [restrictDivisorSheafIso_hom R a τ, restrictDivisorSheafIso_hom R a σ,
+    D.restrictGluedHom_eq τ, D.restrictGluedHom_eq σ, ← D.π_transition f, htransition]
+  exact Scheme.Modules.restrictAdjunction_homEquiv_symm_comp_pushforward_map
+    (Φ.specMap_chartRestrictRingHom_comp_affineChartι R (leOfHom f)) (D.π σ) y
 
 /-- The sheaf `O(D)` is quasi-coherent. -/
 instance isQuasicoherent_divisorSheaf (a : Φ.Ray → ℤ) :

@@ -168,9 +168,9 @@ private theorem subdivision_succ_single_apply (hb : Function.Injective b) {n : �
     exact d.val.property
   have hd : (d.face (Fin.last (n + 1))).cone (b c.val) hlt hL = d :=
     RealizationCell.ext (by rw [RealizationCell.cone_val, hbc, RealizationCell.insert_face_last])
-  rw [subdivision_succ_single, ← hd, Finsupp.smul_apply, cone_apply_cone, boundary_single_one,
+  rw [subdivision_succ_single, ← hd, smul_apply, cone_apply_cone, boundary_single_one,
     boundaryCell_def]
-  simp only [map_sum, map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul]
+  simp only [map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul]
   rw [Finset.sum_eq_single j₀]
   · rw [mul_assoc, RealizationCell.face_cone_last]
   · intro j _ hj
@@ -349,21 +349,6 @@ private theorem det_orderedBarycentricSubdivisionRealizationHomeomorph_ne_zero {
     (strictMono_subdivisionFace d)
     (subdivisionFace_last_eq c d hd)
 
-/-- A linear combination of vectors indexed by the vertices of `L`, with weights supported on the
-vertices of an `n`-cell `e`, evaluated at `v`, is the sum over the increasing enumeration of
-`e`. -/
-private theorem linearCombination_apply_eq_sum_vertexEmbedding {β : Type*}
-    {e : RealizationCell L n} {f : ι →₀ ℝ} (hf : f.support ⊆ e.val.val) (B : ι → β →₀ ℝ)
-    (v : β) :
-    Finsupp.linearCombination ℝ B f v =
-      ∑ k, f (e.vertexEmbedding k) * B (e.vertexEmbedding k) v := by
-  classical
-  rw [Finsupp.linearCombination_apply,
-    Finsupp.sum_of_support_subset f hf (fun q a ↦ a • B q) (fun _ _ ↦ zero_smul ℝ _),
-    ← e.image_vertexEmbedding, Finset.sum_image fun _ _ _ _ h ↦ e.vertexEmbedding.injective h,
-    Finsupp.finsetSum_apply]
-  simp
-
 /-- If all the vertices of a cell `d` of the barycentric subdivision are faces of a cell `e`,
 the matrix of linear combinations `B` read at the images of the vertices of `d` in `|K|` is the
 product of the coordinate matrix of these images with respect to `e` and the matrix
@@ -387,7 +372,8 @@ private theorem of_linearCombination_eq_mul {γ : Type*} {n : ℕ} (B : α → �
     · exact hsub i (by rw [subdivisionFace_def]; exact h)
     · exact absurd rfl hv
   ext i j
-  simp only [Matrix.mul_apply, of_apply, linearCombination_apply_eq_sum_vertexEmbedding (hsupp i)]
+  simp only [Matrix.mul_apply, of_apply,
+    RealizationCell.linearCombination_apply_eq_sum_vertexEmbedding (hsupp i)]
 
 /-- The inductive step for iterated subdivisions: if the coefficient in a chain `z` of a cell `e`
 of `K` is the sign of the determinant of the matrix `(B eᵢ wⱼ)ᵢⱼ`, then every cell `d` of the
@@ -454,7 +440,7 @@ private theorem eq_and_of_eq_one_of_forall_support_subset_zero {n : ℕ}
   have h : (of fun i j ↦ (Finsupp.single (c.vertexEmbedding i) 1 : α →₀ ℝ)
       (c.vertexEmbedding j)) = 1 := by
     ext i j
-    simp [Matrix.one_apply, Finsupp.single_apply, c.vertexEmbedding.injective.eq_iff]
+    simp [Matrix.one_apply, Finsupp.single_apply, c.vertexEmbedding.injective.eq_iff, eq_comm]
   -- `sd^0 K` is `K` only up to unfolding the tower, so the matrix is restated on `K`.
   change (of fun i j ↦ (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph 0
     (vertex K (c.vertexEmbedding i)) : α →₀ ℝ) (c.vertexEmbedding j)) = 1
@@ -613,7 +599,7 @@ theorem iteratedSubdivision_single_eq_sum (r : ℕ) {n : ℕ}
           (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r
             (vertex _ (d.vertexEmbedding i)) : α →₀ ℝ) (c.vertexEmbedding j)).det : R) := by
   ext d
-  rw [Finsupp.finsetSum_apply, Finset.sum_filter, Finset.sum_eq_single d
+  rw [sum_apply, Finset.sum_filter, Finset.sum_eq_single d
     (fun d' _ hd' ↦ by simp [Ne.symm hd']) (by simp)]
   by_cases hd : ∀ i, (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r
       (vertex _ (d.vertexEmbedding i)) : α →₀ ℝ).support ⊆ c.val.val

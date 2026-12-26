@@ -52,8 +52,12 @@ subgroup in the two degrees where Tate cohomology is not ordinary group cohomolo
   intertwining maps commute with the relative norm, also of restricted representations.
 * `Representation.relNorm_apply_eq_self`: the relative norm carries `H`-fixed vectors to `G`-fixed
   vectors, over any semiring.
+* `Representation.relNorm_apply_eq_sum_of_bijective`: on `H`-fixed vectors the relative norm is
+  the sum over any transversal of `H`.
 * `Representation.relNorm_apply_of_forall_apply_eq`: on `G`-fixed vectors the relative norm is
   `[G : H] • ·`, over any semiring.
+* `Representation.map_relNorm_of_forall_apply_eq`: a linear map that is constant on the orbit of `x`
+  takes the value `[G : H] • φ x` at the relative norm of `x`.
 * `Representation.relNorm_apply_eq_relIndex_nsmul_relNorm_apply`,
   `Representation.inverse_index_smul_relNorm_apply_of_le`: along a tower `H' ≤ H`, on `H`-fixed
   vectors the relative norm of `H'` is `[H : H']` times the relative norm of `H`, so the relative
@@ -220,12 +224,28 @@ theorem relNorm_apply_eq_self {x : V} (hx : ∀ h : H, ρ h x = x) (g : G) :
   rw [← _root_.mul_apply_eq_comp, ← map_mul]
   exact ρ.apply_eq_apply_of_quotientGroup_mk_eq hx (QuotientGroup.mk_out_smul g q).symm
 
-/-- On `G`-fixed vectors the relative norm is multiplication by the index. -/
-theorem relNorm_apply_of_forall_apply_eq {x : V} (hx : ∀ g : G, ρ g x = x) :
-    relNorm ρ H x = H.index • x := by
-  rw [relNorm_apply, Finset.sum_congr rfl fun q _ => hx q.out,
+/-- **The relative norm of an `H`-fixed vector is computed by any transversal.** For a family `f`
+whose classes exhaust `G ⧸ H` bijectively, the relative norm of an `H`-fixed vector `x` is
+`∑ i, ρ (f i) x`. -/
+theorem relNorm_apply_eq_sum_of_bijective {ι : Type*} [Fintype ι] (f : ι → G)
+    (hf : Function.Bijective fun i ↦ ((f i : G) : G ⧸ H)) {x : V} (hx : ∀ h : H, ρ h x = x) :
+    relNorm ρ H x = ∑ i, ρ (f i) x := by
+  rw [relNorm_apply]
+  exact (Fintype.sum_equiv (Equiv.ofBijective _ hf) _ _ fun i ↦
+    ρ.apply_eq_apply_of_quotientGroup_mk_eq hx (QuotientGroup.out_eq' _).symm).symm
+
+/-- A linear map `φ` that is constant on the orbit of `x` takes the value `[G : H] • φ x` at the
+relative norm of `x`. -/
+theorem map_relNorm_of_forall_apply_eq {W : Type*} [AddCommMonoid W] [Module R W] (φ : V →ₗ[R] W)
+    {x : V} (hφ : ∀ g : G, φ (ρ g x) = φ x) : φ (relNorm ρ H x) = H.index • φ x := by
+  rw [relNorm_apply, map_sum, Finset.sum_congr rfl fun q _ => hφ q.out,
     Finset.sum_const, Finset.card_univ]
   simp [Subgroup.index, Nat.card_eq_fintype_card]
+
+/-- On `G`-fixed vectors the relative norm is multiplication by the index. -/
+theorem relNorm_apply_of_forall_apply_eq {x : V} (hx : ∀ g : G, ρ g x = x) :
+    relNorm ρ H x = H.index • x :=
+  map_relNorm_of_forall_apply_eq ρ LinearMap.id hx
 
 /-- **The relative norm along a tower.** For subgroups `H' ≤ H` of finite index and an `H`-fixed
 vector `x`, the relative norm of `H'` is `[H : H']` times the relative norm of `H`: each coset of

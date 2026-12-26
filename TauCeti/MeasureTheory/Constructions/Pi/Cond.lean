@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.ConditionalProbability
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Independence.Basic
 
 /-!
@@ -22,6 +23,9 @@ This file records that factorization and the truncation bound it yields.
 
 * `MeasureTheory.Measure.pi_restrict_eq_pow_smul_pi_cond`: for `μ S ≠ ∞`, the product of copies
   of `μ` restricted to `S` is `μ S ^ card ι` times the product of copies of `μ[|S]`.
+* `MeasureTheory.Measure.pi_eq_pow_mul_pi_cond_of_subset_univ_pi`: for a σ-finite measure `μ`,
+  `μ S ≠ ∞`, and a set `B ⊆ univ.pi fun _ ↦ S`, the product measure of `B` under `μ`
+  equals `μ S ^ card ι` times its product measure under `μ[|S]`.
 * `MeasureTheory.Measure.pi_inter_setOf_forall_mem_iff_eq_mul`: for an event `A` that does not
   depend on the coordinates in `T`, the product measure of `A` together with the configuration
   "the coordinates outside `S` are exactly those in `T`" is the measure of the configuration
@@ -37,6 +41,9 @@ This file records that factorization and the truncation bound it yields.
 * `MeasureTheory.Measure.pi_le_pi_cond_add_card_mul`: the case `M = 0`, for arbitrary sets: an
   event has probability at most its probability under `Measure.pi fun _ ↦ μ[|S]` plus
   `card ι * μ Sᶜ`.
+* `ProbabilityTheory.cond_pi_real_singleton`: the real mass of a point under a finite product
+  measure conditioned on an event `s` is the product of the masses of the coordinates divided by
+  the mass of `s` when the point is in `s`, and `0` otherwise.
 
 ## Implementation notes
 
@@ -68,12 +75,24 @@ theorem pi_restrict_eq_pow_smul_pi_cond (μ : Measure α) (S : Set α) (hμS : �
     Measure.pi (fun _ : ι ↦ μ.restrict S) =
       μ S ^ Fintype.card ι • Measure.pi (fun _ : ι ↦ μ[|S]) := by
   have hrestrict : μ.restrict S = (μ S).toNNReal • μ[|S] := by
-    rw [ENNReal.smul_def, ENNReal.coe_toNNReal hμS]
-    by_cases hμS₀ : μ S = 0
-    · simp [Measure.restrict_eq_zero.2 hμS₀, hμS₀]
-    rw [ProbabilityTheory.cond, smul_smul, ENNReal.mul_inv_cancel hμS₀ hμS, one_smul]
+    rw [ENNReal.smul_def, ENNReal.coe_toNNReal hμS, ProbabilityTheory.measure_smul_cond hμS]
   rw [hrestrict, Measure.pi_smul, Finset.prod_const, Finset.card_univ, ENNReal.smul_def,
     ENNReal.coe_pow, ENNReal.coe_toNNReal hμS]
+
+/-- For a σ-finite measure `μ`, a set `S` of finite measure, and a set
+`B ⊆ univ.pi fun _ ↦ S`, the product measure of `B` under `μ` equals `μ S ^ card ι` times its
+product measure under the conditional law `μ[|S]`. -/
+theorem pi_eq_pow_mul_pi_cond_of_subset_univ_pi (μ : Measure α) [SigmaFinite μ]
+    {S : Set α} (hμS : μ S ≠ ∞) {B : Set (ι → α)}
+    (hBS : B ⊆ univ.pi fun _ : ι ↦ S) :
+    Measure.pi (fun _ : ι ↦ μ) B =
+      μ S ^ Fintype.card ι * Measure.pi (fun _ : ι ↦ μ[|S]) B := by
+  calc Measure.pi (fun _ : ι ↦ μ) B
+      = (Measure.pi fun _ : ι ↦ μ).restrict (univ.pi fun _ : ι ↦ S) B :=
+        (Measure.restrict_eq_self _ hBS).symm
+    _ = μ S ^ Fintype.card ι * Measure.pi (fun _ : ι ↦ μ[|S]) B := by
+        rw [Measure.restrict_pi_pi, pi_restrict_eq_pow_smul_pi_cond μ S hμS, smul_apply,
+          smul_eq_mul]
 
 /-- Conditioning a product of copies of `μ` on the exact set `T` of coordinates outside `S`:
 for an event `A` that does not depend on the coordinates in `T`, the product measure of
@@ -268,3 +287,19 @@ theorem pi_le_pi_cond_add_card_mul (μ : Measure α) [IsProbabilityMeasure μ] (
     exact dependsOn_univ _
 
 end MeasureTheory.Measure
+
+namespace ProbabilityTheory
+
+/-- The real mass of a point `w` under a finite product of σ-finite measures conditioned on an
+event `s` is the product of the real masses of the coordinates of `w` divided by the real mass
+of `s` when `w ∈ s`, and `0` otherwise. The event `s` need not be measurable. -/
+theorem cond_pi_real_singleton {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] [∀ i, MeasurableSingletonClass (α i)]
+    (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (s : Set (∀ i, α i)) (w : ∀ i, α i)
+    [Decidable (w ∈ s)] :
+    (Measure.pi μ)[|s].real {w} =
+      if w ∈ s then (∏ i, (μ i).real {w i}) / (Measure.pi μ).real s else 0 := by
+  rw [cond_real_singleton]
+  simp only [measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
+
+end ProbabilityTheory

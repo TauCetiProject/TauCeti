@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 
 /-!
 # Matrices vanishing below a superdiagonal
@@ -28,10 +29,14 @@ the exponents of their superdiagonal subgroups.
   triangular.
 * `Matrix.VanishesBelow.eq_zero`: vanishing below the `r`-th superdiagonal with `n ≤ r` forces
   the matrix to vanish.
-* `Matrix.VanishesBelow.mul`: products add the number of forced zero superdiagonals.
+* `Matrix.VanishesBelow.mul`: products add the number of forced zero superdiagonals, and
+  `Matrix.VanishesBelow.mul_apply_eq_mul`: up to the `(r + s)`-th superdiagonal, an entry of
+  the product is a single product of entries.
 * `Matrix.VanishesBelow.pow`: the `k`-th power multiplies it by `k`.
 * `Matrix.VanishesBelow.mul_isUpperTriangular`: right multiplication by an upper-triangular
   matrix preserves it.
+* `Matrix.VanishesBelow.blockDiagonalPart`: the block-diagonal part of a matrix vanishing below
+  a superdiagonal vanishes below it.
 * `Matrix.vanishesBelowSubmodule`: the support submodule `N_r` of the matrices vanishing below
   the `r`-th superdiagonal, with `Matrix.vanishesBelowSubmodule_mul_le`
   (`N_r * N_s ≤ N_(r+s)`) and `Matrix.vanishesBelowSubmodule_eq_bot` (`N_r = 0` for `n ≤ r`).
@@ -101,6 +106,13 @@ theorem VanishesBelow.smul {S : Type*} [SMulZeroClass S R] {r : ℕ}
   intro i j hij
   simp [hM i j hij]
 
+/-- The block-diagonal part of a matrix vanishing below a superdiagonal vanishes below it. -/
+theorem VanishesBelow.blockDiagonalPart {α : Type*} [DecidableEq α] {r : ℕ}
+    {M : Matrix (Fin n) (Fin n) R} (hM : VanishesBelow r M) (b : Fin n → α) :
+    VanishesBelow r (M.blockDiagonalPart b) := by
+  intro i j hij
+  simp [hM i j hij]
+
 end Zero
 
 /-- Sums preserve the number of forced zero superdiagonals. -/
@@ -135,6 +147,19 @@ theorem VanishesBelow.mul [NonUnitalNonAssocSemiring R] {r s : ℕ}
   by_cases hik : k.val < i.val + r
   · rw [hM i k hik, zero_mul]
   · rw [hN k j (by omega), mul_zero]
+
+/-- If `M` vanishes below the `r`-th superdiagonal and `N` below the `s`-th, then up to the
+`(r + s)`-th superdiagonal only the term of `(M * N) i j` through `k = i + r` can be nonzero. -/
+theorem VanishesBelow.mul_apply_eq_mul [NonUnitalNonAssocSemiring R] {r s : ℕ}
+    {M N : Matrix (Fin n) (Fin n) R} (hM : VanishesBelow r M) (hN : VanishesBelow s N)
+    {i j k : Fin n} (hk : (k : ℕ) = i + r) (hj : (j : ℕ) ≤ i + r + s) :
+    (M * N) i j = M i k * N k j := by
+  rw [Matrix.mul_apply, Fintype.sum_eq_single k]
+  intro k' hk'
+  have := Fin.val_ne_of_ne hk'
+  by_cases hik : k'.val < i.val + r
+  · rw [hM i k' hik, zero_mul]
+  · rw [hN k' j (by omega), mul_zero]
 
 /-- The identity matrix vanishes below the `0`-th superdiagonal. -/
 theorem VanishesBelow.one [Zero R] [One R] :

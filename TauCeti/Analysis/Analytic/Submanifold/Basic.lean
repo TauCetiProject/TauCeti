@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.Topology.OpenPartialHomeomorph.IsImage
 public import Mathlib.Topology.LocallyClosed
+public import TauCeti.Data.Fin.VecResize
 import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.Topology.OpenPartialHomeomorph.Continuity
 
@@ -96,16 +97,17 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E F : Type*} [NormedAddC
 
 variable (𝕜) in
 /-- `TauCeti.firstCoords 𝕜 m k v` is the vector of `𝕜ᵏ` whose coordinate of index `i` is that of
-`v ∈ 𝕜ᵐ` when `i < m`, and zero otherwise. For `d ≤ n`, `firstCoords 𝕜 d n` includes `𝕜ᵈ` in `𝕜ⁿ`
-as the subspace of the first `d` coordinates, and `firstCoords 𝕜 n d` is the projection onto
-these coordinates. -/
+`v ∈ 𝕜ᵐ` when `i < m`, and zero otherwise; as a function it is `Matrix.vecResize`. For `d ≤ n`,
+`firstCoords 𝕜 d n` includes `𝕜ᵈ` in `𝕜ⁿ` as the subspace of the first `d` coordinates, and
+`firstCoords 𝕜 n d` is the projection onto these coordinates. -/
 def firstCoords (m k : ℕ) : (Fin m → 𝕜) →L[𝕜] Fin k → 𝕜 :=
   ContinuousLinearMap.pi fun i ↦ if h : i.val < m then ContinuousLinearMap.proj ⟨i, h⟩ else 0
 
 @[simp]
 theorem firstCoords_apply (v : Fin m → 𝕜) (i : Fin n) :
-    firstCoords 𝕜 m n v i = if h : i.val < m then v ⟨i, h⟩ else 0 := by
+    firstCoords 𝕜 m n v i = Matrix.vecResize v i := by
   unfold firstCoords
+  rw [Matrix.vecResize_apply]
   split_ifs <;> simp [*]
 
 /-- The coordinates of index at least `m` of `firstCoords 𝕜 m n v` vanish. -/
@@ -176,6 +178,18 @@ exactly when it is an analytic chart of `S`. -/
 theorem isAnalyticChart_inter_iff (hU : e.source ∩ S ⊆ U) :
     IsAnalyticChart d (S ∩ U) e ↔ IsAnalyticChart d S e :=
   isAnalyticChart_congr_set <| by rw [← inter_assoc, inter_eq_left.2 hU]
+
+/-- A chart straightens to the same coordinate plane if its dimension parameter is capped
+at the ambient dimension. -/
+@[simp]
+theorem isAnalyticChart_min_iff :
+    IsAnalyticChart (min d n) S e ↔ IsAnalyticChart d S e := by
+  have h : {y : Fin n → 𝕜 | ∀ i, min d n ≤ i.val → y i = 0} =
+      {y : Fin n → 𝕜 | ∀ i, d ≤ i.val → y i = 0} := by
+    ext y
+    simp [min_le_iff, not_le.mpr (Fin.isLt _)]
+  constructor <;> intro he <;>
+    exact ⟨he.analyticOnNhd, he.analyticOnNhd_symm, by simpa only [h] using he.isImage⟩
 
 namespace IsAnalyticChart
 
@@ -415,6 +429,14 @@ theorem analyticOnSubmanifold_iff {f : (Fin n → 𝕜) → E} :
 variable {f g : (Fin n → 𝕜) → E}
 
 namespace AnalyticOnSubmanifold
+
+/-- On a nonempty domain, analyticity in charts supplies the submanifold structure.
+The chart convention for `d > n` is that there are no transverse coordinates. -/
+theorem isAnalyticSubmanifold (hf : AnalyticOnSubmanifold d f S)
+    (hne : S.Nonempty) : IsAnalyticSubmanifold (min d n) S := by
+  refine ⟨hne, min_le_right _ _, fun x hx ↦ ?_⟩
+  obtain ⟨e, he, hc, -⟩ := analyticOnSubmanifold_iff.mp hf x hx
+  exact ⟨e, he, isAnalyticChart_min_iff.mpr hc⟩
 
 /-- **Independence of the chart.** If `f` is analytic on `S`, its coordinate expression in every
 analytic chart of `S` is analytic at the coordinates of every point of `S` in the source. -/

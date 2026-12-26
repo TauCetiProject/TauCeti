@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Topology.Algebra.OrthogonalGroup
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 
 /-!
 # Real special orthogonal matrices as Euclidean operators
@@ -25,6 +26,18 @@ orthogonal group `TauCeti.specialOrthogonalGroup (EuclideanSpace ℝ ι)`.
 * `TauCeti.sphereRotationUnitary`: the rotation `TauCeti.sphereRotation b y` as an orthogonal
   operator of `ℝᴺ`, taking `b` to `y` (`TauCeti.sphereRotationUnitary_apply_of_ne`) and depending
   continuously on `y` away from `-b` (`TauCeti.continuousOn_sphereRotationUnitary`).
+
+## Main results
+
+* `Matrix.SpecialOrthogonalGroup.smul_eq_toLp_mulVec`: a real special orthogonal matrix acts on
+  `EuclideanSpace ℝ ι` by matrix-vector multiplication of coordinates.
+* `TauCeti.exists_mem_stabilizer_smul_eq`: in dimension at least three, the rotations fixing a
+  vector `η` act transitively on each set `{x : ⟪η, x⟫ = a, |x| = r}`. The rotation is a product
+  of two reflections: in `x - y`, which exchanges `x` and `y`, and in a nonzero vector orthogonal
+  to `η` and `y`.
+* `TauCeti.apply_eq_of_inner_eq_of_norm_eq`: consequently, in dimension at least three, a
+  function invariant under the rotations fixing `η` takes the same value at two points with the
+  same inner product with `η` and the same norm.
 -/
 
 public section
@@ -145,5 +158,82 @@ theorem continuousOn_sphereRotationUnitary (b : sphere (0 : EuclideanSpace ℝ (
       (continuousOn_sphereRotation b))
 
 end Rotation
+
+/-! ### Rotations fixing a vector -/
+
+section Stabilizer
+
+open _root_.Matrix
+open scoped InnerProductSpace
+
+/-- A real special orthogonal matrix acts on `EuclideanSpace ℝ ι` by matrix-vector
+multiplication of coordinates. -/
+theorem _root_.Matrix.SpecialOrthogonalGroup.smul_eq_toLp_mulVec
+    (k : Matrix.specialOrthogonalGroup ι ℝ) (z : EuclideanSpace ℝ ι) :
+    k • z = WithLp.toLp 2 ((k : Matrix ι ι ℝ) *ᵥ WithLp.ofLp z) := by
+  rw [Submonoid.smul_def, ← WithLp.toLp_ofLp (p := 2) ((k : Matrix ι ι ℝ) • z),
+    WithLp.ofLp_smul, Matrix.smul_eq_mulVec]
+
+/-- **The stabilizer of `η` is transitive on the parallel spheres.** In dimension at least three,
+two vectors `x` and `y` with the same inner product with `η` and the same norm are related by a
+rotation fixing `η`. -/
+theorem exists_mem_stabilizer_smul_eq (hι : 3 ≤ Fintype.card ι) {η x y : EuclideanSpace ℝ ι}
+    (hinner : ⟪η, x⟫_ℝ = ⟪η, y⟫_ℝ) (hnorm : ‖x‖ = ‖y‖) :
+    ∃ k ∈ MulAction.stabilizer (Matrix.specialOrthogonalGroup ι ℝ) η, k • x = y := by
+  rcases eq_or_ne x y with rfl | hxy
+  · exact ⟨1, one_mem _, one_smul _ _⟩
+  -- a nonzero vector `w` orthogonal to `η` and `y`, which exists in dimension at least three
+  obtain ⟨w, hwK, hw0⟩ := exists_ne_zero_mem_orthogonal_pair (𝕜 := ℝ)
+    (by rwa [finrank_euclideanSpace]) η y
+  have hwη : ⟪w, η⟫_ℝ = 0 := by
+    rw [real_inner_comm]
+    exact (Submodule.mem_orthogonal _ _).1 hwK η (Submodule.subset_span (by simp))
+  have hwy : ⟪w, y⟫_ℝ = 0 := by
+    rw [real_inner_comm]
+    exact (Submodule.mem_orthogonal _ _).1 hwK y (Submodule.subset_span (by simp))
+  -- the reflection in `v = x - y` exchanges `x` and `y`, as `|x| = |y|`, and fixes `η`
+  set v := x - y with hv
+  have hvv : ⟪v, v⟫_ℝ ≠ 0 := inner_self_ne_zero.2 (sub_ne_zero.2 hxy)
+  have hvx : ⟪v, v⟫_ℝ = 2 * ⟪v, x⟫_ℝ := by
+    have : ⟪x, x⟫_ℝ = ⟪y, y⟫_ℝ := by
+      rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, hnorm]
+    simp only [hv, inner_sub_left, inner_sub_right, real_inner_comm x y] at this ⊢
+    linarith
+  have hvη : ⟪v, η⟫_ℝ = 0 := by
+    rw [hv, inner_sub_left, real_inner_comm, hinner, real_inner_comm, sub_self]
+  have hc : 2 / (WithLp.ofLp w ⬝ᵥ WithLp.ofLp w) * (WithLp.ofLp w ⬝ᵥ WithLp.ofLp w) = 2 :=
+    div_mul_cancel₀ _ (by rwa [EuclideanSpace.ofLp_dotProduct_ofLp, inner_self_ne_zero])
+  have hd : 2 / (WithLp.ofLp v ⬝ᵥ WithLp.ofLp v) * (WithLp.ofLp v ⬝ᵥ WithLp.ofLp v) = 2 :=
+    div_mul_cancel₀ _ (by rwa [EuclideanSpace.ofLp_dotProduct_ofLp])
+  have hRv : reflectionMatrix (WithLp.ofLp v) (2 / (WithLp.ofLp v ⬝ᵥ WithLp.ofLp v)) *ᵥ
+      WithLp.ofLp x = WithLp.ofLp y := by
+    have h1 : 2 / ⟪v, v⟫_ℝ * ⟪v, x⟫_ℝ = 1 := by
+      have hvx0 : ⟪v, x⟫_ℝ ≠ 0 := fun h ↦ hvv (by rw [hvx, h, mul_zero])
+      rw [hvx]
+      field_simp
+    rw [reflectionMatrix_mulVec]
+    simp only [EuclideanSpace.ofLp_dotProduct_ofLp, h1, one_smul]
+    rw [hv, WithLp.ofLp_sub, sub_sub_cancel]
+  refine ⟨reflectionPair _ _ _ _ hc hd, ?_, ?_⟩
+  · rw [MulAction.mem_stabilizer_iff, Matrix.SpecialOrthogonalGroup.smul_eq_toLp_mulVec,
+      coe_reflectionPair, ← mulVec_mulVec]
+    simp only [reflectionMatrix_mulVec, EuclideanSpace.ofLp_dotProduct_ofLp, hvη, hwη, mul_zero,
+      zero_smul, sub_zero, WithLp.toLp_ofLp]
+  · rw [Matrix.SpecialOrthogonalGroup.smul_eq_toLp_mulVec, coe_reflectionPair, ← mulVec_mulVec,
+      hRv, reflectionMatrix_mulVec]
+    simp only [EuclideanSpace.ofLp_dotProduct_ofLp, hwy, mul_zero, zero_smul, sub_zero,
+      WithLp.toLp_ofLp]
+
+/-- In dimension at least three, a function invariant under the rotations fixing `η` takes the
+same value at two vectors with the same inner product with `η` and the same norm. -/
+theorem apply_eq_of_inner_eq_of_norm_eq {α : Type*} (hι : 3 ≤ Fintype.card ι)
+    {η : EuclideanSpace ℝ ι} {f : EuclideanSpace ℝ ι → α}
+    (hf : ∀ k ∈ MulAction.stabilizer (Matrix.specialOrthogonalGroup ι ℝ) η, ∀ x, f (k • x) = f x)
+    {x y : EuclideanSpace ℝ ι} (hinner : ⟪η, x⟫_ℝ = ⟪η, y⟫_ℝ) (hnorm : ‖x‖ = ‖y‖) :
+    f x = f y := by
+  obtain ⟨k, hk, rfl⟩ := exists_mem_stabilizer_smul_eq hι hinner hnorm
+  exact (hf k hk x).symm
+
+end Stabilizer
 
 end TauCeti

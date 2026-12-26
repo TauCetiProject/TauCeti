@@ -202,8 +202,7 @@ theorem coeff_Q_leading {i j : I} (h : i ≠ j) :
     simp at he0
     omega
   rw [Q_of_cartan_ne_zero P h hz]
-  simp [C_mul_X_pow_eq_monomial, ← monomial_add_single, coeff_monomial,
-    Ne.symm (hleft _ _), Ne.symm hright]
+  simp [C_mul_X_pow_eq_monomial, ← monomial_add_single, coeff_monomial, hleft, hright]
 
 /-- Extracting a lower coefficient recovers the recorded parameter without interference
 from the two leading terms. -/
@@ -222,7 +221,7 @@ theorem coeff_Q_lower {i j : I} (h : i ≠ j)
   have hp : (p : ℕ) ≠ edgeDegree A i j := Nat.ne_of_lt p.isLt
   have hq : (q : ℕ) ≠ edgeDegree A j i := Nat.ne_of_lt q.isLt
   simp [C_mul_X_pow_eq_monomial, ← monomial_add_single, coeff_monomial,
-    Finsupp.ext_iff, Fin.forall_fin_two, ← Fin.ext_iff, ite_and, hp.symm, hq.symm]
+    Finsupp.ext_iff, Fin.forall_fin_two, ← Fin.ext_iff, ite_and, hp, hq]
 
 /-- A parameter polynomial for distinct colours cannot vanish over a nonzero ring. -/
 theorem Q_ne_zero [Nontrivial k] {i j : I} (h : i ≠ j) : P.Q i j ≠ 0 := by
@@ -259,6 +258,14 @@ theorem Q_map (f : k →+* k') (i j : I) : (P.map f).Q i j = MvPolynomial.map f 
   classical
   unfold Q
   split_ifs <;> simp
+
+/-- Equality of parameter polynomials along a colour map persists under coefficient change. -/
+theorem Q_comp_eq_of_map_eq {P : Parameters A k} {J : Type*} {B : SymmetrizableDatum J}
+    {P' : Parameters A k'} {Q : Parameters B k} {Q' : Parameters B k'}
+    (g : k →+* k') (hP : P.map g = P') (hQ : Q.map g = Q')
+    (f : J → I) (h : ∀ i j, P.Q (f i) (f j) = Q.Q i j) (i j : J) :
+    P'.Q (f i) (f j) = Q'.Q i j := by
+  rw [← hP, ← hQ, Q_map, Q_map, h]
 
 /-- Parameters with prescribed leading units and all lower coefficients zero. -/
 def ofUnits (t : ∀ i j : I, i ≠ j → kˣ)

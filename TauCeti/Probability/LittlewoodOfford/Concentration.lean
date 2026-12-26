@@ -223,7 +223,7 @@ instance (ν : Measure ℂ) [IsFiniteMeasure ν] (μ : ℝ≥0) :
 theorem charFun_lazySymmetrization (ν : Measure ℂ) [IsFiniteMeasure ν] {μ : ℝ≥0}
     (hμ : μ ≤ 2) (t : ℂ) :
     charFun (lazySymmetrization ν μ) t = ((1 - μ / 2 + μ / 2 * ‖charFun ν t‖ ^ 2 : ℝ) : ℂ) := by
-  simp [lazySymmetrization_def, charFun_map_sub_prod, mul_conj, normSq_eq_norm_sq,
+  simp [lazySymmetrization_def, Measure.charFun_map_sub_prod_self,
     NNReal.coe_sub ((div_le_one two_pos).2 hμ)]
 
 /-- The small ball probability `p_{r,x}(v) = sup_z P(W_x(v) ∈ B(z, r))` of the random walk with
@@ -442,7 +442,7 @@ theorem one_sub_div_two_add_div_two_mul_norm_charFun_sq_mem_Icc (ν : Measure �
     1 - μ / 2 + μ / 2 * ‖charFun ν t‖ ^ 2 ∈ Set.Icc (0 : ℝ) 1 := by
   have h1 : ‖charFun ν t‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _) (norm_charFun_le_one t)
   have hμ' : (μ : ℝ) ≤ 2 := by exact_mod_cast hμ
-  have hμ0 : (0 : ℝ) ≤ μ := μ.property
+  have hμ0 : (0 : ℝ) ≤ μ := μ.val_nonneg
   constructor <;> nlinarith [sq_nonneg ‖charFun ν t‖]
 
 omit [Fintype ι] in

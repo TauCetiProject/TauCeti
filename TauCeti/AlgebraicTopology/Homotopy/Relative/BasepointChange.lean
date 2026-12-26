@@ -64,6 +64,8 @@ this characterisation, by composing, reversing or restricting homotopies along p
   **a path from `a` to `b` in `A` induces a bijection `π_{n+1}(X, A, a) ≃ π_{n+1}(X, A, b)`, which
   is a group isomorphism when `n ≥ 1`.** So `TauCeti.RelHomotopyGroup.subsingleton_iff_of_joined`:
   triviality of the relative homotopy set does not depend on the base point in a path component.
+* `Path.Homotopic.Quotient.mulEquivOfPathClass`: group transport by a path homotopy class,
+  with identity, concatenation and reversal laws.
 * `TauCeti.RelHomotopyGroup.boundary_transport`,
   `TauCeti.RelHomotopyGroup.transport_ofHomotopyGroup`, `TauCeti.RelHomotopyGroup.map_transport`:
   compatibility with the long exact sequence and naturality.
@@ -157,8 +159,7 @@ def map {Y : BasedTopPair.{u}} (f : X ⟶ Y) {γ : Path X.basepoint b} {p : RelG
     HomotopyAlong
       ((γ.map (TopPair.Hom.snd f.toTopPairHom).hom.continuous).cast f.map_basepoint.symm rfl)
       (RelGenLoop.map f p)
-      (RelGenLoop.map (⟨f.toTopPairHom, rfl⟩ :
-        (⟨X.pair, b⟩ : BasedTopPair) ⟶ ⟨Y.pair, TopPair.Hom.snd f.toTopPairHom b⟩) q) where
+      (RelGenLoop.map (TopPair.Hom.toBased f.toTopPairHom b) q) where
   toFun y := TopPair.Hom.fst f.toTopPairHom (h.toHomotopy y)
   continuous_toFun :=
     (TopPair.Hom.fst f.toTopPairHom).hom.continuous.comp h.toHomotopy.continuous
@@ -782,9 +783,7 @@ which starts at the basepoint of `Y`. -/
 @[simp]
 theorem map_transport {Y : BasedTopPair.{u}} (f : X ⟶ Y) (γ : Path X.basepoint b)
     (x : RelHomotopyGroup N X) :
-    map (⟨f.toTopPairHom, rfl⟩ :
-        (⟨X.pair, b⟩ : BasedTopPair) ⟶ ⟨Y.pair, TopPair.Hom.snd f.toTopPairHom b⟩)
-        (transport γ x) =
+    map (TopPair.Hom.toBased f.toTopPairHom b) (transport γ x) =
       transport
         ((γ.map (TopPair.Hom.snd f.toTopPairHom).hom.continuous).cast f.map_basepoint.symm rfl)
         (map f x) := by
@@ -859,3 +858,80 @@ theorem mulEquivOfPath_congr {γ γ' : Path X.basepoint b} (h : γ.Homotopic γ'
 end RelHomotopyGroup
 
 end TauCeti
+
+
+namespace Path.Homotopic.Quotient
+
+open TauCeti
+
+variable {N : Type v} [Fintype N] [DecidableEq N] [Nonempty N]
+  {X : BasedTopPair.{u}} {b c : X.pair.snd}
+
+/-- A path class in the subspace induces a relative homotopy group isomorphism. -/
+def mulEquivOfPathClass (γ : Path.Homotopic.Quotient X.basepoint b) :
+    RelHomotopyGroup N X ≃* RelHomotopyGroup N ⟨X.pair, b⟩ :=
+  _root_.Quotient.lift RelHomotopyGroup.mulEquivOfPath
+    (fun _ _ h ↦ RelHomotopyGroup.mulEquivOfPath_congr h) γ
+
+end Path.Homotopic.Quotient
+
+namespace Path
+
+open TauCeti
+
+variable {N : Type v} [Fintype N] [DecidableEq N] [Nonempty N]
+  {X : BasedTopPair.{u}} {b : X.pair.snd}
+
+/-- On a path representative, path-class transport is the native path transport. -/
+@[simp]
+theorem mulEquivOfPathClass_mk (γ : Path X.basepoint b) :
+    (Path.Homotopic.Quotient.mk γ).mulEquivOfPathClass (N := N) =
+      RelHomotopyGroup.mulEquivOfPath γ := by
+  rw [Homotopic.Quotient.mulEquivOfPathClass, ← Homotopic.Quotient.mk'_eq_mk]
+  exact _root_.Quotient.lift_mk _ _ _
+
+end Path
+
+namespace Path.Homotopic.Quotient
+
+open TauCeti
+
+variable {N : Type v} [Fintype N] [DecidableEq N] [Nonempty N]
+  {X : BasedTopPair.{u}} {b c : X.pair.snd}
+
+/-- The constant path class induces the identity group isomorphism. -/
+@[simp]
+theorem mulEquivOfPathClass_refl :
+    (refl X.basepoint).mulEquivOfPathClass (N := N) (X := X) =
+      MulEquiv.refl (RelHomotopyGroup N X) := by
+  rw [← mk_refl, Path.mulEquivOfPathClass_mk]
+  exact RelHomotopyGroup.mulEquivOfPath_refl
+
+/-- Concatenation composes the relative-group isomorphisms in path order. -/
+@[simp]
+theorem mulEquivOfPathClass_trans (γ : Path.Homotopic.Quotient X.basepoint b)
+    (δ : Path.Homotopic.Quotient b c) :
+    (γ.trans δ).mulEquivOfPathClass (N := N) =
+      γ.mulEquivOfPathClass.trans (δ.mulEquivOfPathClass (X := ⟨X.pair, b⟩)) := by
+  refine _root_.Quotient.inductionOn₂ γ δ fun γ δ ↦ ?_
+  -- Re-fold the path-class wrappers from quotient induction for the named computation laws.
+  change ((mk γ).trans (mk δ)).mulEquivOfPathClass (N := N) =
+    (mk γ).mulEquivOfPathClass.trans
+      ((mk δ).mulEquivOfPathClass (X := ⟨X.pair, b⟩))
+  rw [← mk_trans, Path.mulEquivOfPathClass_mk, Path.mulEquivOfPathClass_mk,
+    Path.mulEquivOfPathClass_mk]
+  exact RelHomotopyGroup.mulEquivOfPath_trans γ δ
+
+/-- Reversing a path class gives the inverse group isomorphism. -/
+@[simp]
+theorem mulEquivOfPathClass_symm (γ : Path.Homotopic.Quotient X.basepoint b) :
+    (γ.mulEquivOfPathClass (N := N)).symm =
+      γ.symm.mulEquivOfPathClass (X := ⟨X.pair, b⟩) := by
+  refine _root_.Quotient.inductionOn γ fun γ ↦ ?_
+  -- Re-fold the path-class wrapper from quotient induction before rewriting reversal.
+  change ((mk γ).mulEquivOfPathClass (N := N)).symm =
+    (mk γ).symm.mulEquivOfPathClass (X := ⟨X.pair, b⟩)
+  rw [← mk_symm, Path.mulEquivOfPathClass_mk, Path.mulEquivOfPathClass_mk]
+  exact RelHomotopyGroup.mulEquivOfPath_symm γ
+
+end Path.Homotopic.Quotient

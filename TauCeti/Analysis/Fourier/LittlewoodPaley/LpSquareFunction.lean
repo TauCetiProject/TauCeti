@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 public import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.SequenceValued
 import TauCeti.MeasureTheory.Function.Lp.SquareFunction
 
@@ -143,8 +144,7 @@ private theorem ae_tsum_enorm_sq_rpow_le_add (u v : Lp H p (volume : Measure E))
       (∑' j, ‖littlewoodPaleyBlockLp H φ p j v x‖ₑ ^ 2) ^ (2⁻¹ : ℝ) ≤
         (∑' j, ‖littlewoodPaleyBlockLp H φ p j u x‖ₑ ^ 2) ^ (2⁻¹ : ℝ) +
           (∑' j, ‖littlewoodPaleyBlockLp H φ p j (v - u) x‖ₑ ^ 2) ^ (2⁻¹ : ℝ) := by
-  filter_upwards [ae_all_iff.2 fun j ↦ (map_sub (littlewoodPaleyBlockLp H φ p j) v u).symm ▸
-    Lp.coeFn_sub (littlewoodPaleyBlockLp H φ p j v) (littlewoodPaleyBlockLp H φ p j u)]
+  filter_upwards [ae_all_iff.2 fun j ↦ Lp.coeFn_map_sub (littlewoodPaleyBlockLp H φ p j) v u]
     with x hx
   have h := ENNReal.Lp_add_le_tsum (fun j ↦ ‖littlewoodPaleyBlockLp H φ p j u x‖ₑ)
     (fun j ↦ ‖littlewoodPaleyBlockLp H φ p j (v - u) x‖ₑ) one_le_two

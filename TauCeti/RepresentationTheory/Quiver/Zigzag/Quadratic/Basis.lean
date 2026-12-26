@@ -89,7 +89,7 @@ private theorem relationCoordinates_vector (p : quadraticZigzagRelationsBasisInd
     relationCoordinates k G c (relationVector k G c p) = Finsupp.single p 1 := by
   classical
   ext q
-  rw [relationCoordinates_apply, relationVector_eq, map_sub, Finsupp.sub_apply]
+  rw [relationCoordinates_apply, relationVector_eq, map_sub, sub_apply]
   rw [ofPath_eq_single, pathAlgebraBasis_repr_single]
   have hpivot : (pathAlgebraBasis k (DoubledQuiver G)).repr
       (ofPath (chosenBacktrack G c ((vertexEquiv G).symm p.val.1))) q.val = 0 := by

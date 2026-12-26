@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Asymptotics.Lemmas
@@ -22,7 +23,9 @@ Mellin-transform construction of completed zeta and L-functions.
 
 The estimate is obtained from Mathlib's `isLittleO_exp_neg_mul_rpow_atTop` by the
 substitution `u = t ^ α`. No regularity of the dominated function is needed, and its
-values may lie in any type carrying a norm.
+values may lie in any type carrying a norm. In particular a power times a stretched exponential
+is summable over the natural numbers, extending Mathlib's `Real.summable_pow_mul_exp_neg_nat_mul`
+from the exponent `α = 1` to every `α > 0`.
 
 In addition, for any function continuous on a ray `[a, ∞)` with `0 < a ∨ 0 ≤ α`, an eventual
 big-O or pointwise bound by `exp (-p * u ^ α)` at infinity upgrades to a uniform bound
@@ -34,8 +37,10 @@ On the complex side, for `c ≥ 0` and `|α| ≤ 1` the principal power satisfie
 `c cos (α π) ‖z‖ ^ α ≤ Re (c z ^ α)` on the whole plane, which gives the pointwise bound
 `TauCeti.norm_cexp_neg_mul_cpow_le`. In any closed sector `|α * arg z| ≤ θ` with `θ < π / 2`,
 `exp (-c z ^ α)` is little-o of every real power of `‖z‖` for any `α > 0`:
-`TauCeti.isLittleO_cexp_neg_mul_cpow_sector`. Specializing to `θ = α π` for `0 < α < 1/2`
-yields decay along `cobounded ℂ`: `TauCeti.isLittleO_cexp_neg_mul_cpow_cobounded`. At `α = 1/2`
+`TauCeti.isLittleO_cexp_neg_mul_cpow_sector`. The same holds after multiplication by a complex
+power of `z`: `TauCeti.isLittleO_cpow_mul_cexp_neg_mul_cpow_sector`. Specializing to `θ = α π` for
+`0 < α < 1/2` yields decay along `cobounded ℂ`:
+`TauCeti.isLittleO_cexp_neg_mul_cpow_cobounded`. At `α = 1/2`
 this whole-plane decay fails along `cobounded ℂ`, because `exp (-c z ^ (1/2))` has norm one on the
 negative real axis. The function `exp (-c z ^ α)` is holomorphic on the slit plane:
 `TauCeti.differentiableAt_cexp_neg_mul_cpow`. These estimates generalize the
@@ -66,6 +71,19 @@ theorem isBigO_rpow_of_isBigO_exp_neg {E : Type*} [Norm E] {f : ℝ → E} {c α
     (hf : f =O[atTop] fun t ↦ Real.exp (-c * t ^ α)) (r : ℝ) :
     f =O[atTop] fun t ↦ t ^ r :=
   (hf.trans_isLittleO (isLittleO_exp_neg_mul_rpow_rpow_atTop hc hα r)).isBigO
+
+/-- A power times a stretched exponential with positive rate `c` and exponent `α` is summable over
+the natural numbers: `∑ n ^ k exp (-c n ^ α) < ∞`. -/
+theorem summable_pow_mul_exp_neg_mul_rpow {c α : ℝ} (hc : 0 < c) (hα : 0 < α) (k : ℕ) :
+    Summable fun n : ℕ ↦ (n : ℝ) ^ k * exp (-c * (n : ℝ) ^ α) := by
+  -- `exp (-c n ^ α) = O(n ^ (-(k + 2)))`, so the terms are `O(n ^ (-2))`.
+  have h := (isLittleO_exp_neg_mul_rpow_rpow_atTop hc hα (-(k + 2))).isBigO.comp_tendsto
+    tendsto_natCast_atTop_atTop
+  refine summable_of_isBigO_nat (Real.summable_nat_rpow.2 (by norm_num : (-2 : ℝ) < -1))
+    (((isBigO_refl (fun n : ℕ ↦ (n : ℝ) ^ k) atTop).mul h).congr' .rfl ?_)
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  rw [Function.comp_apply, ← Real.rpow_natCast, ← Real.rpow_add (Nat.cast_pos.2 hn)]
+  ring_nf
 
 /-- Dividing the argument by a positive real `N` preserves stretched-exponential asymptotic bounds,
 rescaling the coefficient `c` to `c / N ^ α`. -/
@@ -151,6 +169,21 @@ theorem isLittleO_cexp_neg_mul_cpow_sector {c α θ : ℝ} (hc : 0 < c) (hα : 0
       exact lt_of_lt_of_le (not_le.mp hθ0) (abs_nonneg _)
     rw [hemp, principal_empty, inf_bot_eq]
     exact isLittleO_bot _ _
+
+/-- For `c > 0`, `α > 0`, `θ < π / 2` and any complex `b`, the function `z ^ b * exp (-c z ^ α)` is
+little-o of every real power of `‖z‖` along `cobounded ℂ ⊓ 𝓟 {z : ℂ | |α * z.arg| ≤ θ}`. -/
+theorem isLittleO_cpow_mul_cexp_neg_mul_cpow_sector {c α θ : ℝ} (hc : 0 < c) (hα : 0 < α)
+    (hθ : θ < π / 2) (b : ℂ) (r : ℝ) :
+    (fun z : ℂ => z ^ b * cexp (-(c * z ^ (α : ℂ)))) =o[
+      cobounded ℂ ⊓ 𝓟 {z : ℂ | |α * z.arg| ≤ θ}] fun z => ‖z‖ ^ r := by
+  have h0 : ∀ᶠ z in cobounded ℂ ⊓ 𝓟 {z : ℂ | |α * z.arg| ≤ θ}, z ≠ 0 :=
+    mem_inf_of_left (eventually_ne_cobounded 0)
+  have hpow : (fun z : ℂ => z ^ b) =O[cobounded ℂ ⊓ 𝓟 {z : ℂ | |α * z.arg| ≤ θ}]
+      fun z => ‖z‖ ^ b.re := (isTheta_cpow_const_rpow fun _ _ => h0).isBigO
+  refine (hpow.mul_isLittleO (isLittleO_cexp_neg_mul_cpow_sector hc hα hθ (r - b.re))).congr' .rfl
+    (h0.mono fun z hz => ?_)
+  dsimp only
+  rw [← Real.rpow_add (norm_pos_iff.2 hz), add_sub_cancel]
 
 /-- For `c > 0` and `0 < α < 1/2`, the function `exp (-c z ^ α)` is little-o of every real power
 of `‖z‖` along `cobounded ℂ`. -/

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Basic
-import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
@@ -192,13 +191,12 @@ private theorem setIntegral_energyFormH1_split
 
 omit [DecidableEq ι] in
 /-- **The equation gives a normal derivative.** Let `u ∈ H¹(Ω)` satisfy `a(u, φ) = ∫_Ω f φ` for
-every test function `φ`, where `a` is the energy form of a coefficient field continuous on `Ω`.
+every test function `φ`, where `a` is the energy form of the coefficient field.
 Let `ν' = ν / ‖ν‖²` and let `P` be the orthogonal projection onto the subspace `(ℝ ∙ ν)ᗮ`
 orthogonal to `ν`. If each product `aⁱʲ ∂ⱼu` has a weak derivative `Gᵢⱼ` in the tangential
 direction `P eᵢ`, then `∑ⱼ ⟪ν', a eⱼ⟫ ∂ⱼu` has the weak derivative `-(f + ∑ᵢⱼ Gᵢⱼ)` in the
 direction `ν`. -/
 private theorem hasWeakLineDerivOn_sum_smul_inner_gradient
-    (ha : ∀ p q, ContinuousOn (fun x => matrixBilinearForm (a x) p q) Omega)
     {f : Lp ℝ 2 (mu.restrict Omega)} {U : W1p mu Omega 2}
     (hU : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 a 0 0 U (W1p.ofTestFunctionₗ mu Omega 2 φ) =
       ∫ x in Omega, f x * φ x ∂mu)
@@ -213,12 +211,12 @@ private theorem hasWeakLineDerivOn_sum_smul_inner_gradient
   set b := EuclideanSpace.basisFun ι ℝ
   set ν' : EuclideanSpace ℝ ι := (‖ν‖ ^ 2)⁻¹ • ν
   set P := (ℝ ∙ ν)ᗮ.starProjection
-  have hΩ : IsLocallyClosed (Omega : Set (EuclideanSpace ℝ ι)) := Omega.isOpen.isLocallyClosed
+  -- The weak derivatives already give local integrability in each basis direction.
   have hloc : ∀ p j, LocallyIntegrableOn (fun x => matrixBilinearForm (a x) p (b j) •
       ⟪W1p.gradient U x, b j⟫_ℝ) Omega mu := fun p j => by
-    have h := ((W1p.hasWeakFDerivOn U).hasWeakLineDerivOn (b j)).locallyIntegrableOn_deriv
-    simp only [innerSL_apply_apply] at h
-    exact h.continuousOn_smul hΩ (ha p (b j))
+    simp_rw [← sum_inner_mul_matrixBilinearForm p (b j), Finset.sum_smul, mul_smul]
+    exact locallyIntegrableOn_finsetSum Finset.univ fun i _ =>
+      (hG i j).locallyIntegrableOn.smul ⟪p, b i⟫_ℝ
   have hW := locallyIntegrableOn_finsetSum Finset.univ fun j _ => hloc ν' j
   have hGloc : LocallyIntegrableOn (fun x => ∑ i, ∑ j, G i j x) Omega mu :=
     locallyIntegrableOn_finsetSum Finset.univ fun i _ =>
@@ -236,7 +234,16 @@ private theorem hasWeakLineDerivOn_sum_smul_inner_gradient
     (hG i j).integral_lineDeriv_smul_eq_neg_integral_smul φ
   have hIG : ∀ i j, Integrable (fun x => (φ : EuclideanSpace ℝ ι → ℝ) x • G i j x) mu :=
     fun i j => φ.integrable_smul (hG i j).locallyIntegrableOn_deriv
-  have hR := TestFunction.neg_integral_smul_neg_add_eq φ hfloc hIG
+  have hR : -∫ x, (φ : EuclideanSpace ℝ ι → ℝ) x • -(f x + ∑ i, ∑ j, G i j x) ∂mu =
+      (∫ x in Omega, f x * φ x ∂mu) +
+        ∑ i, ∑ j, ∫ x, (φ : EuclideanSpace ℝ ι → ℝ) x • G i j x ∂mu := by
+    simp only [smul_neg, integral_neg, neg_neg, smul_add]
+    rw [integral_add (φ.integrable_smul hfloc) (φ.integrable_smul hGloc),
+      ← setIntegral_smul_eq_integral_smul φ]
+    refine congrArg₂ (· + ·) (by simp only [smul_eq_mul, mul_comm]) ?_
+    simp only [Finset.smul_sum]
+    rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => hIG i j]
+    exact Finset.sum_congr rfl fun i _ => integral_finsetSum _ fun j _ => hIG i j
   rw [hR, ← heq]
   simp only [b, P] at htan ⊢
   simp only [htan, Finset.sum_neg_distrib]
@@ -400,8 +407,7 @@ private theorem exists_norm_le_hasWeakLineDerivOn_inner_gradient_normal
       h.choose_spec.2
   have hGD : ∀ i j, ‖G i j‖ ≤ D := fun i j => (hGn i j).trans (by
     simp only [hb, mul_one, one_mul, D]
-    have := mul_le_mul_of_nonneg_left (hPb i) hgK
-    linarith)
+    linarith only [mul_le_mul_of_nonneg_left (hPb i) hgK])
   -- The terms `Tⱼ = ∂_e (⟪e, a eⱼ⟫ ∂_{P eⱼ}u)`, each of norm at most `D`, where weak derivatives
   -- commute: `∂_e ∂_{P eⱼ}u = ∂_{P eⱼ} ∂_e u`.
   choose T hTn hT using fun j =>
@@ -413,12 +419,9 @@ private theorem exists_norm_le_hasWeakLineDerivOn_inner_gradient_normal
     simp only [hν']
     simp only [he, hb, mul_one, D]
     have h1 := mul_le_mul_of_nonneg_left (mul_le_of_le_one_left hM (hPb j)) ha.upper_nonneg
-    have h2 := mul_le_mul_of_nonneg_left (hPb j) hgK
-    linarith)
+    linarith only [h1, mul_le_mul_of_nonneg_left (hPb j) hgK])
   -- The normal derivative of `W = ∑ⱼ ⟪e, a eⱼ⟫ ∂ⱼu`, from the equation.
-  have hW := hasWeakLineDerivOn_sum_smul_inner_gradient
-    (fun p q => (lipschitzOnWith_matrixBilinearForm_apply_apply hK p q).continuousOn)
-    hU (G := fun i j => G i j) hG
+  have hW := hasWeakLineDerivOn_sum_smul_inner_gradient hU (G := fun i j => G i j) hG
   -- Subtracting the tangential parts leaves `⟪e, a e⟫ ∂_e u`, whose derivative is `R`.
   have hnormal : ∀ x, ∑ j, matrixBilinearForm (a x) ((‖e‖ ^ 2)⁻¹ • e) (b j) •
         ⟪W1p.gradient U x, b j⟫_ℝ -
@@ -902,7 +905,7 @@ theorem UniformlyEllipticOn.exists_hasWeakLineDerivOn_and_isWeakSolutionDirichle
   -- suffices.
   have hcoeff := memLp_energyIntegrand_of_bounds (mu := mu) (Omega := Omega) (b := 0) (c := 0)
     (beta := 0) (gamma := 0) ha.upper_nonneg
-    (ContinuousOn.aestronglyMeasurable (β := ι → ι → ℝ) (continuousOn_pi.2 fun i =>
+    (ContinuousOn.aestronglyMeasurable (X := ι → ι → ℝ) (continuousOn_pi.2 fun i =>
       continuousOn_pi.2 fun j => (hsmooth i j).continuousOn) hΩm)
     aestronglyMeasurable_const aestronglyMeasurable_const
     (fun x hx => ha.upper_bound hx) (fun _ _ => by simp) (fun _ _ => by simp)

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Minpoly.Field
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.RingTheory.Polynomial.Resultant.Basic
 
 /-!
-# Factors of the minimal polynomial are not invertible
+# Factors of the minimal polynomial and divisibility
 
 Let `x` be an element of a `k`-algebra `A`, integral over a field `k`. If a polynomial `P` of
 positive degree divides the minimal polynomial of `x`, then `P(x)` is not invertible in `A`:
@@ -16,12 +18,19 @@ writing `minpoly k x = P * Q`, invertibility of `P(x)` would force `Q(x) = 0` wi
 `deg Q < deg (minpoly k x)`. Applied to an endomorphism `g` of a finite-dimensional vector space and
 an irreducible factor `P` of its minimal polynomial, this says that `P(g)` has a nonzero kernel.
 
+Over an integrally closed domain `R`, a monic irreducible polynomial is the minimal polynomial
+of any of its roots in a faithful `R`-algebra, which need not embed into an algebra over a field.
+It follows from `Polynomial.Monic.dvd_of_aeval_eq_zero`.
+
 ## Main results
 
 * `minpoly.not_isUnit_aeval_of_dvd`: a factor `P` of positive degree of the minimal polynomial of
   `x` is not invertible at `x`.
 * `minpoly.aeval_ne_zero_of_minpoly_eq_mul`: if `minpoly A x = q * h` with `q` monic and not a
   unit, then `h(x) ≠ 0`.
+* `Polynomial.Monic.eq_minpoly_of_irreducible_of_aeval_eq_zero` identifies a monic irreducible
+  polynomial over an integrally closed domain with the minimal polynomial of a root in a
+  faithful algebra.
 -/
 
 public section
@@ -57,3 +66,18 @@ theorem aeval_ne_zero_of_minpoly_eq_mul {A B : Type*} [CommRing A] [Nontrivial A
   exact aeval_ne_zero_of_dvdNotUnit_minpoly hx hm ⟨hm.ne_zero, q, hqu, hh.trans (mul_comm _ _)⟩
 
 end minpoly
+
+namespace Polynomial.Monic
+
+/-- Over an integrally closed domain, a monic irreducible polynomial with a root in a
+faithful algebra is the root's minimal polynomial. The algebra may have zero divisors
+and need not be commutative. -/
+theorem eq_minpoly_of_irreducible_of_aeval_eq_zero {R B : Type*} [CommRing R] [IsDomain R]
+    [IsIntegrallyClosed R] [Ring B] [Algebra R B] [FaithfulSMul R B] {f : R[X]}
+    (hf : f.Monic) (hirr : Irreducible f) {x : B} (hx : aeval x f = 0) :
+    f = minpoly R x := by
+  refine minpoly.unique' R x hf hx fun q hq => or_iff_not_imp_left.mpr fun hn hroot => ?_
+  exact hf.not_dvd_of_degree_lt hn hq (hf.dvd_of_aeval_eq_zero (F := R)
+    (by rwa [Algebra.algebraMap_self, map_id]) hx hroot)
+
+end Polynomial.Monic

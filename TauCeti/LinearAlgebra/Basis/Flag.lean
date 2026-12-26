@@ -8,8 +8,11 @@ module
 public import Mathlib.LinearAlgebra.Basis.Flag
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Data.Fin.Crossing
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.Recursion
+import TauCeti.LinearAlgebra.Span.Flag
 
 /-!
 # Pivots of a subspace relative to a basis flag and Schubert cells
@@ -45,10 +48,27 @@ construct the Schubert cells or their closures as schemes.
 
 ## Main results
 
+* `Module.Basis.exists_flag_separating`: over a nontrivial Dedekind-finite semiring, a complete
+  flag spanned by subsets of a basis separates any two distinct vectors of that basis.
 * `Module.Basis.finrank_flag`: the flag subspace `F_k` has dimension `k`.
+* `Module.Basis.flag_eq_span_range_castLE`: `F_j` is the span of the first `j` basis vectors,
+  indexed by `Fin j`.
 * `Module.Basis.flag_baseChange`: the flag of a base-changed basis is the base change of the flag.
+* `Module.Basis.flag_reindex`: the flag of a reindexed basis.
+* `Module.Basis.flagPivots_mono`, `Module.Basis.flagPivots_congr`, `Module.Basis.flagPivots_map`:
+  pivots grow with the subspace, depend on the basis only through its flag, and are invariant under
+  linear equivalences.
+* `Module.Basis.mem_flagPivots_span_image`: the pivots of the span of some basis vectors are their
+  indices.
+* `Module.Basis.flag_eq_iff`: `b.flag = W` exactly when `b i ∈ W (i + 1) \ W i` for all `i`, for
+  subspaces `W 0 ≤ ⋯ ≤ W n` with `dim W i = i`.
+* `Module.Basis.exists_flag_eq`: vectors `v i ∈ W (i + 1) \ W i` form a basis with flag `W`.
 * `Module.Basis.finrank_inf_flag`: `dim (W ⊓ F_j)` is the number of pivots of `W` below `j`.
 * `Module.Basis.card_flagPivots`: `W` has `dim W` pivots.
+* `Module.Basis.flagPivots_span_image`: the span of the basis vectors `b i`, `i ∈ S`, has pivot
+  set `S`.
+* `Module.Basis.flagPivots_map_of_map_flag_eq`: a linear equivalence carrying one flag to another
+  preserves pivots.
 * `Module.Basis.flagPivots_eq_iff`, `Module.Basis.flagPivots_eq_image_iff`: the pivot set is the
   only set (or strictly increasing sequence) of indices counting the dimensions of `W ⊓ F_j`, so
   every subspace lies in exactly one Schubert cell.
@@ -132,6 +152,39 @@ section Semiring
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] {n : ℕ}
   (b : Basis (Fin n) R M) (W : Submodule R M)
 
+/-- A complete flag spanned by subsets of a basis separates any two distinct basis vectors.
+It suffices that the scalars form a nontrivial semiring in which every one-sided inverse is
+two-sided, as holds in particular for commutative semirings. -/
+theorem exists_flag_separating {ι : Type*} [Nontrivial R] [IsDedekindFiniteMonoid R]
+    (cb : Basis ι R M) (bas : Basis (Fin n) R M)
+    (hcoord : ∀ r, bas.flag r = Submodule.span R (cb '' {j | cb j ∈ bas.flag r}))
+    {a b : ι} (hab : a ≠ b) :
+    ∃ r, ¬ (cb a ∈ bas.flag r ↔ cb b ∈ bas.flag r) := by
+  by_contra! hsame
+  obtain ⟨i, ha, har⟩ := Fin.exists_not_castSucc_and_succ (fun r ↦ cb a ∈ bas.flag r)
+    (by simp [cb.ne_zero a]) (by simp)
+  have hb : cb b ∉ bas.flag i.castSucc := fun h ↦ ha ((hsame _).mpr h)
+  have hbr : cb b ∈ bas.flag i.succ := (hsame _).mp har
+  have hzero {j : ι} (hj : cb j ∉ bas.flag i.castSucc) {z : M} (hz : z ∈ bas.flag i.castSucc) :
+      cb.repr z j = 0 :=
+    cb.mem_span_image_iff_repr_eq_zero.mp (hcoord _ ▸ hz) j hj
+  rw [bas.flag_succ] at har hbr
+  obtain ⟨va, hva, ua, hua, hsum_a⟩ := Submodule.mem_sup.mp har
+  obtain ⟨vb, hvb, ub, hub, hsum_b⟩ := Submodule.mem_sup.mp hbr
+  obtain ⟨x, rfl⟩ := Submodule.mem_span_singleton.mp hva
+  obtain ⟨y, rfl⟩ := Submodule.mem_span_singleton.mp hvb
+  have hxa : x * cb.coord a (bas i) = 1 := by
+    simpa [Basis.coord_apply, hzero ha hua] using
+      congrArg (cb.coord a) hsum_a
+  have hxb : x * cb.coord b (bas i) = 0 := by
+    simpa [Basis.coord_apply, hab, hab.symm, hzero hb hua] using
+      congrArg (cb.coord b) hsum_a
+  have hyb : y * cb.coord b (bas i) = 1 := by
+    simpa [Basis.coord_apply, hzero hb hub] using
+      congrArg (cb.coord b) hsum_b
+  -- Both factors in the vanishing cross term are units.
+  exact ((IsUnit.of_mul_eq_one _ hxa).mul (IsUnit.of_mul_eq_one_right _ hyb)).ne_zero hxb
+
 open scoped Classical in
 /-- The pivots of a subspace `W` relative to the flag `b.flag` of a basis `b` indexed by `Fin n`:
 the indices `i` at which the flag `W ⊓ b.flag` jumps, that is, at which `W ⊓ b.flag i.succ` is not
@@ -196,15 +249,43 @@ theorem eq_zero_of_repr_flagPivots_eq_zero {x : M} (hx : x ∈ W)
     (h : ∀ i ∈ b.flagPivots W, b.repr x i = 0) : x = 0 := by
   simpa using mem_flag_of_repr_flagPivots_eq_zero (b := b) (k := 0) hx fun i hi _ ↦ h i hi
 
+/-- The coordinate subspace spanned by the basis vectors `b i`, `i ∈ S`, has pivot set `S`. -/
+@[simp]
+theorem flagPivots_span_image [Nontrivial R] (b : Basis (Fin n) R M) (S : Finset (Fin n)) :
+    b.flagPivots (span R (b '' S)) = S := by
+  ext i
+  rw [mem_flagPivots]
+  constructor
+  · rintro ⟨x, hx, -, hxi⟩
+    exact b.mem_span_image.mp hx (Finsupp.mem_support_iff.mpr hxi)
+  · exact fun hi ↦ ⟨b i, subset_span (Set.mem_image_of_mem b hi),
+      b.self_mem_flag Fin.castSucc_lt_succ, by simp⟩
+
+/-- A linear equivalence that carries the flag of `b` to the flag of `b'` carries a subspace to one
+with the same pivots. -/
+theorem flagPivots_map_of_map_flag_eq {M' : Type*} [AddCommMonoid M'] [Module R M']
+    {b' : Basis (Fin n) R M'} (e : M ≃ₗ[R] M')
+    (he : ∀ j, (b.flag j).map (e : M →ₗ[R] M') = b'.flag j)
+    (W : Submodule R M) :
+    b'.flagPivots (W.map (e : M →ₗ[R] M')) = b.flagPivots W := by
+  ext i
+  rw [mem_flagPivots_iff_not_le, mem_flagPivots_iff_not_le, ← he, ← he,
+    ← Submodule.map_inf _ e.injective, Submodule.map_le_map_iff_of_injective e.injective]
+
 /-- The `k`-th subspace of the flag of a basis indexed by `Fin n`, spanned by its first `k`
 vectors, has dimension `k`. -/
 @[simp]
 theorem finrank_flag [StrongRankCondition R] (b : Basis (Fin n) R M) (k : Fin (n + 1)) :
     finrank R (b.flag k) = k := by
-  rw [flag, Set.image_eq_range]
-  refine (finrank_span_eq_card (b.linearIndependent.comp _ Subtype.val_injective)).trans ?_
-  simp [Fintype.card_subtype, Fin.lt_def, Fin.card_filter_val_lt]
-  omega
+  have h : b.flag k = TauCeti.spanFlag R b k := by
+    simp only [flag, TauCeti.spanFlag_def, Fin.lt_def, Fin.val_castSucc]
+  rw [h, b.linearIndependent.finrank_spanFlag (Nat.lt_succ_iff.1 k.isLt)]
+
+/-- The member `b.flag j` of the flag of a basis `b` indexed by `Fin n` is the span of the first
+`j` basis vectors. -/
+theorem flag_eq_span_range_castLE (b : Basis (Fin n) R M) {j : ℕ} (hj : j ≤ n) :
+    b.flag ⟨j, Nat.lt_succ_of_le hj⟩ = span R (Set.range fun i : Fin j ↦ b (i.castLE hj)) := by
+  simp [flag, Set.range_comp' b, Fin.range_castLE, Fin.lt_def]
 
 /-- If `x` lies in the span of basis vectors `b (e j)` whose indices `e j` are all below `k`, then
 every index in the support of `b.repr x` is below `k`. -/
@@ -217,6 +298,42 @@ theorem lt_of_mem_support_repr_of_mem_span_range {k : ℕ} (b : Basis (Fin n) R 
   rcases hsupp hi with ⟨i', hi'⟩
   rw [← hi']
   exact he i'
+
+/-- The flag of a reindexed basis: for `e : ι ≃ Fin n`, `(b.reindex e).flag k` is spanned by the
+vectors `b i` with `e i < k`. -/
+theorem flag_reindex {ι : Type*} (b : Basis ι R M) (e : ι ≃ Fin n) (k : Fin (n + 1)) :
+    (b.reindex e).flag k = span R (b '' {i | (e i).castSucc < k}) := by
+  rw [flag, coe_reindex, Set.image_comp, e.symm.image_eq_preimage_symm, Equiv.symm_symm,
+    Set.preimage_ofPred_eq]
+
+/-- A larger subspace has more pivots. -/
+theorem flagPivots_mono : Monotone b.flagPivots := fun _ _ h _ hi ↦
+  mem_flagPivots_iff_not_le.mpr fun h' ↦
+    mem_flagPivots_iff_not_le.mp hi ((inf_le_inf_right _ h).trans h')
+
+/-- The pivots of a subspace depend on the basis only through its flag. -/
+theorem flagPivots_congr {e : Basis (Fin n) R M} (h : b.flag = e.flag) :
+    b.flagPivots W = e.flagPivots W := by
+  ext i
+  rw [mem_flagPivots_iff_not_le, mem_flagPivots_iff_not_le, h]
+
+/-- Pivots are invariant under linear equivalences: the pivots of `W.map g` relative to the flag of
+`b.map g` are those of `W` relative to the flag of `b`. -/
+@[simp]
+theorem flagPivots_map {M₂ : Type*} [AddCommMonoid M₂] [Module R M₂] (g : M ≃ₗ[R] M₂) :
+    (b.map g).flagPivots (W.map (g : M →ₗ[R] M₂)) = b.flagPivots W :=
+  flagPivots_map_of_map_flag_eq g (fun _ ↦ (flag_map ..).symm) W
+
+/-- The pivots of the coordinate subspace spanned by the basis vectors `b i`, `i ∈ s`, are the
+indices in `s`. -/
+@[simp]
+theorem mem_flagPivots_span_image [Nontrivial R] {s : Set (Fin n)} {i : Fin n} :
+    i ∈ b.flagPivots (span R (b '' s)) ↔ i ∈ s := by
+  refine ⟨fun hi ↦ ?_, fun hi ↦ mem_flagPivots.mpr ⟨b i, subset_span ⟨i, hi, rfl⟩,
+    b.self_mem_flag Fin.castSucc_lt_succ, by simp⟩⟩
+  obtain ⟨x, hx, -, hxi⟩ := mem_flagPivots.mp hi
+  by_contra his
+  exact hxi (b.mem_span_image_iff_repr_eq_zero.mp hx i his)
 
 end Semiring
 
@@ -237,6 +354,28 @@ section DivisionRing
 
 variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] {n : ℕ}
   {b : Basis (Fin n) K V} {W : Submodule K V}
+
+/-- Let `W₀ ≤ W₁ ≤ ⋯ ≤ Wₙ` be subspaces with `dim Wᵢ = i`. A basis `b` has the flag `W` exactly when
+`bᵢ ∈ Wᵢ₊₁ \ Wᵢ` for every `i < n`. -/
+theorem flag_eq_iff (b : Basis (Fin n) K V) {W : Fin (n + 1) → Submodule K V} (hW : Monotone W)
+    (hdim : ∀ i, finrank K (W i) = i) :
+    b.flag = W ↔ ∀ i : Fin n, b i ∈ W i.succ ∧ b i ∉ W i.castSucc := by
+  refine ⟨fun h i ↦ by simp [← h], fun h ↦ funext fun k ↦ ?_⟩
+  have : FiniteDimensional K V := b.finiteDimensional_of_finite
+  refine eq_of_le_of_finrank_eq (b.flag_le_iff.2 fun i hi ↦ ?_) (by rw [finrank_flag, hdim])
+  exact hW (Fin.castSucc_lt_iff_succ_le.1 hi) (h i).1
+
+/-- Let `W₀ ≤ W₁ ≤ ⋯ ≤ Wₙ` be subspaces of an `n`-dimensional space with `dim Wᵢ = i`. Vectors
+`vᵢ ∈ Wᵢ₊₁ \ Wᵢ`, one for each `i < n`, form a basis, whose flag is `W`. -/
+theorem exists_flag_eq [FiniteDimensional K V] (hn : finrank K V = n)
+    {W : Fin (n + 1) → Submodule K V} (hW : Monotone W) (hdim : ∀ i, finrank K (W i) = i)
+    {v : Fin n → V} (hv : ∀ i : Fin n, v i ∈ W i.succ ∧ v i ∉ W i.castSucc) :
+    ∃ b : Basis (Fin n) K V, ⇑b = v ∧ b.flag = W := by
+  have hli : LinearIndependent K v := TauCeti.linearIndependent_of_notMem_span_Iio fun i hi ↦
+    (hv i).2 <| span_le.2 (Set.forall_mem_image.2 fun j hj ↦
+      hW (Fin.succ_le_castSucc_iff.2 hj) (hv j).1) hi
+  have hb : ⇑(basisOfLinearIndependentOfCardEqFinrank' v hli (by simp [hn])) = v := by simp
+  exact ⟨_, hb, (flag_eq_iff _ hW hdim).2 (by simpa only [hb] using hv)⟩
 
 /-- Passing from `b.flag i.castSucc` to `b.flag i.succ`, the dimension of `W ⊓ b.flag` grows by
 one at a pivot of `W` and stays constant otherwise. -/
@@ -344,7 +483,7 @@ theorem existsUnique_flagEchelon (i : Fin n) :
       exact hji Fin.castSucc_lt_succ
   · rw [← sub_eq_zero]
     refine b.eq_zero_of_repr_flagPivots_eq_zero (W.sub_mem hx.1.1 hy.1.1) fun j hj ↦ ?_
-    rw [map_sub, Finsupp.sub_apply, hx.2 j hj, hy.2 j hj, sub_self]
+    rw [map_sub, sub_apply, hx.2 j hj, hy.2 j hj, sub_self]
 
 /-- The span of a family indexed by `S`, whose `s`-th member lies in `b.flag s.succ` and has the
 coordinates of `b s` at the indices in `S`, has pivot set `S`. -/
@@ -356,7 +495,9 @@ theorem flagPivots_span_eq {S : Finset (Fin n)} {v : S → V}
   · refine mem_flagPivots.mpr ⟨v ⟨s, hs⟩, subset_span (Set.mem_range_self _), hv ⟨s, hs⟩, ?_⟩
     rw [hv' ⟨s, hs⟩ s hs, Finsupp.single_eq_same]
     exact one_ne_zero
-  · rw [card_flagPivots, finrank_span_eq_card (linearIndependent_of_repr_eq_single hv'),
+  · rw [card_flagPivots, finrank_span_eq_card (b.linearIndependent_of_repr_eq_single
+        (j := Subtype.val) fun s t ↦
+          (hv' s t t.property).trans (Finsupp.single_apply_left Subtype.val_injective s t 1)),
       Fintype.card_coe]
 
 variable (b W) in
@@ -396,7 +537,9 @@ theorem flagEchelon_of_notMem {i : Fin n} (hi : i ∉ b.flagPivots W) : b.flagEc
 variable (b W) in
 theorem linearIndependent_flagEchelon :
     LinearIndependent K fun i : b.flagPivots W ↦ b.flagEchelon W i :=
-  linearIndependent_of_repr_eq_single fun _ _ hj ↦ repr_flagEchelon _ hj
+  b.linearIndependent_of_repr_eq_single (j := Subtype.val) fun s t ↦
+    (repr_flagEchelon (b := b) (W := W) s t.property).trans
+      (Finsupp.single_apply_left Subtype.val_injective s t 1)
 
 variable (b W) in
 /-- The reduced echelon basis vectors of `W` span `W`. -/
@@ -436,8 +579,8 @@ theorem repr_echelonRow_of_mem {S : Finset (Fin n)} (a : S.echelonFreeEntries �
   rw [repr_echelonRow, Finsupp.single_apply]
   by_cases hjs : j = s
   · simp [hjs]
-  · rw [ite_eq_right hjs, ite_eq_right (Ne.symm hjs),
-      dite_eq_right fun h ↦ (mem_echelonFreeEntries.mp h).2.2 hj]
+  · rw [ite_eq_right hjs, dite_eq_right fun h ↦ (mem_echelonFreeEntries.mp h).2.2 hj,
+      ite_eq_right hjs]
 
 theorem echelonRow_mem_flag (S : Finset (Fin n)) (a : S.echelonFreeEntries → R) (s : Fin n) :
     b.echelonRow S a s ∈ b.flag s.succ := by

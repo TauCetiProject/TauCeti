@@ -56,6 +56,11 @@ finite measures are additive.
   point measure on a standard Borel space, indexed by the naturals below its total count.
 * `TauCeti.PointMeasure.mem_localConfig`: for measurable singletons, the local configuration of
   a point measure in a window with compact closure consists of the points of positive mass there.
+* `TauCeti.PointMeasure.measurableSpace_eq_comap`: the σ-algebra of point measures is induced by
+  the coercion to measures.
+* `TauCeti.PointMeasure.exists_measurable_ae_eq`: a measurable family of measures that are almost
+  surely integer-valued and finite on compact sets has a version that is a measurable family of
+  point measures.
 * `TauCeti.PointMeasure.measurable_iff_count`: a family of point measures, with the measurable
   structure inherited from measure evaluation, is measurable exactly when its counts are.
 * `TauCeti.MarkedPointMeasure.measurable_iff`: a family of marked point measures, with the
@@ -212,10 +217,29 @@ theorem toMeasure_finsetSum {ι : Type*} (s : Finset ι) (ξ : ι → PointMeasu
 instance : MeasurableSpace (PointMeasure S) :=
   MeasurableSpace.comap toMeasure inferInstance
 
+/-- The σ-algebra of point measures is induced by the coercion to measures. -/
+theorem measurableSpace_eq_comap :
+    (inferInstance : MeasurableSpace (PointMeasure S)) =
+      MeasurableSpace.comap (toMeasure (S := S)) inferInstance := (rfl)
+
 /-- Measurability of a family of point measures is tested on its underlying measures. -/
 theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {N : Ω → PointMeasure S} :
     Measurable N ↔ Measurable fun ω ↦ (N ω : Measure S) :=
   measurable_comap_iff
+
+/-- An almost everywhere measurable family of measures whose members are almost surely
+integer-valued and finite on compact sets is almost surely equal to a measurable family of point
+measures. -/
+theorem exists_measurable_ae_eq {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {M : Ω → Measure S} (hM : AEMeasurable M P) (hint : ∀ᵐ ω ∂P, (M ω).IsIntegerValued)
+    (hfin : ∀ᵐ ω ∂P, IsFiniteMeasureOnCompacts (M ω)) :
+    ∃ N : Ω → PointMeasure S, Measurable N ∧ ∀ᵐ ω ∂P, (N ω : Measure S) = M ω := by
+  have hmem : ∀ᵐ ω ∂P, M ω ∈ range (toMeasure (S := S)) := by
+    filter_upwards [hint, hfin] with ω hω _ using ⟨mk (M ω) hω, toMeasure_mk _ _⟩
+  obtain ⟨M', hM', hrange, hMM'⟩ := hM.exists_ae_eq_range_subset hmem ⟨_, mem_range_self 0⟩
+  choose N hN using fun ω ↦ hrange (mem_range_self ω)
+  exact ⟨N, measurable_iff.2 (by simpa only [hN] using hM'),
+    hMM'.mono fun ω h ↦ (hN ω).trans h.symm⟩
 
 /-- Forgetting the point measure structure is measurable. -/
 @[fun_prop]
@@ -571,6 +595,15 @@ instance : CoeOut (MarkedPointMeasure S E) (Measure (S × E)) := ⟨toMeasure⟩
 
 instance (ξ : MarkedPointMeasure S E) : IsFiniteMeasureOnCompacts (ξ : Measure (S × E)).fst :=
   ξ.property.1
+
+/-- A marked point measure is σ-finite when its ground space is σ-compact. -/
+instance [SigmaCompactSpace S] (ξ : MarkedPointMeasure S E) :
+    SigmaFinite (ξ : Measure (S × E)) := by
+  -- The ground measure `Measure.fst` is by definition the image under `Prod.fst`, and it is
+  -- locally finite on the σ-compact space `S`.
+  have h : SigmaFinite (ξ : Measure (S × E)).fst := inferInstance
+  rw [Measure.fst] at h
+  exact SigmaFinite.of_map _ measurable_fst.aemeasurable h
 
 /-- The underlying measure of a marked point measure is integer-valued. -/
 theorem isIntegerValued (ξ : MarkedPointMeasure S E) :

@@ -9,9 +9,11 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.Data.Nat.Log
+public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Nat.Choose.Factorization
 import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Multinomial coefficients
@@ -26,12 +28,34 @@ import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
   moments it regroups the expansion of a `k`-th power of a sum of independent variables by the
   multiplicity with which each variable occurs. In particular, the number of words of length `k`
   in which each letter `c` occurs `α c` times is `Nat.multinomial univ α` when `∑ c, α c = k`,
-  and `0` otherwise (`Finset.card_filter_forall_card_filter_eq`). Summing `∏ j, f (t j)` over the
-  `k`-tuples with a fixed count vector `α` gives `Nat.multinomial univ α * ∏ i, f i ^ α i` when
+  and `0` otherwise (`Finset.card_filter_forall_card_filter_eq`). Likewise the maps from a finite
+  type `N` with fibres of prescribed sizes `v b` number `Nat.multinomial univ v` when
+  `∑ b, v b = card N` (`Nat.card_subtype_card_fiber_eq_multinomial`). Summing `∏ j, f (t j)` over
+  the `k`-tuples with a fixed count vector `α` gives `Nat.multinomial univ α * ∏ i, f i ^ α i` when
   `∑ i, α i = k`, and `0` otherwise (`TauCeti.sum_filter_card_filter_prod_eq`). Splitting the words
   of length `∑ i, D i` into consecutive blocks of lengths `D i` along `finSigmaFinEquiv`, the same
   sum over the words with a fixed count vector `d i` in each block `i` factors over the blocks
   (`TauCeti.sum_filter_card_filter_finSigmaFinEquiv_prod_eq`).
+* Multiplied by the factorials of its parts, the multinomial coefficient of a multiset of natural
+  numbers is the factorial of their sum (`Multiset.multinomial_mul_prod_factorial`).
+* Multiplied by the factorials of the multiplicities of a multiset `s`, `s.countPerms` is
+  `(card s)!` (`Multiset.countPerms_mul_prod_factorial`). It is the number of functions on a finite
+  type with `card s` elements whose multiset of values is `s`
+  (`Nat.card_subtype_map_univ_eq_countPerms`), and so, through `List.ofFn`, the number of lists
+  representing `s`, its orderings (`Multiset.natCard_coe_eq_countPerms`). Adding `k` copies of a
+  new element to `s` multiplies it by `(card s + k).choose k`
+  (`Multiset.countPerms_add_replicate`).
+* Repeating every part `f i` once for each element of a finite type `κ` multiplies the
+  multinomial coefficient of the total over `κ` by the `card κ`-th power of the original
+  coefficient (`Nat.multinomial_univ_comp_fst`). For two copies this is the count
+  `centralBinom n * multinomial(m)²` of closed lattice paths with `mⱼ` steps each way along the
+  `j`-th axis.
+
+## References
+
+* R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Cambridge University Press, 2012,
+  §1.2, (1.23) (p. 27 of the author's version of 15 July 2011), for the maps with prescribed fibre
+  sizes.
 -/
 
 public section
@@ -49,7 +73,7 @@ theorem factorization_multinomial_le_mul_log {ι : Type*} (s : Finset ι) (a : �
     · simp
     have hcard : 1 ≤ s.card := hs.card_pos
     rw [Nat.multinomial_cons hi, Nat.factorization_mul
-      (Nat.choose_pos (Nat.le_add_right _ _)).ne' (Nat.multinomial_pos s a).ne', Finsupp.add_apply,
+      (Nat.choose_pos (Nat.le_add_right _ _)).ne' (Nat.multinomial_pos s a).ne', add_apply,
       sum_cons, card_cons, Nat.add_sub_cancel]
     calc
       _ ≤ Nat.log p (a i + ∑ j ∈ s, a j) + (s.card - 1) * Nat.log p (a i + ∑ j ∈ s, a j) :=
@@ -98,6 +122,105 @@ theorem card_filter_forall_card_filter_eq {ι : Type*} [Fintype ι] [DecidableEq
   simp only [← funext_iff, sum_ite_eq', mem_piAntidiag, mem_univ, implies_true, and_true]
 
 end Finset
+
+namespace Multiset
+
+/-- **The factorial form of a multinomial coefficient**, without division: multiplied by the
+factorials of its parts `a₁, …, a_r`, it is the factorial of `a₁ + ⋯ + a_r`. This is Mathlib's
+`Nat.multinomial_spec` for multisets, and the case `q = 1` of
+`Multiset.qMultinomial_mul_prod_qFactorial`. -/
+theorem multinomial_mul_prod_factorial (m : Multiset ℕ) :
+    m.multinomial * (m.map Nat.factorial).prod = m.sum.factorial := by
+  induction m using Multiset.induction_on with
+  | empty => simp
+  | cons a m ih =>
+    rw [multinomial_cons, map_cons, prod_cons, sum_cons,
+      ← Nat.add_choose_mul_factorial_mul_factorial, Nat.choose_symm_add, ← ih]
+    ring
+
+/-- **The number of arrangements of a multiset**, with denominators cleared: multiplied by the
+factorials of the multiplicities, it is the factorial of the cardinality. -/
+theorem countPerms_mul_prod_factorial {α : Type*} [DecidableEq α] (s : Multiset α) :
+    s.countPerms * ∏ a ∈ s.toFinset, (s.count a).factorial = (card s).factorial := by
+  rw [countPerms, Finsupp.multinomial_eq, toFinsupp_support, Nat.mul_comm]
+  simpa using Nat.multinomial_spec s.toFinset s.toFinsupp
+
+/-- To arrange a multiset together with `k` copies of a new element, choose the places of the new
+element and arrange the multiset on the others. This is Mathlib's
+`Sym.countPerms_coe_fill_of_notMem` for multisets. -/
+theorem countPerms_add_replicate {α : Type*} [DecidableEq α] {s : Multiset α} {a : α}
+    (ha : a ∉ s) (k : ℕ) :
+    (s + replicate k a).countPerms = (card s + k).choose k * s.countPerms := by
+  simpa [Sym.coe_fill, Sym.coe_replicate] using Sym.countPerms_coe_fill_of_notMem (n := card s + k)
+    (m := ⟨k, by omega⟩) (s := Sym.mk s (by simp)) (x := a) (by simpa using ha)
+
+/-- **The arrangements of a multiset along a finite type**: if `s` has as many elements as `X`, the
+functions on `X` whose multiset of values is `s` number `s.countPerms`. -/
+theorem _root_.Nat.card_subtype_map_univ_eq_countPerms {X S : Type*} [Fintype X] [DecidableEq S]
+    {s : Multiset S} (hs : card s = Fintype.card X) :
+    Nat.card {u : X → S // Finset.univ.val.map u = s} = s.countPerms := by
+  refine Nat.eq_of_mul_eq_mul_right (Nat.prod_factorial_pos s.toFinset fun y ↦ s.count y) ?_
+  rw [Nat.card_subtype_map_univ_eq_mul_prod_factorial hs, s.countPerms_mul_prod_factorial, hs]
+
+/-- The number of lists `l` with `(l : Multiset α) = s`, that is, of the orderings of the
+elements of the multiset `s`, is `s.countPerms`, the multinomial coefficient of the multiplicities
+of `s`. -/
+theorem natCard_coe_eq_countPerms {α : Type*} [DecidableEq α] (s : Multiset α) :
+    Nat.card {l : List α // (l : Multiset α) = s} = s.countPerms := by
+  let e : {v : Fin s.card → α // Finset.univ.val.map v = s} ≃
+      {l : List α // (l : Multiset α) = s} :=
+    ((Equiv.vectorEquivFin α s.card).symm.subtypeEquiv fun v ↦ by
+      rw [Fin.univ_val_map, ← List.Vector.toList_ofFn]
+      unfold Equiv.vectorEquivFin
+      rfl).trans
+      (Equiv.subtypeSubtypeEquivSubtype fun h ↦ by
+        rw [← Multiset.coe_card, h])
+  rw [← Nat.card_congr e, Nat.card_subtype_map_univ_eq_countPerms (by simp)]
+
+end Multiset
+
+namespace Nat
+
+open Finset
+
+/-- **Maps with prescribed fibre sizes.** If the sizes `v b` add up to the number of elements of
+`N`, the maps `f : N → X` with exactly `v b` points over each `b` number the multinomial coefficient
+`(card N)! / ∏ b, (v b)!`. -/
+theorem card_subtype_card_fiber_eq_multinomial {N X : Type*} [Fintype N] [Fintype X]
+    [DecidableEq X] {v : X → ℕ} (hv : ∑ b, v b = Fintype.card N) :
+    Nat.card {f : N → X // ∀ b, #{a | f a = b} = v b} = multinomial univ v := by
+  -- Number the elements of `N`, so that the maps become words.
+  let e : {f : N → X // ∀ b, #{a | f a = b} = v b} ≃
+      {w : Fin (Fintype.card N) → X // ∀ b, #{i | w i = b} = v b} :=
+    ((Fintype.equivFin N).arrowCongr (Equiv.refl X)).subtypeEquiv fun f ↦ forall_congr' fun b ↦ by
+      rw [card_equiv (Fintype.equivFin N) (t := {i | f ((Fintype.equivFin N).symm i) = b})
+        (by simp)]
+      simp [Equiv.arrowCongr_apply]
+  rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype,
+    card_filter_forall_card_filter_eq, ite_eq_left hv]
+
+/-- **Repeating every part.** Repeating each part `f i` of a multinomial coefficient once for each
+`k : κ` gives the coefficient that first distributes the `card κ` copies of the total `∑ i, f i`,
+times the `card κ`-th power of the original coefficient: both count the words of length
+`card κ * ∑ i, f i` in the letters `ι × κ` in which `(i, k)` occurs `f i` times. -/
+theorem multinomial_univ_comp_fst {ι κ : Type*} [Fintype ι] [Fintype κ] (f : ι → ℕ) :
+    multinomial univ (fun c : ι × κ ↦ f c.1) =
+      multinomial univ (fun _ : κ ↦ ∑ i, f i) * multinomial univ f ^ Fintype.card κ := by
+  have hfac : ∏ c : ι × κ, (f c.1)! = (∏ i, (f i)!) ^ Fintype.card κ := by
+    rw [Fintype.prod_prod_type, ← prod_pow]
+    simp [prod_const]
+  have hsum : ∑ c : ι × κ, f c.1 = Fintype.card κ * ∑ i, f i := by
+    simp [Fintype.sum_prod_type, sum_mul, mul_comm]
+  -- The factorial of the repeated total, split into `card κ` blocks of size `∑ i, f i`.
+  have hconst : (∑ i, f i)! ^ Fintype.card κ * multinomial univ (fun _ : κ ↦ ∑ i, f i) =
+      (Fintype.card κ * ∑ i, f i)! := by
+    simpa [prod_const] using multinomial_spec univ (fun _ : κ ↦ ∑ i, f i)
+  refine Nat.eq_of_mul_eq_mul_left
+    (Finset.prod_pos (s := univ) fun (c : ι × κ) _ ↦ (f c.1).factorial_pos) ?_
+  rw [multinomial_spec, hsum, ← hconst, hfac, ← multinomial_spec univ f]
+  ring
+
+end Nat
 
 namespace TauCeti
 

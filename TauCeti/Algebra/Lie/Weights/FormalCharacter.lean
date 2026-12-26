@@ -206,7 +206,7 @@ theorem formalCharacter_eq_sum_single :
       simp only [Finsupp.single_apply]
       split
       · rename_i h
-        exact (hcw (hinj h)).elim
+        exact (hcw (hinj h.symm)).elim
       · rfl
     · simp
 
@@ -260,7 +260,7 @@ theorem formalCharacter_eq_zero_iff : formalCharacter K L M = 0 ↔ finrank K M 
     rw [h] at this
     simpa using this.symm
   · refine AddMonoidAlgebra.ext (Finsupp.ext fun χ ↦ ?_)
-    simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
     rw [formalCharacter_coeff_eq_zero_iff, genWeightSpace_eq_bot_iff_finrank_eq_zero]
     exact Nat.le_zero.mp (by
       simpa [h] using Submodule.finrank_le (genWeightSpace M (χ : L → K)).toSubmodule)
@@ -318,7 +318,7 @@ theorem formalCharacter_eq_sum_of_isInternal
     (h : DirectSum.IsInternal fun i ↦ (N i).toSubmodule) :
     formalCharacter K H M = ∑ i, formalCharacter K H (N i : Type w) := by
   refine AddMonoidAlgebra.ext (Finsupp.ext fun chi ↦ ?_)
-  rw [AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [AddMonoidAlgebra.coeff_sum, sum_apply]
   simp only [formalCharacter_coeff]
   rw [← Nat.cast_sum]
   refine congrArg _ ?_
@@ -361,7 +361,7 @@ theorem formalCharacter_eq_add_of_exact (f : M →ₗ⁅K,L⁆ N) (g : N →ₗ�
     formalCharacter K L N = formalCharacter K L M + formalCharacter K L P := by
   have : IsTriangularizable K L P := g.isTriangularizable_of_surjective hg
   refine AddMonoidAlgebra.ext (Finsupp.ext fun χ ↦ ?_)
-  simp only [formalCharacter_coeff, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+  simp only [formalCharacter_coeff, AddMonoidAlgebra.coeff_add, add_apply]
   exact_mod_cast (finrank_genWeightSpace_add_finrank_genWeightSpace_eq f g h hf hg
     (χ : L → K)).symm
 

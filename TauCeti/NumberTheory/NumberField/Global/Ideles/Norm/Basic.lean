@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
@@ -42,6 +43,8 @@ class group.
 
 ## Main results
 
+* `NumberField.IdeleGroup.mem_of_forall_ofCompletion_mem_of_forall_ofAdicCompletion_mem`: a closed
+  subgroup of the idele group contains an idele if it contains the local components of the idele.
 * `TauCeti.GlobalNumberFields.eventually_norm_ideleFiniteCoord_eq_one`: the finite coordinates of
   an idele have norm `1` at all but finitely many places.
 * `TauCeti.GlobalNumberFields.coe_ideleNorm`: the idele norm is the product of the normalized local
@@ -60,6 +63,9 @@ class group.
 * `TauCeti.GlobalNumberFields.ideleNorm_ideleNormSection`: the section is right inverse to the
   idele norm.
 * `TauCeti.GlobalNumberFields.ideleNorm_surjective`: every positive real number is an idele norm.
+* `TauCeti.GlobalNumberFields.exists_idele_norm_ideleInfiniteCoord_sq_eq`: over a totally
+  complex field, an idele with prescribed squared absolute values at the infinite places and
+  finite part `1`.
 * `TauCeti.GlobalNumberFields.coe_ideleNorm_eq_mixedEmbedding_norm_mul`: the idele norm of `z` is
   `|N_{K ⊗ ℝ/ℝ}(z_∞)| · ∏ᶠ v, ‖z_v‖`, where the infinite part `z_∞` is read in the mixed space.
 * `TauCeti.GlobalNumberFields.mixedEmbedding_norm_eq_ideleNorm`: for an idele whose finite part is
@@ -299,6 +305,40 @@ theorem NumberField.IdeleGroup.prod_ofCompletion_mul_ofFiniteIdele [NumberField 
     simp only [HeightOneSpectrum.coe_ideleFiniteCoord, IdeleGroup.coe_ofFiniteIdele,
       IdeleGroup.coe_toFiniteIdele]
 
+/-- The idele concentrated at a finite place `v` is the finite idele concentrated at `v`,
+extended by `1` at the infinite places. -/
+theorem IsDedekindDomain.HeightOneSpectrum.ofAdicCompletion_eq_ofFiniteIdele
+    (v : HeightOneSpectrum R) (u : (v.adicCompletion K)ˣ) :
+    IdeleGroup.ofAdicCompletion R K v u =
+      IdeleGroup.ofFiniteIdele R K (FiniteAdeleRing.unitsOfAdicCompletion K v u) :=
+  Units.ext (by
+    rw [IdeleGroup.val_ofAdicCompletion_apply, IdeleGroup.coe_ofFiniteIdele,
+      FiniteAdeleRing.coe_unitsOfAdicCompletion_apply])
+
+/-- A closed subgroup of the idele group contains an idele if it contains the local components of
+that idele, each extended by `1` at the other places. -/
+theorem NumberField.IdeleGroup.mem_of_forall_ofCompletion_mem_of_forall_ofAdicCompletion_mem
+    [NumberField K] {U : Subgroup (IdeleGroup R K)} (hU : IsClosed (U : Set (IdeleGroup R K)))
+    {x : IdeleGroup R K}
+    (hinf : ∀ w : InfinitePlace K, IdeleGroup.ofCompletion R K w (w.ideleInfiniteCoord x) ∈ U)
+    (hfin : ∀ v : HeightOneSpectrum R,
+      IdeleGroup.ofAdicCompletion R K v (v.ideleFiniteCoord x) ∈ U) :
+    x ∈ U := by
+  classical
+  rw [← IdeleGroup.prod_ofCompletion_mul_ofFiniteIdele x]
+  refine U.mul_mem (U.prod_mem fun w _ ↦ hinf w) ?_
+  refine Subgroup.mem_comap.1 <|
+    FiniteAdeleRing.mem_of_forall_unitsOfAdicCompletion_unitsProj_mem
+      (U := U.comap (IdeleGroup.ofFiniteIdele R K)) (x := IdeleGroup.toFiniteIdele R K x)
+      (hU.preimage (IdeleGroup.continuous_ofFiniteIdele R K)) fun v ↦ ?_
+  have h : FiniteAdeleRing.unitsProj K v (IdeleGroup.toFiniteIdele R K x) = v.ideleFiniteCoord x :=
+    Units.ext (by
+      rw [FiniteAdeleRing.coe_unitsProj_apply, IdeleGroup.coe_toFiniteIdele,
+        HeightOneSpectrum.coe_ideleFiniteCoord])
+  rw [h]
+  exact Subgroup.mem_comap.2
+    ((congrArg (· ∈ U) (v.ofAdicCompletion_eq_ofFiniteIdele _)).mp (hfin v))
+
 end Coordinates
 
 namespace TauCeti.GlobalNumberFields
@@ -366,6 +406,29 @@ theorem coe_ideleNorm_ofFiniteIdele (y : (FiniteAdeleRing (𝓞 K) K)ˣ) :
   simp only [InfinitePlace.ideleInfiniteCoord_ofFiniteIdele, Units.val_one, map_one,
     Finset.prod_const_one, one_mul, HeightOneSpectrum.ideleFiniteCoord_ofFiniteIdele,
     FiniteAdeleRing.coe_unitsProj_apply]
+
+/-- With finite component `1`, the idele norm is the product of the normalized absolute values of
+the infinite coordinates. -/
+theorem coe_ideleNorm_ofInfiniteIdele (a : (InfiniteAdeleRing K)ˣ) :
+    ((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 K) K a) : ℝ≥0) : ℝ) =
+      ∏ w, completionNormalizedAbsValue w ((a : InfiniteAdeleRing K) w) := by
+  have h (v : HeightOneSpectrum (𝓞 K)) :
+      ‖(v.ideleFiniteCoord (IdeleGroup.ofInfiniteIdele (𝓞 K) K a) : v.adicCompletion K)‖ = 1 := by
+    simp
+  rw [coe_ideleNorm]
+  simp only [h, finprod_one, mul_one]
+  refine Finset.prod_congr rfl fun w _ ↦ ?_
+  simp
+
+/-- For a totally complex field, the idele norm of an idele with infinite part `a` and finite part
+`1` is `∏_w ‖a_w‖²`. -/
+theorem coe_ideleNorm_ofInfiniteIdele_of_isTotallyComplex [IsTotallyComplex K]
+    (a : (InfiniteAdeleRing K)ˣ) :
+    ((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 K) K a) : ℝ≥0) : ℝ) =
+      ∏ w, ‖(a : InfiniteAdeleRing K) w‖ ^ 2 := by
+  rw [coe_ideleNorm_ofInfiniteIdele]
+  exact Finset.prod_congr rfl fun w _ ↦
+    w.completionNormalizedAbsValue_of_isComplex (IsTotallyComplex.isComplex w) _
 
 /-- The finite idele norm of an everywhere-integral unit is one. -/
 @[simp]
@@ -449,6 +512,17 @@ theorem principalSubgroup_le_ker_ideleNorm :
   rintro _ ⟨x, rfl⟩
   exact ideleNorm_unitEmbedding x
 
+/-- Left multiplication by a principal idele preserves the idele norm. -/
+@[simp]
+theorem ideleNorm_principal_mul (γ : IdeleGroup.principalSubgroup (𝓞 K) K)
+    (b : IdeleGroup (𝓞 K) K) :
+    ideleNorm ((γ : IdeleGroup (𝓞 K) K) * b) = ideleNorm b := by
+  rw [map_mul, MonoidHom.mem_ker.mp (principalSubgroup_le_ker_ideleNorm γ.property), one_mul]
+
+/-- The real-valued idele norm is strictly positive. -/
+theorem coe_ideleNorm_pos (b : IdeleGroup (𝓞 K) K) : 0 < ((ideleNorm b : ℝ≥0) : ℝ) :=
+  NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr (ideleNorm b).ne_zero)
+
 /-- On an idele concentrated at one finite place `v`, the idele norm is the norm of the `v`-adic
 coordinate. -/
 @[simp]
@@ -502,6 +576,29 @@ theorem ideleNorm_ideleNormSection (w : InfinitePlace K) (t : ℝ≥0ˣ) :
   Units.ext <| NNReal.eq <| by
     rw [ideleNormSection_apply, coe_ideleNorm_ofCompletion,
       completionNormalizedAbsValue_completionNormSection]
+
+open scoped NumberField.AdeleRing in
+/-- For positive reals `t w` indexed by the infinite places of a totally complex field there is
+an idele with squared absolute value `t w` at each infinite place `w`, finite part `1` and idele
+norm `∏ w, t w`. -/
+theorem exists_idele_norm_ideleInfiniteCoord_sq_eq
+    [IsTotallyComplex K] {t : InfinitePlace K → ℝ} (ht : ∀ w, 0 < t w) :
+    ∃ δ : IdeleGroup (𝓞 K) K,
+      (∀ w, ‖(w.ideleInfiniteCoord δ : w.Completion)‖ ^ 2 = t w) ∧ (δ : 𝔸[K]).2 = 1 ∧
+      ((ideleNorm δ : ℝ≥0) : ℝ) = ∏ w, t w := by
+  classical
+  let u (w : InfinitePlace K) : ℝ≥0ˣ := Units.mk0 (t w).toNNReal (Real.toNNReal_pos.2 (ht w)).ne'
+  have hu (w : InfinitePlace K) : ((u w : ℝ≥0) : ℝ) = t w := by
+    rw [Units.val_mk0, Real.coe_toNNReal _ (ht w).le]
+  refine ⟨∏ w, ideleNormSection K w (u w), fun w ↦ ?_, ?_, ?_⟩
+  · simp only [ideleNormSection_apply]
+    rw [InfinitePlace.ideleInfiniteCoord_prod_ofCompletion (R := 𝓞 K) w Finset.univ]
+    simp only [Finset.mem_univ, ↓reduceIte]
+    rw [← IsTotallyComplex.mult_eq w, ← InfinitePlace.completionNormalizedAbsValue_apply,
+      InfinitePlace.completionNormalizedAbsValue_completionNormSection, hu]
+  · rw [← IdeleGroup.coe_toFiniteIdele]
+    simp [ideleNormSection_apply, IdeleGroup.toFiniteIdele_ofCompletion]
+  · simp only [map_prod, ideleNorm_ideleNormSection, Units.coe_prod, NNReal.coe_prod, hu]
 
 /-! ### Continuity and surjectivity -/
 
@@ -567,6 +664,11 @@ private lemma continuous_ideleNormAux : Continuous (ideleNormAux (K := K)) := by
 theorem continuous_ideleNorm : Continuous (ideleNorm (K := K)) :=
   (MonoidHom.continuous_iff_continuous_val _).2 <|
     continuous_real_toNNReal.comp continuous_ideleNormAux
+
+/-- The real-valued idele norm `b ↦ ((ideleNorm b : ℝ≥0) : ℝ)` is continuous. -/
+theorem continuous_coe_ideleNorm :
+    Continuous (fun b : IdeleGroup (𝓞 K) K ↦ ((ideleNorm b : ℝ≥0) : ℝ)) :=
+  NNReal.continuous_coe.comp (Units.continuous_val.comp continuous_ideleNorm)
 
 /-- The idele norm is surjective: every positive real number is the idele norm of an idele
 concentrated at a single infinite place. -/

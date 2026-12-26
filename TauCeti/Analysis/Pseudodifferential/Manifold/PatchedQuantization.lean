@@ -75,6 +75,9 @@ manifold, using that the patched quantization is additive in the symbols
 * `TauCeti.exists_mulLeft_comp_comp_mulLeft_eq_sum_chartQuantization`: on a manifold of positive
   dimension, a classical pseudodifferential operator localized by cutoffs in two charts is a finite
   sum of chart quantizations of classical symbols of the same order.
+* `TauCeti.exists_forall_mulLeft_comp_comp_mulLeft_eq_sum_chartQuantization`: for compactly
+  supported `f` and `g`, `f P g = f (∑ᵢ Op_{eᵢ}(aᵢ)) g` with the symbols `aᵢ` of compressions of
+  `P` by cutoffs in charts, the same charts and cutoffs for every `P`.
 * `TauCeti.exists_eq_sum_chartQuantization`: on a compact manifold of positive dimension, every
   classical pseudodifferential operator of order `m` is a finite sum of chart quantizations of
   classical symbols of order `m`.
@@ -237,18 +240,15 @@ private theorem exists_sum_mulLeft_comp_comp_mulLeft_eq_sum_chartQuantization
         ∑ i, (e' i).chartQuantization (he' i) (φ' i) (ψ' i) (a i) := by
   choose a ha using fun i ↦ (mem_classicalPseudodifferentialOperators_iff.1 hP).2 (e i) (he i)
     (φ i) (ψ i)
-  choose φ₁ hφ₁ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (φ i).hasCompactSupport.isCompact (φ i).tsupport_subset
-  choose ψ₁ hψ₁ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (ψ i).hasCompactSupport.isCompact (ψ i).tsupport_subset
+  obtain ⟨φ₁, hφ₁⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) φ
+  obtain ⟨ψ₁, hψ₁⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) ψ
   -- Enumerate the pieces by `Fin k`.
   let eqv := (Fintype.equivFin ι).symm
   refine ⟨Fintype.card ι, fun j ↦ e (eqv j), fun j ↦ he (eqv j), fun j ↦ φ₁ (eqv j),
     fun j ↦ ψ₁ (eqv j), fun j ↦ a (eqv j), ?_⟩
   rw [eqv.sum_comp fun i ↦ (e i).chartQuantization (he i) (φ₁ i) (ψ₁ i) (a i)]
   exact Finset.sum_congr rfl fun i _ ↦ ((e i).chartQuantization_eq_mulLeft_comp_comp_mulLeft
-    (he i) (ha i) (fun y hy ↦ (hφ₁ i).1.self_of_nhdsSet y hy)
-    (fun y hy ↦ (hψ₁ i).1.self_of_nhdsSet y hy)).symm
+    (he i) (ha i) (hφ₁ i) (hψ₁ i)).symm
 
 /-- **A localized classical pseudodifferential operator is a finite sum of chart quantizations.**
 Let `P` be a classical pseudodifferential operator of order `m` on a manifold modelled on `ℝⁿ` with
@@ -275,6 +275,37 @@ theorem exists_mulLeft_comp_comp_mulLeft_eq_sum_chartQuantization
     exists_forall_mulLeft_comp_comp_mulLeft_eq_sum_mulLeft_comp_comp_mulLeft he ρ he' τ
   rw [hP' P]
   exact exists_sum_mulLeft_comp_comp_mulLeft_eq_sum_chartQuantization hP he'' φ ψ
+
+/-- **Splitting operators into chart quantizations of their symbols.** Let `f` and `g` be compactly
+supported smooth functions on a manifold modelled on `ℝⁿ` with `n ≠ 0`. There are finitely many
+charts `eᵢ` of the maximal atlas, with cutoffs `φᵢ`, `ψᵢ`, `φ₁ᵢ` and `ψ₁ᵢ` in their targets, such
+that for every classical pseudodifferential operator `P` of order `m`,
+`f P g = f (∑ᵢ Op_{eᵢ}(aᵢ)) g`. Here `aᵢ` is the symbol of the compression of `P` by `φᵢ` and `ψᵢ`,
+and its chart quantization is localized by `φ₁ᵢ` and `ψ₁ᵢ`. Unlike in
+`TauCeti.exists_mulLeft_comp_comp_mulLeft_eq_sum_chartQuantization`, the charts and cutoffs do not
+depend on `P`. -/
+theorem exists_forall_mulLeft_comp_comp_mulLeft_eq_sum_chartQuantization
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [NeZero n]
+    {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f)
+    (hg : HasCompactSupport g) :
+    ∃ (ι : Type u) (_ : Fintype ι) (e : ι → OpenPartialHomeomorph M (CoordinateSpace n))
+      (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (φ ψ φ₁ ψ₁ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)),
+      ∀ P : classicalPseudodifferentialOperators (n := n) (M := M) m,
+        LinearMap.mulLeft ℂ f ∘ₗ P.val ∘ₗ LinearMap.mulLeft ℂ g =
+          LinearMap.mulLeft ℂ f ∘ₗ
+            (∑ i, (e i).chartQuantization (he i) (φ₁ i) (ψ₁ i)
+              ((e i).chartCompressionSymbol (he i) (φ i) (ψ i) P)) ∘ₗ
+            LinearMap.mulLeft ℂ g := by
+  -- Split `f P g = f (∑ᵢ φᵢ P ψᵢ) g` along cutoffs in common charts; each `φᵢ P ψᵢ` is a chart
+  -- quantization of a chart compression symbol of `P`.
+  obtain ⟨ι, _, e, he, φ, ψ, hsplit⟩ :=
+    exists_forall_mulLeft_comp_comp_mulLeft_eq_of_hasCompactSupport hf hg
+  choose φ₁ ψ₁ hQ using fun i ↦
+    (e i).exists_forall_chartQuantization_chartCompressionSymbol_eq (m := m) (he i) (φ i) (ψ i)
+  refine ⟨ι, inferInstance, e, he, φ, ψ, φ₁, ψ₁, fun P ↦ ?_⟩
+  simp only [hQ]
+  exact hsplit P.val
 
 end FiniteSum
 
@@ -418,14 +449,13 @@ theorem exists_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators
   have he (i : ι) : e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
     IsManifold.chart_mem_maximalAtlas (c i)
   -- Cutoffs `χᵢ = 1` near `supp ρᵢ` and `ψᵢ = 1` near `supp χᵢ`, all supported in `Wᵢ`.
-  choose χ _ hχ hχW using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e i).target, (e i).open_target⟩) (ρ i).hasCompactSupport.isCompact (hW i).1
-    (hW i).2.1 (hW i).2.2
-  choose ψ _ hψ hψW using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e i).target, (e i).open_target⟩) (χ i).hasCompactSupport.isCompact (hW i).1
-    (hχW i) (hW i).2.2
+  choose χ _ hχ hχW using fun i ↦
+    (ρ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) ((hW i).1.mem_nhdsSet.2 (hW i).2.1)
+  choose ψ _ hψ hψW using fun i ↦
+    (χ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) (hχW i)
   have hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (χ i) ∪ tsupport (ψ i)) :=
-    hWf.subset fun i ↦ image_mono (union_subset (hχW i) (hψW i))
+    hWf.subset fun i ↦ image_mono
+      (union_subset (subset_of_mem_nhdsSet (hχW i)) (subset_of_mem_nhdsSet (hψW i)))
   -- The pullbacks of the `ρᵢ`, read as complex functions, add up to `1`.
   have hρ' (x : M) : ∑ᶠ i, (e i).complexCutoffPullback (he i) (ρ i) 1 x = 1 := by
     rw [finsum_complexCutoffPullback_one_apply he, hρ x, Complex.ofReal_one]

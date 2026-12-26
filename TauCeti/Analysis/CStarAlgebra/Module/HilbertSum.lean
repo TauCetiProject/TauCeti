@@ -27,7 +27,7 @@ Summability of `⟪x i, y i⟫_A` for two such families, and so the vector-space
 the Cauchy–Schwarz inequality in the finite sums `C⋆ᵐᵒᵈ(A, Π i : s, E i)`; completeness from the
 same finite sums, through which a coordinatewise limit is controlled uniformly.
 
-As in Mathlib's `lp`, the Hilbert direct sum is a submodule of the type synonym `PreLp E` of
+The Hilbert direct sum is a submodule of the type synonym `TauCeti.HilbertSumCarrier E` of
 `Π i, E i`, which carries no topology; the norm, the uniformity and the bornology are those of the
 C⋆-module norm `‖x‖ = √‖∑' i, ⟪x i, x i⟫_A‖`.
 
@@ -36,7 +36,9 @@ C⋆-module norm `‖x‖ = √‖∑' i, ⟪x i, x i⟫_A‖`.
 * `TauCeti.hilbertSum A E`: the Hilbert direct sum, with `TauCeti.mem_hilbertSum_iff`.
 * `CStarModule.norm_sum_inner_sq_le`: the Cauchy–Schwarz inequality for finite sums of inner
   products, and `CStarModule.summable_inner_of_summable_inner_self`: if the inner squares of two
-  families are summable, so are their inner products.
+  families are summable, so are their inner products. For one of the families it is enough that
+  the finite partial sums of the inner squares are bounded
+  (`CStarModule.summable_inner_of_forall_norm_sum_le`).
 * `TauCeti.hilbertSum.instCStarModule`, with `TauCeti.hilbertSum.inner_def` and
   `TauCeti.hilbertSum.hasSum_inner`: the Hilbert direct sum is a C⋆-module over `A`.
 * `TauCeti.hilbertSum.instCompleteSpace`: the Hilbert direct sum of complete modules is
@@ -45,7 +47,11 @@ C⋆-module norm `‖x‖ = √‖∑' i, ⟪x i, x i⟫_A‖`.
   whose adjoint is the coordinate projection `x ↦ x i` (`TauCeti.hilbertSum.adjoint_single_apply`).
   The inclusions are isometries with mutually orthogonal ranges.
 * `TauCeti.hilbertSum.hasSum_single`: every `x` is the sum `∑ i, single i (x i)`, and therefore
-  the finitely supported families are dense (`TauCeti.hilbertSum.dense_setOf_finite_support`).
+  the finitely supported families are dense (`TauCeti.hilbertSum.dense_setOf_finite_support`) and
+  a closed subspace containing every summand is everything
+  (`TauCeti.hilbertSum.eq_top_of_isClosed_of_single_mem`).
+* `TauCeti.hilbertSum.adjointableMap_ext`: an adjointable map out of the Hilbert direct sum is
+  determined by its restrictions to the summands.
 * `TauCeti.hilbertSum.piUnitary`: over a finite index set, the Hilbert direct sum is unitarily
   isomorphic to Mathlib's finite direct sum `C⋆ᵐᵒᵈ(A, Π i, E i)`.
 
@@ -107,26 +113,48 @@ theorem CStarModule.norm_sum_inner_sq_le (s : Finset ι) (x y : ∀ i, E i) :
   gcongr
   exact norm_inner_le C⋆ᵐᵒᵈ(A, Π i : s, E i)
 
+/-- If the finite partial sums of `∑ i, ⟪x i, x i⟫` are bounded in norm and the inner squares of `y`
+are summable, then the inner products `⟪x i, y i⟫` are summable. -/
+theorem CStarModule.summable_inner_of_forall_norm_sum_le {x y : ∀ i, E i} {C : ℝ}
+    (hx : ∀ s : Finset ι, ‖∑ i ∈ s, ⟪x i, x i⟫_A‖ ≤ C) (hy : Summable fun i ↦ ⟪y i, y i⟫_A) :
+    Summable fun i ↦ ⟪x i, y i⟫_A := by
+  have hC : 0 ≤ C := (norm_nonneg _).trans (hx ∅)
+  rw [summable_iff_vanishing_norm] at hy ⊢
+  intro ε hε
+  obtain ⟨s, hs⟩ := hy (ε ^ 2 / (C + 1)) (by positivity)
+  refine ⟨s, fun t ht ↦ lt_of_pow_lt_pow_left₀ 2 hε.le ?_⟩
+  calc ‖∑ i ∈ t, ⟪x i, y i⟫_A‖ ^ 2
+      ≤ ‖∑ i ∈ t, ⟪x i, x i⟫_A‖ * ‖∑ i ∈ t, ⟪y i, y i⟫_A‖ := norm_sum_inner_sq_le t x y
+    _ ≤ (C + 1) * ‖∑ i ∈ t, ⟪y i, y i⟫_A‖ := by gcongr; linarith [hx t]
+    _ < ε ^ 2 := (lt_div_iff₀' (by positivity)).mp (hs t ht)
+
 /-- If the inner squares of two families are summable, so are their inner products. -/
 theorem CStarModule.summable_inner_of_summable_inner_self {x y : ∀ i, E i}
     (hx : Summable fun i ↦ ⟪x i, x i⟫_A) (hy : Summable fun i ↦ ⟪y i, y i⟫_A) :
-    Summable fun i ↦ ⟪x i, y i⟫_A := by
-  classical
-  rw [summable_iff_vanishing_norm] at hx hy ⊢
-  intro ε hε
-  obtain ⟨sx, hsx⟩ := hx ε hε
-  obtain ⟨sy, hsy⟩ := hy ε hε
-  refine ⟨sx ∪ sy, fun t ht ↦ ?_⟩
-  rw [Finset.disjoint_union_right] at ht
-  refine lt_of_pow_lt_pow_left₀ 2 hε.le ?_
-  calc ‖∑ i ∈ t, ⟪x i, y i⟫_A‖ ^ 2
-      ≤ ‖∑ i ∈ t, ⟪x i, x i⟫_A‖ * ‖∑ i ∈ t, ⟪y i, y i⟫_A‖ := norm_sum_inner_sq_le t x y
-    _ < ε * ε := mul_lt_mul'' (hsx t ht.1) (hsy t ht.2) (norm_nonneg _) (norm_nonneg _)
-    _ = ε ^ 2 := (sq ε).symm
+    Summable fun i ↦ ⟪x i, y i⟫_A :=
+  summable_inner_of_forall_norm_sum_le (fun s ↦ CStarAlgebra.norm_le_norm_of_le_of_nonneg
+    (hx.sum_le_tsum s fun _ _ ↦ inner_self_nonneg)
+    (Finset.sum_nonneg fun _ _ ↦ inner_self_nonneg)) hy
 
 end FiniteSums
 
 namespace TauCeti
+
+section Carrier
+
+variable {ι : Type*} (E : ι → Type*) [∀ i, AddCommGroup (E i)]
+
+/-- The type synonym of `Π i, E i` that the Hilbert direct sum is a submodule of. It carries the
+algebraic structure of the product but no topology, so that the Hilbert direct sum does not
+inherit the product topology. -/
+@[expose] def HilbertSumCarrier : Type _ := ∀ i, E i
+
+instance : AddCommGroup (HilbertSumCarrier E) := inferInstanceAs (AddCommGroup (∀ i, E i))
+
+instance [∀ i, Module ℂ (E i)] : Module ℂ (HilbertSumCarrier E) :=
+  inferInstanceAs (Module ℂ (∀ i, E i))
+
+end Carrier
 
 section Module
 
@@ -136,22 +164,27 @@ variable (A : Type*) [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing
 
 /-- The **Hilbert direct sum** of a family `E` of Hilbert C⋆-modules over `A`: the families `x`
 with `x i ∈ E i` for which `∑ i, ⟪x i, x i⟫_A` is summable in `A`. It is a submodule of the
-type synonym `PreLp E` of `Π i, E i`, so that it does not inherit the product topology. -/
-noncomputable def hilbertSum : Submodule ℂ (PreLp E) where
+type synonym `HilbertSumCarrier E` of `Π i, E i`, so that it does not inherit the product
+topology. -/
+noncomputable def hilbertSum : Submodule ℂ (HilbertSumCarrier E) where
   carrier := {x | Summable fun i ↦ ⟪(x : ∀ i, E i) i, (x : ∀ i, E i) i⟫_A}
   add_mem' {x y} hx hy := by
     have hxy := summable_inner_of_summable_inner_self hx hy
     have hyx := summable_inner_of_summable_inner_self hy hx
-    simpa [add_add_add_comm] using (hx.add hxy).add (hyx.add hy)
-  zero_mem' := by simp
+    have h (i : ι) : ((x + y : HilbertSumCarrier E) : ∀ i, E i) i =
+        (x : ∀ i, E i) i + (y : ∀ i, E i) i := rfl
+    simpa [h, add_add_add_comm] using (hx.add hxy).add (hyx.add hy)
+  zero_mem' := by
+    have h (i : ι) : ((0 : HilbertSumCarrier E) : ∀ i, E i) i = 0 := rfl
+    simp [h]
   smul_mem' c x hx := by
-    have h (i : ι) : ((c • x : PreLp E) : ∀ i, E i) i = c • (x : ∀ i, E i) i := rfl
+    have h (i : ι) : ((c • x : HilbertSumCarrier E) : ∀ i, E i) i = c • (x : ∀ i, E i) i := rfl
     simpa [h, inner_smul_left_complex, smul_smul] using hx.const_smul (c * starRingEnd ℂ c)
 
 variable {A E}
 
 /-- A family lies in the Hilbert direct sum exactly when its inner squares are summable. -/
-theorem mem_hilbertSum_iff {x : PreLp E} :
+theorem mem_hilbertSum_iff {x : HilbertSumCarrier E} :
     x ∈ hilbertSum A E ↔ Summable fun i ↦ ⟪(x : ∀ i, E i) i, (x : ∀ i, E i) i⟫_A :=
   Iff.rfl
 
@@ -159,14 +192,14 @@ namespace hilbertSum
 
 /-- An element of the Hilbert direct sum is a family `x` with `x i ∈ E i`. -/
 instance instDFunLike : DFunLike (hilbertSum A E) ι E where
-  coe x := (x : PreLp E)
+  coe x := (x : HilbertSumCarrier E)
   coe_injective _ _ h := Subtype.ext h
 
 @[ext]
 theorem ext {x y : hilbertSum A E} (h : ∀ i, x i = y i) : x = y :=
   DFunLike.ext _ _ h
 
-@[simp] theorem mk_apply (x : ∀ i, E i) (hx : (x : PreLp E) ∈ hilbertSum A E) (i : ι) :
+@[simp] theorem mk_apply (x : ∀ i, E i) (hx : (x : HilbertSumCarrier E) ∈ hilbertSum A E) (i : ι) :
     (⟨x, hx⟩ : hilbertSum A E) i = x i := rfl
 
 /-- The inner squares of an element of the Hilbert direct sum are summable. -/
@@ -206,8 +239,8 @@ theorem coe_sub (x y : hilbertSum A E) : ⇑(x - y) = ⇑x - ⇑y := rfl
 theorem coe_smul (c : ℂ) (x : hilbertSum A E) : ⇑(c • x) = c • ⇑x := rfl
 
 /-- The Hilbert direct sum is closed under the coordinatewise action of `A`. -/
-theorem coeff_smul_mem (a : A) {x : PreLp E} (hx : x ∈ hilbertSum A E) :
-    ((fun i ↦ a • (x : ∀ i, E i) i : ∀ i, E i) : PreLp E) ∈ hilbertSum A E := by
+theorem coeff_smul_mem (a : A) {x : HilbertSumCarrier E} (hx : x ∈ hilbertSum A E) :
+    ((fun i ↦ a • (x : ∀ i, E i) i : ∀ i, E i) : HilbertSumCarrier E) ∈ hilbertSum A E := by
   refine mem_hilbertSum_iff.mpr ?_
   simpa [CStarModule.inner_smul_left, mul_assoc] using (hx.mul_left a).mul_right (star a)
 
@@ -334,8 +367,8 @@ instance instCompleteSpace [∀ i, CompleteSpace (E i)] : CompleteSpace (hilbert
     refine (norm_restrict_coe_le _ s).trans ?_
     rw [← dist_eq_norm, dist_comm]
     exact (hN m hm n hn).le
-  have hgmem : (g : PreLp E) ∈ hilbertSum A E := summable_inner_self_of_approx g fun ε hε ↦
-    (key ε hε).elim fun N hN ↦ ⟨f N, hN N le_rfl⟩
+  have hgmem : (g : HilbertSumCarrier E) ∈ hilbertSum A E :=
+    summable_inner_self_of_approx g fun ε hε ↦ (key ε hε).elim fun N hN ↦ ⟨f N, hN N le_rfl⟩
   refine ⟨⟨g, hgmem⟩, Metric.tendsto_atTop.mpr fun ε hε ↦ ?_⟩
   obtain ⟨N, hN⟩ := key (ε / 2) (by positivity)
   refine ⟨N, fun n hn ↦ lt_of_pow_lt_pow_left₀ 2 hε.le ?_⟩
@@ -366,7 +399,7 @@ variable [DecidableEq ι]
 
 /-- A family with a single nonzero coordinate lies in the Hilbert direct sum. -/
 theorem single_mem (i : ι) (x : E i) :
-    (Pi.single i x : PreLp E) ∈ hilbertSum A E := by
+    (Pi.single i x : HilbertSumCarrier E) ∈ hilbertSum A E := by
   refine mem_hilbertSum_iff.mpr (summable_of_ne_finset_zero (s := {i}) fun j hj ↦ ?_)
   simp [Pi.single_eq_of_ne (Finset.notMem_singleton.mp hj)]
 
@@ -457,6 +490,24 @@ theorem hasSum_single (x : hilbertSum A E) : HasSum (fun i ↦ single A E i (x i
     by_cases hj : j ∈ s <;> simp [hj]
   simp_rw [key]
   simpa using ((tendsto_const_nhds (x := ⟪x, x⟫_A)).sub (hasSum_inner x x)).norm.sqrt
+
+/-- A norm-closed subspace of the Hilbert direct sum that contains the image of every summand is
+the whole module. -/
+theorem eq_top_of_isClosed_of_single_mem {N : Submodule ℂ (hilbertSum A E)}
+    (hN : IsClosed (N : Set (hilbertSum A E))) (h : ∀ i x, single A E i x ∈ N) :
+    N = ⊤ :=
+  eq_top_iff.mpr fun x _ ↦ hN.mem_of_tendsto (hasSum_single x)
+    (Eventually.of_forall fun _ ↦ N.sum_mem fun i _ ↦ h i (x i))
+
+/-- Adjointable maps out of the Hilbert direct sum that agree on every summand are equal. -/
+@[ext]
+theorem adjointableMap_ext {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F]
+    [CStarModule A F] {S S' : AdjointableMap A (hilbertSum A E) F}
+    (h : ∀ i, S.comp (single A E i) = S'.comp (single A E i)) : S = S' :=
+  AdjointableMap.ext fun x ↦ ((hasSum_single x).map S S.continuous).unique <| by
+    convert (hasSum_single x).map S' S'.continuous using 1
+    funext i
+    simpa using DFunLike.congr_fun (h i) (x i)
 
 end Single
 

@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.BigOperators.Finset.ProductWeight
 
 /-!
 # Multilinear interpolation of lattice functions
@@ -103,12 +104,7 @@ theorem interpWeight_nonneg {θ : Fin n → ℝ} (h0 : ∀ i, 0 ≤ θ i) (h1 : 
 /-- At the lower corner of a cell, `θ = 0`, only the vertex `j` itself has nonzero weight. -/
 theorem interpWeight_zero (s : Finset (Fin n)) :
     interpWeight 0 s = if s = ∅ then 1 else 0 := by
-  classical
-  rw [interpWeight]
-  split_ifs with hs
-  · simp [hs]
-  · obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.1 hs
-    rw [Finset.prod_eq_zero hi (by simp), zero_mul]
+  simpa [interpWeight_def, eq_comm] using Finset.prod_indicator_mul_prod_compl_eq_ite (R := ℝ) s ∅
 
 /-! ### Lattice cells -/
 
@@ -197,6 +193,18 @@ theorem interp_def (h : ℝ) (v : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ
       ∑ s, interpWeight (interpFrac h x) s • v (interpIndex h x + latticeIndicator s) := by
   rw [interp]
 
+/-- In one dimension the interpolant is `(1 − θ) v(j) + θ v(j + 1)`. -/
+theorem interp_fin_one (h : ℝ)
+    (v : (Fin 1 → ℤ) → E) (x : EuclideanSpace ℝ (Fin 1)) :
+    interp h v x = (1 - interpFrac h x 0) • v (interpIndex h x) +
+      interpFrac h x 0 • v (interpIndex h x + 1) := by
+  have huniv : (Finset.univ : Finset (Finset (Fin 1))) = {∅, {0}} := by decide
+  have hc : ({0} : Finset (Fin 1))ᶜ = ∅ := by decide
+  have hone : latticeIndicator ({0} : Finset (Fin 1)) = 1 := by
+    funext i
+    simp [Subsingleton.elim i 0]
+  simp [interp_def, huniv, interpWeight_def, hc, hone]
+
 /-- At a point in the lower corner of its cell, the interpolant is the value of `v` at that
 corner. -/
 theorem interp_eq_of_interpFrac_eq_zero {h : ℝ} (v : (Fin n → ℤ) → E)
@@ -264,6 +272,12 @@ noncomputable def interpLinearMap (h : ℝ) :
     interp h (v - w) x = interp h v x - interp h w x := by
   rw [← interpLinearMap_apply, map_sub, Pi.sub_apply, interpLinearMap_apply,
     interpLinearMap_apply]
+
+/-- A linear map commutes with the interpolant. -/
+@[simp] theorem map_interp {E' : Type*} [AddCommGroup E'] [Module ℝ E'] (L : E →ₗ[ℝ] E') (h : ℝ)
+    (v : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ (Fin n)) :
+    L (interp h v x) = interp h (fun j ↦ L (v j)) x := by
+  simp only [interp_def, map_sum, map_smul]
 
 /-! ### Translations and difference quotients -/
 

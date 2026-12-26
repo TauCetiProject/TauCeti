@@ -52,10 +52,15 @@ of the structure sheaf of `Spec` over basic opens
 ## Main results
 
 * `AlgebraicGeometry.Proj.map_congr`: `Proj.map f` depends only on `f`.
+* `AlgebraicGeometry.Proj.map_asHomogeneousIdeal`: the point map contracts homogeneous primes.
+* `AlgebraicGeometry.Proj.preimage_map_zeroLocus`: inverse images of zero loci are defined by
+  the images of their equations.
 * `AlgebraicGeometry.Proj.SpecMap_awayLift_awayι_eq`: the point of `Proj A` defined by `φ` on the
   chart `D₊(f)` agrees with the one defined on the chart `D₊(g)`.
 * `AlgebraicGeometry.Proj.SpecMap_awayLift_awayι_comp_map`: `Proj.map f` sends the point defined
   by `φ` on the chart `D₊(f s)` to the point defined by `φ ∘ f` on the chart `D₊(s)`.
+* `AlgebraicGeometry.Proj.exists_awayι_comp_map`: for `t = f s`, `Proj.map f` maps the chart at `t`
+  to the chart at `s` by the ring map sending `a / sⁿ` to `f a / tⁿ`.
 * `AlgebraicGeometry.Proj.pullback_fst_awayι_comp_eq_snd_comp`: morphisms out of two standard
   charts agree on their overlap if they agree on the chart of the product.
 * `AlgebraicGeometry.Proj.top_le_awayι_preimage_basicOpen`: the chart morphism maps into
@@ -65,12 +70,24 @@ of the structure sheaf of `Spec` over basic opens
   computes pullback along `g ≫ Proj.awayι` using `g.appTop`.
 * `AlgebraicGeometry.Proj.toSpecΓ_SpecMap_awayToSection_appLE_awayι`: on an open mapped into
   a standard chart, the morphism factors through its affine spectrum by pulling back the chart ring.
+* `AlgebraicGeometry.Proj.fromSpec_eq_SpecMap_awayToSection_awayι`: the inclusion of an affine open
+  `W ≤ D₊(t)` factors through the chart at `t` by the ring map restricting a fraction `a / tⁿ` to
+  `W`. For `W = D₊(t)` there is no restriction (`AlgebraicGeometry.Proj.fromSpec_basicOpen`).
 * `AlgebraicGeometry.Proj.map_toSpecZero`: `Proj.map f` lies over `Spec` of the degree-zero part
   of `f`.
+* `AlgebraicGeometry.Proj.basicOpen_eq_bot_iff_isNilpotent`: for `f` homogeneous of positive degree,
+  `D₊(f)` is empty exactly when `f` is nilpotent.
+* `AlgebraicGeometry.Proj.awayι_eq_awayι`: the chart `Spec A_{(f)} ⟶ Proj A` does not depend on the
+  degree in which `f` is regarded as homogeneous.
 * `AlgebraicGeometry.Proj.le_basicOpen_pow`: `D₊(f) ≤ D₊(fⁿ)` for every `n : ℕ`.
 * `AlgebraicGeometry.Proj.basicOpen_awayToSection_mk`: on the chart `D₊(f)`, the function `g / fⁿ`
   is invertible exactly on `D₊(fg)`; its values in the localizations are given by
   `AlgebraicGeometry.Proj.val_awayToSection_mk_apply`.
+* `AlgebraicGeometry.Proj.map_awayToSection_mk_eq_map_awayToSection_mk`: the functions `g / fⁿ`
+  and `g' / f'ⁿ'` agree on `D₊(f) ⊓ D₊(f')` when `fⁿ g' = f'ⁿ' g`. If `A` is a domain,
+  `AlgebraicGeometry.Proj.map_awayToSection_mk_eq_iff` is the equivalence, on any nonempty open.
+* `AlgebraicGeometry.Proj.exists_awayToSection_mk_eq`: finitely many sections on `D₊(f)` are
+  fractions with a common denominator `fᴺ`.
 * `AlgebraicGeometry.Proj.toSpecZero_preimage_basicOpen`: the inverse image of the basic open
   `D(r)` of a degree-zero element under `Proj A ⟶ Spec A₀` is the standard open `D₊(r)`.
 * `AlgebraicGeometry.Proj.toSpecZero_appLE_basicOpen`: on `D₊(f)`, the functions pulled back
@@ -162,6 +179,28 @@ theorem toSpecΓ_SpecMap_awayToSection_appLE_awayι {X : Scheme.{u}} (g : X ⟶ 
     ← basicOpenToSpec, ← basicOpenIsoSpec_hom 𝒜 _ ht hd, awayι, Category.assoc,
     Iso.hom_inv_id_assoc, Scheme.Hom.resLE_comp_ι]
 
+/-- An affine open `W` contained in the standard open `D₊(t)` maps to `Proj 𝒜` through the chart
+`Spec 𝒜_(t)`, by the ring map that restricts a fraction `a / tⁿ` to `W`. -/
+theorem fromSpec_eq_SpecMap_awayToSection_awayι {t : A} {d : ℕ} (ht : t ∈ 𝒜 d) (hd : 0 < d)
+    {W : (Proj 𝒜).Opens} (hW : IsAffineOpen W) (h : W ≤ basicOpen 𝒜 t) :
+    hW.fromSpec = Spec.map (awayToSection 𝒜 t ≫ (Proj 𝒜).presheaf.map (homOfLE h).op) ≫
+      awayι 𝒜 t ht hd := by
+  have : IsIso W.toSpecΓ := by rw [← hW.isoSpec_hom]; infer_instance
+  rw [← cancel_epi W.toSpecΓ, hW.toSpecΓ_fromSpec]
+  -- `toSpecΓ_SpecMap_awayToSection_appLE_awayι` for the identity of `Proj 𝒜`
+  have := toSpecΓ_SpecMap_awayToSection_appLE_awayι (𝟙 (Proj 𝒜)) ht hd (V := W) h
+  rw [Category.comp_id, Scheme.Hom.id_appLE] at this
+  exact this.symm
+
+/-- The standard open `D₊(t)` maps to `Proj 𝒜` through the chart `Spec 𝒜_(t)`, by the ring map
+from `𝒜_(t)` to the sections over `D₊(t)`. -/
+theorem fromSpec_basicOpen {t : A} {d : ℕ} (ht : t ∈ 𝒜 d) (hd : 0 < d)
+    (hU : IsAffineOpen (basicOpen 𝒜 t)) :
+    hU.fromSpec = Spec.map (awayToSection 𝒜 t) ≫ awayι 𝒜 t ht hd := by
+  have hid : (Proj 𝒜).presheaf.map (homOfLE (le_refl (basicOpen 𝒜 t))).op = 𝟙 _ :=
+    (Proj 𝒜).presheaf.map_id _
+  rw [fromSpec_eq_SpecMap_awayToSection_awayι ht hd hU le_rfl, hid, Category.comp_id]
+
 /-- Pullback through a projective affine chart evaluates its localized coordinate sections
 by the morphism to the spectrum of the chart ring. -/
 theorem comp_awayι_appLE_awayToSection {Y : Scheme.{u}} {t : A} {d : ℕ}
@@ -210,6 +249,46 @@ theorem SpecMap_awayLift_awayι_comp_map {R : Type u} [CommRing R] (f : 𝒜 →
   subst hst
   rw [awayι_comp_map _ _ hd _ hs, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
     Away.lift_comp_map]
+
+/-- The standard chart of `Proj ℬ` at `t = f s` followed by `Proj.map f` factors through the chart
+at `s` by the map sending `a / sⁿ` to `f a / tⁿ`. This is `Proj.awayι_comp_map` for an element `t`
+that is only propositionally equal to `f s`. -/
+theorem exists_awayι_comp_map (f : 𝒜 →+*ᵍ ℬ)
+    (hf : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map f) {s : A} {t : B}
+    {d : ℕ} (hd : 0 < d) (hs : s ∈ 𝒜 d) (ht : t ∈ ℬ d) (hst : f s = t) :
+    ∃ θ : Away 𝒜 s →+* Away ℬ t,
+      awayι ℬ t ht hd ≫ map f hf = Spec.map (CommRingCat.ofHom θ) ≫ awayι 𝒜 s hs hd ∧
+        ∀ (n : ℕ) (a : A) (ha : a ∈ 𝒜 (n • d)),
+          θ (Away.mk 𝒜 hs n a ha) = Away.mk ℬ ht n (f a) (f.map_mem ha) := by
+  subst hst
+  exact ⟨Away.map f s, awayι_comp_map f hf hd s hs, fun n a ha ↦ Away.map_mk f s hs n a ha⟩
+
+section PointMap
+
+open _root_.ProjectiveSpectrum HomogeneousIdeal
+
+/-- The point map on projective spectra pulls homogeneous primes back along the graded map. -/
+@[simp]
+theorem map_asHomogeneousIdeal (f : 𝒜 →+*ᵍ ℬ)
+    (hf : irrelevant ℬ ≤ (irrelevant 𝒜).map f) (y : ProjectiveSpectrum ℬ) :
+    (Proj.map f hf y : ProjectiveSpectrum 𝒜).asHomogeneousIdeal =
+      y.asHomogeneousIdeal.comap f :=
+  -- Mathlib's `Proj.map` uses `ProjectiveSpectrum.comap f hf` as its base map,
+  -- whose `toFun` is `ProjectiveSpectrum.comapFun f hf`.
+  ProjectiveSpectrum.comapFun_asHomogeneousIdeal f hf y
+
+/-- The inverse image of a projective zero locus is cut out by the images of its equations. -/
+theorem preimage_map_zeroLocus (f : 𝒜 →+*ᵍ ℬ)
+    (hf : irrelevant ℬ ≤ (irrelevant 𝒜).map f) (I : Ideal A) :
+    Proj.map f hf ⁻¹' (zeroLocus 𝒜 I) = zeroLocus ℬ (I.map f.toRingHom) := by
+  refine Set.ext fun (y : ProjectiveSpectrum ℬ) ↦ ?_
+  refine (mem_zeroLocus 𝒜 (Proj.map f hf y) I).trans ?_
+  rw [map_asHomogeneousIdeal f hf y]
+  refine Iff.trans ?_ (mem_zeroLocus ℬ y _).symm
+  exact (Ideal.map_le_iff_le_comap (f := f.toRingHom) (I := I)
+    (K := y.asHomogeneousIdeal.toIdeal)).symm
+
+end PointMap
 
 /-- `Proj.map f` lies over `Spec` of the ring homomorphism `𝒜 0 →+* ℬ 0` induced by `f` on the
 degree-zero parts. -/
@@ -385,6 +464,28 @@ theorem le_basicOpen_pow (f : A) (n : ℕ) :
     basicOpen 𝒜 f ≤ basicOpen 𝒜 (f ^ n) :=
   fun x hx hpow ↦ hx (x.isPrime.mem_of_pow_mem n hpow)
 
+/-- For `f` homogeneous of positive degree, the standard open `D₊(f)` is empty exactly when `f` is
+nilpotent. -/
+theorem basicOpen_eq_bot_iff_isNilpotent {f : A} {m : ℕ} (hf : f ∈ 𝒜 m) (hm : 0 < m) :
+    basicOpen 𝒜 f = ⊥ ↔ IsNilpotent f := by
+  refine ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ eq_bot_iff.mpr ?_⟩
+  · have : IsEmpty (Spec (.of (Away 𝒜 f))) := by
+      rw [← opensRange_awayι 𝒜 f hf hm] at h
+      exact ⟨fun x ↦ TopologicalSpace.Opens.mem_bot.mp (h.le ⟨x, rfl⟩)⟩
+    have : Subsingleton (Away 𝒜 f) := PrimeSpectrum.isEmpty_iff_subsingleton.mp this
+    have h1 : (0 : Localization.Away f) = 1 := by
+      rw [← val_zero (𝒜 := 𝒜), Subsingleton.elim (0 : Away 𝒜 f) 1, val_one]
+    exact (IsLocalization.subsingleton_iff (M := .powers f)).mp (subsingleton_of_zero_eq_one h1)
+  · simpa [hn] using le_basicOpen_pow 𝒜 f n
+
+variable (𝒜) in
+/-- The standard chart `Spec A_{(f)} ⟶ Proj A` does not depend on the degree in which `f` is
+regarded as homogeneous. (Only `f = 0` is homogeneous of two different degrees.) -/
+theorem awayι_eq_awayι {f : A} {m n : ℕ} (hf : f ∈ 𝒜 m) (hm : 0 < m) (hf' : f ∈ 𝒜 n) (hn : 0 < n) :
+    awayι 𝒜 f hf hm = awayι 𝒜 f hf' hn := by
+  rw [← basicOpenIsoSpec_inv_ι, ← basicOpenIsoSpec_inv_ι, Iso.inv_comp_eq, basicOpenIsoSpec_hom,
+    ← basicOpenIsoSpec_hom 𝒜 f hf' hn, Iso.hom_inv_id_assoc]
+
 /-- Two morphisms out of the standard charts `D₊(f)` and `D₊(g)` of `Proj A` agree on the overlap
 `D₊(f) ×_{Proj A} D₊(g)` as soon as they agree on the chart `D₊(fg)`, embedded in both through the
 localization maps `A_{(f)} → A_{(fg)}` and `A_{(g)} → A_{(fg)}`. This is the compatibility
@@ -406,6 +507,67 @@ theorem val_awayToSection_mk_apply {f : A} {d : ℕ} (hf : f ∈ 𝒜 d) (n : �
     ((awayToSection 𝒜 f (Away.mk 𝒜 hf n g hg)).val x).val =
       Localization.mk g ⟨f ^ n, fun h ↦ x.property (x.val.isPrime.mem_of_pow_mem n h)⟩ :=
   (rfl)
+
+/-- On `D₊(f) ⊓ D₊(f')`, the functions `g / fⁿ` and `g' / f'ⁿ'` agree when
+`fⁿ g' = f'ⁿ' g`. -/
+theorem map_awayToSection_mk_eq_map_awayToSection_mk {f f' : A} {d d' : ℕ} (hf : f ∈ 𝒜 d)
+    (hf' : f' ∈ 𝒜 d') (n n' : ℕ) (g g' : A) (hg : g ∈ 𝒜 (n • d)) (hg' : g' ∈ 𝒜 (n' • d'))
+    (h : f ^ n * g' = f' ^ n' * g) :
+    (Proj 𝒜).presheaf.map (homOfLE (inf_le_left : basicOpen 𝒜 f ⊓ basicOpen 𝒜 f' ≤ _)).op
+        (awayToSection 𝒜 f (Away.mk 𝒜 hf n g hg)) =
+      (Proj 𝒜).presheaf.map (homOfLE (inf_le_right : basicOpen 𝒜 f ⊓ basicOpen 𝒜 f' ≤ _)).op
+        (awayToSection 𝒜 f' (Away.mk 𝒜 hf' n' g' hg')) := by
+  refine Proj.ext _ _ _ (funext fun x ↦ val_injective _ ?_)
+  refine (val_awayToSection_mk_apply _ _ _ _ ⟨x.val, x.property.1⟩).trans
+    ((Localization.mk_eq_mk_iff.mpr ?_).trans
+      (val_awayToSection_mk_apply _ _ _ _ ⟨x.val, x.property.2⟩).symm)
+  exact Localization.r_iff_exists.mpr ⟨1, by simp [h, mul_comm]⟩
+
+/-- **Equality of fractions on a nonempty open.** On a nonempty open contained in `D₊(f)` and in
+`D₊(f')`, the functions `g / fⁿ` and `g' / f'ⁿ'` on `Proj` of a graded domain agree if and only if
+`fⁿ g' = f'ⁿ' g`. -/
+theorem map_awayToSection_mk_eq_iff [IsDomain A] {f f' : A} {d d' : ℕ} (hf : f ∈ 𝒜 d)
+    (hf' : f' ∈ 𝒜 d') (n n' : ℕ) (g g' : A) (hg : g ∈ 𝒜 (n • d)) (hg' : g' ∈ 𝒜 (n' • d'))
+    {V : (Proj 𝒜).Opens} [Nonempty V] (hV : V ≤ basicOpen 𝒜 f) (hV' : V ≤ basicOpen 𝒜 f') :
+    (Proj 𝒜).presheaf.map (homOfLE hV).op (awayToSection 𝒜 f (Away.mk 𝒜 hf n g hg)) =
+        (Proj 𝒜).presheaf.map (homOfLE hV').op (awayToSection 𝒜 f' (Away.mk 𝒜 hf' n' g' hg')) ↔
+      f ^ n * g' = f' ^ n' * g := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨x⟩ := ‹Nonempty V›
+    have hx := congrArg (fun s : Γ(Proj 𝒜, V) ↦ (s.val x).val) h
+    replace hx := (val_awayToSection_mk_apply hf n g hg ⟨x.val, hV x.property⟩).symm.trans
+      (hx.trans (val_awayToSection_mk_apply hf' n' g' hg' ⟨x.val, hV' x.property⟩))
+    obtain ⟨c, hc⟩ := Localization.r_iff_exists.mp (Localization.mk_eq_mk_iff.mp hx)
+    exact (mul_left_cancel₀ (fun h0 ↦ c.property (by rw [h0]; exact Ideal.zero_mem _)) hc).symm
+  · have := congrArg ((Proj 𝒜).presheaf.map (homOfLE (le_inf hV hV')).op)
+      (map_awayToSection_mk_eq_map_awayToSection_mk hf hf' n n' g g' hg hg' h)
+    simpa only [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp] using this
+
+/-- On the standard open of a homogeneous element of positive degree, finitely many sections have a
+common denominator: they are `cⱼ / fᴺ` with `N` positive. -/
+theorem exists_awayToSection_mk_eq {ι : Type*} [Finite ι] {f : A} {d : ℕ} (hf : f ∈ 𝒜 d)
+    (hd : 0 < d) (s : ι → Γ(Proj 𝒜, basicOpen 𝒜 f)) :
+    ∃ N ≠ 0, ∃ c : ι → 𝒜 (N • d), ∀ j, s j =
+      awayToSection 𝒜 f (Away.mk 𝒜 hf N (c j) (c j).property) := by
+  cases nonempty_fintype ι
+  have hs (j : ι) : ∃ n c, ∃ hc : c ∈ 𝒜 (n • d), s j = awayToSection 𝒜 f (Away.mk 𝒜 hf n c hc) := by
+    obtain ⟨y, hy⟩ := (ConcreteCategory.bijective_of_isIso (basicOpenIsoAway 𝒜 f hf hd).hom).2 (s j)
+    obtain ⟨n, c, hc, rfl⟩ := Away.mk_surjective 𝒜 hf y
+    exact ⟨n, c, hc, hy.symm⟩
+  choose n c hc hs using hs
+  let N := Finset.univ.sup n + 1
+  have hN (j : ι) : N - n j + n j = N :=
+    Nat.sub_add_cancel ((Finset.le_sup (Finset.mem_univ j)).trans (Nat.le_succ _))
+  refine ⟨N, Nat.succ_ne_zero _, fun j ↦ ⟨f ^ (N - n j) * c j, ?_⟩, fun j ↦ ?_⟩
+  · have := SetLike.mul_mem_graded (SetLike.pow_mem_graded (N - n j) hf) (hc j)
+    rwa [← add_smul, hN] at this
+  · rw [hs]
+    congr 1
+    refine val_injective _ ?_
+    rw [Away.val_mk, Away.val_mk, Localization.mk_eq_mk_iff, Localization.r_iff_exists]
+    refine ⟨1, ?_⟩
+    simp only [OneMemClass.coe_one, one_mul]
+    rw [← mul_assoc, ← pow_add, add_comm (n j), hN]
 
 /-- On the standard chart `D₊(f)`, the function `g / fⁿ` is invertible exactly on `D₊(fg)`. -/
 theorem basicOpen_awayToSection_mk {f : A} {d : ℕ} (hf : f ∈ 𝒜 d) (n : ℕ) (g : A)

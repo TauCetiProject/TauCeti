@@ -101,12 +101,10 @@ private theorem injective_fderiv_comp_of_inner_mfderiv {F : Type*} [NormedAddCom
     Function.Injective (fderiv ℝ (Φ ∘ f) x) := by
   have hΦ : MDifferentiableAt I 𝓘(ℝ, V) Φ (f x) :=
     mdifferentiableAt_of_inner_mfderiv fun v ↦ hinner v v
-  refine (injective_iff_map_eq_zero _).2 fun a ha ↦ hfD ?_
-  have h0 := hinner (mfderiv 𝓘(ℝ, F) I f x a) (mfderiv 𝓘(ℝ, F) I f x a)
-  rw [← fderiv_comp_apply_eq_mfderiv hΦ hf, ha] at h0
-  have hw : mfderiv 𝓘(ℝ, F) I f x a = 0 :=
-    inner_self_eq_zero.1 (h0.symm.trans (inner_zero_left _))
-  exact hw.trans (map_zero _).symm
+  intro a b hab
+  refine ((injective_mfderiv_of_inner_mfderiv fun v ↦ hinner v v).comp hfD) ?_
+  rw [fderiv_comp_apply_eq_mfderiv hΦ hf, fderiv_comp_apply_eq_mfderiv hΦ hf] at hab
+  exact hab
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I 1 M]
 
@@ -148,15 +146,12 @@ private theorem euclideanHausdorffMeasure_image_eq_riemannianVolume_of_subset_ch
     rw [L.hasFDerivAt.hasMFDerivAt.mfderiv]
     exact ⟨L, rfl⟩
   have hf {y : F} (hy : y ∈ s) := mdifferentiableAt_of_isInvertible_mfderiv (hfD hy)
-  have hΦ {y : F} (hy : y ∈ s) : MDifferentiableAt I 𝓘(ℝ, V) Φ (f y) :=
-    mdifferentiableAt_of_inner_mfderiv fun v ↦ hinner (f y) (hfu hy) v v
   -- Compare the change of variables formula for `f` with the area formula for `Φ ∘ f`.
   let b := EuclideanSpace.basisFun (Fin (Module.finrank ℝ E)) ℝ
   have hvol := b.toBasis.setLIntegral_riemannianVolume_image_of_injOn (I := I)
     (by simp) hs hinjf (fun y hy ↦ hf hy) (fun _ ↦ 1)
   simp only [lintegral_one, Measure.restrict_apply_univ, mul_one, b.addHaar_eq_volume, hfs] at hvol
   have harea := lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image hs
-    (fun y hy ↦ ((hΦ hy).comp y (hf hy)).differentiableAt)
     (fun y hy ↦ injective_fderiv_comp_of_inner_mfderiv (hf hy) (hfD hy).injective
       (hinner (f y) (hfu hy)))
     (hinj.comp hinjf hfu)

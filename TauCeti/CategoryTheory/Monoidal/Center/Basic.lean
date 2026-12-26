@@ -14,18 +14,26 @@ A half-braiding `b : HalfBraiding X` on an object `X` of a monoidal category `C`
 family of isomorphisms `b.β U : X ⊗ U ≅ U ⊗ X`, monoidal in `U`. This file records consequences of
 these axioms that Mathlib does not state: the component at the unit object is forced to be the
 composite of the unitors, the inverse components are again monoidal and natural in `U`, and
-contracting `U ⊗ X ⊗ V` against the unit does not depend on which way `X` is moved out.
+contracting `U ⊗ X ⊗ V` against the unit does not depend on which way `X` is moved out. It also
+gives basic facts about the Drinfeld centre: its forgetful functor is faithful, and its braiding is
+computed by half-braidings.
 
 ## Main declarations
 
-* `CategoryTheory.HalfBraiding.β_tensorUnit_hom`: a half-braiding at the unit is the composite of
-  the unitors;
+* `CategoryTheory.HalfBraiding.β_tensorUnit_hom` and
+  `CategoryTheory.HalfBraiding.β_tensorUnit_inv`: a half-braiding at the unit is the composite of
+  the unitors, and so is its inverse;
+* `CategoryTheory.HalfBraiding.β_hom_comp_tensorHom_comp_leftUnitor_hom`: contracting both
+  inputs of a half-braiding to the tensor unit removes the half-braiding;
 * `CategoryTheory.HalfBraiding.monoidal_inv`: the inverse of a half-braiding at a tensor product,
   computed from the factors;
+* `CategoryTheory.HalfBraiding.whiskerRight_comp_β_tensor`: a morphism that commutes with
+  half-braidings at `U` and at `U'` does so at `U ⊗ U'`;
 * `CategoryTheory.HalfBraiding.naturality_inv`: naturality of the inverse of a half-braiding;
 * `CategoryTheory.HalfBraiding.inv_whiskerRight_comp_whiskerLeft`: for `g : U ⊗ V ⟶ 𝟙_ C`,
   contracting `U ⊗ X ⊗ V` with `g` after moving `X` to the left of `U` agrees with doing so after
   moving `X` to the right of `V`;
+* `CategoryTheory.Center.instFaithfulForget`: the forgetful functor from the centre is faithful;
 * `CategoryTheory.Center.mkIso`: an isomorphism in the centre from an isomorphism of underlying
   objects commuting with the half-braidings;
 * `CategoryTheory.Center.braiding_hom_f'` and `CategoryTheory.Center.braiding_inv_f'`: the
@@ -70,6 +78,24 @@ theorem β_tensorUnit_hom : (b.β (𝟙_ C)).hom = (ρ_ X).hom ≫ (λ_ X).inv :
   rw [← cancel_mono (λ_ X).hom]
   simpa [whiskerRight_id] using congrArg (fun f ↦ (ρ_ _).inv ≫ f ≫ (ρ_ _).hom) h₃
 
+/-- The inverse of a half-braiding at the unit object is the composite of the unitors. -/
+@[simp]
+theorem β_tensorUnit_inv : (b.β (𝟙_ C)).inv = (λ_ X).hom ≫ (ρ_ X).inv :=
+  Iso.inv_ext (by simp)
+
+/-- Contracting both inputs to the tensor unit removes the half-braiding. -/
+theorem β_hom_comp_tensorHom_comp_leftUnitor_hom {U : C}
+    (e : X ⟶ 𝟙_ C) (f : U ⟶ 𝟙_ C) :
+    (b.β U).hom ≫ (f ⊗ₘ e) ≫ (λ_ (𝟙_ C)).hom =
+      (e ⊗ₘ f) ≫ (λ_ (𝟙_ C)).hom := by
+  calc
+    _ = X ◁ f ≫ (ρ_ X).hom ≫ e := by
+      rw [tensorHom_def, Category.assoc, ← b.naturality_assoc, b.β_tensorUnit_hom]
+      simp
+    _ = _ := by
+      simp only [tensorHom_def', whiskerRight_id, Category.assoc]
+      monoidal
+
 /-- The inverse of a half-braiding at a tensor product, computed from the factors. -/
 @[simp]
 theorem monoidal_inv (U U' : C) :
@@ -78,6 +104,18 @@ theorem monoidal_inv (U U' : C) :
         (α_ _ _ _).hom := by
   apply Iso.inv_ext
   simp [b.monoidal]
+
+/-- If a morphism commutes with half-braidings at `U` and at `U'`, then it does so at `U ⊗ U'`. -/
+theorem whiskerRight_comp_β_tensor {X Y : C} (bX : HalfBraiding X) (bY : HalfBraiding Y) (f : X ⟶ Y)
+    {U U' : C} (hU : f ▷ U ≫ (bY.β U).hom = (bX.β U).hom ≫ U ◁ f)
+    (hU' : f ▷ U' ≫ (bY.β U').hom = (bX.β U').hom ≫ U' ◁ f) :
+    f ▷ (U ⊗ U') ≫ (bY.β (U ⊗ U')).hom = (bX.β (U ⊗ U')).hom ≫ (U ⊗ U') ◁ f := by
+  rw [bX.monoidal, bY.monoidal]
+  calc
+    _ = 𝟙 _ ⊗≫ (f ▷ U ≫ (bY.β U).hom) ▷ U' ⊗≫ U ◁ (bY.β U').hom ⊗≫ 𝟙 _ := by monoidal
+    _ = 𝟙 _ ⊗≫ (bX.β U).hom ▷ U' ⊗≫ U ◁ (f ▷ U' ≫ (bY.β U').hom) ⊗≫ 𝟙 _ := by
+      rw [hU]; monoidal
+    _ = _ := by rw [hU']; monoidal
 
 /-- Naturality of the inverse of a half-braiding. -/
 @[reassoc (attr := simp)]
@@ -103,6 +141,11 @@ theorem inv_whiskerRight_comp_whiskerLeft {U V : C} (g : U ⊗ V ⟶ 𝟙_ C) :
 end HalfBraiding
 
 namespace Center
+
+/-- The forgetful functor from the centre is faithful: a morphism of the centre is determined by
+its underlying morphism. -/
+instance instFaithfulForget : (forget C).Faithful where
+  map_injective h := ext _ _ h
 
 /-- Construct an isomorphism in the Drinfeld centre from an isomorphism of underlying objects
 commuting with the half-braidings. Unlike `CategoryTheory.Center.isoMk`, whose inverse has

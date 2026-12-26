@@ -87,6 +87,12 @@ surface is connected (`TauCeti.HeegaardRegionSystem.IsSurfaceConnected`) when an
 * `TauCeti.HeegaardRegionSystem.maslovIndex_alphaComponentDomain`: its Maslov index is
   `χ(C) + k(C)`, and `TauCeti.HeegaardRegionSystem.maslovIndex_alphaComponentDomain_eq_two`: it is
   two when `C` is a sphere with holes.
+* `TauCeti.HeegaardRegionSystem.basepoint_injective_of_sameAlphaComponent`: basepoints which lie in
+  distinct components of `Σ - α` lie in distinct regions.
+* `TauCeti.HeegaardRegionSystem.sum_smul_alphaComponentDomain_basepoint_apply_mem`: when the
+  basepoints picked out by a family lie in distinct components of `Σ - α`, a combination of the
+  domains of their components with coefficients in a set containing `0` has its values in that
+  set.
 * `TauCeti.HeegaardRegionSystem.isDomainBetween_self_iff_sub_sum_smul_mem_periodicDomains`: a
   domain from `x` to `x` is a periodic domain plus `∑ᵢ n_{zᵢ}(E) A(zᵢ)`.
 * `TauCeti.HeegaardRegionSystem.maslovIndex_one_eq_two_mul_card`: in a balanced diagram the
@@ -143,6 +149,12 @@ theorem sameAlphaComponent_mapRegion_id_iff {Basepoint' : Type*} (b : Basepoint'
     (H.mapRegion Function.surjective_id b).SameAlphaComponent r r' ↔
       H.SameAlphaComponent r r' := by
   simp only [sameAlphaComponent_iff, Function.id_comp]
+
+/-- Replacing the basepoints does not change the components of `Σ - α`. -/
+@[simp]
+theorem sameAlphaComponent_withBasepoints_iff {B : Type*} (b : B → Region) {r r' : Region} :
+    (H.withBasepoints b).SameAlphaComponent r r' ↔ H.SameAlphaComponent r r' :=
+  Iff.rfl
 
 /-- **Elimination principle for components of `Σ - α`.** A function of the regions taking the same
 value on the two sides of every `β`-arc takes the same value on two regions of a common
@@ -281,6 +293,12 @@ theorem alphaComponentDomain_mapRegion_id {Basepoint' : Type*} (b : Basepoint' �
       H.alphaComponentDomain r₀ := by
   simp only [alphaComponentDomain, sameAlphaComponent_mapRegion_id_iff]
 
+/-- Replacing the basepoints does not change the domains of the components of `Σ - α`. -/
+@[simp]
+theorem alphaComponentDomain_withBasepoints {B : Type*} (b : B → Region) (r₀ : Region) :
+    (H.withBasepoints b).alphaComponentDomain r₀ = H.alphaComponentDomain r₀ :=
+  (rfl)
+
 variable (H)
 
 /-- The domain of a component of `Σ - α` has no `β`-boundary. -/
@@ -396,6 +414,13 @@ theorem alphaComponentBoundaryCount_def (r₀ : Region) :
         #{i | ∃ p, H.alpha p = i ∧ H.SameAlphaComponent (H.alphaRight p) r₀} :=
   (rfl)
 
+/-- Replacing the basepoints does not change the number of boundary circles of a component of
+`Σ` cut along the `α`-curves. -/
+@[simp]
+theorem alphaComponentBoundaryCount_withBasepoints {B : Type*} (b : B → Region) (r₀ : Region) :
+    (H.withBasepoints b).alphaComponentBoundaryCount r₀ = H.alphaComponentBoundaryCount r₀ :=
+  (rfl)
+
 /-- The point measure of the domain of a component of `Σ - α` at every generator is half the
 number of boundary circles of the component: the point of the generator on a boundary circle sees
 two of its four corners in the component. -/
@@ -440,6 +465,14 @@ theorem alphaComponentEuler_def (χ : Region → ℤ) (r₀ : Region) :
       ∑ r, χ r * H.alphaComponentDomain r₀ r - ∑ p, H.alphaComponentDomain r₀ (H.betaLeft p) :=
   (rfl)
 
+/-- Replacing the basepoints does not change the Euler characteristic of a component of `Σ` cut
+along the `α`-curves. -/
+@[simp]
+theorem alphaComponentEuler_withBasepoints {B : Type*} (b : B → Region) (χ : Region → ℤ)
+    (r₀ : Region) :
+    (H.withBasepoints b).alphaComponentEuler χ r₀ = H.alphaComponentEuler χ r₀ :=
+  (rfl)
+
 variable [DecidableEq Region]
 
 /-- The Euler measure of the domain of a component of `Σ - α` is the Euler characteristic of the
@@ -478,6 +511,14 @@ section Balanced
 variable {H} [Fintype Basepoint]
 
 omit [Fintype Basepoint] in
+/-- When distinct basepoints lie in distinct components of `Σ - α`, they lie in distinct
+regions. -/
+theorem basepoint_injective_of_sameAlphaComponent
+    (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z') :
+    Function.Injective H.basepoint :=
+  fun z z' h => hz z z' (h ▸ .refl _)
+
+omit [Fintype Basepoint] in
 /-- When the basepoints picked out by `ι` lie in distinct components of `Σ - α`, the combination
 `∑ᵢ cᵢ A(z_{ι i})` of the domains of their components takes the value `cⱼ` on the component of the
 basepoint `z_{ι j}`. -/
@@ -490,6 +531,24 @@ theorem sum_smul_alphaComponentDomain_basepoint_apply {W : Type*} [Fintype W] {�
       rw [alphaComponentDomain_of_not_sameAlphaComponent fun h => hij (hι _ _ (h.symm.trans hr)),
         smul_zero]) (fun h => absurd (mem_univ j) h),
     alphaComponentDomain_of_sameAlphaComponent hr, smul_eq_mul, mul_one]
+
+omit [Fintype Basepoint] in
+/-- When the basepoints picked out by `ι` lie in distinct components of `Σ - α`, a combination
+`∑ᵢ cᵢ A(z_{ι i})` of the domains of their components, with coefficients in a set `s` containing
+`0`, has its values in `s`. -/
+theorem sum_smul_alphaComponentDomain_basepoint_apply_mem {W : Type*} [Fintype W]
+    {ι : W → Basepoint}
+    (hι : ∀ i j, H.SameAlphaComponent (H.basepoint (ι i)) (H.basepoint (ι j)) → i = j)
+    {s : Set ℤ} (h0 : 0 ∈ s) {c : W → ℤ} (hc : ∀ i, c i ∈ s) (r : Region) :
+    (∑ i, c i • H.alphaComponentDomain (H.basepoint (ι i))) r ∈ s := by
+  by_cases h : ∃ i, H.SameAlphaComponent r (H.basepoint (ι i))
+  · obtain ⟨i, hr⟩ := h
+    rw [sum_smul_alphaComponentDomain_basepoint_apply hι c hr]
+    exact hc i
+  · rw [Finset.sum_apply, sum_eq_zero fun i _ => by
+      rw [Pi.smul_apply, alphaComponentDomain_of_not_sameAlphaComponent fun hr => h ⟨i, hr⟩,
+        smul_zero]]
+    exact h0
 
 omit [Fintype Basepoint] in
 /-- When the basepoints picked out by `ι` lie in distinct components of `Σ - α`, the domains of the

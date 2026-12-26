@@ -139,9 +139,9 @@ theorem isNondegenerate_primaryComponent (hA : A.IsNondegenerate) {p : ℕ}
     calc
       p ^ k • A.pairing (x.val - y.val) z =
           (p ^ k • A.pairing (x.val - y.val)) z :=
-        (AddMonoidHom.nsmul_apply _ _ _).symm
+        (smul_apply _ _ _).symm
       _ = (0 : CharacterModule A) z := hmap.symm
-      _ = 0 := AddMonoidHom.zero_apply z
+      _ = 0 := zero_apply z
   · rw [← map_nsmul (A.pairing (x.val - y.val))]
     have hz := ordCompl_natCard_nsmul_mem_primaryComponent A p z
     have heval := DFunLike.congr_fun hxy

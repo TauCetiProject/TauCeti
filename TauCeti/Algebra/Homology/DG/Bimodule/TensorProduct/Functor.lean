@@ -86,17 +86,13 @@ theorem tensorObj_hom_ext {P : DGBimoduleCat hA hC} {f g : tensorObj M N ⟶ P}
   | ht m n => exact h m n
   | ha x y hx hy => simp only [map_add, hx, hy]
 
--- Transport the graded actions to the internal gradings used by balanced tensors.
-local instance (M : DGBimoduleCat.{uR, uA, uB, uM} hA hB) :
-    SetLike.GradedSMul (InternalGrading.ofDecomposition ℬ).opposite.piece
-      (InternalGrading.ofDecomposition M.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance (N : DGBimoduleCat.{uR, uB, uC, uN} hB hC) :
-    SetLike.GradedSMul ℬ (InternalGrading.ofDecomposition N.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
+/-- A morphism out of a tensor product of DG bimodules is additive on finite sums of pure tensors.
+This is `map_sum`, read through the underlying modules: on a concrete tensor product, the
+instances found for its carrier differ from the bundled ones up to unfolding. -/
+theorem map_sum_tmul {P : DGBimoduleCat hA hC} (φ : tensorObj M N ⟶ P) {ι : Type*} [Fintype ι]
+    (a : ι → M) (b : ι → N) :
+    φ (∑ i, tmul R B (a i) (b i) : tensorObj M N) = ∑ i, φ (tmul R B (a i) (b i)) :=
+  map_sum (DGRightModuleCat.forgetToModuleCat.map (forgetToRightModuleCat.map φ)).hom _ _
 
 /-- A pure tensor of homogeneous elements has the sum of their degrees. -/
 theorem tmul_mem_tensorObj_grading {p q : ℤ} {m : M} {n : N}

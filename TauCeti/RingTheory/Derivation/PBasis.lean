@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Frobenius.PBasis
-public import TauCeti.RingTheory.Derivation.Frobenius
+public import TauCeti.RingTheory.Derivation.Frobenius.Basic
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -79,7 +79,7 @@ private theorem coordDerivationLinear_leibniz_pMonomial {b : ι → k} (hb : IsP
     _ = (((e + e') j : ℕ) : k) * (pMonomial p b e * pMonomial p b e') := by
           rw [mul_coordDerivationLinear_pMonomial, hc]; ring
     _ = (((e j : ℕ) : k) + ((e' j : ℕ) : k)) * (pMonomial p b e * pMonomial p b e') := by
-          rw [Finsupp.add_apply, Fin.val_add, ← CharP.cast_eq_mod k p, Nat.cast_add]
+          rw [add_apply, Fin.val_add, ← CharP.cast_eq_mod k p, Nat.cast_add]
     _ = b j * (pMonomial p b e * coordDerivationLinear hb j (pMonomial p b e') +
           pMonomial p b e' * coordDerivationLinear hb j (pMonomial p b e)) := by
           rw [mul_add, mul_left_comm (b j) (pMonomial p b e), mul_coordDerivationLinear_pMonomial,
