@@ -86,6 +86,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   half-trajectories, the union of the interiors of the faces.
 * `exists_homeomorph_compl_morseLatourCellBoundary`: the unbroken half-trajectories form a copy of
   the unstable manifold.
+* `eq_of_fst_eq_of_notMem_morseLatourCellBoundary`: so they are determined by their end points.
 * `nonempty_chartedSpace_compl_morseLatourCellBoundary`: so they form a manifold of dimension
   `ind x`.
 * `IsMorseSmale.isClosed_range_morseLatourCellComp`,
@@ -207,6 +208,15 @@ theorem exists_homeomorph_compl_morseLatourCellBoundary (x : M) :
       continuous_invFun :=
         ((continuous_subtypeVal.comp Φ.symm.continuous).subtype_mk _).subtype_mk _ },
     fun w ↦ hΦ _⟩
+
+/-- **An unbroken half-trajectory is determined by its end point.** Two unbroken
+half-trajectories leaving `x` with the same end point are equal. -/
+theorem eq_of_fst_eq_of_notMem_morseLatourCellBoundary {w w' : hX.morseLatourCell c x}
+    (hw : w ∉ hX.morseLatourCellBoundary c x) (hw' : w' ∉ hX.morseLatourCellBoundary c x)
+    (h : (w : M × (c ⁻¹' Iio (f x) → M)).1 = (w' : M × (c ⁻¹' Iio (f x) → M)).1) : w = w' := by
+  obtain ⟨Θ, hΘ⟩ := hX.exists_homeomorph_compl_morseLatourCellBoundary (c := c) x
+  exact congrArg Subtype.val (Θ.injective (a₁ := ⟨w, hw⟩) (a₂ := ⟨w', hw'⟩)
+    (Subtype.ext (by rw [hΘ, hΘ, h])))
 
 /-- **The unbroken half-trajectories form a manifold of dimension `ind x`.** The complement of the
 boundary of the Latour cell of a critical point `x` of a Morse function is a copy of the unstable

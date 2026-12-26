@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Fibration.AttachedToBase
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Basic
 public import TauCeti.Topology.Order.Sublevel
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Disc
+import TauCeti.Geometry.Manifold.Morse.Stable.MorseChart
 
 /-!
 # The Latour cells carry the homology of a fibration across a critical level
@@ -40,7 +41,7 @@ disc (`TauCeti.TopCat.nonempty_isColimit_cofan_singularHomologyMap_pullbackPreim
 
 ## Main definitions
 
-* `TauCeti.IsAdaptedPseudoGradient.morseLatourCellEndPoint`: the end point map `Ū(x) ⟶ M`.
+* `TauCeti.IsAdaptedPseudoGradient.morseLatourCellEndpoint`: the end point map `Ū(x) ⟶ M`.
 * `TauCeti.IsAdaptedPseudoGradient.morseLatourCellPullbackPairMap`: the projection from the pullback
   of `p` to a Latour cell, relative to its part over a sublevel, to a sublevel pair of `f ∘ p`.
 
@@ -137,14 +138,13 @@ variable (c : ι → ℝ) {T : TopCat.{u}} (p : T ⟶ TopCat.of M)
 
 /-- **The end point map of a Latour cell**, sending a broken half-trajectory leaving `x` to its end
 point in `M`. -/
-@[expose]
-def morseLatourCellEndPoint (x : M) :
+def morseLatourCellEndpoint (x : M) :
     TopCat.of (hX.morseLatourCell c x) ⟶ TopCat.of M :=
   TopCat.ofHom ⟨fun w ↦ (w : M × (c ⁻¹' Iio (f x) → M)).1, by fun_prop⟩
 
 @[simp]
-lemma morseLatourCellEndPoint_apply (x : M) (w : hX.morseLatourCell c x) :
-    hX.morseLatourCellEndPoint c x w = (w : M × (c ⁻¹' Iio (f x) → M)).1 := (rfl)
+lemma morseLatourCellEndpoint_apply (x : M) (w : hX.morseLatourCell c x) :
+    hX.morseLatourCellEndpoint c x w = (w : M × (c ⁻¹' Iio (f x) → M)).1 := (rfl)
 
 /-- **The projection from the pullback of a fibration to a Latour cell, as a map of pairs.** Let
 `a ≤ b` with `f x ≤ b`. The pullback of `p : T ⟶ M` along the end point map of the Latour cell of
@@ -152,15 +152,15 @@ lemma morseLatourCellEndPoint_apply (x : M) (w : hX.morseLatourCell c x) :
 its end. The projection `(w, t) ↦ t` maps it to the part of `T` over `{f ≤ b}`, and maps the pairs
 with `w` ending in `{f ≤ a}` to the part over `{f ≤ a}`. -/
 def morseLatourCellPullbackPairMap {x : M} {a b : ℝ} (hab : a ≤ b) (hxb : f x ≤ b) :
-    TopPair.ofSubset (TopCat.pullbackFst (hX.morseLatourCellEndPoint c x) p ⁻¹'
-        {w | f (hX.morseLatourCellEndPoint c x w) ≤ a}) ⟶ sublevelPair (f ∘ p) hab :=
-  TopCat.pullbackPreimagePairMap p (hX.morseLatourCellEndPoint c x) (sublevel_mono f hab)
+    TopPair.ofSubset (TopCat.pullbackFst (hX.morseLatourCellEndpoint c x) p ⁻¹'
+        {w | f (hX.morseLatourCellEndpoint c x w) ≤ a}) ⟶ sublevelPair (f ∘ p) hab :=
+  TopCat.pullbackPreimagePairMap p (hX.morseLatourCellEndpoint c x) (sublevel_mono f hab)
     (fun w ↦ (hX.value_fst_le_of_mem_morseBrokenUnstableRecords
       (mem_morseLatourCell.1 w.property)).trans hxb) fun _ hw ↦ hw
 
 /-- The projection from the pullback to a Latour cell sends `(w, t)` to `t`. -/
 lemma coe_morseLatourCellPullbackPairMap_fst_apply {x : M} {a b : ℝ} (hab : a ≤ b) (hxb : f x ≤ b)
-    (y : {y : hX.morseLatourCell c x × T // hX.morseLatourCellEndPoint c x y.1 = p y.2}) :
+    (y : {y : hX.morseLatourCell c x × T // hX.morseLatourCellEndpoint c x y.1 = p y.2}) :
     (ConcreteCategory.hom (Y := TopCat.of {t : T | (f ∘ p) t ≤ b})
       (TopPair.Hom.fst (hX.morseLatourCellPullbackPairMap c p hab hxb)) y).val = y.val.2 :=
   TopCat.coe_pullbackPreimagePairMap_fst_apply _ _ _ _ _
@@ -212,12 +212,12 @@ theorem exists_nonempty_isColimit_cofan_singularHomologyMap_morseLatourCellPullb
     (cellFrontier_morseRelCWComplex_subset hfc φ hdisj ind hk hε hdisc fun x ↦ (h x).1) hCA hp R
     (fun m ↦ TopCat.isZero_singularHomology_preimage_of_homotopyRel hp hCA G.symm
       (fun y ↦ (r y).property.2) (ModuleCat.of R R) m) e
-    (fun x ↦ hX.morseLatourCellEndPoint c x) _ (fun _ _ hw ↦ hw) (fun x ↦ ?_) k
+    (fun x ↦ hX.morseLatourCellEndpoint c x) _ (fun _ _ hw ↦ hw) (fun x ↦ ?_) k
   -- The Latour cell of `x` is its lower part with one disc, over the cell of the chart at `x`.
-  obtain ⟨cw, fin, hfr, j, hj, hz⟩ := hX.exists_relCWComplex_morseLatourCell (φ x) (hk x)
+  obtain ⟨cw, -, hfr, j, hj, hz⟩ := hX.exists_relCWComplex_morseLatourCell (φ x) (hk x)
     x.property.1 x.property.2 ((ball_subset_closedBall.trans (closedBall_subset_closedBall
       (Real.sqrt_le_sqrt (by linarith)))).trans (h x).2.1) (h x).2.2.1 (h x).2.2.2 (h x).1 hε hlt
-  refine ⟨cw, fin.toFiniteDimensional, j, hfr _ j, hj, fun z hz' ↦ (hz z hz').trans ?_⟩
+  refine ⟨cw, j, hfr _ j, hj, fun z hz' ↦ (hz z hz').trans ?_⟩
   -- The cell `e x` is the cell of the chart `φ x`.
   have hE : morseRelCWComplexCellEquiv hfc φ hdisj ind hk hε hdisc (fun x ↦ (h x).1) (ind x)
       (e x).snd = ⟨x, rfl⟩ := Equiv.apply_symm_apply _ _

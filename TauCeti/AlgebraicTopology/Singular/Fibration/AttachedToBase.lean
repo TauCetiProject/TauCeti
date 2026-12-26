@@ -49,10 +49,11 @@ attachment along the base enters: for a general complex the boundary of an `n`-c
 
 The last section replaces the cells by other complexes. If `g : U ⟶ B` carries the characteristic
 map of a cell of a complex in `U` to that of a cell `j` of `C`, the pullback `g^*E` has the same
-pullback `Pⱼ` over its cell (`TauCeti.TopCat.cellDiskPullbackPairPullbackFstIso`). So when `U` is a
-base `S` with this single cell attached, the pair of `g^*E` and its part over `S` has the relative
-homology of `(Pⱼ, ∂Pⱼ)`, and the projections `g^*E ⟶ E` from such spaces, one for each cell, split
-the homology of `(p⁻¹(C), p⁻¹(D))` just as the discs do
+pullback `Pⱼ` over its cell (`TauCeti.TopCat.cellDiskPullbackPairPullbackFstIso`, in
+`TauCeti.AlgebraicTopology.Singular.Fibration.CellFiber`). So when `U` is a base `S` with this
+single cell attached, the pair of `g^*E` and its part over `S` has the relative homology of
+`(Pⱼ, ∂Pⱼ)`, and the projections `g^*E ⟶ E` from such spaces, one for each cell, split the homology
+of `(p⁻¹(C), p⁻¹(D))` just as the discs do
 (`TauCeti.TopCat.nonempty_isColimit_cofan_singularHomologyMap_pullbackPreimagePairMap`).
 
 ## Main definitions
@@ -379,77 +380,26 @@ end Splitting
 
 section BaseChange
 
-/-- **Over a complex with one cell.** Let `(C, D)` be a finite-dimensional relative CW complex with
-exactly one cell `j`, attached along the base `D`. For a Serre fibration `p`, the projection
+/-- **Over a complex with one cell.** Let `(C, D)` be a relative CW complex with exactly one cell
+`j`, attached along the base `D`. For a Serre fibration `p`, the projection
 `(Pⱼ, ∂Pⱼ) ⟶ (p⁻¹(C), p⁻¹(D))` from the pullback of `p` over this cell induces isomorphisms on
 relative homology. -/
 theorem isIso_singularHomologyMap_cellDiskPullbackComplexBasePairMap
-    [RelCWComplex.FiniteDimensional C] (hp : serreFibrations p) (R : Type u)
-    [Ring R] {m : ℕ} (j : cell C m) (hj : cellFrontier m j ⊆ D)
+    (hp : serreFibrations p) (R : Type u) [Ring R] {m : ℕ} (j : cell C m)
+    (hj : cellFrontier m j ⊆ D)
     (huniq : ∀ c : Σ m, cell C m, c = ⟨m, j⟩) (k : ℕ) :
     IsIso ((cellDiskPullbackPair p C m j).singularHomologyMap
       (cellDiskPullbackComplexBasePairMap p C j hj) (ModuleCat.of R R) k) := by
   have hD (m' : ℕ) (j' : cell C m') : cellFrontier m' j' ⊆ D := by
     obtain ⟨rfl, h⟩ := Sigma.mk.inj_iff.1 (huniq ⟨m', j'⟩)
     rwa [eq_of_heq h]
+  have : Subsingleton (Σ m, cell C m) := ⟨fun a b ↦ (huniq a).trans (huniq b).symm⟩
+  have := (finite_of_finite_cells (C := C) inferInstance).toFiniteDimensional
   exact Cofan.IsColimit.isIso_inj_of_isInitial
     (isColimitCofanSingularHomologyPreimageComplexBasePair hp R hD k) ⟨m, j⟩
       fun c hc ↦ absurd (huniq c) hc
 
 variable {U : _root_.TopCat.{u}} (g : U ⟶ B)
-
-/-- **The pullback over a cell after a change of base.** Let `g : U ⟶ B` carry the characteristic
-map of a cell `j'` of a complex in `U` to that of a cell `j` of a complex in `B`. The pullback over
-`j'` of the base change of `p` along `g` is the pullback of `p` over `j`, by
-`(q, (y, e)) ↦ (q, e)`. -/
-def cellDiskPullbackHomeomorph {C' D' : Set U} [RelCWComplex C' D'] {m : ℕ} (j' : cell C' m)
-    (j : cell C m)
-    (h : ∀ z ∈ closedBall (0 : Fin m → ℝ) 1, g (map m j' z) = map m j z) :
-    (cellDiskPullbackPair (_root_.TopCat.pullbackFst g p) C' m j').fst ≃ₜ
-      (cellDiskPullbackPair p C m j).fst :=
-  have hg (q) : g (cellULiftMap C' m j' q) = cellULiftMap C m j q := by
-    rw [cellULiftMap_apply, cellULiftMap_apply, h]
-    exact mem_closedBall_zero_iff.2
-      ((ULift.norm_down _).trans_le (mem_closedBall_zero_iff.1 q.property))
-  { toFun x := ⟨(x.val.1, x.val.2.val.2),
-      (hg _).symm.trans ((congrArg g x.property).trans x.val.2.property)⟩
-    invFun x := ⟨(x.val.1, ⟨(cellULiftMap C' m j' x.val.1, x.val.2),
-      (hg _).trans x.property⟩), rfl⟩
-    left_inv x := Subtype.ext (Prod.ext rfl (Subtype.ext (Prod.ext x.property rfl)))
-    right_inv x := rfl
-    continuous_toFun := by fun_prop
-    continuous_invFun := by fun_prop }
-
-omit [T2Space B] in
-@[simp]
-lemma cellDiskPullbackHomeomorph_apply_val {C' D' : Set U} [RelCWComplex C' D'] {m : ℕ}
-    (j' : cell C' m) (j : cell C m)
-    (h : ∀ z ∈ closedBall (0 : Fin m → ℝ) 1, g (map m j' z) = map m j z)
-    (x : (cellDiskPullbackPair (_root_.TopCat.pullbackFst g p) C' m j').fst) :
-    (cellDiskPullbackHomeomorph (p := p) g j' j h x).val = (x.val.1, x.val.2.val.2) :=
-  (rfl)
-
-/-- The identification `TauCeti.TopCat.cellDiskPullbackHomeomorph` of the pullbacks over two cells
-matched by a change of base carries the part over the boundary sphere to the part over the boundary
-sphere, so it is an isomorphism of pairs. -/
-def cellDiskPullbackPairPullbackFstIso {C' D' : Set U} [RelCWComplex C' D'] {m : ℕ}
-    (j' : cell C' m) (j : cell C m)
-    (h : ∀ z ∈ closedBall (0 : Fin m → ℝ) 1, g (map m j' z) = map m j z) :
-    cellDiskPullbackPair (_root_.TopCat.pullbackFst g p) C' m j' ≅ cellDiskPullbackPair p C m j :=
-  TopPair.ofSubsetIso (cellDiskPullbackHomeomorph g j' j h) fun x ↦
-    (mem_cellDiskPullbackPair_snd_iff m j' x).trans
-      (mem_cellDiskPullbackPair_snd_iff m j (cellDiskPullbackHomeomorph g j' j h x)).symm
-
-omit [T2Space B] in
-/-- The ambient map of `TauCeti.TopCat.cellDiskPullbackPairPullbackFstIso` is
-`TauCeti.TopCat.cellDiskPullbackHomeomorph`. -/
-lemma cellDiskPullbackPairPullbackFstIso_hom_fst {C' D' : Set U}
-    [RelCWComplex C' D'] {m : ℕ} (j' : cell C' m) (j : cell C m)
-    (h : ∀ z ∈ closedBall (0 : Fin m → ℝ) 1, g (map m j' z) = map m j z) :
-    TopPair.Hom.fst (cellDiskPullbackPairPullbackFstIso (p := p) g j' j h).hom =
-      _root_.TopCat.ofHom (cellDiskPullbackHomeomorph g j' j h).toContinuousMap := by
-  rw [cellDiskPullbackPairPullbackFstIso]
-  exact (congrArg TopPair.Hom.fst (TopPair.ofSubsetIso_hom _ _)).trans (TopPair.ofSubsetMap_fst _ _)
 
 variable (p) in
 /-- **The projection from a change of base, as a map of pairs.** For `g : U ⟶ B` with values in
@@ -479,8 +429,8 @@ of the only cell `j'` of a complex `(U, S)`, attached along `S`, to that of a ce
 base change `g^*E` relative to its part over `S`, compatibly with the projections to `E`. -/
 private theorem exists_iso_comp_singularHomologyMap_eq [T2Space U] {A : Set B}
     (hDA : D ⊆ A) (hp : serreFibrations p) (R : Type u) [Ring R] {S : Set U}
-    [RelCWComplex (univ : Set U) S] [RelCWComplex.FiniteDimensional (univ : Set U)] {m : ℕ}
-    (j' : cell (univ : Set U) m) (hj' : cellFrontier m j' ⊆ S)
+    [RelCWComplex (univ : Set U) S] {m : ℕ} (j' : cell (univ : Set U) m)
+    (hj' : cellFrontier m j' ⊆ S)
     (huniq : ∀ c : Σ m, cell (univ : Set U) m, c = ⟨m, j'⟩) (j : cell C m)
     (hj : cellFrontier m j ⊆ D)
     (h : ∀ z ∈ closedBall (0 : Fin m → ℝ) 1, g (map m j' z) = map m j z)
@@ -507,8 +457,9 @@ private theorem exists_iso_comp_singularHomologyMap_eq [T2Space U] {A : Set B}
   let θ := cellDiskPullbackComplexBasePairMap q (univ : Set U) j' hj' ≫ γ.hom
   have hθ : IsIso (TopPair.singularHomologyMap θ (ModuleCat.of R R) k) := by
     rw [TopPair.singularHomologyMap_comp]
-    exact @IsIso.comp_isIso _ _ _ _ _ _ _ h₁
-      (TopPair.singularHomologyMapIso (ModuleCat.of R R) γ k).isIso_hom
+    have h₂ := (TopPair.singularHomologyMapIso (ModuleCat.of R R) γ k).isIso_hom
+    rw [TopPair.singularHomologyMapIso_hom] at h₂
+    exact IsIso.comp_isIso' h₁ h₂
   refine ⟨(asIso (TopPair.singularHomologyMap θ (ModuleCat.of R R) k)).symm ≪≫
     TopPair.singularHomologyMapIso (ModuleCat.of R R) β k, ?_⟩
   rw [Iso.trans_hom, Iso.symm_hom, asIso_inv, Category.assoc, IsIso.inv_comp_eq,
@@ -520,7 +471,8 @@ private theorem exists_iso_comp_singularHomologyMap_eq [T2Space U] {A : Set B}
   simp only [θ, β, hγ, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
     cellDiskPullbackPairPullbackFstIso_hom_fst]
   -- Both sides are the point of `E` over the point `x`.
-  exact Subtype.ext (hφ _)
+  exact Subtype.ext ((hφ _).trans
+    (congrArg Prod.snd (cellDiskPullbackPullbackFstHomeomorph_apply_val g j' j h x)))
 
 /-- **The relative homology over a complex read on one-cell complexes over its cells.** Let `(C, D)`
 be a finite-dimensional relative CW complex in `B` with all cells attached along the base, and let
@@ -540,7 +492,6 @@ theorem nonempty_isColimit_cofan_singularHomologyMap_pullbackPreimagePairMap
     (g : ∀ i, U i ⟶ B) {S : ∀ i, Set (U i)} (hgA : ∀ i y, g i y ∈ A)
     (hgS : ∀ i, MapsTo (g i) (S i) D)
     (hU : ∀ i, ∃ (_ : RelCWComplex (univ : Set (U i)) (S i))
-      (_ : RelCWComplex.FiniteDimensional (univ : Set (U i)))
       (j : cell (univ : Set (U i)) (e i).fst), cellFrontier (e i).fst j ⊆ S i ∧
         (∀ c : Σ m, cell (univ : Set (U i)) m, c = ⟨(e i).fst, j⟩) ∧
         ∀ z ∈ closedBall (0 : Fin (e i).fst → ℝ) 1,
@@ -552,22 +503,25 @@ theorem nonempty_isColimit_cofan_singularHomologyMap_pullbackPreimagePairMap
       fun i ↦ TopPair.singularHomologyMap (pullbackPreimagePairMap p (g i)
         (base_subset_complex.trans hCA) (hgA i) (hgS i)) (ModuleCat.of R R) k)) := by
   -- The pair `(p⁻¹(C), p⁻¹(D))` has the relative homology of `(p⁻¹(A), p⁻¹(D))`.
-  have hincl := TopTriple.isIso_singularHomologyMap_innerToTotal_of_isZero
-    (TopTriple.ofInclusions (X := E) (preimage_mono (f := p) (base_subset_complex (C := C)))
-      (preimage_mono (f := p) hCA)) (ModuleCat.of R R) k (hA k) (hA (k + 1))
-  choose cw fd j hj huniq h using hU
+  let T := TopTriple.ofInclusions (X := E) (preimage_mono (f := p) (base_subset_complex (C := C)))
+    (preimage_mono (f := p) hCA)
+  have hincl := TopTriple.isIso_singularHomologyMap_innerToTotal_of_isZero T (ModuleCat.of R R) k
+    (hA k) (hA (k + 1))
+  have hT : TopPair.Hom.fst (TopTriple.innerToTotal.app T) =
+      _root_.TopCat.ofHom (ContinuousMap.inclusion (preimage_mono (f := p) hCA)) :=
+    TopTriple.innerToTotal_app_fst.trans (TopTriple.of_outerMap _ _ _ _)
+  choose cw j hj huniq h using hU
   have hα (i : ι) :=
     let := cw i
-    have := fd i
     exists_iso_comp_singularHomologyMap_eq (g i) (base_subset_complex.trans hCA) hp R (j i) (hj i)
       (huniq i) (e i).snd (hD _ _) (h i) (hgA i) (hgS i)
-      (TopTriple.innerToTotal.app (TopTriple.ofInclusions (X := E)
-        (preimage_mono (f := p) (base_subset_complex (C := C))) (preimage_mono (f := p) hCA)))
-      (fun _ ↦ rfl) k
+      (TopTriple.innerToTotal.app T)
+      (fun x ↦ by rw [hT]; exact coe_inclusion (preimage_mono (f := p) hCA) x) k
   choose α hα using hα
+  let ψ := asIso (TopPair.singularHomologyMap (TopTriple.innerToTotal.app T) (ModuleCat.of R R) k)
   refine ⟨IsColimit.ofIsoColimit (Cofan.isColimitOfEquiv _
     (isColimitCofanSingularHomologyPreimageComplexBasePair hp R hD k) e α)
-      (Cofan.ext (@asIso _ _ _ _ _ hincl) fun i ↦ ?_)⟩
+      (Cofan.ext ψ fun i ↦ ?_)⟩
   exact (Category.assoc _ _ _).trans (hα i)
 
 end BaseChange
