@@ -30,9 +30,9 @@ supports.
 
 Conjugation reflects microlocal smoothness and microlocal `H^s` regularity of the components of
 `T` in the frequency variable (`TauCeti.BundleTest.isMicrolocallyAt_conj_postcomp_iff`), and the
-real and imaginary parts of `T` satisfy an invariant notion of microlocal regularity which
-conjugation reflects at `ξ` exactly when `T` satisfies it at `ξ` and at `-ξ`
-(`TauCeti.BundleTest.isMicrolocallyAt_re_and_im_iff`). The statements about wave front sets are the
+real and imaginary parts of `T` both satisfy an invariant notion of microlocal regularity at `ξ`
+exactly when `T` and `conj T` both do (`TauCeti.BundleTest.isMicrolocallyAt_re_and_im_iff`). The
+statements about wave front sets are the
 cases of microlocal smoothness and microlocal `H^s` regularity of the corresponding statements about
 singular sets (`TauCeti.BundleTest.microlocalSingularSet`). Those about singular supports follow at
 the zero covector, where microlocal smoothness is smoothness near the base point.
@@ -116,8 +116,7 @@ theorem waveFrontSet_re_union_waveFrontSet_im (T : BundleTest I F V →L_c[ℝ] 
         waveFrontSet I (conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) := by
   simp only [waveFrontSet_eq_microlocalSingularSet]
   exact microlocalSingularSet_re_union_microlocalSingularSet_im
-    isInvariantMicrolocalRegularity_isMicrolocallySmoothAt
-    (fun _ _ _ _ ↦ Distribution.isMicrolocallySmoothAt_conj_iff) T
+    isInvariantMicrolocalRegularity_isMicrolocallySmoothAt T
 
 /-! ### The `H^s` wave front set -/
 
@@ -163,8 +162,7 @@ theorem sobolevWaveFrontSet_re_union_sobolevWaveFrontSet_im (s : ℝ)
           (conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) := by
   simp only [sobolevWaveFrontSet_eq_microlocalSingularSet]
   exact microlocalSingularSet_re_union_microlocalSingularSet_im
-    (isInvariantMicrolocalRegularity_isMicrolocallySobolevAt s)
-    (fun _ _ _ _ ↦ Distribution.isMicrolocallySobolevAt_conj_iff) T
+    (isInvariantMicrolocalRegularity_isMicrolocallySobolevAt s) T
 
 /-! ### Singular supports -/
 
@@ -203,9 +201,8 @@ theorem sobolevSingularSupport_re_union_sobolevSingularSupport_im (s : ℝ)
   ext x
   have h := isMicrolocallyAt_re_and_im_iff (T := T) (x := x) (ξ := 0)
     (isInvariantMicrolocalRegularity_isMicrolocallySobolevAt s)
-    fun _ _ _ _ ↦ Distribution.isMicrolocallySobolevAt_conj_iff
-  simp only [neg_zero, and_self, ← isMicrolocallySobolevAt_def,
-    isMicrolocallySobolevAt_zero_covector_iff] at h
+  simp only [← isMicrolocallySobolevAt_def, isMicrolocallySobolevAt_zero_covector_iff,
+    isLocallySobolevAt_conj_postcomp_iff, and_self] at h
   simp only [mem_union, mem_sobolevSingularSupport_iff, ← h]
   tauto
 
@@ -213,15 +210,9 @@ theorem sobolevSingularSupport_re_union_sobolevSingularSupport_im (s : ℝ)
 theorem singularSupport_conj_postcomp (T : BundleTest I F V →L_c[ℝ] ℂ) :
     singularSupport I (conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) =
       singularSupport I T := by
-  -- Conjugation does not change the singular support of a Euclidean distribution.
-  have h (Ω : Opens E) (S : 𝓓'(Ω, ℂ)) :
-      (mapCLM conjCLE.toContinuousLinearMap S).singularSupport = S.singularSupport :=
-    (singularSupport_mapCLM_subset _ S).antisymm (by
-      simpa only [mapCLM_conj_mapCLM_conj] using
-        singularSupport_mapCLM_subset conjCLE.toContinuousLinearMap
-          (mapCLM conjCLE.toContinuousLinearMap S))
   ext x
-  simp only [mem_singularSupport_iff, Bundle.Trivialization.chartComponent_conj_postcomp, h]
+  simp only [mem_singularSupport_iff, Bundle.Trivialization.chartComponent_conj_postcomp,
+    Distribution.singularSupport_conj]
 
 /-- **The singular support of a complex functional** is the union of those of its real and
 imaginary parts. -/
@@ -233,9 +224,8 @@ theorem singularSupport_re_union_singularSupport_im (T : BundleTest I F V →L_c
   ext x
   have h := isMicrolocallyAt_re_and_im_iff (T := T) (x := x) (ξ := 0)
     isInvariantMicrolocalRegularity_isMicrolocallySmoothAt
-    fun _ _ _ _ ↦ Distribution.isMicrolocallySmoothAt_conj_iff
-  simp only [neg_zero, and_self, ← isMicrolocallySmoothAt_def,
-    isMicrolocallySmoothAt_zero_iff_notMem_singularSupport] at h
+  simp only [← isMicrolocallySmoothAt_def, isMicrolocallySmoothAt_zero_iff_notMem_singularSupport,
+    singularSupport_conj_postcomp, and_self] at h
   simp only [mem_union]
   tauto
 

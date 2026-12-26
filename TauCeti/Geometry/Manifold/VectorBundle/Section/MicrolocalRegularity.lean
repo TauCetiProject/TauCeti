@@ -89,10 +89,12 @@ covectors read in two charts.
   the covectors (`TauCeti.BundleTest.isMicrolocallyAt_conj_postcomp_iff`).
 * `TauCeti.BundleTest.isMicrolocallyAt_algebraMap_postcomp_iff`: it is the same condition for a real
   functional and for that functional read as a complex one.
-* `TauCeti.BundleTest.isMicrolocallyAt_re_and_im_iff`: if conjugation reflects `P`, the real and
-  imaginary parts of a complex functional `T` satisfy `P` at `ξ` exactly when `T` satisfies it at
-  `ξ` and at `-ξ`, since `Re T = (T + conj T) / 2`, `Im T = i (conj T - T) / 2`, `T = Re T + i Im T`
-  and `conj T = Re T - i Im T`.
+* `TauCeti.BundleTest.isMicrolocallyAt_re_and_im_iff`: the real and imaginary parts of a complex
+  functional `T` satisfy `P` at `ξ` exactly when `T` and `conj T` do, since
+  `Re T = (T + conj T) / 2`, `Im T = i (conj T - T) / 2`, `T = Re T + i Im T` and
+  `conj T = Re T - i Im T`.
+* `TauCeti.BundleTest.isMicrolocallyAt_re_and_im_iff_neg`: if conjugation reflects `P`, they do so
+  exactly when `T` satisfies `P` at `ξ` and at `-ξ`.
 * `TauCeti.BundleTest.isOpen_setOf_isMicrolocallyAt`: it is an open condition on the cotangent
   bundle.
 * `TauCeti.BundleTest.IsMicrolocallyAt.smulLeftDualCLM`,
@@ -115,7 +117,7 @@ covectors read in two charts.
   `TauCeti.BundleTest.mem_microlocalSingularSet_conj_postcomp_iff`,
   `TauCeti.BundleTest.microlocalSingularSet_re_union_microlocalSingularSet_im`: the singular set
   does not depend on the field of values; if conjugation reflects `P`, the singular set of `conj T`
-  is the reflection of that of `T`, and those of the real and imaginary parts of `T` together form
+  is the reflection of that of `T`; and those of the real and imaginary parts of `T` together form
   those of `T` and `conj T`.
 
 ## References
@@ -427,20 +429,18 @@ theorem IsMicrolocallyAt.smul (hP : IsInvariantMicrolocalRegularity P)
   rw [chartComponent_smul]
   exact hP.smul _ (h v)
 
-/-- **Real and imaginary parts.** Let `P` be an invariant notion of microlocal regularity which
-complex conjugation reflects in the frequency variable. The real and the imaginary part of a complex
-functional `T` on bundle tests both satisfy `P` at `ξ` exactly when `T` satisfies `P` at `ξ` and at
-`-ξ`. -/
+/-- **Real and imaginary parts.** For an invariant notion of microlocal regularity `P`, the real
+and the imaginary part of a complex functional `T` on bundle tests both satisfy `P` at `ξ` exactly
+when `T` and its conjugate `s ↦ conj (T s)` both satisfy `P` at `ξ`. -/
 theorem isMicrolocallyAt_re_and_im_iff {T : BundleTest I F V →L_c[ℝ] ℂ}
-    (hP : IsInvariantMicrolocalRegularity P)
-    (hconj : ∀ (Ω : Opens E) (S : 𝓓'(Ω, ℂ)) (y η : E),
-      P Ω (mapCLM conjCLE.toContinuousLinearMap S) y η ↔ P Ω S y (-η)) :
+    (hP : IsInvariantMicrolocalRegularity P) :
     IsMicrolocallyAt P (reCLM.postcompCompactConvergenceCLM _ T) x ξ ∧
         IsMicrolocallyAt P (imCLM.postcompCompactConvergenceCLM _ T) x ξ ↔
-      IsMicrolocallyAt P T x ξ ∧ IsMicrolocallyAt P T x (-ξ) := by
+      IsMicrolocallyAt P T x ξ ∧
+        IsMicrolocallyAt P
+          (conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) x ξ := by
   -- Read the two parts as complex functionals `R` and `J`, and write `Tc` for the conjugate of `T`.
-  rw [← isMicrolocallyAt_conj_postcomp_iff hconj,
-    ← isMicrolocallyAt_algebraMap_postcomp_iff (T := reCLM.postcompCompactConvergenceCLM _ T),
+  rw [← isMicrolocallyAt_algebraMap_postcomp_iff (T := reCLM.postcompCompactConvergenceCLM _ T),
     ← isMicrolocallyAt_algebraMap_postcomp_iff (T := imCLM.postcompCompactConvergenceCLM _ T)]
   set Tc := conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM (BundleTest I F V) T
     with hTc
@@ -473,10 +473,31 @@ theorem isMicrolocallyAt_re_and_im_iff {T : BundleTest I F V →L_c[ℝ] ℂ}
       simp [hRs, hTs, re_eq_add_conj, div_eq_inv_mul, mul_add]
     have hJ' : J = (-Complex.I / 2) • (T + (-1 : ℂ) • Tc) := by
       ext s
-      apply Complex.ext <;> simp [hJs, hTs]
-      ring
+      apply Complex.ext
+      · -- The real parts are `Im (T s)` and `Im (T s) / 2 + Im (T s) / 2`.
+        simp only [hJs, hTs, ofReal_re, smul_add, _root_.add_apply, _root_.smul_apply, smul_eq_mul,
+          neg_mul, one_mul, mul_neg, add_re, mul_re, div_ofNat_re, div_ofNat_im, neg_re, neg_im,
+          I_re, I_im, neg_zero, zero_div, zero_mul, zero_sub, conj_re, conj_im, sub_neg_eq_add,
+          zero_add]
+        ring
+      · simp only [hJs, hTs, ofReal_im, smul_add, _root_.add_apply, _root_.smul_apply, smul_eq_mul,
+          neg_mul, one_mul, mul_neg, add_im, mul_im, div_ofNat_re, div_ofNat_im, neg_re, neg_im,
+          I_re, I_im, neg_zero, zero_div, zero_mul, zero_add, conj_re, conj_im, add_neg_cancel]
     rw [hR', hJ']
     exact ⟨(h.add hP h').smul hP _, (h.add hP (h'.smul hP _)).smul hP _⟩
+
+/-- **Real and imaginary parts.** Let `P` be an invariant notion of microlocal regularity which
+complex conjugation reflects in the frequency variable. The real and the imaginary part of a complex
+functional `T` on bundle tests both satisfy `P` at `ξ` exactly when `T` satisfies `P` at `ξ` and at
+`-ξ`. -/
+theorem isMicrolocallyAt_re_and_im_iff_neg {T : BundleTest I F V →L_c[ℝ] ℂ}
+    (hP : IsInvariantMicrolocalRegularity P)
+    (hconj : ∀ (Ω : Opens E) (S : 𝓓'(Ω, ℂ)) (y η : E),
+      P Ω (mapCLM conjCLE.toContinuousLinearMap S) y η ↔ P Ω S y (-η)) :
+    IsMicrolocallyAt P (reCLM.postcompCompactConvergenceCLM _ T) x ξ ∧
+        IsMicrolocallyAt P (imCLM.postcompCompactConvergenceCLM _ T) x ξ ↔
+      IsMicrolocallyAt P T x ξ ∧ IsMicrolocallyAt P T x (-ξ) := by
+  rw [isMicrolocallyAt_re_and_im_iff hP, isMicrolocallyAt_conj_postcomp_iff hconj]
 
 variable (P) in
 /-- On a manifold without boundary, the zero functional satisfies every invariant notion of
@@ -655,21 +676,17 @@ theorem mem_microlocalSingularSet_conj_postcomp_iff {T : BundleTest I F V →L_c
   simp only [mem_microlocalSingularSet_iff, isMicrolocallyAt_conj_postcomp_iff hconj, ne_eq,
     neg_eq_zero]
 
-/-- For an invariant notion of microlocal regularity `P` which complex conjugation reflects in the
-frequency variable, the singular sets of the real and imaginary parts of a complex functional `T`
-together form those of `T` and of its conjugate. -/
+/-- For an invariant notion of microlocal regularity `P`, the singular sets of the real and
+imaginary parts of a complex functional `T` together form those of `T` and of its conjugate. -/
 theorem microlocalSingularSet_re_union_microlocalSingularSet_im
-    (hP : IsInvariantMicrolocalRegularity P)
-    (hconj : ∀ (Ω : Opens E) (S : 𝓓'(Ω, ℂ)) (y η : E),
-      P Ω (mapCLM conjCLE.toContinuousLinearMap S) y η ↔ P Ω S y (-η))
-    (T : BundleTest I F V →L_c[ℝ] ℂ) :
+    (hP : IsInvariantMicrolocalRegularity P) (T : BundleTest I F V →L_c[ℝ] ℂ) :
     microlocalSingularSet I P (reCLM.postcompCompactConvergenceCLM _ T) ∪
         microlocalSingularSet I P (imCLM.postcompCompactConvergenceCLM _ T) =
       microlocalSingularSet I P T ∪ microlocalSingularSet I P
         (conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) := by
   ext p
-  have h := isMicrolocallyAt_re_and_im_iff (T := T) (ξ := p.snd) hP hconj
-  simp only [mem_union, mem_microlocalSingularSet_iff, isMicrolocallyAt_conj_postcomp_iff hconj]
+  have h := isMicrolocallyAt_re_and_im_iff (T := T) (ξ := p.snd) hP
+  simp only [mem_union, mem_microlocalSingularSet_iff]
   tauto
 
 /-- For an invariant notion of microlocal regularity, **the singular set is closed** in the
