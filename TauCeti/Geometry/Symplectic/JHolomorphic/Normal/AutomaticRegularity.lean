@@ -18,11 +18,9 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Vanishing
 # Automatic regularity of embedded pseudoholomorphic spheres
 
 Let `f : S → X` be a smooth pseudoholomorphic embedding of a Riemann surface into a manifold with a
-smooth almost complex structure `J`, with complex normal bundle `N`; from the second item on, `S`
-is closed and connected and `X` has real dimension four, so that `N` is a line bundle, of degree
-`d = c₁(N)[S]`. The linearized operator `D_f`, the operator `∂bar` on the
-holomorphic tangent bundle `TS` and the normal operator `D_N` are the vertical maps of a morphism of
-short exact sequences
+smooth almost complex structure `J`, with complex normal bundle `N`. The linearized operator `D_f`,
+the operator `∂bar` on the holomorphic tangent bundle `TS` and the normal operator `D_N` are the
+vertical maps of a morphism of short exact sequences
 
 ```text
 0 → Γ(TS)       --df-->  Γ(f^*TX)       --[·]-->  Γ(N)       → 0
@@ -31,13 +29,16 @@ short exact sequences
 ```
 
 on smooth sections. This file reads off from this diagram the regularity of `f` with the complex
-structure of its domain fixed, the setting of the moduli spaces of parametrized spheres.
+structure of its domain fixed, the setting of the moduli spaces of parametrized spheres. The kernel
+row holds for `X` of any dimension; the results on automatic regularity and on evaluation assume
+that `S` is closed and connected and that `X` has real dimension four, so that `N` is a line bundle,
+of degree `d = c₁(N)[S]`.
 
 * **The kernel row.** A solution `ξ` of `D_f ξ = 0` whose normal class vanishes is `df · a` for a
   holomorphic vector field `a` on `S`
   (`TauCeti.SmoothEmbedding.exists_dbarSmoothL_eq_zero_of_normalClass_eq_zero`). This holds for
-  every embedding. When `χ(S) > 0`, so that `∂bar` is onto on `TS`, every solution of `D_N ν = 0` is
-  conversely the normal class of a solution of `D_f ξ = 0`
+  every embedding. When `S` is closed and connected with `χ(S) > 0`, so that `∂bar` is onto on `TS`,
+  every solution of `D_N ν = 0` is the normal class of a solution of `D_f ξ = 0`
   (`TauCeti.SmoothEmbedding.exists_linearizedCauchyRiemannSmoothL_eq_zero_normalClass_eq`): the
   connecting map of the snake lemma lands in the cokernel of `∂bar`, which vanishes.
 * **Automatic regularity.** If `χ(S) > 0` and `d + χ(S) > 0`, that is `d ≥ -1` on the sphere, then
@@ -56,12 +57,12 @@ structure of its domain fixed, the setting of the moduli spaces of parametrized 
   `ξ y + df_y v` for a solution `ξ` of `D_f ξ = 0` and a tangent vector `v` of `S` at `y`
   (`TauCeti.SmoothEmbedding.`
   `exists_linearizedCauchyRiemannSmoothL_eq_zero_apply_add_differentialSection_eq`). If
-  `d ≤ 0`, the pairs `(ξ, v)` with `ξ y + df_y v = 0` are the infinitesimal reparametrizations
-  `(df · a, -a y)` of the marked curve, for holomorphic vector fields `a`
+  `d ≤ 0`, every pair `(ξ, v)` with `D_f ξ = 0` and `ξ y + df_y v = 0` is an infinitesimal
+  reparametrization `(df · a, -a y)` of the marked curve, for a holomorphic vector field `a`
   (`TauCeti.SmoothEmbedding.exists_dbarSmoothL_eq_zero_of_apply_add_differentialSection_eq_zero`).
   So for a sphere of square zero, such as a fibre of a ruling, the linearization
   `(ξ, v) ↦ ξ y + df_y v` of the one-marked evaluation map `(u, y) ↦ u y` is onto, and its kernel
-  consists of the infinitesimal reparametrizations. These are the linear inputs for the
+  is contained in the space of infinitesimal reparametrizations. These are the linear inputs for the
   evaluation map of the one-marked moduli space to be a local diffeomorphism; that moduli space
   itself is not constructed here.
 
@@ -146,7 +147,82 @@ theorem exists_dbarSmoothL_eq_zero_of_normalClass_eq_zero
 
 end Kernel
 
-/-! ### Closed curves -/
+section KernelLift
+
+variable {V P H' X : Type*} {S : Type}
+  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+  [TopologicalSpace H'] {I' : ModelWithCorners ℝ V H'} [I'.Boundaryless]
+  [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [T2Space S] [CompactSpace S]
+  [ConnectedSpace S]
+  [TopologicalSpace X] [ChartedSpace H' X] [IsManifold I' ∞ X]
+  (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ P = 2 * finrank ℂ G)]
+  [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+  [Fact (finrank ℝ V = 2 * finrank ℂ G')]
+  (f : SmoothEmbedding 𝓘(ℝ, ℂ) I' ∞ S X) {J : SmoothAlmostComplexStructure I' X}
+  (hn : (∞ : ℕ∞ω) ≠ 0) (hdim : finrank ℝ P = finrank ℝ V - finrank ℝ ℂ)
+  (hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn))
+  [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
+  [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
+  (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+
+/-- The complex structure `x ↦ J (f x)` on the pullback of the tangent bundle of `X` along `f`. -/
+local notation "Jf" => (SmoothAlmostComplexStructure.pullbackComplexStructure J f.toContMDiffMap)
+
+/-- The holomorphic tangent bundle of the Riemann surface `S`. -/
+local notation "TS" => (TangentSpace 𝓘(ℂ, ℂ) : S → Type)
+
+/-- `f^*(TX, J)` as a real vector bundle, by restriction of scalars. -/
+local instance instVectorBundleRealPullbackAutomaticRegularityLift :
+    VectorBundle ℝ G' (Jf).Fiber :=
+  VectorBundle.restrictScalars ℝ ℂ G' (Jf).Fiber
+
+/-- The holomorphic tangent bundle as a real vector bundle, by restriction of scalars. -/
+local instance instVectorBundleRealTangentAutomaticRegularityLift : VectorBundle ℝ ℂ TS :=
+  VectorBundle.restrictScalars ℝ ℂ ℂ _
+
+/-- The complex structure `J_N` on the normal bundle of `f`. -/
+local notation "JN" => (f.normalComplexStructure hn J hdim hJ)
+
+/-- **Normal deformations lift.** For a pseudoholomorphic embedding `f` of a closed connected
+Riemann surface `S` with `χ(S) > 0` into an almost complex manifold of any dimension, every smooth
+solution `ν` of `D_N ν = 0` is the normal class of a smooth solution `ξ` of `D_f ξ = 0`. -/
+theorem exists_linearizedCauchyRiemannSmoothL_eq_zero_normalClass_eq (hχ : 0 < eulerChar S)
+    (ν : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+      Cₛ^∞⟮𝓘(ℝ, ℂ); G, (JN).Fiber⟯)
+    (hν : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+      f.normalCauchyRiemannSmoothL G hn hdim hJ hf ν = 0) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+    ∃ ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G', (Jf).Fiber⟯,
+      linearizedCauchyRiemannSmoothL G' (f := f.toContMDiffMap) hf ξ = 0 ∧
+        (f.normalClassSection G G' J hn hdim hJ).clmApplyLinearMap ξ = ν := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+  have hδ := (f.exact_differentialSection_clmApplyLinearMap_normalClassSection_clmApplyLinearMap
+      G G' J hn hdim hJ).restrict_ker_snakeδ
+    (f.exact_differentialZeroOneSectionsMap_normalClassZeroOneSectionsMap G G' hn hdim hJ hf)
+    (f.normalClassSection_clmApplyLinearMap_surjective G G' J hn hdim hJ)
+    (differentialZeroOneSectionsMap_injective G' hf (f.isImmersion.mfderiv_injective hn))
+    (differentialZeroOneSectionsMap_comp_dbarSmoothL G' hf)
+    (f.normalClassZeroOneSectionsMap_comp_linearizedCauchyRiemannSmoothL G G' hn hdim hJ hf)
+  -- The connecting map lands in the cokernel of `∂bar`, which vanishes.
+  have : Subsingleton (smoothZeroOneSections ℂ TS ⧸ LinearMap.range (dbarSmoothL ℂ TS)) := by
+    rw [LinearMap.range_eq_top.2 (dbarSmoothL_tangentSpace_surjective_of_eulerChar_pos hχ)]
+    infer_instance
+  obtain ⟨⟨ξ, hξ⟩, h⟩ := (hδ ⟨ν, hν⟩).1 (Subsingleton.elim _ _)
+  exact ⟨ξ, hξ, congrArg Subtype.val h⟩
+
+end KernelLift
+
+/-! ### Closed curves in four-manifolds -/
 
 section Closed
 
@@ -156,7 +232,7 @@ variable {V P H' S X : Type}
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ V H'} [I'.Boundaryless]
   [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [T2Space S] [CompactSpace S]
   [ConnectedSpace S]
-  [TopologicalSpace X] [ChartedSpace H' X] [IsManifold I' ∞ X]
+  [TopologicalSpace X] [ChartedSpace H' X] [IsManifold I' ∞ X] [T2Space X] [SigmaCompactSpace X]
   [Fact (finrank ℝ P = 2 * finrank ℂ ℂ)]
   (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
   [Fact (finrank ℝ V = 2 * finrank ℂ G')]
@@ -182,50 +258,6 @@ local instance instVectorBundleRealTangentAutomaticRegularityClosed : VectorBund
 
 /-- The complex structure `J_N` on the normal bundle of `f`. -/
 local notation "JN" => (f.normalComplexStructure hn J hdim hJ)
-
-section Metric
-
-variable [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
-  [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
-
-/-- **Normal deformations lift.** For a pseudoholomorphic embedding `f` of a closed connected
-Riemann surface `S` with `χ(S) > 0`, every smooth solution `ν` of `D_N ν = 0` of the normal operator
-is the normal class of a smooth solution `ξ` of `D_f ξ = 0`. -/
-theorem exists_linearizedCauchyRiemannSmoothL_eq_zero_normalClass_eq (hχ : 0 < eulerChar S)
-    (ν : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
-      Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ, (JN).Fiber⟯)
-    (hν : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
-      f.normalCauchyRiemannSmoothL ℂ hn hdim hJ hf ν = 0) :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
-    ∃ ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G', (Jf).Fiber⟯,
-      linearizedCauchyRiemannSmoothL G' (f := f.toContMDiffMap) hf ξ = 0 ∧
-        (f.normalClassSection ℂ G' J hn hdim hJ).clmApplyLinearMap ξ = ν := by
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
-  have hδ := (f.exact_differentialSection_clmApplyLinearMap_normalClassSection_clmApplyLinearMap
-      ℂ G' J hn hdim hJ).restrict_ker_snakeδ
-    (f.exact_differentialZeroOneSectionsMap_normalClassZeroOneSectionsMap ℂ G' hn hdim hJ hf)
-    (f.normalClassSection_clmApplyLinearMap_surjective ℂ G' J hn hdim hJ)
-    (differentialZeroOneSectionsMap_injective G' hf (f.isImmersion.mfderiv_injective hn))
-    (differentialZeroOneSectionsMap_comp_dbarSmoothL G' hf)
-    (f.normalClassZeroOneSectionsMap_comp_linearizedCauchyRiemannSmoothL ℂ G' hn hdim hJ hf)
-  -- The connecting map lands in the cokernel of `∂bar`, which vanishes.
-  have : Subsingleton (smoothZeroOneSections ℂ TS ⧸ LinearMap.range (dbarSmoothL ℂ TS)) := by
-    rw [LinearMap.range_eq_top.2 (dbarSmoothL_tangentSpace_surjective_of_eulerChar_pos hχ)]
-    infer_instance
-  obtain ⟨⟨ξ, hξ⟩, h⟩ := (hδ ⟨ν, hν⟩).1 (Subsingleton.elim _ _)
-  exact ⟨ξ, hξ, congrArg Subtype.val h⟩
-
-end Metric
-
-variable [T2Space X] [SigmaCompactSpace X]
 
 /-- **Automatic regularity with fixed domain.** Let `f` be a pseudoholomorphic embedding of a closed
 connected Riemann surface `S` with `χ(S) > 0`, a sphere, with complex normal line bundle `N`. If
@@ -339,10 +371,8 @@ theorem exists_linearizedCauchyRiemannSmoothL_eq_zero_apply_add_differentialSect
   -- A normal deformation with the normal class of `w` at `y`, lifted to a solution of `D_f ξ = 0`.
   obtain ⟨ν, hνs, hDν, hνy⟩ := exists_contMDiff_normalCauchyRiemannOperator_eq_zero_apply_eq f J hn
     hdim hJ hf hχ hd y (f.normalClassSection ℂ G' J hn hdim hJ y w)
-  obtain ⟨ξ, hξ, hξν⟩ := f.exists_linearizedCauchyRiemannSmoothL_eq_zero_normalClass_eq G' hn hdim
-    hJ hf (by omega) ⟨ν, hνs⟩ (Subtype.ext (ContMDiffSection.ext fun x ↦ by
-      rw [normalCauchyRiemannSmoothL_apply]
-      exact congrFun hDν x))
+  obtain ⟨ξ, hξ, hξν⟩ := f.exists_linearizedCauchyRiemannSmoothL_eq_zero_normalClass_eq ℂ G' hn hdim
+    hJ hf (by omega) ⟨ν, hνs⟩ ((f.normalCauchyRiemannSmoothL_eq_zero_iff ℂ hn hdim hJ hf _).2 hDν)
   -- Then `ξ y - w` has vanishing normal class, so it is tangent to the curve.
   have hN : f.normalClassSection ℂ G' J hn hdim hJ y (ξ y - w) = 0 := by
     have h := congrArg (fun s : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ, (JN).Fiber⟯ ↦ s y) hξν
@@ -357,7 +387,7 @@ pseudoholomorphic embedding of a closed connected Riemann surface `S` whose comp
 bundle `N` has degree `c₁(N)[S] ≤ 0`. If a smooth solution `ξ` of `D_f ξ = 0` and a tangent vector
 `v` of `S` at `y` satisfy `ξ y + df_y v = 0`, then `(ξ, v) = (df · a, -a y)` for a smooth vector
 field `a` on `S` with `∂bar a = 0`: the kernel of the linearization of the one-marked evaluation
-map `(u, y) ↦ u y` consists of the infinitesimal reparametrizations. -/
+map `(u, y) ↦ u y` is contained in the space of infinitesimal reparametrizations. -/
 theorem exists_dbarSmoothL_eq_zero_of_apply_add_differentialSection_eq_zero
     (hd : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
@@ -393,10 +423,7 @@ theorem exists_dbarSmoothL_eq_zero_of_apply_add_differentialSection_eq_zero
   have hν0 : ν = 0 := ContMDiffSection.ext <| congrFun <|
     eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_evalFundamentalClass_lt_ncard f J hn hdim hJ
       hf (ν.contMDiff.of_le (by simp))
-      (funext fun x ↦ by
-        have h := congrArg (fun η : smoothZeroOneSections ℂ (JN).Fiber ↦ η.val x) hDν
-        rw [normalCauchyRiemannSmoothL_apply] at h
-        simpa using h)
+      ((f.normalCauchyRiemannSmoothL_eq_zero_iff ℂ hn hdim hJ hf ν).1 hDν)
       (T := {y}) (by simpa using hνy) (by simpa using Int.lt_add_one_iff.2 hd)
   obtain ⟨a, ha, rfl⟩ :=
     f.exists_dbarSmoothL_eq_zero_of_normalClass_eq_zero ℂ G' hn hdim hJ hf hξ hν0

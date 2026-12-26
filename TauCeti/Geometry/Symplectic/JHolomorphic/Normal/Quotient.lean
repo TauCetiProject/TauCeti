@@ -371,6 +371,25 @@ theorem normalCauchyRiemannSmoothL_apply (hf : IsPseudoholomorphic j J f) :
   rw [normalCauchyRiemannSmoothL_def]
   exact IsRealCauchyRiemannOperator.smoothL_apply _ _ ν x
 
+/-- A smooth section `ν` of the normal bundle solves `D_N ν = 0` as an equation of smooth
+`(0,1)`-forms if and only if it does so pointwise. -/
+theorem normalCauchyRiemannSmoothL_eq_zero_iff (hf : IsPseudoholomorphic j J f) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+    ∀ ν : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (JN).Fiber⟯,
+      f.normalCauchyRiemannSmoothL G hn hdim hJ hf ν = 0 ↔
+        f.normalCauchyRiemannOperator P hn j J hdim hJ ν = 0 := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+  intro ν
+  refine ⟨fun h ↦ funext fun x ↦ ?_, fun h ↦ Subtype.ext (ContMDiffSection.ext fun x ↦ ?_)⟩
+  · rw [← normalCauchyRiemannSmoothL_apply G f hn hdim hJ hf ν x, h, ZeroMemClass.coe_zero,
+      ContMDiffSection.coe_zero, Pi.zero_apply]
+  · rw [normalCauchyRiemannSmoothL_apply, h, ZeroMemClass.coe_zero, ContMDiffSection.coe_zero,
+      Pi.zero_apply]
+
 omit [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)] in
 /-- **The normal operator on smooth sections does not depend on the metric.** For any two smooth
