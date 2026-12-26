@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import TauCeti.RingTheory.FilteredAlgebra.Basic
 
 /-!
@@ -304,6 +305,45 @@ theorem grDividedFrobenius_injective (i : ℕ) : Function.Injective (grDividedFr
     rw [grDividedFrobenius_mk, Submodule.Quotient.mk_eq_zero,
       dividedFrobenius_mem_span_singleton_iff] at hx
     rwa [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply]
+
+variable {φ}
+
+/-- A class belongs to the image of graded divided Frobenius exactly when the corresponding
+multiple by `d ^ i` lifts through Frobenius modulo `d ^ (i + 1)`. -/
+theorem mk_mem_range_grDividedFrobenius_iff (i : ℕ) (y : B) :
+    Ideal.Quotient.mk (span {d}) y ∈ Set.range (grDividedFrobenius φ hd i) ↔
+      ∃ x : B, d ^ i * y - φ x ∈ span {d} ^ (i + 1) := by
+  constructor
+  · rintro ⟨z, hz⟩
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+    rw [grDividedFrobenius_mk, Ideal.Quotient.mk_eq_mk] at hz
+    refine ⟨x, ?_⟩
+    rw [← pow_mul_dividedFrobenius hd x, ← mul_sub, pow_succ]
+    exact mul_mem_mul (Ideal.pow_mem_pow (mem_span_singleton_self d) i)
+      (Ideal.Quotient.eq.mp hz.symm)
+  · rintro ⟨x, hx⟩
+    rw [span_singleton_pow, mem_span_singleton] at hx
+    obtain ⟨z, hz⟩ := hx
+    have he : d ^ i * (y - d * z) = φ x := by
+      rw [mul_sub, ← mul_assoc, ← pow_succ, ← hz, sub_sub_cancel]
+    let t : fil φ (span {d}) i := ⟨x, mem_fil_span_singleton_iff.mpr ⟨_, he.symm⟩⟩
+    refine ⟨Submodule.Quotient.mk t, ?_⟩
+    rw [grDividedFrobenius_mk, (dividedFrobenius_eq_iff hd (x := t)).mpr he,
+      Ideal.Quotient.mk_eq_mk, map_sub, map_mul, Ideal.Quotient.eq_zero_iff_mem.mpr
+        (mem_span_singleton_self d), zero_mul, sub_zero]
+
+/-- A map intertwining Frobenius carries the image of graded divided Frobenius modulo
+`d` into the corresponding image modulo `f d`. -/
+theorem mk_mem_range_grDividedFrobenius_map {C : Type*} [CommRing C] {ψ : C →+* C}
+    {f : B →+* C} (hf : f.comp φ = ψ.comp f) (hfd : IsRegular (f d)) {i : ℕ} {y : B}
+    (hy : Ideal.Quotient.mk (span {d}) y ∈ Set.range (grDividedFrobenius φ hd i)) :
+    Ideal.Quotient.mk (span {f d}) (f y) ∈ Set.range (grDividedFrobenius ψ hfd i) := by
+  rw [mk_mem_range_grDividedFrobenius_iff] at hy ⊢
+  obtain ⟨x, hx⟩ := hy
+  refine ⟨f x, ?_⟩
+  have h := mem_map_of_mem f hx
+  rwa [Ideal.map_pow, Ideal.map_span, Set.image_singleton, map_sub, map_mul, map_pow,
+    ← RingHom.comp_apply, hf, RingHom.comp_apply] at h
 
 end CommRing
 
