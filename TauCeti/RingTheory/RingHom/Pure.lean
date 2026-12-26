@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.RingTheory.Pure.Basic
+import Mathlib.RingTheory.TensorProduct.Quotient
 
 /-!
 # Pure ring homomorphisms
@@ -34,6 +35,7 @@ injectivity survive base change; it is the condition in the direct summand theor
   `RingHom.IsPure.of_comp`: pure ring maps are injective, contain the identities, are closed
   under composition, and if `g ∘ f` is pure then so is `f`.
 * `RingHom.IsPure.algebraMap_tensorProduct`: purity is stable under base change.
+* `RingHom.IsPure.quotientMap`: if `f : R → S` is pure, so is `R ⧸ I → S ⧸ I S` for every ideal `I`.
 * `RingHom.IsPure.comap_map_eq_self`: along a pure map, every ideal is contracted from its
   extension.
 * `RingHom.IsPure.comap_le_iInf_pow_of_isIdempotentElem`: along a pure map, an idempotent ideal
@@ -173,6 +175,18 @@ theorem of_bijective {f : R →+* S} (hf : Function.Bijective f) : f.IsPure := b
   algebraize [f]
   rw [← algebraMap_toAlgebra f, isPure_algebraMap_iff]
   exact (LinearEquiv.ofBijective (Algebra.linearMap R S) hf).isPure
+
+/-- If `f : R →+* S` is pure, then so is the induced map `R ⧸ I →+* S ⧸ I S`, for every ideal `I`
+of `R`. -/
+theorem quotientMap {f : R →+* S} (hf : f.IsPure) (I : Ideal R) :
+    (Ideal.quotientMap (I.map f) f Ideal.le_comap_map).IsPure := by
+  algebraize [f]
+  rw [← algebraMap_toAlgebra f] at hf
+  let e := Algebra.TensorProduct.quotIdealMapEquivQuotTensor S I
+  have h : (algebraMap (R ⧸ I) (S ⧸ I.map (algebraMap R S))).IsPure := by
+    rw [← (e.symm : (R ⧸ I) ⊗[R] S →ₐ[R ⧸ I] _).comp_algebraMap]
+    exact (hf.algebraMap_tensorProduct (R ⧸ I)).comp (of_bijective e.symm.bijective)
+  exact h
 
 /-- Identities are pure. -/
 theorem containsIdentities : ContainsIdentities IsPure := RingHom.IsPure.id

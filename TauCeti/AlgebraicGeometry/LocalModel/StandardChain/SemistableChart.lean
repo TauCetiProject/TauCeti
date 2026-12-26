@@ -46,7 +46,7 @@ satisfy `c_i = 1` for `i ≠ s (κ i)`, and they are determined by the other `c_
 `π`, and by the entries `y_k = U_{s k}(k)` for `k` not in the range of `κ`, which are arbitrary. So
 `T` is the set of the `i` with `i = s (κ i)`, and `Y` is the complement of the range of `κ`.
 
-The charts of `TauCeti.AlgebraicGeometry.LocalModel.StandardChain.RankOne`, on which all the
+The charts of `TauCeti.AlgebraicGeometry.LocalModel.StandardChain.CyclicMatrix`, on which all the
 `c_i` and `y_k` are coordinates, are not open subschemes, since rescaling the rows does not
 change the point.
 
