@@ -25,8 +25,10 @@ family of sets with weights `w i`, and suppose almost every point `x` of a set `
 `S i` with `f x · ρ (S i) ≤ w i`. The integral of `f` over the points of `S i` where that bound
 holds is at most `w i` (`TauCeti.setLIntegral_le_of_measure_le_of_forall_mul_le`), whether or not
 `S i` is null, and these points cover almost all of `s`, so `∫_s f dρ ≤ ∑ᵢ w i`. No measurability
-of `f`, `s` or the `S i` is needed. Bounds on pieces also add up: if almost all of `s` is covered by countably many
-sets `A i ∩ C i` with the `A i` pairwise almost everywhere disjoint, then bounds of
+of `f`, `s` or the `S i` is needed.
+
+Bounds on pieces also add up. If almost all of `s` is covered by countably many sets `A i ∩ C i`,
+with the `A i` null-measurable and pairwise almost everywhere disjoint, then bounds of
 `κ · μ (A i ∩ C i)` by the integrals of `g` over the `A i` add up to a bound of `κ · μ s` by the
 integral of `g` over the union of the `A i`.
 
@@ -88,7 +90,8 @@ theorem mul_measure_le_setLIntegral_iUnion {ι : Type*} [Countable ι] {κ : ℝ
     κ * μ s ≤ ∫⁻ x in ⋃ i, A i, g x ∂μ :=
   calc κ * μ s ≤ κ * ∑' i, μ (A i ∩ C i) := by
         gcongr
-        exact (measure_mono_ae (hs.mono fun x hx hxs ↦ mem_iUnion.2 (hx hxs))).trans (measure_iUnion_le _)
+        exact (measure_mono_ae (hs.mono fun x hx hxs ↦ mem_iUnion.2 (hx hxs))).trans
+          (measure_iUnion_le _)
     _ = ∑' i, κ * μ (A i ∩ C i) := ENNReal.tsum_mul_left.symm
     _ ≤ ∑' i, ∫⁻ x in A i, g x ∂μ := tsum_le_tsum h
     _ = ∫⁻ x in ⋃ i, A i, g x ∂μ := (lintegral_iUnion₀ hA hd g).symm
