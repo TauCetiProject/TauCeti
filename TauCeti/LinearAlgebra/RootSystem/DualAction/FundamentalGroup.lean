@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Coinvariants
 public import TauCeti.LinearAlgebra.RootSystem.DualAction
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
 # The action on the algebraic fundamental group of a root datum
@@ -25,11 +26,16 @@ fundamental group with Galois action.
 
 * `RootPairing.fundamentalGroupRepresentation P μ`: the action of `Γ` on `N ⧸ ℤΦ^∨`.
 * `RootPairing.fundamentalGroupMk P μ`: the projection `N → N ⧸ ℤΦ^∨` as an intertwining map.
+* `RootPairing.Equiv.fundamentalGroupEquiv e`: the isomorphism of algebraic fundamental groups
+  induced by an equivalence `e` of root data.
 
 ## Main results
 
 * `RootPairing.fundamentalGroupRepresentation_eq_of_forall_mul_inv_mem`: actions which differ by
   Weyl-group elements induce the same representation.
+* `RootPairing.Equiv.fundamentalGroupEquiv_fundamentalGroupRepresentation`: an equivalence of root
+  data under which two actions correspond up to the Weyl group, as for an inner twisting,
+  intertwines the actions on the algebraic fundamental groups.
 
 ## References
 
@@ -110,21 +116,99 @@ end
 
 variable {P : RootPairing ι ℤ M N}
 
+namespace Equiv
+
+variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [AddCommGroup N₂] {Q : RootPairing ι₂ ℤ M₂ N₂}
+
+/-- **The isomorphism of algebraic fundamental groups induced by an equivalence of root data.** It
+is induced by the map `N ≃ N₂` on cocharacters, the inverse of the contravariant coweight map. -/
+noncomputable def fundamentalGroupEquiv (e : P.Equiv Q) :
+    (N ⧸ P.corootSpan ℤ) ≃ₗ[ℤ] N₂ ⧸ Q.corootSpan ℤ :=
+  Submodule.Quotient.equiv _ _ e.coweightEquiv.symm <| by
+    refine le_antisymm (Submodule.map_le_iff_le_comap.mpr fun y hy ↦ ?_) fun y hy ↦
+      ⟨e.coweightEquiv y, ?_, e.coweightEquiv.symm_apply_apply y⟩
+    · simpa only [inv_coweightMap, Submodule.mem_comap] using
+        (Equiv.symm P Q e).toHom.coweightMap_mem_corootSpan hy
+    · simpa only [coweightEquiv_apply, SetLike.mem_coe] using e.toHom.coweightMap_mem_corootSpan hy
+
+/-- The isomorphism of algebraic fundamental groups sends the class of a cocharacter `y` to the
+class of its image. -/
+@[simp]
+theorem fundamentalGroupEquiv_mk (e : P.Equiv Q) (y : N) :
+    e.fundamentalGroupEquiv (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (e.coweightEquiv.symm y) :=
+  (rfl)
+
+/-- The inverse isomorphism of algebraic fundamental groups sends the class of a cocharacter `y` to
+the class of its image under the contravariant coweight map. -/
+@[simp]
+theorem fundamentalGroupEquiv_symm_mk (e : P.Equiv Q) (y : N₂) :
+    e.fundamentalGroupEquiv.symm (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (e.coweightEquiv y) := by
+  rw [LinearEquiv.symm_apply_eq, fundamentalGroupEquiv_mk, LinearEquiv.symm_apply_apply]
+
+/-- The identity equivalence induces the identity on the algebraic fundamental group. -/
+@[simp]
+theorem fundamentalGroupEquiv_id :
+    (Equiv.id P).fundamentalGroupEquiv = LinearEquiv.refl ℤ (N ⧸ P.corootSpan ℤ) := by
+  refine LinearEquiv.ext fun c ↦ ?_
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+  rw [fundamentalGroupEquiv_mk, LinearEquiv.refl_apply]
+  exact congrArg _ ((LinearEquiv.symm_apply_eq _).mpr (by simp))
+
+/-- The isomorphism of algebraic fundamental groups of a composite is the composite of the
+isomorphisms. -/
+@[simp]
+theorem fundamentalGroupEquiv_comp {ι₃ M₃ N₃ : Type*} [AddCommGroup M₃] [AddCommGroup N₃]
+    {S : RootPairing ι₃ ℤ M₃ N₃} (e : P.Equiv Q) (f : Q.Equiv S) :
+    (Equiv.comp f e).fundamentalGroupEquiv =
+      e.fundamentalGroupEquiv.trans f.fundamentalGroupEquiv := by
+  refine LinearEquiv.ext fun c ↦ ?_
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+  rw [LinearEquiv.trans_apply, fundamentalGroupEquiv_mk, fundamentalGroupEquiv_mk,
+    fundamentalGroupEquiv_mk, coweightEquiv_comp, LinearEquiv.trans_symm, LinearEquiv.trans_apply]
+
+/-- The isomorphism of algebraic fundamental groups of the inverse equivalence is the inverse
+isomorphism. -/
+@[simp]
+theorem fundamentalGroupEquiv_symm (e : P.Equiv Q) :
+    (Equiv.symm P Q e).fundamentalGroupEquiv = e.fundamentalGroupEquiv.symm := by
+  refine LinearEquiv.ext fun c ↦ (LinearEquiv.symm_apply_eq _).mpr ?_ |>.symm
+  rw [← LinearEquiv.trans_apply, ← fundamentalGroupEquiv_comp, self_comp_symm,
+    fundamentalGroupEquiv_id, LinearEquiv.refl_apply]
+
+/-- **An inner twisting identifies the actions on the algebraic fundamental groups**: if the action
+`ν` on `Q` and the action `μ` on `P` correspond under `e` up to the Weyl group, then `e` induces an
+isomorphism of algebraic fundamental groups commuting with the actions. -/
+theorem fundamentalGroupEquiv_fundamentalGroupRepresentation (e : P.Equiv Q) {μ : Γ →* P.Aut}
+    {ν : Γ →* Q.Aut} {σ : Γ} (h : ν σ * (e.autCongr (μ σ))⁻¹ ∈ Q.weylGroup)
+    (c : N ⧸ P.corootSpan ℤ) :
+    e.fundamentalGroupEquiv (P.fundamentalGroupRepresentation μ σ c) =
+      Q.fundamentalGroupRepresentation ν σ (e.fundamentalGroupEquiv c) := by
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+  rw [fundamentalGroupRepresentation_mk, fundamentalGroupEquiv_mk, fundamentalGroupEquiv_mk,
+    fundamentalGroupRepresentation_mk, dualGaloisRepresentation_apply,
+    dualGaloisRepresentation_apply]
+  -- The action of `ν σ` on cocharacters is that of `μ σ`, transported along `e`, followed by an
+  -- element of the Weyl group.
+  have hy := (Equiv.symm Q.flip P.flip e.flip).autCongr_smul (dualGaloisAction μ σ) y
+  have hσ : dualGaloisAction ν σ =
+      ((⟨_, e.autFlip_mul_inv_mem_weylGroup h⟩ : Q.flip.weylGroup) : Q.flip.Aut) *
+        (Equiv.symm Q.flip P.flip e.flip).autCongr (dualGaloisAction μ σ) := by
+    rw [dualGaloisAction_apply, dualGaloisAction_apply, inv_mul_cancel_right]
+  rw [weightEquiv_symm_flip] at hy
+  rw [hσ, mul_smul, ← Subgroup.smul_def, hy, ← rootSpan_flip, weylGroup.mk_rootSpan_smul]
+
+end Equiv
+
 /-- **Inner twisting does not change the action on the algebraic fundamental group**: two actions
 which differ by Weyl-group elements, such as the Galois actions on the root datum of a reductive
 group and of its quasi-split inner form, induce the same representation. -/
 theorem fundamentalGroupRepresentation_eq_of_forall_mul_inv_mem {μ ν : Γ →* P.Aut}
     (h : ∀ σ, μ σ * (ν σ)⁻¹ ∈ P.weylGroup) :
     P.fundamentalGroupRepresentation μ = P.fundamentalGroupRepresentation ν := by
-  refine MonoidHom.ext fun σ ↦ Submodule.linearMap_qext _ (LinearMap.ext fun x ↦ ?_)
-  have hσ : dualGaloisAction μ σ =
-      (weylGroupFlipEquiv P ⟨_, h σ⟩ : P.flip.Aut) * dualGaloisAction ν σ := by
-    rw [coe_weylGroupFlipEquiv_apply, dualGaloisAction_apply, dualGaloisAction_apply, ← map_mul,
-      inv_mul_cancel_right]
-  simp only [LinearMap.comp_apply, Submodule.mkQ_apply, fundamentalGroupRepresentation_mk]
-  rw [dualGaloisRepresentation_apply, hσ, mul_smul, ← Subgroup.smul_def,
-    dualGaloisRepresentation_apply]
-  -- The coroot span of `P` is the root span of `P.flip` by definition.
-  exact weylGroup.mk_rootSpan_smul _ _
+  refine MonoidHom.ext fun σ ↦ LinearMap.ext fun c ↦ ?_
+  simpa using ((Equiv.id P).fundamentalGroupEquiv_fundamentalGroupRepresentation (μ := ν) (ν := μ)
+    (by simpa using h σ) c).symm
 
 end RootPairing

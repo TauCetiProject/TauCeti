@@ -11,6 +11,7 @@ public import Mathlib.Data.List.GetD
 public import Mathlib.GroupTheory.Index
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Multiset.Sort
 
 /-!
 # Young subgroups of symmetric groups
@@ -23,7 +24,8 @@ symmetric groups on the individual blocks and compute its cardinality and index.
 labels lying in the first `k` blocks recovers the partial sums of the decreasing parts
 (`TauCeti.card_filter_youngBlock_lt`), which is the form in which the parts enter the dominance
 order; since `youngBlock` is monotone, those labels are exactly the ones below that partial sum
-(`TauCeti.youngBlock_lt_iff`).
+(`TauCeti.youngBlock_lt_iff`). When all the parts equal `k`, the block of `x` is `x / k`
+(`TauCeti.youngBlock_eq_div_of_parts_eq_replicate`).
 
 The Young subgroups of the shapes that have a name are computed here as well: the coarsest shape
 `(n)` gives the whole symmetric group, the finest shape `(1ⁿ)` the trivial subgroup, and the shape
@@ -186,6 +188,20 @@ theorem youngBlock_lt_iff {n : ℕ} (μ : n.Partition) (x : Fin n) (k : ℕ) :
   rw [← card_filter_youngBlock_lt]
   exact (Fin.lt_card_filter_univ_iff_apply_of_imp _
     fun a b hba h => (Fin.le_def.mp (youngBlock_mono μ hba)).trans_lt h).symm
+
+/-- If `μ` has `m` parts, all equal to `k`, its blocks are the consecutive intervals of length `k`:
+the label `x` lies in the block `x / k`. -/
+theorem youngBlock_eq_div_of_parts_eq_replicate {n m k : ℕ} {μ : n.Partition}
+    (hμ : μ.parts = Multiset.replicate m k) (x : Fin n) : (youngBlock μ x : ℕ) = x / k := by
+  have hx : (x : ℕ) < m * k := by
+    have hsum := μ.parts_sum
+    rw [hμ, Multiset.sum_replicate, smul_eq_mul] at hsum
+    exact hsum ▸ x.isLt
+  have hk : 0 < k := Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt hx)
+  refine eq_of_forall_gt_iff fun j ↦ ?_
+  simp only [youngBlock_lt_iff, hμ, Multiset.sort_replicate, List.take_replicate,
+    List.sum_replicate, smul_eq_mul, Nat.div_lt_iff_lt_mul hk, ← Nat.mul_min_mul_right,
+    lt_min_iff, hx, and_true]
 
 /-- The Young subgroup associated to `μ`, acting independently on the consecutive blocks whose
 sizes are the decreasing parts of `μ`. -/

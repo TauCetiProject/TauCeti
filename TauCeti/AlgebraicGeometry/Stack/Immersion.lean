@@ -154,11 +154,10 @@ lemma IsClosedImmersion.isImmersion {f : Hom X Y} (hf : f.IsClosedImmersion) : f
 
 /-- An immersion of stacks in groupoids is a monomorphism (Stacks, Lemma 100.9.5). -/
 theorem IsImmersion.isMonomorphism {f : Hom X Y} (hf : f.IsImmersion) : f.IsMonomorphism :=
-  (isMonomorphism_iff_representableProperty f).2 <| RepresentableProperty.of_le hf <|
-    (MorphismProperty.relative_monotone fun _ _ _ h ↦
+  (isMonomorphism_iff_representableProperty f).2 <| RepresentableProperty.of_le hf
+    fun _ _ _ hg ↦ hg.mono_of_le fun _ _ _ h ↦
       have : _root_.AlgebraicGeometry.IsImmersion _ := h
-      MorphismProperty.monomorphisms.infer_property _).trans
-        MorphismProperty.presheaf_monomorphisms_le_monomorphisms
+      MorphismProperty.monomorphisms.infer_property _
 
 /-- An immersion of stacks in groupoids is representable by algebraic spaces. -/
 lemma IsImmersion.isRepresentableBySpaces {f : Hom X Y} (hf : f.IsImmersion) :
@@ -304,6 +303,12 @@ theorem isOpenImmersion_ofSheafMap_yoneda_map_iff {T S : Scheme.{u}} (t : T ⟶ 
     Hom.IsOpenImmersion (ofSheafMap (Scheme.fppfTopology.yoneda.map t)) ↔
       _root_.AlgebraicGeometry.IsOpenImmersion t :=
   representableProperty_presheaf_ofSheafMap_yoneda_map_iff t
+
+/-- An open immersion of schemes induces an open immersion of the represented stacks. -/
+lemma isOpenImmersion_ofSheafMap_yoneda_map {T S : Scheme.{u}} (t : T ⟶ S)
+    [_root_.AlgebraicGeometry.IsOpenImmersion t] :
+    Hom.IsOpenImmersion (ofSheafMap (Scheme.fppfTopology.yoneda.map t)) :=
+  (isOpenImmersion_ofSheafMap_yoneda_map_iff t).2 inferInstance
 
 /-- A morphism `g` of fppf sheaves, in particular of algebraic spaces, induces a closed immersion
 of stacks in setoids exactly when `g` is representable by schemes and its base changes to schemes

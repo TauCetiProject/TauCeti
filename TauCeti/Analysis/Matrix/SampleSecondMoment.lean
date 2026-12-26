@@ -39,6 +39,9 @@ entry by entry.
   `Matrix.posSemidef_sampleCovariance` give Hermitian and positive semidefinite.
 * `Matrix.re_trace_sampleCovariance`: its real trace is the column-normalized sum of squared
   entry norms.
+* `Matrix.exists_companion_eigenvector_of_sampleCovariance_mulVec_eq_smul`: a unit eigenvector `e`
+  of the sample covariance for an eigenvalue `μ > 0` gives a unit eigenvector `f` of the companion
+  `Xᴴ X / n` with `X f = √(n μ) e`.
 * `Matrix.sampleCovariance_updateCol_zero_add`: zeroing the `k`-th column removes exactly the
   rank-one term `n⁻¹ xₖ xₖᴴ`, so the leave-one-out matrix depends only on the other columns.
 * `Matrix.trace_pow_sampleCovariance_eq_sum_prod`: the trace-word expansion of its moments, a sum
@@ -172,6 +175,45 @@ theorem posSemidef_sampleCovariance [Finite p] (X : Matrix p n 𝕜) :
     (sampleCovariance X).PosSemidef := by
   rw [sampleCovariance_eq_sampleSecondMoment]
   exact TauCeti.posSemidef_sampleSecondMoment _
+
+/-- If `r² = N μ`, then `v / N = μ w` says `v = r (r w)`. -/
+private lemma one_div_smul_eq_ofReal_smul_iff {ι : Type*} {v w : ι → 𝕜} {N μ r : ℝ} (hN : 0 < N)
+    (hr : r * r = N * μ) : (1 / N) • v = (μ : 𝕜) • w ↔ v = (r : 𝕜) • (r : 𝕜) • w := by
+  rw [one_div, inv_smul_eq_iff₀ hN.ne', RCLike.real_smul_eq_coe_smul (K := 𝕜), smul_smul,
+    smul_smul, ← RCLike.ofReal_mul, ← RCLike.ofReal_mul, hr]
+
+/-- **Companion eigenvectors.** If `e` is a unit eigenvector of the sample covariance `X Xᴴ / n` for
+an eigenvalue `μ > 0`, then the companion `Xᴴ X / n` has a unit eigenvector `f` for `μ` with
+`X f = √(n μ) e`, namely `f = Xᴴ e / √(n μ)`. -/
+theorem exists_companion_eigenvector_of_sampleCovariance_mulVec_eq_smul [Fintype p]
+    (X : Matrix p n 𝕜) {e : p → 𝕜} {μ : ℝ} (hμ : 0 < μ)
+    (he : sampleCovariance X *ᵥ e = (μ : 𝕜) • e) (he₁ : star e ⬝ᵥ e = 1) :
+    ∃ f : n → 𝕜, ((1 / (Fintype.card n : ℝ)) • (Xᴴ * X)) *ᵥ f = (μ : 𝕜) • f ∧
+      star f ⬝ᵥ f = 1 ∧ X *ᵥ f = ((√(Fintype.card n * μ) : ℝ) : 𝕜) • e := by
+  -- The sample is nonempty, since otherwise the covariance vanishes.
+  have hn : 0 < (Fintype.card n : ℝ) := by
+    rcases isEmpty_or_nonempty n with hn | hn
+    · have he0 : (μ : 𝕜) • e = 0 := by
+        rw [← he, sampleCovariance_def]
+        simp
+      simp [(smul_eq_zero.1 he0).resolve_left (RCLike.ofReal_ne_zero.2 hμ.ne')] at he₁
+    · exact_mod_cast Fintype.card_pos
+  set r : ℝ := √(Fintype.card n * μ)
+  have hr0 : (r : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 (Real.sqrt_pos.2 (by positivity)).ne'
+  have hr2 : r * r = Fintype.card n * μ := Real.mul_self_sqrt (by positivity)
+  obtain ⟨f, hf⟩ : ∃ f : n → 𝕜, Xᴴ *ᵥ e = (r : 𝕜) • f := ⟨(r : 𝕜)⁻¹ • Xᴴ *ᵥ e, by simp [hr0]⟩
+  have hXf : X *ᵥ f = (r : 𝕜) • e := by
+    rw [sampleCovariance_def, smul_mulVec, one_div_smul_eq_ofReal_smul_iff hn hr2,
+      ← mulVec_mulVec, hf, mulVec_smul] at he
+    exact smul_right_injective _ hr0 he
+  refine ⟨f, ?_, ?_, hXf⟩
+  · rw [smul_mulVec, one_div_smul_eq_ofReal_smul_iff hn hr2, ← mulVec_mulVec, hXf, mulVec_smul, hf]
+  · have h : (r : 𝕜) * (star f ⬝ᵥ f) = r * 1 := by
+      calc (r : 𝕜) * (star f ⬝ᵥ f) = star (Xᴴ *ᵥ e) ⬝ᵥ f := by
+            simp [hf, RCLike.real_smul_eq_coe_mul]
+        _ = star e ⬝ᵥ X *ᵥ f := by simp [star_mulVec, dotProduct_mulVec]
+        _ = r * 1 := by rw [hXf, dotProduct_smul, he₁, smul_eq_mul]
+    exact mul_left_cancel₀ hr0 h
 
 /-- Zeroing the `k`-th column of `X` removes exactly the rank-one term `n⁻¹ xₖ xₖᴴ` of the column
 `xₖ = X.col k` from the sample covariance, keeping the normalization by `n = card n`. -/

@@ -77,10 +77,9 @@ theorem hasDerivAt_hessian_apply_of_hasDerivAt_difference
         mvfderiv I (fun y ↦ mvfderiv I a y (W y)) x u - mvfderiv I a x (cov s W x u) := by
     let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g s).toRiemannianMetric⟩
     have hLC := ((g s).toNondegenerateMetric.isLeviCivitaConnection_iff_of_apply_eq_inner
-      (fun y a b ↦ (g s).toNondegenerateMetric_apply y a b)).mpr
-      (isLeviCivitaConnection_leviCivitaConnection I)
-    rw [hs.uniqueness hLC hW' u, ← hWv]
-    exact hessian_apply_eq_mvfderiv_sub x ha (fun _ ↦ u) W hW'
+      fun y a b ↦ (g s).toNondegenerateMetric_apply y a b).mp hs
+    rw [← hWv]
+    exact hessian_apply_eq_mvfderiv_sub_of_isLeviCivitaConnection hLC ha u W hW'
   refine ((hfirst.sub (hD.clm_apply hconn)).congr_deriv ?_).congr_of_eventuallyEq ?_
   · dsimp only
     rw [hexpand t hcov.self_of_nhds (contMDiffAt_deriv_of_contMDiffAt_uncurry hf (by norm_num))]

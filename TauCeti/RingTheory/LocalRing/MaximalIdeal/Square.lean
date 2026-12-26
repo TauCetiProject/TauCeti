@@ -18,8 +18,10 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Nakayama
+import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 import TauCeti.RingTheory.Ideal.Cotangent.Basic
 import TauCeti.RingTheory.Ideal.Cotangent.LinearIndependent
+import TauCeti.RingTheory.Ideal.PrimeAvoidance
 
 /-!
 # Elements of `𝔪 \ 𝔪²` in a local ring
@@ -98,37 +100,13 @@ the maximal ideal: the image of `𝔪` in `R ⧸ I` needs exactly as many genera
 theorem spanFinrank_map_maximalIdeal_quotient_of_le_sq (hfg : (maximalIdeal R).FG) {I : Ideal R}
     (hI : I ≤ maximalIdeal R ^ 2) :
     ((maximalIdeal R).map (Ideal.Quotient.mk I)).spanFinrank = (maximalIdeal R).spanFinrank := by
-  classical
-  refine le_antisymm (Ideal.spanFinrank_map_le_of_fg _ hfg) ?_
-  set q := Ideal.Quotient.mk I
-  obtain ⟨s, hcard, hspan⟩ := Submodule.FG.exists_span_finset_card_eq_spanFinrank (hfg.map q)
-  -- lift a minimal system of generators of the image of `𝔪` to elements of `𝔪`
-  have hlift (y : R ⧸ I) (hy : y ∈ s) : ∃ x ∈ maximalIdeal R, q x = y :=
-    (mem_map_iff_of_surjective q Ideal.Quotient.mk_surjective).mp
-      (hspan ▸ Submodule.subset_span hy)
-  choose! g hgm hgq using hlift
-  -- by Nakayama's lemma the lifts generate `𝔪`, since they generate it modulo `I ≤ 𝔪²`
-  have hmap : (span (s.image g : Set R)).map q = span (s : Set (R ⧸ I)) := by
-    rw [Ideal.map_span, Finset.coe_image, ← Set.image_comp]
-    exact congrArg span ((Set.image_congr hgq).trans (Set.image_id _))
-  have hle : maximalIdeal R ≤ span (s.image g : Set R) := by
-    refine Submodule.le_of_le_smul_of_le_jacobson hfg (ringJacobson_eq_maximalIdeal R).ge
-      fun x hx ↦ ?_
-    have hx' : x ∈ ((span (s.image g : Set R)).map q).comap q := by
-      rw [mem_comap, hmap, ← Ideal.submodule_span_eq, hspan]
-      exact mem_map_of_mem q hx
-    rw [comap_map_of_surjective' q Ideal.Quotient.mk_surjective, Ideal.mk_ker] at hx'
-    rw [smul_eq_mul, ← pow_two]
-    exact sup_le_sup_left hI _ hx'
-  have heq : maximalIdeal R = span (s.image g : Set R) :=
-    le_antisymm hle (span_le.mpr fun x hx ↦ by
-      obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-      exact hgm y hy)
-  rw [← hcard]
-  conv_lhs => rw [heq]
-  refine (Submodule.spanFinrank_span_le_ncard_of_finite (Finset.finite_toSet _)).trans ?_
-  rw [Set.ncard_coe_finset]
-  exact Finset.card_image_le
+  rw [Ideal.map_eq_submodule_map]
+  refine Submodule.spanFinrank_map_eq_of_inf_ker_le_smul hfg (ringJacobson_eq_maximalIdeal R).ge ?_
+  rintro x ⟨-, hx⟩
+  rw [SetLike.mem_coe, LinearMap.mem_ker, RingHom.coe_toSemilinearMap,
+    Ideal.Quotient.eq_zero_iff_mem] at hx
+  rw [smul_eq_mul, ← pow_two]
+  exact hI hx
 
 /-- **Prime avoidance for `𝔪 \ 𝔪²`.** If the maximal ideal is neither contained in its square
 nor one of finitely many primes `S`, then some element of `𝔪 \ 𝔪²` lies in no prime of `S`. -/
@@ -136,20 +114,9 @@ theorem exists_mem_maximalIdeal_notMem_sq_forall_notMem {S : Set (Ideal R)} (hS 
     (hprime : ∀ p ∈ S, p.IsPrime) (hsq : ¬maximalIdeal R ≤ maximalIdeal R ^ 2)
     (hm : maximalIdeal R ∉ S) :
     ∃ x ∈ maximalIdeal R, x ∉ maximalIdeal R ^ 2 ∧ ∀ p ∈ S, x ∉ p := by
-  by_contra! H
-  have hsub : (maximalIdeal R : Set R) ⊆ ⋃ i ∈ insert (maximalIdeal R ^ 2) S, (i : Set R) := by
-    intro x hx
-    by_cases hx2 : x ∈ maximalIdeal R ^ 2
-    · exact Set.mem_biUnion (Set.mem_insert _ _) hx2
-    · obtain ⟨p, hp, hxp⟩ := H x hx hx2
-      exact Set.mem_biUnion (Set.mem_insert_of_mem _ hp) hxp
-  obtain ⟨i, hi, hmi⟩ := (subset_union_prime_finite (hS.insert _) (f := id)
-    (maximalIdeal R ^ 2) (maximalIdeal R ^ 2)
-    fun (i : Ideal R) hi hi₁ _ ↦ hprime i ((Set.mem_insert_iff.mp hi).resolve_left hi₁)).mp hsub
-  rcases Set.mem_insert_iff.mp hi with rfl | hi
-  · exact hsq hmi
-  · -- a prime containing `𝔪` is `𝔪`
-    exact hm (le_antisymm (le_maximalIdeal (hprime i hi).ne_top) hmi ▸ hi)
+  -- a prime containing `𝔪` is `𝔪`
+  exact Ideal.exists_mem_notMem_of_finite (f := id) hS hprime hsq fun p hp hle ↦
+    hm (le_antisymm (le_maximalIdeal (hprime p hp).ne_top) hle ▸ hp)
 
 /-- In a Noetherian local ring of positive dimension there is an element of the maximal ideal
 which lies neither in its square nor in any minimal prime. -/

@@ -135,21 +135,6 @@ end Induction
 
 section CompactInduction
 
-/-- The stabilizer of a smooth vector: for `c ∈ G`, there is an identity neighbourhood `W` of `G`
-such that every `h ∈ H` with `c⁻¹ h c ∈ W` fixes `v`. -/
-private theorem exists_mem_nhds_one_forall_apply_eq [SeparatelyContinuousMul G] [IsSmooth σ]
-    (v : V) (c : G) : ∃ W ∈ 𝓝 (1 : G), ∀ h : H, c⁻¹ * h * c ∈ W → σ h v = v := by
-  obtain ⟨U, hU, hUv⟩ := isOpen_induced_iff.1 (IsSmooth.isOpen_stabilizer (ρ := σ) v)
-  have hU1 : (1 : H) ∈ (Subtype.val ⁻¹' U : Set H) := by
-    rw [hUv]
-    exact (σ.stabilizer v).one_mem
-  refine ⟨(fun y ↦ c * y * c⁻¹) ⁻¹' U, (hU.preimage ((continuous_mul_const _).comp
-    (continuous_const_mul _))).mem_nhds (by simpa using hU1), fun h hh ↦ ?_⟩
-  have : h ∈ (Subtype.val ⁻¹' U : Set H) := by
-    simpa [mul_assoc] using hh
-  rw [hUv] at this
-  exact this
-
 variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
 
 /-- **Lifting through compact induction.** Let `G` be a locally profinite group, `H` a subgroup
@@ -180,7 +165,8 @@ theorem exists_mem_compactInduction_forall_apply_eq [IsSmooth σ] (φ : σ.Inter
   have hS := τ.finite_of_isCompact_coindSupport K.isOpen hc hFK hFc
   -- A compact open subgroup `K' ≤ K`, normalized by `K`, whose conjugates `c q K' (c q)⁻¹` meet
   -- `H` in the stabilizers of the lifts `x q`.
-  choose W hW1 hWx using fun q ↦ exists_mem_nhds_one_forall_apply_eq (σ := σ) (x q) (c q)
+  choose W hW1 hWx using fun q ↦
+    exists_mem_nhds_one_forall_apply_eq (IsSmooth.isOpen_stabilizer (ρ := σ) (x q)) (c q)
   obtain ⟨L, hLW⟩ := NonarchimedeanGroup.is_nonarchimedean _
     ((Filter.biInter_mem hS).2 fun q _ ↦ hW1 q)
   obtain ⟨K', hK'L, hK'K, hK'c⟩ := (⟨K, hKc⟩ : CompactOpenSubgroup G).exists_le_conj_smul_eq L

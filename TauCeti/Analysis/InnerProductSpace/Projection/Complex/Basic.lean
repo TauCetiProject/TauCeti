@@ -20,6 +20,7 @@ projection `p`. Its imaginary translate `iK` then has an orthogonal projection `
 conjugating `p` by multiplication by `i`. The complex-linear part
 of `p` is `(p + q) / 2` and its conjugate-linear part is `(p - q) / 2`. Thus the two parts give
 the bounded operators used in modular theory before any standardness assumptions on `K`.
+In a Hilbert space, `p - q` is injective exactly when `K` is standard.
 
 ## References
 
@@ -151,6 +152,26 @@ theorem projectionSum_nonneg : 0 ≤ K.projectionSum := by
   exact (Submodule.isSymmetricProjection_starProjection _).isPositive.add
     (Submodule.isSymmetricProjection_starProjection _).isPositive
 
+open scoped ComplexOrder in
+/-- The complex-linear part of the real orthogonal projection is positive. -/
+theorem complexLinearPart_starProjection_nonneg :
+    0 ≤ K.toSubmodule.starProjection.complexLinearPart := by
+  have hp := (ContinuousLinearMap.nonneg_iff_isPositive.mp K.projectionSum_nonneg).smul_of_nonneg
+    (Complex.zero_le_real.mpr (by positivity : (0 : ℝ) ≤ 2⁻¹))
+  rw [Complex.coe_smul, projectionSum_def, inv_smul_smul₀ two_ne_zero] at hp
+  exact ContinuousLinearMap.nonneg_iff_isPositive.mpr hp
+
+/-- In a Hilbert space the average of the projections onto `K` and `iK` is self-adjoint. -/
+theorem isSelfAdjoint_complexLinearPart_starProjection [CompleteSpace H]
+    (K : ClosedSubmodule ℝ H) :
+    IsSelfAdjoint K.toSubmodule.starProjection.complexLinearPart :=
+  K.complexLinearPart_starProjection_nonneg.isSelfAdjoint
+
+instance instIsStarNormalComplexLinearPartStarProjection [CompleteSpace H]
+    (K : ClosedSubmodule ℝ H) :
+    IsStarNormal K.toSubmodule.starProjection.complexLinearPart :=
+  K.isSelfAdjoint_complexLinearPart_starProjection.isStarNormal
+
 /-- Taking the real orthogonal complement reflects the sum about the identity. -/
 @[simp]
 theorem projectionSum_orthogonal : Kᗮ.projectionSum = 2 - K.projectionSum := by
@@ -178,6 +199,17 @@ theorem injective_projectionSum_iff :
     restrictScalars_projectionSum, ← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot,
     Submodule.ker_starProjection_add_starProjection]
   simp only [← toSubmodule_orthogonal_eq, ← toSubmodule_inf, ← toSubmodule_bot, toSubmodule_inj]
+
+/-- In a Hilbert space, injectivity of the projection difference characterizes standardness. -/
+theorem injective_starProjection_sub_starProjection_mulI_iff [CompleteSpace H]
+    (K : ClosedSubmodule ℝ H) :
+    Function.Injective (K.toSubmodule.starProjection - K.mulI.toSubmodule.starProjection) ↔
+      K ⊓ K.mulI = ⊥ ∧ K ⊔ K.mulI = ⊤ := by
+  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot,
+    Submodule.ker_starProjection_sub_starProjection, sup_eq_bot_iff]
+  simp only [← toSubmodule_orthogonal_eq, ← toSubmodule_inf, ← toSubmodule_bot,
+    toSubmodule_inj, inf_orthogonal]
+  rw [← orthogonal_eq_top_iff (K ⊔ K.mulI)ᗮ, orthogonal_orthogonal_eq]
 
 /-- Density of the complex span excludes the eigenvalue zero. -/
 theorem injective_projectionSum (hc : K ⊔ K.mulI = ⊤) :

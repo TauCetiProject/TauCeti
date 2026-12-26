@@ -40,6 +40,8 @@ The linear map `L` is not exposed: once `f` is known to be smooth, it is the dif
 
 * `TauCeti.Lie.contMDiff_of_continuous_monoidHom`: **automatic smoothness.** A continuous
   homomorphism between finite-dimensional real Lie groups is smooth.
+* `TauCeti.Lie.contMDiff_linearMap_comp_monoidHom`: a linear function of a smooth map to a
+  finite-dimensional vector space is smooth along a continuous homomorphism.
 * `TauCeti.Lie.contMDiff_of_groupLieAlgebraMap_ne_zero`: a homomorphism whose differential at the
   identity is nonzero is smooth; no continuity is assumed. In particular so is one whose
   differential is surjective onto a nonzero Lie algebra
@@ -151,6 +153,16 @@ theorem contMDiff_of_continuous_monoidHom {F : Type*} [FunLike F G G'] [MonoidHo
   have hφ : (φ : G → G') = f := MonoidHom.coe_ofClass f
   simpa only [homGeneratorLinearMap_apply, one_smul, hφ] using
     map_lieExp_smul (I' := I') φ X 1
+
+/-- A linear function of a smooth map `f` from a real Lie group to a finite-dimensional vector space
+is smooth along every continuous homomorphism `φ` of real Lie groups. -/
+theorem contMDiff_linearMap_comp_monoidHom {W V : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    [FiniteDimensional ℝ W] [NormedAddCommGroup V] [NormedSpace ℝ V] {f : G' → W}
+    (hf : ContMDiff I' 𝓘(ℝ, W) ∞ f) {F : Type*} [FunLike F G G'] [MonoidHomClass F G G']
+    (φ : F) (hφ : Continuous φ) (L : W →ₗ[ℝ] V) :
+    ContMDiff I 𝓘(ℝ, V) ∞ fun g ↦ L (f (φ g)) :=
+  L.toContinuousLinearMap.contDiff.contMDiff.comp
+    (hf.comp (contMDiff_of_continuous_monoidHom φ hφ))
 
 /-- **A homomorphism with nonzero differential is smooth.** Its differential at the identity is
 nonzero, so it is differentiable, hence continuous, at the identity. It is therefore continuous,

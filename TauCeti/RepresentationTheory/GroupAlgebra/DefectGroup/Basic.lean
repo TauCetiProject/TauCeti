@@ -52,6 +52,9 @@ conjugate of `P`, since by the Mackey formula the other summands of `Tr_P^G(a)` 
 * `TauCeti.IsPrimitiveIdempotent.exists_isDefectGroup`: so does every primitive idempotent of
   `R[G]^G`.
 * `TauCeti.IsBlockIdempotent.exists_isDefectGroup`: so does every block idempotent of `R[G]`.
+* `TauCeti.isDefectGroup_iff_sylow_of_forall_brauerProjection_ne_zero`: if `Br_S(e) ≠ 0` at every
+  Sylow `p`-subgroup `S`, the defect groups of `e` are the Sylow `p`-subgroups;
+  `TauCeti.isDefectGroup_one_iff`: this holds for `e = 1`.
 * `TauCeti.exists_minimal_mem_relTraceIdeal`: every `x ∈ R[G]^G` has a subgroup `P` minimal
   with `x ∈ Tr_P^G(R[G]^P)`.
 * `TauCeti.isPGroup_of_minimal_mem_relTraceIdeal`: in characteristic `p`, a subgroup `P` minimal
@@ -173,6 +176,26 @@ theorem IsBlockIdempotent.exists_isDefectGroup (p : ℕ)
     {b : Subalgebra.center R (MonoidAlgebra R G)} (hb : IsBlockIdempotent b) :
     ∃ D, IsDefectGroup R p (b : MonoidAlgebra R G) D :=
   TauCeti.exists_isDefectGroup p fun h => hb.ne_zero (Subtype.ext h)
+
+/-- **Sylow subgroups as defect groups.** If `Br_S(e) ≠ 0` at every Sylow `p`-subgroup `S` of `G`,
+then the defect groups of `e` are exactly the Sylow `p`-subgroups. -/
+theorem isDefectGroup_iff_sylow_of_forall_brauerProjection_ne_zero {p : ℕ} {e : MonoidAlgebra R G}
+    (he : ∀ S : Sylow p G, brauerProjection (S : Subgroup G) e ≠ 0) {D : Subgroup G} :
+    IsDefectGroup R p e D ↔ ∃ S : Sylow p G, D = S := by
+  refine ⟨fun hD => ?_, ?_⟩
+  · obtain ⟨S, hS⟩ := hD.isPGroup.exists_le_sylow
+    exact ⟨S, ((isDefectGroup_iff.1 hD).2.2 S S.isPGroup (he S) hS).symm⟩
+  · rintro ⟨S, rfl⟩
+    exact isDefectGroup_iff.2 ⟨S.isPGroup, he S, fun Q hQ _ hSQ =>
+      (S.maximal_isPGroup.eq_of_le hQ hSQ).symm⟩
+
+/-- The defect groups of `1 ∈ R[G]` at `p` are the Sylow `p`-subgroups of `G`, since `Br_P(1) = 1`
+for every `P`. The characteristic of `R` plays no role. -/
+theorem isDefectGroup_one_iff [Nontrivial R] {p : ℕ} {D : Subgroup G} :
+    IsDefectGroup R p (1 : MonoidAlgebra R G) D ↔ ∃ S : Sylow p G, D = S :=
+  isDefectGroup_iff_sylow_of_forall_brauerProjection_ne_zero fun _ => by
+    rw [brauerProjection_one]
+    exact one_ne_zero
 
 end DefectGroup
 

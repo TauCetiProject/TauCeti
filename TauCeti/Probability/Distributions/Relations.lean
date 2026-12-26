@@ -50,6 +50,8 @@ of `d` i.i.d. exponentials of rate `r` is exponential of rate `d * r`.
   extremes as products of the marginal cdfs or survival probabilities;
 * `TauCeti.Probability.cdf_max_iid`, `TauCeti.Probability.cdf_min_iid` — the corresponding powers
   for a common marginal law;
+* `ProbabilityTheory.iIndepFun.measureReal_setOf_max_le_iid_le_exp` — the bound
+  `exp (-(d * μ (x, ∞)))` on the probability that an iid maximum is at most `x`;
 * `TauCeti.Probability.quantile_map_max_pi`, `TauCeti.Probability.quantile_map_min_pi`,
   `TauCeti.Probability.quantile_max_iid`, `TauCeti.Probability.quantile_min_iid` — lower quantiles
   of iid sample maxima and minima at interior probability levels, atoms included.
@@ -316,3 +318,25 @@ theorem quantile_min_iid (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) μ
 end Probability
 
 end TauCeti
+
+namespace ProbabilityTheory.iIndepFun
+
+open TauCeti.Probability
+
+variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} [Fintype ι] [Nonempty ι] {P : Measure Ω}
+  {μ : Measure ℝ} {X : ι → Ω → ℝ}
+
+/-- The maximum of `d` independent identically distributed real variables with law `μ` is at most
+`x` with probability at most `exp (-(d * μ (x, ∞)))`, since `(1 - p) ^ d ≤ exp (-(d * p))`. -/
+theorem measureReal_setOf_max_le_iid_le_exp (hindep : iIndepFun X P)
+    (hlaw : ∀ i, HasLaw (X i) μ P) (x : ℝ) :
+    P.real {ω | (Finset.univ.sup' Finset.univ_nonempty fun i => X i ω) ≤ x} ≤
+      Real.exp (-(Fintype.card ι * μ.real (Ioi x))) := by
+  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  have : IsProbabilityMeasure μ := (hlaw (Classical.arbitrary ι)).isProbabilityMeasure_iff.1 this
+  have hcdf : cdf μ x = 1 - μ.real (Ioi x) := by
+    rw [cdf_eq_real, ← compl_Ioi, measureReal_compl measurableSet_Ioi, probReal_univ]
+  rw [measureReal_setOf_max_le_iid hindep hlaw x, mul_comm, ← neg_mul, Real.exp_mul_natCast]
+  exact pow_le_pow_left₀ (cdf_nonneg μ x) (hcdf ▸ Real.one_sub_le_exp_neg _) _
+
+end ProbabilityTheory.iIndepFun

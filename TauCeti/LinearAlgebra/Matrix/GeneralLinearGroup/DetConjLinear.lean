@@ -42,6 +42,14 @@ theorem detConjLinear_eq_det_smul (g : GeneralLinearGroup ι K) :
   rw [detConjLinear_eq_det_smul, LinearMap.smul_apply, Units.conjLinear_apply,
     Matrix.adjugate_eq_det_smul_of_mul_eq_one g.val_inv, Matrix.mul_smul]
 
+/-- The scaled adjoint action and conjugation have the same submodule membership tests.
+The determinant of an invertible matrix is a unit even over a commutative ring. -/
+theorem detConjLinear_mem_iff {g : GeneralLinearGroup ι K} {A : Matrix ι ι K}
+    {D : Submodule K (Matrix ι ι K)} :
+    detConjLinear g A ∈ D ↔ Units.conjLinear K g A ∈ D := by
+  rw [detConjLinear_eq_det_smul, LinearMap.smul_apply]
+  exact D.smul_mem_iff_of_isUnit (Matrix.isUnits_det_units g)
+
 /-- On matrices of determinant one the action is conjugation. -/
 theorem detConjLinear_eq_conjLinear_of_det_eq_one {g : GeneralLinearGroup ι K}
     (hg : g.val.det = 1) : detConjLinear g = Units.conjLinear K g := by

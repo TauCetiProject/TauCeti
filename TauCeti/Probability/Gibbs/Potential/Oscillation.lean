@@ -48,6 +48,9 @@ criterion: when `sup_i ∑_{B ∋ i} (|B| - 1) δ(Φ_B) < 2`, so that the right 
 * `TauCeti.Potential.tsum_dobrushinCoeff_gibbsKernelWith_le`:
   `∑_j c_{ij} ≤ ½ ∑_{B ∋ i} (|B| - 1) δ(Φ_B)`.
 
+* `TauCeti.Potential.iSup_tsum_dobrushinCoeff_gibbsKernelWith_lt_one` gives Dobrushin's
+  condition when the weighted sums are uniformly below two.
+
 ## References
 
 * H.-O. Georgii, *Gibbs Measures and Phase Transitions*, 2nd ed., de Gruyter (2011),
@@ -158,5 +161,16 @@ theorem tsum_dobrushinCoeff_gibbsKernelWith_le (hΦ : Φ.IsAdmissible ρ) (i : I
     simp
   · rw [ENNReal.tsum_mul_right, ← div_eq_mul_inv]
     exact dobrushinCoeff_gibbsKernelWith_le Γ hΦ i j
+
+/-- **Georgii's criterion for Dobrushin's condition**: if
+`sup_i ∑_{B ∋ i} (|B| - 1) δ(Φ_B) < 2`, the Gibbs kernels of `Φ` satisfy
+`sup_i ∑_j c_{ij} < 1`. The one-site energies do not enter. -/
+theorem iSup_tsum_dobrushinCoeff_gibbsKernelWith_lt_one (hΦ : Φ.IsAdmissible ρ)
+    (hosc : ⨆ i, ∑' B : {B : Finset I // i ∈ B},
+      (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B < 2) :
+    ⨆ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernelWith Γ hΦ Λ)) i j < 1 := by
+  refine (iSup_mono fun i ↦ tsum_dobrushinCoeff_gibbsKernelWith_le Γ hΦ i).trans_lt ?_
+  rw [← ENNReal.iSup_div]
+  exact (ENNReal.div_lt_iff (by simp) (by simp)).2 (by simpa using hosc)
 
 end TauCeti.Potential

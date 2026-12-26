@@ -54,9 +54,17 @@ taking invariants under it.
   restriction preserves and reflects equivalence of representations.
 * `DistribMulActionHom.toIntertwiningMap`: an equivariant additive map of `G`-modules, as an
   intertwining map of the attached representations over `ℤ`.
+* `Representation.Equiv.ofEq`: equal representations on the same module are equivalent
+  via the identity map.
 * `Representation.Equiv.tprod`: the tensor product of two equivalences of representations.
 * `Representation.Equiv.prodCongr`: the product of two equivalences of representations.
+* `Representation.Equiv.prodComm`, `Representation.Equiv.prodAssoc`,
+  `Representation.Equiv.prodProdProdComm`: the commutativity and associativity equivalences of
+  direct sums of representations.
+* `Representation.Equiv.ofSubsingleton`: representations on zero modules are equivalent.
 * `Representation.Equiv.dual`: the dual of an equivalence of representations.
+* `Representation.dualProdEquiv`: the dual of a direct sum is the direct sum of the duals.
+* `Representation.dualDualEquiv`: a reflexive representation is equivalent to its double dual.
 * `Representation.IntertwiningMap.dualMap`: the transpose of an intertwining map, as an
   intertwining map of the dual representations, with its laws `IntertwiningMap.dualMap_id` and
   `IntertwiningMap.dualMap_comp`.
@@ -184,6 +192,23 @@ end Subrepresentation
 end Representation.Equiv
 
 namespace Representation.IntertwiningMap
+
+section Inclusions
+
+variable {A G V W : Type*} [Semiring A] [Monoid G] [AddCommMonoid V] [Module A V]
+  [AddCommMonoid W] [Module A W] (ρ : Representation A G V) (σ : Representation A G W)
+
+/-- The left inclusion of a product representation sends `v` to `(v, 0)`. -/
+@[simp]
+theorem inl_apply (v : V) : inl A ρ σ v = (v, 0) :=
+  (rfl)
+
+/-- The right inclusion of a product representation sends `w` to `(0, w)`. -/
+@[simp]
+theorem inr_apply (w : W) : inr A ρ σ w = (0, w) :=
+  (rfl)
+
+end Inclusions
 
 /-- Two intertwining maps out of a product agree if they agree on both inclusions. -/
 @[ext 1100]
@@ -571,7 +596,56 @@ variable {A G V : Type*} [Semiring A] [Monoid G] [AddCommMonoid V] [Module A V]
 theorem refl_symm : (Equiv.refl ρ).symm = Equiv.refl ρ :=
   (rfl)
 
+/-- Equal representations on the same module are equivalent via the identity map. -/
+noncomputable def ofEq {ρ σ : Representation A G V} (h : ρ = σ) : Equiv ρ σ := by
+  cases h
+  exact Equiv.refl ρ
+
+/-- Equality transport acts as the identity on vectors. -/
+@[simp]
+theorem ofEq_apply {ρ σ : Representation A G V} (h : ρ = σ) (x : V) : ofEq h x = x := by
+  cases h
+  rfl
+
+/-- Transport along reflexive equality is the reflexive equivalence. -/
+@[simp]
+theorem ofEq_rfl : ofEq (rfl : ρ = ρ) = Equiv.refl ρ :=
+  (rfl)
+
+/-- The linear equivalence underlying equality transport is the identity. -/
+@[simp]
+theorem toLinearEquiv_ofEq {ρ σ : Representation A G V} (h : ρ = σ) :
+    (ofEq h).toLinearEquiv = LinearEquiv.refl A V := by
+  cases h
+  rfl
+
+/-- Reversing equality transport reverses the equality. -/
+@[simp]
+theorem ofEq_symm {ρ σ : Representation A G V} (h : ρ = σ) :
+    (ofEq h).symm = ofEq h.symm := by
+  cases h
+  rfl
+
+/-- Composing equality transports transports their composite equality. -/
+@[simp]
+theorem ofEq_trans {ρ σ τ : Representation A G V} (h : ρ = σ) (h' : σ = τ) :
+    (ofEq h).trans (ofEq h') = ofEq (h.trans h') := by
+  cases h
+  cases h'
+  rfl
+
 end Refl
+
+section Subsingleton
+
+variable {A G V W : Type*} [Semiring A] [Monoid G] [AddCommMonoid V] [Module A V]
+  [AddCommMonoid W] [Module A W] [Subsingleton V] [Subsingleton W]
+
+/-- Two representations on zero modules are equivalent. -/
+def ofSubsingleton (ρ : Representation A G V) (σ : Representation A G W) : ρ.Equiv σ :=
+  .mk (LinearEquiv.ofSubsingleton V W) fun _ ↦ LinearMap.ext fun _ ↦ Subsingleton.elim _ _
+
+end Subsingleton
 
 section Product
 
@@ -608,6 +682,59 @@ theorem prodCongr_apply (e : Equiv ρ ρ') (e' : Equiv σ σ') (v : V × W) :
 theorem prodCongr_symm (e : Equiv ρ ρ') (e' : Equiv σ σ') :
     (e.prodCongr e').symm = e.symm.prodCongr e'.symm := by
   ext v <;> rfl
+
+variable {X Y : Type*} [AddCommMonoid X] [Module A X] [AddCommMonoid Y] [Module A Y]
+
+/-- **The direct sum of representations is commutative**: swapping the two factors. -/
+noncomputable def prodComm (ρ : Representation A G V) (σ : Representation A G W) :
+    (ρ.prod σ).Equiv (σ.prod ρ) :=
+  .mk (LinearEquiv.prodComm A V W) fun _ => LinearMap.ext fun _ => rfl
+
+@[simp]
+theorem prodComm_apply (ρ : Representation A G V) (σ : Representation A G W) (v : V × W) :
+    prodComm ρ σ v = v.swap :=
+  (rfl)
+
+@[simp]
+theorem prodComm_symm (ρ : Representation A G V) (σ : Representation A G W) :
+    (prodComm ρ σ).symm = prodComm σ ρ :=
+  (rfl)
+
+/-- **The direct sum of representations is associative.** -/
+noncomputable def prodAssoc (ρ : Representation A G V) (σ : Representation A G W)
+    (τ : Representation A G X) : ((ρ.prod σ).prod τ).Equiv (ρ.prod (σ.prod τ)) :=
+  .mk (LinearEquiv.prodAssoc A V W X) fun _ => LinearMap.ext fun _ => rfl
+
+@[simp]
+theorem prodAssoc_apply (ρ : Representation A G V) (σ : Representation A G W)
+    (τ : Representation A G X) (v : (V × W) × X) :
+    prodAssoc ρ σ τ v = (v.1.1, (v.1.2, v.2)) :=
+  (rfl)
+
+@[simp]
+theorem prodAssoc_symm_apply (ρ : Representation A G V) (σ : Representation A G W)
+    (τ : Representation A G X) (v : V × W × X) :
+    (prodAssoc ρ σ τ).symm v = ((v.1, v.2.1), v.2.2) :=
+  (rfl)
+
+/-- Exchanging the middle factors of a direct sum of four representations:
+`(ρ ⊕ σ) ⊕ (τ ⊕ π) ≅ (ρ ⊕ τ) ⊕ (σ ⊕ π)`. -/
+noncomputable def prodProdProdComm (ρ : Representation A G V) (σ : Representation A G W)
+    (τ : Representation A G X) (π : Representation A G Y) :
+    ((ρ.prod σ).prod (τ.prod π)).Equiv ((ρ.prod τ).prod (σ.prod π)) :=
+  .mk (LinearEquiv.prodProdProdComm A V W X Y) fun _ => LinearMap.ext fun _ => rfl
+
+@[simp]
+theorem prodProdProdComm_apply (ρ : Representation A G V) (σ : Representation A G W)
+    (τ : Representation A G X) (π : Representation A G Y) (v : (V × W) × X × Y) :
+    prodProdProdComm ρ σ τ π v = ((v.1.1, v.2.1), (v.1.2, v.2.2)) :=
+  (rfl)
+
+@[simp]
+theorem prodProdProdComm_symm (ρ : Representation A G V) (σ : Representation A G W)
+    (τ : Representation A G X) (π : Representation A G Y) :
+    (prodProdProdComm ρ σ τ π).symm = prodProdProdComm ρ τ σ π :=
+  (rfl)
 
 end Product
 
@@ -889,6 +1016,45 @@ theorem dualHomEquiv_apply_apply (f : IntertwiningMap ρ σ.dual) (w : W) (v : V
 theorem dualHomEquiv_symm : (dualHomEquiv ρ σ).symm = dualHomEquiv σ ρ :=
   (rfl)
 
+/-- **The dual of a direct sum is the direct sum of the duals**: a linear form on `V × W` is the
+pair of its restrictions to `V` and to `W`. -/
+noncomputable def dualProdEquiv (ρ : Representation A G V) (σ : Representation A G W) :
+    (ρ.prod σ).dual.Equiv (ρ.dual.prod σ.dual) :=
+  .mk (Module.dualProdDualEquivDual A V W).symm fun g => LinearMap.ext fun f => by
+    ext <;> simp [Module.Dual.transpose_apply]
+
+@[simp]
+theorem dualProdEquiv_apply (ρ : Representation A G V) (σ : Representation A G W)
+    (f : Module.Dual A (V × W)) :
+    dualProdEquiv ρ σ f = (f ∘ₗ LinearMap.inl A V W, f ∘ₗ LinearMap.inr A V W) :=
+  (rfl)
+
+@[simp]
+theorem dualProdEquiv_symm_apply (ρ : Representation A G V) (σ : Representation A G W)
+    (f : Module.Dual A V × Module.Dual A W) :
+    (dualProdEquiv ρ σ).symm f = f.1.coprod f.2 :=
+  (rfl)
+
+/-- **A reflexive representation is equivalent to its double dual**, by evaluation. Over a field
+this applies to every finite-dimensional representation. -/
+noncomputable def dualDualEquiv (ρ : Representation A G V) [Module.IsReflexive A V] :
+    ρ.Equiv ρ.dual.dual :=
+  .mk (Module.evalEquiv A V) fun g => LinearMap.ext fun v => LinearMap.ext fun f => by
+    simp [Module.Dual.transpose_apply]
+
+@[simp]
+theorem dualDualEquiv_apply (ρ : Representation A G V) [Module.IsReflexive A V] (v : V)
+    (f : Module.Dual A V) : dualDualEquiv ρ v f = f v :=
+  (rfl)
+
+/-- The inverse of the double dual identification sends `φ` to the vector at which every linear form
+`f` takes the value `φ f`. -/
+@[simp]
+theorem apply_dualDualEquiv_symm_apply (ρ : Representation A G V) [Module.IsReflexive A V]
+    (f : Module.Dual A V) (φ : Module.Dual A (Module.Dual A V)) :
+    f ((dualDualEquiv ρ).symm φ) = φ f :=
+  Module.apply_evalEquiv_symm_apply A V f φ
+
 end DualMap
 
 /-- **Equivariance may be tested on a generating set**: if `s` generates the group `G`, a linear
@@ -969,16 +1135,14 @@ def ofClosureEqTop (f : V ≃ₗ[A] W) {s : Set G} (hs : Subgroup.closure s = �
   .mk f fun g => LinearMap.ext
     (((isIntertwiningMap_iff_of_closure_eq_top ρ σ hs f.toLinearMap).2 h).isIntertwining g)
 
-/-- The equivalence constructed from equivariance on generators acts by the given linear
-equivalence. -/
+/-- The representation equivalence `ofClosureEqTop` acts by the given linear equivalence. -/
 @[simp]
 theorem ofClosureEqTop_apply (f : V ≃ₗ[A] W) {s : Set G} (hs : Subgroup.closure s = ⊤)
     (h : ∀ g ∈ s, ∀ v, f (ρ g v) = σ g (f v)) (v : V) :
     ofClosureEqTop f hs h v = f v :=
   (rfl)
 
-/-- The inverse of the equivalence constructed from equivariance on generators acts by the inverse
-of the given linear equivalence. -/
+/-- The inverse of `ofClosureEqTop` acts by the inverse of the given linear equivalence. -/
 @[simp]
 theorem ofClosureEqTop_symm_apply (f : V ≃ₗ[A] W) {s : Set G} (hs : Subgroup.closure s = ⊤)
     (h : ∀ g ∈ s, ∀ v, f (ρ g v) = σ g (f v)) (w : W) :

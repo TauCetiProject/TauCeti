@@ -15,6 +15,7 @@ import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 import TauCeti.Topology.Order.Cadlag
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # Checks: fixed jump times and finite-dimensional laws of càdlàg paths
@@ -55,15 +56,21 @@ theorem continuousAt_unitStep {a t : ℝ≥0} (h : t ≠ a) : ContinuousAt (unit
     filter_upwards [Ioi_mem_nhds h] with s hs
     simp [unitStep_apply, (mem_Ioi.1 hs).le]
 
-/-- For `a > 0`, the path `1_{[a, ∞)}` is discontinuous at `a`. -/
-theorem not_continuousAt_unitStep {a : ℝ≥0} (ha : 0 < a) : ¬ContinuousAt (unitStep a) a := by
-  intro h
+/-- For `a > 0`, the jump of `1_{[a, ∞)}` at `a` has size `1`. -/
+theorem jumpSize_unitStep_self {a : ℝ≥0} (ha : 0 < a) : (unitStep a).jumpSize a = 1 := by
   have : (𝓝[<] a).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, ha⟩
-  have h0 : Tendsto (unitStep a) (𝓝[<] a) (𝓝 0) := by
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with s hs
-    simp [unitStep_apply, not_le.2 (mem_Iio.1 hs)]
-  simpa [unitStep_apply] using tendsto_nhds_unique (h.tendsto.mono_left nhdsWithin_le_nhds) h0
+  simp [jumpSize_eq_dist, funext (unitStep_apply a)]
+
+/-- For `a > 0`, the jumps of `1_{[a, ∞)}` have size `1` at `a` and `0` at every other time. -/
+theorem jumpSize_unitStep {a : ℝ≥0} (ha : 0 < a) (t : ℝ≥0) :
+    (unitStep a).jumpSize t = if t = a then 1 else 0 := by
+  split_ifs with h
+  · rw [h, jumpSize_unitStep_self ha]
+  · exact (jumpSize_eq_zero_iff _ _).2 (continuousAt_unitStep h)
+
+/-- For `a > 0`, the path `1_{[a, ∞)}` is discontinuous at `a`. -/
+theorem not_continuousAt_unitStep {a : ℝ≥0} (ha : 0 < a) : ¬ContinuousAt (unitStep a) a :=
+  (jumpSize_pos_iff _ _).1 (by simp [jumpSize_unitStep_self ha, -jumpSize_pos_iff])
 
 /-- For `a > 0`, the path `1_{[a, ∞)}` jumps exactly at `a`. -/
 theorem jumpSize_unitStep_pos_iff {a t : ℝ≥0} (ha : 0 < a) :
@@ -168,11 +175,9 @@ example : ¬IsTightMeasureSet (range fun n ↦ (diracProba (spike n) : Measure (
   fun h ↦ not_tendsto_diracProba_spike <|
     tendsto_of_isTightMeasureSet h (dense_compl_singleton 1) fun _ ↦ tendsto_map_eval_spike
 
-/-- For `t > 0`, the point masses at `1_{[t + 1 / (n + 1), ∞)}` converge to that at `1_{[t, ∞)}`. -/
-theorem tendsto_diracProba_unitStep {t : ℝ≥0} (ht : 0 < t) :
-    Tendsto (fun n : ℕ ↦ diracProba (unitStep (t + 1 / ((n : ℝ≥0) + 1)))) atTop
-      (𝓝 (diracProba (unitStep t))) := by
-  refine (continuous_diracProba.tendsto _).comp ?_
+/-- For `t > 0`, the paths `1_{[t + 1 / (n + 1), ∞)}` converge to `1_{[t, ∞)}`. -/
+theorem tendsto_unitStep {t : ℝ≥0} (ht : 0 < t) :
+    Tendsto (fun n : ℕ ↦ unitStep (t + 1 / ((n : ℝ≥0) + 1))) atTop (𝓝 (unitStep t)) := by
   have hlim : Tendsto (fun n : ℕ ↦ t + 1 / ((n : ℝ≥0) + 1)) atTop (𝓝 t) := by
     simpa using tendsto_const_nhds.add (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ≥0))
   -- The dilation taking `t` to `t + 1 / (n + 1)` aligns the two paths exactly.
@@ -185,6 +190,12 @@ theorem tendsto_diracProba_unitStep {t : ℝ≥0} (ht : 0 < t) :
       rw [div_mul_eq_mul_div, le_div_iff₀ ht]
       exact mul_le_mul_iff_right₀ (by positivity)
     simp only [unitStep_apply, OrderIso.mulLeft₀_apply, hle, edist_self, ENNReal.iSup_zero]
+
+/-- For `t > 0`, the point masses at `1_{[t + 1 / (n + 1), ∞)}` converge to that at `1_{[t, ∞)}`. -/
+theorem tendsto_diracProba_unitStep {t : ℝ≥0} (ht : 0 < t) :
+    Tendsto (fun n : ℕ ↦ diracProba (unitStep (t + 1 / ((n : ℝ≥0) + 1)))) atTop
+      (𝓝 (diracProba (unitStep t))) :=
+  (continuous_diracProba.tendsto _).comp (tendsto_unitStep ht)
 
 -- Evaluation at `t` does not pass to the limit: the limit law has a fixed jump there.
 example (t : ℝ≥0) : ¬Tendsto

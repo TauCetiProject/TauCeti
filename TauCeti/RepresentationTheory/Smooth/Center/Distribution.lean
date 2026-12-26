@@ -45,7 +45,8 @@ For a locally profinite group the realization is **faithful**
 `U` compact open, detect the smooth centre, and `A[G ⧸ U]` embeds into the test functions, the
 coset `g U` going to its indicator `1_{gU}` (`TauCeti.cosetIndicator`). So `Z(G, A)` is
 identified with an `A`-submodule of the conjugation invariant, essentially compact distributions
-on `G`.
+on `G`; `TauCeti.RepresentationTheory.Smooth.Center.EssentiallyCompact` shows that it is all of
+them.
 
 On a smooth representation `V` with Haar measure `μ`, central convolution is compatible with the
 integrated action of test functions, `(z * f) · v = z_V (f · v)`

@@ -35,6 +35,8 @@ The argument uses only that `J` is invertible, that `J` and `p` lie in the Jacob
 * `TauCeti.DeltaRing.eq_of_le_of_natCast_mem_sup_map_frobenius`: an ideal `K ⊆ J` of a `δ`-ring
   with `p ∈ K + φ(K) B`, where `J` is invertible and `J`, `p` lie in the Jacobson radical,
   equals `J`.
+* `TauCeti.Prism.map_eq_ideal_of_natCast_mem_sup`: `f(J) B = K` for a `δ`-map `f` from a `δ`-ring
+  `A` to a prism `(B, K)` carrying an ideal `J` with `p ∈ J + φ(J) A` into `K`.
 * `TauCeti.Prism.map_ideal_eq`: **rigidity**, `f(I) B = J` for a map of prisms `(A, I) → (B, J)`.
 * `TauCeti.Prism.tensorIdealEquiv`: the isomorphism `B ⊗[A] I ≃ J` of `B`-modules, from
   `Ideal.liftBaseChange_idealMap_bijective_of_invertible`, as `I` and `J` are invertible.
@@ -118,17 +120,29 @@ namespace Prism
 
 /-- For a `δ`-map `f` out of a prism `(A, I)`, `p ∈ I B + φ(I B) B`. -/
 theorem natCast_mem_map_sup (P : Prism p A) {f : A →+* B} (hf : IsDeltaMap p f) :
-    (p : B) ∈ P.ideal.map f ⊔ (P.ideal.map f).map (frobenius p B) := by
-  have := Ideal.mem_map_of_mem f P.natCast_mem_sup
-  rwa [map_natCast, Ideal.map_sup, Ideal.map_map, hf.comp_frobenius, ← Ideal.map_map] at this
+    (p : B) ∈ P.ideal.map f ⊔ (P.ideal.map f).map (frobenius p B) :=
+  hf.natCast_mem_map_sup P.natCast_mem_sup
+
+/-- An ideal `J` of a `δ`-algebra `B` over a prism `(A, I)` that contains `I B` satisfies
+`p ∈ J + φ(J) B`. -/
+theorem natCast_mem_sup_of_map_le (P : Prism p A) {f : A →+* B} (hf : IsDeltaMap p f)
+    {J : Ideal B} (h : P.ideal.map f ≤ J) : (p : B) ∈ J ⊔ J.map (frobenius p B) :=
+  sup_le_sup h (Ideal.map_mono h) (P.natCast_mem_map_sup hf)
+
+/-- **Rigidity for ideals.** Let `J` be an ideal of a `δ`-ring `A` with `p ∈ J + φ(J) A`. If a
+`δ`-map `f` from `A` to a prism `(B, K)` carries `J` into `K`, then `J B = K`. -/
+theorem map_eq_ideal_of_natCast_mem_sup {J : Ideal A}
+    (hJ : (p : A) ∈ J ⊔ J.map (frobenius p A)) (Q : Prism p B) {f : A →+* B}
+    (hf : IsDeltaMap p f) (h : J.map f ≤ Q.ideal) : J.map f = Q.ideal :=
+  eq_of_le_of_natCast_mem_sup_map_frobenius h Q.ideal_le_jacobson Q.natCast_mem_jacobson
+    (hf.natCast_mem_map_sup hJ)
 
 /-- **Rigidity of maps of prisms** (Bhatt and Scholze, Lemma 3.5). If `f : A → B` is a `δ`-map
 carrying the ideal `I` of a prism `(A, I)` into the ideal `J` of a prism `(B, J)`, then
 `I B = J`. -/
 theorem map_ideal_eq (P : Prism p A) (Q : Prism p B) {f : A →+* B} (hf : IsDeltaMap p f)
     (h : P.ideal.map f ≤ Q.ideal) : P.ideal.map f = Q.ideal :=
-  eq_of_le_of_natCast_mem_sup_map_frobenius h Q.ideal_le_jacobson Q.natCast_mem_jacobson
-    (P.natCast_mem_map_sup hf)
+  map_eq_ideal_of_natCast_mem_sup P.natCast_mem_sup Q hf h
 
 /-- Two prism structures on the same `δ`-ring whose ideals are comparable are equal: rigidity for
 the identity map. -/

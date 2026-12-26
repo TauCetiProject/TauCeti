@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.Algebra.Module.Equiv.Basic
 import Mathlib.Data.Finset.Order
+import Mathlib.LinearAlgebra.Vandermonde
 
 /-!
-# Linear independence of integer powers
+# Linear independence of powers
 
 For a linear automorphism `e` of a module and a vector `v`, the vectors `(e ^ n) v` for
 integer `n` are linearly independent exactly when those for natural `n` are. Applying a
@@ -20,6 +22,11 @@ Specializing to right multiplication by a unit of a semiring shows that the inte
 of a unit are linearly independent exactly when its natural powers are. Scalars need only
 associate with multiplication; neither the ambient semiring nor the scalars need be
 commutative. This permits left coefficients in skew Laurent expansions.
+
+For an endomorphism `τ` of a domain and an element `x` whose iterates `x, τ x, …, τ^(N - 1) x`
+are distinct, the powers `1, x, …, x^(N - 1)` are linearly independent over every subring of scalars
+fixed by `τ` (`RingHom.linearIndependent_pow_of_injOn_iterate`): a polynomial relation on `x` with
+fixed coefficients is a relation on all `N` iterates.
 -/
 
 public section
@@ -82,3 +89,24 @@ theorem linearIndependent_zpow_iff (x : Bˣ) :
     (x.mulRightLinearEquiv R).linearIndependent_zpow_iff 1
 
 end Units
+
+/-- Let `τ` be an endomorphism of a domain `L` that fixes the scalars `R`, which act faithfully on
+`L`, and let the first `N` iterates `x, τ x, …, τ^(N - 1) x` be distinct. Then `1, x, …, x^(N - 1)`
+are linearly independent over `R`. For instance `N` can be the minimal period of `x`. -/
+theorem RingHom.linearIndependent_pow_of_injOn_iterate {R L : Type*} [CommRing R] [CommRing L]
+    [IsDomain L] [Algebra R L] [FaithfulSMul R L] (τ : L →+* L)
+    (hτ : ∀ a : R, τ (algebraMap R L a) = algebraMap R L a) {x : L} {N : ℕ}
+    (hx : Set.InjOn (fun j ↦ τ^[j] x) (Set.Iio N)) :
+    LinearIndependent R fun i : Fin N ↦ x ^ (i : ℕ) := by
+  rw [Fintype.linearIndependent_iff]
+  intro g hg i
+  have hinj : Function.Injective fun j : Fin N ↦ τ^[j] x :=
+    fun j k h ↦ Fin.ext (hx j.isLt k.isLt h)
+  -- The relation on `x` is a relation on every iterate of `x`.
+  have hrel (j : ℕ) : ∑ i : Fin N, (τ^[j] x) ^ (i : ℕ) * algebraMap R L (g i) = 0 := by
+    induction j with
+    | zero => simpa [Algebra.smul_def, mul_comm] using hg
+    | succ j ih =>
+      simpa [Function.iterate_succ_apply', hτ] using congrArg τ ih
+  have := congrFun (Matrix.eq_zero_of_forall_index_sum_pow_mul_eq_zero hinj fun j ↦ hrel j) i
+  exact FaithfulSMul.algebraMap_injective R L (this.trans (map_zero _).symm)

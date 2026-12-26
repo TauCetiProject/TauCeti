@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Ideal.AssociatedPrime.Basic
 public import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
+public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.Nakayama
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.IsSMulRegular
@@ -63,6 +64,12 @@ direct annihilator and linear-map characterizations without assuming the ring is
   associated prime of `M` if and only if it annihilates a nonzero element of `M`.
 * `Ideal.FG.isAssociatedPrime_iff_nontrivial_linearMap`: a finitely generated maximal ideal `m` is
   an associated prime of `M` if and only if `(R ⧸ m) →ₗ[R] M` is nontrivial.
+
+Over a Noetherian ring of dimension at most one, a torsion quotient has an associated prime which
+is maximal:
+
+* `Submodule.exists_isMaximal_notMem_forall_smul_mem_of_isTorsion`: if `N ≠ ⊤` and `F ⧸ N` is
+  torsion, some maximal ideal maps an element outside `N` into `N`.
 
 ## References
 
@@ -337,3 +344,26 @@ theorem isAssociatedPrime_iff_nontrivial_linearMap {m : Ideal R} [m.IsMaximal] (
 end AddCommGroup
 
 end Ideal.FG
+
+/-- Let `R` be a Noetherian ring of dimension at most one and `N` a proper submodule with torsion
+quotient. Then a maximal ideal maps some element outside `N` into `N`. -/
+theorem Submodule.exists_isMaximal_notMem_forall_smul_mem_of_isTorsion {R F : Type*} [CommRing R]
+    [IsNoetherianRing R] [Ring.DimensionLEOne R] [AddCommGroup F] [Module R F]
+    {N : Submodule R F} (hN : N ≠ ⊤) (htor : Module.IsTorsion R (F ⧸ N)) :
+    ∃ p : Ideal R, p.IsMaximal ∧ ∃ e ∉ N, ∀ a ∈ p, a • e ∈ N := by
+  have : Nontrivial (F ⧸ N) := Submodule.Quotient.nontrivial_iff.2 hN
+  have : Nontrivial R := Module.nontrivial R (F ⧸ N)
+  obtain ⟨p, hpr, x, hx⟩ := (associatedPrimes.nonempty R (F ⧸ N)).imp
+    fun p hp ↦ (isAssociatedPrime_iff (R := R)).1 hp
+  obtain ⟨e, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  have hmem (a : R) : a ∈ p ↔ a • (Submodule.Quotient.mk e : F ⧸ N) = 0 := by
+    rw [hx, Submodule.mem_colon_singleton, Submodule.mem_bot]
+  have hp0 : p ≠ ⊥ := fun h ↦ by
+    obtain ⟨a, ha⟩ := @htor (Submodule.Quotient.mk e)
+    exact nonZeroDivisors.ne_zero a.property <| (Submodule.mem_bot R).1 <| h ▸ (hmem a).2 ha
+  refine ⟨p, hpr.isMaximal hp0, e, fun h ↦ hpr.ne_top ?_,
+    fun a ha ↦ by
+      rw [← Submodule.Quotient.mk_eq_zero N, Submodule.Quotient.mk_smul]
+      exact (hmem a).1 ha⟩
+  rw [p.eq_top_iff_one, hmem, one_smul, Submodule.Quotient.mk_eq_zero]
+  exact h

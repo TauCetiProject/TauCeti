@@ -1,0 +1,312 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Basic
+
+import Mathlib.Analysis.Convex.Segment
+
+/-!
+# Gauss norms on ramified Witt vectors for a compact interval of exponents
+
+The Gauss norms `|x|_ρ` of a ramified Witt vector `x` are log-convex in the exponent `ρ`
+(`gaussNorm_le_rpow_mul_rpow_of_add_eq_one`, a form of the Hadamard three circles theorem). So on a
+compact interval `[r, s] ⊂ (0, ∞)` the supremum of the norms `|x|_ρ` is attained at an endpoint:
+
+```text
+sup_{r ≤ ρ ≤ s} |x|_ρ = max (|x|_r, |x|_s).
+```
+
+This file bundles the maximum of the endpoint norms as a nonarchimedean ring seminorm on the
+subalgebra where both are finite. This is the norm for the period annulus with exponents in
+`[r, s]`. The endpoints are exponents, not radii: if `π` has value `c < 1`, the exponent `ρ` has
+radius `c ^ (1 / ρ)` (see `TauCeti.RingTheory.WittVector.Ramified.GaussNorm.PTypical`), so the radii
+of this annulus lie between `c ^ (1 / r)` and `c ^ (1 / s)`. A smaller interval gives a larger
+subalgebra and a smaller seminorm, so restriction to a smaller annulus is contractive. The Frobenius
+is contractive from the seminorm for `[q r, q s]` to the one for `[r, s]`, and isometric if `f` is
+power-multiplicative.
+
+## Main definitions
+
+* `TauCeti.RamifiedWittVector.gaussSubalgebraIcc`: the ramified Witt vectors whose Gauss norms for
+  both endpoints of `[r, s]`, equivalently for all exponents in `[r, s]`, are finite.
+* `TauCeti.RamifiedWittVector.gaussSeminormIcc`: the maximum of the endpoint norms.
+* `TauCeti.RamifiedWittVector.gaussFrobeniusIcc`: the Frobenius from the subalgebra for
+  `[q r, q s]` to the one for `[r, s]`.
+
+## Main results
+
+* `TauCeti.RamifiedWittVector.gaussNorm_le_rpow_mul_rpow_of_add_eq_one`: log-convexity in the
+  exponent.
+* `TauCeti.RamifiedWittVector.isGreatest_gaussSeminormIcc`: the seminorm for `[r, s]` is the
+  largest of the Gauss norms for the exponents in `[r, s]`.
+* `TauCeti.RamifiedWittVector.gaussSeminormIcc_inclusion_le`: restriction to a smaller interval is
+  contractive.
+* `TauCeti.RamifiedWittVector.gaussSeminormIcc_gaussFrobeniusIcc_le`,
+  `TauCeti.RamifiedWittVector.gaussSeminormIcc_gaussFrobeniusIcc`: the Frobenius is contractive, and
+  isometric for power-multiplicative `f`.
+
+## References
+
+* L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
+  Astérisque 406 (2018), Chapter 1.
+* K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
+  §5.1 and §5.2.
+-/
+
+public section
+
+namespace TauCeti.RamifiedWittVector
+
+open IsLocalRing Set
+
+variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
+
+local notation "q" => Nat.card (ResidueField O)
+local notation "W" => RamifiedWittVector π
+
+/-! ### Log-convexity in the exponent -/
+
+section Convexity
+
+variable {f : A → ℝ} {c ρ r s : ℝ} {x : RamifiedWittVector π A}
+
+/-- The terms of the Gauss norm are log-convex in the exponent; they are even log-affine. -/
+theorem gaussTerm_eq_rpow_mul_rpow_of_add_eq_one (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hr : 0 ≤ r)
+    (hs : 0 ≤ s) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) (x : W A) (n : ℕ) :
+    gaussTerm f c (a * r + b * s) x n = gaussTerm f c r x n ^ a * gaussTerm f c s x n ^ b := by
+  have hcn : 0 ≤ c ^ n := pow_nonneg hc n
+  have h0 := hf (x.coeff n)
+  have hexp (t : ℝ) : (a * r + b * s) / t = r / t * a + s / t * b := by ring
+  have hc_split : (c ^ n) ^ a * (c ^ n) ^ b = c ^ n := by
+    rw [← Real.rpow_add_of_nonneg hcn ha hb, hab, Real.rpow_one]
+  simp only [gaussTerm_def]
+  rw [hexp, Real.rpow_add_of_nonneg h0 (by positivity) (by positivity), Real.rpow_mul h0,
+    Real.rpow_mul h0, Real.mul_rpow (by positivity) hcn, Real.mul_rpow (by positivity) hcn,
+    mul_mul_mul_comm, hc_split]
+
+/-- **Log-convexity of the Gauss norm in the exponent**, the analogue of the Hadamard three circles
+theorem: `|x|_{a r + b s} ≤ |x|_r ^ a |x|_s ^ b` for `a + b = 1`. -/
+theorem gaussNorm_le_rpow_mul_rpow_of_add_eq_one (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hr : 0 ≤ r)
+    (hs : 0 ≤ s) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1)
+    (hxr : HasGaussNorm f c r x) (hxs : HasGaussNorm f c s x) :
+    gaussNorm f c (a * r + b * s) x ≤ gaussNorm f c r x ^ a * gaussNorm f c s x ^ b := by
+  refine gaussNorm_le fun n ↦ ?_
+  rw [gaussTerm_eq_rpow_mul_rpow_of_add_eq_one hf hc hr hs ha hb hab]
+  have := gaussTerm_nonneg (ρ := r) hf hc x n
+  have := gaussTerm_nonneg (ρ := s) hf hc x n
+  have := gaussNorm_nonneg (c := c) (ρ := r) hf x
+  gcongr
+  exacts [hxr.gaussTerm_le n, hxs.gaussTerm_le n]
+
+private theorem gaussTerm_le_max_of_mem_Icc (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hr : 0 ≤ r)
+    (hρ : ρ ∈ Icc r s) (hxr : HasGaussNorm f c r x) (hxs : HasGaussNorm f c s x) (n : ℕ) :
+    gaussTerm f c ρ x n ≤ max (gaussNorm f c r x) (gaussNorm f c s x) := by
+  obtain ⟨a, b, ha, hb, hab, rfl⟩ := segment_eq_Icc (hρ.1.trans hρ.2) ▸ hρ
+  have hM : 0 ≤ max (gaussNorm f c r x) (gaussNorm f c s x) :=
+    le_max_of_le_left (gaussNorm_nonneg hf x)
+  have := gaussTerm_nonneg (ρ := r) hf hc x n
+  have := gaussTerm_nonneg (ρ := s) hf hc x n
+  calc gaussTerm f c (a * r + b * s) x n
+      = gaussTerm f c r x n ^ a * gaussTerm f c s x n ^ b :=
+        gaussTerm_eq_rpow_mul_rpow_of_add_eq_one hf hc hr (hr.trans (hρ.1.trans hρ.2)) ha hb hab
+          x n
+    _ ≤ max (gaussNorm f c r x) (gaussNorm f c s x) ^ a *
+          max (gaussNorm f c r x) (gaussNorm f c s x) ^ b := by
+        gcongr
+        exacts [le_max_of_le_left (hxr.gaussTerm_le n), le_max_of_le_right (hxs.gaussTerm_le n)]
+    _ = max (gaussNorm f c r x) (gaussNorm f c s x) := by
+        rw [← Real.rpow_add_of_nonneg hM ha hb, hab, Real.rpow_one]
+
+/-- If the Gauss norms of `x` for the exponents `r` and `s` are finite, so are those for the
+exponents in between. -/
+theorem HasGaussNorm.of_mem_Icc (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hr : 0 ≤ r) (hρ : ρ ∈ Icc r s)
+    (hxr : HasGaussNorm f c r x) (hxs : HasGaussNorm f c s x) : HasGaussNorm f c ρ x :=
+  .of_forall_le (gaussTerm_le_max_of_mem_Icc hf hc hr hρ hxr hxs)
+
+/-- The Gauss norm for an exponent in `[r, s]` is at most the maximum of those for `r` and `s`. -/
+theorem gaussNorm_le_max_of_mem_Icc (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hr : 0 ≤ r)
+    (hρ : ρ ∈ Icc r s) (hxr : HasGaussNorm f c r x) (hxs : HasGaussNorm f c s x) :
+    gaussNorm f c ρ x ≤ max (gaussNorm f c r x) (gaussNorm f c s x) :=
+  gaussNorm_le (gaussTerm_le_max_of_mem_Icc hf hc hr hρ hxr hxs)
+
+end Convexity
+
+/-! ### The seminorm for a compact interval -/
+
+variable [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
+  [Fact (π ∈ nonZeroDivisors O)] [CommRing A] [Algebra O A]
+  {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c r s r' s' : ℝ}
+  {x : RamifiedWittVector π A}
+  (hf : IsNonarchimedean f) (hO : ∀ a : O, f (algebraMap O A a) ≤ 1)
+  (hπ : algebraMap O A π = 0) (hc : 0 < c) (hc1 : c ≤ 1) (hr : 0 < r) (hs : 0 < s)
+
+/-- The `O`-subalgebra of the ramified Witt vectors `x` for which `|x|_r` and `|x|_s` are finite.
+For `r ≤ s` these are the `x` with `|x|_ρ` finite for all `ρ ∈ [r, s]`
+(`mem_gaussSubalgebraIcc_iff_forall`). -/
+noncomputable def gaussSubalgebraIcc : Subalgebra O (W A) :=
+  gaussSubalgebra (f := f) hf hO hπ hc hc1 hr ⊓ gaussSubalgebra (f := f) hf hO hπ hc hc1 hs
+
+@[simp]
+theorem mem_gaussSubalgebraIcc : x ∈ gaussSubalgebraIcc (f := f) hf hO hπ hc hc1 hr hs ↔
+    HasGaussNorm f c r x ∧ HasGaussNorm f c s x := by
+  simp [gaussSubalgebraIcc]
+
+theorem mem_gaussSubalgebraIcc_iff_forall (hrs : r ≤ s) :
+    x ∈ gaussSubalgebraIcc (f := f) hf hO hπ hc hc1 hr hs ↔
+      ∀ ρ ∈ Icc r s, HasGaussNorm f c ρ x := by
+  rw [mem_gaussSubalgebraIcc]
+  exact ⟨fun h _ hρ ↦ .of_mem_Icc (apply_nonneg f) hc.le hr.le hρ h.1 h.2, fun h ↦
+    ⟨h r (left_mem_Icc.2 hrs), h s (right_mem_Icc.2 hrs)⟩⟩
+
+/-- For a one-point interval, the subalgebra is that of a single exponent. -/
+@[simp]
+theorem gaussSubalgebraIcc_self : gaussSubalgebraIcc (π := π) (f := f) hf hO hπ hc hc1 hr hr =
+    gaussSubalgebra hf hO hπ hc hc1 hr :=
+  inf_idem _
+
+theorem gaussSubalgebraIcc_le_left : gaussSubalgebraIcc (π := π) (f := f) hf hO hπ hc hc1 hr hs ≤
+    gaussSubalgebra hf hO hπ hc hc1 hr :=
+  inf_le_left
+
+theorem gaussSubalgebraIcc_le_right : gaussSubalgebraIcc (π := π) (f := f) hf hO hπ hc hc1 hr hs ≤
+    gaussSubalgebra hf hO hπ hc hc1 hs :=
+  inf_le_right
+
+/-- **The seminorm for a compact interval** `[r, s]`: the maximum of the Gauss norms for the two
+endpoints. -/
+noncomputable def gaussSeminormIcc :
+    RingSeminorm (gaussSubalgebraIcc (π := π) (f := f) hf hO hπ hc hc1 hr hs) :=
+  (gaussSeminorm hf hO hπ hc hc1 hr).comp (Subalgebra.inclusion
+      (gaussSubalgebraIcc_le_left hf hO hπ hc hc1 hr hs)) ⊔
+    (gaussSeminorm hf hO hπ hc hc1 hs).comp (Subalgebra.inclusion
+      (gaussSubalgebraIcc_le_right hf hO hπ hc hc1 hr hs))
+
+@[simp]
+theorem gaussSeminormIcc_apply (x : gaussSubalgebraIcc (π := π) (f := f) hf hO hπ hc hc1 hr hs) :
+    gaussSeminormIcc hf hO hπ hc hc1 hr hs x =
+      max (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A)) := by
+  simp [gaussSeminormIcc]
+
+theorem isNonarchimedean_gaussSeminormIcc :
+    IsNonarchimedean (gaussSeminormIcc (π := π) hf hO hπ hc hc1 hr hs) := fun x y ↦ by
+  have hx := (mem_gaussSubalgebraIcc hf hO hπ hc hc1 hr hs).1 x.property
+  have hy := (mem_gaussSubalgebraIcc hf hO hπ hc hc1 hr hs).1 y.property
+  simp only [gaussSeminormIcc_apply, Subalgebra.coe_add]
+  rw [max_max_max_comm]
+  exact max_le_max (gaussNorm_add_le_max hf hO hc hc1 hr hx.1 hy.1)
+    (gaussNorm_add_le_max hf hO hc hc1 hs hx.2 hy.2)
+
+/-- For `r ≤ s`, the seminorm for `[r, s]` is the largest of the Gauss norms `|·|_ρ` with
+`ρ ∈ [r, s]`. -/
+theorem isGreatest_gaussSeminormIcc (hrs : r ≤ s)
+    (x : gaussSubalgebraIcc (π := π) (f := f) hf hO hπ hc hc1 hr hs) :
+    IsGreatest ((fun ρ ↦ gaussNorm f c ρ (x : W A)) '' Icc r s)
+      (gaussSeminormIcc hf hO hπ hc hc1 hr hs x) := by
+  have hx := (mem_gaussSubalgebraIcc hf hO hπ hc hc1 hr hs).1 x.property
+  rw [gaussSeminormIcc_apply]
+  refine ⟨?_, forall_mem_image.2 fun ρ hρ ↦
+    gaussNorm_le_max_of_mem_Icc (apply_nonneg f) hc.le hr.le hρ hx.1 hx.2⟩
+  rcases max_choice (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A)) with h | h <;> rw [h]
+  exacts [mem_image_of_mem _ (left_mem_Icc.2 hrs), mem_image_of_mem _ (right_mem_Icc.2 hrs)]
+
+/-- If `f` is a norm, so is the seminorm for an interval. -/
+theorem gaussSeminormIcc_eq_zero_iff (hdef : ∀ a, f a = 0 → a = 0)
+    (x : gaussSubalgebraIcc (π := π) (f := f) hf hO hπ hc hc1 hr hs) :
+    gaussSeminormIcc hf hO hπ hc hc1 hr hs x = 0 ↔ x = 0 := by
+  have hx := (mem_gaussSubalgebraIcc hf hO hπ hc hc1 hr hs).1 x.property
+  refine ⟨fun h ↦ Subtype.ext ((gaussNorm_eq_zero_iff hdef hc hr hx.1).1 ?_),
+    fun h ↦ by rw [h, map_zero]⟩
+  rw [gaussSeminormIcc_apply] at h
+  exact ((le_max_left _ _).trans h.le).antisymm (gaussNorm_nonneg (apply_nonneg f) _)
+
+/-! ### Restriction to a smaller interval -/
+
+section Restriction
+
+/-- A ramified Witt vector with finite Gauss norms on `[r, s]` has finite Gauss norms on every
+subinterval `[r', s']`. -/
+theorem gaussSubalgebraIcc_le (hrr' : r ≤ r') (hr's' : r' ≤ s') (hs's : s' ≤ s) :
+    gaussSubalgebraIcc (π := π) (f := f) hf hO hπ hc hc1 hr hs ≤
+      gaussSubalgebraIcc hf hO hπ hc hc1 (hr.trans_le hrr')
+        ((hr.trans_le hrr').trans_le hr's') := fun x hx ↦ by
+  rw [mem_gaussSubalgebraIcc] at hx ⊢
+  have h {ρ : ℝ} (hρ : ρ ∈ Icc r s) : HasGaussNorm f c ρ x :=
+    .of_mem_Icc (apply_nonneg f) hc.le hr.le hρ hx.1 hx.2
+  exact ⟨h ⟨hrr', hr's'.trans hs's⟩, h ⟨hrr'.trans hr's', hs's⟩⟩
+
+/-- **Restriction to a smaller interval is contractive.** -/
+theorem gaussSeminormIcc_inclusion_le (hrr' : r ≤ r') (hr's' : r' ≤ s') (hs's : s' ≤ s)
+    (x : gaussSubalgebraIcc (π := π) (f := f) hf hO hπ hc hc1 hr hs) :
+    gaussSeminormIcc hf hO hπ hc hc1 (hr.trans_le hrr') ((hr.trans_le hrr').trans_le hr's')
+      (Subalgebra.inclusion (gaussSubalgebraIcc_le hf hO hπ hc hc1 hr hs hrr' hr's' hs's) x) ≤
+      gaussSeminormIcc hf hO hπ hc hc1 hr hs x := by
+  have hx := (mem_gaussSubalgebraIcc hf hO hπ hc hc1 hr hs).1 x.property
+  have h {ρ : ℝ} (hρ : ρ ∈ Icc r s) :=
+    gaussNorm_le_max_of_mem_Icc (apply_nonneg f) hc.le hr.le hρ hx.1 hx.2
+  rw [gaussSeminormIcc_apply, gaussSeminormIcc_apply, Subalgebra.coe_inclusion]
+  exact max_le (h ⟨hrr', hr's'.trans hs's⟩) (h ⟨hrr'.trans hr's', hs's⟩)
+
+end Restriction
+
+/-! ### Frobenius -/
+
+section Frobenius
+
+/-- For power-multiplicative `f`, the Frobenius pulls the subalgebra for `[r, s]` back to the one
+for `[q r, q s]`. -/
+theorem frobenius_mem_gaussSubalgebraIcc_iff (hpow : IsPowMul f) :
+    frobenius x ∈ gaussSubalgebraIcc (f := f) hf hO hπ hc hc1 hr hs ↔
+      x ∈ gaussSubalgebraIcc (f := f) (r := q * r) (s := q * s) hf hO hπ hc hc1
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr)
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs) := by
+  simp [hasGaussNorm_frobenius_iff hpow hπ]
+
+/-- **The Frobenius carries exponents in `[r, s]` to exponents in `[q r, q s]`**: as a map of
+functions it goes from the subalgebra for `[q r, q s]` to the one for `[r, s]`. -/
+noncomputable def gaussFrobeniusIcc :
+    gaussSubalgebraIcc (π := π) (f := f) (r := q * r) (s := q * s) hf hO hπ hc hc1
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr)
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs) →ₐ[O]
+      gaussSubalgebraIcc (π := π) (f := f) hf hO hπ hc hc1 hr hs :=
+  (frobenius.comp (Subalgebra.val _)).codRestrict _ fun x ↦ by
+    have hx := (mem_gaussSubalgebraIcc ..).1 x.property
+    exact (mem_gaussSubalgebraIcc ..).2
+      ⟨hx.1.frobenius hπ hc.le hr.le, hx.2.frobenius hπ hc.le hs.le⟩
+
+@[simp]
+theorem coe_gaussFrobeniusIcc
+    (x : gaussSubalgebraIcc (π := π) (f := f) (r := q * r) (s := q * s) hf hO hπ hc hc1
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr)
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs)) :
+    (gaussFrobeniusIcc hf hO hπ hc hc1 hr hs x : W A) = frobenius (x : W A) :=
+  (rfl)
+
+/-- The Frobenius is contractive from the seminorm for `[q r, q s]` to the one for `[r, s]`. -/
+theorem gaussSeminormIcc_gaussFrobeniusIcc_le
+    (x : gaussSubalgebraIcc (π := π) (f := f) (r := q * r) (s := q * s) hf hO hπ hc hc1
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr)
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs)) :
+    gaussSeminormIcc hf hO hπ hc hc1 hr hs (gaussFrobeniusIcc hf hO hπ hc hc1 hr hs x) ≤
+      gaussSeminormIcc hf hO hπ hc hc1 _ _ x := by
+  have hx := (mem_gaussSubalgebraIcc ..).1 x.property
+  rw [gaussSeminormIcc_apply, gaussSeminormIcc_apply, coe_gaussFrobeniusIcc]
+  exact max_le_max (gaussNorm_frobenius_le hπ hc.le hr.le hx.1)
+    (gaussNorm_frobenius_le hπ hc.le hs.le hx.2)
+
+/-- For power-multiplicative `f`, the Frobenius is isometric from the seminorm for `[q r, q s]` to
+the one for `[r, s]`. -/
+theorem gaussSeminormIcc_gaussFrobeniusIcc (hpow : IsPowMul f)
+    (x : gaussSubalgebraIcc (π := π) (f := f) (r := q * r) (s := q * s) hf hO hπ hc hc1
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr)
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs)) :
+    gaussSeminormIcc hf hO hπ hc hc1 hr hs (gaussFrobeniusIcc hf hO hπ hc hc1 hr hs x) =
+      gaussSeminormIcc hf hO hπ hc hc1 _ _ x := by
+  simp [gaussNorm_frobenius hpow hπ]
+
+end Frobenius
+
+end TauCeti.RamifiedWittVector

@@ -165,7 +165,9 @@ then `g` closes up every nonzero `η : 𝟙_ C ⟶ Z` to a nonzero endomorphism 
 private theorem comp_ne_zero_of_forall_eq_smul {Z : C} {g : Z ⟶ 𝟙_ C}
     (hg : ∀ f : Z ⟶ 𝟙_ C, ∃ c : R, f = c • g) {η : 𝟙_ C ⟶ Z} (hη : η ≠ 0) : η ≫ g ≠ 0 := by
   -- Some nonzero `a : S ⟶ 𝟙_ C` out of a simple object makes `a ≫ η` split.
-  obtain ⟨S, _, a, ha, _⟩ := exists_simple_isSplitMono_comp_of_ne_zero hη
+  obtain ⟨S, _, a, ha, _⟩ := exists_simple_isSplitMono_comp_of_ne_zero
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _)
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) hη
   -- Its retraction, followed by `a`, is a multiple of `g`; so `η ≫ g = 0` would kill `a`.
   obtain ⟨c, hc⟩ := hg (retraction (a ≫ η) ≫ a)
   intro h

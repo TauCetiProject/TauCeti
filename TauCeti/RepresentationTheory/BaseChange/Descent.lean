@@ -120,9 +120,7 @@ theorem exists_equiv_baseChange_of_isSemisimpleRepresentation
   | _ n ih =>
   rcases subsingleton_or_nontrivial W with hW | hW
   · -- The zero representation is the extension of scalars of the zero representation.
-    refine ⟨0, 1, ⟨.mk (LinearEquiv.ofSubsingleton _ _) fun _ ↦ ?_⟩⟩
-    ext
-    exact Subsingleton.elim _ _
+    exact ⟨0, 1, ⟨.ofSubsingleton _ _⟩⟩
   -- Split off an irreducible summand `S` with complement `C`, descend `S`, and induct on `C`.
   obtain ⟨S, hS⟩ := exists_isAtom σ
   obtain ⟨C, hSC⟩ := exists_isCompl S

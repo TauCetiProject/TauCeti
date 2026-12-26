@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Units.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Differential
 public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
 public import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
+public import TauCeti.Topology.Algebra.Group.Connected
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Geometry.Lie.Exponential.LocalInverse
@@ -19,7 +20,6 @@ import TauCeti.Geometry.Lie.Subgroup.Immersed.LieAlgebra
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
 # The Lie algebra and tangent spaces of a subgroup of the units of a normed algebra
@@ -44,10 +44,14 @@ translates `g · 𝔤 = 𝔤 · g`.
 
 ## Main results
 
+* `Subgroup.mem_linearLieAlgebra_of_hasDerivAt` puts the velocity at the identity of a curve
+  in a closed subgroup of units in the linear Lie algebra of that subgroup.
 * `Subgroup.linearLieAlgebra`: the exponential-line set for a complete real normed algebra.
 * `Subgroup.linearLieSubalgebra`: the bundled transported Lie subalgebra.
 * `Subgroup.mem_linearLieSubalgebra_iff` and `Subgroup.coe_linearLieSubalgebra`: membership and
   the carrier equation, for every subgroup.
+* `Subgroup.expUnit_mem_ambientConnectedComponentOfOne`: the exponentials of its elements lie in the
+  identity component of the subgroup.
 * `Subgroup.mem_linearLieAlgebra_comap_iff`: the exponential-line set of the preimage of a
   subgroup under a continuous homomorphism of algebras.
 * `TauCeti.Lie.forall_lieExp_unitsLieAlgebraLieEquiv_symm_smul_mem_iff`: the abstract exponential
@@ -155,6 +159,14 @@ theorem neg_mem_linearLieAlgebra (hx : x ∈ G.linearLieAlgebra) :
     -x ∈ G.linearLieAlgebra := by
   simpa only [neg_one_smul] using smul_mem_linearLieAlgebra (-1) hx
 
+/-- The exponential of an element of the linear Lie algebra of a subgroup lies in the identity
+component of the subgroup. -/
+theorem expUnit_mem_ambientConnectedComponentOfOne (hx : x ∈ G.linearLieAlgebra) :
+    TauCeti.expUnit x ∈ G.ambientConnectedComponentOfOne := by
+  simpa using mem_ambientConnectedComponentOfOne_of_continuous
+    (TauCeti.continuous_expUnit.comp (continuous_id.smul continuous_const))
+    (mem_linearLieAlgebra_iff.1 hx) (x₀ := 0) (by simp) 1
+
 /-- For a continuous homomorphism `f` of algebras, `y` lies in the exponential-line set of the
 preimage of `G` exactly when `f y` lies in that of `G`. -/
 theorem mem_linearLieAlgebra_comap_iff {S : Type*} [NormedRing S] [NormedAlgebra ℝ S]
@@ -186,6 +198,42 @@ theorem isClosed_linearLieAlgebra (hG : IsClosed (G : Set Rˣ)) :
   rw [hset]
   exact isClosed_iInter fun t => hG.preimage
     (TauCeti.continuous_expUnit.comp (continuous_const_smul t))
+
+open Set Filter Topology NormedSpace in
+/-- If a curve passes through the identity and lies locally in a closed subgroup of units,
+its velocity at zero belongs to the linear Lie algebra of the subgroup. -/
+theorem mem_linearLieAlgebra_of_hasDerivAt {H : Subgroup Rˣ}
+    (hc : IsClosed (H : Set Rˣ)) {x : R} {f : ℝ → R}
+    (hf : HasDerivAt f x 0) (h0 : f 0 = 1)
+    (hm : ∀ᶠ t in 𝓝 (0 : ℝ), ∃ u ∈ H, (u : R) = f t) : x ∈ H.linearLieAlgebra := by
+  have he : HasStrictFDerivAt exp (ContinuousLinearEquiv.refl ℝ R : R →L[ℝ] R) 0 :=
+    hasStrictFDerivAt_exp_zero
+  let L := he.localInverse exp (ContinuousLinearEquiv.refl ℝ R) 0
+  have hl : HasFDerivAt L (1 : R →L[ℝ] R) (f 0) := by
+    rw [h0, ← exp_zero (𝔸 := R)]
+    exact he.to_localInverse.hasFDerivAt
+  have hz : (L ∘ f) 0 = 0 := by
+    rw [Function.comp_apply, h0, ← exp_zero]
+    exact he.localInverse_apply_image
+  have hi : ∀ᶠ t in 𝓝 (0 : ℝ), exp ((L ∘ f) t) = f t := by
+    have hh : Tendsto f (𝓝 0) (𝓝 (exp 0)) := by
+      rw [exp_zero, ← h0]
+      exact hf.continuousAt
+    exact hh.eventually he.eventually_right_inverse
+  rw [Subgroup.mem_linearLieAlgebra_iff]
+  intro r
+  have hd : HasDerivAt (L ∘ f) x 0 := hl.comp_hasDerivAt 0 hf
+  have ht := hd.tendsto_nsmul_sub_add_div r
+  simp only [zero_add, hz, sub_zero] at ht
+  refine hc.mem_of_tendsto (TauCeti.continuous_expUnit.continuousAt.tendsto.comp ht) ?_
+  filter_upwards [(tendsto_const_div_atTop_nhds_zero_nat r).eventually (hm.and hi)]
+    with n hn
+  obtain ⟨⟨u, hu, heq⟩, hinv⟩ := hn
+  have heq' : TauCeti.expUnit (n • (L ∘ f) (r / n)) = u ^ n := by
+    apply Units.ext
+    rw [TauCeti.expUnit_coe, exp_nsmul, Units.val_pow_eq_pow_val, hinv, heq]
+  rw [Function.comp_apply, heq']
+  exact H.pow_mem hu n
 
 end Complete
 

@@ -50,6 +50,14 @@ theorem meromorphicJTransform_apply (g : GL (Fin 2) ℝ) (hg : 0 < g.det.val) (�
 
 end Matrix.GeneralLinearGroup
 
+-- Stated for `ℍ` only, like `MeromorphicFunction.instCharZeroUnits` for `ℂˣ`: a global instance
+-- changes how `map_smul` elaborates for algebra maps between other meromorphic function fields.
+/-- Meromorphic functions on the upper half-plane have characteristic zero, since the constants `ℂ`
+embed into them. This makes them a `ℚ`-algebra. -/
+instance TauCeti.RiemannSurface.MeromorphicFunction.instCharZeroUpperHalfPlane :
+    CharZero (MeromorphicFunction ℍ) :=
+  charZero_of_injective_algebraMap (algebraMap ℂ (MeromorphicFunction ℍ)).injective
+
 namespace TauCeti.ModularForm
 
 open Matrix.GeneralLinearGroup

@@ -27,6 +27,8 @@ and `K^∨, I^∨, L^∨` such that `P = (K | I | L)` and `Q = (K^∨; I^∨; L^
 * `TauCeti.IntegralFrame.stdDatum`: the standard datum `x ↦ G(x (K | I))` on integral `x`.
 * `TauCeti.IntegralFrame.toGL`: the matrix `P = (K | I | L)` as an element of `GL_κ(O)`, its rows
   and columns read through identifications of `κ` with `m` and with `p ⊕ (n ⊕ p)`.
+* `TauCeti.IntegralFrame.transpose`: the transposed frame `(Qᵀ, Pᵀ)` over a commutative ring.
+* `TauCeti.IntegralFrame.reindex`: the frame with its coordinates read along `σ : m ≃ m′`.
 
 ## Main results
 
@@ -35,9 +37,11 @@ and `K^∨, I^∨, L^∨` such that `P = (K | I | L)` and `Q = (K^∨; I^∨; L^
 * `TauCeti.IntegralFrame.mem_iff_blocks`: `z` is integral exactly when `zK`, `zI`, `zL` are.
 * `TauCeti.IntegralFrame.stdDatum_blocks`: the standard datum at `k K^∨ + w I^∨ + l L^∨` is
   `G (k | w)` if `k, w, l` are integral, and `0` otherwise.
+* `TauCeti.IntegralFrame.stdDatum_reindex`: the standard datum in a reindexed frame.
 * `TauCeti.IntegralFrame.det_fromRows_dualL_mul_det`, `TauCeti.IntegralFrame.exists_unit_eq_det`:
   over a commutative ring, `det (L^∨; x) det (L | K | I) = det (x (K | I))`, and `det (L | K | I)`
-  is a unit of `O`.
+  is a unit of `O`; `TauCeti.IntegralFrame.exists_unit_eq_det_submatrix` for coordinates ordered
+  by `σ : p ⊕ a ≃ m`.
 * `TauCeti.IntegralFrame.toGL_map_mulVec`: `toGL` acts on a vector `u` as `P` on `u` read in the
   coordinates `p ⊕ (n ⊕ p)`.
 * `TauCeti.IntegralFrame.inv_coe_toGL_apply`: over a commutative ring, the entries of the matrix
@@ -184,6 +188,66 @@ theorem stdDatum_blocks {V : Type*} [Zero V] (G : Matrix a (p ⊕ n) F → V) (k
   simp only [A.mem_iff_blocks]
   simp [Matrix.add_mul, Matrix.mul_assoc]
 
+section Reindex
+
+variable {m' : Type*} [Fintype m'] [DecidableEq m']
+
+/-- The integral frame of `F^{m′}` obtained from one of `F^m` along `σ : m ≃ m′`, as
+`Matrix.reindex` does: the rows of `K, I, L` and the columns of the dual blocks are read through
+`σ⁻¹`. -/
+def reindex (A : IntegralFrame O m n p) (σ : m ≃ m') : IntegralFrame O m' n p where
+  K := A.K.submatrix σ.symm id
+  I := A.I.submatrix σ.symm id
+  L := A.L.submatrix σ.symm id
+  dualK := A.dualK.submatrix id σ.symm
+  dualI := A.dualI.submatrix id σ.symm
+  dualL := A.dualL.submatrix id σ.symm
+  mem_P i j := by rcases j with j | j | j <;> simp
+  mem_Q i j := by rcases i with i | i | i <;> simp
+  P_mul_Q := by
+    simp [fromCols_mul_fromRows, ← submatrix_mul _ _ _ id _ Function.bijective_id,
+      ← submatrix_add, ← Pi.add_apply]
+  Q_mul_P := by
+    ext i j
+    rcases i with i | i | i <;> rcases j with j | j | j <;> simp [Matrix.one_apply]
+
+@[simp] theorem reindex_K (A : IntegralFrame O m n p) (σ : m ≃ m') :
+    (A.reindex σ).K = A.K.submatrix σ.symm id := (rfl)
+@[simp] theorem reindex_I (A : IntegralFrame O m n p) (σ : m ≃ m') :
+    (A.reindex σ).I = A.I.submatrix σ.symm id := (rfl)
+@[simp] theorem reindex_L (A : IntegralFrame O m n p) (σ : m ≃ m') :
+    (A.reindex σ).L = A.L.submatrix σ.symm id := (rfl)
+@[simp] theorem reindex_dualK (A : IntegralFrame O m n p) (σ : m ≃ m') :
+    (A.reindex σ).dualK = A.dualK.submatrix id σ.symm := (rfl)
+@[simp] theorem reindex_dualI (A : IntegralFrame O m n p) (σ : m ≃ m') :
+    (A.reindex σ).dualI = A.dualI.submatrix id σ.symm := (rfl)
+@[simp] theorem reindex_dualL (A : IntegralFrame O m n p) (σ : m ≃ m') :
+    (A.reindex σ).dualL = A.dualL.submatrix id σ.symm := (rfl)
+
+/-- The standard datum of `G` in the reindexed frame, at `x` read through the same reindexing, is
+the standard datum of `G` in the original frame at `x`. -/
+@[simp]
+theorem stdDatum_reindex (A : IntegralFrame O m n p) (σ : m ≃ m') {V : Type*} [Zero V]
+    (G : Matrix a (p ⊕ n) F → V) (x : Matrix a m F) :
+    (A.reindex σ).stdDatum G (x.submatrix id σ.symm) = A.stdDatum G x := by
+  classical
+  have h : (∀ i j, x.submatrix id σ.symm i j ∈ O) ↔ ∀ i j, x i j ∈ O := by
+    simpa only [Set.mem_matrix, SetLike.mem_coe] using
+      submatrix_mem_matrix_iff (S := (O : Set F)) Function.surjective_id σ.symm.surjective
+  simp only [stdDatum_apply, h, reindex_K, reindex_I, mul_fromCols, submatrix_mul_equiv,
+    submatrix_id_id]
+
+/-- The matrix `(L | K | I)` of the reindexed frame, with the columns of `(K | I)` read through `e`,
+is that of the original frame with its rows read through the reindexing. -/
+theorem reindex_fromCols_L_K_I (A : IntegralFrame O m n p) (σ : m ≃ m') (e : a ≃ p ⊕ n) :
+    fromCols (A.reindex σ).L ((fromCols (A.reindex σ).K (A.reindex σ).I).submatrix id e) =
+      (fromCols A.L ((fromCols A.K A.I).submatrix id e)).submatrix σ.symm id := by
+  ext i (j | j)
+  · simp
+  · rcases h : e j with k | k <;> simp [h]
+
+end Reindex
+
 section GeneralLinearGroup
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
@@ -232,6 +296,46 @@ theorem toGL_map_mulVec (f : κ ≃ m) (e : κ ≃ p ⊕ (n ⊕ p)) (u : κ → 
 
 end GeneralLinearGroup
 
+section Transpose
+
+variable {R : Type*} [CommRing R] {O : Subring R} {m n p : Type*} [Fintype m] [DecidableEq m]
+  [Fintype n] [DecidableEq n] [Fintype p] [DecidableEq p] (A : IntegralFrame O m n p)
+
+/-- The **transposed frame** of an integral frame `(P, Q)`: the frame `(Qᵀ, Pᵀ)`, with blocks
+`(K^∨ᵀ | I^∨ᵀ | L^∨ᵀ)` and dual blocks `(Kᵀ; Iᵀ; Lᵀ)`. -/
+def transpose : IntegralFrame O m n p where
+  K := A.dualKᵀ
+  I := A.dualIᵀ
+  L := A.dualLᵀ
+  dualK := A.Kᵀ
+  dualI := A.Iᵀ
+  dualL := A.Lᵀ
+  mem_P i j := by
+    rw [← transpose_fromRows, ← transpose_fromRows]
+    exact A.mem_Q j i
+  mem_Q i j := by
+    rw [← transpose_fromCols, ← transpose_fromCols]
+    exact A.mem_P j i
+  P_mul_Q := by
+    rw [← transpose_fromRows, ← transpose_fromRows, ← transpose_fromCols, ← transpose_fromCols,
+      ← transpose_mul, A.P_mul_Q, transpose_one]
+  Q_mul_P := by
+    rw [← transpose_fromRows, ← transpose_fromRows, ← transpose_fromCols, ← transpose_fromCols,
+      ← transpose_mul, A.Q_mul_P, transpose_one]
+
+@[simp] theorem transpose_K : A.transpose.K = A.dualKᵀ := (rfl)
+@[simp] theorem transpose_I : A.transpose.I = A.dualIᵀ := (rfl)
+@[simp] theorem transpose_L : A.transpose.L = A.dualLᵀ := (rfl)
+@[simp] theorem transpose_dualK : A.transpose.dualK = A.Kᵀ := (rfl)
+@[simp] theorem transpose_dualI : A.transpose.dualI = A.Iᵀ := (rfl)
+@[simp] theorem transpose_dualL : A.transpose.dualL = A.Lᵀ := (rfl)
+
+/-- Transposing an integral frame twice gives it back. -/
+@[simp] theorem transpose_transpose : A.transpose.transpose = A := by
+  ext <;> simp
+
+end Transpose
+
 section Det
 
 variable {R : Type*} [CommRing R] {O : Subring R} {n p a : Type*} [Fintype n] [DecidableEq n]
@@ -273,6 +377,16 @@ theorem exists_unit_eq_det (A : IntegralFrame O (p ⊕ a) n p) (e : a ≃ p ⊕ 
   refine ⟨(isUnit_det_of_right_inverse hPQ).unit, ?_⟩
   rw [IsUnit.unit_spec, ← hP]
   exact RingHom.map_det O.subtype P
+
+/-- For an integral frame `(K | I | L)` of `R^m`, with its coordinates ordered as `p + a` by `σ` and
+`a` identified with the columns `p + n` of `(K | I)` by `e`, the determinant of `(L | K | I)` is a
+unit of `O`. -/
+theorem exists_unit_eq_det_submatrix {m : Type*} [Fintype m] [DecidableEq m]
+    (A : IntegralFrame O m n p) (σ : p ⊕ a ≃ m) (e : a ≃ p ⊕ n) : ∃ u : Oˣ, (u : R) =
+      ((fromCols A.L ((fromCols A.K A.I).submatrix id e)).submatrix σ id).det := by
+  obtain ⟨u, hu⟩ := (A.reindex σ.symm).exists_unit_eq_det e
+  refine ⟨u, hu.trans ?_⟩
+  rw [reindex_fromCols_L_K_I, Equiv.symm_symm]
 
 /-- Over a commutative ring, the entries of the inverse of the matrix of `toGL` are those of
 `Q = (K^∨; I^∨; L^∨)`, with rows read through `e` and columns through `f`. This is the form that

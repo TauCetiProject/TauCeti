@@ -64,7 +64,7 @@ open Filter Topology Pointwise
 namespace TauCeti
 
 variable {R M V : Type*} [CommRing R] {S : Submonoid R}
-  [AddCommGroup M] [Module R M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [AddCommGroup M] [Module R M] [TopologicalSpace M] [SeparatelyContinuousAdd M]
   [AddCommGroup V] [Module R V] {f : M →ₗ[R] V} [IsLocalizedModule S f]
 
 /-- **The lattice topology on the localization of a finite module is Hausdorff.** Let `f : M → V`

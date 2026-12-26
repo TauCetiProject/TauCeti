@@ -12,11 +12,10 @@ import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.FDeriv.LevelSet
-import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
 import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.SpecialFunctions.BarTent
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # The integrated maximum principle on the cylinder
@@ -131,8 +130,8 @@ private theorem continuous_imIntegrand (hG : ContDiff ℝ 1 G) (hθs : ContDiff 
   have hdθs := hθs.continuous_fderiv one_ne_zero
   have hdθt := hθt.continuous_fderiv one_ne_zero
   have hdκ := hκ.continuous_fderiv one_ne_zero
-  have hψ := ((continuous_barTent (a', b')).contDiff_primitive a').continuous
-  have hΦ := (((continuous_barTent (a', b')).mul hΨ).contDiff_primitive a').continuous
+  have hψ := ((continuous_barTent (a', b')).contDiff_one_primitive a').continuous
+  have hΦ := (((continuous_barTent (a', b')).mul hΨ).contDiff_one_primitive a').continuous
   unfold imIntegrand
   exact ((((continuous_barTent (a', b')).comp hG.continuous).mul
     (((hdG.clm_apply continuous_const).pow 2).add ((hdG.clm_apply continuous_const).pow 2))).add
@@ -184,13 +183,13 @@ private theorem contDiff_imFluxS (hG : ContDiff ℝ 1 G) (hθt : ContDiff ℝ 1 
     (hκ : ContDiff ℝ 1 κ) (hΨ : Continuous Ψ) (a' b' : ℝ) :
     ContDiff ℝ 1 (imFluxS G θt κ Ψ a' b') := by
   unfold imFluxS
-  exact ((((continuous_barTent (a', b')).contDiff_primitive a').comp hG).mul hθt).sub
-    (hκ.mul ((((continuous_barTent (a', b')).mul hΨ).contDiff_primitive a').comp hG))
+  exact ((((continuous_barTent (a', b')).contDiff_one_primitive a').comp hG).mul hθt).sub
+    (hκ.mul ((((continuous_barTent (a', b')).mul hΨ).contDiff_one_primitive a').comp hG))
 
 private theorem contDiff_imFluxT (hG : ContDiff ℝ 1 G) (hθs : ContDiff ℝ 1 θs) (a' b' : ℝ) :
     ContDiff ℝ 1 (imFluxT G θs a' b') := by
   unfold imFluxT
-  exact ((((continuous_barTent (a', b')).contDiff_primitive a').comp hG).mul hθs).neg
+  exact ((((continuous_barTent (a', b')).contDiff_one_primitive a').comp hG).mul hθs).neg
 
 /-- The flux in the direction `s` vanishes where `G ≤ a'`. -/
 private theorem imFluxS_eq_zero {a' b' : ℝ} {w : ℂ} (hw : G w ≤ a') :

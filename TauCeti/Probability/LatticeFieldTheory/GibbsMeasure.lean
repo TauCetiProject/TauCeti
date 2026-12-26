@@ -35,6 +35,7 @@ admissible single-site measure makes every coupling stable, with
 
 ## Main declarations
 
+* `TauCeti.LatticeFieldTheory.Edge V`: the unordered pairs of distinct sites.
 * `TauCeti.LatticeFieldTheory.hamiltonian J φ`: the pair Hamiltonian, a sum over the
   non-diagonal unordered pairs; `hamiltonian_eq_sum_sum` writes it as minus one half of the sum
   over ordered pairs of distinct sites. The Hamiltonian, the partition function and the Gibbs
@@ -81,6 +82,10 @@ open MeasureTheory Finset
 open scoped ENNReal
 
 namespace TauCeti.LatticeFieldTheory
+
+/-- The edges of a set of sites: the unordered pairs of distinct sites, over which the Hamiltonian
+sums. -/
+abbrev Edge (V : Type*) : Type _ := {e : Sym2 V // ¬ e.IsDiag}
 
 variable {V W : Type*} [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
 
@@ -391,7 +396,7 @@ theorem IsAdmissible.gibbsMeasure_tilted_mul_sq (hρ : IsAdmissible ρ) (J : Sym
     gibbsMeasure J (ρ.tilted fun φ ↦ a * φ ^ 2) =
       (gibbsMeasure J ρ).tilted fun φ ↦ a * ∑ x, φ x ^ 2 := by
   have := hρ.isFiniteMeasure
-  rw [gibbsMeasure_def, gibbsMeasure_def, Measure.pi_tilted _ fun _ ↦ by fun_prop,
+  rw [gibbsMeasure_def, gibbsMeasure_def, Measure.pi_tilted,
     tilted_tilted (by simpa [mul_sum] using hρ.integrable_exp_mul_sum_sq a),
     tilted_tilted (partitionFunction_ne_top_iff.mp (hρ.partitionFunction_ne_top J))]
   congr 1
