@@ -12,7 +12,7 @@ import TauCeti.Topology.Compactness.Compact
 # Filled compact exhaustions
 
 This file constructs filled compact exhaustions. On a locally connected Hausdorff space, given a
-compact exhaustion `K` in which every compact connected component of `X` meets some stage of `K`,
+compact exhaustion `K` in which some single stage meets every compact connected component of `X`,
 filling each stage in the whole space produces another compact exhaustion
 (`CompactExhaustion.fillIn`).
 
@@ -25,8 +25,8 @@ The filling `TauCeti.fillIn` itself and its general topological properties live 
 ## Main results
 
 * `CompactExhaustion.fillIn` and `CompactExhaustion.fillIn_apply`: in a locally connected Hausdorff
-  space in which some stage meets every compact connected component, filling every stage of a
-  compact exhaustion in the whole space.
+  space in which some single stage meets every compact connected component, filling every stage of
+  a compact exhaustion in the whole space.
 -/
 
 public section

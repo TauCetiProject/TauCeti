@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Separation
 public import TauCeti.Geometry.Manifold.LocallyFlat.FrontierBicollar
-import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # Connected frontiers of complementary components

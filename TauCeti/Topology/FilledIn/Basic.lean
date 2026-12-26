@@ -65,11 +65,17 @@ Filled compact exhaustions of open sets in proper real normed spaces are constru
   empty set in an open set yields either nothing or the whole space.
 * `IsOpen.fillIn_subset_interior_fillIn`: in a locally connected space, if `Ω \ K` is open and
   `K ⊆ interior K'`, then `fillIn Ω K` lies in the interior of `fillIn Ω K'`.
-* `IsPreconnected.fillIn`, `IsConnected.fillIn`,
-  `IsCompact.fillIn_of_forall_isCompact_connectedComponent_inter_nonempty` and `IsCompact.fillIn`:
-  in a locally connected space with `Ω \ K` open, filling preserves preconnectedness and
-  connectedness, and a compact set has compact filling when every compact connected component
-  contained in `Ω` meets `K` (automatically in a preconnected space).
+* `IsPreconnected.fillIn` and `IsConnected.fillIn`: in a preconnected, locally connected space
+  with `Ω \ K` open, filling preserves preconnectedness and connectedness.
+* `IsCompact.fillIn_of_forall_isCompact_connectedComponent_inter_nonempty`: in a locally compact,
+  locally connected Hausdorff space with `Ω \ K` open, a compact set `K` has compact filling when
+  every compact connected component contained in `Ω` meets `K`.
+* `IsCompact.fillIn`: in a preconnected, locally compact, locally connected Hausdorff space with
+  `Ω \ K` open, the filling of a compact set is compact. In this special case the
+  component-intersection condition of
+  `IsCompact.fillIn_of_forall_isCompact_connectedComponent_inter_nonempty` is not automatic when
+  `K` is empty (for example in a compact preconnected space); the compact case is instead handled
+  separately through closedness of the filling.
 * `IsOpen.isOpen_fillIn_sdiff`, `IsOpen.frontier_fillIn_subset_frontier`,
   `IsClosed.frontier_fillIn_subset` and `IsClosed.fillIn`: in a locally connected space, if `Ω \ K`
   is open (in particular for open `Ω` and closed `K`), then `fillIn Ω K \ K` is open and the
