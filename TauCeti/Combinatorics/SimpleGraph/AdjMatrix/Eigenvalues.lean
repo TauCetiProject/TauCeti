@@ -569,7 +569,8 @@ theorem abs_eigenvalues_eq_one_of_isRegularOfDegree_one (hG : G.IsRegularOfDegre
     (G.isHermitian_adjMatrix ℝ).eigenvalues₀_sq_eq_of_mul_self_eq_smul_one hsq, Real.sqrt_one]
 
 /-- **The Ramanujan property** for the parameter `q` (Terras, Definition 4): every adjacency
-eigenvalue `λ` with `|λ| ≠ q + 1` (so both `±(q + 1)` are exempt) satisfies `|λ| ≤ 2 √q`. -/
+eigenvalue `λ` with `|λ| ≠ q + 1` (so both `±(q + 1)` are exempt) satisfies `|λ| ≤ 2 √q`. Only the
+spectral bound is required: a Ramanujan graph is moreover connected and `(q + 1)`-regular. -/
 def IsRamanujan (q : ℕ) : Prop :=
   ∀ v, |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≠ q + 1 →
     |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≤ 2 * √q
