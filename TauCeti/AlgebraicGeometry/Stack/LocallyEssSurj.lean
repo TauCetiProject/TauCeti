@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicGeometry.Stack.Representable.Property
 public import TauCeti.CategoryTheory.Sites.Descent.LocallyEssSurj
 public import TauCeti.CategoryTheory.Sites.Descent.Yoneda
 
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
+
 /-!
 # Surjective, flat and locally finitely presented morphisms lift objects fppf-locally
 
@@ -22,13 +24,17 @@ over `T`, surjects onto `T`, and carries a lift of the object. The argument is t
 Lemma 101.27.13. There `Y'` and `Y` are algebraic stacks and `g` need not be representable; here
 `Y'` and `Y` need not be stacks, but `g` is representable by algebraic spaces.
 
+Conversely, a morphism which is fppf-locally essentially surjective is surjective on points.
+
 So properties of morphisms which descend along locally essentially surjective base changes descend
 along such `g`. For gerbes see `TauCeti.AlgebraicGeometry.Stack.Gerbe.Flat`.
 
-## Main result
+## Main results
 
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.isLocallyEssSurj_of_flat_of_surjective`: such a
   morphism is fppf-locally essentially surjective.
+* `TauCeti.AlgebraicGeometry.SchPseudofunctor.pointSetMap_surjective_of_isLocallyEssSurj`: an
+  fppf-locally essentially surjective morphism is surjective on points.
 
 ## References
 
@@ -188,5 +194,25 @@ theorem isLocallyEssSurj_of_flat_of_surjective (g : Y' ⟶ Y)
     rintro V _ ⟨_, m, _, ⟨⟩, rfl⟩
     exact (g.mem_localImageSieve_iff z _).1
       ((g.localImageSieve z).downward_closed (localImageSieve_of_comp_eq hα hr) m)
+
+/-- A morphism of pseudofunctors on schemes which is fppf-locally essentially surjective is
+surjective on points: an object over the spectrum of a field lifts over some member of an fppf
+covering of the spectrum, and hence over the residue field of a point of that member. -/
+theorem pointSetMap_surjective_of_isLocallyEssSurj (g : Y' ⟶ Y)
+    [g.IsLocallyEssSurj Scheme.fppfTopology] : Function.Surjective (pointSetMap g) := by
+  intro p
+  obtain ⟨y, rfl⟩ := FieldValuedObject.toPoint_surjective _ p
+  obtain ⟨S, hS, h⟩ := Pseudofunctor.StrongTrans.IsLocallyEssSurj.exists_covering_lift
+    (η := g) (J := Scheme.fppfTopology) y.obj
+  obtain ⟨V, f, hf, v, -⟩ := Scheme.exists_mem_range_of_mem_fppfTopology hS default
+  obtain ⟨x, ⟨a⟩⟩ := h (V.fromSpecResidueField v ≫ f) (S.downward_closed hf _)
+  let k : y.K →+* V.residueField v := (Spec.preimage (V.fromSpecResidueField v ≫ f)).hom
+  have hk : V.fromSpecResidueField v ≫ f = Spec.map (CommRingCat.ofHom k) :=
+    (Spec.map_preimage _).symm
+  let x' : Y'.FieldValuedObject := ⟨V.residueField v, x⟩
+  refine ⟨x'.toPoint, ?_⟩
+  rw [pointSetMap_toPoint, FieldValuedObject.toPoint_eq_iff, FieldValuedObject.related_iff]
+  exact ⟨V.residueField v, inferInstance, RingHom.id _, k, ⟨(x'.map g).restrictIdIso ≪≫ a ≪≫
+    eqToIso (congrArg (fun q ↦ (Y.map q.op.toLoc).toFunctor.obj y.obj) hk)⟩⟩
 
 end TauCeti.AlgebraicGeometry.SchPseudofunctor
