@@ -35,6 +35,11 @@ the coupling behind the Poisson approximation of subgraph counts by increasing c
 * `SimpleGraph.isCoupling_map_sup_fromEdgeSet_binomialRandom`: for every measurable `X`, the law
   of `(X G, X (G ⊔ fromEdgeSet S))` couples the law of `X` with its law given that every pair of
   `S` is an edge;
+* `SimpleGraph.isCoupling_map_sup_fromEdgeSet`: the same coupling for a measurable family `Y` of
+  graph indicators whose member `Y i` indicates that every pair of `S` is an edge, with the
+  conditioning read as `Y i = true` on the law of `Y`;
+* `SimpleGraph.ae_le_map_sup_fromEdgeSet`: under that coupling no indicator of an increasing
+  family decreases;
 * `SimpleGraph.exists_isCoupling_map_cond_ae_le_binomialRandom`: for indicators `x j` that the
   edge sets `A j` are present, the joint law `ξ` of the indicators is coupled with
   `ξ[· | x i = true]` so that no indicator decreases.
@@ -141,14 +146,46 @@ theorem isCoupling_map_sup_fromEdgeSet_binomialRandom {α : Type*} [MeasurableSp
   rw [hcond, hX'.map_map_of_aemeasurable (measurable_sup_const _).aemeasurable]
   rfl
 
-variable {ι : Type*} [Countable ι]
+variable {ι : Type*}
+
+/-- **The increasing coupling.** Let `Y` be a measurable family of indicators of graphs whose
+member `Y i` is the indicator that every pair of `S` is an edge, and let `ξ` be the law of `Y`
+under `G(V, p)`. If `Y i = true` has positive probability, the law of
+`(Y G, Y (G ⊔ fromEdgeSet S))` under `G(V, p)` couples `ξ` with `ξ` conditioned on
+`Y i = true`. -/
+theorem isCoupling_map_sup_fromEdgeSet {Y : SimpleGraph V → ι → Bool} (hY : Measurable Y) {i : ι}
+    {S : Set (Sym2 V)} (hYS : ∀ G, Y G i = true ↔ S ⊆ G.edgeSet)
+    (hi : G(V, p).map Y {y | y i = true} ≠ 0) :
+    IsCoupling (G(V, p).map fun G => (Y G, Y (G ⊔ fromEdgeSet S))) (G(V, p).map Y)
+      ((G(V, p).map Y)[|{y | y i = true}]) := by
+  have hy : MeasurableSet {y : ι → Bool | y i = true} :=
+    measurableSet_eq_fun (measurable_pi_apply i) measurable_const
+  have hpre : Y ⁻¹' {y | y i = true} = {G | S ⊆ G.edgeSet} := Set.ext hYS
+  rw [map_apply hY hy, hpre] at hi
+  rw [← map_cond_preimage hY.aemeasurable hy.nullMeasurableSet, hpre]
+  exact isCoupling_map_sup_fromEdgeSet_binomialRandom p hY.aemeasurable hi
+
+variable [Countable ι]
+
+omit [Countable V] in
+/-- Under the coupling `isCoupling_map_sup_fromEdgeSet` of a family of increasing indicators of
+graphs, no indicator decreases. -/
+theorem ae_le_map_sup_fromEdgeSet {Y : SimpleGraph V → ι → Bool} (hY : Measurable Y)
+    (hmono : Monotone Y) (S : Set (Sym2 V)) :
+    ∀ᵐ z ∂G(V, p).map (fun G => (Y G, Y (G ⊔ fromEdgeSet S))), z.1 ≤ z.2 := by
+  have hm : Measurable fun G => (Y G, Y (G ⊔ fromEdgeSet S)) :=
+    hY.prodMk (hY.comp (measurable_sup_const _))
+  have : OrderClosedTopology Bool := ⟨isClosed_discrete _⟩
+  have hle : MeasurableSet {z : (ι → Bool) × (ι → Bool) | z.1 ≤ z.2} := measurableSet_le'
+  rw [ae_map_iff hm.aemeasurable hle]
+  exact ae_of_all _ fun G => hmono le_sup_left
 
 /-- **The increasing coupling of edge-set indicators.** Let `x G j` indicate that every pair of
 the edge set `A j` is an edge of `G`, for instance that a triangle `A j` is present, and let
 `ξ` be the joint law of the indicators under `G(V, p)`. For every `i` with `ξ {x | x i = true}`
 positive there is a coupling of `ξ` with `ξ[· | x i = true]` under which, almost surely, no
 indicator decreases. For an explicit coupling, apply
-`isCoupling_map_sup_fromEdgeSet_binomialRandom` to `x` and `A i`. -/
+`isCoupling_map_sup_fromEdgeSet` to `x` and `A i`. -/
 theorem exists_isCoupling_map_cond_ae_le_binomialRandom {x : SimpleGraph V → ι → Bool}
     {A : ι → Set (Sym2 V)}
     (hx : ∀ G j, x G j = true ↔ A j ⊆ G.edgeSet) {i : ι}
@@ -156,27 +193,13 @@ theorem exists_isCoupling_map_cond_ae_le_binomialRandom {x : SimpleGraph V → �
     ∃ γ : Measure ((ι → Bool) × (ι → Bool)),
       IsCoupling γ (G(V, p).map x) ((G(V, p).map x)[|{y | y i = true}]) ∧
         ∀ᵐ z ∂γ, ∀ j, z.1 j ≤ z.2 j := by
-  have hpre : ∀ j, x ⁻¹' {y | y j = true} = {G | A j ⊆ G.edgeSet} := fun j => by
-    ext G
-    exact hx G j
   have hxm : Measurable x := measurable_pi_iff.2 fun j => measurable_to_bool <| by
     simpa [Set.preimage, hx] using
       measurableSet_setOfPred.2 (measurable_const.subset measurable_edgeSet)
-  have hy : MeasurableSet {y : ι → Bool | y i = true} :=
-    measurableSet_eq_fun (measurable_pi_apply i) measurable_const
-  rw [map_apply hxm hy, hpre] at hi
-  have hsup : Measurable fun G : SimpleGraph V => G ⊔ fromEdgeSet (A i) := measurable_sup_const _
-  refine ⟨G(V, p).map fun G => (x G, x (G ⊔ fromEdgeSet (A i))), ?_, ?_⟩
-  · rw [← map_cond_preimage hxm.aemeasurable hy.nullMeasurableSet, hpre]
-    exact isCoupling_map_sup_fromEdgeSet_binomialRandom p hxm.aemeasurable hi
-  · have hle : MeasurableSet {z : (ι → Bool) × (ι → Bool) | ∀ j, z.1 j ≤ z.2 j} :=
-      measurableSet_setOfPred.2 <| Measurable.forall fun j =>
-        (measurable_of_countable fun b : Bool × Bool => b.1 ≤ b.2).comp
-          (f := fun z : (ι → Bool) × (ι → Bool) => (z.1 j, z.2 j)) (by fun_prop)
-    refine (ae_map_iff (hxm.prodMk (hxm.comp hsup)).aemeasurable hle).2 (ae_of_all _ fun G j => ?_)
-    -- Adding edges keeps every present edge set present.
-    rw [Bool.le_iff_imp]
-    intro h
-    exact (hx _ j).2 (((hx G j).1 h).trans (edgeSet_mono le_sup_left))
+  -- Adding edges keeps every present edge set present.
+  have hmono : Monotone x := fun G H hGH j => Bool.le_iff_imp.2 fun h =>
+    (hx H j).2 (((hx G j).1 h).trans (edgeSet_mono hGH))
+  exact ⟨_, isCoupling_map_sup_fromEdgeSet p hxm (hx · i) hi,
+    ae_le_map_sup_fromEdgeSet p hxm hmono (A i)⟩
 
 end SimpleGraph

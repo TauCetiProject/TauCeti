@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Universal
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
+import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
 # Completion of the Fontaine envelope of an ideal
@@ -50,6 +51,16 @@ namespace Completion
 local notation "Dhat" => Completion p I
 local notation "ι" => algebraMap D Dhat
 local notation "γ" => periodPDEnvelopeOfIdeal.dividedPowers p I
+
+/-- The completed envelope carries its `p`-adic topology. -/
+instance withIdeal : WithIdeal Dhat := ⟨span {(p : Dhat)}⟩
+
+/-- Powers of `p` define the topology of the completed envelope. -/
+theorem isAdic : IsAdic (span {(p : Dhat)}) := rfl
+
+instance : CompleteSpace Dhat := ((isAdic p I).isAdicComplete_iff.mp inferInstance).1
+
+instance : T2Space Dhat := ((isAdic p I).isAdicComplete_iff.mp inferInstance).2
 
 /-- The completed ideal envelope has no `p`-torsion. -/
 theorem isSMulRegular_natCast : IsSMulRegular Dhat (p : Dhat) :=
@@ -114,6 +125,19 @@ local notation "e" => periodPDEnvelopeOfIdeal.presentation p
 /-- The presentation by any generator, fixing the base algebra. -/
 def presentation (h : I = span {ξ}) : Dhat ≃ₐ[A] Phat :=
   AdicCompletion.congrₐ (e h) (Ideal.map_span_natCast (e h : D →+* P) p)
+
+/-- The principal presentation is continuous for the two `p`-adic topologies. -/
+@[fun_prop]
+theorem continuous_presentation (h : I = span {ξ}) : Continuous (presentation p h) :=
+  (isAdic p I).continuous_of_map_le (periodPDEnvelopeCompletion.isAdic p A ξ)
+    (f := (presentation p h).toRingHom) (by simp)
+
+/-- The inverse presentation is continuous for the two `p`-adic topologies. -/
+@[fun_prop]
+theorem continuous_presentation_symm (h : I = span {ξ}) :
+    Continuous (presentation p h).symm :=
+  (periodPDEnvelopeCompletion.isAdic p A ξ).continuous_of_map_le (isAdic p I)
+    (f := (presentation p h).symm.toRingHom) (by simp)
 
 @[simp]
 theorem presentation_algebraMap (h : I = span {ξ}) (x : D) :

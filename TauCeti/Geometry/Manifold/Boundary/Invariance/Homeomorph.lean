@@ -1,0 +1,67 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
+
+import Mathlib.Tactic.TypeStar
+import TauCeti.Geometry.Manifold.Boundary.Invariance
+import TauCeti.Geometry.Manifold.InvarianceOfDomain
+import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Real
+
+/-!
+# Topological invariance of the boundary under homeomorphisms
+
+`Homeomorph.image_boundary` states that a homeomorphism between spaces charted on models with
+corners carries the boundary onto the boundary when the source model is finite-dimensional. It
+applies to topological and piecewise linear (PL) manifolds with boundary using their charted-space
+structures and the homeomorphism.
+-/
+
+open Set Module
+
+public section
+
+namespace Homeomorph
+
+/-- A homeomorphism between charted spaces modelled with corners maps the boundary onto the
+boundary when the source model is finite-dimensional. -/
+theorem image_boundary {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E H E' H' : Type*}
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] [TopologicalSpace H]
+    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
+    {M N : Type*} [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace H' N]
+    (e : M ≃ₜ N) (I : ModelWithCorners 𝕜 E H) (I' : ModelWithCorners 𝕜 E' H') :
+    e '' I.boundary M = I'.boundary N := by
+  by_cases h𝕜 : IsRCLikeNormedField 𝕜
+  · let _ := IsRCLikeNormedField.rclike 𝕜
+    let _ : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
+    let _ : NormedSpace ℝ E' := NormedSpace.restrictScalars ℝ 𝕜 E'
+    have _ : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
+    have _ : IsScalarTower ℝ 𝕜 E' := .restrictScalars ℝ 𝕜 E'
+    have _ : FiniteDimensional ℝ E := .trans ℝ 𝕜 E
+    have hM : LocallyCompactSpace M :=
+      Manifold.locallyCompact_of_finiteDimensional (M := M) I.toRealModel
+    have _ : LocallyCompactSpace N := e.locallyCompactSpace_iff.mp hM
+    rw [e.image_eq_preimage_symm]
+    refine Set.ext fun y ↦ ?_
+    have : Nonempty N := ⟨y⟩
+    have _ : FiniteDimensional 𝕜 E' := FiniteDimensional.of_locallyCompact_manifold N I'
+    have _ : FiniteDimensional ℝ E' := .trans ℝ 𝕜 E'
+    have hdim := e.symm.finrank_eq_of_chartedSpace I'.toRealModel I.toRealModel
+    rw [← Module.finrank_mul_finrank ℝ 𝕜 E', ← Module.finrank_mul_finrank ℝ 𝕜 E] at hdim
+    have hfinrank : finrank 𝕜 E' = finrank 𝕜 E :=
+      Nat.eq_of_mul_eq_mul_left (Module.finrank_pos (R := ℝ) (M := 𝕜)) hdim
+    have hy : y ∈ e.symm.toOpenPartialHomeomorph.source := by
+      simp only [toOpenPartialHomeomorph_source, mem_univ]
+    simpa only [mem_preimage, ModelWithCorners.boundary, mem_ofPred_eq,
+      toOpenPartialHomeomorph_apply] using
+      (e.symm.toOpenPartialHomeomorph.isBoundaryPoint_iff I' I hfinrank hy).symm
+  · have : I.Boundaryless := ⟨I.range_eq_univ_of_not_isRCLikeNormedField h𝕜⟩
+    have : I'.Boundaryless := ⟨I'.range_eq_univ_of_not_isRCLikeNormedField h𝕜⟩
+    rw [ModelWithCorners.Boundaryless.boundary_eq_empty (I := I),
+      ModelWithCorners.Boundaryless.boundary_eq_empty (I := I'), Set.image_empty]
+
+end Homeomorph

@@ -48,6 +48,8 @@ in the opposite order, so the Möbius part is a homomorphism to `GL₂(R)ᵐᵒ�
   `Δ(γ • W) = e^{-4(2g+1)} det(M)^{(2g+1)(2g+2)} Δ(W)`, valid in every characteristic.
 * `Model.weierstrassForm_transform`, `Model.map_transform`, `Model.Δ_transform`: the same results
   for `Model.transform` with an arbitrary matrix and scalar.
+* `Model.exists_map_transform`: every `Model.transform` is the image under a ring homomorphism of
+  one over a domain of characteristic zero.
 * `CoordChange.scalar_smul`, `Model.involution_smul`: these changes of coordinates fix the model.
 
 ## Implementation notes
@@ -56,7 +58,8 @@ The transformation law is first proved for arbitrary `M`, `u` in place of `e⁻�
 domain of characteristic zero, where it follows from the covariance of the binary-form
 discriminant (`Polynomial.formDiscr_homogSubst`) after cancelling the power of `2` relating `Δ` to
 `disc_{2g+2}(4f + h²)`. It is then specialised from the polynomial ring over `ℤ` in all the
-coefficients, which reaches characteristic `2` as well.
+coefficients, which reaches characteristic `2` as well; `Model.exists_map_transform` packages this
+specialisation step for reuse.
 
 ## References
 
@@ -397,13 +400,21 @@ private abbrev UnivRing (g : ℕ) : Type :=
   MvPolynomial ((Fin 2 × Fin 2) ⊕ Option (Fin (g + 2)))
     (MvPolynomial (Fin (2 * g + 3) ⊕ Fin (g + 2)) ℤ)
 
-/-- **The transformation law of the discriminant for `transform`.** For an arbitrary matrix `M`,
-scalar `u` and shear `t`, `Δ(W.transform M u t ht) = u^{4(2g+1)} det(M)^{(2g+1)(2g+2)} Δ(W)`, in
-every characteristic. -/
-theorem Δ_transform (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
+/-- **Every `transform` is specialised from one over a characteristic-zero domain.** For an
+arbitrary model `W`, matrix `M`, scalar `u` and shear `t` over `R` there are a domain `A` of
+characteristic zero, data `W₀`, `M₀`, `u₀`, `t₀` over `A` and a ring homomorphism `φ : A →+* R`
+mapping them to `W`, `M`, `u`, `t`, and hence `W₀.transform M₀ u₀ t₀ ht₀` to
+`W.transform M u t ht`. An identity for `transform` proved over domains of characteristic zero and
+compatible with ring homomorphisms therefore holds over every commutative ring. -/
+theorem exists_map_transform (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
     (ht : t.natDegree ≤ g + 1) (W : Model R g) :
-    (W.transform M u t ht).Δ =
-      u ^ (4 * (2 * g + 1)) * M.det ^ ((2 * g + 1) * (2 * g + 2)) * W.Δ := by
+    ∃ (A : Type) (_ : CommRing A) (_ : IsDomain A) (_ : CharZero A) (φ : A →+* R)
+      (M₀ : Matrix (Fin 2) (Fin 2) A) (u₀ : A) (t₀ : A[X]) (ht₀ : t₀.natDegree ≤ g + 1)
+      (W₀ : Model A g),
+      W₀.map φ = W ∧ M₀.map φ = M ∧ φ u₀ = u ∧ t₀.map φ = t ∧
+        (W₀.transform M₀ u₀ t₀ ht₀).map φ = W.transform M u t ht := by
+  -- The universal data: the universal model, and indeterminates for the entries of `M`, for `u`
+  -- and for the coefficients of `t`.
   let M₀ : Matrix (Fin 2) (Fin 2) (UnivRing g) := Matrix.of fun i j ↦ MvPolynomial.X (.inl (i, j))
   let u₀ : UnivRing g := MvPolynomial.X (.inr none)
   let ψ : MvPolynomial (Fin (g + 1 + 1)) ℤ →+* UnivRing g :=
@@ -427,13 +438,22 @@ theorem Δ_transform (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
     have hψ : φ.comp ψ = (MvPolynomial.aeval fun j : Fin (g + 2) ↦ t.coeff j).toRingHom :=
       MvPolynomial.ringHom_ext (fun _ ↦ by simp [ψ, φ]) fun _ ↦ by simp [ψ, φ]
     rw [Polynomial.map_map, hψ, map_universalPoly_of_natDegree_le ht]
-  have h₀ := congrArg φ (Δ_transform_of_charZero M₀ u₀ t₀ ht₀ W₀)
-  rw [← map_Δ, map_transform] at h₀
-  simp only [map_mul, map_pow, ← map_Δ, hW, hu, RingHom.map_det, RingHom.mapMatrix_apply,
-    hM] at h₀
-  convert h₀ using 2
-  simp only [ht']
+  refine ⟨UnivRing g, inferInstance, inferInstance, inferInstance, φ, M₀, u₀, t₀, ht₀, W₀, hW, hM,
+    hu, ht', ?_⟩
+  simp only [map_transform, hW, hM, hu, ht']
 
+/-- **The transformation law of the discriminant for `transform`.** For an arbitrary matrix `M`,
+scalar `u` and shear `t`, `Δ(W.transform M u t ht) = u^{4(2g+1)} det(M)^{(2g+1)(2g+2)} Δ(W)`, in
+every characteristic. -/
+theorem Δ_transform (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
+    (ht : t.natDegree ≤ g + 1) (W : Model R g) :
+    (W.transform M u t ht).Δ =
+      u ^ (4 * (2 * g + 1)) * M.det ^ ((2 * g + 1) * (2 * g + 2)) * W.Δ := by
+  obtain ⟨A, _, _, _, φ, M₀, u₀, t₀, ht₀, W₀, hW, hM, hu, -, hT⟩ := exists_map_transform M u t ht W
+  have h₀ := congrArg φ (Δ_transform_of_charZero M₀ u₀ t₀ ht₀ W₀)
+  rw [← map_Δ, hT] at h₀
+  simpa only [map_mul, map_pow, ← map_Δ, hW, hu, RingHom.map_det, RingHom.mapMatrix_apply,
+    hM] using h₀
 
 end Model
 
