@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Semisimple.Character
+public import TauCeti.CategoryTheory.Semisimple.Rigid
 public import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Character
 
 /-!
@@ -36,10 +36,9 @@ biproducts, `1` on the tensor unit, and invariant under taking duals, since comp
 character with duality gives a ring homomorphism which is again nonnegative on the simple classes.
 It is the sum of the dimensions of the simple summands of
 `X`, counted with multiplicity, so it is nonnegative and monotone along monomorphisms and
-epimorphisms. Since simple objects have positive dimension and every nonzero object has a simple
-subobject, the dimension vanishes exactly on zero objects. A nonzero object `X` has dimension at
-least `1`, because the coevaluation embeds the unit into `X ⊗ Xᘁ`, whose dimension is the square
-of that of `X`.
+epimorphisms. A nonzero object `X` has Frobenius–Perron dimension at least `1`, because the
+coevaluation embeds the unit into `X ⊗ Xᘁ`, whose dimension is the square of that of `X`. So the
+Frobenius–Perron dimension vanishes exactly on zero objects.
 
 The **Frobenius–Perron dimension of the category**, `TauCeti.frobeniusPerronGlobalDim k C`, is the
 sum of the squared Frobenius–Perron dimensions of the simple classes. It is the Frobenius–Perron
@@ -262,14 +261,14 @@ theorem frobeniusPerronDim_rightDual (X : C) :
       map_mul' := fun x y ↦ by rw [SplitK0.dual_mul, map_mul, mul_comm]
       map_zero' := by rw [map_zero, map_zero]
       map_add' := fun x y ↦ by rw [map_add, map_add] }
+  have hχ_apply (x : SplitK0 C) : χ x = SplitK0.frobeniusPerronChar k C (SplitK0.dual x) := rfl
   have hχ : χ = SplitK0.frobeniusPerronChar k C :=
     SplitK0.eq_frobeniusPerronChar k fun S ↦ by
-      change 0 ≤ SplitK0.frobeniusPerronChar k C (SplitK0.dual (SplitK0.simpleBasis C S))
-      rw [SplitK0.dual_simpleBasis]
+      rw [hχ_apply, SplitK0.dual_simpleBasis]
       exact (SplitK0.frobeniusPerronChar_simpleBasis_pos k _).le
   have h := DFunLike.congr_fun hχ (SplitK0.of X)
-  change SplitK0.frobeniusPerronChar k C (SplitK0.dual (SplitK0.of X)) = _ at h
-  rwa [SplitK0.dual_of, SplitK0.frobeniusPerronChar_of, SplitK0.frobeniusPerronChar_of] at h
+  rwa [hχ_apply, SplitK0.dual_of, SplitK0.frobeniusPerronChar_of,
+    SplitK0.frobeniusPerronChar_of] at h
 
 /-- A left dual has the same Frobenius–Perron dimension as the object. -/
 @[simp]
@@ -368,13 +367,9 @@ theorem one_le_frobeniusPerronDim {X : C} (hX : ¬IsZero X) :
 
 /-- An object has Frobenius–Perron dimension zero exactly when it is a zero object. -/
 @[simp]
-theorem frobeniusPerronDim_eq_zero_iff (X : C) : frobeniusPerronDim k X = 0 ↔ IsZero X := by
-  refine ⟨fun h ↦ by_contra fun hX ↦ ?_, frobeniusPerronDim_eq_zero_of_isZero k⟩
-  -- A nonzero object has a simple subobject, whose dimension is positive.
-  obtain ⟨S, _, f, hf⟩ := exists_simple_hom_ne_zero
-    (IsFiniteSemisimpleCategory.isSemisimpleObject X) hX
-  have := CategoryTheory.mono_of_ne_zero_from_simple hf
-  exact ((frobeniusPerronDim_pos_of_simple k S).trans_le (frobeniusPerronDim_le_of_mono k f)).ne' h
+theorem frobeniusPerronDim_eq_zero_iff (X : C) : frobeniusPerronDim k X = 0 ↔ IsZero X :=
+  ⟨fun h ↦ by_contra fun hX ↦ by linarith [one_le_frobeniusPerronDim k hX],
+    frobeniusPerronDim_eq_zero_of_isZero k⟩
 
 /-- An object has positive Frobenius–Perron dimension exactly when it is nonzero. -/
 theorem frobeniusPerronDim_pos_iff (X : C) :
