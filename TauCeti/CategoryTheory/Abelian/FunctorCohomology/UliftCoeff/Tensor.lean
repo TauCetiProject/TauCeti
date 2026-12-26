@@ -24,11 +24,6 @@ product of the raised classes along the raised pairing.
   `CategoryTheory.Functor.uliftCoeffTensorIso_inv_app_tmul`: its values on pure tensors.
 * `CategoryTheory.Functor.whiskerLeft_uliftCoeffTensorIso_hom`,
   `CategoryTheory.Functor.whiskerLeft_uliftCoeffTensorIso_inv`: its restriction along a functor.
-* `CategoryTheory.Functor.uliftCoeffCompTensorIso`:
-  `uliftCoeff (Θ ⋙ (N ⊗ N')) ≅ uliftCoeff (Θ ⋙ N) ⊗ uliftCoeff (Θ ⋙ N')`, with its values on pure
-  tensors (`CategoryTheory.Functor.uliftCoeffCompTensorIso_hom_app_up_tmul`,
-  `CategoryTheory.Functor.uliftCoeffCompTensorIso_inv_app_tmul`) and its naturality in `N` and `N'`
-  (`CategoryTheory.Functor.uliftCoeffCompTensorIso_hom_naturality`).
 * `CategoryTheory.Functor.uliftCoeffTensorIso_inv_naturality`,
   `CategoryTheory.Functor.uliftCoeffTensorIso_inv_app_comp_map_mapHom`: naturality of its inverse.
 * `CategoryTheory.Abelian.Ext.mapExactFunctor_uliftCoeff_externalProduct`: raising commutes with
@@ -39,7 +34,7 @@ public section
 
 open CategoryTheory Limits TensorProduct
 
-universe t t' w s v u v' u' v₃ u₃
+universe t t' w s v u v' u'
 
 namespace CategoryTheory.Functor
 
@@ -125,10 +120,6 @@ private noncomputable def uliftCoeffTensorLeft (M : C ⥤ AddCommGrpCat.{s}) :
   -- both composites send `up (m ⊗ n)` to the same raised elementary tensor by definition
   naturality _ _ _ := uliftCoeff_tensor_hom_ext fun _ _ _ ↦ rfl
 
-private lemma uliftCoeffTensorLeft_app (M N : C ⥤ AddCommGrpCat.{s}) :
-    (uliftCoeffTensorLeft.{w} M).app N = (uliftCoeffTensorIso.{w} M N).hom :=
-  rfl
-
 /-- `uliftCoeffTensorIso` as a natural transformation in the left factor. -/
 private noncomputable def uliftCoeffTensorRight (G : C ⥤ AddCommGrpCat.{s}) :
     (objectwiseTensor C).flip.obj G ⋙ uliftCoeff.{w} C ⟶
@@ -182,73 +173,6 @@ theorem uliftCoeffTensorIso_inv_app_comp_map_mapHom {M M' N N' : C ⥤ AddCommGr
         (N' := (uliftCoeff.{w} C).obj N') (AddCommGrpCat.uliftFunctor.{w}.map a)
         (AddCommGrpCat.uliftFunctor.{w}.map b) (ULift.up x) (ULift.up y)).symm)
 
-/-- Raising the restriction along `Θ` of a tensor product `N ⊗ N'` gives the tensor product of the
-raised restrictions. -/
-noncomputable def uliftCoeffCompTensorIso {A : Type u₃} [Category.{v₃} A] (Θ : C ⥤ A)
-    (N N' : A ⥤ AddCommGrpCat.{s}) :
-    (uliftCoeff.{w} C).obj (Θ ⋙ ((objectwiseTensor A).obj N).obj N') ≅
-      ((T).obj ((uliftCoeff.{w} C).obj (Θ ⋙ N))).obj ((uliftCoeff.{w} C).obj (Θ ⋙ N')) :=
-  (uliftCoeff.{w} C).mapIso (eqToIso (objectwiseTensor.comp_obj_obj Θ N N')) ≪≫
-    uliftCoeffTensorIso.{w} (Θ ⋙ N) (Θ ⋙ N')
-
-/-- `uliftCoeffCompTensorIso` is `uliftCoeffTensorIso` for the restricted functors, read through
-`objectwiseTensor.comp_obj_obj`. -/
-lemma uliftCoeffCompTensorIso_hom {A : Type u₃} [Category.{v₃} A] (Θ : C ⥤ A)
-    (N N' : A ⥤ AddCommGrpCat.{s}) :
-    (uliftCoeffCompTensorIso.{w} Θ N N').hom =
-      (uliftCoeff.{w} C).map (eqToHom (objectwiseTensor.comp_obj_obj Θ N N')) ≫
-        (uliftCoeffTensorIso.{w} (Θ ⋙ N) (Θ ⋙ N')).hom := by
-  simp [uliftCoeffCompTensorIso]
-
-/-- `uliftCoeffCompTensorIso` sends the raised pure tensor of `m` and `n` to the pure tensor of the
-raised elements. Not `@[simp]`, like `uliftCoeffTensorIso_hom_app_up_tmul`. -/
-lemma uliftCoeffCompTensorIso_hom_app_up_tmul {A : Type u₃} [Category.{v₃} A] (Θ : C ⥤ A)
-    (N N' : A ⥤ AddCommGrpCat.{s}) (c : C) (m : N.obj (Θ.obj c)) (n : N'.obj (Θ.obj c)) :
-    (uliftCoeffCompTensorIso.{w} Θ N N').hom.app c
-        (ULift.up (show (((objectwiseTensor A).obj N).obj N').obj (Θ.obj c) from m ⊗ₜ n)) =
-      (show (((T).obj ((uliftCoeff.{w} C).obj (Θ ⋙ N))).obj
-        ((uliftCoeff.{w} C).obj (Θ ⋙ N'))).obj c from ULift.up m ⊗ₜ ULift.up n) :=
-  (rfl)
-
-/-- The inverse of `uliftCoeffCompTensorIso` sends a pure tensor of raised elements to the raised
-pure tensor. Not `@[simp]`, like `uliftCoeffTensorIso_inv_app_tmul`. -/
-lemma uliftCoeffCompTensorIso_inv_app_tmul {A : Type u₃} [Category.{v₃} A] (Θ : C ⥤ A)
-    (N N' : A ⥤ AddCommGrpCat.{s}) (c : C) (m : ULift.{w} (N.obj (Θ.obj c)))
-    (n : ULift.{w} (N'.obj (Θ.obj c))) :
-    (uliftCoeffCompTensorIso.{w} Θ N N').inv.app c
-        (show (((T).obj ((uliftCoeff.{w} C).obj (Θ ⋙ N))).obj
-          ((uliftCoeff.{w} C).obj (Θ ⋙ N'))).obj c from m ⊗ₜ n) =
-      ULift.up (show (((objectwiseTensor A).obj N).obj N').obj (Θ.obj c) from
-        m.down ⊗ₜ n.down) :=
-  (rfl)
-
-/-- `uliftCoeffCompTensorIso` is natural in both coefficient functors. -/
-@[reassoc]
-theorem uliftCoeffCompTensorIso_hom_naturality {A : Type u₃} [Category.{v₃} A] (Θ : C ⥤ A)
-    {N M N' M' : A ⥤ AddCommGrpCat.{s}} (f : N ⟶ M) (g : N' ⟶ M') :
-    (uliftCoeff.{w} C).map (Θ.whiskerLeft
-        (((objectwiseTensor A).map f).app N' ≫ ((objectwiseTensor A).obj M).map g)) ≫
-        (uliftCoeffCompTensorIso.{w} Θ M M').hom =
-      (uliftCoeffCompTensorIso.{w} Θ N N').hom ≫
-        ((T).map ((uliftCoeff.{w} C).map (Θ.whiskerLeft f))).app _ ≫
-          ((T).obj _).map ((uliftCoeff.{w} C).map (Θ.whiskerLeft g)) :=
-  -- the source is `(Θ ⋙ N) ⊗ (Θ ⋙ N')` raised (`objectwiseTensor.comp_obj_obj`); both sides
-  -- send `up (m ⊗ m')` to `up (f m) ⊗ up (g m')`
-  uliftCoeff_tensor_hom_ext (M := Θ ⋙ N) (N := Θ ⋙ N') fun _ _ _ ↦ rfl
-
-/-- `uliftCoeffCompTensorIso` is compatible with a natural transformation `η : Θ' ⟶ φ ⋙ Θ`. -/
-theorem uliftCoeff_map_whiskerRight_comp_whiskerLeft_uliftCoeffCompTensorIso_hom
-    {C' : Type u'} [Category.{v'} C'] {A : Type u₃} [Category.{v₃} A] (φ : C' ⥤ C) {Θ : C ⥤ A}
-    {Θ' : C' ⥤ A} (η : Θ' ⟶ φ ⋙ Θ) (N N' : A ⥤ AddCommGrpCat.{s}) :
-    (uliftCoeff.{w} C').map (whiskerRight η (((objectwiseTensor A).obj N).obj N')) ≫
-        φ.whiskerLeft (uliftCoeffCompTensorIso.{w} Θ N N').hom =
-      (uliftCoeffCompTensorIso.{w} Θ' N N').hom ≫
-        ((objectwiseTensor C').map ((uliftCoeff.{w} C').map (whiskerRight η N))).app _ ≫
-          ((objectwiseTensor C').obj _).map ((uliftCoeff.{w} C').map (whiskerRight η N')) :=
-  -- the source is `(Θ' ⋙ N) ⊗ (Θ' ⋙ N')` raised (`objectwiseTensor.comp_obj_obj`); both sides
-  -- send `up (m ⊗ m')` to `up (N(η) m) ⊗ up (N'(η) m')`
-  uliftCoeff_tensor_hom_ext (M := Θ' ⋙ N) (N := Θ' ⋙ N') fun _ _ _ ↦ rfl
-
 end CategoryTheory.Functor
 
 namespace CategoryTheory.Abelian.Ext
@@ -268,9 +192,7 @@ theorem mapExactFunctor_uliftCoeff_externalProduct [M.HasFlatValues] [G.HasFlatV
             (Functor.uliftCoeff.{w} C).map μ)
           (x.mapExactFunctor (Functor.uliftCoeff.{w} C))
           (y.mapExactFunctor (Functor.uliftCoeff.{w} C)) h) (zero_add n) := by
-  have hy := mapExactFunctor_comp_mk₀_natTransApp y (Functor.uliftCoeffTensorLeft.{w} M)
   have hx := mapExactFunctor_comp_mk₀_natTransApp x (Functor.uliftCoeffTensorRight.{w} G)
-  rw [Functor.uliftCoeffTensorLeft_app, Functor.uliftCoeffTensorLeft_app] at hy
   rw [Functor.uliftCoeffTensorRight_app, Functor.uliftCoeffTensorRight_app] at hx
   -- solve the naturality square of `x` for the class raised after tensoring
   have hx' : x.mapExactFunctor ((objectwiseTensor C).flip.obj G ⋙ Functor.uliftCoeff.{w} C) =
@@ -283,6 +205,7 @@ theorem mapExactFunctor_uliftCoeff_externalProduct [M.HasFlatValues] [G.HasFlatV
     mapExactFunctor_mk₀, ← comp_mapExactFunctor, ← comp_mapExactFunctor,
     ← comp_mapExactFunctor, ← comp_mapExactFunctor, hx']
   simp only [comp_assoc_of_second_deg_zero, comp_assoc_of_third_deg_zero, mk₀_comp_mk₀]
-  rw [← comp_assoc_of_second_deg_zero, hy, comp_assoc_of_first_deg_zero]
+  -- `(uliftCoeffTensorLeft M).app N` is `(uliftCoeffTensorIso M N).hom` by definition
+  exact mapExactFunctor_comp_mk₀_comp (Functor.uliftCoeffTensorLeft.{w} M) y _ _
 
 end CategoryTheory.Abelian.Ext

@@ -15,16 +15,19 @@ public import TauCeti.Algebra.Category.Grp.FunctorTensor.ModuleCoeff
 /-!
 # The product rule for the Hodge–Tate map with raised coefficients
 
-For raised Hodge classes `x` of degree `q` of `N` and `y` of `N'`, the Hodge–Tate map `λ` with
-raised coefficients (`TauCeti.PadicTest.HodgeTatePair.raisedHodgeTateMap`) satisfies the graded
+For Hodge classes `x` of degree `q` of `N` and `y` of `N'`, with `N`, `N'` valued in
+`AddCommGrpCat.{max u s}`, the Hodge–Tate map `λ` with raised coefficients
+(`TauCeti.PadicTest.HodgeTatePair.raisedHodgeTateMap`) satisfies the graded
 binomial rule `λ_l (x × y) = ∑_{i ≤ l} C(l, i) (-1)^((q + i)(l - i)) μ (λ_i x ⊠ λ_{l-i} y)`, where
 `×` is the external product along the wedge product of exterior forms, `⊠` the total external
-product and `μ` the multiplication of the generic rings, all raised.
+product and `μ` the multiplication of the generic rings.
 
-The coefficients are raised by `CategoryTheory.Functor.uliftCoeff` to `AddCommGrpCat.{max u s}`,
-the setting of `raisedHodgeTateMap` (classes such as point classes live there). Raising commutes
-with objectwise tensor products only up to `Functor.uliftCoeffTensorIso`, so the products are
-raised through it.
+The exterior forms and the generic rings are raised by `CategoryTheory.Functor.uliftCoeff` to
+`AddCommGrpCat.{max u s}`, the setting of `raisedHodgeTateMap` (classes such as point classes live
+there). Raising commutes with objectwise tensor products only up to `Functor.uliftCoeffTensorIso`,
+so the wedge product and the multiplication are raised through it. For `N = N₀ ⋙ uliftFunctor` and
+`N' = N₀' ⋙ uliftFunctor`, the rule for the raised `N₀ ⊗ N₀'` follows by naturality
+(`mk₀_comp_raisedHodgeTateMap`) along `Functor.uliftCoeffTensorIso N₀ N₀'`.
 
 The proof applies the abstract product rule
 `CategoryTheory.Functor.weightedExtComparison_mk₀_comp_externalProduct`: the class of the raised
@@ -188,52 +191,49 @@ theorem whiskerLeft_raisedExteriorMulPairing_comp_toHodgePairExteriorHom :
   -- `Category.assoc` is again applied as a term, because of `objectwiseTensor.comp_obj_obj`
   exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) h)
 
-/-- **Product rule for the raised Hodge–Tate map.** For raised Hodge classes `x`, `y` of degrees
-`q`, `q'`, the raised Hodge–Tate map sends their external product along the raised wedge product to
+/-- **Product rule for the raised Hodge–Tate map.** For classes `x`, `y` of degrees `q`, `q'` with
+coefficient functors `N`, `N'` valued in `AddCommGrpCat.{max u s}`, the raised Hodge–Tate map sends
+their external product along the raised wedge product to
 `∑_{i ≤ l} C(l, i) (-1)^((q + i)(l - i)) μ (λ_i x ⊠ λ_{l-i} y)`, with `μ` the raised
-multiplication of the generic rings, read through the raised `B ⋙ (N ⊗ N') ≅ (B ⋙ N) ⊗ (B ⋙ N')`.
--/
+multiplication of the generic rings. -/
 theorem raisedHodgeTateMap_mk₀_comp_externalProduct [Algebra ℚ k]
     [HasExt.{w'} (HodgeTatePair p R ⥤ AddCommGrpCat.{max u s})]
     [HasExt.{t'} (TauCeti.CommAlgCat.HodgePair.{u} k ⥤ AddCommGrpCat.{max u s})]
-    {N N' : CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}}
+    {N N' : CommAlgCat.{u} k ⥤ AddCommGrpCat.{max u s}}
     [(TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N).HasFlatValues] [(B ⋙ N).HasFlatValues]
     {q q' n : ℕ} (hq : q + q' = n) (l : ℕ)
-    (x : Ext.{t'} ((Functor.uliftCoeff.{s, u} _).obj (TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N))
+    (x : Ext.{t'} (TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N)
       ((Functor.uliftCoeff.{s, u} _).obj TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp) q)
-    (y : Ext.{t'} ((Functor.uliftCoeff.{s, u} _).obj (TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N'))
+    (y : Ext.{t'} (TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N')
       ((Functor.uliftCoeff.{s, u} _).obj TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp) q') :
     raisedHodgeTateMap.{t', w', s} ψ toSqZero (((objectwiseTensor _).obj N).obj N') l n
-        ((Ext.mk₀ (Functor.uliftCoeffCompTensorIso.{s}
-            TauCeti.CommAlgCat.HodgePair.sqZeroExt N N').hom).comp
+        ((Ext.mk₀ (eqToHom
+            (objectwiseTensor.comp_obj_obj TauCeti.CommAlgCat.HodgePair.sqZeroExt N N'))).comp
           (Ext.externalProduct TauCeti.CommAlgCat.HodgePair.raisedExteriorMulPairing.{s, u}
             x y hq) (zero_add n)) =
       ∑ i ∈ Finset.range (l + 1), ((l.choose i : ℤ) * (-1) ^ ((q + i) * (l - i))) •
-        TotalExt.comp (TotalExt.mk₀ (Functor.uliftCoeffCompTensorIso.{s} B N N').hom)
-          (TotalExt.comp (TotalExt.externalProduct
-            (raisedHodgeTateMap.{t', w', s} ψ toSqZero N i q x)
-            (raisedHodgeTateMap.{t', w', s} ψ toSqZero N' (l - i) q' y))
-            (TotalExt.mk₀ (raisedGenericMulPairing.{s, u} p R))) := by
+        TotalExt.comp (TotalExt.externalProduct
+          (raisedHodgeTateMap.{t', w', s} ψ toSqZero N i q x)
+          (raisedHodgeTateMap.{t', w', s} ψ toSqZero N' (l - i) q' y))
+          (TotalExt.mk₀ (raisedGenericMulPairing.{s, u} p R)) := by
+  -- `objectwiseTensor.comp_obj_obj` holds by `rfl`: its `eqToHom` on Hodge pairs is the identity by
+  -- definition, and on Hodge–Tate pairs `B ⋙ (N ⊗ N')` is `(B ⋙ N) ⊗ (B ⋙ N')`, so `τ'` below is
+  -- an identity
+  have hα : Functor.whiskerRight toSqZero (((objectwiseTensor _).obj N).obj N') ≫
+        (toHodgePair p R ψ).whiskerLeft (eqToHom
+          (objectwiseTensor.comp_obj_obj TauCeti.CommAlgCat.HodgePair.sqZeroExt N N')) =
+      𝟙 (((T).obj (B ⋙ N)).obj (B ⋙ N')) ≫
+        ((T).map (Functor.whiskerRight toSqZero N)).app (B ⋙ N') ≫
+          ((T).obj _).map (Functor.whiskerRight toSqZero N') :=
+    (Category.comp_id _).trans ((objectwiseTensor.whiskerRight_obj_obj toSqZero N N').trans
+      (Category.id_comp _).symm)
   have key := Functor.weightedExtComparison_mk₀_comp_externalProduct
     (F := (Functor.uliftCoeff.{s, u} _).obj TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp)
-    (F' := raisedExteriorAlg.{s, u} p R)
-    (N₁ := (Functor.uliftCoeff.{s, u} _).obj (TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N))
-    (N₂ := (Functor.uliftCoeff.{s, u} _).obj (TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N'))
-    (N₁₂ := (Functor.uliftCoeff.{s, u} _).obj
-      (TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ ((objectwiseTensor _).obj N).obj N'))
-    (N₁' := (Functor.uliftCoeff.{s, u} _).obj (B ⋙ N))
-    (N₂' := (Functor.uliftCoeff.{s, u} _).obj (B ⋙ N'))
-    (N₁₂' := (Functor.uliftCoeff.{s, u} _).obj (B ⋙ ((objectwiseTensor _).obj N).obj N'))
-    (S := raisedGenericAddCommGrp.{s, u} p R) (toHodgePair p R ψ)
-    ((Functor.uliftCoeff.{s, u} _).map (toHodgePairExteriorHom p R ψ))
+    (F' := raisedExteriorAlg.{s, u} p R) (S := raisedGenericAddCommGrp.{s, u} p R)
+    (toHodgePair p R ψ) ((Functor.uliftCoeff.{s, u} _).map (toHodgePairExteriorHom p R ψ))
     TauCeti.CommAlgCat.HodgePair.raisedExteriorMulPairing.{s, u} (raisedWedgePairing.{s, u} p R)
-    (Functor.uliftCoeffCompTensorIso.{s}
-      TauCeti.CommAlgCat.HodgePair.sqZeroExt N N').hom
-    (Functor.uliftCoeffCompTensorIso.{s} B N N').hom
-    ((Functor.uliftCoeff.{s, u} _).map (Functor.whiskerRight toSqZero N))
-    ((Functor.uliftCoeff.{s, u} _).map (Functor.whiskerRight toSqZero N'))
-    ((Functor.uliftCoeff.{s, u} _).map
-      (Functor.whiskerRight toSqZero (((objectwiseTensor _).obj N).obj N')))
+    (eqToHom (objectwiseTensor.comp_obj_obj TauCeti.CommAlgCat.HodgePair.sqZeroExt N N')) (𝟙 _)
+    (Functor.whiskerRight toSqZero N) (Functor.whiskerRight toSqZero N') _
     (raisedContractionCocycle.{s, u} p R).extClass
     (raisedExteriorProj.{s, u} p R) (raisedGenericMulPairing.{s, u} p R)
     (raisedGradeInvolution.{s, u} p R)
@@ -241,11 +241,9 @@ theorem raisedHodgeTateMap_mk₀_comp_externalProduct [Algebra ℚ k]
     (mk₀_raisedGradeInvolution_comp_contraction p R)
     (raisedGradeInvolution_comp_raisedExteriorProj p R)
     (fun x y ↦ externalProduct_comp_raisedWedgePairing_comp_contraction
-      (M := (Functor.uliftCoeff.{s, u} _).obj (B ⋙ N))
-      (L := (Functor.uliftCoeff.{s, u} _).obj (B ⋙ N')) p R x y)
-    (whiskerLeft_raisedExteriorMulPairing_comp_toHodgePairExteriorHom ψ)
-    (Functor.uliftCoeff_map_whiskerRight_comp_whiskerLeft_uliftCoeffCompTensorIso_hom
-      (toHodgePair p R ψ) toSqZero N N') hq l x y
+      (M := B ⋙ N) (L := B ⋙ N') p R x y)
+    (whiskerLeft_raisedExteriorMulPairing_comp_toHodgePairExteriorHom ψ) hα hq l x y
+  simp only [TotalExt.mk₀_id_comp] at key
   simp only [raisedHodgeTateMap_def]
   exact key
 

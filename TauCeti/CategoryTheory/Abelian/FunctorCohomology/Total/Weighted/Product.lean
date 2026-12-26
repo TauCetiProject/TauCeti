@@ -22,8 +22,9 @@ is a graded derivation of `μ'` (the hypotheses of
 comparison maps satisfy the graded binomial rule
 (`CategoryTheory.Functor.weightedExtComparison_mk₀_comp_externalProduct`).
 
-The identifications `τ`, `τ'` are needed for coefficients raised by `Functor.uliftCoeff`, which
-commutes with objectwise tensor products only up to isomorphism.
+The identifications `τ`, `τ'` allow sources that are tensor products only up to isomorphism, such as
+raised tensor products (`Functor.uliftCoeffTensorIso`), or only through an `eqToHom`, such as the
+restriction of a tensor product along a functor (`objectwiseTensor.comp_obj_obj`).
 
 ## Main results
 
