@@ -210,7 +210,7 @@ theorem isZero_singularHomology_specialUnitaryGroup_three_four :
   exact TopPair.isZero_singularHomology_fst_of_isZero
     (TopPair.ofSubset (fiveSphereProj ⁻¹' {spherePolePoint card_fin_six})) (ModuleCat.of R R) hF
     (TopCat.isZero_singularHomology_sphereFibration_of_lt card_fin_six
-      serreFibrations_fiveSphereProj R (by omega))
+      serreFibrations_fiveSphereProj (ModuleCat.of R R) (by omega))
 
 /-- **From degree `5` on, `SU(3)` has the homology of `SU(2)` shifted by `5`**:
 `Hq+5(SU(3); R) ≅ Hq(SU(2); R)`, through the relative homology of `SU(3)` modulo a fibre of

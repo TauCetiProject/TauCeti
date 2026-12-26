@@ -105,7 +105,7 @@ end Ring
 
 section RankNullity
 
-variable {k : Type w} [Ring k] [StrongRankCondition k] [HasRankNullity.{w} k]
+variable {k : Type u} [Ring k] [StrongRankCondition k] [HasRankNullity.{w} k]
   (M : ModuleCat.{w} k) [Module.Finite k M]
 
 /-- **Euler--Poincaré for relative singular homology.** For a finite relative CW complex,
@@ -173,7 +173,7 @@ theorem finrank_singularHomology_eq_complexBasePair (i : ℕ) :
 
 end Ring
 
-variable {k : Type w} [Ring k] [StrongRankCondition k] [HasRankNullity.{w} k]
+variable {k : Type u} [Ring k] [StrongRankCondition k] [HasRankNullity.{w} k]
   (M : ModuleCat.{w} k) [Module.Finite k M]
 
 /-- **Euler--Poincaré for ordinary singular homology.** For a finite CW complex with

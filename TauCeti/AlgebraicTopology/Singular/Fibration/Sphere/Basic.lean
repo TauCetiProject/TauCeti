@@ -23,7 +23,7 @@ top cell, shifted by `n`:
 
 `Hq+n(E, F; R) ≅ Hq(p⁻¹(x₁); R)` (`TauCeti.TopCat.sphereFibrationSingularHomologyIso`),
 
-and `Hₘ(E, F; R) = 0` for `m < n`
+and `Hₘ(E, F; M) = 0` for `m < n`
 (`TauCeti.TopCat.isZero_singularHomology_sphereFibration_of_lt`). Together with the long exact
 sequence of the pair `(E, F)` these are the terms of the Wang sequence
 `⋯ ⟶ Hₖ(F) ⟶ Hₖ(E) ⟶ Hₖ₋ₙ(p⁻¹(x₁)) ⟶ Hₖ₋₁(F) ⟶ ⋯` of a fibration over a sphere. One consequence
@@ -58,7 +58,7 @@ of the sphere, read on the sphere itself rather than on the ambient Euclidean sp
 ## Main results
 
 * `TauCeti.TopCat.sphereFibrationSingularHomologyIso`: `Hq+n(E, F; R) ≅ Hq(p⁻¹(x₁); R)`.
-* `TauCeti.TopCat.isZero_singularHomology_sphereFibration_of_lt`: `Hₘ(E, F; R) = 0` for `m < n`.
+* `TauCeti.TopCat.isZero_singularHomology_sphereFibration_of_lt`: `Hₘ(E, F; M) = 0` for `m < n`.
 * `TauCeti.TopCat.singularHomologySphereFibrationIsoOfIsZero`: `Hq+n(E; R) ≅ Hq(p⁻¹(x₁); R)` when
   `Hq+n(F; R)` and `Hq+n-1(F; R)` vanish.
 * `TauCeti.TopCat.reducedSingularHomologySphereFibrationIso`,
@@ -272,14 +272,15 @@ def sphereFibrationSingularHomologyIso (hn : 1 ≤ n) (q : ℕ) :
 
 /-- **The relative homology of a fibration over a sphere modulo the fibre over the pole vanishes
 below the dimension of the sphere.** For a Serre fibration `p : E ⟶ Sⁿ` with fibre `F` over the
-pole, `Hₘ(E, F; R) = 0` for `m < n`. -/
-theorem isZero_singularHomology_sphereFibration_of_lt {m : ℕ} (hm : m < n) :
+pole, `Hₘ(E, F; M) = 0` for `m < n`. -/
+theorem isZero_singularHomology_sphereFibration_of_lt {R : Type*} [Ring R]
+    (M : ModuleCat.{u} R) {m : ℕ} (hm : m < n) :
     IsZero ((TopPair.ofSubset (p ⁻¹' {spherePolePoint h})).singularHomology
-      (ModuleCat.of R R) m) := by
+      M m) := by
   let _ := sphereRelCWComplex h
   refine (isZero_singularHomology_preimageSkeletonPair_of_lt (C := univ) hp
-    (ModuleCat.of R R) hm).of_iso ?_
-  exact (TopPair.singularHomologyMapIso (ModuleCat.of R R)
+    M hm).of_iso ?_
+  exact (TopPair.singularHomologyMapIso M
     (spherePreimageSkeletonPairIso h (by omega)) m).symm
 
 /-- **`Hq+n(E) ≅ Hq(p⁻¹(x₁))` when the fibre has no homology in degrees `q + n` and
@@ -319,7 +320,7 @@ theorem isZero_reducedSingularHomology_sphereFibration_of_lt {k : ℕ} (hk : k +
       (_root_.TopCat.of (p ⁻¹' {spherePolePoint h} : Set E))) :=
   -- The ambient space of the pair `(E, F)` is `E`.
   have : ContractibleSpace (TopPair.ofSubset (p ⁻¹' {spherePolePoint h})).fst := ‹_›
-  (isZero_singularHomology_sphereFibration_of_lt h hp R hk).of_iso
+  (isZero_singularHomology_sphereFibration_of_lt h hp (ModuleCat.of R R) hk).of_iso
     (asIso ((TopPair.ofSubset (p ⁻¹' {spherePolePoint h})).reducedSingularHomologyδ
       (ModuleCat.of R R) k)).symm
 
