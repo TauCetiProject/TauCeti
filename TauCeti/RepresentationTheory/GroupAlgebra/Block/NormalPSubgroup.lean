@@ -42,6 +42,14 @@ is `0`.
 * `TauCeti.isBlockIdempotent_one_of_isPGroup_centralizer`,
   `TauCeti.isBlockIdempotent_iff_eq_one_of_isPGroup_centralizer`: `1` is the only block idempotent
   of `R[G]`.
+
+## References
+
+* P. Webb, *A Course in Finite Group Representation Theory*, Corollary 12.5.8, p. 248, for the
+  single block over a field, and Corollary 12.3.4, pp. 236–237, for the step that `Br_Q` does not
+  kill a nonzero central idempotent.
+* J. M. Martínez, *Modular representation theory of finite groups*, course notes, Firenze 2024,
+  Problem 4.7, p. 27, for the case `C_G(Q) ≤ Q`.
 -/
 
 public section

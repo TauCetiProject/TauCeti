@@ -54,17 +54,8 @@ theorem heightZeroCharacters_smul_two_sub_r_sub_r_sq_eq_empty {u : ℤ_[2]} (hu 
     IsLocalRing.residue_surjective IsLocalRing.ker_residue hb.isIdempotentElem).2 hb
   obtain ⟨D, hD⟩ := hbk.exists_isDefectGroup 2
   obtain ⟨n, ρ, -, rfl, -⟩ := mem_blockCharacters_iff.1 hχb
-  have hcard : (Nat.card C₃).factorization 2 = 0 := by
-    rw [show Nat.card C₃ = 3 by simp]
-    exact Nat.factorization_eq_zero_of_not_dvd (by decide)
-  have hindex : D.index.factorization 2 = 0 := by
-    refine Nat.factorization_eq_zero_of_not_dvd fun h ↦ ?_
-    have := h.trans D.index_dvd_card
-    rw [show Nat.card C₃ = 3 by simp] at this
-    omega
-  rw [hb.characterHeight_eq_zero_iff_degreeValuation_eq hχb, hcard, Nat.zero_sub,
-    degreeValuation_character] at h0
-  exact not_exists_mem_blockCharacters_factorization_eq hu hD
-    ⟨_, hχb, _, ρ.char_one, h0.trans hindex.symm⟩
+  rw [hb.characterHeight_eq_zero_iff_degreeValuation_eq hχb, degreeValuation_character,
+    ← coe_centerMapRingHom, ← hbk.factorization_index_eq_sub_blockDefect hD] at h0
+  exact not_exists_mem_blockCharacters_factorization_eq hu hD ⟨_, hχb, _, ρ.char_one, h0⟩
 
 end TauCeti.Examples.HeightDefect
