@@ -388,6 +388,7 @@ theorem sharesFacet_of_closedInterior_faceOpposite_eq {i i' : Fin M.numCells} {j
     ncard_range_of_injective ((M.cell i).faceOpposite j).independent.injective, Nat.card_fin,
     Nat.sub_add_cancel NeZero.one_le]
 
+omit [NeZero d] in
 open MeasureTheory in
 /-- **A shared facet lies in the open mesh region up to a surface-null set.** The points of the
 intersection of two cells sharing a facet that are not interior points of the mesh region lie on
@@ -396,6 +397,12 @@ Hausdorff measure. -/
 theorem SharesFacet.euclideanHausdorffMeasure_inter_sdiff_eq_zero {M : SimplicialMesh d}
     {i i' : Fin M.numCells} (h : M.SharesFacet i i') :
     μHE[d - 1] (((M.cell i).closedInterior ∩ (M.cell i').closedInterior) \ M.domainOpens) = 0 := by
+  rcases eq_or_ne d 0 with rfl | hd₀
+  · -- In dimension zero the space is discrete, so the closed cells lie in the open region.
+    refine measure_mono_null (t := ∅) (fun x ⟨⟨hx, _⟩, hxΩ⟩ => hxΩ ?_) measure_empty
+    exact M.interior_closedInterior_subset_domainOpens i (by
+      rwa [(isOpen_discrete (M.cell i).closedInterior).interior_eq])
+  have : NeZero d := ⟨hd₀⟩
   obtain ⟨j, hF, hj⟩ := h.exists_faceOpposite_subset_and_closedInterior_eq
   refine measure_mono_null (t := ⋃ l : {l // l ≠ j},
       {x | (M.bc i).coord l x = 0 ∧ (M.bc i).coord j x = 0}) ?_ (measure_iUnion_null fun l =>
