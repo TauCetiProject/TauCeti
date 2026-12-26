@@ -91,8 +91,8 @@ theorem mul_mem_annihilator_of_distTriang [∀ X : C, (tensorLeft X).Additive] {
   rw [of_mul_of' φ rfl, of_mem_annihilator_iff, MorphismIdeal.mem_bot, homMul_def, whiskerLeft_comp,
     whiskerLeft_comp, h, zero_comp, comp_zero]
 
-/-- The objects on which an element of the graded central ring acts nilpotently form a thick tensor
-ideal. -/
+/-- If the tensor product commutes with the shifts in the first variable, the objects on which an
+element of the graded central ring acts nilpotently form a thick tensor ideal. -/
 instance isThickTensorIdeal_isNilpotentOn [∀ X : C, (tensorLeft X).Additive]
     [∀ Y : C, (tensorRight Y).CommShift ℤ]
     [∀ {Y Z : C} (f : Y ⟶ Z), NatTrans.CommShift ((curriedTensor C).flip.map f) ℤ]

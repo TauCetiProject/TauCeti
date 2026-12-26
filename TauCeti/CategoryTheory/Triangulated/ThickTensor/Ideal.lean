@@ -243,8 +243,8 @@ instance isThickTensorIdeal_inverseImage_tensorLeft [P.IsThickTensorIdeal] (X : 
     ((α_ Y X Z).symm ≪≫ whiskerRightIso (β_ Y X) Z ≪≫ α_ X Y Z)
     (prop_tensor_of_tensorLE_top Y hZ)
 
-/-- In a braided category, if `P` absorbs left tensor factors and contains the cone of `X ◁ f`, then
-it contains the cone of `X ◁ A ◁ f`. -/
+/-- In a braided category, let `A ⊗ -` be a triangle functor. If `P` absorbs left tensor factors and
+contains the cone of `X ◁ f`, then it contains the cone of `X ◁ A ◁ f`. -/
 lemma trW_whiskerLeft_whiskerLeft [TensorLE (⊤ : ObjectProperty C) P P] (X A : C)
     [(tensorLeft A).CommShift ℤ] [(tensorLeft A).IsTriangulated] {Y Z : C} {f : Y ⟶ Z}
     (hf : P.trW (X ◁ f)) : P.trW (X ◁ A ◁ f) := by
@@ -259,9 +259,10 @@ lemma trW_whiskerLeft_whiskerLeft [TensorLE (⊤ : ObjectProperty C) P P] (X A :
   exact P.trW_whiskerLeft A hf
 
 variable {P} in
-/-- **Cancellation of morphisms with cone in a tensor ideal.** Let `P` be closed under fibres and
-absorb tensor factors, for example a thick tensor ideal. Let `f` be a morphism from the unit such
-that `P` contains the cone of `X ◁ f`, for example because it contains the cone of `f`. If `a ⊗ f`
+/-- **Cancellation of morphisms with cone in a tensor ideal.** In a braided category, let `P`
+be closed under fibres and absorb tensor factors, for example a thick tensor ideal. Let `f` be a
+morphism from the unit such that `P` contains the cone of `X ◁ f`, for example because it contains
+the cone of `f`. Let `a : A ⟶ A'` be a morphism such that `A' ⊗ -` is a triangle functor. If `a ⊗ f`
 acts on `X` as a morphism that factors through `P`, then so does `a`. -/
 theorem FactorsThrough.of_whiskerLeft_tensorHom [P.IsTriangulatedClosed₁]
     [TensorLE (⊤ : ObjectProperty C) P P] {X A A' U : C} [(tensorLeft A').CommShift ℤ]

@@ -141,7 +141,8 @@ lemma whiskerLeft_comp_comp (ha : P.FactorsThrough (X ◁ a)) (i : B ⟶ A) (j :
 
 variable [BraidedCategory C] [P.IsClosedUnderIsomorphisms] [TensorLE (⊤ : ObjectProperty C) P P]
 
-/-- If `a` acts on `X` as a morphism that factors through `P`, then so does `a ⊗ b`. -/
+/-- In a braided category, let `P` be closed under isomorphisms and arbitrary left tensoring. If `a`
+acts on `X` as a morphism that factors through `P`, then so does `a ⊗ b`. -/
 lemma whiskerLeft_tensorHom_left (ha : P.FactorsThrough (X ◁ a)) (b : B ⟶ B') :
     P.FactorsThrough (X ◁ (a ⊗ₘ b)) := by
   obtain ⟨K, hK, i, p, h⟩ := (P.factorsThrough_iff _).1 ha
@@ -150,7 +151,8 @@ lemma whiskerLeft_tensorHom_left (ha : P.FactorsThrough (X ◁ a)) (b : B ⟶ B'
     simp [MonoidalCategory.tensorHom_def, ← comp_whiskerRight_assoc, ← h]
   exact this ▸ factorsThrough_comp P (prop_tensor_right hK B) _ _
 
-/-- If `b` acts on `X` as a morphism that factors through `P`, then so does `a ⊗ b`. -/
+/-- In a braided category, let `P` be closed under isomorphisms and arbitrary left tensoring. If `b`
+acts on `X` as a morphism that factors through `P`, then so does `a ⊗ b`. -/
 lemma whiskerLeft_tensorHom_right (hb : P.FactorsThrough (X ◁ b)) (a : A ⟶ A') :
     P.FactorsThrough (X ◁ (a ⊗ₘ b)) := by
   have : a ⊗ₘ b = (β_ A B).hom ≫ (b ⊗ₘ a) ≫ (β_ A' B').inv := by
