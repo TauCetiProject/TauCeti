@@ -86,24 +86,49 @@ private theorem forall_card_circlesAt_eq_one_of_eq_of_ne {t t' : Fin n → Bool}
     · exact hjc' ▸ hc'
     exact absurd (h j hjc hjc') hj
 
-/-- **Associativity.** If both routes around a face merge twice, the two composite merges agree:
-both multiply the factors on each circle of `u` coming from the circles of `s` on it. -/
+/-- **Associativity.** If one route around a face merges twice, so does the other, and the two
+composite merges agree: both multiply the factors on each circle of `u` coming from the circles of
+`s` on it. -/
 theorem resolutionMergeMap_comp_resolutionMergeMap_comm
-    (hs : #(D.circlesAt s c) = 2) (ht₁ : #(D.circlesAt t₁ c') = 2)
-    (hs' : #(D.circlesAt s c') = 2) (ht₂ : #(D.circlesAt t₂ c) = 2) :
-    (D.resolutionMergeMap ht₁u hc₁' ht₁ R).comp (D.resolutionMergeMap hst₁ hc₁ hs R) =
-      (D.resolutionMergeMap ht₂u hc₂' ht₂ R).comp (D.resolutionMergeMap hst₂ hc₂ hs' R) := by
+    (hs : #(D.circlesAt s c) = 2) (ht₁ : #(D.circlesAt t₁ c') = 2) :
+    ∃ (hs' : #(D.circlesAt s c') = 2) (ht₂ : #(D.circlesAt t₂ c) = 2),
+      (D.resolutionMergeMap ht₁u hc₁' ht₁ R).comp (D.resolutionMergeMap hst₁ hc₁ hs R) =
+        (D.resolutionMergeMap ht₂u hc₂' ht₂ R).comp (D.resolutionMergeMap hst₂ hc₂ hs' R) := by
+  -- The first route lowers the circle count by two; each edge of the other route changes it by
+  -- at most one, so both of its edges are merges.
+  have h₁ := (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one hst₁ hc₁).mp hs
+  have h₂ := (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one ht₁u hc₁').mp ht₁
+  have e₁ := D.stateLoopCount_add_card_circlesAt hst₂
+  have e₂ := D.stateLoopCount_add_card_circlesAt ht₂u
+  have := D.card_circlesAt_le_two s c'
+  have := D.card_circlesAt_le_two t₂ c
+  have := (D.circlesAt_nonempty t₂ c').card_pos
+  have := (D.circlesAt_nonempty u c).card_pos
+  refine ⟨by omega, by omega, ?_⟩
   simp only [resolutionMergeMap_def, fiberwiseMul_comp]
   congr 1
   exact D.resolvedCircle_funext (by simp) (by simp) (by simp) (by simp)
 
-/-- **Coassociativity.** If both routes around a face split twice, the two composite splits
-agree. -/
+/-- **Coassociativity.** If one route around a face splits twice, so does the other, and the two
+composite splits agree. -/
 theorem resolutionSplitMap_comp_resolutionSplitMap_comm
-    (ht₁ : #(D.circlesAt t₁ c) = 2) (hu : #(D.circlesAt u c') = 2)
-    (ht₂ : #(D.circlesAt t₂ c') = 2) (hu' : #(D.circlesAt u c) = 2) :
-    D.resolutionSplitMap ht₁u hc₁' hu R ∘ₗ D.resolutionSplitMap hst₁ hc₁ ht₁ R =
-      D.resolutionSplitMap ht₂u hc₂' hu' R ∘ₗ D.resolutionSplitMap hst₂ hc₂ ht₂ R := by
+    (ht₁ : #(D.circlesAt t₁ c) = 2) (hu : #(D.circlesAt u c') = 2) :
+    ∃ (ht₂ : #(D.circlesAt t₂ c') = 2) (hu' : #(D.circlesAt u c) = 2),
+      D.resolutionSplitMap ht₁u hc₁' hu R ∘ₗ D.resolutionSplitMap hst₁ hc₁ ht₁ R =
+        D.resolutionSplitMap ht₂u hc₂' hu' R ∘ₗ D.resolutionSplitMap hst₂ hc₂ ht₂ R := by
+  -- The first route raises the circle count by two; each edge of the other route changes it by
+  -- at most one, so both of its edges are splits.
+  have h₁ := (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one (fun j hj ↦ (hst₁ j hj).symm)
+    hc₁.symm).mp ht₁
+  have h₂ := (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one (fun j hj ↦ (ht₁u j hj).symm)
+    hc₁'.symm).mp hu
+  have e₁ := D.stateLoopCount_add_card_circlesAt hst₂
+  have e₂ := D.stateLoopCount_add_card_circlesAt ht₂u
+  have := D.card_circlesAt_le_two t₂ c'
+  have := D.card_circlesAt_le_two u c
+  have := (D.circlesAt_nonempty s c').card_pos
+  have := (D.circlesAt_nonempty t₂ c).card_pos
+  refine ⟨by omega, by omega, ?_⟩
   simp only [resolutionSplitMap_def, Khovanov.fiberwiseSplit_comp]
   congr 1
   exact D.resolvedCircle_funext (by simp) (by simp) (by simp) (by simp)
