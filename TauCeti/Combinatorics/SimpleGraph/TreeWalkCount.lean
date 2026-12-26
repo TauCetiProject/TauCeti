@@ -10,8 +10,8 @@ public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import Mathlib.Data.Nat.ModEq
 import TauCeti.Combinatorics.Graph.Serre.OfSimpleGraph
+import TauCeti.Combinatorics.PlanarMatching.HalfDiagram
 import TauCeti.Combinatorics.SimpleGraph.Metric
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # Regular tree walk counts and closed walks in simple graphs
@@ -20,9 +20,9 @@ import Mathlib.Tactic.LinearCombination
 The recurrence uses only the numbers of choices toward and away from the root, without
 constructing a `SimpleGraph`. The count vanishes above the length and at heights of the wrong
 parity, since each step changes the height by one. Parity is expressed using `Nat.ModEq`.
-Counting the height profiles of closed walks by ballot numbers gives the Catalan lower bound
-`C_l (d - 1)^l ≤ treeWalkCount d (2 l) 0`, which makes the closed-walk numbers grow like
-`(2 √(d - 1))^(2 l)` up to a polynomial factor.
+Comparing this recurrence with the ballot recurrence of `TauCeti.halfCount`, whose value at
+`(2 l, 0)` is the Catalan number `C_l`, gives the Catalan lower bound
+`C_l (d - 1)^l ≤ treeWalkCount d (2 l) 0`.
 
 Classifying paths starting at a fixed vertex `v` in the Serre graph `G.toSerreGraph` by the length
 of their free reduction (`TauCeti.SerreGraph.Path.reduce`) compares closed walks in `G` with closed
@@ -119,61 +119,22 @@ theorem treeWalkCount_eq_zero_of_not_modEq (d : ℕ) {ℓ h : ℕ} (hpar : ¬ �
       have hhi : ¬ ℓ ≡ h + 2 [MOD 2] := fun heq => hlo (Nat.modEq_add_modulus_iff.mp heq)
       simp only [treeWalkCount_succ_succ, ih hlo, ih hhi, mul_zero, zero_add]
 
-/-- A walk of length `n` ending at height `n` steps away from the root every time, with at least
-`d - 1` choices for each step. -/
-private theorem pow_le_treeWalkCount_self (d n : ℕ) : (d - 1) ^ n ≤ treeWalkCount d n n := by
-  induction n with
-  | zero => simp
+/-- Each walk of length `n` from the root ending at height `h` has a height profile counted by
+`halfCount n h` (the ballot numbers, with the same recursion as `treeWalkCount` for one choice per
+step), and it takes `(n + h) / 2` steps away from the root, each with at least `d - 1` choices. -/
+private theorem pow_mul_halfCount_le_treeWalkCount (d n h : ℕ) :
+    (d - 1) ^ ((n + h) / 2) * halfCount n h ≤ treeWalkCount d n h := by
+  induction n generalizing h with
+  | zero => rcases h with _ | h <;> simp
   | succ n ih =>
-    rw [treeWalkCount_succ_succ, pow_succ']
-    exact (Nat.mul_le_mul (by split_ifs <;> omega) ih).trans (Nat.le_add_right _ _)
-
-/-- Ballot-number lower bounds for `treeWalkCount d n h`, with `a = d - 1` choices for every step
-away from the root. A walk of length `h + 2 j` ending at height `h` takes `j` steps towards the
-root, and there are `C(h + 2j, j) - C(h + 2j, j - 1)` sequences of `±1` steps from `0` to `h` that
-never go below `0` (the reflection principle). This is the case of `j + 1`; for `j = 0` the ballot
-number is `1` (`pow_le_treeWalkCount_self`). -/
-private theorem pow_mul_ballot_le_treeWalkCount (d n : ℕ) :
-    ∀ h j, h + 2 * (j + 1) = n →
-      ((d - 1 : ℕ) : ℤ) ^ (j + 1 + h) * ((n.choose (j + 1) : ℤ) - n.choose j) ≤
-        treeWalkCount d n h := by
-  have hself (n : ℕ) : ((d - 1 : ℕ) : ℤ) ^ n ≤ treeWalkCount d n n := by
-    exact_mod_cast pow_le_treeWalkCount_self d n
-  set a : ℤ := ((d - 1 : ℕ) : ℤ)
-  have ha : 0 ≤ a := by positivity
-  -- Each step away from the root has at least `a` choices.
-  have hw (h : ℕ) : a ≤ ((if h = 0 then d else d - 1 : ℕ) : ℤ) :=
-    Nat.cast_le.mpr (by split_ifs <;> omega)
-  have hsucc (n h : ℕ) : (treeWalkCount d (n + 1) (h + 1) : ℤ) =
-      ((if h = 0 then d else d - 1 : ℕ) : ℤ) * treeWalkCount d n h + treeWalkCount d n (h + 2) := by
-    rw [treeWalkCount_succ_succ, Nat.cast_add, Nat.cast_mul]
-  induction n with
-  | zero => exact fun h j hj => by omega
-  | succ n ih =>
-    intro h j hj
     rcases h with _ | h
-    · -- A closed walk of length `2 j + 2` ends with a step down from height `1`.
-      rw [treeWalkCount_succ_zero]
-      rcases j with _ | j
-      · obtain rfl : n = 1 := by omega
-        simpa using hself 1
-      · have hsymm : n.choose (j + 2) = n.choose (j + 1) := Nat.choose_symm_of_eq_add (by omega)
-        rw [Nat.choose_succ_succ' n (j + 1), Nat.choose_succ_succ' n j, hsymm]
-        push_cast
-        linear_combination ih 1 j (by omega)
-    · -- A last step to height `h + 1` comes from height `h` or from height `h + 2`.
-      rw [hsucc]
-      have hT := mul_le_mul_of_nonneg_right (hw h) (Nat.cast_nonneg (treeWalkCount d n h))
-      rcases j with _ | j
-      · have h₁ := mul_le_mul_of_nonneg_left (ih h 0 (by omega)) ha
-        obtain rfl : n = h + 2 := by omega
-        simp only [Nat.choose_one_right, Nat.choose_zero_right, zero_add] at h₁ ⊢
-        push_cast [-Nat.cast_ite] at h₁ ⊢
-        linear_combination h₁ + hself (h + 2) + hT
-      · rw [Nat.choose_succ_succ' n (j + 1), Nat.choose_succ_succ' n j]
-        push_cast [-Nat.cast_ite]
-        linear_combination mul_le_mul_of_nonneg_left (ih h (j + 1) (by omega)) ha +
-          ih (h + 2) j (by omega) + hT
+    · simpa [halfCount_succ_zero] using ih 1
+    · rw [halfCount_succ_succ, treeWalkCount_succ_succ, mul_add,
+        show (n + 1 + (h + 1)) / 2 = (n + h) / 2 + 1 by omega]
+      refine Nat.add_le_add ?_ ?_
+      · rw [pow_succ', mul_assoc]
+        exact Nat.mul_le_mul (by split_ifs <;> omega) (ih h)
+      · simpa [show (n + (h + 2)) / 2 = (n + h) / 2 + 1 by omega] using ih (h + 2)
 
 /-- The closed-walk numbers of the `d`-regular tree are at least `C_l (d - 1)^l`, for `C_l` the
 Catalan number: the height profile of a closed walk of length `2 l` is one of the `C_l` Dyck paths
@@ -181,23 +142,8 @@ of semilength `l`, and each of its `l` steps away from the root has at least `d 
 (Hoory–Linial–Wigderson, §5.2.2, p. 485). -/
 theorem catalan_mul_pow_le_treeWalkCount (d l : ℕ) :
     catalan l * (d - 1) ^ l ≤ treeWalkCount d (2 * l) 0 := by
-  rcases l with _ | j
-  · simp
-  · have hb := pow_mul_ballot_le_treeWalkCount d (2 * (j + 1)) 0 j (by omega)
-    -- The ballot number `C(2j + 2, j + 1) - C(2j + 2, j)` is the Catalan number `C_(j+1)`.
-    have hc : (catalan (j + 1) : ℤ) =
-        ((2 * (j + 1)).choose (j + 1) : ℤ) - (2 * (j + 1)).choose j := by
-      have h₁ : ((j : ℤ) + 2) * catalan (j + 1) = (2 * (j + 1)).choose (j + 1) := by
-        exact_mod_cast succ_mul_catalan_eq_centralBinom (j + 1)
-      have h₂ : ((2 * (j + 1)).choose (j + 1) : ℤ) * ((j : ℤ) + 1) =
-          (2 * (j + 1)).choose j * ((j : ℤ) + 2) := by
-        have := Nat.choose_succ_right_eq (2 * (j + 1)) j
-        rw [show 2 * (j + 1) - j = j + 2 by omega] at this
-        exact_mod_cast this
-      refine mul_left_cancel₀ (show (j : ℤ) + 2 ≠ 0 by positivity) ?_
-      linear_combination h₁ - h₂
-    rw [← hc, add_zero] at hb
-    exact_mod_cast (mul_comm _ _).trans_le hb
+  have h := pow_mul_halfCount_le_treeWalkCount d (2 * l) 0
+  rwa [halfCount_two_mul_zero, add_zero, Nat.mul_div_cancel_left _ two_pos, mul_comm] at h
 
 end TauCeti
 

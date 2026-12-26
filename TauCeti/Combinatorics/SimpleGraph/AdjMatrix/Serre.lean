@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.SimpleGraph.TreeWalkCount
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Data.Nat.Choose.Central
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Real.Sqrt.NatCastSubOne
 
 /-!
 # Serre's theorem on the eigenvalues of regular graphs
@@ -79,23 +80,6 @@ theorem card_mul_sum_treeWalkCount_le_sum_adjEigenvalues_add_pow {d : ℕ}
         rw [sum_comm]
         exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
 
-/-- The square of `2 √(d - 1)` is `4 (d - 1)`, with truncated subtraction. -/
-private theorem two_mul_sqrt_sq (d : ℕ) : (2 * √((d : ℝ) - 1)) ^ 2 = 4 * ((d - 1 : ℕ) : ℝ) := by
-  rcases d with _ | d
-  · norm_num [Real.sqrt_eq_zero']
-  · rw [mul_pow, Real.sq_sqrt (by simp)]
-    push_cast
-    ring
-
-/-- `2 √(d - 1) ≤ d`, since `d² - 4 (d - 1) = (d - 2)²`. -/
-private theorem two_mul_sqrt_le (d : ℕ) : 2 * √((d : ℝ) - 1) ≤ d := by
-  refine pow_le_pow_iff_left₀ (by positivity) (Nat.cast_nonneg d) two_ne_zero |>.mp ?_
-  rw [two_mul_sqrt_sq]
-  rcases d with _ | d
-  · simp
-  · push_cast
-    nlinarith [sq_nonneg ((d : ℝ) - 1)]
-
 /-- The tree numbers through length `k` dominate the even part of the binomial expansion of
 `(d + 2√(d - 1))^k`, up to the factor `2 (k + 1)²`: `t_j ≥ (2√(d - 1))^j / (k + 1)²` for even
 `j ≤ k`. -/
@@ -103,7 +87,8 @@ private theorem pow_mul_one_add_neg_one_pow_le {d j k : ℕ} (hjk : j ≤ k) :
     (2 * √((d : ℝ) - 1)) ^ j * (1 + (-1) ^ j) ≤
       2 * ((k : ℝ) + 1) ^ 2 * treeWalkCount d j 0 := by
   obtain ⟨l, rfl | rfl⟩ := Nat.even_or_odd' j
-  · rw [pow_mul, two_mul_sqrt_sq, (even_two_mul l).neg_one_pow, one_add_one_eq_two]
+  · rw [pow_mul, mul_pow, Real.sq_sqrt_natCast_sub_one, (even_two_mul l).neg_one_pow,
+      one_add_one_eq_two]
     -- `4^l ≤ (2l + 1) C(2l, l) = (2l + 1)(l + 1) C_l`, and `C_l (d - 1)^l ≤ t_(2l)`.
     have hcat : ((4 * (d - 1)) ^ l : ℕ) ≤ (2 * l + 1) * (l + 1) * treeWalkCount d (2 * l) 0 := by
       rw [mul_pow, mul_assoc]
@@ -114,7 +99,7 @@ private theorem pow_mul_one_add_neg_one_pow_le {d j k : ℕ} (hjk : j ≤ k) :
       have : (l : ℝ) + 1 ≤ k + 1 := by exact_mod_cast (show l + 1 ≤ k + 1 by omega)
       have : (2 * l + 1 : ℝ) ≤ k + 1 := by exact_mod_cast (show 2 * l + 1 ≤ k + 1 by omega)
       nlinarith
-    have hcat' : (4 * ((d - 1 : ℕ) : ℝ)) ^ l ≤
+    have hcat' : (2 ^ 2 * ((d - 1 : ℕ) : ℝ)) ^ l ≤
         (2 * l + 1) * (l + 1) * treeWalkCount d (2 * l) 0 := by
       exact_mod_cast hcat
     nlinarith [Nat.cast_nonneg (α := ℝ) (treeWalkCount d (2 * l) 0)]
@@ -133,7 +118,7 @@ private theorem pow_div_le_sum_treeWalkCount (d k : ℕ) :
       ∑ j ∈ range (k + 1), (d : ℝ) ^ (k - j) * k.choose j * (s ^ j * (1 + (-1) ^ j)) := by
     rw [add_pow, add_pow, ← sum_add_distrib]
     exact sum_congr rfl fun j _ ↦ by rw [neg_pow]; ring
-  have hds : 0 ≤ (-s + d) ^ k := pow_nonneg (by linarith [two_mul_sqrt_le d]) k
+  have hds : 0 ≤ (-s + d) ^ k := pow_nonneg (by linarith [Real.two_mul_sqrt_natCast_sub_one_le d]) k
   calc ((d : ℝ) + s) ^ k ≤ (s + d) ^ k + (-s + d) ^ k := by rw [add_comm (d : ℝ)]; linarith
     _ ≤ ∑ j ∈ range (k + 1), (d : ℝ) ^ (k - j) * k.choose j *
           (2 * ((k : ℝ) + 1) ^ 2 * treeWalkCount d j 0) := by
