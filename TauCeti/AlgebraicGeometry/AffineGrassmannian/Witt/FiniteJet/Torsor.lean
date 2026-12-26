@@ -160,9 +160,13 @@ finitely presented `ZMod p`-algebra. -/
 noncomputable def truncatedWittGLCorepresentableBy (hh : 0 < h) :
     (truncatedWittGL.{u} p h n ⋙ forget GrpCat).CorepresentableBy (truncatedWittGLRing p n hh) where
   homEquiv {A} := (uliftPerfectFpAlgebraHomEquiv _ _ A).trans (glPointsEquiv hh A)
-  homEquiv_comp f g :=
-    (congrArg (glPointsEquiv hh _) (uliftPerfectFpAlgebraHomEquiv_comp g f)).trans <|
-      (glPointsEquiv_comp hh f _).trans (truncatedWittGL_map_apply f _).symm
+  homEquiv_comp f g := by
+    -- The points of `truncatedWittGL ⋙ forget GrpCat` are elements of `GL_n(W_h(A))` only after
+    -- unfolding the functor, which `rw` and `simp` do not do. So the goal is restated in `GL_n`.
+    change glPointsEquiv hh _ (uliftPerfectFpAlgebraHomEquiv _ _ _ (g ≫ f)) =
+      GeneralLinearGroup.map (TruncatedWittVector.map h f.hom.hom)
+        (glPointsEquiv hh _ (uliftPerfectFpAlgebraHomEquiv _ _ _ g))
+    rw [uliftPerfectFpAlgebraHomEquiv_comp, glPointsEquiv_comp]
 
 /-- Over a perfect ring `A` of characteristic `p`, the matrix over `W_h(A)` of a point of
 `truncatedWittGLRing p n hh` is the corresponding matrix in the determinant locus for `N = 0`. -/
@@ -170,8 +174,10 @@ theorem coe_truncatedWittGLCorepresentableBy_homEquiv (hh : 0 < h)
     {A : (isPerfectFpAlgebra.{u} p).FullSubcategory} [CharP A.obj p] [PerfectRing A.obj p]
     (f : truncatedWittGLRing p n hh ⟶ A) :
     ((truncatedWittGLCorepresentableBy p n hh).homEquiv f : GL (Fin n) _).val =
-      (detLocusPerfectionEquiv p (Fin n) hh A.obj (uliftPerfectFpAlgebraHomEquiv _ _ A f)).val :=
-  (congrArg Units.val (glPointsEquiv_apply hh A _)).trans (coe_detLocusZeroEquiv_apply _)
+      (detLocusPerfectionEquiv p (Fin n) hh A.obj (uliftPerfectFpAlgebraHomEquiv _ _ A f)).val := by
+  -- As in `truncatedWittGLCorepresentableBy`, the point is restated as an element of `GL_n`.
+  change (glPointsEquiv hh A (uliftPerfectFpAlgebraHomEquiv _ _ A f)).val = _
+  rw [glPointsEquiv_apply, coe_detLocusZeroEquiv_apply]
 
 end Representable
 

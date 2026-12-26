@@ -120,19 +120,19 @@ theorem existsUnique_comp_eq_of_isKernelPair {C : Type u} [Category.{v} C]
       ∃! h : H.obj (op U), ∀ ⦃V : C⦄ (i : V ⟶ U) (x : F.obj (op V)),
         π.app (op V) x = G.map i.op g → H.map i.op h = φ.app (op V) x := by
     let s : FamilyOfElements H (Presheaf.imageSieve π g).arrows :=
-      fun V i hi ↦ φ.app (op V) hi.choose
+      fun V i hi ↦ φ.app (op V) (Presheaf.localPreimage π g i hi)
     have hc : s.Compatible := by
       intro V₁ V₂ W g₁ g₂ i₁ i₂ h₁ h₂ e
       simp only [s, ← NatTrans.naturality_apply]
       refine hφ' _ _ _ ?_
-      have e₁ : π.app (op V₁) h₁.choose = G.map i₁.op g := h₁.choose_spec
-      have e₂ : π.app (op V₂) h₂.choose = G.map i₂.op g := h₂.choose_spec
-      rw [NatTrans.naturality_apply, NatTrans.naturality_apply, e₁, e₂, ← Functor.map_comp_apply,
-        ← Functor.map_comp_apply, ← op_comp, ← op_comp, e]
+      rw [NatTrans.naturality_apply, NatTrans.naturality_apply, Presheaf.app_localPreimage,
+        Presheaf.app_localPreimage, ← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp,
+        ← op_comp, e]
     obtain ⟨h, hh, hu⟩ := hH (Presheaf.imageSieve π g) (Presheaf.imageSieve_mem J π g) s hc
-    refine ⟨h, fun V i x hx ↦ (hh i ⟨x, hx⟩).trans (hφ' _ _ _ ?_), fun h' hh' ↦ hu _ ?_⟩
-    · exact (Exists.choose_spec (⟨x, hx⟩ : Presheaf.imageSieve π g i)).trans hx.symm
-    · exact fun V i hi ↦ hh' i _ hi.choose_spec
+    refine ⟨h, fun V i x hx ↦ ?_, fun h' hh' ↦ hu _ fun V i hi ↦ ?_⟩
+    · exact (hh i ⟨x, hx⟩).trans <| hφ' _ _ _ <|
+        (Presheaf.app_localPreimage π g i _).trans hx.symm
+    · exact hh' i _ (Presheaf.app_localPreimage π g i hi)
   choose ψ hψ hu using fun U (g : G.obj (op U)) ↦ key g
   refine ⟨{ app U := ↾(ψ U.unop), naturality := fun U V f ↦ ?_ }, ?_, fun ψ' hψ' ↦ ?_⟩
   · refine ConcreteCategory.hom_ext _ _ fun g ↦ (hu _ _ _ fun W i x hx ↦ ?_).symm
