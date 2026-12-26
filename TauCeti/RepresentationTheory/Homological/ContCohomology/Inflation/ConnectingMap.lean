@@ -69,60 +69,68 @@ variable {G : Type u} [Group G] [TopologicalSpace G]
   {C : Type u} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
   (S : DiscreteShortExact G A B C) (N : Subgroup G) [N.Normal] [Subsingleton (H1 N A)]
 
+omit [TopologicalSpace A] [DiscreteTopology A] [ContinuousSMul G A] [TopologicalSpace B]
+  [DiscreteTopology B] [ContinuousSMul G B] in
+/-- A map of `N`-invariants induced by a `G`-equivariant map commutes with the action of
+`G ⧸ N`. -/
+private theorem explicitCoeff0_quotient_smul (f : A →+[N] B) (hf : ∀ (g : G) a, f (g • a) = g • f a)
+    (q : G ⧸ N) (a : FixedPoints.addSubgroup N A) :
+    explicitCoeff0 N A f (q • a) = q • explicitCoeff0 N A f a := by
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+  apply Subtype.ext
+  exact (coe_explicitCoeff0 N A f _).trans
+    ((congrArg f (N.fixedPoints_subtype_quotientMk_smul g a)).trans ((hf g a).trans
+      ((congrArg (g • ·) (coe_explicitCoeff0 N A f a).symm).trans
+        (N.fixedPoints_subtype_quotientMk_smul g _).symm)))
+
 /-- If `H¹(N, A) = 0`, the `N`-invariants of a short exact sequence `0 → A → B → C → 0` of discrete
 `G`-modules form a short exact sequence `0 → A ^ N → B ^ N → C ^ N → 0` of discrete
 `G ⧸ N`-modules. -/
 def fixedPoints : DiscreteShortExact (G ⧸ N) (FixedPoints.addSubgroup N A)
     (FixedPoints.addSubgroup N B) (FixedPoints.addSubgroup N C) where
-  incl := (S.incl.comp (FixedPoints.addSubgroup N A).subtype).codRestrict _ fun a ↦
-    (FixedPoints.mem_addSubgroup N B _).2 fun n ↦
-      (S.incl_equivariant (n : G) a).symm.trans (congrArg S.incl (a.property n))
-  proj := (S.proj.comp (FixedPoints.addSubgroup N B).subtype).codRestrict _ fun b ↦
-    (FixedPoints.mem_addSubgroup N C _).2 fun n ↦
-      (S.proj_equivariant (n : G) b).symm.trans (congrArg S.proj (b.property n))
-  incl_equivariant q a := by
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    apply Subtype.ext
-    exact (congrArg S.incl (N.fixedPoints_subtype_quotientMk_smul g a)).trans
-      ((S.incl_equivariant g a).trans (N.fixedPoints_subtype_quotientMk_smul g ⟨S.incl a,
-        (FixedPoints.mem_addSubgroup N B _).2 fun n ↦
-          (S.incl_equivariant (n : G) a).symm.trans (congrArg S.incl (a.property n))⟩).symm)
-  proj_equivariant q b := by
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    apply Subtype.ext
-    exact (congrArg S.proj (N.fixedPoints_subtype_quotientMk_smul g b)).trans
-      ((S.proj_equivariant g b).trans (N.fixedPoints_subtype_quotientMk_smul g ⟨S.proj b,
-        (FixedPoints.mem_addSubgroup N C _).2 fun n ↦
-          (S.proj_equivariant (n : G) b).symm.trans (congrArg S.proj (b.property n))⟩).symm)
-  incl_injective a a' h := Subtype.ext (S.incl_injective (congrArg Subtype.val h))
-  proj_surjective c := by
-    obtain ⟨b, hb⟩ := (S.restrict N).explicitCoeff0_surjective_of_subsingleton c
-    refine ⟨b, Subtype.ext ?_⟩
-    have h := congrArg Subtype.val hb
-    rw [coe_explicitCoeff0, DiscreteShortExact.projDistribMulActionHom_apply,
-      DiscreteShortExact.restrict_proj] at h
-    exact h
+  incl := explicitCoeff0 N A (S.restrict N).inclDistribMulActionHom
+  proj := explicitCoeff0 N B (S.restrict N).projDistribMulActionHom
+  incl_equivariant := explicitCoeff0_quotient_smul N _ fun g a ↦ by
+    simp only [DiscreteShortExact.inclDistribMulActionHom_apply, DiscreteShortExact.restrict_incl,
+      S.incl_equivariant]
+  proj_equivariant := explicitCoeff0_quotient_smul N _ fun g b ↦ by
+    simp only [DiscreteShortExact.projDistribMulActionHom_apply, DiscreteShortExact.restrict_proj,
+      S.proj_equivariant]
+  incl_injective a a' h := Subtype.ext <| S.incl_injective <| by
+    simpa only [coe_explicitCoeff0, DiscreteShortExact.inclDistribMulActionHom_apply,
+      DiscreteShortExact.restrict_incl] using congrArg Subtype.val h
+  proj_surjective := (S.restrict N).explicitCoeff0_surjective_of_subsingleton
   exact b := by
     refine ⟨fun hb ↦ ?_, ?_⟩
-    · obtain ⟨a, ha⟩ := (S.exact b).1 (congrArg Subtype.val hb)
+    · have hb' : S.proj b = 0 := by
+        simpa only [coe_explicitCoeff0, DiscreteShortExact.projDistribMulActionHom_apply,
+          DiscreteShortExact.restrict_proj, ZeroMemClass.coe_zero] using congrArg Subtype.val hb
+      obtain ⟨a, ha⟩ := (S.exact b).1 hb'
       refine ⟨⟨a, (FixedPoints.mem_addSubgroup N A a).2 fun n ↦ S.incl_injective ?_⟩,
-        Subtype.ext ha⟩
-      exact (S.incl_equivariant (n : G) a).trans
-        ((congrArg ((n : G) • ·) ha).trans ((b.property n).trans ha.symm))
+        Subtype.ext ?_⟩
+      · exact (S.incl_equivariant (n : G) a).trans
+          ((congrArg ((n : G) • ·) ha).trans ((b.property n).trans ha.symm))
+      · simpa only [coe_explicitCoeff0, DiscreteShortExact.inclDistribMulActionHom_apply,
+          DiscreteShortExact.restrict_incl] using ha
     · rintro ⟨a, rfl⟩
-      exact Subtype.ext (S.proj_incl a)
+      apply Subtype.ext
+      simp only [coe_explicitCoeff0, DiscreteShortExact.inclDistribMulActionHom_apply,
+        DiscreteShortExact.projDistribMulActionHom_apply, DiscreteShortExact.restrict_incl,
+        DiscreteShortExact.restrict_proj, S.proj_incl, ZeroMemClass.coe_zero]
 
 /-- The inclusion of the invariant sequence is the restriction of the inclusion of `S`. -/
 @[simp]
 theorem coe_fixedPoints_incl (a : FixedPoints.addSubgroup N A) :
     ((S.fixedPoints N).incl a : B) = S.incl a :=
-  (rfl)
+  (coe_explicitCoeff0 N _ (S.restrict N).inclDistribMulActionHom a).trans (by
+    rw [DiscreteShortExact.inclDistribMulActionHom_apply, DiscreteShortExact.restrict_incl])
 
 /-- The projection of the invariant sequence is the restriction of the projection of `S`. -/
 @[simp]
 theorem coe_fixedPoints_proj (b : FixedPoints.addSubgroup N B) :
     ((S.fixedPoints N).proj b : C) = S.proj b :=
-  (rfl)
+  (coe_explicitCoeff0 N _ (S.restrict N).projDistribMulActionHom b).trans (by
+    rw [DiscreteShortExact.projDistribMulActionHom_apply, DiscreteShortExact.restrict_proj])
 
 end FixedPoints
 

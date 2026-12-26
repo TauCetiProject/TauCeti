@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.DimensionShifting.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.ConnectingMap
+import Mathlib.Algebra.FiveLemma
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 import TauCeti.RepresentationTheory.Homological.ContCohomology.DegreeZero
 
@@ -67,11 +68,23 @@ variable [CompactSpace G]
   [ContinuousSMul G B]
   {C : Type u} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
 
-/-- A commutative square of topological modules, on elements. Stated for general objects: applying
-`ConcreteCategory.congr_hom` to the cohomology groups themselves exceeds the heartbeat limit. -/
-private theorem hom_apply_of_comp_eq {W X Y Z : TopModuleCat ℤ} {f : W ⟶ X} {g : X ⟶ Z}
-    {f' : W ⟶ Y} {g' : Y ⟶ Z} (h : f ≫ g = f' ≫ g') (x : W) :
-    g.hom (f.hom x) = g'.hom (f'.hom x) := ConcreteCategory.congr_hom h x
+/-- The right-exact five lemma for topological modules, with surjectivity of the last maps of the
+rows given by exactness before a zero module. Stated for general objects: elaborating these steps on
+the cohomology groups themselves exceeds the heartbeat limit. -/
+private theorem bijective_hom_of_right_exact {X₁ X₂ X₃ Y₁ Y₂ Y₃ : TopModuleCat ℤ} {f₁ : X₁ ⟶ X₂}
+    {f₂ : X₂ ⟶ X₃} {g₁ : Y₁ ⟶ Y₂} {g₂ : Y₂ ⟶ Y₃} {i₁ : X₁ ⟶ Y₁} {i₂ : X₂ ⟶ Y₂} {i₃ : X₃ ⟶ Y₃}
+    {Z W : TopModuleCat ℤ} {k : X₃ ⟶ Z} {l : Y₃ ⟶ W} (hZ : Subsingleton Z) (hW : Subsingleton W)
+    (sq₁ : f₁ ≫ i₂ = i₁ ≫ g₁) (sq₂ : f₂ ≫ i₃ = i₂ ≫ g₂)
+    (hf : Function.Exact f₁.hom f₂.hom) (hg : Function.Exact g₁.hom g₂.hom)
+    (hi₁ : Function.Surjective i₁.hom) (hi₂ : Function.Bijective i₂.hom)
+    (hk : Function.Exact f₂.hom k.hom) (hl : Function.Exact g₂.hom l.hom) :
+    Function.Bijective i₃.hom :=
+  LinearMap.bijective_of_surjective_of_bijective_of_right_exact f₁.hom.toLinearMap
+    f₂.hom.toLinearMap g₁.hom.toLinearMap g₂.hom.toLinearMap i₁.hom.toLinearMap
+    i₂.hom.toLinearMap i₃.hom.toLinearMap
+    (LinearMap.ext fun x ↦ (ConcreteCategory.congr_hom sq₁ x).symm)
+    (LinearMap.ext fun x ↦ (ConcreteCategory.congr_hom sq₂ x).symm) hf hg hi₁ hi₂
+    (fun x ↦ (hk x).1 (hZ.elim _ _)) fun x ↦ (hl x).1 (hW.elim _ _)
 
 omit [CompactSpace G] [ContinuousSMul G B] in
 /-- Inflation from the invariants is natural in the projection of a short exact sequence. -/
@@ -110,30 +123,12 @@ private theorem bijective_fixedPointsInfl_succ (S : DiscreteShortExact G A B C)
   have hδ : SN.delta n ≫ fixedPointsInfl N A (n + 1) = fixedPointsInfl N C n ≫ S.delta n := by
     rw [fixedPointsInfl, fixedPointsInfl, Category.assoc]
     exact S.delta_infl N SN hincl hproj n
-  have sq₁ (x : continuousCohomology n
-      (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N C))) :
-      (fixedPointsInfl N A (n + 1)).hom ((SN.delta n).hom x) =
-        (S.delta n).hom ((fixedPointsInfl N C n).hom x) :=
-    hom_apply_of_comp_eq hδ x
-  have sq₂ (x : continuousCohomology n
-      (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N B))) :
-      (fixedPointsInfl N C n).hom (((continuousCohomologyFunctor ℤ (G ⧸ N) n).map
-        (ofDiscreteModuleMap SN.proj.toIntLinearMap SN.proj_equivariant)).hom x) =
-      ((continuousCohomologyFunctor ℤ G n).map
-        (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant)).hom
-          ((fixedPointsInfl N B n).hom x) :=
-    hom_apply_of_comp_eq (coeffMap_proj_comp_fixedPointsInfl N S SN hproj n) x
-  refine ⟨(injective_iff_map_eq_zero (fixedPointsInfl N A (n + 1)).hom).2 fun x hx ↦ ?_,
-    fun x ↦ ?_⟩
-  · obtain ⟨y, rfl⟩ := (SN.longExact_exact₁ n x).1 (Subsingleton.elim (α := continuousCohomology
-      (n + 1) (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N B))) _ 0)
-    obtain ⟨z, hz⟩ := (S.longExact_exact₃ n _).1 ((sq₁ y).symm.trans hx)
-    obtain ⟨w, rfl⟩ := hB z
-    exact (SN.longExact_exact₃ n y).2 ⟨w, hC.1 ((sq₂ w).trans hz)⟩
-  · obtain ⟨y, rfl⟩ := (S.longExact_exact₁ n x).1 (Subsingleton.elim (α := continuousCohomology
-      (n + 1) (ofDiscreteModule ℤ G B)) _ 0)
-    obtain ⟨z, rfl⟩ := hC.2 y
-    exact ⟨(SN.delta n).hom z, sq₁ z⟩
+  exact bijective_hom_of_right_exact
+    ‹Subsingleton (continuousCohomology (n + 1)
+      (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N B)))›
+    ‹Subsingleton (continuousCohomology (n + 1) (ofDiscreteModule ℤ G B))›
+    (coeffMap_proj_comp_fixedPointsInfl N S SN hproj n) hδ (SN.longExact_exact₃ n)
+    (S.longExact_exact₃ n) hB hC (SN.longExact_exact₁ n) (S.longExact_exact₁ n)
 
 variable [TotallyDisconnectedSpace G]
 
