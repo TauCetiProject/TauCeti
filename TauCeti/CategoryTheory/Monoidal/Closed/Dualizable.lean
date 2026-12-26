@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Monoidal.Closed.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Closed.Unit
 import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.TensorStrength
+import TauCeti.CategoryTheory.Monoidal.Opposite.Rigid
 import TauCeti.CategoryTheory.Monoidal.Rigid.Closed
 
 /-!
