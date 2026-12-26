@@ -10,6 +10,8 @@ public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.NatAntidiagonal
+import TauCeti.Data.Nat.Interval
 
 /-!
 # Periodic descent classes
@@ -55,15 +57,12 @@ variable {k : ℕ}
 /-- The multiples of `k` in `{1, …, kn - 1}` are `k, 2k, …, (n - 1)k`. -/
 private theorem filter_dvd_Icc_eq_image (hk : k ≠ 0) (n : ℕ) :
     {s ∈ Icc 1 (k * n - 1) | k ∣ s} = (Ico 1 n).image (k * ·) := by
-  ext s
-  simp only [mem_filter, mem_Icc, mem_image, mem_Ico]
-  constructor
-  · rintro ⟨⟨h1, h2⟩, m, rfl⟩
-    exact ⟨m, ⟨Nat.one_le_iff_ne_zero.2 (by rintro rfl; simp at h1),
-      Nat.lt_of_mul_lt_mul_left (a := k) (by omega)⟩, rfl⟩
-  · rintro ⟨m, ⟨h1, h2⟩, rfl⟩
-    have : k * m < k * n := (Nat.mul_lt_mul_left (Nat.pos_of_ne_zero hk)).2 h2
-    exact ⟨⟨Nat.mul_pos (Nat.pos_of_ne_zero hk) h1, by omega⟩, dvd_mul_right k m⟩
+  rw [Nat.Icc_filter_dvd_eq_image]
+  rcases n with _ | n
+  · simp
+  have hpos := Nat.mul_pos (Nat.pos_of_ne_zero hk) (Nat.add_one_pos n)
+  rw [Ico_add_one_right_eq_Icc, Nat.div_eq_of_lt_le (k := n)
+    (by rw [mul_add_one, mul_comm]; omega) (by rw [mul_comm (n + 1)]; omega)]
 
 private theorem image_Ico_succ_succ (n : ℕ) :
     (Ico 1 (n + 2)).image (k * ·) = insert (k * (n + 1)) ((Ico 1 (n + 1)).image (k * ·)) := by
@@ -151,33 +150,6 @@ private theorem sum_choose_mul_betaDescent_mul_neg_one_pow {N : ℕ} (hk : k ≠
     ((k * N).choose (k * n) *
     betaDescent (k * n) {s ∈ Icc 1 (k * n - 1) | k ∣ s} * (-1) ^ (N - n) : ℤ) * hsq
 
-/-- A sum over the pairs `(i, l)` with `i + l = kN` whose terms vanish unless `k ∣ i` is a sum over
-the pairs `(kn, km)` with `n + m = N`. -/
-private theorem sum_antidiagonal_mul_eq {M : Type*} [AddCommMonoid M] (hk : k ≠ 0) (N : ℕ)
-    (g : ℕ × ℕ → M) (hg : ∀ p ∈ antidiagonal (k * N), ¬ k ∣ p.1 → g p = 0) :
-    ∑ p ∈ antidiagonal (k * N), g p = ∑ p ∈ antidiagonal N, g (k * p.1, k * p.2) := by
-  have hsub : (antidiagonal N).image (fun p ↦ (k * p.1, k * p.2)) ⊆ antidiagonal (k * N) := by
-    intro p hp
-    obtain ⟨q, hq, rfl⟩ := mem_image.1 hp
-    rw [mem_antidiagonal] at hq ⊢
-    rw [← mul_add, hq]
-  rw [← sum_subset hsub ?_, sum_image ?_]
-  · intro p _ q _ h
-    simp only [Prod.mk.injEq, mul_right_inj' hk] at h
-    exact Prod.ext h.1 h.2
-  · intro p hp hpn
-    by_cases h1 : k ∣ p.1
-    · have h2 : k ∣ p.2 :=
-        (Nat.dvd_add_right h1).1 (by rw [mem_antidiagonal.1 hp]; exact dvd_mul_right k N)
-      obtain ⟨a, ha⟩ := h1
-      obtain ⟨b, hb⟩ := h2
-      refine absurd (mem_image.2 ⟨(a, b), ?_, ?_⟩) hpn
-      · rw [mem_antidiagonal] at hp ⊢
-        rw [ha, hb, ← mul_add] at hp
-        exact Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hk) hp
-      · exact Prod.ext ha.symm hb.symm
-    · exact hg p hp h1
-
 /-- **The exponential generating function of periodic descent classes**: over every `ℚ`-algebra,
 `(∑_n β_(kn)({k, 2k, …} ∩ {1, …, kn - 1}) x^(kn) / (kn)!) · (∑_n (-1)^n x^(kn) / (kn)!) = 1`.
 Both series are written as exponential generating functions of sequences supported on the
@@ -203,7 +175,7 @@ theorem egf_betaDescent_mul_egf_neg_one_pow (A : Type*) [Ring A] [Algebra ℚ A]
   rw [hurwitzMul_eq_sum_antidiagonal]
   by_cases hj : k ∣ j
   · obtain ⟨N, rfl⟩ := hj
-    rw [sum_antidiagonal_mul_eq hk N _ fun p _ h1 ↦ by simp [h1]]
+    rw [Nat.sum_antidiagonal_mul hk N fun p _ h1 ↦ by simp [h1]]
     simp only [dvd_mul_right, ↓reduceIte, Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero hk)]
     rw [Nat.sum_antidiagonal_eq_sum_range_succ_mk]
     rcases eq_or_ne N 0 with rfl | hN
