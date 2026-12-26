@@ -114,14 +114,10 @@ closed in each affine chart `U i`, ordinary pushforward commutes with arbitrary 
 theorem isIso_pushforwardBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints
     {S' X' : Scheme.{u}} {g : S' ⟶ S} {f' : X' ⟶ S'} {g' : X' ⟶ X}
     (H : IsPullback g' f' f g) :
-    IsIso ((Scheme.Modules.pushforwardBaseChange H.toCommSq).app M) := by
-  have :=
-    isIso_higherDirectImageBaseChange_zero_app_of_subsingletonCohomologyAtChartClosedPoints
-      f M U hU hcov hM h₁ H
-  refine (isIso_comp_left_iff ((Scheme.Modules.pullback g).map
-    (f.higherDirectImageZeroIso.hom.app M)) _).mp ?_
-  rw [← H.toCommSq.higherDirectImageBaseChange_zero_app_comp_higherDirectImageZeroIso_hom]
-  infer_instance
+    IsIso ((Scheme.Modules.pushforwardBaseChange H.toCommSq).app M) :=
+  (H.toCommSq.isIso_higherDirectImageBaseChange_zero_app_iff M).1
+    (f.isIso_higherDirectImageBaseChange_zero_app_of_subsingletonCohomologyAtChartClosedPoints
+      M U hU hcov hM h₁ H)
 
 /-- Under the degree-zero local-freeness criterion, the rank at any point of the base is
 the dimension of zeroth cohomology of the scheme-theoretic fibre. -/
