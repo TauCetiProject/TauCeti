@@ -295,17 +295,8 @@ theorem sum_multinomial_mul_prod_pow {R : Type*} [CommSemiring R] {m d : ℕ} (x
   rw [h1, Finset.sum_pow_eq_sum_piAntidiag, piAntidiag_univ_fin_eq_antidiagonalTuple,
     ← Finset.sum_coe_sort (Nat.antidiagonalTuple _ _)]
   -- Pass to the exponent vectors of degree `≤ d`, then add the slack `d - |j|` as a coordinate.
-  have hexp : Function.Bijective fun j : MultiIndex m d ↦
-      (⟨Finsupp.equivFunOnFinite.symm j.exponent, by
-        simpa [Finsupp.degree_eq_sum] using j.property⟩ : {s : Fin m →₀ ℕ // s.degree ≤ d}) := by
-    refine ⟨fun i j h ↦ MultiIndex.exponent_injective
-      (Finsupp.equivFunOnFinite.symm.injective (congrArg Subtype.val h)), fun s ↦ ?_⟩
-    have hs : ∑ k, s.val k ≤ d := by simpa [Finsupp.degree_eq_sum] using s.property
-    refine ⟨⟨fun k ↦ ⟨s.val k, Nat.lt_succ_of_le ((Finsupp.le_degree k s.val).trans s.property)⟩,
-      hs⟩, Subtype.ext (Finsupp.ext fun k ↦ ?_)⟩
-    simp
-  have hbij := (Nat.antidiagonalTupleEquivDegreeLE m d).symm.bijective.comp hexp
-  refine Fintype.sum_bijective _ hbij _ _ fun j ↦ ?_
+  refine Fintype.sum_equiv ((MultiIndex.equivDegreeLE m d).trans
+    (Nat.antidiagonalTupleEquivDegreeLE m d).symm) _ _ fun j ↦ ?_
   simp [Nat.multinomial, Finsupp.degree_eq_sum, Fintype.sum_option, Fintype.prod_option,
     Fin.sum_univ_succ, Fin.prod_univ_succ]
 

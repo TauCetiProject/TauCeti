@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Data.Finsupp.Weight
 
 /-!
 # Exponent vectors of bounded degree
@@ -19,6 +20,8 @@ coefficients of a Kostlan random polynomial.
 
 * `TauCeti.MultiIndex m k`: the exponent vectors `α : Fin m → ℕ` with `|α| ≤ k`.
 * `TauCeti.MultiIndex.exponent α`: the exponent vector in `ℕ` of an index.
+* `TauCeti.MultiIndex.equivDegreeLE m k`: the equivalence with the finitely supported exponent
+  vectors `s : Fin m →₀ ℕ` with `s.degree ≤ k`.
 
 ## Main results
 
@@ -50,5 +53,32 @@ theorem MultiIndex.exponent_apply {k : ℕ} (α : MultiIndex m k) (i : Fin m) :
 theorem MultiIndex.exponent_injective {k : ℕ} :
     Function.Injective (MultiIndex.exponent (m := m) (k := k)) := fun _ _ h ↦
   Subtype.ext (funext fun i ↦ Fin.ext (congrFun h i))
+
+/-- The indices in `MultiIndex m k` correspond to the finitely supported exponent vectors
+`s : Fin m →₀ ℕ` of degree at most `k`, with the same entries. -/
+noncomputable def MultiIndex.equivDegreeLE (m k : ℕ) :
+    MultiIndex m k ≃ {s : Fin m →₀ ℕ // s.degree ≤ k} where
+  toFun α := ⟨Finsupp.equivFunOnFinite.symm α.exponent, by
+    simpa [Finsupp.degree_eq_sum] using α.property⟩
+  invFun s := ⟨fun i ↦ ⟨s.val i, Nat.lt_succ_of_le ((Finsupp.le_degree i s.val).trans s.property)⟩,
+    by simpa [Finsupp.degree_eq_sum] using s.property⟩
+  left_inv α := by
+    ext i
+    simp
+  right_inv s := by
+    ext i
+    simp
+
+/-- The exponent vector attached to an index `α` has the entries of `α`. -/
+@[simp]
+theorem MultiIndex.equivDegreeLE_apply_coe {k : ℕ} (α : MultiIndex m k) (i : Fin m) :
+    (equivDegreeLE m k α).val i = α.val i := by
+  simp [equivDegreeLE]
+
+/-- The index attached to an exponent vector `s` of degree at most `k` has the entries of `s`. -/
+@[simp]
+theorem MultiIndex.equivDegreeLE_symm_apply_coe {k : ℕ} (s : {s : Fin m →₀ ℕ // s.degree ≤ k})
+    (i : Fin m) : (((equivDegreeLE m k).symm s).val i : ℕ) = s.val i := by
+  simp [equivDegreeLE]
 
 end TauCeti
