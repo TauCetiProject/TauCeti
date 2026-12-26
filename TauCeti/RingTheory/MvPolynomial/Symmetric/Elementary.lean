@@ -41,8 +41,9 @@ product in elementary symmetric polynomials.
   `e₁(s t) = e₁(s) e₁(t)` for the product alphabet `s t`.
 * `MvPolynomial.esymm_eq_sum_strictMono`: over a linearly ordered alphabet, `e_n` is the sum of
   the monomials of the strictly increasing words of length `n`. The positions may be read in any
-  order (`MvPolynomial.esymm_eq_sum_strictMono_comp`), and `MvPolynomial.esymm_mul_esymm` expands
-  `e_k * e_n` over the words of length `k + n` increasing along each of two parts of the positions.
+  order (`MvPolynomial.esymm_eq_sum_strictMono_comp`), and
+  `MvPolynomial.esymm_mul_esymm_eq_sum_strictMono` expands `e_k * e_n` over the words of length
+  `k + n` increasing along each of two parts of the positions.
 * `MvPolynomial.esymm_card`: `e_n(X₁, …, X_n)` is the product of the variables, which is
   therefore symmetric (`MvPolynomial.isSymmetric_prod_X`), so renaming by a permutation maps
   its powers onto themselves (`MvPolynomial.map_renameEquiv_powers_prod_X`), and
@@ -384,7 +385,7 @@ theorem MvPolynomial.esymm_eq_sum_strictMono_comp (σ : Type*) [Fintype σ] [Lin
 /-- Over a linearly ordered alphabet, the product `e_k * e_n` is the sum of the monomials of the
 words whose positions are split by `e` into `k` positions and `n` positions, and whose letters
 increase strictly along each of the two parts. -/
-theorem MvPolynomial.esymm_mul_esymm (σ : Type*) [Fintype σ] [LinearOrder σ]
+theorem MvPolynomial.esymm_mul_esymm_eq_sum_strictMono (σ : Type*) [Fintype σ] [LinearOrder σ]
     (R : Type*) [CommSemiring R] (k n : ℕ) {ι : Type*} [Fintype ι] [DecidableEq ι]
     (e : Fin k ⊕ Fin n ≃ ι) :
     MvPolynomial.esymm σ R k * MvPolynomial.esymm σ R n =

@@ -313,7 +313,7 @@ theorem compositionalParkingPolynomial_of_blocks_eq_one_two {α : Composition 3}
   have ha : a.area = 1 := by simp [a, TauCeti.DyckArea.area_def, Fin.sum_univ_succ]
   rw [compositionalParkingPolynomial_eq_of_forall a {(0, 1)} {(1, 2)}
     (by decide) (by decide) (by decide) (fun b hb ↦ ?_), ha,
-    esymm_mul_esymm _ _ 1 2 e,
+    esymm_mul_esymm_eq_sum_strictMono _ _ 1 2 e,
     esymm_eq_sum_strictMono_comp _ _ 3 (Equiv.swap 0 2)]
   · simp only [sum_filter, mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
     refine sum_congr rfl fun w _ ↦ ?_
@@ -349,7 +349,7 @@ theorem compositionalParkingPolynomial_of_blocks_eq_two_one {α : Composition 3}
   have ha : a.area = 1 := by simp [a, TauCeti.DyckArea.area_def, Fin.sum_univ_succ]
   rw [compositionalParkingPolynomial_eq_of_forall a {(0, 2), (2, 1)} {(0, 1)}
     (by decide) (by decide) (by decide) (fun b hb ↦ ?_), ha,
-    esymm_mul_esymm _ _ 1 2 e,
+    esymm_mul_esymm_eq_sum_strictMono _ _ 1 2 e,
     esymm_eq_sum_strictMono_comp _ _ 3 (finRotate 3)]
   · simp only [sum_filter, mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
     refine sum_congr rfl fun w _ ↦ ?_
