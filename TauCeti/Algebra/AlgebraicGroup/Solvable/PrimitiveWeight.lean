@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Solvable
-public import Mathlib.RingTheory.HopfAlgebra.Primitive
+public import Mathlib.RingTheory.Bialgebra.Primitive
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Primitive
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 import Mathlib.Algebra.CharP.Algebra
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Primitive
-import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Solvable.LieKolchin

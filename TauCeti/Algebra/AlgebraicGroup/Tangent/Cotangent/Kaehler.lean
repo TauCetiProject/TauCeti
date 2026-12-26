@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Bialgebra.Primitive
 public import Mathlib.RingTheory.HopfAlgebra.Basic
-public import Mathlib.RingTheory.HopfAlgebra.Primitive
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 public import TauCeti.Algebra.Coalgebra.BaseChange

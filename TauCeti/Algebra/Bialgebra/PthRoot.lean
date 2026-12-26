@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Defs
-public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import Mathlib.RingTheory.Bialgebra.Primitive
+public import Mathlib.RingTheory.Coalgebra.GroupLike
 import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 import TauCeti.Algebra.CharP.Lemmas
 
