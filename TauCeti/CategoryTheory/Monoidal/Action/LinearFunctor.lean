@@ -431,8 +431,8 @@ variable {C : Type*} [Category* C] [MonoidalCategory C]
 linearity nor invertibility of the lineators is required. -/
 @[reassoc]
 theorem μᵣ_comp_app_hcomp (f : F₁ ⟶ F₂) (g : G₁ ⟶ G₂)
-    (hf : ∀ d c, μᵣ F₁ d c ≫ f.app (d ⊙ᵣ c) = f.app d ⊵ᵣ c ≫ μᵣ F₂ d c)
-    (hg : ∀ d c, μᵣ G₁ d c ≫ g.app (d ⊙ᵣ c) = g.app d ⊵ᵣ c ≫ μᵣ G₂ d c)
+    (hf : ∀ (d : D) (c : C), μᵣ F₁ d c ≫ f.app (d ⊙ᵣ c) = f.app d ⊵ᵣ c ≫ μᵣ F₂ d c)
+    (hg : ∀ (d : D') (c : C), μᵣ G₁ d c ≫ g.app (d ⊙ᵣ c) = g.app d ⊵ᵣ c ≫ μᵣ G₂ d c)
     (d : D) (c : C) :
     μᵣ (F₁ ⋙ G₁) d c ≫ (f ◫ g).app (d ⊙ᵣ c) =
       (f ◫ g).app d ⊵ᵣ c ≫ μᵣ (F₂ ⋙ G₂) d c := by
