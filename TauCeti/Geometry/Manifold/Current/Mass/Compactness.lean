@@ -53,9 +53,9 @@ bounded in `L¹`, the setting of Taubes's large-parameter limits: there `i F_A` 
 
 * `TauCeti.Current.continuous_of_abs_apply_le`: a linear functional on test forms bounded on the
   unit-comass tests is continuous.
-* `TauCeti.Current.continuous_of_forall_isCompact`: so is one that is bounded, for each compact set,
-  on the unit-comass tests supported there.
 * `TauCeti.Current.mkOfBound`: such a functional as a current, of mass at most the bound.
+* `TauCeti.Current.continuous_of_forall_isCompact`: a linear functional on test forms which, for
+  each compact set, is bounded on the unit-comass tests supported there is continuous.
 * `TauCeti.Current.isCompact_image_coe_mass_le`: currents of mass at most `C` are weakly compact.
 * `TauCeti.Current.isCompact_image_coe_mass_le_boundaryCLM_eq_zero`: so are closed currents of
   mass at most `C`.

@@ -71,8 +71,8 @@ section Existence
 
 variable [SigmaCompactSpace M] {T : Current I M k}
 
-/-- The functional `g ↦ T (g s)` on smooth functions is integration against a function bounded by
-the comass of `s`. -/
+/-- The functional `g ↦ T (g s)` on smooth functions is integration against a function bounded
+almost everywhere by the comass of `s`. -/
 private theorem exists_scalarDensity (hT : T.HasLocallyFiniteMass) (s : TestForm I M k) :
     ∃ u : M → ℝ, Integrable u T.massMeasure ∧
       (∀ᵐ x ∂T.massMeasure, |u x| ≤ ‖TestForm.formEquiv s x‖) ∧
@@ -94,7 +94,8 @@ private theorem exists_scalarDensity (hT : T.HasLocallyFiniteMass) (s : TestForm
   simp only [TestForm.norm_formEquiv_smulLeftCLM] at h
   exact h
 
-/-- Densities of `g ↦ T (g s)` and `g ↦ T (g s')` differ by at most the comass of `s - s'`. -/
+/-- Densities of `g ↦ T (g s)` and `g ↦ T (g s')` differ almost everywhere by at most the comass of
+`s - s'`. -/
 private theorem ae_abs_sub_le (hT : T.HasLocallyFiniteMass) {s s' : TestForm I M k} {u u' : M → ℝ}
     (hu : Integrable u T.massMeasure) (hu' : Integrable u' T.massMeasure)
     (h : ∀ g : C^∞⟮I, M; ℝ⟯, HasCompactSupport g →

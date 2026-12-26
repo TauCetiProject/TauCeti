@@ -16,10 +16,10 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 # A countable family of test forms with dense values at every point
 
 On a second countable manifold without boundary there are countably many test `k`-forms whose values
-at each point `x` are dense in the space of alternating `k`-forms on `T_x M`. They are cutoffs of
-the forms with constant coefficients in countably many charts. The family is given as the range of
-an additive map from the countable group `ℕ →₀ ℚ`, so it is closed under addition and under
-multiplication by rational numbers.
+at each point `x` are dense in the space of alternating `k`-forms on `T_x M`. They are the finite
+rational linear combinations of cutoffs of forms with constant coefficients in countably many
+charts. The family is given as the range of an additive map from the countable group `ℕ →₀ ℚ`, so it
+is closed under addition and under multiplication by rational numbers.
 
 Consider a condition on a point and an alternating `k`-form at that point. If it holds almost
 everywhere for the values of each test form, then off a single null set it holds, at each point, for

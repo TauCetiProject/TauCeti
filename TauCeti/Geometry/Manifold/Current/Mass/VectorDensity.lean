@@ -141,8 +141,8 @@ end IsLocallyIntegrableMultivector
 
 /-! ### Fields of `k`-vectors tested against forms -/
 
-/-- The pairing of a field of `k`-vectors with a test form is dominated by the norm of the field
-times the comass of the form. -/
+/-- The integral of `|σ x (s x)|` with respect to `ν` is at most the integral of `‖σ x‖ ‖s x‖`, the
+norm of the field `σ` of `k`-vectors times the comass of the test form `s`. -/
 theorem lintegral_enorm_multivector_apply_le (ν : Measure M)
     (σ : ∀ x : M, StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) (s : TestForm I M k) :
     ∫⁻ x, ‖σ x (TestForm.formEquiv s x)‖ₑ ∂ν ≤ ∫⁻ x, ‖σ x‖ₑ * ‖TestForm.formEquiv s x‖ₑ ∂ν :=
@@ -151,8 +151,8 @@ theorem lintegral_enorm_multivector_apply_le (ν : Measure M)
 
 variable [BorelSpace M]
 
-/-- If a test form is supported in `K` and has comass at most `C`, then its pairing with `σ` has
-integral at most `C ∫_K ‖σ‖ dν`. -/
+/-- If a test form `s` is supported in `K` and has comass at most `C`, then the integral of
+`|σ x (s x)|` with respect to `ν` is at most `C ∫_K ‖σ‖ dν`. -/
 theorem lintegral_enorm_multivector_apply_le_mul (ν : Measure M)
     (σ : ∀ x : M, StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) {s : TestForm I M k}
     {K : Set M} (hs : closure {x | s x ≠ 0} ⊆ K) {C : ℝ≥0}
@@ -191,8 +191,8 @@ theorem aemeasurable_enorm_multivector (hσ : ∀ s : TestForm I M k,
     hΦ (fun c ↦ (hσ (Φ c)).eNorm) fun c ↦ (Φ c).measurable_enorm_formEquiv.aemeasurable
 
 omit [BorelSpace M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- A pointwise bound `|σ x (s x)| ≤ b x ‖s x‖` for every test form `s`, almost everywhere, bounds
-the norm of `σ` almost everywhere. -/
+/-- Let `b` be a function which is nonnegative almost everywhere. If, for every test form `s`,
+`|σ x (s x)| ≤ b x ‖s x‖` for almost every `x`, then `‖σ x‖ ≤ b x` for almost every `x`. -/
 theorem ae_norm_multivector_le_of_forall {b : M → ℝ} (hb : ∀ᵐ x ∂ν, 0 ≤ b x)
     (h : ∀ s : TestForm I M k, ∀ᵐ x ∂ν,
       ‖σ x (TestForm.formEquiv s x)‖ ≤ b x * ‖TestForm.formEquiv s x‖) :
