@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Stalk
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
-# Stalks of the pullback where the stalk map of rings is surjective
+# Pullback along morphisms with surjective stalk maps
 
 Let `(f, φ) : (Y, 𝒪_Y) → (X, 𝒪_X)` be a morphism of ringed spaces and `y ∈ Y` a point at which the
 stalk map `𝒪_{X,f(y)} → 𝒪_{Y,y}` is surjective with kernel `I`, as for a closed immersion. For every
