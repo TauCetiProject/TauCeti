@@ -182,7 +182,7 @@ private theorem natCard_morseBrokenTrajectorySpace_of_eq_add_one (h : hX.IsMorse
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1) :
     Nat.card (hX.morseBrokenTrajectorySpace c x y) =
       Nat.card (Quotient (Flow.connectingOrbitSetoid hX.flow x y)) := by
-  have hxy : (x : M) ≠ y := fun hxy ↦ by rw [hxy] at hind; omega
+  have hxy : (x : M) ≠ y := ne_of_manifoldMorseIndex_eq_add_one hind
   by_cases hlt : f y < f x
   · -- A level of `c` lies between `f y` and `f x`, since the levels are dense there.
     obtain ⟨m, hm⟩ := exists_between hlt
@@ -211,7 +211,7 @@ theorem augmentation_loopChainToGroupAlgebra_barraudCorneaCocycle_m (h : hX.IsMo
   rw [loopChainToGroupAlgebra_barraudCorneaCocycle_m, map_finsuppSum]
   simp only [MonoidAlgebra.augmentation_single]
   -- Every trajectory has the coefficient `1`, so the augmentation counts them.
-  have := h.finite_coe_morseBrokenTrajectorySpace (c := c) hf hind
+  have := h.finite_coe_morseBrokenTrajectorySpace (c := c) hf hind.le
   rw [← NormalizedCubicalChain.augment_eq_sum_zeroEquiv,
     NormalizedCubicalChain.augment_eq_natCard_of_forall_zeroEquiv_eq_one _ hS,
     natCard_morseBrokenTrajectorySpace_of_eq_add_one hf hdense h hind]

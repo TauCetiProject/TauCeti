@@ -117,7 +117,7 @@ Barraud, Damian, Humilière and Oancea's representing chain systems. -/
 theorem isCubicalRepresentative_cubicalFundamentalClassRel_rigidTrajectoryOrientation_iff
     (a : NormalizedCubicalChain (TopCat.of (hX.morseBrokenTrajectorySpace c x y)) ℤ 0) :
     -- The rigid trajectory space is finite, hence compact.
-    haveI := h.finite_coe_morseBrokenTrajectorySpace (c := c) hf hxy
+    haveI := h.finite_coe_morseBrokenTrajectorySpace (c := c) hf hxy.le
     (TopPair.ofSubset ((range (Subtype.val :
         ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
           TopCat.of (hX.morseBrokenTrajectorySpace c x y)))ᶜ)).IsCubicalRepresentative ℤ a
@@ -129,7 +129,7 @@ theorem isCubicalRepresentative_cubicalFundamentalClassRel_rigidTrajectoryOrient
     ∀ u : hX.morseBrokenTrajectorySpace c x y, NormalizedCubicalChain.zeroEquiv _ ℤ a u =
       hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
         (h.morseBrokenTrajectorySpaceEquivSlice hf hdense hxy u) := by
-  have := h.finite_coe_morseBrokenTrajectorySpace (c := c) hf hxy
+  have := h.finite_coe_morseBrokenTrajectorySpace (c := c) hf hxy.le
   -- No trajectory of index difference one is broken, so the trajectory space is the space of
   -- unbroken trajectories, which is discrete as a manifold modelled on the zero space `F`.
   have hB := h.morseBrokenTrajectorySpaceBoundary_eq_empty (c := c) hf hxy.le

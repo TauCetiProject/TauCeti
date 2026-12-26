@@ -151,7 +151,7 @@ private theorem exists_arc_left [Countable ι] {x z y : criticalPoints 𝓘(ℝ,
           (p : hX.morseBrokenTrajectorySpace c x y) ∈
             hX.morseBrokenTrajectorySpaceComp hc x z y '' ({a} ×ˢ O) → p ∈ α '' Ico 0 (1 / 2) := by
   have := h.discreteTopology_morseBrokenTrajectorySpaceBoundary hc hf hdense hzy.le
-  have := h.finite_coe_morseBrokenTrajectorySpace hf (c := c) hxz
+  have := h.finite_coe_morseBrokenTrajectorySpace hf (c := c) hxz.le
   -- Concatenation after the isolated `a` is open on the unbroken trajectories.
   obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O, hO, huO, hαO⟩ := exists_arc_snd_of_isCollared
     (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense z y) (map_continuous _)
@@ -188,7 +188,7 @@ private theorem exists_arc_right [Countable ι] {x z y : criticalPoints 𝓘(ℝ
           (p : hX.morseBrokenTrajectorySpace c x y) ∈
             hX.morseBrokenTrajectorySpaceComp hc x z y '' (O ×ˢ {b}) → p ∈ β '' Ico 0 (1 / 2) := by
   have := h.discreteTopology_morseBrokenTrajectorySpaceBoundary hc hf hdense hxz.le
-  have := h.finite_coe_morseBrokenTrajectorySpace hf (c := c) hzy
+  have := h.finite_coe_morseBrokenTrajectorySpace hf (c := c) hzy.le
   -- Concatenation before the isolated `b` is open on the unbroken trajectories.
   obtain ⟨β, hβc, hβ0, hβi, hβ₁, hβo, O, hO, hvO, hβO⟩ := exists_arc_fst_of_isCollared
     (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x z) (map_continuous _)
@@ -225,8 +225,8 @@ private theorem mem_nhds_of_corner [Countable ι] {x z₁ z₂ y : criticalPoint
     {p : hX.morseBrokenTrajectorySpaceBoundary c x y | (p : hX.morseBrokenTrajectorySpace c x y) ∈
       hX.morseBrokenTrajectorySpaceComp hc x z₁ y '' ({a} ×ˢ O₁) ∪
         hX.morseBrokenTrajectorySpaceComp hc x z₂ y '' (O₂ ×ˢ {b})} ∈ 𝓝 w := by
-  have := h.finite_coe_morseBrokenTrajectorySpace hf (c := c) hxz₁
-  have := h.finite_coe_morseBrokenTrajectorySpace hf (c := c) hz₂y
+  have := h.finite_coe_morseBrokenTrajectorySpace hf (c := c) hxz₁.le
+  have := h.finite_coe_morseBrokenTrajectorySpace hf (c := c) hz₂y.le
   obtain ⟨O, hO, hwO, hOw⟩ := h.exists_isOpen_forall_mem_image_corner hc hf hdense ha hr hb
     (isOpen_discrete {a}) rfl hO₁ hu hO₂ hv (isOpen_discrete {b}) rfl
   rw [hw] at hwO
@@ -247,7 +247,7 @@ private theorem exists_openPartialHomeomorph_real_mem_source [Countable ι]
     ∃ e : OpenPartialHomeomorph (hX.morseBrokenTrajectorySpaceBoundary c x y) ℝ, w ∈ e.source := by
   obtain ⟨z₁, z₂, a, r, b, hxz₁, hz₁z₂, hz₂y, ha, hr, hb, hw'⟩ :=
     h.exists_morseBrokenTrajectorySpaceComp_eq_of_eq_add_three hf hc hxy hw
-  have hz₁₂ : z₁ ≠ z₂ := fun he ↦ by rw [he] at hz₁z₂; omega
+  have hz₁₂ : z₁ ≠ z₂ := ne_of_apply_ne Subtype.val (ne_of_manifoldMorseIndex_eq_add_one hz₁z₂)
   obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O₁, hO₁, hu, hαO⟩ := exists_arc_left h hf hc hdense hxz₁
     (by omega) ha (hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc
       hdense z₁ z₂ y (r, b))

@@ -119,7 +119,7 @@ theorem tendsto_of_mem_morseSourceBrokenPairSet {x : criticalPoints 𝓘(ℝ, E)
   obtain ⟨hpa, -, hz, hy⟩ := (hX₀.mem_morseSourceBrokenPairSet hX₁).1 hx
   dsimp only at hpa hz hy ⊢
   have hcont₀ : Continuous f₀ := hX₀.mdifferentiable.continuous
-  have hpa' : (p : M) ≠ a := fun hpa' ↦ by rw [hpa'] at hpa; omega
+  have hpa' : (p : M) ≠ a := ne_of_manifoldMorseIndex_eq_add_one hpa
   obtain ⟨hz₁, hz₂, -⟩ := (hX₀.mem_morseTrajectorySlice).1 hz
   have hzI := hX₀.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa' ⟨hz₁, hz₂⟩
   have hac : f₀ a < c₀ := hgap₀ a a.property (hzI.1.trans hzI.2)
@@ -166,7 +166,7 @@ private theorem eventually_exists_basis_of_mem_morseSourceBrokenPairSet
   obtain ⟨a, z, y⟩ := x
   obtain ⟨hpa, har, hz, hy⟩ := (hX₀.mem_morseSourceBrokenPairSet hX₁).1 hx
   dsimp only at hpa har hz hy hσ hy₀ hev ⊢
-  have hpa' : (p : M) ≠ a := fun hpa' ↦ by rw [hpa'] at hpa; omega
+  have hpa' : (p : M) ≠ a := ne_of_manifoldMorseIndex_eq_add_one hpa
   obtain ⟨hz₁, hz₂, -⟩ := (hX₀.mem_morseTrajectorySlice).1 hz
   have hzI := hX₀.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa' ⟨hz₁, hz₂⟩
   have ha₁ := (hX₀.mapsTo_levelPoint (hgap₀ a a.property (hzI.1.trans hzI.2)) hc₀
@@ -231,7 +231,7 @@ theorem tendsto_of_mem_morseTargetBrokenPairSet {x : criticalPoints 𝓘(ℝ, E)
   obtain ⟨-, hbr, hy, hz⟩ := (hX₀.mem_morseTargetBrokenPairSet hX₁).1 hx
   dsimp only at hbr hy hz ⊢
   have hcont₁ : Continuous f₁ := hX₁.mdifferentiable.continuous
-  have hbr' : (b : M) ≠ r := fun hbr' ↦ by rw [hbr'] at hbr; omega
+  have hbr' : (b : M) ≠ r := ne_of_manifoldMorseIndex_eq_add_one hbr
   obtain ⟨hz₁, hz₂, -⟩ := (hX₁.mem_morseTrajectorySlice).1 hz
   have hzI := hX₁.mem_Ioo_of_mem_unstableSet_inter_stableSet hbr' ⟨hz₁, hz₂⟩
   have hcb : c₁ < f₁ b := hgap₁ b b.property (hzI.1.trans hzI.2)
@@ -278,7 +278,7 @@ private theorem eventually_exists_basis_of_mem_morseTargetBrokenPairSet
   obtain ⟨b, y, z⟩ := x
   obtain ⟨hpb, hbr, hy, hz⟩ := (hX₀.mem_morseTargetBrokenPairSet hX₁).1 hx
   dsimp only at hpb hbr hy hz hT hz₀ hev ⊢
-  have hbr' : (b : M) ≠ r := fun hbr' ↦ by rw [hbr'] at hbr; omega
+  have hbr' : (b : M) ≠ r := ne_of_manifoldMorseIndex_eq_add_one hbr
   obtain ⟨hz₁, hz₂, -⟩ := (hX₁.mem_morseTrajectorySlice).1 hz
   have hzI := hX₁.mem_Ioo_of_mem_unstableSet_inter_stableSet hbr' ⟨hz₁, hz₂⟩
   have ha₂ := (hX₁.mapsTo_levelPoint hc₁ (hgap₁ b b.property (hzI.1.trans hzI.2))

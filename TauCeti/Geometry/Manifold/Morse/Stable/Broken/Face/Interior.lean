@@ -280,7 +280,7 @@ theorem finite_compl_morseBrokenTrajectorySpaceFaceInterior [Countable ι]
             x z y _⟩ : hX.morseBrokenTrajectorySpaceBoundary c x y)) '' univ
   refine Set.Finite.subset (s := S) (finite_iUnion fun z ↦ finite_iUnion fun hz ↦ ?_) ?_
   · -- Both factors are finite: rigid trajectories, and a boundary in index difference two.
-    have h₁ := h.finite_coe_morseBrokenTrajectorySpace hf (c := c) hz.1
+    have h₁ := h.finite_coe_morseBrokenTrajectorySpace hf (c := c) hz.1.le
     have h₂ : Finite (hX.morseBrokenTrajectorySpaceBoundary c z y) :=
       (h.finite_morseBrokenTrajectorySpaceBoundary hc hf hdense hz.2.le).to_subtype
     exact Set.finite_univ.image _

@@ -320,7 +320,7 @@ theorem IsMorseSmale.exists_twistingChainSystem_zeroEquiv_eq_trajectorySign
   let σ (x y : criticalPoints 𝓘(ℝ, E) f)
       (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1) :
       hX.morseBrokenTrajectorySpace c x y →₀ R :=
-    have := h.finite_coe_morseBrokenTrajectorySpace hf (c := c) hxy
+    have := h.finite_coe_morseBrokenTrajectorySpace hf (c := c) hxy.le
     Finsupp.equivFunOnFinite.symm fun w ↦
       (hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
         (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy w) : R)

@@ -187,7 +187,7 @@ theorem ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one
     (hgap : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f x < f a → f x < c)
     (hab : manifoldMorseIndex 𝓘(ℝ, E) f a = manifoldMorseIndex 𝓘(ℝ, E) f b + 1)
     (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) : a ≠ b ∧ f b < c := by
-  have hab' : a ≠ b := by rintro rfl; omega
+  have hab' : a ≠ b := ne_of_manifoldMorseIndex_eq_add_one hab
   have hfy := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hab' hy
   exact ⟨hab', hgap b (mem_criticalPoints_iff_mfderiv_eq_zero.2
     (hX.mfderiv_eq_zero_of_mem_stableSet hy.2)) (hfy.1.trans hfy.2)⟩
@@ -199,7 +199,7 @@ theorem ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one
     (hgap : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f b < f x → c < f x)
     (hab : manifoldMorseIndex 𝓘(ℝ, E) f a = manifoldMorseIndex 𝓘(ℝ, E) f b + 1)
     (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) : a ≠ b ∧ c < f a := by
-  have hab' : a ≠ b := by rintro rfl; omega
+  have hab' : a ≠ b := ne_of_manifoldMorseIndex_eq_add_one hab
   have hfy := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hab' hy
   exact ⟨hab', hgap a (mem_criticalPoints_iff_mfderiv_eq_zero.2
     (hX.mfderiv_eq_zero_of_mem_unstableSet hy.1)) (hfy.1.trans hfy.2)⟩
@@ -609,7 +609,7 @@ theorem isDiscrete_unstableSet_inter_stableSet_level (hf : IsMorse 𝓘(ℝ, E) 
       Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a) y) ⊔
         Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet b) y) = ⊤) :
     IsDiscrete (hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c}) := by
-  have hab : a ≠ b := by rintro rfl; omega
+  have hab : a ≠ b := ne_of_manifoldMorseIndex_eq_add_one hind
   refine isDiscrete_of_forall_exists_isSliceChart_zero (F := E) fun y hy ↦ ?_
   have htry := htr y hy
   obtain ⟨hyab, hyc⟩ := hy

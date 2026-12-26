@@ -67,7 +67,7 @@ empty unless `y` has smaller index than `x`
   `IsAdaptedPseudoGradient.IsMorseSmale.natCard_morseBrokenTrajectorySpace`,
   `IsAdaptedPseudoGradient.IsMorseSmale.finite_coe_morseBrokenTrajectorySpace`: between distinct
   points of consecutive index, a trajectory space is made of the records of unbroken
-  trajectories, has empty boundary, is finite, and, when some level of `c` lies strictly between
+  trajectories, has empty boundary, is finite (also when the indices differ by less), and, when some level of `c` lies strictly between
   the values at its ends, has as many points as there are unparametrized trajectories; and the
   unbroken trajectories are open in the trajectory space
   (`isOpenEmbedding_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary_of_le_add_one` in the
@@ -317,14 +317,18 @@ theorem IsMorseSmale.natCard_morseBrokenTrajectorySpace (h : hX.IsMorseSmale)
   exact Nat.card_congr Φ.toEquiv
 
 /-- **Between consecutive indices a trajectory space is finite.** Under the Morse–Smale condition,
-for points `x` and `z` with `ind x = ind z + 1` the trajectory space from `x` to `z` is
-finite: its points are records of unbroken trajectories, determined by their points on one level,
-and only finitely many trajectories from `x` to `z` cross a level. -/
+for points `x` and `z` with `ind x ≤ ind z + 1` the trajectory space from `x` to `z` is
+finite. It is empty when `ind x ≤ ind z`; when `ind x = ind z + 1` its points are records of
+unbroken trajectories, determined by their points on one level, and only finitely many
+trajectories from `x` to `z` cross a level. -/
 theorem IsMorseSmale.finite_coe_morseBrokenTrajectorySpace (h : hX.IsMorseSmale)
     (hf : IsMorse 𝓘(ℝ, E) f) {x z : M}
-    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f z + 1) :
+    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f z + 1) :
     Finite (hX.morseBrokenTrajectorySpace c x z) := by
-  have hne : x ≠ z := fun hne ↦ by rw [hne] at hxz; omega
+  rcases hxz.lt_or_eq with hlt | hxz
+  · have := h.isEmpty_morseBrokenTrajectorySpace_of_le (c := c) hf (Nat.lt_succ_iff.1 hlt)
+    infer_instance
+  have hne : x ≠ z := ne_of_manifoldMorseIndex_eq_add_one hxz
   rcases isEmpty_or_nonempty (c ⁻¹' Ioo (f z) (f x)) with hι | ⟨⟨i₀⟩⟩
   · -- Without a level there is at most one record, the empty family.
     infer_instance
