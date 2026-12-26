@@ -42,7 +42,7 @@ tail comparison fails at `t = 3 / 2`.
 
 ## Main results
 
-* `TauCeti.measure_lt_norm_sum_smul_le_of_map_units_smul_eq`: for nonnegative contractions of
+* `TauCeti.measure_lt_norm_sum_smul_le_of_map_units_smul_eq`: for real contractions of
   a jointly sign-invariant family, the tail probability is at most twice the original one.
 * `ProbabilityTheory.iIndepFun.measure_lt_norm_sum_smul_le`: the tail comparison with factor two.
 * `ProbabilityTheory.iIndepFun.measure_lt_norm_sum_smul_le_of_aestronglyMeasurable`: the same
@@ -67,44 +67,43 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- For coefficients in `[0, 1]`, the contracted tail probability is at most twice the original
-tail probability whenever all coordinatewise sign changes preserve the joint law. Weighted
-summation need only be measurable almost everywhere under that law. -/
+/-- For coefficients in `[-1, 1]`, the contracted tail probability is at most twice the original
+tail probability whenever all coordinatewise sign changes preserve the joint law. Both sums
+need only be measurable almost everywhere under that law. -/
 theorem measure_lt_norm_sum_smul_le_of_map_units_smul_eq {Ω ι E : Type*}
     [MeasurableSpace Ω] [Fintype ι] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableNeg E]
     {μ : Measure Ω} {X : ι → Ω → E} (hX : ∀ i, AEMeasurable (X i) μ)
-    (hsum : ∀ b : ι → ℝ, AEMeasurable (fun z : ι → E ↦ ∑ i, b i • z i)
-      (μ.map fun ω i ↦ X i ω))
     (hs : ∀ ε : ι → ℤˣ, μ.map (fun ω i ↦ ε i • X i ω) = μ.map (fun ω i ↦ X i ω))
-    {a : ι → ℝ} (ha₀ : ∀ i, 0 ≤ a i) (ha₁ : ∀ i, a i ≤ 1) (t : ℝ) :
+    {a : ι → ℝ} (ha : ∀ i, |a i| ≤ 1)
+    (hsum : AEMeasurable (fun z : ι → E ↦ ∑ i, z i) (μ.map fun ω i ↦ X i ω))
+    (hweighted : AEMeasurable (fun z : ι → E ↦ ∑ i, a i • z i) (μ.map fun ω i ↦ X i ω))
+    (t : ℝ) :
     μ {ω | t < ‖∑ i, a i • X i ω‖} ≤ 2 * μ {ω | t < ‖∑ i, X i ω‖} := by
   classical
-  have hlaw (b : ι → ℝ) (ε : ι → ℤˣ) :
-      IdentDistrib (fun ω ↦ ‖∑ i, b i • (ε i • X i ω)‖)
-        (fun ω ↦ ‖∑ i, b i • X i ω‖) μ μ := by
-    have hd : IdentDistrib (fun ω i ↦ ε i • X i ω) (fun ω i ↦ X i ω) μ μ := by
-      refine ⟨.of_eval (fun i ↦ ?_), .of_eval hX, hs ε⟩
-      rcases Int.units_eq_one_or (ε i) with h | h <;> simp only [h, Units.neg_smul, one_smul]
-      exacts [hX i, (hX i).neg]
-    exact (hd.symm.comp_of_aemeasurable (hsum b)).symm.comp continuous_norm.measurable
-  let P (b : ι → ℝ) (ε : ι → ℤˣ) (ω : Ω) := t < ‖∑ i, b i • (ε i • X i ω)‖
-  have hI (b : ι → ℝ) :
-      (∫⁻ ω, ({ε | P b ε ω}.encard : ℝ≥0∞) ∂μ) =
-        Fintype.card (ι → ℤˣ) * μ {ω | t < ‖∑ i, b i • X i ω‖} := by
-    rw [lintegral_encard_setOf_eq_tsum₀ μ (P := P b) fun ε ↦
-      (hlaw b ε).aemeasurable_fst.nullMeasurableSet_preimage measurableSet_Ioi]
-    have hm (ε : ι → ℤˣ) : μ {ω | P b ε ω} = μ {ω | t < ‖∑ i, b i • X i ω‖} :=
-      (hlaw b ε).measure_mem_eq measurableSet_Ioi
+  let P (f : (ι → E) → E) (ε : ι → ℤˣ) (ω : Ω) := t < ‖f (fun i ↦ ε i • X i ω)‖
+  have hI {f : (ι → E) → E} (hf : AEMeasurable f (μ.map fun ω i ↦ X i ω)) :
+      (∫⁻ ω, ({ε | P f ε ω}.encard : ℝ≥0∞) ∂μ) =
+        Fintype.card (ι → ℤˣ) * μ {ω | t < ‖f (fun i ↦ X i ω)‖} := by
+    have hlaw (ε : ι → ℤˣ) :
+        IdentDistrib (fun ω ↦ ‖f (fun i ↦ ε i • X i ω)‖) (fun ω ↦ ‖f (fun i ↦ X i ω)‖) μ μ := by
+      have hd : IdentDistrib (fun ω i ↦ ε i • X i ω) (fun ω i ↦ X i ω) μ μ := by
+        refine ⟨.of_eval (fun i ↦ ?_), .of_eval hX, hs ε⟩
+        rcases Int.units_eq_one_or (ε i) with h | h <;> simp only [h, Units.neg_smul, one_smul]
+        exacts [hX i, (hX i).neg]
+      exact (hd.symm.comp_of_aemeasurable hf).symm.comp continuous_norm.measurable
+    rw [lintegral_encard_setOf_eq_tsum₀ μ (P := P f) fun ε ↦
+      (hlaw ε).aemeasurable_fst.nullMeasurableSet_preimage measurableSet_Ioi]
+    have hm (ε : ι → ℤˣ) : μ {ω | P f ε ω} = μ {ω | t < ‖f (fun i ↦ X i ω)‖} :=
+      (hlaw ε).measure_mem_eq measurableSet_Ioi
     simp [hm, tsum_fintype]
-  have hcount (ω : Ω) : ({ε | P a ε ω}.encard : ℝ≥0∞) ≤
-      2 * ({ε | P (fun _ ↦ 1) ε ω}.encard : ℝ≥0∞) := by
+  have hcount (ω : Ω) : ({ε | P (fun z ↦ ∑ i, a i • z i) ε ω}.encard : ℝ≥0∞) ≤
+      2 * ({ε | P (fun z ↦ ∑ i, z i) ε ω}.encard : ℝ≥0∞) := by
     rw [← Set.coe_ncard_eq_encard, ← Set.coe_ncard_eq_encard]
-    simp only [P, one_smul, smul_comm (a _) (_ : ℤˣ)]
-    exact_mod_cast ncard_lt_norm_sum_smul_le_two_mul a (fun i ↦ X i ω) ha₀ ha₁ t
+    simp only [P, smul_comm (a _) (_ : ℤˣ)]
+    exact_mod_cast ncard_lt_norm_sum_smul_le_two_mul a (fun i ↦ X i ω) ha t
   have h := lintegral_mono (μ := μ) hcount
-  rw [hI a, lintegral_const_mul' 2 _ (by norm_num), hI (fun _ ↦ 1)] at h
-  simp only [one_smul] at h
+  rw [hI hweighted, lintegral_const_mul' 2 _ (by norm_num), hI hsum] at h
   have hpos : (0 : ℝ≥0∞) < Fintype.card (ι → ℤˣ) := by exact_mod_cast Fintype.card_pos
   exact (ENNReal.mul_le_mul_iff_right hpos.ne' (by simp)).mp (by rwa [mul_left_comm 2] at h)
 
@@ -119,20 +118,21 @@ variable {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω] [Fintype ι] [RCLike 𝕜]
 /-- Rotate away the phases and apply the sign-invariant comparison to the moduli. -/
 private theorem measure_lt_norm_sum_smul_le_of_aemeasurable_sum [MeasurableConstSMul 𝕜 E]
     (hind : iIndepFun Z μ) (hsym : ∀ i, SymmetricLaw 𝕜 (Z i) μ)
-    (hsum : ∀ b : ι → 𝕜, AEMeasurable (fun z : ι → E ↦ ∑ i, b i • z i)
-      (μ.map fun ω i ↦ Z i ω))
-    {a : ι → 𝕜} (ha : ∀ i, ‖a i‖ ≤ 1) (t : ℝ) :
+    {a : ι → 𝕜} (ha : ∀ i, ‖a i‖ ≤ 1)
+    (hsum : AEMeasurable (fun z : ι → E ↦ ∑ i, z i) (μ.map fun ω i ↦ Z i ω))
+    (hweighted : AEMeasurable (fun z : ι → E ↦ ∑ i, (↑‖a i‖ : 𝕜) • z i)
+      (μ.map fun ω i ↦ Z i ω)) (t : ℝ) :
     μ {ω | t < ‖∑ i, a i • Z i ω‖} ≤ 2 * μ {ω | t < ‖∑ i, Z i ω‖} := by
   let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
   have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
-  have hreal (b : ι → ℝ) : AEMeasurable (fun z : ι → E ↦ ∑ i, b i • z i)
+  have hreal : AEMeasurable (fun z : ι → E ↦ ∑ i, ‖a i‖ • z i)
       (μ.map fun ω i ↦ Z i ω) := by
-    simpa only [RCLike.real_smul_eq_coe_smul (K := 𝕜)] using hsum (fun i ↦ (b i : 𝕜))
+    simpa only [RCLike.real_smul_eq_coe_smul (K := 𝕜)] using hweighted
   have : MeasurableNeg E :=
     ⟨by simpa only [neg_smul, one_smul] using measurable_const_smul (α := E) (-1 : 𝕜)⟩
   choose u hu hau using fun i ↦ RCLike.exists_norm_mul_eq_self (a i)
   have hd := hind.identDistrib_smul_of_symmetricLaw hsym u hu
-  have heq := (hd.symm.comp_of_aemeasurable (hreal fun i ↦ ‖a i‖)).symm.comp
+  have heq := (hd.symm.comp_of_aemeasurable hreal).symm.comp
     continuous_norm.measurable
   have hrot : μ {ω | t < ‖∑ i, ‖a i‖ • (u i • Z i ω)‖} =
       μ {ω | t < ‖∑ i, ‖a i‖ • Z i ω‖} := heq.measure_mem_eq measurableSet_Ioi
@@ -141,9 +141,10 @@ private theorem measure_lt_norm_sum_smul_le_of_aemeasurable_sum [MeasurableConst
   simp only [hcoeff] at hrot
   rw [hrot]
   have hZ := fun i ↦ (hsym i).aemeasurable
-  exact measure_lt_norm_sum_smul_le_of_map_units_smul_eq hZ hreal
+  exact measure_lt_norm_sum_smul_le_of_map_units_smul_eq hZ
     (fun ε ↦ hind.map_units_smul_eq hZ fun i _ ↦
-      (symmetricLaw_real_iff.1 (hsym i).restrictScalars).2) (fun i ↦ norm_nonneg _) ha t
+      (symmetricLaw_real_iff.1 (hsym i).restrictScalars).2)
+    (a := fun i ↦ ‖a i‖) (by simpa using ha) hsum hreal t
 
 /-- **The contraction principle in tail form.** Let `Z i` be finitely many independent random
 vectors in a real or complex normed space, each field-symmetric. For scalars with `‖a i‖ ≤ 1`
@@ -153,9 +154,10 @@ theorem measure_lt_norm_sum_smul_le [MeasurableAdd₂ E] [MeasurableConstSMul �
     (hind : iIndepFun Z μ)
     (hsym : ∀ i, SymmetricLaw 𝕜 (Z i) μ) {a : ι → 𝕜} (ha : ∀ i, ‖a i‖ ≤ 1) (t : ℝ) :
     μ {ω | t < ‖∑ i, a i • Z i ω‖} ≤ 2 * μ {ω | t < ‖∑ i, Z i ω‖} :=
-  measure_lt_norm_sum_smul_le_of_aemeasurable_sum hind hsym
-    (fun b ↦ (Finset.measurable_sum univ fun i _ ↦
-      (measurable_pi_apply i).const_smul (b i)).aemeasurable) ha t
+  measure_lt_norm_sum_smul_le_of_aemeasurable_sum hind hsym ha
+    (Finset.measurable_sum univ fun i _ ↦ measurable_pi_apply i).aemeasurable
+    (Finset.measurable_sum univ fun i _ ↦
+      (measurable_pi_apply i).const_smul (↑‖a i‖ : 𝕜)).aemeasurable t
 
 /-- **The contraction principle in tail form** for almost everywhere strongly measurable
 summands in a space whose σ-algebra contains the open sets, which need not be separable. Let
@@ -174,12 +176,14 @@ theorem measure_lt_norm_sum_smul_le_of_aestronglyMeasurable (hind : iIndepFun Z 
   have : BorelSpace E := ⟨rfl⟩
   replace hind : iIndepFun Z μ := hind.comp (fun _ ↦ id) fun _ ↦ hid
   replace hsym (i : ι) : SymmetricLaw 𝕜 (Z i) μ := symmetricLaw_iff.2 (hsym' i)
-  refine measure_lt_norm_sum_smul_le_of_aemeasurable_sum hind hsym (fun b ↦ ?_) ha t
-  -- Transfer the weighted sum to the coordinate process under the joint law.
+  -- Transfer both sums to the coordinate process under the joint law.
   have hm : AEMeasurable (fun ω i ↦ Z i ω) μ := .of_eval fun i ↦ (hZ i).aemeasurable
   have hd := (hasLaw_map hm).identDistrib HasLaw.id
-  have hb := hd.comp (Measurable.of_eval fun i ↦ (measurable_pi_apply i).const_smul (b i))
-  exact (hb.finsetSum univ fun i _ ↦ (hZ i).const_smul (b i)).aemeasurable_snd
+  have hb := hd.comp (Measurable.of_eval fun i ↦
+    (measurable_pi_apply i).const_smul (↑‖a i‖ : 𝕜))
+  exact measure_lt_norm_sum_smul_le_of_aemeasurable_sum hind hsym ha
+    (hd.finsetSum univ fun i _ ↦ hZ i).aemeasurable_snd
+    (hb.finsetSum univ fun i _ ↦ (hZ i).const_smul (↑‖a i‖ : 𝕜)).aemeasurable_snd t
 
 /-- **The contraction principle in moment form.** Let `Z i` be finitely many independent
 field-symmetric, almost everywhere strongly measurable random vectors in a real or complex

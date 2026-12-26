@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Module.RCLike.Real
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Module.Basic
 
@@ -270,9 +271,7 @@ theorem norm_sum_fin_smul_le_of_antitone {E : Type*} [SeminormedAddCommGroup E] 
     rcases k with _ | k
     · simpa using hB
     · let i : Fin n := ⟨k, hk⟩
-      have hmap : range (k + 1) = (Iic i).map Fin.valEmbedding := by
-        simpa only [Fin.map_valEmbedding_Iic] using Nat.range_succ_eq_Iic k
-      rw [hmap, sum_map]
+      rw [← Fin.sum_Iic_eq_sum_range v i]
       simpa [v] using hx i
   have hw : AntitoneOn w (Set.Iio n) := by
     intro i hi j hj hij

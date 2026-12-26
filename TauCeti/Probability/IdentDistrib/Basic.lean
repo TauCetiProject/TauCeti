@@ -326,12 +326,9 @@ theorem finsetSum {Ω Ω' ι E : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω
     (hX : ∀ i ∈ s, AEStronglyMeasurable (fun ω ↦ X ω i) μ) :
     IdentDistrib (fun ω ↦ ∑ i ∈ s, X ω i) (fun ω ↦ ∑ i ∈ s, Y ω i) μ ν := by
   have hcoord (i : ι) (hi : i ∈ s) :
-      AEStronglyMeasurable (fun z : ι → E ↦ z i) (μ.map X) := by
-    have hm := (hX i hi).aestronglyMeasurable_id_map
-    have heq : (μ.map X).map (fun z ↦ z i) = μ.map (fun ω ↦ X ω i) :=
-      AEMeasurable.map_map_of_aemeasurable (measurable_pi_apply i).aemeasurable h.aemeasurable_fst
-    rw [← heq] at hm
-    exact hm.comp_aemeasurable (measurable_pi_apply i).aemeasurable
+      AEStronglyMeasurable (fun z : ι → E ↦ z i) (μ.map X) :=
+    (((hasLaw_map h.aemeasurable_fst).identDistrib HasLaw.id).comp
+      (measurable_pi_apply i)).aestronglyMeasurable_snd (hX i hi)
   exact h.comp_of_aemeasurable (Finset.aestronglyMeasurable_fun_sum s hcoord).aemeasurable
 
 variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
