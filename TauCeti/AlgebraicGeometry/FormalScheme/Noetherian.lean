@@ -56,6 +56,8 @@ noetherian (EGA I, Ch. 0, 7.2.6).
   subschemes, which are noetherian when quasi-compact (`isNoetherian_restrict`).
 * `TauCeti.FormalScheme.isNoetherianRing_stalk`: the stalks of a locally noetherian formal scheme
   are noetherian local rings.
+* `TauCeti.FormalScheme.IsAffineOpen.flat_germ`: for an affine formal open `U` of a locally
+  noetherian formal scheme, the maps from `Γ(X, U)` to the stalks at the points of `U` are flat.
 * `TauCeti.FormalScheme.isOpen_setOf_germ_mem_nonZeroDivisors`: the locus where a section is a
   nonzerodivisor is open.
 * `TauCeti.FormalScheme.isLocallyNoetherian_toFormalScheme_iff`,
@@ -232,6 +234,31 @@ noetherian. -/
 theorem IsAffineOpen.isNoetherianRing [X.IsLocallyNoetherian] {U : Opens X}
     (hU : X.IsAffineOpen U) : IsNoetherianRing (X.presheaf.obj (op U)) :=
   isLocallyNoetherian_iff_forall_isAffineOpen.mp ‹_› U hU
+
+/-- For an affine formal open `U` of a locally noetherian formal scheme and `x ∈ U`, the map
+`Γ(X, U) → O_{X, x}` taking germs is flat. -/
+theorem IsAffineOpen.flat_germ [X.IsLocallyNoetherian] {U : Opens X} (hU : X.IsAffineOpen U)
+    {x : X} (hx : x ∈ U) : (X.presheaf.germ U x hx).hom.Flat := by
+  obtain ⟨B, _, _, _, _, f, hf, hU⟩ := (isAffineOpen_def X U).mp hU
+  have := isNoetherianRing_of_isOpenImmersion f
+  obtain ⟨z, rfl⟩ : x ∈ Set.range f.base := hU ▸ hx
+  -- the germ of a section over the preimage of `U`, which is all of `Spf B`, is a flat map
+  have hflat (V : Opens (Spf B)) (hV : V = ⊤) (hz : z ∈ V) :
+      ((Spf B).presheaf.germ V z hz).hom.Flat := by
+    subst hV
+    exact Spf.flat_germ_top z
+  have hc : IsIso (f.c.app (op U)) := PresheafedSpace.IsOpenImmersion.c_iso' f.toHom ⊤
+    (Opens.ext (hU.symm.trans Set.image_univ.symm))
+  let e := LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv f z
+  have h : (X.presheaf.germ U (f.base z) hx).hom = e.symm.toRingHom.comp
+      (((Spf B).presheaf.germ ((Opens.map f.base).obj U) z hx).hom.comp (f.c.app (op U)).hom) :=
+    RingHom.ext fun s ↦ ((RingEquiv.symm_apply_eq e).mpr
+      ((LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv_apply f z _).trans
+        (LocallyRingedSpace.stalkMap_germ_apply f U z hx s)).symm).symm
+  have hpre : f.base ⁻¹' (U : Set X) = Set.univ := Set.preimage_eq_univ_iff.mpr hU.le
+  rw [h]
+  exact .comp (.comp (.of_bijective (ConcreteCategory.bijective_of_isIso (f.c.app (op U))))
+    (hflat _ (Opens.ext hpre) hx)) (.of_bijective e.symm.bijective)
 
 /-- The source of an open immersion into a locally noetherian formal scheme is locally
 noetherian. -/
