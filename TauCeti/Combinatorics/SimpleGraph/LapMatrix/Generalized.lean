@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 import Mathlib.LinearAlgebra.Matrix.IsDiag
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 
 /-!
 # Generalized Laplacians
@@ -78,7 +79,7 @@ theorem isGeneralizedLaplacian_bot_iff [DecidableEq V] :
 theorem isGeneralizedLaplacian_lapMatrix [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] : G.IsGeneralizedLaplacian (G.lapMatrix ℝ) where
   isHermitian := G.isHermitian_lapMatrix ℝ
-  neg_of_adj x y h := by simp [lapMatrix, degMatrix, h.ne, h]
-  eq_zero_of_not_adj x y hne h := by simp [lapMatrix, degMatrix, hne, h]
+  neg_of_adj x y h := by simp [G.lapMatrix_apply_of_ne h.ne, h]
+  eq_zero_of_not_adj x y hne h := by simp [G.lapMatrix_apply_of_ne hne, h]
 
 end SimpleGraph

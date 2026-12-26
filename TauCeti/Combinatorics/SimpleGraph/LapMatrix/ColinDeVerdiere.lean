@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Generalized
 import Mathlib.Analysis.Matrix.PosDef
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 
@@ -142,6 +142,12 @@ def colinDeVerdiereMatrices (G : SimpleGraph V) : Set (Matrix V V ℝ) :=
   {M | ∃ hM : G.IsGeneralizedLaplacian M,
     #{i | hM.isHermitian.eigenvalues i < 0} = 1 ∧ G.HasStrongArnold M}
 
+/-- Every Colin de Verdière matrix is a generalized Laplacian. -/
+theorem isGeneralizedLaplacian_of_mem_colinDeVerdiereMatrices
+    (hM : M ∈ G.colinDeVerdiereMatrices) : G.IsGeneralizedLaplacian M := by
+  obtain ⟨h, _⟩ := hM
+  exact h
+
 /-- Membership in the Colin de Verdière matrices, for any proof that the matrix is symmetric. -/
 theorem mem_colinDeVerdiereMatrices_iff (hM : M.IsHermitian) : M ∈ G.colinDeVerdiereMatrices ↔
     G.IsGeneralizedLaplacian M ∧ #{i | hM.eigenvalues i < 0} = 1 ∧ G.HasStrongArnold M :=
@@ -225,7 +231,7 @@ theorem colinDeVerdiereMatrices_nonempty [Nonempty V] (G : SimpleGraph V) :
   set M := G.lapMatrix ℝ + diagonal d with hMdef
   have hM := hL.isHermitian
   have hneg := hM.one_le_card_neg_eigenvalues_of_diag_neg (v := v)
-    (by simp [hMdef, d, lapMatrix, degMatrix])
+    (by simp [hMdef, d, lapMatrix_apply_self])
   have hpos := hM.card_le_card_pos_eigenvalues_add_one v fun x hxv hx ↦ by
     have hd : diagonal d *ᵥ x = x := by
       ext y
@@ -235,7 +241,7 @@ theorem colinDeVerdiereMatrices_nonempty [Nonempty V] (G : SimpleGraph V) :
     rw [hMdef, add_mulVec, hd, dotProduct_add]
     exact add_pos_of_nonneg_of_pos
       (by simpa using (G.posSemidef_lapMatrix ℝ).dotProduct_mulVec_nonneg x)
-      ((dotProduct_self_nonneg x).lt_of_ne' (dotProduct_self_eq_zero.not.2 hx))
+      ((dotProduct_self_pos_iff (v := x)).2 hx)
   -- At most one eigenvalue is not positive and at least one is negative, so none is zero.
   have hsplit := card_filter_add_card_filter_not (s := univ) fun i ↦ 0 < hM.eigenvalues i
   rw [card_univ] at hsplit

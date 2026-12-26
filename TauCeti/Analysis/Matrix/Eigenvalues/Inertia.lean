@@ -320,15 +320,36 @@ theorem card_neg_eigenvalues_le_rank (hG : G.IsHermitian) :
   exact card_le_card (monotone_filter_right _ fun _ _ ↦ ne_of_lt)
 
 open Finset in
-open scoped ComplexOrder in
-/-- A Hermitian matrix with a negative diagonal entry has a negative eigenvalue. -/
-theorem one_le_card_neg_eigenvalues_of_diag_neg (hG : G.IsHermitian) {v : ι} (hv : G v v < 0) :
-    1 ≤ #{i | hG.eigenvalues i < 0} := by
+/-- A negative value of the Hermitian form guarantees a negative eigenvalue. -/
+theorem one_le_card_neg_eigenvalues_of_re_dotProduct_neg (hG : G.IsHermitian) {x : ι → 𝕜}
+    (hx : RCLike.re (star x ⬝ᵥ G *ᵥ x) < 0) : 1 ≤ #{i | hG.eigenvalues i < 0} := by
   by_contra h
   simp only [not_le, Nat.lt_one_iff, card_eq_zero, filter_eq_empty_iff, mem_univ, not_lt,
     true_imp_iff] at h
   have hpos := hG.posSemidef_iff_eigenvalues_nonneg.2 fun i ↦ by simpa using h (x := i)
-  exact hv.not_ge hpos.diag_nonneg
+  exact hx.not_ge (hpos.re_dotProduct_nonneg x)
+
+open Finset in
+open scoped ComplexOrder in
+/-- A Hermitian matrix with a negative diagonal entry has a negative eigenvalue. -/
+theorem one_le_card_neg_eigenvalues_of_diag_neg (hG : G.IsHermitian) {v : ι} (hv : G v v < 0) :
+    1 ≤ #{i | hG.eigenvalues i < 0} := by
+  apply hG.one_le_card_neg_eigenvalues_of_re_dotProduct_neg (x := Pi.single v 1)
+  simpa [Pi.star_single, single_dotProduct, mulVec_single] using (RCLike.neg_iff.mp hv).1
+
+open Finset in
+/-- The dimension of a subspace on which the Hermitian form is positive definite is bounded
+by the number of positive eigenvalues. -/
+theorem finrank_le_card_pos_eigenvalues (hG : G.IsHermitian) {W : Submodule 𝕜 (ι → 𝕜)}
+    (hW : ∀ x ∈ W, x ≠ 0 → 0 < RCLike.re (star x ⬝ᵥ G *ᵥ x)) :
+    finrank 𝕜 W ≤ #{i | 0 < hG.eigenvalues i} := by
+  have h := hG.neg.finrank_le_card_eigenvalues₀_lt (θ := 0) (W := W)
+    fun x hx hx0 ↦ by simpa [neg_mulVec] using hW x hx hx0
+  have hrev : #{i | hG.neg.eigenvalues₀ i < 0} = #{i | 0 < hG.eigenvalues₀ i} := by
+    simp only [hG.eigenvalues₀_neg, neg_lt_zero, card_filter]
+    exact Equiv.sum_comp Fin.revPerm fun i ↦ if 0 < hG.eigenvalues₀ i then 1 else 0
+  rw [hrev, ← hG.card_eigenvalues_eq_card_eigenvalues₀ (0 < ·), Fintype.card_subtype] at h
+  exact h
 
 open Finset in
 /-- **Codimension one.** If the form of the Hermitian matrix `G` is positive at the nonzero
@@ -337,14 +358,9 @@ theorem card_le_card_pos_eigenvalues_add_one (hG : G.IsHermitian) (v : ι)
     (h : ∀ x : ι → 𝕜, x v = 0 → x ≠ 0 → 0 < RCLike.re (star x ⬝ᵥ G *ᵥ x)) :
     Fintype.card ι ≤ #{i | 0 < hG.eigenvalues i} + 1 := by
   let p : (ι → 𝕜) →ₗ[𝕜] 𝕜 := LinearMap.proj v
-  have hW := hG.neg.finrank_le_card_eigenvalues₀_lt (θ := 0) (W := LinearMap.ker p)
-    fun x hx hx0 ↦ by simpa [neg_mulVec] using h x hx hx0
+  have hW := hG.finrank_le_card_pos_eigenvalues (W := LinearMap.ker p) h
   have hrange := (LinearMap.range p).finrank_le
   have hsum := p.finrank_range_add_finrank_ker
-  have hrev : #{i | hG.neg.eigenvalues₀ i < 0} = #{i | 0 < hG.eigenvalues₀ i} := by
-    simp only [hG.eigenvalues₀_neg, neg_lt_zero, card_filter]
-    exact Equiv.sum_comp Fin.revPerm fun i ↦ if 0 < hG.eigenvalues₀ i then 1 else 0
-  rw [hrev, ← hG.card_eigenvalues_eq_card_eigenvalues₀ (0 < ·), Fintype.card_subtype] at hW
   rw [finrank_self] at hrange
   rw [finrank_fintype_fun_eq_card] at hsum
   omega
