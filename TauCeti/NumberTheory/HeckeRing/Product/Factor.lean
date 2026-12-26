@@ -281,9 +281,7 @@ private theorem prodQuotientAlgEquiv_tensorTopAlgEquiv_tmul (f : 𝕋 (⊤ : Sub
     (f' : 𝕋 (⊤ : Submonoid G') H' R) :
     prodQuotientAlgEquiv R (tensorTopAlgEquiv R (f ⊗ₜ f')) =
       f • MonoidAlgebra.mapAlgHom (G' ⧸ H') (Algebra.ofId R _) (quotientAlgEquiv H' R f') := by
-  rw [prodQuotientAlgEquiv, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply, AlgEquiv.trans_apply,
-    Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul, AlgEquiv.toAlgHom_apply,
-    AlgEquiv.toAlgHom_apply, AlgEquiv.coe_refl, id_eq, MonoidAlgebra.tensorCommAlgEquiv_tmul]
+  simp [prodQuotientAlgEquiv, MonoidAlgebra.tensorCommAlgEquiv_tmul]
 
 /-- `prodQuotientAlgEquiv` sends the double coset of `(g, g')` to `[H g H]` times the class of
 `g'`. -/
@@ -311,10 +309,8 @@ theorem coeff_prodQuotientAlgEquiv_apply_mk (F : 𝕋 (⊤ : Submonoid (G × G')
   | add _ _ ih₁ ih₂ =>
     rw [map_add, map_add, MonoidAlgebra.coeff_add, _root_.add_apply, add_apply, ih₁, ih₂, add_apply]
   | tmul f f' =>
-    rw [prodQuotientAlgEquiv_tensorTopAlgEquiv_tmul, MonoidAlgebra.coeff_smul, _root_.smul_apply,
-      MonoidAlgebra.coeff_mapAlgHom, coeff_quotientAlgEquiv_apply,
-      HeckeCoset.quotientEquiv_symm_mk, smul_eq_mul, Algebra.ofId_apply, ← Algebra.commutes,
-      ← Algebra.smul_def, smul_apply, tensorTopAlgEquiv_tmul_apply_mk,
+    simp [prodQuotientAlgEquiv_tensorTopAlgEquiv_tmul, tensorTopAlgEquiv_tmul_apply_mk,
+      MonoidAlgebra.coeff_mapAlgHom, Algebra.ofId_apply, ← Algebra.commutes, ← Algebra.smul_def,
       _root_.mul_comm]
 
 /-- `prodQuotientAlgEquiv` sends the Hecke ring of the first factor to the constants. -/

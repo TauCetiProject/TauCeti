@@ -268,13 +268,6 @@ theorem heckeLinearEquiv_inv_similitudeUnit :
   exact congrArg (HeckeCosetModule.single R · 1)
     (HeckeCoset.mk_congr_val (HeckeAntiInvolution.inv_bar _ _))
 
-omit [Finite W] in
-/-- The valuation of `q ^ n` in `ℚ_q` is `n`. -/
-private theorem valuation_padicPrimeUnit_zpow (n : ℤ) :
-    ((padicPrimeUnit q ^ n : ℚ_[q]ˣ) : ℚ_[q]).valuation = n := by
-  rw [← Padic.toAdd_normalizedValuation_eq_valuation, map_zpow, normalizedValuation_padicPrimeUnit,
-    toAdd_zpow, toAdd_ofAdd, smul_eq_mul, mul_one]
-
 /-- **The Laurent presentation**: the spherical Hecke ring of the similitude group at a split prime
 is the Laurent polynomial algebra over that of the unitary group. The variable is `U_q`
 (`laurentAlgEquiv_similitudeUnit`), and the constants are the functions supported on unit
@@ -317,7 +310,7 @@ theorem coeff_laurentAlgEquiv_apply_mk (F : SimilitudeHeckeRing W m q R) (n : �
         (HeckeCoset.mk (unitaryInt W m q) (unitaryInt W m q) g) =
       F (HeckeCoset.mk (similitudeInt W m q) (similitudeInt W m q)
         ⟨(g, padicPrimeUnit q ^ n), Submonoid.mem_top _⟩) := by
-  rw [← coeff_laurentAlgEquiv_valuation_apply_mk, valuation_padicPrimeUnit_zpow]
+  simpa using coeff_laurentAlgEquiv_valuation_apply_mk W m q R F g (padicPrimeUnit q ^ n)
 
 /-- **`laurentAlgEquiv` sends `U_q ^ n` to `T ^ n`**, for every integer `n`. -/
 @[simp]
@@ -327,8 +320,7 @@ theorem laurentAlgEquiv_similitudeUnit_zpow (n : ℤ) :
   have h : HeckeCosetModule.single R (HeckeCoset.mk (unitaryInt W m q) (unitaryInt W m q)
       ⟨1, Submonoid.mem_top _⟩) 1 = 1 := by
     rw [HeckeCosetModule.one_def, HeckeCoset.one_def]
-  rw [val_similitudeUnit_zpow, laurentAlgEquiv_single_mk, valuation_padicPrimeUnit_zpow, h,
-    map_one, one_mul]
+  simp [val_similitudeUnit_zpow, h]
 
 /-- **`laurentAlgEquiv` sends `U_q` to the variable `T`.** -/
 @[simp]
