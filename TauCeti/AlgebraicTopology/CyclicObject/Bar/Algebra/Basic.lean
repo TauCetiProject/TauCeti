@@ -211,6 +211,7 @@ variable {R}
 /-- Morphisms out of a term of the cyclic bar construction agree if they agree on pure tensors. -/
 lemma hom_ext {M : ModuleCat.{max u v} R} {f g : (algebraCyclicBar R A).obj (op a) ⟶ M}
     (h : ∀ x, f.hom (mk R x) = g.hom (mk R x)) : f = g :=
+  -- `mk R x` is `tprod R x` by definition.
   ModuleCat.hom_ext (PiTensorProduct.ext (MultilinearMap.ext h))
 
 /-- A morphism of `Λ` acts on pure tensors through any morphism of `Λ_∞` representing it. -/
@@ -296,8 +297,8 @@ private lemma algebraCyclicBarMapApp_mk (φ : A →ₐ[R] B) {a : CyclicCategory
     (x : Fin (a.len + 1) → A) : (algebraCyclicBarMapApp φ a).hom (mk R x) = mk R (φ ∘ x) := by
   rw [algebraCyclicBarMapApp, ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
     LinearMap.comp_apply, objIso_hom_mk, ModuleCat.hom_ofHom, map_tprod]
-  -- The values of `φ.toLinearMap` are those of `φ` by definition.
-  exact objIso_inv_tprod R _
+  simp only [AlgHom.toLinearMap_apply]
+  exact objIso_inv_tprod R (φ ∘ x)
 
 /-- The morphism of cyclic modules induced by a homomorphism of algebras, applying it to every
 factor of a pure tensor. -/
@@ -383,10 +384,11 @@ lemma toPrecyclicIso_hom_naturality {B : Type v} [Ring B] [Algebra R B] (φ : A 
   refine PrecyclicObject.hom_ext fun n ↦ hom_ext fun x ↦ ?_
   rw [PrecyclicObject.comp_app, PrecyclicObject.comp_app, toPrecyclicIso_hom_app,
     toPrecyclicIso_hom_app, CyclicObject.toPrecyclicMap_app]
+  have h := precyclicBarMap_app_tprod (φ : A →ₙₐ[R] B) n x
+  rw [AlgHom.coe_toNonUnitalAlgHom] at h
   -- Restriction to `Δ` keeps the components of a morphism of cyclic modules by definition.
   exact (congrArg _ (algebraCyclicBarMap_app_mk φ x)).trans <| (objIso_hom_mk R _).trans <|
-    (precyclicBarMap_app_tprod (φ : A →ₙₐ[R] B) n x).symm.trans
-      (congrArg _ (objIso_hom_mk R x).symm)
+    h.symm.trans (congrArg _ (objIso_hom_mk R x).symm)
 
 section Hochschild
 
@@ -491,6 +493,7 @@ lemma hochschildSimplicialIso_hom_naturality {B : Type u} [Ring B] [Algebra k B]
     (hochschildSimplicialIso_hom_app_tmul_tprod _ _).trans <| .trans (congrArg (mk k) ?_) <|
       (algebraCyclicBarMap_app_mk φ _).symm.trans
         (congrArg _ (hochschildSimplicialIso_hom_app_tmul_tprod a₀ x).symm)
+  rw [AlgHom.toLinearMap_apply]
   exact (Fin.comp_cons φ a₀ x).symm
 
 end Hochschild
@@ -541,6 +544,7 @@ tensor products of pure tensors. -/
 lemma tensor_hom_ext {a : CyclicCategory} {M : ModuleCat.{u} k}
     {f g : (algebraCyclicBar k A).obj (op a) ⊗ (algebraCyclicBar k B).obj (op a) ⟶ M}
     (h : ∀ x y, f.hom (mk k x ⊗ₜ mk k y) = g.hom (mk k x ⊗ₜ mk k y)) : f = g :=
+  -- `mk k x` is `tprod k x` by definition.
   ModuleCat.hom_ext <| TensorProduct.ext <| PiTensorProduct.ext <| MultilinearMap.ext fun x ↦
     PiTensorProduct.ext <| MultilinearMap.ext fun y ↦ h x y
 

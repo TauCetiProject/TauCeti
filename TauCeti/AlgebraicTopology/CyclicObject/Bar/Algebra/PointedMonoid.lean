@@ -330,7 +330,8 @@ def isColimitLinearWeightPart (k : Type u) [CommRing k] (w : PointedMonoidWeight
         (reducedCyclicBarLinearIso k P).hom) :=
   have := ((ModuleCat.reducedFreeAdj k).whiskerRight CyclicCategoryᵒᵖ).isLeftAdjoint
   (isColimitCofanMkObjOfIsColimit ((Functor.whiskeringRight _ _ _).obj (reducedFree k)) _ _
-    (isColimitWeightPart w)).ofIsoColimit (Cofan.ext (reducedCyclicBarLinearIso k P) fun _ ↦ rfl)
+    (isColimitWeightPart w)).ofIsoColimit
+      (Cofan.ext (reducedCyclicBarLinearIso k P) fun _ ↦ by simp)
 
 /-- **The weight decomposition of the splitting over a base ring.** The cyclic bar construction of
 `k(P)` over `R` is the coproduct of the tensor products of the cyclic bar construction of `k` over
@@ -348,7 +349,7 @@ def isColimitTensorWeightPart (R k : Type u) [CommRing R] [CommRing k] [Algebra 
         ((evaluation _ _).obj a ⋙ tensorLeft ((algebraCyclicBar R k).obj a)))
   (isColimitCofanMkObjOfIsColimit ((Functor.whiskeringRight _ _ _).obj (reducedFree R) ⋙
     tensorLeft (algebraCyclicBar R k)) _ _ (isColimitWeightPart w)).ofIsoColimit
-      (Cofan.ext (reducedCyclicBarTensorIso R k P) fun _ ↦ rfl)
+      (Cofan.ext (reducedCyclicBarTensorIso R k P) fun _ ↦ by simp)
 
 end reducedCyclicBar
 
@@ -438,7 +439,7 @@ def reducedCyclicBar.isColimitHomologyWeightPart {W : Type w} [AddCommMonoid W] 
   (isColimitCofanMkObjOfIsColimit
     (ConnesCyclicObject.toSimplicial _ ⋙ SimplicialObject.reducedHomology k n) _ _
       (isColimitWeightPart w)).ofIsoColimit
-        (Cofan.ext (reducedCyclicBarHomologyIso k P n) fun _ ↦ rfl)
+        (Cofan.ext (reducedCyclicBarHomologyIso k P n) fun _ ↦ by simp)
 
 end Homology
 

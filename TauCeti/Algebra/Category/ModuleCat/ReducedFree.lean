@@ -143,14 +143,14 @@ def reducedFreeAdj : reducedFree R ⊣ forgetToPointed R :=
           left_inv f := reducedFree_hom_ext fun x ↦ reducedFreeDesc_mk _ x
           right_inv f := Pointed.Hom.ext (funext fun x ↦ reducedFreeDesc_mk f x) }
       homEquiv_naturality_left_symm f g := reducedFree_hom_ext fun x ↦ by
-        rw [ModuleCat.hom_comp, LinearMap.comp_apply, reducedFree_map_mk]
-        exact (reducedFreeDesc_mk _ x).trans (reducedFreeDesc_mk g _).symm }
+        dsimp only [Equiv.coe_fn_symm_mk]
+        rw [ModuleCat.hom_comp, LinearMap.comp_apply, reducedFree_map_mk, reducedFreeDesc_mk,
+          reducedFreeDesc_mk, Pointed.Hom.comp_toFun', Function.comp_apply] }
 
 @[simp]
 lemma reducedFreeAdj_homEquiv_apply_toFun (f : (reducedFree R).obj X ⟶ M) (x : X) :
     ((reducedFreeAdj R).homEquiv X M f).toFun x = f.hom (reducedFreeMk x) := by
-  rw [reducedFreeAdj, Adjunction.mkOfHomEquiv_homEquiv]
-  rfl
+  rw [reducedFreeAdj, Adjunction.mkOfHomEquiv_homEquiv, Equiv.coe_fn_mk]
 
 @[simp]
 lemma reducedFreeAdj_homEquiv_symm_apply (f : X ⟶ (forgetToPointed R).obj M) :
