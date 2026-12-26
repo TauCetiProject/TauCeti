@@ -19,10 +19,11 @@ integer scalar actions.
 The linear map underlying an identity or composite nonunital algebra homomorphism is exposed by
 `NonUnitalAlgHom.toLinearMap_id` and `NonUnitalAlgHom.toLinearMap_comp`.
 
-A square-preserving linear map gives a homomorphism by
-`AddHomClass.map_mul_of_map_mul_self` when the target admits cancellation and injective
-doubling. Using `NonUnitalAlgHom.inverse`, bijectivity is equivalent to having a two-sided
-inverse in the same category of maps.
+When multiplication in both `A` and `B` is commutative, `LinearMap.toNonUnitalAlgHomOfMapMulSelf`
+bundles a square-preserving linear map from `A` to `B` as a nonunital algebra homomorphism.
+It uses `AddHomClass.map_mul_of_map_mul_self`, which requires cancellative addition and
+injective doubling in `B`. Using `NonUnitalAlgHom.inverse`, bijectivity is equivalent to having
+a two-sided inverse in the same category of maps.
 -/
 
 public section
@@ -69,8 +70,8 @@ variable {R A B : Type*} [Semiring R]
   [NonUnitalNonAssocCommSemiring A] [Module R A]
   [NonUnitalNonAssocCommSemiring B] [IsLeftCancelAdd B] [Module R B]
 
-/-- Bundle a square-preserving linear map as a multiplicative map when addition cancels
-and doubling is injective in the target. -/
+/-- Bundle a square-preserving linear map as a nonunital algebra homomorphism when multiplication
+in both `A` and `B` is commutative, addition in `B` cancels and doubling in `B` is injective. -/
 def LinearMap.toNonUnitalAlgHomOfMapMulSelf (f : A →ₗ[R] B)
     (h₂ : IsSMulRegular B (2 : ℕ)) (hsq : ∀ x, f (x * x) = f x * f x) : A →ₙₐ[R] B where
   __ := f.toDistribMulActionHom
@@ -80,6 +81,13 @@ def LinearMap.toNonUnitalAlgHomOfMapMulSelf (f : A →ₗ[R] B)
 theorem LinearMap.toNonUnitalAlgHomOfMapMulSelf_apply (f : A →ₗ[R] B)
     (h₂ : IsSMulRegular B (2 : ℕ)) (hsq : ∀ x, f (x * x) = f x * f x) (x : A) :
     f.toNonUnitalAlgHomOfMapMulSelf h₂ hsq x = f x := (rfl)
+
+/-- Bundling a square-preserving linear map preserves its underlying linear map. -/
+@[simp]
+theorem LinearMap.toLinearMap_toNonUnitalAlgHomOfMapMulSelf (f : A →ₗ[R] B)
+    (h₂ : IsSMulRegular B (2 : ℕ)) (hsq : ∀ x, f (x * x) = f x * f x) :
+    (f.toNonUnitalAlgHomOfMapMulSelf h₂ hsq).toLinearMap = f :=
+  LinearMap.ext fun _ ↦ (rfl)
 
 end Squares
 

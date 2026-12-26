@@ -72,6 +72,11 @@ The linear map `Pi.algebraMap ι R S : (ι → R) →ₗ[R] (ι → S)` applies 
 coordinate (`TauCeti.piAlgebraMap_apply`). Mathlib's `Pi.algebraMap_apply` is instead about the
 algebra map `R → (ι → A)` of the product algebra.
 
+For algebras without a unit or associativity, `Pi.evalNonUnitalAlgHom`, `NonUnitalAlgHom.pi`
+and `NonUnitalAlgHom.single` lift the ring maps `Pi.evalNonUnitalRingHom`, `NonUnitalRingHom.pi`
+and `NonUnitalRingHom.single`. The projections recover the components of a pairing and send
+each inclusion to the identity on its own factor and to zero on the others.
+
 ## Main definitions
 
 * `AlgEquiv.mul_symm_single_one`: multiplication by a split algebra element on a coordinate
@@ -97,10 +102,6 @@ algebra map `R → (ι → A)` of the product algebra.
   whose matrix on some basis has unit determinant is bijective.
 * `Pi.single_one_eq_algebraMap_comp`: a standard basis vector of `ι → A` is the image of a
   standard basis vector of `ι → R`.
-
-For algebras without a unit or associativity, evaluation, pairing and inclusion lift
-`Pi.evalNonUnitalRingHom`, `NonUnitalRingHom.pi` and `NonUnitalRingHom.single`.
-The projection equations characterize the pairing and distinguish the factors.
 -/
 
 public section
