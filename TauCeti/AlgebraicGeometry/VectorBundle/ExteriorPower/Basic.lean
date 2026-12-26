@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.LocallyFree
-public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.FiniteType
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Quasicoherent
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Stalk

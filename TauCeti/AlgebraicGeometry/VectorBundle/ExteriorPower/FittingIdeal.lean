@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
+import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.FiniteType
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Cokernel
 import TauCeti.RingTheory.FittingIdeal.ExteriorPower
 import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Basic
@@ -53,7 +54,7 @@ local instance {M N : X.Modules} [M.IsFinitePresentation] [N.IsFinitePresentatio
     (cokernel (C := X.Modules) (extPower(X, n).map f)).IsQuasicoherent :=
   isQuasicoherent_cokernel (X := X) (extPower(X, n).map f)
 
-local instance {M N : X.Modules} [N.IsLocallyFree] [N.IsFinitePresentation] (f : M ⟶ N) :
+local instance {M N : X.Modules} [N.IsFinitePresentation] (f : M ⟶ N) :
     (cokernel (C := X.Modules) (extPower(X, n).map f)).IsFiniteType :=
   isFiniteType_cokernel (X := X) (extPower(X, n).map f)
 

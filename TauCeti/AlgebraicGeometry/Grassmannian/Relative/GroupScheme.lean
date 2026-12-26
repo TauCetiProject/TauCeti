@@ -37,7 +37,7 @@ type the locus is proper over `X`, as a closed subscheme of the relative Grassma
 (`AlgebraicGeometry.Scheme.Modules.isProper_grassmannianToBase`); instance inference finds this.
 When `π_* 𝒪_G` is of finite presentation, for instance when `π` is finite and locally of finite
 presentation, the locus is locally of finite presentation over `X`
-(`CategoryTheory.Over.locallyOfFinitePresentation_grassmannianHopfIdealLocus_toBase`).
+(`CategoryTheory.Over.locallyOfFinitePresentation_subschemeι_grassmannianHopfIdealLocus_toBase`).
 
 ## Main definitions
 
@@ -52,8 +52,8 @@ presentation, the locus is locally of finite presentation over `X`
 * `CategoryTheory.Over.grassmannianHopfIdealLocus_le_ker_toSchemeHom_comp_iff`: **the universal
   property on points**; a point over an affine open `U` lies in the locus exactly when its image in
   `A ⊗[Γ(X, U)] Γ(G ×_X Spec Γ(X, U), ⊤)` underlies a two-sided Hopf ideal.
-* `CategoryTheory.Over.locallyOfFinitePresentation_grassmannianHopfIdealLocus_toBase`: the locus is
-  locally of finite presentation over `X` when `π_* 𝒪_G` is of finite presentation.
+* `CategoryTheory.Over.locallyOfFinitePresentation_subschemeι_grassmannianHopfIdealLocus_toBase`:
+  the locus is locally of finite presentation over `X` when `π_* 𝒪_G` is of finite presentation.
 
 ## References
 
@@ -135,7 +135,7 @@ theorem grassmannianHopfIdealLocus_le_ker_toSchemeHom_comp_iff (U : X.affineOpen
 presentation, for instance a group scheme finite and locally of finite presentation over `X`
 (`AlgebraicGeometry.Scheme.Hom.isFinitePresentation_pushforwardStructureAlgebra`), is locally of
 finite presentation over `X`. -/
-instance locallyOfFinitePresentation_grassmannianHopfIdealLocus_toBase
+instance locallyOfFinitePresentation_subschemeι_grassmannianHopfIdealLocus_toBase
     [G.hom.pushforwardStructureAlgebra.X.IsFinitePresentation] :
     LocallyOfFinitePresentation ((G.grassmannianHopfIdealLocus k).subschemeι ≫
       Scheme.Modules.grassmannianToBase G.hom.pushforwardStructureAlgebra.X k) := by

@@ -36,7 +36,7 @@ of Hopf ideals `CategoryTheory.Over.grassmannianHopfIdealLocus G k` of `G(k, π_
 carries the universal subgroup `CategoryTheory.Over.grassmannianUniversalSubgroup G k`, is
 projective over `X`. When `π` is moreover locally of finite presentation, `π_* 𝒪_G` is of finite
 presentation and the locus is moreover locally of finite presentation over `X`
-(`CategoryTheory.Over.locallyOfFinitePresentation_grassmannianHopfIdealLocus_toBase`).
+(`CategoryTheory.Over.locallyOfFinitePresentation_subschemeι_grassmannianHopfIdealLocus_toBase`).
 
 ## Main results
 
