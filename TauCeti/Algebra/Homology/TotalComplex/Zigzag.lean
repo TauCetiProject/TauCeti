@@ -23,9 +23,9 @@ the diagonal `i + q = m` only. A *zigzag* is a cocycle of the total complex whos
 given row `t` vanish. When `t ≤ m`, its ends lie in rows `0` and `t`.
 
 Suppose that the horizontal cohomology modules of the rows of positive index form exact complexes in
-the vertical direction, and that the complexes `i ↦ Hᵗ(K.X i)` of vertical cohomology modules are
-exact outside one column `n`. For `n + t = m`, every degree-`m` cohomology class
-of the bottom row has a representative at the bottom of a zigzag. Every degree-`n` cocycle of
+the vertical direction, and that for every `q` the complex `i ↦ H^q(K.X i)` of vertical cohomology
+modules is exact outside the same column `n`. For `n + t = m`, every degree-`m` cohomology
+class of the bottom row has a representative at the bottom of a zigzag. Every degree-`n` cocycle of
 `i ↦ Hᵗ(K.X i)` occurs at the top of a zigzag. One end is a coboundary exactly when the other is.
 Thus zigzags relate the cohomology of the bottom row in degree `m` to that of `i ↦ Hᵗ(K.X i)` in
 degree `n`. The four results use exactness on individual diagonals. For a short exact sequence of
@@ -39,7 +39,6 @@ on every row, and `HomologicalComplex₂.quasiIso_totalCoaugmentation`, which ne
 ## Main definitions
 
 * `HomologicalComplex₂.totalD`: the total differential on families of elements.
-* `HomologicalComplex₂.verticalHomology`: the complex of vertical homology objects.
 * `HomologicalComplex₂.zigzag`: the submodule of the zigzags.
 
 ## Main results
@@ -57,8 +56,8 @@ on every row, and `HomologicalComplex₂.quasiIso_totalCoaugmentation`, which ne
 
 * R. Bott, L. W. Tu, *Differential Forms in Algebraic Topology*, GTM 82, Springer, 1982, Sections 8,
   9 and 14 (zigzags in a double complex).
-* A. Dress, *Zur Spectralsequenz von Faserungen*, Invent. Math. 3 (1967), 172–178 (the bicomplex to
-  which these statements are applied).
+* A. Dress, *Zur Spectralsequenz von Faserungen*, Invent. Math. 3 (1967), 172–178 (a bicomplex
+  with vertical cohomology in a single column for the Serre spectral sequence).
 -/
 
 public section
@@ -106,6 +105,7 @@ lemma total_d_ιTotal_apply [K.HasTotal (ComplexShape.up ℕ)] (i q : ℕ) (x : 
 /-- The horizontal differential squares to zero. -/
 @[simp] lemma dh_dh (i q : ℕ) (x : (K.X i).X q) : K.dh (i + 1) q (K.dh i q x) = 0 := by
   rw [dh_apply, dh_apply]
+  -- At q the composite acts by successive application and the zero chain map acts by zero.
   exact ConcreteCategory.congr_hom (HomologicalComplex.congr_hom (K.d_comp_d i (i + 1) (i + 2)) q) x
 
 /-- The signed vertical differential squares to zero. -/
@@ -160,15 +160,18 @@ lemma totalD_apply (z : ∀ i q, (K.X i).X q) (i q : ℕ) :
     K.totalD z i q = K.fromLeft z i q + K.fromBelow z i q := (rfl)
 
 /-- The total differential vanishes at the corner. -/
-@[simp] lemma totalD_zero_zero (z : ∀ i q, (K.X i).X q) : K.totalD z 0 0 = 0 := add_zero _
+@[simp] lemma totalD_zero_zero (z : ∀ i q, (K.X i).X q) : K.totalD z 0 0 = 0 := by
+  simp [totalD_apply]
 
 /-- The total differential on the bottom row. -/
 @[simp] lemma totalD_succ_zero (z : ∀ i q, (K.X i).X q) (i : ℕ) :
-    K.totalD z (i + 1) 0 = K.dh i 0 (z i 0) := add_zero _
+    K.totalD z (i + 1) 0 = K.dh i 0 (z i 0) := by
+  simp [totalD_apply]
 
 /-- The total differential on the first column. -/
 @[simp] lemma totalD_zero_succ (z : ∀ i q, (K.X i).X q) (q : ℕ) :
-    K.totalD z 0 (q + 1) = K.dv 0 q (z 0 q) := zero_add _
+    K.totalD z 0 (q + 1) = K.dv 0 q (z 0 q) := by
+  simp [totalD_apply]
 
 /-- The total differential away from the edges. -/
 @[simp] lemma totalD_succ_succ (z : ∀ i q, (K.X i).X q) (i q : ℕ) :
@@ -277,7 +280,7 @@ lemma mem_moduleCatClassGraph_zero_iff_fromBelow {i q : ℕ} {c : (K.X i).X q} :
     (c, 0) ∈ (K.X i).moduleCatClassGraph q ↔ ∃ x, c = K.fromBelow x i q := by
   rcases q with _ | q
   · exact CochainComplex.mem_moduleCatClassGraph_zero_zero_iff.trans
-      ⟨fun h ↦ ⟨0, h⟩, fun ⟨_, h⟩ ↦ h⟩
+      ⟨fun h ↦ ⟨0, by simpa using h⟩, fun ⟨_, h⟩ ↦ by simpa using h⟩
   · refine CochainComplex.mem_moduleCatClassGraph_succ_zero_iff.trans
       ⟨fun ⟨y, hy⟩ ↦ ⟨K.singleFamily i q ((-1 : ℤ) ^ i • y), ?_⟩,
         fun ⟨x, hx⟩ ↦ ⟨(-1 : ℤ) ^ i • x i q, by rw [map_zsmul, hx, fromBelow_succ, dv_apply]⟩⟩
@@ -293,7 +296,7 @@ lemma mem_moduleCatClassGraph_zero_iff_fromLeft {i q : ℕ} {c : (K.X i).X q} :
     (c, 0) ∈ (K.flip.X q).moduleCatClassGraph i ↔ ∃ x, c = K.fromLeft x i q := by
   rcases i with _ | i
   · exact CochainComplex.mem_moduleCatClassGraph_zero_zero_iff.trans
-      ⟨fun h ↦ ⟨0, h⟩, fun ⟨_, h⟩ ↦ h⟩
+      ⟨fun h ↦ ⟨0, by simpa using h⟩, fun ⟨_, h⟩ ↦ by simpa using h⟩
   · refine CochainComplex.mem_moduleCatClassGraph_succ_zero_iff.trans
       ⟨fun ⟨y, hy⟩ ↦ ⟨K.singleFamily i q y, ?_⟩,
         fun ⟨x, hx⟩ ↦ ⟨x i q, by rw [flip_d_apply, hx, fromLeft_succ]⟩⟩
@@ -385,8 +388,9 @@ end Vertical
 
 /-! ### Zigzags -/
 
-/-- A vertical cocycle at a point of exactness is the total differential of a family which vanishes,
-with its total differential, above its row. -/
+/-- At a point of exactness, a vertical cocycle whose horizontal coboundary is a vertical
+coboundary is the entry at `(i, q)` of the total differential of a family that vanishes,
+along with its total differential, above row `q`. -/
 private lemma exists_totalD_eq_of_exactAt {i q : ℕ} (h : (K.verticalHomology q).ExactAt i)
     {c : (K.X i).X q} (hc : K.dv i q c = 0) (he : ∃ e, K.dh i q c = K.fromBelow e (i + 1) q) :
     ∃ w, (∀ i' q', q < q' → w i' q' = 0) ∧ (∀ i' q', q < q' → K.totalD w i' q' = 0) ∧
@@ -680,7 +684,7 @@ variable {K' K'' : HomologicalComplex₂ (ModuleCat.{v} R) (ComplexShape.up ℕ)
 lemma f_f_fromBelow (f : K ⟶ K') (z : ∀ i q, (K.X i).X q) (i q : ℕ) :
     (f.f i).f q (K.fromBelow z i q) = K'.fromBelow (fun i q ↦ (f.f i).f q (z i q)) i q := by
   rcases q with _ | q
-  · exact map_zero _
+  · simp
   · rw [fromBelow_succ, fromBelow_succ, dv_apply, dv_apply, map_zsmul,
       HomologicalComplex.Hom.comm_apply]
 
@@ -688,14 +692,23 @@ lemma f_f_fromBelow (f : K ⟶ K') (z : ∀ i q, (K.X i).X q) (i q : ℕ) :
 lemma f_f_fromLeft (f : K ⟶ K') (z : ∀ i q, (K.X i).X q) (i q : ℕ) :
     (f.f i).f q (K.fromLeft z i q) = K'.fromLeft (fun i q ↦ (f.f i).f q (z i q)) i q := by
   rcases i with _ | i
-  · exact map_zero _
+  · simp
   · rw [fromLeft_succ, fromLeft_succ, dh_apply, dh_apply]
+    -- At q each composite in the commutative square acts by successive application.
     exact (ConcreteCategory.congr_hom (HomologicalComplex.congr_hom (f.comm i (i + 1)) q) _).symm
 
 /-- A morphism of bicomplexes commutes with the total differentials. -/
 lemma f_f_totalD (f : K ⟶ K') (z : ∀ i q, (K.X i).X q) (i q : ℕ) :
     (f.f i).f q (K.totalD z i q) = K'.totalD (fun i q ↦ (f.f i).f q (z i q)) i q := by
   rw [totalD_apply, totalD_apply, map_add, f_f_fromLeft, f_f_fromBelow]
+
+/-- A morphism of bicomplexes carries a zigzag to a zigzag on the same diagonal. -/
+lemma map_mem_zigzag (f : K ⟶ K') {m t : ℕ} {z : ∀ i q, (K.X i).X q}
+    (hz : z ∈ K.zigzag m t) : (fun i q ↦ (f.f i).f q (z i q)) ∈ K'.zigzag m t := by
+  obtain ⟨hs, hc⟩ := mem_zigzag_iff.mp hz
+  refine mem_zigzag_iff.mpr ⟨fun i q h ↦ ?_, fun i q h ↦ ?_⟩
+  · rw [hs i q h, map_zero]
+  · rw [← f_f_totalD, hc i q h, map_zero]
 
 /-- **Zigzags and connecting maps.** Let `K → K' → K''` be a short exact sequence of bicomplexes,
 let `z` be a zigzag of `K''` and let `y` be a vertical cocycle of `K'` which lifts the top end of

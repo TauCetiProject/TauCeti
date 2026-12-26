@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Nat.Even
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
+public import TauCeti.Algebra.Homology.ShortComplex.Exact
 
 /-!
 # Exactness at a monomorphic or epimorphic differential
@@ -32,22 +33,6 @@ public section
 
 open CategoryTheory Limits ZeroObject
 
-/-- A short complex is exact if its second map is a monomorphism. -/
-lemma CategoryTheory.ShortComplex.exact_of_mono_g {C : Type*} [Category* C]
-    [HasZeroMorphisms C] [HasZeroObject C] (S : ShortComplex C) [Mono S.g] : S.Exact :=
-  ⟨ShortComplex.HomologyData.ofIsLimitKernelFork _
-    ((cancel_mono S.g).1 (by simp)) _
-    (zeroKernelOfCancelZero _ fun Z g hg ↦ (cancel_mono S.g).1 (by simpa using hg)),
-    Limits.isZero_zero C⟩
-
-/-- A short complex is exact if its first map is a epimorphism. -/
-lemma CategoryTheory.ShortComplex.exact_of_epi_f {C : Type*} [Category* C]
-    [HasZeroMorphisms C] [HasZeroObject C] (S : ShortComplex C) [Epi S.f] : S.Exact :=
-  ⟨ShortComplex.HomologyData.ofIsColimitCokernelCofork _
-    ((cancel_epi S.f).1 (by simp)) _
-    (zeroCokernelOfZeroCancel _ fun Z g hg ↦ (cancel_epi S.f).1 (by simpa using hg)),
-    Limits.isZero_zero C⟩
-
 namespace HomologicalComplex
 
 variable {C : Type*} [Category* C] [HasZeroMorphisms C] [HasZeroObject C]
@@ -56,16 +41,18 @@ variable {C : Type*} [Category* C] [HasZeroMorphisms C] [HasZeroObject C]
 /-- A complex is exact at the source of a differential which is a monomorphism. -/
 lemma exactAt_of_mono_d (j k : ι) [Mono (K.d j k)] : K.ExactAt j := by
   by_cases hjk : c.Rel j k
-  · exact (K.exactAt_iff' _ j k rfl (c.next_eq' hjk)).2
-      (@ShortComplex.exact_of_mono_g C _ _ _ _ (show Mono (K.d j k) from inferInstance))
+  · have : Mono (K.sc' (c.prev j) j k).g := by dsimp; infer_instance
+    exact (K.exactAt_iff' _ j k rfl (c.next_eq' hjk)).2
+      (ShortComplex.exact_of_mono_g _)
   · -- The differential vanishes, so its source is zero.
     exact ShortComplex.exact_of_isZero_X₂ _ (IsZero.of_mono_eq_zero (K.d j k) (K.shape _ _ hjk))
 
 /-- A complex is exact at the target of a differential which is an epimorphism. -/
 lemma exactAt_of_epi_d (i j : ι) [Epi (K.d i j)] : K.ExactAt j := by
   by_cases hij : c.Rel i j
-  · exact (K.exactAt_iff' i j _ (c.prev_eq' hij) rfl).2
-      (@ShortComplex.exact_of_epi_f C _ _ _ _ (show Epi (K.d i j) from inferInstance))
+  · have : Epi (K.sc' i j (c.next j)).f := by dsimp; infer_instance
+    exact (K.exactAt_iff' i j _ (c.prev_eq' hij) rfl).2
+      (ShortComplex.exact_of_epi_f _)
   · -- The differential vanishes, so its target is zero.
     exact ShortComplex.exact_of_isZero_X₂ _ (IsZero.of_epi_eq_zero (K.d i j) (K.shape _ _ hij))
 

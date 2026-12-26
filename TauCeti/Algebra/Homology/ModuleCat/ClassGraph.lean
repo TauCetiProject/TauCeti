@@ -119,7 +119,7 @@ lemma mem_moduleCatClassGraph_succ_zero_iff {n : ℕ} {x : K.X (n + 1)} :
   HomologicalComplex.mem_moduleCatClassGraph_zero_iff (by simp)
 
 /-- A cochain of degree zero has class zero exactly when it vanishes. -/
-lemma mem_moduleCatClassGraph_zero_zero_iff {x : K.X 0} :
+@[simp] lemma mem_moduleCatClassGraph_zero_zero_iff {x : K.X 0} :
     (x, 0) ∈ K.moduleCatClassGraph 0 ↔ x = 0 := by
   rw [HomologicalComplex.mem_moduleCatClassGraph_zero_iff rfl]
   refine ⟨?_, fun h ↦ ⟨0, by rw [h, map_zero]⟩⟩

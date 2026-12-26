@@ -24,6 +24,9 @@ first map of an exact `X ⟶ Y ⟶ Z` lifts to an epimorphism onto any kernel of
 
 ## Main results
 
+* `CategoryTheory.ShortComplex.exact_of_mono_g`, `CategoryTheory.ShortComplex.exact_of_epi_f`:
+  a monomorphic second map or an epimorphic first map gives exactness in a category with zero.
+
 * `CategoryTheory.ShortComplex.exact_mk_epi_comp_iff`: `X' ⟶ Y ⟶ Z` with first map `p ≫ f`, for an
   epimorphism `p`, is exact exactly when `X ⟶ Y ⟶ Z` with first map `f` is.
 * `CategoryTheory.ShortComplex.exact_mk_comp_mono_iff`: `X ⟶ Y ⟶ Z'` with second map `g ≫ m`, for a
@@ -38,13 +41,27 @@ public section
 
 namespace CategoryTheory.ShortComplex
 
-open Limits
+open Limits ZeroObject
 
 variable {C : Type*} [Category* C]
 
 section HasZeroMorphisms
 
 variable [HasZeroMorphisms C]
+
+/-- A short complex is exact if its second map is a monomorphism. -/
+lemma exact_of_mono_g [HasZeroObject C] (S : ShortComplex C) [Mono S.g] : S.Exact :=
+  ⟨ShortComplex.HomologyData.ofIsLimitKernelFork _
+    ((cancel_mono S.g).1 (by simp)) _
+    (zeroKernelOfCancelZero _ fun Z g hg ↦ (cancel_mono S.g).1 (by simpa using hg)),
+    Limits.isZero_zero C⟩
+
+/-- A short complex is exact if its first map is an epimorphism. -/
+lemma exact_of_epi_f [HasZeroObject C] (S : ShortComplex C) [Epi S.f] : S.Exact :=
+  ⟨ShortComplex.HomologyData.ofIsColimitCokernelCofork _
+    ((cancel_epi S.f).1 (by simp)) _
+    (zeroCokernelOfZeroCancel _ fun Z g hg ↦ (cancel_epi S.f).1 (by simpa using hg)),
+    Limits.isZero_zero C⟩
 
 /-- Precomposing the first map of a short complex with an epimorphism does not change exactness. -/
 theorem exact_mk_epi_comp_iff {X' X Y Z : C} (p : X' ⟶ X) [Epi p] (f : X ⟶ Y) (g : Y ⟶ Z)
