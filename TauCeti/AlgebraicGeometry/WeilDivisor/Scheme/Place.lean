@@ -21,6 +21,9 @@ scheme-theoretic codimension-one points and abstract function-field places.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.ord_valuation_maximalIdeal_stalk`: at a point whose local ring is a
+  discrete valuation ring, the order for the valuation of the local ring is the scheme-theoretic
+  order of vanishing.
 * `CodimensionOnePoint.toPlace_ord`: the order at the place is the scheme-theoretic order of
   vanishing.
 * `CodimensionOnePoint.toPlace_ordAddMonoidHom`: the corresponding additive order homomorphisms
@@ -46,6 +49,20 @@ universe u
 
 noncomputable section
 
+/-- At a point whose local ring is a discrete valuation ring, the order for the normalized valuation
+of the local ring is the scheme-theoretic order of vanishing. -/
+theorem _root_.AlgebraicGeometry.Scheme.ord_valuation_maximalIdeal_stalk {X : Scheme.{u}}
+    [IsIntegral X] [IsLocallyNoetherian X] (x : X)
+    [IsDiscreteValuationRing (X.presheaf.stalk x)] (f : X.functionField) :
+    ((IsDiscreteValuationRing.maximalIdeal (X.presheaf.stalk x)).valuation X.functionField).ord f =
+      X.ord f x := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp
+  rw [Valuation.ord_eq_iff_valuation_eq_exp_neg _ (by simpa using hf)]
+  have hord := (X.ord_eq_iff (Scheme.coheight_eq_one_of_isDiscreteValuationRing (x := x)) hf).mp rfl
+  simp only [_root_.AlgebraicGeometry.Scheme.ordHom, Ring.ordFrac_eq_valuation_inv] at hord
+  rw [← inv_inj, hord, WithZero.exp_neg, inv_inv, WithZero.exp_eq_coe_ofAdd]
+
 namespace CodimensionOnePoint
 
 variable {k : Type u} [Field k] {X : Scheme.{u}} [IsIntegral X] [X.Over (Spec (.of k))]
@@ -57,15 +74,7 @@ vanishing. -/
 theorem toPlace_ord (x : CodimensionOnePoint X)
     [IsDiscreteValuationRing (X.presheaf.stalk (x : X))] (f : X.functionField) :
     (X.toPlace (k := k) (x : X)).ord f = X.ord f (x : X) := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · simp
-  · rw [(X.toPlace (k := k) (x : X)).ord_eq_iff_valuation_eq_exp_neg hf,
-      Scheme.toPlace_valuation]
-    have hord := (X.ord_eq_iff x.property hf).mp rfl
-    simp only [_root_.AlgebraicGeometry.Scheme.ordHom,
-      Ring.ordFrac_eq_valuation_inv] at hord
-    rw [← inv_inj, hord]
-    rw [WithZero.exp_neg, inv_inv, WithZero.exp_eq_coe_ofAdd]
+  rw [← Place.ord_valuation, Scheme.toPlace_valuation, Scheme.ord_valuation_maximalIdeal_stalk]
 
 /-- The additive order homomorphism of the place attached to `x` is the scheme-theoretic order
 homomorphism at `x`. -/

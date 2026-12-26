@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
@@ -22,6 +23,8 @@ import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Fiber
 import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 
 /-!
@@ -41,6 +44,11 @@ characterization holds for all proper morphisms with geometrically reduced fibre
 Consequently, if the fibre of `f` at `s` is geometrically connected, then `f` is geometrically
 connected over an open neighbourhood of `s`
 (`AlgebraicGeometry.Scheme.Hom.exists_geometricallyConnected_morphismRestrict`).
+
+Without assuming the fibres geometrically reduced, the points of `S` whose fibre is smooth and
+geometrically connected still form an open set, since the smooth fibres of a proper flat morphism
+lie over an open set; see
+`Scheme.Hom.isOpen_setOf_smooth_and_geometricallyConnected_fiberToSpecResidueField`.
 
 ## References
 
@@ -129,6 +137,29 @@ theorem exists_geometricallyConnected_morphismRestrict [IsLocallyNoetherian S]
   ⟨⟨_, f.isOpen_setOf_geometricallyConnected_fiberToSpecResidueField⟩, hs,
     (geometricallyConnected_iff_forall_fiberToSpecResidueField_of_isPullback
       (isPullback_morphismRestrict f _).flip).mpr fun t ↦ t.property⟩
+
+/-- **The locus of smooth geometrically connected fibres is open.** Let `f : X ⟶ S` be a proper flat
+morphism to a locally Noetherian scheme. The points of `S` whose fibre is smooth and geometrically
+connected form an open set; no condition is imposed on the other fibres. -/
+theorem isOpen_setOf_smooth_and_geometricallyConnected_fiberToSpecResidueField
+    [IsLocallyNoetherian S] [IsProper f] [Flat f] :
+    IsOpen {s : S | Smooth (f.fiberToSpecResidueField s) ∧
+      GeometricallyConnected (f.fiberToSpecResidueField s)} := by
+  -- The smooth fibres lie over an open set `V`, over which `f` is smooth.
+  let V : S.Opens := f.fiberSubsetOpen f.smoothLocus
+  have hV (s : S) : Smooth (f.fiberToSpecResidueField s) ↔ s ∈ V := by
+    rw [f.smooth_fiberToSpecResidueField_iff, f.mem_fiberSubsetOpen]
+    rfl
+  have : Smooth (f ∣_ V) := (f.smooth_restrict_iff_le_fiberSubsetOpen V).mpr le_rfl
+  convert V.ι.isOpenEmbedding.isOpenMap _
+    (f ∣_ V).isOpen_setOf_geometricallyConnected_fiberToSpecResidueField using 1
+  ext s
+  have key (t : V) := fiberToSpecResidueField_iff_of_isPullback
+    (P := @GeometricallyConnected) (isPullback_morphismRestrict f V).flip t
+  constructor
+  · exact fun h ↦ ⟨⟨s, (hV s).1 h.1⟩, (key _).2 h.2, rfl⟩
+  · rintro ⟨t, ht, rfl⟩
+    exact ⟨(hV _).2 t.property, (key t).1 ht⟩
 
 end Scheme.Hom
 
