@@ -46,9 +46,9 @@ arithmetic–geometric mean inequality between the Euclidean length and the norm
 (`finrank_mul_rpow_le_mixedInner_self`) turns this into a lower bound for the squared length,
 `[K : ℚ] (4 ^ r₂ / (|d_K| N(I) ∏_w u_w ^ mult w)²) ^ (1 / [K : ℚ])`
 (`finrank_mul_rpow_le_mixedInner_self_of_mem_mixedDual`). Together with a covering transference
-theorem, which bounds the covering radius of a lattice by the length of its shortest nonzero dual
-vector, this shows that a suitably scaled ideal lattice covers the mixed space, which is how strong
-approximation with explicit radii is proved.
+theorem, which bounds the covering radius of a lattice of dimension `r` by `r / λ₁` for the length
+`λ₁` of its shortest nonzero dual vector, this shows that a suitably scaled ideal lattice covers the
+mixed space, which is how strong approximation with explicit radii is proved.
 
 ## Main definitions
 

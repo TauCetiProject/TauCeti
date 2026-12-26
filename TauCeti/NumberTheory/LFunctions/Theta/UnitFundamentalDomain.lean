@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.NormLeOne
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.Basic
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 
 /-!
 # The unit action on the archimedean parameters
@@ -170,10 +171,8 @@ variable (K) in
 /-- The norm of `(mult w ^ 2)_w` is `16 ^ r₂`: a complex place contributes `(2 ^ 2) ^ 2`. -/
 theorem archNorm_mult_sq :
     archNorm (fun w : InfinitePlace K ↦ (mult w : ℝ) ^ 2) = 16 ^ nrComplexPlaces K := by
-  classical
-  rw [archNorm_apply, prod_eq_prod_mul_prod]
-  simp only [mult_isReal, mult_isComplex, Nat.cast_one, one_pow, Finset.prod_const_one, one_mul,
-    Finset.prod_const, Finset.card_univ, nrComplexPlaces]
+  simp_rw [archNorm_apply, pow_right_comm _ 2, prod_pow, prod_mult_pow_mult K ℝ,
+    pow_right_comm _ _ 2]
   norm_num
 
 @[fun_prop]

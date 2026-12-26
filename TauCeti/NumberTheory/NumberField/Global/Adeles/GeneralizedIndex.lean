@@ -9,15 +9,14 @@ public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import Mathlib.RingTheory.FractionalIdeal.Norm
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
-import TauCeti.RingTheory.FractionalIdeal.Norm
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
+import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteNorm
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
@@ -36,19 +35,8 @@ invertible over `Ô` has index `1`.
 
 * `NumberField.FiniteAdeleRing.genIndex`: the generalised index `𝔸_f →*₀ ℚ`.
 * `NumberField.FiniteAdeleRing.genIndex_units_eq_inv_norm`: `[t] = ‖t‖⁻¹` for a finite idele `t`.
-* `NumberField.FiniteAdeleRing.absNorm_toFractionalIdeal_eq_inv_finprod_norm`: the fractional ideal
-  of a finite idele `t` has absolute norm `(∏ᶠ v, ‖t_v‖)⁻¹`.
-* `NumberField.FiniteAdeleRing.mem_finiteAdelicIdeal_iff_forall_norm_le`: a finite adele `x` lies in
-  the adelic extension of the fractional ideal of `t` exactly when `‖x_v‖ ≤ ‖t_v‖` at every finite
-  place `v`.
-* `NumberField.FiniteAdeleRing.mem_toFractionalIdeal_iff_forall_norm_le`: `a` lies in the
-  fractional ideal of `t` exactly when `‖a‖_v ≤ ‖t_v‖` at every finite place `v`.
 * `NumberField.FiniteAdeleRing.exists_units_forall_norm_apply_eq`: a finite idele with prescribed
   norms of its components.
-* `NumberField.FiniteAdeleRing.exists_forall_norm_sub_le`,
-  `NumberField.FiniteAdeleRing.forall_norm_sub_le_iff_sub_mem`: the elements `a` of `K` with
-  `‖a - c_v‖_v ≤ ‖t_v‖` at every finite place, for a finite adele `c` and a finite idele `t`, form a
-  nonempty coset of the fractional ideal of `t`.
 * `NumberField.FiniteAdeleRing.genIndex_unitsOfAdicCompletion`: the generalised index of a finite
   idele that is `1` away from one place.
 * `TauCeti.GlobalNumberFields.coe_ideleClassNorm_ofFiniteIdele`: the idele class with finite part
@@ -75,10 +63,8 @@ properties `genIndex_eq_cardQuot`, `genIndex_det_map_eq_one` and `genIndex_map` 
 `New.genIndex_eq_card`, `New.genIndex_det_eq_one` and `New.genIndex_star` in the same file; here
 they come from the fractional ideal of a finite idele instead.
 `genIndex_units_eq_inv_norm` is adapted from
-https://github.com/TauCetiProject/TauCeti/pull/47174 by Dharmavati213.
-`exists_forall_norm_sub_le` and `forall_norm_sub_le_iff_sub_mem` are the treatment of the finite
-places in the proof of Lemma 16.3 (pp. 78–79) of OpenAI, *Arithmetic tensor geometry*, December 11,
-2026 edition; not peer reviewed.
+https://github.com/TauCetiProject/TauCeti/pull/47174 by Dharmavati213; the computation of the ideal
+norm in it is now `NumberField.FiniteAdeleRing.absNorm_toFractionalIdeal_eq_inv_finprod_norm`.
 -/
 
 public section
@@ -130,75 +116,7 @@ theorem genIndex_unitsOfAdicCompletion (v : HeightOneSpectrum (𝓞 K)) (u : (v.
 `[t] = ‖t‖⁻¹ = (∏ᶠ v, ‖t_v‖)⁻¹`. -/
 theorem genIndex_units_eq_inv_norm (t : 𝔸ᶠ[K]ˣ) :
     (genIndex K t : ℝ) = ‖(t : 𝔸ᶠ[K])‖⁻¹ := by
-  have hnorm (v : HeightOneSpectrum (𝓞 K)) :
-      ‖(t : 𝔸ᶠ[K]) v‖ = ((Nat.card (𝓞 K ⧸ v.asIdeal) : ℝ) ^ adicOrd t v)⁻¹ := by
-    rw [FinitePlace.norm_adicCompletion_eq_absNorm_zpow v (coe_units_apply_ne_zero t v),
-      adicOrd_def, zpow_neg, inv_inv, Ideal.absNorm_apply, Submodule.cardQuot_apply]
-  rw [FiniteAdeleRing.norm_eq_finprod_of_unit, genIndex_units,
-    ← FractionalIdeal.finprod_zpow_count_units_eq_absNorm (toFractionalIdeal t),
-    ← Rat.coe_castHom,
-    map_finprod (Rat.castHom ℝ) (FractionalIdeal.hasFiniteMulSupport_zpow_count _ _),
-    finprod_congr hnorm, finprod_inv_distrib, inv_inv]
-  simp
-
-/-- The absolute norm of the fractional ideal of a finite idele `t` is `(∏ᶠ v, ‖t_v‖)⁻¹`. -/
-theorem absNorm_toFractionalIdeal_eq_inv_finprod_norm (t : 𝔸ᶠ[K]ˣ) :
-    (FractionalIdeal.absNorm (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) : ℝ) =
-      (∏ᶠ v, ‖(t : 𝔸ᶠ[K]) v‖)⁻¹ := by
-  rw [← genIndex_units, genIndex_units_eq_inv_norm, norm_eq_finprod_of_unit]
-
-/-- **Membership in the adelic ideal of a finite idele, through norms.** A finite adele `x` lies in
-the finite adelic extension of the fractional ideal of the finite idele `t` exactly when
-`‖x_v‖ ≤ ‖t_v‖` at every finite place `v`. -/
-theorem mem_finiteAdelicIdeal_iff_forall_norm_le (t : 𝔸ᶠ[K]ˣ) {x : 𝔸ᶠ[K]} :
-    x ∈ finiteAdelicIdeal (toFractionalIdeal t) ↔
-      ∀ v : HeightOneSpectrum (𝓞 K), ‖x v‖ ≤ ‖(t : 𝔸ᶠ[K]) v‖ := by
-  rw [mem_finiteAdelicIdeal_iff t rfl, mem_integralAdeles]
-  refine forall_congr' fun v ↦ ?_
-  have ht : 0 < ‖(t : 𝔸ᶠ[K]) v‖ := norm_pos_iff.2 (coe_units_apply_ne_zero t v)
-  rw [HeightOneSpectrum.mem_adicCompletionIntegers, ← Valued.toNormedField.norm_le_one_iff,
-    IsDedekindDomain.FiniteAdeleRing.mul_apply, coe_units_inv_apply, norm_mul, norm_inv,
-    inv_mul_le_iff₀ ht, mul_one]
-
-/-- **Membership in the fractional ideal of a finite idele, through norms.** An element `a` of `K`
-lies in the fractional ideal of the finite idele `t` exactly when `‖a‖_v ≤ ‖t_v‖` in the
-completion at every finite place `v`. -/
-theorem mem_toFractionalIdeal_iff_forall_norm_le (t : 𝔸ᶠ[K]ˣ) {a : K} :
-    a ∈ (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) ↔
-      ∀ v : HeightOneSpectrum (𝓞 K), ‖(a : v.adicCompletion K)‖ ≤ ‖(t : 𝔸ᶠ[K]) v‖ := by
-  simp_rw [← algebraMap_mem_finiteAdelicIdeal_iff, mem_finiteAdelicIdeal_iff_forall_norm_le,
-    algebraMap_apply]
-
-/-- **The finite balls of a finite adele meet `K`.** For a finite adele `c` and a finite idele `t`,
-some `y ∈ K` has `‖y - c_v‖_v ≤ ‖t_v‖` at every finite place `v`: `K` is dense in the finite
-adeles (`IsDedekindDomain.FiniteAdeleRing.exists_sub_algebraMap_mem_finiteAdelicIdeal`). -/
-theorem exists_forall_norm_sub_le (c : 𝔸ᶠ[K]) (t : 𝔸ᶠ[K]ˣ) :
-    ∃ y : K, ∀ v : HeightOneSpectrum (𝓞 K),
-      ‖(y : v.adicCompletion K) - c v‖ ≤ ‖(t : 𝔸ᶠ[K]) v‖ := by
-  obtain ⟨y, hy⟩ := exists_sub_algebraMap_mem_finiteAdelicIdeal (toFractionalIdeal t) c
-  refine ⟨y, fun v ↦ ?_⟩
-  simpa only [IsDedekindDomain.FiniteAdeleRing.sub_apply, algebraMap_apply, norm_sub_rev] using
-    (mem_finiteAdelicIdeal_iff_forall_norm_le t).mp hy v
-
-/-- **The finite balls of a finite adele cut out a coset.** Let `c` be a finite adele, `t` a
-finite idele and `y₀ ∈ K` with `‖y₀ - c_v‖_v ≤ ‖t_v‖` at every finite place `v`. Then `a ∈ K` has
-`‖a - c_v‖_v ≤ ‖t_v‖` at every finite place exactly when `a - y₀` lies in the fractional ideal of
-`t`, by the ultrametric inequality. -/
-theorem forall_norm_sub_le_iff_sub_mem {c : 𝔸ᶠ[K]} {t : 𝔸ᶠ[K]ˣ} {y₀ : K}
-    (hy₀ : ∀ v : HeightOneSpectrum (𝓞 K), ‖(y₀ : v.adicCompletion K) - c v‖ ≤ ‖(t : 𝔸ᶠ[K]) v‖)
-    {a : K} :
-    (∀ v : HeightOneSpectrum (𝓞 K), ‖(a : v.adicCompletion K) - c v‖ ≤ ‖(t : 𝔸ᶠ[K]) v‖) ↔
-      a - y₀ ∈ (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) := by
-  rw [mem_toFractionalIdeal_iff_forall_norm_le]
-  refine forall_congr' fun v ↦ ?_
-  have hcoe (b : K) : algebraMap K (v.adicCompletion K) b = b := by
-    simp [HeightOneSpectrum.algebraMap_adicCompletion]
-  have hsub : ((a - y₀ : K) : v.adicCompletion K) = (a : v.adicCompletion K) - y₀ := by
-    rw [← hcoe, map_sub, hcoe, hcoe]
-  rw [hsub]
-  simpa only [Metric.mem_closedBall, dist_eq_norm] using Set.ext_iff.mp
-    (IsUltrametricDist.closedBall_eq_of_mem (mem_closedBall_iff_norm.mpr (hy₀ v)))
-    (a : v.adicCompletion K)
+  rw [genIndex_units, absNorm_toFractionalIdeal_eq_inv_finprod_norm, norm_eq_finprod_of_unit]
 
 /-- **Finite ideles of prescribed norms.** If `R v` is the norm of a nonzero element of the
 completion at every finite place `v`, and `R v = 1` at all but finitely many `v`, then some finite

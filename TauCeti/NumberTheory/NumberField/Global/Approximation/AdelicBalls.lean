@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.Basic
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.TraceDual
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
@@ -32,8 +33,9 @@ mixed space by `R'⁻¹`, so that the infinite balls become balls of radius `1`,
 (`TauCeti.GlobalNumberFields.exists_forall_norm_sub_le_of_forall_exists_mixedInner_sub_le_one`).
 
 Under the hypothesis on the radii, every nonzero vector of the Euclidean dual of `L` has squared
-length at least `r ^ 3` (`TauCeti.GlobalNumberFields.finrank_pow_three_le_mixedInner_self`). This
-is the bound on the dual of a scaled ideal lattice
+length at least `r ^ 3`
+(`TauCeti.GlobalNumberFields.finrank_pow_three_le_mixedInner_self_of_mem_mixedDual`). This is the
+bound on the dual of a scaled ideal lattice
 (`TauCeti.NumberField.mixedEmbedding.finrank_mul_rpow_le_mixedInner_self_of_mem_mixedDual`), with
 `N(𝔟) = (∏_v ‖t_v‖)⁻¹`. A covering transference theorem, which bounds the covering radius of a
 lattice of dimension `r` by `r / λ₁` for the length `λ₁` of the shortest nonzero dual vector, then
@@ -41,8 +43,12 @@ gives the covering radius `r / r ^ (3 / 2) ≤ 1` that the reduction asks for.
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.finrank_pow_three_le_mixedInner_self`: the nonzero vectors of the dual
-  of `L` have squared Euclidean length at least `r ^ 3`.
+* `NumberField.FiniteAdeleRing.exists_forall_norm_sub_le`,
+  `NumberField.FiniteAdeleRing.forall_norm_sub_le_iff_sub_mem`: the elements `a` of `K` with
+  `‖a - c_v‖_v ≤ ‖t_v‖` at every finite place, for a finite adele `c` and a finite idele `t`, form a
+  nonempty coset of the fractional ideal of `t`.
+* `TauCeti.GlobalNumberFields.finrank_pow_three_le_mixedInner_self_of_mem_mixedDual`: the nonzero
+  vectors of the dual of `L` have squared Euclidean length at least `r ^ 3`.
 * `TauCeti.GlobalNumberFields.exists_forall_norm_sub_le_of_forall_exists_mixedInner_sub_le_one`: if
   `L` has covering radius at most `1`, some element of `K` lies in every ball.
 
@@ -60,6 +66,45 @@ open Module IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField Number
   NumberField.mixedEmbedding NumberField.FiniteAdeleRing TauCeti.NumberField.mixedEmbedding
 open scoped NumberField.AdeleRing nonZeroDivisors
 
+namespace NumberField.FiniteAdeleRing
+
+variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Ring.HasFiniteQuotients R]
+  [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- **The finite balls of a finite adele meet `K`.** For a finite adele `c` and a finite idele `t`,
+some `y ∈ K` has `‖y - c_v‖_v ≤ ‖t_v‖` at every finite place `v`. -/
+theorem exists_forall_norm_sub_le (c : 𝔸ᶠ[R, K]) (t : 𝔸ᶠ[R, K]ˣ) :
+    ∃ y : K, ∀ v : HeightOneSpectrum R,
+      ‖(y : v.adicCompletion K) - c v‖ ≤ ‖(t : 𝔸ᶠ[R, K]) v‖ := by
+  -- `K` is dense in the finite adeles
+  obtain ⟨y, hy⟩ := exists_sub_algebraMap_mem_finiteAdelicIdeal (toFractionalIdeal t) c
+  refine ⟨y, fun v ↦ ?_⟩
+  simpa only [IsDedekindDomain.FiniteAdeleRing.sub_apply, algebraMap_apply, norm_sub_rev] using
+    (mem_finiteAdelicIdeal_iff_forall_norm_le t).mp hy v
+
+/-- **The finite balls of a finite adele cut out a coset.** Let `c` be a finite adele, `t` a
+finite idele and `y₀ ∈ K` with `‖y₀ - c_v‖_v ≤ ‖t_v‖` at every finite place `v`. Then `a ∈ K` has
+`‖a - c_v‖_v ≤ ‖t_v‖` at every finite place exactly when `a - y₀` lies in the fractional ideal of
+`t`. -/
+theorem forall_norm_sub_le_iff_sub_mem {c : 𝔸ᶠ[R, K]} {t : 𝔸ᶠ[R, K]ˣ} {y₀ : K}
+    (hy₀ : ∀ v : HeightOneSpectrum R, ‖(y₀ : v.adicCompletion K) - c v‖ ≤ ‖(t : 𝔸ᶠ[R, K]) v‖)
+    {a : K} :
+    (∀ v : HeightOneSpectrum R, ‖(a : v.adicCompletion K) - c v‖ ≤ ‖(t : 𝔸ᶠ[R, K]) v‖) ↔
+      a - y₀ ∈ (toFractionalIdeal t : FractionalIdeal R⁰ K) := by
+  rw [mem_toFractionalIdeal_iff_forall_norm_le]
+  refine forall_congr' fun v ↦ ?_
+  have hcoe (b : K) : algebraMap K (v.adicCompletion K) b = b := by
+    simp [HeightOneSpectrum.algebraMap_adicCompletion]
+  have hsub : ((a - y₀ : K) : v.adicCompletion K) = (a : v.adicCompletion K) - y₀ := by
+    rw [← hcoe, map_sub, hcoe, hcoe]
+  rw [hsub]
+  -- an ultrametric ball is centred at each of its points
+  simpa only [Metric.mem_closedBall, dist_eq_norm] using Set.ext_iff.mp
+    (IsUltrametricDist.closedBall_eq_of_mem (mem_closedBall_iff_norm.mpr (hy₀ v)))
+    (a : v.adicCompletion K)
+
+end NumberField.FiniteAdeleRing
+
 namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K]
@@ -70,7 +115,8 @@ idele and `R'` radii at the infinite places with
 `r ^ r |d_K| ≤ ∏_v ‖t_v‖ · ∏_w R'_w ^ mult w`, where `r = [K : ℚ]` and `d_K` is the discriminant.
 Every nonzero vector of the Euclidean dual of the lattice `R'⁻¹ σ(𝔟)`, for the fractional ideal `𝔟`
 of `t`, has squared Euclidean length at least `r ^ 3`. -/
-theorem finrank_pow_three_le_mixedInner_self {t : 𝔸ᶠ[K]ˣ} {R' : InfinitePlace K → ℝ}
+theorem finrank_pow_three_le_mixedInner_self_of_mem_mixedDual {t : 𝔸ᶠ[K]ˣ}
+    {R' : InfinitePlace K → ℝ}
     (h : (finrank ℚ K : ℝ) ^ finrank ℚ K * |(discr K : ℝ)| ≤
       (∏ᶠ v, ‖(t : 𝔸ᶠ[K]) v‖) * ∏ w, R' w ^ w.mult)
     {y : mixedSpace K}

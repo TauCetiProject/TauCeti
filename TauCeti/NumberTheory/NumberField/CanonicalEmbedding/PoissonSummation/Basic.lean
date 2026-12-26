@@ -207,16 +207,15 @@ theorem exists_pos_le_mixedInner (L : Submodule ℤ (mixedSpace K)) [DiscreteTop
 open NumberField.InfinitePlace in
 /-- **The arithmetic–geometric mean inequality on the mixed space**: the squared Euclidean length
 of `x` is at least `[K : ℚ] (N(x)² / 4 ^ r₂) ^ (1 / [K : ℚ])`, where `N(x) = mixedEmbedding.norm x`
-and `r₂` is the number of complex places. Splitting the term `|z|²` of each complex coordinate `z`
-into two halves `|z|² / 2` writes the squared length as a sum of `[K : ℚ]` terms whose product is
-`N(x)² / 4 ^ r₂`, and the inequality is the arithmetic–geometric mean inequality for them. -/
+and `r₂` is the number of complex places. -/
 theorem finrank_mul_rpow_le_mixedInner_self (x : mixedSpace K) :
     Module.finrank ℚ K * (mixedEmbedding.norm x ^ 2 / 4 ^ nrComplexPlaces K) ^
       (Module.finrank ℚ K : ℝ)⁻¹ ≤ mixedInner K x x := by
   have hn : (0 : ℝ) < Module.finrank ℚ K := by exact_mod_cast Module.finrank_pos
   have hsum : ∑ w : InfinitePlace K, (mult w : ℝ) = Module.finrank ℚ K := by
     exact_mod_cast sum_mult_eq
-  -- weights `mult w` and values `normAtPlace w x ^ 2 / mult w`
+  -- Split the term `|z|²` of each complex coordinate `z` into two halves `|z|² / 2`, that is, use
+  -- weights `mult w` and values `normAtPlace w x ^ 2 / mult w`.
   have hmean := Real.geom_mean_le_arith_mean Finset.univ (fun w ↦ (mult w : ℝ))
     (fun w ↦ normAtPlace w x ^ 2 / mult w) (fun _ _ ↦ Nat.cast_nonneg _) (hsum ▸ hn)
     (fun _ _ ↦ by positivity)
@@ -363,8 +362,7 @@ instance (L : Submodule ℤ (mixedSpace K)) [DiscreteTopology L] [IsZLattice ℝ
 
 open scoped Classical in
 /-- **The dual of a scaled lattice**: multiplying a `ℤ`-submodule `L` of the mixed space by a point
-`u` with nonzero real coordinates multiplies its dual by `u⁻¹`, as multiplication by `u` is
-symmetric for the Euclidean pairing (`mixedInner_mixedSpaceOfRealSpace_mul`). -/
+`u` with nonzero real coordinates multiplies its dual by `u⁻¹`. -/
 theorem mixedDual_map_mulLeft (L : Submodule ℤ (mixedSpace K)) {u : realSpace K}
     (hu : ∀ w, u w ≠ 0) :
     mixedDual K (L.map (LinearMap.mulLeft ℤ (mixedSpaceOfRealSpace u))) =
@@ -378,6 +376,7 @@ theorem mixedDual_map_mulLeft (L : Submodule ℤ (mixedSpace K)) {u : realSpace 
       (by rw [← LinearMap.mulLeft_mul, mul_comm, h1, LinearMap.mulLeft_one])
       (by rw [← LinearMap.mulLeft_mul, h1, LinearMap.mulLeft_one])
   simp only [mixedDual, ← LinearMap.dualSubmodule_eq_bilinFormDualSubmodule _ hid]
+  -- multiplication by `u` is symmetric for the Euclidean pairing
   rw [LinearMap.dualSubmodule_map (mixedInnerBilin K) hid _
     (g := .mulLeft ℤ (mixedSpaceOfRealSpace u)) fun w v ↦ by
       simp [mixedInner_mixedSpaceOfRealSpace_mul]]
