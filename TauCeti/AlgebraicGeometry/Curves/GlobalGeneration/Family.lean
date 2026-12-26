@@ -65,11 +65,8 @@ theorem isGloballyGenerated_residueFiber_of_two_mul_genus_le_eulerDegree
     MorphismProperty.of_isPullback hf inferInstance
   have : GeometricallyConnected (Y ↘ Spec (.of K)) :=
     MorphismProperty.of_isPullback hf inferInstance
-  have : CompactSpace C := compactSpace_of_universallyClosed (C ↘ Spec (.of k))
-  have : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated (C ↘ Spec (.of k))
   exact isGloballyGenerated_of_smooth_of_two_mul_genus_le_eulerDegree (k := K) (L.residueFiber p)
-    (by rwa [finrank_cohomology_trivial_eq_of_isPullback
-      (k := k) (K := K) (X := C) (Y := Y) hf 1])
+    (by rwa [finrank_cohomology_trivial_residueFiber_eq H p 1])
 
 variable [IsNoetherianRing R]
 
