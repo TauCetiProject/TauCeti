@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.Choose.Vandermonde
@@ -190,13 +191,8 @@ theorem pow_mul_sum_range_choose_mul_pow_add_pow_mul_sum_range_choose_mul_pow {R
   clear h
   have hgeom (c d : R) (hcd : c + d = 1) (n : ℕ) :
       c * ∑ k ∈ range (n + 1), d ^ k + d ^ (n + 1) = 1 := by
-    induction n with
-    | zero => simpa using hcd
-    | succ n ih =>
-      calc c * ∑ k ∈ range (n + 1 + 1), d ^ k + d ^ (n + 1 + 1)
-          = c * ∑ k ∈ range (n + 1), d ^ k + d ^ (n + 1) * (c + d) := by
-            rw [sum_range_succ]; ring
-        _ = 1 := by rw [hcd, mul_one, ih]
+    have h := geom_sum₂_mul_add c d (n + 1)
+    rwa [hcd, geom_sum₂_comm, geom_sum₂_with_one, one_pow, mul_comm] at h
   induction m generalizing n with
   | zero => simpa using hgeom a b hab n
   | succ m ihm =>
