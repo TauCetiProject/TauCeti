@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Equations
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Equations.Basic
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!

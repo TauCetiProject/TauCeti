@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -35,6 +35,13 @@ open CategoryTheory AlgebraicGeometry
 universe u
 
 namespace AlgebraicGeometry.Scheme.Modules
+
+/-- Pushforward preserves surjectivity on global sections. -/
+theorem surjective_pushforward_map_app_top {X Y : Scheme.{u}} (f : X ⟶ Y)
+    {M N : X.Modules} (a : M ⟶ N) (ha : Function.Surjective (a.app ⊤)) :
+    Function.Surjective (((pushforward f).map a).app ⊤) := by
+  rw [pushforward_map_app]
+  exact (congrArg (fun U ↦ Function.Surjective (a.app U)) f.preimage_top).mpr ha
 
 /-- A module pushed forward from an open subscheme has only the zero section over a
 disjoint open. -/

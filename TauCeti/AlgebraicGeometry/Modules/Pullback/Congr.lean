@@ -41,6 +41,24 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 universe u
 
+/-- Transposing a morphism after transport along `f = g` agrees with transporting its
+adjunction transpose. -/
+@[reassoc]
+lemma unit_comp_pushforward_map_pullbackCongr_hom_app
+    {X Y : Scheme.{u}} {f g : X ⟶ Y} (h : f = g) {M : Y.Modules} {N : X.Modules}
+    (a : (pullback g).obj M ⟶ N) :
+    (pullbackPushforwardAdjunction f).unit.app M ≫
+        (pushforward f).map ((pullbackCongr h).hom.app M ≫ a) =
+      (pullbackPushforwardAdjunction g).unit.app M ≫ (pushforward g).map a ≫
+        (pushforwardCongr h).inv.app N := by
+  have ht := pullbackPushforwardAdjunction_homEquiv_symm_comp_pushforwardCongr_hom_app h
+    ((pullbackPushforwardAdjunction f).homEquiv M N ((pullbackCongr h).hom.app M ≫ a))
+  rw [Equiv.symm_apply_apply, Iso.inv_hom_id_app_assoc] at ht
+  have he := congrArg ((pullbackPushforwardAdjunction g).homEquiv M N) ht
+  rw [Equiv.apply_symm_apply] at he
+  simpa only [Adjunction.homEquiv_unit, Category.assoc, Iso.hom_inv_id_app, Category.comp_id]
+    using congrArg (· ≫ (pushforwardCongr h).inv.app N) he
+
 /-- The composition isomorphism of pullback for `𝟙 X ≫ f` is the identity comparison
 `pullbackId X` on the pullback along `f`, transported along `𝟙 X ≫ f = f`: the right unitality of
 the pullback pseudofunctor, solved for `pullbackComp`. -/

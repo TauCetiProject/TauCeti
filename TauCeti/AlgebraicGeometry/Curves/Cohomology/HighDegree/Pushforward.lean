@@ -114,12 +114,10 @@ def highDegreePushforward (h : ∀ s : S, letI := f.fiberOverSpecResidueField s
     2 * (finrank (S.residueField s) (Cohomology (trivial (f.fiber s)).obj 1) : ℤ) - 2 <
       L[s].eulerDegree (S.residueField s)) : FiniteLocallyFreeSheaf S := by
   have := SmoothOfRelativeDimension.smooth 1 f
-  refine ⟨(pushforward f).obj L.obj,
-    f.isFiniteLocallyFree_pushforward_of_forall_subsingleton_cohomology_one_fiber L.obj
-      (fun x ↦ L.obj.flat_stalk_over_target f x) (fun s ↦ ?_)⟩
-  have hd := h s
-  exact (subsingleton_cohomology_one_and_fiberCohomologyFinrank_zero_of_two_mul_genus_sub_two_lt
-    (f := f) L s hd).1
+  exact f.sectionBundle L.obj (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property)
+    (iSup_affineOpens_eq_top S) (fun x ↦ L.obj.flat_stalk_over_target f x)
+    (L.subsingletonCohomologyAtChartClosedPoints_of_forall_two_mul_genus_sub_two_lt_eulerDegree
+      (f := f) h)
 
 /-- The section bundle has the ordinary pushforward as its underlying sheaf. -/
 @[simp]
@@ -127,7 +125,7 @@ theorem highDegreePushforward_obj (h : ∀ s : S, letI := f.fiberOverSpecResidue
     2 * (finrank (S.residueField s) (Cohomology (trivial (f.fiber s)).obj 1) : ℤ) - 2 <
       L[s].eulerDegree (S.residueField s)) :
     (L.highDegreePushforward (f := f) h).obj = (pushforward f).obj L.obj :=
-  (rfl)
+  f.sectionBundle_obj ..
 
 /-- The rank at a point is the degree on its residue fibre plus one minus that fibre's genus. -/
 theorem rank_highDegreePushforward (h : ∀ s : S, letI := f.fiberOverSpecResidueField s
@@ -138,8 +136,7 @@ theorem rank_highDegreePushforward (h : ∀ s : S, letI := f.fiberOverSpecResidu
       finrank (S.residueField s) (Cohomology (trivial (f.fiber s)).obj 1) := by
   let := f.fiberOverSpecResidueField s
   have := SmoothOfRelativeDimension.smooth 1 f
-  have hr :=
-    f.rank_pushforward_eq_fiberCohomologyFinrank_of_subsingletonCohomologyAtChartClosedPoints
+  have hr := f.rank_sectionBundle
       L.obj (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property) (iSup_affineOpens_eq_top S)
       (fun x ↦ L.obj.flat_stalk_over_target f x)
       (L.subsingletonCohomologyAtChartClosedPoints_of_forall_two_mul_genus_sub_two_lt_eulerDegree
@@ -189,7 +186,7 @@ theorem highDegreePushforwardFixedRank_obj_obj (h : ∀ s : S, letI := f.fiberOv
       L[s].eulerDegree (S.residueField s) + 1 -
         finrank (S.residueField s) (Cohomology (trivial (f.fiber s)).obj 1) = (r : ℤ)) :
     (L.highDegreePushforwardFixedRank (f := f) h r hr).obj.obj = (pushforward f).obj L.obj :=
-  (rfl)
+  L.highDegreePushforward_obj h
 
 end RelativeCurve
 
@@ -272,8 +269,16 @@ theorem highDegreePushforwardFixedRankOfIsPullback_obj_obj
     (hL : ∀ s : S, letI := f.fiberOverSpecResidueField s
       L[s].eulerDegree (S.residueField s) = d) (hr : d + 1 - C.genus k = (r : ℤ)) :
     (L.highDegreePushforwardFixedRankOfIsPullback H r d hd hL hr).obj.obj =
-      (pushforward f).obj L.obj :=
-  (rfl)
+      (pushforward f).obj L.obj := by
+  have : IsProper f := MorphismProperty.of_isPullback H inferInstance
+  have : SmoothOfRelativeDimension 1 f := MorphismProperty.of_isPullback H inferInstance
+  have : GeometricallyConnected f := MorphismProperty.of_isPullback H inferInstance
+  have : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace (C ↘ Spec (.of k))
+  have : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated (C ↘ Spec (.of k))
+  exact L.highDegreePushforwardFixedRank_obj_obj
+    (L.two_mul_fiber_genus_sub_two_lt_eulerDegree_of_isPullback H
+      (fun s ↦ by simpa only [hL s] using hd)) r
+    (fun s ↦ by simpa only [H.finrank_cohomology_trivial_fiber_one_eq_genus s, hL s] using hr)
 
 end FixedCurve
 

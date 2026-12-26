@@ -41,30 +41,21 @@ free modules.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.Modules.pseudofunctor_associativity_app`,
-  `AlgebraicGeometry.Scheme.Modules.pseudofunctor_left_unitality_app` and
-  `AlgebraicGeometry.Scheme.Modules.pseudofunctor_right_unitality_app`: the coherence conditions
-  of the pullback pseudofunctor, on components;
-* `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfCommSq`: the comparison `t^* r^* ≅ l^* b^*`
-  of composite pullbacks around a commutative square, compatible with pasting squares
-  (`AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfCommSq_vert_comp_hom_app`,
-  `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfCommSq_horiz_comp_hom_app`) and coherent
-  around a cube (`AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfCommSq_cube_comm`), and
-  `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoId`: `f^* g^* ≅ 𝟭` for a section `f` of `g`,
-  with `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoId_inv_app_comp_pullback_map_eq`
-  computing the pullback of a morphism along a composite section in two steps;
-* `AlgebraicGeometry.Scheme.Hom.pullbackIsoPushforwardInv`: along an isomorphism of schemes,
-  pullback is direct image along the inverse, and
-  `AlgebraicGeometry.Scheme.Modules.isEquivalence_pullback` shows it is an equivalence;
-* `AlgebraicGeometry.Scheme.Modules.unit_comp_pushforward_map_pullbackComp_inv_app`: the unit of
-  `(f ≫ g)^* ⊣ (f ≫ g)_*` through the units of `g` and `f`, and
-  `AlgebraicGeometry.Scheme.Modules.unit_comp_pushforwardCongr_hom_app_pushforwardId_hom_app` the
-  unit along a morphism equal to the identity;
+* `pseudofunctor_associativity_app`, `pseudofunctor_left_unitality_app` and
+  `pseudofunctor_right_unitality_app` give the pullback pseudofunctor coherence on components.
+* `pullbackCompIsoOfCommSq` compares composite pullbacks around a square and is compatible with
+  pasting (`pullbackCompIsoOfCommSq_vert_comp_hom_app`,
+  `pullbackCompIsoOfCommSq_horiz_comp_hom_app`) and cubes (`pullbackCompIsoOfCommSq_cube_comm`).
+  For a section, `pullbackCompIsoId` identifies composite pullback with the identity, and
+  `pullbackCompIsoId_inv_app_comp_pullback_map_eq` computes its comparison on morphisms.
+* `Scheme.Hom.pullbackIsoPushforwardInv` identifies pullback with direct image along the inverse;
+  `isEquivalence_pullback` shows that pullback along an isomorphism is an equivalence.
+* `unit_comp_pushforward_map_pullbackComp_inv_app` computes the unit of `(f ≫ g)^* ⊣ (f ≫ g)_*`.
+  `unit_comp_pushforwardCongr_hom_app_pushforwardId_hom_app` handles maps equal to the identity.
 * `pullbackPushforwardAdjunction_homEquiv_symm_homEquiv_symm_of_comm`: transposing along `r` and
   then along `t` across a commutative square `t ≫ r = l ≫ b`;
-* `AlgebraicGeometry.Scheme.Modules.pushforwardToPullback`: for a section `s` of `p`, the morphism
-  `p_* ⟶ s^*`, with `AlgebraicGeometry.Scheme.Modules.unit_comp_pushforwardToPullback_app`
-  computing it on the unit of `p^* ⊣ p_*`;
+* `pushforwardToPullback` gives `p_* ⟶ s^*` for a section `s` of `p`.
+  `unit_comp_pushforwardToPullback_app` computes its composite with the unit of `p^* ⊣ p_*`.
 * `pullbackObjUnitIso` identifies the pulled-back structure sheaf with the structure sheaf.
   It respects identity, composition, equality and, by `pullbackCompIsoOfCommSq_hom_app_unit_comp`,
   the comparison of a commutative square. Its lemma `pullbackObjUnitIso_inv_conj_comp`
@@ -80,19 +71,13 @@ free modules.
   `AlgebraicGeometry.Scheme.Modules.pullbackComp` with the composition isomorphism on the left,
   without its inverse, and `AlgebraicGeometry.Scheme.Modules.inv_δ_comp_pullbackComp_hom_app`, its
   form for invertible tensor comparisons;
-* `AlgebraicGeometry.Scheme.Modules.restrictPullbackIso` identifies the restriction of `f^* M` to
-  an open `W ⊆ f⁻¹ V` with the pullback of `M|_V` along `f.resLE V W e`, naturally in `M`;
-* `AlgebraicGeometry.Scheme.Modules.isZero_pullback_of_isZero_restrict`: a module vanishing on an
-  open pulls back to zero along morphisms with image in that open;
-* `AlgebraicGeometry.Scheme.Modules.isIso_iff_of_isOpenCover`: a morphism of modules is an
-  isomorphism exactly when its pullbacks to the members of an open cover are, and
-  `AlgebraicGeometry.Scheme.Modules.isIso_iff_of_isOpenCover_opensRange` the same for open
-  immersions whose images cover the scheme;
-* `AlgebraicGeometry.Scheme.Modules.pullbackOver`: pullback read on the slice sites over `V` and
-  `f⁻¹ V`, with `pullbackOverUnitIso` and `pullbackOverObjIso` comparing it with the structure
-  sheaves and with the pullback of `𝒪_Y`-modules;
-* `AlgebraicGeometry.Scheme.Modules.restrictOpensRangeIsoFree`: a trivialization of the
-  pullback along an open immersion gives one on its open image;
+* `restrictPullbackIso` identifies restriction of pullback with pullback of the restriction.
+  `isZero_pullback_of_isZero_restrict` applies when the image lies in a vanishing open.
+* `isIso_iff_of_isOpenCover` and `isIso_iff_of_isOpenCover_opensRange` detect isomorphisms
+  on an open cover or on open immersions whose images cover the scheme.
+* `pullbackOver` is pullback on the slice sites over `V` and `f⁻¹ V`.
+  `pullbackOverUnitIso` and `pullbackOverObjIso` compare structure sheaves and module pullbacks.
+* `restrictOpensRangeIsoFree` transfers a trivialization to the open image of an open immersion.
 * `AlgebraicGeometry.Scheme.Modules.ιFree_pullbackObjFreeIso_inv`: through Mathlib's
   `f^* 𝒪_Y^I ≅ 𝒪_X^I`, the pullback of a basis section is the basis section; multiplied by a
   global function `r`, it is the basis section multiplied by the pullback of `r`
@@ -707,6 +692,19 @@ lemma pullbackPushforwardAdjunction_homEquiv_comp {g : Y ⟶ Z} {f : X ⟶ Y}
   simp only [Adjunction.comp_homEquiv, Equiv.trans_apply]
   rw [Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_naturality_right,
     Adjunction.homEquiv_naturality_right]
+
+/-- The transpose of the pulled-back counit through a composite is the pushforward of the unit,
+followed by the pushforward composition comparison. -/
+theorem homEquiv_pullbackComp_inv_app_comp_map_counit {A B C : Scheme.{u}}
+    (j : A ⟶ B) (q : B ⟶ C) (N : B.Modules) :
+    (pullbackPushforwardAdjunction (j ≫ q)).homEquiv _ _
+      ((pullbackComp j q).inv.app _ ≫ (pullback j).map
+        ((pullbackPushforwardAdjunction q).counit.app N)) =
+    (pushforward q).map ((pullbackPushforwardAdjunction j).unit.app N) ≫
+      (pushforwardComp j q).hom.app _ := by
+  simpa [Adjunction.homEquiv_unit] using
+    pullbackPushforwardAdjunction_homEquiv_comp (f := j)
+      ((pullbackPushforwardAdjunction q).counit.app N) (𝟙 _) (𝟙 _)
 
 /-- The isomorphism `(f ≫ g)^* 𝒪_Z ≅ 𝒪_X` is the composite of `f^* (g^* 𝒪_Z ≅ 𝒪_Y)` and
 `f^* 𝒪_Y ≅ 𝒪_X`, through the composition isomorphism of pullback. -/

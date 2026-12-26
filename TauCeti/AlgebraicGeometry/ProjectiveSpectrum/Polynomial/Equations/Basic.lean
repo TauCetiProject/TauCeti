@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Topology
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
-public import Mathlib.RingTheory.Noetherian.Defs
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.HomogeneousLocalization
@@ -21,9 +21,12 @@ every closed subset of polynomial projective space over a Noetherian ring in fin
 variables has this description. The degree bound is uniform over all points, including
 nonclosed points.
 
-Choose finitely many homogeneous generators. On a standard chart, multiply each generator
-by a power of the nonvanishing coordinate to reach the chosen degree. Primality then
-recovers the original generator. Over a field in finitely many variables, the resulting
+Choose finitely many homogeneous generators. For each coordinate, multiply each generator by a
+power of that coordinate to reach the chosen degree. Containment can therefore be checked in
+that degree whenever the target ideal allows cancellation of those powers. Relevant homogeneous
+primes give the zero locus criterion; contractions of ideals in coordinate localizations give
+the scheme-theoretic criterion in `Equations/Recovery.lean`. Over a field in finitely many
+variables, the resulting
 finite-dimensional space of equations can be used to detect projective transformations
 preserving a projective variety. These equations form the submodule
 `Set.vanishingForms` of the forms of that degree.
@@ -50,33 +53,13 @@ theorem exists_forall_le_iff_homogeneous_mem (I : Ideal (MvPolynomial σ R))
     ∃ N : ℕ, ∀ n ≥ N, ∀ x : ProjectiveSpectrum (homogeneousSubmodule σ R),
       I ≤ x.asHomogeneousIdeal.toIdeal ↔
         ∀ f ∈ I, f.IsHomogeneous n → f ∈ x.asHomogeneousIdeal := by
-  classical
-  obtain ⟨S, hS⟩ := (Ideal.IsHomogeneous.iff_exists _ _).mp hI
-  obtain ⟨s, hs, hspan⟩ := Submodule.fg_span_iff_fg_span_finset_subset _ |>.mp (hS ▸ hfg)
-  simp only [Ideal.submodule_span_eq] at hspan
-  have hhom : ∀ f ∈ s, ∃ d, f.IsHomogeneous d := by
-    intro f hf
-    obtain ⟨g, _, rfl⟩ := hs hf
-    exact g.property
-  choose d hd using hhom
-  refine ⟨Finset.univ.sup fun f : s ↦ d f f.property, fun n hn x ↦ ⟨?_, ?_⟩⟩
-  · exact fun h f hf _ ↦ h hf
-  · intro h
-    rw [hS, hspan, Ideal.span_le]
-    intro f hf
-    have hdn : d f hf ≤ n :=
-      (Finset.le_sup (f := fun g : s ↦ d g g.property) (Finset.mem_univ ⟨f, hf⟩)).trans hn
-    obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp
-      ((AlgebraicGeometry.Proj.iSup_basicOpen_eq_top (homogeneousSubmodule σ R) X
-        (irrelevant_eq_span_X σ R).le).ge (TopologicalSpace.Opens.mem_top x))
-    have hfI : f ∈ I := by
-      rw [hS, hspan]
-      exact Ideal.subset_span hf
-    have hmul := h (X i ^ (n - d f hf) * f) (I.mul_mem_left _ hfI)
-      (by simpa only [one_mul, Nat.sub_add_cancel hdn] using
-        (isHomogeneous_X R i).pow (n - d f hf) |>.mul (hd f hf))
-    exact (x.isPrime.mem_or_mem hmul).resolve_left fun hp ↦
-      hi (x.isPrime.mem_of_pow_mem _ hp)
+  obtain ⟨N, hN⟩ := I.exists_forall_le_iff_homogeneous_mem_of_coordinate_power hI hfg
+  refine ⟨N, fun n hn x ↦ ?_⟩
+  obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp
+    ((AlgebraicGeometry.Proj.iSup_basicOpen_eq_top (homogeneousSubmodule σ R) X
+      (irrelevant_eq_span_X σ R).le).ge (TopologicalSpace.Opens.mem_top x))
+  exact hN n hn i x.asHomogeneousIdeal.toIdeal fun k f hf ↦
+    (x.isPrime.mem_or_mem hf).resolve_left fun hp ↦ hi (x.isPrime.mem_of_pow_mem k hp)
 
 /-- In all sufficiently large degrees, the forms of that degree in a finitely generated
 homogeneous ideal cut out exactly its projective zero locus. No radicality or saturation

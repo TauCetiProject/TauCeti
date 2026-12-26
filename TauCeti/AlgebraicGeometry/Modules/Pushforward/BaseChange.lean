@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -29,6 +29,9 @@ quasi-compact quasi-separated `f` and flat `g` is
   `g^* f_* ⟶ f'_* g'^*` of a commutative square;
 * `AlgebraicGeometry.Scheme.Modules.pushforwardBaseChange_eq_mate`: the same morphism as the mate
   of the square of pullback functors;
+* `pushforwardBaseChange_id_app_comp_pushforward_map_pullbackId_hom_app` and
+  `AlgebraicGeometry.Scheme.Modules.isIso_pushforwardBaseChange_id_app`: comparison with the
+  identity pullback isomorphisms, and invertibility for every module sheaf;
 * `AlgebraicGeometry.Scheme.Modules.pullback_map_pushforwardBaseChange_app_comp_counit` and
   `AlgebraicGeometry.Scheme.Modules.pullbackCounitArrowIso`: compatibility with evaluation and
   the isomorphism of evaluation arrows when the base change map is invertible;
@@ -47,6 +50,8 @@ quasi-compact quasi-separated `f` and flat `g` is
   two squares placed side by side is the composite of their base change morphisms, and
   `AlgebraicGeometry.Scheme.Modules.pushforwardBaseChange_congr` compares the base change morphisms
   of squares with equal sides;
+* `pullback_map_pushforward_map_unit_comp_pushforwardBaseChange_app`: compatibility of restriction
+  to a family with base change, through the comparison of pullback functors;
 * `AlgebraicGeometry.Scheme.Modules.pushforwardBaseChange_app_comp_pushforwardToPullback_app`: on a
   square `p₁ ≫ f = p₂ ≫ f` with a common section `s` of `p₁` and `p₂`, such as the diagonal of
   `X ×_S X`, the morphism `p₂_* ⟶ s^*` of `AlgebraicGeometry.Scheme.Modules.pushforwardToPullback`
@@ -221,6 +226,31 @@ lemma pushforwardBaseChange_app_app_pullbackSections (w : CommSq g' f' f g) (M :
   -- the composites and `pullbackSections`.
   exact (congrArg _ (Scheme.Hom.pullbackSections_apply g _ W s)).trans
     (h.trans (congrArg _ (Scheme.Hom.pullbackSections_apply g' M (f ⁻¹ᵁ W) s).symm))
+
+/-- Base change along the identity commutes with the canonical identity pullback isomorphisms. -/
+@[reassoc]
+theorem pushforwardBaseChange_id_app_comp_pushforward_map_pullbackId_hom_app
+    {P S : Scheme.{u}} (p : P ⟶ S) (M : P.Modules) :
+    (pushforwardBaseChange (IsPullback.of_id_fst (f := p)).toCommSq).app M ≫
+        (pushforward p).map ((pullbackId P).hom.app M) =
+      (pullbackId S).hom.app ((pushforward p).obj M) := by
+  refine pullback_hom_ext fun U s ↦ ?_
+  rw [Hom.comp_app, ConcreteCategory.comp_apply, pushforwardBaseChange_app_app_pullbackSections]
+  -- Both composite preimages reduce to `p ⁻¹ᵁ U`, so the restriction is the identity.
+  let F := ((pullback (𝟙 P)).obj M).presheaf
+  let t : Γ(M, p ⁻¹ᵁ U) := s
+  let V := Opposite.op (p ⁻¹ᵁ U)
+  let a : F.obj V := Scheme.Hom.pullbackSections (𝟙 P) M (p ⁻¹ᵁ U) t
+  have ha : F.map (𝟙 V) a = a := congrArg (fun k : F.obj V ⟶ F.obj V ↦ k a) (F.map_id V)
+  exact (congrArg (((pullbackId P).hom.app M).app (p ⁻¹ᵁ U)) ha).trans
+    ((Scheme.Hom.pullbackSections_id M (p ⁻¹ᵁ U) t).trans
+      (Scheme.Hom.pullbackSections_id ((pushforward p).obj M) U s).symm)
+
+/-- The base change comparison along the identity is invertible on every module sheaf. -/
+instance isIso_pushforwardBaseChange_id_app {P S : Scheme.{u}} (p : P ⟶ S) (M : P.Modules) :
+    IsIso ((pushforwardBaseChange (IsPullback.of_id_fst (f := p)).toCommSq).app M) :=
+  IsIso.of_isIso_fac_right
+    (pushforwardBaseChange_id_app_comp_pushforward_map_pullbackId_hom_app p M)
 
 /-- The base change morphism sends the pullback along `g` of a section `s` of `f_* M` over an open
 `W` of `S`, restricted to an open `W' ⊆ g⁻¹ W` of `S'`, to the pullback of `s` along `g'` restricted
@@ -444,5 +474,71 @@ lemma _root_.CategoryTheory.CommSq.pullback_map_pushforwardBaseChange_app_comp
   rw [pushforwardBaseChange_horiz_comp, Iso.hom_inv_id_app_assoc]
 
 end Paste
+
+section Restriction
+
+variable {X P S : Scheme.{u}} (i : X ⟶ P) (p : P ⟶ S) (M : P.Modules)
+
+variable {X' P' T : Scheme.{u}} {i' : X' ⟶ P'} {p' : P' ⟶ T} {g : T ⟶ S}
+  {a : P' ⟶ P} {b : X' ⟶ X} (w : CommSq b i' i a) (v : CommSq a p' p g)
+
+include w v in
+private theorem restriction_comparison :
+    (pullbackCompIsoOfCommSq (w.vert_comp v)).inv.app ((pushforward p).obj M) ≫
+      (pullback b).map ((pullbackComp i p).inv.app _ ≫
+        (pullback i).map ((pullbackPushforwardAdjunction p).counit.app M)) ≫
+      (pullbackCompIsoOfCommSq w).hom.app M =
+    (pullback (i' ≫ p')).map ((pushforwardBaseChange v).app M) ≫
+      (pullbackComp i' p').inv.app _ ≫
+      (pullback i').map ((pullbackPushforwardAdjunction p').counit.app ((pullback a).obj M)) := by
+  -- Replace evaluation after the base change map by the pulled-back counit.
+  have hn := (pullbackComp i' p').hom.naturality ((pushforwardBaseChange v).app M)
+  simp only [Functor.comp_map, Functor.comp_obj] at hn
+  simp only [Functor.comp_obj, Functor.id_obj]
+  rw [← cancel_epi ((pullbackComp i' p').hom.app _), ← reassoc_of% hn,
+    Iso.hom_inv_id_app_assoc, ← Functor.map_comp,
+    pullback_map_pushforwardBaseChange_app_comp_counit]
+  -- Compose the pullback comparisons for the vertically pasted squares.
+  have h := pullbackCompIsoOfCommSq_vert_comp_hom_app w v ((pushforward p).obj M)
+  have h' := (pullbackCompIsoOfCommSq w).hom.naturality
+    ((pullbackPushforwardAdjunction p).counit.app M)
+  simp only [Functor.comp_map, Functor.id_obj, Functor.comp_obj] at h'
+  simp only [Functor.map_comp, Category.assoc]
+  rw [← cancel_epi ((pullback i').map
+    ((pullbackCompIsoOfCommSq v).hom.app ((pushforward p).obj M)))]
+  rw [← Functor.map_comp_assoc (pullback i') ((pullbackCompIsoOfCommSq v).hom.app _)
+    ((pullbackCompIsoOfCommSq v).inv.app _), Iso.hom_inv_id_app, (pullback i').map_id,
+    Category.id_comp]
+  rw [← cancel_epi ((pullbackCompIsoOfCommSq w).hom.app
+    ((pullback p).obj ((pushforward p).obj M))),
+    ← reassoc_of% h, Iso.hom_inv_id_app_assoc]
+  -- The remaining square is naturality of the pullback comparison at the counit.
+  rw [← Functor.map_comp_assoc (pullback b) ((pullbackComp i p).hom.app _)
+    ((pullbackComp i p).inv.app _), Iso.hom_inv_id_app, (pullback b).map_id, Category.id_comp]
+  exact h'
+
+include w v in
+/-- Restricting after base change agrees with base change of the restriction, under the
+canonical pullback comparison of the two restricted module sheaves. -/
+theorem pullback_map_pushforward_map_unit_comp_pushforwardBaseChange_app :
+    (pullback g).map ((pushforward p).map ((pullbackPushforwardAdjunction i).unit.app M) ≫
+      (pushforwardComp i p).hom.app _) ≫
+      (pushforwardBaseChange (w.vert_comp v)).app ((pullback i).obj M) ≫
+      (pushforward (i' ≫ p')).map ((pullbackCompIsoOfCommSq w).hom.app M) =
+    (pushforwardBaseChange v).app M ≫
+      (pushforward p').map ((pullbackPushforwardAdjunction i').unit.app ((pullback a).obj M)) ≫
+      (pushforwardComp i' p').hom.app _ := by
+  rw [← homEquiv_pullbackComp_inv_app_comp_map_counit,
+    ← homEquiv_pullbackComp_inv_app_comp_map_counit, ← Category.assoc]
+  simp only [Functor.id_obj]
+  rw [← (w.vert_comp v).flip.homEquiv_pullbackCompIsoOfCommSq_hom_app_comp_pullback_map,
+    ← Adjunction.homEquiv_naturality_right]
+  simp only [Functor.comp_obj, Category.assoc]
+  rw [← Adjunction.homEquiv_naturality_left,
+    ← pullbackCompIsoOfCommSq_inv_app_eq_flip (w.vert_comp v) ((pushforward p).obj M)]
+  exact congrArg ((pullbackPushforwardAdjunction (i' ≫ p')).homEquiv _ _)
+    (restriction_comparison i p M w v)
+
+end Restriction
 
 end AlgebraicGeometry.Scheme.Modules
