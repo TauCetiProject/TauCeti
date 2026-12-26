@@ -30,7 +30,7 @@ up to its total mass, by its Papangelou intensity, so the intensity determines t
 Conversely, in a space with measurable diagonal the formula determines a measure on finite
 configurations from its mass at the empty configuration: if two measures `Q` and `Q'` satisfy it
 with the same intensity, for all test functions measurable on every tuple space, and
-`a Q{∅} = b Q'{∅}` for finite `a, b ≥ 0`, then `a Q = b Q'`. Indeed the formula with a test function
+`Q{∅} = Q'{∅}`, then `Q = Q'`. Indeed the formula with a test function
 of `X ∪ {ξ}` expresses the part of the measure on the configurations with `n + 1` points through
 the part on those with `n` points.
 
@@ -51,9 +51,8 @@ the part on those with `n` points.
 * `TauCeti.map_eq_configLaw_iff_gnz`: on a countably separated space, the formula characterises
   the normalised configuration law for a weight positive at the empty configuration on a finite
   atomless window.
-* `TauCeti.smul_eq_smul_of_gnz`: measures on finite configurations that satisfy the formula with
-  the same intensity and have proportional masses at `∅`, with ratio `b / a`, satisfy
-  `a Q = b Q'`.
+* `TauCeti.eq_of_gnz`: measures satisfying the same formula agree if their masses at `∅` agree.
+* `TauCeti.gnz_smul`: finite scaling preserves the formula.
 * `TauCeti.gnz_of_hasConfigDensity`: the Georgii–Nguyen–Zessin formula.
 * `TauCeti.ae_eq_of_papangelou_ae_eq`: hereditary densities of the same finite mass with
   almost everywhere equal Papangelou intensities agree almost everywhere.
@@ -248,7 +247,7 @@ theorem eq_of_gnz {Q Q' : Measure (Finset S)} {ν : Measure S}
 omit [MeasurableEq S] in
 /-- The GNZ identity is preserved by finite scaling, even without measurability of the
 outer integrand. -/
-private theorem gnz_smul {Q : Measure (Finset S)} {ν : Measure S}
+theorem gnz_smul {Q : Measure (Finset S)} {ν : Measure S}
     {l : Finset S → S → ℝ≥0∞}
     (hQ : ∀ g : S → Finset S → ℝ≥0∞,
       (∀ n, Measurable fun z : S × (Fin n → S) ↦ g z.1 (toConfig z.2)) →
@@ -258,24 +257,6 @@ private theorem gnz_smul {Q : Measure (Finset S)} {ν : Measure S}
     ∫⁻ x, ∑ ξ ∈ x, g ξ (x.erase ξ) ∂(a • Q) = ∫⁻ ξ, ∫⁻ x, g ξ x * l x ξ ∂(a • Q) ∂ν := by
   simp_rw [lintegral_smul_measure, smul_eq_mul]
   rw [lintegral_const_mul' _ _ ha, hQ g hg]
-
-/-- **The Georgii–Nguyen–Zessin formula determines a measure up to a factor.** Let `Q` and `Q'` be
-measures on finite configurations that satisfy
-`∫ ∑_{ξ ∈ x} g(ξ, x ∖ {ξ}) = ∫ ∫ g(ξ, x) l(x, ξ) dν(ξ)` for the same measure `ν` and the same
-intensity `l`, for all test functions `g` that are measurable on every tuple space.
-If `a` and `b` are finite and `a Q{∅} = b Q'{∅}`, then `a Q = b Q'`. -/
-theorem smul_eq_smul_of_gnz {Q Q' : Measure (Finset S)} {ν : Measure S}
-    {l : Finset S → S → ℝ≥0∞}
-    (hQ : ∀ g : S → Finset S → ℝ≥0∞,
-      (∀ n, Measurable fun z : S × (Fin n → S) ↦ g z.1 (toConfig z.2)) →
-        ∫⁻ x, ∑ ξ ∈ x, g ξ (x.erase ξ) ∂Q = ∫⁻ ξ, ∫⁻ x, g ξ x * l x ξ ∂Q ∂ν)
-    (hQ' : ∀ g : S → Finset S → ℝ≥0∞,
-      (∀ n, Measurable fun z : S × (Fin n → S) ↦ g z.1 (toConfig z.2)) →
-        ∫⁻ x, ∑ ξ ∈ x, g ξ (x.erase ξ) ∂Q' = ∫⁻ ξ, ∫⁻ x, g ξ x * l x ξ ∂Q' ∂ν)
-    {a b : ℝ≥0∞} (ha : a ≠ ∞) (hb : b ≠ ∞) (hab : a * Q {∅} = b * Q' {∅}) :
-    a • Q = b • Q' := by
-  apply eq_of_gnz (gnz_smul hQ ha) (gnz_smul hQ' hb)
-  simpa only [smul_apply, smul_eq_mul] using hab
 
 end Uniqueness
 
@@ -323,13 +304,12 @@ theorem eq_configLaw_of_gnz [MeasurableEq S] (hW : μ W ≠ ∞) (h0 : h ∅ ≠
   have hRtop : R {∅} ≠ ∞ := by
     rw [hRempty]
     finiteness
-  have heq : (1 : ℝ≥0∞) • Q = (Q {∅} / R {∅}) • R := by
-    refine smul_eq_smul_of_gnz (ν := μ.restrict W) (l := l) hQ
+  have heq : Q = (Q {∅} / R {∅}) • R := by
+    refine eq_of_gnz hQ (gnz_smul
       (fun _ hg ↦ lintegral_sum_erase_withDensity_poissonConfigLaw μ
         (f := fun x ↦ (h x : ℝ≥0∞)) hl hlh hg)
-      ENNReal.one_ne_top (ENNReal.div_ne_top (measure_ne_top _ _) hR0) ?_
-    rw [one_mul, ENNReal.div_mul_cancel hR0 hRtop]
-  rw [one_smul] at heq
+      (ENNReal.div_ne_top (measure_ne_top _ _) hR0)) ?_
+    rw [smul_apply, smul_eq_mul, ENNReal.div_mul_cancel hR0 hRtop]
   -- Total mass one identifies the factor as the reciprocal of the normalising constant.
   have hmass : Q {∅} / R {∅} * (∫⁻ x, (h x : ℝ≥0∞) ∂poissonConfigLaw μ W) = 1 := by
     rw [← setLIntegral_univ, ← withDensity_apply _ .univ, ← hR, ← smul_eq_mul,
