@@ -104,13 +104,15 @@ theorem gluingUnit_eq_one_iff :
 
 /-- After rescaling by `x` and `y`, the residual discrepancy is `z` precisely when
 multiplying `z` by the ratio of the two rescalings recovers the original unit. -/
-theorem gluingUnit_rescale_iff (x : Γ(X, ⊤)ˣ) (y : Γ(Y, ⊤)ˣ) (z : Γ(W, ⊤)ˣ) :
+theorem mul_unitsDivHom_eq_gluingUnit_iff (x : Γ(X, ⊤)ˣ) (y : Γ(Y, ⊤)ˣ)
+    (z : Γ(W, ⊤)ˣ) :
+    z * MonoidHom.unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom (x, y) =
+      h.gluingUnit a b ↔
     (pullback i).map (a.hom ≫ globalSectionsSmul _ x) ≫
       (pullbackCompIsoOfCommSq h).hom.app M ≫ globalSectionsSmul _ z =
     (pullbackCompIsoOfCommSq h).hom.app L ≫
-      (pullback j).map (b.hom ≫ globalSectionsSmul _ y) ↔
-    z * MonoidHom.unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom (x, y) =
-      h.gluingUnit a b := by
+      (pullback j).map (b.hom ≫ globalSectionsSmul _ y) := by
+  symm
   simp only [Functor.map_comp, pullback_map_globalSectionsSmul, Category.assoc]
   rw [globalSectionsSmul_naturality_assoc, ← h.gluingUnit_spec_assoc a b]
   simp only [cancel_epi, Functor.comp_obj, ← globalSectionsSmul_mul]
@@ -121,13 +123,21 @@ theorem gluingUnit_rescale_iff (x : Γ(X, ⊤)ˣ) (y : Γ(Y, ⊤)ˣ) (z : Γ(W, 
 
 /-- Rescaling both local identifications divides their comparison unit by the ratio of
 the restrictions of the two rescaling units. -/
-@[simp high] theorem gluingUnit_trans_globalSectionsSmul (x : Γ(X, ⊤)ˣ) (y : Γ(Y, ⊤)ˣ) :
+theorem gluingUnit_trans_globalSectionsSmul (x : Γ(X, ⊤)ˣ) (y : Γ(Y, ⊤)ˣ) :
     h.gluingUnit (a ≪≫ asIso (globalSectionsSmul _ x)) (b ≪≫ asIso (globalSectionsSmul _ y)) =
       h.gluingUnit a b /
         MonoidHom.unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom (x, y) := by
   rw [eq_comm, h.eq_gluingUnit_iff]
   simp only [Iso.trans_hom, asIso_hom]
-  rw [h.gluingUnit_rescale_iff, div_mul_cancel]
+  rw [← h.mul_unitsDivHom_eq_gluingUnit_iff, div_mul_cancel]
+
+/-- For scalar automorphisms the comparison unit is the restriction of `y` divided
+by the restriction of `x`. -/
+@[simp] theorem gluingUnit_globalSectionsSmul (x : Γ(X, ⊤)ˣ) (y : Γ(Y, ⊤)ˣ) :
+    h.gluingUnit (L := M) (asIso (globalSectionsSmul _ x)) (asIso (globalSectionsSmul _ y)) =
+      (MonoidHom.unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom (x, y))⁻¹ := by
+  simpa only [Iso.refl_trans, gluingUnit_refl, one_div] using
+    h.gluingUnit_trans_globalSectionsSmul (L := M) (Iso.refl _) (Iso.refl _) x y
 
 /-- Changing the local identifications preserves the class modulo ratios of units. -/
 theorem gluingUnit_div_mem_range
