@@ -35,35 +35,8 @@ open _root_.AlgebraicGeometry FiniteLocallyFreeSheaf
 
 variable {X : Scheme.{u}} [IsIntegral X] {σ : X ≅ X}
 
-/-- A rational horizontal isomorphism transports the Frobenius image of a local
-lattice into the original generic fiber. -/
-theorem image_frobenius_modifiedLattice {A B : RationalDifferenceConnection σ}
-    (e : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj B) (x : X) :
-    A.toFrobeniusModule.obj.frobenius ''
-        (modifiedLattice (WithRationalHom.fiberIso e) (σ.hom x) : Set _) =
-      (WithRationalHom.fiberIso e).inv.hom '' (modifiedLattice B.connectionIso x : Set _) := by
-  have he : ⇑A.toFrobeniusModule.obj.frobenius ∘ (WithRationalHom.fiberIso e).inv.hom =
-      (WithRationalHom.fiberIso e).inv.hom ∘ B.toFrobeniusModule.obj.frobenius := by
-    rw [WithRationalHom.fiberIso_inv, WithRationalHom.fiberMap_hom]
-    exact funext fun v ↦ (FrobeniusModuleCat.map_frobenius e.inv.hom.hom v).symm
-  rw [modifiedLattice_def, Submodule.map_coe, LinearMap.coe_restrictScalars,
-    ← Set.image_comp, he, Set.image_comp, image_frobenius_localLattice]
-
 variable {A B C : RationalDifferenceConnection σ}
     (e : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj B)
-
-/-- At a regular point the new lattice is the Frobenius image of the new lattice
-at its successor. This condition is also sufficient. -/
-theorem modifiedLattice_connectionIso_eq_iff (x : X) :
-    modifiedLattice B.connectionIso x = B.bundle.localLattice x ↔
-      A.toFrobeniusModule.obj.frobenius ''
-          (modifiedLattice (WithRationalHom.fiberIso e) (σ.hom x) : Set _) =
-        (modifiedLattice (WithRationalHom.fiberIso e) x : Set _) := by
-  let u := WithRationalHom.fiberIso e
-  have hi : Function.LeftInverse u.hom.hom u.inv.hom := Iso.inv_hom_id_apply u
-  rw [image_frobenius_modifiedLattice, modifiedLattice_def (WithRationalHom.fiberIso e),
-    Submodule.map_coe, LinearMap.coe_restrictScalars, hi.injective.image_injective.eq_iff,
-    SetLike.coe_set_eq]
 
 /-- A rational horizontal isomorphism which leaves the lattices outside `s`
 unchanged and makes the target connection regular and invertible on `s`. -/
@@ -155,8 +128,10 @@ theorem exists_regularizesOn_singleton (hX : topologicalKrullDim X ≤ 1) (a : X
   let g : (genericFiber X).obj A.bundle ≅ (genericFiber X).obj F :=
     (finiteProjectiveModules _).isoMk f.symm.toModuleIso
   have hg' (x : X) : modifiedLattice g x = L x := by
-    rw [modifiedLattice_eq_modelLattice]
-    exact h x
+    have he : ((finiteProjectiveModules _).ι.mapIso g.symm).toLinearEquiv = f := by
+      ext v
+      simp [g, Iso.toLinearEquiv_apply, ObjectProperty.ι_map]
+    rw [modifiedLattice_eq_modelLattice, he, h x]
   let e := A.modifyIso g
   have hg (x : X) : modifiedLattice (WithRationalHom.fiberIso e) x = L x := by
     rw [show WithRationalHom.fiberIso e = g from A.fiberIso_modifyIso g]

@@ -46,14 +46,16 @@ theorem mapsTo_localLattice_of_mapsTo_shift
       (WithRationalHom.fiberMap f).hom v ∈ F.bundle.localLattice (σ.hom x)) :
     ∀ v ∈ E.bundle.localLattice x,
       (WithRationalHom.fiberMap f).hom v ∈ F.bundle.localLattice x := by
-  intro v hv
-  obtain ⟨w, hw, rfl⟩ := hE hv
-  have he : (WithRationalHom.fiberMap f).hom (E.toFrobeniusModule.obj.frobenius w) =
-      F.toFrobeniusModule.obj.frobenius ((WithRationalHom.fiberMap f).hom w) := by
+  let φ : ((genericFiber X).obj E.bundle).obj → ((genericFiber X).obj F.bundle).obj :=
+    (WithRationalHom.fiberMap f).hom
+  have h : Function.Semiconj φ E.toFrobeniusModule.obj.frobenius
+      F.toFrobeniusModule.obj.frobenius := by
+    unfold φ
     rw [WithRationalHom.fiberMap_hom]
-    exact FrobeniusModuleCat.map_frobenius f.hom.hom w
-  rw [he]
-  exact hF (hf w hw)
+    exact FrobeniusModuleCat.map_frobenius f.hom.hom
+  have hf' : Set.MapsTo φ (E.bundle.localLattice (σ.hom x)) (F.bundle.localLattice (σ.hom x)) :=
+    fun {_} hv ↦ hf _ hv
+  exact fun _ hv ↦ (h.mapsTo_image_right hf').mono hE hF.image_subset hv
 
 variable [NoetherianSpace X] {S : Set (CodimensionOnePoint X)}
   (hS : ∀ p ∈ Function.periodicPts (CodimensionOnePoint.isoCongr σ),
