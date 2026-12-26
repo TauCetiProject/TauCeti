@@ -133,10 +133,12 @@ section Complete
 variable [UniformSpace H] [IsLeftUniformGroup H] [CompleteSpace H] [T1Space H]
   {K : ℕ → Subgroup H}
 
-/-- **Lang's theorem for a complete filtered group**, reduced to the graded pieces. If modulo
-`K (k + 1)` every element of `K k` can be brought to `1` by an element of `K k`, for all `k`, then
-Lang's theorem holds on `K 0`. The images `σ (K k)` are assumed to shrink to the identity, as they
-do for a continuous `σ`. -/
+/-- **Lang's theorem for a complete filtered group**, reduced to the graded pieces. Let `K` be a
+decreasing sequence of closed subgroups of a complete Hausdorff group, shrinking to the identity,
+and let `σ` be an endomorphism for which the images `σ (K k)` also shrink to the identity, for
+instance a continuous one. If for every `k` and every `m ∈ T` each `x ∈ K k` can be brought into
+`K (k + 1)` by an element `g` of `K k`, as `g⁻¹ * x * (m * σ g * m⁻¹)`, then Lang's theorem holds on
+`K 0` for the twists of `σ` by elements of `T`. -/
 theorem of_forall_step (hK : Antitone K)
     (hsmall : Tendsto (fun k ↦ (K k : Set H)) atTop (𝓝 1).smallSets)
     (hclosed : ∀ k, IsClosed (K k : Set H))
@@ -175,8 +177,9 @@ section Step
 
 variable {σ : H →* H} {T : Set H}
 
-/-- One step of the descent. For `u ∈ U ⊓ F s` and `c ∈ F r` with `s ≤ r`, Lang's theorem on
-`U ⊓ F s` carries `u * c * m` to `v * c' * m'` with `v ∈ V ⊓ F s` and `c' ∈ F (r + 1)`. -/
+/-- One step of the descent, for a set `T` stable under left multiplication by `M ⊓ F 0`. For
+`u ∈ U ⊓ F s`, `c ∈ F r` with `s ≤ r` and `m ∈ T`, Lang's theorem on `U ⊓ F s` carries `u * c * m`
+to `v * c' * m'` with `v ∈ V ⊓ F s`, `c' ∈ F (r + 1)` and `m' ∈ T`. -/
 private theorem exists_twistedConjugate_eq_mul_mul (hF : IsIwahoriFiltration F M U V)
     (hT : ∀ a ∈ M ⊓ F 0, ∀ m ∈ T, a * m ∈ T) {s r : ℕ} (hsr : s ≤ r)
     (hU : LangSurjOn σ T (U ⊓ F s)) {u c m : H} (hu : u ∈ U ⊓ F s) (hc : c ∈ F r) (hm : m ∈ T) :
@@ -204,9 +207,10 @@ private theorem exists_twistedConjugate_eq_mul_mul (hF : IsIwahoriFiltration F M
   rw [huc, hgz, commutatorElement_def]
   group
 
-/-- Suppose that Lang's theorem holds on `U ⊓ F s` and on `V ⊓ F s` for the twists by elements of
-`T`. Then every element of `F s * T` is `σ`-conjugate by an element of `F s` to an element of
-`F r * T`, for every `r`. No topology is involved. -/
+/-- Let `F` be an Iwahori filtration and let `T` be a set stable under left multiplication by
+`M ⊓ F 0`. Suppose that Lang's theorem holds on `U ⊓ F s` and on `V ⊓ F s` for the twists of `σ` by
+elements of `T`. Then every element of `F s * T` is `σ`-conjugate by an element of `F s` to an
+element of `F r * T`, for every `r`. No topology is involved. -/
 theorem exists_twistedConjugate_mem_mul (hF : IsIwahoriFiltration F M U V)
     (hT : ∀ a ∈ M ⊓ F 0, ∀ m ∈ T, a * m ∈ T) {s : ℕ} (hU : LangSurjOn σ T (U ⊓ F s))
     (hV : LangSurjOn σ T (V ⊓ F s)) {y : H} (hy : y ∈ (F s : Set H) * T) (r : ℕ) :

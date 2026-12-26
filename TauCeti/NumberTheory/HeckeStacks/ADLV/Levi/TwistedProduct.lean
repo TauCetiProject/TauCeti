@@ -36,9 +36,10 @@ the twisted form of Görtz, He and Nie, says that the map is surjective. The res
   continuous `σ`, the map is surjective when `φ(M ∩ I) ⊆ M` and Lang's theorem holds on the steps
   `U ∩ F r` and `V ∩ F r`, for the twists of `σ` by the elements of the cell of `J`, for `r = 0` and
   for arbitrarily large `r`;
-* when `φ` preserves `U`, `M` and `V`, and `I` factors uniquely along `U`, `M` and `V`, two classes
-  `[i, m]` and `[i', m']` with the same image have second coordinates that are `σ`-conjugate under
-  `J`.
+* for any subgroup `I` that is the product `(U ∩ I) (M ∩ I) (V ∩ I)`, when `M` normalizes `U` and
+  `V`, the map `(u, a, v) ↦ u * a * v` is injective on `U × M × V`, and `φ` maps `U ∩ I`, `M ∩ I`
+  and `V ∩ I` into `U`, `M` and `V`, two classes `[i, m]` and `[i', m']` with the same image have
+  second coordinates that are `σ`-conjugate under `J`.
 
 The conditions are on `φ` and not on `σ`, which need not preserve `M`: for a Levi subgroup
 `M = x M_J x⁻¹` with `M_J` stable under `σ`, it is `x⁻¹ * w * σ x ∈ M_J` that gives `φ(M) ⊆ M`.
@@ -335,10 +336,11 @@ section Fibre
 
 variable {M U V : Subgroup H}
 
-/-- Let `φ(x) = w * σ x * w⁻¹` map `U ⊓ I`, `M ⊓ I` and `V ⊓ I` into `U`, `M` and `V`, and let `I`
-factor as `(U ⊓ I) (M ⊓ I) (V ⊓ I)`, uniquely. If `i ∈ I` carries `m` to `m'`, both in the twisted
-cell of `M ⊓ I`, then so does the factor of `i` in `M`. The factors of `i` in `U` and in `V` are
-fixed by the twists of `σ` by `m'` and by `m`. -/
+/-- Let `M` normalize `U` and `V`, let `(u, a, v) ↦ u * a * v` be injective on `U × M × V`, and let
+`I` be the product `(U ⊓ I) (M ⊓ I) (V ⊓ I)`. Let `φ(x) = w * σ x * w⁻¹` map `U ⊓ I`, `M ⊓ I` and
+`V ⊓ I` into `U`, `M` and `V`. If `i ∈ I` carries `m` to `m'`, both in the twisted cell of `M ⊓ I`,
+then so does the factor of `i` in `M`. The factors of `i` in `U` and in `V` are fixed by the twists
+of `σ` by `m'` and by `m`. -/
 theorem exists_eq_mul_mul_of_mul_mul_inv_eq
     (hinj : Function.Injective fun p : U × M × V ↦ (p.1 * p.2.1 * p.2.2 : H))
     (hMU : M ≤ normalizer U) (hMV : M ≤ normalizer V)
@@ -370,8 +372,9 @@ theorem exists_eq_mul_mul_of_mul_mul_inv_eq
   rw [mul_inv_eq_iff_eq_mul, ← eq_mul_inv_iff_mul_eq]
   exact this.2.1
 
-/-- **Fibres of the comparison map.** Let `φ(x) = w * σ x * w⁻¹` map `U ⊓ I`, `M ⊓ I` and `V ⊓ I`
-into `U`, `M` and `V`, and let `I` factor as `(U ⊓ I) (M ⊓ I) (V ⊓ I)`, uniquely. If `[i, m]` and
+/-- **Fibres of the comparison map.** Let `M` normalize `U` and `V`, let `(u, a, v) ↦ u * a * v` be
+injective on `U × M × V`, and let `I` be the product `(U ⊓ I) (M ⊓ I) (V ⊓ I)`. Let
+`φ(x) = w * σ x * w⁻¹` map `U ⊓ I`, `M ⊓ I` and `V ⊓ I` into `U`, `M` and `V`. If `[i, m]` and
 `[i', m']` have the same image, then `m` and `m'` are `σ`-conjugate by an element of `M ⊓ I`. -/
 theorem TwistedProduct.exists_mul_mul_inv_eq_of_toCell_eq
     (hinj : Function.Injective fun p : U × M × V ↦ (p.1 * p.2.1 * p.2.2 : H))

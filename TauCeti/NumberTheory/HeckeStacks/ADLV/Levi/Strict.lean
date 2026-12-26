@@ -14,9 +14,9 @@ import Mathlib.Tactic.Group
 Let `F 0 ≥ F 1 ≥ ⋯` be a filtration of a subgroup `I = F 0` of a group `H` by subgroups normalized
 by `I`, let `M` be a subgroup and let `U` and `V` be subgroups normalized by `M`. Suppose that every
 element of `F r` is a product `u * a * v` of elements of `U ∩ F r`, `M ∩ F r` and `V ∩ F r`, and
-that products of this form have unique factors. For an Iwahori subgroup `I` with its filtration and
-a Levi subgroup `M`, the groups `U` and `V` are the unipotent radicals of two opposite parabolic
-subgroups with Levi subgroup `M`.
+that the map `(u, a, v) ↦ u * a * v` is injective on `U × M × V`. For an Iwahori subgroup `I` with
+its filtration and a Levi subgroup `M`, the groups `U` and `V` are the unipotent radicals of two
+opposite parabolic subgroups with Levi subgroup `M`.
 
 Let `σ` be an injective endomorphism of `H`, let `w : H` and put `φ(x) = w * σ x * w⁻¹`. This file
 shows that the comparison map
@@ -28,12 +28,12 @@ directions on the two sides: `φ(U ∩ F r) ⊆ U ∩ F (r + 1)` and `V ∩ F r 
 the case of a `P`-alcove element `w` for which the inclusions of affine root subgroups that define
 the notion are all strict, and Lang's theorem plays no role in it.
 
-Surjectivity uses that the filtration is separated and complete, that is, `⋂ F r = 1` and every
-product `g 0 * g 1 * ⋯` with `g k ∈ F k` converges, both expressed without a topology. In a complete
-Hausdorff group with closed subgroups `F r` that shrink to the identity, convergence is
-`Subgroup.exists_tendsto_prod_and_forall_inv_mul_mem`, and for closed `M`, `U` and `V` the
-factorizations are provided by `TauCeti.ADLV.IsIwahoriFiltration.exists_mul_mul_eq`. Continuity of
-`σ` is not needed.
+The filtration is assumed to be separated, that is, `⋂ F r = 1`. Surjectivity also uses that it is
+complete, that is, every product `g 0 * g 1 * ⋯` with `g k ∈ F k` converges. Both conditions are
+expressed without a topology. In a complete Hausdorff group with closed subgroups `F r` that shrink
+to the identity, convergence is `Subgroup.exists_tendsto_prod_and_forall_inv_mul_mem`, and for
+closed `M`, `U` and `V` the factorizations are provided by
+`TauCeti.ADLV.IsIwahoriFiltration.exists_mul_mul_eq`. Continuity of `σ` is not needed.
 
 ## Main results
 
@@ -58,7 +58,9 @@ namespace TauCeti.ADLV
 
 variable {H : Type*} [Group H] {σ : H →* H} {w : H} {F : ℕ → Subgroup H} {M U V : Subgroup H}
 
-/-- If `u * a * v` lies in `F r`, then so do its factors in `U`, `M` and `V`. -/
+/-- Let `(u, a, v) ↦ u * a * v` be injective on `U × M × V`, and let every `F r` be the product of
+its intersections with `U`, `M` and `V`. If `u * a * v` lies in `F r`, then so do its factors in
+`U`, `M` and `V`. -/
 private theorem mem_and_mem_and_mem_of_mul_mul_mem
     (hinj : Function.Injective fun p : U × M × V ↦ (p.1 * p.2.1 * p.2.2 : H))
     (hfac : ∀ r, ∀ x ∈ F r, ∃ u ∈ U ⊓ F r, ∃ a ∈ M ⊓ F r, ∃ v ∈ V ⊓ F r, u * a * v = x) {r : ℕ}
@@ -70,7 +72,8 @@ private theorem mem_and_mem_and_mem_of_mul_mul_mem
   exact ⟨this.1 ▸ hu'.2, this.2.1 ▸ ha'.2, this.2.2 ▸ hv'.2⟩
 
 /-- The approximations in the contracting direction: with `Pₙ = p₀ ⋯ pₙ₋₁`, the factor of
-`Pₙ⁻¹ * c * φ Pₙ` in `U` is an element `pₙ` of `F n`. -/
+`Pₙ⁻¹ * c * φ Pₙ` in `U` is an element `pₙ` of `F n`. The assumptions on `F`, `U`, `M` and `V` are
+among those of `TauCeti.ADLV.TwistedProduct.toCell_surjective_of_strict`. -/
 private theorem exists_seq_inv_prod_mul_mul_eq (hanti : Antitone F)
     (hconj : ∀ r, ∀ g ∈ F 0, ∀ x ∈ F r, g * x * g⁻¹ ∈ F r) (hMV : M ≤ normalizer V)
     (hfac : ∀ r, ∀ x ∈ F r, ∃ u ∈ U ⊓ F r, ∃ a ∈ M ⊓ F r, ∃ v ∈ V ⊓ F r, u * a * v = x)
@@ -116,7 +119,8 @@ private theorem exists_seq_inv_prod_mul_mul_eq (hanti : Antitone F)
       _ = _ := by rw [hs_succ]; exact hnext' n _ (hs n)
 
 /-- The contracting direction. If `φ` maps `U ⊓ F r` into `F (r + 1)`, then `c ∈ F 0` can be brought
-into `(M ⊓ F 0) (V ⊓ F 0)` by an element of `U ⊓ F 0`. -/
+into `(M ⊓ F 0) (V ⊓ F 0)` by an element of `U ⊓ F 0`. The assumptions on `F`, `U`, `M` and `V` are
+those of `TauCeti.ADLV.TwistedProduct.toCell_surjective_of_strict`. -/
 private theorem exists_inv_mul_mul_eq_mul (hanti : Antitone F)
     (hconj : ∀ r, ∀ g ∈ F 0, ∀ x ∈ F r, g * x * g⁻¹ ∈ F r) (hsep : ∀ x, (∀ r, x ∈ F r) → x = 1)
     (hcomplete : ∀ g : ℕ → H, (∀ k, g k ∈ F k) →
@@ -164,7 +168,8 @@ private theorem exists_inv_mul_mul_eq_mul (hanti : Antitone F)
 
 /-- The expanding direction. If `φ` is injective and `V ⊓ F r` is contained in the image of
 `V ⊓ F (r + 1)`, then every element `c` of `V ⊓ F 0` can be brought to `1` by an element of
-`V ⊓ F 0`: the equation `z⁻¹ * c * φ z = 1` has a solution. -/
+`V ⊓ F 0`: the equation `z⁻¹ * c * φ z = 1` has a solution. The assumptions on `F`, `U`, `M` and `V`
+are among those of `TauCeti.ADLV.TwistedProduct.toCell_surjective_of_strict`. -/
 private theorem exists_map_eq_inv_mul (hanti : Antitone F) (hsep : ∀ x, (∀ r, x ∈ F r) → x = 1)
     (hcomplete : ∀ g : ℕ → H, (∀ k, g k ∈ F k) →
       ∃ x, ∀ k, ((List.range k).map g).prod⁻¹ * x ∈ F k)
@@ -215,7 +220,7 @@ private theorem exists_map_eq_inv_mul (hanti : Antitone F) (hsep : ∀ x, (∀ r
   rw [inv_mul_eq_one] at hzx'
   exact ⟨x, ⟨hxV, hx0⟩, hzx' ▸ hzx⟩
 
-/-- An element of `M ⊓ F 0` normalizes the steps of the filtrations of `U` and `V`. -/
+/-- If `M` normalizes `K` and `F 0` normalizes every `F r`, then `M ⊓ F 0` normalizes `K ⊓ F r`. -/
 private theorem inf_le_normalizer_inf (hconj : ∀ r, ∀ g ∈ F 0, ∀ x ∈ F r, g * x * g⁻¹ ∈ F r)
     {K : Subgroup H} (hK : M ≤ normalizer K) (r : ℕ) :
     M ⊓ F 0 ≤ normalizer (K ⊓ F r : Subgroup H) :=
@@ -223,11 +228,12 @@ private theorem inf_le_normalizer_inf (hconj : ∀ r, ∀ g ∈ F 0, ∀ x ∈ F
 
 namespace TwistedProduct
 
-/-- **Injectivity of the comparison map for strict inclusions.** Let `F` be a separated sequence of
-subgroups normalized by `F 0`, and let `F 0` factor uniquely as `(U ⊓ F 0) (M ⊓ F 0) (V ⊓ F 0)`. If
-`φ(x) = w * σ x * w⁻¹` maps `M ⊓ F 0` into `M`, `V ⊓ F 0` into `V` and `U ⊓ F r` into
-`U ⊓ F (r + 1)`, and `V ⊓ F r` is contained in the image of `V ⊓ F (r + 1)` for every `r`, then the
-comparison map for `M ⊓ F 0 ≤ F 0` is injective. -/
+/-- **Injectivity of the comparison map for strict inclusions.** Let `σ` be injective and let `F` be
+a separated sequence of subgroups normalized by `F 0`. Let `M` normalize `U` and `V`, let
+`(u, a, v) ↦ u * a * v` be injective on `U × M × V`, and let `F 0` be the product
+`(U ⊓ F 0) (M ⊓ F 0) (V ⊓ F 0)`. If `φ(x) = w * σ x * w⁻¹` maps `M ⊓ F 0` into `M`, `V ⊓ F 0` into
+`V` and `U ⊓ F r` into `U ⊓ F (r + 1)`, and `V ⊓ F r` is contained in the image of `V ⊓ F (r + 1)`,
+for every `r`, then the comparison map for `M ⊓ F 0 ≤ F 0` is injective. -/
 theorem toCell_injective_of_strict (hconj : ∀ r, ∀ g ∈ F 0, ∀ x ∈ F r, g * x * g⁻¹ ∈ F r)
     (hsep : ∀ x, (∀ r, x ∈ F r) → x = 1)
     (hinj : Function.Injective fun p : U × M × V ↦ (p.1 * p.2.1 * p.2.2 : H))
@@ -263,11 +269,12 @@ theorem toCell_injective_of_strict (hconj : ∀ r, ∀ g ∈ F 0, ∀ x ∈ F r,
   refine mk_eq_mk_iff.mpr ⟨a, ha, ?_, ham.symm⟩
   simpa [hu1, hv1, eq_inv_mul_iff_mul_eq] using huav
 
-/-- **Surjectivity of the comparison map for strict inclusions.** Let `F` be a separated and
-complete filtration by subgroups normalized by `F 0`, and let every `F r` factor uniquely as
-`(U ⊓ F r) (M ⊓ F r) (V ⊓ F r)`. If `φ(x) = w * σ x * w⁻¹` maps `U ⊓ F r` into `F (r + 1)`, and
-`V ⊓ F r` is contained in the image of `V ⊓ F (r + 1)`, for every `r`, then the comparison map for
-`M ⊓ F 0 ≤ F 0` is surjective. The endomorphism need not preserve `M`. -/
+/-- **Surjectivity of the comparison map for strict inclusions.** Let `σ` be injective and let `F`
+be a decreasing, separated and complete filtration by subgroups normalized by `F 0`. Let `M`
+normalize `V`, let `(u, a, v) ↦ u * a * v` be injective on `U × M × V`, and let every `F r` be the
+product `(U ⊓ F r) (M ⊓ F r) (V ⊓ F r)`. If `φ(x) = w * σ x * w⁻¹` maps `U ⊓ F r` into `F (r + 1)`,
+and `V ⊓ F r` is contained in the image of `V ⊓ F (r + 1)`, for every `r`, then the comparison map
+for `M ⊓ F 0 ≤ F 0` is surjective. The endomorphism `φ` need not preserve `M`. -/
 theorem toCell_surjective_of_strict (hanti : Antitone F)
     (hconj : ∀ r, ∀ g ∈ F 0, ∀ x ∈ F r, g * x * g⁻¹ ∈ F r) (hsep : ∀ x, (∀ r, x ∈ F r) → x = 1)
     (hcomplete : ∀ g : ℕ → H, (∀ k, g k ∈ F k) →
@@ -301,11 +308,12 @@ theorem toCell_surjective_of_strict (hanti : Antitone F)
     _ = z⁻¹ * (a' * v * a'⁻¹) * (a' * w * σ z * (a' * w)⁻¹) * (a' * w) := by rw [h]; group
     _ = a' * w := by rw [hzc]; group
 
-/-- **Bijectivity of the comparison map for strict inclusions.** Let `F` be a separated and complete
-filtration by subgroups normalized by `F 0`, and let every `F r` factor uniquely as
-`(U ⊓ F r) (M ⊓ F r) (V ⊓ F r)`. If `φ(x) = w * σ x * w⁻¹` maps `M ⊓ F 0` into `M`, `V ⊓ F 0` into
-`V` and `U ⊓ F r` into `U ⊓ F (r + 1)`, and `V ⊓ F r` is contained in the image of `V ⊓ F (r + 1)`,
-for every `r`, then the comparison map for `M ⊓ F 0 ≤ F 0` is bijective. -/
+/-- **Bijectivity of the comparison map for strict inclusions.** Let `σ` be injective and let `F` be
+a decreasing, separated and complete filtration by subgroups normalized by `F 0`. Let `M` normalize
+`U` and `V`, let `(u, a, v) ↦ u * a * v` be injective on `U × M × V`, and let every `F r` be the
+product `(U ⊓ F r) (M ⊓ F r) (V ⊓ F r)`. If `φ(x) = w * σ x * w⁻¹` maps `M ⊓ F 0` into `M`,
+`V ⊓ F 0` into `V` and `U ⊓ F r` into `U ⊓ F (r + 1)`, and `V ⊓ F r` is contained in the image of
+`V ⊓ F (r + 1)`, for every `r`, then the comparison map for `M ⊓ F 0 ≤ F 0` is bijective. -/
 theorem toCell_bijective_of_strict (hanti : Antitone F)
     (hconj : ∀ r, ∀ g ∈ F 0, ∀ x ∈ F r, g * x * g⁻¹ ∈ F r) (hsep : ∀ x, (∀ r, x ∈ F r) → x = 1)
     (hcomplete : ∀ g : ℕ → H, (∀ k, g k ∈ F k) →
