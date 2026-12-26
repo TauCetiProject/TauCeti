@@ -27,8 +27,11 @@ alone, without local class field theory.
   `η_{L/K}(a) = (-1) ^ v(a)` for the normalized valuation `v` of `K`
   (`TauCeti.normCharacter_eq_neg_one_zpow_normalizedValuation`).
 * **Restriction from an unramified extension.** If `L/K` is an unramified quadratic extension, the
-  valuation sign `unramifiedCharacter L (-1 : ℤˣ)` on `Lˣ` restricts to `η_{L/K}` on `Kˣ`
-  (`TauCeti.unramifiedCharacter_neg_one_algebraMap_eq_normCharacter`).
+  valuation sign `unramifiedCharacter L (-1 : ℤˣ)` on `Lˣ`, which is trivial on the units of
+  `𝒪[L]`, restricts to `η_{L/K}` on `Kˣ`
+  (`TauCeti.unramifiedCharacter_neg_one_algebraMap_eq_normCharacter`). For a ramified quadratic
+  extension the ramification index is `2`, and the valuation sign restricts to the trivial
+  character of `Kˣ` (`TauCeti.unramifiedCharacter_neg_one_algebraMap_eq_one_of_not_isUnramified`).
 
 ## References
 
